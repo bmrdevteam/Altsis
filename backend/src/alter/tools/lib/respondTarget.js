@@ -13,11 +13,13 @@ import { boardAccess } from "../../../services/boardAccess.js";
 import { zoneOf } from "../../core/time.js";
 import { isWeekdayScheduleEnabled } from "../../../services/weekdaySchedule.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
+import { loadWorkflowCandidateMaps } from "../../../services/workflowCandidates.js";
 import { pointedActivity } from "./activityTarget.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 const NOT_MEMBER = "이 양식의 멤버가 아닙니다.";
 const NAME_SCAN = 300;
+const NO_PEOPLE = { approval: [], circulation: [] };
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text ?? "").replace(/[\s「」『』"']/g, "").toLowerCase();
 
@@ -93,6 +95,30 @@ export const priorResponse = async (ctx, form) => {
   const rows = await repo(ctx).myRows(idText(form));
   if (!rows.length) return { kind: "first" };
   return form.settings?.allowResubmit ? { kind: "replace" } : { kind: "done" };
+};
+
+/** 결재·회람 후보(화면과 서버 제출이 쓰는 같은 후보). */
+export const respondCandidates = async (ctx, { form, board }) => {
+  if (ctx.deps?.respondCandidates) return ctx.deps.respondCandidates(form, board);
+  if (!(form.fields || []).some((field) => field.type === "approval" || field.type === "circulation")) return NO_PEOPLE;
+  const maps = await loadWorkflowCandidateMaps(ctx.academyId, form, board);
+  return { approval: [...maps.approvalCandidates.values()], circulation: [...maps.circulationCandidates.values()] };
+};
+
+/** 이 활동에 지난번 낸 내 응답의 결재선. 없으면 null. */
+export const lastApprovalLine = async (ctx, form) => {
+  const field = (form.fields || []).find((one) => one.type === "approval");
+  if (!field) return null;
+  const load = ctx.deps?.respondLastRow ||
+    ((formId) =>
+      AltSheetRow(ctx.academyId)
+        .findOne({ form: formId, _respondent: ctx.user._id, ...submittedSheetRowFilter() })
+        .sort({ createdAt: -1 })
+        .select("data")
+        .lean());
+  const row = await load(idText(form));
+  const steps = row?.data?.[idText(field)]?.steps;
+  return Array.isArray(steps) ? steps.filter((step) => step?.approver?.userId) : null;
 };
 
 export const isWeekdayForm = (form) => isWeekdayScheduleEnabled(form);

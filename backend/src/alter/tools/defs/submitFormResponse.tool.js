@@ -4,19 +4,23 @@
  * 전에는 응답을 낼 도구가 없어 「지금 연 활동에 내 응답으로 '파랑0829'를 제출해 줘」에 「직접 제출하는 기능을
  * 지원하지 않는다」고만 답했고, 활동이 비공개라 못 내는 것인지도 말하지 못했다. 값의 꼴·검사는
  * tools/lib/responseAnswers.js, 활동 고르기와 낼 수 있는지는 tools/lib/respondTarget.js가 한다.
- * 파일·서명·결재 같은 칸이 있는 활동은 내지 않고 응답 화면 바로가기를 준다(그 화면에서 응답 초안이 칸을 채운다).
+ * 기안문(양식 문서)·결재선이 있는 활동은 값 없이 부르면 채울 자리와 결재선을 알려 주고, 값을 받으면 양식에 채워
+ * 카드로 낸다(lib/formalResponse.js). 그 밖의 파일·서명 같은 칸이 있는 활동은 응답 화면 바로가기를 준다.
  */
 
-import { openTitle, sayParts } from "../../core/say.js";
+import { openTitle, sayJoin, say, sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { canModifyForm } from "../../../services/altForms.js";
 import { AlterError } from "../../core/errors.js";
+import { dayKey, zoneOf } from "../../core/time.js";
+import { loadWritingRules, writingRulesText } from "../../../services/schoolWritingRules.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { respondPath } from "../lib/formFinder.js";
+import { buildFormalResponse, formalGuide, isFormalForm } from "../lib/formalResponse.js";
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
-import { closedReason, isWeekdayForm, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
+import { closedReason, isWeekdayForm, lastApprovalLine, pickRespondForm, priorResponse, respondCandidates } from "../lib/respondTarget.js";
 import { readSheetRow } from "../lib/savedRead.js";
 
 const answer = z.string().max(4000);
@@ -33,8 +37,21 @@ const input = z
           })
           .strict()
       )
-      .min(1)
-      .max(50),
+      .max(50)
+      .optional(),
+    document: z
+      .array(z.object({ slot: z.string().trim().min(1).max(120), value: z.string().min(1).max(12000), field: z.string().trim().max(120).optional() }).strict())
+      .max(60)
+      .optional()
+      .describe("기안문 자리별 값. slot은 자리 번호나 이름"),
+    approvers: z
+      .array(z.object({ step: z.string().trim().max(60).optional().describe("단계 이름"), person: z.string().trim().min(1).max(60) }).strict())
+      .max(10)
+      .optional()
+      .describe("지정할 결재자"),
+    approvalGroup: z.string().trim().max(60).optional().describe("결재선 묶음 이름"),
+    circulation: z.array(z.string().trim().min(1).max(60)).max(50).optional().describe("회람할 사람·묶음"),
+    draft: z.boolean().optional().describe("제출하지 않고 임시 저장"),
   })
   .strict();
 
@@ -51,12 +68,73 @@ const screenLink = (hit) => ({
   continues: true,
 });
 
+const formalFacts = async (ctx, hit) => ({
+  candidates: await respondCandidates(ctx, hit),
+  writer: ctx.user.userName || ctx.user.userId,
+  today: dayKey(ctx.now instanceof Date ? ctx.now : new Date(), zoneOf(ctx)),
+});
+
+const proposeFormal = async (ctx, data, hit, lead) => {
+  if (isWeekdayForm(hit.form) || (hit.form.fields || []).some((field) => field.displayCondition?.enabled)) {
+    return { read: true, summary: `${lead}: 답에 따라 칸이 바뀌거나 회차를 고르는 활동이라 응답 화면에서 채웁니다. 바로가기를 주세요.`, links: [screenLink(hit)] };
+  }
+  const prior = await priorResponse(ctx, hit.form);
+  if (prior.kind === "done") return fail(`${lead}: 이미 응답을 냈고 이 활동은 다시 내기(재제출)를 받지 않습니다.`);
+  const facts = await formalFacts(ctx, hit);
+  if (!data.document?.length && !data.answers?.length) {
+    const about = `${ctx.taskRequest || ""} ${ctx.userMessage ?? ctx.message ?? ""}`;
+    const [last, rules] = await Promise.all([lastApprovalLine(ctx, hit.form), (ctx.deps?.writingRules || loadWritingRules)({ academyId: ctx.academyId, schoolId: ctx.school?._id, userId: ctx.user._id, about })]);
+    const guide = formalGuide(hit.form, facts.candidates, last, writingRulesText(rules));
+    return { read: true, summary: `${lead}: 양식의 자리입니다. 값을 넣어 submit_form_response를 다시 부르면 코드가 양식에 채워 확인 카드로 냅니다.\n${guide}`, links: [screenLink(hit)] };
+  }
+  const built = buildFormalResponse(hit.form, data, facts);
+  if (built.error) return fail(`${lead}: ${built.error}`);
+  const at = { board: hit.board.name, title: hit.form.title };
+  const notes = [
+    say(built.draft ? "say.note.formalDraft" : built.line.length ? "say.note.formalSubmit" : "say.note.responseSeen").text,
+    prior.kind === "replace" && !built.draft ? say("say.note.responseReplace").text : "",
+    built.left.length ? say("say.note.formalLeft", { list: built.left.slice(0, 12).join(", ") }).text : "",
+    built.manual.length ? say("say.note.formalManual", { list: built.manual.join(", ") }).text : "",
+  ].filter(Boolean);
+  // 카드에 보인 결재자가 그대로 저장되게 이름 대신 아이디로 적는다(같은 이름·이름이 바뀐 사람).
+  const picks = data.approvalGroup ? undefined : built.line.filter((step) => step.mode === "pick" && step.approver).map((step) => ({ step: step.label, person: step.approver.userId }));
+  return {
+    summary: say(built.draft ? "say.summary.responseDraft" : "say.summary.responseSubmit", at).text,
+    card: { fields: built.card, note: sayJoin(notes, " ") },
+    ...(built.draft ? { links: [screenLink(hit)] } : {}),
+    input: { ...data, activity: idText(hit.form), ...(picks?.length ? { approvers: picks } : {}), ...(built.draft ? { draft: true } : {}) },
+  };
+};
+
+const commitFormal = async (ctx, data, hit) => {
+  const built = buildFormalResponse(hit.form, data, await formalFacts(ctx, hit));
+  if (built.error) throw new AlterError("INVALID_INPUT", 400, built.error);
+  const api = await controllers(ctx);
+  const made = await callController(built.draft ? api.saveDraft : api.create, {
+    user: ctx.user,
+    body: { form: idText(hit.form), data: built.data },
+    label: built.draft ? "임시 저장" : "응답 제출",
+    forbidden: "이 활동에 응답을 낼 권한이 없습니다.",
+  });
+  const id = idText(made?.row);
+  // 결재·회람 값은 서버가 결재선에 맞춰 다시 짓는다. 다시 읽기는 글로 낸 칸만 견준다.
+  const plain = Object.fromEntries(Object.entries(built.data).filter(([, value]) => typeof value === "string"));
+  return {
+    summary: built.draft
+      ? say("say.done.responseDraft", { title: hit.form.title }).text
+      : say("say.done.responseFormal", { title: hit.form.title, first: built.line.find((step) => step.approver)?.approver?.userName || "-" }).text,
+    links: [{ ...screenLink(hit), ...(built.draft ? {} : { title: openTitle(hit.form.title), continues: undefined }) }],
+    refresh: "boards",
+    ...(id ? { expect: { id, data: plain } } : {}),
+  };
+};
+
 export default defineTool({
   name: "submit_form_response", mcp: "off",
   label: "응답 내기",
   activity: "응답 내는 중",
   description:
-    "보드 활동(퀴즈·설문·신청)에 내 응답을 확인 카드로 냅니다(낸 응답 고치기도). 낼 수 없으면(비공개·마감) 까닭을 줍니다.",
+    "보드 활동(퀴즈·설문·신청·기안·품의)에 내 응답을 확인 카드로 냅니다(낸 응답 고치기도). 기안문·결재 양식은 activity만 넣어 먼저 부르면 채울 자리와 결재선을 줍니다. 낼 수 없으면(비공개·마감) 까닭을 줍니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
@@ -72,8 +150,8 @@ export default defineTool({
     requiredRoles: ["owner", "admin", "manager", "teacher", "student"],
     costTier: "low",
   },
-  promptHints: ["활동에 내 응답 제출: submit_form_response."],
-  include: (deps = {}) => wantsBoardWork(deps, "form"),
+  promptHints: ["활동에 내 응답 제출, 기안·품의 올리기: submit_form_response."],
+  include: (deps = {}) => wantsBoardWork(deps, "form", "approval"),
   async propose(ctx, data) {
     const picked = await pickRespondForm(ctx, data.activity);
     if (picked.error) return fail(picked.error);
@@ -87,6 +165,8 @@ export default defineTool({
       const offer = { tool: "change_setting", card: true, text: `${lead}: 공개(게시)로 바꾸면 응답을 낼 수 있습니다. change_setting setting "activity.visibility", value "공개", target "${idText(hit.form)}"` };
       return { ...fail(`${lead}: ${closedReason(hit.check)} 이 계정은 작성자라 공개로 바꿀 수 있습니다.`), offer };
     }
+    if (isFormalForm(hit.form)) return proposeFormal(ctx, data, hit, lead);
+    if (!data.answers?.length) return fail(`${lead}: answers에 답을 넣어 다시 부르세요.`);
     const why = cannotSubmitFor(hit.form, { weekday: isWeekdayForm(hit.form) });
     if (why) {
       return {
@@ -117,6 +197,7 @@ export default defineTool({
     if (picked.error) throw new AlterError("NOT_FOUND", 404, picked.error);
     const { hit } = picked;
     if (!hit.check.allowed) throw new AlterError("FORBIDDEN", 403, closedReason(hit.check));
+    if (isFormalForm(hit.form)) return commitFormal(ctx, data, hit);
     const built = buildResponseData(hit.form, data.answers);
     if (built.error) throw new AlterError("INVALID_INPUT", 400, built.error);
     const api = await controllers(ctx);

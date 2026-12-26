@@ -1,0 +1,152 @@
+import { applyEdits, blankSlots, slotEdits } from "../../src/services/docForm/index.js";
+import { hangulAmount, officialBody, wrongWeekdays } from "../../src/services/docForm/official.js";
+import { settleSamples } from "../../src/services/docForm/samples.js";
+import { wrongSums } from "../../src/services/docForm/sums.js";
+import { fillDocResponseSlotsInOrder, mergeDocResponseTemplate, resolveDocResponseSlots } from "../../src/services/formResponseSlots.js";
+import { readDocResponseSlotValues } from "../../src/services/docResponseRefine.js";
+import { loadWritingRules, pickRules, ruleScore } from "../../src/services/schoolWritingRules.js";
+import { PROPOSAL_TEMPLATE } from "../fixtures/schoolProposalForm.js";
+
+const td = (inner, attrs = "") => `<td${attrs}>${inner ? `<p>${inner}</p>` : "<p></p>"}</td>`;
+const table = (...rows) => `<table><tbody>${rows.map((cells) => `<tr>${cells.join("")}</tr>`).join("")}</tbody></table>`;
+const names = (src) => resolveDocResponseSlots(src).map((slot) => slot.name || slot.label);
+
+/** 넣은 고침 밖의 글자가 그대로인지: 태그와 글을 순서대로 지워 양식이 부분열로 남는지 본다. */
+const keepsTemplate = (template, slots, out) => {
+  let at = 0;
+  let pos = 0;
+  for (const slot of [...slots].sort((a, b) => a.start - b.start)) {
+    const piece = template.slice(pos, slot.start);
+    const hit = out.indexOf(piece, at);
+    if (hit < 0) return false;
+    at = hit + piece.length;
+    pos = slot.end;
+  }
+  return out.endsWith(template.slice(pos));
+};
+
+const BODY = `1. 관련: 교육과정운영계획(2026. 3. 2.)
+2. 과학 실험 재료를 아래와 같이 구입하고자 합니다.
+  가. 구입 내용
+| 품명 | 단가 | 개수 | 금액 |
+| --- | --- | --- | --- |
+| 비커 | 4,500 | 10 | 45,000 |
+  나. 예산 항목: 과학 교과활동`;
+
+describe("실제 품의서 양식", () => {
+  const slots = resolveDocResponseSlots(PROPOSAL_TEMPLATE);
+
+  test("쓸 자리에 이름이 붙고, 머리 장식과 결재 줄의 빈 칸은 자리가 아니다", () => {
+    expect(names(PROPOSAL_TEMPLATE)).toEqual(["경유", "제목", "본문", "담당자", "부장", "교감", "시행 번호", "시행일", "공개"]);
+    expect(slots.filter((slot) => !slot.optional).map((slot) => slot.name)).toEqual(["제목", "본문"]);
+  });
+
+  test("본문은 단락과 진짜 표로 들어가고, 자리 밖은 한 글자도 바뀌지 않는다", () => {
+    const values = slots.map((slot) => ({ 제목: "과학 실험 재료 구입", 본문: officialBody(BODY) })[slot.name] || null);
+    const out = fillDocResponseSlotsInOrder(PROPOSAL_TEMPLATE, values, slots);
+    expect(out).toContain('<span style="font-size: 14px;">과학 실험 재료 구입</span>');
+    expect(out).toContain("<p>1. 관련: 교육과정운영계획(2026. 3. 2.)</p><p>2. 과학");
+    expect(out).toContain("<p>&nbsp;&nbsp;가. 구입 내용</p><table>");
+    expect(out).toContain("과학 교과활동&nbsp; 끝.</p></td></tr></tbody></table>");
+    expect(out).not.toContain("| 비커");
+    const [title, body] = ["(제목 작성)", "<p>(본문작성)</p>"].map((mark) => PROPOSAL_TEMPLATE.split(mark));
+    expect(out.startsWith(title[0])).toBe(true);
+    expect(out.endsWith(body[1])).toBe(true);
+  });
+
+  test("채운 문서에서 자리 값을 다시 읽는다(표도 글로)", () => {
+    const values = slots.map((slot) => ({ 제목: "과학 실험 재료 구입", 본문: BODY, 담당자: "김하늘" })[slot.name] || null);
+    const read = readDocResponseSlotValues(PROPOSAL_TEMPLATE, fillDocResponseSlotsInOrder(PROPOSAL_TEMPLATE, values, slots));
+    expect(read[1]).toBe("과학 실험 재료 구입");
+    expect(read[2]).toContain("| 비커 | 4,500 | 10 | 45,000 |");
+    expect(read[3]).toBe("김하늘");
+  });
+
+  test("견본 이름은 쓴 사람과 결재자로, 견본 날짜는 오늘로 바뀐다. 고정 결재자는 그대로다", () => {
+    const { text, left } = settleSamples(PROPOSAL_TEMPLATE, PROPOSAL_TEMPLATE, {
+      writer: "김하늘",
+      approvers: [{ label: "부장", name: "이바다" }, { label: "교감/연구소장", name: "정나무" }],
+      today: "2026-12-26",
+    });
+    expect(text).not.toContain("홍길동");
+    expect(["김하늘", "이바다", "정나무", "박교장", "(2026.12.26.)"].filter((word) => !text.includes(word))).toEqual([]);
+    expect(left).toEqual([]);
+    expect(settleSamples(PROPOSAL_TEMPLATE, PROPOSAL_TEMPLATE, { writer: "김하늘" }).left).toEqual(["부장", "교감"]);
+  });
+
+  test("번호·이름 어느 쪽으로 가리켜도 그 자리에 들어간다", () => {
+    const out = mergeDocResponseTemplate(PROPOSAL_TEMPLATE, "<<<SLOT 2>>>\n가 제목\n<<<END_SLOT>>>\n<<<SLOT 3. 본문>>>\n나 본문\n<<<END_SLOT>>>");
+    expect(readDocResponseSlotValues(PROPOSAL_TEMPLATE, out).slice(0, 3)).toEqual(["", "가 제목", "나 본문"]);
+  });
+});
+
+describe("표로 된 양식", () => {
+  const items = table(
+    ["품명", "수량", "금액"].map((name) => td(name)),
+    [td(""), td(""), td("")],
+    [td(""), td(""), td("")],
+    [td("합계", ' colspan="2"'), td("")]
+  );
+
+  test("품목표의 빈 줄은 한 자리로 묶고, 품목이 많으면 줄을 늘린다", () => {
+    const [rows, total] = blankSlots(items);
+    expect([rows.kind, rows.count, rows.columns]).toEqual(["rows", 2, ["품명", "수량", "금액"]]);
+    expect(total.name).toContain("합계");
+    const out = applyEdits(items, slotEdits(items, rows, "공책 | 1 | 100\n연필 | 2 | 200\n자 | 3 | 300"));
+    expect(out.match(/<tr>/g)).toHaveLength(5);
+    expect(out.indexOf("자")).toBeLessThan(out.indexOf("합계"));
+  });
+
+  test("고르는 칸·날짜·목적 줄을 자리로 읽고 고른 보기만 표시한다", () => {
+    const src = `${table([td("구분"), td("□ 교구 □ 소모품")], [td("기안일"), td("20  년   월   일")])}<p>1. 목적:</p><p>2. 기간:</p>`;
+    const slots = blankSlots(src);
+    expect(slots.map((slot) => [slot.kind, slot.name]).sort()).toEqual([["check", "구분"], ["date", "기안일"], ["label", "기간"], ["label", "목적"]].sort());
+    const out = applyEdits(src, slots.flatMap((slot) => slotEdits(src, slot, { 구분: "소모품", 기안일: "2026-12-26", 목적: "실험", 기간: "3월" }[slot.name])));
+    expect(out).toContain("□ 교구 ☑ 소모품");
+    expect(out).toContain("2026년 12월 26일");
+    expect(out).toContain("<p>1. 목적: 실험</p><p>2. 기간: 3월</p>");
+    expect(keepsTemplate(src, slots.filter((slot) => slot.kind !== "check"), out.replace("☑", "□"))).toBe(true);
+  });
+
+  test("결재 도장 칸은 채울 자리가 아니다", () => {
+    expect(blankSlots(table([td("담당"), td("부장"), td("교장")], [td(""), td(""), td("")]))).toEqual([]);
+  });
+});
+
+describe("공문 표기와 셈", () => {
+  test("끝 표시는 두 칸 띄우고, 표로 끝나면 다음 줄에 쓴다", () => {
+    expect(officialBody("구입하고자 합니다. 끝.")).toBe("구입하고자 합니다.  끝.");
+    expect(officialBody("구입하고자 합니다.")).toBe("구입하고자 합니다.  끝.");
+    expect(officialBody("| 품명 | 금액 |\n| 공책 | 100 |")).toBe("| 품명 | 금액 |\n| 공책 | 100 |\n  끝.");
+  });
+
+  test("한글 금액은 숫자에서 만든다", () => {
+    expect(hangulAmount(1234500)).toBe("일백이십삼만사천오백");
+    expect(hangulAmount(100000000)).toBe("일억");
+    expect(officialBody("금145,000원(금십사만원)")).toBe("금145,000원(금일십사만오천원)  끝.");
+  });
+
+  test("틀린 곱셈·합계·요일을 찾고, 맞으면 조용하다", () => {
+    expect(wrongSums("| 품명 | 단가 | 개수 | 금액 |\n| 삽 | 3,000 | 10 | 30,000 |\n| 합계 | | 10 | 30,000원 |")).toEqual([]);
+    expect(wrongSums("| 품명 | 단가 | 수량 | 금액 |\n| 삽 | 3,000 | 10 | 35,000 |\n| 합계 | | | 30,000 |")).toHaveLength(2);
+    expect(wrongWeekdays("2026. 3. 2.(월) 14:00")).toEqual([]);
+    expect(wrongWeekdays("2026. 3. 2.(화)")).toEqual(["2026. 3. 2.(화)는 (월)"]);
+  });
+});
+
+describe("학교 작성 규칙", () => {
+  const manual = { title: "공문서 작성법", content: `공문 기안 작성\n제목 관련 본문 붙임 끝 항목 표시 예시\n${"일반 원칙 줄입니다.\n".repeat(200)}물건 구입 기안 예시: 회람자 지정\n${"밴드 글 주의 사항입니다.\n".repeat(400)}` };
+
+  test("규칙 자료만 고르고, 긴 자료에서는 이번 문서와 가까운 부분을 담는다", async () => {
+    expect(ruleScore({ title: "졸업 요건", content: "졸업장은 공문으로 신청" })).toBe(0);
+    const text = pickRules(manual.content, "실험 물건 구입 품의", 3000);
+    expect(text.length).toBeLessThanOrEqual(3010);
+    expect(text).toContain("회람자 지정");
+    const rules = await loadWritingRules({ academyId: "a", schoolId: "s", userId: "u", about: "구입", find: async () => [{ title: "급식", content: "결재" }, manual] });
+    expect(rules.title).toBe("공문서 작성법");
+  });
+
+  test("찾다가 실패해도 쓰기를 막지 않는다", async () => {
+    expect(await loadWritingRules({ academyId: "a", schoolId: "s", userId: "u", find: async () => { throw new Error("x"); } })).toBeNull();
+  });
+});

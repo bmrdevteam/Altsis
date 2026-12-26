@@ -13,10 +13,11 @@ import {
   resolveDocResponseSlots,
 } from "./formResponseSlots.js";
 import { redactImages } from "./docResponseText.js";
+import { bodyText } from "./docForm/body.js";
 
 /** 이보다 긴 양식은 칸 맞추기를 하지 않는다(정규식 비용). */
 const ALIGN_MAX_CHARS = 40000;
-const ALIGN_MAX_SLOTS = 40;
+const ALIGN_MAX_SLOTS = 80;
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -134,7 +135,7 @@ export const readDocResponseSlotValues = (template, current) => {
   return slots.map((slot, i) => {
     const v = read[i].trim();
     if (v === String(slot.raw || "").trim() || v === alignText(slot.raw).trim() || v.includes("<<KEEP_IMAGE_")) return "";
-    return alignText(v).trim() ? v : "";
+    return alignText(v).trim() ? bodyText(v).trim() : "";
   });
 };
 

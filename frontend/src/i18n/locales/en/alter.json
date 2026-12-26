@@ -1588,7 +1588,11 @@
       "postUnpublishEffects": "Only you will see it, and read records are cleared, so publishing again shows it as unread to everyone. Comments stay.",
       "postMoveKeeps": "Comments and view counts move with it, and it disappears from the original board.",
       "visibilityKept": "Its visibility stays as it is.",
-      "aiExceptionSkipped": "Unchanged: {{names}}."
+      "aiExceptionSkipped": "Unchanged: {{names}}.",
+      "formalSubmit": "Confirming submits it and notifies the first approver.",
+      "formalDraft": "This doesn't submit it. Finish and submit it on the response screen.",
+      "formalLeft": "Left blank: {{list}}.",
+      "formalManual": "Add these yourself on the response screen: {{list}}."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1722,7 +1726,8 @@
       "aiException": {
         "allowed": "Set an AI exception for {{names}}: allowed.",
         "blocked": "Set an AI exception for {{names}}: not allowed."
-      }
+      },
+      "responseDraft": "Save my response to the activity “{{title}}” on the “{{board}}” board as a draft."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -2155,7 +2160,9 @@
       "libraryEdited": "Updated the official school item “{{title}}”.",
       "goalDisplayChanged": "Changed the goal display.",
       "postMadePublic": "Published the post “{{title}}”.",
-      "postMadeDraft": "Made the post “{{title}}” private."
+      "postMadeDraft": "Made the post “{{title}}” private.",
+      "responseFormal": "Submitted “{{title}}”. First approver: {{first}}.",
+      "responseDraft": "Saved the response to “{{title}}” as a draft. It isn't submitted yet; finish it on the response screen."
     }
   },
   "original": {

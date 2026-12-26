@@ -7,7 +7,6 @@
       "maxLength": 120
     },
     "answers": {
-      "minItems": 1,
       "maxItems": 50,
       "type": "array",
       "items": {
@@ -30,6 +29,78 @@
         "additionalProperties": false
       }
     },
+    "document": {
+      "description": "기안문 자리별 값. slot은 자리 번호나 이름",
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "slot",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "approvers": {
+      "description": "지정할 결재자",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "description": "단계 이름",
+            "type": "string",
+            "maxLength": 60
+          },
+          "person": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "person"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "approvalGroup": {
+      "description": "결재선 묶음 이름",
+      "type": "string",
+      "maxLength": 60
+    },
+    "circulation": {
+      "description": "회람할 사람·묶음",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+      }
+    },
+    "draft": {
+      "description": "제출하지 않고 임시 저장",
+      "type": "boolean"
+    },
     "next_steps": {
       "type": "array",
       "maxItems": 8,
@@ -51,9 +122,8 @@
       }
     }
   },
+  "additionalProperties": false,
   "required": [
-    "answers",
     "next_steps"
-  ],
-  "additionalProperties": false
+  ]
 }

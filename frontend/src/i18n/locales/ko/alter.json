@@ -1588,7 +1588,11 @@
       "postUnpublishEffects": "나만 보게 되고, 읽음 기록이 지워져 다시 공개하면 모두에게 안 읽은 글로 보입니다. 댓글은 남습니다.",
       "postMoveKeeps": "댓글·조회수는 함께 옮겨지고 원래 보드에서는 사라집니다.",
       "visibilityKept": "공개 상태는 그대로입니다.",
-      "aiExceptionSkipped": "{{names}}은(는) 그대로입니다."
+      "aiExceptionSkipped": "{{names}}은(는) 그대로입니다.",
+      "formalSubmit": "누르면 제출되고 첫 결재자에게 알림이 갑니다.",
+      "formalDraft": "제출하지 않습니다. 응답 화면에서 마저 채워 제출하세요.",
+      "formalLeft": "비워 둔 자리: {{list}}.",
+      "formalManual": "응답 화면에서 직접 넣을 칸: {{list}}."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1722,7 +1726,8 @@
       "aiException": {
         "allowed": "{{names}}을(를) AI 예외 허용으로 지정합니다.",
         "blocked": "{{names}}을(를) AI 예외 비허용으로 지정합니다."
-      }
+      },
+      "responseDraft": "「{{board}}」 보드의 활동 「{{title}}」 응답을 임시 저장합니다."
     },
     "link": {
       "open": "「{{name}}」 열기",
@@ -2155,7 +2160,9 @@
       "libraryEdited": "학교 공식 항목 「{{title}}」을(를) 고쳤습니다.",
       "goalDisplayChanged": "목표 표시를 바꿨습니다.",
       "postMadePublic": "「{{title}}」 글을 공개했습니다.",
-      "postMadeDraft": "「{{title}}」 글을 비공개로 바꿨습니다."
+      "postMadeDraft": "「{{title}}」 글을 비공개로 바꿨습니다.",
+      "responseFormal": "「{{title}}」을(를) 제출했습니다. 첫 결재자: {{first}}.",
+      "responseDraft": "「{{title}}」 응답을 임시 저장했습니다. 아직 제출되지 않았습니다. 응답 화면에서 이어서 채워 제출하세요."
     }
   },
   "original": {

@@ -99,6 +99,7 @@ import {
 } from "./formDraft.js";
 import { activityDraftProblems, activityRepairRequest } from "./activityDraftCheck.js";
 import { describePeopleForPrompt, isPeopleField, PEOPLE_TYPE_RULES, peopleOnlyFields, pickedSomeFields, settlePeopleDrafts } from "./formResponsePeople.js";
+import { formalWritingRules, settleFormalDraft } from "./formalDraft.js";
 import { describeRefineSlots, docResponseGapsNote, docResponseRefinePlan, keepCurrentSlotValues, readDocResponseSlotValues, unfilledDocResponseSlots } from "./docResponseRefine.js";
 import {
   describeDocResponseSlotsForPrompt,
@@ -3223,9 +3224,12 @@ ${PEOPLE_TYPE_RULES}
 <<<END_SLOT>>>
 - writeSlots에 적힌 칸을 빠짐없이, 양식에 나온 순서·표기(또는 라벨) 그대로 사용하세요.
 ${inferredSlotNote}${Object.keys(docResponseKeep).length ? "- `지금 값`이 붙은 칸은 바꿀 칸만 SLOT으로 쓰세요. 쓰지 않은 칸은 지금 값이 그대로 남습니다.\n" : ""}- <<KEEP_IMAGE_n>>·로고·기존 이미지를 data:image/base64로 출력하지 마세요. 첨부 사진은 참고만 하고 본문에 붙이지 마세요.
+- 본문 자리에는 한 줄에 한 항목(1. → 가. → 1) 순서)으로 쓰고, 내역은 마크다운 표로 쓰세요(코드가 양식의 표로 바꿉니다). 결재 문서면 마지막 글 끝에 「끝.」을 쓰세요.
+- 「견본 이름」「견본 날짜」 자리는 코드가 채우니 쓰지 마세요.
 - 첨부 이미지·요청은 칸에 넣을 글의 근거로만 사용하세요.`
       : "";
 
+  const writingRules = await formalWritingRules({ academyId, school, user, fields: allFields, about: `${formTitle} ${userHint} ${sourceText.slice(0, 1000)}` });
   const taskRules =
     writeMode === "refine"
       ? anyDocSlots
@@ -3247,6 +3251,8 @@ ${fillEmptyOnly ? "- 이미 값이 있는 필드는 건너뛰고 빈 칸만 채�
 ${guidelines || defaultSkillGuide(SKILL_IDS.FORM_RESPONSE_DRAFT)}
 
 ${docFillRules}
+
+${writingRules}
 
 ## 양식
 제목: ${formTitle || "(미지정)"}
@@ -3453,6 +3459,7 @@ ${currentJson || "{}"}
       throw err;
     }
 
+    const checkNote = await settleFormalDraft({ academyId, fields: allFields, byField, bases: docResponseBases, user });
     const peopleNote = settlePeopleDrafts(writableFields, byField);
     const filledCount = Object.keys(byField).length;
     const filledTargets = targetFieldIds.filter((id) => id in byField).length;
@@ -3461,7 +3468,7 @@ ${currentJson || "{}"}
         .filter((f) => String(f.fieldId) in docResponseBases && typeof byField[String(f.fieldId)] === "string")
         .map((f) => ({ label: f.label, slots: unfilledDocResponseSlots(byField[String(f.fieldId)]), total: unfilledDocResponseSlots(docResponseBases[String(f.fieldId)]).length }))
     );
-    const partialNote = (filledTargets < targetFieldIds.length ? ` (${filledTargets}/${targetFieldIds.length}개 필드만 반영)` : "") + gapsNote + peopleNote;
+    const partialNote = (filledTargets < targetFieldIds.length ? ` (${filledTargets}/${targetFieldIds.length}개 필드만 반영)` : "") + gapsNote + checkNote + peopleNote;
     const summary =
       writeMode === "refine"
         ? hasDocTemplate || anyDocSlots

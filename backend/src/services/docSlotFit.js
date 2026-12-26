@@ -22,7 +22,7 @@ const escapeHtml = (text) =>
     .replace(/>/g, "&gt;");
 
 /** 마크다운 한 줄을 HTML 글로: 굵게만 살리고, 제목 표시(#)는 굵은 글로 바꾼다. */
-const inlineHtml = (line, given) => {
+export const inlineHtml = (line, given) => {
   if (given) return line;
   const heading = line.match(/^#{1,6}\s+(.*)$/);
   const body = escapeHtml(heading ? heading[1] : line).replace(/\*\*([^*\n]+)\*\*|__([^_\n]+)__/g, (_, a, b) => `<strong>${a || b}</strong>`);

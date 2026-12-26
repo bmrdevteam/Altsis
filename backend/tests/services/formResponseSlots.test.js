@@ -130,7 +130,7 @@ describe("formResponseSlots", () => {
     expect(out).not.toContain("____");
   });
 
-  it("ignores inference when explicit (작성) slots exist", () => {
+  it("puts required explicit (작성) slots first-class and lists other blank cells as optional", () => {
     const md = `| 수신 | 제목 |
 | :--- | :--- |
 | 교장 |  |
@@ -139,7 +139,10 @@ describe("formResponseSlots", () => {
 `;
     const explicit = extractDocResponseSlots(md);
     expect(explicit.map((s) => s.raw)).toEqual(["(작성)"]);
-    expect(resolveDocResponseSlots(md)).toEqual(explicit);
+    const slots = resolveDocResponseSlots(md);
+    expect(slots.filter((s) => !s.optional)).toMatchObject([{ raw: "(작성)", name: "제목", start: explicit[0].start }]);
+    // 이름 없는 글이 선택 칸으로 새지 않는다(#2481)
+    expect(mergeDocResponseTemplate(md, "<<<SLOT (작성)>>>\n새 제목\n<<<END_SLOT>>>")).toBe(md.replace("(작성)", "새 제목"));
   });
 
   it("infers empty HTML table cells (TipTap draft) and fills via SLOT", () => {
