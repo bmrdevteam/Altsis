@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-lesson-facts,tc-lesson-levels,tc-lesson-next,tc-lesson-worksheet,tc-test-items,tc-lesson-two tier=upper upper=claude-sonnet-5-6
-# 교과 지식 정확도: 상위 모델 2회째(이 회차만) (2026-12-26T09:08:12Z)
+/alter-eval set=teacher
+# teacher 10차: #2950 반영 뒤 (2026-12-26T09:28:54Z)
