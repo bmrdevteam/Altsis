@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 업무 12차 (#2975 뒤) (2026-12-26T11:27:49Z)
+/alter-eval set=teacher only=tc-record-thin,tc-record-oneline,tc-feedback-parents,tc-club-assign
+# 말끝 회귀 확인 1 (#2986 뒤) (2026-12-26T12:04:33Z)
