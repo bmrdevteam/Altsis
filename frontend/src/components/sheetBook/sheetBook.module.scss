@@ -219,3 +219,10 @@
     }
   }
 }
+
+/* 엔진의 펼침 메뉴는 body 바로 아래에 그려진다. 시트를 연 창(popup.module.scss, 2026)보다 위에 둔다. */
+:global(.univer-z-\[1080\]),
+:global(.univer-z-\[1081\]),
+:global(.univer-popup) {
+  z-index: 2030 !important;
+}
