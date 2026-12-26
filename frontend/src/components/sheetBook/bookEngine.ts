@@ -7,8 +7,9 @@ import coreEn from "@univerjs/preset-sheets-core/locales/en-US";
 import coreKo from "@univerjs/preset-sheets-core/locales/ko-KR";
 import "@univerjs/preset-sheets-core/lib/index.css";
 import { TBook, TBookCell } from "./book";
+import { keepFocus } from "./keepFocus";
 import { isDarkColor, TSheetColors } from "./sheetTheme";
-import { startUniver } from "./startUniver";
+import { RENDERED, startUniver } from "./startUniver";
 
 export type TBookEngineOptions = {
   host: HTMLElement;
@@ -49,6 +50,7 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
   const root = document.createElement("div");
   root.style.cssText = "width:100%;height:100%";
   host.appendChild(root);
+  const releaseFocus = keepFocus(root);
 
   const { univer, api } = startUniver({
     language,
@@ -72,6 +74,9 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
   const workbook = api.createWorkbook(JSON.parse(JSON.stringify(book)));
 
   const listeners = [
+    api.addEvent(api.Event.LifeCycleChanged, ({ stage }) => {
+      if (stage >= RENDERED) releaseFocus();
+    }),
     api.addEvent(api.Event.BeforeCommandExecute, (event) => {
       if (UNSAVED.test(event.id)) event.cancel = true;
     }),
@@ -98,6 +103,7 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
     },
     setDark: (dark) => api.toggleDarkMode(dark),
     dispose: () => {
+      releaseFocus();
       listeners.forEach((listener) => listener.dispose());
       // 엔진이 자기 React 뿌리를 지우므로, 바깥 화면이 그리는 중이 아닐 때 치운다
       setTimeout(() => {
