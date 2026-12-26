@@ -2,6 +2,7 @@ import express from "express";
 const router = express.Router();
 import { isOwner, isOwAdmin, isOwAdManager } from "../middleware/auth.js";
 import * as academies from "../controllers/academies.js";
+import * as aiUsageLimits from "../controllers/academyAiUsageLimits.js";
 import { updateLegacyDocumentViewer } from "../controllers/academyDocumentViewer.js";
 import { updateAcademyLanguage } from "../controllers/language.js";
 import { getAiCost } from "../controllers/academyAiCost.js";
@@ -78,10 +79,11 @@ router.put("/:academyId/ai/apikey", isOwAdmin, academies.updateAiApiKey);
 router.get("/:academyId/ai/apikey", isOwAdmin, academies.checkAiApiKey);
 router.put("/:academyId/ai/source", isOwAdmin, academies.updateAiKeySource);
 router.put("/:academyId/ai/model", isOwAdmin, academies.updateAiModel);
+router.get("/:academyId/ai/usage-limits", isOwAdManager, aiUsageLimits.getAiUsageLimits);
 router.put(
   "/:academyId/ai/usage-limits",
   isOwAdManager,
-  academies.updateAiUsageLimits
+  aiUsageLimits.updateAiUsageLimits
 );
 /* Alter 외부 MCP 서버: 학교 밖 서비스에 Alter 요청이 나가므로 소유자만 관리한다. */
 router.get("/:academyId/ai/mcp-servers", isOwner, alterMcpServers.list);

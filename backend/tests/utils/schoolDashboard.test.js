@@ -79,7 +79,7 @@ describe("deltas", () => {
       { requests: 1, totalTokens: 100 },
       { requests: 2, totalTokens: 50 },
     ]);
-    expect(ai).toEqual({ requests: 3, totalTokens: 150 });
+    expect(ai).toEqual({ requests: 3, totalTokens: 150, altTokens: 150 });
 
     const deltas = buildFieldDeltas(
       { requests: 40, dataOut: 20 },

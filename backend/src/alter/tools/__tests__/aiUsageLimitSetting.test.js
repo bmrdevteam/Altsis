@@ -80,7 +80,7 @@ describe("사용자 일일 Alt 한도를 Alter가 찾고 바꾼다(#966)", () =>
     const done = await withAcademy(academy, () => changeSetting.commit(ctx, data, { pin: card.pin }));
     expect(done.summary).toContain("12,000 Alt/일");
     expect(academy.saved).toBe(1);
-    expect(academy.aiUsageLimits).toEqual({ enabled: true, dailyUserAlts: 12000, monthlyUserTokens: 0 });
+    expect(academy.aiUsageLimits).toMatchObject({ enabled: true, dailyUserAlts: 12000, roles: { manager: 12000, teacher: 12000, student: 12000 } });
   });
 
   test("꺼져 있던 한도에 숫자를 주면 한도 사용도 켠다고 카드가 말한다", async () => {
@@ -97,7 +97,7 @@ describe("사용자 일일 Alt 한도를 Alter가 찾고 바꾼다(#966)", () =>
     const data = { setting: "academy.aiDailyUserAlts", value: "끄기" };
     const card = await withAcademy(academy, () => changeSetting.propose(ctx, data));
     await withAcademy(academy, () => changeSetting.commit(ctx, data, { pin: card.pin }));
-    expect(academy.aiUsageLimits).toEqual({ enabled: false, dailyUserAlts: 10000, monthlyUserTokens: 0 });
+    expect(academy.aiUsageLimits).toMatchObject({ enabled: false, dailyUserAlts: 10000, roles: { student: 10000 } });
   });
 
   test("교사나 다른 아카데미 관리자는 카드를 만들지도 저장하지도 못한다", async () => {
@@ -128,8 +128,8 @@ describe("사용자 일일 Alt 한도를 Alter가 찾고 바꾼다(#966)", () =>
     expect(canManageAiUsageLimits({ auth: "member", academyId: "acad" }, "acad")).toBe(false);
     expect(normalizeAiUsageLimits({ enabled: true, dailyUserAlts: 0 }).error).toBeTruthy();
     expect(normalizeAiUsageLimits({ enabled: true, monthlyUserTokens: 120000 }).value.dailyUserAlts).toBe(12);
-    const controller = readFileSync(join(process.cwd(), "src/controllers/academies.js"), "utf8");
-    expect(controller).toContain("normalizeAiUsageLimits(req.body)");
+    const controller = readFileSync(join(process.cwd(), "src/controllers/academyAiUsageLimits.js"), "utf8");
+    expect(controller).toContain("normalizeAiUsageLimits(req.body, academy)");
   });
 });
 

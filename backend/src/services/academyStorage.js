@@ -5,6 +5,7 @@ import { fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { profileS3, profileBucket } from "../_s3/profileBucket.js";
 import { Academy } from "../models/index.js";
 import { logger } from "../log/logger.js";
+import { notifyCtrlUsage } from "./ctrlUsageNotice.js";
 import { STORAGE_LIMIT } from "../messages/index.js";
 import {
   assertShiftStorage,
@@ -131,10 +132,12 @@ export async function incrementTokenUsage(academyId, deltaTokens) {
   if (academy) {
     await persistCtrlUsageMonth(academy);
   }
-  await Academy.updateOne(
+  const updated = await Academy.findOneAndUpdate(
     { academyId },
-    { $inc: { "plans.ctrl.usedTokens": delta } }
+    { $inc: { "plans.ctrl.usedTokens": delta } },
+    { new: true }
   );
+  if (updated) await notifyCtrlUsage(updated, delta);
 }
 
 async function deleteUploadedObject(file) {

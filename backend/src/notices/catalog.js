@@ -31,6 +31,7 @@ export const NOTICE_SENTENCES = Object.freeze({
   "cat.document": fixed("문서"),
   "cat.schedule": fixed("일정"),
   "cat.reminder": fixed("리마인더"),
+  "cat.altUsage": fixed("AI 사용량"),
 
   "class.invited.title": sentence(["classTitle"], (p) => `${p.classTitle} 수업에 초대되었습니다`),
   "class.invited.description": sentence(["userName", "classTitle"], (p) => `${p.userName}님이 ${p.classTitle} 수업에 초대하였습니다.`),
@@ -82,6 +83,8 @@ export const NOTICE_SENTENCES = Object.freeze({
   "schedule.start.title": sentence(["title"], (p) => `[일정 시작] ${p.title}`),
   "schedule.start.description": fixed("일정이 시작되었습니다."),
   "schedule.reminder.title": sentence(["minutes", "title"], (p) => `[${p.minutes}분 전] ${p.title}`),
+  "alt.usageWarning.title": fixed("이번 달 Alt를 80% 넘게 썼습니다"),
+  "alt.usageWarning.description": sentence(["used", "limit"], (p) => `${p.limit} Alt 중 ${p.used} Alt를 썼습니다. 다 쓰면 다음 달 1일까지 Alter가 멈춥니다.`),
   "alter.run.title": fixed("예약 실행"),
   "alter.run.readStudents": fixed("학생 정보를 읽은 실행이라 결과는 Alter 대화에서 확인해 주세요."),
 });
@@ -192,6 +195,9 @@ export const notices = Object.freeze({
     fields({ category: say("cat.reminder"), title: say("schedule.reminder.title", { minutes, title }), description: asIs(description || "") }),
   /** 사용자가 만든 리마인더: 제목·메모는 그 사람의 글이다. */
   reminder: ({ title, memo }) => fields({ category: say("cat.reminder"), title: asIs(title), description: asIs(memo || "") }),
+  /** 학원의 이번 달 Alt가 한도의 80%를 넘음(ctrlUsageNotice.js). */
+  altUsageWarning: ({ used, limit }) =>
+    fields({ category: say("cat.altUsage"), title: say("alt.usageWarning.title"), description: say("alt.usageWarning.description", { used, limit }) }),
   /** Alter 예약·이벤트 실행 결과. 요약은 Alter가 쓴 글이라 키가 없다. */
   alterRun: ({ title, readStudents, summary }) =>
     fields({ category: asIs("Alter"), title: title ? asIs(title) : say("alter.run.title"), description: readStudents ? say("alter.run.readStudents") : asIs(summary) }),

@@ -251,7 +251,8 @@
       "remain": "{{n}}% left",
       "today": "Today",
       "exceeded": "Over limit",
-      "aria": "Today's AI Alt usage"
+      "aria": "Today's AI Alt usage",
+      "resets": "Refills at midnight"
     },
     "colorPick": "Choose color",
     "loading": "Loading",

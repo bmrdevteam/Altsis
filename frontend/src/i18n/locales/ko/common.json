@@ -251,7 +251,8 @@
       "remain": "남은 {{n}}%",
       "today": "오늘",
       "exceeded": "한도 초과",
-      "aria": "오늘 AI Alt 사용률"
+      "aria": "오늘 AI Alt 사용률",
+      "resets": "0시에 다시 채워져요"
     },
     "colorPick": "색상 선택",
     "loading": "로딩중",

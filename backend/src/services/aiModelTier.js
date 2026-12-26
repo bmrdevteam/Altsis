@@ -10,13 +10,14 @@
  * 시험이 본다). 표가 비어 있는 학원 모델은 올리지 않는다. 후보는 측정 회차 tier=upper upper=<모델>로 먼저 잰다.
  *
  * 2026-12-19 사용자: "비용이 너무 상승되면 안됩니다! 최소한으로 사용해야하고 비용에 따른 사용량 제한이 필요해요. sol이 좋겠습니다".
- * 그래서 학원마다 하루(UTC, 사용자 일일 Alt 한도와 같은 날) 승급 모델로 쓴 Alt를 세고, 상한(ALTER_UPGRADE_DAILY_ALT)에
+ * 그래서 학원마다 하루(UTC) 승급 모델로 쓴 Alt를 세고, 상한(ALTER_UPGRADE_DAILY_ALT)에
  * 닿으면 그날은 학원 모델로 만든다. 승급 모델 하나의 토큰 값은 정해져 있어 승급 Alt 상한이 곧 비용 상한이다.
  * 상한이 정해지지 않으면 서버 스위치를 켜도 올리지 않는다(NO_BUDGET). 상한을 넘는 것은 마지막 한 건까지다(부르기 전에 센다).
  *
  * 켜는 길: 측정 회차(tier=upper, 하루 측정 상한 안이라 승급 상한은 보지 않음), 서버 스위치(ALTER_UPPER_TIER=on + 상한).
  */
 import { aiRunOverride, providerOfModel } from "./aiRunOverride.js";
+import { LOGGED_ALT_TOKENS } from "../constants/aiAltRates.js";
 import { getDayWindowUTC, tokensToAlts } from "./aiUsageQuota.js";
 
 export const MODEL_TIERS = Object.freeze(["base", "upper"]);
@@ -47,7 +48,7 @@ export const upgradeAltToday = async (academyId, model, now = new Date()) => {
   const { from, to } = getDayWindowUTC(now);
   const rows = await AIUsageLog(academyId).aggregate([
     { $match: { model, createdAt: { $gte: from, $lt: to } } },
-    { $group: { _id: null, tokens: { $sum: "$totalTokens" } } },
+    { $group: { _id: null, tokens: { $sum: LOGGED_ALT_TOKENS } } },
   ]);
   return tokensToAlts(rows[0]?.tokens || 0);
 };

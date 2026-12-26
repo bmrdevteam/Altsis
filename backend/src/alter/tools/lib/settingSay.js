@@ -5,6 +5,7 @@
  */
 import { sayAs } from "../../core/say.js";
 import { SAYINGS } from "../../core/sayings.js";
+import { altLimitSay } from "./altLimitValue.js";
 
 export const settingNameKey = (id) => `say.setting.${String(id || "").replace(/\./g, "_")}`;
 
@@ -29,7 +30,7 @@ export const settingValueSay = (setting, value) => {
     return { key: "say.value.onlyShown", params: { shownSays: keys(true), hiddenSays: keys(false) } };
   }
   if (["activity.closeAt", "activity.openAt"].includes(setting.id) && value && !Number.isNaN(new Date(value).getTime())) return { key: "say.value.at", params: { at: new Date(value).toISOString() } };
-  if (setting.id === "academy.aiDailyUserAlts" && value?.enabled) return { key: "say.value.altsPerDay", params: { n: Number(value.dailyUserAlts).toLocaleString("en-US") } };
+  if (setting.id === "academy.aiDailyUserAlts" && value?.enabled) return altLimitSay(value);
   return HANGUL.test(shown) ? null : { key: "say.value.plain", params: { value: shown } };
 };
 

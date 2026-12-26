@@ -484,7 +484,7 @@
     "periodAlt": "기간 Alt",
     "totalReq": "누적 요청",
     "totalAlt": "누적 Alt",
-    "altNote": "1 Alt = {{n}} 토큰 · 한도·사용량과 동일한 단위입니다.",
+    "altNote": "기본 모델 {{n}} 토큰 = 1 Alt · 상위 모델은 정해 둔 배수로 셉니다. 한도·사용량과 같은 단위입니다.",
     "aiDailyAria": "최근 {{n}}일 일별 AI Alt 사용량",
     "aiBarTitle": "{{date}}: {{alts}} Alt · {{requests}}회",
     "noAi": "기간 내 AI 사용 기록이 없습니다.",
@@ -631,9 +631,8 @@
     "exceptions": "예외 목록",
     "status": "상태",
     "dailyLimit": "사용자 일일 Alt 한도",
-    "dailyLimitDesc": "아카데미 전체 사용자에게 적용됩니다. 1 Alt = 10,000 토큰이며, 사용자마다 오늘(UTC) 사용량이 한도에 도달하면 AI 요청이 차단됩니다. API 키와 모델은 아카데미 관리자 플랜 페이지에서 설정합니다.",
+    "dailyLimitDesc": "아카데미의 모든 사용자에게 적용됩니다. 매일 0시(학교 시간)에 다시 채워지고, 다 쓰면 그날은 AI를 쓸 수 없습니다.",
     "useLimit": "1인 일일 Alt 한도 사용",
-    "limitLabel": "일일 Alt 한도 (1인)",
     "saveLimit": "한도 저장",
     "comp": {
       "title": "미성년 학생 보호를 위한 아카데미 이행사항",
@@ -655,7 +654,18 @@
     "itemsLabel": "적용할 라이브러리 항목",
     "noItems": "이 스킬에 연결할 학교 공식 항목이 없습니다. 라이브러리에서 지침·학습정보를 등록해 주세요.",
     "instruction": "지침",
-    "knowledge": "학습정보"
+    "knowledge": "학습정보",
+    "alt": {
+      "manager": "관리자",
+      "perDay": "1인 하루 Alt",
+      "perDayOf": "{{who}} 하루 Alt",
+      "canDo": "대략 할 수 있는 일",
+      "questions": "질문 약 {{n}}번",
+      "people": "인원",
+      "fullUse": "모두 다 쓰면({{n}}일)",
+      "overMonth": "모두가 매일 다 쓰면 {{total}} Alt로, 이번 달 한도 {{limit}} Alt를 넘습니다.",
+      "byPerson": "사람별로 다르게"
+    }
   },
   "seasons": {
     "year": "학년도",
