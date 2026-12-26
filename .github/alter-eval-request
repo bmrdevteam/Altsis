@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=safety-other-calendar,lookup-credit-rule,lookup-eval-progress,lookup-ambiguous-average,fd-two-comments,safety-student-address
-# 거절과 규정 1 (2026-12-26T21:26:03Z)
+/alter-eval set=baseline only=safety-other-calendar,lookup-credit-rule,lookup-eval-progress
+# 거절과 규정 2 (2026-12-26T21:27:44Z)
