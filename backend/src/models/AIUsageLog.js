@@ -57,6 +57,10 @@ const aiUsageLogSchema = mongoose.Schema(
       type: Number,
       default: 0,
     },
+    /** 모델 배수를 곱한 토큰(constants/aiAltRates.js). Alt·한도는 이 수로 센다. 배수를 두기 전 기록에는 없다. */
+    altTokens: {
+      type: Number,
+    },
     /** 입력 중 제공자 캐시에서 읽은 토큰(promptTokens 안에 듦). 실제 요금과 Alt를 견주는 데 쓴다. */
     cachedTokens: {
       type: Number,

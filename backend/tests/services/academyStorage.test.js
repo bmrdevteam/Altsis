@@ -6,6 +6,7 @@ const mockFileList = jest.fn();
 const mockProfileList = jest.fn();
 const mockFileDelete = jest.fn();
 const mockAcademyUpdateOne = jest.fn();
+const mockAcademyFindOneAndUpdate = jest.fn();
 const mockAcademyFindOne = jest.fn();
 
 jest.mock("../../src/_s3/fileBucket.js", () => ({
@@ -32,6 +33,7 @@ jest.mock("../../src/_s3/profileBucket.js", () => ({
 jest.mock("../../src/models/index.js", () => ({
   Academy: {
     updateOne: (...args) => mockAcademyUpdateOne(...args),
+    findOneAndUpdate: (...args) => mockAcademyFindOneAndUpdate(...args),
     findOne: (...args) => mockAcademyFindOne(...args),
   },
 }));
@@ -102,11 +104,12 @@ describe("academyStorage", () => {
 
   test("incrementTokenUsage $inc usedTokens", async () => {
     mockAcademyFindOne.mockResolvedValue(null);
-    mockAcademyUpdateOne.mockResolvedValue({});
+    mockAcademyFindOneAndUpdate.mockResolvedValue(null);
     await incrementTokenUsage("acad", 1234);
-    expect(mockAcademyUpdateOne).toHaveBeenCalledWith(
+    expect(mockAcademyFindOneAndUpdate).toHaveBeenCalledWith(
       { academyId: "acad" },
-      { $inc: { "plans.ctrl.usedTokens": 1234 } }
+      { $inc: { "plans.ctrl.usedTokens": 1234 } },
+      { new: true }
     );
   });
 

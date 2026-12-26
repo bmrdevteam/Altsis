@@ -75,9 +75,11 @@ Altsis 학교 정보 시스템의 MongoDB 스키마(Mongoose) 전체 명세입�
 | `aiProvider` | `String` | X | `"gemini"` | AI 제공자 (`openai` / `anthropic` / `gemini`) |
 | `aiApiKey` | `String` | X | - | 선택한 제공자의 API 키. **API 응답에서 제외** (`select: false`) |
 | `aiModel` | `String` | X | `"gemini-3.6-flash"` | 사용 AI 모델명 |
-| `aiUsageLimits` | `Object` | X | `{ enabled: false, dailyUserAlts: 0 }` | 사용자별 일(UTC) Alt 한도 |
+| `aiUsageLimits` | `Object` | X | `{ enabled: false, dailyUserAlts: 0 }` | 사용자별 하루 Alt 한도(학교 시간 0시에 다시 채움) |
 | `aiUsageLimits.enabled` | `Boolean` | X | `false` | 한도 적용 여부 |
-| `aiUsageLimits.dailyUserAlts` | `Number` | X | `0` | 1인당 일일 Alt 한도 (`1 Alt = 10,000` 토큰) |
+| `aiUsageLimits.dailyUserAlts` | `Number` | X | `0` | 역할별 값 가운데 가장 큰 것. `roles`가 없으면 모든 사용자의 한도 |
+| `aiUsageLimits.roles` | `Object` | X | - | 역할별 1인당 하루 Alt `{ manager, teacher, student }` |
+| `aiUsageLimits.users` | `Object[]` | X | - | 역할과 다르게 정한 사람 `{ user, userId, userName, dailyAlts }` |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 (timestamps) |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 (timestamps) |
 
@@ -1339,6 +1341,7 @@ AI 기능 사용량을 추적하는 로그입니다. 요청별 토큰 사용량�
 | `candidatesTokens` | `Number` | X | `0` | 응답 토큰 수 |
 | `thoughtsTokens` | `Number` | X | `0` | 사고 토큰 수 |
 | `totalTokens` | `Number` | X | `0` | 총 토큰 수 |
+| `altTokens` | `Number` | X | - | 모델 배수(`backend/src/constants/aiAltRates.js`)를 곱한 토큰. Alt·한도는 이 수로 셈. 배수를 두기 전 로그에는 없음 |
 | `cachedTokens` | `Number` | X | `0` | 입력 중 제공자 캐시에서 읽은 토큰 (`promptTokens`에 포함) |
 | `cacheWriteTokens` | `Number` | X | `0` | 입력 중 제공자 캐시에 쓴 토큰 (`promptTokens`에 포함) |
 | `searchCount` | `Number` | X | `0` | 제공자 웹 검색 횟수 |

@@ -1,11 +1,12 @@
 import {
   getDayWindowUTC,
-  normalizeAiUsageLimits,
+  getSchoolDayWindow,
   assertAiUserQuota,
   tokensToAlts,
   altsToTokens,
   TOKENS_PER_ALT,
 } from "../../src/services/aiUsageQuota.js";
+import { readAiUsageLimits } from "../../src/services/aiUsageLimits.js";
 import { AI_ERRORS } from "../../src/services/aiPromptPolicy.js";
 
 describe("aiUsageQuota", () => {
@@ -28,17 +29,20 @@ describe("aiUsageQuota", () => {
     expect(to.toISOString()).toBe("2026-08-16T00:00:00.000Z");
   });
 
-  test("normalizeAiUsageLimits", () => {
-    expect(normalizeAiUsageLimits(undefined)).toEqual({
-      enabled: false,
-      dailyUserAlts: 0,
+  test("하루는 학교 시간대의 0시에 시작한다. 정하지 않은 학원은 서울이다", () => {
+    const now = new Date("2026-08-15T16:00:00.000Z"); // 서울 16일 01시
+    expect(getSchoolDayWindow({}, now)).toEqual({
+      from: new Date("2026-08-15T15:00:00.000Z"),
+      to: new Date("2026-08-16T15:00:00.000Z"),
     });
-    expect(
-      normalizeAiUsageLimits({ enabled: true, dailyUserAlts: 1.55555 })
-    ).toEqual({ enabled: true, dailyUserAlts: 1.5556 });
-    expect(
-      normalizeAiUsageLimits({ enabled: true, monthlyUserTokens: 10000 })
-    ).toEqual({ enabled: true, dailyUserAlts: 1 });
+    expect(getSchoolDayWindow({ timezone: "America/New_York" }, now).from.toISOString()).toBe("2026-08-15T04:00:00.000Z");
+  });
+
+  test("역할별 값을 두기 전의 한도는 모든 역할에 그대로 쓴다", () => {
+    const read = (aiUsageLimits) => readAiUsageLimits({ aiUsageLimits });
+    expect(read(undefined)).toMatchObject({ enabled: false, dailyUserAlts: 0 });
+    expect(read({ enabled: true, dailyUserAlts: 1.55555 }).roles).toEqual({ manager: 1.5556, teacher: 1.5556, student: 1.5556 });
+    expect(read({ enabled: true, monthlyUserTokens: 10000 })).toMatchObject({ enabled: true, dailyUserAlts: 1 });
   });
 
   test("assertAiUserQuota skips when disabled or zero limit", async () => {

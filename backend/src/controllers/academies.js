@@ -66,7 +66,7 @@ import {
 } from "../services/aiProvider.js";
 import { applyAcademyAiFlags } from "../services/academyAiFlags.js";
 import { findPublicAcademy } from "../services/academyPublic.js";
-import { normalizeAiUsageLimits } from "../services/aiUsageLimits.js";
+import { newAcademyPlans } from "../constants/newAcademyPlans.js";
 import {
   countActiveSeats,
   normalizePlans,
@@ -154,7 +154,7 @@ export const create = async (req, res) => {
     if (starterError) return res.status(starterError.status).send(starterError.body);
 
     /* create & save academy document & check validation */
-    const academy = await Academy.create(academyFields);
+    const academy = await Academy.create({ ...academyFields, plans: newAcademyPlans(academyFields.plans) });
 
     /* create db */
     addConnection(academy);
@@ -1123,54 +1123,6 @@ export const updateAiModel = async (req, res) => {
     await academy.save();
 
     return res.status(200).send({ success: true });
-  } catch (err) {
-    logger.error(err.message);
-    return fail(res, 500, "serverError");
-  }
-};
-
-/**
- * @memberof APIs.AcademyAPI
- * @function UAcademyAiUsageLimits API
- * @description 아카데미 사용자별 월 AI 토큰 한도 설정
- * @version 1.0.0
- * @auth owner | admin | manager (admin/manager는 본인 아카데미만)
- *
- * @param {Object} req.body
- * @param {boolean} req.body.enabled
- * @param {number} req.body.dailyUserAlts - 1인당 일일 Alt 한도 (1 Alt = 10,000 토큰)
- */
-export const updateAiUsageLimits = async (req, res) => {
-  try {
-    if (
-      (req.user.auth === "admin" || req.user.auth === "manager") &&
-      req.user.academyId !== req.params.academyId
-    ) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-
-    const academy = await Academy.findOne({
-      academyId: req.params.academyId,
-    });
-    if (!academy)
-      return res.status(404).send({ message: __NOT_FOUND("academy") });
-
-    const limits = normalizeAiUsageLimits(req.body);
-    if (limits.error) {
-      return res.status(400).send({
-        message: FIELD_REQUIRED("dailyUserAlts"),
-      });
-    }
-
-    academy.aiUsageLimits = limits.value;
-    await academy.save();
-
-    return res.status(200).send({
-      academy: {
-        ...academy.toObject(),
-        aiUsageLimits: academy.aiUsageLimits,
-      },
-    });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

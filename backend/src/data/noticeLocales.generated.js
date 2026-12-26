@@ -45,7 +45,8 @@ export const NOTICE_LOCALES = {
       "circulation": "회람",
       "document": "문서",
       "schedule": "일정",
-      "reminder": "리마인더"
+      "reminder": "리마인더",
+      "altUsage": "AI 사용량"
     },
     "class": {
       "invited": {
@@ -136,6 +137,12 @@ export const NOTICE_LOCALES = {
         "title": "예약 실행",
         "readStudents": "학생 정보를 읽은 실행이라 결과는 Alter 대화에서 확인해 주세요."
       }
+    },
+    "alt": {
+      "usageWarning": {
+        "title": "이번 달 Alt를 80% 넘게 썼습니다",
+        "description": "{{limit}} Alt 중 {{used}} Alt를 썼습니다. 다 쓰면 다음 달 1일까지 Alter가 멈춥니다."
+      }
     }
   },
   "en": {
@@ -183,7 +190,8 @@ export const NOTICE_LOCALES = {
       "circulation": "Circulation",
       "document": "Document",
       "schedule": "Schedule",
-      "reminder": "Reminder"
+      "reminder": "Reminder",
+      "altUsage": "AI usage"
     },
     "class": {
       "invited": {
@@ -273,6 +281,12 @@ export const NOTICE_LOCALES = {
       "run": {
         "title": "Scheduled run",
         "readStudents": "This run read student information, so check the result in the Alter conversation."
+      }
+    },
+    "alt": {
+      "usageWarning": {
+        "title": "Over 80% of this month's Alt is used",
+        "description": "{{used}} of {{limit}} Alt is used. When it runs out, Alter stops until the 1st of next month."
       }
     }
   }
