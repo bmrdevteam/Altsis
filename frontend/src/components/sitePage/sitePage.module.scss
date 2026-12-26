@@ -1,0 +1,153 @@
+/* 홈페이지 모드: 고치는 칸(도구 줄 + 문서), 읽는 칸 */
+.editor {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+
+  // 코드 칸
+  > [role="textbox"] {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+.tools,
+.sectionTools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-color-1);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--background-color-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.35;
+    }
+
+    &[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--primary-color) 14%, var(--background-color));
+      color: var(--primary-color);
+    }
+  }
+}
+
+.tools {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border-color);
+
+  select {
+    height: 32px;
+    margin: 0 4px;
+    padding: 0 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  i {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.colors {
+  position: relative;
+}
+
+.palette {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  padding: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--background-color);
+  box-shadow: var(--component-box-shadow);
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+
+  iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+
+  &[data-phone] {
+    background: var(--background-color-2);
+
+    iframe {
+      width: min(390px, 100%);
+      margin: 0 auto;
+    }
+  }
+}
+
+.sectionTools {
+  position: absolute;
+  right: 22px;
+  z-index: 2;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--background-color);
+  box-shadow: var(--component-box-shadow);
+
+  button {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.view {
+  display: block;
+  width: 100%;
+  height: 600px;
+  border: none;
+  border-radius: 8px;
+}

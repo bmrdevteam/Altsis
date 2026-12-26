@@ -613,15 +613,18 @@
     "label": "편집 모드",
     "document": "문서",
     "sheet": "시트",
+    "site": "홈페이지",
     "free": "자유",
     "withContent": "이 내용으로",
     "new": {
       "document": "새 문서",
-      "sheet": "새 시트"
+      "sheet": "새 시트",
+      "site": "새 홈페이지"
     },
     "blank": {
       "document": "빈 문서",
-      "sheet": "빈 시트"
+      "sheet": "빈 시트",
+      "site": "빈 홈페이지"
     },
     "opening": "여는 중…"
   },
@@ -640,5 +643,49 @@
     "edit": "편집",
     "clear": "비우기",
     "done": "완료"
+  },
+  "site": {
+    "import": "HTML 불러오기",
+    "tools": "홈페이지 도구",
+    "section": "칸 도구",
+    "undo": "실행 취소",
+    "redo": "다시 실행",
+    "block": "글 모양",
+    "p": "본문",
+    "h1": "큰 제목",
+    "h2": "제목",
+    "h3": "소제목",
+    "bold": "굵게",
+    "link": "링크",
+    "image": "사진",
+    "changeImage": "사진 바꾸기",
+    "imageFailed": "읽을 수 없는 사진입니다.",
+    "add": "칸 넣기",
+    "color": "대표 색",
+    "phone": "휴대폰으로 보기",
+    "code": "코드",
+    "up": "위로",
+    "down": "아래로",
+    "more": "하나 더",
+    "less": "하나 빼기",
+    "copy": "복제",
+    "remove": "삭제",
+    "blocks": {
+      "cover": "표지",
+      "text": "글",
+      "cards": "카드",
+      "photo": "사진",
+      "table": "표",
+      "button": "단추"
+    },
+    "words": {
+      "title": "제목",
+      "intro": "소개 글",
+      "heading": "소제목",
+      "text": "내용",
+      "item": "항목",
+      "photo": "사진",
+      "button": "단추"
+    }
   }
 }

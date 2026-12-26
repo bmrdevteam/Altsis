@@ -1,4 +1,4 @@
-/* 문서 쓰기 화면의 모드 줄과 시트 칸 */
+/* 문서 쓰기 화면의 모드 줄과 원본을 고치는 칸 */
 .modeRow {
   display: flex;
   align-items: center;
@@ -9,12 +9,6 @@
 .pane {
   display: flex;
   height: max(420px, calc(100dvh - 330px));
-}
-
-.narrow {
-  margin: 0 0 10px;
-  color: var(--accent-3);
-  font-size: 13px;
 }
 
 .choices {

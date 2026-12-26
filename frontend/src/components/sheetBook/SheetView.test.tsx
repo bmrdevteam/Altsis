@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { bookOfTables, TBook } from "./book";
-import SheetFile from "./SheetFile";
 import SheetView from "./SheetView";
 
 const book = (): TBook => bookOfTables([{ name: "예산", rows: [["항목", "금액"], ["간식", "3000"]] }, { name: "명단", rows: [["김학생"]] }], "시트1");
@@ -31,13 +30,4 @@ test("줄이 많으면 나눠 보인다", () => {
   expect(screen.queryByText("줄450")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "150줄 더 보기" }));
   expect(screen.getByText("줄450")).toBeInTheDocument();
-});
-
-test("받지 못하면 다시 시도할 수 있고, 엑셀이 아니면 까닭을 말한다", async () => {
-  const silent = jest.spyOn(console, "error").mockImplementation(() => undefined);
-  const load = jest.fn().mockRejectedValueOnce(new Error("끊김")).mockResolvedValue(new ArrayBuffer(4));
-  render(<SheetFile source="a" load={load} />);
-  fireEvent.click(await screen.findByRole("button", { name: "다시 시도" }));
-  expect(await screen.findByText(/읽을 수 없는 엑셀 파일입니다/)).toBeInTheDocument();
-  silent.mockRestore();
 });

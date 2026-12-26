@@ -18,8 +18,9 @@ import Popup from "components/popup/Popup";
 import PostBlogView from "../views/PostBlogView";
 import PostPid from "../PostPid";
 import PostCreate from "../PostCreate";
-import useSheetDownload from "../postSheet/useSheetDownload";
-import { DOC_START_ACCEPT, readDocStart, TDocStart } from "../postSheet/docStart";
+import { docIcon } from "components/editorModes/sources";
+import useSourceDownload from "../postMode/useSourceDownload";
+import { DOC_START_ACCEPT, readDocStart, TDocStart } from "../postMode/docStart";
 import { FilterCollapseToggle } from "../CollapsibleFilterBar";
 import { FILTER_BAR_OPEN_KEYS, useFilterBarOpen } from "../filterBarOpen";
 import DocsListFilterBar, {
@@ -234,7 +235,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     }
   };
 
-  const downloadSheet = useSheetDownload();
+  const downloadSource = useSourceDownload();
   const handleDownloadMd = async (post: TPost) => {
     try {
       const { post: fullPost } = await PostAPI.RPost({
@@ -691,7 +692,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                         className={`${style.formCardLeadIcon} ${leadToneClass}`}
                         aria-hidden
                       >
-                        <Svg type={post.docSource ? "table" : "menuBook"} width="20px" height="20px" />
+                        <Svg type={docIcon(post.docSource?.mode) as any} width="20px" height="20px" />
                       </div>
                       <div className={style.formCardLeft}>
                         <div className={style.formCardTitle}>{post.title}</div>
@@ -732,7 +733,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                         post={post}
                         busy={isDeleting}
                         onEdit={() => composePost(post._id)}
-                        onDownload={() => (post.docSource ? downloadSheet(post) : handleDownloadMd(post))}
+                        onDownload={() => (post.docSource ? downloadSource(post) : handleDownloadMd(post))}
                         onDuplicate={() => handleDuplicate(post._id)}
                         onSaveTemplate={() => setTemplateSource(post)}
                         onDelete={() => setDeletePost(post)}

@@ -1,42 +1,4 @@
-/* 시트 모드: 위쪽 모드 탭, 고치는 칸(엔진), 읽는 칸(표) */
-.modes {
-  display: flex;
-  flex-shrink: 0;
-  gap: 2px;
-
-  button {
-    height: 34px;
-    padding: 0 14px;
-    border: none;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: var(--accent-3);
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      color: var(--text-color-1);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--primary-color);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      cursor: default;
-      opacity: 0.6;
-    }
-
-    &[aria-selected="true"] {
-      border-bottom-color: var(--primary-color);
-      color: var(--primary-color);
-    }
-  }
-}
-
+/* 시트 모드: 고치는 칸(엔진), 읽는 칸(표) */
 .editor {
   position: relative;
   flex: 1 1 auto;
@@ -55,24 +17,16 @@
   inset: 0;
 }
 
-.cover,
-.notice {
+.cover {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   color: var(--accent-3);
   font-size: 14px;
-}
-
-.cover {
   position: absolute;
   inset: 0;
   background: var(--background-color);
-}
-
-.notice {
-  min-height: 120px;
 }
 
 .retry,

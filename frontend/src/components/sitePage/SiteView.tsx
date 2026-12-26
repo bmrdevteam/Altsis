@@ -1,0 +1,71 @@
+import { useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { SITE_SANDBOX } from "components/markdown/canvas/sandboxCsp";
+import { frameSite } from "./sitePage";
+import style from "./sitePage.module.scss";
+
+/** 문서 안에서 열지 않고 새 창으로 여는 주소 */
+const OUTSIDE = /^(?:https?|mailto|tel):/i;
+
+const followLink = (event: MouseEvent) => {
+  const anchor = (event.target as Element | null)?.closest?.("a");
+  if (!anchor) return;
+  event.preventDefault();
+  const href = anchor.getAttribute("href") || "";
+  if (href.length > 1 && href.startsWith("#")) anchor.ownerDocument.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
+  else if (OUTSIDE.test(href)) window.open(href, "_blank", "noopener");
+};
+
+/** 홈페이지 문서만 인쇄한다. 앱의 인쇄(printArea)는 칸을 옮겨 놓고 하는데, iframe은 옮기면 처음부터 다시 열린다. */
+export const printSite = (root: HTMLElement | null) => {
+  const page = root?.querySelector("iframe")?.contentWindow;
+  page?.focus();
+  page?.print();
+};
+
+/** 홈페이지를 읽는 칸. 내용만큼 길어지고, 안쪽에 따로 스크롤을 두지 않는다. */
+const SiteView = ({ html }: { html: string }) => {
+  const { t } = useTranslation("editor");
+  const frame = useRef<HTMLIFrameElement>(null);
+  const source = useMemo(() => frameSite(html), [html]);
+
+  /** 창 높이에 맞춰 늘어나는 문서(100vh)가 끝없이 길어지지 않게, 늘 같은 높이에서 다시 잰다 */
+  const fit = () => {
+    const box = frame.current;
+    const root = box?.contentDocument?.documentElement;
+    if (!box || !root) return;
+    box.style.height = "";
+    box.style.height = `${Math.ceil(root.getBoundingClientRect().height)}px`;
+  };
+  const fitRef = useRef(fit);
+  fitRef.current = fit;
+
+  useEffect(() => {
+    const box = frame.current;
+    if (!box) return undefined;
+    let width = box.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      fitRef.current();
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <iframe
+      ref={frame}
+      className={style.view}
+      title={t("mode.site")}
+      sandbox={SITE_SANDBOX}
+      srcDoc={source}
+      onLoad={() => {
+        frame.current?.contentDocument?.addEventListener("click", followLink);
+        fit();
+      }}
+    />
+  );
+};
+
+export default SiteView;

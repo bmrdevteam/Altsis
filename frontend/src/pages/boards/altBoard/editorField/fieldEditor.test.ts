@@ -1,8 +1,9 @@
 import type { TAltFormField } from "types/altForm";
-import { editorOf, editorPatch, extraFilesOf, losesTemplate, sheetStartOf } from "./fieldEditor";
+import { editorOf, editorPatch, extraFilesOf, losesTemplate, startOf } from "./fieldEditor";
 
 const xlsx = { originalName: "예산.xlsx", key: "a/forms/1.xlsx" };
 const pdf = { originalName: "안내.pdf", key: "a/forms/2.pdf" };
+const html = { originalName: "소개.html", key: "a/forms/3.html" };
 const field = (extra: Partial<TAltFormField>) => ({ _id: "f", label: "보고서", type: "file", ...extra } as TAltFormField);
 
 test("칸의 에디터를 읽는다", () => {
@@ -12,12 +13,16 @@ test("칸의 에디터를 읽는다", () => {
   expect(editorOf(field({ validation: { editor: "movie" } }))).toBeNull();
 });
 
-test("시작 시트는 시트를 쓰는 칸의 첫 엑셀이고, 나머지는 참고 자료다", () => {
-  const sheet = field({ validation: { editor: "free" }, attachments: [pdf, xlsx] });
-  expect(sheetStartOf(sheet)).toBe(xlsx);
-  expect(extraFilesOf(sheet)).toEqual([pdf]);
+test("시작 원본은 그 모드를 쓰는 칸의 첫 파일이고, 나머지는 참고 자료다", () => {
+  const free = field({ validation: { editor: "free" }, attachments: [pdf, xlsx, html] });
+  expect(startOf(free, "sheet")).toBe(xlsx);
+  expect(startOf(free, "site")).toBe(html);
+  expect(extraFilesOf(free)).toEqual([pdf]);
+  const site = field({ validation: { editor: "site" }, attachments: [xlsx, html] });
+  expect(startOf(site, "sheet")).toBeNull();
+  expect(extraFilesOf(site)).toEqual([xlsx]);
   const doc = field({ type: "docResponse", attachments: [xlsx] });
-  expect(sheetStartOf(doc)).toBeNull();
+  expect(startOf(doc, "sheet")).toBeNull();
   expect(extraFilesOf(doc)).toEqual([xlsx]);
 });
 
