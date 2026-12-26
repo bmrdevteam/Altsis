@@ -2,7 +2,7 @@
  * 시트 초안의 모양과 검사. 화면의 frontend/src/components/sheetBook/sheetDraft.ts와 같다.
  * AI는 시트에 할 일을 차례대로 적고, 셈은 시트가 한다. 저장한 파일(xlsx)에 남지 않는 것(차트·조건부 서식)은 받지 않는다.
  */
-import { NUMBER_MASK } from "../../../../alter/aiTask/contract.js";
+import { NUMBER_MASK } from "../../../aiAlterPublic.js";
 import { cellAddress, columnName, rangeAddress, readCell, readColumn, readRange, sizeOf } from "./address.js";
 import { formulaProblem } from "./formula.js";
 
@@ -14,7 +14,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const NUMBER_FORMAT = /^[#0,.% ymdhs:/\-"\p{L}]{1,40}$/u;
 const ALIGNS = new Set(["left", "center", "right"]);
 /** 가려서 보낸 값. 이 글이 칸에 들어가면 원래 값이 지워진다. */
-const HIDDEN = [NUMBER_MASK, "[개인정보]", "[연락처]", "[이메일]"];
+const hidden = (text) => [NUMBER_MASK, "[개인정보]", "[연락처]", "[이메일]"].some((mark) => text.includes(mark));
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const line = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -48,7 +48,7 @@ const readSet = (raw) => {
       const cell = { row: at.row + r, column: at.column + c };
       const problem = isFormula(value) && formulaProblem(value, cell);
       if (problem) return bad(`${cellAddress(cell)} ${value} : ${problem}`);
-      if (HIDDEN.some((mark) => String(value).includes(mark))) return bad(`${cellAddress(cell)}: 가려진 값은 다시 적을 수 없습니다. 그 칸은 두세요.`);
+      if (hidden(String(value))) return bad(`${cellAddress(cell)}: 가려진 값은 다시 적을 수 없습니다. 그 칸은 두세요.`);
     }
   }
   return { op: "set", at: cellAddress(at), rows, ...(raw.look === "table" && { look: "table" }), ...(raw.total === true && { total: true }) };

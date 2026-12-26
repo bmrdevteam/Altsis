@@ -1,6 +1,6 @@
 /** 시트 엔진(Univer)으로 하는 읽기·쓰기. 엔진과 함께 받는다(bookEngine.ts). */
-import { ICellData, IStyleData, IUndoRedoItem, IUndoRedoService, Univer } from "@univerjs/core";
-import type { FUniver } from "@univerjs/core/lib/facade";
+import { IUndoRedoItem, IUndoRedoService, Univer } from "@univerjs/core";
+import type { FUniver, TUniverCell } from "@univerjs/core/lib/facade";
 import { cellValue, columnName, COLUMN_WIDTH, ROW_HEIGHT, TBookCell, TBookRange, TBookStyle } from "./book";
 import type { TSheetDesk } from "./sheetDraft";
 
@@ -63,10 +63,10 @@ export const deskOf = (api: FUniver, workbook: TWorkbook) => {
     },
     write: (cells) => {
       if (!cells.length) return;
-      const values: Record<number, Record<number, ICellData>> = {};
+      const values: Record<number, Record<number, TUniverCell>> = {};
       let [rows, columns] = [0, 0];
       for (const { row, column, cell } of cells) {
-        (values[row] = values[row] || {})[column] = { ...cell, ...(cell.s && { s: { ...(cell.s as IStyleData) } }) } as ICellData;
+        (values[row] = values[row] || {})[column] = { ...cell, ...(cell.s && { s: { ...(cell.s as TBookStyle) } }) } as TUniverCell;
         rows = Math.max(rows, row + 1);
         columns = Math.max(columns, column + 1);
       }

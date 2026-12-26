@@ -2,11 +2,12 @@
  * sheet-draft: 요청과 지금 시트로 시트에 할 일을 적는다. 넣는 것과 셈은 화면의 시트가 한다(frontend/src/components/sheetBook/sheetDraft.ts).
  * 걸린 것이 있으면 까닭을 붙여 한 번 다시 받고, 그래도 걸린 것은 빼고 확인할 것에 적는다.
  */
-import { hidePeople, peopleList, restoreAliases } from "../../../../alter/aiTask/people.js";
 import { AI_ERRORS, repairAndParseJson, truncateText } from "../../../aiPromptPolicy.js";
 import { resolveModel, resolveProvider } from "../../../aiProvider.js";
 import { logAIUsage } from "../../../aiUsage.js";
-import { buildMultimodalUserContent, namesTopic, say, topicAsk, topicAskRule } from "../../../aiAlterPublic.js";
+import {
+  buildMultimodalUserContent, hidePeople, namesTopic, peopleList, restoreAliases, say, topicAsk, topicAskRule,
+} from "../../../aiAlterPublic.js";
 import { loadSchoolTimeZone } from "../../../academyTimeZone.js";
 import { dayKey } from "../../../../utils/schoolTime.js";
 import {
