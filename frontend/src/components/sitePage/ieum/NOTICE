@@ -1,0 +1,17 @@
+The files in this folder come from ieumoffice (https://github.com/pblsketch/ieumoffice),
+apps/html/src/renderer, and are used under the Apache License 2.0 (see LICENSE).
+
+ieumoffice carries this notice:
+
+  GenOffice
+  Copyright 2026 Mainfunc, Inc.
+
+  This product includes software developed at Mainfunc, Inc.
+
+Changed for Altsis (each file names its origin in its first lines):
+- the slide, paper, pan, zoom, formula, find and AI parts are left out;
+- inspector.js is called with the preview frame's window instead of being injected as a script;
+- str_replace, the base64 masking and the attribute sanitiser are left out (the page is cleaned by
+  sitePage.ts before it is opened, and pictures are short blob: addresses while it is edited);
+- empty text elements and blank table cells can be typed in, Tab goes on to the next cell, and the
+  caret is also found in browsers without caretRangeFromPoint.
