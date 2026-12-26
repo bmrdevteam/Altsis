@@ -1,2 +1,2 @@
-/alter-eval set=office
-# 더한 줄만 검토하기 전체 (2026-12-26T22:47:20Z)
+/alter-eval set=baseline only=context-thanks
+# 한도 확인 (2026-12-26T22:50:22Z)
