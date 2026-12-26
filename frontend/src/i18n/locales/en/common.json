@@ -1048,6 +1048,7 @@
     "EXTRACT_SHORT": "Very little text was extracted. A scanned file may need OCR.",
     "EXTRACT_TRUNCATED": "The text is over the storage limit ({{n}} characters), so only the beginning was saved.",
     "EXTRACT_LOCKED": "The file is locked, so its text could not be read. Unlock it and upload it again.",
+    "EXTRACT_TOO_BIG": "The file has too much content to read. Split it and upload the parts.",
     "LIBRARY_TEACHER_CAP": "You can add up to {{n}} personal and shared references.",
     "LIBRARY_SKILL_FULL": "A skill can use up to {{n}} items."
   },

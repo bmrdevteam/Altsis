@@ -8,7 +8,7 @@
 import multer from "multer";
 import { logger } from "../log/logger.js";
 import { FIELD_REQUIRED, __NOT_FOUND } from "../messages/index.js";
-import { fail, sentence, sentenceError } from "../messages/sentences.js";
+import { fail, sentence } from "../messages/sentences.js";
 import { schoolAiLibraryMulter } from "../_s3/aiRefMulter.js";
 import { fileBucket, fileS3, signUrl, signUrlForView } from "../_s3/fileBucket.js";
 import { documentExtension, documentText, extensionOf } from "../utils/documentText.js";
@@ -24,6 +24,9 @@ const URL_SECONDS = 300;
 const INSTRUCTION_CHARS = 8000;
 const contentLimitOf = (kind) => (kind === "instruction" ? INSTRUCTION_CHARS : PROMPT_LIMITS.LIBRARY_CONTENT_CHARS);
 
+/** 글자를 못 읽은 까닭 → 알릴 문장 */
+const UNREAD = { LOCKED: "extractLocked", TOO_BIG: "extractTooBig" };
+
 /**
  * 파일에서 글자를 뽑고 저장할 길이로 자른다. 잠겼거나 깨진 파일도 원문은 둘 수 있으므로 오류 대신 알림으로 돌려준다.
  * @returns {Promise<{ content: string, extractWarning?: string, extractNotice?: object }>}
@@ -34,8 +37,8 @@ export const readLibraryText = async (body, { name, mimeType, kind } = {}) => {
     extracted = await documentText(body, { name, mimeType });
   } catch (err) {
     logger.warn(`library text: ${extensionOf(name)} ${err.code || err.message}`);
-    if (err.code === "LOCKED") {
-      const notice = sentence("extractLocked");
+    if (UNREAD[err.code]) {
+      const notice = sentence(UNREAD[err.code]);
       return { content: "", extractWarning: notice.message, extractNotice: notice };
     }
   }
@@ -153,7 +156,7 @@ export const rereadLibraryItem = async (target) => {
   const item = await getWritableLibraryItem(target);
   if (!item.fileKey) throw Object.assign(new Error(__NOT_FOUND("library file")), { status: 404 });
   const { content, ...notice } = await readLibraryText(await readStored(item.fileKey), { name: item.fileName, mimeType: item.mimeType, kind: item.kind });
-  if (!content) throw sentenceError(notice.extractNotice?.code === "EXTRACT_LOCKED" ? "extractLocked" : "extractEmpty", undefined, { status: 400 });
+  if (!content) throw Object.assign(new Error(notice.extractWarning), { status: 400, code: notice.extractNotice.code });
   return { item: await saveLibraryItemContent(target.academyId, item, { content }), ...notice };
 };
 
