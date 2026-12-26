@@ -78,6 +78,13 @@ describe("쪽 디자인 검사", () => {
     expect(check(elements).problems.join(" ")).toContain(reason);
   });
 
+  test("색 띠의 끝에 붙은 글은 안쪽으로 들인다", () => {
+    const text = (x) => ({ type: "text", x, y: 110, w: 400, h: 60, paragraphs: [{ runs: [{ text: page.title, sizePt: 24, color: "#111111" }] }] });
+    const band = { type: "shape", shape: "rect", x: 100, y: 100, w: 500, h: 80, fill: "#eeeeee" };
+    const at = (x) => check([band, text(x)]).spec.elements[1];
+    expect([at(100).x, at(100).w, at(140).x]).toEqual([116, 384, 140]);
+  });
+
   test("그림 위라도 색을 채운 도형을 깔면 된다", () => {
     const panel = { type: "shape", shape: "rect", x: 680, y: 180, w: 560, h: 260, fill: "#173f2e" };
     expect(check([image, panel, title({ x: 700, y: 200, w: 500, h: 200 }, { color: "#ffffff" })]).problems).toEqual([]);
