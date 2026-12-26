@@ -57,6 +57,7 @@ import { boardCreationAccess, createBoardFromValues, createBoardPost, freeBoardS
 import { exportForTransfer, importFromTransfer } from "../services/templateConverter/index.js";
 import { BOARD } from "../constants/templates.js";
 import { fail } from "../messages/sentences.js";
+import { trashSpace } from "../services/drive/trash.js";
 
 /**
  * 수업 연결 보드에 syllabusMeta(수업명·수업 경로)를 붙인다.
@@ -876,7 +877,10 @@ export const remove = async (req, res) => {
       );
     }
 
-    // 6. 보드 삭제
+    // 6. 보드 자료는 휴지통에 넣어 30일 뒤 지운다
+    await trashSpace(academyId, { type: "board", id: boardId });
+
+    // 7. 보드 삭제
     await board.deleteOne();
 
     return res.status(200).send();

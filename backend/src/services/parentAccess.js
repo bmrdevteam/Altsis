@@ -120,6 +120,8 @@ const SECTION_METHODS = Object.freeze({
   "user-calendars": ANY,
   notifications: ANY,
   "theme-settings": ANY,
+  // 자료 드라이브: 읽을 수 있는 보드의 자료만 본다. 내 자료가 없는 것은 services/drive/access.js가 정한다.
+  drive: READ,
   boards: ANY,
   "board-favorites": ANY,
   posts: ANY,
