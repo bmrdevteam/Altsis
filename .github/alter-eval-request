@@ -1,2 +1,2 @@
-/alter-eval set=skill only=sk-syl-table
-# 강의계획서 비교표 (#2989 뒤) (2026-12-26T12:27:32Z)
+/alter-eval set=forms only=tf-recalc
+# 카드 다시 셈하기 2 (2026-12-26T12:30:36Z)
