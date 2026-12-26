@@ -53,7 +53,7 @@ const productsOf = (numbers) => {
 };
 
 /**
- * 말한 수에서 셈해 나온 표의 수: 말한 수 두셋의 곱, 그 열을 더한 합계, 합계끼리의 차이. 견적 비교표는 금액 열이 업체 이름이라
+ * 말한 수에서 셈해 나온 표의 수: 말한 수 두셋의 곱, 그 열을 더한 합계, 합계나 같은 줄 금액끼리의 차이. 견적 비교표는 금액 열이 업체 이름이라
  * checkedTotals가 보지 못해, 맞게 셈한 금액 여덟 개에 「대화에 없던 숫자」 경고가 붙었다(2026-12-26 forms tf-compare).
  */
 export const workedOut = (text, said = []) => {
@@ -72,10 +72,12 @@ export const workedOut = (text, said = []) => {
     );
     // 단가×수량=금액이 맞고 금액이 말한 수의 곱이면 그 수량도 셈한 값이다(3명×5회 → 「15식」).
     const counts = items.flatMap((row) => {
-      const numbers = row.map((cell) => amount(cell) ?? Number(squash(cell).match(/^(\d+)\D+$/)?.[1] ?? NaN)).filter((n) => n > 0);
+      const numbers = row.map((cell) => amount(cell) ?? Number(squash(cell).replace(WORK, "").match(/^(\d+)\D+$/)?.[1] ?? NaN)).filter((n) => n > 0);
       return numbers.filter((n) => numbers.some((price) => known.has(price) && numbers.some((total) => total === n * price && backed(total))));
     });
-    const gaps = sums.flatMap((a) => sums.filter((b) => a > b).map((b) => a - b));
+    // 합계끼리, 또 같은 줄의 금액끼리의 차이(「숙박은 A가 400,000원 낮음」).
+    const between = (list) => list.flatMap((a) => list.filter((b) => a > b).map((b) => a - b));
+    const gaps = [sums, ...items.map((row) => row.map(amount).filter((n) => n >= MIN_PRODUCT && backed(n)))].flatMap(between);
     return [...items.flat().map(amount).filter((n) => n !== null && backed(n)), ...counts, ...sums, ...gaps];
   });
 };
