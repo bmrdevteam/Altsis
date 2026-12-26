@@ -485,7 +485,7 @@
     "periodAlt": "기간 Alt",
     "totalReq": "누적 요청",
     "totalAlt": "누적 Alt",
-    "altNote": "기본 모델 {{n}} 토큰 = 1 Alt · 상위 모델은 정해 둔 배수로 셉니다. 한도·사용량과 같은 단위입니다.",
+    "altNote": "기본 모델 {{n}} 토큰 = 1 Alt · 고급 모델은 정해 둔 배수로 셉니다. 한도·사용량과 같은 단위입니다.",
     "aiDailyAria": "최근 {{n}}일 일별 AI Alt 사용량",
     "aiBarTitle": "{{date}}: {{alts}} Alt · {{requests}}회",
     "noAi": "기간 내 AI 사용 기록이 없습니다.",

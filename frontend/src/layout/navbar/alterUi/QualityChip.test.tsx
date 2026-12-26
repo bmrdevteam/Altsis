@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import type { TAlterSkillId } from "contexts/alterContext";
 import { QualityChip, useAlterQuality } from "./QualityChip";
 
-const mount = (skill: TAlterSkillId, upper: { model: string; rate: number } | null = { model: "m", rate: 40 }) => {
+const mount = (skill: TAlterSkillId, upper: { name: string; baseName: string } | null = { name: "상위", baseName: "바탕" }) => {
   const host = document.createElement("div");
   document.body.appendChild(host);
   const seen: { fields?: object } = {};
@@ -19,19 +19,19 @@ const mount = (skill: TAlterSkillId, upper: { model: string; rate: number } | nu
   return { texts: () => Array.from(host.querySelectorAll("button")).map((b) => b.textContent), click: (n: number) => act(() => host.querySelectorAll("button")[n].click()), seen };
 };
 
-describe("모델 성능 칩", () => {
+describe("모델 칩", () => {
   beforeEach(() => localStorage.clear());
 
-  it("기본이 기본 성능이고, 고성능을 고르면 요청에 싣고 다음에도 남는다", () => {
+  it("기본이 기본 모델이고, 고급 모델을 고르면 요청에 싣고 다음에도 남는다", () => {
     const chip = mount("agent");
-    expect(chip.texts()).toEqual(["기본 성능 ▾"]);
+    expect(chip.texts()).toEqual(["기본 모델 ▾"]);
     expect(chip.seen.fields).toEqual({});
     chip.click(0);
-    expect(chip.texts()).toEqual(["기본 성능 ▾", "기본 성능", "고성능 · Alt 40배"]);
+    expect(chip.texts()).toEqual(["기본 모델 ▾", "기본 모델바탕", "고급 모델상위문서·활동·강의계획서 본문을 쓸 때만 사용"]);
     chip.click(2);
-    expect(chip.texts()).toEqual(["고성능 ▾"]);
+    expect(chip.texts()).toEqual(["고급 모델 ▾"]);
     expect(chip.seen.fields).toEqual({ quality: "upper" });
-    expect(mount("document-draft").texts()).toEqual(["고성능 ▾"]);
+    expect(mount("document-draft").texts()).toEqual(["고급 모델 ▾"]);
   });
 
   it("본문을 쓰지 않는 모드와 고를 모델이 없는 학교에서는 보이지 않고 싣지도 않는다", () => {

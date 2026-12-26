@@ -430,10 +430,10 @@
     "chatTitle": "Chat: ask or hand over work. Changes such as adding events are saved only when you press the confirmation card."
   },
   "quality": {
-    "aria": "Model performance",
-    "base": "Standard",
-    "upper": "High performance",
-    "upperItem": "High performance · {{n}}x Alt"
+    "aria": "Choose a model",
+    "base": "Standard model",
+    "upper": "Advanced model",
+    "upperUse": "Only for writing documents, activities, and syllabi"
   },
   "tasks": {
     "stopFailed": "Couldn't stop the task.",
