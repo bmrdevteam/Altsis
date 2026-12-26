@@ -2,8 +2,9 @@ import { CSSProperties } from "react";
 import { svgData } from "./svg.data";
 import { chatSvgData } from "./svg.chat";
 import { deckSvgData } from "./svg.deck";
+import { driveSvgData } from "./svg.drive";
 
-const iconData = { ...svgData, ...chatSvgData, ...deckSvgData };
+const iconData = { ...svgData, ...chatSvgData, ...deckSvgData, ...driveSvgData };
 
 type Props = {
   type: any;

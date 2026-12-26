@@ -171,3 +171,28 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+// 받은 파일의 「내 자료에 저장」
+.save {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--accent-3);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}

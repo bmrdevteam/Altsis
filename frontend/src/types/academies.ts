@@ -86,6 +86,8 @@ export type TAcademy = {
   imageGenEnabled?: boolean;
   sitePublishEnabled?: boolean;
   legacyDocumentViewer?: boolean;
+  /** 자료 드라이브(폴더·업로드) 스위치 (소유자) */
+  driveEnabled?: boolean;
   /** 언어 전환 스위치 (소유자). 꺼져 있으면 화면은 한국어로만 나온다 */
   i18nEnabled?: boolean;
   /** 사용자가 언어를 고르지 않았을 때 쓰는 학원 기본 언어 */

@@ -88,6 +88,8 @@ export type TAcademyFeatures = {
   alterStudentModeEnabled?: boolean;
   /** 게시글·양식 안내문을 예전 보기로 그린다 (소유자 스위치) */
   legacyDocumentViewer?: boolean;
+  /** 자료 드라이브(폴더·업로드) (소유자 스위치). 처음에는 꺼져 있다 */
+  driveEnabled?: boolean;
   /** 언어 전환 스위치. 꺼져 있으면 화면은 한국어로만 나온다 (소유자 스위치) */
   i18nEnabled?: boolean;
   /** 사용자가 언어를 고르지 않았을 때 쓰는 학원 기본 언어 */

@@ -297,7 +297,8 @@
       "alter": "Alter attachments",
       "apps": "Web app files",
       "images": "Images (profile & cover)",
-      "thumbs": "Thumbnails"
+      "thumbs": "Thumbnails",
+      "drive": "Materials"
     },
     "inUse": "On",
     "off": "Off",
@@ -835,5 +836,16 @@
     "title": "Public templates",
     "global": "All",
     "defaults": "Default templates"
+  },
+  "drive": {
+    "title": "Materials drive",
+    "desc": "Lets people upload files and organize them in folders on the Materials tab. Turning it off only hides the screens; uploaded materials are kept. People see the change when they open the school again.",
+    "current": "Current status",
+    "on": "On",
+    "off": "Off",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "confirmOn": "Turn on the materials drive? People in this academy will be able to upload files.",
+    "confirmOff": "Turn off the materials drive? Uploaded materials are kept but cannot be viewed on screen."
   }
 }

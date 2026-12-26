@@ -6,9 +6,14 @@ import i18n from "i18n";
 import { useState } from "react";
 import Svg from "assets/svg/Svg";
 import boardStyle from "pages/boards/altBoard/altBoard.module.scss";
-import { TMaterial, TMaterialFileType } from "types/material";
+import { TMaterial } from "types/material";
 import { KIND_TONES } from "./materialTones";
-import { formatDate, formatSize, locationParts } from "./materialView";
+import {
+  FILE_ICON,
+  formatDate,
+  formatSize,
+  locationParts,
+} from "./materialView";
 import style from "./materialList.module.scss";
 
 type Props = {
@@ -21,19 +26,12 @@ type Props = {
   onOpenSource?: () => void;
   onCopyLink?: () => void;
   onHide?: () => void;
+  /** 내 자료에 저장 */
+  onSave?: () => void;
+  saved?: "saving" | "done";
 };
 
 type TLook = { icon?: string; label?: string; tone: string };
-
-/** 유형마다 다른 그림. PDF는 글자가 더 빨리 읽힌다. 색은 필터 칩과 같다(materialTones). */
-const FILE_ICON: Record<TMaterialFileType, string | undefined> = {
-  image: "image",
-  pdf: undefined,
-  doc: "article",
-  sheet: "table",
-  slide: "dashboard",
-  other: "file",
-};
 
 const lookOf = (item: TMaterial): TLook => {
   const type = item.fileType ?? "other";
@@ -54,6 +52,8 @@ const MaterialRow = ({
   onOpenSource,
   onCopyLink,
   onHide,
+  onSave,
+  saved,
 }: Props) => {
   const look = lookOf(item);
   // 그림을 못 불러오면(주소가 끝났거나 브라우저가 못 여는 형식) 아이콘으로 돌아간다.
@@ -133,8 +133,20 @@ const MaterialRow = ({
           <div className={style.details}>{details.join(" · ")}</div>
         </div>
       </div>
-      {(onCopyLink || onHide) && (
+      {(onCopyLink || onHide || onSave) && (
         <div className={boardStyle.formCardRight}>
+          {onSave && (
+            <button
+              type="button"
+              className={style.save}
+              disabled={Boolean(saved)}
+              onClick={act(onSave)}
+            >
+              {saved === "done"
+                ? i18n.t("common:ui.material.saved")
+                : i18n.t("common:ui.material.save")}
+            </button>
+          )}
           {onCopyLink && (
             <button
               type="button"
