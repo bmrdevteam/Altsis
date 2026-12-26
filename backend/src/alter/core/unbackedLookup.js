@@ -9,6 +9,7 @@
  * 정규식 대신 낱말 목록으로 본다(띄어쓰기를 지우고 찾는다).
  */
 
+import { givesMaterial } from "./givenMaterial.js";
 import { quoteWith } from "./particle.js";
 
 const NOT_FOUND_WORDS = Object.freeze([
@@ -44,10 +45,12 @@ const NOT_A_LOOKUP = new Set(["open_work", "ask_user"]);
 const squash = (text) => String(text || "").replace(/\s+/g, "");
 
 /**
- * 사용자가 자료를 여러 줄로 준 말인가(부탁 한 줄 + 자료 두 줄부터). 그 답의 「확인할 수 없음」은 준 자료를 두고 한 말이라
- * 학교 자료를 찾게 하면 느려지고 답만 흐려진다(2026-12-26 office: 신청 메모 정리 30초, 회의 시간 찾기 51초).
+ * 사용자가 준 자료로 쓴 답인가. 그 답의 「확인할 수 없음」은 준 자료를 두고 한 말이라 학교 자료를 찾게 하면 느려지고 답만
+ * 흐려진다(2026-12-26 office: 신청 메모 정리 30초, 회의 시간 찾기 51초). 자료를 앞에서 줬으면(첨부 파일, 앞선 말) 이번 말은
+ * 다른 것을 물었을 수 있으니, 첫 문장부터 없다고 한 답은 빼고 본다(#2853: 안내 문구 끝에 「기한은 확인되지 않음」을 적은 답).
  */
-const givesOwnMaterial = (message) => String(message || "").split("\n").filter((line) => line.trim()).length >= 3;
+const firstLine = (text) => String(text || "").split(/(?<=[.!?。])\s+|\n+/).find((one) => one.trim()) || "";
+const fromOwnMaterial = ({ text, message, given }) => givesMaterial(message) || (given && !saysNotFound(firstLine(text)));
 /** 답이 학교 자료를 찾아본 것처럼 말하면 준 자료가 있어도 되돌린다(#1189). */
 const SCHOOL_SOURCE = "학교자료";
 
@@ -96,7 +99,7 @@ export const unbackedAbsence = ({ text, called, read, byName }) => {
  * @param {{ text: string, called: Set<string>, read?: Set<string>, byName: { has: Function, get: Function } }} turn
  * @returns {Array<{ tool: string, why: string }>}
  */
-export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, message = "" }) => {
+export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, message = "", given = false }) => {
   const absent = unbackedAbsence({ text, called, read, byName });
   if (absent.length) return absent;
   // 「그런 기능은 없다·지원하지 않는다」는 제품 안내를 본 뒤에만 한다. 학교 자료를 찾아본 것으로는 모자란다(#1481:
@@ -109,7 +112,7 @@ export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, 
   // 찾아본 것이다(newtools lib-delete-missing: manage_ai_library가 없다고 답한 뒤 학교 자료를 한 번 더 찾게 해 8 Alt).
   const looked = [...(read || called || [])].some((name) => !NOT_A_LOOKUP.has(name) && (read || byName?.get(name)?.readOnly));
   if (looked) return [];
-  if (givesOwnMaterial(message) && !squash(text).includes(SCHOOL_SOURCE)) return [];
+  if (fromOwnMaterial({ text, message, given }) && !squash(text).includes(SCHOOL_SOURCE)) return [];
   const tool = LOOKUP_TOOLS.find((name) => byName?.has(name));
   if (!tool) return [];
   return [{ tool, why: "이번 턴에 아무것도 찾아보지 않고 없다·할 수 없다고 답했습니다. 실제로 찾아본 뒤, 없으면 어디서 무엇을 찾았는지 밝혀 답하세요" }];

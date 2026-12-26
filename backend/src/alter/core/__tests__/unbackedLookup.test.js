@@ -132,3 +132,13 @@ test("자료를 여러 줄로 준 말이면 준 자료를 두고 한 「확인�
   expect(unbackedLookup({ ...turn, text: "바론의 신청일은 확인할 수 없습니다.", message: "바론 신청일 알려 줘" })).toHaveLength(1);
   expect(unbackedLookup({ ...turn, text: "학교 자료에서 찾지 못했습니다.", message })).toHaveLength(1);
 });
+
+test("앞에서 준 자료로 쓴 답은 끝에 「확인되지 않음」을 적어도 학교 자료를 뒤지게 하지 않는다(#2853)", () => {
+  const byName = { has: (name) => name === "search_school_data", get: () => ({ readOnly: true }) };
+  const turn = { called: new Set(), read: new Set(), byName, message: "미제출 학생에게 보낼 안내 문구를 써 줘." };
+  const notice = "안녕하세요! 활동지가 아직 안 들어왔어요. 제출 기한은 파일에서 확인되지 않아 비워 두었습니다.";
+  expect(unbackedLookup({ ...turn, text: notice, given: true })).toEqual([]);
+  expect(unbackedLookup({ ...turn, text: notice })).toHaveLength(1);
+  // 앞에서 자료를 줬어도 이번 말이 다른 것을 묻고 답이 없다고만 하면 찾아보게 한다.
+  expect(unbackedLookup({ ...turn, text: "개발팀 보드는 찾지 못했습니다. 이름을 알려 주세요.", given: true })).toHaveLength(1);
+});
