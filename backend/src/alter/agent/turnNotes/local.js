@@ -30,7 +30,7 @@ export const editNote = (message, prior) =>
 const FILE_WORD = /\b(?:pdf|docx?|word|hwpx?|markdown|md)(?![a-z])/i;
 export const docFileNote = (message, prior) =>
   prior && FILE_WORD.test(String(message || "")) && !asksToWrite(message)
-    ? `앞서 만든 문서 「${prior.title}」 카드 ⋯ 메뉴에 「PDF로 받기」와 「마크다운으로 받기」가 있습니다. 카드에 그 밖의 파일 형식은 없습니다. 받는 방법을 묻는 말이면 도구를 부르거나 문서를 다시 만들지 말고 이 메뉴를 한두 문장으로 알려 주세요.`
+    ? `앞서 만든 문서 「${prior.title}」 카드 ⋯ 메뉴에 「PDF로 받기」·「마크다운으로 받기」·「내용 복사」가 있습니다. 받는 방법을 묻는 말이면 도구를 부르거나 문서를 다시 만들지 말고, 물은 형식에 맞는 메뉴만 한 문장으로 알려 주세요. 워드·한글 파일을 물었으면 「내용 복사」로 그 프로그램에 붙여 넣는 길을 알려 주세요.`
     : "";
 
 /**
