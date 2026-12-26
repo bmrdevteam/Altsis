@@ -1,10 +1,11 @@
 import { RefObject, useEffect, useMemo, useRef } from "react";
+import draftPictures from "components/deck/draftPictures";
+import { pictureFile, readPicture } from "components/deck/picture";
 import type { TSourceMode } from "components/editorModes/editorModes";
 import type { TSourceHandle } from "components/editorModes/SourceEditor";
 import { useAlterOptional } from "contexts/alterContext";
 import type { TOpenSource, TOpenSourceHandle } from "contexts/openSource";
 import usePictureAPI from "hooks/usePictureAPI";
-import { draftPictures } from "../../postMode/useSourceAlter";
 
 type Params = {
   mode: TSourceMode;
@@ -28,7 +29,10 @@ const useFieldAlter = ({ mode, editor, label, box }: Params) => {
         skill: "deck-draft",
         page: {
           getDeckView: () => editor.current?.deckView?.() ?? null,
-          applyDeckDraft: async (draft) => (await editor.current?.insertDraft?.(draft, await draftPictures(draft, RPicture))) ?? null,
+          applyDeckDraft: async (draft) => {
+            const found = await draftPictures(draft, async (id) => readPicture(pictureFile(id, await RPicture(id))));
+            return (await editor.current?.insertDraft?.(draft, found)) ?? null;
+          },
         },
       };
     if (mode === "sheet")
