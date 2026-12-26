@@ -20,7 +20,7 @@ import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 import { chatMarkdown, fixCjkEmphasis } from "../core/answerFormat.js";
-import { amountWords } from "../core/hangulAmount.js";
+import { amountWords } from "../../utils/hangulAmount.js";
 import { rightRounding } from "../core/roundingWords.js";
 import { proseField } from "../core/webPage.js";
 

@@ -1,4 +1,4 @@
-import { amountWords } from "../hangulAmount.js";
+import { amountWords } from "../../src/utils/hangulAmount.js";
 
 describe("한글 금액", () => {
   test("숫자와 다른 한글 금액을 숫자에서 다시 만든다(teacher 8차 tc-draft-fieldtrip)", () => {

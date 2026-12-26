@@ -5,7 +5,7 @@
  * 고치기는 앞 문서를 바탕으로 요청한 곳만 바꾸는 일이므로, 무엇이 바뀌었는지 코드가 앞 문서와 견주어 센다.
  */
 
-import { quotedNamesNear } from "./quotedName.js";
+import { quotedNames } from "./quotedName.js";
 import { stageLabel, stageTimes } from "./docContracts.js";
 
 // 화면이 만드는 기록 줄 머리(frontend alterUi/draftHistory.ts). 웹 문서는 "[작성한 웹 문서「제목」 2판. …]".
@@ -138,13 +138,16 @@ const askedMinutes = (request, keys) => {
   return asked;
 };
 
-const DROP_WORDS = ["빼", "빼고", "삭제", "지워", "없애"];
+const NEAR = 14;
+/** 따옴표 이름 바로 뒤에 빼 달라는 말이 오는 것. */
+const askedToDrop = (request) =>
+  quotedNames(request).filter((name) => DROP_RE.test(request.slice(request.indexOf(name) + name.length).slice(0, NEAR)));
 /** 「- **목적**: …」처럼 이름을 붙인 줄의 이름. */
 const labelsOf = (content) => [...String(content || "").matchAll(/^\s*[-*]\s+(?:\*\*)?([^:*\n]{2,20})(?:\*\*)?\s*:/gm)].map(([, label]) => label.trim());
 
 /** 빼 달라는 항목이 앞 문서에 없자 다른 줄을 대신 뺐는가(2026-12-26 teacher 8차: 없던 「기대 효과」 대신 「목적」을 뺌). */
 const droppedInstead = (prior, content, request) => {
-  const absent = quotedNamesNear(request, DROP_WORDS).filter((name) => !squash(prior).includes(squash(name)));
+  const absent = askedToDrop(request).filter((name) => !squash(prior).includes(squash(name)));
   if (!absent.length) return [];
   const left = new Set(labelsOf(content));
   const lost = labelsOf(prior).filter((label) => !left.has(label));
