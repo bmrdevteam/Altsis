@@ -28,7 +28,6 @@ export type TLibraryChipTone =
   | "Form"
   | "Grade";
 
-export const FILE_BADGE_TONE: TLibraryChipTone = "Closed";
 export const ALL_SKILLS_TONE: TLibraryChipTone = "All";
 
 export const LIBRARY_SKILL_LABELS: Array<{
@@ -51,6 +50,17 @@ export const LIBRARY_SKILL_LABELS: Array<{
 
 export const skillLabel = (id: string) =>
   ((key) => (key ? i18n.t(key) : id))(LIBRARY_SKILL_LABELS.find((s) => s.id === id)?.labelKey);
+
+/** 배지 순서는 고른 차례가 아니라 스킬 목록의 차례다(항목마다 순서가 달라 견주기 어려웠다). */
+export const orderedSkillTags = <T extends string>(tags: T[] = []): T[] => {
+  const at = (id: string) => ((i) => (i < 0 ? LIBRARY_SKILL_LABELS.length : i))(LIBRARY_SKILL_LABELS.findIndex((s) => s.id === id));
+  return [...tags].sort((a, b) => at(a) - at(b));
+};
+
+export const kindTone = (kind: TAiLibraryKind): TLibraryChipTone => (kind === "instruction" ? "Draft" : "Optional");
+
+export const visibilityTone = (item: TAiLibraryItem): TLibraryChipTone =>
+  item.visibility === "personal" ? "Direct" : item.visibility === "shared" ? "Scheduled" : "Submitted";
 
 export const skillTone = (id: string): TLibraryChipTone =>
   LIBRARY_SKILL_LABELS.find((s) => s.id === id)?.tone || "Optional";
@@ -88,6 +98,7 @@ export const filterLibraryItems = (
     if (!q) return true;
     const hay = [
       item.title,
+      item.content,
       item.ownerName,
       item.ownerId,
       kindLabel(item.kind),
