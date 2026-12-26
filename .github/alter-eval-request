@@ -1,2 +1,2 @@
-/alter-eval set=web
-# 안쪽 검색 2번 2 (2026-12-26T17:46:52Z)
+/alter-eval set=teacher only=tc-card-explain,tc-card-booking
+# 배점 헛되돌림 다시 (2026-12-26T17:48:54Z)
