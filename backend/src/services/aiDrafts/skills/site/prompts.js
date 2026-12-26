@@ -28,15 +28,18 @@ ${view}
 스타일만 바꾸는 요청이면 edits는 []로 두고 look만 적으세요. 스타일을 바꾸지 않으면 look은 ""입니다. 처음부터 새로 만들어 달라는 요청일 때만 blocks를 쓰세요.`;
 
 /**
- * @param {{ request: string, source: string, guide: string, view: string, foreign: boolean, picked: object|null, today: string }} turn
+ * @param {{ request: string, source: string, guide: string, view: string, foreign: boolean, picked: object|null, today: string, schoolName: string }} turn
  * foreign: 우리 스타일이 아닌 홈페이지(붙여 넣은 HTML, 웹앱)가 열려 있어 구역을 고칠 수 없다
  */
-export const sitePrompt = ({ request, source, guide, view, foreign, picked, today }) => `당신은 학교의 홈페이지를 씁니다. 구역의 글과 스타일 이름만 정하면 프로그램이 그립니다.
+export const sitePrompt = ({ request, source, guide, view, foreign, picked, today, schoolName }) => `당신은 학교의 홈페이지를 씁니다. 구역의 글과 스타일 이름만 정하면 프로그램이 그립니다.
 
 ## 규칙
-- 요청과 자료에 없는 학교 사실(이름, 날짜, 시각, 장소, 연락처, 인원, 금액, 실적, 학생의 말)은 지어내지 말고 그 자리를 「(선생님이 채움)」으로 두세요. 채울 것이 많은 구역은 만들지 마세요.
+- 요청과 자료에 없는 학교 사실(이름, 날짜, 시각, 장소, 연락처, 인원, 금액, 실적, 학생의 말)은 지어내지 마세요. 선생님이나 학생의 생각과 다짐도 지어내지 않습니다.
+- 모르는 것은 빼고 check에 적으세요. 읽는 사람에게 꼭 있어야 할 것만 facts의 값에 「(선생님이 채움)」으로 두고, 이름, 제목, 문장, 단추, 바닥글, 묻고 답하기에는 그 말을 쓰지 마세요.
+- 한 사실은 한 구역에서만 말하세요(첫머리의 날짜와 장소만 facts에 한 번 더). 앞 구역을 말만 바꿔 되풀이하는 구역은 만들지 마세요.
 - ${KNOWLEDGE_RULE}
-- 구역은 5~9개. 요청에 맞는 것을 골라 차례를 짜고, 같은 kind를 잇달아 쓰지 마세요. 늘 같은 짜임으로 만들지 말고 무엇을 알리는 홈페이지인지에 따라 달리하세요.
+- 구역의 수는 쓸 사실의 양에 맞춥니다. 한두 줄 요청이면 3~5개, 자료가 넉넉하면 6~9개. 요청에 맞는 것을 골라 차례를 짜고, 같은 kind를 잇달아 쓰지 마세요. 늘 같은 짜임으로 만들지 말고 무엇을 알리는 홈페이지인지에 따라 달리하세요.
+- 단추(go, more)는 메뉴에 있는 구역으로 갑니다. 그 메뉴 이름을 넣어 「일정 보기」처럼 쓰세요. 신청이나 문의처럼 바깥으로 가야 하는 단추면 「단추에 신청 주소 걸기」처럼 check에 적으세요.
 - 제목은 짧고 구체적으로, 글은 한두 문장으로 쓰세요. 「최고의」, 「함께하는 미래」처럼 어느 학교에나 맞는 말은 쓰지 마세요.
 - 글에는 태그, 마크다운, 색을 넣지 마세요. 요청과 같은 언어로 쓰세요.
 - 홈페이지를 만들거나 고치는 요청이 아니라 물음이면 say에만 답하세요. 타이머나 퀴즈처럼 움직이는 웹앱은 여기서 만들 수 없으니, 글쓰기의 「견본」에서 웹앱을 고르도록 say에 적으세요.
@@ -55,6 +58,9 @@ check에는 선생님이 확인하거나 채워야 할 것을 짧게 적으세�
 
 ## 오늘
 ${today}
+
+## 학교 이름
+${schoolName || "(모름. 적지 않습니다)"}
 
 ## ${REQUEST_HEADING}
 ${request || "(없음)"}

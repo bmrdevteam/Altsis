@@ -3,7 +3,7 @@
  * 모양은 표(KINDS)로 적고, 그리는 것은 화면이 한다. 모르는 칸과 값은 버리므로 AI가 쓴 태그나 색이 화면에 닿지 않는다.
  */
 import { maskSensitiveText } from "../../aiSafety.js";
-import { NUMBER_MASK } from "../../aiAlterPublic.js";
+import { NUMBER_MASK, timeKeysIn } from "../../aiAlterPublic.js";
 
 const MARKS = [NUMBER_MASK, "[개인정보]", "[연락처]", "[이메일]"];
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -71,8 +71,8 @@ export const hasHidden = (value) => textsOf(value).some((said) => MARKS.some((ma
 
 const numbersIn = (value) => (String(value).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((found) => found.replace(/,/g, ""));
 
-/** 받은 글에 없는 수. 한 자리 수는 글에서 세어 나온 것이 많아 뺀다. */
+/** 받은 글에 없는 수. 「오후 1시」를 「13:00」으로 옮겨 적은 시각은 있는 수다. 한 자리 수는 글에서 세어 나온 것이 많아 뺀다. */
 export const strangeNumbers = (value, known) => {
-  const seen = new Set(numbersIn(known));
-  return [...new Set(textsOf(value).flatMap(numbersIn))].filter((found) => found.length > 1 && !seen.has(found)).slice(0, 8);
+  const seen = new Set(numbersIn([known, ...timeKeysIn(known)].join("\n")).map(Number));
+  return [...new Set(textsOf(value).flatMap(numbersIn))].filter((found) => found.length > 1 && !seen.has(Number(found))).slice(0, 8);
 };

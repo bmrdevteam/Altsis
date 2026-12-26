@@ -21,6 +21,8 @@ export { KNOWLEDGE_RULE } from "../alter/core/knowledgeRule.js";
 // 밖으로 보낼 글에서 학원 사람의 이름을 바꾸고 되돌리기, 가린 수의 표시
 export { hidePeople, peopleList, restoreAliases } from "../alter/aiTask/people.js";
 export { NUMBER_MASK } from "../alter/aiTask/contract.js";
+// 글에 든 시각을 한 꼴로 모은다(「오후 1시」와 「13:00」은 같다). 초안에 받은 글에 없는 수가 있는지 볼 때 쓴다.
+export { timeKeysIn } from "../alter/core/draftChecks.js";
 // 토큰 사용량 합산(원가 칸 포함). 초안 커널의 mergeTokenUsage가 쓴다.
 export { addUsage } from "../alter/core/usage.js";
 
