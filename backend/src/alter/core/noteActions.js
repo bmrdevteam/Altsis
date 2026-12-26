@@ -29,7 +29,7 @@ export const noteActions = (message) =>
   String(message || "").split(PIECE).flatMap((piece) => {
     const said = piece.trim().replace(/^[-*•]\s*/, "").replace(LEAD, "").trim();
     const words = said.split(/\s+/);
-    const means = words.length > 1 ? opened(words.at(-1)) : "";
+    const means = words.length > 1 && !said.includes("~") ? opened(words.at(-1)) : ""; // 「~함」은 메모가 아니라 말끝을 정한 말
     return means ? [{ said, means: [...words.slice(0, -1), means].join(" ") }] : [];
   }).slice(0, MAX);
 
