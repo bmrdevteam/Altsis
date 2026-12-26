@@ -51,6 +51,12 @@ export const copyToDrive = async ({ from, key, ext }) => {
     .promise();
 };
 
+/** 파일 내용을 흘려 읽는다. 없는 키면 스트림이 error를 낸다. */
+export const driveFileStream = (key) => fileS3.getObject({ Bucket: fileBucket, Key: key }).createReadStream();
+
+/** 파일 내용을 통째로. 크기를 먼저 확인한 것에만 쓴다. */
+export const readDriveFile = async (key) => (await fileS3.getObject({ Bucket: fileBucket, Key: key }).promise()).Body;
+
 /** 파일의 크기. 없으면 null. */
 export const storedSize = async (key) => {
   try {

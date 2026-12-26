@@ -13,6 +13,7 @@ router.get("/spaces", drive.findSpaces);
 router.get("/spaces/:space", drive.findSpace);
 router.get("/items", drive.findItems);
 router.get("/search", drive.search);
+router.get("/thumbs", drive.findThumbs);
 router.get("/trash", drive.findTrash);
 router.get("/usage", drive.findUsage);
 router.put("/limits", drive.updateLimits);
@@ -29,8 +30,14 @@ router.post("/items/restore", drive.restore);
 
 router.get("/items/:id", drive.findItem);
 router.get("/items/:id/signed", drive.signFile);
+router.get("/items/:id/content", drive.findContent);
+router.put("/items/:id/content", drive.updateContent);
+router.get("/items/:id/text", drive.findText);
+router.put("/items/:id/thumb", drive.updateThumb);
+router.get("/items/:id/versions", drive.findVersions);
 router.post("/items/:id/versions", drive.addVersion);
-router.patch("/items/:id", drive.rename);
+router.post("/items/:id/versions/:version/restore", drive.restoreOld);
+router.patch("/items/:id", drive.update);
 router.delete("/items/:id", drive.purge);
 
 export { router };

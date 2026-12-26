@@ -43,9 +43,19 @@ const moveWithin = (ctx, id, space, parent) =>
     return { item: next, space };
   });
 
-/** 파일 하나를 새 키로 복사해 항목을 만든다. */
-const copyFile = (ctx, { source, space, parentId, live }) =>
-  storeFile(
+/** 내용이 같으니 뽑아 둔 글과 작은 그림도 그대로 쓴다. 받은 파일에는 없다. */
+const carried = async (academyId, source) => {
+  if (!source._id) return {};
+  const row = await DriveItem(academyId).findById(source._id).select("versionId indexed thumbOf text thumb").lean();
+  if (!row || idText(row.versionId) !== idText(source.versionId)) return {};
+  const thumb = row.thumb && idText(row.thumbOf) === idText(row.versionId) ? row.thumb : null;
+  return { ...(row.indexed ? { indexed: true, text: row.text } : {}), ...(thumb ? { thumb } : {}) };
+};
+
+/** 파일 하나를 새 키로 복사해 항목을 만든다. 「함께 편집」은 따라가지 않는다. */
+const copyFile = async (ctx, { source, space, parentId, live }) => {
+  const kept = await carried(ctx.academyId, source);
+  return storeFile(
     { academyId: ctx.academyId, space, user: ctx.user, ext: source.ext, size: source.size },
     (key) => copyToDrive({ from: source.key, key, ext: source.ext }),
     (version) =>
@@ -57,10 +67,13 @@ const copyFile = (ctx, { source, space, parentId, live }) =>
         size: source.size,
         key: version.key,
         versionId: version._id,
+        ...kept,
+        ...(kept.thumb ? { thumbOf: version._id } : {}),
         _id: version.itemId,
         ...live,
       })
   );
+};
 
 const copyFolder = (ctx, { source, space, parentId, live }) =>
   DriveItem(ctx.academyId).create({
