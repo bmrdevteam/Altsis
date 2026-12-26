@@ -31,6 +31,7 @@ import {
   tokensToAlts,
   usageBarTone,
 } from "./planPricing";
+import AiCostReport from "./AiCostReport";
 import style from "./Index.module.scss";
 
 type Props = {
@@ -645,6 +646,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           </ul>
         </section>
       )}
+      {!readOnly && <AiCostReport academyId={academyData.academyId} />}
     </div>
   );
 };
