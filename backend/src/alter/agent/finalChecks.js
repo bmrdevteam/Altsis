@@ -12,7 +12,8 @@
  */
 import { shownAs } from "../core/sayLine.js";
 import { EMPTY_ANSWER_NOTE } from "../core/emptyAnswer.js";
-import { cutOffCall, unbackedCard, unbackedLookup, unbackedWrite } from "../core/unbackedLookup.js";
+import { keepBody } from "../core/keptAnswer.js";
+import { cutOffCall, doneWriteClaims, unbackedCard, unbackedLookup, unbackedWrite } from "../core/unbackedLookup.js";
 import { factsLeftOutNote } from "../core/answerFacts.js";
 import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
@@ -112,17 +113,18 @@ export const FINAL_CHECKS = [
     id: "read",
     check: (text, turn) => {
       if (quiet(turn)) return null;
+      const written = unbackedWrite({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) });
       const missing = [
         // 출력 한도에서 끊겨 도구 호출이 사라진 턴, 카드가 없는데 카드가 있다고 한 답(2026-12-19 성경 읽기 앱).
         ...cutOffCall({ finish: turn.finish }),
         ...unbackedCard({ text, byName: turn.byName, called: turn.called }),
         ...turn.unread(),
         ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given }),
-        ...unbackedWrite({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
+        ...written,
         // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
         ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
       ];
-      return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing) } } : null;
+      return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing) }, body: missing.length === written.length ? { text, claims: doneWriteClaims(text), called: turn.called?.size || 0 } : null } : null;
     },
   },
   {
@@ -185,6 +187,7 @@ const withUnseen = (hit) => (hit && !hit.base && hit.payload && typeof hit.paylo
 /** 한 턴의 되돌림 상태. 같은 되돌림은 한 번만 건다. */
 export function createFinalChecks(checks = FINAL_CHECKS) {
   const used = new Set();
+  let body = null; // 저장 이야기 한 문장 때문에 되돌린 처음 답
   return {
     used,
     /** 이 답에 걸 되돌림. 없으면 null. 건 것은 used에 넣는다. */
@@ -194,11 +197,14 @@ export function createFinalChecks(checks = FINAL_CHECKS) {
         const hit = one.check(String(text || ""), turn);
         if (hit) {
           used.add(one.id);
+          if (hit.body) body = hit.body;
           return { id: one.id, ...withUnseen(hit) };
         }
       }
       return null;
     },
+    /** 내보낼 글. 되돌린 뒤 도구를 부르지 않고 본문만 잃었으면 처음 답을 쓴다(core/keptAnswer.js). */
+    settle: (text, turn) => (body && (turn.called?.size || 0) === body.called ? keepBody(body.text, text, body.claims) : text),
     /** 멈춘 길(도구 한도·멈춤 규칙)의 마지막 답은 사실만 본다(#1475: 범위 수를 뒤집은 답). */
     closing(text, turn) {
       const facts = checks.find((one) => one.id === "facts");

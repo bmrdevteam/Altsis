@@ -62,9 +62,18 @@ export const numberRelated = (value) => {
   return lines.map((line, i) => (i === at ? `${(next = 1)}. ${line.trim()}` : i > at && /^\d+\.\s/.test(line) ? line.replace(/^\d+/, String((next += 1))) : line)).join("\n");
 };
 
+const ATTACHED = "붙임";
+const NO_ATTACHMENT = new Set(["없음", "해당없음"]);
+/** 붙임이 없으면 붙임 줄을 두지 않는다. 「붙임  없음.」이 붙임이 있는 문서로 읽혀 제출 카드가 임시 저장이 됐다(2026-12-26 forms tf-outside). */
+export const withoutEmptyAttachment = (value) =>
+  String(value || "").split("\n").filter((line) => {
+    const text = line.replace(/[\s:.]/g, "");
+    return !text.startsWith(ATTACHED) || !NO_ATTACHMENT.has(text.slice(ATTACHED.length).replace("끝", ""));
+  }).join("\n");
+
 /** 결재 문서 본문의 표기 맞추기. */
 export const officialBody = (value) => {
-  const text = withoutUnknownColumns(numberRelated(value)).trimEnd().replace(AMOUNT_WORDS, (_, digits, tail) => `금${digits}원(금${hangulAmount(digits.replace(/,/g, ""))}원${tail})`);
+  const text = withoutUnknownColumns(numberRelated(withoutEmptyAttachment(value))).trimEnd().replace(AMOUNT_WORDS, (_, digits, tail) => `금${digits}원(금${hangulAmount(digits.replace(/,/g, ""))}원${tail})`);
   if (!text) return text;
   const bare = text.replace(/\s*끝\s*\.?$/, "");
   if (!bare.trim()) return text;

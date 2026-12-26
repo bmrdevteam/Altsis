@@ -188,7 +188,7 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
     const out = await submitFormResponse.propose(say("결재선은 고등 교무부 묶음으로 해 줘"), { ...filled, document: [filled.document[0], { slot: "본문", value: table }], approvalGroup: "고등 교무부" });
     expect(out.followUp).toContain("결재선 전부: 「부장 이바다 → 교감 정나무」");
     expect(out.followUp).toMatch(/고정 결재자.*박교장.*빠졌/);
-    expect(out.followUp).toContain("표 열(규격)은 코드가 빼서");
+    expect(out.followUp).toContain("표 열(규격)은 자동으로 빠져");
     expect(JSON.stringify(out.card)).not.toContain("정보 없음");
   });
 });
