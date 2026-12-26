@@ -154,6 +154,11 @@ describe("AlterPanel 되묻기 카드", () => {
 });
 
 describe("AlterPanel 발표 스킬", () => {
+  // 앞 시험이 기억한 대화를 다시 열지 않고 새 대화로 시작한다
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
   const deckPage = () => ({ pageType: "deck", label: "발표", boardId: "b1", suggestedSkills: ["deck-draft", "chat"], applyDeckDraft: jest.fn(), getReviewDocument: () => ({ title: "", content: "" }) });
   const ASK = "쓸 사실이 더 필요해요.\n- 듣는 대상\n알려 주시면 바로 초안을 만들게요.";
   const asks = () => sseResponse(sse("done", { message: ASK, skill: "deck-draft", ask: { question: ASK, options: [{ label: "견본으로 먼저 써 줘" }], allowText: true } }));
