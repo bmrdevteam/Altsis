@@ -31,7 +31,7 @@ import { studentTableFrom } from "../tools/lib/pastedTable.js";
 import { userTurnContent } from "../core/turnImages.js";
 import { screenOf } from "../core/screenContext.js";
 import { withModelRetry } from "../core/modelRetry.js";
-import { heardText, lastAssistantText } from "./historyText.js";
+import { heardText, lastAssistantText, savedCardText } from "./historyText.js";
 import { turnDataFor } from "./turnData.js";
 import { askedWriteFor } from "./askedWrite.js";
 import { openCardTools } from "../core/openCard.js";
@@ -281,7 +281,7 @@ export const runAlterAgent = async ({
       // 바로 앞 Alter 답. "그 학생들"처럼 앞 답을 가리키는 쓰기 요청의 대상을 확인할 때 쓴다.
       priorAnswer: lastAssistantText(input.history),
       // 앞 대화 글. 쓰기 도구가 고른 보드가 대화에 나온 것인지 본다(#1194, tools/lib/boardTargets.js).
-      heard: heardText(input.history),
+      heard: heardText(input.history), savedCards: savedCardText(input.history), // 뒤엣것은 사용자가 카드를 눌러 저장한 답들
     },
     userMessage: input.message,
     userContent: turnImages.length ? userTurnContent(input.message, turnImages) : undefined, // 첨부 사진은 이번 사용자 말과 함께 보낸다(#731)

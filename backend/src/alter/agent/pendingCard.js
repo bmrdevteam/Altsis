@@ -6,6 +6,8 @@
 
 // "[확인 카드: 사용자가 눌러 반영함]"과 머리만 흉내 낸 "[확인 카드]" 둘 다.
 export const TAG_HEAD = "[확인 카드";
+/** 사용자가 눌러 저장된 카드의 줄(화면 historyWindow.ts cardOutcomeLine과 같은 글). */
+export const TAG_SAVED = `${TAG_HEAD}: 사용자가 눌러 반영함]`;
 
 /**
  * 되묻기·계획 카드가 보인 보기를 기록에 남기는 줄의 머리(화면 alterUi/askCard.ts askHistoryLine이 앞 답 끝에 붙인다).
