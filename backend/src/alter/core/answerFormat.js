@@ -40,12 +40,11 @@ const separateLists = (lines, items) => {
 };
 
 /**
- * 번호 줄마다 바로 아래에 글머리표가 둘 넘게 달렸으면 번호 줄은 소제목이다. 한 목록으로 세면 「2. 특색」 아래의 활동들이
+ * 앞 갈래의 글머리표로 시작한 덩어리도 같다. 번호 줄마다 바로 아래에 글머리표가 둘 넘게 달렸으면 번호 줄은 소제목이다. 한 목록으로 세면 「2. 특색」 아래의 활동들이
  * 3·4·5번 항목이 되어 어디까지가 한 갈래인지 사라진다(2026-12-26 web 측정 학교 조사 답).
  */
 const sectionHeads = (lines, items) => {
   const kinds = items.map((k) => itemKind(lines[k]));
-  if (kinds[0] !== "number") return false;
   return kinds.every((kind, n) => kind !== "number" || (kinds[n + 1] === "bullet" && kinds[n + 2] === "bullet"));
 };
 
