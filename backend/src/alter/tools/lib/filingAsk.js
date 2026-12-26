@@ -107,6 +107,16 @@ const ASKING_WORDS = new Set(
 );
 
 /**
+ * 말에 이미 아는 낱말과 써 달라는 말 말고 다른 낱말이 있는가. 숫자는 보지 않는다(「10쪽 발표」의 「10쪽」).
+ * @param {string} known 이미 아는 글자(양식 글자, 만들 것의 종류)
+ */
+export const saysMore = (text, known = "") =>
+  String(text || "")
+    .split(/[^\p{L}]+/u)
+    .filter((word) => word.length >= 2)
+    .some((word) => !known.includes(word.slice(0, 2)) && !ASKING_WORDS.has(word.slice(0, 2)));
+
+/**
  * material이 양식이 이미 말하는 것 말고 칸에 넣을 내용을 더하는가.
  * 「물품 구입 기안 써 줘」에서 모델이 「물품 구입」을 material로 옮기면 길이만으로는 재료처럼 보인다(2026-12-18 측정).
  * 숫자가 있으면 내용이다. 두 글자 이상 낱말 가운데 앞 두 글자가 양식 글자에 없는 것이 하나라도 있어야 내용이다
