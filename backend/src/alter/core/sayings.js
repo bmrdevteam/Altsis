@@ -249,6 +249,10 @@ export const SAYING_TABLE = {
   "say.value.wordList": { ko: "{{list}}", en: "{{list}}" },
   "say.value.onlyShown": { ko: "{{shown}}만 보임(숨김: {{hidden}})", en: "Only {{shown}} shown (hidden: {{hidden}})" },
   "say.value.altsPerDay": { ko: "{{n}} Alt/일", en: "{{n}} Alt/day" },
+  "say.value.altsByRole": {
+    ko: "관리자 {{manager}} · 교사 {{teacher}} · 학생 {{student}} Alt/일",
+    en: "Managers {{manager}} · Teachers {{teacher}} · Students {{student}} Alt/day",
+  },
   "say.note.schoolChatOff": { ko: "끄면 이 학교에서 채팅을 쓸 수 없습니다.", en: "When off, chat is unavailable in this school." },
   "say.note.schoolBoardOff": { ko: "끄면 이 학교에서 보드를 쓸 수 없습니다.", en: "When off, boards are unavailable in this school." },
   "say.note.schoolAiOff": { ko: "끄면 이 학교에서 Alter를 쓸 수 없습니다.", en: "When off, Alter is unavailable in this school." },

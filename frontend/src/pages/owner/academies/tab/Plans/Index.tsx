@@ -32,6 +32,7 @@ import {
   usageBarTone,
 } from "./planPricing";
 import AiCostReport from "./AiCostReport";
+import CtrlNote from "./CtrlNote";
 import style from "./Index.module.scss";
 
 type Props = {
@@ -582,6 +583,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
             price?.ctrl ??
             priceForLimit(plans.ctrl.tokenLimit, TOKEN_UNIT, ctrlUnitPrice)
           }
+          note={<CtrlNote plans={plans} usedTokens={usage.tokens} showPrice={!readOnly} />}
           stepper={{
             label: i18n.t("owner:plans.ctrl.limit"),
             value: tokensToAltLimit(plans.ctrl.tokenLimit),

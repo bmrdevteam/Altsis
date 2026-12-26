@@ -7,8 +7,10 @@ export const GIB_BYTES = 1024 * 1024 * 1024;
 export const STORAGE_UNIT_BYTES = 100 * GIB_BYTES;
 export const STORAGE_UNIT_PRICE = 10_000;
 export const TOKEN_UNIT = 100_000_000;
-export const TOKEN_UNIT_PRICE = 10_000;
-/** 1 Alt = 10,000 tokens. Billing unit (1억 tokens) = 10,000 Alt. */
+/** 새 아카데미의 기본 단가. AI 비용 몫과 서비스 이용 비용 몫을 더한 값이다. */
+export const TOKEN_UNIT_PRICE = 15_000;
+export const TOKEN_UNIT_AI_COST = 10_000;
+/** 1 Alt = 10,000 tokens of the base model; other models count by a fixed rate (backend constants/aiAltRates.js). Billing unit (1억 tokens) = 10,000 Alt. */
 export const TOKENS_PER_ALT = 10_000;
 export const TOKEN_UNIT_ALTS = TOKEN_UNIT / TOKENS_PER_ALT;
 export const MAX_UNIT_PRICE = 1_000_000_000;

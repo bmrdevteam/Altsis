@@ -484,7 +484,7 @@
     "periodAlt": "Alt in period",
     "totalReq": "Total requests",
     "totalAlt": "Total Alt",
-    "altNote": "1 Alt = {{n}} tokens · the same unit as limits and usage.",
+    "altNote": "{{n}} base-model tokens = 1 Alt · higher models count at a set rate. The same unit as limits and usage.",
     "aiDailyAria": "Daily AI Alt usage over the last {{n}} days",
     "aiBarTitle": "{{date}} · {{alts}} Alt · Requests: {{requests}}",
     "noAi": "No AI usage in this period.",
@@ -631,9 +631,8 @@
     "exceptions": "Exceptions",
     "status": "Status",
     "dailyLimit": "Daily Alt limit per user",
-    "dailyLimitDesc": "Applies to every user in the academy. 1 Alt = 10,000 tokens; when a user's usage today (UTC) reaches the limit, AI requests are blocked. API keys and models are set on the academy admin Plan page.",
+    "dailyLimitDesc": "Applies to every user in the academy. It refills every day at midnight (school time); when it runs out, AI can't be used for the rest of that day.",
     "useLimit": "Use a daily Alt limit per person",
-    "limitLabel": "Daily Alt limit (per person)",
     "saveLimit": "Save limit",
     "comp": {
       "title": "What the academy must do to protect minors",
@@ -655,7 +654,18 @@
     "itemsLabel": "Library items to apply",
     "noItems": "There are no official school items to link to this skill. Add guidelines or references in the Library.",
     "instruction": "Guideline",
-    "knowledge": "Reference"
+    "knowledge": "Reference",
+    "alt": {
+      "manager": "Admins",
+      "perDay": "Daily Alt",
+      "perDayOf": "Daily Alt for {{who}}",
+      "canDo": "Roughly enough for",
+      "questions": "About {{n}} questions",
+      "people": "People",
+      "fullUse": "If all is used ({{n}} days)",
+      "overMonth": "If everyone used all of it every day, that would be {{total}} Alt, over this month's limit of {{limit}} Alt.",
+      "byPerson": "Different for one person"
+    }
   },
   "seasons": {
     "year": "School year",

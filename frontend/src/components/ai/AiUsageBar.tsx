@@ -41,6 +41,9 @@ const AiUsageBar = ({ usage }: Props) => {
         {meter.exceeded && (
           <span className={style.usageBarHint}>{i18n.t("common:ui.ai.exceeded")}</span>
         )}
+        {meter.limit != null && (
+          <span className={style.usageBarReset}>{i18n.t("common:ui.ai.resets")}</span>
+        )}
       </div>
       {meter.ratio != null && (
         <div

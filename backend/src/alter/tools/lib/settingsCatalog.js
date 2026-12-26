@@ -9,7 +9,8 @@
 import { Academy, AltForm, Board, School, Season } from "../../../models/index.js";
 import { applyWeekdayScheduleNormalize, canModifyForm, syncWeekdayRequiredCount, validateExclusiveFormModes } from "../../../services/altForms.js";
 import { zoneOf } from "../../core/time.js";
-import { canManageAiUsageLimits, normalizeAiUsageLimits, readAiUsageLimits } from "../../../services/aiUsageLimits.js";
+import { canManageAiUsageLimits } from "../../../services/aiUsageLimits.js";
+import { applyAltLimit, noteAltLimit, parseAltLimit, readAltLimit, sameAltLimit, showAltLimit } from "./altLimitValue.js";
 import { getOrCreateCalendarSetting } from "../../../services/calendarSettings.js";
 import {
   applySeasonPermission,
@@ -484,11 +485,13 @@ const SCHOOL_SETTINGS = [
 
 /* ---------- 아카데미 AI 사용 한도(#966) ---------- */
 
-const altsLabel = (n) => `${Number(n).toLocaleString("ko-KR")} Alt`;
+/** 숫자 뒤의 단위를 뗀다: 「교사 100 Alt/일, 학생 30알트」 → 「교사 100, 학생 30」 */
+const dropAltUnit = (text) => String(text ?? "").replace(/(\d)\s*(?:alt|알트)?(?:\s*\/?\s*(?:일|하루))?(?=\s*(?:[,·/]|$))/gi, "$1");
 
 /**
- * 사용자 일일 Alt 한도. 화면 위치: 학교 관리 > AI 탭의 '사용자 일일 Alt 한도'(체크박스와 숫자).
+ * 사용자 일일 Alt 한도. 화면 위치: 학교 관리 > AI 탭의 '사용자 일일 Alt 한도'(켜기와 역할별 숫자).
  * 값은 아카데미에 하나라 어느 학교에서 바꿔도 아카데미 모든 사용자에게 적용된다.
+ * 숫자 하나는 관리자·교사·학생 모두의 값이고, 역할을 적으면 그 역할만 바꾼다(altLimitValue.js).
  * 숫자를 주면 한도 사용도 켠다(꺼져 있으면 숫자만 바꿔서는 아무 효과가 없다).
  */
 const AI_USAGE_LIMIT_SETTING = {
@@ -498,38 +501,13 @@ const AI_USAGE_LIMIT_SETTING = {
   target: "academy",
   where: "학교 관리 > AI 탭의 '사용자 일일 Alt 한도'",
   aliases: ["일일Alt", "Alt한도", "일일한도", "AI한도", "사용량한도", "사용자별한도", "사용한도", "AI사용량"],
-  valueHint: "1인당 하루 Alt 수(예: 12000) 또는 끄기",
-  parse: (text) => {
-    const raw = String(text ?? "").trim();
-    if (parseBoolean(raw) === false || NONE_RE.test(raw)) return { value: { enabled: false } };
-    const m = raw.replace(/,/g, "").match(/^(\d+(?:\.\d+)?)\s*(alt|알트)?(\s*\/?\s*(일|하루))?$/i);
-    if (!m) return { error: "하루 Alt 수(예: 12000)나 '끄기'로 알려 주세요." };
-    const n = Number(m[1]);
-    if (!(n > 0)) return { error: "한도는 0보다 커야 합니다. 한도를 없애려면 '끄기'라고 알려 주세요." };
-    return { value: { enabled: true, dailyUserAlts: n } };
-  },
-  show: (v) => (v?.enabled ? `${altsLabel(v.dailyUserAlts)}/일` : "꺼짐(한도 없음)"),
-  read: (ctx, t) => readAiUsageLimits(t.academy),
-  // 끄기는 숫자를 남긴다(화면과 같다). 끈 상태끼리는 같은 값으로 본다.
-  same: (a, b) => (!a?.enabled && !b?.enabled) || (Boolean(a?.enabled) === Boolean(b?.enabled) && Number(a?.dailyUserAlts) === Number(b?.dailyUserAlts)),
-  note: (ctx, t, value) => {
-    const scope = "아카데미 하나에 하나뿐인 값이라 모든 학교의 모든 사용자에게 적용됩니다.";
-    const was = readAiUsageLimits(t.academy);
-    return value.enabled && !was.enabled ? sayJoin([scope, " 꺼져 있던 사용자별 한도 사용도 켭니다."]) : scope;
-  },
-  apply: async (ctx, t, value) => {
-    const was = readAiUsageLimits(t.academy);
-    const limits = normalizeAiUsageLimits({
-      enabled: value.enabled,
-      dailyUserAlts: value.enabled ? value.dailyUserAlts : was.dailyUserAlts,
-    });
-    if (limits.error) {
-      const message = "한도는 0보다 커야 합니다.";
-      throw Object.assign(new Error(message), { userMessage: message });
-    }
-    t.academy.aiUsageLimits = limits.value;
-    await t.academy.save();
-  },
+  valueHint: "1인당 하루 Alt 수(예: 12000), 역할별(예: 관리자 200, 교사 100, 학생 30) 또는 끄기",
+  parse: (text) => parseAltLimit(dropAltUnit(text), parseBoolean(String(text ?? "").trim()) === false || NONE_RE.test(String(text ?? "").trim())),
+  show: showAltLimit,
+  read: (ctx, t) => readAltLimit(t.academy),
+  same: sameAltLimit,
+  note: (ctx, t, value) => noteAltLimit(t.academy, value),
+  apply: (ctx, t, value) => applyAltLimit(t.academy, value),
   refresh: "",
 };
 

@@ -1,9 +1,24 @@
+export type TAltLimitRole = "manager" | "teacher" | "student";
+
+/** 역할과 다르게 정한 사람의 하루 Alt */
+export type TAiUserLimit = { user: string; userId: string; userName: string; dailyAlts: number };
+
 export type TAiUsageLimits = {
   enabled: boolean;
-  /** 1인당 일(UTC) Alt 한도. 1 Alt = 10,000 토큰 */
+  /** 역할별 값 가운데 가장 큰 것(역할별 값을 두기 전에는 모든 사용자의 값) */
   dailyUserAlts: number;
-  /** @deprecated use dailyUserAlts */
-  monthlyUserTokens?: number;
+  roles: Record<TAltLimitRole, number>;
+  users: TAiUserLimit[];
+};
+
+/** GET /academies/:academyId/ai/usage-limits */
+export type TAiUsageLimitSummary = {
+  limits: TAiUsageLimits;
+  counts: Record<TAltLimitRole, number>;
+  /** 소유자 기본 키를 쓰는 학원의 월 한도. 자체 키면 null */
+  monthlyLimitAlts: number | null;
+  /** 지금 모델의 Alt 배수 */
+  altRate: number;
 };
 
 export type TAcademyPlans = {
@@ -80,7 +95,6 @@ export type TAcademy = {
   sitePublished?: boolean;
   emailNotifyEnabled?: boolean;
   aiProvider?: "openai" | "anthropic" | "gemini";
-  aiUsageLimits?: TAiUsageLimits;
   plans?: TAcademyPlans;
   /** AI 키 출처 (플랜 조회 응답에 포함) */
   aiKeySource?: "platform" | "academy";

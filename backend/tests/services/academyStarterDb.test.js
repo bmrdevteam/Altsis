@@ -174,7 +174,7 @@ describe("학원 추가 API(POST /academies)", () => {
     const { status, body } = await create(BODY);
     expect(status).toBe(200);
     expect(body).not.toHaveProperty("starter");
-    expect(Academy.create).toHaveBeenCalledWith(BODY);
+    expect(Academy.create).toHaveBeenCalledWith({ ...BODY, plans: { ctrl: { unitPrice: 15000 } } });
     expect(await School(OTHER).countDocuments({})).toBe(0);
     expect(await User(OTHER).countDocuments({ userId: "saebomAdmin", auth: "admin" })).toBe(1);
   });
@@ -187,7 +187,7 @@ describe("학원 추가 API(POST /academies)", () => {
     expect(body.starter.result.complete).toBe(true);
     expect(body.starter.result.items).toHaveLength(12);
     // 학원 문서에는 시작 꾸러미 입력이 섞이지 않는다.
-    expect(Academy.create).toHaveBeenCalledWith(BODY);
+    expect(Academy.create).toHaveBeenCalledWith({ ...BODY, plans: { ctrl: { unitPrice: 15000 } } });
     expect((await Form(OTHER).find({}).lean()).map((form) => form.userId)).toEqual(Array(3).fill("saebomAdmin"));
   });
 

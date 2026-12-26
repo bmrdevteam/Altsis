@@ -1,4 +1,4 @@
-/** 사용 기록에 원가를 남겨도 CTRL 월 사용량(Alt)은 전처럼 토큰 수만으로 센다. */
+/** CTRL 월 사용량(Alt)은 원가가 아니라 토큰 수에 모델 배수를 곱해 센다. */
 import { logAIUsage } from "../../src/services/aiUsage.js";
 import { runAlterImage } from "../../src/services/alterImage.js";
 
@@ -18,11 +18,15 @@ beforeEach(() => {
   mockKeySource.mockReset().mockResolvedValue("platform");
 });
 
-test.each(["claude-haiku-5-5", "claude-sonnet-5-6"])("%s: 원가는 달라도 CTRL 사용량은 토큰 수 그대로다", async (model) => {
+test.each([
+  ["claude-haiku-5-5", 21000],
+  ["claude-sonnet-5-6", 840000],
+  ["claude-opus-5-5", 21000], // 배수를 정하지 않은 모델은 1배
+])("%s: CTRL 사용량은 배수를 곱한 토큰이다", async (model, altTokens) => {
   await logAIUsage("a1", { user, provider: "anthropic", model, feature: "chat", success: true, tokenUsage });
-  expect(mockCreate.mock.calls[0][0]).toMatchObject({ totalTokens: 21000, costBasis: "tokens", keySource: "platform" });
+  expect(mockCreate.mock.calls[0][0]).toMatchObject({ totalTokens: 21000, altTokens, costBasis: "tokens", keySource: "platform" });
   expect(mockCreate.mock.calls[0][0].costUsd).toBeGreaterThan(0);
-  expect(mockIncrement).toHaveBeenCalledWith("a1", 21000);
+  expect(mockIncrement).toHaveBeenCalledWith("a1", altTokens);
 });
 
 test("학원 자체 키도 원가는 남기고 CTRL 사용량에는 넣지 않는다", async () => {
