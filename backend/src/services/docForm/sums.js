@@ -3,8 +3,10 @@
  * 수량×단가=금액, 금액을 더한 값=합계 줄. 읽지 못하는 줄은 건너뛴다(없는 잘못을 만들지 않는다).
  */
 const squash = (text) => String(text || "").replace(/[\s*]/g, "");
+/** 「1,800,000원 (900,000원×2대)」의 셈 풀이. 금액만 읽게 뗀다. */
+const WORK = /\(([^()]*[×xX][^()]*)\)$/;
 const amount = (text) => {
-  const m = squash(text).match(/^(?:금|₩|￦)?(-?\d[\d,]*(?:\.\d+)?)(?:원|개|권|명|부|대|팩|박스|세트|병|장|상자|묶음|통|벌|ea|EA)?(?:정)?$/);
+  const m = squash(text).replace(WORK, "").match(/^(?:금|₩|￦)?(-?\d[\d,]*(?:\.\d+)?)(?:원|개|권|명|부|대|팩|박스|세트|병|장|상자|묶음|통|벌|ea|EA)?(?:정)?$/);
   return m ? Number(m[1].replace(/,/g, "")) : null;
 };
 const HEADS = { count: ["수량", "개수", "인원"], price: ["단가"], total: ["금액", "합계", "소계", "계", "예상금액", "가격"] };
@@ -70,6 +72,17 @@ export const workedOut = (text, said = []) => {
     );
     const gaps = sums.flatMap((a) => sums.filter((b) => a > b).map((b) => a - b));
     return [...items.flat().map(amount).filter((n) => n !== null && backed(n)), ...sums, ...gaps];
+  });
+};
+
+/** 셈 풀이를 옆에 적은 수(「13식(2명×5회 + 1명×3회)」). 풀이가 맞고, 풀이에 든 두 자리 넘는 수를 모두 들었을 때만이다. */
+export const shownWork = (text, said = []) => {
+  const known = new Set(said);
+  return [...String(text || "").matchAll(/(\d[\d,]*)[^\d()|\n]{0,6}\(([^()\n]*[×xX][^()\n]*)\)/g)].flatMap(([, total, work]) => {
+    const terms = work.split("+").map((term) => (term.match(/\d[\d,]*/g) || []).map((n) => Number(n.replace(/,/g, ""))));
+    const n = Number(total.replace(/,/g, ""));
+    const right = terms.every((term) => term.length) && terms.reduce((sum, term) => sum + term.reduce((all, one) => all * one, 1), 0) === n;
+    return right && terms.flat().every((one) => one < 10 || known.has(one)) ? [n] : [];
   });
 };
 
