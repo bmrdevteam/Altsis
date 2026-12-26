@@ -16,6 +16,24 @@ const numberIn = (cell) => {
 };
 const isTotalHead = (cell) => cell.includes(SUM) || cell.includes(TOTAL_SCORE);
 
+/**
+ * 한 줄이 둘로 끊긴 표를 붙인다. 이어진 두 줄이 모두 칸이 모자라고 칸 수의 합이 머리 줄과 같을 때만이다
+ * (「| 배드민턴 | 7 | 6 | 1 |」 다음 줄에 「| 0 |」, 2026-12-26 teacher 12차 tc-club-assign).
+ */
+export const joinSplitRows = (text) => {
+  const lines = String(text || "").split("\n");
+  let width = 0;
+  for (let i = 1; i < lines.length; i += 1) {
+    if (!isTableRow(lines[i])) width = 0;
+    else if (isRule(lines[i]) && isTableRow(lines[i - 1])) width = cellsOf(lines[i - 1]).length;
+    else if (width && !isRule(lines[i - 1])) {
+      const [above, here] = [cellsOf(lines[i - 1]).length, cellsOf(lines[i]).length];
+      if (above < width && here < width && above + here === width) lines.splice(i - 1, 2, `${lines[i - 1].trimEnd()}${lines[i].trim().slice(1)}`);
+    }
+  }
+  return lines.join("\n");
+};
+
 /** @returns {{ head: string[], rows: string[][] }[]} */
 export const tablesIn = (text) => {
   const lines = String(text || "").split("\n");
