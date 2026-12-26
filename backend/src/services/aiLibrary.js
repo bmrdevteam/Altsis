@@ -7,9 +7,10 @@ import {
   deleteChunksForItem,
   rebuildChunksForItem,
 } from "./aiLibraryChunks.js";
-import { fileS3, fileBucket, signUrl } from "../_s3/fileBucket.js";
+import { fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
 import { FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
+import { sentenceError } from "../messages/sentences.js";
 import {
   LIBRARY_KINDS,
   LIBRARY_SKILL_IDS,
@@ -75,6 +76,21 @@ const ensureSkillSlot = (aiConfig, skillId) => {
 };
 
 /**
+ * 새로 붙일 스킬에 자리가 있는지. 전에는 스킬에 이미 20개가 연결돼 있으면 말없이 빠져,
+ * 화면에는 그 스킬이 붙어 보이는데 쓰이지 않았다. 저장하기 전에 거절하고 찬 스킬을 알린다.
+ */
+export const assertSkillRoom = (school, item, tags, previousTags = []) => {
+  if (!isSchoolOfficialVisibility(item?.visibility)) return;
+  const had = new Set(previousTags);
+  const full = tags.find((skillId) => {
+    if (had.has(skillId)) return false;
+    const ids = (school?.aiConfig?.skills?.[skillId]?.libraryItemIds || []).map(String);
+    return ids.length >= MAX_LIBRARY_ITEMS_PER_SKILL && !ids.includes(String(item._id || ""));
+  });
+  if (full) throw sentenceError("librarySkillFull", { n: MAX_LIBRARY_ITEMS_PER_SKILL }, { status: 400, skill: full });
+};
+
+/**
  * 학교 공식 항목만 스킬 libraryItemIds에 동기화
  * @param {"create"|"update"} [mode]
  * @returns {boolean}
@@ -106,10 +122,7 @@ export const syncLibraryItemToSkills = (
     const shouldAdd = mode === "create" ? shouldHave : newlyTagged;
 
     if (shouldAdd && !ids.includes(itemId)) {
-      slot.libraryItemIds = [...ids, itemId].slice(
-        0,
-        MAX_LIBRARY_ITEMS_PER_SKILL
-      );
+      slot.libraryItemIds = [...ids, itemId]; // 상한은 저장 전에 assertSkillRoom이 본다
       changed = true;
     } else if (
       !shouldHave &&
@@ -178,10 +191,7 @@ const assertTeacherCap = async (academyId, schoolId, userId) => {
     visibility: { $in: ["personal", "shared"] },
   });
   if (count >= TEACHER_LIBRARY_ITEM_CAP) {
-    throwHttp(
-      400,
-      `개인·공유 학습정보는 최대 ${TEACHER_LIBRARY_ITEM_CAP}개까지 등록할 수 있습니다.`
-    );
+    throw sentenceError("libraryTeacherCap", { n: TEACHER_LIBRARY_ITEM_CAP }, { status: 400 });
   }
 };
 
@@ -249,6 +259,7 @@ export const createLibraryItemDoc = async ({
     PROMPT_LIMITS.LIBRARY_CONTENT_CHARS || 200000
   );
   const skillTags = parseSkillTags(body.skillTags);
+  assertSkillRoom(school, { visibility }, skillTags);
 
   const item = await AiLibraryItem(academyId).create({
     school: school._id,
@@ -272,6 +283,27 @@ export const createLibraryItemDoc = async ({
   return item;
 };
 
+/** 이 사용자가 고칠 수 있는 항목. 없으면 404, 고칠 수 없으면 403. */
+export const getWritableLibraryItem = async ({ academyId, school, user, isStaff, itemId }) => {
+  assertItemId(itemId);
+  const item = await AiLibraryItem(academyId).findOne({ _id: itemId, school: school._id });
+  if (!item) throwHttp(404, __NOT_FOUND("library item"));
+  if (!canWriteLibraryItem(item, { userId: user._id, isStaff })) throwHttp(403, PERMISSION_DENIED);
+  return item;
+};
+
+/** 항목을 저장하고 검색 조각을 다시 만든다. patch는 본문·파일 칸. */
+export const saveLibraryItemContent = async (academyId, item, patch) => {
+  Object.assign(item, patch);
+  await item.save();
+  try {
+    await rebuildChunksForItem(academyId, item);
+  } catch (chunkErr) {
+    logger.error(chunkErr.message);
+  }
+  return item;
+};
+
 export const updateLibraryItemDoc = async ({
   academyId,
   school,
@@ -280,21 +312,12 @@ export const updateLibraryItemDoc = async ({
   itemId,
   body = {},
 }) => {
-  assertItemId(itemId);
-  const item = await AiLibraryItem(academyId).findOne({
-    _id: itemId,
-    school: school._id,
-  });
-  if (!item) {
-    throwHttp(404, __NOT_FOUND("library item"));
-  }
-  if (!canWriteLibraryItem(item, { userId: user._id, isStaff })) {
-    throwHttp(403, PERMISSION_DENIED);
-  }
+  const item = await getWritableLibraryItem({ academyId, school, user, isStaff, itemId });
 
-  const previousTags = Array.isArray(item.skillTags)
-    ? item.skillTags.map(String)
-    : [];
+  // 연결은 학교 공식 항목에만 있다. 공식이 아니던 항목은 태그가 있어도 붙은 적이 없으므로,
+  // 공식이 될 때 모든 태그를 새로 붙인다(내 자료를 학교 공식으로 바꾸면 연결되지 않았다).
+  const previousTags =
+    isSchoolOfficialVisibility(item.visibility) && Array.isArray(item.skillTags) ? item.skillTags.map(String) : [];
   const promote =
     body.visibility === "school" &&
     canPromoteLibraryItem(item, { isStaff });
@@ -338,6 +361,7 @@ export const updateLibraryItemDoc = async ({
     item.visibility = "school";
   }
 
+  assertSkillRoom(school, item, parseSkillTags(item.skillTags), parseSkillTags(previousTags));
   await item.save();
   const syncMode = promote ? "create" : "update";
   if (syncLibraryItemToSkills(school, item, syncMode, previousTags)) {
@@ -360,17 +384,7 @@ export const deleteLibraryItemDoc = async ({
   isStaff,
   itemId,
 }) => {
-  assertItemId(itemId);
-  const item = await AiLibraryItem(academyId).findOne({
-    _id: itemId,
-    school: school._id,
-  });
-  if (!item) {
-    throwHttp(404, __NOT_FOUND("library item"));
-  }
-  if (!canWriteLibraryItem(item, { userId: user._id, isStaff })) {
-    throwHttp(403, PERMISSION_DENIED);
-  }
+  const item = await getWritableLibraryItem({ academyId, school, user, isStaff, itemId });
 
   if (item.fileKey) {
     try {
@@ -392,25 +406,6 @@ export const deleteLibraryItemDoc = async ({
   }
   await item.deleteOne();
   return { success: true };
-};
-
-export const downloadLibraryItemUrl = async ({
-  academyId,
-  schoolId,
-  userId,
-  itemId,
-}) => {
-  const item = await getLibraryItem({
-    academyId,
-    schoolId,
-    userId,
-    itemId,
-  });
-  if (!item.fileKey) {
-    throwHttp(404, __NOT_FOUND("library file"));
-  }
-  const { preSignedUrl } = signUrl(item.fileKey, item.fileName, 300);
-  return preSignedUrl;
 };
 
 export const loadSchoolForLibrary = async (academyId, schoolId) => {

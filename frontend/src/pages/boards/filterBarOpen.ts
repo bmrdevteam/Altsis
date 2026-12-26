@@ -9,7 +9,6 @@ export const FILTER_BAR_OPEN_KEYS = {
   records: "records",
   sheet: "sheet",
   evaluation: "evaluation",
-  library: "library",
   materials: "materials",
 } as const;
 

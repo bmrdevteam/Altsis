@@ -11,6 +11,7 @@ import { afterRowWrite } from "pages/boards/schoolTodosCache";
 import { afterGoalWrite } from "pages/goals/goalsCache"; // 목표 수가 바뀌는 쓰기(#2733)
 import { afterChatDelete } from "utils/chatRoomsReload"; // 지운 뒤 목록 미리보기(#2704)
 import useDatabase from "hooks/useDatabase";
+import { aiLibraryAPI } from "hooks/aiLibraryAPI";
 import { alertErrorText } from "./_message";
 import {
   TAcademy,
@@ -5296,88 +5297,6 @@ export default function useAPIv2() {
     };
   }
 
-  const aiLibraryQs = (query?: {
-    school?: string;
-    season?: string;
-    kind?: string;
-    visibility?: string;
-  }) => {
-    const q = new URLSearchParams();
-    if (query?.school) q.set("school", query.school);
-    if (query?.season) q.set("season", query.season);
-    if (query?.kind) q.set("kind", query.kind);
-    if (query?.visibility) q.set("visibility", query.visibility);
-    const s = q.toString();
-    return s ? `?${s}` : "";
-  };
-
-  async function RAiLibrary(props: {
-    query: {
-      school: string;
-      season?: string;
-      kind?: "instruction" | "learning";
-      visibility?: "school" | "shared" | "personal";
-    };
-  }) {
-    const { items } = await database.R({
-      location: `ai/library${aiLibraryQs(props.query)}`,
-    });
-    return { items: items as TAiLibraryItem[] };
-  }
-
-  async function CAiLibraryItem(props: {
-    data: {
-      school: string;
-      season?: string;
-      kind?: "instruction" | "learning";
-      visibility?: "school" | "shared" | "personal";
-      title?: string;
-      content?: string;
-      skillTags?: string[];
-    };
-  }) {
-    const { item, aiConfig } = await database.C({
-      location: `ai/library`,
-      data: props.data,
-    });
-    return {
-      item: item as TAiLibraryItem,
-      aiConfig: aiConfig as TSchoolAiConfig | undefined,
-    };
-  }
-
-  async function UAiLibraryItem(props: {
-    params: { itemId: string };
-    data: {
-      school: string;
-      season?: string;
-      kind?: "instruction" | "learning";
-      visibility?: "school" | "shared" | "personal";
-      title?: string;
-      content?: string;
-      skillTags?: string[];
-    };
-  }) {
-    const { item, aiConfig } = await database.U({
-      location: `ai/library/${props.params.itemId}`,
-      data: props.data,
-    });
-    return {
-      item: item as TAiLibraryItem,
-      aiConfig: aiConfig as TSchoolAiConfig | undefined,
-    };
-  }
-
-  async function DAiLibraryItem(props: {
-    params: { itemId: string };
-    query: { school: string; season?: string };
-  }) {
-    await database.D({
-      location: `ai/library/${props.params.itemId}${aiLibraryQs(props.query)}`,
-    });
-    return { success: true as const };
-  }
-
   /**
    * ##########################################################################
    * Alter 사용자 정의 스킬 API. 학교는 서버가 학기로 정한다.
@@ -5620,34 +5539,6 @@ export default function useAPIv2() {
   async function RAlterAudits(props: { query: { academyId?: string; from?: string; to?: string; traces?: "1" } }) {
     const data = await database.R({ location: "ai/alter/audits" + QUERY_BUILDER(props.query) });
     return data as TAlterAuditView;
-  }
-
-  async function CAiLibraryUpload(props: {
-    query: { school: string; season?: string };
-    data: FormData;
-  }) {
-    const { item, aiConfig, contentLength, extractWarning, extractNotice } = await database.C({
-      location: `ai/library/upload${aiLibraryQs(props.query)}`,
-      data: props.data,
-    });
-    return {
-      item: item as TAiLibraryItem,
-      aiConfig: aiConfig as TSchoolAiConfig | undefined,
-      contentLength: contentLength as number | undefined,
-      extractWarning: extractWarning as string | undefined, extractNotice: extractNotice as { message: string; code?: string; params?: Record<string, unknown> } | undefined,
-    };
-  }
-
-  async function RAiLibraryDownload(props: {
-    params: { itemId: string };
-    query: { school: string; season?: string };
-  }) {
-    const { url } = await database.R({
-      location: `ai/library/${props.params.itemId}/download${aiLibraryQs(
-        props.query
-      )}`,
-    });
-    return { url: url as string };
   }
 
   /**
@@ -6726,12 +6617,7 @@ export default function useAPIv2() {
       GenerateGuidelinesTemplate,
       TestAiApiKey,
       ListAiModels,
-      RAiLibrary,
-      CAiLibraryItem,
-      UAiLibraryItem,
-      DAiLibraryItem,
-      CAiLibraryUpload,
-      RAiLibraryDownload,
+      ...aiLibraryAPI(database),
     },
     AlterSkillAPI: {
       RAlterSkills,

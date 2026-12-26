@@ -26,25 +26,17 @@ import {
   Syllabus,
   User,
 } from "../models/index.js";
-import { fileS3, fileBucket } from "../_s3/fileBucket.js";
-import { schoolAiLibraryMulter } from "../_s3/aiRefMulter.js";
-import { tryCommitUpload } from "../services/academyStorage.js";
 import { normalizePlans } from "../services/entitlement.js";
 import { timeZoneField } from "../utils/schoolTime.js";
-import { extractText } from "../utils/textExtractor.js";
-import {
-  normalizeGuidelines,
-  PROMPT_LIMITS,
-  truncateText,
-} from "../services/aiPromptPolicy.js";
+import { normalizeGuidelines } from "../services/aiPromptPolicy.js";
 import {
   assertSchoolOfficialLibraryIds,
   createLibraryItemDoc,
   deleteLibraryItemDoc,
-  downloadLibraryItemUrl,
   listLibraryItems,
   updateLibraryItemDoc,
 } from "../services/aiLibrary.js";
+import { libraryFileUrl, receiveLibraryUpload } from "../services/aiLibraryFiles.js";
 import { parseDashboardQuery } from "../services/schoolDashboard.js";
 import { buildSchoolDashboard } from "../services/schoolDashboardStats.js";
 import {
@@ -58,8 +50,7 @@ import {
 import { validate } from "../utils/validate.js";
 import { FORM_ARCHIVE_PURGING, purgeArchiveForm } from "../services/archiveFormPurge.js";
 import { sanitizeGoalDisplay } from "../constants/defaultGoalDisplay.js";
-import { fail, sentence } from "../messages/sentences.js";
-import { libraryExtractNotice } from "../services/libraryExtractNotice.js";
+import { bodyOf, fail, sentence } from "../messages/sentences.js";
 
 const VALID_SKILL_IDS = [
   "chat",
@@ -936,7 +927,7 @@ const sendLibraryError = (res, err) => {
   logger.error(err.message);
   return res
     .status(err.status || 500)
-    .send(err.message ? { message: err.message } : sentence("serverError"));
+    .send(err.message ? bodyOf(err) : sentence("serverError"));
 };
 
 /**
@@ -1048,65 +1039,7 @@ export const uploadAiLibraryItem = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("school") });
     }
 
-    schoolAiLibraryMulter(req.params._id).single("file")(req, res, async (err) => {
-      try {
-        if (err) {
-          if (err.code === "LIMIT_FILE_SIZE") {
-            return fail(res, 400, "fileTooLarge", { mb: 10 });
-          }
-          if (err.code === "INVALID_FILE_TYPE") {
-            return fail(res, 400, "aiRefFileTypeUnsupported");
-          }
-          return fail(res, 500, "serverError");
-        }
-
-        if (!req.file) {
-          return res.status(400).send({ message: FIELD_REQUIRED("file") });
-        }
-
-        if (!(await tryCommitUpload(res, req.user.academyId, req.file))) {
-          return;
-        }
-
-        const s3Object = await fileS3
-          .getObject({ Bucket: fileBucket, Key: req.tmp.key })
-          .promise();
-        const extracted = await extractText(s3Object.Body, req.file.mimetype);
-        const contentLimit = PROMPT_LIMITS.LIBRARY_CONTENT_CHARS || 200000;
-        const content = truncateText(extracted || "", contentLimit);
-        const contentLength = content.length;
-        const notice = libraryExtractNotice({ extractedLength: (extracted || "").length, contentLength, contentLimit, mimetype: req.file.mimetype });
-
-        const item = await createLibraryItemDoc({
-          academyId: req.user.academyId,
-          school,
-          user: req.user,
-          isStaff: true,
-          body: {
-            kind: req.body.kind,
-            visibility: "school",
-            title: req.body.title || req.file.originalname,
-            content,
-            skillTags: req.body.skillTags,
-          },
-          fileMeta: {
-            fileName: req.file.originalname,
-            fileKey: req.tmp.key,
-            fileSize: req.file.size,
-            mimeType: req.file.mimetype,
-          },
-        });
-
-        return res.status(200).send({
-          item,
-          aiConfig: school.aiConfig,
-          contentLength,
-          ...notice,
-        });
-      } catch (innerErr) {
-        return sendLibraryError(res, innerErr);
-      }
-    });
+    return await receiveLibraryUpload(req, res, { school, isStaff: true, visibility: "school", onError: sendLibraryError });
   } catch (err) {
     return sendLibraryError(res, err);
   }
@@ -1119,7 +1052,7 @@ export const uploadAiLibraryItem = async (req, res) => {
  */
 export const downloadAiLibraryItem = async (req, res) => {
   try {
-    const url = await downloadLibraryItemUrl({
+    const url = await libraryFileUrl({
       academyId: req.user.academyId,
       schoolId: req.params._id,
       userId: req.user._id,

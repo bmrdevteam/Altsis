@@ -370,6 +370,18 @@ describe("resolveSkillPromptPack", () => {
     );
   });
 
+  test("태그를 비운(모든 스킬) 학교 공식 항목은 고를 수 있지만 기본으로 고르지 않는다", async () => {
+    mockFindLean.mockResolvedValue([
+      { _id: "all", kind: "instruction", title: "모든 스킬", content: "공통", visibility: "school", skillTags: [] },
+      { _id: "mine", kind: "instruction", title: "평가 지침", content: "평가", visibility: "school", skillTags: ["evaluation-draft"] },
+      { _id: "other", kind: "instruction", title: "문서 지침", content: "문서", visibility: "school", skillTags: ["document-draft"] },
+    ]);
+    const school = { _id: "school1", aiConfig: { skills: { [SKILL_IDS.EVALUATION_DRAFT]: { instructions: "", libraryItemIds: [] } } } };
+    const prep = await resolveSkillPrepSettings("academy1", school, { aiSettings: {} }, SKILL_IDS.EVALUATION_DRAFT);
+    expect(prep.instructionItems.map((it) => it._id)).toEqual(["mine", "all"]);
+    expect(prep.defaultGuidelineItemIds).toEqual(["mine"]);
+  });
+
   test("prep 설정은 지침이 없으면 빈 문자열을 반환한다", async () => {
     mockFindLean.mockResolvedValue([]);
     const prep = await resolveSkillPrepSettings(
@@ -390,7 +402,7 @@ describe("resolveSkillPromptPack", () => {
     expect(prep.references).toEqual([]);
   });
 
-  test("activity-draft prep은 연결·태그 없는 지침을 노출하지 않는다", async () => {
+  test("activity-draft prep은 다른 스킬의 지침을 노출하지 않고, 태그 없는 지침은 기본으로 고르지 않는다", async () => {
     mockFindLean.mockResolvedValue([
       {
         _id: "seoteuk",
@@ -431,7 +443,7 @@ describe("resolveSkillPromptPack", () => {
       SKILL_IDS.ACTIVITY_DRAFT
     );
 
-    expect(prep.instructionItems).toEqual([]);
+    expect(prep.instructionItems.map((it) => it._id)).toEqual(["review-guide"]);
     expect(prep.defaultGuidelineItemIds).toEqual([]);
     expect(prep.references).toEqual([]);
   });

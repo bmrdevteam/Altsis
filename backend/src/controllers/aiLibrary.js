@@ -2,29 +2,28 @@
  * Alter 라이브러리 API (교사·관리자)
  */
 import { logger } from "../log/logger.js";
-import { extractText } from "../utils/textExtractor.js";
-import { fileS3, fileBucket } from "../_s3/fileBucket.js";
-import { schoolAiLibraryMulter } from "../_s3/aiRefMulter.js";
-import { tryCommitUpload } from "../services/academyStorage.js";
-import { PROMPT_LIMITS, truncateText } from "../services/aiPromptPolicy.js";
 import { assertSeasonAiAccess } from "../services/aiSkills.js";
 import { isStaffAuth } from "../services/aiLibraryAcl.js";
 import {
   createLibraryItemDoc,
   deleteLibraryItemDoc,
-  downloadLibraryItemUrl,
   getLibraryItem,
   listLibraryItems,
   loadSchoolForLibrary,
   updateLibraryItemDoc,
 } from "../services/aiLibrary.js";
 import {
+  libraryFileUrl,
+  receiveLibraryFileReplace,
+  receiveLibraryText,
+  receiveLibraryUpload,
+  rereadLibraryItem,
+} from "../services/aiLibraryFiles.js";
+import {
   FIELD_REQUIRED,
   PERMISSION_DENIED,
-  __NOT_FOUND,
 } from "../messages/index.js";
-import { fail } from "../messages/sentences.js";
-import { libraryExtractNotice } from "../services/libraryExtractNotice.js";
+import { bodyOf, sentence } from "../messages/sentences.js";
 
 const throwHttp = (status, message, code) => {
   const err = new Error(message);
@@ -41,12 +40,14 @@ const sendError = (res, err) => {
       : 500;
   return res
     .status(status)
-    .send({
-      message:
-        status >= 500
-          ? "서버 오류가 발생했습니다."
-          : err.message || "요청을 처리할 수 없습니다.",
-    });
+    .send(
+      status >= 500
+        ? sentence("serverError")
+        : {
+            ...bodyOf({ ...err, message: err.message || "요청을 처리할 수 없습니다." }),
+            ...(err.skill ? { skill: err.skill } : {}), // 자리가 없는 스킬(화면이 그 이름을 붙여 보인다)
+          }
+    );
 };
 
 /**
@@ -201,11 +202,12 @@ export const download = async (req, res) => {
       schoolId,
       seasonId: req.query.season,
     });
-    const url = await downloadLibraryItemUrl({
+    const url = await libraryFileUrl({
       academyId: req.user.academyId,
       schoolId: school._id,
       userId: req.user._id,
       itemId: req.params.itemId,
+      view: req.query.view === "true",
     });
     return res.status(200).send({ url });
   } catch (err) {
@@ -213,77 +215,54 @@ export const download = async (req, res) => {
   }
 };
 
+/** 파일을 다루는 요청: 폼은 권한을 본 뒤에 읽으므로 학교·학기는 주소(쿼리)로 받는다. */
+const accessFromQuery = (req) =>
+  assertLibraryPageAccess({
+    academyId: req.user.academyId,
+    user: req.user,
+    schoolId: req.query.school,
+    seasonId: req.query.season,
+  });
+
 export const upload = async (req, res) => {
   try {
-    const schoolId = schoolIdFromReq(req);
-    const { school, isStaff } = await assertLibraryPageAccess({
+    const { school, isStaff } = await accessFromQuery(req);
+    return await receiveLibraryUpload(req, res, { school, isStaff, onError: sendError });
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+/** 저장하지 않고 파일의 글자만 읽는다(지침을 파일로 쓰기). */
+export const readFile = async (req, res) => {
+  try {
+    await accessFromQuery(req);
+    return await receiveLibraryText(req, res, { onError: sendError });
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+export const replaceFile = async (req, res) => {
+  try {
+    const { school, isStaff } = await accessFromQuery(req);
+    return await receiveLibraryFileReplace(req, res, { school, isStaff, onError: sendError });
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+export const reread = async (req, res) => {
+  try {
+    const { school, isStaff } = await accessFromQuery(req);
+    const result = await rereadLibraryItem({
       academyId: req.user.academyId,
+      school,
       user: req.user,
-      schoolId,
-      seasonId: req.query.season || req.body?.season,
+      isStaff,
+      itemId: req.params.itemId,
     });
-
-    schoolAiLibraryMulter(String(school._id)).single("file")(
-      req,
-      res,
-      async (err) => {
-        try {
-          if (err) {
-            if (err.code === "LIMIT_FILE_SIZE") {
-              return fail(res, 400, "fileTooLarge", { mb: 10 });
-            }
-            if (err.code === "INVALID_FILE_TYPE") {
-              return fail(res, 400, "aiRefFileTypeUnsupported");
-            }
-            return fail(res, 500, "serverError");
-          }
-          if (!req.file) {
-            return res.status(400).send({ message: FIELD_REQUIRED("file") });
-          }
-          if (!(await tryCommitUpload(res, req.user.academyId, req.file))) {
-            return;
-          }
-
-          const s3Object = await fileS3
-            .getObject({ Bucket: fileBucket, Key: req.tmp.key })
-            .promise();
-          const extracted = await extractText(s3Object.Body, req.file.mimetype);
-          const contentLimit = PROMPT_LIMITS.LIBRARY_CONTENT_CHARS || 200000;
-          const content = truncateText(extracted || "", contentLimit);
-          const contentLength = content.length;
-          const notice = libraryExtractNotice({ extractedLength: (extracted || "").length, contentLength, contentLimit, mimetype: req.file.mimetype });
-
-          const item = await createLibraryItemDoc({
-            academyId: req.user.academyId,
-            school,
-            user: req.user,
-            isStaff,
-            body: {
-              kind: req.body.kind,
-              visibility: req.body.visibility,
-              title: req.body.title || req.file.originalname,
-              content,
-              skillTags: req.body.skillTags,
-            },
-            fileMeta: {
-              fileName: req.file.originalname,
-              fileKey: req.tmp.key,
-              fileSize: req.file.size,
-              mimeType: req.file.mimetype,
-            },
-          });
-
-          return res.status(200).send({
-            item,
-            aiConfig: school.aiConfig,
-            contentLength,
-            ...notice,
-          });
-        } catch (innerErr) {
-          return sendError(res, innerErr);
-        }
-      }
-    );
+    return res.status(200).send(result);
   } catch (err) {
     return sendError(res, err);
   }

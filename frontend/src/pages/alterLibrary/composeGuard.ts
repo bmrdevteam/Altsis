@@ -35,13 +35,16 @@ export const contentForLearning = (content: string, memo: KindSwitchMemo) =>
   memo && memo.plain === content ? memo.rich : content;
 
 /** 창을 열 때 값을 기억해 두고, 쓴 것이 있으면 떠나기 전에 묻는다. */
-export const useComposeGuard = (active: boolean, current: ComposeSnapshot) => {
-  const openedRef = useRef<ComposeSnapshot | null>(null);
+export const useComposeGuard = (opened: ComposeSnapshot, current: ComposeSnapshot) => {
+  const openedRef = useRef<ComposeSnapshot | null>(opened);
   const kindMemoRef = useRef<KindSwitchMemo>(null);
-  const dirty = () => active && composeChanged(openedRef.current, current);
+  const dirty = () => composeChanged(openedRef.current, current);
   useLeaveGuard(dirty);
   return {
-    open: (snap: ComposeSnapshot | null) => { kindMemoRef.current = null; openedRef.current = snap; },
+    /** 저장했거나 버리기로 했다. 더 묻지 않는다. */
+    release: () => { openedRef.current = null; },
+    /** 서버에서 바뀐 칸(파일 바꾸기로 새로 읽은 글)은 쓴 것으로 보지 않는다. */
+    rebase: (patch: Partial<ComposeSnapshot>) => { if (openedRef.current) openedRef.current = { ...openedRef.current, ...patch }; },
     toInstruction: (content: string) => {
       const next = contentForInstruction(content);
       if (next.memo) kindMemoRef.current = next.memo;
