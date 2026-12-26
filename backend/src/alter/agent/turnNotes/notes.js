@@ -12,6 +12,7 @@
  *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote, toolNotes, toolData }
  */
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
+import { lessonBundleNote } from "../../routing/rules/lessonSpan.js";
 import { notForNote } from "../../routing/rules/notFor.js";
 import { STUDENT_GUIDELINE } from "../../core/studentMode.js";
 import { boundaryNote } from "../../core/boundaries.js";
@@ -48,6 +49,7 @@ export const TURN_NOTES = [
   { id: "language", when: "영어 요청이거나 결과물을 영어로 원함", text: (t) => languageNote(t.message, t) },
   { id: "boundary", when: "Alter가 하지 않는 일(개인정보 등)을 요청", text: (t) => boundaryNote(t.message) },
   { id: "advice", when: "남의 부탁·문의에 어떻게 할지 물음", text: (t) => adviceNote(t.message) },
+  { id: "lesson-bundle", when: "여러 차시를 묶은 수업안을 부탁함", text: (t) => lessonBundleNote(t.message) },
   { id: "general-howto", when: "특정 대상 없이 일하는 방법을 물음", text: (t) => generalHowToNote(t.message) },
   { id: "given-material", when: "점검할 내용을 요청 글에 적어 줌", text: (t) => givenMaterialNote(t.message) },
   {

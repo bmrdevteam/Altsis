@@ -16,3 +16,9 @@ export const lessonsAsked = (message) => {
   const count = total ? Number(total[1] || total[2]) : listed;
   return count >= 2 && count <= MAX ? count : 0;
 };
+
+/** 쓰기 전에 묶음임을 알린다. 한 차시 수업안을 쓰고 되돌려 받는 것보다 싸다. */
+export const lessonBundleNote = (message) => {
+  const total = lessonsAsked(message);
+  return total ? `이번 요청은 수업 ${total}개(1차시~${total}차시)를 묶은 수업안입니다. 「${total}차시」는 ${total}번째 수업 하나가 아니라 수업의 개수입니다. 한 문서에 차시마다 제목(## 1차시: …)을 두고, 그 아래 그 차시의 목표·활동·시간을 쓰세요.` : "";
+};
