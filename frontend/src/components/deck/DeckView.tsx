@@ -10,7 +10,16 @@ import useDeck, { TDeckEngine } from "./useDeck";
 import useSize from "./useSize";
 import style from "./deck.module.scss";
 
-type PageProps = { engine: TDeckEngine; slide: TSlide; width: number; label: string; all: boolean };
+/** 읽어 주는 글: 뽑은 글에서 제목·목록 표시를 뗀다 */
+const spoken = (text: string) => text.replace(/^\s*(#+|-)\s+/gm, "");
+
+type PageProps = {
+  engine: TDeckEngine;
+  slide: TSlide;
+  width: number;
+  label: string;
+  all: boolean;
+};
 
 /** 한 쪽. 화면 가까이 왔을 때 그린다. */
 const Page = ({ engine, slide, width, label, all }: PageProps) => {
@@ -19,14 +28,24 @@ const Page = ({ engine, slide, width, label, all }: PageProps) => {
   const [near, setNear] = useState(false);
   useEffect(() => {
     if (!box.current) return undefined;
-    const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && setNear(true), {
-      rootMargin: "800px 0px",
-    });
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.some((entry) => entry.isIntersecting) && setNear(true),
+      {
+        rootMargin: "800px 0px",
+      },
+    );
     observer.observe(box.current);
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={box} className={style.page} role="img" aria-label={label} style={{ aspectRatio: `${slide.widthPx} / ${slide.heightPx}` }}>
+    <div
+      ref={box}
+      className={style.page}
+      role="img"
+      aria-label={label}
+      style={{ aspectRatio: `${slide.widthPx} / ${slide.heightPx}` }}
+    >
       {(near || all) && width > 0 && <DeckThumb slide={slide} width={width} />}
     </div>
   );
@@ -57,20 +76,39 @@ const DeckView = ({ file }: { file: TDeckFile }) => {
     };
   }, [engine, deck]);
 
-  if (!engine || !deck) return <DeckCover failed={state.status === "failed"} onRetry={retry} />;
+  if (!engine || !deck)
+    return <DeckCover failed={state.status === "failed"} onRetry={retry} />;
   const texts = deck.texts();
   return (
     <div className={style.view}>
-      <button type="button" className={style.start} onClick={() => setShowing(true)}>
+      <button
+        type="button"
+        className={style.start}
+        onClick={() => setShowing(true)}
+      >
         <Svg type="play" width="16px" height="16px" />
         {t("slides.show")}
       </button>
       <div ref={box} className={style.pages}>
         {deck.slides.map((slide, index) => (
-          <Page key={slide.partPath} engine={engine} slide={slide} width={width} label={texts[index] || String(index + 1)} all={printing} />
+          <Page
+            key={slide.partPath}
+            engine={engine}
+            slide={slide}
+            width={width}
+            label={spoken(texts[index]) || String(index + 1)}
+            all={printing}
+          />
         ))}
       </div>
-      {showing && <DeckShow engine={engine} slides={deck.slides} start={0} onClose={() => setShowing(false)} />}
+      {showing && (
+        <DeckShow
+          engine={engine}
+          slides={deck.slides}
+          start={0}
+          onClose={() => setShowing(false)}
+        />
+      )}
     </div>
   );
 };
