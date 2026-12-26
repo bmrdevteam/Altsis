@@ -1,0 +1,71 @@
+/* 위쪽 모드 탭과, 원본 파일을 여는 동안의 알림 */
+.modes {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+
+  button {
+    height: 34px;
+    padding: 0 14px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--accent-3);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--text-color-1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    &[aria-selected="true"] {
+      border-bottom-color: var(--primary-color);
+      color: var(--primary-color);
+    }
+  }
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 120px;
+  color: var(--accent-3);
+  font-size: 14px;
+}
+
+.retry {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-color-2);
+  }
+}
+
+.narrow {
+  margin: 0 0 10px;
+  color: var(--accent-3);
+  font-size: 13px;
+}

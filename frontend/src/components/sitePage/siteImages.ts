@@ -1,0 +1,57 @@
+/**
+ * 홈페이지에 담는 그림. 파일로 따로 올리지 않고 문서 안에 넣는다(data:).
+ * 문서 파일 하나로 끝나야 내려받거나, 복제하거나, 활동 답으로 낼 때 그림이 빠지지 않는다.
+ */
+
+/** 이보다 작은 그림과, 줄이면 달라지는 그림(움직이는 그림·벡터)은 그대로 담는다 */
+const KEEP_BYTES = 400 * 1024;
+const MAX_SIDE = 1600;
+
+const dataUrl = (file: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
+/** 그림 파일을 문서에 담을 주소로. 큰 그림은 줄인다. 읽지 못하는 그림이면 던진다. */
+export const imageData = async (file: File): Promise<string> => {
+  if (file.size <= KEEP_BYTES || /gif|svg/.test(file.type)) return dataUrl(file);
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("NO_CANVAS");
+  context.fillStyle = "white"; // JPEG에는 투명이 없다
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.85);
+};
+
+const blobOf = (data: string): Blob | null => {
+  const [, type, body] = /^data:([^;,]+);base64,(.*)$/.exec(data) || [];
+  if (!body) return null;
+  return new Blob([Uint8Array.from(atob(body), (char) => char.charCodeAt(0))], { type });
+};
+
+/**
+ * 고치는 동안 쓰는 짧은 주소(blob:). 되돌리기가 문서 전체를 여러 번 담아 두므로, 그림까지 담으면 메모리가 금방 찬다.
+ */
+export const shortImages = () => {
+  const held = new Map<string, string>();
+  return {
+    short: (data: string): string => {
+      const blob = blobOf(data);
+      if (!blob) return data;
+      const url = URL.createObjectURL(blob);
+      held.set(url, data);
+      return url;
+    },
+    full: (html: string): string => html.replace(/blob:[^"'\s)]+/g, (url) => held.get(url) ?? url),
+    dispose: () => Array.from(held.keys()).forEach((url) => URL.revokeObjectURL(url)),
+  };
+};

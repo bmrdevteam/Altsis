@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { TAltFormField } from "types/altForm";
 import EditorFieldSettings from "./EditorFieldSettings";
 
-jest.mock("./SheetTemplate", () => ({ __esModule: true, default: () => <div>시트 템플릿</div> }));
+jest.mock("./SourceTemplate", () => ({ __esModule: true, default: ({ mode }: any) => <div>{mode} 템플릿</div> }));
 
 const setup = (field: Partial<TAltFormField>) => {
   const onChange = jest.fn();
@@ -41,5 +41,6 @@ test("자유로 바꾸면 문서 템플릿이 그대로 남고, 자유 칸은 �
   expect(onChange).toHaveBeenCalledWith({ type: "file", validation: { editor: "free" }, content: "# 양식" });
   setup({ type: "file", validation: { editor: "free" } });
   expect(screen.getAllByText("문서 템플릿")).toHaveLength(2);
-  expect(screen.getAllByText("시트 템플릿")).toHaveLength(1);
+  expect(screen.getAllByText("sheet 템플릿")).toHaveLength(1);
+  expect(screen.getAllByText("site 템플릿")).toHaveLength(1);
 });

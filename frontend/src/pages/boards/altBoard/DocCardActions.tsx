@@ -5,6 +5,7 @@
 import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
 import { TPost } from "types/post";
+import { downloadLabel } from "../postMode/useSourceDownload";
 import style from "./altBoard.module.scss";
 
 type Props = {
@@ -54,7 +55,7 @@ const DocCardActions = ({
   return (
     <div className={style.formCardRight}>
       {button(t("docs.edit"), "write", onEdit)}
-      {button(t(post.docSource ? "docs.downloadXlsx" : "docs.downloadMd"), "download", onDownload)}
+      {button(t(`docs.${downloadLabel(post.docSource?.mode)}`), "download", onDownload)}
       {button(t("activity.duplicate"), "copy", onDuplicate)}
       {button(t("activity.saveAsTemplate"), "save", onSaveTemplate)}
       {post.isDraft
