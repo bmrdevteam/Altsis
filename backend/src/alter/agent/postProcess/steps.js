@@ -24,7 +24,7 @@ import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
 import { DAY_ANSWER_STEP } from "../dayBriefFill.js";
 import { OUTCOME_STEP } from "../outcomeCheck.js";
-import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
+import { emptyAnswerText } from "../../core/emptyAnswer.js";
 import { quotedNames } from "../../core/quotedName.js";
 import { proseField } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
@@ -236,7 +236,7 @@ export const FINAL_TEXT_STEP = {
           message: input.message,
           student: ctx.skillGate?.actor?.student === true,
         })
-      : EMPTY_ANSWER_FALLBACK;
+      : emptyAnswerText(result, turnLanguage({ ctx, input }) === "en");
     // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
     if (result.text && !result.ask && !result.confirmation) {
       text = notePastedInstruction({ answer: text, message: input.message, english: turnLanguage({ ctx, input }) === "en" });
