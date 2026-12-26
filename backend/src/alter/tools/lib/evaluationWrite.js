@@ -6,11 +6,12 @@
  * 값을 어느 학생·어느 항목에 넣을지, 넣어도 되는 값인지는 모델이 아니라 여기서 정한다.
  *  - 학생: 이 수업 수강생 이름 또는 학생 아이디. 동명이인이면 고르지 않는다.
  *  - 항목: 평가 양식에서 교사가 쓰는 항목만. 항목 이름, 앞부분(멘토 → 멘토평가), 줄임말(세특)로 찾는다.
- *  - 값: 선택 항목은 그 선택지 중 하나, 숫자 항목은 숫자. 글 항목은 앞뒤 공백만 정리한다.
+ *  - 값: 선택 항목은 그 선택지 중 하나, 숫자 항목은 숫자. 글 항목은 앞뒤 공백만 정리하고, 기록 양식 칸의 최대 바이트를 넘으면 막는다.
  *  - 이미 쓴 칸은 덮어쓰라고 했을 때만 바꾼다.
  */
 
 import crypto from "node:crypto";
+import { maxBytesOf, utf8Bytes } from "../../../services/archiveFieldLimit.js";
 import { isStudentViewField, isTeacherEditableField } from "../../../utils/evaluationForm.js";
 import { particle } from "../../core/particle.js";
 import { listParam, sayParts } from "../../core/say.js";
@@ -72,6 +73,8 @@ export const normalizeValue = (field, raw) => {
     return /^-?\d+(\.\d+)?$/.test(text) ? { value: text } : { bad: "숫자가 아님" };
   }
   if (text.length > VALUE_MAX) return { bad: `${VALUE_MAX}자를 넘음` };
+  const [bytes, max] = [utf8Bytes(text), maxBytesOf(field)];
+  if (max && bytes > max) return { bad: `최대 ${max}바이트를 넘음(지금 ${bytes}바이트, 한글 한 자는 3바이트)` };
   return { value: text };
 };
 

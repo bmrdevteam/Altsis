@@ -55,7 +55,7 @@
             "description": "칸 이름"
           },
           "type": {
-            "description": "칸 종류: input 글(기본), input-number 숫자, select 선택(options 필요), file 파일, file-image 사진. 누적 항목은 글·숫자·선택, 단일 항목은 글·파일·사진",
+            "description": "칸 종류: input 글(기본), input-number 숫자, select 선택(options 필요), file 파일, file-image 사진. 누적 항목은 글·숫자·선택·파일·사진, 단일 항목은 글·파일·사진",
             "type": "string",
             "enum": [
               "input",
