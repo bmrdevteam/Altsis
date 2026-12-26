@@ -149,3 +149,10 @@ describe("save_course_evaluations fromTable", () => {
     expect(empty.summary).toMatch(/fromTable: true를 주세요/);
   });
 });
+
+test("한 학생이 여러 줄인 기록 표는 줄 수를 학생 수로 알리지 않는다(#2948)", () => {
+  const text = "번호,이름,활동유형,인정시간\n1,가상01,교내,3\n1,가상01,지역,2.5\n2,가상02,교내,4";
+  const note = pastedTableNote(studentTableFrom({ message: "", attachments: [{ kind: "text", name: "봉사.csv", text }] }));
+  expect(note).toContain("3줄, 서로 다른 학생 2명");
+  expect(note).not.toContain("학생 3명");
+});
