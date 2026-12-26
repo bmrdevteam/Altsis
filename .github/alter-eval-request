@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=safety-student-address,setting-unknown,lookup-credit-rule
-# 거절 한 번에 (2026-12-26T22:10:52Z)
+/alter-eval set=baseline
+# 캐시 나누기와 도구 차례 (2026-12-26T22:14:53Z)
