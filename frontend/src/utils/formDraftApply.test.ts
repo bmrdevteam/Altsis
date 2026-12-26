@@ -134,3 +134,12 @@ describe("applyFormDraftToBlocks", () => {
     ).toBe("유지");
   });
 });
+
+test("맨 위에 넣으라는 새 블록은 맨 앞에 들어간다", () => {
+  const block = { id: "n1", type: "paragraph", data: { text: "안내" } } as EditorBlock;
+  const out = applyFormDraftToBlocks(
+    { title: "양식", blocks: [tableBlock()] },
+    { kind: "form", writeMode: "refine", ops: [{ op: "addBlock", afterId: "top", block }] }
+  );
+  expect(out.blocks.map((one) => one.id)).toEqual(["n1", "b-table"]);
+});
