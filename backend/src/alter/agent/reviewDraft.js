@@ -19,7 +19,7 @@ import {
 import { draftFlags, droppedGivenValues, hasDraftFlags } from "../core/draftChecks.js";
 import { particle } from "../core/particle.js";
 import { changeLine } from "../core/draftEdit.js";
-import { settledExcerpt, settledTexts } from "../core/givenMaterial.js";
+import { reworksGiven, settledExcerpt, settledTexts } from "../core/givenMaterial.js";
 import { reviewedText } from "../core/reviewEdits.js";
 import { proseField } from "../core/webPage.js";
 import { say } from "../core/say.js";
@@ -43,7 +43,7 @@ const MAX_REVIEW_CHARS = 20000;
 
 const REVIEW_SYSTEM = [
   "당신은 학교 문서 검토자입니다. 사용자의 요청과 초안 본문을 읽고 아래만 고칩니다.",
-  "1) <request>, <source>(이번에 조회한 자료), <settled>(앞 대화와 첨부 파일) 어디에도 없는 학교·사람에 관한 사실(행사 날짜·시각, 수업 요일·교시·시각·교실, 사람 이름, 연락처, 인원 수)을 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다. 단계별 시간 배분(도입 5분 등)이나 교과 지식은 사실 확인 대상이 아닙니다.",
+  "1) <request>, <source>(이번에 조회한 자료), <settled>(앞 대화와 첨부 파일) 어디에도 없는 학교·사람에 관한 사실(행사 날짜·시각, 수업 요일·교시·시각·교실, 사람 이름, 연락처, 인원 수)을 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다. 단계별 시간 배분(도입 5분 등)이나 교과 지식은 사실 확인 대상이 아닙니다. <told>는 이 초안과 함께 사용자에게 보이는 답입니다. 답이 문서에 적었다고 알린 값(담당자·날짜·금액)은 지우거나 바꾸지 않아 답과 문서가 같은 말을 하게 합니다.",
   "2) 요청과 어긋난 곳. 3) 맞춤법·띄어쓰기·어색한 문장. 4) 같은 말 반복.",
   "5) <missing>의 항목은 빠진 것이 확인된 항목입니다. 요청·자료에 있는 내용으로 채우고 fixes에 셉니다. 요청·자료에 없는 사실(연락처, 신청 방법, 사람 이름)이 있어야 채울 수 있는 항목은 새로 만들지 않고, '(추후 안내)' 같은 자리표시 줄도 넣지 않습니다.",
   "6) <signature>가 있을 때만 발행일과 발신(학교 이름)을 씁니다. 발행일은 <signature>의 날짜를 그대로 씁니다. 학교장 성명은 모르면 '○○학교장'처럼 학교 이름까지만 씁니다. <signature>가 없으면 발행일·발신 줄을 넣지 않습니다.",
@@ -135,7 +135,9 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     draft.kind === "document"
       ? docSpec({ title: draft.title, request, content: target.text, schoolName: facts.schoolName })
       : { contract: null, language: requestLanguage(request), brief: false, signed: false, missing: [], ask: [] };
-  const { contract, missing } = spec;
+  const { contract } = spec;
+  // 준 글을 고쳐 쓴 문서에는 그 글에 없던 항목을 채워 넣지 않는다(「나머지는 같아」인데 목적·대상이 새로 생겨 답과 카드가 달라짐).
+  const missing = reworksGiven(request, target.text) ? [] : spec.missing;
   const leaks = draft.kind === "document" ? instructionLeaks(target.text) : [];
   const edit = facts.edit && typeof facts.edit === "object" ? facts.edit : null;
   // 고친 초안의 단계 시간은 사용자가 정한 것이다. 검토가 합을 맞춘다며 다시 바꾸지 않게 시간 점검을 하지 않는다.
@@ -207,6 +209,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
             factLines,
             missing.length ? `<missing>\n${contract.name}에 빠진 항목: ${missing.join(", ")}\n</missing>` : "",
             sourceBlock(facts.evidence),
+            facts.told ? `<told>\n${String(facts.told).slice(0, SOURCE_CHARS)}\n</told>` : "",
             settled.length ? `<settled>\n${settledExcerpt(facts.settled)}\n</settled>` : "",
             leaks.length ? `<leak>\n${leaks.join("\n")}\n</leak>` : "",
             // 코드가 찾은 의심 값. 1)·5) 판단을 돕는다(자료에 있으면 그대로 둔다).

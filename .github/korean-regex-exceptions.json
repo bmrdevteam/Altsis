@@ -55,6 +55,10 @@
     "backend/src/alter/eval/live/worlds/proposalForm.js": {
       "max": 14,
       "reason": "측정과 시험이 쓰는 익명 품의서 양식 HTML이다(2026-12-26). 정규식이 아니라 태그의 닫는 빗금(</p>…</p>)이 정규식처럼 세어진 것이고, 운영 경로에 없다."
+    },
+    "backend/src/alter/core/unbackedLookup.js": {
+      "max": 1,
+      "reason": "모델 출력 검사다(2026-12-26 teacher 측정). 답이 저장했다고 말하는 문장을 찾을 때, 수 바로 뒤의 「18점으로 올렸습니다」는 값을 높인 말이라 뺀다. 사용자 말의 뜻을 가르지 않는다."
     }
   }
 }

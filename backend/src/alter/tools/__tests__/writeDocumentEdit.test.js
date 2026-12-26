@@ -59,3 +59,9 @@ describe("write_document 고치기", () => {
     expect(done.draft.writeMode).toBe("refine");
   });
 });
+
+it("본문 끝 줄에 홀로 남은 따옴표를 뺀다(2026-12-26 teacher 측정)", async () => {
+  const { default: writeDocument } = await import("../defs/writeDocument.tool.js");
+  const out = await writeDocument.handler({ turnFacts: {}, userMessage: "분석 써 줘" }, { title: "성적 분석", content: "- 보충 방안을 협의합니다.\n\"" });
+  expect(out.draft.content).toBe("- 보충 방안을 협의합니다.");
+});

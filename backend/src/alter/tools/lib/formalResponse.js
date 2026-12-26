@@ -56,7 +56,7 @@ export const formalGuide = (form, candidates, last, rules = "") => {
   const manual = manualOf(form);
   if (manual.length) lines.push(`Alter가 채우지 못하는 칸: ${quoted(manual.map((field) => field.label))}`);
   if (docsOf(form).length) lines.push(...DOC_RULES.map((rule) => `- ${rule}.`));
-  lines.push("- 결재자를 말하지 않았으면 지난번 결재선을 쓰고(카드에 보임), 지난번도 없으면 한 번에 물으세요. 묶음은 사용자가 이름을 말했을 때만 쓰고, 사람을 말했으면 approvers에 단계별로 적으세요.");
+  lines.push("- 결재자를 말하지 않았으면 지난번 결재선을 쓰고(카드에 보임), 지난번도 없으면 묻지 말고 approvers를 비워 바로 부르세요: 쓴 기안이 임시 저장 카드로 먼저 나오고, 결재자는 카드와 함께 묻습니다. 묶음은 사용자가 이름을 말했을 때만 쓰고, 사람을 말했으면 approvers에 단계별로 적으세요.");
   if (rules) lines.push(rules);
   return lines.join("\n");
 };
@@ -72,7 +72,8 @@ const documentValues = (field, given, official) => {
     const issue = values[i] ? slotIssue(slot, values[i]) : "";
     if (issue) return { error: issue };
   }
-  const trimmed = Boolean(official) && slots.some((slot, i) => values[i] && isBody(slot) && withoutUnknownColumns(values[i]) !== values[i]);
+  const trimmed = [];
+  if (official) slots.forEach((slot, i) => values[i] && isBody(slot) && withoutUnknownColumns(values[i], trimmed));
   for (const [i, slot] of slots.entries()) if (values[i] && official && isBody(slot)) values[i] = officialBody(values[i]);
   const days = values.flatMap((value) => (value ? wrongWeekdays(value) : []));
   if (days.length) return { error: `요일이 달력과 다릅니다: ${days.join(", ")}. 날짜와 요일을 확인해 고치세요.` };
@@ -130,6 +131,7 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
   const data = { ...simple.data };
   const card = [...simple.shown];
   const missing = [...simple.missing];
+  const unpicked = []; // 누구로 할지 듣지 못한 결재 단계
   const line = [];
   const dropped = [];
   let circulation = [];
@@ -140,7 +142,7 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
       data[field._id] = made.value;
       line.push(...made.steps);
       dropped.push(...(made.dropped || []));
-      missing.push(...made.missing.map((label) => `결재 ${label}`));
+      unpicked.push(...made.missing);
     } else if (field.type === "circulation") {
       const made = circulationValue(form, field, said.circulation, candidates.circulation);
       if (made.error) return { error: made.error };
@@ -170,8 +172,9 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
 
   const manual = manualOf(form);
   // 붙임이 있다고 쓴 문서를 파일 없이 올리면 반려된다. 파일은 화면에서만 붙일 수 있으니 저장까지만 한다.
-  const draft = Boolean(said.draft) || manual.some((field) => field.required) || (saysAttachment(docs) && manual.some((field) => field.type === "file"));
+  // 결재자를 모르면 되묻기 전에 쓴 기안부터 보인다(#2883: 결재선만 네 번 되묻고 기안서가 나오지 않았다). 빈 단계로는 제출하지 않는다.
+  const draft = Boolean(said.draft) || unpicked.length > 0 || manual.some((field) => field.required) || (saysAttachment(docs) && manual.some((field) => field.type === "file"));
   if (missing.length && !said.draft) return { error: `꼭 채울 자리가 비었습니다: ${quoted(missing)}. 아는 값이면 넣어 다시 부르고, 모르면 사용자에게 한 번에 물으세요(먼저 저장만 원하면 draft: true).` };
   if (!card.length) return { error: "넣을 값이 없습니다." };
-  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...left], manual: manual.map((field) => field.label), draft, line, circulation, trimmed: docs.some((doc) => doc.trimmed), dropped: dropped.map((step) => `${step.label} ${step.approver?.userName || ""}`.trim()) };
+  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...unpicked.map((label) => `결재 ${label}`), ...left], unpicked, manual: manual.map((field) => field.label), draft, line, circulation, trimmed: docs.flatMap((doc) => doc.trimmed), dropped: dropped.map((step) => `${step.label} ${step.approver?.userName || ""}`.trim()) };
 };

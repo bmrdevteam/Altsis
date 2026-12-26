@@ -47,3 +47,14 @@ describe("지어 쓴 카드 꼬리표(#1969)", () => {
     expect(chatMarkdown("```html\n<card>예시</card>\n```")).toBe("```html\n<card>예시</card>\n```");
   });
 });
+
+describe("번호 목록과 그 아래 글머리표는 다른 목록이다(2026-12-26 teacher 측정 퀴즈)", () => {
+  test("보기 아래 정답·해설이 5·6번 보기가 되지 않는다", () => {
+    const text = "다음 중 자유권은?\n1. 선거권\n2. 청구권\n3. 거주·이전의 자유\n4. 교육을 받을 권리\n\n- **정답: 3번**\n- 해설: 자유권입니다.";
+    expect(chatMarkdown(text)).toBe(text);
+    expect(chatMarkdown("- 문항 4개\n1. 기울기\n2. 절편")).toBe("- 문항 4개\n1. 기울기\n2. 절편");
+  });
+  test("번호 사이에 글머리표가 끼면 전처럼 한 목록으로 센다", () => {
+    expect(chatMarkdown("1. 가\n- 나\n2. 다")).toBe("1. 가\n2. 나\n3. 다");
+  });
+});

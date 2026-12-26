@@ -160,3 +160,16 @@ describe("모르는 값뿐인 표 열", () => {
     expect(withoutUnknownColumns(kept)).toBe(kept);
   });
 });
+
+describe("forms 측정(2026-12-26)에서 카드와 답이 어긋난 곳", () => {
+  const { numberRelated, officialBody: body, withoutUnknownColumns: drop } = official;
+  test("「(추후 안내)」뿐인 열도 빼고, 뺀 열의 이름을 알려 준다", () => {
+    const names = [];
+    expect(drop("| 품명 | 규격 | 금액 | 구입처 |\n|---|---|---|---|\n| 간식 | (추후 안내) | 134,000원 | (미정) |\n| 합계 | | 134,000원 | |", names)).toBe("| 품명 | 금액 |\n| --- | --- |\n| 간식 | 134,000원 |\n| 합계 | 134,000원 |");
+    expect(names).toEqual(["규격", "구입처"]);
+  });
+  test("번호가 빠진 「관련」을 1.로 하고 뒤 번호를 잇는다", () => {
+    expect(body("관련: 교육과정운영계획\n1. 구입하고자 합니다.\n   가. 내역\n2. 총액은 금100원")).toBe("1. 관련: 교육과정운영계획\n2. 구입하고자 합니다.\n   가. 내역\n3. 총액은 금100원  끝.");
+    for (const kept of ["1. 관련: 계획\n2. 구입", "인사말입니다.\n1. 관련: 계획", "관련: 계획\n가. 구입", "관련 부서와 협의함\n1. 구입"]) expect(numberRelated(kept)).toBe(kept);
+  });
+});

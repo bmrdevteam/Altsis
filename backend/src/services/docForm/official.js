@@ -27,11 +27,12 @@ const AMOUNT_WORDS = /금\s?([\d,]+)\s?원\s?\(\s?금?\s?[^()\d]{2,40}원(정?)\
 const DATE_DAY = /(\d{4})\.\s?(\d{1,2})\.\s?(\d{1,2})\.?\s?\((.)\)/g;
 const isRow = (line) => /^\s*\|.*\|\s*$/.test(line);
 
-const UNKNOWN_CELLS = new Set(["정보 없음", "정보없음", "-", "–", "—"]);
+const UNKNOWN_CELLS = new Set(["정보없음", "추후안내", "추후확정", "추후기재", "미정", "-", "–", "—"]);
+const isUnknown = (cell) => UNKNOWN_CELLS.has(String(cell || "").replace(/[\s()]/g, ""));
 const cellsOf = (line) => line.trim().slice(1, -1).split("|").map((cell) => cell.trim());
 
-/** 표에서 모르는 값뿐인 열을 뺀다. 말하지 않은 규격·단가 칸이 「정보 없음」으로 채워진 기안이 나왔다(forms 측정). 첫 열과 머리글만 있는 표는 둔다. */
-export const withoutUnknownColumns = (value) => {
+/** 표에서 모르는 값뿐인 열을 뺀다. 말하지 않은 규격·단가 칸이 「정보 없음」으로 채워진 기안이 나왔다(forms 측정). 첫 열과 머리글만 있는 표는 둔다. 뺀 열의 이름을 dropped에 담는다. */
+export const withoutUnknownColumns = (value, dropped = []) => {
   const lines = String(value || "").split("\n");
   for (let start = 0; start < lines.length; start += 1) {
     if (!isRow(lines[start])) continue;
@@ -40,17 +41,30 @@ export const withoutUnknownColumns = (value) => {
     const rows = lines.slice(start, end).map(cellsOf);
     const body = rows.slice(2);
     const even = rows.every((row) => row.length === rows[0].length);
-    const unknown = (at) => at > 0 && body.some((row) => UNKNOWN_CELLS.has(row[at])) && body.every((row) => !row[at] || UNKNOWN_CELLS.has(row[at]));
+    const unknown = (at) => at > 0 && body.some((row) => isUnknown(row[at])) && body.every((row) => !row[at] || isUnknown(row[at]));
     const drop = even && body.length ? rows[0].map((_, at) => unknown(at)) : [];
+    dropped.push(...rows[0].filter((_, at) => drop[at]));
     if (drop.some(Boolean)) rows.forEach((row, i) => { lines[start + i] = `| ${row.filter((_, at) => !drop[at]).join(" | ")} |`; });
     start = end;
   }
   return lines.join("\n");
 };
 
+const RELATED = "관련";
+/** 첫 항목 「관련」에 번호가 빠지고 다음 항목이 1.로 시작하면 「1. 관련」부터 차례로 다시 매긴다(2026-12-26 forms 측정). */
+export const numberRelated = (value) => {
+  const lines = String(value || "").split("\n");
+  const at = lines.findIndex((line) => /^\d+\.\s/.test(line) || line.trim().startsWith(RELATED));
+  if (at < 0 || !/^\s*:/.test(lines[at].trim().slice(RELATED.length)) || !lines[at].trim().startsWith(RELATED)) return String(value || "");
+  let next = 0;
+  const top = lines.slice(at + 1).filter((line) => /^\d+\.\s/.test(line));
+  if (!top.length || !top.every((line, i) => Number.parseInt(line, 10) === i + 1)) return String(value || "");
+  return lines.map((line, i) => (i === at ? `${(next = 1)}. ${line.trim()}` : i > at && /^\d+\.\s/.test(line) ? line.replace(/^\d+/, String((next += 1))) : line)).join("\n");
+};
+
 /** 결재 문서 본문의 표기 맞추기. */
 export const officialBody = (value) => {
-  const text = withoutUnknownColumns(value).trimEnd().replace(AMOUNT_WORDS, (_, digits, tail) => `금${digits}원(금${hangulAmount(digits.replace(/,/g, ""))}원${tail})`);
+  const text = withoutUnknownColumns(numberRelated(value)).trimEnd().replace(AMOUNT_WORDS, (_, digits, tail) => `금${digits}원(금${hangulAmount(digits.replace(/,/g, ""))}원${tail})`);
   if (!text) return text;
   const bare = text.replace(/\s*끝\s*\.?$/, "");
   if (!bare.trim()) return text;
