@@ -20,8 +20,7 @@ import {
   appendAlterTurn,
   appendAlterTurnOrStartNew,
   setAlterConversationStatus,
-  touchAlterConversationWorking,
-  closeReplacedCard,
+  closeReplacedCard, touchAlterConversationWorking,
 } from "../services/alterConversations.js";
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
