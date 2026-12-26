@@ -1,2 +1,2 @@
-/alter-eval set=forms only=tf-recalc
-# 말한 날짜 재확인 2 (2026-12-26T13:07:18Z)
+/alter-eval set=forms only=tf-recalc,tf-compare
+# 카드 다시 만들기 1 (2026-12-26T13:25:44Z)
