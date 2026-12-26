@@ -26,6 +26,7 @@ export type TLibraryChipTone =
   | "Closed"
   | "Activity"
   | "Form"
+  | "Deck"
   | "Grade";
 
 export const ALL_SKILLS_TONE: TLibraryChipTone = "All";
@@ -44,7 +45,7 @@ export const LIBRARY_SKILL_LABELS: Array<{
   { id: "form-response-draft", labelKey: "pages:alterLibrary.skill.formResponse", tone: "Submitted" },
   { id: "activity-draft", labelKey: "pages:alterLibrary.skill.activity", tone: "Activity" },
   { id: "form-draft", labelKey: "pages:alterLibrary.skill.form", tone: "Form" },
-  { id: "deck-draft", labelKey: "pages:alterLibrary.skill.deck", tone: "Optional" },
+  { id: "deck-draft", labelKey: "pages:alterLibrary.skill.deck", tone: "Deck" },
   { id: "assessment-grade", labelKey: "pages:alterLibrary.skill.grade", tone: "Grade" },
   { id: "search", labelKey: "pages:alterLibrary.skill.search", tone: "All" },
 ];

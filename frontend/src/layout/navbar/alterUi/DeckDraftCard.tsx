@@ -30,7 +30,7 @@ const DeckDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
       title={title}
       kindLabel={i18n.t("alter:skill.deck-draft")}
       meta={{ label: i18n.t(pages.length === 1 ? "alter:deck.pagesOne" : "alter:deck.pagesMany", { n: pages.length }), variant: "neutral" }}
-      summary={[i18n.t(draft.mode === "free" ? "alter:deck.free" : "alter:deck.layout"), pictures.length ? i18n.t("alter:deck.fromPixabay", { n: pictures.length }) : ""].filter(Boolean).join(" · ")}
+      summary={[i18n.t(draft.mode === "free" ? "alter:setup.name.deckFree" : "alter:setup.name.deckLayout"), pictures.length ? i18n.t("alter:deck.fromPixabay", { n: pictures.length }) : ""].filter(Boolean).join(" · ")}
       checkNote={look.length ? i18n.t("alter:deck.toCheck", { list: look.join(" · ") }) : undefined}
       source={<pre>{text}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}

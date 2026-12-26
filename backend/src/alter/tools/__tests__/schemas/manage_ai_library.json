@@ -54,6 +54,7 @@
           "form-response-draft",
           "activity-draft",
           "form-draft",
+          "deck-draft",
           "search",
           "assessment-grade",
           "agent"

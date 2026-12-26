@@ -24,8 +24,9 @@ describe("DeckDraftCard", () => {
 
   test("쪽마다의 글과 확인할 것을 보인다", () => {
     show();
-    expect(screen.getByText("2. 필요한 것")).toBeInTheDocument();
-    expect(screen.getByText("빛: 해에서 온다")).toBeInTheDocument();
+    // 카드와 크게 보기에 함께 그려진다
+    expect(screen.getAllByText("2. 필요한 것").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("빛: 해에서 온다").length).toBeGreaterThan(0);
     expect(screen.getByText(/확인할 것: .*2쪽 글이 많음.*필요한 것: 자료에 없는 수 37/)).toBeInTheDocument();
   });
 
