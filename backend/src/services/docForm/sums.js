@@ -4,7 +4,7 @@
  */
 const squash = (text) => String(text || "").replace(/[\s*]/g, "");
 const amount = (text) => {
-  const m = squash(text).match(/^(?:금|₩|￦)?(-?\d[\d,]*(?:\.\d+)?)(?:원|개|권|명|부|대|팩|박스|세트|병|장|ea|EA)?(?:정)?$/);
+  const m = squash(text).match(/^(?:금|₩|￦)?(-?\d[\d,]*(?:\.\d+)?)(?:원|개|권|명|부|대|팩|박스|세트|병|장|상자|묶음|통|벌|ea|EA)?(?:정)?$/);
   return m ? Number(m[1].replace(/,/g, "")) : null;
 };
 const HEADS = { count: ["수량", "개수", "인원"], price: ["단가"], total: ["금액", "합계", "소계", "계", "예상금액", "가격"] };
@@ -35,6 +35,43 @@ export const checkedTotals = (text) =>
     const totals = body.map((row) => amount(row[col])).filter((n) => n !== null);
     return [...totals, totals.reduce((sum, n) => sum + n, 0)];
   });
+
+/** 곱해 볼 수가 이보다 많으면 우연히 맞는 곱이 생기므로 앞의 것만 본다. */
+const FACTORS = 40;
+/** 이보다 작은 수는 우연히 곱이 되기 쉬워 곱으로 인정하지 않는다. */
+const MIN_PRODUCT = 1000;
+const productsOf = (numbers) => {
+  const list = [...new Set(numbers)].filter((n) => n > 1).slice(0, FACTORS);
+  const out = new Set();
+  list.forEach((a, i) => list.slice(i).forEach((b, j) => {
+    out.add(a * b);
+    list.slice(i + j).forEach((c) => out.add(a * b * c));
+  }));
+  return out;
+};
+
+/**
+ * 말한 수에서 셈해 나온 표의 수: 말한 수 두셋의 곱, 그 열을 더한 합계, 합계끼리의 차이. 견적 비교표는 금액 열이 업체 이름이라
+ * checkedTotals가 보지 못해, 맞게 셈한 금액 여덟 개에 「대화에 없던 숫자」 경고가 붙었다(2026-12-26 forms tf-compare).
+ */
+export const workedOut = (text, said = []) => {
+  const known = new Set(said);
+  const products = productsOf(said);
+  const backed = (n) => known.has(n) || (n >= MIN_PRODUCT && products.has(n));
+  return tablesOf(text).flatMap(([head, ...body]) => {
+    const isSum = (row) => row.some((cell) => SUM_WORDS.has(squash(cell)));
+    const items = body.filter((row) => !isSum(row));
+    const sums = body.filter(isSum).flatMap((row) =>
+      head.flatMap((_, at) => {
+        const cells = items.map((one) => amount(one[at]));
+        const total = amount(row[at]);
+        return total !== null && cells.length && cells.every((n) => n !== null && backed(n)) && cells.reduce((sum, n) => sum + n, 0) === total ? [total] : [];
+      })
+    );
+    const gaps = sums.flatMap((a) => sums.filter((b) => a > b).map((b) => a - b));
+    return [...items.flat().map(amount).filter((n) => n !== null && backed(n)), ...sums, ...gaps];
+  });
+};
 
 /** @returns {string[]} 틀린 셈을 고칠 수 있게 적은 말. 맞으면 []. */
 export const wrongSums = (text) => {
