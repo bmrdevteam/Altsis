@@ -11,7 +11,8 @@ import SourceView from "./SourceView";
 import style from "./editorModes.module.scss";
 
 /** 고치는 칸에서 지금 내용을 받는 손잡이. 읽기만 하는 칸이면 비어 있다. */
-export type TSourceHandle = { read: () => Promise<TSourceContent> } & Partial<Pick<TDeckEditorHandle, "text" | "insertDraft">>;
+export type TSourceHandle = { read: () => Promise<TSourceContent> } & Partial<Pick<TDeckEditorHandle, "text" | "insertDraft">> &
+  Partial<Pick<TSheetEditorHandle, "view" | "insertSheetDraft">>;
 
 type Props = {
   mode: TSourceMode;

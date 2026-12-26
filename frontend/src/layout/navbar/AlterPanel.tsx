@@ -71,8 +71,10 @@ import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRe
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
 import { documentDraftBase, lastSyllabusItems, pastesDocument } from "./alterUi/documentDraftBase";
-import useDeckAutoPut from "./alterUi/useDeckAutoPut";
+import { isSourceDraft, isSourceSkill, putSourceDraft, sourcePut, type TDraftDone } from "./alterUi/sourceDraft";
+import useSourceAutoPut from "./alterUi/useSourceAutoPut";
 import useDeckPrep from "./alterUi/useDeckPrep";
+import useSheetPrep from "./alterUi/useSheetPrep";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
@@ -123,7 +125,6 @@ import {
   isActivityDraft,
   isArchiveDraft,
   isAssessmentGradeDraft,
-  isDeckDraft,
   isDocumentDraft,
   isEvalDraft,
   isEvalDraftPage,
@@ -318,7 +319,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const messagePreviewUrlsRef = useRef<string[]>([]);
   // 양식에 넣은 응답 초안: 넣은 칸 수와 되돌리기(카드가 한 줄로 접힌다, 시안 E3)
   /** undo가 false를 주면 그 뒤로 고쳐 되돌리지 못한 것이다 */
-  const [draftDone, setDraftDone] = useState<Record<string, { count: number; skipped: number; undo?: () => unknown }>>({});
+  const [draftDone, setDraftDone] = useState<Record<string, TDraftDone>>({});
   const [appliedDraftIds, setAppliedDraftIds] = useState<Set<string>>(
     new Set()
   );
@@ -363,6 +364,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const pendingDocDraftId = documentDraftBase(messages, appliedDraftIds)?.id || ""; useEffect(() => { if (pendingDocDraftId) setDocWriteMode("refine"); }, [pendingDocDraftId]);
   const [docType, setDocType] = useState("general");
   const deckPrep = useDeckPrep(showPrep && selectedSkill === "deck-draft");
+  const sheetPrep = useSheetPrep();
 
   const [formResponseWriteMode, setFormResponseWriteMode] = useState<
     "create" | "refine"
@@ -1054,7 +1056,7 @@ const AlterPanel = ({ onClose }: Props) => {
       refreshHeading(screen?.label);
       const baseLabel = pageContext?.label || navName || screen?.label || screenName || "";
       return {
-        ...(pageContext?.applyDeckDraft ? deckPrep.context(pageContext) : {}), // 발표 화면이면 에이전트도 발표 초안을 만든다
+        ...(pageContext?.applyDeckDraft ? deckPrep.context(pageContext) : pageContext?.applySheetDraft ? sheetPrep.context(pageContext) : {}), // 발표·시트 화면이면 에이전트도 그 초안을 만든다
         pageType: pageContext?.pageType || "general",
         // 본문 제목은 보낼 때 다시 읽은 것을 쓴다. 화면을 연 때 읽어 둔 제목은 필터를 바꾼 뒤 낡는다(#963).
         label: [baseLabel, popup?.label].filter(Boolean).join(" > "),
@@ -1149,7 +1151,7 @@ const AlterPanel = ({ onClose }: Props) => {
         attachments,
       };
     }
-    if (skill === "deck-draft") return { ...deckPrep.context(pageContext), sourceText: attachmentText, attachments };
+    if (isSourceSkill(skill)) return { ...(skill === "deck-draft" ? deckPrep : sheetPrep).context(pageContext), sourceText: attachmentText, attachments };
     if (skill === "document-review") {
       const reviewDoc =
         pageContext?.getReviewDocument?.() ||
@@ -1863,8 +1865,8 @@ const AlterPanel = ({ onClose }: Props) => {
       }
     }
 
-    if (skill === "deck-draft") {
-      if (!pageContext?.applyDeckDraft) return blockSend(i18n.t("alter:block.deckPage"));
+    if (isSourceSkill(skill)) {
+      if (!sourcePut(pageContext, skill)) return blockSend(i18n.t(skill === "deck-draft" ? "alter:block.deckPage" : "alter:block.sheetPage"));
       if (!userText.trim() && sourceAttachments.length === 0) return blockSend(i18n.t("alter:send.needInput"));
     }
 
@@ -2086,7 +2088,7 @@ const AlterPanel = ({ onClose }: Props) => {
         })
       : null;
 
-    if ((skill === "deck-draft" || skill === "agent") && !taskMode) putDeckWhenReady();
+    if ((isSourceSkill(skill) || skill === "agent") && !taskMode) putWhenReady();
     // 이 턴이 쓰는 화면 상태는 runView를 거친다. 사용자가 다른 대화를 열면 그 대화 대신 보관함에 쌓인다.
     const view = runViewRef.current;
     const onScreen = () => !view.isDetached();
@@ -2550,9 +2552,9 @@ const AlterPanel = ({ onClose }: Props) => {
       setDraft("");
       return;
     }
-    if (selectedSkill === "deck-draft") {
+    if (isSourceSkill(selectedSkill)) {
       setDraft("");
-      return void runSkill("deck-draft", askDraft.trim());
+      return void runSkill(selectedSkill, askDraft.trim());
     }
     if (
       selectedSkill === "document-review" ||
@@ -3104,7 +3106,7 @@ const AlterPanel = ({ onClose }: Props) => {
     })();
   };
   const undoDraft = (msgId: string) => {
-    if (draftDone[msgId]?.undo?.() === false) return setError(i18n.t("alter:apply.deckEdited"));
+    if (draftDone[msgId]?.undo?.() === false) return setError(i18n.t("alter:apply.sourceEdited"));
     setDraftDone((prev) => {
       const next = { ...prev };
       delete next[msgId];
@@ -3126,12 +3128,8 @@ const AlterPanel = ({ onClose }: Props) => {
           setComposerFocusNonce((n) => n + 1);
         };
     const done = appliedDraftIds.has(msg.id) ? draftDone[msg.id] : undefined;
-    if (done && isDeckDraft(msg.draft)) {
-      const text = `${i18n.t(done.count === 1 ? "alter:apply.deckDoneOne" : "alter:apply.deckDoneMany", { n: done.count })}${done.skipped ? ` · ${i18n.t("alter:apply.deckPlain", { n: done.skipped })}` : ""}`;
-      return { revise, done: { text, onUndo: () => undoDraft(msg.id) } };
-    }
     if (done) {
-      const text = done.skipped ? i18n.t("alter:apply.formDoneKept", { n: done.count, kept: done.skipped }) : i18n.t(done.count === 1 ? "alter:apply.formDoneOne" : "alter:apply.formDoneMany", { n: done.count });
+      const text = done.text ? done.text : done.skipped ? i18n.t("alter:apply.formDoneKept", { n: done.count, kept: done.skipped }) : i18n.t(done.count === 1 ? "alter:apply.formDoneOne" : "alter:apply.formDoneMany", { n: done.count });
       return { revise, done: { text, onUndo: done.undo ? () => undoDraft(msg.id) : undefined } };
     }
     const card = msg.confirmation;
@@ -3291,13 +3289,12 @@ const AlterPanel = ({ onClose }: Props) => {
       return;
     }
 
-    if (isDeckDraft(draftResult)) {
-      if (!pageContext?.applyDeckDraft) return failApply(NO_PLACE_HERE);
-      const placed = await pageContext.applyDeckDraft(draftResult).catch((err) => void console.error(err));
-      if (!placed) return failApply(notice("deckNotPut"));
+    if (isSourceDraft(draftResult)) {
+      const placed = await putSourceDraft(pageContext, draftResult);
+      if ("kind" in placed) return failApply(placed);
       setError("");
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
-      setDraftDone((prev) => ({ ...prev, [msgId]: { count: placed.count, skipped: placed.plain, undo: placed.undo } }));
+      setDraftDone((prev) => ({ ...prev, [msgId]: placed }));
       return;
     }
 
@@ -3757,7 +3754,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const inEvalPrep = showPrep && selectedSkill === "evaluation-draft";
   const inArchivePrep = showPrep && selectedSkill === "archive-draft";
   const inDocPrep = showPrep && selectedSkill === "document-draft";
-  const inDeckPrep = showPrep && selectedSkill === "deck-draft";
+  const inSourcePrep = showPrep && isSourceSkill(selectedSkill);
   const inDocReviewPrep = showPrep && selectedSkill === "document-review";
   const inFormResponsePrep = showPrep && selectedSkill === "form-response-draft";
   const inActivityPrep = showPrep && selectedSkill === "activity-draft";
@@ -3765,14 +3762,14 @@ const AlterPanel = ({ onClose }: Props) => {
   const inGradePrep = showPrep && selectedSkill === "assessment-grade";
   const inSearchPrep = showPrep && selectedSkill === "search";
   const inPrep =
-    inSyllabusPrep || inEvalPrep || inArchivePrep || inDocPrep || inDeckPrep || inDocReviewPrep ||
+    inSyllabusPrep || inEvalPrep || inArchivePrep || inDocPrep || inSourcePrep || inDocReviewPrep ||
     inFormResponsePrep || inActivityPrep || inFormPrep || inGradePrep || inSearchPrep;
 
   const prepKind = prepKindFromSkill(showPrep, selectedSkill);
   // 계획 카드의 「AI 작업 요청」으로 맡길 일(1b). 학생은 맡기지 않는다.
   const prepAiTask = currentRegistration?.role === "student" ? null : planAiTaskMode(prepKind, { refine: (prepKind === "document" ? docWriteMode : activityWriteMode) === "refine", screen: reviseFromScreen(pageContext), formType: pageContext?.getForm?.()?.formType });
 
-  const putDeckWhenReady = useDeckAutoPut(messages, pageContext, applyDraft);
+  const putWhenReady = useSourceAutoPut(messages, pageContext, applyDraft);
 
   const formResponseWritableFields = (() => {
     if (!inFormResponsePrep) return [];
@@ -3831,7 +3828,7 @@ const AlterPanel = ({ onClose }: Props) => {
     archiveWriteMode,
     docWriteMode,
     docTypeLabel: docTypeLabel(docType),
-    deckParts: deckPrep.parts,
+    ownParts: (prepKind === "sheet" ? sheetPrep : deckPrep).parts,
     formResponseFieldCount:
       formResponseTargetFieldIds.length > 0
         ? formResponseTargetFieldIds.length
@@ -3901,6 +3898,8 @@ const AlterPanel = ({ onClose }: Props) => {
         };
       case "deck":
         return { deck: deckPrep.said };
+      case "sheet":
+        return { sheetPlace: sheetPrep.said };
       case "document-review":
         return {
           guidelineIds: docReviewSelectedGuidelineIds,
@@ -4026,6 +4025,7 @@ const AlterPanel = ({ onClose }: Props) => {
       docType={docType}
       setDocType={setDocType}
       deck={deckPrep}
+      sheet={sheetPrep}
       docGuidelineItems={docGuidelineItems}
       docSelectedGuidelineIds={docSelectedGuidelineIds}
       setDocSelectedGuidelineIds={setDocSelectedGuidelineIds}

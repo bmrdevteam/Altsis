@@ -121,6 +121,8 @@ export const READ_SAYINGS = {
   "think.label.deckDesign": { ko: "{{page}}/{{total}}쪽 디자인 중", en: "Designing slide {{page}} of {{total}}" },
   "think.deckPictures": { ko: "그림을 찾고 있습니다...", en: "Finding pictures..." },
   "think.deckDesign": { ko: "쪽을 디자인하고 있습니다... ({{done}}/{{total}})", en: "Designing the slides... ({{done}}/{{total}})" },
+  "think.label.sheetWrite": { ko: "시트에 할 일 쓰는 중", en: "Planning the sheet" },
+  "think.sheetRepair": { ko: "걸린 수식을 고치고 있습니다...", en: "Fixing the formulas..." },
   "think.label.quizCheck": { ko: "퀴즈 정답 확인 중", en: "Checking the quiz answers" },
   "think.label.surveyCheck": { ko: "설문 문항 확인 중", en: "Checking the survey questions" },
   "think.label.formRefine": { ko: "양식 문서 다듬는 중", en: "Polishing the form" },

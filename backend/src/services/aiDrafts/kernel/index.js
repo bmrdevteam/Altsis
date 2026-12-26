@@ -36,6 +36,7 @@ export {
   resolveArchiveGuidelines,
   resolveDocumentGuidelines,
   resolveDeckGuidelines,
+  resolveSheetGuidelines,
   resolveDocumentReviewGuidelines,
   resolveDocumentReviewLearningRefs,
   resolveFormResponseGuidelines,

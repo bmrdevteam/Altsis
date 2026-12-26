@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import DeckPrep from "./DeckPrep";
 import type { TDeckPrep } from "./useDeckPrep";
+import SheetPrep, { type TSheetPrep } from "./SheetPrep";
 import { activityFormTypes, documentDocTypes } from "./draftLabels";
 import { Dispatch, SetStateAction } from "react";
 import { TAlterFormResponseField, TAlterPageContext } from "contexts/alterContext";
@@ -98,6 +99,7 @@ export type SkillPrepDockProps = {
 
   // deck
   deck: TDeckPrep;
+  sheet: TSheetPrep;
   // document-review
   docReviewGuidelineItems: TGuidelineItem[];
   docReviewSelectedGuidelineIds: string[];
@@ -348,6 +350,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
   }
 
   if (prepKind === "deck") return <DeckPrep deck={p.deck} />;
+  if (prepKind === "sheet") return <SheetPrep sheet={p.sheet} />;
 
   if (prepKind === "document-review") {
     return (

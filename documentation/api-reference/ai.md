@@ -108,6 +108,7 @@ GET /api/ai/skills
 | `activity-draft` | 활동 | SSE |
 | `form-draft` | 양식 | SSE |
 | `deck-draft` | 발표 | SSE |
+| `sheet-draft` | 시트 | SSE |
 | `assessment-grade` | 채점 | SSE |
 | `search` | 검색 | JSON |
 
@@ -168,7 +169,7 @@ POST /api/ai/alter
 
 ### 설정 카드 요약 (`setup`)
 
-설정 카드 Skill(`syllabus-draft`, `evaluation-draft`, `archive-draft`, `document-draft`, `document-review`, `form-response-draft`, `activity-draft`, `form-draft`, `deck-draft`, `assessment-grade`, `search`)에서만 받습니다. 이 Skill들은 SSE로 응답하는 Skill과 같습니다.
+설정 카드 Skill(`syllabus-draft`, `evaluation-draft`, `archive-draft`, `document-draft`, `document-review`, `form-response-draft`, `activity-draft`, `form-draft`, `deck-draft`, `sheet-draft`, `assessment-grade`, `search`)에서만 받습니다. 이 Skill들은 SSE로 응답하는 Skill과 같습니다.
 
 ```json
 {

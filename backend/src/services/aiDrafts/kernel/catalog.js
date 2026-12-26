@@ -68,6 +68,12 @@ export const SKILL_CATALOG = {
     description: "요청과 자료로 발표 쪽을 만듭니다",
     profile: "deckDraft",
   },
+  [SKILL_IDS.SHEET_DRAFT]: {
+    id: SKILL_IDS.SHEET_DRAFT,
+    name: "시트",
+    description: "표를 만들고 수식, 합계, 정렬을 넣습니다",
+    profile: "sheetDraft",
+  },
   [SKILL_IDS.ASSESSMENT_GRADE]: {
     id: SKILL_IDS.ASSESSMENT_GRADE,
     name: "채점",

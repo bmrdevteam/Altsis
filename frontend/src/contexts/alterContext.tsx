@@ -22,7 +22,7 @@ import type {
 } from "utils/alterChatSnapshot";
 import type { TActivityDraftAccess } from "utils/activityDraft";
 import type { TFormDraftOp } from "utils/formDraftApply";
-import type { TDeckDraft, TDraftPlaced } from "components/deck/deckBundle";
+import type { TAlterSourcePage } from "./alterSourcePage";
 
 export type { TAlterChatSnapshot, TAlterChatSnapshotItem };
 
@@ -37,6 +37,7 @@ export type TAlterSkillId =
   | "activity-draft"
   | "form-draft"
   | "deck-draft"
+  | "sheet-draft"
   | "assessment-grade"
   | "search"
   | "agent"
@@ -208,7 +209,7 @@ export type TAlterFormSnapshot = {
   blocks: any[];
 };
 
-export type TAlterPageContext = {
+export type TAlterPageContext = TAlterSourcePage & {
   pageType:
     | "syllabus-edit"
     | "syllabus"
@@ -221,6 +222,7 @@ export type TAlterPageContext = {
     | "form-editor"
     | "assessment-grade"
     | "deck"
+    | "spreadsheet"
     | "course-list"
     | "course"
     | "calendar"
@@ -291,8 +293,6 @@ export type TAlterPageContext = {
   ) => { applied: boolean };
   getForm?: () => TAlterFormSnapshot;
   applyFormDraft?: (draft: TAlterFormDraft) => { applied: boolean };
-  /** 열린 발표에 초안을 넣는다. 발표가 아직 열리지 않았으면 null */
-  applyDeckDraft?: (draft: TDeckDraft & { title: string }) => Promise<TDraftPlaced | null>;
   getAssessmentGradeContext?: () => TAlterAssessmentGradeContext;
   getAssessmentGradeRows?: () => TAlterAssessmentGradeRow[];
   applyGradeDraft?: (
