@@ -183,3 +183,24 @@ describe("바로 앞 주고받음은 스킬이 달라도 남긴다(#2291 재검�
     ]);
   });
 });
+
+describe("앞서 만든 문서 여럿(#2884)", () => {
+  const doc = (title: string, content: string): HistoryMessageLike =>
+    ({ role: "assistant", content: `${title}을 만들었습니다.`, skill: "agent", draft: { kind: "document", title, content } }) as unknown as HistoryMessageLike;
+  const ask: HistoryMessageLike = { role: "user", content: "이어서 해 줘", skill: "agent" };
+
+  it("가장 최근 것이 아니어도, 말이 많이 쌓여도 뒷부분까지 넘긴다", () => {
+    const a = doc("A형", `${"지문 ".repeat(900)}채점 기준: 25점`);
+    const rows = buildHistoryForSkill([ask, a, ask, doc("B형", "나 ".repeat(900)), ...Array.from({ length: 10 }, () => ask)], "agent");
+    expect(rows[1].content).toContain("채점 기준: 25점");
+  });
+
+  it("합친 길이를 넘긴 오래된 문서는 줄이고 잘렸다고 적는다", () => {
+    const long = (name: string) => doc(name, `${"가".repeat(11000)}끝줄`);
+    const rows = buildHistoryForSkill([ask, long("하나"), ask, long("둘"), ask, long("셋"), ask], "agent");
+    expect(rows[1].content).toContain("뒷부분은 기록에 싣지 못했습니다");
+    expect(rows[1].content.length).toBeLessThan(1700);
+    expect(rows[3].content).toContain("끝줄");
+    expect(rows[5].content).toContain("끝줄");
+  });
+});
