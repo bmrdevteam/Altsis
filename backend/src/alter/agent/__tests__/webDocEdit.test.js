@@ -82,6 +82,8 @@ describe("카드가 없는데 카드가 있다고 한 답", () => {
     const said = "성경 66권 목록을 반영해 미리보기 카드로 만들어 드렸습니다. 카드에서 확인해 보세요.";
     expect(unbackedCard({ text: said, byName })[0].tool).toContain("write_document");
     expect(unbackedCard({ text: "앞서 만든 카드에서 실행해 보세요.", byName })).toEqual([]);
+    // 첫 말이면 앞서 만든 카드가 있을 수 없다
+    expect(unbackedCard({ text: "앞서 만든 기안 카드에서 내려받을 수 있습니다.", byName, firstTurn: true })[0].why).toContain("앞서 만든 카드가 없으니");
     expect(unbackedCard({ text: "카드를 만들지 못했습니다.", byName })).toEqual([]);
     expect(unbackedCard({ text: "체크표를 넣었어요.", byName })).toEqual([]);
   });

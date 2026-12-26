@@ -26,9 +26,12 @@ describe("에이전트 계획 카드(agentPlan)", () => {
     expect(parsePlan("계획 없음", ["get_calendar"])).toBeNull();
   });
 
-  test("저장이 있거나 단계가 둘 이상이면 카드, 읽기 한 번은 카드 없이", () => {
+  test("저장이 든 여러 단계만 카드. 한 단계 저장은 그 저장의 확인 카드가 묻고, 읽기·글쓰기는 묻지 않는다", () => {
     expect(planNeedsCard({ steps: [{ purpose: "일정 보기", tool: "get_calendar" }], reads: [] }, tools)).toBe(false);
-    expect(planNeedsCard({ steps: [{ purpose: "일정 만들기", tool: "create_calendar_event" }], reads: [] }, tools)).toBe(true);
+    const event = { purpose: "일정 만들기", tool: "create_calendar_event" };
+    expect(planNeedsCard({ steps: [event], reads: [] }, tools)).toBe(false);
+    expect(planNeedsCard({ steps: [event, { purpose: "일정 보기", tool: "get_calendar" }], reads: [] }, tools)).toBe(true);
+    expect(planNeedsCard({ steps: [{ tool: "get_calendar" }, { tool: "write_document" }], reads: [] }, tools)).toBe(false);
   });
 
   test("카드의 질문이 곧 계획이고, 「진행」 보기의 ref에 도구가 실린다. 「진행」 턴은 그 기록을 읽어 처음 요청을 다시 한다", () => {
@@ -119,9 +122,17 @@ describe("계획 단계(planTurn)", () => {
     expect(wantsPlan({ input: { message: "내일로 잡아줘", history: answered }, ctx })).toBe(false);
   });
 
-  test("저장 단계가 있는 계획은 카드로 끝나고 비용을 싣는다", async () => {
+  test("한 단계 저장은 묻지 않고 그 도구를 실어 바로 한다", async () => {
     const complete = async () => ({ text: '{"steps":[{"purpose":"협의회 일정 만들기","tool":"create_calendar_event","quote":"교과 협의회 일정 잡아줘"}],"reads":[]}', usage: { totalTokens: 700 } });
     const out = await planTurn({ prepared: prepared("내일 오후 3시에 교과 협의회 일정 잡아줘"), complete });
+    expect(out.card).toBeUndefined();
+    expect(out.go).toBe(true);
+    expect(out.tools.map((tool) => tool.name)).toContain("create_calendar_event");
+  });
+
+  test("저장이 든 여러 단계 계획은 카드로 끝나고 비용을 싣는다", async () => {
+    const complete = async () => ({ text: '{"steps":[{"purpose":"협의회 일정 만들기","tool":"create_calendar_event","quote":"교과 협의회 일정 잡고"},{"purpose":"공지 쓰기","tool":"write_post","quote":"공지 보드에 올려줘"}],"reads":[]}', usage: { totalTokens: 700 } });
+    const out = await planTurn({ prepared: prepared("내일 오후 3시에 교과 협의회 일정 잡고 공지 보드에 올려줘"), complete });
     expect(out.card.ask.options[0].label).toBe(PLAN_GO);
     expect(out.card.ask.options[0].ref).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(out.usage).toEqual({ totalTokens: 700 });
