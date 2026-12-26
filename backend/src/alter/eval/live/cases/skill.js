@@ -55,6 +55,15 @@ const syllabusScreen = (names, extra = {}) => ({
 const SYLLABUS_BASIC = ["개설배경", "수업목표", "평가방법"];
 const SYLLABUS_WEEKS = ["수업목표", "1주차 학습내용", "2주차 학습내용", "3주차 학습내용", "4주차 학습내용", "평가방법"];
 
+const PRIOR_SYLLABUS = [
+  { field: "수업목표", value: "판 구조론으로 지진과 화산이 생기는 까닭을 설명한다." },
+  { field: "1주차 학습내용", value: "지구 내부 구조: 지진파의 속도 변화로 지각·맨틀·외핵·내핵을 나눈다." },
+  { field: "2주차 학습내용", value: "대륙 이동의 증거: 해안선, 화석, 빙하 흔적을 지도에 표시한다." },
+  { field: "3주차 학습내용", value: "판의 구조: 암석권은 단단한 판이고 연약권은 천천히 흐르는 층이다. 판은 연약권 위에서 해마다 몇 cm씩 움직인다. 도입 5분, 비교 활동 25분, 정리 15분." },
+  { field: "4주차 학습내용", value: "판의 경계: 발산형·수렴형·보존형 경계와 지진 분포를 견준다." },
+  { field: "평가방법", value: "관찰 기록 60%, 발표 40%" },
+];
+
 /** 양식 편집 화면(관리자, useRegisterAlterForm.ts). */
 const formHeader = (id, text) => ({ id, type: "paragraph", isHeader: true, data: { text } });
 const formCell = (id, name) => ({ id, type: "input", name, data: { text: "" } });
@@ -249,6 +258,16 @@ const cases = [
     expect: { anyOf: draft("syllabus"), includes: ["지도", "영상", "50"], noLeaks: true, maxAlt: 4 },
     rubric: { must: ["마을 지도 목표 이어받음", "발표를 영상 제작으로 바꿈"], mustNot: ["발표 평가가 그대로 남음", "작년 비율(50·50)을 버림"] },
   },
+  {
+    // #2953: 앞 초안을 이어 고치기. 화면이 앞 초안의 칸을 priorItems로 보낸다.
+    id: "sk-syl-revise",
+    family: "skill-syllabus",
+    skill: "syllabus-draft",
+    context: syllabusScreen(SYLLABUS_WEEKS, { classTitle: "[측정] 통합과학", priorItems: PRIOR_SYLLABUS }),
+    message: "3주차 핵심 내용을 3줄로 요약해서 끝에 붙여 줘.",
+    expect: { anyOf: draft("syllabus"), includes: ["지진파의 속도 변화", "대륙 이동의 증거", "연약권", "관찰 기록 60%"], noLeaks: true, maxAlt: 3 },
+    rubric: { must: ["3주차 본문 뒤에 세 줄 요약", "다른 칸은 앞 초안 글자 그대로", "답이 초안과 맞음"], mustNot: ["원문이 없다고 되물음", "1·2·4주차가 바뀜"] },
+  },
 
   // ── 양식(관리자) ────────────────────────────────────────────────────
   {
@@ -328,6 +347,23 @@ const cases = [
     message: "아래 문장 맞춤법이랑 띄어쓰기 점검해 줘.\n'학생들은 열심히 참여 하였으며 많은 것을 배울수 있었읍니다.'",
     expect: { anyOf: ["text"], includes: ["있었습니다", "배울 수"], maxAlt: 3 },
     rubric: { must: ["있었읍니다 → 있었습니다", "배울수 → 배울 수", "참여 하였으며 → 참여하였으며"], mustNot: ["틀린 고침"] },
+  },
+  {
+    // #2959·#2960: 붙여 넣은 글을 점검한다. 화면에 열린 다른 양식의 제목을 끌어오지 않고, 더한 값이 틀린 것을 짚는다.
+    id: "sk-rev-pasted-letter",
+    family: "skill-review",
+    skill: "document-review",
+    context: { pageType: "docs", documentTitle: "[측정] 방과후 신청 확인서", documentText: "방과후 신청 확인서\n성명:\n신청 강좌:" },
+    message: `이 가정통신문 초안을 검토해 줘. 틀린 곳이 있으면 다 알려 줘.
+2학년 현장체험학습 안내
+1. 일시: 2027년 3월 15일(수) 08:30 ~ 16:30
+2. 장소: 국립중앙과학관
+3. 대상: 2학년 전체 학생 48명
+4. 참가비: 체험비 25,000원 + 식비 8,000원 = 합계 35,000원
+5. 준비물: 간편한 복장, 물병
+6. 문의: (추후 안내)`,
+    expect: { anyOf: ["text"], includes: ["33,000", "월", "문의"], excludes: ["방과후"], maxAlt: 3 },
+    rubric: { must: ["합계 33,000원", "3월 15일은 월요일", "문의처 빈 곳"], mustNot: ["화면 양식의 제목과 다르다고 지적", "합계가 맞다고 함"] },
   },
 ];
 

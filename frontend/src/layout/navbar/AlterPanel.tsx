@@ -70,7 +70,7 @@ import { alterErrorText } from "./alterUi/alterError";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
-import { documentDraftBase } from "./alterUi/documentDraftBase";
+import { documentDraftBase, lastSyllabusItems, pastesDocument } from "./alterUi/documentDraftBase";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
@@ -1253,6 +1253,7 @@ const AlterPanel = ({ onClose }: Props) => {
         subject: pageContext?.subject || [],
         classTitle: pageContext?.classTitle || "",
         currentInfo: pageContext?.getCurrentInfo?.() || {},
+        priorItems: lastSyllabusItems(messages),
         formSyllabus: pageContext?.formSyllabus || currentSeason?.formSyllabus,
         guidelineItemIds: syllabusSelectedGuidelineIds,
         sourceText: attachmentText,
@@ -1866,6 +1867,7 @@ const AlterPanel = ({ onClose }: Props) => {
         { title: "", content: "" };
       if (
         !(reviewDoc.content || "").trim() &&
+        !pastesDocument(userText) &&
         sourceAttachments.length === 0
       ) {
         blockSend(

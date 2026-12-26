@@ -76,7 +76,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   retrieveAlterGuide,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, topicAsk, topicAskRule, fixStrayScript, KNOWLEDGE_RULE,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, fixStrayScript, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -386,7 +386,7 @@ ${sourceText || "(텍스트 자료 없음 — 수업명·교과와 지침만으�
 
 ## 이미 채워진 항목 (참고, 그대로 복사하지 말고 일관되게 작성)
 ${formatCurrentInfoForPrompt(currentInfo, focusFields) || "(없음)"}
-
+${context.revisionBlock || ""}
 ## 작성 대상 항목 (모두 items에 포함, field 이름은 정확히 동일, value는 비우지 말 것)
 ${fieldNames.map((name) => `- ${JSON.stringify(name)}`).join("\n")}
 
@@ -398,7 +398,7 @@ ${fieldNames.map((name) => `- ${JSON.stringify(name)}`).join("\n")}
 {
   ${
     includeSummary
-      ? `"summary": "초안 요약 1~2문장",`
+      ? `"summary": "초안 요약 1~2문장(다른 항목은 따로 쓰므로, 목록에 없는 항목을 반영하지 않았다고 쓰지 않음)",`
       : `"summary": "",`
   }
   "items": [
@@ -532,7 +532,8 @@ export const executeSyllabusDraftSkill = async ({
 
   emit("step", { message: "작성 자료 확인 중..." });
 
-  const fields = extractSyllabusInputFields(context?.formSyllabus);
+  let fields = extractSyllabusInputFields(context?.formSyllabus);
+  const weekCount = syllabusWeekCount(fields);
   // 고르는 칸(등급기준·가치분야 등)은 글 초안이 아니라 선택지 하나다. 코드가 말에서 읽어 선택지로 맞춘다(#732).
   // 말이 고르는 칸만 가리키면 글 초안 모델을 부르지 않는다(다른 칸을 새로 쓰지 않게).
   const choice = pickSyllabusChoiceRequests(context?.formSyllabus, message);
@@ -571,6 +572,9 @@ export const executeSyllabusDraftSkill = async ({
     err.status = 400;
     throw err;
   }
+  // 이 대화의 앞 초안을 고치는 말이면 말한 칸만 쓰고 나머지는 앞 글을 남긴다(#2953).
+  const revision = syllabusRevision({ fields, prior: context?.priorItems, screen: context?.currentInfo, message });
+  if (revision) fields = revision.fields;
 
   const sourceText = mergeContextSourceText(
     context,
@@ -632,14 +636,15 @@ export const executeSyllabusDraftSkill = async ({
     ...(context || {}),
     sourceText: [sourceText, baseRef].filter(Boolean).join("\n\n"),
     ...(requestedTitle ? { classTitle: requestedTitle } : {}),
-    weekCount: syllabusWeekCount(fields),
+    weekCount,
+    revisionBlock: revision?.block || "",
   };
   const attachments = Array.isArray(context?.attachments)
     ? context.attachments
     : [];
 
   // 수업명·자료·이미 쓴 칸·기준 수업이 하나도 없을 때만 무엇에 관한 수업인지 먼저 묻는다(에이전트가 부른 턴은 에이전트가 묻는다).
-  const known = [context?.sourceText, draftContext.classTitle, baseRef, ...Object.values(context?.currentInfo || {})].filter((one) => typeof one === "string").join("").trim();
+  const known = [context?.sourceText, draftContext.classTitle, baseRef, revision?.block, ...Object.values(context?.currentInfo || {})].filter((one) => typeof one === "string").join("").trim();
   const askTurn = { what: "수업", writeMode: context?.fromServer ? "refine" : "create", sourceText: known, attachments };
   for (let i = 0; i < fieldChunks.length; i++) {
     const chunkFields = fieldChunks[i];
@@ -763,7 +768,7 @@ export const executeSyllabusDraftSkill = async ({
     tokenUsage,
   });
 
-  const items = [...merged.items, ...choice.items];
+  const items = [...(revision ? revision.finish(merged.items) : merged.items), ...choice.items];
   const basics = syllabusDraftBasics({ requestedTitle, base, formSyllabus: context?.formSyllabus, items });
   items.push(...basics.choices);
   const draft = {
@@ -2810,11 +2815,14 @@ export const executeDocumentReviewSkill = async ({
   emit("step", { message: "문서 점검 준비 중..." });
 
   const pageType = String(context.pageType || "").trim();
-  const documentTitle = String(
-    context.documentTitle || context.currentTitle || context.label || ""
-  ).trim();
+  const target = reviewTarget({
+    title: String(context.documentTitle || context.currentTitle || context.label || "").trim(),
+    text: String(context.documentText || context.currentContent || ""),
+    message,
+  });
+  const documentTitle = target.title;
   const documentText = truncateText(
-    String(context.documentText || context.currentContent || ""),
+    target.text,
     PROMPT_LIMITS.DOCUMENT_REVIEW_CONTENT_CHARS || 40000
   );
   const sourceText = mergeContextSourceText(
@@ -2920,7 +2928,7 @@ ${sourceText || "(없음)"}
 ${IMAGE_HINT}
 
 ## 점검 대상 문서
-${documentText || "(본문 없음 — 첨부·이미지만 참고)"}${reviewFindingsBlock([documentText, sourceText, userHint].join("\n"), academy)}
+${documentText || "(본문 없음 — 첨부·이미지만 참고)"}${reviewFindingsBlock([documentText, sourceText, target.text === message ? "" : userHint].join("\n"), academy)}${target.aside}
 
 ## 출력 형식 (필수)
 설명·마크다운·코드펜스 없이 JSON 객체 하나만 출력하세요.

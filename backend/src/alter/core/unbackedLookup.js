@@ -132,6 +132,7 @@ const SAVED_WORDS = Object.freeze(["달았", "등록했", "올렸", "저장했",
 // 「요리에 넣었습니다」를 저장으로 보고 되돌려, 답이 「넣었다고 쓴 것은 잘못」이라며 시작하거나 맞던 명단을 틀리게 바꿈).
 const PLACED_WORDS = Object.freeze(["만들었", "추가했", "바꿨", "바꾸었", "변경했", "지웠", "남겼", "넣었", "고쳤", "수정했", "반영했", "덧붙였", "옮겼"]);
 const TABLE_RE = /^\s*\|.*\|\s*\n\s*\|[\s:|-]+\|/m;
+const WRITTEN_OUT = 300;
 const DONE_TAILS = Object.freeze(["습니다", "어요", "아요"]);
 // 남이 한 일을 전하는 문장(「김하늘 학생이 글을 올렸습니다」)도 넘어간다.
 const EARLIER_WORDS = Object.freeze(["앞서", "이미", "지난", "아까", "앞카드", "앞단계", "앞에서", "카드", "못", "않", "없", "님이", "학생이", "께서"]);
@@ -141,8 +142,9 @@ const EARLIER_WORDS = Object.freeze(["앞서", "이미", "지난", "아까", "�
 const RAISED_VALUE = /\d[^\d\s로]{0,3}으?로올렸/g;
 
 /** 이번 턴에 한 것처럼 저장을 마쳤다고 말한 문장(앞에서부터 최대 2개). */
-export const doneWriteClaims = (text) => {
-  const words = TABLE_RE.test(String(text || "")) ? SAVED_WORDS : [...SAVED_WORDS, ...PLACED_WORDS];
+export const doneWriteClaims = (text, { given = false } = {}) => {
+  // 받은 글을 고쳐 답에 통째로 적은 턴의 「줄이고 고쳤습니다」도 그 글 이야기다(teacher 10차: 「게시판에 저장하지 않았습니다」로 시작함).
+  const words = TABLE_RE.test(String(text || "")) || (given && String(text || "").length >= WRITTEN_OUT) ? SAVED_WORDS : [...SAVED_WORDS, ...PLACED_WORDS];
   return String(text || "")
     .split(/(?<=[.!?。])\s+|\n+/)
     .map((one) => one.trim())
@@ -161,8 +163,8 @@ export const doneWriteClaims = (text) => {
  * 초안을 만든 턴은 실행 고리가 이 검사 전에 넘긴다(agent/finalChecks.js quiet).
  * @returns {Array<{ tool: string, why: string }>}
  */
-export const unbackedWrite = ({ text, called, byName, asksWrite = false }) => {
-  const claims = doneWriteClaims(text);
+export const unbackedWrite = ({ text, called, byName, asksWrite = false, given = false }) => {
+  const claims = doneWriteClaims(text, { given });
   if (!claims.length) return [];
   const tools = [...(called || [])].filter((name) => byName?.has(name));
   if (tools.some((name) => byName.get(name)?.readOnly === false)) return [];

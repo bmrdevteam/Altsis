@@ -2,7 +2,7 @@ import { KNOWLEDGE_RULE } from "./knowledgeRule.js";
 import { issueDateLabel, meetingDateLabel } from "./koDates.js";
 import { particle } from "./particle.js";
 import { sentenceLanguage } from "./answerLanguage.js";
-
+import { fitsDocKind } from "./docKind.js";
 
 /**
  * 문서 종류별 계약.
@@ -172,8 +172,8 @@ export const isDatedRecord = ({ title = "", request = "" } = {}) => Boolean(cont
 export const contractFor = ({ title = "", request = "" } = {}) => {
   const head = String(title || "");
   return (
-    DOC_CONTRACTS.find((row) => row.match.test(head)) ||
-    DOC_CONTRACTS.find((row) => row.match.test(String(request || ""))) ||
+    DOC_CONTRACTS.find((row) => row.match.test(head) && fitsDocKind(row, { title, request })) ||
+    DOC_CONTRACTS.find((row) => row.match.test(String(request || "")) && fitsDocKind(row, { title, request })) ||
     null
   );
 };
@@ -639,7 +639,7 @@ export const docNote = (message, now = new Date(), zone = undefined) => {
     // 회의 날은 요청의 '오늘'에서 코드가 정한다. 모델이 일시를 빼거나 '정보 없음'으로 적었다(2026-12-12 실측).
     const day = meetingDateLabel(text, now, zone);
     if (day) lines.push(`회의 일시는 ${day}입니다(요청의 '${(text.match(/오늘|어제|그저께|그제/) || ["오늘"])[0]}').`);
-    lines.push("기록 문서는 사용자가 준 메모를 옮기는 글입니다. 메모의 결정과 맡은 일은 하나도 빼지 않고, 맡은 사람이 있는 일은 모두 할 일 표에 넣습니다(기한이 없으면 '미정'). 메모에 없는 장소·시각은 지어내지 않습니다. 「예산 30」처럼 단위가 빠진 돈은 「30만 원(메모: 30)」처럼 뜻이 통하게 쓰고 답에서 확인을 부탁합니다.");
+    lines.push("기록 문서는 사용자가 준 메모를 옮기는 글입니다. 메모의 결정과 맡은 일은 하나도 빼지 않고, 맡은 사람이 있는 일은 모두 할 일 표에 넣습니다(기한이 없으면 '미정'). 「15일까지」처럼 달 없이 적은 기한은 회의 날 뒤에 처음 오는 그 날로 달까지 적습니다. 메모에 없는 장소·시각은 지어내지 않습니다. 「예산 30」처럼 단위가 빠진 돈은 「30만 원(메모: 30)」처럼 뜻이 통하게 쓰고 답에서 확인을 부탁합니다.");
   }
   if (contract.knowledge) {
     lines.push(

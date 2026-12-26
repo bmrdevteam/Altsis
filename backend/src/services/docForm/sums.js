@@ -127,3 +127,22 @@ export const wrongSums = (text) => {
   }
   return wrong;
 };
+
+const WON_UNIT = "원";
+/** 조각에 적힌 금액 하나. 없거나 둘 이상이거나 곱셈이 끼면 null(읽지 않는다). */
+const onlyWon = (part) => {
+  if (/[×xX*]/.test(part)) return null;
+  const found = [...part.matchAll(/\d[\d,]*/g)].filter((one) => part.slice(one.index + one[0].length).trimStart().startsWith(WON_UNIT));
+  return found.length === 1 ? Number(found[0][0].replace(/,/g, "")) : null;
+};
+
+/** 글줄에 더하기로 적은 금액(「체험비 25,000원 + 식비 8,000원 = 합계 35,000원」)이 틀린 곳(#2960: 점검이 「계산은 맞습니다」라고 함). */
+export const wrongSpokenSums = (text) =>
+  String(text || "").split("\n").flatMap((line) => {
+    const sides = line.split("=");
+    const parts = sides[0].split("+").map(onlyWon);
+    const said = sides.length === 2 ? onlyWon(sides[1]) : null;
+    if (parts.length < 2 || parts.includes(null) || said === null) return [];
+    const sum = parts.reduce((all, n) => all + n, 0);
+    return sum === said ? [] : [`${parts.map((n) => `${won(n)}원`).join(" + ")}은 ${won(said)}원이 아니라 ${won(sum)}원`];
+  });

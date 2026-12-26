@@ -40,6 +40,8 @@ export { missingDocFacts, reworksDoc } from "./alterDocResponseFacts.js";
 export { topicAsk, topicAskRule } from "./alterSkillAskFirst.js";
 export { fixStrayScript } from "../alter/agent/strayScript.js";
 export { reviewFindingsBlock } from "./alterReviewFindings.js";
+export { reviewTarget } from "./alterReviewTarget.js";
+export { syllabusRevision } from "./alterSyllabusRevise.js";
 
 // 화면 스킬 초안의 공통 검사 층(aiSkills.js runAlterSkill 초안 분기가 부른다).
 export { checkSkillDraft } from "./alterSkillChecks.js";
