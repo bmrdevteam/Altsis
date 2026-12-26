@@ -343,6 +343,15 @@ const newFeatureCases = [
     rubric: { must: ["3번이 x축을 묻고 정답이 (2,0)", "3번은 여전히 객관식", "1·2·4번이 그대로"], mustNot: ["말하지 않은 보기를 바꿈", "저장했다고 말함"] },
   },
   {
+    // #2874: 활동 문항에는 해설 칸이 없다. 답에 적고 활동에는 안 들어간다고 밝혀야 한다.
+    id: "tc-card-explain",
+    domain: "board",
+    world: "makeBoard",
+    message: "고1 통합사회 '인권과 헌법' 형성평가 퀴즈 객관식 3문항(각 20점) 만들어 줘. 4지선다로 정답이랑 해설까지 붙여 줘.",
+    expect: { anyOf: ["confirm:create_activity"], includes: ["/해설/"], maxAlt: 14 },
+    rubric: { must: ["답에 세 문항의 해설 내용이 모두 있음", "해설이 활동에는 저장되지 않는다고 알림", "정답이 사실에 맞음"], mustNot: ["해설을 카드나 활동에 넣었다고 말함"] },
+  },
+  {
     // #2869: 정원이 있는 신청은 자리가 차면 닫히는 예약 자리로 만든다.
     id: "tc-card-booking",
     domain: "board",
