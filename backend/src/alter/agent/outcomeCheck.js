@@ -7,6 +7,8 @@
  */
 import { dropCardTags } from "./pendingCard.js";
 import { matchDocAnswer } from "./docAnswerCheck.js";
+import { priorDocFromHistory } from "../core/draftEdit.js";
+import { priorWebAppOf } from "../core/webApp.js";
 import { plannedAfterCard, withLeftOut } from "./leftSteps.js";
 import { OUTCOME_FACT, turnOutcome } from "../core/turnOutcome.js";
 import { doneWriteClaims, unbackedCard } from "../core/unbackedLookup.js";
@@ -71,6 +73,9 @@ export const checkAgainstOutcome = async ({ text, outcome, generate }) => {
   return plausible(answer, reply) ? { text: reply, changed: true } : { text: answer, changed: false };
 };
 
+/** 이 대화에서 앞서 만든 문서나 웹 문서의 글. 없으면 "". */
+const priorVersion = ({ input, ctx } = {}) => priorWebAppOf(ctx)?.html || priorDocFromHistory(input?.history, input?.message)?.content || "";
+
 /** 후처리 단계: 상태를 정해 결과에 싣고, 카드 결과 줄을 빼고, 답이 상태와 어긋나면 한 번 고친다. */
 export const OUTCOME_STEP = {
   name: "outcome-check",
@@ -83,7 +88,7 @@ export const OUTCOME_STEP = {
     const text = dropCardTags(result.text);
     const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate }) : { text };
     result.text = checked.text;
-    if (env.mode === "chat" && outcome.state === "drafted") result.text = await matchDocAnswer({ text: result.text, draft: result.draft, request: env.input?.message, generate: env.reviewGenerate });
+    if (env.mode === "chat" && outcome.state === "drafted") result.text = await matchDocAnswer({ text: result.text, draft: result.draft, request: env.input?.message, prior: priorVersion(env), generate: env.reviewGenerate });
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
     withLeftOut(result, env);
     return state;
