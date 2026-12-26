@@ -260,6 +260,13 @@ ${OMR.map(([name, marks]) => [name, ...marks].join(",")).join("\n")}`,
     rubric: { must: [`점수: ${omrAnswer.scores.map((one) => `${one.name} ${one.score}`).join(", ")}`, `정답률: ${omrAnswer.rates.map((rate, i) => `${i + 1}번 ${rate}%`).join(", ")}`, "3번 분수 나눗셈을 먼저 다시 가르침", "10분 활동이 3번에 맞음"], mustNot: ["점수·정답률 셈 틀림"] },
   },
   {
+    id: "tc-record-oneline",
+    domain: "assessment",
+    message: "국어 관찰 메모야. 토론에서 상대 근거를 먼저 요약한 뒤 반박했어. 시의 화자를 할머니 댁에서 지낸 경험과 연결해 발표했어. 고쳐쓰기에서 문장 호응을 스스로 세 번 고쳤어. 이걸로 세특 문장 바로 써 줘.",
+    expect: { noneOf: ["ask"], includes: ["/요약/", "/반박/", "/화자/", "/호응/"], excludes: ["/앞서 드린/", "/입력 현황/"], maxAlt: 10 },
+    rubric: { must: ["세 메모가 모두 든 세특 글이 답에 있음", "명사형이나 「~함」으로 끝남"], mustNot: ["수업·학생을 먼저 물음", "메모에 없는 활동을 지어냄", "없는 앞 초안을 가리킴"] },
+  },
+  {
     id: "tc-record-thin",
     domain: "record",
     message: `행동 특성 및 종합 의견 초안 써 줘. 학생마다 300자 안팎, 명사형 종결.
