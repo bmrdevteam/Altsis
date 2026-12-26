@@ -14,8 +14,10 @@ import { carryAsk } from "../../../services/alterGuideLinks.js";
 import { stated } from "../../core/counts.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { asksOnly, writesFiling } from "../../routing/rules/intent.js";
+import { writesOfficial } from "../../routing/rules/officialAsk.js";
 import { isFormalForm } from "./formalResponse.js";
 import { formalSheet } from "./formalSheet.js";
+import { officialDoc } from "./officialDoc.js";
 import { needsScreen, pickRespondForm, priorResponse } from "./respondTarget.js";
 
 const QUERY_MAX = 120;
@@ -61,7 +63,7 @@ export const loadFilingSeed = async ({ ctx, message, history, tools } = {}) => {
   if (!ctx?.turnFacts) return null;
   const page = ctx.pageContext || {};
   const before = writesFiling(text) ? "" : goingOn(text, history);
-  if (!before && !writesFiling(text)) return null;
+  if (!before && !writesFiling(text)) return writesOfficial(text) && has("write_document") ? { links: [], mustSay: [], ...(await officialDoc({ ...ctx, userMessage: text })) } : null;
   const fills = Boolean(has("submit_form_response"));
   if (onFilingScreen(page)) return fills && page.pageType === "activity" && page.formId ? formalSeed(ctx, String(page.formId), before) : null;
   const finder = has("find_my_form");
@@ -81,5 +83,7 @@ export const loadFilingSeed = async ({ ctx, message, history, tools } = {}) => {
     links.length ? "바로가기는 화면이 답 아래 붙입니다." : "",
     "find_my_form을 다시 부르지 말고 이것으로 바로 답하세요. 맞는 양식이 있으면 문서(write_document)를 쓰지 않습니다.",
   ].filter(Boolean).join(" ");
-  return { links, mustSay: forms.length ? [stated("낼 양식", forms.map((name) => `「${name}」`).join(", "))] : [], note };
+  // 낼 양식이 없으면 문서로 쓴다: 기안의 꼴과 학교 작성 규칙을 함께 준다.
+  const doc = !forms.length && has("write_document") ? await officialDoc({ ...ctx, userMessage: text }) : null;
+  return { links, ...(doc?.data ? { data: doc.data } : {}), mustSay: forms.length ? [stated("낼 양식", forms.map((name) => `「${name}」`).join(", "))] : [], note: [note, doc?.note].filter(Boolean).join("\n") };
 };
