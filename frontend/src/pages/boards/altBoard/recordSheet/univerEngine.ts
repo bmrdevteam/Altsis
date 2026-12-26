@@ -1,24 +1,24 @@
 /**
- * 기록 시트의 엔진. 시트 라이브러리(Univer)를 부르는 곳은 이 파일 하나이고,
+ * 기록 시트의 엔진. 시트 라이브러리(Univer)는 components/sheetBook/startUniver.ts로 켜고,
  * 크기가 커서(압축 뒤 약 1.7MB) 시트를 열 때만 받는다(RecordSheet의 import()).
  *
  * 엔진은 글자만 안다. 값의 뜻(숫자·날짜·선택지)과 저장은 RecordSheet가 맡는다.
  *  - 사용자가 바꾼 칸은 onEdits로 알린다. 되돌리기·다시 하기로 바뀐 칸도 같은 길로 온다.
  *  - setCells는 되돌리기 기록에 남지 않고 onEdits도 부르지 않는다.
  */
-import { IUndoRedoService, LifecycleService, LocaleType, LogLevel, mergeLocales, Univer } from "@univerjs/core";
-import { FUniver, TUniverCell, TUniverRange } from "@univerjs/core/lib/facade";
+import { IUndoRedoService, LifecycleService } from "@univerjs/core";
+import { TUniverCell, TUniverRange } from "@univerjs/core/lib/facade";
 import { UniverSheetsCorePreset } from "@univerjs/preset-sheets-core";
 import coreEn from "@univerjs/preset-sheets-core/locales/en-US";
 import coreKo from "@univerjs/preset-sheets-core/locales/ko-KR";
 import { UniverSheetsDataValidationPreset } from "@univerjs/preset-sheets-data-validation";
 import validationEn from "@univerjs/preset-sheets-data-validation/locales/en-US";
 import validationKo from "@univerjs/preset-sheets-data-validation/locales/ko-KR";
-import { defaultTheme } from "@univerjs/themes";
 import "@univerjs/preset-sheets-core/lib/index.css";
 import "@univerjs/preset-sheets-data-validation/lib/index.css";
 import { parseTsv, pasteCells, TCellAt, TCellRange, TSheetColumn } from "./sheetCells";
-import { primaryScale, TSheetColors } from "./sheetTheme";
+import { TSheetColors } from "components/sheetBook/sheetTheme";
+import { startUniver } from "components/sheetBook/startUniver";
 
 export type TCellText = TCellAt & { text: string };
 export type TCellEdit = TCellText & { before: string };
@@ -109,14 +109,6 @@ export const mountUniver = (options: TEngineOptions): TSheetEngine => {
     s: styleOf(col, invalid),
   });
 
-  const korean = options.language === "ko";
-  const locale = korean ? LocaleType.KO_KR : LocaleType.EN_US;
-  const univer = new Univer({
-    logLevel: LogLevel.WARN,
-    locale,
-    locales: { [locale]: korean ? mergeLocales(coreKo, validationKo) : mergeLocales(coreEn, validationEn) },
-    theme: { ...defaultTheme, primary: primaryScale(colors.primary) },
-  });
   const presets = [
     UniverSheetsCorePreset({
       container: root,
@@ -132,13 +124,12 @@ export const mountUniver = (options: TEngineOptions): TSheetEngine => {
     }),
     UniverSheetsDataValidationPreset({ showEditOnDropdown: false, showSearchOnDropdown: false }),
   ];
-  for (const { plugins } of presets) {
-    for (const entry of plugins) {
-      if (Array.isArray(entry)) univer.registerPlugin(entry[0], entry[1]);
-      else univer.registerPlugin(entry);
-    }
-  }
-  const api = FUniver.newAPI(univer);
+  const { univer, api } = startUniver({
+    language: options.language,
+    primary: colors.primary,
+    presets,
+    locales: { ko: [coreKo, validationKo], en: [coreEn, validationEn] },
+  });
 
   const freeze = (on: boolean) => ({ xSplit: on ? 1 : 0, ySplit: 0, startRow: -1, startColumn: on ? 1 : -1 });
   const cellData: Record<number, Record<number, object>> = {};

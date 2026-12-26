@@ -218,7 +218,7 @@ const DocsSidebar = ({
                 aria-hidden
               >
                 <Svg
-                  type={selected && editing ? "edit" : "menuBook"}
+                  type={selected && editing ? "edit" : post.docSource ? "table" : "menuBook"}
                   width="16px"
                   height="16px"
                 />

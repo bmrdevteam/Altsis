@@ -1,0 +1,172 @@
+/**
+ * 시트 문서 한 권의 모양. 시트 엔진(Univer)이 저장하고 여는 모양의 부분집합이라 그대로 주고받는다.
+ * 이 파일의 자료만 xlsx에 적힌다(xlsxWrite.ts). 여기에 없는 것은 저장되지 않으므로 화면에서도 막는다(bookEngine.ts).
+ */
+
+export type TBookValue = string | number | boolean;
+
+export type TBookColor = { rgb?: string | null };
+export type TBookLine = { s: number; cl?: TBookColor | null };
+export type TBookStyle = {
+  /** 글꼴, 글자 크기(pt), 굵게, 기울임, 밑줄, 취소선 */
+  ff?: string | null;
+  fs?: number;
+  bl?: number;
+  it?: number;
+  ul?: { s: number } | null;
+  st?: { s: number } | null;
+  /** 글자색, 바탕색 */
+  cl?: TBookColor | null;
+  bg?: TBookColor | null;
+  /** 테두리 */
+  bd?: { t?: TBookLine | null; r?: TBookLine | null; b?: TBookLine | null; l?: TBookLine | null } | null;
+  /** 가로 1 왼쪽·2 가운데·3 오른쪽, 세로 1 위·2 가운데·3 아래, 줄바꿈 3이면 칸 안에서 줄을 바꾼다 */
+  ht?: number | null;
+  vt?: number | null;
+  tb?: number | null;
+  /** 표시 형식(엑셀과 같은 글) */
+  n?: { pattern: string } | null;
+};
+
+/** 칸 값의 종류 */
+export const CELL_TYPE = { string: 1, number: 2, boolean: 3, forcedString: 4 } as const;
+export const WRAP = 3;
+
+export type TBookCell = {
+  v?: TBookValue | null;
+  t?: number | null;
+  /** 「=」로 시작하는 수식 */
+  f?: string | null;
+  /** 같은 수식을 나눠 쓰는 칸의 묶음 번호(엔진이 붙인다) */
+  si?: string | null;
+  /** 여러 줄·꾸밈이 있는 글 */
+  p?: { body?: { dataStream?: string } } | null;
+  /** 서식. 글이면 book.styles의 열쇠 */
+  s?: string | TBookStyle | null;
+};
+
+export type TBookRange = { startRow: number; endRow: number; startColumn: number; endColumn: number };
+
+export type TBookSheet = {
+  id: string;
+  name: string;
+  hidden?: number;
+  rowCount: number;
+  columnCount: number;
+  defaultRowHeight: number;
+  defaultColumnWidth: number;
+  cellData: Record<number, Record<number, TBookCell>>;
+  mergeData: TBookRange[];
+  rowData: Record<number, { h?: number; hd?: number }>;
+  columnData: Record<number, { w?: number; hd?: number }>;
+  freeze?: { xSplit: number; ySplit: number; startRow: number; startColumn: number };
+  showGridlines?: number;
+};
+
+export type TBook = {
+  id: string;
+  sheetOrder: string[];
+  sheets: Record<string, TBookSheet>;
+  styles: Record<string, TBookStyle | null>;
+};
+
+export const ROW_HEIGHT = 24;
+export const COLUMN_WIDTH = 88;
+const MIN_ROWS = 100;
+const MIN_COLUMNS = 20;
+
+export const columnName = (index: number): string => {
+  let name = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+  return name;
+};
+
+export const columnIndex = (name: string): number =>
+  name.toUpperCase().split("").reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+
+export const newSheet = (id: string, name: string, cells: TBookSheet["cellData"] = {}): TBookSheet => {
+  const used = usedSize({ cellData: cells, mergeData: [] });
+  return {
+    id,
+    name,
+    rowCount: Math.max(MIN_ROWS, used.rows + 20),
+    columnCount: Math.max(MIN_COLUMNS, used.columns + 5),
+    defaultRowHeight: ROW_HEIGHT,
+    defaultColumnWidth: COLUMN_WIDTH,
+    cellData: cells,
+    mergeData: [],
+    rowData: {},
+    columnData: {},
+  };
+};
+
+/** 칸의 글자. 수식 칸은 계산한 값이다. */
+export const cellValue = (cell: TBookCell | null | undefined): TBookValue | null => {
+  if (!cell) return null;
+  const rich = cell.p?.body?.dataStream;
+  if (rich) return rich.replace(/\r\n$/, "").replace(/\r/g, "\n");
+  return cell.v === undefined ? null : cell.v;
+};
+
+const isFilled = (cell: TBookCell | null | undefined) => {
+  const value = cellValue(cell);
+  return !!cell?.f || (value !== null && value !== "");
+};
+
+/** 값이 있는 칸과 합친 칸이 차지하는 크기 */
+export const usedSize = (sheet: Pick<TBookSheet, "cellData" | "mergeData">): { rows: number; columns: number } => {
+  let [rows, columns] = [0, 0];
+  for (const [r, line] of Object.entries(sheet.cellData)) {
+    for (const [c, cell] of Object.entries(line || {})) {
+      if (!isFilled(cell)) continue;
+      rows = Math.max(rows, Number(r) + 1);
+      columns = Math.max(columns, Number(c) + 1);
+    }
+  }
+  if (!rows) return { rows, columns };
+  for (const range of sheet.mergeData || []) {
+    if (!isFilled(sheet.cellData[range.startRow]?.[range.startColumn])) continue;
+    rows = Math.max(rows, range.endRow + 1);
+    columns = Math.max(columns, range.endColumn + 1);
+  }
+  return { rows, columns };
+};
+
+export const styleOf = (book: Pick<TBook, "styles">, cell: TBookCell | null | undefined): TBookStyle | null => {
+  if (!cell?.s) return null;
+  return typeof cell.s === "string" ? book.styles[cell.s] || null : cell.s;
+};
+
+export const sheetsOf = (book: TBook): TBookSheet[] => book.sheetOrder.map((id) => book.sheets[id]).filter(Boolean);
+
+export const isBlankBook = (book: TBook): boolean => sheetsOf(book).every((sheet) => !usedSize(sheet).rows);
+
+/** 글 표 여러 장으로 새 책을 만든다. 표마다 시트 하나. 숫자로 읽히는 칸은 숫자로 넣는다. */
+export const bookOfTables = (tables: { name: string; rows: string[][] }[], fallbackName: string): TBook => {
+  const source = tables.length ? tables : [{ name: fallbackName, rows: [] }];
+  const sheets = source.map(({ name, rows }, i) => {
+    const cells: TBookSheet["cellData"] = {};
+    rows.forEach((line, r) =>
+      line.forEach((text, c) => {
+        if (text === "") return;
+        const number = plainNumber(text);
+        (cells[r] = cells[r] || {})[c] = number === null ? { v: text, t: CELL_TYPE.string } : { v: number, t: CELL_TYPE.number };
+      })
+    );
+    return newSheet(`s${i + 1}`, name, cells);
+  });
+  return {
+    id: "book",
+    sheetOrder: sheets.map((sheet) => sheet.id),
+    sheets: Object.fromEntries(sheets.map((sheet) => [sheet.id, sheet])),
+    styles: {},
+  };
+};
+
+/** 숫자로 넣을 글. 앞자리 0(학번·전화번호)이나 아주 긴 수는 글자로 둔다. */
+const plainNumber = (text: string): number | null => {
+  const trimmed = text.trim();
+  if (!/^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(trimmed) || /^-?0\d/.test(trimmed)) return null;
+  if (trimmed.replace(/\D/g, "").length > 15) return null;
+  return Number(trimmed.replace(/,/g, ""));
+};

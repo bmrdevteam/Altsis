@@ -5,10 +5,11 @@
 
 import { WEB_SEARCH_DAILY_LIMIT } from "../alter/core/limits.js";
 import { runProviderWebSearch } from "../alter/providers/webSearch.js";
+import { WEB_SEARCH_FEATURE } from "../constants/aiUsageFeatures.js";
 import { getDayWindowUTC } from "./aiUsageQuota.js";
 import { logAIUsage } from "./aiUsage.js";
 
-export const WEB_SEARCH_FEATURE = "alter-web-search";
+export { WEB_SEARCH_FEATURE };
 
 export const countWebSearchesToday = async (academyId, userId, now = new Date()) => {
   if (!academyId || !userId) return 0;

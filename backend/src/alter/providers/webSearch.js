@@ -21,7 +21,7 @@ import {
 } from "./webCitations.js";
 import { logger } from "../../log/logger.js";
 import { isScriptedDemoKey, scriptedStandInAllowed } from "./scripted.js";
-import { normalizeUsage } from "./usage.js";
+import { searchUsage } from "./searchUsage.js";
 
 const SCRIPT_HIT = {
   title: "공공 날씨 안내",
@@ -240,8 +240,9 @@ const citedOrCollected = (cited, json, limit, answer = "") => {
 };
 
 const searchOpenAI = async ({ apiKey, model, query, limit, fetchImpl }) => {
+  const usedModel = model || "gpt-4o-mini";
   const body = {
-    model: model || "gpt-4o-mini",
+    model: usedModel,
     tools: [{ type: "web_search", search_context_size: "low" }],
     // action.sources is omitted unless this include is set. Reasoning models such as gpt-5.6-luna use the same request.
     include: ["web_search_call.action.sources"],
@@ -260,7 +261,7 @@ const searchOpenAI = async ({ apiKey, model, query, limit, fetchImpl }) => {
   return completeSearch(
     guardWebSearch({
       results: citedOrCollected(cited, json, limit, filtered.text),
-      usage: normalizeUsage(json?.usage),
+      usage: searchUsage("openai", usedModel, json),
       status: providerSearchStatus("openai", json),
     }),
     filtered,
@@ -269,13 +270,14 @@ const searchOpenAI = async ({ apiKey, model, query, limit, fetchImpl }) => {
 };
 
 const searchAnthropic = async ({ apiKey, model, query, limit, fetchImpl }) => {
+  const usedModel = model || "claude-sonnet-5-5";
   const json = await postJson(fetchImpl, "https://api.anthropic.com/v1/messages", {
     headers: {
       "x-api-key": apiKey,
       "anthropic-version": "2023-06-01",
     },
     body: {
-      model: model || "claude-sonnet-5-5",
+      model: usedModel,
       max_tokens: WEB_SEARCH_MAX_OUTPUT,
       tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 1 }],
       messages: [{ role: "user", content: askSources(query) }],
@@ -286,7 +288,7 @@ const searchAnthropic = async ({ apiKey, model, query, limit, fetchImpl }) => {
   return completeSearch(
     guardWebSearch({
       results: citedOrCollected(citations, json, limit, filtered.text),
-      usage: normalizeUsage(json?.usage),
+      usage: searchUsage("anthropic", usedModel, json),
       status: providerSearchStatus("anthropic", json),
     }),
     filtered,
@@ -295,7 +297,8 @@ const searchAnthropic = async ({ apiKey, model, query, limit, fetchImpl }) => {
 };
 
 const searchGemini = async ({ apiKey, model, query, limit, fetchImpl }) => {
-  const name = encodeURIComponent(model || "gemini-3.6-flash");
+  const usedModel = model || "gemini-3.6-flash";
+  const name = encodeURIComponent(usedModel);
   const json = await postJson(
     fetchImpl,
     `https://generativelanguage.googleapis.com/v1beta/models/${name}:generateContent`,
@@ -313,7 +316,7 @@ const searchGemini = async ({ apiKey, model, query, limit, fetchImpl }) => {
   return completeSearch(
     guardWebSearch({
       results: citedOrCollected(citations, json, limit, filtered.text),
-      usage: normalizeUsage(json?.usageMetadata),
+      usage: searchUsage("gemini", usedModel, json),
       status: providerSearchStatus("gemini", json),
     }),
     filtered,

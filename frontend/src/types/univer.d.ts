@@ -1,7 +1,7 @@
 /**
  * 시트 엔진(Univer 0.25)에서 쓰는 만큼만 적은 타입.
  * 패키지의 타입 경로가 이 프로젝트의 TypeScript 4.9 설정(moduleResolution: node)으로는 풀리지 않는다.
- * 엔진을 부르는 곳은 recordSheet/univerEngine.ts 하나다.
+ * 엔진을 부르는 곳은 활동 기록 시트(recordSheet/univerEngine.ts)와 시트 문서(components/sheetBook/bookEngine.ts)다.
  */
 declare module "@univerjs/core" {
   type TPlugin = unknown;
@@ -35,6 +35,7 @@ declare module "@univerjs/core/lib/facade" {
     getRange(): TUniverRange;
     getCellData(): TUniverCell | null;
     getCellDatas(): (TUniverCell | null)[][];
+    getFormula(): string;
     activate(): unknown;
     setDataValidation(rule: unknown): unknown;
   };
@@ -48,6 +49,9 @@ declare module "@univerjs/core/lib/facade" {
   type TWorkbook = {
     getId(): string;
     getActiveSheet(): TWorksheet;
+    getSheets(): TWorksheet[];
+    /** 지금 내용 전체. 여는 모양(createWorkbook)과 같다. */
+    save(): object;
     customizeColumnHeader(config: object): void;
     customizeRowHeader(config: object): void;
     endEditingAsync(save?: boolean): Promise<boolean>;
@@ -64,8 +68,10 @@ declare module "@univerjs/core/lib/facade" {
     addEvent(event: string, listener: (params: any) => void): { dispose(): void };
     createWorkbook(data: object): TWorkbook;
     newDataValidation(): TValidation;
+    getFormula(): { whenComputingCompleteAsync(timeout?: number): Promise<boolean> };
     executeCommand(id: string, params?: object): Promise<unknown>;
     syncExecuteCommand(id: string, params?: object): unknown;
+    toggleDarkMode(on: boolean): void;
     undo(): unknown;
     redo(): unknown;
   }

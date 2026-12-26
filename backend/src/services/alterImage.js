@@ -6,10 +6,11 @@
 import { fileBucket, fileS3, signUrlForView, viewableFileUrl } from "../_s3/fileBucket.js";
 import { IMAGE_BYTES_MAX, IMAGE_DAILY_LIMIT } from "../alter/core/limits.js";
 import { runProviderImage, safeProviderCode } from "../alter/providers/imageGen.js";
+import { IMAGE_FEATURE } from "../constants/aiUsageFeatures.js";
 import { getDayWindowUTC } from "./aiUsageQuota.js";
 import { logAIUsage } from "./aiUsage.js";
 
-export const IMAGE_FEATURE = "alter-image-gen";
+export { IMAGE_FEATURE };
 
 export const countImageGensToday = async (academyId, userId, now = new Date()) => {
   if (!academyId || !userId) return 0;
@@ -122,7 +123,7 @@ export const runAlterImage = async ({ ctx = {}, prompt, countToday, storeImage }
     await logAIUsage(academyId, {
       user,
       provider: ctx.academy?.aiProvider || "unknown",
-      model: ctx.academy?.aiModel || "unknown",
+      model: result.model || "unknown",
       feature: IMAGE_FEATURE,
       success: true,
       tokenUsage: result.usage,
