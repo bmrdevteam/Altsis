@@ -1,6 +1,7 @@
 /**
  * 모델이 목록·객체 칸을 글자로(「[{…}]」) 보내거나, 하나뿐인 목록을 객체로 보낸 인자를 제 꼴로 되돌린다.
  * 2026-12-26 forms 8차 tf-recalc: 고친 기안의 document가 목록이 아니라는 거절이 세 번 이어져 새 카드가 나오지 않았다(#2967과 같은 증상).
+ * 참/거짓을 글자("true")로 보낸 것도 같다(create_activity의 publish가 여덟 번 되돌아왔다).
  * 스키마가 그 칸의 종류가 틀렸다고 한 곳만 고친다. 글을 받는 칸은 JSON처럼 생겼어도 그대로다.
  */
 const parsed = (text) => {
@@ -16,6 +17,7 @@ const parsed = (text) => {
 };
 
 const shaped = (value, expected) => {
+  if (expected === "boolean") return { true: true, false: false }[String(value).trim().toLowerCase()];
   const read = typeof value === "string" ? parsed(value.trim()) : value;
   if (!read || typeof read !== "object") return undefined;
   if (expected === "array") return Array.isArray(read) ? read : [read];
@@ -28,7 +30,7 @@ export const reshapeArgs = (issues, input) => {
   let changed = false;
   for (const issue of issues || []) {
     const key = issue?.path?.[0];
-    if (issue?.code !== "invalid_type" || issue.path.length !== 1 || !["array", "object"].includes(issue.expected)) continue;
+    if (issue?.code !== "invalid_type" || issue.path.length !== 1 || !["array", "object", "boolean"].includes(issue.expected)) continue;
     const value = shaped(out[key], issue.expected);
     if (value === undefined) continue;
     out[key] = value;

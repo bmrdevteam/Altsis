@@ -38,7 +38,7 @@ export const loadToolPrereadParts = async ({ ctx, message, tools }) => {
         if (!text) return null;
         if (read instanceof Set) read.add(tool.name);
         // 도구 호출과 같은 표시(학생 정보·남이 쓴 글)를 미리 읽기에도 한다.
-        noteToolRead(tool, ctx, null);
+        noteToolRead(tool, ctx, { summary: text });
         if (tool.untrustedOutput !== true) return { facts: text };
         return { data: block(tool, text) };
       } catch {

@@ -217,7 +217,7 @@ export const runTool = async (tool, ctx, rawArgs) => {
   const parsed = tool.input.safeParse(raw);
   const input = parsed.success ? parsed.data : raw;
   const result = await tool.handler(ctx, input);
-  // 학생 정보·남이 쓴 글을 읽은 턴을 표시한다(lib/externalGuard.js). 학생 정보는 웹 검색·외부 도구가 이 턴에 내보내지 않고
+  // 학생 정보·남이 쓴 글을 읽은 턴을 표시한다(lib/externalGuard.js). 웹 검색·외부 도구는 나가는 글에서 읽은 학생 정보를 빼고
   // 예약 실행이 알림에 싣지 않으며(runAlterAgent의 readStudentData), 남의 글만으로는 쓰기 카드를 만들지 않는다(#880).
   noteToolRead(tool, ctx, result);
   // 후보가 버튼보다 많다는 사실은 모델이 아니라 되묻기 카드가 쓴다(lib/candidates.js candidatePool).
