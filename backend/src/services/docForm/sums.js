@@ -73,13 +73,14 @@ export const workedOut = (text, said = []) => {
   });
 };
 
+const POINT = "점";
 /** 칸에 하나만 적힌 점수. 빈 칸은 0, 「13~15점」 같은 구간이나 점수가 여럿인 칸은 null(읽지 않는다). */
 const pointsIn = (cell) => {
   const text = squash(cell);
   if (!text || text === "-") return 0;
-  const found = [...text.matchAll(/(\d+(?:\.\d+)?)점/g)];
+  const found = [...text.matchAll(/\d+(?:\.\d+)?/g)].filter((one) => text[one.index + one[0].length] === POINT);
   if (found.length !== 1 || /[~∼–-]/.test(text[found[0].index - 1] || "")) return null;
-  return Number(found[0][1]);
+  return Number(found[0][0]);
 };
 const TOTAL = "합계";
 const lineOff = (label, cells, total) => {
