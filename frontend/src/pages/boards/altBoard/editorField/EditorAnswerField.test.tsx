@@ -11,7 +11,8 @@ jest.mock("hooks/useSourceFileAPI", () => {
   const api = { RFormFile: (key: string) => mockRead(key) };
   return { __esModule: true, default: () => api };
 });
-jest.mock("../recordSheet/useWideScreen", () => ({ useWideScreen: () => true }));
+let mockWide = true;
+jest.mock("../recordSheet/useWideScreen", () => ({ useWideScreen: () => mockWide }));
 jest.mock("components/sitePage/SiteEditor", () => {
   const { forwardRef, useImperativeHandle } = require("react");
   return {
@@ -85,6 +86,7 @@ const Screen = ({ of, slot = "a", first = {} }: { of: TAltFormField; slot?: stri
 };
 
 beforeEach(() => {
+  mockWide = true;
   onEdit.mockClear();
   mockRead.mockReset();
   mockUpload.mockReset();
@@ -191,4 +193,17 @@ test("고치면 안 올린 답이 있다고 바로 보이고, 저장하면 사�
   expect(shown()).toBe("올림");
   fireEvent.click(screen.getByText("시트 고치기"));
   expect(shown()).toBe("안 올림");
+});
+
+test("휴대폰의 자유 칸에는 거기서 쓸 수 있는 모드와 지금 모드만 보인다", async () => {
+  mockWide = false;
+  const names = () => screen.getAllByRole("tab").map((item) => item.textContent);
+  const { unmount } = render(<Screen of={field("free")} />);
+  expect(names()).toEqual(["문서", "홈페이지"]);
+  await tab("홈페이지");
+  expect(screen.getByText("홈페이지 고치기")).toBeInTheDocument();
+  unmount();
+  render(<Screen of={field("sheet")} />);
+  expect(screen.queryByRole("tab")).toBeNull();
+  expect(screen.getByText("시트는 컴퓨터처럼 넓은 화면에서 고칠 수 있습니다.")).toBeInTheDocument();
 });

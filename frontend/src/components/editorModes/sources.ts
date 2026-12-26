@@ -109,3 +109,7 @@ export const docIcon = (mode?: string): string => (isSourceMode(mode) ? SOURCES[
 /** 그 모드로 가져갈 글. 파일 하나로 끝나는 발표·홈페이지에는 그림까지 담아 간다. */
 export const draftFor = async (mode: TEditorMode, markdown: string): Promise<string> =>
   mode === "slides" || mode === "site" ? embedPictures(markdown) : markdown;
+
+/** 이 화면에서 고칠 수 있는 모드. 지금 모드는 고칠 수 없어도 남겨, 다른 모드로 나갈 수 있게 한다. */
+export const modesFor = (wide: boolean, modes: readonly TEditorMode[], now: TEditorMode): TEditorMode[] =>
+  modes.filter((mode) => wide || mode === now || !isSourceMode(mode) || !SOURCES[mode].wideOnly);
