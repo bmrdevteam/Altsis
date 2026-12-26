@@ -28,7 +28,7 @@ import { modelSchema } from "../alter/tools/schema.js";
 const defsOf = (list) =>
   list
     .filter((tool) => tool?.name && tool.parameters)
-    .map((tool) => ({ name: tool.name, description: tool.description, parameters: modelSchema(tool.parameters) }));
+    .map((tool) => ({ name: tool.name, description: tool.description, parameters: modelSchema(tool.parameters), ...(tool.everyTurn ? { everyTurn: true } : {}) })); // everyTurn은 캐시 자리 표시(anthropicCache.js), 모델에 보내지 않는다
 
 /** 카드 뒤에도 싣는 도구: 읽기 전용이 아니거나 이번 턴에 이미 부른 것. */
 export const keptAfterCard = (tool, called) => tool?.readOnly !== true || Boolean(called?.has?.(tool?.name));
