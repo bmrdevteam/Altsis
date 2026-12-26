@@ -1,9 +1,10 @@
 /**
  * 왕복 계약을 지키는 직렬화 덮어쓰기(글자·코드 블록·글머리 목록).
  *
- * tiptap-markdown 기본 직렬화가 잃는 경우만 고친다. 불러오기(parse)는 기본 동작을 그대로 쓴다.
+ * tiptap-markdown 기본 직렬화가 잃는 경우만 고친다. 불러오기(parse)는 줄 첫머리 날짜(dateLineMarkers)만 빼고 기본 동작을 그대로 쓴다.
  * 무엇을 왜 지키는지는 structuralRoundTrip.test.ts의 견본이 증명한다.
  */
+import { setupDateLines } from "../dateLineMarkers";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import Text from "@tiptap/extension-text";
 import CodeBlock from "@tiptap/extension-code-block";
@@ -39,7 +40,8 @@ export const LosslessText = Text.extend({
           });
           state.text(escapeAngleBrackets(escaped));
         },
-        parse: {},
+        // 줄 첫머리 날짜(「2027. 6. 18.」)를 번호 목록으로 읽지 않는다(#2935).
+        parse: { setup: setupDateLines },
       },
     };
   },

@@ -76,7 +76,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   retrieveAlterGuide,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, topicAsk, topicAskRule, fixStrayScript,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, topicAsk, topicAskRule, fixStrayScript, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -215,6 +215,7 @@ export const activityFullnessRules = (formType) => {
     "- 교사가 고치지 않고 바로 쓸 수 있는 완성본을 만드세요. 제목만 있는 빈 칸 양식은 실패입니다.",
     "- 항목 라벨은 응답자가 무엇을 써야 하는지 알 수 있게 구체적으로 쓰세요. 선택형은 실제로 고를 만한 보기를 넣으세요.",
     '- 교사 요청에 없는 날짜·장소·수량 같은 사실은 지어내지 말고 "(선생님이 채움)"으로 두세요.',
+    `- ${KNOWLEDGE_RULE}`,
   ];
   if (!LEARNING_ACTIVITY_TYPES.has(String(formType || "general"))) {
     return [
@@ -2624,7 +2625,8 @@ export const executeDocumentDraftSkill = async ({
   · script/style 포함 가능. 바깥에 생 HTML을 그대로 두지 마세요.
 이미지·멘션·유튜브(\`![youtube](...)\` / \`![embed](...)\`)는 넣지 마세요. 필요하면 「(여기에 이미지)」처럼 자리만 남기세요.`;
 
-  const sharedRules = `- 근거 없는 사실·개인정보·민감정보는 넣지 마세요. 요청에 없는 발행일·학교장·문의처 줄을 붙이거나 되묻는 말을 덧붙이지 마세요(#2551).
+  const sharedRules = `- ${KNOWLEDGE_RULE}
+- 근거 없는 사실·개인정보·민감정보는 넣지 마세요. 요청에 없는 발행일·학교장·문의처 줄을 붙이거나 되묻는 말을 덧붙이지 마세요(#2551).
 - 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다.${leadingTagNote(userHint)}`;
   const taskRules =
     writeMode === "refine"

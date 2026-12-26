@@ -289,3 +289,13 @@ describe("컨트롤러 호출", () => {
     await expect(callController(ok, { user, body: { a: 1 } })).resolves.toEqual({ form: { _id: "x" } });
   });
 });
+
+test("누르지 않은 카드를 고칠 때는 그 카드의 보드를 이어받고 다시 묻지 않는다(#2847 20묶음)", async () => {
+  const card = { id: "card1", items: [{ toolName: "create_activity", input: { ...quiz, board: homeroom._id } }] };
+  const at = (input, pageContext) =>
+    createActivity.propose({ user, message: "4번 문항만 고쳐 줘", userMessage: "4번 문항만 고쳐 줘", heard: "퀴즈 만들어 줘", pageContext, deps: { loadActivityTargets: async () => [science, homeroom], findEditableActivities: async () => [] } }, { ...quiz, ...input });
+  for (const board of [undefined, homeroom.name, homeroom._id]) {
+    expect((await at({ board }, { openCard: card })).input?.board).toBe(homeroom._id);
+    expect((await at({ board }, {})).error).toBe("NEEDS_BOARD");
+  }
+});

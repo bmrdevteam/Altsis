@@ -1,3 +1,4 @@
+import { KNOWLEDGE_RULE } from "./knowledgeRule.js";
 import { issueDateLabel, meetingDateLabel } from "./koDates.js";
 import { particle } from "./particle.js";
 import { sentenceLanguage } from "./answerLanguage.js";
@@ -638,6 +639,7 @@ export const docNote = (message, now = new Date(), zone = undefined) => {
     lines.push(
       "교과 내용은 일반 틀로 두지 말고 실제 개념·예시·자료·발문과 예상 답을 구체적으로 쓰세요(교과 지식은 써도 됩니다. 학교의 날짜·사람·숫자 기록만 도구 결과에 근거합니다). 문서는 교사와 학생이 읽는 글입니다. '제공된 기록에는', '기록에 없는 관계는 단정하지 않습니다'처럼 당신이 자료를 다루는 방식이나 조심할 점은 문서에 쓰지 마세요."
     );
+    lines.push(`${KNOWLEDGE_RULE} 이름·연도·수치가 중심인 주제이고 web_search 도구가 있으면 쓰기 전에 한 번 찾아 맞춥니다. 「(교과서 확인)」으로 둔 곳은 답에서 알립니다.`);
   }
   return lines.join(" ");
 };

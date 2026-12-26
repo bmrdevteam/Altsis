@@ -32,6 +32,16 @@ export const openCardOf = (ctx) => {
 /** 그 카드를 만든 도구 이름. 업무 갈래가 닫혀 있어도 이번 턴에 싣는다. */
 export const openCardTools = (ctx) => (openCardOf(ctx)?.items || []).map((one) => one.toolName);
 
+/**
+ * 앞 카드를 고치는 턴의 보드. 앞 카드에 이미 정해진 보드는 말하지 않으면 이어받고, 대화에서 나온 보드로 친다
+ * (「4번만 고쳐 줘」에 어느 보드인지 다시 묻다가 멈췄다, 2026-12-26 #2847 20묶음).
+ * @returns {{ name: string, heard: string|undefined }} pickBoard에 넘길 이름과 들은 말
+ */
+export const boardOnCard = (ctx, toolName, name = "") => {
+  const held = String((openCardOf(ctx)?.items || []).find((one) => one.toolName === toolName)?.input?.board || "");
+  return { name: name || held, heard: held && typeof ctx?.heard === "string" ? `${ctx.heard} ${held}` : ctx?.heard };
+};
+
 /** 입력을 「자리: 값」 줄로 편다. 빈 값은 뺀다. */
 const flat = (value, path = "") => {
   if (value === undefined || value === null || value === "") return [];

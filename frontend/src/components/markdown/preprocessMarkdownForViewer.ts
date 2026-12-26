@@ -3,6 +3,7 @@ import DOMPurify, {
 } from "dompurify";
 import { preprocessCallouts } from "./extensions/callout";
 import { sanitizeMarkdownInlineStyle } from "./sanitizeMarkdownInlineStyle";
+import { protectDateLines } from "./dateLineMarkers";
 import { repairCanvasMarkdown } from "./canvas/canvasModel";
 import {
   escapeHtmlTags,
@@ -93,7 +94,7 @@ export const preprocessMarkdownForViewer = (
     next = escapeHtmlTags(next);
   }
 
-  const withCallouts = preprocessCallouts(next);
+  const withCallouts = preprocessCallouts(protectDateLines(next));
 
   const styleHook = (node: Element, data: UponSanitizeAttributeHookEvent) => {
     if (data.attrName !== "style") return;

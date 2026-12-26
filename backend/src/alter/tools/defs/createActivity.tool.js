@@ -9,6 +9,7 @@
  * 공개가 카드에 빠졌다). 같은 보드의 같은 이름 새 활동을 다시 부르면 카드의 앞 항목을 바꾼다(target, #788).
  */
 
+import { boardOnCard } from "../../core/openCard.js";
 import { editPath } from "../lib/screenPaths.js";
 import { openTitle, sayParts } from "../../core/say.js";
 import { z } from "zod";
@@ -107,7 +108,8 @@ const createActivity = defineTool({
     const issue = specIssue(data) || choicesNote(request, data.questions, ctx.turnFacts);
     if (issue) return { error: "INVALID_INPUT", summary: [note, issue].filter(Boolean).join(" "), redo: true };
     const boards = await loadTargets(ctx);
-    const picked = pickBoard(boards, data.board, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard: ctx.heard });
+    const onCard = boardOnCard(ctx, "create_activity", data.board);
+    const picked = pickBoard(boards, onCard.name, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard: onCard.heard });
     if (picked.error) return { error: "NO_BOARD", summary: picked.error };
     // 보드를 묻더라도 문항은 이미 있다: 초안을 답에 먼저 보이고 놓을 보드만 묻는다(lib/activitySpec.js activityDraftText).
     const lead = activityDraftText(data, activityBody(data, ctx));
