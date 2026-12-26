@@ -194,7 +194,12 @@ describe("AlterPanel 발표 스킬", () => {
       await sendMessage("발표 하나 만들어 줘");
       await press("진행");
       if (answer === "card") await press("견본으로 먼저 써 줘");
-      else await sendMessage("중학교 3학년");
+      else {
+        fireEvent.change(composer(), { target: { value: "중학교 3학년" } });
+        await act(async () => {
+          fireEvent.keyDown(composer(), { key: "Enter", keyCode: 13 });
+        });
+      }
       expect(await screen.findByText("만들었습니다.")).toBeInTheDocument();
       expect(sent(fetch)).toEqual([
         ["deck-draft", "발표 하나 만들어 줘"],
