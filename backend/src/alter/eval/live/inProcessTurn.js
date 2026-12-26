@@ -36,12 +36,13 @@ export const collectingResponse = () => {
 };
 
 /** 같은 턴 처리기를 서버 안에서 부르고, runCli의 HTTP 턴과 같은 꼴로 돌려준다. */
-export const inProcessTurn = (handler) => async ({ user, seasonId, message, history, context, priorWebApp, skill = "agent" }) => {
+export const inProcessTurn = (handler) => async ({ user, seasonId, message, history, context, priorWebApp, deps, skill = "agent" }) => {
   const { res, read } = collectingResponse();
   // skill: 문제가 정한 모드(챗봇 묶음은 chat, cases/chat.js). 챗봇은 SSE가 아니라 JSON으로 답한다(아래에서 같이 받음).
   const req = { user, body: { season: seasonId, skill, message, history, context, persist: false } };
   // 저장하지 않는 측정의 앞 턴 웹 앱. 요청 본문이 아니라 서버 안 칸이라 화면에서는 넣을 수 없다(routes/alterTurnHandler.js).
   if (priorWebApp) req._alterPriorWebApp = priorWebApp;
+  if (deps) req._alterEvalDeps = deps; // 가상 활동(worlds/index.js). 위와 같이 서버 안에서만.
   await handler(req, res);
   const { statusCode, body, json } = read();
   const events = parseSse(body);

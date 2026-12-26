@@ -1,0 +1,93 @@
+import submitFormResponse from "../defs/submitFormResponse.tool.js";
+import { expectCardSaid } from "./helpers/cardSaid.js";
+import { PEOPLE, proposalForm } from "../../eval/live/worlds/proposalForm.js";
+
+const form = proposalForm();
+const board = { _id: "b".repeat(24), name: "결재 보드", schoolId: "s1", isActive: true };
+const user = { _id: "a".repeat(24), academyId: "acad", userId: "kim", userName: "김하늘", auth: "member" };
+const all = Object.values(PEOPLE);
+
+const ctx = (deps = {}, theForm = form) => ({
+  user,
+  academyId: "acad",
+  school: { _id: "school" },
+  timeZone: "Asia/Seoul",
+  now: new Date("2026-12-26T03:00:00Z"),
+  pageContext: { boardId: board._id, formId: form._id, pageType: "activity" },
+  deps: {
+    respondFormById: async () => theForm,
+    respondSchoolForms: async () => [theForm],
+    respondBoard: async () => board,
+    respondRole: async () => "teacher",
+    respondMyRows: async () => [],
+    respondLastRow: async () => null,
+    respondCandidates: async () => ({ approval: all, circulation: all }),
+    writingRules: async () => ({ title: "공문서 작성법", text: "제목은 핵심 단어로" }),
+    ...deps,
+  },
+});
+
+const BODY = "1. 관련: 교육과정운영계획(2026. 3. 2.)\n2. 실험 재료를 아래와 같이 구입하고자 합니다.\n| 품명 | 단가 | 개수 | 금액 |\n| 비커 | 4,500 | 10 | 45,000 |\n가. 예산 항목: 과학 교과활동";
+const filled = { document: [{ slot: "제목", value: "과학 실험 재료 구입" }, { slot: "본문", value: BODY }] };
+const line = [{ step: "부장", person: "이바다" }, { step: "교감", person: "정나무" }];
+
+describe("기안문·결재 양식에 채워 내기", () => {
+  test("값 없이 부르면 자리·결재선·지난번 결재자·학교 작성 규칙을 준다", async () => {
+    const out = await submitFormResponse.propose(ctx({ respondLastRow: async () => ({ data: { line: { steps: [{ label: "부장", approver: PEOPLE.head }] } } }) }), {});
+    expect(out.read).toBe(true);
+    for (const word of ["(본문작성)", "부장(지정할 자리)", "교장 박교장(고정)", "지난번 내 결재선: 부장 이바다", "「고등 교무부」", "제목은 핵심 단어로"]) expect(out.summary).toContain(word);
+  });
+
+  test("값을 주면 채운 내용과 결재선을 카드에 보이고, 결재자는 아이디로 적는다", async () => {
+    const out = await submitFormResponse.propose(ctx(), { ...filled, approvers: line });
+    expectCardSaid(out, "submit_form_response");
+    const shown = Object.fromEntries(out.card.fields.map((field) => [field.label, field.value]));
+    expect(shown["제목"]).toBe("과학 실험 재료 구입");
+    expect(shown["본문"]).toContain("과학 교과활동  끝.");
+    expect(shown["결재선"]).toBe("부장 이바다 → 교감/연구소장 정나무 → 교육지원실장 최실장 → 교장 박교장");
+    expect(shown["담당자"]).toBe("김하늘");
+    expect(out.input.approvers).toEqual([{ step: "부장", person: "lee" }, { step: "교감/연구소장", person: "jung" }]);
+    expect(out.input.draft).toBeUndefined();
+  });
+
+  test("비어 있는 결재 단계·본문은 말없이 넘기지 않고 묻게 한다", async () => {
+    expect((await submitFormResponse.propose(ctx(), filled)).summary).toContain("「결재 부장」, 「결재 교감/연구소장」");
+    expect((await submitFormResponse.propose(ctx(), { document: [filled.document[0]], approvers: line })).summary).toContain("「본문」");
+    expect((await submitFormResponse.propose(ctx(), { ...filled, approvers: [{ step: "부장", person: "없는사람" }] })).summary).toContain("결재 후보에서");
+  });
+
+  test("금액이 맞지 않으면 카드를 내지 않는다", async () => {
+    const out = await submitFormResponse.propose(ctx(), { document: [filled.document[0], { slot: "본문", value: BODY.replace("45,000", "54,000") }], approvers: line });
+    expect([out.error, out.summary.includes("45,000")]).toEqual(["INVALID_INPUT", true]);
+  });
+
+  test("붙임이 있다고 쓰면 파일을 붙일 수 있게 임시 저장으로 낸다", async () => {
+    const out = await submitFormResponse.propose(ctx(), { document: [filled.document[0], { slot: "본문", value: `${BODY}\n붙임  견적서 1부.` }], approvers: line });
+    expect(out.input.draft).toBe(true);
+    expect(out.card.note).toContain("첨부 파일");
+  });
+
+  test("누르면 화면과 같은 저장으로 내고, 결재 값은 결재선 전체다", async () => {
+    const saved = [];
+    const save = (kind) => async (req, res) => {
+      saved.push([kind, req.body]);
+      return res.status(200).send({ row: { _id: "r1" } });
+    };
+    const deps = { sheetRowControllers: { create: save("create"), saveDraft: save("draft") } };
+    const plan = await submitFormResponse.propose(ctx(deps), { ...filled, approvers: line, circulation: ["고등(회람)"] });
+    const done = await submitFormResponse.commit(ctx(deps), plan.input);
+    const [kind, body] = saved[0];
+    expect([kind, done.summary.includes("이바다")]).toEqual(["create", true]);
+    expect(body.data.title).toBe("과학 실험 재료 구입");
+    expect(body.data.doc).not.toContain("홍길동");
+    expect(body.data.line.steps.map((step) => [step.mode, step.approver.userId])).toEqual([["pick", "lee"], ["pick", "jung"], ["fixed", "choi"], ["fixed", "park"]]);
+    expect(body.data.circ.map((one) => one.userId)).toEqual(["han", "lee"]);
+    await submitFormResponse.commit(ctx(deps), { ...plan.input, draft: true });
+    expect(saved[1][0]).toBe("draft");
+  });
+
+  test("결재선 묶음을 고르면 묶음의 순서와 이름으로 결재선이 바뀐다", async () => {
+    const out = await submitFormResponse.propose(ctx(), { ...filled, approvalGroup: "고등 교무부" });
+    expect(out.card.fields.find((field) => field.label === "결재선").value).toBe("부장 이바다 → 교감 정나무");
+  });
+});

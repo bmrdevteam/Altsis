@@ -14,6 +14,8 @@ export const PANEL_WORD_ROOTS = { confirmLabel: "confirm.label", confirmTitle: "
 export const PANEL_WORDS = {
   // 확인 카드의 항목 이름표·고르는 칸 이름(도구가 정한 고정 이름) → alter:confirm.label.*
   confirmLabel: {
+    approvalLine: { ko: "결재선", en: "Approval line" },
+    circulation: { ko: "회람", en: "Circulation" },
     classroom: { ko: "강의실", en: "Classroom" },
     skipped: { ko: "건너뜀", en: "Skipped" },
     editWhere: { ko: "고칠 곳", en: "Where to edit" },
@@ -48,6 +50,9 @@ export const PANEL_WORDS = {
     saveTo: { ko: "저장할 곳", en: "Save to" },
     allTodos: { ko: "전체 할 일", en: "All to-dos" },
     title: { ko: "제목", en: "Title" },
+    template: { ko: "템플릿", en: "Template" },
+    blanks: { ko: "빈칸", en: "Blanks" },
+    fields: { ko: "문항", en: "Questions" },
     type: { ko: "종류", en: "Type" },
     nowIn: { ko: "지금 있는 곳", en: "Currently in" },
     now: { ko: "지금", en: "Now" },

@@ -80,6 +80,8 @@ describe("alter tool contract", () => {
       "grade_responses",
       "set_grading",
       "copy_activity",
+      "find_templates",
+      "use_template",
       "delete_board",
       "get_calendar",
       "get_my_calendar",

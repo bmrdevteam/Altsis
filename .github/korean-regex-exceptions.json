@@ -31,6 +31,30 @@
     "backend/src/services/boardTransfer.js": {
       "max": 1,
       "reason": "보드 이름에서 주소 조각(slug)을 만드는 값 정규화다(영문·숫자·한글이 아닌 글자를 「-」로). controllers/boards.js의 보드 만들기·복제에 한 벌씩 있던 것을 보드 템플릿 적용·파일 올리기와 함께 쓰도록 freeBoardSlug 하나로 옮겼다(#2822). 사용자 말의 뜻을 가르는 판정이 아니고 새로 더한 것도 아니다(boards.js 2 → 0)."
+    },
+    "backend/src/services/docForm/body.js": {
+      "max": 1,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 채울 본문의 항목 번호(1.·가.·1))로 줄을 단락으로 나눈다."
+    },
+    "backend/src/services/docForm/fill.js": {
+      "max": 1,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 품목표 값에 모델이 붙인 번호 칸(번호·순번·연번)을 떼어 낸다."
+    },
+    "backend/src/services/docForm/official.js": {
+      "max": 2,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 모델이 쓴 기안문의 「끝.」·「금○○원(금…원)」 표기를 셈으로 바로잡는다."
+    },
+    "backend/src/services/docForm/sums.js": {
+      "max": 1,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 모델이 쓴 표의 금액 글자를 수로 읽어 곱셈·합계를 검산한다."
+    },
+    "backend/src/services/docForm/texts.js": {
+      "max": 5,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 양식의 「20  년  월  일」·「시 분」·「원」 앞 공란·항목 번호·「부터」 뒤 날짜를 채울 자리로 읽는다."
+    },
+    "backend/src/alter/eval/live/worlds/proposalForm.js": {
+      "max": 14,
+      "reason": "측정과 시험이 쓰는 익명 품의서 양식 HTML이다(2026-12-26). 정규식이 아니라 태그의 닫는 빗금(</p>…</p>)이 정규식처럼 세어진 것이고, 운영 경로에 없다."
     }
   }
 }

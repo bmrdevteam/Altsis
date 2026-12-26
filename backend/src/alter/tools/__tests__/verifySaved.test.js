@@ -169,6 +169,7 @@ const VERIFIED = [
   "send_direct_message",
   "set_grading",
   "update_my_calendar_event",
+  "use_template",
   "write_post",
 ];
 
