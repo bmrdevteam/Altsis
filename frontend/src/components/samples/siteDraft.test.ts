@@ -1,6 +1,6 @@
 /** Alter의 홈페이지 초안: 읽는 구역과 고치는 구역이 같고, 적히지 않은 곳은 그대로 남는다. */
 import { newSite, siteWords } from "components/sitePage/sitePage";
-import { readSite, TSiteView } from "components/sitePage/siteView";
+import { readSite, TSiteView } from "components/sitePage/readSite";
 import { SITE_STYLES } from "./drawSample";
 import type { TSiteStyleId } from "./render/site";
 import { drawSite } from "./render/site";

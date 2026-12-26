@@ -1,4 +1,4 @@
-/** 화면이 보낸 열린 홈페이지를 모델이 읽을 글로. 구역은 1부터 센 번호로 가리킨다(화면의 frontend/src/components/sitePage/siteView.ts). */
+/** 화면이 보낸 열린 홈페이지를 모델이 읽을 글로. 구역은 1부터 센 번호로 가리킨다(화면의 frontend/src/components/sitePage/readSite.ts). */
 import { SITE_LOOKS, findLook } from "../../kernel/index.js";
 import { SITE_KINDS } from "./contract.js";
 

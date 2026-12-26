@@ -2,7 +2,7 @@ import type { TDeckDraft, TDeckView, TDraftPlaced } from "components/deck/deckBu
 import type { TSheetDraft, TSheetPlaced } from "components/sheetBook/sheetDraft";
 import type { TSheetView } from "components/sheetBook/readSheet";
 import type { TSiteDraft, TSitePlaced } from "components/samples/siteDraft";
-import type { TSiteScreen } from "components/sitePage/siteView";
+import type { TSiteScreen } from "components/sitePage/readSite";
 
 /** 발표·시트·홈페이지를 고치는 화면이 Alter에 여는 길 */
 export type TAlterSourcePage = {

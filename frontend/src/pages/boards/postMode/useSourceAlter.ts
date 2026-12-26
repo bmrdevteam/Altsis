@@ -3,7 +3,7 @@ import { TAlterPageContext, useAlterOptional } from "contexts/alterContext";
 import type { TDeckDraft } from "components/deck/deckBundle";
 import { pictureFile, readPicture, TPicture } from "components/deck/picture";
 import { siteWords } from "components/sitePage/sitePage";
-import { readSite } from "components/sitePage/siteView";
+import { readSite } from "components/sitePage/readSite";
 import { documentFields } from "hooks/useRegisterAlterDocument";
 import usePictureAPI from "hooks/usePictureAPI";
 import { ALTER_CHAT_SNAPSHOT_LIMITS, clipText, finalizeChatSnapshot } from "utils/alterChatSnapshot";

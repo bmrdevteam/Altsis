@@ -3,7 +3,7 @@
  * 고치는 초안은 적힌 구역만 바꾼다. 적히지 않은 구역은 넣은 사진까지 그대로 남는다.
  */
 import { dressSite } from "components/sitePage/siteLook";
-import { linesOf, parseSite, sectionsOf } from "components/sitePage/siteView";
+import { linesOf, parseSite, sectionsOf } from "components/sitePage/readSite";
 import { drawBlock, drawSite, siteLook, siteLines, TSiteStyleId } from "./render/site";
 import type { TSiteBlock, TSiteContent } from "./types";
 
