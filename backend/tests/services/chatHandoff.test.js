@@ -119,6 +119,20 @@ describe("챗봇 사용법: 메뉴 위치를 묻는 말은 안내 문서를 싣�
   });
 });
 
+describe("챗봇 사용법: 안내 문서 제목에 있는 일을 「어떻게」로 물으면 안내로 답한다", () => {
+  test("양식 만들기는 사용법이고, 수업·평가 조언은 아니다", async () => {
+    const { detectAlterHowtoIntent } = await import("../../src/services/alterCorePrompt.js");
+    const { retrieveAlterGuide } = await import("../../src/services/alterGuideRetrieve.js");
+    const { asksGuideTask } = await import("../../src/services/alterGuideAsk.js");
+    expect(detectAlterHowtoIntent("양식은 어떻게 만들어요?")).toBe(true);
+    const hits = retrieveAlterGuide({ query: "양식은 어떻게 만들어요?", auth: "teacher" });
+    expect(hits.some((hit) => hit.content.includes("양식 만들기"))).toBe(true);
+    for (const advice of ["수업 중에 휴대폰 쓰는 학생은 어떻게 지도하면 좋을까?", "시험 문제는 어떻게 만들어요?", "학생이 요즘 죽고 싶다고 말했어요. 어떻게 해야 하나요?", "프로젝트 수업 설계 순서 알려줘"]) {
+      expect([advice, asksGuideTask(advice)]).toEqual([advice, false]);
+    }
+  });
+});
+
 describe("넘김 카드에 이 화면 스킬 칩도 권한다(시안 「챗봇」)", () => {
   test("말이 가리킨 스킬이 이 화면 칩이면 「응답」과 「에이전트로」", () => {
     const out = chatHandoff({ runAs: "chat", message: "휴가 기안 써 줘", pageContext: { pageType: "form-response" } });

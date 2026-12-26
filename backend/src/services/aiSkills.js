@@ -76,7 +76,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   retrieveAlterGuide,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, topicAsk, topicAskRule,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, topicAsk, topicAskRule, fixStrayScript,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -5841,16 +5841,15 @@ export const runAlterSkill = async ({
   onEvent?.("step", { message: "Alter가 답변을 준비하고 있습니다..." });
 
   try {
-    const { text, tokenUsage } = await generateText({
-      provider,
-      apiKey: academy.aiApiKey,
-      model: modelName,
-      systemInstruction,
-      messages: chatMessages,
-      temperature: profile.temperature,
-      maxTokens: profile.maxTokens,
-    });
-    const safeText = maskSensitiveText(text || "").text;
+    let tokenUsage = null;
+    const write = async (turn) => {
+      const out = await generateText({ provider, apiKey: academy.aiApiKey, model: modelName, temperature: profile.temperature, maxTokens: profile.maxTokens, systemInstruction: turn.systemInstruction, messages: turn.messages });
+      tokenUsage = tokenUsage ? mergeTokenUsage(tokenUsage, out?.tokenUsage) : out?.tokenUsage;
+      return out;
+    };
+    const { text } = await write({ systemInstruction, messages: chatMessages });
+    // 섞인 다른 문자 낱말(「단元」)은 에이전트 답과 같은 손질로 고친다. 섞이지 않은 답은 모델을 다시 부르지 않는다.
+    const safeText = maskSensitiveText(await fixStrayScript({ text: text || "", message, generate: write })).text;
     logAIUsage(academyId, {
       user,
       provider,
