@@ -65,7 +65,7 @@ export const runChatWeb = async ({
   if (data?.error) {
     return { handled: true, text: data.summary || "웹 검색을 마치지 못했습니다.", links: [] };
   }
-  const answer = String(data?.answer || "").replace(/\s+/g, " ").trim();
+  const answer = String(data?.answer || "").replace(/[^\S\n]+/g, " ").trim();
   const hits = Array.isArray(data?.results) ? data.results : [];
   const links = Array.isArray(data?.links) ? data.links : [];
   if (!answer && hits.length === 0 && links.length === 0) {
@@ -87,7 +87,7 @@ export const runChatWeb = async ({
     .map((hit) => {
       const title = hit.title || "출처";
       const snippet = String(hit.snippet || "").replace(/\s+/g, " ").trim();
-      if (snippet && snippet !== answer) return `- ${title}: ${snippet}`;
+      if (snippet && !answer.replace(/\s+/g, " ").startsWith(snippet)) return `- ${title}: ${snippet}`;
       return `- ${title}`;
     })
     .join("\n");

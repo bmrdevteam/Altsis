@@ -219,6 +219,29 @@ const quizPoints = (spec, q) => {
   return q.points && q.points > 0 ? q.points : 1;
 };
 
+const EACH = "각";
+const PER_ITEM = "문항당";
+const PER_PROBLEM = "문제당";
+const SCORE_UNIT = "점";
+const scoreAhead = (text) => {
+  const digits = /^\d{1,3}/.exec(text)?.[0] || "";
+  return digits && text[digits.length] === SCORE_UNIT ? Number(digits) : 0;
+};
+/**
+ * 「각 20점」·「문항당 5점」이라 했는데 배점을 하나도 넣지 않은 퀴즈는 그 점수로 채운다. 빠졌다고 되돌리면 문항을 통째로
+ * 다시 써야 했다(측정에서 열두 번 되돌아옴, tc-card-explain). 모델이 하나라도 넣었거나 말한 수가 둘 이상이면 그대로 둔다.
+ */
+export const pointsSaid = (spec, request) => {
+  const questions = spec.questions || [];
+  if (spec.kind !== "quiz" || questions.some((q) => Number(q.points) > 0)) return spec;
+  const said = String(request || "").replace(/\s+/g, "");
+  const each = [EACH, PER_ITEM, PER_PROBLEM].flatMap((word) =>
+    said.split(word).slice(1).map(scoreAhead).filter((n) => n > 0 && n <= 100)
+  );
+  if (new Set(each).size !== 1) return spec;
+  return { ...spec, questions: questions.map((q) => (GRADABLE_TYPES.has(q.type) ? { ...q, points: each[0] } : q)) };
+};
+
 /** 명세 → 활동 저장 API 본문(제목·설명·문항·설정·루브릭). 비공개 초안으로 만든다. */
 export const activityBody = (asked, zone) => {
   const spec = withSlotQuestion(asked);

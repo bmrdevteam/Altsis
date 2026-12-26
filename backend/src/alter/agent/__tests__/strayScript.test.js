@@ -50,3 +50,8 @@ test("바른 낱말을 괄호에 적어 둔 섞인 말은 모델 없이 고친�
   expect(generate).not.toHaveBeenCalled();
   expect(await fixStrayScript({ text: "敎務(교무) 담당 부서에 물어보세요.", generate: async () => ({ text: "" }) })).toBe("敎務(교무) 담당 부서에 물어보세요.");
 });
+
+test("괄호 안 끝에 섞인 한자말도 찾는다(2026-12-26 tc-test-pair)", () => {
+  expect(strayWords("서술형 문항은 (학생들의 感情) 내용을 묻습니다.")).toEqual(["感情"]);
+  expect(strayWords("개혁 내용을 담은 정강(政綱)을 내놓았고 한 박(大拍)을 칩니다.")).toEqual([]);
+});
