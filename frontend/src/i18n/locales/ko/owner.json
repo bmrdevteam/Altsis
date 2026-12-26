@@ -586,6 +586,8 @@
       "grade_responses": "채점",
       "set_grading": "채점 방식",
       "copy_activity": "활동 복제",
+      "find_templates": "템플릿 찾기",
+      "use_template": "템플릿으로 만들기",
       "create_calendar_event": "일정 추가",
       "create_google_calendar_event": "구글 캘린더 일정 추가",
       "create_reminder": "리마인더 추가",
