@@ -66,16 +66,28 @@ function* xmlTokens(xml) {
 
 const tidy = (text) =>
   text
-    .replace(/[ \t]+\n/g, "\n")
+    .replace(/(?<![ \t])[ \t]+\n/g, "\n") // 앞보기는 같은 자리를 다시 훑지 않게 한다
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
+/** 끝의 빈칸만 뗀다. / +$/는 가운데 긴 빈칸도 칸마다 다시 훑는다. */
+const withoutEndSpaces = (text) => {
+  let end = text.length;
+  while (end && text[end - 1] === " ") end -= 1;
+  return text.slice(0, end);
+};
+
 /** 문단·표가 있는 XML에서 글을 꺼낸다. 칸은 탭, 줄은 줄바꿈, 칸 안의 문단은 빈칸으로 잇는다. */
 const flowText = (xml, { text, para = "p", row = "tr", cell = "tc", breaks = [] }) => {
-  let out = "";
+  const lines = [];
+  let out = ""; // 아직 끝나지 않은 줄. 끝난 줄은 lines로 옮겨, 칸 끝을 다듬을 때 문서 전체를 다시 훑지 않는다.
   let inText = 0;
   let cells = 0;
   for (const token of xmlTokens(xml)) {
+    if (out.endsWith("\n")) {
+      lines.push(out);
+      out = "";
+    }
     if (token.text !== undefined) {
       if (inText) out += cells ? token.text.replace(/\s+/g, " ") : token.text;
       continue;
@@ -86,13 +98,13 @@ const flowText = (xml, { text, para = "p", row = "tr", cell = "tc", breaks = [] 
       if (open) cells += 1;
       if (close) {
         cells -= 1;
-        out = `${out.replace(/ +$/, "")}${cells ? " " : "\t"}`;
+        out = `${withoutEndSpaces(out)}${cells ? " " : "\t"}`;
       }
     } else if (name === row && close && !cells) out = `${out.replace(/\t$/, "")}\n`;
     else if (name === para && close) out += cells ? " " : "\n";
     else if (open && breaks.includes(name)) out += cells ? " " : name === "tab" ? "\t" : "\n";
   }
-  return tidy(out);
+  return tidy(lines.join("") + out);
 };
 
 const numbered = (names, pattern) =>
@@ -319,7 +331,7 @@ const sectionText = (data) => {
     if (tag === TABLE) table = { level, row: -1 };
     else if (tag === LIST_HEADER && table && level === table.level && body.length >= 12) {
       const row = body.readUInt16LE(10);
-      out = table.row === -1 ? out : `${out.replace(/ +$/, "")}${row === table.row ? "\t" : "\n"}`;
+      out = table.row === -1 ? out : `${withoutEndSpaces(out)}${row === table.row ? "\t" : "\n"}`;
       table.row = row;
     } else if (tag === PARA_TEXT) out += table ? `${paraText(body).replace(/\s+/g, " ")} ` : `${paraText(body)}\n`;
   }

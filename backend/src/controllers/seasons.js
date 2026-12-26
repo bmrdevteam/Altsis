@@ -44,7 +44,7 @@ import {
   annotateRegistrationsUserActive,
   listInactiveUserIds,
 } from "../services/userActivation.js";
-import { extractText } from "../utils/textExtractor.js";
+import { documentText } from "../utils/documentText.js";
 import { fileS3, fileBucket, signUrl } from "../_s3/fileBucket.js";
 import { classroomsInput, classroomsInputError, subjectsInput, subjectsInputError } from "../services/seasonListInput.js";
 import {
@@ -1388,7 +1388,7 @@ export const uploadAiReference = async (req, res) => {
           .getObject({ Bucket: fileBucket, Key: req.tmp.key })
           .promise();
 
-        const content = await extractText(s3Object.Body, req.file.mimetype);
+        const content = await documentText(s3Object.Body, { name: req.file.originalname, mimeType: req.file.mimetype });
 
         const newRef = {
           title: truncateText(

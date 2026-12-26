@@ -1,0 +1,12 @@
+/** documentText.js가 띄우는 일꾼. 파일 하나를 읽어 글이나 오류 코드를 보내고 끝난다. 표의 줄과 칸을 지킨다. */
+import { parentPort, workerData } from "node:worker_threads";
+import { pdfText } from "./pdfText.js";
+import { docxText, hwpText, hwpxText, pptxText, xlsxText } from "./officeText.js";
+
+const READERS = { pdf: pdfText, docx: docxText, hwp: hwpText, hwpx: hwpxText, xlsx: xlsxText, xlsm: xlsxText, pptx: pptxText };
+
+try {
+  parentPort.postMessage({ text: await READERS[workerData.extension](Buffer.from(workerData.bytes)) });
+} catch (err) {
+  parentPort.postMessage({ code: ["LOCKED", "TOO_BIG"].includes(err?.code) ? err.code : "BROKEN" });
+}

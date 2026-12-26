@@ -2,7 +2,7 @@
 export const FIXED = {
   serverError: { params: undefined, ko: "서버 오류가 발생했습니다." },
   fileTooLarge: { params: {"mb": 10}, ko: "파일 크기는 10MB를 초과할 수 없습니다." },
-  aiRefFileTypeUnsupported: { params: undefined, ko: "지원하지 않는 파일 형식입니다. PDF, DOCX, TXT, HWP 파일만 업로드할 수 있습니다." },
+  aiRefFileTypeUnsupported: { params: undefined, ko: "지원하지 않는 파일 형식입니다. PDF, HWP, HWPX, DOCX, XLSX, PPTX, TXT, MD, CSV 파일만 업로드할 수 있습니다." },
   fileNotFound: { params: undefined, ko: "파일을 찾을 수 없습니다." },
   noPermission: { params: undefined, ko: "권한이 없습니다." },
   formMismatch: { params: undefined, ko: "양식이 일치하지 않습니다." },
@@ -189,5 +189,9 @@ export const FIXED = {
   extractEmpty: { params: undefined, ko: "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다." },
   extractShort: { params: undefined, ko: "추출된 텍스트가 매우 짧습니다. 스캔본이면 OCR이 필요할 수 있습니다." },
   extractTruncated: { params: {"n": 200000}, ko: "본문이 저장 상한(200000자)을 넘어 앞부분만 저장했습니다." },
+  extractLocked: { params: undefined, ko: "잠긴 파일이라 글자를 읽지 못했습니다. 잠금을 풀어 다시 올려 주세요." },
+  extractTooBig: { params: undefined, ko: "내용이 너무 커서 글자를 읽지 못했습니다. 파일을 나눠 올려 주세요." },
+  libraryTeacherCap: { params: {"n": 40}, ko: "개인·공유 학습정보는 최대 40개까지 등록할 수 있습니다." },
+  librarySkillFull: { params: {"n": 20}, ko: "한 스킬에는 20개까지 연결할 수 있습니다." },
   aiKeyInvalid: { params: undefined, ko: "API 키가 유효하지 않습니다." },
 };

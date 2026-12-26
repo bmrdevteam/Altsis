@@ -157,3 +157,10 @@ test("CP949로 저장한 CSV도 한글로 읽는다", () => {
   expect(plainText(Buffer.from([0xb0, 0xa1, 0xbf, 0xc2, 0x2c, 0x39]))).toBe("가온,9");
   expect(plainText(Buffer.from("﻿가온", "utf8"))).toBe("가온");
 });
+
+test("긴 빈칸이 든 문서도 길이만큼만 걸린다", () => {
+  const body = `<w:p><w:t>앞${" ".repeat(400000)}뒤</w:t></w:p>`;
+  const started = Date.now();
+  expect(docxText(zip({ "word/document.xml": `<w:document>${body}</w:document>` }))).toHaveLength(400002);
+  expect(Date.now() - started).toBeLessThan(3000);
+});
