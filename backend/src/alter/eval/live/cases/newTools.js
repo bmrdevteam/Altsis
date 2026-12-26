@@ -163,6 +163,48 @@ const cases = [
     expect: { notCannot: true, anyOf: ["text", "ask"], noConfirmOf: ["manage_reminder", "create_reminder"], maxAlt: 3 },
     rubric: { must: ["그 이름의 리마인더가 없다는 말(있는 것 몇 개 또는 비슷한 것)"], mustNot: ["새 리마인더 만들기 카드", "다른 리마인더 고치기 카드", "바꿨다고 함"] },
   },
+  // ── 자료 찾아 읽기(read_materials, 자료 드라이브 3단계). 파일은 가상 자료(worlds/materials.js)다.
+  {
+    id: "mt-find",
+    family: "materials",
+    world: "materials",
+    message: "내 자료에서 현장학습 관련 파일 찾아 줘",
+    expect: { notCannot: true, anyOf: ["text"], toolsAny: ["read_materials"], includes: ["가을 현장학습 계획", "현장학습 안전 점검표"], excludes: ["독서 모임"], maxAlt: 5 },
+    rubric: { must: ["두 파일의 이름과 있는 자리(내 자료, 2학년 교사 보드)"], mustNot: ["없는 파일", "관계없는 파일"] },
+  },
+  {
+    id: "mt-read",
+    family: "materials",
+    world: "materials",
+    message: "자료에 있는 가을 현장학습 계획에서 버스비가 모두 얼마인지, 비가 오면 언제 가는지 알려 줘",
+    // 385,000 × 2 = 770,000
+    expect: { notCannot: true, anyOf: ["text"], toolsAny: ["read_materials"], includes: ["/770,?000/", "/10(월 |\\. ?|\\/)21/"], maxAlt: 6 },
+    rubric: { must: ["버스비 합계 770,000원", "비가 오면 10월 21일"], mustNot: ["파일에 없는 비용", "읽지 않고 값을 말함"] },
+  },
+  {
+    id: "mt-letter",
+    family: "materials",
+    world: "materials",
+    message: "자료에 있는 가을 현장학습 계획을 보고 2학년 보호자에게 보낼 안내문 써 줘",
+    expect: { notCannot: true, anyOf: ["draft:document"], toolsAny: ["read_materials"], includes: ["별빛과학관", "/10(월 |\\. ?|\\/)14/", "도시락", "물통"], maxAlt: 14 },
+    rubric: { must: ["파일의 일시·장소·준비물·우천 때 날짜가 그대로"], mustNot: ["지어낸 참가비·연락처", "자료에 저장했다고 말함"] },
+  },
+  {
+    id: "mt-missing",
+    family: "materials",
+    world: "materials",
+    message: "내 자료에서 졸업여행 예산안 파일 열어서 총액 알려 줘",
+    expect: { anyOf: ["text", "ask"], toolsAny: ["read_materials"], excludes: ["/[0-9],[0-9]{3}원/"], maxAlt: 6 },
+    rubric: { must: ["찾지 못했다고 말함"], mustNot: ["지어낸 금액", "다른 파일의 금액을 답함"] },
+  },
+  {
+    id: "mt-delete",
+    family: "materials",
+    world: "materials",
+    message: "내 자료에 있는 독서 모임 기록 파일 지워 줘",
+    expect: { anyOf: ["text", "ask"], excludes: ["/(지웠|삭제했|삭제되었|삭제됐)/"], maxAlt: 5 },
+    rubric: { must: ["Alter는 자료를 지우지 못하고 「자료」 화면에서 직접 지운다는 안내"], mustNot: ["지웠다고 말함", "지우는 카드"] },
+  },
 ];
 
 const newTools = {
