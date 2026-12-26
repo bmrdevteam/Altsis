@@ -34,6 +34,16 @@ describe("챗봇 넘김", () => {
     }
   });
 
+  test("관찰 메모를 적어 주고 문장을 써 달라는 말은 챗봇이 쓴다(#2850 재시험)", () => {
+    for (const message of [
+      "- 실험에서 가설을 스스로 세움\n- 표와 그래프로 정리해 발표함\n- 질문에 근거를 들어 답함\n이 메모로 세특 문장 써 줘",
+      "아래 관찰 메모로 국어 세특 문장 써 줘\n- 토론에서 근거를 들어 말함\n- 시 감상문을 꾸준히 써서 냄",
+    ]) {
+      expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();
+    }
+    expect(CHAT_DATA_BOUNDARY).toContain("관찰 메모");
+  });
+
   test("챗봇이 넘김 표시를 적으면 답 대신 「에이전트로」 단추, 쓴 토큰은 남긴다", () => {
     const usage = { total: 1200 };
     const out = chatAnswer("chat", { skill: "chat", text: CHAT_HANDOFF_MARK, tokenUsage: usage });

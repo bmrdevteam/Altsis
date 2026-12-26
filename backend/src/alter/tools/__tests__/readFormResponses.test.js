@@ -1,3 +1,4 @@
+import { resultLines } from "../lib/gradeSheet.js";
 import { digestResponses } from "../lib/responseDigest.js";
 import readFormResponses from "../defs/readFormResponses.tool.js";
 import { titlesMatch } from "../lib/submissionStatus.js";
@@ -242,5 +243,25 @@ describe("같은 사람의 응답이 여럿일 때 응답 번호(#2753)", () => 
     expect(text).toContain("엄다은(응답 r000007): 7");
     expect(text).toContain("- 김하준: 9");
     expect(text).toContain("응답 번호(r…)");
+  });
+});
+
+describe("평가 활동의 채점 결과(#2847)", () => {
+  const graded = {
+    settings: { assessmentMode: true },
+    rubrics: [{ id: "r1", title: "이해", levels: [{ id: "l3", label: "우수", points: 3 }, { id: "l1", label: "노력", points: 1 }] }],
+    fields: [{ _id: "q1", type: "textarea", label: "물의 화학식", gradingMethod: "rubric", rubricIds: ["r1"] }],
+  };
+  const row = (name, assessment) => ({ _id: `${"a".repeat(23)}${name.length}`, _respondentName: name, data: { q1: "답", ...(assessment ? { _assessment: assessment } : {}) } });
+  const done = { byField: { q1: { score: 3, max: 3, levelLabel: "우수", byRubric: { r1: { levelId: "l3", levelLabel: "우수" } } } }, final: { status: "finalized", score: 3, max: 3 } };
+
+  test("확정 점수와 수준을 사람마다 주고, 채점 전은 채점 전이라고 한다", () => {
+    const text = resultLines(graded, [row("가온", done), row("나래솔")]).join("\n");
+    expect(text).toMatch(/가온 · 응답 \S+ · 확정 3\/3점: 1번 3\/3점\(우수\)/);
+    expect(text).toMatch(/나래솔 · 응답 \S+ · 채점 전$/);
+  });
+
+  test("평가 활동이 아니면 싣지 않는다", () => {
+    expect(resultLines({ ...graded, settings: {} }, [row("가온", done)])).toEqual([]);
   });
 });
