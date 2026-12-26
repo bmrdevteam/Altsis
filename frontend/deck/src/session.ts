@@ -5,7 +5,9 @@ import {
   openPptx,
   patchBodyPrAutofit,
   savePptx,
+  type GroupElement,
   type OpenedPptx,
+  type PictureElement,
   type Slide,
   type SlideElement,
   type TextElement,
@@ -22,7 +24,9 @@ import {
 } from "@genoffice/pptx-render";
 import { blankBytes, ensureLayout } from "./blank";
 import { buildDraft } from "./draft/build";
-import type { TDeckDraft, TDraftPictures } from "./draft/types";
+import { DeckEdits, isKept, KEPT_PICTURE } from "./draft/edit";
+import { isBlankPage, readPage } from "./draft/read";
+import type { TDeckDraft, TDeckView, TDraftLook, TDraftPictures } from "./draft/types";
 import { deckMedia } from "./media";
 import { canvasMetrics } from "./metrics";
 import { fillDeck, type TOutlinePage } from "./outline";
@@ -78,6 +82,12 @@ export class Deck {
   private past: TSnapshot[] = [];
   private future: TSnapshot[] = [];
   private previewing: TSnapshot[] | null = null;
+  /** 묶어 하는 중인가. 그동안 된 일이 있으면 done이 켜진다. */
+  private grouping: { done: boolean } | null = null;
+  /** 이 발표를 연 번호 */
+  private key = crypto.randomUUID();
+  /** 앞서 넣은 초안의 색 */
+  private look?: TDraftLook;
   private listeners = new Set<() => void>();
   private media: ReturnType<typeof deckMedia>;
 
@@ -111,7 +121,7 @@ export class Deck {
   /** 작업을 한다. 새로 생긴 요소의 번호를 주고, 아무것도 되지 않았으면 null. */
   run(ops: Op[], { each, preview }: TRun = {}): string[] | null {
     if (!ops.length) return null;
-    const before = this.previewing ? null : this.snapshot();
+    const before = this.previewing || this.grouping ? null : this.snapshot();
     const filled = ops.filter(({ op, target }) => op === "setText" && this.isBlank(Number(target?.slide), String(target?.el)));
     const known = this.opened.deck.slides.map(({ elements }) => [...elements]);
     const result = runTxn(this.opened, { ops, isolation: each ? "per_op" : "atomic" });
@@ -122,11 +132,10 @@ export class Deck {
     }
     // 엔진이 쪽을 다시 읽으면 번호를 모두 새로 매긴다. 같은 요소들이면 쓰던 번호를 잇는다.
     if (!ops.some((op) => WHOLE.has(op.op))) this.opened.deck.slides.forEach(({ elements }, page) => keepIds(known[page] ?? [], elements));
+    if (this.grouping) this.grouping.done = true;
     if (before) {
       if (preview) this.previewing = this.future;
-      this.past.push(before);
-      if (this.past.length > MAX_STEPS) this.past.shift();
-      this.future = [];
+      this.remember(before);
     }
     if (!preview) this.previewing = null;
     filled.forEach(({ target }) => this.inherit(Number(target?.slide), String(target?.el)));
@@ -139,6 +148,33 @@ export class Deck {
     });
     this.draw(pages);
     return (result.records ?? []).flatMap(({ created }) => created ?? []);
+  }
+
+  /** 여러 작업을 되돌리기 한 번으로 묶는다. 하다가 멈추거나 null을 주면 하기 전으로 돌아간다. */
+  group<T>(work: () => T | null): T | null {
+    const before = this.snapshot();
+    const grouping = { done: false };
+    this.grouping = grouping;
+    try {
+      const result = work();
+      this.grouping = null;
+      if (result === null) {
+        if (grouping.done) this.restore(before);
+        return null;
+      }
+      if (grouping.done) this.remember(before);
+      this.listeners.forEach((listener) => listener());
+      return result;
+    } catch (error) {
+      this.grouping = null;
+      this.restore(before);
+      throw error;
+    }
+  }
+  private remember(before: TSnapshot) {
+    this.past.push(before);
+    if (this.past.length > MAX_STEPS) this.past.shift();
+    this.future = [];
   }
 
   /** 끌던 것을 놓지 않고 그만둔다 */
@@ -184,13 +220,52 @@ export class Deck {
    * 넣은 자리와 수를 준다. 넣지 못했으면 null
    */
   async insertDraft(page: number, draft: TDeckDraft, pictures: TDraftPictures) {
-    const { bundles, plain } = await buildDraft(draft, pictures);
+    const { pages, plain } = await buildDraft(draft, pictures);
+    const bundles = pages.flat();
     const untouched = this.isUntouched();
     const after = untouched ? 0 : Math.min(page, this.slides.length - 1);
     ensureLayout(this.opened, "blank");
     const ops: Op[] = bundles.map((bundle, index) => ({ op: "pasteSlide", afterIndex: after + index, bundle }));
     if (untouched) ops.push({ op: "deleteSlide", target: { slide: 0 } });
-    return bundles.length && this.run(ops) ? { page: untouched ? 0 : after + 1, count: bundles.length, plain } : null;
+    if (!bundles.length || !this.run(ops)) return null;
+    this.look = draft.look;
+    return { page: untouched ? 0 : after + 1, count: bundles.length, plain };
+  }
+
+  /** 초안대로 있는 쪽을 고친다(되돌리기 한 번). 다시 연 발표이거나 하나도 고치지 못했으면 null */
+  async editDraft(draft: TDeckDraft, pictures: TDraftPictures) {
+    const { edits } = draft;
+    if (edits?.key !== this.key) return null;
+    const used = new Map([...pictures, ...this.keptPictures(draft.pages.flatMap(({ picture }) => picture ?? []))]);
+    const { pages, plain } = await buildDraft(draft, used);
+    if (pages.length) ensureLayout(this.opened, "blank");
+    const result = this.group(() => new DeckEdits(this, pages, used).run(edits.ops));
+    if (!result) return null;
+    if (pages.length) this.look = draft.look;
+    return { ...result, plain };
+  }
+  /** 새로 만드는 쪽에 다시 쓰는 이 발표의 그림들. 크기는 지금 보이는 틀에서 잰다. */
+  private keptPictures = (ids: string[]) =>
+    ids.filter(isKept).flatMap((id) => {
+      const element = this.opened.deck.slides.flatMap(({ elements }) => elements).find((item) => item.id === id.slice(KEPT_PICTURE.length));
+      const { mediaRef = "", srcRect, transform } = (element ?? {}) as Partial<PictureElement>;
+      const bytes = mediaRef && this.opened.archive.readBytes(mediaRef);
+      if (!bytes || !transform) return [];
+      const { l, t, r, b } = srcRect ?? { l: 0, t: 0, r: 0, b: 0 };
+      const { cx, cy } = transform.offset;
+      return [[id, { bytes, ext: mediaRef.split(".").pop()!, width: cx / (1 - l - r), height: cy / (1 - t - b) }] as const];
+    });
+
+  model = (): readonly Slide[] => this.opened.deck.slides;
+  element = (page: number, id: string, group?: string): SlideElement | undefined => {
+    const elements = this.opened.deck.slides[page]?.elements;
+    const inside = group && (elements?.find((item) => item.id === group) as GroupElement | undefined);
+    return (inside ? inside.children : elements)?.find((item) => item.id === id);
+  };
+  /** Alter가 읽을 모습. 아직 아무것도 없는 발표면 null */
+  view(page: number): TDeckView | null {
+    const pages = this.opened.deck.slides.map((slide, at) => readPage(slide, this.slides[at]!));
+    return pages.every(isBlankPage) ? null : { key: this.key, page, ...(this.look && { look: this.look }), pages };
   }
 
   /** 쪽마다 쓰인 글 */

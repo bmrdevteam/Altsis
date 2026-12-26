@@ -146,7 +146,8 @@
     "AI가 채점 초안을 작성하고 있습니다...": "writingGrades",
     "퀴즈 정답이 모두 있는지 확인하고 있습니다...": "checkingQuizAnswers",
     "AI가 발표를 쓰고 있습니다...": "writingDeck",
-    "AI가 시트를 쓰고 있습니다...": "writingSheet"
+    "AI가 시트를 쓰고 있습니다...": "writingSheet",
+    "AI가 발표를 고치고 있습니다...": "editingDeck"
   },
   "askWord": {
     "이렇게 할까요?": "planQuestion",

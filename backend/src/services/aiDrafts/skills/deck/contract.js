@@ -15,7 +15,7 @@ const COLUMNS = 5;
 const ROWS = 8;
 const SIDE_ITEMS = 5;
 
-const text = (value, max = DECK_LIMITS.line) =>
+export const text = (value, max = DECK_LIMITS.line) =>
   maskSensitiveText(String(value ?? "").replace(/\s+/g, " ").trim()).text.slice(0, max);
 const list = (value) => (Array.isArray(value) ? value : []);
 
@@ -87,16 +87,18 @@ const readWithDesign = (raw) => {
   return pages.length === 1 && raw?.design ? [{ ...pages[0], design: raw.design }] : pages;
 };
 
+export const readPages = (raw) => list(raw).flatMap(readWithDesign).slice(0, DECK_LIMITS.pages);
+export const readChecks = (raw) => [...new Set(list(raw).map((line) => text(line, 160)).filter(Boolean))].slice(0, DECK_LIMITS.checks);
+
 /**
  * AI 답 → 발표 초안(그림과 쪽 디자인은 아직 없다). 쪽이 하나도 없으면 null
  * 쪽의 find는 찾을 그림의 낱말, design은 AI가 함께 보낸 쪽 디자인(아직 보지 않은 것)이다.
  */
 export const readDeck = (raw) => {
-  const pages = list(raw?.pages).flatMap(readWithDesign).slice(0, DECK_LIMITS.pages);
+  const pages = readPages(raw?.pages);
   if (!pages.length) return null;
   const title = text(raw?.title, DECK_LIMITS.title) || pages[0].title;
-  const checks = [...new Set(list(raw?.check).map((line) => text(line, 160)).filter(Boolean))].slice(0, DECK_LIMITS.checks);
-  return { title, look: readLook(raw?.look, seedOf(title)), style: text(raw?.style), pages, checks };
+  return { title, look: readLook(raw?.look, seedOf(title)), style: text(raw?.style), pages, checks: readChecks(raw?.check) };
 };
 
 /** 쪽에 보여야 하는 글. 「자유」로 그린 쪽에 빠진 글이 없는지 볼 때 쓴다. */
@@ -106,11 +108,16 @@ export const pageTexts = ({ title, sub, num, items = [], sides = [], rows = [] }
 /** 낱말의 수(쉼표를 뺀 꼴). 「2026」·「0.04」 */
 const numbersIn = (value) => (String(value).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((found) => found.replace(/,/g, ""));
 
-/** 요청과 자료에 없는 수가 있는 쪽. 한 자리 수(「3가지」)와 차례 번호는 자료에서 세어 나온 것이 많아 뺀다. */
-export const strangeNumbers = (pages, source) => {
+/**
+ * 요청과 자료에 없는 수가 있는 쪽. 한 자리 수(「3가지」)와 차례 번호는 자료에서 세어 나온 것이 많아 뺀다.
+ * @param {{ title?: string, page?: number, texts: string[] }[]} written 새 쪽은 title, 고친 쪽은 page(1부터)
+ */
+export const strangeNumbers = (written, source) => {
   const known = new Set(numbersIn(source));
-  return pages.flatMap((page) => {
-    const found = [...new Set(pageTexts(page).flatMap(numbersIn))].filter((value) => value.length > 1 && !known.has(value));
-    return found.length ? [{ title: page.title, numbers: found.slice(0, 4) }] : [];
+  return written.flatMap(({ texts, ...where }) => {
+    const found = [...new Set(texts.flatMap(numbersIn))].filter((value) => value.length > 1 && !known.has(value));
+    return found.length ? [{ ...where, numbers: found.slice(0, 4) }] : [];
   });
 };
+/** 새로 쓴 쪽들의 글 */
+export const newTexts = (pages) => pages.map((page) => ({ title: page.title, texts: pageTexts(page) }));
