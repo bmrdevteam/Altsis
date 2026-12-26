@@ -1,4 +1,5 @@
-import { asksPublicWeb, runChatWeb } from "../../../services/alterChatWeb.js";
+import { asksPublicWeb } from "../../routing/rules/webAsk.js";
+import { runChatWeb } from "../../../services/alterChatWeb.js";
 
 describe("chatbot web search", () => {
   test("a weather question is a public web request", () => {

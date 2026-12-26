@@ -114,6 +114,8 @@ export const defineTool = (spec) => {
     input: spec.input,
     permission: { roles: [...roles], access: String(spec.permission.access) },
     readOnly,
+    // 한 답에서 여러 번 부르면 동시에 돌려도 되는 느린 읽기 도구(core/togetherCalls.js).
+    together: readOnly && spec.together === true,
     effect,
     meta,
     untrustedOutput: spec.untrustedOutput === true,

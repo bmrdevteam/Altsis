@@ -114,6 +114,9 @@ const editRecheck = (problems) =>
     "사용자가 부탁한 변화(말투·꼴·분량·뺄 것)이면 그대로 끝내세요. 부탁하지 않은 것이 바뀌었거나 빠졌으면 앞 문서에서 되살려 같은 제목으로 write_document를 한 번 더 부르세요.",
   ].join("\n");
 
+/** 제가 쓴 오타를 알고도 「고칠까요?」로 끝냈다(2026-12-26 teacher·문서 측정 세 번). 알았으면 고쳐서 낸다. */
+const OWN_SLIP = "방금 쓴 본문에 오타나 틀린 값이 있는 것을 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 지금 한 번 더 부르세요. 없으면 바로 답하세요.";
+
 export default defineTool({
   name: "write_document", mcp: "off",
   label: "문서 작성",
@@ -197,10 +200,13 @@ export default defineTool({
     // 문서 날짜가 주말이면 답에서 짚게 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
     const weekend = weekendNote({ message: request, texts: [content], now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
     const weekendLine = weekend ? ` 답에서 이 한 줄을 그대로 전하세요: ${weekend}` : "";
+    // 다시 부르게 하는 말은 한 턴에 한 번만. 고친 뒤에도 또 부르라고 하면 끝나지 않는다.
+    const slip = ctx.turnFacts?.slipTold ? "" : ` ${OWN_SLIP}`;
+    if (ctx.turnFacts) ctx.turnFacts.slipTold = true;
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
+      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${editNote ? ` ${editNote}` : ""}${weekendLine}${slip}`,
       display: readLine(`「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title, chars: content.length.toLocaleString("ko-KR") }),
       draft: { kind: "document", title, content, docType: "general", writeMode },
     };

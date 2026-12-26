@@ -35,6 +35,15 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     ]);
   });
 
+  test("웹에서 찾아 달라고 했으면 찾지 않고 끝내지 않는다(2026-12-26 web 측정: 학생 0명이라 되묻고 끝남)", () => {
+    const tools = [...all, "web_search"];
+    const reads = requiredReads({ message: "우리 반 명단 보고 그 인원에 맞는 놀이를 웹에서 찾아 줘", season, toolNames: tools });
+    expect(reads.map((r) => r.tool)).toEqual(["web_search"]);
+    expect(reads[0].before).toEqual(["ask_user"]);
+    expect(requiredReads({ message: "웹에서 찾아 줘", season, toolNames: all })).toEqual([]);
+    expect(requiredReads({ message: "웹에서 찾은 글을 줄여 줘", season, toolNames: tools, given: true })).toEqual([]);
+  });
+
   test("할 일 추가는 리마인더 카드로, 따옴표 안의 「채점」은 채점 요청이 아니다(#719)", () => {
     const tools = [...all, "create_reminder"];
     expect(requiredReads({ message: "내일 오후 3시까지 '기말고사 시험지 채점' 할 일 추가해줘.", season, toolNames: tools }).map((r) => r.tool)).toEqual([
