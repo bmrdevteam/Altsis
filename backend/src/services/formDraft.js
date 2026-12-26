@@ -1,6 +1,8 @@
 /**
- * 관리자 양식(Form) Alter 스킬 — 파서·정규화·데이터 카탈로그
+ * 관리자 양식(Form) Alter 스킬 — 파서·정규화
  */
+
+import { assignCellStyle, expandCell } from "./formDraftCells.js";
 
 export const FORM_DRAFT_TYPE_LABELS = {
   timetable: "시간표",
@@ -70,13 +72,6 @@ export const FORM_DRAFT_MAX_OPS = 80;
 export const FORM_DRAFT_TEXT_CHARS = 2000;
 export const FORM_DRAFT_TITLE_CHARS = 120;
 
-const FONT_WEIGHTS = new Set([400, 500, 600, 700]);
-const ALIGN_VALUES = new Set(["left", "center", "right"]);
-const BORDER_STYLES = new Set(["solid", "none", "dashed", "dotted"]);
-const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-const RGB_COLOR_RE =
-  /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d+))?\s*\)$/i;
-
 const newId = (prefix = "b") =>
   `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 
@@ -105,67 +100,6 @@ const clip = (value, max) => {
   const s = String(value ?? "").trim();
   if (s.length <= max) return s;
   return s.slice(0, max);
-};
-
-const looksUnsafeCss = (value) =>
-  /url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|<|>/i.test(
-    String(value || "")
-  );
-
-const normalizeColor = (raw) => {
-  const s = String(raw ?? "").trim();
-  if (!s || looksUnsafeCss(s)) return undefined;
-  if (HEX_COLOR_RE.test(s)) return s.toLowerCase();
-  const m = s.match(RGB_COLOR_RE);
-  if (!m) return undefined;
-  const r = Number(m[1]);
-  const g = Number(m[2]);
-  const b = Number(m[3]);
-  if ([r, g, b].some((n) => n > 255)) return undefined;
-  if (m[4] != null) {
-    const a = Number(m[4]);
-    if (!Number.isFinite(a) || a < 0 || a > 1) return undefined;
-    return `rgba(${r}, ${g}, ${b}, ${a})`;
-  }
-  return `rgb(${r}, ${g}, ${b})`;
-};
-
-const normalizeFontSize = (raw) => {
-  const s = String(raw ?? "").trim();
-  const m = s.match(/^(\d{1,2})px$/i);
-  if (!m) return undefined;
-  const n = Number(m[1]);
-  if (n < 10 || n > 36) return undefined;
-  return `${n}px`;
-};
-
-/** 에디터가 쓰는 셀 스타일만 통과. url()/임의 CSS는 버린다. */
-const assignCellStyle = (target, raw, { allowUnsetHeader = false } = {}) => {
-  if (!raw || typeof raw !== "object" || !target) return target;
-  const bg = normalizeColor(raw.backgroundColor);
-  if (bg) target.backgroundColor = bg;
-  const fs = normalizeFontSize(raw.fontSize);
-  if (fs) target.fontSize = fs;
-  const fw = Number(raw.fontWeight);
-  if (FONT_WEIGHTS.has(fw)) target.fontWeight = fw;
-  const alignRaw = raw.align || raw.textAlign;
-  if (ALIGN_VALUES.has(alignRaw)) {
-    target.align = alignRaw;
-    target.textAlign = alignRaw;
-  }
-  if (raw.isHeader === true) target.isHeader = true;
-  else if (allowUnsetHeader && raw.isHeader === false) target.isHeader = false;
-  if (raw.borderWidth != null) {
-    const bw = Number(raw.borderWidth);
-    if (Number.isFinite(bw) && bw >= 0 && bw <= 8) {
-      target.borderWidth = Math.floor(bw);
-    }
-  }
-  const bc = normalizeColor(raw.borderColor);
-  if (bc) target.borderColor = bc;
-  const bs = String(raw.borderStyle || "").trim();
-  if (BORDER_STYLES.has(bs)) target.borderStyle = bs;
-  return target;
 };
 
 const unwrapOuterMarkdownFence = (text) => {
@@ -521,7 +455,7 @@ const normalizeTableData = (raw, ctx) => {
     const srcRow = Array.isArray(tableRaw[r]) ? tableRaw[r] : [];
     const row = [];
     for (let c = 0; c < colCount; c += 1) {
-      row.push(normalizeCell(srcRow[c] || {}, ctx));
+      row.push(normalizeCell(expandCell(srcRow[c]), ctx));
     }
     table.push(row);
   }
@@ -951,106 +885,6 @@ export const normalizeFormDraft = (parsed, options = {}) => {
       FORM_DRAFT_TITLE_CHARS
     ),
     blocks,
-  };
-};
-
-const evaluationLocationsForSchool = (schoolId, seasons) => {
-  const locations = [
-    `${schoolId}//evaluation//학년도`,
-    `${schoolId}//evaluation//학년`,
-  ];
-  const subjectLabels = new Set();
-  const yearFields = new Set();
-  const termFields = new Map();
-  for (const season of Array.isArray(seasons) ? seasons : []) {
-    for (const lb of season?.subjects?.label || []) {
-      if (lb) subjectLabels.add(String(lb));
-    }
-    const term = String(season?.term || "").trim();
-    if (term && !termFields.has(term)) termFields.set(term, new Set());
-    for (const ev of season?.formEvaluation || []) {
-      const label = String(ev?.label || "").trim();
-      if (!label) continue;
-      if (ev.combineBy === "year") yearFields.add(label);
-      else if (term) termFields.get(term).add(label);
-    }
-  }
-  for (const lb of subjectLabels) {
-    locations.push(`${schoolId}//evaluation//${lb}`);
-  }
-  for (const label of yearFields) {
-    locations.push(`${schoolId}//evaluation//연도별/${label}`);
-  }
-  const terms = [...termFields.keys()].sort();
-  for (const term of terms) {
-    locations.push(`${schoolId}//evaluation//${term}/단위수`);
-    for (const label of termFields.get(term) || []) {
-      locations.push(`${schoolId}//evaluation//${term}/${label}`);
-    }
-  }
-  return { locations, terms };
-};
-
-export const buildFormDraftDataCatalog = (school, seasons = []) => {
-  const schoolId = String(school?.schoolId || "").trim();
-  const schoolName = String(school?.schoolName || schoolId || "학교").trim();
-  const locations = [];
-  const repeatBy = [];
-  if (schoolId) {
-    for (const archive of school?.formArchive || []) {
-      const label = String(archive?.label || "").trim();
-      if (!label) continue;
-      const by = `${schoolId}//archive//${label}`;
-      repeatBy.push({ by, label: `${schoolName}-${label}` });
-      for (const field of archive?.fields || []) {
-        const fieldLabel = String(field?.label || "").trim();
-        if (!fieldLabel) continue;
-        locations.push(`${schoolId}//archive//${label}//${fieldLabel}`);
-        if (field.runningTotal) {
-          locations.push(
-            `${schoolId}//archive//${label}//${fieldLabel}[누계합산]`
-          );
-        }
-        if (field.total) {
-          locations.push(`${schoolId}//archive//${label}//${fieldLabel}[합산]`);
-        }
-      }
-    }
-    repeatBy.push({
-      by: `${schoolId}//evaluation`,
-      label: `${schoolName}-평가`,
-    });
-    const ev = evaluationLocationsForSchool(schoolId, seasons);
-    locations.push(...ev.locations);
-  }
-
-  const locationSet = new Set(locations);
-  const repeatSet = new Set(repeatBy.map((r) => r.by));
-  const lines = [];
-  if (repeatBy.length) {
-    lines.push("반복(dataRepeat.by):");
-    for (const r of repeatBy) lines.push(`- ${r.by} (${r.label})`);
-  }
-  if (repeatBy.length) {
-    lines.push(
-      "그래프(chart) source 는 위 반복 값과 같고, 필드는 그 source 아래 location 의 끝 이름입니다 (예: 학교//evaluation//1쿼터/점수 → source 학교//evaluation, 필드 1쿼터/점수)."
-    );
-  }
-  if (locations.length) {
-    lines.push("데이터 location (data 셀 dataText):");
-    for (const loc of locations.slice(0, 120)) lines.push(`- ${loc}`);
-    if (locations.length > 120) {
-      lines.push(`…외 ${locations.length - 120}개`);
-    }
-  }
-  return {
-    schoolId,
-    schoolName,
-    locations,
-    repeatBy,
-    allowedLocations: locationSet,
-    allowedRepeatBy: repeatSet,
-    catalogText: lines.join("\n") || "(연결 가능한 내부 데이터 없음)",
   };
 };
 

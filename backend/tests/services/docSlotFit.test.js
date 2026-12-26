@@ -42,8 +42,9 @@ describe("기안문 칸 값 모양 맞추기", () => {
     const value = "4. 구입 내역\n| 품목 | 수량 |\n| :--- | :--- |\n| 비커 | 20개 |\n| 알코올램프 | 10개 |\n끝.";
     const md = "| 본문 |\n|---|\n| (작성) |\n";
     expect(fitSlotValue(md, { start: md.indexOf("(작성)"), raw: "(작성)" }, value)).toBe(
-      "4. 구입 내역<br>- 품목: 비커, 수량: 20개<br>- 품목: 알코올램프, 수량: 10개<br>끝."
+      "4. 구입 내역<br>- 비커: 20개<br>- 알코올램프: 10개<br>끝."
     );
+    expect(fitSlotValue(md, { start: md.indexOf("(작성)"), raw: "(작성)" }, "| 품목 | 수량 | 금액 |\n|---|---|---|\n| 비커 | 20개 | 60,000원 |")).toBe("- 품목: 비커, 수량: 20개, 금액: 60,000원");
     const html = fitSlotValue("<table><tr><td></td></tr></table>", { start: 15, raw: "", cell: "html" }, value);
     expect(html).toMatch(/^<p>4\. 구입 내역<\/p><table>.*비커.*<\/table><p>끝\.<\/p>$/);
     expect(html).not.toContain("|");
