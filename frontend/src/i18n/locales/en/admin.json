@@ -427,6 +427,7 @@
       "form-ai-chat": "Form AI chat",
       "form_draft": "Form draft",
       "deck_draft": "Slides draft",
+      "sheet_draft": "Sheet draft",
       "form_response_draft": "Form response draft",
       "syllabus_draft": "Syllabus draft",
       "syllabus_review": "Syllabus review",
@@ -612,6 +613,10 @@
       "deck-draft": {
         "label": "Slides",
         "hint": "Choose library items to use when drafting slides."
+      },
+      "sheet-draft": {
+        "label": "Sheet",
+        "hint": "Choose library items to use when drafting sheets."
       },
       "search": {
         "label": "Search",

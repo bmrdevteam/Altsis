@@ -3,13 +3,19 @@ import { useTranslation } from "react-i18next";
 import i18n from "i18n";
 import { TBook } from "./book";
 import type { TBookEngine } from "./bookEngine";
+import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
 import { isDarkColor, readSheetColors } from "./sheetTheme";
+import type { TSheetView } from "./readSheet";
 import useThemeStamp from "./useThemeStamp";
 import style from "./sheetBook.module.scss";
 
 export type TSheetEditorHandle = {
   /** 지금 내용. 아직 다 열리지 않았으면 받은 책 그대로 */
   read: () => Promise<TBook>;
+  /** Alter가 읽는 지금 시트. 다 열리기 전에는 null */
+  view: () => TSheetView | null;
+  /** AI가 만든 초안을 넣는다. 다 열리기 전에는 null */
+  insertSheetDraft: (draft: TSheetDraft) => Promise<TSheetPlaced | null>;
 };
 
 type Props = {
@@ -33,7 +39,15 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
   const [attempt, setAttempt] = useState(0);
   const themeStamp = useThemeStamp();
 
-  useImperativeHandle(ref, () => ({ read: async () => (engine.current ? engine.current.read() : book) }), [book]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      read: async () => (engine.current ? engine.current.read() : book),
+      view: () => engine.current?.view() ?? null,
+      insertSheetDraft: async (draft) => (engine.current ? engine.current.insertDraft(draft) : null),
+    }),
+    [book]
+  );
 
   useEffect(() => {
     const box = host.current;

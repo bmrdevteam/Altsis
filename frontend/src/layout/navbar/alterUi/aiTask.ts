@@ -9,7 +9,7 @@ import { alterErrorText } from "./alterError";
  * 뒤에 붙인다. 답변은 앱에서 복사한 것을 「답변 가져오기」로 읽는다(서버 services/alterAiTask.js가 초안으로 읽음).
  */
 /** 맡길 수 있는 일(서버 backend/src/alter/aiTask/contract.js AI_TASK_KINDS와 같다). 교사만(2026-12-19 결정). */
-export type TAiTaskKind = "document" | "activity" | "response" | "syllabus" | "form" | "deck" | "image" | "research";
+export type TAiTaskKind = "document" | "activity" | "response" | "syllabus" | "form" | "deck" | "sheet" | "image" | "research";
 export type TAiTaskFormType = "timetable" | "syllabus" | "print";
 export type TAiTaskFile = { name: string; text: string; role?: "rules" | "source" | "attachment" };
 export type TAiTask = {
@@ -35,14 +35,14 @@ export const PLAN_GO_LABEL = "진행";
 export const planGoName = () => (i18n.language === DEFAULT_LOCALE ? PLAN_GO_LABEL : i18n.t("alter:askWord.planGo"));
 /** 화면에 보이는 이름(언어에 따라). AI_TASK_NAME은 대화에 남는 값이라 따로 둔다. */
 export const aiTaskName = () => i18n.t("alter:aiTask.name");
-export const KIND_LABEL = { document: "aiTask.kind.document", activity: "aiTask.kind.activity", response: "aiTask.kind.response", syllabus: "aiTask.kind.syllabus", form: "aiTask.kind.form", deck: "aiTask.kind.deck", image: "aiTask.kind.image", research: "aiTask.kind.research" } as const satisfies Record<TAiTaskKind, string>;
+export const KIND_LABEL = { document: "aiTask.kind.document", activity: "aiTask.kind.activity", response: "aiTask.kind.response", syllabus: "aiTask.kind.syllabus", form: "aiTask.kind.form", deck: "aiTask.kind.deck", sheet: "aiTask.kind.sheet", image: "aiTask.kind.image", research: "aiTask.kind.research" } as const satisfies Record<TAiTaskKind, string>;
 export const FORM_TYPE_LABEL = { timetable: "aiTask.formType.timetable", syllabus: "aiTask.formType.syllabus", print: "aiTask.formType.print" } as const satisfies Record<TAiTaskFormType, string>;
 export const formTypeLabel = (t: TAiTaskFormType) => i18n.t(`alter:${FORM_TYPE_LABEL[t]}`);
 const KINDS = Object.keys(KIND_LABEL) as TAiTaskKind[];
 
 /** 이 일을 보낼 때 쓰는 초안 스킬(화면 문맥을 그 스킬 것으로 싣는다). 없으면 평소 길. */
 export const modeSkill = (mode: TAiTaskMode | null) =>
-  mode?.kind === "response" ? "form-response-draft" : mode?.kind === "syllabus" ? "syllabus-draft" : mode?.kind === "form" ? "form-draft" : mode?.kind === "deck" ? "deck-draft" : null;
+  mode?.kind === "response" ? "form-response-draft" : mode?.kind === "syllabus" ? "syllabus-draft" : mode?.kind === "form" ? "form-draft" : mode?.kind === "deck" ? "deck-draft" : mode?.kind === "sheet" ? "sheet-draft" : null;
 
 /** 계획 카드(스킬 준비)에서 「AI 작업 요청」으로 맡길 일. 바깥 AI가 받을 수 없는 스킬이면 null. */
 export const planAiTaskMode = (
@@ -51,7 +51,7 @@ export const planAiTaskMode = (
 ): TAiTaskMode | null => {
   if (prepKind === "form-response") return { kind: "response" };
   if (prepKind === "syllabus") return { kind: "syllabus" };
-  if (prepKind === "deck") return { kind: "deck" };
+  if (prepKind === "deck" || prepKind === "sheet") return { kind: prepKind };
   if (prepKind === "form") return formType && formType in FORM_TYPE_LABEL ? { kind: "form", formType: formType as TAiTaskFormType } : null;
   if (prepKind === "document" || prepKind === "activity") return (refine && screen) || { kind: prepKind };
   return null;

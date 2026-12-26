@@ -13,6 +13,7 @@ export const SCHOOL_AI_SKILL_LABELS = {
   "activity-draft": "활동",
   "form-draft": "양식",
   "deck-draft": "발표",
+  "sheet-draft": "시트",
   search: "검색",
 };
 

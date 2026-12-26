@@ -43,7 +43,7 @@ const input = z
       .array(z.enum(SKILL_IDS))
       .max(SKILL_IDS.length)
       .optional()
-      .describe("이 항목을 쓸 스킬(태그). 고르면 그 스킬에 바로 연결. chat 챗봇, syllabus-draft 수업, evaluation-draft 평가, archive-draft 기록, document-draft 문서, document-review 문서 점검, form-response-draft 응답, activity-draft 활동, form-draft 양식, deck-draft 발표, search 검색, assessment-grade 채점, agent 에이전트"),
+      .describe("이 항목을 쓸 스킬(태그). 고르면 그 스킬에 바로 연결. chat 챗봇, syllabus-draft 수업, evaluation-draft 평가, archive-draft 기록, document-draft 문서, document-review 문서 점검, form-response-draft 응답, activity-draft 활동, form-draft 양식, deck-draft 발표, sheet-draft 시트, search 검색, assessment-grade 채점, agent 에이전트"),
   })
   .strict();
 

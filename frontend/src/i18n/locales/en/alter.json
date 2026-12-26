@@ -10,6 +10,7 @@
     "moveFailedPost": "Couldn't open the New post screen in “{{board}}”, so the draft wasn't filled in. Check that you can create items on this board, then open the New post screen and press “Apply” on the draft.",
     "noPlaceHere": "This screen has no place for this draft, so it wasn't applied. Open the screen where the draft was made, then press again.",
     "deckNotPut": "Couldn't add this to the slides. Once the slides have fully opened, press “Add to slides”.",
+    "sheetNotPut": "Couldn't add this to the sheet. Once the sheet has fully opened, press “Add to sheet”.",
     "appliedSyllabusOne": "Applied {{n}} draft item to the syllabus. Review and edit it, then save.",
     "appliedSyllabusMany": "Applied {{n}} draft items to the syllabus. Review and edit them, then save.",
     "appliedArchiveOne": "Applied {{n}} draft field to the records. Review it, then press “Save changes”.",
@@ -52,6 +53,7 @@
       "docs": "Documents",
       "document": "Document",
       "deck": "Slides",
+      "spreadsheet": "Sheet",
       "form-response": "Response",
       "activity": "Activity",
       "form-editor": "Form",
@@ -149,6 +151,7 @@
       "syllabus": "Syllabus",
       "form": "Form",
       "deck": "Slides",
+      "sheet": "Sheet",
       "image": "Image",
       "research": "Web research"
     },
@@ -390,6 +393,32 @@
     "fromPixabay": "Pictures from Pixabay: {{n}}",
     "strangeNumber": "{{title}}: numbers not in your materials: {{n}}",
     "toCheck": "Check: {{list}}"
+  },
+  "sheet": {
+    "place": "Place",
+    "here": "This sheet",
+    "new": "New sheet",
+    "stepsOne": "{{n}} step",
+    "stepsMany": "{{n}} steps",
+    "up": "Column {{column}}, smallest first",
+    "down": "Column {{column}}, largest first",
+    "frozen": "Rows: {{rows}}, columns: {{columns}}",
+    "skipped": "Left out: {{why}}",
+    "op": {
+      "sheet": "Sheet",
+      "set": "Write",
+      "fill": "Formula",
+      "format": "Format",
+      "sort": "Sort",
+      "dedupe": "Remove repeats",
+      "clear": "Clear",
+      "merge": "Merge cells",
+      "freeze": "Freeze",
+      "insertRows": "Insert rows",
+      "deleteRows": "Delete rows",
+      "insertColumns": "Insert columns",
+      "deleteColumns": "Delete columns"
+    }
   },
   "destination": {
     "failed": {
@@ -639,7 +668,11 @@
       "deckMood": "Mood",
       "deckPictures": "Pictures",
       "deckPicturesOn": "Find pictures",
-      "deckPicturesOff": "No pictures"
+      "deckPicturesOff": "No pictures",
+      "titleSheet": "Sheet",
+      "sheetPlace": "Where",
+      "sheetHere": "This sheet",
+      "sheetNew": "New sheet"
     },
     "count": {
       "itemCount": "Items: {{n}}",
@@ -761,6 +794,7 @@
     "activity-draft": "Activity",
     "form-draft": "Form",
     "deck-draft": "Slides",
+    "sheet-draft": "Sheet",
     "assessment-grade": "Grading",
     "search": "Search",
     "agent": "Agent",
@@ -824,6 +858,7 @@
     "activity-draft": "Drafts activity forms (fields and settings)",
     "form-draft": "Writes and refines timetable, syllabus, and print forms",
     "deck-draft": "Makes slides from your request and materials",
+    "sheet-draft": "Makes tables and handles formulas, sorting, and cleanup",
     "assessment-grade": "Fills in grading drafts for assessment responses",
     "search": "Finds school data you can access and shows tables and stats",
     "agent": "Looks up your to-dos and product guides to answer",
@@ -868,10 +903,18 @@
     "again": "Apply again",
     "document": "Apply to document",
     "deck": "Add to slides",
+    "sheet": "Add to sheet",
     "deckDoneOne": "Added {{n}} page",
     "deckDoneMany": "Added {{n}} pages",
     "deckPlain": "{{n}} in layouts",
-    "deckEdited": "The slides were edited after this was added, so it can't be undone here. Use Undo in the slides.",
+    "sourceEdited": "This was edited after the draft was added, so it can't be undone here. Use Undo in the editor.",
+    "sheetPut": "Added to the sheet",
+    "sheetDoneOne": "Added {{n}} cell",
+    "sheetDoneMany": "Added {{n}} cells",
+    "sheetChangedOne": "{{n}} existing cell changed",
+    "sheetChangedMany": "{{n}} existing cells changed",
+    "sheetKept": "Some steps were left out because of merged cells",
+    "sheetErrors": "Cells with errors: {{list}}",
     "form": "Apply to form",
     "activity": "Apply to activity form",
     "editor": "Apply to editor",
@@ -910,6 +953,7 @@
     "archive": "Record draft",
     "document": "Document draft",
     "deck": "Slides",
+    "sheet": "Sheet",
     "document-review": "Document review",
     "form-response": "Response draft",
     "activity": "Activity draft",
@@ -922,6 +966,7 @@
     "archive": "Record draft is ready. If the settings look right, press “{{label}}”.",
     "document": "Document draft is ready. If the settings look right, press “{{label}}”.",
     "deck": "I'll make the slides. If the settings look right, press “{{label}}”.",
+    "sheet": "I'll add it to the sheet. If the settings look right, press “{{label}}”.",
     "document-review": "Document review is ready. If the settings look right, press “{{label}}”.",
     "form-response": "Response draft is ready. If the settings look right, press “{{label}}”.",
     "activity": "Activity draft is ready. If the settings look right, press “{{label}}”.",
@@ -1084,6 +1129,7 @@
     "syllabusPage": "Drafts can be written on the syllabus write/edit screen.",
     "documentPage": "Drafts can be written on the document write/edit screen.",
     "deckPage": "Open “Slides” in the post editor to make slides.",
+    "sheetPage": "Open a sheet in the editor first.",
     "noBodyToRefine": "There is no text to refine. Write in the editor or enter a request.",
     "reviewPage": "Reviews can be run on the Documents or board document screen.",
     "noDocToReview": "There is no document to review. Choose a student and form, then try again.",
@@ -1217,7 +1263,8 @@
       "writingForm": "AI is writing the form draft...",
       "writingGrades": "AI is writing the grading draft...",
       "checkingQuizAnswers": "Checking that every quiz question has an answer...",
-      "writingDeck": "AI is writing the slides..."
+      "writingDeck": "AI is writing the slides...",
+      "writingSheet": "AI is writing the sheet..."
     },
     "summary": {
       "cardReady": "confirmation card ready",
@@ -1966,7 +2013,8 @@
         "search": "Search",
         "assessment_grade": "Grading",
         "agent": "Agent",
-        "deck_draft": "Slides"
+        "deck_draft": "Slides",
+        "sheet_draft": "Sheet"
       },
       "libKind": {
         "instruction": "Guideline",
@@ -2512,7 +2560,8 @@
       "fillNew": "Filling in the new fields",
       "quizCheck": "Checking the quiz answers",
       "deckWrite": "Writing the slides",
-      "deckDesign": "Designing slide {{page}} of {{total}}"
+      "deckDesign": "Designing slide {{page}} of {{total}}",
+      "sheetWrite": "Planning the sheet"
     },
     "photos": "Looking at {{n}} attached photos...",
     "photosOne": "Looking at {{n}} attached photo...",
@@ -2522,6 +2571,7 @@
     "senderNone": "Student evaluation status · {{name}}: not on my course rosters",
     "redo": "Redoing: {{title}}…",
     "deckPictures": "Finding pictures...",
-    "deckDesign": "Designing the slides... ({{done}}/{{total}})"
+    "deckDesign": "Designing the slides... ({{done}}/{{total}})",
+    "sheetRepair": "Fixing the formulas..."
   }
 }

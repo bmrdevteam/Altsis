@@ -76,6 +76,7 @@ const AI_FEATURES = [
   "form-ai-chat",
   "form_draft",
   "deck_draft",
+  "sheet_draft",
   "form_response_draft",
   "syllabus_draft",
   "syllabus_review",
