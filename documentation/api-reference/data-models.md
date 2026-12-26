@@ -75,7 +75,8 @@ Altsis 학교 정보 시스템의 MongoDB 스키마(Mongoose) 전체 명세입�
 | `aiProvider` | `String` | X | `"gemini"` | AI 제공자 (`openai` / `anthropic` / `gemini`) |
 | `aiApiKey` | `String` | X | - | 선택한 제공자의 API 키. **API 응답에서 제외** (`select: false`) |
 | `aiModel` | `String` | X | `"gemini-3.6-flash"` | 사용 AI 모델명 |
-| `aiUpperModel` | `String` | X | - | 고급 모델명. 없으면 첫 후보, `none`이면 쓰지 않음 |
+| `aiImageProvider` | `String` | X | - | 그림을 만드는 AI(`gemini`·`openai`·`none`). 없으면 글 AI를 따름 |
+| `aiImageApiKey` | `String` | X | - | 그림용 키. 감싸서 저장하고 API로 조회할 수 없음 |
 | `aiUsageLimits` | `Object` | X | `{ enabled: false, dailyUserAlts: 0 }` | 사용자별 하루 Alt 한도(학교 시간 0시에 다시 채움) |
 | `aiUsageLimits.enabled` | `Boolean` | X | `false` | 한도 적용 여부 |
 | `aiUsageLimits.dailyUserAlts` | `Number` | X | `0` | 역할별 값 가운데 가장 큰 것. `roles`가 없으면 모든 사용자의 한도 |

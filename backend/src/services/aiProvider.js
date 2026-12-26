@@ -15,7 +15,7 @@
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
 import { withCallCost } from "../utils/aiCost.js";
 import { withAnthropicCache } from "./anthropicCache.js";
-import { anthropicBetaHeaders, anthropicBodyWithoutThinking, anthropicThinks, packThinking, thinkingOf, withAnthropicThinking } from "./anthropicThinking.js";
+import { anthropicBetaHeaders, anthropicBodyWithoutThinking, anthropicThinks, anthropicTimeoutMs, packThinking, thinkingOf, withAnthropicThinking } from "./anthropicThinking.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
 import { openaiResponsesGenerate } from "./openaiResponses.js";
 import { openaiContentText, openaiToolCallsFromMessage, parseToolArguments } from "./openaiReply.js";
@@ -808,7 +808,7 @@ const anthropicGenerate = async ({
 }) => {
   const response = await anthropicPostMessages(
     apiKey,
-    anthropicBuildBody({ model, systemInstruction, messages, temperature, maxTokens, tools, toolChoice })
+    anthropicBuildBody({ model, systemInstruction, messages, temperature, maxTokens, tools, toolChoice }), anthropicTimeoutMs(model)
   );
 
   const data = await response.json();
