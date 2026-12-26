@@ -7,7 +7,7 @@
 import { mapSlotFillsToValues, resolveDocResponseSlots } from "../../../services/formResponseSlots.js";
 import { findPerson } from "../../../services/formResponsePeople.js";
 import { respondentFields } from "./responseAnswers.js";
-import { findGroup, nameOf, pickSteps, stepAt } from "./formalPeople.js";
+import { findGroup, groupsOf, nameOf, pickSteps, stepAt } from "./formalPeople.js";
 
 const squash = (text) => String(text || "").replace(/\s+/g, "");
 
@@ -25,6 +25,14 @@ const takePeople = (form, entries, steps) => {
   return { document, people };
 };
 
+/** 넘긴 결재자가 모두 한 묶음의 사람이고, 사용자는 그 이름들이 아니라 묶음 이름을 말했으면 그 묶음 이름. */
+const groupOfApprovers = (form, approvers = [], { heard, candidates }) => {
+  const people = approvers.map((one) => findPerson(candidates, one.person));
+  if (!heard || !people.length || people.some((one) => !one || heard.includes(squash(nameOf(one))))) return "";
+  const inside = (group) => people.every((one) => group.members.some((member) => String(member.user?.userId) === String(one.userId)));
+  return groupsOf(form, "approver").find((group) => heard.includes(squash(group.title)) && inside(group))?.title || "";
+};
+
 /**
  * @param {object} form
  * @param {object} data 도구 입력
@@ -37,10 +45,13 @@ export const settlePeople = (form, data, { said, candidates, last = null, before
   if (!field) return { data };
   const heard = squash(said);
   const picks = pickSteps(field);
-  let group = data.approvalGroup ? findGroup(form, "approver", data.approvalGroup) : null;
+  // 묶음 이름을 말했는데 그 묶음의 사람들을 하나씩 넘겼으면 묶음으로 본다(말하지 않은 결재자로 되물었다, forms tf-circulation).
+  const spelledOut = data.approvalGroup ? "" : groupOfApprovers(form, data.approvers, { heard, candidates });
+  const groupName = data.approvalGroup || spelledOut;
+  let group = groupName ? findGroup(form, "approver", groupName) : null;
   const keepGroup = !heard || !group || heard.includes(squash(group.title)) || squash(before?.approvalGroup) === squash(group.title);
   const { document, people } = takePeople(form, data.document || [], group && keepGroup ? group.members : picks);
-  const approvers = [...(data.approvers || [])];
+  const approvers = spelledOut ? [] : [...(data.approvers || [])];
   const has = (step) => approvers.some((one, i) => (one.step ? stepAt(picks, one.step) : picks[i]) === step);
   const put = (one) => {
     const step = stepAt(picks, one.step);
@@ -57,7 +68,7 @@ export const settlePeople = (form, data, { said, candidates, last = null, before
     }
     group = null;
   }
-  const known = new Set([...(last || []).map((step) => step.approver?.userId), ...(before?.approvers || []).map((one) => findPerson(candidates, one.person)?.userId)].filter(Boolean).map(String));
+  const known = new Set([...(group ? group.members.map((member) => member.user?.userId) : []), ...(last || []).map((step) => step.approver?.userId), ...(before?.approvers || []).map((one) => findPerson(candidates, one.person)?.userId)].filter(Boolean).map(String));
   const unsaid = !heard ? [] : approvers.filter((one) => {
     const person = findPerson(candidates, one.person);
     return person && !known.has(String(person.userId)) && !heard.includes(squash(nameOf(person))) && !heard.includes(squash(person.userId));
@@ -65,5 +76,5 @@ export const settlePeople = (form, data, { said, candidates, last = null, before
   if (unsaid.length) {
     return { error: `사용자가 말하지 않은 결재자입니다: ${unsaid.map((one) => `${one.step ? `${one.step} ` : ""}${one.person}`).join(", ")}. 결재자는 대신 정하지 말고 단계(${picks.map((step) => step.label).join(", ")})마다 누구로 할지 ask_user로 한 번에 물으세요(내용은 준비됐다고 알리세요).` };
   }
-  return { data: { ...data, document, approvers: approvers.length ? approvers : undefined, approvalGroup: keepGroup ? data.approvalGroup : undefined } };
+  return { data: { ...data, document, approvers: approvers.length ? approvers : undefined, approvalGroup: keepGroup && groupName ? groupName : undefined } };
 };

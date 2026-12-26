@@ -134,4 +134,26 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
     expect(body).toMatchObject({ long: true });
     expect(cardDetails([out.card])[0].fields.find((field) => field.label === "본문").value).toMatch(/\n[\s\S]*끝\.$/);
   });
+
+  test("묶음 이름을 말하면 모델이 사람들을 하나씩 넘겨도 묻지 않고 그 묶음을 쓴다", async () => {
+    const asked = say("결재선은 고등 교무부 묶음으로 하고 고등(회람) 묶음에 회람해 줘");
+    for (const given of [{ approvers: line }, { approvers: line, approvalGroup: "고등 교무부" }]) {
+      const out = await submitFormResponse.propose(asked, { ...filled, ...given, circulation: ["고등(회람)"] });
+      expect([out.error, lineOf(out), out.input.approvalGroup]).toEqual([undefined, "부장 이바다 → 교감 정나무", "고등 교무부"]);
+    }
+  });
+
+  test("「null」 묶음은 없는 것으로 본다", async () => {
+    const out = await submitFormResponse.propose(say("부장 이바다 교감 정나무"), { ...filled, approvers: line, approvalGroup: "null" });
+    expect(out.error).toBeUndefined();
+  });
+
+  test("같은 기안을 다시 부르면 같은 대상이라 앞 카드를 바꾼다(두 번 제출되지 않는다)", async () => {
+    const turn = say("부장 이바다 교감 정나무");
+    const first = await submitFormResponse.propose(turn, { ...filled, approvers: line });
+    const again = await submitFormResponse.propose(turn, { ...filled, document: [filled.document[0], { slot: "본문", value: `귀 기관의 무궁한 발전을 기원합니다.\n${BODY}` }], approvers: line });
+    expect(first.target).toBeTruthy();
+    expect(again.target).toBe(first.target);
+    expect(first.followUp).toContain("바로 제출");
+  });
 });

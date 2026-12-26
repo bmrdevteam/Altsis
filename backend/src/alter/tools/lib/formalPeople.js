@@ -10,7 +10,7 @@ import { getApprovalLineSteps, getCirculationConfig } from "../../../utils/appro
 const squash = (text) => String(text || "").replace(/[\s「」]/g, "");
 export const nameOf = (one) => String(one?.userName || one?.userId || "").trim();
 const approverOf = (one) => ({ user: one.user, userId: String(one.userId), userName: nameOf(one) });
-const groupsOf = (form, kind) => (form.approvalGroups || []).filter((group) => (group.kind === "both" || group.kind === kind) && group.members?.length);
+export const groupsOf = (form, kind) => (form.approvalGroups || []).filter((group) => (group.kind === "both" || group.kind === kind) && group.members?.length);
 export const findGroup = (form, kind, name) => groupsOf(form, kind).find((group) => squash(group.title) === squash(name));
 
 /** 단계 이름으로 단계 찾기: 번호, 이름, 「교감/연구소장」의 한쪽. */
