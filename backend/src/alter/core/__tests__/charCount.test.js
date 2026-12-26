@@ -18,3 +18,10 @@ describe("말한 글자 수를 다시 센다(#2980)", () => {
     expect(fixCharCounts(`- 공백 포함 18자\n\n${lines.join("\n")}\n\n1. 다른 목록\n2. 또 하나`)).toContain("공백 포함 18자");
   });
 });
+
+it("이름표 아래 글의 어림수(약 N자)를 다시 센다", () => {
+  const body = "가".repeat(191);
+  expect(fixCharCounts(`**가온** (약 250자)\n${body}`)).toBe(`**가온** (약 190자)\n${body}`);
+  expect(fixCharCounts(`**가온** (약 200자)\n\n${body}`)).toContain("(약 200자)");
+  expect(fixCharCounts("**가온** (약 250자)\n\n1. 목록")).toContain("(약 250자)");
+});

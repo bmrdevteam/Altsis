@@ -24,7 +24,7 @@ describe("문서 종류별 계약", () => {
     const minutes = contractFor({ title: "회의록" });
     expect(missingParts(minutes, "일시: 12월 15일\n장소: 3층 회의실\n참석: 5명\n결정: 수행평가 40%")).toEqual([
       "할 일 표(할 일 | 담당 | 기한)",
-      "다음 회의",
+      "다음 회의(일시와, 메모에 남은 안건만)",
     ]);
     const table = "| 할 일 | 담당 | 기한 |\n|---|---|---|\n| 계획 제출 | 김교사 | 12/18 |";
     expect(missingParts(minutes, `일시 장소 참석 결정 다음 회의\n${table}`)).toEqual([]);
