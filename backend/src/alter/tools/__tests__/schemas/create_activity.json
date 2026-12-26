@@ -124,6 +124,40 @@
     "shareResponses": {
       "type": "boolean"
     },
+    "slots": {
+      "description": "예약·사전 등록·선착순·정원 신청의 자리. 차면 닫힘",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "times": {
+          "minItems": 1,
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "description": "예: 1월 21일(목) 14:00~14:20. 정원만 있으면 「참가」"
+        },
+        "seats": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600,
+          "description": "때마다 정원"
+        }
+      },
+      "required": [
+        "label",
+        "times",
+        "seats"
+      ],
+      "additionalProperties": false
+    },
     "publish": {
       "type": "boolean"
     },

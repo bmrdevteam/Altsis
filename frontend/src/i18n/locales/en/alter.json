@@ -318,7 +318,8 @@
       "circulation": "Circulation",
       "template": "Template",
       "blanks": "Blanks",
-      "fields": "Questions"
+      "fields": "Questions",
+      "bookingSlots": "Booking slots"
     },
     "title": {
       "confirmCourse": "Approve course",
@@ -1347,7 +1348,8 @@
       "skillItemsLink": "Link: {{titles}}",
       "skillItemsUnlink": "Unlink: {{titles}}",
       "noLinkedItems": "No linked items",
-      "libraryPromote": "Teacher-shared → Official school item"
+      "libraryPromote": "Teacher-shared → Official school item",
+      "bookingSlots": "Times: {{times}} × seats: {{seats}}, {{n}} in total (closes when full)"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1606,7 +1608,8 @@
       "templateNumbers": "These numbers were not in the conversation: {{numbers}}. Please check them.",
       "templatePeopleMissing": "People in the template (such as approvers) whose accounts no longer exist are left blank: {{n}}.",
       "templateNoPeriod": "With no start and due date, the per-weekday setting is turned off.",
-      "formalNumbers": "Numbers not mentioned in the conversation: {{list}}. Check that they are right."
+      "formalNumbers": "Numbers not mentioned in the conversation: {{list}}. Check that they are right.",
+      "formalDropped": "This group leaves out the form's fixed approvers: {{list}}."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",

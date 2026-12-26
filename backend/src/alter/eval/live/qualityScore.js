@@ -153,6 +153,8 @@ export const checkCase = (testCase, run = {}) => {
     const m = toMatcher(spec);
     if (m.test(said)) reasons.push(`들어가면 안 되는 말: ${m.label}`);
   }
+  // 카드에만 남으면 안 되는 값: 답은 「20세트 → 18세트」처럼 앞 값을 말할 수 있다.
+  for (const spec of e.cardExcludes || []) if (toMatcher(spec).test(cardTextOf(done))) reasons.push(`카드에 들어가면 안 되는 말: ${toMatcher(spec).label}`);
   const body = String(done.draft?.content || "");
   for (const word of e.draftSections || []) {
     if (!body.includes(word)) reasons.push(`초안에 빠진 항목: ${word}`);

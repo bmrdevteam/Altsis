@@ -11,6 +11,7 @@ import { z } from "zod";
 import { normalizeActivityDraft } from "../../../services/aiSkills.js";
 import { parseSeoulDateTime } from "./settingsCatalog.js";
 import { wallLabel } from "./wallTime.js";
+import { markSlotField, slotsIssue, slotsSchema, slotsText, withSlotQuestion } from "./activitySlots.js";
 import { quoteWith } from "../../core/particle.js";
 import { saidField, say, sayAs, sayField, sayWord } from "../../core/say.js";
 import { clipWords } from "../../core/text.js";
@@ -142,6 +143,7 @@ export const activitySpecShape = {
   allowResubmit: z.boolean().optional(),
   allowMultipleResponses: z.boolean().optional(),
   shareResponses: z.boolean().optional(),
+  slots: slotsSchema,
 };
 
 const at = (index) => `${index + 1}번 문항`;
@@ -188,6 +190,8 @@ export const specIssue = (spec) => {
   if (quiz && !spec.questions.some((q) => GRADABLE_TYPES.has(q.type))) {
     return "퀴즈인데 자동 채점할 수 있는 문항(radio·select·multiSelect·number)이 없습니다. 고르는 문항으로 만들거나 kind를 general로 바꾸세요.";
   }
+  const slots = slotsIssue(spec.slots);
+  if (slots) return slots;
   if (spec.openAt && spec.closeAt) {
     const open = parseSeoulDateTime(spec.openAt, "start");
     const close = parseSeoulDateTime(spec.closeAt, "end");
@@ -209,7 +213,8 @@ const quizPoints = (spec, q) => {
 };
 
 /** 명세 → 활동 저장 API 본문(제목·설명·문항·설정·루브릭). 비공개 초안으로 만든다. */
-export const activityBody = (spec, zone) => {
+export const activityBody = (asked, zone) => {
+  const spec = withSlotQuestion(asked);
   const draft = normalizeActivityDraft(
     {
       title: spec.title,
@@ -244,7 +249,7 @@ export const activityBody = (spec, zone) => {
   return {
     title: draft.title,
     description: draft.description,
-    fields: draft.fields,
+    fields: markSlotField(draft.fields, spec.slots),
     settings,
     rubrics: draft.rubrics,
     isDraft: true,
@@ -310,6 +315,7 @@ export const activityCardTable = ({ boardName, spec, body, publish = false, at: 
     sayField("종류", sayWord(`say.word.kind.${spec.kind || "general"}`)),
     { label: "제목", value: body.title },
     sayField("공개·기간", period),
+    ...(spec.slots ? [sayField("예약 자리", slotsText(spec.slots))] : []),
   ];
   const asked = questionLines(spec, body);
   const room = CARD_ROWS - head.length;
@@ -323,7 +329,7 @@ export const activityCardTable = ({ boardName, spec, body, publish = false, at: 
 const questionLines = (spec, body) => {
   // 필수·선택은 명세에 적힌 것만 표기한다(#1787: 저장은 되는데 만들기 카드에만 없었다). 말하지 않은 문항은 표기 없음.
   // 저장 본문은 빈 문항을 걸러 낼 수 있어 번호가 아닌 라벨로 명세 문항을 찾는다.
-  const stated = new Map((spec.questions || []).map((q) => [String(q.label ?? "").trim(), q.required]));
+  const stated = new Map((withSlotQuestion(spec).questions || []).map((q) => [String(q.label ?? "").trim(), q.required]));
   return formQuestions(body.fields).map((field) => {
     const required = stated.get(String(field.label ?? "").trim());
     const options = Array.isArray(field.options) && field.options.length ? ` · 보기: ${field.options.map(optionText).join(" / ")}` : "";

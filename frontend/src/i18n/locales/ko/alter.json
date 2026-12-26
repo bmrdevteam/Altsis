@@ -318,7 +318,8 @@
       "circulation": "회람",
       "template": "템플릿",
       "blanks": "빈칸",
-      "fields": "문항"
+      "fields": "문항",
+      "bookingSlots": "예약 자리"
     },
     "title": {
       "confirmCourse": "수업 승인",
@@ -1347,7 +1348,8 @@
       "skillItemsLink": "{{titles}} 연결합니다",
       "skillItemsUnlink": "{{titles}} 연결에서 뺍니다",
       "noLinkedItems": "연결 항목 없음",
-      "libraryPromote": "교사 공유 → 학교 공식"
+      "libraryPromote": "교사 공유 → 학교 공식",
+      "bookingSlots": "때 {{times}}개 × {{seats}}자리, 모두 {{n}}자리(차면 닫힘)"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
@@ -1606,7 +1608,8 @@
       "templateNumbers": "대화에 없던 숫자가 들어 있습니다: {{numbers}}. 맞는지 확인해 주세요.",
       "templatePeopleMissing": "템플릿에 있던 결재자·대상 중 {{n}}명은 지금 없는 계정이라 비워 둡니다.",
       "templateNoPeriod": "시작·마감이 없어 요일별 받기 설정은 꺼집니다.",
-      "formalNumbers": "대화에 없던 숫자: {{list}}. 맞는지 확인하세요."
+      "formalNumbers": "대화에 없던 숫자: {{list}}. 맞는지 확인하세요.",
+      "formalDropped": "이 묶음을 쓰면 양식의 고정 결재자가 빠집니다: {{list}}."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",

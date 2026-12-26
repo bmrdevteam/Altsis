@@ -2651,6 +2651,21 @@
   }
 }
 
+.confirmDetailLongLabel {
+  font-weight: 500;
+  color: var(--accent-3);
+}
+
+.confirmDetailLong {
+  max-height: 360px;
+  margin: 4px 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--border-default-color);
+  border-radius: 6px;
+  white-space: normal;
+}
+
 .confirmDetailBefore {
   color: var(--accent-3);
 }

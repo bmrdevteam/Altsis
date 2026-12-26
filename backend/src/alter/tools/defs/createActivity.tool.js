@@ -20,6 +20,7 @@ import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
 import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, kindSaid, requiredSaid, requiredNote, specIssue } from "../lib/activitySpec.js";
+import { openSlots } from "../lib/activitySlots.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
 import { wordsAbout } from "../../core/quotedName.js";
@@ -175,8 +176,9 @@ const createActivity = defineTool({
     });
     const formId = String(saved?.form?._id || "");
     const asked = countFormQuestions(body.fields);
+    const slotLine = !data.slots ? "" : (await openSlots(ctx, saved?.form, data.slots)) ? ` 예약 자리 ${data.slots.times.length * data.slots.seats}개도 만들었습니다.` : " 예약 자리는 만들지 못했습니다. 활동의 응답 표에서 「조합 생성」으로 자리를 만들어야 신청을 받을 수 있습니다.";
     return {
-      summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}${quoteWith(body.title, "을/를")} ${data.publish ? `만들고 공개했습니다(문항 ${asked}개). 보드 구성원이 응답할 수 있습니다.` : `비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`}`,
+      summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}${quoteWith(body.title, "을/를")} ${data.publish ? `만들고 공개했습니다(문항 ${asked}개). 보드 구성원이 응답할 수 있습니다.` : `비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`}${slotLine}`,
       ...(formId ? { links: [{ kind: "page", title: openTitle(body.title), path: editPath(boardId, formId) }] } : {}),
       ...(formId ? { expect: { id: formId, title: body.title, fieldCount: body.fields.length, ...(data.publish ? { isDraft: false } : {}) } } : {}),
       refresh: "boards",

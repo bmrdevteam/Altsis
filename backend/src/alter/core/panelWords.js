@@ -20,6 +20,7 @@ export const PANEL_WORDS = {
     skipped: { ko: "건너뜀", en: "Skipped" },
     editWhere: { ko: "고칠 곳", en: "Where to edit" },
     visibility: { ko: "공개", en: "Visibility" },
+    bookingSlots: { ko: "예약 자리", en: "Booking slots" },
     visibilityPeriod: { ko: "공개·기간", en: "Visibility · Period" },
     subject: { ko: "교과목", en: "Subject" },
     kind: { ko: "구분", en: "Kind" },
