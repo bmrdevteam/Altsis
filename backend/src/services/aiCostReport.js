@@ -3,6 +3,7 @@
  * 원가를 적기 전 기록은 토큰 합으로 환산하고 「추정」으로 따로 센다. 단가를 모르는 모델은 금액에 넣지 않고 따로 알린다.
  * 읽기만 한다. Alt·한도·CTRL 사용량은 여기서 바뀌지 않는다.
  */
+import { LOGGED_ALT_TOKENS } from "../constants/aiAltRates.js";
 import { AI_PRICE_VERSION } from "../constants/aiPrices.js";
 import { IMAGE_FEATURE, WEB_SEARCH_FEATURE } from "../constants/aiUsageFeatures.js";
 import { costPartsOf, totalOfParts } from "../utils/aiCost.js";
@@ -59,6 +60,7 @@ export const costPipeline = ({ from, to }) => [
       candidatesTokens: sum("candidatesTokens"),
       thoughtsTokens: sum("thoughtsTokens"),
       totalTokens: sum("totalTokens"),
+      altTokens: { $sum: LOGGED_ALT_TOKENS },
       cachedTokens: sum("cachedTokens"),
       cacheWriteTokens: sum("cacheWriteTokens"),
       searchCount: sum("searchCount"),
@@ -88,6 +90,7 @@ const amountsOf = (row) => {
   const amounts = {
     calls: row.calls,
     totalTokens: row.totalTokens,
+    altTokens: row.altTokens ?? row.totalTokens,
     noUsageCalls: row.noUsageCalls,
     measuredUsd: 0,
     estimatedUsd: 0,
@@ -105,16 +108,16 @@ const amountsOf = (row) => {
       ...Object.fromEntries(Object.entries(estimated).map(([part, usd]) => [part + "Usd", usd])),
     };
   }
-  return { ...amounts, unpricedCalls: row.calls - row.noUsageCalls, unpricedTokens: row.totalTokens };
+  return { ...amounts, unpricedCalls: row.calls - row.noUsageCalls, unpricedTokens: amounts.altTokens };
 };
 
-const AMOUNT_KEYS = ["calls", "totalTokens", "noUsageCalls", "measuredUsd", "estimatedUsd", "unpricedCalls", "unpricedTokens", ...PART_KEYS];
+const AMOUNT_KEYS = ["calls", "totalTokens", "altTokens", "noUsageCalls", "measuredUsd", "estimatedUsd", "unpricedCalls", "unpricedTokens", ...PART_KEYS];
 const emptyAmounts = () => Object.fromEntries(AMOUNT_KEYS.map((key) => [key, 0]));
 
 const withTotals = (row) => ({
   ...row,
   costUsd: row.measuredUsd + row.estimatedUsd,
-  totalAlts: tokensToAlts(row.totalTokens),
+  totalAlts: tokensToAlts(row.altTokens),
 });
 
 const collect = (entries, keyOf, headOf) => {

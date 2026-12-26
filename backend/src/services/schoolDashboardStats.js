@@ -6,7 +6,7 @@
 import { logger } from "../log/logger.js";
 import { AIUsageLog, Registration, RequestStat, Season, Syllabus } from "../models/index.js";
 import { sumAcademyStorageBytes } from "./academyStorage.js";
-import { TOKENS_PER_ALT } from "./aiUsageQuota.js";
+import { LOGGED_ALT_TOKENS, loggedAltTokens, TOKENS_PER_ALT } from "../constants/aiAltRates.js";
 import {
   aggregateAiDaily,
   aggregateAiPeriodDetails,
@@ -168,6 +168,7 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
     total: {
       requests: 0,
       totalTokens: 0,
+      altTokens: 0,
       promptTokens: 0,
       candidatesTokens: 0,
       thoughtsTokens: 0,
@@ -186,17 +187,17 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
     const recentLogs = await AIUsageLog(academyId)
       .find({ createdAt: { $gte: windowStart } })
       .select(
-        "user userId userName feature model provider totalTokens promptTokens candidatesTokens thoughtsTokens createdAt"
+        "user userId userName feature model provider totalTokens altTokens promptTokens candidatesTokens thoughtsTokens createdAt"
       )
       .lean();
 
     const currentDailyMap = {};
     for (const key of currentDates) {
-      currentDailyMap[key] = { date: key, requests: 0, totalTokens: 0 };
+      currentDailyMap[key] = { date: key, requests: 0, totalTokens: 0, altTokens: 0 };
     }
     const previousDailyMap = {};
     for (const key of previousDates) {
-      previousDailyMap[key] = { date: key, requests: 0, totalTokens: 0 };
+      previousDailyMap[key] = { date: key, requests: 0, totalTokens: 0, altTokens: 0 };
     }
 
     const periodLogs = [];
@@ -205,10 +206,12 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
       if (currentDailyMap[key]) {
         currentDailyMap[key].requests++;
         currentDailyMap[key].totalTokens += log.totalTokens || 0;
+        currentDailyMap[key].altTokens += loggedAltTokens(log);
         periodLogs.push(log);
       } else if (previousDailyMap[key]) {
         previousDailyMap[key].requests++;
         previousDailyMap[key].totalTokens += log.totalTokens || 0;
+        previousDailyMap[key].altTokens += loggedAltTokens(log);
       }
     }
 
@@ -229,6 +232,7 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
         $group: {
           _id: null,
           totalTokens: { $sum: "$totalTokens" },
+          altTokens: { $sum: LOGGED_ALT_TOKENS },
           promptTokens: { $sum: "$promptTokens" },
           candidatesTokens: { $sum: "$candidatesTokens" },
           thoughtsTokens: { $sum: "$thoughtsTokens" },
@@ -239,6 +243,7 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
     aiUsage.total = {
       requests: totalCount,
       totalTokens: totalAgg[0]?.totalTokens || 0,
+      altTokens: totalAgg[0]?.altTokens || 0,
       promptTokens: totalAgg[0]?.promptTokens || 0,
       candidatesTokens: totalAgg[0]?.candidatesTokens || 0,
       thoughtsTokens: totalAgg[0]?.thoughtsTokens || 0,

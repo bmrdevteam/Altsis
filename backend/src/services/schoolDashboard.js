@@ -1,6 +1,7 @@
 /**
  * School dashboard helpers — period ranges, deltas, query parsing.
  */
+import { loggedAltTokens } from "../constants/aiAltRates.js";
 import { tokensToAlts, TOKENS_PER_ALT } from "./aiUsageQuota.js";
 
 const ALLOWED_PERIODS = new Set([7, 14, 30]);
@@ -117,6 +118,7 @@ export const aggregateAiDaily = (daily) => {
   return {
     requests: daily.reduce((s, d) => s + (d.requests || 0), 0),
     totalTokens: daily.reduce((s, d) => s + (d.totalTokens || 0), 0),
+    altTokens: daily.reduce((s, d) => s + loggedAltTokens(d), 0),
   };
 };
 
@@ -140,17 +142,18 @@ export const buildFieldDeltas = (current, previous) => {
 
 /**
  * Aggregate period AI logs into top users and feature breakdown (Alt units).
- * @param {Array<{ userId?: string, userName?: string, feature?: string, totalTokens?: number }>} logs
+ * @param {Array<{ userId?: string, userName?: string, feature?: string, totalTokens?: number, altTokens?: number }>} logs
  * @param {number} [topN=10]
  */
 export const aggregateAiPeriodDetails = (logs = [], topN = 10) => {
   const byUser = new Map();
   const byFeature = new Map();
-  let totalTokens = 0;
+  let altTokens = 0;
 
   for (const log of logs) {
     const tokens = log.totalTokens || 0;
-    totalTokens += tokens;
+    const alt = loggedAltTokens(log);
+    altTokens += alt;
 
     const uid = log.userId || String(log.user || "unknown");
     const existingUser = byUser.get(uid) || {
@@ -158,9 +161,11 @@ export const aggregateAiPeriodDetails = (logs = [], topN = 10) => {
       userName: log.userName || uid,
       requests: 0,
       totalTokens: 0,
+      altTokens: 0,
     };
     existingUser.requests += 1;
     existingUser.totalTokens += tokens;
+    existingUser.altTokens += alt;
     if (log.userName) existingUser.userName = log.userName;
     byUser.set(uid, existingUser);
 
@@ -169,31 +174,33 @@ export const aggregateAiPeriodDetails = (logs = [], topN = 10) => {
       feature,
       requests: 0,
       totalTokens: 0,
+      altTokens: 0,
     };
     existingFeature.requests += 1;
     existingFeature.totalTokens += tokens;
+    existingFeature.altTokens += alt;
     byFeature.set(feature, existingFeature);
   }
 
   const withAlts = (row) => ({
     ...row,
-    totalAlts: tokensToAlts(row.totalTokens),
+    totalAlts: tokensToAlts(row.altTokens),
   });
 
   const topUsers = [...byUser.values()]
     .map(withAlts)
     .sort(
       (a, b) =>
-        b.totalTokens - a.totalTokens || b.requests - a.requests
+        b.altTokens - a.altTokens || b.requests - a.requests
     )
     .slice(0, topN);
 
   const byFeatureList = [...byFeature.values()]
     .map((row) => ({ ...withAlts(row), label: aiFeatureLabel(row.feature) })) // 화면 말은 서버 표 하나로(#2572)
-    .sort((a, b) => b.totalTokens - a.totalTokens);
+    .sort((a, b) => b.altTokens - a.altTokens);
 
   return {
-    totalAlts: tokensToAlts(totalTokens),
+    totalAlts: tokensToAlts(altTokens),
     tokensPerAlt: TOKENS_PER_ALT,
     topUsers,
     byFeature: byFeatureList,

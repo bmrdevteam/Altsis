@@ -43,7 +43,7 @@ import { installAcademySecretHooks } from "./academySecrets.js";
  * @prop {string} aiApiKey - AI API 키; API를 통해 조회할 수 없다
  * @prop {string} aiProvider="gemini" - AI 제공자; openai | anthropic | gemini(테스트용)
  * @prop {"platform"|"academy"} [aiKeySource] - AI 키 출처. 없으면 자체 키가 있으면 academy, 아니면 platform
- * @prop {Object} [aiUsageLimits] - 사용자별 AI 일일 Alt 한도 (1 Alt = 10,000 토큰)
+ * @prop {Object} [aiUsageLimits] - 사용자별 AI 일일 Alt 한도 (역할별, 필요한 사람은 따로)
  * @prop {Object} [plans] - ALT/SHIFT/CTRL 플랜 한도
  *
  */
@@ -79,7 +79,7 @@ const academyPlanCtrlSchema = mongoose.Schema(
     usedTokens: { type: Number, default: 0 },
     /** Asia/Seoul YYYY-MM. 없으면 다음 저장 때 이번 달로 기록 */
     usageMonth: { type: String, default: null },
-    /** 월 1억 토큰당 요금(원). 기본 10,000 */
+    /** 월 1억 토큰(10,000 Alt)당 요금(원). 값이 없는 기존 아카데미는 10,000, 새 아카데미는 만들 때 15,000(constants/newAcademyPlans.js) */
     unitPrice: { type: Number, default: 10_000 },
   },
   { _id: false }
@@ -123,10 +123,25 @@ const emailNotifyTypesSchema = mongoose.Schema(
 const aiUsageLimitsSchema = mongoose.Schema(
   {
     enabled: { type: Boolean, default: false },
-    /** 1인당 일(UTC) Alt 한도. 1 Alt = 10,000 토큰 */
+    /** 역할별 값을 두기 전의 1인당 하루 Alt. 지금은 역할별 값 가운데 가장 큰 것 */
     dailyUserAlts: { type: Number, default: 0 },
     /** @deprecated use dailyUserAlts */
     monthlyUserTokens: { type: Number, default: 0 },
+    /** 역할별 1인당 하루 Alt. 없으면 dailyUserAlts를 모든 역할에 쓴다 */
+    roles: {
+      type: mongoose.Schema({ manager: Number, teacher: Number, student: Number }, { _id: false }),
+      default: undefined,
+    },
+    /** 역할과 다르게 정한 사람 */
+    users: {
+      type: [
+        mongoose.Schema(
+          { user: mongoose.Types.ObjectId, userId: String, userName: String, dailyAlts: Number },
+          { _id: false }
+        ),
+      ],
+      default: undefined,
+    },
   },
   { _id: false }
 );

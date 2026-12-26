@@ -1,18 +1,21 @@
 /**
  * AI 사용자별 일일 Alt 한도
- * 1 Alt = 10,000 토큰
+ * 기본 모델 10,000 토큰이 1 Alt이고 상위 모델은 배수로 센다(constants/aiAltRates.js).
+ * 여기의 「토큰」은 배수를 곱한 토큰이다. 하루는 학교 시간대의 0시에 시작한다.
  */
 import mongoose from "mongoose";
 import { AI_ERRORS } from "./aiPromptPolicy.js";
 import { ACADEMY_TOKEN_LIMIT } from "../messages/index.js";
 import { normalizePlans, persistCtrlUsageMonth, planError } from "./entitlement.js";
 import { resolveAiKeySource } from "./aiCredentials.js";
+import { dailyAltsFor } from "./aiUsageLimits.js";
+import { LOGGED_ALT_TOKENS, TOKENS_PER_ALT } from "../constants/aiAltRates.js";
+import { addDays, dayKey, schoolTimeZone, startOfDayUtc } from "../utils/schoolTime.js";
+
+export { TOKENS_PER_ALT };
 
 /** 소유자 기본 키를 쓰는데 아카데미 월 토큰 한도가 정해지지 않음(403) */
 export const PLATFORM_KEY_LIMIT_REQUIRED = "PLATFORM_KEY_LIMIT_REQUIRED";
-
-/** 1 Alt = 10,000 tokens */
-export const TOKENS_PER_ALT = 10_000;
 
 /**
  * @param {number} tokens
@@ -45,6 +48,17 @@ export const getDayWindowUTC = (now = new Date()) => {
   return { from, to };
 };
 
+/**
+ * 학교 시간대의 오늘(0시부터 다음 날 0시 전까지). 사용자 일일 Alt 한도가 쓴다.
+ * @param {{ timezone?: string }} [academy]
+ * @param {Date} [now]
+ */
+export const getSchoolDayWindow = (academy, now = new Date()) => {
+  const zone = schoolTimeZone({ academy });
+  const today = dayKey(now, zone);
+  return { from: startOfDayUtc(today, zone), to: startOfDayUtc(addDays(today, 1), zone) };
+};
+
 const toObjectId = (id) => {
   if (id instanceof mongoose.Types.ObjectId) return id;
   if (mongoose.Types.ObjectId.isValid(id)) {
@@ -72,7 +86,7 @@ export const sumUserTokens = async (academyId, userObjectId, from, to) => {
     {
       $group: {
         _id: null,
-        usedTokens: { $sum: "$totalTokens" },
+        usedTokens: { $sum: LOGGED_ALT_TOKENS },
         requests: { $sum: 1 },
       },
     },
@@ -81,25 +95,6 @@ export const sumUserTokens = async (academyId, userObjectId, from, to) => {
     usedTokens: rows[0]?.usedTokens || 0,
     requests: rows[0]?.requests || 0,
   };
-};
-
-/**
- * @param {Object} [limits]
- * @returns {{ enabled: boolean, dailyUserAlts: number }}
- */
-export const normalizeAiUsageLimits = (limits) => {
-  const enabled = !!limits?.enabled;
-  let dailyUserAlts = Number(limits?.dailyUserAlts);
-  if (!Number.isFinite(dailyUserAlts) || dailyUserAlts < 0) {
-    // 레거시 monthlyUserTokens → Alt 환산
-    const legacyTokens = Number(limits?.monthlyUserTokens);
-    dailyUserAlts =
-      Number.isFinite(legacyTokens) && legacyTokens > 0
-        ? legacyTokens / TOKENS_PER_ALT
-        : 0;
-  }
-  dailyUserAlts = Math.round(Math.max(0, dailyUserAlts) * 10000) / 10000;
-  return { enabled, dailyUserAlts };
 };
 
 /**
@@ -130,13 +125,10 @@ export const assertAiUserQuota = async (academyId, user, academy) => {
   await persistCtrlUsageMonth(academy);
   assertPlatformKeyAllowance(academy);
 
-  const limits = normalizeAiUsageLimits(academy?.aiUsageLimits);
-  if (!limits.enabled || limits.dailyUserAlts <= 0) return;
-
-  const limitTokens = altsToTokens(limits.dailyUserAlts);
+  const limitTokens = altsToTokens(await dailyAltsFor(academyId, user, academy));
   if (limitTokens <= 0) return;
 
-  const { from, to } = getDayWindowUTC();
+  const { from, to } = getSchoolDayWindow(academy);
   const { usedTokens } = await sumUserTokens(academyId, user._id, from, to);
   if (usedTokens >= limitTokens) {
     const err = new Error(AI_ERRORS.USAGE_LIMIT_EXCEEDED);
@@ -152,8 +144,8 @@ export const assertAiUserQuota = async (academyId, user, academy) => {
  * @param {Object} academy
  */
 export const getMyAiUsage = async (academyId, user, academy) => {
-  const limits = normalizeAiUsageLimits(academy?.aiUsageLimits);
-  const { from, to } = getDayWindowUTC();
+  const limitAlts = await dailyAltsFor(academyId, user, academy);
+  const { from, to } = getSchoolDayWindow(academy);
   const { usedTokens, requests } = await sumUserTokens(
     academyId,
     user._id,
@@ -161,7 +153,6 @@ export const getMyAiUsage = async (academyId, user, academy) => {
     to
   );
   const usedAlts = tokensToAlts(usedTokens);
-  const limitAlts = limits.enabled ? limits.dailyUserAlts : null;
   const remainingAlts =
     limitAlts != null ? Math.max(0, Math.round((limitAlts - usedAlts) * 1e6) / 1e6) : null;
 
@@ -170,9 +161,10 @@ export const getMyAiUsage = async (academyId, user, academy) => {
     usedTokens,
     usedAlts,
     requests,
-    limitEnabled: limits.enabled,
+    limitEnabled: limitAlts != null,
     limitAlts,
     remainingAlts,
+    resetsAt: to,
     tokensPerAlt: TOKENS_PER_ALT,
     // 하위 호환 (구 클라이언트)
     limitTokens: limitAlts != null ? altsToTokens(limitAlts) : null,
