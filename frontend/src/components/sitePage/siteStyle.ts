@@ -22,6 +22,7 @@ img { max-width: 100%; height: auto; border-radius: 12px; vertical-align: top; }
 .cards > div { padding: 20px; border: 1px solid #d0d7de; border-radius: 12px; }
 .photo { display: grid; place-items: center; height: 280px; border-radius: 12px; background: color-mix(in srgb, var(--site) 14%, #fff); color: var(--site); font-weight: 700; }
 .go { display: inline-block; padding: 11px 22px; border-radius: 9px; background: var(--site); color: #fff; font-weight: 700; text-decoration: none; }
+hr { margin: 24px 0; border: 0; border-top: 1px solid #d0d7de; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px; border-bottom: 1px solid #d0d7de; text-align: left; vertical-align: top; }
 @media (max-width: 640px) {
