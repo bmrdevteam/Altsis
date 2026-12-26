@@ -15,6 +15,8 @@ import { friendlyAlterError, takeSseEvents } from "./sse";
 import { stepLineParts, stepLineText, storedStepViews, toolStepView } from "./stepView";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, storedThinking, type TThinkingStep } from "./ThinkingLine";
 
+jest.mock("components/markdown", () => ({ MarkdownViewer: ({ content }: { content: string }) => <div>{content}</div> }));
+
 /**
  * 서버가 준 한국어 고정 글을 화면에 그리는 자리에서만 바꾸는 규칙(confirmLabels·stepView·setupWords).
  * - 한국어 화면: 서버 글 그대로(사전을 거치지 않는다).

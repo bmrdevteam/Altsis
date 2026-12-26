@@ -3,6 +3,8 @@ import { render } from "@testing-library/react";
 import ClosedCardSummary, { closedCardShowsTable } from "./ClosedCardSummary";
 import type { AlterConfirmationCard } from "./confirmationCard";
 
+jest.mock("components/markdown", () => ({ MarkdownViewer: ({ content }: { content: string }) => <div>{content}</div> }));
+
 /**
  * 취소·만료된 카드에 남는 내용. 한국어 화면은 요약 글 그대로이고, 영어 화면은 요약을 옮기지 못한 카드에 표가 있으면 제목과 표를 보인다.
  */

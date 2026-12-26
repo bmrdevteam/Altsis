@@ -43,7 +43,6 @@
           },
           "value": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 12000
           },
           "field": {
