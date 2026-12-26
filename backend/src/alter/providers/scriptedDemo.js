@@ -9,6 +9,7 @@
  * request would; the tool's own guard and the confirmation card still apply.
  */
 
+import { asksPublicWeb } from "../routing/rules/webAsk.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 
 const USAGE = {
@@ -23,7 +24,6 @@ const IMAGE_PROMPT = "출석 비율 막대 차트";
 
 export const STUDENT_NO_WEB_IMAGE = "학생 대화에서는 웹 검색과 이미지 생성을 쓸 수 없습니다.";
 
-const asksPublicWeb = (text) => /웹|날씨|뉴스/.test(text);
 const asksPicture = (text) => /그림|차트|이미지/.test(text);
 
 const namesOf = (tools) =>
