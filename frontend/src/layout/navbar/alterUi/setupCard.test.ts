@@ -6,6 +6,7 @@ import {
   buildSetupPayload,
   canStartPrep,
   composerAction,
+  followUpSkill,
   resolveServerSetup,
   setupCardIntro,
   startBlockReason,
@@ -414,6 +415,13 @@ describe("composerAction — 입력창 보내기(버튼·Enter)", () => {
         hasResult: true,
       })
     ).toBe("refineResult");
+  });
+
+  it("시트에 넣은 뒤 이어 쓴 말은 시트 스킬이 지금 시트를 고친다", () => {
+    expect(composerAction({ ...gate({ prepKind: "sheet", hasInput: true }), hasResult: true })).toBe("refineResult");
+    expect(followUpSkill("sheet")).toBe("sheet-draft");
+    expect(followUpSkill("document")).toBe("document-draft");
+    expect(followUpSkill("deck")).toBe("chat");
   });
 
   it("결과 뒤에도 작업 중·사용량 초과면 보내지 않는다", () => {
