@@ -1,0 +1,16 @@
+import { fixCharCounts } from "../charCount.js";
+
+const lines = ["1. 가나다 라마.", "2. 바사 아자차.", "3. 카타 파하."];
+// 본문: 7 + 7 + 6 = 20자(공백 제외 17자). 줄바꿈 2개를 넣으면 22, 번호(3자씩)까지 넣으면 31
+describe("말한 글자 수를 다시 센다(#2980)", () => {
+  it("줄바꿈이나 번호를 넣어 센 수를 고친다", () => {
+    for (const wrong of [22, 23, 29, 31]) expect(fixCharCounts(`${lines.join("\n")}\n\n공백 포함 ${wrong}자, 공백 제외 23자입니다.`)).toContain("공백 포함 20자, 공백 제외 17자입니다.");
+  });
+  it("맞는 수와, 어느 글의 수인지 모르는 수는 두어 둔다", () => {
+    for (const said of ["공백 포함 20자, 공백 제외 17자", "공백 포함: 57자", "공백 포함 250자 안팎"]) expect(fixCharCounts(`${lines.join("\n")}\n\n${said}`)).toContain(said);
+    expect(fixCharCounts("세 줄을 넣었습니다.")).toBe("세 줄을 넣었습니다.");
+  });
+  it("센 글이 문서에만 있어도 고친다", () => {
+    expect(fixCharCounts("- 공백 포함: 22자", ["- 공백 포함: 22자", `# 안내\n\n${lines.join("\n")}`])).toBe("- 공백 포함: 20자");
+  });
+});
