@@ -48,3 +48,10 @@ it("사실과 남이 쓴 글을 함께 낸 미리 읽기는 글만 데이터 칸
   expect(data).toContain("‹b›안건");
   expect(ctx.turnFacts.untrustedSources).toEqual(["write_document"]);
 });
+
+it("코드가 정한 안내만 낸 미리 읽기는, 결과가 남의 글인 도구라도 남의 글을 읽었다고 표시하지 않는다", async () => {
+  const ctx = { turnFacts: newTurnFacts([]) };
+  const tools = [{ name: "web_search", untrustedOutput: true, preread: async () => ({ facts: "갈래마다 찾습니다." }) }];
+  expect(await loadToolPrereadParts({ ctx, message: "자료 조사", tools })).toEqual({ facts: "갈래마다 찾습니다.", data: "" });
+  expect(ctx.turnFacts.untrustedSources || []).toEqual([]);
+});

@@ -5,7 +5,7 @@
 
 import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
-import { WEB_QUERY_MAX, WEB_SEARCH_DAILY_LIMIT } from "../../core/limits.js";
+import { WEB_ANSWER_MAX, WEB_QUERY_MAX, WEB_SEARCH_DAILY_LIMIT } from "../../core/limits.js";
 import { maskSensitiveText } from "../../core/safety.js";
 import { asUsage } from "../../core/usage.js";
 import { logger } from "../../../log/logger.js";
@@ -51,7 +51,17 @@ const httpsHit = (hit) => {
 };
 
 const factualAnswerOf = (value) =>
-  String(value || "").replace(/\s+/g, " ").trim().slice(0, 240);
+  String(value || "").replace(/[^\S\n]+/g, " ").trim().slice(0, WEB_ANSWER_MAX);
+
+const RESEARCH_WORDS = "조사";
+const WEB_WORD = "웹";
+/** 학교 밖 자료를 찾는 말에만 싣는다. 2026-12-26 web 측정: 한 번 찾고 끝내거나, 학생이 0명으로 나오자 찾기까지 그만뒀다. */
+const RESEARCH_NOTE = [
+  "웹에서 찾는 일은 이렇게 합니다.",
+  "- 자료 조사면 갈래(예: 기본 정보, 특징과 활동, 최근 소식)마다 검색어를 달리해 web_search를 두세 번 함께 부르고, 찾은 사실을 갈래별로 빠짐없이 적습니다.",
+  "- 앞 조회가 비거나 모르는 값이 있어도 찾기를 그만두지 않습니다. 흔한 경우로 가정해 찾은 결과를 먼저 주고, 가정한 것을 한 줄로 밝힙니다.",
+  "- 다른 학교·바깥 일은 우리 학교 학사 자료에서 찾지 않습니다.",
+].join("\n");
 
 export const UNVERIFIED_SOURCE = "출처를 확인하지 못한 내용";
 
@@ -92,6 +102,7 @@ export default defineTool({
   }).strict(),
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
+  preread: async (ctx, message) => (message.includes(WEB_WORD) || message.includes(RESEARCH_WORDS) ? { facts: RESEARCH_NOTE } : ""),
   untrustedOutput: true,
   meta: {
     kind: "read",
@@ -166,7 +177,7 @@ export default defineTool({
       const unverified = Boolean(answer) && results.length === 0;
       return {
         summary: unverified
-          ? withUnverifiedSource(answer)
+          ? withUnverifiedSource(answer.slice(0, 240))
           : titles
             ? readLine(`검색 결과: ${titles}`, "read.webResults", { titles })
             : "해당하는 공개 검색 결과가 없습니다.",
