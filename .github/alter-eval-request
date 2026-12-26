@@ -1,2 +1,2 @@
-/alter-eval set=chat only=ch-h-form,ch-h-post,ch-a-record-notes
-# 속 이름, 섞인 영어 (2026-12-26T17:09:38Z)
+/alter-eval set=teacher only=tc-card-explain,tc-new-bundle
+# 배점 헛되돌림 (2026-12-26T17:11:00Z)
