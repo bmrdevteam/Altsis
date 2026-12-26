@@ -57,6 +57,12 @@ const readApart = async (extension, buffer, deadlineMs) => {
   }
 };
 
+/**
+ * 워드 파일을 HTML로(제목·목록·표·그림을 지킨다). 결과는 남이 만든 글이므로 그대로 화면에 넣지 않는다.
+ * @throws {import("./officeText.js").OfficeTextError}
+ */
+export const documentHtml = (buffer) => readApart("docx-html", buffer, DOCUMENT_DEADLINE_MS);
+
 const EXTENSION_BY_MIME = {
   "application/pdf": "pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",

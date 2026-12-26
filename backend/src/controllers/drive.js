@@ -10,9 +10,9 @@ import { isId } from "../services/drive/access.js";
 import { DRIVE_LIMITS, DriveError, invalid } from "../services/drive/limits.js";
 import { schoolUsage, setSchoolLimits } from "../services/drive/quota.js";
 import { readFolder, readItem, readSpace, readSpaces, readTrash, searchItems, viewItem } from "../services/drive/read.js";
-import { readText } from "../services/drive/text.js";
+import { readHtml, readText } from "../services/drive/text.js";
 import { readThumbs, saveThumb } from "../services/drive/thumbs.js";
-import { copyItem, importReceived, moveItem } from "../services/drive/transfer.js";
+import { copyItem, importReceived, moveItem, openReceivedContent } from "../services/drive/transfer.js";
 import { purgeTrashed, restoreItem, trashItem } from "../services/drive/trash.js";
 import { listVersions, openContent, restoreVersion, saveContent, signItem, uploadVersion } from "../services/drive/versions.js";
 import { createFolder, findSameNames, renameItem, setCoEdit, uploadFile } from "../services/drive/write.js";
@@ -116,15 +116,12 @@ export const findItem = answer((ctx, req) => readItem(ctx, req.params.id));
 export const signFile = answer((ctx, req) => signItem(ctx, req.params.id, { view: req.query.view === "true", version: texts(req.query).version }));
 
 /**
- * @memberof APIs.DriveAPI
- * @function RDriveContent API
- * @description 파일 내용 그대로. 화면의 편집기와 읽는 칸이 받는다. 이 주소를 브라우저로 열어도 문서로 열리지 않게 답한다
+ * 파일 내용을 그대로 흘려보내는 처리기. 이 주소를 브라우저로 열어도 문서로 열리지 않게 답한다
  * (올린 HTML이 이 서버의 이름으로 돌면 읽는 사람의 권한을 쓸 수 있다).
- * @param {string} [req.query.version] 없으면 지금 버전
  */
-export const findContent = async (req, res) => {
+const sendContent = (open) => async (req, res) => {
   try {
-    const { size, stream } = await openContent(contextOf(req), req.params.id, texts(req.query).version);
+    const { size, stream } = await open(contextOf(req), req);
     // 첫 조각이 오기 전에 실패하면(파일이 없다) 오류로 답할 수 있다. 보내는 도중이면 끊는 수밖에 없다.
     stream.on("error", (err) => (res.headersSent ? res.destroy(err) : refuse(req, res, err)));
     res.on("close", () => stream.destroy());
@@ -146,6 +143,19 @@ export const findContent = async (req, res) => {
 
 /**
  * @memberof APIs.DriveAPI
+ * @function RDriveContent API
+ * @description 파일 내용 그대로. 화면의 편집기와 읽는 칸, 글·채팅·양식에 붙이는 창이 받는다
+ * @param {string} [req.query.version] 없으면 지금 버전
+ */
+export const findContent = sendContent((ctx, req) => openContent(ctx, req.params.id, texts(req.query).version));
+
+/** @memberof APIs.DriveAPI
+ * @function RDriveReceivedContent API
+ * @description 받은 파일(글 첨부·채팅 파일)의 내용. query: { id: 받은 파일 목록의 id } */
+export const findReceivedContent = sendContent((ctx, req) => openReceivedContent(ctx, texts(req.query).id));
+
+/**
+ * @memberof APIs.DriveAPI
  * @function UDriveContent API
  * @description 편집기에서 저장. 본문이 곧 파일이다
  * @param {string} req.query.base 연 버전(item.version). 그사이 바뀌었으면 409 DRIVE_CHANGED
@@ -160,6 +170,11 @@ export const updateContent = answer(async (ctx, req) => {
  * @function RDriveText API
  * @description 파일에서 뽑은 글(편집기가 열지 못하는 hwp·docx 등) */
 export const findText = answer((ctx, req) => readText(ctx, req.params.id));
+
+/** @memberof APIs.DriveAPI
+ * @function RDriveHtml API
+ * @description 워드 파일(docx)을 HTML로. 화면이 문서(마크다운)로 옮긴다 */
+export const findHtml = answer((ctx, req) => readHtml(ctx, req.params.id));
 
 /** @memberof APIs.DriveAPI
  * @function RDriveVersions API

@@ -45,6 +45,12 @@ const openZip = (buffer) => {
   };
 };
 
+/** 다른 풀개(mammoth)에 넘기기 전에, 풀었을 때의 크기가 상한 안인지 본다. 적힌 크기는 속일 수 있어 풀어 본다. */
+export const checkUnpackedSize = (buffer) => {
+  const zip = openZip(buffer);
+  zip.names.filter((name) => !name.endsWith("/")).forEach((name) => zip.read(name));
+};
+
 const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const codePoint = (n) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "");
 const unescapeXml = (text) =>
