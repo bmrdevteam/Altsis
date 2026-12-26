@@ -156,4 +156,13 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
     expect(again.target).toBe(first.target);
     expect(first.followUp).toContain("바로 제출");
   });
+
+  test("카드에 실제로 든 결재선과 빠진 고정 결재자, 뺀 열을 모델에게 알린다", async () => {
+    const table = "| 품명 | 규격 | 금액 |\n|---|---|---|\n| 비커 | 정보 없음 | 45,000원 |";
+    const out = await submitFormResponse.propose(say("결재선은 고등 교무부 묶음으로 해 줘"), { ...filled, document: [filled.document[0], { slot: "본문", value: table }], approvalGroup: "고등 교무부" });
+    expect(out.followUp).toContain("결재선 전부: 「부장 이바다 → 교감 정나무」");
+    expect(out.followUp).toMatch(/고정 결재자 .*박교장.*빠졌/);
+    expect(out.followUp).toContain("표 열은 코드가 뺐으니");
+    expect(JSON.stringify(out.card)).not.toContain("정보 없음");
+  });
 });
