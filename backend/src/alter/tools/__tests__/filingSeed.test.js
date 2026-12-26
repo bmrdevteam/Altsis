@@ -82,3 +82,27 @@ test("턴 도구 모양(registry 실행 도구)의 find_my_form으로 실제로 
   expect(seed.links[0].path).toBe("/boards/b1?form=f2&mode=respond#활동");
   expect(ctx.turnFacts.formLookedUp).toBe(true);
 });
+
+describe("낼 양식이 없는 기안과 바깥에 보내는 공문은 기안의 꼴과 학교 규칙을 받는다", () => {
+  const writer = { name: "write_document", execute: async () => ({}) };
+  const none = { summary: "낼 수 있는 양식이 없습니다.", forms: [], links: [] };
+  const ctxOf = (writingRules) => ({ turnFacts: {}, user: { _id: "u" }, deps: { writingRules: async () => writingRules } });
+
+  test("양식이 없으면 꼴과 라이브러리 규칙을 싣고, 규칙은 데이터 칸에 둔다", async () => {
+    const seed = await loadFilingSeed({ ctx: ctxOf({ title: "공문서 작성법", text: "제목은 명사로 끝낸다" }), message: "강사 초빙 계획 기안 써 줘. 붙임 목록까지.", tools: [finder(none).tool, writer] });
+    expect(seed.note).toContain("「끝.」");
+    expect(seed.note).not.toContain("명사로 끝낸다");
+    expect(seed.data).toContain("명사로 끝낸다");
+  });
+  test("맞는 양식이 있으면 싣지 않는다", async () => {
+    const seed = await loadFilingSeed({ ctx: ctxOf(null), message: "현장체험학습 신청서 좀 써 줘", tools: [finder(one).tool, writer] });
+    expect(seed.note).not.toContain("「끝.」");
+  });
+  test("공문은 양식을 찾지 않고 꼴만 받는다. 공문을 묻는 말은 받지 않는다", async () => {
+    const f = finder(one);
+    const seed = await loadFilingSeed({ ctx: ctxOf(null), message: "청소년수련관에 보낼 협조 공문 써 줘", tools: [f.tool, writer] });
+    expect(seed.note).toContain("그 기관의 장");
+    expect(f.calls).toHaveLength(0);
+    expect(await loadFilingSeed({ ctx: ctxOf(null), message: "공문은 어떻게 써야 해?", tools: [f.tool, writer] })).toBeNull();
+  });
+});
