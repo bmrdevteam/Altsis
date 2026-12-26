@@ -71,8 +71,15 @@ export const hasHidden = (value) => textsOf(value).some((said) => MARKS.some((ma
 
 const numbersIn = (value) => (String(value).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((found) => found.replace(/,/g, ""));
 
+/** 「오후 1시」를 「13:00」으로 옮겨 적은 시각은 지어낸 수가 아니다. */
+const withoutKnownClocks = (said, seen) =>
+  said.replace(/(\d{1,2})(?::(\d{2})|시)/g, (clock, hour, minute = "00") => {
+    const hourKnown = [Number(hour), Number(hour) - 12].some((one) => seen.has(String(one)));
+    return hourKnown && (minute === "00" || seen.has(minute)) ? "" : clock;
+  });
+
 /** 받은 글에 없는 수. 한 자리 수는 글에서 세어 나온 것이 많아 뺀다. */
 export const strangeNumbers = (value, known) => {
   const seen = new Set(numbersIn(known));
-  return [...new Set(textsOf(value).flatMap(numbersIn))].filter((found) => found.length > 1 && !seen.has(found)).slice(0, 8);
+  return [...new Set(textsOf(value).flatMap((said) => numbersIn(withoutKnownClocks(said, seen))))].filter((found) => found.length > 1 && !seen.has(found)).slice(0, 8);
 };

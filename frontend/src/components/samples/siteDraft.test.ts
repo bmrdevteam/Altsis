@@ -3,7 +3,7 @@ import { newSite, siteWords } from "components/sitePage/sitePage";
 import { readSite, TSiteView } from "components/sitePage/readSite";
 import { SITE_STYLES } from "./drawSample";
 import type { TSiteStyleId } from "./render/site";
-import { drawSite } from "./render/site";
+import { buttonTarget, drawSite } from "./render/site";
 import { drawDraft, TSiteOp } from "./siteDraft";
 import type { TSiteBlock, TSiteContent } from "./types";
 
@@ -85,4 +85,9 @@ test("구역을 새로 써도 메뉴가 그 구역을 가리키고, 스타일만
 test("할 수 있는 일이 없으면 넣지 않는다", () => {
   expect(drawDraft(page, { title: "", look: "", ops: [{ op: "remove", n: 9 }] })).toBeNull();
   expect(drawDraft(page, { title: "", look: "", site: SITE })).toBeNull();
+});
+
+test("단추는 같은 낱말이 든 메뉴의 구역으로 가고, 없으면 맨 위다", () => {
+  const target = buttonTarget([["일정과 장소", 3], ["자주 묻는 질문", 4]]);
+  expect(["설명회 일정 보기", "자주 묻는 질문", "신청하기"].map(target)).toEqual(["#part-3", "#part-4", "#"]);
 });

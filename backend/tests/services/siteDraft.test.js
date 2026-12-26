@@ -108,3 +108,11 @@ test("종류만 말하면 무엇에 관한 것인지 먼저 묻는다", async ()
   fakeProvider.reply("<<<ASK>>>\n- 무엇을 알리는 홈페이지인지\n<<<END_ASK>>>");
   expect(await run({ askFirst: true }, "홈페이지 하나 만들어 줘")).toMatchObject({ skill: "site-draft", draft: null, ask: { allowText: true } });
 });
+
+test("늘 보이는 이름과 바닥글에는 채울 자리를 남기지 않고, 옮겨 적은 시각은 없는 수로 알리지 않는다", async () => {
+  const rows = [["시간", "13:00~17:00"], ["정원", "130명"]];
+  fakeProvider.reply(answer({ title: "학교 축제", name: "(선생님이 채움) 학교", foot: "문의 (선생님이 채움)", blocks: [HERO, { ...FACTS, rows }] }));
+  const { draft } = await run({}, "학교 축제 홈페이지. 오후 1시부터 5시까지");
+  expect(draft.site).toMatchObject({ name: "학교 축제", foot: "" });
+  expect(draft.numbers).toEqual(["130"]);
+});
