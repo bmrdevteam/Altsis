@@ -551,6 +551,8 @@
     --border-color: var(--border-default-color);
     --background-color-1: var(--background-color);
     --background-color-2: var(--background-hover-color);
+    // 떠 있는 메뉴·카드의 바탕. 비어 있으면 투명해져 뒤의 글이 비쳐 보인다. 테마가 --theme-card-bg로 바꿀 수 있다(warm).
+    --card-bg: var(--theme-card-bg, var(--background-color));
 
     // 템플릿 고르기 창의 묶음 색(#2818). 묶음마다 한 가지 색조이고, 화면은 이것을 바탕색·글자색에 섞어 쓴다
     // (components/template/showcase.module.scss) — 그래서 밝은·어두운 테마와 사용자 테마에서 모두 읽힌다.
@@ -597,9 +599,6 @@
     );
     --hero-cell: rgba(255, 255, 255, 0.12);
 
-    // Card surface for tables and panels. A theme may set --theme-card-bg
-    // to lift cards off its page color (warm: white on paper).
-    --card-bg: var(--theme-card-bg, var(--background-color));
     --card-radius: 12px;
     --table-header-bg: color-mix(in srgb, var(--primary-color) 4%, var(--card-bg));
     --row-hover-bg: color-mix(in srgb, var(--primary-color) 5%, var(--card-bg));
