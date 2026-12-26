@@ -120,3 +120,8 @@ it("영어 화면은 알려진 고정 이름만 바꾸고, 값이 낀 이름·�
     await i18n.changeLanguage("ko");
   }
 });
+
+it("양식 안의 발표·시트 칸이 열려 있으면 칸 이름을 붙인다", () => {
+  expect(screenLabel({ label: "보드 · 보고서", pageType: "form-response", openSource: { label: "발표 자료" } })).toBe("보드 · 보고서 · 발표 자료");
+  expect(screenLabel({ pageType: "activity", openSource: { label: "" } })).toBe("활동");
+});
