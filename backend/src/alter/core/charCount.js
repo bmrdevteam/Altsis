@@ -2,8 +2,8 @@
  * 「공백 포함 N자, 공백 제외 M자」라고 말한 수를 코드가 다시 센다(#2980). No domain imports.
  *
  * 번호와 줄바꿈을 빼고 세라고 안내해도 모델이 짠 셈 코드는 줄바꿈을 함께 세기도 했다(123자, 실제 121자). 어느 글의 수인지는
- * 함부로 짐작하지 않는다: 바르게 센 묶음이 있으면 두고, ① 번호나 줄바꿈까지 넣어 센 값과 꼭 같은 묶음 ② 답에 다시 적은 목록이 하나뿐이고
- * 말한 수가 그 목록의 수와 가까울 때(127자, 실제 136자)만 바꾼다.
+ * 함부로 짐작하지 않는다: ① 답에 다시 적은 목록이 하나뿐이고 말한 수가 그 목록의 수와 가까우면(127자, 실제 136자) 그 목록을 센다.
+ * ② 아니면 바르게 센 묶음이 없고, 번호나 줄바꿈까지 넣어 센 값과 꼭 같은 묶음이 있을 때만 바꾼다.
  */
 const WITH_SPACE = "공백 포함";
 const NO_SPACE = "공백 제외";
@@ -14,7 +14,7 @@ const NEAR = 0.15;
 const MARKER = /^\s*(?:\d+[.)]\s+|[-*•]\s+|[①-⑳]\s*)/;
 const SKIP = /^\s*(?:#|\||>|-{3,}\s*$)/;
 
-const bare = (text) => text.replace(/\*\*|__|`/g, "").trim();
+const bare = (text) => text.replace(/\*\*|`/g, "").trim();
 const size = (text, spaces) => (spaces ? text : text.replace(/\s/g, "")).length;
 
 /** 빈 줄·제목·표로 나뉜 글 묶음. */
@@ -63,10 +63,11 @@ export const fixCharCounts = (text, sources = [text]) => {
     const counts = blocks.map((block) => countsOf(block, spaces));
     for (const { at, said } of statedAfter(out, label).reverse()) {
       const n = Number(said.replace(/,/g, ""));
-      if (counts.some((one) => one.right === n)) continue;
-      const real = new Set(counts.filter((one) => one.wrong.includes(n)).map((one) => one.right));
-      const near = list && countsOf(list, spaces).right;
-      if (!real.size && near && Math.abs(near - n) <= near * NEAR) real.add(near);
+      const near = list ? countsOf(list, spaces).right : 0;
+      if (near === n) continue;
+      const mine = near && Math.abs(near - n) <= near * NEAR;
+      if (!mine && counts.some((one) => one.right === n)) continue;
+      const real = new Set(mine ? [near] : counts.filter((one) => one.wrong.includes(n)).map((one) => one.right));
       if (real.size === 1) out = `${out.slice(0, at)}${[...real][0]}${out.slice(at + said.length)}`;
     }
   }

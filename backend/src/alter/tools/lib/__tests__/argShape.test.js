@@ -14,6 +14,6 @@ describe("목록 칸을 다른 꼴로 보낸 인자", () => {
   test("글 칸은 그대로 두고, 읽을 수 없으면 무엇이 왔는지 알린다", () => {
     expect(parseLenient(schema, { note: '["가"]' }).data.note).toBe('["가"]');
     const bad = parseLenient(schema, { document: "본문입니다" });
-    expect(describeInputIssue(bad.error)).toBe("document 값의 종류가 올바르지 않습니다(목록이어야 합니다. 받은 값: string).");
+    expect(describeInputIssue(bad.error)).toBe("document 값의 종류가 올바르지 않습니다(목록이어야 합니다, 글자로 받음).");
   });
 });

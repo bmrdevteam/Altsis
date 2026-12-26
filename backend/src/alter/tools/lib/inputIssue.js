@@ -48,8 +48,8 @@ const describe = (issue) => {
         return name ? `${name} 값이 필요합니다.` : "입력이 필요합니다.";
       }
       const hint = TYPE_HINT[issue.expected];
-      const came = / received (\w+)$/.exec(String(issue.message || ""))?.[1];
-      return `${subject}의 종류가 올바르지 않습니다${hint ? `(${hint}${came ? `. 받은 값: ${came}` : ""})` : ""}.`;
+      const asText = ["array", "object"].includes(issue.expected) && String(issue.message || "").endsWith("received string");
+      return `${subject}의 종류가 올바르지 않습니다${hint ? `(${hint}${asText ? ", 글자로 받음" : ""})` : ""}.`;
     }
     case "invalid_value": {
       const values = Array.isArray(issue.values) ? issue.values.map(String) : [];
