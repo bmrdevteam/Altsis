@@ -66,6 +66,7 @@ const VALID_SKILL_IDS = [
   "form-draft",
   "deck-draft",
   "sheet-draft",
+  "site-draft",
   "assessment-grade",
   "search",
   "agent",

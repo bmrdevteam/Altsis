@@ -151,6 +151,7 @@ export const NAME_SAYINGS = {
   "say.word.skill.form_draft": { ko: "양식", en: "Form" },
   "say.word.skill.deck_draft": { ko: "발표", en: "Slides" },
   "say.word.skill.sheet_draft": { ko: "시트", en: "Sheet" },
+  "say.word.skill.site_draft": { ko: "홈페이지", en: "Homepage" },
   "say.word.skill.search": { ko: "검색", en: "Search" },
   "say.word.skill.assessment_grade": { ko: "채점", en: "Grading" },
   "say.word.skill.agent": { ko: "에이전트", en: "Agent" },

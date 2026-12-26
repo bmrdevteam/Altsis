@@ -1,0 +1,75 @@
+/**
+ * 문서 초안에 스타일 입히기: 규칙을 붙이는 때, 답 읽기, 이어서 고치기.
+ */
+jest.mock("../../src/services/aiProvider.js", () => require("../helpers/fakeProvider.js").mockAiProviderModule());
+jest.mock("../../src/services/aiUsage.js", () => ({ logAIUsage: jest.fn() }));
+
+import { executeDocumentDraftSkill } from "../../src/services/aiSkills.js";
+import { fakeProvider } from "../helpers/fakeProvider.js";
+import { academy } from "../fixtures/approvalForm.js";
+
+const LETTER = {
+  look: "dancheong", title: "학부모 총회에 모십니다", kicker: "가정통신문", meta: ["교무부"],
+  blocks: [
+    { kind: "text", text: "**안녕하십니까.**", color: "red" },
+    { kind: "facts", rows: [["장소", "강당"], ["일시", ""]] },
+    { kind: "table", head: ["시간", "내용"], rows: [["14:00", "인사"], ["15:00"]] },
+    { kind: "slip", title: "회신서", rows: [["학생", "(      )학년   이름 (        )"]] },
+    { kind: "html", text: "<script>" },
+  ],
+};
+const PLAIN = "<<<TITLE>>>\n회의록\n<<<CONTENT>>>\n- 정한 것\n<<<END>>>";
+const run = (context = {}, message = "학부모 총회 가정통신문. 장소는 강당, 14:00 인사, 15:00") =>
+  executeDocumentDraftSkill({ academyId: "test", user: { _id: "u1" }, academy: academy(), season: null, school: null, context, message });
+
+beforeEach(() => fakeProvider.reset());
+
+test("스타일을 보내지 않는 화면에는 규칙을 싣지 않고, JSON을 내용으로 읽지도 않는다", async () => {
+  fakeProvider.reply(PLAIN);
+  expect((await run()).draft).not.toHaveProperty("look");
+  expect(fakeProvider.userText()).not.toContain("스타일 입힌 문서");
+});
+
+test("알아서이면 AI가 스타일을 고른다. 칸은 정한 모양으로만 받는다", async () => {
+  fakeProvider.reply(JSON.stringify(LETTER));
+  const { draft } = await run({ docLook: "auto" });
+  expect(fakeProvider.userText()).toContain("- dancheong (단청)");
+  expect(draft).toMatchObject({ kind: "document", title: LETTER.title, look: "dancheong", skipped: ["5번째 칸(html)"], numbers: [] });
+  expect(draft.doc.blocks).toEqual([
+    { kind: "text", text: "**안녕하십니까.**" },
+    { kind: "facts", rows: [["장소", "강당"], ["일시", ""]] },
+    { kind: "table", head: ["시간", "내용"], rows: [["14:00", "인사"], ["15:00", ""]], widths: [0, 0] },
+    { kind: "slip", lead: "", ask: "", title: "회신서", rows: [["학생", "(      )학년   이름 (        )"]] },
+  ]);
+  expect(draft.content).toContain("| 14:00 | 인사 |");
+});
+
+test("알아서여도 꾸밀 글이 아니면 그냥 글로 받는다", async () => {
+  fakeProvider.reply(PLAIN);
+  const { draft } = await run({ docLook: "auto" }, "회의록 정리해 줘");
+  expect(draft).toMatchObject({ title: "회의록", content: "- 정한 것" });
+  expect(draft).not.toHaveProperty("doc");
+});
+
+test("고른 스타일은 AI가 바꾸지 못한다", async () => {
+  fakeProvider.reply(JSON.stringify(LETTER));
+  expect((await run({ docLook: "ink" })).draft.look).toBe("ink");
+});
+
+test("스타일 문서를 다듬을 때는 그 내용을 싣고, 말하지 않으면 스타일이 그대로다", async () => {
+  fakeProvider.reply(JSON.stringify({ ...LETTER, look: "" }));
+  const { draft } = await run({ writeMode: "refine", currentContent: "총회", docBase: { look: "apricot", doc: LETTER } }, "장소를 강당으로");
+  expect(fakeProvider.userText()).toContain('{"look":"apricot","kicker":"가정통신문"');
+  expect(draft).toMatchObject({ writeMode: "refine", look: "apricot" });
+});
+
+test("스타일이 없는 문서를 다듬을 때는 스타일을 입히지 않는다", async () => {
+  fakeProvider.reply(PLAIN);
+  await run({ writeMode: "refine", currentContent: "총회", docLook: "ink" });
+  expect(fakeProvider.userText()).not.toContain("스타일 입힌 문서");
+});
+
+test("읽을 수 없는 JSON을 문서에 넣지 않는다", async () => {
+  fakeProvider.reply('{"look":"ink","blocks":[]}');
+  await expect(run({ docLook: "ink" })).rejects.toMatchObject({ code: "AI_EMPTY_RESPONSE" });
+});

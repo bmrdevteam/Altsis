@@ -74,6 +74,12 @@ export const SKILL_CATALOG = {
     description: "표를 만들고 수식, 합계, 정렬을 넣습니다",
     profile: "sheetDraft",
   },
+  [SKILL_IDS.SITE_DRAFT]: {
+    id: SKILL_IDS.SITE_DRAFT,
+    name: "홈페이지",
+    description: "스타일을 입힌 홈페이지를 만들고 고칩니다",
+    profile: "siteDraft",
+  },
   [SKILL_IDS.ASSESSMENT_GRADE]: {
     id: SKILL_IDS.ASSESSMENT_GRADE,
     name: "채점",
