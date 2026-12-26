@@ -1,7 +1,7 @@
 import { officialBody, withApprovalEnd, withoutUnknownColumns } from "../../../services/docForm/official.js";
-import { slotQuestionNote } from "../../tools/lib/activitySlots.js";
-import { noteActionLines, noteActions } from "../noteActions.js";
-import { wrongTableCounts } from "../tableCounts.js";
+import { slotQuestionNote } from "../lib/activitySlots.js";
+import { noteActionLines, noteActions } from "../../core/noteActions.js";
+import { wrongTableCounts } from "../../core/tableCounts.js";
 
 const table = "| 학생 | 시간 | 기준 |\n|---|---|---|\n| 1 | 21 | 충족 |\n| 2 | 15 | 미달 |\n| 3 | 20 | 충족 |\n| 4 | 18 | 미달 |\n| 5 | 7 | 미달 |";
 
@@ -37,7 +37,7 @@ describe("문서의 꼴", () => {
     expect(officialBody("1. 구입합니다.")).toBe("1. 구입합니다.  끝.");
   });
   it("예약 칸은 도구가 넣은 문항임을 알린다", () => {
-    expect(slotQuestionNote({ label: "상담 시간", seats: 2 })).toContain("예약 칸");
+    expect(slotQuestionNote({ label: "상담 시간" })).toContain("예약 칸");
     expect(slotQuestionNote(undefined)).toBe("");
   });
 });
