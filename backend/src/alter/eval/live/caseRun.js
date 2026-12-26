@@ -89,6 +89,7 @@ export const runEvalCase = async (testCase, turnOnce, { now } = {}) => {
     tokens: turns.reduce((sum, t) => sum + (t.tokens || 0), 0),
     toolSteps: turns.reduce((sum, t) => sum + (t.toolSteps || 0), 0),
     stop: turns.map((t) => t.stop).filter(Boolean).pop() || "",
+    first: [turns[0]?.answer, turns[0]?.draft?.content].filter(Boolean).join("\n"),
     ...(now ? { now } : {}),
   };
   const score = checkCase(testCase, { done: last.done, error: last.error, ...run });
