@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { useState } from "react";
+import { MutableRefObject, useState } from "react";
 import { TSchoolFormArchiveField } from "types/schools";
 import { overLimitsOf } from "../archiveLimits";
 import { ArchiveRow, ArchiveStudent } from "../useArchiveRecords";
@@ -15,11 +15,14 @@ type Props = {
   /** 더했으면 true. archiveId가 비면 모두에게 더한다 */
   onAdd: (values: ArchiveRow, archiveId: string) => boolean;
   onOpenFile: (field: TSchoolFormArchiveField, file: TArchiveFile) => void;
+  /** 지금 적고 있는 값. 표가 열 너비를 내용에 맞출 때 함께 잰다 */
+  draft: MutableRefObject<ArchiveRow>;
 };
 
 /** 표 맨 위의 새 줄. 학생을 고르지 않으면 고른 학생 모두에게 더하고, 몇 명인지 단추에 적는다. */
-const NewRow = ({ fields, students, lead, onAdd, onOpenFile }: Props) => {
+const NewRow = ({ fields, students, lead, onAdd, onOpenFile, draft }: Props) => {
   const [values, setValues] = useState<ArchiveRow>({});
+  draft.current = values;
   const [to, setTo] = useState("");
   const [uploads, setUploads] = useState(0);
   const target = students.some((one) => one._id === to) ? to : "";
