@@ -8,6 +8,8 @@
  * 확정된 평가는 고르지 않는다: 화면 패치는 확정을 풀어 버리므로 확정 해제는 교사가 화면에서 한다.
  */
 
+import { givesInline } from "../../routing/rules/givenNotes.js";
+import { GRADE_HERE } from "../lib/givenAskGuard.js";
 import { saidPieces, sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -193,6 +195,11 @@ export default defineTool({
   promptHints: ["채점 화면 밖 채점은 grade_responses(먼저 grades 없이 읽고 채점)."],
   include: (deps = {}) => wantsBoardWork(deps, "form"),
   async propose(ctx, data) {
+    // 채점할 글을 이번 말에 붙여 주었으면 학교 활동을 찾지 않고 답에서 채점한다(2026-12-26 teacher 측정 tc-grade-essays).
+    if (ctx.turnFacts && !ctx.turnFacts.gradeHere && givesInline(ctx.userMessage ?? ctx.message ?? "")) {
+      ctx.turnFacts.gradeHere = true;
+      return { error: "INVALID_INPUT", summary: GRADE_HERE };
+    }
     const result = await plan(ctx, data);
     if (result.read) return { read: true, summary: result.summary };
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.offer ? { offer: result.offer } : {}) };

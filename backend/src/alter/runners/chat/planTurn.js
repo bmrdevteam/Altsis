@@ -26,7 +26,7 @@ import { openCardOf } from "../../core/openCard.js";
 import { decidesForMe } from "../../core/decideForMe.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import { asksForWork } from "../../routing/rules/asksForWork.js";
-import { givesInline } from "../../routing/rules/givenNotes.js";
+import { givesInline, writesFromNotes } from "../../routing/rules/givenNotes.js";
 import { writesFiling } from "../../routing/rules/intent.js";
 import { templateSkill } from "../../skills/work/templateSkill.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
@@ -44,7 +44,7 @@ export const wantsPlan = ({ input = {}, ctx = {} } = {}) => {
   if (openCardOf(ctx)) return false;
   // 붙여 준 자료로 하는 일과 앞 문서를 고치는 말은 바로 한다. 계획은 「채점하기」 한 줄을 되묻거나, 문서의 날짜를 정한 말에 시키지 않은
   // 일정 등록을 더했다(2026-12-26 teacher 측정). 저장은 이 뒤에도 확인 카드가 따로 묻는다.
-  if (givesInline(message) || isDocEdit(message, priorDocFromHistory(input.history, message))) return false;
+  if (givesInline(message) || writesFromNotes(message) || isDocEdit(message, priorDocFromHistory(input.history, message))) return false;
   // 붙여 넣은 글 속 「바꿔」·「보내」는 사용자가 시킨 일이 아니다. 사용자 자신의 요청 줄만 본다.
   const pasted = pastedPart(message);
   if (!asksForWork(pasted ? message.slice(0, message.length - pasted.length) : message)) return false;
@@ -95,5 +95,6 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   // 바꾸라면서 바꾸지 말라는 요청(빈 계획, #2671): 이번 턴의 쓰기는 카드 전에 돌려보내 되묻게 한다(writeConfirm planConflict).
   if (!plan) return { ...(usage ? { usage } : {}), miss: error || "SCHEMA", ...(error === "NO_STEPS" ? { prepared: { ...prepared, ctx: { ...ctx, planConflict: true } } } : {}) };
   if (planNeedsCard(plan, tools)) return { card: planCardResult(plan, usage), usage };
-  return { tools: planGoTools({ baseDeps, skillGate, names: planToolNames(plan) }), usage };
+  // 묻지 않고 바로 하는 저장도 도구를 잘못 골랐으면 모든 도구로 한 번 더 한다(planRetry.js).
+  return { tools: planGoTools({ baseDeps, skillGate, names: planToolNames(plan) }), usage, go: plan.steps.some((step) => tools.find((tool) => tool.name === step.tool)?.readOnly === false) };
 };
