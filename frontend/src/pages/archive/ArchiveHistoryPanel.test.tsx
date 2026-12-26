@@ -29,7 +29,7 @@ const history = [
 test("누가 무엇을 고쳤는지 보이고, 옛 값으로 되돌리거나 지운 줄을 되살린다", async () => {
   mockSearch.mockResolvedValue({ history, more: false });
   const onUndo = jest.fn(() => Promise.resolve(true));
-  render(<ArchiveHistoryPanel label="봉사" fields={fields} students={students} row={null} base={[]} onAllRows={jest.fn()} onClose={jest.fn()} onUndo={onUndo} />);
+  render(<ArchiveHistoryPanel label="봉사" fields={fields} students={students} row={null} base={[{ _id: "a1", _rowId: "r1", 내용: "새 글" }]} onAllRows={jest.fn()} onClose={jest.fn()} onUndo={onUndo} />);
   expect(await screen.findByText("김학생 · 내용")).toBeTruthy();
   expect(mockSearch.mock.calls[0][0].data).toEqual({ registrations: ["g1", "g2"], label: "봉사" });
   expect(screen.getByText("박교사")).toBeTruthy();
@@ -54,6 +54,13 @@ test("줄 하나의 이력만 묻고, Escape로 닫는다", async () => {
   expect(onClose).toHaveBeenCalled();
 });
 
-test("더한 줄은 되돌리기가 없다", () => {
-  expect(undoChanges({ kind: "add", rowId: "r1", values: {} })).toBeNull();
+test("더한 줄, 없앤 칸, 지금 없는 줄은 되돌리지 않고, 되살릴 때 없앤 칸을 빼고 보낸다", () => {
+  const rows = [{ _id: "a1", _rowId: "r1", 내용: "새 글", 날짜: "3/1" }];
+  const labels = ["내용", "날짜"];
+  const edit = { kind: "edit" as const, rowId: "r1", field: "내용", before: "옛 글", after: "새 글" };
+  expect(undoChanges({ kind: "add", rowId: "r1", values: {} }, rows, labels)).toBeNull();
+  expect(undoChanges(edit, [], labels)).toBeNull();
+  expect(undoChanges({ ...edit, field: "없앤 칸" }, rows, labels)).toBeNull();
+  expect(undoChanges(edit, rows, labels)?.edited).toEqual([{ rowId: "r1", base: { 내용: "새 글", 날짜: "3/1" }, values: { 내용: "옛 글" } }]);
+  expect(undoChanges({ kind: "remove", rowId: "r9", values: { 내용: "글", "없앤 칸": "1" } }, rows, labels)?.added).toEqual([{ rowId: "r9", values: { 내용: "글" } }]);
 });

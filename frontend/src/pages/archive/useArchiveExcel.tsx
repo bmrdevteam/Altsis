@@ -39,7 +39,8 @@ export default function useArchiveExcel({ school, label, kind, fields, records }
     setBusy(true);
     try {
       await lock.acquire();
-      if (await records.load(false)) setOpen(true);
+      // 여는 동안 고친 글이 있으면 엑셀이 덮지 않게 창을 열지 않는다.
+      if ((await records.load()) && !records.isDirty()) setOpen(true);
       else await lock.onPopupClosed();
     } catch (err) {
       ALERT_ERROR(err);

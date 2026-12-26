@@ -11,10 +11,11 @@ type Props = {
   editable: boolean;
   onChange: (file: TArchiveFile | undefined) => void;
   onOpen: (file: TArchiveFile) => void;
+  onBusy?: (busy: boolean) => void;
 };
 
 /** 파일 칸: 고르거나 끌어다 놓아 넣고, 이름을 누르면 연다. 칸 하나에 파일 하나. */
-const ArchiveFileCell = ({ file, image, name, editable, onChange, onOpen }: Props) => {
+const ArchiveFileCell = ({ file, image, name, editable, onChange, onOpen, onBusy }: Props) => {
   const upload = useArchiveUpload();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -23,8 +24,10 @@ const ArchiveFileCell = ({ file, image, name, editable, onChange, onOpen }: Prop
   const put = async (picked: File | undefined) => {
     if (!picked || busy) return;
     setBusy(true);
+    onBusy?.(true);
     const uploaded = await upload(picked, image);
     setBusy(false);
+    onBusy?.(false);
     if (uploaded) onChange(uploaded);
   };
   const drop = (e: DragEvent) => {

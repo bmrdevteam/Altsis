@@ -14,6 +14,8 @@ type Props = {
   editable: boolean;
   onChange: (value: any) => void;
   onOpenFile: (file: TArchiveFile) => void;
+  /** 파일을 올리는 동안 true */
+  onBusy?: (busy: boolean) => void;
 };
 
 /** 최대의 이만큼을 넘으면 고르지 않은 칸에도 바이트 수를 보인다. */
@@ -43,7 +45,7 @@ export const TextCell = (props: { value: any; max: number | null; name: string; 
 };
 
 /** 표의 칸 하나. 고칠 수 없으면 글로만 보인다. */
-const ArchiveCell = ({ field, value, name, editable, onChange, onOpenFile }: Props) => {
+const ArchiveCell = ({ field, value, name, editable, onChange, onOpenFile, onBusy }: Props) => {
   if (field.type === "file" || field.type === "file-image") {
     return (
       <ArchiveFileCell
@@ -53,6 +55,7 @@ const ArchiveCell = ({ field, value, name, editable, onChange, onOpenFile }: Pro
         editable={editable}
         onChange={onChange}
         onOpen={onOpenFile}
+        onBusy={onBusy}
       />
     );
   }

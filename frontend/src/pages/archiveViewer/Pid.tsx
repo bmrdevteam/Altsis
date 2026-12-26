@@ -75,9 +75,9 @@ const ArchiveField = (props: Props) => {
         </div>
 
         {archive.dataType === "object" ? (
-          <ObjectView editable={archive.authStudent === "viewAndEdit"} toolbarSlot={toolbarSlot} />
+          <ObjectView key={pid} editable={archive.authStudent === "viewAndEdit"} toolbarSlot={toolbarSlot} />
         ) : (
-          <ArrayView editable={archive.authStudent === "viewAndEdit"} toolbarSlot={toolbarSlot} />
+          <ArrayView key={pid} editable={archive.authStudent === "viewAndEdit"} toolbarSlot={toolbarSlot} />
         )}
       </div>
     </>

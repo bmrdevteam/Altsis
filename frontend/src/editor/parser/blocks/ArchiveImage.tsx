@@ -8,7 +8,6 @@ import {
   parseArchiveImageLocation,
   TArchiveFileValue,
 } from "../../functions/archiveImage";
-import { isImageFileCellItem } from "../../functions/fileCell";
 
 type Props = {
   file: TArchiveFileValue;
@@ -27,15 +26,16 @@ const ArchiveImage = ({ file, location, dbData }: Props) => {
   const issueId = parsed
     ? getIssueIdFromDbData(dbData, parsed.schoolId)
     : undefined;
-  const isImage = isImageFileCellItem(file);
+  const [broken, setBroken] = useState(false);
   const alt = file.originalName || i18n.t("editor:form.photo");
 
   useEffect(() => {
-    if (!parsed || (!archiveId && !issueId) || !file.key || !isImage) {
+    if (!parsed || (!archiveId && !issueId) || !file.key) {
       setUrl("");
       return;
     }
 
+    setBroken(false);
     let cancelled = false;
     const signed = issueId
       ? RDocIssueFileUrl(issueId, file.key)
@@ -61,16 +61,16 @@ const ArchiveImage = ({ file, location, dbData }: Props) => {
     };
     // FileAPI is recreated each render; primitive inputs are the fetch key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location, archiveId, issueId, file.key, file.originalName, isImage]);
+  }, [location, archiveId, issueId, file.key, file.originalName]);
 
-  // 사진이 아닌 파일은 문서에 이름만 적는다.
-  if (!url || !isImage) {
+  // 사진이 아닌 파일은 그려지지 않으므로 이름만 적는다.
+  if (!url || broken) {
     return <span>{alt}</span>;
   }
 
   return (
     <div style={{ margin: "auto" }}>
-      <img src={url} alt={alt} />
+      <img src={url} alt={alt} onError={() => setBroken(true)} />
     </div>
   );
 };

@@ -115,29 +115,32 @@ export default function useArchiveRecords({ pid, kind, fields, registrationList 
   const read = async (registration: string) =>
     (await ArchiveAPI.RArchiveByRegistration({ query: { registration, label: pid } })).archive;
 
-  /** 고른 학생의 기록을 모두 읽는다. keep이면 같은 항목에서 저장하지 않은 내 고침을 남긴다(#2547). 읽은 학생 수를 돌려준다. */
-  const load = (keep: boolean) =>
+  /** 고른 학생의 기록을 모두 읽는다. 같은 항목이면 저장하지 않은 내 고침을 남긴다(#2547). 읽은 학생 수를 돌려준다. */
+  const load = () =>
     archiveSave.inOrder(async () => {
-      let archives: any[] = [];
-      try {
-        archives = await Promise.all(asked.registrationList.map((one) => read(one._id)));
-      } catch (err) {
-        ALERT_ERROR(err);
-        if (live.current.loaded === asked) return 0; // 이미 보이던 기록은 그대로 둔다
-      }
+      const results = await Promise.allSettled(asked.registrationList.map((one) => read(one._id)));
       if (live.current.asked !== asked) return 0;
-      const next = archives.map((archive, i): ArchiveStudent => ({
-        ..._.pick(asked.registrationList[i], ["user", "userId", "userName", "grade"]),
-        registration: asked.registrationList[i]._id,
-        _id: archive._id,
-      }));
-      const dataOf = new Map(archives.map((archive) => [archive._id, archive.data?.[pid]]));
-      const mine = keep && live.current.sheetPid === pid;
+      const failure = results.find((one): one is PromiseRejectedResult => one.status === "rejected");
+      if (failure) ALERT_ERROR(failure.reason);
+      if (failure && live.current.loaded === asked) return 0; // 이미 보이던 기록은 그대로 둔다
+      const mine = live.current.sheetPid === pid;
+      const dataOf = new Map<string, any>();
+      const next = asked.registrationList.flatMap((registration, i): ArchiveStudent[] => {
+        const result = results[i];
+        if (result.status === "rejected") {
+          // 읽지 못한 학생도 전부터 보이던 학생이면 쓰던 글과 함께 남긴다.
+          return mine ? live.current.students.filter((one) => one.registration === registration._id) : [];
+        }
+        const { _id, data } = result.value;
+        dataOf.set(_id, data?.[pid]);
+        return [{ ..._.pick(registration, ["user", "userId", "userName", "grade"]), registration: registration._id, _id }];
+      });
       live.current.students = next;
       live.current.sheetPid = pid;
       setStudents(next);
       put(
         rebuild((student, now, base) => {
+          if (!dataOf.has(student._id)) return { rows: now, base };
           const rows = shape.rowsOf(student, dataOf.get(student._id));
           return mine ? shape.incoming(rows, base, now, fields) : { rows, base: rows };
         })
@@ -148,10 +151,10 @@ export default function useArchiveRecords({ pid, kind, fields, registrationList 
   const loadRef = useRef(load);
   loadRef.current = load;
 
-  useEffect(() => void loadRef.current(true), [asked]);
+  useEffect(() => void loadRef.current(), [asked]);
 
   // Alter가 확인 카드로 학생 기록을 저장하면 다시 읽는다.
-  useEffect(() => onAlterRefresh("archives", () => void loadRef.current(true)), []);
+  useEffect(() => onAlterRefresh("archives", () => void loadRef.current()), []);
 
   /** 바뀐 것이 있는 학생마다 보낼 변경 하나 */
   const targetsOf = ({ rows, base }: Sheet, list: ArchiveStudent[], formFields: Fields): ArchiveSaveTarget[] => {
@@ -238,8 +241,8 @@ export default function useArchiveRecords({ pid, kind, fields, registrationList 
     });
 
   /** 넘친 글이 있으면 알리고 true. 줄을 더하거나 지우면 바로 저장되므로 그 앞에서 본다. */
-  const stoppedByLimit = () => {
-    const over = liveTargets().flatMap((one) => overLimits(one.changes, live.current.fields))[0];
+  const stoppedByLimit = (sheetNow = live.current.sheet) => {
+    const over = targetsOf(sheetNow, live.current.students, live.current.fields).flatMap((one) => overLimits(one.changes, live.current.fields))[0];
     if (over) alert(i18n.t("pages:archive.tooLong", over));
     return !!over;
   };
@@ -268,8 +271,9 @@ export default function useArchiveRecords({ pid, kind, fields, registrationList 
   };
 
   const remove = (key: string) => {
-    if (stoppedByLimit()) return;
-    put({ ...live.current.sheet, rows: live.current.sheet.rows.filter((row) => row[ROW_KEY] !== key) });
+    const next = { ...live.current.sheet, rows: live.current.sheet.rows.filter((row) => row[ROW_KEY] !== key) };
+    if (stoppedByLimit(next)) return;
+    put(next);
     void save();
   };
 
@@ -303,6 +307,7 @@ export default function useArchiveRecords({ pid, kind, fields, registrationList 
     undo,
     /** 그리는 때와 상관없이 지금 값 */
     current: () => live.current.sheet,
+    isDirty: () => liveTargets().length > 0,
   };
 }
 

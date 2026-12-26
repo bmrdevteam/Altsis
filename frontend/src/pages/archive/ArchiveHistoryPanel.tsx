@@ -6,7 +6,7 @@ import Svg from "assets/svg/Svg";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useArchiveHistoryAPI, { TArchiveHistory, TArchiveHistoryEntry } from "hooks/useArchiveHistoryAPI";
 import { TSchoolFormArchiveField } from "types/schools";
-import { ArchiveChanges } from "./archiveChanges";
+import { ArchiveChanges, ROW_ID } from "./archiveChanges";
 import { cellText, rowText } from "./archiveText";
 import { ArchiveRow, ArchiveStudent } from "./useArchiveRecords";
 import style from "./archiveHistory.module.scss";
@@ -24,13 +24,23 @@ type Props = {
   onUndo: (archiveId: string, changes: ArchiveChanges) => Promise<boolean>;
 };
 
-/** 이력 하나를 되돌리는 변경. 그새 다른 값이 되었으면 저장할 때 두 글을 보여 주고 고르게 한다. */
-export const undoChanges = (entry: TArchiveHistoryEntry): ArchiveChanges | null => {
+/**
+ * 이력 하나를 되돌리는 변경. 되돌릴 수 없으면 null(줄 추가, 양식에서 없앤 칸, 지금 없는 줄).
+ * 그새 다른 값이 되었으면 저장할 때 두 글을 보여 주고 고르게 한다.
+ * @param rows 이 기록에 지금 저장된 줄
+ * @param labels 지금 양식의 칸. 없앤 칸을 보내면 서버가 저장 전체를 거절한다
+ */
+export const undoChanges = (entry: TArchiveHistoryEntry, rows: ArchiveRow[], labels: string[]): ArchiveChanges | null => {
+  const stored = rows.find((one) => one[ROW_ID] === entry.rowId);
   if (entry.kind === "edit") {
     const { rowId, field, before, after } = entry;
-    return { edited: [{ rowId, base: { [field]: after }, values: { [field]: before } }], added: [], removed: [] };
+    if (!stored || !labels.includes(field)) return null;
+    // 그사이 줄이 지워져 되살리게 되어도 다른 칸이 비지 않게 줄 전체를 함께 보낸다.
+    return { edited: [{ rowId, base: { ..._.pick(stored, labels), [field]: after }, values: { [field]: before } }], added: [], removed: [] };
   }
-  if (entry.kind === "remove") return { edited: [], added: [{ rowId: entry.rowId, values: entry.values }], removed: [] };
+  if (entry.kind === "remove" && !stored) {
+    return { edited: [], added: [{ rowId: entry.rowId, values: _.pick(entry.values, labels) }], removed: [] };
+  }
   return null;
 };
 
@@ -98,7 +108,7 @@ const ArchiveHistoryPanel = ({ label, fields, students, row, base, onAllRows, on
   const labels = fields.map((field) => field.label);
 
   const entryOf = (one: TArchiveHistory, entry: TArchiveHistoryEntry, index: number) => {
-    const changes = undoChanges(entry);
+    const changes = undoChanges(entry, base.filter((row) => row._id === one.archive), labels);
     const what =
       entry.kind === "edit"
         ? entry.field
@@ -109,7 +119,7 @@ const ArchiveHistoryPanel = ({ label, fields, students, row, base, onAllRows, on
         <div className={style.what}>{[nameOf(one.archive), what].filter(Boolean).join(" · ")}</div>
         {was && <del>{was}</del>}
         {now && <ins>{now}</ins>}
-        {changes && (entry.kind !== "edit" || labels.includes(entry.field)) && (
+        {changes && (
           <button type="button" className={style.undo} disabled={busy} onClick={() => void undo(one.archive, changes)}>
             {i18n.t(entry.kind === "edit" ? "pages:archive.history.undo" : "pages:archive.history.restore")}
           </button>

@@ -21,6 +21,7 @@ type Props = {
 const NewRow = ({ fields, students, lead, onAdd, onOpenFile }: Props) => {
   const [values, setValues] = useState<ArchiveRow>({});
   const [to, setTo] = useState("");
+  const [uploads, setUploads] = useState(0);
   const target = students.some((one) => one._id === to) ? to : "";
   const count = target ? 1 : students.length;
   const blank = !fields.some(({ label }) => values[label]?.key || String(values[label] ?? "").trim());
@@ -55,11 +56,12 @@ const NewRow = ({ fields, students, lead, onAdd, onOpenFile }: Props) => {
             editable
             onChange={(value) => setValues((prev) => ({ ...prev, [field.label]: value }))}
             onOpenFile={(file) => onOpenFile(field, file)}
+            onBusy={(busy) => setUploads((prev) => prev + (busy ? 1 : -1))}
           />
         </td>
       ))}
       <td className={style.end}>
-        <button type="button" className={style.add} disabled={blank || overLimitsOf(values, fields).length > 0} onClick={add}>
+        <button type="button" className={style.add} disabled={blank || uploads > 0 || overLimitsOf(values, fields).length > 0} onClick={add}>
           {count > 1 ? i18n.t("pages:archive.table.addMany", { n: count }) : i18n.t("pages:archive.table.add")}
         </button>
       </td>

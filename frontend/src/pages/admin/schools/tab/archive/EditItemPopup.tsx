@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Popup from "components/popup/Popup";
 import Table, { TTableHeader } from "components/tableV2/Table";
@@ -30,7 +30,22 @@ function Index(props: Props) {
     useState<boolean>(false);
   const [fieldIdx, setFieldIdx] = useState<number>(0);
 
-  const updateItemFields = async (e: any) => {
+  // 저장은 차례로 하고, 앞 저장이 끝나기 전에 바꾼 것도 마지막으로 보낸 칸들(sentRef) 위에 얹는다.
+  // 최대 byte 칸을 나오며 곧바로 합산을 눌러도 앞의 값이 뒤 저장에 덮이지 않는다.
+  const sentRef = useRef<any[]>([]);
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const updateItemFields = (e: any[]) => {
+    const limits = new Map(sentRef.current.map((field) => [field.label, field.maxBytes]));
+    const next = e.map((field) => (limits.has(field.label) ? { ...field, maxBytes: limits.get(field.label) } : field));
+    return saveItemFields(next);
+  };
+  const saveItemFields = (next: any[]) => {
+    sentRef.current = next;
+    queueRef.current = queueRef.current.then(() => sendItemFields(next));
+    return queueRef.current;
+  };
+
+  const sendItemFields = async (e: any[]) => {
     try {
       if (e.length > formArchiveItemFields.length) {
         if (e[e.length - 1].label === "") {
@@ -87,6 +102,7 @@ function Index(props: Props) {
   useEffect(() => {
     if (isLoading) {
       setFormArchiveItemFields(props.formArchive[props.itemIdx].fields);
+      sentRef.current = props.formArchive[props.itemIdx].fields;
       setIsLoading(false);
     }
   }, [isLoading]);
@@ -115,7 +131,7 @@ function Index(props: Props) {
     "file-image": { text: i18n.t("admin:schools.archive.photo"), color: isArray ? "#2F7D4F" : "#00B3AD" },
   };
   const saveMaxBytes = (label: string, maxBytes: number | undefined) =>
-    updateItemFields(formArchiveItemFields.map((field) => (field.label === label ? { ...field, maxBytes } : field)));
+    saveItemFields(sentRef.current.map((field) => (field.label === label ? { ...field, maxBytes } : field)));
 
   const sums: TTableHeader[] = [
     { text: i18n.t("admin:schools.archive.total"), key: "total", textAlign: "center", width: "80px", type: "toggle" },
