@@ -4,7 +4,7 @@
  */
 import { fixWrongWeekdays } from "../alter/core/koDates.js";
 import { wrongWeekdays } from "./docForm/official.js";
-import { wrongPoints, wrongSums } from "./docForm/sums.js";
+import { wrongPoints, wrongSpokenSums, wrongSums } from "./docForm/sums.js";
 
 const MONTH = "월";
 const DAY = "일";
@@ -40,6 +40,7 @@ export const docFindings = (value, { now = new Date(), zone = undefined } = {}) 
     ...lines,
     ...(lines.length ? [] : wrongWeekdays(value)),
     ...wrongSums(value),
+    ...wrongSpokenSums(value),
     ...wrongPoints(value),
   ];
 };
