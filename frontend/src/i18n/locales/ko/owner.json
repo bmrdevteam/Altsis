@@ -286,6 +286,7 @@
     "fileCountOne": "{{n}}개",
     "fileCountMany": "{{n}}개",
     "cat": {
+      "drive": "자료",
       "chat": "채팅 파일",
       "posts": "게시판 첨부파일",
       "site": "공개 웹사이트",

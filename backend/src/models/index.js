@@ -38,6 +38,8 @@ import { Comment } from "../models/Comment.js";
 import { ChatFile } from "../models/ChatFile.js";
 import { ChatMessage } from "../models/ChatMessage.js";
 import { ChatRoom } from "../models/ChatRoom.js";
+import { DriveItem } from "../models/DriveItem.js";
+import { DriveVersion } from "../models/DriveVersion.js";
 import { Enrollment } from "../models/Enrollment.js";
 import { Form } from "../models/Form.js";
 import { Notification } from "../models/Notification.js";
@@ -94,6 +96,8 @@ export {
   Comment,
   ChatMessage,
   ChatRoom,
+  DriveItem,
+  DriveVersion,
   Enrollment,
   Form,
   Notification,

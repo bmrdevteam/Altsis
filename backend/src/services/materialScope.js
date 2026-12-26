@@ -25,7 +25,7 @@ const BOARD_OFF = "BOARD_NOT_ENABLED";
 const CHAT_OFF = "CHAT_NOT_ENABLED";
 
 /** 보드의 학교에서 보드 기능을 껐는지(middleware/board.js와 같은 조건). */
-const schoolBoardOff = async (academyId, board) => {
+export const schoolBoardOff = async (academyId, board) => {
   const school = await School(academyId).findById(board.school).select("boardEnabled").lean();
   return school?.boardEnabled === false;
 };

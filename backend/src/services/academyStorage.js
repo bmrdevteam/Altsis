@@ -21,6 +21,7 @@ import {
 export const FILE_STORAGE_CATEGORIES = [
   { key: "chat", name: "채팅 파일", prefix: (id) => `${id}/chat/` },
   { key: "posts", name: "게시판 첨부파일", prefix: (id) => `${id}/posts/` },
+  { key: "drive", name: "자료", prefix: (id) => `${id}/drive/` },
   { key: "site", name: "공개 웹사이트", prefix: (id) => `${id}/site/` },
   { key: "survey", name: "설문 파일", prefix: (id) => `${id}/survey/` },
   { key: "archive", name: "기록 파일", prefix: (id) => `${id}/archive/` },

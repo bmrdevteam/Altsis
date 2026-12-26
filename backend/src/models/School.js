@@ -266,6 +266,11 @@ const schoolSchema = mongoose.Schema(
     parentAccess: {
       courses: { type: Boolean, default: true },
     },
+    /* 한 사람이 쓸 수 있는 내 자료의 크기(바이트). 값이 없으면 services/drive/limits.js의 처음 값 */
+    driveLimits: {
+      teacher: { type: Number },
+      student: { type: Number },
+    },
     boardCreationPermission: {
       type: {
         teacher: { type: Boolean, default: false },

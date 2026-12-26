@@ -286,6 +286,7 @@
     "fileCountOne": "{{n}} file",
     "fileCountMany": "{{n}} files",
     "cat": {
+      "drive": "Materials",
       "chat": "Chat files",
       "posts": "Post attachments",
       "site": "Public website",
