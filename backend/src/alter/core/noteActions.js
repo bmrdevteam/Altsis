@@ -42,7 +42,12 @@ export const noteActionLines = (message) => noteActions(message).map((one) => `-
  */
 const NOTE_FILL =
   "메모를 옮겨 적는 데서 멈추지 말고, 일마다 그 일이 보여 주는 태도·노력·달라진 점을 이어 써서 말한 분량에 맞추세요. 메모에 없는 일이나 능력은 더하지 마세요. 메모가 한두 가지뿐이라 모자란 학생만 짧게 쓰고, 무엇을 더 알려 주면 되는지 답 끝에 한 번만 적으세요. 글자 수는 세어 적지 마세요.";
-export const noteFill = (message) => [NOTE_FILL, sentencesAsked(message)].filter(Boolean).join(" ");
+/** 분량을 말한 부탁에는 셀 수 있는 틀을 준다. 「분량에 맞추라」만으로는 같은 부탁에 83~230자로 들쭉날쭉했다(2026-12-26 of-record-notes 7번). */
+const TWO_EACH = "메모 한 가지마다 두 문장을 쓰세요: 한 일을 말하는 문장, 그 일이 보여 주는 태도·노력·달라진 점을 말하는 문장.";
+export const noteFill = (message) => {
+  const size = sentencesAsked(message);
+  return [NOTE_FILL, size && `${size} ${TWO_EACH}`].filter(Boolean).join(" ");
+};
 
 /** 풀이의 꼴이 글의 말끝으로 새지 않게 함께 주는 말 */
 export const NOTE_ENDING = "풀이는 뜻만 알려 줍니다. 풀이의 말끝을 글에 옮기지 말고, 명사형으로 끝내라는 말이 있으면 문장을 「~함」·「~임」·「~음」으로 끝내세요.";
