@@ -11,7 +11,7 @@ const setup = (chips: TAlterSkillId[]) => {
     state.selected = skill;
   });
   const hook = renderHook(({ focused }) => useOpenSourceSkill({ page: page(focused), selected: state.selected, chips, select }), { initialProps: { focused: false } });
-  return { state, select, show: (focused: boolean) => hook.rerender({ focused }) };
+  return { state, select, reopen: (last: TAlterSkillId) => hook.result.current(last), show: (focused: boolean) => hook.rerender({ focused }) };
 };
 
 test("칸을 쓰면 그 스킬로 바뀌고, 떠나면 고르던 스킬로 돌아온다", () => {
@@ -37,4 +37,19 @@ test("그 스킬을 쓸 수 없는 사람에게는 고르지 않는다", () => {
   const { select, show } = setup(["agent"]);
   show(true);
   expect(select).not.toHaveBeenCalled();
+});
+
+test("칸을 쓰는 동안 지난 대화를 열면 그 대화의 스킬이 아니라 칸의 스킬을 고른다", () => {
+  const { reopen, show } = setup(CHIPS);
+  expect(reopen("sheet-draft")).toBe("sheet-draft");
+  show(true);
+  expect(reopen("sheet-draft")).toBe("deck-draft");
+  show(false);
+  expect(reopen("sheet-draft")).toBe("sheet-draft");
+});
+
+test("칸의 스킬을 쓸 수 없는 사람은 지난 대화의 스킬을 그대로 쓴다", () => {
+  const { reopen, show } = setup(["agent"]);
+  show(true);
+  expect(reopen("agent")).toBe("agent");
 });
