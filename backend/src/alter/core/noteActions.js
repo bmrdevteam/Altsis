@@ -34,5 +34,12 @@ export const noteActions = (message) =>
 /** @returns {string} 모델에게 줄 줄들. 없으면 빈 글 */
 export const noteActionLines = (message) => noteActions(message).map((one) => `- 「${one.said}」: ${one.means} 동작`).join("\n");
 
+/**
+ * 글을 쓰는 모델에게만 주는 말(대조하는 검사기에는 주지 않는다). 동작을 바꾸지 말라고만 하자 메모를 그대로 옮기기만 해
+ * 250자쯤이던 글이 160자로 줄었다(2026-12-26 teacher 11~14차 tc-record-thin). 그래서 풀어 써도 되는 것을 함께 말한다.
+ */
+export const NOTE_FILL =
+  "메모를 옮겨 적는 데서 멈추지 말고, 일마다 그 일이 보여 주는 태도·노력·달라진 점을 이어 써서 말한 분량에 맞추세요. 메모에 없는 일이나 능력은 더하지 말고, 그래도 분량이 모자란 학생은 한 명도 빼지 말고 답에서 알리세요.";
+
 /** 풀이의 꼴이 글의 말끝으로 새지 않게 함께 주는 말 */
 export const NOTE_ENDING = "풀이는 뜻만 알려 줍니다. 풀이의 말끝을 글에 옮기지 말고, 명사형으로 끝내라는 말이 있으면 문장을 「~함」·「~임」·「~음」으로 끝내세요.";
