@@ -154,7 +154,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     input = filled.data;
   }
   // 사용자가 말한 점수가 카드에 없으면 카드를 만들기 전에 한 번 되돌린다(빠진 값을 도구가 예전 값으로 채웠을 수 있다).
-  const missing = missingStatedScores(ctx?.userMessage, [plan.summary, ...earlier.map((one) => one.summary)].join("\n"));
+  const missing = missingStatedScores(ctx?.userMessage, [plan.summary, ...earlier.map((one) => one.summary)].join("\n"), input);
   if (missing.length && ctx?.writeTurn && !ctx.writeTurn.statedChecked) {
     ctx.writeTurn.statedChecked = true;
     return {

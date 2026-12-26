@@ -14,6 +14,8 @@ const HAS_STRAY = new RegExp(STRAY_RE.source, "u");
 const HAN_RE = /(?<![(（「\p{Script=Han}])\p{Script=Han}{2,}/gu;
 /** 한글에 바로 이어 붙은 한 글자 한자(「图형」·「단元」, 2026-12-26 teacher 7차·챗봇). 낱말 하나가 두 글자로 갈려 쓰인 것이다. */
 const HAN_GLUED_RE = /(?<![(（「\p{Script=Han}])\p{Script=Han}(?=\p{Script=Hangul})|(?<=\p{Script=Hangul})\p{Script=Han}(?!\p{Script=Han})/gu;
+/** 한글 낱말 한가운데서 영어 소문자로 바뀐 것(「논point」, 2026-12-26 챗봇 4차). 띄어 쓴 영어 낱말이나 「PDF로」는 아니다. */
+const LATIN_GLUED_RE = /\p{Script=Hangul}+[a-z]{4,}(?![A-Za-z0-9.:/_-])/gu;
 const HAS_HANGUL = /\p{Script=Hangul}/u;
 const HAS_HAN = /\p{Script=Han}/u;
 const HAN_TOPICS = "한자 한문 중국 일본 한시 고사성어".split(" ");
@@ -32,8 +34,8 @@ export const strayWords = (text, message = "") => {
   if (HAS_STRAY.test(String(message || ""))) return [];
   const seen = new Set();
   const out = [];
-  for (const [word] of [...body.matchAll(STRAY_RE), ...hanWords(body, String(message || ""))]) {
-    if (seen.has(word)) continue;
+  for (const [word] of [...body.matchAll(STRAY_RE), ...hanWords(body, String(message || "")), ...body.matchAll(LATIN_GLUED_RE)]) {
+    if (seen.has(word) || String(message || "").includes(word)) continue;
     seen.add(word);
     out.push(word);
   }
