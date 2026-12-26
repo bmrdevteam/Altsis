@@ -19,7 +19,7 @@ import useSiteLook from "./useSiteLook";
 import style from "./sitePage.module.scss";
 
 const CanvasCodeEditor = lazy(() => import("components/markdown/canvas/CanvasCodeEditor"));
-const LookPanel = lazy(() => import("components/samples/LookPanel"));
+const SiteLookPanel = lazy(() => import("components/samples/SiteLookPanel"));
 
 export type TSiteEditorHandle = { read: () => Promise<string> };
 
@@ -280,7 +280,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
         )}
         {worn && looks.shown !== null && (
           <Suspense fallback={null}>
-            <LookPanel worn={worn} html={looks.shown} onTry={looks.tryLook} onPick={looks.setLook} onClose={looks.close} />
+            <SiteLookPanel worn={worn} html={looks.shown} onTry={looks.tryLook} onPick={looks.setLook} onClose={looks.close} />
           </Suspense>
         )}
       </div>

@@ -146,6 +146,22 @@
   }
 }
 
+/* 문서의 작은 그림: 종이 한 장의 위쪽 */
+.page {
+  height: 186px;
+  background: #fff;
+
+  > .sheet {
+    width: 730px;
+    max-width: none;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    transform: scale(0.2);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+}
+
 .hint {
   min-height: 62px;
   margin: 0;
@@ -178,6 +194,10 @@
       flex: none;
       min-height: 40px;
     }
+  }
+
+  .page {
+    height: 110px;
   }
 
   .cards {

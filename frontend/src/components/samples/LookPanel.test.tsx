@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import "i18n";
-import LookPanel from "./LookPanel";
+import SiteLookPanel from "./SiteLookPanel";
 
 const setup = () => {
   const calls = { onTry: jest.fn(), onPick: jest.fn(), onClose: jest.fn() };
-  render(<LookPanel worn={{ kind: "app", id: "indigo" }} html="<html><head></head><body></body></html>" {...calls} />);
+  render(<SiteLookPanel worn={{ kind: "app", id: "indigo" }} html="<html><head></head><body></body></html>" {...calls} />);
   return calls;
 };
 const card = (name: string) => screen.getByRole("button", { name });

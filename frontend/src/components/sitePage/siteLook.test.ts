@@ -1,5 +1,6 @@
 /** 스타일 갈아입히기: 글은 한 글자도 바뀌지 않고 스타일이 넣은 것만 바뀐다. */
-import { looksOf, lookFor, MOODS } from "components/samples/siteLooks";
+import { looksOf, lookFor } from "components/samples/siteLooks";
+import { MOODS, moodsOf } from "components/samples/moods";
 import { drawSample } from "components/samples/drawSample";
 import { sampleContext } from "components/samples/sampleContext";
 import { SAMPLES } from "components/samples/samples";
@@ -66,7 +67,7 @@ test("남이 만든 HTML에는 스타일을 입히지 않고, 스타일만 다�
 
 test("분위기마다 고를 것이 있고, 모든 스타일이 어느 분위기에는 든다", () => {
   (["page", "app"] as const).forEach((kind) => {
-    MOODS.forEach((mood) => expect(looksOf(kind, mood).length).toBeGreaterThan(1));
-    expect(new Set(MOODS.flatMap((mood) => looksOf(kind, mood)))).toEqual(new Set(looksOf(kind)));
+    MOODS.forEach((mood) => expect(looksOf(kind).filter((id) => moodsOf(id).includes(mood)).length).toBeGreaterThan(1));
+    looksOf(kind).forEach((id) => expect(moodsOf(id).length).toBeGreaterThan(0));
   });
 });

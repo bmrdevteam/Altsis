@@ -3,7 +3,7 @@ import type { TLook } from "../looks";
 import type { TDocContent } from "../types";
 import { para, run, table, TCell } from "./docHtml";
 
-type THead = (look: TLook, content: TDocContent) => string[];
+type THead = (look: TLook, content: Pick<TDocContent, "kicker" | "title" | "meta">) => string[];
 
 /** 휴대폰에서도 한 글자씩 꺾이지 않게 사실들은 칸을 나누지 않고 한 줄로 잇는다 */
 const facts = (meta: string[]) => meta.join("  ·  ");
@@ -70,6 +70,17 @@ const HEADS: Record<TLook["frame"], THead> = {
       [{ html: para(run(facts(meta), { size: 12, color: look.ink, serif: true }), "center"), back: look.paper, edge: [1, look.line], pad: 8 }],
     ]),
   ],
+};
+
+type TPart = "kicker" | "title" | "meta";
+/** 머리를 되읽을 때의 짜임: 덩어리 수, 칸 수, 글이 놓인 차례 */
+export const HEAD_SHAPES: Record<TLook["frame"], { size: number; cells: number; order: readonly TPart[] }> = {
+  block: { size: 1, cells: 2, order: ["kicker", "title", "meta"] },
+  band: { size: 4, cells: 5, order: ["kicker", "title", "meta"] },
+  air: { size: 4, cells: 0, order: ["kicker", "title", "meta"] },
+  round: { size: 1, cells: 3, order: ["kicker", "meta", "title"] },
+  grid: { size: 1, cells: 3, order: ["title", "kicker", "meta"] },
+  rule: { size: 1, cells: 2, order: ["kicker", "title", "meta"] },
 };
 
 export const drawHead: THead = (look, content) => HEADS[look.frame](look, content);
