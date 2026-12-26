@@ -1,7 +1,7 @@
 /**
  * One usage shape for every provider. Cost views read these four counts.
  * @param {object|null|undefined} usage
- * @returns {{ promptTokens: number, candidatesTokens: number, thoughtsTokens: number, totalTokens: number, cachedTokens?: number } | null}
+ * @returns {{ promptTokens: number, candidatesTokens: number, thoughtsTokens: number, totalTokens: number, cachedTokens?: number, cacheWriteTokens?: number, searchCount?: number, costUsd?: number, costParts?: object } | null}
  */
 export const normalizeUsage = (usage) => {
   if (!usage || typeof usage !== "object") return null;
@@ -29,7 +29,16 @@ export const normalizeUsage = (usage) => {
     usage.cachedTokens ??
       usage.cachedContentTokenCount ??
       usage.prompt_tokens_details?.cached_tokens ??
+      usage.input_tokens_details?.cached_tokens ??
       usage.cache_read_input_tokens ??
+      0
+  );
+  // 입력 중 제공자 캐시에 쓴 토큰. 역시 promptTokens 안에 든 수이고 원가에만 쓴다.
+  const cacheWriteTokens = Number(
+    usage.cacheWriteTokens ??
+      usage.prompt_tokens_details?.cache_write_tokens ??
+      usage.input_tokens_details?.cache_write_tokens ??
+      usage.cache_creation_input_tokens ??
       0
   );
   const explicitTotal =
@@ -42,6 +51,10 @@ export const normalizeUsage = (usage) => {
     thoughtsTokens: Number.isFinite(thoughtsTokens) ? thoughtsTokens : 0,
     totalTokens: Number.isFinite(totalTokens) ? totalTokens : 0,
     ...(Number.isFinite(cachedTokens) && cachedTokens > 0 ? { cachedTokens } : {}),
+    ...(Number.isFinite(cacheWriteTokens) && cacheWriteTokens > 0 ? { cacheWriteTokens } : {}),
+    ...(Number(usage.searchCount) > 0 ? { searchCount: Number(usage.searchCount) } : {}),
+    ...(Number.isFinite(usage.costUsd) ? { costUsd: usage.costUsd } : {}),
+    ...(usage.costParts ? { costParts: usage.costParts } : {}),
   };
 };
 
