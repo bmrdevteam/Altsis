@@ -134,6 +134,7 @@ import {
   SKILL_TONE_KEY,
   alterModeLabel,
   alterModeTitle,
+  askingSkill,
   resolveSendSkill,
   asksInsteadOfDrafting, copiesActivity, screenIds,
   buildPrepSummaryParts,
@@ -1053,6 +1054,7 @@ const AlterPanel = ({ onClose }: Props) => {
       refreshHeading(screen?.label);
       const baseLabel = pageContext?.label || navName || screen?.label || screenName || "";
       return {
+        ...(pageContext?.applyDeckDraft ? deckPrep.context(pageContext) : {}), // 발표 화면이면 에이전트도 발표 초안을 만든다
         pageType: pageContext?.pageType || "general",
         // 본문 제목은 보낼 때 다시 읽은 것을 쓴다. 화면을 연 때 읽어 둔 제목은 필터를 바꾼 뒤 낡는다(#963).
         label: [baseLabel, popup?.label].filter(Boolean).join(" > "),
@@ -2084,7 +2086,7 @@ const AlterPanel = ({ onClose }: Props) => {
         })
       : null;
 
-    if (skill === "deck-draft" && !taskMode) putDeckWhenReady();
+    if ((skill === "deck-draft" || skill === "agent") && !taskMode) putDeckWhenReady();
     // 이 턴이 쓰는 화면 상태는 runView를 거친다. 사용자가 다른 대화를 열면 그 대화 대신 보관함에 쌓인다.
     const view = runViewRef.current;
     const onScreen = () => !view.isDetached();
@@ -2486,9 +2488,9 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   /** 되묻기 선택지에 답하면 그 답을 사용자 메시지로 보내 같은 대화를 이어 간다. */
-  const answerAsk = (text: string) => {
+  const answerAsk = (text: string, asked?: ChatMessage) => {
     if (isWorking || !text.trim()) return;
-    void runSkill("agent", text.trim());
+    void runSkill(askingSkill(asked) || "agent", text.trim());
   };
 
   const startSuggested = () => {
@@ -3952,9 +3954,21 @@ const AlterPanel = ({ onClose }: Props) => {
   const canStart = canStartPrep(startGate);
   /** 이 설정의 결과가 이미 있으면 입력창은 결과에 대한 질문(chat)만 보낸다. 다시 작성은 카드 버튼으로 */
   const prepHasResult = hasPrepResult(prepKind, messages);
-  const composerInPrep = inPrep && !prepHasResult;
   const composerNext = composerAction({ ...startGate, hasResult: prepHasResult });
   const starState = alterStarState({ isWorking: viewWorking, justAnswered });
+  /** 입력창 보내기(단추·Enter) */
+  const sendComposer = () => {
+    const text = draft.trim();
+    const asked = messages[messages.length - 1];
+    // 스킬이 방금 되물었으면 입력창에 쓴 말도 그 답이다. 묻기만 한 말은 평소대로 보낸다.
+    if (text && !isWorking && askingSkill(asked) && !asksInsteadOfDrafting(text)) {
+      setDraft("");
+      answerAsk(text, asked);
+    } else if (composerNext === "startPrep") {
+      setPlanText(text || planText || ""); setDraft(""); setPrepCollapsed(true); // 보낸 뒤 답으로 계획 카드(시안)
+    } else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp(composerNext === "askChat" ? "chat" : "document-draft");
+    else if (composerNext === "send") sendDraft();
+  };
 
   const prepDock = (
     <SkillPrepDock
@@ -4712,7 +4726,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 card={msg.ask}
                 answered={messages.slice(messages.indexOf(msg) + 1).some((m) => m.role === "user")}
                 disabled={isWorking}
-                onAnswer={answerAsk} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} onSkill={(id) => { selectSkill(id as TAlterSkillId, false); setPlanText(askedBefore(messages, msg.id)); }} onChangePlace={() => { setDraft(`${askedBefore(messages, msg.id)} (자리: )`); setComposerFocusNonce((n) => n + 1); }} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom), 넘김 카드: 스킬 칩
+                onAnswer={(text) => answerAsk(text, msg)} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} onSkill={(id) => { selectSkill(id as TAlterSkillId, false); setPlanText(askedBefore(messages, msg.id)); }} onChangePlace={() => { setDraft(`${askedBefore(messages, msg.id)} (자리: )`); setComposerFocusNonce((n) => n + 1); }} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom), 넘김 카드: 스킬 칩
               />
             ) : null}
             {msg.role === "assistant" &&
@@ -4925,11 +4939,7 @@ const AlterPanel = ({ onClose }: Props) => {
           bare composeChannel={ALTER_COMPOSE_CHANNEL}
           value={draft}
           onChange={setDraft}
-          onSend={() => {
-            if (composerNext === "startPrep") { setPlanText(draft.trim() || planText || ""); setDraft(""); setPrepCollapsed(true); } // 보낸 뒤 답으로 계획 카드(시안)
-            else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp(composerNext === "askChat" ? "chat" : "document-draft");
-            else if (composerNext === "send") sendDraft();
-          }}
+          onSend={sendComposer}
           onRefine={() => {
             void refineDraftPrompt();
           }}
@@ -4961,19 +4971,6 @@ const AlterPanel = ({ onClose }: Props) => {
           // 입력 칸 안내 글(placeholder)은 두지 않는다(2026-12-19 사용자 요청). 읽기 프로그램용 이름만 준다.
           inputLabel={i18n.t("alter:panel.inputLabel")}
           onPaste={handlePasteAttach}
-          onKeyDown={
-            composerInPrep
-              ? (e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    // 보내기 단추와 같은 조건 (canStartPrep 포함)
-                    if (composerNext === "startPrep") {
-                      setPlanText(draft.trim() || planText || ""); setDraft(""); setPrepCollapsed(true);
-                    }
-                  }
-                }
-              : undefined
-          }
         />
       </div>
     </>
