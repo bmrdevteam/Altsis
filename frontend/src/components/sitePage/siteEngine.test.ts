@@ -2,6 +2,7 @@ import { mountSite, TSiteEngine } from "./siteEngine";
 import { sitePage } from "./sitePage";
 import { openSource } from "./siteSource";
 import { TSiteState } from "./siteState";
+import { dropOps } from "./siteTree";
 
 const PAGE = `<section id="a"><h1>표지</h1></section><section id="b"><p>하나 둘 셋</p><div class="photo">사진</div><table><tbody><tr><td>가</td><td></td></tr><tr><td>다</td><td>라</td></tr></tbody></table></section>`;
 
@@ -142,6 +143,64 @@ test("글자 모양은 고른 낱말에만, 고르지 않았으면 요소에 들
   expect(state().pick?.tag).toBe("strong");
   engine.bold();
   expect(engine.read()).toContain(">하나 둘 셋</p>");
+});
+
+test("칸 끝의 요소를 더 옮기면 옆 칸 안으로 들어간다", async () => {
+  const { doc, engine, click } = setup('<section id="a"><h1>표지</h1><p>소개</p></section><section id="b"><h2>다음</h2></section>');
+  await click("p");
+  engine.move(1);
+  expect(doc.querySelector("#b > p + h2")).not.toBeNull();
+  engine.move(-1);
+  expect(doc.querySelector("#a > h1 + p")).not.toBeNull();
+  engine.move(-1);
+  engine.move(-1);
+  expect(doc.querySelector("#a > p + h1")).not.toBeNull();
+});
+
+test("칸에 혼자 든 요소는 칸째 옮기고 지워 빈 칸이 남지 않는다", async () => {
+  const { engine, click, ids } = setup();
+  await click("h1");
+  engine.move(1);
+  expect(ids()).toEqual(["b", "a"]);
+  engine.undo();
+  await click("h1");
+  engine.remove();
+  expect(ids()).toEqual(["b"]);
+});
+
+test("끌어다 놓은 요소는 칸 안에 들어가고, 비게 된 칸은 없어진다", () => {
+  const drop = (from: string, position: "before" | "after", to: string) => {
+    const site = openSource(sitePage('<section id="a"><h1>표지</h1></section><section id="b"><h2>제목</h2><p>글</p></section>'));
+    const find = (name: string) =>
+      site.map().elements.find((entry) =>
+        site
+          .text()
+          .slice(...entry.startTag)
+          .includes(name),
+      )!;
+    site.run(dropOps(site.text(), site.map(), find(from), position, find(to)), null);
+    return site
+      .text()
+      .replace(/^[^]*<body>|<\/body>[^]*$/g, "")
+      .replace(/\s*\n\s*/g, "");
+  };
+  expect(drop("<h1", "after", "<h2")).toBe('<section id="b"><h2>제목</h2><h1>표지</h1><p>글</p></section>');
+  expect(drop("<p", "before", 'id="a"')).toBe('<section id="a"><p>글</p><h1>표지</h1></section><section id="b"><h2>제목</h2></section>');
+  expect(drop("<p", "after", 'id="b"')).toBe('<section id="a"><h1>표지</h1></section><section id="b"><h2>제목</h2><p>글</p></section>');
+  expect(drop('id="b"', "before", 'id="a"')).toBe(
+    '<section id="b"><h2>제목</h2><p>글</p></section><section id="a"><h1>표지</h1></section>',
+  );
+});
+
+test("글을 치기 시작하면 크기 손잡이가 숨는다", async () => {
+  const { doc, click, fire } = setup();
+  const shown = () =>
+    Array.from(doc.querySelectorAll<HTMLElement>("[data-gx-inspector-grip]")).filter((grip) => grip.style.display !== "none").length;
+  await click("#b");
+  expect(shown()).toBe(1);
+  await fire("p", "dblclick");
+  expect(doc.querySelector("p")!.isContentEditable || doc.querySelector("p")!.hasAttribute("contenteditable")).toBe(true);
+  expect(shown()).toBe(0);
 });
 
 test("표의 칸에서 복제하고 지우면 그 줄이 늘고 준다", async () => {
