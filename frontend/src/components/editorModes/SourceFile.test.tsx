@@ -22,10 +22,10 @@ test("파워포인트가 아니면 그렇다고 말한다", async () => {
   silent.mockRestore();
 });
 
-test("홈페이지는 스크립트 없는 문서로 그린다", async () => {
+test("스크립트가 든 홈페이지는 앱과 떼어 놓은 틀에서 연다", async () => {
   const html = '<html><body onload="x()"><script>x()</script><h1>안내</h1></body></html>';
   render(<SourceFile mode="site" source="b" load={async () => new TextEncoder().encode(html).buffer as ArrayBuffer} />);
-  const page = (await screen.findByTitle("홈페이지")).getAttribute("srcdoc");
-  expect(page).toContain("<h1>안내</h1>");
-  expect(page).not.toMatch(/<script|onload/);
+  const frame = await screen.findByTitle("홈페이지");
+  expect(frame.getAttribute("srcdoc")).toContain("<script>x()</script><h1>안내</h1>");
+  expect(frame.getAttribute("sandbox")).not.toContain("allow-same-origin");
 });

@@ -898,6 +898,7 @@
     "SURVEY_POST_NEEDS_SURVEY": "A survey post needs at least one survey.",
     "SURVEY_HAS_RESPONSES": "The survey \"{{title}}\" already has responses and cannot be deleted.",
     "SURVEY_HAS_RESPONSES_UNTITLED": "A survey that already has responses cannot be deleted.",
+    "SHARE_ONLY_PUBLIC_SITE": "Only a published web page can be shared.",
     "DOC_HAS_SOURCE": "This document was made as a sheet or a web page. Open it in Docs to edit it.",
     "PUBLIC_DOC_NO_DELETE": "Unpublish a published document before deleting it.",
     "ROW_ITEM_NOT_FOUND": "This item does not exist.",

@@ -4,7 +4,6 @@ import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import EditorModeTabs from "components/editorModes/EditorModeTabs";
 import type { TEditorMode } from "components/editorModes/editorModes";
-import { useWideScreen } from "../altBoard/recordSheet/useWideScreen";
 import style from "./postMode.module.scss";
 
 type Props = {
@@ -20,7 +19,6 @@ type Props = {
 /** 문서 쓰기 화면의 모드 탭. 쓴 것이 있으면 그 내용을 옮길지 빈 것으로 시작할지 고르게 한다. */
 const PostModeTabs = ({ mode, readText, canReturn, onSwitch }: Props) => {
   const { t } = useTranslation("editor");
-  const wide = useWideScreen();
   const [asking, setAsking] = useState<{ mode: TEditorMode; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -49,7 +47,7 @@ const PostModeTabs = ({ mode, readText, canReturn, onSwitch }: Props) => {
 
   return (
     <div className={style.modeRow}>
-      <EditorModeTabs mode={mode} wide={wide} onChange={change} disabled={busy} />
+      <EditorModeTabs mode={mode} onChange={change} disabled={busy} />
       {asking && (
         <Popup title={t(`mode.new.${asking.mode}`)} setState={() => setAsking(null)} closeBtn style={{ maxWidth: "360px", width: "100%" }}>
           <div className={style.choices}>

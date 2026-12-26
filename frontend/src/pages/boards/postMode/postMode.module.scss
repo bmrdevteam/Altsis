@@ -8,7 +8,6 @@
 
 .pane {
   display: flex;
-  height: max(420px, calc(100dvh - 330px));
 }
 
 .choices {
@@ -21,5 +20,23 @@
 .choice {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+}
+
+.link {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.linkTools {
+  display: flex;
+  justify-content: flex-end;
   gap: 8px;
 }

@@ -7,7 +7,6 @@ import SourceFile from "components/editorModes/SourceFile";
 import { SOURCES, TSourceContent } from "components/editorModes/sources";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
 import type { TAltFormField } from "types/altForm";
-import { useWideScreen } from "../recordSheet/useWideScreen";
 import { editorOf, modesOf, startModesOf, startOf } from "./fieldEditor";
 import useFormFileText from "./useFormFileText";
 import { editorAnswerOf, TAnswerDraft, TEditorAnswer, TEditorAnswers } from "./useEditorAnswers";
@@ -42,7 +41,6 @@ type EditorProps = Pick<Props, "field" | "answers" | "onEdit" | "renderDocument"
 };
 
 const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocument }: EditorProps) => {
-  const wide = useWideScreen();
   const [mode, setMode] = useState(draft.mode);
   /** 처음 열 때의 저장본. 저장해서 키가 바뀌어도 고치던 화면을 새로 열지 않는다. */
   const [first] = useState(saved);
@@ -58,7 +56,6 @@ const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocum
       <EditorModeTabs
         mode={mode}
         modes={modes}
-        wide={wide}
         onChange={async (next) => {
           // 돌아왔을 때 이어서 쓰도록 고치던 원본을 먼저 받아 둔다
           await draft.sync?.();
@@ -102,7 +99,6 @@ const SourceAnswer = ({ file, ...rest }: SourceProps & { file: { key: string } |
 };
 
 const SourcePane = ({ mode, draft, onEdit, content }: SourceProps & { content: TSourceContent }) => {
-  const wide = useWideScreen();
   const editor = useRef<TSourceHandle>(null);
   useEffect(() => {
     const sync = async () => {
@@ -117,9 +113,8 @@ const SourcePane = ({ mode, draft, onEdit, content }: SourceProps & { content: T
     <SourceEditor
       ref={editor}
       mode={mode}
-      content={(SOURCES[mode].wideOnly && !wide && draft.held[mode]) || content}
+      content={content}
       className={style.pane}
-      wide={wide}
       onEdit={onEdit}
       onClose={(last) => {
         draft.held[mode] = last;

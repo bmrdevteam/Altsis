@@ -1,4 +1,4 @@
-import { ChangeEvent, forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ChangeEvent, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { usePicturesEnabled } from "hooks/usePictureAPI";
 import type { Deck, DeckController, TDeckDraft, TDraftPictures, TDraftPlaced } from "./deckBundle";
@@ -8,6 +8,7 @@ import DeckPages from "./DeckPages";
 import DeckPictureSearch from "./DeckPictureSearch";
 import DeckShow from "./DeckShow";
 import DeckTools from "./DeckTools";
+import { fingerMouse } from "./fingerMouse";
 import { readPicture } from "./picture";
 import useDeck, { TDeckEngine } from "./useDeck";
 import useSize from "./useSize";
@@ -61,6 +62,9 @@ type DeskProps = Pick<Props, "onEdit" | "onClose"> & {
 };
 
 const STAGE_PADDING = 24;
+/** 휴대폰: 쪽을 칸 가득 */
+const NARROW = 480;
+const NARROW_PADDING = 8;
 
 const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   const { t } = useTranslation("editor");
@@ -75,7 +79,8 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   const [controller] = useState<DeckController>(() => new engine.DeckController(deck, () => markEdited()));
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
   const picture = useRef<HTMLInputElement>(null);
-  const [stage, size] = useSize<HTMLDivElement>();
+  const [stage, size, stageBox] = useSize<HTMLDivElement>();
+  useEffect(() => (stageBox ? fingerMouse(stageBox) : undefined), [stageBox]);
   const [showing, setShowing] = useState(false);
   const [searching, setSearching] = useState(false);
   const canSearch = usePicturesEnabled();
@@ -120,7 +125,8 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   };
 
   const slide = state.slides[state.page];
-  const width = Math.min(size.width - STAGE_PADDING * 2, ((size.height - STAGE_PADDING * 2) * slide.widthPx) / slide.heightPx);
+  const padding = size.width < NARROW ? NARROW_PADDING : STAGE_PADDING;
+  const width = Math.min(size.width - padding * 2, ((size.height - padding * 2) * slide.widthPx) / slide.heightPx);
   return (
     // 치는 글은 칸을 떠날 때 발표에 들어가지만, 고쳤다는 것은 치는 때 알린다
     <div className={style.desk} onInput={markEdited}>

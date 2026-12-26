@@ -84,6 +84,7 @@ import Docs from "pages/docs/Index";
 import AlterLibrary from "pages/alterLibrary/Index";
 import Guide from "pages/guide/Index";
 import StylePreview from "pages/stylePreview/StylePreview";
+import SharedSite from "pages/share/SharedSite";
 import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
 import SharedAlterApp from "pages/alterApps/SharedAlterApp";
 import ChooseAcademy from "pages/login/ChooseAcademy";
@@ -162,6 +163,7 @@ function RouterPage() {
             <Route path=":pid/reset-password" element={<ResetPassword />}></Route>
             <Route path="register" element={<Register />}></Route>
             <Route path="apps/p/:token" element={<PublicAltApp />} />
+            <Route path="share/:token" element={<SharedSite />} />
             <Route path="guide" element={<Guide />} />
             <Route path="guide/*" element={<Guide />} />
             <Route path="style" element={<StylePreview />} />

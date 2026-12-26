@@ -9,8 +9,9 @@
  * - LOCKED_DOC_CSP: Alter가 만든 문서. 문서 안 글·스타일·스크립트만 쓰고 바깥은 모두 막는다.
  * - EMBED_DOC_CSP: 사람이 글에 넣은 html-app·캔버스. 수업 자료가 쓰는 공개 라이브러리 CDN의 스크립트·스타일,
  *   구글 웹 글꼴, https 그림·영상은 불러온다. 밖으로 보내는 길(fetch·XHR·웹소켓·폼 전송)과 다른 페이지 끼우기는 막는다.
- * - siteDocCsp: 홈페이지 문서. 스크립트를 모두 막는다. 올린 그림이 보이도록 앱과 같은 출처에서 그리므로(SITE_SANDBOX)
- *   스크립트가 돌면 안 된다 — 내용은 그전에 cleanSite(components/sitePage)가 거른다.
+ *   스크립트가 있는 홈페이지를 읽는 칸(components/sitePage/siteLive.ts)도 이 규칙이다.
+ * - siteDocCsp: 홈페이지를 고치는 칸과 스크립트 없는 홈페이지를 읽는 칸. 앱이 문서를 만지려고 같은 출처에서 그리므로(SITE_SANDBOX)
+ *   스크립트를 모두 막는다 — 내용은 그전에 cleanSite(components/sitePage)가 거른다.
  *
  * 남는 한계: 문서가 자기 iframe을 바깥 주소로 옮기는 것(location 바꾸기)은 CSP로 막을 수 없다.
  */
@@ -18,7 +19,7 @@
 /** iframe sandbox 값도 같이 내보낸다: 실행 창은 sandbox와 CSP를 한곳에서 가져간다. */
 export { CANVAS_IFRAME_SANDBOX } from "./canvasModel";
 
-const CDN = ["https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com", "https://unpkg.com"];
+const CDN = ["https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com", "https://unpkg.com", "https://cdn.tailwindcss.com"];
 
 export const LOCKED_DOC_CSP = [
   "default-src 'none'",

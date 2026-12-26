@@ -229,6 +229,21 @@
   box-sizing: border-box;
 }
 
+// 높이를 채우는 편집기(MarkdownEditor fill)는 휴대폰에서 도구를 한 줄로 두고 옆으로 민다. 줄이 늘면 글 쓸 자리가 없다.
+@media (max-width: 800px) {
+  :global([data-editor-root="fill"]) .docBar {
+    flex-wrap: nowrap;
+    min-height: 44px;
+    padding: 4px 8px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+}
+
 .docTitle {
   min-width: 0;
   max-width: 40%;

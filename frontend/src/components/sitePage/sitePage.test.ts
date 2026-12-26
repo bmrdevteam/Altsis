@@ -4,11 +4,11 @@ import { cleanSite, frameSite, isBlankSite, newSite, SITE_BLOCKS, siteBlock, sit
 const words = siteWords();
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
 
-test("스크립트와 밖으로 보내는 틀은 빼고, 문서의 모양은 남긴다", () => {
+test("앱과 같은 출처에 그릴 때는 스크립트를 빼고, 문서의 모양은 남긴다", () => {
   const html = `<!DOCTYPE html><html lang="ko" style="--site: #0f766e"><head><title>소개</title><meta http-equiv="refresh" content="0;url=https://x.example"><style>h1{color:red}</style><script>x()</script></head>
     <body><h1 onclick="x()">안내</h1><iframe src="https://x.example"></iframe><form action="https://x.example"><input name="a"></form><a href="javascript:x()">가</a><img src="data:image/png;base64,AAAA" onerror="x()"></body></html>`;
   const doc = parse(cleanSite(html));
-  expect(doc.querySelector("script, iframe, form, [onclick], [onerror], [http-equiv]")).toBeNull();
+  expect(doc.querySelector("script, iframe, [onclick], [onerror], [http-equiv]")).toBeNull();
   expect(doc.querySelector("a")?.getAttribute("href")).toBeNull();
   expect(doc.documentElement.getAttribute("style")).toContain("--site");
   expect(doc.title).toBe("소개");
@@ -26,6 +26,7 @@ test("새 홈페이지는 빈 것이고, 글이나 그림이 들어가면 아니
   const blank = newSite(words);
   expect(isBlankSite(blank, words)).toBe(true);
   expect(isBlankSite(cleanSite(blank), words)).toBe(true);
+  expect(isBlankSite("<body><div id=\"app\"></div><script>draw()</script></body>", words)).toBe(false);
   expect(isBlankSite(blank.replace(words.intro, "우리 반"), words)).toBe(false);
   expect(isBlankSite(blank.replace("</section>", '<img src="data:image/png;base64,AAAA"></section>'), words)).toBe(false);
 });

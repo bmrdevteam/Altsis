@@ -51,6 +51,7 @@ import { getBoardDocsListPath } from "utils/boardCoursePath";
 import Popup from "components/popup/Popup";
 import surveyStyle from "./survey/survey.module.scss";
 import splitStyle from "./altBoard/docsSplit.module.scss";
+import frame from "./postMode/composeFrame.module.scss";
 import DocsMenu from "./altBoard/DocsMenu";
 
 export type PostCreateProps = TDocStart & {
@@ -756,31 +757,19 @@ const PostCreate = ({
 
   return (
     <>
-      {/* 보드 탭 안에서는 바깥 화면이 여백·스크롤을 맡으므로 겹쳐 두지 않는다 */}
-      <div
-        className={
-          isSplit || embedded ? splitStyle.docWrap : style.section
-        }
-      >
+      <div className={frame.frame}>
       <div
         className={
           isSplit ? splitStyle.doc : `${splitStyle.doc} ${splitStyle.docPage}`
         }
       >
-        {/* 단독 화면(휴대폰)도 분할 화면과 같은 짜임을 쓴다: 저장 줄 · 큰 제목 입력 · 모드 탭 · 본문 · 붙이기 */}
-        {!isSplit && (
-          <div className={splitStyle.docTopRow}>
-            <button
-              type="button"
-              className={splitStyle.backBtn}
-              onClick={goDocsList}
-            >
-              <Svg type="chevronLeft" width="18px" height="18px" />
-              {t("compose.crumb")}
-            </button>
-          </div>
-        )}
+        {/* 단독 화면(휴대폰)도 분할 화면과 같은 짜임을 쓴다: 저장 줄 · 제목과 모드 탭 · 본문 · 붙이기 */}
         <div className={splitStyle.composeBar}>
+          {!isSplit && (
+            <button type="button" className={splitStyle.backBtn} aria-label={t("compose.crumb")} onClick={goDocsList}>
+              <Svg type="chevronLeft" width="18px" height="18px" />
+            </button>
+          )}
           <span
             className={`${splitStyle.pill} ${
               isDraft ? splitStyle.pillDraft : splitStyle.pillPublic
@@ -824,33 +813,34 @@ const PostCreate = ({
             {isSubmitting ? t("compose.processing") : isDraft ? t("compose.publish") : t("compose.save")}
           </button>
         </div>
-        <input
-          className={splitStyle.titleInput}
-          placeholder={t("compose.untitled")}
-          aria-label={t("compose.titleAria")}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-
-        <PostModeTabs
-          mode={modes.mode}
-          readText={isSource ? modes.readText : async () => content}
-          canReturn={(next) => !isEditMode && (isSourceMode(next) ? modes.canReturn(next) : !!content.trim())}
-          onSwitch={switchMode}
-        />
+        <div className={frame.head}>
+          <input
+            className={splitStyle.titleInput}
+            placeholder={t("compose.untitled")}
+            aria-label={t("compose.titleAria")}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <PostModeTabs
+            mode={modes.mode}
+            readText={isSource ? modes.readText : async () => content}
+            canReturn={(next) => !isEditMode && (isSourceMode(next) ? modes.canReturn(next) : !!content.trim())}
+            onSwitch={switchMode}
+          />
+        </div>
 
         {modes.source && modes.opened && (
-          <div style={{ marginBottom: "16px" }}>
+          <div className={frame.writing}>
             <PostSourcePane key={modes.source} mode={modes.source} opened={modes.opened} editorRef={modes.editor} onEdit={modes.markEdited} />
           </div>
         )}
-        {!isSource && <div style={{ marginBottom: "16px" }}>
+        {!isSource && <div className={frame.writing}>
           <MarkdownEditor
             value={content}
             onChange={setContent}
             onUserEdit={editGuard.markContentEdited}
             placeholder={t("compose.bodyPlaceholder")}
-            minHeight="400px"
+            fill
             onImageUpload={handleEditorImageUpload}
             onFileDrop={(files) => {
               const dt = new DataTransfer();
