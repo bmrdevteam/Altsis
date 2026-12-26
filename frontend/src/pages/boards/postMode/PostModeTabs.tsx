@@ -47,11 +47,9 @@ const PostModeTabs = ({ mode, readText, canReturn, onSwitch }: Props) => {
     }
   };
 
-  // 시트는 넓은 화면에서만 고친다. 글만 쓸 수 있는 화면에는 탭을 두지 않는다.
-  if (!wide) return null;
   return (
     <div className={style.modeRow}>
-      <EditorModeTabs mode={mode} onChange={change} disabled={busy} />
+      <EditorModeTabs mode={mode} wide={wide} onChange={change} disabled={busy} />
       {asking && (
         <Popup title={t(`mode.new.${asking.mode}`)} setState={() => setAsking(null)} closeBtn style={{ maxWidth: "360px", width: "100%" }}>
           <div className={style.choices}>
