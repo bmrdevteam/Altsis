@@ -28,24 +28,14 @@ const Page = ({ engine, slide, width, label, all }: PageProps) => {
   const [near, setNear] = useState(false);
   useEffect(() => {
     if (!box.current) return undefined;
-    const observer = new IntersectionObserver(
-      (entries) =>
-        entries.some((entry) => entry.isIntersecting) && setNear(true),
-      {
-        rootMargin: "800px 0px",
-      },
-    );
+    const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && setNear(true), {
+      rootMargin: "800px 0px",
+    });
     observer.observe(box.current);
     return () => observer.disconnect();
   }, []);
   return (
-    <div
-      ref={box}
-      className={style.page}
-      role="img"
-      aria-label={label}
-      style={{ aspectRatio: `${slide.widthPx} / ${slide.heightPx}` }}
-    >
+    <div ref={box} className={style.page} role="img" aria-label={label} style={{ aspectRatio: `${slide.widthPx} / ${slide.heightPx}` }}>
       {(near || all) && width > 0 && <DeckThumb slide={slide} width={width} />}
     </div>
   );
@@ -76,16 +66,11 @@ const DeckView = ({ file }: { file: TDeckFile }) => {
     };
   }, [engine, deck]);
 
-  if (!engine || !deck)
-    return <DeckCover failed={state.status === "failed"} onRetry={retry} />;
+  if (!engine || !deck) return <DeckCover failed={state.status === "failed"} onRetry={retry} />;
   const texts = deck.texts();
   return (
     <div className={style.view}>
-      <button
-        type="button"
-        className={style.start}
-        onClick={() => setShowing(true)}
-      >
+      <button type="button" className={style.start} onClick={() => setShowing(true)}>
         <Svg type="play" width="16px" height="16px" />
         {t("slides.show")}
       </button>
@@ -101,14 +86,7 @@ const DeckView = ({ file }: { file: TDeckFile }) => {
           />
         ))}
       </div>
-      {showing && (
-        <DeckShow
-          engine={engine}
-          slides={deck.slides}
-          start={0}
-          onClose={() => setShowing(false)}
-        />
-      )}
+      {showing && <DeckShow engine={engine} slides={deck.slides} start={0} onClose={() => setShowing(false)} />}
     </div>
   );
 };
