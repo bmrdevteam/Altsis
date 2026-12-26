@@ -15,6 +15,13 @@ describe("답을 함께 나가는 문서와 대조하기(#2896)", () => {
       expect(await matchDocAnswer({ text, draft, generate })).toBe(text);
     }
   });
+  it("고친 턴에는 고치기 전 문서도 준다(#2847 11묶음)", async () => {
+    const generate = jest.fn(reply("OK"));
+    await matchDocAnswer({ text, draft, prior: "- 수업 시간: 50분", generate });
+    expect(generate.mock.calls[0][0].messages[0].content).toContain("[앞 문서] 이번에 고치기 전\n- 수업 시간: 50분");
+    await matchDocAnswer({ text, draft, generate });
+    expect(generate.mock.calls[1][0].messages[0].content).not.toContain("[앞 문서]");
+  });
   it("문서 초안이 아니거나 한 줄 답이면 모델을 부르지 않는다", async () => {
     const generate = jest.fn();
     await matchDocAnswer({ text, draft: { kind: "activity", description: "x" }, generate });
