@@ -84,6 +84,7 @@ const ALLOWED_PAGE_TYPES = new Set([
   "activity",
   "form-editor",
   "assessment-grade",
+  "deck",
   "guide",
   "general",
   "",

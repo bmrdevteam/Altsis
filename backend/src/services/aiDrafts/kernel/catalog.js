@@ -62,6 +62,12 @@ export const SKILL_CATALOG = {
       "시간표·강의계획서·출력 양식 문서를 규칙과 데이터 연결에 맞게 작성·수정합니다",
     profile: "formDraft",
   },
+  [SKILL_IDS.DECK_DRAFT]: {
+    id: SKILL_IDS.DECK_DRAFT,
+    name: "발표",
+    description: "요청과 자료로 발표 쪽을 만듭니다",
+    profile: "deckDraft",
+  },
   [SKILL_IDS.ASSESSMENT_GRADE]: {
     id: SKILL_IDS.ASSESSMENT_GRADE,
     name: "채점",

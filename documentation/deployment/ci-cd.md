@@ -110,6 +110,7 @@ Repository Settings > Secrets and variables > Actions > New repository secret
 | `VAPID_PUBLIC_KEY` | Web Push VAPID 공개키 |
 | `VAPID_PRIVATE_KEY` | Web Push VAPID 비공개키 |
 | `VAPID_SUBJECT` | Web Push VAPID subject (`mailto:...`) |
+| `PIXABAY_API_KEY` | Pixabay 그림 찾기 키(없으면 그림 찾기가 꺼짐) |
 | `SLACK_WEBHOOK_URL` | Slack 알림 Webhook URL |
 
 **클라이언트 관련 Secrets:**

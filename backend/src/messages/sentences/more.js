@@ -16,5 +16,9 @@ export default {
   extractTooBig: { code: "EXTRACT_TOO_BIG", ko: () => "내용이 너무 커서 글자를 읽지 못했습니다. 파일을 나눠 올려 주세요." },
   libraryTeacherCap: { code: "LIBRARY_TEACHER_CAP", ko: ({ n }) => `개인·공유 학습정보는 최대 ${n}개까지 등록할 수 있습니다.` },
   librarySkillFull: { code: "LIBRARY_SKILL_FULL", ko: ({ n }) => `한 스킬에는 ${n}개까지 연결할 수 있습니다.` },
+  picturesOff: { code: "PICTURES_OFF", ko: () => "그림 찾기를 쓸 수 없습니다." },
+  picturesBusy: { code: "PICTURES_BUSY", ko: () => "그림을 찾는 사람이 많습니다. 잠시 뒤 다시 해 주세요." },
+  pictureNotFound: { code: "PICTURE_NOT_FOUND", ko: () => "그림을 찾을 수 없습니다." },
+  picturesUnavailable: { code: "PICTURES_UNAVAILABLE", ko: () => "그림을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요." },
   aiKeyInvalid: { code: "AI_KEY_INVALID", ko: () => "API 키가 유효하지 않습니다." },
 };

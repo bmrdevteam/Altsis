@@ -15,6 +15,7 @@ export const SKILL_IDS = {
   FORM_RESPONSE_DRAFT: "form-response-draft",
   ACTIVITY_DRAFT: "activity-draft",
   FORM_DRAFT: "form-draft",
+  DECK_DRAFT: "deck-draft",
   ASSESSMENT_GRADE: "assessment-grade",
   SEARCH: "search",
   AGENT: "agent",
