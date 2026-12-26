@@ -58,13 +58,14 @@ const boardPostInstead = (ctx, args) =>
   wantsBoardWork(ctx.deps || {}, "board") &&
   postsToBoard(ctx.userMessage ?? ctx.message ?? "");
 
-/** 여러 차시 수업안을 부탁했는데 어느 차시의 계획이 없으면 한 번 돌려보낸다(#2895). */
+/** 여러 차시 수업안을 부탁했는데 어느 차시의 계획이 없으면 돌려보낸다(#2895). 두 번까지: 첫 되돌림에 개요 표만 더해 온 일이 있다. */
+const LESSON_TRIES = 2;
 const lessonsFirst = (ctx, request, content) => {
   const total = lessonsAsked(request);
-  const missing = total && ctx.turnFacts && !ctx.turnFacts.lessonsAsked ? missingLessons(content, total) : [];
+  const missing = total && ctx.turnFacts && (ctx.turnFacts.lessonsAsked || 0) < LESSON_TRIES ? missingLessons(content, total) : [];
   if (!missing.length) return null;
-  ctx.turnFacts.lessonsAsked = true;
-  const note = `부탁은 ${total}차시 묶음인데 ${missing.map((n) => `${n}차시`).join(", ")} 계획이 문서에 없습니다. 차시마다 제목(## 1차시 …)이나 표의 줄을 두고, 차시마다 활동과 시간을 한 문서에 모두 써서 다시 부르세요. 사용자가 한 차시만 바란 것이 분명하면 같은 내용으로 다시 부르세요.`;
+  ctx.turnFacts.lessonsAsked = (ctx.turnFacts.lessonsAsked || 0) + 1;
+  const note = `부탁은 ${total}차시 묶음인데 ${missing.map((n) => `${n}차시`).join(", ")} 계획이 문서에 없습니다(개요 표의 한 줄은 계획이 아닙니다). 「${total}차시」는 수업의 개수입니다. 차시마다 제목(## 1차시: …)을 두고 그 아래 그 차시의 활동과 시간을 모두 써서, 한 문서로 다시 부르세요.`;
   return { summary: note, error: note, redo: true, display: "빠진 차시를 채우는 중" };
 };
 
