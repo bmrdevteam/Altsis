@@ -1,5 +1,5 @@
 /**
- * 학원 비밀값(aiApiKey, emailSmtp.pass) 중 아직 평문인 것을 ENCKEY_S로 감싼다.
+ * 학원 비밀값(aiApiKey, aiImageApiKey, emailSmtp.pass) 중 아직 평문인 것을 ENCKEY_S로 감싼다.
  * 기본은 미리 보기만 한다. 실제로 바꾸려면 --apply.
  *
  *   node scripts/encryptAcademySecrets.js            # 몇 개를 바꿀지 본다
@@ -29,7 +29,7 @@ await connection.asPromise();
 const academies = connection.db.collection("academies");
 let changed = 0;
 let total = 0;
-for await (const row of academies.find({}, { projection: { academyId: 1, aiApiKey: 1, "emailSmtp.pass": 1 } })) {
+for await (const row of academies.find({}, { projection: { academyId: 1, aiApiKey: 1, aiImageApiKey: 1, "emailSmtp.pass": 1 } })) {
   total += 1;
   const $set = academySecretMigration(row, key);
   if (!$set) continue;

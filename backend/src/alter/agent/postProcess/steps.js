@@ -63,7 +63,7 @@ export const POST_STEPS = [
         const doc = answerAsDocument(result.text, env.input.message);
         if (doc) {
           result.draft = { kind: "document", title: doc.title, content: doc.content, docType: "general", writeMode: "create" };
-          result.text = `「${doc.title}」 문서 초안을 만들었습니다. 카드에서 미리 보고 PDF나 마크다운으로 받을 수 있어요.`;
+          result.text = `「${doc.title}」 문서 초안을 만들었습니다. 카드에서 미리 보고 PDF나 마크다운으로 받을 수 있어요.${doc.note ? `\n\n${doc.note}` : ""}`;
         }
       }
       return state;

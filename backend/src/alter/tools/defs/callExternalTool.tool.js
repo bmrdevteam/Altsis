@@ -3,7 +3,7 @@
  * - 학원 스위치(alterExternalMcpEnabled, 기본 꺼짐)가 켜지고 허용한 도구가 있을 때만 채팅에 나온다.
  * - 허용 목록(서버·도구·설명)은 runAlterAgent가 프롬프트에 넣는다. 그 글은 외부 서버가 쓴 것이다.
  * - 결과는 외부 글이라 untrustedOutput이다. 인자 속 연락처 같은 값은 가린다.
- * - 학생 정보가 학교 밖으로 나가지 않게: 이번 턴에 학생 정보 도구를 읽었으면 부르지 않고,
+ * - 학생 정보가 학교 밖으로 나가지 않게: 이번 턴에 읽은 학생 정보가 인자에 들었으면 빼고 다시 부르게 하고,
  *   인자에 이번 학기 학생 이름이 있으면 보내지 않는다(서비스가 본다). 연락처 같은 값은 가린다.
  * - 서버가 읽기 전용이라고 밝힌 도구만 소유자가 허용할 수 있다(확인 카드 없이 부르므로).
  * - 학생 계정에는 열지 않는다.
@@ -48,8 +48,6 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return gate.error;
-    const leaving = studentDataOutbound(ctx, "외부 도구를 부르지 않았습니다");
-    if (leaving) return leaving;
     let args = {};
     const text = String(rawArgs.arguments || "").trim();
     if (text) {
@@ -62,6 +60,8 @@ export default defineTool({
         return stop("arguments는 JSON 객체 문자열이어야 합니다.", "INVALID_INPUT");
       }
     }
+    const leaving = studentDataOutbound(ctx, Object.values(args).map((value) => JSON.stringify(value)).join(" "));
+    if (leaving) return leaving;
     try {
       const call = ctx.callExternal || callExternalTool;
       const out = await call(

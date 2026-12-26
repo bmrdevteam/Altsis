@@ -12,7 +12,7 @@ import { logger } from "../../../log/logger.js";
 import { countWebSearchesToday, runAlterWebSearch } from "../../../services/alterWebSearch.js";
 import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
-import { studentDataOutbound } from "../lib/externalGuard.js";
+import { outboundQuery } from "../lib/outboundText.js";
 
 const OFF = "웹 검색은 꺼져 있습니다.";
 // 이벤트 예약은 다른 사람이 보낸 글을 읽으므로, 그 글이 검색어로 밖에 나가지 않게 웹 검색을 쓰지 않는다.
@@ -114,9 +114,6 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     if (ctx?.mode === "event") return stopped(EVENT_BLOCKED, "FORBIDDEN");
     if (ctx?.academy?.webSearchEnabled !== true) return stopped(OFF, "FORBIDDEN");
-    // 학생 정보를 읽은 턴은 검색어가 학교 밖으로 나가지 않게 한다(외부 도구와 같은 막기, lib/externalGuard.js).
-    const leaving = studentDataOutbound(ctx, "웹 검색을 하지 않았습니다");
-    if (leaving) return stopped(leaving.summary, leaving.error);
     try {
       if (ctx?.accessChecked !== true) {
         await resolveAlterContext(ctx?.academyId, ctx?.user, ctx?.seasonId, {
@@ -128,9 +125,11 @@ export default defineTool({
       logger.error(`alter web_search denied: ${err.code || err.message}`);
       return stopped("권한이 없습니다.", "PERMISSION_DENIED");
     }
-    const query = sanitizeWebQuery(rawArgs.query);
+    // 막지 않고 검색어에서 학생 정보만 뺀다(lib/outboundText.js).
+    const sending = await outboundQuery(ctx, rawArgs.query);
+    const query = sanitizeWebQuery(sending.text);
     if (!query) {
-      return stopped("검색어가 없습니다. 공개된 질문만 검색할 수 있습니다.", "INVALID_INPUT");
+      return stopped("검색어가 비었습니다. 학생 이름·연락처를 빼고 사용자가 알고 싶은 공개 내용으로 검색어를 써서 지금 다시 부르세요.", "INVALID_INPUT");
     }
     // 검색어는 보관 기한이 있는 감사 기록(auditQuery)에만 남기고, 서버 로그에는 길이만 적는다.
     logger.info(`alter web_search audit (${query.length}자)`);
@@ -173,6 +172,7 @@ export default defineTool({
             : "해당하는 공개 검색 결과가 없습니다.",
         ...(answer ? { answer } : {}),
         results,
+        ...(sending.trimmed ? { queryNote: `학생 정보가 학교 밖으로 나가지 않게 검색어를 「${query}」로 줄여 찾았습니다.` } : {}), // 조사 고정: 뒤 말은 도구가 읽는 글
         links,
         sourceUrls: links.map((link) => link.path),
         auditQuery: query,

@@ -93,8 +93,6 @@ export type TMyAiUsage = {
   limitTokens?: number | null;
   /** @deprecated use remainingAlts */
   remainingTokens?: number | null;
-  /** 입력칸에서 고를 수 있는 고급 모델과 기본 모델의 이름. 고를 수 없으면 null. */
-  upper?: { name: string; baseName: string } | null;
 };
 
 export type TDashboardDelta = {

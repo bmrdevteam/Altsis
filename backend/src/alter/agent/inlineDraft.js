@@ -56,7 +56,17 @@ const unfence = (text) => {
 
 const headingText = (line) => line.replace(/^#+/, "").trim();
 
-/** 답을 옮길 문서 초안({ title, content }). 옮기지 않으면 null. */
+const TO_USER = "확인해 주세요.";
+/** 제목과 첫 갈래 사이에 사용자에게 한 말(「먼저 확인할 점이 있습니다 … 확인해 주세요.」). 문서에 남기면 그대로 배포된다(2026-12-26 teacher tc-test-rubric). */
+const splitNote = (content) => {
+  const blocks = content.split("\n\n");
+  const first = blocks.findIndex((block, i) => i > 0 && block.trim().startsWith("#"));
+  if (!blocks[0].trim().startsWith("#") || blocks[0].includes("\n") || first < 2) return { content, note: "" };
+  const notes = blocks.slice(1, first).filter((block) => block.trim().endsWith(TO_USER));
+  return { content: blocks.filter((block, i) => i >= first || !notes.includes(block)).join("\n\n"), note: notes.join("\n\n") };
+};
+
+/** 답을 옮길 문서 초안({ title, content, note }). 옮기지 않으면 null. */
 export const answerAsDocument = (text, message) => {
   const request = String(message || "");
   if (!namesDocumentKind(request) || !asksToWrite(request) || postsToBoard(request) || isQuestionWithoutWriting(request)) return null;
@@ -65,5 +75,5 @@ export const answerAsDocument = (text, message) => {
   const headings = content.split("\n").map((line) => line.trim()).filter((line) => line.startsWith("#") && headingText(line));
   if (headings.length < 2) return null;
   const title = headingText(headings.find((line) => line.startsWith("# ")) || headings[0]).slice(0, TITLE_MAX);
-  return { title, content };
+  return { title, ...splitNote(content) };
 };

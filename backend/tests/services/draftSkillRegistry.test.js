@@ -66,12 +66,6 @@ test("초안 스킬이 모두 등록되어 있고, 문서 점검만 review를 �
   }
 });
 
-test("긴 초안(수업 계획·학습 자료·활동 문항·발표)만 승급 등급을 선언한다(#2179)", () => {
-  const upper = listDraftSkillIds().filter((id) => getDraftSkill(id).modelTier === "upper").sort();
-  expect(upper).toEqual([SKILL_IDS.SYLLABUS_DRAFT, SKILL_IDS.DOCUMENT_DRAFT, SKILL_IDS.ACTIVITY_DRAFT, SKILL_IDS.DECK_DRAFT].sort());
-  expect(() => registerDraftSkill(EXAMPLE, { execute: () => {}, modelTier: "max" })).toThrow("modelTier");
-});
-
 test("같은 id를 두 번 등록하거나 실행기가 없으면 막는다", () => {
   expect(() => registerDraftSkill(SKILL_IDS.FORM_DRAFT, { execute: () => {} })).toThrow("이미 등록");
   expect(() => registerDraftSkill(EXAMPLE, {})).toThrow("함수가 아닙니다");

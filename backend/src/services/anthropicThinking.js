@@ -15,6 +15,9 @@ const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
 export const anthropicThinks = (model) => THINKS_RE.test(String(model || "").trim());
 
+/** Haiku보다 큰 모델은 느려서 긴 문서·웹 앱 한 번이 기본 대기 시간(90초)을 넘긴다. Haiku는 기본값. */
+export const anthropicTimeoutMs = (model) => (/^claude-(?:fable|mythos|opus|sonnet)-/i.test(String(model || "")) ? 240_000 : undefined);
+
 const isThinking = (block) => block?.type === "thinking" || block?.type === "redacted_thinking";
 
 /** 응답의 thinking 블록을 signature 글로. 글이 비어 있어도 블록은 그대로 둔다. 없으면 "". */

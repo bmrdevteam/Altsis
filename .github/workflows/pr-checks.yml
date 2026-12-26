@@ -186,6 +186,9 @@ jobs:
           cache-dependency-path: frontend/yarn.lock
       - name: Install
         run: yarn install --frozen-lockfile --non-interactive
+      # 시트 초안을 실제 시트 엔진에 넣어 본다. 엔진이 ES 모듈이라 jest 밖에서 돈다.
+      - name: Test (시트 엔진)
+        run: node --import ./scripts/tsLoader.mjs --test scripts/sheetEngine.test.mjs
       # 안내 문서 묶음은 커밋하지 않고 만들어 쓴다.
       - name: Generate guide docs
         run: node scripts/syncGuideDocs.js

@@ -27,7 +27,7 @@ ${guide}
 - {"op":"sort","range":"A2:E9","by":[{"column":"D","desc":true}]} 머리 줄과 합계 줄을 뺀 범위
 - {"op":"dedupe","range":"A2:E9","by":["B"]} by의 칸이 같은 줄과 빈 줄을 지우고 위로 당김
 - {"op":"clear","range":"A2:C9"}, {"op":"merge","range":"A1:E1"}, {"op":"freeze","rows":1,"columns":0}
-- {"op":"insertRows","at":6,"count":1}, {"op":"deleteRows","at":6,"count":1}, {"op":"insertColumns","at":"C","count":1}, {"op":"deleteColumns","at":"C","count":1} at 앞에 넣거나 at부터 지움
+- {"op":"insertRows","at":6,"count":1}, {"op":"deleteRows","at":6,"count":1}, {"op":"insertColumns","at":"C","count":1}, {"op":"deleteColumns","at":"C","count":1} at 앞에 넣거나 at부터 지움. 합계 줄 바로 앞에 줄을 넣으면 합계의 범위는 그대로이니, 새 줄까지 셈하도록 합계 수식을 다시 적음
 - {"op":"sheet","name":"2학기"} 그 이름의 시트로 옮김. 없으면 새로 만듦
 차례대로 하므로, 뒤 op의 주소는 앞 op를 한 뒤의 자리입니다. 차트와 조건부 서식은 할 수 없습니다. 요청에 있으면 check에 적으세요.
 

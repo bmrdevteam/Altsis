@@ -61,6 +61,10 @@ const aiUsageLogSchema = mongoose.Schema(
     altTokens: {
       type: Number,
     },
+    /** altTokens 중 횟수로 센 몫(웹 검색·그림, constants/aiAltFees.js). 없으면 모두 토큰으로 센 것이다. */
+    feeTokens: {
+      type: Number,
+    },
     /** 입력 중 제공자 캐시에서 읽은 토큰(promptTokens 안에 듦). 실제 요금과 Alt를 견주는 데 쓴다. */
     cachedTokens: {
       type: Number,

@@ -70,3 +70,10 @@ describe("answerAsDocument", () => {
     expect(answerAsDocument(plan, "오늘 할 일 정리해 줘")).toBeNull();
   });
 });
+
+test("답을 문서로 옮길 때 사용자에게 한 확인 말은 문서에서 뺀다", () => {
+  const rest = "### 1. 계획\n\n" + "내용을 적습니다. ".repeat(80);
+  const doc = answerAsDocument(`## 수행평가 계획\n\n수강생이 0명입니다. 명단을 확인해 주세요.\n\n이 계획은 한 학기용입니다.\n\n${rest}`, "수행평가 계획서 써 줘");
+  expect(doc.note).toBe("수강생이 0명입니다. 명단을 확인해 주세요.");
+  expect(doc.content).toBe(`## 수행평가 계획\n\n이 계획은 한 학기용입니다.\n\n${rest.trim()}`);
+});

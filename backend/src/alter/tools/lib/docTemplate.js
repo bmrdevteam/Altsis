@@ -1,0 +1,47 @@
+/**
+ * 문서를 새로 써 달라는 말이면 쓸 틀을 턴 앞에 찾아 준다: 학교(나만·아카데미)에 저장된 같은 종류의 문서 템플릿, 없으면 기본 틀.
+ * 틀이 있으면 모델은 꼴을 정하지 않고 채우기만 한다(core/docSkeletons.js). write_document의 preread다.
+ * 다른 학원이 「전체」로 나눈 템플릿은 우리 학교 꼴이 아니라 여기서 고르지 않는다(이름을 말하면 find_templates로 쓴다).
+ */
+import { BOARD_POST } from "../../../constants/templates.js";
+import { findVisibleTemplate } from "../../../services/templates.js";
+import { isBriefRequest } from "../../core/docContracts.js";
+import { docKindName, docKindOf, skeletonOf } from "../../core/docSkeletons.js";
+import { asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
+import { docOf } from "./templateDoc.js";
+import { loadTemplates } from "./templateFind.js";
+import { docResponseReadingText } from "../../../services/docResponseText.js";
+
+const TEXT_MAX = 1100;
+const TEMPLATE = "템플릿";
+
+const RULE =
+  "사용자가 꼴이나 항목을 정했으면 그것이 먼저입니다. 틀의 제목·표·순서를 지키고 줄은 필요한 만큼 늘립니다. 여러 차시·여러 형이면 차시·형마다 이 틀을 되풀이합니다. 받은 자료로 채울 수 없는 줄이나 갈래는 빈칸으로 남기지 말고 빼세요. 사용자에게 할 말(확인할 점, 빠진 정보)은 문서가 아니라 답에 씁니다.";
+
+/** 같은 종류의 학교 템플릿 하나. 여럿이면 새로 고친 것(loadTemplates가 새것부터 준다). */
+const schoolTemplate = async (ctx, kind) => {
+  const rows = (await loadTemplates(ctx, { ours: true })).filter((row) => row.kind === BOARD_POST && docKindOf(row.title) === kind);
+  return rows.length ? findVisibleTemplate(ctx.user, String(rows[0]._id)) : null;
+};
+
+/**
+ * @returns {Promise<string | { facts: string, data: string }>} data는 다른 사람이 쓴 템플릿 글이라 데이터 칸으로 싣는다(agent/toolPrereads.js).
+ */
+export const loadDocTemplate = async (ctx, message) => {
+  const text = String(message || "");
+  // 템플릿을 말한 턴은 find_templates가 한다. 보드 글은 write_post가 쓴다.
+  if (text.includes(TEMPLATE) || !asksToWrite(text) || isBriefRequest(text) || postsToBoard(text)) return "";
+  const kind = docKindOf(text);
+  // 앞에서 만든 같은 종류의 문서가 있으면 그 문서의 꼴을 지킨다.
+  if (!kind || (ctx?.priorDoc && docKindOf(ctx.priorDoc.title) === kind)) return "";
+  const saved = await schoolTemplate(ctx, kind).catch(() => null);
+  const content = saved ? docResponseReadingText(docOf(saved).content).slice(0, TEXT_MAX) : "";
+  if (content) {
+    return {
+      facts: `이번 문서는 우리 학교 템플릿의 틀로 씁니다(틀은 아래 자료의 write_document 칸). ${RULE} 답에 어느 템플릿의 틀로 썼는지 한 번 밝히세요.`,
+      data: `템플릿 「${saved.title}」의 틀:\n${content}`,
+    };
+  }
+  const skeleton = skeletonOf(kind);
+  return skeleton ? `이번 문서(${docKindName(kind)})는 아래 틀로 씁니다. ${RULE}\n${skeleton}` : "";
+};

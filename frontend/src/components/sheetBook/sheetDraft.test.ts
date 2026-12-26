@@ -17,6 +17,7 @@ const deskWith = (start: (string | number)[][] = [], merged: TBookRange[] = []) 
           return { cell, formula: cell?.f ?? "" };
         })
       ),
+    computed: async () => undefined,
     styleAt: (row, column) => (get(row, column)?.s as TBookStyle) ?? null,
     write: (list) => list.forEach(({ row, column, cell }) => cells.set(key(row, column), { ...get(row, column), ...cell })),
     merges: () => merged,

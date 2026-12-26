@@ -13,7 +13,7 @@ const label = (keys) => keys.map((key) => `${key.split("-").join(`${MONTH} `)}�
 /** 턴 앞에 미리 알리는 한 줄. 되돌려 보내면 모델을 한 번 더 부르고, 어느 날인지 묻고 끝내기도 했다(forms 9차 tf-recalc). 없으면 "". */
 export const saidDatesNote = (message) => {
   const said = missingSaidDates(message, "");
-  return said.length ? `사용자가 적은 날짜 ${label(said)}: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣으세요(올려 달라는 기한이면 빼세요). 어느 날인지 묻지 말고, 그렇게 보았다고 답에 한 줄로 밝히세요.` : "";
+  return said.length ? `사용자가 적은 날짜 ${label(said)}: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣으세요(올려 달라는 기한이면 빼세요). 어느 날인지 묻지 말고, 사용자 말에 어느 날인지 드러나지 않으면 그렇게 보았다고 답에 한 줄로 밝히세요.` : "";
 };
 
 /** 이번 말에 「7월 14일」·「2027-07-14」로 적은 날짜 가운데 쓴 글에 없는 것(달-날). */

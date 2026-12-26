@@ -1,4 +1,4 @@
-/** 소유자 기본 AI: 제공자·키·기본 모델과 고급 모델. 자체 키가 없는 아카데미가 이 키와 모델로 Alter를 쓴다. */
+/** 소유자 기본 AI: 글을 쓰는 제공자·키·모델과 그림을 만드는 AI. 자체 키가 없는 아카데미가 이 키와 모델로 Alter를 쓴다. */
 import { Trans } from "react-i18next";
 import i18n from "i18n";
 import { ChangeEvent, useEffect, useState } from "react";
@@ -7,7 +7,8 @@ import Input from "components/input/Input";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TPlatformSettings } from "types/academies";
 import { PROVIDER_INFO, TProvider } from "pages/owner/academies/tab/AISettings/providers";
-import ModelTierCard from "pages/owner/academies/tab/AISettings/ModelTierCard";
+import AiRoleList from "pages/owner/academies/tab/AISettings/AiRoleList";
+import ProviderCards from "pages/owner/academies/tab/AISettings/ProviderCards";
 import aiStyle from "pages/owner/academies/tab/AISettings/Index.module.scss";
 
 type TModelInfo = { name: string; displayName: string };
@@ -133,159 +134,103 @@ const PlatformAiSection = ({
         <Trans i18n={i18n} ns="owner" i18nKey="platform.ai.desc" components={{ b: <strong /> }} />
       </p>
 
-      <div className={`${aiStyle.card} ${aiStyle.statusRow}`}>
-        <div className={aiStyle.statusMeta}>
-          <div className={aiStyle.statusLabel}>{i18n.t("owner:state.current")}</div>
-          <div className={aiStyle.badges}>
-            <span
-              className={`${aiStyle.badge} ${
-                saved.configured ? aiStyle.badgeOn : aiStyle.badgeOff
-              }`}
-            >
-              {saved.configured ? i18n.t("owner:platform.ai.keySet") : i18n.t("owner:platform.ai.noKey")}
-            </span>
-            {saved.configured && (
-              <span className={`${aiStyle.badge} ${aiStyle.badgeOff}`}>
-                {PROVIDER_INFO[saved.provider].shortLabel} · {saved.model}
-              </span>
-            )}
-            {saved.configured && saved.provider === "gemini" && (
-              <span className={`${aiStyle.badge} ${aiStyle.badgeWarn}`}>
-                {i18n.t("owner:ai.geminiTest")}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
+      <AiRoleList location="platform/ai/image" savedText={saved.configured ? `${saved.provider}/${saved.model}` : ""}>
+        <ProviderCards name="platformAiProvider" value={provider} onChange={onChangeProvider} />
 
-      <div className={aiStyle.providerGrid} role="radiogroup" aria-label={i18n.t("owner:platform.ai.providerAria")}>
-        {(Object.keys(PROVIDER_INFO) as TProvider[]).map((key) => {
-          const info = PROVIDER_INFO[key];
-          const selected = provider === key;
-          return (
-            <label
-              key={key}
-              className={`${aiStyle.providerCard} ${
-                selected ? aiStyle.providerCardSelected : ""
-              }`}
-            >
-              <input
-                type="radio"
-                name="platformAiProvider"
-                checked={selected}
-                onChange={() => onChangeProvider(key)}
-              />
-              <span className={aiStyle.providerName}>{info.shortLabel}</span>
-              <span className={aiStyle.providerMeta}>{info.meta}</span>
-              {info.testOnly && (
-                <span className={aiStyle.providerTag}>{i18n.t("owner:ai.testTag")}</span>
-              )}
-            </label>
-          );
-        })}
-      </div>
-      {PROVIDER_INFO[provider].note && (
-        <p className={aiStyle.note}>{PROVIDER_INFO[provider].note}</p>
-      )}
-
-      <div className={aiStyle.card} style={{ marginTop: 16 }}>
-        {saved.configured && !providerChanged && (
-          <div className={aiStyle.keyHintBlock}>
-            <div className={aiStyle.keyHintLabel}>{i18n.t("owner:platform.ai.registeredKey")}</div>
-            <div className={aiStyle.keyHintValue}>
-              {saved.apiKeyHint || "••••••••"}
+        <div className={aiStyle.card} style={{ marginTop: 16 }}>
+          {saved.configured && !providerChanged && (
+            <div className={aiStyle.keyHintBlock}>
+              <div className={aiStyle.keyHintLabel}>{i18n.t("owner:platform.ai.registeredKey")}</div>
+              <div className={aiStyle.keyHintValue}>
+                {saved.apiKeyHint || "••••••••"}
+              </div>
             </div>
-          </div>
-        )}
-        <div className={aiStyle.keyFormRow}>
-          <Input
-            appearence="flat"
-            label={saved.configured && !providerChanged ? i18n.t("owner:platform.ai.newKeyOptional") : i18n.t("owner:ai.key")}
-            type="password"
-            placeholder={i18n.t("owner:ai.enterKey")}
-            value={apiKey}
-            onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              setApiKey(e.target.value)
-            }
-          />
-        </div>
-        <p className={aiStyle.sectionDesc} style={{ marginTop: 8 }}>
-          <a
-            href={PROVIDER_INFO[provider].keyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={aiStyle.link}
-          >
-            {PROVIDER_INFO[provider].keyUrlLabel}
-          </a>
-        </p>
-
-        {notice && <p className={aiStyle.modelNotice}>{notice}</p>}
-        <div className={aiStyle.modelControls}>
-          <Button
-            type="ghost"
-            onClick={loadModels}
-            disabled={busy || !saved.configured || providerChanged}
-          >
-            {i18n.t("owner:platform.ai.reload")}
-          </Button>
-          <label className={aiStyle.checkboxLabel}>
-            <input
-              type="checkbox"
-              checked={useCustomModel}
-              onChange={(e) => setUseCustomModel(e.target.checked)}
-            />
-            {i18n.t("owner:ai.custom")}
-          </label>
-        </div>
-        {useCustomModel ? (
-          <Input
-            appearence="flat"
-            label={i18n.t("owner:ai.modelName")}
-            placeholder={i18n.t("owner:ai.modelExample", { model: PROVIDER_INFO[provider].defaultModel })}
-            value={model}
-            onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              setModel(e.target.value)
-            }
-          />
-        ) : (
-          <select
-            className={aiStyle.modelSelect}
-            aria-label={i18n.t("owner:ai.defaultModel")}
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-          >
-            {models.length > 0 ? (
-              models.map((m) => (
-                <option key={m.name} value={m.name}>
-                  {m.displayName} ({m.name})
-                </option>
-              ))
-            ) : (
-              <option value={model}>{model}</option>
-            )}
-          </select>
-        )}
-
-        <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-          <Button type="ghost" onClick={onSave} disabled={busy}>
-            {busy ? i18n.t("owner:platform.checking") : i18n.t("owner:action.save")}
-          </Button>
-          {saved.configured && (
-            <Button type="ghost" onClick={onClear} disabled={busy}>
-              {i18n.t("owner:platform.ai.clear")}
-            </Button>
           )}
+          <div className={aiStyle.keyFormRow}>
+            <Input
+              appearence="flat"
+              label={saved.configured && !providerChanged ? i18n.t("owner:platform.ai.newKeyOptional") : i18n.t("owner:ai.key")}
+              type="password"
+              placeholder={i18n.t("owner:ai.enterKey")}
+              value={apiKey}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setApiKey(e.target.value)
+              }
+            />
+          </div>
+          <p className={aiStyle.sectionDesc} style={{ marginTop: 8 }}>
+            <a
+              href={PROVIDER_INFO[provider].keyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={aiStyle.link}
+            >
+              {PROVIDER_INFO[provider].keyUrlLabel}
+            </a>
+          </p>
+
+          {notice && <p className={aiStyle.modelNotice}>{notice}</p>}
+          <div className={aiStyle.modelControls}>
+            <Button
+              type="ghost"
+              onClick={loadModels}
+              disabled={busy || !saved.configured || providerChanged}
+            >
+              {i18n.t("owner:platform.ai.reload")}
+            </Button>
+            <label className={aiStyle.checkboxLabel}>
+              <input
+                type="checkbox"
+                checked={useCustomModel}
+                onChange={(e) => setUseCustomModel(e.target.checked)}
+              />
+              {i18n.t("owner:ai.custom")}
+            </label>
+          </div>
+          {useCustomModel ? (
+            <Input
+              appearence="flat"
+              label={i18n.t("owner:ai.modelName")}
+              placeholder={i18n.t("owner:ai.modelExample", { model: PROVIDER_INFO[provider].defaultModel })}
+              value={model}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setModel(e.target.value)
+              }
+            />
+          ) : (
+            <select
+              className={aiStyle.modelSelect}
+              aria-label={i18n.t("owner:ai.defaultModel")}
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+            >
+              {models.length > 0 ? (
+                models.map((m) => (
+                  <option key={m.name} value={m.name}>
+                    {m.displayName} ({m.name})
+                  </option>
+                ))
+              ) : (
+                <option value={model}>{model}</option>
+              )}
+            </select>
+          )}
+
+          <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+            <Button type="ghost" onClick={onSave} disabled={busy}>
+              {busy ? i18n.t("owner:platform.checking") : i18n.t("owner:action.save")}
+            </Button>
+            {saved.configured && (
+              <Button type="ghost" onClick={onClear} disabled={busy}>
+                {i18n.t("owner:platform.ai.clear")}
+              </Button>
+            )}
+          </div>
+          <p className={aiStyle.sectionDesc} style={{ marginTop: 8 }}>
+            {i18n.t("owner:platform.ai.saveHint")}
+          </p>
         </div>
-        <p className={aiStyle.sectionDesc} style={{ marginTop: 8 }}>
-          {i18n.t("owner:platform.ai.saveHint")}
-        </p>
-      </div>
-      {saved.configured && (
-        <div style={{ marginTop: 16 }}>
-          <ModelTierCard location="platform/ai/upper-model" savedBase={`${saved.provider}/${saved.model}`} />
-        </div>
-      )}
+      </AiRoleList>
     </section>
   );
 };

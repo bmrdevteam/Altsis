@@ -16,4 +16,10 @@ describe("목록 칸을 다른 꼴로 보낸 인자", () => {
     const bad = parseLenient(schema, { document: "본문입니다" });
     expect(describeInputIssue(bad.error)).toBe("document 값의 종류가 올바르지 않습니다(목록이어야 합니다, 글자로 받음).");
   });
+  test("글자로 보낸 참/거짓을 읽는다", () => {
+    const flag = z.object({ publish: z.boolean().optional() }).strict();
+    expect(parseLenient(flag, { publish: "False" }).data).toEqual({ publish: false });
+    expect(parseLenient(flag, { publish: "true" }).data).toEqual({ publish: true });
+    expect(parseLenient(flag, { publish: "나중에" }).success).toBe(false);
+  });
 });

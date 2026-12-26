@@ -30,16 +30,14 @@ const namesOf = (turn) => (Array.isArray(turn?.tools) ? turn.tools.map((tool) =>
 
 /**
  * @param {{ active?: () => string }} stageTrace createStageTrace 결과(지금 도는 단계 이름)
- * @returns {{ add: (usage: object|null, turn?: object, model?: string) => void, usage: () => object|null, base: () => object|null, reported: (nested: object|null) => object|null, rows: () => object[] }}
+ * @returns {{ add: (usage: object|null, turn?: object) => void, usage: () => object|null, reported: (nested: object|null) => object|null, rows: () => object[] }}
  */
 export const createTurnCost = (stageTrace) => {
   let total = null;
-  let base = null; // 학원 모델로 쓴 몫. 승급 모델 호출(model 꼬리표)은 그 모델 이름으로 따로 기록된다(agent/draftUpgrade.js).
   const rows = [];
   // turn: 그 호출에 보낸 것({ systemInstruction, tools, messages }). 도구 수·이름과 몫별 글자 수만 적는다.
-  const add = (raw, turn = null, model = "") => {
+  const add = (raw, turn = null) => {
     total = addUsage(total, raw);
-    if (!model) base = addUsage(base, raw);
     const usage = asUsage(raw);
     if (!usage || rows.length >= MAX_COST_ROWS) return;
     rows.push({
@@ -52,10 +50,9 @@ export const createTurnCost = (stageTrace) => {
       ...(Array.isArray(turn?.tools) ? { tools: turn.tools.length } : {}),
       ...(namesOf(turn).length ? { names: namesOf(turn) } : {}),
       ...(turn ? { chars: inputParts(turn) } : {}),
-      ...(model ? { model } : {}),
     });
   };
-  return { add, usage: () => total, base: () => base, reported: (nested) => addUsage(total, nested), rows: () => rows.slice() };
+  return { add, usage: () => total, reported: (nested) => addUsage(total, nested), rows: () => rows.slice() };
 };
 
 /** 도구 안에서 쓴 모델 비용(스킬 실행기 등)은 한 줄로 더한다. */

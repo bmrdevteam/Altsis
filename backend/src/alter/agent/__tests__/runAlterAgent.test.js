@@ -751,7 +751,7 @@ describe("runAlterAgent", () => {
       });
       // 모델이 없다는 답이면 다음 이미지 모델로 한 번 더 부른다. 둘 다 거절되면 그대로 알린다.
       expect(calls).toBe(2);
-      expect(toolPayload).toContain("이 학원 키로는 이미지를 만들지 못했습니다");
+      expect(toolPayload).toContain("등록된 그림 AI 키로는 이미지를 만들지 못했습니다");
       expect(toolPayload).toContain("model_not_found");
       expect(toolPayload).toContain("403");
       expect(toolPayload).not.toContain(key);

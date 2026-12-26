@@ -94,7 +94,8 @@ describe("getPlatformSettings", () => {
     await expect(getPlatformSettings()).resolves.toEqual({
       aiProvider: "openai",
       aiModel: "",
-      aiUpperModel: "",
+      aiImageProvider: "",
+      aiImageApiKey: "",
       aiApiKey: "",
       emailSmtp: null,
     });

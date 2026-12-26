@@ -1,8 +1,10 @@
 /**
- * Academy 비밀값(aiApiKey, emailSmtp.pass)을 DB에서는 감싸 두고, 읽은 문서에서는 평문으로 둔다.
+ * Academy 비밀값(aiApiKey, aiImageApiKey, emailSmtp.pass)을 DB에서는 감싸 두고, 읽은 문서에서는 평문으로 둔다.
  * lean 결과와 일반 문서 모두 같은 모양이라 기존 호출부(academy.aiApiKey)는 바뀌지 않는다.
  */
 import { openSecret, sealSecret } from "../utils/secretBox.js";
+
+const KEYS = ["aiApiKey", "aiImageApiKey"];
 
 /** 일반 문서는 내부 값(_doc)을 직접 고쳐 변경 표시를 남기지 않는다. */
 const fieldsOf = (doc) => (doc && doc.$__ && doc._doc ? doc._doc : doc);
@@ -10,7 +12,7 @@ const fieldsOf = (doc) => (doc && doc.$__ && doc._doc ? doc._doc : doc);
 export const openAcademySecrets = (doc) => {
   const fields = fieldsOf(doc);
   if (!fields || typeof fields !== "object") return doc;
-  if (typeof fields.aiApiKey === "string") fields.aiApiKey = openSecret(fields.aiApiKey);
+  for (const key of KEYS) if (typeof fields[key] === "string") fields[key] = openSecret(fields[key]);
   const smtp = fieldsOf(fields.emailSmtp);
   if (smtp && typeof smtp.pass === "string") smtp.pass = openSecret(smtp.pass);
   return doc;
@@ -18,7 +20,7 @@ export const openAcademySecrets = (doc) => {
 
 const sealIn = (target) => {
   if (!target || typeof target !== "object") return;
-  if (typeof target.aiApiKey === "string") target.aiApiKey = sealSecret(target.aiApiKey);
+  for (const key of KEYS) if (typeof target[key] === "string") target[key] = sealSecret(target[key]);
   if (typeof target["emailSmtp.pass"] === "string") {
     target["emailSmtp.pass"] = sealSecret(target["emailSmtp.pass"]);
   }
@@ -41,9 +43,7 @@ const WRITES = ["updateOne", "updateMany", "update", "findOneAndUpdate", "replac
 
 export const installAcademySecretHooks = (schema) => {
   schema.pre("save", function sealOnSave(next) {
-    if (this.isModified("aiApiKey") && typeof this.aiApiKey === "string") {
-      this.aiApiKey = sealSecret(this.aiApiKey);
-    }
+    for (const key of KEYS) if (this.isModified(key) && typeof this[key] === "string") this[key] = sealSecret(this[key]);
     if (this.emailSmtp && this.isModified("emailSmtp") && typeof this.emailSmtp.pass === "string") {
       this.emailSmtp.pass = sealSecret(this.emailSmtp.pass);
     }
@@ -73,9 +73,10 @@ export const installAcademySecretHooks = (schema) => {
  */
 export const academySecretMigration = (row, key) => {
   const $set = {};
-  if (typeof row?.aiApiKey === "string" && row.aiApiKey) {
-    const sealed = sealSecret(row.aiApiKey, key);
-    if (sealed !== row.aiApiKey) $set.aiApiKey = sealed;
+  for (const field of KEYS) {
+    if (typeof row?.[field] !== "string" || !row[field]) continue;
+    const sealed = sealSecret(row[field], key);
+    if (sealed !== row[field]) $set[field] = sealed;
   }
   const pass = row?.emailSmtp?.pass;
   if (typeof pass === "string" && pass) {

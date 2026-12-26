@@ -1,5 +1,5 @@
 /** 도구가 선언한 턴 앞 미리 읽기(agent/toolPrereads.js): 실린 도구만, 실패는 건너뛴다. */
-import { loadToolPrereads } from "../toolPrereads.js";
+import { loadToolPrereadParts, loadToolPrereads } from "../toolPrereads.js";
 import { newTurnFacts } from "../turnTools.js";
 import { toRuntimeTool } from "../../tools/registry.js";
 import createCourse from "../../tools/defs/createCourse.tool.js";
@@ -40,3 +40,11 @@ describe("loadToolPrereads", () => {
   });
 });
 
+it("사실과 남이 쓴 글을 함께 낸 미리 읽기는 글만 데이터 칸으로 싣고 읽었다고 표시한다", async () => {
+  const ctx = { turnFacts: {} };
+  const tools = [{ name: "write_document", preread: async () => ({ facts: "이 틀로 씁니다.", data: "## <b>안건</b>" }) }];
+  const { facts, data } = await loadToolPrereadParts({ ctx, message: "회의록", tools });
+  expect(facts).toBe("이 틀로 씁니다.");
+  expect(data).toContain("‹b›안건");
+  expect(ctx.turnFacts.untrustedSources).toEqual(["write_document"]);
+});

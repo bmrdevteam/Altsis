@@ -220,6 +220,25 @@ describe("provider image generation", () => {
     expect(result.bytes.equals(Buffer.from("png-bytes"))).toBe(true);
   });
 
+  test("gemini moves to the next image model on 404 and stops on any other failure", async () => {
+    const run = async (status) => {
+      const models = [];
+      const result = await runProviderImage({
+        provider: "gemini",
+        apiKey: "gem-test-secret-value",
+        prompt: "막대 차트",
+        fetchImpl: async (url) => {
+          models.push(String(url).match(/models\/(.+):/)[1]);
+          if (models.length === 1) return jsonResponse({ error: { status: "ERROR", message: "x" } }, status);
+          return jsonResponse({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: PNG } }] } }] });
+        },
+      });
+      return { ok: result.ok, models };
+    };
+    expect(await run(404)).toEqual({ ok: true, models: ["gemini-3.1-flash-lite-image", "gemini-3.1-flash-image"] });
+    expect(await run(429)).toEqual({ ok: false, models: ["gemini-3.1-flash-lite-image"] });
+  });
+
   test("a missing model is not reported as a rejected picture description", async () => {
     let calls = 0;
     const result = await runProviderImage({

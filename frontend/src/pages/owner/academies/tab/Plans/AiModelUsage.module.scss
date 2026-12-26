@@ -1,50 +1,3 @@
-.share {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.bar {
-  display: flex;
-  height: 10px;
-  overflow: hidden;
-  border-radius: 5px;
-  background: var(--accent-5);
-}
-
-.base {
-  background: var(--accent-4);
-}
-
-.upper {
-  background: var(--color-b2);
-}
-
-.legend {
-  display: flex;
-  gap: 14px;
-  font-size: 12px;
-  color: var(--accent-3);
-
-  span::before {
-    content: "";
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    margin-right: 5px;
-    border-radius: 3px;
-    vertical-align: -1px;
-  }
-
-  .baseKey::before {
-    background: var(--accent-4);
-  }
-
-  .upperKey::before {
-    background: var(--color-b2);
-  }
-}
-
 .list {
   margin: 0;
   padding: 0;
@@ -72,20 +25,6 @@
 .name {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.badge {
-  margin-left: 6px;
-  padding: 1px 8px;
-  border: 1px solid var(--accent-4);
-  border-radius: 10px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.badgeUpper {
-  border-color: var(--color-b2);
-  color: var(--color-b2);
 }
 
 .alts {
