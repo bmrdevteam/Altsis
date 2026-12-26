@@ -1,4 +1,5 @@
 import { TAlterSkillId } from "contexts/alterContext";
+import { isDraftPrepSkill } from "./draftUi";
 import { MERGED_INTO_AGENT, isLockedChip } from "./visibleSkillChips";
 
 export type ResolveSendSkillArgs = {
@@ -128,6 +129,13 @@ export const asksInsteadOfDrafting = (text: string): boolean => {
   if (DRAFT_VERB_RE.test(t)) return false;
   return QUESTION_RE.test(t);
 };
+
+/**
+ * 초안을 쓰기 전에 되물은 스킬. 그 답은 같은 스킬이 이어받는다: 서버가 처음 요청과 합쳐 바로 쓴다(routes/alterTurnSkill.js turnMessage).
+ * 답을 에이전트로 보내면 처음 요청과 화면 설정을 잃고, 발표처럼 그 화면에서만 되는 초안은 끝내 만들지 못했다(2026-12-26).
+ */
+export const askingSkill = (last?: { role: string; skill?: string; ask?: unknown } | null): TAlterSkillId | null =>
+  last?.role === "assistant" && last.ask && isDraftPrepSkill(last.skill as TAlterSkillId) ? (last.skill as TAlterSkillId) : null;
 
 // 활동 복사 말(backend/src/alter/skills/screenDraft.js COPY_ASKS와 같은 낱말, 정규식 대신 낱말 #870).
 const COPY_ASKS = ["복사해", "복사하", "복사를", "복사좀", "복제해", "복제하", "복제를", "사본만들", "사본을만들", "사본하나"];
