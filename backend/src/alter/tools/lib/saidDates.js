@@ -1,5 +1,5 @@
 /**
- * 사용자가 말한 날짜가 기안에 하나도 없으면 한 번 돌려보낸다(2026-12-26 forms tf-recalc: 「2027년 7월 14일 특강 운영 기안」에
+ * 사용자가 말한 날짜가 기안에 없으면 한 번 돌려보낸다(2026-12-26 forms tf-recalc: 「2027년 7월 14일 특강 운영 기안」에
  * 일시를 「추후 안내」로 비우고, 답에서는 일시를 말씀하지 않으셨다고 했다). 달과 날로만 견주어 적는 꼴은 묻지 않는다.
  */
 import { dateKeysIn } from "../../core/draftChecks.js";
@@ -7,6 +7,14 @@ import { dateKeysIn } from "../../core/draftChecks.js";
 const MONTH = "월";
 /** 앞에 붙은 해를 떼어 「2027. 7. 14.」의 27과 7을 달과 날로 읽지 않게 한다. */
 const daysIn = (text) => dateKeysIn(String(text || "").replace(/\d{4}\D{1,3}(?=\d)/g, ""));
+
+const label = (keys) => keys.map((key) => `${key.split("-").join(`${MONTH} `)}일`).join(", ");
+
+/** 턴 앞에 미리 알리는 한 줄. 되돌려 보내면 모델을 한 번 더 부르고, 어느 날인지 묻고 끝내기도 했다(forms 9차 tf-recalc). 없으면 "". */
+export const saidDatesNote = (message) => {
+  const said = missingSaidDates(message, "");
+  return said.length ? `사용자가 적은 날짜 ${label(said)}: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣으세요(올려 달라는 기한이면 빼세요). 어느 날인지 묻지 말고, 그렇게 보았다고 답에 한 줄로 밝히세요.` : "";
+};
 
 /** 이번 말에 「7월 14일」·「2027-07-14」로 적은 날짜 가운데 쓴 글에 없는 것(달-날). */
 export const missingSaidDates = (message, written) => {
@@ -22,10 +30,9 @@ export const missingSaidDates = (message, written) => {
 
 /** 돌려보낼 결과. 없거나 이번 턴에 이미 한 번 물었으면 null. */
 export const saidDatesFirst = (ctx, written) => {
-  const missing = ctx.turnFacts && !ctx.turnFacts.saidDatesAsked ? missingSaidDates(ctx.userMessage ?? ctx.message, written) : [];
+  const missing = ctx.turnFacts && !ctx.turnFacts.saidDatesAsked && !ctx.turnFacts.formalCard ? missingSaidDates(ctx.userMessage ?? ctx.message, written) : [];
   if (!missing.length) return null;
   ctx.turnFacts.saidDatesAsked = true;
-  const list = missing.map((key) => key.split("-").join(`${MONTH} `)).map((one) => `${one}일`).join(", ");
-  const note = `사용자가 이번 말에 적은 날짜가 기안에 없습니다: ${list}. 그 날짜가 행사·운영·구입하는 날이면 본문의 일시에 해와 요일까지 넣어 같은 도구를 다시 부르세요. 기안에 적을 날짜가 아니면(올려 달라는 기한 등) 같은 값으로 다시 부르고, 날짜를 듣지 못했다고 하지 마세요.`;
+  const note = `사용자가 이번 말에 적은 날짜가 기안에 없습니다: ${label(missing)}. 사용자에게 묻지 말고 지금 같은 도구를 다시 부르세요: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣고, 올려 달라는 기한처럼 적을 날짜가 아니면 같은 값으로 부릅니다. 날짜를 듣지 못했다고 하지 마세요.`;
   return { summary: note, error: note, redo: true };
 };
