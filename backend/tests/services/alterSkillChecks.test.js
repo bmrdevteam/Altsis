@@ -29,10 +29,27 @@ describe("스킬 공통 검사 층(계획 5단계)", () => {
     const fixed = content.replace(" 참가비는 5,000원입니다.", "");
     const d = deps(JSON.stringify({ fixes: 1, notes: ["참가비 지움"], content: fixed }));
     const result = { skill: "document-draft", text: "안내문 초안", draft: { kind: "document", title: "진로 설명회 안내", content }, tokenUsage: { totalTokens: 1000 } };
-    const out = await checkSkillDraft(env("진로 설명회 안내문 써 줘. 12월 30일 오후 2시 강당, 신청은 12월 26일까지 담임에게 문자로"), result, d);
+    const out = await checkSkillDraft({ ...env("진로 설명회 안내문 써 줘. 12월 30일 오후 2시 강당, 신청은 12월 26일까지 담임에게 문자로"), now: new Date("2026-12-20T03:00:00Z") }, result, d);
     expect(d.calls).toHaveLength(1);
-    expect(out.draft.content).toBe(fixed);
+    // 에이전트 초안과 같은 손질: 날짜에 그해 달력의 요일이 붙는다.
+    expect(out.draft.content).toBe(fixed.replace("12월 30일 ", "12월 30일(수) ").replace("12월 26일까지", "12월 26일(토)까지"));
     expect(out.tokenUsage.totalTokens).toBe(1120);
+  });
+
+  test("에이전트 초안과 같이 틀린 요일을 고치고, 틀린 합계는 검토에 넘기고 남으면 알린다", async () => {
+    const table = "| 품명 | 수량 | 단가 | 금액 |\n|---|---|---|---|\n| 비커 | 2 | 1,000원 | 3,000원 |";
+    const content = `# 실험 준비물 정리\n\n2027년 1월 4일(화)까지 준비합니다. 과학실에서 쓸 비커 2개를 1,000원에 삽니다.\n\n${table}`;
+    const request = `1월 4일까지 비커 2개 1,000원에 사는 준비물 정리 문서. 금액 3,000원`;
+    const result = { skill: "document-draft", text: "만들었습니다.", draft: { kind: "document", writeMode: "create", title: "실험 준비물 정리", content }, tokenUsage: null };
+    const d = deps('{"fixes":0}');
+    const now = new Date("2026-12-26T03:00:00Z");
+    const out = await checkSkillDraft({ ...env(request), now }, result, d);
+    expect(d.calls[0].messages[0].content).toContain("<wrong>");
+    expect(out.draft.content).toContain("1월 4일(월)");
+    expect(out.text).toContain("확인할 것:");
+    const refined = await checkSkillDraft({ ...env(request), now }, { ...result, draft: { ...result.draft, writeMode: "refine" } }, deps('{"fixes":0}'));
+    expect(refined.draft.content).toBe(content);
+    expect(refined.text).toContain("요일이 달력과 다름");
   });
 
   test("화면이 준 자료는 검토의 근거로 넘긴다", () => {

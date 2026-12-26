@@ -767,7 +767,7 @@ export const normalizeFormDraftOps = (rawOps, ctx) => {
     if (op === "addBlock") {
       const block = normalizeBlock(raw.block || raw, ctx);
       if (!block) continue;
-      const afterId = raw.afterId ? String(raw.afterId) : "";
+      const afterId = raw.afterId ? String(raw.afterId) : ""; // "top"은 맨 위(formDraftApply.js)
       ops.push({ op, ...(afterId ? { afterId } : {}), block });
       live.add(String(block.id));
       if (block.type === "table") tables.set(String(block.id), block.data.table.map((row) => [...row]));

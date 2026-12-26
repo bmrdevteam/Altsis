@@ -1,5 +1,5 @@
 /** 기안문 칸이 요구하는 날짜·금액이 요청에 있는가(services/alterDocResponseFacts.js). */
-import { missingDocFacts } from "../../src/services/alterDocResponseFacts.js";
+import { missingDocFacts, pageFactsAsk } from "../../src/services/alterDocResponseFacts.js";
 
 const TABLE = `| 항목 | 내용 |
 |---|---|
@@ -31,5 +31,15 @@ describe("기안문 빠진 사실", () => {
   test("날짜·금액을 요구하는 칸이 없으면 묻지 않는다", () => {
     expect(missingDocFacts(["1. 목적: (내용)\n2. 내용: (본문 작성)"], "병원비")).toBeNull();
     expect(missingDocFacts([], "병원비")).toBeNull();
+  });
+});
+
+describe("다듬는 말에는 새 사실을 묻지 않는다(2026-12-26 스킬 측정)", () => {
+  const page = (over) => ({ writeMode: "refine", fields: [{ fieldId: "d", type: "docResponse", template: TABLE }], ...over });
+  test("이미 쓴 기안은 바로 다듬고, 빈 양식이 그대로 든 칸은 묻는다", () => {
+    const written = TABLE.replace("(금액 작성)", "225000").replace("| 제목 | (작성) |", "| 제목 | 교재 삼 |");
+    expect(pageFactsAsk(page({ currentResponses: { d: written } }), "공문 말투로 다듬어 줘")).toBeNull();
+    expect(pageFactsAsk(page({ currentResponses: { d: TABLE } }), "공문 말투로 다듬어 줘")).not.toBeNull();
+    expect(pageFactsAsk(page({ writeMode: "create", currentResponses: { d: written } }), "새로 써 줘")).not.toBeNull();
   });
 });

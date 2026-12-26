@@ -1,3 +1,4 @@
+import { applyFormOps } from "../../src/services/formDraftApply.js";
 import { describeFormRefine, normalizeFormDraftOps } from "../../src/services/formDraft.js";
 
 const current = [
@@ -60,4 +61,11 @@ describe("다듬기 ops의 새 행·열 (#741)", () => {
     );
     expect(ops).toEqual([]);
   });
+});
+
+test("addBlock의 afterId \"top\"은 맨 위에, 없으면 맨 끝에 넣는다", () => {
+  const block = { id: "n1", type: "paragraph", data: { text: "안내" } };
+  const at = (op) => applyFormOps({ title: "양식", blocks: current }, { ops: normalizeFormDraftOps([op], ctx) }).blocks.map((one) => one.id);
+  expect(at({ op: "addBlock", afterId: "top", block })).toEqual(["n1", "t1"]);
+  expect(at({ op: "addBlock", block })).toEqual(["t1", "n1"]);
 });

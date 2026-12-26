@@ -26,7 +26,8 @@ export const applyFormOps = (current, draft) => {
       const block = clone(op.block);
       if (!block.id) block.id = `b_${rid()}`;
       const idx = op.afterId ? blocks.findIndex((b) => b.id === String(op.afterId)) : -1;
-      if (idx >= 0) blocks.splice(idx + 1, 0, block);
+      if (op.afterId === "top") blocks.unshift(block);
+      else if (idx >= 0) blocks.splice(idx + 1, 0, block);
       else blocks.push(block);
       changed += 1;
       continue;
