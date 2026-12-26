@@ -71,6 +71,28 @@ const gradedCount = (row, fields) => {
   }).length;
 };
 
+const RESULT_CAP = 60;
+const resultOf = (row, one) => {
+  const grade = assessmentOf(row)?.byField?.[one.id] || {};
+  const levels = one.rubrics.map((rubric) => grade.byRubric?.[rubric.id]?.levelLabel || (one.rubrics.length === 1 ? grade.levelLabel : "")).filter(Boolean);
+  const score = typeof grade.score === "number" ? `${grade.score}/${one.max}점` : "채점 전";
+  return `${one.number}번 ${score}${levels.length ? `(${levels.join(", ")})` : ""}`;
+};
+
+/** 평가 활동의 사람별 채점 결과. 응답을 읽어도 점수가 없어 「확정 점수는 확인되지 않는다」고 답했다(#2847). 평가가 아니면 빈 배열. */
+export const resultLines = (form, rows = []) => {
+  const fields = form?.settings?.assessmentMode ? gradableFields(form) : [];
+  if (!fields.length || !rows.length) return [];
+  const lines = rows.slice(0, RESULT_CAP).map((row) => {
+    const final = assessmentOf(row)?.final || {};
+    const done = gradedCount(row, fields);
+    const state = isFinalized(row) ? "확정" : done ? `확정 전(${done}/${fields.length} 채점)` : "채점 전";
+    const total = done && typeof final.score === "number" ? ` ${final.score}/${final.max}점` : "";
+    return `- ${row._respondentName || "이름 없음"} · 응답 ${responseRef(row)} · ${state}${total}${done ? `: ${fields.map((one) => resultOf(row, one)).join(", ")}` : ""}`;
+  });
+  return ["채점 결과(저장된 값. 점수를 물으면 그대로 답하세요):", ...lines, ...(rows.length > RESULT_CAP ? [`(나머지 ${rows.length - RESULT_CAP}개 생략)`] : [])];
+};
+
 const rubricLine = (rubric) =>
   `   루브릭 「${rubric.title}」: ${(rubric.levels || [])
     .map((level) => `${level.label}${level.points != null ? ` ${level.points}점` : ""}${level.description ? `(${clipWords(level.description, 60)})` : ""}`)

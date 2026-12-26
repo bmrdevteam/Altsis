@@ -16,6 +16,7 @@ import { wantsBoardRead } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { resultLines } from "../lib/gradeSheet.js";
 import { gradingLines, gradingMode } from "../lib/gradingPlan.js";
 import { digestResponses } from "../lib/responseDigest.js";
 import { pickReadableForm } from "../lib/readableForm.js";
@@ -108,7 +109,7 @@ export default defineTool({
       if (digest.error) return fail(digest.error);
       const count = digest.people === rows.length ? `${rows.length}명` : `${rows.length}개(${digest.people}명)`;
       return {
-        summary: readParts(`${lead}${where} 제출 응답 ${count}${body.rows.length > ROW_CAP ? `(앞 ${ROW_CAP}개만 셈)` : ""}입니다. 수는 코드가 센 값이니 그대로 쓰고, 서술 답은 비슷한 것끼리 묶어 요약하세요.${status}\n${digest.lines.join("\n")}`, `${where} 제출 응답 ${count}${body.rows.length > ROW_CAP ? `(앞 ${ROW_CAP}개만 셈)` : ""}입니다`, [digest.people === rows.length ? ["read.responses", { ...whereOf, n: rows.length }] : ["read.responsesRows", { ...whereOf, rows: rows.length, people: digest.people }], form.isDraft ? ["read.draftMark"] : "", body.rows.length > ROW_CAP ? ["read.responsesCapped", { n: ROW_CAP }] : ""]),
+        summary: readParts(`${lead}${where} 제출 응답 ${count}${body.rows.length > ROW_CAP ? `(앞 ${ROW_CAP}개만 셈)` : ""}입니다. 수는 코드가 센 값이니 그대로 쓰고, 서술 답은 비슷한 것끼리 묶어 요약하세요.${status}\n${[...digest.lines, ...resultLines(form, rows)].join("\n")}`, `${where} 제출 응답 ${count}${body.rows.length > ROW_CAP ? `(앞 ${ROW_CAP}개만 셈)` : ""}입니다`, [digest.people === rows.length ? ["read.responses", { ...whereOf, n: rows.length }] : ["read.responsesRows", { ...whereOf, rows: rows.length, people: digest.people }], form.isDraft ? ["read.draftMark"] : "", body.rows.length > ROW_CAP ? ["read.responsesCapped", { n: ROW_CAP }] : ""]),
         respondents: rows.length,
         ...(digest.quiz ? { quiz: digest.quiz } : {}),
       };
