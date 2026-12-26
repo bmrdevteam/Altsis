@@ -684,7 +684,12 @@
     "DRIVE_CHANGED": "It has changed in the meantime. Refresh, then try again.",
     "DRIVE_KIND_MISMATCH": "Only a file of the same type can be uploaded as a new version.",
     "DRIVE_OTHERS_INSIDE": "This folder contains other people's materials. Only a board manager can do this.",
-    "DRIVE_NOT_VIEWABLE": "This file cannot be viewed here. Download it instead."
+    "DRIVE_NOT_VIEWABLE": "This file cannot be viewed here. Download it instead.",
+    "DRIVE_NOT_EDITABLE": "This format can't be edited.",
+    "DRIVE_EDIT_TOO_BIG": "This is over 20 MB and can't be saved. Shorten it or split it up.",
+    "DRIVE_TEXT_LOCKED": "This file is password-protected and can't be read. Download it to open it.",
+    "DRIVE_TEXT_FAILED": "Text can't be read from this file. Download it to open it.",
+    "DRIVE_SAVE_LOST": "The connection was lost, so your changes weren't saved. Try again in a moment."
   },
   "lock": {
     "heldBy": "{{name}} is bulk-registering this form. You can save after it finishes.",

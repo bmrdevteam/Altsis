@@ -64,7 +64,8 @@ const headText = (uploads: TUpload[]): string => {
     : i18n.t(`boards:${countKey("drive.tray.finished", done)}`, { n: done });
 };
 
-const UploadTray = () => {
+/** hidden: 파일을 화면 가득 연 동안에는 그 위를 가리지 않는다. 떠날 때 묻는 것은 그대로다. */
+const UploadTray = ({ hidden }: { hidden: boolean }) => {
   const uploads = useUploads();
   const [folded, setFolded] = useState(false);
   const busy = isBusy(uploads);
@@ -79,7 +80,7 @@ const UploadTray = () => {
     return () => window.removeEventListener("beforeunload", warn);
   }, [busy]);
 
-  if (!uploads.length) return null;
+  if (!uploads.length || hidden) return null;
   return (
     <section className={style.tray} aria-label={i18n.t("boards:drive.tray.aria")}>
       <header className={style.trayHead}>
