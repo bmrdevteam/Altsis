@@ -62,8 +62,8 @@ const RULES = [
     // 우선순위·수업 수·요일은 실제 일정·할 일을 코드가 센 하루 정리에 있다(r4: 달력·수업 목록을 섞어 「시험이라 휴강」을 지어냄).
     // "요즘 수업 준비가 너무 밀려"에 평가 현황 하나만 보고 평가 입력만 권했다(2026-12-12 햇살중 측정 advice).
     // 따옴표로 이름을 짚은 글·양식을 두고 묻는 조언은 그 글이 근거다. 하루 정리를 걸면 글 밖 시험·결재가 끼었다(#1867).
-    test: (text) =>
-      (asksDayAdvice(text) || asksDayView(text)) &&
+    test: (text, { given }) =>
+      (asksDayAdvice(text, { given }) || asksDayView(text)) &&
       !quotedNames(text).length &&
       !/(일정|회의|수업)\s*(을|를)?\s*(밀어|미뤄|옮겨)/.test(text),
     tool: "get_my_day",
@@ -120,10 +120,10 @@ const RULES = [
 ];
 
 /**
- * @param {{ message?: string, season?: unknown, toolNames?: Iterable<string>, student?: boolean, screenRead?: boolean }} input
+ * @param {{ message?: string, season?: unknown, toolNames?: Iterable<string>, student?: boolean, screenRead?: boolean, given?: boolean }} input given: 첨부나 앞에서 준 자료로 일하는 대화
  * @returns {{ tool: string, why: string, before?: string[], covers?: string[], answerOnly?: boolean }[]} before: 이 도구들을 부르기 전에 읽어야 한다. covers: 그 도구 결과에 이미 든 도구. answerOnly: 그 도구를 읽은 뒤에는 답만 쓴다(쓰기 도구를 싣지 않음).
  */
-export const requiredReads = ({ message, season, toolNames = [], student = false, screenRead = false } = {}) => {
+export const requiredReads = ({ message, season, toolNames = [], student = false, screenRead = false, given = false } = {}) => {
   if (student) return [];
   const loaded = new Set(toolNames);
   const text = String(message || "");
@@ -137,8 +137,8 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   // 그래서 채점 규칙은 빼고, 수업 평가 현황을 보기 전에는 보드 채점 도구를 부르지 못하게 한다.
   const evaluationFirst = termReads.length > 0 && !BOARD_ANSWERS_RE.test(unquoted(text));
   // school: 학교에 낸 답을 읽는 규칙. 점수표·학생 글을 이번 말에 붙여 주었으면 바탕은 그 자료다.
-  const inline = givesInline(text);
-  const rules = RULES.filter((rule) => loaded.has(rule.tool) && rule.test(text)).filter(
+  const inline = givesInline(text), said = { given: given || inline };
+  const rules = RULES.filter((rule) => loaded.has(rule.tool) && rule.test(text, said)).filter(
     (rule) => !(evaluationFirst && rule.tool === "grade_responses") && !(rule.school && inline)
   );
   const reads = [

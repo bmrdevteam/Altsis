@@ -20,6 +20,7 @@ import { draftFlags, droppedGivenValues, hasDraftFlags } from "../core/draftChec
 import { particle } from "../core/particle.js";
 import { changeLine } from "../core/draftEdit.js";
 import { reworksGiven, settledExcerpt, settledTexts } from "../core/givenMaterial.js";
+import { lessonsIn } from "../core/lessonSpan.js";
 import { reviewedText } from "../core/reviewEdits.js";
 import { proseField } from "../core/webPage.js";
 import { say } from "../core/say.js";
@@ -142,7 +143,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
   const edit = facts.edit && typeof facts.edit === "object" ? facts.edit : null;
   // 고친 초안의 단계 시간은 사용자가 정한 것이다. 검토가 합을 맞춘다며 다시 바꾸지 않게 시간 점검을 하지 않는다.
   const timing =
-    contract?.id === "lesson-plan" && !spec.brief && !edit
+    contract?.id === "lesson-plan" && !spec.brief && !edit && lessonsIn(target.text).size < 2 // 여러 차시 문서는 단계 시간이 차시마다 따로다
       ? lessonTimingGap(target.text, { request, schoolName: facts.schoolName })
       : null;
   // 차시 길이를 아는데 '수업 시간: (추후 안내)'로 비워 둔 머리줄(2026-12-11 9번 재측정).

@@ -17,6 +17,8 @@ import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit, unmarkDoc } from "../../core/draftEdit.js";
+import { missingLessons } from "../../core/lessonSpan.js";
+import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import { weekendNote } from "../../core/weekendFacts.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
@@ -54,6 +56,16 @@ const boardPostInstead = (ctx, args) =>
   ctx.pageContext?.pageType !== "document" &&
   wantsBoardWork(ctx.deps || {}, "board") &&
   postsToBoard(ctx.userMessage ?? ctx.message ?? "");
+
+/** 여러 차시 수업안을 부탁했는데 어느 차시의 계획이 없으면 한 번 돌려보낸다(#2895). */
+const lessonsFirst = (ctx, request, content) => {
+  const total = lessonsAsked(request);
+  const missing = total && ctx.turnFacts && !ctx.turnFacts.lessonsAsked ? missingLessons(content, total) : [];
+  if (!missing.length) return null;
+  ctx.turnFacts.lessonsAsked = true;
+  const note = `부탁은 ${total}차시 묶음인데 ${missing.map((n) => `${n}차시`).join(", ")} 계획이 문서에 없습니다. 차시마다 제목(## 1차시 …)이나 표의 줄을 두고, 차시마다 활동과 시간을 한 문서에 모두 써서 다시 부르세요. 사용자가 한 차시만 바란 것이 분명하면 같은 내용으로 다시 부르세요.`;
+  return { summary: note, error: note, redo: true, display: "빠진 차시를 채우는 중" };
+};
 
 /** 표의 합계가 칸과 다르면 한 번 돌려보내 고치게 한다. 사용자가 준 틀린 합계를 그대로 옮긴 것일 수도 있어 두 번 막지 않는다. */
 const sumsFirst = (ctx, content) => {
@@ -140,8 +152,8 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }
-    const sums = sumsFirst(ctx, content);
-    if (sums) return sums;
+    const again = sumsFirst(ctx, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
+    if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
       const recheck = problems.length > 0 && !ctx.turnFacts?.editRetried;
