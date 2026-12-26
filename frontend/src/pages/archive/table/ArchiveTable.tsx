@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import _ from "lodash";
 import Svg from "assets/svg/Svg";
 import { naturalCompare } from "components/tableV2/naturalSort";
@@ -59,6 +59,7 @@ const ArchiveTable = (props: Props) => {
   const [sort, setSort] = useState<{ key: string; order: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(0);
   const [preview, setPreview] = useState<{ archive?: string; field: string; file: TArchiveFile } | null>(null);
+  const draft = useRef<ArchiveRow>({});
   const fileUrl = useArchiveFileUrl(props.label);
 
   const columns = useMemo<ArchiveColumn[]>(
@@ -155,7 +156,7 @@ const ArchiveTable = (props: Props) => {
                   sort={sort?.key === one.key ? sort.order : undefined}
                   onSort={() => turnSort(one.key)}
                   onWidth={(width, keep) => setWidth(one.key, width, keep)}
-                  fitWidth={() => fitColumn(one, rows.map((row) => textOf(row[one.key === LEAD ? "userName" : one.key])))}
+                  fitWidth={() => fitColumn(one, [...rows, draft.current].map((row) => textOf(row[one.key === LEAD ? "userName" : one.key])))}
                 />
               ))}
               {editable && <th aria-label={i18n.t("pages:archive.col.edit")} />}
@@ -167,6 +168,7 @@ const ArchiveTable = (props: Props) => {
                 fields={fields}
                 students={props.students}
                 lead={lead}
+                draft={draft}
                 onAdd={props.onAdd}
                 onOpenFile={(field, file) => setPreview({ field: field.label, file })}
               />
