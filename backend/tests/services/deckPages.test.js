@@ -1,5 +1,5 @@
 /** 발표 초안의 쪽 정리(contract), 색(look), 「자유」의 쪽 검사(pageDesign). */
-import { readDeck, strangeNumbers } from "../../src/services/aiDrafts/skills/deck/contract.js";
+import { newTexts, readDeck, strangeNumbers } from "../../src/services/aiDrafts/skills/deck/contract.js";
 import { contrast, LOOKS, MIN_CONTRAST, readLook } from "../../src/services/aiDrafts/skills/deck/look.js";
 import { checkDesign } from "../../src/services/aiDrafts/skills/deck/pageDesign.js";
 
@@ -31,7 +31,7 @@ describe("쪽 정리", () => {
 
   test("요청과 자료에 없는 수를 짚는다. 한 자리 수는 뺀다", () => {
     const pages = [{ layout: "big", title: "넓이", num: "1,200㎡", sub: "3가지" }, { layout: "big", title: "해", num: "2026" }];
-    expect(strangeNumbers(pages, "2026년 계획")).toEqual([{ title: "넓이", numbers: ["1200"] }]);
+    expect(strangeNumbers(newTexts(pages), "2026년 계획")).toEqual([{ title: "넓이", numbers: ["1200"] }]);
   });
 });
 

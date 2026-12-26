@@ -421,7 +421,7 @@ describe("composerAction — 입력창 보내기(버튼·Enter)", () => {
     expect(composerAction({ ...gate({ prepKind: "sheet", hasInput: true }), hasResult: true })).toBe("refineResult");
     expect(followUpSkill("sheet")).toBe("sheet-draft");
     expect(followUpSkill("document")).toBe("document-draft");
-    expect(followUpSkill("deck")).toBe("chat");
+    expect(followUpSkill("deck")).toBe("deck-draft");
   });
 
   it("결과 뒤에도 작업 중·사용량 초과면 보내지 않는다", () => {

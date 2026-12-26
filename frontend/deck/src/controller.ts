@@ -293,12 +293,20 @@ export class DeckController extends DeckDesk {
     this.deck.run([{ op: "setBackground", ...this.at(), ...(color ? { kind: "solid", color } : { kind: "reset" }) }]);
   }
 
-  /** Alter의 초안을 지금 쪽 뒤에 넣는다. undo는 그 뒤로 고친 것이 없을 때만 되돌리고, 되돌렸는지 준다. */
+  /** Alter가 읽을 모습. 아직 아무것도 없으면 null */
+  view() {
+    this.settle();
+    return this.deck.view(this.state.page);
+  }
+  /**
+   * Alter의 초안을 지금 쪽 뒤에 넣거나, 고치는 초안이면 있는 쪽을 고친다.
+   * undo는 그 뒤로 고친 것이 없을 때만 되돌리고, 되돌렸는지 준다.
+   */
   async insertDraft(draft: TDeckDraft, pictures: TDraftPictures) {
     this.settle();
-    const placed = await this.deck.insertDraft(this.state.page, draft, pictures);
+    const placed = draft.edits ? await this.deck.editDraft(draft, pictures) : await this.deck.insertDraft(this.state.page, draft, pictures);
     if (!placed) return null;
-    this.goTo(placed.page);
+    if (placed.page >= 0) this.goTo(placed.page);
     const mark = this.deck.mark();
     const undo = () => {
       this.settle();
@@ -306,7 +314,8 @@ export class DeckController extends DeckDesk {
       this.undo();
       return true;
     };
-    return { count: placed.count, plain: placed.plain, undo };
+    const { page: _page, ...done } = placed;
+    return { ...done, undo };
   }
 
   undo() {

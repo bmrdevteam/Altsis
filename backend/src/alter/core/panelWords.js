@@ -228,6 +228,7 @@ export const PANEL_WORDS = {
     refiningForm: { ko: "AI가 양식 문서를 다듬고 있습니다...", en: "AI is polishing the form..." },
     writingForm: { ko: "AI가 양식 문서 초안을 작성하고 있습니다...", en: "AI is writing the form draft..." },
     writingDeck: { ko: "AI가 발표를 쓰고 있습니다...", en: "AI is writing the slides..." },
+    editingDeck: { ko: "AI가 발표를 고치고 있습니다...", en: "AI is editing the slides..." },
     writingSheet: { ko: "AI가 시트를 쓰고 있습니다...", en: "AI is writing the sheet..." },
     writingGrades: { ko: "AI가 채점 초안을 작성하고 있습니다...", en: "AI is writing the grading draft..." },
   },

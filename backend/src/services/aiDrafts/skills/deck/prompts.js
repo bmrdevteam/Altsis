@@ -1,13 +1,26 @@
-/** 발표 초안의 지시문. 글 쓰기 한 번, 「자유」면 쪽마다 디자인 한 번. */
+/** 발표 초안의 지시문. 글 쓰기(또는 있는 쪽 고치기) 한 번, 「자유」면 새 쪽마다 디자인 한 번. */
 import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
 import { DECK_LIMITS } from "./contract.js";
 
 export const DECK_SYSTEM = "You are Alter, a school presentation assistant. Output exactly one JSON object and nothing else.";
 
+const LAYOUTS = `## 짜임과 채울 칸
+- cover: title, sub(대상·단원 한 줄)
+- ask: title(물음 하나), sub(활동 방법 한 줄)
+- list: title, items 2~5개
+- points: title, items 2~4개(나란한 개념)
+- steps: title, items 2~5개(순서)
+- compare: title, sides 2개 [{"h":"왼쪽 이름","items":[…]}, …], 한쪽에 5개까지
+- table: title, rows [["머리",…],["값",…]], 5칸 8줄까지
+- big: title, num(수나 낱말 하나), sub(뜻)
+- end: title, items 2~4개(정리)
+- items의 하나는 {"h":"핵심 말(15자 안팎)","t":"덧붙이는 말(40자 안팎, 없어도 됨)"}`;
+const LOOK_WORDS = "look은 #rrggbb 여섯 가지입니다. bg 바탕, ink 바탕 위의 글, deep 짙은 바탕, on 짙은 바탕 위의 글, soft 옅은 칸, accent 강조 바탕. ink는 bg·soft·accent 위에서, deep은 bg·soft 위에서, on은 deep 위에서 잘 읽혀야 합니다.";
+
 /**
- * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean, after: string }} turn
+ * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean }} turn
  */
-export const writePrompt = ({ request, source, guide, mood, withPictures, free, together, after }) => `당신은 교사의 수업 발표를 만듭니다. 요청과 자료로 쪽마다 들어갈 글을 쓰고 알맞은 짜임을 고릅니다. 글자 크기와 자리는 프로그램이 정합니다.
+export const writePrompt = ({ request, source, guide, mood, withPictures, free, together }) => `당신은 교사의 수업 발표를 만듭니다. 요청과 자료로 쪽마다 들어갈 글을 쓰고 알맞은 짜임을 고릅니다. 글자 크기와 자리는 프로그램이 정합니다.
 
 ## 규칙
 - ${KNOWLEDGE_RULE}
@@ -19,28 +32,14 @@ export const writePrompt = ({ request, source, guide, mood, withPictures, free, 
 - 요청과 같은 언어로 쓰세요.
 ${guide}
 
-## 짜임과 채울 칸
-- cover: title, sub(대상·단원 한 줄)
-- ask: title(물음 하나), sub(활동 방법 한 줄)
-- list: title, items 2~5개
-- points: title, items 2~4개(나란한 개념)
-- steps: title, items 2~5개(순서)
-- compare: title, sides 2개 [{"h":"왼쪽 이름","items":[…]}, …], 한쪽에 5개까지
-- table: title, rows [["머리",…],["값",…]], 5칸 8줄까지
-- big: title, num(수나 낱말 하나), sub(뜻)
-- end: title, items 2~4개(정리)
-- items의 하나는 {"h":"핵심 말(15자 안팎)","t":"덧붙이는 말(40자 안팎, 없어도 됨)"}
+${LAYOUTS}
 
 ## 색
-look은 #rrggbb 여섯 가지입니다. bg 바탕, ink 바탕 위의 글, deep 짙은 바탕, on 짙은 바탕 위의 글, soft 옅은 칸, accent 강조 바탕. ink는 bg·soft·accent 위에서, deep은 bg·soft 위에서, on은 deep 위에서 잘 읽혀야 합니다. 과목과 느낌에 맞게 고르세요.
+${LOOK_WORDS} 과목과 느낌에 맞게 고르세요.
 느낌: ${mood || "(정하지 않음. 과목과 내용에 어울리게)"}
 ${free ? 'style에는 모든 쪽이 함께 따를 디자인을 두 문장으로 적으세요(여백, 되풀이할 도형, 배치의 버릇).\n' : ""}${withPictures ? `
 ## 그림
 그림이 이해를 돕는 쪽에만 picture에 사진을 찾을 낱말을 1~3개 적으세요(구체적인 사물·장면, 예: "새싹 흙"). cover·ask·list·big·end 가운데 쪽 수의 절반까지. 사람 이름과 학교 이름은 적지 마세요.
-` : ""}${after ? `
-## 이미 있는 발표
-아래 글 뒤에 이어 붙입니다. 같은 내용을 되풀이하지 마세요.
-${after}
 ` : ""}
 ${together ? DESIGN_TOGETHER : ""}
 ## 확인할 것
@@ -102,3 +101,64 @@ ${problems.map((line) => `- ${line}`).join("\n")}
 ## 출력 (JSON 하나만)
 {"background":"#…","elements":[…]}`;
 
+
+/**
+ * 열린 발표를 고친다. 모델은 할 일만 적고, 적지 않은 쪽과 요소는 그대로 남는다.
+ * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean, view: string, look: object | null }} turn
+ */
+export const editPrompt = ({ request, source, guide, mood, withPictures, free, together, view, look }) => `당신은 교사가 열어 둔 발표를 고칩니다. 요청을 이루는 데 필요한 일만 ops에 적으면 프로그램이 그대로 합니다. 적지 않은 쪽과 요소는 그대로 남습니다.
+
+## 규칙
+- 요청한 것만 고치세요. 말하지 않은 쪽, 글, 그림, 색은 건드리지 마세요. remove와 delete는 지우거나 줄여 달라고 했을 때만 씁니다.
+- 쪽과 요소는 아래 「지금 발표」의 번호로 가리킵니다. 앞에서 넣거나 지워도 번호는 읽은 때 그대로입니다. 「이 쪽」은 지금 보는 쪽입니다.
+- 글만 바뀌면 text, 표의 글과 줄은 rows로 고칩니다. 그 요소의 디자인과 글자 크기는 그대로 이어집니다.
+- text의 lines와 rows는 고친 뒤의 모습 전체입니다. 바꾸지 않는 줄도 글자 그대로 옮기세요. **로 감싼 글은 굵은 글이니 같은 꼴로 적으세요.
+- redo는 그 쪽을 새로 그려 손본 디자인이 사라집니다. 나란한 칸의 수나 배치가 달라져야 할 때만 쓰고, 남길 글을 빠짐없이 옮기세요. 그 쪽의 그림을 다시 쓰려면 picture에 그 그림의 번호(수)를 적으세요.
+- 쪽을 더하거나 새 발표를 만들어 달라는 요청이면 insert로 새 쪽을 넣습니다. 자리를 말하지 않았으면 지금 보는 쪽 뒤입니다.
+- [연락처]처럼 가려진 값이 든 줄은 그대로 두세요.
+- ${KNOWLEDGE_RULE}
+- 요청·자료·발표에 없는 학교 사실(날짜·장소·이름·금액·점수)은 지어내지 말고 「(선생님이 채움)」으로 두세요.
+- 멀리서 읽는 화면입니다. 짧은 말로 쓰고, 발표와 같은 언어로 쓰세요.
+- 발표를 바꾸는 요청이 아니라 물음이면 ops를 []로 두고 say에 답을 적으세요.
+${guide}
+
+## 할 수 있는 일(op)
+- {"op":"text","page":3,"at":2,"lines":["…","**핵심** 덧붙이는 말"]} 3쪽 2번 요소의 글
+- {"op":"rows","page":4,"at":2,"rows":[["때","하는 일"],["낮","광합성"]]} 표
+- {"op":"style","page":3,"at":[1,2],"size":32,"color":"#rrggbb","bold":true,"align":"left|center|right","fill":"#rrggbb"} 바꿀 것만. fill은 요소의 바탕
+- {"op":"box","page":3,"at":2,"x":72,"y":160,"w":600,"h":400} 옮기거나 크기를 바꿈
+- {"op":"remove","page":3,"at":2}
+- {"op":"background","page":3,"color":"#rrggbb"} 쪽의 바탕. page에 "all"이나 [1,3]도 됨
+${withPictures ? `- {"op":"picture","page":3,"at":2,"find":"새싹 흙"} 그림을 다른 사진으로. at 없이 x, y, w, h를 적으면 새 그림. find는 찾을 낱말 1~3개(사람 이름과 학교 이름은 안 됨)
+` : ""}- {"op":"redo","page":3,"pages":[{"layout":"points","title":"…","items":[…]}]} 새 쪽(여럿도 됨)으로 바꿈
+- {"op":"insert","after":3,"pages":[{"layout":"list","title":"…","items":[…]}]} 3쪽 뒤에 넣음. 맨 앞은 0
+- {"op":"move","page":5,"after":2}, {"op":"delete","page":4}
+
+${LAYOUTS}
+
+## 새 쪽의 색
+redo와 insert가 있을 때만 look을 적습니다. ${LOOK_WORDS}
+${look ? `쓰던 색: ${JSON.stringify(look)}. 색을 바꿔 달라고 하지 않았으면 그대로 쓰세요.` : "지금 발표의 색에 맞추세요."}${mood ? `\n느낌: ${mood}` : ""}
+${free ? 'redo와 insert가 있으면 style에 새 쪽이 따를 디자인을 두 문장으로 적으세요. 지금 발표와 어울리게.\n' : ""}${withPictures ? '그림이 이해를 돕는 새 쪽(cover·ask·list·big·end)에는 "picture":"찾을 낱말"도 적을 수 있습니다.\n' : ""}${together ? DESIGN_TOGETHER : ""}
+## 확인할 것
+check에는 선생님이 쓰기 전에 확인해야 할 것(서로 어긋나는 값, 요청에 있지만 할 수 없는 일)을 짧게 적으세요. 없으면 []입니다.
+
+## 지금 발표
+가로 1280, 세로 720 화면입니다. 요소마다 번호, 종류, [왼쪽,위,너비,높이], 글을 적었습니다.
+${view}
+
+## ${REQUEST_HEADING}
+${request || "(없음)"}
+
+## 자료
+${source || "(없음)"}
+
+## 출력 (JSON 하나만)
+{"title":"발표 제목","ops":[{"op":"…"}],"look":{"bg":"#…","ink":"#…","deep":"#…","on":"#…","soft":"#…","accent":"#…"},${free ? '"style":"…",' : ""}"check":["…"],"say":""}`;
+
+export const repairPrompt = (prompt, answer, problems) => `${prompt}
+
+## 고칠 것
+앞서 낸 답에서 아래가 걸렸습니다. 걸린 곳을 고쳐 JSON 전체를 다시 출력하세요.
+${problems.map((line) => `- ${line}`).join("\n")}
+앞서 낸 답: ${JSON.stringify(answer)}`;
