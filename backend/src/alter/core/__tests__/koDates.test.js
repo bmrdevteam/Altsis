@@ -239,3 +239,20 @@ describe("상대 날짜 말 미리 계산과 붙여 쓴 날짜 맞추기", () =>
     expect(fixRelativeDateMismatch("다음 주 월요일까지, 12월 21일에는", SAT).fixed).toBe(0);
   });
 });
+
+describe("셈 속의 분수는 날짜가 아니다(2026-12-26 teacher 측정)", () => {
+  const at = new Date("2026-12-26T03:00:00Z");
+  const polish = (text) => yearOnOtherYearDates(groundWeekdays(text, { now: at, insertMissing: true }).text, at).text;
+  test.each([
+    "7. (가) 병렬 합성 저항은 1/R = 1/4 + 1/12 = 4/12 = 1/3이므로 R = 3 옴입니다.",
+    "1/12 + 1/4 = 1/3",
+    "분수 1/12과 1/15을 통분하면 5/60과 4/60입니다.",
+    "x = 1/12",
+  ])("%s", (text) => expect(polish(text)).toBe(text));
+  test("날짜는 그대로 요일과 해를 붙인다", () => {
+    expect(polish("* 1/12 교사 회의")).toBe("* 2027. 1. 12.(화) 교사 회의");
+    expect(polish("**1/12** 회의")).toContain("(화)");
+    expect(polish("1/12까지 분수 활동지 걷기")).toContain("(화)");
+    expect(polish("1/12 - 1/15 상담 주간")).toContain("(화)");
+  });
+});

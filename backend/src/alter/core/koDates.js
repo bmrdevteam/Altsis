@@ -211,6 +211,19 @@ export const NO_DAY = [
   },
 ];
 
+// 셈 속의 M/D는 분수다. 「1/4 + 1/12 = 4/12」의 1/12에 요일이 붙고 해까지 붙어 문제지 해설이 「1/4 + 2027. 1. 12.(화)」가 됐다
+// (2026-12-26 teacher 측정). 바로 옆에 셈표가 있거나, 같은 줄에 분수끼리 셈한 식이 있으면 날짜로 보지 않는다.
+// 줄표·물결은 기간(12/7 - 12/13)에, *·>는 글머리·인용·굵게에도 쓰여 셈표로 보지 않는다.
+const MATH_BEFORE = /[+=×÷≤≥≒≠√]\s*$/;
+const MATH_AFTER = /^\s*(?:[+=×÷≤≥≒≠]|−\s*\d)/;
+const FRACTION_TOPIC = /분수|통분|약분|분모/; // 「1/12과 1/15을 통분하면」처럼 셈표 없이 적은 분수
+const FRACTION_MATH = /\d\/\d+\s*[+×÷=*−]\s*\d|\d\s*[+×÷=*−]\s*\d+\/\d/;
+const lineAt = (whole, at) => whole.slice(whole.lastIndexOf("\n", at - 1) + 1, (whole.indexOf("\n", at) + 1 || whole.length + 1) - 1);
+/** start~end의 M/D가 셈 속의 분수인가. */
+export const inFractionMath = (whole, start, end) =>
+  MATH_BEFORE.test(whole.slice(Math.max(0, start - 4), start)) || MATH_AFTER.test(whole.slice(end, end + 6)) || FRACTION_MATH.test(lineAt(whole, start)) ||
+  (FRACTION_TOPIC.test(whole) && !DATED_TEXT.test(whole) && !DATE_NEXT.test(whole.slice(end)));
+
 // 12/15처럼 해 없는 M/D. 분수·점수("3/4 출석", "1/2학기")와 구분하려고 가까운 날짜만 본다.
 export const SHORT_NO_DAY = {
   re: /(?<![\d./\-:])((\d{1,2})\/(\d{1,2}))(?![\d/%.])(?!\s*\(?\s*[일월화수목금토](?:요일|\)))(?!\s*(?:학기|점|명|개|쪽|페이지|문항|차시|교시|회|건|부|장|권|줄|칸|answered|submitted|responded|graded|done|completed?|students?|people|responses?|answers?|pages?|items?)(?![a-z]))/gi,
@@ -249,7 +262,7 @@ export const addMissingWeekdays = (text, now = new Date(), zone = undefined) => 
       const lead = /(매(?:년|월|해))\s*$|(?:답|제출|응답|출석|채점|완료|참여|진행|\b(?:answers?|answered|submitted|responses?|responded|graded|done|completed?))\s*[:：]?\s*$/i.exec(whole.slice(Math.max(0, offset - 14), offset));
       const isDated = !!dated?.(m, whole);
       if (lead?.[1] || (!isDated && (skip?.(m) || (lead && counts)))) return m[0];
-      if (weekdayBeside(whole, offset, offset + m[0].length)) return m[0];
+      if (weekdayBeside(whole, offset, offset + m[0].length) || (counts && inFractionMath(whole, offset, offset + m[0].length))) return m[0];
       const t = resolveDate(parts(m), today);
       const far = isDated || datedText?.(whole) ? datedNear : near;
       if (t == null || Math.abs(t - today) > far * DAY_MS) return m[0];

@@ -142,3 +142,20 @@ test("앞에서 준 자료로 쓴 답은 끝에 「확인되지 않음」을 적
   // 앞에서 자료를 줬어도 이번 말이 다른 것을 묻고 답이 없다고만 하면 찾아보게 한다.
   expect(unbackedLookup({ ...turn, text: "개발팀 보드는 찾지 못했습니다. 이름을 알려 주세요.", given: true })).toHaveLength(1);
 });
+
+describe("저장이나 제품 이야기로 잘못 본 답(2026-12-26 teacher 측정)", () => {
+  test("점수를 높였다는 「올렸습니다」는 게시가 아니다", () => {
+    expect(claimsOf("[2]번은 입장이 분명해서 주장 점수를 18점으로 올렸습니다.")).toEqual([]);
+    expect(claimsOf("예산을 30만 원으로 올렸습니다.")).toEqual([]);
+    expect(claimsOf("공지를 3학년 보드에 올렸습니다.")).toHaveLength(1);
+    expect(claimsOf("18점 결과를 공개 글로 올렸습니다.")).toHaveLength(1);
+  });
+
+  test("사용자가 준 글을 두고 한 「없다」에 제품 안내를 찾게 하지 않는다", () => {
+    const guide = { has: () => true, get: () => ({ readOnly: true }) };
+    const text = "빠진 것: 학교가 자치회 운영을 지원하는 조항이 없습니다.";
+    const message = "규정을 쉽게 고쳐 줘.\n제1조 목적\n제2조 구성\n제3조 선출";
+    expect(unbackedLookup({ text, called: new Set(), byName: guide, message })).toEqual([]);
+    expect(unbackedLookup({ text: "그런 기능은 없습니다.", called: new Set(), byName: guide, message: "지난주 백업으로 복원해 줘" })[0].tool).toBe("search_product_guide");
+  });
+});

@@ -104,7 +104,9 @@ export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, 
   if (absent.length) return absent;
   // 「그런 기능은 없다·지원하지 않는다」는 제품 안내를 본 뒤에만 한다. 학교 자료를 찾아본 것으로는 모자란다(#1481:
   // 「지난주 백업으로 복원해 줘」에 학사 검색만 하고 기능이 없다고 답함. 관리자 메뉴 「백업 및 복구」가 있다).
-  if (saysNoFeature(text) && byName?.has(GUIDE_TOOL) && !called?.has(GUIDE_TOOL)) {
+  // 사용자가 이번 말에 준 글(규정 초안 등)을 두고 「…지원하는 조항이 없다」고 한 답은 제품 이야기가 아니다(2026-12-26 teacher:
+  // 고쳐 쓴 규정이 통째로 사라지고 제품 안내에 없다는 답만 남음).
+  if (saysNoFeature(text) && !givesMaterial(message) && byName?.has(GUIDE_TOOL) && !called?.has(GUIDE_TOOL)) {
     return [{ tool: GUIDE_TOOL, why: "제품 안내를 보지 않고 그런 기능이 없다고 답했습니다. 제품 안내에서 그 기능이나 직접 할 수 있는 화면(메뉴 경로)을 찾은 뒤, Alter가 대신 못 하는 일과 사용자가 화면에서 할 수 있는 일을 나눠 답하세요" }];
   }
   if (!saysNotFound(text) && !cannotSee) return []; // 「볼 수 없습니다」도(#2641, agent/cannotAnswer.js saysCannotSee)
@@ -134,6 +136,10 @@ const DONE_TAILS = Object.freeze(["습니다", "어요", "아요"]);
 // 남이 한 일을 전하는 문장(「김하늘 학생이 글을 올렸습니다」)도 넘어간다.
 const EARLIER_WORDS = Object.freeze(["앞서", "이미", "지난", "아까", "앞카드", "앞단계", "앞에서", "카드", "못", "않", "없", "님이", "학생이", "께서"]);
 
+// 값을 높였다는 말(「18점으로 올렸습니다」)은 게시가 아니다. 저장으로 보고 고쳐 쓰게 하니 답이 하지도 않은 말을 바로잡는다며
+// 시작했다(2026-12-26 teacher 측정 글 채점). 수 바로 뒤에 「로 올렸」이 오면 올린 것은 값이다.
+const RAISED_VALUE = /\d[^\d\s로]{0,3}으?로올렸/g;
+
 /** 이번 턴에 한 것처럼 저장을 마쳤다고 말한 문장(앞에서부터 최대 2개). */
 export const doneWriteClaims = (text) => {
   const words = TABLE_RE.test(String(text || "")) ? SAVED_WORDS : [...SAVED_WORDS, ...PLACED_WORDS];
@@ -141,7 +147,7 @@ export const doneWriteClaims = (text) => {
     .split(/(?<=[.!?。])\s+|\n+/)
     .map((one) => one.trim())
     .filter((one) => {
-      const flat = squash(one);
+      const flat = squash(one).replace(RAISED_VALUE, "");
       const done = words.some((word) => DONE_TAILS.some((tail) => flat.includes(`${word}${tail}`)));
       return done && !EARLIER_WORDS.some((word) => flat.includes(word));
     })

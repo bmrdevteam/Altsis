@@ -19,7 +19,7 @@ import {
 import { draftFlags, droppedGivenValues, hasDraftFlags } from "../core/draftChecks.js";
 import { particle } from "../core/particle.js";
 import { changeLine } from "../core/draftEdit.js";
-import { settledExcerpt, settledTexts } from "../core/givenMaterial.js";
+import { reworksGiven, settledExcerpt, settledTexts } from "../core/givenMaterial.js";
 import { reviewedText } from "../core/reviewEdits.js";
 import { proseField } from "../core/webPage.js";
 import { say } from "../core/say.js";
@@ -56,6 +56,7 @@ const REVIEW_SYSTEM = [
   "13) <records>는 이 수업에서 학생들이 실제로 한 활동 기록이며 자료입니다(이름은 뺐음). 여기 나온 장소·생물·사례·어려움은 확인된 사실이므로 1)로 지우거나 '확인되지 않은 내용'으로 흐리지 않습니다. <records unused=\"true\">이면 초안이 이 기록을 거의 쓰지 않은 것입니다: 도입 자료·발문·예상 답·예시 가운데 '관찰한 생물과 장소'처럼 일반론으로 쓴 곳을 이 기록의 구체적인 장소·생물·사례로 바꾸고 fixes에 셉니다. 기록에 없는 관찰은 지어내지 않고 학생 이름은 넣지 않습니다.",
   "14) <edit>가 있으면 이 초안은 사용자가 이미 받은 문서를 고쳐 달라고 해 고친 것입니다. 앞 문서에 있던 내용(지난 기록의 장소·생물·사례, 예시, 평가)은 사용자가 받아들인 것이므로 1)로 지우거나 흐리지 않고, 요청한 바뀜과 단계 시간도 그대로 둡니다. 맞춤법과 <leak>만 고칩니다.",
   "15) <names>가 있으면 학교 이름·학년 표기를 그 줄대로 맞추고, 다르게 쓴 곳을 고쳐 fixes에 셉니다.",
+  "16) <told>는 이 초안과 함께 사용자에게 보이는 답입니다. 답이 문서에 적었다고 알린 값(담당자·날짜·금액)은 1)로 지우거나 바꾸지 않습니다. 답과 문서가 서로 다르게 말하면 안 됩니다.",
   "사용자가 정한 형식·분량·항목은 지킵니다. <brief/>가 있으면 늘리지 않고 다듬기만 합니다.",
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"edits":[{"find":"초안에서 글자 그대로 옮긴 부분","replace":"바꿀 글"}]}.\nedits에는 바뀌는 줄만 넣고 본문 전체를 다시 쓰지 않습니다. find는 초안에 한 번만 나오게 앞뒤 글자를 넣어 잡고, 줄을 더할 때는 앞줄을 find로 잡아 replace에 그 줄과 새 줄을 씁니다. 언어를 통째로 바꿀 때만 edits 대신 "content":"고친 전체 본문"을 씁니다.',
@@ -135,7 +136,9 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     draft.kind === "document"
       ? docSpec({ title: draft.title, request, content: target.text, schoolName: facts.schoolName })
       : { contract: null, language: requestLanguage(request), brief: false, signed: false, missing: [], ask: [] };
-  const { contract, missing } = spec;
+  const { contract } = spec;
+  // 준 글을 고쳐 쓴 문서에는 그 글에 없던 항목을 채워 넣지 않는다(「나머지는 같아」인데 목적·대상이 새로 생겨 답과 카드가 달라짐).
+  const missing = reworksGiven(request, target.text) ? [] : spec.missing;
   const leaks = draft.kind === "document" ? instructionLeaks(target.text) : [];
   const edit = facts.edit && typeof facts.edit === "object" ? facts.edit : null;
   // 고친 초안의 단계 시간은 사용자가 정한 것이다. 검토가 합을 맞춘다며 다시 바꾸지 않게 시간 점검을 하지 않는다.
@@ -207,6 +210,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
             factLines,
             missing.length ? `<missing>\n${contract.name}에 빠진 항목: ${missing.join(", ")}\n</missing>` : "",
             sourceBlock(facts.evidence),
+            facts.told ? `<told>\n${String(facts.told).slice(0, SOURCE_CHARS)}\n</told>` : "",
             settled.length ? `<settled>\n${settledExcerpt(facts.settled)}\n</settled>` : "",
             leaks.length ? `<leak>\n${leaks.join("\n")}\n</leak>` : "",
             // 코드가 찾은 의심 값. 1)·5) 판단을 돕는다(자료에 있으면 그대로 둔다).
