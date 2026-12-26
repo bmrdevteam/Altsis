@@ -13,6 +13,7 @@
  */
 
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
+import { withCallCost } from "../utils/aiCost.js";
 import { withAnthropicCache } from "./anthropicCache.js";
 import { anthropicBetaHeaders, anthropicBodyWithoutThinking, anthropicThinks, packThinking, thinkingOf, withAnthropicThinking } from "./anthropicThinking.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
@@ -840,8 +841,7 @@ const anthropicGenerateStream = async (
   const response = await anthropicPostMessages(apiKey, body, 120_000);
 
   let fullText = "";
-  let inputTokens = 0;
-  let outputTokens = 0;
+  let usage = {}; // 입력·캐시 수는 처음에, 출력 수는 끝에 온다
   for await (const data of iterateSSE(response)) {
     let parsed;
     try {
@@ -850,7 +850,7 @@ const anthropicGenerateStream = async (
       continue;
     }
     if (parsed.type === "message_start") {
-      inputTokens = anthropicUsage(parsed.message?.usage)?.promptTokens || 0; // 캐시 읽기·쓰기 포함
+      usage = { ...parsed.message?.usage, output_tokens: 0 };
     } else if (
       parsed.type === "content_block_delta" &&
       parsed.delta?.type === "text_delta"
@@ -858,7 +858,7 @@ const anthropicGenerateStream = async (
       fullText += parsed.delta.text;
       onText(parsed.delta.text);
     } else if (parsed.type === "message_delta") {
-      outputTokens = parsed.usage?.output_tokens || outputTokens;
+      usage.output_tokens = parsed.usage?.output_tokens || usage.output_tokens;
     } else if (parsed.type === "error") {
       const err = new Error(
         `anthropic stream error: ${parsed.error?.message || "unknown"}`
@@ -867,16 +867,8 @@ const anthropicGenerateStream = async (
       throw err;
     }
   }
-  const tokenUsage =
-    inputTokens || outputTokens
-      ? {
-          promptTokens: inputTokens,
-          candidatesTokens: outputTokens,
-          thoughtsTokens: 0,
-          totalTokens: inputTokens + outputTokens,
-        }
-      : null;
-  return { text: fullText, tokenUsage };
+  const tokenUsage = anthropicUsage(usage);
+  return { text: fullText, tokenUsage: tokenUsage.totalTokens ? tokenUsage : null };
 };
 
 const anthropicListModels = async ({ apiKey }) => {
@@ -1194,6 +1186,10 @@ const adapters = {
 
 const getAdapter = (provider) => adapters[resolveProvider(provider)];
 
+/** 요청 하나의 원가를 사용량에 붙인다(긴 입력 단가는 요청마다 달라 여기서만 가릴 수 있다). */
+const withResultCost = (result, provider, model) =>
+  result?.tokenUsage ? { ...result, tokenUsage: withCallCost(result.tokenUsage, { provider, model }) } : result;
+
 /**
  * 텍스트 생성 (non-streaming)
  * @param {Object} params
@@ -1224,9 +1220,10 @@ export const generateText = async ({
     providerSupportsNativeTools(resolvedProvider) || (resolvedProvider === "gemini" && geminiNativeTools === true)
       ? tools
       : undefined;
-  return getAdapter(resolvedProvider).generate({
+  const usedModel = resolveModel(resolvedProvider, model);
+  const result = await getAdapter(resolvedProvider).generate({
     apiKey,
-    model: resolveModel(resolvedProvider, model),
+    model: usedModel,
     systemInstruction,
     messages,
     temperature,
@@ -1234,6 +1231,7 @@ export const generateText = async ({
     tools: nativeTools,
     toolChoice: nativeTools ? toolChoice : undefined,
   });
+  return withResultCost(result, resolvedProvider, usedModel);
 };
 
 /**
@@ -1262,10 +1260,11 @@ export const generateTextStream = async (
     return blocked;
   }
   const resolvedProvider = resolveProvider(provider);
-  return getAdapter(resolvedProvider).generateStream(
+  const usedModel = resolveModel(resolvedProvider, model);
+  const result = await getAdapter(resolvedProvider).generateStream(
     {
       apiKey,
-      model: resolveModel(resolvedProvider, model),
+      model: usedModel,
       systemInstruction,
       messages,
       temperature,
@@ -1273,6 +1272,7 @@ export const generateTextStream = async (
     },
     onText
   );
+  return withResultCost(result, resolvedProvider, usedModel);
 };
 
 /**
