@@ -10,7 +10,7 @@ import type { TAltFormField } from "types/altForm";
 import { useWideScreen } from "../recordSheet/useWideScreen";
 import { editorOf, modesOf, startModesOf, startOf } from "./fieldEditor";
 import useFormFileText from "./useFormFileText";
-import { editorAnswerOf, markDraftEdited, TAnswerDraft, TEditorAnswer, TEditorAnswers } from "./useEditorAnswers";
+import { editorAnswerOf, TAnswerDraft, TEditorAnswer, TEditorAnswers } from "./useEditorAnswers";
 import style from "./editorField.module.scss";
 
 type TDocumentEditor = (props: { value: string; onChange: (text: string) => void; onUserEdit: () => void }) => ReactNode;
@@ -31,26 +31,26 @@ const EditorAnswerField = ({ field, value, answers, onEdit, renderDocument }: Pr
   const modes = modesOf(editorOf(field) ?? "free");
   const draft = answers.draftOf(field._id, saved, (!field.content?.trim() && startModesOf(field)[0]) || modes[0]);
   return (
-    <AnswerEditor key={draft.id} field={field} saved={saved} draft={draft} modes={modes} onEdit={onEdit} renderDocument={renderDocument} />
+    <AnswerEditor key={draft.id} field={field} saved={saved} draft={draft} modes={modes} answers={answers} onEdit={onEdit} renderDocument={renderDocument} />
   );
 };
 
-type EditorProps = Pick<Props, "field" | "onEdit" | "renderDocument"> & {
+type EditorProps = Pick<Props, "field" | "answers" | "onEdit" | "renderDocument"> & {
   saved: TEditorAnswer | null;
   draft: TAnswerDraft;
   modes: TEditorMode[];
 };
 
-const AnswerEditor = ({ field, saved, draft, modes, onEdit, renderDocument }: EditorProps) => {
+const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocument }: EditorProps) => {
   const [mode, setMode] = useState(draft.mode);
   /** 처음 열 때의 저장본. 저장해서 키가 바뀌어도 고치던 화면을 새로 열지 않는다. */
   const [first] = useState(saved);
   const markEdited = useCallback(
     (edited: TEditorMode) => () => {
-      markDraftEdited(draft, edited);
+      answers.markEdited(draft, edited);
       onEdit();
     },
-    [draft, onEdit]
+    [answers, draft, onEdit]
   );
   return (
     <div className={style.field}>

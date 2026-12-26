@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useReducer, useRef } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import i18n from "i18n";
 import { TEditorMode, TSourceMode } from "components/editorModes/editorModes";
@@ -28,10 +28,6 @@ export type TAnswerDraft = {
   text?: string;
   /** 마지막 저장 뒤 고친 모드. 뒤에 있을수록 나중에 고친 것 */
   edited: TEditorMode[];
-};
-
-export const markDraftEdited = (draft: TAnswerDraft, mode: TEditorMode) => {
-  draft.edited = [...draft.edited.filter((item) => item !== mode), mode];
 };
 
 /** 글 사본의 상한. 응답 목록에 함께 실리므로 짧게 둔다. */
@@ -65,6 +61,7 @@ const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
     slotRef.current = slot;
     drafts.current = new Map();
   }
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
   const latest = useRef({ FileAPI, fields });
   latest.current = { FileAPI, fields };
 
@@ -86,6 +83,12 @@ const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
         };
         drafts.current.set(fieldId, draft);
         return draft;
+      },
+      /** 이 모드를 고쳤다. 안 올린 답이 처음 생길 때 화면을 다시 그린다(hasEdits를 보이는 곳이 있다). */
+      markEdited: (draft: TAnswerDraft, mode: TEditorMode) => {
+        const first = draft.edited.length === 0;
+        draft.edited = [...draft.edited.filter((item) => item !== mode), mode];
+        if (first) redraw();
       },
       isEdited: (fieldId: string) => {
         const draft = drafts.current.get(fieldId);
