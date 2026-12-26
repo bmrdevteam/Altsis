@@ -1,2 +1,2 @@
-/alter-eval set=office
-# 교무 업무 다시 (2026-12-26T18:50:09Z)
+/alter-eval set=teacher only=tc-record-thin,tc-doc-rule-short,tc-feedback-parents
+# 분량·사라진 답 확인 1 (2026-12-26T19:08:40Z)
