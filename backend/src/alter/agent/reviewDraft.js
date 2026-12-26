@@ -18,7 +18,7 @@ import {
 } from "../core/docContracts.js";
 import { draftFlags, droppedGivenValues, hasDraftFlags } from "../core/draftChecks.js";
 import { particle } from "../core/particle.js";
-import { changeLine } from "../core/draftEdit.js";
+import { addedText, changeLine, touchesKept } from "../core/draftEdit.js";
 import { reworksGiven, settledExcerpt, settledTexts } from "../core/givenMaterial.js";
 import { lessonsIn } from "../core/lessonSpan.js";
 import { reviewedText } from "../core/reviewEdits.js";
@@ -138,9 +138,13 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
       : { contract: null, language: requestLanguage(request), brief: false, signed: false, missing: [], ask: [] };
   const { contract } = spec;
   // 준 글을 고쳐 쓴 문서에는 그 글에 없던 항목을 채워 넣지 않는다(「나머지는 같아」인데 목적·대상이 새로 생겨 답과 카드가 달라짐).
-  const missing = reworksGiven(request, target.text) ? [] : spec.missing;
-  const leaks = draft.kind === "document" ? instructionLeaks(target.text) : [];
   const edit = facts.edit && typeof facts.edit === "object" ? facts.edit : null;
+  // 앞 문서를 조금 고친 초안은 새로 들어간 줄만 본다. 나머지는 만들 때 검토했다. 다시 검토하자 「나머지는 그대로」인 문장까지
+  // 다듬고, 세 줄을 더하는 데 문서 하나를 새로 쓰는 만큼 걸렸다(2026-12-26 fix76). 절반 넘게 바뀌었으면 null이라 전체를 본다.
+  const part = facts.prior && draft.kind === "document" ? addedText(facts.prior, target.text) : null;
+  const seen = part ?? target.text;
+  const missing = part !== null || reworksGiven(request, target.text) ? [] : spec.missing;
+  const leaks = draft.kind === "document" ? instructionLeaks(seen) : [];
   // 고친 초안의 단계 시간은 사용자가 정한 것이다. 검토가 합을 맞춘다며 다시 바꾸지 않게 시간 점검을 하지 않는다.
   const timing =
     contract?.id === "lesson-plan" && !spec.brief && !edit && lessonsIn(target.text).size < 2 // 여러 차시 문서는 단계 시간이 차시마다 따로다
@@ -148,15 +152,15 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
       : null;
   // 차시 길이를 아는데 '수업 시간: (추후 안내)'로 비워 둔 머리줄(2026-12-11 9번 재측정).
   const period =
-    contract?.id === "lesson-plan" && !spec.brief && /수업\s*시간[^\n]{0,15}추후\s*안내/.test(target.text)
+    contract?.id === "lesson-plan" && !spec.brief && part === null && /수업\s*시간[^\n]{0,15}추후\s*안내/.test(target.text)
       ? periodMinutes({ request, schoolName: facts.schoolName })
       : null;
-  const slots = contract?.knowledge && !spec.brief ? placeholderLines(target.text) : [];
+  const slots = contract?.knowledge && !spec.brief && part === null ? placeholderLines(target.text) : [];
   // 지난 수업 기록(classRecordGuard가 읽은 것)은 늘 자료로 넘긴다. 넘기지 않으면 검토가 초안에 쓴 기록의
   // 장소·생물을 '자료에 없는 학교 사실'로 보고 지웠다(2026-12-11 하루 평가 9번: 4,410자 → 3,857자, 일반론만 남음).
   // 초안이 기록을 거의 쓰지 않았으면 unused로 표시해 바꾸게 한다.
   const knownRecords = contract?.knowledge && !spec.brief && Array.isArray(facts.classRecords) ? facts.classRecords : [];
-  const recordsUnused = knownRecords.length ? unusedRecords(target.text, knownRecords).length > 0 : false;
+  const recordsUnused = knownRecords.length && part === null ? unusedRecords(target.text, knownRecords).length > 0 : false;
   const names = englishNameLines({
     language: spec.language,
     schoolName: facts.schoolName,
@@ -180,7 +184,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
   // 교과 내용 문서(knowledge)는 일반론 채우기가 검토의 몫이라 늘 검토한다. 발신·발행일은 검토 뒤 코드(withSender)가 넣는다.
   const settled = settledTexts(facts.settled);
   const flags = draftFlags({
-    text: target.text,
+    text: seen,
     sources: [request, ...settled, draft.title, facts.today, facts.issueDate, facts.schoolName, ...draftFreeEvidence(facts.evidence), ...knownRecords],
   });
   const needsModel =
@@ -191,7 +195,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     slots.length ||
     recordsUnused ||
     names.length ||
-    (contract?.knowledge && !spec.brief) ||
+    (contract?.knowledge && !spec.brief && part === null) ||
     hasDraftFlags(flags) ||
     facts.wrong?.length;
   if (!needsModel && facts.staticGate !== false) {
@@ -224,8 +228,8 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
             slots.length ? `<slots>\n${slots.join("\n")}\n</slots>` : "",
             timing ? `<timing>\n단계 시간 합 ${timing.sum}분, 한 차시 ${timing.total}분\n</timing>` : "",
             period ? `<timing>\n한 차시 ${period}분. '수업 시간: (추후 안내)'를 ${period}분으로 씁니다.\n</timing>` : "",
-            edit
-              ? `<edit>\n앞서 만든 문서를 사용자 요청으로 고친 초안입니다.${changeLine(edit.changes || []) ? ` ${changeLine(edit.changes || [])}` : ""}\n</edit>`
+            edit || part !== null
+              ? `<edit>\n앞서 만든 문서를 사용자 요청으로 고친 초안입니다.${changeLine(edit?.changes || []) ? ` ${changeLine(edit?.changes || [])}` : ""}${part !== null ? `\n새로 넣거나 바꾼 줄은 다음뿐입니다. 이 줄만 고칩니다:\n${part}` : ""}\n</edit>`
               : "",
             `<draft>\n${target.text}\n</draft>`,
           ]
@@ -253,7 +257,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
   }
   // 요청이나 앞 대화에서 준 날짜·시각을 검토가 지웠으면 그 검토는 받지 않는다(값을 다른 꼴로 썼을 뿐인 초안이 맞다).
-  if (droppedGivenValues({ request: [request, ...settled].join("\n"), before: target.text, after: result.content }).length) {
+  if (droppedGivenValues({ request: [request, ...settled].join("\n"), before: target.text, after: result.content }).length || (part !== null && touchesKept(target.text, part, result.content))) {
     emit("step", { message: "검토 · 그대로 두었어요" });
     return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
   }

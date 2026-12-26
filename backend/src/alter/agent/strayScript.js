@@ -10,6 +10,9 @@ import { hangulShare } from "../core/docContracts.js";
 const STRAY_RE =
   /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Thai}\p{Script=Devanagari}\p{Script=Hiragana}\p{Script=Katakana}]+/gu;
 const HAS_STRAY = new RegExp(STRAY_RE.source, "u");
+/** 홀로 선 그리스 글자는 단위·수식 기호다(Ω·π·Δ). 낱말이 아니라 고치지 않는다(2026-12-26 tc-test-items: 그대로 두라는 문항의 Ω를 「옴」으로 바꿈). */
+const SYMBOL_RE = /(?<!\p{Script=Greek})\p{Script=Greek}(?!\p{Script=Greek})/gu;
+const withoutSymbols = (text) => String(text || "").replace(SYMBOL_RE, " ");
 /** 한국어 글에 괄호 없이 섞인 두 글자 넘는 한자말(「점검하는 習慣이」). 여는 괄호 바로 뒤 병기(「정강(政綱)」)는 맞는 표기이고, 「(학생들의 感情)」처럼 괄호 안 끝에 섞인 것은 아니다. */
 const HAN_RE = /(?<![(（「\p{Script=Han}])\p{Script=Han}{2,}/gu;
 /** 한글에 바로 이어 붙은 한 글자 한자(「图형」·「단元」, 2026-12-26 teacher 7차·챗봇). 낱말 하나가 두 글자로 갈려 쓰인 것이다. */
@@ -34,7 +37,7 @@ export const strayWords = (text, message = "") => {
   if (HAS_STRAY.test(String(message || ""))) return [];
   const seen = new Set();
   const out = [];
-  for (const [word] of [...body.matchAll(STRAY_RE), ...hanWords(body, String(message || "")), ...body.matchAll(LATIN_GLUED_RE)]) {
+  for (const [word] of [...withoutSymbols(body).matchAll(STRAY_RE), ...hanWords(body, String(message || "")), ...body.matchAll(LATIN_GLUED_RE)]) {
     if (seen.has(word) || String(message || "").includes(word)) continue;
     seen.add(word);
     out.push(word);
@@ -46,7 +49,7 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** 고친 글이 그 낱말 자리만 바꿨는가(낱말 밖 글자는 그대로, 다른 문자 낱말은 없음). */
 export const onlyWordsChanged = (before, after, words) => {
-  if (!after || HAS_STRAY.test(after)) return false;
+  if (!after || HAS_STRAY.test(withoutSymbols(after))) return false;
   const segments = String(before).split(new RegExp(words.map(escape).join("|"), "u"));
   const re = new RegExp(`^${segments.map(escape).join("([^\\n]{1,40}?)")}$`, "su");
   return re.test(after) && !words.some((word) => after.includes(word));

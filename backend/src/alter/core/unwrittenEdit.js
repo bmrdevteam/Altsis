@@ -25,12 +25,15 @@ const pastSyllable = (char) => {
   const code = String(char || "").charCodeAt(0) - HANGUL_START;
   return code >= 0 && code <= 11171 && code % FINALS === PAST_FINAL && char !== HAVE && char !== WILL;
 };
+const POLITE_SHORT = "어요";
 /** 「…했습니다」처럼 끝낸 일을 말한 문장. */
-const pastSentences = (text) =>
+const pastSentences = (text, ends = [POLITE_END]) =>
   String(text || "")
     .split(/(?<=[.!?。])\s+|\n+/)
     .map((one) => one.trim())
-    .filter((one) => ![CANNOT, NOT, NONE, EARLIER].some((word) => one.includes(word)) && one.split(POLITE_END).slice(0, -1).some((part) => pastSyllable(part.slice(-1))));
+    .filter((one) => ![CANNOT, NOT, NONE, EARLIER].some((word) => one.includes(word)) && ends.some((end) => one.split(end).slice(0, -1).some((part) => pastSyllable(part.slice(-1)))));
+/** 답이 끝낸 일을 하나라도 말하는가(「만들어 드렸습니다」·「넣었어요」). */
+export const saysDone = (text) => pastSentences(text, [POLITE_END, POLITE_SHORT]).length > 0;
 
 /**
  * 고치지 않고 고쳤다고 말한 문장(최대 2개). 이번 턴에 문서나 카드가 나왔으면 부르지 않는다.
