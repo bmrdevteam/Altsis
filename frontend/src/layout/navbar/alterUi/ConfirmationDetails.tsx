@@ -1,6 +1,8 @@
 import i18n from "i18n";
+import { MarkdownViewer } from "components/markdown";
 import style from "../Alter.module.scss";
 import { AlterConfirmationCard, AlterConfirmationDetail } from "./confirmationCard";
+import { longCardText } from "./longCardText";
 import CardChoice from "./CardChoice";
 import { confirmLabel, confirmNote, confirmTitle, confirmValue } from "./confirmLabels";
 import { WithOriginal } from "./OriginalText";
@@ -35,7 +37,14 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
         ) : null}
         <table className={style.confirmDetailTable}>
           <tbody>
-            {group.fields.map((field) => (
+            {group.fields.map((field) => field.long ? (
+              <tr key={field.label}>
+                <td colSpan={2}>
+                  <div className={style.confirmDetailLongLabel}>{confirmLabel(field.label, card, group.title, field.i18n?.label)}</div>
+                  <div className={style.confirmDetailLong} tabIndex={0}><MarkdownViewer content={longCardText(field.value)} escapeRawHtml singleTilde={false} /></div>
+                </td>
+              </tr>
+            ) : (
               <tr key={field.label}>
                 <th scope="row">{confirmLabel(field.label, card, group.title, field.i18n?.label)}</th>
                 <td>
