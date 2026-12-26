@@ -62,22 +62,25 @@ const Screen = ({ of, slot = "a", first = {} }: { of: TAltFormField; slot?: stri
   data = values;
   save = async () => setValues(await answers.flush(values));
   return (
-    <EditorAnswerField
-      field={of}
-      value={values.f1}
-      answers={answers}
-      onEdit={onEdit}
-      renderDocument={({ value, onChange, onUserEdit }) => (
-        <textarea
-          aria-label="글"
-          value={value}
-          onChange={(e) => {
-            onUserEdit();
-            onChange(e.target.value);
-          }}
-        />
-      )}
-    />
+    <>
+      <output>{answers.hasEdits() ? "안 올림" : "올림"}</output>
+      <EditorAnswerField
+        field={of}
+        value={values.f1}
+        answers={answers}
+        onEdit={onEdit}
+        renderDocument={({ value, onChange, onUserEdit }) => (
+          <textarea
+            aria-label="글"
+            value={value}
+            onChange={(e) => {
+              onUserEdit();
+              onChange(e.target.value);
+            }}
+          />
+        )}
+      />
+    </>
   );
 };
 
@@ -176,4 +179,16 @@ test("올리지 못하면 쓴 것이 남아 다시 저장할 수 있다", async 
   expect(answers.hasEdits()).toBe(true);
   await act(() => save());
   expect(data.f1[0]).toMatchObject({ editor: "site" });
+});
+
+test("고치면 안 올린 답이 있다고 바로 보이고, 저장하면 사라진다", async () => {
+  render(<Screen of={field("sheet")} />);
+  const shown = () => screen.getByRole("status").textContent;
+  expect(shown()).toBe("올림");
+  fireEvent.click(screen.getByText("시트 고치기"));
+  expect(shown()).toBe("안 올림");
+  await act(() => save());
+  expect(shown()).toBe("올림");
+  fireEvent.click(screen.getByText("시트 고치기"));
+  expect(shown()).toBe("안 올림");
 });

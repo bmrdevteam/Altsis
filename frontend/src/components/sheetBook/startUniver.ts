@@ -5,6 +5,10 @@ import type { UniverSheetsCorePreset } from "@univerjs/preset-sheets-core";
 import { defaultTheme } from "@univerjs/themes";
 import { primaryScale } from "./sheetTheme";
 
+/** 엔진 생애 단계: 0 시작, 1 준비, 2 첫 그림, 3 안정 */
+export const RENDERED = 2;
+export const STEADY = 3;
+
 type TLocale = Parameters<typeof mergeLocales>[0];
 
 export type TUniverStart = {
