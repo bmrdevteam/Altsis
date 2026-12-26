@@ -657,9 +657,15 @@
       "doc": "Document view",
       "timetable": "Timetable view",
       "aiChat": "AI chat view",
-      "summary": "Summary view",
-      "approval": "Approval view",
       "mode": "View mode"
+    },
+    "viewTab": {
+      "table": "Table",
+      "doc": "Document",
+      "approval": "Approval",
+      "summary": "Summary",
+      "timetable": "Timetable",
+      "aiChat": "AI chat"
     },
     "copyLink": "Copy link",
     "summary": {
