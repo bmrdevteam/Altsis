@@ -99,3 +99,14 @@ test("카드 뒤에 이어 할 일을 대조하는 모델에 준다(빠졌다고
   await OUTCOME_STEP.run({ result: { text: "일정 카드를 만들었습니다.", steps: [], confirmation: { title: "일정" } } }, { mode: "chat", reviewGenerate: generate, writeTurn: { plan } });
   expect(sent).toContain("카드 뒤에 이어 할 일: 전날 알림도 걸어 줘\n");
 });
+
+describe("문서를 다시 쓰지 않은 턴(#2979)", () => {
+  test("고쳤다는 답이 남으면 문서가 그대로라는 사실을 주고 고친다", async () => {
+    const seen = [];
+    const generate = async (turn) => { seen.push(turn.messages[0].content); return { text: "표를 아직 문서에 넣지 못했습니다." }; };
+    const args = { text: "표를 문서 끝에 추가해 다시 작성했습니다.", outcome: { state: "read", writes: [] }, generate, request: "예상 답안을 문서 끝에 표로 붙여 줘", priorDoc: { title: "수업안", content: "## 목표\n논증" } };
+    expect((await checkAgainstOutcome(args)).text).toBe("표를 아직 문서에 넣지 못했습니다.");
+    expect(seen[0]).toContain("「수업안」은 앞 턴 그대로");
+    expect((await checkAgainstOutcome({ ...args, priorDoc: null })).changed).toBe(false);
+  });
+});
