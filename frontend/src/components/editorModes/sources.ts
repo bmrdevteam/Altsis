@@ -99,6 +99,10 @@ export const sourceModeOfName = (fileName: string): TSourceMode | null =>
 export const sourceDraft = async (mode: TSourceMode, content: TSourceContent): Promise<string> =>
   SOURCES[mode].isBlank(content) ? "" : SOURCES[mode].toDraft(content);
 
+/** 원본에 쓰인 글. 손대지 않은 원본이면 빈 글 */
+export const sourceText = (mode: TSourceMode, content: TSourceContent): string =>
+  SOURCES[mode].isBlank(content) ? "" : SOURCES[mode].toText(content);
+
 /** 목록에서 문서 앞에 두는 아이콘 */
 export const docIcon = (mode?: string): string => (isSourceMode(mode) ? SOURCES[mode].icon : "menuBook");
 

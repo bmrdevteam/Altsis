@@ -51,6 +51,9 @@ export const defaultSkillGuide = (skill) => {
   if (skill === SKILL_IDS.FORM_DRAFT) {
     return "관리자 양식 에디터에서 바로 검토할 문서를 만드세요. 빈 뼈대가 아니라 실제 작성 분량(문장·표 칸)을 채우세요. 헤더·라벨 칸은 배경색·굵기로 구분하고, 유형(시간표·강의계획서·출력) 규칙과 카탈로그 location만 지키세요. 수정 요청은 해당 블록·셀만 바꾸고 나머지 id·레이아웃·요청하지 않은 스타일은 유지하세요. 이미지 블록은 만들지 마세요.";
   }
+  if (skill === SKILL_IDS.DECK_DRAFT) {
+    return "학생이 한눈에 읽는 짧은 말로 쓰고, 여는 물음에서 시작해 내용, 정리로 이어지게 하세요.";
+  }
   if (skill === SKILL_IDS.ASSESSMENT_GRADE) {
     return "학생을 존중하는 공손한 문어체로, 응답과 루브릭 설명에 근거해 수준·점수를 고르고 짧은 피드백을 작성하세요. 추측·낙인·민감정보는 피하세요.";
   }

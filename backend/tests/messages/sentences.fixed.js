@@ -198,5 +198,9 @@ export const FIXED = {
   extractTooBig: { params: undefined, ko: "내용이 너무 커서 글자를 읽지 못했습니다. 파일을 나눠 올려 주세요." },
   libraryTeacherCap: { params: {"n": 40}, ko: "개인·공유 학습정보는 최대 40개까지 등록할 수 있습니다." },
   librarySkillFull: { params: {"n": 20}, ko: "한 스킬에는 20개까지 연결할 수 있습니다." },
+  picturesOff: { params: undefined, ko: "그림 찾기를 쓸 수 없습니다." },
+  picturesBusy: { params: undefined, ko: "그림을 찾는 사람이 많습니다. 잠시 뒤 다시 해 주세요." },
+  pictureNotFound: { params: undefined, ko: "그림을 찾을 수 없습니다." },
+  picturesUnavailable: { params: undefined, ko: "그림을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요." },
   aiKeyInvalid: { params: undefined, ko: "API 키가 유효하지 않습니다." },
 };

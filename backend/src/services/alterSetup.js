@@ -25,6 +25,7 @@ export const ALTER_PREP_SKILL_KINDS = Object.freeze({
   [SKILL_IDS.FORM_RESPONSE_DRAFT]: "form-response",
   [SKILL_IDS.ACTIVITY_DRAFT]: "activity",
   [SKILL_IDS.FORM_DRAFT]: "form",
+  [SKILL_IDS.DECK_DRAFT]: "deck",
   [SKILL_IDS.ASSESSMENT_GRADE]: "assessment-grade",
   [SKILL_IDS.SEARCH]: "search",
 });
@@ -40,6 +41,9 @@ export const ALTER_SETUP_OPTION_KEYS = Object.freeze([
   "writeMode",
   "docType",
   "formType",
+  "deckMode",
+  "deckMood",
+  "deckPictures",
   "scope",
   "fillEmptyOnly",
   "targetFields",
@@ -91,6 +95,8 @@ export const ALTER_SETUP_OPTION_VALUES = Object.freeze({
     "학습 자료",
     "일반 문서",
   ]),
+  deckMode: Object.freeze(["짜임", "자유"]),
+  deckPictures: Object.freeze(["그림 찾기", "그림 없이"]),
   // 활동 양식 종류 + 관리 양식 종류(강의계획서·출력·시간표)
   formType: Object.freeze([
     "설문·조사",

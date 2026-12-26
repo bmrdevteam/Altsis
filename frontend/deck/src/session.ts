@@ -21,6 +21,8 @@ import {
   type RenderTextLayout,
 } from "@genoffice/pptx-render";
 import { blankBytes, ensureLayout } from "./blank";
+import { buildDraft } from "./draft/build";
+import type { TDeckDraft, TDraftPictures } from "./draft/types";
 import { deckMedia } from "./media";
 import { canvasMetrics } from "./metrics";
 import { fillDeck, type TOutlinePage } from "./outline";
@@ -148,6 +150,8 @@ export class Deck {
     if (snapshot) this.restore(snapshot);
   }
 
+  /** 지금 모습을 가리키는 표. 그 뒤로 고친 것이 있으면 달라진다. */
+  mark = (): object | undefined => this.past[this.past.length - 1];
   undo() {
     this.travel(this.past, this.future);
   }
@@ -170,6 +174,23 @@ export class Deck {
   addPage(page: number, layout: string) {
     const layoutPath = ensureLayout(this.opened, layout);
     return layoutPath ? this.run([{ op: "addSlideWithLayout", target: { slide: page }, layoutPath }]) : null;
+  }
+
+  /** 아직 아무것도 쓰지 않은 새 발표인가 */
+  isUntouched = () => this.slides.length === 1 && !this.texts()[0] && this.slides[0]!.nodes.every(({ placeholder }) => placeholder);
+
+  /**
+   * 초안의 쪽들을 page 뒤에 한꺼번에 넣는다(되돌리기 한 번). 손대지 않은 새 발표면 빈 쪽 대신 들어간다.
+   * 넣은 자리와 수를 준다. 넣지 못했으면 null
+   */
+  async insertDraft(page: number, draft: TDeckDraft, pictures: TDraftPictures) {
+    const { bundles, plain } = await buildDraft(draft, pictures);
+    const untouched = this.isUntouched();
+    const after = untouched ? 0 : Math.min(page, this.slides.length - 1);
+    ensureLayout(this.opened, "blank");
+    const ops: Op[] = bundles.map((bundle, index) => ({ op: "pasteSlide", afterIndex: after + index, bundle }));
+    if (untouched) ops.push({ op: "deleteSlide", target: { slide: 0 } });
+    return bundles.length && this.run(ops) ? { page: untouched ? 0 : after + 1, count: bundles.length, plain } : null;
   }
 
   /** 쪽마다 쓰인 글 */

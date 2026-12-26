@@ -50,7 +50,7 @@ const input = z
     skill: z
       .enum(SKILL_IDS)
       .optional()
-      .describe("link·unlink 스킬: chat 챗봇, syllabus-draft 수업, evaluation-draft 평가, archive-draft 기록, document-draft 문서, document-review 문서 점검, form-response-draft 응답, activity-draft 활동, form-draft 양식, search 검색"),
+      .describe("link·unlink 스킬: chat 챗봇, syllabus-draft 수업, evaluation-draft 평가, archive-draft 기록, document-draft 문서, document-review 문서 점검, form-response-draft 응답, activity-draft 활동, form-draft 양식, deck-draft 발표, search 검색"),
     items: z.array(z.string().trim().min(1).max(120)).max(MAX_ITEMS_PER_SKILL).optional().describe("link·unlink 라이브러리 항목 제목"),
   })
   .strict();

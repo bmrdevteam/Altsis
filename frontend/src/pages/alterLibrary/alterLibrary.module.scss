@@ -175,6 +175,11 @@
   --tone-fg: color-mix(in srgb, #4f46e5 70%, var(--accent-1));
 }
 
+.toneDeck {
+  --tone-bg: color-mix(in srgb, #7c3aed 16%, var(--background-color));
+  --tone-fg: color-mix(in srgb, #7c3aed 70%, var(--accent-1));
+}
+
 .toneGrade {
   --tone-bg: color-mix(in srgb, #e6a23c 20%, var(--background-color));
   --tone-fg: color-mix(in srgb, #e6a23c 50%, var(--accent-1));

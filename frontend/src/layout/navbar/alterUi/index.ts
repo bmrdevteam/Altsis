@@ -21,9 +21,7 @@ export {
   activityFormTypeLabel,
   adminFormTypeLabel,
   buildPrepSummaryParts,
-  buildRefineContentExcerpt,
   canActivateRefinePrompt,
-  clipRefineExcerpt,
   docTypeLabel,
   fullscreenToggleLabel,
   searchCodeToggleLabel,
@@ -43,6 +41,7 @@ export {
   isActivityDraft,
   isArchiveDraft,
   isAssessmentGradeDraft,
+  isDeckDraft,
   isDocumentDraft,
   isEvalDraft,
   isEvalDraftPage,
@@ -85,3 +84,4 @@ export { default as StepTimelineCard } from "./StepTimelineCard";
 export { screenIds } from "./screenIds";
 export { ALTER_COMPOSE_CHANNEL } from "./webDoc";
 export { skillChipHint, skillDisplayName, skillName } from "./draftLabels";
+export { buildRefineContentExcerpt, clipRefineExcerpt } from "./refineExcerpt";

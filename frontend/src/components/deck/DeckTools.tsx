@@ -27,12 +27,14 @@ type Props = {
   state: TDeckState;
   deck: DeckController;
   onImage: () => void;
+  /** 없으면 그림 찾기를 쓸 수 없는 학교다 */
+  onFindImage?: () => void;
   onShow: () => void;
 };
 type TColorKind = "textColor" | "fill" | "stroke" | "background";
 
 /** 발표를 고치는 도구 줄. 고른 것에 쓸 수 있는 도구만 뒤에 붙는다. */
-const DeckTools = ({ state, deck, onImage, onShow }: Props) => {
+const DeckTools = ({ state, deck, onImage, onFindImage, onShow }: Props) => {
   const { t } = useTranslation("editor");
   const [coloring, setColoring] = useState<TColorKind | null>(null);
   const { pick, drawing } = state;
@@ -82,6 +84,7 @@ const DeckTools = ({ state, deck, onImage, onShow }: Props) => {
       />
       {menu("shape", SHAPES, (shape) => deck.draw(shape))}
       <SiteButton label={t("site.image")} icon="image" onClick={onImage} />
+      {onFindImage && <SiteButton label={t("slides.findImage")} icon="search" onClick={onFindImage} />}
       <SiteButton label={t("site.blocks.table")} icon="table" onClick={() => deck.addTable(TABLE_SIZE, TABLE_SIZE)} />
       <span className={bar.line} />
       {writable && (

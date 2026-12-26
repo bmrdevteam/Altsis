@@ -15,7 +15,7 @@ export type TDeckFile = { readonly bytes?: Uint8Array; readonly text: string; re
 export const loadDeckEngine = () => import("./deckBundle");
 
 /** 발표에 쓰인 글(마크다운) */
-const textOf = (deck: Deck): string => deck.texts().filter(Boolean).join("\n\n");
+export const textOf = (deck: Deck): string => deck.texts().filter(Boolean).join("\n\n");
 
 /** 쪽에 놓을 그림을 읽는다. 읽지 못하는 그림은 뺀다. */
 const withPicture = async ({ picture, ...page }: TDraftPage): Promise<TOutlinePage> => {

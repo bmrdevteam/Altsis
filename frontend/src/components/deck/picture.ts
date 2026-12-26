@@ -38,3 +38,9 @@ export const readPicture = async (file: File): Promise<TPicture> => {
   if (!blob) throw new Error("NO_CANVAS");
   return { bytes: await bytesOf(blob), ext: photo ? "jpeg" : "png", width: canvas.width, height: canvas.height };
 };
+
+/** 찾은 그림의 내용을 파일로. 서버가 PNG와 JPEG만 보낸다. */
+export const pictureFile = (id: string, bytes: ArrayBuffer): File => {
+  const png = new Uint8Array(bytes, 0, 1)[0] === 0x89;
+  return new File([bytes], `${id}.${png ? "png" : "jpg"}`, { type: png ? "image/png" : "image/jpeg" });
+};
