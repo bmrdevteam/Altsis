@@ -77,8 +77,8 @@ test("줄을 끼우고 채우고 정렬한 것도 되돌리기 한 번에 처음
   const { workbook, put } = open(cells(BUDGET));
   const before = look(workbook);
   await put(
-    { op: "insertRows", at: 4, count: 1 },
-    { op: "set", at: "A4", rows: [["색지", 50, 300, "=B4*C4"]] },
+    { op: "insertRows", at: 3, count: 1 },
+    { op: "set", at: "A3", rows: [["색지", 50, 300, "=B3*C3"]] },
     { op: "insertColumns", at: "E", count: 1 },
     { op: "set", at: "E1", rows: [["비율"]] },
     { op: "fill", range: "E2:E4", formula: "=D2/D$5" },
