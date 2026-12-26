@@ -22,10 +22,12 @@ export const currentCellDecorations = (state: EditorState): DecorationSet => {
   ]);
 };
 
-export const currentTableCellHighlight = () =>
+/** 읽는 화면에서는 커서가 없으므로 표시하지 않는다. */
+export const currentTableCellHighlight = (isEditable: () => boolean = () => true) =>
   new Plugin({
     key: currentTableCellHighlightKey,
     props: {
-      decorations: currentCellDecorations,
+      decorations: (state) =>
+        isEditable() ? currentCellDecorations(state) : DecorationSet.empty,
     },
   });

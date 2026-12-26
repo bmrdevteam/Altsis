@@ -29,6 +29,8 @@ export type TDraftPage = {
   picture?: string;
   /** 「자유」에서 AI가 그린 쪽 사양. 그대로 놓을 수 없으면 layout으로 만든다. */
   spec?: unknown;
+  /** 앱이 그린 쪽(견본). 자리를 다시 보지 않고 그린 대로 놓는다 */
+  own?: boolean;
 };
 
 export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[] };
