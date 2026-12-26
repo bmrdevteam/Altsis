@@ -3,7 +3,9 @@
  * 서버는 alterPanelHarness의 fetch 대역(SSE 포함)이 대신한다.
  */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { guardImeEnter } from "utils/imeEnter";
 import {
+  composer,
   flush,
   gatewayResponse,
   jsonResponse,
@@ -148,6 +150,61 @@ describe("AlterPanel 되묻기 카드", () => {
     expect(await screen.findByText("1반 명단입니다.")).toBeInTheDocument();
     expect(turnRequests(fetch).map((call) => call.body.message)).toEqual(["학생 명단 보여 줘", "1반"]);
     expect(screen.getByRole("button", { name: "2반" })).toBeDisabled();
+  });
+});
+
+describe("AlterPanel 발표 스킬", () => {
+  const deckPage = () => ({ pageType: "deck", label: "발표", boardId: "b1", suggestedSkills: ["deck-draft", "chat"], applyDeckDraft: jest.fn(), getReviewDocument: () => ({ title: "", content: "" }) });
+  const ASK = "쓸 사실이 더 필요해요.\n- 듣는 대상\n알려 주시면 바로 초안을 만들게요.";
+  const asks = () => sseResponse(sse("done", { message: ASK, skill: "deck-draft", ask: { question: ASK, options: [{ label: "견본으로 먼저 써 줘" }], allowText: true } }));
+  const press = async (name: string) => {
+    const button = await screen.findByRole("button", { name });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+  };
+  const sent = (fetch: ReturnType<typeof renderAlterPanel>["fetch"]) => turnRequests(fetch).map(({ body }) => [body.skill, body.message]);
+
+  test("한글을 조합하다 Enter를 눌러도 쓴 말 전체가 계획 카드로 간다", async () => {
+    const release = guardImeEnter();
+    const { fetch } = renderAlterPanel({ pageContext: deckPage() });
+    await flush();
+    fetch.on("POST", "/alter", () => sseResponse(sse("done", { message: "만들었습니다.", skill: "deck-draft" })));
+    const box = composer();
+    fireEvent.change(box, { target: { value: "광합성 발표 자료" } });
+    // 크롬이 알리는 차례: 조합 중 Enter → 조합 끝 → Enter
+    fireEvent.keyDown(box, { key: "Enter", keyCode: 229, isComposing: true });
+    fireEvent.compositionEnd(box, { data: "료" });
+    fireEvent.keyDown(box, { key: "Enter", keyCode: 13 });
+    await press("진행");
+    expect(sent(fetch)).toEqual([["deck-draft", "광합성 발표 자료"]]);
+    release();
+  });
+
+  test("되물음에 답하면 카드에서든 입력창에서든 발표 스킬이 이어받는다", async () => {
+    for (const answer of ["card", "composer"]) {
+      const { fetch, unmount } = renderAlterPanel({ pageContext: deckPage() });
+      await flush();
+      fetch.queue("POST", "/alter", [asks, () => sseResponse(sse("done", { message: "만들었습니다.", skill: "deck-draft" }))]);
+      await sendMessage("발표 하나 만들어 줘");
+      await press("진행");
+      if (answer === "card") await press("견본으로 먼저 써 줘");
+      else await sendMessage("중학교 3학년");
+      expect(await screen.findByText("만들었습니다.")).toBeInTheDocument();
+      expect(sent(fetch)).toEqual([
+        ["deck-draft", "발표 하나 만들어 줘"],
+        ["deck-draft", answer === "card" ? "견본으로 먼저 써 줘" : "중학교 3학년"],
+      ]);
+      unmount();
+    }
+  });
+
+  test("발표 화면의 에이전트 턴에도 열린 발표를 싣는다", async () => {
+    const { fetch } = renderAlterPanel({ pageContext: { ...deckPage(), suggestedSkills: ["agent"] } });
+    await flush();
+    fetch.on("POST", "/alter", () => sseResponse(sse("done", { message: "네" })));
+    await sendMessage("광합성 발표 만들어 줘");
+    expect(turnRequests(fetch)[0].body).toMatchObject({ skill: "agent", context: { pageType: "deck", deckOpen: true, deckMode: "layout" } });
   });
 });
 

@@ -1,5 +1,5 @@
 /** 발표 초안의 지시문. 글 쓰기 한 번, 「자유」면 쪽마다 디자인 한 번. */
-import { KNOWLEDGE_RULE } from "../../../aiAlterPublic.js";
+import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
 import { DECK_LIMITS } from "./contract.js";
 
 export const DECK_SYSTEM = "You are Alter, a school presentation assistant. Output exactly one JSON object and nothing else.";
@@ -46,7 +46,7 @@ ${together ? DESIGN_TOGETHER : ""}
 ## 확인할 것
 check에는 선생님이 쓰기 전에 확인해야 할 것(자료끼리 다른 값, 자료가 없어 일반 지식으로 쓴 사실)을 짧게 적으세요. 없으면 []입니다.
 
-## 요청
+## ${REQUEST_HEADING}
 ${request || "(없음)"}
 
 ## 자료

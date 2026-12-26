@@ -53,6 +53,28 @@ test("짜임이면 모델을 한 번만 부르고 쪽과 확인할 것을 돌려
   expect(out.draft.numbers).toEqual([{ title: "공기 속 이산화 탄소", numbers: ["0.04"] }]);
 });
 
+test("주제가 한마디라도 있으면 되묻는 규칙을 싣지 않고 바로 쓴다", async () => {
+  for (const [at, request] of ["광합성", "광합성을 소개하는 발표 자료", "분수의 나눗셈 10쪽", "조선 후기 신분제 발표 하나 만들어 줘"].entries()) {
+    fakeProvider.reply(written());
+    const out = await run({}, request);
+    expect(out.draft.pages).toHaveLength(2);
+    const prompt = JSON.stringify(fakeProvider.calls[at]);
+    expect(prompt).not.toContain("<<<ASK>>>");
+    expect(prompt).toContain(`## 교사 요청\\n${request}`);
+  }
+});
+
+test("만들 것의 종류만 말하면 한 번 묻고, 규칙이 가리키는 칸이 지시문에 있다", async () => {
+  fakeProvider.reply("<<<ASK>>>\n- 무엇에 관한 발표인지\n<<<END_ASK>>>");
+  const out = await run({ deckMood: "광합성을 배워봅시다" }, "발표 자료 하나 만들어 줘");
+  expect(out).toMatchObject({ skill: "deck-draft", draft: null, ask: { allowText: true } });
+  const prompt = JSON.stringify(fakeProvider.calls[0]);
+  expect(prompt).toContain("「교사 요청」·「느낌」에 만들 것의 종류만 있고");
+  expect(prompt).toContain("## 교사 요청");
+  fakeProvider.reply(written());
+  expect((await run({ askAnswered: true }, "발표 자료 하나 만들어 줘\n광합성")).draft.pages).toHaveLength(2);
+});
+
 test("요청도 자료도 없으면 모델을 부르지 않는다", async () => {
   await expect(run({}, "")).rejects.toMatchObject({ code: "AI_NEEDS_INPUT" });
   expect(fakeProvider.calls).toHaveLength(0);
