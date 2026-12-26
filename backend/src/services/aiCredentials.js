@@ -37,7 +37,7 @@ export const resolveAiKeySource = (academy) => {
 /**
  * @param {{ aiKeySource?: string, aiApiKey?: string, aiProvider?: string, aiModel?: string }} academy
  * @param {{ aiApiKey?: string, aiProvider?: string, aiModel?: string }|null} platform
- * @returns {{ source: "platform"|"academy", apiKey: string|null, provider: string|undefined, model: string|undefined }}
+ * @returns {{ source: "platform"|"academy", apiKey: string|null, provider: string|undefined, model: string|undefined, upperModel: string|undefined }}
  */
 export const resolveAcademyAiCredentials = (academy, platform) => {
   const source = resolveAiKeySource(academy);
@@ -47,6 +47,7 @@ export const resolveAcademyAiCredentials = (academy, platform) => {
       apiKey: academy?.aiApiKey || null,
       provider: academy?.aiProvider,
       model: academy?.aiModel,
+      upperModel: academy?.aiUpperModel,
     };
   }
   return {
@@ -55,6 +56,7 @@ export const resolveAcademyAiCredentials = (academy, platform) => {
     provider: platform?.aiProvider,
     // 소유자가 모델을 비워 두면 제공자 기본 모델을 쓴다(resolveModel).
     model: platform?.aiModel || undefined,
+    upperModel: platform?.aiUpperModel || undefined,
   };
 };
 
@@ -84,6 +86,7 @@ export const loadAcademyForAi = async (academyId) => {
     aiApiKey: creds.apiKey || undefined,
     aiProvider: creds.provider,
     aiModel: creds.model,
+    aiUpperModel: creds.upperModel,
   };
 };
 

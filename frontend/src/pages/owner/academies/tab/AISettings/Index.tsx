@@ -12,6 +12,7 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { PlanHint } from "../Plans/Index";
 import ExternalMcpServers from "./ExternalMcpServers";
+import ModelTierCard from "./ModelTierCard";
 import {
   TAlterFeature,
   TAlterFeatureField,
@@ -689,9 +690,7 @@ const AISettings = (props: Props) => {
                       checked={selected}
                       onChange={() => onChangeProviderHandler(provider)}
                     />
-                    <span className={style.providerName}>
-                      {info.shortLabel}
-                    </span>
+                    <span className={style.providerName}>{info.shortLabel}</span>
                     <span className={style.providerMeta}>{info.meta}</span>
                     {info.testOnly && (
                       <span className={style.providerTag}>{i18n.t("owner:ai.testTag")}</span>
@@ -827,7 +826,7 @@ const AISettings = (props: Props) => {
               />
             </div>
 
-            <div className={style.card}>
+            <ModelTierCard location={`academies/${props.academyData.academyId}/ai/upper-model`} savedBase={hasApiKey ? `${savedProvider}/${savedModel}` : ""}>
               {modelNotice && (
                 <p className={style.modelNotice}>{modelNotice}</p>
               )}
@@ -844,7 +843,7 @@ const AISettings = (props: Props) => {
                 ) : (
                   <select
                     className={style.modelSelect}
-                    aria-label={i18n.t("owner:ai.modelTitle")}
+                    aria-label={i18n.t("alter:quality.base")}
                     value={aiModel}
                     onChange={(e) => setAiModel(e.target.value)}
                   >
@@ -883,7 +882,7 @@ const AISettings = (props: Props) => {
                   {i18n.t("owner:ai.custom")}
                 </label>
               </div>
-            </div>
+            </ModelTierCard>
           </section>
         </>
       )}

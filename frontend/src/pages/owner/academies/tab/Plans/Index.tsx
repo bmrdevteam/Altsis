@@ -32,6 +32,7 @@ import {
   usageBarTone,
 } from "./planPricing";
 import AiCostReport from "./AiCostReport";
+import AiModelUsage from "./AiModelUsage";
 import CtrlNote from "./CtrlNote";
 import style from "./Index.module.scss";
 
@@ -648,6 +649,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           </ul>
         </section>
       )}
+      {(!readOnly || plans.ctrl.enabled) && <AiModelUsage academyId={academyData.academyId} />}
       {!readOnly && <AiCostReport academyId={academyData.academyId} />}
     </div>
   );

@@ -484,7 +484,7 @@
     "periodAlt": "Alt in period",
     "totalReq": "Total requests",
     "totalAlt": "Total Alt",
-    "altNote": "{{n}} base-model tokens = 1 Alt · higher models count at a set rate. The same unit as limits and usage.",
+    "altNote": "{{n}} standard-model tokens = 1 Alt · advanced models count at a set rate. The same unit as limits and usage.",
     "aiDailyAria": "Daily AI Alt usage over the last {{n}} days",
     "aiBarTitle": "{{date}} · {{alts}} Alt · Requests: {{requests}}",
     "noAi": "No AI usage in this period.",

@@ -4,14 +4,17 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { MODEL_TIERS, UPGRADES, academyForTier, modelFault, upgradeFor, upperChoiceFor, upperTierOn, withModelTier, withPickedQuality } from "../../src/services/aiModelTier.js";
+import { MODEL_TIERS, academyForTier, modelFault, upgradeFor, upperTierOn, withModelTier, withPickedQuality } from "../../src/services/aiModelTier.js";
 import { providerOfModel, withAiRunOverride } from "../../src/services/aiRunOverride.js";
 import { runWithQuality, upperChoice } from "../../src/services/aiQuality.js";
-import { ALT_RATES } from "../../src/constants/aiAltRates.js";
+import { ALT_RATES, altRateOf } from "../../src/constants/aiAltRates.js";
+import { aiModelName } from "../../src/constants/aiModelNames.js";
+import { UPPER_MODELS } from "../../src/constants/aiUpperModels.js";
 import { DRAFT_MODEL_TIERS } from "../../src/services/aiDrafts/registry.js";
 
 const LUNA = { academyId: "bmr", aiKeySource: "academy", aiProvider: "openai", aiModel: "gpt-6-luna", aiApiKey: "o-key" };
-const TABLE = { openai: { "gpt-6-luna": "gpt-6-better" } };
+const TABLE = { openai: [{ model: "gpt-6-better", from: ["gpt-6-luna"] }, { model: "gpt-6-best", from: ["gpt-6-luna"] }] };
+const HAIKU = { ...LUNA, aiProvider: "anthropic", aiModel: "claude-haiku-5-5" };
 const ON = { table: TABLE };
 const upper = (fn) => withPickedQuality("upper", fn);
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(process.cwd(), file), "utf8"));
@@ -20,19 +23,22 @@ describe("초안 스킬 모델 등급", () => {
   test("승급 표의 모델은 관문 통과 목록에 같은 공급자로 있고, 같은 공급자 안에서만 올린다", () => {
     const admitted = readJson("src/alter/eval/models/admittedModels.json").admitted;
     const rejected = readJson("src/alter/eval/models/rejectedModels.json").rejected.map((one) => one.model);
-    for (const [provider, pairs] of Object.entries(UPGRADES)) {
-      for (const [from, to] of Object.entries(pairs)) {
-        expect(admitted.some((one) => one.model === to && one.provider === provider)).toBe(true);
-        expect(ALT_RATES[to]).toBeGreaterThan(1); // 배수가 없으면 사용량으로 제한되지 않는다
-        expect(rejected).not.toContain(to);
-        expect(providerOfModel(to)).toBe(providerOfModel(from));
+    for (const [provider, choices] of Object.entries(UPPER_MODELS)) {
+      for (const { model, from } of choices) {
+        expect(admitted.some((one) => one.model === model && one.provider === provider)).toBe(true);
+        expect(rejected).not.toContain(model);
+        expect(aiModelName(model)).not.toBe(model); // 화면에 보일 이름
+        for (const base of from) {
+          expect(ALT_RATES[model]).toBeGreaterThan(altRateOf(base)); // 배수가 없으면 사용량으로 제한되지 않는다
+          expect(providerOfModel(model)).toBe(providerOfModel(base));
+        }
       }
     }
     expect(MODEL_TIERS).toEqual(["base", "upper"]);
     expect(DRAFT_MODEL_TIERS).toEqual(MODEL_TIERS);
   });
 
-  test("기본은 꺼져 있고, 사용자가 고성능을 고른 턴이나 측정 회차 tier=upper일 때만 켜진다", async () => {
+  test("기본은 꺼져 있고, 사용자가 고급 모델을 고른 턴이나 측정 회차 tier=upper일 때만 켜진다", async () => {
     expect(upperTierOn()).toBe(false);
     expect(await upper(async () => upperTierOn())).toBe(true);
     expect(await withPickedQuality("base", async () => upperTierOn())).toBe(false);
@@ -48,6 +54,12 @@ describe("초안 스킬 모델 등급", () => {
     expect((await upper(() => academyForTier("base", LUNA, "bmr", ON))).tier).toBe("base");
   });
 
+  test("설정에서 고른 고급 모델을 쓰고, 정하지 않았으면 첫 후보, 「쓰지 않음」이면 올리지 않는다", async () => {
+    const pick = (aiUpperModel) => upgradeFor({ ...LUNA, aiUpperModel }, TABLE);
+    expect([pick("gpt-6-best"), pick(undefined), pick(""), pick("없어진 후보"), pick("none")]).toEqual(["gpt-6-best", "gpt-6-better", "gpt-6-better", "gpt-6-better", ""]);
+    expect(await upperChoice({ academyId: "bmr", user: {} }, { load: async () => ({ ...HAIKU, aiUpperModel: "none" }), roleOf: async () => "teacher" })).toBeNull();
+  });
+
   test("승급 대상이 없는 학원 모델은 그대로(NO_UPGRADE)", async () => {
     const gemini = { ...LUNA, aiProvider: "gemini", aiModel: "gemini-3.5-flash-lite" };
     expect(await upper(() => academyForTier("upper", gemini, "bmr", ON))).toEqual({ academy: gemini, tier: "base", reason: "NO_UPGRADE" });
@@ -61,12 +73,10 @@ describe("초안 스킬 모델 등급", () => {
     expect((await withAiRunOverride({ tier: "upper" }, () => academyForTier("upper", LUNA, "bmr", spent))).tier).toBe("upper");
   });
 
-  test("고를 수 있는 성능은 승급 대상이 있는 학원의 교사·관리자에게만 있고, 학생이 보낸 값은 기본으로 돈다", async () => {
-    const HAIKU = { ...LUNA, aiProvider: "anthropic", aiModel: "claude-haiku-5-5" };
-    expect(upperChoiceFor(HAIKU)).toEqual({ model: UPGRADES.anthropic["claude-haiku-5-5"], rate: 40 });
-    expect(upperChoiceFor(LUNA)).toBeNull();
+  test("고를 수 있는 고급 모델은 승급 대상이 있는 학원의 교사·관리자에게만 있고, 학생이 보낸 값은 기본으로 돈다", async () => {
     const as = (role) => ({ load: async () => HAIKU, roleOf: async () => role });
-    expect(await upperChoice({ academyId: "bmr", user: {} }, as("teacher"))).toMatchObject({ rate: 40 });
+    expect(await upperChoice({ academyId: "bmr", user: {} }, as("teacher"))).toEqual({ name: "Claude Sonnet 5.6", baseName: "Claude Haiku 5.5" }); // 배수는 싣지 않는다
+    expect(await upperChoice({ academyId: "bmr", user: {} }, { ...as("teacher"), load: async () => LUNA })).toBeNull();
     expect(await upperChoice({ academyId: "bmr", user: {} }, as("student"))).toBeNull();
     const run = (role, quality) => runWithQuality({ academyId: "bmr", user: {}, quality }, async () => upperTierOn(), as(role));
     expect([await run("teacher", "upper"), await run("student", "upper"), await run("teacher", undefined)]).toEqual([true, false, false]);
@@ -75,7 +85,7 @@ describe("초안 스킬 모델 등급", () => {
   test("측정 회차 upper=로 후보를 잴 수 있고, 다른 공급자 모델은 받지 않는다", async () => {
     const trial = await withAiRunOverride({ tier: "upper", upper: "gpt-6-candidate" }, async () => academyForTier("upper", LUNA, "bmr", { table: {} }));
     expect(trial.academy.aiModel).toBe("gpt-6-candidate");
-    const cross = await withAiRunOverride({ tier: "upper", upper: "claude-x" }, async () => upgradeFor("openai", "gpt-6-luna", {}));
+    const cross = await withAiRunOverride({ tier: "upper", upper: "claude-x" }, async () => upgradeFor(LUNA, {}));
     expect(cross).toBe("");
   });
 
