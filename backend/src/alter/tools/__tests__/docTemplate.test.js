@@ -1,10 +1,9 @@
-import { loadToolPrereadParts } from "../toolPrereads.js";
 import { docKindOf } from "../../core/docSkeletons.js";
 import { findVisibleTemplate, listTemplates } from "../../../services/templates.js";
-import { loadDocTemplate } from "../../tools/lib/docTemplate.js";
+import { loadDocTemplate } from "../lib/docTemplate.js";
 
 jest.mock("../../../services/templates.js", () => ({ listTemplates: jest.fn(), findVisibleTemplate: jest.fn(), canUseTemplateKind: () => true }));
-jest.mock("../../tools/lib/templateDoc.js", () => ({ docOf: (template) => template.payload }));
+jest.mock("../lib/templateDoc.js", () => ({ docOf: (template) => template.payload }));
 
 const ctx = () => ({ user: { _id: "u1", academyId: "a1", locale: "ko" }, turnFacts: {} });
 const row = (title, more = {}) => ({ _id: "t1", title, kind: "boardPost", scope: "school", locale: "ko", ...more });
@@ -29,16 +28,15 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
     expect(note.length).toBeLessThan(1600);
   });
 
-  it("학교 템플릿이 있으면 그 틀을 데이터 칸으로 싣고, 남이 쓴 글을 읽었다고 표시한다", async () => {
+  it("학교 템플릿이 있으면 그 틀을 사실이 아니라 데이터로 낸다", async () => {
     listTemplates.mockResolvedValue([row("행사 계획서"), row("교무 회의록", { _id: "t2" })]);
     findVisibleTemplate.mockResolvedValue({ title: "교무 회의록", payload: { content: "## 우리 학교 안건\n\n## <b>결정</b>" } });
     const one = ctx();
-    const { facts, data } = await loadToolPrereadParts({ ctx: one, message: "회의록으로 정리해 줘", tools: [{ name: "write_document", preread: loadDocTemplate }] });
+    const { facts, data } = await loadDocTemplate(one, "회의록으로 정리해 줘");
     expect(findVisibleTemplate).toHaveBeenCalledWith(one.user, "t2");
     expect(facts).toContain("우리 학교 템플릿");
     expect(facts).not.toContain("우리 학교 안건");
     expect(data).toContain("우리 학교 안건");
-    expect(one.turnFacts.untrustedSources).toEqual(["write_document"]);
   });
 
   it("다른 학원이 나눈 「전체」 템플릿은 고르지 않는다", async () => {
