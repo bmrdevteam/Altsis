@@ -34,6 +34,8 @@ const SiteView = ({ html }: { html: string }) => {
     const box = frame.current;
     const root = box?.contentDocument?.documentElement;
     if (!box || !root) return;
+    // 재는 동안 생긴 세로 막대가 폭을 줄여, 잰 높이가 실제보다 짧아지지 않게 한다
+    root.style.overflow = "auto hidden";
     box.style.height = "";
     box.style.height = `${Math.ceil(root.getBoundingClientRect().height)}px`;
   };

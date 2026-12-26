@@ -697,7 +697,7 @@ const PostPid = ({
           />
         )}
 
-        <div ref={contentPrintRef} className={splitStyle.docBody}>
+        <div ref={contentPrintRef} className={source ? undefined : splitStyle.docBody}>
           {source ? (
             <SourceFile mode={source.mode} source={source.key} load={() => RPostSource(post._id)} />
           ) : (

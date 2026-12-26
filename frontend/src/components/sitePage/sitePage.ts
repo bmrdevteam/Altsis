@@ -27,6 +27,14 @@ export const cleanSite = (html: string): string => {
   return `<!DOCTYPE html>\n${DOMPurify.sanitize(source, PURIFY)}`;
 };
 
+/** 밖에서 붙여 넣은 조각에서 넣어도 되는 것만. 문서 전체의 모양을 바꾸는 태그는 뺀다. */
+export const cleanPart = (html: string): string =>
+  DOMPurify.sanitize(html, {
+    USE_PROFILES: PURIFY.USE_PROFILES,
+    ADD_ATTR: PURIFY.ADD_ATTR,
+    FORBID_TAGS: [...PURIFY.FORBID_TAGS, "style", "link", "meta", "title"],
+  });
+
 /** iframe에 그릴 문서 */
 export const frameSite = (html: string): string => withCsp(cleanSite(html), siteDocCsp());
 
@@ -74,6 +82,23 @@ export const siteBlock = (kind: TSiteBlock, raw: TSiteWords): string => {
       return `<section><p><a class="go" href="#">${words.button}</a></p></section>`;
     default:
       return `<section>${heading}<p>${words.text}</p></section>`;
+  }
+};
+
+/** 칸 안에 넣는 요소 */
+export const SITE_ELEMENTS = ["heading", "paragraph", "list", "line"] as const;
+export type TSiteElement = (typeof SITE_ELEMENTS)[number];
+
+export const siteElement = (kind: TSiteElement, words: TSiteWords): string => {
+  switch (kind) {
+    case "heading":
+      return `<h2>${escapeHtml(words.heading)}</h2>`;
+    case "list":
+      return `<ul>${`<li>${escapeHtml(words.item)}</li>`.repeat(3)}</ul>`;
+    case "line":
+      return "<hr>";
+    default:
+      return `<p>${escapeHtml(words.text)}</p>`;
   }
 };
 
