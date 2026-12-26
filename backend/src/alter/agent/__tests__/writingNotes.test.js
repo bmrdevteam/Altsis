@@ -15,3 +15,12 @@ describe("붙여 준 글의 이름을 기호로 가려 달라는 말에 붙는 �
     expect(note.text({})).toContain("대응표");
   });
 });
+
+describe("관찰 메모로 글을 써 달라는 말에 붙는 안내", () => {
+  const message = "종합 의견 초안 써 줘. 학생마다 300자 안팎.\n- 가온: 아침마다 먼저 와서 창문 염. 지각하지 않음\n- 나린: 다친 친구를 보건실에 데려감. 먼저 사과함";
+  test("동작을 풀어 주면서 말한 분량에 맞추라고도 한다", () => {
+    const text = TURN_NOTES.map((one) => (one.when.includes("관찰 메모") ? one.text({ message }) : "")).join("");
+    expect(text).toContain("창문 연 동작");
+    expect(text).toContain("말한 분량에 맞추세요");
+  });
+});
