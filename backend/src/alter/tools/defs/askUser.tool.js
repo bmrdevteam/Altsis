@@ -14,6 +14,7 @@ import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { boardAskFirst } from "../lib/boardAskGuard.js";
+import { givenAskFirst } from "../lib/givenAskGuard.js";
 import { candidatePoolLine } from "../lib/candidates.js";
 
 const option = z
@@ -109,6 +110,8 @@ export default defineTool({
     if (filing) return filing;
     const board = !ctx.decideForMe && boardAskFirst(ctx, rawArgs);
     if (board) return board;
+    const given = givenAskFirst(ctx);
+    if (given) return given;
     // 점검할 문장·내용을 요청 글에 적어 주었으면 수업·학생을 되묻지 않는다(#821). 답 단계의 고쳐 쓰기
     // (ensureGivenMaterialReview)는 글 답만 보므로, 카드로 되묻으면 그대로 빠져나갔다.
     if (givesMaterialToReview(ctx.userMessage ?? ctx.message ?? "")) {

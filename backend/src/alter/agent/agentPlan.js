@@ -2,7 +2,7 @@
  * 에이전트 계획 카드(AI 기능 세 갈래 정리 계획 4단계).
  *
  * 일을 시키는 에이전트 턴은 작은 모델 호출 한 번으로 먼저 계획을 세운다: 단계(사용자에게 보일 할 일)와 단계마다 쓸 도구,
- * 쓰기 전에 볼 읽기 도구. 쓰기가 있거나 단계가 둘 이상이면 모델 고리를 돌리지 않고 계획 카드(되묻기 카드, 단추 「진행」)로 끝낸다.
+ * 쓰기 전에 볼 읽기 도구. 저장이 든 여러 단계 일이면 모델 고리를 돌리지 않고 계획 카드(되묻기 카드, 단추 「진행」)로 끝낸다.
  * 「진행」을 누른 턴은 다시 계획하지 않는다: 카드에 적힌 도구와 기본 도구만 실은 고정 목록으로 처음 요청을 실행한다.
  * 고리의 입력 대부분이 쓰지 않는 도구 설명이었다(2026-12-19 기준선: 입력의 약 65%). 계획이 고른 도구만 실어 그 몫을 줄인다.
  *
@@ -158,10 +158,13 @@ export const planMiss = (text, names) => {
   return `SCHEMA:${issue.path.join(".") || "root"}`.slice(0, 40);
 };
 
-/** 저장이 있거나 단계가 둘 이상이면 카드로 확인받는다. 읽기 한 번은 카드 없이 바로 그 도구로 한다. */
+/**
+ * 저장이 든 여러 단계 일만 카드로 확인받는다. 한 단계짜리 저장은 그 저장의 확인 카드가 곧 확인이라 앞에 하나를 더 두면 같은 것을
+ * 두 번 묻고, 읽기·글쓰기만 있는 일은 되돌릴 것이 없다(2026-12-26 teacher 측정: 표 정리·활동 하나 만들기에도 「이렇게 할까요?」).
+ */
 export const planNeedsCard = (plan, tools) => {
   const writes = new Set(tools.filter((tool) => tool.readOnly === false).map((tool) => tool.name));
-  return plan.steps.length > 1 || plan.steps.some((step) => writes.has(step.tool));
+  return plan.steps.length > 1 && plan.steps.some((step) => writes.has(step.tool));
 };
 
 /**

@@ -5,7 +5,8 @@ import tool from "../defs/writeDocument.tool.js";
 
 const ASK = "중1 미술 '기하학 패턴 에코백 디자인' 2차시 프로젝트 수업안 짜줘. 1차시는 아이디어 스케치, 2차시는 채색·발표야.";
 const ONE = "# 수업안\n| 차시 | 2차시 프로젝트 중 2차시 (1차시: 아이디어 스케치) |\n|---|---|\n| 도입 | 5분 |";
-const BOTH = "# 수업안\n## 1차시: 아이디어 스케치 (45분)\n| 도입 | 5분 |\n## 2차시: 채색과 발표 (45분)\n| 도입 | 5분 |";
+const FLOW = "| 도입 | 5분 |\n| 전개 | 30분 |\n| 정리 | 10분 |";
+const BOTH = `# 수업안\n## 1차시: 아이디어 스케치 (45분)\n${FLOW}\n## 2차시: 채색과 발표 (45분)\n### 흐름\n${FLOW}`;
 
 describe("여러 차시 묶음의 수업안(#2895)", () => {
   it("묶음의 차시 수를 읽고, 그 번째 차시 하나를 뜻할 수 있는 말은 세지 않는다", () => {
@@ -21,7 +22,9 @@ describe("여러 차시 묶음의 수업안(#2895)", () => {
   it("짧은 묶음에서 개요 표의 한 줄은 계획이 아니다. 긴 묶음은 표의 줄로도 센다", () => {
     const overview = "# 에코백 (2차시 수업안)\n## 0. 프로젝트 개요 (1차시와 2차시)\n| 1차시 | 스케치 |\n| **2차시 (이 수업안)** | 채색 |\n## 4. 수업 흐름 (45분)";
     expect(missingLessons(overview, 2)).toEqual([1, 2]);
-    expect(missingLessons("## 4-1. 1차시 수업 흐름\n### 2차시: 채색", 2)).toEqual([]);
+    expect(missingLessons(`## 4-1. 1차시 수업 흐름\n${FLOW}\n## 2차시: 채색\n${FLOW}`, 2)).toEqual([]);
+    // 두 줄 요약은 계획이 아니다
+    expect(missingLessons(`## 1차시 요약 (스케치, 참고)\n스케치 2안을 그린다.\n## 2차시 수업안 (45분)\n### 도입\n${FLOW}`, 2)).toEqual([1]);
     expect(missingLessons("| 1차시 | 가 |\n| 2차시 | 나 |\n| 3~4차시 | 다 |", 4)).toEqual([]);
     expect(lessonBundleNote(ASK)).toContain("수업 2개");
     expect(lessonBundleNote("과학 8차시 수업안 써 줘")).toBe("");
