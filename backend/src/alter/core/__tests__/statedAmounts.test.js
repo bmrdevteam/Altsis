@@ -15,6 +15,9 @@ describe("사용자가 말한 점수가 카드에 있는가(2026-12-12 햇살중
     expect(missingStatedScores("나머지는 문항당 4점으로", card)).toEqual(["4"]);
     expect(missingStatedScores("나머지는 문항당 4점으로", "1번 직접 점수 4점, 총 14점")).toEqual([]);
     expect(missingStatedScores("만점 20점", "총 120점")).toEqual(["20"]);
+    // 카드는 합계만 적어도 문항 배점이 입력에 있으면 빠진 것이 아니다. 점수 칸이 아닌 수는 세지 않는다.
+    expect(missingStatedScores("3문항(각 20점)", "자동 채점 60점", { questions: [{ points: 20 }, { points: 20 }, { points: 20 }] })).toEqual([]);
+    expect(missingStatedScores("3문항(각 20점)", "자동 채점 3점", { minutes: 20, questions: [{ points: 1 }] })).toEqual(["20"]);
     expect(missingStatedScores("내일 회의 잡아 줘", card)).toEqual([]);
   });
 });

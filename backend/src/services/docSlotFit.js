@@ -6,9 +6,11 @@
  * 빈 칸을 채울 때 칸 안의 단락 서식(정렬·글꼴·크기)까지 통째로 지워졌다. 칸 셋을 나눠 다룬다.
  *  - HTML 빈 칸: 칸의 단락·글꼴 껍데기를 남기고 줄마다 같은 껍데기의 단락으로 넣는다.
  *  - HTML 단락 안의 (작성) 칸: 줄을 <br>로 잇는다(바깥 서식은 그대로 남음).
- *  - 마크다운 표 칸: 줄바꿈이 표를 깨므로 <br>로 잇는다.
+ *  - 마크다운 표 칸: 줄바꿈이 표를 깨므로 <br>로 잇고, 값 속의 표는 줄 목록으로 푼다.
  * 개조식 「-」·「1.」·「가.」는 글자 그대로 둔다(번호 목록으로 바꾸면 기안 번호 체계가 바뀐다).
  */
+
+import { bodyHtml, flatTables, hasTable } from "./docForm/body.js";
 
 const HTML_GIVEN = /<\/?(?:p|br|strong|b|em|i|u|span|ul|ol|li|div)\b/i;
 const WRAP_OPEN = /^\s*<(p|div|span|strong|em|b|i|u|h[1-6])\b[^>]*>/i;
@@ -81,9 +83,10 @@ export const fitSlotValue = (src, slot, value) => {
   if (slot.cell === "html") {
     if (/<(?:p|div|ul|ol)\b/i.test(text)) return text;
     const { open, close } = cellShell(slot.raw);
+    if (!given && hasTable(text)) return bodyHtml(text, { open, close }, (line) => inlineHtml(line, false));
     return lines.map((line) => `${open}${inlineHtml(line, given)}${close}`).join("");
   }
-  if (slot.cell === "md" || onMdTableLine(src, slot.start)) return lines.join("<br>");
+  if (slot.cell === "md" || onMdTableLine(src, slot.start)) return textLines(flatTables(text)).join("<br>");
   if (insideHtmlBlock(src, slot.start)) return lines.map((line) => inlineHtml(line, given)).join("<br>");
   return text;
 };

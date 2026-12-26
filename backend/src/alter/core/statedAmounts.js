@@ -19,6 +19,22 @@ export const statedScores = (text) => {
 
 const shows = (card, number) => new RegExp(`(?<![\\d.])${number.replace(".", "\\.")}\\s*점`).test(card);
 
-/** 사용자 말의 점수 중 카드 글에 없는 것. */
-export const missingStatedScores = (message, card) =>
-  statedScores(message).filter((number) => !shows(String(card || ""), number));
+const SCORE_KEYS = new Set(["points", "score"]);
+/** 저장할 입력에 점수 칸으로 든 수. */
+const inputScores = (value, found = new Set()) => {
+  if (!value || typeof value !== "object") return found;
+  for (const [key, one] of Object.entries(value)) {
+    if (SCORE_KEYS.has(key) && Number.isFinite(Number(one))) found.add(Number(one));
+    else inputScores(one, found);
+  }
+  return found;
+};
+
+/**
+ * 사용자 말의 점수 중 카드 글에도, 저장할 입력의 점수 칸에도 없는 것. 카드 요약은 합계(「자동 채점 60점」)만 적어,
+ * 문항마다 20점을 바르게 넣은 퀴즈가 번번이 되돌아왔다(2026-12-26 측정 tc-card-explain).
+ */
+export const missingStatedScores = (message, card, input) => {
+  const given = inputScores(input);
+  return statedScores(message).filter((number) => !given.has(Number(number)) && !shows(String(card || ""), number));
+};
