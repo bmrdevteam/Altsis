@@ -7,6 +7,7 @@ import { academy, driveWorld, redisFail, s3 } from "../helpers/driveWorld.js";
 import { cleanAcademy } from "../../src/services/drive/cleanup.js";
 import { DRIVE_LIMITS } from "../../src/services/drive/limits.js";
 import { trashSpace } from "../../src/services/drive/trash.js";
+import { removePersonalData } from "../../src/services/userRemoval.js";
 
 const world = driveWorld();
 const DAY = 24 * 60 * 60 * 1000;
@@ -288,6 +289,14 @@ describe("휴지통", () => {
     await cleanAcademy(world.HOME, later(31));
     expect((await items().find({}).lean()).map((item) => item.name)).toEqual(["내 것.txt"]);
   });
+});
+
+test("계정을 지우면 내 자료는 30일 뒤 지워지고, 보드에 올린 것은 남는다", async () => {
+  await world.upload(me(), "보드 것.txt", { space: world.boardId });
+  await world.upload(me(), "내 것.txt");
+  await removePersonalData(world.HOME, me()._id);
+  await cleanAcademy(world.HOME, later(31));
+  expect((await items().find({}).lean()).map((item) => item.name)).toEqual(["보드 것.txt"]);
 });
 
 test("서버가 죽어 끝나지 않은 업로드: 하루 지난 것만 치우고, 항목까지 만든 것은 살린다", async () => {
