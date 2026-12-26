@@ -276,6 +276,7 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
           registration: regs[0]._id,
           label: "진로 희망",
           changes: { edited: [{ base: expect.any(Object), values: { "희망 직업": "수의사", "희망 계열": "자연" } }], added: [], removed: [] },
+          via: "alter",
         },
       },
     ]);

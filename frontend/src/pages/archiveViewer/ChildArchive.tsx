@@ -63,9 +63,9 @@ const ChildArchive = () => {
       {children.length === 0 && <p role="status">{i18n.t("pages:archiveViewer.noChildren")}</p>}
       {childId &&
         (form.dataType === "object" ? (
-          <ObjectView key={childId} registrationId={childId} editable={false} />
+          <ObjectView key={`${childId}:${label}`} registrationId={childId} editable={false} />
         ) : (
-          <ArrayView key={childId} registrationId={childId} editable={false} />
+          <ArrayView key={`${childId}:${label}`} registrationId={childId} editable={false} />
         ))}
     </div>
   );

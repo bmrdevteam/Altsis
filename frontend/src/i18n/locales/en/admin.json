@@ -394,6 +394,8 @@
       "file": "File",
       "photo": "Photo",
       "option": "Option",
+      "maxBytes": "Max bytes",
+      "noLimit": "None",
       "inTrash": "A record form with this name is in the trash. Restore it or delete it permanently first.",
       "restoreConfirm": "Restore record form \"{{label}}\"?",
       "restored": "Restored.",

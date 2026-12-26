@@ -394,6 +394,8 @@
       "file": "파일",
       "photo": "사진",
       "option": "옵션",
+      "maxBytes": "최대 byte",
+      "noLimit": "없음",
       "inTrash": "휴지통에 같은 이름의 기록 양식이 있습니다. 복원하거나 완전 삭제 후 생성해주세요.",
       "restoreConfirm": "\"{{label}}\" 기록 양식을 복원하시겠습니까?",
       "restored": "복원되었습니다.",

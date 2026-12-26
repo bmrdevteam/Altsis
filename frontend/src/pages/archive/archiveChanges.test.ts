@@ -4,11 +4,12 @@ import {
   ArchiveConflict,
   diffObject,
   diffRows,
-  ensureRowIds,
   keepTyped,
   keepTypedRows,
   matchExcelRows,
   ROW_ID,
+  takeIncoming,
+  takeIncomingRows,
 } from "./archiveChanges";
 
 const opinion = [
@@ -55,13 +56,41 @@ test("줄 차례를 바꾸면 차례를 보낸다", () => {
   expect(diffRows([a, b], [b, a], service)?.order).toEqual(["b", "a"]);
 });
 
-test("표에서 더한 줄에는 한 번만 번호를 붙인다", () => {
-  const added: any = { 날짜: "6/1" };
-  ensureRowIds([row("a", "3/1", "청소"), added]);
-  const rowId = added._rowId;
-  expect(rowId.length).toBeGreaterThanOrEqual(8);
-  ensureRowIds([added]);
-  expect(added._rowId).toBe(rowId);
+test("여러 줄 기록의 파일도 바뀌면 보내고, 엑셀은 있던 파일을 그대로 둔다", () => {
+  const fields = [...service, { label: "확인서", type: "file" }] as any;
+  const [old, next] = [{ key: "a.pdf" }, { key: "b.pdf" }];
+  const base = [{ _id: "s1", ...row("a", "3/1", "청소"), 확인서: old }];
+  expect(diffRows(base, [{ ...base[0], 확인서: next }], fields)?.edited).toEqual([
+    { rowId: "a", base: { 날짜: "3/1", 내용: "청소", 확인서: old }, values: { 확인서: next } },
+  ]);
+  const [matched] = matchExcelRows([{ _id: "s1", ...row("a", "3/1", "교실 청소") }], base, fields);
+  expect(matched).toMatchObject({ 내용: "교실 청소", 확인서: old });
+});
+
+describe("다른 사람이 저장한 값 받기", () => {
+  test("내가 고치던 칸은 남기고 나머지 칸은 새 값으로 바꾼다. 고치기 전 값도 그대로라 저장할 때 겹침을 안다", () => {
+    const { row: next, base } = takeIncoming(
+      { "1학기": "이교사 글", "2학기": "이교사 글" },
+      { "1학기": "처음", "2학기": "" },
+      { "1학기": "내 글", "2학기": "" },
+      opinion
+    );
+    expect(next).toEqual({ "1학기": "내 글", "2학기": "이교사 글" });
+    expect(base).toEqual({ "1학기": "처음", "2학기": "이교사 글" });
+  });
+
+  test("새 줄은 들어오고 지운 줄은 빠지며, 저장하지 않은 내 줄은 남는다", () => {
+    const base = [row("a", "3/1", "청소"), row("b", "4/1", "급식"), row("c", "5/1", "도서"), row("d", "6/1", "숲")];
+    const now = [base[0], row("b", "4/1", "내가 고침"), base[2], row("mine", "7/1", "내 새 줄")]; // d는 내가 지웠다
+    const loaded = [row("a", "3/1", "교실 청소"), base[3], row("other", "8/1", "이교사 줄")]; // b와 c는 다른 사람이 지웠다
+    const next = takeIncomingRows(loaded, base, now, service);
+    expect(next.rows).toEqual([loaded[0], loaded[2], now[1], now[3]]);
+    expect(diffRows(next.base, next.rows, service)).toMatchObject({
+      edited: [{ rowId: "b", base: { 내용: "급식" }, values: { 내용: "내가 고침" } }],
+      added: [{ rowId: "mine" }],
+      removed: [{ rowId: "d" }],
+    });
+  });
 });
 
 describe("고른 글로 다시 보내기", () => {

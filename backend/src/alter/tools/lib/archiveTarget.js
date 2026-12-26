@@ -138,7 +138,7 @@ export const writeArchiveItem = async ({ api, user, registration, item, base, ne
   await callController(api.updateByRegistration, {
     user,
     params: { _id: idText(archive) },
-    body: { registration, label, changes: diffArchiveData(item, base, next(base)) },
+    body: { registration, label, changes: diffArchiveData(item, base, next(base)), via: "alter" },
     label: "학생 기록 저장",
     forbidden,
     refusals: {

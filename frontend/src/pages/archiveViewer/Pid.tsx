@@ -16,6 +16,7 @@ const ArchiveField = (props: Props) => {
   const { currentSchool, currentRegistration, currentUser } = useAuth();
   const navigate = useAppNavigate();
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (currentRegistration && pid) {
@@ -68,12 +69,15 @@ const ArchiveField = (props: Props) => {
   return !isLoading ? (
     <>
       <div className={style.section}>
-        <div className={style.title}>{title}</div>
+        <div className={style.title_row}>
+          <div className={style.title}>{title}</div>
+          <div className={style.title_slot} ref={setToolbarSlot} />
+        </div>
 
         {archive.dataType === "object" ? (
-          <ObjectView editable={archive.authStudent === "viewAndEdit"} />
+          <ObjectView key={pid} editable={archive.authStudent === "viewAndEdit"} toolbarSlot={toolbarSlot} />
         ) : (
-          <ArrayView editable={archive.authStudent === "viewAndEdit"} />
+          <ArrayView key={pid} editable={archive.authStudent === "viewAndEdit"} toolbarSlot={toolbarSlot} />
         )}
       </div>
     </>

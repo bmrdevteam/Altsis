@@ -9,6 +9,7 @@ import {
 import { logger } from "../log/logger.js";
 import { ChatRoom } from "../models/index.js";
 import { setChatRoomMembershipListener } from "../models/ChatRoom.js";
+import { bindArchivePresence } from "../services/archivePresence.js";
 import { setSessionSocketCloser } from "./sessionSockets.js";
 import { sessionAlive, socketSessionSweepMs, sweepExpiredSockets } from "./socketSessionSweep.js";
 import {
@@ -155,6 +156,8 @@ const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
       if (!data?.roomId || !socket.rooms.has(`room:${data.roomId}`)) return;
       socket.to(`room:${data.roomId}`).emit("user_typing", typingPayload(sessionUser, data));
     });
+
+    bindArchivePresence(ioChat, socket);
 
     socket.on("disconnect", async () => {
       try {

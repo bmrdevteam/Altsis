@@ -4,6 +4,7 @@
  */
 import httpMocks from "node-mocks-http";
 import * as archives from "@controllers/archives";
+import * as bulkLocks from "@controllers/archiveBulkLocks";
 import {
   acquireArchiveBulkLock,
   ArchiveBulkLockError,
@@ -495,7 +496,7 @@ describe("일괄 등록 잠금", () => {
       },
       body: { school: schoolId, label: "인적 사항" },
     });
-    await archives.acquireBulkLock(request, response);
+    await bulkLocks.acquireBulkLock(request, response);
     expect(response._getStatusCode()).toBe(403);
     expect(acquireArchiveBulkLock).not.toHaveBeenCalled();
   });
@@ -518,7 +519,7 @@ describe("일괄 등록 잠금", () => {
       },
       body: { school: schoolId, label: "인적 사항" },
     });
-    await archives.acquireBulkLock(request, response);
+    await bulkLocks.acquireBulkLock(request, response);
     expect(response._getStatusCode()).toBe(200);
     expect(response._getData().lockId).toBe("new-lock");
   });
@@ -540,7 +541,7 @@ describe("일괄 등록 잠금", () => {
       },
       body: { school: schoolId, label: "인적 사항" },
     });
-    await archives.acquireBulkLock(request, response);
+    await bulkLocks.acquireBulkLock(request, response);
     expect(response._getStatusCode()).toBe(409);
     expect(response._getData().holderName).toBe("김선생");
   });

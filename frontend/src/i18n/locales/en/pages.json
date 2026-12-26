@@ -48,12 +48,8 @@
     },
     "pickStudentFirst": "Select students first",
     "editByExcel": "Edit with Excel file",
-    "saveChangesN": "Save changes ({{n}})",
-    "saveChanges": "Save changes",
-    "bulkApplyNote": "※ Values entered without selecting a name apply to all users.",
     "saving": "Saving…",
     "savedCount": "Saved (success: {{ok}}, failed: {{fail}})",
-    "saved": "Saved.",
     "saveFailed": "Could not save.",
     "unsaved": "Some items were not saved.",
     "badFileType": "This file type is not supported.",
@@ -81,8 +77,38 @@
       "noFile": "No file selected.",
       "create": "Create",
       "registerInfo": "You can register academy users to the school.",
-      "createUser": "Create user"
-    }
+      "createUser": "Create user",
+      "tooLongOne": "{{n}} cell is over the limit. Nothing was saved.",
+      "tooLongMany": "{{n}} cells are over the limit. Nothing was saved."
+    },
+    "table": {
+      "everyone": "Everyone",
+      "add": "Add",
+      "addMany": "Add to {{n}}",
+      "newOf": "New row {{name}}",
+      "photo": "Photo",
+      "uploading": "Uploading",
+      "widthOf": "{{name}} width",
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "history": {
+      "title": "History",
+      "rowOf": "{{name}} row",
+      "close": "Close",
+      "undo": "Undo",
+      "restore": "Restore",
+      "rowAdded": "Row added",
+      "rowRemoved": "Row deleted",
+      "empty": "No history",
+      "more": "Show more",
+      "excel": "Excel",
+      "undone": "Undone",
+      "alter": "Alter"
+    },
+    "saveN": "Save {{n}}",
+    "excelShort": "Excel",
+    "tooLong": "Shorten {{field}}. {{bytes}} / {{maxBytes}} bytes"
   },
   "archiveViewer": {
     "children": "Children",

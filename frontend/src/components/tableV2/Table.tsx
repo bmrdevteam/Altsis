@@ -1,6 +1,5 @@
 import i18n from "i18n";
 import { rowForHandler } from "./rowForHandler";
-import { byteLength } from "utils/byteLength";
 import React, {
   DragEvent,
   useCallback,
@@ -77,7 +76,6 @@ export type TTableHeader = {
   width?: string;
   /** Column never gets narrower than this (e.g. so titles don't wrap one letter per line on phones); the table scrolls sideways instead. Ignored when `width` is set. */
   minWidth?: string;
-  byteCalc?: boolean;
   whiteSpace?: "pre" | "pre-wrap" | "normal";
   wordBreak?: "normal" | "break-all" | "keep-all" | "break-word";
   textAlign?: "left" | "center" | "right";
@@ -897,14 +895,6 @@ const Table = (props: Props) => {
                             }));
                           }}
                         />
-                        {val.byteCalc && (
-                          <div className={style.byte_calc}>
-                            {
-                              byteLength(addRowData[`${val.key}`])
-                            }{" "}
-                            bytes
-                          </div>
-                        )}
                       </td>
                     );
                   case "select":
@@ -1015,14 +1005,6 @@ const Table = (props: Props) => {
                             }));
                           }}
                         ></textarea>
-                        {val.byteCalc && (
-                          <div className={style.byte_calc}>
-                            {
-                              byteLength(addRowData[`${val.key}`])
-                            }{" "}
-                            bytes
-                          </div>
-                        )}
                       </td>
                     );
                 }
@@ -1244,12 +1226,6 @@ const Table = (props: Props) => {
                                 callOnChangeFunc();
                               }}
                             ></textarea>
-                            {val.byteCalc && (
-                              <div className={style.byte_calc}>
-                                {byteLength(row[`${val.key}`])}{" "}
-                                bytes
-                              </div>
-                            )}
                           </td>
                         );
                       case "input-number":
@@ -1284,12 +1260,6 @@ const Table = (props: Props) => {
                                 callOnChangeFunc();
                               }}
                             />
-                            {val.byteCalc && (
-                              <div className={style.byte_calc}>
-                                {byteLength(row[`${val.key}`])}{" "}
-                                bytes
-                              </div>
-                            )}
                           </td>
                         );
                       case "select":
@@ -1442,12 +1412,6 @@ const Table = (props: Props) => {
                             onClick={(_e) => { if(typeof(val.onClick) !== 'undefined') val.onClick(rowForHandler(row)) }}
                           >
                             {val.render ? val.render(row[`${val.key}`], row) : row[`${val.key}`]}
-                            {val.byteCalc && (
-                              <div className={style.byte_calc}>
-                                {byteLength(row[`${val.key}`])}{" "}
-                                bytes
-                              </div>
-                            )}
                           </td>
                         );
                     }
