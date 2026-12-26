@@ -34,8 +34,9 @@ const platformSmtpSchema = mongoose.Schema(
  * @prop {string} key="default"
  * @prop {string} aiProvider - openai | anthropic | gemini
  * @prop {string} aiModel
- * @prop {string} aiUpperModel - 고급 모델. 비면 첫 후보, "none"이면 쓰지 않음
  * @prop {string} aiApiKey - API로 조회할 수 없다
+ * @prop {string} aiImageProvider - 그림 AI(gemini | openai | none). 비면 글 AI를 따른다
+ * @prop {string} aiImageApiKey - 그림용 키. API로 조회할 수 없다
  * @prop {Object} emailSmtp - 비밀번호는 API로 조회할 수 없다
  */
 const platformSettingSchema = mongoose.Schema(
@@ -47,8 +48,9 @@ const platformSettingSchema = mongoose.Schema(
       default: "openai",
     },
     aiModel: { type: String, default: "" },
-    aiUpperModel: { type: String, default: "" },
     aiApiKey: { type: String, select: false },
+    aiImageProvider: { type: String, enum: ["", "gemini", "openai", "none"], default: "" },
+    aiImageApiKey: { type: String, select: false },
     emailSmtp: { type: platformSmtpSchema, select: false },
   },
   { timestamps: true }

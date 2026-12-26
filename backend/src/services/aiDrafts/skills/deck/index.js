@@ -153,4 +153,4 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
   }
 };
 
-registerDraftSkill(SKILL_IDS.DECK_DRAFT, { execute: executeDeckDraftSkill, modelTier: "upper" });
+registerDraftSkill(SKILL_IDS.DECK_DRAFT, { execute: executeDeckDraftSkill });
