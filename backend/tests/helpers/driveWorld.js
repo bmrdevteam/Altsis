@@ -7,6 +7,7 @@
  *   const world = driveWorld();
  */
 import http from "http";
+import { Readable } from "stream";
 
 /** 가짜 S3. files는 키 → 글, fail은 다음 복사·쓰기를 실패시키고, meanwhile은 파일을 받는 동안 한 번 일어나는 일이다. */
 export const s3 = { files: new Map(), fail: null, meanwhile: null };
@@ -33,6 +34,24 @@ export const mockBucket = () => ({
         if (!s3.files.has(from)) throw Object.assign(new Error("NoSuchKey"), { statusCode: 404 });
         s3.files.set(Key, s3.files.get(from));
       }),
+    getObject: ({ Key }) => ({
+      promise: async () => {
+        if (!s3.files.has(Key)) throw Object.assign(new Error("NoSuchKey"), { statusCode: 404 });
+        return { Body: Buffer.from(s3.files.get(Key)) };
+      },
+      createReadStream: () => {
+        const file = s3.files.get(Key);
+        return new Readable({
+          read() {
+            if (file === undefined) this.destroy(new Error("NoSuchKey"));
+            else {
+              if (file) this.push(Buffer.from(file));
+              this.push(null);
+            }
+          },
+        });
+      },
+    }),
     headObject: ({ Key }) =>
       later(() => {
         if (!s3.files.has(Key)) throw Object.assign(new Error("NotFound"), { statusCode: 404 });
@@ -109,6 +128,7 @@ export const driveWorld = () => {
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   });
   afterAll(async () => {
+    await require("../../src/services/drive/text.js").textSettled();
     await new Promise((resolve) => server.close(resolve));
     await stopEvalMongo();
   });
@@ -167,12 +187,19 @@ export const driveWorld = () => {
   /** 그 사람으로 부른다. body가 글이면 파일로 보낸다. */
   world.as = (user) => async (method, path, body) => {
     current = user;
-    const file = typeof body === "string";
+    const file = typeof body === "string" || Buffer.isBuffer(body);
     const res = await fetch(`http://127.0.0.1:${server.address().port}/api/drive${path}`, {
       method,
       ...(body === undefined ? {} : { body: file ? body : JSON.stringify(body), headers: { "Content-Type": file ? "application/octet-stream" : "application/json" } }),
     });
-    return { status: res.status, body: await res.json().catch(() => ({})) };
+    const text = await res.text();
+    let answer = {};
+    try {
+      answer = JSON.parse(text);
+    } catch {
+      // 파일 내용은 JSON이 아니다. text로 본다.
+    }
+    return { status: res.status, body: answer, text, headers: res.headers };
   };
   const made = ({ status, body }) => {
     if (status !== 200) throw new Error(`${status} ${body.message}`);
@@ -185,6 +212,12 @@ export const driveWorld = () => {
   world.names = async (user, { space = "me", parent } = {}) => {
     const { body } = await world.as(user)("GET", `/items?${at(space, parent)}&sort=name`);
     return body.items?.map((item) => item.name);
+  };
+  /** 편집기에서 저장한다. base를 주지 않으면 지금 버전 위에 저장한다. */
+  world.save = async (user, id, text, { base, lost } = {}) => {
+    const as = world.as(user);
+    const from = base ?? (await as("GET", `/items/${id}`)).body.item?.version;
+    return as("PUT", `/items/${id}/content?base=${from}${lost ? `&lost=${lost}` : ""}`, text);
   };
   world.oid = oid;
   return world;

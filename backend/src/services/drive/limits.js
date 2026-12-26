@@ -6,6 +6,16 @@ const DAY = 24 * 60 * 60 * 1000;
 export const DRIVE_LIMITS = Object.freeze({
   /** 파일 하나 */
   fileBytes: 50 * MIB,
+  /** 화면의 편집기로 열어 저장하는 파일 하나 */
+  editBytes: 20 * MIB,
+  /** 처음 원본 말고 남기는 버전의 수 */
+  versions: 30,
+  /** 같은 사람이 이 안에 다시 저장하면 버전을 새로 늘리지 않는다 */
+  sameEditMs: 10 * 60 * 1000,
+  /** 찾기에 쓰려고 뽑아 두는 글의 길이, 화면에 글자만 보일 때의 길이 */
+  searchText: 50000,
+  viewText: 300000,
+  thumbBytes: 60 * 1024,
   /** 한 번에 고르는 수(업로드 확인·이동·사본·버리기) */
   batch: 100,
   /** 옮기는 폴더 안에 든 수 */

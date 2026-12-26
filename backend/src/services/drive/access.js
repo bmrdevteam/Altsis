@@ -76,9 +76,12 @@ export const listSpaces = async (ctx, { schoolId, seasonId }) => {
 export const rightsOn = (space, item, user) => {
   // 만들었거나 버린 사람이라도 지금 그 보드에 쓸 수 없으면(학기가 바뀐 경우 등) 바꾸지 못한다.
   const by = (person) => space.canWrite && Boolean(person) && idText(person) === idText(user);
+  const change = space.canManage || by(item.createdBy);
   return {
-    /** 이름 바꾸기·이동·버리기·새 버전 */
-    change: space.canManage || by(item.createdBy),
+    /** 이름 바꾸기·이동·버리기·「함께 편집」 켜기 */
+    change,
+    /** 내용 고치기·새 버전·버전 기록 */
+    edit: item.kind === "file" && (change || (space.canWrite && Boolean(item.coEdit))),
     restore: space.canManage || by(item.trashedBy),
     purge: space.canManage,
   };
