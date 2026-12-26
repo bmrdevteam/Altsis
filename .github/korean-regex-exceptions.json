@@ -59,6 +59,14 @@
     "backend/src/alter/core/unbackedLookup.js": {
       "max": 1,
       "reason": "모델 출력 검사다(2026-12-26 teacher 측정). 답이 저장했다고 말하는 문장을 찾을 때, 수 바로 뒤의 「18점으로 올렸습니다」는 값을 높인 말이라 뺀다. 사용자 말의 뜻을 가르지 않는다."
+    },
+    "backend/src/services/aiDrafts/skills/deck/pageDesign.js": {
+      "max": 1,
+      "reason": "발표 쪽의 글자 폭을 재려고 한글·한자 글자 범위를 보는 정규식이다(차트의 chartGeometry.ts와 같은 셈). 모델이 낸 쪽 디자인에서 글이 칸을 넘는지 보는 출력 검사이고, 사용자 말을 판정하지 않는다."
+    },
+    "backend/src/services/pictures/pixabay.js": {
+      "max": 1,
+      "reason": "그림 찾기에 보내는 언어 값(lang=ko|en)을 정하려고 찾을 낱말에 한글 글자가 있는지 본다. 사용자 말의 뜻을 가르지 않는다."
     }
   }
 }

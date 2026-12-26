@@ -123,6 +123,7 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     /** 그 모드에 쓰던 것이 있는가 */
     canReturn: (to: TSourceMode) => !!opened[to] && unsaved.current.has(to),
     editor,
+    edits,
     markEdited,
     load,
     pack,

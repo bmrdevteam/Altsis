@@ -278,6 +278,13 @@
     "출력": "formPrint",
     "시간표": "formTimetable",
     "기타 양식": "formOther",
-    "발표": "titleDeck"
+    "발표": "titleDeck",
+    "디자인": "deckMode",
+    "짜임": "deckLayout",
+    "자유": "deckFree",
+    "느낌": "deckMood",
+    "그림": "deckPictures",
+    "그림 찾기": "deckPicturesOn",
+    "그림 없이": "deckPicturesOff"
   }
 }

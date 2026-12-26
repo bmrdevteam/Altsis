@@ -37,7 +37,7 @@ const counted = (text: string) => {
 };
 
 /** 값이 사용자 글(양식 칸 이름 목록)인 설정 줄. 글자가 같아도 바꾸지 않는다. */
-const USER_VALUE_KEYS = ["targetFields", "contextFields"];
+const USER_VALUE_KEYS = ["targetFields", "contextFields", "deckMood"];
 
 const FIELD_COUNT_PREFIX = "필드 ";
 

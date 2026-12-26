@@ -96,7 +96,7 @@ export const ALTER_SETUP_OPTION_VALUES = Object.freeze({
     "일반 문서",
   ]),
   deckMode: Object.freeze(["짜임", "자유"]),
-  deckPictures: Object.freeze(["찾기", "없이"]),
+  deckPictures: Object.freeze(["그림 찾기", "그림 없이"]),
   // 활동 양식 종류 + 관리 양식 종류(강의계획서·출력·시간표)
   formType: Object.freeze([
     "설문·조사",

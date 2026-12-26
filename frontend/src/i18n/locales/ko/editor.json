@@ -655,6 +655,11 @@
     "formatFailed": "읽을 수 없는 파워포인트 파일입니다. 암호가 걸려 있는지 확인해 주세요.",
     "wideOnly": "발표는 컴퓨터처럼 넓은 화면에서 고칠 수 있습니다.",
     "show": "발표하기",
+    "findImage": "그림 찾기",
+    "findWords": "찾을 낱말",
+    "find": "찾기",
+    "findNone": "찾은 그림이 없습니다.",
+    "findFailed": "그림을 가져오지 못했습니다.",
     "end": "끝내기",
     "newPage": "새 슬라이드",
     "newPages": {

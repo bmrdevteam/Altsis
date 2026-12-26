@@ -13,7 +13,7 @@ export type TDeckFile = { readonly bytes?: Uint8Array; readonly text: string };
 export const loadDeckEngine = () => import("./deckBundle");
 
 /** 발표에 쓰인 글(마크다운) */
-const textOf = (deck: Deck): string => deck.texts().filter(Boolean).join("\n\n");
+export const textOf = (deck: Deck): string => deck.texts().filter(Boolean).join("\n\n");
 
 export const openDeck = async ({ bytes, text }: TDeckFile): Promise<Deck> => {
   const { Deck } = await loadDeckEngine();

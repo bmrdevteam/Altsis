@@ -5,6 +5,7 @@ import {
   isActivityDraft,
   isArchiveDraft,
   isAssessmentGradeDraft,
+  isDeckDraft,
   isDocumentDraft,
   isEvalDraft,
   isFormDraft,
@@ -28,6 +29,7 @@ export const SKILL_LABEL: Record<TAlterSkillId, string> = {
   "form-response-draft": "응답",
   "activity-draft": "활동",
   "form-draft": "양식",
+  "deck-draft": "발표",
   "assessment-grade": "채점",
   search: "검색",
   agent: "에이전트",
@@ -46,6 +48,7 @@ export const isDraftPrepSkill = (skill: TAlterSkillId) =>
   skill === "form-response-draft" ||
   skill === "activity-draft" ||
   skill === "form-draft" ||
+  skill === "deck-draft" ||
   skill === "assessment-grade";
 
 export type DraftMetaVariant =
@@ -82,7 +85,7 @@ export const reviewLevelToVariant = (level?: string): DraftMetaVariant => {
   return "needs";
 };
 
-/** once: 수업·평가·기록 / reapply: 문서·응답·활동·채점 */
+/** once: 수업·평가·기록 / reapply: 문서·응답·활동·발표·채점 */
 export const applyPolicyForDraft = (
   draft: TAlterDraftResult
 ): ApplyPolicy | null => {
@@ -94,6 +97,7 @@ export const applyPolicyForDraft = (
     isFormResponseDraft(draft) ||
     isActivityDraft(draft) ||
     isFormDraft(draft) ||
+    isDeckDraft(draft) ||
     isAssessmentGradeDraft(draft)
   ) {
     return "reapply";
@@ -117,6 +121,7 @@ export const applyLabelForDraft = (
   if (isFormResponseDraft(draft)) return i18n.t("alter:apply.form");
   if (isActivityDraft(draft)) return i18n.t("alter:apply.activity");
   if (isFormDraft(draft)) return i18n.t("alter:apply.editor");
+  if (isDeckDraft(draft)) return i18n.t("alter:apply.deck");
   if (isAssessmentGradeDraft(draft)) return i18n.t("alter:apply.grading");
   return i18n.t("alter:apply.put");
 };
@@ -138,6 +143,7 @@ export type PrepKind =
   | "form-response"
   | "activity"
   | "form"
+  | "deck"
   | "assessment-grade"
   | "search"
   | null;
@@ -164,6 +170,8 @@ export const prepKindFromSkill = (
       return "activity";
     case "form-draft":
       return "form";
+    case "deck-draft":
+      return "deck";
     case "assessment-grade":
       return "assessment-grade";
     case "search":
@@ -200,6 +208,8 @@ const messageMatchesPrep = (
       return isActivityDraft(m.draft);
     case "form":
       return isFormDraft(m.draft);
+    case "deck":
+      return isDeckDraft(m.draft);
     case "assessment-grade":
       return isAssessmentGradeDraft(m.draft);
     case "search":
@@ -265,6 +275,7 @@ export type SkillToneKey =
   | "skillToneFormResponse"
   | "skillToneActivity"
   | "skillToneForm"
+  | "skillToneDeck"
   | "skillToneAssessmentGrade"
   | "skillToneSearch"
   | "skillToneAgent";
@@ -279,6 +290,7 @@ export const SKILL_TONE_KEY: Record<TAlterSkillId, SkillToneKey> = {
   "form-response-draft": "skillToneFormResponse", // 초록 · Submitted
   "activity-draft": "skillToneActivity", // 로즈
   "form-draft": "skillToneForm", // 하늘
+  "deck-draft": "skillToneDeck", // 보라
   "assessment-grade": "skillToneAssessmentGrade", // 딥오렌지
   search: "skillToneSearch", // 인디고
   agent: "skillToneAgent", // 틸
@@ -320,6 +332,7 @@ export const buildPrepSummaryParts = (input: {
   activityWriteMode?: "create" | "refine";
   formWriteMode?: "create" | "refine";
   formTypeLabel?: string;
+  deckParts?: string[];
   gradeFillEmptyOnly?: boolean;
   gradeStudentCount?: number;
   gradeLabel?: string;
@@ -357,6 +370,8 @@ export const buildPrepSummaryParts = (input: {
   } else if (prepKind === "form") {
     parts.push(input.formWriteMode === "refine" ? "다듬기" : "새 작성");
     if (input.formTypeLabel) parts.push(input.formTypeLabel);
+  } else if (prepKind === "deck") {
+    parts.push(...(input.deckParts || []));
   } else if (prepKind === "assessment-grade") {
     if (input.gradeStudentCount != null) {
       parts.push(`학생 ${input.gradeStudentCount}`);

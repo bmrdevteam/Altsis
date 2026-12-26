@@ -39,6 +39,7 @@ import type { TDocStart } from "./postMode/docStart";
 import PostModeTabs from "./postMode/PostModeTabs";
 import PostSourcePane from "./postMode/PostSourcePane";
 import usePostMode from "./postMode/usePostMode";
+import useSourceAlter from "./postMode/useSourceAlter";
 import { postTargetCheck, readPostPermission } from "./postPermission";
 
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
@@ -114,7 +115,7 @@ const PostCreate = ({
   const isSource = !!modes.source;
 
   useRegisterAlterDocument({
-    enabled: !!boardId && !isSource, // 시트·홈페이지는 Alter가 글로 고칠 수 없다
+    enabled: !!boardId && !isSource,
     label: postWriteAlterLabel(board?.name),
     boardId,
     boardName: board?.name,
@@ -125,6 +126,7 @@ const PostCreate = ({
       setContent(next);
     },
   });
+  useSourceAlter({ modes, boardId, boardName: board?.name, label: postWriteAlterLabel(board?.name), title, setTitle });
 
   // 읽기 권한: 특정 대상만 설정 여부
   const [useSpecificPermission, setUseSpecificPermission] = useState(false);

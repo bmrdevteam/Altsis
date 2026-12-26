@@ -655,6 +655,11 @@
     "formatFailed": "This PowerPoint file can't be read. Check whether it's password-protected.",
     "wideOnly": "You can edit slides on a wide screen, such as a computer.",
     "show": "Present",
+    "findImage": "Find pictures",
+    "findWords": "Search words",
+    "find": "Find",
+    "findNone": "No pictures found.",
+    "findFailed": "Couldn't get the pictures.",
     "end": "End",
     "newPage": "New slide",
     "newPages": {
