@@ -144,7 +144,8 @@
     "AI가 양식 문서를 다듬고 있습니다...": "refiningForm",
     "AI가 양식 문서 초안을 작성하고 있습니다...": "writingForm",
     "AI가 채점 초안을 작성하고 있습니다...": "writingGrades",
-    "퀴즈 정답이 모두 있는지 확인하고 있습니다...": "checkingQuizAnswers"
+    "퀴즈 정답이 모두 있는지 확인하고 있습니다...": "checkingQuizAnswers",
+    "AI가 발표를 쓰고 있습니다...": "writingDeck"
   },
   "askWord": {
     "이렇게 할까요?": "planQuestion",
@@ -276,6 +277,14 @@
     "강의계획서": "formSyllabus",
     "출력": "formPrint",
     "시간표": "formTimetable",
-    "기타 양식": "formOther"
+    "기타 양식": "formOther",
+    "발표": "titleDeck",
+    "디자인": "deckMode",
+    "짜임": "deckLayout",
+    "자유": "deckFree",
+    "느낌": "deckMood",
+    "그림": "deckPictures",
+    "그림 찾기": "deckPicturesOn",
+    "그림 없이": "deckPicturesOff"
   }
 }

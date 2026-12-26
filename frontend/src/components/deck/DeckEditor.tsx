@@ -1,9 +1,11 @@
 import { ChangeEvent, forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import type { Deck, DeckController } from "./deckBundle";
+import { usePicturesEnabled } from "hooks/usePictureAPI";
+import type { Deck, DeckController, TDeckDraft, TDraftPictures, TDraftPlaced } from "./deckBundle";
 import DeckCover from "./DeckCover";
-import { readDeck, TDeckFile } from "./deckFile";
+import { readDeck, TDeckFile, textOf } from "./deckFile";
 import DeckPages from "./DeckPages";
+import DeckPictureSearch from "./DeckPictureSearch";
 import DeckShow from "./DeckShow";
 import DeckTools from "./DeckTools";
 import { readPicture } from "./picture";
@@ -11,7 +13,12 @@ import useDeck, { TDeckEngine } from "./useDeck";
 import useSize from "./useSize";
 import style from "./deck.module.scss";
 
-export type TDeckEditorHandle = { read: () => Promise<TDeckFile> };
+export type TDeckEditorHandle = {
+  read: () => Promise<TDeckFile>;
+  text: () => string;
+  /** Alter의 초안을 지금 쪽 뒤에 넣는다. 아직 열리지 않았으면 null */
+  insertDraft: (draft: TDeckDraft, pictures: TDraftPictures) => Promise<TDraftPlaced | null>;
+};
 
 type Props = {
   /** 열 발표. 다른 발표로 바뀌면 새로 연다. */
@@ -24,9 +31,17 @@ type Props = {
 /** 발표를 고치는 칸. 엔진과 편집 화면은 이음오피스의 것이다(frontend/deck/ieum/NOTICE). */
 const DeckEditor = forwardRef<TDeckEditorHandle, Props>(({ file, onEdit, onClose }, ref) => {
   const { retry, ...state } = useDeck(file);
-  const open = useRef<(() => Promise<TDeckFile>) | null>(null);
+  const open = useRef<TDeckEditorHandle | null>(null);
   // 다 열리지 않았으면 받은 발표 그대로
-  useImperativeHandle(ref, () => ({ read: async () => (open.current ? open.current() : file) }), [file]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      read: async () => (open.current ? open.current.read() : file),
+      text: () => (open.current ? open.current.text() : file.text),
+      insertDraft: async (draft, pictures) => open.current?.insertDraft(draft, pictures) ?? null,
+    }),
+    [file]
+  );
   return (
     <div className={style.editor}>
       {state.status === "ready" ? (
@@ -42,7 +57,7 @@ DeckEditor.displayName = "DeckEditor";
 type DeskProps = Pick<Props, "onEdit" | "onClose"> & {
   engine: TDeckEngine;
   deck: Deck;
-  open: { current: (() => Promise<TDeckFile>) | null };
+  open: { current: TDeckEditorHandle | null };
 };
 
 const STAGE_PADDING = 24;
@@ -62,12 +77,18 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   const picture = useRef<HTMLInputElement>(null);
   const [stage, size] = useSize<HTMLDivElement>();
   const [showing, setShowing] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const canSearch = usePicturesEnabled();
 
   // 화면에서 떨어지기 전에 치던 글을 마친다
   useLayoutEffect(() => {
-    open.current = () => {
-      controller.settle();
-      return readDeck(deck);
+    open.current = {
+      read: () => {
+        controller.settle();
+        return readDeck(deck);
+      },
+      text: () => textOf(deck),
+      insertDraft: (draft, pictures) => controller.insertDraft(draft, pictures),
     };
     return () => {
       controller.settle();
@@ -108,6 +129,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
           state={state}
           deck={controller}
           onImage={() => picture.current?.click()}
+          onFindImage={canSearch ? () => setSearching(true) : undefined}
           onShow={() => {
             controller.settle();
             setShowing(true);
@@ -128,6 +150,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
         </div>
       </div>
       <input ref={picture} type="file" accept="image/*" hidden onChange={choosePicture} />
+      {searching && <DeckPictureSearch onPick={addPicture} onClose={() => setSearching(false)} />}
       {showing && (
         <DeckShow
           engine={engine}

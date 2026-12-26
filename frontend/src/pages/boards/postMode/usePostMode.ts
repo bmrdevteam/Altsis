@@ -3,7 +3,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
 import { isSourceMode, TEditorMode, TSourceMode } from "components/editorModes/editorModes";
 import type { TSourceHandle } from "components/editorModes/SourceEditor";
-import { SOURCES, sourceDraft, TSourceContent } from "components/editorModes/sources";
+import { SOURCES, sourceDraft, sourceText, TSourceContent } from "components/editorModes/sources";
 import type { TPost, TPostAttachment, TPostSource } from "types/post";
 import type { TDocStart } from "./docStart";
 
@@ -123,6 +123,7 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     /** 그 모드에 쓰던 것이 있는가 */
     canReturn: (to: TSourceMode) => !!opened[to] && unsaved.current.has(to),
     editor,
+    edits,
     markEdited,
     load,
     pack,
@@ -133,6 +134,11 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     readText: async () => {
       const now = await read();
       return source && now !== null ? sourceDraft(source, now) : null;
+    },
+    /** 원본에 쓰인 글만(그림 없이). Alter가 읽는다. 읽지 못하는 파일이면 null */
+    plainText: async () => {
+      const now = await read();
+      return source && now !== null ? sourceText(source, now) : null;
     },
   };
 };

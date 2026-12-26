@@ -9,6 +9,7 @@
     "moveFailedActivity": "「{{board}}」에서 새 활동 화면을 열지 못해 초안을 채우지 못했어요. 이 보드에서 만들 권한이 있는지 확인한 뒤, 새 활동 화면을 열고 초안의 「반영」을 눌러 주세요.",
     "moveFailedPost": "「{{board}}」에서 새 글 화면을 열지 못해 초안을 채우지 못했어요. 이 보드에서 만들 권한이 있는지 확인한 뒤, 새 글 화면을 열고 초안의 「반영」을 눌러 주세요.",
     "noPlaceHere": "지금 화면에는 이 초안을 넣을 곳이 없어 반영하지 않았습니다. 초안을 만든 화면을 연 뒤 다시 눌러 주세요.",
+    "deckNotPut": "발표에 넣지 못했습니다. 발표가 다 열린 뒤 「발표에 넣기」를 눌러 주세요.",
     "appliedSyllabusOne": "초안 {{n}}개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요.",
     "appliedSyllabusMany": "초안 {{n}}개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요.",
     "appliedArchiveOne": "초안 {{n}}칸을 기록에 반영했습니다. 확인 후 「변경 사항 저장」을 눌러 주세요.",
@@ -50,6 +51,7 @@
       "archive": "기록",
       "docs": "문서함",
       "document": "문서",
+      "deck": "발표",
       "form-response": "응답",
       "activity": "활동",
       "form-editor": "양식",
@@ -146,6 +148,7 @@
       "response": "응답",
       "syllabus": "학습계획서",
       "form": "양식",
+      "deck": "발표",
       "image": "그림",
       "research": "웹 조사"
     },
@@ -371,6 +374,22 @@
     "cell": "칸",
     "approvalStep": "{{n}}차 승인",
     "approvalSkipped": "결재 생략"
+  },
+  "deck": {
+    "design": "디자인",
+    "designHint": "짜임은 정해진 배치에 글을 넣고, 자유는 쪽마다 새로 그립니다.",
+    "layout": "짜임",
+    "free": "자유 (Alt 약 3배)",
+    "mood": "느낌",
+    "moodExample": "예: 종이 오리기처럼 밝게",
+    "pictures": "그림",
+    "picturesOn": "Pixabay에서 찾기",
+    "picturesOff": "없이",
+    "pagesOne": "{{n}}쪽",
+    "pagesMany": "{{n}}쪽",
+    "fromPixabay": "그림 {{n}}장 Pixabay",
+    "strangeNumber": "{{title}}: 자료에 없는 수 {{n}}",
+    "toCheck": "확인할 것: {{list}}"
   },
   "destination": {
     "failed": {
@@ -612,7 +631,15 @@
       "formSyllabus": "강의계획서",
       "formPrint": "출력",
       "formTimetable": "시간표",
-      "formOther": "기타 양식"
+      "formOther": "기타 양식",
+      "titleDeck": "발표",
+      "deckMode": "디자인",
+      "deckLayout": "짜임",
+      "deckFree": "자유",
+      "deckMood": "느낌",
+      "deckPictures": "그림",
+      "deckPicturesOn": "그림 찾기",
+      "deckPicturesOff": "그림 없이"
     },
     "count": {
       "itemCount": "항목 {{n}}",
@@ -733,6 +760,7 @@
     "form-response-draft": "응답",
     "activity-draft": "활동",
     "form-draft": "양식",
+    "deck-draft": "발표",
     "assessment-grade": "채점",
     "search": "검색",
     "agent": "에이전트",
@@ -795,6 +823,7 @@
     "form-response-draft": "양식 응답·기안문 초안을 채웁니다",
     "activity-draft": "활동 양식(필드·설정) 초안을 만듭니다",
     "form-draft": "시간표·강의계획서·출력 양식 문서를 작성·다듬습니다",
+    "deck-draft": "요청과 자료로 발표 쪽을 만듭니다",
     "assessment-grade": "평가 활동 응답을 채점 초안으로 채웁니다",
     "search": "권한 있는 학사 데이터를 찾아 표·통계로 보여 줍니다",
     "agent": "내 할 일과 제품 안내를 직접 조회해 답합니다",
@@ -838,6 +867,11 @@
     "preview": "미리보기에 넣기",
     "again": "다시 넣기",
     "document": "문서에 넣기",
+    "deck": "발표에 넣기",
+    "deckDoneOne": "{{n}}쪽 넣었어요",
+    "deckDoneMany": "{{n}}쪽 넣었어요",
+    "deckPlain": "{{n}}쪽은 짜임으로",
+    "deckEdited": "넣은 뒤에 고친 것이 있어 여기서 되돌릴 수 없습니다. 발표의 되돌리기를 눌러 주세요.",
     "form": "양식에 넣기",
     "activity": "활동 양식에 넣기",
     "editor": "에디터에 넣기",
@@ -875,6 +909,7 @@
     "evaluation": "평가 초안",
     "archive": "기록 초안",
     "document": "문서 초안",
+    "deck": "발표",
     "document-review": "문서 점검",
     "form-response": "응답 초안",
     "activity": "활동 초안",
@@ -886,6 +921,7 @@
     "evaluation": "평가 초안을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "archive": "기록 초안을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "document": "문서 초안을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
+    "deck": "발표를 만들게요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "document-review": "문서 점검을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "form-response": "응답 초안을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "activity": "활동 초안을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
@@ -1047,6 +1083,7 @@
     "noSeason": "학기 정보가 없어 Alter를 사용할 수 없습니다.",
     "syllabusPage": "강의계획서 작성/수정 화면에서 초안을 작성할 수 있습니다.",
     "documentPage": "문서 작성/수정 화면에서 초안을 작성할 수 있습니다.",
+    "deckPage": "글쓰기에서 「발표」를 연 뒤 만들 수 있습니다.",
     "noBodyToRefine": "다듬을 본문이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요.",
     "reviewPage": "문서함 또는 보드 문서 화면에서 점검을 실행할 수 있습니다.",
     "noDocToReview": "점검할 문서가 없습니다. 학생과 양식을 선택한 뒤 다시 시도해 주세요.",
@@ -1179,7 +1216,8 @@
       "refiningForm": "AI가 양식 문서를 다듬고 있습니다...",
       "writingForm": "AI가 양식 문서 초안을 작성하고 있습니다...",
       "writingGrades": "AI가 채점 초안을 작성하고 있습니다...",
-      "checkingQuizAnswers": "퀴즈 정답이 모두 있는지 확인하고 있습니다..."
+      "checkingQuizAnswers": "퀴즈 정답이 모두 있는지 확인하고 있습니다...",
+      "writingDeck": "AI가 발표를 쓰고 있습니다..."
     },
     "summary": {
       "cardReady": "확인 카드 준비",
@@ -1927,7 +1965,8 @@
         "form_draft": "양식",
         "search": "검색",
         "assessment_grade": "채점",
-        "agent": "에이전트"
+        "agent": "에이전트",
+        "deck_draft": "발표"
       },
       "libKind": {
         "instruction": "지침",
@@ -2471,7 +2510,9 @@
       "formRecheck": "양식 다시 확인 중",
       "formRefineRetry": "양식 다듬기 다시 시도",
       "fillNew": "새 칸 채우기",
-      "quizCheck": "퀴즈 정답 확인 중"
+      "quizCheck": "퀴즈 정답 확인 중",
+      "deckWrite": "발표 글 쓰는 중",
+      "deckDesign": "{{page}}/{{total}}쪽 디자인 중"
     },
     "photos": "첨부 사진 {{n}}장을 보고 있습니다...",
     "photosOne": "첨부 사진 {{n}}장을 보고 있습니다...",
@@ -2479,6 +2520,8 @@
     "progressPlan": "「{{title}}」 진도 확인: 계획서 있음, 최근 활동·글 {{found}}개, 수업 기록 {{records}}건",
     "progressNoPlan": "「{{title}}」 진도 확인: 계획서 없음, 최근 활동·글 {{found}}개, 수업 기록 {{records}}건",
     "senderNone": "학생 평가 상태 · {{name}}: 내 수업 명단에 없음",
-    "redo": "{{title}} 다시 하는 중…"
+    "redo": "{{title}} 다시 하는 중…",
+    "deckPictures": "그림을 찾고 있습니다...",
+    "deckDesign": "쪽을 디자인하고 있습니다... ({{done}}/{{total}})"
   }
 }

@@ -29,6 +29,7 @@ export const LOCKED_CHIP_SKILLS: TAlterSkillId[] = [
   "document-review",
   "form-response-draft",
   "activity-draft",
+  "deck-draft",
   "assessment-grade",
 ];
 
