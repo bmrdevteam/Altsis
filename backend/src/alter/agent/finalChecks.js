@@ -117,7 +117,7 @@ export const FINAL_CHECKS = [
       const missing = [
         // 출력 한도에서 끊겨 도구 호출이 사라진 턴, 카드가 없는데 카드가 있다고 한 답(2026-12-19 성경 읽기 앱).
         ...cutOffCall({ finish: turn.finish }),
-        ...unbackedCard({ text, byName: turn.byName, called: turn.called }),
+        ...unbackedCard({ text, byName: turn.byName, called: turn.called, firstTurn: turn.firstTurn }),
         ...turn.unread(),
         ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given }),
         ...written,

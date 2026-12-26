@@ -32,3 +32,11 @@ describe("한국어 답에 섞인 다른 문자 낱말(2026-12-11 8차: 'дос�
     expect(called).toBe(false);
   });
 });
+
+describe("한국어 글에 섞인 한자말", () => {
+  test("괄호 없는 두 글자 넘는 한자만 찾고, 병기와 한자를 묻는 말은 둔다", () => {
+    expect(strayWords("틀린 문제를 스스로 점검하는 習慣이 잘 자리 잡았어요.")).toEqual(["習慣"]);
+    expect(strayWords("틀린 문제를 스스로 점검하는 습관(習慣)이 잘 자리 잡았어요.")).toEqual([]);
+    expect(strayWords("습관은 習慣으로 씁니다.", "습관을 한자로 어떻게 써?")).toEqual([]);
+  });
+});

@@ -19,8 +19,11 @@ const notePieces = (message) =>
     .filter((one) => one.length >= PIECE_MIN && !WRITE_ASK_RE.test(one));
 
 /** @param {string} message 사용자의 이번 말 */
-export const givesNotes = (message) =>
-  givesMaterial(message) || (NOTE_WORD_RE.test(String(message || "")) && WRITE_ASK_RE.test(String(message || "")) && notePieces(message).length >= 2);
+export const givesNotes = (message) => givesMaterial(message) || writesFromNotes(message);
+
+/** 메모를 문장으로 적어 주고 글을 써 달라는 말. 글을 쓰는 데 학생·수업을 고를 까닭이 없다. */
+export const writesFromNotes = (message) =>
+  NOTE_WORD_RE.test(String(message || "")) && WRITE_ASK_RE.test(String(message || "")) && notePieces(message).length >= 2;
 
 const INLINE_LINES = 3;
 const INLINE_CHARS = 80;

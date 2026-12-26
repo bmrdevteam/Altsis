@@ -10,6 +10,11 @@ import { hangulShare } from "../core/docContracts.js";
 const STRAY_RE =
   /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Thai}\p{Script=Devanagari}\p{Script=Hiragana}\p{Script=Katakana}]+/gu;
 const HAS_STRAY = new RegExp(STRAY_RE.source, "u");
+/** 한국어 글에 괄호 없이 섞인 두 글자 넘는 한자말(「점검하는 習慣이」). 괄호 안 병기는 맞는 표기다. */
+const HAN_RE = /(?<![(（「\p{Script=Han}])\p{Script=Han}{2,}(?![)）」\p{Script=Han}])/gu;
+const HAS_HAN = /\p{Script=Han}/u;
+const HAN_TOPICS = "한자 한문 중국 일본 한시 고사성어".split(" ");
+const hanWords = (body, message) => (HAS_HAN.test(message) || HAN_TOPICS.some((word) => message.includes(word)) ? [] : [...body.matchAll(HAN_RE)]);
 const MAX_WORDS = 8;
 
 /** 한국어 글에 섞인 다른 문자 낱말(차례대로, 같은 낱말은 한 번). 사용자 말에 있는 문자 낱말은 뺀다. */
@@ -21,7 +26,7 @@ export const strayWords = (text, message = "") => {
   if (HAS_STRAY.test(String(message || ""))) return [];
   const seen = new Set();
   const out = [];
-  for (const [word] of body.matchAll(STRAY_RE)) {
+  for (const [word] of [...body.matchAll(STRAY_RE), ...hanWords(body, String(message || ""))]) {
     if (seen.has(word)) continue;
     seen.add(word);
     out.push(word);
@@ -36,7 +41,7 @@ export const onlyWordsChanged = (before, after, words) => {
   if (!after || HAS_STRAY.test(after)) return false;
   const segments = String(before).split(new RegExp(words.map(escape).join("|"), "u"));
   const re = new RegExp(`^${segments.map(escape).join("([^\\n]{1,40}?)")}$`, "su");
-  return re.test(after);
+  return re.test(after) && !words.some((word) => after.includes(word));
 };
 
 const SYSTEM = [

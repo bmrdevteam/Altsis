@@ -26,9 +26,12 @@ describe("에이전트 계획 카드(agentPlan)", () => {
     expect(parsePlan("계획 없음", ["get_calendar"])).toBeNull();
   });
 
-  test("저장이 있거나 단계가 둘 이상이면 카드, 읽기 한 번은 카드 없이", () => {
+  test("저장이 든 여러 단계만 카드. 한 단계 저장은 그 저장의 확인 카드가 묻고, 읽기·글쓰기는 묻지 않는다", () => {
     expect(planNeedsCard({ steps: [{ purpose: "일정 보기", tool: "get_calendar" }], reads: [] }, tools)).toBe(false);
-    expect(planNeedsCard({ steps: [{ purpose: "일정 만들기", tool: "create_calendar_event" }], reads: [] }, tools)).toBe(true);
+    const event = { purpose: "일정 만들기", tool: "create_calendar_event" };
+    expect(planNeedsCard({ steps: [event], reads: [] }, tools)).toBe(false);
+    expect(planNeedsCard({ steps: [event, { purpose: "일정 보기", tool: "get_calendar" }], reads: [] }, tools)).toBe(true);
+    expect(planNeedsCard({ steps: [{ tool: "get_calendar" }, { tool: "write_document" }], reads: [] }, tools)).toBe(false);
   });
 
   test("카드의 질문이 곧 계획이고, 「진행」 보기의 ref에 도구가 실린다. 「진행」 턴은 그 기록을 읽어 처음 요청을 다시 한다", () => {
