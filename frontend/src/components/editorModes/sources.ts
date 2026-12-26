@@ -2,13 +2,14 @@ import i18n from "i18n";
 import { bookOfTables, isBlankBook, TBook } from "components/sheetBook/book";
 import { bookFromBytes, bookToFile, isXlsxName, XLSX_TYPE } from "components/sheetBook/bookFile";
 import { bookText, tablesOfMarkdown } from "components/sheetBook/cellText";
+import { deckFromBytes, deckName, deckToFile, isPptxName, PPTX_TYPE, TDeckFile } from "components/deck/deckFile";
 import { siteOfMarkdown } from "components/sitePage/markdownSite";
 import { isBlankSite, isSiteName, siteFile, siteText, siteWords } from "components/sitePage/sitePage";
 import { isSourceMode, SOURCE_MODES, TSourceMode } from "./editorModes";
 import { fileNameOf } from "./fileName";
 
-/** 화면에 연 원본. 시트는 책, 홈페이지는 HTML 문서 글이다. */
-export type TSourceContent = TBook | string;
+/** 화면에 연 원본. 시트는 책, 발표는 파일과 그 글, 홈페이지는 HTML 문서 글이다. */
+export type TSourceContent = TBook | TDeckFile | string;
 
 type TSource<T extends TSourceContent> = {
   icon: string;
@@ -16,6 +17,12 @@ type TSource<T extends TSourceContent> = {
   accept: string;
   /** 내려받는 파일의 형식 */
   type: string;
+  /** 넓은 화면에서만 고친다 */
+  wideOnly: boolean;
+  /** 올린 파일을 받은 그대로 둔다. 다시 만들면 화면이 모르는 서식이 빠진다. */
+  keepsFile: boolean;
+  /** 읽을 수 없는 파일일 때의 글(editor 사전의 열쇠) */
+  unreadable: "sheet.formatFailed" | "slides.formatFailed" | "site.formatFailed";
   matches: (fileName: string) => boolean;
   fileName: (title: string) => string;
   fromBytes: (bytes: ArrayBuffer) => Promise<T>;
@@ -32,6 +39,9 @@ const sheet: TSource<TBook> = {
   icon: "table",
   accept: ".xlsx",
   type: XLSX_TYPE,
+  wideOnly: true,
+  keepsFile: true,
+  unreadable: "sheet.formatFailed",
   matches: isXlsxName,
   fileName: (title) => fileNameOf(title, i18n.t("editor:mode.sheet"), "xlsx"),
   fromBytes: (bytes) => bookFromBytes(bytes),
@@ -41,10 +51,29 @@ const sheet: TSource<TBook> = {
   isBlank: isBlankBook,
 };
 
+const slides: TSource<TDeckFile> = {
+  icon: "slides",
+  accept: ".pptx",
+  type: PPTX_TYPE,
+  wideOnly: true,
+  keepsFile: true,
+  unreadable: "slides.formatFailed",
+  matches: isPptxName,
+  fileName: deckName,
+  fromBytes: deckFromBytes,
+  fromText: (markdown) => ({ text: markdown.trim() }),
+  toFile: deckToFile,
+  toText: ({ text }) => text,
+  isBlank: ({ text }) => !text,
+};
+
 const site: TSource<string> = {
   icon: "globe",
   accept: ".html,.htm",
   type: "text/html",
+  wideOnly: false,
+  keepsFile: false,
+  unreadable: "site.formatFailed",
   matches: isSiteName,
   fileName: (title) => fileNameOf(title, i18n.t("editor:mode.site"), "html"),
   fromBytes: async (bytes) => new TextDecoder().decode(bytes),
@@ -55,7 +84,7 @@ const site: TSource<string> = {
 };
 
 /** 모드마다 원본 파일을 읽고 쓰는 법. 모드와 내용은 늘 짝지어 다니므로 여기서만 형을 푼다. */
-export const SOURCES: Record<TSourceMode, TSource<any>> = { sheet, site };
+export const SOURCES: Record<TSourceMode, TSource<any>> = { sheet, slides, site };
 
 export const sourceModeOfName = (fileName: string): TSourceMode | null =>
   SOURCE_MODES.find((mode) => SOURCES[mode].matches(fileName)) ?? null;

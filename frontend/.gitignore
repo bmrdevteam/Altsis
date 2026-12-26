@@ -31,3 +31,7 @@ yarn-error.log*
 # Alter 웹 앱 라이브러리 중 패키지에서 복사하는 것(scripts/syncAlterLibs.js)
 /public/alter-lib/*
 !/public/alter-lib/app@1/
+
+# generated deck engine bundle (deck/build.js)
+/src/components/deck/deckBundle.js
+/deck/.test-*

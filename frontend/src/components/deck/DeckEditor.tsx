@@ -1,0 +1,146 @@
+import { ChangeEvent, forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import type { Deck, DeckController } from "./deckBundle";
+import DeckCover from "./DeckCover";
+import { readDeck, TDeckFile } from "./deckFile";
+import DeckPages from "./DeckPages";
+import DeckShow from "./DeckShow";
+import DeckTools from "./DeckTools";
+import { readPicture } from "./picture";
+import useDeck, { TDeckEngine } from "./useDeck";
+import useSize from "./useSize";
+import style from "./deck.module.scss";
+
+export type TDeckEditorHandle = { read: () => Promise<TDeckFile> };
+
+type Props = {
+  /** 열 발표. 다른 발표로 바뀌면 새로 연다. */
+  file: TDeckFile;
+  onEdit?: () => void;
+  /** 고친 뒤 칸이 사라질 때 마지막 내용을 넘긴다 */
+  onClose?: (file: TDeckFile) => void;
+};
+
+/** 발표를 고치는 칸. 엔진과 편집 화면은 이음오피스의 것이다(frontend/deck/ieum/NOTICE). */
+const DeckEditor = forwardRef<TDeckEditorHandle, Props>(({ file, onEdit, onClose }, ref) => {
+  const { retry, ...state } = useDeck(file);
+  const open = useRef<(() => Promise<TDeckFile>) | null>(null);
+  // 다 열리지 않았으면 받은 발표 그대로
+  useImperativeHandle(ref, () => ({ read: async () => (open.current ? open.current() : file) }), [file]);
+  return (
+    <div className={style.editor}>
+      {state.status === "ready" ? (
+        <DeckDesk engine={state.engine} deck={state.deck} open={open} onEdit={onEdit} onClose={onClose} />
+      ) : (
+        <DeckCover failed={state.status === "failed"} onRetry={retry} />
+      )}
+    </div>
+  );
+});
+DeckEditor.displayName = "DeckEditor";
+
+type DeskProps = Pick<Props, "onEdit" | "onClose"> & {
+  engine: TDeckEngine;
+  deck: Deck;
+  open: { current: (() => Promise<TDeckFile>) | null };
+};
+
+const STAGE_PADDING = 24;
+
+const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
+  const { t } = useTranslation("editor");
+  const { DeckStage } = engine;
+  const latest = useRef({ onEdit, onClose });
+  latest.current = { onEdit, onClose };
+  const edited = useRef(false);
+  const markEdited = () => {
+    edited.current = true;
+    latest.current.onEdit?.();
+  };
+  const [controller] = useState<DeckController>(() => new engine.DeckController(deck, () => markEdited()));
+  const state = useSyncExternalStore(controller.subscribe, controller.getState);
+  const picture = useRef<HTMLInputElement>(null);
+  const [stage, size] = useSize<HTMLDivElement>();
+  const [showing, setShowing] = useState(false);
+
+  // 화면에서 떨어지기 전에 치던 글을 마친다
+  useLayoutEffect(() => {
+    open.current = () => {
+      controller.settle();
+      return readDeck(deck);
+    };
+    return () => {
+      controller.settle();
+      open.current = null;
+      controller.dispose();
+      const report = edited.current ? latest.current.onClose : undefined;
+      if (report)
+        readDeck(deck)
+          .then(report)
+          .catch(console.error)
+          .finally(() => deck.dispose());
+      else deck.dispose();
+    };
+  }, [controller, deck, open]);
+
+  const addPicture = async (image: File, at?: { x: number; y: number }) => {
+    try {
+      const { bytes, ext, width, height } = await readPicture(image);
+      controller.addPicture(bytes, ext, { width, height }, at);
+    } catch (error) {
+      console.error(error);
+      alert(t("site.imageFailed"));
+    }
+  };
+  const choosePicture = (event: ChangeEvent<HTMLInputElement>) => {
+    const image = event.target.files?.[0];
+    event.target.value = "";
+    if (image) void addPicture(image);
+  };
+
+  const slide = state.slides[state.page];
+  const width = Math.min(size.width - STAGE_PADDING * 2, ((size.height - STAGE_PADDING * 2) * slide.widthPx) / slide.heightPx);
+  return (
+    // 치는 글은 칸을 떠날 때 발표에 들어가지만, 고쳤다는 것은 치는 때 알린다
+    <div className={style.desk} onInput={markEdited}>
+      <div onMouseDownCapture={engine.keepSelection}>
+        <DeckTools
+          state={state}
+          deck={controller}
+          onImage={() => picture.current?.click()}
+          onShow={() => {
+            controller.settle();
+            setShowing(true);
+          }}
+        />
+      </div>
+      <div className={style.body}>
+        <DeckPages engine={engine} state={state} deck={controller} />
+        <div ref={stage} className={style.stage}>
+          {width > 0 && (
+            <DeckStage
+              deck={controller}
+              width={width}
+              prompts={{ title: t("slides.prompts.title"), subtitle: t("slides.prompts.subtitle"), body: t("slides.prompts.body") }}
+              onImage={addPicture}
+            />
+          )}
+        </div>
+      </div>
+      <input ref={picture} type="file" accept="image/*" hidden onChange={choosePicture} />
+      {showing && (
+        <DeckShow
+          engine={engine}
+          slides={state.slides}
+          start={state.page}
+          onClose={(page) => {
+            setShowing(false);
+            controller.goTo(page);
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+export default DeckEditor;

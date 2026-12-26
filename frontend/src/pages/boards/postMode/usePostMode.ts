@@ -21,7 +21,7 @@ const openedOf = (mode: TSourceMode, start: TDocStart): TOpenedSource => {
 type Saved = { file: TPostAttachment; content: string };
 
 /**
- * 문서 쓰기 화면의 모드. 시트·홈페이지로 만든 글은 파일이 원본(docSource)이고, 본문에는 거기서 뽑은 글을 함께 저장한다.
+ * 문서 쓰기 화면의 모드. 시트·발표·홈페이지로 만든 글은 파일이 원본(docSource)이고, 본문에는 거기서 뽑은 글을 함께 저장한다.
  * 저장할 때마다 새 파일을 올린다 — 저장이 막히거나 충돌해도 이미 저장된 글의 파일은 그대로다.
  */
 const usePostMode = (start: TDocStart, onEdit: () => void) => {
@@ -118,6 +118,8 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     source,
     /** 지금 모드에 연 것 */
     opened: (source && opened[source]) || null,
+    /** 읽지 못하는 파일일 때의 글(editor 사전의 열쇠) */
+    unreadable: SOURCES[source ?? "sheet"].unreadable,
     /** 그 모드에 쓰던 것이 있는가 */
     canReturn: (to: TSourceMode) => !!opened[to] && unsaved.current.has(to),
     editor,

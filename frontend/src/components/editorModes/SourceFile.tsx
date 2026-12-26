@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TSourceMode } from "./editorModes";
-import type { TSourceContent } from "./sources";
+import { SOURCES, TSourceContent } from "./sources";
 import SourceView from "./SourceView";
 import useSourceFile from "./useSourceFile";
 import style from "./editorModes.module.scss";
@@ -23,7 +23,7 @@ const SourceFile = ({ mode, source, load, children }: Props) => {
   if (state.status === "loading") return <div className={style.notice}>{t("mode.opening")}</div>;
   return (
     <div className={style.notice} role="alert">
-      {t(state.reason === "format" ? "sheet.formatFailed" : "sheet.downloadFailed")}
+      {t(state.reason === "format" ? SOURCES[mode].unreadable : "sheet.downloadFailed")}
       {state.reason === "download" && (
         <button type="button" className={style.retry} onClick={state.retry}>
           {t("sheet.retry")}

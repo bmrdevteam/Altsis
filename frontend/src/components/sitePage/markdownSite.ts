@@ -6,7 +6,8 @@ import { newSite, sitePage, TSiteWords } from "./sitePage";
  */
 const linkOf = (url: string) => url.trim().replace(/"/g, "%22");
 
-const inline = (text: string): string =>
+/** 글 한 줄의 꾸밈(굵게·링크·코드)을 HTML로 */
+export const inlineHtml = (text: string): string =>
   text
     .replace(/\\([\\*_`~[\]|#<>])/g, (_all, char: string) => `&#${char.charCodeAt(0)};`)
     .replace(
@@ -25,7 +26,7 @@ const cellsOf = (line: string) =>
     .replace(/\\\|/g, "&#124;")
     .replace(/^\||\|$/g, "")
     .split("|")
-    .map((cell) => inline(cell.trim()));
+    .map((cell) => inlineHtml(cell.trim()));
 
 const table = (lines: string[]): string => {
   const rows = lines.filter((line, i) => i !== 1 || !/^\s*\|(\s*:?-+:?\s*\|)+\s*$/.test(line)).map(cellsOf);
@@ -33,22 +34,22 @@ const table = (lines: string[]): string => {
   return `<table><tbody>${rows.map((cells, i) => row(cells, i ? "td" : "th")).join("")}</tbody></table>`;
 };
 
-const LIST = /^\s*(?:[-*+]|(\d+)\.)\s+(?:\[[ x]\]\s*)?/i;
+export const LIST_MARK = /^\s*(?:[-*+]|(\d+)\.)\s+(?:\[[ x]\]\s*)?/i;
 
 const block = (text: string): string => {
   const lines = text.split("\n");
   if (/^\s*</.test(text)) return text;
   if (lines.every((line) => /^\s*\|.*\|\s*$/.test(line))) return table(lines);
-  if (lines.every((line) => LIST.test(line))) {
-    const tag = LIST.exec(lines[0])?.[1] ? "ol" : "ul";
-    return `<${tag}>${lines.map((line) => `<li>${inline(line.replace(LIST, ""))}</li>`).join("")}</${tag}>`;
+  if (lines.every((line) => LIST_MARK.test(line))) {
+    const tag = LIST_MARK.exec(lines[0])?.[1] ? "ol" : "ul";
+    return `<${tag}>${lines.map((line) => `<li>${inlineHtml(line.replace(LIST_MARK, ""))}</li>`).join("")}</${tag}>`;
   }
-  return `<p>${lines.map((line) => inline(line.replace(/^>\s?/, "").trim())).join("<br>")}</p>`;
+  return `<p>${lines.map((line) => inlineHtml(line.replace(/^>\s?/, "").trim())).join("<br>")}</p>`;
 };
 
 /** 제목·표·목록이 앞뒤 글과 붙어 있어도 덩이로 나눈다 */
-const kindOf = (line: string) => (/^\s*\|.*\|\s*$/.test(line) ? "table" : LIST.test(line) ? "list" : "text");
-const blocks = (markdown: string): string[] => {
+const kindOf = (line: string) => (/^\s*\|.*\|\s*$/.test(line) ? "table" : LIST_MARK.test(line) ? "list" : "text");
+export const markdownBlocks = (markdown: string): string[] => {
   const out: string[] = [];
   let open: string[] = [];
   const flush = () => {
@@ -75,7 +76,7 @@ export const siteOfMarkdown = (markdown: string, words: TSiteWords): string => {
   if (!markdown.trim()) return newSite(words);
   const sections: { cover: boolean; parts: string[] }[] = [];
   const last = () => sections[sections.length - 1];
-  for (const text of blocks(markdown)) {
+  for (const text of markdownBlocks(markdown)) {
     const heading = /^(#{1,6})\s+(.*)$/.exec(text);
     if (!heading) {
       if (!last()) sections.push({ cover: false, parts: [] });
@@ -87,7 +88,7 @@ export const siteOfMarkdown = (markdown: string, words: TSiteWords): string => {
     const cover = heading[1].length === 1 && !sections.length;
     if (heading[1].length <= 2 || !last()) sections.push({ cover, parts: [] });
     const tag = cover ? "h1" : heading[1].length <= 2 ? "h2" : "h3";
-    last().parts.push(`<${tag}>${inline(heading[2])}</${tag}>`);
+    last().parts.push(`<${tag}>${inlineHtml(heading[2])}</${tag}>`);
   }
   const body = sections
     .filter(({ parts }) => parts.length)
