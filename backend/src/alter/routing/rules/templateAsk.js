@@ -12,4 +12,4 @@ const USES_TEMPLATE_RE = /템플릿\s*(으로|로|대로|에|(을|를)?\s*(써|�
 export const usesSavedTemplate = (text) => USES_TEMPLATE_RE.test(String(text || ""));
 
 /** Alter가 하지 않는 템플릿 일: 템플릿으로 저장하기·지우기. */
-export const KEEPS_TEMPLATE_RE = /템플릿\S*\s*(을|를)?\s*(삭제|지워|지우|없애)|템플릿으로\s*(저장|등록)/;
+export const KEEPS_TEMPLATE_RE = /템플릿\S*\s*(을|를)?\s*(삭제|지워|지우|없애)|템플릿(으로|에)\s*(저장|등록)/;

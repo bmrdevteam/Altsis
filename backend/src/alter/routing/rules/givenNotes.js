@@ -4,6 +4,7 @@
  * 수업 평가 입력 현황부터 읽고 세특 글 없이 끝났다. 메모라고 말했고, 부탁하는 문장을 뺀 조각이 둘 이상 남을 때만 맞다.
  */
 import { givesMaterial } from "../../core/givenItems.js";
+import { asksForWork } from "./asksForWork.js";
 
 const NOTE_WORD_RE = /메모|관찰|특징|observ|notes?\b/i;
 const WRITE_ASK_RE = /초안|작성|(?:써|쓰|적어)\s*(?:줘|주|달)|\b(?:write|draft)\b/i;
@@ -20,3 +21,16 @@ const notePieces = (message) =>
 /** @param {string} message 사용자의 이번 말 */
 export const givesNotes = (message) =>
   givesMaterial(message) || (NOTE_WORD_RE.test(String(message || "")) && WRITE_ASK_RE.test(String(message || "")) && notePieces(message).length >= 2);
+
+const INLINE_LINES = 3;
+const INLINE_CHARS = 80;
+
+/**
+ * 일할 자료를 이번 말에 여러 줄로 붙여 준 말인가(점수표, 학생 글, 문항). 「채점해 줘」·「결과 정리해 줘」라도 바탕은 붙여 준 자료라,
+ * 학교 활동을 먼저 찾거나(없는 활동 이름을 물음) 계획 카드로 한 번 더 물을 까닭이 없다(2026-12-26 teacher 측정 tc-item-analysis·tc-grade-essays).
+ * 시킬 일을 줄마다 적은 말(「1) 활동 만들고 2) 공지 올려 줘」)은 자료가 아니므로 시키는 줄은 세지 않는다.
+ */
+export const givesInline = (message) => {
+  const lines = String(message || "").split("\n").map((line) => line.trim()).filter((line) => line && !asksForWork(line) && !WRITE_ASK_RE.test(line));
+  return lines.length >= INLINE_LINES && lines.join("").length >= INLINE_CHARS;
+};

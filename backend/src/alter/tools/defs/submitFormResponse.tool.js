@@ -11,6 +11,7 @@
 import { openTitle, sayJoin, say, sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { canModifyForm } from "../../../services/altForms.js";
+import { openCardOf } from "../../core/openCard.js";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -19,7 +20,8 @@ import { respondPath } from "../lib/formFinder.js";
 import { buildFormalResponse, isFormalForm } from "../lib/formalResponse.js";
 import { formalFacts, formalSheet, rulesFor } from "../lib/formalSheet.js";
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
-import { closedReason, isWeekdayForm, needsScreen, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
+import { settlePeople } from "../lib/formalSaid.js";
+import { closedReason, isWeekdayForm, lastApprovalLine, needsScreen, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
 import { unsaidNumbers } from "../lib/templateDoc.js";
 import { readSheetRow } from "../lib/savedRead.js";
 
@@ -40,7 +42,7 @@ const input = z
       .max(50)
       .optional(),
     document: z
-      .array(z.object({ slot: z.string().trim().min(1).max(120), value: z.string().min(1).max(12000), field: z.string().trim().max(120).optional() }).strict())
+      .array(z.object({ slot: z.string().trim().min(1).max(120), value: z.string().max(12000), field: z.string().trim().max(120).optional() }).strict())
       .max(60)
       .optional()
       .describe("기안문 자리별 값. slot은 자리 번호나 이름"),
@@ -68,13 +70,26 @@ const screenLink = (hit) => ({
   continues: true,
 });
 
-const proposeFormal = async (ctx, data, hit, lead) => {
+/** 고치는 중인 카드가 이 도구의 카드면 그 입력(이미 사용자에게 보인 결재자가 들어 있다). */
+const shownInput = (ctx) => openCardOf(ctx)?.items.find((one) => one.toolName === "submit_form_response")?.input || null;
+
+const proposeFormal = async (ctx, given, hit, lead) => {
   if (needsScreen(hit.form)) {
     return { read: true, summary: `${lead}: 답에 따라 칸이 바뀌거나 회차를 고르는 활동이라 응답 화면에서 채웁니다. 바로가기를 주세요.`, links: [screenLink(hit)] };
   }
   const prior = await priorResponse(ctx, hit.form);
   if (prior.kind === "done") return fail(`${lead}: 이미 응답을 냈고 이 활동은 다시 내기(재제출)를 받지 않습니다.`);
   const facts = await formalFacts(ctx, hit);
+  // 모르는 자리를 빈 글로 넘기는 것은 비워 두겠다는 뜻이다(다시 부르게 하면 호출만 는다).
+  const wanted = { ...given, document: given.document?.filter((one) => one.value.trim()), answers: given.answers?.filter((one) => one.answer.trim()) };
+  const settled = settlePeople(hit.form, wanted, {
+    said: [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard].filter(Boolean).join("\n"),
+    candidates: facts.candidates.approval,
+    last: await lastApprovalLine(ctx, hit.form),
+    before: shownInput(ctx),
+  });
+  if (settled.error) return fail(`${lead}: ${settled.error}`);
+  const { data } = settled;
   if (!data.document?.length && !data.answers?.length) {
     const guide = await formalSheet(ctx, hit, facts);
     return { read: true, summary: `${lead}: 양식의 자리입니다. 값을 넣어 submit_form_response를 다시 부르면 코드가 양식에 채워 확인 카드로 냅니다.\n${guide}`, links: [screenLink(hit)] };
@@ -90,6 +105,7 @@ const proposeFormal = async (ctx, data, hit, lead) => {
     say(built.draft ? "say.note.formalDraft" : built.line.length ? "say.note.formalSubmit" : "say.note.responseSeen").text,
     prior.kind === "replace" && !built.draft ? say("say.note.responseReplace").text : "",
     built.left.length ? say("say.note.formalLeft", { list: built.left.slice(0, 12).join(", ") }).text : "",
+    built.dropped.length ? say("say.note.formalDropped", { list: built.dropped.join(", ") }).text : "",
     unsaid.length ? say("say.note.formalNumbers", { list: unsaid.slice(0, 10).join(", ") }).text : "",
     built.manual.length ? say("say.note.formalManual", { list: built.manual.join(", ") }).text : "",
   ].filter(Boolean);

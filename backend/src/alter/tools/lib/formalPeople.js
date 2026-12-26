@@ -8,18 +8,21 @@ import { findPerson } from "../../../services/formResponsePeople.js";
 import { getApprovalLineSteps, getCirculationConfig } from "../../../utils/approvalLine.js";
 
 const squash = (text) => String(text || "").replace(/[\s「」]/g, "");
-const nameOf = (one) => String(one?.userName || one?.userId || "").trim();
+export const nameOf = (one) => String(one?.userName || one?.userId || "").trim();
 const approverOf = (one) => ({ user: one.user, userId: String(one.userId), userName: nameOf(one) });
 const groupsOf = (form, kind) => (form.approvalGroups || []).filter((group) => (group.kind === "both" || group.kind === kind) && group.members?.length);
-const findGroup = (form, kind, name) => groupsOf(form, kind).find((group) => squash(group.title) === squash(name));
+export const findGroup = (form, kind, name) => groupsOf(form, kind).find((group) => squash(group.title) === squash(name));
 
 /** 단계 이름으로 단계 찾기: 번호, 이름, 「교감/연구소장」의 한쪽. */
-const stepAt = (picks, said) => {
+export const stepAt = (picks, said) => {
   const want = squash(said);
   const no = /^\d+$/.test(want) ? Number(want) : 0;
   if (no) return picks[no - 1];
   return picks.find((step) => squash(step.label) === want) || picks.find((step) => String(step.label).split(/[·/,]/).map(squash).includes(want));
 };
+
+/** 사용자가 정하는 결재 단계. */
+export const pickSteps = (field) => getApprovalLineSteps(field).filter((step) => step.mode === "pick");
 
 /** 결재선 줄: 「부장 이바다 → 교장 박교장(고정)」. */
 export const lineText = (steps) => steps.map((step) => `${step.label} ${nameOf(step.approver) || "(미지정)"}`).join(" → ");
@@ -35,11 +38,15 @@ export const approvalValue = (form, field, { approvers = [], group = "" }, candi
   if (group) {
     const hit = findGroup(form, "approver", group);
     if (!hit) return { error: `없는 결재선 묶음입니다: 「${group}」. 있는 묶음: ${groupsOf(form, "approver").map((one) => `「${one.title}」`).join(", ") || "없음"}` };
-    const people = hit.members.map((member) => ({ label: member.label, approver: findPerson(candidates, member.user) }));
+    // 묶음을 쓰면서 한 자리만 다른 사람으로 말했으면 그 자리만 바꾼다.
+    const changed = new Map(approvers.map((one) => [one.step ? stepAt(hit.members, one.step) : null, one.person]));
+    const people = hit.members.map((member) => ({ label: member.label, approver: findPerson(candidates, changed.get(member) || member.user) }));
     const lost = hit.members.filter((_, i) => !people[i].approver).map((member) => nameOf(member.user));
     if (lost.length) return { error: `묶음 「${hit.title}」의 ${lost.join(", ")}님은 지금 결재 후보가 아닙니다. 다른 사람을 물으세요.` };
     const steps = people.map((one, order) => ({ order, label: one.label || `${order + 1}차 승인`, mode: "pick", approver: one.approver, status: "waiting" }));
-    return { value: wrap(steps, "group"), steps, missing: [] };
+    // 묶음은 양식의 결재선을 통째로 대신한다(화면과 같다). 양식에 고정된 결재자가 빠지면 카드에 알린다.
+    const dropped = getApprovalLineSteps(field).filter((step) => step.mode === "fixed" && !steps.some((one) => String(one.approver?.userId) === String(step.approver?.userId)));
+    return { value: wrap(steps, "group"), steps, missing: [], dropped };
   }
   const line = getApprovalLineSteps(field);
   const picks = line.filter((step) => step.mode === "pick");

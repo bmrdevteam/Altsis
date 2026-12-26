@@ -74,6 +74,30 @@ export const givenYearsNote = (request, now = new Date(), zone = undefined) => {
 };
 
 /**
+ * 턴 앞 한 줄: 사용자가 적은 날짜와 요일이 서로 맞지 않으면 실제 요일을 알려 준다. 문서의 요일은 저장 전에 코드가 고치지만(koDates.js
+ * fixWrongWeekdays) 고쳤다는 말이 없어, 날짜를 잘못 적은 것인지 요일을 잘못 적은 것인지 사용자가 몰랐다
+ * (2026-12-26 teacher 측정 tc-draft-mismatch, #2847 시험). 해가 없으면 앞뒤 한 해까지 보아 맞는 해가 없을 때만 어긋난 것이다. 없으면 "".
+ */
+export const wrongWeekdayNote = (request, now = new Date(), zone = undefined) => {
+  const today = kstToday(now, zone);
+  const base = new Date(today).getUTCFullYear();
+  const text = String(request || "");
+  const found = new Map();
+  for (const { re, parts } of WITH_DAY) {
+    for (const m of text.matchAll(re)) {
+      const p = parts(m);
+      if (!p.year && yearBefore(text, m.index)) continue;
+      const days = (p.year ? [p.year] : [base, base + 1, base - 1]).map((year) => resolveDate({ ...p, year }, today));
+      const real = p.year ? days[0] : resolveDate(p, today);
+      if (real == null || days.some((t) => t != null && koWeekday(t) === m[6])) continue;
+      found.set(m[0].trim(), `「${m[0].trim()}」의 ${p.month}월 ${p.day}일은 ${koWeekday(real)}요일`);
+    }
+  }
+  if (!found.size) return "";
+  return `요청에 적힌 날짜와 요일이 맞지 않습니다: ${[...found.values()].slice(0, 4).join(", ")}. 날짜를 기준으로 요일을 바로잡아 쓰고, 어느 날짜를 어떻게 고쳤는지와 날짜가 맞는지 확인해 달라는 말을 답에 꼭 적으세요.`;
+};
+
+/**
  * 사용자가 해 없이 준 날짜를 초안이 다른 해로 적었으면 가까운 해로 고친다. 12월 회의 메모의 「졸업식 1/30」을
  * 모델이 「2026년 1월 30일(금)」로 적었다(2026-12-16 기준선 8회차, 같은 문서의 1/10·1/15는 2027년). 요일은 이 뒤에
  * 요일 맞추기(groundWeekdays)가 고친다. 사용자가 해를 적은 날짜는 건드리지 않는다.
