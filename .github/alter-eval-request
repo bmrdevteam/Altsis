@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 업무 13차 (2026-12-26T14:04:49Z)
+/alter-eval only=tc-new-bundle,tc-record-thin,tc-test-rubric,tc-doc-minutes,tf-compare,tc-lesson-facts
+# #3019 뒤 흠 있던 문제 (기본 모델) (2026-12-26T14:44:58Z)
