@@ -46,6 +46,8 @@ describe("write_document 고치기", () => {
     expect(second.draft.kind).toBe("document");
     expect(second.summary).toContain("앞 문서와 다른 곳");
     expect(second.summary).not.toContain("한 번 더 부르세요");
+    expect(second.summary).not.toContain("오타나 틀린 값"); // 제 오타를 고쳐 다시 내라는 말도 한 턴에 한 번
+    expect(first.summary).toContain("오타나 틀린 값");
     expect(ctx.turnFacts.docEdit.changes.length).toBe(4);
   });
 
