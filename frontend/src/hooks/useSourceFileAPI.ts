@@ -15,6 +15,8 @@ const readFile = async (location: string): Promise<ArrayBuffer> => {
 const api = {
   /** 파일이 원본인 글의 원본. 글을 읽을 수 있는 사람만 받는다. */
   RPostSource: (postId: string) => readFile(`posts/${postId}/source`),
+  /** 공유 링크로 여는 홈페이지. 로그인 없이 받는다. */
+  RSharedSite: (token: string) => readFile(`posts/public/${encodeURIComponent(token)}`),
   /** 활동 양식에 붙은 파일(시작 템플릿·에디터로 낸 답) */
   RFormFile: (key: string) => readFile(`files/document/body?key=${encodeURIComponent(key)}`),
 };

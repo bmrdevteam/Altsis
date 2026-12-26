@@ -303,7 +303,42 @@
   border-radius: 0;
   background-color: var(--background-color);
   overflow: hidden;
+}
 
+.editorFill {
+  display: flex;
+  flex-direction: column;
+}
+
+// 휴대폰에서는 도구 줄을 한 줄로 두고 옆으로 민다. 여는 창은 줄 밖으로 나와야 해서 화면에 붙인다.
+@media (max-width: 800px) {
+  .editorFill .toolbar {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    padding: 4px 8px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+
+    .toolbarLeading,
+    .toolbarRight,
+    .toolbarButtons {
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+    }
+
+    [data-editor-popup] {
+      position: fixed;
+      top: auto;
+      left: 8px;
+      margin-top: 40px;
+      transform: none;
+    }
+  }
+}
+
+.editorFullscreen,
+.editorFill {
   // 문서 줄과 서식 줄은 제자리에 두고 본문만 스크롤한다.
   .tiptapContent,
   .splitView {

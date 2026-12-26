@@ -33,8 +33,6 @@ jest.mock("hooks/useSourceFileAPI", () => {
   const api = { RPostSource: async () => new ArrayBuffer(1) };
   return { __esModule: true, default: () => api };
 });
-let mockWide = true;
-jest.mock("../altBoard/recordSheet/useWideScreen", () => ({ useWideScreen: () => mockWide }));
 jest.mock("components/markdown", () => ({
   MarkdownEditor: ({ value, onChange }: any) => <textarea aria-label="글" value={value} onChange={(e) => onChange(e.target.value)} />,
 }));
@@ -73,7 +71,6 @@ const EXTRA = { fileName: "안내.pdf", fileSize: 1, key: "a/posts/x.pdf", mimeT
 
 beforeEach(() => {
   mockPost = null;
-  mockWide = true;
   mockCreate.mockReset().mockResolvedValue({ post: { _id: "p9" } });
   mockUpdate.mockReset().mockResolvedValue({ post: { revision: 1 } });
   mockUpload.mockReset().mockResolvedValue({ ...SAVED, key: "a/posts/new.xlsx" });
@@ -171,10 +168,9 @@ test("고친 시트와 홈페이지를 오가도 쓰던 것이 남는다", async
   expect(screen.getByText("홈페이지 고치기")).toBeInTheDocument();
 });
 
-test("휴대폰에서는 거기서 고칠 수 있는 모드만 고르고, 홈페이지로 새 글을 쓴다", async () => {
-  mockWide = false;
+test("네 모드를 고르고, 홈페이지로 새 글을 쓴다", async () => {
   await open();
-  expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["문서", "홈페이지"]);
+  expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["문서", "시트", "발표", "홈페이지"]);
   await click("tab", "홈페이지");
   type("제목", "우리 반");
   fireEvent.click(screen.getByText("홈페이지 고치기"));

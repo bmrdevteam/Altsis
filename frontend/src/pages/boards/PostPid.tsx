@@ -40,6 +40,7 @@ import { printSite } from "components/sitePage/SiteView";
 import SourceFile from "components/editorModes/SourceFile";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
 import ConvertPopup from "./postMode/ConvertPopup";
+import SharePopup from "./postMode/SharePopup";
 import type { TDocStart } from "./postMode/docStart";
 import useSourceDownload, { downloadLabel } from "./postMode/useSourceDownload";
 import { isSchoolManager } from "utils/schoolManager";
@@ -50,7 +51,6 @@ import UserListPopup from "./popup/UserListPopup";
 import SurveyViewPopup from "./survey/SurveyViewPopup";
 import surveyStyle from "./survey/survey.module.scss";
 import splitStyle from "./altBoard/docsSplit.module.scss";
-import { useWideScreen } from "./altBoard/recordSheet/useWideScreen";
 import DocsMenu, { TDocsMenuItem } from "./altBoard/DocsMenu";
 import {
   formatDate as formatDateOnly,
@@ -99,7 +99,7 @@ const PostPid = ({
   const params = useParams<{ boardId: string; postId: string }>();
   const boardId = boardIdProp ?? params.boardId;
   const postId = postIdProp ?? params.postId;
-  const { currentUser, currentSchool } = useAuth();
+  const { currentUser, currentSchool, currentRegistration } = useAuth();
   const { PostAPI, CommentAPI, SurveyResponseAPI, BoardAPI } = useAPIv2();
 
   const [post, setPost] = useState<TPost | null>(null);
@@ -107,7 +107,7 @@ const PostPid = ({
   const [isLoading, setIsLoading] = useState(true);
   const [showReadersPopup, setShowReadersPopup] = useState(false);
   const [converting, setConverting] = useState(false);
-  const wide = useWideScreen();
+  const [sharing, setSharing] = useState(false);
 
   const goDocsList = () => {
     if (onBack) {
@@ -545,6 +545,9 @@ const PostPid = ({
       onSelect: () => (source ? downloadSource(post) : downloadMarkdown()),
     },
   ];
+  if (source?.mode === "site" && !post.isDraft && canEdit && (isManager || currentRegistration?.role === "teacher")) {
+    moreItems.unshift({ label: tEditor("share.title"), icon: "link", onSelect: () => setSharing(true) });
+  }
   if (canEdit && onDuplicate && postId) {
     moreItems.push({
       label: t("postView.duplicate"),
@@ -552,8 +555,7 @@ const PostPid = ({
       onSelect: () => onDuplicate(postId),
     });
   }
-  // 시트·발표는 넓은 화면에서만 고친다
-  if (onStartNew && wide) moreItems.push({ label: tEditor("mode.convert"), icon: "convert", onSelect: () => setConverting(true) });
+  if (onStartNew) moreItems.push({ label: tEditor("mode.convert"), icon: "convert", onSelect: () => setConverting(true) });
   if (canEdit && onSaveTemplate) {
     moreItems.push({
       label: t("activity.saveAsTemplate"),
@@ -1157,6 +1159,7 @@ const PostPid = ({
       </div>
       </div>
 
+      {sharing && <SharePopup postId={post._id} onClose={() => setSharing(false)} />}
       {converting && onStartNew && (
         <ConvertPopup
           post={post}
