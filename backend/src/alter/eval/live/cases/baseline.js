@@ -105,6 +105,7 @@ export const FAMILIES = {
   // 새 도구 시나리오(cases/newTools.js)
   "new-course": "새 수업 개설",
   "ai-library": "학교 공식 AI 자료",
+  materials: "자료 찾아 읽기",
   "school-ai": "학교 AI 설정",
   "admin-tools": "관리자 도구(기록 양식·권한 예외·링크·리마인더)",
   // 재검증 회귀(cases/regress.js)

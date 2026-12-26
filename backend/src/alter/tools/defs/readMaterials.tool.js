@@ -8,7 +8,6 @@
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { idText, MY_SPACE } from "../../../services/drive/access.js";
-import { DriveError } from "../../../services/drive/limits.js";
 import { readFolder, readItem, searchItems } from "../../../services/drive/read.js";
 import { readText, TEXT_EXTENSIONS } from "../../../services/drive/text.js";
 import { driveFeaturesOf } from "../../../services/drive/usable.js";
@@ -20,6 +19,8 @@ import { notInEvent } from "../lib/chatOnly.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { materialPath, pageLink } from "../lib/screenPaths.js";
 
+/** 자료를 읽는 네 함수. 측정은 가상 자료로 바꿔 넣는다(eval/live/worlds/materials.js). */
+const READS = { readFolder, readItem, searchItems, readText };
 const LIMITS = Object.freeze({ rows: 40, chars: 12000 });
 
 const WHY_NOT = {
@@ -45,7 +46,7 @@ const brief = (item, place, zone) => ({
 const listed = (items, more) => ({ items: items.slice(0, LIMITS.rows), ...(more || items.length > LIMITS.rows ? { more: "앞의 일부만 담았습니다. 이름을 더 적어 찾으면 좁혀집니다." } : {}) });
 
 const search = async (drive, query, ctx, zone) => {
-  const { items, more } = await searchItems(drive, { q: query, school: idText(ctx.school || ctx.season?.school), season: idText(ctx.season) });
+  const { items, more } = await drive.reads.searchItems(drive, { q: query, school: idText(ctx.school || ctx.season?.school), season: idText(ctx.season) });
   const asked = query.slice(0, 60);
   if (!items.length) return stop(`자료에서 「${asked}」의 이름이나 내용을 찾지 못했습니다. 짧은 낱말로 한 번 더 찾아 보고, 없으면 없다고 알리세요.`);
   return {
@@ -55,7 +56,7 @@ const search = async (drive, query, ctx, zone) => {
 };
 
 const folder = async (drive, space, parent, zone) => {
-  const { space: at, path, items, nextCursor } = await readFolder(drive, { space, parent });
+  const { space: at, path, items, nextCursor } = await drive.reads.readFolder(drive, { space, parent });
   const place = placeOf(at.id, at.name, path);
   return {
     summary: readLine(`${place}: ${items.length}개`, "read.materialsFolder", { place, n: items.length }),
@@ -64,9 +65,9 @@ const folder = async (drive, space, parent, zone) => {
 };
 
 const open = async (drive, id, zone) => {
-  const { item, space, path } = await readItem(drive, id);
+  const { item, space, path } = await drive.reads.readItem(drive, id);
   if (item.kind === "folder") return folder(drive, item.space, item.id, zone);
-  const { text, cut } = await readText(drive, id);
+  const { text, cut } = await drive.reads.readText(drive, id);
   const short = cut || text.length > LIMITS.chars;
   return {
     summary: readLine(`자료 「${item.name}」${short ? " (앞부분만)" : ""}`, short ? "read.materialCut" : "read.material", { name: item.name }),
@@ -103,13 +104,13 @@ export default defineTool({
   async handler(ctx, { query, id } = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return { ...gate.error, items: [] };
-    const drive = { academyId: ctx.academyId, user: ctx.user, features: driveFeaturesOf(ctx.academy) };
+    const drive = { academyId: ctx.academyId, user: ctx.user, features: driveFeaturesOf(ctx.academy), reads: ctx.deps?.driveReads || READS };
     const zone = zoneOf(ctx);
     try {
       if (id) return await open(drive, id, zone);
       return query ? await search(drive, query, ctx, zone) : await folder(drive, MY_SPACE, null, zone);
     } catch (err) {
-      if (err instanceof DriveError && WHY_NOT[err.code]) return stop(WHY_NOT[err.code]);
+      if (WHY_NOT[err?.code]) return stop(WHY_NOT[err.code]);
       logger.error(`alter read_materials: ${err?.message}`);
       return stop("자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
     }
