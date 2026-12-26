@@ -78,6 +78,9 @@ const SETUP_OFFER = {
   text: "있는 활동을 점수·루브릭으로 채점하는 평가 활동으로 바꾸거나(set_grading), 평가 활동을 새로 만들 수 있습니다(create_activity).",
 };
 
+// 2026-12-26 teacher 측정 tc-test-pair: 이 대화에서 만든 평가지의 정답표·채점 주의사항을 써 달라는데 채점할 활동을 되물었다.
+const NOT_GRADING =
+  " 사용자가 학생 응답의 채점이 아니라 이 대화에서 만든 평가지의 정답표·배점표·채점 기준·채점 주의사항 같은 글을 부탁했으면 활동을 찾거나 되묻지 말고 앞 문서의 내용으로 그 글을 바로 쓰세요.";
 const gradableList = (gradable) =>
   gradable.slice(0, 6).map((pair) => `「${pair.board?.name || "보드"}/${pair.form?.title}」`).join(", ");
 
@@ -96,7 +99,7 @@ const pickAssessment = async (ctx, activity) => {
   const { visible } = await loadReadablePairs(ctx);
   const gradable = visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
   if (gradable.length === 1) return { pair: gradable[0] };
-  if (!gradable.length) return { error: NO_GRADABLE, offer: SETUP_OFFER };
+  if (!gradable.length) return { error: `${NO_GRADABLE}${NOT_GRADING}`, offer: SETUP_OFFER };
   // 「수행평가 채점 도와줘」처럼 학교 수업 평가 항목을 말했으면 보드 활동 목록은 답이 아니다. 이 목록에서 고르라고 되물어
   // 수업 평가 현황(빈 학생)을 놓쳤다(2026-12-12 재측정 eval-grade-help).
   const terms = evaluationNamesIn(ctx.userMessage ?? ctx.message ?? "", ctx.season);
@@ -105,7 +108,7 @@ const pickAssessment = async (ctx, activity) => {
       error: `사용자가 말한 ${terms.map((name) => `「${name}」`).join("·")}는 이 학교 수업 평가 항목입니다. 보드 평가 활동을 고르라고 되묻지 말고, get_course_evaluations로 수업 평가 입력 현황(입력된 수·빈 학생)을 보고 답하세요. 보드에서 학생 답을 채점할 수 있는 평가 활동 ${gradable.length}개(${gradableList(gradable)})는 답 끝에 다음에 할 수 있는 일로 한 줄만 알리세요.`,
     };
   }
-  return { error: `채점할 수 있는 평가 활동이 ${gradable.length}개입니다: ${gradableList(gradable)}. activity에 활동 이름을 넣어 다시 부르세요.` };
+  return { error: `채점할 수 있는 평가 활동이 ${gradable.length}개입니다: ${gradableList(gradable)}. activity에 활동 이름을 넣어 다시 부르세요.${NOT_GRADING}` };
 };
 
 /** 활동·문항·응답을 고른다. */

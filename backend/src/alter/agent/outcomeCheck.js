@@ -7,6 +7,7 @@
  */
 import { dropCardTags } from "./pendingCard.js";
 import { matchDocAnswer } from "./docAnswerCheck.js";
+import { statedLength } from "../core/docLength.js";
 import { priorDocFromHistory } from "../core/draftEdit.js";
 import { priorWebAppOf } from "../core/webApp.js";
 import { plannedAfterCard, withLeftOut } from "./leftSteps.js";
@@ -88,7 +89,11 @@ export const OUTCOME_STEP = {
     const text = dropCardTags(result.text);
     const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, firstTurn: !(env.input?.history || []).some((row) => row?.role === "assistant") }) : { text };
     result.text = checked.text;
-    if (env.mode === "chat" && outcome.state === "drafted") result.text = await matchDocAnswer({ text: result.text, draft: result.draft, request: env.input?.message, prior: priorVersion(env), generate: env.reviewGenerate });
+    if (env.mode === "chat" && outcome.state === "drafted") {
+      const about = { request: env.input?.message, prior: priorVersion(env) };
+      result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, generate: env.reviewGenerate });
+      if (result.draft?.kind === "document") result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
+    }
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
     withLeftOut(result, env);
     return state;
