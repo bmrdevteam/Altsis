@@ -25,6 +25,8 @@ export const nextStepLine = (found = {}) =>
     : "";
 
 const empty = (summary) => ({ summary, courses: [], students: [] });
+/** 주어가 없는 「멘토인 수업 없음」만 받은 모델이 「제가 멘토로 맡은 수업이 없어서」라고 Alter 일처럼 답했다(2026-12-26 base62). */
+const noneMentored = () => ({ ...empty("사용자가 멘토로 맡은 수업이 이번 학기에 없습니다."), display: "멘토인 수업 없음" });
 
 /** 한 수업의 남은 입력. 교사 몫과 학생 몫(by:학생)을 나눠 센다. */
 const courseLeft = (course) => {
@@ -186,7 +188,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
   const schoolId = ctx.school?._id;
   const seasonId = String(ctx.seasonId || ctx.season?._id || "");
   const userId = ctx.user?._id;
-  if (!ctx.academyId || !schoolId || !seasonId || !userId) return empty("멘토인 수업 없음");
+  if (!ctx.academyId || !schoolId || !seasonId || !userId) return noneMentored();
   try {
     const load = ctx.loadCourseEvaluations || loadCourseEvaluations;
     const found = await load({
@@ -201,7 +203,8 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
     });
     if (!found?.courses?.length) {
       const where = readsSchoolCourses(ctx.user, schoolId) ? "내 수업과 이 학교 전체 수업 모두에" : "내가 교사인 수업에";
-      return empty(found?.courseQuery ? readLine(`그 이름의 수업이 ${where} 없습니다.`, readsSchoolCourses(ctx.user, schoolId) ? "read.evalNoCourseSchool" : "read.evalNoCourse") : "멘토인 수업 없음");
+      if (!found?.courseQuery) return noneMentored();
+      return empty(readLine(`그 이름의 수업이 ${where} 없습니다.`, readsSchoolCourses(ctx.user, schoolId) ? "read.evalNoCourseSchool" : "read.evalNoCourse"));
     }
     seen.reach = found.reach;
     const cut = found.partial === true ? { truncated: true } : {};
