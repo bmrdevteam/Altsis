@@ -22,6 +22,7 @@
 import { freeTexts } from "../../core/closedValues.js";
 import { CHANGE_VERB_RE, requestPart, writesFiling } from "../../routing/rules/intent.js";
 import { judgeSays } from "./askedJudge.js";
+import { keepStudentText, wordsFromStudentData } from "./outboundText.js";
 
 /**
  * 사용자가 이번 요청에서 저장·보내기·만들기·고치기를 직접 말했는가. 따옴표·제목·본문 값(남의 글을 붙인 곳)은 뺀다.
@@ -48,28 +49,31 @@ export const noteUntrustedRead = (turnFacts, source, { external = false } = {}) 
 /**
  * 도구가 돌려준 것을 턴에 표시한다. 도구를 부른 곳(registry.runTool)과 턴 앞 미리 읽기(agent/toolPrereads.js)가
  * 같은 이 함수를 쓴다. 표시는 도구 정의의 칸이 정한다.
- * - studentData: 학생 정보를 읽었다 → 이 턴에는 학교 밖으로 나가는 호출(웹 검색·외부 도구)을 하지 않는다.
+ * - studentData: 학생 정보를 읽었다 → 읽은 글을 모아 두고, 학교 밖으로 나가는 글(웹 검색어·외부 도구 인자)에서 그 글을 뺀다(outboundText.js).
  * - untrustedOutput·external: 남이 쓴 글을 읽었다 → 그 글만 보고 쓰기 카드를 만들지 않는다.
  */
 export const noteToolRead = (tool, ctx, result) => {
   if (!ctx?.turnFacts || result?.error) return;
-  if (tool?.studentData === true) ctx.turnFacts.studentData = true;
+  if (tool?.studentData === true) {
+    ctx.turnFacts.studentData = true;
+    keepStudentText(ctx.turnFacts, result);
+  }
   const external = tool?.external === true;
   if (!external && tool?.untrustedOutput !== true) return;
   noteUntrustedRead(ctx.turnFacts, tool?.name, { external });
 };
 
 /**
- * 학교 밖으로 나가는 호출(웹 검색·외부 도구) 앞에서 본다. 학생 정보를 읽은 턴이면 막는 도구 결과를, 아니면 null.
- * 검색어·인자에서 이름·성적을 골라 지우는 것은 빠뜨릴 수 있어서, 읽은 턴이면 아예 내보내지 않는다.
- * @param {object} ctx
- * @param {string} didNot 하지 않은 일(「웹 검색을 하지 않았습니다」)
+ * 외부 도구를 부르기 전에 본다. 인자에 이번 턴에 읽은 학생 정보가 들었으면 무엇을 빼고 다시 부를지 알리는 결과를, 아니면 null.
+ * 학생 정보를 읽었다는 것만으로는 막지 않는다: 나가는 글에 없으면 샐 것도 없다. 인자는 꼴이 있어 낱말을 골라 지우지 않고 다시 쓰게 한다.
  */
-export const studentDataOutbound = (ctx, didNot) => {
-  if (ctx?.turnFacts?.studentData !== true) return null;
+export const studentDataOutbound = (ctx, sending) => {
+  const words = [...new Set(wordsFromStudentData(ctx, sending))].slice(0, 8);
+  if (!words.length) return null;
   return {
-    summary: `이번 요청에서 학생 정보를 읽어 ${didNot}. 학생 정보가 학교 밖 서버로 나가지 않게 하려는 것입니다. 학생 정보 없이 필요한 내용만 따로 요청해 주세요.`,
+    summary: `인자에 이번에 읽은 학생 정보에서 온 말이 있어 아직 보내지 않았습니다: ${words.join(", ")}. 그 말을 빼고 사용자가 부탁한 공개 내용만으로 지금 같은 도구를 다시 부르세요. 사용자에게 다시 말해 달라고 하지 마세요.`,
     error: "STUDENT_DATA_IN_TURN",
+    readOnly: true,
   };
 };
 
