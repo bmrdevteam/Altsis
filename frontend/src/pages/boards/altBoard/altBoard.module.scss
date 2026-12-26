@@ -3444,41 +3444,8 @@
   min-height: 0;
 }
 
-/* 테이블·문서 컨텐츠와 같은 가로 기준 (builderHeader 880px 중앙 정렬 사용 안 함) */
-.sheetHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  max-width: none;
-  margin: 0 0 4px;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-.sheetHeaderTitleWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sheetHeaderTitle {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-color-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .sheetMenuWrap {
   position: relative;
-}
-
-.sheetFilterToolbar {
-  margin-bottom: 8px;
 }
 
 .sheetFilterChipRow {
@@ -3575,16 +3542,12 @@
   gap: 8px;
 }
 
-.sheetCount {
-  font-size: 12px;
-  color: var(--text-color-2);
-}
-
 .sheetTableWrap {
   overflow: auto;
   flex: 1 1 auto;
   min-height: 200px;
-  max-height: 70dvh;
+  /* 넓은 화면에서는 기록 틀이 none으로 바꿔 남은 높이를 다 쓴다 (sheetFrame.module.scss) */
+  max-height: var(--sheet-table-max-height, 70dvh);
   border: 1px solid var(--border-color);
   border-radius: 4px;
   background: var(--background-color);
@@ -5181,8 +5144,7 @@ tbody tr:hover .actionCell {
     justify-content: flex-end;
   }
 
-  .builderHeader,
-  .sheetHeader {
+  .builderHeader {
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
@@ -7180,6 +7142,11 @@ tbody tr:hover .actionCell {
   min-width: 0;
 }
 
+/* 행이 적으면 표가 줄 수만큼만 차지한다 */
+.sheetApprovalView > .sheetTableWrap {
+  flex: 0 1 auto;
+}
+
 .sheetApprovalToolbar {
   display: flex;
   flex-wrap: wrap;
@@ -8041,7 +8008,7 @@ tbody tr:hover .actionCell {
   }
 
   .rendererCardBack,
-  .sheetHeader .backBtn {
+  .backBtn.sheetBackBtn {
     display: inline-flex;
     align-items: center;
     gap: 2px;
@@ -8062,28 +8029,8 @@ tbody tr:hover .actionCell {
     }
   }
 
-  // 넓은 화면(가로로 놓일 때)에서만 제목 줄과 단추 줄의 아래를 맞춘다.
-  // 좁은 화면에서는 머리 부분이 세로로 쌓이는데, 거기에 flex-end가 걸리면
-  // 제목·뒤로가기가 통째로 오른쪽으로 밀려 왼쪽 절반이 빈다.
-  @media (min-width: 769px) {
-    .sheetHeader {
-      align-items: flex-end;
-    }
-  }
-
-  .sheetHeader .builderHeaderLeft {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-
-  .sheetHeader .backBtn {
+  .backBtn.sheetBackBtn {
     margin-top: 0;
-  }
-
-  .sheetHeaderTitle {
-    font-size: 20px;
-    font-weight: 800;
   }
 
   /* 아래에 붙는 작업 줄 */

@@ -794,12 +794,13 @@ const CoursePid = (props: Props) => {
 
   return (
     <>
-      <div className={style.section}>
+      <div className={style.section} data-fill-page="">
         {!isLoadingSyllabus && syllabusMatchesPid ? (
           <div className={"syllabus-enrollments-wrapper"}>
             <div className={"syllabus"}>
               <div
                 className={style.course_header}
+                data-fill-hide=""
                 style={courseColorStyle(syllabus.coverColor, syllabus._id)}
               >
                 <CourseCoverImage
@@ -892,7 +893,7 @@ const CoursePid = (props: Props) => {
                   </div>
                 </div>
               </div>
-              <Divider />
+              <div data-fill-hide=""><Divider /></div>
               <div style={{ marginTop: "12px" }}>
               <Tab
                 align="flex-start"

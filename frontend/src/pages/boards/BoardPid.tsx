@@ -227,10 +227,12 @@ const BoardPid = () => {
     <>
       <div
         className={`${style.section} ${bStyle.page}`}
+        // 활동 기록이 화면을 채울 때 머리를 접는 자리 (sheetFrame.module.scss)
+        data-fill-page=""
         // 새 디자인 스타일: 머리 띠·활동 편집 강조를 보드 색으로 칠할 때 씀
         style={{ "--board-color": boardColor } as CSSProperties}
       >
-        <div className={bStyle.detailHeader}>
+        <div className={bStyle.detailHeader} data-fill-hide="">
           <div className={bStyle.detailHeaderLeft}>
             <button
               className={bStyle.iconBtn}

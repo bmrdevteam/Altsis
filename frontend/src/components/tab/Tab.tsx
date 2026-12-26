@@ -179,6 +179,7 @@ const Tab = (props: {
         className={`${style.tab_menu_container} ${
           hasHeaderStart ? style.tab_menu_container_with_start : ""
         }`}
+        data-fill-hide=""
       >
         {hasHeaderStart && (
           <div className={style.tab_header_start}>{props.headerStart}</div>
