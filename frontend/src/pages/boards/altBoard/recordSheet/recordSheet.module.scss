@@ -1,0 +1,193 @@
+/* 활동 기록의 시트(표를 스프레드시트처럼 고치는 보기)와 옆의 응답 칸 */
+.split {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.sheet {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border-color);
+  box-sizing: border-box;
+  color: var(--text-color-1);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.iconBtn,
+.textBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-color-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--primary-color) 12%, var(--background-color));
+  }
+}
+
+.iconBtn {
+  width: 30px;
+  padding: 0;
+}
+
+.textBtn {
+  padding: 0 10px;
+}
+
+.address {
+  flex-shrink: 0;
+  max-width: 140px;
+  margin-left: 6px;
+  padding: 0 10px;
+  overflow: hidden;
+  border-left: 1px solid var(--border-color);
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.content {
+  flex: 1 1 80px;
+  min-width: 40px;
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 13px;
+  text-overflow: ellipsis;
+
+  &:focus-visible:not(:read-only) {
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--primary-color);
+  }
+}
+
+.stats {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  padding: 0 8px;
+  color: var(--text-color-2);
+  font-size: 12px;
+}
+
+.status {
+  flex-shrink: 0;
+  padding: 0 6px;
+  color: var(--text-color-2);
+  font-size: 12px;
+}
+
+.warn {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 999px;
+  background: var(--status-error-bg);
+  color: var(--status-error);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.grid {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.host {
+  position: absolute;
+  z-index: 0; // 엔진 안의 높은 z-index가 밖으로 새지 않게 한다
+  inset: 0;
+}
+
+/* 엔진이 늘 희게 그리는 왼쪽 위 모서리를 열 머리 색으로 덮는다. 누르면 그대로 모두 고르기가 된다. */
+.corner {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 45px;
+  height: 33px;
+  background: color-mix(in srgb, var(--accent-1) 6%, var(--background-color));
+  pointer-events: none;
+}
+
+.loading {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--background-color);
+  color: var(--text-color-2);
+  font-size: 13px;
+}
+
+.panel {
+  position: relative;
+  flex: 0 0 380px;
+  min-width: 0;
+  padding: 10px 16px 24px;
+  border-left: 1px solid var(--border-color);
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.panelActions {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+}
+
+@media (max-width: 1100px) {
+  .panel {
+    flex-basis: 320px;
+  }
+
+  .stats {
+    display: none;
+  }
+}

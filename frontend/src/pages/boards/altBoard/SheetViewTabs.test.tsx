@@ -13,7 +13,7 @@ describe("기록의 보기 전환", () => {
       <SheetViewTabs modes={["table", "doc", "approval"]} value="doc" onChange={onChange} />
     );
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "표",
+      "시트",
       "문서",
       "결재",
     ]);
