@@ -93,6 +93,21 @@
   height: 100%;
 }
 
+/* 창 제목 줄의 Alter 단추 */
+.alter {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+  }
+}
+
 /* 창 제목 줄의 「완료」: 32px 단추가 제목 줄을 키우지 않고 닫기(24px)와 가운데가 맞게 한다 */
 .done {
   flex: none;
