@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-doc-append,tc-test-partial
-# 문서 덧붙이기·부분 점수 (#2989 뒤) (2026-12-26T12:22:47Z)
+/alter-eval set=skill only=sk-syl-table
+# 강의계획서 비교표 (#2989 뒤) (2026-12-26T12:27:32Z)
