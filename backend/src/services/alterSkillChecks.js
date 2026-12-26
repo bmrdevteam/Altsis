@@ -11,6 +11,7 @@
  */
 import { askLineFor, reviewDraft, reviewTarget } from "../alter/agent/reviewDraft.js";
 import { calendarLines, issueDateLabel } from "../alter/core/koDates.js";
+import { weekendNote } from "../alter/core/weekendFacts.js";
 import { polishDraft } from "../alter/agent/outputCheck.js";
 import { lengthLine, lengthMiss } from "../alter/core/docLength.js";
 import { docFindings } from "./alterDocFindings.js";
@@ -91,6 +92,9 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
   const draft = reviewed.draft === first ? first : polish(reviewed.draft);
   const left = wrongIn(draft, { now, zone, request: env.message });
   const said = askLine && !String(result.text || "").includes(askLine) ? `${String(result.text || "").trim()}\n\n${askLine}`.trim() : result.text;
-  const text = left.length ? `${String(said || "").trim()}\n\n확인할 것: ${left.join("; ")}` : said;
+  // 주말 날짜는 에이전트의 write_document와 같이 짚는다(토요일 방학식을 말없이 옮긴 회의록, 2026-12-26 스킬 4~5차 sk-doc-minutes).
+  const weekend = draft.kind === "document" ? weekendNote({ message: env.message, texts: [draft.content], now, zone }) : "";
+  const checked = [left.length ? `확인할 것: ${left.join("; ")}` : "", weekend].filter(Boolean);
+  const text = checked.length ? [String(said || "").trim(), ...checked].join("\n\n") : said;
   return { ...result, text, draft, ...(usage ? { tokenUsage: mergeTokenUsage(result.tokenUsage || null, usage) } : {}) };
 };

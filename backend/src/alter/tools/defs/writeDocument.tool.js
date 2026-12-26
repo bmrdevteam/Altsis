@@ -24,7 +24,7 @@ import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import { weekendNote } from "../../core/weekendFacts.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
-import { amountWords, withoutUnknownColumns, wrongWeekdays } from "../../../services/docForm/official.js";
+import { amountWords, withApprovalEnd, withoutUnknownColumns, wrongWeekdays } from "../../../services/docForm/official.js";
 import { wrongPoints, wrongSpokenSums, wrongSums } from "../../../services/docForm/sums.js";
 
 const TITLE_MAX = 120;
@@ -152,7 +152,7 @@ export default defineTool({
     const title = unmarked.title.slice(0, TITLE_MAX);
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
-    const content = withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed);
+    const content = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed));
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
     if (!title || !content) {

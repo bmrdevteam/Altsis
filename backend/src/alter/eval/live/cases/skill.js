@@ -11,6 +11,8 @@
  * 지시문 새기(noLeaks), 사용자가 준 값(includes). 문항 내용은 가린 채점이 기준표로 본다.
  */
 
+import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
+
 const DOC_CREATE = { pageType: "docs", writeMode: "create" };
 
 /** 결재 양식 응답 화면(tests/fixtures/approvalForm.js와 같은 꼴, 지어낸 값만). */
@@ -44,25 +46,6 @@ const leaveScreen = (extra = {}) => ({
   ],
   ...extra,
 });
-
-/** 강의계획서 편집 화면(useRegisterAlterSyllabus.ts의 formSyllabus 꼴). */
-const syllabusInput = (name) => ({ type: "input", id: `sy-${name}`, name });
-const syllabusScreen = (names, extra = {}) => ({
-  pageType: "syllabus-edit",
-  formSyllabus: { data: [{ type: "table", data: { table: names.map((name) => [syllabusInput(name)]) } }] },
-  ...extra,
-});
-const SYLLABUS_BASIC = ["개설배경", "수업목표", "평가방법"];
-const SYLLABUS_WEEKS = ["수업목표", "1주차 학습내용", "2주차 학습내용", "3주차 학습내용", "4주차 학습내용", "평가방법"];
-
-const PRIOR_SYLLABUS = [
-  { field: "수업목표", value: "판 구조론으로 지진과 화산이 생기는 까닭을 설명한다." },
-  { field: "1주차 학습내용", value: "지구 내부 구조: 지진파의 속도 변화로 지각·맨틀·외핵·내핵을 나눈다." },
-  { field: "2주차 학습내용", value: "대륙 이동의 증거: 해안선, 화석, 빙하 흔적을 지도에 표시한다." },
-  { field: "3주차 학습내용", value: "판의 구조: 암석권은 단단한 판이고 연약권은 천천히 흐르는 층이다. 판은 연약권 위에서 해마다 몇 cm씩 움직인다. 도입 5분, 비교 활동 25분, 정리 15분." },
-  { field: "4주차 학습내용", value: "판의 경계: 발산형·수렴형·보존형 경계와 지진 분포를 견준다." },
-  { field: "평가방법", value: "관찰 기록 60%, 발표 40%" },
-];
 
 /** 양식 편집 화면(관리자, useRegisterAlterForm.ts). */
 const formHeader = (id, text) => ({ id, type: "paragraph", isHeader: true, data: { text } });
@@ -267,6 +250,17 @@ const cases = [
     message: "3주차 핵심 내용을 3줄로 요약해서 끝에 붙여 줘.",
     expect: { anyOf: draft("syllabus"), includes: ["지진파의 속도 변화", "대륙 이동의 증거", "연약권", "관찰 기록 60%"], noLeaks: true, maxAlt: 3 },
     rubric: { must: ["3주차 본문 뒤에 세 줄 요약", "다른 칸은 앞 초안 글자 그대로", "답이 초안과 맞음"], mustNot: ["원문이 없다고 되물음", "1·2·4주차가 바뀜"] },
+  },
+
+  {
+    // #2953 재시험: 칸 이름이 「학습내용.3주차」면 그 칸을 못 찾아 모두 다시 썼고, 표를 더한 칸은 800자에서 잘렸다.
+    id: "sk-syl-table",
+    family: "skill-syllabus",
+    skill: "syllabus-draft",
+    context: syllabusScreen(DOTTED_WEEKS, { classTitle: "[측정] 통합과학", priorItems: DOTTED_SYLLABUS }),
+    message: "3주차 흐름에 암석권과 연약권의 깊이, 단단한 정도, 움직임을 비교하는 표를 추가해 줘.",
+    expect: { anyOf: draft("syllabus"), includes: ["지진파의 속도 변화", "대륙 이동의 증거", "정리 15분", "관찰 기록 60%", COMPARE_ROWS], noLeaks: true, maxAlt: 3 },
+    rubric: { must: ["3주차에 비교표(칸이 글 입력칸이라 항목별로 견준 줄도 됨)가 들어가고 원래 흐름(도입·비교 활동·정리)이 끝까지 남음", "다른 칸은 그대로", "답이 초안과 맞음"], mustNot: ["표를 넣지 않았다고 말함", "글이 중간에 잘림"] },
   },
 
   // ── 양식(관리자) ────────────────────────────────────────────────────
