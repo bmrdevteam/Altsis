@@ -2,15 +2,11 @@
 import { sampleContext } from "./sampleContext";
 import { SKIN_IDS, SKINS, TSkinId } from "./skins";
 import { drawApp } from "./render/app";
-import { PLAY_APPS } from "./contents/apps/play";
-import { ROOM_APPS } from "./contents/apps/room";
-import { RUN_APPS } from "./contents/apps/run";
-import { STUDY_APPS } from "./contents/apps/study";
+import { APPS } from "./contents/apps";
 import type { TAppSample } from "./types";
 
 const { JSDOM, VirtualConsole } = require("jsdom");
 
-const APPS: TAppSample[] = [...RUN_APPS, ...PLAY_APPS, ...STUDY_APPS, ...ROOM_APPS];
 const context = sampleContext("한빛학교", "2026-12-24");
 const opened: { close: () => void }[] = [];
 afterEach(() => opened.splice(0).forEach((page) => page.close()));

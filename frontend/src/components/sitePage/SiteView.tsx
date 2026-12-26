@@ -75,6 +75,8 @@ const SiteStill = ({ html }: { html: string }) => {
       onLoad={() => {
         frame.current?.contentDocument?.addEventListener("click", followLink);
         fit();
+        // 글꼴이 늦게 바뀌면 줄 수가 달라진다
+        frame.current?.contentDocument?.fonts?.ready.then(() => fitRef.current());
       }}
     />
   );

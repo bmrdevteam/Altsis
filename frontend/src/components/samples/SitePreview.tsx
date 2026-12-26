@@ -1,4 +1,4 @@
-/** 웹앱 미리 보기: 큰 화면의 짜임이 보이도록 넓게 그린 뒤 칸에 맞춰 줄인다. 휴대폰처럼 좁은 칸에서는 그대로 그린다. */
+/** 홈페이지와 웹앱 미리 보기: 큰 화면의 짜임이 보이도록 넓게 그린 뒤 칸에 맞춰 줄인다. 휴대폰처럼 좁은 칸에서는 그대로 그린다. */
 import { useEffect, useRef, useState } from "react";
 import SiteLiveFrame from "components/sitePage/SiteLiveFrame";
 import style from "./samples.module.scss";
@@ -6,7 +6,7 @@ import style from "./samples.module.scss";
 const WIDE = 1200;
 const NARROW = 560;
 
-const AppPreview = ({ html }: { html: string }) => {
+const SitePreview = ({ html }: { html: string }) => {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {
@@ -28,4 +28,4 @@ const AppPreview = ({ html }: { html: string }) => {
   );
 };
 
-export default AppPreview;
+export default SitePreview;

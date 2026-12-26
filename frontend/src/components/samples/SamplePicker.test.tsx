@@ -11,7 +11,7 @@ import { SKIN_IDS } from "./skins";
 let mockFail = false;
 jest.mock("components/markdown/MarkdownWysiwygView", () => ({ __esModule: true, default: ({ content }: any) => <p>{content}</p> }));
 jest.mock("components/editorModes/SourceView", () => ({ __esModule: true, default: ({ content }: any) => <p>{content}</p> }));
-jest.mock("./AppPreview", () => ({ __esModule: true, default: ({ html }: any) => <p>{html}</p> }));
+jest.mock("./SitePreview", () => ({ __esModule: true, default: ({ html }: any) => <p>{html}</p> }));
 jest.mock("hooks/useAPIv2", () => ({ ALERT_ERROR: () => {} }));
 jest.mock("./drawSample", () => ({
   stylesOf: jest.requireActual("./drawSample").stylesOf,

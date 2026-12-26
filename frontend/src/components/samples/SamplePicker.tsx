@@ -13,13 +13,14 @@ import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import type { TDocStart } from "pages/boards/postMode/docStart";
-import AppPreview from "./AppPreview";
-import { drawSample, sampleStart, stylesOf, TDrawnSample } from "./drawSample";
+import SitePreview from "./SitePreview";
+import { drawSample, sampleStart, stylesOf, TDrawnSample, TStyleId } from "./drawSample";
+import { FACES } from "./faces";
 import { LOOK_IDS, LOOKS } from "./looks";
 import { artSvg } from "./render/art";
 import { sampleContext } from "./sampleContext";
 import { SAMPLES } from "./samples";
-import { skinArt, SKIN_IDS, SKINS, TSkinId } from "./skins";
+import { skinArt, SKIN_IDS, SKINS } from "./skins";
 import type { TSample, TSampleGroup } from "./types";
 import style from "./samples.module.scss";
 
@@ -36,9 +37,10 @@ const TABS: readonly TTab[] = [...EDITOR_MODES, "app"];
 const tabOf = (sample: TSample): TTab => (sample.app ? "app" : sample.mode);
 const ofTab = (tab: TTab) => SAMPLES.filter((sample) => tabOf(sample) === tab);
 
-/** 스타일의 작은 그림. 문서·발표는 표지 그림, 웹앱은 화면 모양 */
-const COVERS = Object.fromEntries(LOOK_IDS.map((id) => [id, artSvg(LOOKS[id])]));
-const SCREENS = Object.fromEntries(SKIN_IDS.map((id) => [id, skinArt(SKINS[id])]));
+/** 스타일의 작은 그림. 문서·발표·홈페이지는 표지 그림, 웹앱은 화면 모양 */
+const COVERS: Record<string, string> = Object.fromEntries(LOOK_IDS.map((id) => [id, artSvg(LOOKS[id])]));
+Object.values(FACES).forEach(({ id, thumb }) => (COVERS[id] = thumb));
+const SCREENS: Record<string, string> = Object.fromEntries(SKIN_IDS.map((id) => [id, skinArt(SKINS[id])]));
 
 const groupsOf = (samples: TSample[]) => {
   const groups = new Map<TSampleGroup, TSample[]>();
@@ -46,9 +48,9 @@ const groupsOf = (samples: TSample[]) => {
   return Array.from(groups);
 };
 
-const Preview = ({ drawn, app }: { drawn: TDrawnSample; app: boolean }) =>
-  app ? (
-    <AppPreview html={drawn.content as string} />
+const Preview = ({ drawn }: { drawn: TDrawnSample }) =>
+  drawn.mode === "site" ? (
+    <SitePreview html={drawn.content as string} />
   ) : drawn.mode === "document" ? (
     <div className={style.paper}>
       <MarkdownWysiwygView content={drawn.content} />
@@ -60,14 +62,14 @@ const Preview = ({ drawn, app }: { drawn: TDrawnSample; app: boolean }) =>
 const SamplePicker = ({ school, onStart, onClose }: Props) => {
   const { t } = useTranslation("boards");
   const [sample, setSample] = useState<TSample>(SAMPLES[0]);
-  const [chosen, setChosen] = useState<TSkinId>(LOOK_IDS[0]);
-  const [drawn, setDrawn] = useState<{ key: string; app: boolean; made: TDrawnSample } | null>(null);
+  const [chosen, setChosen] = useState<TStyleId>(LOOK_IDS[0]);
+  const [drawn, setDrawn] = useState<{ key: string; made: TDrawnSample } | null>(null);
   const [failed, setFailed] = useState(false);
   const [starting, setStarting] = useState(false);
   const context = useMemo(() => sampleContext(school), [school]);
   const tab = tabOf(sample);
   const styles = stylesOf(sample);
-  // 웹앱에만 있는 스타일을 고른 채 다른 종류로 가면 첫 스타일로 그린다
+  // 한 종류에만 있는 스타일을 고른 채 다른 종류로 가면 첫 스타일로 그린다
   const lookId = styles.includes(chosen) ? chosen : styles[0];
   const key = `${sample.id}/${lookId}`;
   const ready = drawn?.key === key;
@@ -76,7 +78,7 @@ const SamplePicker = ({ school, onStart, onClose }: Props) => {
     let alive = true;
     setFailed(false);
     drawSample(sample, lookId, context)
-      .then((made) => alive && setDrawn({ key: `${sample.id}/${lookId}`, app: !!sample.app, made }))
+      .then((made) => alive && setDrawn({ key: `${sample.id}/${lookId}`, made }))
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
@@ -122,7 +124,7 @@ const SamplePicker = ({ school, onStart, onClose }: Props) => {
         </div>
         <div className={style.stage}>
           <div className={style.top}>
-            <div className={style.looks} data-many={!!sample.app} role="group" aria-label={t("sample.lookLabel")}>
+            <div className={style.looks} data-many={styles.length > LOOK_IDS.length} role="group" aria-label={t("sample.lookLabel")}>
               {styles.map((id) => (
                 <button key={id} type="button" aria-pressed={id === lookId} title={t(`sample.lookHint.${id}`)} onClick={() => setChosen(id)}>
                   {/* 앱이 가진 그림이다(사용자가 쓴 글이 섞이지 않는다) */}
@@ -137,7 +139,7 @@ const SamplePicker = ({ school, onStart, onClose }: Props) => {
           </div>
           <p className={style.hint}>{t(`sample.lookHint.${lookId}`)}</p>
           <div className={style.preview} data-mode={tab} aria-busy={!ready && !failed} role="region" aria-label={t("sample.preview")} tabIndex={0}>
-            {failed ? <p role="alert">{t("sample.failed")}</p> : drawn && drawn.made.mode === sample.mode && <Preview key={drawn.key} drawn={drawn.made} app={drawn.app} />}
+            {failed ? <p role="alert">{t("sample.failed")}</p> : drawn && drawn.made.mode === sample.mode && <Preview key={drawn.key} drawn={drawn.made} />}
           </div>
         </div>
       </div>

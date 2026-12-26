@@ -135,12 +135,13 @@
     }
   }
 
-  /* 웹앱은 스타일이 열이라 한 줄에 다 보이게 좁힌다 */
+  /* 홈페이지와 웹앱은 스타일이 많아 좁히고, 넘치면 두 줄로 보인다 */
   &[data-many="true"] {
+    flex-wrap: wrap;
     gap: 3px;
 
     button {
-      width: 72px;
+      width: 70px;
       font-size: 12px;
     }
 
@@ -196,6 +197,7 @@
   }
 }
 
+.preview[data-mode="site"],
 .preview[data-mode="app"] {
   padding: 0;
   overflow: hidden;
@@ -266,6 +268,10 @@
 
   .stage {
     flex: 1 1 auto;
+  }
+
+  .looks[data-many="true"] {
+    flex-wrap: nowrap;
   }
 
   .top {

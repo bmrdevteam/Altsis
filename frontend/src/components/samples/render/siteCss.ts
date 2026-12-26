@@ -1,3 +1,4 @@
+import type { TFace } from "../faces/face";
 import type { TLook } from "../looks";
 
 /** 어느 스타일에나 같은 뼈대 */
@@ -162,4 +163,12 @@ export const siteCss = (look: TLook): string => {
   const lines = Object.entries(values).map(([name, value]) => `--${name}: ${value};`).join(" ");
   // --site는 홈페이지 편집기의 「대표 색」이 고치는 값이다
   return `:root { --site: ${look.main}; ${lines} }${BASE}${FRAMES[look.frame]}${NARROW}`;
+};
+
+/** 홈페이지에만 있는 스타일(faces/). 같은 뼈대에 짜임을 통째로 얹는다 */
+export const faceCss = ({ main, colors, title, text, weight, corner, round, css, narrow }: TFace): string => {
+  const lines = Object.entries({ ...colors, title, text, weight, corner, round }).map(([name, value]) => `--${name}: ${value};`).join(" ");
+  return `:root { --site: ${main}; ${lines} }${BASE}${css}${NARROW}
+@media (max-width: 760px) {${narrow}
+}`;
 };

@@ -784,7 +784,15 @@
       "night": "Night sky",
       "arcade": "Arcade",
       "note": "Notebook",
-      "jelly": "Jelly"
+      "jelly": "Jelly",
+      "press": "Newspaper",
+      "study": "Library",
+      "patch": "Patchwork",
+      "riso": "Poster",
+      "forest": "Forest path",
+      "scrap": "Scrapbook",
+      "chalk": "Chalkboard",
+      "window": "Windows"
     },
     "lookHint": {
       "indigo": "Deep navy ridgelines. Orderly and dependable.",
@@ -796,7 +804,15 @@
       "night": "A dark sky and a yellow moon. Good on a big screen with the lights off.",
       "arcade": "Yellow with thick black outlines. Good for lively games.",
       "note": "Handwriting and memo notes on ruled paper.",
-      "jelly": "Soft buttons and round letters, easy for younger students to press."
+      "jelly": "Soft buttons and round letters, easy for younger students to press.",
+      "press": "Columns of stories under a large masthead. Good for a school with lots of news.",
+      "study": "The menu stands on the left and the text runs long. Calm and thoughtful.",
+      "patch": "Each section is a piece of cloth in its own color, sewn together.",
+      "riso": "A wall poster printed in overlapping inks, with type that fills the screen.",
+      "forest": "Sections sit on either side of a path that comes down from the woods.",
+      "scrap": "Photos and notes taped onto brown paper.",
+      "chalk": "Chalk drawings and handwriting on a wood-framed board.",
+      "window": "Windows floating on a desktop. Good for clubs."
     },
     "name": {
       "letter-trip": "Field trip notice",
