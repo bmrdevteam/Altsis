@@ -62,8 +62,8 @@ export const PROMPT_LIMITS = {
   REVIEW_MAX_ITEMS: 24,
   /** 강의계획서 초안: 한 번에 작성할 항목 수 */
   SYLLABUS_DRAFT_CHUNK_FIELDS: 8,
-  /** 강의계획서 초안: 필드당 최대 글자 */
-  SYLLABUS_DRAFT_FIELD_CHARS: 800,
+  /** 강의계획서 초안: 필드당 최대 글자. 800자에서 자르자 표를 더한 주차 칸의 뒤가 사라졌다(#2953) */
+  SYLLABUS_DRAFT_FIELD_CHARS: 6000,
   /** 강의계획서 초안: 사용자 제공 자료 최대 글자 */
   SYLLABUS_DRAFT_SOURCE_CHARS: 12000,
   /** 평가 초안: 한 요청 최대 학생 수 */

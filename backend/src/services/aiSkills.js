@@ -768,7 +768,8 @@ export const executeSyllabusDraftSkill = async ({
     tokenUsage,
   });
 
-  const items = [...(revision ? revision.finish(merged.items) : merged.items), ...choice.items];
+  if (revision) merged = revision.apply(merged, fieldChunks.length);
+  const items = [...merged.items, ...choice.items];
   const basics = syllabusDraftBasics({ requestedTitle, base, formSyllabus: context?.formSyllabus, items });
   items.push(...basics.choices);
   const draft = {
