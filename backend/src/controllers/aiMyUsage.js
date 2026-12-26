@@ -22,8 +22,8 @@ export const getMyAiUsage = async (req, res) => {
       req.user,
       academy
     );
-    // 입력칸에서 고를 수 있는 고급 모델. 학생에게는 보이지 않는다(services/aiQuality.js).
-    const upper = await upperChoice({ academyId: req.user.academyId, user: req.user }).catch(() => null);
+    // 입력칸에서 고를 수 있는 고급 모델(services/aiQuality.js)
+    const upper = await upperChoice(req.user.academyId).catch(() => null);
     return res.status(200).send({ ...usage, upper });
   } catch (err) {
     logger.error(err.message);

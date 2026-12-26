@@ -542,7 +542,7 @@
     "defaultModel": "기본 모델",
     "upper": {
       "withRate": "{{name}} · Alt {{rate}}배",
-      "baseDesc": "모든 질문과 작업에 씁니다.",
+      "baseDesc": "고급 모델을 고르지 않은 요청에 모두 씁니다.",
       "current": "지금 {{model}}",
       "desc": "입력창에서 「고급 모델」을 골랐을 때만 씁니다. 배수가 정해진 모델만 나옵니다.",
       "none": "쓰지 않음 (입력창에서 숨김)",

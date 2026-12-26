@@ -542,7 +542,7 @@
     "defaultModel": "Default model",
     "upper": {
       "withRate": "{{name}} · {{rate}}x Alt",
-      "baseDesc": "Used for all questions and tasks.",
+      "baseDesc": "Used for every request unless the advanced model is chosen.",
       "current": "Current: {{model}}",
       "desc": "Used only when “Advanced model” is picked in the message box. Only models with a set rate are listed.",
       "none": "Do not use (hidden in the message box)",

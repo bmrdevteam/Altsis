@@ -22,7 +22,7 @@ import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
 import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedOpenCard, carriedWebApp } from "../services/alterCarriedAttachments.js";
-import { runWithQuality } from "../services/aiQuality.js";
+import { withPickedQuality } from "../services/aiModelTier.js";
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
 
 /** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
@@ -249,7 +249,7 @@ export const runAlter = async (req, res) => {
         }
       : codeOnlyTurn({ skill, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
-        chatAnswer(runAs, await runWithQuality({ academyId: req.user.academyId, user: req.user, quality: req.body?.quality }, () => runAlterSkill({
+        chatAnswer(runAs, await withPickedQuality(req.body?.quality, () => runAlterSkill({
           academyId: req.user.academyId,
           user: req.user,
           skill: runAs,

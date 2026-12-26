@@ -1,7 +1,7 @@
 /**
  * /api/ai/alter/eval/runs — 시험 서버가 직접 돌리는 측정(alter/eval/live/serverLiveRun.js).
  *  POST { season, set, only?, failedOnly?, resume?, model?, effort?, tools?, tier?, upper? } 시작 → 202 { run } (작은 요약)
- *       model·effort·tools·tier: 이 회차에만 쓰는 모델·OpenAI 추론 강도·Gemini 도구 방식·초안 스킬 승급(upper: 승급 후보 모델)(services/aiRunOverride.js, 학원·서버 설정은 그대로)
+ *       model·effort·tools·tier: 이 회차에만 쓰는 모델·OpenAI 추론 강도·Gemini 도구 방식·고급 모델(tier=upper, upper: 후보 모델)(services/aiRunOverride.js, 학원·서버 설정은 그대로)
  *  GET  /:id            요약: 통과 수·Alt·캐시 비율·실패 문제 id와 까닭(답 원문 없음, Actions 로그에 그대로 찍힘)
  *  GET  /:id?detail=1   떨어진 문제의 답·도구·카드까지(로그인한 관리자만)
  *  GET  /:id?detail=all 모든 문제의 답(로그인한 관리자만, 따로 채점용)

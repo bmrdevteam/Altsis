@@ -19,8 +19,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 export const REASONING_EFFORTS = Object.freeze(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
 /** Gemini 도구 방식(alter/providers/gemini.js). */
 export const GEMINI_TOOL_MODES = Object.freeze(["native", "fence"]);
-/** 초안 스킬 모델 등급(services/aiModelTier.js). upper면 그 회차에서 upper로 선언한 스킬이 학원 모델의 승급 모델로 돈다.
- * upper=<모델>: 승급 후보를 그 회차에만 정한다(관문 측정용, 학원 모델과 같은 공급자일 때만 쓴다). */
+/** 모델 등급(services/aiModelTier.js). upper면 그 회차의 턴이 통째로 고급 모델로 돈다.
+ * upper=<모델>: 고급 모델 후보를 그 회차에만 정한다(관문 측정용, 학원 모델과 같은 공급자일 때만 쓴다). */
 export const RUN_TIERS = Object.freeze(["upper"]);
 const MODEL_RE = /^[a-z0-9][a-z0-9._:-]{1,80}$/i;
 

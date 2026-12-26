@@ -2228,7 +2228,7 @@ const AlterPanel = ({ onClose }: Props) => {
           ...(opts.resumeCardId ? { resume: { cardId: opts.resumeCardId } } : {}),
           skill,
           ...(sentAiTask ? { aiTask: sentAiTask } : {}),
-          ...quality.requestFields(skill),
+          ...quality.requestFields(),
           message: sentMessage,
           history: history.slice(0, -1),
           context: {
@@ -2699,7 +2699,7 @@ const AlterPanel = ({ onClose }: Props) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           season: currentSeason._id,
-          skill: selectedSkill,
+          skill: selectedSkill, ...quality.requestFields(),
           message: draft.trim(),
           context: {
             pageType: pageContext?.pageType || "general",
@@ -2980,7 +2980,7 @@ const AlterPanel = ({ onClose }: Props) => {
     const stallMs = confirmationStallMs(card, action);
     const stallTimer = window.setTimeout(() => controller.abort(), stallMs);
     try {
-      const data = await redeemConfirmation(card.id, action, currentSeason?._id, controller.signal);
+      const data = await redeemConfirmation(card.id, action, currentSeason?._id, controller.signal, quality.requestFields());
       redeemed = true;
       // 설정을 바꾼 카드면 열린 화면(일정 등)이 새 값을 다시 읽게 알린다.
       if (data.refresh) notifyAlterRefresh(data.refresh);
@@ -4871,7 +4871,7 @@ const AlterPanel = ({ onClose }: Props) => {
         <div className={style.skillDockHeader}>
           <div className={style.skillRow}>
             <ModeChip modes={skillChips.filter((s) => s === "chat" || s === "agent")} mode={selectedSkill} pressed={selectedSkill === "chat" || selectedSkill === "agent"} label={skillName} chipClass={(m, on) => `${style.skillChip} ${skillToneClass(m)} ${on ? style.active : ""}`} onPick={(m) => (selectedSkill === m ? undefined : selectSkill(m))} disabled={isWorking} />
-            <QualityChip quality={quality} skill={selectedSkill} chipClass={style.skillChip} disabled={isWorking} />
+            <QualityChip quality={quality} chipClass={style.skillChip} disabled={isWorking} />
             {skillChips.filter((s) => s !== "chat" && s !== "agent").map((skill) => (
               <button
                 key={skill}

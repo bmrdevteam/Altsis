@@ -5,6 +5,7 @@
 import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { redeemDispatch } from "../alter/skills/dispatch.js";
+import { withPickedQuality } from "../services/aiModelTier.js";
 import { confirmationReply } from "../alter/skills/confirmationReply.js";
 import { closeConversationTasks } from "../alter/skills/taskStore.js";
 import { viewAlterAudits } from "../services/alterAudit.js";
@@ -279,13 +280,13 @@ const CONFIRM_STATUS = {
 export const postAlterConfirmation = async (req, res) => {
   try {
     const action = String(req.body?.action || "");
-    const outcome = await redeemDispatch({
+    const outcome = await withPickedQuality(req.body?.quality, async () => redeemDispatch({
       academyId: req.user.academyId,
       actorId: req.user._id,
       user: req.user,
       confirmationId: req.params.id, timeZone: await requestTimeZone(req),
       action, choice: typeof req.body?.choice === "string" ? req.body.choice.slice(0, 40) : undefined, // 카드에서 고른 보기(alter/core/cardChoice.js)
-    });
+    }));
     if (!outcome.ok) {
       if (outcome.spent) {
         // 저장은 실패했지만 카드는 이미 썼다. 다시 열어도 누를 수 있는 카드로 보이지 않게 한다.

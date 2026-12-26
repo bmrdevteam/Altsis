@@ -433,7 +433,7 @@
     "aria": "Choose a model",
     "base": "Standard model",
     "upper": "Advanced model",
-    "upperUse": "Only for writing documents, activities, and syllabi"
+    "upperUse": "Uses more Alt"
   },
   "tasks": {
     "stopFailed": "Couldn't stop the task.",

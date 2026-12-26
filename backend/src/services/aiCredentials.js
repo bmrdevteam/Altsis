@@ -12,6 +12,7 @@
 import { Academy } from "../models/Academy.js";
 import { getPlatformSettings } from "./platformSettings.js";
 import { persistCtrlUsageMonth } from "./entitlement.js";
+import { withTurnModel } from "./aiModelTier.js";
 import { AiRunOverrideError, aiRunOverride, credentialsForRunModel } from "./aiRunOverride.js";
 
 export const AI_KEY_SOURCES = ["platform", "academy"];
@@ -80,14 +81,15 @@ export const loadAcademyForAi = async (academyId) => {
   const creds = runModel ? credentialsForRunModel(academy, platform, runModel) : resolveAcademyAiCredentials(academy, platform);
   if (!creds) throw new AiRunOverrideError("EVAL_MODEL_UNAVAILABLE");
 
-  return {
+  // 사용자가 「고급 모델」을 고른 턴이면 여기서 모델이 바뀐다(aiModelTier.js).
+  return withTurnModel({
     ...academy,
     aiKeySource: creds.source,
     aiApiKey: creds.apiKey || undefined,
     aiProvider: creds.provider,
     aiModel: creds.model,
     aiUpperModel: creds.upperModel,
-  };
+  });
 };
 
 /**
