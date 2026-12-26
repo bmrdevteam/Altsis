@@ -39,7 +39,7 @@ afterAll(stopEvalMongo);
 beforeEach(async () => {
   mockReadKeys.length = 0;
   await Promise.all([Board, Post].map((model) => model(HOME).deleteMany({})));
-  const { insertedId } = await Board(HOME).collection.insertOne({ name: "교무", slug: "staff", isActive: true, school: oid() });
+  const { insertedId } = await Board(HOME).collection.insertOne({ name: "교무", slug: "staff", isActive: true, school: oid(), schoolId: "samplehs", schoolName: "시험학교" });
   board = await Board(HOME).findById(insertedId);
   writer = person(HOME, "sample-writer", "member");
 });
