@@ -9,3 +9,18 @@ export const EMPTY_ANSWER_NOTE =
 
 export const EMPTY_ANSWER_FALLBACK =
   "이번 요청에 답을 만들지 못했습니다. 저장하거나 바꾼 것은 없습니다. 같은 요청을 한 번 더 보내 주시거나, 무엇을 어디에 할지(예: 어느 보드에 어떤 활동) 조금 더 알려 주시면 이어서 하겠습니다.";
+
+/** 글은 비었지만 만든 것이 있으면 그것을 알린다(2026-12-26 측정: 안내문을 만들고도 「답을 만들지 못했습니다」라고 나감). */
+export const emptyAnswerText = (result, english = false) => {
+  const title = String(result?.draft?.title || "").trim();
+  if (result?.draft) {
+    const name = title ? `「${title}」 ` : "";
+    return english
+      ? `The draft ${name}is ready. Check it in the preview card. If something is off, tell me which part to change.`
+      : `${name}초안을 만들었습니다. 미리보기 카드에서 확인하고, 고칠 곳이 있으면 어디인지 알려 주세요.`;
+  }
+  if (result?.confirmation) {
+    return english ? "The confirmation card is ready. Nothing is saved until you press it." : "확인 카드를 만들었습니다. 카드를 누르기 전에는 저장되지 않습니다.";
+  }
+  return EMPTY_ANSWER_FALLBACK;
+};

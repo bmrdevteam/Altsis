@@ -18,8 +18,28 @@ export const lessonsIn = (content) => {
   return found;
 };
 
-/** 1차시부터 total차시까지 가운데 계획이 없는 차시. */
+/** 짧은 묶음은 차시마다 제 절이 있어야 한다. 이보다 길면 표의 줄 하나로 차시를 적기도 한다. */
+const OWN_SECTION_MAX = 3;
+const NAMED_RE = /(\d{1,2})(?:\s*[~∼–-]\s*(\d{1,2}))?\s*차시/g;
+
+/** 제 절을 가진 차시: 「## 1차시: 스케치」「### 4-2. 2차시 수업 흐름」. 문서 제목(#)과 여러 차시를 함께 말한 제목은 세지 않는다. */
+const sectionsIn = (content) => {
+  const found = new Set();
+  for (const line of String(content || "").split("\n")) {
+    if (!line.trim().startsWith("##")) continue;
+    const named = [...line.matchAll(NAMED_RE)];
+    if (named.length !== 1) continue;
+    const from = Number(named[0][1]);
+    for (let n = from; n <= Number(named[0][2] || from) && n < from + 40; n += 1) found.add(n);
+  }
+  return found;
+};
+
+/**
+ * 1차시부터 total차시까지 가운데 계획이 없는 차시. 2~3차시 묶음은 개요 표의 한 줄로는 계획으로 치지 않는다
+ * (2026-12-26 재측정: 개요 표에 「1차시」 줄만 넣고 2차시 수업안만 씀).
+ */
 export const missingLessons = (content, total) => {
-  const found = lessonsIn(content);
+  const found = total <= OWN_SECTION_MAX ? sectionsIn(content) : lessonsIn(content);
   return Array.from({ length: total }, (_, i) => i + 1).filter((n) => !found.has(n));
 };

@@ -21,6 +21,7 @@ import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../
 import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
 import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, explainNote, kindSaid, requiredSaid, requiredNote, specIssue } from "../lib/activitySpec.js";
 import { openSlots } from "../lib/activitySlots.js";
+import { choicesNote } from "../../core/givenChoices.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
 import { wordsAbout } from "../../core/quotedName.js";
@@ -103,7 +104,7 @@ const createActivity = defineTool({
     const { kind, note } = kindSaid(named, request);
     // 필수도 사용자 말이 정한다(#1918): 필수라 말하지 않은 문항은 필수로 두지 않는다.
     const data = requiredSaid({ ...named, ...(kind ? { kind } : {}) }, request);
-    const issue = specIssue(data);
+    const issue = specIssue(data) || choicesNote(request, data.questions, ctx.turnFacts);
     if (issue) return { error: "INVALID_INPUT", summary: [note, issue].filter(Boolean).join(" "), redo: true };
     const boards = await loadTargets(ctx);
     const picked = pickBoard(boards, data.board, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard: ctx.heard });

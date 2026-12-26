@@ -246,8 +246,8 @@ export const addMissingWeekdays = (text, now = new Date(), zone = undefined) => 
     out = out.replace(re, (...m) => {
       const offset = m[m.length - 2];
       const whole = m[m.length - 1];
-      // 앞말 보기. [1] 되풀이 말(매년·매월)이면 붙이지 않는다. 그 밖의 맞음은 세는 말이다: 해 없는 M/D(counts)가 그 뒤에 오면 날짜가 아니라 몇 가운데 몇이다(「답 2/2」「제출 12/15」「answered 3/3」 #2754). 뒤에 날짜 말이 오면 날짜다(「제출 12/20까지」).
-      const lead = /(매(?:년|월|해))\s*$|(?:답|제출|응답|출석|채점|완료|참여|진행|\b(?:answers?|answered|submitted|responses?|responded|graded|done|completed?))\s*[:：]?\s*$/i.exec(whole.slice(Math.max(0, offset - 14), offset));
+      // 앞말 보기. [1] 되풀이 말(매년·매월)이나 음력 날짜면 붙이지 않는다. 그 밖의 맞음은 세는 말이다: 해 없는 M/D(counts)가 그 뒤에 오면 날짜가 아니라 몇 가운데 몇이다(「답 2/2」「제출 12/15」「answered 3/3」 #2754). 뒤에 날짜 말이 오면 날짜다(「제출 12/20까지」).
+      const lead = /(매(?:년|월|해)|음력)\s*$|(?:답|제출|응답|출석|채점|완료|참여|진행|\b(?:answers?|answered|submitted|responses?|responded|graded|done|completed?))\s*[:：]?\s*$/i.exec(whole.slice(Math.max(0, offset - 14), offset));
       const isDated = !!dated?.(m, whole);
       if (lead?.[1] || (!isDated && (skip?.(m) || (lead && counts)))) return m[0];
       if (weekdayBeside(whole, offset, offset + m[0].length) || (counts && inFractionMath(whole, offset, offset + m[0].length))) return m[0];
