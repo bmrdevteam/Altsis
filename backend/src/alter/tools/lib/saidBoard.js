@@ -79,6 +79,8 @@ export const missingSaidBoard = (boards, message) => {
  * @returns {{ ask: object|null, summary: string, error: string }} error는 summary와 같다(부르는 쪽이 오류로 돌려줌).
  */
 /** 「어느 보드에 …까요?」의 동사(what)별 종류 꼬리. 모르는 동사면 종류를 싣지 않는다(원문 그대로 보인다). */
+/** 읽을 곳이면 「에서」, 쓸 곳이면 「에」. */
+const boardJosa = (what) => (what === "볼" ? "에서" : "에");
 const BOARD_VERBS = { 볼: "See", 쓸: "Write", 만들: "Make", 할: "Do" };
 const boardKind = (head, what, params = {}) => (BOARD_VERBS[what] ? kindOf(`read.ask.${head}${BOARD_VERBS[what]}`, params) : undefined);
 
@@ -101,7 +103,7 @@ export const missingBoardAsk = (ctx, { phrase, candidates = [], what = "할", al
     ask: {
       id: crypto.randomBytes(8).toString("hex"),
       ...(lead ? { lead } : {}),
-      question: `${quoteWith(phrase, "을/를")} 찾지 못했어요. 어느 보드에 ${what}까요?`,
+      question: `${quoteWith(phrase, "을/를")} 찾지 못했어요. 어느 보드${boardJosa(what)} ${what}까요?`,
       facts: `고를 수 있는 보드는 ${list.length}곳이에요.`,
       ...kindsOf({ question: boardKind("boardMissed", what, { name: phrase }), facts: kindOf("read.ask.boardCount", { n: list.length }) }),
       options,
@@ -135,7 +137,7 @@ export const chooseBoardAsk = (ctx, { candidates = [], what = "할", query = "",
     ask: {
       id: crypto.randomBytes(8).toString("hex"),
       ...(lead ? { lead } : {}),
-      question: `${missedLead}어느 보드에 ${what}까요?`,
+      question: `${missedLead}어느 보드${boardJosa(what)} ${what}까요?`,
       facts: `고를 수 있는 보드는 ${list.length}곳이에요.`,
       ...kindsOf({ question: missedLead ? boardKind("boardMissed", what, { name: String(query).slice(0, 40) }) : boardKind("boardWhich", what), facts: kindOf("read.ask.boardCount", { n: list.length }) }),
       options: list.map((board) => ({

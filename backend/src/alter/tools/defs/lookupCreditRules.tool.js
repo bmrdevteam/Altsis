@@ -35,7 +35,18 @@ export const creditFacts = (hits = []) => {
   return lines.slice(0, 3).map((line) => stated(line.length > FACT_CHARS ? `${line.slice(0, FACT_CHARS - 1)}…` : line));
 };
 
-const empty = (query) => ({ summary: "맞는 학점 규정 자료가 없습니다.", query, hits: [] });
+const NONE = "맞는 학점 규정 자료가 없습니다.";
+const LIBRARY_LIMIT = 40;
+/**
+ * noneAtAll: 「학점」이 든 자료를 모두 읽었는데 학점 규정 줄이 하나도 없다. 낱말을 바꿔도 결과가 같으므로 그렇게 알린다
+ * (2026-12-26 lookup-credit-rule: 이 도구를 두 번, 학교 자료 검색을 한 번 더 불러 7.47 Alt).
+ */
+export const empty = (query, noneAtAll = false) => ({
+  summary: noneAtAll ? "학교 라이브러리에 학점 수를 정한 규정이 없습니다. 검색어를 바꿔 이 도구를 다시 불러도 같습니다." : NONE,
+  display: NONE,
+  query,
+  hits: [],
+});
 
 /**
  * 학점 규정 자료인가: 학점 숫자가 든 규정 줄이 있고, 사용자가 물은 낱말(topic, 도구가 붙인 「학점」 제외)이 맞는다.
@@ -77,12 +88,12 @@ export default defineTool({
       // 학점 규정 질문이니 '학점'은 늘 검색어에 넣는다.
       const tokens = libraryQueryTokens(`학점 ${query}`);
       const filter = libraryFilter(visibleListFilter(schoolId, userId), tokens);
-      const items = await AiLibraryItem(ctx.academyId).find(filter).select("title content").limit(40).lean();
+      const items = await AiLibraryItem(ctx.academyId).find(filter).select("title content").limit(LIBRARY_LIMIT).lean();
       // 발췌(검색어가 모인 곳)와 함께, 검색어와 상관없이 학점 숫자가 든 줄을 따로 보낸다.
       const hits = rankLibraryHits(items, tokens, { limit: 6, chars: 900, keep: true, relevant: creditRuleRelevant(libraryQueryTokens(rawArgs.query || "")) }).map(({ item, ...hit }) =>
         compact({ ...hit, creditLines: creditRuleLines(item?.content) })
       );
-      if (!hits.length) return empty(query);
+      if (!hits.length) return empty(query, items.length < LIBRARY_LIMIT && !items.some(creditRuleRelevant([])));
       const facts = creditFacts(hits);
       return { summary: readLine(`규정 ${hits.length}건`, "read.creditRules", { n: hits.length }), query, hits, ...withMustSay(facts) };
     } catch (err) {
