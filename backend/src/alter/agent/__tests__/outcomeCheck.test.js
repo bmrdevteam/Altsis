@@ -1,4 +1,4 @@
-import { OUTCOME_STEP, checkAgainstOutcome, outcomeCheckTurn } from "../outcomeCheck.js";
+import { OUTCOME_STEP, checkAgainstOutcome, outcomeCheckTurn, withMadeDocs } from "../outcomeCheck.js";
 import { turnOutcome } from "../../core/turnOutcome.js";
 
 const writeTools = new Set(["write_post", "create_calendar_event"]);
@@ -109,4 +109,11 @@ describe("문서를 다시 쓰지 않은 턴(#2979)", () => {
     expect(seen[0]).toContain("「수업안」은 앞 턴 그대로");
     expect((await checkAgainstOutcome({ ...args, priorDoc: null })).changed).toBe(false);
   });
+});
+
+test("되묻고 끝난 턴에 만든 문서를 답이 말하지 않으면 앞에 알린다", () => {
+  const draft = { kind: "document", title: "안내문", earlier: [{ title: "계획서" }] };
+  expect(withMadeDocs("어느 보드에 만들까요?", { outcome: { state: "asked" }, draft })).toContain("문서 2개를 만들었어요: 「계획서」, 「안내문」.");
+  expect(withMadeDocs("「계획서」를 만들었어요.", { outcome: { state: "asked" }, draft })).toBe("「계획서」를 만들었어요.");
+  expect(withMadeDocs("답", { outcome: { state: "drafted" }, draft })).toBe("답");
 });
