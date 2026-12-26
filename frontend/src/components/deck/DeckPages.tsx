@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
 import type { DeckController, TDeckState } from "./deckBundle";
+import { scrollInList } from "./scrollInList";
 import type { TDeckEngine } from "./useDeck";
 import style from "./deck.module.scss";
 
@@ -19,7 +20,7 @@ const DeckPages = ({ engine, state, deck }: Props) => {
   const { slides, page } = state;
 
   useEffect(() => {
-    list.current?.children[page]?.scrollIntoView?.({ block: "nearest" });
+    scrollInList(list.current, list.current?.children[page]);
   }, [page]);
 
   const drop = () => {

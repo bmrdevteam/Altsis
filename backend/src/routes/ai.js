@@ -6,6 +6,7 @@ import { requireSeasonSchoolManagerFromBody } from "../middleware/schoolManagerA
 import { getMyAiUsage } from "../controllers/aiMyUsage.js";
 import * as ai from "../controllers/ai.js";
 import * as aiLibrary from "../controllers/aiLibrary.js";
+import * as pictures from "./pictureHandlers.js";
 import * as alterMemory from "./alterMemoryHandlers.js";
 import * as alterTask from "./alterTaskHandlers.js";
 import * as alterSchoolMemory from "./alterSchoolMemoryHandlers.js";
@@ -118,6 +119,9 @@ router.delete(
 
 // Alter attachment upload (text extract / image key)
 router.post("/alter/attachment", isLoggedIn, alterChat.uploadAlterAttachment);
+// 그림 찾기(Pixabay). 키가 없으면 enabled: false
+router.get("/pictures", isLoggedIn, pictures.find);
+router.get("/pictures/:id", isLoggedIn, pictures.load);
 // Alter attachment → form response file field (copy into forms/)
 router.post("/alter/attachment/form-file", isLoggedIn, alterChat.copyAlterAttachmentToFormFile);
 // 응답 초안 계획 카드: 내가 같은 양식에 낸 응답 가운데 초안이 참고할 건수

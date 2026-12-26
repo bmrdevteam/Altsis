@@ -149,6 +149,7 @@ export const NAME_SAYINGS = {
   "say.word.skill.form_response_draft": { ko: "응답", en: "Response" },
   "say.word.skill.activity_draft": { ko: "활동", en: "Activity" },
   "say.word.skill.form_draft": { ko: "양식", en: "Form" },
+  "say.word.skill.deck_draft": { ko: "발표", en: "Slides" },
   "say.word.skill.search": { ko: "검색", en: "Search" },
   "say.word.skill.assessment_grade": { ko: "채점", en: "Grading" },
   "say.word.skill.agent": { ko: "에이전트", en: "Agent" },

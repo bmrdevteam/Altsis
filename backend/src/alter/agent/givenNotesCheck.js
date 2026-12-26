@@ -4,7 +4,7 @@
  * 풀어내는 능력」으로 늘었다. 학교 기록에 남는 글이라 없는 일을 적으면 안 된다. 카드 없이 답에 바로 쓴 글은 초안 검토(reviewDraft)를
  * 거치지 않아 이 대조가 따로 있다. 판단은 검토 모델이 하고, 코드는 고친 답이 원래 답에서 멀어지지 않았는지만 본다.
  */
-import { noteActionLines } from "../core/noteActions.js";
+import { NOTE_ENDING, noteActionLines } from "../core/noteActions.js";
 import { givesNotes } from "../routing/rules/givenNotes.js";
 
 const SYSTEM = `너는 교사가 준 관찰 메모와, 그 메모로 쓴 글을 대조하는 검사기다. 글에서 메모와 다른 곳만 찾는다:
@@ -30,7 +30,7 @@ export const matchGivenNotes = async ({ text, message = "", generate }) => {
   const before = String(text || "").trim();
   if (before.length < MIN_ANSWER || before.length > MAX_CHARS || typeof generate !== "function" || !givesNotes(message)) return text;
   const lines = noteActionLines(message);
-  const actions = lines && `${ACTIONS_HEAD}\n${lines}\n`;
+  const actions = lines && `${ACTIONS_HEAD} ${NOTE_ENDING}\n${lines}\n`;
   try {
     const turn = await generate({
       systemInstruction: SYSTEM,

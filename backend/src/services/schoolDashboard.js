@@ -226,6 +226,7 @@ const AI_FEATURE_LABELS = {
   archive_draft: "기록 초안",
   document_draft: "문서 초안",
   document_review: "문서 검토",
+  deck_draft: "발표 초안",
   activity_draft: "활동 초안",
   skill_review: "스킬 결과 점검",
   unknown: "기타",

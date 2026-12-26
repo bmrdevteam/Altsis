@@ -126,6 +126,16 @@ export const DISPATCH_SKILLS = [
     screens: ["form-editor"],
   }),
   draft({
+    id: "deck-draft",
+    covers: "발표|슬라이드|피피티|ppt|프레젠테이션|쪽",
+    title: "발표",
+    description: "글쓰기의 발표 화면에 넣을 쪽 초안. 그 화면에서만 쓸 수 있음",
+    screens: ["deck"],
+    needs: ["deckOpen"],
+    needsWhere: "글쓰기의 발표 화면",
+    applyOn: "deck",
+  }),
+  draft({
     id: "assessment-grade",
     covers: "채점|점수|배점|피드백",
     title: "채점",

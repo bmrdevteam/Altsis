@@ -1,0 +1,29 @@
+import { unwrittenEdit, unwrittenEditClaims } from "../unwrittenEdit.js";
+import { charCountNote, rubricNote } from "../answerCare.js";
+
+const prior = { title: "토론 수업안", content: "## 1. 목표\n- 논증을 안다\n\n## 2. 시간표\n| 단계 | 분 |\n|---|---|\n| 도입 | 5 |" };
+const message = "예상 답안을 문서 끝에 표로 붙여 줘.";
+const tools = new Map([["write_document", { readOnly: true }], ["change_setting", { readOnly: false }], ["run_code", { readOnly: true }]]);
+
+describe("문서를 다시 쓰지 않고 고쳤다고 한 답(#2979)", () => {
+  it("끝낸 일로 말한 문장을 짚고 문서 도구를 부르게 한다", () => {
+    const text = "예상 답안을 문서 끝에 표로 추가해 다시 작성했습니다. 보이지 않으면 알려 주세요.";
+    expect(unwrittenEditClaims({ text, message, prior })).toEqual(["예상 답안을 문서 끝에 표로 추가해 다시 작성했습니다."]);
+    expect(unwrittenEdit({ text, message, prior, called: new Set(["run_code"]), byName: tools })[0]).toMatchObject({ tool: "write_document" });
+    expect(unwrittenEdit({ text, message, prior, called: new Set(["change_setting"]), byName: tools })).toEqual([]);
+  });
+  it("되묻거나, 못 했다고 하거나, 앞 문서가 없거나, 고치라는 말이 아니면 두어 둔다", () => {
+    expect(unwrittenEditClaims({ text: "표를 어디에 넣을까요? 두 곳을 찾았습니다.", message, prior })).toEqual([]);
+    expect(unwrittenEditClaims({ text: "문서를 아직 고치지 못했습니다. 그런 부분이 없습니다. 표는 이미 있습니다.", message, prior })).toEqual([]);
+    expect(unwrittenEditClaims({ text: "추가했습니다.", message, prior: null })).toEqual([]);
+    expect(unwrittenEditClaims({ text: "일정을 읽었습니다.", message: "내일 일정 알려 줘", prior })).toEqual([]);
+  });
+});
+
+describe("셈과 채점 기준 안내", () => {
+  it("그 말이 있을 때만 붙는다", () => {
+    expect(charCountNote("세 줄로 쓰고 글자 수도 확인해 줘")).toContain("목록 번호");
+    expect(rubricNote("서술형 채점 기준을 고쳐 줘")).toContain("점수가 하나만");
+    expect(charCountNote("내일 일정") + rubricNote("내일 일정")).toBe("");
+  });
+});

@@ -87,7 +87,7 @@ describe("normalizeAlterSetup", () => {
         guidelineIds: [],
       });
     });
-    expect(Object.keys(ALTER_PREP_SKILL_KINDS)).toHaveLength(10);
+    expect(Object.keys(ALTER_PREP_SKILL_KINDS)).toHaveLength(11);
     expect(isAlterPrepSkill("chat")).toBe(false);
     expect(isAlterPrepSkill("toString")).toBe(false);
   });
@@ -302,6 +302,9 @@ describe("normalizeAlterSetup", () => {
         "studentCount",
         "guidelineCount",
         "learningCount",
+        "deckMode",
+        "deckMood",
+        "deckPictures",
       ].sort(),
     );
   });

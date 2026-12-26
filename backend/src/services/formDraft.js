@@ -1083,7 +1083,7 @@ ${fillHint}
   return `시간표 규칙:
 - 행은 시각·교시, 열은 요일(월~금 또는 월~일). 요일×교시 격자를 채우세요.
 - 시각 칸: type=time 또는 timeRange(timeRangeStart/End, timeRangeDisplayText=교시명).
-- 선택 가능한 수업 칸: type=checkbox, name은 저장 키(예: 월1, 화2).
+- 선택 가능한 수업 칸: type=checkbox, name은 저장 키(예: 월1, 화2). 저장 키는 양식을 쓰는 사람에게 필요 없으니 안내 문구에 쓰지 마세요.
 - 고정 안내 문구는 paragraph로 짧게. 안내문은 표에 실제로 있는 것만 말하세요(시각을 넣지 않은 표에서 교시별 시각을 말하지 않음).
 - 요일·교시 헤더는 배경·굵기.
 ${fillHint}

@@ -452,7 +452,7 @@ export const runAgentLoop = async ({
     (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
   let pendingOffer = null;
   let offerBase = null;
-  const turnState = () => ({ draft, confirmation, pendingRedo, pendingOffer, called: toolsCalled, read: toolsRead, unread, byName, facts, userMessage, given: serverCtx?.givenMaterial === true, firstTurn: !(history || []).some((row) => row.role === "assistant"), finish: lastFinish });
+  const turnState = () => ({ draft, confirmation, pendingRedo, pendingOffer, called: toolsCalled, read: toolsRead, unread, byName, facts, userMessage, priorDoc: serverCtx?.priorDoc, given: serverCtx?.givenMaterial === true, firstTurn: !(history || []).some((row) => row.role === "assistant"), finish: lastFinish });
   let toolSteps = 0, lastFinish = ""; // lastFinish: 바로 앞 응답이 출력 한도에서 끊겼는가(끊긴 도구 호출은 사라짐, agent/finalChecks.js)
   let formatRetries = 0;
   let nestedUsage = null;

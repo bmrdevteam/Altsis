@@ -5,9 +5,7 @@ import {
   applyLabelForDraft,
   applyPolicyForDraft,
   buildPrepSummaryParts,
-  buildRefineContentExcerpt,
   canActivateRefinePrompt,
-  clipRefineExcerpt,
   fullscreenToggleLabel,
   searchCodeToggleLabel,
   searchHasCode,
@@ -19,6 +17,7 @@ import {
   reviewLevelToVariant,
   shouldDefaultCollapsePrep,
 } from "./draftUi";
+import { buildRefineContentExcerpt, clipRefineExcerpt } from "./refineExcerpt";
 import {
   TAlterActivityDraftResult,
   TAlterArchiveDraftResult,

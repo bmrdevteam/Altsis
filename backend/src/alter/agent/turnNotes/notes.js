@@ -22,7 +22,8 @@ import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { choiceRoundsNote } from "../../core/choiceRounds.js";
 import { yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreScaleNote } from "../../core/gradeFacts.js";
-import { noteActionLines } from "../../core/noteActions.js";
+import { NOTE_ENDING, noteActionLines } from "../../core/noteActions.js";
+import { charCountNote, rubricNote } from "../../core/answerCare.js";
 import { givesNotes } from "../../routing/rules/givenNotes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
 import { givenSumsNote } from "../../core/givenSums.js";
@@ -114,12 +115,14 @@ export const TURN_NOTES = [
   { id: "turn-gaps", when: "차례로 이어지는 시간표를 부탁함(#2947)", text: (t) => turnGapsNote(t.message) },
   { id: "school-year", when: "1~2월에 하는 일을 말함", text: (t) => schoolYearNote(t.message, t.now, t.timeZone) },
   { id: "score-scale", when: "수행·지필처럼 만점이 다른 점수를 함께 다룸", text: (t) => scoreScaleNote(t.message) },
+  { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message) },
+  { id: "rubric", when: "채점 기준을 쓰거나 고치라고 함(#2981)", text: (t) => rubricNote(t.message) },
   {
     id: "note-actions",
     when: "관찰 메모를 적어 주고 글을 써 달라고 함",
     text: (t) => {
       const lines = givesNotes(t.message) ? noteActionLines(t.message) : "";
-      return lines && `메모의 명사형을 풀면 이런 동작입니다. 다른 동작으로 바꿔 쓰지 마세요.\n${lines}`;
+      return lines && `메모의 명사형을 풀면 이런 동작입니다. 다른 동작으로 바꿔 쓰지 마세요. ${NOTE_ENDING}\n${lines}`;
     },
   },
   { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },

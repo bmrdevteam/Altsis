@@ -11,7 +11,7 @@ import ModeChip from "./ModeChip";
 
 type TQuality = "base" | "upper";
 const QUALITIES: TQuality[] = ["base", "upper"];
-const WRITING_SKILLS: TAlterSkillId[] = ["agent", "document-draft", "activity-draft", "syllabus-draft"];
+const WRITING_SKILLS: TAlterSkillId[] = ["agent", "document-draft", "activity-draft", "syllabus-draft", "deck-draft"];
 const keyOf = (userId?: string) => `alterQuality:${userId || ""}`;
 
 const saved = (userId?: string): TQuality => {

@@ -17,6 +17,25 @@ export type TOutlinePage = {
   picture?: { bytes: Uint8Array; ext: string; width: number; height: number };
 };
 
+/** Alter가 쓴 발표 초안. 칸의 뜻은 deck/src/draft/types.ts에 있다. */
+export type TDraftItem = { h: string; t?: string };
+export type TDraftLook = { bg: string; ink: string; deep: string; on: string; soft: string; accent: string };
+export type TDraftPage = {
+  layout: "cover" | "ask" | "list" | "points" | "steps" | "compare" | "table" | "big" | "end";
+  title: string;
+  sub?: string;
+  num?: string;
+  items?: TDraftItem[];
+  sides?: { h: string; items: TDraftItem[] }[];
+  rows?: string[][];
+  picture?: string;
+  spec?: unknown;
+};
+export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[] };
+export type TDraftPictures = ReadonlyMap<string, { bytes: Uint8Array; ext: string; width: number; height: number }>;
+/** 넣은 결과. plain은 그린 대로 놓을 수 없어 정해진 짜임으로 만든 쪽의 수. undo는 그 뒤로 고쳤으면 false */
+export type TDraftPlaced = { count: number; plain: number; undo: () => boolean };
+
 export type TAlign = "left" | "center" | "right" | "justify";
 export type TPick = {
   kind: "text" | "shape" | "line" | "picture" | "table" | "group" | "other";
@@ -82,6 +101,7 @@ export class DeckController {
   removePage(page?: number): void;
   movePage(from: number, to: number): void;
   setBackground(color: string | null): void;
+  insertDraft(draft: TDeckDraft, pictures: TDraftPictures): Promise<TDraftPlaced | null>;
   undo(): void;
   redo(): void;
 }

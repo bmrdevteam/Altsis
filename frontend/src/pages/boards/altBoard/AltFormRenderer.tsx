@@ -3418,12 +3418,12 @@ const AltFormRenderer = ({
           <div className={style.readonlyBannerText}>
             <strong>
               {isLocalDraftItem
-                ? hasLocalBannerContent
+                ? hasLocalBannerContent && !editorAnswers.hasEdits() // 에디터 칸의 답은 저장·제출해야 남는다
                   ? t("renderer.banner.localSaved")
                   : t("renderer.banner.writingNew")
                 : composeDirty ? t("renderer.banner.editing") : t("renderer.banner.saved")}
             </strong>
-            {isLocalDraftItem && hasLocalBannerContent && lastSavedAt && (
+            {isLocalDraftItem && hasLocalBannerContent && !editorAnswers.hasEdits() && lastSavedAt && (
               <span>
                 {t("renderer.banner.savedAt", {
                   time: clockLabel(lastSavedAt),

@@ -80,6 +80,7 @@ jobs:
           echo "VAPID_PUBLIC_KEY=${{secrets.VAPID_PUBLIC_KEY}}" >> .env
           echo "VAPID_PRIVATE_KEY=${{secrets.VAPID_PRIVATE_KEY}}" >> .env
           echo "VAPID_SUBJECT=${{secrets.VAPID_SUBJECT}}" >> .env
+          echo "PIXABAY_API_KEY=${{secrets.PIXABAY_API_KEY}}" >> .env
           # 시험 서버에서만 Alter의 Gemini 함수 호출 경로를 켠다(이음오피스 6). 운영 파이프라인은 그대로 펜스.
           echo "ALTER_GEMINI_TOOLS=native" >> .env
           # 시험 서버에서만 서버 측정 API(/api/ai/alter/eval/runs)를 켠다. 운영 DB를 같이 쓰므로 측정 학교는 이름으로 묶는다.
