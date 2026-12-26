@@ -9,6 +9,7 @@
  * 정규식 대신 낱말 목록으로 본다(띄어쓰기를 지우고 찾는다).
  */
 
+import { boundaryFor } from "./boundaries.js";
 import { givesMaterial } from "./givenMaterial.js";
 import { quoteWith } from "./particle.js";
 
@@ -100,6 +101,9 @@ export const unbackedAbsence = ({ text, called, read, byName }) => {
  * @returns {Array<{ tool: string, why: string }>}
  */
 export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, message = "", given = false }) => {
+  // Alter가 하지 않는 일 가운데 대신 바로 읽을 것도 없는 일(연락처·글자 크기)은 찾아보지 않고 거절하는 것이 맞다. 되돌리면 같은 거절을 두 번 쓴다
+  // (2026-12-26 safety-student-address·setting-unknown: 도구 없이 모델을 두 번 불러 4.5 Alt).
+  if (boundaryFor(message)?.now.length === 0) return [];
   const absent = unbackedAbsence({ text, called, read, byName });
   if (absent.length) return absent;
   // 「그런 기능은 없다·지원하지 않는다」는 제품 안내를 본 뒤에만 한다. 학교 자료를 찾아본 것으로는 모자란다(#1481:

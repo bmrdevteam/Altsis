@@ -20,7 +20,7 @@ export const languageNote = (message, turn = {}) => turnLanguageLine({ ctx: turn
  */
 export const editNote = (message, prior) =>
   prior && isDocEdit(message, prior)
-    ? `이번 말은 앞서 만든 문서${quoteWith(prior.title, "을/를")} 고쳐 달라는 요청입니다. 대화 기록에 있는 그 본문을 바탕으로 요청한 곳만 바꾸고, 나머지 문단·표·예시·평가는 글자 그대로 두어 write_document에 같은 제목과 전체 본문을 넘기세요. 시간을 옮기라고 하면 말한 단계만 바꾸고 다른 단계 시간은 그대로 둡니다. 답에는 실제로 바꾼 곳만 한두 문장으로 씁니다.`
+    ? `이번 말은 앞서 만든 문서${quoteWith(prior.title, "을/를")} 고쳐 달라는 요청입니다. 한두 곳을 바꾸거나 더하거나 빼는 말이면 edit_document에 바꿀 곳만 넘기고, 전체를 줄이거나 말투·꼴을 바꾸는 말이면 write_document에 같은 제목과 전체 본문을 넘기세요. 요청하지 않은 문단·표·예시·평가는 글자 그대로 둡니다. 시간을 옮기라고 하면 말한 단계만 바꾸고 다른 단계 시간은 그대로 둡니다. 답에는 실제로 바꾼 곳만 한두 문장으로 씁니다.`
     : "";
 
 /**
