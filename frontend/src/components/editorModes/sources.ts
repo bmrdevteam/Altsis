@@ -18,8 +18,6 @@ type TSource<T extends TSourceContent> = {
   accept: string;
   /** 내려받는 파일의 형식 */
   type: string;
-  /** 넓은 화면에서만 고친다 */
-  wideOnly: boolean;
   /** 올린 파일을 받은 그대로 둔다. 다시 만들면 화면이 모르는 서식이 빠진다. */
   keepsFile: boolean;
   /** 읽을 수 없는 파일일 때의 글(editor 사전의 열쇠) */
@@ -42,7 +40,6 @@ const sheet: TSource<TBook> = {
   icon: "table",
   accept: ".xlsx",
   type: XLSX_TYPE,
-  wideOnly: true,
   keepsFile: true,
   unreadable: "sheet.formatFailed",
   matches: isXlsxName,
@@ -59,7 +56,6 @@ const slides: TSource<TDeckFile> = {
   icon: "slides",
   accept: ".pptx",
   type: PPTX_TYPE,
-  wideOnly: true,
   keepsFile: true,
   unreadable: "slides.formatFailed",
   matches: isPptxName,
@@ -76,7 +72,6 @@ const site: TSource<string> = {
   icon: "globe",
   accept: ".html,.htm",
   type: "text/html",
-  wideOnly: false,
   keepsFile: false,
   unreadable: "site.formatFailed",
   matches: isSiteName,
@@ -109,7 +104,3 @@ export const docIcon = (mode?: string): string => (isSourceMode(mode) ? SOURCES[
 /** 그 모드로 가져갈 글. 파일 하나로 끝나는 발표·홈페이지에는 그림까지 담아 간다. */
 export const draftFor = async (mode: TEditorMode, markdown: string): Promise<string> =>
   mode === "slides" || mode === "site" ? embedPictures(markdown) : markdown;
-
-/** 이 화면에서 고칠 수 있는 모드. 지금 모드는 고칠 수 없어도 남겨, 다른 모드로 나갈 수 있게 한다. */
-export const modesFor = (wide: boolean, modes: readonly TEditorMode[], now: TEditorMode): TEditorMode[] =>
-  modes.filter((mode) => wide || mode === now || !isSourceMode(mode) || !SOURCES[mode].wideOnly);

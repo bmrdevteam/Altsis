@@ -140,6 +140,7 @@ export const FIXED = {
   surveyPostNeedsSurvey: { params: undefined, ko: "설문 게시글은 최소 1개의 설문이 필요합니다." },
   surveyHasResponses: { params: {"title": "급식 설문"}, ko: "이미 응답이 있는 설문(\"급식 설문\")을 삭제할 수 없습니다." },
   surveyHasResponsesUntitled: { params: undefined, ko: "이미 응답이 있는 설문(\"설문\")을 삭제할 수 없습니다." },
+  shareOnlyPublicSite: { params: undefined, ko: "공개한 홈페이지만 공유할 수 있습니다." },
   docHasSource: { params: undefined, ko: "시트나 홈페이지로 만든 문서입니다. 문서 화면에서 열어 고쳐 주세요." },
   publicDocNoDelete: { params: undefined, ko: "공개 중인 문서는 비공개로 전환한 뒤 삭제할 수 있습니다." },
   boardCourseSchoolMismatch: { params: undefined, ko: "보드와 수업의 학교가 일치하지 않습니다." },

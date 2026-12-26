@@ -27,6 +27,8 @@ export type MarkdownEditorProps = {
   onSave?: () => void;
   /** 문서 한 편을 쓰는 편집기(보드 글쓰기 등)면 쪽 보기로 연다. */
   pageViewDefault?: boolean;
+  /** 담긴 칸의 높이를 채운다. 도구 줄은 제자리에 두고 본문만 스크롤한다. */
+  fill?: boolean;
   onDraftRestore?: (data: { content: string; title?: string }) => void;
   searchMentionUsers?: (query: string) => Promise<any[]>;
   toolbarMoreItems?: MoreMenuItem[];

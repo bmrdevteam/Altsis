@@ -632,6 +632,14 @@
     },
     "opening": "Opening…"
   },
+  "share": {
+    "title": "External share link",
+    "open": "Create link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "close": "Turn off link",
+    "closed": "This link can't be opened."
+  },
   "sheet": {
     "loading": "Opening sheet…",
     "engineFailed": "Couldn't open the sheet.",
@@ -642,7 +650,6 @@
     "more": "Show {{n}} more rows",
     "sheets": "Sheets",
     "defaultName": "Sheet1",
-    "wideOnly": "Sheets can be edited on a wider screen, such as a computer.",
     "import": "Load Excel",
     "edit": "Edit",
     "clear": "Clear",
@@ -654,7 +661,6 @@
     "pages": "Slide list",
     "engineFailed": "Could not open the slides.",
     "formatFailed": "This PowerPoint file can't be read. Check whether it's password-protected.",
-    "wideOnly": "You can edit slides on a wide screen, such as a computer.",
     "show": "Present",
     "findImage": "Find pictures",
     "findWords": "Search words",
@@ -744,6 +750,7 @@
     "color": "Main color",
     "phone": "Phone view",
     "code": "Code",
+    "run": "Run",
     "up": "Move up",
     "down": "Move down",
     "copy": "Duplicate",
