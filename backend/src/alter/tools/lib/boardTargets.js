@@ -9,6 +9,7 @@
  * 수업 보드는 그 수업의 학기가 이번 학기인 것만.
  */
 
+import { boardOnCard } from "../../core/openCard.js";
 import { Board, Enrollment, Syllabus } from "../../../models/index.js";
 import { canManageForm } from "../../../services/altForms.js";
 import { listBoardsOnScreen } from "../../../services/boardList.js";
@@ -171,6 +172,12 @@ export const courseBoardNamedIn = (boards, message) => {
 export const pickBoard = (boards, query, openBoardId = "", { message = "", heard } = {}) => {
   const picked = pickBoardOf(boards, query, openBoardId, { message });
   return unheardBoard(boards, picked.board, { query, openBoardId, message, heard }) || picked;
+};
+
+/** 쓰기 도구가 고르는 보드. 누르지 않은 앞 카드를 고치는 턴이면 그 카드의 보드를 이어받는다(core/openCard.js). */
+export const pickBoardFor = (ctx, toolName, boards, query) => {
+  const { name, heard } = boardOnCard(ctx, toolName, query);
+  return pickBoard(boards, name, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard });
 };
 
 /**

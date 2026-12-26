@@ -193,6 +193,7 @@ export const PANEL_WORDS = {
     preparingResponse: { ko: "양식 응답 초안 준비 중...", en: "Preparing the form response draft..." },
     rewritingFields: { ko: "누락·형식 오류 필드를 다시 작성하는 중...", en: "Rewriting missing or malformed fields..." },
     preparingActivity: { ko: "활동 양식 작성 준비 중...", en: "Preparing to write the activity form..." },
+    checkingQuizAnswers: { ko: "퀴즈 정답이 모두 있는지 확인하고 있습니다...", en: "Checking that every quiz question has an answer..." },
     checkingSurveyOverlap: { ko: "설문 문항이 겹치지 않는지 확인하고 있습니다...", en: "Checking that survey questions don't overlap..." },
     preparingForm: { ko: "양식 문서 작성 준비 중...", en: "Preparing to write the form..." },
     recheckingForm: { ko: "양식 칸과 안내문을 다시 확인하고 있습니다...", en: "Rechecking form fields and guidance text..." },

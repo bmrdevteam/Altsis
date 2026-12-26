@@ -10,7 +10,7 @@ const mayAsk = (context, { writeMode, sourceText, attachments }) =>
   writeMode === "create" && asksFirst(context) && !String(sourceText || "").trim() && !attachments?.length;
 
 /**
- * @param {string} what 무엇을 만드는가(활동·양식·문서)
+ * @param {string} what 무엇을 만드는가(활동·양식·문서·수업)
  * @returns {string} 프롬프트 끝에 붙일 규칙. 묻지 않는 턴이면 "".
  */
 export const topicAskRule = (context, { what, ...turn }) =>
