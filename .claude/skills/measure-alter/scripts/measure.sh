@@ -12,12 +12,26 @@ dir="${ALTER_EVAL_DIR:-$HOME/.altsis-alter-eval}"
 tree="$dir/run"
 mkdir -p "$dir"; chmod 700 "$dir"
 
+# 측정 통로는 여러 작업이 함께 쓴다. 도는 회차 하나와 기다리는 회차 하나만 들어가고, 셋째가 들어오면 기다리던 것이 취소된다
+# (2026-12-26: 다른 작업의 측정을 밀어냈다). 그래서 끝나지 않은 회차가 없을 때만 올린다.
+wait_turn() {
+  local busy said=""
+  for _ in $(seq 1 240); do
+    busy="$(gh api "$repo/actions/runs?branch=alter-eval-run&per_page=20" --jq '[.workflow_runs[]|select(.name=="alter-eval" and .status!="completed")|.id]|join(" ")')" || busy="확인 못 함"
+    [[ -z "$busy" ]] && return 0
+    [[ -n "$said" ]] || { echo "앞 회차가 끝나기를 기다립니다: $busy" >&2; said=1; }
+    sleep 30
+  done
+  echo "두 시간을 기다려도 앞 회차가 끝나지 않았습니다: $busy" >&2; exit 1
+}
+
 start() {
   local request="$1" memo="${2:-}"
   if [[ -z "$request" || "$request$memo" == *$'\n'* ]]; then echo "요청 글과 메모는 한 줄로 주세요." >&2; exit 2; fi
   if [[ ! -f "$dir/priv.pem" ]]; then
     (umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$dir/priv.pem" 2>/dev/null)
   fi
+  wait_turn
   git -C "$root" fetch -q origin alter-eval-run
   local tip; tip="$(git -C "$root" rev-parse FETCH_HEAD)"
   if [[ ! -e "$tree/.git" ]]; then git -C "$root" worktree prune; git -C "$root" worktree add -q --detach "$tree" "$tip"; fi
@@ -41,6 +55,7 @@ wait_run() {
   local run="$1" name="$2" job
   if [[ ! "$run" =~ ^[0-9]+$ || ! "$name" =~ ^[A-Za-z0-9._-]+$ ]]; then echo "쓰는 법: measure.sh wait <회차 번호> <이름>" >&2; exit 2; fi
   until [[ "$(gh api "$repo/actions/runs/$run" --jq .status 2>/dev/null)" == completed ]]; do sleep 20; done
+  if [[ "$(gh api "$repo/actions/runs/$run" --jq .conclusion)" == cancelled ]]; then echo "취소됨: 뒤에 온 측정에 밀려 재지 않았습니다. 다시 시작하세요." >&2; exit 3; fi
   sleep 5
   job="$(gh api "$repo/actions/runs/$run/jobs" --jq '.jobs[0].id')"
   gh api "$repo/actions/jobs/$job/logs" | sed 's/^[^ ]* //' > "$dir/$name.log"
