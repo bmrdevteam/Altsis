@@ -21,12 +21,19 @@ const head = (kicker: string, title: string) => `<div class="head"><p class="kic
 const card = ({ title, text }: TItem) => `<div><h3>${escape(title)}</h3><p>${siteLines(text)}</p></div>`;
 const button = (text: string, href: string, kind = "go") => `<a class="${kind}" href="${href}">${escape(text)}</a>`;
 
-/** 단추의 글과 낱말(앞 두 글자)이 같은 메뉴의 구역. 「일정 보기」는 메뉴 「일정과 장소」로 간다. 없으면 맨 위라 선생님이 주소를 건다. */
-const COMMON_WORD = /^(보기|보러|알아보기|안내|확인|소개|바로|가기|우리|학교|하기)/;
-const stems = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1 && !COMMON_WORD.test(word)).map((word) => word.slice(0, 2));
+/**
+ * 단추와 낱말(앞 두 글자)이 가장 많이 같은 메뉴의 구역. 「일정 보기」는 메뉴 「일정과 장소」로 간다.
+ * 맨 끝 낱말은 「보기」처럼 어디에나 붙는 말일 때가 많아 반만 센다. 같은 것이 없으면 맨 위라 선생님이 주소를 건다.
+ */
+const stems = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1).map((word) => word.slice(0, 2));
 export const buttonTarget = (menu: TSiteContent["menu"]) => (text: string) => {
   const said = stems(text);
-  const found = menu.find(([label]) => stems(label).some((stem) => said.includes(stem)));
+  const score = (label: string) => {
+    const names = stems(label);
+    return said.reduce((sum, stem, i) => sum + (names.includes(stem) ? (said.length > 1 && i === said.length - 1 ? 0.5 : 1) : 0), 0);
+  };
+  const best = Math.max(0, ...menu.map(([label]) => score(label)));
+  const found = best ? menu.find(([label]) => score(label) === best) : undefined;
   return found ? `#part-${found[1]}` : "#";
 };
 
