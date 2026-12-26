@@ -2,7 +2,7 @@ import * as official from "../../src/services/docForm/official.js";
 import { applyEdits, blankSlots, slotEdits } from "../../src/services/docForm/index.js";
 import { hangulAmount, officialBody, wrongWeekdays } from "../../src/services/docForm/official.js";
 import { settleSamples } from "../../src/services/docForm/samples.js";
-import { wrongSums } from "../../src/services/docForm/sums.js";
+import { workedOut, wrongPoints, wrongSums } from "../../src/services/docForm/sums.js";
 import { fillDocResponseSlotsInOrder, mergeDocResponseTemplate, resolveDocResponseSlots } from "../../src/services/formResponseSlots.js";
 import { readDocResponseSlotValues } from "../../src/services/docResponseRefine.js";
 import { loadWritingRules, pickRules, ruleScore } from "../../src/services/schoolWritingRules.js";
@@ -171,5 +171,38 @@ describe("forms 측정(2026-12-26)에서 카드와 답이 어긋난 곳", () => 
   test("번호가 빠진 「관련」을 1.로 하고 뒤 번호를 잇는다", () => {
     expect(body("관련: 교육과정운영계획\n1. 구입하고자 합니다.\n   가. 내역\n2. 총액은 금100원")).toBe("1. 관련: 교육과정운영계획\n2. 구입하고자 합니다.\n   가. 내역\n3. 총액은 금100원  끝.");
     for (const kept of ["1. 관련: 계획\n2. 구입", "인사말입니다.\n1. 관련: 계획", "관련: 계획\n가. 구입", "관련 부서와 협의함\n1. 구입"]) expect(numberRelated(kept)).toBe(kept);
+  });
+});
+
+describe("맞게 쓴 기안에 붙던 경고(2026-12-26 forms 두 번째 측정)", () => {
+  it("붙임이 없다고 쓴 줄은 두지 않고, 있는 붙임은 둔다", () => {
+    expect(officialBody("1. 관련: 계획\n2. 신청합니다.\n\n붙임  없음.  끝.")).not.toContain("붙임");
+    expect(officialBody("1. 관련: 계획\n2. 신청합니다.\n\n붙임  없음.  끝.")).toMatch(/신청합니다\.\s*끝\.$/);
+    expect(officialBody("2. 제작합니다.\n붙임  견적서 1부.")).toContain("붙임  견적서 1부.  끝.");
+  });
+
+  const table = "| 구분 | A | B |\n|---|---|---|\n| 버스 | 1,800,000원 | 1,700,000원 |\n| 숙박 | 4,400,000원 | 4,800,000원 |\n| 합계 | 6,200,000원 | 6,500,000원 |";
+  const said = [2, 900000, 40, 55000, 850000, 60000];
+
+  it("말한 단가와 수량에서 셈한 금액·합계·차이는 근거 있는 수다", () => {
+    expect(workedOut(table, said)).toEqual(expect.arrayContaining([1800000, 1700000, 4400000, 4800000, 6200000, 6500000, 300000]));
+  });
+
+  it("지어낸 금액과 그것이 든 합계는 인정하지 않는다", () => {
+    const made = workedOut(table.replace("1,700,000", "1,730,000").replace("6,500,000", "6,530,000"), said);
+    expect(made).not.toContain(1730000);
+    expect(made).not.toContain(6530000);
+    expect(made).toContain(6200000);
+  });
+});
+
+describe("배점 표의 합계(2026-12-26 teacher)", () => {
+  const table = (first) => `| 영역 | 적용 | 추론 | 서술형 | 영역별 합계 |\n|---|---|---|---|---|\n| 저항 | 1, 2 (${first}점) | 3 (5점) | 7 (10점) | ${first + 15}점 |\n| 전력 | 6 (5점) | | | 5점 |\n| 유도 | | | 8 (10점) | 10점 |\n| **유형별 합계** | **15점 (3문항)** | **5점** | **20점** | **40점 (6문항)** |`;
+  it("맞으면 지나가고, 칸과 다르면 어디가 다른지 알린다", () => {
+    expect(wrongPoints(table(10))).toEqual([]);
+    expect(wrongPoints(table(15))).toEqual(["「적용」 합계는 15점이 아니라 20점", "「영역별합계」 합계는 40점이 아니라 45점"]);
+  });
+  it("구간으로 적은 채점 기준표는 보지 않는다", () => {
+    expect(wrongPoints("| 요소 | 우수 | 보통 | 합계 |\n|---|---|---|---|\n| 내용 | 13~15점 | 9~12점 | 15점 |")).toEqual([]);
   });
 });
