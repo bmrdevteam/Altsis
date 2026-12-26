@@ -485,6 +485,9 @@ const SCHOOL_SETTINGS = [
 
 /* ---------- 아카데미 AI 사용 한도(#966) ---------- */
 
+/** 숫자 뒤의 단위를 뗀다: 「교사 100 Alt/일, 학생 30알트」 → 「교사 100, 학생 30」 */
+const dropAltUnit = (text) => String(text ?? "").replace(/(\d)\s*(?:alt|알트)?(?:\s*\/?\s*(?:일|하루))?(?=\s*(?:[,·/]|$))/gi, "$1");
+
 /**
  * 사용자 일일 Alt 한도. 화면 위치: 학교 관리 > AI 탭의 '사용자 일일 Alt 한도'(켜기와 역할별 숫자).
  * 값은 아카데미에 하나라 어느 학교에서 바꿔도 아카데미 모든 사용자에게 적용된다.
@@ -499,7 +502,7 @@ const AI_USAGE_LIMIT_SETTING = {
   where: "학교 관리 > AI 탭의 '사용자 일일 Alt 한도'",
   aliases: ["일일Alt", "Alt한도", "일일한도", "AI한도", "사용량한도", "사용자별한도", "사용한도", "AI사용량"],
   valueHint: "1인당 하루 Alt 수(예: 12000), 역할별(예: 관리자 200, 교사 100, 학생 30) 또는 끄기",
-  parse: (text) => parseAltLimit(text, parseBoolean(String(text ?? "").trim()) === false || NONE_RE.test(String(text ?? "").trim())),
+  parse: (text) => parseAltLimit(dropAltUnit(text), parseBoolean(String(text ?? "").trim()) === false || NONE_RE.test(String(text ?? "").trim())),
   show: showAltLimit,
   read: (ctx, t) => readAltLimit(t.academy),
   same: sameAltLimit,

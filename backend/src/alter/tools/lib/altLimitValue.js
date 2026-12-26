@@ -7,12 +7,13 @@ import { ALT_LIMIT_ROLES, normalizeAiUsageLimits, readAiUsageLimits } from "../.
 import { sayJoin } from "../../core/say.js";
 
 const ROLE_WORDS = { 관리자: "manager", 매니저: "manager", 교사: "teacher", 선생님: "teacher", 학생: "student" };
-const ONE_VALUE = /^(\d+(?:\.\d+)?)\s*(alt|알트)?(\s*\/?\s*(일|하루))?$/i;
-const ROLE_VALUE = /^(\S+?)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:alt|알트)?(?:\s*\/?\s*(?:일|하루))?$/i;
+const ONE_VALUE = /^(\d+(?:\.\d+)?)$/;
+const ROLE_VALUE = /^(\S+?)\s*[:=]?\s*(\d+(?:\.\d+)?)$/;
 const ZERO = "한도는 0보다 커야 합니다. 한도를 없애려면 '끄기'라고 알려 주세요.";
 
 const label = (n) => Number(n).toLocaleString("en-US");
 
+/** text는 숫자 뒤의 단위(Alt·/일)를 뗀 글이다(settingsCatalog.js의 dropAltUnit). */
 export const parseAltLimit = (text, off) => {
   if (off) return { value: { enabled: false } };
   // 천 단위 쉼표만 지운다. 역할 사이의 쉼표는 나누는 표시다.

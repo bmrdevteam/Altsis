@@ -47,6 +47,9 @@ describe("사용자 일일 Alt 한도를 Alter가 찾고 바꾼다(#966)", () =>
     const s = getSetting("academy.aiDailyUserAlts");
     expect(s.parse("12,000").value).toEqual({ enabled: true, dailyUserAlts: 12000 });
     expect(s.parse("12000 Alt/일").value).toEqual({ enabled: true, dailyUserAlts: 12000 });
+    expect(s.parse("하루").error).toBeTruthy();
+    expect(s.parse("교사 100 Alt/일, 학생 30알트 / 하루").value).toEqual({ enabled: true, roles: { teacher: 100, student: 30 } });
+    expect(s.parse("교사 1,200 · 학생 30/일").value).toEqual({ enabled: true, roles: { teacher: 1200, student: 30 } });
     expect(s.parse("끄기").value).toEqual({ enabled: false });
     expect(s.parse("0").error).toBeTruthy();
     expect(s.parse("많이").error).toBeTruthy();
