@@ -7,6 +7,13 @@ const MARKS = /[①-⑨]/g;
 const NUMBERED = /^[\s#*|>-]*(\d{1,2})[^\d]/;
 const MIN_OPTIONS = 3;
 
+// 보기를 「(1) lettuce  (2) carrots」로 적은 시험지도 같은 눈으로 본다(2026-12-26 tc-test-pair)
+const CIRCLED = "①②③④⑤⑥⑦⑧⑨";
+const circled = (text) => {
+  const said = String(text || "");
+  return /[①-⑨]/.test(said) ? said : said.replace(/\(([1-9])\)(?=\s)/g, (all, digit) => CIRCLED[digit - 1]); // 「④ (4)」의 괄호는 값이다
+};
+
 const plain = (text) => String(text || "").replace(/[\s*_`()（）]/g, "").replace(/[.,;:]+$/, "");
 const optionsIn = (line) => [...line.matchAll(/([①-⑨])([^①-⑨|]*)/g)].map(([, mark, text]) => [mark, plain(text)]);
 
@@ -23,7 +30,7 @@ export const wrongKeys = (content) => {
   const twice = new Set(); // A형·B형처럼 같은 번호의 보기가 둘이면 어느 것의 정답인지 모른다
   const keys = [];
   let current = 0;
-  for (const line of String(content || "").split("\n")) {
+  for (const line of circled(content).split("\n")) {
     const numbered = line.match(NUMBERED);
     if (numbered) current = Number(numbered[1]);
     const marks = line.match(MARKS) || [];
