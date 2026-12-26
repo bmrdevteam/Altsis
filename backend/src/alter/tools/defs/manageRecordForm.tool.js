@@ -57,7 +57,7 @@ const fieldType = z.preprocess((value) => (FIELD_TYPES.includes(value) ? value :
 const fieldInput = z
   .object({
     label: label.describe("칸 이름"),
-    type: fieldType.describe("칸 종류: input 글(기본), input-number 숫자, select 선택(options 필요), file 파일, file-image 사진. 누적 항목은 글·숫자·선택, 단일 항목은 글·파일·사진"),
+    type: fieldType.describe("칸 종류: input 글(기본), input-number 숫자, select 선택(options 필요), file 파일, file-image 사진. 누적 항목은 글·숫자·선택·파일·사진, 단일 항목은 글·파일·사진"),
     options: z.array(z.string().trim().min(1).max(NAME_MAX)).max(OPTIONS_MAX).optional().describe("select 칸의 선택지"),
     total: z.boolean().optional().describe("누적 항목에서 합산 표시"),
     runningTotal: z.boolean().optional().describe("누적 항목에서 누계합산 표시"),
