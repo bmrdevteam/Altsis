@@ -807,8 +807,7 @@
     "readersMany": "{{n}} members can view",
     "dropTitle": "Drop here to upload to “{{where}}”",
     "dropDesc": "Up to 50MB per file, 100 files at a time",
-    "dropFolder": "Folders cannot be uploaded. Choose the files inside the folder.",
-    "tooMany": "You can upload up to 100 files at a time. Only the first 100 will be uploaded.",
+    "tooMany": "You can upload up to {{max}} files at a time. Only the first {{max}} will be uploaded.",
     "menuAria": "{{name}} menu",
     "selectAria": "Select {{name}}",
     "selectAll": "Select all",
@@ -824,7 +823,9 @@
       "info": "Info",
       "trash": "Move to trash",
       "goTo": "Open its folder",
-      "close": "Close menu"
+      "close": "Close menu",
+      "edit": "Edit",
+      "versions": "Version history"
     },
     "selectedOne": "{{n}} selected",
     "selectedMany": "{{n}} selected",
@@ -943,6 +944,106 @@
       "purgeConfirm": "Delete “{{name}}” permanently? This cannot be undone.",
       "emptyConfirmOne": "Delete the {{n}} item you can delete permanently? This cannot be undone.",
       "emptyConfirmMany": "Delete all {{n}} items you can delete permanently? This cannot be undone."
-    }
+    },
+    "uploadFolder": "Upload folder",
+    "file": {
+      "back": "Back",
+      "versions": "Versions",
+      "dirty": "You have unsaved changes",
+      "saving": "Saving...",
+      "savedAt": "Saved at {{time}}",
+      "noView": "This format can't be viewed here. Download the file to open it.",
+      "unreadable": "This file can't be read. It may be password-protected or damaged."
+    },
+    "coEdit": {
+      "name": "Shared editing",
+      "desc": "When on, anyone who can post on this board can change this file's content."
+    },
+    "loss": {
+      "title": "Editing will remove some content",
+      "desc": "This file has things the editor can't save. Saving will drop the items below.",
+      "copy": "Make a copy and edit it",
+      "copyDesc": "Keeps the original as is and makes a copy in the same folder.",
+      "here": "Edit this file",
+      "hereDesc": "The original stays in the version history, so you can restore it anytime.",
+      "viewOnly": "Just view"
+    },
+    "lost": {
+      "formula": "Formulas turned into values",
+      "chart": "Charts",
+      "pivot": "Pivot tables",
+      "picture": "Pictures and shapes",
+      "memo": "Notes",
+      "condition": "Conditional formatting",
+      "validation": "Data validation",
+      "link": "Links",
+      "filter": "Filters",
+      "table": "Table styles",
+      "macro": "Macros",
+      "sparkline": "Sparklines",
+      "name": "Named ranges",
+      "array": "Array formulas",
+      "outline": "Row and column groups",
+      "protection": "Protection settings",
+      "print": "Print settings",
+      "rich": "Mixed text styles in one cell",
+      "style": "Some cell formatting",
+      "outside": "Links to other files",
+      "control": "Buttons and form controls",
+      "other": "Content we couldn't check",
+      "header": "Document header data",
+      "comment": "Hidden comments",
+      "footnote": "Footnotes"
+    },
+    "conflict": {
+      "title": "{{name}} saved first",
+      "desc": "They saved at {{when}}. Your changes are not saved yet.",
+      "choose": "What would you like to do?",
+      "copy": "Save as a copy",
+      "copyDesc": "Puts your changes in a new file in the same folder.",
+      "copyGo": "Save as a copy",
+      "version": "Save as a new version",
+      "versionDesc": "Your changes become the latest. What they saved stays in the version history.",
+      "versionGo": "Save as a new version",
+      "discard": "Discard my changes and open the latest",
+      "discardDesc": "Your changes will be lost.",
+      "discardGo": "Discard and open latest"
+    },
+    "leave": {
+      "title": "Save your changes?",
+      "desc": "If you don't save, your changes will be lost.",
+      "discard": "Don't save",
+      "stay": "Keep editing"
+    },
+    "draft": {
+      "title": "You have unsaved work",
+      "desc": "Changes from {{when}} are still on this device. Pick up where you left off?",
+      "resume": "Resume editing",
+      "discard": "Discard"
+    },
+    "failed": {
+      "title": "Couldn't save",
+      "desc": "Your changes are still on this screen. You can also download them to your computer."
+    },
+    "versions": {
+      "title": "Version history",
+      "close": "Close version history",
+      "current": "Current version",
+      "original": "Original upload",
+      "upload": "New file uploaded",
+      "restore": "Restored the version from {{when}}",
+      "lost": "Removed: {{what}}",
+      "kept": "Keeps the latest 30 versions and the original upload.",
+      "viewing": "Viewing the version from {{when}}",
+      "download": "Download this version",
+      "restoreThis": "Restore this version"
+    },
+    "textOnly": {
+      "notice": "Showing text only. Download the file to see its tables, pictures and layout.",
+      "cut": "The text is long, so only the first part is shown.",
+      "empty": "This file has no text to show.",
+      "make": "Make a document from the text"
+    },
+    "tooManyInFolder": "You can upload up to {{max}} files from a folder at a time. Upload it in parts."
   }
 }

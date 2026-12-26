@@ -77,7 +77,7 @@ const isPrintSet = (root: TXmlNode) => {
 const countLostFormulas = (cells: string, names: Set<string>): number => {
   const shared = new Set<string>();
   let count = 0;
-  for (const [, attrs, text = ""] of cells.matchAll(/<(?:\w+:)?f\b([^>]*?)(?:\/>|>([^<]*)<)/g)) {
+  for (const [, attrs, text = ""] of Array.from(cells.matchAll(/<(?:\w+:)?f\b([^>]*?)(?:\/>|>([^<]*)<)/g))) {
     const si = /\bsi="(\d+)"/.exec(attrs)?.[1] ?? "";
     const isLost = text ? !standsAlone(text, names) : shared.has(si);
     if (isLost) count += 1;
@@ -102,6 +102,8 @@ const readSheetLost = (xml: string, names: Set<string>, add: (kind: TLostKind, c
   if (!root) return add("other", 1);
   for (const node of root.children) {
     const counted = COUNTED_ELEMENT[node.name];
+    // 빈 잠금 표시는 잠그지 않은 것이다
+    if (counted?.kind === "protection" && !Object.keys(node.attrs).length && !node.children.length) continue;
     if (counted) add(counted.kind, counted.each ? childrenOf(node, counted.each).length : 1);
     else if (!PLAIN_ELEMENT.has(node.name)) add("other", 1);
   }
@@ -158,6 +160,6 @@ export const lostInXlsx = async (bytes: Uint8Array): Promise<TLost[]> => {
   if (zip.has("xl/styles.xml")) add("style", countStyles(await zip.text("xl/styles.xml")));
   add("print", names.some((name) => PRINT_NAME.test(name)) ? 1 : 0);
   add("name", names.filter((name) => !PRINT_NAME.test(name) && !HIDDEN_NAME.test(name)).length);
-  add("protection", child(book, "workbookProtection") ? 1 : 0);
+  add("protection", Object.keys(child(book, "workbookProtection")?.attrs ?? {}).length ? 1 : 0);
   return LOST_KINDS.flatMap((kind) => (counts.has(kind) ? [{ kind, count: counts.get(kind) as number }] : []));
 };

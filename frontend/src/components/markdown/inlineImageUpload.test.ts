@@ -105,6 +105,17 @@ describe("inlineImageUpload", () => {
     expect(collectInlineImageSrcs(ed.state.doc)).toEqual([]);
   });
 
+  test("문서 안에 담는 곳에서는 줄인 그림으로 한 번만 바꾸고, 그대로면 두 번 넣지 않는다", async () => {
+    const small = `${PNG}AA`;
+    const ed = fakeEditor(docWith(PNG));
+    const shrink = jest.fn(async () => small);
+    await uploadInlineImages(ed, shrink);
+    await uploadInlineImages(ed, shrink);
+    expect(shrink).toHaveBeenCalledTimes(1);
+    expect(srcsOf(ed.state.doc)).toEqual([small]);
+    expect(await uploadInlineImages(fakeEditor(docWith(`${PNG}BB`)), async () => `${PNG}BB`)).toBe(0);
+  });
+
   test("같은 이미지는 다른 편집기에서도 다시 올리지 않고, 실패도 재시도하지 않는다", async () => {
     const upload = jest.fn(async () => "https://h/u");
     await uploadInlineImages(fakeEditor(docWith(PNG)), upload);

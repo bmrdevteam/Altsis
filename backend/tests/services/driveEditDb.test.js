@@ -170,10 +170,10 @@ describe("내용으로 찾기", () => {
   };
 
   test("이름에 없어도 내용에 있으면 찾고, 둘레의 글을 보인다. 새로 저장하면 새 내용으로 찾는다", async () => {
-    const file = await world.upload(me(), "보고서.md", { text: `# 탐구\n\n![그림](data:image/png;base64,${"안전".repeat(3)})\n\n실험 전에 안전   수칙을 읽습니다` });
+    const file = await world.upload(me(), "보고서.md", { text: `# 탐구\n\n![그림](data:image/png;base64,${"안전".repeat(3)})\n\n실험 전에 안전   수칙을 읽습니다 1\\. 장갑<p></p>` });
     await world.upload(me(), "안전 점검표.txt", { text: "표" });
     const found = await search("안전 수칙");
-    expect(found.map(({ name, snippet }) => [name, snippet])).toEqual([["보고서.md", expect.stringContaining("실험 전에 안전 수칙을")]]);
+    expect(found.map(({ name, snippet }) => [name, snippet])).toEqual([["보고서.md", expect.stringMatching(/실험 전에 안전 수칙을 읽습니다 1\. 장갑$/)]]);
     expect((await search("안전")).map(({ name, snippet }) => [name, Boolean(snippet)]).sort()).toEqual([["보고서.md", true], ["안전 점검표.txt", false]]);
     await world.save(me(), file.id, "바뀐 글");
     expect(await search("안전 수칙")).toEqual([]);

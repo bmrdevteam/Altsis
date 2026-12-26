@@ -11,6 +11,7 @@ import { openItem } from "./access.js";
 import { DRIVE_LIMITS, DriveError } from "./limits.js";
 
 const HTML = ["html", "htm"];
+const MARKDOWN = ["md", "markdown"];
 /** documentText가 읽는 확장자(여기서 이름은 쓰이지 않는다) */
 const DOCUMENTS = ["txt", "md", "markdown", "csv", "json", "pdf", "docx", "hwp", "hwpx", "xlsx", "xlsm", "pptx"];
 export const TEXT_EXTENSIONS = Object.freeze([...DOCUMENTS, ...HTML]);
@@ -30,7 +31,8 @@ const withoutPictures = (text) => text.replace(/data:[a-z]+\/[^"'\s)]*/gi, "");
 const textOf = async (ext, bytes) => {
   if (HTML.includes(ext)) return withoutTags(withoutPictures(bytes.toString("utf8"))).trim();
   const text = documentExtension(`file.${ext}`) ? await documentText(bytes, { name: `file.${ext}` }) : "";
-  return ["md", "markdown"].includes(ext) ? withoutPictures(text) : text;
+  // 문서에 섞인 태그와, 기호를 글자로 적는 역빗금(\\*)은 읽는 사람에게 보이지 않는 것이다.
+  return MARKDOWN.includes(ext) ? withoutTags(withoutPictures(text)).replace(/\\([!-/:-@[-`{-~])/g, "$1") : text;
 };
 
 const isReadable = ({ kind, ext, size }) => kind === "file" && TEXT_EXTENSIONS.includes(ext) && size <= DRIVE_LIMITS.editBytes;

@@ -90,7 +90,7 @@ describe("편집하면 사라지는 것", () => {
   const cells = (inside: string) => `<sheetData><row r="1">${inside}</row></sheetData>`;
 
   test("읽어서 다시 적는 것만 있으면 없다고 한다. 우리가 적은 파일도 그렇다", async () => {
-    const file = await xlsxOf(`<cols><col min="1" max="1" width="9"/></cols>${cells('<c r="A1"><f>SUM(B1:C1)</f><v>3</v></c>')}<mergeCells><mergeCell ref="B2:C2"/></mergeCells><pageMargins left="1"/>`);
+    const file = await xlsxOf(`<cols><col min="1" max="1" width="9"/></cols>${cells('<c r="A1"><f>SUM(B1:C1)</f><v>3</v></c>')}<mergeCells><mergeCell ref="B2:C2"/></mergeCells><sheetProtection/><pageMargins left="1"/>`);
     expect(await lostInXlsx(file)).toEqual([]);
     expect(await lostInXlsx(await writeXlsx(await readXlsx(file)))).toEqual([]);
   });
