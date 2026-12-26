@@ -1,2 +1,2 @@
-/alter-eval set=baseline
-# 기본 61문제 다시 (2026-12-26T20:55:13Z)
+/alter-eval set=baseline only=context-pdf-question,fd-marker-history,sc-reminder-then-list,sc-event-then-rename
+# 문서 받기와 일정 1 (2026-12-26T21:18:02Z)
