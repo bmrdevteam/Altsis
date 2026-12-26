@@ -5,25 +5,12 @@
  *  - 날짜 뒤 요일이 달력과 다르면 고칠 말을 준다(날짜와 요일 가운데 무엇이 맞는지는 코드가 정하지 못한다).
  * 학교마다 다른 규칙(제목 짓는 법·회람자)은 코드에 두지 않고 학교 라이브러리에서 읽는다(schoolWritingRules.js).
  */
-const DIGITS = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
-const PLACES = ["", "십", "백", "천"];
-const UNITS = ["", "만", "억", "조"];
+import { amountWords, hangulAmount } from "../../utils/hangulAmount.js";
+
+export { amountWords, hangulAmount };
+
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-/** 145000 → 「일십사만오천」. */
-export const hangulAmount = (value) => {
-  const digits = String(Math.trunc(Math.abs(Number(value) || 0)));
-  if (digits === "0") return "영";
-  let out = "";
-  for (let end = digits.length, unit = 0; end > 0; end -= 4, unit += 1) {
-    const group = digits.slice(Math.max(0, end - 4), end);
-    const words = [...group].map((digit, i) => (digit === "0" ? "" : DIGITS[Number(digit)] + PLACES[group.length - 1 - i])).join("");
-    if (words) out = words + UNITS[unit] + out;
-  }
-  return out;
-};
-
-const AMOUNT_WORDS = /금\s?([\d,]+)\s?원\s?\(\s?금?\s?[^()\d]{2,40}원(정?)\s?\)/g;
 const DATE_DAY = /(\d{4})\.\s?(\d{1,2})\.\s?(\d{1,2})\.?\s?\((.)\)/g;
 const isRow = (line) => /^\s*\|.*\|\s*$/.test(line);
 
@@ -70,9 +57,6 @@ export const withoutEmptyAttachment = (value) =>
     const text = line.replace(/[\s:.]/g, "");
     return !text.startsWith(ATTACHED) || !NO_ATTACHMENT.has(text.slice(ATTACHED.length).replace("끝", ""));
   }).join("\n");
-
-/** 「금561,000원(금오십육만천원)」의 한글 금액을 숫자에서 다시 만든다. */
-export const amountWords = (value) => String(value || "").replace(AMOUNT_WORDS, (_, digits, tail) => `금${digits}원(금${hangulAmount(digits.replace(/,/g, ""))}원${tail})`);
 
 /** 결재 문서 본문의 표기 맞추기. */
 export const officialBody = (value) => {

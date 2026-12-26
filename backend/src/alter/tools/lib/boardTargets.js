@@ -16,7 +16,7 @@ import { listBoardsOnScreen } from "../../../services/boardList.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { teachesCourse } from "./courseRole.js";
 import { justMadeBoard, saysJustMade } from "./recentBoard.js";
-import { missingSaidBoard } from "./saidBoard.js";
+import { missingSaidBoard, saidBoardPhrase } from "./saidBoard.js";
 import { ungroundedChoice } from "./targets.js";
 export { missingBoardAsk } from "./saidBoard.js";
 import { pointsAtOpenBoard } from "../../routing/rules/pointsAtOpen.js";
@@ -96,6 +96,15 @@ const shortlist = (list) => {
   const shown = list.filter((board) => !isOffList(board));
   return (shown.length ? shown : list).slice(0, 6);
 };
+
+/**
+ * 말에 맞는 보드가 여럿인데 모두 목록 화면에 없는 보드면, 그 이름들을 내밀지 않고 말한 보드가 없는 것으로 본다(said).
+ * 「시험 보드에 퀴즈 만들어 줘」에 이름에 「시험」이 든 숨은 보드 6곳이 보기로 나오고 화면의 보드는 빠졌다(#2941).
+ */
+const fitting = (fits, boards, phrase) =>
+  fits.some((board) => !isOffList(board)) || boards.every(isOffList)
+    ? { candidates: shortlist(fits) }
+    : { candidates: shortlist(boards), missed: true, said: phrase };
 
 /** 이번 학기 내가 가르치는 수업 중 활성 수업 보드가 없는 것. 수업 화면의 「보드 만들기」와 같은 대상. */
 export const loadBoardlessCourses = async (ctx, boards = []) => {
@@ -190,7 +199,7 @@ const unheardBoard = (boards, board, { query, openBoardId, message, heard }) => 
   if (typeof heard !== "string" || !board || !String(query || "").trim() || !Array.isArray(boards) || boards.length < 2) return null;
   if (String(board._id) === String(openBoardId || "") || saysJustMade(message)) return null;
   const loose = ungroundedChoice(boards, board, { nameOf: boardLabel, idOf: (one) => String(one._id), said: String(message || ""), seen: heard });
-  return loose ? { candidates: shortlist(loose.fits), unheard: true } : null;
+  return loose ? { ...fitting(loose.fits, boards, saidBoardPhrase(message)?.phrase || String(query).trim()), unheard: true } : null;
 };
 
 const pickBoardOf = (boards, query, openBoardId = "", { message = "" } = {}) => {
@@ -208,7 +217,7 @@ const pickBoardOf = (boards, query, openBoardId = "", { message = "" } = {}) => 
   // 되물으려다 ask_user가 거절되고 멈췄다(2026-12-16 기준선 8회차 activity-parent-survey).
   if (picked.missed && boards?.length === 1) return { board: boards[0] };
   // id로 짚은 보드(누를 때의 확정 보드)를 못 찾았으면 다른 보드로 바꾸지 않는다.
-  if (picked.candidates?.length === 1 && (picked.missed || !String(query || "").trim())) return { board: picked.candidates[0] };
+  if (picked.candidates?.length === 1 && !picked.said && (picked.missed || !String(query || "").trim())) return { board: picked.candidates[0] };
   const named = courseBoardNamedIn(boards, message);
   if (!named || picked.board === named) return picked;
   const said = squash(message);
@@ -267,7 +276,7 @@ const pickBoardBy = (boards, query, openBoardId = "", { message = "" } = {}) => 
   const pattern = titlePattern(text);
   const partial = list.filter((board) => pattern?.test(boardLabel(board)) || nameWithGenericRest(text, boardLabel(board)));
   if (partial.length === 1) return { board: partial[0] };
-  if (partial.length > 1) return { candidates: shortlist(partial) };
+  if (partial.length > 1) return fitting(partial, list, text);
   return { candidates: shortlist(list), missed: true };
 };
 

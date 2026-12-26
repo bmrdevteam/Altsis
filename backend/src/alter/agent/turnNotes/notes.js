@@ -19,6 +19,7 @@ import { boundaryNote } from "../../core/boundaries.js";
 import { adviceNote, generalHowToNote, givenMaterialNote } from "../../core/adviceContract.js";
 import { worksOnGiven } from "../../core/givenMaterial.js";
 import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
+import { choiceRoundsNote } from "../../core/choiceRounds.js";
 import { givenSumsNote } from "../../core/givenSums.js";
 import { relativeDatesNote } from "../../core/koDates.js";
 import { pastedInstructionNote } from "../../core/pastedInstructions.js";
@@ -103,6 +104,7 @@ export const TURN_NOTES = [
   { id: "given-years", when: "요청에 해 없이 적힌 날짜가 올해가 아님", text: (t) => givenYearsNote(t.message, t.now, t.timeZone) },
   { id: "wrong-weekday", when: "요청에 적힌 날짜와 요일이 맞지 않음", text: (t) => wrongWeekdayNote(t.message, t.now, t.timeZone) },
   { id: "given-sums", when: "요청에 적힌 금액의 셈이 맞지 않음", text: (t) => givenSumsNote(t.message) },
+  { id: "choice-rounds", when: "1·2·3지망 배정을 부탁함(#2940)", text: (t) => choiceRoundsNote(t.message) },
   { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },
   { id: "sender", when: "학생·학부모가 보낸 글을 붙여 넣음(미리 읽음)", text: (t) => t.senderNote },
   { id: "course-progress", when: "다음 차시 자료를 이어 쓰라는 말(진도 미리 읽음)", text: (t) => t.progressNote },
