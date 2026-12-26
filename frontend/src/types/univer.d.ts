@@ -11,6 +11,7 @@ declare module "@univerjs/core" {
   type TServiceKey<T> = { readonly __service?: T };
   /** 되돌리기 한 번에 하는 일 */
   export type IUndoRedoItem = { unitID: string; undoMutations: object[]; redoMutations: object[] };
+  export const IUniverInstanceService: TServiceKey<{ focusUnit(unitId: string): void }>;
   export const IUndoRedoService: TServiceKey<{
     clearUndoRedo(unitId: string): void;
     pitchTopUndoElement(): IUndoRedoItem | null;

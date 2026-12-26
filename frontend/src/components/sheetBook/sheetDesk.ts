@@ -1,5 +1,5 @@
 /** 시트 엔진(Univer)으로 하는 읽기·쓰기. 엔진과 함께 받는다(bookEngine.ts). */
-import { IUndoRedoService, Univer } from "@univerjs/core";
+import { IUndoRedoService, IUniverInstanceService, Univer } from "@univerjs/core";
 import type { FUniver, TUniverCell } from "@univerjs/core/lib/facade";
 import { cellValue, columnName, COLUMN_WIDTH, ROW_HEIGHT, TBookCell, TBookRange, TBookStyle } from "./book";
 import { runSheetOps, TSheetDesk, TSheetOp } from "./sheetDraft";
@@ -19,6 +19,8 @@ const COMPUTE_WAIT = 3000;
  */
 export const inOneUndo = async <T>(univer: Univer, unitID: string, work: () => Promise<T>): Promise<T> => {
   const service = univer.__getInjector().get(IUndoRedoService);
+  // 되돌리기 차례는 초점이 있는 책의 것만 보인다.
+  univer.__getInjector().get(IUniverInstanceService).focusUnit(unitID);
   const before = service.pitchTopUndoElement();
   const ends: number[] = [];
   /** 이 묶음. 첫 명령이 되돌릴 것을 남기면 생기고, 뒤 명령의 것은 그 끝에 붙는다. */
@@ -41,6 +43,13 @@ export const inOneUndo = async <T>(univer: Univer, unitID: string, work: () => P
   }
 };
 
+/** 고치던 칸을 마무리한다. */
+export const endEditing = async (workbook: TWorkbook) => {
+  if (workbook.isCellEditing()) await workbook.endEditingAsync(true);
+};
+/** 셈한 값이 칸에 들어가기를 기다린다. 너무 오래 걸리면 있는 대로 둔다. */
+export const computed = (api: FUniver) => api.getFormula().onCalculationResultApplied(COMPUTE_WAIT).catch(() => undefined);
+
 export const deskOf = (api: FUniver, workbook: TWorkbook) => {
   let sheet = workbook.getActiveSheet();
   const used = new Map<string, TWorksheet>([[sheet.getSheetId(), sheet]]);
@@ -53,6 +62,7 @@ export const deskOf = (api: FUniver, workbook: TWorkbook) => {
   };
 
   const desk: TSheetDesk = {
+    computed: () => computed(api),
     open: (name) => {
       sheet = workbook.getSheetByName(name)?.activate() ?? workbook.insertSheet(name, { sheet: NEW_SHEET });
       used.set(sheet.getSheetId(), sheet);
@@ -136,13 +146,6 @@ export const errorsIn = (sheets: TWorksheet[]): string[] => {
   }
   return found;
 };
-
-/** 고치던 칸을 마무리한다. */
-export const endEditing = async (workbook: TWorkbook) => {
-  if (workbook.isCellEditing()) await workbook.endEditingAsync(true);
-};
-/** 셈한 값이 칸에 들어가기를 기다린다. 너무 오래 걸리면 있는 대로 둔다. */
-export const computed = (api: FUniver) => api.getFormula().onCalculationResultApplied(COMPUTE_WAIT).catch(() => undefined);
 
 /** 명령을 차례대로 하고 셈이 끝나기를 기다린다. */
 export const putOps = async (univer: Univer, api: FUniver, workbook: TWorkbook, ops: TSheetOp[]) => {
