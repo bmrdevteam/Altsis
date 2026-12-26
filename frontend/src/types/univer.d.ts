@@ -1,0 +1,93 @@
+/**
+ * 시트 엔진(Univer 0.25)에서 쓰는 만큼만 적은 타입.
+ * 패키지의 타입 경로가 이 프로젝트의 TypeScript 4.9 설정(moduleResolution: node)으로는 풀리지 않는다.
+ * 엔진을 부르는 곳은 recordSheet/univerEngine.ts 하나다.
+ */
+declare module "@univerjs/core" {
+  type TPlugin = unknown;
+  export const LocaleType: { KO_KR: string; EN_US: string };
+  export const LogLevel: { WARN: number };
+  /** 엔진에 등록된 서비스를 찾는 열쇠. T는 찾은 서비스의 모양이다. */
+  type TServiceKey<T> = { readonly __service?: T };
+  export const IUndoRedoService: TServiceKey<{ clearUndoRedo(unitId: string): void }>;
+  export const LifecycleService: TServiceKey<{ stage: number }>;
+  export const mergeLocales: (...locales: object[]) => object;
+  export class Univer {
+    constructor(config: object);
+    registerPlugin(plugin: TPlugin, config?: unknown): void;
+    __getInjector(): { get<T>(key: TServiceKey<T>): T };
+    dispose(): void;
+  }
+}
+
+declare module "@univerjs/core/lib/facade" {
+  import type { Univer } from "@univerjs/core";
+  export type TUniverRange = { startRow: number; startColumn: number; endRow: number; endColumn: number };
+  export type TUniverCell = {
+    v?: string | number | boolean | null;
+    t?: number | null;
+    f?: string | null;
+    si?: string | null;
+    p?: { body?: { dataStream?: string } } | null;
+    s?: object | null;
+  };
+  type TRange = {
+    getRange(): TUniverRange;
+    getCellData(): TUniverCell | null;
+    getCellDatas(): (TUniverCell | null)[][];
+    activate(): unknown;
+    setDataValidation(rule: unknown): unknown;
+  };
+  type TWorksheet = {
+    getRange(row: number, column: number, rows?: number, columns?: number): TRange;
+    getSheetId(): string;
+    scrollToCell(row: number, column: number): unknown;
+    getVisibleRange(): TUniverRange | null;
+    setFreeze(freeze: { xSplit: number; ySplit: number; startRow: number; startColumn: number }): unknown;
+  };
+  type TWorkbook = {
+    getId(): string;
+    getActiveSheet(): TWorksheet;
+    customizeColumnHeader(config: object): void;
+    customizeRowHeader(config: object): void;
+    endEditingAsync(save?: boolean): Promise<boolean>;
+    isCellEditing(): boolean;
+  };
+  type TValidation = {
+    requireValueInList(values: string[], multiple?: boolean, showDropdown?: boolean): TValidation;
+    setOptions(options: object): TValidation;
+    build(): unknown;
+  };
+  export class FUniver {
+    static newAPI(univer: Univer): FUniver;
+    readonly Event: Record<string, string>;
+    addEvent(event: string, listener: (params: any) => void): { dispose(): void };
+    createWorkbook(data: object): TWorkbook;
+    newDataValidation(): TValidation;
+    executeCommand(id: string, params?: object): Promise<unknown>;
+    syncExecuteCommand(id: string, params?: object): unknown;
+    undo(): unknown;
+    redo(): unknown;
+  }
+}
+
+declare module "@univerjs/themes" {
+  export const defaultTheme: Record<string, unknown>;
+}
+
+declare module "@univerjs/preset-sheets-core" {
+  type TPreset = { plugins: (unknown | [unknown, unknown])[] };
+  export const UniverSheetsCorePreset: (config: object) => TPreset;
+}
+declare module "@univerjs/preset-sheets-data-validation" {
+  type TPreset = { plugins: (unknown | [unknown, unknown])[] };
+  export const UniverSheetsDataValidationPreset: (config?: object) => TPreset;
+}
+declare module "@univerjs/*/locales/ko-KR" {
+  const locale: object;
+  export default locale;
+}
+declare module "@univerjs/*/locales/en-US" {
+  const locale: object;
+  export default locale;
+}
