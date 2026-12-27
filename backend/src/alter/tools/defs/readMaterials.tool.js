@@ -21,7 +21,7 @@ import { materialPath, pageLink } from "../lib/screenPaths.js";
 
 /** 자료를 읽는 네 함수. 측정은 가상 자료로 바꿔 넣는다(eval/live/worlds/materials.js). */
 const READS = { readFolder, readItem, searchItems, readText };
-const LIMITS = Object.freeze({ rows: 40, chars: 12000 });
+const LIMITS = Object.freeze({ rows: 40, words: 4, chars: 12000 });
 
 const WHY_NOT = {
   DRIVE_NOT_FOUND: "그 자료가 없거나 볼 수 없습니다. 이름으로 다시 찾아 보세요.",
@@ -45,10 +45,29 @@ const brief = (item, place, zone) => ({
 
 const listed = (items, more) => ({ items: items.slice(0, LIMITS.rows), ...(more || items.length > LIMITS.rows ? { more: "앞의 일부만 담았습니다. 이름을 더 적어 찾으면 좁혀집니다." } : {}) });
 
+/** 말 전체로 없을 때 낱말마다 찾는다. 많이 맞은 파일이 앞이다. 모델이 낱말을 바꿔 가며 여러 번 부르지 않게 한 번에 끝낸다. */
+const searchWords = async (find, query) => {
+  const words = [...new Set(query.split(/\s+/).filter((word) => word.length > 1))].slice(0, LIMITS.words);
+  if (words.length < 2) return [];
+  const hits = new Map();
+  for (const { items } of await Promise.all(words.map(find))) {
+    for (const item of items) hits.set(item.id, { item, count: (hits.get(item.id)?.count || 0) + 1 });
+  }
+  return [...hits.values()].sort((a, b) => b.count - a.count).map(({ item }) => item);
+};
+
 const search = async (drive, query, ctx, zone) => {
-  const { items, more } = await drive.reads.searchItems(drive, { q: query, school: idText(ctx.school || ctx.season?.school), season: idText(ctx.season) });
+  const find = (q) => drive.reads.searchItems(drive, { q, school: idText(ctx.school || ctx.season?.school), season: idText(ctx.season) });
+  const { items, more } = await find(query);
   const asked = query.slice(0, 60);
-  if (!items.length) return stop(`자료에서 「${asked}」의 이름이나 내용을 찾지 못했습니다. 짧은 낱말로 한 번 더 찾아 보고, 없으면 없다고 알리세요.`);
+  if (!items.length) {
+    const near = await searchWords(find, query);
+    if (!near.length) return stop(`자료에서 「${asked}」의 이름이나 내용을 찾지 못했습니다. 낱말로 나누어서도 찾았으니 다시 찾지 말고, 없다고 알리고 정확한 이름을 물으세요.`);
+    return {
+      summary: readLine(`자료에 「${asked}」 그대로는 없고, 낱말 일부가 맞는 파일 ${near.length}개. 사용자가 말한 파일이라고 단정하지 말고 이름을 들어 물으세요.`, "read.materialsNear", { q: asked, n: near.length }),
+      ...listed(near.map((item) => brief(item, placeOf(item.space, item.spaceName, item.path), zone)), false),
+    };
+  }
   return {
     summary: readLine(`자료에서 「${asked}」 ${items.length}개. 파일의 글은 id로 읽으세요. 사용자가 말한 파일이 어느 것인지 모르면 이름을 들어 물으세요.`, "read.materialsFound", { q: asked, n: items.length }),
     ...listed(items.map((item) => brief(item, placeOf(item.space, item.spaceName, item.path), zone)), more),

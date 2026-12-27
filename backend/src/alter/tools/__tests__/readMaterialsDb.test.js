@@ -41,6 +41,18 @@ describe("read_materials", () => {
     expect(await ask(outsider, { query: "현장학습" })).toMatchObject({ items: [], error: expect.stringContaining("찾지 못했습니다") });
   });
 
+  test("그대로는 없으면 낱말마다 찾아 많이 맞은 것부터 보이고, 그래도 없으면 다시 찾지 말라고 한다", async () => {
+    const { writer, other } = world.people;
+    await world.upload(writer, "예산 회의.md", { text: "작년" });
+    await world.upload(writer, "졸업여행 회계 예산.md", { text: "올해" });
+    await world.upload(other, "졸업여행 남의 자료.md", { text: "비밀" });
+    await textSettled();
+    const near = await ask(writer, { query: "졸업여행 예산 총액표" });
+    expect(names(near)).toEqual(["졸업여행 회계 예산.md", "예산 회의.md"]);
+    expect(near.summary).toContain("그대로는 없고");
+    expect((await ask(writer, { query: "수학여행 배치표" })).error).toContain("다시 찾지 말고");
+  });
+
   test("id로 파일의 글과 여는 주소를 주고, 남의 자료는 없는 것과 같게 답한다", async () => {
     const { writer, other } = world.people;
     const file = await world.upload(writer, "회의록.md", { text: "# 회의\n다음 주 화요일" });
