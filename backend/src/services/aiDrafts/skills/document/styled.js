@@ -4,6 +4,7 @@
  */
 import { AI_ERRORS, repairAndParseJson } from "../../../aiPromptPolicy.js";
 import { DOC_LOOKS, findLook, hideStrangeContacts, looksText, many, pair, readBlocks, shape, strangeNumbers, text } from "../../kernel/index.js";
+import { styledText } from "./styledText.js";
 
 const MAX_BLOCKS = 24;
 const STARTS_JSON = /^\s*(?:```(?:json)?\s*)?\{/;
@@ -42,22 +43,6 @@ const readDoc = (raw, title) => {
   };
 };
 
-const cellLine = (cells) => `| ${cells.map((cell) => cell.replace(/\n/g, " ").replace(/\|/g, "/")).join(" | ")} |`;
-const gridText = (head, rows) => [cellLine(head), cellLine(head.map(() => "---")), ...rows.map(cellLine)].join("\n");
-const PLAIN = Object.freeze({
-  text: ({ text: said }) => said,
-  heading: ({ text: said }) => `## ${said}`,
-  facts: ({ rows }) => rows.map(([name, said]) => `- **${name}**: ${said.replace(/\n/g, " ")}`).join("\n"),
-  table: ({ head, rows }) => gridText(head, rows),
-  list: ({ items }) => items.map((said) => `- ${said}`).join("\n"),
-  note: ({ title, lines }) => [title, ...lines].map((said) => `> ${said}`).join("\n>\n"),
-  cards: ({ items }) => items.map((one) => `### ${one.title}\n\n${one.text}`).join("\n\n"),
-  slip: ({ title, rows, lead, ask }) => [`---\n\n## ${title}`, gridText(["", ""], rows), lead, ask].filter(Boolean).join("\n\n"),
-  sign: ({ date, from }) => `${date}\n\n${from}`,
-});
-/** 꾸밈 없는 글. 대화에 남고, 고칠 때 AI가 읽고, 스타일을 모르는 화면이 보인다. */
-const plainText = ({ meta, blocks }) => [meta.join(" · "), ...blocks.map((block) => PLAIN[block.kind](block))].filter(Boolean).join("\n\n");
-
 /** 지금 문서가 스타일 문서이면 그 내용(화면이 보낸 것을 다시 읽는다) */
 const baseOf = (context) => {
   const styled = findLook(DOC_LOOKS, context?.docBase?.look);
@@ -85,7 +70,7 @@ const FORMAT = `{"look":"스타일 id","title":"제목","kicker":"문서의 갈�
 - {"kind":"slip","title":"참가 신청서","lead":"위와 같이 신청합니다.","rows":[["학생","(   )학년 (   )반  이름 (        )"]],"ask":"보호자 (서명)"} 잘라서 돌려받을 때만
 - {"kind":"sign","date":"2026년 3월 2일","from":"○○학교장"} 요청이나 자료에 날짜와 보내는 이가 있을 때만
 가정통신문은 인사 → 사실 → 자세한 안내 → 확인할 것 → (받을 것이 있으면) 회신서 차례가 읽기 쉽습니다. 요청에 맞게 칸을 골라 문서마다 다르게 짜세요.
-한 사실은 한 칸에만 적으세요. meta나 facts에 적은 날짜와 장소를 note나 list에서 되풀이하지 말고, note는 새로 알릴 주의가 있을 때만 쓰세요. 「(선생님이 채움)」은 facts의 값에만 씁니다. 문장과 list에는 쓰지 말고, 모르는 부분은 빼고 아는 것만 말하세요(「참가비는 (선생님이 채움)으로 내 주세요」가 아니라 facts에 ["납부 방법","(선생님이 채움)"]). 받는 이가 그것 없이는 움직일 수 없는 것만 그렇게 두고, 주차나 도착 시간처럼 요청에 없는 안내는 칸을 만들지 마세요.`;
+한 사실은 한 칸에만 적으세요. meta나 facts에 적은 날짜와 장소를 note나 list에서 되풀이하지 말고, note는 새로 알릴 주의가 있을 때만 쓰세요. 「(선생님이 채움)」은 facts의 값에만 씁니다. 문장과 list에는 쓰지 말고, 모르는 부분은 빼고 아는 것만 말하세요(「참가비는 (선생님이 채움)으로 내 주세요」가 아니라 facts에 ["납부 방법","(선생님이 채움)"]). 받는 이가 그것 없이는 움직일 수 없는 것만 그렇게 두고, 주차나 도착 시간처럼 요청에 없는 안내는 칸을 만들지 마세요. 학교가 어떻게 하겠다는 약속(변경, 환불, 개별 연락 같은 것)은 요청이나 자료에 있을 때만 쓰세요.`;
 
 /** 스타일을 입힐 수 있는 턴에만 붙이는 시스템 지시 */
 export const STYLED_SYSTEM = " When the styled-document section of the prompt applies, output only its JSON object instead of those blocks.";
@@ -125,5 +110,5 @@ export const readStyled = (answer, context, writeMode, known) => {
   }
   const doc = hideStrangeContacts(read, source);
   const styled = choice === "auto" ? findLook(DOC_LOOKS, raw.look)?.id ?? baseOf(context)?.look ?? DOC_LOOKS[0].id : choice;
-  return { title: doc.title, content: plainText(doc), look: styled, doc, skipped: problems, numbers: strangeNumbers(doc, source) };
+  return { title: doc.title, content: styledText(doc), look: styled, doc, skipped: problems, numbers: strangeNumbers(doc, source) };
 };
