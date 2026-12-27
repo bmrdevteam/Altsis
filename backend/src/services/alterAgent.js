@@ -16,6 +16,7 @@ import { isServerWriteTurn } from "../alter/core/stepResume.js";
 import { loadAlterImageParts, scopeAlterAttachments } from "./alterAttachments.js";
 import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_DRAFTS_TOTAL, AGENT_HISTORY_MESSAGES, AGENT_HISTORY_PASTE_CHARS } from "../alter/core/limits.js";
 import { hasDocMark } from "../alter/core/draftEdit.js";
+import { readOpenDesign } from "../alter/tools/lib/openDesign.js";
 import { schoolTimeZone } from "../utils/schoolTime.js";
 
 const PAGE_SOURCE_CHARS = 2000;
@@ -136,6 +137,7 @@ export const prepareAlterAgentCall = ({
   });
 
   const resolvedMode = resolveMode({ mode, allowScheduleTool, triggerEvents });
+  const { page, design } = readOpenDesign(context); // 편집 화면에 열린 문서의 디자인
   return {
     ctx: {
       academyId,
@@ -164,7 +166,8 @@ export const prepareAlterAgentCall = ({
         boardName: context.boardName,
         reviewSummary: context.reviewSummary,
       },
-      pageContext: context,
+      pageContext: page,
+      ...(design ? { docDesign: design } : {}),
       ...(context.evalDeps ? { deps: context.evalDeps } : {}), // 측정의 가상 활동(eval/live/worlds). 요청 본문의 같은 이름은 턴 처리기가 덮는다.
     },
     input: {
