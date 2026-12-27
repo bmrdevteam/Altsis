@@ -6,6 +6,7 @@
  * 수업 개설 안내의 단계가 큰 제목). 규칙을 프롬프트에 더 얹지 않고 여기서 한 꼴로 맞춘다.
  * - 제목(#)은 굵은 줄로, 제목으로 찍힌 번호 줄은 번호 목록 줄로 내린다.
  * - "•"·"*" 글머리표는 "- "로.
+ * - 번호 제목이 여럿이고 저마다 내용이 있으면 갈래 제목이라 번호를 둔 굵은 줄로.
  * - 한 목록에 글머리표와 번호가 뒤섞이면 차례대로 번호를 다시 붙인다.
  * 코드 블록(```) 안은 건드리지 않는다.
  */
@@ -20,6 +21,20 @@ const demote = (line) => {
   const body = m[1].trim();
   if (NUMBERED.test(body) || BULLET.test(body)) return body;
   return /^\*\*.*\*\*$/.test(body) ? body : `**${body}**`;
+};
+
+/**
+ * 번호 제목(「### 2. 빠진 내용」)이 둘 넘게 있고 저마다 아래에 내용이 있으면 목록 줄이 아니라 갈래 제목이다. 목록으로 내리면 아래 목록과 한 덩어리가 되어
+ * 「10. 정기회 예외 / 11. 확인할 점 / 12. …」처럼 번호가 끝까지 이어졌다(2026-12-27 tc-doc-rule-short·tc-item-analysis).
+ */
+const boldSectionHeads = (lines) => {
+  const heads = lines.flatMap((line, n) => (NUMBERED.test(line.match(HEADING)?.[1].trim() || "") ? [n] : []));
+  const hasBody = (n) => {
+    const next = lines.slice(n + 1).find((line) => line.trim());
+    return Boolean(next) && !HEADING.test(next);
+  };
+  if (heads.length < 2 || !heads.every(hasBody)) return lines;
+  return lines.map((line, n) => (heads.includes(n) ? `**${line.match(HEADING)[1].replace(/\*\*/g, "").trim()}**` : line));
 };
 
 const bulletize = (line) => {
@@ -120,8 +135,8 @@ export const chatMarkdown = (text) => {
   return parts
     .map((part, index) => {
       if (index % 2 === 1) return part;
-      const lines = fixCjkEmphasis(dropCardMarkup(part)).split("\n").map((line) => bulletize(demote(line)));
-      return unifyLists(lines).join("\n");
+      const lines = fixCjkEmphasis(dropCardMarkup(part)).split("\n");
+      return unifyLists(boldSectionHeads(lines).map((line) => bulletize(demote(line)))).join("\n");
     })
     .join("");
 };
