@@ -25,7 +25,7 @@ const LOOK_WORDS = "look은 #rrggbb 여섯 가지입니다. bg 바탕, ink 바�
 const styleText = ({ picked }) =>
   picked
     ? `선생님이 ${picked.id} (${picked.name})을 골랐습니다. look은 "${picked.id}"입니다.`
-    : `look에 스타일 id 하나를 적으세요. 요청이나 느낌에 스타일 이름이나 분위기가 있으면 그것을 따르고, 없으면 무엇을 누구에게 보이는 발표인지에 맞는 것을 고릅니다.\n${looksText(DOC_LOOKS)}`;
+    : `look에 스타일 id 하나를 적으세요. 요청이나 느낌에 스타일 이름이나 분위기가 있으면 그것을 따르고, 없으면 아래에 적은 쓸 곳을 하나씩 견주어 이 발표의 과목·주제와 볼 사람에 가장 가까운 것을 고릅니다.\n${looksText(DOC_LOOKS, "deck")}`;
 /** 그림 자리가 있는 짜임 */
 const picturedText = (styled) => (styled ? "ask·list·big" : "cover·ask·list·big·end");
 
@@ -51,7 +51,7 @@ ${styled ? styleText(styled) : `${LOOK_WORDS} 과목과 느낌에 맞게 고르�
 느낌: ${mood || "(정하지 않음. 과목과 내용에 어울리게)"}
 ${free ? 'style에는 모든 쪽이 함께 따를 디자인을 두 문장으로 적으세요(여백, 되풀이할 도형, 배치의 버릇).\n' : ""}${withPictures ? `
 ## 그림
-그림이 이해를 돕는 쪽에만 picture에 사진을 찾을 낱말을 1~3개 적으세요(구체적인 사물·장면, 예: "새싹 흙"). ${picturedText(styled)} 가운데 쪽 수의 절반까지. 사람 이름과 학교 이름은 적지 마세요.
+그림이 이해를 돕는 쪽에만 picture에 사진을 찾을 낱말을 1~3개 적으세요(구체적인 사물·장면, 꼭 보여야 할 것을 맨 앞에. 예: "새싹 흙"). ${picturedText(styled)} 가운데 쪽 수의 절반까지. 사람 이름과 학교 이름은 적지 마세요.
 ` : ""}
 ${together ? DESIGN_TOGETHER : ""}
 ## 확인할 것
@@ -119,7 +119,7 @@ ${wears ? `이 발표는 ${wears.id} (${wears.name}) 스타일입니다. 새 쪽
 ${picked && wears && picked.id !== wears.id
     ? `선생님이 ${picked.id} (${picked.name})로 바꾸기를 골랐습니다. look은 "${picked.id}"입니다.`
     : wears
-      ? `look은 ""로 두세요. 스타일이나 전체 분위기, 색감을 바꿔 달라는 요청일 때만 look에 아래의 id를 적습니다. 그러면 프로그램이 모든 쪽을 갈아입히니, 그 일은 ops에 적지 마세요(다른 할 일이 없으면 ops는 []).\n${looksText(DOC_LOOKS)}`
+      ? `look은 ""로 두세요. 스타일이나 전체 분위기, 색감을 바꿔 달라는 요청일 때만 look에 아래의 id를 적습니다. 그러면 프로그램이 모든 쪽을 갈아입히니, 그 일은 ops에 적지 마세요(다른 할 일이 없으면 ops는 []).\n${looksText(DOC_LOOKS, "deck")}`
       : 'look은 ""로 두세요.'}`;
 
 /**
