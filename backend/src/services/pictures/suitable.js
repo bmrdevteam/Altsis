@@ -20,14 +20,18 @@ export const isRevealing = (tags) => tagged(tags, REVEALING);
 export const hasPeople = (tags) => tagged(tags, PEOPLE);
 
 /**
- * 찾은 차례를 지키며 어울리는 것부터: 사람이 나오지 않는 것, 찾은 낱말이 꼬리표에 많은 것.
+ * 찾은 차례를 지키며 어울리는 것부터: 사람이 나오지 않는 것, 찾은 낱말이 꼬리표에 많은 것, 맨 앞 낱말(꼭 보여야 할 것)이 있는 것.
+ * 찾은 낱말이 꼬리표에 하나도 없으면 뺀다(2026-12-27 측정: 「나뭇잎 햇빛」에 교회 창문 그림이 왔다).
  * 사람이 나온 그림은 찾은 낱말이 모두 꼬리표에 있을 때만 남긴다(「농부 밭」처럼 사람을 찾은 때).
  */
 export const bestFirst = (hits, words) => {
   const asked = String(words).toLowerCase().split(/\s+/).filter(Boolean);
   return hits
-    .map((hit, at) => ({ hit, at, people: !!hit.people, matched: asked.filter((word) => String(hit.tags || "").toLowerCase().includes(word)).length }))
-    .filter(({ people, matched }) => !people || matched === asked.length)
-    .sort((a, b) => Number(a.people) - Number(b.people) || b.matched - a.matched || a.at - b.at)
+    .map((hit, at) => {
+      const tags = String(hit.tags || "").toLowerCase();
+      return { hit, at, people: !!hit.people, matched: asked.filter((word) => tags.includes(word)).length, main: tags.includes(asked[0]) };
+    })
+    .filter(({ people, matched }) => matched > 0 && (!people || matched === asked.length))
+    .sort((a, b) => Number(a.people) - Number(b.people) || b.matched - a.matched || Number(b.main) - Number(a.main) || a.at - b.at)
     .map(({ hit }) => hit);
 };

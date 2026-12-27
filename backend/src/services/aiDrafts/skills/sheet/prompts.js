@@ -11,7 +11,7 @@ const wornText = ({ picked, wears }) => {
   const said =
     picked && picked.id !== wears.id
       ? `선생님이 ${picked.id} (${picked.name})로 바꾸기를 골랐습니다. look은 "${picked.id}"입니다.`
-      : `look은 ""로 두세요. 스타일이나 전체 분위기, 색감을 바꿔 달라는 요청일 때만 look에 아래의 id를 적습니다. 그러면 프로그램이 모든 시트를 갈아입히니, 그 일은 ops에 적지 마세요(다른 할 일이 없으면 ops는 []).\n${looksText(DOC_LOOKS)}`;
+      : `look은 ""로 두세요. 스타일이나 전체 분위기, 색감을 바꿔 달라는 요청일 때만 look에 아래의 id를 적습니다. 그러면 프로그램이 모든 시트를 갈아입히니, 그 일은 ops에 적지 마세요(다른 할 일이 없으면 ops는 []).\n${looksText(DOC_LOOKS, "sheet")}`;
   return `
 ## 스타일
 이 시트는 ${wears.id} (${wears.name}) 스타일입니다. 새 표도 look "table"이면 프로그램이 이 스타일로 꾸밉니다.

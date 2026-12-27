@@ -6,7 +6,7 @@ import { FUNCTIONS } from "./formula.js";
 const styleText = ({ picked, wears }) => {
   if (picked) return `선생님이 ${picked.id} (${picked.name})을 골랐습니다. look은 "${picked.id}"입니다.`;
   const now = wears ? `이 파일의 다른 시트는 ${wears.id} (${wears.name})입니다. 다른 스타일을 말하지 않았으면 그대로 "${wears.id}"를 쓰세요.\n` : "";
-  return `look에 스타일 id 하나를 적으세요. 요청에 스타일 이름이나 분위기가 있으면 그것을 따르고, 없으면 무엇에 쓰는 표인지에 맞는 것을 고릅니다.\n${now}${looksText(DOC_LOOKS)}`;
+  return `look에 스타일 id 하나를 적으세요. 요청에 스타일 이름이나 분위기가 있으면 그것을 따르고, 없으면 아래에 적은 쓸 곳을 하나씩 견주어 이 표의 쓰임에 가장 가까운 것을 고릅니다.\n${now}${looksText(DOC_LOOKS, "sheet")}`;
 };
 
 /**

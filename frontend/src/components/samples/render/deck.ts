@@ -126,12 +126,15 @@ const isStacked = (look: TLook) => look.frame === "block" || look.frame === "gri
 
 type TBody<Kind extends TSlidePage["kind"]> = (page: Extract<TSlidePage, { kind: Kind }>, look: TLook, area: TArea, tone: TTone) => TPart[];
 
+/** 줄의 제목이 쓰는 너비. 옆의 설명과 틈을 둔다 */
+const ROW_TITLE = 252;
+
 const rowsOf = (look: TLook, items: { title: string; text: string }[], area: TArea, tone: TTone): TPart[] => {
   const type = styleOf(look);
   return stack(area, items.length).flatMap(({ x, y, w, h }, i) => [
     ...(i || look.frame === "grid" ? [rect(x, y, w, look.frame === "grid" ? 2 : 1, tone.edge ?? look.line)] : []),
     words(String(i + 1).padStart(2, "0"), x, y + 8, 84, h - 16, type.title(26, tone.accent, { valign: "middle" })),
-    words(items[i].title, x + 84, y + 8, items[i].text ? 272 : w - 84, h - 16, type.title(23, tone.ink, { valign: "middle", bold: true })),
+    words(items[i].title, x + 84, y + 8, items[i].text ? ROW_TITLE : w - 84, h - 16, type.title(23, tone.ink, { valign: "middle", bold: true })),
     words(items[i].text, x + 352, y + 8, w - 352, h - 16, type.text(19, tone.dim, { valign: "middle" })),
   ]);
 };
