@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-doc-keep-values,tc-draft-result,tc-grade-essays
-# 다 쓴 답 c (2026-12-27T20:34:40Z)
+/alter-eval set=baseline only=sv-docs-student,sv-form-deadline
+# 화면 값 (2026-12-27T20:38:05Z)
