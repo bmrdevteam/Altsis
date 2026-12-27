@@ -4,8 +4,8 @@ import { coverArt, ridge } from "./deckArt";
 import { box, disc, PAGE, rect, rounded, shape, TPart, words, TWords } from "./deckShapes";
 
 /** 학교 컴퓨터의 파워포인트에 늘 있는 글꼴과, 앱에 있는 명조. 명조가 없는 곳에서는 기본 글꼴로 보인다. */
-const SANS = "맑은 고딕";
-const SERIF = "Noto Serif KR";
+export const SANS = "맑은 고딕";
+export const SERIF = "Noto Serif KR";
 
 type TArea = { x: number; y: number; w: number; h: number };
 type TTone = { ink: string; dim: string; accent: string; mark: string; card: string; cardInk: string; edge?: string; bold: boolean };
@@ -340,7 +340,7 @@ const statement = (kicker: string, title: string, text: string, look: TLook): TP
   };
 };
 
-const drawPage = (page: TSlidePage, look: TLook, index: number): TPageSpec => {
+export const drawPage = (page: TSlidePage, look: TLook, index: number): TPageSpec => {
   if (page.kind === "cover") return cover(page, look);
   if (page.kind === "statement") return statement(page.kicker, page.title, page.text, look);
   if (page.kind === "end") return statement(page.foot, page.title, page.text, look);

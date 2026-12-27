@@ -1,13 +1,21 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
+import LookButton from "components/samples/LookButton";
+import LookFrame from "components/samples/LookFrame";
+import bar from "components/sitePage/sitePage.module.scss";
 import { TBook } from "./book";
 import type { TBookEngine } from "./bookEngine";
 import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
 import { isDarkColor, readSheetColors } from "./sheetTheme";
 import type { TSheetView } from "./readSheet";
+import SheetView from "./SheetView";
+import useSheetLook from "./useSheetLook";
 import useThemeStamp from "./useThemeStamp";
 import style from "./sheetBook.module.scss";
+
+// 판을 열 때만 읽는다
+const SheetLookPanel = lazy(() => import("components/samples/SheetLookPanel"));
 
 export type TSheetEditorHandle = {
   /** 지금 내용. 아직 다 열리지 않았으면 받은 책 그대로 */
@@ -40,6 +48,9 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const themeStamp = useThemeStamp();
+  const look = useSheetLook({ book, engine, ready: state === "ready" });
+  const onChanged = useRef(look.recheck);
+  onChanged.current = look.recheck;
 
   useImperativeHandle(
     ref,
@@ -49,7 +60,7 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
       opened: () => !!engine.current || state === "failed",
       insertSheetDraft: async (draft) => (engine.current ? engine.current.insertDraft(draft) : null),
     }),
-    [book, state]
+    [book, state],
   );
 
   useEffect(() => {
@@ -69,6 +80,7 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
           language: i18n.language === "en" ? "en" : "ko",
           onEdit: () => {
             edited = true;
+            onChanged.current();
             onEditRef.current?.();
           },
         });
@@ -96,18 +108,44 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
     }
   }, [themeStamp, state]);
 
+  const { worn, trial, shown } = look;
   return (
     <div className={style.editor}>
-      <div ref={host} className={style.host} role="application" aria-label={t("mode.sheet")} />
-      {state === "loading" && <div className={style.cover}>{t("sheet.loading")}</div>}
-      {state === "failed" && (
-        <div className={style.cover} role="alert">
-          {t("sheet.engineFailed")}
-          <button type="button" className={style.retry} onClick={() => setAttempt((n) => n + 1)}>
-            {t("sheet.retry")}
-          </button>
+      {worn && (
+        <div className={`${bar.tools} ${bar.oneLine}`}>
+          <span className={bar.spacer} />
+          <LookButton worn={worn} open={!!shown} onClick={look.toggle} />
         </div>
       )}
+      <LookFrame
+        trying={trial?.id ?? null}
+        panel={
+          worn &&
+          shown && (
+            <Suspense fallback={null}>
+              <SheetLookPanel worn={worn} book={shown} onTry={look.tryOn} onPick={look.pick} onClose={look.close} />
+            </Suspense>
+          )
+        }
+      >
+        <div className={style.pane}>
+          <div ref={host} className={style.host} role="application" aria-label={t("mode.sheet")} />
+          {trial && (
+            <div className={style.trial} aria-hidden>
+              <SheetView book={trial.book} />
+            </div>
+          )}
+          {state === "loading" && <div className={style.cover}>{t("sheet.loading")}</div>}
+          {state === "failed" && (
+            <div className={style.cover} role="alert">
+              {t("sheet.engineFailed")}
+              <button type="button" className={style.retry} onClick={() => setAttempt((n) => n + 1)}>
+                {t("sheet.retry")}
+              </button>
+            </div>
+          )}
+        </div>
+      </LookFrame>
     </div>
   );
 });
