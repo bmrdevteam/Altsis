@@ -12,7 +12,7 @@ export const documentDraftBase = (
 ): { id: string; title: string; content: string } | null => {
   const last = [...messages].reverse().find((m) => m.role === "assistant" && m.draft);
   if (!last || appliedIds.has(last.id) || !isDocumentDraft(last.draft)) return null;
-  const content = last.draft.content || "";
+  const content = last.draft.dressed || last.draft.content || "";
   if (!content.trim()) return null;
   return { id: last.id, title: last.draft.title || "", content };
 };

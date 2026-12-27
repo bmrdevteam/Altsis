@@ -7,8 +7,8 @@ import { isDocumentDraft, TAlterDocumentDraftResult } from "./types";
 type TDocument = { title: string; content: string };
 
 /** 편집기에 넣고 카드에 보일 글 */
-export const documentMarkdown = ({ content, doc, look }: TAlterDocumentDraftResult): string =>
-  doc && look && Object.hasOwn(LOOKS, look) ? drawDoc(doc, LOOKS[look]) : content;
+export const documentMarkdown = ({ content, doc, look, dressed }: TAlterDocumentDraftResult): string =>
+  dressed ? dressed : doc && look && Object.hasOwn(LOOKS, look) ? drawDoc(doc, LOOKS[look]) : content;
 
 /** 글자와 수만. 편집기를 거치면 색과 빈칸의 적는 법이 달라지므로 글이 같은지만 본다. */
 const letters = (text: string) => text.replace(/<[^>]*>|&\w+;/g, "").replace(/[^\p{L}\p{N}]/gu, "");
