@@ -678,7 +678,7 @@
     "libraryDesc": "Guidelines and references are created and edited on the Alter Library page. Only official school items can be linked in the skill settings below.",
     "openLibrary": "Open Library",
     "skills": "Skill settings",
-    "skillsDesc": "Link official school guidelines and references to each skill. Items are added in the Alter Library. Only official items checked here, or tagged with the skill, appear in Alter's writing guidance.",
+    "skillsDesc": "Link official school guidelines and references to each skill. Items are added in the Alter Library. Items checked here apply to that skill by default. “All skills” items can be picked while writing even when they are not checked.",
     "itemsLabel": "Library items to apply",
     "noItems": "There are no official school items to link to this skill. Add guidelines or references in the Library.",
     "instruction": "Guideline",
