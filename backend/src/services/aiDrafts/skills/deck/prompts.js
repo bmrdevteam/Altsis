@@ -1,5 +1,6 @@
 /** 발표 초안의 지시문. 글 쓰기(또는 있는 쪽 고치기) 한 번, 「자유」면 새 쪽마다 디자인 한 번. */
 import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
+import { checkSection } from "../../kernel/checkSection.js";
 import { DOC_LOOKS, looksText } from "../../kernel/sampleLooks.js";
 import { DECK_LIMITS } from "./contract.js";
 
@@ -54,8 +55,7 @@ ${free ? 'style에는 모든 쪽이 함께 따를 디자인을 두 문장으로 
 그림이 이해를 돕는 쪽에만 picture에 사진을 찾을 낱말을 1~3개 적으세요(구체적인 사물·장면, 꼭 보여야 할 것을 맨 앞에. 예: "새싹 흙"). ${picturedText(styled)} 가운데 쪽 수의 절반까지. 사람 이름과 학교 이름은 적지 마세요.
 ` : ""}
 ${together ? DESIGN_TOGETHER : ""}
-## 확인할 것
-check에는 선생님이 쓰기 전에 확인해야 할 것(자료끼리 다른 값, 자료가 없어 일반 지식으로 쓴 사실)을 짧게 적으세요. 없으면 []입니다.
+${checkSection("선생님이 쓰기 전에 확인해야 할 것(자료끼리 다른 값, 자료가 없어 일반 지식으로 쓴 사실)을", "쪽 번호나 쪽 제목으로")}
 
 ## ${REQUEST_HEADING}
 ${request || "(없음)"}
@@ -161,9 +161,8 @@ ${layoutsText(styled)}
 ${styled ? wornText({ ...styled, wears }) : `## 새 쪽의 색
 redo와 insert가 있을 때만 look을 적습니다. ${LOOK_WORDS}
 ${look ? `쓰던 색: ${JSON.stringify(look)}. 색을 바꿔 달라고 하지 않았으면 그대로 쓰세요.` : "지금 발표의 색에 맞추세요."}`}${mood ? `\n느낌: ${mood}` : ""}
-${free ? 'redo와 insert가 있으면 style에 새 쪽이 따를 디자인을 두 문장으로 적으세요. 지금 발표와 어울리게.\n' : ""}${withPictures ? '그림이 이해를 돕는 새 쪽(${picturedText(styled)})에는 "picture":"찾을 낱말"도 적을 수 있습니다.\n' : ""}${together ? DESIGN_TOGETHER : ""}
-## 확인할 것
-check에는 선생님이 쓰기 전에 확인해야 할 것(서로 어긋나는 값, 요청에 있지만 할 수 없는 일)을 짧게 적으세요. 없으면 []입니다.
+${free ? 'redo와 insert가 있으면 style에 새 쪽이 따를 디자인을 두 문장으로 적으세요. 지금 발표와 어울리게.\n' : ""}${withPictures ? `그림이 이해를 돕는 새 쪽(${picturedText(styled)})에는 "picture":"찾을 낱말"도 적을 수 있습니다.\n` : ""}${together ? DESIGN_TOGETHER : ""}
+${checkSection("선생님이 쓰기 전에 확인해야 할 것(서로 어긋나는 값, 요청에 있지만 할 수 없는 일)을", "쪽 번호나 쪽 제목으로")}
 
 ## 지금 발표
 가로 1280, 세로 720 화면입니다. 요소마다 번호, 종류, [왼쪽,위,너비,높이], 글을 적었습니다.${partial ? " 말한 쪽과 보고 있는 쪽 말고는 줄여 적었습니다." : ""}
