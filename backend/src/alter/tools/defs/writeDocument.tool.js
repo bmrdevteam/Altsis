@@ -113,9 +113,12 @@ const lengthFirst = (ctx, request, content) => {
   return { summary: note, error: note, redo: true, display: "분량을 맞추는 중" };
 };
 
-/** 짧게 줄여 달라는데 앞 문서와 길이가 비슷하면 한 번 돌려보낸다(core/docLength.js shortenMiss). */
+/**
+ * 짧게 줄여 달라는데 앞 문서와 길이가 비슷하면 한 번 돌려보낸다(core/docLength.js shortenMiss).
+ * 견줄 것은 앞 턴의 문서다. 이번 턴에 막 줄인 글(docNow)과 견주면 오타만 고쳐 다시 내도 또 줄이라고 한다(2026-12-27 fix3160a: 896자 → 491자 → 239자).
+ */
 const shorterFirst = (ctx, request, content) => {
-  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked && asksShorter(request) ? shortenMiss(openDocOf(ctx)?.content, content) : null;
+  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked && asksShorter(request) ? shortenMiss(ctx.priorDoc?.content, content) : null;
   if (!miss) return null;
   ctx.turnFacts.lengthAsked = true;
   const note = `전체를 줄여 달라는 말인데 앞 문서 ${miss.before}자가 ${miss.after}자로 거의 그대로입니다. 비슷한 줄은 합치고 어디에나 맞는 주의와 빈칸뿐인 표는 빼서 ${Math.round(miss.before * 0.6)}자 안팎으로 다시 부르세요. 사용자가 정한 날짜·시각·값은 남깁니다. 한 부분만 줄여 달라는 말이면 같은 인자로 다시 부르세요.`;
