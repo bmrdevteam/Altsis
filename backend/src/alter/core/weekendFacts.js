@@ -8,6 +8,18 @@ import { WITH_DAY, kstToday, koDateLabel, mentionedDates, resolveDate, weekendDa
 
 const WEEKEND_WORDS = /주말|토요일|일요일|토욜|일욜/;
 
+const LONG_SPAN = 7 * 24 * 60 * 60 * 1000;
+/** 한 주가 넘는 기간(「1월 9일(토) ~ 2월 28일(일)」)의 처음과 끝. 방학이 토요일에 시작하는 것은 되물을 일이 아니다(2026-12-27 teacher19·22 tc-doc-merge). */
+const spanEnds = (text, now, zone) =>
+  String(text || "").split("\n").flatMap((line) => {
+    const sides = line.split("~");
+    return sides.slice(1).flatMap((side, i) => {
+      // 물결표에 붙은 날짜만 본다(「16:00 ~ 16:30, 매주 월, 1월 31일까지」는 기간이 아니다).
+      const [from, to] = [mentionedDates(sides[i].slice(-24), now, zone).at(-1), mentionedDates(side.slice(0, 20), now, zone)[0]];
+      return from !== undefined && to - from >= LONG_SPAN ? [from, to] : [];
+    });
+  });
+
 /**
  * 글이나 저장할 회차에 주말 날짜가 있으면 한 줄, 없으면 "".
  * days는 쓰기 도구가 저장할 값으로 센 주말 회차다. 주면 글을 훑지 않는다
@@ -18,6 +30,7 @@ export const weekendNote = ({ message = "", texts = [], days, now = new Date(), 
   if ([message, ...texts].some((text) => WEEKEND_WORDS.test(String(text || "")))) return "";
   const seen = new Set([kstToday(now, zone), ...mentionedDates(message, now, zone).filter((t) => t <= kstToday(now, zone))]);
   const found = Array.isArray(days) ? days : texts.flatMap((text) => weekendDates(text, now, zone));
+  if (!Array.isArray(days)) [message, ...texts].flatMap((text) => spanEnds(text, now, zone)).forEach((t) => seen.add(t));
   const labels = [];
   for (const { t, label } of found) {
     if (seen.has(t)) continue;
