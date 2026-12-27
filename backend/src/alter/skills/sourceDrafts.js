@@ -3,6 +3,8 @@
  * (frontend/src/layout/navbar/alterUi/draftDestination.ts). 고치기는 열린 것을 읽어야 하므로 그 화면에서만 한다.
  */
 
+import { quoteWith } from "../core/particle.js";
+
 const SOURCES = Object.freeze({
   "deck-draft": { open: "deckOpen", name: "발표" },
   "sheet-draft": { open: "sheetOpen", name: "시트" },
@@ -18,7 +20,7 @@ const notOpenText = (name) =>
   `고칠 ${name} 화면이 열려 있지 않아 아무것도 만들지 않았습니다. 이 대화에서 만들고 아직 글에 넣지 않은 초안을 바꾸는 말이면, request에 처음 요청과 바꿀 점을 함께 적고 basis를 talk로 해서 다시 부르세요. 저장된 글을 고치는 말이면 그 글의 고치기 화면을 연 뒤 다시 말해 달라고 답하세요.`;
 
 const fieldText = (name) =>
-  `지금 쓰는 양식 칸의 ${name} 초안은 에이전트가 만들지 않습니다. Alter의 스킬에서 「${name}」를 고른 뒤 다시 말해 달라고 답하세요.`;
+  `지금 쓰는 양식 칸의 ${name} 초안은 에이전트가 만들지 않습니다. Alter의 스킬에서 ${quoteWith(name, "을/를")} 고른 뒤 다시 말해 달라고 답하세요.`;
 
 /**
  * @param {{ skillId?: string, basis?: string }} input use_skill 입력
