@@ -29,10 +29,22 @@ const inColumn = (whole, at) => {
   return new Set(dates.map((m) => m[2])).size > 1 && dates.some((m) => Number(m[2]) > MAX_SMALL);
 };
 
+/** 범위(「1/3(일) ~ 1/5」)의 앞쪽 날짜. 앞이 긴 꼴(「2027. 1. 3.(일)」)로 이미 바뀐 뒤여도 본다. */
+const RANGE_START = /(?<![\d/])(\d{1,2})(?:\/|\.\s*)(\d{1,2})\.?(?:\s*\([^)\d]{1,3}\))?\s*[~–]\s*$/;
+/** 범위의 뒤쪽 날짜인가: 앞이 날짜 꼴이고, 같은 달이면 날이 더 늦다(「1/3~1/2」는 분수일 수 있다). */
+const endsRange = (whole, at) => {
+  const start = RANGE_START.exec(whole.slice(Math.max(0, at - 24), at));
+  const end = /^(\d{1,2})\/(\d{1,2})/.exec(whole.slice(at));
+  if (!start || !end) return false;
+  const [m1, d1, m2, d2] = [start[1], start[2], end[1], end[2]].map(Number);
+  const real = (m, d) => d >= 1 && d <= DAYS_IN[m - 1];
+  return real(m1, d1) && real(m2, d2) && (m1 !== m2 ? d1 !== d2 : d2 > d1);
+};
+
 const SAME = /^\d{1,2}\/\d{1,2}/;
-/** 이 자리의 월/일이 날짜인가: 날짜 열의 칸이거나, 같은 글의 날짜 열에 있는 값과 같다(표 아래 「1/8 영수증」). */
+/** 이 자리의 월/일이 날짜인가: 범위의 뒤쪽이거나, 날짜 열의 칸이거나, 같은 글의 날짜 열에 있는 값과 같다(표 아래 「1/8 영수증」). */
 export const inDateColumn = (whole, at) => {
-  if (inColumn(whole, at)) return true;
+  if (endsRange(whole, at) || inColumn(whole, at)) return true;
   const value = SAME.exec(whole.slice(at))?.[0];
   if (!value) return false;
   for (let i = whole.indexOf(value); i >= 0; i = whole.indexOf(value, i + 1)) {
