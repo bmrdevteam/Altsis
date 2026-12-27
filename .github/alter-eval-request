@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-doc-keep-values
-# 앞 턴 문서와만 견주기 c (2026-12-27T06:12:31Z)
+/alter-eval set=teacher only=tc-draft-fieldtrip,tc-draft-result,tc-doc-append,tc-lesson-year,tc-test-rubric,tc-doc-minutes
+# 답 끝맺음 a (2026-12-27T06:21:12Z)
