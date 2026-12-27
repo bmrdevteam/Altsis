@@ -1,13 +1,28 @@
 /** 시트 초안의 지시문 */
 import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
+import { DOC_LOOKS, looksText } from "../../kernel/sampleLooks.js";
 import { FUNCTIONS } from "./formula.js";
 
 export const SHEET_SYSTEM = "You are Alter, a school spreadsheet assistant. Output exactly one JSON object and nothing else.";
 
+/** 견본 스타일을 입은 시트를 고칠 때. 색을 칸마다 바꾸면 스타일이 흐트러져 이름으로 갈아입힌다. */
+const wornText = ({ picked, wears }) => {
+  if (!wears) return "";
+  const said =
+    picked && picked.id !== wears.id
+      ? `선생님이 ${picked.id} (${picked.name})로 바꾸기를 골랐습니다. look은 "${picked.id}"입니다.`
+      : `look은 ""로 두세요. 스타일이나 전체 분위기, 색감을 바꿔 달라는 요청일 때만 look에 아래의 id를 적습니다. 그러면 프로그램이 모든 시트를 갈아입히니, 그 일은 ops에 적지 마세요(다른 할 일이 없으면 ops는 []).\n${looksText(DOC_LOOKS)}`;
+  return `
+## 스타일
+이 시트는 ${wears.id} (${wears.name}) 스타일입니다. 새 표도 look "table"이면 프로그램이 이 스타일로 꾸밉니다.
+${said}
+`;
+};
+
 /**
- * @param {{ request: string, source: string, guide: string, view: string, blank: boolean, place: "here"|"new", today: string }} turn
+ * @param {{ request: string, source: string, guide: string, view: string, blank: boolean, place: "here"|"new", today: string, styled: { picked: object|null, wears: object|null }|null }} turn
  */
-export const sheetPrompt = ({ request, source, guide, view, blank, place, today }) => `당신은 교사의 시트를 만들고 고칩니다. 요청대로 시트에 할 일을 차례대로 적으면 프로그램이 그대로 합니다. 셈은 시트가 합니다.
+export const sheetPrompt = ({ request, source, guide, view, blank, place, today, styled }) => `당신은 교사의 시트를 만들고 고칩니다. 요청대로 시트에 할 일을 차례대로 적으면 프로그램이 그대로 합니다. 셈은 시트가 합니다.
 
 ## 규칙
 - 합계·평균·차이·비율처럼 셈해서 나오는 값은 수로 적지 말고 반드시 수식으로 넣으세요.
@@ -34,7 +49,7 @@ ${guide}
 ## 쓸 수 있는 함수
 ${FUNCTIONS.join(" ")}
 다른 시트는 '시트 이름'!A1로 가리킵니다.
-
+${styled ? wornText(styled) : ""}
 ## 확인할 것
 check에는 선생님이 확인해야 할 것(빈 칸으로 둔 값, 서로 어긋나는 값)을 짧게 적으세요. 없으면 []입니다.
 
@@ -52,7 +67,7 @@ ${request || "(없음)"}
 ${source || "(없음)"}
 
 ## 출력 (JSON 하나만)
-{"title":"표 제목","ops":[{"op":"…"}],"check":["…"],"say":""}`;
+{"title":"표 제목","ops":[{"op":"…"}],"check":["…"],${styled?.wears ? '"look":"",' : ""}"say":""}`;
 
 export const repairPrompt = (prompt, answer, problems) => `${prompt}
 

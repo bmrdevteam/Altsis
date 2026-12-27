@@ -177,6 +177,7 @@ export const readEdits = (raw, view, { brief, unread } = ALL_SEEN) => {
     title, ops, pages, needs, problems: [...new Set(problems)].slice(0, 8), checks: readChecks(raw?.check), say: String(raw?.say ?? "").trim().slice(0, 2000),
     style: text(raw?.style),
     look: readLook({ ...view.look, ...raw?.look }, title.length, view.look),
+    dress: typeof raw?.look === "string" ? raw.look : "",
   };
 };
 

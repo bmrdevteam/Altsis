@@ -52,7 +52,9 @@ const readPage = (raw) => {
   const sub = text(raw?.sub);
   const find = text(raw?.picture, 60);
   const base = { title, ...(find && { find }) };
-  if (layout === "cover" || layout === "ask") return [{ ...base, layout, ...(sub && { sub }) }];
+  const [kicker, foot] = [text(raw?.kicker, 40), text(raw?.foot, 80)];
+  if (layout === "cover") return [{ ...base, layout, ...(sub && { sub }), ...(kicker && { kicker }), ...(foot && { foot }) }];
+  if (layout === "ask") return [{ ...base, layout, ...(sub && { sub }) }];
 
   const items = readItems(raw?.items);
   const sides = list(raw?.sides).slice(0, 2).map((side) => ({ h: text(side?.h), items: readItems(side?.items) }));
@@ -98,12 +100,12 @@ export const readDeck = (raw) => {
   const pages = readPages(raw?.pages);
   if (!pages.length) return null;
   const title = text(raw?.title, DECK_LIMITS.title) || pages[0].title;
-  return { title, look: readLook(raw?.look, seedOf(title)), style: text(raw?.style), pages, checks: readChecks(raw?.check) };
+  return { title, look: readLook(raw?.look, seedOf(title)), dress: typeof raw?.look === "string" ? raw.look : "", style: text(raw?.style), pages, checks: readChecks(raw?.check) };
 };
 
 /** 쪽에 보여야 하는 글. 「자유」로 그린 쪽에 빠진 글이 없는지 볼 때 쓴다. */
-export const pageTexts = ({ title, sub, num, items = [], sides = [], rows = [] }) =>
-  [title, sub, num, ...items.flatMap(({ h, t }) => [h, t]), ...sides.flatMap((side) => [side.h, ...side.items.flatMap(({ h, t }) => [h, t])]), ...rows.flat()].filter(Boolean);
+export const pageTexts = ({ title, sub, num, kicker, foot, items = [], sides = [], rows = [] }) =>
+  [title, sub, num, kicker, foot, ...items.flatMap(({ h, t }) => [h, t]), ...sides.flatMap((side) => [side.h, ...side.items.flatMap(({ h, t }) => [h, t])]), ...rows.flat()].filter(Boolean);
 
 /** 낱말의 수(쉼표를 뺀 꼴). 「2026」·「0.04」 */
 const numbersIn = (value) => (String(value).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((found) => found.replace(/,/g, ""));

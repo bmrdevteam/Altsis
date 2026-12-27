@@ -7,10 +7,13 @@ import { quoteWith } from "../core/particle.js";
 
 const names = (list) => (Array.isArray(list) ? list : []).map((one) => String(one?.title ?? "").replace(/\s+/g, " ").trim().slice(0, 40)).filter(Boolean).slice(0, 20);
 
-/** holds: 새 초안에 실제로 담긴 것의 이름(쪽 제목·머리 칸·구역 제목) */
+/** 시트 초안의 열 이름: 견본 스타일의 쪽이면 그 열, 아니면 처음 놓은 줄 */
+const columnsIn = (ops = []) =>
+  ops.find(({ op }) => op === "page")?.page.columns.map(({ label }) => ({ title: label })) ?? ops.find(({ op }) => op === "set")?.rows?.[0]?.map((title) => ({ title }));
+/** looks: 화면이 스타일을 말하지 않았을 때(다른 화면에서 만들어 새 글로 옮길 때)의 값. holds: 새 초안에 실제로 담긴 것의 이름(쪽 제목·머리 칸·구역 제목) */
 const SOURCES = Object.freeze({
-  "deck-draft": { open: "deckOpen", name: "발표", holds: ({ pages }) => names(pages).map((name, at) => `${at + 1}쪽 ${name}`) },
-  "sheet-draft": { open: "sheetOpen", name: "시트", holds: ({ ops }) => names(ops?.find?.(({ op }) => op === "set")?.rows?.[0]?.map((title) => ({ title }))) },
+  "deck-draft": { open: "deckOpen", looks: { deckLook: "auto" }, name: "발표", holds: ({ pages }) => names(pages).map((name, at) => `${at + 1}쪽 ${name}`) },
+  "sheet-draft": { open: "sheetOpen", looks: { sheetLook: "auto" }, name: "시트", holds: ({ ops }) => names(columnsIn(ops)) },
   "site-draft": { open: "siteOpen", name: "홈페이지", holds: ({ site }) => names(site?.blocks) },
 });
 
@@ -74,7 +77,7 @@ export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, lan
 export const sourceDraftTurn = ({ skillId, basis } = {}, page, heard = "") => {
   const source = SOURCES[skillId];
   if (!source) return null;
-  const here = page && typeof page === "object" ? page : {};
+  const here = { ...source.looks, ...(page && typeof page === "object" ? page : {}) };
   const open = Boolean(here[source.open]);
   if (!open && here.sourceField === skillId) return { stop: fieldText(source.name) };
   if (!open && basis === "open") return { stop: notOpenText(source.name) };

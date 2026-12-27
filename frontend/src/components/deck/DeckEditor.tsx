@@ -14,7 +14,8 @@ import { useTranslation } from "react-i18next";
 import { usePicturesEnabled } from "hooks/usePictureAPI";
 import LookButton from "components/samples/LookButton";
 import LookFrame from "components/samples/LookFrame";
-import type { Deck, DeckController, TDeckDraft, TDeckView, TDraftPictures, TDraftPlaced } from "./deckBundle";
+import type { TDressedDeck } from "components/samples/deckDraft";
+import type { Deck, DeckController, TDeckView, TDraftPictures, TDraftPlaced } from "./deckBundle";
 import DeckCover from "./DeckCover";
 import { readDeck, TDeckFile, textOf } from "./deckFile";
 import DeckPages from "./DeckPages";
@@ -39,7 +40,7 @@ export type TDeckEditorHandle = {
   /** Alter가 읽을 발표. 아직 열리지 않았거나 비어 있으면 null */
   deckView: () => TDeckView | null;
   /** Alter의 초안을 지금 쪽 뒤에 넣거나 있는 쪽을 고친다. 아직 열리지 않았으면 null */
-  insertDraft: (draft: TDeckDraft, pictures: TDraftPictures) => Promise<TDraftPlaced | null>;
+  insertDraft: (draft: TDressedDeck, pictures: TDraftPictures) => Promise<TDraftPlaced | null>;
 };
 
 type Props = {
@@ -108,6 +109,8 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   const [searching, setSearching] = useState(false);
   const canSearch = usePicturesEnabled();
   const look = useDeckLook(state.slides);
+  const worn = useRef(look.worn);
+  worn.current = look.worn;
 
   // 화면에서 떨어지기 전에 치던 글을 마친다
   useLayoutEffect(() => {
@@ -118,8 +121,14 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
       },
       text: () => textOf(deck),
       opened: () => true,
-      deckView: () => controller.view(),
-      insertDraft: (draft, pictures) => controller.insertDraft(draft, pictures),
+      deckView: () => {
+        const view = controller.view();
+        return view && { ...view, ...(worn.current && { wears: worn.current }) };
+      },
+      insertDraft: async (draft, pictures) => {
+        const { putDeckDraft } = await import("components/samples/deckDraft");
+        return putDeckDraft(controller, draft, pictures, worn.current);
+      },
     };
     return () => {
       controller.settle();

@@ -49,13 +49,15 @@ const dressed = (style: TBookStyle, kind: TKind = "text"): TBookStyle => ({
 
 /** 표가 놓이는 줄. 내용의 수식은 {row}·{first}·{last}로 적고 여기서 실제 줄 번호로 바꾼다 */
 type TPlace = { head: number; first: number; last: number };
+/** 머리 줄. 서버의 aiDrafts/skills/sheet/pageFormula.js도 이 자리로 수식을 적는다 */
+export const sheetHead = ({ figures }: Pick<TSheetPage, "figures">) => (figures?.length ? 7 : 4);
 const placeOf = ({ figures, rows }: TSheetPage): TPlace => {
-  const head = figures?.length ? 7 : 4;
+  const head = sheetHead({ figures });
   return { head, first: head + 1, last: head + rows.length };
 };
 const cellOf = (value: TSheetCell, style: TBookStyle, row: number, { first, last }: TPlace): TBookCell => {
   const formula = value !== null && typeof value === "object" ? value : null;
-  const shown = formula ? formula.v : (value as string | number | null);
+  const shown = formula ? (formula.v ?? null) : (value as string | number | null);
   const f = formula?.f.replace(/\{row\}/g, String(row + 1)).replace(/\{first\}/g, String(first + 1)).replace(/\{last\}/g, String(last + 1));
   return { ...(shown !== null && { v: shown, t: typeof shown === "number" ? CELL_TYPE.number : CELL_TYPE.string }), ...(f && { f }), s: style };
 };

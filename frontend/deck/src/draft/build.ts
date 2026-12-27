@@ -2,9 +2,9 @@ import { copySlide, openPptx } from "@genoffice/pptx-engine";
 import { buildRenderSlide, type RenderSlide, type RenderNode } from "@genoffice/pptx-render";
 import { auditSlideFindings } from "ieum/packages/pipelines/src/slides/layout-audit.ts";
 import { buildPagePptx, parsePageSpecObject, type PageSpec } from "ieum/packages/pipelines/src/slides/page-spec.ts";
-import { PAGE, roomyMetrics } from "./fit";
+import { fitElements, PAGE, roomyMetrics } from "./fit";
 import { drawLayout, easePage } from "./layouts";
-import type { TDeckDraft, TDraftLook, TDraftPage, TDraftPictures } from "./types";
+import type { TDeckDraft, TDraftPage, TDraftPictures } from "./types";
 
 export type TBundle = NonNullable<ReturnType<typeof copySlide>>;
 type TBuilt = { bundle: TBundle; slide: RenderSlide };
@@ -46,14 +46,21 @@ const buildFree = async ({ spec: raw, own }: TDraftPage, pictures: TDraftPicture
   return built && (own || !broken(built.slide)) ? built.bundle : null;
 };
 
-const buildLayout = async (page: TDraftPage, look: TDraftLook, pictures: TDraftPictures): Promise<TBundle[]> => {
+type TWay = Pick<TDeckDraft, "look" | "style"> & { pictures: TDraftPictures };
+
+/** 정해진 자리에 놓은 쪽. 글이 자리를 넘으면 쪽을 나눠 다시 놓는다. at은 첫 쪽의 자리 */
+const buildLayout = async (page: TDraftPage, at: number, way: TWay): Promise<TBundle[]> => {
+  const { look, style, pictures } = way;
   const drawn = page.picture && !pictures.has(page.picture) ? { ...page, picture: undefined } : page;
-  const spec = specOf(drawLayout(drawn, look));
+  const styled = style?.draw(drawn, at);
+  const spec = specOf(styled ? { ...styled, elements: fitElements(styled.elements) } : drawLayout(drawn, look));
   const built = spec && (await build(spec, pictures));
   if (!built) return [];
   const eased = broken(built.slide) ? easePage(drawn) : null;
   if (!eased) return [built.bundle];
-  return (await Promise.all(eased.map((part) => buildLayout(part, look, pictures)))).flat();
+  const parts: TBundle[] = [];
+  for (const part of eased) parts.push(...(await buildLayout(part, at + parts.length, way)));
+  return parts;
 };
 
 export type TBuiltDraft = {
@@ -63,14 +70,21 @@ export type TBuiltDraft = {
   plain: number;
 };
 
-/** 초안을 슬라이드로. 쪽마다 따로 만들어, 한 쪽이 어긋나도 나머지는 그대로다. */
-export const buildDraft = async ({ look, pages }: TDeckDraft, pictures: TDraftPictures): Promise<TBuiltDraft> => {
+/**
+ * 초안을 슬라이드로. 쪽마다 따로 만들어, 한 쪽이 어긋나도 나머지는 그대로다.
+ * placeOf는 그 쪽이 놓일 자리(0부터). before는 앞서 만든 쪽의 수
+ */
+export const buildDraft = async (
+  { look, style, pages }: TDeckDraft,
+  pictures: TDraftPictures,
+  placeOf: (page: number, before: number) => number = (_page, before) => before,
+): Promise<TBuiltDraft> => {
   let plain = 0;
   const built: TBundle[][] = [];
-  for (const page of pages) {
+  for (const [index, page] of pages.entries()) {
     const free = await buildFree(page, pictures);
     if (!free && page.spec) plain += 1;
-    built.push(free ? [free] : await buildLayout(page, look, pictures));
+    built.push(free ? [free] : await buildLayout(page, placeOf(index, built.flat().length), { look, style, pictures }));
   }
   return { pages: built, plain };
 };

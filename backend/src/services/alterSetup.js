@@ -103,7 +103,7 @@ export const ALTER_SETUP_OPTION_VALUES = Object.freeze({
   deckMode: Object.freeze(["짜임", "자유"]),
   deckPictures: Object.freeze(["그림 찾기", "그림 없이"]),
   sheetPlace: Object.freeze(["지금 시트", "새 시트"]),
-  look: Object.freeze(["알아서", "글만", ...SITE_LOOKS.map(({ name }) => name)]),
+  look: Object.freeze(["알아서", "글만", "스타일 없이", ...SITE_LOOKS.map(({ name }) => name)]),
   // 활동 양식 종류 + 관리 양식 종류(강의계획서·출력·시간표)
   formType: Object.freeze([
     "설문·조사",

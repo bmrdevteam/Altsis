@@ -2,11 +2,16 @@
  * AI가 적은 시트 명령을 열린 시트에 한다. 명령의 모양은 서버(aiDrafts/skills/sheet/contract.js)가 검사해 보낸다.
  * 시트를 읽고 쓰는 일은 책상(TSheetDesk)이 맡고, 여기서는 무엇을 어디에 쓸지만 정한다. 셈은 시트가 한다.
  */
+import type { TLook, TLookId } from "components/samples/looks";
+import { sheetRoles } from "components/samples/render/sheet";
 import { CELL_TYPE, cellValue, columnIndex, columnName, plainNumber, TBookCell, TBookRange, TBookStyle, TBookValue, WRAP } from "./book";
 import { shiftFormula } from "./formula";
+import { drawDraftPage, TDraftSheetPage } from "./sheetPage";
 
 export type TSheetOp =
-  | { op: "sheet"; name: string }
+  | { op: "sheet" | "rename"; name: string }
+  /** 견본 스타일의 시트 한 장을 지금 시트에 */
+  | { op: "page"; page: TDraftSheetPage }
   | { op: "set"; at: string; rows: (TBookValue | null)[][]; look?: "table"; total?: boolean }
   | { op: "fill"; range: string; formula: string }
   | { op: "format"; range: string; bold?: boolean; align?: "left" | "center" | "right"; bg?: string; color?: string; number?: string; border?: boolean; wrap?: boolean }
@@ -17,7 +22,8 @@ export type TSheetOp =
   | { op: "insertRows" | "deleteRows"; at: number; count: number }
   | { op: "insertColumns" | "deleteColumns"; at: string; count: number };
 
-export type TSheetDraft = { title: string; ops: TSheetOp[] };
+/** dress는 입힐 견본 스타일. 이미 스타일을 입은 책이면 그 스타일이거나 갈아입힐 스타일 */
+export type TSheetDraft = { title: string; ops: TSheetOp[]; dress?: TLookId };
 
 /** 넣은 결과. undo는 그 뒤로 고쳤으면 false */
 export type TSheetPlaced = {
@@ -27,6 +33,8 @@ export type TSheetPlaced = {
   changed: number;
   /** 하지 못한 명령(합친 칸이 있는 정렬) */
   kept: number;
+  /** 스타일을 갈아입힌 초안이면 바꿀 칸이 있었는가 */
+  restyled?: boolean;
   /** 셈이 되지 않는 칸(「F5 #DIV/0!」) */
   errors: string[];
   undo: () => boolean;
@@ -38,6 +46,8 @@ export type TDeskCell = { cell: TBookCell | null; formula: string };
 /** 열린 시트를 다루는 일들. 줄과 칸 번호는 0부터 센다. */
 export type TSheetDesk = {
   open: (name: string) => void | Promise<void>;
+  /** 지금 시트의 이름을 바꾼다. 그 이름의 다른 시트가 있으면 그대로 둔다 */
+  rename: (name: string) => void;
   read: (range: TBookRange) => TDeskCell[][];
   /** 앞 명령이 넣은 수식의 셈이 끝나기를 기다린다. */
   computed: () => Promise<unknown>;
@@ -48,6 +58,8 @@ export type TSheetDesk = {
   merge: (range: TBookRange) => void | Promise<void>;
   columnWidth: (column: number) => number;
   setColumnWidth: (column: number, width: number) => void;
+  setRowHeight: (row: number, height: number) => void;
+  hideGridlines: () => void;
   freeze: (rows: number, columns: number) => void;
   insertRows: (at: number, count: number) => void;
   deleteRows: (at: number, count: number) => void;
@@ -117,16 +129,37 @@ const put = (desk: TSheetDesk, range: TBookRange, make: (row: number, column: nu
   return written;
 };
 
-const setRows = (desk: TSheetDesk, { at, rows, look, total }: Extract<TSheetOp, { op: "set" }>) => {
+/** 새 표의 칸이 맡은 구실의 모양. 스타일이 없으면 옅은 파란 머리 줄 */
+const tableStyle = (worn?: TLook) => {
+  if (!worn) return { head: { ...BORDER, ...HEAD_STYLE }, total: { ...BORDER, ...TOTAL_STYLE }, body: () => BORDER };
+  const { head, total, even, odd } = sheetRoles(worn);
+  return { head, total, body: (row: number) => (row % 2 ? odd : even) };
+};
+
+const setRows = (desk: TSheetDesk, { at, rows, look, total }: Extract<TSheetOp, { op: "set" }>, worn?: TLook) => {
   const from = placeOf(at);
   const width = Math.max(...rows.map((row) => row.length));
   const range = { startRow: from.row, startColumn: from.column, endRow: from.row + rows.length - 1, endColumn: from.column + width - 1 };
+  const table = tableStyle(worn);
   return put(desk, range, (row, column) => {
     const value = rows[row - from.row][column - from.column] ?? null;
     if (look !== "table") return { value };
-    const edge = row === from.row ? HEAD_STYLE : total && row === range.endRow ? TOTAL_STYLE : {};
-    return { value, style: { ...BORDER, ...edge } };
+    if (row === from.row) return { value, style: table.head };
+    return { value, style: total && row === range.endRow ? table.total : table.body(row - from.row - 1) };
   });
+};
+
+const setPage = async (desk: TSheetDesk, page: TDraftSheetPage, look: TLook): Promise<TWritten> => {
+  const { cellData, mergeData, columnData, rowData } = drawDraftPage(page, look);
+  const cells = Object.entries(cellData).flatMap(([row, line]) =>
+    Object.entries(line).map(([column, cell]) => ({ row: Number(row), column: Number(column), cell: { ...EMPTY, ...cell } })),
+  );
+  desk.write(cells);
+  for (const range of mergeData) await desk.merge(range);
+  Object.entries(columnData).forEach(([column, { w }]) => w && desk.setColumnWidth(Number(column), w));
+  Object.entries(rowData).forEach(([row, { h }]) => h && desk.setRowHeight(Number(row), h));
+  desk.hideGridlines();
+  return { count: cells.filter(({ cell }) => cell.f || (cell.v !== null && cell.v !== "")).length, changed: 0 };
 };
 
 const styleOfFormat = ({ bold, align, bg, color, number, border, wrap }: Extract<TSheetOp, { op: "format" }>): TBookStyle => ({
@@ -190,13 +223,18 @@ const dropRepeats = (desk: TSheetDesk, range: TBookRange, by: string[]) => {
 const NOTHING: TWritten = { count: 0, changed: 0 };
 
 /** 명령 하나. 할 수 없으면 null */
-const run = async (desk: TSheetDesk, op: TSheetOp): Promise<TWritten | null> => {
+const run = async (desk: TSheetDesk, op: TSheetOp, look?: TLook): Promise<TWritten | null> => {
   switch (op.op) {
     case "sheet":
       await desk.open(op.name);
       return NOTHING;
+    case "rename":
+      desk.rename(op.name);
+      return NOTHING;
+    case "page":
+      return look ? setPage(desk, op.page, look) : null;
     case "set":
-      return setRows(desk, op);
+      return setRows(desk, op, look);
     case "fill": {
       const range = rangeOf(op.range);
       return put(desk, range, (row, column) => ({ value: shiftFormula(op.formula, row - range.startRow, column - range.startColumn) }));
@@ -237,11 +275,11 @@ const run = async (desk: TSheetDesk, op: TSheetOp): Promise<TWritten | null> => 
   }
 };
 
-/** 명령을 차례대로 한다. */
-export const runSheetOps = async (desk: TSheetDesk, ops: TSheetOp[]): Promise<Omit<TSheetPlaced, "errors" | "undo">> => {
+/** 명령을 차례대로 한다. look은 새 쪽과 새 표의 스타일 */
+export const runSheetOps = async (desk: TSheetDesk, ops: TSheetOp[], look?: TLook): Promise<Omit<TSheetPlaced, "errors" | "undo">> => {
   const done = { count: 0, changed: 0, kept: 0 };
   for (const op of ops) {
-    const written = await run(desk, op);
+    const written = await run(desk, op, look);
     done.count += written?.count ?? 0;
     done.changed += written?.changed ?? 0;
     if (!written) done.kept += 1;
@@ -252,7 +290,8 @@ export const runSheetOps = async (desk: TSheetDesk, ops: TSheetOp[]): Promise<Om
 /** 명령을 사람이 읽는 한 줄로 쓸 재료: 자리와 내용 */
 export const opPlace = (op: TSheetOp): string => {
   if ("range" in op) return op.range;
-  if (op.op === "sheet") return op.name;
+  if ("name" in op) return op.name;
+  if (op.op === "page") return op.page.title;
   if (op.op === "freeze") return "";
   if (op.op === "set") {
     const from = placeOf(op.at);

@@ -311,6 +311,7 @@
     "숲길": "lookForest",
     "스크랩북": "lookScrap",
     "칠판": "lookChalk",
-    "창문": "lookWindow"
+    "창문": "lookWindow",
+    "스타일 없이": "lookPlain"
   }
 }

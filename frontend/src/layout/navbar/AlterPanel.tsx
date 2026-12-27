@@ -2653,7 +2653,7 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   /** 설정 카드 결과 뒤에 이어 쓴 말(카드는 그대로): 문서와 시트, 발표는 스킬이 그 결과를 다시 고치고(#2527), 고칠 길이 없는 결과는 chat 질문. */
-  const sendFollowUp = () => { const text = draft.trim(); setDraft(""); sheetPrep.stayHere(); sitePrep.look.leaveIt(); docLook.leaveIt(); void runSkill(followUpSkill(prepKind), text); };
+  const sendFollowUp = () => { const text = draft.trim(); setDraft(""); sheetPrep.stayHere(); deckPrep.look.leaveIt(); sitePrep.look.leaveIt(); docLook.leaveIt(); void runSkill(followUpSkill(prepKind), text); };
 
   const sendDraft = () => {
     const text = draft.trim();
@@ -3913,9 +3913,9 @@ const AlterPanel = ({ onClose }: Props) => {
           guidelineIds: docSelectedGuidelineIds,
         };
       case "deck":
-        return { deck: deckPrep.said };
+        return { deck: deckPrep.said, look: deckPrep.saidLook };
       case "sheet":
-        return { sheetPlace: sheetPrep.said };
+        return { sheetPlace: sheetPrep.said, look: sheetPrep.look.said };
       case "site":
         return { look: sitePrep.look.said };
       case "document-review":

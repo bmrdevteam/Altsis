@@ -313,11 +313,13 @@ const optionsFor = (
       break;
     case "deck":
       add("deckMode", "디자인", s.deck?.mode);
+      add("look", "스타일", s.look);
       add("deckMood", "느낌", s.deck?.mood);
       add("deckPictures", "그림", s.deck?.pictures);
       break;
     case "sheet":
       add("sheetPlace", "자리", s.sheetPlace);
+      add("look", "스타일", s.look);
       break;
     case "site":
       add("look", "스타일", s.look);

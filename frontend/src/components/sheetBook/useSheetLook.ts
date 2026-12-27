@@ -48,6 +48,13 @@ const useSheetLook = ({ book, engine, ready }: Props) => {
     timer.current = window.setTimeout(() => engine.current && setWorn(wornBook(engine.current.peek().book)), REST);
   }, [engine]);
 
+  /** 스타일을 입힌 뒤 바로 알아본다. 없던 시트에 입혔을 수도 있다 */
+  const reread = () => {
+    const found = engine.current ? wornBook(engine.current.peek().book) : null;
+    styled.current = !!found;
+    setWorn(found);
+  };
+
   /** 보고 있는 시트 하나만 담은 책 */
   const front = (): TBook | null => {
     const now = engine.current?.peek();
@@ -66,7 +73,7 @@ const useSheetLook = ({ book, engine, ready }: Props) => {
     if (!current) return;
     try {
       await current.restyle(dress(await current.read()));
-      setWorn(wornBook(current.peek().book));
+      reread();
     } catch (error) {
       console.error(error);
       alert(i18n.t("editor:site.look.failed"));
@@ -77,6 +84,7 @@ const useSheetLook = ({ book, engine, ready }: Props) => {
     shown,
     trial,
     recheck,
+    reread,
     tryOn,
     pick,
     close,
