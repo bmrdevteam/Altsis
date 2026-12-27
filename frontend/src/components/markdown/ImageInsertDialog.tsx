@@ -1,6 +1,8 @@
 import i18n from "i18n";
 import { useRef, useState } from "react";
 import Popup from "components/popup/Popup";
+import DriveAttach from "components/drive/attach/DriveAttach";
+import { isPictureName } from "components/drive/attach/attachFiles";
 import Svg from "assets/svg/Svg";
 import style from "./markdown.module.scss";
 
@@ -175,6 +177,9 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
                   {i18n.t("editor:img.formats")}
                 </span>
               </div>
+            )}
+            {!previewUrl && (
+              <DriveAttach max={1} accepts={isPictureName} onFiles={([file]) => handleFileSelect(file)} />
             )}
             {error && <p className={style.embedErrorMsg}>{error}</p>}
           </div>

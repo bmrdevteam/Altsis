@@ -1,3 +1,4 @@
+import DriveAttach from "components/drive/attach/DriveAttach";
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18n";
@@ -287,7 +288,8 @@ const QuestionField = ({
   const [uploading, setUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  const uploadFile = async (file: File) => {
+  const uploadFile = async (file?: File) => {
+    if (!file) return;
     setUploading(true);
     try {
       const formData = new FormData();
@@ -309,12 +311,6 @@ const QuestionField = ({
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await uploadFile(file);
-  };
-
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -331,8 +327,7 @@ const QuestionField = ({
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file) uploadFile(file);
+    uploadFile(e.dataTransfer.files[0]);
   };
 
   const removeFile = (key: string) => {
@@ -542,7 +537,7 @@ const QuestionField = ({
                   ref={fileRef}
                   type="file"
                   className={style.fileInput}
-                  onChange={handleFileUpload}
+                  onChange={(e) => uploadFile(e.target.files?.[0])}
                 />
                 <div
                   className={`${style.fileDropZone} ${
@@ -574,6 +569,7 @@ const QuestionField = ({
                     })}
                   </span>
                 </div>
+                <DriveAttach max={1} onFiles={([file]) => uploadFile(file)} />
               </>
             )}
         </div>

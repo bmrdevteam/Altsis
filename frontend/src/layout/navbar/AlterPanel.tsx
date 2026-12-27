@@ -1,4 +1,5 @@
-import { ALTER_FILE_ACCEPT, isAcceptedAlterFile } from "utils/alterFiles";
+import useDriveAttach from "components/drive/attach/useDriveAttach";
+import { ALTER_FILE_ACCEPT, isAcceptedAlterFile, isAlterFileName } from "utils/alterFiles";
 import i18n from "i18n";
 import {
   ClipboardEvent,
@@ -4102,6 +4103,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const attachDisabled =
     isWorking || attachUploading || sourceAttachments.length >= 3;
 
+  const driveAttach = useDriveAttach({ max: 3 - sourceAttachments.length, accepts: isAlterFileName, onFiles: (files) => void handleAttachFiles(files) });
+
   const attachButton = (
     <div className={chatUiStyle.actionMenuWrap} ref={attachMenuRef}>
       <input
@@ -4153,8 +4156,24 @@ const AlterPanel = ({ onClose }: Props) => {
             <Svg type="file" width="18px" height="18px" />
             {i18n.t("alter:attach.file")}
           </button>
+          {driveAttach.open && (
+            <button
+              type="button"
+              className={`${chatUiStyle.composerMenuItem} ${style.attachMenuItem}`}
+              role="menuitem"
+              disabled={attachDisabled}
+              onClick={() => {
+                setAttachMenuOpen(false);
+                driveAttach.open?.();
+              }}
+            >
+              <Svg type="folder" width="18px" height="18px" />
+              {i18n.t("boards:drive.attach.title")}
+            </button>
+          )}
         </div>
       )}
+      {driveAttach.layer}
     </div>
   );
 

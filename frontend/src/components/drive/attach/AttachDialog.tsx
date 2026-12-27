@@ -13,7 +13,7 @@ import AttachReceived from "./AttachReceived";
 import { readPicks, TAttachPick } from "./attachFiles";
 
 export type TAttachWish = {
-  /** 이 화면의 보드. 있으면 그 보드의 자료가 따로 보인다 */
+  /** 이 화면의 보드. 있으면 그 보드의 자료를 먼저 보인다 */
   boardId?: string;
   /** 고를 수 있는 수(없으면 제한 없음) */
   max?: number;
@@ -47,7 +47,7 @@ const AttachDialog = ({ boardId = "", max, accepts, onFiles, onClose }: Props) =
     { id: BOARDS, name: i18n.t("boards:drive.boards") },
     { id: RECEIVED, name: i18n.t("boards:drive.received") },
   ];
-  const tab = chosen || tabs[0].id;
+  const tab = chosen || here?.id || tabs[0].id;
 
   const toggle = (pick: TAttachPick) => {
     setError("");

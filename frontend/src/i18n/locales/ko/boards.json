@@ -1112,6 +1112,13 @@
       "pathAria": "폴더 위치",
       "noReceived": "받은 파일이 없습니다"
     },
+    "picture": {
+      "title": "사진 고르기",
+      "device": "이 기기에서",
+      "deviceNote": "사진첩이나 파일에서 고릅니다",
+      "drive": "자료에서",
+      "driveNote": "내 자료, 보드 자료, 받은 파일에서 고릅니다"
+    },
     "file": {
       "back": "뒤로",
       "versions": "버전",

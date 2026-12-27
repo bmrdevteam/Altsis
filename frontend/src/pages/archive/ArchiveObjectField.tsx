@@ -10,6 +10,8 @@ import EditorTag, { CellEditor, toneClass } from "./table/EditorTag";
 import tableStyle from "./table/archiveTable.module.scss";
 import { ArchiveRow, ROW_KEY } from "./useArchiveRecords";
 import useArchiveFileUrl from "./useArchiveFileUrl";
+import DriveAttach from "components/drive/attach/DriveAttach";
+import { isPictureName } from "components/drive/attach/attachFiles";
 import useArchiveUpload, { IMAGE_ACCEPT, TArchiveFile } from "./useArchiveUpload";
 
 export type ObjectFieldActions = {
@@ -85,6 +87,7 @@ const FileField = ({ label, field, row, editable, act }: Props) => {
           <Button type="ghost" disabled={busy} onClick={() => input.current?.click()}>
             {i18n.t(file ? "pages:archive.change" : "pages:archive.upload")}
           </Button>
+          {!busy && <DriveAttach max={1} accepts={image ? isPictureName : undefined} onFiles={([picked]) => put(picked)} />}
           {file && (
             <Button type="ghost" disabled={busy} onClick={() => act.putFile(row[ROW_KEY], field.label, undefined)}>
               {i18n.t("pages:archive.delete")}
