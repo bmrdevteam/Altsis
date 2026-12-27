@@ -56,6 +56,8 @@ const textOf = (lines: TWornLine[] = []) => lines.map(({ runs }) => runs.map(({ 
 
 const upTo = <T>(count: number, make: (n: number) => T): T[] => Array.from({ length: count }, (_, i) => make(i + 1));
 const items = (n: number) => upTo(n, (i) => ({ title: token(`${i}`), text: token(`${i}t`) }));
+/** 제목만 있는 목록(Alter가 쓴 쪽에는 설명이 없을 수 있다) */
+const names = (n: number) => upTo(n, (i) => ({ title: token(`${i}`), text: "" }));
 const title = token("title");
 const TEXT = { kicker: token("kicker"), title, text: token("text") };
 
@@ -63,15 +65,13 @@ const TEXT = { kicker: token("kicker"), title, text: token("text") };
 const shells = ({ parts }: TWornPage): TSlidePage[] => {
   const table = parts.find(({ kind }) => kind === "table");
   return [
-    {
-      kind: "cover",
-      kicker: TEXT.kicker,
-      title,
-      sub: token("sub"),
-      foot: token("foot"),
-    },
+    ...["", token("kicker")].flatMap((kicker) =>
+      ["", token("sub")].flatMap((sub) => ["", token("foot")].map((foot): TSlidePage => ({ kind: "cover", kicker, title, sub, foot }))),
+    ).reverse(),
     { kind: "statement", ...TEXT },
     { kind: "statement", ...TEXT, kicker: "" },
+    { kind: "statement", ...TEXT, text: "" },
+    { kind: "statement", ...TEXT, kicker: "", text: "" },
     ...upTo(MOST_ITEMS, items).flatMap((list): TSlidePage[] => [
       { kind: "points", title, items: list },
       { kind: "points", title, lead: token("lead"), items: list },
@@ -91,6 +91,12 @@ const shells = ({ parts }: TWornPage): TSlidePage[] => {
         title,
         sides: list.map((item) => ({ title: item.title, items: [item.text] })),
       },
+    ]),
+    ...upTo(MOST_ITEMS, names).flatMap((list): TSlidePage[] => [
+      { kind: "points", title, items: list },
+      { kind: "steps", title, items: list },
+      { kind: "agenda", title, items: list },
+      { kind: "figures", title, items: list.map((item, i) => ({ value: token(`${i}v`), label: item.title, text: "" })) },
     ]),
     ...(table?.rows?.[0]?.length
       ? [

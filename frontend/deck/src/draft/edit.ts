@@ -6,7 +6,7 @@ import { findNode, pickOf } from "../pick";
 import type { Deck } from "../session";
 import { broken, type TBundle } from "./build";
 import { cellsOf, lineOf } from "./read";
-import type { TDeckEdit, TDraftPictures } from "./types";
+import type { TDeckEdit, TDraftPictures, TDraftStyle } from "./types";
 
 type TRuns = NonNullable<TextElement["text"]>["paragraphs"][number]["runs"];
 type TOf<K extends TDeckEdit["op"]> = Extract<TDeckEdit, { op: K }>;
@@ -18,6 +18,8 @@ type TBox = [number, number, number, number];
 /** 글이 칸을 넘을 때 줄이는 가장 작은 글자 크기(pt) */
 const SMALLEST = 14;
 const PAGE_BOTTOM = 700;
+/** 파일에 적으며 생기는 어긋남(px) */
+const NEAR = 1.5;
 
 /** 굵게 표시한 글(**)을 조각으로 */
 const partsOf = (line: string) =>
@@ -75,12 +77,14 @@ export class DeckEdits {
     private deck: Deck,
     private built: TBundle[][],
     private pictures: TDraftPictures,
+    private numberAt?: TDraftStyle["numberAt"],
   ) {}
 
   /**
    * 쪽 안을 먼저 고치고, 쪽을 넣고 옮기고, 지우는 것은 마지막에 한다. 「3쪽 뒤에」의 3쪽을 함께 지우더라도 자리를 잃지 않는다.
    */
   run(ops: TDeckEdit[]) {
+    const places = this.deck.slides.map(({ partPath }) => partPath!);
     const wasBroken = new Set(this.deck.slides.filter(broken).map(({ partPath }) => partPath));
     const steps: TDeckEdit["op"][][] = [["text", "rows", "style", "box", "picture", "background"], ["remove"], ["redo"], ["insert"], ["move"], ["delete"]];
     steps.forEach((kinds) =>
@@ -88,6 +92,7 @@ export class DeckEdits {
     );
     const seen = [...this.touched, ...this.added];
     if (!this.changed) return null;
+    this.renumber(places);
     return {
       changed: this.changed,
       skipped: this.skipped,
@@ -99,6 +104,23 @@ export class DeckEdits {
       /** 처음 바뀐 쪽(0부터) */
       page: this.deck.slides.findIndex(({ partPath }) => seen.includes(partPath!)),
     };
+  }
+
+  /** 쪽을 끼우거나 옮긴 뒤 스타일이 적어 둔 쪽 번호를 다시 적는다. 제 자리의 번호가 아니던 글은 선생님이 쓴 것이라 둔다. */
+  private renumber(places: string[]) {
+    const { numberAt } = this;
+    if (!numberAt) return;
+    this.deck.slides.forEach(({ partPath, nodes }, slide) => {
+      const node = nodes.find(({ box }) => numberAt.some(({ x, y }) => Math.abs(box.x - x) < NEAR && Math.abs(box.y - y) < NEAR));
+      const element = node?.sourceId ? this.deck.element(slide, node.sourceId) : undefined;
+      const was = places.indexOf(partPath!);
+      const said = element ? (element as TextElement).text?.paragraphs.map(({ runs }) => lineOf(runs)).join("") : "";
+      const mark = String(slide + 1).padStart(2, "0");
+      if (!said || !/^\d+$/.test(said) || said === mark || (was >= 0 && Number(said) !== was + 1)) return;
+      const { sourceId, box } = node!;
+      this.do([{ op: "setText", target: { slide, el: sourceId! }, paragraphs: paragraphsOf(element!, [mark]) }]);
+      this.place(slide, sourceId!, [box.x, box.y, box.w, box.h]);
+    });
   }
 
   private apply(op: TDeckEdit): boolean {

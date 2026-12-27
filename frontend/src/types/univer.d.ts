@@ -76,6 +76,9 @@ declare module "@univerjs/core/lib/facade" {
     getColumnWidth(column: number): number;
     setColumnWidth(column: number, width: number): unknown;
     getRowHeight(row: number): number;
+    setRowHeightsForced(start: number, count: number, height: number): unknown;
+    setHiddenGridlines(hidden: boolean): unknown;
+    setName(name: string): unknown;
     insertRowsBefore(at: number, count: number): unknown;
     deleteRows(at: number, count: number): unknown;
     insertColumnsBefore(at: number, count: number): unknown;

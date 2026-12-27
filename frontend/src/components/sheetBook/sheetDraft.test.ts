@@ -1,3 +1,4 @@
+import { LOOKS } from "components/samples/looks";
 import { cellValue, TBookCell, TBookRange, TBookStyle } from "./book";
 import { opPlace, runSheetOps, TSheetDesk, TSheetOp } from "./sheetDraft";
 
@@ -5,11 +6,15 @@ import { opPlace, runSheetOps, TSheetDesk, TSheetOp } from "./sheetDraft";
 const deskWith = (start: (string | number)[][] = [], merged: TBookRange[] = []) => {
   const cells = new Map<string, TBookCell>();
   const widths = new Map<number, number>();
+  const heights = new Map<number, number>();
   const calls: string[] = [];
   const key = (row: number, column: number) => `${row}:${column}`;
   const get = (row: number, column: number) => cells.get(key(row, column)) ?? null;
   const desk: TSheetDesk = {
     open: (name) => void calls.push(`open ${name}`),
+    rename: (name) => void calls.push(`rename ${name}`),
+    setRowHeight: (row, height) => void heights.set(row, height),
+    hideGridlines: () => void calls.push("hideGridlines"),
     read: ({ startRow, startColumn, endRow, endColumn }) =>
       Array.from({ length: endRow - startRow + 1 }, (_, r) =>
         Array.from({ length: endColumn - startColumn + 1 }, (_unused, c) => {
@@ -35,7 +40,7 @@ const deskWith = (start: (string | number)[][] = [], merged: TBookRange[] = []) 
   );
   const texts = (rows: number, columns: number) =>
     Array.from({ length: rows }, (_, r) => Array.from({ length: columns }, (_unused, c) => get(r, c)?.f || (cellValue(get(r, c)) ?? "")));
-  return { desk, get, texts, widths, calls, run: (...ops: TSheetOp[]) => runSheetOps(desk, ops) };
+  return { desk, get, texts, widths, heights, calls, run: (...ops: TSheetOp[]) => runSheetOps(desk, ops) };
 };
 
 test("표를 놓으면 머리 줄과 합계 줄을 꾸미고, 수처럼 적은 글은 수로 둔다", async () => {
@@ -96,4 +101,28 @@ test("명령의 자리를 읽는다", () => {
   expect(opPlace({ op: "set", at: "B2", rows: [[1, 2], [3, 4]] })).toBe("B2:C3");
   expect(opPlace({ op: "set", at: "B2", rows: [[1]] })).toBe("B2");
   expect(opPlace({ op: "insertRows", at: 6, count: 1 })).toBe("6");
+});
+
+const PAGE = {
+  name: "장부", title: "동아리 장부", sub: "쓴 날 바로 적습니다",
+  columns: [{ label: "날짜", kind: "center" as const }, { label: "내용" }, { label: "금액", kind: "money" as const }],
+  rows: [["2026-12-01", "겨울 캠프에서 쓸 준비물과 간식을 한꺼번에 사고 남은 돈을 돌려받음", 50000], [null, null, null]],
+  total: ["합계", null, "=SUM(D$6:D$7)"],
+};
+
+test("견본 스타일의 쪽을 표의 자리에 그리고, 긴 글의 줄은 높인다", async () => {
+  const { desk, get, calls, heights, widths } = deskWith();
+  const done = await runSheetOps(desk, [{ op: "rename", name: "장부" }, { op: "page", page: PAGE }], LOOKS.ink);
+  expect(done).toMatchObject({ count: 10, changed: 0, kept: 0 });
+  expect(calls).toEqual(["rename 장부", "hideGridlines"]);
+  expect([get(4, 1)?.v, get(5, 3)?.v, get(7, 3)?.f]).toEqual(["날짜", 50000, "=SUM(D$6:D$7)"]);
+  expect((get(5, 3)?.s as TBookStyle).n?.pattern).toBe("#,##0");
+  expect(heights.get(5)).toBeGreaterThan(heights.get(6)!);
+  expect(widths.get(2)).toBeLessThanOrEqual(400);
+});
+
+test("스타일을 입은 시트의 새 표는 그 스타일의 머리 줄을 쓴다", async () => {
+  const { desk, get } = deskWith();
+  await runSheetOps(desk, [{ op: "set", at: "B2", look: "table", rows: [["항목"], ["공책"]] }], LOOKS.indigo);
+  expect((get(1, 1)?.s as TBookStyle).bg?.rgb).toBe(LOOKS.indigo.deep);
 });

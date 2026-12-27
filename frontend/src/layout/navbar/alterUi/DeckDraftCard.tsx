@@ -15,8 +15,8 @@ type Props = {
 
 const lineOf = ({ h, t }: TDraftItem) => (t ? `${h}: ${t}` : h);
 /** 쪽에 든 글(제목 빼고) */
-const linesOf = ({ num, sub, items = [], sides = [], rows = [] }: TDraftPage): string[] =>
-  [num, sub, ...items.map(lineOf), ...sides.flatMap((side) => [side.h, ...side.items.map(lineOf)]), ...rows.map((row) => row.join(" | "))].filter(
+const linesOf = ({ kicker, num, sub, foot, items = [], sides = [], rows = [] }: TDraftPage): string[] =>
+  [kicker, num, sub, foot, ...items.map(lineOf), ...sides.flatMap((side) => [side.h, ...side.items.map(lineOf)]), ...rows.map((row) => row.join(" | "))].filter(
     (line): line is string => !!line
   );
 
@@ -39,17 +39,18 @@ const editBlocks = (ops: TDeckEdit[], pages: TDraftPage[]): TBlock[] =>
 
 /** 발표 초안 카드: 확인할 것과 쪽마다의 글(고치는 초안이면 할 일). 디자인은 넣은 뒤 발표에서 본다. */
 const DeckDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
-  const { title, pages, edits, checks = [], skipped = [], numbers = [], pictures = [] } = draft;
+  const { title, dress, restyle, pages, edits, checks = [], skipped = [], numbers = [], pictures = [] } = draft;
   const look = [
     ...checks,
     ...skipped.map((why) => i18n.t("alter:sheet.skipped", { why })),
     ...numbers.map((found) => i18n.t("alter:deck.strangeNumber", { title: found.page ? pageNo(found.page) : found.title, n: found.numbers.join(", ") })),
   ];
-  const blocks = edits ? editBlocks(edits.ops, pages) : pageBlocks(pages);
+  const styleName = dress ? i18n.t(`boards:sample.look.${dress}`) : "";
+  const blocks = edits ? [...editBlocks(edits.ops, pages), ...(restyle ? [{ head: i18n.t("alter:look.change"), lines: [styleName] }] : [])] : pageBlocks(pages);
   const size = edits
     ? i18n.t(blocks.length === 1 ? "alter:sheet.stepsOne" : "alter:sheet.stepsMany", { n: blocks.length })
     : i18n.t(pages.length === 1 ? "alter:deck.pagesOne" : "alter:deck.pagesMany", { n: pages.length });
-  const mode = edits ? "" : i18n.t(draft.mode === "free" ? "alter:setup.name.deckFree" : "alter:setup.name.deckLayout");
+  const mode = edits ? "" : styleName || i18n.t(draft.mode === "free" ? "alter:setup.name.deckFree" : "alter:setup.name.deckLayout");
   return (
     <DraftPreviewShell
       title={title || i18n.t("alter:skill.deck-draft")}

@@ -8,6 +8,8 @@ export const SANS = "맑은 고딕";
 export const SERIF = "Noto Serif KR";
 
 type TArea = { x: number; y: number; w: number; h: number };
+/** 글이 쓰는 쪽의 크기. 오른쪽에 그림을 두면 좁다 */
+type TRoom = typeof PAGE;
 type TTone = { ink: string; dim: string; accent: string; mark: string; card: string; cardInk: string; edge?: string; bold: boolean };
 /** 본문 쪽의 바탕: 제목을 놓고 남은 자리를 준다 */
 type TStage = { background: string; parts: TPart[]; area: TArea; tone: TTone };
@@ -18,7 +20,8 @@ const styleOf = (look: TLook) => ({
   text: (size: number, color: string, rest: Partial<TWords> = {}): TWords => ({ size, color, font: SANS, spacing: 130, ...rest }),
 });
 
-const stage = (look: TLook, title: string, page: number): TStage => {
+const stage = (look: TLook, title: string, page: number, { w }: TRoom): TStage => {
+  const middle = w / 2;
   const type = styleOf(look);
   const number = String(page).padStart(2, "0");
   const light: TTone = { ink: look.ink, dim: look.dim, accent: look.main, mark: look.spark, card: look.soft, cardInk: look.ink, bold: true };
@@ -32,7 +35,7 @@ const stage = (look: TLook, title: string, page: number): TStage => {
           words(number, 48, 56, 200, 40, type.text(16, look.onDim, { bold: true })),
           words(title, 48, 100, 270, 260, type.title(title.length > 12 ? 27 : 32, look.on, { spacing: 122 })),
         ],
-        area: { x: 424, y: 72, w: 792, h: 576 },
+        area: { x: 424, y: 72, w: w - 488, h: 576 },
         tone: light,
       };
     case "band":
@@ -42,24 +45,24 @@ const stage = (look: TLook, title: string, page: number): TStage => {
           rect(0, 0, PAGE.w, 14, look.art[0]),
           rect(0, 14, PAGE.w, 6, look.art[2]),
           rect(0, 20, PAGE.w, 6, look.art[1]),
-          words(title, 72, 62, 1136, 62, type.title(34, look.deep, { align: "center", valign: "middle" })),
-          rect(604, 134, 24, 6, look.art[0]),
-          rect(628, 134, 24, 6, look.art[1]),
-          rect(652, 134, 24, 6, look.art[2]),
-          words(number, 1130, 670, 78, 28, type.text(12, look.dim, { align: "right" })),
+          words(title, 72, 62, w - 144, 62, type.title(34, look.deep, { align: "center", valign: "middle" })),
+          rect(middle - 36, 134, 24, 6, look.art[0]),
+          rect(middle - 12, 134, 24, 6, look.art[1]),
+          rect(middle + 12, 134, 24, 6, look.art[2]),
+          words(number, w - 150, 670, 78, 28, type.text(12, look.dim, { align: "right" })),
         ],
-        area: { x: 72, y: 184, w: 1136, h: 464 },
+        area: { x: 72, y: 184, w: w - 144, h: 464 },
         tone: light,
       };
     case "air":
       return {
         background: "#f3f5f8",
         parts: [
-          words(title, 96, 78, 1000, 64, type.title(36, look.ink, { valign: "middle" })),
+          words(title, 96, 78, w - 280, 64, type.title(36, look.ink, { valign: "middle" })),
           rect(96, 158, 56, 3, look.main),
-          words(number, 1106, 96, 78, 30, type.text(13, look.main, { align: "right" })),
+          words(number, w - 174, 96, 78, 30, type.text(13, look.main, { align: "right" })),
         ],
-        area: { x: 96, y: 212, w: 1088, h: 424 },
+        area: { x: 96, y: 212, w: w - 192, h: 424 },
         tone: { ...light, card: "#ffffff", bold: false },
       };
     case "round":
@@ -68,35 +71,35 @@ const stage = (look: TLook, title: string, page: number): TStage => {
         parts: [
           disc(1210, 60, 130, look.art[1]),
           disc(1060, -10, 70, look.art[0]),
-          words(title, 72, 50, 900, 66, type.title(36, look.ink, { valign: "middle" })),
-          rounded(40, 142, 1200, 538, 36, look.paper),
-          words(number, 1130, 640, 78, 26, type.text(12, look.dim, { align: "right" })),
+          words(title, 72, 50, Math.min(900, w - 144), 66, type.title(36, look.ink, { valign: "middle" })),
+          rounded(40, 142, w - 80, 538, 36, look.paper),
+          words(number, w - 150, 640, 78, 26, type.text(12, look.dim, { align: "right" })),
         ],
-        area: { x: 84, y: 186, w: 1112, h: 444 },
+        area: { x: 84, y: 186, w: w - 168, h: 444 },
         tone: light,
       };
     case "grid":
       return {
         background: look.paper,
         parts: [
-          rect(64, 48, 1152, 6, look.ink),
+          rect(64, 48, w - 128, 6, look.ink),
           words(number, 64, 72, 190, 100, type.title(60, look.main, { valign: "top", spacing: 90 })),
-          words(title, 300, 78, 916, 80, type.title(40, look.ink, { spacing: 105 })),
+          words(title, 300, 78, w - 364, 80, type.title(40, look.ink, { spacing: 105 })),
         ],
-        area: { x: 300, y: 208, w: 916, h: 448 },
+        area: { x: 300, y: 208, w: w - 364, h: 448 },
         tone: { ...light, card: look.paper, edge: look.ink },
       };
     default:
       return {
         background: look.paper,
         parts: [
-          box(28, 28, 1224, 664, look.ink, 3),
-          box(38, 38, 1204, 644, look.ink, 0.75),
-          words(title, 92, 72, 1096, 64, type.title(34, look.ink, { align: "center", valign: "middle" })),
-          rect(600, 146, 80, 2, look.ink),
-          words(number, 1100, 640, 104, 26, type.text(12, look.dim, { align: "right" })),
+          box(28, 28, w - 56, 664, look.ink, 3),
+          box(38, 38, w - 76, 644, look.ink, 0.75),
+          words(title, 92, 72, w - 184, 64, type.title(34, look.ink, { align: "center", valign: "middle" })),
+          rect(middle - 40, 146, 80, 2, look.ink),
+          words(number, w - 180, 640, 104, 26, type.text(12, look.dim, { align: "right" })),
         ],
-        area: { x: 92, y: 190, w: 1096, h: 440 },
+        area: { x: 92, y: 190, w: w - 184, h: 440 },
         tone: { ...light, edge: look.line, card: look.paper },
       };
   }
@@ -128,7 +131,7 @@ const rowsOf = (look: TLook, items: { title: string; text: string }[], area: TAr
   return stack(area, items.length).flatMap(({ x, y, w, h }, i) => [
     ...(i || look.frame === "grid" ? [rect(x, y, w, look.frame === "grid" ? 2 : 1, tone.edge ?? look.line)] : []),
     words(String(i + 1).padStart(2, "0"), x, y + 8, 84, h - 16, type.title(26, tone.accent, { valign: "middle" })),
-    words(items[i].title, x + 84, y + 8, 272, h - 16, type.title(23, tone.ink, { valign: "middle", bold: true })),
+    words(items[i].title, x + 84, y + 8, items[i].text ? 272 : w - 84, h - 16, type.title(23, tone.ink, { valign: "middle", bold: true })),
     words(items[i].text, x + 352, y + 8, w - 352, h - 16, type.text(19, tone.dim, { valign: "middle" })),
   ]);
 };
@@ -292,7 +295,7 @@ const cover = ({ kicker, title, sub, foot }: Extract<TSlidePage, { kind: "cover"
         background: look.deep,
         elements: [
           ...art,
-          rounded(80, 92, pill, 48, 24, look.main),
+          ...(kicker ? [rounded(80, 92, pill, 48, 24, look.main)] : []),
           words(kicker, 88, 96, pill - 16, 40, type.text(16, "#ffffff", { bold: true, align: "center", valign: "middle", spacing: 100 })),
           words(title, 80, 172, 780, 210, type.title(56, look.ink, { spacing: 112 })),
           words(sub, 80, 400, 600, 76, type.text(20, look.onDim)),
@@ -314,39 +317,55 @@ const cover = ({ kicker, title, sub, foot }: Extract<TSlidePage, { kind: "cover"
 };
 
 /** 큰 물음이나 한 문장만 놓는 쪽. 마지막 쪽도 같은 짜임이다 */
-const statement = (kicker: string, title: string, text: string, look: TLook): TPageSpec => {
+const statement = (kicker: string, title: string, text: string, look: TLook, room: TRoom): TPageSpec => {
   const type = styleOf(look);
   const dark = look.frame !== "air" && look.frame !== "round" && look.frame !== "rule";
   const back = look.frame === "grid" ? look.main : look.frame === "air" ? look.cover : look.frame === "rule" ? look.paper : look.deep;
   const [ink, dim, mark] = look.frame === "grid" ? ["#ffffff", "#ffffff", "#ffffff"] : dark ? [look.on, look.onDim, look.art[2]] : [look.ink, look.frame === "round" ? look.onDim : look.dim, look.main];
   const center = look.frame === "band" || look.frame === "rule";
   const align = center ? ("center" as const) : ("left" as const);
+  const width = room.w - 192;
   const extra: TPart[] = {
     block: [ridge(560, 160, [60, 100, 40, 110, 50, 120, 70], look.main), ridge(620, 100, [40, 20, 60, 30, 70, 20, 60], "#0e2347")],
     band: [rect(0, 0, 1280, 10, look.art[2]), rect(0, 710, 1280, 10, look.art[2]), rect(0, 10, 1280, 10, look.art[1]), rect(0, 700, 1280, 10, look.art[1])],
     air: [rect(96, 176, 56, 3, look.main)],
     round: [disc(1230, 690, 210, look.art[0]), disc(1040, 730, 100, look.art[1])],
-    grid: [rect(64, 48, 1152, 6, "#ffffff")],
-    rule: [box(28, 28, 1224, 664, look.ink, 3), box(38, 38, 1204, 644, look.ink, 0.75)],
+    grid: [rect(64, 48, room.w - 128, 6, "#ffffff")],
+    rule: [box(28, 28, room.w - 56, 664, look.ink, 3), box(38, 38, room.w - 76, 644, look.ink, 0.75)],
   }[look.frame];
   return {
     background: back,
     elements: [
       ...extra,
-      ...(kicker ? [words(kicker, 96, 196, 1088, 40, type.text(18, mark, { align, bold: true, valign: "middle" }))] : []),
-      words(title, 96, 234, 1088, 220, type.title(52, ink, { align, valign: "middle", spacing: 122 })),
-      words(text, 96, 462, center ? 1088 : 900, 90, type.text(20, dim, { align })),
+      ...(kicker ? [words(kicker, 96, 196, width, 40, type.text(18, mark, { align, bold: true, valign: "middle" }))] : []),
+      words(title, 96, 234, width, 220, type.title(52, ink, { align, valign: "middle", spacing: 122 })),
+      words(text, 96, 462, center ? width : Math.min(width, 900), 90, type.text(20, dim, { align })),
     ],
   };
 };
 
-export const drawPage = (page: TSlidePage, look: TLook, index: number): TPageSpec => {
+const draw = (page: TSlidePage, look: TLook, index: number, room: TRoom): TPageSpec => {
   if (page.kind === "cover") return cover(page, look);
-  if (page.kind === "statement") return statement(page.kicker, page.title, page.text, look);
-  if (page.kind === "end") return statement(page.foot, page.title, page.text, look);
-  const { background, parts, area, tone } = stage(look, page.title, index + 1);
+  if (page.kind === "statement") return statement(page.kicker, page.title, page.text, look, room);
+  if (page.kind === "end") return statement(page.foot, page.title, page.text, look, room);
+  const { background, parts, area, tone } = stage(look, page.title, index + 1, room);
   const body = { agenda, points, steps, figures, compare, table: grid }[page.kind] as (page: TSlidePage, look: TLook, area: TArea, tone: TTone) => TPart[];
   return { background, elements: [...parts, ...body(page, look, area, tone)] };
+};
+
+const isEmptyText = ({ type, paragraphs }: TPart) =>
+  type === "text" && (paragraphs as { runs: { text: string }[] }[]).every(({ runs }) => runs.every(({ text }) => !text));
+
+/** 쪽 하나의 사양. 적지 않은 글의 칸은 만들지 않는다. */
+export const drawPage = (page: TSlidePage, look: TLook, index: number, room: TRoom = PAGE): TPageSpec => {
+  const { background, elements } = draw(page, look, index, room);
+  return { background, elements: elements.filter((part) => !isEmptyText(part)) };
+};
+
+/** 쪽 번호가 놓이는 자리 */
+export const numberSpot = (look: TLook, room: TRoom = PAGE) => {
+  const number = drawPage({ kind: "agenda", title: "", items: [] }, look, 0, room).elements.find(({ type }) => type === "text");
+  return number as TPart & { x: number; y: number };
 };
 
 /** 내용에 스타일을 입힌 쪽 사양. 엔진이 파워포인트 파일로 만든다(deckOf). */

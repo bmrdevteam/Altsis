@@ -45,7 +45,7 @@ export type TDocContent = {
 };
 
 /** 시트의 칸. 수식은 처음 보이는 값(v)을 함께 적는다 */
-export type TSheetCell = string | number | null | { f: string; v: number | string };
+export type TSheetCell = string | number | null | { f: string; /** 셈하기 전이면 없다 */ v?: number | string };
 export type TSheetColumn = {
   label: string;
   width: number;

@@ -6,6 +6,8 @@ import { UniverSheetsCorePreset } from "@univerjs/preset-sheets-core";
 import coreEn from "@univerjs/preset-sheets-core/locales/en-US";
 import coreKo from "@univerjs/preset-sheets-core/locales/ko-KR";
 import "@univerjs/preset-sheets-core/lib/index.css";
+import { LOOKS, TLookId } from "components/samples/looks";
+import { dressedCells } from "components/samples/render/sheetDress";
 import { TBook, TBookCell } from "./book";
 import { keepFocus } from "./keepFocus";
 import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
@@ -33,8 +35,8 @@ export type TBookEngine = {
   peek: () => { book: TBook; active: string };
   /** 칸의 모양만 바꾼다(되돌리기 한 번) */
   restyle: (sheets: TRestyledSheet[]) => Promise<void>;
-  /** AI가 적은 명령을 한다. 되돌리기 한 번이면 없던 일이 된다 */
-  insertDraft: (draft: TSheetDraft) => Promise<TSheetPlaced>;
+  /** AI가 적은 명령을 하고, 스타일을 바꾸는 초안이면 이어서 모든 시트를 갈아입힌다. worn은 지금 입은 스타일. 되돌리기 한 번이면 없던 일이 된다 */
+  insertDraft: (draft: TSheetDraft, worn: TLookId | null) => Promise<TSheetPlaced>;
   setDark: (dark: boolean) => void;
   dispose: () => void;
 };
@@ -134,14 +136,20 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
       active: workbook.getActiveSheet().getSheetId(),
     }),
     restyle: (sheets) => restyle(univer, api, workbook, sheets),
-    insertDraft: async ({ ops }) => {
-      const done = await putOps(univer, api, workbook, ops);
+    insertDraft: async ({ ops, dress }, worn) => {
+      // 새 시트를 만드는 초안(page)은 있던 시트를 갈아입히지 않는다
+      const from = dress && worn && dress !== worn && !ops.some(({ op }) => op === "page") ? LOOKS[worn] : null;
+      const done = await putOps(univer, api, workbook, ops, from ?? (dress && LOOKS[dress]));
+      const dressed = from ? dressedCells(snapshot(), from, LOOKS[dress!]).filter(({ cells }) => cells.length) : [];
+      if (dressed.length) await restyle(univer, api, workbook, dressed);
       const at = edits;
       return {
         ...done,
+        ...(from && { restyled: dressed.length > 0 }),
         undo: () => {
           if (edits !== at) return false;
-          workbook.undo();
+          if (dressed.length) workbook.undo();
+          if (ops.length) workbook.undo();
           return true;
         },
       };

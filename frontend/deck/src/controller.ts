@@ -308,15 +308,18 @@ export class DeckController extends DeckDesk {
     const placed = draft.edits ? await this.deck.editDraft(draft, pictures) : await this.deck.insertDraft(this.state.page, draft, pictures);
     if (!placed) return null;
     if (placed.page >= 0) this.goTo(placed.page);
+    const { page: _page, ...done } = placed;
+    return { ...done, undo: this.undoing() };
+  }
+  /** 방금 한 일을 되돌리는 것. 그 뒤로 고친 것이 있으면 하지 않고 false */
+  undoing() {
     const mark = this.deck.mark();
-    const undo = () => {
+    return () => {
       this.settle();
       if (this.deck.mark() !== mark) return false;
       this.undo();
       return true;
     };
-    const { page: _page, ...done } = placed;
-    return { ...done, undo };
   }
 
   /* ── 스타일 ── */
