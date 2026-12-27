@@ -74,4 +74,18 @@ describe("#2483 임시글", () => {
     act(() => jest.advanceTimersByTime(31_000));
     expect(read(KEY).content).toBe("저장 뒤 더 고친 글");
   });
+
+  test("기한이 지난 임시글은 누구 것이든 치우고, 화면을 가리면 바로 남긴다", () => {
+    const old = { content: "지난 글", savedAt: Date.now() - 8 * 24 * 60 * 60 * 1000 };
+    localStorage.setItem("editor-draft-u9-b9-new", JSON.stringify(old));
+    localStorage.setItem("editor-draft-u9-b9-p2", JSON.stringify(draft("남의 새 글")));
+    const hook = open(() => "고친 글");
+    expect(localStorage.getItem("editor-draft-u9-b9-new")).toBeNull();
+    expect(read("editor-draft-u9-b9-p2").content).toBe("남의 새 글");
+    act(() => hook.result.current.markEdited());
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    expect(read(KEY).content).toBe("고친 글");
+  });
 });

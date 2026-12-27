@@ -37,14 +37,14 @@ import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import useSourceAlter from "hooks/useSourceAlter";
 import usePostEditGuard from "./usePostEditGuard";
 import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
-import { draftFor, SOURCES } from "components/editorModes/sources";
+import ModeDraftBanner from "components/editorModes/ModeDraftBanner";
+import useModeDraft, { contentOfDraft } from "components/editorModes/useModeDraft";
+import { draftFor } from "components/editorModes/sources";
 import type { TDocStart } from "./postMode/docStart";
 import PostModeTabs from "./postMode/PostModeTabs";
 import DocLookFrame, { DocLookButton, useDocLook } from "./postMode/DocLookFrame";
 import PostSourcePane from "./postMode/PostSourcePane";
-import SourceDraftBanner from "./postMode/SourceDraftBanner";
 import SourceLossDialog from "./postMode/SourceLossDialog";
-import useSourceDraft from "./postMode/useSourceDraft";
 import useAskedMode from "./postMode/useAskedMode";
 import usePostMode from "./postMode/usePostMode";
 import { postTargetCheck, readPostPermission } from "./postPermission";
@@ -185,19 +185,21 @@ const PostCreate = ({
     permissionRead,
     hasUnsavedSource: modes.hasUnsaved,
   });
-  const sourceDraft = useSourceDraft({
+  /** 글 임시글의 열쇠. 학교 공용 PC에서 앞사람이 쓰던 글이 보이지 않게 사람마다 따로 둔다. */
+  const textDraftKey = `${currentUser?._id}-${boardId}-${postId || "new"}`;
+  const sourceDraft = useModeDraft({
     active: !isLoading && !loadFailed,
     userId: currentUser?._id,
-    place: `${boardId}-${postId || "new"}`,
+    place: `post:${boardId}-${postId || "new"}`,
     title,
     revision: editGuard.baseRevision,
-    modes,
+    source: modes,
   });
   const restoreSource = async () => {
     const draft = sourceDraft.found;
-    if (!draft) return;
+    if (!draft || !isSourceMode(draft.mode)) return;
     try {
-      const content = await SOURCES[draft.mode].fromBytes(draft.bytes);
+      const content = await contentOfDraft(draft);
       sourceDraft.take();
       if (draft.title) setTitle(draft.title);
       if (postId) editGuard.setBaseRevision(draft.revision);
@@ -681,8 +683,8 @@ const PostCreate = ({
         });
         if (!saved) return;
         packed?.commit();
-        if (boardId && saved.clean) removeEditorDraft(`${boardId}-${postId}`);
-        if (!modes.hasUnsavedSource()) sourceDraft.saved();
+        if (boardId && saved.clean) removeEditorDraft(textDraftKey);
+        if (!modes.unsavedMode()) sourceDraft.saved();
         setIsDraft(asDraft);
         if (visibility === "public") {
           alert(t("compose.published"));
@@ -703,7 +705,7 @@ const PostCreate = ({
           },
         });
         if (boardId) {
-          removeEditorDraft(`${boardId}-new`);
+          removeEditorDraft(textDraftKey);
         }
         packed?.commit();
         sourceDraft.saved();
@@ -870,7 +872,7 @@ const PostCreate = ({
         </div>
 
         {sourceDraft.found && (
-          <SourceDraftBanner draft={sourceDraft.found} onRestore={restoreSource} onDrop={sourceDraft.drop} />
+          <ModeDraftBanner draft={sourceDraft.found} onRestore={restoreSource} onDrop={sourceDraft.drop} />
         )}
         {modes.losing.length > 0 && <SourceLossDialog parts={modes.losing} onEdit={modes.acceptLoss} onClose={leaveUntouched} />}
 
@@ -900,7 +902,7 @@ const PostCreate = ({
               files.forEach((f) => dt.items.add(f));
               handleFileSelect(dt.files);
             }}
-            draftKey={boardId ? `${boardId}-${postId || "new"}` : undefined}
+            draftKey={boardId ? textDraftKey : undefined}
             title={title}
             pageViewDefault
             onSave={() => {

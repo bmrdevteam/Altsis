@@ -1,3 +1,5 @@
+import { dropDrafts } from "utils/deviceDrafts";
+
 export type FormResponseDraftPayload = {
   data: Record<string, any>;
   savedAt: number;
@@ -131,7 +133,11 @@ export const hasLocalComposeDraft = (
   return hasFormResponseDraftContent(stored?.data);
 };
 
-/** 저장·제출 뒤 새 응답 초안과 함께 지정한 행들의 브라우저 임시본을 지운다. */
+/** 에디터 칸의 임시글을 두는 자리(utils/deviceDrafts.ts). 응답마다, 칸마다 하나 */
+export const answerDraftPlace = (formId: string, rowId: string | null | undefined, fieldId = ""): string =>
+  `form:${formId}-${rowId || "new"}-${fieldId}`;
+
+/** 저장·제출 뒤 새 응답 초안과 함께 지정한 행들의 브라우저 임시본(에디터 칸의 임시글 포함)을 지운다. */
 export const clearSavedLocalDrafts = (
   userId: string | null | undefined,
   formId: string,
@@ -141,6 +147,7 @@ export const clearSavedLocalDrafts = (
   for (const id of ["new", ...rowIds]) {
     if (id) {
       clearFormResponseDraft(formResponseDraftStorageKey(userId, formId, id));
+      void dropDrafts(userId, answerDraftPlace(formId, id));
     }
   }
 };
