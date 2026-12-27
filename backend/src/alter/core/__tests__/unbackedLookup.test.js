@@ -156,6 +156,16 @@ test("앞에서 준 자료로 쓴 답은 끝에 「확인되지 않음」을 적
 });
 
 describe("저장이나 제품 이야기로 잘못 본 답(2026-12-26 teacher 측정)", () => {
+  test("붙여 준 글을 고쳐 길게 내준 답의 「고쳤습니다」는 저장이 아니다(tc-doc-rule-short)", () => {
+    const rule = "정기회는 매월 첫째 주 수요일에 엽니다. ".repeat(20);
+    const message = "읽기 쉽게 고쳐 줘.\n제1조 목적\n제2조 구성";
+    expect(claimsOf(`${rule}\n어려운 말을 쉬운 말로 고쳤습니다.`, { message })).toEqual([]);
+    expect(claimsOf(`${rule}\n보드에 게시했습니다.`, { message })).toHaveLength(1);
+    expect(claimsOf(`${rule}\n활동을 만들었습니다.`, { message })).toHaveLength(1);
+    expect(claimsOf("글을 고쳤습니다.", { message })).toHaveLength(1);
+    expect(claimsOf(`${rule}\n설정을 바꿨습니다.`, { message: "설정 바꿔 줘" })).toHaveLength(1);
+  });
+
   test("점수를 높였다는 「올렸습니다」는 게시가 아니다", () => {
     expect(claimsOf("[2]번은 입장이 분명해서 주장 점수를 18점으로 올렸습니다.")).toEqual([]);
     expect(claimsOf("예산을 30만 원으로 올렸습니다.")).toEqual([]);
