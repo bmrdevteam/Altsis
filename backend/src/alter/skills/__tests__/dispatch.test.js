@@ -120,6 +120,19 @@ describe("dispatch confirmation", () => {
     expect(seen[0].prompt).toBeUndefined();
   });
 
+  test("확인이 none인 초안 스킬(발표·시트·홈페이지)은 카드 없이 초안만 낸다", async () => {
+    registerDispatchExecutor("deck-draft", async () => ({ text: "만들었습니다.", draft: { kind: "deck", title: "물의 순환" } }));
+    const result = await dispatchTurn({
+      skillId: "deck-draft",
+      request: "물의 순환 발표 만들어 줘",
+      skillGate: { actor: admin, flags: {}, chip: null },
+      ctx: { user: { _id: "admin-1", auth: "admin" }, academyId: "eval" },
+    });
+    expect(result.executed).toBe(true);
+    expect(result.confirmation).toBeNull();
+    expect(result.draft).toEqual({ kind: "deck", title: "물의 순환" });
+  });
+
   test("이전에 낸 제안 카드는 진행을 누르면 한 번만 실행된다", async () => {
     let ran = 0;
     registerDispatchExecutor("form-draft", async () => {

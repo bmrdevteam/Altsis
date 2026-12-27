@@ -60,9 +60,9 @@ staff·teacher = owner, admin, manager, 학기 교사.
 | form-response-draft | draft | staff·teacher | before_apply | 아니오 | form-response |
 | activity-draft | draft | staff·teacher | before_apply | 아니오 | activity |
 | form-draft | draft | owner, admin, manager | before_apply | 아니오 | form-editor |
-| deck-draft | draft | staff·teacher | before_apply | 아니오 | deck |
-| sheet-draft | draft | staff·teacher | before_apply | 아니오 | spreadsheet |
-| site-draft | draft | staff·teacher | before_apply | 아니오 | site |
+| deck-draft | draft | staff·teacher | none | 아니오 | deck |
+| sheet-draft | draft | staff·teacher | none | 아니오 | spreadsheet |
+| site-draft | draft | staff·teacher | none | 아니오 | site |
 | assessment-grade | draft | staff·teacher | before_apply | 아니오 | assessment-grade |
 
 `executeFormDraftSkill`은 owner, admin, manager가 실행한다. 교사와 학생은 거부된다.

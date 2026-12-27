@@ -55,6 +55,11 @@ const NOTICES = {
   deckNotEdited: { ko: () => "발표를 고치지 못했습니다. 발표를 새로 열었으면 다시 부탁해 주세요." },
   sheetNotPut: { ko: () => "시트에 넣지 못했습니다. 시트가 다 열린 뒤 「시트에 넣기」를 눌러 주세요." },
   siteNotPut: { ko: () => "홈페이지에 넣지 못했습니다. 코드나 실행 화면을 닫고 「홈페이지에 넣기」를 눌러 주세요." },
+  staleApp: { ko: () => "Altsis가 새로 바뀌어 넣지 못했습니다. 쓰던 것을 저장하고 새로고침한 뒤 다시 넣어 주세요." },
+  saveFirst: {
+    ko: (p) => `이 새 글의 ${p.what}${particle(p.what, "을/를")} 아직 저장하지 않았습니다. 저장한 뒤 다시 눌러 주세요.`,
+    key: (p) => (particle(p.what, "을/를") === "을" ? "saveFirstEul" : "saveFirstReul"),
+  },
   appliedSyllabus: {
     ko: (p) => `초안 ${p.n}개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요.`,
     key: (p) => byCount("appliedSyllabus", p.n),

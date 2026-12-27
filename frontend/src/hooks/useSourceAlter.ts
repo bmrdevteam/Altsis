@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { TAlterPageContext, useAlterOptional } from "contexts/alterContext";
 import draftPictures from "components/deck/draftPictures";
 import { pictureFile, readPicture, TPicture } from "components/deck/picture";
+import i18n from "i18n";
 import openedEditor from "components/editorModes/openedEditor";
 import siteAlter from "components/sitePage/siteAlter";
 import { documentFields } from "hooks/useRegisterAlterDocument";
@@ -20,6 +21,8 @@ type Props = {
     edits: { readonly current: number };
     /** 원본에 쓰인 글. 읽지 못하면 null */
     plainText: () => Promise<string | null>;
+    /** 저장하지 않은 것이 있는가(글쓰기 화면) */
+    hasUnsaved?: () => boolean;
   };
   boardId?: string;
   boardName?: string;
@@ -104,25 +107,36 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
       },
       getReviewDocument: () => ({ ...document(), fieldNames: [] }),
     };
-    /** 제목이 비어 있으면 초안의 제목을 쓴다. */
-    const nameIt = (placed: unknown, name: string) => {
-      if (placed && !latest.current.title.trim()) latest.current.setTitle(name);
+    context.unsavedSource = async () => {
+      const { hasUnsaved, plainText } = latest.current.modes;
+      return hasUnsaved?.() && (await plainText())?.trim() ? i18n.t(`editor:mode.${source}`) : "";
+    };
+    /** 제목이 비어 있으면 초안의 제목을 쓴다. 되돌리면 그 제목도 뺀다(다음에 넣은 초안이 앞 초안의 제목을 달았다). */
+    const nameIt = <T extends { undo: () => boolean }>(placed: T | null, name: string): T | null => {
+      if (!placed || latest.current.title.trim()) return placed;
+      latest.current.setTitle(name);
+      return {
+        ...placed,
+        undo: () => {
+          const undone = placed.undo();
+          if (undone && latest.current.title === name) latest.current.setTitle("");
+          return undone;
+        },
+      };
     };
     if (source === "slides") {
       context.getDeckView = () => latest.current.modes.editor.current?.deckView?.() ?? null;
       context.applyDeckDraft = async (draft) => {
         const found = await draftPictures(draft, async (id): Promise<TPicture> => readPicture(pictureFile(id, await RPicture(id))));
         const placed = (await (await openedEditor(latest.current.modes.editor))?.insertDraft?.(draft, found)) ?? null;
-        nameIt(placed, draft.title);
-        return placed;
+        return nameIt(placed, draft.title);
       };
     }
     if (source === "sheet") {
       context.getSheetView = () => latest.current.modes.editor.current?.view?.() ?? null;
       context.applySheetDraft = async (draft) => {
         const placed = (await (await openedEditor(latest.current.modes.editor))?.insertSheetDraft?.(draft)) ?? null;
-        nameIt(placed, draft.title);
-        return placed;
+        return nameIt(placed, draft.title);
       };
     }
     if (source === "site") {
@@ -130,9 +144,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
       context.getSiteView = site.getSiteView;
       context.applySiteDraft = async (draft) => {
         await openedEditor(latest.current.modes.editor);
-        const placed = await site.applySiteDraft(draft);
-        nameIt(placed, draft.title);
-        return placed;
+        return nameIt(await site.applySiteDraft(draft), draft.title);
       };
     }
     return register(context);

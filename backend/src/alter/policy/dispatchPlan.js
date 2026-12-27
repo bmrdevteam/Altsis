@@ -1,7 +1,7 @@
 /**
  * What a dispatch skill may do on this turn. 스킬 메타의 confirmation을 그대로 따른다.
  * - "both"(쓰기·비싼 초안): 실행 전에 확인 카드. 칩으로 고른 스킬은 before_execute, 아니면 propose_execute.
- * - "before_apply"·"none"(싼 초안): 바로 만든다. 초안은 화면에 넣기 전 확인(before_apply)으로 되돌릴 수 있다.
+ * - "before_apply"·"none"(싼 초안): 바로 만든다. before_apply는 화면에 넣기 전 확인으로 되돌릴 수 있고, none은 초안 카드의 단추로 바로 넣는다.
  * 예전에는 싼 초안도 칩을 고르지 않으면 실행 전 제안 카드(propose)를 냈다. 사용자가 이미 "만들어 줘"라고 한 말에
  * 확인을 한 번 더 받는 셈이라 미리보기 없이 한 턴을 잃었다(2026-12-11 실제 모델 측정). 예전 propose 카드는 그대로 실행된다.
  */

@@ -3182,8 +3182,10 @@ const AlterPanel = ({ onClose }: Props) => {
   }, [currentSchool?._id, currentSeason?._id]);
 
   /** 초안을 넣을 보드 화면으로 옮긴다. 그 화면이 준비되면 아래 효과가 초안을 채운다. */
-  const goApplyDraft = (msg: ChatMessage, kind: TPendingDraftApply["kind"], board: TBoardLike) => {
+  const goApplyDraft = async (msg: ChatMessage, kind: TPendingDraftApply["kind"], board: TBoardLike) => {
     if (!msg.draft) return;
+    const what = location.pathname.endsWith(destinationPath(kind, board._id)) && (await pageContext?.unsavedSource?.());
+    if (what) return failApply(notice("saveFirst", { what }));
     setPendingApply({
       msgId: msg.id,
       kind,

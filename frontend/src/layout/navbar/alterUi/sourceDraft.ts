@@ -43,6 +43,9 @@ const sheetText = ({ count, changed, kept, errors, restyled }: TSheetPlaced) =>
 
 const siteText = ({ missed }: TSitePlaced) => joined([i18n.t("alter:apply.sitePut"), missed ? i18n.t("alter:apply.siteMissed", { n: missed }) : ""]);
 
+/** 창을 연 뒤에 앱이 새로 배포되면 아직 받지 않은 화면 조각이 서버에 없다(2026-12-27 시험 서버). 새로고침해야 넣을 수 있다. */
+const isStaleApp = (error: unknown) => (error as Error | null)?.name === "ChunkLoadError";
+
 /** 초안을 넣는다. 넣지 못했으면 알릴 말 */
 export const putSourceDraft = async (page: TAlterPageContext | null, draft: TSourceDraft): Promise<TDraftDone | TLocalNotice> => {
   try {
@@ -61,6 +64,7 @@ export const putSourceDraft = async (page: TAlterPageContext | null, draft: TSou
     return placed ? { count: placed.count, skipped: placed.kept, undo: placed.undo, text: sheetText(placed) } : notice("sheetNotPut");
   } catch (error) {
     console.error(error);
+    if (isStaleApp(error)) return notice("staleApp");
     return notice(isDeckDraft(draft) ? "deckNotPut" : isSiteDraft(draft) ? "siteNotPut" : "sheetNotPut");
   }
 };
