@@ -172,8 +172,7 @@ export const createMcpHandler = (deps = {}) => {
           kind: proposes ? "write" : "read",
           decision: reply?.error || reply?.result?.isError ? "deny" : proposes ? "propose" : "execute",
           reasonCode: "MCP",
-          // 무엇을 물었는지(민감 정보는 감사 기록 쪽에서 가린다), 어느 토큰으로, 어느 망에서.
-          query: JSON.stringify(message?.params?.arguments ?? {}).slice(0, 300),
+          // 어느 토큰으로, 어느 망에서. 넘어온 값(arguments)은 사람이 쓴 글이라 남기지 않는다.
           tokenId: String(auth.tokenId || ""),
           clientIp: req.ip || "",
         }).catch((err) => logger.warn(`mcp audit: ${err?.message || err}`));

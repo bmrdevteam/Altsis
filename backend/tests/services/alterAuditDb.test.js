@@ -21,6 +21,11 @@ beforeEach(() => AlterAuditLog(academyId).deleteMany({}));
 const days = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 
 describe("audit view on a real store", () => {
+  test("질문 글을 담을 칸이 없다", async () => {
+    await AlterAuditLog(academyId).create({ expiresAt: days(-1), academyId, decision: "execute", query: "가학생 상담", maskedQuery: "가학생 상담" });
+    expect(JSON.stringify(await AlterAuditLog(academyId).find({}).lean())).not.toContain("가학생");
+  });
+
   test("the date range is applied in the query, not only to the newest rows", async () => {
     await recordAlterAudit({ academyId, userId: String(teacher._id), skillId: "old", decision: "execute", createdAt: days(20) });
     const recent = Array.from({ length: AUDIT_PAGE_LIMIT }, (_, i) => ({

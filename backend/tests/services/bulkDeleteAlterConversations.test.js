@@ -69,7 +69,7 @@ describe("bulkDeleteAlterConversations", () => {
         _id: { $in: [idleId] },
         user: "user1",
       }),
-      { $set: { isDeleted: true, status: "idle" } }
+      { $set: { isDeleted: true, status: "idle", purgeAt: expect.any(Date) } }
     );
   });
 

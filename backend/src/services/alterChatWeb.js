@@ -35,7 +35,6 @@ export const runChatWeb = async ({
     kind: "read",
     decision: access.decision === "allow" ? "execute" : "deny",
     reasonCode: access.reasonCode,
-    query: message,
   });
   if (access.decision !== "allow") {
     return { handled: true, text: access.userMessage, links: [] };

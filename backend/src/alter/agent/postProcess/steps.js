@@ -212,7 +212,7 @@ export const POST_STEPS = [
     needsModel: false,
     run: (state, env) => {
       const { result } = state;
-      const { ctx, input } = env;
+      const { ctx } = env;
       // 되묻기 카드만 붙은 답은 못 한다는 말일 수 있어 본다(#964: LMS 발송). 초안·확인 카드는 해낸 답이다.
       const outcome = env.mode === "chat" && !result.draft && !result.confirmation ? answerOutcome(result.text) : "answered";
       if (outcome !== "answered") {
@@ -224,7 +224,6 @@ export const POST_STEPS = [
           kind: "answer",
           // 권한·학교 범위 거절은 거절(deny)로 센다(#1055). 못 함·일부만 답함과 감사 화면에서 갈린다.
           ...OUTCOME_AUDIT[outcome],
-          query: String(input.message || "").slice(0, 500),
         });
       }
       return state;

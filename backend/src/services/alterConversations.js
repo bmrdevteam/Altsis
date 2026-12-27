@@ -14,6 +14,7 @@ import { FIELD_REQUIRED, __NOT_FOUND } from "../messages/index.js";
 import { signUrlForView } from "../_s3/fileBucket.js";
 import { normalizeAlterGuideLinks } from "./alterGuideLinks.js";
 import { withSpentCards } from "./alterConfirmations.js";
+import { deletedFields } from "./alterConversationTrash.js";
 
 const normalizeStoredAttachments = (attachments = []) =>
   (Array.isArray(attachments) ? attachments : [])
@@ -454,8 +455,7 @@ export const deleteAlterConversation = async ({
     err.status = 409;
     throw err;
   }
-  doc.isDeleted = true;
-  doc.status = "idle";
+  Object.assign(doc, deletedFields());
   await doc.save();
   return { ok: true };
 };
@@ -463,7 +463,7 @@ export const deleteAlterConversation = async ({
 const BULK_DELETE_MAX = 100;
 
 /**
- * 소유 대화 일괄 소프트 삭제. working 상태는 건너뛴다.
+ * 소유 대화 일괄 삭제(30일 뒤 실제로 지워짐). working 상태는 건너뛴다.
  * @returns {{ deleted: string[], skipped: Array<{ id: string, reason: string }> }}
  */
 export const bulkDeleteAlterConversations = async ({
@@ -531,7 +531,7 @@ export const bulkDeleteAlterConversations = async ({
         isDeleted: false,
         ...notLiveWorkingFilter(),
       },
-      { $set: { isDeleted: true, status: "idle" } }
+      { $set: deletedFields() }
     );
   }
 

@@ -68,6 +68,7 @@ import { confirmationMongoPort } from "../services/alterConfirmations.js";
 import { registerTaskPort } from "../alter/skills/taskStore.js";
 import { taskMongoPort } from "../services/alterTasks.js";
 import { recordAlterAudit, startAuditPurge } from "../services/alterAudit.js";
+import { startConversationPurge } from "../services/alterConversationPurge.js";
 import { runChatWeb } from "../services/alterChatWeb.js";
 import generateImageTool from "../alter/tools/defs/generateImage.tool.js";
 import { subscribeDomainEvents } from "../alter/runners/event/subscribe.js";
@@ -80,6 +81,7 @@ registerConfirmationPort(confirmationMongoPort);
 registerTaskPort(taskMongoPort);
 registerAuditPort(recordAlterAudit);
 startAuditPurge();
+startConversationPurge();
 for (const skillId of [
   "syllabus-draft",
   "evaluation-draft",

@@ -65,9 +65,9 @@ describe("router shadow run (#871 2차)", () => {
     expect(t.audits).toHaveLength(1);
     const [entry] = t.audits;
     expect(entry).toMatchObject({ academyId: "a1", userId: "u1", skillId: "model-router", kind: "route", decision: "shadow", costEstimate: 100 });
-    expect(entry.query).toMatch(/^rules=\S+ model=agent/);
-    expect(entry.query).toContain("tokens=100");
-    expect(entry.query).not.toContain("회의");
+    expect(entry.compare).toMatch(/^rules=\S+ model=agent/);
+    expect(entry.compare).toContain("tokens=100");
+    expect(entry.compare).not.toContain("회의");
     expect(t.usages).toEqual([expect.objectContaining({ academyId: "a1", feature: "alter-router-shadow", model: "gpt-4.1-nano", success: true })]);
   });
 

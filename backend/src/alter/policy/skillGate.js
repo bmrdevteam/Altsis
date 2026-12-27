@@ -234,7 +234,7 @@ export const allowListedTool = (tool, skillGate) => {
   );
 };
 
-const noteToolDecision = async (tool, skillGate, serverCtx, args, decision) => {
+const noteToolDecision = async (tool, skillGate, serverCtx, decision) => {
   if (decision.decision !== "allow" && decision.decision !== "deny") return;
   await recordSkillAudit({
     academyId: serverCtx?.academyId,
@@ -244,7 +244,6 @@ const noteToolDecision = async (tool, skillGate, serverCtx, args, decision) => {
     kind: tool?.meta?.kind || "",
     decision: decision.decision === "deny" ? "deny" : "execute",
     reasonCode: decision.reasonCode,
-    query: tool?.name === "web_search" ? args?.query : "",
     conversationId: serverCtx?.conversationId || "",
     costEstimate: tool?.meta?.costTier === "high" ? 1 : 0,
   });
@@ -263,7 +262,7 @@ export const guardToolExecute = (tool, skillGate) => {
         capability: tool.meta,
         phase: "execute",
       });
-      await noteToolDecision(tool, skillGate, serverCtx, args, decision);
+      await noteToolDecision(tool, skillGate, serverCtx, decision);
       if (decision.decision === "deny") {
         const err = new Error(decision.userMessage);
         err.gateDenial = true;

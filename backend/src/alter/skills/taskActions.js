@@ -40,7 +40,6 @@ export const cancelMyTask = async ({ academyId, userId, taskId, now = Date.now()
     decision: "cancel",
     reasonCode: "TASK_CANCEL",
     confirmationId: home.id,
-    query: home.request,
     taskId: id,
   });
   return publicPlan({ plan: next, cardId: home.id });

@@ -98,7 +98,7 @@ staff·teacher = owner, admin, manager, 학기 교사.
 
 ## 감사 로그 (Q7)
 
-학원별 `AlterAuditLog`에 제안, 허용, 거부, 실행, 반영, 취소, 열람을 남긴다. 원문 프롬프트와 모델 응답은 저장하지 않고, 검색어는 마스킹한다. `expiresAt`은 기록이 생긴 학년도의 다음 학년도가 끝나는 시각이고, Mongo TTL(`expireAfterSeconds: 0`)과 매일 03:15 UTC 삭제가 그 시각이 지난 문서를 지운다.
+학원별 `AlterAuditLog`에 제안, 허용, 거부, 실행, 반영, 취소, 열람을 남긴다. 질문·검색어·외부 AI가 넘긴 값 같은 사람이 쓴 글과 모델 응답은 앞부분도 저장하지 않는다(가려도 이름이 남는다). `expiresAt`은 기록이 생긴 학년도의 다음 학년도가 끝나는 시각이고, Mongo TTL(`expireAfterSeconds: 0`)과 매일 03:15 UTC 삭제가 그 시각이 지난 문서를 지운다.
 
 `GET /api/ai/alter/audits`가 열람이다. owner는 전체 학원과 비용 추정을 보고, admin은 자기 학원의 요약 필드만 본다. manager 이하는 403이다. 다운로드 경로는 없다. 열람 자체는 `decision=view`로 남고, 그 조회의 응답에는 방금 쓴 열람 기록이 들어가지 않는다. 응답의 `metrics`는 스킬별 호출 수, 거부 수, 거부율이고, owner에게만 비용 합계가 있다. 마지막 삭제 건수는 `metrics.purged`다.
 

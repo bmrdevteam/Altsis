@@ -19,7 +19,8 @@ const alterAuditLogSchema = mongoose.Schema(
     conversationId: { type: String, default: "" },
     confirmationId: { type: String, default: "" },
     costEstimate: { type: Number },
-    maskedQuery: { type: String, default: "" },
+    // 라우터 그림자 비교(decision "shadow")의 요약. 질문 글을 담는 칸은 두지 않는다(core/auditRetention.js).
+    compare: { type: String, default: undefined },
     viewAcademyId: { type: String, default: "" },
     viewFrom: { type: String, default: "" },
     viewTo: { type: String, default: "" },
