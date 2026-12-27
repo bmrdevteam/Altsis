@@ -212,7 +212,8 @@ export default defineTool({
     if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
-      const recheck = problems.length > 0 && !ctx.turnFacts?.editRetried;
+      // 전체를 줄여 달라는 턴에 빠진 항목은 부탁한 변화다. 되살려 다시 쓰라는 말은 부탁과 어긋난다(2026-12-27 fix3150: 받아들인 글을 세 번 모두 한 번 더 썼다). 단계 시간이 바뀐 것은 줄이는 말이어도 본다.
+      const recheck = problems.length > 0 && !ctx.turnFacts?.editRetried && !(asksShorter(request) && !changes.length);
       if (ctx.turnFacts) Object.assign(ctx.turnFacts, { docEdit: { changes, problems }, editRetried: true });
       edited = true;
       editNote = [
