@@ -27,6 +27,18 @@ describe("찾아보지 않고 없다고 한 답", () => {
     expect(unbackedLookup({ text, called: new Set(), byName })).toEqual([]);
   });
 
+  test("앞에서 준 글을 고쳐 길게 내준 답은 끝에 「없습니다」가 있어도 제품 안내를 찾게 하지 않는다(tc-doc-rule-short)", () => {
+    const guide = { search_product_guide: { readOnly: true } };
+    const names = { has: (name) => name in guide, get: (name) => guide[name] };
+    const rule = `학생 자치회 규정\n${"정기회는 매월 첫째 주 수요일에 엽니다. ".repeat(20)}\n`;
+    const ask = (text, given) => unbackedLookup({ text, called: new Set(), byName: names, message: "반 쪽짜리로 줄여 줘", given });
+    const tail = "바로 게시하는 기능은 없습니다.";
+    expect(ask(`${rule}${tail}`, true)).toEqual([]);
+    expect(ask(`${rule}${tail}`, false)[0].tool).toBe("search_product_guide");
+    expect(ask(tail, true)[0].tool).toBe("search_product_guide");
+    expect(ask(`${tail}\n${rule}`, true)[0].tool).toBe("search_product_guide");
+  });
+
   test("쓰기 도구가 목록을 보이거나 그 항목을 못 찾았다고 끝났으면 찾아본 것이다", () => {
     // newtools lib-delete-missing: manage_ai_library가 「그 항목을 찾지 못했습니다(학교 공식 항목: …)」로 끝났는데
     // 학교 자료를 한 번 더 찾게 해 8 Alt가 들었다. 실행 고리가 읽기로 끝난 호출을 read로 넘긴다.
@@ -147,6 +159,7 @@ describe("저장이나 제품 이야기로 잘못 본 답(2026-12-26 teacher 측
   test("점수를 높였다는 「올렸습니다」는 게시가 아니다", () => {
     expect(claimsOf("[2]번은 입장이 분명해서 주장 점수를 18점으로 올렸습니다.")).toEqual([]);
     expect(claimsOf("예산을 30만 원으로 올렸습니다.")).toEqual([]);
+    expect(claimsOf("주장 점수를 올렸습니다(16점 → 18점). 근거는 2점 올렸습니다.")).toEqual([]);
     expect(claimsOf("공지를 3학년 보드에 올렸습니다.")).toHaveLength(1);
     expect(claimsOf("18점 결과를 공개 글로 올렸습니다.")).toHaveLength(1);
   });
