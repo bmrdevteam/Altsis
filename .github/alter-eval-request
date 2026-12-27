@@ -1,2 +1,2 @@
-/alter-eval set=regress
-# 번호 제목·요일: 되짚기 (2026-12-27T09:46:37Z)
+/alter-eval set=regress only=rg-steps-batched,rg-steps-board-three,rg-record-form-can,rg-activity-required,rg-school-context-add,rg-filing-can-ask
+# 고치기 전 여섯 a (2026-12-27T10:07:40Z)
