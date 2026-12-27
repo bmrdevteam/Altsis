@@ -6,6 +6,12 @@ import { maskSensitiveText } from "../../../aiSafety.js";
 import { readLook } from "./look.js";
 
 export const DECK_LAYOUTS = Object.freeze(["cover", "ask", "list", "points", "steps", "compare", "table", "big", "end"]);
+/** 짜임과 칸의 이름을 선생님에게 말할 때(kernel/checkSection.js) */
+export const DECK_NAMES = Object.freeze({
+  cover: "표지", ask: "물음", list: "글머리", points: "개념", steps: "순서", compare: "비교", table: "표", big: "큰 글", end: "마무리",
+  title: "제목", sub: "작은 제목", kicker: "제목 위의 말", foot: "맨 아래 줄", items: "항목", sides: "양쪽 칸", rows: "표의 줄", num: "큰 수",
+  picture: "그림", look: "스타일", style: "디자인", design: "디자인", layout: "짜임", pages: "쪽",
+});
 export const DECK_MODES = Object.freeze(["layout", "free"]);
 export const DECK_LIMITS = Object.freeze({ pages: 20, defaultPages: 10, checks: 8, title: 120, line: 400 });
 
