@@ -7,6 +7,7 @@
  *  2. 바깥 AI는 칸 목록에 SLOT으로만 답하고 병합은 서버가 원본으로 하므로 HTML 골격이 필요 없는데도 원본·바탕 HTML을 둘 다 실었다.
  * 그래서 그림은 HTML에서도 자리표시로 바꾸고, 바깥 AI에게는 HTML 대신 읽기용 글(표는 「|」로)만 싣는다.
  */
+import { replaceImages, replaceTags, trimRowEnd } from "../utils/htmlText.js";
 
 const DATA_OR_LONG = /^(data:image\/|https?:\/\/\S{180,})/i;
 
@@ -44,18 +45,26 @@ export const promptCurrentResponses = (current = {}, fields = [], handoff = fals
 
 const ENTITIES = { "&nbsp;": " ", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&amp;": "&" };
 
+/**
+ * 그림은 [그림], 표의 칸 끝은 「 | 」, 줄·문단의 끝은 줄바꿈으로 바꾸고 나머지 태그는 걷는다.
+ * @param {string} html
+ * @param {string} [rowStart] 표 줄을 여는 태그 자리에 넣을 글. 없으면 다른 태그처럼 걷는다
+ */
+export const withoutTableTags = (html, rowStart = "") => {
+  const pictures = replaceImages(replaceTags(String(html || ""), "[그림]", /<img\b[^>]*>/gi), "[그림]");
+  const rows = rowStart ? replaceTags(pictures, rowStart, /<tr\b[^>]*>/gi) : pictures;
+  const cells = rows.replace(/<\/p>\s*(?=<\/t[dh]>)/gi, "").replace(/<\/(td|th)>\s*/gi, " | ");
+  const lines = replaceTags(cells, "\n", /<(br|\/p|\/tr|\/li|\/h[1-6]|\/div)\b[^>]*>/gi);
+  return replaceTags(lines, "", /<[^>]+>/g);
+};
+
 /** 기안문을 읽기용 글로: 그림은 [그림], 칸은 「 | 」, 줄·문단은 줄바꿈. 채울 자리 표시((작성) 등)는 그대로 남는다. */
 export const docResponseReadingText = (html) =>
-  String(html || "")
-    .replace(/<img\b[^>]*>/gi, "[그림]")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "[그림]")
-    .replace(/<\/p>\s*(?=<\/t[dh]>)/gi, "")
-    .replace(/<\/(td|th)>\s*/gi, " | ")
-    .replace(/<(br|\/p|\/tr|\/li|\/h[1-6]|\/div)\b[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+  withoutTableTags(html)
     .replace(/&(nbsp|lt|gt|quot|#39|amp);/g, (m) => ENTITIES[m])
     .split("\n")
-    .map((line) => line.replace(/[ \t]+/g, " ").replace(/(\s*\|\s*)+$/, "").trim())
+    .map((line) => line.replace(/[ \t]+/g, " "))
+    .map((line) => trimRowEnd(line).trim())
     .filter(Boolean)
     .join("\n");
 

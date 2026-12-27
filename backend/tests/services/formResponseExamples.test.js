@@ -83,3 +83,10 @@ describe("내가 전에 낸 응답 참고", () => {
     expect(section).toContain("### 응답 1\n[기안문]\n휴가를 신청함.");
   });
 });
+
+test("빈 칸이 이어진 표 줄도 바로 읽는다", () => {
+  const row = `<tr><td>이름</td>${"<td></td>".repeat(40)}<td>비고</td></tr>`;
+  const started = Date.now();
+  expect(docText(row)).toBe(`이름 |${" |".repeat(40)} 비고`);
+  expect(Date.now() - started).toBeLessThan(1000);
+});

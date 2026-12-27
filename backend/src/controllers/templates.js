@@ -25,6 +25,7 @@ import { receiveAdminForm } from "../services/adminFormTransfer.js";
 import { exportForTransfer, isAdminFormKind } from "../services/templateConverter/index.js";
 import { collectBoardActivityPeople } from "../services/templateConverter/boardActivityPeople.js";
 import * as store from "../services/templates.js";
+import { replaceImages, replaceTags } from "../utils/htmlText.js";
 import { stoppedByNameCheck } from "./templateSharing.js";
 import { applyPack, packPayloadFromSchool, previewPackApply } from "../services/templatePack.js";
 
@@ -42,8 +43,7 @@ export const sendRefusal = (res, err) => {
 
 /** 문서 템플릿의 설명으로 쓸 본문 첫머리: 그림·태그·꾸밈 표시를 걷어 낸 글. */
 const excerptOf = (content) =>
-  String(content || "")
-    .replace(/!\[[^\]]*\]\([^)]*\)|<[^>]*>/g, " ")
+  replaceTags(replaceImages(String(content || "")))
     .replace(/[#*_`>|~-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
