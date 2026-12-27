@@ -14,7 +14,7 @@ import { namedOtherActivity } from "../lib/editableActivity.js";
 import { quoteWith } from "../../core/particle.js";
 import { makersLine } from "../../core/makers.js";
 import { USE_SKILL_IDS } from "../../skills/dispatchSkills.js";
-import { DRAFT_BASES, sourceDraftTurn } from "../../skills/sourceDrafts.js";
+import { DRAFT_BASES, sourceDraftDone, sourceDraftTurn } from "../../skills/sourceDrafts.js";
 
 /**
  * use_skill의 skillId는 고를 수 있는 id(USE_SKILL_IDS)만 받는다.
@@ -111,6 +111,7 @@ const useSkill = defineTool({
         .enum(DRAFT_BASES)
         .optional()
         .describe("deck·sheet·site-draft의 바탕. new 이번 말로 새로, talk 앞 대화에서 정리한 내용으로 새로, open 지금 화면에 열린 것을 고침"),
+      alone: z.boolean().optional().describe("deck·sheet·site-draft: 이번 말에서 할 일이 이 초안 하나뿐이고 따로 답할 물음이 없으면 true(카드를 보이고 바로 끝냄)"),
       missing: z
         .array(z.string().max(40))
         .max(5)
@@ -132,7 +133,7 @@ const useSkill = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "사용자가 시간표·출력 '양식'을 설계해 달라고 분명히 말할 때만 use_skill skillId form-draft, 그림·차트·일러스트는 use_skill skillId generate_image 를 호출하세요. 일반 문서는 write_document입니다. 발표 자료·PPT·슬라이드는 use_skill skillId deck-draft, 시트·엑셀이나 수식이 든 표는 sheet-draft, 학교·학급·행사를 알리는 홈페이지는 site-draft로 어느 화면에서든 만듭니다. 발표 대본처럼 읽는 글은 write_document, 눌러서 쓰는 앱·게임은 make_web_app, 간단한 표는 답에 바로 씁니다.",
+    "사용자가 시간표·출력 '양식'을 설계해 달라고 분명히 말할 때만 use_skill skillId form-draft, 그림·차트·일러스트는 use_skill skillId generate_image 를 호출하세요. 일반 문서는 write_document입니다. 발표 자료·PPT·슬라이드는 use_skill skillId deck-draft, 시트·엑셀이나 수식이 든 표는 sheet-draft, 무엇을 소개하든 홈페이지는 site-draft로 어느 화면에서든 만듭니다. 발표 대본처럼 읽는 글은 write_document, 눌러서 쓰는 앱·게임은 make_web_app, 간단한 표는 답에 바로 씁니다.",
     "request에는 사용자의 요청 문장을 그대로 적으세요. 확인 카드가 돌아오면 같은 스킬을 다시 호출하지 마세요.",
     "채점 요청: use_skill skillId assessment-grade(request에 학생 이름). 채점 화면에 초안을 넣고 확정은 교사가 합니다.",
     "수업 평가 글(세특·멘토평가 등) 초안은 어느 화면에서든 use_skill skillId evaluation-draft, course에 수업 이름. 서버가 그 수업 평가 표를 읽어 초안을 만들고, 선생님이 그 수업 평가 화면에서 확인·저장합니다.",
@@ -249,8 +250,10 @@ const useSkill = defineTool({
     if (skillId === "activity-draft" && keepsQuestions(runCtx.pageContext, result.draft)) {
       return { summary: TITLE_DESC_CARD, error: TITLE_DESC_CARD, redo: true, redoWith: "edit_activity", readOnly: true, ...(result.usage ? { usage: result.usage } : {}) };
     }
+    const done = sourceDraftDone(source, result, { alone: input.alone === true, language: ctx.turnLanguage });
     return {
-      summary: `${result.text}${result.draft ? source?.note || "" : ""}`,
+      summary: `${result.text}${done.note}`,
+      ...(done.closing ? { closing: done.closing } : {}),
       draft: result.draft,
       confirmation: result.confirmation,
       // 넣을 내용이 없어 칸을 되묻는 경우: ask가 있으면 루프가 모델을 다시 부르지 않고 턴을 끝낸다.

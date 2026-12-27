@@ -12,6 +12,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { WEB_DOC_TYPE, outsideFiles, webPageFrom } from "../../core/webPage.js";
 import { priorWebAppOf } from "../../core/webApp.js";
 import { quoteWith } from "../../core/particle.js";
+import { siteNotApp } from "../../skills/sourceDrafts.js";
 import { WEB_LIBS, adoptCdnLibs, unknownWebLibs, webLibGuide } from "../../core/webLibs.js";
 
 const TITLE_MAX = 120;
@@ -37,8 +38,8 @@ export default defineTool({
   name: "make_web_app", mcp: "off",
   label: "웹 앱 만들기",
   description:
-    "웹페이지·앱·게임 같은 웹 문서를 HTML 한 파일로 만들어 실행 카드로 보여 줍니다. 저장하지 않습니다.",
-  makes: "웹페이지·웹 앱·게임(HTML 한 파일)",
+    "눌러서 쓰는 앱·게임·도구를 HTML 한 파일로 만들어 실행 카드로 보여 줍니다. 저장하지 않습니다.",
+  makes: "웹 앱·게임·도구(HTML 한 파일)",
   input: z
     .object({
       title: z.string().min(1).max(TITLE_MAX * 4),
@@ -57,6 +58,11 @@ export default defineTool({
     const { html, adopted } = adoptCdnLibs(webPageFrom(rawArgs.html) || "");
     if (!title) return { summary: "앱 이름(title)이 필요합니다.", error: "앱 이름(title)이 필요합니다." };
     if (!html) return { summary: NOT_A_PAGE, error: NOT_A_PAGE, redo: true, display: "HTML 한 파일로 다시 쓰는 중" };
+    const site = ctx.skillGate && ctx.turnFacts && !ctx.turnFacts.siteNotAppAsked ? siteNotApp(ctx.userMessage) : "";
+    if (site) {
+      ctx.turnFacts.siteNotAppAsked = true;
+      return { summary: site, error: site, redo: true, redoWith: "use_skill", display: "홈페이지로 만들지 다시 보는 중" };
+    }
     // 이 대화에 앱이 있는데 새로 만들면 한 번 묻는다. 같은 인자로 다시 오면 새 앱으로 받는다.
     const prior = priorWebAppOf(ctx);
     if (prior && ctx.turnFacts && !ctx.turnFacts.webAppNewAsked) {
