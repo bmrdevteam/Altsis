@@ -57,6 +57,7 @@ import PasteChip from "./PasteChip";
 import ReviewBar from "./ReviewBar";
 import DocumentBar from "./DocumentBar";
 import { useEditorFullscreen } from "./hooks/useEditorFullscreen";
+import draftAgo from "./draftAgo";
 import style from "./markdown.module.scss";
 import Svg from "assets/svg/Svg";
 import "katex/dist/katex.min.css";
@@ -66,16 +67,6 @@ const nestPastedTableAtCursor = (view: EditorView, slice: Slice): boolean => {
   if (!nestPastedTable(tr, view.state.selection, slice)) return false;
   view.dispatch(tr.scrollIntoView());
   return true;
-};
-
-/** 임시글을 저장한 지 얼마나 됐는지 */
-const draftAgo = (savedAt: number): string => {
-  const mins = Math.floor((Date.now() - savedAt) / 60000);
-  if (mins < 1) return i18n.t("editor:ago.now");
-  if (mins < 60) return i18n.t("editor:ago.min", { n: mins });
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return i18n.t("editor:ago.hour", { n: hours });
-  return i18n.t("editor:ago.day", { n: Math.floor(hours / 24) });
 };
 
 type ViewMode = "wysiwyg" | "split";
