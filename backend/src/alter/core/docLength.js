@@ -66,3 +66,25 @@ export const lengthMiss = (request, content) => {
   if (prose > asked * OVER) return { asked, real: prose };
   return all < asked * UNDER ? { asked, real: all } : null;
 };
+
+/** 「전체를 더 짧게 줄여 줘」인데 앞 문서의 이만큼 넘게 남았으면 줄인 것이 아니다. 20회 가운데 열셋이 0.8을 넘고 답은 「짧게 줄였다」였다(teacher 측정 tc-doc-keep-values). */
+const SHORT_LEFT = 0.8;
+const SHORT_GOAL = 0.6;
+const SHORT_PRIOR_MIN = 400;
+/** 표의 칸막이와 꾸밈 부호, 빈칸을 뺀 글자 수. 표로 바꾸면 부호가 늘어 글자 수만으로는 견줄 수 없다. */
+const bareLength = (content) => String(content || "").replace(/[\s|*_`#>:-]/g, "").length;
+const lineCount = (content) => String(content || "").split("\n").filter((line) => bareLength(line)).length;
+
+/** 앞 문서를 줄이는 턴(routing/rules/intoDoc.js asksShorter)의 앞 사실. 모델은 글자 수를 세지 못해 줄 수도 함께 말한다. 짧은 글이면 "". */
+export const shortenNote = (prior) => {
+  const size = bareLength(prior);
+  if (size < SHORT_PRIOR_MIN) return "";
+  return `지금 문서는 ${lineCount(prior)}줄, ${size}자입니다. 전체를 줄이는 말이면 ${Math.round(lineCount(prior) * SHORT_GOAL)}줄, ${Math.round(size * SHORT_GOAL)}자 안팎으로 쓰세요. 꼴만 표로 바꾸지 말고 비슷한 줄은 합치고, 어디에나 맞는 주의와 빈칸뿐인 표, 앞에 이미 적은 말은 빼되 사용자가 정한 날짜·시각·값은 남기세요.`;
+};
+
+/** 줄여 달라는데 거의 그대로면 { before, after }, 아니면 null. */
+export const shortenMiss = (prior, content) => {
+  const before = bareLength(prior);
+  const after = bareLength(content);
+  return before >= SHORT_PRIOR_MIN && after > before * SHORT_LEFT ? { before, after } : null;
+};
