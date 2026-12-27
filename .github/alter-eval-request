@@ -1,2 +1,2 @@
-/alter-eval set=newtools only=mt-find,mt-read,mt-letter,mt-missing,mt-delete
-# 자료 찾아 읽기 3 (2026-12-27T00:18:14Z)
+/alter-eval set=baseline only=doc-revise-followup
+# 세 줄로 줄이기 다시 (2026-12-27T00:18:19Z)
