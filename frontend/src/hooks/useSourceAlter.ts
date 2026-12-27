@@ -2,8 +2,7 @@ import { useEffect, useRef } from "react";
 import { TAlterPageContext, useAlterOptional } from "contexts/alterContext";
 import draftPictures from "components/deck/draftPictures";
 import { pictureFile, readPicture, TPicture } from "components/deck/picture";
-import { siteWords } from "components/sitePage/sitePage";
-import { readSite } from "components/sitePage/readSite";
+import siteAlter from "components/sitePage/siteAlter";
 import { documentFields } from "hooks/useRegisterAlterDocument";
 import usePictureAPI from "hooks/usePictureAPI";
 import { ALTER_CHAT_SNAPSHOT_LIMITS, clipText, finalizeChatSnapshot } from "utils/alterChatSnapshot";
@@ -126,20 +125,12 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
       };
     }
     if (source === "site") {
-      context.getSiteView = () => {
-        const html = latest.current.modes.editor.current?.html?.();
-        return html === undefined ? null : readSite(html, siteWords());
-      };
+      const site = siteAlter(() => latest.current.modes.editor.current);
+      context.getSiteView = site.getSiteView;
       context.applySiteDraft = async (draft) => {
-        // 그림틀은 초안을 넣을 때만 받는다. 받는 동안 고친 것도 담기게 그 뒤에 읽는다.
-        const { drawDraft } = await import("components/samples/siteDraft");
-        const editor = latest.current.modes.editor.current;
-        const html = editor?.html?.();
-        const drawn = html === undefined ? null : drawDraft(html, draft);
-        const undo = drawn && editor?.rewrite?.(drawn.html);
-        if (!drawn || !undo) return null;
-        nameIt(true, draft.title);
-        return { count: drawn.count, missed: drawn.missed, undo };
+        const placed = await site.applySiteDraft(draft);
+        nameIt(placed, draft.title);
+        return placed;
       };
     }
     return register(context);

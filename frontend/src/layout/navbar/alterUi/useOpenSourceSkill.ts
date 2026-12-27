@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { TAlterPageContext, TAlterSkillId } from "contexts/alterContext";
 
 /** 에이전트에게는 양식 안의 칸이 닫힌 것으로 알린다. 양식은 학생도 쓰는 곳이라 초안은 교사가 고르는 스킬로만 연다. */
-export const AGENT_KEEPS_OUT = Object.freeze({ deckOpen: false, deckView: null, sheetOpen: false, sheetView: null });
+export const AGENT_KEEPS_OUT = Object.freeze({ deckOpen: false, deckView: null, sheetOpen: false, sheetView: null, siteOpen: false, siteView: null });
 
 type Params = {
   page: TAlterPageContext | null;
@@ -13,7 +13,7 @@ type Params = {
 };
 
 /**
- * 화면 안의 발표·시트 칸을 쓰기 시작하면 그 스킬을 고르고, 칸을 떠나면 고르던 것으로 돌아간다.
+ * 화면 안의 발표·시트·홈페이지 칸을 쓰기 시작하면 그 스킬을 고르고, 칸을 떠나면 고르던 것으로 돌아간다.
  * 돌려주는 함수: 지난 대화를 열 때 고를 스킬. 쓰는 칸이 있으면 그 대화의 마지막 스킬보다 칸의 스킬이 먼저다.
  */
 const useOpenSourceSkill = ({ page, selected, chips, select }: Params) => {

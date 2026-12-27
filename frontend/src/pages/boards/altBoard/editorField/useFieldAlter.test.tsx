@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, useRef } from "react";
 import type { TSourceHandle } from "components/editorModes/SourceEditor";
 import type { TSourceMode } from "components/editorModes/editorModes";
+import { sitePage } from "components/sitePage/sitePage";
 import { AlterProvider, useAlter } from "contexts/alterContext";
 import useFieldAlter from "./useFieldAlter";
 
@@ -27,6 +28,8 @@ const Field = ({ mode, label, modal }: { mode: TSourceMode; label: string; modal
     insertDraft: async (draft) => inserted(label, draft) ?? ({ count: 1 } as any),
     view: () => ({ name: label } as any),
     insertSheetDraft: async (draft) => inserted(label, draft) ?? ({ count: 1 } as any),
+    html: () => sitePage("<section><h1>안내</h1></section>"),
+    rewrite: (html) => inserted(label, html) ?? (() => true),
   });
   useFieldAlter({ mode, editor, label, ...(!modal && { box }) });
   return (
@@ -86,8 +89,19 @@ test("창에서 고치면 여는 때부터 쓰는 칸이고, 닫으면 사라진
   expect(alter.pageContext?.openSource).toBeUndefined();
 });
 
-test("홈페이지 칸은 아직 잇지 않는다", () => {
-  show(<Field mode="site" label="홈페이지" />);
+test("홈페이지 칸에도 초안이 들어가고 되돌릴 수 있다", async () => {
+  show(
+    <>
+      <Field mode="slides" label="발표" />
+      <Field mode="site" label="홈페이지" />
+    </>
+  );
   press("홈페이지");
-  expect(alter.pageContext?.openSource).toBeUndefined();
+  expect(alter.pageContext?.openSource).toMatchObject({ label: "홈페이지", skill: "site-draft", focused: true });
+  expect(alter.pageContext?.getSiteView?.()).toMatchObject({ foreign: false, view: { sections: [{ lines: ["안내"] }] } });
+  const site = { name: "과학 축제", menu: [], foot: "", blocks: [{ kind: "hero", kicker: "", title: "과학 축제", text: "" }] };
+  let placed: any;
+  await act(async () => void (placed = await alter.pageContext?.applySiteDraft?.({ title: "과학 축제", look: "indigo", site } as any)));
+  expect(inserted).toHaveBeenCalledWith("홈페이지", expect.stringContaining("과학 축제"));
+  expect(placed.undo()).toBe(true);
 });

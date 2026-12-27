@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { TAlterPageContext, TAlterSkillId } from "./alterContext";
 import type { TAlterSourcePage } from "./alterSourcePage";
 
-/** 화면 안에 열린 발표·시트 칸(활동 양식의 칸, 템플릿 창) */
+/** 화면 안에 열린 발표·시트·홈페이지 칸(활동 양식의 칸, 템플릿 창) */
 export type TOpenSource = {
   /** 칸 이름 */
   label: string;
@@ -38,7 +38,7 @@ let lastId = 0;
 let lastUse = 0;
 
 /**
- * 화면 문맥을 쌓아 두고, 그 위에 열린 발표·시트 칸을 얹는다.
+ * 화면 문맥을 쌓아 두고, 그 위에 열린 발표·시트·홈페이지 칸을 얹는다.
  * 뒤에 올린 화면이 내려가면 아직 떠 있는 앞 화면의 문맥으로 돌아간다(#2598: 고치기 창이 닫히면 보드 문맥이 비었다).
  * 칸은 화면을 대신하지 않으므로(양식 응답은 그대로 양식 응답이다) 화면 문맥이 바뀌어도 대화가 끊기지 않는다.
  */
