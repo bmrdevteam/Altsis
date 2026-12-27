@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 교사 업무 52문제 (2026-12-27T16:45:55Z)
+/alter-eval set=teacher only=tc-test-items,tc-doc-keep-values,tc-club-assign,tc-lesson-next
+# 제목 속 낫표 (2026-12-27T17:27:06Z)
