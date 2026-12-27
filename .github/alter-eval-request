@@ -1,2 +1,2 @@
-/alter-eval set=skill only=sk-letter-invite,sk-letter-minutes,sk-letter-pick,sk-letter-refine,sk-letter-trip,sk-site-admission,sk-site-calm,sk-site-camp,sk-site-class,sk-site-club,sk-site-edit,sk-site-festival,sk-site-thin
-# 해 알려 주기와 약속 c (2026-12-27T03:45:07Z)
+/alter-eval set=teacher only=tc-doc-keep-values,tc-doc-rule-short,tc-lesson-levels
+# 짧게 줄이기와 지난 날짜 a (2026-12-27T04:14:02Z)
