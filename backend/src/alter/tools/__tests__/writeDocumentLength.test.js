@@ -42,8 +42,9 @@ describe("write_document: 이름이나 본문이 빈 채로 옴(of-unit-plan)", 
     const priorDoc = { title: "독서 캠프 운영 계획", content: "## 개요\n\n독서 캠프를 운영합니다." };
     const named = async (content, title = priorDoc.title) => (await tool.handler(plain({ priorDoc, userMessage: "결과 보고서로 써 줘" }), { title, content })).draft.title;
     expect(await named("## 독서 캠프 결과 보고\n\n29명이 참가했습니다.")).toBe("독서 캠프 결과 보고");
-    expect(await named("## 개요\n\n독서 캠프를 운영했습니다.")).toBe(priorDoc.title);
-    expect(await named("## 1. 독서 캠프 결과\n\n29명")).toBe(priorDoc.title);
+    // 본문에 큰 제목이 없으면 앞 문서 이름의 끝만 바꾼다(teacher21).
+    expect(await named("## 개요\n\n독서 캠프를 운영했습니다.")).toBe("독서 캠프 결과 보고");
+    expect(await named("## 1. 독서 캠프 결과\n\n29명")).toBe("독서 캠프 결과 보고");
     expect(await named("## 독서 캠프 결과 보고\n\n29명", "캠프 마무리")).toBe("캠프 마무리");
   });
   it("본문이 비었으면 무엇이 비었고 어떤 칸이 왔는지 알린다", async () => {

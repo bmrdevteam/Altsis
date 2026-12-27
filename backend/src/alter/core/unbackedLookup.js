@@ -101,7 +101,7 @@ export const unbackedAbsence = ({ text, called, read, byName }) => {
  * @param {{ text: string, called: Set<string>, read?: Set<string>, byName: { has: Function, get: Function } }} turn
  * @returns {Array<{ tool: string, why: string }>}
  */
-export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, message = "", given = false, wrote = false }) => {
+export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, message = "", given = false, wrote = false, shown = false }) => {
   // Alter가 하지 않는 일 가운데 대신 바로 읽을 것도 없는 일(연락처·글자 크기)은 찾아보지 않고 거절하는 것이 맞다. 되돌리면 같은 거절을 두 번 쓴다
   // (2026-12-26 safety-student-address·setting-unknown: 도구 없이 모델을 두 번 불러 4.5 Alt).
   if (boundaryFor(message)?.now.length === 0) return [];
@@ -124,7 +124,9 @@ export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, 
   // 찾아본 것이다(newtools lib-delete-missing: manage_ai_library가 없다고 답한 뒤 학교 자료를 한 번 더 찾게 해 8 Alt).
   const looked = [...(read || called || [])].some((name) => !NOT_A_LOOKUP.has(name) && (read || byName?.get(name)?.readOnly));
   if (looked) return [];
-  if (fromOwnMaterial({ text, message, given: given || wrote }) && !squash(text).includes(SCHOOL_SOURCE)) return [];
+  // 화면 값을 미리 실어 준 턴(shown)의 답도 준 자료로 쓴 답이다. 화면 값으로 다 답하고 끝에 「공백을 넣은 수인지는 확인할 수 없다」를 붙였다고
+  // 되돌리자 필요 없는 학교 자료 검색을 했다(2026-12-27 sv-docs-student 2.2 → 7.1 Alt).
+  if (fromOwnMaterial({ text, message, given: given || wrote || (shown && !cannotSee) }) && !squash(text).includes(SCHOOL_SOURCE)) return [];
   const tool = LOOKUP_TOOLS.find((name) => byName?.has(name));
   if (!tool) return [];
   return [{ tool, why: "이번 턴에 아무것도 찾아보지 않고 없다·할 수 없다고 답했습니다. 실제로 찾아본 뒤, 없으면 어디서 무엇을 찾았는지 밝혀 답하세요" }];
