@@ -10,6 +10,8 @@ export type TSheetView = {
   sheets: { name: string; range: string }[];
   /** 열린 시트의 줄. n은 화면의 줄 번호, 수식 칸은 「=B2*C2 → 36000」 */
   rows: { n: number; cells: string[] }[];
+  /** 입고 있는 견본 스타일 */
+  wears?: string;
 };
 
 const HEAD_ROWS = 60;

@@ -419,6 +419,8 @@
     "place": "자리",
     "here": "지금 시트",
     "new": "새 시트",
+    "blankRowsOne": "적을 빈 줄 {{n}}개",
+    "blankRowsMany": "적을 빈 줄 {{n}}개",
     "stepsOne": "할 일 {{n}}가지",
     "stepsMany": "할 일 {{n}}가지",
     "up": "{{column}}열 작은 것부터",
@@ -427,6 +429,8 @@
     "skipped": "빠짐: {{why}}",
     "op": {
       "sheet": "시트",
+      "rename": "시트 이름",
+      "page": "새 시트",
       "set": "쓰기",
       "fill": "수식",
       "format": "모양",
@@ -444,7 +448,9 @@
   "look": {
     "title": "스타일",
     "auto": "알아서",
-    "none": "글만"
+    "none": "글만",
+    "plain": "스타일 없이",
+    "change": "스타일 바꾸기"
   },
   "site": {
     "section": "{{n}}번",
@@ -735,7 +741,8 @@
       "lookForest": "숲길",
       "lookScrap": "스크랩북",
       "lookChalk": "칠판",
-      "lookWindow": "창문"
+      "lookWindow": "창문",
+      "lookPlain": "스타일 없이"
     },
     "count": {
       "itemCount": "항목 {{n}}",
@@ -974,6 +981,7 @@
     "deckDoneMany": "{{n}}쪽 넣었어요",
     "deckPlain": "{{n}}쪽은 짜임으로",
     "sourceEdited": "넣은 뒤에 고친 것이 있어 여기서 되돌릴 수 없습니다. 편집 화면의 되돌리기를 눌러 주세요.",
+    "restyled": "스타일을 바꿨어요",
     "sheetPut": "시트에 넣었어요",
     "sheetDoneOne": "{{n}}칸 넣었어요",
     "sheetDoneMany": "{{n}}칸 넣었어요",

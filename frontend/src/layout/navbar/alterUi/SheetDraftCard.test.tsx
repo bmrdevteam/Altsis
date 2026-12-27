@@ -67,3 +67,19 @@ test("시트 초안도 오면 바로 넣는다", () => {
   rerender({ messages: [answer] });
   expect(put).toHaveBeenCalledWith("a-1", draft);
 });
+
+test("새로 만든 시트는 열과 적힌 줄, 빈 줄의 수, 스타일 이름을 보인다", () => {
+  const page = { name: "장부", title: "동아리 장부", sub: "", columns: [{ label: "날짜" }, { label: "금액" }], rows: [["12월 1일", 500], [null, "=B6"], [null, null]] };
+  render(<SheetDraftCard draft={{ kind: "sheet", place: "here", fresh: true, title: "장부", dress: "ink", ops: [{ op: "rename", name: "장부" }, { op: "page", page }] }} applied={false} canApply onApply={jest.fn()} />);
+  expect(screen.getAllByText("새 시트 동아리 장부").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("12월 1일 | 500").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("적을 빈 줄 2개").length).toBeGreaterThan(0);
+  expect(screen.getByText(/먹/)).toBeInTheDocument();
+  expect(screen.queryByText(/시트 이름/)).toBeNull();
+});
+
+test("스타일만 바꾸는 초안은 바꿀 스타일을 보인다", () => {
+  render(<SheetDraftCard draft={{ kind: "sheet", place: "here", title: "장부", dress: "apricot", restyle: true, ops: [] }} applied={false} canApply onApply={jest.fn()} />);
+  expect(screen.getAllByText("스타일 바꾸기").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("살구").length).toBeGreaterThan(0);
+});

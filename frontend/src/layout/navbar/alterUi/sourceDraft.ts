@@ -24,17 +24,18 @@ export const skillOfSource = (draft: TSourceDraft): TSourceSkill => (isDeckDraft
 
 const joined = (parts: string[]) => parts.filter(Boolean).join(" · ");
 
-const deckText = ({ count, plain, changed, skipped, tight = [] }: TDraftPlaced) =>
+const deckText = ({ count, plain, changed, skipped, restyled, tight = [] }: TDraftPlaced) =>
   joined([
-    changed ? i18n.t(changed === 1 ? "alter:apply.deckEditedOne" : "alter:apply.deckEditedMany", { n: changed }) : i18n.t(count === 1 ? "alter:apply.deckDoneOne" : "alter:apply.deckDoneMany", { n: count }),
+    restyled ? i18n.t("alter:apply.restyled") : "",
+    changed ? i18n.t(changed === 1 ? "alter:apply.deckEditedOne" : "alter:apply.deckEditedMany", { n: changed }) : restyled ? "" : i18n.t(count === 1 ? "alter:apply.deckDoneOne" : "alter:apply.deckDoneMany", { n: count }),
     skipped ? i18n.t("alter:apply.deckSkipped", { n: skipped }) : "",
     tight.length ? i18n.t("alter:apply.deckTight", { list: tight.join(", ") }) : "",
     plain ? i18n.t("alter:apply.deckPlain", { n: plain }) : "",
   ]);
 
-const sheetText = ({ count, changed, kept, errors }: TSheetPlaced) =>
+const sheetText = ({ count, changed, kept, errors, restyled }: TSheetPlaced) =>
   joined([
-    count ? i18n.t(count === 1 ? "alter:apply.sheetDoneOne" : "alter:apply.sheetDoneMany", { n: count }) : i18n.t("alter:apply.sheetPut"),
+    count ? i18n.t(count === 1 ? "alter:apply.sheetDoneOne" : "alter:apply.sheetDoneMany", { n: count }) : i18n.t(restyled ? "alter:apply.restyled" : "alter:apply.sheetPut"),
     changed ? i18n.t(changed === 1 ? "alter:apply.sheetChangedOne" : "alter:apply.sheetChangedMany", { n: changed }) : "",
     kept ? i18n.t("alter:apply.sheetKept") : "",
     errors.length ? i18n.t("alter:apply.sheetErrors", { list: errors.join(", ") }) : "",

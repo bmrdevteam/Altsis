@@ -331,10 +331,10 @@ export class Deck {
    * 넣은 자리와 수를 준다. 넣지 못했으면 null
    */
   async insertDraft(page: number, draft: TDeckDraft, pictures: TDraftPictures) {
-    const { pages, plain } = await buildDraft(draft, pictures);
-    const bundles = pages.flat();
     const untouched = this.isUntouched();
     const after = untouched ? 0 : Math.min(page, this.slides.length - 1);
+    const { pages, plain } = await buildDraft(draft, pictures, (_page, before) => (untouched ? 0 : after + 1) + before);
+    const bundles = pages.flat();
     ensureLayout(this.opened, "blank");
     const ops: Op[] = bundles.map((bundle, index) => ({ op: "pasteSlide", afterIndex: after + index, bundle }));
     if (untouched) ops.push({ op: "deleteSlide", target: { slide: 0 } });
@@ -350,7 +350,7 @@ export class Deck {
     const used = new Map([...pictures, ...this.keptPictures(draft.pages.flatMap(({ picture }) => picture ?? []))]);
     const { pages, plain } = await buildDraft(draft, used);
     if (pages.length) ensureLayout(this.opened, "blank");
-    const result = this.group(() => new DeckEdits(this, pages, used).run(edits.ops));
+    const result = this.group(() => new DeckEdits(this, pages, used, draft.style?.numberAt).run(edits.ops));
     if (!result) return null;
     if (pages.length) this.look = draft.look;
     return { ...result, plain };

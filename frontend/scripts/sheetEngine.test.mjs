@@ -26,7 +26,7 @@ const open = (cellData = {}) => {
   // 칸을 손으로 고치는 일은 화면 쪽 묶음에 있다.
   workbook.isCellEditing = () => false;
   opened = univer;
-  return { workbook, put: (...ops) => putOps(univer, api, workbook, ops) };
+  return { workbook, put: (...ops) => putOps(univer, api, workbook, ops), dress: (style, ...ops) => putOps(univer, api, workbook, ops, style) };
 };
 afterEach(() => {
   opened?.dispose();
@@ -107,4 +107,25 @@ test("셈이 되지 않는 칸을 알리고, 새 시트에 쓴 것도 센다", a
   assert.equal(workbook.getActiveSheet().getSheetName(), "2학기");
   assert.deepEqual(valuesOf(workbook, 1, [1]), [2]);
   assert.deepEqual(done.errors, ["시트1 C1 #DIV/0!"]);
+});
+
+test("견본 스타일의 새 시트는 수식이 셈해지고, 되돌리기 한 번에 이름까지 돌아온다", async () => {
+  const { LOOKS } = await import(new URL("../src/components/samples/looks.ts", import.meta.url));
+  const { workbook, dress } = open();
+  const blank = look(workbook);
+  const page = {
+    name: "장부",
+    title: "동아리 장부",
+    sub: "",
+    columns: [{ label: "내용" }, { label: "금액", kind: "money" }],
+    rows: [["공책", 1200], ["간식", 800]],
+    total: ["합계", "=SUM(C$6:C$7)"],
+  };
+  const done = await dress(LOOKS.ink, { op: "rename", name: "장부" }, { op: "page", page });
+  assert.deepEqual(done.errors, []);
+  assert.deepEqual(valuesOf(workbook, 2, [5, 6, 7, 8]), ["금액", 1200, 800, 2000]);
+  assert.equal(workbook.getActiveSheet().getSheetName(), "장부");
+  workbook.undo();
+  assert.deepEqual(look(workbook), blank);
+  assert.equal(workbook.getActiveSheet().getSheetName(), "시트1");
 });

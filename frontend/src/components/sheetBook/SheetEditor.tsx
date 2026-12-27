@@ -49,6 +49,9 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
   const [attempt, setAttempt] = useState(0);
   const themeStamp = useThemeStamp();
   const look = useSheetLook({ book, engine, ready: state === "ready" });
+  const { worn, trial, shown } = look;
+  const reread = useRef(look.reread);
+  reread.current = look.reread;
   const onChanged = useRef(look.recheck);
   onChanged.current = look.recheck;
 
@@ -56,11 +59,18 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
     ref,
     () => ({
       read: async () => (engine.current ? engine.current.read() : book),
-      view: () => engine.current?.view() ?? null,
+      view: () => {
+        const view = engine.current?.view();
+        return view ? { ...view, ...(worn && { wears: worn }) } : null;
+      },
       opened: () => !!engine.current || state === "failed",
-      insertSheetDraft: async (draft) => (engine.current ? engine.current.insertDraft(draft) : null),
+      insertSheetDraft: async (draft) => {
+        const placed = (await engine.current?.insertDraft(draft, worn)) ?? null;
+        if (placed && draft.dress) reread.current();
+        return placed;
+      },
     }),
-    [book, state],
+    [book, state, worn],
   );
 
   useEffect(() => {
@@ -108,7 +118,6 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
     }
   }, [themeStamp, state]);
 
-  const { worn, trial, shown } = look;
   return (
     <div className={style.editor}>
       {worn && (

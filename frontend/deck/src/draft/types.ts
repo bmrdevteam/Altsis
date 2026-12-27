@@ -20,6 +20,9 @@ export type TDraftPage = {
   layout: TDraftLayout;
   title: string;
   sub?: string;
+  /** 표지에만: 제목 위의 짧은 말과 맨 아래 한 줄. 스타일이 있을 때만 보인다 */
+  kicker?: string;
+  foot?: string;
   num?: string;
   items?: TDraftItem[];
   sides?: { h: string; items: TDraftItem[] }[];
@@ -33,8 +36,16 @@ export type TDraftPage = {
   own?: boolean;
 };
 
+/** 견본의 스타일로 그리는 법(화면의 components/samples/deckDraft.ts). 엔진은 스타일을 모르고, 그려 준 대로 놓는다. */
+export type TDraftStyle = {
+  /** at은 쪽의 자리(0부터). 쪽 번호로 적힌다 */
+  draw: (page: TDraftPage, at: number) => { background: string; elements: Record<string, unknown>[] };
+  /** 쪽 번호가 놓이는 자리. 쪽을 끼우거나 옮긴 뒤 번호를 다시 적는다 */
+  numberAt?: { x: number; y: number }[];
+};
+
 /** edits가 있으면 열린 발표를 고친다. 그때 pages는 고치면서 새로 넣는 쪽들이다. */
-export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[]; edits?: TDeckEdits };
+export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[]; edits?: TDeckEdits; style?: TDraftStyle };
 /** 그림 번호 → 받은 그림. 받지 못한 그림은 없다. */
 export type TDraftPictures = ReadonlyMap<string, { bytes: Uint8Array; ext: string; width: number; height: number }>;
 

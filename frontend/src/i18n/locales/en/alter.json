@@ -419,6 +419,8 @@
     "place": "Place",
     "here": "This sheet",
     "new": "New sheet",
+    "blankRowsOne": "{{n}} blank row to fill in",
+    "blankRowsMany": "{{n}} blank rows to fill in",
     "stepsOne": "{{n}} step",
     "stepsMany": "{{n}} steps",
     "up": "Column {{column}}, smallest first",
@@ -427,6 +429,8 @@
     "skipped": "Left out: {{why}}",
     "op": {
       "sheet": "Sheet",
+      "rename": "Sheet name",
+      "page": "New sheet",
       "set": "Write",
       "fill": "Formula",
       "format": "Format",
@@ -444,7 +448,9 @@
   "look": {
     "title": "Style",
     "auto": "Let Alter choose",
-    "none": "Text only"
+    "none": "Text only",
+    "plain": "No style",
+    "change": "Change style"
   },
   "site": {
     "section": "section {{n}}",
@@ -735,7 +741,8 @@
       "lookForest": "Forest path",
       "lookScrap": "Scrapbook",
       "lookChalk": "Chalkboard",
-      "lookWindow": "Windows"
+      "lookWindow": "Windows",
+      "lookPlain": "No style"
     },
     "count": {
       "itemCount": "Items: {{n}}",
@@ -974,6 +981,7 @@
     "deckDoneMany": "Added {{n}} pages",
     "deckPlain": "{{n}} in layouts",
     "sourceEdited": "This was edited after the draft was added, so it can't be undone here. Use Undo in the editor.",
+    "restyled": "Style changed",
     "sheetPut": "Added to the sheet",
     "sheetDoneOne": "Added {{n}} cell",
     "sheetDoneMany": "Added {{n}} cells",
