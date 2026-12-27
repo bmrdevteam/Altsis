@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { TAlterPageContext, useAlterOptional } from "contexts/alterContext";
 import draftPictures from "components/deck/draftPictures";
 import { pictureFile, readPicture, TPicture } from "components/deck/picture";
-import i18n from "i18n";
 import openedEditor from "components/editorModes/openedEditor";
 import siteAlter from "components/sitePage/siteAlter";
 import { documentFields } from "hooks/useRegisterAlterDocument";
@@ -107,9 +106,9 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
       },
       getReviewDocument: () => ({ ...document(), fieldNames: [] }),
     };
-    context.unsavedSource = async () => {
+    context.holdsUnsaved = async () => {
       const { hasUnsaved, plainText } = latest.current.modes;
-      return hasUnsaved?.() && (await plainText())?.trim() ? i18n.t(`editor:mode.${source}`) : "";
+      return !!hasUnsaved?.() && !!(await plainText())?.trim();
     };
     /** 제목이 비어 있으면 초안의 제목을 쓴다. 되돌리면 그 제목도 뺀다(다음에 넣은 초안이 앞 초안의 제목을 달았다). */
     const nameIt = <T extends { undo: () => boolean }>(placed: T | null, name: string): T | null => {

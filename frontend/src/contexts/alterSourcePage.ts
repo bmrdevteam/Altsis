@@ -22,6 +22,6 @@ export type TAlterSourcePage = {
   applySiteDraft?: (draft: TSiteDraft) => Promise<TSitePlaced | null>;
   /** 홈페이지 초안이 읽을 지금 홈페이지 */
   getSiteView?: () => TSiteScreen | null;
-  /** 아직 저장하지 않은 새 글에 든 것의 이름. 다른 초안을 새 글로 옮기면 그 글에 저장되지 않아, 먼저 저장하게 한다. 없으면 "" */
-  unsavedSource?: () => Promise<string>;
+  /** 저장하지 않은 내용이 들어 있는가. 새 글에서 그러면 다른 초안을 옮기기 전에 먼저 저장하게 한다(한 글에는 하나만 저장된다). */
+  holdsUnsaved?: () => Promise<boolean>;
 };
