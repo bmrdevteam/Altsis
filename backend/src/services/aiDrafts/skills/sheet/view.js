@@ -1,5 +1,6 @@
 /** 화면이 보낸 지금 시트를 모델이 읽을 글로. 긴 시트는 앞과 끝만 온다(화면의 components/sheetBook/readSheet.ts). */
 import { maskSensitiveText } from "../../../aiSafety.js";
+import { DOC_LOOKS, findLook } from "../../kernel/sampleLooks.js";
 import { columnName, readRange } from "./address.js";
 
 const LIMITS = Object.freeze({ sheets: 20, rows: 80, columns: 40, cell: 120, name: 60 });
@@ -14,7 +15,7 @@ export const readView = (raw) => {
     .slice(0, LIMITS.rows)
     .map((row) => ({ n: Number(row?.n), cells: list(row?.cells).slice(0, LIMITS.columns).map((cell) => line(cell, LIMITS.cell)) }))
     .filter(({ n }) => Number.isInteger(n) && n > 0);
-  return { active: line(raw?.active, LIMITS.name) || sheets[0]?.name || "", selection: address(raw?.selection), sheets, rows };
+  return { active: line(raw?.active, LIMITS.name) || sheets[0]?.name || "", selection: address(raw?.selection), sheets, rows, wears: findLook(DOC_LOOKS, raw?.wears) };
 };
 
 export const isBlankView = ({ rows }) => !rows.some(({ cells }) => cells.some(Boolean));

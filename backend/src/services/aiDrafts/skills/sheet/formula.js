@@ -41,6 +41,9 @@ const moved = (ref, shift) => {
 const REFERENCE = /(?<![\p{L}\p{N}_.$])(\$?[A-Za-z]{1,3}\$?\d{1,7})(?::(\$?[A-Za-z]{1,3}\$?\d{1,7}))?(?![\p{L}\p{N}_.(])/gu;
 const WHOLE = /(?<![\p{L}\p{N}_.$])\$?([A-Za-z]{1,3}):\$?([A-Za-z]{1,3})(?![\p{L}\p{N}_.(])/gu;
 
+/** 칸이나 열의 주소가 적혀 있는가. 다른 시트를 가리킨 것은 뺀다 */
+export const namesCell = (text) => [REFERENCE, WHOLE].some((pattern) => ownPart(text).search(pattern) >= 0);
+
 const pointsAt = (text, cell, shift) => {
   for (const [, from, to = from] of text.matchAll(REFERENCE)) {
     const [a, b] = [moved(from, shift), moved(to, shift)];

@@ -5,17 +5,17 @@ import { siteNotApp, sourceDraftDone, sourceDraftTurn, sourceNote } from "../sou
 import { actorFromAlterCtx } from "../../policy/skillGate.js";
 
 const SOURCES = [
-  ["deck-draft", "deckOpen", "발표"],
-  ["sheet-draft", "sheetOpen", "시트"],
+  ["deck-draft", "deckOpen", "발표", { deckLook: "auto" }],
+  ["sheet-draft", "sheetOpen", "시트", { sheetLook: "auto" }],
   ["site-draft", "siteOpen", "홈페이지"],
 ];
 
 describe("발표·시트·홈페이지 초안의 바탕", () => {
-  test.each(SOURCES)("%s는 화면이 열려 있지 않아도 만든다", (skillId) => {
+  test.each(SOURCES)("%s는 화면이 열려 있지 않아도 만든다", (skillId, _open, _name, looks = {}) => {
     expect(missingContext(getCapability(skillId), { pageType: "general" })).toBe("");
     const turn = sourceDraftTurn({ skillId }, { pageType: "general" }, "앞 이야기");
     expect(turn.stop).toBeUndefined();
-    expect(turn.page).toEqual({ pageType: "general" });
+    expect(turn.page).toEqual({ pageType: "general", ...looks });
     expect(turn.open).toBe(false);
     expect(sourceDraftDone(turn, { text: "만들었습니다.", draft: {} }).note).toContain("보드를 고르면");
   });
