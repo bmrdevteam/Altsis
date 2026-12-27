@@ -1,2 +1,2 @@
-/alter-eval set=web
-# 하루 한도가 풀린 뒤 웹 검색 (2026-12-27T00:23:14Z)
+/alter-eval set=newtools only=mt-find,mt-read,mt-missing
+# 없는 자료 찾기 고침 1 (2026-12-27T00:28:22Z)
