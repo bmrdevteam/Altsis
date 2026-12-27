@@ -36,6 +36,9 @@ export const DEFAULT_USER_BYTES = Object.freeze({ teacher: 5 * GIB, student: 1 *
 /** 관리자가 정할 수 있는 범위 */
 export const USER_BYTES_RANGE = Object.freeze({ min: 0, max: 1024 * GIB });
 
+/** 학원 백업의 이름(utils/zonedStamp.js backupStamp). S3 키에 넣으므로 이 모양만 받는다. */
+export const DRIVE_BACKUP_TITLE = /^\d{4}-\d{2}-\d{2}_\d{2}:\d{2}:\d{2}\.\d{3}$/;
+
 /** 화면이 사전(common:err.<코드>)에서 글을 찾는 오류. */
 export class DriveError extends Error {
   constructor(status, code) {

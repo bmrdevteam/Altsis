@@ -305,11 +305,11 @@ export default function useAPIv2() {
     params: { academyId: string };
     data: { models: { title: string }[] };
   }) {
-    const { logs } = await database.C({
+    const { logs, drive } = await database.C({
       location: `academies/${props.params.academyId}/backup`,
       data: props.data,
     });
-    return { logs: logs as string[] };
+    return { logs: logs as string[], drive: drive as string | undefined };
   }
 
   /**

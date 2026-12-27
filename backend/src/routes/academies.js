@@ -8,6 +8,8 @@ import { getAiModelUsage } from "../controllers/academyAiModelUsage.js";
 import { updateLegacyDocumentViewer } from "../controllers/academyDocumentViewer.js";
 import { updateDriveEnabled } from "../controllers/academyDrive.js";
 import { updateAcademyLanguage } from "../controllers/language.js";
+import * as academyBackup from "../controllers/academyBackup.js";
+import * as academyFileBackup from "../controllers/academyFileBackup.js";
 import { getAiCost } from "../controllers/academyAiCost.js";
 import { requireAcademyParamScope } from "../utils/academyScope.js";
 import * as users from "../controllers/users.js";
@@ -104,10 +106,12 @@ router.get("/:academyId/plans", isOwAdmin, academies.getPlans);
 router.put("/:academyId/plans", isOwner, academies.updatePlans);
 
 /* backup */
-router.post("/:academyId/backup", isOwAdmin, academies.createBackup);
-router.put("/:academyId/restore", isOwAdmin, academies.restoreBackup);
-router.get("/:academyId/backup", isOwAdmin, academies.findBackup);
-router.delete("/:academyId/backup", isOwAdmin, academies.removeBackup);
+router.get("/:academyId/backup/files", isOwAdmin, academyFileBackup.findStatus);
+router.post("/:academyId/backup/files/restore", isOwAdmin, academyFileBackup.restore);
+router.post("/:academyId/backup", isOwAdmin, academyBackup.createBackup);
+router.put("/:academyId/restore", isOwAdmin, academyBackup.restoreBackup);
+router.get("/:academyId/backup", isOwAdmin, academyBackup.findBackup);
+router.delete("/:academyId/backup", isOwAdmin, academyBackup.removeBackup);
 
 router.delete("/:academyId", isOwner, academies.remove);
 
