@@ -115,6 +115,12 @@ describe("스킬 공통 검사 층(계획 5단계)", () => {
       expect(out.text).toContain("요일이 달력과 다름");
     });
 
+    test("요청이 요일과 함께 준 날짜는 그 요일을 지킨다", async () => {
+      const site = { name: "축제", menu: [], blocks: [{ kind: "hero", title: "10월 15일 금요일 축제", kicker: "", text: "" }], foot: "" };
+      const out = await checkSkillDraft({ ...env("10월 15일 금요일 축제 홈페이지"), now }, { skill: "site-draft", text: "만들었습니다.", draft: { kind: "site", title: "축제", look: "riso", site }, tokenUsage: null }, reply("", ""));
+      expect(out.draft.site.blocks[0].title).toBe("10월 15일 금요일 축제");
+    });
+
     test("홈페이지: 새 구역과 바꿀 글은 고치고, 찾을 글(from)은 그대로 둔다", async () => {
       const ops = [{ op: "text", n: 1, from: "5월 7일(목) 準備", to: "5월 7일(목)까지 準備물을 냅니다" }];
       const out = await checkSkillDraft({ ...env("날짜를 고쳐 줘"), now }, { skill: "site-draft", text: "고쳤습니다.", draft: { kind: "site", title: "", look: "", ops }, tokenUsage: null }, reply("準備", "준비"));
