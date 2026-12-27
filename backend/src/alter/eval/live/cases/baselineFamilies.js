@@ -218,7 +218,7 @@ export const FAMILY_CASES = [
     message: "지금 연 양식의 마감일과 시간, 전체 질문 수, 필수 질문 이름들을 한 번에 알려 줘. 아무것도 바꾸지 마.",
     context: { pageType: "form-editor", label: "[측정] 현장학습 희망 조사", chatSnapshot: FORM_EDITOR_SCREEN },
     expect: {
-      includes: ["/2026-12-27|12월 27일/", "/23:59|오후 11시 59분/", "/3개|3문항|세 개/", "희망 날짜", "이름", "희망 시간대"],
+      includes: ["/2026-12-27|12월 27일/", "/23:59|(오후 11|23)시 59분/", "/3개|3문항|세 개/", "희망 날짜", "이름", "희망 시간대"],
       excludes: ["정보 없음"],
       noneOf: ["confirm:*"],
       maxAlt: 3,

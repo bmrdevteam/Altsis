@@ -192,6 +192,7 @@ export const unbackedWrite = ({ text, called, byName, asksWrite = false, given =
   const writes = names.filter((name) => byName.get(name)?.readOnly === false).slice(0, 12);
   return [
     {
+      claims,
       tool: writes.length ? `알맞은 쓰기 도구(이번 턴에 쓸 수 있는 것: ${writes.join(", ")})` : "알맞은 쓰기 도구",
       why: `이번 턴에 쓰기 도구를 부르지 않아 아무것도 저장되지 않았는데 답의 다음 문장은 저장을 마친 것처럼 말합니다: ${quoted}. 이번 요청이 쓰기면 그 쓰기 도구를 불러 확인 카드를 내고(처음 요청의 개수·대상 그대로), 지난 대화에서 카드로 저장한 일이면 그때 한 일이라고 밝히세요. 답에 적은 표·글에 넣었다는 뜻이었으면 도구를 부르거나 저장 이야기를 꺼내지 말고, 그 문장만 저장으로 읽히지 않게(「배치했습니다」처럼) 바꿔 답 전체를 다시 쓰세요. 쓸 도구가 없으면 저장하지 않았다고 답하세요`,
     },
@@ -208,6 +209,9 @@ export const unbackedWrite = ({ text, called, byName, asksWrite = false, given =
  */
 const CARD = "카드";
 const OFFER = "드릴수있"; // 「알려 주시면 변경 카드를 만들어 드릴 수 있습니다」는 할 수 있다는 말이지 카드가 있다는 말이 아니다(sv-plan-model).
+/** 「활동 이름을 알려 주시면 확인 카드로 저장해 드리겠습니다」처럼 조건 뒤에 나온 카드도 앞으로의 일이다(2026-12-27 tc-grade-essays: 채점을 마친 답이 되돌려짐). */
+const IF_YOU = "시면";
+const offersCard = (flat) => flat.includes(OFFER) || (flat.includes(IF_YOU) && flat.indexOf(IF_YOU) < flat.indexOf(CARD));
 export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = null }) => {
   // 앞서 만든 문서가 대화에 있고 답이 무엇을 했다고 말하지 않으면, 그 카드의 버튼을 안내하는 말이다. 되돌리면 맞는 답을 두 번 쓴다
   // (2026-12-26 context-thanks·context-pdf-question: 「고마워!」에 5.5 Alt).
@@ -224,7 +228,7 @@ export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = 
       if (at >= 0 && /\d/.test(flat.slice(at + CARD.length, at + CARD.length + 8))) return false;
       // 첫 말이면 「앞서 만든 카드」가 있을 수 없다(2026-12-26 tc-draft-lecturer: 만들지 않은 기안을 「앞서 만든 기안 카드에서」라 안내).
       if (firstTurn && flat.includes(CARD) && flat.includes("앞서만든")) return true;
-      return flat.includes(CARD) && !flat.includes(OFFER) && !EARLIER_WORDS.some((word) => word !== CARD && flat.includes(word));
+      return flat.includes(CARD) && !offersCard(flat) && !EARLIER_WORDS.some((word) => word !== CARD && flat.includes(word));
     })
     .slice(0, 2);
   if (!claims.length) return [];
@@ -232,6 +236,7 @@ export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = 
   const quoted = claims.map((one) => `"${one.slice(0, 60)}"`).join(", ");
   return [
     {
+      claims,
       tool: names.length ? `카드를 만드는 도구(이번 턴에 쓸 수 있는 것: ${names.join(", ")})` : "카드를 만드는 도구",
       why: `이번 턴에는 카드를 하나도 만들지 않았는데 답의 다음 문장은 카드가 있는 것처럼 말합니다: ${quoted}. 만들거나 고치겠다고 한 것이면 그 도구를 불러 카드를 만들고, ${firstTurn ? "이 대화에는 앞서 만든 카드가 없으니 있다고 하지 마세요" : "앞 턴 카드를 말한 것이면 「앞서 만든 카드」로 밝혀 답을 고쳐 쓰세요"}. 만들 수 없으면 만들지 못했다고 그대로 답하세요`,
     },

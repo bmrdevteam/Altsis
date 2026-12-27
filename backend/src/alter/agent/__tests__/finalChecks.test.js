@@ -127,3 +127,31 @@ describe("답 끝 되돌림 목록", () => {
     expect(createFinalChecks().next("날짜와 상관없이 지금 대기 중인 확인 요청(확인 카드) 47건입니다.", turn({ read: new Set(["read_alter_audits"]) }))).toBeNull();
   });
 });
+
+describe("받은 글로 다 한 일은 카드 이야기 한 문장 때문에 잃지 않는다(2026-12-27 fix3253c tc-grade-essays)", () => {
+  const byName = new Map([["grade_responses", { readOnly: true, makes: "채점 초안" }], ["get_current_screen", { readOnly: true }]]);
+  const ask = "글 두 편 채점해 줘.\n[1] 동물원은 필요하다. 멸종 위기 동물을 지킨다.\n[2] 동물원은 없어져야 한다. 동물이 갇혀 있다.";
+  const graded = `| 글 | 주장 | 근거 | 합계 | 순위 |\n|---|---|---|---|---|\n| 1 | 18 | 40 | 58 | 1위 |\n| 2 | 17 | 20 | 37 | 2위 |\n\n${"첫째 글은 주장 뒤에 멸종 위기 동물 보호라는 까닭을 들어 근거가 분명합니다. ".repeat(6)}`;
+
+  it("되돌린 뒤 본문이 사라지면 무엇을 더 읽었든 처음 답을 쓴다", () => {
+    const checks = createFinalChecks();
+    const said = `${graded}\n\n점수를 담은 확인 카드를 띄웠습니다.`;
+    expect(checks.next(said, turn({ userMessage: ask, byName })).id).toBe("read");
+    const lost = "만들어 둔 확인 카드가 없습니다. 활동 이름을 알려 주세요.";
+    expect(checks.settle(lost, turn({ userMessage: ask, byName, called: new Set(["get_current_screen"]) }))).toBe(said);
+    expect(checks.settle(lost, turn({ userMessage: ask, byName, confirmation: { id: "c" } }))).toBe(lost);
+  });
+
+  it("자료를 받지 않고 만들었다고 한 답은 두지 않는다", () => {
+    const checks = createFinalChecks();
+    const said = `${"요청하신 앱을 만들었고 체크표와 진도 표시를 넣었습니다. ".repeat(12)}카드에서 확인해 보세요.`;
+    checks.next(said, turn({ userMessage: "읽기 앱 만들어 줘", byName }));
+    expect(checks.settle("아직 만들지 못했습니다.", turn({ userMessage: "읽기 앱 만들어 줘", byName }))).toBe("아직 만들지 못했습니다.");
+  });
+
+  it("조건 뒤에 나온 카드 제안은 되돌리지 않고, 되돌림에는 사용자의 말을 옮겨 적는다", () => {
+    expect(createFinalChecks().next(`${graded}\n\n활동 이름을 알려 주시면 확인 카드로 저장해 드리겠습니다.`, turn({ userMessage: ask, byName }))).toBeNull();
+    const hit = createFinalChecks().next("카드를 누르시면 저장됩니다.", turn({ userMessage: "전체를 줄이고\n표로 정리해 줘", byName }));
+    expect(hit.payload.note).toContain("「전체를 줄이고 표로 정리해 줘」");
+  });
+});
