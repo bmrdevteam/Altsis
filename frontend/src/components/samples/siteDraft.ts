@@ -5,6 +5,7 @@
 import { dressSite } from "components/sitePage/siteLook";
 import { linesOf, parseSite, sectionsOf } from "components/sitePage/readSite";
 import { drawBlock, drawSite, siteLook, siteLines, TSiteStyleId } from "./render/site";
+import { keepLinks, linkButtons } from "./siteButtons";
 import type { TSiteBlock, TSiteContent } from "./types";
 
 export type TSiteOp =
@@ -72,6 +73,7 @@ const edit = (doc: Document, ops: TSiteOp[], look: TSiteStyleId | "") => {
       case "set": {
         const old = sections[one.n - 1];
         const next = doc.adoptNode(drawn(one.block, look, old.id || freshId()));
+        keepLinks(old, next);
         old.replaceWith(next);
         sections[one.n - 1] = next;
         return true;
@@ -116,7 +118,9 @@ const edit = (doc: Document, ops: TSiteOp[], look: TSiteStyleId | "") => {
   // 빼는 일은 맨 뒤에 한다. 앞에서 빼면 그 구역 뒤에 넣을 자리가 없어진다. 글자는 구역을 새로 쓰기 전에 고친다.
   const RANK = { text: 0, set: 1, remove: 3 } as Partial<Record<TSiteOp["op"], number>>;
   const rank = ({ op }: TSiteOp) => RANK[op] ?? 2;
-  return [...ops].sort((a, b) => rank(a) - rank(b)).filter(run).length;
+  const count = [...ops].sort((a, b) => rank(a) - rank(b)).filter(run).length;
+  if (count) linkButtons(doc);
+  return count;
 };
 
 /** 초안을 넣은 글. 할 수 있는 일이 하나도 없으면 null */
