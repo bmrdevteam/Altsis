@@ -14,15 +14,15 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const NUMBER_FORMAT = /^[#0,.% ymdhs:/\-"\p{L}]{1,40}$/u;
 const ALIGNS = new Set(["left", "center", "right"]);
 /** 가려서 보낸 값. 이 글이 칸에 들어가면 원래 값이 지워진다. */
-const hidden = (text) => [NUMBER_MASK, "[개인정보]", "[연락처]", "[이메일]"].some((mark) => text.includes(mark));
+export const hidden = (text) => [NUMBER_MASK, "[개인정보]", "[연락처]", "[이메일]"].some((mark) => text.includes(mark));
 
-const list = (value) => (Array.isArray(value) ? value : []);
-const line = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-const isFormula = (value) => typeof value === "string" && /^=./.test(value.trim());
+export const list = (value) => (Array.isArray(value) ? value : []);
+export const line = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+export const isFormula = (value) => typeof value === "string" && /^=./.test(value.trim());
 const count = (value) => (Number.isInteger(value) && value > 0 && value <= SHEET_LIMITS.insert ? value : value === undefined ? 1 : null);
 const bad = (problem) => ({ problem });
 
-const readValue = (raw) => {
+export const readValue = (raw) => {
   if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
   if (typeof raw === "boolean") return raw;
   const text = String(raw ?? "").slice(0, SHEET_LIMITS.text);
@@ -107,8 +107,9 @@ const columns = (op) => (raw) => {
   return at !== null && many ? { op, at: columnName(at), count: many } : bad("at에 칸 이름, count에 칸 수를 적으세요.");
 };
 
+export const readName = (raw) => line(raw, SHEET_LIMITS.name).replace(/[\\/?*[\]:]/g, " ").trim();
 const readSheet = (raw) => {
-  const name = line(raw?.name, SHEET_LIMITS.name).replace(/[\\/?*[\]:]/g, " ").trim();
+  const name = readName(raw?.name);
   return name ? { op: "sheet", name } : bad("name에 시트 이름을 적으세요.");
 };
 
@@ -142,6 +143,7 @@ export const readSheetDraft = (raw) => {
   const failed = read.filter(({ value }) => value.problem);
   return {
     title: line(raw?.title, SHEET_LIMITS.title),
+    dress: typeof raw?.look === "string" ? raw.look : "",
     say: String(raw?.say ?? "").trim().slice(0, SHEET_LIMITS.text),
     ops: calmBlanks(read.filter(({ value }) => !value.problem).map(({ value }) => value)),
     checks: [...new Set(list(raw?.check).map((item) => line(item, 160)).filter(Boolean))].slice(0, SHEET_LIMITS.checks),
@@ -156,8 +158,9 @@ const numbersIn = (text) => (plain(text).match(/\d+(?:\.\d+)?/g) || []).map((fou
 /** 요청·자료·지금 시트에 없는데 넣은 수. 한 자리 수와 위 칸에서 하나씩 이어지는 번호는 뺀다. */
 export const unknownNumbers = (ops, known) => {
   const seen = new Set(numbersIn(known));
-  return ops.flatMap(({ op, at, rows }) => {
-    if (op !== "set") return [];
+  return ops.flatMap(({ op, at: cell, rows: values, page }) => {
+    if (op !== "set" && op !== "page") return [];
+    const [at, rows] = page ? [page.name, [...page.rows, (page.figures ?? []).map(({ value }) => value)]] : [cell, values];
     const found = rows.flatMap((row, r) =>
       row.filter((value, c) => typeof value === "number" && Math.abs(value) > 9 && !seen.has(String(Math.abs(value))) && value !== rows[r - 1]?.[c] + 1));
     return found.length ? [{ at, numbers: [...new Set(found)].slice(0, 4) }] : [];

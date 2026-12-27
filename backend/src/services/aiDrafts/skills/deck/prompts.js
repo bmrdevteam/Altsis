@@ -1,11 +1,12 @@
 /** 발표 초안의 지시문. 글 쓰기(또는 있는 쪽 고치기) 한 번, 「자유」면 새 쪽마다 디자인 한 번. */
 import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
+import { DOC_LOOKS, looksText } from "../../kernel/sampleLooks.js";
 import { DECK_LIMITS } from "./contract.js";
 
 export const DECK_SYSTEM = "You are Alter, a school presentation assistant. Output exactly one JSON object and nothing else.";
 
-const LAYOUTS = `## 짜임과 채울 칸
-- cover: title, sub(대상·단원 한 줄)
+const layoutsText = (styled) => `## 짜임과 채울 칸
+- cover: title, sub(대상·단원 한 줄)${styled ? ", kicker(제목 위의 짧은 말. 과목이나 행사의 갈래), foot(맨 아래 한 줄. 받은 글에 있는 날짜나 만든 곳. 없으면 뺌)" : ""}
 - ask: title(물음 하나), sub(활동 방법 한 줄)
 - list: title, items 2~5개
 - points: title, items 2~4개(나란한 개념)
@@ -18,9 +19,20 @@ const LAYOUTS = `## 짜임과 채울 칸
 const LOOK_WORDS = "look은 #rrggbb 여섯 가지입니다. bg 바탕, ink 바탕 위의 글, deep 짙은 바탕, on 짙은 바탕 위의 글, soft 옅은 칸, accent 강조 바탕. ink는 bg·soft·accent 위에서, deep은 bg·soft 위에서, on은 deep 위에서 잘 읽혀야 합니다.";
 
 /**
- * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean }} turn
+ * 견본의 스타일로 그릴 때: 모델은 이름만 고르고 색과 자리는 화면이 정한다.
+ * @param {{ picked: object|null }} styled picked는 선생님이 고른 스타일
  */
-export const writePrompt = ({ request, source, guide, mood, withPictures, free, together }) => `당신은 교사의 수업 발표를 만듭니다. 요청과 자료로 쪽마다 들어갈 글을 쓰고 알맞은 짜임을 고릅니다. 글자 크기와 자리는 프로그램이 정합니다.
+const styleText = ({ picked }) =>
+  picked
+    ? `선생님이 ${picked.id} (${picked.name})을 골랐습니다. look은 "${picked.id}"입니다.`
+    : `look에 스타일 id 하나를 적으세요. 요청이나 느낌에 스타일 이름이나 분위기가 있으면 그것을 따르고, 없으면 무엇을 누구에게 보이는 발표인지에 맞는 것을 고릅니다.\n${looksText(DOC_LOOKS)}`;
+/** 그림 자리가 있는 짜임 */
+const picturedText = (styled) => (styled ? "ask·list·big" : "cover·ask·list·big·end");
+
+/**
+ * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean, styled: { picked: object|null }|null }} turn
+ */
+export const writePrompt = ({ request, source, guide, mood, withPictures, free, together, styled }) => `당신은 교사의 수업 발표를 만듭니다. 요청과 자료로 쪽마다 들어갈 글을 쓰고 알맞은 짜임을 고릅니다. 글자 크기와 자리는 프로그램이 정합니다.
 
 ## 규칙
 - ${KNOWLEDGE_RULE}
@@ -32,14 +44,14 @@ export const writePrompt = ({ request, source, guide, mood, withPictures, free, 
 - 요청과 같은 언어로 쓰세요.
 ${guide}
 
-${LAYOUTS}
+${layoutsText(styled)}
 
-## 색
-${LOOK_WORDS} 과목과 느낌에 맞게 고르세요.
+## ${styled ? "스타일" : "색"}
+${styled ? styleText(styled) : `${LOOK_WORDS} 과목과 느낌에 맞게 고르세요.`}
 느낌: ${mood || "(정하지 않음. 과목과 내용에 어울리게)"}
 ${free ? 'style에는 모든 쪽이 함께 따를 디자인을 두 문장으로 적으세요(여백, 되풀이할 도형, 배치의 버릇).\n' : ""}${withPictures ? `
 ## 그림
-그림이 이해를 돕는 쪽에만 picture에 사진을 찾을 낱말을 1~3개 적으세요(구체적인 사물·장면, 예: "새싹 흙"). cover·ask·list·big·end 가운데 쪽 수의 절반까지. 사람 이름과 학교 이름은 적지 마세요.
+그림이 이해를 돕는 쪽에만 picture에 사진을 찾을 낱말을 1~3개 적으세요(구체적인 사물·장면, 예: "새싹 흙"). ${picturedText(styled)} 가운데 쪽 수의 절반까지. 사람 이름과 학교 이름은 적지 마세요.
 ` : ""}
 ${together ? DESIGN_TOGETHER : ""}
 ## 확인할 것
@@ -52,7 +64,7 @@ ${request || "(없음)"}
 ${source || "(없음)"}
 
 ## 출력 (JSON 하나만)
-{"title":"발표 제목","look":{"bg":"#ffffff","ink":"#…","deep":"#…","on":"#…","soft":"#…","accent":"#…"},${free ? '"style":"…",' : ""}"pages":[{"layout":"cover","title":"…","sub":"…"${withPictures ? ',"picture":"…"' : ""}${together ? ',"design":{…}' : ""}},{"layout":"points","title":"…","items":[{"h":"…","t":"…"}]}],"check":["…"]}`;
+{"title":"발표 제목","look":${styled ? '"스타일 id"' : '{"bg":"#ffffff","ink":"#…","deep":"#…","on":"#…","soft":"#…","accent":"#…"}'},${free ? '"style":"…",' : ""}"pages":[{"layout":"cover","title":"…","sub":"…"${styled ? ',"kicker":"…"' : ""}${withPictures && !styled ? ',"picture":"…"' : ""}${together ? ',"design":{…}' : ""}},{"layout":"points","title":"…","items":[{"h":"…","t":"…"}]}],"check":["…"]}`;
 
 const ELEMENTS = `- 도형: {"type":"shape","shape":"rect|roundRect|ellipse|triangle|rightArrow|chevron|diamond|parallelogram|hexagon|donut|line|lineArrow","x":0,"y":0,"w":100,"h":100,"fill":"#…","stroke":{"color":"#…","widthPt":2},"rotationDeg":0}
 - 글: {"type":"text","x":72,"y":60,"w":800,"h":90,"valign":"top|middle|bottom","paragraphs":[{"align":"left|center|right","lineSpacingPct":115,"spaceAfterPt":8,"runs":[{"text":"…","sizePt":36,"bold":true,"color":"#…"}]}]}
@@ -101,12 +113,21 @@ ${problems.map((line) => `- ${line}`).join("\n")}
 ## 출력 (JSON 하나만)
 {"background":"#…","elements":[…]}`;
 
+/** 견본 스타일을 입은 발표를 고칠 때. 색을 하나씩 바꾸면 스타일이 흐트러져 이름으로 갈아입힌다. */
+const wornText = ({ picked, wears }) => `## 스타일
+${wears ? `이 발표는 ${wears.id} (${wears.name}) 스타일입니다. 새 쪽도 프로그램이 이 스타일로 그립니다.` : `새 쪽은 프로그램이 ${picked.id} (${picked.name}) 스타일로 그립니다.`}
+${picked && wears && picked.id !== wears.id
+    ? `선생님이 ${picked.id} (${picked.name})로 바꾸기를 골랐습니다. look은 "${picked.id}"입니다.`
+    : wears
+      ? `look은 ""로 두세요. 스타일이나 전체 분위기, 색감을 바꿔 달라는 요청일 때만 look에 아래의 id를 적습니다. 그러면 프로그램이 모든 쪽을 갈아입히니, 그 일은 ops에 적지 마세요(다른 할 일이 없으면 ops는 []).\n${looksText(DOC_LOOKS)}`
+      : 'look은 ""로 두세요.'}`;
 
 /**
  * 열린 발표를 고친다. 모델은 할 일만 적고, 적지 않은 쪽과 요소는 그대로 남는다.
- * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean, view: string, partial: boolean, look: object | null }} turn
+ * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean, view: string, partial: boolean, look: object | null, styled: { picked: object|null }|null, wears: object|null }} turn
+ * wears: 열린 발표가 입고 있는 견본 스타일
  */
-export const editPrompt = ({ request, source, guide, mood, withPictures, free, together, view, partial, look }) => `당신은 교사가 열어 둔 발표를 고칩니다. 요청을 이루는 데 필요한 일만 ops에 적으면 프로그램이 그대로 합니다. 적지 않은 쪽과 요소는 그대로 남습니다.
+export const editPrompt = ({ request, source, guide, mood, withPictures, free, together, view, partial, look, styled, wears }) => `당신은 교사가 열어 둔 발표를 고칩니다. 요청을 이루는 데 필요한 일만 ops에 적으면 프로그램이 그대로 합니다. 적지 않은 쪽과 요소는 그대로 남습니다.
 
 ## 규칙
 - 요청한 것만 고치세요. 말하지 않은 쪽, 글, 그림, 색은 건드리지 마세요. remove와 delete는 지우거나 줄여 달라고 했을 때만 씁니다.
@@ -135,12 +156,12 @@ ${withPictures ? `- {"op":"picture","page":3,"at":2,"find":"새싹 흙"} 그림�
 - {"op":"move","page":5,"after":2}, {"op":"delete","page":4}
 ${partial ? `- {"op":"read","page":[4,5]} 자세히 보기. 「글만」인 쪽은 자리와 색, 도형을 뺀 것이고 「첫머리만」인 쪽은 글도 덜 보인 것입니다. 빠진 것을 알아야 할 수 있는 일이면 짐작하지 말고 이것만 적으세요. 그 쪽을 자세히 붙여 다시 묻습니다. 글만 보고 할 수 있는 일(글, 표, 글자 크기와 색, 쪽의 바탕, 옮기기와 지우기)에는 쓰지 마세요.
 ` : ""}
-${LAYOUTS}
+${layoutsText(styled)}
 
-## 새 쪽의 색
+${styled ? wornText({ ...styled, wears }) : `## 새 쪽의 색
 redo와 insert가 있을 때만 look을 적습니다. ${LOOK_WORDS}
-${look ? `쓰던 색: ${JSON.stringify(look)}. 색을 바꿔 달라고 하지 않았으면 그대로 쓰세요.` : "지금 발표의 색에 맞추세요."}${mood ? `\n느낌: ${mood}` : ""}
-${free ? 'redo와 insert가 있으면 style에 새 쪽이 따를 디자인을 두 문장으로 적으세요. 지금 발표와 어울리게.\n' : ""}${withPictures ? '그림이 이해를 돕는 새 쪽(cover·ask·list·big·end)에는 "picture":"찾을 낱말"도 적을 수 있습니다.\n' : ""}${together ? DESIGN_TOGETHER : ""}
+${look ? `쓰던 색: ${JSON.stringify(look)}. 색을 바꿔 달라고 하지 않았으면 그대로 쓰세요.` : "지금 발표의 색에 맞추세요."}`}${mood ? `\n느낌: ${mood}` : ""}
+${free ? 'redo와 insert가 있으면 style에 새 쪽이 따를 디자인을 두 문장으로 적으세요. 지금 발표와 어울리게.\n' : ""}${withPictures ? '그림이 이해를 돕는 새 쪽(${picturedText(styled)})에는 "picture":"찾을 낱말"도 적을 수 있습니다.\n' : ""}${together ? DESIGN_TOGETHER : ""}
 ## 확인할 것
 check에는 선생님이 쓰기 전에 확인해야 할 것(서로 어긋나는 값, 요청에 있지만 할 수 없는 일)을 짧게 적으세요. 없으면 []입니다.
 
@@ -155,7 +176,7 @@ ${request || "(없음)"}
 ${source || "(없음)"}
 
 ## 출력 (JSON 하나만)
-{"title":"발표 제목","ops":[{"op":"…"}],"look":{"bg":"#…","ink":"#…","deep":"#…","on":"#…","soft":"#…","accent":"#…"},${free ? '"style":"…",' : ""}"check":["…"],"say":""}`;
+{"title":"발표 제목","ops":[{"op":"…"}],"look":${styled ? '""' : '{"bg":"#…","ink":"#…","deep":"#…","on":"#…","soft":"#…","accent":"#…"}'},${free ? '"style":"…",' : ""}"check":["…"],"say":""}`;
 
 export const repairPrompt = (prompt, answer, problems) => `${prompt}
 

@@ -11,11 +11,13 @@ import {
 import { loadSchoolTimeZone } from "../../../academyTimeZone.js";
 import { dayKey } from "../../../../utils/schoolTime.js";
 import {
-  assertVisionIfNeeded, hasImageAttachments, IMAGE_HINT, mapProviderError, mergeContextSourceText, mergeTokenUsage,
+  assertVisionIfNeeded, DOC_LOOKS, findLook, hasImageAttachments, IMAGE_HINT, mapProviderError, mergeContextSourceText, mergeTokenUsage,
   resolveSheetGuidelines, runEvaluationGeneration, SKILL_IDS,
 } from "../../kernel/index.js";
 import { registerDraftSkill } from "../../registry.js";
 import { readSheetDraft, SHEET_LIMITS, SHEET_PLACES, unknownNumbers } from "./contract.js";
+import { pagesPrompt } from "./pagePrompt.js";
+import { readSheetPages } from "./pages.js";
 import { repairPrompt, SHEET_SYSTEM, sheetPrompt } from "./prompts.js";
 import { isBlankView, readView, viewText } from "./view.js";
 
@@ -43,6 +45,12 @@ export const executeSheetDraftSkill = async ({ academyId, user, academy, season,
   const request = truncateText(String(message || "").trim(), LIMITS.request);
   const source = mergeContextSourceText(context, "", LIMITS.source);
   const view = readView(context.sheetView);
+  const fresh = isBlankView(view) || place === "new";
+  // 견본 스타일로 만드는가. 고칠 때는 스타일을 입은 시트이거나 선생님이 골랐을 때만
+  const { sheetLook } = context;
+  const picked = findLook(DOC_LOOKS, sheetLook);
+  const styled = typeof sheetLook === "string" && sheetLook !== "plain" && (fresh || view.wears || picked) ? { picked, wears: view.wears } : null;
+  const inPages = fresh && !!styled;
   const attachments = Array.isArray(context.attachments) ? context.attachments : [];
   if (!request && !source && !hasImageAttachments(context)) {
     throw fail("시트에 할 일을 적거나 자료를 붙여 주세요.", AI_ERRORS.NEEDS_INPUT, 400);
@@ -73,7 +81,8 @@ export const executeSheetDraftSkill = async ({ academyId, user, academy, season,
     const aliases = {};
     const hide = (text) => hidePeople(text, people, aliases).text;
     const askTurn = { what: "시트", hasTopic: namesTopic(request, KIND_WORDS), writeMode: isBlankView(view) ? "create" : "refine", sourceText: source, attachments };
-    const prompt = `${sheetPrompt({ request: hide(request), source: hide(source), view: hide(viewText(view)), guide, blank: isBlankView(view), place, today })}
+    const turn = { request: hide(request), source: hide(source), view: hide(viewText(view)), guide, today, styled };
+    const prompt = `${inPages ? pagesPrompt(turn) : sheetPrompt({ ...turn, blank: isBlankView(view), place })}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: "AI가 시트를 쓰고 있습니다..." });
     const written = await generate(await buildMultimodalUserContent(prompt, attachments));
@@ -81,7 +90,11 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     const asked = topicAsk(context, askTurn, { text: written, ...base, tokenUsage });
     if (asked) return asked;
 
-    const read = (text) => readSheetDraft(repairAndParseJson(restoreAliases(text, aliases)));
+    const names = view.sheets.map(({ name }) => name).filter((name) => place === "new" || name !== view.active);
+    const read = (text) => {
+      const answer = repairAndParseJson(restoreAliases(text, aliases));
+      return inPages ? readSheetPages(answer, { place, names }) : readSheetDraft(answer);
+    };
     let draft = read(written);
     if (draft.problems.length && !context.aiTaskHandoff) {
       emit("step", { message: say("think.sheetRepair").text });
@@ -89,19 +102,22 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
       const again = await generate(await buildMultimodalUserContent(repairPrompt(prompt, answer, draft.problems.map(hide)), attachments)).then(read);
       if (again.ops.length && again.problems.length <= draft.problems.length) draft = again;
     }
-    if (!draft.ops.length && draft.say) {
+    /** 화면이 입힐 스타일: 새로 만든 것의 스타일이거나, 열린 시트의 새 표와 갈아입힐 스타일 */
+    const dress = styled && (picked ?? findLook(DOC_LOOKS, draft.dress) ?? view.wears ?? DOC_LOOKS[0]).id;
+    const redress = !fresh && !!view.wears && !!dress && dress !== view.wears.id;
+    if (!draft.ops.length && !redress && draft.say) {
       record(true);
       return { ...base, tokenUsage, text: draft.say, draft: null };
     }
-    if (!draft.ops.length || draft.broken) throw fail("시트를 만들지 못했습니다. 다시 시도해 주세요.", AI_ERRORS.EMPTY_RESPONSE, 502);
+    if ((!draft.ops.length && !redress) || draft.broken) throw fail("시트를 만들지 못했습니다. 다시 시도해 주세요.", AI_ERRORS.EMPTY_RESPONSE, 502);
 
     const title = draft.title || view.active;
     record(true);
     return {
       ...base, tokenUsage,
-      text: isBlankView(view) || place === "new" ? `「${title}」 시트를 만들었습니다.` : "시트를 고쳤습니다.",
+      text: fresh ? `「${title}」 시트를 만들었습니다.` : "시트를 고쳤습니다.",
       draft: {
-        kind: "sheet", place, ...(isBlankView(view) || place === "new" ? { fresh: true } : {}), title, ops: inPlace(draft.ops, place, title),
+        kind: "sheet", place, ...(fresh && { fresh }), title, ...(dress && { dress }), ...(redress && { restyle: true }), ops: inPages ? draft.ops : inPlace(draft.ops, place, title),
         checks: draft.checks,
         skipped: draft.problems,
         // 사진 안의 수는 읽을 수 없어 짚지 않는다.

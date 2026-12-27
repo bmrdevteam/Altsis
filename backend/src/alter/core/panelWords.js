@@ -262,6 +262,7 @@ export const PANEL_WORDS = {
     sheetNew: { ko: "새 시트", en: "New sheet" },
     look: { ko: "스타일", en: "Style" },
     lookAuto: { ko: "알아서", en: "Let Alter choose" },
+    lookPlain: { ko: "스타일 없이", en: "No style" },
     lookNone: { ko: "글만", en: "Text only" },
     lookIndigo: { ko: "청람", en: "Indigo" },
     lookDancheong: { ko: "단청", en: "Dancheong" },
