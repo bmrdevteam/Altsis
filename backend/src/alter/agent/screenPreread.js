@@ -8,7 +8,7 @@
  * 잘린 데이터(16000자 넘음)나 화면 주소가 든 데이터는 도구 쪽 처리(잘림 안내·주소 지키기)가 있어 미리 읽지 않는다.
  */
 import { asksAboutScreen } from "../core/turnImages.js";
-import { asksOnly } from "../routing/rules/intent.js";
+import { asksOnly, asksToWrite } from "../routing/rules/intent.js";
 import { dataBlock } from "../core/untrusted.js";
 
 /** 이보다 짧은 화면 데이터는 무엇을 묻든 싣는다(한 번 싣는 값이 도구 한 번 왕복보다 훨씬 싸다). */
@@ -39,7 +39,8 @@ export const loadScreenNote = async ({ ctx, message, tools }) => {
   const data = typeof result?.pageData === "string" ? result.pageData : "";
   if (!data || result.pageDataTruncated || result.sourceUrls?.length) return "";
   const text = String(message || "");
-  if (data.length > ALWAYS_CHARS && !asksAboutScreen(text) && !asksOnly(text)) return "";
+  const usesDesign = Boolean(ctx.docDesign) && asksToWrite(text); // 열린 문서의 디자인대로 쓸 턴은 덩어리 번호를 꼭 봐야 한다
+  if (data.length > ALWAYS_CHARS && !asksAboutScreen(text) && !asksOnly(text) && !usesDesign) return "";
   const summary = typeof result.summary === "string" ? result.summary.trim() : "";
   tools.splice(tools.indexOf(tool), 1);
   // 겹치는 조건의 셈은 코드가 한다(tools/defs/countScreenRows.tool.js). 「바로 답하라」만 두면 표를 다시 세다 틀렸다(기준선 r11).

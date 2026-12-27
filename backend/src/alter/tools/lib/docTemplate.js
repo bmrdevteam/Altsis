@@ -8,11 +8,14 @@ import { findVisibleTemplate } from "../../../services/templates.js";
 import { isBriefRequest } from "../../core/docContracts.js";
 import { docKindName, docKindOf, skeletonOf } from "../../core/docSkeletons.js";
 import { asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
+import { designOf, MARK_RULE } from "./openDesign.js";
 import { docOf } from "./templateDoc.js";
 import { loadTemplates } from "./templateFind.js";
 import { docResponseReadingText } from "../../../services/docResponseText.js";
 
 const TEXT_MAX = 1100;
+/** 꾸민 템플릿은 덩어리마다 번호가 있어 잘라 싣지 않는다. 이보다 길면 글만 앞부분을 싣는다. */
+const DESIGNED_MAX = 5000;
 const TEMPLATE = "템플릿";
 
 const RULE =
@@ -29,7 +32,7 @@ const schoolTemplate = async (ctx, kind) => {
 };
 
 /**
- * @returns {Promise<string | { facts: string, data: string }>} data는 다른 사람이 쓴 템플릿 글이라 데이터 칸으로 싣는다(agent/toolPrereads.js).
+ * @returns {Promise<string | { facts: string, data: string, dataMax: number }>} data는 다른 사람이 쓴 템플릿 글이라 데이터 칸으로 싣는다(agent/toolPrereads.js).
  */
 export const loadDocTemplate = async (ctx, message) => {
   const text = String(message || "");
@@ -37,16 +40,23 @@ export const loadDocTemplate = async (ctx, message) => {
   if (text.includes(TEMPLATE) || !asksToWrite(text) || isBriefRequest(text) || postsToBoard(text)) return "";
   const kind = docKindOf(text);
   if (!kind) return "";
+  // 꾸민 문서를 열어 두고 쓰는 턴은 그 문서가 틀이다(openDesign.js).
+  if (ctx?.docDesign) return withExamNote(kind, "");
   // 앞에서 만든 같은 종류의 문서가 있으면 그 문서의 꼴을 지킨다.
   if (ctx?.priorDoc && docKindOf(ctx.priorDoc.title) === kind) return withExamNote(kind, "");
   const saved = await schoolTemplate(ctx, kind).catch(() => null);
-  const content = saved ? docResponseReadingText(docOf(saved).content).slice(0, TEXT_MAX) : "";
+  const source = saved ? docOf(saved).content : "";
+  const design = designOf(source);
+  const designed = Boolean(design && ctx?.turnFacts && design.outline.length <= DESIGNED_MAX);
+  if (designed) ctx.turnFacts.templateDesign = design; // 다 쓴 문서에 이 템플릿의 디자인을 입힌다
+  const content = designed ? design.outline : docResponseReadingText(source).slice(0, TEXT_MAX);
   if (content) {
     return {
       facts: withExamNote(
         kind,
-        `이번 문서는 우리 학교 템플릿의 틀로 씁니다(틀은 아래 자료의 write_document 칸). ${RULE} 답에 어느 템플릿의 틀로 썼는지 한 번 밝히세요.`,
+        `이번 문서는 우리 학교 템플릿의 틀로 씁니다(틀은 아래 자료의 write_document 칸). ${RULE} 답에 어느 템플릿의 틀로 썼는지 한 번 밝히세요.${designed ? ` ${MARK_RULE}` : ""}`,
       ),
+      dataMax: DESIGNED_MAX,
       data: `템플릿 「${saved.title}」의 틀:\n${content}`,
     };
   }

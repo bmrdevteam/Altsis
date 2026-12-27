@@ -29,11 +29,11 @@ export const loadToolPrereadParts = async ({ ctx, message, tools }) => {
       try {
         const note = await tool.preread(ctx, String(message || ""));
         const text = typeof note === "string" ? note.trim().slice(0, NOTE_MAX) : "";
-        // 코드가 정한 사실과 남이 쓴 글을 함께 낸 미리 읽기({ facts, data }): 글은 데이터 칸으로 싣고 읽은 표시를 한다.
+        // 코드가 정한 사실과 남이 쓴 글을 함께 낸 미리 읽기({ facts, data, dataMax? }): 글은 데이터 칸으로 싣고 읽은 표시를 한다.
         if (note?.data) {
           if (read instanceof Set) read.add(tool.name);
           noteToolRead({ name: tool.name, untrustedOutput: true }, ctx, null);
-          return { facts: String(note.facts || ""), data: block(tool, String(note.data).slice(0, NOTE_MAX)) };
+          return { facts: String(note.facts || ""), data: block(tool, String(note.data).slice(0, note.dataMax ?? NOTE_MAX)) };
         }
         // 자료를 읽지 않고 코드가 정한 안내만 낸 것({ facts }). 결과가 남의 글인 도구도 이것은 남의 글이 아니다.
         if (note?.facts) return { facts: String(note.facts).slice(0, NOTE_MAX) };

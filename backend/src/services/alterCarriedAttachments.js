@@ -173,6 +173,24 @@ export const carriedWebApp = async ({ academyId, userId, conversationId } = {}) 
   }
 };
 
+/** 같은 대화에서 디자인을 입혀 준 마지막 문서(초안의 dressed). 편집 화면이 없는 곳에서 이어 고쳐도 디자인이 남게 한다(alter/tools/lib/openDesign.js). */
+export const carriedDressed = async ({ academyId, userId, conversationId } = {}) => {
+  if (!academyId || !userId || !isId(conversationId)) return "";
+  try {
+    const owned = await AlterConversation(academyId).exists({ _id: conversationId, user: userId, isDeleted: false });
+    if (!owned) return "";
+    const row = await AlterMessage(academyId)
+      .findOne({ conversation: conversationId, role: "assistant", isDeleted: { $ne: true }, "draft.dressed": { $type: "string" } })
+      .sort({ createdAt: -1 })
+      .select("draft.dressed")
+      .lean();
+    return row?.draft?.dressed || "";
+  } catch (err) {
+    logger.warn(`alter carried design: ${String(err?.message || err).slice(0, 120)}`);
+    return "";
+  }
+};
+
 /** 누르지 않은 카드를 찾을 Alter 답 수. 카드를 보고 한두 번 묻고 나서 고치는 흐름을 잇는다. */
 export const CARRY_CARD_TURNS = 3;
 
