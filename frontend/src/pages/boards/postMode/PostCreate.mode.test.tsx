@@ -1,6 +1,7 @@
 /** 문서 쓰기 화면의 모드(시트·홈페이지): 저장할 때 원본 파일과 뽑은 글이 함께 가고, 저장된 문서는 다른 모드로 옮겨도 그대로다. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
+import NewPost from "../NewPost";
 import PostCreate from "../PostCreate";
 
 const mockCreate = jest.fn();
@@ -176,4 +177,25 @@ test("네 모드를 고르고, 홈페이지로 새 글을 쓴다", async () => {
   fireEvent.click(screen.getByText("홈페이지 고치기"));
   await click("button", "저장");
   expect(mockCreate.mock.calls[0][0].data).toMatchObject({ docSource: { mode: "site" } });
+});
+
+test("새 글을 쓰는 중에 다른 모드로 다시 열면 그 모드로 바뀌고, 쓰던 글은 문서 탭에 남는다", async () => {
+  const Move = () => {
+    const navigate = useNavigate();
+    return <button onClick={() => navigate("/a/s/boards/b1/create", { state: { importedMode: "sheet" } })}>초안 채우러 가기</button>;
+  };
+  render(
+    <MemoryRouter initialEntries={["/a/s/boards/b1/create"]}>
+      <Move />
+      <Routes>
+        <Route path="/a/s/boards/:boardId/create" element={<NewPost />} />
+      </Routes>
+    </MemoryRouter>
+  );
+  await waitFor(() => expect(screen.getByLabelText("글")).toBeInTheDocument());
+  type("글", "쓰던 글");
+  await click("button", "초안 채우러 가기");
+  expect(await screen.findByText("시트 고치기")).toBeInTheDocument();
+  await click("tab", "문서");
+  expect(await screen.findByLabelText("글")).toHaveValue("쓰던 글");
 });

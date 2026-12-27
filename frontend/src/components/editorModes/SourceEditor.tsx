@@ -8,7 +8,7 @@ import type { TSourceMode } from "./editorModes";
 import type { TSourceContent } from "./sources";
 
 /** 고치는 칸에서 지금 내용을 받는 손잡이. 읽기만 하는 칸이면 비어 있다. */
-export type TSourceHandle = { read: () => Promise<TSourceContent> } & Partial<Pick<TDeckEditorHandle, "text" | "deckView" | "insertDraft">> &
+export type TSourceHandle = { read: () => Promise<TSourceContent>; /** 여는 일이 끝났는가. 없으면 늘 열려 있다. */ opened?: () => boolean } & Partial<Pick<TDeckEditorHandle, "text" | "deckView" | "insertDraft">> &
   Partial<Pick<TSheetEditorHandle, "view" | "insertSheetDraft">> &
   Partial<Pick<TSiteEditorHandle, "html" | "rewrite">>;
 

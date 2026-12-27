@@ -25,6 +25,8 @@ export type TSiteEditorHandle = {
   read: () => Promise<string>;
   /** 지금 문서 */
   html: () => string;
+  /** 여는 일이 끝났는가 */
+  opened: () => boolean;
   /** 문서를 통째로 바꾼다. 코드나 실행 화면이 열려 있으면 null. 돌려주는 함수는 바꾸기 전으로 되돌리고, 그 뒤로 고쳤으면 false */
   rewrite: (html: string) => (() => boolean) | null;
 };
@@ -86,15 +88,17 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
       return true;
     };
   };
-  const latest = useRef({ now, rewrite, onEdit, onClose });
-  latest.current = { now, rewrite, onEdit, onClose };
+  // 코드나 실행 화면이면 기다려도 열리지 않는다
+  const opened = () => !!engine.current || code !== null || running !== null;
+  const latest = useRef({ now, opened, rewrite, onEdit, onClose });
+  latest.current = { now, opened, rewrite, onEdit, onClose };
   const edited = useRef(false);
   const markEdited = () => {
     edited.current = true;
     latest.current.onEdit?.();
   };
 
-  useImperativeHandle(ref, () => ({ read: async () => latest.current.now(), html: () => latest.current.now(), rewrite: (next) => latest.current.rewrite(next) }), []);
+  useImperativeHandle(ref, () => ({ read: async () => latest.current.now(), html: () => latest.current.now(), opened: () => latest.current.opened(), rewrite: (next) => latest.current.rewrite(next) }), []);
 
   const close = () => {
     engine.current?.dispose();

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { TAlterPageContext, useAlterOptional } from "contexts/alterContext";
 import draftPictures from "components/deck/draftPictures";
 import { pictureFile, readPicture, TPicture } from "components/deck/picture";
+import openedEditor from "components/editorModes/openedEditor";
 import siteAlter from "components/sitePage/siteAlter";
 import { documentFields } from "hooks/useRegisterAlterDocument";
 import usePictureAPI from "hooks/usePictureAPI";
@@ -111,7 +112,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
       context.getDeckView = () => latest.current.modes.editor.current?.deckView?.() ?? null;
       context.applyDeckDraft = async (draft) => {
         const found = await draftPictures(draft, async (id): Promise<TPicture> => readPicture(pictureFile(id, await RPicture(id))));
-        const placed = (await latest.current.modes.editor.current?.insertDraft?.(draft, found)) ?? null;
+        const placed = (await (await openedEditor(latest.current.modes.editor))?.insertDraft?.(draft, found)) ?? null;
         nameIt(placed, draft.title);
         return placed;
       };
@@ -119,7 +120,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
     if (source === "sheet") {
       context.getSheetView = () => latest.current.modes.editor.current?.view?.() ?? null;
       context.applySheetDraft = async (draft) => {
-        const placed = (await latest.current.modes.editor.current?.insertSheetDraft?.(draft)) ?? null;
+        const placed = (await (await openedEditor(latest.current.modes.editor))?.insertSheetDraft?.(draft)) ?? null;
         nameIt(placed, draft.title);
         return placed;
       };
@@ -128,6 +129,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
       const site = siteAlter(() => latest.current.modes.editor.current);
       context.getSiteView = site.getSiteView;
       context.applySiteDraft = async (draft) => {
+        await openedEditor(latest.current.modes.editor);
         const placed = await site.applySiteDraft(draft);
         nameIt(placed, draft.title);
         return placed;

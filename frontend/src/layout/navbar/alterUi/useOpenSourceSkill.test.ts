@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import type { TAlterPageContext, TAlterSkillId } from "contexts/alterContext";
-import useOpenSourceSkill from "./useOpenSourceSkill";
+import useOpenSourceSkill, { agentKeepsOut } from "./useOpenSourceSkill";
 
 const page = (focused: boolean): TAlterPageContext => ({ pageType: "form-response", suggestedSkills: [], openSource: { label: "발표 칸", skill: "deck-draft", focused } });
 const CHIPS: TAlterSkillId[] = ["chat", "agent", "form-response-draft", "deck-draft"];
@@ -52,4 +52,10 @@ test("칸의 스킬을 쓸 수 없는 사람은 지난 대화의 스킬을 그�
   const { reopen, show } = setup(["agent"]);
   show(true);
   expect(reopen("agent")).toBe("agent");
+});
+
+test("에이전트에게는 양식 칸을 닫힌 것으로 알리고 그 칸의 종류를 준다", () => {
+  expect(agentKeepsOut(page(true))).toMatchObject({ deckOpen: false, deckView: null, sourceField: "deck-draft" });
+  expect(agentKeepsOut({ pageType: "deck", suggestedSkills: [] })).toEqual({});
+  expect(agentKeepsOut(null)).toEqual({});
 });
