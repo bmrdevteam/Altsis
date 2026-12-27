@@ -85,6 +85,16 @@ describe("에이전트 계획 카드(agentPlan)", () => {
     expect(wantsPlan({ input: { message: 'Delete the board "[Muse 시험] BZ375 delete check".', history: [] }, ctx: {} })).toBe(false);
   });
 
+  test("뒤 단계의 근거 말이 다른 단계의 말을 품으면 확인받은 목적을 적는다(rg-steps-batched)", () => {
+    const all = "일정 만들고 알림도 만들어 줘";
+    const planned = [
+      { tool: "create_calendar_event", purpose: "일정 만들기", quote: "일정 만들고" },
+      { tool: "create_reminder", purpose: "알림 만들기", quote: all },
+      { tool: "write_post", purpose: "글 쓰기", quote: "글도 써 줘" },
+    ];
+    expect(planStepsAfterCard(planned.slice(1), planned).map((one) => one.purpose)).toEqual(["알림 만들기", "글도 써 줘"]);
+  });
+
   test("문서 쓰기는 저장을 기다리지 않고 이번 턴에 한다. 사이에 읽기가 있으면 카드 뒤에 둔다", () => {
     const step = (tool) => ({ tool, purpose: tool, quote: tool });
     const names = (split) => [split.now, split.later].map((steps) => steps.map((one) => one.tool));
