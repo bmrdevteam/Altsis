@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-english-mail,of-unit-plan
-# 써낸 글을 잃지 않기 b (2026-12-27T00:45:48Z)
+/alter-eval set=teacher only=tc-draft-turns,tc-test-partial
+# 문서 다시 쓰기 줄이기 b (2026-12-27T00:49:33Z)
