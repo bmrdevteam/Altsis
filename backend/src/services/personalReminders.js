@@ -53,10 +53,9 @@ export const findOwnReminder = async (academyId, user, id) => {
   return Reminder(academyId).findOne({ _id: id, user: user._id });
 };
 
-const requeue = (academyId, reminder) => {
-  removeStandaloneReminder(academyId, String(reminder._id)).catch((err) => logger.error(`Failed to remove old reminder from queue: ${err.message}`));
+/** 큐의 시각을 리마인더에 맞춘다. 넣기 하나로 끝난다(schedulerQueue의 standaloneMember). */
+const requeue = (academyId, reminder) =>
   registerStandaloneReminder(academyId, reminder).catch((err) => logger.error(`Failed to re-register reminder: ${err.message}`));
-};
 
 const dequeue = (academyId, reminder) =>
   removeStandaloneReminder(academyId, String(reminder._id)).catch((err) => logger.error(`Failed to remove reminder from queue: ${err.message}`));

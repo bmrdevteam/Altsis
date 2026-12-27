@@ -11,10 +11,12 @@ import { ChatRoom } from "../models/index.js";
 import { setChatRoomMembershipListener } from "../models/ChatRoom.js";
 import { bindArchivePresence } from "../services/archivePresence.js";
 import { setSessionSocketCloser } from "./sessionSockets.js";
+import { guardSocketHandlers } from "./socketHandlerGuard.js";
 import { sessionAlive, socketSessionSweepMs, sweepExpiredSockets } from "./socketSessionSweep.js";
 import {
   canJoinChatRoom,
   chatRoomMembershipDiff,
+  chatRoomTarget,
   chatUserRoom,
   notificationRoom,
   requireSocketUser,
@@ -62,6 +64,7 @@ const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
       credentials: true,
     },
   });
+  guardSocketHandlers(ioNotification, "Notification", logger);
 
   useSessionUser(ioNotification, sessionMiddleware);
 
@@ -96,6 +99,7 @@ const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
       credentials: true,
     },
   });
+  guardSocketHandlers(ioEnrollment, "Enrollment", logger);
 
   ioEnrollment.on("connect", (socket) => {
     socket.on("requestWaitingOrder", async (data) => {
@@ -114,6 +118,7 @@ const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
       credentials: true,
     },
   });
+  guardSocketHandlers(ioChat, "Chat", logger);
   setChatIo(ioChat);
 
   useSessionUser(ioChat, sessionMiddleware);
@@ -138,8 +143,9 @@ const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
     socket.on("join_room", async (data, ack) => {
       let ok = false;
       try {
-        ok = await canJoinChatRoom(sessionUser, data?.roomId, findChatRoom);
-        if (ok) socket.join(`room:${data.roomId}`);
+        const room = chatRoomTarget(data);
+        ok = Boolean(room) && (await canJoinChatRoom(sessionUser, data.roomId, findChatRoom));
+        if (ok) socket.join(room);
       } catch (err) {
         logger.error(`[WS:Chat] join_room check failed: ${err.message}`);
       }
@@ -147,14 +153,15 @@ const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
     });
 
     socket.on("leave_room", (data) => {
-      // data: { roomId }
-      socket.leave(`room:${data.roomId}`);
+      const room = chatRoomTarget(data);
+      if (room) socket.leave(room);
     });
 
     socket.on("typing", (data) => {
       // 참여한 방에만 보낸다. 보낸 사람은 세션 값이다.
-      if (!data?.roomId || !socket.rooms.has(`room:${data.roomId}`)) return;
-      socket.to(`room:${data.roomId}`).emit("user_typing", typingPayload(sessionUser, data));
+      const room = chatRoomTarget(data);
+      if (!room || !socket.rooms.has(room)) return;
+      socket.to(room).emit("user_typing", typingPayload(sessionUser, data));
     });
 
     bindArchivePresence(ioChat, socket);
@@ -211,6 +218,7 @@ const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
       credentials: true,
     },
   });
+  guardSocketHandlers(ioAltApp, "AltApp", logger);
 
   // 공개 구독(subscribePublic)이 있어 로그인 없는 연결도 받는다.
   if (sessionMiddleware) {
