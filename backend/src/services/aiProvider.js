@@ -15,7 +15,7 @@
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
 import { withCallCost } from "../utils/aiCost.js";
 import { withAnthropicCache } from "./anthropicCache.js";
-import { anthropicBetaHeaders, anthropicBodyWithoutThinking, anthropicThinks, anthropicTimeoutMs, packThinking, thinkingOf, withAnthropicThinking } from "./anthropicThinking.js";
+import { anthropicBetaHeaders, anthropicBodyWithoutThinking, anthropicOutputCap, anthropicThinks, anthropicTimeoutMs, packThinking, thinkingOf, withAnthropicThinking, withoutCutCall } from "./anthropicThinking.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
 import { openaiResponsesGenerate } from "./openaiResponses.js";
 import { openaiContentText, openaiToolCallsFromMessage, parseToolArguments } from "./openaiReply.js";
@@ -779,8 +779,8 @@ const buildAnthropicBody = ({
   toolChoice,
 }) => ({
   model,
-  // 생각도 이 한도에서 나가므로 생각하는 모델에는 OpenAI 추론 모델과 같은 하한을 둔다.
-  max_tokens: typeof maxTokens !== "number" ? DEFAULT_MAX_TOKENS : anthropicThinks(model) ? openaiReasoningCompletionCap(maxTokens) : maxTokens,
+  // 생각도 이 한도에서 나가므로 생각하는 모델에는 그 몫을 더한다(anthropicThinking.js).
+  max_tokens: typeof maxTokens !== "number" ? DEFAULT_MAX_TOKENS : anthropicThinks(model) ? anthropicOutputCap(maxTokens) : maxTokens,
   ...(typeof temperature === "number" && anthropicAcceptsSampling(model)
     ? { temperature }
     : {}),
@@ -818,7 +818,7 @@ const anthropicGenerate = async ({
   const thought = packThinking(model, data.content);
   return {
     text,
-    toolCalls: anthropicToolCallsFromContent(data.content).map((call, i) => (i === 0 && thought ? { ...call, signature: thought } : call)),
+    toolCalls: anthropicToolCallsFromContent(withoutCutCall(data)).map((call, i) => (i === 0 && thought ? { ...call, signature: thought } : call)),
     tokenUsage: anthropicUsage(data.usage),
     ...(data.stop_reason === "max_tokens" ? { finish: "length" } : {}),
   };
