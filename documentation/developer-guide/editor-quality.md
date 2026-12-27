@@ -141,6 +141,14 @@
 
 값을 적거나 색을 고르는 판은 `RibbonPopup.tsx`·`RibbonColor.tsx`를 함께 쓴다.
 
+### 인쇄·내려받기·저장 단축키·전체 화면
+
+시트·발표·홈페이지는 `editorModes/SourceEditor.tsx`가 넷을 함께 더한다. 편집기를 둔 화면은 `RibbonHostProvider`로 이름(`title`), 저장(`onSave`), 작은 칸인지(`expandable`)만 알린다.
+
+- 인쇄(`SourcePrint.tsx`)는 지금 내용을 읽기 화면으로 화면 밖에 그려 한다. 편집 화면을 그대로 인쇄하면 보이는 부분만 나온다.
+- Ctrl+S는 `hooks/useSaveKey.ts`를 쓴다. 새 단축키를 화면마다 따로 듣지 않는다.
+- 활동의 첫 임시 저장은 쓰는 자리를 바꾼다. 고치던 칸이 새로 열리지 않게 `useEditorAnswers`의 `moveTo`로 옮긴다.
+
 ### 시트의 도구
 
 | 하는 일 | 구현 |
