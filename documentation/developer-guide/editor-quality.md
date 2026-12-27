@@ -107,14 +107,15 @@
 | 언제 | 어떻게 | 구현 |
 | --- | --- | --- |
 | 브라우저의 뒤로·앞으로 가기 | 묻고, 남기로 하면 화면을 바꾸지 않는다 | `utils/popGate.ts`, `hooks/useLeaveGuard.ts` |
-| 새로고침, 브라우저가 꺼짐 | 문서는 `useEditorDraft`, 시트·발표·홈페이지는 이 기기(IndexedDB)에 30초마다 임시글을 남긴다 | `postMode/useSourceDraft.ts`, `utils/deviceDrafts.ts` |
+| 새로고침, 브라우저가 꺼짐 | 문서는 `useEditorDraft`, 시트·발표·홈페이지와 활동 양식의 에디터 칸은 `useModeDraft`가 이 기기(IndexedDB)에 임시글을 남긴다. 30초마다, 화면을 가릴 때, 떠날 때 | `editorModes/useModeDraft.ts`, `utils/deviceDrafts.ts` |
+| 학교 공용 PC | 임시글은 사람마다 따로 두고, 7일이 지나면 누구 것이든 치운다 | 임시글 열쇠에 사용자 `_id` |
 | 창 너비가 바뀜 | 쓰는 화면을 같은 자리에 그려 새로 만들지 않는다 | `AltDocsView.tsx` |
-| 저장하는 사이에 더 고침 | 저장하지 않은 것으로 남는다. 새 문서의 첫 저장은 끝날 때까지 쓰는 칸을 잠근다 | `usePostEditGuard.ts`, `PostCreate.tsx` |
+| 저장하는 사이에 더 고침 | 저장하지 않은 것으로 남는다. 새 문서의 첫 저장과 활동 응답의 저장은 끝날 때까지 쓰는 칸을 잠근다 | `usePostEditGuard.ts`, `PostCreate.tsx`, `AltFormRenderer.tsx` |
 | 편집기가 저장하지 못하는 것이 든 엑셀 | 고치기 전에 무엇이 사라지는지 알린다 | `postMode/SourceLossDialog.tsx` |
 
 `popGate`는 라우터보다 먼저 등록되어야 하므로 `src/index.tsx`가 맨 앞에서 가져온다. 크롬은 `window`의 `popstate`를 등록한 차례로 부르고, jsdom은 capture를 먼저 부른다. 이 차례는 jsdom 시험만으로 확인할 수 없다.
 
-활동 양식의 에디터 칸에는 아직 임시글이 없다. 저장·제출해야 남는다.
+활동 응답을 저장·제출하면 그 응답의 칸 임시글을 함께 지운다(`clearSavedLocalDrafts`).
 
 ## 점검표
 
