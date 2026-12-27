@@ -170,6 +170,7 @@ export const recordDates = (text, now = new Date(), zone = undefined) => {
   return { text: out, changed };
 };
 
+const SAME_MONTH_NEXT = /(?<!\d)(\d{1,2})([^\d\n(]{0,2}\()(\p{L})((?:\p{L}{2})?\)[^\d\n(]{1,4})(\d{1,2})([^\d\n(]{0,2}\()(\p{L})(?=(?:\p{L}{2})?\))/gu;
 /** 틀린 요일을 고친다. 고친 곳 수도 돌려준다. */
 export const fixWrongWeekdays = (text, now = new Date(), zone = undefined, said = "") => {
   let out = String(text || "");
@@ -185,6 +186,12 @@ export const fixWrongWeekdays = (text, now = new Date(), zone = undefined, said 
       return `${m[1]}${m[5]}${right}${m[7] || ""}${m[8] || ""}`;
     });
   }
+  // 달을 줄여 쓴 뒤 날짜(「1월 11일(월)부터 22일(토)」·「1/11(월)~15(목)」)는 맞춘 앞 요일에서 날 수만큼 센다. 달을 넘기면 모른다.
+  out = out.replace(SAME_MONTH_NEXT, (whole, from, open, first, mid, to, open2, day) => {
+    const right = DAYS[(DAYS.indexOf(first) + Number(to) - Number(from)) % 7];
+    if (!DAYS.includes(first) || !DAYS.includes(day) || Number(to) <= Number(from) || right === day) return whole;
+    return (fixed += 1) && `${from}${open}${first}${mid}${to}${open2}${right}`;
+  });
   return { text: out, fixed };
 };
 
