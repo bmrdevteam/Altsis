@@ -47,17 +47,15 @@ jest.mock("hooks/useSourceFileAPI", () => {
   const api = { RPostSource: async () => new ArrayBuffer(1) };
   return { __esModule: true, default: () => api };
 });
-/** 진짜 편집기처럼 화면이 준 「파일」 도구를 탭 안에 그린다 */
-const mockFileTab = () => {
+/** 진짜 편집기처럼 화면이 준 「파일」 도구를 탭 안에 그린다. 그릴 때마다 새 부품이면 연 메뉴가 닫히므로 밖에 하나만 둔다. */
+const MockFileTab = () => {
   const { createElement, useState } = require("react");
   const { useRibbonHost } = require("components/editorRibbon/ribbonHost");
-  const FileTab = () => {
-    const [open, setOpen] = useState(false);
-    const { file } = useRibbonHost();
-    return createElement("div", null, createElement("button", { role: "tab", onClick: () => setOpen(true) }, "파일"), open && file);
-  };
-  return createElement(FileTab);
+  const [open, setOpen] = useState(false);
+  const { file } = useRibbonHost();
+  return createElement("div", null, createElement("button", { role: "tab", onClick: () => setOpen(true) }, "파일"), open && file);
 };
+const mockFileTab = () => require("react").createElement(MockFileTab);
 jest.mock("components/markdown", () => ({
   MarkdownEditor: ({ value, onChange, onUserEdit }: any) => (
     <>
