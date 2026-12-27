@@ -7,13 +7,17 @@ import { quoteWith } from "../core/particle.js";
 
 const names = (list) => (Array.isArray(list) ? list : []).map((one) => String(one?.title ?? "").replace(/\s+/g, " ").trim().slice(0, 40)).filter(Boolean).slice(0, 20);
 
-/** 시트 초안의 열 이름: 견본 스타일의 쪽이면 그 열, 아니면 처음 놓은 줄 */
-const columnsIn = (ops = []) =>
+/** 시트 초안에 담긴 것: 쪽이 여럿이면 쪽 제목, 하나면 그 열, 견본 스타일이 아니면 처음 놓은 줄 */
+const sheetHolds = (ops = []) => {
+  const pages = ops.filter(({ op }) => op === "page").map(({ page }) => ({ title: page.title || page.name }));
+  return pages.length > 1 ? pages : columnsIn(ops);
+};
+const columnsIn = (ops) =>
   ops.find(({ op }) => op === "page")?.page.columns.map(({ label }) => ({ title: label })) ?? ops.find(({ op }) => op === "set")?.rows?.[0]?.map((title) => ({ title }));
 /** looks: 화면이 스타일을 말하지 않았을 때(다른 화면에서 만들어 새 글로 옮길 때)의 값. holds: 새 초안에 실제로 담긴 것의 이름(쪽 제목·머리 칸·구역 제목) */
 const SOURCES = Object.freeze({
   "deck-draft": { open: "deckOpen", looks: { deckLook: "auto" }, name: "발표", holds: ({ pages }) => names(pages).map((name, at) => `${at + 1}쪽 ${name}`) },
-  "sheet-draft": { open: "sheetOpen", looks: { sheetLook: "auto" }, name: "시트", holds: ({ ops }) => names(columnsIn(ops)) },
+  "sheet-draft": { open: "sheetOpen", looks: { sheetLook: "auto" }, name: "시트", holds: ({ ops }) => names(sheetHolds(ops)) },
   "site-draft": { open: "siteOpen", name: "홈페이지", holds: ({ site }) => names(site?.blocks) },
 });
 
@@ -37,6 +41,18 @@ export const sourceNote = (message) => {
   if (!said.length) return "";
   const pairs = said.map(([id, { name }]) => `${name}=${id}`).join(", ");
   return `이번 말에 나온 결과물의 스킬(use_skill skillId): ${pairs}. 이것을 만들라는 말이면 다른 도구가 아니라 이 스킬로 만드세요. 다른 도구로 만든 것은 보드 글에 넣을 수 없습니다. 대본·원고처럼 글만 달라는 말이면 해당하지 않습니다.`;
+};
+
+/**
+ * 한 말에 다른 결과물의 이름도 있을 때 스킬에 주는 제 몫. 스킬마다 요청 전체를 받아, 시트가 함께 부탁한 발표의 쪽까지 표로 만들었다
+ * (2026-12-27 시험 서버). 그 이름이 만들 것인지 주제인지는 스킬의 모델이 가린다. 해당하지 않으면 ""
+ */
+export const ownShare = (skillId, message) => {
+  const own = SOURCES[skillId];
+  if (!own) return "";
+  const others = Object.values(SOURCES).map(({ name }) => name).filter((name) => name !== own.name && String(message || "").includes(name));
+  if (!others.length) return "";
+  return `(지금 만들 것은 ${own.name}입니다. 이 말에 ${others.join("·")}도 만들라는 부탁이 있으면 그것은 따로 만듭니다. 그 몫은 여기에 담지 말고, 만들지 못했다고도 적지 마세요.)`;
 };
 
 /** 홈페이지라고 부른 것을 웹 앱 도구로 만들려 할 때 한 번 돌려보내는 말(tools/defs/makeWebApp.tool.js). 해당하지 않으면 "" */
