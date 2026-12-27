@@ -7,7 +7,7 @@
  *
  * env: { input, ctx, skillGate, mode, reviewGenerate, onEvent, now, schoolName, labels, writeTools, turnFacts, writeTurn }
  */
-import { mapDocs } from "../../core/draftBundle.js";
+import { earlierDocs, mapDocs } from "../../core/draftBundle.js";
 import { priorDocFromHistory } from "../../core/draftEdit.js";
 import { recordSkillAudit } from "../../skills/auditPort.js";
 import { seoulNowLabel } from "../../../services/alterAgentProtocol.js";
@@ -157,11 +157,12 @@ export const POST_STEPS = [
     // 받는 사람에게 나가는 문서는 보낸 학교를 코드가 남긴다(검토가 빼먹거나 짧은 요청이라 건너뛴 경우).
     name: "document-sender",
     needsModel: false,
-    applies: (state) => proseField(state.result.draft) === "content" && typeof state.result.draft.content === "string",
+    applies: (state) => [state.result.draft, ...earlierDocs(state.result.draft)].some((doc) => proseField(doc) === "content" && typeof doc.content === "string"),
     run: (state, env) => {
       const { result } = state;
       const { input, now, schoolName } = env;
       const send = (doc) => {
+        if (typeof doc.content !== "string") return doc; // 앞 문서와 함께 만든 발표·시트·홈페이지
         const dated = withMeetingDate({ text: doc.content, title: doc.title, request: input.message, now, zone: zoneOf(env.ctx) });
         const named = withSelfName({
           text: dated,
