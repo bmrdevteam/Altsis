@@ -10,7 +10,9 @@ import http from "http";
 import { Readable } from "stream";
 
 /** 가짜 S3. files는 키 → 글, fail은 다음 복사·쓰기를 실패시키고, meanwhile은 파일을 받는 동안 한 번 일어나는 일이다. */
-export const s3 = { files: new Map(), fail: null, meanwhile: null };
+export const s3 = { files: new Map(), fail: null, meanwhile: null, metadata: new Map(), storedAt: new Map() };
+/** 시험이 「오래전에 저장한 파일」을 만들 때 storedAt을 바꾼다. 없으면 지금이다. */
+const PAGE = 2;
 const later = (work) => ({ promise: async () => work() });
 const failing = (name) => {
   if (s3.fail === name) throw new Error(`s3 ${name} failed`);
@@ -19,10 +21,27 @@ const failing = (name) => {
 export const mockBucket = () => ({
   fileBucket: "bucket",
   fileS3: {
-    upload: ({ Key, Body }) =>
+    // 한 쪽에 몇 개만 준다: 뒤쪽을 빠뜨리는 코드가 드러난다
+    listObjectsV2: ({ Prefix, Delimiter, ContinuationToken = 0 }) =>
+      later(() => {
+        if (Delimiter) {
+          const folders = [...s3.files.keys()].filter((key) => key.startsWith(Prefix)).map((key) => key.slice(0, key.indexOf(Delimiter, Prefix.length) + 1));
+          return { CommonPrefixes: [...new Set(folders)].map((folder) => ({ Prefix: folder })) };
+        }
+        const keys = [...s3.files.keys()].filter((key) => key.startsWith(Prefix)).sort();
+        const end = ContinuationToken + PAGE;
+        return {
+          Contents: keys.slice(ContinuationToken, end).map((Key) => ({ Key, LastModified: s3.storedAt.get(Key) ?? new Date() })),
+          IsTruncated: end < keys.length,
+          NextContinuationToken: end,
+        };
+      }),
+    deleteObject: ({ Key }) => later(() => void s3.files.delete(Key)),
+    upload: ({ Key, Body, Metadata }) =>
       later(async () => {
+        if (Metadata) s3.metadata.set(Key, Metadata);
         const chunks = [];
-        for await (const chunk of Body) chunks.push(chunk);
+        for await (const chunk of typeof Body === "string" ? [Buffer.from(Body)] : Body) chunks.push(chunk);
         failing("upload");
         await s3.meanwhile?.();
         s3.files.set(Key, Buffer.concat(chunks).toString());
@@ -55,7 +74,7 @@ export const mockBucket = () => ({
     headObject: ({ Key }) =>
       later(() => {
         if (!s3.files.has(Key)) throw Object.assign(new Error("NotFound"), { statusCode: 404 });
-        return { ContentLength: Buffer.byteLength(s3.files.get(Key)) };
+        return { ContentLength: Buffer.byteLength(s3.files.get(Key)), Metadata: s3.metadata.get(Key) ?? {} };
       }),
     deleteObjects: ({ Delete }) =>
       later(() => {
@@ -136,6 +155,8 @@ export const driveWorld = () => {
   beforeEach(async () => {
     for (const model of [Board, DriveItem, DriveVersion, Registration, School]) await model(HOME).deleteMany({});
     s3.files.clear();
+    s3.metadata.clear();
+    s3.storedAt.clear();
     s3.fail = null;
     s3.meanwhile = null;
     redis.clear();

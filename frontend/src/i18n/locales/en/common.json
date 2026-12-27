@@ -689,7 +689,9 @@
     "DRIVE_EDIT_TOO_BIG": "This is over 20 MB and can't be saved. Shorten it or split it up.",
     "DRIVE_TEXT_LOCKED": "This file is password-protected and can't be read. Download it to open it.",
     "DRIVE_TEXT_FAILED": "Text can't be read from this file. Download it to open it.",
-    "DRIVE_SAVE_LOST": "The connection was lost, so your changes weren't saved. Try again in a moment."
+    "DRIVE_SAVE_LOST": "The connection was lost, so your changes weren't saved. Try again in a moment.",
+    "DRIVE_BACKUP_BUSY": "A materials backup or restore is in progress. Try again after it finishes.",
+    "DRIVE_BACKUP_MISSING": "This backup has no material files."
   },
   "lock": {
     "heldBy": "{{name}} is bulk-registering this form. You can save after it finishes.",
@@ -1236,5 +1238,29 @@
       "posts": "Docs",
       "wrongFile": "This file can't be read."
     }
+  },
+  "driveBackup": {
+    "title": "Material files",
+    "backupRunning": "Backing up material files.",
+    "restoreRunning": "Restoring material files.",
+    "preparing": "Checking files.",
+    "mayLeave": "This continues even if you close this page.",
+    "backupDone": "Material files saved in backup {{title}}: {{n}} ({{size}})",
+    "restoreDone": "Material files restored from backup {{title}}: {{n}}",
+    "backupFailed": "Material files couldn't be backed up. Back up again.",
+    "restoreFailed": "Not all material files could be restored. Restore again to continue with the rest.",
+    "backupNote": {
+      "missing": "Files left out because their content is missing from storage: {{n}}"
+    },
+    "restoreNote": {
+      "repaired": "Files whose missing content was filled in from the backup: {{n}}",
+      "trashed": "Items left as they are because they're in the trash: {{n}}",
+      "homeless": "Files not restored because their account or board no longer exists: {{n}}",
+      "missing": "Files not restored because their content isn't in the backup: {{n}}"
+    },
+    "inside": "Material files in this backup: {{n}} ({{size}})",
+    "restoreDesc": "Only missing materials are put back where they were. Current materials don't change.",
+    "restore": "Restore missing materials",
+    "confirmRestore": "This restores missing materials. Materials that users permanently deleted on purpose also come back. Continue?"
   }
 }

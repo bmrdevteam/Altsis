@@ -40,6 +40,9 @@ import Button from "components/button/Button";
 import Loading from "components/loading/Loading";
 import Select from "components/select/Select";
 import Textarea from "components/textarea/Textarea";
+import { DriveBackupDetail, DriveBackupStatus } from "components/driveBackup/DriveBackup";
+import { useDriveBackupJob } from "components/driveBackup/useDriveBackup";
+import { reasonText } from "components/drive/driveView";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
 
@@ -55,6 +58,8 @@ const Backup = (props: Props) => {
   // const { pid : academyId = "" } = {pid : currentUser.academyId} ?? tempId;
   const academyId = currentUser.academyId || tempId;
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  const { job: driveJob, refresh: refreshDriveJob } = useDriveBackupJob(academyId);
 
   /* document list */
   const [documentList, setDocumentList] = useState<any>();
@@ -178,6 +183,7 @@ const Backup = (props: Props) => {
         >
           {i18n.t("admin:backup.restore")}
         </Button>
+        <DriveBackupStatus job={driveJob} />
         <div style={{ marginTop: "24px" }} />
         <Table
           type="object-array"
@@ -269,13 +275,14 @@ const Backup = (props: Props) => {
               onClick={async () => {
                 try {
                   setIsCreatingBackup(true);
-                  await AcademyAPI.CAcademyBackup({
+                  const { drive } = await AcademyAPI.CAcademyBackup({
                     params: { academyId },
                     data: { models: modelSelectRef.current },
                   });
                   setIsCreatingBackup(false);
                   setAddPopupActive(false);
-                  alert(SUCCESS_MESSAGE);
+                  alert(drive && drive !== "started" ? reasonText(drive) : SUCCESS_MESSAGE);
+                  refreshDriveJob();
                   setIsLoading(true);
                 } catch (err: any) {
                   ALERT_ERROR(err);
@@ -303,6 +310,7 @@ const Backup = (props: Props) => {
                   { title: "enrollments", description: i18n.t("admin:backup.desc.enrollments") },
                   { title: "forms", description: i18n.t("admin:backup.desc.forms") },
                   { title: "notifications", description: i18n.t("admin:backup.desc.notifications") },
+                  { title: "drive", description: i18n.t("common:driveBackup.title") },
                 ]}
                 control
                 defaultPageBy={10}
@@ -519,6 +527,14 @@ const Backup = (props: Props) => {
                 },
               },
             ]}
+          />
+          <DriveBackupDetail
+            academyId={academyId}
+            title={doc.title}
+            onStarted={() => {
+              setEditPopupActive(false);
+              refreshDriveJob();
+            }}
           />
         </Popup>
       )}
