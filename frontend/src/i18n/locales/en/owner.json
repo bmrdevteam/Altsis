@@ -704,7 +704,7 @@
     "firstRequest": "First request",
     "step": "Step {{n}}",
     "count": "{{n}}",
-    "hint": "A record of Alter calling or refusing tools and skills. Original questions, model answers and student information are not stored; only a masked summary of the question is kept. Records are kept until the end of the next school year and then deleted. Opening this screen is also recorded.",
+    "hint": "A record of Alter calling or refusing tools and skills. Questions, answers and student information are not stored. Records are kept until the end of the next school year and then deleted. Opening this screen is also recorded.",
     "denied": "Only the academy owner and admins can see the audit log.",
     "custom": "Custom",
     "traces": "Turn records",
@@ -741,7 +741,7 @@
     "byDay": "By day",
     "byTask": "By task",
     "find": "Find",
-    "findPlaceholder": "Person, skill, reason, question",
+    "findPlaceholder": "Person, skill, reason",
     "noTasks": "No multi-step task records.",
     "empty": "No records."
   },
