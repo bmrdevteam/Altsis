@@ -33,9 +33,6 @@ export function publishAppChange(academyId, appId, event, record) {
   if (record.owner) {
     io.to(`altapp:${academyId}:${appId}:own:${record.owner}`).emit("alt-app:change", payload);
   }
-  if (record.ownerKey) {
-    io.to(`altapp:${academyId}:${appId}:subject:${record.ownerKey}`).emit("alt-app:change", payload);
-  }
   io.to(`altapp:${academyId}:${appId}:public`).emit("alt-app:change", payload);
 }
 

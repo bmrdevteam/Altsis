@@ -2,11 +2,10 @@
  * Academy public site file helpers (S3 virtual FS under {academyId}/site/)
  */
 
+import { deleteDriveFiles, storedSize } from "../_s3/driveFiles.js";
 import { fileS3, fileBucket } from "../_s3/fileBucket.js";
 import {
   FOLDER_MARKER,
-  MAX_FILE_COUNT,
-  MAX_TOTAL_BYTES,
   assertKeyInSite,
   contentTypeForPath,
   isAllowedFilePath,
@@ -73,53 +72,28 @@ export async function listSiteDir(academyId, prefix = "") {
   return { prefix: normalizedPrefix, folders, files };
 }
 
-export async function getSiteUsage(academyId) {
-  const root = siteRootPrefix(academyId);
+/** 사이트의 모든 파일: 경로 → 크기. 폴더 표시 파일은 뺀다. */
+export async function siteFileSizes(academyId) {
+  const sizes = new Map();
   let ContinuationToken;
-  let fileCount = 0;
-  let totalBytes = 0;
-
   do {
     const result = await fileS3
       .listObjectsV2({
         Bucket: fileBucket,
-        Prefix: root,
+        Prefix: siteRootPrefix(academyId),
         ContinuationToken,
       })
       .promise();
-
     for (const obj of result.Contents || []) {
       const rel = relativeFromKey(academyId, obj.Key);
-      if (!rel) continue;
-      const name = rel.split("/").pop();
-      if (name === FOLDER_MARKER) continue;
-      fileCount += 1;
-      totalBytes += obj.Size || 0;
+      if (!rel || rel.split("/").pop() === FOLDER_MARKER) continue;
+      sizes.set(rel, obj.Size || 0);
     }
     ContinuationToken = result.IsTruncated
       ? result.NextContinuationToken
       : undefined;
   } while (ContinuationToken);
-
-  return { fileCount, totalBytes };
-}
-
-export async function assertWithinQuota(
-  academyId,
-  { addFiles = 0, addBytes = 0 } = {}
-) {
-  const usage = await getSiteUsage(academyId);
-  if (usage.fileCount + addFiles > MAX_FILE_COUNT) {
-    throw Object.assign(new Error("SITE_FILE_LIMIT"), {
-      code: "SITE_FILE_LIMIT",
-    });
-  }
-  if (usage.totalBytes + addBytes > MAX_TOTAL_BYTES) {
-    throw Object.assign(new Error("SITE_SIZE_LIMIT"), {
-      code: "SITE_SIZE_LIMIT",
-    });
-  }
-  return usage;
+  return sizes;
 }
 
 export async function mkdirSite(academyId, folderPath) {
@@ -171,6 +145,7 @@ export async function getSiteObject(academyId, relativePath) {
   return { key, data, path: normalized };
 }
 
+/** 이름을 바꾼다. 그 이름의 파일이 이미 있으면 덮어쓰지 않고 멈춘다. */
 export async function moveSiteObject(academyId, fromPath, toPath) {
   const from = normalizeSitePath(fromPath);
   const to = normalizeSitePath(toPath);
@@ -181,6 +156,9 @@ export async function moveSiteObject(academyId, fromPath, toPath) {
 
   const fromKey = toS3Key(academyId, from);
   const toKey = toS3Key(academyId, to);
+  if ((await storedSize(toKey)) !== null) {
+    throw Object.assign(new Error("SITE_FILE_EXISTS"), { code: "SITE_FILE_EXISTS" });
+  }
 
   await fileS3
     .copyObject({
@@ -197,22 +175,7 @@ export async function moveSiteObject(academyId, fromPath, toPath) {
   return { path: to };
 }
 
-async function deleteKeys(keys) {
-  if (!keys.length) return;
-  for (let i = 0; i < keys.length; i += 1000) {
-    const chunk = keys.slice(i, i + 1000);
-    await fileS3
-      .deleteObjects({
-        Bucket: fileBucket,
-        Delete: {
-          Objects: chunk.map((Key) => ({ Key })),
-          Quiet: true,
-        },
-      })
-      .promise();
-  }
-}
-
+/** @returns {Promise<{ deleted: number, bytes: number }>} 지운 파일 수와 크기 합계 */
 export async function deleteSitePath(
   academyId,
   relativePath,
@@ -225,8 +188,7 @@ export async function deleteSitePath(
 
   if (recursive) {
     const prefix = `${toS3Key(academyId, normalized)}/`;
-    const markerKey = toS3Key(academyId, `${normalized}/${FOLDER_MARKER}`);
-    const keys = [];
+    const found = [];
     let ContinuationToken;
     do {
       const result = await fileS3
@@ -236,27 +198,21 @@ export async function deleteSitePath(
           ContinuationToken,
         })
         .promise();
-      for (const obj of result.Contents || []) {
-        if (assertKeyInSite(academyId, obj.Key)) keys.push(obj.Key);
-      }
+      found.push(...(result.Contents || []).filter((obj) => assertKeyInSite(academyId, obj.Key)));
       ContinuationToken = result.IsTruncated
         ? result.NextContinuationToken
         : undefined;
     } while (ContinuationToken);
 
-    await deleteKeys(keys);
-    try {
-      await fileS3
-        .deleteObject({ Bucket: fileBucket, Key: markerKey })
-        .promise();
-    } catch (_) {}
-    return { deleted: keys.length };
+    await deleteDriveFiles(found.map((obj) => obj.Key));
+    return { deleted: found.length, bytes: found.reduce((sum, obj) => sum + (obj.Size || 0), 0) };
   }
 
   const key = toS3Key(academyId, normalized);
   if (!assertKeyInSite(academyId, key)) {
     throw Object.assign(new Error("INVALID_PATH"), { code: "INVALID_PATH" });
   }
-  await fileS3.deleteObject({ Bucket: fileBucket, Key: key }).promise();
-  return { deleted: 1 };
+  const bytes = (await storedSize(key)) || 0;
+  await deleteDriveFiles([key]);
+  return { deleted: 1, bytes };
 }

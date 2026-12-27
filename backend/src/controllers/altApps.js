@@ -16,20 +16,23 @@ import {
   exportPackage,
   getAppBundle,
   issuePublicLink,
-  listAssets,
   loadAppContext,
   queryRecords,
-  removeAsset,
   removeCollection,
   removeRecord,
   resolvePublicLink,
   revokePublicLink,
-  saveAsset,
   saveCollection,
-  signedAssetUrl,
   updateAppDefinition,
   updateRecord,
 } from "../services/altApps.js";
+import {
+  assertCanUpload,
+  listAssets,
+  removeAsset,
+  saveAsset,
+  signedAssetUrl,
+} from "../services/altAppAssets.js";
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
 import { commitStorage, deleteUploadedObject, uploadSingle } from "./altAppUploadSteps.js";
@@ -270,6 +273,7 @@ export const upload = [
         req.params.formId,
         req.user
       );
+      await assertCanUpload(req.user.academyId, principalFromUser(req.user, req.altAppContext));
       return next();
     } catch (error) {
       return sendError(res, error);
@@ -511,6 +515,7 @@ export const publicUpload = [
       req.publicAcademyId = resolved.academyId;
       req.publicFormId = String(resolved.form._id);
       req.publicResolved = resolved;
+      await assertCanUpload(resolved.academyId, principalFromPublic(resolved));
       return next();
     } catch (error) {
       return sendError(res, error);
