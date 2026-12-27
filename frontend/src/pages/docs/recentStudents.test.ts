@@ -1,3 +1,4 @@
+import { accountLocal, setStorageAccount } from "utils/accountStorage";
 import { addRecentUid, clearRecentUids, readRecentUids, recentOptions } from "./recentStudents";
 import { StudentOption } from "./studentSearchOptions";
 
@@ -11,7 +12,17 @@ const option = (uid: string, rid: string): StudentOption => ({
 });
 
 describe("recentStudents", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    setStorageAccount("teacher");
+  });
+  afterEach(() => setStorageAccount(null));
+
+  test("같은 브라우저의 다른 계정에는 보이지 않는다", () => {
+    addRecentUid("s", [], "a");
+    setStorageAccount("other");
+    expect(readRecentUids("s")).toEqual([]);
+  });
 
   test("다시 고르면 맨 앞으로 오고 다섯 명까지만 남는다", () => {
     let uids: string[] = [];
@@ -23,7 +34,7 @@ describe("recentStudents", () => {
   });
 
   test("지난 학기에 기억한 학생은 이번 학기 등록으로 열고, 명단에 없으면 뺀다", () => {
-    localStorage.setItem(
+    accountLocal.setItem(
       "docsStudentPickerRecent_s",
       JSON.stringify([
         { rid: "old1", uid: "a", label: "가" },
@@ -34,9 +45,9 @@ describe("recentStudents", () => {
   });
 
   test("깨진 값은 빈 목록", () => {
-    localStorage.setItem("docsStudentPickerRecent_s", "{");
+    accountLocal.setItem("docsStudentPickerRecent_s", "{");
     expect(readRecentUids("s")).toEqual([]);
-    localStorage.setItem("docsStudentPickerRecent_s", '{"a":1}');
+    accountLocal.setItem("docsStudentPickerRecent_s", '{"a":1}');
     expect(readRecentUids("s")).toEqual([]);
   });
 });

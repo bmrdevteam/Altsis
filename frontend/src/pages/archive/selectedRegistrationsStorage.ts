@@ -1,6 +1,7 @@
 /**
- * 기록 화면에서 선택한 학생을 학기 단위로 유지 (항목 pid 이동·리마운트에도 복원)
+ * 기록 화면에서 선택한 학생을 학기 단위로 유지 (항목 pid 이동·리마운트에도 복원). 계정마다 따로 둔다.
  */
+import { accountSession } from "utils/accountStorage";
 
 const STORAGE_PREFIX = "archive.selectedRegistrations";
 
@@ -11,7 +12,7 @@ function storageKey(seasonId: string) {
 export function loadSelectedRegistrationIds(seasonId: string): string[] {
   if (!seasonId) return [];
   try {
-    const raw = sessionStorage.getItem(storageKey(seasonId));
+    const raw = accountSession.getItem(storageKey(seasonId));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -26,14 +27,7 @@ export function saveSelectedRegistrationIds(
   ids: string[]
 ): void {
   if (!seasonId) return;
-  try {
-    sessionStorage.setItem(
-      storageKey(seasonId),
-      JSON.stringify(ids.map(String))
-    );
-  } catch {
-    /* ignore quota / private mode */
-  }
+  accountSession.setItem(storageKey(seasonId), JSON.stringify(ids.map(String)));
 }
 
 /**
