@@ -218,6 +218,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}${after}${note}`,
       confirmation: { ...confirmation, ...(replaces ? { replaces } : {}) },
       readOnly: true,
+      ...(plan.guide ? { guide: plan.guide } : {}), // 도구가 적은 고정 안내(agent/toolGuide.js)
     };
   }
   if (replaced < 0) coverByCard(ctx, item); // 앞 쓰기가 남은 일로 적은 이 일은 이제 카드가 한다(#1916). 겹친 일정은 각 항목에 적는다(#763).

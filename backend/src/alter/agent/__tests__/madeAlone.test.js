@@ -15,6 +15,28 @@ const loop = async (turns) => {
   return { text: result.text, made: result.made, draft: result.draft, calls: asked.length, seen: JSON.stringify(asked) };
 };
 
+describe("초안과 저장 카드가 함께 있는 턴", () => {
+  const card = (id, stage) => ({ id, stage, title: id });
+  const turn = async (order) => {
+    const made = {
+      save: { summary: "카드", confirmation: card("일정 추가", "before_execute") },
+      draft: { summary: "초안", draft: { kind: "document", title: "안내문" }, confirmation: card("문서", "before_apply") },
+    };
+    const tools = Object.entries(made).map(([name, result]) => ({ name, label: name, readOnly: false, parameters: { type: "object" }, description: "", execute: async () => result }));
+    const rest = [...order];
+    const generate = async () => (rest.length ? { text: "", toolCalls: [{ id: `c${rest.length}`, name: rest.shift(), arguments: {} }] } : { text: "둘 다 준비했습니다.", toolCalls: [] });
+    return runAgentLoop({ tools, serverCtx: {}, userMessage: "일정 넣고 안내문도 써 줘", generate });
+  };
+
+  test("초안의 반영 확인은 순서와 상관없이 저장 카드를 밀어내지 않는다", async () => {
+    for (const order of [["save", "draft"], ["draft", "save"]]) {
+      const out = await turn(order);
+      expect(out.confirmation.id).toBe("일정 추가");
+      expect(out.draft.title).toBe("안내문");
+    }
+  });
+});
+
 describe("초안 하나로 끝나는 턴", () => {
   test("모델을 다시 부르지 않고 도구가 준 답으로 끝낸다", async () => {
     expect(await loop([["use_skill"]])).toMatchObject({ text: CLOSING, made: true, calls: 1, draft: { title: "광합성" } });

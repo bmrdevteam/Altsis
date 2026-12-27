@@ -134,8 +134,10 @@ const editRecheck = (problems) =>
   [
     "카드는 냈습니다. 코드가 앞 문서와 견주어 본 결과:",
     ...problems.map((p) => `- ${p}`),
-    "사용자가 부탁한 변화(말투·꼴·분량·뺄 것)이면 그대로 끝내세요. 부탁하지 않은 것이 바뀌었거나 빠졌으면 앞 문서에서 되살려 같은 제목으로 write_document를 한 번 더 부르세요.",
   ].join("\n");
+/** 위 결과를 보고 할 일. 데이터 칸 밖에 싣는다(agent/toolGuide.js). */
+const EDIT_AGAIN =
+  "앞 문서와 달라진 곳이 사용자가 부탁한 변화(말투·꼴·분량·뺄 것)이면 그대로 끝내세요. 부탁하지 않은 것이 바뀌었거나 빠졌으면 앞 문서에서 되살려 같은 제목으로 write_document를 한 번 더 부르세요.";
 
 /** 제가 쓴 오타를 알고도 「고칠까요?」로 끝냈다(2026-12-26 teacher·문서 측정 세 번). 알았으면 고쳐서 낸다. */
 const OWN_SLIP = "방금 쓴 본문에 오타나 틀린 값이 있는 것을 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 지금 한 번 더 부르세요. 없으면 바로 답하세요.";
@@ -201,6 +203,7 @@ export default defineTool({
     const request = ctx.userMessage ?? ctx.message ?? "";
     let editNote = "";
     let edited = false;
+    const guide = [];
     // 사용자가 HTML로 달라고 했는데 글 문서를 쓰면 한 번 돌려보낸다(#2147: 「웹 문서(HTML)로」가 일반 문서 카드로 나옴).
     const saidHtml = /\bhtml\b/i.test(request) && !/\bhtml\b|<\w/i.test(content.slice(0, 200));
     if (ctx.pageContext?.pickedSkill === "form-response-draft" && ctx.turnFacts && !ctx.turnFacts.pickedResponseAsked) {
@@ -219,6 +222,7 @@ export default defineTool({
       const recheck = problems.length > 0 && !ctx.turnFacts?.editRetried && !(asksShorter(request) && !changes.length);
       if (ctx.turnFacts) Object.assign(ctx.turnFacts, { docEdit: { changes, problems }, editRetried: true });
       edited = true;
+      if (recheck) guide.push(EDIT_AGAIN);
       editNote = [
         changeLine(changes),
         recheck ? editRecheck(problems) : problems.length ? `앞 문서와 다른 곳: ${problems.join(" ")} 부탁하지 않은 것이면 답에서 숨기지 마세요.` : "",
@@ -231,12 +235,13 @@ export default defineTool({
     const weekend = dateNotes({ message: request, texts: [content], now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
     const weekendLine = weekend ? ` 답에서 이 한 줄을 그대로 전하세요: ${weekend}` : "";
     // 다시 부르게 하는 말은 한 턴에 한 번만. 고친 뒤에도 또 부르라고 하면 끝나지 않는다.
-    const slip = ctx.turnFacts?.slipTold ? "" : ` ${OWN_SLIP}`;
+    if (!ctx.turnFacts?.slipTold) guide.push(OWN_SLIP);
     if (ctx.turnFacts) Object.assign(ctx.turnFacts, { slipTold: true, docNow: { title, content } });
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}${slip}`,
+      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
+      ...(guide.length ? { guide: guide.join(" ") } : {}),
       display: readLine(`「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title, chars: content.length.toLocaleString("ko-KR") }),
       draft: { kind: "document", title, content, docType: "general", writeMode },
     };
