@@ -16,7 +16,7 @@ import { DEFAULT_TIME_ZONE, inZoneWords, zoneOf } from "../alter/core/time.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js"; import { createTogether } from "../alter/core/togetherCalls.js";
 import { createFactLedger } from "../alter/core/factLedger.js";
 import { offerOf } from "../alter/core/offerCard.js";
-import { answeredBeside, checkBlock, createFinalChecks, joinOffer, mustReadNote, tellUnseen } from "../alter/agent/finalChecks.js";
+import { answeredBeside, checkBlock, createFinalChecks, joinOffer, mustReadNote, tellUnseen } from "../alter/agent/finalChecks.js"; import { withToolGuide } from "../alter/agent/toolGuide.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
 import { liveToolSet } from "./alterLiveTools.js";
@@ -659,7 +659,7 @@ export const runAgentLoop = async ({
         delete forModel.confirmation;
         delete forModel.ask; delete forModel.closing;
         delete forModel.display;
-        delete forModel.redo;
+        delete forModel.redo; delete forModel.guide;
         delete forModel.redoWith;
         delete forModel.offer;
         if (Array.isArray(forModel.images)) {
@@ -669,7 +669,7 @@ export const runAgentLoop = async ({
           }));
         }
       }
-      return finish(wrapToolResult(action.name, forModel), usage, audits, data);
+      return finish(withToolGuide(wrapToolResult(action.name, forModel), { name: action.name, data }), usage, audits, data);
     } catch (err) {
       const payload = {
         error: err?.gateDenial && err.message ? String(err.message) : "도구를 실행하지 못했습니다.",

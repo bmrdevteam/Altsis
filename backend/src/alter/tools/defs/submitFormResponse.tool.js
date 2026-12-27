@@ -18,7 +18,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { respondPath } from "../lib/formFinder.js";
 import { buildFormalResponse, isFormalForm } from "../lib/formalResponse.js";
-import { formalAnswerNote, sameCardNote, formalFacts, formalSheet, rulesFor } from "../lib/formalSheet.js";
+import { FORMAL_FIX, formalAnswerNote, sameCardNote, formalFacts, formalSheet, rulesFor } from "../lib/formalSheet.js";
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
 import { withFollowUp } from "../lib/publishAsk.js";
 import { settlePeople } from "../lib/formalSaid.js";
@@ -129,6 +129,7 @@ const proposeFormal = async (ctx, given, hit, lead) => {
     card: { fields: built.card, note: sayJoin(notes, " ") },
     target: sameResponse(hit, prior, built.card[0]?.value),
     ...withFollowUp(sameCardNote(ctx, data) + formalAnswerNote(built, facts.candidates.approval)),
+    guide: FORMAL_FIX,
     ...(built.draft ? { links: [screenLink(hit)] } : {}),
     input: { ...data, activity: idText(hit.form), ...(picks?.length ? { approvers: picks } : {}), ...(built.draft && (given.draft || !built.unpicked.length) ? { draft: true } : {}) }, // 결재자만 비어 임시 저장인 것은 적지 않는다: 결재자를 넣어 고치면 제출 카드가 된다
   };
