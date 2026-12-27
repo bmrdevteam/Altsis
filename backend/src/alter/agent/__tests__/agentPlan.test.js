@@ -195,6 +195,24 @@ describe("계획 단계(planTurn)", () => {
     expect(names).toContain("use_skill");
   });
 
+  test("발표·시트·홈페이지를 이름으로 부르면 계획이 웹 앱 도구를 골라도 그 스킬을 싣는다. 이름이 없으면 싣지 않는다", async () => {
+    const message = "식물의 광합성을 소개하는 홈페이지를 만들고, 내일 내 일정도 알려 줘";
+    const complete = async () => ({ text: JSON.stringify({ steps: [{ purpose: "내일 일정 보기", tool: "get_my_calendar", quote: "내일 내 일정도 알려 줘" }, { purpose: "홈페이지 만들기", tool: "make_web_app", quote: "홈페이지를 만들고" }], reads: [] }) });
+    const out = await planTurn({ prepared: prepared(message), complete });
+    expect(out.tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(["use_skill", "get_my_calendar"]));
+    expect(out.spareTools().map((tool) => tool.name)).toContain("write_post");
+    const plain = planGoTools({ baseDeps: {}, skillGate: undefined, names: ["make_web_app"], message: "구구단 게임 만들어 줘" }).map((tool) => tool.name);
+    expect(plain).not.toContain("use_skill");
+  });
+
+  test("초안 스킬은 저장이 아니다: 함께 부탁한 읽기가 저장 카드 뒤로 밀리지 않고 계획 카드도 묻지 않는다", () => {
+    const withSkill = [...tools, { name: "use_skill", readOnly: false, makes: "홈페이지" }];
+    const steps = [{ tool: "use_skill" }, { tool: "get_calendar" }];
+    expect(planNeedsCard({ steps, reads: [] }, withSkill)).toBe(false);
+    expect(planGoSplit(steps, withSkill)).toEqual({ now: steps, later: [] });
+    expect(planGoSplit([{ tool: "create_calendar_event" }, ...steps], withSkill).later.map((step) => step.tool)).toEqual(["use_skill", "get_calendar"]);
+  });
+
   test("계획이 일정 삭제만 골라도 「진행」 턴에 그 일정 id를 찾는 읽기 도구를 싣는다(#2424)", () => {
     const names = planGoTools({ baseDeps: {}, skillGate: undefined, names: ["delete_my_calendar_event"] }).map((tool) => tool.name);
     expect(names).toEqual(expect.arrayContaining(["delete_my_calendar_event", "get_my_calendar"]));

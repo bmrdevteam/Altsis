@@ -259,3 +259,37 @@ describe("늘 싣는 도구를 앞에 모은다(프롬프트 캐시)", () => {
     expect(board.slice(0, shared(board).length).every((tool) => tool.everyTurn)).toBe(true);
   });
 });
+
+describe("돌려보낸 도구 열기(redoWith)", () => {
+  const sender = { name: "make_web_app", label: "웹 앱", description: "앱", readOnly: true, parameters: { type: "object", properties: {} }, execute: async () => ({ summary: "use_skill로", error: "use_skill로", redo: true, redoWith: "use_skill" }) };
+  const skill = { name: "use_skill", label: "만들기", description: "초안", readOnly: true, parameters: { type: "object", properties: {} }, execute: async () => ({ summary: "만듦" }) };
+  const run = async (extra) => {
+    const offered = [];
+    let step = 0;
+    await runAlterAgent({
+      ctx: { academy: {}, user: { auth: "admin" }, registration: { role: "teacher" } },
+      input: { message: "안내 만들어 줘", now: new Date("2026-12-15T01:00:00Z") },
+      tools: [sender],
+      ...extra,
+      provider: {
+        async generate(turn) {
+          offered.push((turn.tools || []).map((tool) => tool.name));
+          step += 1;
+          return step === 1 ? { text: "", toolCalls: [{ name: "make_web_app", arguments: {} }], usage } : { text: "만들었습니다.", toolCalls: [], usage };
+        },
+      },
+    });
+    return offered;
+  };
+
+  test("정해 준 도구만 실은 계획 턴에서도, 도구가 가리킨 도구를 다음 호출부터 싣는다", async () => {
+    const offered = await run({ spareTools: () => [skill] });
+    expect(offered[0]).toEqual(["make_web_app"]);
+    expect(offered[1]).toEqual(["make_web_app", "use_skill"]);
+  });
+
+  test("여는 목록이 없거나 그 도구가 없으면 더하지 않는다(쓸 수 없는 도구는 열리지 않음)", async () => {
+    expect((await run({}))[1]).toEqual(["make_web_app"]);
+    expect((await run({ spareTools: () => [] }))[1]).toEqual(["make_web_app"]);
+  });
+});
