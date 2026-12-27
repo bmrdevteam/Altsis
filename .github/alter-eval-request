@@ -1,2 +1,2 @@
-/alter-eval set=newtools only=mt-find,mt-read,mt-missing
-# 없는 자료 찾기 고침 3 (2026-12-27T00:40:59Z)
+/alter-eval set=teacher only=tc-draft-turns,tc-test-partial
+# 문서 다시 쓰기 줄이기 a (2026-12-27T00:41:02Z)
