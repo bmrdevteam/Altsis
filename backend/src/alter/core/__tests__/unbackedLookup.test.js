@@ -189,3 +189,12 @@ test("Alter가 하지 않는 일을 거절한 답은 찾아보라고 되돌리�
   // 남의 일정은 그날 학교 일정을 바로 읽어 함께 답해야 하므로 그대로 되돌린다.
   expect(unbackedLookup({ ...turn, message: "교감 선생님 내일 일정 알려 줘" })).toHaveLength(1);
 });
+
+it("화면 값으로 다 답하고 끝에 확인할 수 없는 것을 붙인 답은 되돌리지 않는다(2026-12-27 sv-docs-student)", () => {
+  const byName = { has: (name) => name === "search_school_data", get: () => ({ readOnly: true }) };
+  const turn = { called: new Set(), byName, message: "지금 보고 있는 학생 이름과 글자 수 알려 줘", shown: true };
+  const answer = "학생은 가온이고 글자 수는 412자입니다. 공백을 넣은 수인지는 확인할 수 없습니다.";
+  expect(unbackedLookup({ ...turn, text: answer })).toEqual([]);
+  expect(unbackedLookup({ ...turn, text: answer, shown: false })).toHaveLength(1);
+  expect(unbackedLookup({ ...turn, text: "개발팀 보드 주소는 찾지 못했습니다." })).toHaveLength(1);
+});

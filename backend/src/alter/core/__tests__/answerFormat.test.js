@@ -81,3 +81,9 @@ test("줄 맨 앞의 날짜를 목록 번호로 보지 않는다(of-week-plan-re
   // 날짜가 아닌 번호 줄과 달력에 없는 수는 그대로 둔다.
   for (const same of ["1. 3학년 명단\n2. 4학년 명단", "13. 3.(가) 항", "1. 3. 준비물"]) expect(chatMarkdown(same)).toBe(same);
 });
+
+test("표 밖의 <br>은 줄바꿈으로, 표 안과 글자로 적은 것은 그대로(2026-12-27 tc-draft-result)", () => {
+  expect(chatMarkdown("비워 둔 칸입니다.<br>\n- 담당자<br/>- 장소")).toBe("비워 둔 칸입니다.\n\n- 담당자\n- 장소");
+  expect(chatMarkdown("| 가 | 나<br>다 |")).toBe("| 가 | 나<br>다 |");
+  expect(chatMarkdown("줄바꿈은 `<br>`로 적습니다.")).toBe("줄바꿈은 `<br>`로 적습니다.");
+});

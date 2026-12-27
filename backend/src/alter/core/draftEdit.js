@@ -47,16 +47,29 @@ export const titleFor = (content, prior) => {
 };
 
 /**
+ * 계획서를 「결과 보고서로 써 줘」라는 말에 새로 쓴 글이 앞 문서의 이름 「… 운영 계획」을 그대로 달고 왔으면 그 끝만 바꾼 이름. 아니면 "".
+ * 본문에 큰 제목이 없으면 아래 renamedFrom이 이름을 찾지 못한다(2026-12-27 fix3188b·teacher21 tc-draft-result).
+ */
+const INTO_REPORT = Object.freeze(["보고서로", "결과보고로"]);
+const PLAN_ENDS = Object.freeze(["운영 계획서", "운영 계획안", "운영 계획", "계획서", "계획안", "계획"]);
+const reportOf = (title, request) => {
+  const name = String(title).trim();
+  const end = INTO_REPORT.some((word) => String(request).replace(/\s+/g, "").includes(word)) && PLAN_ENDS.find((one) => name.endsWith(` ${one}`));
+  return end ? `${name.slice(0, -end.length)}결과 보고` : "";
+};
+
+/**
  * 앞 문서의 이름 그대로 왔는데(또는 이름 없이) 본문 첫 줄의 제목이 같은 일의 다른 문서 이름이면 그 제목. 아니면 "".
  * 「결과 보고서로 써 줘」에 본문은 「… 캠프 결과 보고」인데 카드 이름은 앞 문서의 「… 캠프 운영 계획」이었다(2026-12-27 fix3163b tc-draft-result).
  * 앞 문서에도 있던 제목이나 번호 붙은 항목 제목, 앞 문서 이름과 겹치는 낱말이 없는 제목은 항목 이름일 수 있어 쓰지 않는다.
  */
-export const renamedFrom = ({ title = "", content = "" } = {}, prior) => {
+export const renamedFrom = ({ title = "", content = "" } = {}, prior, request = "") => {
   if (!prior?.title || (title && squash(title) !== squash(prior.title))) return "";
+  const report = reportOf(prior.title, request);
   const first = String(content).trimStart().split("\n", 1)[0].match(/^#{1,2}[ \t]+(\D.*)$/)?.[1].replace(/[*_`]/g, "").trim();
-  if (!first || squash(first) === squash(prior.title) || squash(prior.content).includes(squash(first))) return "";
+  if (!first || squash(first) === squash(prior.title) || squash(prior.content).includes(squash(first))) return report;
   const known = wordsOf(prior.title);
-  return [...wordsOf(first)].some((word) => known.has(word)) ? first : "";
+  return [...wordsOf(first)].some((word) => known.has(word)) ? first : report;
 };
 
 /** 기록 줄에 문서 초안(일반·웹)이 들었는가. */

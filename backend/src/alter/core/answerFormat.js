@@ -50,6 +50,13 @@ const LEADING_DAY = /^((?:[-*•·]\s+)?(?:\*\*)?)(\d{1,2})\. (\d{1,2})\.(?=\s?\
 const spellLeadingDay = (line) =>
   line.replace(LEADING_DAY, (all, lead, month, day) => (month >= 1 && month <= 12 && day >= 1 && day <= 31 ? `${lead}${Number(month)}월 ${Number(day)}일` : all));
 
+/**
+ * 표 밖의 <br>은 줄바꿈이다. 화면의 마크다운은 꼬리표를 글자로 보인다(2026-12-27 tc-draft-result: 답 첫 줄 아래에 「<br>」).
+ * 표 줄과 글자로 적은 것(`<br>`)은 둔다: 표에서는 줄을 바꾸면 칸이 깨진다.
+ */
+const BREAK_TAG = /[ \t]*<br\s*\/?>[ \t]*/gi;
+const breakTags = (line) => (line.trimStart().startsWith("|") || line.includes("`") ? line : line.replace(BREAK_TAG, "\n"));
+
 /** 맨 앞(들여쓰기 없는) 목록 줄의 꼴. 목록 줄이 아니면 null. */
 const itemKind = (line) => (NUMBERED.test(line) ? "number" : BULLET.test(line) ? "bullet" : null);
 
@@ -143,7 +150,7 @@ export const chatMarkdown = (text) => {
   return parts
     .map((part, index) => {
       if (index % 2 === 1) return part;
-      const lines = fixCjkEmphasis(dropCardMarkup(part)).split("\n");
+      const lines = fixCjkEmphasis(dropCardMarkup(part)).split("\n").map(breakTags).join("\n").split("\n");
       return unifyLists(boldSectionHeads(lines.map(spellLeadingDay)).map((line) => bulletize(demote(line)))).join("\n");
     })
     .join("");
