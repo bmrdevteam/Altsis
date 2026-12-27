@@ -1,5 +1,6 @@
 /** 시트 초안의 지시문 */
 import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
+import { checkSection } from "../../kernel/checkSection.js";
 import { DOC_LOOKS, looksText } from "../../kernel/sampleLooks.js";
 import { FUNCTIONS } from "./formula.js";
 
@@ -50,8 +51,7 @@ ${guide}
 ${FUNCTIONS.join(" ")}
 다른 시트는 '시트 이름'!A1로 가리킵니다.
 ${styled ? wornText(styled) : ""}
-## 확인할 것
-check에는 선생님이 확인해야 할 것(빈 칸으로 둔 값, 서로 어긋나는 값)을 짧게 적으세요. 없으면 []입니다.
+${checkSection("선생님이 확인해야 할 것(빈 칸으로 둔 값, 서로 어긋나는 값)을", "칸 주소나 머리글로")}
 
 ## 지금 시트
 ${view}
