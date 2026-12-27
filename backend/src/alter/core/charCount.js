@@ -37,6 +37,20 @@ const countsOf = (block, spaces) => {
   return { right, wrong: breaks.flatMap((n) => [right + n, right + n + marks]).filter((n) => n !== right) };
 };
 
+const LINES_SHOWN = 6;
+/**
+ * 문서에 새로 넣은 글을 세어 알리는 한 줄. 제목·표·번호·꾸밈 부호·줄바꿈은 세지 않는다. 셀 글이 없으면 "".
+ * 덧붙인 세 줄을 세려고 모델이 코드를 따로 돌렸다(2026-12-27 fix3141a tc-doc-append: 셈 두 번에 그 턴 15.9 Alt).
+ * @param {string[]} added 새로 넣은 글들
+ */
+export const addedCountLine = (added) => {
+  const lines = blocksIn(added.map((text) => String(text || "").replace(/^\s*>\s?/gm, "")).join("\n\n")).flat();
+  if (!lines.length) return "";
+  const total = (spaces) => countsOf(lines, spaces).right;
+  const each = lines.length > 1 && lines.length <= LINES_SHOWN ? ` 줄마다 공백 포함 ${lines.map((line) => `${countsOf([line], true).right}자`).join(", ")}.` : "";
+  return `넣은 글의 글자 수(제목·표·번호·줄바꿈 빼고 셈): ${WITH_SPACE} ${total(true)}자, ${NO_SPACE} ${total(false)}자.${each} 다시 세지 말고 이 수를 답에 쓰세요. 부탁한 분량을 넘었으면 그 줄만 edit_document로 줄이세요.`;
+};
+
 /** 글에 목록(두 줄 이상)이 하나뿐이면 그 목록. 글자 수를 적은 목록은 뺀다. */
 const onlyList = (text) => {
   const lists = blocksIn(text).filter((block) => block.length > 1 && block.every((line) => MARKER.test(line)) && !block.some((line) => line.includes(WITH_SPACE) || line.includes(NO_SPACE)));
