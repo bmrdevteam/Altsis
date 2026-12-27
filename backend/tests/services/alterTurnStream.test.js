@@ -28,6 +28,7 @@ jest.mock("../../src/services/alterCarriedAttachments.js", () => ({
   readTextAttachments: async () => [],
   carriedFormDraft: async () => null,
   carriedWebApp: async () => null,
+  carriedDressed: async () => "",
   carriedOpenCard: async () => null,
 }));
 jest.mock("../../src/alter/policy/chipScope.js", () => ({ lockedChipRefusal: async () => null }));

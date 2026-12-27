@@ -9,7 +9,7 @@ import { maskSensitiveText } from "../core/safety.js";
 import { createTurnCost, withNestedCost } from "./turnCost.js";
 import { allowListedTool, directMessageUsable, driveUsable, guardToolExecute } from "../policy/skillGate.js";
 import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
-import { buildTurnTools, createWorkOpener, newTurnFacts } from "./turnTools.js";
+import { buildTurnTools, createWorkOpener, newTurnFacts, spareToolOpener } from "./turnTools.js";
 import { requiredReads } from "./requiredReads.js";
 import { preloadTurn } from "./preload.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
@@ -25,6 +25,7 @@ import { MAX_AGENT_TOOL_STEPS, MAX_FORMAT_RETRIES, runAgentLoop } from "../../se
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 import { toolLabelMap } from "./outputCheck.js";
 import { docNote } from "../core/docContracts.js";
+import { wearDesign } from "../tools/lib/openDesign.js";
 import { priorDocFromHistory } from "../core/draftEdit.js"; import { worksOnGiven } from "../core/givenMaterial.js";
 import { routeTurn, workDepsOf } from "../routing/routeTurn.js";
 import { studentTableFrom } from "../tools/lib/pastedTable.js";
@@ -114,6 +115,7 @@ export { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote };
  * @param {{ message?: string, history?: object[], pageNote?: string, pageData?: string, guidelines?: string, attachments?: object[], carriedAttachments?: object[], dispatchNote?: string }} params.input
  * @param {"chat"|"schedule"|"event"} [params.mode]
  * @param {object[]} [params.tools] caller-supplied tools. Unattended modes still drop writes.
+ * @param {() => object[]} [params.spareTools] tools를 준 턴에서, 도구가 돌려보낸 다른 도구를 여는 목록(계획 턴만)
  * @param {object} [params.provider]
  * @param {{ maxToolSteps?: number, maxFormatRetries?: number, maxTokens?: number, deadlineMs?: number }} [params.limits]
  * @param {(event: string, data: object) => void} [params.onEvent]
@@ -123,6 +125,7 @@ export const runAlterAgent = async ({
   input = {},
   mode = "chat",
   tools,
+  spareTools,
   provider = {},
   limits = {},
   onEvent,
@@ -214,7 +217,7 @@ export const runAlterAgent = async ({
   };
 
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등. 미리 읽기도 쓴다.
-  const turnFacts = newTurnFacts(runnable, opener && allowListedTool(opener, skillGate) ? { openWork: opener.openFamily, openTool: opener.openTool } : {});
+  const turnFacts = newTurnFacts(runnable, opener && allowListedTool(opener, skillGate) ? { openWork: opener.openFamily, openTool: opener.openTool } : typeof spareTools === "function" ? { openTool: spareToolOpener(runnable, spareTools) } : {});
   // 미리 읽기(agent/preload.js). 기억·날짜 행사·보낸 사람·진도·사진을 한꺼번에 읽는다.
   const preloaded = await stageTrace.run("preload", () =>
     preloadTurn({ ctx, input, student: Boolean(skillGate?.actor?.student), tools: runnable, toolCtx: { ...ctx, turnFacts, userMessage: String(input.message || "") } }) // 화면 데이터를 실으면 화면 읽기 도구를 뺀다
@@ -350,12 +353,11 @@ export const runAlterAgent = async ({
   const { text } = await runSteps([FINAL_TEXT_STEP], state, env, stageTrace);
   recordTrace({ stop: result.stop, tokens: reportedUsage, probe: probe.result(result) });
   return {
-    text,
+    ...wearDesign({ text, draft: result.draft }, { ctx: { ...ctx, priorDoc }, facts: turnFacts }), // 원래 문서의 디자인
     links: result.links || [],
     images: result.images || [],
     proposals: scheduleProposal ? [scheduleProposal] : [],
     scheduleProposal,
-    draft: result.draft || null,
     draftReview,
     confirmation: result.confirmation || null,
     ask: result.ask || null, outcome: result.outcome || null, // 턴 결과 상태(core/turnOutcome.js): 화면이 「아직 저장하지 않았어요」 줄을 그린다

@@ -56,7 +56,7 @@ export const outcomeCheckTurn = (outcome, answer, extra = "") => ({
   messages: [
     {
       role: "user",
-      content: ["[서버 기록]", `${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}${outcome.document ? `\n이번 턴에 다 쓴 문서(이미 사용자에게 보임): 「${outcome.document}」. 이 문서를 쓰거나 고쳤다는 말은 사실이다.` : ""}${outcome.after ? `\n카드 뒤에 이어 할 일: ${outcome.after.join(" / ")}` : ""}${extra ? `\n${extra}` : ""}`, "", "[답]", answer].join("\n"),
+      content: ["[서버 기록]", `${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}${outcome.document ? `\n이번 턴에 다 쓴 ${outcome.made}(이미 사용자에게 보임): 「${outcome.document}」. 이것을 만들거나 고쳤다는 말은 사실이다.` : ""}${outcome.after ? `\n카드 뒤에 이어 할 일: ${outcome.after.join(" / ")}` : ""}${extra ? `\n${extra}` : ""}`, "", "[답]", answer].join("\n"),
     },
   ],
 });
@@ -122,7 +122,8 @@ export const OUTCOME_STEP = {
     if (!result.text) return withLeftOut(result, env) && state;
     const text = dropCardTags(result.text);
     const firstTurn = !(env.input?.history || []).some((row) => row?.role === "assistant");
-    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, given: worksOnGiven(env.input), request: env.input?.message, priorDoc: priorDocFromHistory(env.input?.history, env.input?.message), firstTurn }) : { text };
+    // 서버가 지은 답(made)은 이미 사실이다. 대조에 맡기면 모델을 더 부르고, 맞는 말을 「확인 카드를 만들었습니다」로 뒤집었다(2026-12-27 시험 서버).
+    const checked = env.mode === "chat" && !result.made ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, given: worksOnGiven(env.input), request: env.input?.message, priorDoc: priorDocFromHistory(env.input?.history, env.input?.message), firstTurn }) : { text };
     result.text = checked.text;
     if (env.mode === "chat" && (outcome.state === "drafted" || outcome.document)) {
       const about = { request: env.input?.message, prior: priorVersion(env) };

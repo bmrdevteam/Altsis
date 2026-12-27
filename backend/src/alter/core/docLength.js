@@ -7,6 +7,8 @@ const COUNTED = /(?<![\d,.])(\d[\d,]*)(\s*)(\p{L})/gu;
 /** 문서 길이를 말한 수로 볼 만큼 가까운가. 멀면 한 문단이나 다른 글의 글자 수다. */
 const NEAR = 0.3;
 const MIN = 100;
+/** 꾸밈 부호를 뺀 수(shortenNote가 알려 준 수)를 어림해 말한 것으로 볼 차이. */
+const SAME = 0.02;
 
 /** 부탁한 분량에서 이만큼 벗어나면 다시 쓰게 한다. 「600자쯤」에 줄글 690자(전체 803자)를 써 놓고 답에서만 알렸다(2026-12-26 tc-lesson-levels). */
 const OVER = 1.1;
@@ -21,9 +23,15 @@ export const statedLength = ({ text, content, request = "", prior = "" }) => {
   if (real < MIN) return text;
   const others = new Set([...String(request).matchAll(COUNTED)].filter((m) => m[3] === CHARS).map((m) => plain(m[1])));
   if (prior) others.add(String(prior).length);
+  // 줄이는 턴에는 앞 문서를 꾸밈 부호 뺀 수로 알려 준다. 그 수로 말하면 카드와 같은 잣대(부호 넣은 수)로 바꾼다.
+  // 새 문서의 수로 잘못 바꿔 「732자에서 732자로 줄였다」가 되었다(2026-12-27 fix3150a tc-doc-keep-values).
+  const bared = [prior, prior && content].filter(Boolean).map((doc) => ({ bare: bareLength(doc), full: String(doc).length }));
   return String(text || "").replace(COUNTED, (all, said, gap, unit) => {
     const n = plain(said);
-    if (unit !== CHARS || n === real || others.has(n) || Math.abs(n - real) > real * NEAR) return all;
+    if (unit !== CHARS || n === real || others.has(n)) return all;
+    const same = bared.find(({ bare }) => bare >= MIN && Math.abs(n - bare) <= bare * SAME);
+    if (same) return `${same.full.toLocaleString("ko-KR")}${gap}${unit}`;
+    if (Math.abs(n - real) > real * NEAR) return all;
     return `${real.toLocaleString("ko-KR")}${gap}${unit}`;
   });
 };

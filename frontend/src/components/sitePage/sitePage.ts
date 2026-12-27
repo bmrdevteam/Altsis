@@ -19,6 +19,16 @@ const PURIFY = {
   FORBID_TAGS: ["base"],
 };
 
+/**
+ * 고치는 동안 그림은 짧은 주소(blob:, siteImages.ts)로 있는데 DOMPurify는 blob:를 지운다. 그림을 그리는 자리에서만 남긴다.
+ * 링크에 남기면 앱과 같은 출처의 문서가 열릴 수 있다. 훅은 만든 것에만 달려, 글을 거르는 DOMPurify는 그대로다.
+ */
+const PICTURE_SOURCE: Record<string, RegExp> = { IMG: /^src$/, IMAGE: /^(?:xlink:)?href$/ };
+const purifier = DOMPurify(window);
+purifier.addHook("uponSanitizeAttribute", (node, data) => {
+  if (data.attrValue.startsWith("blob:") && PICTURE_SOURCE[node.nodeName.toUpperCase()]?.test(data.attrName)) data.forceKeepAttr = true;
+});
+
 export const isSiteName = (name: string): boolean => /\.html?$/i.test(name);
 
 /** 저장하고 고칠 문서로: 뼈대가 없는 조각이면 우리 스타일을 입히고, 태그의 짝을 맞춘다. 스크립트는 그대로 둔다. */
@@ -28,7 +38,7 @@ export const tidySite = (html: string): string => {
 };
 
 /** 앱과 같은 출처에 그려도 되는 문서로. 스크립트는 빠지고, 요소에 달린 동작은 표시로 남는다(siteLive.ts). */
-export const cleanSite = (html: string): string => `<!DOCTYPE html>\n${DOMPurify.sanitize(holdLive(html), PURIFY)}`;
+export const cleanSite = (html: string): string => `<!DOCTYPE html>\n${purifier.sanitize(holdLive(html), PURIFY)}`;
 
 /** 밖에서 붙여 넣은 조각에서 넣어도 되는 것만. 문서 전체의 모양을 바꾸는 태그는 뺀다. */
 export const cleanPart = (html: string): string =>

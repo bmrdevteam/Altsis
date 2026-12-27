@@ -44,6 +44,7 @@ import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 import { sourceNote } from "../../skills/sourceDrafts.js";
+import { openDesignNote } from "../../tools/lib/openDesign.js";
 
 const isStudent = (t) => t.skillGate?.actor?.student === true;
 const hasTool = (t, name) => t.runnable.some((tool) => tool.name === name);
@@ -97,6 +98,7 @@ export const TURN_NOTES = [
     when: "문서를 쓰는 턴에서 사용자가 자신을 '나'로 적음",
     text: (t) => selfInDocNote(t.message, t.ctx.user, Boolean(t.turnDocNote), isStudent(t)),
   },
+  { id: "open-design", when: "꾸민 문서를 편집 화면에 열어 둠", applies: (t) => hasTool(t, "write_document"), text: (t) => openDesignNote(t.ctx) },
   { id: "edit", when: "앞서 만든 문서를 고쳐 달라는 말", text: (t) => editNote(t.message, t.priorDoc) },
   { id: "doc-file", when: "앞서 만든 문서를 PDF 같은 파일로 받을 수 있는지 물음", text: (t) => docFileNote(t.message, t.priorDoc) },
   // 교사가 학교 평가 항목 이름(수행평가·세특)으로 물으면 수업 평가를 가리킨다는 사실.
@@ -119,7 +121,7 @@ export const TURN_NOTES = [
   { id: "turn-gaps", when: "차례로 이어지는 시간표를 부탁함(#2947)", text: (t) => turnGapsNote(t.message) },
   { id: "school-year", when: "1~2월에 하는 일을 말함", text: (t) => schoolYearNote(t.message, t.now, t.timeZone) },
   { id: "score-scale", when: "수행·지필처럼 만점이 다른 점수를 함께 다룸", text: (t) => scoreScaleNote(t.message) },
-  { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message) },
+  { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message, Boolean(t.priorDoc)) },
   { id: "rubric", when: "채점 기준을 쓰거나 고치라고 함(#2981)", text: (t) => rubricNote(t.message) },
   {
     id: "note-actions",

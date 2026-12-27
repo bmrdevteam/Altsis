@@ -17,6 +17,7 @@ import { loadDocTemplate } from "../lib/docTemplate.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
+import { designFact, keepMarks, marksFirst } from "../lib/openDesign.js";
 import { changeLine, editCheck, isDocEdit, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
 import { lengthLine, lengthMiss, shortenMiss } from "../../core/docLength.js";
@@ -133,6 +134,9 @@ const editRecheck = (problems) =>
     "사용자가 부탁한 변화(말투·꼴·분량·뺄 것)이면 그대로 끝내세요. 부탁하지 않은 것이 바뀌었거나 빠졌으면 앞 문서에서 되살려 같은 제목으로 write_document를 한 번 더 부르세요.",
   ].join("\n");
 
+/** 「다음 할 일은 내용을 확인하고 받는 것입니다」처럼 카드와 앞말을 되풀이하며 끝나는 답이 많았다(2026-12-27, 측정 답 720개 가운데 229개가 「다음 할 일」류로 끝남). */
+const ANSWER_END = "답은 무엇을 담았는지와 비워 둔 값까지 말하고 끝내세요. 문서 확인·받기·빈칸 채우기는 「다음 할 일」로 다시 적지 않습니다. 놓치면 안 되는 날짜나 어긋난 값이 있을 때만 한 줄 덧붙이세요.";
+
 /** 제가 쓴 오타를 알고도 「고칠까요?」로 끝냈다(2026-12-26 teacher·문서 측정 세 번). 알았으면 고쳐서 낸다. */
 const OWN_SLIP = "방금 쓴 본문에 오타나 틀린 값이 있는 것을 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 지금 한 번 더 부르세요. 없으면 바로 답하세요.";
 
@@ -174,7 +178,8 @@ export default defineTool({
     const record = pageRecordFirst(ctx);
     if (record) return record;
     // 앞 턴 기록 머리 줄("[작성한 웹 문서「…」…]")을 흉내 낸 제목·본문은 그 줄을 떼고 받는다.
-    const unmarked = unmarkDoc({ title: rawArgs.title, content: rawArgs.content });
+    const { content: said, marked } = keepMarks(ctx, rawArgs.content); // 디자인 번호([[3]])는 떼어 두고 끝에서 입힌다
+    const unmarked = unmarkDoc({ title: rawArgs.title, content: said });
     const title = (unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
@@ -206,11 +211,12 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }
-    const again = intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || planDaysFirst(ctx, title, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
+    const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || planDaysFirst(ctx, title, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
-      const recheck = problems.length > 0 && !ctx.turnFacts?.editRetried;
+      // 전체를 줄여 달라는 턴에 빠진 항목은 부탁한 변화다. 되살려 다시 쓰라는 말은 부탁과 어긋난다(2026-12-27 fix3150: 받아들인 글을 세 번 모두 한 번 더 썼다). 단계 시간이 바뀐 것은 줄이는 말이어도 본다.
+      const recheck = problems.length > 0 && !ctx.turnFacts?.editRetried && !(asksShorter(request) && !changes.length);
       if (ctx.turnFacts) Object.assign(ctx.turnFacts, { docEdit: { changes, problems }, editRetried: true });
       edited = true;
       editNote = [
@@ -230,7 +236,7 @@ export default defineTool({
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${editNote ? ` ${editNote}` : ""}${weekendLine}${slip}`,
+      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine} ${ANSWER_END}${slip}`,
       display: readLine(`「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title, chars: content.length.toLocaleString("ko-KR") }),
       draft: { kind: "document", title, content, docType: "general", writeMode },
     };

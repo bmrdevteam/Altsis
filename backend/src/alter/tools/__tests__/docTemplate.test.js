@@ -2,6 +2,8 @@ import { docKindOf } from "../../core/docSkeletons.js";
 import { findVisibleTemplate, listTemplates } from "../../../services/templates.js";
 import { asksToWrite } from "../../routing/rules/intent.js";
 import { loadDocTemplate } from "../lib/docTemplate.js";
+import { designOf } from "../lib/openDesign.js";
+import { DESIGNED } from "../../../../tests/fixtures/designedDocument.js";
 
 jest.mock("../../../services/templates.js", () => ({ listTemplates: jest.fn(), findVisibleTemplate: jest.fn(), canUseTemplateKind: () => true }));
 jest.mock("../lib/templateDoc.js", () => ({ docOf: (template) => template.payload }));
@@ -50,6 +52,22 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
     expect(facts).toContain("우리 학교 템플릿");
     expect(facts).not.toContain("우리 학교 안건");
     expect(data).toContain("우리 학교 안건");
+  });
+
+  it("꾸민 학교 템플릿은 번호 붙은 글로 내고 디자인을 이번 턴에 적어 둔다", async () => {
+    listTemplates.mockResolvedValue([row("교무 회의록")]);
+    findVisibleTemplate.mockResolvedValue({ title: "교무 회의록", payload: { content: DESIGNED } });
+    const one = ctx();
+    const { facts, data } = await loadDocTemplate(one, "회의록으로 정리해 줘");
+    expect(facts).toContain("[[번호]]");
+    expect(data).toContain("[[3]]\n## 목표");
+    expect(data).not.toContain("#7a1f5c");
+    expect(one.turnFacts.templateDesign.blocks).toHaveLength(7);
+  });
+
+  it("꾸민 문서를 열어 두고 쓰는 턴은 그 문서가 틀이다", async () => {
+    listTemplates.mockResolvedValue([row("교무 회의록")]);
+    expect(await loadDocTemplate({ ...ctx(), docDesign: designOf(DESIGNED) }, "회의록으로 정리해 줘")).toBe("");
   });
 
   it("다른 학원이 나눈 「전체」 템플릿은 고르지 않는다", async () => {

@@ -58,6 +58,15 @@ test("담긴 그림은 고치는 동안 짧은 주소로 두고, 내보낼 때 �
   const { site } = setup(`<p><img src="${data}"></p>`);
   expect(site.text()).toMatch(/<img src="blob:site\/\d+">/);
   expect(site.full(site.text())).toContain(`<img src="${data}">`);
+  // 그릴 문서에도 남아야 사진이 보인다
+  expect(site.page()).toMatch(/<img [^>]*src="blob:site\/\d+"/);
+});
+
+test("짧은 주소는 그림에만 남고 링크에서는 빠진다", () => {
+  const { site } = setup(`<p><a href="blob:site/x">링크</a><svg><image href="blob:site/y"></image></svg></p>`);
+  const doc = new DOMParser().parseFromString(site.page(), "text/html");
+  expect(doc.querySelector("a")!.hasAttribute("href")).toBe(false);
+  expect(site.page()).toContain('href="blob:site/y"');
 });
 
 test("그릴 문서에는 번호와 막는 규칙이 붙고, 글에는 붙지 않는다", () => {

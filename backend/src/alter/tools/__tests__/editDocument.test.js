@@ -49,6 +49,15 @@ describe("edit_document", () => {
     const out = await editDocument.handler(ctx, { edits: [{ find: "500,000원", replace: "400,000원" }] });
     expect(out.draft.content).toContain("| 합계 | 400,000원 |");
   });
+  test("글자 수를 물은 턴이면 넣은 글을 세어 알린다(제목·번호·줄바꿈 빼고)", async () => {
+    const edit = { append: "## 학생 안내\n\n1. 근거를 먼저 말해요.\n2. 끝까지 들어요." };
+    const out = await editDocument.handler(ctxOf("안내 문구를 문서에 더하고 글자 수도 확인해 줘"), edit);
+    expect(out.summary).toContain("공백 포함 19자, 공백 제외 16자");
+    expect(out.summary).toContain("줄마다 공백 포함 11자, 8자");
+    const moved = await editDocument.handler(ctxOf("준비물에 물을 더하고 글자 수도 알려 줘"), { edits: [{ find: "- 필기구", replace: "- 필기구\n- 마실 물" }] });
+    expect(moved.summary).toContain("공백 포함 4자");
+    expect((await editDocument.handler(ctxOf("안내 문구를 문서에 더해 줘"), edit)).summary).not.toContain("공백 포함");
+  });
   test("앞 문서가 있는 채팅에만 실린다", () => {
     expect(editDocument.include({ mode: "chat", docOpen: true })).toBe(true);
     expect(editDocument.include({ mode: "chat" })).toBe(false);
