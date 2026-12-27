@@ -19,6 +19,23 @@ describe("edit_document", () => {
     expect(out.draft).toBeUndefined();
     expect(out.summary).toContain("지금 문서에 없음");
   });
+  test("하나만 어긋나면 맞은 묶음은 넣어 두고 어긋난 것만 다시 받는다", async () => {
+    const good = { find: "이동: 버스", replace: "이동: 기차" };
+    const first = { edits: [good, { find: "- 연필", replace: "- 연필과 지우개" }], append: "## 안내" };
+    const want = priorDoc.content.replace("버스", "기차").replace("- 필기구", "- 필기구와 물") + "\n\n## 안내";
+    for (const again of [[{ find: "- 필기구", replace: "- 필기구와 물" }], [good, { find: "- 필기구", replace: "- 필기구와 물" }]]) {
+      const ctx = ctxOf("이동과 준비물을 바꿔 줘");
+      const miss = await editDocument.handler(ctx, first);
+      expect(miss.draft).toBeUndefined();
+      expect(miss.summary).toContain("2번째 묶음(- 연필)");
+      expect(miss.summary).toContain("나머지는 이미 넣어 두었습니다");
+      expect((await editDocument.handler(ctx, { edits: again })).draft.content).toBe(want);
+    }
+  });
+  test("빈칸 수만 다르게 옮긴 곳은 찾아 바꾼다", async () => {
+    const out = await editDocument.handler(ctxOf("이동을 기차로 바꿔 줘"), { edits: [{ find: "  - 이동:  버스\n", replace: "  - 이동: 기차\n" }] });
+    expect(out.draft.content).toBe(priorDoc.content.replace("버스", "기차"));
+  });
   test("같은 턴에 한 번 더 고치면 방금 고친 본문에 이어서 고친다", async () => {
     const ctx = ctxOf("이동을 기차로 바꿔 줘");
     await editDocument.handler(ctx, { edits: [{ find: "이동: 버스", replace: "이동: 기차" }] });
