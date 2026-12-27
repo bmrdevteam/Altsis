@@ -28,3 +28,13 @@ test("다음 턴은 말이 가리킨 문서를 고친다", () => {
   expect(priorDocFromHistory(history, "가정통신문에 준비물 넣어 줘")).toEqual({ title: "체험 가정통신문", content: "체험 가정통신문 본문" });
   expect(priorDocFromHistory(history, "표를 줄여 줘").title).toBe("체험 회신서");
 });
+
+test("발표·시트·홈페이지도 앞의 것을 버리지 않는다. 종류가 다르면 제목이 같아도 다른 것이다", () => {
+  const deck = { kind: "deck", title: "물의 순환", pages: [] };
+  const sheet = { kind: "sheet", title: "물의 순환", ops: [] };
+  const all = [doc("안내문"), deck, sheet].reduce(withEarlier, null);
+  expect([all.kind, ...earlierDocs(all).map((one) => one.kind)]).toEqual(["sheet", "document", "deck"]);
+  expect(earlierDocs(withEarlier(deck, { ...deck, pages: [1] }))).toEqual([]); // 같은 발표를 고친 것
+  const touched = mapDocs(all, (one) => ({ ...one, fixed: true }));
+  expect(earlierDocs(touched).map((one) => Boolean(one.fixed))).toEqual([true, false]);
+});

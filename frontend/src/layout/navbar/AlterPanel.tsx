@@ -67,6 +67,7 @@ import {
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { alterErrorText } from "./alterUi/alterError";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
+import { draftParts } from "./alterUi/draftParts";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
 import { documentDraftBase, lastSyllabusItems, pastesDocument } from "./alterUi/documentDraftBase";
@@ -4714,20 +4715,21 @@ const AlterPanel = ({ onClose }: Props) => {
                 <><AlterAssistantBody content={msg.ask?.plan ? "" : withoutAskHistory(shownContent(msg))} actions={!msg.ask?.plan} /><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} button={msg.confirmation ? runButtonName(msg.confirmation) : ""} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
               ) : <div className={style.msgText}>{resumeLabelShown(askAnswerShown(shownContent(msg), messages[at - 1]?.ask))}</div>
             ) : null}
-            <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
+            {draftParts(msg).map((part) => <Fragment key={part.id}>
+            <DraftCardActionsContext.Provider value={draftCardFor(part)}>
               <SkillDraftResult
-                msgId={msg.id}
-                draft={msg.draft}
-                review={msg.review}
-                applied={appliedDraftIds.has(msg.id)}
+                msgId={part.id}
+                draft={part.draft}
+                review={part.review}
+                applied={appliedDraftIds.has(part.id)}
                 pageContext={pageContext}
                 onApply={applyDraft}
               />
             </DraftCardActionsContext.Provider>
-            {msg.role === "assistant" ? <AiTaskReviseButton draft={msg.draft} student={currentRegistration?.role === "student"} onPick={(mode) => { setAiTaskMode(mode); setComposerFocusNonce((n) => n + 1); }} /> : null}
+            {msg.role === "assistant" && part.id === msg.id ? <AiTaskReviseButton draft={msg.draft} student={currentRegistration?.role === "student"} onPick={(mode) => { setAiTaskMode(mode); setComposerFocusNonce((n) => n + 1); }} /> : null}
             {(() => {
-              const kind = msg.role === "assistant" ? draftDestinationKind(msg.draft) : null;
-              if (!kind || !msg.draft || appliedDraftIds.has(msg.id)) return null;
+              const kind = msg.role === "assistant" ? draftDestinationKind(part.draft) : null;
+              if (!kind || !part.draft || appliedDraftIds.has(part.id)) return null;
               if (canApplyHere(kind, pageContext)) return null;
               // 시·글처럼 대화에서 읽고 끝나는 결과물에는 "보드로 옮기기"를 붙이지 않는다. 보드에 올리겠다고 할 때만.
               if (kind === "document" && !wantsBoardPlacement(requestBefore(msg.id))) return null;
@@ -4736,11 +4738,12 @@ const AlterPanel = ({ onClose }: Props) => {
                   kind={kind}
                   request={requestBefore(msg.id)}
                   loadBoards={loadBoardsForDraft}
-                  disabled={pendingApply?.msgId === msg.id}
-                  onGo={(board) => goApplyDraft(msg, kind, board)}
+                  disabled={pendingApply?.msgId === part.id}
+                  onGo={(board) => goApplyDraft(part, kind, board)}
                 />
               );
             })()}
+            </Fragment>)}
             {msg.role === "assistant" && msg.ask ? (
               <AskCard
                 card={msg.ask}

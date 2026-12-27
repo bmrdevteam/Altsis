@@ -1,7 +1,7 @@
 import useSkill from "../../tools/defs/useSkill.tool.js";
 import { registerDispatchExecutor, resetDispatchState, missingContext } from "../dispatch.js";
 import { getCapability } from "../catalog.js";
-import { siteNotApp, sourceDraftDone, sourceDraftTurn, sourceNote } from "../sourceDrafts.js";
+import { ownShare, siteNotApp, sourceDraftDone, sourceDraftTurn, sourceNote } from "../sourceDrafts.js";
 import { actorFromAlterCtx } from "../../policy/skillGate.js";
 
 const SOURCES = [
@@ -112,5 +112,22 @@ describe("에이전트가 어느 화면에서든 발표를 만든다", () => {
     expect(ran).toBe(0);
     expect(out.draft).toBeUndefined();
     expect(out.summary).toContain("열려 있지 않아");
+  });
+});
+
+describe("한 말에 결과물이 둘", () => {
+  test("다른 결과물의 이름도 있으면 스킬에 제 몫만 만들라고 준다", () => {
+    const both = "물의 순환 발표를 만들고, 관찰 기록표도 시트로 만들어 줘";
+    expect(ownShare("sheet-draft", both)).toContain("지금 만들 것은 시트입니다. 이 말에 발표도");
+    expect(ownShare("deck-draft", both)).toContain("지금 만들 것은 발표입니다. 이 말에 시트도");
+    expect(ownShare("sheet-draft", "관찰 기록표를 시트로 만들어 줘")).toBe("");
+    expect(ownShare("form-draft", both)).toBe("");
+  });
+
+  test("쪽이 여럿인 시트는 쪽 제목을 담긴 것으로 준다", () => {
+    const page = (title) => ({ op: "page", page: { name: title, title, columns: [{ label: "모둠" }] } });
+    const note = (ops) => sourceDraftDone(sourceDraftTurn({ skillId: "sheet-draft" }, {}), { text: "만들었습니다.", draft: { ops } }).note;
+    expect(note([page("관찰 기록"), page("모둠 역할")])).toContain("담긴 것: 관찰 기록, 모둠 역할.");
+    expect(note([page("관찰 기록")])).toContain("담긴 것: 모둠.");
   });
 });

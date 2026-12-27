@@ -14,6 +14,8 @@
  * 저장됨(saved)은 카드를 누르는 쪽(확인 라우트)이 다시 읽어 정한다. 채팅 턴 안에서 쓰기는 늘 카드를 거친다.
  */
 
+import { earlierDocs } from "./draftBundle.js";
+
 /** 카드에 그대로 보여 「만들었다」는 말이 사실인 초안의 이름 */
 const SHOWN = Object.freeze({ document: "문서", deck: "발표", sheet: "시트", site: "홈페이지" });
 
@@ -32,8 +34,10 @@ export const turnOutcome = ({ after = [], steps = [], confirmation = null, ask =
     // 카드 내용(요약)도 싣는다: 답이 카드와 다른 값(카드는 비공개 초안인데 답은 공개)을 말하는지 대조한다(#1757 50R).
     const said = String(confirmation.summary || "").trim().slice(0, 400);
     const card = [String(confirmation.title || "").trim(), said].filter(Boolean).join(" — ");
-    const made = SHOWN[draft?.kind] || "";
-    const document = made ? String(draft.title || "").trim() : "";
+    // 한 턴에 여럿을 만들었으면 모두 적는다(core/draftBundle.js).
+    const shown = SHOWN[draft?.kind] ? [...earlierDocs(draft), draft].filter((one) => String(one?.title || "").trim()) : [];
+    const made = [...new Set(shown.map((one) => SHOWN[one.kind]).filter(Boolean))].join("·");
+    const document = shown.map((one) => String(one.title).trim()).join("」, 「");
     return { state: "pending", writes, ...(card ? { card } : {}), ...(document ? { document, made } : {}), ...(after.length ? { after } : {}) };
   }
   if (ask) return { state: "asked", writes };

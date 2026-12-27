@@ -14,7 +14,7 @@ import { namedOtherActivity } from "../lib/editableActivity.js";
 import { quoteWith } from "../../core/particle.js";
 import { makersLine } from "../../core/makers.js";
 import { USE_SKILL_IDS } from "../../skills/dispatchSkills.js";
-import { DRAFT_BASES, sourceDraftDone, sourceDraftTurn } from "../../skills/sourceDrafts.js";
+import { DRAFT_BASES, ownShare, sourceDraftDone, sourceDraftTurn } from "../../skills/sourceDrafts.js";
 
 /**
  * use_skill의 skillId는 고를 수 있는 id(USE_SKILL_IDS)만 받는다.
@@ -239,6 +239,8 @@ const useSkill = defineTool({
     // 채점 응답 고르기는 dispatch 문맥 단계가 한다(gradingTarget.js resolveGradingContext, 규칙 분기와 같은 길).
     const material = String(input.material || "").trim();
     if (material && !request.includes(material)) request = `${request}\n(넣을 내용: ${material})`;
+    const share = source ? ownShare(skillId, ctx.userMessage ?? ctx.message) : "";
+    if (share) request = `${request}\n${share}`;
     const result = await dispatchTurn({
       skillId,
       request,
