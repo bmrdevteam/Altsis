@@ -1,41 +1,18 @@
 /**
- * Live web search quota and usage log. The provider call stays in alter/providers.
- * Scripted results are not logged, so a demo key does not spend the daily limit.
+ * Live web search and its usage log. The provider call stays in alter/providers.
+ * 횟수 상한은 없다(2026-12-28 사용자 결정). 쓴 토큰이 사용 기록에 남아 Alt 한도(aiUsageQuota.js)로만 묶인다.
+ * Scripted results are not logged, so a demo key does not spend Alt.
  */
 
-import { WEB_SEARCH_DAILY_LIMIT } from "../alter/core/limits.js";
 import { runProviderWebSearch } from "../alter/providers/webSearch.js";
 import { WEB_SEARCH_FEATURE } from "../constants/aiUsageFeatures.js";
-import { getDayWindowUTC } from "./aiUsageQuota.js";
 import { logAIUsage } from "./aiUsage.js";
 
 export { WEB_SEARCH_FEATURE };
 
-export const countWebSearchesToday = async (academyId, userId, now = new Date()) => {
-  if (!academyId || !userId) return 0;
-  const { AIUsageLog } = await import("../models/index.js");
-  const { from, to } = getDayWindowUTC(now);
-  return AIUsageLog(academyId).countDocuments({
-    user: userId,
-    feature: WEB_SEARCH_FEATURE,
-    success: true,
-    createdAt: { $gte: from, $lt: to },
-  });
-};
-
-export const runAlterWebSearch = async ({ ctx = {}, query, limit, countToday } = {}) => {
+export const runAlterWebSearch = async ({ ctx = {}, query, limit } = {}) => {
   const user = ctx.user || {};
   const academyId = ctx.academyId;
-  const count =
-    typeof countToday === "function"
-      ? countToday
-      : () => countWebSearchesToday(academyId, user._id);
-  if (academyId && user._id) {
-    const used = Number(await count()) || 0;
-    if (used >= WEB_SEARCH_DAILY_LIMIT) {
-      return { ok: false, error: "LIMIT_REACHED", results: [] };
-    }
-  }
   const result = await runProviderWebSearch({
     provider: ctx.academy?.aiProvider,
     apiKey: ctx.academy?.aiApiKey,
