@@ -14,8 +14,9 @@ import {
   assertVisionIfNeeded, DOC_LOOKS, findLook, hasImageAttachments, IMAGE_HINT, mapProviderError, mergeContextSourceText, mergeTokenUsage,
   resolveSheetGuidelines, runEvaluationGeneration, SKILL_IDS,
 } from "../../kernel/index.js";
+import { plainChecks } from "../../kernel/checkSection.js";
 import { registerDraftSkill } from "../../registry.js";
-import { readSheetDraft, SHEET_LIMITS, SHEET_PLACES, unknownNumbers } from "./contract.js";
+import { readSheetDraft, SHEET_LIMITS, SHEET_NAMES, SHEET_PLACES, unknownNumbers } from "./contract.js";
 import { pagesPrompt } from "./pagePrompt.js";
 import { readSheetPages } from "./pages.js";
 import { repairPrompt, SHEET_SYSTEM, sheetPrompt } from "./prompts.js";
@@ -118,7 +119,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
       text: fresh ? `「${title}」 시트를 만들었습니다.` : "시트를 고쳤습니다.",
       draft: {
         kind: "sheet", place, ...(fresh && { fresh }), title, ...(dress && { dress }), ...(redress && { restyle: true }), ops: inPages ? draft.ops : inPlace(draft.ops, place, title),
-        checks: draft.checks,
+        checks: plainChecks(draft.checks, SHEET_NAMES, known),
         skipped: draft.problems,
         // 사진 안의 수는 읽을 수 없어 짚지 않는다.
         numbers: hasImageAttachments(context) ? [] : unknownNumbers(draft.ops, known),
