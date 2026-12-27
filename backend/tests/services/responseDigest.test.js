@@ -38,3 +38,12 @@ test("every word of the query must be there, in any order and case", () => {
   expect(queryWords("   ")).toEqual([]);
   expect(queryWords(undefined)).toEqual([]);
 });
+
+test("짝이 없는 기호가 이어진 긴 글도 길이만큼만 걸린다", () => {
+  const fields = [{ _id: "f1", type: "textarea", label: "내용" }];
+  for (const piece of ["<", "data:"]) {
+    const started = Date.now();
+    responseSearchText({ f1: piece.repeat(1_000_000 / piece.length) }, fields);
+    expect(Date.now() - started).toBeLessThan(3000);
+  }
+});

@@ -12,7 +12,7 @@ import {
   fillDocResponseSlotsInOrder,
   resolveDocResponseSlots,
 } from "./formResponseSlots.js";
-import { redactImages } from "./docResponseText.js";
+import { redactImages, withoutTableTags } from "./docResponseText.js";
 import { bodyText } from "./docForm/body.js";
 
 /** 이보다 긴 양식은 칸 맞추기를 하지 않는다(정규식 비용). */
@@ -66,15 +66,7 @@ const MD_RULE_LINE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
  * 편집기가 마크다운 표를 HTML로 다시 쓰거나(#2481) 속성·꾸밈을 바꿔도 같은 글이 되고, 빈 칸도 「|」 수로 남는다.
  */
 const alignText = (text) =>
-  String(text || "")
-    .replace(/<<KEEP_IMAGE_\d+>>/g, "")
-    .replace(/<img\b[^>]*>/gi, "[그림]")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "[그림]")
-    .replace(/<tr\b[^>]*>/gi, "\n| ")
-    .replace(/<\/p>\s*(?=<\/t[dh]>)/gi, "")
-    .replace(/<\/(td|th)>\s*/gi, " | ")
-    .replace(/<(br|\/p|\/tr|\/li|\/h[1-6]|\/div)\b[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+  withoutTableTags(String(text || "").replace(/<<KEEP_IMAGE_\d+>>/g, ""), "\n| ")
     .replace(/&(nbsp|lt|gt|quot|#39|amp);/g, (m) => ENTITIES[m])
     .split("\n")
     .map((line) => line.replace(/[ \t]+/g, " ").trim())
