@@ -117,6 +117,15 @@ describe("edit_web_app", () => {
     expect(out.draft.content).toContain("날마다 성경");
   });
 
+  test("카드를 낸 뒤 같은 턴에 더 고치면 방금 고친 앱에 이어서 넣는다", async () => {
+    const ctx = withApp(2);
+    const first = { find: "<button>홈</button>", replace: "<button>처음</button>" };
+    await editWebApp.handler(ctx, { edits: [first] });
+    const out = await editWebApp.handler(ctx, { edits: [first, { find: "<button>처음</button>", replace: "<button>처음</button><button>끝</button>" }] });
+    expect(out.draft.version).toBe(3);
+    expect(out.draft.content).toContain("<button>처음</button><button>끝</button>");
+  });
+
   test("고친 HTML 전체는 받지 않고(바꿀 곳만), 앱이 없으면 고칠 수 없다고 한다", async () => {
     const whole = await editWebApp.handler(withApp(), { html: APP.replace("홈", "처음") });
     expect(whole.redo).toBe(true);
