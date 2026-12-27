@@ -1,4 +1,4 @@
-import { clipShown, planMiss, planSystem, PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, planToolNames, withPlanUsage } from "../agentPlan.js";
+import { clipShown, OPEN_DOC_LINE, planMiss, planSystem, PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, planToolNames, withPlanUsage } from "../agentPlan.js";
 import { planTurn, wantsPlan } from "../../runners/chat/planTurn.js";
 import { assistantHistory } from "../../eval/live/historyLine.js";
 
@@ -155,6 +155,23 @@ describe("계획 단계(planTurn)", () => {
     expect(out.card.ask.options[0].label).toBe(PLAN_GO);
     expect(out.card.ask.options[0].ref).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(out.usage).toEqual({ totalTokens: 700 });
+  });
+
+  test("고치던 문서가 있으면 계획이 그 사실을 알고, 문서 고치기 도구로 바로 한다", async () => {
+    const doc = { role: "assistant", content: "계획안을 만들었습니다.\n\n[작성한 문서「현장학습 계획안」. 사용자 화면의 카드]\n# 현장학습 계획안\n- 일시: 1월 중순\n- 이동: 버스" };
+    const message = "날짜는 2027년 1월 14일 목요일로 잡아 주고 출발은 오전 8시 30분으로 해 줘";
+    const seen = [];
+    const complete = async (req) => {
+      seen.push(req.system);
+      return { text: JSON.stringify({ steps: [{ purpose: "날짜와 출발 시각 고치기", tool: "edit_document", quote: message.slice(0, 20) }], reads: [] }) };
+    };
+    const out = await planTurn({ prepared: prepared(message, [{ role: "user", content: "현장학습 계획안 써 줘" }, doc]), complete });
+    expect(out.card).toBeUndefined();
+    expect(out.tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(["edit_document", "write_document"]));
+    expect(seen[0]).toContain(OPEN_DOC_LINE);
+    await planTurn({ prepared: prepared(message), complete });
+    expect(seen[1]).not.toContain(OPEN_DOC_LINE);
+    expect(seen[1]).not.toContain("- edit_document");
   });
 
   test("「진행」 턴은 카드의 도구와 기본 도구만 싣고 처음 요청을 실행한다(쓸 수 없는 이름은 버림)", async () => {
