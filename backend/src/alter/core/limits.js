@@ -55,7 +55,6 @@ export const WEB_ANSWER_MAX = 2400;
  * 2로 줄여 보니(2026-12-26 web 5차) 비용은 17% 줄었지만 학교 조사에서 기숙사·수준별 수업·학교 공지가 빠져 3으로 둔다.
  */
 export const WEB_SEARCHES_PER_CALL = 3;
-export const WEB_SEARCH_DAILY_LIMIT = 50;
 /** One search should finish well under this. Empty incomplete calls must not pass. */
 export const WEB_SEARCH_TOKEN_BUDGET = 15000;
 export const WEB_SEARCH_MAX_OUTPUT = 8192;
