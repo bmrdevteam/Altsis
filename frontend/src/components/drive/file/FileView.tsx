@@ -10,7 +10,7 @@ const FileView = ({ mode, content }: { mode: TFileMode; content: TSourceContent 
   if (isSourceMode(mode)) {
     return (
       <div className={mode === "site" ? style.siteView : style.sourceView}>
-        <SourceView mode={mode} content={content} />
+        <SourceView mode={mode} content={content} fill />
       </div>
     );
   }
