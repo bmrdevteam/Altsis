@@ -31,7 +31,7 @@ import { buildTurnTools } from "./turnTools.js";
  * 계획 단계 도구 → 바깥 AI에 맡길 수 있는 결과물(alter/aiTask/contract.js AI_TASK_KINDS). 결과물 단계가 없는 계획(일정 넣기·글 올리기)은
  * 바깥 AI가 할 것이 없어 단추를 두지 않는다.
  */
-const AI_TASK_OF_TOOL = Object.freeze({ write_document: "document", make_web_app: "document", create_activity: "activity", generate_image: "image", web_search: "research" });
+const AI_TASK_OF_TOOL = Object.freeze({ write_document: "document", edit_document: "document", make_web_app: "document", create_activity: "activity", generate_image: "image", web_search: "research" });
 export const planAiTaskKind = (plan) => plan.steps.map((step) => AI_TASK_OF_TOOL[step.tool]).find(Boolean) || null;
 /** 계획과 상관없이 실행에 늘 싣는 도구: 되묻기와 화면 읽기. */
 export const PLAN_CORE_TOOLS = Object.freeze(["ask_user", "get_current_screen"]);
@@ -168,18 +168,25 @@ export const planNeedsCard = (plan, tools) => {
 };
 
 /**
+ * 이 대화에 고치던 문서가 있을 때 계획에 주는 사실. 계획은 사용자 말만 읽어 앞 문서를 모른다: 「날짜는 1월 14일로 잡고 출발은 8시 반」에
+ * 캘린더 일정 넣기를 더해 되물었다(2026-12-27 fix3135 세 번 가운데 두 번, 앞선 측정에서도 네 번).
+ */
+export const OPEN_DOC_LINE =
+  "이 대화에는 Alter가 방금 써 준 문서가 있습니다. 날짜·시각·장소·인원을 정하거나 항목을 바꾸고 빼라는 말은 그 문서를 고치라는 말입니다(edit_document 한 단계). 일정·알림·글·활동으로도 저장하라고 따로 말했을 때만 그 단계를 더하세요.";
+
+/**
  * 계획 호출 한 번. complete(req) → { text, usage }.
  * languageNote: 이번 턴의 언어 한 줄(영어 턴에만 있다, agent/turnLanguage.js). 한국어 턴의 계획 프롬프트는 그대로다.
  * @returns {Promise<{ plan: object|null, usage: object|null, error: string|null }>}
  */
-export const makePlan = async ({ message, history, pageContext, tools, complete, timeoutMs = PLAN_TIMEOUT_MS, languageNote = "" }) => {
+export const makePlan = async ({ message, history, pageContext, tools, complete, timeoutMs = PLAN_TIMEOUT_MS, languageNote = "", docOpen = false }) => {
   let timer;
   const timeout = new Promise((resolve) => {
     timer = setTimeout(() => resolve({ timedOut: true }), timeoutMs);
   });
   try {
     const out = await Promise.race([
-      complete({ system: `${planSystem(planCatalog(tools))}${languageNote ? `\n\n${languageNote}` : ""}`, messages: [{ role: "user", content: routerInput({ message, history, pageContext }) }] }),
+      complete({ system: [planSystem(planCatalog(tools)), docOpen ? OPEN_DOC_LINE : "", languageNote].filter(Boolean).join("\n\n"), messages: [{ role: "user", content: routerInput({ message, history, pageContext }) }] }),
       timeout,
     ]);
     if (out?.timedOut) return { plan: null, usage: null, error: "TIMEOUT" };
@@ -243,7 +250,7 @@ export const planGoSplit = (planned, tools) => {
   const rest = planned.slice(first + 1);
   // 글을 쓰는 단계는 저장을 기다리지 않는다: 카드 뒤로 미루자 모델은 이번 턴에 안건지를 만들고, 카드를 누르면 한 번 더 만들게 됐다
   // (2026-12-26 of-multi-save). 사이에 읽기가 있으면 저장 뒤의 값을 읽어 쓰는 글일 수 있어 그대로 둔다.
-  const drafts = (step) => step.tool === "write_document";
+  const drafts = (step) => ["write_document", "edit_document"].includes(step.tool);
   const read = rest.findIndex((step) => !drafts(step) && !writes.has(step.tool));
   const free = (step, i) => drafts(step) && (read < 0 || i < read);
   return { now: [...planned.slice(0, first + 1), ...rest.filter(free)], later: rest.filter((step, i) => !free(step, i)) };
