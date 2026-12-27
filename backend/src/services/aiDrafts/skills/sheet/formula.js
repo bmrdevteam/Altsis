@@ -70,3 +70,12 @@ export const formulaProblem = (formula, cell, shift = { rows: 0, columns: 0 }) =
   if (pointsAt(text, cell, shift)) return "수식이 자기 칸을 셈에 넣었습니다. 범위에서 그 칸을 빼세요.";
   return null;
 };
+
+/** 볼 칸이 모두 비면 #DIV/0!·#N/A·#NUM!이 되는 함수. 합계는 0이 나오고, 나눗셈은 다른 까닭의 오류를 가리므로 두지 않는다. */
+const FAILS_ON_BLANK = /(?<![\p{L}\p{N}_.])(?:AVERAGE|AVERAGEIFS?|MEDIAN|MODE|STDEV|VAR|LARGE|SMALL|PERCENTILE|QUARTILE|RANK)\s*\(/iu;
+
+/** 아직 적지 않은 칸을 셈하는 평균 따위를, 값이 들어올 때까지 빈 칸으로 보이게 감싼다. */
+export const quietOnBlank = (formula) => {
+  const text = ownPart(formula);
+  return FAILS_ON_BLANK.test(text) && !/ISERROR|IFERROR/i.test(text) ? `=IFERROR(${formula.slice(1)},"")` : formula;
+};

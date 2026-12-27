@@ -1,7 +1,7 @@
 import useSkill from "../../tools/defs/useSkill.tool.js";
 import { registerDispatchExecutor, resetDispatchState, missingContext } from "../dispatch.js";
 import { getCapability } from "../catalog.js";
-import { sourceDraftTurn } from "../sourceDrafts.js";
+import { siteNotApp, sourceDraftDone, sourceDraftTurn, sourceNote } from "../sourceDrafts.js";
 import { actorFromAlterCtx } from "../../policy/skillGate.js";
 
 const SOURCES = [
@@ -16,12 +16,13 @@ describe("발표·시트·홈페이지 초안의 바탕", () => {
     const turn = sourceDraftTurn({ skillId }, { pageType: "general" }, "앞 이야기");
     expect(turn.stop).toBeUndefined();
     expect(turn.page).toEqual({ pageType: "general" });
-    expect(turn.note).toContain("보드를 고르면");
+    expect(turn.open).toBe(false);
+    expect(sourceDraftDone(turn, { text: "만들었습니다.", draft: {} }).note).toContain("보드를 고르면");
   });
 
   test.each(SOURCES)("%s: 열린 것이 없는데 고치라면 새로 만들지 않고 까닭을 준다", (skillId, open, name) => {
     expect(sourceDraftTurn({ skillId, basis: "open" }, { pageType: "general" }).stop).toContain(`고칠 ${name} 화면이 열려 있지 않아`);
-    expect(sourceDraftTurn({ skillId, basis: "open" }, { [open]: true })).toEqual({ page: { [open]: true }, note: "" });
+    expect(sourceDraftTurn({ skillId, basis: "open" }, { [open]: true })).toMatchObject({ page: { [open]: true }, open: true });
   });
 
   test("양식 칸을 쓰는 중이면 그 칸의 초안은 스킬로 안내하고, 다른 종류는 새 글로 만든다", () => {
@@ -39,6 +40,38 @@ describe("발표·시트·홈페이지 초안의 바탕", () => {
 
   test("이 셋이 아닌 스킬에는 손대지 않는다", () => {
     expect(sourceDraftTurn({ skillId: "form-draft", basis: "open" }, {})).toBeNull();
+    expect(sourceDraftDone(null, { text: "양식", draft: {} }, { alone: true, language: "ko" })).toEqual({ note: "" });
+  });
+});
+
+describe("초안이 나온 뒤", () => {
+  const done = (skillId, draft, said, page = {}) => sourceDraftDone(sourceDraftTurn({ skillId }, page), { text: "만들었습니다.", draft }, said);
+
+  test("모델에는 초안에 실제로 담긴 것만 준다", () => {
+    expect(done("deck-draft", { pages: [{ title: "식물의 광합성" }, { title: "정리" }] }).note).toContain("1쪽 식물의 광합성, 2쪽 정리.");
+    expect(done("sheet-draft", { ops: [{ op: "sheet", name: "표" }, { op: "set", rows: [["모둠", "평균"], ["1모둠", null]] }] }).note).toContain("담긴 것: 모둠, 평균.");
+    expect(done("site-draft", { site: { blocks: [{ kind: "hero", title: "과학 축제" }, { kind: "steps" }] } }).note).toContain("담긴 것: 과학 축제.");
+  });
+
+  test("일이 이 초안뿐인 한국어 말이면 그대로 끝낼 답을 준다", () => {
+    expect(done("deck-draft", {}, { alone: true, language: "ko" }).closing).toBe("만들었습니다. 넣을 보드를 골라 주세요.");
+    expect(done("deck-draft", {}, { alone: true, language: "ko" }, { deckOpen: true })).toEqual({ note: "", closing: "만들었습니다." });
+    expect(done("deck-draft", {}, { alone: false, language: "ko" }).closing).toBeUndefined();
+    expect(done("deck-draft", {}, { alone: true, language: "en" }).closing).toBeUndefined();
+    expect(done("deck-draft", null, { alone: true, language: "ko" })).toEqual({ note: "" });
+  });
+});
+
+describe("이름으로 부른 결과물", () => {
+  test("그 결과물의 스킬을 턴 안내로 알린다", () => {
+    expect(sourceNote("식물의 광합성을 소개하는 홈페이지도 만들어 줘")).toContain("홈페이지=site-draft.");
+    expect(sourceNote("이 시트로 발표 만들어 줘")).toContain("발표=deck-draft, 시트=sheet-draft.");
+    expect(sourceNote("뱀 게임 만들어 줘")).toBe("");
+  });
+
+  test("홈페이지를 말했을 때만 웹 앱을 돌려보낼 말이 있다", () => {
+    expect(siteNotApp("축제 홈페이지 만들어 줘")).toContain("site-draft");
+    expect(siteNotApp("뱀 게임 만들어 줘")).toBe("");
   });
 });
 
@@ -60,9 +93,12 @@ describe("에이전트가 어느 화면에서든 발표를 만든다", () => {
       return { text: "「광합성」 발표 5쪽을 만들었습니다.", draft: { kind: "deck", title: "광합성", pages: [] } };
     });
     const out = await useSkill.handler(ctx, { skillId: "deck-draft", request: "광합성 발표 5쪽 만들어 줘", material: "" });
-    expect(seen).toHaveLength(1);
+    expect(seen[0].message).toBe("광합성 발표 5쪽 만들어 줘");
     expect(out.draft).toMatchObject({ kind: "deck", title: "광합성" });
-    expect(out.summary).toBe("「광합성」 발표 5쪽을 만들었습니다. 카드에서 보드를 고르면 그 보드의 새 글에 채워집니다. 저장은 사용자가 합니다.");
+    expect(out.summary).toMatch(/^「광합성」 발표 5쪽을 만들었습니다\. 카드에서 보드를 고르면/);
+    expect(out.closing).toBeUndefined();
+    const alone = await useSkill.handler(ctx, { skillId: "deck-draft", request: "광합성 발표 5쪽 만들어 줘", material: "", alone: true });
+    expect(alone.closing).toBe("「광합성」 발표 5쪽을 만들었습니다. 넣을 보드를 골라 주세요.");
   });
 
   test("열린 것이 없는데 고치라면 실행기를 부르지 않는다", async () => {

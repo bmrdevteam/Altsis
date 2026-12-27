@@ -43,6 +43,7 @@ import { asksToChange } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
+import { sourceNote } from "../../skills/sourceDrafts.js";
 
 const isStudent = (t) => t.skillGate?.actor?.student === true;
 const hasTool = (t, name) => t.runnable.some((tool) => tool.name === name);
@@ -74,6 +75,7 @@ export const TURN_NOTES = [
     applies: (t) => t.mode === "chat" && hasTool(t, "use_skill"),
     text: (t) => formResponseScreenNote(t.ctx.pageContext),
   },
+  { id: "source-draft", when: "발표·시트·홈페이지를 이름으로 말함", applies: (t) => t.mode === "chat" && !isStudent(t) && hasTool(t, "use_skill"), text: (t) => sourceNote(t.message) },
   // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안이 있다는 사실(#804).
   { id: "prior-form", when: "이 대화의 앞 양식 초안을 고치라는 말", text: (t) => priorFormNote(t.message, t.ctx.pageContext) },
   // 실린 쓰기 도구와 업무 스킬(skills/work)이 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).

@@ -4,7 +4,7 @@
  */
 import { NUMBER_MASK } from "../../../aiAlterPublic.js";
 import { cellAddress, columnName, rangeAddress, readCell, readColumn, readRange, sizeOf } from "./address.js";
-import { formulaProblem } from "./formula.js";
+import { formulaProblem, quietOnBlank } from "./formula.js";
 
 export const SHEET_PLACES = Object.freeze(["here", "new"]);
 export const SHEET_LIMITS = Object.freeze({ ops: 60, cells: 6000, text: 2000, title: 120, name: 31, checks: 6, insert: 200 });
@@ -122,6 +122,16 @@ const READERS = {
 const PLACING = new Set(["sheet", "insertRows", "deleteRows", "insertColumns", "deleteColumns", "sort", "dedupe"]);
 
 /**
+ * 적을 칸을 비워 둔 기록표의 평균은 처음부터 #DIV/0!로 보였다(2026-12-27 시험 서버). 빈 칸을 남긴 초안의 수식만 감싼다:
+ * 값이 다 있는 표에서는 오류가 고칠 것을 알려 주므로 그대로 둔다.
+ */
+const calmBlanks = (ops) => {
+  if (!ops.some(({ op, rows }) => op === "set" && rows.slice(1).some((row) => row.some((value) => value === null)))) return ops;
+  const calm = (value) => (isFormula(value) ? quietOnBlank(value) : value);
+  return ops.map((op) => (op.op === "set" ? { ...op, rows: op.rows.map((row) => row.map(calm)) } : op.op === "fill" ? { ...op, formula: calm(op.formula) } : op));
+};
+
+/**
  * AI 답 → 시트 초안
  * @returns {{ title: string, say: string, ops: object[], checks: string[], problems: string[], broken: boolean }}
  * problems: 고쳐 달라고 할 것. broken: 걸린 명령을 빼면 나머지의 자리가 어긋난다
@@ -133,7 +143,7 @@ export const readSheetDraft = (raw) => {
   return {
     title: line(raw?.title, SHEET_LIMITS.title),
     say: String(raw?.say ?? "").trim().slice(0, SHEET_LIMITS.text),
-    ops: read.filter(({ value }) => !value.problem).map(({ value }) => value),
+    ops: calmBlanks(read.filter(({ value }) => !value.problem).map(({ value }) => value)),
     checks: [...new Set(list(raw?.check).map((item) => line(item, 160)).filter(Boolean))].slice(0, SHEET_LIMITS.checks),
     problems: failed.map(({ op, value }) => `${op?.op ?? "op 없음"}: ${value.problem}`).slice(0, 8),
     broken: failed.some(({ op }) => PLACING.has(op?.op)),

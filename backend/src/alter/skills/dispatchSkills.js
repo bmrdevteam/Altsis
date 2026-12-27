@@ -145,7 +145,7 @@ export const DISPATCH_SKILLS = [
     id: "site-draft",
     covers: "홈페이지|누리집|웹\\s*사이트|페이지|메뉴|스타일|첫\\s*화면",
     title: "홈페이지",
-    description: "학교·학급·행사를 알리는 홈페이지를 새로 만들거나 열린 것을 고치는 초안. 눌러서 쓰는 앱·게임은 아님",
+    description: "소개·안내하는 홈페이지(주제 무관)를 새로 만들거나 열린 것을 고치는 초안. 눌러서 쓰는 앱·게임은 아님",
     screens: ["site"],
     applyOn: "site",
   }),

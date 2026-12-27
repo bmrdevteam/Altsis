@@ -5,10 +5,13 @@
 
 import { quoteWith } from "../core/particle.js";
 
+const names = (list) => (Array.isArray(list) ? list : []).map((one) => String(one?.title ?? "").replace(/\s+/g, " ").trim().slice(0, 40)).filter(Boolean).slice(0, 20);
+
+/** holds: 새 초안에 실제로 담긴 것의 이름(쪽 제목·머리 칸·구역 제목) */
 const SOURCES = Object.freeze({
-  "deck-draft": { open: "deckOpen", name: "발표" },
-  "sheet-draft": { open: "sheetOpen", name: "시트" },
-  "site-draft": { open: "siteOpen", name: "홈페이지" },
+  "deck-draft": { open: "deckOpen", name: "발표", holds: ({ pages }) => names(pages).map((name, at) => `${at + 1}쪽 ${name}`) },
+  "sheet-draft": { open: "sheetOpen", name: "시트", holds: ({ ops }) => names(ops?.find?.(({ op }) => op === "set")?.rows?.[0]?.map((title) => ({ title }))) },
+  "site-draft": { open: "siteOpen", name: "홈페이지", holds: ({ site }) => names(site?.blocks) },
 });
 
 /** 무엇으로 만드는가: 이번 말로 새로, 앞 대화의 내용으로 새로, 열린 것을 고침 */
@@ -23,10 +26,50 @@ const fieldText = (name) =>
   `지금 쓰는 양식 칸의 ${name} 초안은 에이전트가 만들지 않습니다. Alter의 스킬에서 ${quoteWith(name, "을/를")} 고른 뒤 다시 말해 달라고 답하세요.`;
 
 /**
+ * 이번 말이 이름으로 부른 결과물과 그 스킬(턴 안내, agent/turnNotes/notes.js). 저가 모델이 「홈페이지 만들어 줘」를 두 번 다
+ * 웹 앱 도구로 만들었다(2026-12-27 시험 서버): 웹 앱은 보드 글이 되지 않아 넣을 곳이 없다.
+ */
+export const sourceNote = (message) => {
+  const said = Object.entries(SOURCES).filter(([, { name }]) => String(message || "").includes(name));
+  if (!said.length) return "";
+  const pairs = said.map(([id, { name }]) => `${name}=${id}`).join(", ");
+  return `이번 말에 나온 결과물의 스킬(use_skill skillId): ${pairs}. 이것을 만들라는 말이면 다른 도구가 아니라 이 스킬로 만드세요. 다른 도구로 만든 것은 보드 글에 넣을 수 없습니다. 대본·원고처럼 글만 달라는 말이면 해당하지 않습니다.`;
+};
+
+/** 홈페이지라고 부른 것을 웹 앱 도구로 만들려 할 때 한 번 돌려보내는 말(tools/defs/makeWebApp.tool.js). 해당하지 않으면 "" */
+export const siteNotApp = (message) =>
+  String(message || "").includes(SOURCES["site-draft"].name)
+    ? "웹 앱을 만들지 않았습니다. 사용자는 홈페이지를 말했습니다. 소개·안내를 읽는 홈페이지면 use_skill skillId site-draft를 부르세요(보드 글로 저장됩니다). 눌러서 쓰는 앱·게임을 말한 것이 분명하면 같은 인자로 make_web_app을 다시 부르세요."
+    : "";
+
+/** 새 초안에 담긴 것과 답 쓰는 법. 초안 본문은 모델에 가지 않아, 담긴 것을 주지 않으면 짜임을 지어 답했다. */
+const madeNote = (source, draft) => {
+  const held = source.holds(draft);
+  return [
+    held.length ? `초안에 실제로 담긴 것: ${held.join(", ")}.` : "",
+    "카드에서 보드를 고르면 그 보드의 새 글에 채워지고, 저장은 사용자가 그 글에서 합니다.",
+    "내용은 카드에 보이니 답에 짜임을 다시 적지 말고, 만든 것과 보드를 고르라는 말만 한두 문장으로 쓰세요.",
+  ].filter(Boolean).join(" ");
+};
+
+/**
+ * 초안이 나온 뒤 use_skill 결과에 더할 것.
+ * @param {ReturnType<typeof sourceDraftTurn>} turn
+ * @param {{ text: string, draft?: object|null }} result
+ * @param {{ alone?: boolean, language?: string|null }} said alone: 이번 말의 일이 이 초안뿐(모델이 적음), language: 이번 말의 언어
+ * @returns {{ note: string, closing?: string }} closing: 모델을 다시 부르지 않고 턴을 끝낼 답(services/alterAgentProtocol.js)
+ */
+export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, language = null } = {}) => {
+  if (!turn?.source || !draft) return { note: "" };
+  const closing = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(" ") : "";
+  return { note: turn.open ? "" : ` ${madeNote(turn.source, draft)}`, ...(closing && { closing }) };
+};
+
+/**
  * @param {{ skillId?: string, basis?: string }} input use_skill 입력
  * @param {object} page 화면 문맥. sourceField는 쓰던 양식 칸의 스킬(화면의 useOpenSourceSkill.ts)
  * @param {string} heard 앞 대화
- * @returns {null | { stop: string } | { page: object, note: string }} 이 셋의 초안이 아니면 null. note는 결과 뒤에 붙일 사실
+ * @returns {null | { stop: string } | { page: object, source: object, open: boolean }} 이 셋의 초안이 아니면 null
  */
 export const sourceDraftTurn = ({ skillId, basis } = {}, page, heard = "") => {
   const source = SOURCES[skillId];
@@ -38,6 +81,7 @@ export const sourceDraftTurn = ({ skillId, basis } = {}, page, heard = "") => {
   const talk = basis === "talk" ? String(heard || "").trim().slice(-TALK_CHARS) : "";
   return {
     page: talk ? { ...here, sourceText: [here.sourceText, `[앞 대화]\n${talk}`].filter(Boolean).join("\n\n") } : here,
-    note: open ? "" : " 카드에서 보드를 고르면 그 보드의 새 글에 채워집니다. 저장은 사용자가 합니다.",
+    source,
+    open,
   };
 };
