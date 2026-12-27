@@ -5,6 +5,7 @@ jest.mock("../../src/services/aiProvider.js", () => require("../helpers/fakeProv
 jest.mock("../../src/services/aiUsage.js", () => ({ logAIUsage: jest.fn() }));
 
 import { executeDocumentDraftSkill } from "../../src/services/aiSkills.js";
+import { readDesign } from "../../src/services/docDesign/index.js";
 import { fakeProvider } from "../helpers/fakeProvider.js";
 import { academy } from "../fixtures/approvalForm.js";
 import { DESIGNED, HEADING, WRITTEN } from "../fixtures/designedDocument.js";
@@ -33,6 +34,26 @@ test("제목이 이미 새 주제여도 본문을 보고 새로 쓰라고 일러
   reply(WRITTEN);
   await run("환경 수업 계획안으로 만들어 주세요!", { currentTitle: "환경 수업 계획안" });
   expect(fakeProvider.userText()).toContain("제목이 이미 새 주제여도");
+});
+
+test("답이 지금 문서 그대로면 한 번 다시 쓰게 하고, 두 번의 사용량을 더한다", async () => {
+  const { outline } = readDesign(DESIGNED);
+  reply(outline.replace("- 관찰을 적는다", "- (선생님이 채움)")); // 값만 비운 것은 고친 것이 아니다
+  reply(WRITTEN);
+  const { draft, tokenUsage } = await run("환경 수업 계획안으로 만들어 주세요!", { currentTitle: "환경 수업 계획안" });
+  expect(fakeProvider.calls).toHaveLength(2);
+  expect(fakeProvider.userText(1)).toContain("바뀐 것이 없습니다");
+  expect(tokenUsage.totalTokens).toBe(4);
+  expect(draft.content).toContain("하천의 생물을 찾는다");
+  expect(draft.dressed).toContain(HEADING(3, "준비물"));
+});
+
+test("두 번째 답도 그대로면 더 묻지 않는다", async () => {
+  const { outline } = readDesign(DESIGNED);
+  reply(outline);
+  reply(outline);
+  await run("틀린 곳이 있으면 고쳐 줘");
+  expect(fakeProvider.calls).toHaveLength(2);
 });
 
 test("디자인을 빼 달라면 AI가 0번으로 답하고 글만 준다", async () => {
