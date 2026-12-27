@@ -92,7 +92,7 @@ export const resumeMessage = ({ request, plan, step }) => {
     ? `이 단계는 앞 카드와 따로 하는 새 쓰기입니다. 앞 단계에서 저장한 대상을 고치지 마세요.${prepared.length <= 1500 ? ` 첫 턴에 준비한 입력: ${prepared}` : ""}`
     : plan?.saved ? `앞 단계에서 저장한 대상: ${plan.saved.kind} id ${plan.saved.id}. 대상은 이 id로 정하고 제목으로 다시 찾지 마세요.` : "";
   return [
-    `[남은 단계 이어 하기 ${step.n}/${total}] 사용자가 앞 확인 카드를 눌렀습니다. 이번에는 이 단계 하나만 하세요: "${oneLine(step.quote, 80)}"(${step.tool}).`,
+    `[남은 단계 이어 하기 ${step.n}/${total}] 사용자가 앞 확인 카드를 눌렀습니다. 이번에는 이 단계 하나만 하세요: "${oneLine(step.quote, 80)}"(${step.tool}).${step.purpose && step.purpose !== step.quote ? ` 이 말 가운데 이번에 할 일: 「${oneLine(step.purpose, 80)}」.` : ""}`,
     target,
     // 한 단계 말에 일이 여럿이면(「댓글 A와 B를 순서대로 달고 공개로」, quote 80자 안) 댓글 하나만 하고 끝내 나머지가 빠졌다(#1494). 모두 한 카드에 담게 한다.
     step.kind === "write"

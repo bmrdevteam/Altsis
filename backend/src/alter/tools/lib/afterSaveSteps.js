@@ -243,14 +243,17 @@ export const attachNextSteps = async (ctx, findTool) => {
   return `${await attachSteps(ctx, findTool)}${now}`;
 };
 
+/** 계획 카드에서 확인받은 목적이 따로 적힌 단계(agent/agentPlan.js planStepsAfterCard). 모델이 적은 남은 일은 목적이 곧 quote다. */
+const confirmedAim = (step) => step.purpose !== step.quote;
+
 const attachSteps = async (ctx, findTool) => {
   const turn = ctx?.writeTurn;
-  const steps = (ctx?.nextSteps || []).filter((step) => !ownRequest(step, ctx));
+  const steps = (ctx?.nextSteps || []).filter((step) => confirmedAim(step) || !ownRequest(step, ctx));
   if (!steps.length || !turn?.issued || !turn.cardId || turn.planRef || (turn.plan && !turn.separate)) return "";
   // findTool은 쓰기 도구만 안다. 다시 읽기 단계의 읽기 도구는 등록부에서 찾는다(도구 정의가 다 읽힌 뒤라 순환 없음).
   const { getTool } = await import("../registry.js");
   const lookup = (name) => findTool(name) || getTool(name);
-  if (steps.some((step) => kindWith(ctx, lookup)(step.tool) === "write" && wholeAsk(step, ctx)) && uncoveredNames(ctx).length) return wholeAskNote(ctx);
+  if (steps.some((step) => kindWith(ctx, lookup)(step.tool) === "write" && !confirmedAim(step) && wholeAsk(step, ctx)) && uncoveredNames(ctx).length) return wholeAskNote(ctx);
   const earlier = turn.separate ? stepsOf(turn.plan) : [];
   const built = buildPlan({ steps: [...earlier, ...steps], own: ownWords(ctx), toolKind: kindWith(ctx, lookup), isShow: showsOnly, fits: quoteCarries });
   // 붙이지 못했거나 건너뛴 단계가 있으면 카드에 없는 따옴표 일을 적어 둔다. 모델이 알리지 않아도 답 끝에 밝힌다(agent/leftSteps.js, #1833:
