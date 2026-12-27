@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 교사 업무 다시 (2026-12-27T20:39:48Z)
+/alter-eval set=teacher only=tc-doc-merge,tw-accident,tw-rejected
+# 작성일·기간 a (2026-12-27T21:21:15Z)
