@@ -17,6 +17,7 @@ import { DeckDesk } from "./desk";
 import type { TDeckDraft, TDraftPictures } from "./draft/types";
 import { findNode, type TAlign } from "./pick";
 import { DECK_WIDTH, type TClip } from "./session";
+import type { TDress } from "./wear/types";
 
 export type TBox = { x: number; y: number; w: number; h: number; rotationDeg: number };
 type TWhere = "front" | "back" | "forward" | "backward";
@@ -317,6 +318,16 @@ export class DeckController extends DeckDesk {
     const { page: _page, ...done } = placed;
     return { ...done, undo };
   }
+
+  /* ── 스타일 ── */
+
+  worn() {
+    this.settle();
+    return this.deck.worn();
+  }
+  wear = (pages: readonly TDress[], trying = false) => this.deck.wear(pages, trying);
+  takeOff = () => this.deck.takeOff();
+  fitted = (pages: readonly TDress[]) => this.deck.fitted(pages);
 
   undo() {
     this.settle();

@@ -49,7 +49,7 @@ export class DeckDesk {
       canRedo: false,
     };
     this.stop = deck.subscribe(() => {
-      this.onEdit();
+      if (!deck.isTrying()) this.onEdit();
       this.set({});
     });
   }

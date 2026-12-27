@@ -9,7 +9,7 @@ import type { TDeckDraft, TDraftLook, TDraftPage, TDraftPictures } from "./types
 export type TBundle = NonNullable<ReturnType<typeof copySlide>>;
 type TBuilt = { bundle: TBundle; slide: RenderSlide };
 
-const specOf = (raw: unknown): PageSpec | null => {
+export const specOf = (raw: unknown): PageSpec | null => {
   const parsed = parsePageSpecObject(raw, PAGE.width, PAGE.height, { localImages: true });
   return parsed.ok ? parsed.spec : null;
 };

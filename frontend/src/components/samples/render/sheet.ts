@@ -80,14 +80,40 @@ const titleOf = (look: TLook): TTitle => {
   }
 };
 
+/** 요약 칸 사이의 흰 틈 */
+const sideGap = ({ paper }: TLook) => ({ l: { s: THICK, cl: rgb(paper) }, r: { s: THICK, cl: rgb(paper) } });
+const titleStyle = (look: TLook): TBookStyle => ({ fs: 20, bl: look.frame === "air" ? 0 : 1, vt: 2, ...titleOf(look).title });
+const subStyle = (look: TLook): TBookStyle => ({ fs: 10, vt: 2, ...titleOf(look).sub });
+
+/** 스타일이 칸의 구실마다 정한 모양. 갈아입힐 때(sheetDress.ts) 이것으로 칸을 알아본다. */
+export const sheetRoles = (look: TLook) => {
+  const { head, first, body, total, label, value } = paintOf(look);
+  return {
+    title: titleStyle(look),
+    sub: subStyle(look),
+    label: { ...label, bd: sideGap(look) },
+    value: { ...value, bd: sideGap(look) },
+    head,
+    first,
+    even: body(0),
+    odd: body(1),
+    total,
+  };
+};
+/** 제목 위의 띠. 띠가 있는 스타일이면 색들 */
+export const stripeOf = (look: TLook) => titleOf(look).stripe;
+export const topHeight = (look: TLook) => (stripeOf(look) ? 10 : 14);
+/** 띠에서 그 열의 색. 색이 모자란 왼쪽은 첫 색으로 잇는다 */
+export const stripeColor = (stripe: readonly string[], column: number, right: number) => stripe[Math.max(0, column - right + stripe.length - 1)];
+
 const drawPage = (page: TSheetPage, look: TLook, id: string): TBookSheet => {
   const { columns, figures = [], rows, total } = page;
   const place = placeOf(page);
   const paint = paintOf(look);
-  const { title, sub, stripe } = titleOf(look);
+  const stripe = stripeOf(look);
   const cells: TBookSheet["cellData"] = {};
   const mergeData: TBookRange[] = [];
-  const rowData: TBookSheet["rowData"] = { 0: { h: stripe ? 10 : 14 }, 1: { h: 46 }, 2: { h: 26 }, 3: { h: 14 } };
+  const rowData: TBookSheet["rowData"] = { 0: { h: topHeight(look) }, 1: { h: 46 }, 2: { h: 26 }, 3: { h: 14 } };
   const put = (row: number, column: number, cell: TBookCell) => ((cells[row] ??= {})[column] = cell);
   const right = LEFT + columns.length - 1;
   /** from 열에서 to 열까지 한 칸으로 */
@@ -96,9 +122,9 @@ const drawPage = (page: TSheetPage, look: TLook, id: string): TBookSheet => {
     if (to > from) mergeData.push({ startRow: row, endRow: row, startColumn: from, endColumn: to });
   };
 
-  if (stripe) for (let c = LEFT; c <= right; c += 1) put(0, c, { s: { bg: rgb(stripe[Math.max(0, c - right + stripe.length - 1)]) } });
-  wide(1, LEFT, right, cellOf(` ${page.title}`, { fs: 20, bl: look.frame === "air" ? 0 : 1, vt: 2, ...title }, 1, place));
-  wide(2, LEFT, right, cellOf(`  ${page.sub}`, { fs: 10, vt: 2, ...sub }, 2, place));
+  if (stripe) for (let c = LEFT; c <= right; c += 1) put(0, c, { s: { bg: rgb(stripeColor(stripe, c, right)) } });
+  wide(1, LEFT, right, cellOf(` ${page.title}`, titleStyle(look), 1, place));
+  wide(2, LEFT, right, cellOf(`  ${page.sub}`, subStyle(look), 2, place));
 
   if (figures.length) {
     Object.assign(rowData, { 4: { h: 24 }, 5: { h: 38 }, 6: { h: 14 } });
@@ -106,9 +132,9 @@ const drawPage = (page: TSheetPage, look: TLook, id: string): TBookSheet => {
       const from = LEFT + Math.round((i * columns.length) / figures.length);
       const to = LEFT + Math.round(((i + 1) * columns.length) / figures.length) - 1;
       // 칸 사이에 흰 틈을 둔다
-      const gap = { l: { s: THICK, cl: rgb(look.paper) }, r: { s: THICK, cl: rgb(look.paper) } };
-      wide(4, from, to, cellOf(label, { ...paint.label, bd: gap }, 4, place));
-      wide(5, from, to, cellOf(value, { ...dressed(paint.value, kind), ht: 2, bd: gap }, 5, place));
+      const bd = sideGap(look);
+      wide(4, from, to, cellOf(label, { ...paint.label, bd }, 4, place));
+      wide(5, from, to, cellOf(value, { ...dressed(paint.value, kind), ht: 2, bd }, 5, place));
     });
   }
 
