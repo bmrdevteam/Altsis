@@ -172,6 +172,29 @@ describe("Alter가 바꾼 문서 검토", () => {
     expect(marked()).toEqual([]);
   });
 
+  // 본문과 함께 바꾼 제목은 편집기 밖에 있다. 모두 되돌렸을 때만 돌려놓을 수 있게 알린다.
+  test("모두 되돌리면 한 번 알리고, 확인하면 알리지 않는다", () => {
+    const onReverted = jest.fn();
+    const rewrite = () => {
+      announceExternalEdit("Alter", onReverted);
+      injectFromOutside(editor, "# 새 안내\n\n첫 문단\n\n둘째 문단\n\n새 끝");
+    };
+    editor = open(BEFORE);
+    rewrite();
+    editor.commands.revertExternalEditAt(0);
+    expect(onReverted).not.toHaveBeenCalled();
+    editor.commands.revertExternalEditAt(0);
+    expect(onReverted).toHaveBeenCalledTimes(1);
+
+    rewrite();
+    editor.commands.revertExternalEdit();
+    expect(onReverted).toHaveBeenCalledTimes(2);
+
+    rewrite();
+    editor.commands.acceptExternalEdit();
+    expect(onReverted).toHaveBeenCalledTimes(2);
+  });
+
   test("표·수식·정렬이 있는 문서도 되돌리면 저장 문자열이 같다", () => {
     const rich =
       "| 때 | 일 |\n| --- | --- |\n| 12시 | **점심** |\n\n값은 $x^2$ 입니다\n\n- [ ] 할 일\n- [x] 한 일";
