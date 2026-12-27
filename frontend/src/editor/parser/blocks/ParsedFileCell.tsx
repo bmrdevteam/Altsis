@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 // 보드 양식의 첨부 카드·미리보기 창을 그대로 재사용한다
 import DriveAttach from "components/drive/attach/DriveAttach";
-import { fileTypeOf } from "components/drive/attach/attachFiles";
+import { isPictureName } from "components/drive/attach/attachFiles";
 import FileAttachCard from "pages/boards/altBoard/FileAttachCard";
 import FilePreviewModal from "pages/boards/altBoard/FilePreviewModal";
 import {
@@ -241,9 +241,9 @@ const ParsedFileCell = ({
           </div>
           {!uploading && (
             <DriveAttach
-              className={style.fromDrive}
+             
               max={max - items.length}
-              accepts={(name) => accept !== "image" || fileTypeOf(name).startsWith("image/")}
+              accepts={(name) => accept !== "image" || isPictureName(name)}
               onFiles={uploadFiles}
             />
           )}

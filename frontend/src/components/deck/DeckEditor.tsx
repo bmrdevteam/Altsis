@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
+import usePickPicture from "components/drive/attach/usePickPicture";
 import { usePicturesEnabled } from "hooks/usePictureAPI";
 import LookButton from "components/samples/LookButton";
 import LookFrame from "components/samples/LookFrame";
@@ -105,7 +106,6 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   };
   const [controller] = useState<DeckController>(() => new engine.DeckController(deck, () => markEdited()));
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
-  const picture = useRef<HTMLInputElement>(null);
   const [stage, size, stageBox] = useSize<HTMLDivElement>();
   useEffect(() => (stageBox ? fingerMouse(stageBox) : undefined), [stageBox]);
   const [showing, setShowing] = useState(false);
@@ -157,11 +157,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
       alert(t("site.imageFailed"));
     }
   };
-  const choosePicture = (event: ChangeEvent<HTMLInputElement>) => {
-    const image = event.target.files?.[0];
-    event.target.value = "";
-    if (image) void addPicture(image);
-  };
+  const picture = usePickPicture(addPicture);
 
   const slide = state.slides[state.page];
   const padding = size.width < NARROW ? NARROW_PADDING : STAGE_PADDING;
@@ -173,7 +169,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
         <DeckTools
           state={state}
           deck={controller}
-          onImage={() => picture.current?.click()}
+          onImage={picture.pick}
           onFindImage={canSearch ? () => setSearching(true) : undefined}
           onShow={() => {
             controller.settle();
@@ -211,7 +207,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
           </div>
         </div>
       </LookFrame>
-      <input ref={picture} type="file" accept="image/*" hidden onChange={choosePicture} />
+      {picture.layer}
       {searching && <DeckPictureSearch onPick={addPicture} onClose={() => setSearching(false)} />}
       {showing && (
         <DeckShow

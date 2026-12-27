@@ -26,6 +26,14 @@ const TYPES: Record<string, string> = {
 export const fileTypeOf = (name: string): string =>
   TYPES[/\.([^.]+)$/.exec(name)?.[1].toLowerCase() ?? ""] ?? "application/octet-stream";
 
+/** 그림만 받는 칸에서 고를 수 있는 이름인가 */
+export const isPictureName = (name: string): boolean => fileTypeOf(name).startsWith("image/");
+/** 파일 칸의 accept(".pdf,.docx")에 적힌 확장자만 고르게 한다. 형식 이름(text/plain)은 건너뛴다. */
+export const namesOf = (accept: string) => {
+  const endings = accept.split(",").filter((one) => one.startsWith("."));
+  return (name: string): boolean => endings.some((ending) => name.toLowerCase().endsWith(ending));
+};
+
 /** 붙이려고 고른 것 하나. id는 자료의 id이거나 받은 파일의 id다. */
 export type TAttachPick = { id: string; name: string; size?: number; read: () => Promise<ArrayBuffer> };
 

@@ -68,6 +68,12 @@ it("받지 않는 형식과 20MB가 넘는 파일, 정한 수를 넘는 것은 �
   expect(api.RContent.mock.calls).toEqual([["2"]]);
 });
 
+it("보드 화면에서 열면 그 보드의 자료를 먼저 보인다", async () => {
+  await open({ boardId: "b1" });
+  expect(screen.getByRole("button", { name: "동아리" }).getAttribute("aria-pressed")).toBe("true");
+  expect(api.RItems).toHaveBeenCalledWith(expect.objectContaining({ space: "b1" }));
+});
+
 it("받은 파일에서도 고른다", async () => {
   await open({ boardId: "b1" });
   await click("받은 파일");

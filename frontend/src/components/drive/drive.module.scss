@@ -1100,6 +1100,23 @@ p.error {
   overflow: auto;
 }
 
+.sources {
+  display: grid;
+  gap: 10px;
+
+  button {
+    align-items: center;
+    background: none;
+    font: inherit;
+    text-align: left;
+  }
+
+  svg {
+    flex-shrink: 0;
+    fill: currentColor;
+  }
+}
+
 .choice {
   display: flex;
   gap: 12px;
@@ -1475,7 +1492,7 @@ p.error {
   }
 
   // 휴대폰에서는 고르기 시작한 뒤에만(메뉴의 「선택」) 네모 칸을 보인다.
-  .item:not(.itemSelecting) .itemCheck {
+  .item:not(.itemSelecting) > .itemCheck {
     display: none;
   }
 

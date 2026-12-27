@@ -1,7 +1,8 @@
-import { ChangeEvent, forwardRef, lazy, Suspense, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SITE_SANDBOX } from "components/markdown/canvas/sandboxCsp";
 import Svg from "assets/svg/Svg";
+import usePickPicture from "components/drive/attach/usePickPicture";
 import LinkInsertDialog from "components/markdown/LinkInsertDialog";
 import SiteButton, { keepSelection } from "./SiteButton";
 import { mountSite, TSiteEngine } from "./siteEngine";
@@ -44,7 +45,6 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
   const { t } = useTranslation("editor");
   const { t: nameOf } = useTranslation("boards");
   const frame = useRef<HTMLIFrameElement>(null);
-  const file = useRef<HTMLInputElement>(null);
   const engine = useRef<TSiteEngine | null>(null);
   const [site, setSite] = useState(() => openSource(html));
   /** iframe에 그린 문서. 고칠 때마다 바꾸지 않고, 처음과 스타일이 달라졌을 때만 새로 연다. */
@@ -161,11 +161,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     engine.current?.settle();
     setRunning(running === null ? now() : null);
   };
-  const chooseImage = (event: ChangeEvent<HTMLInputElement>) => {
-    const image = event.target.files?.[0];
-    event.target.value = "";
-    if (image) void addImage(image);
-  };
+  const picture = usePickPicture(addImage);
   const insert = (kind: string) => {
     if (SITE_BLOCKS.includes(kind as TSiteBlock)) engine.current?.addSection(siteBlock(kind as TSiteBlock, siteWords()));
     else engine.current?.add(siteElement(kind as TSiteElement, siteWords()), kind === "heading" || kind === "paragraph");
@@ -204,7 +200,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
                 ))}
               </optgroup>
             </select>
-            <SiteButton label={t("site.image")} icon="image" onClick={() => file.current?.click()} />
+            <SiteButton label={t("site.image")} icon="image" onClick={picture.pick} />
             <span className={style.colors} onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setColoring(false)}>
               <button
                 type="button"
@@ -261,7 +257,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
           </span>
         )}
         <SiteButton label={t("site.code")} icon="code" on={code !== null} off={running !== null} onClick={toggleCode} />
-        <input ref={file} type="file" accept="image/*" hidden onChange={chooseImage} />
+        {picture.layer}
       </div>
       {running !== null && (
         <div className={style.stage} data-phone={phone || undefined}>
@@ -277,7 +273,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
                 state={state!}
                 engine={current}
                 onLink={() => setLinking(true)}
-                onImage={() => file.current?.click()}
+                onImage={picture.pick}
                 panel={panel}
                 onPanel={() => setPanel(!panel)}
               />
