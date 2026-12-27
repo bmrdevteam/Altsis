@@ -1,2 +1,2 @@
-/alter-eval set=regress
-# 되돌이 문제 전체 (2026-12-27T11:33:28Z)
+/alter-eval set=teacher only=tc-new-web-quiz
+# 웹 앱 이어 고치기 a (2026-12-27T11:57:43Z)
