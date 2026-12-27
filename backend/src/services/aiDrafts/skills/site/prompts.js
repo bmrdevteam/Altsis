@@ -8,7 +8,7 @@ const KINDS = `- {"kind":"hero","kicker":"윗말","title":"두 줄까지의\\n�
 - {"kind":"figures","items":[{"value":"12","label":"체험 부스"}]} 수 2~4개. 요청이나 자료에 수가 있을 때만
 - {"kind":"cards","kicker":"윗말","title":"제목","items":[{"title":"…","text":"…"}]} 나란히 놓을 3~6가지
 - {"kind":"story","kicker":"…","title":"…","text":["문단","문단"],"photo":"넣을 사진 설명","flip":true} 글과 사진. flip이면 사진이 왼쪽
-- {"kind":"steps","kicker":"…","title":"…","items":[{"when":"13:00","title":"…","text":"…"}]} 시간표, 일정, 차례. 서로 다른 일이 셋 이상 있을 때만. 시작과 끝만 알면 facts에 시간 한 줄로
+- {"kind":"steps","kicker":"…","title":"…","items":[{"when":"13:00","title":"…","text":"…"}]} 시간표, 일정, 차례. 서로 다른 일이 셋 이상 있을 때만. 시작과 끝만 알면 facts에 시간 한 줄로. text는 제목과 시각에 없는 사실을 알 때만 적고, 없으면 text를 빼세요
 - {"kind":"gallery","kicker":"…","title":"…","items":[{"title":"…","text":"…"}]} 사진 자리 여럿. 사진은 선생님이 넣음
 - {"kind":"faq","kicker":"…","title":"…","items":[{"q":"…","a":"…"}]} 묻고 답하기
 - {"kind":"facts","kicker":"…","title":"…","rows":[["장소","…"]]} 장소, 연락처, 준비물 같은 사실
