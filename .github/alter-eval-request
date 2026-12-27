@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 교사 업무 다시 (2026-12-27T19:08:36Z)
+/alter-eval set=teacher only=tc-doc-keep-values,tc-draft-result,tc-grade-essays
+# 준비 일정 a (2026-12-27T19:55:17Z)
