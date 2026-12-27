@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Editor } from "@tiptap/react";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
-import DocumentBar from "./DocumentBar";
+import RibbonFor from "./testing/RibbonFor";
 import { PAGE_VIEW_ATTR, PAGE_VIEW_STORAGE_KEY } from "./hooks/usePageView";
 import { PAGE, PAGE_CONTENT_HEIGHT_MM, printPageCss } from "./pageLayout";
 import { printEditorContent } from "./printEditorContent";
@@ -40,16 +40,11 @@ describe("쪽 보기", () => {
     root.remove();
   });
 
-  const bar = (pageViewDefault = false, sourceMode = false) =>
-    render(
-      <DocumentBar
-        editor={editor}
-        fullscreen={false}
-        onToggleFullscreen={() => {}}
-        pageViewDefault={pageViewDefault}
-        sourceMode={sourceMode}
-      />
-    );
+  const bar = (pageViewDefault = false, sourceMode = false) => {
+    const view = render(<RibbonFor editor={editor} pageViewDefault={pageViewDefault} sourceMode={sourceMode} />);
+    fireEvent.click(screen.getByRole("tab", { name: "보기" }));
+    return view;
+  };
   const pressed = () => screen.getByText("쪽").getAttribute("aria-pressed");
 
   test("문서 편집기는 쪽 보기로 열린다", () => {

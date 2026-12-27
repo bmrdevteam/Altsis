@@ -100,7 +100,6 @@
     "urlHint": "Enter the image URL.",
     "drop": "Drag an image here or click to choose",
     "formats": "PNG, JPG, GIF, WebP (up to 20MB)",
-    "tools": "Image tools",
     "alt": "Alt text",
     "caption": "Caption"
   },
@@ -116,8 +115,6 @@
     "placeholder": "Write something...",
     "draftBanner": "A saved draft is available ({{ago}})",
     "restore": "Restore",
-    "wysiwyg": "Rich text editor",
-    "markdown": "Edit Markdown",
     "dropHere": "Drop files here"
   },
   "ago": {
@@ -201,8 +198,6 @@
     "deleteRow": "Delete row",
     "deleteCol": "Delete column",
     "deleteTable": "Delete table",
-    "tools": "Table tools",
-    "insert": "Insert table",
     "pickSize": "Choose size",
     "border": "Cell border (style, width, color)",
     "bg": "Cell background",
@@ -228,14 +223,7 @@
     "indent": "Indent",
     "outdent": "Outdent",
     "linkShortcut": "Link (Ctrl/⌘+K)",
-    "check": "Checkbox",
-    "insert": "Insert",
-    "groupText": "Text style (size, line height, font, code, color)",
-    "groupAlign": "Alignment and indent",
-    "groupList": "Lists (bulleted, numbered, checkbox)",
-    "more": "More",
-    "tools": "Editing tools",
-    "tabFormat": "Format"
+    "check": "Checkbox"
   },
   "word": {
     "failed": "Could not create the file.",
@@ -630,7 +618,22 @@
       "slides": "Blank slides",
       "site": "Blank web page"
     },
-    "opening": "Opening…"
+    "opening": "Opening…",
+    "attach": "Attach file",
+    "other": "Switch to",
+    "openFile": "Open file",
+    "replace": "Replace this content",
+    "openNew": "Open as a new document",
+    "saveAndOpenNew": "Save, then open as a new document",
+    "replaceConfirm": "Replace the current content with the opened file?",
+    "cannotOpen": "This file can't be opened here. Files you can open: {{kinds}}",
+    "dropHere": "Drop to open",
+    "files": {
+      "document": "Word · HWP · Text",
+      "sheet": "Excel",
+      "slides": "PowerPoint",
+      "site": "HTML"
+    }
   },
   "share": {
     "title": "External share link",
@@ -653,11 +656,85 @@
     "import": "Load Excel",
     "edit": "Edit",
     "clear": "Clear",
-    "done": "Done"
+    "done": "Done",
+    "painter": "Copy formatting",
+    "border": "Borders",
+    "borders": {
+      "all": "All",
+      "outside": "Outside",
+      "inside": "Inside",
+      "top": "Top",
+      "bottom": "Bottom",
+      "left": "Left",
+      "right": "Right",
+      "none": "None"
+    },
+    "wrap": "Wrap text",
+    "merge": "Merge cells",
+    "pattern": "Number format",
+    "patterns": {
+      "general": "General",
+      "number": "Number",
+      "decimal": "Decimal",
+      "money": "Currency",
+      "percent": "Percent",
+      "date": "Date",
+      "time": "Time",
+      "text": "Text",
+      "own": "Custom",
+      "more": "More decimals",
+      "fewer": "Fewer decimals"
+    },
+    "clearFormat": "Clear formatting",
+    "functions": {
+      "SUM": "Sum",
+      "AVERAGE": "Average",
+      "COUNT": "Count",
+      "MAX": "Max",
+      "MIN": "Min"
+    },
+    "moreFunctions": "Find functions",
+    "sortUp": "Ascending",
+    "sortDown": "Descending",
+    "sortMerged": "Tables with merged cells cannot be sorted. Unmerge the cells and try again.",
+    "filter": "Filter",
+    "condition": "Color rules",
+    "conditions": {
+      "greater": "Greater than",
+      "less": "Less than",
+      "between": "Between",
+      "equal": "Equal to",
+      "contains": "Contains text",
+      "duplicate": "Duplicates",
+      "top": "Highest values",
+      "scale": "Color scale"
+    },
+    "conditionValue": "Value",
+    "conditionEnd": "End value",
+    "conditionCount": "Count",
+    "conditionColor": "Color",
+    "conditionAdd": "Apply",
+    "conditionClear": "Clear selected",
+    "conditionClearAll": "Clear all",
+    "colors": {
+      "red": "Red",
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue"
+    },
+    "freeze": "Freeze",
+    "freezes": {
+      "row": "First row",
+      "column": "First column",
+      "here": "Up to selected cell",
+      "off": "Unfreeze"
+    },
+    "gridlines": "Gridlines",
+    "zoom": "Zoom",
+    "numberCount": "Number count"
   },
   "slides": {
     "import": "Import PowerPoint",
-    "tools": "Slide tools",
     "pages": "Slide list",
     "engineFailed": "Could not open the slides.",
     "formatFailed": "This PowerPoint file can't be read. Check whether it's password-protected.",
@@ -722,8 +799,6 @@
   "site": {
     "import": "Load HTML",
     "formatFailed": "This HTML file can't be read.",
-    "tools": "Web page tools",
-    "elementTools": "Selection tools",
     "undo": "Undo",
     "redo": "Redo",
     "block": "Text style",
@@ -744,7 +819,6 @@
     "image": "Photo",
     "changeImage": "Replace photo",
     "imageFailed": "This photo cannot be read.",
-    "add": "Add",
     "sections": "Sections",
     "elements": "In a section",
     "color": "Main color",
@@ -817,5 +891,19 @@
         "lively": "Lively"
       }
     }
+  },
+  "ribbon": {
+    "label": "Editing tools",
+    "fold": "Hide tools",
+    "unfold": "Show tools",
+    "home": "Home",
+    "insert": "Insert",
+    "design": "Design",
+    "view": "View",
+    "file": "File",
+    "markdown": "Markdown",
+    "shortcuts": "Shortcuts",
+    "formula": "Formula",
+    "data": "Data"
   }
 }

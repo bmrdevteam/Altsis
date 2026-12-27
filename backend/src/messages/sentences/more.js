@@ -2,6 +2,7 @@
 export default {
   docExportUnreadable: { code: "DOC_EXPORT_UNREADABLE", ko: () => "내려받을 문서 내용을 읽지 못했어요." },
   docExportEmpty: { code: "DOC_EXPORT_EMPTY", ko: () => "내려받을 내용이 없어요." },
+  documentUnreadable: { code: "DOCUMENT_UNREADABLE", ko: () => "읽을 수 없는 파일입니다." },
   exportFailed: { code: "EXPORT_FAILED", ko: () => "파일을 만들지 못했어요. 잠시 뒤 다시 해 주세요." },
   quizAssessmentExclusive: { code: "QUIZ_ASSESSMENT_EXCLUSIVE", ko: () => "퀴즈 모드와 평가 모드는 동시에 사용할 수 없습니다." },
   urlEmptyOrLong: { code: "URL_EMPTY_OR_LONG", ko: () => "주소가 비었거나 너무 깁니다." },

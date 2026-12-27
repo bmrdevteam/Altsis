@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Editor } from "@tiptap/react";
 import { useEditorChromeTick } from "./hooks/useEditorChromeTick";
 import Svg from "assets/svg/Svg";
@@ -9,18 +9,9 @@ import {
   canMergeAdjacentCells,
   mergeAdjacentCells,
 } from "./tableCellSelection";
-import UndoRedoButtons from "./UndoRedoButtons";
-import { insertEditorTable } from "./insertEditorTable";
 import style from "./markdown.module.scss";
 
-type Props = {
-  editor: Editor;
-  sizeMenuOpen: boolean;
-  onSizeMenuOpenChange: (open: boolean) => void;
-};
-
-const SIZE_GRID_START = 5;
-const SIZE_GRID_MAX = 20;
+type Props = { editor: Editor };
 
 type TableToolButton =
   | { divider: true }
@@ -39,20 +30,11 @@ const getCellAttrs = (editor: Editor) => {
   return editor.getAttributes("tableCell");
 };
 
-const TableToolbar = ({
-  editor,
-  sizeMenuOpen,
-  onSizeMenuOpenChange,
-}: Props) => {
+/** 도구 줄의 「표」: 커서가 표 안에 있을 때 */
+const TableToolbar = ({ editor }: Props) => {
   useEditorChromeTick(editor);
   const [showCellColor, setShowCellColor] = useState(false);
   const [showBorder, setShowBorder] = useState(false);
-  const [sizeHover, setSizeHover] = useState({ rows: 0, cols: 0 });
-  const [sizeGrid, setSizeGrid] = useState({
-    rows: SIZE_GRID_START,
-    cols: SIZE_GRID_START,
-  });
-  const sizeMenuRef = useRef<HTMLDivElement>(null);
   const cellAttrs = getCellAttrs(editor);
   const vAlign = cellAttrs.verticalAlign || null;
 
@@ -161,112 +143,11 @@ const TableToolbar = ({
     },
   ];
 
-  useEffect(() => {
-    if (!sizeMenuOpen) return;
-    setSizeHover({ rows: 0, cols: 0 });
-    setSizeGrid({ rows: SIZE_GRID_START, cols: SIZE_GRID_START });
-  }, [sizeMenuOpen]);
-
-  const growSizeGrid = (row: number, col: number) => {
-    setSizeHover({ rows: row, cols: col });
-    setSizeGrid((grid) => ({
-      rows:
-        row === grid.rows && grid.rows < SIZE_GRID_MAX
-          ? grid.rows + 1
-          : grid.rows,
-      cols:
-        col === grid.cols && grid.cols < SIZE_GRID_MAX
-          ? grid.cols + 1
-          : grid.cols,
-    }));
-  };
-
-  useEffect(() => {
-    if (!sizeMenuOpen) return;
-    const onPointer = (event: MouseEvent) => {
-      if (sizeMenuRef.current?.contains(event.target as Node)) return;
-      onSizeMenuOpenChange(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onSizeMenuOpenChange(false);
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [sizeMenuOpen, onSizeMenuOpenChange]);
-
-  const inTable = editor.isActive("table");
-  const buttons: TableToolButton[] = inTable
-    ? [{ divider: true }, ...editButtons]
-    : [];
-
   return (
     <div
       className={style.toolbarButtons}
-      role="toolbar"
-      aria-label={i18n.t("editor:table.tools")}
-      onMouseDown={(e) => e.preventDefault()}
     >
-      <UndoRedoButtons editor={editor} />
-      <span className={style.tableBubbleDivider} />
-      <div className={style.colorBtnWrapper} ref={sizeMenuRef}>
-        <button
-          type="button"
-          title={i18n.t("editor:table.insert")}
-          aria-label={i18n.t("editor:table.insert")}
-          aria-expanded={sizeMenuOpen}
-          onClick={() => onSizeMenuOpenChange(!sizeMenuOpen)}
-          className={style.toolbarBtn}
-        >
-          <Svg type="table" width="18px" height="18px" />
-        </button>
-        {sizeMenuOpen && (
-          <div
-            className={style.tableSizePopover}
-            data-editor-popup
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            <div
-              className={style.tableSizeGrid}
-              style={{
-                gridTemplateColumns: `repeat(${sizeGrid.cols}, 14px)`,
-              }}
-            >
-              {Array.from(
-                { length: sizeGrid.rows * sizeGrid.cols },
-                (_, index) => {
-                const row = Math.floor(index / sizeGrid.cols) + 1;
-                const col = (index % sizeGrid.cols) + 1;
-                const active = row <= sizeHover.rows && col <= sizeHover.cols;
-                return (
-                  <button
-                    key={`${row}-${col}`}
-                    type="button"
-                    aria-label={i18n.t("editor:table.cellAria", { row, col })}
-                    className={
-                      active ? style.tableSizeCellOn : style.tableSizeCell
-                    }
-                    onMouseEnter={() => growSizeGrid(row, col)}
-                    onClick={() => {
-                      insertEditorTable(editor, row, col);
-                      onSizeMenuOpenChange(false);
-                    }}
-                  />
-                );
-              })}
-            </div>
-            <div className={style.tableSizeLabel}>
-              {sizeHover.rows > 0
-                ? `${sizeHover.rows} × ${sizeHover.cols}`
-                : i18n.t("editor:table.pickSize")}
-            </div>
-          </div>
-        )}
-      </div>
-      {buttons.map((btn, idx) =>
+      {editButtons.map((btn, idx) =>
         "divider" in btn ? (
           <span key={idx} className={style.tableBubbleDivider} />
         ) : (
@@ -285,8 +166,6 @@ const TableToolbar = ({
           </button>
         )
       )}
-      {inTable && (
-        <>
           <div className={style.colorBtnWrapper}>
             <button
               type="button"
@@ -357,8 +236,6 @@ const TableToolbar = ({
               />
             )}
           </div>
-        </>
-      )}
     </div>
   );
 };

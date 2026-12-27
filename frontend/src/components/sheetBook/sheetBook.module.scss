@@ -202,3 +202,86 @@
 :global(.univer-popup) {
   z-index: 2030 !important;
 }
+
+/* 조건부 색을 거는 판 */
+.condition {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  select,
+  input {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font-family: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+}
+
+.conditionValues {
+  display: flex;
+  gap: 8px;
+}
+
+.conditionColors {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+
+  button {
+    height: 34px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &[aria-checked="true"] {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.conditionAdd {
+  height: 38px;
+  border: none;
+  border-radius: 8px;
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.conditionClear {
+  display: flex;
+  justify-content: space-between;
+
+  button {
+    padding: 6px 4px;
+    border: none;
+    background: transparent;
+    color: var(--accent-3);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text-color-1);
+    }
+  }
+}

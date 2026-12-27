@@ -97,6 +97,15 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     setState((now) => ({ mode: to, opened: { ...now.opened, [to]: { content } } }));
   };
 
+  /** 이 내용으로 바꾼다. 다른 모드에 쓰던 것은 들고 있어 돌아갈 수 있다. */
+  const replace = async (to: TSourceMode, content: TSourceContent) => {
+    const now = source && source !== to ? await read() : null;
+    edits.current += 1;
+    unsaved.current.add(to);
+    onEdit();
+    setState({ mode: to, opened: { ...opened, ...(source && now !== null ? { [source]: { content: now } } : {}), [to]: { content } } });
+  };
+
   /** 저장할 값. 고치지 않았으면 저장된 파일을 그대로 쓴다. 읽지 못하는 파일이면 null */
   const pack = async (title: string) => {
     if (!source) return null;
@@ -149,6 +158,7 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     acceptLoss: () => setLosing([]),
     peek,
     restore,
+    replace,
     /** 읽지 못하는 파일일 때의 글(editor 사전의 열쇠) */
     unreadable: SOURCES[source ?? "sheet"].unreadable,
     /** 그 모드에 쓰던 것이 있는가 */

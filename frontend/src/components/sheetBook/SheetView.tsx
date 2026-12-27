@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { columnName, sheetsOf, TBook, TBookSheet, usedSize } from "./book";
 import { cellText } from "./cellText";
+import { conditionPaint } from "./sheetConditions";
 import { isDarkColor, readSheetColors } from "./sheetTheme";
 import useThemeStamp from "./useThemeStamp";
 import { viewStyle } from "./viewStyle";
@@ -32,9 +33,14 @@ const SheetTable = ({ book, sheet, dark, limit }: TableProps) => {
     }
     return { heads: starts, covered: inside };
   }, [sheet]);
+  const paint = useMemo(() => conditionPaint(sheet), [sheet]);
+  const isHidden = useMemo(() => {
+    const filtered = new Set(sheet.filter?.cachedFilteredOut);
+    return (r: number) => !!sheet.rowData?.[r]?.hd || filtered.has(r);
+  }, [sheet]);
   const shownRows = (from: number, to: number) => {
     let count = 0;
-    for (let r = from; r <= Math.min(to, rows - 1); r += 1) if (!sheet.rowData?.[r]?.hd) count += 1;
+    for (let r = from; r <= Math.min(to, rows - 1); r += 1) if (!isHidden(r)) count += 1;
     return count;
   };
 
@@ -62,7 +68,7 @@ const SheetTable = ({ book, sheet, dark, limit }: TableProps) => {
       </thead>
       <tbody>
         {Array.from({ length: rows }, (_, r) => r)
-          .filter((r) => !sheet.rowData?.[r]?.hd)
+          .filter((r) => !isHidden(r))
           .map((r) => (
             <tr key={r} style={{ height: sheet.rowData?.[r]?.h }}>
               <th scope="row">{r + 1}</th>
@@ -74,7 +80,7 @@ const SheetTable = ({ book, sheet, dark, limit }: TableProps) => {
                 return (
                   <td
                     key={c}
-                    style={viewStyle(book, cell, dark)}
+                    style={viewStyle(book, cell, dark, paint?.(r, c))}
                     rowSpan={end ? shownRows(r, end.row) : undefined}
                     colSpan={end ? columns.filter((col) => col >= c && col <= end.col).length : undefined}
                   >

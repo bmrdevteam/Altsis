@@ -1,11 +1,4 @@
-/* 문서 쓰기 화면의 모드 줄과 원본을 고치는 칸 */
-.modeRow {
-  display: flex;
-  align-items: center;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--border-color);
-}
-
+/* 문서 쓰기 화면의 원본을 고치는 칸과, 파일을 열거나 형태를 바꿀 때 묻는 창 */
 .pane {
   display: flex;
 }
@@ -15,6 +8,11 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px;
+}
+
+.lossNote {
+  margin: 0;
+  font-size: 14px;
 }
 
 .choice {
@@ -39,4 +37,42 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* 문서 목록 위에 파일을 끌어 올렸을 때 */
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 18px;
+  padding: 96px 16px 32px;
+  box-sizing: border-box;
+  border: 2px dashed var(--primary-color);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--background-color) 95%, transparent);
+  pointer-events: none;
+
+  strong {
+    color: var(--primary-color);
+    font-size: 22px;
+  }
+}
+
+.coverKinds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+  color: var(--text-color-1);
+  font-size: 14px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
 }

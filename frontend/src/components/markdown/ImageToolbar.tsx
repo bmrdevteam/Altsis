@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Editor } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEditorChromeTick } from "./hooks/useEditorChromeTick";
-import UndoRedoButtons from "./UndoRedoButtons";
 import style from "./markdown.module.scss";
 
 type Props = {
@@ -36,12 +35,7 @@ const ImageToolbar = ({ editor }: Props) => {
   return (
     <div
       className={style.toolbarButtons}
-      role="toolbar"
-      aria-label={i18n.t("editor:img.tools")}
-      onMouseDown={(e) => e.preventDefault()}
     >
-      <UndoRedoButtons editor={editor} />
-      <span className={style.tableBubbleDivider} />
       <button
         type="button"
         className={`${style.linkBubbleBtn} ${

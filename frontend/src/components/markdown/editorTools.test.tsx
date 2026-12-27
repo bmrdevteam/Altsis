@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { Editor } from "@tiptap/react";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
 import { getFindState } from "./extensions/findReplace";
-import DocumentBar from "./DocumentBar";
+import RibbonFor from "./testing/RibbonFor";
 import FindPanel from "./FindPanel";
 import PasteChip, { PASTE_CHIP_TIMEOUT_MS } from "./PasteChip";
 import { getPasteRange } from "./extensions/pasteOptions";
@@ -188,7 +188,7 @@ describe("DocumentBar", () => {
   const mount = (content: string) => {
     editor = open(content);
     view = render(
-      <DocumentBar
+      <RibbonFor
         editor={editor}
         title="현장체험학습 계획"
         fullscreen={false}
@@ -196,6 +196,8 @@ describe("DocumentBar", () => {
       />
     );
   };
+
+  const tab = (name: string) => click(Array.from(view.container.querySelectorAll<HTMLButtonElement>('[role="tab"]')).find((el) => el.textContent === name)!);
 
   test("글자 수를 보이고 문서가 바뀌면 따라간다", () => {
     mount("가나다");
@@ -213,11 +215,13 @@ describe("DocumentBar", () => {
 
   test("제목이 없으면 개요 단추를 끈다", () => {
     mount("본문만");
+    tab("보기");
     expect(button(view.container, "개요")?.disabled).toBe(true);
   });
 
   test("개요에서 제목을 누르면 그 제목으로 커서가 간다", () => {
     mount("# 계획\n\n본문\n\n## 일정\n\n내용");
+    tab("보기");
     click(button(view.container, "개요"));
     const items = Array.from(
       view.container.querySelectorAll('nav[aria-label="개요"] button')
@@ -230,6 +234,7 @@ describe("DocumentBar", () => {
 
   test("Esc로 개요를 닫는다", () => {
     mount("# 계획");
+    tab("보기");
     click(button(view.container, "개요"));
     expect(view.container.querySelector('nav[aria-label="개요"]')).not.toBeNull();
     act(() => {
@@ -240,7 +245,7 @@ describe("DocumentBar", () => {
 
   test("찾기 단추는 찾기 창을 연다", () => {
     mount("점심");
-    click(button(view.container, "찾기"));
+    click(view.container.querySelector('[title="찾기"]') as HTMLButtonElement);
     expect(getFindState(editor).open).toBe(true);
   });
 
@@ -248,21 +253,21 @@ describe("DocumentBar", () => {
     editor = open("본문");
     const onToggle = jest.fn();
     view = render(
-      <DocumentBar editor={editor} fullscreen={false} onToggleFullscreen={onToggle} />
+      <RibbonFor editor={editor} fullscreen={false} onToggleFullscreen={onToggle} />
     );
     click(button(view.container, "전체 화면"));
     expect(onToggle).toHaveBeenCalledTimes(1);
     view.unmount();
     view = render(
-      <DocumentBar editor={editor} fullscreen onToggleFullscreen={onToggle} />
+      <RibbonFor editor={editor} fullscreen onToggleFullscreen={onToggle} />
     );
     expect(button(view.container, "나가기")).toBeTruthy();
   });
 
-  test("마크다운 창으로 편집 중이면 전체 화면 단추만 남긴다", () => {
+  test("마크다운 창으로 편집 중이면 글자를 고치는 도구가 없다", () => {
     editor = open("# 제목\n\n본문");
     view = render(
-      <DocumentBar
+      <RibbonFor
         editor={editor}
         fullscreen
         onToggleFullscreen={() => {}}
@@ -270,10 +275,8 @@ describe("DocumentBar", () => {
       />
     );
     expect(
-      Array.from(view.container.querySelectorAll("button")).map(
-        (el) => el.textContent
-      )
-    ).toEqual(["나가기"]);
+      Array.from(view.container.querySelectorAll('[role="tab"]')).map((el) => el.textContent)
+    ).toEqual(["보기"]);
   });
 
   test("인쇄 단추는 편집 흔적을 걷은 본문 사본을 인쇄한다", () => {
@@ -287,6 +290,7 @@ describe("DocumentBar", () => {
     jest.useFakeTimers();
     try {
       mount("점심 도시락");
+      tab("파일");
       act(() => {
         editor.commands.setFindQuery("점심");
       });

@@ -13,18 +13,38 @@ jest.mock("utils/deviceDrafts", () => ({
   storeDraft: async (_user: string, place: string, draft: any) => void mockDrafts.set(place, { ...draft, savedAt: Date.now() }),
   dropDraft: async (_user: string, place: string) => void mockDrafts.delete(place),
 }));
-jest.mock("hooks/useAPIv2", () => ({ __esModule: true, default: () => ({ FileAPI: { CUploadFileForm: mockUpload } }), ALERT_ERROR: jest.fn() }));
+jest.mock("hooks/useAPIv2", () => ({
+  __esModule: true,
+  default: () => ({ FileAPI: { CUploadFileForm: mockUpload } }),
+  ALERT_ERROR: jest.fn(),
+}));
 jest.mock("hooks/useSourceFileAPI", () => {
   const api = { RFormFile: (key: string) => mockRead(key) };
   return { __esModule: true, default: () => api };
 });
+/** 진짜 편집기처럼 화면이 준 「파일」 도구를 그린다 */
+const mockFileTools = () => {
+  const { createElement } = require("react");
+  const { useRibbonHost } = require("components/editorRibbon/ribbonHost");
+  const Tools = () => useRibbonHost().file ?? null;
+  return createElement(Tools);
+};
+jest.mock("components/drive/file/lostParts", () => ({
+  ...jest.requireActual("components/drive/file/lostParts"),
+  findLost: async () => [],
+}));
 jest.mock("components/sitePage/SiteEditor", () => {
   const { forwardRef, useImperativeHandle } = require("react");
   return {
     __esModule: true,
     default: forwardRef(({ html, onEdit }: any, ref: any) => {
       useImperativeHandle(ref, () => ({ read: async () => html }));
-      return <button onClick={onEdit}>홈페이지 고치기</button>;
+      return (
+        <>
+          {mockFileTools()}
+          <button onClick={onEdit}>홈페이지 고치기</button>
+        </>
+      );
     }),
   };
 });
@@ -38,14 +58,17 @@ jest.mock("components/sheetBook/SheetEditor", () => {
       const now = useRef(book);
       useImperativeHandle(ref, () => ({ read: async () => now.current }));
       return (
-        <button
-          onClick={() => {
-            now.current = bookOfTables([{ name: "답", rows: [["적은 값"]] }], "시트1");
-            onEdit();
-          }}
-        >
-          시트 고치기
-        </button>
+        <>
+          {mockFileTools()}
+          <button
+            onClick={() => {
+              now.current = bookOfTables([{ name: "답", rows: [["적은 값"]] }], "시트1");
+              onEdit();
+            }}
+          >
+            시트 고치기
+          </button>
+        </>
       );
     }),
   };
@@ -53,10 +76,12 @@ jest.mock("components/sheetBook/SheetEditor", () => {
 jest.mock("components/sheetBook/bookFile", () => ({
   ...jest.requireActual("components/sheetBook/bookFile"),
   bookToFile: async (_book: unknown, name: string) => Object.assign(new File(["x"], name), { arrayBuffer: async () => new ArrayBuffer(1) }),
-  bookFromBytes: async () => jest.requireActual("components/sheetBook/book").bookOfTables([{ name: "답", rows: [["임시로 둔 값"]] }], "시트1"),
+  bookFromBytes: async () =>
+    jest.requireActual("components/sheetBook/book").bookOfTables([{ name: "답", rows: [["임시로 둔 값"]] }], "시트1"),
 }));
 
-const field = (editor: string, extra = {}) => ({ _id: "f1", label: "보고서", type: "file", validation: { editor }, ...extra } as TAltFormField);
+const field = (editor: string, extra = {}) =>
+  ({ _id: "f1", label: "보고서", type: "file", validation: { editor }, ...extra }) as TAltFormField;
 
 let answers: TEditorAnswers;
 let data: Record<string, any>;
@@ -78,14 +103,17 @@ const Screen = ({ of, slot = "a", first = {} }: { of: TAltFormField; slot?: stri
         onEdit={onEdit}
         keep={{ userId: "u1", place: `form:f-${slot}-f1` }}
         renderDocument={({ value, onChange, onUserEdit }) => (
-          <textarea
-            aria-label="글"
-            value={value}
-            onChange={(e) => {
-              onUserEdit();
-              onChange(e.target.value);
-            }}
-          />
+          <>
+            {mockFileTools()}
+            <textarea
+              aria-label="글"
+              value={value}
+              onChange={(e) => {
+                onUserEdit();
+                onChange(e.target.value);
+              }}
+            />
+          </>
         )}
       />
     </>
@@ -104,15 +132,28 @@ beforeEach(() => {
   });
 });
 
-const tab = async (name: string) => {
-  await act(async () => {
-    fireEvent.click(screen.getByRole("tab", { name }));
+const press = (role: string, name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole(role, { name }));
+  });
+/** 처음에 고르거나, 쓰는 중이면 「다른 형태로」에서 고른다 */
+const pick = async (name: string) => {
+  const change = screen.queryByRole("button", { name: "다른 형태로" });
+  if (!change) return press("button", name);
+  await press("button", "다른 형태로");
+  return press("menuitem", name);
+};
+const openFile = (name: string, text = "x") => {
+  const file = Object.assign(new File([text], name), { arrayBuffer: async () => new TextEncoder().encode(text).buffer });
+  return act(async () => {
+    fireEvent.change(screen.getByTestId("doc-file"), { target: { files: [file] } });
+    await new Promise((done) => setTimeout(done, 10));
   });
 };
 
-test("고정한 칸에는 모드 탭이 없고, 고치지 않으면 답이 생기지 않는다", async () => {
+test("고정한 칸에는 형태를 고르는 단추가 없고, 고치지 않으면 답이 생기지 않는다", async () => {
   render(<Screen of={field("sheet")} />);
-  expect(screen.queryByRole("tab")).toBeNull();
+  expect(screen.queryByRole("button", { name: "다른 형태로" })).toBeNull();
   expect(answers.hasEdits()).toBe(false);
   await act(() => save());
   expect(mockUpload).not.toHaveBeenCalled();
@@ -125,7 +166,12 @@ test("고친 시트는 저장할 때 파일 하나로 올라가고, 이어서 �
   fireEvent.click(button);
   expect(onEdit).toHaveBeenCalled();
   await act(() => save());
-  expect(editorAnswerOf(data.f1)).toMatchObject({ editor: "sheet", key: "a/forms/1", originalName: "보고서.xlsx", text: expect.stringContaining("적은 값") });
+  expect(editorAnswerOf(data.f1)).toMatchObject({
+    editor: "sheet",
+    key: "a/forms/1",
+    originalName: "보고서.xlsx",
+    text: expect.stringContaining("적은 값"),
+  });
   expect(screen.getByText("시트 고치기")).toBe(button);
   expect(answers.hasEdits()).toBe(false);
 
@@ -135,13 +181,13 @@ test("고친 시트는 저장할 때 파일 하나로 올라가고, 이어서 �
   expect(data.f1[0].key).toBe("a/forms/2");
 });
 
-test("자유 칸은 탭을 오가도 쓴 것이 남고, 연 모드의 답만 낸다", async () => {
+test("자유 칸은 형태를 오가도 쓴 것이 남고, 연 모드의 답만 낸다", async () => {
   render(<Screen of={field("free", { content: "시작 글" })} />);
   expect(screen.getByLabelText("글")).toHaveValue("시작 글");
   fireEvent.change(screen.getByLabelText("글"), { target: { value: "쓴 글" } });
-  await tab("시트");
+  await pick("시트");
   fireEvent.click(screen.getByText("시트 고치기"));
-  await tab("문서");
+  await pick("문서");
   expect(screen.getByLabelText("글")).toHaveValue("쓴 글");
   await act(() => save());
   expect(data.f1).toHaveLength(1);
@@ -150,8 +196,9 @@ test("자유 칸은 탭을 오가도 쓴 것이 남고, 연 모드의 답만 낸
 
 test("다른 모드를 열어만 보았으면 쓴 모드의 답을 낸다", async () => {
   render(<Screen of={field("free")} />);
+  await pick("문서");
   fireEvent.change(screen.getByLabelText("글"), { target: { value: "쓴 글" } });
-  await tab("시트");
+  await pick("시트");
   await act(() => save());
   expect(data.f1[0]).toMatchObject({ editor: "document", text: "쓴 글" });
 });
@@ -168,8 +215,9 @@ test("쓰는 자리가 바뀌거나 비우면 들고 있던 답을 버린다", a
 
 test("홈페이지 칸은 HTML 파일로 내고, 저장한 뒤에는 앞서 쓰던 다른 모드가 답을 바꾸지 않는다", async () => {
   render(<Screen of={field("free")} />);
+  await pick("문서");
   fireEvent.change(screen.getByLabelText("글"), { target: { value: "쓴 글" } });
-  await tab("홈페이지");
+  await pick("홈페이지");
   fireEvent.click(screen.getByText("홈페이지 고치기"));
   await act(() => save());
   expect(data.f1[0]).toMatchObject({ editor: "site", originalName: "보고서.html", text: expect.stringContaining("소제목") });
@@ -202,15 +250,49 @@ test("고치면 안 올린 답이 있다고 바로 보이고, 저장하면 사�
   expect(shown()).toBe("안 올림");
 });
 
-test("자유 칸은 네 모드를 고르고, 정해진 칸은 그 모드로 바로 쓴다", async () => {
+test("빈 자유 칸은 네 형태 가운데 먼저 고르고, 정해진 칸은 그 모드로 바로 쓴다", async () => {
   const { unmount } = render(<Screen of={field("free")} />);
-  expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["문서", "시트", "발표", "홈페이지"]);
-  await tab("홈페이지");
+  expect(screen.getAllByRole("button").map((item) => item.textContent)).toEqual(["문서", "시트", "발표", "홈페이지", "파일 불러오기"]);
+  expect(screen.queryByLabelText("글")).toBeNull();
+  await pick("홈페이지");
   expect(screen.getByText("홈페이지 고치기")).toBeInTheDocument();
   unmount();
   render(<Screen of={field("sheet")} />);
-  expect(screen.queryByRole("tab")).toBeNull();
+  expect(screen.queryByRole("button", { name: "다른 형태로" })).toBeNull();
   expect(await screen.findByText("시트 고치기")).toBeInTheDocument();
+});
+
+describe("파일 불러오기", () => {
+  test("빈 자유 칸에서 파일을 열면 그 형태로 열리고, 그것을 답으로 낸다", async () => {
+    render(<Screen of={field("free")} />);
+    await openFile("모둠 예산.xlsx");
+    expect(screen.getByText("시트 고치기")).toBeInTheDocument();
+    await act(() => save());
+    expect(data.f1[0]).toMatchObject({ editor: "sheet", text: expect.stringContaining("임시로 둔 값") });
+  });
+
+  test("쓰던 것이 있으면 바꿀지 묻고, 그만두면 그대로다", async () => {
+    window.confirm = jest.fn(() => false);
+    render(<Screen of={field("free")} />);
+    await pick("문서");
+    fireEvent.change(screen.getByLabelText("글"), { target: { value: "쓴 글" } });
+    await openFile("안내.md", "연 글");
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("글")).toHaveValue("쓴 글");
+    (window.confirm as jest.Mock).mockReturnValue(true);
+    await openFile("안내.md", "연 글");
+    expect(screen.getByLabelText("글")).toHaveValue("연 글");
+  });
+
+  test("고정한 칸은 그 형태의 파일만 연다", async () => {
+    window.alert = jest.fn();
+    render(<Screen of={field("sheet")} />);
+    await openFile("발표.pptx");
+    expect(window.alert).toHaveBeenCalledWith(expect.stringContaining(".xlsx"));
+    expect(answers.hasEdits()).toBe(false);
+    await openFile("예산.xlsx");
+    expect(answers.hasEdits()).toBe(true);
+  });
 });
 
 describe("임시글", () => {
@@ -239,6 +321,7 @@ describe("임시글", () => {
   test("자유 칸에 쓴 글도 화면을 떠날 때 남고, 복원하면 문서로 연다", async () => {
     const first = render(<Screen of={field("free")} />);
     await flushAll();
+    await pick("문서");
     fireEvent.change(screen.getByLabelText("글"), { target: { value: "쓰던 글" } });
     first.unmount();
     await flushAll();
@@ -254,6 +337,7 @@ describe("임시글", () => {
   test("저장했거나 버린 답은 화면을 떠나도 남기지 않는다", async () => {
     const saved = render(<Screen of={field("free")} />);
     await flushAll();
+    await pick("문서");
     fireEvent.change(screen.getByLabelText("글"), { target: { value: "낸 글" } });
     await act(() => save());
     saved.unmount();
@@ -262,6 +346,7 @@ describe("임시글", () => {
 
     const dropped = render(<Screen of={field("free")} />);
     await flushAll();
+    await pick("문서");
     fireEvent.change(screen.getByLabelText("글"), { target: { value: "버릴 글" } });
     answers.clear();
     dropped.unmount();
@@ -300,6 +385,7 @@ describe("임시글", () => {
     };
     render(<Toggle />);
     await flushAll();
+    await pick("문서");
     fireEvent.change(screen.getByLabelText("글"), { target: { value: "쓰던 글" } });
     fireEvent.click(screen.getByText("가리기"));
     await flushAll();
