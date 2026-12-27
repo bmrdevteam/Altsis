@@ -15,6 +15,7 @@ import {
   canViewSurveyResults,
   findSurveyInPost,
   foreignAnswerFileKey,
+  isSurveyFileKey,
 } from "../services/surveyFileAccess.js";
 import {
   FIELD_REQUIRED,
@@ -121,7 +122,7 @@ export const findMy = async (req, res) => {
     // 파일 답변에 signed URL 추가
     if (surveyResponse) {
       const responseObj = surveyResponse.toObject();
-      await signAnswerFiles(responseObj.answers);
+      await signAnswerFiles(req.user.academyId, responseObj.answers);
       return res.status(200).send({ surveyResponse: responseObj });
     }
 
@@ -167,7 +168,7 @@ export const findAll = async (req, res) => {
 
     // 파일 답변에 signed URL 추가
     for (const response of surveyResponses) {
-      await signAnswerFiles(response.answers);
+      await signAnswerFiles(req.user.academyId, response.answers);
     }
 
     // 익명 모드 시 응답자 정보 제거 (작성자/관리자 제외)
@@ -528,13 +529,13 @@ function validateAnswers(questions, answers, academyId) {
 }
 
 /**
- * 응답 파일에 signed URL 추가
+ * 응답 파일에 signed URL 추가(전에 저장된 응답도 이 학원의 설문 파일에만)
  */
-async function signAnswerFiles(answers) {
+async function signAnswerFiles(academyId, answers) {
   for (const answer of answers) {
     if (answer.files && answer.files.length > 0) {
       for (const file of answer.files) {
-        if (file.key) {
+        if (isSurveyFileKey(academyId, file.key)) {
           const { preSignedUrl, expiryDate } = signUrl(
             file.key,
             file.fileName,

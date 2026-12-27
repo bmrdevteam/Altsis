@@ -41,7 +41,7 @@ import {
   INVALID_FILE_TYPE,
 } from "../messages/index.js";
 import { postMulter, isImageFile } from "../_s3/postMulter.js";
-import { canSignPostFile } from "../services/postFileAccess.js";
+import { canSignPostFile, unusableFileField } from "../services/postFileAccess.js";
 import { applySource, copiedSource, liveSourceOf, readSource } from "../services/postSource.js";
 import { sniffImageMime } from "../utils/imageSniff.js";
 import { signUrl, signUrlForView, fileS3, fileBucket } from "../_s3/fileBucket.js";
@@ -307,6 +307,8 @@ export const create = async (req, res) => {
       }
     }
 
+    const fileField = await unusableFileField(req.user, req.body);
+    if (fileField) return res.status(400).send({ message: FIELD_INVALID(fileField) });
     const source = readSource(req.user.academyId, req.body);
     if (source.error) return res.status(source.error.status).send(bodyOf(source.error));
 
@@ -630,6 +632,8 @@ export const update = async (req, res) => {
     if (conflict) {
       return res.status(409).send(conflict);
     }
+    const fileField = await unusableFileField(req.user, req.body, post);
+    if (fileField) return res.status(400).send({ message: FIELD_INVALID(fileField) });
     const source = liveSourceOf(post);
     if (changesPostText(post, req.body) || (req.body.docSource && req.body.docSource.key !== source?.key)) {
       post.revision = currentRevision(post) + 1;

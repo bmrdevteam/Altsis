@@ -39,6 +39,7 @@ import {
 } from "../services/dupCounters.js";
 import { tallySubmissions } from "../services/formRespondents.js";
 import { resolveSheetRowListAccess, scalarFieldFilters } from "../services/sheetRowListAccess.js";
+import { hasSubmittedForReveal } from "../services/quizReveal.js";
 import {
   checkDraftSaveLimit,
   collectRespondentFieldData,
@@ -542,7 +543,7 @@ export const create = async (req, res) => {
           }
         }
 
-        return res.status(200).send({ row: existing });
+        return res.status(200).send({ row: serializeRowForViewer(existing, form, board, req.user, viewer) });
     }
 
     const respondentFields = respondentFieldsOf(form); // 응답 칸: 숨은 칸은 null, 필수·문서 응답·AI 대화·날짜 검사(#2620), 예약 자리 채우기도 이 목록(#2647)
@@ -698,7 +699,7 @@ export const create = async (req, res) => {
           if (promotingDraft && existing) {
             await existing.deleteOne();
           }
-          return res.status(200).send({ row: claimedSlots[0] });
+          return res.status(200).send({ row: serializeRowForViewer(claimedSlots[0], form, board, req.user, viewer) });
         } else {
           // 자유 모드: atomic 카운터로 각 날짜 중복 검사
           const keys = buildDupCounterKeys(dupFields, getDupValue, multiDateDupField);
@@ -777,7 +778,7 @@ export const create = async (req, res) => {
           await existing.deleteOne();
         }
 
-        return res.status(200).send({ row: emptySlot });
+        return res.status(200).send({ row: serializeRowForViewer(emptySlot, form, board, req.user, viewer) });
       } else {
         // === 자유 모드 (단일 값): atomic 카운터 ===
         const keys = buildDupCounterKeys(dupFields, getDupValue, null);
@@ -943,7 +944,7 @@ export const create = async (req, res) => {
       });
     }
 
-    return res.status(200).send({ row });
+    return res.status(200).send({ row: serializeRowForViewer(row, form, board, req.user, viewer) });
   } catch (err) {
     if (err.code === 11000) {
       return fail(res, 409, "alreadyResponded");
@@ -954,12 +955,13 @@ export const create = async (req, res) => {
 };
 
 /** 보는 사람에게 보이는 칸만 남긴다 (전체 열람자는 그대로). */
-const filterRowsForViewer = (rows, { form, viewAll, viewerRole }) => {
+const filterRowsForViewer = (rows, { form, viewAll, viewerRole, submitted }) => {
   if (viewAll) return rows;
   for (const row of rows) {
     row.data = filterSheetRowDataForViewer(form, row.data, {
       role: viewerRole,
       canSeeFull: false,
+      submitted,
     });
   }
   return rows;
@@ -2246,9 +2248,10 @@ export const findById = async (req, res) => {
         return isCirculatee(v || raw, req.user.userId);
       }) || isStoredCirculatee(form, row.data, req.user.userId);
 
+    let submitted = true;
     if (!isAdmin && !isOwner && !isApprover && !wasApprover && !wasCirculatee) {
       if (form.settings?.shareResponses && role === "respondent") {
-        // ok
+        submitted = await hasSubmittedForReveal(req.user.academyId, req.user._id, form); // 남의 채점 결과는 나도 낸 뒤에
       } else {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }
@@ -2258,6 +2261,7 @@ export const findById = async (req, res) => {
       row.data = filterSheetRowDataForViewer(form, row.data, {
         role: viewerRole,
         canSeeFull: false,
+        submitted,
       });
     }
 

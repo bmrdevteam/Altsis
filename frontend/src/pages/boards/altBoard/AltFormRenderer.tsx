@@ -1317,6 +1317,14 @@ const AltFormRenderer = ({
       .catch(() => {});
   };
 
+  /** 퀴즈 정답은 낸 뒤에야 서버가 보낸다. 못 받으면 정답 줄만 빠지고, 다시 열면 보인다. */
+  const loadAnswerKey = (target: TAltForm) => {
+    if (target.settings.quizSettings?.answerReveal !== "immediately") return;
+    AltFormAPI.RAltForm({ params: { _id: target._id } })
+      .then(({ form: next }: { form: TAltForm }) => setForm((now) => (now?._id === next._id ? next : now)))
+      .catch(() => {});
+  };
+
   const handleSubmit = async () => {
     if (!form || submitLockRef.current) return;
     const targetRow =
@@ -1383,6 +1391,7 @@ const AltFormRenderer = ({
       if (!saved) return;
       const { row } = saved;
       clearSavedLocalDrafts(currentUser?._id, form._id, [targetRow?._id, row._id]);
+      loadAnswerKey(form);
 
       if (editingExisting) {
         const merged = myRows.some((r) => r._id === row._id)
