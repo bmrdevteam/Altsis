@@ -32,10 +32,15 @@ import { canvasMetrics } from "./metrics";
 import { fillDeck, type TOutlinePage } from "./outline";
 import { fillPrompts } from "./prompts";
 import { slideText } from "./text";
+import { readyDress, repaintXml, type TReadyDress } from "./wear/build";
+import { readWorn } from "./wear/read";
+import type { TDress, TWornPage } from "./wear/types";
 
 /** 화면에 그리는 너비(px). 실제 크기는 화면에서 줄이고 늘린다. */
 export const DECK_WIDTH = 1280;
 const MAX_STEPS = 50;
+/** 견본의 쪽 크기(파일의 단위). 1280×720px */
+const DRAWN = { cx: 12192000, cy: 6858000 };
 
 type TSnapshot = { slides: Slide[]; entries: Map<string, Uint8Array>; size: OpenedPptx["deck"]["size"] };
 export type TClip = ReturnType<typeof copyElementData>[];
@@ -88,6 +93,11 @@ export class Deck {
   private key = crypto.randomUUID();
   /** 앞서 넣은 초안의 색 */
   private look?: TDraftLook;
+  /** 입혀 보는 중이면 입기 전의 모습 */
+  private bare: TSnapshot | null = null;
+  /** 마지막으로 입히려 한 것의 번호. 만드는 사이에 다른 것을 고르면 앞의 것은 버린다. */
+  private fitting = 0;
+  private quiet = false;
   private listeners = new Set<() => void>();
   private media: ReturnType<typeof deckMedia>;
 
@@ -121,6 +131,7 @@ export class Deck {
   /** 작업을 한다. 새로 생긴 요소의 번호를 주고, 아무것도 되지 않았으면 null. */
   run(ops: Op[], { each, preview }: TRun = {}): string[] | null {
     if (!ops.length) return null;
+    if (!this.grouping) this.takeOff();
     const before = this.previewing || this.grouping ? null : this.snapshot();
     const filled = ops.filter(({ op, target }) => op === "setText" && this.isBlank(Number(target?.slide), String(target?.el)));
     const known = this.opened.deck.slides.map(({ elements }) => [...elements]);
@@ -152,6 +163,7 @@ export class Deck {
 
   /** 여러 작업을 되돌리기 한 번으로 묶는다. 하다가 멈추거나 null을 주면 하기 전으로 돌아간다. */
   group<T>(work: () => T | null): T | null {
+    this.takeOff();
     const before = this.snapshot();
     const grouping = { done: false };
     this.grouping = grouping;
@@ -189,9 +201,11 @@ export class Deck {
   /** 지금 모습을 가리키는 표. 그 뒤로 고친 것이 있으면 달라진다. */
   mark = (): object | undefined => this.past[this.past.length - 1];
   undo() {
+    this.takeOff();
     this.travel(this.past, this.future);
   }
   redo() {
+    this.takeOff();
     this.travel(this.future, this.past);
   }
 
@@ -210,6 +224,103 @@ export class Deck {
   addPage(page: number, layout: string) {
     const layoutPath = ensureLayout(this.opened, layout);
     return layoutPath ? this.run([{ op: "addSlideWithLayout", target: { slide: page }, layoutPath }]) : null;
+  }
+
+  /* ── 스타일 갈아입기 ── */
+
+  /** 입혀 보는 중인가. 그동안의 바뀜은 고친 것이 아니다. */
+  isTrying = () => !!this.bare;
+  /** 갈아입힐 쪽들의 모습. 쪽의 크기가 견본과 다르면 다시 그릴 수 없다(redrawable). */
+  worn(): { redrawable: boolean; pages: TWornPage[] } {
+    this.undress();
+    const { size, slides } = this.opened.deck;
+    const px = (emu: number) => (emu * DECK_WIDTH) / size.cx;
+    return { redrawable: size.cx === DRAWN.cx && size.cy === DRAWN.cy, pages: slides.map((slide) => readWorn(slide, px)) };
+  }
+  /** 갈아입힌다(되돌리기 한 번). trying이면 화면에만 입혀 보고 takeOff로 벗는다. */
+  async wear(pages: readonly TDress[], trying = false): Promise<boolean> {
+    const turn = ++this.fitting;
+    const ready = await readyDress(pages);
+    if (turn !== this.fitting) return false;
+    this.undress();
+    if (!trying) return !!this.group(() => this.dress(ready) || null);
+    this.bare = this.snapshot();
+    this.together(() => this.dress(ready));
+    return true;
+  }
+  /** 입혀 보던 것을 벗는다. 만들고 있던 것도 버린다. */
+  takeOff() {
+    this.fitting += 1;
+    this.undress();
+  }
+  private undress() {
+    if (!this.bare) return;
+    this.restore(this.bare);
+    this.bare = null;
+  }
+  /** 첫 쪽만 갈아입힌 그림. 발표는 그대로다. */
+  async fitted(pages: readonly TDress[]): Promise<RenderSlide> {
+    const ready = await readyDress(pages.filter(({ page }) => page === 0));
+    const { slides, bare } = this;
+    const now = this.snapshot();
+    this.quiet = true;
+    try {
+      if (bare) this.restore(bare);
+      this.together(() => this.dress(ready));
+      return this.slides[0]!;
+    } finally {
+      this.restore(now);
+      this.slides = slides;
+      this.quiet = false;
+    }
+  }
+  /** 되돌리기에 남기지 않고 묶어 한다 */
+  private together(work: () => void) {
+    this.grouping = { done: false };
+    try {
+      work();
+    } finally {
+      this.grouping = null;
+    }
+  }
+  /** 여러 번에 나눠 고치지만 다 된 뒤에 한 번만 알린다 */
+  private dress(pages: readonly TReadyDress[]): boolean {
+    const { quiet } = this;
+    this.quiet = true;
+    try {
+      this.dressPages(pages);
+    } finally {
+      this.quiet = quiet;
+    }
+    this.draw(new Set());
+    return pages.length > 0;
+  }
+  private dressPages(pages: readonly TReadyDress[]) {
+    pages.forEach(({ page, bg, repaint, redraw }) => {
+      const target = { slide: page };
+      if (bg) this.run([{ op: "setBackground", target, kind: "solid", color: bg }]);
+      if (repaint.length) this.repaint(page, repaint);
+      if (!redraw) return;
+      this.run(redraw.drop.map((el) => ({ op: "deleteElement", target: { slide: page, el } })));
+      const kept = this.opened.deck.slides[page]!.elements.length;
+      this.run([{ op: "pasteElements", target, items: redraw.items, dx: 0, dy: 0 }]);
+      // 사용자가 더한 것은 다시 그린 것 위에 둔다
+      for (let count = 0; count < kept; count += 1) {
+        this.run([{ op: "reorderElement", target: { slide: page, el: this.opened.deck.slides[page]!.elements[0]!.id }, dir: "front" }]);
+      }
+    });
+  }
+  private repaint(page: number, items: TReadyDress["repaint"]) {
+    this.reread(page);
+    const slide = this.opened.deck.slides[page]!;
+    items.forEach((item) => {
+      const element = slide.elements.find(({ id }) => id === item.id);
+      if (element) element.anchor.originalXml = repaintXml(element.anchor.originalXml, item);
+    });
+    slide.structureDirty = true;
+    this.reread(page);
+    if (this.grouping) this.grouping.done = true;
+    this.draw(new Set([page]));
   }
 
   /** 아직 아무것도 쓰지 않은 새 발표인가 */
@@ -264,6 +375,7 @@ export class Deck {
   };
   /** Alter가 읽을 모습. 아직 아무것도 없는 발표면 null */
   view(page: number): TDeckView | null {
+    this.undress();
     const pages = this.opened.deck.slides.map((slide, at) => readPage(slide, this.slides[at]!));
     return pages.every(isBlankPage) ? null : { key: this.key, page, ...(this.look && { look: this.look }), pages };
   }
@@ -274,6 +386,7 @@ export class Deck {
   drafts = () => this.opened.deck.slides.map((slide) => slideText(slide, this.media.url));
 
   async bytes(): Promise<Uint8Array> {
+    this.undress();
     const bytes = await savePptx(this.opened);
     commitSaved(this.opened);
     return bytes;
@@ -343,7 +456,7 @@ export class Deck {
     this.slides = this.opened.deck.slides.map(
       (slide, index) => (pages && !pages.has(index) && this.slides[index]) || this.render(slide, index),
     );
-    this.listeners.forEach((listener) => listener());
+    if (!this.quiet) this.listeners.forEach((listener) => listener());
   }
 
   /** 글을 고친 뒤 파워포인트가 하듯 칸 높이나 글자 크기를 맞춘다 */

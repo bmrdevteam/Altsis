@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
 import ColorDropdown from "components/markdown/ColorDropdown";
@@ -30,11 +30,13 @@ type Props = {
   /** 없으면 그림 찾기를 쓸 수 없는 학교다 */
   onFindImage?: () => void;
   onShow: () => void;
+  /** 「스타일」 단추 */
+  looks?: ReactNode;
 };
 type TColorKind = "textColor" | "fill" | "stroke" | "background";
 
 /** 발표를 고치는 도구 줄. 고른 것에 쓸 수 있는 도구만 뒤에 붙는다. */
-const DeckTools = ({ state, deck, onImage, onFindImage, onShow }: Props) => {
+const DeckTools = ({ state, deck, onImage, onFindImage, onShow, looks }: Props) => {
   const { t } = useTranslation("editor");
   const [coloring, setColoring] = useState<TColorKind | null>(null);
   const { pick, drawing } = state;
@@ -129,6 +131,7 @@ const DeckTools = ({ state, deck, onImage, onFindImage, onShow }: Props) => {
         color("background", "fillColor", undefined, (value) => deck.setBackground(value))
       )}
       <span className={bar.spacer} />
+      {looks}
       <SiteButton label={t("slides.show")} icon="play" onClick={onShow} />
     </div>
   );
