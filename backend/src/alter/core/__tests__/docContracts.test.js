@@ -187,6 +187,8 @@ describe("학교 이름은 화면 이름 그대로(#777 재검증)", () => {
     expect(pinSchoolName("Welcome to Test Haetsal Middle School.", school)).toBe("Welcome to 시험용 햇살중학교.");
     expect(pinSchoolName("햇살중학교 학부모님께", school)).toBe("시험용 햇살중학교 학부모님께");
     expect(pinSchoolName("시험용 햇살중학교 2학년", school)).toBe("시험용 햇살중학교 2학년");
+    expect(pinSchoolName("시험용 햇살중학교 햇살중학교장", school)).toBe("시험용 햇살중학교장");
+    expect(pinSchoolName("시험용 햇살중학교 학생회", school)).toBe("시험용 햇살중학교 학생회");
   });
   test("다른 학교와 일반 말은 그대로", () => {
     expect(pinSchoolName("Students from Seoul Middle School visited our Middle School.", school)).toBe(
