@@ -30,6 +30,8 @@ export type ExternalEditReview = {
   label: string;
   /** 바뀐 곳들(문서 앞에서부터) */
   hunks: ReviewHunk[];
+  /** 바뀐 곳을 모두 되돌렸을 때 부른다. 본문과 함께 바꾼 편집기 밖의 값(제목)을 돌려놓는 자리다. */
+  onReverted?: () => void;
 };
 
 type ReviewMeta = { type: "clear" } | { type: "reverted"; index: number };
@@ -48,18 +50,26 @@ const MAX_DIFF_CELLS = 400_000;
 /** 알림이 유효한 시간. 알린 뒤 화면이 다시 그려지고 편집기에 값이 들어올 때까지면 충분하다. */
 const ANNOUNCE_WINDOW_MS = 3000;
 
-let pending: { label: string; at: number } | null = null;
+type Announcement = Pick<ExternalEditReview, "label" | "onReverted">;
 
-/** 곧 문서를 통째로 바꾼다고 알린다. 다음 한 번의 바깥 변경이 검토 대상이 된다. */
-export const announceExternalEdit = (label: string): void => {
-  pending = { label, at: Date.now() };
+let pending: (Announcement & { at: number }) | null = null;
+
+/**
+ * 곧 문서를 통째로 바꾼다고 알린다. 다음 한 번의 바깥 변경이 검토 대상이 된다.
+ * 제목처럼 편집기 밖의 값도 함께 바꾸면 onReverted에서 돌려놓는다.
+ */
+export const announceExternalEdit = (
+  label: string,
+  onReverted?: () => void
+): void => {
+  pending = { label, onReverted, at: Date.now() };
 };
 
-const takeAnnouncement = (): string | null => {
+const takeAnnouncement = (): Announcement | null => {
   const current = pending;
   pending = null;
   if (!current || Date.now() - current.at > ANNOUNCE_WINDOW_MS) return null;
-  return current.label;
+  return { label: current.label, onReverted: current.onReverted };
 };
 
 export const getExternalEditReview = (
@@ -207,10 +217,10 @@ const reduce = (
     tr.getMeta("addToHistory") === false || !!tr.getMeta("appendedTransaction");
 
   if (byProgram && replacesWholeDoc(tr, oldState)) {
-    const label = takeAnnouncement();
-    if (!label) return null;
+    const announced = takeAnnouncement();
+    if (!announced) return null;
     const hunks = diffTopLevelBlocks(oldState.doc, newState.doc);
-    return hunks.length > 0 ? { label, hunks } : null;
+    return hunks.length > 0 ? { ...announced, hunks } : null;
   }
 
   if (!previous) return null;
@@ -258,19 +268,22 @@ export const ExternalEditReviewExtension = Extension.create({
               .reverse()
               .forEach((hunk) => restoreHunk(tr, hunk));
             clear(tr);
+            review.onReverted?.();
           }
           return true;
         },
       revertExternalEditAt:
         (index: number) =>
         ({ state, tr, dispatch }) => {
-          const hunk = reviewPluginKey.getState(state)?.hunks[index];
+          const review = reviewPluginKey.getState(state);
+          const hunk = review?.hunks[index];
           if (!hunk) return false;
           if (dispatch) {
             restoreHunk(tr, hunk).setMeta(reviewPluginKey, {
               type: "reverted",
               index,
             } satisfies ReviewMeta);
+            if (review?.hunks.length === 1) review.onReverted?.();
           }
           return true;
         },

@@ -109,10 +109,17 @@ const useRegisterAlterDocument = (params: Params) => {
         if (!nextContent.trim()) {
           return { applied: false };
         }
-        // 편집기가 바뀐 곳을 표시하고 되돌릴 수 있게, 바꾸기 직전에 알린다.
-        announceExternalEdit("Alter");
-        setContentRef.current(nextContent);
         const nextTitle = String(draft?.title ?? "").trim();
+        const titleNow = () => String(getDocumentRef.current()?.title || "");
+        const titleBefore = titleNow();
+        // 편집기가 바뀐 곳을 표시하고 되돌릴 수 있게, 바꾸기 직전에 알린다.
+        // 되돌리면 함께 바꾼 제목도 돌려놓되, 그사이 사용자가 고친 제목은 두고 간다.
+        announceExternalEdit("Alter", () => {
+          if (nextTitle && titleNow() === nextTitle) {
+            setTitleRef.current(titleBefore);
+          }
+        });
+        setContentRef.current(nextContent);
         if (nextTitle) {
           setTitleRef.current(nextTitle);
         }
