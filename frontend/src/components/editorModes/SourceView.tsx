@@ -6,13 +6,18 @@ import SiteView from "components/sitePage/SiteView";
 import type { TSourceMode } from "./editorModes";
 import type { TSourceContent } from "./sources";
 
-type Props = { mode: TSourceMode; content: TSourceContent };
+type Props = {
+  mode: TSourceMode;
+  content: TSourceContent;
+  /** 높이가 정해진 칸을 채운다(홈페이지만 다르다) */
+  fill?: boolean;
+};
 
 /** 원본을 읽는 칸 */
-const SourceView = ({ mode, content }: Props) => {
+const SourceView = ({ mode, content, fill }: Props) => {
   if (mode === "sheet") return <SheetView book={content as TBook} />;
   if (mode === "slides") return <DeckView file={content as TDeckFile} />;
-  return <SiteView html={content as string} />;
+  return <SiteView html={content as string} fill={fill} />;
 };
 
 export default SourceView;

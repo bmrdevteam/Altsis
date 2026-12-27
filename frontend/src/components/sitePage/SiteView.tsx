@@ -27,14 +27,17 @@ export const printSite = (root: HTMLElement | null) => {
   else box?.contentWindow?.print();
 };
 
+type TSiteView = { html: string; fill?: boolean };
+
 /**
  * 홈페이지를 읽는 칸. 스크립트가 없으면 내용만큼 길어지고, 있으면 화면 높이의 칸에서 돈다 —
  * 화면에 맞추는 것(100vh·붙는 머리·보일 때 나타나는 칸)은 높이가 정해진 창에서만 제대로 움직인다.
+ * fill이면 스크립트가 없어도 길어지지 않는다. 높이가 정해진 칸(화면 가득 연 파일)을 채우고 문서가 그 안에서 스크롤된다.
  */
-const SiteView = ({ html }: { html: string }) =>
-  isLiveSite(html) ? <SiteLiveFrame html={html} className={style.live} /> : <SiteStill html={html} />;
+const SiteView = ({ html, fill = false }: TSiteView) =>
+  isLiveSite(html) ? <SiteLiveFrame html={html} className={style.live} /> : <SiteStill html={html} fill={fill} />;
 
-const SiteStill = ({ html }: { html: string }) => {
+const SiteStill = ({ html, fill }: Required<TSiteView>) => {
   const { t } = useTranslation("editor");
   const frame = useRef<HTMLIFrameElement>(null);
   const source = useMemo(() => frameSite(html), [html]);
@@ -43,7 +46,7 @@ const SiteStill = ({ html }: { html: string }) => {
   const fit = () => {
     const box = frame.current;
     const root = box?.contentDocument?.documentElement;
-    if (!box || !root) return;
+    if (fill || !box || !root) return;
     // 재는 동안 생긴 세로 막대가 폭을 줄여, 잰 높이가 실제보다 짧아지지 않게 한다
     root.style.overflow = "auto hidden";
     box.style.height = "";
