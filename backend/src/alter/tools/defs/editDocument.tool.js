@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
-import { applyEdits, editProblemsText } from "../../core/webApp.js";
+import { editMissText, editPass } from "../../core/editPass.js";
 import writeDocument, { openDocOf } from "./writeDocument.tool.js";
 
 const NO_DOC = "이 대화에는 고칠 문서가 없습니다. 새 문서면 write_document로 쓰세요.";
@@ -43,12 +43,17 @@ export default defineTool({
     const edits = Array.isArray(rawArgs.edits) ? rawArgs.edits : [];
     const tail = String(rawArgs.append || "").trim();
     if (!edits.length && !tail) return { summary: NOTHING, error: NOTHING, redo: true, display: "바꿀 곳을 다시 찾는 중" };
-    const applied = applyEdits(doc.content, edits);
-    if (applied.problems.length) {
-      const why = `바꿀 곳 ${edits.length}묶음 가운데 ${applied.problems.length}묶음을 적용하지 못해 아무것도 바꾸지 않았습니다.\n${editProblemsText(applied.problems, "문서")}\n앞 문서에서 찾을 글을 글자 그대로 다시 옮겨 모든 묶음을 한 번에 넘기세요.`;
+    const facts = ctx.turnFacts || {};
+    const passed = editPass(doc.content, edits, facts.editsDone);
+    // 끝에 붙일 글은 바꿀 곳이 모두 맞은 뒤에 붙인다. 다시 부를 때 빠뜨려도 들고 있던 것을 쓴다.
+    const end = tail || facts.editTail || "";
+    if (passed.problems.length) {
+      Object.assign(facts, { docNow: { title: doc.title, content: passed.text }, editsDone: passed.done, editTail: end });
+      const why = editMissText(passed.problems, edits.length, "문서");
       return { summary: why, error: why, redo: true, display: "바꿀 곳을 다시 찾는 중" };
     }
-    const content = tail ? `${applied.html.trimEnd()}\n\n${tail}` : applied.html;
+    Object.assign(facts, { editsDone: [], editTail: "" });
+    const content = end ? `${passed.text.trimEnd()}\n\n${end}` : passed.text;
     const out = await writeDocument.handler(ctx, { title: doc.title, content });
     if (!out?.redo || out.redoWith || !ctx.turnFacts) return out;
     // 셈·분량이 틀려 돌려보낼 때도 바꾼 본문을 들고 있어, 모델이 틀린 곳만 이어서 고친다.

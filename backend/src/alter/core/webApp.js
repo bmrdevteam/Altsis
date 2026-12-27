@@ -39,8 +39,16 @@ const countOf = (text, part) => {
   return count;
 };
 
+/** 빈칸·줄바꿈 수만 다른 한 곳. 모델은 들여쓰기를 자주 다르게 옮긴다. 한 곳이 아니면 null. */
+const looseSpot = (text, find) => {
+  const words = find.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return null;
+  const spots = [...text.matchAll(new RegExp(words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"), "g"))];
+  return spots.length === 1 ? { at: spots[0].index, size: spots[0][0].length } : null;
+};
+
 /**
- * 찾아 바꾸기 묶음을 차례로 적용한다. 찾는 글이 없거나 두 곳 이상이면 그 묶음은 적용하지 않고 problems에 적는다.
+ * 찾아 바꾸기 묶음을 차례로 적용한다. 찾는 글이 없거나(빈칸 수만 다르면 찾은 것으로 본다) 두 곳 이상이면 그 묶음은 적용하지 않고 problems에 적는다.
  * @param {string} html
  * @param {Array<{ find: string, replace: string }>} edits
  * @returns {{ html: string, applied: number, problems: Array<{ index: number, kind: "missing"|"ambiguous", count: number }> }}
@@ -52,6 +60,16 @@ export const applyEdits = (html, edits) => {
   (Array.isArray(edits) ? edits : []).forEach((edit, index) => {
     const find = String(edit?.find ?? "");
     const count = find ? countOf(out, find) : 0;
+    const loose = find && count === 0 ? looseSpot(out, find) : null;
+    if (loose) {
+      // 앞뒤 빈칸은 본문의 것을 남기므로, 바꿀 글에서 같은 자리의 빈칸은 뺀다.
+      let put = String(edit?.replace ?? "");
+      if (find !== find.trimStart()) put = put.trimStart();
+      if (find !== find.trimEnd()) put = put.trimEnd();
+      out = `${out.slice(0, loose.at)}${put}${out.slice(loose.at + loose.size)}`;
+      applied += 1;
+      return;
+    }
     if (count !== 1) {
       problems.push({ index, kind: count === 0 ? "missing" : "ambiguous", count });
       return;
@@ -66,7 +84,7 @@ export const applyEdits = (html, edits) => {
 /** 적용하지 못한 묶음을 모델에게 알리는 말. */
 export const editProblemsText = (problems, where = "HTML") =>
   problems
-    .map((p) => `${p.index + 1}번째 묶음: ${p.kind === "missing" ? `찾는 글이 지금 ${where}에 없음` : `찾는 글이 ${p.count}곳에 있어 어디를 바꿀지 모름(앞뒤 줄을 더 넣어 한 곳만 가리키게)`}`)
+    .map((p) => `${p.index + 1}번째 묶음${p.find ? `(${p.find.trim().split("\n")[0].slice(0, 40)})` : ""}: ${p.kind === "missing" ? `찾는 글이 지금 ${where}에 없음` : `찾는 글이 ${p.count}곳에 있어 어디를 바꿀지 모름(앞뒤 줄을 더 넣어 한 곳만 가리키게)`}`)
     .join("\n");
 
 /**

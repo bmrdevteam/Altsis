@@ -10,12 +10,14 @@ import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { outsideFiles, webPageFrom } from "../../core/webPage.js";
-import { applyEdits, editProblemsText, priorWebAppOf } from "../../core/webApp.js";
+import { editMissText, editPass } from "../../core/editPass.js";
+import { priorWebAppOf } from "../../core/webApp.js";
 import { INLINE_WEB_FILES, unknownLibNote, webAppResult } from "./makeWebApp.tool.js";
 import { adoptCdnLibs, unknownWebLibs } from "../../core/webLibs.js";
 
 const NO_APP =
   "이 대화에는 고칠 웹 앱이 없습니다. 새 앱이면 make_web_app으로 만드세요. 사용자가 말한 앱이 다른 대화에 있으면 그렇다고 답하세요.";
+const NO_EDITS = "바꿀 곳(edits)이 필요합니다. 지금 HTML(턴 자료)에서 찾을 글을 글자 그대로 옮겨 넘기세요.";
 const NOT_A_PAGE = "바꾼 결과가 HTML 페이지가 아닙니다(문서 틀이나 스크립트가 지워짐). 지운 곳을 되살리는 바꿀 곳으로 다시 넘기세요.";
 
 export default defineTool({
@@ -43,12 +45,16 @@ export default defineTool({
     const app = priorWebAppOf(ctx);
     if (!app) return { summary: NO_APP, error: NO_APP };
     const edits = Array.isArray(rawArgs.edits) ? rawArgs.edits : [];
-    const applied = applyEdits(app.html, edits);
-    if (!edits.length || applied.problems.length) {
-      const why = `바꿀 곳 ${edits.length}묶음 가운데 ${edits.length ? applied.problems.length : 0}묶음을 적용하지 못했습니다. 아무것도 바꾸지 않았습니다.\n${editProblemsText(applied.problems)}\n지금 HTML(턴 자료)에서 찾을 글을 글자 그대로 다시 옮겨 edits 전체를 다시 넘기세요.`;
+    if (!edits.length) return { summary: NO_EDITS, error: NO_EDITS, redo: true, display: "바꿀 곳을 다시 찾는 중" };
+    const facts = ctx.turnFacts || {};
+    const passed = editPass(facts.webHtmlNow || app.html, edits, facts.webEditsDone);
+    if (passed.problems.length) {
+      Object.assign(facts, { webHtmlNow: passed.text, webEditsDone: passed.done });
+      const why = editMissText(passed.problems, edits.length, "HTML");
       return { summary: why, error: why, redo: true, display: "바꿀 곳을 다시 찾는 중" };
     }
-    const { html, adopted } = adoptCdnLibs(applied.html);
+    Object.assign(facts, { webHtmlNow: "", webEditsDone: [] });
+    const { html, adopted } = adoptCdnLibs(passed.text);
     if (!webPageFrom(html)) return { summary: NOT_A_PAGE, error: NOT_A_PAGE, redo: true, display: "고친 HTML을 다시 보는 중" };
     const unknown = unknownWebLibs(html);
     if (unknown.length && ctx.turnFacts && !ctx.turnFacts.webLibRetried) {
