@@ -56,6 +56,15 @@ describe("write_document: 전체를 더 짧게(tc-doc-keep-values)", () => {
     expect(first.error).toMatch(/앞 문서 \d+자가 \d+자로 거의 그대로/);
     expect((await tool.handler(c, { title: "체험 준비", content: rows(38) })).draft).toBeTruthy();
   });
+  it("줄이느라 없어진 항목을 되살려 다시 쓰라고 하지 않고, 답에서 밝히게만 한다", async () => {
+    const prior = `${rows(40)}\n\n## 사후 활동\n\n소감문을 씁니다.`;
+    const ask = async (message) => (await tool.handler({ ...turn(message), priorDoc: { title: "체험 준비", content: prior } }, { title: "체험 준비", content: rows(24) })).summary;
+    const shorter = await ask("전체를 더 짧게 줄여 줘");
+    expect(shorter).toContain("「사후 활동」 부분이 없어졌습니다");
+    expect(shorter).toContain("답에서 숨기지 마세요");
+    expect(shorter).not.toContain("되살려");
+    expect(await ask("날짜를 14일로 바꿔 줘")).toContain("되살려");
+  });
   it("정말 줄였거나, 문체나 값만 줄이라는 말이면 바로 받는다", async () => {
     expect((await tool.handler(turn("더 짧게 줄여 줘"), { title: "체험 준비", content: rows(24) })).draft).toBeTruthy();
     expect((await tool.handler(turn("문장은 짧게 바꿔 줘"), { title: "체험 준비", content: rows(38) })).draft).toBeTruthy();
