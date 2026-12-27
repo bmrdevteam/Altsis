@@ -170,7 +170,6 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
     confirmationId: card?.id || "",
     conversationId: ctx?.conversationId || "",
     costEstimate: capability.costTier === "high" ? 1 : 0,
-    query: request,
   });
   // 실행기가 쓴 토큰. 규칙으로 바로 넘긴 턴은 모델 고리를 거치지 않아 토큰이 0으로 남았다(2026-12-12 재측정 eval-seteuk-draft).
   const usage = asUsage(result?.tokenUsage || result?.usage);
@@ -216,7 +215,6 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
       kind: capability.kind,
       decision: "deny",
       reasonCode: plan.reasonCode,
-      query: String(request || ctx?.message || ""),
     });
     return {
       text: plan.userMessage,
@@ -270,7 +268,6 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
       confirmationId: card.id,
       conversationId: ctx?.conversationId || "",
       costEstimate: capability.costTier === "high" ? 1 : 0,
-      query: asked,
     });
     return { text, draft: null, confirmation: card, executed: false };
   }
@@ -333,7 +330,6 @@ export const redeemDispatch = async ({
       decision: action,
       reasonCode: action === "apply" ? "APPLY" : "CANCEL",
       confirmationId: record.id,
-      query: record.request,
     });
     if (action === "cancel") return { ok: true, cancelled: true, skillId: record.skillId };
     return { ok: true, applied: true, skillId: record.skillId };

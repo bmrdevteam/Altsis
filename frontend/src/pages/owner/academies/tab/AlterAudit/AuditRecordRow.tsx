@@ -31,10 +31,10 @@ const AuditRecordRow = ({ row, isOwner = false, showStep = false }: Props) => {
             <span className={`${style.decision} ${row.check === "ok" ? "" : style.decisionDeny}`}>{check}</span>
           ) : null}
         </div>
-        {(row.maskedQuery || row.reasonCode) && (
+        {(row.compare || row.reasonCode) && (
           <div className={style.recordSub}>
             {row.reasonCode && <code className={style.reason}>{row.reasonCode}</code>}
-            {row.maskedQuery && <span className={style.query}>{row.maskedQuery}</span>}
+            {row.compare && <span className={style.query}>{row.compare}</span>}
           </div>
         )}
       </div>

@@ -90,7 +90,7 @@ export const dayInput = (daysAgo: number, now = new Date()) => addDays(todayKey(
 
 export type TAuditFilter = { decision: string; text: string; kind?: string };
 
-/** 판정과 글자(사람·스킬·사유·질문)로 거른다. 열람·라우터 비교 기록은 그 판정을 고를 때만 보인다. */
+/** 판정과 글자(사람·스킬·사유)로 거른다. 열람·라우터 비교 기록은 그 판정을 고를 때만 보인다. */
 export const filterAudits = (records: TAlterAuditRecord[], filter: TAuditFilter) => {
   const text = filter.text.trim().toLowerCase();
   return records.filter((row) => {
@@ -101,7 +101,7 @@ export const filterAudits = (records: TAlterAuditRecord[], filter: TAuditFilter)
     }
     if (filter.kind && !matchesKind(row, filter.kind)) return false;
     if (!text) return true;
-    return [row.userName, row.userId, row.skillId, skillLabel(row.skillId), row.reasonCode, row.maskedQuery]
+    return [row.userName, row.userId, row.skillId, skillLabel(row.skillId), row.reasonCode, row.compare]
       .some((value) => String(value || "").toLowerCase().includes(text));
   });
 };

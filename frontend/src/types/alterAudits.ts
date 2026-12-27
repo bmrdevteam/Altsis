@@ -13,7 +13,8 @@ export type TAlterAuditRecord = {
   conversationId?: string;
   confirmationId?: string;
   costEstimate?: number;
-  maskedQuery?: string;
+  /** 라우터 비교(decision "shadow") 기록의 요약. 질문 글은 저장하지 않는다. */
+  compare?: string;
   viewAcademyId?: string;
   viewFrom?: string;
   viewTo?: string;
