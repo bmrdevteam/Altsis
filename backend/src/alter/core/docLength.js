@@ -75,22 +75,16 @@ const SHORT_PRIOR_MIN = 400;
 const bareLength = (content) => String(content || "").replace(/[\s|*_`#>:-]/g, "").length;
 const lineCount = (content) => String(content || "").split("\n").filter((line) => bareLength(line)).length;
 
-/** 글 전체를 줄여 달라는 말. 「문장은 짧게」(문체)나 「가열판을 4대로 줄이고」(값)는 아니다. */
-const asksShorter = (request) => {
-  const said = String(request || "").replace(/\s/g, "");
-  return said.includes("짧게줄") || (said.includes("전체") && said.includes("줄여"));
-};
-
-/** 앞 문서를 줄이는 턴의 앞 사실. 모델은 글자 수를 세지 못해 줄 수도 함께 말한다. 아니면 "". */
-export const shortenNote = (request, prior) => {
+/** 앞 문서를 줄이는 턴(routing/rules/intoDoc.js asksShorter)의 앞 사실. 모델은 글자 수를 세지 못해 줄 수도 함께 말한다. 짧은 글이면 "". */
+export const shortenNote = (prior) => {
   const size = bareLength(prior);
-  if (size < SHORT_PRIOR_MIN || !asksShorter(request)) return "";
+  if (size < SHORT_PRIOR_MIN) return "";
   return `지금 문서는 ${lineCount(prior)}줄, ${size}자입니다. 전체를 줄이는 말이면 ${Math.round(lineCount(prior) * SHORT_GOAL)}줄, ${Math.round(size * SHORT_GOAL)}자 안팎으로 쓰세요. 꼴만 표로 바꾸지 말고 비슷한 줄은 합치고, 어디에나 맞는 주의와 빈칸뿐인 표, 앞에 이미 적은 말은 빼되 사용자가 정한 날짜·시각·값은 남기세요.`;
 };
 
 /** 줄여 달라는데 거의 그대로면 { before, after }, 아니면 null. */
-export const shortenMiss = (request, prior, content) => {
+export const shortenMiss = (prior, content) => {
   const before = bareLength(prior);
   const after = bareLength(content);
-  return shortenNote(request, prior) && after > before * SHORT_LEFT ? { before, after } : null;
+  return before >= SHORT_PRIOR_MIN && after > before * SHORT_LEFT ? { before, after } : null;
 };
