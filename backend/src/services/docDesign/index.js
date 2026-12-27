@@ -82,6 +82,16 @@ const plainTable = (text) => {
 
 /** 자료 칸에 실으면 꺾쇠가 ‹ ›로 바뀐다(alter/core/untrusted.js). 모델이 그대로 옮겨 적은 줄바꿈을 되돌린다. */
 const SHOWN_BREAK = /‹br\s*\/?›/gi;
+/** 약한 모델이 번호의 괄호를 마크다운처럼 \\[\\[3\\]\\]로 적거나 본문 전체를 코드 칸에 넣은 것 */
+const ESCAPED_MARK = /\\\[\\\[(\d{1,4})\\\]\\\]/g;
+const FENCED = /^\s*```(?:markdown|md)?[ \t]*\n([\s\S]*)\n```\s*$/;
+
+/** 번호를 단 덩어리의 표를 마크다운 줄로. 모델이 HTML 표로 답해도 원래 표의 꾸밈을 입힐 수 있다 */
+const asLines = (block) => {
+  if (block.kind === "grid") return { ...block, raw: plainTable(block.raw) };
+  const table = block.kind === "table" && block.id !== undefined ? readTable(block.raw) : null;
+  return table ? { ...block, kind: "grid", raw: plainTable(tableText(table)) } : block;
+};
 
 /**
  * 모델이 쓴 글에서 덩어리 번호를 떼어 낸다. 글은 어디서든 읽히는 마크다운이 되고, 번호는 그 글에 묶어 따로 준다.
@@ -89,9 +99,11 @@ const SHOWN_BREAK = /‹br\s*\/?›/gi;
  * @returns {{ content: string, marks: Map<string, number> }}
  */
 export const takeMarks = (written) => {
-  const source = String(written || "").replace(SHOWN_BREAK, "<br>");
+  const shown = String(written || "").replace(SHOWN_BREAK, "<br>").replace(ESCAPED_MARK, "[[$1]]");
+  const inside = FENCED.exec(shown)?.[1];
+  const source = inside !== undefined && MARK.test(inside) ? inside : shown;
   if (!source.split("\n").some((line) => MARK.test(line))) return { content: source, marks: new Map() };
-  const blocks = splitBlocks(source).map((block) => ({ ...block, raw: block.kind === "grid" ? plainTable(block.raw) : block.raw }));
+  const blocks = splitBlocks(source).map(asLines);
   return {
     content: blocks.map(({ raw }) => raw).join("\n\n"),
     marks: new Map(blocks.filter(({ id }) => id !== undefined).map(({ id, raw }) => [formOf(raw), id])),
@@ -101,8 +113,9 @@ export const takeMarks = (written) => {
 /** 답에 섞인 덩어리 번호를 뺀다 */
 export const withoutMarks = (text) => String(text || "").replace(MARKS, "");
 
-const strip = (raw) => raw.replace(/^\s*(?:#{1,6}\s+|>\s?)/, "").trim();
-const asRows = ({ kind, raw }) => (kind === "grid" ? readRows(raw) : { rows: [[raw.split("\n").map(strip).filter(Boolean).join("<br>")]], ruled: false });
+const HEAD_SIGN = /^\s*#{1,6}\s+/;
+const strip = (raw) => raw.replace(HEAD_SIGN, "").replace(/^\s*>\s?/, "").trim();
+const asRows = ({ kind, raw }) => (kind === "grid" ? readRows(raw) : { rows: [[raw.split("\n").map((line) => (HEAD_SIGN.test(line) ? line.trim() : strip(line))).filter(Boolean).join("<br>")]], ruled: false });
 
 const writeItems = ({ shape }, { raw }) =>
   raw.replace(/^.*$/gm, (line) => {

@@ -35,6 +35,20 @@ test("새 내용으로 써도 상자·제목·표의 꾸밈이 그대로다", ()
   expect(content).not.toMatch(/별자리|망원경|\[\[/);
 });
 
+test.each([
+  ["번호와 글을 한 줄에", (text) => text.replace(/\]\]\n/g, "]] ")],
+  ["괄호에 빗금을 붙여", (text) => text.replace(/\[\[(\d)\]\]/g, "\\[\\[$1\\]\\]")],
+  ["본문 전체를 코드 칸에", (text) => `\`\`\`markdown\n${text}\n\`\`\``],
+  ["표를 HTML로", (text) => text.replace(/\| 차시[\s\S]*발표하기 \|/, "<table><tr><th>차시</th><th>활동</th></tr><tr><td>1차시</td><td>하천 걷기</td></tr><tr><td>2차시</td><td>물 떠 보기</td></tr><tr><td>3차시</td><td>지도 그리기</td></tr><tr><td>4차시</td><td>발표하기</td></tr></table>")],
+])("모델이 %s 적어도 같은 문서가 된다", (_how, change) => {
+  expect(wear(change(WRITTEN)).content).toBe(wear(WRITTEN).content);
+});
+
+test("상자에 제목 한 줄만 쓰면 제목 자리에 들어간다", () => {
+  const { content } = wear("[[1]]\n# 물길 따라 걷기");
+  expect(content).toContain('<td style="background-color: #7a1f5c;"><h1 style="text-align: center"><span style="color: #ffffff">물길 따라 걷기</span></h1></td>');
+});
+
 test("번호 없이 쓴 글도 꼴이 맞는 자리의 꾸밈을 입는다", () => {
   const { content } = dress(design, takeMarks(WRITTEN).content);
   expect(content).toContain(HEADING(2, "차례"));

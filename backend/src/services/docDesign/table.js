@@ -107,12 +107,16 @@ export const readRows = (text) => {
   return { rows: lines.filter((line) => !RULE.test(line)).map(split), ruled: RULE.test(lines[1] ?? "") };
 };
 
+const HEAD_LINE = /^#{1,6}\s+/;
 const writeCell = (cell, text) => {
   if (text === cell.text) return cell.raw;
   const lines = text.split(CELL_BREAK).map((line) => line.trim());
   const spots = cell.parts.filter(({ shape }) => shape);
   if (!spots.length) return cell.raw;
-  const put = ({ open, close, shape }, line) => `${open}${line === "" ? "" : writeLine(shape, line)}${close}`;
+  // 제목 줄은 상자의 제목 자리에 쓴다. 그 앞의 작은 줄을 쓰지 않았으면 그 자리는 뺀다.
+  const [said, spot] = [lines.findIndex((line) => HEAD_LINE.test(line)), spots.findIndex(({ open }) => /<h[1-6]\b/i.test(open))];
+  if (said >= 0 && said < spot) lines.splice(said, 0, ...Array(spot - said).fill(null));
+  const put = ({ open, close, shape }, line) => (line === null ? "" : `${open}${line === "" ? "" : writeLine(shape, line.replace(HEAD_LINE, ""))}${close}`);
   return cell.parts
     .map((part) => {
       if (!part.shape) return part.raw;

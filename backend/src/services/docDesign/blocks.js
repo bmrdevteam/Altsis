@@ -3,8 +3,8 @@
  */
 
 /** 모델이 덩어리 앞에 적는 번호: 「[[3]]」 */
-export const MARK = /^\s*\[\[(\d{1,3})\]\]\s*/;
-export const MARKS = /\[\[\d{1,3}\]\][ \t]*\n?/g;
+export const MARK = /^\s*\[\[(\d{1,4})\]\]\s*/;
+export const MARKS = /\[\[\d{1,4}\]\][ \t]*\n?/g;
 
 const FENCE = /^\s*(```+|~~~+|\$\$)/;
 const LIST = /^\s*(?:[-*+]|\d+[.)])\s+\S/;
