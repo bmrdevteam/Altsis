@@ -38,6 +38,19 @@ export const titleFor = (content, prior) => {
   return heading(/^#[ \t]+(.+)$/m) || String(prior?.title || "").trim() || heading(/^#{2,3}[ \t]+(.+)$/m) || "";
 };
 
+/**
+ * 앞 문서의 이름 그대로 왔는데(또는 이름 없이) 본문 첫 줄의 제목이 같은 일의 다른 문서 이름이면 그 제목. 아니면 "".
+ * 「결과 보고서로 써 줘」에 본문은 「… 캠프 결과 보고」인데 카드 이름은 앞 문서의 「… 캠프 운영 계획」이었다(2026-12-27 fix3163b tc-draft-result).
+ * 앞 문서에도 있던 제목이나 번호 붙은 항목 제목, 앞 문서 이름과 겹치는 낱말이 없는 제목은 항목 이름일 수 있어 쓰지 않는다.
+ */
+export const renamedFrom = ({ title = "", content = "" } = {}, prior) => {
+  if (!prior?.title || (title && squash(title) !== squash(prior.title))) return "";
+  const first = String(content).trimStart().split("\n", 1)[0].match(/^#{1,2}[ \t]+(\D.*)$/)?.[1].replace(/[*_`]/g, "").trim();
+  if (!first || squash(first) === squash(prior.title) || squash(prior.content).includes(squash(first))) return "";
+  const known = wordsOf(prior.title);
+  return [...wordsOf(first)].some((word) => known.has(word)) ? first : "";
+};
+
 /** 기록 줄에 문서 초안(일반·웹)이 들었는가. */
 export const hasDocMark = (text) => MARK_RE.test(String(text || ""));
 /** 기록 줄에 든 초안이 웹 문서인가(턴 살핌이 센다, core/turnProbe.js). */
