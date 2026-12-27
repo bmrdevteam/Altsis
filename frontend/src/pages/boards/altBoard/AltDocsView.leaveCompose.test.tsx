@@ -292,3 +292,23 @@ test("새 디자인의 옆 목록: 고친 것이 있을 때만 묻는다", async
   expect(confirmLeave).toHaveBeenCalledTimes(1);
   expect(body()?.value).toBe("고친 글");
 });
+
+test("쓰는 중에 창 너비가 목록 칸의 경계를 넘나들어도 쓰던 글이 남는다(#2518)", async () => {
+  mockDesignStyle = "modern";
+  const resize = async (width: number) => {
+    window.innerWidth = width;
+    act(() => void window.dispatchEvent(new Event("resize")));
+    await settle();
+  };
+  await resize(500);
+  await openDocsTab();
+  await click("연필 p1");
+  write("고친 글");
+  const written = body();
+  await resize(1440);
+  expect(body()).toBe(written);
+  expect(body()?.value).toBe("고친 글");
+  await resize(500);
+  expect(body()).toBe(written);
+  expect(body()?.value).toBe("고친 글");
+});
