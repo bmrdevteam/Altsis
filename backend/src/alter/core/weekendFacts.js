@@ -52,15 +52,12 @@ export const pastDueNote = ({ texts = [], now = new Date(), zone = undefined } =
 
 const PLAN = "계획";
 const DAY = 24 * 60 * 60 * 1000;
-const EVENT_WORDS = Object.freeze(["일시", "날짜", "행사일"]);
 const LEAD_UNITS = Object.freeze([["주 전", 7], ["일 전", 1]]);
-/** 표 첫 칸의 「N주 전」 가운데 오늘보다 앞서는 것. 행사 날짜는 「일시」 줄의 날짜, 없으면 글에 하나뿐인 앞날이다. */
+/** 표 첫 칸의 「N주 전」 가운데 오늘보다 앞서는 것. 행사 날짜는 글에 적힌 가장 먼 앞날로 본다: 그날부터 세어도 지났으면 할 수 없는 일이다. */
 const pastLeads = (content, today, now, zone) => {
   const lines = content.split("\n");
-  const ahead = (text) => mentionedDates(text, now, zone).filter((t) => t > today);
-  const all = [...new Set(ahead(content))];
-  const event = lines.filter((line) => EVENT_WORDS.some((word) => line.includes(word))).flatMap(ahead)[0] ?? (all.length === 1 ? all[0] : null);
-  if (event == null) return [];
+  const event = Math.max(...lines.flatMap((line) => mentionedDates(line, now, zone)).filter((t) => t > today), 0);
+  if (!event) return [];
   const found = lines.filter((line) => line.trim().startsWith("|")).flatMap((line) => {
     const cell = (line.trim().split("|")[1] || "").replace(/[*_]/g, "").trim();
     // 「2~3주 전」은 늦은 쪽(2)으로 본다. 그날도 지났을 때만 할 수 없는 일이다.
