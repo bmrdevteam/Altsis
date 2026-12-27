@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 더한 줄만 검토하기 전체 (2026-12-26T23:33:34Z)
+/alter-eval set=newtools only=mt-find,mt-read,mt-letter,mt-missing,mt-delete
+# 자료 찾아 읽기 2 (2026-12-27T00:05:00Z)
