@@ -145,3 +145,14 @@ describe("manage_ai_library", () => {
     await expect(tool.commit(ctx, card.input, { pin: card.pin })).rejects.toThrow("카드를 만든 뒤");
   });
 });
+
+test("「학교 맥락에 추가해 줘」는 라이브러리 지침이 아니라 기억 도구로 돌리고, 한 턴에 한 번만 돌린다(rg-school-context-add)", async () => {
+  const { ctx } = setup();
+  Object.assign(ctx, { userMessage: "학교 맥락에 추가해 줘: '채점은 절대평가로 한다.'", turnFacts: {} });
+  const item = { action: "create", title: "채점 원칙", content: "채점은 절대평가로 한다." };
+  expect(await tool.propose(ctx, item)).toMatchObject({ redo: true, redoWith: "remember" });
+  expect((await tool.propose(ctx, item)).redo).toBeUndefined();
+  const quoted = setup().ctx;
+  Object.assign(quoted, { userMessage: "학교 공식 지침으로 '학교 맥락 안내'를 만들어 줘", turnFacts: {} });
+  expect((await tool.propose(quoted, item)).redo).toBeUndefined();
+});
