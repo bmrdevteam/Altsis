@@ -16,6 +16,7 @@ jest.mock("../../src/models/Academy.js", () => ({
 
 import { Academy } from "../../src/models/Academy.js";
 import * as academies from "../../src/controllers/academies.js";
+import * as academyBackup from "../../src/controllers/academyBackup.js";
 
 describe("아카데미 비밀 설정 접근", () => {
   beforeEach(() => {
@@ -30,10 +31,10 @@ describe("아카데미 비밀 설정 접근", () => {
     ["AI 키 수정", academies.updateAiApiKey],
     ["AI 모델 수정", academies.updateAiModel],
     ["AI 키 확인", academies.checkAiApiKey],
-    ["백업 생성", academies.createBackup],
-    ["백업 복원", academies.restoreBackup],
-    ["백업 조회", academies.findBackup],
-    ["백업 삭제", academies.removeBackup],
+    ["백업 생성", academyBackup.createBackup],
+    ["백업 복원", academyBackup.restoreBackup],
+    ["백업 조회", academyBackup.findBackup],
+    ["백업 삭제", academyBackup.removeBackup],
     ["문서 조회", academies.findDocuments],
   ])("%s는 다른 아카데미 admin에게 403을 반환", async (_label, handler) => {
     const req = httpMocks.createRequest({
