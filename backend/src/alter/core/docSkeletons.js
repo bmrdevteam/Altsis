@@ -34,8 +34,6 @@ export const docKindOf = (text) => {
   return named?.kind || contractFor({ request: String(text || "") })?.id || "";
 };
 
-export const docKindName = (kind) => KIND_NAME[kind] || "";
-
 const SKELETONS = Object.freeze({
   "assessment-plan": `## 1. 평가 개요
 | 과제 | 대상 | 만점 | 제출 방법과 기한 |
@@ -59,5 +57,30 @@ const SKELETONS = Object.freeze({
 ## 6. 미제출과 규칙을 어긴 글의 처리`,
 });
 
-/** 종류의 기본 틀. 없으면 "". */
-export const skeletonOf = (kind) => SKELETONS[kind] || "";
+/**
+ * 지필과 수행을 함께 말한 한 학기 평가 계획의 틀. 과제 하나의 틀로 쓰면 영역마다 요소는 글로만 늘어놓고 배점이 없었고,
+ * 제목도 「수행평가 계획」이 됐다(2026-12-27 측정 tw-eval-plan).
+ */
+const TERM_PLAN = `## 1. 반영 비율
+| 구분 | 영역 | 비율 | 시기 |
+|---|---|---|---|
+
+## 2. 수행평가
+### (영역 이름) (비율)
+(영역마다 이 표를 되풀이한다. 요소는 서너 개, 배점의 합은 그 영역의 비율과 같게)
+| 평가 요소 | 배점 | 보는 것 |
+|---|---|---|
+
+## 3. 지필평가
+| 시험 | 비율 | 범위 | 시기 |
+|---|---|---|---|
+
+## 4. 결시와 미제출
+(지필과 수행을 나눠, 무엇을 언제까지 어떻게 하는지 학교가 정할 수 있는 안으로 쓴다)
+
+시기를 받지 못했으면 달이나 주로 제안하고, 제안이라고 답에서 밝힌다.`;
+const isTermPlan = (kind, said) => kind === "assessment-plan" && said.includes("지필") && said.includes("수행");
+
+/** 종류의 기본 틀과 이름. 없으면 틀은 "". */
+export const skeletonFor = (kind, request = "") =>
+  isTermPlan(kind, String(request)) ? { name: "학기 평가 계획", text: TERM_PLAN } : { name: KIND_NAME[kind] || "", text: SKELETONS[kind] || "" };

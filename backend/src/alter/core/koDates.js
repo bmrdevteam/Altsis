@@ -11,7 +11,7 @@
  */
 import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js"; import { distantYearBefore, yearSaidFor } from "./distantYear.js";
 import { inFractionMath } from "./fractionMath.js";
-import { onDatedLine } from "./datedLine.js";
+import { onDatedLine } from "./datedLine.js"; import { inDateColumn } from "./dateColumn.js";
 import { nearDates, yearByWeekday } from "./dateYear.js";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -222,7 +222,7 @@ export const SHORT_NO_DAY = {
   // 날짜 글이면 그렇지 않다. 같은 글에 요일 붙은 M/D가 이미 있거나("12/9(수)") 바로 뒤에 날짜 토씨·시각이 오면("1/10까지", "1/30 10:00")
   // 그 M/D는 날짜다. 이것을 분수·먼 날짜로 두면 한 문서 안에서 어떤 날짜에만 요일이 빠졌다(2026-12-11 4차 측정: 회의록 1/30·1/10).
   // 분수로 볼지는 바로 뒤 말로만 정한다(요일 붙은 날짜가 있는 글에도 "출석 3/4"는 있을 수 있다).
-  dated: (m, whole) => DATE_NEXT.test(whole.slice(m[m.length - 2] + m[0].length)),
+  dated: (m, whole) => DATE_NEXT.test(whole.slice(m[m.length - 2] + m[0].length)) || inDateColumn(whole, m[m.length - 2]),
   datedText: (whole) => DATED_TEXT.test(whole),
   datedNear: SHORT_DATED_NEAR_DAYS,
 };
