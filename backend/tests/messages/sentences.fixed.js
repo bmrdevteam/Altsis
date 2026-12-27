@@ -185,6 +185,7 @@ export const FIXED = {
   themeListUnsavable: { params: undefined, ko: "테마 목록을 저장할 수 없습니다." },
   docExportUnreadable: { params: undefined, ko: "내려받을 문서 내용을 읽지 못했어요." },
   docExportEmpty: { params: undefined, ko: "내려받을 내용이 없어요." },
+  documentUnreadable: { params: undefined, ko: "읽을 수 없는 파일입니다." },
   exportFailed: { params: undefined, ko: "파일을 만들지 못했어요. 잠시 뒤 다시 해 주세요." },
   quizAssessmentExclusive: { params: undefined, ko: "퀴즈 모드와 평가 모드는 동시에 사용할 수 없습니다." },
   urlEmptyOrLong: { params: undefined, ko: "주소가 비었거나 너무 깁니다." },
