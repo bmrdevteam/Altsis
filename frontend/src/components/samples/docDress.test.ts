@@ -6,6 +6,7 @@ import { serializeEditorMarkdown } from "components/markdown/serializeEditorMark
 import { drawSample } from "./drawSample";
 import { wornDocLook } from "./docWorn";
 import { LOOK_IDS, LOOKS, TLookId } from "./looks";
+import { drawDoc } from "./render/doc";
 import { dressDoc } from "./render/docDress";
 import { sampleContext } from "./sampleContext";
 import { SAMPLES } from "./samples";
@@ -32,6 +33,13 @@ test.each(DOCS.map(({ id }) => id))("%s: 어느 스타일에서 어느 스타일
     expect(wornDocLook(all[from])).toBe(from);
     LOOK_IDS.filter((to) => to !== from).forEach((to) => expect([from, to, dressed(all[from], from, to)]).toEqual([from, to, all[to]]));
   });
+});
+
+test("머리에 적을 사실이 없으면 빈 칸을 그리지 않고, 스타일을 바꿔도 그렇다", () => {
+  const content = { kicker: "가정통신문", title: "상담 주간 안내", meta: [], blocks: [{ kind: "text" as const, text: "안녕하십니까." }, { kind: "facts" as const, rows: [["장소", "강당"]] as [string, string][] }] };
+  const all = Object.fromEntries(LOOK_IDS.map((look) => [look, saved(drawDoc(content, LOOKS[look]))]));
+  expect(all.ink.split("</table>")[0].match(/<td/g)).toHaveLength(1);
+  LOOK_IDS.forEach((from) => LOOK_IDS.filter((to) => to !== from).forEach((to) => expect([from, to, dressed(all[from], from, to)]).toEqual([from, to, all[to]])));
 });
 
 test("고쳐 쓴 글과 따로 고른 색, 남의 표와 코드는 그대로다", async () => {

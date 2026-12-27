@@ -4,7 +4,7 @@
  */
 import { hexOf } from "../docWorn";
 import type { TLook } from "../looks";
-import { drawHead, HEAD_SHAPES } from "./docHead";
+import { drawHead, headShapes } from "./docHead";
 import { run, SERIF, TRun } from "./docHtml";
 import { cellSpec, headingMark, headingWords, signWords, TCellSpec, TTableKind } from "./docSpecs";
 
@@ -172,8 +172,7 @@ const headHtml = (block: string): string | null => {
 };
 
 /** 머리의 글(말머리·제목·사실들). 짜임이 달라졌거나 그림·링크를 넣은 머리면 null */
-const readHead = (blocks: string[], look: TLook) => {
-  const { order, cells } = HEAD_SHAPES[look.frame];
+const readHead = (blocks: string[], look: TLook, { order, cells }: ReturnType<typeof headShapes>[number]) => {
   const parts = blocks.map(headHtml);
   if (parts.includes(null)) return null;
   const box = holder(parts.join(""));
@@ -181,9 +180,9 @@ const readHead = (blocks: string[], look: TLook) => {
     return null;
   const lines = Array.from(box.querySelectorAll("p")).filter((line) => line.textContent?.trim());
   if (lines.length !== order.length) return null;
-  const said = Object.fromEntries(order.map((name, i) => [name, lines[i].textContent as string])) as Record<(typeof order)[number], string>;
+  const said = Object.fromEntries(order.map((name, i) => [name, lines[i].textContent as string])) as Partial<Record<(typeof order)[number], string>>;
   const inked = spansIn(lines[order.indexOf("title")]).some((span) => [look.on, look.deep, look.ink].includes(hexOf(span.style.color)));
-  return inked ? { kicker: said.kicker, title: said.title, meta: [said.meta] } : null;
+  return inked ? { kicker: said.kicker ?? "", title: said.title ?? "", meta: said.meta ? [said.meta] : [] } : null;
 };
 
 /** 문서 맨 위의 몇 덩어리 안에서 머리를 찾는다. 로고를 머리 위에 붙인 문서도 있다 */
@@ -193,15 +192,16 @@ const HEAD_WITHIN = 4;
 export const dressDoc = (markdown: string, from: TLook, to: TLook): string => {
   const change = { from, to };
   const blocks = markdown.replace(/\s+$/, "").split(/\n{2,}/);
-  const { size } = HEAD_SHAPES[from.frame];
-  const starts = Array.from({ length: HEAD_WITHIN }, (_, i) => i);
-  const at = starts.find((i) => i + size <= blocks.length && readHead(blocks.slice(i, i + size), from));
-  const head = at === undefined ? null : readHead(blocks.slice(at, at + size), from);
+  const found = headShapes(from.frame)
+    .flatMap((shape) => Array.from({ length: HEAD_WITHIN }, (_, at) => ({ at, shape })))
+    .filter(({ at, shape }) => at + shape.size <= blocks.length)
+    .map(({ at, shape }) => ({ at, size: shape.size, head: readHead(blocks.slice(at, at + shape.size), from, shape) }))
+    .find(({ head }) => head);
   let order = 0;
   let fenced = false;
   return blocks
     .flatMap((block, i) => {
-      if (head && at !== undefined && i >= at && i < at + size) return i === at ? drawHead(to, head) : [];
+      if (found?.head && i >= found.at && i < found.at + found.size) return i === found.at ? drawHead(to, found.head) : [];
       const fences = block.match(/^\s*(?:```|~~~|\$\$)/gm)?.length ?? 0;
       const inside = fenced || fences > 0;
       if (fences % 2) fenced = !fenced;
