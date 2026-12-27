@@ -1,5 +1,6 @@
 /** 홈페이지 초안의 지시문 */
 import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
+import { checkSection } from "../../kernel/checkSection.js";
 import { looksText, SITE_LOOKS } from "../../kernel/index.js";
 
 export const SITE_SYSTEM = "You are Alter, a school homepage writer. Output exactly one JSON object and nothing else.";
@@ -53,8 +54,7 @@ ${KINDS}
 
 ${view ? editing(view) : foreign ? "## 열린 홈페이지\n이 스타일로 만든 것이 아니어서 구역을 고칠 수 없습니다. 고치는 요청이면 say에 그렇게 적고 blocks는 []로 두세요. 새로 만드는 요청이면 blocks를 쓰세요(지금 것을 바꿉니다)." : ""}
 
-## 확인할 것
-check에는 선생님이 확인하거나 채워야 할 것을 짧게 적으세요. 구역은 제목으로 부르고 kind 이름은 쓰지 마세요. 없으면 []입니다.
+${checkSection("선생님이 확인하거나 채워야 할 것을", "구역 제목으로")}
 
 ## 오늘
 ${today}
