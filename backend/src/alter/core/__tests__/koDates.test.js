@@ -98,7 +98,8 @@ describe("모델에게 주는 달력", () => {
     // 캘린더 주간 보기와 같은 일요일 시작(#901 12/15 재검증: 화요일에 월~일로 읽어 12/13 일정이 빠졌다).
     expect(lines[1]).toBe("이번 주(일~토): 12/6(일) 12/7(월) 12/8(화) 12/9(수) 12/10(목) 12/11(금) 12/12(토)");
     expect(lines[2]).toBe("다음 주(일~토): 12/13(일) 12/14(월) 12/15(화) 12/16(수) 12/17(목) 12/18(금) 12/19(토)");
-    expect(lines[3]).toBe("그다음 월요일: 12/21, 12/28, 1/4, 1/11");
+    expect(lines[3]).toBe("그다음 월요일: 12/21, 12/28");
+    expect(lines[4]).toBe("1월은 2027년");
   });
 
   test("일요일에는 이번 주를 캘린더 화면과 같은 일~토로, 요일 말은 월요일 시작 주로 준다(#901)", () => {
@@ -286,4 +287,12 @@ describe("사용자가 요일과 함께 준 날짜는 그 요일인 해다", () 
     expect(yearOnOtherYearDates("축제는 10월 15일(금)입니다", winter, zone, said).text).toBe("축제는 2027년 10월 15일(금)입니다");
     expect(yearOnOtherYearDates("축제는 10월 15일(금)입니다", winter, zone).text).toBe("축제는 10월 15일(금)입니다");
   });
+});
+
+test("달력은 해가 바뀌는 때에만 새해를 밝힌다(of-week-plan-real)", () => {
+  const lines = (at) => calendarLines(new Date(at), { zone: "Asia/Seoul" });
+  expect(lines("2026-12-28T00:30:00Z")).toContain("다음 주(일~토): 1/3(일) 1/4(월)");
+  expect(lines("2026-12-28T00:30:00Z")).toContain("그다음 월요일: 1/11, 1/18\n1월은 2027년");
+  expect(lines("2026-12-27T00:30:00Z")).toContain("1월은 2027년"); // 일요일
+  for (const at of ["2026-10-12T00:30:00Z", "2027-01-04T00:30:00Z"]) expect(lines(at)).not.toContain("1월은");
 });
