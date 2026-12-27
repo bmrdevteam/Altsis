@@ -26,3 +26,22 @@ describe("write_document: 정답 번호와 정답 값(tc-test-partial)", () => {
     expect((await tool.handler(c, { title: "형성평가", content })).draft).toBeTruthy();
   });
 });
+
+describe("write_document: 이름이나 본문이 빈 채로 옴(of-unit-plan)", () => {
+  const plain = (over = {}) => ({ userMessage: "수업 계획 문서로 만들어 줘", turnFacts: {}, user: { _id: "u1" }, ...over });
+  it("이름만 비었으면 본문의 큰 제목으로 바로 만든다", async () => {
+    expect((await tool.handler(plain(), { content: "# **상태 변화** 수업 계획\n\n본문" })).draft.title).toBe("상태 변화 수업 계획");
+    expect((await tool.handler(plain(), { content: "## 1. 목표\n\n본문" })).draft.title).toBe("1. 목표");
+  });
+  it("고치던 문서면 그 이름을 쓰되, 새 큰 제목이 있으면 그것을 쓴다", async () => {
+    const priorDoc = { title: "형성평가", content: "## 1. 문항\n\n어떤 수는?" };
+    expect((await tool.handler(plain({ priorDoc }), { content: "## 1. 문항\n\n어떤 수는? 3" })).draft.title).toBe("형성평가");
+    expect((await tool.handler(plain({ priorDoc }), { content: "# 학부모 안내문\n\n안녕하세요" })).draft.title).toBe("학부모 안내문");
+  });
+  it("본문이 비었으면 무엇이 비었고 어떤 칸이 왔는지 알린다", async () => {
+    const out = await tool.handler(plain(), { title: "계획", body: "글" });
+    expect(out.draft).toBeUndefined();
+    expect(out.error).toContain("본문(content) 칸이 비었습니다. 받은 칸: title, body");
+    expect((await tool.handler(plain(), {})).error).toContain("받은 칸: 없음");
+  });
+});
