@@ -95,27 +95,32 @@ const SheetTable = ({ book, sheet, dark, limit }: TableProps) => {
   );
 };
 
-type Props = { book: TBook; className?: string };
+type Props = {
+  book: TBook;
+  className?: string;
+  /** 인쇄용: 숨긴 것 빼고 모든 시트의 모든 줄을, 흰 종이의 색으로 */
+  whole?: boolean;
+};
 
 /** 시트를 읽는 칸. 엔진 없이 표로 그려 가볍고, 휴대폰과 인쇄에서도 보인다. */
-const SheetView = ({ book, className }: Props) => {
+const SheetView = ({ book, className, whole = false }: Props) => {
   const { t } = useTranslation("editor");
   const root = useRef<HTMLDivElement>(null);
   const sheets = useMemo(() => sheetsOf(book).filter((sheet) => !sheet.hidden), [book]);
   const [activeId, setActiveId] = useState("");
-  const [limit, setLimit] = useState(PAGE_ROWS);
+  const [limit, setLimit] = useState(whole ? Infinity : PAGE_ROWS);
   const [dark, setDark] = useState(false);
   const themeStamp = useThemeStamp();
   useLayoutEffect(() => {
-    if (root.current) setDark(isDarkColor(readSheetColors(root.current).background));
-  }, [themeStamp]);
+    if (root.current && !whole) setDark(isDarkColor(readSheetColors(root.current).background));
+  }, [themeStamp, whole]);
 
   const active = sheets.find((sheet) => sheet.id === activeId) ?? sheets[0];
   const cells = useMemo(
     () => sheets.reduce((sum, sheet) => sum + usedSize(sheet).rows * usedSize(sheet).columns, 0),
     [sheets]
   );
-  const printAll = cells <= PRINT_ALL_CELLS;
+  const printAll = whole || cells <= PRINT_ALL_CELLS;
   const left = active ? usedSize(active).rows - limit : 0;
 
   return (
@@ -144,7 +149,7 @@ const SheetView = ({ book, className }: Props) => {
           <section key={sheet.id} className={sheet === active ? style.page : style.printPage} aria-label={sheet.name}>
             {sheets.length > 1 && <h3 className={style.printName}>{sheet.name}</h3>}
             {usedSize(sheet).rows ? (
-              <SheetTable book={book} sheet={sheet} dark={dark} limit={sheet === active ? limit : PRINT_ALL_CELLS} />
+              <SheetTable book={book} sheet={sheet} dark={dark} limit={sheet === active || whole ? limit : PRINT_ALL_CELLS} />
             ) : (
               <p className={style.empty}>{t("sheet.empty")}</p>
             )}

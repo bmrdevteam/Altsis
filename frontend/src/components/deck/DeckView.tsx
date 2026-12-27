@@ -41,26 +41,39 @@ const Page = ({ engine, slide, width, label, all }: PageProps) => {
   );
 };
 
+type Props = {
+  file: TDeckFile;
+  /** 모든 쪽을 인쇄할 준비가 끝났다 */
+  onReady?: () => void;
+};
+
 /** 발표를 읽는 칸: 쪽을 위에서 아래로 늘어놓는다 */
-const DeckView = ({ file }: { file: TDeckFile }) => {
+const DeckView = ({ file, onReady }: Props) => {
   const { t } = useTranslation("editor");
   const { retry, ...state } = useDeck(file);
   const [box, { width }] = useSize<HTMLDivElement>();
   const [showing, setShowing] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const ready = useRef(onReady);
+  ready.current = onReady;
   const engine = state.status === "ready" ? state.engine : null;
   const deck = state.status === "ready" ? state.deck : null;
 
   useEffect(() => {
     if (!engine || !deck) return undefined;
     // 인쇄할 때는 아직 보지 않은 쪽까지 모두 그린다. 그때는 그림을 기다릴 수 없어 미리 읽어 둔다.
-    void engine.warmImages(deck.slides);
+    let closed = false;
+    engine
+      .warmImages(deck.slides)
+      .catch(() => undefined)
+      .then(() => !closed && ready.current?.());
     const onPrint = () => {
       flushSync(() => setPrinting(true));
       engine.drawNow();
     };
     window.addEventListener("beforeprint", onPrint);
     return () => {
+      closed = true;
       window.removeEventListener("beforeprint", onPrint);
       deck.dispose();
     };

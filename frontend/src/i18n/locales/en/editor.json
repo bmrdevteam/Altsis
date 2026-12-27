@@ -633,6 +633,11 @@
       "sheet": "Excel",
       "slides": "PowerPoint",
       "site": "HTML"
+    },
+    "download": {
+      "sheet": "Download as Excel (.xlsx)",
+      "slides": "Download as PowerPoint (.pptx)",
+      "site": "Download as HTML"
     }
   },
   "share": {

@@ -35,6 +35,7 @@ import { removeEditorDraft } from "components/markdown/hooks/useEditorDraft";
 import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import useSourceAlter from "hooks/useSourceAlter";
+import useSaveKey from "hooks/useSaveKey";
 import usePostEditGuard from "./usePostEditGuard";
 import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
 import ModeDraftBanner from "components/editorModes/ModeDraftBanner";
@@ -777,7 +778,13 @@ const PostCreate = ({
     onOpenNew: isEditMode || onStartNew ? openAsNew : undefined,
     onAttach: () => fileInputRef.current?.click(),
   });
+  const save = () => {
+    if (!isSubmitting) void handleSubmit("keep");
+  };
+  useSaveKey(save);
   const ribbonHost = {
+    title,
+    onSave: save,
     file: fileTools.tools,
     design: docLook.worn && <LookButton worn={docLook.worn} open={docLook.open} onClick={docLook.toggle} />,
   };
@@ -943,9 +950,6 @@ const PostCreate = ({
             draftKey={boardId ? textDraftKey : undefined}
             title={title}
             pageViewDefault
-            onSave={() => {
-              if (!isSubmitting) void handleSubmit("keep");
-            }}
             onDraftRestore={(data) => {
               setContent(data.content);
               if (data.title) setTitle(data.title);

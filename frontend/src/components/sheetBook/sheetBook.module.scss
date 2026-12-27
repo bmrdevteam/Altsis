@@ -183,6 +183,7 @@
 
   .table {
     width: 100% !important; /* 화면에서는 칸 너비의 합을 직접 적는다 */
+    color: black; /* 어두운 테마에서도 종이는 희다 */
 
     td {
       white-space: pre-wrap;

@@ -1,6 +1,7 @@
 import { forwardRef, lazy, Suspense, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SITE_SANDBOX } from "components/markdown/canvas/sandboxCsp";
+import { isSaveKey } from "hooks/useSaveKey";
 import usePickPicture from "components/drive/attach/usePickPicture";
 import LinkInsertDialog from "components/markdown/LinkInsertDialog";
 import LookButton from "components/samples/LookButton";
@@ -125,8 +126,17 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     close();
     view.scrollTo(0, scrolled.current);
     scrolled.current = 0;
-    // iframe 안에서 누른 것은 앱의 문서에 닿지 않는다. 이 칸을 눌렀다고 알려야 앱이 쓰는 칸을 알고, 펼친 메뉴도 접힌다.
+    // iframe 안에서 누른 것은 앱의 문서에 닿지 않는다. 이 칸을 눌렀다고 알려야 앱이 쓰는 칸을 알고, 펼친 메뉴도 접히고, Ctrl+S로 저장된다.
     view.document.addEventListener("pointerdown", () => frame.current?.dispatchEvent(new Event("pointerdown", { bubbles: true })), true);
+    view.document.addEventListener(
+      "keydown",
+      (event) => {
+        if (!isSaveKey(event)) return;
+        event.preventDefault();
+        frame.current?.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, code: event.code, ctrlKey: event.ctrlKey, metaKey: event.metaKey, repeat: event.repeat, bubbles: true }));
+      },
+      true,
+    );
     engine.current = mountSite(view, site, {
       onEdit: markEdited,
       onState: setState,

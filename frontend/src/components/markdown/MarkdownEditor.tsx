@@ -68,7 +68,6 @@ const MarkdownEditor = ({
   onFileDrop,
   draftKey,
   title,
-  onSave,
   pageViewDefault,
   fill,
   onDraftRestore,
@@ -577,7 +576,6 @@ const MarkdownEditor = ({
         <EditorRibbon
           editor={editor}
           title={title}
-          onSave={onSave}
           pageViewDefault={pageViewDefault}
           fullscreen={fullscreen}
           onToggleFullscreen={toggleFullscreen}

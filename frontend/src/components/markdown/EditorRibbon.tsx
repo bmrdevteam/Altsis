@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { intlLocale } from "i18n/format";
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";
+import FullscreenBar from "components/editorRibbon/FullscreenBar";
 import Ribbon, { TRibbonTab } from "components/editorRibbon/Ribbon";
 import RibbonButton from "components/editorRibbon/RibbonButton";
 import { useRibbonHost } from "components/editorRibbon/ribbonHost";
@@ -29,8 +30,6 @@ type Props = {
   title?: string;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
-  /** 전체 화면에서 보일 「저장」. 화면의 저장 단추가 가려지기 때문이다. */
-  onSave?: () => void;
   /** 문서 한 편을 쓰는 편집기면 쪽 보기로 연다. */
   pageViewDefault?: boolean;
   /** 마크다운 창으로 편집 중인가. 그때는 글자를 고치는 도구를 쓸 수 없다. */
@@ -70,10 +69,9 @@ const useDocumentFacts = (editor: Editor): DocumentFacts => {
 /** 글 에디터의 도구 줄. 전체 화면이면 그 위에 제목과 「나가기」·「저장」을 둔다. */
 const EditorRibbon = ({
   editor,
-  title,
+  title: givenTitle,
   fullscreen,
   onToggleFullscreen,
-  onSave,
   pageViewDefault = false,
   sourceMode,
   onSourceMode,
@@ -85,6 +83,7 @@ const EditorRibbon = ({
 }: Props) => {
   useEditorChromeTick(editor);
   const host = useRibbonHost();
+  const title = givenTitle ?? host.title;
   const { headings, characters } = useDocumentFacts(editor);
   const { pageView, togglePageView } = usePageView(editor, pageViewDefault);
   const [tab, setTab] = useRibbonTab(editorContextOf(editor));
@@ -153,19 +152,7 @@ const EditorRibbon = ({
 
   return (
     <>
-      {fullscreen && (
-        <div className={style.fullscreenBar}>
-          <strong className={style.docTitle}>{title}</strong>
-          <button type="button" className={style.docBtn} onClick={onToggleFullscreen}>
-            {i18n.t("editor:doc.exit")}
-          </button>
-          {onSave && (
-            <button type="button" className={`${style.docBtn} ${style.docBtnPrimary}`} onClick={onSave}>
-              {i18n.t("editor:c.save")}
-            </button>
-          )}
-        </div>
-      )}
+      {fullscreen && <FullscreenBar title={title} onExit={onToggleFullscreen} onSave={host.onSave} />}
       <Ribbon
         tabs={sourceMode && !host.file ? tabs.filter(({ id }) => id !== "file") : tabs}
         tab={tab}
