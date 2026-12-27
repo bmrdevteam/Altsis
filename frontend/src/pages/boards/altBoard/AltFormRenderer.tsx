@@ -129,6 +129,8 @@ import {
   hasLocalComposeDraft,
   readFormResponseDraft,
 } from "./formResponseLocalDraft";
+import useFocusAfterLock from "hooks/useFocusAfterLock";
+import useSaveKey from "hooks/useSaveKey";
 import { useFormResponseDraft } from "./useFormResponseDraft";
 import MultiSelectField from "./MultiSelectField";
 import { FormImageAnswerField } from "./FormImageAnswer";
@@ -247,6 +249,9 @@ const withFormFieldDefaults = (
   }
   return seedComposePickDefaults(next, fields, pickCandidateIdsFromForm(form, board));
 };
+
+/** 쓰는 자리. 바뀌면 다른 응답을 쓰는 것이다. */
+const writeSlotOf = (viewMode: string, editingSubmitted: boolean, row: TAltSheetRow | null) => `${viewMode}:${editingSubmitted}:${row?._id || ""}`;
 
 const AltFormRenderer = ({
   board,
@@ -555,7 +560,7 @@ const AltFormRenderer = ({
       : myRow
     : listRows[reviewIndex] ?? null;
   const activeIsDraft = isDraftSheetRow(activeRow);
-  const writeSlot = `${viewMode}:${editingSubmitted}:${myRow?._id || ""}`;
+  const writeSlot = writeSlotOf(viewMode, editingSubmitted, myRow);
   const responseGuard = useFormResponseGuard({
     isLoading,
     editing: isComposeMode || editingSubmitted,
@@ -565,6 +570,7 @@ const AltFormRenderer = ({
   const editorAnswers = useEditorAnswers(writeSlot, form?.fields);
   /** 저장이 끝나면 저장된 응답으로 칸을 다시 채운다. 그사이 쓴 것이 사라지지 않게 저장하는 동안 잠근다. */
   const lock = isSubmitting || isSavingDraft ? { inert: "" } : {};
+  useFocusAfterLock(isSavingDraft);
 
   const canShowSubmitted =
     form?.settings.showOwnResponse !== false && submittedRows.length > 0;
@@ -1442,6 +1448,7 @@ const AltFormRenderer = ({
         ? myRows.map((r) => (r._id === row._id ? row : r))
         : [row, ...myRows];
       setMyRows(merged);
+      editorAnswers.moveTo(writeSlotOf("compose", false, row));
       openWriteSlot(Math.max(0, buildInProgressDraftList(merged).findIndex((it) => it.kind === "row" && it.row._id === row._id)), merged, true); // 방금 저장한 응답을 그대로 연다(#2622)
     } catch (err) {
       ALERT_ERROR(err);
@@ -1451,6 +1458,8 @@ const AltFormRenderer = ({
   };
 
   const handleSaveDraft = () => saveDraft();
+  const saveByKey = isComposeMode && canShowSaveDraft ? () => void (composeDirty && !isSavingDraft && !isSubmitting && handleSaveDraft()) : undefined;
+  useSaveKey(saveByKey);
 
   const handleWithdraw = async () => {
     if (!form) return;
@@ -2618,6 +2627,7 @@ const AltFormRenderer = ({
                   field={field}
                   value={value}
                   answers={editorAnswers}
+                  onSave={saveByKey}
                   keep={{ userId: currentUser?._id, place: answerDraftPlace(form!._id, myRow?._id, field._id) }}
                   onEdit={() => {
                     if (isComposeMode) setComposeDirty(true);

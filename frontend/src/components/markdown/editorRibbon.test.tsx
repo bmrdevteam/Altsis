@@ -25,13 +25,9 @@ describe("전체 화면의 「저장」", () => {
     sourceMode = false
   ) =>
     render(
-      <RibbonFor
-        editor={editor}
-        fullscreen={fullscreen}
-        onToggleFullscreen={() => {}}
-        onSave={onSave}
-        sourceMode={sourceMode}
-      />
+      <RibbonHostProvider value={{ onSave }}>
+        <RibbonFor editor={editor} fullscreen={fullscreen} sourceMode={sourceMode} />
+      </RibbonHostProvider>
     );
 
   test("전체 화면에서 화면의 저장을 부른다", () => {

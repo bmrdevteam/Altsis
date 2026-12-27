@@ -47,6 +47,11 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
   onEditRef.current = onEdit;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const edited = useRef(false);
+  const markEdited = () => {
+    edited.current = true;
+    onEditRef.current?.();
+  };
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const themeStamp = useThemeStamp();
@@ -81,7 +86,7 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
     if (!box) return;
     let stopped = false;
     let mounted: TBookEngine | null = null;
-    let edited = false;
+    edited.current = false;
     setState("loading");
     import("./bookEngine")
       .then(({ mountBook }) => {
@@ -92,10 +97,10 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
           colors: readSheetColors(box),
           language: i18n.language === "en" ? "en" : "ko",
           onEdit: () => {
-            edited = true;
             onChanged.current();
-            onEditRef.current?.();
+            markEdited();
           },
+          onTyping: markEdited,
         });
         engine.current = mounted;
         setState("ready");
@@ -110,7 +115,7 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
       const closing = mounted;
       const report = onCloseRef.current;
       if (!closing) return;
-      if (!edited || !report) return closing.dispose();
+      if (!edited.current || !report) return closing.dispose();
       closing.read().then(report).catch(console.error).finally(closing.dispose);
     };
   }, [book, attempt]);

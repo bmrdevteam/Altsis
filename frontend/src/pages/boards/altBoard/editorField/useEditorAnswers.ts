@@ -54,16 +54,18 @@ const pack = async (draft: TAnswerDraft, mode: TEditorMode, name: string): Promi
 
 /**
  * 에디터 칸에 쓰는 답을 들고 있다가, 저장·제출할 때 파일로 올려 응답 값에 넣는다.
- * @param slot 쓰는 자리(새 응답·임시 저장·고치기). 바뀌면 들고 있던 답을 버린다.
+ * @param slot 쓰는 자리(새 응답·임시 저장·고치기). 바뀌면 들고 있던 답을 버린다. 첫 저장으로 자리가 생긴 것이면 moveTo로 그대로 옮긴다.
  */
 const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
   const { FileAPI } = useAPIv2();
   const drafts = useRef(new Map<string, TAnswerDraft>());
   const lastId = useRef(0);
   const slotRef = useRef(slot);
+  const movingTo = useRef<string | null>(null);
   if (slotRef.current !== slot) {
+    if (movingTo.current !== slot) drafts.current = new Map();
     slotRef.current = slot;
-    drafts.current = new Map();
+    movingTo.current = null;
   }
   const [, redraw] = useReducer((count: number) => count + 1, 0);
   const latest = useRef({ FileAPI, fields });
@@ -126,6 +128,10 @@ const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
           next[fieldId] = [answer];
         }
         return next;
+      },
+      /** 방금 저장한 답이 이 자리로 옮겨 간다. 고치던 화면을 닫지 않고 이어 쓴다. */
+      moveTo: (next: string) => {
+        movingTo.current = next;
       },
       clear: () => {
         // 화면에서 사라지는 칸이 버린 것을 임시글로 다시 남기지 않게 한다

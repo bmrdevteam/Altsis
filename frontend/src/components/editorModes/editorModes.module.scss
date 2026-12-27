@@ -177,3 +177,33 @@
     color: var(--btn-text-color-1);
   }
 }
+
+/* 화면 가득 편 칸. 상단바(56px)는 남긴다. */
+.fullscreen {
+  position: fixed;
+  inset: 56px 0 0 0;
+  z-index: 990;
+  display: flex;
+  flex-direction: column;
+  height: auto !important; /* 칸마다 정한 높이 대신 화면을 채운다 */
+  background: var(--background-color);
+
+  > :last-child {
+    flex: 1;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+  }
+}
+
+/* 인쇄할 사본. 그려져야 하므로 숨기지 않고 화면 밖에 둔다. */
+.printing {
+  @media screen {
+    position: fixed;
+    top: 0;
+    left: -10000px;
+    width: 1000px;
+    height: 700px;
+    overflow: hidden;
+  }
+}

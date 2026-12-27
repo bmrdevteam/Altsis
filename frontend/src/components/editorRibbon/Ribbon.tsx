@@ -1,6 +1,7 @@
 import { MouseEvent, ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
+import { useRibbonHost } from "./ribbonHost";
 import style from "./ribbon.module.scss";
 
 export type TRibbonTab = {
@@ -51,8 +52,15 @@ const keepSelection = (event: MouseEvent) => {
 };
 
 /** 네 모드가 함께 쓰는 도구 줄: 되돌리기와 탭이 윗줄, 고른 탭의 도구가 아랫줄. 휴대폰에서는 한 줄이고 도구를 옆으로 민다. */
-const Ribbon = ({ tabs, tab, onTab, undo, redo, trail, open = false }: Props) => {
+const Ribbon = ({ tabs, tab, onTab, undo, redo, trail: own, open = false }: Props) => {
   const { t } = useTranslation("editor");
+  const host = useRibbonHost();
+  const trail = (own || host.trail) && (
+    <span className={style.trail}>
+      {own}
+      {host.trail}
+    </span>
+  );
   const box = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(false);
   const [folded, setFolded] = useState(readFolded);
@@ -100,7 +108,7 @@ const Ribbon = ({ tabs, tab, onTab, undo, redo, trail, open = false }: Props) =>
           ))}
         </select>
         {tools || <span className={style.spacer} />}
-        {trail && <span className={style.trail}>{trail}</span>}
+        {trail}
         {steps}
       </div>
     );
@@ -129,7 +137,7 @@ const Ribbon = ({ tabs, tab, onTab, undo, redo, trail, open = false }: Props) =>
           ))}
         </div>
         <span className={style.spacer} />
-        {trail && <span className={style.trail}>{trail}</span>}
+        {trail}
         <button
           type="button"
           className={style.icon}

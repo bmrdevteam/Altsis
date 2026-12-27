@@ -27,17 +27,17 @@ export const printSite = (root: HTMLElement | null) => {
   else box?.contentWindow?.print();
 };
 
-type TSiteView = { html: string; fill?: boolean };
+type TSiteView = { html: string; fill?: boolean; /** 문서가 다 열렸다 */ onReady?: () => void };
 
 /**
  * 홈페이지를 읽는 칸. 스크립트가 없으면 내용만큼 길어지고, 있으면 화면 높이의 칸에서 돈다 —
  * 화면에 맞추는 것(100vh·붙는 머리·보일 때 나타나는 칸)은 높이가 정해진 창에서만 제대로 움직인다.
  * fill이면 스크립트가 없어도 길어지지 않는다. 높이가 정해진 칸(화면 가득 연 파일)을 채우고 문서가 그 안에서 스크롤된다.
  */
-const SiteView = ({ html, fill = false }: TSiteView) =>
-  isLiveSite(html) ? <SiteLiveFrame html={html} className={style.live} /> : <SiteStill html={html} fill={fill} />;
+const SiteView = ({ html, fill = false, onReady }: TSiteView) =>
+  isLiveSite(html) ? <SiteLiveFrame html={html} className={style.live} onLoad={onReady} /> : <SiteStill html={html} fill={fill} onReady={onReady} />;
 
-const SiteStill = ({ html, fill }: Required<TSiteView>) => {
+const SiteStill = ({ html, fill, onReady }: TSiteView) => {
   const { t } = useTranslation("editor");
   const frame = useRef<HTMLIFrameElement>(null);
   const source = useMemo(() => frameSite(html), [html]);
@@ -78,6 +78,7 @@ const SiteStill = ({ html, fill }: Required<TSiteView>) => {
       onLoad={() => {
         frame.current?.contentDocument?.addEventListener("click", followLink);
         fit();
+        onReady?.();
         // 글꼴이 늦게 바뀌면 줄 수가 달라진다
         frame.current?.contentDocument?.fonts?.ready.then(() => fitRef.current());
       }}

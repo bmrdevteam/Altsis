@@ -1,11 +1,12 @@
 /** 파일을 고치는 화면. 저장은 단추나 Ctrl+S로 하고, 저장하지 않은 채 나가려 하면 묻는다. */
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import i18n from "i18n";
 import { formatTimeWith } from "i18n/format";
 import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { DriveAPI } from "hooks/useDriveAPI";
 import useLeaveGuard, { leavesPage } from "hooks/useLeaveGuard";
+import useSaveKey from "hooks/useSaveKey";
 import { TDriveItem } from "types/drive";
 import type { TFileMode } from "../driveKinds";
 import { readPlace, TOpenAs } from "../driveView";
@@ -53,18 +54,7 @@ const EditScreen = ({ item, mode, start, onSaved, onChanged, onGo }: Props) => {
     return leavesPage(to, from) || readPlace(search).open !== item.id;
   });
 
-  const save = useRef(file.save);
-  save.current = file.save;
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (!event.repeat) save.current();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  useSaveKey(() => void file.save());
 
   const download = async () => {
     try {
