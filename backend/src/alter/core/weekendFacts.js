@@ -50,6 +50,22 @@ export const pastDueNote = ({ texts = [], now = new Date(), zone = undefined } =
   return labels.size ? `이미 지난 기한이 있어요: ${[...labels].slice(0, 4).join(", ")}. 맞는 날짜인지 확인해 주세요.` : "";
 };
 
+const PLAN = "계획";
+const PLAN_NEAR = 62 * 24 * 60 * 60 * 1000;
+/**
+ * 앞날을 준비하는 계획표에 이미 지난 날짜로 잡은 일(「12/5(토) 계획 수립」). 표의 첫 칸만 보고, 다가올 날짜가 함께 있을 때만 계획표로 본다.
+ * 12월 27일에 1월 14일 행사의 준비를 12월 5일부터 잡아 놓고 「조정하세요」라고만 했다(2026-12-27 teacher 측정 tc-doc-keep-values).
+ */
+export const pastPlanDays = ({ title = "", content = "", now = new Date(), zone = undefined } = {}) => {
+  if (!String(title).includes(PLAN)) return [];
+  const today = kstToday(now, zone);
+  const days = String(content).split("\n").filter((line) => line.trim().startsWith("|")).flatMap((line) => {
+    const cell = line.trim().split("|")[1] || "";
+    return WITH_DAY.flatMap(({ re, parts }) => [...cell.matchAll(re)].slice(0, 1).map((m) => resolveDate(parts(m), today))).slice(0, 1);
+  });
+  return days.some((t) => t > today) ? [...new Set(days.filter((t) => t != null && t < today && t >= today - PLAN_NEAR))].map(koDateLabel) : [];
+};
+
 /** 새로 쓴 문서의 날짜에서 짚을 것(주말, 지난 기한). */
 export const dateNotes = (input) => [weekendNote(input), pastDueNote(input)].filter(Boolean).join(" ");
 
