@@ -239,8 +239,10 @@ export default defineTool({
     if (ctx.turnFacts) Object.assign(ctx.turnFacts, { slipTold: true, docNow: { title, content } });
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
+    // 줄인 턴에는 앞 글자 수를 함께 알린다. 돌려보낸 첫 글의 글자 수를 마지막 글의 것으로 전했다(2026-12-27 teacher 20차).
+    const was = ctx.priorDoc?.content && asksShorter(request) ? ` 앞 문서는 ${ctx.priorDoc.content.length.toLocaleString("ko-KR")}자였습니다. 글자 수는 이 두 값으로만 전하세요.` : "";
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
+      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다.${was} 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
       ...(guide.length ? { guide: guide.join(" ") } : {}),
       display: readLine(`「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title, chars: content.length.toLocaleString("ko-KR") }),
       draft: { kind: "document", title, content, docType: "general", writeMode },

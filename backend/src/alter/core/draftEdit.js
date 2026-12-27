@@ -9,8 +9,9 @@ import { quotedNames } from "./quotedName.js";
 import { stageLabel, stageTimes } from "./docContracts.js";
 
 // 화면이 만드는 기록 줄 머리(frontend alterUi/draftHistory.ts). 웹 문서는 "[작성한 웹 문서「제목」 2판. …]".
+// 제목 안의 「」도 제목이다: 첫 」에서 끊어 고친 문서의 이름이 「중2 과학 「전기와 자기」로 잘렸다(2026-12-27 teacher 20차).
 // 웹 문서 머리 줄은 본문 없이 끝날 수 있다(HTML은 서버가 대화에서 읽음, core/webApp.js).
-const MARK_RE = /\[작성한 (웹 )?문서「([^」\n]*)」([^\]\n]*)\](?:\n|$)/;
+const MARK_RE = /\[작성한 (웹 )?문서「([^\n]*?)」([^」\]\n]*)\](?:\n|$)/;
 
 /**
  * 모델이 기록 머리 줄을 흉내 내 쓴 것을 떼어 낸다. 2026-12-19 시험 서버: "성경읽기 체크표가 있어야해요"에

@@ -130,3 +130,9 @@ test("빼 달라는 항목이 앞 문서에 없는데 다른 줄을 뺐으면 �
   expect(lost.problems.join()).toContain("「목적」 줄이 빠졌습니다");
   expect(editCheck({ prior, content: prior.content, request }).problems).toEqual([]);
 });
+
+test("제목 안의 「」도 제목이다: 고친 문서의 이름이 잘리지 않는다", () => {
+  const title = "중2 과학 「전기와 자기」 단원 지필 문항 (정답·해설 포함)";
+  const history = [{ role: "assistant", content: `만들었습니다.\n\n[작성한 문서「${title}」. 사용자 화면의 카드에 있는 버튼: 복사]\n# 문항\n1번 「전류」란?` }];
+  expect(priorDocFromHistory(history)).toEqual({ title, content: "# 문항\n1번 「전류」란?" });
+});
