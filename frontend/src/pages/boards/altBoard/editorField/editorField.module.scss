@@ -64,7 +64,9 @@
 
 .templateHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  white-space: nowrap;
   gap: 6px;
   color: var(--accent-3);
   font-size: 12px;
