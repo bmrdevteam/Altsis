@@ -41,13 +41,13 @@ describe("write_document 고치기", () => {
     expect(first.error).toBeUndefined();
     expect(first.draft.kind).toBe("document");
     expect(first.summary).toContain("정리: 요청대로면 12분인데 17분");
-    expect(first.summary).toContain("한 번 더 부르세요");
+    expect(first.guide).toContain("한 번 더 부르세요");
+    expect(first.summary).not.toContain("한 번 더 부르세요"); // 할 일은 데이터 칸 밖(agent/toolGuide.js)
     const second = await writeDocument.handler(ctx, args);
     expect(second.draft.kind).toBe("document");
     expect(second.summary).toContain("앞 문서와 다른 곳");
-    expect(second.summary).not.toContain("한 번 더 부르세요");
-    expect(second.summary).not.toContain("오타나 틀린 값"); // 제 오타를 고쳐 다시 내라는 말도 한 턴에 한 번
-    expect(first.summary).toContain("오타나 틀린 값");
+    expect(second.guide).toBeUndefined(); // 제 오타를 고쳐 다시 내라는 말도 한 턴에 한 번
+    expect(first.guide).toContain("오타나 틀린 값");
     expect(ctx.turnFacts.docEdit.changes.length).toBe(4);
   });
 
