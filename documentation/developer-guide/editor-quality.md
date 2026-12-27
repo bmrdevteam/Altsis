@@ -76,11 +76,11 @@
 
 | 기능 | 여는 법 | 구현 |
 | --- | --- | --- |
-| 찾기·바꾸기 | Ctrl/⌘+F, 아래 줄의 「찾기」 | `extensions/findReplace.ts`(상태·명령), `FindPanel.tsx`(창), `findMatches.ts`(검색) |
-| 개요 | 아래 줄의 「개요」 | `EditorFooter.tsx`, `documentOutline.ts` |
-| 글자 수 | 아래 줄 오른쪽 | `EditorFooter.tsx`, `documentOutline.ts` |
-| 본문 인쇄(PDF 저장) | 아래 줄의 「인쇄」 | `printEditorContent.ts`, `utils/printArea.ts` |
-| 전체 화면 | 아래 줄의 「전체 화면」, Esc로 나가기 | `hooks/useEditorFullscreen.ts`, `.editorFullscreen` |
+| 찾기·바꾸기 | Ctrl/⌘+F, 「홈」의 돋보기 | `extensions/findReplace.ts`(상태·명령), `FindPanel.tsx`(창), `findMatches.ts`(검색) |
+| 개요 | 「보기」의 「개요」 | `OutlineButton.tsx`, `documentOutline.ts` |
+| 글자 수 | 도구 줄 오른쪽 | `EditorRibbon.tsx`, `documentOutline.ts` |
+| 본문 인쇄(PDF 저장) | 「파일」의 「인쇄」 | `printEditorContent.ts`, `utils/printArea.ts` |
+| 전체 화면 | 「보기」나 도구 줄 오른쪽의 「전체 화면」, Esc로 나가기 | `hooks/useEditorFullscreen.ts`, `.editorFullscreen` |
 | 붙여넣기 선택 | 서식 든 글을 붙이면 그 아래에 칩이 뜸 | `extensions/pasteOptions.ts`(범위·명령), `PasteChip.tsx`(칩) |
 
 찾기는 글 블록 하나 안에서 대소문자를 가리지 않고 찾는다. 서식 경계는 넘고 문단 경계와 강제 줄바꿈은 넘지 않는다. 결과 표시는 꾸밈(decoration)이라 저장 문자열에 들어가지 않는다. 모두 바꾸기는 실행 취소 한 번에 되돌아간다.
@@ -116,6 +116,41 @@
 `popGate`는 라우터보다 먼저 등록되어야 하므로 `src/index.tsx`가 맨 앞에서 가져온다. 크롬은 `window`의 `popstate`를 등록한 차례로 부르고, jsdom은 capture를 먼저 부른다. 이 차례는 jsdom 시험만으로 확인할 수 없다.
 
 활동 응답을 저장·제출하면 그 응답의 칸 임시글을 함께 지운다(`clearSavedLocalDrafts`).
+
+## 형태를 먼저 고르고 시작하기 (네 모드 공통)
+
+쓰는 화면에 모드 탭을 두지 않는다. 「새 문서」와 활동 양식의 자유 칸은 형태를 먼저 고르고, 쓰는 중에는 「파일」에서 바꾼다.
+
+| 하는 일 | 구현 |
+| --- | --- |
+| 형태를 고르는 칸, 단추 아래 펼치는 메뉴, 형태 아이콘 | `editorModes/ModePicker.tsx`, `ModeMenu.tsx`, `ModeIcon.tsx` |
+| 파일을 고르거나 끌어다 놓아 읽기 | `pages/boards/postMode/useDocFile.tsx` |
+| 파일마다 여는 형태와 읽는 법 | `pages/boards/postMode/docStart.ts`. 워드·한글은 서버(`POST /api/files/document-read`)가 읽고 저장하지 않는다 |
+| 「파일」 탭의 불러오기·다른 형태로·파일 붙이기 | `pages/boards/postMode/useDocFileTools.tsx`. 쓴 것이 있거나 저장하면 사라지는 것이 있으면 묻는다 |
+
+## 도구 줄 (네 모드 공통)
+
+틀은 `components/editorRibbon` 하나다. 윗줄에 되돌리기와 탭, 아랫줄에 고른 탭의 도구를 둔다. 칸 너비가 640px보다 좁으면 한 줄로 줄고 도구를 옆으로 민다.
+
+| 하는 일 | 구현 |
+| --- | --- |
+| 틀, 접기, 좁은 칸 | `Ribbon.tsx` |
+| 고른 것에만 있는 탭(표·이미지·도형)이 열리고 돌아오는 규칙 | `ribbonTab.ts`. 발표의 글 상자는 글자 도구를 가리지 않게 탭만 만들고 열지 않는다 |
+| 편집기를 둔 화면이 더하는 도구(「파일」·「디자인」) | `ribbonHost.ts` |
+| 모드마다의 탭 | `markdown/EditorRibbon.tsx`, `deck/DeckRibbon.tsx`, `sitePage/SiteRibbon.tsx`, `sheetBook/SheetRibbon.tsx` |
+
+값을 적거나 색을 고르는 판은 `RibbonPopup.tsx`·`RibbonColor.tsx`를 함께 쓴다.
+
+### 시트의 도구
+
+| 하는 일 | 구현 |
+| --- | --- |
+| 도구가 엔진에 시키는 일, 도구 줄이 보는 지금 상태 | `sheetBook/sheetTools.ts` |
+| 정렬할 표와 이름 줄 찾기 | `sheetBook/sortTable.ts` |
+| 필터·조건부 색을 xlsx로 옮기기 | `sheetBook/xlsxRules.ts`. 엔진은 이 둘을 책의 `resources`에 두므로 `bookEngine.ts`가 열고 저장할 때 시트로 옮긴다 |
+| 읽는 화면의 조건부 색 | `sheetBook/sheetConditions.ts`. 수식으로 적은 조건은 칠하지 않는다 |
+
+칸에 정해 둔 모양은 `sheetBook/ownStyle.ts`로 읽는다. 엔진의 `getCellStyleData`는 조건부 색까지 칠해진 모양을 주어, 그대로 쓰면 색이 칸에 굳는다.
 
 ## 점검표
 
@@ -179,7 +214,7 @@
 - [ ] 찾기 창을 연 채 저장해도 저장된 글에 표시가 남지 않음
 - [ ] 개요에서 제목을 누르면 그 제목으로 스크롤되고 커서가 감
 - [ ] 글자 수가 입력을 따라 바뀜
-- [ ] 휴대폰 폭에서 찾기 창과 아래 줄의 단추를 누르기 쉬움
+- [ ] 휴대폰 폭에서 찾기 창과 도구 줄의 단추를 누르기 쉬움
 - [ ] 양식의 작은 글 칸에서도 아래 줄이 어색하지 않음
 
 ### 전체 화면과 인쇄
@@ -251,7 +286,7 @@ Alter 초안을 「반영」하면 본문이 통째로 바뀌는데, 바깥 값�
 
 ## 5단계: Word로 저장 (첫 묶음)
 
-아래 줄의 「Word」가 지금 문서를 .docx로 내려받는다.
+「파일」의 「Word」가 지금 문서를 .docx로 내려받는다.
 
 - 블록은 편집기 문서에서 바로 만든다(`components/markdown/exportBlocks.ts`). 저장 문자열(마크다운)을 서버에서 다시 읽지 않는다. 정렬·글자색·표 병합은 편집기가 이미 구조로 알고 있어 문자열을 거치면 잃기 때문이다(Alter 답 내려받기의 읽개에 에디터 문서를 넣으면 정렬, 색, 취소선, 목록 단계, 병합, 칸 안 줄바꿈, 빈 줄이 사라졌다).
 - 파일은 서버가 만든다. `POST /api/files/document-export { blocks, title? }`. 로그인만 보고(Alter가 꺼진 학원에서도 쓴다) 저장하지 않는다.
@@ -273,7 +308,7 @@ Alter 초안을 「반영」하면 본문이 통째로 바뀌는데, 바깥 값�
 
 ## 5단계: 쪽 보기와 쪽 번호
 
-- 아래 줄의 「쪽」이 편집 면을 종이(A4) 너비와 여백으로 보인다(`hooks/usePageView.ts`, `markdown.module.scss`). 편집기 뿌리 요소에 표시만 붙이고 문서는 건드리지 않는다. 켠 것은 브라우저에 기억한다. 화면 폭 860px 아래에서는 단추와 쪽 보기가 없다.
+- 「보기」의 「쪽」이 편집 면을 종이(A4) 너비와 여백으로 보인다(`hooks/usePageView.ts`, `markdown.module.scss`). 편집기 뿌리 요소에 표시만 붙이고 문서는 건드리지 않는다. 켠 것은 브라우저에 기억한다. 화면 폭 860px 아래에서는 단추와 쪽 보기가 없다.
 - 쪽이 넘어가는 자리에 가로줄을 긋는다. 본문 높이(257mm)마다 긋는 어림이라, 줄이나 표가 걸치면 실제 인쇄와 조금 다르다.
 - 인쇄할 때 여백을 쪽 보기와 같게 맞추고 아래 가운데에 쪽 번호(「2 / 5」)를 찍는다(`pageLayout.ts`). 한 쪽짜리 문서에 「1 / 1」이 찍히지 않게 첫 쪽에는 두지 않는다. 종이 규칙은 인쇄하는 동안만 넣는다(다른 화면의 인쇄에 걸리지 않게).
 - 쪽 번호는 여백 상자를 아는 브라우저(Chrome 131 이상)에서만 찍힌다. 다른 브라우저는 번호 없이 인쇄한다.
@@ -284,6 +319,8 @@ Alter 초안을 「반영」하면 본문이 통째로 바뀌는데, 바깥 값�
 - 쪽 보기의 줄바꿈과 인쇄물의 줄바꿈이 같다.
 
 ## 문서 줄과 전체 화면 (12월 23일)
+
+> 12월 27일에 문서 줄과 서식 줄을 「도구 줄」 하나로 합쳤다. 아래의 단추 자리는 위 「도구 줄 (네 모드 공통)」이 맞다.
 
 쓰는 사람의 지적 네 가지를 반영해 배치를 바꿨다.
 
