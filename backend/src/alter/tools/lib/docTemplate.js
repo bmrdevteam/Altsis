@@ -6,7 +6,7 @@
 import { BOARD_POST } from "../../../constants/templates.js";
 import { findVisibleTemplate } from "../../../services/templates.js";
 import { isBriefRequest } from "../../core/docContracts.js";
-import { docKindOf, skeletonFor } from "../../core/docSkeletons.js";
+import { docKindName, docKindOf, skeletonOf } from "../../core/docSkeletons.js";
 import { asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
 import { designOf, MARK_RULE } from "./openDesign.js";
 import { docOf } from "./templateDoc.js";
@@ -60,6 +60,6 @@ export const loadDocTemplate = async (ctx, message) => {
       data: `템플릿 「${saved.title}」의 틀:\n${content}`,
     };
   }
-  const skeleton = skeletonFor(kind, text);
-  return withExamNote(kind, skeleton.text ? `이번 문서(${skeleton.name})는 아래 틀로 씁니다. ${RULE}\n${skeleton.text}` : "");
+  const skeleton = skeletonOf(kind);
+  return withExamNote(kind, skeleton ? `이번 문서(${docKindName(kind)})는 아래 틀로 씁니다. ${RULE}\n${skeleton}` : "");
 };

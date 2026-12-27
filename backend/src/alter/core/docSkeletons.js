@@ -22,7 +22,7 @@ const NAMED = Object.freeze([
 const KIND_NAME = Object.freeze({
   minutes: "회의록",
   "lesson-plan": "수업 계획안",
-  "assessment-plan": "수행평가 계획",
+  "assessment-plan": "평가 계획",
   exam: "시험 문항",
   worksheet: "활동지",
 });
@@ -34,8 +34,17 @@ export const docKindOf = (text) => {
   return named?.kind || contractFor({ request: String(text || "") })?.id || "";
 };
 
+export const docKindName = (kind) => KIND_NAME[kind] || "";
+
+/*
+ * 평가 계획은 과제 하나의 것과 한 학기의 것이 꼴이 다르다. 과제 하나의 틀로 학기 계획을 쓰면 영역마다 요소를 글로만 늘어놓고
+ * 배점이 없었다(2026-12-27 측정 tw-eval-plan). 어느 쪽인지는 부탁을 읽는 모델이 고른다.
+ */
 const SKELETONS = Object.freeze({
-  "assessment-plan": `## 1. 평가 개요
+  "assessment-plan": `과제 하나를 자세히 짜는 계획이면 [가], 한 학기의 지필과 여러 수행 영역을 함께 정하는 계획이면 [나]를 씁니다. [가]·[나] 표시는 문서에 쓰지 않습니다.
+
+[가]
+## 1. 평가 개요
 | 과제 | 대상 | 만점 | 제출 방법과 기한 |
 |---|---|---|---|
 
@@ -54,20 +63,15 @@ const SKELETONS = Object.freeze({
 
 ## 5. 학생 안내문
 
-## 6. 미제출과 규칙을 어긴 글의 처리`,
-});
+## 6. 미제출과 규칙을 어긴 글의 처리
 
-/**
- * 지필과 수행을 함께 말한 한 학기 평가 계획의 틀. 과제 하나의 틀로 쓰면 영역마다 요소는 글로만 늘어놓고 배점이 없었고,
- * 제목도 「수행평가 계획」이 됐다(2026-12-27 측정 tw-eval-plan).
- */
-const TERM_PLAN = `## 1. 반영 비율
+[나]
+## 1. 반영 비율
 | 구분 | 영역 | 비율 | 시기 |
 |---|---|---|---|
 
 ## 2. 수행평가
-### (영역 이름) (비율)
-(영역마다 이 표를 되풀이한다. 요소는 서너 개, 배점의 합은 그 영역의 비율과 같게)
+(영역마다 ### 제목과 표를 하나씩 둔다. 요소는 서너 개로 나누고, 배점의 합은 그 영역의 비율과 같게)
 | 평가 요소 | 배점 | 보는 것 |
 |---|---|---|
 
@@ -76,11 +80,10 @@ const TERM_PLAN = `## 1. 반영 비율
 |---|---|---|---|
 
 ## 4. 결시와 미제출
-(지필과 수행을 나눠, 무엇을 언제까지 어떻게 하는지 학교가 정할 수 있는 안으로 쓴다)
+(지필과 수행을 나눠 언제까지 어떻게 하는지 안으로 쓴다)
 
-시기를 받지 못했으면 달이나 주로 제안하고, 제안이라고 답에서 밝힌다.`;
-const isTermPlan = (kind, said) => kind === "assessment-plan" && said.includes("지필") && said.includes("수행");
+[나]에서 시기를 받지 못했으면 달이나 주로 제안하고, 제안이라고 답에서 밝힌다.`,
+});
 
-/** 종류의 기본 틀과 이름. 없으면 틀은 "". */
-export const skeletonFor = (kind, request = "") =>
-  isTermPlan(kind, String(request)) ? { name: "학기 평가 계획", text: TERM_PLAN } : { name: KIND_NAME[kind] || "", text: SKELETONS[kind] || "" };
+/** 종류의 기본 틀. 없으면 "". */
+export const skeletonOf = (kind) => SKELETONS[kind] || "";
