@@ -8,6 +8,8 @@ import { asksForWork } from "./asksForWork.js";
 
 const NOTE_WORD_RE = /메모|관찰|특징|observ|notes?\b/i;
 const WRITE_ASK_RE = /초안|작성|(?:써|쓰|적어)\s*(?:줘|주|달)|\b(?:write|draft)\b/i;
+/** 글을 써 달라는 말인가(「메일 써 줘」·「초안 작성」). 정리·요약은 자료를 묻는 말일 수 있어 넣지 않는다. */
+export const asksForText = (message) => WRITE_ASK_RE.test(String(message || ""));
 const PIECE_SPLIT_RE = /\n|(?<=[.!?。])\s+|\s+(?=(?:\d+[.)]|[-*•·①-⑩])\s*\S)|[:：]\s+|,\s+/;
 const PIECE_MIN = 8;
 
