@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=sc-event-then-rename,sc-post-comments,sc-reminder-then-list,sc-event-then-move
-# 여러 단계 계획 카드 (2026-12-27T05:02:35Z)
+/alter-eval set=teacher only=tc-doc-keep-values
+# 줄이는 문서 한 번에 a (2026-12-27T05:18:03Z)
