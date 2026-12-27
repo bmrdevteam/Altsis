@@ -69,8 +69,10 @@ const defaultComplete = (provider = {}) => {
 export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   const { ctx = {}, input = {}, provider = {} } = prepared || {};
   if ((prepared?.mode && prepared.mode !== "chat") || skillGate?.actor?.student === true) return null;
-  const baseDeps = depsForMode("chat", ctx);
   const go = planGoFrom(input.message, input.history);
+  // 앞 문서가 있으면 문서 고치기 도구도 계획에 싣는다. 없으면 날짜 하나를 바꾸는 데 문서 전체를 다시 썼다.
+  const docOpen = Boolean(priorDocFromHistory(go ? go.before : input.history, go ? go.request : input.message));
+  const baseDeps = { ...depsForMode("chat", ctx), docOpen };
   if (go) {
     const tools = planGoTools({ baseDeps, skillGate, names: go.tools });
     // 처음 요청을 새로 받은 것처럼: 메시지·사용자 말(ctx.message)을 처음 요청으로. 이번 턴은 첫 저장까지만 하고,
@@ -90,7 +92,7 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   // 템플릿을 말하지 않은 요청의 계획이 템플릿 도구를 골라 「어느 보드에 만들까요?」로 끝났다(2026-12-26 forms 측정).
   const offTopic = templateSkill.when.test(input.message) ? [] : templateSkill.tools;
   const tools = plannableTools({ baseDeps, skillGate }).filter((tool) => !offTopic.includes(tool.name));
-  const { plan, usage, error } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call, languageNote: turnLanguageLine({ ctx, input }) });
+  const { plan, usage, error } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call, languageNote: turnLanguageLine({ ctx, input }), docOpen });
   // 계획이 없으면 예전처럼 고리를 돈다. 까닭은 결과에 꼬리표로 남긴다(측정 살핌, runners/chat/run.js planMiss).
   // 바꾸라면서 바꾸지 말라는 요청(빈 계획, #2671): 이번 턴의 쓰기는 카드 전에 돌려보내 되묻게 한다(writeConfirm planConflict).
   if (!plan) return { ...(usage ? { usage } : {}), miss: error || "SCHEMA", ...(error === "NO_STEPS" ? { prepared: { ...prepared, ctx: { ...ctx, planConflict: true } } } : {}) };

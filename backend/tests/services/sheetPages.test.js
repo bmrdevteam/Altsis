@@ -49,6 +49,16 @@ test("열 이름으로 적은 수식을 견본의 자리에 맞는 주소로 바
   expect(page.total).toEqual(["합계", "=SUM(C$9:C$11)", "=SUM(D$9:D$11)", null]);
 });
 
+test("표 끝줄의 이름은 거기서 하는 셈을 따른다(2026-12-27: 평균만 있는 줄이 「합계」였다)", () => {
+  const named = (...totals) => {
+    const columns = [{ label: "모둠" }, ...totals.map((total, n) => ({ label: `빛 ${n}`, kind: "number", total }))];
+    return read([{ name: "기록", title: "기록", columns, rows: [["1모둠", ...totals.map(() => 3)]] }]).ops[1].page.total[0];
+  };
+  expect(named("average", "average")).toBe("평균");
+  expect(named("sum", "=SUM([빛 0])/2")).toBe("합계");
+  expect(named("sum", "average")).toBe("전체");
+});
+
 test("다른 시트의 열과 이어진 열을 가리키고, 이름이 겹치면 번호를 붙인다", () => {
   const scores = { name: "점수", title: "점수", columns: [{ label: "이름" }, { label: "국어", kind: "number" }, { label: "수학", kind: "number" }, { label: "평균", kind: "number", formula: "=AVERAGE([@국어]:[@수학])" }], rows: [["사람1", 80, 90, ""], ["사람2", 70, 60, ""]] };
   const sum = { name: "모아 보기", title: "모아 보기", columns: [{ label: "과목" }, { label: "평균", kind: "number" }], rows: [["국어", "=AVERAGE('점수'![국어])"], ["모두", "=AVERAGE(점수![국어],점수![수학])"]] };

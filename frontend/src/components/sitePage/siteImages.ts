@@ -6,6 +6,8 @@
 /** 이보다 작은 그림과, 줄이면 달라지는 그림(움직이는 그림·벡터)은 그대로 담는다 */
 const KEEP_BYTES = 400 * 1024;
 const MAX_SIDE = 1600;
+/** 어느 브라우저나 그리는 형식. 아이폰·갤럭시의 HEIC 같은 것은 작아도 바꿔 담고, 읽지 못하면 던진다. */
+const SHOWN = /^image\/(?:jpeg|png|gif|webp|svg\+xml)$/;
 
 const dataUrl = (file: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -17,7 +19,7 @@ const dataUrl = (file: Blob) =>
 
 /** 그림 파일을 문서에 담을 주소로. 큰 그림은 줄인다. 읽지 못하는 그림이면 던진다. */
 export const imageData = async (file: File): Promise<string> => {
-  if (file.size <= KEEP_BYTES || /gif|svg/.test(file.type)) return dataUrl(file);
+  if (SHOWN.test(file.type) && (file.size <= KEEP_BYTES || /gif|svg/.test(file.type))) return dataUrl(file);
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
