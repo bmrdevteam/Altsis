@@ -16,7 +16,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
-import { boardSaved, createCard, createNamed, currentSettings, editCard, mergedNotify, NOTIFY, settingChanges, unaskedBoardEdit, VIEW_LABEL } from "../lib/boardSettings.js";
+import { boardSaved, createCard, createNamed, currentSettings, editCard, MAKE_IT, mergedNotify, NOTIFY, settingChanges, unaskedBoardEdit, VIEW_LABEL } from "../lib/boardSettings.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
 import { describeRecipient } from "../lib/directRecipients.js";
@@ -73,7 +73,7 @@ const chooseBoard = async (ctx, name) => {
   const picked = pickBoard(boards, name, ctx.pageContext?.boardId);
   if (picked.board) return { board: picked.board };
   const names = (picked.candidates || []).map((board) => `「${boardLabel(board)}」`).join(", ");
-  if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 내가 관리하는 보드가 없습니다. 관리하는 보드: ${names}. 사용자가 그 이름의 보드를 「만들고」·「만들어」라고 했으면 고르게 하지 말고 action create로 지금 다시 부르세요(name과 말한 설명을 함께).` };
+  if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 내가 관리하는 보드가 없습니다. 관리하는 보드: ${names}.`, guide: MAKE_IT };
   return { error: `어느 보드인지 사용자에게 물으세요: ${names}.` };
 };
 
@@ -110,7 +110,7 @@ const plan = async (ctx, data) => {
     };
   }
   const chosen = await chooseBoard(ctx, data.board);
-  if (chosen.error) return { error: chosen.error };
+  if (chosen.error) return chosen;
   const { board } = chosen;
   const label = `「${boardLabel(board)}」 보드`;
   if (String(board._id).startsWith("course:")) return { error: "그 수업은 아직 수업 보드가 없습니다. 수업 화면에서 보드를 먼저 만들어야 합니다." };
@@ -257,7 +257,7 @@ const manageBoard = defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = unaskedBoardEdit(data, ctx) || (await plan(ctx, createNamed(data))); // #1975 보드 공개를 보기·설명 고치기로 바꾸지 않게, #1927 만들 이름
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.guide ? { guide: result.guide } : {}) };
     return { summary: result.summary, input: result.input, ...(result.pin ? { pin: result.pin } : {}), ...(result.card ? { card: result.card } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {

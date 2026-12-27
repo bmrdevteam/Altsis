@@ -124,3 +124,7 @@ export const unaskedBoardEdit = (data, ctx) => {
  */
 export const createNamed = (data) =>
   data?.action === "create" && !data.name && data.board ? { ...data, name: data.board.slice(0, 60), board: undefined } : data;
+
+/** 없는 보드를 고치려 할 때의 고정 안내(agent/toolGuide.js). 계획이 「만들고」를 고치기로 적으면 다른 보드를 고르라고 되물었다(rg-steps-board-three). */
+export const MAKE_IT =
+  "사용자가 그 이름의 보드를 「만들고」·「만들어」라고 했으면 새 보드입니다. 계획에 고치기로 적혀 있어도 보드를 고르게 하지 말고 manage_board를 action create로 지금 다시 부르세요(name과 말한 설명을 함께).";

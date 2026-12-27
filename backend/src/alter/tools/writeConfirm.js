@@ -136,7 +136,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       summary: `${plan.summary || "요청을 처리할 수 없습니다."}${plan.ask ? "" : waitsOnCardNote(ctx, tool.name)}`, // #1720
       error: plan.error,
       readOnly: true,
-      ...(plan.redo ? { redo: true } : {}),
+      ...(plan.redo ? { redo: true } : {}), ...(plan.guide ? { guide: plan.guide } : {}),
       // 다른 도구로 다시 하라는 돌려보내기(예: 같은 이름 활동은 만들기가 아니라 고치기, #845).
       ...(plan.redo && plan.redoWith ? { redoWith: String(plan.redoWith) } : {}),
       // 돌려보내며 갈 곳(다른 화면) 바로가기를 줄 수 있다(예: 관리자 양식 화면, #755).
