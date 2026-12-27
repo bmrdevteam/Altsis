@@ -35,23 +35,38 @@ wait_turn() {
   echo "두 시간을 기다려도 앞 회차가 끝나지 않았습니다: $busy" >&2; exit 1
 }
 
+# 요청 파일을 바꿔 올린다. 그사이 다른 측정이 올라갔으면 1.
+put_request() {
+  local request="$1" memo="$2" tip
+  git -C "$root" fetch -q origin alter-eval-run || return 1
+  tip="$(git -C "$root" rev-parse FETCH_HEAD)" || return 1
+  if [[ ! -e "$tree/.git" ]]; then git -C "$root" worktree prune; git -C "$root" worktree add -q --detach "$tree" "$tip" || return 1; fi
+  git -C "$tree" checkout -q --detach "$tip" || return 1
+  openssl pkey -in "$dir/priv.pem" -pubout -out "$tree/.github/alter-eval-pubkey.pem" || return 1
+  printf '/alter-eval %s\n# %s (%s)\n' "$request" "$memo" "$(date -u +%FT%TZ)" > "$tree/.github/alter-eval-request"
+  git -C "$tree" add .github/alter-eval-request .github/alter-eval-pubkey.pem || return 1
+  git -C "$tree" commit -q -m "측정: ${memo:-$request}" || return 1
+  git -C "$tree" push -q origin HEAD:alter-eval-run
+}
+
 start() {
   local request="$1" memo="${2:-}"
   if [[ -z "$request" || "$request$memo" == *$'\n'* ]]; then echo "요청 글과 메모는 한 줄로 주세요." >&2; exit 2; fi
+  if [[ "$request" =~ only=([[:space:]]|$) ]]; then echo "only= 뒤에 문제 이름이 없습니다." >&2; exit 2; fi
   if [[ ! -f "$dir/priv.pem" ]]; then
     (umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$dir/priv.pem" 2>/dev/null)
   fi
-  wait_turn
-  git -C "$root" fetch -q origin alter-eval-run
-  local tip; tip="$(git -C "$root" rev-parse FETCH_HEAD)"
-  if [[ ! -e "$tree/.git" ]]; then git -C "$root" worktree prune; git -C "$root" worktree add -q --detach "$tree" "$tip"; fi
+  # 같은 작업 폴더에서 둘을 함께 시작하면 앞엣것이 회차를 만든 뒤에 다음 것이 차례를 본다(2026-12-27: 동시에 올리다 하나가 거절됨).
+  exec 9>"$dir/start.lock"; flock 9
+  # 다른 작업이 먼저 올렸으면 그 회차가 끝난 뒤 다시 올린다.
+  local sent=""
+  for _ in 1 2 3 4 5; do
+    wait_turn
+    if put_request "$request" "$memo"; then sent=1; break; fi
+    echo "다른 측정이 먼저 올라가 다시 기다립니다" >&2; sleep 10
+  done
+  [[ -n "$sent" ]] || { echo "요청을 올리지 못했습니다." >&2; exit 1; }
   cd "$tree"
-  git checkout -q --detach "$tip"
-  openssl pkey -in "$dir/priv.pem" -pubout -out .github/alter-eval-pubkey.pem
-  printf '/alter-eval %s\n# %s (%s)\n' "$request" "$memo" "$(date -u +%FT%TZ)" > .github/alter-eval-request
-  git add .github/alter-eval-request .github/alter-eval-pubkey.pem
-  git commit -q -m "측정: ${memo:-$request}"
-  git push -q origin HEAD:alter-eval-run
   local sha run=""; sha="$(git rev-parse HEAD)"
   for _ in $(seq 1 18); do
     run="$(gh api "$repo/actions/runs?head_sha=$sha" --jq '[.workflow_runs[]|select(.name=="alter-eval")][0].id // empty')"
