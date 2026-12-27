@@ -1,5 +1,6 @@
 /** 견본 스타일로 새 시트를 만드는 지시문. 자리와 색은 화면이 정하므로 AI는 칸 주소를 적지 않는다. */
 import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
+import { checkSection } from "../../kernel/checkSection.js";
 import { DOC_LOOKS, looksText } from "../../kernel/sampleLooks.js";
 import { FUNCTIONS } from "./formula.js";
 
@@ -49,8 +50,7 @@ ${guide}
 ## 스타일
 ${styleText(styled)}
 
-## 확인할 것
-check에는 선생님이 확인해야 할 것(빈 칸으로 둔 값, 서로 어긋나는 값)을 짧게 적으세요. 없으면 []입니다.
+${checkSection("선생님이 확인해야 할 것(빈 칸으로 둔 값, 서로 어긋나는 값)을", "쪽 제목이나 머리글로")}
 
 ## 지금 파일
 ${view}
