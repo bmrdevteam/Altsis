@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import { formatSummary } from "./alterEvalSummary.mjs";
 import { sealForKey } from "./alterEvalSeal.mjs";
+import { isShipping } from "./deployShipping.mjs";
 
 const PUBKEY_FILE = ".github/alter-eval-pubkey.pem";
 const SEALED_FILE = "alter-eval-raw.sealed.json";
@@ -21,12 +22,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const POLL_MS = 30_000;
 const MAX_WAIT_MS = 140 * 60_000;
 
-const deployRunning = async () => {
-  const url = `${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}/actions/workflows/test-backend-pipeline.yml/runs?per_page=3`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" } });
-  if (!res.ok) return false;
-  return ((await res.json()).workflow_runs || []).some((r) => r.status !== "completed");
+const github = async (path) => {
+  const res = await fetch(`${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}/actions/${path}`, {
+    headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" },
+  });
+  return res.ok ? res.json() : {};
 };
+
+const deployRunning = async () =>
+  isShipping((await github("workflows/test-backend-pipeline.yml/runs?per_page=10")).workflow_runs || [], async (run) => (await github(`runs/${run.id}/jobs`)).jobs || []);
 
 const waitForDeploy = async () => {
   for (let i = 0; i < 40 && (await deployRunning()); i += 1) {

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { decide, GAP_MS, MEASURE_MS } from "./deployGate.mjs";
+import { GATHER_JOB, isShipping } from "./deployShipping.mjs";
 
 const NOW = 1_800_000_000_000;
 const MIN = 60_000;
@@ -37,4 +38,11 @@ test("함께 올리려던 마지막 커밋이 실패하면 올라간 척하지 �
 });
 test("다른 배포가 올라가는 중이면 급해도 겹치지 않는다", () => {
   assert.equal(act({ busy: true, urgent: true }).act, "wait");
+});
+test("측정은 실제로 올라가는 배포만 기다린다. 모으는 배포까지 기다리면 서로 기다린다", async () => {
+  const jobs = { 1: [{ name: GATHER_JOB, conclusion: null }], 2: [{ name: GATHER_JOB, conclusion: "success" }], 3: [] };
+  const shipping = (...runs) => isShipping(runs, async (run) => jobs[run.id]);
+  assert.equal(await shipping({ id: 1, status: "in_progress" }, { id: 3, status: "queued" }), false);
+  assert.equal(await shipping({ id: 1, status: "in_progress" }, { id: 2, status: "in_progress" }), true);
+  assert.equal(await shipping({ id: 2, status: "completed" }), false);
 });
