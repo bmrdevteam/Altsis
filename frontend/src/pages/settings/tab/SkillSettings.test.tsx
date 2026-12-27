@@ -145,3 +145,11 @@ it("저장한 스킬에 경고가 붙으면 저장 안내에 함께 알린다", 
   expect(mockDb.U).toHaveBeenCalled();
   expect(container.textContent).toContain("스킬을 고쳤습니다. 숨은 지시로 보이는 말이 있어");
 });
+
+test("아래에서 「고치기」를 누르면 위의 고치는 칸으로 데려간다", async () => {
+  const seen = jest.fn();
+  Element.prototype.scrollIntoView = seen;
+  await mount();
+  await click("고치기");
+  expect(seen).toHaveBeenCalled();
+});

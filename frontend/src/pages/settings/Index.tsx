@@ -67,15 +67,14 @@ const sectionComponents: Record<SettingsTab, JSX.Element> = {
 const Settings = () => {
   const navigate = useAppNavigate();
   const { t } = useTranslation("settings");
-  const { currentSchool } = useAuth();
+  const { currentSchool, currentUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const languageEnabled = currentSchool?.academyFeatures?.i18nEnabled === true;
+  const open = { languageEnabled, isParent: currentUser?.isParent === true };
   const visibleSections = sections.filter((section) =>
-    isSettingsMenuVisible(section.key, { languageEnabled })
+    isSettingsMenuVisible(section.key, open)
   );
-  const activeSection = resolveSettingsTab(searchParams.get("tab"), {
-    languageEnabled,
-  });
+  const activeSection = resolveSettingsTab(searchParams.get("tab"), open);
   const activeMenu: MenuKey = isAlterTab(activeSection)
     ? "alter"
     : activeSection;

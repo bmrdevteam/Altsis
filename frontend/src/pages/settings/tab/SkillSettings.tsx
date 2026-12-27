@@ -56,6 +56,8 @@ const SkillSettings = () => {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const importInput = useRef<HTMLInputElement>(null);
+  const top = useRef<HTMLParagraphElement>(null); // 알림과 고치는 칸은 위에 있다. 아래에서 누른 사람을 그리로 데려간다(#2666)
+  const showTop = () => top.current?.scrollIntoView?.({ block: "center" });
   // 학교 관리자처럼 교사 등록이 없어도 다룰 수 있는 경우가 있어, 학생만 화면에서 거르고 나머지는 서버가 정한다.
   const isStudentOnly =
     currentRegistration?.role === "student" &&
@@ -97,8 +99,7 @@ const SkillSettings = () => {
 
   /** 새 오류를 띄울 때는 앞의 성공 안내를 지운다. 둘이 함께 보이면 무엇이 됐는지 헷갈린다. */
   const fail = (message: string) => {
-    setNotice("");
-    setError(message);
+    setNotice(""); setError(message); showTop();
   };
 
   const draft = useDraftSwitch(form); // 쓰던 스킬을 묻지 않고 버리지 않는다(#2666)
@@ -121,11 +122,11 @@ const SkillSettings = () => {
     try {
       result = await action();
     } catch (err) {
-      setError(errorMessage(err, fallback));
+      fail(errorMessage(err, fallback));
       setBusy(false);
       return;
     }
-    setNotice(typeof done === "function" ? done(result) : done);
+    setNotice(typeof done === "function" ? done(result) : done); showTop();
     try {
       await load();
     } catch {
@@ -199,7 +200,7 @@ const SkillSettings = () => {
     if (!draft.canReplace()) return;
     setEditing(skill._id);
     setForm(formFromSkill(skill)); draft.settle(formFromSkill(skill));
-    setError(""); setNotice("");
+    setError(""); setNotice(""); showTop();
   };
 
   // 내보내기는 고칠 수 있는 스킬만. 양식 내보내기처럼 만든 사람·학교 정보는 넣지 않는다.
@@ -275,9 +276,7 @@ const SkillSettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <p className={style.alter_intro}>
-        {i18n.t("settings:skill.intro")}
-      </p>
+      <p ref={top} className={style.alter_intro}>{i18n.t("settings:skill.intro")}</p>
       {error ? (
         <p className={style.routine_error} role="alert">
           {error}

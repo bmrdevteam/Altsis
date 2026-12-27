@@ -102,3 +102,10 @@ describe("ask_user 한도를 넘은 글(#2754)", () => {
     expect(fitQuestion(`${"상황 설명입니다. ".repeat(30)}어느 것으로 할까요? 덧붙임.`, 60)).toBe("상황 설명입니다. 상황 설명입니다. 상황 설명입니다. 상황 설명입니다. 상황… 어느 것으로 할까요?");
   });
 });
+
+test("보기에 도구에 넣는 목록 꼴이 와도 값만 보인다(#2754)", async () => {
+  const options = [{ label: "국어, 월 3교시", description: 'Subject 국어, periods ["월 3교시", "화 2교시"]' }, { label: "[안내] 다른 시간", description: "직접 말하기 [선택]" }];
+  const out = await askUser.handler(turn(), { question: "언제 열까요?", options });
+  expect(out.ask.options[0].description).toBe("Subject 국어, periods 월 3교시, 화 2교시");
+  expect(out.ask.options[1]).toEqual(expect.objectContaining({ label: "[안내] 다른 시간", description: "직접 말하기 [선택]" }));
+});
