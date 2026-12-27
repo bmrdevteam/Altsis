@@ -1,7 +1,7 @@
 import { logger } from "../../../log/logger.js";
 import { runAlterWebSearch } from "../../../services/alterWebSearch.js";
 import { factualSearchAnswer, filterSearchAnswer, runProviderWebSearch } from "../webSearch.js";
-import { MAX_WEB_RESULTS, WEB_SEARCH_DAILY_LIMIT, WEB_ANSWER_MAX, WEB_SEARCH_MAX_OUTPUT } from "../../core/limits.js";
+import { MAX_WEB_RESULTS, WEB_ANSWER_MAX, WEB_SEARCH_MAX_OUTPUT } from "../../core/limits.js";
 
 const jsonResponse = (body, status = 200) => ({
   ok: status >= 200 && status < 300,
@@ -703,22 +703,21 @@ describe("provider web search", () => {
     }
   });
 
-  test("the daily limit stops the call before any fetch", async () => {
-    let called = false;
-    const result = await runAlterWebSearch({
-      ctx: {
-        academyId: "eval",
-        user: { _id: "teacher", userId: "teacher1", userName: "김교사" },
-        academy: { aiProvider: "openai", aiApiKey: "sk-test-secret-value" },
-        fetchWeb: async () => {
-          called = true;
-          return jsonResponse({});
-        },
+  test("횟수로는 막지 않는다: 이미 많이 찾았어도 부른다", async () => {
+    let called = 0;
+    const ctx = {
+      academyId: "eval",
+      academy: { aiProvider: "openai", aiApiKey: "sk-test-secret-value" },
+      user: { _id: "teacher" },
+      fetchWeb: async () => {
+        called += 1;
+        return jsonResponse({ status: "completed", output: [] });
       },
-      query: "오늘 날씨",
-      countToday: async () => WEB_SEARCH_DAILY_LIMIT,
-    });
-    expect(called).toBe(false);
-    expect(result.error).toBe("LIMIT_REACHED");
+    };
+    for (let i = 0; i < 60; i += 1) {
+      const result = await runAlterWebSearch({ ctx, query: "오늘 날씨" });
+      expect(result.error).not.toBe("LIMIT_REACHED");
+    }
+    expect(called).toBeGreaterThanOrEqual(60);
   });
 });

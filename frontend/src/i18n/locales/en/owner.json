@@ -425,7 +425,7 @@
       },
       "webSearch": {
         "label": "Web search",
-        "hint": "A public web search tool. Off by default; chats, schedules and events call external search only when it is on. 50 per user per day.",
+        "hint": "A public web search tool. Off by default; chats, schedules and events call external search only when it is on. No limit on the number of searches; they count toward Alt usage.",
         "confirmOn": "Turn on web search? Teachers' public questions go out to the web search of the configured AI provider. Student contact details are removed, but it is off by default.",
         "confirmOff": "Turn off web search? It is removed from the tool list right away."
       },
