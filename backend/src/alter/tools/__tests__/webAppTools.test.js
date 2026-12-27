@@ -108,6 +108,15 @@ describe("edit_web_app", () => {
     expect(out.summary).toContain("2번째 묶음");
   });
 
+  test("어긋난 묶음만 다시 넘기면 앞서 맞은 묶음까지 든 다음 판을 낸다", async () => {
+    const ctx = withApp(2);
+    await editWebApp.handler(ctx, { edits: [{ find: "<button>홈</button>", replace: "<button>처음</button>" }, { find: "없는 줄", replace: "b" }] });
+    const out = await editWebApp.handler(ctx, { edits: [{ find: "<h1>매일 성경</h1>", replace: "<h1>날마다 성경</h1>" }] });
+    expect(out.draft.version).toBe(3);
+    expect(out.draft.content).toContain("<button>처음</button>");
+    expect(out.draft.content).toContain("날마다 성경");
+  });
+
   test("고친 HTML 전체는 받지 않고(바꿀 곳만), 앱이 없으면 고칠 수 없다고 한다", async () => {
     const whole = await editWebApp.handler(withApp(), { html: APP.replace("홈", "처음") });
     expect(whole.redo).toBe(true);
