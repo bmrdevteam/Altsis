@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-doc-keep-values,tc-draft-result,tc-grade-essays
-# 준비 일정 c (2026-12-27T20:03:09Z)
+/alter-eval set=baseline only=sv-docs-student,sv-highest-score,sv-form-deadline
+# 화면 값 1 (2026-12-27T20:07:15Z)
