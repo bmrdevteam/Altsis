@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 교사 업무 전체 (2026-12-27T10:56:55Z)
+/alter-eval set=regress only=rg-steps-board-three,rg-steps-three,rg-steps-batched
+# 뒤 단계 a (2026-12-27T11:25:16Z)
