@@ -1,6 +1,8 @@
 import i18n from "i18n";
 import { DragEvent, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
+import DriveAttach from "components/drive/attach/DriveAttach";
+import { isPictureName } from "components/drive/attach/attachFiles";
 import useArchiveUpload, { IMAGE_ACCEPT, TArchiveFile } from "../useArchiveUpload";
 import style from "./archiveTable.module.scss";
 
@@ -72,6 +74,9 @@ const ArchiveFileCell = ({ file, image, name, editable, onChange, onOpen, onBusy
           <Svg type={image ? "image" : "paperclip"} width="15px" height="15px" />
           {busy ? i18n.t("pages:archive.table.uploading") : i18n.t(image ? "pages:archive.table.photo" : "pages:archive.conflict.file")}
         </button>
+      )}
+      {!chip && !busy && (
+        <DriveAttach iconOnly className={style.icon} max={1} accepts={image ? isPictureName : undefined} onFiles={([picked]) => put(picked)} />
       )}
       <input
         ref={input}

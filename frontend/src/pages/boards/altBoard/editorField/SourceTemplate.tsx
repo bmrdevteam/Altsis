@@ -1,4 +1,6 @@
 import { ChangeEvent, RefObject, useRef, useState } from "react";
+import DriveAttach from "components/drive/attach/DriveAttach";
+import { namesOf } from "components/drive/attach/attachFiles";
 import { useTranslation } from "react-i18next";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
@@ -68,9 +70,7 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
       setOpened(null);
     });
 
-  const importFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  const importFile = (file?: File) => {
     if (!file) return;
     run(async () => {
       let content: TSourceContent;
@@ -86,6 +86,12 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
     });
   };
 
+  const chooseFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    importFile(file);
+  };
+
   const close = () => {
     if (!edited.current || window.confirm(leaveMessage())) setOpened(null);
   };
@@ -98,6 +104,7 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
         <Button type="ghost" onClick={() => fileInput.current?.click()} disabled={busy}>
           {t(`${mode}.import`)}
         </Button>
+        {!busy && <DriveAttach max={1} accepts={namesOf(source.accept)} onFiles={([file]) => importFile(file)} />}
         <Button type="ghost" onClick={open} disabled={busy}>
           {t("sheet.edit")}
         </Button>
@@ -106,7 +113,7 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
             {t("sheet.clear")}
           </Button>
         )}
-        <input ref={fileInput} type="file" accept={source.accept} hidden onChange={importFile} />
+        <input ref={fileInput} type="file" accept={source.accept} hidden onChange={chooseFile} />
       </div>
       {start && (
         <div className={style.preview}>

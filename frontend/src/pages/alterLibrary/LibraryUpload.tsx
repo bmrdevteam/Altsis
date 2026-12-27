@@ -7,6 +7,8 @@ import { TExtractNotice } from "hooks/aiLibraryAPI";
 import { TAiLibraryItem } from "types/schools";
 import { LibraryFields, TLibraryFields, toneClass } from "./LibraryChips";
 import { kindTone } from "./libraryFilters";
+import DriveAttach from "components/drive/attach/DriveAttach";
+import { namesOf } from "components/drive/attach/attachFiles";
 import { LIBRARY_FILE_ACCEPT, extensionOf, libraryErrorText } from "./libraryFiles";
 import style from "./alterLibrary.module.scss";
 
@@ -28,7 +30,7 @@ const LibraryUpload = ({ isStaff, uploadOne, onUploaded, onClose }: Props) => {
   const [fields, setFields] = useState<TLibraryFields>({ kind: "learning", visibility: "personal", skillTags: [] });
   const [busy, setBusy] = useState(false);
 
-  const addFiles = (list: FileList | null) => {
+  const addFiles = (list: FileList | File[] | null) => {
     const picked = Array.from(list || []);
     setFiles((prev) => [...prev, ...picked.filter((f) => !prev.some((p) => p.name === f.name && p.size === f.size))]);
   };
@@ -101,6 +103,7 @@ const LibraryUpload = ({ isStaff, uploadOne, onUploaded, onClose }: Props) => {
             {i18n.t("pages:alterLibrary.pickFile")}
             <small>PDF, HWP, HWPX, DOCX, XLSX, PPTX, MD, TXT, CSV · 10MB</small>
           </button>
+          {!busy && <DriveAttach accepts={namesOf(LIBRARY_FILE_ACCEPT)} onFiles={addFiles} />}
           {files.map((file) => (
             <div key={`${file.name}:${file.size}`} className={style.file} style={{ marginTop: 8 }}>
               <span className={`${style.badge} ${toneClass(kindTone(fields.kind))}`}>{extensionOf(file.name).toUpperCase()}</span>

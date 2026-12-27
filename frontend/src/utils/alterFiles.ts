@@ -14,6 +14,9 @@ const TYPES = [
   "application/pdf",
 ];
 
+/** 이름만 아는 파일(자료 드라이브)에서 고를 수 있는가 */
+export const isAlterFileName = (name: string) => NAMES.test(name);
+
 /** 옛 형식(xls·doc·ppt)도 받는다. 서버가 무엇으로 다시 저장하면 되는지 알려 준다. */
 export const isAcceptedAlterFile = (file: File) =>
   NAMES.test(file.name) || TYPES.includes(String(file.type || "").toLowerCase());

@@ -1,5 +1,7 @@
 import i18n from "i18n";
 import React, { useEffect, useRef, useState } from "react";
+import DriveAttach from "components/drive/attach/DriveAttach";
+import { isPictureName } from "components/drive/attach/attachFiles";
 import Svg from "assets/svg/Svg";
 import style from "./courseCoverImageEditor.module.scss";
 
@@ -51,9 +53,8 @@ const CourseCoverImageEditor = ({
     setSelectedColor(coverColor || "");
   }, [coverColor]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0) return;
-    const file = e.target.files[0];
+  const chooseFile = (file?: File) => {
+    if (!file) return;
 
     if (!file.type.match(correctForm)) {
       alert(i18n.t("courses:cover.badType"));
@@ -149,12 +150,15 @@ const CourseCoverImageEditor = ({
             </button>
           </div>
         )}
+        {!previewUrl && tab === "file" && (
+          <DriveAttach max={1} accepts={isPictureName} onFiles={([file]) => chooseFile(file)} />
+        )}
         <input
           type="file"
           ref={fileInput}
           accept="image/png,image/jpeg,image/jpg,image/webp"
           style={{ display: "none" }}
-          onChange={handleFileChange}
+          onChange={(e) => chooseFile(e.target.files?.[0])}
         />
       </div>
 

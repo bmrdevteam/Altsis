@@ -1,3 +1,4 @@
+import DriveAttach from "components/drive/attach/DriveAttach";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import style from "./survey.module.scss";
@@ -70,8 +71,7 @@ const SurveyQuestionEditor = ({
     });
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const uploadFile = async (file?: File) => {
     if (!file) return;
 
     try {
@@ -313,7 +313,7 @@ const SurveyQuestionEditor = ({
               ref={fileRef}
               type="file"
               className={style.fileInput}
-              onChange={handleFileUpload}
+              onChange={(e) => uploadFile(e.target.files?.[0])}
             />
             <button
               type="button"
@@ -322,6 +322,7 @@ const SurveyQuestionEditor = ({
             >
               {t("survey.q.attach")}
             </button>
+            <DriveAttach max={1} onFiles={([file]) => uploadFile(file)} />
           </div>
         )}
 

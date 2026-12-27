@@ -18,7 +18,7 @@ const mockUser = { _id: "u1", auth: "admin", schools: [] };
 const mockSchool = { _id: "school1" };
 
 jest.mock("hooks/useAPIv2", () => ({ __esModule: true, default: () => ({ AIAPI: mockApi }), ALERT_ERROR: jest.fn() }));
-jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: mockUser, currentSchool: mockSchool, currentSeason: { _id: "season1" }, currentRegistration: null }) }));
+jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: mockUser, currentSchool: mockSchool, currentSeason: { _id: "season1" }, currentRegistration: null }), useAuthMaybe: () => null }));
 jest.mock("components/markdown", () => ({
   MarkdownViewer: ({ content }: { content: string }) => <div>{content}</div>,
   MarkdownEditor: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <textarea aria-label="editor" value={value} onChange={(e) => onChange(e.target.value)} />,
