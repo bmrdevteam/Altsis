@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tw-exam-duty,tw-substitute,tw-settle,tw-grade-appeal,tw-attendance,tw-accident,tw-support-plan,tw-eval-plan,tw-easy-notice,tw-rejected,tw-groups,tw-committee,tc-test-rubric
-# 새 교사 업무 셋째 (2026-12-27T15:14:02Z)
+/alter-eval set=teacher only=tw-settle,tw-eval-plan,tw-easy-notice,tw-attendance
+# 쉬운 한국어와 날짜 첫째 (2026-12-27T16:10:09Z)
