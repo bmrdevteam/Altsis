@@ -42,6 +42,14 @@ const bulletize = (line) => {
   return m ? `- ${m[1]}` : line;
 };
 
+/**
+ * 줄 맨 앞의 날짜 「1. 3.(일)은 주말이라」는 목록 번호가 아니다. 그대로 두면 앞 목록에 이어진 번호로 보여 「4. 3.(일)」이 되고
+ * (2026-12-27 of-week-plan-real), 화면의 마크다운도 번호로 읽는다. 「1월 3일(일)」로 적는다.
+ */
+const LEADING_DAY = /^((?:[-*•·]\s+)?(?:\*\*)?)(\d{1,2})\. (\d{1,2})\.(?=\s?\([^)\s]\))/;
+const spellLeadingDay = (line) =>
+  line.replace(LEADING_DAY, (all, lead, month, day) => (month >= 1 && month <= 12 && day >= 1 && day <= 31 ? `${lead}${Number(month)}월 ${Number(day)}일` : all));
+
 /** 맨 앞(들여쓰기 없는) 목록 줄의 꼴. 목록 줄이 아니면 null. */
 const itemKind = (line) => (NUMBERED.test(line) ? "number" : BULLET.test(line) ? "bullet" : null);
 
@@ -136,7 +144,7 @@ export const chatMarkdown = (text) => {
     .map((part, index) => {
       if (index % 2 === 1) return part;
       const lines = fixCjkEmphasis(dropCardMarkup(part)).split("\n");
-      return unifyLists(boldSectionHeads(lines).map((line) => bulletize(demote(line)))).join("\n");
+      return unifyLists(boldSectionHeads(lines.map(spellLeadingDay)).map((line) => bulletize(demote(line)))).join("\n");
     })
     .join("");
 };
