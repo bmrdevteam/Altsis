@@ -1,6 +1,6 @@
 import i18n from "i18n";
 import { useGuestLocale } from "i18n/useGuestLocale";
-import { useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import style from "style/pages/login.module.scss";
 import { useCookies } from "react-cookie";
 import { useNavigate } from "react-router-dom";
@@ -43,39 +43,47 @@ const ChooseAcademy = (props: Props) => {
     }
   }, [isLoading]);
 
+  const enter = () => {
+    AcademyAPI.RAcademy({
+      query: { academyId: formData.current.academyId.trim() },
+    })
+      .then(({ academy }) => {
+        navigate("/" + academy.academyId + "/login", {
+          replace: true,
+        });
+      })
+      .catch((err) => {
+        ALERT_ERROR(err);
+      });
+  };
+
   return !isLoading ? (
     <div className={style.section}>
       <div className={style.container}>
         <div className={style.title}>Altsis</div>
         <div className={style.subtitle}>{i18n.t("common:login.chooseAcademy")}</div>
-        <Input
-          appearence="flat"
-          type="text"
-          placeholder={i18n.t("common:login.academyId")}
-          onChange={(e: any) => {
-            formData.current.academyId = e.target.value;
-          }}
-        />
-        <div style={{ marginTop: "24px" }}></div>
-        <Button
-          type="ghost"
-          className={style.enterBtn}
-          onClick={() => {
-            AcademyAPI.RAcademy({
-              query: { academyId: formData.current.academyId.trim() },
-            })
-              .then(({ academy }) => {
-                navigate("/" + academy.academyId + "/login", {
-                  replace: true,
-                });
-              })
-              .catch((err) => {
-                ALERT_ERROR(err);
-              });
+        {/* 폼이라야 휴대폰 키보드의 「이동」도 Enter로 온다 */}
+        <form
+          className={style.enter_form}
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            enter();
           }}
         >
-          {i18n.t("common:login.enter")}
-        </Button>
+          <Input
+            appearence="flat"
+            type="text"
+            placeholder={i18n.t("common:login.academyId")}
+            enterKeyHint="go"
+            onChange={(e: any) => {
+              formData.current.academyId = e.target.value;
+            }}
+          />
+          <div style={{ marginTop: "24px" }}></div>
+          <Button type="ghost" className={style.enterBtn} onClick={enter}>
+            {i18n.t("common:login.enter")}
+          </Button>
+        </form>
       </div>
       <div className={style.container_logo}>
         <div className={style.links}>

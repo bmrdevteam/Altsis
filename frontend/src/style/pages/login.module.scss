@@ -48,6 +48,12 @@
             font-weight: 300;
         }
 
+        // 아카데미 ID 칸과 입장 버튼을 묶는 폼. 배치는 .container에 바로 놓인 것과 같다
+        .enter_form {
+            display: flex;
+            flex-direction: column;
+        }
+
         // 비밀번호 찾기처럼 덜 쓰는 동작은 큰 버튼 대신 작은 글자 링크로 둔다
         .text_link {
             align-self: flex-end;
