@@ -2,7 +2,7 @@
  * xlsx의 서식표(styles.xml)와 시트 문서의 서식을 서로 옮긴다.
  * 두 방향이 같은 표(정렬 이름·선 이름)를 쓰므로 한 파일에 둔다.
  */
-import { TBookColor, TBookLine, TBookStyle, WRAP } from "./book";
+import { TBookColor, TBookLine, TBookStyle, TConditionStyle, WRAP } from "./book";
 import { child, childrenOf, isOn, TXmlNode, xmlText } from "./xml";
 
 const HORIZONTAL = ["", "left", "center", "right", "justify", "justify", "distributed"];
@@ -48,16 +48,18 @@ export const readTheme = (theme: TXmlNode | undefined): string[] => {
   return colors.length < 4 ? [] : [light1, dark1, light2, dark2, ...rest];
 };
 
+export const colorOf = (node: TXmlNode | undefined, theme: string[]): TBookColor | null => {
+  if (!node) return null;
+  const { rgb, theme: themeAt, indexed, tint } = node.attrs;
+  const hex = rgb ? rgb.slice(-6).toLowerCase() : themeAt !== undefined ? theme[Number(themeAt)] : INDEXED[Number(indexed)];
+  return hex && /^[0-9a-f]{6}$/.test(hex) ? { rgb: tinted(hex, Number(tint) || 0) } : null;
+};
+
 export const readStyles = (styles: TXmlNode | undefined, theme: string[]): (TBookStyle | null)[] => {
   const root = child(styles, "styleSheet");
   const list = (name: string) => child(root, name)?.children ?? [];
 
-  const color = (node: TXmlNode | undefined): TBookColor | null => {
-    if (!node) return null;
-    const { rgb, theme: themeAt, indexed, tint } = node.attrs;
-    const hex = rgb ? rgb.slice(-6).toLowerCase() : themeAt !== undefined ? theme[Number(themeAt)] : INDEXED[Number(indexed)];
-    return hex && /^[0-9a-f]{6}$/.test(hex) ? { rgb: tinted(hex, Number(tint) || 0) } : null;
-  };
+  const color = (node: TXmlNode | undefined) => colorOf(node, theme);
 
   const patterns: Record<number, string> = { ...BUILT_IN };
   for (const { attrs } of list("numFmts")) patterns[Number(attrs.numFmtId)] = attrs.formatCode;
@@ -68,7 +70,7 @@ export const readStyles = (styles: TXmlNode | undefined, theme: string[]): (TBoo
     const name = child(font, "name")?.attrs.val;
     const ink = color(child(font, "color"));
     if (size) style.fs = size;
-    if (name) style.ff = name;
+    if (name && name !== DEFAULT_FONT_NAME) style.ff = name;
     if (ink) style.cl = ink;
     if (isOn(child(font, "b"))) style.bl = 1;
     if (isOn(child(font, "i"))) style.it = 1;
@@ -108,7 +110,7 @@ export const readStyles = (styles: TXmlNode | undefined, theme: string[]): (TBoo
   });
 };
 
-const colorXml = (tag: string, color: TBookColor | null | undefined): string => {
+export const colorXml = (tag: string, color: TBookColor | null | undefined): string => {
   const parts = /^#?([0-9a-f]{6})$/i.exec(color?.rgb ?? "")?.[1] ?? rgbToHex(color?.rgb);
   return parts ? `<${tag} rgb="FF${parts.toUpperCase()}"/>` : "";
 };
@@ -123,8 +125,27 @@ const rgbToHex = (value: string | null | undefined): string | null => {
 };
 
 /** 파일에 적는 글꼴 이름(한국어 엑셀의 기본 글꼴) */
-const DEFAULT_FONT_NAME = "맑은 고딕";
+/** 글꼴을 정하지 않은 칸의 글꼴. 파일에는 이 이름으로 적고, 읽을 때는 다시 정하지 않은 것으로 읽는다(기기에 없는 이름을 엔진에 주면 명조로 그린다). */
+export const DEFAULT_FONT_NAME = "맑은 고딕";
 const DEFAULT_FONT = `<font><sz val="11"/><name val="${DEFAULT_FONT_NAME}"/><family val="3"/></font>`;
+
+/** 글꼴 고르기에 내놓는 이름 */
+export const SHEET_FONTS = [DEFAULT_FONT_NAME, "굴림", "돋움", "바탕", "궁서", "Arial", "Times New Roman", "Courier New"];
+
+/** 조건부 서식이 쓰는 덧입힐 모양(dxf). partial은 여기서 읽지 않는 것(테두리·표시 형식)이 함께 있는가 */
+export const readExtraStyles = (styles: TXmlNode | undefined, theme: string[]): { style: TConditionStyle; partial: boolean }[] =>
+  (child(child(styles, "styleSheet"), "dxfs")?.children ?? []).map((dxf) => {
+    const [style, font] = [{} as TConditionStyle, child(dxf, "font")];
+    const pattern = child(child(dxf, "fill"), "patternFill");
+    const [ink, back] = [colorOf(child(font, "color"), theme), colorOf(child(pattern, "bgColor"), theme)];
+    if (isOn(child(font, "b"))) style.bl = 1;
+    if (isOn(child(font, "i"))) style.it = 1;
+    if (isOn(child(font, "u"))) style.ul = { s: 1 };
+    if (isOn(child(font, "strike"))) style.st = { s: 1 };
+    if (ink) style.cl = ink;
+    if (back) style.bg = back;
+    return { style, partial: dxf.children.some(({ name, children }) => (name === "border" && children.some(({ attrs }) => attrs.style)) || name === "numFmt") };
+  });
 
 /** 쓰인 서식을 모아 번호를 매긴다. id()로 번호를 받고 마지막에 xml()로 적는다. */
 export const styleTable = () => {
@@ -145,6 +166,7 @@ export const styleTable = () => {
   const fills = table(['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>']);
   const borders = table(["<border><left/><right/><top/><bottom/><diagonal/></border>"]);
   const formats = table([]);
+  const extras = table([]);
   const cells = table(['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>']);
 
   const fontId = (style: TBookStyle) =>
@@ -181,6 +203,12 @@ export const styleTable = () => {
           ` applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${align ? ` applyAlignment="1"><alignment${align}/></xf>` : "/>"}`
       );
     },
+    /** 덧입힐 모양의 번호. 바탕색은 여기서만 bgColor에 적는다(엑셀이 그렇게 읽는다) */
+    extraId: ({ bl, it, ul, st, cl, bg }: TConditionStyle): number => {
+      const font = `${bl ? "<b/>" : ""}${it ? "<i/>" : ""}${st?.s ? "<strike/>" : ""}${ul?.s ? "<u/>" : ""}${colorXml("color", cl)}`;
+      const fill = colorXml("bgColor", bg);
+      return extras.id(`<dxf>${font ? `<font>${font}</font>` : ""}${fill ? `<fill><patternFill patternType="solid">${fill}</patternFill></fill>` : ""}</dxf>`);
+    },
     xml: (): string => {
       const block = (name: string, rows: string[]) => (rows.length ? `<${name} count="${rows.length}">${rows.join("")}</${name}>` : "");
       const numFmts = formats.rows.map((code, i) => `<numFmt numFmtId="${FIRST_CUSTOM + i}" formatCode="${code}"/>`);
@@ -192,7 +220,9 @@ export const styleTable = () => {
         block("borders", borders.rows) +
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
         block("cellXfs", cells.rows) +
-        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+        block("dxfs", extras.rows) +
+        "</styleSheet>"
       );
     },
   };

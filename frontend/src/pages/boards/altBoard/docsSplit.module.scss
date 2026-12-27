@@ -1,6 +1,17 @@
 /* 문서 탭 — 새 디자인: 왼쪽 목록 칸 + 오른쪽 본문 칸 */
 
+/* 파일을 끌어 올렸을 때 덮는 안내의 기준 */
+.dropArea {
+  position: relative;
+}
+
+/* 목록 카드: 형태 아이콘과 제목 사이 */
+.cardMain {
+  column-gap: 12px;
+}
+
 .split {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 16px;
@@ -153,11 +164,6 @@
   color: var(--accent-4);
 }
 
-.sidebarActions {
-  display: flex;
-  gap: 6px;
-}
-
 .iconBtn,
 .primaryBtn {
   display: inline-flex;
@@ -301,14 +307,6 @@
 
   svg {
     fill: var(--accent-2);
-  }
-}
-
-.itemIconPinned {
-  background: var(--status-info-bg);
-
-  svg {
-    fill: var(--status-info);
   }
 }
 

@@ -1,27 +1,24 @@
-/** 시트와 발표의 도구 줄에 놓는 「스타일」 단추. 견본의 스타일을 입은 것에만 보인다 */
+/** 「디자인」 탭의 「스타일」 단추. 샘플의 스타일을 입은 것에만 보인다 */
 import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
-import { keepSelection } from "components/sitePage/SiteButton";
-import bar from "components/sitePage/sitePage.module.scss";
-import type { TLookId } from "./looks";
+import ribbon from "components/editorRibbon/ribbon.module.scss";
 
-type Props = { worn: TLookId | null; open: boolean; onClick: () => void };
+type Props = {
+  /** 입은 스타일의 이름표 */
+  worn: string | null;
+  /** 입은 스타일이 없어도 보인다(갈아입을 수 있는 홈페이지) */
+  always?: boolean;
+  open: boolean;
+  onClick: () => void;
+};
 
-const LookButton = ({ worn, open, onClick }: Props) => {
+const LookButton = ({ worn, always, open, onClick }: Props) => {
   const { t } = useTranslation("editor");
   const { t: nameOf } = useTranslation("boards");
-  if (!worn) return null;
-  const name = nameOf(`sample.look.${worn}`);
+  if (!worn && !always) return null;
+  const name = worn ? nameOf(`sample.look.${worn}` as "sample.look.indigo") : t("site.look.plain");
   return (
-    <button
-      type="button"
-      className={bar.looks}
-      title={t("site.look.open")}
-      aria-label={t("site.look.now", { name })}
-      aria-expanded={open}
-      onMouseDown={keepSelection}
-      onClick={onClick}
-    >
+    <button type="button" className={ribbon.look} title={t("site.look.open")} aria-label={t("site.look.now", { name })} aria-expanded={open} onClick={onClick}>
       <Svg type="highlightColor" width="18px" height="18px" />
       {t("site.look.title")} <b>{name}</b>
     </button>

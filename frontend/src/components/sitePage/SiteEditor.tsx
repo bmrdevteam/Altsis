@@ -1,20 +1,17 @@
 import { forwardRef, lazy, Suspense, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SITE_SANDBOX } from "components/markdown/canvas/sandboxCsp";
-import Svg from "assets/svg/Svg";
 import usePickPicture from "components/drive/attach/usePickPicture";
 import LinkInsertDialog from "components/markdown/LinkInsertDialog";
-import SiteButton, { keepSelection } from "./SiteButton";
+import LookButton from "components/samples/LookButton";
 import { mountSite, TSiteEngine } from "./siteEngine";
-import SiteFloatBar from "./SiteFloatBar";
 import SiteLiveFrame from "./SiteLiveFrame";
+import SiteRibbon from "./SiteRibbon";
 import { foldImages, imageData } from "./siteImages";
-import { SITE_BLOCKS, SITE_ELEMENTS, siteBlock, siteElement, siteWords, TSiteBlock, TSiteElement } from "./sitePage";
 import { isLiveSite } from "./siteLive";
 import { wornLook } from "./siteLook";
 import { openSource } from "./siteSource";
 import { TSiteState } from "./siteState";
-import { SITE_COLORS } from "./siteStyle";
 import SiteStylePanel from "./SiteStylePanel";
 import useSiteLook from "./useSiteLook";
 import style from "./sitePage.module.scss";
@@ -57,7 +54,6 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
   const [phone, setPhone] = useState(false);
   const [panel, setPanel] = useState(false);
   const [linking, setLinking] = useState(false);
-  const [coloring, setColoring] = useState(false);
   const looks = useSiteLook({ frame, engine, site });
   /** 다시 그린 뒤 돌아갈 자리 */
   const scrolled = useRef(0);
@@ -162,11 +158,6 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     setRunning(running === null ? now() : null);
   };
   const picture = usePickPicture(addImage);
-  const insert = (kind: string) => {
-    if (SITE_BLOCKS.includes(kind as TSiteBlock)) engine.current?.addSection(siteBlock(kind as TSiteBlock, siteWords()));
-    else engine.current?.add(siteElement(kind as TSiteElement, siteWords()), kind === "heading" || kind === "paragraph");
-  };
-
   const pageTools = code === null && running === null && state;
   const pick = pageTools ? state.pick : null;
   const current = () => engine.current;
@@ -176,89 +167,18 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
 
   return (
     <div className={style.editor}>
-      <div className={style.tools} role="toolbar" aria-label={t("site.tools")}>
-        {pageTools && (
-          <>
-            <SiteButton label={t("site.undo")} icon="undo" off={!state.canUndo} onClick={() => engine.current?.undo()} />
-            <SiteButton label={t("site.redo")} icon="redo" off={!state.canRedo} onClick={() => engine.current?.redo()} />
-            <select aria-label={t("site.add")} value="" onChange={(event) => insert(event.target.value)}>
-              <option value="" hidden>
-                {t("site.add")}
-              </option>
-              <optgroup label={t("site.sections")}>
-                {SITE_BLOCKS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {t(`site.blocks.${kind}`)}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label={t("site.elements")}>
-                {SITE_ELEMENTS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {t(`site.blocks.${kind}`)}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-            <SiteButton label={t("site.image")} icon="image" onClick={picture.pick} />
-            <span className={style.colors} onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setColoring(false)}>
-              <button
-                type="button"
-                title={t("site.color")}
-                aria-label={t("site.color")}
-                aria-expanded={coloring}
-                onClick={() => setColoring(!coloring)}
-              >
-                <i style={{ background: state.color || SITE_COLORS[0] }} />
-              </button>
-              {coloring && (
-                <span className={style.palette} role="group" aria-label={t("site.color")}>
-                  {SITE_COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      aria-label={color}
-                      aria-pressed={color === (state.color || SITE_COLORS[0])}
-                      onMouseDown={keepSelection}
-                      onClick={() => {
-                        setColoring(false);
-                        engine.current?.setColor(color);
-                      }}
-                    >
-                      <i style={{ background: color }} />
-                    </button>
-                  ))}
-                </span>
-              )}
-            </span>
-          </>
-        )}
-        {worn && (
-          <button
-            type="button"
-            className={style.looks}
-            title={t("site.look.open")}
-            aria-label={t("site.look.now", { name: lookName(worn.id) })}
-            aria-expanded={looks.shown !== null}
-            onMouseDown={keepSelection}
-            onClick={looks.toggle}
-          >
-            <Svg type="highlightColor" width="18px" height="18px" />
-            {t("site.look.title")} <b>{lookName(worn.id)}</b>
-          </button>
-        )}
-        <span className={style.spacer} />
-        {(running !== null || isLiveSite(code ?? site.text())) && (
-          <SiteButton label={t("site.run")} icon="play" on={running !== null} onClick={toggleRun} />
-        )}
-        {code === null && (
-          <span className={style.wideOnly}>
-            <SiteButton label={t("site.phone")} icon="phone" on={phone} onClick={() => setPhone(!phone)} />
-          </span>
-        )}
-        <SiteButton label={t("site.code")} icon="code" on={code !== null} off={running !== null} onClick={toggleCode} />
-        {picture.layer}
-      </div>
+      <SiteRibbon
+        state={pageTools || null}
+        engine={current}
+        onImage={picture.pick}
+        onLink={() => setLinking(true)}
+        panel={{ on: panel, run: () => setPanel(!panel) }}
+        looks={worn && <LookButton worn={worn.id} always open={looks.shown !== null} onClick={looks.toggle} />}
+        running={running !== null || isLiveSite(code ?? site.text()) ? { on: running !== null, run: toggleRun } : null}
+        phone={{ on: phone, run: () => setPhone(!phone) }}
+        code={{ on: code !== null, run: toggleCode }}
+      />
+      {picture.layer}
       {running !== null && (
         <div className={style.stage} data-phone={phone || undefined}>
           <SiteLiveFrame html={running} className={style.run} />
@@ -268,16 +188,6 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
         {code === null ? (
           <div className={style.stage} data-phone={phone || undefined} hidden={running !== null}>
             <iframe ref={frame} title={t("mode.site")} sandbox={SITE_SANDBOX} srcDoc={page} onLoad={mount} />
-            {pick && !state?.dragging && looks.trying === null && (
-              <SiteFloatBar
-                state={state!}
-                engine={current}
-                onLink={() => setLinking(true)}
-                onImage={picture.pick}
-                panel={panel}
-                onPanel={() => setPanel(!panel)}
-              />
-            )}
             {looks.trying && (
               <p className={style.trying} role="status">
                 {t("site.look.trying", { name: lookName(looks.trying) })}

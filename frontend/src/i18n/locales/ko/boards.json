@@ -187,8 +187,7 @@
     "title": "문서",
     "pinnedStat": "공지",
     "new": "새 문서",
-    "importMd": "파일로 문서 만들기 (.md, .xlsx, .pptx, .html)",
-    "importMdAria": "파일로 문서 만들기",
+    "sample": "샘플",
     "deleteTitle": "문서 삭제",
     "deleteConfirm": "<b>{{title}}</b> 문서를 정말 삭제하시겠습니까?",
     "deleteNote": "이 작업은 되돌릴 수 없습니다. 공개 문서는 먼저 비공개로 전환한 뒤 삭제할 수 있습니다.",
@@ -749,7 +748,6 @@
     }
   },
   "sample": {
-    "open": "샘플로 시작",
     "title": "샘플 고르기",
     "modeLabel": "문서 종류",
     "lookLabel": "스타일",

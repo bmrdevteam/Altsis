@@ -52,31 +52,6 @@
   pointer-events: none;
 }
 
-.button {
-  flex: none;
-  align-self: center;
-  min-height: 40px;
-  padding: 0 14px;
-  margin-bottom: 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--background-color);
-  color: var(--text-color-1);
-  font: inherit;
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &[aria-expanded="true"] {
-    border-color: var(--primary-color);
-    background: color-mix(in srgb, var(--primary-color) 14%, var(--background-color));
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-1);
-    outline-offset: 2px;
-  }
-}
 
 @media (max-width: 800px) {
   .frame {

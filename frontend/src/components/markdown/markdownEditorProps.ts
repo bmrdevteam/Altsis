@@ -2,7 +2,7 @@
  * MarkdownEditor의 props와 편집 판단 도우미.
  */
 import type { Transaction } from "@tiptap/pm/state";
-import type { MoreMenuItem } from "./ToolbarMoreMenu";
+import type { ExtraTool } from "./InsertTools";
 
 export type MathDialogState =
   | null
@@ -23,7 +23,7 @@ export type MarkdownEditorProps = {
   onFileDrop?: (files: File[]) => void;
   draftKey?: string;
   title?: string;
-  /** 전체 화면에서는 화면의 저장 단추가 가려진다. 주면 문서 줄에 「저장」을 둔다. */
+  /** 전체 화면에서는 화면의 저장 단추가 가려진다. 주면 맨 윗줄에 「저장」을 둔다. */
   onSave?: () => void;
   /** 문서 한 편을 쓰는 편집기(보드 글쓰기 등)면 쪽 보기로 연다. */
   pageViewDefault?: boolean;
@@ -31,7 +31,8 @@ export type MarkdownEditorProps = {
   fill?: boolean;
   onDraftRestore?: (data: { content: string; title?: string }) => void;
   searchMentionUsers?: (query: string) => Promise<any[]>;
-  toolbarMoreItems?: MoreMenuItem[];
+  /** 화면이 「삽입」에 더하는 도구 */
+  toolbarMoreItems?: ExtraTool[];
   /**
    * 사용자가 직접 내용을 고쳤을 때 부른다(입력, 붙여넣기, 마크다운 창 입력, 임시 저장 복원).
    * 불러온 값을 넣거나 유튜브·수식 변환처럼 프로그램이 바꾼 경우는 부르지 않는다.

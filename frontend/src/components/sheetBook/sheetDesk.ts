@@ -2,6 +2,7 @@
 import { IUndoRedoService, IUniverInstanceService, Univer } from "@univerjs/core";
 import type { FUniver, TUniverCell } from "@univerjs/core/lib/facade";
 import { cellValue, columnName, COLUMN_WIDTH, ROW_HEIGHT, TBookCell, TBookRange, TBookStyle } from "./book";
+import { ownStyle } from "./ownStyle";
 import type { TLook } from "components/samples/looks";
 import { runSheetOps, TSheetDesk, TSheetOp } from "./sheetDraft";
 
@@ -78,7 +79,7 @@ export const deskOf = (api: FUniver, workbook: TWorkbook) => {
       return found.getCellDataGrid().map((row, r) => row.map((cell, c) => ({ cell: (cell as TBookCell | null) ?? null, formula: formulas[r][c] })));
     },
     styleAt: (row, column) => {
-      const style = sheet.getRange(row, column).getCellStyleData("cell") as TBookStyle | null | undefined;
+      const style = ownStyle(workbook, sheet, row, column);
       return style && Object.keys(style).length ? style : null;
     },
     write: (cells) => {

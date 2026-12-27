@@ -61,6 +61,7 @@ jest.mock("components/markdown", () => ({
     />
   ),
 }));
+jest.mock("../postMode/PostSourcePane", () => ({ __esModule: true, default: () => <p>시트 칸</p> }));
 jest.mock("components/markdown/EmbedDialog", () => ({ __esModule: true, default: () => null }));
 jest.mock("../PostPid", () => ({
   __esModule: true,
@@ -116,15 +117,18 @@ const settle = async () => {
 const text = () => container.textContent || "";
 const body = () => container.querySelector<HTMLTextAreaElement>('[data-testid="body"]');
 const click = async (label: string) => {
-  const el = Array.from(container.querySelectorAll<HTMLElement>("button, div")).find(
-    (n) =>
-      (n.textContent || "").trim() === label ||
-      n.getAttribute("title") === label
-  );
+  const isNamed = (n: HTMLElement) => (n.textContent || "").trim() === label || n.getAttribute("title") === label;
+  const el = ["button", "div"].map((tag) => Array.from(container.querySelectorAll<HTMLElement>(tag)).find(isNamed)).find(Boolean);
   if (!el) throw new Error(`「${label}」이 없습니다: ${text()}`);
   act(() => {
     el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
+  await settle();
+};
+/** 펼친 메뉴는 body에 그려진다 */
+const pickMenu = async (label: string) => {
+  const item = Array.from(document.querySelectorAll<HTMLElement>("[role=menuitem]")).find((n) => n.textContent === label)!;
+  act(() => item.click());
   await settle();
 };
 const write = (value: string) => {
@@ -237,6 +241,7 @@ test("저장한 뒤에는 묻지 않는다", async () => {
 test("새 문서를 쓰다 뒤로 가도 묻고, 저장해 편집으로 넘어간 뒤에는 묻지 않고 목록으로 간다", async () => {
   await openDocsTab();
   await click("새 문서");
+  await pickMenu("문서");
   write("새 글");
   await back();
   expect(confirmLeave).toHaveBeenCalledTimes(1);
@@ -252,6 +257,26 @@ test("새 문서를 쓰다 뒤로 가도 묻고, 저장해 편집으로 넘어�
   await back();
   expect(text()).toContain("연필 p1");
   expect(confirmLeave).toHaveBeenCalledTimes(1);
+});
+
+test("엑셀 파일을 문서 목록에 놓으면 시트로 연다", async () => {
+  await openDocsTab();
+  const file = Object.assign(new File(["x"], "예산.xlsx"), { arrayBuffer: async () => new ArrayBuffer(1) });
+  const drag = async (name: string) => {
+    const event = new Event(name, { bubbles: true, cancelable: true });
+    Object.assign(event, { dataTransfer: { types: ["Files"], files: [file] } });
+    act(() => void Array.from(container.querySelectorAll("button")).find((n) => n.textContent === "연필 p1")!.dispatchEvent(event));
+    await settle();
+  };
+  await drag("dragenter");
+  expect(text()).toContain("놓으면 열기");
+  await drag("dragleave");
+  expect(text()).not.toContain("놓으면 열기");
+  await drag("dragenter");
+  await drag("drop");
+  expect(text()).not.toContain("놓으면 열기");
+  expect(text()).toContain("시트 칸");
+  expect(container.querySelector<HTMLInputElement>("input:not([type=file])")!.value).toBe("예산");
 });
 
 test("읽는 화면의 「수정」으로 열어도 묻고, 나가면 문서 목록으로 간다", async () => {

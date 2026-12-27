@@ -1,4 +1,4 @@
-/* 홈페이지 모드: 고치는 칸(도구 줄 + 문서), 읽는 칸 */
+/* 홈페이지 모드: 고치는 칸(도구 줄과 문서), 읽는 칸 */
 .editor {
   display: flex;
   flex: 1 1 auto;
@@ -10,8 +10,6 @@
   background: var(--background-color);
 }
 
-.tools,
-.float,
 .panel header {
   display: flex;
   align-items: center;
@@ -49,72 +47,6 @@
       color: var(--primary-color);
     }
   }
-}
-
-.tools {
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--border-color);
-
-  i {
-    width: 18px;
-    height: 18px;
-    border: 1px solid var(--border-color);
-    border-radius: 50%;
-  }
-}
-
-.tools,
-.float {
-  select {
-    height: 28px;
-    margin: 0 4px;
-    padding: 0 6px;
-    border: 1px solid var(--border-color);
-    border-radius: 7px;
-    background: var(--background-color);
-    color: var(--text-color-1);
-    font-family: inherit;
-    font-size: 13px;
-    cursor: pointer;
-  }
-}
-
-.tools .looks {
-  gap: 6px;
-  width: auto;
-  margin-left: 6px;
-  padding: 0 10px;
-  border: 1px solid var(--border-color);
-  font-size: 13px;
-  white-space: nowrap;
-
-  &[aria-expanded="true"] {
-    border-color: var(--primary-color);
-    background: color-mix(in srgb, var(--primary-color) 14%, var(--background-color));
-  }
-}
-
-.spacer {
-  flex: 1;
-}
-
-.colors {
-  position: relative;
-}
-
-.palette {
-  position: absolute;
-  top: 36px;
-  left: 0;
-  z-index: 3;
-  display: flex;
-  padding: 4px;
-  border: 1px solid var(--border-color);
-  border-radius: 9px;
-  background: var(--background-color);
-  box-shadow: var(--component-box-shadow);
 }
 
 /* 문서와 그 옆의 「스타일」 판 */
@@ -172,43 +104,6 @@
       margin: 0 auto;
     }
   }
-}
-
-.float {
-  position: absolute;
-  z-index: 2;
-  flex-wrap: wrap;
-  max-width: calc(100% - 8px);
-  padding: 2px;
-  border: 1px solid var(--border-color);
-  border-radius: 9px;
-  background: var(--background-color);
-  box-shadow: var(--component-box-shadow);
-
-  button {
-    width: 28px;
-    height: 28px;
-  }
-
-  // 아래쪽에 뜬 줄에서는 색 창이 위로 열린다
-  &[data-low] [data-editor-popup] {
-    top: auto;
-    bottom: 100%;
-  }
-}
-
-.count {
-  min-width: 24px;
-  color: var(--text-color-1);
-  font-size: 12px;
-  text-align: center;
-}
-
-.line {
-  width: 1px;
-  height: 18px;
-  margin: 0 3px;
-  background: var(--border-color);
 }
 
 .panel {
@@ -289,7 +184,6 @@
   background: white;
 }
 
-// 휴대폰: 색 창은 단추가 아니라 도구 줄에 맞춰 열어 칸 밖으로 잘리지 않게 한다
 @media (max-width: 800px) {
   .body {
     flex-direction: column;
@@ -297,38 +191,5 @@
 
   .wideOnly {
     display: none;
-  }
-
-  .tools {
-    position: relative;
-  }
-
-  .tools .colors,
-  .float .colors {
-    position: static;
-  }
-
-  .palette {
-    top: 100%;
-    left: 8px;
-  }
-
-  // 고른 것에 따라 도구가 늘어도 아래 칸이 밀리지 않게 한 줄로 두고 옆으로 민다
-  .oneLine {
-    flex-wrap: nowrap;
-    overflow: auto hidden;
-    scrollbar-width: none;
-
-    > * {
-      flex-shrink: 0;
-    }
-
-    [data-editor-popup] {
-      position: fixed;
-      top: auto;
-      left: 8px;
-      margin-top: 36px;
-      transform: none;
-    }
   }
 }
