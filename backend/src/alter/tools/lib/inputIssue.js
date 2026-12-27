@@ -85,6 +85,8 @@ export const describeInputIssue = (error) => {
  * 2026-12-19 regress rg-steps-board-three: 「비공개 보드를 만들고…」에 모델이 manage_board에 없는 공개 여부 값을 넣어
  * INVALID_INPUT으로 돌아왔고, 다시 부를 때 남은 일(next_steps)까지 빼서 카드 뒤 단계가 사라졌다.
  * 뺀 칸은 기본값으로 카드를 만들고(카드는 저장할 값을 그대로 보이고 사용자가 누름), 모델에게만 무엇을 뺐는지 알린다(note).
+ * 빈 글자로 보낸 칸도 뺀다(2026-12-27 teacher18: 시작·공개 칸 때문에 되돌아와 카드 하나에 모델을 두 번 불렀다). 지우려고 비웠을 수
+ * 있으니 넣지 않았다고 알린다. 꼭 있어야 하는 칸이면 전처럼 거절한다.
  * @returns {{ success: true, data: object, note: string } | { success: false, error: unknown }}
  */
 export const parseLenient = (schema, given) => {
@@ -94,16 +96,27 @@ export const parseLenient = (schema, given) => {
   if (first.success) return { success: true, data: first.data, note: "" };
   const issues = first.error?.issues || [];
   const top = (issue) => (Array.isArray(issue.path) ? issue.path.length : 0) <= 1;
-  if (!issues.length || !issues.every((issue) => top(issue) && ["unrecognized_keys", "invalid_value"].includes(issue.code))) return first;
+  const blank = (key) => typeof input?.[key] === "string" && !input[key].trim();
+  const droppable = (issue) => ["unrecognized_keys", "invalid_value"].includes(issue.code) || (issue.path?.length === 1 && blank(issue.path[0]));
+  if (!issues.length || !issues.every((issue) => top(issue) && droppable(issue))) return first;
   const dropped = issues.flatMap((issue) => (issue.code === "unrecognized_keys" ? (issue.keys || []).map(String) : [String(issue.path?.[0] ?? "")])).filter(Boolean);
   if (!dropped.length) return first;
   const kept = Object.fromEntries(Object.entries(input || {}).filter(([key]) => !dropped.includes(key)));
   const again = schema.safeParse(kept);
   if (!again.success) return first;
-  const shown = dropped.map((key) => `${key}=${JSON.stringify(input[key])}`.slice(0, 60)).join(", ");
+  const empty = dropped.filter(blank);
+  const shown = dropped
+    .filter((key) => !blank(key))
+    .map((key) => `${key}=${JSON.stringify(input[key])}`.slice(0, 60))
+    .join(", ");
   return {
     success: true,
     data: again.data,
-    note: `이 도구가 받지 않는 값은 빼고 카드를 만들었습니다(${shown}). 사용자가 그것을 원했다면 이 카드로는 되지 않으니 답에서 그대로 밝히세요.`,
+    note: [
+      shown && `이 도구가 받지 않는 값은 빼고 카드를 만들었습니다(${shown}). 사용자가 그것을 원했다면 이 카드로는 되지 않으니 답에서 그대로 밝히세요.`,
+      empty.length && `비워 보낸 칸(${empty.join(", ")})은 바꾸지 않았습니다. 사용자가 그 값을 지워 달라고 했을 때만 이 카드로는 지워지지 않는다고 밝히세요.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
   };
 };
