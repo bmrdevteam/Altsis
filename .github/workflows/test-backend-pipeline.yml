@@ -12,7 +12,6 @@ on:
 permissions:
   contents: read
   actions: read
-  deployments: read
 
 jobs:
   gather:
@@ -28,7 +27,7 @@ jobs:
       - id: gate
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          DEPLOY_ENV: test-backend
+          DEPLOY_JOB: test-backend-CD
           WORKFLOW_FILE: test-backend-pipeline.yml
         run: node .github/scripts/deploy-gate.mjs
 
@@ -135,8 +134,6 @@ jobs:
       matrix:
         labels: [L0-test]
     runs-on: ${{ matrix.labels }}
-    # 올라간 커밋과 시각이 배포 기록으로 남는다. 모으기가 이것을 본다.
-    environment: test-backend
     # 같은 서버로 가는 배포는 한 번에 하나만 돌고, 도는 배포는 끊지 않는다(반쯤 올라간 서버가 남지 않게, #2490).
     concurrency:
       group: test-backend-deploy
