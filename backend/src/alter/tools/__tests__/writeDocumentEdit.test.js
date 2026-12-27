@@ -79,3 +79,13 @@ it("앞 문서에 붙여 달라는데 넣을 것만 새 글로 써 오면 한 �
   const whole = await writeDocument.handler({ ...ctx, turnFacts: {} }, { title: "생태계 수업", content: `${plan()}\n## 확인 퀴즈\n1. 광합성에 필요한 기체는?` });
   expect(whole.draft.writeMode).toBe("refine");
 });
+
+it("계획서를 결과 보고서로 새로 쓰면 앞 문서 이름을 그대로 달고 와도 결과 보고로 바꾼다(teacher21 tc-draft-result)", async () => {
+  const { default: writeDocument } = await import("../defs/writeDocument.tool.js");
+  const title = "2026학년도 독서 토론 캠프 운영 계획";
+  const ctx = (userMessage) => ({ priorDoc: { title, content: "1. 목적: 독서 토론 역량을 기름\n2. 대상: 32명" }, priorDraft: true, turnFacts: {}, userMessage });
+  const args = { title, content: "## 1. 목적 및 개요\n- 실제 참가 29명\n\n## 2. 결과\n- 만족도 좋음" };
+  expect((await writeDocument.handler(ctx("행사 끝났어. 결과 보고서로 써 줘."), args)).draft.title).toBe("2026학년도 독서 토론 캠프 결과 보고");
+  const kept = { title, content: `${ctx("").priorDoc.content}\n3. 결과 보고: 1월 15일` };
+  expect((await writeDocument.handler(ctx("결과 보고 일정도 넣어 줘."), kept)).draft.title).toBe(title);
+});

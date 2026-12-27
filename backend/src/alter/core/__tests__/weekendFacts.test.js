@@ -1,4 +1,4 @@
-import { dateNotes, pastDueNote, weekendNote, withWeekendFact } from "../weekendFacts.js";
+import { dateNotes, pastDueNote, pastPlanDays, weekendNote, withWeekendFact } from "../weekendFacts.js";
 import { weekendDates } from "../koDates.js";
 
 // 2026-12-11(금) 한국 시간 낮
@@ -67,5 +67,21 @@ describe("쓰기 카드에 싣는 주말 사실(계획 6단계, 예전 후처리
     for (const other of [{ ...plan, read: true }, { ...plan, error: "X" }, { ...plan, redo: true }, null]) {
       expect(withWeekendFact(other, { message: "내일", now })).toBe(other);
     }
+  });
+});
+
+describe("행사에서 거꾸로 센 준비 일정(2026-12-27 teacher21 tc-doc-keep-values)", () => {
+  const at = new Date("2026-12-28T01:00:00Z");
+  const plan = (day, rows) => `- **일시**: ${day}, 출발 08:30\n\n| 시기 | 할 일 |\n|---|---|\n${rows.map((row) => `| ${row} | 준비 |`).join("\n")}`;
+  const past = (content, title = "현장학습 준비 계획안") => pastPlanDays({ title, content, now: at });
+
+  test("행사까지 남은 날보다 앞선 「N주 전」을 날짜와 함께 짚는다", () => {
+    expect(past(plan("2027년 1월 14일(목)", ["**약 4주 전**", "약 3주 전", "약 2~3주 전", "약 1주 전", "3일 전", "전날"]))).toEqual(["약 4주 전(12월 17일(목))", "약 3주 전(12월 24일(목))"]);
+  });
+
+  test("날짜가 충분히 멀거나 정해지지 않았거나 계획이 아니면 두지 않는다", () => {
+    expect(past(plan("2027년 2월 25일(목)", ["4주 전", "1주 전"]))).toEqual([]);
+    expect(past(plan("추후 안내", ["4주 전"]))).toEqual([]);
+    expect(past(plan("2027년 1월 14일(목)", ["4주 전"]), "현장학습 안내문")).toEqual([]);
   });
 });
