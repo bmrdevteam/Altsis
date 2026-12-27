@@ -1,5 +1,5 @@
 /**
- * 저장하지 못한 파일 내용을 이 기기에 잠시 둔다(IndexedDB). 자료의 파일과 보드 문서의 시트·발표·홈페이지가 함께 쓴다.
+ * 저장하지 못한 파일 내용을 이 기기에 잠시 둔다(IndexedDB). 자료의 파일, 보드 문서의 시트·발표·홈페이지, 활동 양식의 에디터 칸이 함께 쓴다.
  * 같은 사람이 같은 것을 다시 고치려 할 때만 이어서 쓸지 묻는다. 기한이 지나면 누구 것이든 치운다.
  * 저장이 막힌 브라우저에서는 조용히 하지 않는다. 화면은 그대로 쓸 수 있다.
  */
@@ -45,14 +45,35 @@ export const dropDraft = (userId: string, itemId: string) => quietly(withStore("
 export const storeDraft = <T extends TDeviceDraft>(userId: string, itemId: string, draft: Omit<T, "savedAt">) =>
   quietly(withStore("readwrite", (store) => store.put({ ...draft, savedAt: Date.now() }, keyOf(userId, itemId))));
 
-/** 기한이 지난 것을 치우고, 이 자리의 것을 준다. */
+/** prefix로 시작하는 자리의 것을 모두 지운다 */
+export const dropDrafts = (userId: string, prefix: string) => {
+  if (typeof indexedDB === "undefined") return Promise.resolve(undefined);
+  const from = keyOf(userId, prefix);
+  return quietly(withStore("readwrite", (store) => store.delete(IDBKeyRange.bound(from, `${from}\uffff`))));
+};
+
+/** 기한이 지난 것을 누구 것이든 치운다. 내용이 클 수 있어 하나씩 넘긴다. */
+const sweep = () =>
+  quietly(
+    withStore("readwrite", (store) => {
+      const request = store.openCursor();
+      request.addEventListener("success", () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        if (isOld(cursor.value as TDeviceDraft)) cursor.delete();
+        cursor.continue();
+      });
+      return request;
+    })
+  );
+let swept = false;
+
+/** 이 자리의 것. 기한이 지났으면 없는 것이다. */
 export const readDraft = async <T extends TDeviceDraft>(userId: string, itemId: string): Promise<T | undefined> => {
-  const [keys, drafts] = [
-    (await quietly(withStore("readonly", (store) => store.getAllKeys()))) ?? [],
-    ((await quietly(withStore("readonly", (store) => store.getAll()))) ?? []) as T[],
-  ];
-  const old = keys.filter((_key, i) => drafts[i] && isOld(drafts[i]));
-  await Promise.all(old.map((key) => quietly(withStore("readwrite", (store) => store.delete(key)))));
-  const at = keys.indexOf(keyOf(userId, itemId));
-  return at >= 0 && !old.includes(keys[at]) ? drafts[at] : undefined;
+  if (!swept) {
+    swept = true;
+    await sweep();
+  }
+  const draft = (await quietly(withStore("readonly", (store) => store.get(keyOf(userId, itemId))))) as T | undefined;
+  return draft && !isOld(draft) ? draft : undefined;
 };

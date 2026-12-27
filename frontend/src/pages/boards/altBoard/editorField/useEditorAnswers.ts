@@ -24,6 +24,8 @@ export type TAnswerDraft = {
   held: Partial<Record<TSourceMode, TSourceContent>>;
   /** 지금 고치는 칸이 열려 있으면 그 내용을 held에 옮긴다 */
   sync?: () => Promise<void>;
+  /** 쓰던 것을 멈추지 않고 본, 지금 고치는 칸의 내용 */
+  peek?: () => Promise<TSourceContent | null>;
   /** 문서 모드에 쓰던 글 */
   text?: string;
   /** 마지막 저장 뒤 고친 모드. 뒤에 있을수록 나중에 고친 것 */
@@ -34,7 +36,7 @@ export type TAnswerDraft = {
 const MAX_COPY = 5000;
 
 /** 낼 모드: 지금 연 것. 연 것은 손대지 않고 다른 것만 썼으면 마지막에 쓴 것. */
-const modeToSave = ({ edited, mode }: TAnswerDraft): TEditorMode | null =>
+export const modeToSave = ({ edited, mode }: TAnswerDraft): TEditorMode | null =>
   edited.includes(mode) ? mode : edited[edited.length - 1] ?? null;
 
 const pack = async (draft: TAnswerDraft, mode: TEditorMode, name: string): Promise<{ file: File; text: string }> => {
@@ -124,6 +126,8 @@ const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
         return next;
       },
       clear: () => {
+        // 화면에서 사라지는 칸이 버린 것을 임시글로 다시 남기지 않게 한다
+        drafts.current.forEach((draft) => (draft.edited = []));
         drafts.current = new Map();
       },
     }),
