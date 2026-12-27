@@ -3,6 +3,7 @@
  * 화면의 내 응답 찾기(frontend pages/boards/altBoard/myResponseSearch.ts, sheetApprovalList.ts의 approvalRowFieldTitle)와
  * 같은 규칙이다. 「불러오기」 목록은 여러 양식의 응답을 쪽 단위로 읽으므로 서버에서 만든다.
  */
+import { replaceTags } from "../utils/htmlText.js";
 
 /** 글로 찾을 수 없거나 결재·회람처럼 남이 채우는 칸은 뺀다. */
 const SKIPPED_TYPES = new Set(["approval", "circulation", "content", "file", "aiChat"]);
@@ -10,8 +11,8 @@ const TITLE_SKIPPED_TYPES = new Set(["approval", "circulation", "content"]);
 const TITLE_FIELD_TYPES = new Set(["text", "textarea", "select"]);
 const TITLE_FIELD_LABEL = "제목";
 
-const DATA_URI = /data:[^\s)"']*;base64,[A-Za-z0-9+/=]+/g;
-const HTML_TAG = /<[^>]*>/g;
+/** 머리(형식 이름)의 길이를 묶어, 「data:」가 이어진 글에서도 자리마다 끝까지 훑지 않는다. */
+const DATA_URI = /data:[^\s)"']{0,100};base64,[A-Za-z0-9+/=]+/g;
 const MARKDOWN_MARKS = /[#*_>`~|[\]()!]+/g;
 
 const trimmed = (value) => (typeof value === "string" ? value.trim() : "");
@@ -28,7 +29,7 @@ const readable = (value) => {
   return trimmed(value.value) || trimmed(value.label);
 };
 
-const plain = (text) => text.replace(DATA_URI, " ").replace(HTML_TAG, " ");
+const plain = (text) => replaceTags(text.replace(DATA_URI, " "));
 const oneLine = (text) => text.replace(/\s+/g, " ").trim();
 
 /** 응답의 제목: 「제목」 칸 → 첫 단답·장문·선택 칸. 없으면 빈 문자열. */

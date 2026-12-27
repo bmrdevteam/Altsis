@@ -8,6 +8,7 @@
  * 모델에게는 말투·형식만 따르고 사실(날짜·기간·사유·이름)은 옮기지 말라고 함께 적는다.
  */
 import { AltForm, AltSheetRow } from "../models/index.js";
+import { replaceImages, replaceTags, trimRowEnd } from "../utils/htmlText.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
 
 export const EXAMPLE_LIMIT = 3;
@@ -19,22 +20,23 @@ const idText = (v) => String(v?._id ?? v ?? "");
 const dataOf = (row) => (row?.data instanceof Map ? Object.fromEntries(row.data) : row?.data || {});
 
 /** 응답 문서(HTML·마크다운)를 줄이 살아 있는 글로. 표 칸은 「 | 」로 잇는다. */
-export const docText = (value) =>
-  String(value || "")
-    .replace(/<img\b[^>]*>|!\[[^\]]*\]\([^)]*\)/gi, "")
+export const docText = (value) => {
+  const rows = replaceImages(replaceTags(String(value || ""), "", /<img\b[^>]*>/gi), "")
     .replace(/<\/(?:p|div)>\s*(?=<\/t[dh]>)/gi, "")
     .replace(/<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/gi, "\n")
     .replace(/<\/t[dh]>/gi, " | ")
-    .replace(/<\/tr>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<\/tr>/gi, "\n");
+  return replaceTags(rows, "", /<[^>]+>/g)
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&")
     .split("\n")
-    .map((line) => line.replace(/[ \t]+/g, " ").replace(/(?:\s*\|\s*)+$/, "").trim())
+    .map((line) => line.replace(/[ \t]+/g, " "))
+    .map((line) => trimRowEnd(line).trim())
     .filter(Boolean)
     .join("\n");
+};
 
 /** 칸 값 하나를 글로. 글이 아닌 값(숫자·선택)은 짧게. */
 const valueText = (value, type) => {

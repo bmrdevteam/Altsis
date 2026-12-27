@@ -57,3 +57,10 @@ describe("outgoing masks", () => {
     expect(handoffInstruction(`${ALTER_SAFETY_ETHICS_STAFF}\n\nYou are Alter, a drafting assistant.`)).toBe("You are Alter, a drafting assistant.");
   });
 });
+
+test("빈 칸이 이어진 표 줄도 바로 읽는다", () => {
+  const row = `<tr><td>이름</td>${"<td></td>".repeat(40)}<td>비고</td></tr>`;
+  const started = Date.now();
+  expect(docResponseReadingText(row)).toBe(`이름 |${" |".repeat(40)} 비고`);
+  expect(Date.now() - started).toBeLessThan(1000);
+});
