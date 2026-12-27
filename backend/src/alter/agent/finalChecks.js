@@ -124,7 +124,7 @@ export const FINAL_CHECKS = [
     id: "read",
     check: (text, turn) => {
       if (quiet(turn)) return null;
-      const written = unbackedWrite({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage), given: turn.given });
+      const written = unbackedWrite({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage), given: turn.given, message: turn.userMessage });
       const missing = [
         // 출력 한도에서 끊겨 도구 호출이 사라진 턴, 카드가 없는데 카드가 있다고 한 답(2026-12-19 성경 읽기 앱).
         ...cutOffCall({ finish: turn.finish }),
@@ -137,7 +137,7 @@ export const FINAL_CHECKS = [
         // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
         ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) && !wroteFromNotes(text, turn.userMessage) }),
       ];
-      return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing) }, body: missing.length === written.length ? { text, claims: doneWriteClaims(text, { given: turn.given }), called: turn.called?.size || 0 } : null } : null;
+      return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing) }, body: missing.length === written.length ? { text, claims: doneWriteClaims(text, { given: turn.given, message: turn.userMessage }), called: turn.called?.size || 0 } : null } : null;
     },
   },
   {
