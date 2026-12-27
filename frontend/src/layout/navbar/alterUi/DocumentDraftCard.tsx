@@ -58,7 +58,7 @@ const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
       actions={
         <>
           <ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />
-          <SaveToDrive make={async () => new File([content], `${title}.md`, { type: "text/plain" })} className={canApply ? dc.secondary : dc.primary} />
+          <SaveToDrive make={async () => new File([shown], `${title}.md`, { type: "text/plain" })} className={canApply ? dc.secondary : dc.primary} />
         </>
       }
     >

@@ -45,6 +45,8 @@ export type TAlterDocumentDraftResult = {
   /** 스타일을 입혔으면 그 이름과 내용. content는 같은 내용의 꾸밈 없는 글이다(styledDocument.ts) */
   look?: TLookId;
   doc?: TDocContent;
+  /** 열려 있던 문서나 템플릿의 디자인을 입힌 글(서버 services/docDesign). content는 같은 내용의 꾸밈 없는 글이다 */
+  dressed?: string;
   /** 걸려서 뺀 칸 */
   skipped?: string[];
   /** 자료에 없는 수 */

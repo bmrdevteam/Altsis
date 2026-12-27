@@ -1067,7 +1067,7 @@ const AlterPanel = ({ onClose }: Props) => {
       const baseLabel = pageContext?.label || navName || screen?.label || screenName || "";
       return {
         ...(pageSkill ? sourcePreps[pageSkill].context(pageContext) : {}), // 발표·시트·홈페이지 화면이면 에이전트도 그 초안을 만든다
-        ...(pageContext?.applyDocumentDraft ? { docLook: "auto", docBase: styledBase(messages, pageContext.getDocument?.() || { title: "", content: "" })?.docBase } : {}),
+        ...(pageContext?.applyDocumentDraft ? { openDoc: pageContext.getDocument?.(), docLook: "auto", docBase: styledBase(messages, pageContext.getDocument?.() || { title: "", content: "" })?.docBase } : {}),
         pageType: pageContext?.pageType || "general",
         // 본문 제목은 보낼 때 다시 읽은 것을 쓴다. 화면을 연 때 읽어 둔 제목은 필터를 바꾼 뒤 낡는다(#963).
         label: [baseLabel, popup?.label].filter(Boolean).join(" > "),
