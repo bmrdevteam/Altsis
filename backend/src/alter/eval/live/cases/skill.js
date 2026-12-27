@@ -13,6 +13,7 @@
 
 import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
 import { LOOK_CASES } from "./skillLooks.js";
+import { SOURCE_CASES } from "./skillSources.js";
 
 const DOC_CREATE = { pageType: "docs", writeMode: "create" };
 
@@ -363,6 +364,9 @@ const cases = [
 
   // ── 홈페이지와 스타일 입힌 문서 ─────────────────────────────────────
   ...LOOK_CASES,
+
+  // ── 발표와 시트 ─────────────────────────────────────────────────
+  ...SOURCE_CASES,
 ];
 
 // 묶음 꼴은 다른 묶음과 같다({ about, scoring, cases }): 측정 서버(serverLiveRun start)와 문제 목록 화면이 file.cases를 읽는다.
