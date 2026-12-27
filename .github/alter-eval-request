@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=work-class-review,work-priorities
-# 업무 답의 다음 할 일 (2026-12-27T06:03:29Z)
+/alter-eval set=teacher only=tc-doc-keep-values
+# 앞 턴 문서와만 견주기 a (2026-12-27T06:05:42Z)
