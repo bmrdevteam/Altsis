@@ -20,7 +20,7 @@
     "backend/src/alter/tools/defs/writePost.tool.js": 415,
     "backend/src/alter/tools/lib/settingsCatalog.js": 803,
     "backend/src/alter/tools/lib/submissionStatus.js": 371,
-    "backend/src/controllers/academies.js": 1783,
+    "backend/src/controllers/academies.js": 1403,
     "backend/src/controllers/ai.js": 477,
     "backend/src/controllers/aiChat.js": 471,
     "backend/src/controllers/altApps.js": 578,
