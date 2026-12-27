@@ -1,2 +1,2 @@
-/alter-eval set=baseline
-# 기본 묶음 다시 (2026-12-27T18:42:02Z)
+/alter-eval set=baseline only=sv-docs-student,guide-archive-where
+# 비용 다시 1 (2026-12-27T19:05:51Z)
