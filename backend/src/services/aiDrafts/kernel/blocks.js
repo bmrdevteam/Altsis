@@ -56,10 +56,11 @@ export const textsOf = (value) => {
   return Object.entries(value).flatMap(([key, inner]) => (key === "kind" ? [] : textsOf(inner)));
 };
 
-const mapTexts = (value, change) => {
+/** 칸에 든 글마다 change를 거친다. keep에 든 이름의 칸은 그대로 둔다. */
+export const mapTexts = (value, change, keep = new Set()) => {
   if (typeof value === "string") return change(value);
-  if (Array.isArray(value)) return value.map((inner) => mapTexts(inner, change));
-  return value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, mapTexts(inner, change)])) : value;
+  if (Array.isArray(value)) return value.map((inner) => mapTexts(inner, change, keep));
+  return value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, keep.has(key) ? inner : mapTexts(inner, change, keep)])) : value;
 };
 
 /** 받은 글에 없는 전화번호와 메일은 가린다. 학교가 준 연락처는 그대로 둔다. */
