@@ -140,7 +140,9 @@ export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, 
 const SAVED_WORDS = Object.freeze(["달았", "등록했", "올렸", "저장했", "삭제했", "보냈", "공개했", "게시했", "초대했", "승인했", "반려했"]);
 // 답 안의 표를 두고도 쓰는 말. 답에 표가 있으면 그 표 이야기로 본다(2026-12-26 office: 점수표의 「0점으로 넣었습니다」, 명단의
 // 「요리에 넣었습니다」를 저장으로 보고 되돌려, 답이 「넣었다고 쓴 것은 잘못」이라며 시작하거나 맞던 명단을 틀리게 바꿈).
-const PLACED_WORDS = Object.freeze(["만들었", "추가했", "바꿨", "바꾸었", "변경했", "지웠", "남겼", "넣었", "고쳤", "수정했", "반영했", "덧붙였", "옮겼"]);
+const PLACED_WORDS = Object.freeze(["만들었", "추가했", "지웠", "남겼", "넣었", "반영했", "덧붙였", "옮겼"]);
+// 글을 고친 말. 이번 말에 붙여 준 글을 고쳐 답에 통째로 적었으면 그 글 이야기다(2026-12-27 tc-doc-rule-short: 고친 규정을 되돌려 두 번 씀).
+const EDITED_WORDS = Object.freeze(["바꿨", "바꾸었", "변경했", "고쳤", "수정했"]);
 const TABLE_RE = /^\s*\|.*\|\s*\n\s*\|[\s:|-]+\|/m;
 const WRITTEN_OUT = 300;
 const DONE_TAILS = Object.freeze(["습니다", "어요", "아요"]);
@@ -153,9 +155,11 @@ const EARLIER_WORDS = Object.freeze(["앞서", "이미", "지난", "아까", "�
 const RAISED_VALUE = /\d[^\d\s로]{0,3}으?로올렸|점(?:수를|을|에서)?올렸/g;
 
 /** 이번 턴에 한 것처럼 저장을 마쳤다고 말한 문장(앞에서부터 최대 2개). */
-export const doneWriteClaims = (text, { given = false } = {}) => {
+export const doneWriteClaims = (text, { given = false, message = "" } = {}) => {
   // 받은 글을 고쳐 답에 통째로 적은 턴의 「줄이고 고쳤습니다」도 그 글 이야기다(teacher 10차: 「게시판에 저장하지 않았습니다」로 시작함).
-  const words = TABLE_RE.test(String(text || "")) || (given && String(text || "").length >= WRITTEN_OUT) ? SAVED_WORDS : [...SAVED_WORDS, ...PLACED_WORDS];
+  const long = String(text || "").length >= WRITTEN_OUT;
+  const aboutText = TABLE_RE.test(String(text || "")) || (given && long);
+  const words = [...SAVED_WORDS, ...(aboutText ? [] : PLACED_WORDS), ...(aboutText || (long && givesMaterial(message)) ? [] : EDITED_WORDS)];
   return String(text || "")
     .split(/(?<=[.!?。])\s+|\n+/)
     .map((one) => one.trim())
@@ -174,8 +178,8 @@ export const doneWriteClaims = (text, { given = false } = {}) => {
  * 초안을 만든 턴은 실행 고리가 이 검사 전에 넘긴다(agent/finalChecks.js quiet).
  * @returns {Array<{ tool: string, why: string }>}
  */
-export const unbackedWrite = ({ text, called, byName, asksWrite = false, given = false }) => {
-  const claims = doneWriteClaims(text, { given });
+export const unbackedWrite = ({ text, called, byName, asksWrite = false, given = false, message = "" }) => {
+  const claims = doneWriteClaims(text, { given, message });
   if (!claims.length) return [];
   const tools = [...(called || [])].filter((name) => byName?.has(name));
   if (tools.some((name) => byName.get(name)?.readOnly === false)) return [];

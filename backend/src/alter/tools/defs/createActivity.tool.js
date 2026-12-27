@@ -34,7 +34,8 @@ const input = z
     board: z.string().trim().max(60).optional().describe("보드 이름(비우면 지금 연 보드)"),
     ...activitySpecShape,
     // 코드가 사용자 말로 정해 카드에 싣는 값(모델이 넣어도 propose가 사용자 말대로 다시 정한다).
-    publish: z.boolean().optional(),
+    // 참/거짓이 아닌 값(「비공개」 등)으로 되돌리면 카드 하나에 모델을 한 번 더 부른다(2026-12-27 tc-card-fix 6번 중 3번). 없는 것으로 본다.
+    publish: z.boolean().optional().catch(undefined),
   })
   .strict();
 

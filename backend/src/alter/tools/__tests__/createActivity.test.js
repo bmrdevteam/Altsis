@@ -224,6 +224,9 @@ describe("create_activity", () => {
     expect(again.target).toBe(plan.target);
     const other = await createActivity.propose(ctx({ userMessage: message }), { ...short, title: "39R 객관식" });
     expect(other.target).not.toBe(plan.target);
+    // 참/거짓이 아닌 공개 칸은 없는 것으로 본다(tc-card-fix). 공개 여부는 사용자 말이 정한다.
+    for (const publish of ["비공개", "", 0]) expect(createActivity.input.safeParse({ ...short, publish }).data?.publish).toBeUndefined();
+    expect(createActivity.input.safeParse({ ...short, publish: "비공개" }).success).toBe(true);
     // 공개를 말하지 않았거나 비공개라고 했으면 모델이 publish를 넣어도 비공개(사용자 말이 정한다).
     expect((await createActivity.propose(ctx({ userMessage: "'39R 단답' 만들어 줘" }), { ...short, publish: true })).input.publish).toBeUndefined();
     expect((await createActivity.propose(ctx({ userMessage: "'39R 단답'을 비공개로 만들어 줘" }), { ...short, publish: true })).input.publish).toBeUndefined();
