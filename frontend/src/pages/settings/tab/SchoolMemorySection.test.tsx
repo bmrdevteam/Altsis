@@ -34,3 +34,19 @@ test("관리자가 아니면 읽기만 하고, 비어 있으면 칸을 보이지
   const { container } = render(<SchoolMemorySection schoolId="s1" />);
   await waitFor(() => expect(container.querySelector("section")).toBeNull());
 });
+
+test("쓰던 글이 있으면 다른 줄을 고치기 전에 묻고, 다른 줄을 지워도 쓰던 글이 남는다", async () => {
+  jest.spyOn(global, "fetch" as any).mockImplementation(() => reply({ memories: [row], canWrite: true }));
+  const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
+  render(<SchoolMemorySection schoolId="s1" />);
+  const box = await screen.findByPlaceholderText("이번 주는 중간고사 기간입니다");
+  fireEvent.change(box, { target: { value: "쓰던 글" } });
+  fireEvent.click(screen.getByRole("button", { name: /고치기/ }));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(box).toHaveValue("쓰던 글");
+  confirm.mockReturnValue(true);
+  fireEvent.click(screen.getByRole("button", { name: /지우기/ }));
+  await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: "DELETE" })));
+  await waitFor(() => expect(screen.getByRole("button", { name: "저장" })).toBeEnabled());
+  expect(box).toHaveValue("쓰던 글");
+});
