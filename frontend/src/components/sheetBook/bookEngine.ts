@@ -44,6 +44,8 @@ export type TBookEngineOptions = {
   language: "ko" | "en";
   /** 사용자가 내용을 바꿨다(되돌리기 포함). 수식이 다시 계산된 것은 알리지 않는다. */
   onEdit: () => void;
+  /** 칸에 치는 중이다. 글은 칸을 떠날 때 책에 들어간다. */
+  onTyping: () => void;
 };
 
 export type TBookEngine = {
@@ -139,7 +141,7 @@ const untranslated = () => ({
 const keptFilter = (filter: TBookFilter): TBookFilter =>
   filter.filterColumns?.some(({ filters, customFilters }) => !filters && !customFilters) ? { ref: filter.ref } : filter;
 
-export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineOptions): TBookEngine => {
+export const mountBook = ({ host, book, colors, language, onEdit, onTyping }: TBookEngineOptions): TBookEngine => {
   const root = document.createElement("div");
   root.style.cssText = "width:100%;height:100%";
   host.appendChild(root);
@@ -174,6 +176,7 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
     api.addEvent(api.Event.LifeCycleChanged, ({ stage }) => {
       if (stage >= RENDERED) releaseFocus();
     }),
+    api.addEvent(api.Event.SheetEditChanging, onTyping),
     api.addEvent(api.Event.BeforeCommandExecute, (event) => {
       if (UNSAVED.test(event.id)) event.cancel = true;
       const inserting = /^sheet\.command\.insert-(row|col)$/.exec(event.id);

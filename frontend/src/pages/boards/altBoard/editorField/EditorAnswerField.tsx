@@ -37,15 +37,17 @@ type Props = {
   renderDocument: TDocumentEditor;
   /** 임시글을 남길 사람과 자리 */
   keep: { userId?: string; place: string };
+  /** 임시 저장. 할 수 없는 때면 없다 */
+  onSave?: () => void;
 };
 
 /** 활동 양식의 에디터 칸: 고정이면 그 에디터만, 자유면 무엇으로 쓸지 먼저 고른다 */
-const EditorAnswerField = ({ field, value, answers, onEdit, renderDocument, keep }: Props) => {
+const EditorAnswerField = ({ field, value, answers, onEdit, renderDocument, keep, onSave }: Props) => {
   const saved = editorAnswerOf(value);
   const modes = modesOf(editorOf(field) ?? "free");
   const draft = answers.draftOf(field._id, saved, (!field.content?.trim() && startModesOf(field)[0]) || modes[0]);
   return (
-    <AnswerEditor key={draft.id} blank={modes.length > 1 && !saved && !field.content?.trim() && !startModesOf(field).length} field={field} saved={saved} draft={draft} modes={modes} answers={answers} onEdit={onEdit} renderDocument={renderDocument} keep={keep} />
+    <AnswerEditor key={draft.id} blank={modes.length > 1 && !saved && !field.content?.trim() && !startModesOf(field).length} field={field} saved={saved} draft={draft} modes={modes} answers={answers} onEdit={onEdit} renderDocument={renderDocument} keep={keep} onSave={onSave} />
   );
 };
 
@@ -53,7 +55,7 @@ const EditorAnswerField = ({ field, value, answers, onEdit, renderDocument, keep
 const heldOf = (draft: TAnswerDraft, mode: TEditorMode): TSourceContent | null =>
   (isSourceMode(mode) ? draft.held[mode] : draft.text) ?? null;
 
-type EditorProps = Pick<Props, "field" | "answers" | "onEdit" | "renderDocument" | "keep"> & {
+type EditorProps = Pick<Props, "field" | "answers" | "onEdit" | "renderDocument" | "keep" | "onSave"> & {
   saved: TEditorAnswer | null;
   draft: TAnswerDraft;
   modes: TEditorMode[];
@@ -61,7 +63,7 @@ type EditorProps = Pick<Props, "field" | "answers" | "onEdit" | "renderDocument"
   blank: boolean;
 };
 
-const AnswerEditor = ({ blank, field, saved, draft, modes, answers, onEdit, renderDocument, keep }: EditorProps) => {
+const AnswerEditor = ({ blank, field, saved, draft, modes, answers, onEdit, renderDocument, keep, onSave }: EditorProps) => {
   const { t } = useTranslation("editor");
   const [mode, setMode] = useState(draft.mode);
   const [picking, setPicking] = useState(() => blank && !draft.picked && modeToSave(draft) === null);
@@ -166,7 +168,7 @@ const AnswerEditor = ({ blank, field, saved, draft, modes, answers, onEdit, rend
       {file.input}
       {kept.found && modes.includes(kept.found.mode) && <ModeDraftBanner draft={kept.found} onRestore={restore} onDrop={kept.drop} />}
       {picking && <ModePicker onPick={pick} rows={[openRow]} />}
-      <RibbonHostProvider value={{ file: fileTools }}>
+      <RibbonHostProvider value={{ file: fileTools, title: field.label ?? "", onSave, expandable: true }}>
       {picking ? null : isSourceMode(mode) ? (
         <SourceAnswer
           key={`${mode}-${round}`}

@@ -48,3 +48,12 @@ test("조건에 맞는 칸을 칠하고, 걸러진 줄은 보이지 않는다", 
   expect(screen.getByRole("cell", { name: "40" })).not.toHaveStyle({ background: "#ffc7ce" });
   expect(screen.queryByText("다솜")).toBeNull();
 });
+
+test("인쇄용은 모든 시트의 모든 줄을 그린다", () => {
+  const rows = Array.from({ length: 400 }, (_, r) => [`가${r}`]);
+  const book = bookOfTables([{ name: "하나", rows }, { name: "둘", rows: Array.from({ length: 400 }, (_, r) => [`나${r}`]) }], "시트");
+  render(<SheetView book={book} whole />);
+  expect(screen.getByText("가399")).toBeInTheDocument();
+  expect(screen.getByText("나399")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /더 보기/ })).toBeNull();
+});

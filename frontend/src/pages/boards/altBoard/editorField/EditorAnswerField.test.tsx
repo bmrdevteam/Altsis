@@ -213,6 +213,18 @@ test("쓰는 자리가 바뀌거나 비우면 들고 있던 답을 버린다", a
   expect(answers.hasEdits()).toBe(false);
 });
 
+test("첫 저장으로 자리가 옮겨 가면 고치던 칸을 새로 열지 않고, 그다음에 바뀐 자리에서는 버린다", async () => {
+  const { rerender } = render(<Screen of={field("sheet")} />);
+  const button = screen.getByText("시트 고치기");
+  fireEvent.click(button);
+  answers.moveTo("b");
+  rerender(<Screen of={field("sheet")} slot="b" />);
+  expect(screen.getByText("시트 고치기")).toBe(button);
+  expect(answers.hasEdits()).toBe(true);
+  rerender(<Screen of={field("sheet")} slot="a" />);
+  expect(answers.hasEdits()).toBe(false);
+});
+
 test("홈페이지 칸은 HTML 파일로 내고, 저장한 뒤에는 앞서 쓰던 다른 모드가 답을 바꾸지 않는다", async () => {
   render(<Screen of={field("free")} />);
   await pick("문서");

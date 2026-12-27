@@ -2,6 +2,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import i18n from "i18n";
 import { isSourceMode, TSourceMode } from "components/editorModes/editorModes";
+import { RibbonHostProvider } from "components/editorRibbon/ribbonHost";
 import SourceEditor, { TSourceHandle } from "components/editorModes/SourceEditor";
 import MarkdownEditor from "components/markdown/MarkdownEditor";
 import { imageData } from "components/sitePage/siteImages";
@@ -109,7 +110,11 @@ const FileEditor = forwardRef<TFileHandle, Props>(({ mode, ...props }, ref) => {
     source: () => source.current,
   }), []);
   if (!isSourceMode(mode)) return <TextEditor ref={text} mode={mode} {...props} />;
-  return <SourceEditor ref={source} mode={mode} content={props.content} className={style.sourceEditor} onEdit={props.onEdit} onClose={props.onClose} />;
+  return (
+    <RibbonHostProvider value={{ title: props.title.replace(/\.[^.]+$/, "") }}>
+      <SourceEditor ref={source} mode={mode} content={props.content} className={style.sourceEditor} onEdit={props.onEdit} onClose={props.onClose} />
+    </RibbonHostProvider>
+  );
 });
 FileEditor.displayName = "FileEditor";
 
