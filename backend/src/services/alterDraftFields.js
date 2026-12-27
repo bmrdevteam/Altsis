@@ -35,7 +35,7 @@ export const fixDraftFields = async (draft, { message, known = "", generate, now
   for (const key of FIELDS.filter((name) => draft[name])) {
     const fixed = await withoutStray(draft[key], { message: `${message}${LINE}${known}`, generate });
     // 다듬기는 말하지 않은 줄을 건드리지 않는다. 틀린 요일은 답에서 알린다(alterSkillChecks.js).
-    out[key] = draft.writeMode === "refine" ? fixed : mapTexts(fixed, (one) => fixWrongWeekdays(one, now, zone, message).text, KEEP);
+    out[key] = draft.writeMode === "refine" ? fixed : mapTexts(fixed, (one) => fixWrongWeekdays(one, now, zone, `${message}${LINE}${known}`).text, KEEP);
   }
   return out.doc ? { ...out, title: out.doc.title || out.title, content: styledText(out.doc) } : out;
 };

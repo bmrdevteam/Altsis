@@ -264,3 +264,22 @@ test("해 없는 날짜의 요일은 같은 글이나 요청에 해와 함께 �
   expect(groundWeekdays("7월 14일(화)에 시작합니다.", { now, said: "2027년 7월 14일 특강" }).text).toContain("(수)");
   expect(groundWeekdays("7월 14일(수)에 시작합니다.", { now }).text).toContain("(화)");
 });
+
+describe("사용자가 요일과 함께 준 날짜는 그 요일인 해다", () => {
+  const winter = new Date("2026-12-27T01:00:00Z");
+  const zone = "Asia/Seoul";
+  const said = "10월 15일 금요일에 하는 축제 안내";
+  test("12월에 말한 다음 해 10월의 요일을 지난 10월 요일로 바꾸지 않는다", () => {
+    expect(groundWeekdays("축제는 10월 15일 금요일입니다", { now: winter, zone, said })).toMatchObject({ text: "축제는 10월 15일 금요일입니다", fixed: 0 });
+    expect(groundWeekdays("축제는 10월 15일(목)입니다", { now: winter, zone, said }).text).toBe("축제는 10월 15일(금)입니다");
+    expect(groundWeekdays("축제는 10월 15일입니다", { now: winter, zone, said, insertMissing: true }).text).toBe("축제는 10월 15일(금)입니다");
+  });
+  test("사용자가 말하지 않았거나 어느 해와도 맞지 않는 요일은 전과 같이 가까운 해로 맞춘다", () => {
+    expect(groundWeekdays("축제는 10월 15일(금)입니다", { now: winter, zone }).text).toBe("축제는 10월 15일(목)입니다");
+    expect(groundWeekdays("축제는 10월 15일(월)입니다", { now: winter, zone, said: "10월 15일 월요일 축제" }).text).toBe("축제는 10월 15일(목)입니다");
+  });
+  test("맞춘 요일로 해를 붙인다", () => {
+    expect(yearOnOtherYearDates("축제는 10월 15일(금)입니다", winter, zone).text).toBe("축제는 2027년 10월 15일(금)입니다");
+    expect(yearOnOtherYearDates("축제는 10월 15일(목)입니다", winter, zone).text).toBe("축제는 10월 15일(목)입니다");
+  });
+});

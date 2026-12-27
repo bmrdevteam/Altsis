@@ -25,16 +25,16 @@ export const impossibleDates = (value) => {
 };
 
 /** 해가 없는 날짜는 오늘에 가까운 해로 본다. 그 사정을 말에 담아 점검하는 쪽이 판단하게 한다. */
-const weekdayLines = (value, now, zone) =>
+const weekdayLines = (value, now, zone, said) =>
   String(value || "").split("\n").flatMap((line) => {
     if (impossibleDates(line).length) return [];
-    const { text, fixed } = fixWrongWeekdays(line, now, zone);
+    const { text, fixed } = fixWrongWeekdays(line, now, zone, said);
     return fixed ? [`「${line.trim().slice(0, MAX_LINE)}」 요일이 달력과 다름. 날짜가 맞다면 「${text.trim().slice(0, MAX_LINE)}」`] : [];
   });
 
-/** @returns {string[]} 고칠 수 있게 적은 말. 없으면 []. */
-export const docFindings = (value, { now = new Date(), zone = undefined } = {}) => {
-  const lines = weekdayLines(value, now, zone);
+/** request: 사용자가 준 말. 거기 적힌 날짜와 요일로 해를 정한다. @returns {string[]} 고칠 수 있게 적은 말. 없으면 []. */
+export const docFindings = (value, { now = new Date(), zone = undefined, request = "" } = {}) => {
+  const lines = weekdayLines(value, now, zone, request);
   return [
     ...impossibleDates(value).map((date) => `「${date}」 달력에 없는 날짜`),
     ...lines,

@@ -24,7 +24,8 @@ const givenYears = (request, today) => {
       years.set(key, years.has(key) && years.get(key) !== year ? 0 : year);
     }
   }
-  return years;
+  // 요일까지 적어 해가 정해진 날짜는 가까운 해보다 그 해가 맞다(12월에 말한 「10월 15일 금요일」은 다음 해).
+  return new Map([...years, ...provenYears(request, today)]);
 };
 
 /**
