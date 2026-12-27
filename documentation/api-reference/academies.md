@@ -29,6 +29,8 @@
 | `GET` | `/api/academies/:academyId/backup` | 백업 목록/상세 조회 | `owner`\|`admin`\|`manager` |
 | `PUT` | `/api/academies/:academyId/restore` | 백업 복원 | `owner`\|`admin`\|`manager` |
 | `DELETE` | `/api/academies/:academyId/backup` | 백업 삭제 | `owner`\|`admin`\|`manager` |
+| `GET` | `/api/academies/:academyId/backup/files` | 자료 파일 백업의 진행과 크기 | `owner`\|`admin` |
+| `POST` | `/api/academies/:academyId/backup/files/restore` | 백업에서 사라진 자료만 복구 | `owner`\|`admin` |
 | `GET` | `/api/academies/:academyId/:docType/:docId?` | 도큐먼트 조회 | `owner`\|`admin` |
 | `DELETE` | `/api/academies/:academyId` | 아카데미 삭제 | `owner` |
 | `GET` | `/api/academies/:academyId/ai/cost?month=YYYY-MM` | 한 달 AI 원가 보고서(USD, 한국 시간, 비면 이번 달). 기능·사용자·모델·키별 | `owner` |
