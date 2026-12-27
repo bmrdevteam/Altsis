@@ -119,7 +119,7 @@ export const TURN_NOTES = [
   { id: "turn-gaps", when: "차례로 이어지는 시간표를 부탁함(#2947)", text: (t) => turnGapsNote(t.message) },
   { id: "school-year", when: "1~2월에 하는 일을 말함", text: (t) => schoolYearNote(t.message, t.now, t.timeZone) },
   { id: "score-scale", when: "수행·지필처럼 만점이 다른 점수를 함께 다룸", text: (t) => scoreScaleNote(t.message) },
-  { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message) },
+  { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message, Boolean(t.priorDoc)) },
   { id: "rubric", when: "채점 기준을 쓰거나 고치라고 함(#2981)", text: (t) => rubricNote(t.message) },
   {
     id: "note-actions",

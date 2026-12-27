@@ -8,8 +8,16 @@
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
+import { charCountNote } from "../../core/answerCare.js";
+import { addedCountLine } from "../../core/charCount.js";
 import { editMissText, editPass } from "../../core/editPass.js";
 import writeDocument, { openDocOf } from "./writeDocument.tool.js";
+
+/** 바꿀 글에서 새로 넣은 줄만. 자리를 잡으려고 옮긴 앞 문서의 줄은 뺀다. */
+const newLines = ({ find, replace }) => {
+  const had = new Set(find.split("\n").map((line) => line.trim()));
+  return replace.split("\n").filter((line) => !had.has(line.trim())).join("\n");
+};
 
 const NO_DOC = "이 대화에는 고칠 문서가 없습니다. 새 문서면 write_document로 쓰세요.";
 const NOTHING = "바꿀 곳(edits)이나 끝에 붙일 글(append)이 필요합니다.";
@@ -55,7 +63,11 @@ export default defineTool({
     Object.assign(facts, { editsDone: [], editTail: "" });
     const content = end ? `${passed.text.trimEnd()}\n\n${end}` : passed.text;
     const out = await writeDocument.handler(ctx, { title: doc.title, content });
-    if (!out?.redo || out.redoWith || !ctx.turnFacts) return out;
+    if (!out?.redo) {
+      const counted = charCountNote(ctx.userMessage ?? ctx.message) ? addedCountLine([...edits.map(newLines), end]) : "";
+      return counted ? { ...out, summary: `${out.summary} ${counted}` } : out;
+    }
+    if (out.redoWith || !ctx.turnFacts) return out;
     // 셈·분량이 틀려 돌려보낼 때도 바꾼 본문을 들고 있어, 모델이 틀린 곳만 이어서 고친다.
     ctx.turnFacts.docNow = { title: doc.title, content };
     const note = `${out.summary}\n(방금 넘긴 바꿀 곳은 본문에 들어가 있습니다. 문서 전체를 쓰지 말고, 바뀐 본문에서 틀린 곳만 edit_document로 다시 넘기세요.)`;
