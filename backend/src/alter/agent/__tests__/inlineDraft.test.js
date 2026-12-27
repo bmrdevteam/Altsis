@@ -1,4 +1,4 @@
-import { answerAsDocument, inlineShortDraft } from "../inlineDraft.js";
+import { answerAsDocument, inlineShortDraft, withoutDocMark } from "../inlineDraft.js";
 import { hasPriorDraft } from "../runAlterAgent.js";
 
 const short = { kind: "document", title: "인사", content: "한 해 동안 고마웠습니다. 새해 복 많이 받으세요." };
@@ -76,4 +76,24 @@ test("답을 문서로 옮길 때 사용자에게 한 확인 말은 문서에서
   const doc = answerAsDocument(`## 수행평가 계획\n\n수강생이 0명입니다. 명단을 확인해 주세요.\n\n이 계획은 한 학기용입니다.\n\n${rest}`, "수행평가 계획서 써 줘");
   expect(doc.note).toBe("수강생이 0명입니다. 명단을 확인해 주세요.");
   expect(doc.content).toBe(`## 수행평가 계획\n\n이 계획은 한 학기용입니다.\n\n${rest.trim()}`);
+});
+
+describe("withoutDocMark", () => {
+  const body = `# 현장학습 안내\n\n${"일시와 장소를 알립니다. ".repeat(40).trim()}\n\n햇살중학교장`;
+  const mark = "[작성한 문서「현장학습 안내」]";
+  const offer = "장소가 정해지면 알려 주세요. 그때 칸을 채워 드리겠습니다.";
+
+  it("머리 줄 앞의 말은 답에, 뒤의 글은 문서에 둔다", () => {
+    expect(withoutDocMark(`안내문을 만들었습니다.\n\n${mark}\n\n${body}\n\n${offer}`, false)).toEqual({
+      text: `안내문을 만들었습니다.\n\n${offer}`,
+      doc: { title: "현장학습 안내", content: body },
+    });
+    expect(withoutDocMark(`${mark}\n${body}`, false).doc.content).toBe(body);
+  });
+
+  it("카드가 이미 있거나 머리 줄뿐이면 그 줄(과 옮겨 적은 본문)만 치운다", () => {
+    expect(withoutDocMark(`고쳤습니다.\n\n${mark}\n${body}`, true)).toEqual({ text: "고쳤습니다.", doc: null });
+    expect(withoutDocMark("고쳤습니다.\n\n[작성한 문서「수업안」는 전체 4,591자입니다.]", true)).toEqual({ text: "고쳤습니다.", doc: null });
+    expect(withoutDocMark("머리 줄이 없는 답입니다.", false)).toBeNull();
+  });
 });
