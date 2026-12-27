@@ -6,7 +6,7 @@
  */
 
 import { quotedNames } from "./quotedName.js";
-import { stageLabel, stageTimes } from "./docContracts.js";
+import { contractFor, stageLabel, stageTimes } from "./docContracts.js";
 
 // 화면이 만드는 기록 줄 머리(frontend alterUi/draftHistory.ts). 웹 문서는 "[작성한 웹 문서「제목」 2판. …]".
 // 제목 안의 「」도 제목이다: 첫 」에서 끊어 고친 문서의 이름이 「중2 과학 「전기와 자기」로 잘렸다(2026-12-27 teacher 20차).
@@ -47,16 +47,33 @@ export const titleFor = (content, prior) => {
 };
 
 /**
+ * 계획서를 「결과 보고서로 써 줘」라는 말에 새로 쓴 글이 앞 문서의 이름 「… 운영 계획」을 그대로 달고 왔으면 그 끝만 바꾼 이름. 아니면 "".
+ * 본문에 큰 제목이 없으면 아래 renamedFrom이 이름을 찾지 못한다(2026-12-27 fix3188b·teacher21 tc-draft-result).
+ * 앞 문서의 줄이 많이 남았으면 그 계획서를 고친 것이다(「결과 보고 일정도 넣어 줘」).
+ */
+const KEPT_SHARE = 0.6;
+const reportOf = (prior, content, request) => {
+  const plan = contractFor({ title: prior.title });
+  if (plan?.id !== "plan" || contractFor({ request })?.id !== "report") return "";
+  const lines = String(prior.content).split("\n").map(squash).filter(Boolean);
+  const now = new Set(String(content).split("\n").map(squash));
+  const at = prior.title.search(plan.match);
+  if (at < 1 || lines.filter((line) => now.has(line)).length > lines.length * KEPT_SHARE) return "";
+  return `${prior.title.slice(0, at).trim()} 결과 보고`;
+};
+
+/**
  * 앞 문서의 이름 그대로 왔는데(또는 이름 없이) 본문 첫 줄의 제목이 같은 일의 다른 문서 이름이면 그 제목. 아니면 "".
  * 「결과 보고서로 써 줘」에 본문은 「… 캠프 결과 보고」인데 카드 이름은 앞 문서의 「… 캠프 운영 계획」이었다(2026-12-27 fix3163b tc-draft-result).
  * 앞 문서에도 있던 제목이나 번호 붙은 항목 제목, 앞 문서 이름과 겹치는 낱말이 없는 제목은 항목 이름일 수 있어 쓰지 않는다.
  */
-export const renamedFrom = ({ title = "", content = "" } = {}, prior) => {
+export const renamedFrom = ({ title = "", content = "" } = {}, prior, request = "") => {
   if (!prior?.title || (title && squash(title) !== squash(prior.title))) return "";
+  const report = reportOf(prior, content, request);
   const first = String(content).trimStart().split("\n", 1)[0].match(/^#{1,2}[ \t]+(\D.*)$/)?.[1].replace(/[*_`]/g, "").trim();
-  if (!first || squash(first) === squash(prior.title) || squash(prior.content).includes(squash(first))) return "";
+  if (!first || squash(first) === squash(prior.title) || squash(prior.content).includes(squash(first))) return report;
   const known = wordsOf(prior.title);
-  return [...wordsOf(first)].some((word) => known.has(word)) ? first : "";
+  return [...wordsOf(first)].some((word) => known.has(word)) ? first : report;
 };
 
 /** 기록 줄에 문서 초안(일반·웹)이 들었는가. */

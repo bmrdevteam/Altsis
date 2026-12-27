@@ -130,7 +130,7 @@ export const FINAL_CHECKS = [
         ...cutOffCall({ finish: turn.finish }),
         ...unbackedCard({ text, byName: turn.byName, called: turn.called, firstTurn: turn.firstTurn, prior: turn.priorDoc }),
         ...turn.unread(),
-        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given, wrote: wroteAsked(text, turn.userMessage) }),
+        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given, shown: turn.screen, wrote: wroteAsked(text, turn.userMessage) }),
         ...written,
         // 앞 문서를 고치라는 턴에 문서를 다시 쓰지 않고 고쳤다고 한 답(#2979).
         ...(written.length ? [] : unwrittenEdit({ text, message: turn.userMessage, prior: turn.priorDoc, called: turn.called, byName: turn.byName })),

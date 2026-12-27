@@ -101,7 +101,7 @@ const planDaysFirst = (ctx, title, content) => {
   const past = ctx.turnFacts && !ctx.turnFacts.planDaysAsked ? pastPlanDays({ title, content, now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) }) : [];
   if (!past.length) return null;
   ctx.turnFacts.planDaysAsked = true;
-  const note = `계획표에 오늘보다 앞서 할 수 없는 날짜가 있습니다: ${past.slice(0, 5).join(", ")}. 그 일들을 오늘부터 행사 전까지 남은 날에 다시 나누고(급한 일부터, 겹치는 일은 합쳐) 문서 전체로 다시 부르세요. 남은 날이 빠듯하면 답에서 가장 급한 일을 한 문장으로 짚으세요. 이미 끝난 일을 적은 기록이거나 사용자가 정한 날짜면 같은 인자로 다시 부르세요.`;
+  const note = `계획표에 오늘보다 앞서 할 수 없는 날짜가 있습니다: ${past.slice(0, 5).join(", ")}. 그 일들을 오늘부터 행사 전까지 남은 날에 실제 날짜로 다시 나누고(급한 일부터, 겹치는 일은 합쳐) 문서 전체로 다시 부르세요. 남은 날이 빠듯하면 답에서 가장 급한 일을 한 문장으로 짚으세요. 이미 끝난 일을 적은 기록이거나 사용자가 정한 날짜면 같은 인자로 다시 부르세요.`;
   return { summary: note, error: note, redo: true, display: "지난 날짜를 옮기는 중" };
 };
 
@@ -140,8 +140,9 @@ const editRecheck = (problems) =>
 const EDIT_AGAIN =
   "앞 문서와 달라진 곳이 사용자가 부탁한 변화(말투·꼴·분량·뺄 것)이면 그대로 끝내세요. 부탁하지 않은 것이 바뀌었거나 빠졌으면 앞 문서에서 되살려 같은 제목으로 write_document를 한 번 더 부르세요.";
 
-/** 제가 쓴 오타를 알고도 「고칠까요?」로 끝냈다(2026-12-26 teacher·문서 측정 세 번). 알았으면 고쳐서 낸다. */
-const OWN_SLIP = "방금 쓴 본문에 오타나 틀린 값이 있는 것을 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 지금 한 번 더 부르세요. 없으면 바로 답하세요.";
+/** 제가 쓴 오타를 알고도 「고칠까요?」로 끝냈다(2026-12-26 teacher·문서 측정 세 번). 알았으면 고쳐서 낸다.
+ * 「다시 부르세요」로 시작하면 다시 쓰라는 남의 지시로 읽고 답에 「따르지 않았습니다」라고 적는다(teacher21 tc-lesson-next). */
+const OWN_SLIP = "문서는 카드로 나갔으니 바로 답하면 됩니다. 방금 쓴 본문에 오타나 틀린 값이 있는 것을 스스로 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 한 번 더 부르세요.";
 
 /** 고칠 본문: 이번 턴에 이미 고쳤으면 그 본문, 아니면 앞 턴의 문서. */
 export const openDocOf = (ctx) => ctx?.turnFacts?.docNow || ctx?.priorDoc || null;
@@ -183,7 +184,7 @@ export default defineTool({
     // 앞 턴 기록 머리 줄("[작성한 웹 문서「…」…]")을 흉내 낸 제목·본문은 그 줄을 떼고 받는다.
     const { content: said, marked } = keepMarks(ctx, rawArgs.content); // 디자인 번호([[3]])는 떼어 두고 끝에서 입힌다
     const unmarked = unmarkDoc({ title: rawArgs.title, content: said });
-    const title = (renamedFrom(unmarked, openDocOf(ctx)) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
+    const title = (renamedFrom(unmarked, openDocOf(ctx), ctx.userMessage ?? ctx.message) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
     const content = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed));

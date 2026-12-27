@@ -51,10 +51,29 @@ export const pastDueNote = ({ texts = [], now = new Date(), zone = undefined } =
 };
 
 const PLAN = "계획";
+const DAY = 24 * 60 * 60 * 1000;
+const LEAD_UNITS = Object.freeze([["주 전", 7], ["일 전", 1]]);
+/** 표 첫 칸의 「N주 전」 가운데 오늘보다 앞서는 것. 행사 날짜는 글에 적힌 가장 먼 앞날로 본다: 그날부터 세어도 지났으면 할 수 없는 일이다. */
+const pastLeads = (content, today, now, zone) => {
+  const lines = content.split("\n");
+  const event = Math.max(...lines.flatMap((line) => mentionedDates(line, now, zone)).filter((t) => t > today), 0);
+  if (!event) return [];
+  const found = lines.filter((line) => line.trim().startsWith("|")).flatMap((line) => {
+    const cell = (line.trim().split("|")[1] || "").replace(/[*_]/g, "").trim();
+    // 「2~3주 전」은 늦은 쪽(2)으로 본다. 그날도 지났을 때만 할 수 없는 일이다.
+    return LEAD_UNITS.flatMap(([unit, days]) => {
+      const lead = cell.includes(unit) && cell.split(unit)[0].match(/(\d{1,2})(?:\s*[~\-]\s*(\d{1,2}))?\s*$/);
+      const t = lead ? event - Math.min(Number(lead[1]), Number(lead[2] ?? lead[1])) * days * DAY : today;
+      return t < today ? [`${cell}(${koDateLabel(t)})`] : [];
+    });
+  });
+  return [...new Set(found)];
+};
 const PLAN_NEAR = 62 * 24 * 60 * 60 * 1000;
 /**
  * 앞날을 준비하는 계획표에 이미 지난 날짜로 잡은 일(「12/5(토) 계획 수립」). 표의 첫 칸만 보고, 다가올 날짜가 함께 있을 때만 계획표로 본다.
  * 12월 27일에 1월 14일 행사의 준비를 12월 5일부터 잡아 놓고 「조정하세요」라고만 했다(2026-12-27 teacher 측정 tc-doc-keep-values).
+ * 「약 4주 전」처럼 행사에서 거꾸로 센 때도 본다. 행사가 17일 남았는데 「4주 전 계획 수립」이 남았다(2026-12-27 teacher21, 앞 회차 여럿).
  */
 export const pastPlanDays = ({ title = "", content = "", now = new Date(), zone = undefined } = {}) => {
   if (!String(title).includes(PLAN)) return [];
@@ -63,6 +82,8 @@ export const pastPlanDays = ({ title = "", content = "", now = new Date(), zone 
     const cell = line.trim().split("|")[1] || "";
     return WITH_DAY.flatMap(({ re, parts }) => [...cell.matchAll(re)].slice(0, 1).map((m) => resolveDate(parts(m), today))).slice(0, 1);
   });
+  const leads = pastLeads(String(content), today, now, zone);
+  if (leads.length) return leads;
   return days.some((t) => t > today) ? [...new Set(days.filter((t) => t != null && t < today && t >= today - PLAN_NEAR))].map(koDateLabel) : [];
 };
 
