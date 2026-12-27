@@ -38,6 +38,14 @@ describe("write_document: 이름이나 본문이 빈 채로 옴(of-unit-plan)", 
     expect((await tool.handler(plain({ priorDoc }), { content: "## 1. 문항\n\n어떤 수는? 3" })).draft.title).toBe("형성평가");
     expect((await tool.handler(plain({ priorDoc }), { content: "# 학부모 안내문\n\n안녕하세요" })).draft.title).toBe("학부모 안내문");
   });
+  it("앞 문서 이름 그대로 왔는데 본문 첫 제목이 같은 일의 다른 문서면 그 제목을 쓴다(tc-draft-result)", async () => {
+    const priorDoc = { title: "독서 캠프 운영 계획", content: "## 개요\n\n독서 캠프를 운영합니다." };
+    const named = async (content, title = priorDoc.title) => (await tool.handler(plain({ priorDoc, userMessage: "결과 보고서로 써 줘" }), { title, content })).draft.title;
+    expect(await named("## 독서 캠프 결과 보고\n\n29명이 참가했습니다.")).toBe("독서 캠프 결과 보고");
+    expect(await named("## 개요\n\n독서 캠프를 운영했습니다.")).toBe(priorDoc.title);
+    expect(await named("## 1. 독서 캠프 결과\n\n29명")).toBe(priorDoc.title);
+    expect(await named("## 독서 캠프 결과 보고\n\n29명", "캠프 마무리")).toBe("캠프 마무리");
+  });
   it("본문이 비었으면 무엇이 비었고 어떤 칸이 왔는지 알린다", async () => {
     const out = await tool.handler(plain(), { title: "계획", body: "글" });
     expect(out.draft).toBeUndefined();
