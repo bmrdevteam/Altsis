@@ -158,7 +158,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
     : isDatedRecord({ title: draft.title })
       ? // 기록(회의록)은 담당이 적힌 결정이 있으면 할 일 표도 코드가 지킨다(core/actionItems).
         withActionTable(recordDates(grounded, now, zone).text)
-      : yearOnOtherYearDates(grounded, now, zone).text;
+      : yearOnOtherYearDates(grounded, now, zone, request).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
   const shown = amountWords(fixCjkEmphasis(rightRounding(text))).replace(BLANK_RUN, "\n\n");
   return shown === draft[field] ? draft : { ...draft, [field]: shown };

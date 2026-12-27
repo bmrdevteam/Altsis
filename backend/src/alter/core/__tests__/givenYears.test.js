@@ -37,3 +37,9 @@ describe("요일로 해가 확실한 날짜(답 글·턴 앞 줄)", () => {
     expect(yearsNote("1월 15일(목) 회의록 찾아줘", now)).toBe("");
   });
 });
+
+test("요일로 다음 해가 정해진 날짜를 초안이 맞게 적었으면 가까운 해로 바꾸지 않는다", () => {
+  const winter = new Date("2026-12-27T01:00:00Z");
+  expect(restateGivenYears("2027년 10월 15일(금) 축제", "10월 15일 금요일 축제 안내문", winter, "Asia/Seoul").text).toBe("2027년 10월 15일(금) 축제");
+  expect(restateGivenYears("2026년 10월 15일 축제", "10월 15일 금요일 축제 안내문", winter, "Asia/Seoul").text).toBe("2027년 10월 15일 축제");
+});

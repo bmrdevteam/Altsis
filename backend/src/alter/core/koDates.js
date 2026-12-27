@@ -12,6 +12,7 @@
 import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js"; import { distantYearBefore, yearSaidFor } from "./distantYear.js";
 import { inFractionMath } from "./fractionMath.js";
 import { onDatedLine } from "./datedLine.js";
+import { nearDates, yearByWeekday } from "./dateYear.js";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEAR_DAYS = 366;
@@ -21,26 +22,18 @@ export const kstToday = (now, zone = DEFAULT_TIME_ZONE) => { // 그 순간의 �
   return Date.UTC(year, month - 1, day);
 };
 
-const validDate = (year, month, day) => {
-  if (!(month >= 1 && month <= 12 && day >= 1 && day <= 31)) return null;
-  const t = Date.UTC(year, month - 1, day);
-  const d = new Date(t);
-  return d.getUTCMonth() === month - 1 && d.getUTCDate() === day ? t : null;
-};
-
-/** 해가 없으면 지금과 가장 가까운 해. 그 날짜가 없으면(2/29) null. */
-export const resolveDate = ({ year, month, day }, today) => {
-  if (year) return validDate(year, month, day);
-  const base = new Date(today).getUTCFullYear();
-  let best = null;
-  for (const y of [base - 1, base, base + 1]) {
-    const t = validDate(y, month, day);
-    if (t != null && (best == null || Math.abs(t - today) < Math.abs(best - today))) best = t;
-  }
-  return best;
-};
-
 export const koWeekday = (t) => DAYS[new Date(t).getUTCDay()];
+
+/**
+ * 해가 없으면 지금과 가장 가까운 해. 그 날짜가 없으면(2/29) null.
+ * weekday는 사용자가 적은 요일일 때만 준다(초안의 요일은 틀릴 수 있다). 가까운 날이 이미 지났고 그 요일이 다가올 해와 맞으면 그 해다.
+ * 다가올 날의 요일이 틀렸으면 요일을 잘못 적은 것이라 지난해로 보지 않는다(12월 24일에 말한 「12월 26일(금)」).
+ */
+export const resolveDate = ({ weekday, ...date }, today) => {
+  const near = nearDates(date, today);
+  const coming = weekday && near[0] < today && koWeekday(near[0]) !== weekday && near.find((t) => t > today && koWeekday(t) === weekday);
+  return coming || (near[0] ?? null);
+};
 
 const fullYear = (text) => (text ? Number(text.length === 2 ? `20${text}` : text) : 0);
 
@@ -102,7 +95,7 @@ export const weekendDates = (text, now = new Date(), zone = undefined) => {
  * "1월 30일(토)" → "2027년 1월 30일(토)". 올해 날짜는 그대로 둔다.
  * @returns {{ text: string, added: number }}
  */
-export const yearOnOtherYearDates = (text, now = new Date(), zone = undefined) => {
+export const yearOnOtherYearDates = (text, now = new Date(), zone = undefined, said = "") => {
   const today = kstToday(now, zone);
   const thisYear = new Date(today).getUTCFullYear();
   let out = String(text || "");
@@ -116,7 +109,7 @@ export const yearOnOtherYearDates = (text, now = new Date(), zone = undefined) =
       const whole = m[m.length - 1];
       const offset = m[m.length - 2];
       if (yearBefore(whole, offset)) return m[0];
-      const t = resolveDate(p, today);
+      const t = resolveDate({ ...p, year: yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) }, today);
       if (t == null) return m[0];
       const year = new Date(t).getUTCFullYear();
       if (year === thisYear) return m[0];
@@ -184,7 +177,7 @@ export const fixWrongWeekdays = (text, now = new Date(), zone = undefined, said 
   const today = kstToday(now, zone);
   for (const { re, parts } of WITH_DAY) {
     out = out.replace(re, (...m) => {
-      const p = parts(m), t = resolveDate({ ...p, year: p.year || yearSaidFor([text, said], p.month, p.day) || distantYearBefore(m[m.length - 1], m[m.length - 2], today) }, today); // 먼 해를 말하는 글이면 그 해의 요일로 본다
+      const p = parts(m), t = resolveDate({ ...p, year: p.year || yearSaidFor([text, said], p.month, p.day) || yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) || distantYearBefore(m[m.length - 1], m[m.length - 2], today) }, today); // 먼 해를 말하는 글이면 그 해의 요일로 본다
       if (t == null) return m[0];
       const right = koWeekday(t);
       if (right === m[6]) return m[0];
@@ -251,7 +244,7 @@ export const addMissingWeekdays = (text, now = new Date(), zone = undefined, sai
       const isDated = !!dated?.(m, whole);
       if (lead?.[1] || (!parts(m).year && distantYearBefore(whole, offset, today)) || (!isDated && (skip?.(m) || (lead && counts)))) return m[0];
       if (weekdayBeside(whole, offset, offset + m[0].length) || (counts && inFractionMath(whole, offset, offset + m[0].length))) return m[0];
-      const p = parts(m), t = resolveDate({ ...p, year: p.year || yearSaidFor([text, said], p.month, p.day) }, today);
+      const p = parts(m), t = resolveDate({ ...p, year: p.year || yearSaidFor([text, said], p.month, p.day) || yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) }, today);
       const far = isDated || datedText?.(whole) ? datedNear : near;
       if (t == null || Math.abs(t - today) > far * DAY_MS) return m[0];
       added += 1;
