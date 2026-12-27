@@ -44,6 +44,16 @@ test("새 문서에 이미 지난 기한이 있으면 짚는다(2026-12-26 스�
   expect(dateNotes({ message: "", texts: ["12월 10일(목)까지 신청, 12월 12일(토) 행사"], now })).toMatch(/주말에 .* 이미 지난 기한/);
 });
 
+describe("긴 기간의 처음과 끝은 주말이어도 되묻지 않는다(teacher22 tc-doc-merge)", () => {
+  test("방학 기간은 넘어가고, 하루 행사와 짧은 기간은 짚는다", () => {
+    const at = new Date("2026-12-28T03:00:00Z");
+    const note = (text, message = "x") => weekendNote({ message, texts: [text], now: at });
+    expect(note("| 겨울방학 | 2027년 1월 9일(토) ~ 2027년 2월 28일(일) |", "방학 1월 9일~2월 28일")).toBe("");
+    expect(note("바자회: 2027년 1월 9일(토) 10:00 ~ 15:00")).toMatch(/1월 9일/);
+    expect(note("캠프: 1월 9일(토) ~ 1월 11일(월)")).toMatch(/1월 9일/);
+  });
+});
+
 describe("쓰기 카드에 싣는 주말 사실(계획 6단계, 예전 후처리 weekend-note)", () => {
   const plan = {
     summary: "개인 일정 「학부모 상담」 (2026년 12월 12일 (토) 15:00 ~ 16:00)을 추가합니다.",

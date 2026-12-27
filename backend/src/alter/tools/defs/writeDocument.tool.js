@@ -25,6 +25,7 @@ import { missingLessons } from "../../core/lessonSpan.js";
 import { asksIntoDoc, asksShorter } from "../../routing/rules/intoDoc.js";
 import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import { dateNotes, pastPlanDays } from "../../core/weekendFacts.js";
+import { withWrittenDay } from "../../core/writtenDay.js";
 import { wrongWeekdayColumn } from "../../core/weekdayColumn.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
@@ -187,7 +188,8 @@ export default defineTool({
     const title = (renamedFrom(unmarked, openDocOf(ctx), ctx.userMessage ?? ctx.message) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
-    const content = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed));
+    const undated = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed));
+    const content = withWrittenDay(undated, { said: ctx.userMessage ?? ctx.message, prior: openDocOf(ctx)?.content, now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
     if (!title || !content) {
