@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-test-items,tc-new-web-quiz,tc-doc-append
-# 어긋난 묶음만 다시 c (2026-12-27T04:39:26Z)
+/alter-eval set=teacher only=tc-doc-keep-values,tc-doc-append
+# 앞 문서 아는 계획 a (2026-12-27T04:46:32Z)
