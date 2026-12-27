@@ -31,6 +31,6 @@ export const decide = (state, now = Date.now()) => {
   if (state.urgent) return { act: "go", why: `${URGENT_MARK} 표시가 있어 바로 올립니다` };
   const open = state.lastDeployAt === null ? state.pushedAt : state.lastDeployAt + GAP_MS;
   if (now < open) return wait(`앞 배포에서 30분이 지날 때까지 모읍니다(${Math.ceil((open - now) / MINUTE)}분 남음)`, Math.min(open - now, 2 * MINUTE));
-  if (state.measuring && now < Math.max(open, state.pushedAt) + MEASURE_MS) return wait("Alter 측정이 끝나기를 기다립니다", 45_000);
+  if (state.measuring && now < Math.max(open, state.pushedAt) + MEASURE_MS) return wait("Alter 측정이 끝나기를 기다립니다", MINUTE);
   return { act: "go", why: "지금 올립니다" };
 };
