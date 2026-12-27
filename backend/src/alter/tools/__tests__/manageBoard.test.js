@@ -39,6 +39,15 @@ const ctx = (extra = {}) => ({
 });
 
 describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
+  test("없는 보드를 고치려 하면, 새로 만들라는 말이었을 때 create로 다시 부르게 알린다(rg-steps-board-three)", async () => {
+    const missing = await manageBoard.propose(
+      ctx({ deps: { loadManagedBoards: async () => [boardRow(), boardRow({ _id: "b2", name: "3학년 국어" })] } }),
+      { action: "edit", board: "단계 보드", description: "단계 점검" }
+    );
+    expect(missing.error).toBe("INVALID_INPUT");
+    expect(missing.summary).toMatch(/관리하는 보드가 없습니다.*action create로 지금 다시 부르세요/);
+  });
+
   test("만들기 카드는 범위·보기·관리자를 적고, 사람은 만든 뒤에 넣게 한다", async () => {
     const plan = await manageBoard.propose(ctx(), { action: "create", name: "3학년 국어", scope: "season" });
     expectCardSaid(plan, "manage_board");
