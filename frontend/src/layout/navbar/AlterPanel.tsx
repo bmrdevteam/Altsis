@@ -72,7 +72,7 @@ import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } fro
 import { documentDraftBase, lastSyllabusItems, pastesDocument } from "./alterUi/documentDraftBase";
 import { isSourceDraft, isSourceSkill, putSourceDraft, skillOfPage, sourcePut, type TDraftDone } from "./alterUi/sourceDraft";
 import useSourceAutoPut from "./alterUi/useSourceAutoPut";
-import useOpenSourceSkill, { AGENT_KEEPS_OUT } from "./alterUi/useOpenSourceSkill";
+import useOpenSourceSkill, { agentKeepsOut } from "./alterUi/useOpenSourceSkill";
 import useDeckPrep from "./alterUi/useDeckPrep";
 import useSheetPrep from "./alterUi/useSheetPrep";
 import useSitePrep from "./alterUi/useSitePrep";
@@ -85,6 +85,7 @@ import {
   TPendingDraftApply,
   canApplyHere,
   destinationPath,
+  destinationState,
   draftDestinationKind,
   isPendingApplyFresh,
   wantsBoardPlacement,
@@ -1075,7 +1076,7 @@ const AlterPanel = ({ onClose }: Props) => {
         ...screenIds(pageContext), // 보드 문서·활동 탭에서도 지금 보드를 서버가 알게(#1261)
         ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
         ...activityEditorContext(),
-        ...(pageContext?.openSource ? AGENT_KEEPS_OUT : {}),
+        ...agentKeepsOut(pageContext),
         ...(pageContext?.pageType === "form-response" && pageContext?.getFormResponse
           ? formResponseFields()
           : {}),
@@ -3202,7 +3203,7 @@ const AlterPanel = ({ onClose }: Props) => {
     ]);
     // 사용자가 화면을 옮긴 게 아니라 Alter가 옮긴 것이니, 화면이 바뀌어도 이 대화를 이어 간다.
     keepConversationUntilRef.current = Date.now() + 30_000;
-    navigate(destinationPath(kind, board._id));
+    navigate(destinationPath(kind, board._id), { state: destinationState(kind) });
   };
 
   // 반영 버튼이 넣을 곳이 없으면 아무 반응이 없었다(#814). 실패 까닭을 패널 아래와 대화에 함께 남긴다.

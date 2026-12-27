@@ -255,12 +255,18 @@ export const renderAlterPanel = ({
   };
   mockPanelEnv.navigate = jest.fn();
   const onClose = jest.fn();
-  const utils = render(
+  const view = () => (
     <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AlterPanel onClose={onClose} />
     </MemoryRouter>
   );
-  return { ...utils, fetch, onClose };
+  const utils = render(view());
+  /** 패널을 연 채로 다른 화면으로 옮긴다. */
+  const changePage = (next: any) => {
+    mockPanelEnv.alter = { ...mockPanelEnv.alter, pageContext: next };
+    utils.rerender(view());
+  };
+  return { ...utils, fetch, onClose, changePage };
 };
 
 /** 기다리는 약속과 타이머를 한 번 흘려 보낸다. */

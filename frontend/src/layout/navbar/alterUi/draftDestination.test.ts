@@ -3,6 +3,7 @@ import {
   wantsBoardPlacement,
   canApplyHere,
   destinationPath,
+  destinationState,
   draftDestinationKind,
   isPendingApplyFresh,
   pickBoardForRequest,
@@ -23,10 +24,25 @@ describe("draftDestination (2026-12-10 사용 테스트)", () => {
     expect(draftDestinationKind(null)).toBeNull();
   });
 
+  it("발표·시트·홈페이지는 새로 만든 초안만 옮기고, 그 모드로 연 새 글로 간다", () => {
+    expect(draftDestinationKind({ kind: "deck", title: "광합성", pages: [] })).toBe("slides");
+    expect(draftDestinationKind({ kind: "sheet", title: "예산", ops: [], fresh: true })).toBe("sheet");
+    expect(draftDestinationKind({ kind: "site", title: "축제", look: "riso", site: { sections: [] } })).toBe("site");
+    // 열린 것을 고치는 초안
+    expect(draftDestinationKind({ kind: "deck", title: "광합성", pages: [], edits: { key: "k", ops: [] } })).toBeNull();
+    expect(draftDestinationKind({ kind: "sheet", title: "예산", ops: [] })).toBeNull();
+    expect(draftDestinationKind({ kind: "site", title: "축제", look: "", ops: [] })).toBeNull();
+    expect(destinationPath("slides", "b1")).toBe("/boards/b1/create");
+    expect(destinationState("slides")).toEqual({ importedMode: "slides" });
+    expect(destinationState("document")).toBeUndefined();
+  });
+
   it("지금 화면이 받을 수 있으면 옮기지 않는다", () => {
     expect(canApplyHere("activity", { applyActivityDraft: () => ({}) })).toBe(true);
     expect(canApplyHere("activity", { applyDocumentDraft: () => ({}) })).toBe(false);
     expect(canApplyHere("document", null)).toBe(false);
+    expect(canApplyHere("slides", { applyDeckDraft: async () => null })).toBe(true);
+    expect(canApplyHere("site", { applyDeckDraft: async () => null })).toBe(false);
   });
 
   it("보드 새 활동·새 글 경로를 만든다", () => {

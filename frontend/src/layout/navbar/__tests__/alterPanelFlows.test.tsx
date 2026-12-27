@@ -9,6 +9,7 @@ import {
   flush,
   gatewayResponse,
   jsonResponse,
+  mockPanelEnv,
   renderAlterPanel,
   sendMessage,
   sse,
@@ -215,6 +216,23 @@ describe("AlterPanel 발표 스킬", () => {
     fetch.on("POST", "/alter", () => sseResponse(sse("done", { message: "네" })));
     await sendMessage("광합성 발표 만들어 줘");
     expect(turnRequests(fetch)[0].body).toMatchObject({ skill: "agent", context: { pageType: "deck", deckOpen: true, deckMode: "layout" } });
+  });
+
+  test("다른 화면에서 에이전트가 만든 발표는 보드를 고르면 새 글에 채운다", async () => {
+    const draft = { kind: "deck", mode: "layout", title: "광합성", look: {}, pages: [{ layout: "cover", title: "광합성" }] };
+    const { fetch, changePage } = renderAlterPanel();
+    mockPanelEnv.api.BoardAPI.RBoards.mockResolvedValue({ boards: [{ _id: "b1", name: "나의 보드" }, { _id: "b2", name: "과학" }] });
+    await flush();
+    fetch.on("POST", "/alter", () => sseResponse(sse("done", { message: "발표를 만들었습니다.", skill: "agent", draft })));
+    await sendMessage("나의 보드에 광합성 발표 만들어 줘");
+    await press("새 글로 이동해 채우기");
+    expect(mockPanelEnv.navigate).toHaveBeenCalledWith("/boards/b1/create", { state: { importedMode: "slides" } });
+
+    const applyDeckDraft = jest.fn(async () => ({ count: 1, plain: 0, undo: () => true }));
+    await act(async () => changePage({ ...deckPage(), applyDeckDraft }));
+    await waitFor(() => expect(applyDeckDraft).toHaveBeenCalledTimes(1));
+    expect(applyDeckDraft).toHaveBeenCalledWith(expect.objectContaining({ title: "광합성" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "새 글로 이동해 채우기" })).not.toBeInTheDocument());
   });
 });
 
