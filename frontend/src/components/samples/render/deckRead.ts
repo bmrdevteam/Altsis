@@ -15,6 +15,8 @@ const TOKEN = /^⟦.+⟧$/;
 const PAGE_MARK = 8887;
 /** 파일에 적으며 생기는 어긋남(px) */
 const NEAR = 1.5;
+/** 줄의 제목 칸은 2026-12-27까지 이만큼 더 넓었다. 그때 만든 발표도 알아본다 */
+const ONCE_WIDER = 20;
 const MOST_ITEMS = 8;
 
 export type TSpecRun = {
@@ -126,7 +128,7 @@ const sits = (part: TWornPart, spec: TPlaced, wide: boolean) =>
   isNear(part.x, spec.x) &&
   isNear(part.y, spec.y) &&
   (spec.type === "table" || isNear(part.h, spec.h)) &&
-  (!wide || isNear(part.w, spec.w));
+  (!wide || isNear(part.w, spec.w) || (spec.type === "text" && isNear(part.w, spec.w + ONCE_WIDER)));
 
 const isPlain = (part: TWornPart, spec: TPlaced) =>
   !part.special && (spec.type !== "shape" || (!part.lines && (typeof spec.fill !== "string" || part.fill === spec.fill)));
