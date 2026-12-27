@@ -1,4 +1,4 @@
-import { clipShown, OPEN_DOC_LINE, planMiss, planSystem, PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, planToolNames, withPlanUsage } from "../agentPlan.js";
+import { clipShown, OPEN_DOC_LINE, planMiss, planSystem, PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, withoutPrep, planToolNames, withPlanUsage } from "../agentPlan.js";
 import { planTurn, wantsPlan } from "../../runners/chat/planTurn.js";
 import { assistantHistory } from "../../eval/live/historyLine.js";
 
@@ -64,6 +64,16 @@ describe("에이전트 계획 카드(agentPlan)", () => {
     expect(note).toContain("이번 턴에는 하지 마세요.\n2. 공지 보드에 알리기");
     expect(planGoFrom("진행해", history)).toBeNull();
     expect(planGoFrom(PLAN_GO, history.slice(0, 2))).toBeNull();
+  });
+
+  test("바로 뒤 저장과 같은 말을 든 읽기 단계는 준비라 읽을 것으로 옮긴다(rg-steps-board-three)", () => {
+    const step = (tool, quote) => ({ tool, purpose: tool, quote });
+    const plan = { steps: [step("write_post", "글 올리고"), step("get_calendar", "공개로 바꿔 줘"), step("write_post", "공개로 바꿔 줘")], reads: [] };
+    expect(withoutPrep(plan, tools)).toEqual({ steps: [plan.steps[0], plan.steps[2]], reads: ["get_calendar"] });
+    const show = { steps: [step("write_post", "글 올리고"), step("get_calendar", "일정도 보여 줘")], reads: [] };
+    expect(withoutPrep(show, tools)).toBe(show);
+    const made = { steps: [step("write_document", "안내문 써서 올려 줘"), step("write_post", "안내문 써서 올려 줘")], reads: [] };
+    expect(withoutPrep(made, [...tools, { name: "write_document", readOnly: true, makes: "문서" }])).toBe(made);
   });
 
   test("뒤 단계의 근거 말이 다른 단계의 말을 품으면 확인받은 목적을 적는다(rg-steps-batched)", () => {

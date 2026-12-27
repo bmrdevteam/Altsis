@@ -66,6 +66,8 @@ export default defineTool({
       ctx.turnFacts.webInlineRetried = true;
       return { summary: INLINE_WEB_FILES, error: INLINE_WEB_FILES, redo: true, display: "웹 앱을 한 파일로 다시 쓰는 중" };
     }
+    // 카드를 낸 뒤 같은 턴에 더 고치면 방금 고친 본문에 이어서 넣는다. 원래 앱에 다시 넣으면 앞서 고친 것이 빠지고 찾는 글도 어긋난다(2026-12-27 tc-new-web-quiz).
+    Object.assign(facts, { webHtmlNow: html, webEditsDone: passed.done });
     return webAppResult({ title: app.title, html, version: app.version + 1, writeMode: "refine", verb: `${app.version + 1}판으로 고쳤습니다`, adopted });
   },
 });
