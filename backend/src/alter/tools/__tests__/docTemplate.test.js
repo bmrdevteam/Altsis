@@ -74,6 +74,7 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
     listTemplates.mockResolvedValue([row("수행평가 계획", { scope: "global" })]);
     expect(await loadDocTemplate(ctx(), "수행평가 계획 써 줘")).toContain("## 1. 평가 개요");
     expect(await loadDocTemplate(ctx(), "국어 평가 계획 세워 줘. 지필 40%, 수행 60%")).toContain("## 1. 반영 비율");
+    expect(await loadDocTemplate(ctx(), "이 안내를 쉬운 한국어로 바꿔 써 줘")).toContain("쉬운 말로 풉니다");
     expect(findVisibleTemplate).not.toHaveBeenCalledWith(expect.anything(), "t1");
   });
 
