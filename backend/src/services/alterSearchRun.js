@@ -29,7 +29,7 @@ import {
 import { formatAggregateNote, formatFallbackTotals, splitTotalRows, summarizeNumericColumns } from "./alterSearchAgg.js";
 import { SEARCH_STORE_CAP, assertSelectOnly, extractReferencedTables } from "./alterSearchSql.js";
 import { schoolTimeZone } from "../utils/schoolTime.js";
-import { hiddenFilterNote, missedFormsNote, pickSearchSpecs, unreadTablesNote } from "./alterSearchPick.js";
+import { cutTablesNote, hiddenFilterNote, missedFormsNote, pickSearchSpecs, unreadTablesNote } from "./alterSearchPick.js";
 import { count, stated } from "../alter/core/counts.js";
 import {
   findMissingLiterals,
@@ -543,7 +543,7 @@ export const runSearch = async (
   }
 
   const queryResult = blankGroupsLast(ran.queryResult);
-  const scopeNotes = [...scopedSpecs(sql).map(tableScopeNote), ...missedFormsNote(userQuestion, resolveTables(sql)), ...unreadTablesNote(userQuestion, specs, resolveTables(sql)), ...hiddenFilterNote(sql, specs, ran.queryResult.columns)];
+  const scopeNotes = [...scopedSpecs(sql).map(tableScopeNote), ...missedFormsNote(userQuestion, resolveTables(sql)), ...unreadTablesNote(userQuestion, specs, resolveTables(sql)), ...hiddenFilterNote(sql, specs, ran.queryResult.columns), ...cutTablesNote(ran.loaded)];
   const tableTruncated = ran.tableTruncated;
   emit("step", { message: "검색 결과를 정리하는 중..." });
   const wantViz = explain && wantsViz(userQuestion);
