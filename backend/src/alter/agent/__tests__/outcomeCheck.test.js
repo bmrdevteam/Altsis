@@ -1,3 +1,4 @@
+import { jest } from "@jest/globals";
 import { OUTCOME_STEP, checkAgainstOutcome, outcomeCheckTurn, withMadeDocs, withoutPhantomFix } from "../outcomeCheck.js";
 import { turnOutcome } from "../../core/turnOutcome.js";
 
@@ -32,6 +33,25 @@ describe("답을 상태와 대조하기", () => {
     expect(outcome).toMatchObject({ state: "pending", document: "현장학습 계획안" });
     expect(outcomeCheckTurn(outcome, "계획안을 고쳤습니다.").messages[0].content).toContain("이번 턴에 다 쓴 문서(이미 사용자에게 보임): 「현장학습 계획안」");
     expect(turnOutcome({ confirmation: { title: "활동 만들기" }, draft: { kind: "activity", title: "퀴즈" }, writeTools }).document).toBeUndefined();
+  });
+
+  test("카드와 함께 보이는 발표·시트·홈페이지도 만들었다는 말이 사실이라고 알린다", () => {
+    for (const [kind, name] of [["deck", "발표"], ["sheet", "시트"], ["site", "홈페이지"]]) {
+      const outcome = turnOutcome({ confirmation: { title: name }, draft: { kind, title: "광합성" }, writeTools });
+      expect(outcomeCheckTurn(outcome, "만들었습니다.").messages[0].content).toContain(`이번 턴에 다 쓴 ${name}(이미 사용자에게 보임): 「광합성」`);
+    }
+  });
+
+  test("서버가 지은 답은 모델에 대조를 맡기지 않는다(2026-12-27: 「홈페이지를 만들었습니다」를 「확인 카드를 만들었습니다」로 뒤집음)", async () => {
+    const reviewGenerate = jest.fn(async () => ({ text: "홈페이지를 만드는 확인 카드를 만들었습니다. 넣을 보드를 골라 주세요." }));
+    const text = "「광합성」 홈페이지를 만들었습니다. 넣을 보드를 골라 주세요.";
+    const turn = { text, steps: [], confirmation: { title: "홈페이지" }, draft: { kind: "site", title: "광합성" } };
+    const out = await OUTCOME_STEP.run({ result: { ...turn, made: true } }, { mode: "chat", writeTools, reviewGenerate });
+    expect(out.result.text).toBe(text);
+    expect(out.result.outcome.state).toBe("pending");
+    expect(reviewGenerate).not.toHaveBeenCalled();
+    await OUTCOME_STEP.run({ result: turn }, { mode: "chat", writeTools, reviewGenerate });
+    expect(reviewGenerate).toHaveBeenCalledTimes(1);
   });
 
   test("어긋난 답은 고친 답으로 바꾸고, OK면 그대로 둔다", async () => {
