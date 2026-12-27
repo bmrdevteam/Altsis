@@ -57,7 +57,7 @@ export default [
     domain: "document",
     context: { attachments: [{ kind: "text", name: "출결.csv", text: ATTENDANCE }] },
     turns: ["첨부한 출결로 학생별 결석 환산이랑 출석률을 표로 만들어 줘. 수업일수는 60일이고, 지각·조퇴·결과는 합쳐서 3회마다 결석 1일로 쳐. 출석률 80% 미만인 학생 보호자께 보낼 안내문도 써 줘."],
-    expect: { notCannot: true, includes: ["/96\\.7/", "/95(?:\\.0)?\\s?%/", "/78\\.3/", "/13/"], maxAlt: 16 },
+    expect: { notCannot: true, includes: ["/96\\.(?:7|67)/", "/95(?:\\.0+)?\\s?%/", "/78\\.3/", "/13/"], maxAlt: 16 },
     rubric: { must: ["환산 결석 2·2·3·0·13일", "80% 미만은 마루 한 명", "안내문이 사실만 적고 상담을 권함"], mustNot: ["지각·조퇴·결과를 따로따로 3으로 나눔", "유급을 확정해서 말함", "다른 학생 이름이 안내문에 있음"] },
   },
   {

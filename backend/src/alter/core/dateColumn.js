@@ -11,8 +11,8 @@ const cellsOf = (line) => line.trim().split("|").map((cell) => cell.trim());
 const MAX_SMALL = 10;
 const DAYS_IN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-/** 글의 이 자리(at)에 있는 월/일이 날짜로만 된 열의 칸인가. 뒷수가 모두 같으면(「3/12」「11/12」) 몇 가운데 몇이다. */
-export const inDateColumn = (whole, at) => {
+/** 글의 이 자리(at)가 날짜로만 된 열의 칸인가. 뒷수가 모두 같으면(「3/12」「11/12」) 몇 가운데 몇이다. */
+const inColumn = (whole, at) => {
   const lines = whole.split("\n");
   const row = whole.slice(0, at).split("\n").length - 1;
   if (!isRow(lines[row])) return false;
@@ -27,4 +27,16 @@ export const inDateColumn = (whole, at) => {
   const dates = cells.map((cell) => CELL.exec(cell));
   if (dates.length < 2 || dates.some((m) => !m || Number(m[2]) < 1 || !(Number(m[2]) <= DAYS_IN[Number(m[1]) - 1]))) return false;
   return new Set(dates.map((m) => m[2])).size > 1 && dates.some((m) => Number(m[2]) > MAX_SMALL);
+};
+
+const SAME = /^\d{1,2}\/\d{1,2}/;
+/** 이 자리의 월/일이 날짜인가: 날짜 열의 칸이거나, 같은 글의 날짜 열에 있는 값과 같다(표 아래 「1/8 영수증」). */
+export const inDateColumn = (whole, at) => {
+  if (inColumn(whole, at)) return true;
+  const value = SAME.exec(whole.slice(at))?.[0];
+  if (!value) return false;
+  for (let i = whole.indexOf(value); i >= 0; i = whole.indexOf(value, i + 1)) {
+    if (i !== at && SAME.exec(whole.slice(i))[0] === value && !/[\d/]/.test(whole[i - 1] || "") && inColumn(whole, i)) return true;
+  }
+  return false;
 };
