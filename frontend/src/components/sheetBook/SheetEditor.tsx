@@ -22,6 +22,8 @@ export type TSheetEditorHandle = {
   read: () => Promise<TBook>;
   /** Alter가 읽는 지금 시트. 다 열리기 전에는 null */
   view: () => TSheetView | null;
+  /** 여는 일이 끝났는가(열지 못한 것도 끝난 것이다) */
+  opened: () => boolean;
   /** AI가 만든 초안을 넣는다. 다 열리기 전에는 null */
   insertSheetDraft: (draft: TSheetDraft) => Promise<TSheetPlaced | null>;
 };
@@ -55,9 +57,10 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
     () => ({
       read: async () => (engine.current ? engine.current.read() : book),
       view: () => engine.current?.view() ?? null,
+      opened: () => !!engine.current || state === "failed",
       insertSheetDraft: async (draft) => (engine.current ? engine.current.insertDraft(draft) : null),
     }),
-    [book],
+    [book, state],
   );
 
   useEffect(() => {
