@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { TAlterPageContext } from "contexts/alterContext";
 import type { ChatMessage } from "./chatMessage";
+import { draftParts } from "./draftParts";
 import { isSourceDraft, skillOfPage, skillOfSource, sourcePut } from "./sourceDraft";
 import type { TAlterDraftResult } from "./types";
 
@@ -17,9 +18,14 @@ const useSourceAutoPut = (messages: ChatMessage[], page: TAlterPageContext | nul
     const wait = waiting.current;
     const last = messages[messages.length - 1];
     // 보낸 뒤에 온 답만 본다. 그사이 연 다른 대화의 옛 초안은 넣지 않는다.
-    if (!wait || !isSourceDraft(last?.draft) || !(Date.parse(last.createdAt || "") >= wait.since)) return;
+    if (!wait || !last?.draft || !(Date.parse(last.createdAt || "") >= wait.since)) return;
+    // 한 답에 초안이 여럿이면 열린 것에 맞는 하나만 넣는다. 나머지는 카드에서 보드를 고른다.
+    const parts = draftParts(last).filter(({ draft }) => isSourceDraft(draft));
+    if (!parts.length) return;
     waiting.current = null;
-    if (sourcePut(latest.current.page, skillOfSource(last.draft)) === wait.target) latest.current.put(last.id, last.draft);
+    for (const { id, draft } of parts) {
+      if (isSourceDraft(draft) && sourcePut(latest.current.page, skillOfSource(draft)) === wait.target) return void latest.current.put(id, draft);
+    }
   }, [messages]);
   return () => {
     const { page: open } = latest.current;
