@@ -18,6 +18,7 @@ import { addUsage } from "../core/usage.js";
 import { makersOf } from "../core/makers.js";
 import { routerInput } from "../routing/modelRouter.js";
 import { workDeps } from "../routing/rules/intent.js";
+import { sourceNote } from "../skills/sourceDrafts.js";
 import { WORK_SKILLS } from "../skills/work/index.js";
 import { createAgentTools, toRuntimeTool } from "../tools/registry.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
@@ -86,11 +87,17 @@ const firstSentence = (text) => {
   return cut.length > DESC_CHARS ? `${cut.slice(0, DESC_CHARS - 1)}…` : cut;
 };
 
+/**
+ * 확인 카드를 거쳐 저장하는 도구인가. 초안 스킬(use_skill)은 읽기 전용이 아니지만 결과물을 만들어 건넬 뿐 저장하지 않는다(정의의 makes 칸).
+ * 저장으로 세면 「홈페이지 만들고 일정도 알려 줘」의 일정이 있지도 않은 저장 카드 뒤로 밀린다.
+ */
+const savesByCard = (tool) => tool?.readOnly === false && !tool.makes;
+
 /** 계획 호출의 도구 목록: 이름과 설명 첫 문장. 스키마는 싣지 않는다. */
 export const planCatalog = (tools) =>
   tools
     .filter((tool) => tool?.name && !PLAN_CORE_TOOLS.includes(tool.name))
-    .map((tool) => `- ${tool.name}${tool.readOnly === false ? "(저장)" : ""}: ${firstSentence(tool.description)}`)
+    .map((tool) => `- ${tool.name}${savesByCard(tool) ? "(저장)" : ""}: ${firstSentence(tool.description)}`)
     .join("\n");
 
 export const planSystem = (catalog) =>
@@ -163,7 +170,7 @@ export const planMiss = (text, names) => {
  * 두 번 묻고, 읽기·글쓰기만 있는 일은 되돌릴 것이 없다(2026-12-26 teacher 측정: 표 정리·활동 하나 만들기에도 「이렇게 할까요?」).
  */
 export const planNeedsCard = (plan, tools) => {
-  const writes = new Set(tools.filter((tool) => tool.readOnly === false).map((tool) => tool.name));
+  const writes = new Set(tools.filter(savesByCard).map((tool) => tool.name));
   return plan.steps.length > 1 && plan.steps.some((step) => writes.has(step.tool));
 };
 
@@ -245,7 +252,8 @@ export const planCardResult = (plan, usage) => {
  */
 export const planGoSplit = (planned, tools) => {
   const writes = new Set(tools.filter((tool) => tool.readOnly === false).map((tool) => tool.name));
-  const first = planned.findIndex((step) => writes.has(step.tool));
+  const saves = new Set(tools.filter(savesByCard).map((tool) => tool.name));
+  const first = planned.findIndex((step) => saves.has(step.tool));
   if (first < 0) return { now: planned, later: [] };
   const rest = planned.slice(first + 1);
   // 글을 쓰는 단계는 저장을 기다리지 않는다: 카드 뒤로 미루자 모델은 이번 턴에 안건지를 만들고, 카드를 누르면 한 번 더 만들게 됐다
@@ -266,10 +274,15 @@ export const planGoNote = ({ now, later }) => {
     : head;
 };
 
-/** 「진행」 턴의 고정 도구 목록: 계획 도구 가운데 이번 턴에 이 사람이 쓸 수 있는 것 + 기본 도구. 권한 검사는 고리가 다시 한다. */
-export const planGoTools = ({ baseDeps, skillGate, names }) => {
+/**
+ * 「진행」 턴의 고정 도구 목록: 계획 도구 가운데 이번 턴에 이 사람이 쓸 수 있는 것 + 기본 도구. 권한 검사는 고리가 다시 한다.
+ * message가 발표·시트·홈페이지를 이름으로 부르면 계획이 고르지 않았어도 그것을 만드는 use_skill을 싣는다: 계획이 웹 앱 도구를
+ * 골라 HTML을 다 쓴 뒤에야 돌려보내졌다(2026-12-27 시험 서버, 홈페이지와 일정을 함께 부탁).
+ */
+export const planGoTools = ({ baseDeps, skillGate, names, message = "" }) => {
   const allowed = new Set(plannableTools({ baseDeps, skillGate }).map((tool) => tool.name));
   const keep = new Set([...names.filter((name) => allowed.has(name)), ...PLAN_CORE_TOOLS]);
+  if (allowed.has(useSkillTool.name) && sourceNote(message)) keep.add(useSkillTool.name);
   const deps = planToolDeps(baseDeps);
   const all = createAgentTools(deps);
   // 결과물 도구(makes)는 서로 돌려보낸다(글 문서 ↔ 웹 문서). 계획이 하나만 골라도 나머지를 싣는다(#2147).
