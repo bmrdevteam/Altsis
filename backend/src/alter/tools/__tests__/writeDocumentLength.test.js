@@ -45,3 +45,36 @@ describe("write_document: 이름이나 본문이 빈 채로 옴(of-unit-plan)", 
     expect((await tool.handler(plain(), {})).error).toContain("받은 칸: 없음");
   });
 });
+
+describe("write_document: 전체를 더 짧게(tc-doc-keep-values)", () => {
+  const rows = (n) => `# 체험 준비\n\n${Array.from({ length: n }, (_, i) => `| ${i} | 가나다라마바사아자차가나다라마바사아자차 |`).join("\n")}`;
+  const turn = (userMessage) => ({ userMessage, turnFacts: {}, user: { _id: "u1" }, priorDoc: { title: "체험 준비", content: rows(40) } });
+  it("거의 그대로면 두 글의 길이를 알려 한 번 돌려보낸다", async () => {
+    const c = turn("전체를 더 짧게 줄이고 표로 정리해 줘.");
+    const first = await tool.handler(c, { title: "체험 준비", content: rows(38) });
+    expect(first.redo).toBe(true);
+    expect(first.error).toMatch(/앞 문서 \d+자가 \d+자로 거의 그대로/);
+    expect((await tool.handler(c, { title: "체험 준비", content: rows(38) })).draft).toBeTruthy();
+  });
+  it("정말 줄였거나, 문체나 값만 줄이라는 말이면 바로 받는다", async () => {
+    expect((await tool.handler(turn("더 짧게 줄여 줘"), { title: "체험 준비", content: rows(24) })).draft).toBeTruthy();
+    expect((await tool.handler(turn("문장은 짧게 바꿔 줘"), { title: "체험 준비", content: rows(38) })).draft).toBeTruthy();
+    expect((await tool.handler(turn("버스를 4대로 줄이고 다시 써 줘"), { title: "체험 준비", content: rows(38) })).draft).toBeTruthy();
+  });
+});
+
+describe("write_document: 계획표의 이미 지난 날짜(tc-doc-keep-values)", () => {
+  const plan = (day) => `# 체험 준비\n\n| 날짜 | 할 일 |\n|---|---|\n| ${day} | 버스 예약 |\n| 1/14(목) | 실시 |`;
+  const turn = () => ({ userMessage: "체험 준비 문서 써 줘", turnFacts: {}, user: { _id: "u1" }, now: "2026-12-27T03:00:00Z" });
+  it("지난 날에 잡은 준비는 한 번 돌려보내고, 두 번째는 받는다", async () => {
+    const c = turn();
+    const first = await tool.handler(c, { title: "체험학습 준비 계획", content: plan("12/5(토)") });
+    expect(first.redo).toBe(true);
+    expect(first.error).toContain("12월 5일(토)");
+    expect((await tool.handler(c, { title: "체험학습 준비 계획", content: plan("12/5(토)") })).draft).toBeTruthy();
+  });
+  it("남은 날로 짠 계획과, 계획이 아닌 기록은 바로 받는다", async () => {
+    expect((await tool.handler(turn(), { title: "체험학습 준비 계획", content: plan("12/28(월)") })).draft).toBeTruthy();
+    expect((await tool.handler(turn(), { title: "체험학습 회의록", content: plan("12/5(토)") })).draft).toBeTruthy();
+  });
+});
