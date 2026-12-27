@@ -75,9 +75,3 @@
     color: var(--btn-text-color-1);
   }
 }
-
-/* 새 문서를 처음 저장하는 동안에는 쓰는 칸을 잠근다 */
-.locked {
-  pointer-events: none;
-  opacity: 0.6;
-}
