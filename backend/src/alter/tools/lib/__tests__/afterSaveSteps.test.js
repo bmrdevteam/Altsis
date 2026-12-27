@@ -138,6 +138,16 @@ describe("카드에 계획 붙이기", () => {
     expect(ctx.writeTurn.plan.steps).toEqual([expect.objectContaining({ tool: "get_my_todos", kind: "read", status: "pending" })]);
   });
 
+  it("초안 만들기는 카드 뒤로 붙이지 않고 이번 턴에 하라고 알린다. 나머지 남은 일은 그대로 붙는다(2026-12-27: 발표가 사라짐)", async () => {
+    const ctx = turnCtx("내일 '실험 준비' 일정 넣고, 광합성 발표 3쪽도 만들어 줘. 만든 뒤에 내 할 일 목록 보여 줘");
+    const card = await cardTool.handler(ctx, {
+      title: "실험 준비",
+      next_steps: [{ tool: "use_skill", quote: "광합성 발표 3쪽도 만들어 줘" }, { tool: "get_my_todos", quote: "내 할 일 목록 보여 줘" }],
+    });
+    expect(ctx.writeTurn.plan.steps.map((step) => step.tool)).toEqual(["get_my_todos"]);
+    expect(card.summary).toContain("지금 하세요: use_skill(「광합성 발표 3쪽도 만들어 줘」)");
+  });
+
   it("이어 하는 턴, 이미 붙은 계획, 남은 일 없음이면 그대로 둔다", async () => {
     const written = turnCtx(titleAsk);
     await cardTool.handler(written, { title: "Alter 단계 2", next_steps: [] });

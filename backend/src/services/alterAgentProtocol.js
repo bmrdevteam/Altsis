@@ -632,7 +632,7 @@ export const runAgentLoop = async ({
         scheduleProposal = data.proposal;
       }
       if (data?.draft) draft = withEarlier(draft, data.draft);
-      if (data?.confirmation) {
+      if (data?.confirmation && !(confirmation && data.confirmation.stage === "before_apply")) { // 초안의 반영 확인은 앞서 낸 저장 카드를 밀어내지 않는다
         confirmation = data.confirmation;
         // 같은 묶음에서 먼저 나온 되묻기는 카드에 자리를 내준다(위 CARD_THEN_ASK_NOTE와 같은 까닭).
         askCard = null;
