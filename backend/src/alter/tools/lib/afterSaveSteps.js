@@ -9,7 +9,7 @@
  * quote는 사용자 자신의 말 안에 있어야 하고, 쓰기 단계는 이어 갈 때 새 확인 카드를 받는다(자동 승인 없음).
  */
 
-import { buildPlan, coverSteps, ownWords, planStatusLines, STEP_LIMIT } from "../../core/stepPlan.js";
+import { buildPlan, coverSteps, madeThisTurn, ownWords, planStatusLines, STEP_LIMIT } from "../../core/stepPlan.js";
 import { keepFlags, stepsOf } from "./separateCards.js";
 import { evaluateSkillAccess } from "../../policy/skillGate.js";
 import { setPlan } from "../../skills/confirmationStore.js";
@@ -235,6 +235,15 @@ const wholeAskNote = (ctx) => {
  * 단계마다 따로 승인하라고 해서 붙인 쓰기 단계(#1364, lib/separateCards.js)는 앞에 두고 이번 남은 일을 뒤에 잇는다.
  */
 export const attachNextSteps = async (ctx, findTool) => {
+  const makeNow = (ctx?.nextSteps || []).filter((step) => madeThisTurn(step.tool));
+  if (!makeNow.length) return attachSteps(ctx, findTool);
+  // 초안 만들기는 카드 뒤 단계가 될 수 없다. 붙이려다 버리면 답은 「카드를 누르면 시작합니다」라고 하고 아무도 하지 않는다.
+  ctx.nextSteps = ctx.nextSteps.filter((step) => !madeThisTurn(step.tool));
+  const now = ` 저장을 기다리지 않는 일입니다. 이번 턴에 아직 하지 않았으면 답하기 전에 지금 하세요: ${makeNow.map((step) => `${step.tool}(「${step.quote}」)`).join(", ")}.`;
+  return `${await attachSteps(ctx, findTool)}${now}`;
+};
+
+const attachSteps = async (ctx, findTool) => {
   const turn = ctx?.writeTurn;
   const steps = (ctx?.nextSteps || []).filter((step) => !ownRequest(step, ctx));
   if (!steps.length || !turn?.issued || !turn.cardId || turn.planRef || (turn.plan && !turn.separate)) return "";

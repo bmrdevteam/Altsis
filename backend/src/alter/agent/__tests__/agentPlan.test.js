@@ -69,8 +69,9 @@ describe("에이전트 계획 카드(agentPlan)", () => {
   test("문서 쓰기는 저장을 기다리지 않고 이번 턴에 한다. 사이에 읽기가 있으면 카드 뒤에 둔다", () => {
     const step = (tool) => ({ tool, purpose: tool, quote: tool });
     const names = (split) => [split.now, split.later].map((steps) => steps.map((one) => one.tool));
-    expect(names(planGoSplit(["create_calendar_event", "write_post", "write_document"].map(step), tools))).toEqual([["create_calendar_event", "write_document"], ["write_post"]]);
-    expect(names(planGoSplit(["create_calendar_event", "get_calendar", "write_document"].map(step), tools))).toEqual([["create_calendar_event"], ["get_calendar", "write_document"]]);
+    const withDoc = [...tools, { name: "write_document", readOnly: true, makes: "문서" }];
+    expect(names(planGoSplit(["create_calendar_event", "write_post", "write_document"].map(step), withDoc))).toEqual([["create_calendar_event", "write_document"], ["write_post"]]);
+    expect(names(planGoSplit(["create_calendar_event", "get_calendar", "write_document"].map(step), withDoc))).toEqual([["create_calendar_event"], ["get_calendar", "write_document"]]);
   });
 
   test("결과물 단계가 있는 계획 카드에만 「AI 작업 요청」을 싣고, 누르면 같은 처음 요청을 돌려준다", async () => {
@@ -186,12 +187,14 @@ describe("계획 단계(planTurn)", () => {
     expect(plain).not.toContain("use_skill");
   });
 
-  test("초안 스킬은 저장이 아니다: 함께 부탁한 읽기가 저장 카드 뒤로 밀리지 않고 계획 카드도 묻지 않는다", () => {
+  test("초안 스킬은 저장이 아니다: 함께 부탁한 읽기가 저장 카드 뒤로 밀리지 않고, 저장과 함께 부탁하면 카드를 기다리지 않는다", () => {
     const withSkill = [...tools, { name: "use_skill", readOnly: false, makes: "홈페이지" }];
     const steps = [{ tool: "use_skill" }, { tool: "get_calendar" }];
     expect(planNeedsCard({ steps, reads: [] }, withSkill)).toBe(false);
     expect(planGoSplit(steps, withSkill)).toEqual({ now: steps, later: [] });
-    expect(planGoSplit([{ tool: "create_calendar_event" }, ...steps], withSkill).later.map((step) => step.tool)).toEqual(["use_skill", "get_calendar"]);
+    const names = (planned) => Object.values(planGoSplit(planned, withSkill)).map((list) => list.map((step) => step.tool));
+    expect(names([{ tool: "create_calendar_event" }, ...steps])).toEqual([["create_calendar_event", "use_skill"], ["get_calendar"]]);
+    expect(names([{ tool: "create_calendar_event" }, { tool: "get_calendar" }, { tool: "use_skill" }])).toEqual([["create_calendar_event", "use_skill"], ["get_calendar"]]);
   });
 
   test("계획이 일정 삭제만 골라도 「진행」 턴에 그 일정 id를 찾는 읽기 도구를 싣는다(#2424)", () => {
