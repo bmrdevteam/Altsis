@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-meeting-slot
-# 함께 되는 시간 요일마다 (2026-12-27T23:04:11Z)
+/alter-eval set=teacher only=tx-bus-seats,tx-grade-levels,tx-club-budget,tx-short-day,tx-minutes-reversed,tx-parent-message,tx-lesson-cut,tx-item-check,tx-trip-report,tx-pacing,tx-scholar,tx-notice-chain
+# 교사 업무 새 문제 두 번째 (2026-12-27T23:05:53Z)
