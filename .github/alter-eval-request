@@ -1,2 +1,2 @@
-/alter-eval set=skill only=sk-site-festival,sk-site-club,sk-site-camp,sk-site-admission,sk-site-class,sk-site-thin,sk-site-edit,sk-site-calm,sk-letter-trip,sk-letter-invite,sk-letter-pick,sk-letter-minutes,sk-letter-refine
-# 가정통신문 머리와 채울 자리 고친 뒤 (2026-12-27T00:54:28Z)
+/alter-eval set=office only=of-english-mail,of-unit-plan
+# 써낸 글을 잃지 않기 c (2026-12-27T01:00:50Z)
