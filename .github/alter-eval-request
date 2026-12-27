@@ -1,2 +1,2 @@
-/alter-eval set=office
-# 서버 안내 자리: 업무 묶음 (2026-12-27T08:53:21Z)
+/alter-eval set=teacher only=tc-doc-rule-short,tc-card-fix,tc-card-change
+# 두 번 부르지 않기 a (2026-12-27T09:06:47Z)
