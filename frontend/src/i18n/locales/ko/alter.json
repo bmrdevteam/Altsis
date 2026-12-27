@@ -2600,7 +2600,8 @@
     "materialsFound": "자료에서 「{{q}}」 {{n}}개",
     "materialsFolder": "{{place}}: {{n}}개",
     "material": "자료 「{{name}}」",
-    "materialCut": "자료 「{{name}}」 (앞부분만)"
+    "materialCut": "자료 「{{name}}」 (앞부분만)",
+    "materialsNear": "자료에서 「{{q}}」와 비슷한 파일 {{n}}개"
   },
   "think": {
     "draftChunks": "AI가 초안을 작성하고 있습니다... ({{done}}/{{total}})",
