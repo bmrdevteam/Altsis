@@ -5,7 +5,7 @@
 import { AI_ERRORS, repairAndParseJson, truncateText } from "../../../aiPromptPolicy.js";
 import { resolveModel, resolveProvider } from "../../../aiProvider.js";
 import { logAIUsage } from "../../../aiUsage.js";
-import { buildMultimodalUserContent, namesTopic, say, topicAsk, topicAskRule } from "../../../aiAlterPublic.js";
+import { buildMultimodalUserContent, givenYearsNote, namesTopic, say, topicAsk, topicAskRule } from "../../../aiAlterPublic.js";
 import { loadSchoolTimeZone } from "../../../academyTimeZone.js";
 import { dayKey } from "../../../../utils/schoolTime.js";
 import {
@@ -40,7 +40,10 @@ export const executeSiteDraftSkill = async ({ academyId, user, academy, season, 
   const modelName = resolveModel(provider, academy.aiModel);
   assertVisionIfNeeded(modelName, context);
   const guide = await resolveSiteGuidelines(academyId, school, season, context);
-  const today = dayKey(new Date(), await (deps.timeZone || loadSchoolTimeZone)(academyId));
+  const now = deps.now ?? new Date();
+  const zone = await (deps.timeZone || loadSchoolTimeZone)(academyId);
+  // 해를 모델이 셈하면 다음 해 축제를 지난해로 보고 맞는 요일을 틀렸다고 알린다(2026-12-27 스킬 측정 sk-site-festival 다섯 번).
+  const today = [dayKey(now, zone), givenYearsNote(`${request}\n${source}`, now, zone)].filter(Boolean).join("\n");
 
   let tokenUsage = null;
   const generate = async (prompt) => {
