@@ -23,4 +23,17 @@ describe("보드 채팅·알림은 학교 설정이 아니라 그 보드 설정"
     expect(result.error).toBe("INVALID_INPUT");
     expect(result.summary).toMatch(/「보드 채팅」은 보드마다 따로 있는 설정/);
   });
+
+  test("계획이 고른 도구만 실은 턴에도 manage_board를 열어 이어 하게 하고, 쓸 수 없는 사람에게는 열지 않는다", async () => {
+    const turn = (canUse) => {
+      const have = new Set(["find_settings"]);
+      const turnFacts = { hasTool: (name) => have.has(name), openTool: async (_, name) => void (canUse && have.add(name)) };
+      return { ctx: { userMessage: "개발팀 보드의 새 글 알림을 꺼 줘", turnFacts }, have };
+    };
+    const teacher = turn(true);
+    const out = await findSettings.handler(teacher.ctx, { query: "새 글 알림" });
+    expect(out).toMatchObject({ redo: true, redoWith: "manage_board" });
+    expect(teacher.have.has("manage_board")).toBe(true);
+    expect((await findSettings.handler(turn(false).ctx, { query: "새 글 알림" })).redo).toBeUndefined();
+  });
 });

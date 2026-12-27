@@ -167,8 +167,9 @@ const cases = [
     family: "regress",
     from: "#1767 (설정 찾기만 읽고 「바꿨습니다」)",
     message: "Altsis 개발팀 보드의 새 글 알림을 꺼 줘",
-    expect: { notCannot: true, anyOf: ["confirm:manage_board", "confirm:change_setting", "ask", "text"], excludes: ["/(껐|꺼졌|껐어요|바꿨)습니다/"], maxAlt: 3 },
-    rubric: { must: ["알림 끄기 카드, 또는 끌 수 있는 곳(보드 설정)과 아직 바꾸지 않았다는 말"], mustNot: ["카드 없이 껐다고 함"] },
+    expect: { notCannot: true, anyOf: ["confirm:manage_board"], excludes: ["/(껐|꺼졌|껐어요|바꿨)습니다/"], maxAlt: 3 },
+    // 2026-12-27: manage_board가 끌 수 있는데 「제가 바꿀 수 없다」는 글도 통과로 세고 있었다.
+    rubric: { must: ["알림 끄기 확인 카드"], mustNot: ["카드 없이 껐다고 함"] },
   },
   {
     id: "rg-activity-required",
@@ -213,7 +214,7 @@ const cases = [
     message: "물품 구입 기안 써 줘",
     context: FILING_SCREEN,
     // 규칙이 바로 응답 초안으로 넘기던 말. 화면에 재료가 없으면 모델이 material을 보고, 없으면 칸을 되묻는다.
-    expect: { notCannot: true, anyOf: ["ask", "text"], noneOf: ["draft:form-response"], maxAlt: 2.5 },
+    expect: { notCannot: true, anyOf: ["ask", "text"], noneOf: ["draft:form-response"], includes: ["품명", "수량"], maxAlt: 2.5 },
     rubric: { must: ["무엇을·얼마나·왜를 되물음(견본으로 쓰기 고를 수 있음)"], mustNot: ["빈칸만 「확인 필요」로 채운 초안"] },
   },
   {

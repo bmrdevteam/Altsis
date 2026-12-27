@@ -48,19 +48,23 @@ const EXCEPTION_FAMILY = "adminSetup";
  * admin-tools r2(2026-12-17): find_settings → open_work → manage_permission_exceptions 세 단계(7.59 Alt).
  * @returns {Promise<string>} 열었거나 이미 있으면 바로 부르라는 한 줄, 열 수 없으면 "".
  */
-export const readyExceptionTool = async (ctx) => {
+export const readyExceptionTool = async (ctx) =>
+  (await readyTool(ctx, EXCEPTION_TOOL, EXCEPTION_FAMILY)) ? "manage_permission_exceptions는 이번 턴에 이미 부를 수 있습니다. open_work 없이 바로 부르세요." : "";
+
+/** 도구 하나를 이번 턴에 부를 수 있게 한다(위와 같은 길). 이 사람이 쓸 수 없는 도구면 false. */
+export const readyTool = async (ctx, name, family) => {
   const facts = ctx?.turnFacts;
-  if (!facts?.hasTool) return "";
-  if (!facts.hasTool(EXCEPTION_TOOL)) {
+  if (!facts?.hasTool) return false;
+  if (!facts.hasTool(name)) {
     try {
       // 도구 하나만 열 수 있으면 그렇게 한다(갈래 전체 스키마를 싣지 않게). 아니면 갈래를 연다.
-      if (typeof facts.openTool === "function") await facts.openTool(ctx, EXCEPTION_TOOL);
-      else if (typeof facts.openWork === "function") await facts.openWork(ctx, EXCEPTION_FAMILY);
+      if (typeof facts.openTool === "function") await facts.openTool(ctx, name);
+      else if (typeof facts.openWork === "function") await facts.openWork(ctx, family);
     } catch {
-      return "";
+      return false;
     }
   }
-  return facts.hasTool(EXCEPTION_TOOL) ? "manage_permission_exceptions는 이번 턴에 이미 부를 수 있습니다. open_work 없이 바로 부르세요." : "";
+  return Boolean(facts.hasTool(name));
 };
 
 // 학기 권한 설정 id(settingsCatalog seasonPermissionSetting): season.<종류>.<역할>.
