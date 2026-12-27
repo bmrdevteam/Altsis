@@ -88,6 +88,11 @@ const withSnippets = (hits, text) => {
 const failed = () => ({ ok: false, error: "PROVIDER_ERROR", results: [] });
 
 const REASONING_MODEL = /gpt-5|\bo[1-9]|luna|reason/i;
+/**
+ * 생각하는 Claude 모델(5 세대부터). 찾아서 사실을 옮겨 적는 일이라 OpenAI처럼 낮은 추론으로 부른다: 정하지 않으면 medium이라
+ * 2,400자 요약 하나에 출력이 5,000토큰쯤 들었다(2026-12-27 web 측정). 그 앞 모델은 effort를 받지 않는다.
+ */
+const THINKING_CLAUDE = /^claude-(?:fable|mythos|opus|sonnet|haiku)-[5-9]/i;
 const INCOMPLETE = new Set(["incomplete", "max_tokens", "MAX_TOKENS", "length"]);
 
 const DENIAL = /결과(?:가|는)?\s*없|찾을 수 없|정보가 없/;
@@ -280,6 +285,7 @@ const searchAnthropic = async ({ apiKey, model, query, limit, fetchImpl }) => {
     body: {
       model: usedModel,
       max_tokens: WEB_SEARCH_MAX_OUTPUT,
+      ...(THINKING_CLAUDE.test(usedModel) ? { output_config: { effort: "low" } } : {}),
       tools: [{ type: "web_search_20250305", name: "web_search", max_uses: WEB_SEARCHES_PER_CALL }],
       messages: [{ role: "user", content: askSources(query) }],
     },
