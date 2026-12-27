@@ -2564,7 +2564,7 @@ export const executeDocumentDraftSkill = async ({
   const boardName = String(context.boardName || context.label || "").trim();
 
   const currentTitle = String(context.currentTitle || "").trim();
-  const kept = keepDesign(context, writeMode, message); // 열린 문서에 디자인이 있으면 번호 붙은 글로 보내고 답에 다시 입힌다
+  const kept = keepDesign(context, writeMode); // 열린 문서에 디자인이 있으면 번호 붙은 글로 보내고 답에 다시 입힌다
   const currentContent = truncateText(kept.current, PROMPT_LIMITS.DOCUMENT_DRAFT_CURRENT_CHARS || 10000);
   const sourceText = mergeContextSourceText(
     context,

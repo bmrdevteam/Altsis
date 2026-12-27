@@ -1,7 +1,7 @@
 /**
  * 문서의 디자인 지키기: 모델은 번호와 글만 쓰고, 꾸밈은 원문에서 되쓴다.
  */
-import { comesFromDesign, dress, dropsDesign, readDesign, saysDesign, takeMarks, withoutMarks } from "../../src/services/docDesign/index.js";
+import { comesFromDesign, comesFromText, dress, readDesign, takeMarks, wantsPlain, withoutMarks } from "../../src/services/docDesign/index.js";
 import { DESIGNED, HEADING, SCHEDULE, WRITTEN } from "../fixtures/designedDocument.js";
 
 const design = readDesign(DESIGNED);
@@ -92,13 +92,11 @@ test("자료 칸에서 바뀐 줄바꿈을 되돌리고, 답의 번호를 뗀다
   expect(withoutMarks("앞 [[3]] 뒤")).toBe("앞 뒤");
 });
 
-test("고친 글인지와 디자인을 말했는지 읽는다", () => {
+test("고친 글인지와, 디자인 없이 쓰겠다는 번호를 읽는다", () => {
   expect(comesFromDesign(design, takeMarks(design.outline).content.replace("관찰을", "느낌을"))).toBe(true);
   expect(comesFromDesign(design, "# 상담 안내\n\n신청해 주세요.")).toBe(false);
-  expect(saysDesign("이 양식의 스타일을 유지하면서 수업 계획안으로 만들어 주세요!")).toBe(true);
-  expect(saysDesign("상담 안내문 써 줘")).toBe(false);
-  for (const said of ["디자인은 빼고 글만 줘", "양식 말고 새로 써 줘"]) {
-    expect(dropsDesign(said)).toBe(true);
-    expect(saysDesign(said)).toBe(false);
-  }
+  expect(comesFromText("", "# 상담 안내")).toBe(false);
+  const plain = takeMarks("[[0]]\n\n# 상담 안내\n\n신청해 주세요.");
+  expect(plain.content).toBe("# 상담 안내\n\n신청해 주세요.");
+  expect([plain.marks, takeMarks(WRITTEN).marks, new Map()].map(wantsPlain)).toEqual([true, false, false]);
 });

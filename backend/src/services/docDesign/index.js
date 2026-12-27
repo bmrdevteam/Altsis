@@ -162,14 +162,11 @@ export const dress = (design, content, marks = new Map()) => {
   return { content: whole, dressed: pairs.length - plain, plain };
 };
 
-const HAS_PART = 0.25;
-/** 이 글이 이 문서를 고친 것인가: 글자까지 같은 덩어리가 넷에 하나는 남아 있다 */
-export const comesFromDesign = (design, content) =>
-  sharedForms(design.blocks.map(({ text }) => text), splitBlocks(content).map(({ raw }) => raw)) >= design.blocks.length * HAS_PART;
+/** 모델이 본문을 [[0]]으로 시작하면 디자인 없이 쓰겠다는 뜻이다. 말의 뜻은 모델이 가르고 코드는 이 번호만 본다. */
+export const wantsPlain = (marks) => marks.size > 0 && [...marks.values()].every((id) => id === 0);
 
-const SAYS = /양식|서식|디자인|스타일|템플릿|꾸밈|틀(?:로|대로|에|을)|(?:이|지금|현재)\s*(?:문서|글)/;
-const DROPS = /(?:디자인|스타일|서식|꾸밈|양식|색)(?:은|는|을|를|도)?\s*(?:없이|빼|말고|지우|지워|무시|다르게)/;
-/** 디자인을 빼 달라는 말인가 */
-export const dropsDesign = (request) => DROPS.test(String(request || ""));
-/** 열린 문서나 그 디자인을 따라 달라는 말인가 */
-export const saysDesign = (request) => SAYS.test(String(request || "")) && !dropsDesign(request);
+const HAS_PART = 0.25;
+/** 이 글이 앞의 글을 고친 것인가: 글자까지 같은 덩어리가 넷에 하나는 남아 있다 */
+const continues = (before, content) => before.length > 0 && sharedForms(before, splitBlocks(content).map(({ raw }) => raw)) >= before.length * HAS_PART;
+export const comesFromDesign = (design, content) => continues(design.blocks.map(({ text }) => text), content);
+export const comesFromText = (text, content) => continues(splitBlocks(text).map(({ raw }) => raw), content);

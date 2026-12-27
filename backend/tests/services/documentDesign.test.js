@@ -29,8 +29,8 @@ test.each(["refine", "create"])("디자인이 있는 문서를 열고 %s 하면 
   expect(draft.content).not.toMatch(/\[\[|style=/);
 });
 
-test("디자인을 빼 달라면 글만 준다", async () => {
-  reply("## 목표\n\n- 찾는다");
+test("디자인을 빼 달라면 AI가 0번으로 답하고 글만 준다", async () => {
+  reply("[[0]]\n## 목표\n\n- 찾는다");
   expect((await run("디자인은 빼고 글만 줘")).draft).not.toHaveProperty("dressed");
 });
 

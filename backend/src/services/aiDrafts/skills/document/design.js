@@ -3,7 +3,7 @@
  * Alter가 스타일을 입혀 준 문서를 그대로 다듬는 턴(docBase)과 선생님이 스타일을 고른 새 글은 styled.js가 맡는다.
  */
 import { maskSensitiveText } from "../../../aiSafety.js";
-import { dress, dropsDesign, readDesign, takeMarks } from "../../../docDesign/index.js";
+import { dress, readDesign, takeMarks, wantsPlain } from "../../../docDesign/index.js";
 
 const RULE = `
 
@@ -12,19 +12,19 @@ const RULE = `
 - 표는 같은 꼴의 | 줄로 쓰고, 줄은 늘리거나 줄여도 됩니다. 칸 안의 줄바꿈은 <br>입니다.
 - 덩어리를 더할 때는 닮은 덩어리의 번호를 다시 쓰고, 필요 없는 덩어리는 뺍니다.
 - 요청이 새 주제의 문서면 짜임만 따르고, 앞 주제의 내용은 남기지 마세요.
+- 선생님이 디자인을 빼 달라고 했으면 CONTENT 첫 줄에 [[0]]만 적고 다른 번호는 적지 마세요.
 - 색이나 HTML은 쓰지 마세요. 제목 앞의 번호는 프로그램이 매깁니다.`;
 
 /**
  * @param {object} context 화면이 보낸 문맥. currentContent는 편집기의 원문이다
  * @param {"create"|"refine"} writeMode
- * @param {string} request 선생님의 말
  * @returns {{ current: string, styling: object, rule: string, wear: (content: string) => { content: string, dressed?: string } }}
  *   current: AI에 보일 지금 문서, styling: styled.js에 넘길 문맥(디자인을 지키는 턴이면 스타일을 새로 고르지 않는다)
  */
-export const keepDesign = (context, writeMode, request) => {
+export const keepDesign = (context, writeMode) => {
   const current = String(context.currentContent || "");
   const own = writeMode === "refine" ? context.docBase : (context.docLook ?? "auto") !== "auto";
-  const design = own || dropsDesign(request) ? null : readDesign(current, { mask: (text) => maskSensitiveText(text).text });
+  const design = own ? null : readDesign(current, { mask: (text) => maskSensitiveText(text).text });
   if (!design) return { current, styling: context, rule: "", wear: (content) => ({ content }) };
   return {
     current: design.outline,
@@ -32,7 +32,7 @@ export const keepDesign = (context, writeMode, request) => {
     rule: RULE,
     wear: (written) => {
       const { content, marks } = takeMarks(written);
-      const worn = dress(design, content, marks);
+      const worn = wantsPlain(marks) ? null : dress(design, content, marks);
       return { content, ...(worn?.dressed ? { dressed: worn.content } : {}) };
     },
   };

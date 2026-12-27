@@ -351,7 +351,7 @@ export const runAlterAgent = async ({
   const { text } = await runSteps([FINAL_TEXT_STEP], state, env, stageTrace);
   recordTrace({ stop: result.stop, tokens: reportedUsage, probe: probe.result(result) });
   return {
-    ...wearDesign({ text, draft: result.draft }, { ctx, facts: turnFacts, request: input.message }), // 원래 문서의 디자인
+    ...wearDesign({ text, draft: result.draft }, { ctx: { ...ctx, priorDoc }, facts: turnFacts }), // 원래 문서의 디자인
     links: result.links || [],
     images: result.images || [],
     proposals: scheduleProposal ? [scheduleProposal] : [],

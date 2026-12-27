@@ -9,10 +9,13 @@ const said = (color, text) => `<span style="color: ${color}">${text}</span>`;
 const heading = (order, text) => `## ${said("#c2185b", `${order}.`)} ${said("#7a1f5c", text)}`;
 const row = (cells, i) => `<tr>${cells.map((text) => `<td style="${BODY[i % 2]}">${text}</td>`).join("")}</tr>`;
 const table = (head, rows) =>
-  `<table><tbody><tr>${head.map((text) => `<th style="${HEAD}"><p style="text-align: center">${said("#ffffff", `<strong>${text}</strong>`)}</p></th>`).join("")}</tr>${rows.map(row).join("")}</tbody></table>`;
+  `<table><tbody><tr>${head.map((text) => `<th style="${HEAD}">${middle("p", said("#ffffff", `<strong>${text}</strong>`))}</th>`).join("")}</tr>${rows.map(row).join("")}</tbody></table>`;
+
+const middle = (tag, inside) => `<${tag} style="text-align: center">${inside}</${tag}>`;
+const cover = [middle("p", said("#f3c9e2", "프로젝트 수업 계획안")), middle("h1", said("#ffffff", "별 보는 밤"))].join("");
 
 const PLAN = [
-  `<table style="width: 100%"><tbody><tr><td style="background-color: #7a1f5c;"><p style="text-align: center">${said("#f3c9e2", "프로젝트 수업 계획안")}</p><h1 style="text-align: center">${said("#ffffff", "별 보는 밤")}</h1></td></tr></tbody></table>`,
+  `<table style="width: 100%"><tbody><tr><td style="background-color: #7a1f5c;">${cover}</td></tr></tbody></table>`,
   `<p style="text-align: right">${said("#8a6d7f", "대상 2학년 · 3차시")}</p>`,
   heading(1, "탐구 질문"),
   "우리 학교 운동장에서는 어떤 별자리가 보일까?",
