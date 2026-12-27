@@ -113,7 +113,10 @@ export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, 
   // 고쳐 쓴 규정이 통째로 사라지고 제품 안내에 없다는 답만 남음).
   // 부탁한 글을 길게 써낸 답(wrote)도 뺀다: 자매학교 메일을 쓰고 끝에 「확인할 수 없다」를 한 줄 붙였다고 되돌리자, 메일이 통째로
   // 사라지고 「학교 자료에 그 학교가 없다」만 남았다(2026-12-27 of-english-mail).
-  if (saysNoFeature(text) && !givesMaterial(message) && !(wrote && !saysNoFeature(firstLine(text))) && byName?.has(GUIDE_TOOL) && !called?.has(GUIDE_TOOL)) {
+  // 앞에서 준 글을 고쳐 길게 내준 답도 같다: 규정을 게시판에 붙일 반 쪽으로 줄인 답을 되돌리자, 줄인 규정은 사라지고 게시판에 글을
+  // 올리는 방법만 남았다(2026-12-27 teacher18 tc-doc-rule-short).
+  const handed = wrote || (given && String(text || "").length >= WRITTEN_OUT);
+  if (saysNoFeature(text) && !givesMaterial(message) && !(handed && !saysNoFeature(firstLine(text))) && byName?.has(GUIDE_TOOL) && !called?.has(GUIDE_TOOL)) {
     return [{ tool: GUIDE_TOOL, why: "제품 안내를 보지 않고 그런 기능이 없다고 답했습니다. 제품 안내에서 그 기능이나 직접 할 수 있는 화면(메뉴 경로)을 찾은 뒤, Alter가 대신 못 하는 일과 사용자가 화면에서 할 수 있는 일을 나눠 답하세요" }];
   }
   if (!saysNotFound(text) && !cannotSee) return []; // 「볼 수 없습니다」도(#2641, agent/cannotAnswer.js saysCannotSee)
@@ -146,7 +149,8 @@ const EARLIER_WORDS = Object.freeze(["앞서", "이미", "지난", "아까", "�
 
 // 값을 높였다는 말(「18점으로 올렸습니다」)은 게시가 아니다. 저장으로 보고 고쳐 쓰게 하니 답이 하지도 않은 말을 바로잡는다며
 // 시작했다(2026-12-26 teacher 측정 글 채점). 수 바로 뒤에 「로 올렸」이 오면 올린 것은 값이다.
-const RAISED_VALUE = /\d[^\d\s로]{0,3}으?로올렸/g;
+// 「주장 점수를 올렸습니다(16점 → 18점)」도 같다(teacher18 tc-grade-essays).
+const RAISED_VALUE = /\d[^\d\s로]{0,3}으?로올렸|점(?:수를|을|에서)?올렸/g;
 
 /** 이번 턴에 한 것처럼 저장을 마쳤다고 말한 문장(앞에서부터 최대 2개). */
 export const doneWriteClaims = (text, { given = false } = {}) => {
