@@ -1,2 +1,2 @@
-/alter-eval set=baseline
-# 기본 묶음 다시 (2026-12-27T21:37:59Z)
+/alter-eval set=office only=of-meeting-slot,of-consult-schedule
+# 함께 되는 시간 a (2026-12-27T21:55:39Z)
