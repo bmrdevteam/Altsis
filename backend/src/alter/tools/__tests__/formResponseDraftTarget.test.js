@@ -151,3 +151,19 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     expect(again.ask).toBeUndefined();
   });
 });
+
+describe("양식 이름만 말한 기안은 채울 칸을 모두 묻는다(rg-filing-bare-ask)", () => {
+  const template = "| 품명 | (작성) |\n| 수량 | (작성) |\n| 금액 | (작성) |\n| 구입 사유 | (작성) |";
+  const page = { pageType: "form-response", formTitle: "물품 구입 기안", fields: [{ fieldId: "d", label: "기안문", type: "docResponse", template }], responses: { d: template } };
+  const ask = (message) => resolveFormResponseDraftContext({ ctx: { message, pageContext: page } });
+
+  test("금액만 묻지 않는다", () => {
+    const out = ask("물품 구입 기안 써 줘");
+    expect(out.stop).toContain(FILING_ASK_TAIL);
+    expect(out.stop).toContain("- 품명\n- 수량\n- 금액\n- 구입 사유");
+  });
+
+  test("내용을 말했으면 빠진 것만 묻는다", () => {
+    expect(ask("물품 구입 기안 써 줘. 복사 용지 5박스").ask.question).toContain("필요해요.\n- 금액\n알려");
+  });
+});

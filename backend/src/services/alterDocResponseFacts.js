@@ -71,15 +71,18 @@ const isImage = (item) => item?.kind === "image" || String(item?.mimeType || "")
  * 응답 화면 문맥(pageContext)으로 먼저 묻기. 모델을 부르기 전 문맥 단계(formResponseDraftTarget)가 쓴다:
  * 에이전트 모드·「응답」 모드 모두 이 단계를 지나므로, 묻는 턴은 모델 호출 없이 끝난다(#2291: 묻는 턴에 3 Alt).
  * 사진 자료가 있으면(사진에 날짜·금액이 있을 수 있음) 보지 않는다.
+ * @param {string[]} [slots] 말에 내용이 하나도 없을 때 함께 물을 칸 이름(양식 차례). 제목은 Alter가 짓고, 쓰는 날은 오늘이다.
  * @returns {null | { text: string, ask: object }}
  */
-export const pageFactsAsk = (page = {}, said = "", stated = []) => {
+export const pageFactsAsk = (page = {}, said = "", stated = [], slots = []) => {
   const fields = Array.isArray(page.fields) ? page.fields : [];
   if ([...(page.attachments || []), ...(page.carriedImages || [])].some(isImage)) return null;
   const filled = page.responses || page.currentResponses || {};
   const bases = fields.filter((f) => String(f?.type || "") === "docResponse" && !reworksDoc(page.writeMode, f.template, filled[f.fieldId])).map((f) => String(f.template || ""));
   const current = JSON.stringify([filled, fields.map((f) => f?.currentValue ?? "")]);
   const told = (Array.isArray(stated) ? stated : []).map((item) => String(item || "").trim()).filter(Boolean);
-  const gaps = [...new Set([...(missingDocFacts(bases, `${said}\n${current}`) || []), ...told])].slice(0, MAX_ITEMS);
+  const missing = missingDocFacts(bases, `${said}\n${current}`) || [];
+  const whole = missing.length ? slots.filter((name) => name !== "제목" && !FILED_DAY_RE.test(name)) : [];
+  const gaps = [...new Set([...whole, ...missing, ...told])].slice(0, MAX_ITEMS);
   return gaps.length ? askFirstReply(gaps, page.formTitle || page.title || page.label || "") : null;
 };

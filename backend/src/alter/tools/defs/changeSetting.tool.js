@@ -77,7 +77,7 @@ export default defineTool({
   async propose(ctx, data) {
     // "이 보드 채팅 꺼 줘"로 학교 전체 설정 카드를 만들지 않는다(누를 때가 아니라 카드를 만들 때 본다).
     const asked = settingFromArg(data.setting);
-    if (asked && boardTwinOf(asked.id) && boardScoped(ctx)) return { error: "INVALID_INPUT", summary: boardTwinLine(asked) };
+    if (asked && boardTwinOf(asked.id) && boardScoped(ctx)) return { error: "INVALID_INPUT", summary: boardTwinLine(asked), redo: true, redoWith: "manage_board" };
     // "이미지 생성만 꺼 줘"로 학교 AI 전체를 끄는 카드를 만들지 않는다(#1027).
     if (wrongWholeAi(asked, ctx)) return { error: "INVALID_INPUT", summary: aiFeatureLine(ctx) };
     const p = await plan(ctx, data);

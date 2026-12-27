@@ -13,7 +13,7 @@
 
 import { carriedImagesApply } from "../../core/turnImages.js";
 import { filingFormsLine } from "./filingForms.js";
-import { FILING_ASK_TAIL, FILING_NEEDS_MATERIAL, filingMaterialGap, filingNeedsJudge } from "./filingAsk.js";
+import { FILING_ASK_TAIL, FILING_NEEDS_MATERIAL, filingMaterialGap, filingNeedsJudge, filingSlotNames, materialAddsContent } from "./filingAsk.js";
 import { pageFactsAsk } from "../../../services/alterDocResponseFacts.js";
 import { answeredRequest } from "../../../services/alterFormResponseAsk.js";
 
@@ -58,7 +58,9 @@ export const resolveFormResponseDraftContext = ({ ctx = {}, request = "", hints 
     // 기안문 칸이 요구하는 날짜·금액이 말에 없으면 모델을 부르기 전에 묻는다(#2291, services/alterDocResponseFacts.js).
     // 양식 칸이 사실을 말하지 않는 기안(「결재 시스템」 같은 빈 본문)은 모델이 use_skill missing에 적은 사실을 묻는다(#2291 재검증).
     // 모델이 빠진 사실을 짚었으면 그것을 묻는다(「진료일」「금액」). 재료 되묻기(「무엇을, 왜, 언제·얼마나」)보다 구체적이다.
-    const facts = answered ? null : pageFactsAsk(next, `${message}\n${hints?.material || ""}`, hints?.missing);
+    // 양식 이름만 말했으면 금액 하나가 아니라 채울 칸을 모두 묻는다: 한 번만 물으므로 금액만 답하면 품명·수량이 빈칸으로 남는다(2026-12-27 rg-filing-bare-ask).
+    const said = `${message}\n${hints?.material || ""}`;
+    const facts = answered ? null : pageFactsAsk(next, said, hints?.missing, filingNeedsJudge({ page: next }) && !materialAddsContent(said, next) ? filingSlotNames(next) : []);
     if (facts && hints?.missing?.length) return { stop: facts.text, ask: facts.ask };
     // 칸에 넣을 내용이 하나도 없으면 빈 초안을 만들지 않고 채울 칸을 묻는다(filingAsk.js, 2026-12-18 6.32 Alt 빈 기안).
     const gap = filingMaterialGap({ page: next, material: hints?.material, priorAnswer: ctx.priorAnswer });

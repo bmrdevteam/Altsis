@@ -15,7 +15,7 @@ import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
 import { screenValueNote } from "../lib/screenValues.js";
 import { aiModelLine } from "../lib/aiModelLine.js";
 import { memoryPlace } from "../lib/memoryStores.js";
-import { readyExceptionTool, seasonPartLine, seasonPartPreread } from "../lib/seasonPart.js";
+import { readyExceptionTool, readyTool, seasonPartLine, seasonPartPreread } from "../lib/seasonPart.js";
 import { quotedNames, withoutQuoted } from "../../core/quotedName.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
@@ -59,7 +59,7 @@ export default defineTool({
   name: "find_settings", mcp: "off",
   label: "설정 찾기",
   description:
-    "바꿀 설정(일정 표시, 활동 공개·마감·응답·상단 고정, 학기 권한·기간·활성화, 학교 기능·보드·알림 등)과 지금 값을 찾습니다. 활동은 target에 활동 이름.",
+    "바꿀 설정(일정 표시, 활동 공개·마감·응답·상단 고정, 학기 권한·기간·활성화, 학교 전체 기능·알림 등)과 지금 값을 찾습니다. 활동은 target에 활동 이름.",
   input: z
     .object({
       query: z.string().trim().min(1).max(200),
@@ -87,11 +87,13 @@ export default defineTool({
     const matched = [...fromQuery, ...fromMessage.filter((s) => !fromQuery.includes(s))].slice(0, 6);
     // 한 보드의 채팅·알림을 말하면 같은 이름의 학교 설정(학교 전체)은 빼고 manage_board로 돌린다(settingsCatalog BOARD_TWINS).
     const onBoard = boardScoped(ctx);
+    // 보드 알림을 끄라는 계획 턴에는 manage_board가 실려 있지 않아, 할 수 있는 일을 「제가 바꿀 수 없다」고 답했다(2026-12-27 rg-board-alerts).
+    const toBoard = onBoard && matched.some((s) => boardTwinOf(s.id)) && (await readyTool(ctx, "manage_board", "board")) ? { error: "BOARD_SETTING", redo: true, redoWith: "manage_board" } : {};
     const twinLines = onBoard ? matched.filter((s) => boardTwinOf(s.id)).map(boardTwinLine) : [];
     // '이미지 생성'처럼 학원 기능 스위치를 말하면 학교·학기 AI 전체 설정은 빼고 바꿀 수 없다고 알린다(#1027).
     if (matched.some((s) => wrongWholeAi(s, ctx))) twinLines.push(aiFeatureLine(ctx));
     const found = matched.filter((s) => !(onBoard && boardTwinOf(s.id)) && !wrongWholeAi(s, ctx));
-    if (!found.length && twinLines.length) return { summary: twinLines.join(" "), settings: [] };
+    if (!found.length && twinLines.length) return { summary: twinLines.join(" "), settings: [], ...toBoard };
     if (!found.length) {
       // 설정이 아니어도 읽을 수 있는 값(학원 AI 모델, 지금 화면에 보이는 값)은 함께 준다(#1356: 「확인 기능 없음」).
       const asked = `${args.query} ${ctx.userMessage || ""}`;
