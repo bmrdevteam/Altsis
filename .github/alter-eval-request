@@ -1,2 +1,2 @@
-/alter-eval set=regress only=rg-steps-batched,rg-steps-board-three,rg-record-form-can,rg-activity-required,rg-school-context-add,rg-filing-can-ask
-# 학교 맥락 c (2026-12-27T10:22:55Z)
+/alter-eval set=regress only=rg-steps-board-three,rg-steps-three,rg-steps-batched,rg-board-rename
+# 새 보드 만들기 a (2026-12-27T10:48:42Z)
