@@ -33,6 +33,7 @@ export const READ_SAYINGS = {
   "read.drivePicked": { ko: "고른 구글 드라이브 파일 {{n}}개", en: "Picked Google Drive files: {{n}}" },
   "read.driveFile": { ko: "구글 드라이브 「{{name}}」", en: "Google Drive “{{name}}”" },
   "read.materialsFound": { ko: "자료에서 「{{q}}」 {{n}}개", en: "Materials matching “{{q}}”: {{n}}" },
+  "read.materialsNear": { ko: "자료에서 「{{q}}」와 비슷한 파일 {{n}}개", en: "Materials close to “{{q}}”: {{n}}" },
   "read.materialsFolder": { ko: "{{place}}: {{n}}개", en: "{{place}}: {{n}}" },
   "read.material": { ko: "자료 「{{name}}」", en: "Material “{{name}}”" },
   "read.materialCut": { ko: "자료 「{{name}}」 (앞부분만)", en: "Material “{{name}}” (first part only)" },
