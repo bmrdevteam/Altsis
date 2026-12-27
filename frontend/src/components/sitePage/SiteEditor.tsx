@@ -125,6 +125,8 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     close();
     view.scrollTo(0, scrolled.current);
     scrolled.current = 0;
+    // iframe 안에서 누른 것은 앱의 문서에 닿지 않는다. 이 칸을 눌렀다고 알려야 앱이 쓰는 칸을 알고, 펼친 메뉴도 접힌다.
+    view.document.addEventListener("pointerdown", () => frame.current?.dispatchEvent(new Event("pointerdown", { bubbles: true })), true);
     engine.current = mountSite(view, site, {
       onEdit: markEdited,
       onState: setState,

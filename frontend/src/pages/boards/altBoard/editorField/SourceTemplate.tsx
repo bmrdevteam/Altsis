@@ -119,7 +119,7 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
             <>
               {field.label || t(`mode.${mode}`)}
               <span className={style.spacer} />
-              {mode !== "site" && <SourceAlterButton />}
+              <SourceAlterButton />
               <Button type="ghost" onClick={finish} disabled={busy} className={style.done}>
                 {t("sheet.done")}
               </Button>
