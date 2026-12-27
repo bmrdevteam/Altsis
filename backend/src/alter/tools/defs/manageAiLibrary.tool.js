@@ -14,15 +14,18 @@ import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
+import { withoutQuoted } from "../../core/quotedName.js";
 import { defineTool } from "../defineTool.js";
 import { readPreread } from "../lib/readPreread.js";
 import { LIBRARY_SKILL_LABELS } from "../lib/aiSkillLabels.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
+import { saysSchoolStore } from "../lib/memoryStores.js";
 import { schoolAiGate } from "../lib/schoolAiAccess.js";
 
 const NOT_MANAGER = "학교 공식 AI 라이브러리는 그 학교 관리자만 바꿀 수 있습니다. 교사는 Alter 라이브러리 화면에서 개인·공유 학습정보를 올립니다.";
 const ALTER_OFF = "이 학원은 Alter가 꺼져 있어 AI 라이브러리를 바꿀 수 없습니다.";
+const SCHOOL_STORE_IS_MEMORY = "「학교 맥락」은 학교 AI 라이브러리가 아니라 기억 저장소입니다. remember를 store school로, 사용자가 준 글을 그대로 content에 넣어 부르세요.";
 const TITLE_MAX = 100;
 const CONTENT_MAX = 20000;
 const SHOW_ITEMS = 12;
@@ -266,6 +269,11 @@ export default defineTool({
     return found ? { ok: true } : { ok: false, note: "학교 공식 목록에서 항목을 찾지 못했습니다." };
   },
   async propose(ctx, data) {
+    // 「학교 맥락에 추가해 줘」를 라이브러리 지침으로 저장하려 했다(2026-12-27 rg-school-context-add). 저장소가 다르다. 한 턴에 한 번만 돌린다.
+    if (data.action === "create" && !ctx.turnFacts?.schoolStoreTold && saysSchoolStore(withoutQuoted(ctx.userMessage ?? ctx.message ?? ""))) {
+      if (ctx.turnFacts) ctx.turnFacts.schoolStoreTold = true;
+      return { error: "OTHER_STORE", summary: SCHOOL_STORE_IS_MEMORY, redo: true, redoWith: "remember" };
+    }
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
     if (result.same) return { read: true, summary: result.summary };
