@@ -15,7 +15,6 @@ import { quoteWith } from "../../core/particle.js";
 import { makersLine } from "../../core/makers.js";
 import { USE_SKILL_IDS } from "../../skills/dispatchSkills.js";
 import { DRAFT_BASES, sourceDraftDone, sourceDraftTurn } from "../../skills/sourceDrafts.js";
-import { sentenceLanguage } from "../../core/answerLanguage.js";
 
 /**
  * use_skill의 skillId는 고를 수 있는 id(USE_SKILL_IDS)만 받는다.
@@ -251,7 +250,7 @@ const useSkill = defineTool({
     if (skillId === "activity-draft" && keepsQuestions(runCtx.pageContext, result.draft)) {
       return { summary: TITLE_DESC_CARD, error: TITLE_DESC_CARD, redo: true, redoWith: "edit_activity", readOnly: true, ...(result.usage ? { usage: result.usage } : {}) };
     }
-    const done = sourceDraftDone(source, result, { alone: input.alone === true, language: sentenceLanguage(ctx.userMessage ?? ctx.message ?? "") });
+    const done = sourceDraftDone(source, result, { alone: input.alone === true, language: ctx.turnLanguage });
     return {
       summary: `${result.text}${done.note}`,
       ...(done.closing ? { closing: done.closing } : {}),

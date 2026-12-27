@@ -83,6 +83,7 @@ describe("에이전트가 어느 화면에서든 발표를 만든다", () => {
     userMessage: "광합성 발표 5쪽 만들어 줘",
     pageContext: { pageType: "general" },
     turnFacts: {},
+    turnLanguage: "ko",
   };
   afterEach(resetDispatchState);
 
