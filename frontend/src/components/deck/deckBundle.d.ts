@@ -56,6 +56,28 @@ export type TDraftPictures = ReadonlyMap<string, { bytes: Uint8Array; ext: strin
  */
 export type TDraftPlaced = { count: number; plain: number; changed?: number; skipped?: number; tight?: number[]; undo: () => boolean };
 
+/** 스타일을 갈아입힐 때 읽는 쪽의 모습과 갈아입히는 법. 뜻은 deck/src/wear/types.ts에 있다. */
+export type TWornRun = { text: string; size?: number; color?: string; bold?: boolean; italic?: boolean; font?: string };
+export type TWornLine = { align: string; bullet: boolean; runs: TWornRun[] };
+export type TWornCell = { lines: TWornLine[]; fill?: string };
+export type TWornPart = {
+  id: string;
+  kind: "text" | "shape" | "table" | "other";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fill?: string;
+  lines?: TWornLine[];
+  rows?: TWornCell[][];
+  columns?: number[];
+  special?: boolean;
+};
+export type TWornPage = { bg?: string; parts: TWornPart[] };
+export type TWornDeck = { redrawable: boolean; pages: TWornPage[] };
+export type TRepaint = { id: string; ink: Record<string, string>; fill: Record<string, string>; font: Record<string, string> };
+export type TDress = { page: number; bg?: string; repaint: TRepaint[]; redraw?: { drop: string[]; elements: unknown[] } };
+
 export type TAlign = "left" | "center" | "right" | "justify";
 export type TPick = {
   kind: "text" | "shape" | "line" | "picture" | "table" | "group" | "other";
@@ -126,6 +148,13 @@ export class DeckController {
   /** Alter가 읽을 모습. 아직 아무것도 없는 발표면 null */
   view(): TDeckView | null;
   insertDraft(draft: TDeckDraft, pictures: TDraftPictures): Promise<TDraftPlaced | null>;
+  /** 갈아입힐 쪽들의 모습 */
+  worn(): TWornDeck;
+  /** 갈아입힌다(되돌리기 한 번). trying이면 화면에만 입혀 보고 takeOff로 벗는다. */
+  wear(pages: readonly TDress[], trying?: boolean): Promise<boolean>;
+  takeOff(): void;
+  /** 첫 쪽만 갈아입힌 그림 */
+  fitted(pages: readonly TDress[]): Promise<TSlide>;
   undo(): void;
   redo(): void;
 }

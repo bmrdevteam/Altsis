@@ -162,6 +162,24 @@
   }
 }
 
+/* 발표의 작은 그림: 첫 쪽 */
+.slide {
+  height: 82px;
+}
+
+/* 시트의 작은 그림: 보고 있는 시트의 위쪽 왼편. 줄 번호와 열 이름은 잘라 낸다 */
+.grid {
+  background: #fff;
+
+  > .sheetTop {
+    width: 640px;
+    margin: -8px 0 0 -14px;
+    transform: scale(0.27);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+}
+
 .hint {
   min-height: 62px;
   margin: 0;

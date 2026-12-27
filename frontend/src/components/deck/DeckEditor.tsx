@@ -1,6 +1,19 @@
-import { ChangeEvent, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  ChangeEvent,
+  forwardRef,
+  lazy,
+  Suspense,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { usePicturesEnabled } from "hooks/usePictureAPI";
+import LookButton from "components/samples/LookButton";
+import LookFrame from "components/samples/LookFrame";
 import type { Deck, DeckController, TDeckDraft, TDeckView, TDraftPictures, TDraftPlaced } from "./deckBundle";
 import DeckCover from "./DeckCover";
 import { readDeck, TDeckFile, textOf } from "./deckFile";
@@ -10,9 +23,13 @@ import DeckShow from "./DeckShow";
 import DeckTools from "./DeckTools";
 import { fingerMouse } from "./fingerMouse";
 import { readPicture } from "./picture";
+import useDeckLook from "./useDeckLook";
 import useDeck, { TDeckEngine } from "./useDeck";
 import useSize from "./useSize";
 import style from "./deck.module.scss";
+
+// 판을 열 때만 읽는다
+const DeckLookPanel = lazy(() => import("components/samples/DeckLookPanel"));
 
 export type TDeckEditorHandle = {
   read: () => Promise<TDeckFile>;
@@ -44,7 +61,7 @@ const DeckEditor = forwardRef<TDeckEditorHandle, Props>(({ file, onEdit, onClose
       deckView: () => open.current?.deckView() ?? null,
       insertDraft: async (draft, pictures) => open.current?.insertDraft(draft, pictures) ?? null,
     }),
-    [file]
+    [file],
   );
   return (
     <div className={style.editor}>
@@ -87,6 +104,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   const [showing, setShowing] = useState(false);
   const [searching, setSearching] = useState(false);
   const canSearch = usePicturesEnabled();
+  const look = useDeckLook(state.slides);
 
   // 화면에서 떨어지기 전에 치던 글을 마친다
   useLayoutEffect(() => {
@@ -144,21 +162,38 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
             controller.settle();
             setShowing(true);
           }}
+          looks={<LookButton worn={look.worn} open={look.open} onClick={look.toggle} />}
         />
       </div>
-      <div className={style.body}>
-        <DeckPages engine={engine} state={state} deck={controller} />
-        <div ref={stage} className={style.stage}>
-          {width > 0 && (
-            <DeckStage
-              deck={controller}
-              width={width}
-              prompts={{ title: t("slides.prompts.title"), subtitle: t("slides.prompts.subtitle"), body: t("slides.prompts.body") }}
-              onImage={addPicture}
-            />
-          )}
+      <LookFrame
+        trying={look.trying}
+        panel={
+          look.open &&
+          look.worn && (
+            <Suspense fallback={null}>
+              <DeckLookPanel engine={engine} deck={controller} worn={look.worn} onTry={look.setTrying} onClose={look.close} />
+            </Suspense>
+          )
+        }
+      >
+        <div className={style.body}>
+          <DeckPages engine={engine} state={state} deck={controller} />
+          <div ref={stage} className={style.stage}>
+            {width > 0 && (
+              <DeckStage
+                deck={controller}
+                width={width}
+                prompts={{
+                  title: t("slides.prompts.title"),
+                  subtitle: t("slides.prompts.subtitle"),
+                  body: t("slides.prompts.body"),
+                }}
+                onImage={addPicture}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      </LookFrame>
       <input ref={picture} type="file" accept="image/*" hidden onChange={choosePicture} />
       {searching && <DeckPictureSearch onPick={addPicture} onClose={() => setSearching(false)} />}
       {showing && (
