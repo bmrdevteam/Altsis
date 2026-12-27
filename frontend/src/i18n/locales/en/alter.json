@@ -2600,7 +2600,8 @@
     "materialsFound": "Materials matching “{{q}}”: {{n}}",
     "materialsFolder": "{{place}}: {{n}}",
     "material": "Material “{{name}}”",
-    "materialCut": "Material “{{name}}” (first part only)"
+    "materialCut": "Material “{{name}}” (first part only)",
+    "materialsNear": "Materials close to “{{q}}”: {{n}}"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",
