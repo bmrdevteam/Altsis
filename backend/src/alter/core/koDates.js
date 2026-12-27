@@ -278,7 +278,7 @@ const WEEK_WORDS = [
   [/이번\s?주|금주/, 0],
   [/지난\s?주|저번\s?주/, -1],
 ];
-const DAY_WORDS = { 그저께: -2, 그제: -2, 어제: -1, 오늘: 0, 내일: 1, 모레: 2, 글피: 3 };
+export const DAY_WORDS = { 그저께: -2, 그제: -2, 어제: -1, 오늘: 0, 내일: 1, 모레: 2, 글피: 3 };
 const WEEKDAY_INDEX = { 월: 0, 화: 1, 수: 2, 목: 3, 금: 4, 토: 5, 일: 6 };
 
 const mondayOf = (today) => today - ((new Date(today).getUTCDay() + 6) % 7) * DAY_MS;
