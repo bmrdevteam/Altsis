@@ -56,7 +56,7 @@ export const executeSiteDraftSkill = async ({ academyId, user, academy, season, 
 
   try {
     const askTurn = { what: "홈페이지", hasTopic: namesTopic(request, KIND_WORDS), writeMode: view ? "refine" : "create", sourceText: source, attachments };
-    const prompt = `${sitePrompt({ request, source, guide, view: seen, foreign: context.siteForeign === true, picked, today })}
+    const prompt = `${sitePrompt({ request, source, guide, view: seen, foreign: context.siteForeign === true, picked, today, schoolName: school?.schoolName || "" })}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: view ? "AI가 홈페이지를 고치고 있습니다..." : "AI가 홈페이지를 쓰고 있습니다..." });
     const written = await generate(prompt);

@@ -84,7 +84,8 @@ const FORMAT = `{"look":"스타일 id","title":"제목","kicker":"문서의 갈�
 - {"kind":"cards","items":[{"title":"…","text":"…"}]} 나란히 둘 두세 가지
 - {"kind":"slip","title":"참가 신청서","lead":"위와 같이 신청합니다.","rows":[["학생","(   )학년 (   )반  이름 (        )"]],"ask":"보호자 (서명)"} 잘라서 돌려받을 때만
 - {"kind":"sign","date":"2026년 3월 2일","from":"○○학교장"} 요청이나 자료에 날짜와 보내는 이가 있을 때만
-가정통신문은 인사 → 사실 → 자세한 안내 → 확인할 것 → (받을 것이 있으면) 회신서 차례가 읽기 쉽습니다. 요청에 맞게 칸을 골라 문서마다 다르게 짜세요.`;
+가정통신문은 인사 → 사실 → 자세한 안내 → 확인할 것 → (받을 것이 있으면) 회신서 차례가 읽기 쉽습니다. 요청에 맞게 칸을 골라 문서마다 다르게 짜세요.
+한 사실은 한 칸에만 적으세요. meta나 facts에 적은 날짜와 장소를 note나 list에서 되풀이하지 말고, note는 새로 알릴 주의가 있을 때만 쓰세요. 모르는 것은 facts의 값에만 「(선생님이 채움)」으로 두세요.`;
 
 /** 스타일을 입힐 수 있는 턴에만 붙이는 시스템 지시 */
 export const STYLED_SYSTEM = " When the styled-document section of the prompt applies, output only its JSON object instead of those blocks.";

@@ -9,10 +9,17 @@ export const sentencesAbout = (text, topic) => {
   return hits.length ? hits.join("\n") : String(text || "");
 };
 
+/**
+ * 내보낼 글을 써 달라는 말. 「현장체험학습 가정통신문 써 줘」·「신청서 받는 안내문 만들어 줘」는 낼 양식이 아니라 문서다
+ * (2026-12-27 skill 묶음 sk-letter-trip: 문서 칩이 거절했다). 「이 안내문 보고 신청서 써 줘」는 쓰는 것이 신청서라 들지 않는다.
+ */
+const NOTICE_OBJECT_RE = /(통신문|안내문|안내장|초대장|홈페이지)\s*(을|를|도)?\s*(하나|한\s*장|초안|새로)?\s*(을|를)?\s*(써|쓰|작성|만들|부탁|준비)/;
+
 /** "조퇴 기안 써 줘"·「이 양식에 응답을 제출해 줘」(#1195)처럼 이미 있는 양식에 낼 글을 쓰는 요청이다. 새 양식을 만들라는 말은 아니다. */
 export const isFilingRequest = (message) => {
   const text = String(message || "");
   if (/(양식|서식|활동|설문|퀴즈|보드|게시판)\s*(을|를)?\s*(새로\s*)?(만들|설계|디자인)/.test(text)) return false;
+  if (NOTICE_OBJECT_RE.test(text) && !/(기안|품의|결재)/.test(text)) return false;
   return FILING_TOPIC_RE.test(text) && /(작성|써|쓰|올려|제출|만들|부탁|준비|(기안|품의)(?:\s*해|[^.!?\n]*문서로\s*정리)|내\s*(려|고|야|줘|주))/.test(text);
 };
 
