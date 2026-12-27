@@ -56,11 +56,18 @@ test("그림은 내용이 PNG·JPEG일 때만 받는다", async () => {
 
 describe("쪽마다 고르기", () => {
   test("이름은 찾을 낱말에서 빼고, 같은 그림을 두 번 쓰지 않는다", async () => {
-    const search = jest.fn(async () => [{ id: "1" }, { id: "2" }]);
+    const [one, two] = [{ id: "1", tags: "새싹, 잎" }, { id: "2", tags: "잎" }];
+    const search = jest.fn(async () => [one, two]);
     const picked = await pickPictures([{ find: "김하늘 새싹" }, {}, { find: "잎" }], { orientation: "vertical", names: new Set(["김하늘"]) }, search);
-    expect(picked).toEqual([{ id: "1" }, null, { id: "2" }]);
+    expect(picked).toEqual([one, null, two]);
     expect(search.mock.calls.map(([words]) => words)).toEqual(["새싹", "잎"]);
     expect(withoutNames("김하늘", new Set(["김하늘"]))).toBe("");
+  });
+
+  test("찾은 낱말이 꼬리표에 없는 그림은 쓰지 않고, 같으면 맨 앞 낱말이 있는 것을 쓴다", async () => {
+    const [window, sea, leaf] = [{ id: "1", tags: "조직, 배경, 창문, 교회" }, { id: "2", tags: "햇빛, 바다" }, { id: "3", tags: "나뭇잎, 숲" }];
+    expect(await pickPictures([{ find: "나뭇잎 햇빛" }], {}, async () => [window, sea, leaf])).toEqual([leaf]);
+    expect(await pickPictures([{ find: "나뭇잎 햇빛" }], {}, async () => [window])).toEqual([null]);
   });
 
   test("사람이 나온 사진은 사람을 찾은 때만 쓰고, 찾은 낱말이 많은 것을 먼저 쓴다", async () => {
