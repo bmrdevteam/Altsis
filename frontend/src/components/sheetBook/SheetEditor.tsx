@@ -20,6 +20,8 @@ const SheetLookPanel = lazy(() => import("components/samples/SheetLookPanel"));
 export type TSheetEditorHandle = {
   /** 지금 내용. 아직 다 열리지 않았으면 받은 책 그대로 */
   read: () => Promise<TBook>;
+  /** 고치던 칸을 두고 본 지금 내용. 임시 저장이 쓴다 */
+  peek: () => Promise<TBook>;
   /** Alter가 읽는 지금 시트. 다 열리기 전에는 null */
   view: () => TSheetView | null;
   /** 여는 일이 끝났는가(열지 못한 것도 끝난 것이다) */
@@ -59,6 +61,7 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
     ref,
     () => ({
       read: async () => (engine.current ? engine.current.read() : book),
+      peek: async () => engine.current?.peek().book ?? book,
       view: () => {
         const view = engine.current?.view();
         return view ? { ...view, ...(worn && { wears: worn }) } : null;

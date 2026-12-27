@@ -34,6 +34,8 @@ const DeckLookPanel = lazy(() => import("components/samples/DeckLookPanel"));
 
 export type TDeckEditorHandle = {
   read: () => Promise<TDeckFile>;
+  /** 치던 글을 두고 본 지금 내용. 임시 저장이 쓴다 */
+  peek: () => Promise<TDeckFile>;
   text: () => string;
   /** 여는 일이 끝났는가(열지 못한 것도 끝난 것이다) */
   opened: () => boolean;
@@ -60,6 +62,7 @@ const DeckEditor = forwardRef<TDeckEditorHandle, Props>(({ file, onEdit, onClose
     ref,
     () => ({
       read: async () => (open.current ? open.current.read() : file),
+      peek: async () => (open.current ? open.current.peek() : file),
       text: () => (open.current ? open.current.text() : file.text),
       opened: () => !!open.current || state.status === "failed",
       deckView: () => open.current?.deckView() ?? null,
@@ -119,6 +122,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
         controller.settle();
         return readDeck(deck);
       },
+      peek: () => readDeck(deck),
       text: () => textOf(deck),
       opened: () => true,
       deckView: () => {

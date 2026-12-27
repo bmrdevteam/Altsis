@@ -52,9 +52,9 @@ describe("useLeaveGuard", () => {
   });
 
   test("같은 주소 안의 ?·# 변경은 나가는 것이 아니다", () => {
-    expect(leavesPage("?tab=1", "/edit")).toBe(false);
-    expect(leavesPage("/edit#a", "/edit")).toBe(false);
-    expect(leavesPage("/list", "/edit")).toBe(true);
+    expect(leavesPage("?tab=1", { pathname: "/edit" })).toBe(false);
+    expect(leavesPage("/edit#a", { pathname: "/edit" })).toBe(false);
+    expect(leavesPage("/list", { pathname: "/edit" })).toBe(true);
   });
 });
 

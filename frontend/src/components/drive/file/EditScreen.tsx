@@ -48,9 +48,9 @@ const EditScreen = ({ item, mode, start, onSaved, onChanged, onGo }: Props) => {
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
 
   const leave = (go: () => void) => (file.isDirty() ? setLeaving(() => go) : go());
-  useLeaveGuard(file.isDirty, true, undefined, (to) => {
+  useLeaveGuard(file.isDirty, true, undefined, (to, from) => {
     const search = typeof to === "string" ? to.replace(/^[^?]*/, "").split("#")[0] : (to?.search ?? "");
-    return leavesPage(to) || readPlace(search).open !== item.id;
+    return leavesPage(to, from) || readPlace(search).open !== item.id;
   });
 
   const save = useRef(file.save);

@@ -37,6 +37,8 @@ export default function usePostEditGuard(input: Input) {
   inputRef.current = input;
 
   const contentEditedRef = useRef(false);
+  /** 본문을 고칠 때마다 오른다. 저장하는 사이에 또 고쳤는지 견준다. */
+  const contentEditsRef = useRef(0);
   const baseRevisionRef = useRef(0);
   const baselineRef = useRef<string | null>(null);
   const savedRef = useRef(false);
@@ -80,11 +82,13 @@ export default function usePostEditGuard(input: Input) {
   return {
     markContentEdited: () => {
       contentEditedRef.current = true;
+      contentEditsRef.current += 1;
     },
     /** 불러온 글의 revision을 기억한다 */
     setBaseRevision: (revision?: number) => {
       baseRevisionRef.current = revision ?? 0;
     },
+    baseRevision: () => baseRevisionRef.current,
     /** 주소가 바뀌지 않는 이동(끼워 쓴 화면의 뒤로) 전에 묻는다. 나가도 되면 true */
     confirmLeave: () => !isDirty() || window.confirm(leaveMessage()),
     /** 새 글을 만들었으니 편집 화면으로 옮길 때 묻지 않는다 */
@@ -93,26 +97,29 @@ export default function usePostEditGuard(input: Input) {
     },
     /**
      * 충돌을 확인하며 저장한다. 사용자가 덮어쓰기를 취소하면 false.
-     * 저장하면 지금 내용을 새 기준으로 잡는다.
+     * 저장하면 보낸 내용을 새 기준으로 잡는다. 저장하는 사이에 고친 것은 저장하지 않은 것으로 남는다.
+     * 돌려주는 값: 그만두면 null, 저장했으면 clean(그사이 더 고치지 않았는가).
      */
     update: async (upost: UPost, id: string, data: TPostUpdateData) => {
       const checked = { ...data, baseRevision: baseRevisionRef.current };
+      const sent = { edits: contentEditsRef.current, meta: metaSnapshot() };
       let saved;
       try {
         saved = await upost({ params: { _id: id }, data: checked });
       } catch (err) {
         const conflict = readPostConflict(err);
         if (!conflict) throw err;
-        if (!window.confirm(postConflictMessage(conflict))) return false;
+        if (!window.confirm(postConflictMessage(conflict))) return null;
         saved = await upost({
           params: { _id: id },
           data: { ...checked, force: true },
         });
       }
       baseRevisionRef.current = saved?.post?.revision ?? baseRevisionRef.current;
-      contentEditedRef.current = false;
-      baselineRef.current = metaSnapshot();
-      return true;
+      const clean = contentEditsRef.current === sent.edits;
+      contentEditedRef.current = !clean;
+      baselineRef.current = sent.meta;
+      return { clean };
     },
   };
 }

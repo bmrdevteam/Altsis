@@ -9,6 +9,19 @@ import driveStyle from "../drive.module.scss";
 import { lostAmount, lostName, TLostPart } from "./lostParts";
 import style from "./driveFile.module.scss";
 
+/** 편집하면 사라지는 것들 */
+export const LossList = ({ parts }: { parts: TLostPart[] }) => (
+  <ul className={style.lossList}>
+    {parts.map((part) => (
+      <li key={part.kind}>
+        <Svg type="warning" width="16px" height="16px" />
+        <span>{lostName(part)}</span>
+        <span>{lostAmount(part)}</span>
+      </li>
+    ))}
+  </ul>
+);
+
 /** 편집하면 사라지는 것이 있을 때. 사본에서 고치는 것이 처음 답이다. */
 export const LossDialog = ({ parts, onCopy, onEdit, onClose }: { parts: TLostPart[]; onCopy: () => void; onEdit: () => void; onClose: () => void }) => {
   const [isCopy, setIsCopy] = useState(true);
@@ -19,15 +32,7 @@ export const LossDialog = ({ parts, onCopy, onEdit, onClose }: { parts: TLostPar
       footer={<DialogButtons go={i18n.t("boards:drive.menu.edit")} onGo={isCopy ? onCopy : onEdit} cancel={i18n.t("boards:drive.loss.viewOnly")} onCancel={onClose} />}
     >
       <p>{i18n.t("boards:drive.loss.desc")}</p>
-      <ul className={style.lossList}>
-        {parts.map((part) => (
-          <li key={part.kind}>
-            <Svg type="warning" width="16px" height="16px" />
-            <span>{lostName(part)}</span>
-            <span>{lostAmount(part)}</span>
-          </li>
-        ))}
-      </ul>
+      <LossList parts={parts} />
       <div className={driveStyle.choices} role="radiogroup" aria-label={i18n.t("boards:drive.loss.title")}>
         <Choice name="drive-loss" label={i18n.t("boards:drive.loss.copy")} desc={i18n.t("boards:drive.loss.copyDesc")} checked={isCopy} onPick={() => setIsCopy(true)} />
         <Choice name="drive-loss" label={i18n.t("boards:drive.loss.here")} desc={i18n.t("boards:drive.loss.hereDesc")} checked={!isCopy} onPick={() => setIsCopy(false)} />

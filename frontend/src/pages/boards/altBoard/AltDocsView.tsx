@@ -338,8 +338,9 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     </>
   );
 
-  if (splitMode) {
-    if (isLoading) return null;
+  // 쓰는 화면은 넓이가 바뀌어도 같은 자리에 그린다. 자리가 바뀌면 새로 만들어져 쓰던 것이 사라진다(#2518).
+  if (splitMode || panel.kind === "compose") {
+    if (isLoading && panel.kind !== "compose") return null;
     const selectedId =
       panel.kind === "view" || panel.kind === "compose"
         ? panel.postId
@@ -400,11 +401,12 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           key={panel.postId || `new-${startCount}`}
           confirmLeaveRef={confirmLeaveRef}
           embedded
-          variant="split"
+          variant={splitMode ? "split" : "page"}
           boardId={board._id}
           {...panel}
           onStartNew={startFrom}
           onBack={() => {
+            if (!splitMode) return backToList();
             if (editingId) viewPost(editingId);
             else closeToList();
             refreshList();
@@ -436,8 +438,8 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     }
 
     return (
-      <div className={splitStyle.split}>
-        <DocsSidebar
+      <div className={splitMode ? splitStyle.split : undefined}>
+        {splitMode && <DocsSidebar
           posts={displayPosts}
           totalCount={posts.length}
           keyword={docKeyword}
@@ -456,7 +458,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           onSelect={openPost}
           collapsed={listCollapsed}
           onToggleCollapsed={toggleListCollapsed}
-        />
+        />}
         <input
           ref={mdFileInputRef}
           type="file"
@@ -464,7 +466,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           style={{ display: "none" }}
           onChange={handleImportFile}
         />
-        <section className={splitStyle.pane}>{paneContent}</section>
+        <section className={splitMode ? splitStyle.pane : undefined}>{paneContent}</section>
         {docDialogs}
       </div>
     );
@@ -481,22 +483,6 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         onBack={backToList}
         onEdit={composePost}
         onStartNew={canWrite() ? startFrom : undefined}
-      />
-    );
-  }
-
-  if (panel.kind === "compose") {
-    return (
-      <PostCreate
-        key={panel.postId || `new-${startCount}`}
-        confirmLeaveRef={confirmLeaveRef}
-        embedded
-        boardId={board._id}
-        {...panel}
-        onStartNew={startFrom}
-        onBack={backToList}
-        onSaved={viewPost}
-        onCreated={composePost}
       />
     );
   }

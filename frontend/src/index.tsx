@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "./utils/popGate"; // 라우터보다 먼저 뒤로 가기를 듣는다
 import "./style/global.scss";
 import "./style/variables.scss";
 import "./style/fonts.scss";

@@ -3,6 +3,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
 import { isSourceMode, TEditorMode, TSourceMode } from "components/editorModes/editorModes";
 import type { TSourceHandle } from "components/editorModes/SourceEditor";
+import { findLost, TLostPart } from "components/drive/file/lostParts";
 import { SOURCES, sourceDraft, sourceText, TSourceContent } from "components/editorModes/sources";
 import type { TPost, TPostAttachment, TPostSource } from "types/post";
 import type { TDocStart } from "./docStart";
@@ -32,6 +33,9 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     return { mode: first, opened: isSourceMode(first) ? { [first]: openedOf(first, start) } : {} };
   });
   const source = isSourceMode(mode) ? mode : null;
+  /** 연 파일에서, 고쳐 저장하면 사라지는 것. 고치기 전에 한 번 알린다. */
+  const [losing, setLosing] = useState<TLostPart[]>([]);
+  const checked = useRef(new Set<string>());
   const editor = useRef<TSourceHandle>(null);
   const saved = useRef<Saved | null>(null);
   /** 고칠 때마다 오른다. 저장하는 사이에 또 고쳤는지 견준다. */
@@ -44,6 +48,17 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     edits.current += 1;
     unsaved.current.add(mode);
     onEdit();
+  };
+
+  /** 고치는 칸에 열 파일을 받으면서 사라지는 것이 있는지 본다 */
+  const openFile = async (of: TSourceMode, file: { key: string; load: () => Promise<ArrayBuffer> }) => {
+    const bytes = await file.load();
+    if (!checked.current.has(file.key)) {
+      checked.current.add(file.key);
+      const parts = await findLost(of, bytes);
+      if (parts.length) setLosing(parts);
+    }
+    return bytes;
   };
 
   /** 불러온 글의 원본이 파일이면 그 모드로 연다. 화면의 첨부 목록에서는 원본 파일을 뺀다. */
@@ -69,6 +84,17 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
       console.error(error);
       return null;
     }
+  };
+
+  /** 쓰던 것을 멈추지 않고 본 지금 원본. 고치는 칸이 열려 있지 않으면 null */
+  const peek = async () => (await (editor.current?.peek?.() ?? editor.current?.read())) ?? null;
+
+  /** 이 기기에 남아 있던 원본으로 이어서 쓴다 */
+  const restore = (to: TSourceMode, content: TSourceContent) => {
+    edits.current += 1;
+    unsaved.current.add(to);
+    onEdit();
+    setState((now) => ({ mode: to, opened: { ...now.opened, [to]: { content } } }));
   };
 
   /** 저장할 값. 고치지 않았으면 저장된 파일을 그대로 쓴다. 읽지 못하는 파일이면 null */
@@ -118,6 +144,11 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     source,
     /** 지금 모드에 연 것 */
     opened: (source && opened[source]) || null,
+    openFile,
+    losing,
+    acceptLoss: () => setLosing([]),
+    peek,
+    restore,
     /** 읽지 못하는 파일일 때의 글(editor 사전의 열쇠) */
     unreadable: SOURCES[source ?? "sheet"].unreadable,
     /** 그 모드에 쓰던 것이 있는가 */
@@ -128,8 +159,10 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     load,
     pack,
     show,
-    /** 저장하지 않은 원본이 있는가(새 문서) */
-    hasUnsaved: () => !!source && unsaved.current.has(source),
+    /** 지금 모드에 저장하지 않은 원본이 있는가 */
+    hasUnsavedSource: () => !!source && unsaved.current.has(source),
+    /** 어느 모드에든 저장하지 않은 원본이 있는가. 시트를 쓰다 빈 문서로 바꿔 둔 것도 센다. */
+    hasUnsaved: () => Array.from(unsaved.current).some(isSourceMode),
     /** 원본을 다른 모드로 옮길 글로. 빈 원본이면 빈 글, 읽지 못하는 파일이면 null */
     readText: async () => {
       const now = await read();

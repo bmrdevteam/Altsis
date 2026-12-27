@@ -61,7 +61,8 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
       if (!dirty.current || saving.current || drafted.current === edits.current || !editor.current) return;
       drafted.current = edits.current;
       try {
-        const content = await editor.current.read();
+        // 치던 칸이 닫히지 않게, 멈추지 않고 볼 수 있는 편집기는 본다
+        const content = await (editor.current.source?.()?.peek?.() ?? editor.current.read());
         if (dirty.current) await keep(content);
       } catch (error) {
         console.warn("DRIVE_DRAFT", error);
