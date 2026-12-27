@@ -3,7 +3,7 @@
  * 시트를 읽고 쓰는 일은 책상(TSheetDesk)이 맡고, 여기서는 무엇을 어디에 쓸지만 정한다. 셈은 시트가 한다.
  */
 import type { TLook, TLookId } from "components/samples/looks";
-import { sheetRoles } from "components/samples/render/sheet";
+import { sheetRoles } from "../samples/render/sheet";
 import { CELL_TYPE, cellValue, columnIndex, columnName, plainNumber, TBookCell, TBookRange, TBookStyle, TBookValue, WRAP } from "./book";
 import { shiftFormula } from "./formula";
 import { drawDraftPage, TDraftSheetPage } from "./sheetPage";

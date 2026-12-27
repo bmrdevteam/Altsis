@@ -1,4 +1,4 @@
-import { CELL_TYPE, newSheet, TBook, TBookCell, TBookLine, TBookRange, TBookSheet, TBookStyle, WRAP } from "components/sheetBook/book";
+import { CELL_TYPE, newSheet, TBook, TBookCell, TBookLine, TBookRange, TBookSheet, TBookStyle, WRAP } from "../../sheetBook/book";
 import type { TLook } from "../looks";
 import type { TSheetCell, TSheetColumn, TSheetContent, TSheetPage } from "../types";
 

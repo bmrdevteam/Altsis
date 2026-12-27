@@ -3,7 +3,7 @@
  * 칸 너비와 줄 높이는 글의 길이를 보고 여기서 정한다. 표의 자리는 견본(samples/render/sheet.ts)과 같다.
  */
 import type { TLook } from "components/samples/looks";
-import { sheetHead, drawSheet } from "components/samples/render/sheet";
+import { sheetHead, drawSheet } from "../samples/render/sheet";
 import type { TSheetCell, TSheetColumn, TSheetPage } from "components/samples/types";
 import type { TBookSheet, TBookValue } from "./book";
 
