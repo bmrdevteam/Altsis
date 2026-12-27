@@ -50,7 +50,7 @@ describe("사용자에게 나가는 글 손질", () => {
       "내일은 12/12(토)입니다. 12월 15일(화) 회의, 다음 주 금요일(12월 18일) 공개수업"
     );
     const notice = { kind: "document", title: "문자", content: "일시: 다음 주 금요일 오전 10시\n내일까지 회신" };
-    expect(polishDraft(notice, { now: NOW, labels }).content).toBe(
+    expect(polishDraft(notice, { now: NOW, labels, request: "내일까지 회신받는 문자 써 줘" }).content).toBe(
       "일시: 다음 주 금요일(12월 18일) 오전 10시\n내일(12월 12일 토요일)까지 회신"
     );
     const draft = { kind: "document", title: "안내", content: "12월 15일 회의" };
@@ -68,6 +68,20 @@ describe("사용자에게 나가는 글 손질", () => {
     const fixedDate = { kind: "document", title: "독서 활동지", content: "12월 15일 제출" };
     expect(polishDraft(fixedDate, { now: NOW, labels }).content).toBe("12월 15일(화) 제출");
   });
+});
+
+test("사용자가 말하지 않은 '오늘'은 읽는 사람의 날이라 문서를 쓴 날짜를 붙이지 않는다", () => {
+  const doc = { kind: "document", title: "중3 국어 토론의 논증 구조 (2차시)", content: "1. 오늘 토론의 목표는 주장과 근거를 짝지어 말하는 것입니다.\n2. 다음 주 금요일까지 냅니다." };
+  const request = "학생에게 줄 안내 문구 3줄을 더해 줘";
+  expect(polishDraft(doc, { now: NOW, request }).content).toBe(
+    "1. 오늘 토론의 목표는 주장과 근거를 짝지어 말하는 것입니다.\n2. 다음 주 금요일(12월 18일)까지 냅니다."
+  );
+  const english = { kind: "document", title: "Welcome", content: "Today we practice debating." };
+  expect(polishDraft(english, { now: NOW, request })).toBe(english);
+  // 앞 말에서라도 사용자가 말했으면 그날이다.
+  expect(polishDraft({ kind: "document", title: "문자", content: "내일 등교합니다." }, { now: NOW, request: "더 짧게", heard: "내일 등교 안내 문자 써 줘" }).content).toBe(
+    "내일(12월 12일 토요일) 등교합니다."
+  );
 });
 
 test("한 번 쓰는 문서는 다음 해 날짜에 해를 적고, 여러 번 쓰는 자료는 그대로 둔다", () => {
