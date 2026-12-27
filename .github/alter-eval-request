@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-doc-keep-values,tc-doc-append
-# 앞 문서 아는 계획 b (2026-12-27T04:50:58Z)
+/alter-eval set=skill only=sk-deck-lesson,sk-deck-report,sk-deck-thin,sk-deck-restyle,sk-sheet-ledger,sk-sheet-scores,sk-sheet-thin,sk-sheet-restyle
+# 12-27 #3139 발표·시트 견본 스타일 (2026-12-27T04:51:05Z)
