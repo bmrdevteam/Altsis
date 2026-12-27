@@ -28,6 +28,8 @@ export const PLAN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 /** 계획 안에 둘 수 없는 도구. 계획을 다시 만들거나, 묻거나, 스킬로 넘기는 일은 이어 가기의 한 단계가 아니다. */
 const NOT_A_STEP = new Set(["defer_steps", "ask_user", "use_skill"]);
+/** 저장하지 않고 초안을 만드는 일. 카드 뒤 단계가 될 수 없으니 카드를 낸 그 턴에 한다(미루면 아무도 하지 않는다). */
+export const madeThisTurn = (tool) => tool === "use_skill";
 
 const oneLine = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 // 따옴표는 꼴(곧은·굽은·낫표)이 달라도, 모델이 옮기며 빼도 같은 말이다(#2727: 사용자의 “…”를 모델이 "…"·'…'로 옮기면 어긋났다).

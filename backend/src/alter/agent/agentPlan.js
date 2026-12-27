@@ -13,7 +13,7 @@
 
 import { z } from "zod";
 import { maskSensitiveText } from "../core/safety.js";
-import { askedByUser, ownWords } from "../core/stepPlan.js";
+import { askedByUser, madeThisTurn, ownWords } from "../core/stepPlan.js";
 import { addUsage } from "../core/usage.js";
 import { makersOf } from "../core/makers.js";
 import { routerInput } from "../routing/modelRouter.js";
@@ -256,11 +256,13 @@ export const planGoSplit = (planned, tools) => {
   const first = planned.findIndex((step) => saves.has(step.tool));
   if (first < 0) return { now: planned, later: [] };
   const rest = planned.slice(first + 1);
-  // 글을 쓰는 단계는 저장을 기다리지 않는다: 카드 뒤로 미루자 모델은 이번 턴에 안건지를 만들고, 카드를 누르면 한 번 더 만들게 됐다
-  // (2026-12-26 of-multi-save). 사이에 읽기가 있으면 저장 뒤의 값을 읽어 쓰는 글일 수 있어 그대로 둔다.
-  const drafts = (step) => ["write_document", "edit_document"].includes(step.tool);
+  // 결과물을 만드는 단계(정의의 makes)는 저장을 기다리지 않는다: 카드 뒤로 미루자 모델은 이번 턴에 안건지를 만들고, 카드를 누르면 한 번 더
+  // 만들게 됐다(2026-12-26 of-multi-save). 사이에 읽기가 있으면 저장 뒤의 값을 읽어 쓰는 글일 수 있어 그대로 둔다. 초안 스킬은 카드 뒤
+  // 단계가 될 수 없어 늘 지금 한다: 「일정 넣고 발표도 만들어 줘」의 발표가 「카드를 누르면 시작합니다」로 끝나 사라졌다(2026-12-27 시험 서버).
+  const makers = new Set(tools.filter((tool) => tool.makes).map((tool) => tool.name));
+  const drafts = (step) => makers.has(step.tool);
   const read = rest.findIndex((step) => !drafts(step) && !writes.has(step.tool));
-  const free = (step, i) => drafts(step) && (read < 0 || i < read);
+  const free = (step, i) => madeThisTurn(step.tool) || (drafts(step) && (read < 0 || i < read));
   return { now: [...planned.slice(0, first + 1), ...rest.filter(free)], later: rest.filter((step, i) => !free(step, i)) };
 };
 
