@@ -45,7 +45,8 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
       { action: "edit", board: "단계 보드", description: "단계 점검" }
     );
     expect(missing.error).toBe("INVALID_INPUT");
-    expect(missing.summary).toMatch(/관리하는 보드가 없습니다.*action create로 지금 다시 부르세요/);
+    expect(missing.summary).toMatch(/관리하는 보드가 없습니다/);
+    expect(missing.guide).toMatch(/action create로 지금 다시 부르세요/);
   });
 
   test("만들기 카드는 범위·보기·관리자를 적고, 사람은 만든 뒤에 넣게 한다", async () => {
