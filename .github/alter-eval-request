@@ -1,2 +1,2 @@
-/alter-eval set=forms
-# 양식·기안 전체 (2026-12-27T12:43:19Z)
+/alter-eval set=regress only=rg-board-alerts,rg-filing-bare-ask,rg-filing-with-content
+# 보드 알림·기안 되묻기 a (2026-12-27T13:00:50Z)
