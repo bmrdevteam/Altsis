@@ -1,2 +1,2 @@
-/alter-eval set=regress only=rg-steps-board-three,rg-steps-three,rg-steps-batched,rg-board-rename
-# 새 보드 만들기 c (2026-12-27T10:54:11Z)
+/alter-eval set=teacher
+# 교사 업무 전체 (2026-12-27T10:56:55Z)
