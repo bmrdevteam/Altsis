@@ -52,6 +52,8 @@ const alterConversationSchema = mongoose.Schema(
     active: { type: Boolean, default: false },
     lastOpenedAt: { type: Date },
     isDeleted: { type: Boolean, default: false },
+    /** 지운 대화를 실제로 지울 시각(services/alterConversationTrash.js). 지우지 않은 대화에는 없다. */
+    purgeAt: { type: Date },
   },
   { timestamps: true }
 );
@@ -60,6 +62,7 @@ alterConversationSchema.index({ user: 1, school: 1, lastMessageAt: -1 });
 alterConversationSchema.index({ user: 1, season: 1, lastMessageAt: -1 });
 alterConversationSchema.index({ user: 1, school: 1, isDeleted: 1 });
 alterConversationSchema.index({ user: 1, school: 1, active: 1 });
+alterConversationSchema.index({ purgeAt: 1 }, { sparse: true });
 
 export const AlterConversation = (dbName) => {
   return conn[dbName].model("AlterConversation", alterConversationSchema);

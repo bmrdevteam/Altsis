@@ -79,7 +79,6 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
     reasonCode: "before_execute",
     confirmationId: card.id,
     conversationId: ctx?.conversationId || "",
-    query: request,
   });
   return card;
 };
@@ -366,7 +365,6 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
       decision,
       reasonCode,
       confirmationId: record.id,
-      query: record.request,
       ...auditStep(record, settled, check),
     });
   if (action === "cancel") {

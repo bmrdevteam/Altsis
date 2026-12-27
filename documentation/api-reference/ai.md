@@ -30,10 +30,10 @@ UI에서의 Alter 사용법은 [사용자 가이드 — Alter](../user-guide/cha
 | `POST` | `/api/ai/library/:itemId/reread` | 보관한 파일에서 글자 다시 읽기 | 항목을 고칠 수 있는 사람 |
 | `GET` | `/api/ai/alter/conversations` | Alter 대화 목록 | `isLoggedIn` |
 | `POST` | `/api/ai/alter/conversations` | Alter 대화 생성 | `isLoggedIn` |
-| `POST` | `/api/ai/alter/conversations/bulk-delete` | 대화 일괄 삭제(소프트) | `isLoggedIn` (본인) |
+| `POST` | `/api/ai/alter/conversations/bulk-delete` | 대화 일괄 삭제(30일 뒤 완전 삭제) | `isLoggedIn` (본인) |
 | `GET` | `/api/ai/alter/conversations/:id/messages` | 대화 메시지 목록 | `isLoggedIn` (본인) |
 | `PATCH` | `/api/ai/alter/conversations/:id` | 대화 제목 변경 | `isLoggedIn` (본인) |
-| `DELETE` | `/api/ai/alter/conversations/:id` | 대화 삭제(소프트) | `isLoggedIn` (본인) |
+| `DELETE` | `/api/ai/alter/conversations/:id` | 대화 삭제(30일 뒤 완전 삭제) | `isLoggedIn` (본인) |
 | `POST` | `/api/ai/alter/attachment` | 첨부 업로드(텍스트 추출/이미지 키) | `isLoggedIn` (+ 학기 AI 접근) |
 | `POST` | `/api/ai/alter/refine-prompt` | 보낼 요청문만 다듬기(대화 미저장·스킬 미실행) | `isLoggedIn` (+ 학기 AI 접근) |
 | `POST` | `/api/ai/alter` | Alter 통합 턴(Skill 라우팅) | `isLoggedIn` (+ 학기 AI 접근) |
@@ -316,13 +316,15 @@ POST /api/ai/alter/conversations
 ```
 GET    /api/ai/alter/conversations/:id/messages?limit=
 PATCH  /api/ai/alter/conversations/:id   // body: { "title": "…" }
-DELETE /api/ai/alter/conversations/:id   // 소프트 삭제 → { "ok": true }
+DELETE /api/ai/alter/conversations/:id   // → { "ok": true }
 POST   /api/ai/alter/conversations/bulk-delete
   // body: { "ids": ["…"] }
   // → { "deleted": ["…"], "skipped": [{ "id": "…", "reason": "working"|"not_found" }] }
 ```
 
 진행 중인(`status=working`) 대화는 단건·일괄 모두 삭제되지 않습니다.
+
+삭제한 대화는 목록에서 바로 사라지고, 30일 뒤 메시지·첨부 파일·확인 카드와 함께 완전히 지워집니다(`purgeAt`, 하루 한 번 정리). `purgeAt`이 생기기 전에 삭제한 대화는 이 정리에 들지 않습니다.
 
 메시지 목록의 `role: "user"` 행에는 `setup`(설정 카드로 시작한 요청이면 정리된 설정 요약, 아니면 `null`)이 붙습니다. 이 필드가 생기기 전에 저장된 메시지에는 필드가 없을 수 있습니다. `assistant` 행에는 저장하지 않습니다.
 

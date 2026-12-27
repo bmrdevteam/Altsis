@@ -27,7 +27,7 @@ export const shadowReason = (error, diff) => {
   return "SAME";
 };
 
-/** 감사 로그 maskedQuery 자리에 넣을 요약. 사용자 말 대신 두 결과와 지연만 적는다. */
+/** 감사 로그 compare 칸에 넣을 요약. 두 결과의 이름과 지연·토큰 수만 적는다. */
 export const shadowSummary = ({ diff, ms, tokens }) =>
   [
     diff?.compared ? `rules=${diff.ruleSkill} model=${diff.modelSkill}` : "",
@@ -92,7 +92,7 @@ export const runShadowRoute = async ({ prepared, chip = null, customSkill = null
     kind: "route",
     decision: "shadow",
     reasonCode: shadowReason(out.error, diff),
-    query: shadowSummary({ diff, ms: out.ms, tokens }),
+    compare: shadowSummary({ diff, ms: out.ms, tokens }),
     costEstimate: tokens,
   });
   if (out.usage && ctx.user?._id) {

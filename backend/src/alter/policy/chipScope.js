@@ -71,7 +71,6 @@ export const lockedChipRefusal = async ({
     kind: blocked === "web_search" ? "read" : "draft",
     decision: "deny",
     reasonCode: "CHIP_SCOPE",
-    query: text,
   });
   return { text: sentence, reasonCode: "CHIP_SCOPE", blocked, handoff: true, offerSkill: route.skill || null }; // 막힌 말로 끝내지 않고 넘김 카드를 붙인다
 };

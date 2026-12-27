@@ -25,8 +25,6 @@ describe("audit retention", () => {
     });
     expect(row.prompt).toBeUndefined();
     expect(row.modelResponse).toBeUndefined();
-    expect(row.maskedQuery).toContain("[연락처]");
-    expect(row.maskedQuery).not.toContain("010-");
     expect(projectAudit(row, "admin").costEstimate).toBeUndefined();
     expect(projectAudit(row, "admin").skillId).toBe("web_search");
     // 관리자도 읽기·쓰기 종류와 작업 묶음, 저장 확인 결과는 본다(#879 Q3).
@@ -37,6 +35,26 @@ describe("audit retention", () => {
     expect(AUDIT_VIEW.owner.scope).toBe("all-academies");
     expect(AUDIT_VIEW.admin.scope).toBe("own-academy");
     expect(AUDIT_VIEW.manager.scope).toBe("none");
+  });
+
+  test("질문 글은 어느 칸으로 넘어와도 남지 않는다. 가린 글과 앞부분도 마찬가지다", () => {
+    const text = "가학생 세특 써 줘";
+    for (const decision of ["execute", "propose", "deny", "cannot", "shadow"]) {
+      const row = toAuditRecord({ academyId: "academy-a", skillId: "agent", decision, query: text, maskedQuery: text, compare: text });
+      expect(JSON.stringify(row)).not.toContain("가학생");
+    }
+    // 이 칸이 있던 때의 기록은 DB에 남아 있어도 소유자에게도 내보내지 않는다.
+    const old = { decision: "execute", skillId: "agent", maskedQuery: text };
+    expect(JSON.stringify([projectAudit(old, "owner"), projectAudit(old, "admin")])).not.toContain("가학생");
+  });
+
+  test("라우터 비교는 이름과 수만 남기고, 옛 칸에 적힌 비교도 읽는다", () => {
+    const compare = "rules=agent model=form-draft missing=calendar,board ms=812 tokens=100";
+    const row = toAuditRecord({ academyId: "academy-a", decision: "shadow", compare: `${compare} note=가학생` });
+    expect(row.compare).toBe(compare);
+    expect(projectAudit(row, "admin").compare).toBe(compare);
+    expect(projectAudit({ decision: "shadow", maskedQuery: compare }, "owner").compare).toBe(compare);
+    expect(toAuditRecord({ academyId: "academy-a", decision: "execute", compare }).compare).toBeUndefined();
   });
 
   test("a log view is not counted as a skill call", () => {
@@ -76,7 +94,6 @@ describe("audit retention", () => {
     expect(maskClientIp("<script>")).toBe("");
     const record = toAuditRecord({ skillId: "mcp:get_my_todos", tokenId: "t1", clientIp: "203.0.113.57", query: '{"name":"가학생 010-1234-5678"}' });
     expect(record).toMatchObject({ tokenId: "t1", clientIp: "203.0.113.0" });
-    expect(record.maskedQuery).not.toContain("010-1234-5678");
     expect(Object.keys(projectAudit(record, "owner"))).toEqual(expect.arrayContaining(["tokenId", "clientIp"]));
     expect(Object.keys(projectAudit(record, "admin"))).not.toContain("tokenId");
   });
