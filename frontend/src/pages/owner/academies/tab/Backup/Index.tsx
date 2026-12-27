@@ -44,6 +44,7 @@ import { DriveBackupDetail, DriveBackupStatus } from "components/driveBackup/Dri
 import { useDriveBackupJob } from "components/driveBackup/useDriveBackup";
 import { reasonText } from "components/drive/driveView";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { BACKUP_MODELS } from "utils/backupModels";
 
 type Props = {};
 
@@ -284,15 +285,7 @@ const Backup = (props: Props) => {
                 // control
                 type="object-array"
                 data={[
-                  { title: "schools", description: i18n.t("owner:backup.model.schools") },
-                  { title: "users", description: i18n.t("owner:backup.model.users") },
-                  { title: "archives", description: i18n.t("owner:backup.model.archives") },
-                  { title: "seasons", description: i18n.t("owner:backup.model.seasons") },
-                  { title: "registrations", description: i18n.t("owner:backup.model.registrations") },
-                  { title: "syllabuses", description: i18n.t("owner:backup.model.syllabuses") },
-                  { title: "enrollments", description: i18n.t("owner:backup.model.enrollments") },
-                  { title: "forms", description: i18n.t("owner:backup.model.forms") },
-                  { title: "notifications", description: i18n.t("owner:backup.model.notifications") },
+                  ...BACKUP_MODELS.map((title) => ({ title, description: i18n.t(`owner:backup.model.${title}`) })),
                   { title: "drive", description: i18n.t("common:driveBackup.title") },
                 ]}
                 control
@@ -384,17 +377,7 @@ const Backup = (props: Props) => {
                 label={i18n.t("owner:backup.pickModel")}
                 required
                 setValue={(e: string) => (modelSelectRef.current = [e])}
-                options={[
-                  { text: i18n.t("owner:backup.option.schools"), value: "schools" },
-                  { text: i18n.t("owner:backup.option.users"), value: "users" },
-                  { text: i18n.t("owner:backup.option.archives"), value: "archives" },
-                  { text: i18n.t("owner:backup.option.seasons"), value: "seasons" },
-                  { text: i18n.t("owner:backup.option.registrations"), value: "registrations" },
-                  { text: i18n.t("owner:backup.option.syllabuses"), value: "syllabuses" },
-                  { text: i18n.t("owner:backup.option.enrollments"), value: "enrollments" },
-                  { text: i18n.t("owner:backup.option.forms"), value: "forms" },
-                  { text: i18n.t("owner:backup.option.notifications"), value: "notifications" },
-                ]}
+                options={BACKUP_MODELS.map((value) => ({ text: i18n.t(`owner:backup.option.${value}`), value }))}
                 defaultSelectedIndex={0}
               />
               <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
