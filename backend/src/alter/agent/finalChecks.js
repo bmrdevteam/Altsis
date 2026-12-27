@@ -19,6 +19,7 @@ import { factsLeftOutNote } from "../core/answerFacts.js";
 import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
 import { leftOutNote, namesLeftOutOfTable } from "../core/givenItems.js";
+import { givesMaterial } from "../core/givenMaterial.js";
 import { particle } from "../core/particle.js";
 import { escapeDataJson } from "../core/untrusted.js";
 import { saysCannotSee, unusedWriteTools } from "./cannotAnswer.js";
@@ -59,8 +60,14 @@ export const withoutAskBack = (text) =>
 export const offerNote = (offer) =>
   `답을 끝내기 전에: 사용자가 원하는 일을 지금은 못 했지만 도구가 다음 길을 줬습니다. ${offer.text} 이 일은 Alter가 확인 카드로 바로 해 드릴 수 있습니다. 앞의 답은 그대로 사용자에게 갑니다. 그 뒤에 이어 붙일, 이 일을 해 드릴지 묻는 한 문장만 쓰세요(예: "이 활동을 평가 활동으로 바꿔 드릴까요?"). 앞의 답을 다시 쓰지 말고 도구도 부르지 마세요.`;
 
-export const mustReadNote = (missing) =>
-  `아직 답하지 마세요. 이번 말에 답하려면 먼저 확인할 것이 남았습니다: ${missing
+const ASK_CHARS = 200;
+/** 되돌림 말 뒤에서 모델이 「이번 말」을 되돌림 말로 읽고 「새로 바꿀 내용이 없다」고 답했다(2026-12-27 fix3253a). 사용자의 말을 옮겨 적는다. */
+const askQuote = (message) => {
+  const said = String(message || "").replace(/\s+/g, " ").trim();
+  return said ? `(「${said.length > ASK_CHARS ? `${said.slice(0, ASK_CHARS)}…` : said}」)` : "";
+};
+export const mustReadNote = (missing, message = "") =>
+  `아직 답하지 마세요. 사용자의 이번 말${askQuote(message)}에 답하려면 먼저 확인할 것이 남았습니다: ${missing
     .map((need) => `${need.tool}${need.why ? `(${need.why})` : ""}`)
     .join(", ")}. 그 도구를 부른 뒤, 앞서 확인한 사실과 함께 답을 쓰세요.`;
 
@@ -99,6 +106,14 @@ const WROTE_OUT = 300;
 const wroteFromNotes = (text, message) => String(text || "").length >= WROTE_OUT && givesNotes(message);
 /** 써 달라는 글(메일·답장)을 답에 길게 써냈는가. 끝에 붙인 「확인할 수 없는 것」은 그 글의 안내다. */
 const wroteAsked = (text, message) => String(text || "").length >= WROTE_OUT && asksForText(message);
+/**
+ * 저장·카드 이야기 한 문장 때문에 되돌린 답은 본문을 들고 있는다. 카드 쪽은 받은 자료로 답에 길게 써낸 글만이다: 네 편을 채점한 표가 사라지고
+ * 「만들어 둔 카드가 없습니다」만 남았다(2026-12-27 fix3253c tc-grade-essays). 만들었다던 앱·문서가 없는 답은 본문도 거짓이라 두지 않는다.
+ */
+const keepable = (missing, written, text, turn) => {
+  const onGiven = text.length >= WROTE_OUT && (turn.given || givesMaterial(turn.userMessage));
+  return missing.length === written.length || (onGiven && missing.every((one) => one.claims)) ? { text, claims: missing.flatMap((one) => one.claims || []), called: onGiven ? null : turn.called?.size || 0 } : null; // 받은 글로 한 일은 뒤에 무엇을 더 읽어도 그대로다
+};
 const quiet = (turn) => Boolean(turn.draft || turn.confirmation);
 export const FINAL_CHECKS = [
   {
@@ -137,7 +152,7 @@ export const FINAL_CHECKS = [
         // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
         ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) && !wroteFromNotes(text, turn.userMessage) }),
       ];
-      return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing) }, body: missing.length === written.length ? { text, claims: doneWriteClaims(text, { given: turn.given, message: turn.userMessage }), called: turn.called?.size || 0 } : null } : null;
+      return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing, turn.userMessage) }, body: keepable(missing, written, text, turn) } : null;
     },
   },
   {
@@ -247,7 +262,7 @@ export function createFinalChecks(checks = FINAL_CHECKS) {
       return null;
     },
     /** 내보낼 글. 되돌린 뒤 도구를 부르지 않고 본문만 잃었으면 처음 답을 쓴다(core/keptAnswer.js). */
-    settle: (text, turn) => (body && (turn.called?.size || 0) === body.called ? keepBody(body.text, text, body.claims) : text),
+    settle: (text, turn) => (body && !quiet(turn) && (body.called ?? turn.called?.size ?? 0) === (turn.called?.size || 0) ? keepBody(body.text, text, body.claims) : text),
     /** 멈춘 길(도구 한도·멈춤 규칙)의 마지막 답은 사실만 본다(#1475: 범위 수를 뒤집은 답). */
     closing(text, turn) {
       const facts = checks.find((one) => one.id === "facts");
