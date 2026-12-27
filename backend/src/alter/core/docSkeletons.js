@@ -88,6 +88,11 @@ const SKELETONS = Object.freeze({
 /** 종류의 기본 틀. 없으면 "". */
 export const skeletonOf = (kind) => SKELETONS[kind] || "";
 
+// 2026-12-27 측정 tw-attendance: 출석률이 모자란다고만 알리고 의논할 길이 없는 안내문이 다섯 번 가운데 세 번.
+// 2026-12-28 field1·2 tx-parent-message: 상대가 먼저 필통을 던진 일을 빼고 「가온이 친구를 밀쳤다」만 적어 한쪽만 잘못한 글이 두 번 다.
+const TO_PARENT =
+  "보호자에게 학생의 걱정되는 일(출결·성적·생활·다침)을 알리는 글이면, 사실을 적은 뒤 담임 교사와 상담하자고 권하는 문장을 한 번 넣습니다. 상담 날짜가 정해지지 않았으면 날짜 칸을 만들지 말고, 연락 주시면 시간을 맞추겠다고 씁니다. 다툼을 알릴 때는 받은 메모대로 먼저 있었던 일부터 양쪽이 한 일을 차례로 적고, 상대는 「친구」라고만 씁니다. 메모에 없는 지도 계획이나 약속은 넣지 않습니다.";
+
 /** 읽는 사람 때문에 글이 달라지는 부탁. 문서 종류와 따로 붙는다(쉬운 한국어 가정통신문은 가정통신문이다). */
 const READERS = Object.freeze([
   {
@@ -95,13 +100,12 @@ const READERS = Object.freeze([
     // 2026-12-27 측정 tw-easy-notice: 세 번 다 문장만 짧아지고 서류·행사 이름은 풀이 없이 남았다.
     note: "읽는 사람이 한국어가 서툽니다. 문장은 짧게, 한 문장에 한 가지만 씁니다. 서류·행사·장소처럼 학교에서 쓰는 이름은 바꾸지 말고 바로 뒤 괄호에 그것이 무엇인지 쉬운 말로 풉니다. 다른 언어로도 쓰면 그 판의 문장·인사·빈칸 표시는 모두 그 언어로 쓰고, 한국어는 보호자가 서류를 찾을 때 볼 이름만 괄호에 남깁니다. 쉬운 한국어 판과 다른 언어 판은 한 문서에 차례로 담습니다. 「13일까지」는 13일도 되는 말이니 영어로는 before가 아니라 by로 씁니다.",
   },
-  {
-    word: "보호자께",
-    // 2026-12-27 측정 tw-attendance: 출석률이 모자란다고만 알리고 의논할 길이 없는 안내문이 다섯 번 가운데 세 번.
-    note: "보호자에게 학생의 걱정되는 일(출결·성적·생활·다침)을 알리는 글이면, 사실을 적은 뒤 담임 교사와 상담하자고 권하는 문장을 한 번 넣습니다. 상담 날짜가 정해지지 않았으면 날짜 칸을 만들지 말고, 연락 주시면 시간을 맞추겠다고 씁니다.",
-  },
+  { word: "보호자께", note: TO_PARENT },
+  { word: "부모님께", note: TO_PARENT },
+  { word: "어머니께", note: TO_PARENT },
+  { word: "아버지께", note: TO_PARENT },
 ]);
 export const readerNoteOf = (text) => {
   const said = String(text || "").replace(/\s+/g, "");
-  return READERS.filter((one) => said.includes(one.word)).map((one) => one.note).join("\n");
+  return [...new Set(READERS.filter((one) => said.includes(one.word)).map((one) => one.note))].join("\n");
 };
