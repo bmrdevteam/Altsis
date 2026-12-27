@@ -124,6 +124,8 @@ export const FAMILIES = {
   "skill-response": "스킬 응답(기안·신청서)",
   "skill-document": "스킬 문서",
   "skill-site": "스킬 홈페이지",
+  "skill-deck": "스킬 발표",
+  "skill-sheet": "스킬 시트",
   "skill-activity": "스킬 활동",
   "skill-syllabus": "스킬 학습계획서",
   "skill-form": "스킬 양식",
