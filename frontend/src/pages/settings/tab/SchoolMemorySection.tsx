@@ -4,6 +4,7 @@
  */
 import i18n from "i18n";
 import { useEffect, useState } from "react";
+import useDraftSwitch from "hooks/useDraftSwitch";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import style from "style/pages/settings/settings.module.scss";
 import { memoryExpiryLabel } from "./memorySettingsModel";
@@ -25,6 +26,14 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const draft = useDraftSwitch(content); // 쓰던 글을 묻지 않고 버리지 않는다(#2650)
+  /** 쓰는 칸을 이 값으로 연다. id가 없으면 새로 쓰기. */
+  const open = (id: string | null, text: string) => {
+    setEditing(id);
+    setContent(text);
+    draft.settle(text);
+  };
 
   const load = async () => {
     if (!schoolId) return;
@@ -50,13 +59,12 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
 
   if (!schoolId || (!canWrite && rows.length === 0 && !error)) return null;
 
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action: () => Promise<unknown>, closes = true) => {
     setBusy(true);
     setError("");
     try {
       await action();
-      setEditing(null);
-      setContent("");
+      if (closes) open(null, "");
       await load();
     } catch (err: any) {
       setError(err?.message || i18n.t("settings:schoolMemory.failed"));
@@ -70,7 +78,7 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
 
   const remove = (row: TSchoolMemory) => {
     if (!window.confirm(i18n.t("settings:schoolMemory.confirmErase"))) return;
-    void run(() => deleteSchoolMemory(schoolId, row._id));
+    void run(() => deleteSchoolMemory(schoolId, row._id), editing === row._id);
   };
 
   return (
@@ -111,7 +119,7 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
               {i18n.t("settings:act.save")}
             </button>
             {editing ? (
-              <button type="button" onClick={() => (setEditing(null), setContent(""))}>
+              <button type="button" onClick={() => open(null, "")}>
                 {i18n.t("settings:act.cancel")}
               </button>
             ) : null}
@@ -130,7 +138,7 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
               <div className={style.routine_actions}>
                 <button
                   type="button"
-                  onClick={() => (setEditing(row._id), setContent(row.content))}
+                  onClick={() => draft.canReplace() && open(row._id, row.content)}
                   disabled={busy}
                   aria-label={i18n.t("settings:act.fixAria", { name: row.content })}
                 >

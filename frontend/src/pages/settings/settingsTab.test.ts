@@ -60,3 +60,10 @@ describe("언어 칸은 학원 스위치가 켜져 있을 때만", () => {
     }
   });
 });
+
+test("학부모에게는 Alter 칸이 메뉴에 없고 주소로도 열리지 않는다", () => {
+  for (const isParent of [true, false]) {
+    expect(isSettingsMenuVisible("alter", { languageEnabled: false, isParent })).toBe(!isParent);
+    expect(resolveSettingsTab("memory", { languageEnabled: false, isParent })).toBe(isParent ? "user" : "memory");
+  }
+});
