@@ -20,7 +20,7 @@ import { askLineFor, reviewDraft } from "../reviewDraft.js";
 import { fixStrayScript } from "../strayScript.js";
 import { turnLanguage } from "../turnLanguage.js";
 import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer, withoutDocMark } from "../inlineDraft.js";
-import { heardText } from "../historyText.js";
+import { heardText, saidText } from "../historyText.js";
 import { dropDraftEcho, polishAnswer, polishDraft, userAsSubject } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
@@ -158,7 +158,7 @@ export const POST_STEPS = [
     needsModel: false,
     applies: (state) => Boolean(state.result.draft),
     run: (state, env) => {
-      state.result.draft = mapDocs(state.result.draft, (draft) => polishDraft(draft, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, request: env.input?.message }));
+      state.result.draft = mapDocs(state.result.draft, (draft) => polishDraft(draft, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, request: env.input?.message, heard: saidText(env.input?.history) }));
       return state;
     },
   },

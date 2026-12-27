@@ -8,6 +8,7 @@
 
 import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
 import {
+  DAY_WORDS,
   anchorRelativeDates,
   fixRelativeDateMismatch,
   groundWeekdays,
@@ -69,12 +70,16 @@ export const plainWords = (text, labels = new Map()) => {
 // 요일을 먼저 맞추고 붙인 뒤 상대 날짜를 푼다(풀어 붙인 날짜는 요일이 맞으므로 다시 건드리지 않는다).
 // relative=false면 적힌 날짜의 요일만 맞추고 상대 날짜 말은 그대로 둔다.
 // 상대 날짜 말에 붙여 쓴 다른 날짜("다음 주 월요일인 12월 21일")를 먼저 맞춘다. 모델이 셈을 틀린 자리다.
-const groundDates = (text, now, dayWords, relative = true, zone = undefined, said = "") => {
+// forDoc은 나중에 읽히는 문서라는 뜻이다. 사용자가 「오늘·내일」 같은 말을 하지 않았는데 문서에 나온 「오늘」은
+// 읽는 사람의 날(수업 날·앱을 연 날)이라, 문서를 쓴 날짜를 붙이면 틀린다(학생 안내 문구 「오늘(12월 27일) 토론의 목표」).
+const SAYS_DAY = new RegExp(`${Object.keys(DAY_WORDS).join("|")}|\\b(?:today|tomorrow|yesterday)\\b`, "i");
+const groundDates = (text, now, forDoc, relative = true, zone = undefined, said = "") => {
   const grounded = groundWeekdays(fixRelativeDateMismatch(text, now, zone).text, { now, zone, insertMissing: true, said }).text;
   if (!relative) return grounded;
+  const dayWords = forDoc && SAYS_DAY.test(said);
   const ko = anchorRelativeDates(grounded, { now, zone, dayWords }).text;
   // 영어 상대 날짜는 나중에 읽히는 문서에서만 붙인다(대화 답은 지금 읽는다).
-  return dayWords ? anchorEnglishRelativeDates(ko, { now, zone, dayWords }).text : ko;
+  return forDoc ? anchorEnglishRelativeDates(ko, { now, zone, dayWords }).text : ko;
 };
 
 /**
@@ -140,17 +145,17 @@ export const dropDraftEcho = (answer, draftText) => {
 const BLANK_RUN = /\n(?:[ \t]*\n){3,}/g;
 
 /**
- * 문서·활동 초안: 나중에 읽히므로 "내일·모레"에도 날짜를 붙인다.
+ * 문서·활동 초안: 나중에 읽히므로 사용자가 말한 "내일·모레"에도 날짜를 붙인다.
  * 다만 활동과 수업 계획안·활동지·양식처럼 여러 번 쓰는 자료의 "오늘"은 쓰이는 날이라 그대로 둔다.
  * 그 밖의 문서에서 올해가 아닌 날짜에는 해를 붙인다(core/koDates.yearOnOtherYearDates).
  */
-export const polishDraft = (draft, { now = new Date(), zone = undefined, labels, request = "" } = {}) => {
+export const polishDraft = (draft, { now = new Date(), zone = undefined, labels, request = "", heard = "" } = {}) => {
   const field = proseField(draft);
   if (!field || typeof draft[field] !== "string") return draft;
   const reusable = draft.kind === "activity" || isReusableMaterial({ title: draft.title });
   // 사용자가 해 없이 준 날짜는 가까운 해다. 초안이 다른 해로 적었으면 요일 맞추기 앞에서 고친다.
   const given = restateGivenYears(plainWords(draft[field], labels), request, now, zone).text;
-  const grounded = groundDates(given, now, true, !reusable, zone, request);
+  const grounded = groundDates(given, now, true, !reusable, zone, `${request}\n${heard}`);
   // 한 번 쓰고 나중에 읽히는 문서는 해가 바뀌는 날짜에 해를 적는다(여러 번 쓰는 자료·활동은 그대로).
   // 기록(회의록)은 올해 날짜에도 해를 적고 날짜 꼴을 하나로 맞춘다.
   const text = reusable
