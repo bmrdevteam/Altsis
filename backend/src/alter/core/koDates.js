@@ -337,10 +337,9 @@ export const calendarLines = (now = new Date(), { laterMondays = 4, zone = undef
   const today = kstToday(now, zone);
   const monday = mondayOf(today);
   const week = (start) => Array.from({ length: 7 }, (_v, i) => shortDay(start + i * DAY_MS)).join(" ");
-  const later = Array.from({ length: laterMondays }, (_v, i) => {
-    const t = monday + (i + 2) * 7 * DAY_MS;
-    return `${new Date(t).getUTCMonth() + 1}/${new Date(t).getUTCDate()}`;
-  });
+  // 해가 바뀌면 밝힌다: 해 없는 「1/3(일)」을 올해 1월로 적었다(2026-12-27 of-week-plan-real 네 번 가운데 세 번).
+  const nextYear = new Date(monday + (laterMondays + 1) * 7 * DAY_MS).getUTCFullYear(), turns = nextYear > new Date(today).getUTCFullYear() ? `1월은 ${nextYear}년` : "";
+  const later = Array.from({ length: turns ? Math.min(2, laterMondays) : laterMondays }, (_v, i) => shortDay(monday + (i + 2) * 7 * DAY_MS).split("(")[0]); // 지시문 크기 한도 안에서 새해 줄을 넣으려고 먼 월요일을 뺀다
   // 일요일에는 캘린더 화면(일~토)이 오늘부터 토요일을 이번 주로 보여 준다. 「이번 주 일정」은 그 주로 본다(#901).
   // 「다음 주 월요일」 같은 요일 말은 그대로 월요일 시작 주로 읽는다(일요일의 「다음 주 월요일」은 내일).
   if (isSunday(today)) {
@@ -348,7 +347,7 @@ export const calendarLines = (now = new Date(), { laterMondays = 4, zone = undef
       `어제 ${shortDay(today - DAY_MS)}, 내일 ${shortDay(today + DAY_MS)}, 모레 ${shortDay(today + 2 * DAY_MS)}`,
       `이번 주(캘린더 일~토): ${week(today)}`,
       `다음 주 요일(월~일): ${week(monday + 7 * DAY_MS)}`,
-      later.length ? `그다음 월요일: ${later.join(", ")}` : "",
+      later.length ? `그다음 월요일: ${later.join(", ")}` : "", turns,
     ]
       .filter(Boolean)
       .join("\n");
@@ -357,7 +356,7 @@ export const calendarLines = (now = new Date(), { laterMondays = 4, zone = undef
     `어제 ${shortDay(today - DAY_MS)}, 내일 ${shortDay(today + DAY_MS)}, 모레 ${shortDay(today + 2 * DAY_MS)}`,
     `이번 주(일~토): ${week(monday - DAY_MS)}`, // 캘린더 주간 보기와 같은 일요일 시작(#901 12/15 재검증)
     `다음 주(일~토): ${week(monday + 6 * DAY_MS)}`,
-    later.length ? `그다음 월요일: ${later.join(", ")}` : "",
+    later.length ? `그다음 월요일: ${later.join(", ")}` : "", turns,
   ]
     .filter(Boolean)
     .join("\n");
