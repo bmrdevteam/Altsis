@@ -55,6 +55,21 @@ describe("답 끝 되돌림 목록", () => {
     expect(createFinalChecks().next("카드를 띄웠습니다.", turn({ confirmation: { id: "c" }, pendingRedo: { ...redo, besideDraft: true } }))).toBeNull();
   });
 
+  it("써 달라는 글을 길게 써낸 답은 끝의 「확인할 수 없음」으로 되돌리지 않는다(of-english-mail)", () => {
+    const byName = new Map([["search_school_data", { readOnly: true }], ["search_product_guide", { readOnly: true }]]);
+    const mail = `Dear Ms. Carter,\n\n${"We would like to plan two online sessions with your class. ".repeat(6)}\n\n`;
+    const next = (text, userMessage) => createFinalChecks().next(text, turn({ byName, userMessage }));
+    const ask = "Ms. Carter에게 영어 메일 써 줘";
+    expect(next(`${mail}상대 학교의 연락처는 확인할 수 없어 비워 두었습니다.`, ask)).toBeNull();
+    expect(next(`${mail}메일을 바로 보내는 기능은 없습니다.`, ask)).toBeNull();
+    // 글을 쓰지 않았거나, 첫 문장부터 못 한다고 했거나, 글을 부탁한 말이 아니면 전처럼 되돌린다.
+    expect(next("상대 학교의 연락처는 확인할 수 없습니다.", ask)?.id).toBe("read");
+    expect(next(`그 학교는 확인할 수 없습니다.\n\n${mail}`, ask)?.id).toBe("read");
+    expect(next(`${mail}그 학교는 확인할 수 없습니다.`, "Ms. Carter가 누구야?")?.id).toBe("read");
+    // 학교 자료를 찾아본 것처럼 말하면 글이 있어도 되돌린다(#1189).
+    expect(next(`${mail}학교 자료에서 찾지 못했습니다.`, ask)?.id).toBe("read");
+  });
+
   it("제안은 카드로 낼 수 있으면 도구를 부르게 하고, 아니면 한 문장을 잇게 한다", () => {
     const card = createFinalChecks().next("못 했어요.", turn({ pendingOffer: { text: "x", tool: "set_grading", card: true }, byName: new Map([["set_grading", {}]]) }));
     expect(card).toMatchObject({ id: "offer", tag: "_offer" });

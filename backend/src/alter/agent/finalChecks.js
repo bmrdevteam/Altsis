@@ -23,7 +23,7 @@ import { particle } from "../core/particle.js";
 import { escapeDataJson } from "../core/untrusted.js";
 import { saysCannotSee, unusedWriteTools } from "./cannotAnswer.js";
 import { asksToWrite } from "../routing/rules/intent.js";
-import { givesInline, givesNotes } from "../routing/rules/givenNotes.js";
+import { asksForText, givesInline, givesNotes } from "../routing/rules/givenNotes.js";
 
 /**
  * 도구가 "고쳐서 다시 부르라"고 돌려보냈는데(redo) 모델이 다시 부르지 않고 답을 끝내면 한 번 되돌린다.
@@ -97,6 +97,8 @@ export const joinOffer = (base, reply) => {
  */
 const WROTE_OUT = 300;
 const wroteFromNotes = (text, message) => String(text || "").length >= WROTE_OUT && givesNotes(message);
+/** 써 달라는 글(메일·답장)을 답에 길게 써냈는가. 끝에 붙인 「확인할 수 없는 것」은 그 글의 안내다. */
+const wroteAsked = (text, message) => String(text || "").length >= WROTE_OUT && asksForText(message);
 const quiet = (turn) => Boolean(turn.draft || turn.confirmation);
 export const FINAL_CHECKS = [
   {
@@ -128,7 +130,7 @@ export const FINAL_CHECKS = [
         ...cutOffCall({ finish: turn.finish }),
         ...unbackedCard({ text, byName: turn.byName, called: turn.called, firstTurn: turn.firstTurn, prior: turn.priorDoc }),
         ...turn.unread(),
-        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given }),
+        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given, wrote: wroteAsked(text, turn.userMessage) }),
         ...written,
         // 앞 문서를 고치라는 턴에 문서를 다시 쓰지 않고 고쳤다고 한 답(#2979).
         ...(written.length ? [] : unwrittenEdit({ text, message: turn.userMessage, prior: turn.priorDoc, called: turn.called, byName: turn.byName })),

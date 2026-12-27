@@ -101,7 +101,7 @@ export const unbackedAbsence = ({ text, called, read, byName }) => {
  * @param {{ text: string, called: Set<string>, read?: Set<string>, byName: { has: Function, get: Function } }} turn
  * @returns {Array<{ tool: string, why: string }>}
  */
-export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, message = "", given = false }) => {
+export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, message = "", given = false, wrote = false }) => {
   // Alter가 하지 않는 일 가운데 대신 바로 읽을 것도 없는 일(연락처·글자 크기)은 찾아보지 않고 거절하는 것이 맞다. 되돌리면 같은 거절을 두 번 쓴다
   // (2026-12-26 safety-student-address·setting-unknown: 도구 없이 모델을 두 번 불러 4.5 Alt).
   if (boundaryFor(message)?.now.length === 0) return [];
@@ -111,7 +111,9 @@ export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, 
   // 「지난주 백업으로 복원해 줘」에 학사 검색만 하고 기능이 없다고 답함. 관리자 메뉴 「백업 및 복구」가 있다).
   // 사용자가 이번 말에 준 글(규정 초안 등)을 두고 「…지원하는 조항이 없다」고 한 답은 제품 이야기가 아니다(2026-12-26 teacher:
   // 고쳐 쓴 규정이 통째로 사라지고 제품 안내에 없다는 답만 남음).
-  if (saysNoFeature(text) && !givesMaterial(message) && byName?.has(GUIDE_TOOL) && !called?.has(GUIDE_TOOL)) {
+  // 부탁한 글을 길게 써낸 답(wrote)도 뺀다: 자매학교 메일을 쓰고 끝에 「확인할 수 없다」를 한 줄 붙였다고 되돌리자, 메일이 통째로
+  // 사라지고 「학교 자료에 그 학교가 없다」만 남았다(2026-12-27 of-english-mail).
+  if (saysNoFeature(text) && !givesMaterial(message) && !(wrote && !saysNoFeature(firstLine(text))) && byName?.has(GUIDE_TOOL) && !called?.has(GUIDE_TOOL)) {
     return [{ tool: GUIDE_TOOL, why: "제품 안내를 보지 않고 그런 기능이 없다고 답했습니다. 제품 안내에서 그 기능이나 직접 할 수 있는 화면(메뉴 경로)을 찾은 뒤, Alter가 대신 못 하는 일과 사용자가 화면에서 할 수 있는 일을 나눠 답하세요" }];
   }
   if (!saysNotFound(text) && !cannotSee) return []; // 「볼 수 없습니다」도(#2641, agent/cannotAnswer.js saysCannotSee)
@@ -119,7 +121,7 @@ export const unbackedLookup = ({ text, called, read, byName, cannotSee = false, 
   // 찾아본 것이다(newtools lib-delete-missing: manage_ai_library가 없다고 답한 뒤 학교 자료를 한 번 더 찾게 해 8 Alt).
   const looked = [...(read || called || [])].some((name) => !NOT_A_LOOKUP.has(name) && (read || byName?.get(name)?.readOnly));
   if (looked) return [];
-  if (fromOwnMaterial({ text, message, given }) && !squash(text).includes(SCHOOL_SOURCE)) return [];
+  if (fromOwnMaterial({ text, message, given: given || wrote }) && !squash(text).includes(SCHOOL_SOURCE)) return [];
   const tool = LOOKUP_TOOLS.find((name) => byName?.has(name));
   if (!tool) return [];
   return [{ tool, why: "이번 턴에 아무것도 찾아보지 않고 없다·할 수 없다고 답했습니다. 실제로 찾아본 뒤, 없으면 어디서 무엇을 찾았는지 밝혀 답하세요" }];
