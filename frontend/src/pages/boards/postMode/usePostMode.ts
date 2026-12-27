@@ -159,8 +159,8 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     load,
     pack,
     show,
-    /** 지금 모드에 저장하지 않은 원본이 있는가 */
-    hasUnsavedSource: () => !!source && unsaved.current.has(source),
+    /** 저장하지 않은 원본이 있는 지금 모드. 없으면 null */
+    unsavedMode: () => (source && unsaved.current.has(source) ? source : null),
     /** 어느 모드에든 저장하지 않은 원본이 있는가. 시트를 쓰다 빈 문서로 바꿔 둔 것도 센다. */
     hasUnsaved: () => Array.from(unsaved.current).some(isSourceMode),
     /** 원본을 다른 모드로 옮길 글로. 빈 원본이면 빈 글, 읽지 못하는 파일이면 null */

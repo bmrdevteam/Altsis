@@ -6,6 +6,13 @@ import useEditorAnswers, { editorAnswerOf, TEditorAnswers } from "./useEditorAns
 
 const mockUpload = jest.fn();
 const mockRead = jest.fn();
+const mockDrafts = new Map<string, any>();
+// jsdom에는 IndexedDB가 없다
+jest.mock("utils/deviceDrafts", () => ({
+  readDraft: async (_user: string, place: string) => mockDrafts.get(place),
+  storeDraft: async (_user: string, place: string, draft: any) => void mockDrafts.set(place, { ...draft, savedAt: Date.now() }),
+  dropDraft: async (_user: string, place: string) => void mockDrafts.delete(place),
+}));
 jest.mock("hooks/useAPIv2", () => ({ __esModule: true, default: () => ({ FileAPI: { CUploadFileForm: mockUpload } }), ALERT_ERROR: jest.fn() }));
 jest.mock("hooks/useSourceFileAPI", () => {
   const api = { RFormFile: (key: string) => mockRead(key) };
@@ -45,7 +52,8 @@ jest.mock("components/sheetBook/SheetEditor", () => {
 });
 jest.mock("components/sheetBook/bookFile", () => ({
   ...jest.requireActual("components/sheetBook/bookFile"),
-  bookToFile: async (_book: unknown, name: string) => new File(["x"], name),
+  bookToFile: async (_book: unknown, name: string) => Object.assign(new File(["x"], name), { arrayBuffer: async () => new ArrayBuffer(1) }),
+  bookFromBytes: async () => jest.requireActual("components/sheetBook/book").bookOfTables([{ name: "답", rows: [["임시로 둔 값"]] }], "시트1"),
 }));
 
 const field = (editor: string, extra = {}) => ({ _id: "f1", label: "보고서", type: "file", validation: { editor }, ...extra } as TAltFormField);
@@ -68,6 +76,7 @@ const Screen = ({ of, slot = "a", first = {} }: { of: TAltFormField; slot?: stri
         value={values.f1}
         answers={answers}
         onEdit={onEdit}
+        keep={{ userId: "u1", place: `form:f-${slot}-f1` }}
         renderDocument={({ value, onChange, onUserEdit }) => (
           <textarea
             aria-label="글"
@@ -85,6 +94,7 @@ const Screen = ({ of, slot = "a", first = {} }: { of: TAltFormField; slot?: stri
 
 beforeEach(() => {
   onEdit.mockClear();
+  mockDrafts.clear();
   mockRead.mockReset();
   mockUpload.mockReset();
   let n = 0;
@@ -201,4 +211,101 @@ test("자유 칸은 네 모드를 고르고, 정해진 칸은 그 모드로 바�
   render(<Screen of={field("sheet")} />);
   expect(screen.queryByRole("tab")).toBeNull();
   expect(await screen.findByText("시트 고치기")).toBeInTheDocument();
+});
+
+describe("임시글", () => {
+  const PLACE = "form:f-a-f1";
+  const flushAll = () => act(async () => void (await new Promise((done) => setTimeout(done, 10))));
+
+  test("고친 시트는 화면이 사라져도 남고, 복원해 저장하면 그 답을 낸다", async () => {
+    const first = render(<Screen of={field("sheet")} />);
+    await flushAll();
+    fireEvent.click(screen.getByText("시트 고치기"));
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await flushAll();
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    expect(mockDrafts.get(PLACE)).toMatchObject({ mode: "sheet" });
+    first.unmount();
+
+    render(<Screen of={field("sheet")} />);
+    fireEvent.click(await screen.findByRole("button", { name: "복원" }));
+    await flushAll();
+    expect(screen.queryByRole("button", { name: "복원" })).toBeNull();
+    await act(() => save());
+    expect(data.f1[0]).toMatchObject({ editor: "sheet", text: expect.stringContaining("임시로 둔 값") });
+  });
+
+  test("자유 칸에 쓴 글도 화면을 떠날 때 남고, 복원하면 문서로 연다", async () => {
+    const first = render(<Screen of={field("free")} />);
+    await flushAll();
+    fireEvent.change(screen.getByLabelText("글"), { target: { value: "쓰던 글" } });
+    first.unmount();
+    await flushAll();
+    expect(mockDrafts.get(PLACE)).toMatchObject({ mode: "document" });
+
+    render(<Screen of={field("free")} />);
+    fireEvent.click(await screen.findByRole("button", { name: "복원" }));
+    await flushAll();
+    expect(screen.getByLabelText("글")).toHaveValue("쓰던 글");
+    expect(answers.hasEdits()).toBe(true);
+  });
+
+  test("저장했거나 버린 답은 화면을 떠나도 남기지 않는다", async () => {
+    const saved = render(<Screen of={field("free")} />);
+    await flushAll();
+    fireEvent.change(screen.getByLabelText("글"), { target: { value: "낸 글" } });
+    await act(() => save());
+    saved.unmount();
+    await flushAll();
+    expect(mockDrafts.size).toBe(0);
+
+    const dropped = render(<Screen of={field("free")} />);
+    await flushAll();
+    fireEvent.change(screen.getByLabelText("글"), { target: { value: "버릴 글" } });
+    answers.clear();
+    dropped.unmount();
+    await flushAll();
+    expect(mockDrafts.size).toBe(0);
+  });
+
+  test("칸이 가려졌다 다시 나오면 쓰던 것을 그대로 이어 쓰고 묻지 않는다", async () => {
+    const Toggle = () => {
+      const [shown, setShown] = useState(true);
+      const kept = useEditorAnswers("a", [field("free")]);
+      return (
+        <>
+          <button onClick={() => setShown(!shown)}>가리기</button>
+          {shown && (
+            <EditorAnswerField
+              field={field("free")}
+              value={undefined}
+              answers={kept}
+              onEdit={onEdit}
+              keep={{ userId: "u1", place: PLACE }}
+              renderDocument={({ value, onChange, onUserEdit }) => (
+                <textarea
+                  aria-label="글"
+                  value={value}
+                  onChange={(e) => {
+                    onUserEdit();
+                    onChange(e.target.value);
+                  }}
+                />
+              )}
+            />
+          )}
+        </>
+      );
+    };
+    render(<Toggle />);
+    await flushAll();
+    fireEvent.change(screen.getByLabelText("글"), { target: { value: "쓰던 글" } });
+    fireEvent.click(screen.getByText("가리기"));
+    await flushAll();
+    fireEvent.click(screen.getByText("가리기"));
+    await flushAll();
+    expect(screen.getByLabelText("글")).toHaveValue("쓰던 글");
+    expect(screen.queryByRole("button", { name: "복원" })).toBeNull();
+  });
 });

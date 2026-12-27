@@ -123,6 +123,7 @@ import {
   sortSubmittedRows,
 } from "./sheetRowDraft";
 import {
+  answerDraftPlace,
   clearSavedLocalDrafts,
   formResponseDraftStorageKey,
   hasLocalComposeDraft,
@@ -562,6 +563,8 @@ const AltFormRenderer = ({
     resetKey: writeSlot,
   });
   const editorAnswers = useEditorAnswers(writeSlot, form?.fields);
+  /** 저장이 끝나면 저장된 응답으로 칸을 다시 채운다. 그사이 쓴 것이 사라지지 않게 저장하는 동안 잠근다. */
+  const lock = isSubmitting || isSavingDraft ? { inert: "" } : {};
 
   const canShowSubmitted =
     form?.settings.showOwnResponse !== false && submittedRows.length > 0;
@@ -2615,6 +2618,7 @@ const AltFormRenderer = ({
                   field={field}
                   value={value}
                   answers={editorAnswers}
+                  keep={{ userId: currentUser?._id, place: answerDraftPlace(form!._id, myRow?._id, field._id) }}
                   onEdit={() => {
                     if (isComposeMode) setComposeDirty(true);
                     responseGuard.noteUserEdit();
@@ -3558,6 +3562,7 @@ const AltFormRenderer = ({
               onFocusCapture={() => setActiveQuestionId(field._id)}
             >
               <div
+                {...lock}
                 className={`${style.questionItem} ${
                   activeQuestionId === field._id
                     ? style.questionItemActive

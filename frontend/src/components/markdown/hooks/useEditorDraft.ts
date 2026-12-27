@@ -28,6 +28,17 @@ const readDraft = (key: string): DraftData | null => {
   }
 };
 
+/** 기한이 지난 임시글을 누구 것이든 치운다. 다시 열지 않는 글의 임시글이 이 기기에 계속 남지 않게 한다. */
+const sweepDrafts = () => {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith(DRAFT_PREFIX))
+      .forEach(readDraft);
+  } catch {
+    // 저장소를 쓸 수 없는 브라우저
+  }
+};
+
 const writeDraft = (key: string, data: DraftData) => {
   try {
     localStorage.setItem(key, JSON.stringify(data));
@@ -78,6 +89,7 @@ export function useEditorDraft(draftKey?: string) {
   // 드래프트 존재 여부 확인
   useEffect(() => {
     editedRef.current = false;
+    sweepDrafts();
     showPending();
   }, [showPending]);
 
@@ -123,19 +135,29 @@ export function useEditorDraft(draftKey?: string) {
     editedRef.current = true;
   }, []);
 
+  /** 고친 글이 있으면 지금 남긴다 */
+  const keepNow = useCallback(() => {
+    if (!editedRef.current || !getDataRef.current || !storageKey) return;
+    const data = getDataRef.current();
+    if (data.content?.trim()) saveDraft(data);
+  }, [storageKey, saveDraft]);
+
   // 자동 저장 시작 (getData 콜백 등록)
   const startAutoSave = useCallback(
     (getData: () => DraftData) => {
       getDataRef.current = getData;
       if (intervalRef.current) clearInterval(intervalRef.current);
-      intervalRef.current = setInterval(() => {
-        if (!editedRef.current || !getDataRef.current || !storageKey) return;
-        const data = getDataRef.current();
-        if (data.content?.trim()) saveDraft(data);
-      }, SAVE_INTERVAL);
+      intervalRef.current = setInterval(keepNow, SAVE_INTERVAL);
     },
-    [storageKey, saveDraft]
+    [keepNow]
   );
+
+  // 휴대폰은 가린 화면을 말없이 닫기도 하므로, 가릴 때 바로 남긴다
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && keepNow();
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [keepNow]);
 
   // 편집기 밖에서 저장하면 그 뒤로는 다시 고칠 때까지 임시글을 남기지 않는다
   useEffect(() => {
