@@ -41,6 +41,13 @@ const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", evide
 });
 
 /**
+ * 발표·시트·홈페이지. 초안 카드의 단추가 열린 것이나 새 글에 넣고 저장은 그 화면에서 하므로 확인 카드를 내지 않는다. 냈을 때는
+ * 누를 카드가 화면에 없는데 턴이 「카드 대기」가 되어, 맞는 답이 「카드를 누르면 시트가 저장됩니다」로 바뀌었고(2026-12-27 시험 서버)
+ * 같은 턴의 진짜 저장 카드를 덮거나 뒤의 쓰기 도구를 막았다.
+ */
+const sourceDraft = (partial) => draft({ confirmation: "none", ...partial });
+
+/**
  * UI draft skills that are not defineSkill entries.
  * form-draft's HTTP path still checks admin and manager only.
  * Owner is listed here so stage 2 can follow the confirmed allow table.
@@ -125,7 +132,7 @@ export const DISPATCH_SKILLS = [
     requiredRoles: FORM_ROLES,
     screens: ["form-editor"],
   }),
-  draft({
+  sourceDraft({
     id: "deck-draft",
     covers: "발표|슬라이드|피피티|ppt|프레젠테이션|쪽",
     title: "발표",
@@ -133,7 +140,7 @@ export const DISPATCH_SKILLS = [
     screens: ["deck"],
     applyOn: "deck",
   }),
-  draft({
+  sourceDraft({
     id: "sheet-draft",
     covers: "시트|엑셀|표|수식|합계|평균|정렬|셀",
     title: "시트",
@@ -141,7 +148,7 @@ export const DISPATCH_SKILLS = [
     screens: ["spreadsheet"],
     applyOn: "spreadsheet",
   }),
-  draft({
+  sourceDraft({
     id: "site-draft",
     covers: "홈페이지|누리집|웹\\s*사이트|페이지|메뉴|스타일|첫\\s*화면",
     title: "홈페이지",
