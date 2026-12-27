@@ -73,7 +73,7 @@ const chooseBoard = async (ctx, name) => {
   const picked = pickBoard(boards, name, ctx.pageContext?.boardId);
   if (picked.board) return { board: picked.board };
   const names = (picked.candidates || []).map((board) => `「${boardLabel(board)}」`).join(", ");
-  if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 내가 관리하는 보드가 없습니다. 관리하는 보드: ${names}.` };
+  if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 내가 관리하는 보드가 없습니다. 관리하는 보드: ${names}. 사용자가 그 이름의 보드를 「만들고」·「만들어」라고 했으면 고르게 하지 말고 action create로 지금 다시 부르세요(name과 말한 설명을 함께).` };
   return { error: `어느 보드인지 사용자에게 물으세요: ${names}.` };
 };
 
