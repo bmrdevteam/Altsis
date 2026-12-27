@@ -2637,7 +2637,7 @@ export const executeDocumentDraftSkill = async ({
   const taskRules =
     writeMode === "refine"
       ? `역할: 기존 문서를 요청대로 고친 완성본 마크다운을 만듭니다.
-- 요청이 가리키는 부분만 고치고 나머지 문장은 글자 그대로 두세요(예: 「둘째 문단만」이면 그 문단만). 요청이 전체 다듬기일 때만 문장·구성을 고치세요.
+- 요청이 가리키는 부분만 고치고 나머지 문장은 글자 그대로 두세요(예: 「둘째 문단만」이면 그 문단만). 요청이 전체 다듬기이거나 문서를 다른 주제로 바꾸는 것이면 문장·구성을 모두 고치세요.
 - 제목·소제목·목록·표·체크리스트로 구조를 바꾸는 것은 요청이 있을 때만 하세요(#2595). 문서 형태는 ${docTypeLabel}입니다.
 ${sharedRules}`
       : `역할: 요청·자료를 바탕으로 새 문서 마크다운 초안을 만듭니다.
@@ -2694,7 +2694,7 @@ ${currentContent || "(없음)"}
   let tokenUsage = null;
   try {
     const userContent = await buildMultimodalUserContent(prompt, attachments);
-    const generated = await runEvaluationGeneration({
+    const generated = await kept.write(runEvaluationGeneration, {
       provider, modelName, profile,
       apiKey: academy.aiApiKey,
       systemInstruction: `You are Alter, a school document drafting assistant. Output only <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> blocks with markdown the school's Tiptap editor can render. Interactive HTML/CSS/JS must be inside a \`\`\`html-app fenced block, never as raw HTML outside fences.${styledRule(kept.styling, writeMode) && STYLED_SYSTEM}`,
