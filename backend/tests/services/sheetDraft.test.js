@@ -106,6 +106,7 @@ test("명령을 한 번에 받아 초안으로 돌려준다", async () => {
   fakeProvider.reply(answer([LEFT, { op: "set", at: "F1", rows: [["남은 돈"]] }], { check: ["간식이 예산을 넘었습니다"] }));
   const out = await run();
   expect(fakeProvider.calls).toHaveLength(1);
+  expect(out.draft.fresh).toBeUndefined();
   expect(out).toMatchObject({ skill: "sheet-draft", draft: { kind: "sheet", place: "here", title: "동아리 예산", ops: [LEFT, { op: "set" }], checks: ["간식이 예산을 넘었습니다"], skipped: [], numbers: [] } });
 });
 
@@ -142,6 +143,7 @@ test("새 시트에 만들기로 하면 시트부터 연다", async () => {
   const out = await run({ sheetPlace: "new" });
   expect(out.draft.ops[0]).toEqual({ op: "sheet", name: "동아리 예산" });
   expect(out.text).toBe("「동아리 예산」 시트를 만들었습니다.");
+  expect(out.draft.fresh).toBe(true);
 });
 
 test("있던 시트를 고쳤으면 고쳤다고 답한다", async () => {
@@ -153,4 +155,10 @@ test("물음이면 글로만 답한다", async () => {
   fakeProvider.reply(answer([], { say: "간식이 4,000원 넘었습니다." }));
   const out = await run({}, "예산을 넘은 것이 있어?");
   expect(out).toMatchObject({ text: "간식이 4,000원 넘었습니다.", draft: null });
+});
+
+test("시트 화면이 열려 있지 않아도 새 시트를 만들고, 옮겨 넣을 수 있다고 알린다", async () => {
+  fakeProvider.reply(answer([{ op: "set", at: "A1", rows: [["항목"]] }]));
+  const out = await run({ sheetView: undefined });
+  expect(out.draft).toMatchObject({ kind: "sheet", place: "here", fresh: true });
 });

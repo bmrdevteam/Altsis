@@ -42,6 +42,7 @@ import type { TDocStart } from "./postMode/docStart";
 import PostModeTabs from "./postMode/PostModeTabs";
 import DocLookFrame, { DocLookButton, useDocLook } from "./postMode/DocLookFrame";
 import PostSourcePane from "./postMode/PostSourcePane";
+import useAskedMode from "./postMode/useAskedMode";
 import usePostMode from "./postMode/usePostMode";
 import { postTargetCheck, readPostPermission } from "./postPermission";
 
@@ -118,6 +119,7 @@ const PostCreate = ({
   );
   const modes = usePostMode(docStart ?? {}, () => editGuard.markContentEdited());
   const isSource = !!modes.source;
+  useAskedMode(!embedded && !postId, modes.show);
   const docLook = useDocLook(isSource ? "" : content);
 
   useRegisterAlterDocument({

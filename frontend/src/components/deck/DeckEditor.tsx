@@ -17,6 +17,8 @@ import style from "./deck.module.scss";
 export type TDeckEditorHandle = {
   read: () => Promise<TDeckFile>;
   text: () => string;
+  /** 여는 일이 끝났는가(열지 못한 것도 끝난 것이다) */
+  opened: () => boolean;
   /** Alter가 읽을 발표. 아직 열리지 않았거나 비어 있으면 null */
   deckView: () => TDeckView | null;
   /** Alter의 초안을 지금 쪽 뒤에 넣거나 있는 쪽을 고친다. 아직 열리지 않았으면 null */
@@ -41,10 +43,11 @@ const DeckEditor = forwardRef<TDeckEditorHandle, Props>(({ file, onEdit, onClose
     () => ({
       read: async () => (open.current ? open.current.read() : file),
       text: () => (open.current ? open.current.text() : file.text),
+      opened: () => !!open.current || state.status === "failed",
       deckView: () => open.current?.deckView() ?? null,
       insertDraft: async (draft, pictures) => open.current?.insertDraft(draft, pictures) ?? null,
     }),
-    [file]
+    [file, state.status]
   );
   return (
     <div className={style.editor}>
@@ -96,6 +99,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
         return readDeck(deck);
       },
       text: () => textOf(deck),
+      opened: () => true,
       deckView: () => controller.view(),
       insertDraft: (draft, pictures) => controller.insertDraft(draft, pictures),
     };

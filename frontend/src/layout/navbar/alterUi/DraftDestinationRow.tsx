@@ -8,6 +8,7 @@ import style from "../Alter.module.scss";
 import {
   TBoardLike,
   TDraftDestinationKind,
+  destinationPlace,
   initialBoardId,
 } from "./draftDestination";
 
@@ -50,7 +51,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
   if (failed) {
     return (
       <div className={style.destinationRow}>
-        {i18n.t(`alter:destination.failed.${kind}`)}
+        {i18n.t(`alter:destination.failed.${destinationPlace(kind)}`)}
       </div>
     );
   }
@@ -87,7 +88,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
         disabled={disabled || !selected}
         onClick={() => selected && onGo(selected)}
       >
-        {i18n.t(`alter:destination.go.${kind}`)}
+        {i18n.t(`alter:destination.go.${destinationPlace(kind)}`)}
       </button>
     </div>
   );

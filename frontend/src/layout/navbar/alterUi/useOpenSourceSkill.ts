@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { TAlterPageContext, TAlterSkillId } from "contexts/alterContext";
 
-/** 에이전트에게는 양식 안의 칸이 닫힌 것으로 알린다. 양식은 학생도 쓰는 곳이라 초안은 교사가 고르는 스킬로만 연다. */
-export const AGENT_KEEPS_OUT = Object.freeze({ deckOpen: false, deckView: null, sheetOpen: false, sheetView: null, siteOpen: false, siteView: null });
+const CLOSED = { deckOpen: false, deckView: null, sheetOpen: false, sheetView: null, siteOpen: false, siteView: null };
+
+/**
+ * 에이전트에게는 양식 안의 칸이 닫힌 것으로 알린다. 양식은 학생도 쓰는 곳이라 초안은 교사가 고르는 스킬로만 연다.
+ * 그 칸의 종류(sourceField)를 함께 알려, 서버가 새 글에 만들지 않고 그 스킬로 안내하게 한다.
+ */
+export const agentKeepsOut = (page: TAlterPageContext | null) => (page?.openSource ? { ...CLOSED, sourceField: page.openSource.skill } : {});
 
 type Params = {
   page: TAlterPageContext | null;

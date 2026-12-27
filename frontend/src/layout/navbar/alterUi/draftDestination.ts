@@ -6,9 +6,12 @@
  * 저장은 하지 않는다. 그 화면으로 옮긴 뒤 초안을 채워 두고, 저장은 선생님이 누른다.
  */
 import { BOARD_TAB } from "utils/boardTabs";
-import { isActivityDraft, isDocumentDraft } from "./types";
+import { isSourceMode, TSourceMode } from "components/editorModes/editorModes";
+import type { TAlterPageContext } from "contexts/alterContext";
+import { isActivityDraft, isDeckDraft, isDocumentDraft, isSheetDraft, isSiteDraft } from "./types";
 
-export type TDraftDestinationKind = "activity" | "document";
+/** 발표·시트·홈페이지는 그 모드로 연 새 글에 채운다. */
+export type TDraftDestinationKind = "activity" | "document" | TSourceMode;
 
 export type TBoardLike = { _id: string; name?: string; isActive?: boolean };
 
@@ -17,21 +20,38 @@ export const draftDestinationKind = (draft: unknown): TDraftDestinationKind | nu
   if (!draft) return null;
   if (isActivityDraft(draft as any)) return "activity";
   if (isDocumentDraft(draft as any)) return "document";
+  // 열린 것을 고치는 초안은 그것이 열려 있어야 넣을 수 있다. 새로 만든 것만 옮긴다.
+  if (isDeckDraft(draft as any)) return (draft as any).edits ? null : "slides";
+  if (isSheetDraft(draft as any)) return (draft as any).fresh ? "sheet" : null;
+  if (isSiteDraft(draft as any)) return (draft as any).site ? "site" : null;
   return null;
 };
+
+const APPLY = {
+  activity: "applyActivityDraft",
+  document: "applyDocumentDraft",
+  slides: "applyDeckDraft",
+  sheet: "applySheetDraft",
+  site: "applySiteDraft",
+} as const;
 
 /** 지금 화면이 이 초안을 바로 받을 수 있는가. 그렇다면 기존 「반영」 버튼을 쓴다. */
 export const canApplyHere = (
   kind: TDraftDestinationKind,
-  pageContext?: { applyActivityDraft?: unknown; applyDocumentDraft?: unknown } | null
-) =>
-  kind === "activity" ? !!pageContext?.applyActivityDraft : !!pageContext?.applyDocumentDraft;
+  pageContext?: Pick<Partial<TAlterPageContext>, (typeof APPLY)[TDraftDestinationKind]> | null
+) => !!pageContext?.[APPLY[kind]];
 
 /** 학교 접두어(/:academyId/:schoolId)를 뺀 앱 경로. useAppNavigate가 접두어를 붙인다. */
 export const destinationPath = (kind: TDraftDestinationKind, boardId: string) => {
   const id = encodeURIComponent(boardId);
   return kind === "activity" ? `/boards/${id}?form=new#${BOARD_TAB.activities}` : `/boards/${id}/create`;
 };
+
+/** 새 글 화면이 처음부터 열 모드 */
+export const destinationState = (kind: TDraftDestinationKind) => (isSourceMode(kind) ? { importedMode: kind } : undefined);
+
+/** 옮겨 가는 화면의 종류. 문서·발표·시트·홈페이지는 모두 새 글이다. */
+export const destinationPlace = (kind: TDraftDestinationKind) => (kind === "activity" ? "activity" : "document");
 
 export const destinationLabel = (kind: TDraftDestinationKind) =>
   kind === "activity" ? "새 활동" : "새 글";

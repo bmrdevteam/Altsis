@@ -187,6 +187,8 @@ export type TAlterDeckDraftResult = {
 export type TAlterSheetDraftResult = {
   kind: "sheet";
   place: "here" | "new";
+  /** 빈 시트나 새 시트에 만든 것. 다른 글로 옮겨 넣을 수 있다. */
+  fresh?: boolean;
   title: string;
   ops: TSheetOp[];
   /** 쓰기 전에 확인할 것 */
