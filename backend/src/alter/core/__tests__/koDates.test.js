@@ -278,8 +278,12 @@ describe("사용자가 요일과 함께 준 날짜는 그 요일인 해다", () 
     expect(groundWeekdays("축제는 10월 15일(금)입니다", { now: winter, zone }).text).toBe("축제는 10월 15일(목)입니다");
     expect(groundWeekdays("축제는 10월 15일(월)입니다", { now: winter, zone, said: "10월 15일 월요일 축제" }).text).toBe("축제는 10월 15일(목)입니다");
   });
-  test("맞춘 요일로 해를 붙인다", () => {
-    expect(yearOnOtherYearDates("축제는 10월 15일(금)입니다", winter, zone).text).toBe("축제는 2027년 10월 15일(금)입니다");
-    expect(yearOnOtherYearDates("축제는 10월 15일(목)입니다", winter, zone).text).toBe("축제는 10월 15일(목)입니다");
+  test("다가올 날의 요일을 잘못 적었으면 지난해로 보지 않고 요일을 고친다", () => {
+    const eve = new Date("2026-12-24T03:00:00Z");
+    expect(groundWeekdays("종업식은 12월 26일(금)입니다", { now: eve, zone, said: "12월 26일(금) 종업식 안내" }).text).toBe("종업식은 12월 26일(토)입니다");
+  });
+  test("사용자가 적은 요일로 해를 붙이고, 초안에만 있는 요일은 믿지 않는다", () => {
+    expect(yearOnOtherYearDates("축제는 10월 15일(금)입니다", winter, zone, said).text).toBe("축제는 2027년 10월 15일(금)입니다");
+    expect(yearOnOtherYearDates("축제는 10월 15일(금)입니다", winter, zone).text).toBe("축제는 10월 15일(금)입니다");
   });
 });

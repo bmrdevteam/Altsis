@@ -26,11 +26,13 @@ export const koWeekday = (t) => DAYS[new Date(t).getUTCDay()];
 
 /**
  * 해가 없으면 지금과 가장 가까운 해. 그 날짜가 없으면(2/29) null.
- * weekday는 믿을 수 있는 요일(사용자가 적었거나 이미 맞춘 것)일 때만 준다. 그 요일인 해를 먼저 보고, 없으면 가까운 해다.
+ * weekday는 사용자가 적은 요일일 때만 준다(초안의 요일은 틀릴 수 있다). 가까운 날이 이미 지났고 그 요일이 다가올 해와 맞으면 그 해다.
+ * 다가올 날의 요일이 틀렸으면 요일을 잘못 적은 것이라 지난해로 보지 않는다(12월 24일에 말한 「12월 26일(금)」).
  */
 export const resolveDate = ({ weekday, ...date }, today) => {
   const near = nearDates(date, today);
-  return near.find((t) => koWeekday(t) === weekday) ?? near[0] ?? null;
+  const coming = weekday && near[0] < today && koWeekday(near[0]) !== weekday && near.find((t) => t > today && koWeekday(t) === weekday);
+  return coming || (near[0] ?? null);
 };
 
 const fullYear = (text) => (text ? Number(text.length === 2 ? `20${text}` : text) : 0);
@@ -74,7 +76,7 @@ export const weekendDates = (text, now = new Date(), zone = undefined) => {
   const source = String(text || "");
   for (const { re, parts } of WITH_DAY) {
     for (const m of source.matchAll(new RegExp(re.source, re.flags))) {
-      const t = resolveDate({ ...parts(m), weekday: m[6] }, today);
+      const t = resolveDate(parts(m), today);
       if (t == null || t < today || t > today + SHORT_DATED_NEAR_DAYS * DAY_MS) continue;
       const day = new Date(t).getUTCDay();
       if ((day !== 0 && day !== 6) || seen.has(t)) continue;
@@ -93,7 +95,7 @@ export const weekendDates = (text, now = new Date(), zone = undefined) => {
  * "1월 30일(토)" → "2027년 1월 30일(토)". 올해 날짜는 그대로 둔다.
  * @returns {{ text: string, added: number }}
  */
-export const yearOnOtherYearDates = (text, now = new Date(), zone = undefined) => {
+export const yearOnOtherYearDates = (text, now = new Date(), zone = undefined, said = "") => {
   const today = kstToday(now, zone);
   const thisYear = new Date(today).getUTCFullYear();
   let out = String(text || "");
@@ -107,7 +109,7 @@ export const yearOnOtherYearDates = (text, now = new Date(), zone = undefined) =
       const whole = m[m.length - 1];
       const offset = m[m.length - 2];
       if (yearBefore(whole, offset)) return m[0];
-      const t = resolveDate({ ...p, weekday: m[6] }, today);
+      const t = resolveDate({ ...p, year: yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) }, today);
       if (t == null) return m[0];
       const year = new Date(t).getUTCFullYear();
       if (year === thisYear) return m[0];

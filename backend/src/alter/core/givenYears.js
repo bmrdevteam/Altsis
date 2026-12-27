@@ -7,7 +7,7 @@ import { NO_DAY, SHORT_NO_DAY, WITH_DAY, koWeekday, kstToday, resolveDate, yearB
 const SPAN_RE = /(\d{1,2})\D{1,3}(\d{1,2})\D{0,9}~\s*(\d{1,2})(?=\D|$)/g;
 
 /**
- * 요청 글에 해 없이 적힌 날짜(「1/30」, 「1월 30일」)의 해. 가장 가까운 해로 정한다. 「달-날」 → 해(같은 달·날이
+ * 요청 글에 해 없이 적힌 날짜(「1/30」, 「1월 30일」)의 해. 가장 가까운 해로 정하되 적은 요일이 다가올 해를 가리키면 그 해다(resolveDate). 「달-날」 → 해(같은 달·날이
  * 다른 해로 두 번 나오면 0). 분수처럼 보이는 M/D는 날짜 말(까지·시각)이 뒤따를 때만 날짜로 본다.
  */
 const givenYears = (request, today) => {
@@ -17,15 +17,16 @@ const givenYears = (request, today) => {
     for (const m of text.matchAll(form.re)) {
       const p = form.parts(m);
       if (p.year || yearBefore(text, m.index) || (form.skip?.(m) && !form.dated?.([...m, m.index, text], text))) continue;
-      const t = resolveDate(p, today);
-      if (t == null) continue;
       const key = `${p.month}-${p.day}`;
+      const weekday = WITH_DAY.includes(form) ? m[6] : "";
+      if (!weekday && years.has(key)) continue; // 요일과 함께 적은 곳에서 정한 해를 따른다
+      const t = resolveDate({ ...p, weekday }, today);
+      if (t == null) continue;
       const year = new Date(t).getUTCFullYear();
       years.set(key, years.has(key) && years.get(key) !== year ? 0 : year);
     }
   }
-  // 요일까지 적어 해가 정해진 날짜는 가까운 해보다 그 해가 맞다(12월에 말한 「10월 15일 금요일」은 다음 해).
-  return new Map([...years, ...provenYears(request, today)]);
+  return years;
 };
 
 /**
