@@ -321,7 +321,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             onChange={p.setDocType}
             options={documentDocTypes()}
           />
-        </PrepSection> {p.docLook && <LookPrep look={p.docLook} styles={LOOK_IDS} plain />}
+        </PrepSection> {p.docLook && <LookPrep look={p.docLook} styles={LOOK_IDS} without="none" />}
         <PrepSection
           label={i18n.t("alter:prep.guidelines")}
           hint={i18n.t("alter:prep.docGuideHint")}

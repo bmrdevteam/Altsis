@@ -1,7 +1,7 @@
-import type { TLookId } from "components/samples/looks";
 import type { TSiteDraft } from "components/samples/siteDraft";
 import type { TDocContent } from "components/samples/types";
 import type { TDeckDraft, TDraftPage } from "components/deck/deckBundle";
+import type { TLookId } from "components/samples/looks";
 import type { TSheetOp } from "components/sheetBook/sheetDraft";
 import type { TFormDraftOp } from "utils/formDraftApply";
 
@@ -171,6 +171,10 @@ export type TAlterDeckDraftResult = {
   mode: "layout" | "free";
   title: string;
   look: TDeckDraft["look"];
+  /** 입힐 견본 스타일. 열린 발표에서는 새 쪽의 스타일이거나 갈아입힐 스타일 */
+  dress?: TLookId;
+  /** 이미 입은 스타일을 dress로 바꾸는가 */
+  restyle?: boolean;
   pages: TDraftPage[];
   /** 있는 쪽을 고치는 초안이면 할 일 */
   edits?: TDeckDraft["edits"];
@@ -190,6 +194,10 @@ export type TAlterSheetDraftResult = {
   /** 빈 시트나 새 시트에 만든 것. 다른 글로 옮겨 넣을 수 있다. */
   fresh?: boolean;
   title: string;
+  /** 입힐 견본 스타일 */
+  dress?: TLookId;
+  /** 이미 입은 스타일을 dress로 바꾸는가 */
+  restyle?: boolean;
   ops: TSheetOp[];
   /** 쓰기 전에 확인할 것 */
   checks?: string[];

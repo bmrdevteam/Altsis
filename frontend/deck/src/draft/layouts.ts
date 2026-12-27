@@ -205,15 +205,15 @@ const DRAW: Record<TDraftLayout, (page: TDraftPage, look: TDraftLook) => TPageSp
 export const drawLayout = (page: TDraftPage, look: TDraftLook): TPageSpec => DRAW[page.layout](page, look);
 
 /** 그 쪽의 글을 모두 항목으로. 다른 짜임으로 옮길 때 쓴다. */
-const itemsOf = ({ items, sides, rows, num, sub }: TDraftPage): TDraftItem[] => {
+const itemsOf = ({ items, rows, num, sub }: TDraftPage): TDraftItem[] => {
   if (items) return items;
-  if (sides) return sides.flatMap((side) => [{ h: side.h }, ...side.items]);
   if (rows) return rows.slice(1).map(([h = "", ...rest]) => ({ h, t: rest.filter(Boolean).join(", ") }));
   return [num, sub].filter((value): value is string => !!value).map((h) => ({ h }));
 };
 
-/** 자리에 다 들어가지 않는 쪽을 글머리 쪽으로. 이미 글머리 쪽이면 둘로 나눈다. 더 나눌 것이 없으면 null */
+/** 자리에 다 들어가지 않는 쪽을 글머리 쪽으로. 견주는 쪽은 한편씩 한 쪽으로 나눈다. 이미 글머리 쪽이면 둘로 나눈다. 더 나눌 것이 없으면 null */
 export const easePage = (page: TDraftPage): TDraftPage[] | null => {
+  if (page.sides) return page.sides.map((side) => ({ layout: "list", title: `${page.title}: ${side.h}`, items: side.items }));
   const items = itemsOf(page);
   if (!items.length || page.layout === "cover" || page.layout === "ask") return null;
   const { title: name, picture: id } = page;

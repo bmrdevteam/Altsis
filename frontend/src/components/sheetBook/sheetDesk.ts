@@ -2,6 +2,7 @@
 import { IUndoRedoService, IUniverInstanceService, Univer } from "@univerjs/core";
 import type { FUniver, TUniverCell } from "@univerjs/core/lib/facade";
 import { cellValue, columnName, COLUMN_WIDTH, ROW_HEIGHT, TBookCell, TBookRange, TBookStyle } from "./book";
+import type { TLook } from "components/samples/looks";
 import { runSheetOps, TSheetDesk, TSheetOp } from "./sheetDraft";
 
 type TWorkbook = ReturnType<FUniver["createWorkbook"]>;
@@ -67,6 +68,9 @@ export const deskOf = (api: FUniver, workbook: TWorkbook) => {
       sheet = workbook.getSheetByName(name)?.activate() ?? workbook.insertSheet(name, { sheet: NEW_SHEET });
       used.set(sheet.getSheetId(), sheet);
     },
+    rename: (name) => {
+      if (sheet.getSheetName() !== name && !workbook.getSheetByName(name)) sheet.setName(name);
+    },
     read: (range) => {
       makeRoom(range.endRow + 1, range.endColumn + 1);
       const found = rangeIn(range);
@@ -111,6 +115,8 @@ export const deskOf = (api: FUniver, workbook: TWorkbook) => {
     },
     columnWidth: (column) => sheet.getColumnWidth(column),
     setColumnWidth: (column, width) => void sheet.setColumnWidth(column, width),
+    setRowHeight: (row, height) => void sheet.setRowHeightsForced(row, 1, height),
+    hideGridlines: () => void sheet.setHiddenGridlines(true),
     freeze: (rows, columns) => {
       if (!rows && !columns) sheet.cancelFreeze();
       else sheet.setFreeze({ startRow: rows || -1, ySplit: rows, startColumn: columns || -1, xSplit: columns });
@@ -148,10 +154,10 @@ export const errorsIn = (sheets: TWorksheet[]): string[] => {
 };
 
 /** 명령을 차례대로 하고 셈이 끝나기를 기다린다. */
-export const putOps = async (univer: Univer, api: FUniver, workbook: TWorkbook, ops: TSheetOp[]) => {
+export const putOps = async (univer: Univer, api: FUniver, workbook: TWorkbook, ops: TSheetOp[], look?: TLook) => {
   await endEditing(workbook);
   const { desk, touched } = deskOf(api, workbook);
-  const done = await inOneUndo(univer, workbook.getId(), () => runSheetOps(desk, ops));
+  const done = await inOneUndo(univer, workbook.getId(), () => runSheetOps(desk, ops, look));
   await computed(api);
   return { ...done, errors: errorsIn(touched()) };
 };

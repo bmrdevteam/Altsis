@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import type { TStyleId } from "components/samples/drawSample";
 import words from "./serverWords.json";
 
-/** 스타일을 정하는 법: Alter가 고르거나(auto), 입히지 않거나(none), 고른 스타일 */
-export type TLookChoice = "auto" | "none" | TStyleId;
+/** 스타일을 정하는 법: Alter가 고르거나(auto), 입히지 않거나(문서는 none, 발표·시트는 plain), 고른 스타일 */
+export type TLookChoice = "auto" | "none" | "plain" | TStyleId;
 
 const keyOf = (choice: TLookChoice) => `look${choice[0].toUpperCase()}${choice.slice(1)}`;
 /** 설정 기록에 저장되는 값(서버 services/alterSetup.js가 허용하는 글). 화면에는 plainSetupWord로 그린다. */

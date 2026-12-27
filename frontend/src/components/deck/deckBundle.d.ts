@@ -24,6 +24,9 @@ export type TDraftPage = {
   layout: "cover" | "ask" | "list" | "points" | "steps" | "compare" | "table" | "big" | "end";
   title: string;
   sub?: string;
+  /** 표지에만 */
+  kicker?: string;
+  foot?: string;
   num?: string;
   items?: TDraftItem[];
   sides?: { h: string; items: TDraftItem[] }[];
@@ -34,7 +37,7 @@ export type TDraftPage = {
   own?: boolean;
 };
 /** Alter가 읽는 열린 발표. 안쪽은 엔진이 적고 서버가 읽는다(deck/src/draft/types.ts). */
-export type TDeckView = { key: string; page: number; pages: { id: string }[] };
+export type TDeckView = { key: string; page: number; pages: { id: string }[]; /** 입고 있는 견본 스타일 */ wears?: string };
 /** 있는 쪽을 고치는 일 하나. n은 화면에 보일 쪽 번호, to는 옮길 곳 앞의 쪽(0이면 맨 앞) */
 export type TDeckEdit = {
   op: "text" | "rows" | "style" | "box" | "remove" | "picture" | "background" | "redo" | "insert" | "move" | "delete";
@@ -47,14 +50,19 @@ export type TDeckEdit = {
   /** 새로 넣는 쪽(초안 pages의 번호) */
   pages?: number[];
 };
+/** 견본의 스타일로 그리는 법(samples/deckDraft.ts) */
+export type TDraftStyle = {
+  draw: (page: TDraftPage, at: number) => { background: string; elements: Record<string, unknown>[] };
+  numberAt?: { x: number; y: number }[];
+};
 /** edits가 있으면 열린 발표를 고친다. 그때 pages는 고치면서 새로 넣는 쪽들이다. */
-export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[]; edits?: { key: string; ops: TDeckEdit[] } };
+export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[]; edits?: { key: string; ops: TDeckEdit[] }; style?: TDraftStyle };
 export type TDraftPictures = ReadonlyMap<string, { bytes: Uint8Array; ext: string; width: number; height: number }>;
 /**
  * 넣은 결과. plain은 그린 대로 놓을 수 없어 정해진 짜임으로 만든 쪽의 수. undo는 그 뒤로 고쳤으면 false.
  * 고치는 초안이면 changed는 한 일, skipped는 하지 못한 일의 수, tight는 글이 넘치거나 겹친 쪽(1부터)
  */
-export type TDraftPlaced = { count: number; plain: number; changed?: number; skipped?: number; tight?: number[]; undo: () => boolean };
+export type TDraftPlaced = { count: number; plain: number; changed?: number; skipped?: number; /** 모든 쪽의 스타일을 바꿨다 */ restyled?: boolean; tight?: number[]; undo: () => boolean };
 
 /** 스타일을 갈아입힐 때 읽는 쪽의 모습과 갈아입히는 법. 뜻은 deck/src/wear/types.ts에 있다. */
 export type TWornRun = { text: string; size?: number; color?: string; bold?: boolean; italic?: boolean; font?: string };
@@ -148,6 +156,8 @@ export class DeckController {
   /** Alter가 읽을 모습. 아직 아무것도 없는 발표면 null */
   view(): TDeckView | null;
   insertDraft(draft: TDeckDraft, pictures: TDraftPictures): Promise<TDraftPlaced | null>;
+  /** 방금 한 일을 되돌리는 것. 그 뒤로 고쳤으면 하지 않고 false */
+  undoing(): () => boolean;
   /** 갈아입힐 쪽들의 모습 */
   worn(): TWornDeck;
   /** 갈아입힌다(되돌리기 한 번). trying이면 화면에만 입혀 보고 takeOff로 벗는다. */

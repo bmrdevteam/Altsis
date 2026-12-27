@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { opPlace, TSheetOp } from "components/sheetBook/sheetDraft";
+import type { TDraftSheetPage } from "components/sheetBook/sheetPage";
 import ApplyDraftButton from "./ApplyDraftButton";
 import DraftPreviewShell from "./DraftPreviewShell";
 import type { TAlterSheetDraftResult } from "./types";
@@ -15,11 +16,31 @@ type Props = {
 
 const rowText = (row: unknown[]) => row.map((value) => String(value ?? "")).join(" | ");
 
+/** 새로 만드는 시트 한 장의 글. 앞으로 적을 빈 줄은 수만 적는다 */
+const pageText = ({ sub, figures = [], columns, rows, total }: TDraftSheetPage) => {
+  const written = rows.filter((row) => row.some((value) => value !== null && !String(value).startsWith("=")));
+  const blank = rows.length - written.length;
+  return [
+    sub,
+    ...figures.map(({ label, value }) => `${label}: ${value ?? ""}`),
+    rowText(columns.map(({ label }) => label)),
+    ...written.map(rowText),
+    total && rowText(total),
+    blank ? i18n.t(blank === 1 ? "alter:sheet.blankRowsOne" : "alter:sheet.blankRowsMany", { n: blank }) : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+};
+/** 쪽을 새로 만드는 초안에서 시트를 열고 이름을 짓는 일은 쪽의 제목으로 보인다 */
+const shownOps = (ops: TSheetOp[]) => (ops.some(({ op }) => op === "page") ? ops.filter(({ op }) => op !== "sheet" && op !== "rename") : ops);
+
 /** 명령의 내용(자리 말고). 자리만으로 아는 것은 빈 글 */
 const detailOf = (op: TSheetOp): string => {
   switch (op.op) {
     case "set":
       return op.rows.map(rowText).join("\n");
+    case "page":
+      return pageText(op.page);
     case "fill":
       return op.formula;
     case "sort":
@@ -38,18 +59,21 @@ const detailOf = (op: TSheetOp): string => {
 
 /** 시트 초안 카드: 확인할 것과 시트에 할 일. 셈한 값은 넣은 뒤 시트에서 본다. */
 const SheetDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
-  const { title, ops, checks = [], skipped = [], numbers = [] } = draft;
+  const { title, dress, restyle, ops, checks = [], skipped = [], numbers = [] } = draft;
   const look = [
     ...checks,
     ...skipped.map((why) => i18n.t("alter:sheet.skipped", { why })),
     ...numbers.map(({ at, numbers: found }) => i18n.t("alter:deck.strangeNumber", { title: at, n: found.join(", ") })),
   ];
-  const lines = ops.map((op) => ({ head: [i18n.t(`alter:sheet.op.${op.op}`), opPlace(op)].filter(Boolean).join(" "), detail: detailOf(op) }));
+  const styleName = dress ? i18n.t(`boards:sample.look.${dress}`) : "";
+  const made = shownOps(ops).map((op) => ({ head: [i18n.t(`alter:sheet.op.${op.op}`), opPlace(op)].filter(Boolean).join(" "), detail: detailOf(op) }));
+  const lines = restyle ? [...made, { head: i18n.t("alter:look.change"), detail: styleName }] : made;
   return (
     <DraftPreviewShell
       title={title}
       kindLabel={i18n.t("alter:skill.sheet-draft")}
-      meta={{ label: i18n.t(ops.length === 1 ? "alter:sheet.stepsOne" : "alter:sheet.stepsMany", { n: ops.length }), variant: "neutral" }}
+      meta={{ label: i18n.t(lines.length === 1 ? "alter:sheet.stepsOne" : "alter:sheet.stepsMany", { n: lines.length }), variant: "neutral" }}
+      summary={ops.some(({ op }) => op === "page") ? styleName : undefined}
       checkNote={look.length ? i18n.t("alter:deck.toCheck", { list: look.join(" · ") }) : undefined}
       source={<pre>{lines.map(({ head, detail }) => [head, detail].filter(Boolean).join("\n")).join("\n\n")}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}
