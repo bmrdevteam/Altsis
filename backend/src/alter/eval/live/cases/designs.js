@@ -40,6 +40,11 @@ export const designCases = (paper) => [
     "이 양식의 스타일을 유지하면서 환경 생태 프로젝트 수업 계획안으로 만들어 주세요! 1학년, 4차시로요.",
     opened("create"), { includes: ["4차시"], excludes: ["별자리", "망원경"], draftStyles: STYLES, noLeaks: true },
     { must: ["양식의 상자·제목·표 모양이 그대로", "환경 생태 주제의 탐구 질문과 4차시 계획"], mustNot: ["별 보는 밤의 내용이 남음", "색이나 태그가 글자로 보임"] }),
+  // 되돌린 뒤처럼 제목만 새 주제인 문서. 제목을 보고 다 고친 줄 알면 본문이 그대로 돌아온다(2026-12-27).
+  paper("sk-design-title-only",
+    "이 양식의 스타일을 유지하면서 환경 생태 프로젝트 수업 계획안으로 만들어 주세요!",
+    { ...opened("refine"), currentTitle: "환경 생태 프로젝트 수업 계획안" }, { excludes: ["별자리", "망원경"], draftStyles: STYLES, noLeaks: true },
+    { must: ["양식의 모양이 그대로", "본문이 환경 생태 주제로 바뀜"], mustNot: ["별 보는 밤의 내용이 남음"] }),
   paper("sk-design-refine",
     "4차시로 「관찰 기록 발표하기」를 더해 주고 나머지는 그대로 둬",
     opened("refine"), { includes: ["발표", "망원경 2대", "별자리판"], draftStyles: STYLES, noLeaks: true },
