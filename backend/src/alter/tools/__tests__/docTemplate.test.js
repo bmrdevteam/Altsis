@@ -73,6 +73,7 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
   it("다른 학원이 나눈 「전체」 템플릿은 고르지 않는다", async () => {
     listTemplates.mockResolvedValue([row("수행평가 계획", { scope: "global" })]);
     expect(await loadDocTemplate(ctx(), "수행평가 계획 써 줘")).toContain("## 1. 평가 개요");
+    expect(await loadDocTemplate(ctx(), "국어 평가 계획 세워 줘. 지필 40%, 수행 60%")).toContain("## 1. 반영 비율");
     expect(findVisibleTemplate).not.toHaveBeenCalledWith(expect.anything(), "t1");
   });
 
