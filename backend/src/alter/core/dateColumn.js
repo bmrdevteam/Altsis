@@ -1,0 +1,30 @@
+/**
+ * 표의 한 열이 모두 월/일이면 그 칸은 날짜다. No domain imports.
+ *
+ * 「1/8」은 여덟 가운데 하나일 수도 있어 날짜로 보지 않는데, 같은 열의 「1/11」은 날짜로 보아 한 표에서 「1/8」과
+ * 「2027. 1. 11.(월)」이 섞였다(2026-12-27 측정, 캠프 정산서의 영수증 표). 한 칸만 보면 알 수 없지만 열을 보면 안다.
+ */
+const CELL = /^(\d{1,2})\/(\d{1,2})(?:\s*\([^)\d]{1,3}\))?$/;
+const isRow = (line) => line.trim().startsWith("|");
+const cellsOf = (line) => line.trim().split("|").map((cell) => cell.trim());
+/** 이보다 작은 뒷수뿐이면 열을 보아도 분수와 가를 수 없다(koDates의 SHORT_NO_DAY와 같은 금). */
+const MAX_SMALL = 10;
+const DAYS_IN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/** 글의 이 자리(at)에 있는 월/일이 날짜로만 된 열의 칸인가. 뒷수가 모두 같으면(「3/12」「11/12」) 몇 가운데 몇이다. */
+export const inDateColumn = (whole, at) => {
+  const lines = whole.split("\n");
+  const row = whole.slice(0, at).split("\n").length - 1;
+  if (!isRow(lines[row])) return false;
+  const before = lines.slice(0, row).reduce((sum, line) => sum + line.length + 1, 0);
+  const column = lines[row].slice(0, at - before).trim().split("|").length - 1;
+  let first = row;
+  while (first > 0 && isRow(lines[first - 1])) first -= 1;
+  let end = row;
+  while (end < lines.length && isRow(lines[end])) end += 1;
+  // 첫 두 줄은 머리글과 구분 줄이다.
+  const cells = lines.slice(first + 2, end).map((line) => cellsOf(line)[column] || "").filter(Boolean);
+  const dates = cells.map((cell) => CELL.exec(cell));
+  if (dates.length < 2 || dates.some((m) => !m || Number(m[2]) < 1 || !(Number(m[2]) <= DAYS_IN[Number(m[1]) - 1]))) return false;
+  return new Set(dates.map((m) => m[2])).size > 1 && dates.some((m) => Number(m[2]) > MAX_SMALL);
+};
