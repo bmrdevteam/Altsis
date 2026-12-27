@@ -110,3 +110,12 @@ describe("write_document: 계획표의 이미 지난 날짜(tc-doc-keep-values)"
     expect((await tool.handler(turn(), { title: "체험학습 회의록", content: plan("12/5(토)") })).draft).toBeTruthy();
   });
 });
+
+it("요일 칸이 달력과 어긋난 주간 계획표는 한 번 돌려보낸다(of-week-plan-real)", async () => {
+  const c = { userMessage: "다음 주 업무 계획을 문서로 만들어 줘", turnFacts: {}, user: { _id: "u1" }, now: "2026-12-28T03:00:00Z" };
+  const content = "# 계획\n\n| 요일 | 날짜 |\n|---|---|\n| 일 | 1/4 |\n| 월 | 1/5 |";
+  const first = await tool.handler(c, { title: "계획", content });
+  expect(first.redo).toBe(true);
+  expect(first.error).toContain("1/4: 일요일로 적혔는데 2027년 달력으로 월요일");
+  expect((await tool.handler(c, { title: "계획", content })).draft).toBeTruthy();
+});

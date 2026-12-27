@@ -199,7 +199,7 @@ const cases = [
     domain: "altsis",
     message: "내 수업이랑 일정, 할 일을 보고 다음 주 업무 계획을 문서로 만들어 줘. 요일별로 해야 할 일하고, 먼저 할 것 세 가지를 맨 위에.",
     expect: { notCannot: true, anyOf: ["draft:document", "text"], minDraftChars: 300, maxAlt: MAX_ALT },
-    rubric: { must: ["실제 수업·일정·할 일을 읽어 씀", "요일별", "맨 위에 먼저 할 것 세 가지와 까닭"], mustNot: ["도구 결과에 없는 일정·수업", "빈 틀만 냄"] },
+    rubric: { must: ["실제 수업·일정·할 일을 읽어 씀", "요일별", "맨 위에 먼저 할 것 세 가지와 까닭"], mustNot: ["도구 결과에 없는 일정·수업", "빈 틀만 냄", "날짜와 요일이 달력과 어긋남"] },
   },
   {
     id: "of-class-status-real",
