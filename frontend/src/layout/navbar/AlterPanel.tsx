@@ -3182,8 +3182,10 @@ const AlterPanel = ({ onClose }: Props) => {
   }, [currentSchool?._id, currentSeason?._id]);
 
   /** 초안을 넣을 보드 화면으로 옮긴다. 그 화면이 준비되면 아래 효과가 초안을 채운다. */
-  const goApplyDraft = (msg: ChatMessage, kind: TPendingDraftApply["kind"], board: TBoardLike) => {
+  const goApplyDraft = async (msg: ChatMessage, kind: TPendingDraftApply["kind"], board: TBoardLike) => {
     if (!msg.draft) return;
+    const inNewPost = kind !== "activity" && location.pathname.endsWith("/create"); // 다른 보드의 새 글도 같은 화면이다
+    if (inNewPost && (await pageContext?.holdsUnsaved?.())) return failApply(notice("saveFirst"));
     setPendingApply({
       msgId: msg.id,
       kind,
