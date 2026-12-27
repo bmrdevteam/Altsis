@@ -12,8 +12,9 @@ import {
   assertVisionIfNeeded, findLook, hasImageAttachments, hideStrangeContacts, IMAGE_HINT, mapProviderError, mergeContextSourceText,
   mergeTokenUsage, resolveSiteGuidelines, runEvaluationGeneration, SITE_LOOKS, SKILL_IDS, strangeNumbers,
 } from "../../kernel/index.js";
+import { plainChecks } from "../../kernel/checkSection.js";
 import { registerDraftSkill } from "../../registry.js";
-import { readSiteDraft } from "./contract.js";
+import { readSiteDraft, SITE_NAMES } from "./contract.js";
 import { repairPrompt, SITE_SYSTEM, sitePrompt } from "./prompts.js";
 import { readSiteView, siteViewText } from "./view.js";
 
@@ -96,7 +97,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
       text: site ? `「${title}」 홈페이지를 만들었습니다.` : "홈페이지를 고쳤습니다.",
       draft: {
         kind: "site", title, look, ...(site ? { site } : { ops }),
-        checks: draft.checks, skipped: draft.problems,
+        checks: plainChecks(draft.checks, SITE_NAMES, `${request}\n${source}`), skipped: draft.problems,
         // 사진 안의 수는 읽을 수 없어 짚지 않는다.
         numbers: hasImageAttachments(context) ? [] : strangeNumbers(site ?? ops, known),
       },

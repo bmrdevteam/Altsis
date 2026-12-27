@@ -13,8 +13,9 @@ import {
   assertVisionIfNeeded, DOC_LOOKS, findLook, hasImageAttachments, IMAGE_HINT, mapProviderError, mergeContextSourceText, mergeTokenUsage,
   resolveDeckGuidelines, runEvaluationGeneration, SKILL_IDS,
 } from "../../kernel/index.js";
+import { plainChecks } from "../../kernel/checkSection.js";
 import { registerDraftSkill } from "../../registry.js";
-import { DECK_MODES, newTexts, readDeck, strangeNumbers } from "./contract.js";
+import { DECK_MODES, DECK_NAMES, newTexts, readDeck, strangeNumbers } from "./contract.js";
 import { editTexts, readEdits } from "./edits.js";
 import { checkDesign } from "./pageDesign.js";
 import { DECK_SYSTEM, designPrompt, editPrompt, repairPrompt, writePrompt } from "./prompts.js";
@@ -200,7 +201,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
       draft: {
         kind: "deck", mode, title: deck.title, look: deck.look, ...(dress && { dress }), ...(redress && { restyle: true }), pages,
         ...(view && { edits: { key: view.key, ops }, skipped: [...deck.problems, ...missed] }),
-        checks: deck.checks,
+        checks: plainChecks(deck.checks, DECK_NAMES, `${request}\n${source}`),
         // 견줄 자료가 있을 때만 거기 없는 수를 짚는다. 사진 안의 수는 읽을 수 없어 짚지 않는다.
         numbers: (source || view) && !hasImageAttachments(context) ? strangeNumbers([...editTexts(ops || []), ...newTexts(pages)], `${request}\n${source}\n${view ? viewWords(view) : ""}`) : [],
         pictures: pictures.filter((picture) => picture?.user !== undefined).map(({ id, user: by, page }) => ({ id, by, page })),
