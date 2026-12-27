@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-week-plan-real,of-consult-schedule
-# 달력의 새해 4 (2026-12-27T18:40:20Z)
+/alter-eval set=baseline
+# 기본 묶음 다시 (2026-12-27T18:42:02Z)
