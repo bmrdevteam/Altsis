@@ -59,6 +59,24 @@ describe("수식 검사", () => {
   });
 });
 
+describe("적을 칸을 비워 둔 표", () => {
+  const formulas = (rows, more = []) => {
+    const { ops } = readSheetDraft({ ops: [{ op: "set", at: "A1", rows }, ...more] });
+    return ops.flatMap((op) => (op.op === "fill" ? [op.formula] : op.rows.flat().filter((value) => String(value).startsWith("="))));
+  };
+
+  test("평균처럼 빈 칸에서 오류가 되는 수식만 빈 칸으로 보이게 감싼다", () => {
+    expect(
+      formulas([["모둠", "강", "약", "평균", "합계"], ["1모둠", "", "", "=AVERAGE(B2:C2)", "=SUM(B2:C2)"]], [{ op: "fill", range: "F2:F2", formula: "=RANK(D2,$D$2:$D$2)" }])
+    ).toEqual(['=IFERROR(AVERAGE(B2:C2),"")', "=SUM(B2:C2)", '=IFERROR(RANK(D2,$D$2:$D$2),"")']);
+    expect(formulas([["가", "나"], ["", '=IFERROR(AVERAGE(A2:A2),0)']])).toEqual(["=IFERROR(AVERAGE(A2:A2),0)"]);
+  });
+
+  test("값이 다 있는 표의 수식은 그대로 둔다", () => {
+    expect(formulas([["모둠", "점수", "평균"], ["1모둠", 8, "=AVERAGE(B2:B2)"]])).toEqual(["=AVERAGE(B2:B2)"]);
+  });
+});
+
 describe("명령 읽기", () => {
   test("아는 명령만, 아는 값만 남긴다", () => {
     const { ops, problems } = readSheetDraft({

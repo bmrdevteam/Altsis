@@ -439,7 +439,7 @@ export const runAgentLoop = async ({
   let draft = null;
   let confirmation = null;
   // 되묻기 카드(ask_user). 카드를 보이면 그 턴은 거기서 멈추고 사용자의 답을 기다린다.
-  let askCard = null;
+  let askCard = null, madeText = ""; // madeText(결과의 closing): 도구가 코드로 지은 마지막 답(use_skill alone). 그 호출이 이 턴의 첫 호출 하나일 때만 쓴다.
   // 고쳐서 다시 부르라고 돌려보낸 도구. 그 도구가 성공하면 지운다.
   let pendingRedo = null;
   // 이번 말이 먼저 읽기를 요구하는 도구(턴 앞 사실이 정함). 부르지 않고 답하면 한 번 되돌린다.
@@ -520,7 +520,7 @@ export const runAgentLoop = async ({
 
   /** 되묻기 카드를 보였으면 모델을 더 부르지 않고 질문을 답으로 낸다. */
   const askedDone = () =>
-    done({ text: [askCard.lead, askCard.facts, askCard.question].filter(Boolean).join("\n\n"), toolSteps, capped: false, steps });
+    done({ text: askCard ? [askCard.lead, askCard.facts, askCard.question].filter(Boolean).join("\n\n") : madeText, toolSteps, capped: false, steps });
 
   const runTool = async (action) => {
     // 먼저 읽어야 할 도구가 남았는데 그 도구 앞에 부를 수 없는 도구(before)를 부르면, 실행하지 않고 한 번 되돌린다.
@@ -640,7 +640,7 @@ export const runAgentLoop = async ({
       // redoWith: 같은 도구가 아니라 다른 도구로 가라고 돌려보낸 경우(강의계획서 칸 고치기를 설정·문서 도구가 받았을 때).
       if (data?.redo && data?.error) pendingRedo = { name: action.name, label, next: String(data.redoWith || ""), besideDraft: Boolean(draft) }; // 앞서 낸 문서가 있어도 이 일은 남았다
       else if (pendingRedo && (pendingRedo.name === action.name || pendingRedo.next === action.name) && !data?.error) pendingRedo = null;
-      if (data?.ask && !askCard && !confirmation) askCard = data.ask;
+      if (data?.ask && !askCard && !confirmation) askCard = data.ask; madeText = String(data?.closing || "");
       if (data?.offer?.tool && data?.offer?.text) pendingOffer = offerOf(data.offer);
       else if (pendingOffer && action.name === pendingOffer.tool) pendingOffer = null;
       emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}), ...(data?.error ? { code: errorCode(data.error), ...(data.summary ? { why: String(data.summary).slice(0, 300) } : {}) } : {}) }); // why: 측정 기록용 실패 까닭
@@ -657,7 +657,7 @@ export const runAgentLoop = async ({
         delete forModel.auditQuery;
         delete forModel.draft;
         delete forModel.confirmation;
-        delete forModel.ask;
+        delete forModel.ask; delete forModel.closing;
         delete forModel.display;
         delete forModel.redo;
         delete forModel.redoWith;
@@ -762,7 +762,7 @@ export const runAgentLoop = async ({
           const ran = await runTool(action);
           noteTurn([action.name], [ran.wrapped], ran.usage, ran.audits, ran.diagnostics);
           messages.push({ role: "user", content: ran.wrapped });
-          if (askCard) return askedDone();
+          if (askCard || (madeText && toolSteps === 1)) return askedDone();
           if (guard.afterTurn([{ name: action.name, failed: ran.failed }])) break;
           continue;
         }
@@ -817,7 +817,7 @@ export const runAgentLoop = async ({
         messages.push({ role: "tool", toolCallId: call.id, name: call.name, content: wrapped });
       }
       noteTurn(turnNames, turnWrapped, turnUsage, turnAudits, turnDiagnostics); tellUnseen(messages, turn.text);
-      if (askCard) return askedDone();
+      if (askCard || (madeText && toolSteps === 1)) return askedDone();
       if (guard.afterTurn(turnResults)) break;
       if (toolSteps >= limit) break;
     }

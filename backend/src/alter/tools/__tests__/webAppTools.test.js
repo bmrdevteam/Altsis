@@ -47,6 +47,14 @@ describe("make_web_app", () => {
     expect(notPage.redo).toBe(true);
   });
 
+  test("홈페이지를 부탁한 말이면 홈페이지 스킬로 한 번 돌려보내고, 같은 인자로 다시 오면 만든다", async () => {
+    const ctx = { turnFacts: {}, skillGate: {}, userMessage: "과학 축제 홈페이지 만들어 줘" };
+    const first = await makeWebApp.handler(ctx, { title: "축제", html: APP });
+    expect(first).toMatchObject({ redo: true, redoWith: "use_skill" });
+    expect(first.draft).toBeUndefined();
+    expect((await makeWebApp.handler(ctx, { title: "축제", html: APP })).draft).toBeTruthy();
+  });
+
   test("이 대화에 앱이 있으면 고치기인지 한 번 묻고, 같은 인자로 다시 오면 새 앱으로 만든다", async () => {
     const ctx = withApp();
     const first = await makeWebApp.handler(ctx, { title: "새 앱", html: APP });
