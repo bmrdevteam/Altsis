@@ -19,11 +19,11 @@ import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
-import { lengthLine, lengthMiss } from "../../core/docLength.js";
+import { lengthLine, lengthMiss, shortenMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
 import { asksIntoDoc } from "../../routing/rules/intoDoc.js";
 import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
-import { dateNotes } from "../../core/weekendFacts.js";
+import { dateNotes, pastPlanDays } from "../../core/weekendFacts.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
 import { amountWords, withApprovalEnd, withoutUnknownColumns, wrongWeekdays } from "../../../services/docForm/official.js";
@@ -94,6 +94,15 @@ const sumsFirst = (ctx, content) => {
   return { summary: note, error: note, redo: true, display: "합계와 요일을 맞추는 중" };
 };
 
+/** 앞날의 준비를 이미 지난 날짜에 잡은 계획표는 한 번 돌려보내 남은 날로 다시 나누게 한다. */
+const planDaysFirst = (ctx, title, content) => {
+  const past = ctx.turnFacts && !ctx.turnFacts.planDaysAsked ? pastPlanDays({ title, content, now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) }) : [];
+  if (!past.length) return null;
+  ctx.turnFacts.planDaysAsked = true;
+  const note = `계획표에 오늘보다 앞서 할 수 없는 날짜가 있습니다: ${past.slice(0, 5).join(", ")}. 그 일들을 오늘부터 행사 전까지 남은 날에 다시 나누고(급한 일부터, 겹치는 일은 합쳐) 문서 전체로 다시 부르세요. 남은 날이 빠듯하면 답에서 가장 급한 일을 한 문장으로 짚으세요. 이미 끝난 일을 적은 기록이거나 사용자가 정한 날짜면 같은 인자로 다시 부르세요.`;
+  return { summary: note, error: note, redo: true, display: "지난 날짜를 옮기는 중" };
+};
+
 /** 부탁한 글자 수를 크게 벗어났으면 센 값을 알려 한 번 다시 쓰게 한다. 모델은 제 글의 길이를 세지 못한다. */
 const lengthFirst = (ctx, request, content) => {
   const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked ? lengthMiss(request, content) : null;
@@ -101,6 +110,15 @@ const lengthFirst = (ctx, request, content) => {
   ctx.turnFacts.lengthAsked = true;
   const note = `${lengthLine(miss)}. 중요한 내용은 지키면서 문장을 ${miss.real > miss.asked ? "덜어" : "더해"} 본문을 ${miss.asked}자에 가깝게 맞춰 문서 전체로 다시 부르세요.`;
   return { summary: note, error: note, redo: true, display: "분량을 맞추는 중" };
+};
+
+/** 짧게 줄여 달라는데 앞 문서와 길이가 비슷하면 한 번 돌려보낸다(core/docLength.js shortenMiss). */
+const shorterFirst = (ctx, request, content) => {
+  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked ? shortenMiss(request, openDocOf(ctx)?.content, content) : null;
+  if (!miss) return null;
+  ctx.turnFacts.lengthAsked = true;
+  const note = `전체를 줄여 달라는 말인데 앞 문서 ${miss.before}자가 ${miss.after}자로 거의 그대로입니다. 비슷한 줄은 합치고 어디에나 맞는 주의와 빈칸뿐인 표는 빼서 ${Math.round(miss.before * 0.6)}자 안팎으로 다시 부르세요. 사용자가 정한 날짜·시각·값은 남깁니다. 한 부분만 줄여 달라는 말이면 같은 인자로 다시 부르세요.`;
+  return { summary: note, error: note, redo: true, display: "더 짧게 줄이는 중" };
 };
 
 /**
@@ -188,7 +206,7 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }
-    const again = intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || lengthFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
+    const again = intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || planDaysFirst(ctx, title, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
