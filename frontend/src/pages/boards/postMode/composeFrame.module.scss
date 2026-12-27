@@ -25,25 +25,22 @@
     }
   }
 
-  /* 넓은 화면에서는 제목과 모드를 한 줄에 둔다 */
+  /* 형태 아이콘, 제목, 파일 메뉴를 한 줄에 둔다 */
   .head {
     display: flex;
-    align-items: flex-end;
-    gap: 16px;
+    align-items: center;
+    gap: 12px;
     flex-shrink: 0;
+    margin-bottom: 10px;
 
-    > :first-child {
+    > input {
       flex: 1;
       min-width: 0;
-      margin-bottom: 8px;
+      margin-bottom: 0;
     }
 
     @media (max-width: 800px) {
-      display: block;
-
-      > :first-child {
-        margin-bottom: 4px;
-      }
+      gap: 8px;
     }
   }
 

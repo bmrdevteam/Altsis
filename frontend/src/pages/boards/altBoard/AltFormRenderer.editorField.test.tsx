@@ -47,6 +47,7 @@ test("글 칸만 쓰면 브라우저에 저장됐다고 하고, 에디터 칸을
   localStorage.clear();
   const router = createMemoryRouter([{ path: "/", element: <AltFormRenderer board={board} formId="f1" onBack={jest.fn()} /> }]);
   render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "문서" }));
   const editor = await screen.findByLabelText("문서");
   const plain = screen.getAllByRole("textbox").find((box) => box !== editor)!;
   fireEvent.change(plain, { target: { value: "가" } });

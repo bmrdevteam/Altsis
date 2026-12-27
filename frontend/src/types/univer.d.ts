@@ -1,7 +1,7 @@
 /**
  * 시트 엔진(Univer 0.25)에서 쓰는 만큼만 적은 타입.
  * 패키지의 타입 경로가 이 프로젝트의 TypeScript 4.9 설정(moduleResolution: node)으로는 풀리지 않는다.
- * 엔진을 부르는 곳은 활동 기록 시트(recordSheet/univerEngine.ts)와 시트 문서(components/sheetBook/bookEngine.ts·sheetDesk.ts)다.
+ * 엔진을 부르는 곳은 활동 기록 시트(recordSheet/univerEngine.ts)와 시트 문서(components/sheetBook/bookEngine.ts·sheetDesk.ts·sheetTools.ts)다.
  */
 declare module "@univerjs/core" {
   type TPlugin = unknown;
@@ -18,7 +18,11 @@ declare module "@univerjs/core" {
     pushUndoRedo(item: IUndoRedoItem): void;
     /** 놓을 때(dispose)까지 남는 되돌리기를 하나로 묶는다 */
     __tempBatchingUndoRedo(unitId: string): { dispose(): void };
-    undoRedoStatus$: { subscribe(listener: () => void): { unsubscribe(): void } };
+    undoRedoStatus$: { subscribe(listener: (status: { undos: number; redos: number }) => void): { unsubscribe(): void } };
+  }>;
+  export const ICommandService: TServiceKey<{
+    executeCommand(id: string, params?: object): Promise<unknown>;
+    onCommandExecuted(listener: (command: { id: string; params?: object }) => void): { dispose(): void };
   }>;
   export const LifecycleService: TServiceKey<{ stage: number }>;
   export const mergeLocales: (...locales: object[]) => object;
@@ -49,7 +53,6 @@ declare module "@univerjs/core/lib/facade" {
     /** 끌어 채워 나눠 쓴 수식도 칸마다 풀어 준다 */
     getFormulas(): string[][];
     getCellDataGrid(): (TUniverCell | null | undefined)[][];
-    getCellStyleData(type?: "row" | "col" | "cell"): object | null;
     /** 줄·칸 번호 → 칸. 적은 속성만 바꾼다 */
     setValues(cells: Record<number, Record<number, TUniverCell>>): TRange;
     getRow(): number;
@@ -57,10 +60,26 @@ declare module "@univerjs/core/lib/facade" {
     getA1Notation(): string;
     activate(): unknown;
     setDataValidation(rule: unknown): unknown;
+    getHeight(): number;
+    getWidth(): number;
+    getRawValues(): (string | number | boolean | null)[][];
+    isPartOfMerge(): boolean;
+    /** 종류는 엔진의 BorderType, 선은 0 없음·1 가는 줄 */
+    setBorder(type: string, line: number, color?: string): unknown;
+    setNumberFormat(pattern: string): unknown;
+    sort(column: { column: number; ascending: boolean }): unknown;
   };
   type TWorksheet = {
     getRange(row: number, column: number, rows?: number, columns?: number): TRange;
+    getRange(range: TUniverRange): TRange;
+    getFreeze(): { xSplit: number; ySplit: number };
+    hasHiddenGridLines(): boolean;
+    getFilter(): { getRange(): TRange } | null;
+    getZoom(): number;
+    zoom(ratio: number): unknown;
+    addConditionalFormattingRule(rule: object): unknown;
     getSheetId(): string;
+    getSheet(): { getCellRaw(row: number, column: number): { s?: unknown } | null | undefined };
     scrollToCell(row: number, column: number): unknown;
     getVisibleRange(): TUniverRange | null;
     setFreeze(freeze: { xSplit: number; ySplit: number; startRow: number; startColumn: number }): unknown;
@@ -86,6 +105,7 @@ declare module "@univerjs/core/lib/facade" {
   };
   type TWorkbook = {
     getId(): string;
+    getWorkbook(): { getStyles(): { get(id: unknown): object | null | undefined } };
     getActiveSheet(): TWorksheet;
     getSheets(): TWorksheet[];
     getSheetByName(name: string): TWorksheet | null;
@@ -127,6 +147,7 @@ declare module "@univerjs/themes" {
 declare module "@univerjs/preset-sheets-core" {
   type TPreset = { plugins: (unknown | [unknown, unknown])[] };
   export const UniverSheetsCorePreset: (config: object) => TPreset;
+  export const ILayoutService: { readonly __service?: { focus(): void } };
   /** 칸에 쓰기 전의 값과 모양으로 되돌리는 것 */
   export const SetRangeValuesUndoMutationFactory: (accessor: object, params: object) => object;
 }
@@ -134,6 +155,22 @@ declare module "@univerjs/preset-sheets-data-validation" {
   type TPreset = { plugins: (unknown | [unknown, unknown])[] };
   export const UniverSheetsDataValidationPreset: (config?: object) => TPreset;
 }
+declare module "@univerjs/preset-sheets-find-replace" {
+  type TPreset = { plugins: (unknown | [unknown, unknown])[] };
+  export const UniverSheetsFindReplacePreset: (config?: object) => TPreset;
+}
+declare module "@univerjs/preset-sheets-filter" {
+  type TPreset = { plugins: (unknown | [unknown, unknown])[] };
+  export const UniverSheetsFilterPreset: (config?: object) => TPreset;
+}
+declare module "@univerjs/preset-sheets-conditional-formatting" {
+  type TPreset = { plugins: (unknown | [unknown, unknown])[] };
+  export const UniverSheetsConditionalFormattingPreset: (config?: object) => TPreset;
+}
+declare module "@univerjs/sheets-sort" {
+  export const UniverSheetsSortPlugin: unknown;
+}
+declare module "@univerjs/sheets-sort/facade" {}
 declare module "@univerjs/*/locales/ko-KR" {
   const locale: object;
   export default locale;

@@ -12,6 +12,14 @@ const readFile = async (location: string): Promise<ArrayBuffer> => {
   return data;
 };
 
+/** 고른 워드 파일은 HTML로, 한글 파일은 글자만 받는다. 서버는 읽기만 하고 저장하지 않는다. */
+export const readDocumentFile = async (file: File): Promise<{ html: string } | { text: string }> => {
+  const data = new FormData();
+  data.append("file", file);
+  const answer = await axios.post(`${process.env.REACT_APP_SERVER_URL}/api/files/document-read`, data, { withCredentials: true });
+  return answer.data;
+};
+
 const api = {
   /** 파일이 원본인 글의 원본. 글을 읽을 수 있는 사람만 받는다. */
   RPostSource: (postId: string) => readFile(`posts/${postId}/source`),

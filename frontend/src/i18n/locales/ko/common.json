@@ -1068,6 +1068,7 @@
     "WEEKDAY_SCHEDULE_END_BEFORE_START": "요일마다: 종료 시각은 시작 시각보다 뒤여야 합니다.",
     "DOC_EXPORT_UNREADABLE": "내려받을 문서 내용을 읽지 못했어요.",
     "DOC_EXPORT_EMPTY": "내려받을 내용이 없어요.",
+    "DOCUMENT_UNREADABLE": "읽을 수 없는 파일입니다.",
     "EXPORT_FAILED": "파일을 만들지 못했어요. 잠시 뒤 다시 해 주세요.",
     "QUIZ_ASSESSMENT_EXCLUSIVE": "퀴즈 모드와 평가 모드는 동시에 사용할 수 없습니다.",
     "URL_EMPTY_OR_LONG": "주소가 비었거나 너무 깁니다.",

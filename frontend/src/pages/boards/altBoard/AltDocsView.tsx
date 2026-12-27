@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import i18n from "i18n";
 import UserTextTrans from "i18n/UserTextTrans";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "contexts/authContext";
@@ -18,9 +19,13 @@ import Popup from "components/popup/Popup";
 import PostBlogView from "../views/PostBlogView";
 import PostPid from "../PostPid";
 import PostCreate from "../PostCreate";
-import { docIcon } from "components/editorModes/sources";
+import type { TEditorMode } from "components/editorModes/editorModes";
+import ModeIcon from "components/editorModes/ModeIcon";
 import useSourceDownload from "../postMode/useSourceDownload";
-import { DOC_START_ACCEPT, readDocStart, TDocStart } from "../postMode/docStart";
+import DocDropCover from "../postMode/DocDropCover";
+import type { TDocStart } from "../postMode/docStart";
+import NewDocMenu from "../postMode/NewDocMenu";
+import useDocFile, { useFileDrop } from "../postMode/useDocFile";
 import { FilterCollapseToggle } from "../CollapsibleFilterBar";
 import { FILTER_BAR_OPEN_KEYS, useFilterBarOpen } from "../filterBarOpen";
 import DocsListFilterBar, {
@@ -74,7 +79,6 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   const [panel, setPanel] = useState<TDocsScreen>({ kind: "list" });
   /** 파일을 가져오거나 다른 모드로 옮길 때마다 올라 쓰기 화면을 새로 연다 */
   const [startCount, setStartCount] = useState(0);
-  const mdFileInputRef = useRef<HTMLInputElement>(null);
   // 문서 템플릿(#2822): 고르기 창과, 템플릿으로 저장할 문서
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [samplePickerOpen, setSamplePickerOpen] = useState(false);
@@ -300,18 +304,28 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     setStartCount((n) => n + 1);
     open({ kind: "compose", ...start });
   };
-  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) readDocStart(file).then(startFrom).catch(ALERT_ERROR);
-  };
+  const docFile = useDocFile({ onStart: startFrom });
+  // 쓰는 화면에서는 끌어다 놓은 파일을 문서에 붙인다
+  const drop = useFileDrop(canWrite() && panel.kind !== "compose", docFile.open);
+  const dropCover = (drop.over || docFile.opening) && <DocDropCover opening={docFile.opening} />;
 
-  const openTemplatePicker = () => {
-    if (leaveComposeOk()) setTemplatePickerOpen(true);
+  const startNew = (mode: TEditorMode) => {
+    if (leaveComposeOk()) startFrom({ importedMode: mode });
   };
-  const openSamplePicker = () => {
-    if (leaveComposeOk()) setSamplePickerOpen(true);
-  };
+  const newRow = (key: string, icon: string, label: string, run: () => void) => ({
+    key,
+    icon,
+    label,
+    run: () => {
+      if (leaveComposeOk()) run();
+    },
+  });
+  /** 빈 문서 말고 새 문서를 시작하는 방법 */
+  const newRows = [
+    newRow("file", "upload", i18n.t("editor:mode.openFile"), docFile.pick),
+    newRow("sample", "dashboard", t("docs.sample"), () => setSamplePickerOpen(true)),
+    newRow("template", "article", t("activity.createFromTemplate"), () => setTemplatePickerOpen(true)),
+  ];
   /** 템플릿은 적용하면 초안 문서가 생겨 그 편집 화면으로 가고, 샘플은 저장하지 않은 새 문서로 연다 */
   const docDialogs = (
     <>
@@ -354,14 +368,6 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       );
       viewPost(post._id);
       onPostsChanged?.();
-    };
-    const startNew = () => {
-      if (!leaveComposeOk()) return;
-      composePost();
-    };
-    const importMarkdown = () => {
-      if (!leaveComposeOk()) return;
-      mdFileInputRef.current?.click();
     };
     const refreshList = () => {
       loadPosts(true);
@@ -438,7 +444,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     }
 
     return (
-      <div className={splitMode ? splitStyle.split : undefined}>
+      <div className={splitMode ? splitStyle.split : undefined} {...drop.props}>
         {splitMode && <DocsSidebar
           posts={displayPosts}
           totalCount={posts.length}
@@ -452,20 +458,13 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           composingNew={panel.kind === "compose" && !panel.postId}
           canWrite={canWrite()}
           onNew={startNew}
-          onImportMarkdown={importMarkdown}
-          onTemplate={openTemplatePicker}
-          onSample={openSamplePicker}
+          newRows={newRows}
           onSelect={openPost}
           collapsed={listCollapsed}
           onToggleCollapsed={toggleListCollapsed}
         />}
-        <input
-          ref={mdFileInputRef}
-          type="file"
-          accept={DOC_START_ACCEPT}
-          style={{ display: "none" }}
-          onChange={handleImportFile}
-        />
+        {docFile.input}
+        {dropCover}
         <section className={splitMode ? splitStyle.pane : undefined}>{paneContent}</section>
         {docDialogs}
       </div>
@@ -518,50 +517,11 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         {canWrite() && (
           <>
             {/* 활동 탭의 만들기 단추와 같은 모양(새 디자인에서는 글자 단추) */}
-            <button
-              type="button"
-              className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
-              title={t("docs.new")}
-              aria-label={t("docs.new")}
-              onClick={() => composePost()}
-            >
+            <NewDocMenu className={`${style.formCardIconBtn} ${style.formCreateBtn}`} onNew={startNew} rows={newRows}>
               <Svg type="plus" width="20px" height="20px" />
               <span className={style.modernOnly}>{t("docs.new")}</span>
-            </button>
-            <button
-              type="button"
-              className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
-              title={t("sample.open")}
-              onClick={openSamplePicker}
-            >
-              <Svg type="dashboard" width="20px" height="20px" />
-              <span className={style.modernOnly}>{t("sample.open")}</span>
-            </button>
-            <button
-              type="button"
-              className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
-              title={t("activity.createFromTemplate")}
-              aria-label={t("activity.createFromTemplate")}
-              onClick={openTemplatePicker}
-            >
-              <Svg type="article" width="20px" height="20px" />
-              <span className={style.modernOnly}>{t("activity.createFromTemplate")}</span>
-            </button>
-            <button
-              type="button"
-              className={style.formCardIconBtn}
-              title={t("docs.importMd")}
-              onClick={() => mdFileInputRef.current?.click()}
-            >
-              <Svg type="upload" width="20px" height="20px" />
-            </button>
-            <input
-              ref={mdFileInputRef}
-              type="file"
-              accept={DOC_START_ACCEPT}
-              style={{ display: "none" }}
-              onChange={handleImportFile}
-            />
+            </NewDocMenu>
+            {docFile.input}
           </>
         )}
       </div>
@@ -644,7 +604,8 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
 
   if (contentViewMode === "blog") {
     return (
-      <div className={style.formList}>
+      <div className={`${style.formList} ${splitStyle.dropArea}`} {...drop.props}>
+        {dropCover}
         <section className={style.formSectionPanel}>
           {docsHeader}
           <div className={style.formSectionBody}>
@@ -669,7 +630,8 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   }
 
   return (
-    <div className={style.formList}>
+    <div className={`${style.formList} ${splitStyle.dropArea}`} {...drop.props}>
+      {dropCover}
       <section className={style.formSectionPanel}>
         {docsHeader}
         <div className={style.formSectionBody}>
@@ -680,11 +642,6 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             <div className={style.formCardList}>
               {displayPosts.map((post) => {
                 const editable = canEditPost(post);
-                const leadToneClass = post.isUnread || post.isDraft
-                  ? style.formCardLeadIconPending
-                  : post.isPinned
-                    ? style.formCardLeadIconInfo
-                    : "";
                 return (
                   <div
                     key={post._id}
@@ -700,13 +657,8 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                       }
                     }}
                   >
-                    <div className={style.formCardMain}>
-                      <div
-                        className={`${style.formCardLeadIcon} ${leadToneClass}`}
-                        aria-hidden
-                      >
-                        <Svg type={docIcon(post.docSource?.mode) as any} width="20px" height="20px" />
-                      </div>
+                    <div className={`${style.formCardMain} ${splitStyle.cardMain}`}>
+                      <ModeIcon mode={post.docSource?.mode} />
                       <div className={style.formCardLeft}>
                         <div className={style.formCardTitle}>{post.title}</div>
                         <div className={style.formCardMeta}>

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "i18n";
-import DocLookFrame, { DocLookButton, useDocLook } from "./DocLookFrame";
+import LookButton from "components/samples/LookButton";
+import DocLookFrame, { useDocLook } from "./DocLookFrame";
 
 jest.mock("components/markdown/MarkdownWysiwygView", () => ({ __esModule: true, default: () => null }));
 
@@ -13,7 +14,7 @@ const Screen = ({ start }: { start: string }) => {
   const look = useDocLook(content);
   return (
     <>
-      <DocLookButton look={look} />
+      <LookButton worn={look.worn} open={look.open} onClick={look.toggle} />
       <DocLookFrame look={look} content={content} onChange={setContent}>
         <pre data-testid="text">{content}</pre>
       </DocLookFrame>

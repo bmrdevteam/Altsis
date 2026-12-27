@@ -1,14 +1,23 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import EditorModeTabs from "components/editorModes/EditorModeTabs";
+import i18n from "i18n";
+import { lostText } from "components/drive/file/lostParts";
 import { isSourceMode, TEditorMode, TSourceMode } from "components/editorModes/editorModes";
 import ModeDraftBanner from "components/editorModes/ModeDraftBanner";
+import ModeMenu from "components/editorModes/ModeMenu";
+import ModePicker from "components/editorModes/ModePicker";
 import useModeDraft, { contentOfDraft } from "components/editorModes/useModeDraft";
 import SourceEditor, { TSourceHandle } from "components/editorModes/SourceEditor";
 import SourceFile from "components/editorModes/SourceFile";
 import { SOURCES, TSourceContent } from "components/editorModes/sources";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
+import Svg from "assets/svg/Svg";
+import RibbonButton from "components/editorRibbon/RibbonButton";
+import { RibbonHostProvider } from "components/editorRibbon/ribbonHost";
+import ribbon from "components/editorRibbon/ribbon.module.scss";
+import { openStart, TDocStart, TOpenedStart } from "pages/boards/postMode/docStart";
+import useDocFile from "pages/boards/postMode/useDocFile";
 import type { TAltFormField } from "types/altForm";
 import { editorOf, modesOf, startModesOf, startOf } from "./fieldEditor";
 import useFieldAlter from "./useFieldAlter";
@@ -30,13 +39,13 @@ type Props = {
   keep: { userId?: string; place: string };
 };
 
-/** 활동 양식의 에디터 칸: 고정이면 그 에디터만, 자유면 탭으로 고른다 */
+/** 활동 양식의 에디터 칸: 고정이면 그 에디터만, 자유면 무엇으로 쓸지 먼저 고른다 */
 const EditorAnswerField = ({ field, value, answers, onEdit, renderDocument, keep }: Props) => {
   const saved = editorAnswerOf(value);
   const modes = modesOf(editorOf(field) ?? "free");
   const draft = answers.draftOf(field._id, saved, (!field.content?.trim() && startModesOf(field)[0]) || modes[0]);
   return (
-    <AnswerEditor key={draft.id} field={field} saved={saved} draft={draft} modes={modes} answers={answers} onEdit={onEdit} renderDocument={renderDocument} keep={keep} />
+    <AnswerEditor key={draft.id} blank={modes.length > 1 && !saved && !field.content?.trim() && !startModesOf(field).length} field={field} saved={saved} draft={draft} modes={modes} answers={answers} onEdit={onEdit} renderDocument={renderDocument} keep={keep} />
   );
 };
 
@@ -48,10 +57,14 @@ type EditorProps = Pick<Props, "field" | "answers" | "onEdit" | "renderDocument"
   saved: TEditorAnswer | null;
   draft: TAnswerDraft;
   modes: TEditorMode[];
+  /** 자유 칸이고, 앞서 낸 답도 받아서 시작할 것도 없다 */
+  blank: boolean;
 };
 
-const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocument, keep }: EditorProps) => {
+const AnswerEditor = ({ blank, field, saved, draft, modes, answers, onEdit, renderDocument, keep }: EditorProps) => {
+  const { t } = useTranslation("editor");
   const [mode, setMode] = useState(draft.mode);
+  const [picking, setPicking] = useState(() => blank && !draft.picked && modeToSave(draft) === null);
   /** 처음 열 때의 저장본. 저장해서 키가 바뀌어도 고치던 화면을 새로 열지 않는다. */
   const [first] = useState(saved);
   const edits = useRef(0);
@@ -87,13 +100,7 @@ const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocum
     try {
       const content = await contentOfDraft(found);
       kept.take();
-      latestRound.current += 1;
-      if (isSourceMode(found.mode)) draft.held[found.mode] = content;
-      else draft.text = content as string;
-      draft.mode = found.mode;
-      markEdited(found.mode)();
-      setMode(found.mode);
-      setRound(latestRound.current);
+      fill(found.mode, content);
     } catch (error) {
       ALERT_ERROR(error);
     }
@@ -106,20 +113,61 @@ const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocum
     },
     [answers, draft, onEdit]
   );
+  /** 그 모드를 이 내용으로 새로 연다 */
+  const fill = (next: TEditorMode, content: TSourceContent) => {
+    latestRound.current += 1;
+    if (isSourceMode(next)) draft.held[next] = content;
+    else draft.text = content as string;
+    markEdited(next)();
+    show(next);
+    setRound(latestRound.current);
+  };
+  const show = (next: TEditorMode) => {
+    draft.mode = next;
+    draft.picked = true;
+    setMode(next);
+    setPicking(false);
+  };
+  const pick = async (next: TEditorMode) => {
+    // 돌아왔을 때 이어서 쓰도록 고치던 원본을 먼저 받아 둔다
+    await draft.sync?.();
+    show(next);
+  };
+  /** 쓰던 것이나 사라지는 것이 있으면 바꿔도 되는지 묻는다 */
+  const mayReplace = ({ mode: next, lost }: TOpenedStart) => {
+    const written = draft.edited.includes(next) || saved?.editor === next;
+    const lines = [lost.length && i18n.t("boards:drive.loss.desc"), ...lost.map(lostText), written && t("mode.replaceConfirm")].filter(Boolean);
+    return !lines.length || window.confirm(lines.join("\n"));
+  };
+  const file = useDocFile({
+    modes,
+    onStart: async (start: TDocStart) => {
+      const opened = await openStart(start);
+      if (!opened) return window.alert(t(SOURCES[start.importedMode as TSourceMode].unreadable));
+      if (!mayReplace(opened)) return undefined;
+      await draft.sync?.();
+      return fill(opened.mode, opened.content);
+    },
+  });
+  const openRow = { key: "open", icon: "upload", label: t(file.opening ? "mode.opening" : "mode.openFile"), run: file.pick, disabled: file.opening };
+  const fileTools = (
+    <>
+      <RibbonButton icon="upload" label={openRow.label} off={file.opening} onClick={file.pick} />
+      {modes.length > 1 && (
+        <ModeMenu className={ribbon.named} label={t("mode.other")} modes={modes.filter((item) => item !== mode)} onPick={pick} disabled={file.opening}>
+          <Svg type="copy" width="18px" height="18px" />
+          {t("mode.other")}
+        </ModeMenu>
+      )}
+    </>
+  );
   return (
     <div className={style.field}>
+      {file.input}
       {kept.found && modes.includes(kept.found.mode) && <ModeDraftBanner draft={kept.found} onRestore={restore} onDrop={kept.drop} />}
-      <EditorModeTabs
-        mode={mode}
-        modes={modes}
-        onChange={async (next) => {
-          // 돌아왔을 때 이어서 쓰도록 고치던 원본을 먼저 받아 둔다
-          await draft.sync?.();
-          draft.mode = next;
-          setMode(next);
-        }}
-      />
-      {isSourceMode(mode) ? (
+      {picking && <ModePicker onPick={pick} rows={[openRow]} />}
+      <RibbonHostProvider value={{ file: fileTools }}>
+      {picking ? null : isSourceMode(mode) ? (
         <SourceAnswer
           key={`${mode}-${round}`}
           mode={mode}
@@ -144,6 +192,7 @@ const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocum
           renderDocument={renderDocument}
         />
       )}
+      </RibbonHostProvider>
     </div>
   );
 };

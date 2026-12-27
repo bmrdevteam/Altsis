@@ -3,12 +3,12 @@ import { useTranslation } from "react-i18next";
 import i18n from "i18n";
 import LookButton from "components/samples/LookButton";
 import LookFrame from "components/samples/LookFrame";
-import bar from "components/sitePage/sitePage.module.scss";
 import { TBook } from "./book";
 import type { TBookEngine } from "./bookEngine";
 import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
 import { isDarkColor, readSheetColors } from "./sheetTheme";
 import type { TSheetView } from "./readSheet";
+import SheetRibbon from "./SheetRibbon";
 import SheetView from "./SheetView";
 import useSheetLook from "./useSheetLook";
 import useThemeStamp from "./useThemeStamp";
@@ -123,12 +123,7 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
 
   return (
     <div className={style.editor}>
-      {worn && (
-        <div className={`${bar.tools} ${bar.oneLine}`}>
-          <span className={bar.spacer} />
-          <LookButton worn={worn} open={!!shown} onClick={look.toggle} />
-        </div>
-      )}
+      <SheetRibbon tools={state === "ready" ? engine.current?.tools ?? null : null} looks={worn && <LookButton worn={worn} open={!!shown} onClick={look.toggle} />} />
       <LookFrame
         trying={trial?.id ?? null}
         panel={

@@ -20,6 +20,8 @@ export type TAnswerDraft = {
   /** 이 답으로 저장한 파일 키들. 저장해서 바뀐 값은 남의 값이 아니다. */
   ownKeys: string[];
   mode: TEditorMode;
+  /** 자유 칸에서 무엇으로 쓸지 골랐다 */
+  picked?: boolean;
   /** 모드마다 쓰던 원본 */
   held: Partial<Record<TSourceMode, TSourceContent>>;
   /** 지금 고치는 칸이 열려 있으면 그 내용을 held에 옮긴다 */

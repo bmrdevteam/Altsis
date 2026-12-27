@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Editor } from "@tiptap/react";
 import { useEditorChromeTick } from "./hooks/useEditorChromeTick";
 import Svg from "assets/svg/Svg";
@@ -8,50 +8,18 @@ import HeadingDropdown, { getHeadingBadge } from "./HeadingDropdown";
 import FontSizeDropdown from "./FontSizeDropdown";
 import FontFamilyDropdown from "./FontFamilyDropdown";
 import LineHeightDropdown from "./LineHeightDropdown";
-import CodeDropdown from "./CodeDropdown";
 import CheckDropdown from "./CheckDropdown";
-import ToolbarMoreMenu, { type MoreMenuItem } from "./ToolbarMoreMenu";
-import MarkdownShortcutsHelp from "./MarkdownShortcutsHelp";
-import UndoRedoButtons from "./UndoRedoButtons";
 import { FONT_OPTIONS, canonicalFontFamily } from "./editorFonts";
 import { formatToolbarFontSize, resolveSelectionFontSize } from "./selectionFontSize";
 import { clampIndent } from "./blockIndent";
 import { clampLineHeight } from "./blockLineHeight";
-import ToolbarGroupPanel from "./ToolbarGroupPanel";
-import { useTheme } from "contexts/themeContext";
 import style from "./markdown.module.scss";
 
-type Props = {
-  editor: Editor | null;
-  onEmbedClick: () => void;
-  onImageClick: () => void;
-  onYouTubeClick: () => void;
-  onLinkClick: () => void;
-  onMathClick: () => void;
-  enableMention?: boolean;
-  moreExtraItems?: MoreMenuItem[];
-};
+type Props = { editor: Editor };
 
-const TipTapToolbar = ({
-  editor,
-  onEmbedClick,
-  onImageClick,
-  onYouTubeClick,
-  onLinkClick,
-  onMathClick,
-  enableMention = false,
-  moreExtraItems,
-}: Props) => {
+/** 도구 줄의 「홈」: 글자와 문단의 모양 */
+const TipTapToolbar = ({ editor }: Props) => {
   useEditorChromeTick(editor);
-  const { designStyle } = useTheme();
-  // 새 디자인 스타일: 자주 쓰는 단추만 밖에 두고 나머지는 묶음 메뉴로 접는다
-  const compact = designStyle === "modern";
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(false);
-  const [openGroup, setOpenGroup] = useState<"text" | "align" | "list" | null>(
-    null
-  );
-
   const [activeDropdown, setActiveDropdown] = useState<
     | "textColor"
     | "highlight"
@@ -59,25 +27,9 @@ const TipTapToolbar = ({
     | "fontSize"
     | "lineHeight"
     | "fontFamily"
-    | "code"
     | "check"
-    | "more"
-    | "shortcuts"
     | null
   >(null);
-
-  // 좁은 칸에서는 링크·이미지도 넣기 메뉴로 보낸다
-  // (툴바 단추 묶음은 내용만큼만 넓어서, 탭까지 담은 툴바 줄 너비로 잰다)
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!compact || !el) return;
-    const row = el.closest<HTMLElement>(`.${style.toolbar}`) ?? el;
-    const ro = new ResizeObserver(() => setNarrow(row.clientWidth < 760));
-    ro.observe(row);
-    return () => ro.disconnect();
-  }, [compact, editor]);
-
-  if (!editor) return null;
 
   const headingBadge = getHeadingBadge(editor);
   const textStyle = editor.getAttributes("textStyle") as {
@@ -105,71 +57,6 @@ const TipTapToolbar = ({
     )?.label ?? "editor:font.default");
 
   const close = () => setActiveDropdown(null);
-  const closeGroup = () => {
-    setOpenGroup(null);
-    setActiveDropdown(null);
-  };
-  const toggleGroup = (g: "text" | "align" | "list") => {
-    setActiveDropdown(null);
-    setOpenGroup(openGroup === g ? null : g);
-  };
-
-  const moreItems: MoreMenuItem[] = [
-    ...(compact && narrow
-      ? [
-          {
-            icon: "link",
-            label: i18n.t("editor:c.link"),
-            onClick: onLinkClick,
-            active: editor.isActive("link"),
-          },
-          { icon: "image", label: i18n.t("editor:c.image"), onClick: onImageClick },
-        ]
-      : []),
-    {
-      icon: "quote",
-      label: i18n.t("editor:tb.quote"),
-      onClick: () => editor.chain().focus().toggleBlockquote().run(),
-      active: editor.isActive("blockquote"),
-    },
-    {
-      icon: "horizontalRule",
-      label: i18n.t("editor:tb.hr"),
-      onClick: () => editor.chain().focus().setHorizontalRule().run(),
-    },
-    {
-      icon: "youtube",
-      label: "YouTube",
-      onClick: onYouTubeClick,
-    },
-    {
-      icon: "htmlEmbed",
-      label: i18n.t("editor:c.canvas"),
-      onClick: onEmbedClick,
-    },
-    {
-      icon: "math",
-      label: i18n.t("editor:c.math"),
-      onClick: onMathClick,
-    },
-    {
-      icon: "keyboard",
-      label: i18n.t("editor:tb.shortcuts"),
-      onClick: () => setActiveDropdown("shortcuts"),
-      skipClose: true,
-    },
-    ...(enableMention
-      ? [
-          {
-            icon: "mention",
-            label: i18n.t("editor:tb.mention"),
-            onClick: () => editor.chain().focus().insertContent("@").run(),
-          },
-        ]
-      : []),
-    ...(moreExtraItems ?? []),
-  ];
-
   const renderBtn = (btn: {
     icon: string;
     title: string;
@@ -180,6 +67,7 @@ const TipTapToolbar = ({
     <button
       type="button"
       title={btn.title}
+      aria-label={btn.title}
       onClick={btn.action}
       className={`${style.toolbarBtn} ${
         btn.isActive?.() ? style.toolbarBtnActive : ""
@@ -336,28 +224,6 @@ const TipTapToolbar = ({
     </>
   );
 
-  const codeCtl = (
-    <div className={style.colorBtnWrapper}>
-      <button
-        type="button"
-        title={i18n.t("editor:c.code")}
-        onClick={() =>
-          setActiveDropdown(activeDropdown === "code" ? null : "code")
-        }
-        className={`${style.toolbarBtn} ${
-          editor.isActive("code") || editor.isActive("codeBlock")
-            ? style.toolbarBtnActive
-            : ""
-        }`}
-      >
-        <Svg type="code" width="18px" height="18px" />
-      </button>
-      {activeDropdown === "code" && (
-        <CodeDropdown editor={editor} onClose={close} />
-      )}
-    </div>
-  );
-
   const textColorCtl = (
     <div className={style.colorBtnWrapper}>
       <button
@@ -473,22 +339,6 @@ const TipTapToolbar = ({
     </>
   );
 
-  const linkImageCtls = (
-    <>
-      {renderBtn({
-        icon: "link",
-        title: i18n.t("editor:tb.linkShortcut"),
-        action: onLinkClick,
-        isActive: () => editor.isActive("link"),
-      })}
-      {renderBtn({
-        icon: "image",
-        title: i18n.t("editor:c.image"),
-        action: onImageClick,
-      })}
-    </>
-  );
-
   const listCtls = (
     <>
       {renderBtn({
@@ -528,175 +378,28 @@ const TipTapToolbar = ({
     </div>
   );
 
-  const moreCtl = (
-    <div className={style.colorBtnWrapper}>
-      <button
-        type="button"
-        title={i18n.t(compact ? "editor:tb.insert" : "editor:tb.more")}
-        onClick={() =>
-          setActiveDropdown(
-            activeDropdown === "more" || activeDropdown === "shortcuts"
-              ? null
-              : "more"
-          )
-        }
-        className={`${style.toolbarBtn} ${
-          compact ? `${style.toolbarGroupBtn} ${style.toolbarInsertBtn}` : ""
-        } ${
-          activeDropdown === "more" || activeDropdown === "shortcuts"
-            ? compact
-              ? style.toolbarGroupBtnOpen
-              : style.toolbarBtnActive
-            : ""
-        }`}
-      >
-        {compact ? (
-          <>
-            <Svg type="plus" width="16px" height="16px" />
-            <span>{i18n.t("editor:tb.insert")}</span>
-            <Svg type="caretDown" width="12px" height="12px" />
-          </>
-        ) : (
-          <Svg type="horizontalDots" width="18px" height="18px" />
-        )}
-      </button>
-      {activeDropdown === "more" && (
-        <ToolbarMoreMenu items={moreItems} onClose={close} />
-      )}
-      {activeDropdown === "shortcuts" && (
-        <MarkdownShortcutsHelp onClose={close} />
-      )}
-    </div>
-  );
-
-  if (compact) {
-    const align = editor.isActive({ textAlign: "center" })
-      ? "alignCenter"
-      : editor.isActive({ textAlign: "right" })
-        ? "alignRight"
-        : editor.isActive({ textAlign: "justify" })
-          ? "alignJustify"
-          : "alignLeft";
-    const listIcon = editor.isActive("orderedList")
-      ? "listNumber"
-      : editor.isActive("taskList") || editor.isActive("inlineCheckbox")
-        ? "checkbox"
-        : "listBullet";
-    const inList =
-      editor.isActive("bulletList") ||
-      editor.isActive("orderedList") ||
-      editor.isActive("taskList") ||
-      editor.isActive("inlineCheckbox");
-    const groupBtn = (
-      g: "text" | "align" | "list",
-      title: string,
-      content: React.ReactNode,
-      on?: boolean
-    ) => (
-      <button
-        type="button"
-        title={title}
-        aria-label={title}
-        aria-expanded={openGroup === g}
-        onClick={() => toggleGroup(g)}
-        className={`${style.toolbarBtn} ${style.toolbarGroupBtn} ${
-          openGroup === g ? style.toolbarGroupBtnOpen : ""
-        } ${on ? style.toolbarBtnActive : ""}`}
-      >
-        {content}
-        <Svg type="caretDown" width="12px" height="12px" />
-      </button>
-    );
-
-    return (
-      <div className={style.toolbarButtons} ref={rootRef}>
-        <UndoRedoButtons editor={editor} />
-        <span className={style.divider} />
-
-        {headingCtl}
-        {boldItalicStrike}
-
-        <div className={style.colorBtnWrapper}>
-          {groupBtn(
-            "text",
-            i18n.t("editor:tb.groupText"),
-            <span className={style.toolbarGroupAa}>Aa</span>
-          )}
-          {openGroup === "text" && (
-            <ToolbarGroupPanel onClose={closeGroup}>
-              {fontSizeCtl}
-              {lineHeightCtl}
-              {fontFamilyCtl}
-              <span className={style.divider} />
-              {codeCtl}
-              {textColorCtl}
-              {highlightCtl}
-            </ToolbarGroupPanel>
-          )}
-        </div>
-
-        <span className={style.divider} />
-
-        <div className={style.colorBtnWrapper}>
-          {groupBtn(
-            "align",
-            i18n.t("editor:tb.groupAlign"),
-            <Svg type={align} width="18px" height="18px" />
-          )}
-          {openGroup === "align" && (
-            <ToolbarGroupPanel onClose={closeGroup}>
-              {alignCtls}
-            </ToolbarGroupPanel>
-          )}
-        </div>
-
-        <div className={style.colorBtnWrapper}>
-          {groupBtn(
-            "list",
-            i18n.t("editor:tb.groupList"),
-            <Svg type={listIcon} width="18px" height="18px" />,
-            inList
-          )}
-          {openGroup === "list" && (
-            <ToolbarGroupPanel onClose={closeGroup}>
-              {listCtls}
-              {checkCtl}
-            </ToolbarGroupPanel>
-          )}
-        </div>
-
-        <span className={style.divider} />
-
-        {!narrow && linkImageCtls}
-        {moreCtl}
-      </div>
-    );
-  }
-
   return (
     <div className={style.toolbarButtons}>
-      <UndoRedoButtons editor={editor} />
-      <span className={style.divider} />
-
       {headingCtl}
-      {fontSizeCtl}
-      {lineHeightCtl}
       {fontFamilyCtl}
+      {fontSizeCtl}
       {boldItalicStrike}
-      {codeCtl}
       {textColorCtl}
       {highlightCtl}
 
       <span className={style.divider} />
 
       {alignCtls}
+      {lineHeightCtl}
 
       <span className={style.divider} />
 
-      {linkImageCtls}
       {listCtls}
       {checkCtl}
-      {moreCtl}
+
+      <span className={style.divider} />
+
+      {renderBtn({ icon: "search", title: i18n.t("editor:find.find"), action: () => editor.commands.openFind() })}
     </div>
   );
 };

@@ -1,40 +1,119 @@
-/* 위쪽 모드 탭과, 원본 파일을 여는 동안의 알림 */
-.modes {
-  display: flex;
-  flex-shrink: 0;
-  gap: 2px;
+/* 형태를 고르는 칸, 형태 아이콘, 원본 파일을 여는 동안의 알림 */
+.modeIcon {
+  --mode-color: var(--primary-color);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--mode-color) 14%, var(--background-color));
 
-  button {
-    height: 34px;
-    padding: 0 14px;
-    border: none;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: var(--accent-3);
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      color: var(--text-color-1);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--primary-color);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      cursor: default;
-      opacity: 0.6;
-    }
-
-    &[aria-selected="true"] {
-      border-bottom-color: var(--primary-color);
-      color: var(--primary-color);
-    }
+  svg {
+    /* 옅은 상태 색(노랑·연두)도 바탕에서 또렷하게 글자색을 섞는다 */
+    fill: color-mix(in srgb, var(--mode-color) 72%, var(--text-color-1));
   }
+
+  &[data-mode="sheet"] {
+    --mode-color: var(--status-success);
+  }
+
+  &[data-mode="slides"] {
+    --mode-color: var(--status-warning);
+  }
+
+  &[data-mode="site"] {
+    --mode-color: var(--status-info);
+  }
+
+  &[data-size="large"] {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 6px;
+}
+
+.tile,
+.pickerRow {
+  display: flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-color-1);
+  font-family: inherit;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--background-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.tile {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 88px;
+  padding: 10px 4px;
+  border-color: var(--border-color);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pickerRows {
+  display: flex;
+  flex-direction: column;
+
+  .tiles + & {
+    padding-top: 6px;
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+.pickerRow {
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 10px;
+  font-size: 14px;
+  text-align: left;
+
+  svg {
+    fill: var(--accent-3);
+  }
+}
+
+.menu {
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--background-color);
+  box-shadow: 0 8px 24px var(--overlay-bg);
 }
 
 .notice {

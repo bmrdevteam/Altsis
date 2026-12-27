@@ -18,26 +18,6 @@ export const useDocLook = (content: string) => {
 };
 export type TDocLook = ReturnType<typeof useDocLook>;
 
-/** 판을 여닫는 단추. 스타일이 있는 문서에만 보인다 */
-export const DocLookButton = ({ look }: { look: TDocLook }) => {
-  const { t } = useTranslation("editor");
-  const { t: nameOf } = useTranslation("boards");
-  if (!look.worn) return null;
-  const name = nameOf(`sample.look.${look.worn}`);
-  return (
-    <button
-      type="button"
-      className={style.button}
-      title={t("site.look.open")}
-      aria-label={t("site.look.now", { name })}
-      aria-expanded={look.open}
-      onClick={look.toggle}
-    >
-      {t("site.look.title")} <b>{name}</b>
-    </button>
-  );
-};
-
 /** 편집기가 문서를 굴려 보이는 칸 */
 const scrollerIn = (box: HTMLElement | null) => box?.querySelector<HTMLElement>(`[data-editor-root] .${editor.tiptapContent}`) ?? null;
 

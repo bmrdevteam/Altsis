@@ -100,7 +100,6 @@
     "urlHint": "이미지 URL을 입력하세요.",
     "drop": "이미지를 드래그하거나 클릭하여 선택",
     "formats": "PNG, JPG, GIF, WebP (최대 20MB)",
-    "tools": "이미지 도구",
     "alt": "대체 텍스트",
     "caption": "캡션"
   },
@@ -116,8 +115,6 @@
     "placeholder": "내용을 입력하세요...",
     "draftBanner": "저장된 임시글이 있습니다 ({{ago}})",
     "restore": "복원",
-    "wysiwyg": "일반 에디터",
-    "markdown": "마크다운 편집",
     "dropHere": "파일을 여기에 놓으세요"
   },
   "ago": {
@@ -201,8 +198,6 @@
     "deleteRow": "행 삭제",
     "deleteCol": "열 삭제",
     "deleteTable": "표 삭제",
-    "tools": "표 도구",
-    "insert": "표 삽입",
     "pickSize": "크기 선택",
     "border": "셀 테두리 (모양·두께·색상)",
     "bg": "셀 배경색",
@@ -228,14 +223,7 @@
     "indent": "들여쓰기",
     "outdent": "내어쓰기",
     "linkShortcut": "링크 (Ctrl/⌘+K)",
-    "check": "체크",
-    "insert": "넣기",
-    "groupText": "글자 모양 (크기, 줄간격, 글꼴, 코드, 색)",
-    "groupAlign": "정렬과 들여쓰기",
-    "groupList": "목록 (글머리, 번호, 체크)",
-    "more": "더보기",
-    "tools": "편집 도구",
-    "tabFormat": "서식"
+    "check": "체크"
   },
   "word": {
     "failed": "파일을 만들지 못했어요.",
@@ -630,7 +618,22 @@
       "slides": "빈 발표",
       "site": "빈 홈페이지"
     },
-    "opening": "여는 중…"
+    "opening": "여는 중…",
+    "attach": "파일 붙이기",
+    "other": "다른 형태로",
+    "openFile": "파일 불러오기",
+    "replace": "지금 내용 바꾸기",
+    "openNew": "새 문서로 열기",
+    "saveAndOpenNew": "저장하고 새 문서로 열기",
+    "replaceConfirm": "지금 내용을 연 파일의 내용으로 바꿀까요?",
+    "cannotOpen": "여기서 열 수 없는 파일입니다. 열 수 있는 파일: {{kinds}}",
+    "dropHere": "놓으면 열기",
+    "files": {
+      "document": "Word · 한글 · 텍스트",
+      "sheet": "Excel",
+      "slides": "PowerPoint",
+      "site": "HTML"
+    }
   },
   "share": {
     "title": "외부 공유 링크",
@@ -653,11 +656,85 @@
     "import": "엑셀 불러오기",
     "edit": "편집",
     "clear": "비우기",
-    "done": "완료"
+    "done": "완료",
+    "painter": "서식 복사",
+    "border": "테두리",
+    "borders": {
+      "all": "모두",
+      "outside": "바깥",
+      "inside": "안쪽",
+      "top": "위",
+      "bottom": "아래",
+      "left": "왼쪽",
+      "right": "오른쪽",
+      "none": "없음"
+    },
+    "wrap": "줄 바꿈",
+    "merge": "칸 합치기",
+    "pattern": "표시 형식",
+    "patterns": {
+      "general": "일반",
+      "number": "숫자",
+      "decimal": "소수",
+      "money": "금액",
+      "percent": "퍼센트",
+      "date": "날짜",
+      "time": "시간",
+      "text": "글자",
+      "own": "사용자 형식",
+      "more": "소수점 늘리기",
+      "fewer": "소수점 줄이기"
+    },
+    "clearFormat": "서식 지우기",
+    "functions": {
+      "SUM": "합계",
+      "AVERAGE": "평균",
+      "COUNT": "개수",
+      "MAX": "최댓값",
+      "MIN": "최솟값"
+    },
+    "moreFunctions": "함수 찾기",
+    "sortUp": "오름차순",
+    "sortDown": "내림차순",
+    "sortMerged": "합친 칸이 있는 표는 정렬할 수 없습니다. 합치기를 풀고 다시 해 주세요.",
+    "filter": "필터",
+    "condition": "조건부 색",
+    "conditions": {
+      "greater": "보다 큰 값",
+      "less": "보다 작은 값",
+      "between": "두 값 사이",
+      "equal": "같은 값",
+      "contains": "글자가 든 칸",
+      "duplicate": "겹치는 값",
+      "top": "가장 큰 값",
+      "scale": "색 단계"
+    },
+    "conditionValue": "값",
+    "conditionEnd": "끝 값",
+    "conditionCount": "개수",
+    "conditionColor": "색",
+    "conditionAdd": "칠하기",
+    "conditionClear": "고른 칸 지우기",
+    "conditionClearAll": "모두 지우기",
+    "colors": {
+      "red": "빨강",
+      "yellow": "노랑",
+      "green": "초록",
+      "blue": "파랑"
+    },
+    "freeze": "틀 고정",
+    "freezes": {
+      "row": "첫 줄",
+      "column": "첫 열",
+      "here": "고른 칸 앞까지",
+      "off": "고정 풀기"
+    },
+    "gridlines": "눈금선",
+    "zoom": "배율",
+    "numberCount": "숫자 개수"
   },
   "slides": {
     "import": "파워포인트 불러오기",
-    "tools": "발표 도구",
     "pages": "슬라이드 목록",
     "engineFailed": "발표를 열지 못했습니다.",
     "formatFailed": "읽을 수 없는 파워포인트 파일입니다. 암호가 걸려 있는지 확인해 주세요.",
@@ -722,8 +799,6 @@
   "site": {
     "import": "HTML 불러오기",
     "formatFailed": "읽을 수 없는 HTML 파일입니다.",
-    "tools": "홈페이지 도구",
-    "elementTools": "고른 것 도구",
     "undo": "실행 취소",
     "redo": "다시 실행",
     "block": "글 모양",
@@ -744,7 +819,6 @@
     "image": "사진",
     "changeImage": "사진 바꾸기",
     "imageFailed": "읽을 수 없는 사진입니다.",
-    "add": "넣기",
     "sections": "칸",
     "elements": "칸 안에",
     "color": "대표 색",
@@ -817,5 +891,19 @@
         "lively": "발랄한"
       }
     }
+  },
+  "ribbon": {
+    "label": "편집 도구",
+    "fold": "도구 접기",
+    "unfold": "도구 펴기",
+    "home": "홈",
+    "insert": "삽입",
+    "design": "디자인",
+    "view": "보기",
+    "file": "파일",
+    "markdown": "마크다운",
+    "shortcuts": "단축 문법",
+    "formula": "수식",
+    "data": "데이터"
   }
 }

@@ -1,6 +1,6 @@
 /**
  * xlsx 파일 → 시트 문서. 값·수식·서식·합친 칸·너비·높이·틀 고정·숨김을 읽는다.
- * 차트·피벗·그림·조건부 서식·매크로는 읽지 않는다. 읽는 것을 늘리면 사라지는 것 찾기(xlsxLost.ts)도 고친다.
+ * 차트·피벗·그림·매크로는 읽지 않는다. 읽는 것을 늘리면 사라지는 것 찾기(xlsxLost.ts)도 고친다.
  */
 import {
   CELL_TYPE,
@@ -15,7 +15,8 @@ import {
 } from "./book";
 import { shiftFormula, standsAlone } from "./formula";
 import { child, childrenOf, parseXml, TXmlNode } from "./xml";
-import { readStyles, readTheme } from "./xlsxStyles";
+import { readConditions, readFilter, TRuleContext } from "./xlsxRules";
+import { readExtraStyles, readStyles, readTheme } from "./xlsxStyles";
 import { openZip, TZipReader } from "./zip";
 
 /** 화면과 저장이 버티는 칸 수. 넘으면 열지 않는다. */
@@ -38,10 +39,9 @@ const richText = (node: TXmlNode | undefined): string =>
 
 const isDatePattern = (pattern: string | undefined) => !!pattern && /[ymdhs]/i.test(pattern.replace(/"[^"]*"|\\.|\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, ""));
 
-type TContext = {
+type TContext = TRuleContext & {
   strings: string[];
   styles: (TBookStyle | null)[];
-  names: Set<string>;
   date1904: boolean;
   countCell: () => void;
 };
@@ -137,6 +137,15 @@ const readSheet = (id: string, name: string, xml: TXmlNode, context: TContext): 
     sheet.columnCount = Math.max(sheet.columnCount, to.column + 1);
   }
 
+  const { filter } = readFilter(child(root, "autoFilter"), Object.keys(rowData).map(Number).filter((r) => rowData[r].hd));
+  if (filter) {
+    sheet.filter = filter;
+    // 걸러져 숨은 줄은 손으로 숨긴 줄이 아니다. 필터를 풀면 다시 보여야 한다.
+    for (const r of filter.cachedFilteredOut ?? []) delete rowData[r].hd;
+  }
+  const { conditions } = readConditions(root, context);
+  if (conditions.length) sheet.conditions = conditions;
+
   const view = child(child(root, "sheetViews"), "sheetView");
   if (["0", "false"].includes(view?.attrs.showGridLines ?? "")) sheet.showGridlines = 0;
   const pane = child(view, "pane")?.attrs;
@@ -165,7 +174,8 @@ export const readXlsx = async (bytes: Uint8Array): Promise<TBook> => {
   };
   const strings = child(await xmlPart(zip, pathOf("sharedStrings")), "sst")?.children.map(richText) ?? [];
   const theme = readTheme(await xmlPart(zip, pathOf("theme")));
-  const styles = readStyles(await xmlPart(zip, pathOf("styles")), theme);
+  const styleSheet = await xmlPart(zip, pathOf("styles"));
+  const styles = readStyles(styleSheet, theme);
   const names = new Set((child(workbook, "definedNames")?.children ?? []).map(({ attrs }) => (attrs.name ?? "").toLowerCase()));
 
   let cellCount = 0;
@@ -173,6 +183,8 @@ export const readXlsx = async (bytes: Uint8Array): Promise<TBook> => {
     strings,
     styles,
     names,
+    theme,
+    extras: readExtraStyles(styleSheet, theme),
     date1904: isTrue(child(workbook, "workbookPr")?.attrs.date1904),
     countCell: () => {
       cellCount += 1;

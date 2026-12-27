@@ -187,8 +187,7 @@
     "title": "Docs",
     "pinnedStat": "Notices",
     "new": "New document",
-    "importMd": "Create from a file (.md, .xlsx, .pptx, .html)",
-    "importMdAria": "Create from a file",
+    "sample": "Samples",
     "deleteTitle": "Delete document",
     "deleteConfirm": "Delete the document <b>{{title}}</b>?",
     "deleteNote": "This cannot be undone. A published document must be unpublished before it can be deleted.",
@@ -749,7 +748,6 @@
     }
   },
   "sample": {
-    "open": "Start from a sample",
     "title": "Choose a sample",
     "modeLabel": "File type",
     "lookLabel": "Style",
