@@ -69,6 +69,13 @@ describe("write_document: 전체를 더 짧게(tc-doc-keep-values)", () => {
     expect((await tool.handler(c, { title: "체험 준비", content: rows(24) })).draft).toBeTruthy();
     expect((await tool.handler(c, { title: "체험 준비", content: rows(23) })).draft).toBeTruthy();
   });
+  it("줄인 턴에는 앞 글자 수도 알려, 돌려보낸 글의 글자 수를 전하지 않게 한다", async () => {
+    const c = turn("전체를 더 짧게 줄이고 표로 정리해 줘.");
+    const was = c.priorDoc.content.length.toLocaleString("ko-KR");
+    expect((await tool.handler(c, { title: "체험 준비", content: rows(20) })).summary).toContain(`앞 문서는 ${was}자였습니다`);
+    const plainEdit = await tool.handler(turn("제목 아래에 담당 부서를 추가해 줘."), { title: "체험 준비", content: `${rows(40)}\n담당: 교무부` });
+    expect(plainEdit.summary).not.toContain("앞 문서는");
+  });
   it("줄이느라 없어진 항목을 되살려 다시 쓰라고 하지 않고, 답에서 밝히게만 한다", async () => {
     const prior = `${rows(40)}\n\n## 사후 활동\n\n소감문을 씁니다.`;
     const ask = async (message) => {
