@@ -73,8 +73,9 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   // 앞 문서가 있으면 문서 고치기 도구도 계획에 싣는다. 없으면 날짜 하나를 바꾸는 데 문서 전체를 다시 썼다.
   const docOpen = Boolean(priorDocFromHistory(go ? go.before : input.history, go ? go.request : input.message));
   const baseDeps = { ...depsForMode("chat", ctx), docOpen };
+  const spareTools = () => plannableTools({ baseDeps, skillGate }); // 도구가 계획에 없는 도구로 돌려보내면 여기서 연다(agent/turnTools.js)
   if (go) {
-    const tools = planGoTools({ baseDeps, skillGate, names: go.tools });
+    const tools = planGoTools({ baseDeps, skillGate, names: go.tools, message: go.request });
     // 처음 요청을 새로 받은 것처럼: 메시지·사용자 말(ctx.message)을 처음 요청으로. 이번 턴은 첫 저장까지만 하고,
     // 그 뒤 단계는 계획이 정한 그대로 카드에 붙는다(모델이 적은 next_steps가 덮지 않음, tools/lib/afterSaveSteps.js).
     const split = planGoSplit(go.planned, tools);
@@ -83,6 +84,7 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
       // plannedTools: 사용자가 계획 카드에서 「진행」을 누른 도구. 계획은 사용자 말만 읽고 짰으니, 읽은 글이 시킨 쓰기가 아니다(#2727, externalGuard).
       prepared: { ...prepared, ctx: { ...ctx, message: go.request, plannedTools: go.tools }, input: { ...input, message: go.request, history: go.before, planNote: planGoNote(split), writeTurn } },
       tools,
+      spareTools,
       go: true,
     };
   }
@@ -98,5 +100,5 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   if (!plan) return { ...(usage ? { usage } : {}), miss: error || "SCHEMA", ...(error === "NO_STEPS" ? { prepared: { ...prepared, ctx: { ...ctx, planConflict: true } } } : {}) };
   if (planNeedsCard(plan, tools)) return { card: planCardResult(plan, usage), usage };
   // 묻지 않고 바로 하는 저장도 도구를 잘못 골랐으면 모든 도구로 한 번 더 한다(planRetry.js).
-  return { tools: planGoTools({ baseDeps, skillGate, names: planToolNames(plan) }), usage, go: plan.steps.some((step) => tools.find((tool) => tool.name === step.tool)?.readOnly === false) };
+  return { tools: planGoTools({ baseDeps, skillGate, names: planToolNames(plan), message: input.message }), spareTools, usage, go: plan.steps.some((step) => tools.find((tool) => tool.name === step.tool)?.readOnly === false) };
 };

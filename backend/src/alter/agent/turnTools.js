@@ -37,6 +37,37 @@ const sharedFirst = (tools, deps) => {
   return [...always, ...tools.filter((tool) => !shared.has(tool.name))];
 };
 
+/**
+ * 도구가 다른 도구로 돌려보냈는데(redoWith) 그 도구가 이번 턴에 없으면 그 도구 하나를 싣는다. 계획이 고른 도구만 실은 턴에서
+ * 웹 앱 도구가 「use_skill로 만드세요」라고 돌려보냈지만 use_skill이 없어, 홈페이지를 만들지 못하고 사용자에게 되물었다(2026-12-27 시험 서버).
+ */
+const opensRedoTool = (tool) => {
+  if (typeof tool?.execute !== "function") return tool;
+  const execute = tool.execute.bind(tool);
+  return {
+    ...tool,
+    async execute(serverCtx, args) {
+      const out = await execute(serverCtx, args);
+      const facts = serverCtx?.turnFacts;
+      const next = out?.redo && out.redoWith;
+      if (next && typeof facts?.openTool === "function" && !facts.hasTool(next)) await facts.openTool(serverCtx, next).catch(() => null);
+      return out;
+    },
+  };
+};
+
+/**
+ * 정해 준 도구만 실은 턴(계획)의 openTool. spare()는 이 사람이 쓸 수 있는 도구 전부(권한 검사를 지난 목록, agent/agentPlan.js plannableTools).
+ * @returns {(ctx: object, name: string) => Promise<{ ok: boolean, note: string }>}
+ */
+export const spareToolOpener = (runnable, spare) => async (ctx, name) => {
+  if (runnable.some((tool) => tool.name === name)) return { ok: true, note: "" };
+  const tool = spare().find((one) => one.name === name);
+  if (!tool) return { ok: false, note: "" };
+  runnable.push(tool);
+  return { ok: true, note: await loadToolPrereads({ ctx, message: ctx?.userMessage, tools: [tool] }) };
+};
+
 /** 이번 턴 도구 목록. tools를 주면(평가·시험) 그 목록을 쓰고 업무 스킬 디스패치를 더하지 않는다. */
 export const buildTurnTools = ({ tools, deps, mode, skillGate }) => {
   const owned = !Array.isArray(tools);
@@ -46,7 +77,7 @@ export const buildTurnTools = ({ tools, deps, mode, skillGate }) => {
   const runnable = withDispatch
     .filter((tool) => allowListedTool(tool, skillGate))
     .filter((tool) => runsInMode(tool, mode))
-    .map((tool) => guardToolExecute(tool, skillGate));
+    .map((tool) => opensRedoTool(guardToolExecute(tool, skillGate)));
   // 갈래가 닫혀 실리지 않은 도구까지 이 계정이 받을 수 있는 도구 전부. 「Alter가 하지 않는 일」 사실(notFor)은
   // 도구가 실렸는지와 상관없이 맞아야 한다: 「새 수업 하나 개설해 줘」는 수업 갈래가 열리지 않아 manage_course의
   // 「수업 개설 화면」 사실이 빠졌고, 모델이 없는 메뉴(학교 관리 > 수업 관리)를 지어냈다(#1159 38R).
