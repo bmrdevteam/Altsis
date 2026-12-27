@@ -19,7 +19,7 @@ import { notePastedInstruction } from "../../core/pastedInstructions.js";
 import { askLineFor, reviewDraft } from "../reviewDraft.js";
 import { fixStrayScript } from "../strayScript.js";
 import { turnLanguage } from "../turnLanguage.js";
-import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer } from "../inlineDraft.js";
+import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer, withoutDocMark } from "../inlineDraft.js";
 import { heardText } from "../historyText.js";
 import { dropDraftEcho, polishAnswer, polishDraft, userAsSubject } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
@@ -52,6 +52,15 @@ export const POST_STEPS = [
     needsModel: false,
     run: (state, env) => {
       const { result } = state;
+      const marked = env.mode === "chat" ? withoutDocMark(result.text, !noCard(result)) : null;
+      if (marked) {
+        result.text = marked.text;
+        if (marked.doc) {
+          result.draft = { kind: "document", ...marked.doc, docType: "general", writeMode: "create" };
+          result.text ||= `「${marked.doc.title}」 문서 초안을 만들었습니다.`;
+          return state;
+        }
+      }
       const inline = inlineShortDraft(result.draft, env.input.message);
       if (inline) {
         result.text = withSender({ text: inline, title: result.draft.title, request: env.input.message, schoolName: env.schoolName, inline: true });

@@ -29,6 +29,13 @@ export const unmarkDoc = ({ title = "", content = "" } = {}) => {
   return { title: name, content: body };
 };
 
+/** 답 글이 기록 머리 줄을 흉내 냈으면 그 앞뒤를 가른다({ web, title, before, after }). 없으면 null. */
+export const splitDocMark = (text) => {
+  const body = String(text || "");
+  const mark = body.match(MARK_RE);
+  return mark && { web: Boolean(mark[1]), title: mark[2].trim(), before: body.slice(0, mark.index).trim(), after: body.slice(mark.index + mark[0].length).trim() };
+};
+
 /**
  * 이름 없이 온 본문의 문서 이름: 본문의 큰 제목(#), 고치던 문서의 이름, 본문의 작은 제목 차례로 찾는다. 없으면 "".
  * 다 쓴 글을 이름이 없다고 돌려보내면 처음부터 다시 쓴다(2026-12-27 of-unit-plan 109초, 이름과 본문 중 무엇이 빈 것인지는 기록에 없었다).

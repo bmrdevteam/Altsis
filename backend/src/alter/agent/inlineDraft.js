@@ -4,6 +4,7 @@
  * 문서 종류를 말하지 않았으며 본문이 짧으면 코드가 답으로 옮긴다.
  */
 
+import { splitDocMark } from "../core/draftEdit.js";
 import { isBriefRequest } from "../core/docContracts.js";
 import { asksToWrite, isQuestionWithoutWriting, namesDocumentKind, postsToBoard } from "../routing/rules/intent.js";
 import { proseField } from "../core/webPage.js";
@@ -76,4 +77,25 @@ export const answerAsDocument = (text, message) => {
   if (headings.length < 2) return null;
   const title = headingText(headings.find((line) => line.startsWith("# ")) || headings[0]).slice(0, TITLE_MAX);
   return { title, ...splitNote(content) };
+};
+
+const ASKS_BACK = "알려 주세요.";
+const OFFERS = "드리겠습니다.";
+/**
+ * 답에 대화 기록의 머리 줄(「[작성한 문서「…」]」)을 흉내 내 쓴 것을 치운다. 머리 줄 앞은 사용자에게 한 말, 뒤는 문서다. 가르지 않고
+ * 답을 통째로 문서로 옮기자 학부모 안내문 본문에 채팅 말과 머리 줄이 그대로 들어갔다(2026-12-27 teacher19 tc-doc-keep-values).
+ * @param {string} text 답 글
+ * @param {boolean} hasCard 이 턴이 이미 카드를 냈는가. 냈으면 뒤에 옮겨 적은 본문은 버린다.
+ * @returns {{ text: string, doc: { title: string, content: string } | null } | null} 머리 줄이 없으면 null
+ */
+export const withoutDocMark = (text, hasCard) => {
+  const mark = splitDocMark(text);
+  if (!mark) return null;
+  if (mark.after.length < DOC_FROM_ANSWER_MIN) return { text: [mark.before, mark.after].filter(Boolean).join("\n\n"), doc: null };
+  if (hasCard && mark.before) return { text: mark.before, doc: null };
+  if (hasCard || mark.web || !mark.title) return { text: mark.after, doc: null };
+  const blocks = mark.after.split("\n\n");
+  const last = blocks[blocks.length - 1].trim();
+  const offer = blocks.length > 1 && last.includes(ASKS_BACK) && last.endsWith(OFFERS) ? last : ""; // 문서 끝에 이어 쓴, 사용자에게 한 말
+  return { text: [mark.before, offer].filter(Boolean).join("\n\n"), doc: { title: mark.title.slice(0, TITLE_MAX), content: (offer ? blocks.slice(0, -1) : blocks).join("\n\n").trim() } };
 };
