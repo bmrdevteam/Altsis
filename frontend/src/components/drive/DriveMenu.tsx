@@ -1,9 +1,10 @@
 /** 펼치는 메뉴. 넓은 화면은 단추 곁에, 휴대폰은 아래에서 올라오는 판으로 연다. */
-import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import FloatingPanel from "components/floating/FloatingPanel";
+import useMenuPanel from "components/floating/useMenuPanel";
 import useNarrow from "./useNarrow";
 import style from "./drive.module.scss";
 
@@ -21,43 +22,7 @@ type Props = {
 
 const DriveMenu = ({ entries, className, label, children, head }: Props) => {
   const narrow = useNarrow();
-  const [open, setOpen] = useState(false);
-  const anchor = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLDivElement | null>(null);
-
-  const close = () => {
-    setOpen(false);
-    anchor.current?.focus();
-  };
-
-  useEffect(() => {
-    if (!open) return undefined;
-    // 띄운 판이 자리를 잡은 다음에 초점을 옮긴다.
-    const frame = requestAnimationFrame(() => list.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus());
-    const outside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (!list.current?.contains(target) && !anchor.current?.contains(target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", outside);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("mousedown", outside);
-    };
-  }, [open]);
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" || event.key === "Tab") {
-      event.preventDefault();
-      close();
-      return;
-    }
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    const options = Array.from(list.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? []);
-    const at = options.indexOf(document.activeElement as HTMLElement);
-    options[(at + step + options.length) % options.length]?.focus();
-  };
+  const { open, toggle, close, anchor, panel: list, onKeyDown } = useMenuPanel();
 
   const options = (
     <div onKeyDown={onKeyDown} role="menu" aria-label={label}>
@@ -88,7 +53,7 @@ const DriveMenu = ({ entries, className, label, children, head }: Props) => {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
       >
         {children}
       </button>

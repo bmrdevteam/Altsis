@@ -5,7 +5,10 @@
 
 import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
-import { docIcon } from "components/editorModes/sources";
+import type { TEditorMode } from "components/editorModes/editorModes";
+import ModeIcon from "components/editorModes/ModeIcon";
+import type { TPickerRow } from "components/editorModes/ModePicker";
+import NewDocMenu from "../postMode/NewDocMenu";
 import { TPost } from "types/post";
 import { TDocsViewCounts, TDocsViewFilter } from "./DocsListFilterBar";
 import { formatPermissionRead, formatShortDate } from "./docsFormat";
@@ -36,12 +39,9 @@ type Props = {
   /** 아직 저장하지 않은 새 문서를 쓰는 중 */
   composingNew: boolean;
   canWrite: boolean;
-  onNew: () => void;
-  onImportMarkdown: () => void;
-  /** 「템플릿」(#2822): 문서 템플릿을 골라 초안 만들기 */
-  onTemplate: () => void;
-  /** 「샘플」: 내용과 스타일을 골라 새 문서 시작하기 */
-  onSample: () => void;
+  onNew: (mode: TEditorMode) => void;
+  /** 빈 문서 말고 새 문서를 시작하는 방법(파일·샘플·템플릿) */
+  newRows: TPickerRow[];
   onSelect: (post: TPost) => void;
   /** 목록 칸을 접어 본문을 넓게 볼 때 */
   collapsed: boolean;
@@ -61,9 +61,7 @@ const DocsSidebar = ({
   composingNew,
   canWrite,
   onNew,
-  onImportMarkdown,
-  onTemplate,
-  onSample,
+  newRows,
   onSelect,
   collapsed,
   onToggleCollapsed,
@@ -86,15 +84,9 @@ const DocsSidebar = ({
           {totalCount}
         </span>
         {canWrite && (
-          <button
-            type="button"
-            className={`${style.iconBtn} ${style.iconBtnPrimary}`}
-            title={t("docs.new")}
-            aria-label={t("docs.new")}
-            onClick={onNew}
-          >
+          <NewDocMenu className={`${style.iconBtn} ${style.iconBtnPrimary}`} onNew={onNew} rows={newRows}>
             <Svg type="plus" width="18px" height="18px" />
-          </button>
+          </NewDocMenu>
         )}
       </aside>
     );
@@ -123,39 +115,10 @@ const DocsSidebar = ({
           </h3>
         </div>
         {canWrite && (
-          <div className={style.sidebarActions}>
-            <button
-              type="button"
-              className={style.iconBtn}
-              title={t("docs.importMd")}
-              aria-label={t("docs.importMdAria")}
-              onClick={onImportMarkdown}
-            >
-              <Svg type="upload" width="18px" height="18px" />
-            </button>
-            <button
-              type="button"
-              className={style.iconBtn}
-              title={t("sample.open")}
-              aria-label={t("sample.open")}
-              onClick={onSample}
-            >
-              <Svg type="dashboard" width="18px" height="18px" />
-            </button>
-            <button
-              type="button"
-              className={style.iconBtn}
-              title={t("activity.createFromTemplate")}
-              aria-label={t("activity.createFromTemplate")}
-              onClick={onTemplate}
-            >
-              <Svg type="article" width="18px" height="18px" />
-            </button>
-            <button type="button" className={style.primaryBtn} onClick={onNew}>
-              <Svg type="plus" width="16px" height="16px" />
-              {t("docs.new")}
-            </button>
-          </div>
+          <NewDocMenu className={style.primaryBtn} onNew={onNew} rows={newRows}>
+            <Svg type="plus" width="16px" height="16px" />
+            {t("docs.new")}
+          </NewDocMenu>
         )}
       </div>
 
@@ -224,18 +187,7 @@ const DocsSidebar = ({
               aria-current={selected ? "true" : undefined}
               onClick={() => onSelect(post)}
             >
-              <span
-                className={`${style.itemIcon} ${
-                  post.isPinned ? style.itemIconPinned : ""
-                }`}
-                aria-hidden
-              >
-                <Svg
-                  type={(selected && editing ? "edit" : docIcon(post.docSource?.mode)) as any}
-                  width="16px"
-                  height="16px"
-                />
-              </span>
+              <ModeIcon mode={post.docSource?.mode} />
               <span className={style.itemText}>
                 <span className={style.itemTitle}>
                   {post.title || t("docs.untitled")}

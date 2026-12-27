@@ -38,11 +38,14 @@ import useSourceAlter from "hooks/useSourceAlter";
 import usePostEditGuard from "./usePostEditGuard";
 import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
 import ModeDraftBanner from "components/editorModes/ModeDraftBanner";
+import ModeIcon from "components/editorModes/ModeIcon";
 import useModeDraft, { contentOfDraft } from "components/editorModes/useModeDraft";
 import { draftFor } from "components/editorModes/sources";
-import type { TDocStart } from "./postMode/docStart";
-import PostModeTabs from "./postMode/PostModeTabs";
-import DocLookFrame, { DocLookButton, useDocLook } from "./postMode/DocLookFrame";
+import type { TDocStart, TOpenedStart } from "./postMode/docStart";
+import useDocFileTools from "./postMode/useDocFileTools";
+import { RibbonHostProvider } from "components/editorRibbon/ribbonHost";
+import LookButton from "components/samples/LookButton";
+import DocLookFrame, { useDocLook } from "./postMode/DocLookFrame";
 import PostSourcePane from "./postMode/PostSourcePane";
 import SourceLossDialog from "./postMode/SourceLossDialog";
 import useAskedMode from "./postMode/useAskedMode";
@@ -643,8 +646,9 @@ const PostCreate = ({
 
   /**
    * @param visibility keep=현재 유지 저장, private=비공개, public=공개
+   * @param next 새 문서를 저장한 뒤 이것으로 다른 새 문서를 연다
    */
-  const handleSubmit = async (visibility: "keep" | "private" | "public") => {
+  const handleSubmit = async (visibility: "keep" | "private" | "public", next?: TDocStart) => {
     if (isLoading || loadFailed) return; // 불러온 문서 위에서만 저장한다(#2515)
     if (!title.trim()) {
       alert(t("compose.titleRequired"));
@@ -711,7 +715,9 @@ const PostCreate = ({
         sourceDraft.saved();
         editGuard.markCreated();
         setIsDraft(asDraft);
-        if (asDraft) {
+        if (next) {
+          startNew(next);
+        } else if (asDraft) {
           alert(t("compose.saved"));
           goEdit(post._id);
         } else {
@@ -726,18 +732,54 @@ const PostCreate = ({
     }
   };
 
+  const startNew = (start: TDocStart) => {
+    if (onStartNew) onStartNew(start);
+    else navigate(`/boards/${boardId}/create`, { state: start });
+  };
+
+  /** 연 파일로 새 문서를 시작한다. 아직 저장하지 않은 문서는 먼저 저장한다. */
+  const openAsNew = async (start: TDocStart) => {
+    if (!isEditMode) await handleSubmit("keep", start);
+    else if (editGuard.confirmLeave()) startNew(start);
+  };
+
+  /** 지금 문서의 내용을 연 파일의 것으로 바꾼다 */
+  const replaceWith = async ({ mode, content: next }: TOpenedStart, name: string) => {
+    if (!title.trim()) setTitle(name);
+    if (isSourceMode(mode)) {
+      await modes.replace(mode, next);
+      return;
+    }
+    editGuard.markContentEdited();
+    setContent(next as string);
+    await modes.show("document");
+  };
+
   /** 저장된 문서는 그대로 두고 새 문서로 연다. 아직 저장하지 않은 문서는 그 자리에서 바꾼다. */
   const switchMode = async (next: TEditorMode, given?: string) => {
     if (isEditMode && given !== undefined && !editGuard.confirmLeave()) return;
     const text = given && (await draftFor(next, given));
     if (isEditMode && text !== undefined) {
-      const start: TDocStart = { importedMode: next, importedMarkdown: text, importedTitle: text ? title : "" };
-      if (onStartNew) onStartNew(start);
-      else navigate(`/boards/${boardId}/create`, { state: start });
+      startNew({ importedMode: next, importedMarkdown: text, importedTitle: text ? title : "" });
       return;
     }
     if (next === "document" && text !== undefined) setContent(text);
     await modes.show(next, text);
+  };
+
+  const fileTools = useDocFileTools({
+    mode: modes.mode,
+    saved: isEditMode,
+    readText: isSource ? modes.readText : async () => content.trim(),
+    canReturn: (next) => !isEditMode && (isSourceMode(next) ? modes.canReturn(next) : !!content.trim()),
+    onSwitch: switchMode,
+    onReplace: replaceWith,
+    onOpenNew: isEditMode || onStartNew ? openAsNew : undefined,
+    onAttach: () => fileInputRef.current?.click(),
+  });
+  const ribbonHost = {
+    file: fileTools.tools,
+    design: docLook.worn && <LookButton worn={docLook.worn} open={docLook.open} onClick={docLook.toggle} />,
   };
 
   const handleAddUser = (userJson: string) => {
@@ -804,7 +846,7 @@ const PostCreate = ({
           isSplit ? splitStyle.doc : `${splitStyle.doc} ${splitStyle.docPage}`
         }
       >
-        {/* 단독 화면(휴대폰)도 분할 화면과 같은 짜임을 쓴다: 저장 줄 · 제목과 모드 탭 · 본문 · 붙이기 */}
+        {/* 단독 화면(휴대폰)도 분할 화면과 같은 짜임을 쓴다: 저장 줄 · 제목 · 본문 · 붙이기 */}
         <div className={splitStyle.composeBar}>
           {!isSplit && (
             <button type="button" className={splitStyle.backBtn} aria-label={t("compose.crumb")} onClick={goDocsList}>
@@ -855,6 +897,7 @@ const PostCreate = ({
           </button>
         </div>
         <div className={frame.head} {...lock}>
+          <ModeIcon mode={modes.mode} />
           <input
             className={splitStyle.titleInput}
             placeholder={t("compose.untitled")}
@@ -862,20 +905,15 @@ const PostCreate = ({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
-          <DocLookButton look={docLook} />
-          <PostModeTabs
-            mode={modes.mode}
-            readText={isSource ? modes.readText : async () => content}
-            canReturn={(next) => !isEditMode && (isSourceMode(next) ? modes.canReturn(next) : !!content.trim())}
-            onSwitch={switchMode}
-          />
         </div>
+        {fileTools.layer}
 
         {sourceDraft.found && (
           <ModeDraftBanner draft={sourceDraft.found} onRestore={restoreSource} onDrop={sourceDraft.drop} />
         )}
         {modes.losing.length > 0 && <SourceLossDialog parts={modes.losing} onEdit={modes.acceptLoss} onClose={leaveUntouched} />}
 
+        <RibbonHostProvider value={ribbonHost}>
         {modes.source && modes.opened && (
           <div className={frame.writing} {...lock}>
             <PostSourcePane key={modes.source} mode={modes.source} opened={modes.opened} editorRef={modes.editor} onEdit={modes.markEdited} openFile={modes.openFile} onClose={sourceDraft.onClose} />
@@ -939,6 +977,7 @@ const PostCreate = ({
           />
           </DocLookFrame>
         </div>}
+        </RibbonHostProvider>
 
         {/* 양식·필드 토큰 복사 */}
         {showFieldCopy && (

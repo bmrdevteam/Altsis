@@ -310,33 +310,6 @@
   flex-direction: column;
 }
 
-// 휴대폰에서는 도구 줄을 한 줄로 두고 옆으로 민다. 여는 창은 줄 밖으로 나와야 해서 화면에 붙인다.
-@media (max-width: 800px) {
-  .editorFill .toolbar {
-    justify-content: flex-start;
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-    padding: 4px 8px;
-    overflow: auto hidden;
-    scrollbar-width: none;
-
-    .toolbarLeading,
-    .toolbarRight,
-    .toolbarButtons {
-      flex-shrink: 0;
-      flex-wrap: nowrap;
-    }
-
-    [data-editor-popup] {
-      position: fixed;
-      top: auto;
-      left: 8px;
-      margin-top: 40px;
-      transform: none;
-    }
-  }
-}
-
 .editorFullscreen,
 .editorFill {
   // 문서 줄과 서식 줄은 제자리에 두고 본문만 스크롤한다.
@@ -417,110 +390,19 @@
   }
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 12px;
-  background-color: var(--component-color);
-  border-bottom: var(--border-default);
-}
-
-.toolbarLeading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.tabs {
-  display: flex;
-  gap: 4px;
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 6px 12px;
-    font-size: 14px;
-    background: none;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    color: var(--accent-3);
-    transition: all 0.15s ease;
-
-    &:hover {
-      background-color: var(--background-hover-color);
-    }
-
-    &.active {
-      color: var(--accent-1);
-      font-weight: 500;
-      background-color: var(--background-color);
-    }
-  }
-}
-
-.toolTabs {
-  display: flex;
-  gap: 4px;
-  margin-left: 4px;
-  padding-left: 8px;
-  border-left: 1px solid var(--border-default-color);
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 6px 12px;
-    font-size: 14px;
-    background: none;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    color: var(--accent-3);
-    transition: all 0.15s ease;
-
-    &:hover {
-      background-color: var(--background-hover-color);
-    }
-
-    &.active {
-      color: var(--accent-1);
-      font-weight: 500;
-      background-color: var(--background-color);
-    }
-  }
-}
-
-.hints {
-  display: flex;
-  gap: 12px;
-  font-size: 12px;
-  color: var(--accent-3);
-
-  span {
-    font-family: "SFMono-Regular", Consolas, monospace;
-  }
-}
-
-.toolbarRight {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-wrap: wrap;
-}
-
 
 .toolbarButtons {
   display: flex;
   align-items: center;
   gap: 2px;
   flex-wrap: wrap;
+}
+
+// 쪽 보기는 종이 너비(210mm)가 들어갈 화면에서만 쓴다.
+.wideOnly {
+  @media (max-width: 859px) {
+    display: none;
+  }
 }
 
 .toolbarBtn {
@@ -553,8 +435,8 @@
 }
 
 .toolbarBtnActive {
-  background-color: var(--accent-1) !important;
-  color: white !important;
+  background-color: color-mix(in srgb, var(--primary-color) 14%, var(--background-color)) !important;
+  color: var(--primary-color) !important;
 }
 
 .toolbarBtnDisabled {
@@ -715,73 +597,6 @@
   height: 0;
   overflow: hidden;
   pointer-events: none;
-}
-
-.toolbarMoreMenu {
-  position: fixed;
-  z-index: 10000;
-  display: flex;
-  flex-direction: column;
-  min-width: 180px;
-  max-height: 70vh;
-  overflow-y: auto;
-  padding: 4px;
-  background-color: var(--component-color);
-  border: 1px solid var(--border-default-color);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.toolbarMoreItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  text-align: left;
-  font-size: 13px;
-  color: var(--accent-1);
-  background: none;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-
-  svg {
-    flex-shrink: 0;
-    fill: currentColor;
-  }
-
-  &:hover {
-    background-color: var(--background-hover-color);
-  }
-}
-
-.toolbarMoreItemActive {
-  color: var(--primary-color);
-  font-weight: 600;
-  background-color: var(--background-hover-color);
-}
-
-.toolbarMoreColorRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-top: 1px solid var(--border-default-color);
-}
-
-.toolbarMoreColorLabel {
-  font-size: 12px;
-  color: var(--accent-3);
-}
-
-.toolbarMoreHint {
-  margin: 0;
-  padding: 4px 10px 8px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--accent-3);
 }
 
 .slashList {
@@ -3125,44 +2940,3 @@
   --background-color: var(--card-bg);
 }
 
-/* 새 디자인 스타일(베타) 툴바: 묶음 단추(Aa▾, 정렬▾, 목록▾, ＋넣기▾)와 묶음 패널 */
-.toolbarGroupBtn {
-  width: auto;
-  min-width: 32px;
-  gap: 2px;
-  padding: 0 4px 0 6px;
-}
-
-.toolbarGroupBtnOpen {
-  background-color: var(--background-hover-color);
-  color: var(--accent-1);
-}
-
-.toolbarGroupAa {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.toolbarInsertBtn {
-  gap: 4px;
-  padding: 0 6px 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.toolbarGroupPanel {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 9998;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  white-space: nowrap;
-  background-color: var(--component-color);
-  border: 1px solid var(--border-default-color);
-  border-radius: 10px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-}

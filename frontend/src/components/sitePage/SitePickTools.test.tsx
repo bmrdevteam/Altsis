@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import SiteFloatBar from "./SiteFloatBar";
+import SitePickTools from "./SitePickTools";
 import SiteStylePanel from "./SiteStylePanel";
-import { TSitePick, TSiteState } from "./siteState";
+import type { TSitePick } from "./siteState";
 
 const PICK: TSitePick = {
   sid: 3,
@@ -46,16 +46,15 @@ const fakeEngine = () => ({
   outer: jest.fn(),
   duplicate: jest.fn(),
 });
-const showBar = (pick: TSitePick) => {
+const showBar = (pick: TSitePick | null) => {
   const engine = fakeEngine();
-  const state: TSiteState = { pick, words: false, dragging: false, color: "", canUndo: false, canRedo: false };
   render(
-    <SiteFloatBar state={state} engine={() => engine as any} onLink={jest.fn()} onImage={jest.fn()} panel={false} onPanel={jest.fn()} />,
+    <SitePickTools pick={pick} engine={() => engine as any} onLink={jest.fn()} onImage={jest.fn()} panel={false} onPanel={jest.fn()} />,
   );
   return engine;
 };
 
-test("글을 고르면 글 도구가, 지금 모양이 눌린 채로 뜬다", () => {
+test("글을 고르면 글 도구에 지금 모양이 눌려 있다", () => {
   const engine = showBar(PICK);
   expect(screen.getByRole("button", { name: "굵게" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "가운데 맞춤" })).toHaveAttribute("aria-pressed", "true");
@@ -66,12 +65,17 @@ test("글을 고르면 글 도구가, 지금 모양이 눌린 채로 뜬다", ()
   expect(screen.queryByRole("button", { name: "사진 바꾸기" })).toBeNull();
 });
 
-test("사진을 고르면 글자 도구 대신 사진 바꾸기가 뜬다", () => {
+test("사진을 고르면 글자 도구 대신 사진 바꾸기가 있다", () => {
   const engine = showBar(PHOTO);
   expect(screen.getByRole("button", { name: "사진 바꾸기" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "굵게" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "오른쪽 맞춤" }));
   expect(engine.setStyle).toHaveBeenCalledWith({ display: "block", "margin-left": "auto", "margin-right": "0" });
+});
+
+test("고른 것이 없으면 도구가 자리를 지키며 쉰다", () => {
+  showBar(null);
+  for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
 });
 
 test("여럿을 고르면 하나에만 되는 것은 쉰다", () => {

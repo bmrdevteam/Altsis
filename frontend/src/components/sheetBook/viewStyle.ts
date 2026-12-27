@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { CELL_TYPE, styleOf, TBook, TBookCell, TBookLine, WRAP } from "./book";
+import { CELL_TYPE, styleOf, TBook, TBookCell, TBookLine, TConditionStyle, WRAP } from "./book";
 
 /** 엔진의 테두리 번호 → CSS. 1 가는 줄, 2~6 점선·쇄선, 7 겹줄, 8 이상 굵은 줄 */
 const line = (edge: TBookLine | null | undefined): string | undefined => {
@@ -18,9 +18,10 @@ const brightness = (color: string): number | null => {
 const H = [undefined, "left", "center", "right"] as const;
 const V = [undefined, "top", "middle", "bottom"] as const;
 
-/** 칸의 서식을 화면 표에 입힐 모양. 어두운 화면에서 묻히는 글자색은 빼고, 바탕색이 있으면 읽히는 글자색을 고른다. */
-export const viewStyle = (book: Pick<TBook, "styles">, cell: TBookCell | null | undefined, dark: boolean): CSSProperties => {
-  const own = styleOf(book, cell);
+/** 칸의 서식을 화면 표에 입힐 모양. 어두운 화면에서 묻히는 글자색은 빼고, 바탕색이 있으면 읽히는 글자색을 고른다. extra는 조건에 맞아 덧입는 모양이다. */
+export const viewStyle = (book: Pick<TBook, "styles">, cell: TBookCell | null | undefined, dark: boolean, extra?: TConditionStyle | null): CSSProperties => {
+  const plain = styleOf(book, cell);
+  const own = extra ? { ...plain, ...extra } : plain;
   const css: CSSProperties = {};
   if (cell?.t === CELL_TYPE.number) css.textAlign = "right";
   if (!own) return css;

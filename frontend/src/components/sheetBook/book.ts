@@ -47,6 +47,43 @@ export type TBookCell = {
 
 export type TBookRange = { startRow: number; endRow: number; startColumn: number; endColumn: number };
 
+/** 거르기. 엔진의 필터 자료(IAutoFilter)와 같은 모양이다 */
+export type TBookFilterColumn = {
+  /** 시트의 열 번호(거르는 칸에서 몇 번째가 아니다) */
+  colId: number;
+  /** 보일 값들 */
+  filters?: { blank?: true; filters?: string[] };
+  /** 조건 하나나 둘. operator가 없으면 같다(「*」는 아무 글) */
+  customFilters?: { and?: 1; customFilters: { val: string | number; operator?: string }[] };
+};
+export type TBookFilter = {
+  ref: TBookRange;
+  filterColumns?: TBookFilterColumn[];
+  /** 걸러져 보이지 않는 줄 */
+  cachedFilteredOut?: number[];
+};
+
+/** 조건에 맞는 칸에 입힐 모양 */
+export type TConditionStyle = Pick<TBookStyle, "bl" | "it" | "ul" | "st" | "cl" | "bg">;
+export type TCompare =
+  | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual" | "equal" | "notEqual" | "between" | "notBetween";
+export type TConditionRule =
+  | { type: "highlightCell"; subType: "number"; operator: TCompare; value: number | [number, number]; style: TConditionStyle }
+  | {
+      type: "highlightCell";
+      subType: "text";
+      operator: "containsText" | "notContainsText" | "beginsWith" | "endsWith" | "equal" | "notEqual";
+      value: string;
+      style: TConditionStyle;
+    }
+  | { type: "highlightCell"; subType: "duplicateValues" | "uniqueValues"; style: TConditionStyle }
+  | { type: "highlightCell"; subType: "rank"; value: number; isBottom: boolean; isPercent: boolean; style: TConditionStyle }
+  | { type: "highlightCell"; subType: "average"; operator: "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual"; style: TConditionStyle }
+  | { type: "highlightCell"; subType: "formula"; value: string; style: TConditionStyle }
+  | { type: "colorScale"; config: { index: number; color: string; value: { type: "min" | "max" | "num" | "percent" | "percentile"; value?: number } }[] };
+/** 조건부 색 하나. 엔진의 자료(IConditionFormattingRule)와 같은 모양이다 */
+export type TBookCondition = { cfId: string; ranges: TBookRange[]; stopIfTrue: boolean; rule: TConditionRule };
+
 export type TBookSheet = {
   id: string;
   name: string;
@@ -61,6 +98,9 @@ export type TBookSheet = {
   columnData: Record<number, { w?: number; hd?: number }>;
   freeze?: { xSplit: number; ySplit: number; startRow: number; startColumn: number };
   showGridlines?: number;
+  filter?: TBookFilter | null;
+  /** 조건부 색. 앞에 있는 것이 먼저다 */
+  conditions?: TBookCondition[];
 };
 
 export type TBook = {
@@ -83,6 +123,19 @@ export const columnName = (index: number): string => {
 
 export const columnIndex = (name: string): number =>
   name.toUpperCase().split("").reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+
+/** 「B2:D9」 */
+export const rangeName = ({ startRow, startColumn, endRow, endColumn }: TBookRange): string => {
+  const [from, to] = [`${columnName(startColumn)}${startRow + 1}`, `${columnName(endColumn)}${endRow + 1}`];
+  return from === to ? from : `${from}:${to}`;
+};
+
+export const rangeOfName = (name: string): TBookRange | null => {
+  const match = /^\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/i.exec(name.trim());
+  if (!match) return null;
+  const [, column, row, lastColumn = column, lastRow = row] = match;
+  return { startRow: Number(row) - 1, startColumn: columnIndex(column), endRow: Number(lastRow) - 1, endColumn: columnIndex(lastColumn) };
+};
 
 export const newSheet = (id: string, name: string, cells: TBookSheet["cellData"] = {}): TBookSheet => {
   const used = usedSize({ cellData: cells, mergeData: [] });

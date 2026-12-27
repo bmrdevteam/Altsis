@@ -47,16 +47,30 @@ jest.mock("hooks/useSourceFileAPI", () => {
   const api = { RPostSource: async () => new ArrayBuffer(1) };
   return { __esModule: true, default: () => api };
 });
+/** 진짜 편집기처럼 화면이 준 「파일」 도구를 탭 안에 그린다 */
+const mockFileTab = () => {
+  const { createElement, useState } = require("react");
+  const { useRibbonHost } = require("components/editorRibbon/ribbonHost");
+  const FileTab = () => {
+    const [open, setOpen] = useState(false);
+    const { file } = useRibbonHost();
+    return createElement("div", null, createElement("button", { role: "tab", onClick: () => setOpen(true) }, "파일"), open && file);
+  };
+  return createElement(FileTab);
+};
 jest.mock("components/markdown", () => ({
   MarkdownEditor: ({ value, onChange, onUserEdit }: any) => (
-    <textarea
-      aria-label="글"
-      value={value}
-      onChange={(e) => {
-        onUserEdit?.();
-        onChange(e.target.value);
-      }}
-    />
+    <>
+      {mockFileTab()}
+      <textarea
+        aria-label="글"
+        value={value}
+        onChange={(e) => {
+          onUserEdit?.();
+          onChange(e.target.value);
+        }}
+      />
+    </>
   ),
 }));
 jest.mock("components/markdown/EmbedDialog", () => ({ __esModule: true, default: () => null }));
@@ -64,7 +78,8 @@ jest.mock("components/sheetBook/bookFile", () => {
   const { bookOfTables } = require("components/sheetBook/book");
   return {
     ...jest.requireActual("components/sheetBook/bookFile"),
-    bookToFile: async (_book: unknown, name: string) => Object.assign(new File(["x"], name), { arrayBuffer: async () => new ArrayBuffer(1) }),
+    bookToFile: async (_book: unknown, name: string) =>
+      Object.assign(new File(["x"], name), { arrayBuffer: async () => new ArrayBuffer(1) }),
     bookFromBytes: async () => bookOfTables([{ name: "예산", rows: [["간식"]] }], "시트1"),
   };
 });
@@ -74,7 +89,12 @@ jest.mock("components/sitePage/SiteEditor", () => {
     __esModule: true,
     default: forwardRef(({ html, onEdit }: any, ref: any) => {
       useImperativeHandle(ref, () => ({ read: async () => html }));
-      return <button onClick={onEdit}>홈페이지 고치기</button>;
+      return (
+        <>
+          {mockFileTab()}
+          <button onClick={onEdit}>홈페이지 고치기</button>
+        </>
+      );
     }),
   };
 });
@@ -84,7 +104,12 @@ jest.mock("components/sheetBook/SheetEditor", () => {
     __esModule: true,
     default: forwardRef(({ book, onEdit }: any, ref: any) => {
       useImperativeHandle(ref, () => ({ read: async () => book }));
-      return <button onClick={onEdit}>시트 고치기</button>;
+      return (
+        <>
+          {mockFileTab()}
+          <button onClick={onEdit}>시트 고치기</button>
+        </>
+      );
     }),
   };
 });
@@ -107,46 +132,76 @@ const open = async (props = {}) => {
   render(
     <MemoryRouter>
       <PostCreate boardId="b1" embedded onSaved={jest.fn()} onCreated={jest.fn()} onBack={jest.fn()} {...props} />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
-  await waitFor(() => expect(screen.getByRole("tab", { name: "홈페이지" })).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByTestId("doc-file")).toBeInTheDocument());
   await act(async () => undefined);
 };
 const click = (role: string, name: string) =>
   act(async () => {
     fireEvent.click(screen.getByRole(role, { name }));
   });
+/** 「파일」을 열어 다른 형태를 고른다 */
+const change = async (name: string) => {
+  await click("tab", "파일");
+  await click("button", "다른 형태로");
+  await click("menuitem", name);
+};
+const FILE_TYPE = { type: "application/octet-stream" };
+const openFile = async (name: string, text = "x") => {
+  const file = Object.assign(new File([text], name, FILE_TYPE), { arrayBuffer: async () => new TextEncoder().encode(text).buffer });
+  await act(async () => {
+    fireEvent.change(screen.getByTestId("doc-file"), { target: { files: [file] } });
+  });
+  await act(async () => undefined);
+};
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 test("빈 새 문서는 바로 시트로 바뀌고, 저장하면 원본 파일과 글이 함께 간다", async () => {
   await open();
-  await click("tab", "시트");
+  await change("시트");
   expect(screen.queryByLabelText("글")).toBeNull();
   type("제목", "우리 반 예산");
   await click("button", "저장");
+  await waitFor(() => expect(mockCreate).toHaveBeenCalled());
   const { data } = mockCreate.mock.calls[0][0];
-  expect(data).toMatchObject({ content: "## 시트1", docSource: { mode: "sheet", key: "a/posts/new.xlsx" }, attachments: [{ key: "a/posts/new.xlsx" }] });
+  expect(data).toMatchObject({
+    content: "## 시트1",
+    docSource: { mode: "sheet", key: "a/posts/new.xlsx" },
+    attachments: [{ key: "a/posts/new.xlsx" }],
+  });
   expect((mockUpload.mock.calls[0][0].data.get("file") as File).name).toBe("우리 반 예산.xlsx");
 });
 
 test("쓰던 새 문서는 내용을 옮길지 묻고, 돌아오면 쓰던 글이 있다", async () => {
   await open();
   type("글", "| 항목 |\n| --- |\n| 간식 |");
-  await click("tab", "시트");
+  await change("시트");
   await click("button", "이 내용으로");
   expect(screen.getByText("시트 고치기")).toBeInTheDocument();
-  await click("tab", "문서");
+  await change("문서");
   expect(screen.getByLabelText("글")).toHaveValue("| 항목 |\n| --- |\n| 간식 |");
 });
 
 test("저장된 시트 문서는 시트로 열리고, 고치지 않고 저장하면 파일을 다시 올리지 않는다", async () => {
-  mockPost = { _id: "p1", title: "예산", content: "## 예산", attachments: [EXTRA, SAVED], docSource: { mode: "sheet", key: SAVED.key }, isDraft: true };
+  mockPost = {
+    _id: "p1",
+    title: "예산",
+    content: "## 예산",
+    attachments: [EXTRA, SAVED],
+    docSource: { mode: "sheet", key: SAVED.key },
+    isDraft: true,
+  };
   await open({ postId: "p1" });
   await screen.findByText("시트 고치기");
   expect(screen.queryByText("예산.xlsx")).toBeNull();
   await click("button", "저장");
   expect(mockUpload).not.toHaveBeenCalled();
-  expect(mockUpdate.mock.calls[0][0].data).toMatchObject({ content: "## 예산", attachments: [EXTRA, SAVED], docSource: { key: SAVED.key } });
+  expect(mockUpdate.mock.calls[0][0].data).toMatchObject({
+    content: "## 예산",
+    attachments: [EXTRA, SAVED],
+    docSource: { key: SAVED.key },
+  });
 
   fireEvent.click(screen.getByText("시트 고치기"));
   await click("button", "저장");
@@ -159,7 +214,7 @@ test("저장된 문서를 시트로 바꾸면 그 문서는 두고 새 시트로
   const onStartNew = jest.fn();
   await open({ postId: "p1", onStartNew });
   await waitFor(() => expect(screen.getByLabelText("글")).toHaveValue("할 일"));
-  await click("tab", "시트");
+  await change("시트");
   await click("button", "이 내용으로");
   expect(onStartNew).toHaveBeenCalledWith({ importedMode: "sheet", importedMarkdown: "할 일", importedTitle: "계획" });
   expect(mockUpdate).not.toHaveBeenCalled();
@@ -168,11 +223,12 @@ test("저장된 문서를 시트로 바꾸면 그 문서는 두고 새 시트로
 test("쓰던 글을 홈페이지로 옮기고, 저장하면 HTML 파일과 글이 함께 간다", async () => {
   await open();
   type("글", "# 과학 탐구\n\n물의 여행");
-  await click("tab", "홈페이지");
+  await change("홈페이지");
   await click("button", "이 내용으로");
   expect(screen.getByText("홈페이지 고치기")).toBeInTheDocument();
   type("제목", "탐구 소개");
   await click("button", "저장");
+  await waitFor(() => expect(mockCreate).toHaveBeenCalled());
   const { data } = mockCreate.mock.calls[0][0];
   expect(data).toMatchObject({ content: "# 과학 탐구\n\n물의 여행", docSource: { mode: "site", key: "a/posts/new.xlsx" } });
   const file = mockUpload.mock.calls[0][0].data.get("file") as File;
@@ -183,27 +239,31 @@ test("쓰던 글을 홈페이지로 옮기고, 저장하면 HTML 파일과 글�
 
 test("고친 시트와 홈페이지를 오가도 쓰던 것이 남는다", async () => {
   await open();
-  await click("tab", "시트");
+  await change("시트");
   fireEvent.click(screen.getByText("시트 고치기"));
-  await click("tab", "홈페이지");
+  await change("홈페이지");
   fireEvent.click(screen.getByText("홈페이지 고치기"));
-  await click("tab", "시트");
+  await change("시트");
   expect(screen.getByText("시트 고치기")).toBeInTheDocument();
-  await click("tab", "홈페이지");
+  await change("홈페이지");
   expect(screen.getByText("홈페이지 고치기")).toBeInTheDocument();
 });
 
-test("네 모드를 고르고, 홈페이지로 새 글을 쓴다", async () => {
+test("「파일」에서 지금 것 말고 세 형태를 고르고, 홈페이지로 새 글을 쓴다", async () => {
   await open();
-  expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["문서", "시트", "발표", "홈페이지"]);
-  await click("tab", "홈페이지");
+  await click("tab", "파일");
+  await click("button", "다른 형태로");
+  expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["시트", "발표", "홈페이지"]);
+  await click("button", "다른 형태로");
+  await change("홈페이지");
   type("제목", "우리 반");
   fireEvent.click(screen.getByText("홈페이지 고치기"));
   await click("button", "저장");
+  await waitFor(() => expect(mockCreate).toHaveBeenCalled());
   expect(mockCreate.mock.calls[0][0].data).toMatchObject({ docSource: { mode: "site" } });
 });
 
-test("새 글을 쓰는 중에 다른 모드로 다시 열면 그 모드로 바뀌고, 쓰던 글은 문서 탭에 남는다", async () => {
+test("새 글을 쓰는 중에 다른 모드로 다시 열면 그 모드로 바뀌고, 쓰던 글은 문서에 남는다", async () => {
   const Move = () => {
     const navigate = useNavigate();
     return <button onClick={() => navigate("/a/s/boards/b1/create", { state: { importedMode: "sheet" } })}>초안 채우러 가기</button>;
@@ -214,18 +274,107 @@ test("새 글을 쓰는 중에 다른 모드로 다시 열면 그 모드로 바�
       <Routes>
         <Route path="/a/s/boards/:boardId/create" element={<NewPost />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
   await waitFor(() => expect(screen.getByLabelText("글")).toBeInTheDocument());
   type("글", "쓰던 글");
   await click("button", "초안 채우러 가기");
   expect(await screen.findByText("시트 고치기")).toBeInTheDocument();
-  await click("tab", "문서");
+  await change("문서");
   expect(await screen.findByLabelText("글")).toHaveValue("쓰던 글");
 });
 
+describe("쓰는 화면에서 파일 불러오기", () => {
+  const dialogButtons = () => screen.getAllByRole("button").map((item) => item.textContent);
+
+  test("빈 새 문서에는 묻지 않고 그 형태로 열고, 저장하면 그 내용이 간다", async () => {
+    await open();
+    await openFile("우리 예산.xlsx");
+    expect(await screen.findByText("시트 고치기")).toBeInTheDocument();
+    expect(screen.getByLabelText("제목")).toHaveValue("우리 예산");
+    await click("button", "저장");
+  await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+    expect(mockCreate.mock.calls[0][0].data).toMatchObject({ content: expect.stringContaining("간식"), docSource: { mode: "sheet" } });
+  });
+
+  test("쓴 것이 있으면 바꿀지 묻고, 바꿔도 다른 형태에 쓰던 것으로 돌아갈 수 있다", async () => {
+    await open();
+    type("글", "쓰던 글");
+    await openFile("예산.xlsx");
+    expect(screen.queryByText("시트 고치기")).toBeNull();
+    await click("button", "지금 내용 바꾸기");
+    expect(await screen.findByText("시트 고치기")).toBeInTheDocument();
+    await change("문서");
+    expect(screen.getByLabelText("글")).toHaveValue("쓰던 글");
+  });
+
+  test("저장하고 새 문서로 열면, 쓰던 문서는 저장되고 연 파일로 새 문서를 시작한다", async () => {
+    const onStartNew = jest.fn();
+    await open({ onStartNew });
+    type("제목", "계획");
+    type("글", "할 일");
+    await openFile("안내.md", "# 안내");
+    await click("button", "저장하고 새 문서로 열기");
+    expect(mockCreate.mock.calls[0][0].data).toMatchObject({ title: "계획", content: "할 일", isDraft: true });
+    expect(onStartNew).toHaveBeenCalledWith({ importedMode: "document", importedMarkdown: "# 안내", importedTitle: "안내" });
+  });
+
+  test("저장된 문서에 다른 형태의 파일을 열면 그 문서는 두고 새 문서로 연다", async () => {
+    mockPost = { _id: "p1", title: "계획", content: "할 일", attachments: [], isDraft: true };
+    const onStartNew = jest.fn();
+    await open({ postId: "p1", onStartNew });
+    await openFile("예산.xlsx");
+    expect(onStartNew).toHaveBeenCalledWith(expect.objectContaining({ importedMode: "sheet", importedTitle: "예산" }));
+    expect(screen.getByLabelText("글")).toHaveValue("할 일");
+  });
+
+  test("저장된 시트를 연 파일로 바꾸면 새 파일을 올려 저장한다", async () => {
+    mockPost = {
+      _id: "p1",
+      title: "예산",
+      content: "## 예산",
+      attachments: [SAVED],
+      docSource: { mode: "sheet", key: SAVED.key },
+      isDraft: true,
+    };
+    await open({ postId: "p1" });
+    await screen.findByText("시트 고치기");
+    await openFile("새 예산.xlsx");
+    expect(dialogButtons()).toContain("새 문서로 열기");
+    await click("button", "지금 내용 바꾸기");
+    expect(screen.getByLabelText("제목")).toHaveValue("예산");
+    await click("button", "저장");
+    expect(mockUpdate.mock.calls[0][0].data).toMatchObject({ docSource: { key: "a/posts/new.xlsx" } });
+  });
+
+  test("편집하면 사라지는 것이 든 파일은 빈 문서에서도 먼저 알린다", async () => {
+    mockLost = [{ kind: "chart", count: 2 }];
+    await open();
+    await openFile("예산.xlsx");
+    expect(screen.getByText(/차트/)).toBeInTheDocument();
+    await click("button", "지금 내용 바꾸기");
+    expect(await screen.findByText("시트 고치기")).toBeInTheDocument();
+  });
+
+  test("열 수 없는 파일은 알리고 그대로 둔다", async () => {
+    await open();
+    type("글", "쓰던 글");
+    await openFile("사진.png");
+    expect(window.alert).toHaveBeenCalledWith(expect.stringContaining(".docx"));
+    expect(screen.getByLabelText("글")).toHaveValue("쓰던 글");
+  });
+});
+
 describe("쓰던 것을 잃지 않는다", () => {
-  const SHEET = { _id: "p1", title: "예산", content: "## 예산", attachments: [SAVED], docSource: { mode: "sheet", key: SAVED.key }, isDraft: true, revision: 3 };
+  const SHEET = {
+    _id: "p1",
+    title: "예산",
+    content: "## 예산",
+    attachments: [SAVED],
+    docSource: { mode: "sheet", key: SAVED.key },
+    isDraft: true,
+    revision: 3,
+  };
   const hide = () =>
     act(async () => {
       jest.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
@@ -237,9 +386,9 @@ describe("쓰던 것을 잃지 않는다", () => {
   test("시트를 쓰다 빈 문서로 바꿔 두어도 나갈 때 묻는다", async () => {
     const leave: { current: (() => boolean) | null } = { current: null };
     await open({ confirmLeaveRef: leave });
-    await click("tab", "시트");
+    await change("시트");
     fireEvent.click(screen.getByText("시트 고치기"));
-    await click("tab", "문서");
+    await change("문서");
     expect(screen.getByLabelText("글")).toHaveValue("");
     (window.confirm as jest.Mock).mockReturnValue(false);
     expect(leave.current!()).toBe(false);
@@ -306,7 +455,7 @@ describe("쓰던 것을 잃지 않는다", () => {
   test("임시글을 고르기 전에 새로 쓴 것은 그것을 덮지 않는다", async () => {
     mockDrafts.set("post:b1-new", { bytes: new ArrayBuffer(1), mode: "sheet", title: "지난 것", revision: 0, savedAt: Date.now() });
     await open();
-    await click("tab", "시트");
+    await change("시트");
     fireEvent.click(screen.getByText("시트 고치기"));
     await hide();
     expect(mockDrafts.get("post:b1-new").title).toBe("지난 것");

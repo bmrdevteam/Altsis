@@ -1,5 +1,6 @@
 /** 시트 문서 → xlsx 파일. 읽는 쪽(xlsxRead.ts)이 읽는 것을 모두 적는다. */
 import { CELL_TYPE, cellValue, columnName, sheetsOf, styleOf, TBook, TBookCell, TBookSheet } from "./book";
+import { conditionsXml, filterXml } from "./xlsxRules";
 import { styleTable } from "./xlsxStyles";
 import { xmlText } from "./xml";
 import { packZip } from "./zip";
@@ -34,16 +35,18 @@ const cellXml = (ref: string, cell: TBookCell, style: number, formula: string): 
   return `${open} t="inlineStr"><is><t xml:space="preserve">${xmlText(text)}</t></is></c>`;
 };
 
-const sheetXml = (book: TBook, sheet: TBookSheet, styleId: ReturnType<typeof styleTable>["id"], active: boolean): string => {
+const sheetXml = (book: TBook, sheet: TBookSheet, styles: ReturnType<typeof styleTable>, active: boolean): string => {
   const rows = new Map(inOrder(sheet.cellData));
-  for (const [r] of inOrder(sheet.rowData)) if (!rows.has(r)) rows.set(r, {});
+  const filtered = new Set(sheet.filter?.cachedFilteredOut);
+  for (const r of [...Object.keys(sheet.rowData).map(Number), ...Array.from(filtered)]) if (!rows.has(r)) rows.set(r, {});
   // 같은 수식을 나눠 쓰는 칸은 엔진이 저장할 때 풀어 준다(bookEngine.ts). 여기서는 칸마다 수식이 있다.
   const data = Array.from(rows.keys())
     .sort((a, b) => a - b)
     .map((r) => {
-      const { h, hd } = sheet.rowData[r] ?? {};
+      const { h, hd: own } = sheet.rowData[r] ?? {};
+      const hd = own || filtered.has(r);
       const cells = inOrder(rows.get(r))
-        .map(([c, cell]) => (cell ? cellXml(`${columnName(c)}${r + 1}`, cell, styleId(styleOf(book, cell)), cell.f ?? "") : ""))
+        .map(([c, cell]) => (cell ? cellXml(`${columnName(c)}${r + 1}`, cell, styles.id(styleOf(book, cell)), cell.f ?? "") : ""))
         .join("");
       if (!cells && !h && !hd) return "";
       return `<row r="${r + 1}"${h ? ` ht="${h * POINTS_PER_PIXEL}" customHeight="1"` : ""}${hd ? ' hidden="1"' : ""}>${cells}</row>`;
@@ -69,8 +72,8 @@ const sheetXml = (book: TBook, sheet: TBookSheet, styleId: ReturnType<typeof sty
   return (
     `${HEAD}<worksheet xmlns="${MAIN}"><sheetViews><sheetView${sheet.showGridlines === 0 ? ' showGridLines="0"' : ""}${active ? ' tabSelected="1"' : ""} workbookViewId="0">${pane}</sheetView></sheetViews>` +
     `<sheetFormatPr defaultColWidth="${((sheet.defaultColumnWidth - 5) / 7).toFixed(2)}" defaultRowHeight="${sheet.defaultRowHeight * POINTS_PER_PIXEL}" customHeight="1"/>` +
-    `${columns ? `<cols>${columns}</cols>` : ""}<sheetData>${data}</sheetData>` +
-    `${merges.length ? `<mergeCells count="${merges.length}">${merges.join("")}</mergeCells>` : ""}</worksheet>`
+    `${columns ? `<cols>${columns}</cols>` : ""}<sheetData>${data}</sheetData>${sheet.filter ? filterXml(sheet.filter) : ""}` +
+    `${merges.length ? `<mergeCells count="${merges.length}">${merges.join("")}</mergeCells>` : ""}${conditionsXml(sheet.conditions ?? [], styles.extraId)}</worksheet>`
   );
 };
 
@@ -91,7 +94,7 @@ export const writeXlsx = async (book: TBook): Promise<Uint8Array> => {
   const names = sheetNames(sheets);
   const styles = styleTable();
   const active = Math.max(0, sheets.findIndex((sheet) => !sheet.hidden));
-  const pages = sheets.map((sheet, i) => sheetXml(book, sheet, styles.id, i === active));
+  const pages = sheets.map((sheet, i) => sheetXml(book, sheet, styles, i === active));
   const part = (i: number) => `worksheets/sheet${i + 1}.xml`;
   const link = (id: number, kind: string, target: string) => `<Relationship Id="rId${id}" Type="${OFFICE}/${kind}" Target="${target}"/>`;
 

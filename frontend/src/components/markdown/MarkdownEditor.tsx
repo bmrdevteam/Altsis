@@ -7,15 +7,11 @@ import type { EditorView } from "@tiptap/pm/view";
 import type { Slice } from "@tiptap/pm/model";
 import { type SlashDialogActions } from "./extensions/slashCommand";
 import { type MathEditRequest } from "./extensions/mathExtension";
-import TipTapToolbar from "./TipTapToolbar";
 import {
   isUserEditTransaction,
   type MarkdownEditorProps as Props,
   type MathDialogState,
 } from "./markdownEditorProps";
-import ToolbarContextTabs from "./ToolbarContextTabs";
-import TableToolbar from "./TableToolbar";
-import ImageToolbar from "./ImageToolbar";
 import LinkBubbleMenu from "./LinkBubbleMenu";
 import {
   CANVAS_HTML_STARTER,
@@ -44,22 +40,14 @@ import {
   pastedImageFiles,
   uploadInlineImages,
 } from "./inlineImageUpload";
-import {
-  activeToolbarPanel,
-  detectEditorContext,
-  resolveToolbarTab,
-  type EditorContext,
-  type ToolbarTab,
-} from "./toolbarTab";
 import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 import FindPanel from "./FindPanel";
 import PasteChip from "./PasteChip";
 import ReviewBar from "./ReviewBar";
-import DocumentBar from "./DocumentBar";
+import EditorRibbon from "./EditorRibbon";
 import { useEditorFullscreen } from "./hooks/useEditorFullscreen";
 import draftAgo from "./draftAgo";
 import style from "./markdown.module.scss";
-import Svg from "assets/svg/Svg";
 import "katex/dist/katex.min.css";
 
 const nestPastedTableAtCursor = (view: EditorView, slice: Slice): boolean => {
@@ -269,15 +257,9 @@ const MarkdownEditor = ({
     };
   }, [editor]);
 
-  // 버블은 링크만. 표/이미지는 상단 탭에서 같은 줄의 도구를 교체한다.
+  // 버블은 링크만. 표/이미지 도구는 도구 줄의 탭으로 열린다.
   const [bubbleKind, setBubbleKind] = useState<"none" | "link">("none");
-  const [editorContext, setEditorContext] = useState<EditorContext>("none");
-  const [toolbarTab, setToolbarTab] = useState<ToolbarTab>("format");
   const [tableSizeOpen, setTableSizeOpen] = useState(false);
-  const editorContextRef = useRef<EditorContext>("none");
-  const toolbarTabRef = useRef<ToolbarTab>("format");
-  editorContextRef.current = editorContext;
-  toolbarTabRef.current = toolbarTab;
   const [linkHover, setLinkHover] = useState<{
     href: string;
     top: number;
@@ -293,22 +275,6 @@ const MarkdownEditor = ({
       const isImage =
         selection instanceof NodeSelection &&
         selection.node?.type?.name === "image";
-      const context = detectEditorContext({
-        isImage,
-        isTable: editor.isActive("table"),
-      });
-      const nextTab = resolveToolbarTab({
-        context,
-        previousContext: editorContextRef.current,
-        tab: toolbarTabRef.current,
-      });
-      editorContextRef.current = context;
-      setEditorContext(context);
-      if (nextTab !== toolbarTabRef.current) {
-        toolbarTabRef.current = nextTab;
-        setToolbarTab(nextTab);
-      }
-
       if (isImage) {
         setBubbleKind("none");
       } else if (editor.isActive("link")) {
@@ -523,8 +489,6 @@ const MarkdownEditor = ({
 
   slashActionsRef.current.openTable = () => {
     if (viewModeRef.current !== "wysiwyg") switchMode("wysiwyg");
-    toolbarTabRef.current = "table";
-    setToolbarTab("table");
     setTableSizeOpen(true);
   };
 
@@ -592,12 +556,6 @@ const MarkdownEditor = ({
   };
   insertCanvasRef.current = insertCanvas;
 
-  const toolbarPanel = activeToolbarPanel({
-    viewMode,
-    context: editorContext,
-    tab: toolbarTab,
-  });
-
   return (
     <div data-editor-root={fill ? "fill" : ""} className={`${style.editor}${fill ? ` ${style.editorFill}` : ""}${fullscreen ? ` ${style.editorFullscreen}` : ""}`}>
       {hasDraft && draftData && (
@@ -616,7 +574,7 @@ const MarkdownEditor = ({
         </div>
       )}
       {editor && (
-        <DocumentBar
+        <EditorRibbon
           editor={editor}
           title={title}
           onSave={onSave}
@@ -624,64 +582,20 @@ const MarkdownEditor = ({
           fullscreen={fullscreen}
           onToggleFullscreen={toggleFullscreen}
           sourceMode={viewMode !== "wysiwyg"}
+          onSourceMode={() => switchMode(viewMode === "wysiwyg" ? "split" : "wysiwyg")}
+          insert={{
+            openImage: () => setShowImageDialog(true),
+            openLink: () => setShowLinkDialog(true),
+            openYouTube: () => setShowYouTubeDialog(true),
+            openMath: () => setMathDialog({ kind: "insert" }),
+            insertCanvas,
+          }}
+          tableOpen={tableSizeOpen}
+          onTableOpen={setTableSizeOpen}
+          mention={mentionEnabled}
+          extras={toolbarMoreItems}
         />
       )}
-      <div className={style.toolbar}>
-        <div className={style.toolbarLeading}>
-          <div className={style.tabs}>
-            <button
-              type="button"
-              title={i18n.t("editor:md.wysiwyg")}
-              aria-label={i18n.t("editor:md.wysiwyg")}
-              className={viewMode === "wysiwyg" ? style.active : ""}
-              onClick={() => switchMode("wysiwyg")}
-            >
-              <Svg type="formatText" width="18px" height="18px" />
-            </button>
-            <button
-              type="button"
-              title={i18n.t("editor:md.markdown")}
-              aria-label={i18n.t("editor:md.markdown")}
-              className={viewMode === "split" ? style.active : ""}
-              onClick={() => switchMode("split")}
-            >
-              <Svg type="markdown" width="18px" height="18px" />
-            </button>
-          </div>
-          {viewMode === "wysiwyg" && (
-            <ToolbarContextTabs
-              context={editorContext}
-              tab={toolbarTab}
-              onChange={(next) => {
-                toolbarTabRef.current = next;
-                setToolbarTab(next);
-              }}
-            />
-          )}
-        </div>
-        <div className={style.toolbarRight}>
-          {toolbarPanel === "table" && editor ? (
-            <TableToolbar
-              editor={editor}
-              sizeMenuOpen={tableSizeOpen}
-              onSizeMenuOpenChange={setTableSizeOpen}
-            />
-          ) : toolbarPanel === "image" && editor ? (
-            <ImageToolbar editor={editor} />
-          ) : (
-            <TipTapToolbar
-              editor={editor}
-              onEmbedClick={insertCanvas}
-              onImageClick={() => setShowImageDialog(true)}
-              onYouTubeClick={() => setShowYouTubeDialog(true)}
-              onLinkClick={() => setShowLinkDialog(true)}
-              onMathClick={() => setMathDialog({ kind: "insert" })}
-              enableMention={!!searchMentionUsers}
-              moreExtraItems={toolbarMoreItems}
-            />
-          )}
-        </div>
-      </div>
 
       {viewMode === "wysiwyg" && editor && <ReviewBar editor={editor} />}
       {viewMode === "wysiwyg" && editor && <FindPanel editor={editor} />}

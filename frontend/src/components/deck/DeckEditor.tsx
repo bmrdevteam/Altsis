@@ -1,5 +1,4 @@
 import {
-  ChangeEvent,
   forwardRef,
   lazy,
   Suspense,
@@ -22,7 +21,7 @@ import { readDeck, TDeckFile, textOf } from "./deckFile";
 import DeckPages from "./DeckPages";
 import DeckPictureSearch from "./DeckPictureSearch";
 import DeckShow from "./DeckShow";
-import DeckTools from "./DeckTools";
+import DeckRibbon from "./DeckRibbon";
 import { fingerMouse } from "./fingerMouse";
 import { readPicture } from "./picture";
 import useDeckLook from "./useDeckLook";
@@ -110,6 +109,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   useEffect(() => (stageBox ? fingerMouse(stageBox) : undefined), [stageBox]);
   const [showing, setShowing] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [pages, setPages] = useState(true);
   const canSearch = usePicturesEnabled();
   const look = useDeckLook(state.slides);
   const worn = useRef(look.worn);
@@ -166,7 +166,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
     // 치는 글은 칸을 떠날 때 발표에 들어가지만, 고쳤다는 것은 치는 때 알린다
     <div className={style.desk} onInput={markEdited}>
       <div onMouseDownCapture={engine.keepSelection}>
-        <DeckTools
+        <DeckRibbon
           state={state}
           deck={controller}
           onImage={picture.pick}
@@ -175,6 +175,8 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
             controller.settle();
             setShowing(true);
           }}
+          pages={pages}
+          onPages={() => setPages(!pages)}
           looks={<LookButton worn={look.worn} open={look.open} onClick={look.toggle} />}
         />
       </div>
@@ -190,7 +192,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
         }
       >
         <div className={style.body}>
-          <DeckPages engine={engine} state={state} deck={controller} />
+          {pages && <DeckPages engine={engine} state={state} deck={controller} />}
           <div ref={stage} className={style.stage}>
             {width > 0 && (
               <DeckStage

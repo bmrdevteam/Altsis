@@ -31,3 +31,20 @@ test("줄이 많으면 나눠 보인다", () => {
   fireEvent.click(screen.getByRole("button", { name: "150줄 더 보기" }));
   expect(screen.getByText("줄450")).toBeInTheDocument();
 });
+
+test("조건에 맞는 칸을 칠하고, 걸러진 줄은 보이지 않는다", () => {
+  const one = bookOfTables([{ name: "점수", rows: [["가온", "95"], ["나래", "40"], ["다솜", "70"]] }], "시트1");
+  one.sheets.s1.conditions = [
+    {
+      cfId: "a",
+      ranges: [{ startRow: 0, endRow: 2, startColumn: 1, endColumn: 1 }],
+      stopIfTrue: false,
+      rule: { type: "highlightCell", subType: "number", operator: "greaterThan", value: 60, style: { bg: { rgb: "#ffc7ce" } } },
+    },
+  ];
+  one.sheets.s1.filter = { ref: { startRow: 0, endRow: 2, startColumn: 0, endColumn: 1 }, cachedFilteredOut: [2] };
+  render(<SheetView book={one} />);
+  expect(screen.getByRole("cell", { name: "95" })).toHaveStyle({ background: "#ffc7ce" });
+  expect(screen.getByRole("cell", { name: "40" })).not.toHaveStyle({ background: "#ffc7ce" });
+  expect(screen.queryByText("다솜")).toBeNull();
+});

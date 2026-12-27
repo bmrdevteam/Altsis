@@ -38,7 +38,7 @@
 - 수식은 `$...$`(인라인)와 `$$...$$`(블록)다. 불러올 때 `extensions/mathMarkdownIt.ts`가 먼저 떼어 낸다. 글자로 쓴 달러는 `&#36;`로 저장해 수식과 가린다. 문서를 연 뒤 글자에서 수식을 찾지 않는다(`mathDom.ts` 머리말).
 - 표는 꾸밈이 없으면 파이프 표, 셀 스타일·병합·열 너비·칸마다 다른 정렬이 있으면 HTML 표로 쓴다(`tableMarkdown.ts`).
 - 찾기 결과처럼 문서 위에 겹쳐 보이는 표시는 꾸밈(decoration)으로 그린다. 문서에 서식으로 넣지 않는다(저장 문자열에 섞인다).
-- 편집기 상태를 읽는 화면(`FindPanel`, `DocumentBar`)은 `MarkdownEditor.tsx` 밖의 파일로 두고, 플러그인 상태나 순수 함수에서 값을 읽는다.
+- 편집기 상태를 읽는 화면(`FindPanel`, `EditorRibbon`)은 `MarkdownEditor.tsx` 밖의 파일로 두고, 플러그인 상태나 순수 함수에서 값을 읽는다.
 - 연속 공백과 줄 앞뒤 공백은 저장할 때 줄바꿈 없는 공백(U+00A0)으로 바뀐다(`protectSpaces.ts`). 화면은 같다.
 
 ## 완료 조건
@@ -56,4 +56,4 @@ node ../.github/scripts/check-editor-colors.mjs   # 저장소 뿌리에서 돌�
 - 사용자가 고치기 시작하면 검토는 끝난다. 되돌리면 사용자가 고친 것까지 잃기 때문이다.
 - 고른 글을 밖에서 읽을 때는 `getSharedSelectionText()`를 쓴다(`extensions/selectionShare.ts`). 편집기 인스턴스를 밖으로 꺼내지 않는다.
 - 파일로 내보낼 때는 편집기 문서에서 블록을 만든다(`exportBlocks.ts`). 저장 문자열을 다시 읽어 만들지 않는다. 새 노드·서식을 더하면 `exportBlocks.ts`와 서버의 `documentBlocks.js`·`docx.js`에도 더한다.
-- 문서 전체에 하는 일(찾기, 인쇄, 내보내기, 전체 화면, 저장)의 단추는 문서 줄(`DocumentBar.tsx`)에 둔다. 편집기 아래쪽에 줄을 새로 만들지 않는다.
+- 도구는 도구 줄(`EditorRibbon.tsx`)의 알맞은 탭에 둔다: 글자·문단은 「홈」, 넣는 것은 「삽입」, 보는 방식은 「보기」, 인쇄·내보내기는 「파일」. 틀(`components/editorRibbon`)은 네 모드가 함께 쓴다. 편집기 아래쪽에 줄을 새로 만들지 않는다.

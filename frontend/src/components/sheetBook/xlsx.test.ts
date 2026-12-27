@@ -1,4 +1,4 @@
-import { bookOfTables, CELL_TYPE, isBlankBook, newSheet, TBook, usedSize } from "./book";
+import { bookOfTables, CELL_TYPE, isBlankBook, newSheet, TBook, TConditionRule, usedSize } from "./book";
 import { namesIn, shiftFormula } from "./formula";
 import { lostInXlsx } from "./xlsxLost";
 import { readXlsx } from "./xlsxRead";
@@ -95,9 +95,9 @@ describe("편집하면 사라지는 것", () => {
     expect(await lostInXlsx(await writeXlsx(await readXlsx(file)))).toEqual([]);
   });
 
-  test("차트·메모·조건부 서식을 세고, 처음 보는 것은 「확인하지 못한 것」으로 센다", async () => {
+  test("차트·메모·데이터 막대를 세고, 처음 보는 것은 「확인하지 못한 것」으로 센다", async () => {
     const part = (name: string, text = "<a/>") => ({ name, text });
-    const file = await xlsxOf(`${cells("")}<conditionalFormatting/><dataValidations><dataValidation/><dataValidation/></dataValidations><처음본것/>`, {
+    const file = await xlsxOf(`${cells("")}<conditionalFormatting sqref="A1"><cfRule type="dataBar" priority="1"/><cfRule type="duplicateValues" priority="2"/></conditionalFormatting><dataValidations><dataValidation/><dataValidation/></dataValidations><처음본것/>`, {
       extra: [
         part("xl/charts/chart1.xml"), part("xl/charts/chart2.xml"), part("xl/charts/colors1.xml"), part("xl/comments1.xml", "<comments><comment ref='A1'/></comments>"),
         part("xl/drawings/drawing1.xml", "<xdr:wsDr><xdr:pic><a/></xdr:pic></xdr:wsDr>"), part("xl/model/item.data"), part("docProps/app.xml"),
@@ -115,6 +115,63 @@ describe("편집하면 사라지는 것", () => {
     expect(await lostInXlsx(file)).toEqual([{ kind: "formula", count: 3 }, { kind: "name", count: 1 }]);
     const book = await readXlsx(file);
     expect([0, 1, 2, 3].map((c) => [cellOf(book, 0, c)?.v, cellOf(book, 0, c)?.f])).toEqual([[6, undefined], [7, undefined], [8, undefined], [9, '="[글]"&A1']]);
+  });
+});
+
+describe("필터와 조건부 색", () => {
+  const STYLE = { bg: { rgb: "#ffc7ce" }, cl: { rgb: "#9c0006" } };
+  const highlight = { type: "highlightCell" as const, style: STYLE };
+  const at = { startRow: 1, endRow: 3, startColumn: 1, endColumn: 2 };
+  const withSheet = (own: Partial<TBook["sheets"][string]>) => {
+    const book = bookOfTables([{ name: "표", rows: [["", "이름", "점수"], ["", "가", "1"], ["", "나", "2"], ["", "다", "3"]] }], "시트1");
+    Object.assign(book.sheets.s1, own);
+    return book;
+  };
+  const firstOf = (book: TBook) => book.sheets[book.sheetOrder[0]];
+
+  test("거른 조건과 걸러진 줄이 파일을 거쳐도 그대로고, 사람이 숨긴 줄과 섞이지 않는다", async () => {
+    const filter = {
+      ref: { startRow: 0, endRow: 3, startColumn: 1, endColumn: 2 },
+      filterColumns: [
+        { colId: 1, filters: { filters: ["나", "a<b"] } },
+        { colId: 2, customFilters: { and: 1 as const, customFilters: [{ val: 1, operator: "greaterThan" }, { val: "*x" }] } },
+      ],
+      cachedFilteredOut: [1, 3],
+    };
+    const file = await writeXlsx(withSheet({ filter }));
+    const back = firstOf(await readXlsx(file));
+    expect(back.filter).toEqual(filter);
+    expect(back.rowData?.[1]?.hd).toBeUndefined();
+    expect(await lostInXlsx(file)).toEqual([]);
+  });
+
+  test("엑셀의 열 번호는 거르는 칸의 첫 열에서 세고, 모르는 조건은 알린다", async () => {
+    const rows = '<sheetData><row r="1"/><row r="2" hidden="1"/><row r="3"/></sheetData>';
+    const known = await xlsxOf(`${rows}<autoFilter ref="C1:D3"><filterColumn colId="1"><filters blank="1"/></filterColumn></autoFilter>`);
+    expect(firstOf(await readXlsx(known)).filter).toMatchObject({ filterColumns: [{ colId: 3, filters: { blank: true } }], cachedFilteredOut: [1] });
+    const unknown = await xlsxOf(`${rows}<autoFilter ref="C1:D3"><filterColumn colId="1"><colorFilter dxfId="0"/></filterColumn></autoFilter>`);
+    expect(await lostInXlsx(unknown)).toEqual([{ kind: "filter", count: 1 }]);
+    const { filter, rowData } = firstOf(await readXlsx(unknown));
+    expect(filter).toEqual({ ref: { startRow: 0, endRow: 2, startColumn: 2, endColumn: 3 } });
+    expect(rowData[1].hd).toBe(1);
+  });
+
+  test("조건부 색의 규칙이 차례까지 그대로 남는다", async () => {
+    const rules: TConditionRule[] = [
+      { ...highlight, subType: "number", operator: "greaterThan", value: 80 },
+      { ...highlight, subType: "number", operator: "between", value: [1, 2] },
+      { ...highlight, subType: "text", operator: "containsText", value: '가"<' },
+      { ...highlight, subType: "text", operator: "equal", value: "가" },
+      { ...highlight, subType: "duplicateValues" },
+      { ...highlight, subType: "rank", value: 3, isBottom: false, isPercent: false },
+      { ...highlight, subType: "average", operator: "lessThanOrEqual" },
+      { ...highlight, subType: "formula", value: "=$C2>1" },
+      { type: "colorScale", config: [{ index: 0, color: "#ffffff", value: { type: "min" } }, { index: 1, color: "#63be7b", value: { type: "percentile", value: 50 } }] },
+    ];
+    const conditions = rules.map((rule, i) => ({ cfId: `c${i + 1}`, ranges: [at], stopIfTrue: i === 0, rule }));
+    const file = await writeXlsx(withSheet({ conditions }));
+    expect(firstOf(await readXlsx(file)).conditions).toEqual(conditions);
+    expect(await lostInXlsx(file)).toEqual([]);
   });
 });
 
