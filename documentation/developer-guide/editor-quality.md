@@ -102,6 +102,20 @@
 - 실행 취소는 전처럼 양식 에디터의 것 하나만 쓴다(저장소의 스냅샷).
 - 새 입력기에 붙여넣은 글은 위의 서식만 남는다. 전에는 붙여넣은 HTML이 통째로 들어갔다.
 
+## 쓰던 것을 잃지 않기 (네 모드 공통)
+
+| 언제 | 어떻게 | 구현 |
+| --- | --- | --- |
+| 브라우저의 뒤로·앞으로 가기 | 묻고, 남기로 하면 화면을 바꾸지 않는다 | `utils/popGate.ts`, `hooks/useLeaveGuard.ts` |
+| 새로고침, 브라우저가 꺼짐 | 문서는 `useEditorDraft`, 시트·발표·홈페이지는 이 기기(IndexedDB)에 30초마다 임시글을 남긴다 | `postMode/useSourceDraft.ts`, `utils/deviceDrafts.ts` |
+| 창 너비가 바뀜 | 쓰는 화면을 같은 자리에 그려 새로 만들지 않는다 | `AltDocsView.tsx` |
+| 저장하는 사이에 더 고침 | 저장하지 않은 것으로 남는다. 새 문서의 첫 저장은 끝날 때까지 쓰는 칸을 잠근다 | `usePostEditGuard.ts`, `PostCreate.tsx` |
+| 편집기가 저장하지 못하는 것이 든 엑셀 | 고치기 전에 무엇이 사라지는지 알린다 | `postMode/SourceLossDialog.tsx` |
+
+`popGate`는 라우터보다 먼저 등록되어야 하므로 `src/index.tsx`가 맨 앞에서 가져온다. 크롬은 `window`의 `popstate`를 등록한 차례로 부르고, jsdom은 capture를 먼저 부른다. 이 차례는 jsdom 시험만으로 확인할 수 없다.
+
+활동 양식의 에디터 칸에는 아직 임시글이 없다. 저장·제출해야 남는다.
+
 ## 점검표
 
 사람이 화면에서 확인하는 항목이다. 2단계의 합격선이고, 자동 시험으로 옮긴 항목은 지운다.
