@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tw-settle,tw-eval-plan,tw-easy-notice,tw-attendance
-# 쉬운 한국어와 날짜 둘째 (2026-12-27T16:13:35Z)
+/alter-eval set=teacher only=tw-attendance,tw-easy-notice
+# 상담 권유와 두 언어 첫째 (2026-12-27T16:42:09Z)
