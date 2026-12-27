@@ -124,6 +124,7 @@
     "needFile": "파일을 선택해주세요.",
     "chooseModel": "모델 선택",
     "restoring": "복구중",
+    "restoredNoPassword": "복구 전에 없던 계정 {{n}}개는 비밀번호 없이 되살아났습니다. 해당 사용자의 비밀번호를 새로 정해 주세요.",
     "size": "크기(KB)",
     "download": "다운로드",
     "desc": {

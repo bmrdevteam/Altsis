@@ -124,6 +124,7 @@
     "needFile": "Choose a file.",
     "chooseModel": "Choose model",
     "restoring": "Restoring",
+    "restoredNoPassword": "{{n}} restored accounts did not exist before and have no password. Set a new password for them.",
     "size": "Size (KB)",
     "download": "Download",
     "desc": {

@@ -27,7 +27,7 @@
 | `GET` | `/api/academies/:academyId/ai/model-usage?month=YYYY-MM` | 한 달 모델별 요청·토큰·배수·Alt(한국 시간, 비면 이번 달). 금액 없음 | `owner`\|`admin` |
 | `POST` | `/api/academies/:academyId/backup` | 백업 생성 | `owner`\|`admin`\|`manager` |
 | `GET` | `/api/academies/:academyId/backup` | 백업 목록/상세 조회 | `owner`\|`admin`\|`manager` |
-| `PUT` | `/api/academies/:academyId/restore` | 백업 복원 | `owner`\|`admin`\|`manager` |
+| `PUT` | `/api/academies/:academyId/restore` | 백업 복원 | `owner`\|`admin` |
 | `DELETE` | `/api/academies/:academyId/backup` | 백업 삭제 | `owner`\|`admin`\|`manager` |
 | `GET` | `/api/academies/:academyId/backup/files` | 자료 파일 백업의 진행과 크기 | `owner`\|`admin` |
 | `POST` | `/api/academies/:academyId/backup/files/restore` | 백업에서 사라진 자료만 복구 | `owner`\|`admin` |
@@ -521,9 +521,11 @@ GET /api/academies/:academyId/backup?title={백업제목}
 PUT /api/academies/:academyId/restore
 ```
 
-**권한**: `owner`, `admin` 또는 `manager`
+**권한**: `owner` 또는 `admin`
 
-> **주의**: 복원 시 해당 모델의 기존 데이터가 모두 삭제된 후 백업 데이터로 대체됩니다.
+> **주의**: 복원하면 해당 모델의 기존 데이터가 모두 백업 데이터로 대체됩니다. 파일 전체를 확인한 뒤에만 바꾸므로, 실패하면 기존 데이터가 그대로 남습니다.
+
+`users`는 지금 있는 계정의 비밀번호와 소유자 계정을 그대로 둡니다. 소유자가 아닌 계정을 `auth: "owner"`로 적은 파일은 거절합니다.
 
 #### 요청 본문
 
@@ -531,6 +533,14 @@ PUT /api/academies/:academyId/restore
 |------|------|------|------|
 | `model` | `string` | O | 복원할 모델명 |
 | `documents` | `object[]` | O | 복원할 도큐먼트 배열 |
+
+#### 응답
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `withoutPassword` | `number` | 비밀번호 없이 되살아난 계정 수(복원 전에 없던 계정) |
+
+파일이 잘못되면 `400`과 `BACKUP_ROW_INVALID`(`params.n`: 몇 번째 항목), `BACKUP_ROW_DUPLICATED`, `BACKUP_OWNER_ACCOUNT`, `BACKUP_NO_USERS` 중 하나를 `code`로 보냅니다.
 
 ### 백업 삭제
 

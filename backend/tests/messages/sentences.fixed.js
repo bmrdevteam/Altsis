@@ -205,4 +205,8 @@ export const FIXED = {
   pictureNotFound: { params: undefined, ko: "그림을 찾을 수 없습니다." },
   picturesUnavailable: { params: undefined, ko: "그림을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요." },
   aiKeyInvalid: { params: undefined, ko: "API 키가 유효하지 않습니다." },
+  backupRowInvalid: { params: {"n": 3}, ko: "백업 파일의 3번째 항목이 올바르지 않아 복구하지 않았습니다. 기존 데이터는 그대로입니다." },
+  backupRowDuplicated: { params: undefined, ko: "백업 파일에 겹치는 항목이 있어 복구하지 않았습니다. 기존 데이터는 그대로입니다." },
+  backupOwnerAccount: { params: undefined, ko: "지금 소유자가 아닌 계정이 백업 파일에 소유자로 적혀 있어 복구하지 않았습니다. 기존 데이터는 그대로입니다." },
+  backupNoUsers: { params: undefined, ko: "백업 파일에 사용자가 없어 복구하지 않았습니다. 기존 데이터는 그대로입니다." },
 };

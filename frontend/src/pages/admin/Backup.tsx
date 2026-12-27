@@ -365,7 +365,7 @@ const Backup = (props: Props) => {
                 } else {
                   try {
                     setIsRestoring(true);
-                    await AcademyAPI.URestoreAcademy({
+                    const { withoutPassword } = await AcademyAPI.URestoreAcademy({
                       params: { academyId },
                       data: {
                         model: modelSelectRef.current[0],
@@ -374,7 +374,11 @@ const Backup = (props: Props) => {
                     });
                     setIsRestoring(false);
                     setRestorePopupActive(false);
-                    alert(SUCCESS_MESSAGE);
+                    alert(
+                      withoutPassword
+                        ? `${SUCCESS_MESSAGE}\n\n${i18n.t("admin:backup.restoredNoPassword", { n: withoutPassword })}`
+                        : SUCCESS_MESSAGE
+                    );
                   } catch (err) {
                     ALERT_ERROR(err);
                     setIsRestoring(false);

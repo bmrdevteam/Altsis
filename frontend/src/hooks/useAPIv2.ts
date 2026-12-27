@@ -322,10 +322,10 @@ export default function useAPIv2() {
     params: { academyId: string };
     data: { model: string; documents: any[] };
   }) {
-    return await database.U({
+    return (await database.U({
       location: `academies/${props.params.academyId}/restore`,
       data: props.data,
-    });
+    })) as { withoutPassword?: number };
   }
 
   /**
