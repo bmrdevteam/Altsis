@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-draft-turns,tc-test-partial
-# 문서 다시 쓰기 줄이기 c (2026-12-27T01:04:55Z)
+/alter-eval set=baseline only=doc-revise-followup
+# 문자로 줄이기 (2026-12-27T01:30:23Z)
