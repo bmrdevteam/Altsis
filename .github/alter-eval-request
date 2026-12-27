@@ -1,2 +1,2 @@
-/alter-eval set=skill only=sk-letter-invite,sk-letter-minutes,sk-letter-pick,sk-letter-refine,sk-letter-trip,sk-site-admission,sk-site-calm,sk-site-camp,sk-site-class,sk-site-club,sk-site-edit,sk-site-festival,sk-site-thin
-# 스타일 칸 손질 c (2026-12-27T01:53:17Z)
+/alter-eval set=teacher only=tc-test-partial,tc-test-items
+# 긴 문서 한도 교사 (2026-12-27T01:57:06Z)
