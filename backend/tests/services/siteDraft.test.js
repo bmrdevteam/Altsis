@@ -18,10 +18,10 @@ const VIEW = {
 };
 const answer = (extra) => JSON.stringify({ title: "축제", look: "riso", name: "축제", menu: [["안내", 2]], blocks: [HERO, FACTS], foot: "학생회", check: [], say: "", ...extra });
 const edits = (ops, extra) => JSON.stringify({ look: "", edits: ops, check: [], say: "", ...extra });
-const run = (context = {}, message = "학교 축제 홈페이지") =>
+const run = (context = {}, message = "학교 축제 홈페이지", deps = {}) =>
   executeSiteDraftSkill(
     { academyId: "test", user: { _id: "u1" }, academy: academy(), season: null, school: null, context: { siteOpen: true, ...context }, message },
-    { timeZone: async () => "Asia/Seoul" }
+    { timeZone: async () => "Asia/Seoul", ...deps }
   );
 
 beforeEach(() => fakeProvider.reset());
@@ -58,6 +58,16 @@ test("요청에 맞는 스타일을 고르게 하고, 새 홈페이지를 초안
   const out = await run();
   expect(fakeProvider.userText()).toContain("- riso (포스터)");
   expect(out).toMatchObject({ skill: "site-draft", draft: { kind: "site", title: "축제", look: "riso", site: { menu: [["안내", 1]], blocks: [{ kind: "hero" }, { kind: "facts" }] }, skipped: [], numbers: [] } });
+});
+
+test("요일과 함께 적은 날짜가 다음 해면 그 해를 알려 준다. 올해면 말하지 않는다", async () => {
+  fakeProvider.reply(answer());
+  await run({}, "3월 12일 금요일 음악회 홈페이지", { now: new Date("2026-12-27T03:00:00Z") });
+  expect(fakeProvider.userText()).toContain("2026-12-27\n요청에 해 없이 적힌 날짜의 해는 2027년 3월 12일(금)입니다");
+  fakeProvider.reset();
+  fakeProvider.reply(answer());
+  await run({}, "3월 12일 금요일 음악회 홈페이지", { now: new Date("2027-03-01T03:00:00Z") });
+  expect(fakeProvider.userText()).not.toContain("날짜의 해는");
 });
 
 test("선생님이 고른 스타일이 AI가 고른 것보다 먼저다. 모르는 스타일은 쓰지 않는다", async () => {
