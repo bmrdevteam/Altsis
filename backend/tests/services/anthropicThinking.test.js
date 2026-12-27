@@ -54,4 +54,21 @@ describe("anthropicThinking", () => {
     expect(sent[0].body.output_config).toEqual({ effort: "high" });
     expect(out.finish).toBe("length");
   });
+  test("긴 글에는 생각할 몫을 따로 더하고, 생각하지 않는 모델의 한도는 그대로 둔다", async () => {
+    answer(reply(done), reply(done), reply(done), reply(done));
+    await call([{ role: "user", content: "수업안 써 줘" }]);
+    await call([{ role: "user", content: "판단해 줘" }], { maxTokens: 300 });
+    await call([{ role: "user", content: "연결 확인" }], { maxTokens: 32 });
+    await call([{ role: "user", content: "수업안 써 줘" }], { model: "claude-haiku-4-5" });
+    expect(sent.map((one) => one.body.max_tokens)).toEqual([16384, 4096, 256, 8192]);
+  });
+  test("한도에서 끊긴 마지막 도구 호출은 반쪽이라 빼고, 앞의 온전한 호출은 남긴다", async () => {
+    const whole = { type: "tool_use", id: "t1", name: "run_code", input: { code: "1" } };
+    const half = { type: "tool_use", id: "t2", name: "run_code", input: {} };
+    answer(reply({ ...toolStep, content: [thinking, half], stop_reason: "max_tokens" }), reply({ ...toolStep, content: [thinking, whole, half], stop_reason: "max_tokens" }), reply(toolStep));
+    const alone = await call([{ role: "user", content: "셈해 줘" }]);
+    expect(alone).toMatchObject({ toolCalls: [], finish: "length" });
+    expect((await call([{ role: "user", content: "셈해 줘" }])).toolCalls.map((one) => one.id)).toEqual(["t1"]);
+    expect((await call([{ role: "user", content: "셈해 줘" }])).toolCalls).toHaveLength(1);
+  });
 });

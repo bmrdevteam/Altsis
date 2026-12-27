@@ -15,6 +15,25 @@ const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
 export const anthropicThinks = (model) => THINKS_RE.test(String(model || "").trim());
 
+/** 생각에 따로 얹어 주는 출력 몫. 한도는 다 쓰지 않으면 비용이 없다. */
+const THINKING_ROOM = 8192;
+
+/**
+ * 생각하는 모델의 출력 한도. 생각도 한도 안에서 나가 8192로는 4차시 수업안의 본문이 잘렸다(2026-12-27 측정: 세 번 모두 한도에 닿음).
+ * 긴 글을 쓰는 부름(4096 이상)에는 생각 몫을 더하고, 짧은 판단은 4096까지만 올린다(연결 확인처럼 256 미만은 256).
+ */
+export const anthropicOutputCap = (maxTokens) =>
+  maxTokens >= 4096 ? maxTokens + THINKING_ROOM : Math.max(maxTokens, maxTokens < 256 ? 256 : 4096);
+
+/**
+ * 한도에서 끊긴 응답은 마지막 도구 호출이 반쪽이다(끝나지 않은 칸이 빠진 채 온다). 그대로 실행하면 제목만 있는 문서나
+ * 일부만 든 저장이 되므로 뺀다. 고리는 도구 없이 끊긴 턴으로 보고 다시 부르게 한다(alter/core/unbackedLookup.js cutOffCall).
+ */
+export const withoutCutCall = (data) => {
+  const content = Array.isArray(data?.content) ? data.content : [];
+  return data?.stop_reason === "max_tokens" && content.at(-1)?.type === "tool_use" ? content.slice(0, -1) : content;
+};
+
 /** Haiku보다 큰 모델은 느려서 긴 문서·웹 앱 한 번이 기본 대기 시간(90초)을 넘긴다. Haiku는 기본값. */
 export const anthropicTimeoutMs = (model) => (/^claude-(?:fable|mythos|opus|sonnet)-/i.test(String(model || "")) ? 240_000 : undefined);
 

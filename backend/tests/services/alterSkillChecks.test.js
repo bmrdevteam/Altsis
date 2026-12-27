@@ -71,4 +71,54 @@ describe("스킬 공통 검사 층(계획 5단계)", () => {
   test("화면이 준 자료는 검토의 근거로 넘긴다", () => {
     expect(screenEvidence({ sourceText: " 금액 186,000원 ", attachments: [{ text: "영수증 3장" }, { key: "x" }] })).toEqual(["금액 186,000원", "영수증 3장"]);
   });
+
+  describe("칸으로 된 초안은 화면이 그리는 칸을 고친다", () => {
+    const now = new Date("2026-12-27T01:00:00Z");
+    const doc = {
+      kicker: "가정통신문", title: "박물관 견학 안내", meta: ["2학년"],
+      blocks: [
+        { kind: "text", text: "즐거운 견학을 準備했습니다.\n함께해 주세요." },
+        { kind: "facts", rows: [["신청 마감", "5월 7일(목)"], ["참가비", "9,000원"]] },
+        { kind: "list", items: ["도시락을 챙겨 주세요.", "편한 신발을 신겨 주세요.", "신청서는 담임 선생님께 내 주세요.", "일교차가 크니 겉옷을 챙겨 주시고, 멀미가 있는 학생은 미리 알려 주세요."] },
+      ],
+    };
+    const request = "박물관 견학 가정통신문. 신청 마감 5월 7일, 참가비 9,000원, 도시락";
+    const reply = (from, to) => {
+      const calls = [];
+      return { calls, logAIUsage: () => {}, generateText: async (req) => { calls.push(req); return { text: req.messages[0].content.split("<text>\n")[1].replace("\n</text>", "").replace(from, to), tokenUsage: { totalTokens: 50 } }; } };
+    };
+    const result = (extra = {}) => ({ skill: "document-draft", text: "만들었습니다.", draft: { kind: "document", writeMode: "create", title: doc.title, content: "앞 글", look: "apricot", doc, ...extra }, tokenUsage: { totalTokens: 1000 } });
+
+    test("스타일 문서: 섞인 한자와 틀린 요일을 칸에서 고치고 글도 같게 맞춘다", async () => {
+      const d = reply("準備", "준비");
+      const out = await checkSkillDraft({ ...env(request), now }, result(), d);
+      expect(out.draft.doc.blocks[0].text).toBe("즐거운 견학을 준비했습니다.\n함께해 주세요.");
+      expect(out.draft.doc.blocks[1].rows).toEqual([["신청 마감", "5월 7일(금)"], ["참가비", "9,000원"]]);
+      expect(out.draft.content).toContain("- **신청 마감**: 5월 7일(금)");
+      expect(out.draft.content).not.toContain("準備");
+      expect(d.calls).toHaveLength(1); // 화면에 닿지 않는 글 검토는 부르지 않는다
+      expect(out.tokenUsage.totalTokens).toBe(1050);
+    });
+
+    test("고칠 것이 없으면 모델을 부르지 않고, 다른 글자까지 바꾼 답은 받지 않는다", async () => {
+      const clean = { ...doc, blocks: doc.blocks.slice(2) };
+      const quiet = reply("", "");
+      expect((await checkSkillDraft({ ...env(request), now }, result({ doc: clean }), quiet)).draft.doc).toEqual(clean);
+      expect(quiet.calls).toHaveLength(0);
+      const loose = await checkSkillDraft({ ...env(request), now }, result(), reply("즐거운 견학을 準備", "신나는 견학을 준비"));
+      expect(loose.draft.doc.blocks[0].text).toBe(doc.blocks[0].text);
+    });
+
+    test("다듬기는 틀린 요일을 고치지 않고 알린다", async () => {
+      const out = await checkSkillDraft({ ...env("모자를 더해 줘"), now }, result({ writeMode: "refine" }), reply("準備", "준비"));
+      expect(out.draft.doc.blocks[1].rows[0][1]).toBe("5월 7일(목)");
+      expect(out.text).toContain("요일이 달력과 다름");
+    });
+
+    test("홈페이지: 새 구역과 바꿀 글은 고치고, 찾을 글(from)은 그대로 둔다", async () => {
+      const ops = [{ op: "text", n: 1, from: "5월 7일(목) 準備", to: "5월 7일(목)까지 準備물을 냅니다" }];
+      const out = await checkSkillDraft({ ...env("날짜를 고쳐 줘"), now }, { skill: "site-draft", text: "고쳤습니다.", draft: { kind: "site", title: "", look: "", ops }, tokenUsage: null }, reply("準備", "준비"));
+      expect(out.draft.ops).toEqual([{ op: "text", n: 1, from: "5월 7일(목) 準備", to: "5월 7일(금)까지 준비물을 냅니다" }]);
+    });
+  });
 });
