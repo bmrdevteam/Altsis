@@ -133,7 +133,7 @@ export const DOC_CONTRACTS = [
     match: /보고서|결과\s*보고|report/i,
     parts: [
       { label: "목적·개요", test: /목적|개요|배경|purpose|overview/i },
-      { label: "결과(인원·만족도 같은 수는 비율도)", test: /결과|성과|result/i },
+      { label: "결과(받은 인원·응답 수가 있으면 비율도)", test: /결과|성과|result/i },
       { label: "개선점·제언", test: /제언|개선|시사점|향후|next\s+steps|recommend/i },
     ],
   },
