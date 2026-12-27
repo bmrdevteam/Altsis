@@ -25,6 +25,7 @@ import { MAX_AGENT_TOOL_STEPS, MAX_FORMAT_RETRIES, runAgentLoop } from "../../se
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 import { toolLabelMap } from "./outputCheck.js";
 import { docNote } from "../core/docContracts.js";
+import { wearDesign } from "../tools/lib/openDesign.js";
 import { priorDocFromHistory } from "../core/draftEdit.js"; import { worksOnGiven } from "../core/givenMaterial.js";
 import { routeTurn, workDepsOf } from "../routing/routeTurn.js";
 import { studentTableFrom } from "../tools/lib/pastedTable.js";
@@ -350,12 +351,11 @@ export const runAlterAgent = async ({
   const { text } = await runSteps([FINAL_TEXT_STEP], state, env, stageTrace);
   recordTrace({ stop: result.stop, tokens: reportedUsage, probe: probe.result(result) });
   return {
-    text,
+    ...wearDesign({ text, draft: result.draft }, { ctx: { ...ctx, priorDoc }, facts: turnFacts }), // 원래 문서의 디자인
     links: result.links || [],
     images: result.images || [],
     proposals: scheduleProposal ? [scheduleProposal] : [],
     scheduleProposal,
-    draft: result.draft || null,
     draftReview,
     confirmation: result.confirmation || null,
     ask: result.ask || null, outcome: result.outcome || null, // 턴 결과 상태(core/turnOutcome.js): 화면이 「아직 저장하지 않았어요」 줄을 그린다

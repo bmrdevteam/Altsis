@@ -36,6 +36,10 @@ test("스타일이 없거나 모르는 스타일이면 받은 글 그대로다",
   expect(documentMarkdown({ ...DRAFT, look: "toString" as never })).toBe(DRAFT.content);
 });
 
+test("열린 문서의 디자인을 입힌 글이 있으면 그 글을 넣는다", () => {
+  expect(documentMarkdown({ kind: "document", title: "글", content: "본문", dressed: "<p>본문</p>" })).toBe("<p>본문</p>");
+});
+
 test("넣은 그대로면 내용을 함께 보내고, 선생님이 고쳤으면 고친 글을 쓴다", () => {
   const content = documentMarkdown(DRAFT);
   const base = { docBase: { look: "dancheong", doc: DRAFT.doc }, currentContent: DRAFT.content };
