@@ -295,8 +295,8 @@ describe("MCP HTTP handler", () => {
     expect(res.statusCode).toBe(200);
     expect(JSON.stringify(res.body)).not.toContain("sk-secret");
     expect(audits[0]).toMatchObject({ skillId: "mcp:search_product_guide", kind: "read", reasonCode: "MCP", tokenId: "t1" });
-    // 무엇을 물었는지도 남긴다(민감 정보는 감사 기록 쪽 toAuditRecord가 가린다).
-    expect(audits[0].query).toBe('{"query":"보드"}');
+    // 넘어온 값은 사람이 쓴 글이라 감사에 넘기지 않는다.
+    expect(JSON.stringify(audits[0])).not.toContain("보드");
     // 계정 종류(member)가 아니라 채팅 기록과 같은 역할 이름으로 남는다.
     expect(audits[0].role).toBe("teacher");
     const note = response();

@@ -5,7 +5,6 @@
  * The default year starts on 1 March when an academy has no year boundary.
  */
 
-import { maskSensitiveText } from "./safety.js";
 import { cleanProbe } from "./turnProbe.js";
 
 export const DEFAULT_SCHOOL_YEAR_START = Object.freeze({ month: 3, day: 1 });
@@ -23,7 +22,7 @@ export const AUDIT_LOG_FIELDS = Object.freeze([
   "conversationId",
   "confirmationId",
   "costEstimate",
-  "maskedQuery",
+  "compare",
   "viewAcademyId",
   "viewFrom",
   "viewTo",
@@ -39,7 +38,9 @@ export const AUDIT_LOG_FIELDS = Object.freeze([
   "probe",
 ]);
 
+/** 남기지 않는 것. 사람이 쓴 글은 가려도 이름이 남아, 질문은 앞부분도 받지 않는다. 무엇을 했는지는 이름·판정·id로 본다. */
 export const AUDIT_OMITTED = Object.freeze([
+  "query",
   "prompt",
   "modelResponse",
   "studentPii",
@@ -51,7 +52,7 @@ export const AUDIT_VIEW = Object.freeze({
   admin: Object.freeze({
     scope: "own-academy",
     // kind·taskId·stepId: 감사 화면의 읽기/쓰기 거르기와 작업별 묶기(#879 Q3). 질문 원문이 아니라 id다.
-    fields: Object.freeze(["createdAt", "userId", "role", "skillId", "kind", "decision", "reasonCode", "maskedQuery", "taskId", "stepId", "check"]),
+    fields: Object.freeze(["createdAt", "userId", "role", "skillId", "kind", "decision", "reasonCode", "compare", "taskId", "stepId", "check"]),
   }),
   manager: Object.freeze({ scope: "none", fields: Object.freeze([]) }),
 });
@@ -134,7 +135,13 @@ const traceStages = (stages) =>
 const traceNoteIds = (ids) =>
   (Array.isArray(ids) ? ids : []).map((id) => textOf(id, 40)).filter(Boolean).slice(0, TRACE_ROW_LIMIT);
 
-/** Stored row. Prompt, model text, and student fields are dropped. */
+/** 라우터 비교 요약의 한 칸(runners/chat/shadowRoute.js): 스킬·갈래 이름이나 수. 이 꼴이 아닌 글은 버린다. */
+const COMPARE_PART = /^(?:(?:rules|model|missing|extra)=[\w:,-]{1,80}|(?:ms|tokens)=\d{1,9})$/;
+
+const compareOf = (decision, value) =>
+  decision === "shadow" ? textOf(value, 300).split(" ").filter((part) => COMPARE_PART.test(part)).join(" ") : "";
+
+/** Stored row. What people or the model wrote (AUDIT_OMITTED) is dropped. */
 export const toAuditRecord = (input = {}, now = new Date()) => {
   const createdAt = asDate(input.createdAt) || now;
   const record = {
@@ -149,7 +156,6 @@ export const toAuditRecord = (input = {}, now = new Date()) => {
     reasonCode: textOf(input.reasonCode, 64),
     conversationId: textOf(input.conversationId, 80),
     confirmationId: textOf(input.confirmationId, 80),
-    maskedQuery: maskSensitiveText(textOf(input.query || input.maskedQuery, 300)).text.slice(0, 160),
     viewAcademyId: textOf(input.viewAcademyId, 80),
     viewFrom: textOf(input.viewFrom, 40),
     viewTo: textOf(input.viewTo, 40),
@@ -165,6 +171,8 @@ export const toAuditRecord = (input = {}, now = new Date()) => {
   if (Number.isFinite(Number(input.costEstimate))) {
     record.costEstimate = Number(input.costEstimate);
   }
+  const compare = compareOf(record.decision, input.compare);
+  if (compare) record.compare = compare;
   const stages = traceStages(input.stages);
   if (stages.length) record.stages = stages;
   const noteIds = traceNoteIds(input.noteIds);
@@ -181,7 +189,8 @@ export const projectAudit = (record, role) => {
   const fields = view.fields === "full" ? AUDIT_LOG_FIELDS : view.fields;
   const projected = {};
   for (const field of fields) {
-    const value = record?.[field];
+    // 전에는 비교 요약을 maskedQuery 칸에 적었다. 그 칸의 질문 글(다른 판정의 옛 기록)은 누구에게도 내보내지 않는다.
+    const value = field === "compare" ? compareOf(record?.decision, record?.compare || record?.maskedQuery) : record?.[field];
     if (value == null || value === "" || (Array.isArray(value) && !value.length)) continue;
     projected[field] = value;
   }
