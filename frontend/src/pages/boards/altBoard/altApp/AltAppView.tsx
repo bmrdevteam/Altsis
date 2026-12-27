@@ -2,6 +2,8 @@ import { messageFromResponse } from "hooks/_message";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatFullDateTime } from "i18n/format";
+import DriveAttach from "components/drive/attach/DriveAttach";
+import { isPictureName } from "components/drive/attach/attachFiles";
 import Button from "components/button/Button";
 import { altAppClient } from "./altAppClient";
 import AltAppFrame from "./AltAppFrame";
@@ -83,6 +85,12 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
         { id: "share", label: t("app.tab.share") },
       ]
     : [{ id: "use", label: t("app.tab.use") }];
+
+  const uploadAsset = (file: File) =>
+    run(async () => {
+      await altAppClient.upload(formId, file, "asset");
+      setAssetVersion((version) => version + 1);
+    }, t("app.uploaded"));
 
   const run = async (work: () => Promise<void>, done: string) => {
     setBusy(true);
@@ -320,13 +328,10 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
             <input aria-label={t("app.uploadAria")} type="file" accept="image/*,.pdf" onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
-              if (!file) return;
-              run(async () => {
-                await altAppClient.upload(formId, file, "asset");
-                setAssetVersion((version) => version + 1);
-              }, t("app.uploaded"));
+              if (file) uploadAsset(file);
             }} />
           </label>
+          <DriveAttach max={1} accepts={(name) => isPictureName(name) || /\.pdf$/i.test(name)} onFiles={([file]) => uploadAsset(file)} />
           <ul>
             {assets.map((asset) => (
               <li key={asset._id}>

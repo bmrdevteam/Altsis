@@ -1112,6 +1112,13 @@
       "pathAria": "Folder path",
       "noReceived": "No received files"
     },
+    "picture": {
+      "title": "Choose a photo",
+      "device": "From this device",
+      "deviceNote": "Choose from your photos or files",
+      "drive": "From Materials",
+      "driveNote": "Choose from My materials, board materials, or Received files"
+    },
     "file": {
       "back": "Back",
       "versions": "Versions",

@@ -20,6 +20,7 @@ export const mockPanelEnv: {
 
 jest.mock("contexts/authContext", () => ({
   useAuth: () => mockPanelEnv.auth,
+  useAuthMaybe: () => mockPanelEnv.auth,
 }));
 jest.mock("contexts/alterContext", () => {
   const actual = jest.requireActual("contexts/alterContext");

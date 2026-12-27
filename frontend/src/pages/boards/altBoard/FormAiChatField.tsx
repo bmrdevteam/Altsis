@@ -1,4 +1,5 @@
-import { ALTER_FILE_ACCEPT, isAcceptedAlterFile } from "utils/alterFiles";
+import useDriveAttach from "components/drive/attach/useDriveAttach";
+import { ALTER_FILE_ACCEPT, isAcceptedAlterFile, isAlterFileName } from "utils/alterFiles";
 import {
   useCallback,
   useEffect,
@@ -422,6 +423,8 @@ const FormAiChatField = ({
     }
   };
 
+  const driveAttach = useDriveAttach({ max: ATTACHMENT_LIMIT - attachments.length, accepts: isAlterFileName, onFiles: (files) => void handleAttachFiles(files) });
+
   const handlePasteAttach = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     if (sending || attachBusy || disabled) return;
     const files = collectClipboardFiles(event.clipboardData).filter(
@@ -755,8 +758,23 @@ const FormAiChatField = ({
                         <Svg type="file" width="18px" height="18px" />
                         {t("aiChat.file")}
                       </button>
+                      {driveAttach.open && (
+                        <button
+                          type="button"
+                          className={style.aiChatAttachMenuItem}
+                          role="menuitem"
+                          onClick={() => {
+                            setAttachMenuOpen(false);
+                            driveAttach.open?.();
+                          }}
+                        >
+                          <Svg type="folder" width="18px" height="18px" />
+                          {i18n.t("boards:drive.attach.title")}
+                        </button>
+                      )}
                     </div>
                   )}
+                  {driveAttach.layer}
                 </div>
               )
             }
