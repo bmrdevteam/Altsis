@@ -1,2 +1,2 @@
-/alter-eval set=regress only=rg-board-alerts,rg-filing-bare-ask,rg-filing-with-content
-# 보드 알림·기안 되묻기 c (2026-12-27T13:05:15Z)
+/alter-eval set=teacher only=tc-doc-append,tc-lesson-next
+# 문서 속 오늘 a (2026-12-27T13:32:23Z)
