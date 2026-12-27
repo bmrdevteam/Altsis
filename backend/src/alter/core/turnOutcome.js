@@ -14,13 +14,17 @@
  * 저장됨(saved)은 카드를 누르는 쪽(확인 라우트)이 다시 읽어 정한다. 채팅 턴 안에서 쓰기는 늘 카드를 거친다.
  */
 
+/** 카드에 그대로 보여 「만들었다」는 말이 사실인 초안의 이름 */
+const SHOWN = Object.freeze({ document: "문서", deck: "발표", sheet: "시트", site: "홈페이지" });
+
 export const OUTCOME_STATES = Object.freeze(["pending", "asked", "drafted", "unsaved", "read"]);
 
 /**
  * @param {{ after?: string[], steps?: object[], confirmation?: object|null, ask?: object|null, draft?: object|null, writeTools?: Set<string> }} turn
  * after: 카드에 붙어 누른 뒤 서버가 이어 할 일(사용자 말).
- * document: 카드와 함께 이번 턴에 다 쓴 문서 이름. 이것이 없으면 검사기가 이미 고친 문서를 「아직 고치지 않았습니다」로 뒤집는다.
- * @returns {{ state: string, writes: string[], card?: string, document?: string, after?: string[] }}
+ * document: 카드와 함께 이번 턴에 다 쓴 문서·발표·시트·홈페이지의 이름, made: 그것이 무엇인지. 이것이 없으면 검사기가 이미 고친 문서를
+ * 「아직 고치지 않았습니다」로 뒤집는다.
+ * @returns {{ state: string, writes: string[], card?: string, document?: string, made?: string, after?: string[] }}
  */
 export const turnOutcome = ({ after = [], steps = [], confirmation = null, ask = null, draft = null, writeTools = new Set() } = {}) => {
   const writes = [...new Set((Array.isArray(steps) ? steps : []).map((step) => step?.name).filter((name) => name && writeTools?.has?.(name)))];
@@ -28,8 +32,9 @@ export const turnOutcome = ({ after = [], steps = [], confirmation = null, ask =
     // 카드 내용(요약)도 싣는다: 답이 카드와 다른 값(카드는 비공개 초안인데 답은 공개)을 말하는지 대조한다(#1757 50R).
     const said = String(confirmation.summary || "").trim().slice(0, 400);
     const card = [String(confirmation.title || "").trim(), said].filter(Boolean).join(" — ");
-    const document = draft?.kind === "document" ? String(draft.title || "").trim() : "";
-    return { state: "pending", writes, ...(card ? { card } : {}), ...(document ? { document } : {}), ...(after.length ? { after } : {}) };
+    const made = SHOWN[draft?.kind] || "";
+    const document = made ? String(draft.title || "").trim() : "";
+    return { state: "pending", writes, ...(card ? { card } : {}), ...(document ? { document, made } : {}), ...(after.length ? { after } : {}) };
   }
   if (ask) return { state: "asked", writes };
   if (draft) return { state: "drafted", writes };
