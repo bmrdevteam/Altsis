@@ -101,7 +101,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
       ...base, tokenUsage,
       text: isBlankView(view) || place === "new" ? `「${title}」 시트를 만들었습니다.` : "시트를 고쳤습니다.",
       draft: {
-        kind: "sheet", place, title, ops: inPlace(draft.ops, place, title),
+        kind: "sheet", place, ...(isBlankView(view) || place === "new" ? { fresh: true } : {}), title, ops: inPlace(draft.ops, place, title),
         checks: draft.checks,
         skipped: draft.problems,
         // 사진 안의 수는 읽을 수 없어 짚지 않는다.
