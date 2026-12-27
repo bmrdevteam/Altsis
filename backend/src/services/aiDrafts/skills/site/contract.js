@@ -40,6 +40,9 @@ const readMenu = (raw, count) =>
     return label && Number.isInteger(to) && to >= 1 && to <= count ? [[label, to - 1]] : [];
   }).slice(0, SITE_LIMITS.menu);
 
+/** 이름과 바닥글은 모든 화면에 늘 보인다. 채울 자리가 든 채로 두지 않고 비운다(check가 따로 알린다). */
+const settled = (said) => (said?.includes("(선생님이 채움)") ? "" : said);
+
 /** 새 홈페이지. 구역을 하나라도 버렸으면 메뉴의 번호가 어긋나므로 살아남은 자리로 옮긴다. */
 const readSite = (raw) => {
   const asked = list(raw?.blocks).slice(0, SITE_LIMITS.blocks);
@@ -48,7 +51,7 @@ const readSite = (raw) => {
     const now = places.indexOf(to);
     return now < 0 ? [] : [[label, now]];
   });
-  return { problems, site: blocks.length ? { name: text(60)(raw?.name) || text(60)(raw?.title), menu, blocks: blocks.map(whole), foot: said(200)(raw?.foot) } : null };
+  return { problems, site: blocks.length ? { name: settled(text(60)(raw?.name)) || settled(text(60)(raw?.title)), menu, blocks: blocks.map(whole), foot: settled(said(200)(raw?.foot)) } : null };
 };
 
 const bad = (problem) => ({ problem });

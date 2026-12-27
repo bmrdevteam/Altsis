@@ -6,6 +6,7 @@ import { readDriveFile } from "../../_s3/driveFiles.js";
 import { logger } from "../../log/logger.js";
 import { DriveItem } from "../../models/index.js";
 import { documentExtension, documentHtml, documentText } from "../../utils/documentText.js";
+import { htmlText } from "../../utils/htmlText.js";
 import { OfficeTextError } from "../../utils/officeText.js";
 import { openItem } from "./access.js";
 import { DRIVE_LIMITS, DriveError } from "./limits.js";
@@ -18,21 +19,15 @@ export const TEXT_EXTENSIONS = Object.freeze([...DOCUMENTS, ...HTML]);
 /** 기다리는 줄의 길이. 넘친 것은 하루 정리가 한다. */
 const MAX_WAITING = 1000;
 
-const ENTITIES = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
-const withoutTags = (html) =>
-  html
-    .replace(/<(script|style|head)\b[\s\S]*?<\/\1\s*>/gi, " ")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_all, name) => ENTITIES[name]);
 /** 글 안에 담긴 그림(data:)은 한 장이 수십만 글자다. */
 const withoutPictures = (text) => text.replace(/data:[a-z]+\/[^"'\s)]*/gi, "");
 
 /** 파일의 글. 읽지 못하는 형식이면 빈 글. @throws {OfficeTextError} */
 const textOf = async (ext, bytes) => {
-  if (HTML.includes(ext)) return withoutTags(withoutPictures(bytes.toString("utf8"))).trim();
+  if (HTML.includes(ext)) return htmlText(withoutPictures(bytes.toString("utf8"))).trim();
   const text = documentExtension(`file.${ext}`) ? await documentText(bytes, { name: `file.${ext}` }) : "";
   // 문서에 섞인 태그와, 기호를 글자로 적는 역빗금(\\*)은 읽는 사람에게 보이지 않는 것이다.
-  return MARKDOWN.includes(ext) ? withoutTags(withoutPictures(text)).replace(/\\([!-/:-@[-`{-~])/g, "$1") : text;
+  return MARKDOWN.includes(ext) ? htmlText(withoutPictures(text)).replace(/\\([!-/:-@[-`{-~])/g, "$1") : text;
 };
 
 const isReadable = ({ kind, ext, size }) => kind === "file" && TEXT_EXTENSIONS.includes(ext) && size <= DRIVE_LIMITS.editBytes;

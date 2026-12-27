@@ -13,3 +13,12 @@ describe("쓰기 요청인지는 그 낱말이 든 문장으로 본다", () => {
     expect(writesFiling("올린 품의 목록 문서로 정리해 줘")).toBe(false);
   });
 });
+
+test("내보낼 글을 쓰라는 말은 낼 양식의 글이 아니다", () => {
+  ["현장체험학습 가정통신문 써 줘. 4월 9일까지 신청서 제출", "결석계 내는 방법 안내문을 만들어 줘", "체험학습 홈페이지 만들어 줘", "조퇴 안내문 초안 작성해 줘"].forEach((said) =>
+    expect(writesFiling(said)).toBe(false)
+  );
+  ["현장체험학습 신청서 써 줘", "이 안내문 보고 체험학습 신청서 써 줘", "가정통신문 발송 기안 써 줘", "안내문 써서 결재 올려 줘"].forEach((said) =>
+    expect(writesFiling(said)).toBe(true)
+  );
+});
