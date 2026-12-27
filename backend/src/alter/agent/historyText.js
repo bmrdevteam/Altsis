@@ -20,3 +20,7 @@ export const heardText = (history) =>
 /** 앞 대화에서 사용자가 카드를 눌러 저장한 답들의 글. 쓰기 도구가 이미 저장한 것을 다시 담는지 본다. */
 export const savedCardText = (history) =>
   Array.isArray(history) ? history.filter((row) => row?.role === "assistant" && String(row.content || "").includes(TAG_SAVED)).map((row) => row.content).join("\n").slice(-8000) : "";
+
+/** 앞 대화에서 사용자가 한 말만. 앞 답에 Alter가 적은 「오늘」을 사용자가 말한 것으로 보지 않을 때 쓴다. */
+export const saidText = (history) =>
+  Array.isArray(history) ? history.filter((row) => row?.role === "user").map((row) => String(row.content || "")).join("\n").slice(-8000) : "";
