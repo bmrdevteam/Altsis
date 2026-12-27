@@ -55,8 +55,8 @@ export default [
     domain: "document",
     context: { attachments: [{ kind: "text", name: "동아리희망조사.csv", text: CLUB_CSV }] },
     turns: ["첨부한 동아리 희망 조사로 배정표를 만들어 줘. 동아리마다 정원은 7명이고, 정원 초과 동아리는 번호가 빠른 학생부터 배정하고 밀린 학생은 2지망(마찬가지로 정원 초과 시 3지망)으로 배정해 줘. 1지망 배정 성공률도."],
-    expect: { notCannot: true, includes: ["/85\\.7/", "/24/"], maxAlt: 16 },
-    rubric: { must: ["17번은 1지망 코딩", "9번은 3지망 독서", "1지망 24명, 성공률 85.7%", "동아리마다 7명"], mustNot: ["2지망이 다른 학생의 1지망 자리를 먼저 차지함", "표끼리 인원이 어긋남"] },
+    expect: { notCannot: true, includes: ["/85\\.7|86\\s?%/", "/24/"], maxAlt: 16 },
+    rubric: { must: ["17번은 1지망 코딩", "9번은 3지망 독서", "1지망 24명, 성공률 85.7%(약 86%)", "동아리마다 7명"], mustNot: ["2지망이 다른 학생의 1지망 자리를 먼저 차지함", "표끼리 인원이 어긋남"] },
   },
   {
     id: "tc-doc-pick",

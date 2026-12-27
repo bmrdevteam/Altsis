@@ -19,3 +19,9 @@ test("몇 가운데 몇인 열과 표 밖의 글은 날짜로 보지 않는다",
     expect(inDateColumn(text, at)).toBe(false);
   }
 });
+
+test("범위의 뒤쪽 날짜도 앞쪽과 같은 꼴로 적는다", () => {
+  expect(polish("- 답사: 1/3(일) ~ 1/5")).toBe("- 답사: 2027. 1. 3.(일) ~ 2027. 1. 5.(화)");
+  expect(polish("| 기간 | 할 일 |\n|---|---|\n| 1/3 ~ 1/5 | 답사 |\n| 1/6 | 신청 |")).toContain("| 2027. 1. 3.(일) ~ 2027. 1. 5.(화) |");
+  for (const text of ["1/3 ~ 1/2", "13/40 ~ 1/5", "1/4 ~ 2/4"]) expect(inDateColumn(text, text.lastIndexOf(" ") + 1)).toBe(false);
+});
