@@ -359,7 +359,7 @@ export const pinSchoolName = (text, schoolName = "") => {
         /^(?:The\s+)?(?:Our|This|Your|A|Each|Every|Korean|Public|Private|Local)\b/.test(hit) || !initials.includes(first) ? hit : school
     );
   }
-  return out;
+  return out.split(`${school} ${school}장`).join(`${school}장`); // 서명에 이름이 두 번 겹친 것(2026-12-27 work5 tw-attendance)
 };
 
 /**
