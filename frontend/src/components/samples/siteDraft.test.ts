@@ -88,6 +88,34 @@ test("할 수 있는 일이 없으면 넣지 않는다", () => {
 });
 
 test("단추는 같은 낱말이 든 메뉴의 구역으로 가고, 없으면 맨 위다", () => {
-  const target = buttonTarget([["한눈에 보기", 1], ["우리 반 약속", 2], ["일정과 장소", 3], ["자주 묻는 질문", 4], ["우리 이야기", 5]]);
+  const labels = ["한눈에 보기", "우리 반 약속", "일정과 장소", "자주 묻는 질문", "우리 이야기"];
+  const target = buttonTarget(labels.map((label, i) => [label, `#part-${i + 1}`]));
   expect(["설명회 일정 보기", "자주 묻는 질문", "우리 반 이야기", "신청하기"].map(target)).toEqual(["#part-3", "#part-4", "#part-5", "#"]);
+});
+
+const hrefs = (html: string) =>
+  Object.fromEntries(Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll(".buttons a"), (link) => [link.textContent, link.getAttribute("href")]));
+const call = (go: string): TSiteBlock => ({ kind: "call", title: "함께해요", text: "", go });
+
+test("나중에 더한 구역의 단추도 메뉴의 구역으로 가고, 갈 곳이 없던 단추는 새 구역으로 이어진다", () => {
+  const { html } = edited([
+    { op: "insert", after: 4, block: call("안내 보기") },
+    { op: "insert", after: 4, block: { kind: "faq", kicker: "묻기", title: "자주 묻는 것", items: [{ q: "늦어도 되나요?", a: "네" }] }, menu: "묻기와 답" },
+  ]);
+  expect(hrefs(html)).toEqual({ "안내 보기": "#part-2", 보기: "#", 묻기: "#part-5" });
+});
+
+test("단추는 제 구역이나 빠진 구역으로 가지 않는다", () => {
+  const added = edited([{ op: "insert", after: 4, block: call("신청하기"), menu: "신청" }]).html;
+  expect(hrefs(added)["신청하기"]).toBe("#");
+  const linked = edited([{ op: "insert", after: 4, block: call("안내 보기") }]).html;
+  expect(hrefs(edited([{ op: "remove", n: 3 }], "", linked).html)["안내 보기"]).toBe("#");
+});
+
+test("구역을 새로 써도 선생님이 건 주소는 같은 일을 하는 단추에 남는다", () => {
+  const FORM = "https://example.com/form";
+  const start = edited([{ op: "insert", after: 4, block: call("신청하기") }]).html.replace('href="#">신청하기', `href="${FORM}">신청하기`);
+  const redo = (go: string) => hrefs(edited([{ op: "set", n: 5, block: call(go) }], "", start).html)[go];
+  expect(["신청하기", "지금 신청", "차례 보기", "문의"].map(redo)).toEqual([FORM, FORM, "#part-1", "#"]);
+  expect(hrefs(edited([{ op: "name", text: "겨울 축제" }], "", start).html)["신청하기"]).toBe(FORM);
 });
