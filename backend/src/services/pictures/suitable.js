@@ -20,18 +20,33 @@ export const isRevealing = (tags) => tagged(tags, REVEALING);
 export const hasPeople = (tags) => tagged(tags, PEOPLE);
 
 /**
- * 찾은 차례를 지키며 어울리는 것부터: 사람이 나오지 않는 것, 찾은 낱말이 꼬리표에 많은 것, 맨 앞 낱말(꼭 보여야 할 것)이 있는 것.
- * 찾은 낱말이 꼬리표에 하나도 없으면 뺀다(2026-12-27 측정: 「나뭇잎 햇빛」에 교회 창문 그림이 왔다).
+ * 그림이 무엇인지 말해 주는 낱말. Pixabay는 그림 쪽 주소에 앞 꼬리표 몇 개만 적는다(…/photos/양치식물-녹색-잎-10014894/).
+ * 꼬리표 전체에는 그림과 먼 말도 섞여 있어(2026-12-27 측정: 「급식」을 찾은 강아지 밥그릇, 「숲」을 찾은 화살표 표지판) 주소를 본다.
+ */
+const subjectsOf = ({ page, tags }) => {
+  try {
+    const slug = decodeURIComponent(new URL(page).pathname).toLowerCase().match(/\/([^/]+)-\d+\/?$/)?.[1];
+    if (slug) return slug.split("-");
+  } catch {
+    // 쪽 주소가 없거나 못 읽으면 꼬리표로 본다
+  }
+  return tagsOf(tags);
+};
+
+/**
+ * 찾은 차례를 지키며 어울리는 것부터: 사람이 나오지 않는 것, 찾은 낱말이 많이 맞는 것, 맨 앞 낱말(꼭 보여야 할 것)이 맞는 것.
+ * 찾은 낱말이 그림의 주제에 하나도 없으면 뺀다. 엉뚱한 그림보다 그림 없는 쪽이 낫다.
  * 사람이 나온 그림은 찾은 낱말이 모두 꼬리표에 있을 때만 남긴다(「농부 밭」처럼 사람을 찾은 때).
  */
 export const bestFirst = (hits, words) => {
   const asked = String(words).toLowerCase().split(/\s+/).filter(Boolean);
   return hits
     .map((hit, at) => {
-      const tags = String(hit.tags || "").toLowerCase();
-      return { hit, at, people: !!hit.people, matched: asked.filter((word) => tags.includes(word)).length, main: tags.includes(asked[0]) };
+      const [subjects, tags] = [subjectsOf(hit), tagsOf(hit.tags)];
+      const shown = asked.map((word) => subjects.some((subject) => inTag(subject, word)));
+      return { hit, at, people: !!hit.people, matched: shown.filter(Boolean).length, main: shown[0], all: asked.every((word) => tags.some((tag) => inTag(tag, word))) };
     })
-    .filter(({ people, matched }) => matched > 0 && (!people || matched === asked.length))
+    .filter(({ people, matched, all }) => matched > 0 && (!people || all))
     .sort((a, b) => Number(a.people) - Number(b.people) || b.matched - a.matched || Number(b.main) - Number(a.main) || a.at - b.at)
     .map(({ hit }) => hit);
 };
