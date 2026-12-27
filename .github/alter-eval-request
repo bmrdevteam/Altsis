@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-test-partial,tc-test-items
-# 긴 문서 한도 교사 (2026-12-27T01:57:06Z)
+/alter-eval set=office only=of-unit-plan
+# 긴 문서 한도 c (2026-12-27T02:21:54Z)
