@@ -79,7 +79,7 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
     // 처음 요청을 새로 받은 것처럼: 메시지·사용자 말(ctx.message)을 처음 요청으로. 이번 턴은 첫 저장까지만 하고,
     // 그 뒤 단계는 계획이 정한 그대로 카드에 붙는다(모델이 적은 next_steps가 덮지 않음, tools/lib/afterSaveSteps.js).
     const split = planGoSplit(go.planned, tools);
-    const writeTurn = { issued: false, planSteps: planStepsAfterCard(split.later) };
+    const writeTurn = { issued: false, planSteps: planStepsAfterCard(split.later, go.planned) };
     return {
       // plannedTools: 사용자가 계획 카드에서 「진행」을 누른 도구. 계획은 사용자 말만 읽고 짰으니, 읽은 글이 시킨 쓰기가 아니다(#2727, externalGuard).
       prepared: { ...prepared, ctx: { ...ctx, message: go.request, plannedTools: go.tools }, input: { ...input, message: go.request, history: go.before, planNote: planGoNote(split), writeTurn } },

@@ -116,6 +116,18 @@ describe("카드에 계획 붙이기", () => {
     registerAuditPort(() => {});
   });
 
+  it("계획 카드에서 확인받은 뒤 단계는 근거 말이 요청 전체여도 버리지 않는다(rg-steps-batched)", async () => {
+    const message = "내일 '단계 일정' 만들고, 알림도 같이 만들어 줘";
+    const attach = async (purpose) => {
+      const ctx = turnCtx(message);
+      ctx.writeTurn.planSteps = [{ tool: "create_reminder", purpose, quote: message }];
+      await cardTool.handler(ctx, { title: "단계 일정", [NEXT_KEY]: [] });
+      return ctx.writeTurn.plan?.steps?.map((one) => [one.purpose, one.status]);
+    };
+    expect(await attach("알림 만들기")).toEqual([["알림 만들기", "pending"]]);
+    expect(await attach(message)).toBeUndefined(); // 모델이 적은 요청 전체는 지금 카드의 일로 본다
+  });
+
   it("일정 카드에 남은 일을 계획으로 붙인다", async () => {
     const ctx = turnCtx(titleAsk);
     const card = await cardTool.handler(ctx, {
