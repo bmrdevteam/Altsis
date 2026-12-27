@@ -101,7 +101,7 @@ const proposalText = (capability, stage, request) => {
 };
 
 /**
- * 화면에 반영할 초안이 있을 때만 반영 확인 카드를 붙인다.
+ * 화면에 반영할 초안이 있을 때만 반영 확인 카드를 붙인다(스킬 메타의 confirmation이 none이면 붙이지 않는다).
  * 이미지와 점검 결과는 채팅에 보이는 것으로 끝나므로 반영할 곳이 없다.
  */
 export const hasApplicableDraft = (draft) =>
@@ -146,7 +146,7 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
   const summary = applicable ? `${base}${note}${saved?.line || ""}` : base;
   const card = saved?.confirmation
     ? saved.confirmation
-    : applicable
+    : applicable && capability.confirmation !== "none"
     ? await issue({
         academyId,
         ctx,
@@ -158,7 +158,7 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
         payload: { request, role: role || "" },
       })
     : null;
-  const draft = applicable ? { ...result.draft, confirmationId: card.id } : null;
+  const draft = applicable ? { ...result.draft, ...(card && { confirmationId: card.id }) } : null;
   await noteDispatch({
     academyId,
     userId: actorIdOf(ctx),

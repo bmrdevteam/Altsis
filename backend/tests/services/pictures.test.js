@@ -70,6 +70,14 @@ describe("쪽마다 고르기", () => {
     expect(await pickPictures([{ find: "나뭇잎 햇빛" }], {}, async () => [window])).toEqual([null]);
   });
 
+  test("꼬리표 끝에만 낱말이 있는 그림은 쓰지 않는다: 그림 쪽 주소에 적힌 주제를 본다", async () => {
+    const at = (id, slug, tags) => ({ id, tags, page: `https://pixabay.com/ko/photos/${encodeURIComponent(slug)}-${id}/` });
+    const bowl = at("5504869", "개-애완-동물-음식-그릇", "개, 애완 동물, 음식, 그릇, 급식");
+    const sign = at("5655110", "로그인-게시물-화살표-기호", "로그인, 게시물, 화살표, 기호, 나무, 숲");
+    const fern = at("10014894", "양치식물-녹색-잎-자연", "양치식물, 녹색, 잎, 자연");
+    expect(await pickPictures([{ find: "급식 식판" }, { find: "숲 나무" }, { find: "초록 잎" }], {}, async () => [bowl, sign, fern])).toEqual([null, null, fern]);
+  });
+
   test("사람이 나온 사진은 사람을 찾은 때만 쓰고, 찾은 낱말이 많은 것을 먼저 쓴다", async () => {
     const hits = [{ id: "1", tags: "여성, 햇빛, 잎", people: true }, { id: "2", tags: "햇빛, 바다" }, { id: "3", tags: "햇빛, 잎" }];
     expect(await pickPictures([{ find: "햇빛 잎" }], {}, async () => hits)).toEqual([hits[2]]);

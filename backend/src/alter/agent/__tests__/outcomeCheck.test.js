@@ -54,6 +54,16 @@ describe("답을 상태와 대조하기", () => {
     expect(reviewGenerate).toHaveBeenCalledTimes(1);
   });
 
+  test("확인 카드 없이 발표·시트만 만든 턴은 모델이 쓴 답도 그대로 둔다(2026-12-27: 없는 저장 카드를 누르라고 바뀜)", async () => {
+    const reviewGenerate = jest.fn(async () => ({ text: "카드를 누르면 시트가 저장됩니다." }));
+    const text = "「물의 순환」 발표와 관찰 기록 시트를 만들었습니다. 넣을 보드를 골라 주세요.";
+    const result = { text, steps: [], confirmation: null, draft: { kind: "sheet", title: "관찰 기록" } };
+    const out = await OUTCOME_STEP.run({ result }, { mode: "chat", writeTools, reviewGenerate });
+    expect(out.result.text).toBe(text);
+    expect(out.result.outcome.state).toBe("drafted");
+    expect(reviewGenerate).not.toHaveBeenCalled();
+  });
+
   test("어긋난 답은 고친 답으로 바꾸고, OK면 그대로 둔다", async () => {
     const fixed = await checkAgainstOutcome({ text: "글을 올렸습니다.", outcome: pending, generate: async () => ({ text: "카드를 누르면 글이 올라갑니다." }) });
     expect(fixed).toEqual({ text: "카드를 누르면 글이 올라갑니다.", changed: true });
