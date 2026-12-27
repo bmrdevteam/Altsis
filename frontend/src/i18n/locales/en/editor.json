@@ -807,6 +807,7 @@
       "trying": "Previewing “{{name}}”. Click to apply.",
       "plain": "Basic",
       "now": "Current style: {{name}}",
+      "failed": "Couldn't change the style. Please try again.",
       "moods": {
         "all": "All",
         "calm": "Calm",

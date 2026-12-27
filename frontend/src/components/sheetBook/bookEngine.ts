@@ -10,6 +10,7 @@ import { TBook, TBookCell } from "./book";
 import { keepFocus } from "./keepFocus";
 import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
 import { computed, endEditing, putOps } from "./sheetDesk";
+import { restyle, TRestyledSheet } from "./sheetRestyle";
 import { isDarkColor, TSheetColors } from "./sheetTheme";
 import { sheetView, TSheetView } from "./readSheet";
 import { RENDERED, startUniver } from "./startUniver";
@@ -28,6 +29,10 @@ export type TBookEngine = {
   read: () => Promise<TBook>;
   /** Alter가 읽는 지금 시트. 고치던 칸은 그대로 둔다 */
   view: () => TSheetView;
+  /** 고치던 칸을 두고 지금 내용만 본다. active는 보고 있는 시트 */
+  peek: () => { book: TBook; active: string };
+  /** 칸의 모양만 바꾼다(되돌리기 한 번) */
+  restyle: (sheets: TRestyledSheet[]) => Promise<void>;
   /** AI가 적은 명령을 한다. 되돌리기 한 번이면 없던 일이 된다 */
   insertDraft: (draft: TSheetDraft) => Promise<TSheetPlaced>;
   setDark: (dark: boolean) => void;
@@ -106,7 +111,12 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
         }
       }
     }
-    return { id: saved.id, sheetOrder: saved.sheetOrder, sheets: saved.sheets, styles: saved.styles };
+    return {
+      id: saved.id,
+      sheetOrder: saved.sheetOrder,
+      sheets: saved.sheets,
+      styles: saved.styles,
+    };
   };
   const settle = async () => {
     await endEditing(workbook);
@@ -119,6 +129,11 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
       return snapshot();
     },
     view: () => sheetView(snapshot(), workbook.getActiveSheet().getSheetId(), workbook.getActiveRange()?.getA1Notation() ?? ""),
+    peek: () => ({
+      book: snapshot(),
+      active: workbook.getActiveSheet().getSheetId(),
+    }),
+    restyle: (sheets) => restyle(univer, api, workbook, sheets),
     insertDraft: async ({ ops }) => {
       const done = await putOps(univer, api, workbook, ops);
       const at = edits;

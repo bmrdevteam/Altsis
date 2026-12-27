@@ -15,6 +15,7 @@ declare module "@univerjs/core" {
   export const IUndoRedoService: TServiceKey<{
     clearUndoRedo(unitId: string): void;
     pitchTopUndoElement(): IUndoRedoItem | null;
+    pushUndoRedo(item: IUndoRedoItem): void;
     /** 놓을 때(dispose)까지 남는 되돌리기를 하나로 묶는다 */
     __tempBatchingUndoRedo(unitId: string): { dispose(): void };
     undoRedoStatus$: { subscribe(listener: () => void): { unsubscribe(): void } };
@@ -74,6 +75,7 @@ declare module "@univerjs/core/lib/facade" {
     setColumnCount(count: number): unknown;
     getColumnWidth(column: number): number;
     setColumnWidth(column: number, width: number): unknown;
+    getRowHeight(row: number): number;
     insertRowsBefore(at: number, count: number): unknown;
     deleteRows(at: number, count: number): unknown;
     insertColumnsBefore(at: number, count: number): unknown;
@@ -122,6 +124,8 @@ declare module "@univerjs/themes" {
 declare module "@univerjs/preset-sheets-core" {
   type TPreset = { plugins: (unknown | [unknown, unknown])[] };
   export const UniverSheetsCorePreset: (config: object) => TPreset;
+  /** 칸에 쓰기 전의 값과 모양으로 되돌리는 것 */
+  export const SetRangeValuesUndoMutationFactory: (accessor: object, params: object) => object;
 }
 declare module "@univerjs/preset-sheets-data-validation" {
   type TPreset = { plugins: (unknown | [unknown, unknown])[] };
