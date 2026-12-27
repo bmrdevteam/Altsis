@@ -3,6 +3,8 @@
  * 기계 검사는 준 사실이 남았는지, 지어낸 날짜·금액이 없는지, 부탁한 스타일인지를 본다. 짜임과 글은 그려 보고 기준표로 본다.
  * 학교·행사·수는 모두 지어낸 값이다.
  */
+import { designCases } from "./designs.js";
+
 const site = (view = null) => ({ pageType: "site", siteOpen: true, label: "[측정] 홈페이지", siteLook: "", siteView: view, siteForeign: false });
 const letter = (extra = {}) => ({ pageType: "docs", writeMode: "create", docLook: "auto", ...extra });
 
@@ -110,4 +112,5 @@ export const LOOK_CASES = [
     letter({ writeMode: "refine", currentTitle: TRIP.title, currentContent: TRIP_TEXT, docBase: { look: "apricot", doc: TRIP } }),
     { includes: ["12,000원", "모자", "도시락", "4월 22일 목요일 09:00~15:30"], excludes: ["9,000원"], draftFacts: true, noLeaks: true },
     { must: ["두 곳만 바뀜", "스타일 그대로"], mustNot: ["다른 문장이 바뀜", "신청서가 사라짐"] }),
+  ...designCases(paper),
 ];
