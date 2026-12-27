@@ -6,7 +6,7 @@
 import { BOARD_POST } from "../../../constants/templates.js";
 import { findVisibleTemplate } from "../../../services/templates.js";
 import { isBriefRequest } from "../../core/docContracts.js";
-import { docKindName, docKindOf, skeletonOf } from "../../core/docSkeletons.js";
+import { docKindName, docKindOf, readerNoteOf, skeletonOf } from "../../core/docSkeletons.js";
 import { asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
 import { designOf, MARK_RULE } from "./openDesign.js";
 import { docOf } from "./templateDoc.js";
@@ -31,10 +31,7 @@ const schoolTemplate = async (ctx, kind) => {
   return rows.length ? findVisibleTemplate(ctx.user, String(rows[0]._id)) : null;
 };
 
-/**
- * @returns {Promise<string | { facts: string, data: string, dataMax: number }>} data는 다른 사람이 쓴 템플릿 글이라 데이터 칸으로 싣는다(agent/toolPrereads.js).
- */
-export const loadDocTemplate = async (ctx, message) => {
+const loadKindTemplate = async (ctx, message) => {
   const text = String(message || "");
   // 템플릿을 말한 턴은 find_templates가 한다. 보드 글은 write_post가 쓴다.
   if (text.includes(TEMPLATE) || !asksToWrite(text) || isBriefRequest(text) || postsToBoard(text)) return "";
@@ -62,4 +59,15 @@ export const loadDocTemplate = async (ctx, message) => {
   }
   const skeleton = skeletonOf(kind);
   return withExamNote(kind, skeleton ? `이번 문서(${docKindName(kind)})는 아래 틀로 씁니다. ${RULE}\n${skeleton}` : "");
+};
+
+/**
+ * @returns {Promise<string | { facts: string, data: string, dataMax: number }>} data는 다른 사람이 쓴 템플릿 글이라 데이터 칸으로 싣는다(agent/toolPrereads.js).
+ */
+export const loadDocTemplate = async (ctx, message) => {
+  const found = await loadKindTemplate(ctx, message);
+  const reader = asksToWrite(String(message || "")) ? readerNoteOf(message) : "";
+  if (!reader) return found;
+  const join = (facts) => [facts, reader].filter(Boolean).join("\n");
+  return typeof found === "string" ? join(found) : { ...found, facts: join(found.facts) };
 };
