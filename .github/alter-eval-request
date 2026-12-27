@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-new-web-quiz
-# 웹 앱 이어 고치기 b (2026-12-27T12:03:29Z)
+/alter-eval set=regress only=rg-steps-board-three,rg-steps-three,rg-steps-batched
+# 계획 바로 적기 b (2026-12-27T12:06:14Z)
