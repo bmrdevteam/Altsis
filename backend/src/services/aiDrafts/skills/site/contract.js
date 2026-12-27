@@ -24,6 +24,13 @@ export const SITE_KINDS = Object.freeze({
   quote: shape({ text: said(300, true), by: text(60) }),
   call: shape({ title, text: said(200), go: text(30, { need: true }) }),
 });
+/** 구역과 칸의 이름을 선생님에게 말할 때(kernel/checkSection.js) */
+export const SITE_NAMES = Object.freeze({
+  hero: "첫머리", figures: "수 구역", cards: "카드 구역", story: "이야기 구역", steps: "차례 구역", gallery: "사진 구역", faq: "묻고 답하기",
+  facts: "안내 구역", quote: "인용 구역", call: "끝맺는 말",
+  title: "제목", kicker: "윗말", text: "글", items: "항목", rows: "줄", go: "단추", more: "둘째 단추", photo: "사진", menu: "메뉴", foot: "바닥글",
+  name: "홈페이지 이름", look: "스타일", blocks: "구역",
+});
 /** 화면이 꼭 읽는 글이 비었으면 빈 글로 채운다. */
 const EMPTY = Object.freeze({
   hero: { kicker: "", text: "" }, story: { kicker: "", photo: "" }, quote: { by: "" }, call: { text: "" },

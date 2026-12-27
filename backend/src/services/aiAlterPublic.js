@@ -18,6 +18,8 @@ export { receiveAlterAttachment } from "./alterAttachmentUpload.js";
 // 값이 끼는 단계 글(「초안 생성 진행: a/b명 완료」)에 다른 언어 화면용 종류를 붙이는 통로
 export { say, saidOf } from "../alter/core/say.js";
 export { KNOWLEDGE_RULE } from "../alter/core/knowledgeRule.js";
+// 바꿔 넣은 말에 맞는 조사
+export { particle } from "../alter/core/particle.js";
 // 밖으로 보낼 글에서 학원 사람의 이름을 바꾸고 되돌리기, 가린 수의 표시
 export { hidePeople, peopleList, restoreAliases } from "../alter/aiTask/people.js";
 export { NUMBER_MASK } from "../alter/aiTask/contract.js";
