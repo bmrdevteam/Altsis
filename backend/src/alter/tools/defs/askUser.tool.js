@@ -42,7 +42,9 @@ export const fitQuestion = (value, max = LIMITS.question) => {
   return lead && room >= 20 ? `${clipWords(lead, room)} ${sentences[at]}` : sentences[at];
 };
 const LIMITS = { question: 200, label: 60, description: 120 };
-const squash = (value) => String(value || "").replace(/\s+/g, " ").trim();
+/** 도구에 넣는 목록 꼴(["월 3교시"])은 값만 남긴다. 보기 설명에 그대로 보였다(#2754). */
+const plainList = (text) => text.replace(/\[\s*("[^"[\]]*"(?:\s*,\s*"[^"[\]]*")*)\s*\]/g, (_, items) => items.replace(/"/g, ""));
+const squash = (value) => plainList(String(value || "").replace(/\s+/g, " ").trim());
 /**
  * 물음·보기가 카드 한도를 넘으면 자르지 않고 줄여 다시 쓰게 하는 까닭 문장, 아니면 "". 한 턴에 한 번만 돌려보낸다(handler).
  * 예전에는 말없이 잘라 물음 자체가 빠진 카드가 나갔다(「…shows no students left to grade,」에서 끝남, #2754).
@@ -132,8 +134,8 @@ export default defineTool({
     const question = fitQuestion(rawArgs.question);
     const options = (Array.isArray(rawArgs.options) ? rawArgs.options : [])
       .map((item) => ({
-        label: clipWords(item?.label, LIMITS.label),
-        description: clipWords(item?.description, LIMITS.description) || undefined,
+        label: clipWords(squash(item?.label), LIMITS.label),
+        description: clipWords(squash(item?.description), LIMITS.description) || undefined,
         // 보기가 가리키는 대상(글·활동 id). 다음 턴 기록에 "고른 보기 → ref"로 남아 고른 대상을 다시 찾지 않는다(#772).
         ref: clean(item?.ref, 40) || undefined,
       }))
