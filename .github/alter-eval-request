@@ -1,2 +1,2 @@
-/alter-eval set=regress only=rg-steps-board-three,rg-steps-three,rg-steps-batched
-# 뒤 단계 c (2026-12-27T11:30:24Z)
+/alter-eval set=regress
+# 되돌이 문제 전체 (2026-12-27T11:33:28Z)
