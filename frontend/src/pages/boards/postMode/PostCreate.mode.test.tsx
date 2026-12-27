@@ -1,5 +1,5 @@
 /** 문서 쓰기 화면의 모드(시트·홈페이지): 저장할 때 원본 파일과 뽑은 글이 함께 가고, 저장된 문서는 다른 모드로 옮겨도 그대로다. */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import NewPost from "../NewPost";
 import PostCreate from "../PostCreate";
@@ -8,6 +8,19 @@ const mockCreate = jest.fn();
 const mockUpdate = jest.fn();
 const mockUpload = jest.fn();
 let mockPost: any = null;
+let mockLost: any[] = [];
+const mockDrafts = new Map<string, any>();
+
+jest.mock("components/drive/file/lostParts", () => ({
+  ...jest.requireActual("components/drive/file/lostParts"),
+  findLost: async () => mockLost,
+}));
+// jsdom에는 IndexedDB가 없다
+jest.mock("utils/deviceDrafts", () => ({
+  readDraft: async (_user: string, spot: string) => mockDrafts.get(spot),
+  storeDraft: async (_user: string, spot: string, draft: any) => void mockDrafts.set(spot, { ...draft, savedAt: Date.now() }),
+  dropDraft: async (_user: string, spot: string) => void mockDrafts.delete(spot),
+}));
 
 jest.mock("contexts/authContext", () => {
   const auth = { currentUser: { _id: "u1", userId: "u1" }, currentSchool: { school: "s" } };
@@ -35,14 +48,23 @@ jest.mock("hooks/useSourceFileAPI", () => {
   return { __esModule: true, default: () => api };
 });
 jest.mock("components/markdown", () => ({
-  MarkdownEditor: ({ value, onChange }: any) => <textarea aria-label="글" value={value} onChange={(e) => onChange(e.target.value)} />,
+  MarkdownEditor: ({ value, onChange, onUserEdit }: any) => (
+    <textarea
+      aria-label="글"
+      value={value}
+      onChange={(e) => {
+        onUserEdit?.();
+        onChange(e.target.value);
+      }}
+    />
+  ),
 }));
 jest.mock("components/markdown/EmbedDialog", () => ({ __esModule: true, default: () => null }));
 jest.mock("components/sheetBook/bookFile", () => {
   const { bookOfTables } = require("components/sheetBook/book");
   return {
     ...jest.requireActual("components/sheetBook/bookFile"),
-    bookToFile: async (_book: unknown, name: string) => new File(["x"], name),
+    bookToFile: async (_book: unknown, name: string) => Object.assign(new File(["x"], name), { arrayBuffer: async () => new ArrayBuffer(1) }),
     bookFromBytes: async () => bookOfTables([{ name: "예산", rows: [["간식"]] }], "시트1"),
   };
 });
@@ -72,6 +94,8 @@ const EXTRA = { fileName: "안내.pdf", fileSize: 1, key: "a/posts/x.pdf", mimeT
 
 beforeEach(() => {
   mockPost = null;
+  mockLost = [];
+  mockDrafts.clear();
   mockCreate.mockReset().mockResolvedValue({ post: { _id: "p9" } });
   mockUpdate.mockReset().mockResolvedValue({ post: { revision: 1 } });
   mockUpload.mockReset().mockResolvedValue({ ...SAVED, key: "a/posts/new.xlsx" });
@@ -198,4 +222,109 @@ test("새 글을 쓰는 중에 다른 모드로 다시 열면 그 모드로 바�
   expect(await screen.findByText("시트 고치기")).toBeInTheDocument();
   await click("tab", "문서");
   expect(await screen.findByLabelText("글")).toHaveValue("쓰던 글");
+});
+
+describe("쓰던 것을 잃지 않는다", () => {
+  const SHEET = { _id: "p1", title: "예산", content: "## 예산", attachments: [SAVED], docSource: { mode: "sheet", key: SAVED.key }, isDraft: true, revision: 3 };
+  const hide = () =>
+    act(async () => {
+      jest.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+      await new Promise((done) => setTimeout(done, 10));
+    });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("시트를 쓰다 빈 문서로 바꿔 두어도 나갈 때 묻는다", async () => {
+    const leave: { current: (() => boolean) | null } = { current: null };
+    await open({ confirmLeaveRef: leave });
+    await click("tab", "시트");
+    fireEvent.click(screen.getByText("시트 고치기"));
+    await click("tab", "문서");
+    expect(screen.getByLabelText("글")).toHaveValue("");
+    (window.confirm as jest.Mock).mockReturnValue(false);
+    expect(leave.current!()).toBe(false);
+  });
+
+  test("저장하는 사이에 고친 글과 제목은 저장하지 않은 것으로 남는다", async () => {
+    mockPost = { _id: "p1", title: "계획", content: "할 일", attachments: [], isDraft: true };
+    const leave: { current: (() => boolean) | null } = { current: null };
+    await open({ postId: "p1", confirmLeaveRef: leave });
+    let finish: (value: unknown) => void = () => undefined;
+    const slow = () => mockUpdate.mockReturnValueOnce(new Promise((done) => (finish = done)));
+    const during = async (change: () => void) => {
+      slow();
+      await click("button", "저장");
+      change();
+      await act(async () => finish({ post: { revision: 2 } }));
+      (window.confirm as jest.Mock).mockClear();
+      leave.current!();
+      expect(window.confirm).toHaveBeenCalledTimes(1);
+    };
+    await during(() => type("글", "할 일과 더 쓴 것"));
+    await during(() => type("제목", "새 제목"));
+    await click("button", "저장");
+    (window.confirm as jest.Mock).mockClear();
+    leave.current!();
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  test("새 문서를 처음 저장하는 동안에는 쓰는 칸을 잠근다", async () => {
+    await open();
+    type("제목", "제목");
+    type("글", "글");
+    let fail: (reason: unknown) => void = () => undefined;
+    mockCreate.mockReturnValueOnce(new Promise((_done, no) => (fail = no)));
+    await click("button", "저장");
+    expect(screen.getByLabelText("글").closest("[inert]")).not.toBeNull();
+    await act(async () => fail(new Error("끊김")));
+    expect(screen.getByLabelText("글").closest("[inert]")).toBeNull();
+    expect(screen.getByLabelText("글")).toHaveValue("글");
+  });
+
+  test("고친 시트를 이 기기에 남기고, 다시 열어 복원하면 이어 쓴다. 저장하면 지운다", async () => {
+    mockPost = SHEET;
+    await open({ postId: "p1" });
+    await screen.findByText("시트 고치기");
+    await hide();
+    expect(mockDrafts.size).toBe(0);
+    fireEvent.click(screen.getByText("시트 고치기"));
+    await hide();
+    expect(mockDrafts.get("post:b1-p1")).toMatchObject({ mode: "sheet", title: "예산", revision: 3 });
+
+    cleanup();
+    mockPost = { ...SHEET, revision: 5 };
+    await open({ postId: "p1" });
+    await screen.findByRole("button", { name: "복원" });
+    await click("button", "복원");
+    expect(screen.queryByRole("button", { name: "복원" })).toBeNull();
+    await click("button", "저장");
+    // 임시글이 시작한 판을 보내, 그사이 다른 사람이 저장했으면 서버가 알린다
+    expect(mockUpdate.mock.calls[0][0].data).toMatchObject({ baseRevision: 3, docSource: { key: "a/posts/new.xlsx" } });
+    expect(mockDrafts.size).toBe(0);
+  });
+
+  test("임시글을 고르기 전에 새로 쓴 것은 그것을 덮지 않는다", async () => {
+    mockDrafts.set("post:b1-new", { bytes: new ArrayBuffer(1), mode: "sheet", title: "지난 것", revision: 0, savedAt: Date.now() });
+    await open();
+    await click("tab", "시트");
+    fireEvent.click(screen.getByText("시트 고치기"));
+    await hide();
+    expect(mockDrafts.get("post:b1-new").title).toBe("지난 것");
+    expect(mockDrafts.has("post:b1-new:next")).toBe(true);
+    type("제목", "새로 쓴 것");
+    await click("button", "저장");
+    expect(Array.from(mockDrafts.keys())).toEqual(["post:b1-new"]);
+  });
+
+  test("편집기가 저장하지 못하는 것이 든 파일은 고치기 전에 알린다", async () => {
+    mockLost = [{ kind: "chart", count: 2 }];
+    mockPost = SHEET;
+    const onBack = jest.fn();
+    await open({ postId: "p1", onBack });
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("차트");
+    fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    expect(onBack).toHaveBeenCalled();
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
 });

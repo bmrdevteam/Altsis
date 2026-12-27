@@ -37,11 +37,14 @@ import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import useSourceAlter from "hooks/useSourceAlter";
 import usePostEditGuard from "./usePostEditGuard";
 import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
-import { draftFor } from "components/editorModes/sources";
+import { draftFor, SOURCES } from "components/editorModes/sources";
 import type { TDocStart } from "./postMode/docStart";
 import PostModeTabs from "./postMode/PostModeTabs";
 import DocLookFrame, { DocLookButton, useDocLook } from "./postMode/DocLookFrame";
 import PostSourcePane from "./postMode/PostSourcePane";
+import SourceDraftBanner from "./postMode/SourceDraftBanner";
+import SourceLossDialog from "./postMode/SourceLossDialog";
+import useSourceDraft from "./postMode/useSourceDraft";
 import useAskedMode from "./postMode/useAskedMode";
 import usePostMode from "./postMode/usePostMode";
 import { postTargetCheck, readPostPermission } from "./postPermission";
@@ -99,7 +102,7 @@ const PostCreate = ({
   }>();
   const boardId = boardIdProp ?? params.boardId;
   const postId = postIdProp ?? params.postId;
-  const { currentSchool } = useAuth();
+  const { currentSchool, currentUser } = useAuth();
   const { BoardAPI, PostAPI, UserAPI, ChatAPI, AltFormAPI } = useAPIv2();
 
   const [board, setBoard] = useState<TBoard | null>(null);
@@ -182,6 +185,27 @@ const PostCreate = ({
     permissionRead,
     hasUnsavedSource: modes.hasUnsaved,
   });
+  const sourceDraft = useSourceDraft({
+    active: !isLoading && !loadFailed,
+    userId: currentUser?._id,
+    place: `${boardId}-${postId || "new"}`,
+    title,
+    revision: editGuard.baseRevision,
+    modes,
+  });
+  const restoreSource = async () => {
+    const draft = sourceDraft.found;
+    if (!draft) return;
+    try {
+      const content = await SOURCES[draft.mode].fromBytes(draft.bytes);
+      sourceDraft.take();
+      if (draft.title) setTitle(draft.title);
+      if (postId) editGuard.setBaseRevision(draft.revision);
+      modes.restore(draft.mode, content);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
   useImperativeHandle(confirmLeaveRef, () => editGuard.confirmLeave);
 
   const goDocsList = () => {
@@ -213,11 +237,10 @@ const PostCreate = ({
     navigate(`/boards/${boardId}/edit/${id}`, { replace: true });
   };
 
-  // 문서 탭 마크다운 가져오기: 초안 덮어쓰기 방지 + location state 정리
+  // 가지고 시작한 것을 주소의 state에서 지운다. 전에 쓰다 남은 임시글은 지우지 않고 복원할지 고르게 둔다.
   useEffect(() => {
     if (embedded) return;
     if (!docStart || !boardId) return;
-    removeEditorDraft(`${boardId}-new`);
     navigate(location.pathname + location.search, {
       replace: true,
       state: null,
@@ -658,9 +681,8 @@ const PostCreate = ({
         });
         if (!saved) return;
         packed?.commit();
-        if (boardId) {
-          removeEditorDraft(`${boardId}-${postId || "new"}`);
-        }
+        if (boardId && saved.clean) removeEditorDraft(`${boardId}-${postId}`);
+        if (!modes.hasUnsavedSource()) sourceDraft.saved();
         setIsDraft(asDraft);
         if (visibility === "public") {
           alert(t("compose.published"));
@@ -684,6 +706,7 @@ const PostCreate = ({
           removeEditorDraft(`${boardId}-new`);
         }
         packed?.commit();
+        sourceDraft.saved();
         editGuard.markCreated();
         setIsDraft(asDraft);
         if (asDraft) {
@@ -749,6 +772,15 @@ const PostCreate = ({
     if (bytes < 1024) return `${bytes}B`;
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+  };
+
+  /** 새 문서는 저장이 끝나면 만든 문서의 화면으로 새로 열린다. 그사이 고친 것이 사라지지 않게 저장하는 동안 잠근다. */
+  const lock = isSubmitting && !isEditMode ? { inert: "" } : {};
+
+  /** 아직 고친 것이 없으니 묻지 않고 나간다 */
+  const leaveUntouched = () => {
+    editGuard.markCreated();
+    goDocsList();
   };
 
   if (loadFailed) {
@@ -820,7 +852,7 @@ const PostCreate = ({
             {isSubmitting ? t("compose.processing") : isDraft ? t("compose.publish") : t("compose.save")}
           </button>
         </div>
-        <div className={frame.head}>
+        <div className={frame.head} {...lock}>
           <input
             className={splitStyle.titleInput}
             placeholder={t("compose.untitled")}
@@ -837,12 +869,17 @@ const PostCreate = ({
           />
         </div>
 
+        {sourceDraft.found && (
+          <SourceDraftBanner draft={sourceDraft.found} onRestore={restoreSource} onDrop={sourceDraft.drop} />
+        )}
+        {modes.losing.length > 0 && <SourceLossDialog parts={modes.losing} onEdit={modes.acceptLoss} onClose={leaveUntouched} />}
+
         {modes.source && modes.opened && (
-          <div className={frame.writing}>
-            <PostSourcePane key={modes.source} mode={modes.source} opened={modes.opened} editorRef={modes.editor} onEdit={modes.markEdited} />
+          <div className={frame.writing} {...lock}>
+            <PostSourcePane key={modes.source} mode={modes.source} opened={modes.opened} editorRef={modes.editor} onEdit={modes.markEdited} openFile={modes.openFile} onClose={sourceDraft.onClose} />
           </div>
         )}
-        {!isSource && <div className={frame.writing}>
+        {!isSource && <div className={frame.writing} {...lock}>
           <DocLookFrame
             look={docLook}
             content={content}
@@ -870,7 +907,6 @@ const PostCreate = ({
               if (!isSubmitting) void handleSubmit("keep");
             }}
             onDraftRestore={(data) => {
-              if (docStart) return;
               setContent(data.content);
               if (data.title) setTitle(data.title);
             }}
