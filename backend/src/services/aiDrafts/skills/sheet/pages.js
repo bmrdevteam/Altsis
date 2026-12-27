@@ -10,6 +10,12 @@ const KINDS = new Set(["text", "center", "number", "percent", "money"]);
 const NUMERIC = new Set(["number", "percent", "money"]);
 /** 합계 줄에 흔히 쓰는 셈. 나머지는 수식으로 적는다 */
 const TOTALS = { sum: "SUM", average: "AVERAGE", count: "COUNTA", max: "MAX", min: "MIN" };
+/** 이름 없는 합계 줄의 이름. 셈이 모두 같을 때만 그 셈의 이름이다 */
+const TOTAL_NAMES = { SUM: "합계", AVERAGE: "평균", COUNTA: "개수", MAX: "최댓값", MIN: "최솟값" };
+const totalName = (columns) => {
+  const used = new Set(columns.map(({ total }) => total).filter(Boolean).map((total) => Object.keys(TOTAL_NAMES).find((name) => String(total).startsWith(`=${name}(`))));
+  return used.size === 1 ? TOTAL_NAMES[[...used][0]] ?? "전체" : "전체";
+};
 const NUMBER = /^-?\d[\d,]*(?:\.\d+)?$/;
 
 /** 수 칸에 글로 적은 수(「1,200」「40%」)는 수로 */
@@ -80,7 +86,7 @@ const placePage = (page, tables, problems) => {
     ...(figures.length && { figures: figures.map(({ value, ...figure }) => ({ ...figure, value: put(value, `요약 「${figure.label}」`, { cellRow: place.head - 2, column: place.left }) })) }),
     columns: columns.map(({ label, kind }) => ({ label, kind })),
     rows: rows.map((row, r) => row.map((value, c) => put(value ?? columns[c].formula, columns[c].label, { row: place.first + r, column: place.left + c }))),
-    ...(totals.some((value) => value !== null) && { total: unnamed ? ["합계", ...totals.slice(1)] : totals }),
+    ...(totals.some((value) => value !== null) && { total: unnamed ? [totalName(columns), ...totals.slice(1)] : totals }),
     ...(rowHead && { rowHead }),
   };
 };
