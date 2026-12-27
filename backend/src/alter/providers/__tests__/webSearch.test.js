@@ -227,6 +227,24 @@ describe("provider web search", () => {
     expect(JSON.stringify(result)).not.toContain(key);
   });
 
+  test("생각하는 Claude 모델은 낮은 추론으로 부르고, 그 앞 모델에는 effort를 넣지 않는다", async () => {
+    const sent = {};
+    for (const model of ["claude-haiku-5-5", "claude-haiku-4-5"]) {
+      await runProviderWebSearch({
+        provider: "anthropic",
+        apiKey: "sk-test-secret-value",
+        model,
+        query: "오늘 날씨",
+        fetchImpl: async (_url, init) => {
+          sent[model] = JSON.parse(init.body);
+          return { ok: true, status: 200, text: async () => JSON.stringify({ content: [], usage: {} }) };
+        },
+      });
+    }
+    expect(sent["claude-haiku-5-5"].output_config).toEqual({ effort: "low" });
+    expect(sent["claude-haiku-4-5"].output_config).toBeUndefined();
+  });
+
   test("anthropic and gemini unfinished searches with no hits are tool errors", async () => {
     const blob = "B".repeat(12000);
     const cases = [

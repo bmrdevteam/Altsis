@@ -52,6 +52,8 @@ bash .claude/skills/reflect-test/scripts/make-reflect.sh <앞커밋>..<뒤커밋
 
 합친 커밋의 `test-backend-pipeline` 또는 `test-frontend-pipeline`이 `success`인지 본다. 합쳐진 것만으로 「올렸다」고 말하지 않는다.
 
+**서버 배포는 30분에 한 번으로 모인다.** 앞 배포에서 30분이 지났으면 바로, 아니면 그사이 합쳐진 반영과 함께 올라가고, Alter 측정이 돌면 끝난 뒤 올라간다(합쳐서 길면 1시간 남짓). 회차가 `in_progress`로 오래 있는 것은 정상이니 다시 돌리거나 취소하지 않고, 그동안 다른 일을 한다. 함께 올라간 앞 커밋의 회차도 실제로 올라간 뒤에 `success`가 된다. 기다리는 까닭은 회차의 「모으기」 기록에 있다. 사용자가 막혀 있는 급한 고침만 반영 PR 제목 앞에 `[바로]`를 붙여 기다리지 않고 올린다. 화면 배포는 모으지 않는다.
+
 ```bash
 gh api "$R/actions/runs?head_sha=<합친 커밋>" --jq '.workflow_runs[]|[.name,.status,.conclusion]|@tsv'
 ```
