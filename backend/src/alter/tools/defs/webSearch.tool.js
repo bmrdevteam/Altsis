@@ -5,11 +5,11 @@
 
 import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
-import { WEB_ANSWER_MAX, WEB_QUERY_MAX, WEB_SEARCH_DAILY_LIMIT } from "../../core/limits.js";
+import { WEB_ANSWER_MAX, WEB_QUERY_MAX } from "../../core/limits.js";
 import { maskSensitiveText } from "../../core/safety.js";
 import { asUsage } from "../../core/usage.js";
 import { logger } from "../../../log/logger.js";
-import { countWebSearchesToday, runAlterWebSearch } from "../../../services/alterWebSearch.js";
+import { runAlterWebSearch } from "../../../services/alterWebSearch.js";
 import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
 import { outboundQuery } from "../lib/outboundText.js";
@@ -18,7 +18,6 @@ const OFF = "웹 검색은 꺼져 있습니다.";
 // 이벤트 예약은 다른 사람이 보낸 글을 읽으므로, 그 글이 검색어로 밖에 나가지 않게 웹 검색을 쓰지 않는다.
 const EVENT_BLOCKED = "이벤트 예약에서는 웹 검색을 쓰지 않습니다.";
 const EVENT_BLOCKED_HINT = `${EVENT_BLOCKED} 학교 밖 정보가 필요하면 찾지 말고 그렇게 알리세요.`;
-const LIMITED = "오늘 웹 검색 한도에 도달했습니다.";
 const FAILED = "웹 검색에 실패했습니다. 잠시 후 다시 시도해 주세요.";
 
 export const sanitizeWebQuery = (raw) => {
@@ -142,23 +141,10 @@ export default defineTool({
     }
     // 검색어는 보관 기한이 있는 감사 기록(auditQuery)에만 남기고, 서버 로그에는 길이만 적는다.
     logger.info(`alter web_search audit (${query.length}자)`);
-    if (ctx.academyId && ctx.user?._id) {
-      try {
-        const used =
-          typeof ctx.countWebSearches === "function"
-            ? await ctx.countWebSearches()
-            : await countWebSearchesToday(ctx.academyId, ctx.user._id);
-        if (used >= WEB_SEARCH_DAILY_LIMIT) return stopped(LIMITED, "LIMIT_REACHED", audited(query));
-      } catch (err) {
-        logger.error(`alter web_search quota: ${err.code || "unavailable"}`);
-        return stopped(LIMITED, "LIMIT_REACHED", audited(query));
-      }
-    }
     const search = typeof ctx.searchWeb === "function" ? ctx.searchWeb : runAlterWebSearch;
     try {
       const result = await search({ ctx, query, limit: 5 });
       const trail = audited(query, result);
-      if (result?.error === "LIMIT_REACHED") return stopped(LIMITED, "LIMIT_REACHED", trail);
       if (result?.error === "TOOL_ERROR") {
         return stopped("웹 검색이 끝나기 전에 중단되어 출처를 가져오지 못했습니다.", "TOOL_ERROR", trail);
       }
