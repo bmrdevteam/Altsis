@@ -29,6 +29,15 @@ export const unmarkDoc = ({ title = "", content = "" } = {}) => {
   return { title: name, content: body };
 };
 
+/**
+ * 이름 없이 온 본문의 문서 이름: 본문의 큰 제목(#), 고치던 문서의 이름, 본문의 작은 제목 차례로 찾는다. 없으면 "".
+ * 다 쓴 글을 이름이 없다고 돌려보내면 처음부터 다시 쓴다(2026-12-27 of-unit-plan 109초, 이름과 본문 중 무엇이 빈 것인지는 기록에 없었다).
+ */
+export const titleFor = (content, prior) => {
+  const heading = (re) => String(content || "").match(re)?.[1].replace(/[*_`]/g, "").trim();
+  return heading(/^#[ \t]+(.+)$/m) || String(prior?.title || "").trim() || heading(/^#{2,3}[ \t]+(.+)$/m) || "";
+};
+
 /** 기록 줄에 문서 초안(일반·웹)이 들었는가. */
 export const hasDocMark = (text) => MARK_RE.test(String(text || ""));
 /** 기록 줄에 든 초안이 웹 문서인가(턴 살핌이 센다, core/turnProbe.js). */

@@ -17,7 +17,7 @@ import { loadDocTemplate } from "../lib/docTemplate.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
-import { changeLine, editCheck, isDocEdit, unmarkDoc } from "../../core/draftEdit.js";
+import { changeLine, editCheck, isDocEdit, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
 import { lengthLine, lengthMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
@@ -157,14 +157,16 @@ export default defineTool({
     if (record) return record;
     // 앞 턴 기록 머리 줄("[작성한 웹 문서「…」…]")을 흉내 낸 제목·본문은 그 줄을 떼고 받는다.
     const unmarked = unmarkDoc({ title: rawArgs.title, content: rawArgs.content });
-    const title = unmarked.title.slice(0, TITLE_MAX);
+    const title = (unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
     const content = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed));
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
     if (!title || !content) {
-      return { summary: "문서 이름과 본문이 필요합니다.", error: "문서 이름과 본문이 필요합니다." };
+      // 무엇이 비었고 어떤 칸이 왔는지 밝힌다. 모델이 맞게 다시 부르고, 측정 기록으로 까닭도 알 수 있다.
+      const why = `문서 ${[title ? "" : "이름(title)", content ? "" : "본문(content)"].filter(Boolean).join("과 ")} 칸이 비었습니다. 받은 칸: ${Object.keys(rawArgs).join(", ").slice(0, 80) || "없음"}. title과 content를 한 번에 넘기세요.`;
+      return { summary: why, error: why };
     }
     // 영어를 바란 요청에 한국어 본문만 돌려보낸다. 반대(한국어 요청의 영문 편지)는 막지 않는다.
     const language = requestLanguage(ctx.userMessage ?? ctx.message ?? "");
