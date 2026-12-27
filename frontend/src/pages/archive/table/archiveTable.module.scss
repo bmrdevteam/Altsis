@@ -185,7 +185,7 @@
   }
 
   textarea,
-  input,
+  input:not([hidden]),
   select {
     display: block;
     width: 100%;

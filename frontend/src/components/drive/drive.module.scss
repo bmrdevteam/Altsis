@@ -1461,6 +1461,11 @@ p.error {
     width: auto;
   }
 
+  // 갈래 단추 곁이 좁으면 찌그러지지 않고 다음 줄로 내려간다
+  .attachHead .search {
+    flex: 1 1 200px;
+  }
+
   .toolButton {
     flex: 1;
     padding: 0;
