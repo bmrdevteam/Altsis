@@ -209,6 +209,8 @@
 }
 
 .body {
+  // 안에 숨긴 글(화면 읽기용)과 체크가 이 목록 안에 머물게 한다. 없으면 긴 대화에서 창 밖으로 새어 창이 길어진다.
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
