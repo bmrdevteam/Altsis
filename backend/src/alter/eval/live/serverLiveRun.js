@@ -221,6 +221,7 @@ export const allDetail = (doc) =>
       message: t.message,
       answer: cut(t.answer, 6000),
       tools: (t.tools || []).map((x) => x.name),
+      ...((t.tools || []).some((x) => x.why) ? { fails: t.tools.filter((x) => x.why).map((x) => `${x.name}: ${x.why}`) } : {}), // 로그인한 관리자와 잠근 기록에만
       ...(t.ask ? { ask: t.ask } : {}),
       ...(t.confirmation ? { card: { skill: t.confirmation.skill, summary: cut(t.confirmation.summary, 1500), details: t.confirmation.details, steps: t.confirmation.steps } } : {}),
       ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 12000), ...(t.draft.look ? { look: t.draft.look, doc: t.draft.doc } : {}) } } : {}),

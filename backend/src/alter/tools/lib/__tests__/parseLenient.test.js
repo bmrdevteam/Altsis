@@ -19,7 +19,8 @@ describe("없는 인자·빠져도 되는 칸의 틀린 값만 빼고 읽기(#19
 
   test("꼭 있어야 하는 칸이 틀리거나 다른 종류의 오류면 그대로 실패한다", () => {
     expect(parseLenient(schema, { action: "publish", name: "가" }).success).toBe(false);
-    expect(parseLenient(schema, { action: "create", name: 3 }).success).toBe(false);
+    expect(parseLenient(schema, { action: "create", name: { text: "가" } }).success).toBe(false);
+    expect(parseLenient(schema, { action: "create", name: 3 }).data.name).toBe("3"); // 수로 보낸 이름은 글로 읽는다
     expect(parseLenient(schema, { action: "create" })).toEqual({ success: true, data: { action: "create" }, note: "" });
   });
 });
