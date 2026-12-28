@@ -5,7 +5,7 @@
  */
 import { nearDates } from "./dateYear.js";
 
-const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const DAYS = "일월화수목금토";
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** 얼마 전 일(지난달 회의)은 다음 해 계획에 나와도 지난 일이다. */
 const LONG_PAST_DAYS = 60;

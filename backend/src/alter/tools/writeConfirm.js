@@ -249,8 +249,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       .map((one) => one.summary)
       .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}${after}${note}`,
     confirmation: { ...confirmation, ...(replaces ? { replaces } : {}) },
-    readOnly: true,
-    ...(guide ? { guide } : {}),
+    readOnly: true, ...(guide ? { guide } : {}),
   };
 };
 
