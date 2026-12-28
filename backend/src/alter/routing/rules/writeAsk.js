@@ -53,6 +53,20 @@ export const viewsDayOnly = (message) => {
   return rest !== null && !asksToChange(rest);
 };
 
+const NOT_TO = ["지 마", "지마", "지 말", "지말"];
+const NOT_TO_EN = /\b(?:don['’]?t|do not|without changing)\b/i;
+/** 하지 말라는 말이 함께 있는가(「7로 바꿔 줘. 아무것도 바꾸지 마」). 빈 계획이 정말 서로 맞지 않는 요청이었는지 가른다. */
+export const holdsBack = (message) => NOT_TO.some((word) => String(message || "").includes(word)) || NOT_TO_EN.test(String(message || ""));
+
+const SETTING = "설정";
+const GIVEN_ROWS = 3;
+/**
+ * 여러 줄로 준 자료를 고쳐 달라는 말에 화면 설정을 바꾸는 카드. 「지난해 일정이야. 2027년 표로 바꿔 줘. 요일을 맞추고」에
+ * 달력의 「표시할 요일」을 바꾸려 했다(시험판 ch-12d). 수가 든 줄이 셋이 넘으면 자료로 본다.
+ */
+const setsOnMaterial = (tool, message) =>
+  tool?.name === "change_setting" && !String(message || "").includes(SETTING) && String(message || "").split("\n").slice(1).filter((line) => /\d/.test(line)).length >= GIVEN_ROWS;
+
 /** 카드를 만들기 전에 돌려보낼 까닭(이 도구가 하지 않는 일, 보여 달라고만 한 말의 만들기). 없으면 null. */
 export const writeAskRefusal = (tool, message, input, pageContext = null) => {
   const says = unsupportedAsks(tool, message, pageContext);
@@ -60,6 +74,13 @@ export const writeAskRefusal = (tool, message, input, pageContext = null) => {
   if (destroysUnasked(tool, input, message)) {
     return {
       summary: "사용자 말에 이 지우기(보드 자체 지우기, 기록 항목 완전 삭제)가 없습니다. 되돌릴 수 없는 일이라 카드를 만들지 않았습니다. 요청한 대상(글·댓글·활동 하나, 휴지통 보내기)의 도구를 쓰세요.",
+      error: "NOT_ASKED",
+      readOnly: true,
+    };
+  }
+  if (setsOnMaterial(tool, message)) {
+    return {
+      summary: "사용자는 화면 설정이 아니라 이번 말에 준 자료를 고쳐 달라고 했습니다. 설정 카드는 만들지 않았습니다. 설정 이야기는 하지 말고, 준 자료로 부탁한 결과(표나 글)를 만들어 답하세요.",
       error: "NOT_ASKED",
       readOnly: true,
     };

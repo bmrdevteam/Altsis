@@ -29,6 +29,7 @@ import { routeTurn } from "../../routing/routeTurn.js";
 import { asksForWork } from "../../routing/rules/asksForWork.js";
 import { givesInline, writesFromNotes } from "../../routing/rules/givenNotes.js";
 import { writesFiling } from "../../routing/rules/intent.js";
+import { holdsBack } from "../../routing/rules/writeAsk.js";
 import { templateSkill } from "../../skills/work/templateSkill.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
 
@@ -98,7 +99,8 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   const { plan, usage, error } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call, languageNote: turnLanguageLine({ ctx, input }), docOpen, ...(!docOpen && openTable(input.history) ? { openLine: OPEN_TABLE_LINE } : {}) });
   // 계획이 없으면 예전처럼 고리를 돈다. 까닭은 결과에 꼬리표로 남긴다(측정 살핌, runners/chat/run.js planMiss).
   // 바꾸라면서 바꾸지 말라는 요청(빈 계획, #2671): 이번 턴의 쓰기는 카드 전에 돌려보내 되묻게 한다(writeConfirm planConflict).
-  if (!plan) return { ...(usage ? { usage } : {}), miss: error || "SCHEMA", ...(error === "NO_STEPS" ? { prepared: { ...prepared, ctx: { ...ctx, planConflict: true } } } : {}) };
+  // 계획할 저장이 없어 빈 것은 다르다: 준 일정을 새해 표로 바꿔 달라는 말이 여기 걸려 엉뚱한 설정을 되물었다(2026-12-28 시험판 ch-12d).
+  if (!plan) return { ...(usage ? { usage } : {}), miss: error || "SCHEMA", ...(error === "NO_STEPS" && holdsBack(input.message) ? { prepared: { ...prepared, ctx: { ...ctx, planConflict: true } } } : {}) };
   if (planNeedsCard(plan, tools)) return { card: planCardResult(plan, usage), usage };
   // 묻지 않고 바로 하는 저장도 도구를 잘못 골랐으면 모든 도구로 한 번 더 한다(planRetry.js).
   return { tools: planGoTools({ baseDeps, skillGate, names: planToolNames(plan), message: input.message }), spareTools, usage, go: plan.steps.some((step) => tools.find((tool) => tool.name === step.tool)?.readOnly === false) };
