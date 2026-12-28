@@ -15,11 +15,11 @@ const groups: SideMenuGroup[] = [
     key: "school",
     label: "학교",
     items: [
-      { key: "학기", label: "Seasons", icon: "eventCalendar", element: <p>season panel</p> },
+      { key: "학기", label: "Seasons", icon: "eventCalendar", tone: "blue", element: <p>season panel</p> },
       {
         key: "사용자",
         label: "Users",
-        icon: "users",
+        icon: "users", tone: "teal",
         element: (
           <PageActions count={3}>
             <button type="button">Add</button>
@@ -32,8 +32,8 @@ const groups: SideMenuGroup[] = [
     key: "features",
     label: "기능",
     items: [
-      { key: "기능", label: "On and off", icon: "checkCircle", element: <p>switch panel</p>, legacy: ["채팅", "학부모"] },
-      { key: "알림", label: "Notifications", icon: "notification", element: <p>notice panel</p> },
+      { key: "기능", label: "On and off", icon: "checkCircle", tone: "gray", element: <p>switch panel</p>, legacy: ["채팅", "학부모"] },
+      { key: "알림", label: "Notifications", icon: "notification", tone: "pink", element: <p>notice panel</p> },
     ],
     inline: { covers: ["기능"], element: <p>inline switches</p> },
   },
