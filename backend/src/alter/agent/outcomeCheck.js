@@ -13,6 +13,8 @@ import { notShorterLine } from "../core/editTruth.js";
 import { asksShorter, shortGoal } from "../routing/rules/intoDoc.js";
 import { worksOnGiven } from "../core/givenMaterial.js";
 import { fixCharCounts } from "../core/charCount.js";
+import { withoutInventedSlip, withoutRetake } from "../core/earlierSlip.js";
+import { openCardOf } from "../core/openCard.js";
 import { statedLength } from "../core/docLength.js";
 import { priorDocFromHistory } from "../core/draftEdit.js";
 import { priorWebAppOf } from "../core/webApp.js";
@@ -118,6 +120,9 @@ export const withoutPhantomFix = (text, firstTurn) => {
   return kept.trim() ? kept : raw;
 };
 
+/** 모델이 본 앞 대화와 떠 있던 카드. 여기 없는 말을 앞 카드에 있었다고 하면 지어낸 것이다. */
+const earlierText = ({ input, ctx } = {}) => [...(input?.history || []).map((row) => (typeof row?.content === "string" ? row.content : "")), input?.message, JSON.stringify(openCardOf(ctx)?.items || "")].join("\n");
+
 /** 후처리 단계: 상태를 정해 결과에 싣고, 카드 결과 줄을 빼고, 답이 상태와 어긋나면 한 번 고친다. */
 export const OUTCOME_STEP = {
   name: "outcome-check",
@@ -144,7 +149,7 @@ export const OUTCOME_STEP = {
       }
     }
     if (env.mode === "chat") result.text = fixCharCounts(result.text, [result.text, result.draft?.kind === "document" ? result.draft.content : ""]);
-    if (env.mode === "chat") result.text = withoutPhantomFix(result.text, firstTurn);
+    if (env.mode === "chat") result.text = withoutInventedSlip(withoutRetake(withoutPhantomFix(result.text, firstTurn)), earlierText(env));
     if (env.mode === "chat") result.text = withMadeDocs(result.text, { outcome, draft: result.draft });
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
     withLeftOut(result, env);
