@@ -6,10 +6,14 @@ import i18n from "i18n";
  */
 const REQUIRED = 'div[data-inputrequired="true"]';
 
+/** 글 칸은 글이 없으면, 파일셀은 올린 파일이 없으면 빈 칸이다. */
+const isEmptyCell = (cell: HTMLElement) =>
+  cell.dataset.filecount === undefined ? !(cell.textContent || "").trim() : cell.dataset.filecount === "0";
+
 /** 빈 필수 칸 수. 빈 칸은 붉게 표시하고 첫 칸을 보여 준다. */
 export const flagEmptyRequiredCells = (root: ParentNode = document) => {
   const cells = Array.from(root.querySelectorAll<HTMLElement>(REQUIRED));
-  const empty = cells.filter((cell) => !(cell.textContent || "").trim());
+  const empty = cells.filter(isEmptyCell);
   cells.forEach((cell) => (empty.includes(cell) ? cell.setAttribute("data-missing", "true") : cell.removeAttribute("data-missing")));
   empty[0]?.scrollIntoView({ block: "center" });
   empty[0]?.focus();

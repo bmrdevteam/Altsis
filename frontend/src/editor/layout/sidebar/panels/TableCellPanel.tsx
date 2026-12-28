@@ -9,7 +9,7 @@ import style from "../../../editor.module.scss";
 import useEditorStore from "../../../store/useEditorStore";
 import useGenerateId from "../../../../hooks/useGenerateId";
 import { CellType, TableBlockData, TextAlign } from "../../../types";
-import { FILE_CELL_MAX_LIMIT, resolveFileCellMax } from "../../../functions/fileCell";
+import FileCellSettings from "./FileCellSettings";
 import Menu from "../Menu";
 import SubSection from "../SubSection";
 import DataConnPopup from "../DataConnPopup";
@@ -963,56 +963,8 @@ const TableCellPanel = () => {
               </>
             )}
 
-            {/* File type settings */}
             {cell.type === "file" && (
-              <>
-                <div className={style.grid_item}>
-                  <label>{i18n.t("editor:cell.displayName")}</label>
-                  <input
-                    type="text"
-                    value={cell.name ?? ""}
-                    placeholder={i18n.t("editor:cell.optional")}
-                    onChange={(e) => updateCellProp({ name: e.target.value })}
-                  />
-                </div>
-                <div className={style.grid_item}>
-                  <label>{i18n.t("editor:cell.accept")}</label>
-                  <select
-                    value={cell.fileAccept ?? "any"}
-                    style={{
-                      height: "28px",
-                      fontSize: "12px",
-                      backgroundColor: "var(--background-color)",
-                      border: "none",
-                      borderRadius: "6px",
-                      padding: "0 8px",
-                      color: "var(--accent-1)",
-                    }}
-                    onChange={(e) =>
-                      updateCellProp({
-                        fileAccept: e.target.value as "any" | "image",
-                      })
-                    }
-                  >
-                    <option value="any">{i18n.t("editor:cell.anyFile")}</option>
-                    <option value="image">{i18n.t("editor:cell.imageOnly")}</option>
-                  </select>
-                </div>
-                <div className={style.grid_item}>
-                  <label>{i18n.t("editor:cell.maxCount")}</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={FILE_CELL_MAX_LIMIT}
-                    value={resolveFileCellMax(cell.maxFiles)}
-                    onChange={(e) =>
-                      updateCellProp({
-                        maxFiles: resolveFileCellMax(e.target.value),
-                      })
-                    }
-                  />
-                </div>
-              </>
+              <FileCellSettings cell={cell} onChange={updateCellProp} />
             )}
 
             {/* Select type settings */}
