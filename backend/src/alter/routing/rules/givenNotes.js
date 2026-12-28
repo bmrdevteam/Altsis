@@ -4,6 +4,7 @@
  * 수업 평가 입력 현황부터 읽고 세특 글 없이 끝났다. 메모라고 말했고, 부탁하는 문장을 뺀 조각이 둘 이상 남을 때만 맞다.
  */
 import { givesMaterial } from "../../core/givenItems.js";
+import { givesPeopleNotes } from "../../core/noteActions.js";
 import { asksForWork } from "./asksForWork.js";
 
 const NOTE_WORD_RE = /메모|관찰|특징|observ|notes?\b/i;
@@ -21,7 +22,7 @@ const notePieces = (message) =>
     .filter((one) => one.length >= PIECE_MIN && !WRITE_ASK_RE.test(one));
 
 /** @param {string} message 사용자의 이번 말 */
-export const givesNotes = (message) => givesMaterial(message) || writesFromNotes(message);
+export const givesNotes = (message) => givesMaterial(message) || writesFromNotes(message) || (asksForText(message) && givesPeopleNotes(message));
 
 /** 메모를 문장으로 적어 주고 글을 써 달라는 말. 글을 쓰는 데 학생·수업을 고를 까닭이 없다. */
 export const writesFromNotes = (message) =>
@@ -38,4 +39,16 @@ const INLINE_CHARS = 80;
 export const givesInline = (message) => {
   const lines = String(message || "").split("\n").map((line) => line.trim()).filter((line) => line && !asksForWork(line) && !WRITE_ASK_RE.test(line));
   return lines.length >= INLINE_LINES && lines.join("").length >= INLINE_CHARS;
+};
+
+const LATER_HEAD = "[나중에 한 말]";
+/**
+ * 앞에서 메모를 적어 주고 이번에는 그 글을 고치는 말만 한 대화의 메모: 처음 준 메모와 그 뒤 사용자의 말을 차례로 잇는다. 이번 말에 메모가
+ * 있거나 앞에도 없으면 "". 대조가 메모를 준 턴에만 돌아, 「300자로 늘려 줘」에서 메모에 없는 일이 늘었다(2026-12-28 chain1 ch-25a·25c).
+ */
+export const earlierNotes = (message, history) => {
+  if (givesNotes(message) || !Array.isArray(history)) return "";
+  const said = history.filter((row) => row?.role === "user").map((row) => String(row.content || ""));
+  const at = said.findLastIndex(givesNotes);
+  return at < 0 ? "" : [said[at], ...[...said.slice(at + 1), String(message || "")].map((one) => `${LATER_HEAD} ${one}`)].join("\n");
 };

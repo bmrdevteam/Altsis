@@ -22,10 +22,10 @@ import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { choiceRoundsNote } from "../../core/choiceRounds.js";
 import { yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreBandsNote, scoreCapNote, scoreScaleNote } from "../../core/gradeFacts.js";
-import { NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
+import { EARLIER_NOTES, NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
 import { sentencesAsked } from "../../core/docLength.js";
 import { charCountNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
-import { givesNotes } from "../../routing/rules/givenNotes.js";
+import { earlierNotes, givesNotes } from "../../routing/rules/givenNotes.js";
 import { weekdaySpanNote } from "../../core/weekdaySpan.js";
 import { sharedTimesNote } from "../../core/sharedTimes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
@@ -44,6 +44,8 @@ import { settingCandidateNote } from "../../tools/lib/settingsCandidates.js";
 import { asksToChange } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, SCHOOL_PLACE_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
+import { openTableNote } from "../../core/openTable.js";
+import { priorDocFromHistory } from "../../core/draftEdit.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 import { sourceNote } from "../../skills/sourceDrafts.js";
 import { openDesignNote } from "../../tools/lib/openDesign.js";
@@ -78,7 +80,7 @@ export const TURN_NOTES = [
     applies: (t) => t.mode === "chat" && hasTool(t, "use_skill"),
     text: (t) => formResponseScreenNote(t.ctx.pageContext),
   },
-  { id: "source-draft", when: "발표·시트·홈페이지를 이름으로 말함", applies: (t) => t.mode === "chat" && !isStudent(t) && hasTool(t, "use_skill"), text: (t) => sourceNote(t.message) },
+  { id: "source-draft", when: "발표·시트·홈페이지를 이름으로 말하거나 이 대화에서 만듦", applies: (t) => t.mode === "chat" && !isStudent(t) && hasTool(t, "use_skill"), text: (t) => sourceNote(t.message, t.ctx.pageContext) },
   // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안이 있다는 사실(#804).
   { id: "prior-form", when: "이 대화의 앞 양식 초안을 고치라는 말", text: (t) => priorFormNote(t.message, t.ctx.pageContext) },
   // 실린 쓰기 도구와 업무 스킬(skills/work)이 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).
@@ -130,6 +132,16 @@ export const TURN_NOTES = [
   { id: "score-bands", when: "점수를 등급으로 나누는 기준을 셋 넘게 적음", text: (t) => scoreBandsNote(t.message) },
   { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message, Boolean(t.priorDoc)) },
   { id: "rubric", when: "채점 기준을 쓰거나 고치라고 함(#2981)", text: (t) => rubricNote(t.message) },
+  {
+    id: "open-table",
+    when: "앞 답에 표를 보였고 고치던 문서는 없음",
+    text: (t) => (priorDocFromHistory(t.input?.history, t.message) ? "" : openTableNote(t.input?.history)),
+  },
+  {
+    id: "earlier-notes",
+    when: "앞에서 메모를 적어 주고 이번에는 그 글을 고치는 말을 함",
+    text: (t) => (earlierNotes(t.message, t.input?.history) && !priorDocFromHistory(t.input?.history, t.message) ? EARLIER_NOTES : ""),
+  },
   {
     id: "note-actions",
     when: "관찰 메모를 적어 주고 글을 써 달라고 함",

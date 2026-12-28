@@ -43,7 +43,7 @@ const EVENT_PARTS = [
   {
     // 사용자가 준 시각(출발·도착)만 시각으로 적고 사이 활동은 순서로 쓴다. 검토가 지어낸 시각을 지우므로
     // 시각 개수를 요구하지 않고 하루의 흐름이 있는지만 본다.
-    label: "하루 일정 순서(출발·활동·점심·도착)",
+    label: "하루 일정 순서(학교 밖으로 가는 행사면 출발·활동·점심·도착. 학교 안 행사면 요청에 적힌 활동만 쓰고, 적지 않았으면 이 항목을 두지 않음)",
     en: "order of the day",
     test: /(출발|모임|집합|depart|meet)[\s\S]{0,400}(점심|중식|활동|관람|체험|lunch|visit)[\s\S]{0,400}(도착|귀교|해산|마침|return|arrive)/i,
     when: EVENT_ASKED,
@@ -133,7 +133,7 @@ export const DOC_CONTRACTS = [
     match: /보고서|결과\s*보고|report/i,
     parts: [
       { label: "목적·개요", test: /목적|개요|배경|purpose|overview/i },
-      { label: "결과(받은 인원·응답 수가 있으면 비율도)", test: /결과|성과|result/i },
+      { label: "결과(설문 응답 수를 받았을 때만 비율도 적고, 받지 않았으면 그 줄을 두지 않음)", test: /결과|성과|result/i },
       { label: "개선점·제언", test: /제언|개선|시사점|향후|next\s+steps|recommend/i },
     ],
   },

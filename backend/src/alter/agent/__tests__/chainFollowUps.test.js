@@ -34,7 +34,7 @@ test("「영어로 말하는」은 영어 문서를 부탁한 말이 아니다",
 });
 
 test("절반으로 줄이라는 말은 절반을 잣대로 본다", () => {
-  for (const said of ["지금의 절반으로 줄여 줘", "반으로 줄여 줘", "한 장에 들어가게 줄여 줘"]) expect(asksShorter(said)).toBe(true);
+  for (const said of ["지금의 절반으로 줄여 줘", "반으로 줄여 줘", "한 장에 들어가게 줄여 줘", "두 쪽 분량으로 줄여 줘"]) expect(asksShorter(said)).toBe(true);
   for (const said of ["예산을 반으로 줄여 줘", "인원은 절반으로 줄이고 다시 써 줘"]) expect(asksShorter(said)).toBe(false);
   expect(shortGoal("절반으로 줄여 줘")).toBe(0.5);
   expect(shortGoal("짧게 줄여 줘")).toBe(0.6);
