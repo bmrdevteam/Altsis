@@ -28,7 +28,7 @@ const pick = (list: readonly string[] | undefined, at: number) => list?.[at % li
 export const namedExample = ({ fields, patterns }: TExamples, name: string, at = 0): string | undefined => {
   // 생활기록부의 자료 이름은 「1학기/단위수[합산]」처럼 학기와 셈하는 법이 붙는다
   const bare = name.trim();
-  const label = fields[bare] ? bare : bare.replace(/^\d학기\//, "").replace(/\[[^\]]*\]$/, "");
+  const label = fields[bare] ? bare : bare.replace(/^\d[^/]*\//, "").replace(/\[[^\]]*\]$/, "");
   const known = pick(fields[label], at);
   if (known !== undefined) return known;
   for (const [head, tail, make] of patterns) {
