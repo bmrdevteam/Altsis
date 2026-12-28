@@ -1,2 +1,2 @@
-/alter-eval set=daybrief2
-# 일정을 물었을 때 (2026-12-28T07:56:16Z)
+/alter-eval set=teacher only=tc-doc-keep-values,tc-doc-update-old,tc-draft-turns,tx-bus-seats,tx-grade-levels
+# 고쳤다는 말 대조 a (2026-12-28T08:33:42Z)
