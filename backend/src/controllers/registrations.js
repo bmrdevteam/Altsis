@@ -17,6 +17,8 @@ import { Types } from "mongoose";
 
 import {
   RegistrationService,
+  copyRegistrations,
+  registrationPermissions,
   resolveParentEntries,
   syncParentAccountFlag,
 } from "../services/registrations.js";
@@ -27,10 +29,7 @@ import {
 } from "../services/registrationAccess.js";
 import { SeasonService } from "../services/seasons.js";
 import { UserService } from "../services/users.js";
-import {
-  annotateRegistrationsUserActive,
-  listInactiveUserIds,
-} from "../services/userActivation.js";
+import { annotateRegistrationsUserActive } from "../services/userActivation.js";
 import { fail } from "../messages/sentences.js";
 
 /**
@@ -188,7 +187,7 @@ export const create = async (req, res) => {
 /**
  * @memberof APIs.RegistrationAPI
  * @function CCopyRegistrations API
- * @description 학기 등록 정보 복제 API
+ * @description 학기 등록 정보 복제 API; 권한은 붙여 넣는 학기의 설정으로 정한다
  * @version 2.0.0
  *
  * @param {Object} req
@@ -227,43 +226,7 @@ export const copyFromSeason = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("toSeason") });
     }
 
-    const sourceRegistrations = await Registration(req.user.academyId).find({
-      season: req.body.fromSeason,
-    });
-    // 비활성 계정(졸업·퇴직)은 다음 학기로 복사하지 않는다.
-    const inactiveUserIds = await listInactiveUserIds(
-      req.user.academyId,
-      sourceRegistrations.map((reg) => reg.user)
-    );
-    const registrationsCopied = sourceRegistrations.filter(
-      (reg) => !inactiveUserIds.has(String(reg.user))
-    );
-
-    const registerationPasted = await Registration(
-      req.user.academyId
-    ).insertMany(
-      registrationsCopied.map((reg) => {
-        return {
-          school: reg.school,
-          schoolId: reg.schoolId,
-          schoolName: reg.schoolName,
-          user: reg.user,
-          userId: reg.userId,
-          userName: reg.userName,
-          role: reg.role,
-          grade: reg.grade,
-          group: reg.group,
-          teacher: reg.teacher,
-          teacherId: reg.teacherId,
-          teacherName: reg.teacherName,
-          subTeacher: reg.subTeacher,
-          subTeacherId: reg.subTeacherId,
-          subTeacherName: reg.subTeacherName,
-          parents: reg.parents,
-          ...season.getSubdocument(),
-        };
-      })
-    );
+    const registerationPasted = await copyRegistrations(req.user.academyId, req.body.fromSeason, season);
     return res.status(200).send({ registerations: registerationPasted });
   } catch (err) {
     logger.error(err.message);
@@ -338,7 +301,7 @@ export const find = async (req, res) => {
 /**
  * @memberof APIs.RegistrationAPI
  * @function URegistration API
- * @description 학기 등록 정보 수정 API;
+ * @description 학기 등록 정보 수정 API; 역할이 바뀌면 권한을 학기 설정으로 다시 정한다
  * @version 2.0.0
  *
  * @param {Object} req
@@ -404,6 +367,13 @@ export const update = async (req, res) => {
     );
     if (!registration) {
       return res.status(404).send({ message: __NOT_FOUND("registration") });
+    }
+    if (registration.role !== req.body.role) {
+      const season = await Season(admin.academyId).findById(registration.season);
+      if (!season) {
+        return res.status(404).send({ message: __NOT_FOUND("season") });
+      }
+      registration.set(registrationPermissions(season, registration.userId, req.body.role));
     }
     registration.role = req.body.role;
     registration.grade = req.body.grade;

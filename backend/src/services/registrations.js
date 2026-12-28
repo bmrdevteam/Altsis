@@ -6,6 +6,23 @@ import {
   hasPermission,
   removePermissionExcepted,
 } from "./seasons.js";
+import { listInactiveUserIds } from "./userActivation.js";
+
+/**
+ * 학기 설정으로 정한 등록의 세 권한. 등록을 만들 때·복사할 때·역할을 바꿀 때 함께 쓴다.
+ * 예외로 따로 지정한 사람은 그 값을, 나머지는 역할 기본값을 받는다. 학부모는 예외가 있어도 받지 않는다.
+ * @param {object} seasonRecord
+ * @param {string} userId user.userId
+ * @param {"teacher"|"student"|"parent"} role
+ */
+export const registrationPermissions = (seasonRecord, userId, role) => {
+  const allowed = (type) => role !== "parent" && Boolean(hasPermission(type, seasonRecord, userId, role));
+  return {
+    permissionSyllabusV2: allowed("syllabus"),
+    permissionEnrollmentV2: allowed("enrollment"),
+    permissionEvaluationV2: allowed("evaluation"),
+  };
+};
 
 export class RegistrationService {
   constructor(academyId) {
@@ -34,25 +51,6 @@ export class RegistrationService {
       return { registration: registrationRecord };
     }
 
-    const permissionSyllabusV2 = hasPermission(
-      "syllabus",
-      seasonRecord,
-      userRecord.userId,
-      role
-    );
-    const permissionEnrollmentV2 = hasPermission(
-      "enrollment",
-      seasonRecord,
-      userRecord.userId,
-      role
-    );
-    const permissionEvaluationV2 = hasPermission(
-      "evaluation",
-      seasonRecord,
-      userRecord.userId,
-      role
-    );
-
     const registrationRecord = await Registration(this.academyId).create({
       ...getSeasonSubRecord(seasonRecord),
       user: userRecord._id,
@@ -68,9 +66,7 @@ export class RegistrationService {
       grade,
       group,
       parents: role === "student" ? parents : [],
-      permissionSyllabusV2,
-      permissionEnrollmentV2,
-      permissionEvaluationV2,
+      ...registrationPermissions(seasonRecord, userRecord.userId, role),
     });
 
     return { registration: registrationRecord };
@@ -130,6 +126,32 @@ export const updateRegistrationPermission = async (
       return;
   }
   await registrationRecord.save();
+};
+
+/** 다른 학기로 그대로 옮기는 칸. 학기 정보와 권한은 붙여 넣는 학기에서 온다. */
+const COPIED_FIELDS = [
+  "user", "userId", "userName", "role", "grade", "group", "parents",
+  "teacher", "teacherId", "teacherName", "subTeacher", "subTeacherId", "subTeacherName",
+];
+
+/**
+ * 한 학기의 등록을 다른 학기로 복사한다. 비활성 계정(졸업·퇴직)은 뺀다.
+ * @param {string} academyId
+ * @param {unknown} fromSeasonId 원본 학기
+ * @param {object} toSeason 붙여 넣을 학기(Mongoose 문서)
+ */
+export const copyRegistrations = async (academyId, fromSeasonId, toSeason) => {
+  const sources = await Registration(academyId).find({ season: fromSeasonId });
+  const inactiveUserIds = await listInactiveUserIds(academyId, sources.map((reg) => reg.user));
+  return Registration(academyId).insertMany(
+    sources
+      .filter((reg) => !inactiveUserIds.has(String(reg.user)))
+      .map((reg) => ({
+        ...Object.fromEntries(COPIED_FIELDS.map((field) => [field, reg[field]])),
+        ...getSeasonSubRecord(toSeason),
+        ...registrationPermissions(toSeason, reg.userId, reg.role),
+      }))
+  );
 };
 
 /**
