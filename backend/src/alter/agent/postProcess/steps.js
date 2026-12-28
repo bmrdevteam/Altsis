@@ -17,6 +17,7 @@ import { ensureGeneralAdvice, ensureGivenMaterialReview, ensureRecommendation } 
 import { dropGuideSourceLabel } from "../../core/answerFormat.js";
 import { notePastedInstruction } from "../../core/pastedInstructions.js";
 import { askLineFor, reviewDraft } from "../reviewDraft.js";
+import { finishDoc, finishLine } from "../finishCheck.js";
 import { fixStrayScript } from "../strayScript.js";
 import { turnLanguage } from "../turnLanguage.js";
 import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer, withoutDocMark } from "../inlineDraft.js";
@@ -113,7 +114,11 @@ export const POST_STEPS = [
           lived: writesFromRecord(input.message, saidText(input.history)),
         },
       });
-      result.draft = reviewed.draft;
+      // 고친 문서는 대화 전체에 비춰 딸린 곳까지 맞춘다. 답은 뒤의 결과 확인이 맞춘 문서와 견준다.
+      const users = (input.history || []).filter((row) => row?.role === "user").map((row) => String(row.content || ""));
+      const finished = await finishDoc({ draft: reviewed.draft, prior: priorDocFromHistory(input.history, input.message)?.content || "", said: [...users, input.message], generate: env.reviewGenerate });
+      result.draft = finished.draft;
+      if (finished.notes.length && turnLanguage({ ctx: env.ctx, input }) === "ko") result.text = appendLine(result.text, finishLine(finished.notes));
       state.draftReview = reviewed.review;
       // 초안에 넣을 사실(문의처·신청 방법)이 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다.
       const askLine = askLineFor(state.draftReview, { reply: turnLanguage({ ctx: env.ctx, input }) });
