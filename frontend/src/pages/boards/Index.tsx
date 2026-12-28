@@ -1,5 +1,5 @@
 /**
- * @file Boards List Page - board list, activity todos and materials tabs
+ * @file Boards List Page - board list, drive (when the academy turned it on) and activity todos tabs
  */
 
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import {
   BOARD_LIST_TAB,
   BOARD_LIST_TAB_LEGACY_NAME,
   LEGACY_TODO_HASH,
+  boardListTabKeys,
   TBoardListTab,
 } from "./boardListTabs";
 import { BOARD_TAB, boardTabPath, courseBoardTabName } from "utils/boardTabs";
@@ -23,6 +24,7 @@ import aStyle from "./altBoard/altBoard.module.scss";
 
 import Svg from "assets/svg/Svg";
 import Tab from "components/tab/Tab";
+import useDriveEnabled from "components/drive/useDriveEnabled";
 import BoardsMaterials from "./BoardsMaterials";
 
 import { TBoard, TBoardLinkFilter, TBoardListViewMode } from "types/board";
@@ -60,6 +62,7 @@ const Boards = () => {
   const location = useLocation();
   const { currentUser, currentSchool, currentRegistration, currentSeason } =
     useAuth();
+  const driveEnabled = useDriveEnabled();
   const { BoardAPI, BoardFavoriteAPI, AltSheetRowAPI } = useAPIv2();
   const isModernStyle = useTheme().designStyle === "modern";
 
@@ -635,6 +638,19 @@ const Boards = () => {
     </div>
   );
 
+  const tabScreens: Record<TBoardListTab, React.ReactNode> = {
+    boards: boardListContent,
+    materials: <BoardsMaterials boards={boards} />,
+    todos: (
+      <BoardsActivityTodos
+        items={todos}
+        loading={todosLoading}
+        onOpenTodo={handleOpenTodo}
+        onGoToBoards={handleGoToBoardsTab}
+      />
+    ),
+  };
+
   return (
     <>
       <div className={`${style.section} ${bStyle.page}`}>
@@ -649,19 +665,7 @@ const Boards = () => {
 
         {/* 기본 탭: 보드 (해시 있으면 해시 우선). 할 일은 나중에 채워진다. */}
         <Tab
-          items={[
-            listTab(BOARD_LIST_TAB.boards, boardListContent),
-            listTab(
-              BOARD_LIST_TAB.todos,
-              <BoardsActivityTodos
-                items={todos}
-                loading={todosLoading}
-                onOpenTodo={handleOpenTodo}
-                onGoToBoards={handleGoToBoardsTab}
-              />
-            ),
-            listTab(BOARD_LIST_TAB.materials, <BoardsMaterials boards={boards} />),
-          ]}
+          items={boardListTabKeys(driveEnabled).map((key) => listTab(key, tabScreens[key]))}
           align="flex-start"
           defaultTab={BOARD_LIST_TAB.boards}
           badges={tabBadges}

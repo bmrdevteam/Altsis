@@ -118,7 +118,7 @@ describe("Alter", () => {
   };
   it("고치는 화면에서는 초안을 편집기에 넣고, 저장은 사람이 한다", async () => {
     await show("edit");
-    expect(page()).toMatchObject({ pageType: "document", label: "자료 — 글.txt" });
+    expect(page()).toMatchObject({ pageType: "document", label: "드라이브 — 글.txt" });
     expect(page().getDocument?.()).toMatchObject({ title: "글", content: "처음 글" });
     await act(async () => void page().applyDocumentDraft?.({ title: "다른 제목", content: "Alter가 쓴 글" }));
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Alter가 쓴 글");
@@ -253,6 +253,6 @@ describe("보기와 버전 기록", () => {
   it("지워졌거나 볼 수 없으면 까닭을 말한다", async () => {
     api.RItem.mockRejectedValue(new Error("404"));
     await show();
-    expect(screen.getByText("이 자료를 열 수 없습니다")).toBeTruthy();
+    expect(screen.getByText("이 파일을 열 수 없습니다")).toBeTruthy();
   });
 });

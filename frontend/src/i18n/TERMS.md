@@ -76,8 +76,9 @@
 | 채팅 | Chat | |
 | 대화 | Conversation | Alter와의 대화. 사람 사이는 Chat |
 | 메시지 | Message | 1:1은 Direct messages |
-| 자료 | Materials | |
-| 내 자료 | My materials | |
+| 드라이브 | Drive | 보드의 드라이브 탭. 구글 것은 늘 「구글 드라이브」 / Google Drive |
+| 내 드라이브 | My drive | |
+| 보드 드라이브 | Board drive | |
 | 받은 파일 | Received files | |
 | 글 | Post | 보드의 글. 입력한 글자는 text |
 | 댓글 | Comment | |

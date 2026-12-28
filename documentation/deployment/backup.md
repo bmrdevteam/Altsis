@@ -55,24 +55,24 @@ Altsis는 두 가지 백업 메커니즘을 제공합니다.
 | `notifications` | `notifications.json` | 알림 |
 | `chatRooms` | `chatRooms.json` | 채팅방 |
 | `chatMessages` | `chatMessages.json` | 채팅 메시지 |
-| `drive` | 아래 「자료 파일」 | 자료 드라이브의 폴더·파일·버전 |
+| `drive` | 아래 「드라이브 파일」 | 드라이브의 폴더·파일·버전 |
 
-### 자료 파일
+### 드라이브 파일
 
 `drive`를 고르면 다른 모델을 저장한 뒤 파일 내용까지 뒤에서 복사합니다(`backend/src/services/drive/backup.js`).
 
 ```
 s3://{파일 버킷}/{academyId}/
-├── drive/                       ← 지금 자료
+├── drive/                       ← 지금 드라이브 파일
 └── backup-files/
     ├── drive/{무작위}.{확장자}    ← 파일 내용. 여러 백업이 한 벌을 함께 쓴다
     └── lists/{timestamp}.json   ← 그 백업에 든 폴더·파일·버전 목록
 ```
 
-- 자료의 S3 키는 덮어쓰지 않으므로 같은 키는 한 번만 복사합니다.
+- 드라이브 파일의 S3 키는 덮어쓰지 않으므로 같은 키는 한 번만 복사합니다.
 - 백업을 지우면 남은 백업이 쓰지 않는 파일을 치웁니다. 복사한 지 하루가 안 된 것은 다음 백업이나 삭제 때 치웁니다.
 - 원본과 **같은 버킷**에 둡니다. 버킷 자체를 잃는 사고에는 S3 버전 관리나 다른 리전 복제가 따로 필요합니다.
-- 진행: `GET /api/academies/:academyId/backup/files?title={타이틀}`, 복구: `POST /api/academies/:academyId/backup/files/restore` `{ "title": "{타이틀}" }`. 사라진 자료만 되돌립니다.
+- 진행: `GET /api/academies/:academyId/backup/files?title={타이틀}`, 복구: `POST /api/academies/:academyId/backup/files/restore` `{ "title": "{타이틀}" }`. 사라진 파일만 되돌립니다.
 
 ### 백업 실행 방법
 

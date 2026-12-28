@@ -296,14 +296,14 @@
     "defaultPermission": "Default permissions",
     "material": {
       "search": "Search",
-      "searchAria": "Search materials",
+      "searchAria": "Search files",
       "kindAria": "Type",
       "deleteConfirm": "Delete this file?",
-      "title": "Materials",
+      "title": "Files",
       "scopeAria": "Scope",
       "all": "All",
       "loading": "Loading...",
-      "none": "No materials",
+      "none": "No files",
       "more": "More",
       "copied": "Link copied",
       "goTo": "Go to {{where}}",
@@ -328,7 +328,7 @@
       },
       "allBoards": "All boards",
       "boardAria": "Board",
-      "save": "Save to My materials",
+      "save": "Save to My drive",
       "saved": "Saved"
     },
     "merge": {
@@ -670,7 +670,7 @@
     "ARCHIVE_SAVE_BUSY": "Could not save because it overlapped with another save. Please save again.",
     "ARCHIVE_TEXT_TOO_LONG": "Could not save because the text is over the limit. Shorten it and save again.",
     "FORM_ARCHIVE_PURGING": "This form cannot be restored because permanent deletion has started.",
-    "DRIVE_NOT_FOUND": "Could not find the material. It was deleted, or you do not have permission to view it.",
+    "DRIVE_NOT_FOUND": "Could not find the file. It was deleted, or you do not have permission to view it.",
     "DRIVE_NAME_INVALID": "This name cannot be used.",
     "DRIVE_NAME_TAKEN": "The same name already exists.",
     "DRIVE_BUSY": "Another task has not finished. Please try again shortly.",
@@ -680,18 +680,18 @@
     "DRIVE_FILE_BLOCKED": "Executable files cannot be uploaded.",
     "DRIVE_FILE_TOO_BIG": "The file is over 50MB and cannot be uploaded.",
     "DRIVE_UPLOAD_LOST": "The connection was lost, so the file could not be uploaded.",
-    "DRIVE_USER_LIMIT": "My materials is out of storage. Clear some materials, then try again.",
+    "DRIVE_USER_LIMIT": "My drive is out of storage. Clear some files, then try again.",
     "DRIVE_CHANGED": "It has changed in the meantime. Refresh, then try again.",
     "DRIVE_KIND_MISMATCH": "Only a file of the same type can be uploaded as a new version.",
-    "DRIVE_OTHERS_INSIDE": "This folder contains other people's materials. Only a board manager can do this.",
+    "DRIVE_OTHERS_INSIDE": "This folder contains other people's files. Only a board manager can do this.",
     "DRIVE_NOT_VIEWABLE": "This file cannot be viewed here. Download it instead.",
     "DRIVE_NOT_EDITABLE": "This format can't be edited.",
     "DRIVE_EDIT_TOO_BIG": "This is over 20 MB and can't be saved. Shorten it or split it up.",
     "DRIVE_TEXT_LOCKED": "This file is password-protected and can't be read. Download it to open it.",
     "DRIVE_TEXT_FAILED": "Text can't be read from this file. Download it to open it.",
     "DRIVE_SAVE_LOST": "The connection was lost, so your changes weren't saved. Try again in a moment.",
-    "DRIVE_BACKUP_BUSY": "A materials backup or restore is in progress. Try again after it finishes.",
-    "DRIVE_BACKUP_MISSING": "This backup has no material files."
+    "DRIVE_BACKUP_BUSY": "A drive backup or restore is in progress. Try again after it finishes.",
+    "DRIVE_BACKUP_MISSING": "This backup has no drive files."
   },
   "lock": {
     "heldBy": "{{name}} is bulk-registering this form. You can save after it finishes.",
@@ -1241,15 +1241,15 @@
     }
   },
   "driveBackup": {
-    "title": "Material files",
-    "backupRunning": "Backing up material files.",
-    "restoreRunning": "Restoring material files.",
+    "title": "Drive files",
+    "backupRunning": "Backing up drive files.",
+    "restoreRunning": "Restoring drive files.",
     "preparing": "Checking files.",
     "mayLeave": "This continues even if you close this page.",
-    "backupDone": "Material files saved in backup {{title}}: {{n}} ({{size}})",
-    "restoreDone": "Material files restored from backup {{title}}: {{n}}",
-    "backupFailed": "Material files couldn't be backed up. Back up again.",
-    "restoreFailed": "Not all material files could be restored. Restore again to continue with the rest.",
+    "backupDone": "Drive files saved in backup {{title}}: {{n}} ({{size}})",
+    "restoreDone": "Drive files restored from backup {{title}}: {{n}}",
+    "backupFailed": "Drive files couldn't be backed up. Back up again.",
+    "restoreFailed": "Not all drive files could be restored. Restore again to continue with the rest.",
     "backupNote": {
       "missing": "Files left out because their content is missing from storage: {{n}}"
     },
@@ -1259,9 +1259,9 @@
       "homeless": "Files not restored because their account or board no longer exists: {{n}}",
       "missing": "Files not restored because their content isn't in the backup: {{n}}"
     },
-    "inside": "Material files in this backup: {{n}} ({{size}})",
-    "restoreDesc": "Only missing materials are put back where they were. Current materials don't change.",
-    "restore": "Restore missing materials",
-    "confirmRestore": "This restores missing materials. Materials that users permanently deleted on purpose also come back. Continue?"
+    "inside": "Drive files in this backup: {{n}} ({{size}})",
+    "restoreDesc": "Only missing files are put back where they were. Current files don't change.",
+    "restore": "Restore missing files",
+    "confirmRestore": "This restores missing files. Files that users permanently deleted on purpose also come back. Continue?"
   }
 }

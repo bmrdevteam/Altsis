@@ -3,12 +3,12 @@
     "activities": "활동",
     "docs": "문서",
     "chat": "채팅",
-    "materials": "자료"
+    "materials": "드라이브"
   },
   "listTab": {
     "boards": "보드",
     "todos": "할 일",
-    "materials": "자료"
+    "materials": "드라이브"
   },
   "list": {
     "emptyFiltered": "조건에 맞는 보드가 없습니다.",
@@ -83,8 +83,7 @@
     "more": "더보기",
     "members": "보드 멤버",
     "manage": "보드 관리",
-    "leave": "나가기",
-    "materials": "자료"
+    "leave": "나가기"
   },
   "view": {
     "formLinkCopied": "양식 링크가 복사되었습니다.",
@@ -900,16 +899,16 @@
     }
   },
   "drive": {
-    "mine": "내 자료",
-    "boards": "보드 자료",
+    "mine": "내 드라이브",
+    "boards": "보드 드라이브",
     "received": "받은 파일",
     "trash": "휴지통",
     "noBoards": "볼 수 있는 보드가 없습니다",
-    "navAria": "자료 위치",
+    "navAria": "드라이브 위치",
     "used": "{{limit}} 중 {{used}} 사용",
     "usedOnly": "{{used}} 사용",
     "usedAria": "사용량",
-    "full": "용량이 가득 찼습니다. 휴지통을 비우거나 자료를 지우면 다시 업로드할 수 있습니다.",
+    "full": "용량이 가득 찼습니다. 휴지통을 비우거나 파일을 지우면 다시 업로드할 수 있습니다.",
     "create": "새로 만들기",
     "folder": "폴더",
     "folders": "폴더",
@@ -918,7 +917,7 @@
     "upload": "업로드",
     "uploadFiles": "파일 업로드",
     "search": "{{where}} 검색",
-    "searchHere": "이 보드의 자료 검색",
+    "searchHere": "이 보드의 드라이브 검색",
     "results": "검색 결과",
     "scopeAll": "모든 곳",
     "scopeAria": "검색할 곳",
@@ -944,16 +943,16 @@
     "yesterday": "어제",
     "loading": "불러오는 중...",
     "more": "더 보기",
-    "empty": "아직 자료가 없습니다",
-    "emptyMine": "파일을 끌어다 놓거나 업로드하세요. 내 자료는 나만 봅니다.",
+    "empty": "아직 파일이 없습니다",
+    "emptyMine": "파일을 끌어다 놓거나 업로드하세요. 내 드라이브는 나만 봅니다.",
     "emptyBoard": "파일을 끌어다 놓거나 업로드하세요. 이 보드를 보는 사람 모두가 봅니다.",
-    "emptyRead": "이 보드에 올라온 자료가 여기에 보입니다.",
+    "emptyRead": "이 보드에 올라온 파일이 여기에 보입니다.",
     "emptyFolder": "빈 폴더입니다",
-    "noAccess": "이 자료를 열 수 없습니다",
+    "noAccess": "이 파일을 열 수 없습니다",
     "noAccessDesc": "지워졌거나 볼 권한이 없습니다.",
-    "goMine": "자료로 가기",
+    "goMine": "드라이브로 가기",
     "retryLoad": "다시 불러오기",
-    "loadFailed": "자료를 불러오지 못했습니다",
+    "loadFailed": "드라이브를 불러오지 못했습니다",
     "readersOne": "구성원 {{n}}명이 봅니다",
     "readersMany": "구성원 {{n}}명이 봅니다",
     "dropTitle": "여기에 놓으면 「{{where}}」에 업로드됩니다",
@@ -969,7 +968,7 @@
       "move": "이동",
       "copy": "사본 만들기",
       "download": "다운로드",
-      "save": "내 자료에 저장",
+      "save": "내 드라이브에 저장",
       "link": "링크 복사",
       "info": "정보",
       "trash": "휴지통으로",
@@ -991,7 +990,7 @@
     "trashedMany": "{{n}}개를 휴지통에 넣었습니다",
     "undo": "실행 취소",
     "linkCopied": "링크를 복사했습니다",
-    "saved": "내 자료에 저장했습니다",
+    "saved": "내 드라이브에 저장했습니다",
     "someFailed": "{{total}}개 중 {{failed}}개는 하지 못했습니다. {{reason}}",
     "trashConfirm": "「{{name}}」을(를) 휴지통에 넣을까요? 이 보드를 보는 사람 모두에게서 사라집니다.",
     "trashConfirmManyOne": "{{n}}개를 휴지통에 넣을까요? 이 보드를 보는 사람 모두에게서 사라집니다.",
@@ -1099,9 +1098,9 @@
     },
     "uploadFolder": "폴더 업로드",
     "attach": {
-      "title": "자료에서 첨부",
+      "title": "드라이브에서 첨부",
       "search": "검색",
-      "note": "첨부할 때의 내용이 사본으로 들어갑니다. 나중에 자료를 수정해도 첨부한 파일은 바뀌지 않습니다.",
+      "note": "첨부할 때의 내용이 사본으로 들어갑니다. 나중에 드라이브의 파일을 수정해도 첨부한 파일은 바뀌지 않습니다.",
       "goNone": "첨부",
       "goOne": "{{n}}개 첨부",
       "goMany": "{{n}}개 첨부",
@@ -1114,8 +1113,8 @@
       "title": "사진 고르기",
       "device": "이 기기에서",
       "deviceNote": "사진첩이나 파일에서 고릅니다",
-      "drive": "자료에서",
-      "driveNote": "내 자료, 보드 자료, 받은 파일에서 고릅니다"
+      "drive": "드라이브에서",
+      "driveNote": "내 드라이브, 보드 드라이브, 받은 파일에서 고릅니다"
     },
     "file": {
       "back": "뒤로",
@@ -1125,7 +1124,7 @@
       "savedAt": "{{time}}에 저장함",
       "noView": "이 형식은 여기에서 볼 수 없습니다. 다운로드해 열어 주세요.",
       "unreadable": "읽을 수 없는 파일입니다. 암호가 걸렸거나 깨진 파일일 수 있습니다.",
-      "alterPlace": "자료 — {{name}}"
+      "alterPlace": "드라이브 — {{name}}"
     },
     "coEdit": {
       "name": "함께 편집",
@@ -1226,7 +1225,7 @@
       "opening": "여는 중..."
     },
     "save": {
-      "go": "자료에 저장",
+      "go": "드라이브에 저장",
       "saving": "저장하는 중...",
       "open": "저장했어요 · 열기"
     },
