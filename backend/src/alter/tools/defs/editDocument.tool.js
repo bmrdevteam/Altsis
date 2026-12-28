@@ -23,6 +23,12 @@ const NO_DOC = "이 대화에는 고칠 문서가 없습니다. 새 문서면 wr
 /** write_document의 되돌림은 전체를 다시 쓰라고 한다. 여기서는 고친 본문을 들고 있으니 틀린 줄만 받는다(두 말이 함께 나가면 서로 어긋난다). */
 const WHOLE_AGAIN = "문서 전체로 다시 부르세요";
 const LINES_AGAIN = "그 줄들만 다시 넘기세요";
+/**
+ * 고친 문서를 이미 낸 뒤의 빈 호출은 돌려보내지 않는다. 다시 부르라고 하자 답이 고친 내용 대신 「뒤의 오류는 제가 보낸 빈 호출
+ * 때문이었습니다」를 말했다(2026-12-28 chain2 ch-07a, teacher23 tc-test-pair).
+ */
+const SENT = "고친 문서는 앞 호출에서 이미 카드로 나갔고, 이 호출은 바꿀 것이 없어 한 일이 없습니다.";
+const SENT_GUIDE = "부탁한 것 가운데 아직 바꾸지 않은 곳이 있으면 그곳만 edits로 넘기세요. 없으면 이 호출은 답에 적지 말고, 앞 호출에서 문서의 무엇을 어떻게 바꿨는지만 답하세요.";
 const NOTHING = "바꿀 곳(edits)이나 끝에 붙일 글(append)이 필요합니다.";
 
 export default defineTool({
@@ -53,13 +59,14 @@ export default defineTool({
     if (!doc) return { summary: NO_DOC, error: NO_DOC, redo: true, redoWith: "write_document" };
     const edits = Array.isArray(rawArgs.edits) ? rawArgs.edits : [];
     const tail = String(rawArgs.append || "").trim();
+    if (!edits.length && !tail && ctx.turnFacts?.editSent) return { summary: SENT, guide: SENT_GUIDE, readOnly: true, display: "고친 문서를 확인함" };
     if (!edits.length && !tail) return { summary: NOTHING, error: NOTHING, redo: true, display: "바꿀 곳을 다시 찾는 중" };
     const facts = ctx.turnFacts || {};
     const passed = editPass(doc.content, edits, facts.editsDone);
     // 끝에 붙일 글은 바꿀 곳이 모두 맞은 뒤에 붙인다. 다시 부를 때 빠뜨려도 들고 있던 것을 쓴다.
     const end = tail || facts.editTail || "";
     if (passed.problems.length) {
-      Object.assign(facts, { docNow: { title: doc.title, content: passed.text }, editsDone: passed.done, editTail: end });
+      Object.assign(facts, { docNow: { title: doc.title, content: passed.text }, editsDone: passed.done, editTail: end, editSent: false });
       const why = editMissText(passed.problems, edits.length, "문서");
       return { summary: why, error: why, redo: true, display: "바꿀 곳을 다시 찾는 중" };
     }
@@ -67,14 +74,14 @@ export default defineTool({
     const content = end && !passed.text.trimEnd().endsWith(end) ? `${passed.text.trimEnd()}\n\n${end}` : passed.text;
     const out = await writeDocument.handler(ctx, { title: doc.title, content });
     if (!out?.redo) {
-      Object.assign(facts, { editsDone: [], editTail: "" });
+      Object.assign(facts, { editsDone: [], editTail: "", editSent: true });
       const counted = charCountNote(ctx.userMessage ?? ctx.message) ? addedCountLine([...edits.map(newLines), end]) : "";
       return counted ? { ...out, summary: `${out.summary} ${counted}` } : out;
     }
     if (out.redoWith || !ctx.turnFacts) return out;
     // 셈·분량이 틀려 돌려보낼 때도 바꾼 본문을 들고 있어, 모델이 틀린 곳만 이어서 고친다.
     // 넣은 묶음도 기억한다: 잊으면 「같은 인자로 다시 부르세요」를 따른 모델에게 「찾는 글이 없음」이라 답하고 문서 없이 끝났다(2026-12-28 fix3358a tc-doc-keep-values).
-    Object.assign(ctx.turnFacts, { docNow: { title: doc.title, content }, editsDone: passed.done, editTail: "" });
+    Object.assign(ctx.turnFacts, { docNow: { title: doc.title, content }, editsDone: passed.done, editTail: "", editSent: false });
     const note = `${out.summary.split(WHOLE_AGAIN).join(LINES_AGAIN)}\n(방금 넘긴 바꿀 곳은 본문에 들어가 있습니다. 문서 전체를 쓰지 말고, 바뀐 본문에서 틀린 곳만 edit_document로 다시 넘기세요.)`;
     return { ...out, summary: note, error: note };
   },

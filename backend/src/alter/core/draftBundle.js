@@ -13,12 +13,20 @@ const sameTitle = (a, b) => a?.kind === b?.kind && String(a?.title || "").replac
 /** 제목 줄만 다르고 본문이 같은 글: 제목을 고쳐 다시 낸 것이다. 같은 읽기 자료가 카드 둘로 나갔다(2026-12-28 fix3323b tc-lesson-levels). */
 const bodyOf = (doc) => (isTextDoc(doc) ? doc.content.replace(/^\s*#\s.*$/m, "").replace(/\s+/g, "") : "");
 const sameBody = (a, b) => bodyOf(a) !== "" && bodyOf(a) === bodyOf(b);
+/**
+ * 앞 글의 본문 제목이 새 글의 이름이면, 이름을 잘못 붙였던 것을 고쳐 다시 낸 것이다. 「… 계획」이라는 이름에 본문은 「# … 안내」였던 글을
+ * 「… 안내」로 다시 써, 거의 같은 카드 둘이 나가고 답은 하나만 말했다(2026-12-28 chain2 ch-22d).
+ * 앞 이름이 새 이름을 다 품고 있으면(「활동지 학생용」과 「활동지」) 짝이 되는 두 문서일 수 있어 둘 다 둔다.
+ */
+const headingOf = (doc) => (isTextDoc(doc) ? { title: doc.content.match(/^\s*#[ \t]+(.+)$/m)?.[1].replace(/[*_`]/g, "") } : null);
+const newWord = (old, next) => String(next.title || "").split(/\s+/).some((word) => !String(old.title || "").includes(word));
+const renamed = (old, next) => Boolean(headingOf(old)?.title) && isTextDoc(next) && sameTitle(headingOf(old), { title: next.title }) && sameTitle(headingOf(next), headingOf(old)) && newWord(old, next);
 const bare = ({ earlier, ...draft }) => draft;
 
 /** 이 턴의 앞 초안(prior)을 품은 새 초안. 같은 제목이면 고친 것이라 바꾼다. */
 export const withEarlier = (prior, next) => {
   if (!keeps(prior) || !keeps(next)) return next;
-  const earlier = [...(prior.earlier || []), bare(prior)].filter((doc) => !sameTitle(doc, next) && !sameBody(doc, next)).slice(-EARLIER_MAX);
+  const earlier = [...(prior.earlier || []), bare(prior)].filter((doc) => !sameTitle(doc, next) && !sameBody(doc, next) && !renamed(doc, next)).slice(-EARLIER_MAX);
   return earlier.length ? { ...next, earlier } : next;
 };
 

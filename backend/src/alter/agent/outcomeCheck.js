@@ -12,6 +12,7 @@ import { writtenIn } from "./turnLanguage.js";
 import { notShorterLine } from "../core/editTruth.js";
 import { asksShorter, shortGoal } from "../routing/rules/intoDoc.js";
 import { worksOnGiven } from "../core/givenMaterial.js";
+import { withoutInnerTalk } from "../core/innerTalk.js";
 import { fixCharCounts } from "../core/charCount.js";
 import { statedLength } from "../core/docLength.js";
 import { priorDocFromHistory } from "../core/draftEdit.js";
@@ -129,7 +130,7 @@ export const OUTCOME_STEP = {
     const outcome = turnOutcome({ after: plannedAfterCard(env.writeTurn?.plan), steps: result.steps, confirmation: result.confirmation, ask: result.ask, draft: result.draft, writeTools: env.writeTools });
     result.outcome = outcome;
     if (!result.text) return withLeftOut(result, env) && state;
-    const text = dropCardTags(result.text);
+    const text = withoutInnerTalk(dropCardTags(result.text), env.input?.message);
     const firstTurn = !(env.input?.history || []).some((row) => row?.role === "assistant");
     // 서버가 지은 답(made)은 이미 사실이다. 대조에 맡기면 모델을 더 부르고, 맞는 말을 「확인 카드를 만들었습니다」로 뒤집었다(2026-12-27 시험 서버).
     const checked = env.mode === "chat" && !result.made ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, given: worksOnGiven(env.input), request: env.input?.message, priorDoc: priorDocFromHistory(env.input?.history, env.input?.message), firstTurn }) : { text };

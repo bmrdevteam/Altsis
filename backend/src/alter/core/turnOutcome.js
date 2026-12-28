@@ -24,23 +24,25 @@ export const OUTCOME_STATES = Object.freeze(["pending", "asked", "drafted", "uns
 /**
  * @param {{ after?: string[], steps?: object[], confirmation?: object|null, ask?: object|null, draft?: object|null, writeTools?: Set<string> }} turn
  * after: 카드에 붙어 누른 뒤 서버가 이어 할 일(사용자 말).
- * document: 카드와 함께 이번 턴에 다 쓴 문서·발표·시트·홈페이지의 이름, made: 그것이 무엇인지. 이것이 없으면 검사기가 이미 고친 문서를
- * 「아직 고치지 않았습니다」로 뒤집는다.
+ * document: 확인 카드나 되묻는 카드와 함께 이번 턴에 다 쓴 문서·발표·시트·홈페이지의 이름, made: 그것이 무엇인지. 이것이 없으면 검사기가 이미 고친 문서를
+ * 「아직 고치지 않았습니다」로 뒤집는다. 되묻고 끝난 턴도 같다: 재시험지를 다 쓰고 「다음으로 무엇을 할까요?」를 물었더니
+ * 「재시험지를 아직 만들지 않았습니다」로 바뀌었다(2026-12-28 chain2 ch-20d).
  * @returns {{ state: string, writes: string[], card?: string, document?: string, made?: string, after?: string[] }}
  */
 export const turnOutcome = ({ after = [], steps = [], confirmation = null, ask = null, draft = null, writeTools = new Set() } = {}) => {
   const writes = [...new Set((Array.isArray(steps) ? steps : []).map((step) => step?.name).filter((name) => name && writeTools?.has?.(name)))];
+  // 한 턴에 여럿을 만들었으면 모두 적는다(core/draftBundle.js).
+  const shown = SHOWN[draft?.kind] ? [...earlierDocs(draft), draft].filter((one) => String(one?.title || "").trim()) : [];
+  const made = [...new Set(shown.map((one) => SHOWN[one.kind]).filter(Boolean))].join("·");
+  const document = shown.map((one) => String(one.title).trim()).join("」, 「");
+  const shownNow = document ? { document, made } : {};
   if (confirmation) {
     // 카드 내용(요약)도 싣는다: 답이 카드와 다른 값(카드는 비공개 초안인데 답은 공개)을 말하는지 대조한다(#1757 50R).
     const said = String(confirmation.summary || "").trim().slice(0, 400);
     const card = [String(confirmation.title || "").trim(), said].filter(Boolean).join(" — ");
-    // 한 턴에 여럿을 만들었으면 모두 적는다(core/draftBundle.js).
-    const shown = SHOWN[draft?.kind] ? [...earlierDocs(draft), draft].filter((one) => String(one?.title || "").trim()) : [];
-    const made = [...new Set(shown.map((one) => SHOWN[one.kind]).filter(Boolean))].join("·");
-    const document = shown.map((one) => String(one.title).trim()).join("」, 「");
-    return { state: "pending", writes, ...(card ? { card } : {}), ...(document ? { document, made } : {}), ...(after.length ? { after } : {}) };
+    return { state: "pending", writes, ...(card ? { card } : {}), ...shownNow, ...(after.length ? { after } : {}) };
   }
-  if (ask) return { state: "asked", writes };
+  if (ask) return { state: "asked", writes, ...shownNow };
   if (draft) return { state: "drafted", writes };
   if (writes.length) return { state: "unsaved", writes };
   return { state: "read", writes };

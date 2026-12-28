@@ -5,6 +5,7 @@
 
 import { quoteWith } from "../core/particle.js";
 import { priorSourcesOf } from "../core/priorSources.js";
+import { sheetChanges } from "../core/sheetChanges.js";
 
 const names = (list) => (Array.isArray(list) ? list : []).map((one) => String(one?.title ?? "").replace(/\s+/g, " ").trim().slice(0, 40)).filter(Boolean).slice(0, 20);
 
@@ -82,6 +83,12 @@ export const siteNotApp = (message) =>
     ? "웹 앱을 만들지 않았습니다. 사용자는 홈페이지를 말했습니다. 소개·안내를 읽는 홈페이지면 use_skill skillId site-draft를 부르세요(보드 글로 저장됩니다). 눌러서 쓰는 앱·게임을 말한 것이 분명하면 같은 인자로 make_web_app을 다시 부르세요."
     : "";
 
+/** 앞 초안을 고친 것이면 실제로 달라진 곳. 모델은 초안 본문을 받지 못해, 이것이 없으면 넣은 줄도 「들어갔다는 확인이 없습니다」라고 답한다. */
+const changedText = ({ source, prior, open }, draft) => {
+  const changes = !open && prior && source.kind === "sheet" ? sheetChanges(prior, draft) : [];
+  return changes.length ? `앞 초안과 달라진 곳: ${changes.join(", ")}.` : "";
+};
+
 /** 새 초안에 담긴 것과 답 쓰는 법. 초안 본문은 모델에 가지 않아, 담긴 것을 주지 않으면 짜임을 지어 답했다. */
 const madeNote = (source, draft) => {
   const held = source.holds(draft);
@@ -101,8 +108,9 @@ const madeNote = (source, draft) => {
  */
 export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, language = null } = {}) => {
   if (!turn?.source || !draft) return { note: "" };
-  const endWith = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(" ") : "";
-  return { note: turn.open ? "" : ` ${madeNote(turn.source, draft)}`, ...(endWith && { endWith }) };
+  const changed = changedText(turn, draft);
+  const endWith = alone && language === "ko" ? [text, changed, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(" ") : "";
+  return { note: turn.open ? "" : ` ${madeNote(turn.source, draft)}${changed ? ` ${changed} 부탁한 것이 이 가운데 어디에 들어갔는지 답에 한 문장으로 알리세요.` : ""}`, ...(endWith && { endWith }) };
 };
 
 /**
@@ -127,5 +135,6 @@ export const sourceDraftTurn = ({ skillId, basis } = {}, page, heard = "") => {
     page: { ...here, ...(texts.length && { sourceText: texts.join("\n\n") }), ...(prior && source.kind === "deck" && { priorDeck: prior }) },
     source,
     open,
+    ...(prior && { prior }),
   };
 };
