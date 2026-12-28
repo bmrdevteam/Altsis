@@ -116,7 +116,7 @@ export const wrongWeekdayNote = (request, now = new Date(), zone = undefined) =>
  * proven이면 요일로 해가 확실한 날짜만 고친다(답 글).
  * @returns {{ text: string, changed: number }}
  */
-export const restateGivenYears = (text, request, now = new Date(), zone = undefined, { proven = false } = {}) => {
+export const restateGivenYears = (text, request, now = new Date(), zone = undefined, { proven = false, heard = "" } = {}) => {
   const years = (proven ? provenYears : givenYears)(request, kstToday(now, zone));
   let changed = 0;
   let out = String(text || "");
@@ -126,8 +126,10 @@ export const restateGivenYears = (text, request, now = new Date(), zone = undefi
       const p = parts(m);
       const want = years.get(`${p.month}-${p.day}`);
       if (!p.year || !want || p.year === want) return m[0];
+      // 앞 대화에서 그 해로 정한 날짜다. 「7월 14일은 오전 10시야」에 앞에서 정한 2027년이 2026년으로 바뀌었다(2026-12-28 #2847 37묶음).
+      if (yearSaidFor([heard], p.month, p.day) === p.year) return m[0];
       // 요청이 말한 다음 해로 적은 날짜를 지난해로 되돌리지 않는다(2027학년도 계획의 「11월 5일」).
-      if (p.year > want && String(request).includes(String(p.year))) return m[0];
+      if (p.year > want && `${request}\n${heard}`.includes(String(p.year))) return m[0];
       changed += 1;
       return m[0].replace(m[2], String(m[2]).length === 2 ? String(want % 100).padStart(2, "0") : String(want));
     });
