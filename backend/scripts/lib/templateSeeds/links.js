@@ -3,7 +3,7 @@
  * 문서 그리기(frontend/src/editor/parser/blocks/ParsedTableBlock.tsx)가 읽는 방식 그대로 본다:
  *  - 반복 없는 표의 자료 칸: 경로 전체로 읽는다 → 한 벌 기록 양식(dataType "object")의 칸이어야 한다.
  *  - 반복하는 표의 자료 칸: 경로의 마지막 조각만 쓴다 → 그 표가 반복하는 자료(같은 기록 양식, 또는 평가)의 칸이어야 한다.
- *  - 조건·정렬의 `by`는 반복하는 자료의 칸 이름이다.
+ *  - 조건·정렬의 `by`와 칸 조건의 `cell`은 반복하는 자료의 칸 이름이다.
  * 꾸러미에 없는 이름(학기 이름, 교과 머리)은 대상 학교의 설정이라, 써도 되는 것을 부르는 쪽이 준다.
  * DB를 읽거나 쓰지 않는다.
  */
@@ -82,6 +82,8 @@ export const checkPrintLinks = (form, pack, school) => {
         if (!repeatKeys) bad(block.id, `${kind}: 반복이 없는 표의 조건이다`);
         else if (!repeatKeys.has(rule.by)) bad(block.id, `${kind}: 없는 이름 ${rule.by}`);
         else noteKey(rule.by);
+        // 칸 조건은 비울 칸의 이름도 든다. 이름이 어긋나면 비워야 할 값이 그대로 보인다.
+        if (kind === "dataCellFilter" && repeatKeys && !repeatKeys.has(rule.cell)) bad(block.id, `${kind}: 비울 칸이 없는 이름 ${rule.cell}`);
       }
     }
 

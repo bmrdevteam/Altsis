@@ -49,10 +49,11 @@ export const createBlocks = (prefix) => {
 
   /**
    * 표 블록.
-   * @param {{ columns: number[], rows: object[][], repeat?: string, max?: number, filters?: object[], orFilters?: object[], order?: string, fontSize?: string }} spec
-   *   repeat: 반복할 자료 경로. 마지막 줄이 반복 줄이 된다. order: 그 칸 이름으로 오름차순
+   * @param {{ columns: number[], rows: object[][], repeat?: string, max?: number, filters?: object[], orFilters?: object[], cellFilters?: object[], order?: string | string[], fontSize?: string, width?: number }} spec
+   *   repeat: 반복할 자료 경로. 마지막 줄이 반복 줄이 된다. order: 그 칸 이름으로 오름차순(여럿이면 앞의 것부터)
+   *   cellFilters: 조건이 어긋난 줄에서 `cell`의 값만 비운다(줄은 남는다). width: 종이 너비의 몇 %(좁은 블록은 나란히 선다)
    */
-  const table = ({ columns, rows, repeat, max, filters, orFilters, order, fontSize }) => {
+  const table = ({ columns, rows, repeat, max, filters, orFilters, cellFilters, order, fontSize, width }) => {
     const id = nextId();
     let cell = 0;
     const keyed = (list, mark) => list.map((one, index) => ({ key: `${id}-${mark}${index + 1}`, ...one }));
@@ -69,13 +70,15 @@ export const createBlocks = (prefix) => {
           });
         }),
         ...(fontSize ? { fontSize } : {}),
+        ...(width ? { width } : {}),
       },
     };
     if (repeat) {
       block.data.dataRepeat = { by: repeat, index: rows.length - 1, max: max ?? 0 };
       if (filters?.length) block.data.dataFilter = keyed(filters, "f");
       if (orFilters?.length) block.data.dataOrFilter = keyed(orFilters, "o");
-      if (order) block.data.dataOrder = keyed([{ by: order, priority: "", order: "asc" }], "s");
+      if (cellFilters?.length) block.data.dataCellFilter = keyed(cellFilters, "e");
+      if (order) block.data.dataOrder = keyed([order].flat().map((by) => ({ by, priority: "", order: "asc" })), "s");
     }
     return block;
   };
@@ -122,6 +125,9 @@ export const notEmpty = (by) => ({ by, operator: "notEmpty", value: "" });
 export const equals = (by, value) => ({ by, operator: "===", value });
 /** 조건: 그 칸이 값과 다른 줄만 */
 export const differs = (by, value) => ({ by, operator: "!==", value });
+
+/** 조건이 맞는 줄에서만 그 칸의 값을 보인다(`cellFilters`에 쓴다) */
+export const showCellWhen = (cell, condition) => ({ ...condition, cell });
 
 /** 출결 표의 묶음 머리(결석·지각·조퇴·결과 아래 질병·미인정·기타). */
 export const ABSENCE_KINDS = Object.freeze(["질병", "미인정", "기타"]);

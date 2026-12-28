@@ -5,6 +5,7 @@
  *  - `print-student-record.json`: 출력 양식 「생활기록부」(낱개)
  *  - `pack-project-school-high.json`: 이미 있는 꾸러미에 그 출력 양식을 담는다(기록 양식·평가 항목·시간표·강의계획서는 그대로)
  *  - `pack-school-record-standard-high.json`: 꾸러미 「학교생활기록부 표준 (고등)」
+ *  - `pack-us-high-school.json`: 꾸러미 「U.S. High School」(영어)
  *  - `boards-*.json`: 보드 템플릿 5종. 활동은 낱개 기본 보드 활동 파일(`board-*.json`)의 본문을 그대로 담는다
  *  - `doc-*.json`: 보드 문서 템플릿 8종
  * DB를 읽거나 쓰지 않는다.
@@ -14,12 +15,14 @@ import { buildProjectRecordForm } from "./projectRecord.js";
 import { BOARD_DOCS, DOC_TEMPLATES, boardDocPayload } from "./boardDocs.js";
 import { BOARD_TEMPLATES, buildBoardPayload } from "./boards.js";
 import { STANDARD_PACK_DESCRIPTION, STANDARD_PACK_TITLE, buildStandardPack } from "./standardRecord.js";
+import { US_PACK_DESCRIPTION, US_PACK_TITLE, buildUsHighSchoolPack } from "./usHighSchool.js";
 
 export const PROJECT_PACK_FILE = "pack-project-school-high.json";
 export const PROJECT_RECORD_FILE = "print-student-record.json";
 export const STANDARD_PACK_FILE = "pack-school-record-standard-high.json";
+export const US_PACK_FILE = "pack-us-high-school.json";
 
-const templateFile = (kind, title, description, payload) => ({ format: TEMPLATE_FILE_FORMAT, kind, locale: "ko", version: 1, title, description, payload });
+const templateFile = (kind, title, description, payload, locale = "ko") => ({ format: TEMPLATE_FILE_FORMAT, kind, locale, version: 1, title, description, payload });
 
 /** 보드 템플릿과 문서 템플릿의 파일 이름 */
 export const BOARD_TEMPLATE_FILES = Object.freeze(Object.keys(BOARD_TEMPLATES));
@@ -52,6 +55,7 @@ export const buildTemplateSeedFiles = (projectPackFile, seedFiles) => {
     [PROJECT_RECORD_FILE]: templateFile("print", record.title, "꾸러미 「프로젝트 학교 방식 (고등)」의 기록 양식과 평가 항목을 읽는 생활기록부", record),
     [PROJECT_PACK_FILE]: { ...projectPackFile, payload: { ...projectPackFile.payload, forms: [...kept, record] } },
     [STANDARD_PACK_FILE]: templateFile("pack", STANDARD_PACK_TITLE, STANDARD_PACK_DESCRIPTION, buildStandardPack()),
+    [US_PACK_FILE]: templateFile("pack", US_PACK_TITLE, US_PACK_DESCRIPTION, buildUsHighSchoolPack(), "en"),
     ...boardTemplateFiles(seedFiles),
     ...docTemplateFiles(),
   };
