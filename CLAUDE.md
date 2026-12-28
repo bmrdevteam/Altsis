@@ -69,8 +69,8 @@ Socket.IO for chat, notifications, and live updates. Server-side setup in `backe
 - **Syllabus**: Course/lecture plan
 - **Enrollment**: Student participation in a course (includes grades)
 - **AltForm**: Customizable evaluation/record forms
-- **Board**: Discussion boards with permission-based access (UI name: 보드; tabs: 활동, 문서, 채팅, 자료). 보드 화면의 탭은 주소·비교에 키(`activities`·`docs`·`chat`·`materials`, `frontend/src/utils/boardTabs.ts`)를 쓰고 이름은 사전에서 찾는다. 옛 주소의 한글 해시(`#활동`)도 계속 열리므로, 해시를 읽을 때는 `boardTabOf`/`boardTabOfHash`로 둘 다 받는다. 수업 화면에 끼운 보드 탭은 아직 한글 이름이 키다.
-- **자료 드라이브**: 학원 스위치 `driveEnabled`(처음 꺼짐)를 켜면 「자료」 탭이 폴더가 있는 파일 보관함이 된다(내 자료·보드 자료·받은 파일·휴지통). 서버는 `backend/src/services/drive/`(권한은 `access.js` 한 곳), 화면은 `frontend/src/components/drive/`, 설계는 `docs/plans/2026-12-26-material-drive.md`. `/api/drive`에 경로를 더하면 `tests/services/drivePermissionDb.test.js`의 역할 표에도 더한다. S3 키 하나는 버전 하나의 것이다(사본은 새 키로 복사).
+- **Board**: Discussion boards with permission-based access (UI name: 보드; tabs: 활동, 문서, 채팅, 드라이브). 보드 화면의 탭은 주소·비교에 키(`activities`·`docs`·`chat`·`materials`, `frontend/src/utils/boardTabs.ts`)를 쓰고 이름은 사전에서 찾는다. 옛 주소의 한글 해시(`#활동`)도 계속 열리므로, 해시를 읽을 때는 `boardTabOf`/`boardTabOfHash`로 둘 다 받는다. 수업 화면에 끼운 보드 탭은 아직 한글 이름이 키다.
+- **드라이브**(예전 이름 「자료」, 코드·주소의 키는 `materials`): 학원 스위치 `driveEnabled`(처음 꺼짐)를 켜면 「드라이브」 탭(폴더가 있는 파일 보관함: 내 드라이브·보드 드라이브·받은 파일·휴지통)이 보인다. 끄면 탭도 그리로 가는 메뉴도 없다. 구글 것은 늘 「구글 드라이브」라고 쓴다. 서버는 `backend/src/services/drive/`(권한은 `access.js` 한 곳), 화면은 `frontend/src/components/drive/`, 설계는 `docs/plans/2026-12-26-material-drive.md`. `/api/drive`에 경로를 더하면 `tests/services/drivePermissionDb.test.js`의 역할 표에도 더한다. S3 키 하나는 버전 하나의 것이다(사본은 새 키로 복사).
 - **Goals**: Sidebar progress summary (학교 목표 설정)
 - **CalendarEvent**: Events synced from multiple sources (manual, enrollment, syllabus, memo). Multi-day events use `duration` (total days) and `sequence` (1-based day index). `sourceType` distinguishes origin.
 

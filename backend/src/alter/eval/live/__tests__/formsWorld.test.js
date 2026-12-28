@@ -23,7 +23,7 @@ test("가상 자료를 read_materials가 찾아 읽고, 없는 자료는 없다�
   expect(found.items.map(({ name }) => name)).toEqual(["가을 현장학습 계획.docx", "현장학습 안전 점검표.xlsx"]);
   expect((await readMaterials.handler(ctx, { id: found.items[0].id })).text).toContain("385,000원");
   expect((await readMaterials.handler(ctx, { query: "졸업여행" })).items).toEqual([]);
-  expect((await readMaterials.handler(ctx, { id: "9".repeat(24) })).error).toContain("그 자료가 없거나");
+  expect((await readMaterials.handler(ctx, { id: "9".repeat(24) })).error).toContain("그 파일이 없거나");
 });
 
 test("자료는 요청 본문이 아니라 서버 안 칸으로 넘긴다", async () => {
