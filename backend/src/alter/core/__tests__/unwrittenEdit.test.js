@@ -1,4 +1,5 @@
-import { unwrittenEdit, unwrittenEditClaims } from "../unwrittenEdit.js";
+import { dropFalseMarks, unwrittenEdit, unwrittenEditClaims } from "../unwrittenEdit.js";
+import { absentQuotes } from "../editTruth.js";
 import { recountedTitle } from "../titleCount.js";
 import { charCountNote, rubricNote } from "../answerCare.js";
 
@@ -45,4 +46,29 @@ test("차시를 줄이면 문서 이름의 수도 따라간다(chain ch-15a)", (
   expect(recountedTitle(title, { request, content: "- 차시: 7차시 (50분씩)" })).toBe("고2 지리 수업안 (7차시)");
   expect(recountedTitle(title, { request, content: "- 차시: 8차시" })).toBe(title);
   expect(recountedTitle(title, { request: "표로 바꿔 줘", content: "- 차시: 8차시" })).toBe(title);
+});
+
+it("총수를 말하지 않고 고친 문서도 앞 본문의 같은 줄을 보고 이름의 수를 맞춘다(ch-21a)", () => {
+  const title = "이원목적분류표 (21문항 · 100점)";
+  const request = "지식 3문항을 빼고 적용 2문항을 늘려 줘.";
+  const before = "- 문항 수: 21문항 / 총점: 100점\n- 지식 10문항";
+  expect(recountedTitle(title, { request, prior: before, content: "- 문항 수: 20문항 / 총점: 100점\n- 지식 7문항, 적용 7문항" })).toBe("이원목적분류표 (20문항 · 100점)");
+  // 본문에 「8차시에서 7차시로」라고 적어 옛 수가 남아 있어도 말머리 줄의 수를 따른다(ch-15a).
+  expect(recountedTitle("수업안 (8차시)", { request: "7차시로 줄여 줘", prior: "- 차시: 8차시 (50분)", content: "- 차시: 7차시 (50분)\n- 8차시에서 7차시로 줄였습니다." })).toBe("수업안 (7차시)");
+  expect(recountedTitle(title, { request, prior: before, content: "- 지식 7문항\n- 적용 7문항" })).toBe(title);
+});
+
+it("문서를 제 이름으로 불러도 고쳤다는 말을 찾고, 그대로 두었다는 말은 세지 않는다(ch-01c·ch-04b)", () => {
+  const prior = { title: "급식 재료 구입 품의서", content: "| 장갑 | 확인 필요 |" };
+  const message = "장갑은 한 켤레 6,500원이래.";
+  expect(unwrittenEditClaims({ text: "품의서의 장갑 금액과 합계를 고쳐 두었습니다.", message, prior })).toHaveLength(1);
+  expect(unwrittenEditClaims({ text: "이미 표라서 문서는 그대로 두었습니다.", message, prior })).toEqual([]);
+  expect(unwrittenEditClaims({ text: "이번 연수는 차량으로 다녀왔습니다.", message, prior: { ...prior, title: "흙 관리 연수" } })).toEqual([]);
+});
+
+it("문서에 없는 빈칸 표시를 두었다고 적은 줄은 뺀다(ch-12d)", () => {
+  const line = "- 장소는 아직 정해지지 않아 '(추후 확정)'으로 두었습니다.";
+  expect(dropFalseMarks(`| 행사 | 날짜 |\n${line}\n- 끝`)).toBe("| 행사 | 날짜 |\n- 끝");
+  for (const text of [`장소: (추후 확정)\n${line}`, "- 단원명 「(교과서 확인)」", "- 필요하면 '(추후 입력)'으로 추가하세요."]) expect(dropFalseMarks(text)).toBe(text);
+  expect(absentQuotes({ text: "장소는 '(추후 확정)'으로 두었습니다.", content: line, known: "" })).toEqual(["(추후 확정)"]);
 });

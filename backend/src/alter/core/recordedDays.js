@@ -12,13 +12,19 @@ const DAY = "일";
 const isDate = (unit, tail) => (/\p{L}/u.test(unit) ? unit.trim() === MONTH && tail === DAY : !/\p{L}/u.test(tail || ""));
 const ENOUGH = 2;
 const COMING = "예정";
+const SPENT = "지출";
+const PLAN = "계획";
+const BUDGET = "예산";
+/** 쓴 돈을 날짜마다 적은 장부인가(「지출: 3월 5일 지도 인쇄 18,000원, …」). 12월에 이 장부로 쓴 안내에 아직 오지 않은 2027년 3월을 적었다(2026-12-29 ch-24d, 저장된 여덟 판 모두). */
+const isLedger = (text) => text.includes(SPENT) && ![COMING, PLAN, BUDGET].some((word) => text.includes(word));
 
 /** @returns {Set<string>} 「달-날」. 그런 줄이 둘보다 적으면 빈 묶음 */
 export const recordedDays = (message) => {
   const days = new Set();
+  const ledger = isLedger(String(message || ""));
   for (const [, month, unit, day, tail, said] of String(message || "").matchAll(DAY_NOTE)) {
     const words = said.trim().replace(/[.!)]+$/, "").split(/\s+/);
-    if (isDate(unit, tail) && words.length > 1 && !said.includes(COMING) && opened(words.at(-1))) days.add(`${Number(month)}-${Number(day)}`);
+    if (isDate(unit, tail) && words.length > 1 && !said.includes(COMING) && (opened(words.at(-1)) || (ledger && /^\d+$/.test(words.at(-1))))) days.add(`${Number(month)}-${Number(day)}`);
   }
   return days.size >= ENOUGH ? days : new Set();
 };

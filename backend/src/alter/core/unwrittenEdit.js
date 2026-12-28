@@ -7,6 +7,7 @@
  * 그 턴의 답이 「…했습니다」로 끝낸 일을 말하면 고쳤다는 말로 본다. 되묻는 답과 못 했다는 문장은 뺀다.
  */
 import { pointsIntoDoc } from "./draftEdit.js";
+import { QUOTED_MARK } from "./editTruth.js";
 import { quoteWith } from "./particle.js";
 
 const POLITE_END = "습니다";
@@ -40,14 +41,20 @@ const DOC = "문서";
  * 사용자 말에 고칠 곳이 안 드러나도 답 스스로 문서를 고쳤다고 한 문장. 「그날은 빼고 뒤로 밀어 줘」에 「문서의 차시 표와 제목에
  * 날짜를 반영했고…」라고 했지만 문서는 앞 턴 그대로였다(2026-12-28 chain ch-15a).
  */
-const editsSaidOfDoc = (text) => pastSentences(text).filter((one) => one.includes(DOC));
+const KEPT = "그대로 두었";
+/** 문서를 제 이름으로 부르는 말. 「급식 재료 구입 품의서(안)」이면 「품의서」. 「품의서의 금액을 고쳐 두었습니다」를 「문서」가 없다고 놓쳤다(2026-12-29 ch-01c). */
+const nameOf = (title) => (String(title || "").replace(/\([^)]*\)/g, " ").match(/\p{L}+/gu) || []).filter((word, at, all) => at === all.length - 1 && word.length > 2)[0];
+const editsSaidOfDoc = (text, title) => {
+  const names = [DOC, nameOf(title)].filter(Boolean);
+  return pastSentences(text).filter((one) => names.some((name) => one.includes(name)) && !one.includes(KEPT));
+};
 
 /**
  * 고치지 않고 고쳤다고 말한 문장(최대 2개). 이번 턴에 문서나 카드가 나왔으면 부르지 않는다.
  * @param {{ text: string, message: string, prior: { title: string, content: string }|null }} turn
  */
 export const unwrittenEditClaims = ({ text, message, prior }) =>
-  prior && !String(text || "").includes("?") ? (pointsIntoDoc(message, prior) ? pastSentences(text) : editsSaidOfDoc(text)).slice(0, 2) : [];
+  prior && !String(text || "").includes("?") ? (pointsIntoDoc(message, prior) ? pastSentences(text).filter((one) => !one.includes(KEPT)) : editsSaidOfDoc(text, prior.title)).slice(0, 2) : [];
 
 const TABLE_LINE = "|";
 const TABLE_ROWS = 3;
@@ -77,3 +84,15 @@ export const unwrittenEdit = ({ text, message, prior, called, byName }) => {
 /** 답 확인(agent/outcomeCheck.js)에 줄 사실 한 줄. */
 export const unwrittenEditFact = (prior) =>
   `이번 턴에 문서를 새로 쓰거나 고치지 않았다. 사용자 화면의 문서 ${quoteWith(prior.title, "은/는")} 앞 턴 그대로이고 이번에 부탁한 내용이 들어 있지 않다. 답이 이 문서에 넣었다·고쳤다·다시 썼다고 하면 아직 고치지 못했다고 바꾼다.`;
+
+/** 문서에 없는 빈칸 표시를 두었다고 적은 줄을 문서에서 뺀다(2026-12-29 ch-12d: 「장소는 '(추후 확정)'으로 두었습니다」). 받는 사람이 없는 칸을 찾게 된다. */
+export const dropFalseMarks = (content) => {
+  const bare = String(content || "").replace(QUOTED_MARK, " ");
+  return String(content || "")
+    .split("\n")
+    .filter((line) => {
+      const marks = [...line.matchAll(QUOTED_MARK)].map((m) => m[1]);
+      return !marks.length || marks.some((mark) => bare.includes(mark)) || !pastSyllable(line.split(POLITE_END).slice(0, -1).at(-1)?.slice(-1));
+    })
+    .join("\n");
+};

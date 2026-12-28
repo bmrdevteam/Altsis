@@ -6,6 +6,7 @@
  * 도구 이름은 실행 목록에서 받는다(agent 코드에 도구 이름을 쓰지 않는다).
  */
 
+import { clearDeadline, plainWeekday } from "../core/dateBound.js";
 import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
 import {
   DAY_WORDS,
@@ -16,6 +17,7 @@ import {
   yearOnOtherYearDates,
 } from "../core/koDates.js";
 import { quotedWrongDays, restateGivenYears } from "../core/givenYears.js";
+import { dropFalseMarks } from "../core/unwrittenEdit.js";
 import { anchorEnglishRelativeDates } from "../core/enDates.js";
 import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
@@ -75,7 +77,7 @@ export const plainWords = (text, labels = new Map()) => {
 // 읽는 사람의 날(수업 날·앱을 연 날)이라, 문서를 쓴 날짜를 붙이면 틀린다(학생 안내 문구 「오늘(12월 27일) 토론의 목표」).
 const SAYS_DAY = new RegExp(`${Object.keys(DAY_WORDS).join("|")}|\\b(?:today|tomorrow|yesterday)\\b`, "i");
 const groundDates = (text, now, forDoc, relative = true, zone = undefined, said = "") => {
-  const grounded = groundWeekdays(fixRelativeDateMismatch(text, now, zone).text, { now, zone, insertMissing: true, said }).text;
+  const grounded = plainWeekday(groundWeekdays(fixRelativeDateMismatch(text, now, zone).text, { now, zone, insertMissing: true, said }).text);
   if (!relative) return grounded;
   const dayWords = forDoc && SAYS_DAY.test(said);
   const ko = anchorRelativeDates(grounded, { now, zone, dayWords }).text;
@@ -186,7 +188,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
         withActionTable(recordDates(grounded, now, zone).text)
       : yearOnOtherYearDates(grounded, now, zone, request).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
-  const shown = amountWords(fixCjkEmphasis(rightRounding(evenTableRules(text)))).replace(BLANK_RUN, "\n\n");
+  const shown = clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(dropFalseMarks(text))))).replace(BLANK_RUN, "\n\n"));
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
 };
 

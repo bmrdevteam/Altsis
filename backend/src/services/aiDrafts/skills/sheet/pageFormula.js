@@ -18,6 +18,9 @@ const squash = (name) => String(name).replace(/\s+/g, "").toLowerCase();
 const SPAN = /\[([^@^[\]]+)\]\s*:\s*\[([^@^[\]]+)\]/gu;
 const NAME = /(?:(?:'((?:[^']|'')+)'|([\p{L}\p{N}_]+))!)?\[([@^]?)([^[\]]+)\]/gu;
 
+/** 「=[@주제]:[@발표]」처럼 범위만 적은 합계 칸(2026-12-29 ch-22d). 한 칸에 값을 여럿 내놓을 수 없으니 더한다. */
+const ONLY_RANGE = /^=\s*(\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}\$?\d+)\s*$/;
+
 /**
  * @param {string} formula 「=」로 시작한다
  * @param {{ tables: Map<string, { labels: string[], place: object }>, own: string, row?: number, column: number }} at
@@ -56,7 +59,7 @@ export const placeFormula = (formula, { tables, own, row, cellRow, column }) => 
   // 따옴표 안의 글은 그대로 둔다
   const parts = formula.trim().split(/("(?:[^"]|"")*")/);
   if (parts.some((part, at) => !(at % 2) && namesCell(part.replace(NAME, " ")))) return { problem: "칸 주소(C6)를 쓰지 말고 열 이름([@열], [열])으로 적으세요." };
-  const written = parts.map((part, at) => (at % 2 ? part : place(part))).join("");
+  const written = parts.map((part, at) => (at % 2 ? part : place(part))).join("").replace(ONLY_RANGE, "=SUM($1)");
   const problem = problems[0] ?? formulaProblem(written, { row: cellRow ?? row, column });
   return problem ? { problem } : { formula: written, upTo: [...upTo] };
 };

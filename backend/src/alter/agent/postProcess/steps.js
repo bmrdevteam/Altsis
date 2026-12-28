@@ -21,6 +21,7 @@ import { fixStrayScript } from "../strayScript.js";
 import { turnLanguage } from "../turnLanguage.js";
 import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer, withoutDocMark } from "../inlineDraft.js";
 import { heardText, saidText } from "../historyText.js";
+import { clearDeadline } from "../../core/dateBound.js";
 import { dropDraftEcho, polishAnswer, polishDraft, userAsSubject } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
@@ -208,7 +209,7 @@ export const POST_STEPS = [
     run: (state) => {
       const { result } = state;
       const draftBody = result.draft?.content ?? result.draft?.description;
-      if (result.text && typeof draftBody === "string") result.text = dropDraftEcho(result.text, draftBody);
+      if (result.text && typeof draftBody === "string") result.text = clearDeadline(dropDraftEcho(result.text, draftBody), draftBody);
       return state;
     },
   },

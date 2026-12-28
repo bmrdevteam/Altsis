@@ -63,6 +63,22 @@ describe("read_materials", () => {
     expect(hidden.error).toContain("없거나 볼 수 없습니다");
   });
 
+  test("보드 이름을 주면 그 보드의 드라이브를 열고, 볼 수 없는 보드는 이름으로도 열리지 않는다", async () => {
+    const { writer, other, outsider } = world.people;
+    await world.upload(writer, "내 메모.md", { text: "메모" });
+    await world.upload(other, "보드 안내.md", { space: world.boardId, text: "안내" });
+    const opened = await ask(writer, { board: "시험 보드" });
+    expect(names(opened)).toContain("보드 안내.md");
+    expect(names(opened)).not.toContain("내 메모.md");
+    expect(opened.summary).toContain("보드 「시험 보드」");
+    await textSettled();
+    expect(names(await ask(writer, { board: "시험", query: "메모" }))).toEqual([]);
+    expect((await ask(writer, { board: "없는 이름" })).error).toContain("「시험 보드」");
+    const hidden = await ask(outsider, { board: "시험 보드" });
+    expect(hidden.items).toEqual([]);
+    expect(hidden.error).not.toContain("볼 수 있는 보드: 「시험 보드」");
+  });
+
   test("긴 글은 앞부분만 주고 그렇게 적는다", async () => {
     const file = await world.upload(world.people.writer, "긴 글.txt", { text: "가".repeat(13000) });
     const read = await ask(world.people.writer, { id: file.id });
