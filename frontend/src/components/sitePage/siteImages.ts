@@ -65,6 +65,13 @@ export const shortImages = () => {
   };
 };
 
+export const imageHtml = (src: string, alt: string): string => {
+  const image = document.createElement("img");
+  image.setAttribute("src", src);
+  image.setAttribute("alt", alt);
+  return image.outerHTML;
+};
+
 /** 코드로 볼 때는 문서에 담긴 그림을 짧은 이름(photo:1)으로 접는다. 그대로 두면 한 줄이 수십만 글자다. */
 export const foldImages = (html: string) => {
   const held: string[] = [];

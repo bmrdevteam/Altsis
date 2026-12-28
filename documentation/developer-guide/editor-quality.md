@@ -192,6 +192,23 @@
 - 엔진의 `setTableStyle`과 `setChart`는 파일만 바꾸고 화면의 그림은 그대로 둔다. `session.ts`의 `REREAD`에 적은 명령은 파일을 다시 읽어 그린다.
 - 가져온 엔진(`deck/ieum`)은 고치지 않는다. 바꿀 줄은 `deck/bundle.js`의 `PATCHES`에 적는다.
 
+### 홈페이지의 도구
+
+| 하는 일 | 코드(`frontend/src/components/sitePage/`) |
+|---|---|
+| 여러 쪽: 더하기·이름·차례·빼기, 보이는 쪽 정하기, 가리는 CSS | `sitePages.ts`, 쪽 줄은 `SitePages.tsx` |
+| 찾기·바꾸기 | `siteFind.ts`(검색과 작업), `siteFinder.ts`(엔진에 잇기), `SiteFind.tsx`. 창은 문서와 같은 `editorRibbon/FindBox.tsx` |
+| 끌어 옮기기, 줄 맞춤, 제자리로 | `freeMove.ts`, 끄는 손짓은 `ieum/inspector.js` |
+| 자르기 | `siteCrop.ts`, 창은 `pictureCrop/CropDialog.tsx` |
+
+- 쪽이 여럿이어도 파일은 하나다. 쪽마다 `<main data-page="이름" id="page-n">`에 담고 메뉴(`body > header nav a`)가 그 id로 간다. 쪽의 이름은 메뉴의 글이 원본이라, 메뉴에서 바로 고쳐도 쪽 줄이 따라 바뀐다.
+- 보이는 쪽은 앱에서는 `data-here`가, 내려받은 파일에서는 주소의 `#`(`:target`)가 정한다. `data-here`는 화면에만 붙이고 글에는 적지 않는다.
+- `main`은 `display: contents`다. body가 flex·grid인 스타일(서재·칠판 등)의 짜임이 깨지지 않게 하려는 것이다. 대신 상자가 없어서, 내려받은 파일의 아래쪽 링크로 쪽을 넘기면 스크롤이 맨 위로 올라가지 않는다. 앱의 읽는 화면은 직접 올린다.
+- 가리는 CSS는 본문 끝의 `<style data-pages>`에 있다. 머리에 두면 스타일을 갈아입힐 때 섞인다.
+- 찾은 곳은 CSS Highlight로 칠해 문서에 표시가 남지 않는다. 이 기능이 없는 브라우저에서는 찾은 곳으로 가기만 한다.
+- 끌어 옮긴 것은 글의 차례를 그대로 두고 `position: relative`와 `left`·`top`으로 적는다. `left`는 담긴 칸에서 남는 너비의 몫이라 읽는 화면이 좁아져도 칸 안에 남는다. 640px보다 좁으면 본문 끝의 `<style data-free>`가 제자리로 돌린다.
+- 자르기는 문서에 담긴 사진만 된다. 바깥 주소의 사진은 브라우저가 읽지 못하게 해 단추가 나오지 않는다.
+
 ## 점검표
 
 사람이 화면에서 확인하는 항목이다. 2단계의 합격선이고, 자동 시험으로 옮긴 항목은 지운다.

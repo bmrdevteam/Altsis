@@ -33,3 +33,9 @@ th, td { padding: 10px; border-bottom: 1px solid #d0d7de; text-align: left; vert
   .photo { height: 200px; }
 }
 `;
+
+/** 찾은 곳의 색. 문서에 넣지 않고 고치는 화면에만 칠한다. 문서의 바탕이 어두워도 읽히게 글자색도 정한다. */
+export const FIND_CSS = `
+::highlight(site-find) { background-color: #ffe58f; color: #1f2328; }
+::highlight(site-find-now) { background-color: #ff9d2e; color: #1f2328; }
+`;
