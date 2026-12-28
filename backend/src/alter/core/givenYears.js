@@ -102,7 +102,7 @@ const wrongWeekdays = (request, now, zone) => {
       const days = (p.year ? [p.year] : [base, base + 1, base - 1]).map((year) => resolveDate({ ...p, year }, today));
       const real = p.year ? days[0] : resolveDate(p, today);
       if (real == null || days.some((t) => t != null && koWeekday(t) === m[6])) continue;
-      found.set(m[0].trim(), { real: koWeekday(real), line: `「${m[0].trim()}」의 ${p.month}월 ${p.day}일은 ${koWeekday(real)}요일` });
+      found.set(m[0].trim(), { real: koWeekday(real), wrote: m[6], line: `「${m[0].trim()}」의 ${p.month}월 ${p.day}일은 ${koWeekday(real)}요일` });
     }
   }
   return found;
@@ -121,7 +121,7 @@ const AFTER_DAY = "은";
  * 무엇이 틀렸는지 알 수 없었다(2026-12-28 full1·full2 네 답). 이 말들은 고치지 않는다.
  */
 export const quotedWrongDays = (request, now = new Date(), zone = undefined) =>
-  [...wrongWeekdays(request, now, zone)].flatMap(([said, { real }]) => [`「${said}」`, `"${said}"`, `“${said}”`, `'${said}'`, `‘${said}’`, `${said}${AFTER_DAY} 실제로`, `${said}${AFTER_DAY} ${real}요일`]);
+  [...wrongWeekdays(request, now, zone)].flatMap(([said, { real, wrote }]) => [`「${said}」`, `"${said}"`, `“${said}”`, `'${said}'`, `‘${said}’`, `${said}${AFTER_DAY} 실제로`, `${said}${AFTER_DAY} ${real}요일`, `${said}${AFTER_DAY} ${wrote}요일`]);
 
 /**
  * 사용자가 해 없이 준 날짜를 초안이 다른 해로 적었으면 가까운 해로 고친다. 12월 회의 메모의 「졸업식 1/30」을

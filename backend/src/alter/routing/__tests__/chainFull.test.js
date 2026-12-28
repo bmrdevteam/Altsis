@@ -5,6 +5,7 @@ import { docSlipsNote, peopleSumNote, wrongPeopleSum } from "../rules/peopleSums
 import { polishAnswer } from "../../agent/outputCheck.js";
 import { statedLength } from "../../core/docLength.js";
 import { docCountLine } from "../../core/charCount.js";
+import { lessonTimingGap, periodMinutes } from "../../core/docContracts.js";
 import { charCountNote } from "../../core/answerCare.js";
 
 describe("표의 위·옆", () => {
@@ -70,5 +71,20 @@ describe("답의 글자 수와 요일", () => {
     const out = polishAnswer("「2027년 4월 7일(목)」은 실제로는 수요일입니다. 행사는 2027년 4월 7일(목)에 합니다.", { now, zone: "Asia/Seoul", request });
     expect(out).toContain("「2027년 4월 7일(목)」은 실제로는 수요일");
     expect(out).toContain("행사는 2027년 4월 7일(수)에");
+    expect(polishAnswer("2027년 4월 7일(목)은 목요일이 아니라 수요일입니다.", { now, zone: "Asia/Seoul", request })).toContain("4월 7일(목)은 목요일이 아니라");
+  });
+});
+
+describe("수업 한 차시의 길이", () => {
+  const schoolName = "햇살중학교";
+  test("단계마다 준 시간의 합이 학교급의 기본보다 먼저다", () => {
+    const request = "시조 형식 수업안 써 줘. 도입 5분·전개 30분·정리 15분.";
+    expect(periodMinutes({ request, schoolName })).toBe(50);
+    expect(lessonTimingGap("| 도입 | 5분 |\n| 전개 | 30분 |\n| 정리 | 15분 |", { request, schoolName })).toBeNull();
+  });
+  test("차시마다 따로 적었으면 판단하지 않고, 적은 시간이 있으면 그대로 따른다", () => {
+    expect(periodMinutes({ request: "1차시 도입 5분 전개 35분 정리 10분, 2차시 도입 5분 전개 25분 정리 20분", schoolName })).toBeNull();
+    expect(periodMinutes({ request: "40분 수업", schoolName })).toBe(40);
+    expect(periodMinutes({ request: "수업안 써 줘. 도입은 5분", schoolName })).toBe(45);
   });
 });
