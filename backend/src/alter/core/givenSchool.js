@@ -5,12 +5,12 @@
  */
 import { docKindOf } from "./docSkeletons.js";
 
-const KINDS = Object.freeze({ primary: "초등학교", middle: "중학교", high: "고등학교" });
+export const KINDS = Object.freeze({ primary: "초등학교", middle: "중학교", high: "고등학교" });
 const HEAD = "장";
 const DRAFT_CHARS = 200;
 const TITLE_CHARS = 90;
 
-const schoolsIn = (line) =>
+export const schoolsIn = (line) =>
   line.split(/[^\p{L}]+/u).flatMap((word) => {
     const signed = Object.values(KINDS).some((kind) => word.endsWith(`${kind}${HEAD}`));
     const name = signed ? word.slice(0, -HEAD.length) : word;
@@ -20,7 +20,7 @@ const schoolsIn = (line) =>
 const OUR = "우리";
 const OUR_HUMBLE = "저희";
 /** 「우리 솔숲고등학교 것으로」처럼 사용자가 제 학교라고 말한 이름. 여럿이면 마지막 것, 없으면 "". */
-const calledOurs = (text) => {
+export const calledOurs = (text) => {
   const words = text.split(/[^\p{L}]+/u);
   const names = words.flatMap((word, i) => {
     if (words[i - 1] !== OUR && words[i - 1] !== OUR_HUMBLE) return [];

@@ -9,6 +9,8 @@ import { dropCardTags } from "./pendingCard.js";
 import { matchDocAnswer } from "./docAnswerCheck.js";
 import { fixTableSums } from "./tableSumCheck.js";
 import { writtenIn } from "./turnLanguage.js";
+import { saidText } from "./historyText.js";
+import { senderLine } from "../core/docSender.js";
 import { notShorterLine } from "../core/editTruth.js";
 import { asksShorter, shortGoal } from "../routing/rules/intoDoc.js";
 import { worksOnGiven } from "../core/givenMaterial.js";
@@ -92,6 +94,13 @@ const knownFor = ({ input } = {}, result) => ({
   tells: !worksOnGiven(input) && writtenIn(result.text, "ko"),
 });
 
+/** 로그인한 학교·이름이 부탁한 학교의 문서에 들어갔거나, 밖으로 보내는 공문에 보내는 학교가 없으면 답 끝에 한 줄로 알린다(core/docSender.js). */
+const withSenderLine = ({ text, draft }, { input, ctx, schoolName }, prior) => {
+  const said = [saidText(input?.history), input?.message].join("\n");
+  const line = writtenIn(text, "ko") ? senderLine({ content: draft.content, prior, said, answer: text, schoolName, userName: ctx?.user?.userName }) : "";
+  return line ? `${text}\n\n${line}` : text;
+};
+
 /** 되묻고 끝난 턴에 먼저 만든 문서를 답이 말하지 않으면 앞에 알린다(2026-12-26 teacher tc-new-bundle: 문서 둘을 만들고 보드만 물음). */
 export const withMadeDocs = (text, { outcome, draft }) => {
   if (outcome?.state !== "asked" || draft?.kind !== "document") return text;
@@ -138,6 +147,7 @@ export const OUTCOME_STEP = {
       const about = { request: env.input?.message, prior: priorVersion(env) };
       result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, ...knownFor(env, result), generate: env.reviewGenerate });
       if (result.draft?.kind === "document") {
+        result.text = withSenderLine(result, env, about.prior);
         result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
         const same = asksShorter(about.request) ? notShorterLine({ prior: about.prior, content: result.draft.content, goal: shortGoal(about.request) }) : "";
         if (same) result.text = `${result.text}\n\n${same}`;
