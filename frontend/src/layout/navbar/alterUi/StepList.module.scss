@@ -1,0 +1,98 @@
+// 한 일의 목록: 왼쪽에 체크, 체크끼리 가는 선으로 잇는다.
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--accent-1);
+
+  &[hidden] {
+    display: none;
+  }
+
+  li {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    padding-bottom: 12px;
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+
+    // 다음 체크까지 잇는 선
+    &:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      top: 22px;
+      bottom: 0;
+      left: 7.5px;
+      width: 1px;
+      background: color-mix(in srgb, var(--accent-1) 28%, transparent);
+    }
+  }
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--accent-3);
+  color: var(--card-bg);
+}
+
+.failed {
+  background: color-mix(in srgb, #c92a2f 80%, var(--accent-1));
+}
+
+.busy {
+  border: 2px solid color-mix(in srgb, var(--accent-1) 18%, transparent);
+  border-top-color: var(--alter-brand-2);
+  background: none;
+  animation: stepSpin 0.8s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes stepSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name,
+.result {
+  display: block;
+}
+
+.name {
+  color: var(--accent-3);
+
+  .now & {
+    color: var(--accent-1);
+    font-weight: 600;
+  }
+}
+
+// 작업 중 카드 안
+.steps {
+  margin-top: 14px;
+
+  &[hidden] {
+    display: none;
+  }
+}

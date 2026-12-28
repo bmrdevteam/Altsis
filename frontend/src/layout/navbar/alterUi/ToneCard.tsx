@@ -39,7 +39,7 @@ export const ToneIcon = ({ tone, icon, progress, small }: Pick<Props, "tone" | "
         style={{ ["--part" as string]: `${progress === "busy" ? 25 : Math.round(progress * 100)}%` }}
       />
     )}
-    <AnswerIcon name={icon} size={small ? 16 : 20} />
+    <AnswerIcon name={icon} size={small ? 17 : 23} />
   </span>
 );
 

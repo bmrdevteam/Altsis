@@ -6,9 +6,11 @@ import style from "./AiUsageBar.module.scss";
 
 type Props = {
   usage: TMyAiUsage | null;
+  /** 쓴 양과 막대만(설명 글 없이) */
+  brief?: boolean;
 };
 
-const AiUsageBar = ({ usage }: Props) => {
+const AiUsageBar = ({ usage, brief }: Props) => {
   if (!usage) return null;
   const meter = getUsageMeter(usage);
   const remain = remainingPercent(meter);
@@ -29,10 +31,12 @@ const AiUsageBar = ({ usage }: Props) => {
     >
       <div className={style.usageBarMeta}>
         {/* 새 디자인에서만 보인다 (기존 스타일은 display: none) */}
-        {remain != null && (
+        {!brief && remain != null && (
           <span className={style.usageBarRemain}>{i18n.t("common:ui.ai.remain", { n: remain })}</span>
         )}
-        <span className={style.usageBarLabel}>{i18n.t("common:ui.ai.today")}</span>
+        {!brief && (
+          <span className={style.usageBarLabel}>{i18n.t("common:ui.ai.today")}</span>
+        )}
         <span className={style.usageBarValue}>
           {meter.limit != null
             ? `${formatAlt(meter.used)} / ${formatAlt(meter.limit)} Alt`
@@ -41,7 +45,7 @@ const AiUsageBar = ({ usage }: Props) => {
         {meter.exceeded && (
           <span className={style.usageBarHint}>{i18n.t("common:ui.ai.exceeded")}</span>
         )}
-        {meter.limit != null && (
+        {!brief && meter.limit != null && (
           <span className={style.usageBarReset}>{i18n.t("common:ui.ai.resets")}</span>
         )}
       </div>

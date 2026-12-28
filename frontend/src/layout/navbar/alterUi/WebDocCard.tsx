@@ -285,7 +285,7 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
     <div ref={cardRef} className={style.cardBox}>
       <ToneCard
         tone="web"
-        icon="web"
+        icon="globe"
         thumb={compact && runnable ? <WebDocPreview doc={doc} variant="thumb" /> : undefined}
         title={doc.title}
         sub={said || meta}
