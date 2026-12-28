@@ -22,6 +22,16 @@ export const scoreScaleNote = (message) => {
   return "만점이 다른 점수(예: 수행 40점, 지필 60점)는 평균을 그대로 견주지 않습니다. 어느 쪽이 높고 낮은지는 만점으로 나눈 득점률(%)로 말하고, 만점을 모르면 견주지 않습니다.";
 };
 
+const TO_SCORE = "점으로";
+const ITEM = "번";
+const ALLOTTED = "배점";
+/** 10점 문항을 「20점으로 올려 줘」라는 말에 100점 만점 시험이 105점이 되었다(2026-12-28 #2847 31묶음, 새 대화에서도 재현). */
+export const scoreCapNote = (message) => {
+  const text = String(message || "");
+  if (!text.includes(TO_SCORE) || !text.includes(ITEM) || text.includes(ALLOTTED)) return "";
+  return "문항의 점수는 그 문항의 배점(만점)을 넘을 수 없습니다. 앞 대화나 자료의 배점보다 큰 점수를 주라는 말이면 점수를 그대로 두고, 그 문항의 배점이 몇 점이라 올릴 수 없다고 먼저 말한 뒤 배점을 바꾸려는 것인지 물으세요. 넘는 점수로 합계를 내지 않습니다. 배점 안의 점수는 말한 대로 바꾸고 합계를 다시 냅니다. 사용자가 문항의 배점 자체를 고치는 말이면 이 안내는 쓰지 않습니다.";
+};
+
 const AT_LEAST = "이상";
 const MIN_BANDS = 3;
 /**

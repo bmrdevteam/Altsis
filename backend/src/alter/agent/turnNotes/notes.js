@@ -21,7 +21,7 @@ import { worksOnGiven } from "../../core/givenMaterial.js";
 import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { choiceRoundsNote } from "../../core/choiceRounds.js";
 import { yearShiftNote } from "../../core/yearShift.js";
-import { schoolYearNote, scoreBandsNote, scoreScaleNote } from "../../core/gradeFacts.js";
+import { schoolYearNote, scoreBandsNote, scoreCapNote, scoreScaleNote } from "../../core/gradeFacts.js";
 import { NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
 import { sentencesAsked } from "../../core/docLength.js";
 import { charCountNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
@@ -126,6 +126,7 @@ export const TURN_NOTES = [
   { id: "shared-times", when: "여러 사람의 되는 때·안 되는 때를 줄마다 적음", applies: (t) => hasTool(t, "run_code"), text: (t) => sharedTimesNote(t.message) },
   { id: "school-year", when: "1~2월에 하는 일을 말함", text: (t) => schoolYearNote(t.message, t.now, t.timeZone) },
   { id: "score-scale", when: "수행·지필처럼 만점이 다른 점수를 함께 다룸", text: (t) => scoreScaleNote(t.message) },
+  { id: "score-cap", when: "문항의 점수를 몇 점으로 바꾸라고 함", text: (t) => scoreCapNote(t.message) },
   { id: "score-bands", when: "점수를 등급으로 나누는 기준을 셋 넘게 적음", text: (t) => scoreBandsNote(t.message) },
   { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message, Boolean(t.priorDoc)) },
   { id: "rubric", when: "채점 기준을 쓰거나 고치라고 함(#2981)", text: (t) => rubricNote(t.message) },

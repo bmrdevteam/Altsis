@@ -128,7 +128,19 @@ const inputTexts = (items) =>
  * 카드 글과 따옴표 이름을 맞출 때 쓰는 열쇠: 빈칸과 칸 나눔 표시(| / · , : ;)를 뺀다. 카드는 교과목을 「교과 / 과목」,
  * 표 줄을 「| 4교시 | 과학 |」로 적어 「[피클 시험] 68R 교과」·「4교시 과학」이 카드에 없다고 했다(#1907 68R).
  */
-const cardKey = (value) => squash(value).replace(/[|/·,:;\\]+/g, "");
+const cardKey = (value) => squash(value).replace(/[|/·,:;\\"'“”‘’「」]+/g, "");
+const DIGIT = /\d/;
+const TELLING_WORDS = 3;
+/**
+ * 날짜 꼴만 다르게 카드에 든 문장인가. 「4월 12일 재면담 후 결과를 보호자께 안내한다」가 「2027. 4. 12.(월) 재면담 후 …」로 들어 있는데
+ * 카드에 없다고 알렸다(2026-12-28 #2847 28묶음). 수가 든 낱말을 뺀 나머지가 이어져 있고 수도 모두 카드에 있을 때만 든 것으로 본다.
+ */
+const datedOnCard = (name, card) => {
+  const words = name.split(/\s+/);
+  const plain = words.filter((word) => !DIGIT.test(word));
+  if (plain.length === words.length || plain.length < TELLING_WORDS) return false;
+  return card.includes(cardKey(plain.join(""))) && (name.match(/\d+/g) || []).every((number) => card.includes(number));
+};
 
 export const uncoveredNames = (ctx) => {
   const items = ctx?.writeTurn?.items || [];
@@ -137,7 +149,7 @@ export const uncoveredNames = (ctx) => {
   const seen = new Set();
   return quotedNames(ownWords(ctx)).filter((name) => {
     const key = cardKey(name);
-    if (!key || seen.has(key) || card.includes(key)) return false;
+    if (!key || seen.has(key) || card.includes(key) || datedOnCard(name, card)) return false;
     seen.add(key);
     return true;
   });
