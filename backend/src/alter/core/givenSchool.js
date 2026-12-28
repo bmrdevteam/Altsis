@@ -17,12 +17,13 @@ const schoolsIn = (line) =>
     return Object.values(KINDS).some((kind) => name.endsWith(kind) && name.length > kind.length + 1) ? [{ name, signed }] : [];
   });
 
-const OURS = Object.freeze(["우리", "저희"]);
+const OUR = "우리";
+const OUR_HUMBLE = "저희";
 /** 「우리 솔숲고등학교 것으로」처럼 사용자가 제 학교라고 말한 이름. 여럿이면 마지막 것, 없으면 "". */
 const calledOurs = (text) => {
   const words = text.split(/[^\p{L}]+/u);
   const names = words.flatMap((word, i) => {
-    if (!OURS.includes(words[i - 1])) return [];
+    if (words[i - 1] !== OUR && words[i - 1] !== OUR_HUMBLE) return [];
     const kind = Object.values(KINDS).find((one) => word.indexOf(one) >= 2);
     return kind ? [word.slice(0, word.indexOf(kind) + kind.length)] : [];
   });
