@@ -18,7 +18,7 @@ const readFolded = () => {
   }
 };
 
-export type MenuColumnItem = { key: string; label: string; icon: string; tone?: Tone; count?: number };
+export type MenuColumnItem = { key: string; label: string; icon: string; tone: Tone; count?: number };
 
 type Props = {
   /** 메뉴의 이름(화면 읽기) */
