@@ -286,7 +286,9 @@ const getMyDay = defineTool({
       const facts = examLine && !inRange.some(isExamEvent) && (!String(message).trim() || asksDaySummary(message) || EXAM_RE.test(message)) /* 말 없는 정리·정리·시험을 물을 때만 */ ? [stated("다가오는 일", examLine)] : [];
       // 먼저 할 한 가지는 정리·조언 모두 dayPlan(늦어도 언제까지 차례)이 고르고, 조언을 물으면 답 꼴도 그 2~3개 차례다.
       const plan = !prepStep ? dayPlan({ nowStamp: wallStamp(now, false, ctx), today, from, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today, from) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
-      const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
+      // 다른 날을 물었는데 그날 일정을 「오늘 일정」이라 적었다(db43 db2-reminder, db44 db2-deadline).
+      const otherDay = days === 1 && from !== today ? `물은 날은 ${dayLabel(from)}이고 오늘은 ${dayLabel(today)}입니다. 물은 날을 「오늘」이라고 적지 마세요. ` : "";
+      const lead = `${otherDay}${weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts })}`;
       if (asksDayAdvice(message) && plan?.steps.length) return keepAdvice(ctx.turnFacts, plan, adviceAnswer({ lead, head, plan, freeTime, busiest: busiest?.line, passed, notRead, mustSay: withMustSay(plan.ahead && EXAM_RE.test(message) ? [stated("다가오는 시험", plan.ahead)] : []) })); // 조언은 시험을 물었을 때만 시험이 꼭 말할 사실(r5: 「뭐부터」에 시험 주간을 끼워 넣는 되돌림)
       const brief = keepBrief(ctx.turnFacts, dayBrief({ schedule, days, checklist, reminders, inbox, ahead: aheadLines, classPrep: prep.lines, prepFirst: Boolean(prepStep), nextSchoolDay, busiest: busiest?.line }), plan, links.length ? null : ahead.map((item) => item.title).filter((title) => !inRange.some((item) => item.title === title)));
       const notReadNote = notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "";
