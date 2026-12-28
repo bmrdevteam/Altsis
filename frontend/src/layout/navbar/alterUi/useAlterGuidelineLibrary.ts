@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TAlterSkillId } from "contexts/alterContext";
 import { TGuidelineItem } from "./types";
 
@@ -15,6 +15,18 @@ const GUIDELINE_PICKER_SKILLS: TAlterSkillId[] = [
   "activity-draft",
   "form-draft",
 ];
+
+/** 스킬마다 고른 것을 두는 칸 */
+const KEY_OF: Partial<Record<TAlterSkillId, keyof GuidelineMap>> = {
+  "syllabus-draft": "syllabus",
+  "evaluation-draft": "evaluation",
+  "archive-draft": "archive",
+  "document-draft": "document",
+  "document-review": "documentReview",
+  "form-response-draft": "formResponse",
+  "activity-draft": "activity",
+  "form-draft": "form",
+};
 
 type GuidelineMap = Record<
   | "syllabus"
@@ -75,11 +87,14 @@ const mapItems = (raw: unknown): TGuidelineItem[] => {
     .filter((it) => it._id);
 };
 
-const pickIds = (
+/** chosen: 이 학기에서 사람이 고른 것이면 다 끈 것(빈 목록)도 그대로 둔다. */
+export const pickIds = (
   prev: string[],
   allowedItems: TGuidelineItem[],
-  defaultIds: string[]
+  defaultIds: string[],
+  chosen = false
 ) => {
+  if (chosen && prev.length === 0) return prev;
   if (prev.length > 0) {
     const allowed = new Set(allowedItems.map((it) => it._id));
     const kept = prev.filter((id) => allowed.has(id));
@@ -112,7 +127,10 @@ const useAlterGuidelineLibrary = ({
     null
   );
 
+  /** 사람이 골라 둔 칸과 그때의 학기 */
+  const chosenIn = useRef<Partial<Record<keyof SelectedMap, string>>>({});
   const setSelectedKey = (key: keyof SelectedMap, next: string[]) => {
+    chosenIn.current[key] = seasonId;
     setSelected((prev) => ({ ...prev, [key]: next }));
   };
 
@@ -145,7 +163,7 @@ const useAlterGuidelineLibrary = ({
           setItems((prev) => ({ ...prev, [key]: filtered }));
           setSelected((prev) => ({
             ...prev,
-            [key]: pickIds(prev[key], filtered, defaults),
+            [key]: pickIds(prev[key], filtered, defaults, chosenIn.current[key] === seasonId),
           }));
         };
 
@@ -171,7 +189,8 @@ const useAlterGuidelineLibrary = ({
             documentReviewLearning: pickIds(
               prev.documentReviewLearning,
               learning,
-              learningDefaults
+              learningDefaults,
+              chosenIn.current.documentReviewLearning === seasonId
             ),
           }));
         }
@@ -206,7 +225,14 @@ const useAlterGuidelineLibrary = ({
     };
   }, [isOpen, seasonId, selectedSkill]);
 
+  /** 있는 지침을 사람이 모두 껐는가. 서버는 빈 목록을 「고르지 않음」으로 보고 학교 기본 지침을 쓴다. */
+  const guidelinesOff = (skill: TAlterSkillId) => {
+    const key = KEY_OF[skill];
+    return !!key && chosenIn.current[key] === seasonId && items[key].length > 0 && selected[key].length === 0;
+  };
+
   return {
+    guidelinesOff,
     skillSettingsLoading,
     expandedGuidelineId,
     setExpandedGuidelineId,

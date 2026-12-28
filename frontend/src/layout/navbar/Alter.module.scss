@@ -473,6 +473,10 @@
 }
 
 .error {
+  // 긴 대화를 내려 보고 있어도 보이게 위에 붙여 둔다
+  position: sticky;
+  top: 0;
+  z-index: 2;
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--status-error-bg);
