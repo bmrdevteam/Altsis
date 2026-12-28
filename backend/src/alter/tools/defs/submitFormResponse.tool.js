@@ -22,7 +22,7 @@ import { FORMAL_FIX, formalAnswerNote, sameCardNote, formalFacts, formalSheet, r
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
 import { withFollowUp } from "../lib/publishAsk.js";
 import { settlePeople } from "../lib/formalSaid.js";
-import { saidDatesFirst } from "../lib/saidDates.js";
+import { draftDayLine, saidDatesFirst, withDraftDay } from "../lib/saidDates.js";
 import { closedReason, isWeekdayForm, lastApprovalLine, needsScreen, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
 import { shownWork, workedOut } from "../../../services/docForm/sums.js";
 import { numbersIn, unsaidNumbers } from "../lib/templateDoc.js";
@@ -102,7 +102,7 @@ const proposeFormal = async (ctx, given, hit, lead) => {
     last: await lastApprovalLine(ctx, hit.form),
     before: shownInput(ctx),
   });
-  const { data } = settled;
+  const data = { ...settled.data, document: withDraftDay(settled.data.document, draftDayLine(ctx.userMessage ?? ctx.message, ctx.heard)) };
   if (!data.document?.length && !data.answers?.length) {
     const guide = await formalSheet(ctx, hit, facts);
     return { read: true, summary: `${lead}: 양식의 자리입니다. 값을 넣어 submit_form_response를 다시 부르면 코드가 양식에 채워 확인 카드로 냅니다.\n${guide}`, links: [screenLink(hit)] };

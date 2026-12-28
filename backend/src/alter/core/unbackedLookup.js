@@ -212,6 +212,11 @@ const OFFER = "드릴수있"; // 「알려 주시면 변경 카드를 만들어 
 /** 「활동 이름을 알려 주시면 확인 카드로 저장해 드리겠습니다」처럼 조건 뒤에 나온 카드도 앞으로의 일이다(2026-12-27 tc-grade-essays: 채점을 마친 답이 되돌려짐). */
 const IF_YOU = "시면";
 const offersCard = (flat) => flat.includes(OFFER) || (flat.includes(IF_YOU) && flat.indexOf(IF_YOU) < flat.indexOf(CARD));
+/**
+ * 써 달라는 말에 「출장 신청 기안을 작성했습니다」라고만 하고 글도 카드도 없는 짧은 답(2026-12-29 ch-04d·06d·06b). 답에 글을 써냈으면 길다.
+ */
+const WROTE = "작성했습니다";
+const claimsWritten = (flat, text, asksNew) => asksNew && flat.includes(WROTE) && String(text).trim().length < WRITTEN_OUT && !TABLE_RE.test(String(text));
 export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = null, asksNew = false }) => {
   // 앞서 만든 문서가 대화에 있고 답이 무엇을 했다고 말하지 않으면, 그 카드의 버튼을 안내하는 말이다. 되돌리면 맞는 답을 두 번 쓴다
   // (2026-12-26 context-thanks·context-pdf-question: 「고마워!」에 5.5 Alt).
@@ -228,6 +233,7 @@ export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = 
       if (at >= 0 && /\d/.test(flat.slice(at + CARD.length, at + CARD.length + 8))) return false;
       // 첫 말이면 「앞서 만든 카드」가 있을 수 없다(2026-12-26 tc-draft-lecturer: 만들지 않은 기안을 「앞서 만든 기안 카드에서」라 안내).
       if (firstTurn && flat.includes(CARD) && flat.includes("앞서만든")) return true;
+      if (claimsWritten(flat, text, asksNew)) return true;
       return flat.includes(CARD) && !offersCard(flat) && !EARLIER_WORDS.some((word) => word !== CARD && flat.includes(word));
     })
     .slice(0, 2);
@@ -240,7 +246,7 @@ export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = 
     {
       claims,
       tool: names.length ? `카드를 만드는 도구(이번 턴에 쓸 수 있는 것: ${names.join(", ")})` : "카드를 만드는 도구",
-      why: `이번 턴에는 카드를 하나도 만들지 않았는데 답의 다음 문장은 카드가 있는 것처럼 말합니다: ${quoted}. 만들거나 고치겠다고 한 것이면 그 도구를 불러 카드를 만들고, ${firstTurn ? "이 대화에는 앞서 만든 카드가 없으니 있다고 하지 마세요" : earlier}. 만들 수 없으면 만들지 못했다고 그대로 답하세요`,
+      why: `이번 턴에는 카드를 하나도 만들지 않았는데 답의 다음 문장은 카드나 쓴 글이 있는 것처럼 말합니다: ${quoted}. 만들거나 고치겠다고 한 것이면 그 도구를 불러 카드를 만들고, ${firstTurn ? "이 대화에는 앞서 만든 카드가 없으니 있다고 하지 마세요" : earlier}. 만들 수 없으면 만들지 못했다고 그대로 답하세요`,
     },
   ];
 };
