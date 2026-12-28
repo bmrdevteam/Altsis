@@ -86,9 +86,25 @@ const fixAbout = (text) => {
   }).join("\n");
 };
 
+const ABOUT_WORD = "약 ";
+const SHORT_BY = 0.92;
+/**
+ * 답 첫머리에 「(공백 포함 약 400자)」라고 하고 그 아래 글이 다 합쳐도 그보다 적으면(실제 225자) 센 수로 바꾼다(2026-12-28 chain1 ch-25a).
+ * 아래 글에는 덧붙인 말이 섞일 수 있어, 모두 더해도 모자랄 때만 고친다.
+ */
+const fixLead = (text) => {
+  const stated = statedAfter(text, WITH_SPACE);
+  if (stated.length !== 1 || !text.slice(0, stated[0].at).endsWith(ABOUT_WORD)) return text;
+  const lineEnd = text.indexOf("\n", stated[0].at);
+  const total = lineEnd < 0 ? 0 : blocksIn(text.slice(lineEnd)).reduce((sum, block) => sum + countsOf(block, true).right, 0);
+  if (total < 30 || total >= Number(stated[0].said.replace(/,/g, "")) * SHORT_BY) return text;
+  return `${text.slice(0, stated[0].at)}${Math.round(total / 10) * 10}${text.slice(stated[0].at + stated[0].said.length)}`;
+};
+
 /** @param {string} text 고칠 글 @param {string[]} sources 센 글이 들었을 수 있는 글들(기본은 그 글) @returns {string} */
 export const fixCharCounts = (text, sources = [text]) => {
   let out = fixAbout(String(text || ""));
+  if (sources.filter((one) => String(one || "").trim()).length < 2) out = fixLead(out);
   if (!out.includes(WITH_SPACE) && !out.includes(NO_SPACE)) return out;
   const blocks = sources.flatMap(blocksIn);
   const list = onlyList(out);

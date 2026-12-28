@@ -10,7 +10,7 @@ import { matchDocAnswer } from "./docAnswerCheck.js";
 import { fixTableSums } from "./tableSumCheck.js";
 import { writtenIn } from "./turnLanguage.js";
 import { notShorterLine } from "../core/editTruth.js";
-import { asksShorter } from "../routing/rules/intoDoc.js";
+import { asksShorter, shortGoal } from "../routing/rules/intoDoc.js";
 import { worksOnGiven } from "../core/givenMaterial.js";
 import { fixCharCounts } from "../core/charCount.js";
 import { statedLength } from "../core/docLength.js";
@@ -139,7 +139,7 @@ export const OUTCOME_STEP = {
       result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, ...knownFor(env, result), generate: env.reviewGenerate });
       if (result.draft?.kind === "document") {
         result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
-        const same = asksShorter(about.request) ? notShorterLine({ prior: about.prior, content: result.draft.content }) : "";
+        const same = asksShorter(about.request) ? notShorterLine({ prior: about.prior, content: result.draft.content, goal: shortGoal(about.request) }) : "";
         if (same) result.text = `${result.text}\n\n${same}`;
       }
     }
