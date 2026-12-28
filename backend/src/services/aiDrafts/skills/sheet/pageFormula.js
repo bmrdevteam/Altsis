@@ -61,12 +61,34 @@ export const placeFormula = (formula, { tables, own, row, cellRow, column }) => 
   return problem ? { problem } : { formula: written, upTo: [...upTo] };
 };
 
+const CELL = /(?<![\p{L}\p{N}_$!'.])[A-Z]{1,3}(\d+)(?::[A-Z]{1,3}(\d+))?(?![\p{L}\p{N}_(])/gu;
+/** 수만 셈하는 함수. 글을 세는 COUNTIF 따위는 빈 줄에서도 뜻이 달라 두지 않는다. */
+const ON_NUMBERS = new Set(["SUM", "PRODUCT", "MAX", "MIN", "ROUND", "ROUNDUP", "ROUNDDOWN", "INT", "ABS"]);
+
+/** 그 줄의 수만 셈하는 수식이 보는 칸들. 다른 줄을 보거나 글을 다루면 빈 배열 */
+const ownNumbers = (formula, row) => {
+  if (row === undefined || /["&$!<>]/.test(formula)) return [];
+  if ([...formula.matchAll(/([\p{L}_][\p{L}\p{N}_.]*)\s*\(/gu)].some(([, name]) => !ON_NUMBERS.has(name.toUpperCase()))) return [];
+  const cells = [...formula.matchAll(CELL)];
+  return cells.every(([, top, bottom]) => Number(top) === row + 1 && Number(bottom ?? top) === row + 1) ? [...new Set(cells.map(([cell]) => cell))] : [];
+};
+
 /**
  * 아직 적지 않은 줄이 있는 표에서 오류 글 대신 빈 칸을 보인다. 나눗셈도 빈 줄에서는 늘 #DIV/0!이다.
- * 이 줄까지 모으는 셈(잔액)은 이 줄에 적은 것이 없으면 비워 둔다. 두지 않으면 빈 줄마다 같은 수가 되풀이된다.
+ * 이 줄까지 모으는 셈(잔액)은 이 줄에 적은 수가 없으면 비워 둔다. 두지 않으면 빈 줄마다 같은 수가 되풀이된다.
+ * 줄 합계도 비워 둔다. 빈 줄의 0이 평균과 순위에 섞여 네 명의 합계 평균 292.5가 83.57로 나왔다(2026-12-28 시험판 ch-24b).
+ * @param {number} [row] 표의 줄. 요약 칸과 합계 줄에는 없다
  */
-export const calmFormula = (formula, upTo = []) => {
-  if (upTo.length && !/^=IF\(/i.test(formula)) return `=IF(COUNTA(${upTo.join(",")})=0,"",${formula.slice(1)})`;
+export const calmFormula = (formula, upTo = [], row) => {
+  const guarded = /^=IF(?:ERROR)?\(/i.test(formula);
+  if (upTo.length && !/^=IF\(/i.test(formula)) return `=IF(COUNT(${upTo.join(",")})=0,"",${formula.slice(1)})`;
+  // 칸으로 나누는 셈은 빈 줄에서 늘 오류라 아래의 IFERROR로 넉넉하다
+  const cells = guarded || /\/\s*[A-Z]/.test(formula) ? [] : ownNumbers(formula, row);
+  if (cells.length) {
+    const body = formula.slice(1);
+    // 셈하는 칸 가운데 비워 둔 수식 칸("")이 있으면 #VALUE!가 된다
+    return `=IF(COUNT(${cells.join(",")})=0,"",${/[-+*/]/.test(body) ? `IFERROR(${body},"")` : body})`;
+  }
   const calm = quietOnBlank(formula);
   const divides = formula.replace(/"(?:[^"]|"")*"/g, "").includes("/");
   return calm === formula && divides && !/IFERROR/i.test(formula) ? `=IFERROR(${formula.slice(1)},"")` : calm;

@@ -68,3 +68,27 @@ describe("시트 요약 칸의 값", () => {
     expect(sameEveryRow(pagesIn(right))).toEqual([]);
   });
 });
+
+describe("빈 줄과 겹친 셈", () => {
+  const where = { place: "here", names: [] };
+  const score = (formula, rows, blank) => readSheetPages({ title: "기록", pages: [{ name: "기록", title: "기록", blank, figures: [{ label: "합계 평균", value: "=AVERAGE([합계])" }], columns: [{ label: "이름" }, { label: "1주", kind: "number" }, { label: "2주", kind: "number" }, { label: "합계", kind: "number", formula }], rows }] }, where).ops.find(({ page }) => page).page;
+
+  test("아직 적지 않은 줄의 합계는 비워 두어 평균에 섞이지 않는다", () => {
+    const page = score("=SUM([@1주]:[@2주])", [["가", 10, 20, ""], ["나", 30, 40, ""]], 5);
+    expect(page.rows[0][3]).toBe('=IF(COUNT(C9:D9)=0,"",SUM(C9:D9))');
+    expect(figureValues([page])).toEqual(["합계 평균 50"]);
+    expect(score("=[@1주]+[@2주]", [["가", 10, 20, ""]], 5).rows[0][3]).toBe('=IF(COUNT(C9,D9)=0,"",IFERROR(C9+D9,""))');
+  });
+
+  test("다 찬 표와 글을 세는 수식은 그대로 둔다", () => {
+    expect(score("=SUM([@1주]:[@2주])", [["가", 10, 20, ""]], 0).rows[0][3]).toBe("=SUM(C9:D9)");
+    expect(score('=COUNTIF([@1주]:[@2주],"결석")', [["가", "결석", "", ""]], 5).rows[0][3]).toBe('=COUNTIF(C9:D9,"결석")');
+  });
+
+  const book = (out, rows) => readSheetPages({ title: "장부", pages: [{ name: "장부", title: "장부", figures: [{ label: "남은 돈", kind: "money", value: "=SUM([수입])-SUM([지출])" }], columns: [{ label: "항목" }, { label: "수량", kind: "number" }, { label: "단가", kind: "money" }, { label: "수입", kind: "money", formula: "=[@수량]*[@단가]" }, { label: "지출", kind: "money", ...out }], rows }] }, where).problems.join(" ");
+
+  test("수입과 지출이 같은 값을 셈하면 걸리고, 한쪽만 적었으면 두지 않는다", () => {
+    expect(book({ formula: "=[@수량]*[@단가]" }, [["이월금", 1, 79000, "", ""]])).toContain("「수입」과 「지출」 열이 같은 줄에서 같은 값을");
+    expect(book({}, [["이월금", 1, 79000, "", null], ["간식", null, null, "", 31200]])).not.toContain("두 번");
+  });
+});

@@ -3,7 +3,7 @@
  * 간식비 줄에 인원과 단가만 있고 금액이 빈 것도 지나쳤다(2026-12-28 시험판 ch-24d).
  * 모르는 함수나 다른 시트를 보는 수식은 셈하지 않는다(틀린 값을 말하는 것보다 낫다).
  */
-import { readRange } from "./address.js";
+import { columnName, readRange } from "./address.js";
 import { placeOf } from "./pageFormula.js";
 
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|"((?:[^"]|"")*)"|(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)(?![\p{L}\p{N}_(!])|([A-Za-z]+)(?=\()|(<=|>=|<>|[-+*/&=<>(),%]))/uy;
@@ -232,3 +232,20 @@ export const sameEveryRow = (pages) =>
         : [];
     })
   );
+
+/** 서로 빼는 두 열(수입과 지출)이 같은 줄에서 같은 값을 셈한 것(2026-12-28 시험판 ch-24d: 이월금이 지출에도 들어가 남은 돈이 -32,000원). */
+export const countedTwice = (pages) =>
+  pages.flatMap((page) => {
+    const { read } = readerOf(page);
+    const { left } = placeOf({ figures: Boolean(page.figures?.length), rowCount: page.rows.length });
+    const subtracts = [...(page.figures ?? []).map(({ value }) => value), ...(page.rows[0] ?? [])].filter((value) => isFormula(value) && value.includes("-"));
+    const uses = (formula, at) => new RegExp(`(?<![A-Z])${columnName(left + at)}\\$?\\d`).test(formula);
+    const money = page.columns.flatMap(({ kind }, at) => (kind === "money" ? [at] : []));
+    const pairs = money.flatMap((a, i) => money.slice(i + 1).map((b) => [a, b])).filter(([a, b]) => subtracts.some((formula) => uses(formula, a) && uses(formula, b)));
+    const twice = ([a, b]) => page.rows.some((row) => {
+      if (!isFormula(row[a]) || !isFormula(row[b])) return false;
+      const value = read(row[a]);
+      return typeof value === "number" && value !== 0 && value === read(row[b]);
+    });
+    return pairs.filter(twice).map(([a, b]) => `「${page.name}」 「${page.columns[a].label}」과 「${page.columns[b].label}」 열이 같은 줄에서 같은 값을 셈해 두 번 들어갔습니다. 열 전체의 formula로 두지 말고, 줄마다 한쪽에만 금액이나 수식을 적으세요.`);
+  });
