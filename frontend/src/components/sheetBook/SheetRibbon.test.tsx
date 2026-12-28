@@ -17,16 +17,22 @@ const START: TSheetState = {
   gridlines: true,
   frozen: false,
   filtered: false,
+  linked: false,
+  noted: false,
+  validated: false,
+  print: {},
   zoom: 100,
   canUndo: false,
   canRedo: false,
 };
 
+const asks = { onLink: jest.fn(), onPicture: jest.fn() };
+
 /** 엔진 대신 부른 일만 적어 두는 도구 */
 const fakeTools = () => {
   let state = START;
   const listeners = new Set<() => void>();
-  const names = ["undo", "bold", "font", "pattern", "moreDecimals", "border", "sort", "filter", "addCondition", "clearConditions", "insertRow", "addFunction", "freeze", "zoom"] as const;
+  const names = ["undo", "bold", "font", "pattern", "moreDecimals", "border", "sort", "filter", "addCondition", "clearConditions", "insertRow", "addFunction", "freeze", "zoom", "note", "validation", "setValidation", "setPrint"] as const;
   const calls = Object.fromEntries(names.map((name) => [name, jest.fn(() => (name === "sort" ? true : undefined))])) as Record<(typeof names)[number], jest.Mock>;
   const tools = {
     ...calls,
@@ -49,7 +55,7 @@ const choose = (name: string, value: string) => fireEvent.change(screen.getByRol
 
 test("고른 칸의 모양을 따라 단추가 켜지고, 되돌릴 것이 있을 때만 되돌리기를 쓴다", () => {
   const { tools, calls, become } = fakeTools();
-  render(<SheetRibbon tools={tools} />);
+  render(<SheetRibbon tools={tools} {...asks} />);
   expect(button("굵게")).toHaveAttribute("aria-pressed", "false");
   expect(button("실행 취소")).toBeDisabled();
   become({ bold: true, size: 13, canUndo: true });
@@ -62,7 +68,7 @@ test("고른 칸의 모양을 따라 단추가 켜지고, 되돌릴 것이 있�
 
 test("표시 형식과 테두리를 목록에서 고른다", () => {
   const { tools, calls } = fakeTools();
-  render(<SheetRibbon tools={tools} />);
+  render(<SheetRibbon tools={tools} {...asks} />);
   choose("표시 형식", "percent");
   choose("표시 형식", "more");
   choose("테두리", "outside");
@@ -74,7 +80,7 @@ test("표시 형식과 테두리를 목록에서 고른다", () => {
 test("삽입·수식·데이터·보기의 도구가 엔진에 닿는다", () => {
   const { tools, calls } = fakeTools();
   const alert = jest.spyOn(window, "alert").mockImplementation(() => undefined);
-  render(<SheetRibbon tools={tools} />);
+  render(<SheetRibbon tools={tools} {...asks} />);
   open("삽입");
   fireEvent.click(button("아래에 행 추가"));
   expect(calls.insertRow).toHaveBeenCalledWith(true);
@@ -99,7 +105,7 @@ test("삽입·수식·데이터·보기의 도구가 엔진에 닿는다", () =>
 
 test("조건부 색은 값을 적어야 칠할 수 있고, 칠하면 판이 닫힌다", () => {
   const { tools, calls } = fakeTools();
-  render(<SheetRibbon tools={tools} />);
+  render(<SheetRibbon tools={tools} {...asks} />);
   open("데이터");
   fireEvent.click(button("조건부 색"));
   expect(button("칠하기")).toBeDisabled();
@@ -118,4 +124,21 @@ test("조건부 색은 값을 적어야 칠할 수 있고, 칠하면 판이 닫�
 test("시트가 열리기 전에는 홈과 파일 자리만 있다", () => {
   render(<SheetRibbon tools={null} />);
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["홈"]);
+});
+
+test("사진·링크·메모와 입력 제한을 시키고, 고른 칸에 있으면 켜져 보인다", () => {
+  const { tools, calls, become } = fakeTools();
+  calls.validation.mockReturnValue(null);
+  render(<SheetRibbon tools={tools} {...asks} />);
+  open("삽입");
+  become({ linked: true });
+  expect(button("링크")).toHaveAttribute("aria-pressed", "true");
+  for (const name of ["링크", "사진", "메모"]) fireEvent.click(button(name));
+  expect([asks.onLink, asks.onPicture, calls.note].map((call) => call.mock.calls.length)).toEqual([1, 1, 1]);
+  open("데이터");
+  fireEvent.click(button("입력 제한"));
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "가\n나" } });
+  fireEvent.click(button("적용"));
+  expect(calls.setValidation).toHaveBeenCalledWith({ type: "list", formula1: "가,나" });
+  expect(screen.queryByRole("textbox")).toBeNull();
 });

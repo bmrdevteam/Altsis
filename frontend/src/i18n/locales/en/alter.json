@@ -777,7 +777,7 @@
     "viewCode": "View code",
     "copyCode": "Copy code",
     "getHtmlFile": "Download as HTML file",
-    "driveSaved": "Saved to My materials: {{name}}",
+    "driveSaved": "Saved to My drive: {{name}}",
     "copyLink": "Copy school link",
     "discard": "Discard this document",
     "tooBig": "Too large · code only",
@@ -2607,11 +2607,11 @@
     "templates": "Templates: {{n}}",
     "templatesNone": "No matching template",
     "templateOne": "Read the template “{{title}}”",
-    "materialsFound": "Materials matching “{{q}}”: {{n}}",
+    "materialsFound": "Drive files matching “{{q}}”: {{n}}",
     "materialsFolder": "{{place}}: {{n}}",
-    "material": "Material “{{name}}”",
-    "materialCut": "Material “{{name}}” (first part only)",
-    "materialsNear": "Materials close to “{{q}}”: {{n}}"
+    "material": "Drive file “{{name}}”",
+    "materialCut": "Drive file “{{name}}” (first part only)",
+    "materialsNear": "Drive files close to “{{q}}”: {{n}}"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",

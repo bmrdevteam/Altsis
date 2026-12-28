@@ -42,10 +42,10 @@ afterEach(() => {
   window.history.pushState({}, "", "/");
 });
 
-it("자료를 고르면 지금 보드의 자료에서 그림만 고르게 하고, 고른 그림을 넘긴다", async () => {
+it("드라이브를 고르면 지금 보드의 드라이브에서 그림만 고르게 하고, 고른 그림을 넘긴다", async () => {
   render(<Tool />);
   await click("사진");
-  await click(/자료에서/);
+  await click(/드라이브에서/);
   await screen.findByText("자료 고르는 창");
   expect(mockWish.boardId).toBe("0123456789abcdef01234567");
   expect(["산.jpg", "예산.xlsx"].map(mockWish.accepts)).toEqual([true, false]);
@@ -63,7 +63,7 @@ it("이 기기를 고르면 파일 창을 열고, 물어보는 창은 닫는다"
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("자료 드라이브를 켜지 않은 학원은 묻지 않고 바로 파일 창을 연다", async () => {
+it("드라이브를 켜지 않은 학원은 묻지 않고 바로 파일 창을 연다", async () => {
   mockEnabled = false;
   render(<Tool />);
   await click("사진");

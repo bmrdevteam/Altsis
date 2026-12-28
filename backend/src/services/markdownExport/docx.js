@@ -5,6 +5,7 @@
  */
 import { buildZip } from "./zip.js";
 import { runsText } from "./blocks.js";
+import { footnoteParts, pageParts, tocXml } from "./docxPage.js";
 
 // XML 1.0에 넣을 수 없는 제어 문자는 뺀다(모델 답에 가끔 섞인다).
 const INVALID_XML = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
@@ -21,10 +22,12 @@ const MONO = "Consolas";
 
 // 링크는 문서 안 관계(rId)로 진짜 하이퍼링크를 만든다. 내보내기 한 번마다 새 목록을 쓴다.
 let linkRels = [];
+let footnotes = [];
 
-// rPr 안의 차례는 WordprocessingML이 정한 차례다(rFonts, b, i, strike, color, u, shd).
+// rPr 안의 차례는 WordprocessingML이 정한 차례다(rFonts, b, i, strike, color, u, shd, vertAlign).
 const runXml = (run, base = {}) => {
   if (run.break) return "<w:r><w:br/></w:r>";
+  if (run.footnote) return `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="${footnotes.push(run.footnote)}"/></w:r>`;
   const style = { ...base, ...run };
   const props = [];
   if (style.code) props.push(`<w:rFonts w:ascii="${MONO}" w:hAnsi="${MONO}" w:eastAsia="${FONT}"/>`);
@@ -36,6 +39,7 @@ const runXml = (run, base = {}) => {
   if (style.link || style.underline) props.push('<w:u w:val="single"/>');
   if (style.highlight) props.push(`<w:shd w:val="clear" w:color="auto" w:fill="${style.highlight}"/>`);
   else if (style.code) props.push('<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>');
+  if (style.script) props.push(`<w:vertAlign w:val="${style.script}script"/>`);
   const rPr = props.length ? `<w:rPr>${props.join("")}</w:rPr>` : "";
   const r = `<w:r>${rPr}<w:t xml:space="preserve">${xmlText(run.text)}</w:t></w:r>`;
   if (!style.link) return r;
@@ -163,8 +167,8 @@ ${[1, 2, 3, 4, 5, 6]
 <w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="${MONO}" w:hAnsi="${MONO}" w:eastAsia="${FONT}"/><w:sz w:val="19"/></w:rPr></w:style>
 </w:styles>`;
 
-const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+const contentTypes = (extra) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>${extra}</Types>`;
 
 const ROOT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
@@ -172,22 +176,24 @@ const ROOT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 const coreXml = (title) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xmlText(title)}</dc:title><dc:creator>Alter</dc:creator></cp:coreProperties>`;
 
-const documentRels = (links) =>
+const documentRels = (links, extra) =>
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
   '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
   '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>' +
   links
     .map((url, idx) => `<Relationship Id="rLink${idx + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xmlText(url)}" TargetMode="External"/>`)
     .join("") +
+  extra +
   "</Relationships>";
 
 /**
  * @param {object[]} blocks parseBlocks 결과
- * @param {{ title?: string }} [options] title이 있고 답 첫 블록이 그 제목이 아니면 문서 맨 위에 제목 줄을 둔다.
+ * @param {{ title?: string, page?: object | null }} [options] page는 용지 모양(sanitizePage). title이 있고 답 첫 블록이 그 제목이 아니면 문서 맨 위에 제목 줄을 둔다.
  * @returns {Buffer}
  */
-export const blocksToDocx = (blocks, { title = "" } = {}) => {
+export const blocksToDocx = (blocks, { title = "", page = null } = {}) => {
   linkRels = [];
+  footnotes = [];
   const lists = blocks.filter((b) => b.type === "list");
   const body = [];
   const firstText = blocks[0] && blocks[0].runs ? runsText(blocks[0].runs).trim() : "";
@@ -197,6 +203,8 @@ export const blocksToDocx = (blocks, { title = "" } = {}) => {
     else if (block.type === "paragraph") body.push(para(runsXml(block.runs), jc(block.align)));
     else if (block.type === "quote") body.push(para(runsXml(block.runs), `<w:pStyle w:val="Quote"/>${jc(block.align)}`));
     else if (block.type === "image") body.push(para(runXml({ text: block.alt ? `[그림: ${block.alt}]` : "[그림]", italic: true, color: "808080" })));
+    else if (block.type === "pageBreak") body.push(para('<w:r><w:br w:type="page"/></w:r>'));
+    else if (block.type === "toc") body.push(tocXml(block.entries, xmlText));
     else if (block.type === "grid") body.push(gridXml(block));
     else if (block.type === "rule") body.push(para("", '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="BFBFBF"/></w:pBdr>'));
     else if (block.type === "code") {
@@ -215,15 +223,19 @@ export const blocksToDocx = (blocks, { title = "" } = {}) => {
     } else if (block.type === "table") body.push(tableXml(block));
   }
   if (!body.length) body.push(para(""));
+  const paper = pageParts(page, xmlText);
+  const notes = footnoteParts(footnotes, xmlText);
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body.join("")}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1300" w:bottom="1440" w:left="1300" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body.join("")}${paper.section}</w:body></w:document>`;
   return buildZip([
-    { name: "[Content_Types].xml", data: CONTENT_TYPES },
+    { name: "[Content_Types].xml", data: contentTypes(paper.types + notes.types) },
     { name: "_rels/.rels", data: ROOT_RELS },
     { name: "docProps/core.xml", data: coreXml(title) },
     { name: "word/document.xml", data: document },
     { name: "word/styles.xml", data: STYLES },
     { name: "word/numbering.xml", data: numberingXml(lists) },
-    { name: "word/_rels/document.xml.rels", data: documentRels(linkRels) },
+    { name: "word/_rels/document.xml.rels", data: documentRels(linkRels, paper.relations + notes.relations) },
+    ...paper.files,
+    ...notes.files,
   ]);
 };

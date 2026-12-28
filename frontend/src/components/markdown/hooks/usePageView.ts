@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";
+import { cssText, pageSize } from "utils/pageSetup";
+import { documentPageSetup } from "../extensions/pageNodes";
 
 /** 쪽 보기를 켰는지 기억하는 곳. 브라우저마다 따로 기억한다. */
 export const PAGE_VIEW_STORAGE_KEY = "altsis.editor.pageView";
@@ -39,10 +41,25 @@ export const usePageView = (editor: Editor, documentEditor = false) => {
   useEffect(() => {
     if (editor.isDestroyed) return;
     const root = editor.view.dom.closest("[data-editor-root]");
-    if (!root) return;
-    if (pageView) root.setAttribute(PAGE_VIEW_ATTR, "");
-    else root.removeAttribute(PAGE_VIEW_ATTR);
-    return () => root.removeAttribute(PAGE_VIEW_ATTR);
+    if (!(root instanceof HTMLElement)) return;
+    if (!pageView) {
+      root.removeAttribute(PAGE_VIEW_ATTR);
+      return;
+    }
+    root.setAttribute(PAGE_VIEW_ATTR, "");
+    const shape = () => {
+      const setup = documentPageSetup(editor.state.doc);
+      const { width, height, top, side, body } = pageSize(setup);
+      Object.entries({ width, height, top, side, body }).forEach(([name, mm]) => root.style.setProperty(`--page-${name}`, `${mm}mm`));
+      root.style.setProperty("--page-header", cssText(setup.header));
+    };
+    shape();
+    const refresh = ({ transaction }: { transaction: { docChanged: boolean } }) => transaction.docChanged && shape();
+    editor.on("transaction", refresh);
+    return () => {
+      editor.off("transaction", refresh);
+      root.removeAttribute(PAGE_VIEW_ATTR);
+    };
   }, [editor, pageView]);
 
   const togglePageView = useCallback(() => {

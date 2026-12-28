@@ -65,6 +65,7 @@ export type TZipReader = {
   has: (name: string) => boolean;
   /** 글로 읽는다. 없으면 빈 글 */
   text: (name: string) => Promise<string>;
+  bytes: (name: string) => Promise<Uint8Array>;
 };
 
 /** @throws Error ZIP_INVALID(ZIP이 아님)·ZIP_TOO_LARGE·ZIP_UNSUPPORTED(브라우저가 풀지 못함) */
@@ -108,10 +109,14 @@ export const openZip = (bytes: Uint8Array): TZipReader => {
     names: Array.from(entries.keys()).filter((name) => !name.endsWith("/")),
     has: (name) => entries.has(name),
     text: async (name) => new TextDecoder().decode(await read(name)),
+    bytes: read,
   };
 };
 
-export const packZip = async (files: { name: string; text: string }[]): Promise<Uint8Array> => {
+/** 묶을 파일 하나. 그림은 bytes로 준다 */
+export type TZipFile = { name: string; text?: string; bytes?: Uint8Array };
+
+export const packZip = async (files: TZipFile[]): Promise<Uint8Array> => {
   const Deflate = transformClass("CompressionStream");
   const encoder = new TextEncoder();
   const body: Uint8Array[] = [];
@@ -119,7 +124,7 @@ export const packZip = async (files: { name: string; text: string }[]): Promise<
   let offset = 0;
   for (const file of files) {
     const name = encoder.encode(file.name);
-    const raw = encoder.encode(file.text);
+    const raw = file.bytes ?? encoder.encode(file.text);
     const packed = Deflate ? await through(raw, new Deflate("deflate-raw")) : raw;
     // 두 머리말에 똑같이 들어가는 부분: 버전·이름 표시·압축 방식·시각·검사 값·크기
     const shared = (view: DataView, from: number) => {

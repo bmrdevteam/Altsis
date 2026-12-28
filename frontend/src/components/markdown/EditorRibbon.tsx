@@ -6,6 +6,7 @@ import FullscreenBar from "components/editorRibbon/FullscreenBar";
 import Ribbon, { TRibbonTab } from "components/editorRibbon/Ribbon";
 import RibbonButton from "components/editorRibbon/RibbonButton";
 import { useRibbonHost } from "components/editorRibbon/ribbonHost";
+import RibbonPopup from "components/editorRibbon/RibbonPopup";
 import useRibbonTab from "components/editorRibbon/useRibbonTab";
 import ribbon from "components/editorRibbon/ribbon.module.scss";
 import DocBarIcon from "./docBarIcons";
@@ -16,6 +17,7 @@ import { usePageView } from "./hooks/usePageView";
 import ImageToolbar from "./ImageToolbar";
 import InsertTools, { type ExtraTool, type InsertActions } from "./InsertTools";
 import { printEditorContent } from "./printEditorContent";
+import PageSetupForm from "./PageSetupForm";
 import SelectionCount from "./SelectionCount";
 import TableToolbar from "./TableToolbar";
 import TipTapToolbar from "./TipTapToolbar";
@@ -140,6 +142,9 @@ const EditorRibbon = ({
               {host.file && <span className={ribbon.line} />}
               <RibbonButton icon={<DocBarIcon name="print" />} label={i18n.t("editor:doc.print")} onClick={print} />
               <WordButton editor={editor} title={title} />
+              <RibbonPopup icon="pageSetup" label={i18n.t("editor:paper.name")} width={270}>
+                {() => <PageSetupForm editor={editor} />}
+              </RibbonPopup>
             </>
           )}
         </>

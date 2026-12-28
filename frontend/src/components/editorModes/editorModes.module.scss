@@ -207,3 +207,10 @@
     overflow: hidden;
   }
 }
+
+/* 자리에서 뗀 것(absolute) 안에서는 시트마다 정한 종이 방향이 먹지 않는다 */
+@media print {
+  :global(body.altsis-printing) .printing[data-print-root][data-mode="sheet"] {
+    position: static !important;
+  }
+}

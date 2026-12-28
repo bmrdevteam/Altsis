@@ -296,14 +296,14 @@
     "defaultPermission": "기본 권한",
     "material": {
       "search": "키워드 검색",
-      "searchAria": "자료 검색",
+      "searchAria": "파일 검색",
       "kindAria": "종류",
       "deleteConfirm": "이 파일을 삭제하시겠습니까?",
-      "title": "자료",
+      "title": "파일",
       "scopeAria": "범위",
       "all": "전체",
       "loading": "불러오는 중...",
-      "none": "자료가 없습니다",
+      "none": "파일이 없습니다",
       "more": "더 보기",
       "copied": "링크를 복사했습니다",
       "goTo": "{{where}}(으)로 이동",
@@ -328,7 +328,7 @@
       },
       "allBoards": "모든 보드",
       "boardAria": "보드",
-      "save": "내 자료에 저장",
+      "save": "내 드라이브에 저장",
       "saved": "저장됨"
     },
     "merge": {
@@ -670,7 +670,7 @@
     "ARCHIVE_SAVE_BUSY": "다른 저장과 겹쳐 저장하지 못했습니다. 다시 저장해 주세요.",
     "ARCHIVE_TEXT_TOO_LONG": "글이 정해진 길이를 넘어 저장하지 못했습니다. 글을 줄여 다시 저장해 주세요.",
     "FORM_ARCHIVE_PURGING": "완전 삭제를 시작한 양식이라 복원할 수 없습니다.",
-    "DRIVE_NOT_FOUND": "자료를 찾을 수 없습니다. 지워졌거나 볼 권한이 없습니다.",
+    "DRIVE_NOT_FOUND": "파일을 찾을 수 없습니다. 지워졌거나 볼 권한이 없습니다.",
     "DRIVE_NAME_INVALID": "쓸 수 없는 이름입니다.",
     "DRIVE_NAME_TAKEN": "같은 이름이 이미 있습니다.",
     "DRIVE_BUSY": "다른 작업이 끝나지 않았습니다. 잠시 뒤 다시 시도해 주세요.",
@@ -680,18 +680,18 @@
     "DRIVE_FILE_BLOCKED": "실행 파일은 업로드할 수 없습니다.",
     "DRIVE_FILE_TOO_BIG": "50MB가 넘어 업로드할 수 없습니다.",
     "DRIVE_UPLOAD_LOST": "연결이 끊겨 업로드하지 못했습니다.",
-    "DRIVE_USER_LIMIT": "내 자료 용량을 넘었습니다. 자료를 정리한 뒤 다시 시도해 주세요.",
+    "DRIVE_USER_LIMIT": "내 드라이브 용량을 넘었습니다. 파일을 정리한 뒤 다시 시도해 주세요.",
     "DRIVE_CHANGED": "그사이 바뀌었습니다. 새로 고친 뒤 다시 시도해 주세요.",
     "DRIVE_KIND_MISMATCH": "같은 형식의 파일만 새 버전으로 업로드할 수 있습니다.",
-    "DRIVE_OTHERS_INSIDE": "다른 사람의 자료가 들어 있는 폴더입니다. 보드 관리자만 할 수 있습니다.",
+    "DRIVE_OTHERS_INSIDE": "다른 사람의 파일이 들어 있는 폴더입니다. 보드 관리자만 할 수 있습니다.",
     "DRIVE_NOT_VIEWABLE": "바로 볼 수 없는 파일입니다. 다운로드해 주세요.",
     "DRIVE_NOT_EDITABLE": "편집할 수 없는 형식입니다.",
     "DRIVE_EDIT_TOO_BIG": "20MB가 넘어 저장할 수 없습니다. 내용을 줄이거나 나누어 주세요.",
     "DRIVE_TEXT_LOCKED": "암호가 걸린 파일이라 읽을 수 없습니다. 다운로드해 열어 주세요.",
     "DRIVE_TEXT_FAILED": "글자를 뽑을 수 없는 파일입니다. 다운로드해 열어 주세요.",
     "DRIVE_SAVE_LOST": "연결이 끊겨 저장하지 못했습니다. 잠시 뒤 다시 저장해 주세요.",
-    "DRIVE_BACKUP_BUSY": "자료 백업이나 복구가 진행 중입니다. 끝난 뒤 다시 시도해 주세요.",
-    "DRIVE_BACKUP_MISSING": "이 백업에는 자료 파일이 없습니다."
+    "DRIVE_BACKUP_BUSY": "드라이브 백업이나 복구가 진행 중입니다. 끝난 뒤 다시 시도해 주세요.",
+    "DRIVE_BACKUP_MISSING": "이 백업에는 드라이브 파일이 없습니다."
   },
   "lock": {
     "heldBy": "{{name}}님이 이 양식을 일괄 등록 중입니다. 끝난 뒤에 저장할 수 있습니다.",
@@ -1242,15 +1242,15 @@
     }
   },
   "driveBackup": {
-    "title": "자료 파일",
-    "backupRunning": "자료 파일을 백업하고 있습니다.",
-    "restoreRunning": "자료 파일을 복구하고 있습니다.",
+    "title": "드라이브 파일",
+    "backupRunning": "드라이브 파일을 백업하고 있습니다.",
+    "restoreRunning": "드라이브 파일을 복구하고 있습니다.",
     "preparing": "파일을 확인하고 있습니다.",
     "mayLeave": "이 화면을 닫아도 계속 진행됩니다.",
-    "backupDone": "{{title}} 백업에 자료 파일 {{n}}개를 담았습니다. ({{size}})",
-    "restoreDone": "{{title}} 백업에서 자료 파일 {{n}}개를 복구했습니다.",
-    "backupFailed": "자료 파일을 백업하지 못했습니다. 다시 백업해 주세요.",
-    "restoreFailed": "자료 파일을 모두 복구하지 못했습니다. 다시 복구하면 남은 것만 이어서 합니다.",
+    "backupDone": "{{title}} 백업에 드라이브 파일 {{n}}개를 담았습니다. ({{size}})",
+    "restoreDone": "{{title}} 백업에서 드라이브 파일 {{n}}개를 복구했습니다.",
+    "backupFailed": "드라이브 파일을 백업하지 못했습니다. 다시 백업해 주세요.",
+    "restoreFailed": "드라이브 파일을 모두 복구하지 못했습니다. 다시 복구하면 남은 것만 이어서 합니다.",
     "backupNote": {
       "missing": "저장소에 내용이 없어 담지 못한 파일 {{n}}개"
     },
@@ -1260,9 +1260,9 @@
       "homeless": "계정이나 보드가 없어 복구하지 않은 파일 {{n}}개",
       "missing": "백업에 내용이 없어 복구하지 못한 파일 {{n}}개"
     },
-    "inside": "자료 파일 {{n}}개가 들어 있습니다. ({{size}})",
-    "restoreDesc": "사라진 자료만 원래 자리에 되돌립니다. 지금 있는 자료는 바뀌지 않습니다.",
-    "restore": "사라진 자료 복구",
-    "confirmRestore": "사라진 자료를 복구합니다. 사용자가 일부러 영구 삭제한 자료도 돌아옵니다. 계속할까요?"
+    "inside": "드라이브 파일 {{n}}개가 들어 있습니다. ({{size}})",
+    "restoreDesc": "사라진 파일만 원래 자리에 되돌립니다. 지금 있는 파일은 바뀌지 않습니다.",
+    "restore": "사라진 파일 복구",
+    "confirmRestore": "사라진 파일을 복구합니다. 사용자가 일부러 영구 삭제한 파일도 돌아옵니다. 계속할까요?"
   }
 }

@@ -6,12 +6,15 @@
  * 직접 보낸다. 바깥에서 온 값이라 여기서 종류·길이·색을 모두 확인하고, 모르는 것은 버린다.
  *
  * blocks.js의 블록에 더해 받는 것:
- *   runs:      { strike?, underline?, color?: "RRGGBB", highlight?: "RRGGBB" }
+ *   runs:      { strike?, underline?, color?: "RRGGBB", highlight?: "RRGGBB", script?: "super" | "sub" }, { footnote } (여기에 다는 각주의 글)
  *   heading·paragraph·quote: { align?: "left" | "center" | "right" | "justify" }
  *   paragraph: runs가 비어도 된다(빈 줄)
  *   list item: { checked?: boolean } (할 일 목록)
  *   { type: "grid", cols, rows: [[{ paragraphs: [{ runs, align? }], colspan, rowspan, header?, fill?: "RRGGBB" }]] }
  *   { type: "image", alt }
+ *   { type: "pageBreak" }
+ *   { type: "toc", entries: [{ level, text }] }
+ * 용지 모양은 sanitizePage가 따로 고른다.
  */
 
 export const DOCUMENT_LIMITS = Object.freeze({
@@ -58,6 +61,11 @@ const cleanRuns = (runs, take) => {
       out.push({ text: "", break: true });
       continue;
     }
+    if (typeof run.footnote === "string") {
+      const footnote = take(run.footnote.slice(0, 2000)).trim();
+      if (footnote) out.push({ text: "", footnote });
+      continue;
+    }
     const text = take(typeof run.text === "string" ? run.text : "");
     if (!text) continue;
     out.push(
@@ -68,6 +76,7 @@ const cleanRuns = (runs, take) => {
         code: run.code === true,
         strike: run.strike === true,
         underline: run.underline === true,
+        script: run.script === "super" || run.script === "sub" ? run.script : undefined,
         color: hex(run.color),
         highlight: hex(run.highlight),
         link: safeLink(run.link) || undefined,
@@ -100,6 +109,16 @@ const cleanBlock = (block, take) => {
       return compact({ type: "paragraph", runs: cleanRuns(block.runs, take), align: align(block.align) });
     case "quote":
       return compact({ type: "quote", runs: cleanRuns(block.runs, take), align: align(block.align) });
+    case "pageBreak":
+      return { type: "pageBreak" };
+    case "toc":
+      return {
+        type: "toc",
+        entries: (Array.isArray(block.entries) ? block.entries : [])
+          .slice(0, DOCUMENT_LIMITS.listItems)
+          .map((entry) => ({ level: int(entry?.level, 1, 3, 1), text: take(typeof entry?.text === "string" ? entry.text : "").slice(0, 300) }))
+          .filter(({ text }) => text.trim()),
+      };
     case "rule":
       return { type: "rule" };
     case "code":
@@ -146,4 +165,21 @@ export const sanitizeDocumentBlocks = (input) => {
     if (block) blocks.push(block);
   }
   return blocks;
+};
+
+/** 여백(mm). 화면(frontend utils/pageSetup.ts)과 같다 */
+const MARGINS = { narrow: { top: 13, side: 13 }, normal: { top: 20, side: 18 }, wide: { top: 25, side: 30 } };
+const NUMBERS = ["auto", "all", "none"];
+const line = (value) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 200) : "");
+
+/** 글 에디터가 보낸 용지 모양. 보내지 않았으면 null(답 내려받기와 같은 모양) */
+export const sanitizePage = (page) => {
+  if (!page || typeof page !== "object") return null;
+  return {
+    landscape: page.landscape === true,
+    margin: Object.hasOwn(MARGINS, page.margin) ? MARGINS[page.margin] : MARGINS.normal,
+    header: line(page.header),
+    footer: line(page.footer),
+    number: NUMBERS.includes(page.number) ? page.number : "auto",
+  };
 };

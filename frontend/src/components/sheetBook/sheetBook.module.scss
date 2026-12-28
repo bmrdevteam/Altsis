@@ -153,8 +153,74 @@
     white-space: pre;
   }
 
+  td[data-holds] {
+    position: relative;
+    overflow: visible;
+
+    > img {
+      position: absolute;
+      z-index: 1;
+      max-width: none;
+    }
+  }
+
   &[data-gridlines="false"] td {
     border-color: transparent;
+  }
+}
+
+.table a,
+.sheetLink {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.sheetLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 메모가 있는 칸: 오른쪽 위의 세모를 누르거나 가리키면 글이 보인다 */
+.note {
+  button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    background: linear-gradient(to bottom left, var(--status-error) 0 4.5px, transparent 5px);
+    cursor: pointer;
+  }
+
+  > span {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 4px);
+    z-index: 2;
+    display: none;
+    width: max-content;
+    max-width: 220px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--background-color);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+    color: var(--text-color-1);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+    white-space: pre-wrap;
+  }
+
+  &:hover > span,
+  &:focus-within > span {
+    display: block;
   }
 }
 
@@ -165,7 +231,20 @@
   font-size: 14px;
 }
 
+@page sheet-landscape {
+  size: A4 landscape;
+}
+
 @media print {
+  /* 종이 방향은 flex 안의 것에는 먹지 않는다 */
+  .view {
+    display: block;
+  }
+
+  [data-paper="landscape"] {
+    page: sheet-landscape;
+  }
+
   .sheetTabs,
   .more {
     display: none;
@@ -185,13 +264,22 @@
     width: 100% !important; /* 화면에서는 칸 너비의 합을 직접 적는다 */
     color: black; /* 어두운 테마에서도 종이는 희다 */
 
+    &[data-fit] {
+      width: max-content !important;
+    }
+
+    &[data-lines="false"] td {
+      border-color: transparent;
+    }
+
     td {
       white-space: pre-wrap;
     }
 
-    thead,
-    tbody th,
-    .rowHead {
+    thead:not([data-repeat]),
+    th[scope="row"],
+    .rowHead,
+    .note {
       display: none;
     }
   }
@@ -284,5 +372,28 @@
     &:hover {
       color: var(--text-color-1);
     }
+  }
+}
+
+/* 입력 제한과 인쇄 모양의 판 */
+.formError {
+  margin: 0;
+  color: var(--status-error);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--text-color-1);
+  font-size: 14px;
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
   }
 }

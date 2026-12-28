@@ -1,0 +1,121 @@
+.board {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+}
+
+.picture {
+  position: relative;
+  line-height: 0;
+  touch-action: none;
+  user-select: none;
+
+  img {
+    max-width: 100%;
+    max-height: 56vh;
+  }
+}
+
+.clip {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 남길 부분의 바깥을 어둡게 덮는다 */
+.shade {
+  position: absolute;
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 55%);
+}
+
+/* 남길 부분. 손잡이가 그림 밖으로 나가도 잡힌다 */
+.frame {
+  position: absolute;
+  outline: 1px solid white;
+  cursor: move;
+
+  button {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    margin: -12px;
+    padding: 0;
+    border: none;
+    background: transparent;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid var(--primary-color);
+      border-radius: 2px;
+      background: white;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -4px;
+    }
+  }
+
+  [data-grip="t"],
+  [data-grip="b"] {
+    left: 50%;
+    cursor: ns-resize;
+  }
+
+  [data-grip="l"],
+  [data-grip="r"] {
+    top: 50%;
+    cursor: ew-resize;
+  }
+
+  [data-grip^="t"] {
+    top: 0;
+  }
+
+  [data-grip^="b"] {
+    top: 100%;
+  }
+
+  [data-grip$="l"] {
+    left: 0;
+  }
+
+  [data-grip$="r"] {
+    left: 100%;
+  }
+
+  [data-grip="tl"],
+  [data-grip="br"] {
+    cursor: nwse-resize;
+  }
+
+  [data-grip="tr"],
+  [data-grip="bl"] {
+    cursor: nesw-resize;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+
+  button {
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &[data-main] {
+      border-color: var(--btn-color-1);
+      background: var(--btn-color-1);
+      color: var(--btn-text-color-1);
+    }
+  }
+}

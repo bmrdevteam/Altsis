@@ -7,6 +7,7 @@ import i18n from "i18n";
 import { messageFromBody } from "hooks/_message";
 import { saveBlob } from "utils/saveBlob";
 import type { Editor } from "@tiptap/core";
+import { documentPageSetup } from "./extensions/pageNodes";
 import { documentToBlocks } from "./exportBlocks";
 import { dropEditorTrailingParagraph } from "./serializeEditorMarkdown";
 
@@ -42,7 +43,7 @@ export const downloadDocumentAsWord = async (
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ blocks, title }),
+      body: JSON.stringify({ blocks, title, page: documentPageSetup(editor.state.doc) }),
     });
   } catch {
     throw new Error(i18n.t("editor:word.unreachable"));

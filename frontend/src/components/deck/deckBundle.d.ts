@@ -5,7 +5,12 @@
 import type { ComponentType } from "react";
 
 /** 그릴 쪽 하나. 안쪽은 엔진만 안다. */
-export type TSlide = { readonly partPath: string; readonly widthPx: number; readonly heightPx: number };
+export type TSlide = {
+  readonly partPath: string;
+  readonly widthPx: number;
+  readonly heightPx: number;
+  readonly nodes: readonly { sourceId: string; box: { x: number; y: number; w: number; h: number } }[];
+};
 
 /** 글로 새 발표를 만들 때의 쪽 */
 export type TOutlinePage = {
@@ -88,16 +93,22 @@ export type TDress = { page: number; bg?: string; repaint: TRepaint[]; redraw?: 
 
 export type TAlign = "left" | "center" | "right" | "justify";
 export type TPick = {
-  kind: "text" | "shape" | "line" | "picture" | "table" | "group" | "other";
+  kind: "text" | "shape" | "line" | "picture" | "table" | "chart" | "group" | "other";
   count: number;
   typing: boolean;
   bold: boolean;
   italic: boolean;
   underline: boolean;
+  strike: boolean;
+  font?: string;
   size?: number;
   color?: string;
   align?: TAlign;
   bullet: boolean;
+  /** 글머리가 번호인가 */
+  numbered: boolean;
+  /** 고른 칸들을 합칠 수 있으면 merge, 합친 칸 하나면 split */
+  merge?: "merge" | "split";
   fill?: string;
   stroke?: string;
 };
@@ -111,11 +122,23 @@ export type TDeckState = {
   canRedo: boolean;
 };
 
+/** 쪽이 나올 때의 움직임 */
+export type TTurn = "none" | "fade" | "push" | "wipe";
+/** 링크가 가는 곳: 주소나 쪽 번호(0부터) */
+export type TGoal = { url: string } | { page: number };
+export type TPageFacts = { notes: string; turn: TTurn; links: { id: string; goal: TGoal }[] };
+export type TChartKind = "bar" | "barStacked" | "line" | "area" | "pie" | "doughnut";
+export type TChartData = { kind: TChartKind; title: string; categories: string[]; series: { name: string; values: number[] }[] };
+/** 그림에서 잘라 낸 몫. 왼쪽·위·오른쪽·아래, 0부터 1 */
+export type TCrop = { l: number; t: number; r: number; b: number };
+
 export class Deck {
   static open(bytes: ArrayBuffer | Uint8Array): Promise<Deck>;
   static outline(pages: TOutlinePage[]): Promise<Deck>;
   readonly slides: readonly TSlide[];
   texts(): string[];
+  /** 발표 화면이 보는 그 쪽의 메모·움직임·링크 */
+  facts(page: number): TPageFacts;
   /** 쪽마다 쓰인 글과 그림. 그림의 주소는 dispose할 때까지 쓸 수 있다. */
   drafts(): string[];
   /** 초안의 쪽들을 page 뒤에 넣는다. 손대지 않은 새 발표면 빈 쪽 대신 들어간다 */
@@ -131,12 +154,30 @@ export class DeckController {
   dispose(): void;
   settle(): void;
   goTo(page: number): void;
-  toggle(name: "bold" | "italic" | "underline"): void;
+  toggle(name: "bold" | "italic" | "underline" | "strike"): void;
   resizeText(step: 1 | -1): void;
   setSize(size: number): void;
+  setFont(family: string): void;
+  /** 줄 간격(%). 100이 한 줄 */
+  setLineSpacing(percent: number): void;
   setColor(color: string): void;
   setAlign(align: TAlign): void;
-  toggleBullet(): void;
+  toggleBullet(kind?: "char" | "number"): void;
+  mergeCells(): void;
+  link(): TGoal | null;
+  setLink(goal: TGoal | null): void;
+  /** 고른 차트의 자료. 여기서 넣은 차트가 아니면 null */
+  chart(): TChartData | null;
+  putChart(chart: TChartData): void;
+  /** 고른 그림의 원본과 자른 자리. 자를 수 없으면 null */
+  cropping(): { src: string; rect: TCrop } | null;
+  crop(rect: TCrop): void;
+  notes(page?: number): string;
+  setNotes(text: string, page?: number): void;
+  turn(page?: number): TTurn;
+  setTurn(turn: TTurn, everywhere?: boolean): void;
+  isNumbered(): boolean;
+  togglePageNumbers(): void;
   setFill(color: string | null): void;
   setStroke(color: string | null): void;
   order(dir: "front" | "back" | "forward" | "backward"): void;
