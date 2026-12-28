@@ -236,6 +236,7 @@
     "openNamed": "{{title}} 열기"
   },
   "ask": {
+    "title": "질문",
     "multiple": "여러 개 고를 수 있어요",
     "changePlace": "자리 바꾸기",
     "typeOwn": "직접 쓰기",

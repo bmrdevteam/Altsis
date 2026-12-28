@@ -4,7 +4,7 @@ import AnswerIcon from "./answerIcons";
 import ToneCard, { ToneEnd } from "./ToneCard";
 import tone from "./ToneCard.module.scss";
 import own from "./AskCard.module.scss";
-import { askAnswerText, askFactsText, askOptionDesc, askOptionName, askQuestionText, DECIDE_FOR_ME_TEXT, decideForMeName, TAlterAskCard } from "./askCard";
+import { askAnswerText, askFactsText, askOptionDesc, askOptionName, askParts, askQuestionText, DECIDE_FOR_ME_TEXT, decideForMeName, TAlterAskCard } from "./askCard";
 import { aiTaskName, type TAiTaskKind } from "./aiTask";
 
 type Props = {
@@ -21,8 +21,23 @@ type Props = {
   onChangePlace?: () => void;
 };
 
+/** 질문의 내용: 「- 」로 시작하는 줄은 목록으로, 나머지는 보통 글로 */
+const AskBody = ({ lines }: { lines: string[] }) => (
+  <div className={own.body}>
+    {lines.map((line, at) =>
+      line.startsWith("- ") ? (
+        <span key={at} className={own.bullet}>
+          {line.slice(2)}
+        </span>
+      ) : (
+        <span key={at}>{line}</span>
+      )
+    )}
+  </div>
+);
+
 /**
- * 에이전트가 되묻는 카드: 질문이 이름이고 보기는 번호가 붙은 줄이다. 하나만 고르는 질문은 누르면 바로 보낸다.
+ * 에이전트가 되묻는 카드: 짧은 질문이 이름이고 이어지는 내용은 본문 글이다. 보기는 번호가 붙은 줄이다. 하나만 고르는 질문은 누르면 바로 보낸다.
  * 맨 아래 줄에 직접 쓸 수 있고, 「건너뛰기」와 여럿을 고른 뒤의 「보내기」는 다른 카드처럼 머리 오른쪽에 있다.
  * 답한 뒤에는 질문 한 줄로 접힌다. 무엇을 골랐는지는 바로 아래 내 말에 있다.
  */
@@ -56,8 +71,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
   };
 
   const question = askQuestionText(card);
-  // 질문의 첫 줄이 이름이고, 이어지는 줄(계획의 단계)은 카드 안에 적는다.
-  const [ask, ...steps] = question.split("\n");
+  const { title: ask, body } = askParts(question);
   const look = { tone: "agent", icon: "question" } as const;
   if (answered) return <ToneEnd {...look} text={card.plan?.task || ask} />;
 
@@ -74,7 +88,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
       {...look}
       title={card.plan?.task || ask}
       sub={card.plan ? [card.plan.place, card.plan.sources].filter(Boolean).join(" · ") : card.multiple ? i18n.t("alter:ask.multiple") : undefined}
-      ariaLabel={question}
+      ariaLabel={card.plan ? question : ask} // 계획의 단계는 화면에 없으므로 읽어 주는 이름에 남긴다
       actions={
         <>
           {card.decideForMe && !ready ? (
@@ -95,7 +109,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
         </>
       }
     >
-      {!card.plan && steps.length ? <p className={`${tone.note} ${own.steps}`}>{steps.join("\n")}</p> : null}
+      {!card.plan && body.length ? <AskBody lines={body} /> : null}
       {card.facts ? <p className={tone.note}>{askFactsText(card)}</p> : null}
       <div className={tone.rows}>
         {others.map((option, at) =>
