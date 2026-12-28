@@ -1,6 +1,8 @@
 import express from "express";
 const router = express.Router();
 import { isOwAdmin } from "../middleware/auth.js";
+import { publicSiteLimiter } from "../middleware/publicLimiter.js";
+import { viewAddress } from "../controllers/postPublicLinks.js";
 import * as sites from "../controllers/sites.js";
 
 // Public site (no auth) — must be registered before authenticated routes
@@ -15,6 +17,9 @@ router.use("/:academyId/public", (req, res, next) => {
   req.params[0] = rel;
   return sites.servePublic(req, res);
 });
+
+// 짧은 주소로 여는 홈페이지. 이름이 없으면 학원의 대표 홈페이지
+router.get("/:academyId/page/:name?", publicSiteLimiter, viewAddress);
 
 router.get("/:academyId/meta", isOwAdmin, sites.getMeta);
 router.put("/:academyId/published", isOwAdmin, sites.updatePublished);

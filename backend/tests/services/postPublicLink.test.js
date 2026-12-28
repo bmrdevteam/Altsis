@@ -13,6 +13,7 @@ jest.mock("../../src/_s3/fileBucket.js", () => ({
   signUrlForView: () => "",
 }));
 
+import httpMocks from "node-mocks-http";
 import { startEvalMongo, stopEvalMongo, EVAL_ACADEMY as HOME } from "../../src/alter/eval/mongo.js";
 import * as links from "../../src/controllers/postPublicLinks.js";
 import { Academy, Board, Post } from "../../src/models/index.js";
@@ -66,7 +67,7 @@ const ask = (handler, user = teacher, id = post._id) => call(handler, user, { pa
 const visit = (token) => call(links.view, undefined, { params: { token } });
 
 test("켠 링크는 로그인 없이 그 홈페이지를 열고, 다시 켜도 같은 주소다", async () => {
-  expect((await ask(links.find)).body).toEqual({ token: null });
+  expect((await ask(links.find)).body).toMatchObject({ token: null, name: "", main: false, searchable: false });
   const { status, body } = await ask(links.create);
   expect(status).toBe(200);
   expect(body.token).toMatch(new RegExp(`^${HOME}\\.[a-f0-9]{64}$`));
@@ -77,7 +78,7 @@ test("켠 링크는 로그인 없이 그 홈페이지를 열고, 다시 켜도 �
 
 test("끄면 그 주소는 열리지 않고, 다시 켜면 새 주소다", async () => {
   const { token } = (await ask(links.create)).body;
-  expect((await ask(links.remove)).body).toEqual({ token: null });
+  expect((await ask(links.remove)).body.token).toBeNull();
   expect((await visit(token)).status).toBe(404);
   expect((await ask(links.create)).body.token).not.toBe(token);
 });
@@ -121,4 +122,80 @@ test("비공개 글과 홈페이지가 아닌 글은 켤 수 없다", async () =
 
 test.each(["", "아무거나", `${HOME}.${"0".repeat(64)}`, `constructor.${"0".repeat(64)}`, `root.${"0".repeat(64)}`])("없는 주소(%s)는 404", async (token) => {
   expect((await visit(token)).status).toBe(404);
+});
+
+describe("짧은 주소", () => {
+  const change = (body, user = teacher, id = post._id) => call(links.change, user, { params: { _id: String(id) }, body });
+  const open = async (name, academyId = HOME) => {
+    const res = httpMocks.createResponse();
+    await links.viewAddress({ params: { academyId, name } }, res);
+    return { status: res._getStatusCode(), robots: res.getHeader("X-Robots-Tag") };
+  };
+  let manager;
+  let admin;
+  beforeEach(async () => {
+    manager = Object.assign(person(HOME, "sample-manager", "member"), { role: "teacher", schools: [{ school: board.school, schoolAuth: "manager" }] });
+    admin = Object.assign(person(HOME, "sample-admin", "admin"), { role: "teacher" });
+    await ask(links.create);
+  });
+
+  test("이름을 정하면 그 주소로 열리고, 떼면 닫히고, 긴 주소는 그대로다", async () => {
+    const { token } = (await ask(links.find)).body;
+    expect((await open("festival")).status).toBe(404);
+    expect((await change({ name: "festival" })).body).toMatchObject({ token, name: "festival" });
+    expect((await open("festival")).status).toBe(200);
+    expect((await visit(token)).status).toBe(200);
+    expect((await change({ name: "" })).body.name).toBe("");
+    expect((await open("festival")).status).toBe(404);
+  });
+
+  test.each(["a", "Festival", "축제", "a b", "-a", "a-", "../x", "a".repeat(41), 3])("쓸 수 없는 이름 %p", async (name) => {
+    expect((await change({ name })).status).toBe(400);
+  });
+
+  test("이름은 학원 안에서 겹치지 않고, 겹치면 아무것도 바뀌지 않는다", async () => {
+    const other = await makePost();
+    await ask(links.create, teacher, other._id);
+    await change({ name: "festival" });
+    await change({ main: true }, admin);
+    expect(await change({ name: "festival", main: true }, admin, other._id)).toMatchObject({ status: 409, body: { code: "ADDRESS_NAME_TAKEN" } });
+    expect((await ask(links.find, admin)).body.main).toBe(true);
+  });
+
+  test("대표는 아카데미 관리자만 정하고 하나뿐이다", async () => {
+    expect((await change({ main: true }, manager)).status).toBe(403);
+    expect((await change({ main: true }, admin)).body.main).toBe(true);
+    expect((await open()).status).toBe(200);
+    const other = await makePost({ title: "새 소개" });
+    expect((await ask(links.create, admin, other._id)).body.mainTitle).toBe("우리 반");
+    await change({ main: true }, admin, other._id);
+    expect((await ask(links.find, admin)).body).toMatchObject({ main: false, mainTitle: "새 소개" });
+    expect((await ask(links.find)).body.mainTitle).toBeNull();
+  });
+
+  test("검색 노출은 학교 관리자만 켜고, 켜기 전에는 검색에서 뺀다", async () => {
+    await change({ name: "festival" });
+    expect((await change({ searchable: true })).status).toBe(403);
+    expect((await open("festival")).robots).toContain("noindex");
+    expect((await change({ searchable: true }, manager)).body.searchable).toBe(true);
+    expect((await open("festival")).robots).toBeUndefined();
+  });
+
+  test("비공개로 돌리거나 링크를 끄거나 학원이 꺼지면 짧은 주소도 닫힌다", async () => {
+    await change({ name: "festival" });
+    academy.isActivated = false;
+    expect((await open("festival")).status).toBe(404);
+    academy.isActivated = true;
+    await Post(HOME).updateOne({ _id: post._id }, { isDraft: true });
+    expect((await open("festival")).status).toBe(404);
+    await Post(HOME).updateOne({ _id: post._id }, { isDraft: false });
+    await ask(links.remove);
+    expect((await open("festival")).status).toBe(404);
+    expect((await open("festival", "nowhere")).status).toBe(404);
+  });
+
+  test("켜지 않은 링크에는 주소를 정할 수 없다", async () => {
+    await ask(links.remove);
+    expect((await change({ name: "festival" })).status).toBe(404);
+  });
 });
