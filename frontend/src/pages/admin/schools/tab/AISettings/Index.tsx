@@ -24,7 +24,7 @@ import {
 } from "types/schools";
 import style from "./AISettings.module.scss";
 import DailyAltLimits from "./DailyAltLimits";
-import { useSeasonMembers } from "./useSeasonMembers";
+import { useSchoolMembers } from "./useSchoolMembers";
 import { useAiSettingsLoad } from "./useAiSettingsLoad";
 
 /** 스킬 탭. 이름과 설명은 사전(admin:ai.skill.<id>.label|hint)에서 그릴 때 찾는다. */
@@ -69,7 +69,7 @@ type Props = {
 };
 
 const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
-  const { currentUser, currentSchool, currentSeason } = useAuth();
+  const { currentUser, currentSchool } = useAuth();
   const navigate = useAppNavigate();
   const { SchoolAPI } = useAPIv2();
   const canEditUsageLimits =
@@ -82,7 +82,6 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   const [showCompliance, setShowCompliance] = useState(false);
   const exceptionDraft = useRef<TSchoolAiPermissionException>(emptyException());
   const isRunning = !!seasonList?.some((season) => season.isActivated);
-  const seasonId = isRunning ? currentSeason?._id || seasonList?.[0]?._id || "" : "";
 
   const applyAiConfig = (nextConfig?: TSchoolAiConfig) => {
     if (!nextConfig) return;
@@ -110,7 +109,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
 
   useAiSettingsLoad(reload, setLoading, [schoolData._id]);
 
-  const { options: memberOptions } = useSeasonMembers(schoolData._id, seasonId);
+  const { options: memberOptions } = useSchoolMembers(schoolData._id, seasonList);
 
   const skillConfig = aiConfig.skills?.[activeSkill] || emptySkill();
 
@@ -230,7 +229,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
           <div className={style.exceptionRow}>
             <Autofill
               placeholder={i18n.t("admin:ai.namePh")}
-              style={{ minHeight: "30px", flex: 1 }}
+              style={{ minHeight: "30px", flex: "1 1 240px" }}
               options={memberOptions}
               onChange={(value: string | number) => {
                 if (!value) {
