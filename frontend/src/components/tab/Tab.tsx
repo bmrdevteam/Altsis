@@ -25,22 +25,11 @@
  * NOTES
  *
  */
-import { CSSProperties, ReactNode, useState } from "react";
-import { useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
-import { useAppNavigate } from "hooks/useAppNavigate";
+import { CSSProperties, ReactNode } from "react";
 import { useTheme } from "contexts/themeContext";
 import style from "./tab.module.scss";
-import {
-  TabItemsInput,
-  decodeTabHash,
-  matchTabKey,
-  normalizeTabItems,
-  pickDefaultTabKey,
-} from "./tabItems";
-
-/** 보드 채팅 딥링크(?boardChatRoom=)가 여는 탭의 예전 이름. 새 모양 탭은 legacy로 잇는다. */
-const CHAT_TAB_NAME = "채팅";
+import { TabItemsInput, normalizeTabItems } from "./tabItems";
+import useTabHash from "./useTabHash";
 
 /**
  * Tab Component
@@ -92,80 +81,9 @@ const Tab = (props: {
   /** 탭 헤더 왼쪽에 붙는 콘텐츠 (예: 프로필) */
   headerStart?: ReactNode;
 }) => {
-  /**
-   * import hooks
-   */
-  const navigate = useAppNavigate();
-  const location = useLocation();
   const { designStyle } = useTheme();
-
   const items = normalizeTabItems(props.items);
-
-  const clickedRef = useRef<string | null>(null);
-  const [activeKey, setActiveKey] = useState<string | undefined>(
-    props.dontUsePaths ? items[0]?.key : undefined
-  );
-
-  /**
-   * if the location.hash is "" navigate to the first elemnt in the tab
-   */
-  useEffect(() => {
-    if (!props.dontUsePaths) {
-      const key = decodeTabHash(location.hash);
-      if (!key) {
-        const hasBoardChatDeepLink = new URLSearchParams(location.search).has(
-          "boardChatRoom"
-        );
-        // 보드 채팅 딥링크인데 해시가 비면 기본 탭(계획서/활동)으로 가지 않음
-        const defaultKey = hasBoardChatDeepLink
-          ? matchTabKey(items, CHAT_TAB_NAME) ?? CHAT_TAB_NAME
-          : pickDefaultTabKey(items, props.defaultTab);
-        setActiveKey(defaultKey);
-        navigate(
-          {
-            pathname: location.pathname,
-            search: location.search,
-            hash: defaultKey,
-          },
-          { replace: true }
-        );
-      } else {
-        const matched = matchTabKey(items, key);
-        if (matched && matched !== key) {
-          // 예전 이름의 해시(이미 나간 링크) → 새 키로 넘긴다. 기록 표시(state)는 그대로 둔다.
-          setActiveKey(matched);
-          navigate(
-            {
-              pathname: location.pathname,
-              search: location.search,
-              hash: matched,
-            },
-            { replace: true, state: location.state }
-          );
-        } else {
-          setActiveKey(key);
-          // 누른 탭으로 주소가 실제로 바뀌었을 때만 알린다(막힌 이동은 알리지 않음)
-          if (clickedRef.current === key) props.onTabChange?.(key);
-        }
-        clickedRef.current = null;
-      }
-    }
-  }, [location.hash, location.pathname, location.search]);
-
-  // 해시 탭이 나중에 items에 생기면(예: 보드 로드 후 채팅) 다시 맞춤
-  useEffect(() => {
-    if (props.dontUsePaths) return;
-    const matched = matchTabKey(items, decodeTabHash(location.hash));
-    if (matched && activeKey !== matched) {
-      setActiveKey(matched);
-    }
-  }, [props.items, location.hash, props.dontUsePaths, activeKey]);
-
-  // 주소의 탭이 목록에 없으면(볼 수 없는 탭의 옛 링크, 아직 안 읽힌 보드) 빈 화면 대신 기본 탭을 보인다(#2734).
-  // 주소는 두어, 그 탭이 나중에 생기면 위 효과가 옮겨 간다.
-  const shownKey = items.some((item) => item.key === activeKey)
-    ? activeKey
-    : pickDefaultTabKey(items, props.defaultTab);
+  const { shownKey, select } = useTabHash(items, props);
 
   /**
    * Tab Header
@@ -210,17 +128,7 @@ const Tab = (props: {
                   className={`${style.tab_menu_item} ${
                     shownKey === value && style.active
                   }`}
-                  onClick={() => {
-                    if (props.dontUsePaths) {
-                      setActiveKey(value);
-                      props.onTabChange?.(value);
-                      return;
-                    }
-                    // 주소로 움직이는 탭은 이동만 부르고, 켜진 탭은 바뀐 주소에서 정한다(#2605).
-                    // 떠날지 묻는 창에서 「취소」하면 주소가 그대로라 편집 화면을 건드리지 않는다.
-                    clickedRef.current = value;
-                    navigate({ pathname: location.pathname, search: location.search, hash: value }, { replace: true });
-                  }}
+                  onClick={() => select(value)}
                 >
                   {label}
                   {props.badges?.[value] != null && props.badges[value] > 0 && (

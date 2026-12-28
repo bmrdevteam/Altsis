@@ -28,6 +28,9 @@
  */
 
 import i18n from "i18n";
+import AcademyMenu from "pages/admin/AcademyMenu";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import React, { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 // hooks
@@ -47,8 +50,6 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { BACKUP_MODELS } from "utils/backupModels";
 import { useAuth } from "contexts/authContext";
 
-import style from "style/pages/admin/schools.module.scss";
-import Skeleton from "components/skeleton/Skeleton";
 
 type Props = {};
 
@@ -136,56 +137,34 @@ const Backup = (props: Props) => {
 
   return (
     <>
-      <div className={style.section}>
-        <div style={{ display: "flex", gap: "24px" }}>
-          <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>{i18n.t("admin:backup.title")}</div>
-            <div className={style.description}>
-              {currentUser !== undefined ? (
-                `${currentUser.academyName} / ${currentUser.academyId}`
-              ) : (
-                <Skeleton height="22px" width="20%" />
-              )}</div>
-          </div>
-        </div>
-        <Button
-          type={"ghost"}
-          onClick={() => {
-            modelSelectRef.current = ["schools"];
-            setAddPopupActive(true);
-          }}
-          style={{
-            borderRadius: "4px",
-            height: "32px",
-            boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-          }}
-        >
-          {i18n.t("admin:backup.backup")}
-        </Button>
-        <Button
-          type={"ghost"}
-          onClick={() => {
-            modelSelectRef.current = [];
-            setSelectedFile(null);
-            setDataToRestore([]);
-            const inputElem = document.createElement("input");
-            inputElem.type = "file";
-            inputElem.value = "";
-            fileInput.current = inputElem;
+      <AcademyMenu current="backup">
+        <PageActions>
+          <PanelButton
+            kind="primary"
+            onClick={() => {
+              modelSelectRef.current = ["schools"];
+              setAddPopupActive(true);
+            }}
+          >
+            {i18n.t("admin:backup.backupBtn")}
+          </PanelButton>
+          <PanelButton
+            onClick={() => {
+              modelSelectRef.current = [];
+              setSelectedFile(null);
+              setDataToRestore([]);
+              const inputElem = document.createElement("input");
+              inputElem.type = "file";
+              inputElem.value = "";
+              fileInput.current = inputElem;
 
-            setRestorePopupActive(true);
-          }}
-          style={{
-            borderRadius: "4px",
-            height: "32px",
-            boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-            marginTop: "12px",
-          }}
-        >
-          {i18n.t("admin:backup.restore")}
-        </Button>
+              setRestorePopupActive(true);
+            }}
+          >
+            {i18n.t("admin:backup.restoreBtn")}
+          </PanelButton>
+        </PageActions>
         <DriveBackupStatus job={driveJob} />
-        <div style={{ marginTop: "24px" }} />
         <Table
           type="object-array"
           control
@@ -202,6 +181,7 @@ const Backup = (props: Props) => {
             {
               text: i18n.t("admin:c.title"),
               key: "title",
+                card: "title",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre",
@@ -209,6 +189,7 @@ const Backup = (props: Props) => {
             {
               text: i18n.t("admin:c.detail"),
               key: "detail",
+                card: "open",
               type: "button",
               onClick: (e: any) => {
                 AcademyAPI.RAcademyBackup({
@@ -231,6 +212,7 @@ const Backup = (props: Props) => {
             {
               text: i18n.t("admin:c.delete"),
               key: "remove",
+                card: "action",
               type: "button",
               onClick: (e: any) => {
                 if (window.confirm(i18n.t("admin:backup.confirmDelete")) === true) {
@@ -521,7 +503,7 @@ const Backup = (props: Props) => {
           />
         </Popup>
       )}
-      </div>
+      </AcademyMenu>
     </>
   );
 };

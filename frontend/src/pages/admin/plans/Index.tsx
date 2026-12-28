@@ -7,7 +7,9 @@ import PlansTab, { PlanHint } from "pages/owner/academies/tab/Plans/Index";
 import AISettings from "pages/owner/academies/tab/AISettings/Index";
 import AlterAudit from "pages/owner/academies/tab/AlterAudit/Index";
 import { TAcademy } from "types/academies";
-import style from "style/pages/admin/schools.module.scss";
+import { PageActions } from "components/sideMenu/PageHead";
+import AcademyMenu from "pages/admin/AcademyMenu";
+import style from "./plans.module.scss";
 
 const AdminPlans = () => {
   const { currentUser } = useAuth();
@@ -44,17 +46,11 @@ const AdminPlans = () => {
   );
 
   return (
-    <div className={style.section}>
-      <div className={style.titleRow}>
-        <div className={style.title}>{i18n.t("admin:plans.title")}</div>
-        <PlanHint
-          align="left"
-          label={i18n.t("admin:plans.hintLabel")}
-          text={
-            i18n.t("admin:plans.hint")
-          }
-        />
-      </div>
+    <AcademyMenu current="plans">
+      <PageActions>
+        <PlanHint align="left" label={i18n.t("admin:plans.hintLabel")} text={i18n.t("admin:plans.hint")} />
+      </PageActions>
+      <div className={style.stack}>
       <PlansTab
         academyData={academyData}
         setAcademyData={setAcademyData}
@@ -64,7 +60,6 @@ const AdminPlans = () => {
         <AISettings
           academyData={academyData}
           setAcademyData={setAcademyData}
-          showModuleToggle={false}
         />
       )}
       {ctrlEnabled && (
@@ -73,7 +68,8 @@ const AdminPlans = () => {
           isOwner={currentUser?.auth === "owner"}
         />
       )}
-    </div>
+      </div>
+    </AcademyMenu>
   );
 };
 

@@ -1,17 +1,15 @@
 import i18n from "i18n";
-import { ChangeEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import Button from "components/button/Button";
-import Input from "components/input/Input";
-import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import Panel, { PanelButton, PanelRow, Segmented, SwitchRow, panelStyle } from "components/panel/Panel";
 import Loading from "components/loading/Loading";
 import {
   TAcademyEmailSmtp,
   TEmailNotifyTypes,
   TSettingSource,
 } from "types/academies";
-import style from "style/pages/admin/schools.module.scss";
+import AcademyMenu from "pages/admin/AcademyMenu";
 
 const DEFAULT_TYPES: TEmailNotifyTypes = {
   classInvitation: true,
@@ -177,19 +175,16 @@ const AdminEmail = () => {
     }
   };
 
-  const handleSaveTypes = async () => {
+  /** 누르면 바로 저장한다. 서버는 유형 전체를 받는다 */
+  const handleToggleType = async (key: keyof TEmailNotifyTypes, on: boolean) => {
     if (!academyId || savingTypes) return;
     setSavingTypes(true);
     try {
       const { emailNotifyTypes } = await AcademyAPI.UAcademyEmailNotifyTypes({
         params: { academyId },
-        data: { emailNotifyTypes: types },
+        data: { emailNotifyTypes: { ...types, [key]: on } },
       });
       setTypes({ ...DEFAULT_TYPES, ...emailNotifyTypes });
-      setData((prev) =>
-        prev ? { ...prev, emailNotifyTypes } : prev
-      );
-      alert(i18n.t("admin:email.saved"));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -225,221 +220,96 @@ const AdminEmail = () => {
 
   if (loadError || !data) {
     return (
-      <div className={style.section}>
-        <div className={style.title}>{i18n.t("admin:email.title")}</div>
-        <p style={{ color: "var(--accent-3)" }}>
-          {i18n.t("admin:email.loadFailed")}
-        </p>
-      </div>
+      <AcademyMenu current="email">
+        <p role="alert">{i18n.t("admin:email.loadFailed")}</p>
+      </AcademyMenu>
     );
   }
 
   const ownSmtpSelected = data.source === "academy" || pendingOwnSmtp;
 
   return (
-    <div className={style.section}>
-      <div className={style.title}>{i18n.t("admin:email.title")}</div>
-      <p style={{ color: "var(--accent-3)", marginBottom: 24, lineHeight: 1.5 }}>
-        {i18n.t("admin:email.intro")}
-      </p>
-
+    <AcademyMenu current="email">
       {!featureEnabled && (
-        <p style={{ color: "var(--color-r4, #d9534f)", marginBottom: 16 }}>
+        <p role="note" className={panelStyle.notice}>
           {i18n.t("admin:email.notAllowedYet")}
         </p>
       )}
 
-      <h3 style={{ margin: "0 0 12px" }}>{i18n.t("admin:email.server")}</h3>
-      <div
-        role="radiogroup"
-        aria-label={i18n.t("admin:email.server")}
-        style={{ display: "grid", gap: 8, maxWidth: 520, marginBottom: 16 }}
+      <Panel
+        title={i18n.t("admin:email.server")}
+        actions={
+          <>
+            {ownSmtpSelected && (
+              <PanelButton kind="primary" disabled={saving} onClick={handleSaveSmtp}>
+                {i18n.t(saving ? "admin:email.saving" : "admin:site.save")}
+              </PanelButton>
+            )}
+            <PanelButton disabled={testing || !data.ready || !featureEnabled} onClick={handleTest}>
+              {i18n.t(testing ? "admin:email.sending" : "admin:email.sendTest")}
+            </PanelButton>
+            {data.configured && (
+              <PanelButton kind="danger" disabled={saving} onClick={handleClearSmtp}>
+                {i18n.t("admin:email.deleteSmtp")}
+              </PanelButton>
+            )}
+          </>
+        }
       >
-        <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-          <input
-            type="radio"
-            name="emailSmtpSource"
-            checked={!ownSmtpSelected}
-            disabled={switching}
-            onChange={() => handleSelectSource("platform")}
-          />
-          <span>
-            <span style={{ fontWeight: 500 }}>{i18n.t("admin:email.platform")}</span>
-            <span style={{ display: "block", color: "var(--accent-3)", fontSize: 13 }}>
-              {data.platformAvailable
-                ? i18n.t("admin:email.platformReady")
-                : i18n.t("admin:email.noPlatform")}
-            </span>
-          </span>
-        </label>
-        <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-          <input
-            type="radio"
-            name="emailSmtpSource"
-            checked={ownSmtpSelected}
-            disabled={switching}
-            onChange={() => handleSelectSource("academy")}
-          />
-          <span>
-            <span style={{ fontWeight: 500 }}>{i18n.t("admin:email.own")}</span>
-            <span style={{ display: "block", color: "var(--accent-3)", fontSize: 13 }}>
-              {i18n.t("admin:email.ownDesc")}
-            </span>
-          </span>
-        </label>
-      </div>
-
-      {ownSmtpSelected && (
-        <>
-        <p style={{ color: "var(--accent-3)", marginBottom: 16 }}>
-          {data.configured
-            ? i18n.t("admin:email.set", { host: data.smtp.host || i18n.t("admin:email.host"), user: data.smtp.user || i18n.t("admin:email.account") })
-            : i18n.t("admin:email.notSet")}
-          {data.smtp.from ? i18n.t("admin:email.fromPart", { from: data.smtp.from }) : ""}
-          {data.configured
-            ? i18n.t("admin:email.keepNote")
-            : ""}
-        </p>
-
-        <div
-          style={{
-            display: "grid",
-            gap: 16,
-            maxWidth: 520,
-            marginBottom: 16,
-          }}
+        <PanelRow
+          label={i18n.t("admin:email.use")}
+          hint={!ownSmtpSelected && !data.platformAvailable ? i18n.t("admin:email.noPlatform") : undefined}
+          wide
         >
-          <Input
-            label={i18n.t("admin:email.host")}
-            appearence="flat"
-            placeholder={data.smtp.host || "smtp.example.com"}
-            value={host}
-            onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              setHost(e.target.value)
-            }
+          <Segmented
+            label={i18n.t("admin:email.server")}
+            value={ownSmtpSelected ? "academy" : "platform"}
+            options={[
+              { value: "platform", label: i18n.t("admin:email.platform") },
+              { value: "academy", label: i18n.t("admin:email.own") },
+            ]}
+            onChange={handleSelectSource}
           />
-          <Input
-            label={i18n.t("admin:email.port")}
-            appearence="flat"
-            type="number"
-            value={port}
-            onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              setPort(e.target.value)
-            }
-          />
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div>
-              <div style={{ fontWeight: 500 }}>{i18n.t("admin:email.tls")}</div>
-              <div style={{ color: "var(--accent-3)", fontSize: 13 }}>
-                {i18n.t("admin:email.tlsHint")}
-              </div>
-            </div>
-            <ToggleSwitch
+        </PanelRow>
+        {ownSmtpSelected && (
+          <>
+            <PanelRow label={i18n.t("admin:email.host")} htmlFor="smtp-host" wide>
+              <input id="smtp-host" className={panelStyle.input} placeholder={data.smtp.host || "smtp.example.com"} value={host} onChange={(e) => setHost(e.target.value)} />
+            </PanelRow>
+            <PanelRow label={i18n.t("admin:email.port")} htmlFor="smtp-port" wide>
+              <input id="smtp-port" className={panelStyle.input} type="number" value={port} onChange={(e) => setPort(e.target.value)} />
+            </PanelRow>
+            <SwitchRow
+              label={i18n.t("admin:email.tls")}
+              hint={i18n.t("admin:email.tlsHint")}
               checked={secure}
-              onChange={(checked: boolean) => setSecure(checked)}
+              onChange={setSecure}
             />
-          </div>
-          <Input
-            label={i18n.t("admin:email.account")}
-            appearence="flat"
-            placeholder={data.smtp.user || "user@example.com"}
-            value={user}
-            onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              setUser(e.target.value)
-            }
-          />
-          <Input
-            label={i18n.t("admin:c.password")}
-            appearence="flat"
-            type="password"
-            placeholder={data.configured ? i18n.t("admin:email.onlyToChange") : ""}
-            value={pass}
-            onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              setPass(e.target.value)
-            }
-          />
-          <Input
-            label={i18n.t("admin:email.from")}
-            appearence="flat"
-            placeholder={data.smtp.from || i18n.t("admin:email.fromExample")}
-            value={from}
-            onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              setFrom(e.target.value)
-            }
-          />
-        </div>
+            <PanelRow label={i18n.t("admin:email.account")} htmlFor="smtp-user" wide>
+              <input id="smtp-user" className={panelStyle.input} placeholder={data.smtp.user || "user@example.com"} value={user} onChange={(e) => setUser(e.target.value)} />
+            </PanelRow>
+            <PanelRow label={i18n.t("admin:c.password")} htmlFor="smtp-pass" wide>
+              <input id="smtp-pass" className={panelStyle.input} type="password" autoComplete="off" placeholder={data.configured ? i18n.t("admin:email.onlyToChange") : ""} value={pass} onChange={(e) => setPass(e.target.value)} />
+            </PanelRow>
+            <PanelRow label={i18n.t("admin:email.from")} htmlFor="smtp-from" wide>
+              <input id="smtp-from" className={panelStyle.input} placeholder={data.smtp.from || i18n.t("admin:email.fromExample")} value={from} onChange={(e) => setFrom(e.target.value)} />
+            </PanelRow>
+          </>
+        )}
+      </Panel>
 
-        </>
-      )}
-
-      <div style={{ display: "flex", gap: 8, marginBottom: 32 }}>
-        <Button
-          type="ghost"
-          disabled={saving || !ownSmtpSelected}
-          style={{ borderRadius: 4, height: 32 }}
-          onClick={handleSaveSmtp}
-        >
-          {saving ? i18n.t("admin:email.saving") : i18n.t("admin:email.saveSmtp")}
-        </Button>
-        <Button
-          type="ghost"
-          disabled={saving || !data.configured}
-          style={{ borderRadius: 4, height: 32 }}
-          onClick={handleClearSmtp}
-        >
-          {i18n.t("admin:email.deleteSmtp")}
-        </Button>
-        <Button
-          type="ghost"
-          disabled={testing || !data.ready || !featureEnabled}
-          style={{ borderRadius: 4, height: 32 }}
-          onClick={handleTest}
-        >
-          {testing ? i18n.t("admin:email.sending") : i18n.t("admin:email.sendTest")}
-        </Button>
-      </div>
-
-      <h3 style={{ margin: "0 0 12px" }}>{i18n.t("admin:email.types")}</h3>
-      <p style={{ color: "var(--accent-3)", marginBottom: 16 }}>
-        {i18n.t("admin:email.typesHint")}
-      </p>
-      <div style={{ display: "grid", gap: 12, maxWidth: 520, marginBottom: 16 }}>
+      <Panel title={i18n.t("admin:email.types")}>
         {TYPE_ITEMS.map((item) => (
-          <div
+          <SwitchRow
             key={item.key}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: "8px 0",
-              borderBottom: "1px solid var(--border-color)",
-            }}
-          >
-            <span>{i18n.t(`admin:email.type.${item.key}` as const)}</span>
-            <ToggleSwitch
-              checked={types[item.key] !== false}
-              onChange={(checked: boolean) =>
-                setTypes((prev) => ({ ...prev, [item.key]: checked }))
-              }
-            />
-          </div>
+            label={i18n.t(`admin:email.type.${item.key}` as const)}
+            checked={types[item.key] !== false}
+            disabled={savingTypes}
+            onChange={(on) => handleToggleType(item.key, on)}
+          />
         ))}
-      </div>
-      <Button
-        type="ghost"
-        disabled={savingTypes}
-        style={{ borderRadius: 4, height: 32 }}
-        onClick={handleSaveTypes}
-      >
-        {savingTypes ? i18n.t("admin:email.saving") : i18n.t("admin:email.saveTypes")}
-      </Button>
-    </div>
+      </Panel>
+    </AcademyMenu>
   );
 };
 

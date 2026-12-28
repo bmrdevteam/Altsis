@@ -4,6 +4,9 @@ import Button from "components/button/Button";
 import Autofill from "components/input/Autofill";
 import Select from "components/select/Select";
 import Table from "components/tableV2/Table";
+import Panel, { SwitchRow } from "components/panel/Panel";
+import { PlanHint } from "pages/owner/academies/tab/Plans/Index";
+import { SetSchool } from "../../useSchoolFeatures";
 import SchoolFeatureToggle from "../FeatureSettings";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
@@ -61,7 +64,7 @@ type AiRole = "teacher" | "student" | "member";
 
 type Props = {
   schoolData: TSchool;
-  setSchoolData?: (data: TSchool) => void;
+  setSchoolData: SetSchool;
   seasonList?: Array<{ _id: string; isActivated?: boolean }>;
 };
 
@@ -193,68 +196,35 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
     return <div className={style.loading}>{i18n.t("admin:ai.loading")}</div>;
   }
 
+  // 학기를 운영하는 학교에서는 등록이 곧 역할이라 구성원 줄이 없다.
+  const roles: [AiRole, string][] = [
+    ["teacher", i18n.t("admin:ai.teacher")],
+    ["student", i18n.t("admin:goals.student")],
+    ...(isRunning ? [] : [["member", i18n.t("admin:ai.member")] as [AiRole, string]]),
+  ];
+
   return (
     <SchoolFeatureToggle
-      featureKey="aiEnabled"
-      label={i18n.t("admin:ai.enable")}
-      description={i18n.t("admin:ai.enableDesc")}
+      feature="ai"
       schoolData={schoolData}
       setSchoolData={setSchoolData}
     >
+      <Panel
+        title={i18n.t("admin:ai.rolePerm")}
+        actions={<PlanHint align="left" label={i18n.t("admin:ai.rolePerm")} text={i18n.t("admin:ai.rolePermDesc")} />}
+      >
+        {roles.map(([role, label]) => (
+          <SwitchRow
+            key={role}
+            label={label}
+            checked={!!aiConfig.permission[role]}
+            onChange={() => toggleRole(role)}
+          />
+        ))}
+      </Panel>
       <div className={style.root}>
         <section className={style.section}>
-          <h4 className={style.sectionTitle}>{i18n.t("admin:ai.rolePerm")}</h4>
-          <p className={style.sectionHint}>
-            {i18n.t("admin:ai.rolePermDesc")}
-          </p>
-          <Table
-            type="object-array"
-            data={[
-              {
-                role: "teacher",
-                label: i18n.t("admin:ai.teacher"),
-                enabled: aiConfig.permission.teacher,
-              },
-              {
-                role: "student",
-                label: i18n.t("admin:goals.student"),
-                enabled: aiConfig.permission.student,
-              },
-              // 학기를 운영하는 학교에서는 등록이 곧 역할이라 구성원 줄이 없다.
-              ...(isRunning
-                ? []
-                : [{ role: "member", label: i18n.t("admin:ai.member"), enabled: !!aiConfig.permission.member }]),
-            ]}
-            header={[
-              {
-                text: i18n.t("admin:ai.role"),
-                key: "label",
-                width: "120px",
-                textAlign: "center",
-                type: "text",
-              },
-              {
-                text: i18n.t("admin:ai.canUse"),
-                key: "enabled",
-                width: "120px",
-                textAlign: "center",
-                type: "status",
-                status: {
-                  false: {
-                    text: "N",
-                    color: "red",
-                    onClick: (e: any) => toggleRole(e.role),
-                  },
-                  true: {
-                    text: "Y",
-                    color: "green",
-                    onClick: (e: any) => toggleRole(e.role),
-                  },
-                },
-              },
-            ]}
-          />
-          <h4 className={style.sectionTitle} style={{ marginTop: 24 }}>
+          <h4 className={style.sectionTitle}>
             {i18n.t("admin:ai.addException")}
           </h4>
           <div className={style.exceptionRow}>
@@ -432,10 +402,10 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
         )}
 
         <section className={style.section}>
-          <h4 className={style.sectionTitle}>{i18n.t("admin:ai.library")}</h4>
-          <p className={style.sectionHint}>
-            {i18n.t("admin:ai.libraryDesc")}
-          </p>
+          <div className={style.titleRow}>
+            <h4 className={style.sectionTitle}>{i18n.t("admin:ai.library")}</h4>
+            <PlanHint align="left" label={i18n.t("admin:ai.library")} text={i18n.t("admin:ai.libraryDesc")} />
+          </div>
           <Button
             type="ghost"
             onClick={() => {
@@ -453,10 +423,10 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
         </section>
 
         <section className={style.section}>
-          <h4 className={style.sectionTitle}>{i18n.t("admin:ai.skills")}</h4>
-          <p className={style.sectionHint}>
-            {i18n.t("admin:ai.skillsDesc")}
-          </p>
+          <div className={style.titleRow}>
+            <h4 className={style.sectionTitle}>{i18n.t("admin:ai.skills")}</h4>
+            <PlanHint align="left" label={i18n.t("admin:ai.skills")} text={i18n.t("admin:ai.skillsDesc")} />
+          </div>
 
           <div className={style.skillTabs}>
             {SKILLS.map((id) => (

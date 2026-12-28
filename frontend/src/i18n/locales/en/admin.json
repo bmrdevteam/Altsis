@@ -31,7 +31,6 @@
     "people": "{{n}}"
   },
   "users": {
-    "title": "Users",
     "noneSelected": "No users selected.",
     "createTitle": "Create users",
     "createOne": "+ Create one user",
@@ -106,12 +105,12 @@
       "desc": "Register the selected academy users in schools, or remove them.",
       "add": "+ Register in selected schools",
       "remove": "+ Remove from selected schools"
-    }
+    },
+    "schoolBtn": "Set school"
   },
   "backup": {
     "needJson": "Upload a JSON file.",
     "needArray": "Upload a JSON array.\n\n___________________\nexample.json\n___________________\n[\n    {\n        _id: \"asdfasdfds\",\n        userId: \"user01\",\n    },\n    {\n        _id: \"qwerqwer\",\n        userId: \"user02\",\n    })\n]",
-    "title": "Backup & restore",
     "backup": "+ Backup",
     "restore": "+ Restore",
     "confirmDelete": "Really delete it?",
@@ -147,7 +146,9 @@
       "enrollments": "enrollments (Enrollments)",
       "forms": "forms (Forms)",
       "notifications": "notifications (Notifications)"
-    }
+    },
+    "backupBtn": "Back up",
+    "restoreBtn": "Restore"
   },
   "email": {
     "saved": "Saved.",
@@ -158,19 +159,11 @@
     "notAllowed": "The owner has not allowed email notifications.",
     "noServer": "No mail server to use. Save your own SMTP or ask the owner for a default mail server.",
     "noAddress": "No profile or Google mail address.",
-    "title": "Email notifications",
     "loadFailed": "Could not load the SMTP settings. Check your permissions and try again.",
-    "intro": "Important notifications are sent by email. New posts, chats and event starts are not. Email is on by default for users and can be turned off in Settings.",
     "notAllowedYet": "The owner has not allowed email notifications yet. You can save SMTP, but mail is sent only once allowed.",
     "server": "Mail server",
     "platform": "Owner's default mail server",
-    "platformReady": "Works with no setup. The sender name is the academy name and replies go to the academy's main email.",
     "own": "Own mail server (SMTP)",
-    "ownDesc": "Send from an academy account, such as your school domain mail.",
-    "set": "Set · {{host}} / {{user}}",
-    "notSet": "Not set yet.",
-    "fromPart": " · From {{from}}",
-    "keepNote": " Fields left blank keep their current values.",
     "host": "Host",
     "port": "Port",
     "tls": "Secure connection (TLS/SSL)",
@@ -180,13 +173,10 @@
     "from": "From",
     "fromExample": "Notifications <noreply@example.com>",
     "saving": "Saving…",
-    "saveSmtp": "Save SMTP",
     "deleteSmtp": "Delete SMTP",
     "sending": "Sending…",
     "sendTest": "Send test",
     "types": "Types to send by email",
-    "typesHint": "Types turned off are not emailed even if a user has notifications on.",
-    "saveTypes": "Save types",
     "type": {
       "classInvitation": "Course invitation",
       "classCancellation": "Course invitation canceled",
@@ -196,10 +186,10 @@
       "altFormApprovalRequest": "Approval / circulation request",
       "altFormApprovalResult": "Approval result",
       "reminder": "Reminder"
-    }
+    },
+    "use": "Send from"
   },
   "plans": {
-    "title": "Plan",
     "hintLabel": "About plans",
     "hint": "Manage the academy's ALT / SHIFT / CTRL usage and Alter API keys. The daily Alt limit per person is set in each school's AI tab.\n\nLimits are set by the owner. Manage keys and models further down this page."
   },
@@ -219,9 +209,7 @@
     "deleteFile": "Delete file \"{{name}}\"?",
     "noInline": "This file type cannot be edited inline.",
     "closeDirty": "You have unsaved changes. Close?",
-    "title": "Public website",
     "disabled": "The public website feature is not enabled. Ask the owner for access.",
-    "intro": "Manage a static HTML/CSS/JS site and publish it.",
     "live": "Published",
     "private": "Private",
     "unpublish": "Unpublish",
@@ -258,7 +246,6 @@
       "all": "All",
       "archived": "Archived"
     },
-    "archivedCount": "Archived {{n}}",
     "badJson": "Could not read the JSON file. Upload a file saved with “Download” in the form list.",
     "importDup": "A form named “{{old}}” already exists. Keep it and create a new one as “{{title}}”?",
     "importDone": "Created form “{{title}}”.",
@@ -271,12 +258,9 @@
     "issue": "Issuing",
     "restore": "Restore",
     "new": "New form",
-    "manage": "Manage forms",
-    "title": "Forms",
     "searchTitle": "Search by title",
     "gridView": "Grid view",
     "listView": "List view",
-    "uploadJson": "Upload a form from a JSON file",
     "author": "Author",
     "copy": "Copy",
     "archive": "Archive",
@@ -319,7 +303,8 @@
       "none": "No exception users.",
       "allow": "Allowed",
       "deny": "Blocked"
-    }
+    },
+    "uploadBtn": "Upload"
   },
   "schools": {
     "idRequired": "Enter a school ID",
@@ -333,20 +318,12 @@
     "academy": "Academy",
     "add": "+ Add school",
     "notFound": "School <b>{{schoolId}}</b> was not found ",
-    "manage": "School admin",
-    "seasonCount": "{{n}} seasons",
-    "seasonCountOne": "{{n}} season",
-    "seasonCountMany": "{{n}} seasons",
-    "activeSeason": "Active season {{year}} {{term}}",
-    "parentCourses": "Course list",
-    "parentCoursesDesc": "Open the course list to parents.",
-    "chatOn": "Enable chat",
-    "chatOnDesc": "Turn on real-time chat for this school.",
+    "parentCourses": "Course list for parents",
     "tab": {
+      "features": "On and off",
       "seasons": "Seasons",
       "records": "Records",
       "users": "Users",
-      "parents": "Parents",
       "notifications": "Notifications",
       "chat": "Chat",
       "boards": "Boards",
@@ -359,7 +336,8 @@
     },
     "feature": {
       "on": "Enabled",
-      "off": "Disabled"
+      "off": "Disabled",
+      "offByAcademy": "Turned off for the academy."
     },
     "links": {
       "example": "Example address: https://www.naver.com",
@@ -369,9 +347,6 @@
       "url": "Address"
     },
     "order": "Order",
-    "notif": {
-      "aria": "{{title}} notifications"
-    },
     "remove": {
       "confirm": "Really delete it? All data in the DB will be deleted and this cannot be undone.",
       "title": "Delete school",
@@ -418,7 +393,6 @@
     "starterEmpty": "Empty school",
     "drive": {
       "limit": "My drive limit per person",
-      "limitDesc": "Anyone over the limit cannot upload more but can still view existing files.",
       "teacher": "Teacher",
       "student": "Student",
       "save": "Save",
@@ -427,6 +401,13 @@
       "used": "Storage used",
       "none": "No one is using My drive yet",
       "privacy": "Admins see only storage used. The contents of other people's My drive cannot be viewed."
+    },
+    "list": "Schools",
+    "menu": {
+      "school": "School",
+      "features": "Features",
+      "usage": "Usage",
+      "manage": "Manage"
     }
   },
   "dashboard": {
@@ -523,19 +504,12 @@
     "perForm": "Not submitted, by form",
     "fold": "Collapse",
     "unfold": "Expand",
-    "enable": "Enable goals",
-    "enableDesc": "When off, the sidebar summary and the Goals page are hidden from members. Turn this switch back on to use them again.",
     "desc": "Turn on the summary items to show for each role. Enter a target number to show a fill bar. Under “Sidebar display order” below, drag to arrange the items that are on.",
     "student": "Student",
     "teacher": "Teacher"
   },
   "bm": {
-    "enable": "Enable boards",
-    "enableDesc": "Turn on boards and posts for this school.",
     "createPerm": "Who can create boards",
-    "createPermDesc": "Admins can always create boards. Choose whether teachers and students can.",
-    "teacherCan": "Teachers can create boards",
-    "studentCan": "Students can create boards",
     "deadline": "Form due dates on calendar",
     "total": "{{n}} in total",
     "filteredPart": " · {{n}} match the filter",
@@ -584,7 +558,9 @@
       "season": "Season {{n}}",
       "syllabus": "Course {{n}}",
       "general": "General {{n}}"
-    }
+    },
+    "byTeacher": "Teachers",
+    "byStudent": "Students"
   },
   "ai": {
     "skill": {
@@ -645,14 +621,11 @@
     "limitNeedsValue": "To turn the limit on, enter a daily Alt above 0.",
     "pickUser": "Pick a user from the list. Typing a name alone does not save.",
     "loading": "Loading...",
-    "enable": "Enable AI",
-    "enableDesc": "Use Alter and AI features at this school.",
     "rolePerm": "Role permissions",
     "rolePermDesc": "Choose which roles can use AI. Students can use Alter chat only when student mode is on in the academy plan.",
     "teacher": "Teacher",
     "member": "Member (no season)",
     "role": "Role",
-    "canUse": "Can use AI",
     "addException": "Add exception",
     "namePh": "Name (ID)",
     "allowed": "Allowed",
@@ -714,7 +687,6 @@
       "skip": "Continue without choosing"
     },
     "start": "Season start",
-    "addNew": "+ Add a new season",
     "startShort": "Start",
     "endShort": "End",
     "tab": {

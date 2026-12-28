@@ -5,6 +5,8 @@
 import { useEffect, useState } from "react";
 import i18n from "i18n";
 import { sizeText } from "components/drive/driveView";
+import Panel, { PanelButton, PanelRow } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveUsage } from "types/drive";
@@ -14,10 +16,11 @@ const GB = 1024 ** 3;
 const CHOICES = [1, 2, 5, 10, 20, 50].map((gb) => gb * GB);
 type TLimits = TDriveUsage["limits"];
 
-const LimitSelect = ({ label, value, onChange }: { label: string; value: number; onChange: (bytes: number) => void }) => (
-  <label className={style.limit}>
-    {label}
-    <select value={value} onChange={(event) => onChange(Number(event.target.value))}>
+type LimitRowProps = { id: string; label: string; value: number; onChange: (bytes: number) => void };
+
+const LimitRow = ({ id, label, value, onChange }: LimitRowProps) => (
+  <PanelRow label={label} htmlFor={id}>
+    <select id={id} className={style.limit} value={value} onChange={(event) => onChange(Number(event.target.value))}>
       {Array.from(new Set([...CHOICES, value]))
         .sort((a, b) => a - b)
         .map((bytes) => (
@@ -26,7 +29,7 @@ const LimitSelect = ({ label, value, onChange }: { label: string; value: number;
           </option>
         ))}
     </select>
-  </label>
+  </PanelRow>
 );
 
 const DriveUsage = ({ schoolId }: { schoolId: string }) => {
@@ -67,17 +70,15 @@ const DriveUsage = ({ schoolId }: { schoolId: string }) => {
 
   return (
     <div className={style.wrap}>
-      <section className={style.card}>
-        <div className={style.cardText}>
-          <h3>{i18n.t("admin:schools.drive.limit")}</h3>
-          <p>{i18n.t("admin:schools.drive.limitDesc")}</p>
-        </div>
-        <LimitSelect label={i18n.t("admin:schools.drive.teacher")} value={limits.teacher} onChange={(teacher) => setLimits({ ...limits, teacher })} />
-        <LimitSelect label={i18n.t("admin:schools.drive.student")} value={limits.student} onChange={(student) => setLimits({ ...limits, student })} />
-        <button type="button" className={style.save} disabled={!changed || saving} onClick={save}>
+      <PageActions>
+        <PanelButton kind="primary" disabled={!changed || saving} onClick={save}>
           {i18n.t("admin:schools.drive.save")}
-        </button>
-      </section>
+        </PanelButton>
+      </PageActions>
+      <Panel title={i18n.t("admin:schools.drive.limit")}>
+        <LimitRow id="drive-teacher" label={i18n.t("admin:schools.drive.teacher")} value={limits.teacher} onChange={(teacher) => setLimits({ ...limits, teacher })} />
+        <LimitRow id="drive-student" label={i18n.t("admin:schools.drive.student")} value={limits.student} onChange={(student) => setLimits({ ...limits, student })} />
+      </Panel>
       <h3 className={style.title}>{i18n.t("admin:schools.drive.people", { total: sizeText(usage.totalBytes) })}</h3>
       {usage.people.length ? (
         <table className={style.table}>

@@ -31,7 +31,6 @@
     "people": "{{n}}명"
   },
   "users": {
-    "title": "사용자",
     "noneSelected": "선택된 사용자가 없습니다.",
     "createTitle": "사용자 생성",
     "createOne": "+ 단일 사용자 생성",
@@ -106,12 +105,12 @@
       "desc": "선택된 아카데미 사용자를 학교에 등록하거나 취소할 수 있습니다.",
       "add": "+ 선택된 학교에 등록",
       "remove": "+ 선택된 학교 등록 취소"
-    }
+    },
+    "schoolBtn": "학교 지정"
   },
   "backup": {
     "needJson": "JSON 파일을 업로드해주세요.",
     "needArray": "JSON 배열 형식으로 업로드해주세요.\n\n___________________\nexample.json\n___________________\n[\n    {\n        _id: \"asdfasdfds\",\n        userId: \"user01\",\n    },\n    {\n        _id: \"qwerqwer\",\n        userId: \"user02\",\n    })\n]",
-    "title": "백업 및 복구",
     "backup": "+ 백업",
     "restore": "+ 복구",
     "confirmDelete": "정말 삭제하시겠습니까?",
@@ -147,7 +146,9 @@
       "enrollments": "enrollments(수강 정보)",
       "forms": "forms(양식)",
       "notifications": "notifications(알림)"
-    }
+    },
+    "backupBtn": "백업",
+    "restoreBtn": "복구"
   },
   "email": {
     "saved": "저장되었습니다.",
@@ -158,19 +159,11 @@
     "notAllowed": "소유자가 이메일 알림을 허용하지 않았습니다.",
     "noServer": "사용할 메일 서버가 없습니다. 자체 SMTP를 저장하거나 소유자에게 기본 메일 서버를 요청해 주세요.",
     "noAddress": "프로필 또는 Google 메일 주소가 없습니다.",
-    "title": "이메일 알림",
     "loadFailed": "SMTP 설정을 불러오지 못했습니다. 권한을 확인한 뒤 다시 시도해 주세요.",
-    "intro": "중요 알림을 메일로 보냅니다. 새 게시글·채팅·일정 시작은 메일로 보내지 않습니다. 사용자 메일 수신은 기본으로 켜져 있으며 설정에서 끌 수 있습니다.",
     "notAllowedYet": "소유자가 아직 이메일 알림을 허용하지 않았습니다. SMTP는 저장할 수 있지만 발송은 허용 후에만 됩니다.",
     "server": "메일 서버",
     "platform": "소유자 기본 메일 서버",
-    "platformReady": "별도 설정 없이 바로 쓸 수 있습니다. 보낸 사람 이름은 아카데미 이름, 회신 주소는 아카데미 대표 메일입니다.",
     "own": "자체 메일 서버 (SMTP)",
-    "ownDesc": "학교 도메인 메일 등 아카데미 계정으로 보냅니다.",
-    "set": "설정됨 · {{host}} / {{user}}",
-    "notSet": "아직 설정되지 않았습니다.",
-    "fromPart": " · 보낸 사람 {{from}}",
-    "keepNote": " 비워 둔 항목은 기존 값을 유지합니다.",
     "host": "호스트",
     "port": "포트",
     "tls": "보안 연결 (TLS/SSL)",
@@ -180,13 +173,10 @@
     "from": "보낸 사람",
     "fromExample": "알림 <noreply@example.com>",
     "saving": "저장 중…",
-    "saveSmtp": "SMTP 저장",
     "deleteSmtp": "SMTP 삭제",
     "sending": "보내는 중…",
     "sendTest": "테스트 보내기",
     "types": "메일로 보낼 유형",
-    "typesHint": "끈 유형은 사용자가 알림을 켜 두어도 메일이 가지 않습니다.",
-    "saveTypes": "유형 저장",
     "type": {
       "classInvitation": "수업 초대",
       "classCancellation": "수업 초대 취소",
@@ -196,10 +186,10 @@
       "altFormApprovalRequest": "승인·회람 요청",
       "altFormApprovalResult": "승인 결과",
       "reminder": "리마인더"
-    }
+    },
+    "use": "보내는 서버"
   },
   "plans": {
-    "title": "플랜",
     "hintLabel": "플랜 안내",
     "hint": "아카데미 ALT / SHIFT / CTRL 사용량과 Alter API 키를 관리합니다. 1인당 일일 Alt 한도는 각 학교 AI 탭에서 설정합니다.\n\n한도는 소유자가 설정합니다. 키와 모델은 이 페이지 아래에서 관리하세요."
   },
@@ -219,9 +209,7 @@
     "deleteFile": "파일 \"{{name}}\"을(를) 삭제할까요?",
     "noInline": "이 파일 형식은 인라인 편집을 지원하지 않습니다.",
     "closeDirty": "저장하지 않은 변경이 있습니다. 닫을까요?",
-    "title": "공개 웹사이트",
     "disabled": "공개 웹사이트 기능이 활성화되지 않았습니다. 소유자에게 권한을 요청하세요.",
-    "intro": "정적 HTML/CSS/JS 사이트를 관리하고 외부에 공개합니다.",
     "live": "게시 중",
     "private": "비공개",
     "unpublish": "게시 중단",
@@ -258,7 +246,6 @@
       "all": "전체",
       "archived": "보관됨"
     },
-    "archivedCount": "보관됨 {{n}}",
     "badJson": "JSON 파일을 읽지 못했습니다. 양식 목록의 「다운로드」로 받은 파일을 올려 주세요.",
     "importDup": "같은 이름의 양식 「{{old}}」이 이미 있습니다. 기존 양식은 그대로 두고 「{{title}}」으로 새로 만들까요?",
     "importDone": "「{{title}}」 양식을 만들었습니다.",
@@ -271,12 +258,9 @@
     "issue": "발급 설정",
     "restore": "복원",
     "new": "새 양식",
-    "manage": "양식 관리",
-    "title": "양식",
     "searchTitle": "제목으로 검색",
     "gridView": "격자로 보기",
     "listView": "목록으로 보기",
-    "uploadJson": "JSON 파일로 양식 올리기",
     "author": "작성자",
     "copy": "복사",
     "archive": "보관",
@@ -319,7 +303,8 @@
       "none": "예외 사용자가 없습니다.",
       "allow": "허용",
       "deny": "차단"
-    }
+    },
+    "uploadBtn": "올리기"
   },
   "schools": {
     "idRequired": "학교 ID를 입력해주세요",
@@ -333,20 +318,12 @@
     "academy": "아카데미",
     "add": "+ 학교 추가",
     "notFound": "학교<b>{{schoolId}}</b>를 찾을 수 없습니다 ",
-    "manage": "학교 관리",
-    "seasonCount": "학기 {{n}}개",
-    "seasonCountOne": "학기 {{n}}개",
-    "seasonCountMany": "학기 {{n}}개",
-    "activeSeason": "활성 학기 {{year}} {{term}}",
-    "parentCourses": "수업 목록",
-    "parentCoursesDesc": "학부모에게 수업 목록을 엽니다.",
-    "chatOn": "채팅 기능 활성화",
-    "chatOnDesc": "이 학교에서 실시간 채팅 기능을 활성화합니다.",
+    "parentCourses": "학부모 수업 목록",
     "tab": {
+      "features": "켜고 끄기",
       "seasons": "학기",
       "records": "기록",
       "users": "사용자",
-      "parents": "학부모",
       "notifications": "알림",
       "chat": "채팅",
       "boards": "보드",
@@ -359,7 +336,8 @@
     },
     "feature": {
       "on": "활성화됨",
-      "off": "비활성화됨"
+      "off": "비활성화됨",
+      "offByAcademy": "아카데미에서 꺼져 있습니다."
     },
     "links": {
       "example": "주소 예시: https://www.naver.com",
@@ -369,9 +347,6 @@
       "url": "주소"
     },
     "order": "순서",
-    "notif": {
-      "aria": "{{title}} 알림"
-    },
     "remove": {
       "confirm": "정말 삭제하시겠습니까? DB의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다.",
       "title": "학교 삭제",
@@ -418,7 +393,6 @@
     "starterEmpty": "빈 학교",
     "drive": {
       "limit": "한 사람이 쓸 수 있는 내 드라이브",
-      "limitDesc": "한도를 넘은 사람은 새로 업로드할 수 없고, 있는 파일은 그대로 봅니다.",
       "teacher": "교사",
       "student": "학생",
       "save": "저장",
@@ -427,6 +401,13 @@
       "used": "사용량",
       "none": "아직 내 드라이브를 쓰는 사람이 없습니다",
       "privacy": "관리자는 사용량만 봅니다. 다른 사람의 내 드라이브 안은 볼 수 없습니다."
+    },
+    "list": "학교",
+    "menu": {
+      "school": "학교",
+      "features": "기능",
+      "usage": "현황",
+      "manage": "관리"
     }
   },
   "dashboard": {
@@ -523,19 +504,12 @@
     "perForm": "양식별 미제출",
     "fold": "접기",
     "unfold": "펼치기",
-    "enable": "목표 기능 활성화",
-    "enableDesc": "끄면 구성원 사이드바와 목표 페이지가 숨겨집니다. 다시 쓰려면 이 스위치만 켜면 됩니다.",
     "desc": "역할별로 표시할 요약 항목을 켭니다. 목표 숫자를 넣으면 fill bar로 표시됩니다. 아래 「사이드바 표시 순서」에서 켜진 항목의 배치를 드래그로 조정할 수 있습니다.",
     "student": "학생",
     "teacher": "교사"
   },
   "bm": {
-    "enable": "보드 기능 활성화",
-    "enableDesc": "이 학교에서 보드 및 게시글 기능을 활성화합니다.",
     "createPerm": "보드 생성 권한",
-    "createPermDesc": "관리자는 항상 보드를 생성할 수 있습니다. 교사와 학생의 보드 생성 권한을 설정합니다.",
-    "teacherCan": "교사가 보드를 생성할 수 있습니다",
-    "studentCan": "학생이 보드를 생성할 수 있습니다",
     "deadline": "양식 마감 일정 등록",
     "total": "전체 {{n}}개",
     "filteredPart": " · 필터 결과 {{n}}개",
@@ -584,7 +558,9 @@
       "season": "시즌 {{n}}",
       "syllabus": "수업 {{n}}",
       "general": "일반 {{n}}"
-    }
+    },
+    "byTeacher": "교사",
+    "byStudent": "학생"
   },
   "ai": {
     "skill": {
@@ -645,14 +621,11 @@
     "limitNeedsValue": "한도를 활성화하려면 일일 Alt를 0보다 크게 입력해주세요.",
     "pickUser": "목록에서 사용자를 골라 주세요. 이름만 입력하면 저장되지 않습니다.",
     "loading": "불러오는 중...",
-    "enable": "AI 기능 활성화",
-    "enableDesc": "이 학교에서 Alter와 AI 기능을 씁니다.",
     "rolePerm": "역할 권한",
     "rolePermDesc": "AI 기능을 사용할 수 있는 역할을 설정합니다. 학생은 아카데미 플랜에서 학생 모드를 켰을 때만 Alter 대화를 쓸 수 있습니다.",
     "teacher": "선생님",
     "member": "구성원 (학기 없음)",
     "role": "역할",
-    "canUse": "AI 사용 권한",
     "addException": "예외 추가하기",
     "namePh": "이름(ID)",
     "allowed": "허용",
@@ -714,7 +687,6 @@
       "skip": "선택하지 않고 진행하기"
     },
     "start": "학기 시작",
-    "addNew": "+ 새로운 학기 추가",
     "startShort": "시작",
     "endShort": "끝",
     "tab": {

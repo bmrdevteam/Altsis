@@ -1,8 +1,8 @@
 /** 소유자 기본 AI: 글을 쓰는 제공자·키·모델과 그림을 만드는 AI. 자체 키가 없는 아카데미가 이 키와 모델로 Alter를 쓴다. */
-import { Trans } from "react-i18next";
 import i18n from "i18n";
 import { ChangeEvent, useEffect, useState } from "react";
 import Button from "components/button/Button";
+import Panel, { PanelButton } from "components/panel/Panel";
 import Input from "components/input/Input";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TPlatformSettings } from "types/academies";
@@ -128,12 +128,22 @@ const PlatformAiSection = ({
   };
 
   return (
-    <section>
-      <h3 className={aiStyle.sectionTitle}>{i18n.t("owner:platform.ai.title")}</h3>
-      <p className={aiStyle.sectionDesc}>
-        <Trans i18n={i18n} ns="owner" i18nKey="platform.ai.desc" components={{ b: <strong /> }} />
-      </p>
-
+    <Panel
+      bare
+      title={i18n.t("owner:platform.ai.title")}
+      actions={
+        <>
+          <PanelButton kind="primary" onClick={onSave} disabled={busy}>
+            {busy ? i18n.t("owner:platform.checking") : i18n.t("owner:action.save")}
+          </PanelButton>
+          {saved.configured && (
+            <PanelButton onClick={onClear} disabled={busy}>
+              {i18n.t("owner:platform.ai.clear")}
+            </PanelButton>
+          )}
+        </>
+      }
+    >
       <AiRoleList location="platform/ai/image" savedText={saved.configured ? `${saved.provider}/${saved.model}` : ""}>
         <ProviderCards name="platformAiProvider" value={provider} onChange={onChangeProvider} />
 
@@ -216,22 +226,9 @@ const PlatformAiSection = ({
             </select>
           )}
 
-          <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-            <Button type="ghost" onClick={onSave} disabled={busy}>
-              {busy ? i18n.t("owner:platform.checking") : i18n.t("owner:action.save")}
-            </Button>
-            {saved.configured && (
-              <Button type="ghost" onClick={onClear} disabled={busy}>
-                {i18n.t("owner:platform.ai.clear")}
-              </Button>
-            )}
-          </div>
-          <p className={aiStyle.sectionDesc} style={{ marginTop: 8 }}>
-            {i18n.t("owner:platform.ai.saveHint")}
-          </p>
         </div>
       </AiRoleList>
-    </section>
+    </Panel>
   );
 };
 

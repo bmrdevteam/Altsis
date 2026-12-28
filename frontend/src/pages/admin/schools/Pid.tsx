@@ -28,14 +28,15 @@
  */
 
 import i18n from "i18n";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
-import style from "style/pages/admin/schools.module.scss";
 
 // components
-import Tab from "components/tab/Tab";
-import Skeleton from "components/skeleton/Skeleton";
+import FeatureSwitches from "components/featureSwitches/FeatureSwitches";
+import { Tone } from "components/panel/Panel";
+import SideMenu, { SideMenuGroup, SideMenuItem, useOpenMenuItem } from "components/sideMenu/SideMenu";
+import AcademyMark from "pages/owner/academies/AcademyMark";
 
 // tab elements
 import Dashboard from "./tab/Dashboard";
@@ -47,11 +48,9 @@ import GoalForm from "./tab/GoalForm";
 import Remove from "./tab/Remove";
 import Notifications from "./tab/Notifications";
 import BoardManagement from "./tab/BoardManagement";
-import SchoolFeatureToggle from "./tab/FeatureSettings";
 import SchoolAISettings from "./tab/AISettings/Index";
 
 import { useAuth } from "contexts/authContext";
-import { useTheme } from "contexts/themeContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { TSchool } from "types/schools";
 import Loading from "components/loading/Loading";
@@ -60,7 +59,8 @@ import { isSchoolManager } from "utils/schoolManager";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import UserTextTrans from "i18n/UserTextTrans";
 import DriveUsage from "./tab/DriveUsage";
-import { SCHOOL_TAB_HASH } from "./schoolTabs";
+import { SCHOOL_FEATURES_LEGACY, SCHOOL_TAB_HASH } from "./schoolTabs";
+import useSchoolFeatures, { SetSchool } from "./useSchoolFeatures";
 
 type Props = {};
 
@@ -100,8 +100,6 @@ const School = (props: Props) => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [schoolData, setSchoolData] = useState<TSchool>();
   const [seasonList, setSeasonList] = useState<TSeason[]>([]);
-  const isModernStyle = useTheme().designStyle === "modern";
-  const activeSeason = seasonList.find((season) => season.isActivated);
   const [isSchool, setIsSchool] = useState<boolean>(true);
 
   useEffect(() => {
@@ -159,204 +157,119 @@ const School = (props: Props) => {
     return <CannotFindSchool />;
   }
 
-  /** 학원이 자료 드라이브를 켰을 때만 있는 탭 */
-  const driveTabs =
-    schoolData?.academyFeatures?.driveEnabled
-      ? [{ key: SCHOOL_TAB_HASH.drive, label: i18n.t("admin:schools.tab.drive"), element: <DriveUsage schoolId={schoolData._id} /> }]
-      : [];
+  if (isLoading || !schoolData) return <Loading height={"calc(100vh - 55px)"} />;
 
-  return !isLoading ? (
-    <>
-      <div className={style.section}>
-        {isModernStyle && schoolData ? (
-          <div className={style.hero}>
-            <div className={style.heroEyebrow}>{i18n.t("admin:schools.manage")}</div>
-            <div className={style.heroTitle}>{schoolData.schoolName}</div>
-            <div className={style.heroMeta}>
-              <span className={style.heroChip}>ID {schoolData.schoolId}</span>
-              <span className={style.heroChip}>{i18n.t(seasonList.length === 1 ? "admin:schools.seasonCountOne" : "admin:schools.seasonCountMany", { n: seasonList.length })}</span>
-              {activeSeason && (
-                <span className={style.heroChip}>
-                  {i18n.t("admin:schools.activeSeason", { year: activeSeason.year, term: activeSeason.term })}
-                </span>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className={style.title}>
-            {schoolData !== undefined ? (
-              `${schoolData.schoolName} (${schoolData.schoolId})`
-            ) : (
-              <Skeleton height="22px" width="20%" />
-            )}
-          </div>
-        )}
-        {schoolData && (
-          <Tab
-            items={
-              currentUser?.auth === "admin"
-                ? [
-                    { key: SCHOOL_TAB_HASH.seasons, label: i18n.t("admin:schools.tab.seasons"), element: (
-                      <Season
-                        school={schoolData._id}
-                        seasonList={seasonList}
-                        setSeasonList={setSeasonList}
-                      />
-                    ) },
-                    { key: SCHOOL_TAB_HASH.records, label: i18n.t("admin:schools.tab.records"), element: <Archive key={recordFormKey} school={schoolData._id} /> },
-                    { key: SCHOOL_TAB_HASH.users, label: i18n.t("admin:schools.tab.users"), element: <User schoolData={schoolData} /> },
-                    { key: SCHOOL_TAB_HASH.parents, label: i18n.t("admin:schools.tab.parents"), element: (
-                      <SchoolFeatureToggle
-                        featureKey="parentCoursesEnabled"
-                        label={i18n.t("admin:schools.parentCourses")}
-                        description={i18n.t("admin:schools.parentCoursesDesc")}
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ) },
-                    { key: SCHOOL_TAB_HASH.notifications, label: i18n.t("admin:schools.tab.notifications"), element: (
-                      <Notifications
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ) },
-                    ...(schoolData.academyFeatures?.chatEnabled !== false
-                      ? [
-                          { key: SCHOOL_TAB_HASH.chat, label: i18n.t("admin:schools.tab.chat"), element: (
-                            <SchoolFeatureToggle
-                              featureKey="chatEnabled"
-                              label={i18n.t("admin:schools.chatOn")}
-                              description={i18n.t("admin:schools.chatOnDesc")}
-                              schoolData={schoolData}
-                              setSchoolData={setSchoolData}
-                            />
-                          ) },
-                        ]
-                      : []),
-                    ...(schoolData.academyFeatures?.boardEnabled !== false
-                      ? [
-                          { key: SCHOOL_TAB_HASH.boards, label: i18n.t("admin:schools.tab.boards"), element: (
-                            <BoardManagement
-                              schoolData={schoolData}
-                              setSchoolData={setSchoolData}
-                            />
-                          ) },
-                        ]
-                      : []),
-                    ...(schoolData.academyFeatures?.aiEnabled !== false
-                      ? [
-                          { key: SCHOOL_TAB_HASH.ai, label: i18n.t("admin:schools.tab.ai"), element: (
-                            <SchoolAISettings
-                              schoolData={schoolData}
-                              setSchoolData={setSchoolData}
-                              seasonList={seasonList}
-                            />
-                          ) },
-                        ]
-                      : []),
-                    ...driveTabs,
-                    { key: SCHOOL_TAB_HASH.links, label: i18n.t("admin:schools.tab.links"), element: (
-                      <Links
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ) },
-                    { key: SCHOOL_TAB_HASH.goals, label: i18n.t("admin:schools.tab.goals"), element: (
-                      <GoalForm
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                        seasonList={seasonList}
-                      />
-                    ) },
-                    { key: SCHOOL_TAB_HASH.dashboard, label: i18n.t("admin:schools.tab.dashboard"), element: (
-                      <Dashboard schoolId={schoolData._id} />
-                    ) },
-                    { key: SCHOOL_TAB_HASH.remove, label: i18n.t("admin:schools.tab.remove"), element: <Remove schoolData={schoolData} /> },
-                  ]
-                : [
-                    { key: SCHOOL_TAB_HASH.seasons, label: i18n.t("admin:schools.tab.seasons"), element: (
-                      <Season
-                        school={schoolData._id}
-                        seasonList={seasonList}
-                        setSeasonList={setSeasonList}
-                      />
-                    ) },
-                    { key: SCHOOL_TAB_HASH.records, label: i18n.t("admin:schools.tab.records"), element: <Archive key={recordFormKey} school={schoolData._id} /> },
-                    { key: SCHOOL_TAB_HASH.users, label: i18n.t("admin:schools.tab.users"), element: <User schoolData={schoolData} /> },
-                    { key: SCHOOL_TAB_HASH.parents, label: i18n.t("admin:schools.tab.parents"), element: (
-                      <SchoolFeatureToggle
-                        featureKey="parentCoursesEnabled"
-                        label={i18n.t("admin:schools.parentCourses")}
-                        description={i18n.t("admin:schools.parentCoursesDesc")}
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ) },
-                    { key: SCHOOL_TAB_HASH.notifications, label: i18n.t("admin:schools.tab.notifications"), element: (
-                      <Notifications
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ) },
-                    ...(schoolData.academyFeatures?.chatEnabled !== false
-                      ? [
-                          { key: SCHOOL_TAB_HASH.chat, label: i18n.t("admin:schools.tab.chat"), element: (
-                            <SchoolFeatureToggle
-                              featureKey="chatEnabled"
-                              label={i18n.t("admin:schools.chatOn")}
-                              description={i18n.t("admin:schools.chatOnDesc")}
-                              schoolData={schoolData}
-                              setSchoolData={setSchoolData}
-                            />
-                          ) },
-                        ]
-                      : []),
-                    ...(schoolData.academyFeatures?.boardEnabled !== false
-                      ? [
-                          { key: SCHOOL_TAB_HASH.boards, label: i18n.t("admin:schools.tab.boards"), element: (
-                            <BoardManagement
-                              schoolData={schoolData}
-                              setSchoolData={setSchoolData}
-                            />
-                          ) },
-                        ]
-                      : []),
-                    ...(schoolData.academyFeatures?.aiEnabled !== false
-                      ? [
-                          { key: SCHOOL_TAB_HASH.ai, label: i18n.t("admin:schools.tab.ai"), element: (
-                            <SchoolAISettings
-                              schoolData={schoolData}
-                              setSchoolData={setSchoolData}
-                              seasonList={seasonList}
-                            />
-                          ) },
-                        ]
-                      : []),
-                    ...driveTabs,
-                    { key: SCHOOL_TAB_HASH.links, label: i18n.t("admin:schools.tab.links"), element: (
-                      <Links
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ) },
-                    { key: SCHOOL_TAB_HASH.goals, label: i18n.t("admin:schools.tab.goals"), element: (
-                      <GoalForm
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                        seasonList={seasonList}
-                      />
-                    ) },
-                    { key: SCHOOL_TAB_HASH.dashboard, label: i18n.t("admin:schools.tab.dashboard"), element: (
-                      <Dashboard schoolId={schoolData._id} />
-                    ) },
-                  ]
-            }
-          />
-        )}
-      </div>
-    </>
-  ) : (
-    <Loading height={"calc(100vh - 55px)"} />
+  return (
+    <SchoolMenu
+      schoolData={schoolData}
+      setSchoolData={setSchoolData}
+      seasonList={seasonList}
+      setSeasonList={setSeasonList}
+      recordFormKey={recordFormKey}
+    />
+  );
+};
+
+type MenuProps = {
+  schoolData: TSchool;
+  setSchoolData: SetSchool;
+  seasonList: TSeason[];
+  setSeasonList: React.Dispatch<React.SetStateAction<TSeason[]>>;
+  recordFormKey: number;
+};
+
+const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, recordFormKey }: MenuProps) => {
+  const { currentUser } = useAuth();
+  const navigate = useAppNavigate();
+  const open = useOpenMenuItem();
+  const isAdmin = currentUser?.auth === "admin";
+  const activeSeason = seasonList.find((season) => season.isActivated);
+  const academy = schoolData.academyFeatures;
+  const boardsOpen = academy?.boardEnabled !== false;
+  const aiOpen = academy?.aiEnabled !== false;
+  const props = { schoolData, setSchoolData };
+
+  const { chat, board, ai, goals, parents } = useSchoolFeatures({
+    ...props,
+    onOpen: {
+      board: boardsOpen ? () => open(SCHOOL_TAB_HASH.boards) : undefined,
+      ai: aiOpen ? () => open(SCHOOL_TAB_HASH.ai) : undefined,
+      goals: () => open(SCHOOL_TAB_HASH.goals),
+    },
+  });
+  const switches = <FeatureSwitches features={[chat, board, ai, goals, parents]} />;
+
+  const item = (
+    key: keyof typeof SCHOOL_TAB_HASH,
+    icon: string,
+    tone: Tone,
+    element: React.ReactNode,
+    more?: Partial<SideMenuItem>
+  ): SideMenuItem => ({
+    key: SCHOOL_TAB_HASH[key],
+    label: i18n.t(`admin:schools.tab.${key}` as const),
+    icon,
+    tone,
+    element,
+    ...more,
+  });
+
+  const groups: SideMenuGroup[] = [
+    {
+      key: "school",
+      label: i18n.t("admin:schools.menu.school"),
+      items: [
+        item("seasons", "eventCalendar", "blue", (
+          <Season school={schoolData._id} seasonList={seasonList} setSeasonList={setSeasonList} />
+        ), { count: seasonList.length }),
+        item("records", "editNote", "green", <Archive key={recordFormKey} school={schoolData._id} />),
+        item("users", "users", "blue", <User schoolData={schoolData} />),
+        item("links", "link", "gray", <Links {...props} />),
+      ],
+    },
+    {
+      key: "features",
+      label: i18n.t("admin:schools.menu.features"),
+      items: [
+        item("features", "checkCircle", "violet", switches, { legacy: SCHOOL_FEATURES_LEGACY }),
+        ...(boardsOpen ? [item("boards", "dashboard", "green", <BoardManagement {...props} />)] : []),
+        ...(aiOpen ? [item("ai", "sparkle", "violet", <SchoolAISettings {...props} seasonList={seasonList} />)] : []),
+        item("goals", "checklist", "orange", <GoalForm {...props} seasonList={seasonList} />),
+        item("notifications", "notification", "red", <Notifications {...props} />),
+      ],
+      inline: {
+        covers: [SCHOOL_TAB_HASH.features, SCHOOL_TAB_HASH.boards, SCHOOL_TAB_HASH.ai, SCHOOL_TAB_HASH.goals],
+        element: switches,
+      },
+    },
+    {
+      key: "usage",
+      label: i18n.t("admin:schools.menu.usage"),
+      items: [
+        item("dashboard", "analyze", "green", <Dashboard schoolId={schoolData._id} />),
+        // 학원이 자료 드라이브를 켰을 때만 있다
+        ...(academy?.driveEnabled ? [item("drive", "folder", "orange", <DriveUsage schoolId={schoolData._id} />)] : []),
+      ],
+    },
+    ...(isAdmin
+      ? [
+          {
+            key: "manage",
+            label: i18n.t("admin:schools.menu.manage"),
+            items: [item("remove", "trash", "red", <Remove schoolData={schoolData} />)],
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <SideMenu
+      mark={<AcademyMark academy={{ academyId: schoolData.schoolId, academyName: schoolData.schoolName }} />}
+      title={schoolData.schoolName}
+      subtitle={activeSeason && `${activeSeason.year} ${activeSeason.term}`}
+      onHome={isAdmin ? () => navigate("/admin/schools/list") : undefined}
+      groups={groups}
+    />
   );
 };
 

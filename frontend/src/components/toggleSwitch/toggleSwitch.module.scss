@@ -59,3 +59,29 @@
     opacity: 0.5;
     pointer-events: none;
   }
+
+  /* 관리 화면의 큰 스위치(42×24). 누르는 자리는 위아래로 8px씩 넓다 */
+  .large {
+    width: 42px;
+    height: 24px;
+
+    &::after {
+      position: absolute;
+      inset: -8px;
+      content: "";
+    }
+
+    .slider::before {
+      width: 20px;
+      height: 20px;
+    }
+
+    input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    input:focus-visible + .slider {
+      outline: 2px solid var(--accent-1);
+      outline-offset: 2px;
+    }
+  }

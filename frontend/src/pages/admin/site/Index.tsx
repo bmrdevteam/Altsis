@@ -1,4 +1,7 @@
 import i18n from "i18n";
+import AcademyMenu from "pages/admin/AcademyMenu";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import { Trans } from "react-i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "components/button/Button";
@@ -334,53 +337,27 @@ const SiteAdmin = () => {
 
   if (forbidden || !featureEnabled) {
     return (
-      <div className={style.section}>
-        <div className={style.title}>{i18n.t("admin:site.title")}</div>
-        <div className={style.disabledMsg}>
-          {i18n.t("admin:site.disabled")}
-        </div>
-      </div>
+      <AcademyMenu current="site">
+        <div className={style.disabledMsg}>{i18n.t("admin:site.disabled")}</div>
+      </AcademyMenu>
     );
   }
 
   return (
-    <div className={style.section}>
-      <div className={style.header}>
-        <div className={style.titleBlock}>
-          <div className={style.title}>{i18n.t("admin:site.title")}</div>
-          <p className={style.hint}>
-            {i18n.t("admin:site.intro")}
-          </p>
-        </div>
-        <div className={style.actions}>
-          <span
-            className={`${style.statusBadge} ${
-              published ? style.statusOn : style.statusOff
-            }`}
-          >
-            {published ? i18n.t("admin:site.live") : i18n.t("admin:site.private")}
-          </span>
-          {published ? (
-            <Button type="ghost" style={btnBase} onClick={onTogglePublish}>
-              {i18n.t("admin:site.unpublish")}
-            </Button>
-          ) : (
-            <Button style={btnBase} onClick={onTogglePublish}>
-              {i18n.t("admin:site.publish")}
-            </Button>
-          )}
-          <Button
-            type="ghost"
-            style={btnBase}
-            onClick={() =>
-              window.open(published ? publicUrl : previewUrl, "_blank")
-            }
-          >
-            {published ? i18n.t("admin:site.publicPage") : i18n.t("admin:site.preview")}
-          </Button>
-        </div>
-      </div>
+    <AcademyMenu current="site">
+      <PageActions>
+        <span className={`${style.statusBadge} ${published ? style.statusOn : style.statusOff}`}>
+          {published ? i18n.t("admin:site.live") : i18n.t("admin:site.private")}
+        </span>
+        <PanelButton kind={published ? undefined : "primary"} onClick={onTogglePublish}>
+          {i18n.t(published ? "admin:site.unpublish" : "admin:site.publish")}
+        </PanelButton>
+        <PanelButton onClick={() => window.open(published ? publicUrl : previewUrl, "_blank")}>
+          {published ? i18n.t("admin:site.publicPage") : i18n.t("admin:site.preview")}
+        </PanelButton>
+      </PageActions>
 
+      <div className={style.section}>
       <div className={style.publicUrl}>
         <span className={style.publicUrlLabel}>{i18n.t("admin:site.publicUrl")}</span>
         <span className={style.publicUrlValue}>{publicUrl}</span>
@@ -646,7 +623,8 @@ const SiteAdmin = () => {
           </div>
         )}
       </div>
-    </div>
+      </div>
+    </AcademyMenu>
   );
 };
 

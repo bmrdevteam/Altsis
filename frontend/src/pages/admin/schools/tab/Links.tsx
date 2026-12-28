@@ -3,7 +3,7 @@ import Table from "components/tableV2/Table";
 import { unflattenObject } from "functions/functions";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useEffect, useRef, useState } from "react";
-import style from "style/pages/archive.module.scss";
+import { panelStyle } from "components/panel/Panel";
 import { useAuth } from "contexts/authContext";
 import { linkRow, sameLinks, savableLinks, type TSchoolLink } from "utils/schoolLinks";
 
@@ -64,8 +64,8 @@ function Links(props: Props) {
   const unsaved = links.length - savableLinks(links).length;
 
   return (
-    <div className={style.section} style={{ marginTop: "24px" }}>
-      <div className={style.description} style={{ marginBottom: "24px" }}>
+    <div>
+      <div className={panelStyle.hint}>
         {i18n.t("admin:schools.links.example")}
         {unsaved > 0 ? i18n.t(unsaved === 1 ? "admin:schools.links.unsavedPartOne" : "admin:schools.links.unsavedPartMany", { n: unsaved }) : ""}
       </div>

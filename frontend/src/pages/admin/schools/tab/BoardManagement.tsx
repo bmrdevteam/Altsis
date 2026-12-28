@@ -9,9 +9,6 @@ import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Input from "components/input/Input";
 import Textarea from "components/textarea/Textarea";
-import Svg from "assets/svg/Svg";
-import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
-import adminStyle from "style/pages/admin/schools.module.scss";
 
 import {
   TBoard,
@@ -23,6 +20,8 @@ import {
   isSchoolOnlyBoard,
   isSeasonLinkedBoard,
 } from "utils/boardLabels";
+import Panel, { PanelButton, SwitchRow, panelStyle } from "components/panel/Panel";
+import { SetSchool } from "../useSchoolFeatures";
 import SchoolFeatureToggle from "./FeatureSettings";
 import bStyle from "pages/boards/boards.module.scss";
 
@@ -42,7 +41,7 @@ const CHIP_TONE_CLASS: Record<string, string> = {
 
 type Props = {
   schoolData: TSchool;
-  setSchoolData?: (data: TSchool) => void;
+  setSchoolData: SetSchool;
 };
 
 const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
@@ -189,7 +188,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
         params: { _id: schoolData._id },
         data: { boardCreationPermission: updated },
       });
-      setSchoolData?.({
+      setSchoolData({
         ...schoolData,
         boardCreationPermission: updated,
       });
@@ -204,7 +203,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
         params: { _id: schoolData._id },
         data: { boardNotificationEvents: { formDeadlineCalendar: value } },
       });
-      setSchoolData?.({ ...schoolData, ...saved });
+      setSchoolData({ ...schoolData, ...saved });
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -212,130 +211,37 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
 
   return (
     <SchoolFeatureToggle
-      featureKey="boardEnabled"
-      label={i18n.t("admin:bm.enable")}
-      description={i18n.t("admin:bm.enableDesc")}
+      feature="board"
       schoolData={schoolData}
       setSchoolData={setSchoolData}
     >
-      {/* 보드 생성 권한 설정 */}
-      <div
-        className={adminStyle.settingCard}
-        style={{
-          marginBottom: "24px",
-          padding: "16px",
-          border: "1px solid var(--border-color)",
-          borderRadius: "8px",
-          backgroundColor: "var(--background-color-2)",
-        }}
-      >
-        <div
-          style={{
-            fontSize: "14px",
-            fontWeight: 600,
-            marginBottom: "12px",
-            color: "var(--text-color)",
-          }}
-        >
-          {i18n.t("admin:bm.createPerm")}
-        </div>
-        <p
-          style={{
-            fontSize: "12px",
-            color: "var(--text-color-2)",
-            marginBottom: "12px",
-          }}
-        >
-          {i18n.t("admin:bm.createPermDesc")}
-        </p>
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-          {(
-            [
-              { key: "teacher" as const, label: i18n.t("admin:goals.teacher"), description: i18n.t("admin:bm.teacherCan") },
-              { key: "student" as const, label: i18n.t("admin:goals.student"), description: i18n.t("admin:bm.studentCan") },
-            ]
-          ).map((item) => (
-            <div
-              key={item.key}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <div style={{ fontSize: "13px", fontWeight: 500 }}>
-                  {item.label}
-                </div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    color: "var(--text-color-2)",
-                    marginTop: "2px",
-                  }}
-                >
-                  {item.description}
-                </div>
-              </div>
-              <ToggleSwitch
-                checked={
-                  schoolData.boardCreationPermission?.[item.key] ?? false
-                }
-                onChange={(v) =>
-                  handleBoardCreationPermissionToggle(item.key, v)
-                }
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 양식 마감 일정 등록. 보드 알림은 「알림」 탭에서 정한다. */}
-      <div
-        className={adminStyle.settingCard}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: "24px",
-          padding: "16px",
-          border: "1px solid var(--border-color)",
-          borderRadius: "8px",
-          backgroundColor: "var(--background-color-2)",
-          fontSize: "14px",
-          fontWeight: 600,
-          color: "var(--text-color)",
-        }}
-      >
-        {i18n.t("admin:bm.deadline")}
-        <ToggleSwitch
-          ariaLabel={i18n.t("admin:bm.deadline")}
-          checked={
-            schoolData.boardNotificationEvents?.formDeadlineCalendar === true
-          }
+      <Panel title={i18n.t("admin:bm.createPerm")}>
+        {(["teacher", "student"] as const).map((role) => (
+          <SwitchRow
+            key={role}
+            label={i18n.t(role === "teacher" ? "admin:bm.byTeacher" : "admin:bm.byStudent")}
+            checked={schoolData.boardCreationPermission?.[role] ?? false}
+            onChange={(next) => handleBoardCreationPermissionToggle(role, next)}
+          />
+        ))}
+      </Panel>
+      {/* 보드 알림은 「알림」 화면에서 정한다 */}
+      <Panel>
+        <SwitchRow
+          label={i18n.t("admin:bm.deadline")}
+          checked={schoolData.boardNotificationEvents?.formDeadlineCalendar === true}
           onChange={handleFormDeadlineToggle}
         />
-      </div>
+      </Panel>
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          marginBottom: "12px",
-        }}
-      >
-        <div style={{ fontSize: 13, color: "var(--text-color-2)" }}>
+      <div className={panelStyle.head}>
+        <h3 className={panelStyle.title}>
           {i18n.t("admin:bm.total", { n: boards.length })}
           {hasActiveFilters ? i18n.t(filteredBoards.length === 1 ? "admin:bm.filteredPartOne" : "admin:bm.filteredPartMany", { n: filteredBoards.length }) : ""}
-        </div>
-        <Button type="ghost" onClick={() => setShowCreatePopup(true)}>
-          <>
-            <Svg type="plus" width="16px" height="16px" />
-            {i18n.t("admin:bm.add")}
-          </>
-        </Button>
+        </h3>
+        <PanelButton kind="primary" onClick={() => setShowCreatePopup(true)}>
+          {i18n.t("admin:bm.add")}
+        </PanelButton>
       </div>
 
       <div
@@ -511,11 +417,13 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
           {
             text: i18n.t("admin:c.name"),
             key: "name",
+                card: "title",
             type: "text",
           },
           {
             text: i18n.t("admin:bm.type"),
             key: "boardTypeDisplay",
+                card: "sub",
             type: "text",
             width: "80px",
             textAlign: "center",
@@ -530,6 +438,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
           {
             text: i18n.t("admin:bm.creator"),
             key: "creatorDisplay",
+                card: "sub",
             type: "text",
             width: "100px",
           },
@@ -553,6 +462,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
             width: "100px",
           },
           {
+            card: "open",
             text: i18n.t("admin:bm.open"),
             key: "_id",
             type: "button",
@@ -567,6 +477,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
             },
           },
           {
+            card: "action",
             text: i18n.t("admin:bm.manage"),
             key: "_id",
             type: "button",

@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { useRef, useState } from "react";
 import Button from "components/button/Button";
+import { PlanHint } from "pages/owner/academies/tab/Plans/Index";
 import Autofill from "components/input/Autofill";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import { ALERT_ERROR } from "hooks/useAPIv2";
@@ -81,10 +82,12 @@ const DailyAltLimits = ({ academyId, memberOptions }: Props) => {
   return (
     <section className={section.section}>
       <div className={style.head}>
-        <h4 className={section.sectionTitle}>{i18n.t("admin:ai.dailyLimit")}</h4>
+        <div className={section.titleRow}>
+          <h4 className={section.sectionTitle}>{i18n.t("admin:ai.dailyLimit")}</h4>
+          <PlanHint align="left" label={i18n.t("admin:ai.dailyLimit")} text={i18n.t("admin:ai.dailyLimitDesc")} />
+        </div>
         <ToggleSwitch checked={enabled} ariaLabel={i18n.t("admin:ai.useLimit")} onChange={setEnabled} />
       </div>
-      <p className={section.sectionHint}>{i18n.t("admin:ai.dailyLimitDesc")}</p>
       <div className={style.scroll}>
         <table className={style.table}>
           <thead>
