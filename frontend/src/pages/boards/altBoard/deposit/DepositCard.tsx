@@ -8,8 +8,14 @@ import style from "./deposit.module.scss";
 
 const COPIED_MS = 2000;
 
+type Props = {
+  value: TDepositAccount;
+  /** 아직 낼 금액이 정해지지 않아 누를 수 없음 */
+  idle?: boolean;
+};
+
 /** 받는 계좌. 누르면 복사하고, 휴대폰이면 이어서 송금 앱을 고르게 한다. */
-const DepositCard = ({ value }: { value: TDepositAccount }) => {
+const DepositCard = ({ value, idle = false }: Props) => {
   const { t } = useTranslation("forms");
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const [picking, setPicking] = useState(false);
@@ -38,15 +44,17 @@ const DepositCard = ({ value }: { value: TDepositAccount }) => {
 
   return (
     <>
-      <button type="button" className={style.card} onClick={press}>
+      <button type="button" className={style.card} onClick={press} disabled={idle}>
         {value.amount ? <strong className={style.amount}>{amountText(value.amount)}</strong> : null}
         <span className={style.line}>
           <span className={style.account}>
             {bankName(value.bank)} {value.account}
           </span>
-          <span className={style.state} role="status">
-            {message || t("deposit.copy")}
-          </span>
+          {!idle && (
+            <span className={style.state} role="status">
+              {message || t("deposit.copy")}
+            </span>
+          )}
         </span>
         {value.holder && <span className={style.holder}>{value.holder}</span>}
       </button>

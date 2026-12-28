@@ -1485,7 +1485,7 @@ const AltFormBuilder = ({
   const renderQuizSettings = (fieldIndex: number) => {
     if (!settings.quizMode) return null;
     const field = fields[fieldIndex];
-    if (field.type === "content" || field.type === "aiChat") return null;
+    if (field.type === "content" || field.type === "aiChat" || isDepositField(field)) return null;
     if (field.permission !== "respondent") return null;
 
     return <QuizFieldSettings key={field._id} field={field} onChange={(patch) => updateField(fieldIndex, patch)} />;
@@ -1494,7 +1494,7 @@ const AltFormBuilder = ({
   const renderAssessmentFieldSettings = (fieldIndex: number) => {
     if (!settings.assessmentMode) return null;
     const field = fields[fieldIndex];
-    if (field.type === "content") return null;
+    if (field.type === "content" || isDepositField(field)) return null;
     if (field.permission !== "respondent") return null;
 
     const method: TGradingMethod = field.gradingMethod || "none";
@@ -1672,7 +1672,9 @@ const AltFormBuilder = ({
   const renderFieldTypeSettings = (fieldIndex: number) => {
     const field = fields[fieldIndex];
     if (isDepositField(field)) {
-      return <DepositSettings value={field.deposit} onChange={(deposit) => updateField(fieldIndex, { deposit })} />;
+      return (
+        <DepositSettings field={field} onChange={(next) => updateField(fieldIndex, next)} onRename={(at, text) => updateOption(fieldIndex, at, text)} />
+      );
     }
     if (editorOf(field)) {
       return (
@@ -2335,7 +2337,7 @@ const AltFormBuilder = ({
           value={isDepositField(field) ? "deposit" : shownTypeOf(field)}
           onChange={(e) => {
             if (e.target.value === "deposit") {
-              updateField(index, { ...depositPatch(), duplicateCheck: undefined, validation: withoutEditor(field.validation) });
+              updateField(index, { ...depositPatch(), validation: withoutEditor(field.validation) });
               return;
             }
             const nextType = e.target.value as TAltFormFieldType;
@@ -2405,7 +2407,7 @@ const AltFormBuilder = ({
       {/* Field content (options, type settings) */}
       <div className={style.fieldEditContent}>
         {/* Options */}
-        {needsOptions(field.type) && (
+        {needsOptions(field.type) && !isDepositField(field) && (
           <div>
             {field.options?.map((opt, oi) => (
               <div key={oi} className={style.optionRowGf}>

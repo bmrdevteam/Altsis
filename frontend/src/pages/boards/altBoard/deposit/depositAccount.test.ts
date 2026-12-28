@@ -30,15 +30,16 @@ test("은행마다 이름이 있고 겹치지 않는다", () => {
 
 test("금액을 읽고 적는다", () => {
   expect(parseAmount("12,000원")).toBe(12000);
-  expect(parseAmount("0")).toBeUndefined();
+  expect(parseAmount("0")).toBe(0);
+  expect(parseAmount("999999999")).toBe(100000000);
   expect(parseAmount("")).toBeUndefined();
   expect(amountText(12000)).toBe("12,000원");
 });
 
-test("계좌를 붙인 안내 문서만 입금 계좌로 본다", () => {
+test("계좌를 붙인 칸을 입금 계좌로 본다", () => {
   expect(isDepositField(field(depositPatch()))).toBe(true);
   expect(isDepositField(field({}))).toBe(false);
-  expect(isDepositField(field({ type: "text", deposit: value }))).toBe(false);
+  expect(isDepositField(field({ type: "radio", deposit: value }))).toBe(true);
   expect(fieldKindLabel(field(depositPatch()))).toBe("입금 계좌");
   expect(fieldKindLabel(field({}))).toBe("안내 문서");
 });

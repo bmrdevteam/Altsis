@@ -83,6 +83,7 @@ import ApprovalProgressBlock from "./ApprovalProgressBlock";
 import TimePicker from "components/timePicker/TimePicker";
 import FieldDocResources from "./FieldDocResources";
 import DepositCard from "./deposit/DepositCard";
+import DepositChoice from "./deposit/DepositChoice";
 import SettingsHint from "./SettingsHint";
 import { Trans, useTranslation } from "react-i18next";
 import { formatDateTimeWithWeekday, weekdayLabel, withSchoolZone } from "i18n/format";
@@ -1332,6 +1333,9 @@ const AltFormRenderer = ({
   /* ── 필드 렌더 ── */
   const renderField = (field: TAltFormField, disabled: boolean) => {
     const value = data[field._id] ?? "";
+    if (field.deposit) {
+      return <DepositChoice field={field} value={value} disabled={disabled} onChange={(next) => setValue(field._id, next)} />;
+    }
     const seatChoice = disabled ? null : seats.choiceOf(field);
     if (seatChoice) {
       return (

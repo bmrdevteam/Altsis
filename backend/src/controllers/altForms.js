@@ -93,7 +93,7 @@ const ensureFieldIds = (fields, academyId) => {
         }));
       if (next.links.length === 0) delete next.links;
     }
-    const deposit = next.type === "content" ? depositOf(f.deposit) : undefined;
+    const deposit = depositOf(next);
     if (deposit) next.deposit = deposit;
     else delete next.deposit;
     return next;

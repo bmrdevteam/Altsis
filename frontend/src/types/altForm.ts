@@ -195,12 +195,16 @@ export type TAssessmentData = {
   final: TAssessmentFinal;
 };
 
-/** 안내 문서(content)에 붙인 「입금 계좌」. bank는 금융기관 코드 세 자리, amount는 원(없으면 정하지 않음) */
+/**
+ * 「입금 계좌」. bank는 금융기관 코드 세 자리, amount는 원(없으면 정하지 않음).
+ * 선택 문항에 붙으면 보기마다의 금액이 prices에 있다(optionId는 보기 번호).
+ */
 export type TDepositAccount = {
   bank: string;
   account: string;
   holder: string;
   amount?: number;
+  prices?: { optionId: string; amount: number }[];
 };
 
 export type TAltFormField = {

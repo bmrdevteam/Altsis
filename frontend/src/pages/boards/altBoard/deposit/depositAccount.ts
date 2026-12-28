@@ -6,12 +6,13 @@ import { FIELD_TYPE_ICONS } from "../formBuilderPresets";
 import { depositFieldLabel, fieldTypeLabel } from "../formFieldLabel";
 
 /**
- * 활동의 「입금 계좌」 칸: 안내 문서(content)에 받는 계좌를 붙인 것. 응답 값이 없다.
- * 이 값을 모르는 화면에서도 안내 문서로 다뤄진다. 서버 쪽 짝은 backend/src/services/depositAccount.js.
+ * 활동의 「입금 계좌」 칸: 안내 문서(content)나, 금액을 고르면 선택 문항(radio·multiSelect)에 받는 계좌를 붙인 것.
+ * 이 값을 모르는 화면에서도 그 종류의 칸으로 다뤄진다. 서버 쪽 짝은 backend/src/services/depositAccount.js.
  */
-type TField = Pick<TAltFormField, "type" | "deposit">;
+export const isDepositField = (field: Pick<TAltFormField, "deposit">): boolean => !!field.deposit;
 
-export const isDepositField = (field: TField): boolean => field.type === "content" && !!field.deposit;
+/** 받는 금액의 상한(원). 서버와 같다 */
+const MAX_AMOUNT = 100_000_000;
 
 export const DEPOSIT_ICON = "account_balance";
 
@@ -28,6 +29,12 @@ export const depositPatch = (): Partial<TAltFormField> => ({
   attachments: [],
   links: [],
   required: false,
+  options: [],
+  optionIds: undefined,
+  correctAnswer: undefined,
+  points: 0,
+  duplicateCheck: undefined,
+  gradingMethod: undefined,
   deposit: { bank: "", account: "", holder: "" },
 });
 
@@ -77,10 +84,10 @@ export const bankName = (code: string): string => {
 export const amountText = (amount: number): string =>
   i18n.t("forms:deposit.won", { n: new Intl.NumberFormat(intlLocale()).format(amount) });
 
-/** 적은 글에서 금액을 읽는다. 비었거나 0이면 정하지 않은 것 */
+/** 적은 글에서 금액을 읽는다. 비었으면 정하지 않은 것 */
 export const parseAmount = (text: string): number | undefined => {
-  const amount = Number(text.replace(/[^0-9]/g, "").slice(0, 9));
-  return amount > 0 ? amount : undefined;
+  const number = text.replace(/[^0-9]/g, "").slice(0, 9);
+  return number ? Math.min(Number(number), MAX_AMOUNT) : undefined;
 };
 
 /** 계좌번호를 숫자만 남긴 것. 앱에 넘길 때 쓴다. */
