@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-test-items,tc-test-pair,tc-test-rubric,tc-grade-essays,tc-item-analysis,tc-record-oneline,tc-record-thin,tc-feedback-parents,tc-new-grade-file,tc-new-web-quiz,tc-card-fix,tc-card-change,tc-card-explain,tc-card-booking,tc-new-bundle,tc-doc-service,tc-draft-turns
+/alter-eval set=teacher only=tc-club-assign,tc-doc-pick,tc-lesson-two,tc-lesson-facts,tc-doc-append,tc-test-partial,tc-test-quadratic,tw-exam-duty,tw-substitute,tw-settle,tw-grade-appeal,tw-attendance,tw-accident,tw-support-plan,tw-eval-plan,tw-easy-notice,tw-rejected
 code=45879f8d5c948027ff2b1d35331fd2bff68c10ed
-# 전체 다시 재기 teacher26p1 (2026-12-28T14:26:20Z)
+# 전체 다시 재기 teacher26p2 (2026-12-28T14:27:10Z)
