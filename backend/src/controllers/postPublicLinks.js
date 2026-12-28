@@ -4,13 +4,14 @@
 import { sendFileBody } from "../_s3/sendFileBody.js";
 import { logger } from "../log/logger.js";
 import { bodyOf, fail } from "../messages/sentences.js";
-import { closePostLink, openPostLink, readPostLink, resolvePostLink } from "../services/postPublicLink.js";
+import { sendSiteDoc } from "../_s3/sendSiteDoc.js";
+import { changePostLink, closePostLink, openPostLink, readPostLink, resolveAddress, resolvePostLink } from "../services/postPublicLink.js";
 
 const answer = (work) => async (req, res) => {
   try {
-    const { token, error } = await work(req.user.academyId, req.params._id, req.user);
+    const { view: link, error } = await work(req.user.academyId, req.params._id, req.user, req.body);
     if (error) return res.status(error.status).send(bodyOf(error));
-    return res.status(200).send({ token });
+    return res.status(200).send(link);
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -19,6 +20,7 @@ const answer = (work) => async (req, res) => {
 
 export const find = answer(readPostLink);
 export const create = answer(openPostLink);
+export const change = answer(changePostLink);
 export const remove = answer(closePostLink);
 
 /** 로그인 없이 여는 길 */
@@ -27,6 +29,18 @@ export const view = async (req, res) => {
     const { source, error } = await resolvePostLink(req.params.token);
     if (error) return res.status(error.status).send(bodyOf(error));
     return await sendFileBody(res, source.key);
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/** 짧은 주소로 여는 길. 화면도 검색 로봇도 같은 문서를 받는다. */
+export const viewAddress = async (req, res) => {
+  try {
+    const { source, searchable, error } = await resolveAddress(req.params.academyId, req.params.name);
+    if (error) return res.status(error.status).send(bodyOf(error));
+    return await sendSiteDoc(res, source.key, { searchable });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
