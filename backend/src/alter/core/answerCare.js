@@ -14,10 +14,13 @@ export const charCountNote = (message, docOpen = false, counted = "") =>
     : "";
 
 /** 채점 기준을 쓰거나 고치는 말(#2981: 표는 5점, 아래 유의는 0점). */
-export const rubricNote = (message) => {
+const STANDARD = "기준";
+/** prior: 고치던 문서의 본문. 채점 기준표를 고치는 「제작 기준만 더 구체적으로」도 채점 기준을 쓰는 말이다(ch-22b). */
+export const rubricNote = (message, prior = "") => {
   const flat = String(message || "").replace(/\s+/g, "");
-  return flat.includes(CRITERIA) || flat.includes(RUBRIC)
-    ? "채점 기준은 같은 답안에 점수가 하나만 나오게 씁니다. 단계의 점수는 만점부터 0점까지 비거나 겹치지 않는 구간(예: 12점 만점이면 10~12점, 6~9점, 1~5점, 0점)으로 적습니다. 정해진 점수 몇 개만 주는 표면 「표에 적힌 점수만 줍니다」라고 표 위에 밝힙니다. 한 경우는 한 단계에만 적고, 표 아래 유의 사항이 표의 단계와 다른 점수를 말하지 않는지 견준 뒤 내세요."
+  const onTable = flat.includes(STANDARD) && String(prior || "").replace(/\s+/g, "").includes(CRITERIA);
+  return flat.includes(CRITERIA) || flat.includes(RUBRIC) || onTable
+    ? "채점 기준은 같은 답안에 점수가 하나만 나오게 씁니다. 단계의 점수는 만점부터 0점까지 비거나 겹치지 않는 구간(예: 12점 만점이면 10~12점, 6~9점, 1~5점, 0점)으로 적습니다. 정해진 점수 몇 개만 주는 표면 「표에 적힌 점수만 줍니다」라고 표 위에 밝힙니다. 한 경우는 한 단계에만 적고, 한 단계에 조건을 둘 넘게 두면(버틴 무게와 이음새) 하나는 채우고 하나는 못 채운 답안을 어느 단계로 볼지 한 줄로 적습니다. 표 아래 유의 사항이 표의 단계와 다른 점수를 말하지 않는지 견준 뒤 내세요."
     : "";
 };
 
