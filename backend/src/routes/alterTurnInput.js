@@ -6,6 +6,7 @@
  * 여기서 걸러 { code: "INVALID_INPUT", message } 4xx JSON으로 돌려준다.
  */
 import { AlterError } from "../alter/core/errors.js";
+import { isSchoolPlace } from "../alter/core/place.js";
 import { AI_TASK_FORM_TYPES, isAiTaskKind } from "../alter/aiTask/contract.js";
 
 /** 한 턴에 보낼 수 있는 질문 길이. 화면의 글자 수 표시와 같은 값이다. */
@@ -30,7 +31,7 @@ export const validateAlterTurnBody = (body, { isKnownSkill }) => {
   const { season, skill, message, context, conversationId } = body;
 
   if (season == null || season === "") return invalid("학기가 필요합니다.");
-  if (typeof season !== "string" || !OBJECT_ID_RE.test(season)) return invalid("학기 값이 올바르지 않습니다.");
+  if (typeof season !== "string" || !(OBJECT_ID_RE.test(season) || isSchoolPlace(season))) return invalid("학기 값이 올바르지 않습니다.");
 
   if (skill != null && skill !== "") {
     if (typeof skill !== "string" || !isKnownSkill(skill.trim())) {

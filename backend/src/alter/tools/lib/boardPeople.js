@@ -1,6 +1,6 @@
 /**
  * 보드에 넣거나 뺄 사람 찾기(manage_board). 넣기는 수업 수강생 전원(course), 이번 학기 한 학년·반 학생 전원
- * (grade), 이번 학기 등록자 이름(people)으로, 빼기는 그 보드 명단에서 찾는다.
+ * (grade), 이번 학기 등록자 이름(people, 학기 없는 학교는 소속 계정)으로, 빼기는 그 보드 명단에서 찾는다.
  */
 
 import { quoteWith } from "../../core/particle.js";
@@ -8,6 +8,7 @@ import { ambiguousCandidates, candidatePool } from "./candidates.js";
 import { loadCourseRoster } from "./courseRoster.js";
 import { findRecipient } from "./directRecipients.js";
 import { loadGradeRoster } from "./gradeRoster.js";
+import { findSchoolMember } from "./schoolMembers.js";
 
 const seasonOf = (ctx) => String(ctx.seasonId || ctx.season?._id || "");
 
@@ -42,7 +43,7 @@ export const resolveAdds = async (ctx, board, data, listKey) => {
     }
   }
   for (const query of data.people || []) {
-    const hit = await find({ academyId: ctx.academyId, seasonId: seasonOf(ctx), senderId: ctx.user?._id, query });
+    const hit = ctx.place ? await findSchoolMember(ctx, query) : await find({ academyId: ctx.academyId, seasonId: seasonOf(ctx), senderId: ctx.user?._id, query });
     if (!hit.match) {
       if (hit.candidates?.length) {
         const labels = hit.candidates.map((row) => row.label);
@@ -51,7 +52,7 @@ export const resolveAdds = async (ctx, board, data, listKey) => {
           candidatePool: candidatePool(query, labels, { more: hit.more }),
         };
       }
-      return { error: `${quoteWith(query, "을/를")} 이번 학기 등록자에서 찾지 못했습니다. 이름을 확인해 달라고 하세요.` };
+      return { error: `${quoteWith(query, "을/를")} ${ctx.place ? "이 학교 구성원" : "이번 학기 등록자"}에서 찾지 못했습니다. 이름을 확인해 달라고 하세요.` };
     }
     if (already.has(String(hit.match.userId))) skipped.push(hit.match.userName);
     else if (!found.some((row) => row.userId === hit.match.userId)) found.push(hit.match);

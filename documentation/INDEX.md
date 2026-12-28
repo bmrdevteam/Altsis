@@ -46,7 +46,7 @@ Altsis를 처음 접하는 사용자를 위한 가이드입니다.
 | [사용자 관리](admin-guide/user-management.md) | 계정 생성, 등급, 학교별 학교 관리자 지정 |
 | [학기 관리](admin-guide/season-management.md) | 학기 생성, 복사, 활성화 |
 | [양식 관리](admin-guide/form-management.md) | 평가, 기록, 시간표, 출력 양식 |
-| [권한 설정](admin-guide/permission-settings.md) | 수업 개설, 수강신청, 평가, 학기 AI on/off |
+| [권한 설정](admin-guide/permission-settings.md) | 수업 개설, 수강신청, 평가, AI |
 
 ### 4. [사용자 가이드](user-guide/README.md)
 교사와 학생을 위한 기능별 사용 가이드입니다.

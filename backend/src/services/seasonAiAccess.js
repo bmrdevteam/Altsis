@@ -7,3 +7,5 @@ export {
   loadGuidelinesTemplateContext,
   resolveAlterContext,
 } from "../alter/policy/access.js";
+export { isSchoolPlace, schoolPlace } from "../alter/core/place.js";
+export { withoutSeason } from "../alter/core/withoutSeason.js";

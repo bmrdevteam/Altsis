@@ -8,14 +8,12 @@ import {
   buildAssessmentGradeChatPayload,
   composeFormAiChatTurnContent,
   formatAssessmentGradeChatText,
-  hasSchoolSkillConfig,
   isAiChatFieldType,
   isAiChatRequiredMet,
   isAiChatSendLocked,
   newAiChatFieldIds,
   normalizeFormAiChatAttachments,
   parseAiChatSummary,
-  resolveAiRolePermission,
   resolveFormAiChatOutgoing,
   rowSummaryPointsToSession,
   withFormAiChatAttachmentPreviews,
@@ -26,79 +24,6 @@ describe("formAiChat helpers", () => {
     expect(isAiChatFieldType("aiChat")).toBe(true);
     expect(isAiChatFieldType("content")).toBe(false);
     expect(isAiChatFieldType("")).toBe(false);
-  });
-
-  test("hasSchoolSkillConfig requires skill keys", () => {
-    expect(hasSchoolSkillConfig(null)).toBe(false);
-    expect(hasSchoolSkillConfig({ aiConfig: { skills: {} } })).toBe(false);
-    expect(
-      hasSchoolSkillConfig({ aiConfig: { skills: { chat: { libraryItemIds: [] } } } })
-    ).toBe(true);
-  });
-
-  test("resolveAiRolePermission prefers school when skills exist", () => {
-    const school = {
-      aiConfig: {
-        permission: { teacher: true, student: false },
-        skills: { chat: {} },
-      },
-    };
-    const season = {
-      aiSettings: { permission: { teacher: false, student: true } },
-    };
-    expect(resolveAiRolePermission(school, season, "teacher")).toBe(true);
-    expect(resolveAiRolePermission(school, season, "student")).toBe(false);
-  });
-
-  test("resolveAiRolePermission prefers school teacher Y even without skills", () => {
-    const school = {
-      aiConfig: { permission: { teacher: true, student: false } },
-    };
-    const season = {
-      aiSettings: { permission: { teacher: false, student: false } },
-    };
-    expect(resolveAiRolePermission(school, season, "teacher")).toBe(true);
-  });
-
-  test("resolveAiRolePermission uses teacher exceptions", () => {
-    const school = {
-      aiConfig: {
-        permission: {
-          teacher: false,
-          student: false,
-          exceptions: [
-            { user: "u1", userId: "tid", userName: "김교사", isAllowed: true },
-            { user: "u2", userId: "deny", userName: "이교사", isAllowed: false },
-          ],
-        },
-      },
-    };
-    const season = { aiSettings: { permission: { teacher: false } } };
-    expect(resolveAiRolePermission(school, season, "teacher", "u1")).toBe(true);
-    expect(
-      resolveAiRolePermission(
-        {
-          aiConfig: {
-            permission: {
-              teacher: true,
-              student: false,
-              exceptions: school.aiConfig.permission.exceptions,
-            },
-          },
-        },
-        season,
-        "teacher",
-        "u2"
-      )
-    ).toBe(false);
-  });
-
-  test("resolveAiRolePermission falls back to season", () => {
-    const school = { aiConfig: { permission: { teacher: false, student: false } } };
-    const season = {
-      aiSettings: { permission: { teacher: true, student: false } },
-    };
-    expect(resolveAiRolePermission(school, season, "teacher")).toBe(true);
   });
 
   test("newAiChatFieldIds only returns newly added aiChat fields", () => {

@@ -177,6 +177,7 @@ addConnection(academy);
 const school = await School(ACADEMY_ID).create({
   ...plan.school,
   aiEnabled: true,
+  aiBySchool: true,
   boardEnabled: true,
   chatEnabled: true,
   aiConfig: {
@@ -227,7 +228,6 @@ const season = await Season(ACADEMY_ID).create({
   permissionEnrollmentV2: { teacher: true, student: true, exceptions: [] },
   permissionEvaluationV2: { teacher: true, student: false, exceptions: [] },
   aiSettings: {
-    enabled: true,
     permission: { teacher: true, student: true },
     guidelines: "",
     references: [],

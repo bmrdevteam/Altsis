@@ -19,13 +19,14 @@ import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
-import { findAiPermissionException, hasSchoolAiPermissionAuthority } from "../../policy/access.js";
+import { findAiPermissionException, hasSchoolAiPermissionAuthority } from "../../../services/aiPermission.js";
 import { defineTool } from "../defineTool.js";
 import { readPreread } from "../lib/readPreread.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { SCHOOL_AI_SKILL_LABELS, skillWordOf } from "../lib/aiSkillLabels.js";
 import { loadAiSchool as loadSchool, schoolAiGate } from "../lib/schoolAiAccess.js";
+import { loadSchoolMembers } from "../lib/schoolMembers.js";
 import { loadSeasonRegistrations } from "../lib/seasonSetup.js";
 import { nearNames } from "../lib/targets.js";
 
@@ -37,14 +38,15 @@ const ALTER_OFF = "이 학원은 Alter가 꺼져 있어 학교 AI 설정을 바�
 
 const SKILL_LABELS = SCHOOL_AI_SKILL_LABELS;
 const SKILL_IDS = Object.keys(SKILL_LABELS);
-const ROLE_LABELS = { teacher: "교사", student: "학생" };
+// 구성원(member)은 학기에 등록되지 않은 사람. 활성 학기가 없는 학교에서만 쓴다(services/schoolRole.js).
+const ROLE_LABELS = { teacher: "교사", student: "학생", member: "구성원" };
 
 const input = z
   .object({
     action: z
       .enum(["show", "set_role", "set_people", "remove_people", "link", "unlink"])
-      .describe("show 지금 설정 보기, set_role 교사·학생 기본 허용, set_people 사람별 예외(허용·비허용), remove_people 예외 지우기, link 스킬에 라이브러리 항목 연결, unlink 연결 빼기"),
-    audience: z.enum(["teacher", "student"]).optional().describe("set_role에서 바꿀 역할(teacher 교사, student 학생)"),
+      .describe("show 지금 설정 보기, set_role 역할 기본 허용, set_people 사람별 예외(허용·비허용), remove_people 예외 지우기, link 스킬에 라이브러리 항목 연결, unlink 연결 빼기"),
+    audience: z.enum(["teacher", "student", "member"]).optional().describe("set_role 역할(teacher 교사, student 학생, member 미등록 구성원)"),
     allowed: z.boolean().optional().describe("set_role·set_people에서 허용(true)·비허용(false)"),
     people: z.array(z.string().trim().min(1).max(40)).max(MAX_PEOPLE).optional().describe("set_people·remove_people 대상 이름이나 아이디(이번 학기 등록에서 찾음)"),
     skill: z
@@ -65,11 +67,12 @@ const withParticle = (word, pair) => `${word}${particle(word, pair)}`;
 const namesText = (rows) =>
   rows.length > SHOW_NAMES ? `${rows.slice(0, SHOW_NAMES).map((row) => row.userName).join(", ")} 외 ${rows.length - SHOW_NAMES}명` : rows.map((row) => row.userName).join(", ");
 const namesParam = (rows) => listParam(rows.slice(0, SHOW_NAMES).map((row) => row.userName), rows.length);
-const whoLine = (row) => `${row.userName}(${row.userId}, ${ROLE_LABELS[row.role] || row.role})`;
+const whoLine = (row) => `${row.userName}(${[row.userId, ROLE_LABELS[row.role] || row.role].filter(Boolean).join(", ")})`;
 
 const cleanPermission = (permission = {}) => ({
   teacher: Boolean(permission?.teacher),
   student: Boolean(permission?.student),
+  member: Boolean(permission?.member),
   exceptions: (Array.isArray(permission?.exceptions) ? permission.exceptions : []).map((ex) => ({
     user: String(ex?.user || ""),
     userId: String(ex?.userId || ""),
@@ -95,7 +98,7 @@ const selfAllowed = (user, permission) => {
 };
 
 const permissionText = (permission) => {
-  const base = `역할 기본값: 교사 ${allowText(permission.teacher)}, 학생 ${allowText(permission.student)}.`;
+  const base = `역할 기본값: 교사 ${allowText(permission.teacher)}, 학생 ${allowText(permission.student)}, 구성원(학기 없는 학교) ${allowText(permission.member)}.`;
   const group = (allowed) => permission.exceptions.filter((ex) => ex.isAllowed === allowed);
   const part = (rows, word) => (rows.length ? ` 예외 ${word} ${rows.length}명: ${namesText(rows)}.` : "");
   const exceptions = permission.exceptions.length ? `${part(group(true), "허용")}${part(group(false), "비허용")}` : " 사람별 예외는 없습니다.";
@@ -112,7 +115,7 @@ const skillsText = (school, items) => {
 };
 
 /** 이름·아이디를 이번 학기 등록으로 바꾼다. 같은 이름이 여럿이거나 없으면 오류. */
-const resolvePeople = (registrations, people = []) => {
+const resolvePeople = (registrations, people = [], where = "이번 학기 등록") => {
   const picked = new Map();
   for (const said of people) {
     const key = squash(said);
@@ -121,7 +124,7 @@ const resolvePeople = (registrations, people = []) => {
     const unique = [...new Map(hits.map((row) => [String(row.user), row])).values()];
     if (!unique.length) {
       const near = nearNames(registrations.map((row) => row.userName), said);
-      return { error: `이번 학기 등록에 「${said}」 사람이 없습니다.${near.length ? ` 비슷한 이름: ${near.join(", ")}.` : ""} 학기에 등록된 사람만 AI 예외로 지정할 수 있습니다(학교 AI 탭과 같음).` };
+      return { error: `${where}에 「${said}」 사람이 없습니다.${near.length ? ` 비슷한 이름: ${near.join(", ")}.` : ""} ${where}에 있는 사람만 AI 예외로 지정할 수 있습니다(학교 AI 탭과 같음).` };
     }
     if (unique.length > 1) return { error: `「${said}」 이름이 여럿입니다: ${unique.slice(0, 8).map(whoLine).join(", ")}. 누구인지 사용자에게 물으세요(아이디로 다시 부르면 됩니다).` };
     picked.set(String(unique[0].user), unique[0]);
@@ -205,7 +208,7 @@ const plan = async (ctx, data) => {
   let what = "";
   let did = "";
   if (data.action === "set_role") {
-    if (!data.audience || typeof data.allowed !== "boolean") return { error: "set_role에는 audience(teacher·student)와 allowed(true·false)를 넣어 다시 부르세요." };
+    if (!data.audience || typeof data.allowed !== "boolean") return { error: "set_role에는 audience(teacher·student·member)와 allowed(true·false)를 넣어 다시 부르세요." };
     const label = ROLE_LABELS[data.audience];
     if (permission[data.audience] === data.allowed && authority) return { ...base, same: true, summary: `${withParticle(label, "은/는")} 이미 기본 ${allowText(data.allowed)}입니다. ${permissionText(permission)}` };
     next[data.audience] = data.allowed;
@@ -214,8 +217,8 @@ const plan = async (ctx, data) => {
     did = sayDone(`${label} 역할 기본값을 ${allowTo(data.allowed)} 바꿨습니다.`, `say.done.aiRoleDefault.${data.allowed ? "allowed" : "blocked"}`, { roleSay: `say.word.role.${data.audience}` });
   } else {
     const seasonId = idText(ctx.season?._id || ctx.seasonId);
-    if (!seasonId) return { error: "예외로 지정할 사람은 이번 학기 등록에서 찾습니다. 학기를 고른 화면에서 다시 요청해 달라고 하세요." };
-    const resolved = resolvePeople((await loadSeasonRegistrations(ctx, seasonId)) || [], data.people);
+    if (!seasonId && !ctx.place) return { error: "예외로 지정할 사람은 이번 학기 등록에서 찾습니다. 학기를 고른 화면에서 다시 요청해 달라고 하세요." };
+    const resolved = resolvePeople((await (ctx.place ? loadSchoolMembers(ctx) : loadSeasonRegistrations(ctx, seasonId))) || [], data.people, ctx.place ? "이 학교 구성원" : undefined);
     if (resolved.error) return { error: resolved.error };
     const has = (row) => next.exceptions.findIndex((ex) => (ex.user && ex.user === String(row.user)) || (ex.userId && ex.userId === String(row.userId)));
     const changed = [];
@@ -280,7 +283,7 @@ export default defineTool({
   label: "학교 AI 설정",
   activity: "학교 AI 설정을 준비하는 중",
   description:
-    "학교 AI 탭: 지금 설정 보기(show), 교사·학생 역할의 Alter 허용(set_role), 사람별 예외 허용·비허용(set_people)·지우기(remove_people), 스킬별 공식 라이브러리 항목 연결(link)·빼기(unlink). 학교 관리자만.",
+    "학교 AI 탭: 설정 보기(show), 역할별 Alter 허용(set_role), 사람별 예외 허용·비허용(set_people)·지우기(remove_people), 스킬별 공식 라이브러리 항목 연결(link)·빼기(unlink). 학교 관리자만.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

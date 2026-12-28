@@ -10,6 +10,7 @@ import {
   truncateText,
 } from "../../aiPromptPolicy.js";
 import { schoolOfficialMatch } from "../../aiLibraryAcl.js";
+import { hasSchoolSkillConfig } from "../../aiPermission.js";
 import { SKILL_IDS } from "./ids.js";
 import { resolveSkillId } from "./catalog.js";
 
@@ -17,12 +18,7 @@ import { resolveSkillId } from "./catalog.js";
  * 학교 aiConfig + 라이브러리 → 스킬별 지침/참고자료 팩.
  * school.aiConfig 가 없으면 시즌 aiSettings 로 fallback.
  */
-export const hasSchoolSkillConfig = (school) =>
-  !!(
-    school?.aiConfig?.skills &&
-    typeof school.aiConfig.skills === "object" &&
-    Object.keys(school.aiConfig.skills).length > 0
-  );
+export { hasSchoolSkillConfig };
 
 export const defaultSkillGuide = (skill) => {
   // chat: 상황형 기본 지침 없음 — 공통 안전·화면 맥락만 (alterCorePrompt)

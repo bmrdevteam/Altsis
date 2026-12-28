@@ -85,13 +85,6 @@ router.put(
   seasons.updateFormEvaluation
 );
 
-router.put(
-  "/:_id/ai",
-  isAdManager,
-  requireSeasonSchoolManager,
-  requireAcademyAlter,
-  seasons.updateAiSettings
-);
 router.post(
   "/:_id/ai/reference/upload",
   isAdManager,

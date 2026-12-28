@@ -23,7 +23,6 @@ const chatDeps = (overrides = {}) => ({
     _id: "season1",
     school: "school1",
     aiSettings: {
-      enabled: true,
       permission: { teacher: true },
       ...(overrides.seasonAi || {}),
     },
@@ -32,6 +31,7 @@ const chatDeps = (overrides = {}) => ({
   findSchool: async () => ({
     _id: "school1",
     aiEnabled: true,
+    aiBySchool: true,
     ...(overrides.school || {}),
   }),
   findRegistration: async () => ({ role: "teacher", ...(overrides.registration || {}) }),
@@ -207,19 +207,30 @@ describe("resolveAlterContext chat and agent", () => {
     ).rejects.toMatchObject({ status: 403, code: AI_ERRORS.NOT_ENABLED });
   });
 
-  test("season AI off and a teacher without permission are denied", async () => {
-    await expect(
+  test("the school switch decides, not the season's own switch", async () => {
+    const open = (school, seasons = []) =>
       resolveAlterContext("demo", teacher, "season1", {
         runner: "chat",
-        deps: chatDeps({ seasonAi: { enabled: false, permission: { teacher: true } } }),
+        deps: { ...chatDeps({ school, seasonAi: { enabled: false } }), listSeasons: async () => seasons },
         skipQuota: true,
-      })
-    ).rejects.toMatchObject({ status: 403, code: AI_ERRORS.NOT_ENABLED_FOR_SEASON });
+      });
+    expect((await open({ aiBySchool: true })).role).toBe("teacher");
+    await expect(open({ aiEnabled: false })).rejects.toMatchObject({ status: 403, code: AI_ERRORS.NOT_ENABLED });
+    // 학교 단위로 아직 정하지 않은 학교는 활성 학기의 예전 값을 따른다.
+    const seasons = [
+      { school: "school1", isActivated: false, aiSettings: { enabled: true } },
+      { school: "school1", isActivated: true, aiSettings: { enabled: false } },
+    ];
+    await expect(open({ aiBySchool: undefined }, seasons)).rejects.toMatchObject({ status: 403 });
+    seasons[1].aiSettings.enabled = true;
+    expect((await open({ aiBySchool: undefined }, seasons)).role).toBe("teacher");
+  });
 
+  test("a teacher without permission is denied", async () => {
     await expect(
       resolveAlterContext("demo", teacher, "season1", {
         runner: "chat",
-        deps: chatDeps({ seasonAi: { enabled: true, permission: { teacher: false } } }),
+        deps: chatDeps({ seasonAi: { permission: { teacher: false } } }),
         skipQuota: true,
       })
     ).rejects.toMatchObject({ status: 403, code: "PERMISSION_DENIED" });
@@ -350,13 +361,13 @@ describe("resolveMcpAccess", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  test("keeps the chat checks: students, season AI, permission, and the season id shape", async () => {
+  test("keeps the chat checks: students, school AI, permission, and the season id shape", async () => {
     const on = { academy: { alterMcpEnabled: true } };
     await expect(
       resolveMcpAccess("demo", student, season, chatDeps({ ...on, registration: { role: "student" } }))
     ).rejects.toMatchObject({ status: 403 });
     await expect(
-      resolveMcpAccess("demo", teacher, season, chatDeps({ ...on, seasonAi: { enabled: false } }))
+      resolveMcpAccess("demo", teacher, season, chatDeps({ ...on, school: { aiEnabled: false } }))
     ).rejects.toMatchObject({ status: 403 });
     await expect(
       resolveMcpAccess("demo", teacher, season, chatDeps({ ...on, seasonAi: { permission: { teacher: false } } }))

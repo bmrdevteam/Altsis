@@ -220,7 +220,7 @@ const aiPermissionSchema = mongoose.Schema(
  * @memberof Models.Season
  * @typedef TAiSettings
  *
- * @prop {boolean} enabled - AI 기능 활성화 상태
+ * @prop {boolean} enabled - 예전 학기 AI 스위치. 새로 쓰지 않는다. 학교 단위로 정하지 않은 학교의 켜짐을 읽을 때만 본다(services/schoolAi.js)
  * @prop {TAiPermission} permission - AI 사용 권한
  * @prop {string} guidelines - AI 생성 시 기본 지침
  * @prop {TAiReference[]} references - AI 생성 시 참고 자료

@@ -15,7 +15,7 @@ import { preloadTurn } from "./preload.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
 import { FINAL_TEXT_STEP, POST_STEPS, runSteps } from "./postProcess/index.js";
 import { createTurnProbe, createTurnTracer } from "./turnTrace.js";
-import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
+import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote, withTitle } from "./turnNotes/local.js";
 import { turnLanguage } from "./turnLanguage.js";
 import { UNATTENDED } from "./modeTools.js";
 import { loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
@@ -51,10 +51,10 @@ export const hasPriorDraft = (history) =>
  * 이 대화의 사용자가 누구인가. 저가 모델은 사용자 이름을 몰라 회의록 참석자에 "나"를 적었다(2026-12-12 실측).
  * 사람 이름은 지어낼 수 없으니 시스템 프롬프트의 "지금:" 옆에 사용자 줄을 둔다.
  */
-export const userLabelFor = (user, student = false) => {
+export const userLabelFor = (user, role = "teacher") => {
   const name = String(user?.userName || "").trim();
   if (!name) return "";
-  return `${name} ${student ? "학생" : "선생님"} (문서나 메시지에서 사용자가 '나'·'저'라고 한 사람은 이 이름으로 씁니다)`;
+  return `${withTitle(name, role)} (문서나 메시지에서 사용자가 '나'·'저'라고 한 사람은 이 이름으로 씁니다)`;
 };
 /** 도구 단계 한도. 숫자가 아니면 기본값, 어떤 호출도 스킬 상한(MAX_SKILL_TOOL_STEPS)을 넘지 않는다. */
 const stepLimit = (value, mode) => {
@@ -294,7 +294,7 @@ export const runAlterAgent = async ({
     turnNotes: turnNotes.text,
     // 학교·스킬이 정한 지침만 "학교 지침"으로 둔다. 위 줄들은 Alter 코드가 이번 요청을 보고 정한 사실·기준이다.
     guidelines: input.guidelines || "",
-    userLabel: userLabelFor(ctx.user, skillGate?.actor?.student === true),
+    userLabel: userLabelFor(ctx.user, skillGate?.actor?.role),
     pageNote: input.pageNote || "",
     turnData: turnDataFor({ input, notes: turnNotes, turnFacts, ctx }), // 남이 쓴 글(화면 글·보드 글)은 시스템 프롬프트 밖, 이번 말 앞 자료로(agent/turnData.js)
     memory,

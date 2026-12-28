@@ -6,6 +6,7 @@
 
 import { particle } from "../core/particle.js";
 import { resolveSkillMeta } from "../core/skillMeta.js";
+import { withoutSeason } from "../core/withoutSeason.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { driveUsable } from "../../services/drive/usable.js";
 import { normalizePlans } from "../../services/entitlement.js";
@@ -43,6 +44,16 @@ const roleMessage = (meta) => {
   return `${title}${topicParticle(title)} ${who.join("·")}만 사용할 수 있습니다.`;
 };
 
+const seasonMessage = (meta) => {
+  const title = meta.title || "이 기능";
+  return `${title}${topicParticle(title)} 학기에 등록되어 있어야 쓸 수 있습니다. 이 학교에서 등록된 학기가 없습니다.`;
+};
+
+const staffMessage = (meta) => {
+  const title = meta.title || "이 기능";
+  return `${title}${topicParticle(title)} 학교 관리자만 사용할 수 있습니다.`;
+};
+
 const flagLabel = (flags) => {
   const names = (flags || []).map((flag) => FLAG_LABEL[flag] || "이 기능");
   if (names.length <= 1) return names[0] || "이 기능";
@@ -71,7 +82,8 @@ const allow = () => ({
 export const actorFromAlterCtx = (ctx = {}) => {
   const auth = String(ctx.user?.auth || "");
   const registrationRole = String(ctx.registration?.role || "");
-  const schoolManager = ctx.isSchoolManager === true || auth === "admin" || auth === "manager";
+  // 학기 없는 턴에는 이 학교 관리자인지만 본다. 계정 등급 매니저는 다른 학교의 관리자일 수 있다.
+  const schoolManager = ctx.isSchoolManager === true || auth === "admin" || (auth === "manager" && !ctx.place);
   let role = "member";
   if (auth === "owner") role = "owner";
   else if (auth === "admin") role = "admin";
@@ -135,7 +147,7 @@ export const flagsForTurn = (academy = {}, season = null, school = null) => ({
 
 export const buildSkillGate = (ctx = {}, skill = null) => ({
   actor: actorFromAlterCtx(ctx),
-  flags: flagsForTurn(ctx.academy, ctx.season, ctx.school),
+  flags: { ...flagsForTurn(ctx.academy, ctx.season, ctx.school), schoolPlace: Boolean(ctx.place) },
   chip: skill
     ? {
         id: skill.id,
@@ -190,6 +202,12 @@ export const evaluateSkillAccess = ({
       "none"
     );
   }
+  const openTo = flags?.schoolPlace ? withoutSeason(meta.id) : "";
+  if (flags?.schoolPlace) {
+    // 학기 없이 학교에서 여는 턴. 표(core/withoutSeason.js)에 적은 일만 연다.
+    if (!openTo) return deny("SEASON_REQUIRED", seasonMessage(meta), "none");
+    if (actor?.role === "member" && openTo !== "member") return deny("ROLE_DENIED", staffMessage(meta), "none");
+  }
   for (const flag of meta.requiredFlags) {
     if (flags?.[flag] !== true) {
       return deny(
@@ -199,7 +217,8 @@ export const evaluateSkillAccess = ({
       );
     }
   }
-  if (meta.requiredRoles.length && !meta.requiredRoles.includes(actor?.role)) {
+  const memberOpen = actor?.role === "member" && openTo === "member";
+  if (meta.requiredRoles.length && !memberOpen && !meta.requiredRoles.includes(actor?.role)) {
     return deny("ROLE_DENIED", roleMessage(meta), "none");
   }
   const chipId = String(chip?.id || "");

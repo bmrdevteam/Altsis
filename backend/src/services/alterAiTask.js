@@ -21,6 +21,7 @@ import { activityRead, cleanAnswer, readDocumentAnswer } from "../alter/aiTask/a
 import { WEB_DOC_MAX_BYTES } from "../alter/core/webPage.js";
 import { buildKindRequest, readKindAnswer, screenMaterial } from "./alterAiTaskKinds.js";
 import { particle } from "../alter/core/particle.js";
+import { schoolOfPlace } from "../alter/core/place.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { AlterConversation, AlterMessage, Registration, School, Season, User } from "../models/index.js";
 import { SKILL_IDS } from "./aiDrafts/kernel/ids.js";
@@ -66,9 +67,11 @@ const hiddenNote = (masked) => (masked ? ` 사람 이름·아이디·번호 ${ma
 /** 학교 지침(스킬에 연결한 학교 라이브러리 지침, 없으면 기본 지침). 못 읽어도 요청은 만든다. */
 const schoolGuidelines = async (academyId, seasonId, kind) => {
   try {
-    if (!mongoose.isValidObjectId(String(seasonId || ""))) return "";
-    const season = await Season(academyId).findById(seasonId).lean();
-    const school = season?.school ? await School(academyId).findById(season.school).lean() : null;
+    const placeSchool = schoolOfPlace(seasonId);
+    if (!placeSchool && !mongoose.isValidObjectId(String(seasonId || ""))) return "";
+    const season = placeSchool ? null : await Season(academyId).findById(seasonId).lean();
+    const schoolId = placeSchool || season?.school;
+    const school = schoolId ? await School(academyId).findById(schoolId).lean() : null;
     if (!school) return "";
     const skill = kind === "activity" ? SKILL_IDS.ACTIVITY_DRAFT : SKILL_IDS.DOCUMENT_DRAFT;
     return await resolveLibraryGuidelines(academyId, school, season, skill, {});

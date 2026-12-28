@@ -172,7 +172,7 @@ NODE_ENV=development node src/index.js
 | 학생 | `demo` | `student1` ~ `student4` | `Student1!` |
 | 학원 소유자 | `root` | `owner1` | `Owner123!` |
 
-소유자는 `http://localhost:3030/root/login` 으로 들어가 **아카데미 → demo → AI** 탭에서 스위치를 하나씩 끄고 켜 볼 수 있습니다. `admin1` 은 학기 등록이 없어 Alter 버튼이 보이지 않습니다(관리 화면 확인용).
+소유자는 `http://localhost:3030/root/login` 으로 들어가 **아카데미 → demo → AI** 탭에서 스위치를 하나씩 끄고 켜 볼 수 있습니다. `admin1` 은 학기 등록이 없는 학교 관리자라, 수업·평가 없이 일정·보드·문서만 되는 Alter를 봅니다.
 
 더해지는 데이터: 담임 반과 학생, 평가가 일부 빈 수업, 학생 기록, 제출·결재 대기가 있는 수업 보드, 학교·개인 일정, 학점 규정 라이브러리, 기억 1건, 내 스킬 1개.
 

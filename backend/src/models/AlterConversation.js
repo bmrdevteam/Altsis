@@ -10,8 +10,8 @@ const alterConversationSchema = mongoose.Schema(
   {
     user: { type: mongoose.Types.ObjectId, required: true },
     school: { type: mongoose.Types.ObjectId },
-    /** 최근 사용한 학기 (목록 필터가 아님 — 실행 문맥/표시용) */
-    season: { type: mongoose.Types.ObjectId, required: true },
+    /** 최근 사용한 학기 (목록 필터가 아님 — 실행 문맥/표시용). 학기 없이 학교에서 나눈 대화에는 없다. */
+    season: { type: mongoose.Types.ObjectId },
     title: { type: String, default: "새 대화" },
     /** 사용자가 직접 이름을 바꾼 경우 — contextLabel로 title을 덮어쓰지 않음 */
     titleCustom: { type: Boolean, default: false },
