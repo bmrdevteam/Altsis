@@ -46,3 +46,20 @@ export const receiverNote = (message) => {
     ? "받는 곳과 「귀하」 앞의 이름이 함께 적혀 있습니다. 두 이름의 기관이 다르면 글에는 받는 곳에 적힌 기관 하나만 쓰세요. 수신 줄도 맨 끝의 「귀하」 앞도 그 기관이고, 다른 이름은 글 어디에도 남기지 않습니다. 두 이름을 모두 들어 어느 쪽이 맞는지는 답에서 확인을 부탁하세요."
     : "";
 };
+
+const STEPS = "단계로";
+const LEVEL = "수준";
+/** 신청 방법을 세 단계로 바꾸라는데 셋째 단계가 「제출 방법: (추후 안내)」이거나 둘째와 셋째가 같은 제출이었다(ch-10b, 여러 판). */
+export const stepsNote = (message) => {
+  const text = String(message || "");
+  return text.includes(STEPS) && !text.includes(LEVEL)
+    ? "단계마다 읽는 사람이 차례로 할 서로 다른 행동 하나를 「~합니다」로 적으세요. 한 행동을 둘로 쪼개거나 빈칸(추후 안내)·안내 사항을 단계로 세지 않습니다. 받은 내용에 있는 행동(양식 쓰기, 확인·서명, 기한 안에 누구에게 내기)으로 채웁니다."
+    : "";
+};
+
+const UNSET = "추후|정보 없음|기입 필요|미정|확정".split("|");
+/** 인원을 92명으로 정해 준 뒤에도 「참가 학생 수는 확정 후 다시 확인한다」가 남았다(ch-13c, 여러 판). */
+export const filledNote = (message, prior) =>
+  /\d/.test(String(message || "")) && UNSET.some((word) => String(prior || "").includes(word))
+    ? "앞 문서에서 비워 둔 값을 이번 말이 알려 주면 그 칸만 채우지 말고, 값이 아직 없다는 전제로 쓴 다른 문장(「정해지면 다시 확인한다」)도 지우거나 고치세요."
+    : "";

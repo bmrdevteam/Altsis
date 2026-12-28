@@ -1,4 +1,5 @@
-import { askedLines, linesNote, receiverNote, settledNote } from "../editCare.js";
+import { rubricNote } from "../answerCare.js";
+import { askedLines, filledNote, linesNote, receiverNote, settledNote, stepsNote } from "../editCare.js";
 
 test("정한 줄·문장 수를 읽는다", () => {
   expect(askedLines("논의 내용은 세 줄로 줄여 줘")).toEqual({ size: 3, unit: "줄", each: false });
@@ -14,4 +15,14 @@ test("확인 열이 있던 표와 받는 곳이 둘인 메모에만 붙는다", 
   expect(settledNote(["이름", "합계"])).toBe("");
   expect(receiverNote("받는 곳 푸른내보건소, 끝에 '센터장 귀하'")).toContain("두 이름");
   expect(receiverNote("푸른내보건소장 귀하로 써 줘")).toBe("");
+});
+
+test("단계로 바꾸라는 말, 비워 둔 값을 채우는 말, 기준표를 고치는 말에 붙는다", () => {
+  expect(stepsNote("신청 방법만 1, 2, 3 단계로 바꿔 줘")).toContain("행동 하나");
+  expect(stepsNote("수준을 세 단계로 줄여 줘")).toBe("");
+  expect(filledNote("올해 참가는 92명이래", "참가: (추후 안내)")).toContain("전제");
+  expect(filledNote("올해 참가는 92명이래", "참가: 88명")).toBe("");
+  expect(filledNote("표로 바꿔 줘", "참가: (추후 안내)")).toBe("");
+  expect(rubricNote("제작 기준만 더 구체적으로 써 줘", "## 채점 기준표")).toContain("점수가 하나만");
+  expect(rubricNote("참가 기준을 써 줘", "## 안내")).toBe("");
 });
