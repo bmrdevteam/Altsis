@@ -8,7 +8,7 @@
  * 여러 턴 문제(turns)는 앞 턴의 실제 답을 다음 턴 기록(history)으로 넘긴다. 초안이 있으면 화면처럼 머리 줄과 본문을
  * 붙인다(historyLine.js). 오류가 난 턴에서 멈춘다.
  */
-import { checkCase, draftTextOf, judgePacket } from "./qualityScore.js";
+import { checkCase, draftTextOf, filedIn, judgePacket } from "./qualityScore.js";
 import { assistantHistory } from "./historyLine.js";
 import { sourcesIn } from "../../core/priorSources.js";
 import { webAppFromDraft } from "../../core/webApp.js";
@@ -91,7 +91,7 @@ export const runEvalCase = async (testCase, turnOnce, { now } = {}) => {
     tokens: turns.reduce((sum, t) => sum + (t.tokens || 0), 0),
     toolSteps: turns.reduce((sum, t) => sum + (t.toolSteps || 0), 0),
     stop: turns.map((t) => t.stop).filter(Boolean).pop() || "",
-    drafts: turns.filter((turn) => turn?.draft).length,
+    drafts: turns.filter((turn) => turn?.draft || filedIn(turn)).length,
     first: [turns[0]?.answer, turns[0]?.draft?.content].filter(Boolean).join("\n"),
     ...(now ? { now } : {}),
   };

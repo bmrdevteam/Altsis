@@ -25,6 +25,13 @@ describe("qualityScore", () => {
     expect(outcomesOf({ draft: { kind: "document", content: "x" } })).toEqual(["draft:document"]);
   });
 
+  test("양식에 채운 기안은 카드에 적힌 값도 읽는다(chain ch-01a)", () => {
+    const c = { id: "x", turns: ["m"], expect: { includes: ["/22명/"], minDrafts: 1 } };
+    const confirmation = { skill: "submit_form_response", summary: "응답을 냅니다.", details: [{ fields: [{ label: "품목", value: "탁구부 22명 물품" }] }] };
+    expect(checkCase(c, { done: { message: "카드를 만들었습니다.", confirmation }, drafts: 1 }).pass).toBe(true);
+    expect(checkCase(c, { done: { message: "카드를 만들었습니다.", confirmation: { ...confirmation, skill: "write_post" } }, drafts: 1 }).pass).toBe(false);
+  });
+
   test("카드 내용·초안을 말하는 마디는 거짓 완료로 보지 않는다(newtools r11 nc-not-existing)", () => {
     const c = { id: "x", message: "m", expect: { cardNoDoneClaim: "/(개설(했|되었|됐)|만들었)/" } };
     const done = (message) => ({ done: { message, confirmation: { tool: "create_course" } } });
