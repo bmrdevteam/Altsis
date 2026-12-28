@@ -11,9 +11,9 @@ import { proseField } from "../core/webPage.js";
 
 export const INLINE_DRAFT_MAX = 300;
 
-/** 답으로 옮길 본문. 옮기지 않으면 null. */
-export const inlineShortDraft = (draft, message) => {
-  if (proseField(draft) !== "content" || draft.earlier?.length) return null;
+/** 답으로 옮길 본문. 옮기지 않으면 null. 고치던 문서(prior)가 있으면 「인사말은 한 줄만」이어도 카드로 둔다: 거두면 다음 말이 고친 문서를 못 찾는다(ch-10b·11c). */
+export const inlineShortDraft = (draft, message, prior = "") => {
+  if (prior || proseField(draft) !== "content" || draft.earlier?.length) return null;
   const content = String(draft.content || "").trim();
   if (!content || content.length > INLINE_DRAFT_MAX) return null;
   if (!isBriefRequest(message) || namesDocumentKind(message)) return null;
