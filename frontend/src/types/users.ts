@@ -10,6 +10,8 @@ export type TUser = {
     schoolId: string;
     schoolName: string;
     schoolAuth?: "manager" | "member";
+    /** 내 정보(GET /users/current)에서만: 그 학교의 로고 주소 */
+    logo?: string;
   }[];
   tel?: string;
   email?: string;
