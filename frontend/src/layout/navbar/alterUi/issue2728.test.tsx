@@ -56,7 +56,8 @@ describe("1) 계획 카드", () => {
   it("한국어 화면: 단추·낭독기 이름·내 말풍선이 서버 글 그대로다", () => {
     const onAnswer = jest.fn();
     render(<AskCard card={planCard} answered={false} onAnswer={onAnswer} />);
-    expect(screen.getByRole("region").getAttribute("aria-label")).toBe(planCard.question);
+    expect(screen.getByRole("region").getAttribute("aria-label")).toBe(planCard.question.split("\n")[0]);
+    planCard.question.split("\n").slice(1).forEach((step) => expect(screen.getByText(step)).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "진행" }));
     expect(onAnswer).toHaveBeenCalledWith("진행");
     expect(askAnswerShown("진행", planCard)).toBe("진행");
@@ -68,7 +69,8 @@ describe("1) 계획 카드", () => {
     const onAnswer = jest.fn();
     render(<AskCard card={planCard} answered={false} onAnswer={onAnswer} />);
     // 물음만 화면 언어로, 뒤의 단계 글은 Alter가 지은 글 그대로
-    expect(screen.getByRole("region").getAttribute("aria-label")).toBe("Go ahead with this plan?\n1. Create the board\n2. Post the notice");
+    expect(screen.getByRole("region").getAttribute("aria-label")).toBe("Go ahead with this plan?");
+    expect(screen.getByText("2. Post the notice")).toBeInTheDocument();
     expect(screen.queryByText("진행")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go ahead" }));
     expect(onAnswer).toHaveBeenCalledWith("진행");

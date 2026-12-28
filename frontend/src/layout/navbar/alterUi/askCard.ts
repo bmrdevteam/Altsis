@@ -25,15 +25,13 @@ export type TAlterAskCard = {
   decideForMe?: boolean;
   /** 계획 카드의 「AI 작업 요청」으로 맡길 결과물(서버 agent/agentPlan.js planAiTaskKind). 없으면 단추가 없다. */
   aiTask?: TAiTaskKind;
-  /** 계획 카드 줄(서버 agent/agentPlan.js planRows, 시안 「에이전트 계획」): 할 일·자리·자료. 있으면 질문 글 대신 이 줄을 보인다. */
+  /** 계획 카드 줄(서버 agent/agentPlan.js planRows, 시안 「에이전트 계획」): 할 일·자리·자료. 있으면 질문 자리에 할 일을 보이고, 단계는 질문 글의 나머지 줄에서 읽는다. */
   plan?: { task: string; place?: string; sources?: string };
 };
 
 /** 서버 core/decideForMe.js와 같은 글자. 누르면 이 말을 보내고, 그 턴은 다시 묻지 않는다. */
 export const DECIDE_FOR_ME_LABEL = "알아서 정해 줘";
 export const DECIDE_FOR_ME_TEXT = "알아서 정해 주세요";
-/** 단추에 보일 이름. 한국어 화면은 서버와 같은 글자 그대로, 다른 언어 화면만 사전. 누르면 보내는 말(TEXT)은 그대로다. */
-export const decideForMeName = () => (i18n.language === DEFAULT_LOCALE ? DECIDE_FOR_ME_LABEL : i18n.t("alter:ask.decideForMe"));
 
 const planRowsOf = (value: unknown): { plan?: TAlterAskCard["plan"] } => {
   const row = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
