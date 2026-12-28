@@ -38,6 +38,7 @@ import { weekdaySpanNote } from "../../core/weekdaySpan.js";
 import { sharedTimesNote } from "../../core/sharedTimes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
 import { givenSumsNote } from "../../core/givenSums.js";
+import { paidHoursNote } from "../../core/paidHours.js";
 import { relativeDatesNote } from "../../core/koDates.js";
 import { pastedInstructionNote } from "../../core/pastedInstructions.js";
 import { listReferentNote } from "../../core/listReferent.js";
@@ -134,6 +135,7 @@ export const TURN_NOTES = [
   { id: "wrong-weekday", when: "요청에 적힌 날짜와 요일이 맞지 않음", text: (t) => wrongWeekdayNote(t.message, t.now, t.timeZone) },
   { id: "trip-sums", when: "출장비를 편도·하룻밤 값으로 적음", text: (t) => tripSumsNote(t.message) },
   { id: "given-sums", when: "요청에 적힌 금액의 셈이 맞지 않음", text: (t) => givenSumsNote(t.message) },
+  { id: "paid-hours", when: "강의 시각과 강사료에 곱한 시간이 다름", text: (t) => paidHoursNote(t.message) },
   { id: "people-sum", when: "반별 인원과 전체 인원이 맞지 않음", text: (t) => peopleSumNote(t.message) },
   { id: "edit-now", when: "앞 문서를 고쳐 달라고 함(방법만 되묻고 끝난 턴, ch-08b·21c)", applies: (t) => mayEditDoc(t.message, t.priorDoc), text: () => EDIT_NOW },
   { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },
