@@ -3,7 +3,7 @@
   "paths": [
     "frontend/src/i18n/",
     "frontend/src/pages/settings/Index.tsx",
-    "frontend/src/pages/settings/tab/LanguageSettings.tsx",
+    "frontend/src/pages/settings/tab/account/LanguageGroup.tsx",
     "frontend/src/pages/owner/academies/tab/BasicInfo/LanguageSetting.tsx",
     "frontend/src/pages/boards/Index.tsx",
     "frontend/src/pages/boards/BoardsActivityTodos.tsx",
