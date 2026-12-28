@@ -6,7 +6,8 @@ import { docKindOf } from "../../core/docSkeletons.js";
 import { mayEditDoc } from "../../core/draftEdit.js";
 import { givenSumsNote } from "../../core/givenSums.js";
 import { priorSourcesOf } from "../../core/priorSources.js";
-import { writesFromNotes } from "../../routing/rules/givenNotes.js";
+import { givesInline, writesFromNotes } from "../../routing/rules/givenNotes.js";
+import { asksToGrade } from "../../routing/rules/grading.js";
 import { asksToChange, asksToWrite } from "../../routing/rules/intent.js";
 
 export const GRADE_HERE =
@@ -30,11 +31,14 @@ const SOURCE_HERE =
   "사용자가 이 대화에서 만든 발표·시트·홈페이지 초안을 고쳐 달라고 했습니다. 방법을 되묻지 말고 가장 자연스러운 뜻으로 use_skill을 바로 부르세요(basis talk). 아직 없는 결과나 값은 빈칸으로 둔 자리를 만들게 하고, 그렇게 했다고 답에서 한 문장으로 알리세요. 그 초안이 아닌 다른 일이거나 잘못 고르면 되돌리기 어려운 것이면 다시 물어도 됩니다.";
 const changesSource = (ctx, said) => Object.keys(priorSourcesOf(ctx.pageContext)).length > 0 && asksToChange(said);
 
+/** 채점할 답과 점수를 이번 말에 준 채점(활동을 찾거나 되물을 까닭이 없다). */
+export const gradesGiven = (said) => asksToGrade(said) && givesInline(said);
+
 export const givenAskFirst = (ctx = {}) => {
   const facts = ctx.turnFacts;
   if (!facts || facts.givenAsked) return null;
   const said = ctx.userMessage ?? ctx.message ?? "";
-  const note = (facts.planDaysAsked && PLAN_HERE) || (facts.gradeHere && GRADE_HERE) || givenSumsNote(said) || (writesFromNotes(said) && NOTES_HERE) || (wroteFromFile(facts, said) && FROM_FILE) || (!facts.docNow && mayEditDoc(said, ctx.priorDoc) && EDIT_HERE) || (changesSource(ctx, said) && SOURCE_HERE);
+  const note = (facts.planDaysAsked && PLAN_HERE) || ((facts.gradeHere || gradesGiven(said)) && GRADE_HERE) || givenSumsNote(said) || (writesFromNotes(said) && NOTES_HERE) || (wroteFromFile(facts, said) && FROM_FILE) || (!facts.docNow && mayEditDoc(said, ctx.priorDoc) && EDIT_HERE) || (changesSource(ctx, said) && SOURCE_HERE);
   if (!note) return null;
   facts.givenAsked = true;
   return { summary: note, error: note };
