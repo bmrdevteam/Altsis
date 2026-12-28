@@ -5,16 +5,20 @@
  */
 import { opened } from "./noteActions.js";
 
-const DAY_NOTE = /(?<!\d[./]? ?|년 ?)(\d{1,2})(?:월\s?|[/.]\s?)(\d{1,2})(?:일|\.)?(?:\s?\([^)\n]{1,4}\))?(?=[\s:：-])\s*[:：-]?\s*([^\d\n·,;:|.][^\n·,;|.]*)/g;
+const DAY_NOTE = /(?<!\d\p{L}? ?|\d[./] ?)(\d{1,2})(\p{L}\s?|[/.]\s?)(\d{1,2})(\p{L}|\.)?(?:\s?\([^)\n]{1,4}\))?(?=[\s:：-])\s*[:：-]?\s*([^\d\n·,;:|.][^\n·,;|.]*)/gu;
+const MONTH = "월";
+const DAY = "일";
+/** 「4월 12일」이나 「4/12」 꼴인가(「3번 12명」은 아니다). */
+const isDate = (unit, tail) => (/\p{L}/u.test(unit) ? unit.trim() === MONTH && tail === DAY : !/\p{L}/u.test(tail || ""));
 const ENOUGH = 2;
 const COMING = "예정";
 
 /** @returns {Set<string>} 「달-날」. 그런 줄이 둘보다 적으면 빈 묶음 */
 export const recordedDays = (message) => {
   const days = new Set();
-  for (const [, month, day, said] of String(message || "").matchAll(DAY_NOTE)) {
+  for (const [, month, unit, day, tail, said] of String(message || "").matchAll(DAY_NOTE)) {
     const words = said.trim().replace(/[.!)]+$/, "").split(/\s+/);
-    if (words.length > 1 && !said.includes(COMING) && opened(words.at(-1))) days.add(`${Number(month)}-${Number(day)}`);
+    if (isDate(unit, tail) && words.length > 1 && !said.includes(COMING) && opened(words.at(-1))) days.add(`${Number(month)}-${Number(day)}`);
   }
   return days.size >= ENOUGH ? days : new Set();
 };
