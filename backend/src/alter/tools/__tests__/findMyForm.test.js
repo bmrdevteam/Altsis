@@ -144,3 +144,32 @@ describe("맞는 양식이 없을 때 누구에게 하는 답인지 가린다(20
     expect(out.answerGuide).toContain("담당 선생님께 보드에 양식을 열어 달라고");
   });
 });
+
+describe("교사의 기안은 학생용 양식이나 보드 이름만 맞는 양식에 넣지 않는다(chain ch-02b·06b, teacher tc-draft-lecturer)", () => {
+  const room = { _id: "b2", name: "2학년 1반", creator: "u1", members: [], writers: [] };
+  const family = { ...form("t1", "교외 체험학습 신청", { fields: [{ type: "input", label: "보호자 확인" }, { type: "approval" }] }), board: "b2" };
+  const find = (userMessage, forms = [family]) =>
+    findMyForm.handler(
+      {
+        academyId: "a",
+        school: { _id: "s" },
+        user: { _id: "u1", auth: "teacher" },
+        turnFacts: {},
+        userMessage,
+        deps: { loadAccessibleAltBoardFormsContext: async () => ({ boards: [room], forms, schoolRole: "teacher" }) },
+      },
+      { query: userMessage }
+    );
+
+  test("체험학습 실시 기안·특강 기안·행사 내부결재에는 맞는 양식이 없다고 한다", async () => {
+    for (const said of ["초3 도자기 마을 현장체험학습 실시 기안 써 줘", "진로 특강 기안 써 줘. 2학년 62명, 시청각실", "저녁 숲길 달리기 내부결재 써 줘. 1~2학년 96명"]) {
+      expect((await find(said)).forms).toEqual([]);
+    }
+  });
+
+  test("제목이 맞는 결재 양식과, 이름을 댄 신청 양식은 그대로 찾는다", async () => {
+    const own = { ...form("t2", "외부 강사 특강 운영"), board: "b2", fields: [{ type: "approval" }] };
+    expect((await find("진로 특강 기안 써 줘. 2학년 62명", [family, own])).forms.map((one) => one.form)).toEqual(["외부 강사 특강 운영"]);
+    expect((await find("교외 체험학습 신청 양식 열어 줘")).forms).toHaveLength(1);
+  });
+});

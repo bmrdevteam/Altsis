@@ -10,6 +10,8 @@ import { canRespondForm } from "../../../services/altForms.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 export const hasApproval = (form) => (form?.fields || []).some((field) => field?.type === "approval");
+/** 보호자가 확인하는 칸이 있는 양식은 학생이 내는 것이다. 교사의 기안을 여기에 넣지 않는다. */
+export const isFamilyForm = (form) => (form?.fields || []).some((field) => String(field?.label || "").includes("보호자"));
 
 /** @returns {Promise<Array<{ form: object, board: object, check: { allowed: boolean, message?: string } }>>} 멤버인 양식(지금 낼 수 없는 것 포함) */
 export const loadFilingPairs = async (ctx) => {

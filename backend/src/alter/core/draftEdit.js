@@ -133,7 +133,7 @@ export const priorDocFromHistory = (history, message = "") => {
 const squash = (text) => String(text || "").replace(/\s+/g, "");
 
 // 고치라는 말. "다시 써 줘"는 새로 쓰라는 뜻일 수 있어 넣지 않는다.
-const REVISE_RE = /(고쳐|고치|바꿔|바꾸|줄여|줄이|늘려|늘리|다듬|추가|넣어|넣고|빼|수정|옮겨|합쳐|나눠|붙여)/;
+const REVISE_RE = /(고쳐|고치|바꿔|바꾸|줄여|줄이|늘려|늘리|다듬|추가|넣어|넣고|빼|수정|옮겨|합쳐|나눠|붙여|구체적으로|더\s*자세)/;
 const NEW_DOC_RE = /(새로\s*(?:써|만들|작성)|새\s*문서|하나\s*더|따로\s*(?:써|만들)|다른\s*문서|처음부터)/;
 // 글 분량을 줄이라는 말. 시간을 줄이라는 "10분으로 줄이고"는 아니다.
 const SHORTEN_RE = /(짧게|간단히|간단하게|요약|분량|줄글|한\s*(?:장|쪽)으로|핵심만)/;
@@ -174,8 +174,10 @@ const POINTS = 2;
 export const pointsIntoDoc = (message, prior) => {
   if (!prior || NEW_DOC_RE.test(String(message || ""))) return false;
   if (isDocEdit(message, prior)) return true;
-  const own = wordsOf(prior.content);
-  return REVISE_RE.test(String(message || "")) && [...wordsOf(message)].filter((word) => own.has(word)).length >= POINTS;
+  // 조사가 붙은 말(「기준만」·「설계랑」)도 같은 낱말로 보게 앞 두 글자로 견준다(ch-22b).
+  const stems = (text) => new Set([...wordsOf(text)].map((word) => word.slice(0, 2)));
+  const own = stems(prior.content);
+  return REVISE_RE.test(String(message || "")) && [...stems(message)].filter((stem) => own.has(stem)).length >= POINTS;
 };
 
 /** 앞 문서를 고치라는 말일 수 있는가. 새로 넣을 것은 문서에 없는 낱말이라 pointsIntoDoc이 놓친다(「성취기준 번호랑 예상 정답률도 넣어 줘」, ch-21c). */
