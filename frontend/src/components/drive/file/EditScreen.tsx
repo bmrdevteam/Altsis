@@ -24,6 +24,7 @@ type Props = {
   mode: TFileMode;
   start: TEditStart;
   onSaved: (item: TDriveItem) => void;
+  onRename?: (name: string) => Promise<void>;
   onChanged: () => void;
   /** 고치기를 마친 뒤 갈 곳. id가 없으면 닫는다 */
   onGo: (id: string, as?: TOpenAs) => void;
@@ -40,7 +41,7 @@ const saveToDisk = (file: File) => {
 /** 「보고서.md」 → 「보고서 (이서연).md」 */
 const copyName = (name: string, person: string) => name.replace(/(\.[^.]+)?$/, (ext) => ` (${person})${ext}`);
 
-const EditScreen = ({ item, mode, start, onSaved, onChanged, onGo }: Props) => {
+const EditScreen = ({ item, mode, start, onSaved, onRename, onChanged, onGo }: Props) => {
   const { currentUser } = useAuth();
   const editor = useRef<TFileHandle>(null);
   const file = useFileSave({ item, mode, userId: currentUser._id, start, editor, onSaved, onThumb: onChanged });
@@ -96,6 +97,7 @@ const EditScreen = ({ item, mode, start, onSaved, onChanged, onGo }: Props) => {
   return (
     <FileFrame
       item={item}
+      onRename={onRename}
       badge={item.coEdit && <span className={style.badge}>{i18n.t("boards:drive.coEdit.name")}</span>}
       status={status}
       onBack={() => leave(() => onGo(""))}

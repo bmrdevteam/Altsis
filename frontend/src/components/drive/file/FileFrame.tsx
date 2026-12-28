@@ -5,10 +5,13 @@ import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import { TDriveItem } from "types/drive";
 import DriveIcon from "../DriveIcon";
+import FileTitle from "./FileTitle";
 import style from "./driveFile.module.scss";
 
 type Props = {
-  item: Pick<TDriveItem, "name" | "kind" | "fileType"> | null;
+  item: Pick<TDriveItem, "name" | "kind" | "fileType" | "ext"> | null;
+  /** 이름을 바꿀 수 있는 사람에게만 준다 */
+  onRename?: (name: string) => Promise<void>;
   /** 이름 옆의 표시(함께 편집, 옛 버전) */
   badge?: ReactNode;
   /** 저장했는지 등의 상태 */
@@ -18,7 +21,7 @@ type Props = {
   children: ReactNode;
 };
 
-const FileFrame = ({ item, badge, status, actions, onBack, children }: Props) => {
+const FileFrame = ({ item, onRename, badge, status, actions, onBack, children }: Props) => {
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -41,7 +44,7 @@ const FileFrame = ({ item, badge, status, actions, onBack, children }: Props) =>
           <>
             <DriveIcon item={item} size={32} />
             <div className={style.name}>
-              <h2 title={item.name}>{item.name}</h2>
+              <FileTitle name={item.name} ext={item.ext} onRename={onRename} />
               {badge}
             </div>
           </>

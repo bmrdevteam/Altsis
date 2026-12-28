@@ -145,3 +145,9 @@ export const writePlace = (search: string, place: Partial<TDrivePlace>): string 
 
 /** 남에게 보내는 주소. 받은 사람은 볼 수 있는 자료일 때만 열린다. */
 export const itemPath = (id: string): string => `/boards${writePlace("", { item: id })}#${BOARD_LIST_TAB.materials}`;
+
+/** 이름을 고칠 때 바꾸지 않는 형식(「.md」)을 떼어 놓는다. */
+export const nameParts = (name: string, ext?: string): { stem: string; tail: string } => {
+  const tail = ext && name.toLowerCase().endsWith(`.${ext.toLowerCase()}`) ? name.slice(-ext.length - 1) : "";
+  return { stem: tail ? name.slice(0, -tail.length) : name, tail };
+};

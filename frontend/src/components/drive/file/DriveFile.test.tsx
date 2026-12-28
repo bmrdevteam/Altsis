@@ -22,7 +22,7 @@ jest.mock("contexts/alterContext", () => {
 });
 jest.mock("./drafts", () => ({ dropDraft: jest.fn(async () => {}), storeDraft: jest.fn(async () => {}), readDraft: jest.fn() }));
 jest.mock("hooks/useDriveAPI", () => {
-  const names = ["RItem", "RContent", "RText", "RHtml", "RVersions", "RSignedUrl", "CFile", "CCopy", "CRestore", "UContent", "UThumb"];
+  const names = ["RItem", "RContent", "RText", "RHtml", "RVersions", "RSignedUrl", "CFile", "CCopy", "CRestore", "UContent", "UThumb", "UName"];
   return { DriveAPI: Object.fromEntries(names.map((name) => [name, jest.fn()])) };
 });
 jest.mock("components/hwp/hwpPages", () => ({ ...jest.requireActual("components/hwp/hwpPages"), openHwp: jest.fn(), svgUrl: (svg: string) => svg }));
@@ -110,6 +110,50 @@ describe("저장", () => {
     expect(screen.getByRole("dialog", { name: "저장하지 못했습니다" })).toBeTruthy();
     await click("계속 편집");
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("둘");
+  });
+});
+
+describe("이름", () => {
+  const nameBox = () => screen.getByRole("textbox", { name: "이름" }) as HTMLInputElement;
+  const rename = async (value: string) => {
+    await click(/^글\.txt/);
+    fireEvent.change(nameBox(), { target: { value } });
+    await act(async () => void fireEvent.submit(nameBox()));
+    await settle();
+  };
+  it("고치는 중에 이름을 눌러 바꾸고, 쓰던 글은 그대로 둔다", async () => {
+    api.UName.mockResolvedValue({ item: item({ name: "새 이름.txt", version: "v9" }) });
+    await show("edit");
+    type("쓰던 글");
+    await click(/^글\.txt/);
+    expect(nameBox().value).toBe("글");
+    fireEvent.change(nameBox(), { target: { value: " 새 이름 " } });
+    await act(async () => void fireEvent.blur(nameBox()));
+    await settle();
+    expect(api.UName.mock.calls).toEqual([["i1", "새 이름.txt"]]);
+    expect(screen.getByRole("heading", { name: /새 이름\.txt/ })).toBeTruthy();
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("쓰던 글");
+    await click("저장");
+    expect(api.UContent.mock.calls[0][2].base).toBe("v1");
+  });
+  it("같은 이름이 있으면 까닭을 말하고 계속 고치게 한다. Esc를 누르면 그만둔다", async () => {
+    api.UName.mockImplementation(() => refuse("DRIVE_NAME_TAKEN"));
+    await show();
+    await rename("둘째");
+    expect(screen.getByRole("alert").textContent).toBe("같은 이름이 이미 있습니다.");
+    expect(nameBox().value).toBe("둘째");
+    fireEvent.keyDown(nameBox(), { key: "Escape" });
+    expect(screen.getByRole("heading", { name: /^글\.txt/ })).toBeTruthy();
+  });
+  it("비우거나 그대로 두면 보내지 않고, 바꿀 수 없는 사람에게는 글자로만 보인다", async () => {
+    const view = await show();
+    await rename("  ");
+    await rename("글");
+    expect(api.UName).not.toHaveBeenCalled();
+    view.unmount();
+    api.RItem.mockResolvedValue(stored({ can: { change: false, edit: true } }));
+    await show("edit");
+    expect(screen.queryByRole("button", { name: /^글\.txt/ })).toBeNull();
   });
 });
 

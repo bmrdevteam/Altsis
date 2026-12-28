@@ -65,6 +65,90 @@ $line: 1px solid var(--border-default-color);
   }
 }
 
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: text;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--accent-3);
+  }
+
+  &:hover {
+    border-color: var(--border-default-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+}
+
+// 바꾸지 못한 까닭이 아래 편집기의 도구 줄에 가리지 않게
+.head:has(.titleForm p) {
+  position: relative;
+  z-index: 100;
+}
+
+.titleForm {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+
+  input {
+    box-sizing: border-box;
+    width: 320px;
+    min-width: 0;
+    max-width: 100%;
+    height: 38px;
+    padding: 0 8px;
+    border: $line;
+    border-radius: var(--radius-md);
+    background: var(--background-color);
+    color: var(--accent-1);
+    font: inherit;
+  }
+
+  span {
+    flex-shrink: 0;
+  }
+
+  p {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 6px 10px;
+    border: $line;
+    border-radius: var(--radius-md);
+    background: var(--background-color);
+    color: var(--status-error);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+
 .badge {
   flex-shrink: 0;
   padding: 3px 10px;
@@ -389,8 +473,8 @@ $line: 1px solid var(--border-default-color);
     flex: 1;
   }
 
-  // 옛 버전을 볼 때는 어느 버전인지가 잘리지 않게 단추를 다음 줄로 내린다.
-  .name:has(.badgeOld) {
+  // 옛 버전을 볼 때(어느 버전인지)와 이름을 고칠 때는 잘리지 않게 단추를 다음 줄로 내린다.
+  .name:has(.badgeOld, .titleForm) {
     flex: 1 0 calc(100% - 100px);
 
     + .status + .actions {
