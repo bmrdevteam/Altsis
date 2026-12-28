@@ -41,6 +41,17 @@ const Opened = ({ first, as, onGo, onChanged, hasMine }: Omit<Props, "id"> & { f
     setItem(next);
     onChanged();
   };
+  // 이름만 옮긴다. 그사이 다른 사람이 저장했어도 보고 있는 내용과 버전은 그대로다.
+  const rename = async (name: string) => {
+    const { item: next } = await DriveAPI.UName(item.id, name);
+    setItem((now) => ({ ...now, name: next.name, ext: next.ext, fileType: next.fileType }));
+    onChanged();
+  };
+  // 제목을 고치고 바로 저장하면 두 답이 엇갈려 온다. 저장의 답에 든 옛 이름으로 되돌리지 않는다.
+  const saved = (next: TDriveItem) => {
+    setItem((now) => ({ ...next, name: now.name, ext: now.ext, fileType: now.fileType }));
+    onChanged();
+  };
   /** 보는 화면으로 돌아가거나 고치기 시작할 때는 지금 버전을 새로 읽는다. */
   const refresh = async () => {
     const { item: next } = await DriveAPI.RItem(item.id);
@@ -64,7 +75,7 @@ const Opened = ({ first, as, onGo, onChanged, hasMine }: Omit<Props, "id"> & { f
   };
 
   if (active && start && mode) {
-    return <EditScreen item={item} mode={mode} start={start} onSaved={change} onChanged={onChanged} onGo={go} />;
+    return <EditScreen item={item} mode={mode} start={start} onSaved={saved} onRename={item.can.change ? rename : undefined} onChanged={onChanged} onGo={go} />;
   }
   const stay = () => onGo(item.id, "");
   return (

@@ -65,6 +65,44 @@ $line: 1px solid var(--border-default-color);
   }
 }
 
+// 제목 줄이 따로 있을 때(고치는 화면). 보드 문서를 쓰는 화면(docsSplit·composeFrame)과 같은 모양이다.
+.headTitled .status {
+  text-align: left;
+}
+
+.titleRow {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding: 10px 24px;
+
+  p {
+    margin: 0;
+    color: var(--status-error);
+    font-size: 13px;
+  }
+}
+
+.titleInput {
+  flex: 1;
+  min-width: 200px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+
+  &::placeholder {
+    color: var(--accent-4);
+  }
+}
+
 .badge {
   flex-shrink: 0;
   padding: 3px 10px;
@@ -409,6 +447,28 @@ $line: 1px solid var(--border-default-color);
     &:empty {
       display: none;
     }
+  }
+
+  .headTitled .status {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    padding-left: 0;
+    text-overflow: ellipsis;
+
+    &:empty {
+      display: block;
+    }
+  }
+
+  .titleRow {
+    gap: 0 8px;
+    padding: 6px 12px;
+  }
+
+  .titleInput {
+    font-size: 22px;
   }
 
   .button:not(.buttonMain) {

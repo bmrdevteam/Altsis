@@ -9,6 +9,8 @@ import style from "./driveFile.module.scss";
 
 type Props = {
   item: Pick<TDriveItem, "name" | "kind" | "fileType"> | null;
+  /** 고치는 화면의 제목 줄. 있으면 맨 윗줄에는 이름을 적지 않는다 */
+  title?: ReactNode;
   /** 이름 옆의 표시(함께 편집, 옛 버전) */
   badge?: ReactNode;
   /** 저장했는지 등의 상태 */
@@ -18,7 +20,7 @@ type Props = {
   children: ReactNode;
 };
 
-const FileFrame = ({ item, badge, status, actions, onBack, children }: Props) => {
+const FileFrame = ({ item, title, badge, status, actions, onBack, children }: Props) => {
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -33,11 +35,12 @@ const FileFrame = ({ item, badge, status, actions, onBack, children }: Props) =>
 
   return createPortal(
     <section className={style.screen} aria-label={item?.name ?? i18n.t("boards:drive.loading")}>
-      <header className={style.head}>
+      <header className={`${style.head} ${title ? style.headTitled : ""}`}>
         <button ref={back} type="button" className={style.back} aria-label={i18n.t("boards:drive.file.back")} onClick={onBack}>
           <Svg type="chevronLeft" width="22px" height="22px" />
         </button>
-        {item && (
+        {title && badge}
+        {item && !title && (
           <>
             <DriveIcon item={item} size={32} />
             <div className={style.name}>
@@ -51,6 +54,7 @@ const FileFrame = ({ item, badge, status, actions, onBack, children }: Props) =>
         </span>
         <div className={style.actions}>{actions}</div>
       </header>
+      {title}
       <div className={style.body}>{children}</div>
     </section>,
     document.body,
