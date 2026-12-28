@@ -12,6 +12,7 @@
  */
 import { carryAsk } from "../../../services/alterGuideLinks.js";
 import { stated } from "../../core/counts.js";
+import { openCardTools } from "../../core/openCard.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { asksOnly, writesFiling } from "../../routing/rules/intent.js";
 import { writesOfficial } from "../../routing/rules/officialAsk.js";
@@ -27,11 +28,11 @@ const SHEET_MAX = 9000;
 /** 응답 초안이 화면에서 바로 일하는 자리(응답 작성 화면·활동 편집 화면)면 찾지 않는다(formResponseDraftTarget). */
 const onFilingScreen = (page = {}) => page.pageType === "form-response" || (page.pageType === "activity" && Boolean(page.formId || page.activityEditor));
 
-/** 바로 앞 요청이 기안이고 이번 말이 그것을 고치는 말인가(「물감은 18세트로 줄여 줘」). 돌려주는 값은 앞 기안 요청. */
-const goingOn = (text, history) => {
+/** 바로 앞 요청이 기안이고 이번 말이 그것을 고치는 말인가(「물감은 18세트로 줄여 줘」). 그 카드가 남아 있으면(onCard) 몇 턴 앞이든 찾는다. 돌려주는 값은 앞 기안 요청. */
+const goingOn = (text, history, onCard) => {
   if (asksOnly(text)) return "";
   const said = (Array.isArray(history) ? history : []).filter((row) => row?.role === "user").map((row) => String(row.content || "")).filter((one) => one.trim() !== text.trim());
-  return said.slice(-2).reverse().find(writesFiling) || "";
+  return (onCard ? said : said.slice(-2)).reverse().find(writesFiling) || "";
 };
 
 /** 그 활동이 지금 채워 낼 수 있는 기안 양식이면 자리와 결재선. 아니면 null. */
@@ -64,7 +65,7 @@ export const loadFilingSeed = async ({ ctx, message, history, tools } = {}) => {
   const has = (name) => (Array.isArray(tools) ? tools : []).find((tool) => tool?.name === name && typeof tool.execute === "function");
   if (!ctx?.turnFacts) return null;
   const page = ctx.pageContext || {};
-  const before = writesFiling(text) ? "" : goingOn(text, history);
+  const before = writesFiling(text) ? "" : goingOn(text, history, openCardTools(ctx).includes("submit_form_response"));
   if (!before && !writesFiling(text)) return writesOfficial(text) && has("write_document") ? { links: [], mustSay: [], ...(await officialDoc({ ...ctx, userMessage: text })) } : null;
   const fills = Boolean(has("submit_form_response"));
   if (onFilingScreen(page)) return fills && page.pageType === "activity" && page.formId ? formalSeed(ctx, String(page.formId), before) : null;
