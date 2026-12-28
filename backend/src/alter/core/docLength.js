@@ -56,9 +56,31 @@ export const statedLength = ({ text, content, request = "", prior = "" }) => {
   return pairedLength(fixed, String(prior).length, real);
 };
 
+/** 소리 내어 읽는 빠르기(1분에 300자쯤). 「5분 동안 읽을 글」에 773자를 쓰고 「5분에 맞췄다」고 했다(2026-12-29 ch-04d, 여섯 판 모두). */
+const PER_MINUTE = 300;
+const MINUTE = "분";
+const READ_ALOUD = "읽을";
+const SPEAK = "말할";
+const SPOKEN_NEAR = 12;
+/** 「5분 동안 읽을」·「3분쯤 말할」 글의 분. 시간을 여럿 말했으면 0(수업 시간표다). */
+export const spokenMinutes = (request) => {
+  const text = String(request || "");
+  const said = [...text.matchAll(COUNTED)].filter((m) => m[3] === MINUTE);
+  if (said.length !== 1) return 0;
+  const near = text.slice(said[0].index, said[0].index + said[0][0].length + SPOKEN_NEAR);
+  return near.includes(READ_ALOUD) || near.includes(SPEAK) ? plain(said[0][1]) : 0;
+};
+export const spokenNote = (request) => {
+  const minutes = spokenMinutes(request);
+  return minutes
+    ? `${minutes}분 동안 소리 내어 읽는 글은 ${(minutes * PER_MINUTE).toLocaleString("ko-KR")}자쯤입니다(1분에 ${PER_MINUTE}자). 제목·번호·글머리표 없이 그대로 읽을 수 있는 문장으로 쓰세요. 받은 사실이 적으면 보거나 들은 것처럼 지어내지 말고, 받은 내용의 뜻과 까닭, 듣는 사람에게 부탁하거나 제안할 일을 풀어 씁니다. 답에는 실제 글이 몇 분쯤인지 사실대로 적습니다.`
+    : "";
+};
+
 /** 요청이 정한 글 전체의 글자 수. 여러 수를 말했거나 사람마다 정한 분량이면 0(문서 전체의 길이가 아니다). */
 export const askedLength = (request) => {
   const said = [...String(request || "").matchAll(COUNTED)].filter((m) => m[3] === CHARS).map((m) => plain(m[1]));
+  if (!said.length) return spokenMinutes(request) * PER_MINUTE;
   return said.length === 1 && said[0] >= ASKED_MIN && !String(request).includes(EACH) ? said[0] : 0;
 };
 

@@ -28,7 +28,8 @@ import { choiceRoundsNote } from "../../core/choiceRounds.js";
 import { yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreBandsNote, scoreCapNote, scoreScaleNote } from "../../core/gradeFacts.js";
 import { EARLIER_NOTES, NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
-import { sentencesAsked } from "../../core/docLength.js";
+import { sentencesAsked, spokenNote } from "../../core/docLength.js";
+import { testItemsNote } from "../../core/testItems.js";
 import { charCountNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
 import { earlierNotes, givesNotes } from "../../routing/rules/givenNotes.js";
 import { GRADE_HERE, gradesGiven } from "../../tools/lib/givenAskGuard.js";
@@ -70,6 +71,11 @@ const hasTool = (t, name) => t.runnable.some((tool) => tool.name === name);
 /** 방법을 되묻고 두 턴을 잃었다(2026-12-28 zero5 ch-08b, zero4 ch-21c). 되돌림(givenAskGuard)은 글로 되묻는 것을 막지 못한다. */
 const EDIT_NOW =
   "앞서 만든 문서를 고쳐 달라는 말이면 방법을 고르게 하지 말고 가장 자연스러운 뜻으로 이번 턴에 바로 고친 문서를 내고, 어떻게 했는지 한 문장으로 알리세요. 「세 줄로 줄여 줘」는 그 부분 전체를 세 줄로 줄이라는 말입니다. 모르는 값의 칸도 만들어 비워 두거나 「(추후 확인)」으로 둡니다.";
+
+/** 「7회차는 '학교 마스코트 뜨기'로 바꾸고 나머지는 손대지 마」에 제목만 바뀌고 그 회차 활동은 옛 작품 그대로였다(2026-12-29 ch-18b, 여섯 판 모두 1점 아래). */
+const RENAME_FITS =
+  "한 줄(회차·항목)의 이름이나 주제를 바꾸라는 말이면 그 줄에 딸린 활동·준비물·설명도 새 이름에 맞게 함께 고칩니다. 「나머지는 그대로」는 다른 줄을 두라는 말입니다. 다른 줄이 새 이름과 어긋나게 되면(같은 작품을 이어 만드는 다음 회차) 고치지 말고 어느 줄이 어떻게 어긋나는지 답에서 알리세요.";
+const INTO = "로 바";
 
 export const TURN_NOTES = [
   {
@@ -141,6 +147,9 @@ export const TURN_NOTES = [
   { id: "paid-hours", when: "강의 시각과 강사료에 곱한 시간이 다름", text: (t) => paidHoursNote(t.message) },
   { id: "people-sum", when: "반별 인원과 전체 인원이 맞지 않음", text: (t) => peopleSumNote(t.message) },
   { id: "edit-now", when: "앞 문서를 고쳐 달라고 함(방법만 되묻고 끝난 턴, ch-08b·21c)", applies: (t) => mayEditDoc(t.message, t.priorDoc), text: () => EDIT_NOW },
+  { id: "rename-fits", when: "앞 문서의 이름·주제를 다른 것으로 바꿈", applies: (t) => t.message.includes(INTO) && mayEditDoc(t.message, t.priorDoc), text: () => RENAME_FITS },
+  { id: "spoken-length", when: "「5분 동안 읽을 글」처럼 말하는 시간으로 분량을 정함", text: (t) => spokenNote(t.message) },
+  { id: "test-items", when: "문항이나 활동지를 말함", applies: (t) => t.mode === "chat" && (asksToWrite(t.message) || mayEditDoc(t.message, t.priorDoc)), text: (t) => testItemsNote(t.message) },
   { id: "web-app-now", when: "이 대화에서 만든 웹 앱이 있음", applies: (t) => Boolean(t.ctx.pageContext?.priorWebApp?.html), text: () => WEB_APP_NOW },
   { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },
   { id: "table-sides", when: "표의 위·옆에 무엇을 둘지 말함", text: (t) => tableSidesNote({ message: t.message, doc: t.priorDoc?.content }) },
