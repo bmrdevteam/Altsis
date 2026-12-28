@@ -2702,7 +2702,8 @@ ${currentContent || "(없음)"}
       PROMPT_LIMITS.DOCUMENT_DRAFT_CONTENT_CHARS || 14000
     ).trim();
     // 파서·마스킹 후에도 생 HTML이면 html-app으로 재정규화
-    const worn = kept.wear(normalizeDocumentDraftContent(content));
+    const clean = normalizeDocumentDraftContent(content);
+    const worn = styled ? { content: clean } : kept.wear(clean); // 새 스타일을 입힌 답에 열린 문서의 옛 디자인을 다시 입히지 않는다
     content = worn.content;
     if (!content) {
       const err = new Error("생성 가능한 문서 초안이 없습니다. 다시 시도해 주세요.");
