@@ -17,10 +17,15 @@ const draftedLines = (text) => String(text || "").split("\n").filter((line) => l
 const draftedHint = (text) =>
   draftedLines(text).length ? " 사용자가 「기안일」이라고 한 날은 본문에 「기안일: (그 날짜와 요일)」 꼴의 줄로 적으세요. 일시로 바꾸지 말고 어느 날인지 묻지도 마세요. 시행일 칸은 오늘 날짜로 채워지니 거기에 들어간다고 하지 마세요." : "";
 
+const DELIVERY = "납품";
+/** 납품일은 올려 달라는 기한이 아니라 산 물건이 들어올 날이다. 답에는 적었다면서 카드 어느 칸에도 없었다(2026-12-28 chain ch-01a). */
+const deliveryHint = (text) =>
+  String(text || "").includes(DELIVERY) ? " 납품 날짜는 결재자가 볼 기안의 내용입니다. 날짜 칸이 없는 양식이면 품목이나 내용 칸의 끝에 「납품 기한: (해·날짜·요일)까지」로 꼭 적으세요. 칸에 적지 않고 답에만 적으면 결재자는 보지 못합니다." : "";
+
 /** 턴 앞에 미리 알리는 한 줄. 되돌려 보내면 모델을 한 번 더 부르고, 어느 날인지 묻고 끝내기도 했다(forms 9차 tf-recalc). 없으면 "". */
 export const saidDatesNote = (message) => {
   const said = missingSaidDates(message, "");
-  return said.length ? `사용자가 적은 날짜 ${label(said)}: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣으세요(올려 달라는 기한이면 빼세요). 어느 날인지 묻지 말고, 사용자 말에 어느 날인지 드러나지 않으면 그렇게 보았다고 답에 한 줄로 밝히세요.${draftedHint(message)}` : "";
+  return said.length ? `사용자가 적은 날짜 ${label(said)}: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣으세요(올려 달라는 기한이면 빼세요). 어느 날인지 묻지 말고, 사용자 말에 어느 날인지 드러나지 않으면 그렇게 보았다고 답에 한 줄로 밝히세요.${draftedHint(message)}${deliveryHint(message)}` : "";
 };
 
 /** 이번 말에 「7월 14일」·「2027-07-14」로 적은 날짜 가운데 쓴 글에 없는 것(달-날). */
@@ -56,6 +61,6 @@ export const saidDatesFirst = (ctx, written) => {
   }
   if (!missing.length) return null;
   ctx.turnFacts.saidDatesAsked = true;
-  const note = `사용자가 이번 말에 적은 날짜가 기안에 없습니다: ${label(missing)}. 사용자에게 묻지 말고 지금 같은 도구를 다시 부르세요: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣고, 올려 달라는 기한처럼 적을 날짜가 아니면 같은 값으로 부릅니다. 날짜를 듣지 못했다고 하지 마세요.${draftedHint(ctx.userMessage ?? ctx.message)}`;
+  const note = `사용자가 이번 말에 적은 날짜가 기안에 없습니다: ${label(missing)}. 사용자에게 묻지 말고 지금 같은 도구를 다시 부르세요: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣고, 올려 달라는 기한처럼 적을 날짜가 아니면 같은 값으로 부릅니다. 날짜를 듣지 못했다고 하지 마세요.${draftedHint(ctx.userMessage ?? ctx.message)}${deliveryHint(ctx.userMessage ?? ctx.message)}`;
   return { summary: note, error: note, redo: true };
 };

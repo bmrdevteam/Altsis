@@ -73,3 +73,12 @@ test("대화의 초안에서 종류마다 마지막 것을 찾는다. 열린 것
   expect(sourcesIn(null)).toEqual({});
   expect(priorSourcesOf({ priorSources: { deck: PRIOR } }).deck).toBe(PRIOR);
 });
+
+test("이미 부탁대로여서 바꿀 쪽이 없다고 하면 오류로 끝내지 않고 앞 초안을 그대로 낸다", async () => {
+  const out = await run({ check: ["흙 값은 이미 9,000원입니다."] }, "흙 값을 9,000원으로 고쳐 줘");
+  expect(out.draft.pages).toEqual(PRIOR.pages);
+  expect(out.draft).toMatchObject({ title: PRIOR.title, dress: "apricot", look: PRIOR.look, pictures: PRIOR.pictures });
+  expect(out.text).toContain("바꾼 쪽이 없습니다");
+  expect(out.text).toContain("이미 9,000원");
+  await expect(run({ set: [{ n: 3, page: { title: "" } }] })).rejects.toThrow("고치지 못했습니다");
+});

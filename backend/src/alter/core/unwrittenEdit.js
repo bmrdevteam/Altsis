@@ -35,12 +35,19 @@ const pastSentences = (text, ends = [POLITE_END]) =>
 /** 답이 끝낸 일을 하나라도 말하는가(「만들어 드렸습니다」·「넣었어요」). */
 export const saysDone = (text) => pastSentences(text, [POLITE_END, POLITE_SHORT]).length > 0;
 
+const DOC = "문서";
+/**
+ * 사용자 말에 고칠 곳이 안 드러나도 답 스스로 문서를 고쳤다고 한 문장. 「그날은 빼고 뒤로 밀어 줘」에 「문서의 차시 표와 제목에
+ * 날짜를 반영했고…」라고 했지만 문서는 앞 턴 그대로였다(2026-12-28 chain ch-15a).
+ */
+const editsSaidOfDoc = (text) => pastSentences(text).filter((one) => one.includes(DOC));
+
 /**
  * 고치지 않고 고쳤다고 말한 문장(최대 2개). 이번 턴에 문서나 카드가 나왔으면 부르지 않는다.
  * @param {{ text: string, message: string, prior: { title: string, content: string }|null }} turn
  */
 export const unwrittenEditClaims = ({ text, message, prior }) =>
-  prior && !String(text || "").includes("?") && pointsIntoDoc(message, prior) ? pastSentences(text).slice(0, 2) : [];
+  prior && !String(text || "").includes("?") ? (pointsIntoDoc(message, prior) ? pastSentences(text) : editsSaidOfDoc(text)).slice(0, 2) : [];
 
 const TABLE_LINE = "|";
 const TABLE_ROWS = 3;

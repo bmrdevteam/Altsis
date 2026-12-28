@@ -74,10 +74,27 @@ export const readRevision = (raw, prior) => {
   };
 };
 
+/**
+ * 고칠 곳이 이미 부탁대로인 발표. 모델이 바꿀 쪽을 비워 답한 것을 오류로 넘겨, Alter가 두 번 부르고 「실패했습니다」로 끝냈다
+ * (2026-12-28 chain ch-17c: 첫 초안이 메모의 잘못을 이미 바로잡은 여덟 쪽이었다). 앞 초안을 그대로 다시 낸다.
+ * @returns {null | object} readRevision과 같은 꼴. 읽지 못한 쪽이 있거나 더하고 뺄 것이 있었으면 null
+ */
+export const readUntouched = (raw, prior) => {
+  const keys = ["set", "add", "remove"];
+  if (!raw || list(raw.pages).length || !keys.some((key) => Array.isArray(raw[key]))) return null;
+  if (list(raw.add).length || list(raw.remove).length || list(raw.set).some(({ page } = {}) => !readPages([page]).length)) return null;
+  return {
+    title: prior.title, look: prior.look, dress: prior.dress, style: "", pages: prior.pages.map((page) => withPicture(page, page, prior)),
+    checks: readChecks(raw.check), changed: [], added: [], removed: [],
+  };
+};
+
 const pagesOf = (numbers) => `${[...numbers].sort((a, b) => a - b).join("·")}쪽`;
+const untouchedText = ({ title, pages, checks }) =>
+  [`「${title}」 발표(${pages.length}쪽)는 부탁한 내용이 이미 들어 있어 바꾼 쪽이 없습니다.`, ...list(checks)].join("\n");
 /** 무엇이 바뀌었는지. 모델의 말이 아니라 실제로 달라진 쪽을 적는다. */
-export const revisedText = ({ title, pages, changed, added, removed }) =>
-  [
+export const revisedText = ({ title, pages, changed, added, removed, checks }) =>
+  !(changed.length || added.length || removed.length) ? untouchedText({ title, pages, checks }) : [
     `「${title}」 발표를 고쳤습니다(모두 ${pages.length}쪽).`,
     changed.length ? `고친 쪽: ${pagesOf(changed)}.` : "",
     added.length ? `새로 넣은 쪽: ${pagesOf(added)}.` : "",

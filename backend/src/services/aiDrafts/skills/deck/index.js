@@ -19,7 +19,7 @@ import { DECK_MODES, DECK_NAMES, newTexts, readDeck, strangeNumbers } from "./co
 import { editTexts, readEdits } from "./edits.js";
 import { checkDesign } from "./pageDesign.js";
 import { DECK_SYSTEM, designPrompt, editPrompt, repairPrompt, writePrompt } from "./prompts.js";
-import { isRevision, priorWords, readPrior, readRevision, revisedText, reviseText } from "./revise.js";
+import { isRevision, priorWords, readPrior, readRevision, readUntouched, revisedText, reviseText } from "./revise.js";
 import { deckViewText, readDeckView, viewWords } from "./view.js";
 
 const PROFILE = { feature: "deck_draft", temperature: 0.45, maxTokens: 8192 };
@@ -146,7 +146,7 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
   const readAnswer = async (written, promptFor) => {
     if (!view) {
       const answer = repairAndParseJson(written);
-      return prior && isRevision(answer) ? readRevision(answer, prior) : readDeck(answer);
+      return prior ? (isRevision(answer) && readRevision(answer, prior)) || readUntouched(answer, prior) || readDeck(answer) : readDeck(answer);
     }
     const askAgain = async (content) => repairAndParseJson(await generate(await buildMultimodalUserContent(content, attachments), say("think.label.deckEdit").text));
     const read = (raw) => readEdits(raw, view, seen);
