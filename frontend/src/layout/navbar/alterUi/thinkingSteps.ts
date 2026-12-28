@@ -51,9 +51,12 @@ const LEGACY_TRANSIENT = new Set(["설정 확인 중...", "설정 확인 중…"
 /** 도구 진행 중 줄은 활동 문구 뒤에 "…" 한 글자를 붙인다(서버 toolStepText). 단계 메시지는 대개 "..."다. */
 const isToolRunningLine = (line: string) => line.endsWith("…") && !line.endsWith("...");
 
+/** 결과 없이 실패로 끝난 도구 줄 */
+export const isFailedLine = (line: string) => line.endsWith(" 실패");
+
 /** 도구 결과 줄: "이름: 요약" 또는 "이름 완료/실패" */
 const isToolResultLine = (line: string) =>
-  /^[^:]{1,40}: /.test(line) || line.endsWith(" 완료") || line.endsWith(" 실패");
+  /^[^:]{1,40}: /.test(line) || line.endsWith(" 완료") || isFailedLine(line);
 
 /**
  * 이 고침 전에 저장된 생각 과정을 화면에서 합친다. 진행 중 줄 바로 뒤에 결과 줄이 오면 진행 중 줄을 빼고,

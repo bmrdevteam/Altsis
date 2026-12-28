@@ -736,6 +736,7 @@
     }
   },
   "steps": {
+    "earlier": "앞선 {{n}}단계",
     "thinking": "생각 과정 {{n}}단계",
     "thinkingOne": "생각 과정 {{n}}단계",
     "thinkingMany": "생각 과정 {{n}}단계"
@@ -2625,6 +2626,7 @@
     "deckRead": "고칠 쪽을 자세히 보고 있습니다..."
   },
   "strip": {
+    "mode": "챗봇과 에이전트 고르기",
     "skills": "스킬"
   },
   "side": {
