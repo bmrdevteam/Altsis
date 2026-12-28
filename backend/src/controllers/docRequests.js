@@ -20,6 +20,7 @@ import {
   actOnDocRequest,
   cancelDocRequest,
   issueApprovedRequest,
+  issueBlockedBy,
   loadDocApprovalCandidates,
   requestSummary,
   submitDocRequest,
@@ -200,6 +201,8 @@ export const retryIssue = async (req, res) => {
     }
     const { form, studentReg } = await loadIssueInputs(req.user.academyId, request);
     if (!form || !studentReg) return res.status(404).send({ message: __NOT_FOUND("form") });
+    const blocked = await issueBlockedBy({ academyId: req.user.academyId, form, studentReg });
+    if (blocked) return res.status(blocked.status).send(bodyOf(blocked));
     const issue = await issueApprovedRequest({
       academyId: req.user.academyId,
       request,

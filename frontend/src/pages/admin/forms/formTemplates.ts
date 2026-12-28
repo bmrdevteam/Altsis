@@ -1,6 +1,7 @@
 /**
  * 학원 양식(시간표·강의계획서·출력) 템플릿 화면이 쓰는 셈(#2787). 화면 없이 시험할 수 있게 따로 둔다.
  */
+import { issueLabelOf } from "editor/functions/issueFields";
 import i18n from "i18n";
 import type { EditorKey } from "components/markdown/editorKey";
 import { TTemplateKind, TTemplatePreviewRow } from "types/template";
@@ -58,7 +59,7 @@ export const plainText = (html: unknown) =>
 /** 자료 연결 경로(`학교//archive//인적사항//이름`)에서 보여 줄 이름(맨 끝 마디) */
 const dataName = (location: unknown) =>
   typeof location === "string"
-    ? location.split("//").filter(Boolean).slice(1).pop() || ""
+    ? (issueLabelOf(location) ?? (location.split("//").filter(Boolean).slice(1).pop() || ""))
     : "";
 
 /** 표 칸 하나의 글: 직접 쓴 글, 자료 연결이면 연결한 항목 이름, 입력 칸이면 칸 이름 */

@@ -45,6 +45,7 @@ jest.mock("components/select/Select", () => ({
   default: ({ options }: any) => <div data-testid="forms">{options.map((o: any) => o.text).join(",")}</div>,
 }));
 jest.mock("pages/admin/forms/FormIssuePopup", () => ({ __esModule: true, default: () => <div>발급 설정 창</div> }));
+jest.mock("./DocNumberPopup", () => ({ __esModule: true, default: () => <div>번호와 서명 창</div> }));
 jest.mock("./ApprovalList", () => ({ __esModule: true, default: () => <div>결재 목록</div> }));
 jest.mock("./IssueList", () => ({ __esModule: true, default: () => <div>발급본 목록</div> }));
 jest.mock("./RequestSheet", () => ({ __esModule: true, default: () => null }));
@@ -88,6 +89,7 @@ describe("문서 화면", () => {
     fireEvent.click(screen.getByRole("button", { name: "설정" }));
     expect(screen.getByText("문서 관리")).toBeTruthy();
     expect(screen.queryByText("발급 설정")).toBeNull();
+    expect(screen.queryByText("번호와 서명")).toBeNull();
   });
 
   test("학교 관리자는 톱니 메뉴에서 발급 설정을 연다", async () => {
@@ -96,6 +98,14 @@ describe("문서 화면", () => {
     fireEvent.click(screen.getByRole("button", { name: "설정" }));
     fireEvent.click(screen.getByText("발급 설정"));
     expect(screen.getByText("발급 설정 창")).toBeTruthy();
+  });
+
+  test("번호와 서명도 학교 관리자의 톱니 메뉴에서 연다", async () => {
+    mockManager = true;
+    await show();
+    fireEvent.click(screen.getByRole("button", { name: "설정" }));
+    fireEvent.click(screen.getByText("번호와 서명"));
+    expect(screen.getByText("번호와 서명 창")).toBeTruthy();
   });
 
   test("신청을 받지 않는 양식이라도 할 결재가 남아 있으면 결재 탭과 수를 보인다", async () => {

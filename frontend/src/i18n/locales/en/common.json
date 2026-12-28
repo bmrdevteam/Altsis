@@ -1091,7 +1091,18 @@
     "EXTRACT_LOCKED": "The file is locked, so its text could not be read. Unlock it and upload it again.",
     "EXTRACT_TOO_BIG": "The file has too much content to read. Split it and upload the parts.",
     "LIBRARY_TEACHER_CAP": "You can add up to {{n}} personal and shared references.",
-    "LIBRARY_SKILL_FULL": "A skill can use up to {{n}} items."
+    "LIBRARY_SKILL_FULL": "A skill can use up to {{n}} items.",
+    "DOC_NO_NEEDS_SEQ": "Add one number field to the document number.",
+    "DOC_NO_NEEDS_YEAR": "Add the year to restart every year.",
+    "DOC_NO_RULE_INVALID": "That value isn't available.",
+    "DOC_NO_NEXT_INVALID": "Enter a next number of 1 or more.",
+    "DOC_NO_USED": "That number is already used. Change the next number.",
+    "DOC_SIGN_NAME": "Enter a signature name of 1 to {{n}} characters without \"/\".",
+    "DOC_SIGN_IMAGE": "Only PNG, JPG, and WebP images can be uploaded.",
+    "DOC_SIGN_EXISTS": "A signature with that name already exists.",
+    "DOC_SIGN_MISSING": "The signature \"{{label}}\" isn't registered.",
+    "DOC_SIGN_MAX": "You can register up to {{n}} signatures.",
+    "DOC_SIGN_IN_USE": "The form \"{{form}}\" uses this signature. Remove it from the form first."
   },
   "template": {
     "title": "Templates",

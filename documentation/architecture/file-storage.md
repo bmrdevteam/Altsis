@@ -94,6 +94,12 @@ Altsis는 **3개의 AWS S3 버킷**을 용도별로 분리하여 운영합니다
 │   │   └── {seasonId}/
 │   │       └── {timestamp}_{random}.{ext}
 │   │
+│   ├── docsign/                        # 학교 도장·서명(출력 문서)
+│   │   └── {schoolId}/{uuid}.{ext}
+│   │
+│   ├── docissue/                       # 발급본에 붙은 파일의 사본(서명 포함)
+│   │   └── {issueId}/{이름}
+│   │
 │   └── backup/                         # 백업 파일
 │       └── ...
 └── ...
