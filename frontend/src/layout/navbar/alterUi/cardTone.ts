@@ -8,6 +8,7 @@ import type { TAlterDraftResult } from "./types";
 
 export type TCardTone =
   | "evaluation"
+  | "grade"
   | "archive"
   | "document"
   | "review"
@@ -28,20 +29,23 @@ export type TCardTone =
 export type TCardLook = { tone: TCardTone; icon: TAnswerIcon };
 
 const SKILL_LOOK: Partial<Record<TAlterSkillId, TCardLook>> = {
-  "syllabus-draft": { tone: "course", icon: "book" },
-  "evaluation-draft": { tone: "evaluation", icon: "star" },
-  "archive-draft": { tone: "archive", icon: "book" },
-  "document-draft": { tone: "document", icon: "file" },
-  "document-review": { tone: "review", icon: "clipboard" },
-  "form-response-draft": { tone: "response", icon: "edit" },
-  "activity-draft": { tone: "activity", icon: "clipboard" },
-  "form-draft": { tone: "form", icon: "grid" },
-  "deck-draft": { tone: "deck", icon: "slides" },
-  "sheet-draft": { tone: "sheet", icon: "grid" },
-  "site-draft": { tone: "web", icon: "web" },
-  "assessment-grade": { tone: "evaluation", icon: "check" },
+  "syllabus-draft": { tone: "course", icon: "lesson" },
+  "evaluation-draft": { tone: "evaluation", icon: "award" },
+  "archive-draft": { tone: "archive", icon: "student" },
+  "document-draft": { tone: "document", icon: "page" },
+  "document-review": { tone: "review", icon: "inspect" },
+  "form-response-draft": { tone: "response", icon: "write" },
+  "activity-draft": { tone: "activity", icon: "checklist" },
+  "form-draft": { tone: "form", icon: "fields" },
+  "deck-draft": { tone: "deck", icon: "screen" },
+  "sheet-draft": { tone: "sheet", icon: "table" },
+  "site-draft": { tone: "web", icon: "globe" },
+  "assessment-grade": { tone: "grade", icon: "marked" },
   search: { tone: "agent", icon: "search" },
 };
+
+/** 직접 만든 「내 스킬」 */
+export const CUSTOM_LOOK: TCardLook = { tone: "custom", icon: "saved" };
 
 export const AGENT_LOOK: TCardLook = { tone: "agent", icon: "bolt" };
 
@@ -67,13 +71,13 @@ export const draftLook = (draft?: Pick<TAlterDraftResult, "kind"> | null): TCard
 
 /** 확인 카드: 스킬이면 그 스킬의 색, 도구면 id의 낱말로 고른다. 되돌릴 수 없는 일은 무엇이든 붉은색이다. */
 const TOOL_LOOKS: Array<[RegExp, TCardLook]> = [
-  [/calendar|event|schedule|reminder|routine/, { tone: "event", icon: "calendar" }],
-  [/evaluation|grade/, { tone: "evaluation", icon: "star" }],
-  [/record|archive/, { tone: "archive", icon: "book" }],
-  [/syllabus|course|classroom|enroll/, { tone: "course", icon: "book" }],
-  [/form/, { tone: "form", icon: "grid" }],
-  [/activity/, { tone: "activity", icon: "clipboard" }],
-  [/board|post|document|library/, { tone: "document", icon: "file" }],
+  [/calendar|event|schedule|reminder|routine/, { tone: "event", icon: "schedule" }],
+  [/evaluation|grade/, { tone: "evaluation", icon: "award" }],
+  [/record|archive/, { tone: "archive", icon: "student" }],
+  [/syllabus|course|classroom|enroll/, { tone: "course", icon: "lesson" }],
+  [/form/, { tone: "form", icon: "fields" }],
+  [/activity/, { tone: "activity", icon: "checklist" }],
+  [/board|post|document|library/, { tone: "document", icon: "page" }],
 ];
 export const confirmLook = (tool: string | undefined | null, danger: boolean): TCardLook => {
   if (danger) return { tone: "danger", icon: "trash" };

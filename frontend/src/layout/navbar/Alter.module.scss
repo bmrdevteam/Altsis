@@ -700,24 +700,7 @@
 }
 
 .thinkingList {
-  margin: 8px 0 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--border-default-color);
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.45;
-  list-style: none;
-  color: var(--accent-1);
-
-  li {
-    padding: 9px 13px;
-    overflow-wrap: anywhere;
-
-    + li {
-      border-top: 1px solid color-mix(in srgb, var(--accent-1) 14%, transparent);
-    }
-  }
+  margin: 10px 0 16px;
 }
 
 /* PDF용 전체 본문. 화면에서는 숨기고 인쇄할 때만 쓴다. */
@@ -746,26 +729,6 @@
     background: var(--background-color);
     color: var(--accent-1);
     max-width: 220px;
-  }
-}
-
-.confirmSpinner {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid var(--border-default-color);
-  border-top-color: var(--alter-brand-2);
-  animation: confirmSpin 0.8s linear infinite;
-  flex-shrink: 0;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes confirmSpin {
-  to {
-    transform: rotate(360deg);
   }
 }
 

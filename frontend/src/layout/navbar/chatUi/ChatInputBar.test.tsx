@@ -213,3 +213,21 @@ describe("ChatInputBar label", () => {
     view.unmount();
   });
 });
+
+// 2026-12-28: Alter는 스킬 단추와 남은 양을 입력 상자 안 아랫줄에 둔다(「한 상자」).
+describe("ChatInputBar tools", () => {
+  const order = () =>
+    Array.from(document.querySelectorAll("textarea, button")).map((el) => el.id || el.tagName + (el === document.querySelector("textarea") ? "" : ":send"));
+
+  test("두 줄 상자는 글, 왼쪽 단추, 도구, 보내기 차례다", () => {
+    const view = mount(<ChatInputBar value="" onChange={() => {}} onSend={() => {}} leftSlot={<button id="plus" />} toolSlot={<button id="who" />} />);
+    expect(order()).toEqual(["TEXTAREA", "plus", "who", "BUTTON:send"]);
+    view.unmount();
+  });
+
+  test("도구가 없으면 예전처럼 한 줄이다", () => {
+    const view = mount(<ChatInputBar value="" onChange={() => {}} onSend={() => {}} leftSlot={<button id="plus" />} />);
+    expect(order()).toEqual(["plus", "TEXTAREA", "BUTTON:send"]);
+    view.unmount();
+  });
+});

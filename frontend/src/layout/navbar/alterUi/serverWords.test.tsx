@@ -310,12 +310,12 @@ describe("생각 과정 줄", () => {
     const lines = ["내 수업: 수업 3개", "웹 검색 실패", "검토 · 2곳 고침"];
     const { unmount } = render(<ThinkingLine steps={lines} views={views} />);
     screen.getByRole("button").click();
-    expect(await screen.findByText("내 수업: 수업 3개")).toBeInTheDocument();
+    expect((await screen.findAllByRole("listitem"))[0]).toHaveTextContent("내 수업: 수업 3개");
     unmount();
     await i18n.changeLanguage("en");
     const again = render(<ThinkingLine steps={lines} views={views} />);
     screen.getByRole("button").click();
-    expect(await screen.findByText(`${i18n.t("owner:audit.tool.get_my_courses")}: Courses: 3`)).toBeInTheDocument();
+    expect((await screen.findAllByRole("listitem"))[0]).toHaveTextContent(`${i18n.t("owner:audit.tool.get_my_courses")}: Courses: 3`);
     expect(screen.getByText("Review · 2 fixed")).toBeInTheDocument();
     again.unmount();
     // 옛 대화(화면용 정보 없음): 「생각 과정 3단계」 한 줄로 접혀 있고 한국어는 보이지 않는다(펼치면 줄마다 원문을 볼 수 있다)
@@ -329,7 +329,7 @@ describe("생각 과정 줄", () => {
     await i18n.changeLanguage("en");
     const items = fold(stream().slice(0, 2));
     const { unmount } = render(<ThinkingLine steps={shownSteps(items)} views={items} live />);
-    expect(screen.getByText(`${i18n.t("owner:audit.tool.get_my_courses")}: working…`)).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").pop()).toHaveTextContent(`${i18n.t("owner:audit.tool.get_my_courses")}: working…`);
     unmount();
     // 화면용 정보가 없는 한국어 줄은 일반 문구로 보인다
     render(<ThinkingLine steps={shownSteps(items)} live />);

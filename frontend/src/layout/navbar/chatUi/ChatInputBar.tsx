@@ -26,6 +26,8 @@ type Props = {
   sendActive?: boolean;
   sendTitle?: string;
   leftSlot?: ReactNode;
+  /** 있으면 상자가 두 줄이 된다: 위는 쓰는 글, 아래는 leftSlot · 이 단추들 · 보내기 */
+  toolSlot?: ReactNode;
   showTextarea?: boolean;
   centerHint?: ReactNode;
   onKeyDown?: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
@@ -59,6 +61,7 @@ const ChatInputBar = ({
   sendActive,
   sendTitle = i18n.t("common:msgr.send"),
   leftSlot,
+  toolSlot,
   showTextarea = true,
   centerHint,
   onKeyDown,
@@ -164,27 +167,31 @@ const ChatInputBar = ({
     }
   };
 
+  const field = showTextarea ? (
+    <textarea
+      ref={inputRef}
+      className={style.textarea}
+      value={value}
+      disabled={disabled}
+      autoFocus={autoFocus && canAutoFocusInput()}
+      placeholder={ghost}
+      aria-label={inputLabel}
+      onChange={handleChange}
+      onKeyDown={handleKeyDown}
+      onKeyUp={onKeyUp}
+      onPaste={onPaste}
+      rows={1}
+    />
+  ) : (
+    <span className={style.inputHint}>{centerHint}</span>
+  );
+
   const bar = (
-    <div className={style.inputBar}>
-      {leftSlot}
-      {showTextarea ? (
-        <textarea
-          ref={inputRef}
-          className={style.textarea}
-          value={value}
-          disabled={disabled}
-          autoFocus={autoFocus && canAutoFocusInput()}
-          placeholder={ghost}
-          aria-label={inputLabel}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onKeyUp={onKeyUp}
-          onPaste={onPaste}
-          rows={1}
-        />
-      ) : (
-        <span className={style.inputHint}>{centerHint}</span>
-      )}
+    <div className={`${style.inputBar} ${toolSlot ? style.withTools : ""}`}>
+      {/* 보이는 순서대로 키보드가 옮겨 다니게, 두 줄이면 글이 먼저다 */}
+      {toolSlot ? field : leftSlot}
+      {toolSlot ? leftSlot : field}
+      {toolSlot ? <div className={style.tools}>{toolSlot}</div> : null}
       <button
         type="button"
         className={`${style.sendButton} ${

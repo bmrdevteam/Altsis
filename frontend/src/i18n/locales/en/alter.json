@@ -736,6 +736,7 @@
     }
   },
   "steps": {
+    "earlier": "Earlier steps · {{n}}",
     "thinking": "Thinking · {{n}} steps",
     "thinkingOne": "Thinking · {{n}} step",
     "thinkingMany": "Thinking · {{n}} steps"
@@ -2625,6 +2626,7 @@
     "deckRead": "Looking closer at the slides to edit..."
   },
   "strip": {
+    "mode": "Choose Chatbot or Agent",
     "skills": "Skills"
   },
   "side": {

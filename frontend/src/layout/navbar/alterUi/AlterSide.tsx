@@ -6,7 +6,7 @@ import type { ChatMessage } from "./chatMessage";
 import { draftParts } from "./draftParts";
 import { skillName } from "./draftLabels";
 import { normalizeClientGuideLinks } from "./normalizeGuideLinks";
-import { stepLineText } from "./stepView";
+import StepList, { stepLines } from "./StepList";
 import { compactSteps } from "./ThinkingLine";
 import type { TThinkingStep } from "./thinkingSteps";
 import tone from "./ToneCard.module.scss";
@@ -62,10 +62,7 @@ const AlterSide = ({ messages, live, busy, hostRef }: Props) => {
   const wide = useWide();
   if (!wide) return null;
   const last = [...messages].reverse().find((msg) => msg.role === "assistant");
-  const views = live.length ? live : last?.stepViews || [];
-  const steps = compactSteps(live.length ? live.map((one) => one.text) : last?.thinking || []);
-  const viewOf = new Map(views.map((one) => [String(one.text || "").trim(), one.view]));
-  const lines = steps.map((text) => stepLineText(text, viewOf.get(text))).filter(Boolean);
+  const lines = stepLines(compactSteps(live.length ? live.map((one) => one.text) : last?.thinking || []), live.length ? live : last?.stepViews, !!live.length);
   const results = resultsOf(messages);
   const sources = normalizeClientGuideLinks(messages.flatMap((msg) => (msg.links || []).filter((link) => link.kind === "web")).slice(-5));
   const empty = !lines.length && !results.length && !sources.length;
@@ -74,14 +71,12 @@ const AlterSide = ({ messages, live, busy, hostRef }: Props) => {
       <div ref={hostRef} className={style.host} />
       {busy ? null : (
         <div className={style.list}>
-          <Group title={i18n.t("alter:side.progress")}>
-            {lines.map((line, at) => (
-              <li key={`${at}-${line}`}>
-                <AnswerIcon name={live.length && at === lines.length - 1 ? "replay" : "check"} size={16} />
-                <span>{line}</span>
-              </li>
-            ))}
-          </Group>
+          {lines.length ? (
+            <section>
+              <h3>{i18n.t("alter:side.progress")}</h3>
+              <StepList lines={lines} live={!!live.length} />
+            </section>
+          ) : null}
           <Group title={i18n.t("alter:side.results")}>
             {results.map(({ name, icon }) => (
               <li key={name}>
