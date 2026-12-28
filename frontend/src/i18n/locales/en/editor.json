@@ -768,7 +768,20 @@
       "none": "None",
       "rows": "Top rows: {{n}}"
     },
-    "noteDelete": "Delete note"
+    "noteDelete": "Delete note",
+    "chartEmpty": "No numbers to draw",
+    "chartRange": "Data range",
+    "chartByRow": "One series per row",
+    "chartRemove": "Delete chart",
+    "charts": {
+      "bar": "Column",
+      "barSide": "Bar",
+      "barStacked": "Stacked column",
+      "line": "Line",
+      "area": "Area",
+      "pie": "Pie",
+      "doughnut": "Doughnut"
+    }
   },
   "slides": {
     "import": "Import PowerPoint",

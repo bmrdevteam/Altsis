@@ -173,7 +173,16 @@
 | 링크·입력 제한·메모·그림·인쇄 모양을 xlsx로 옮기기 | `xlsxLinks.ts`, `xlsxValidations.ts`, `xlsxNotes.ts`, `xlsxPictures.ts`, `xlsxPrint.ts`. 옮기지 못하는 것은 `xlsxLost.ts`가 센다 |
 | 시트에 딸린 것을 엔진과 주고받기 | `sheetBook/sheetResources.ts`. 엔진은 필터·조건부 색·입력 제한·메모·그림을 책의 `resources`에 둔다. 링크는 칸의 `custom`, 인쇄 모양은 시트의 `custom`에 둔다 |
 | 링크·메모·그림·입력 제한·인쇄 모양을 엔진에 시키는 일 | `sheetBook/cellTools.ts` |
+| 차트가 가리키는 칸·자료·눈금, 그림 | `sheetBook/chart.ts`, `SheetChart.tsx`(편집·읽기·인쇄가 함께 쓰는 SVG), 창은 `ChartDialog.tsx` |
+| 차트를 엔진에 얹고 칸을 따라가기 | `sheetBook/chartTools.ts` |
+| 차트를 xlsx로 옮기기 | `sheetBook/xlsxCharts.ts` |
 | 읽는 화면의 조건부 색 | `sheetBook/sheetConditions.ts`. 수식으로 적은 조건은 칠하지 않는다 |
+
+엔진의 차트는 유료 부품이라 쓰지 않는다. 무료로 주는 떠 있는 칸(float DOM)에 우리 SVG를 그린다. 자리·크기·되돌리기는 엔진이 맡는다.
+
+- 차트는 값을 베끼지 않고 칸을 가리킨다. 줄·열을 끼울 때의 셈은 `insertInto`에 따로 있다. 엔진의 것은 조건부 색에 맞춰 첫 칸 앞에 끼운 빈 줄까지 넣는다.
+- 떠 있는 칸의 번호는 책 전체에서 겹치면 안 된다(그림은 시트마다 따로다).
+- 우리가 적은 차트 파일에는 `<!--altsis-->`가 있다. 이것이 없으면 우리가 모르는 꾸밈이 있을 수 있어, 저장하면 사라지는 것에 「차트의 꾸밈」으로 센다.
 
 엔진의 글을 고칠 때는 `sheetBook/joinLocales.ts`로 잇는다. 엔진의 `mergeLocales`는 첫 층만 이어, 같은 묶음의 나머지 글이 코드 이름으로 보인다.
 

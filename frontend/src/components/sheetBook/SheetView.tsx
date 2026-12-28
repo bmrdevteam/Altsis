@@ -1,7 +1,9 @@
 import { ReactNode, useMemo, useRef, useState, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { columnName, columnSize, printsLines, sheetsOf, TBook, TBookLink, TBookSheet, usedSize } from "./book";
+import { columnName, columnSize, printsLines, sheetsOf, shownSize, TBook, TBookLink, TBookSheet, usedSize } from "./book";
 import { cellText } from "./cellText";
+import { chartDataIn } from "./chart";
+import SheetChart from "./SheetChart";
 import { conditionPaint } from "./sheetConditions";
 import { isDarkColor, readSheetColors } from "./sheetTheme";
 import useThemeStamp from "./useThemeStamp";
@@ -29,7 +31,7 @@ type TableProps = {
 };
 
 const SheetTable = ({ book, sheet, dark, limit, whole, onSheet }: TableProps) => {
-  const size = usedSize(sheet);
+  const size = shownSize(sheet);
   const rows = Math.min(size.rows, limit);
   const columns = Array.from({ length: size.columns }, (_, c) => c).filter((c) => !sheet.columnData?.[c]?.hd);
   const { t } = useTranslation("editor");
@@ -60,7 +62,7 @@ const SheetTable = ({ book, sheet, dark, limit, whole, onSheet }: TableProps) =>
       }
       return cells;
     };
-    return { notes: at(sheet.notes), pictures: at(sheet.pictures) };
+    return { notes: at(sheet.notes), pictures: at(sheet.pictures), charts: at(sheet.charts) };
   }, [sheet]);
   const shownRows = (from: number, to: number) => {
     let count = 0;
@@ -101,14 +103,14 @@ const SheetTable = ({ book, sheet, dark, limit, whole, onSheet }: TableProps) =>
         if (covered.has(key)) return null;
         const end = heads.get(key);
         const cell = sheet.cellData[r]?.[c];
-        const [notes, pictures] = [attached.notes.get(key), attached.pictures.get(key)];
+        const [notes, pictures, charts] = [attached.notes.get(key), attached.pictures.get(key), attached.charts.get(key)];
         return (
           <td
             key={c}
             style={viewStyle(book, cell, dark, paint?.(r, c))}
             rowSpan={end ? shownRows(r, end.row) : undefined}
             colSpan={end ? columns.filter((col) => col >= c && col <= end.col).length : undefined}
-            data-holds={notes || pictures ? true : undefined}
+            data-holds={notes || pictures || charts ? true : undefined}
           >
             {linked(cell?.custom?.link, cellText(book, cell))}
             {notes && (
@@ -119,6 +121,11 @@ const SheetTable = ({ book, sheet, dark, limit, whole, onSheet }: TableProps) =>
             )}
             {pictures?.map(({ id, src, x, y, width: w, height: h, angle }) => (
               <img key={id} src={src} alt="" style={{ left: x, top: y, width: w, height: h, transform: angle ? `rotate(${angle}deg)` : undefined }} />
+            ))}
+            {charts?.map((chart) => (
+              <span key={chart.id} className={style.chart} style={{ left: chart.x, top: chart.y, width: chart.width, height: chart.height }}>
+                <SheetChart kind={chart.kind} title={chart.title} data={chartDataIn(book, sheet, chart)} width={chart.width} height={chart.height} />
+              </span>
             ))}
           </td>
         );
@@ -188,7 +195,7 @@ const SheetView = ({ book, className, whole = false }: Props) => {
     [sheets]
   );
   const printAll = whole || cells <= PRINT_ALL_CELLS;
-  const left = active ? usedSize(active).rows - limit : 0;
+  const left = active ? shownSize(active).rows - limit : 0;
 
   return (
     <div ref={root} className={`${style.view} ${className ?? ""}`}>

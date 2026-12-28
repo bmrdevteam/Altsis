@@ -2,8 +2,10 @@
 import { ICommandService, IUndoRedoService, IUniverInstanceService, Univer } from "@univerjs/core";
 import type { FUniver } from "@univerjs/core/lib/facade";
 import { ILayoutService } from "@univerjs/preset-sheets-core";
+import { ISheetDrawingService } from "@univerjs/preset-sheets-drawing";
 import { TBookPrint, TBookRange, TConditionRule, WRAP } from "./book";
 import { cellTools } from "./cellTools";
+import { chartTools } from "./chartTools";
 import { ownStyle } from "./ownStyle";
 import { sortedPart, tableAround, TSortCell } from "./sortTable";
 import { DEFAULT_FONT_NAME } from "./xlsxStyles";
@@ -36,6 +38,8 @@ export type TSheetState = {
   noted: boolean;
   validated: boolean;
   print: TBookPrint;
+  /** 고른 차트의 번호. 없으면 null */
+  chart: string | null;
   zoom: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -70,6 +74,13 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, on
     },
   });
 
+  /** 고른 칸을 품은 표 */
+  const tableOf = (row: number, column: number) => {
+    const { endRow, endColumn } = sheet().getDataRange().getRange();
+    return tableAround(sheet().getRange(0, 0, endRow + 1, endColumn + 1).getRawValues(), row, column);
+  };
+  const charts = chartTools(univer, workbook, tableOf, focus);
+
   const read = (): TSheetState => {
     const now = sheet();
     const range = active();
@@ -96,6 +107,7 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, on
       noted: cells.hasNote(),
       validated: !!cells.validation(),
       print: cells.print(),
+      chart: charts.pickedId(),
       zoom: Math.round(now.getZoom() * 100),
       canUndo: undoCount > 0,
       canRedo: redoCount > 0,
@@ -125,6 +137,8 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, on
     refresh();
   });
 
+  const picking = injector.get(ISheetDrawingService).focus$.subscribe(refresh);
+
   const run = async (id: string, params?: object) => {
     await commands.executeCommand(id, params);
     focus();
@@ -143,14 +157,9 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, on
     );
   };
 
-  /** 고른 칸을 품은 표 */
-  const tableOf = (row: number, column: number) => {
-    const { endRow, endColumn } = sheet().getDataRange().getRange();
-    return tableAround(sheet().getRange(0, 0, endRow + 1, endColumn + 1).getRawValues(), row, column);
-  };
-
   return {
     ...cells,
+    ...charts,
     getState: () => state,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
@@ -241,6 +250,8 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, on
       cancelAnimationFrame(waiting);
       listeners.clear();
       watching.dispose();
+      charts.disposeCharts();
+      picking.unsubscribe();
       counting.unsubscribe();
     },
   };

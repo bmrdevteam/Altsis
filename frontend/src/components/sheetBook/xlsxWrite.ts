@@ -2,7 +2,9 @@
 import { CELL_TYPE, cellValue, columnName, sheetsOf, styleOf, TBook, TBookCell, TBookSheet } from "./book";
 import { linksXml } from "./xlsxLinks";
 import { notesVml, notesXml } from "./xlsxNotes";
-import { drawingXml } from "./xlsxPictures";
+import { chartDataIn } from "./chart";
+import { chartXml } from "./xlsxCharts";
+import { drawingXml, frameXml } from "./xlsxPictures";
 import { printParts } from "./xlsxPrint";
 import { conditionsXml, filterXml } from "./xlsxRules";
 import { styleTable } from "./xlsxStyles";
@@ -52,19 +54,27 @@ const relationList = () => {
   return { relate, xml: () => (links.length ? `${HEAD}<Relationships xmlns="${PACKAGE}/relationships">${links.join("")}</Relationships>` : "") };
 };
 
-/** 시트에 딸린 것(링크·그림·메모)의 파일들과, 시트 안에 적을 것. at은 시트의 차례 */
-const attach = (sheet: TBookSheet, at: number, nameOf: (id: string) => string | undefined): { files: TZipFile[]; links: string; tail: string } => {
+/** 시트에 딸린 것(링크·그림·차트·메모)의 파일들과, 시트 안에 적을 것. at은 시트의 차례 */
+const attach = (book: TBook, sheet: TBookSheet, at: number, nameOf: (id: string) => string | undefined): { files: TZipFile[]; links: string; tail: string } => {
   const files: TZipFile[] = [];
   const own = relationList();
   const links = linksXml(sheet, nameOf, (url) => own.relate("hyperlink", url, true));
   let tail = "";
 
   const inside = relationList();
+  const frames = (sheet.charts ?? []).flatMap((chart, i) => {
+    const source = nameOf(chart.sheet ?? sheet.id);
+    // 자료가 있던 시트를 지운 차트는 가리킬 곳이 없다
+    if (!source || !chart.series.length) return [];
+    const name = `chart${(at + 1) * 1000 + i}.xml`;
+    files.push({ name: `xl/charts/${name}`, text: HEAD + chartXml(chart, chartDataIn(book, sheet, chart), source) });
+    return [frameXml(chart, (sheet.pictures?.length ?? 0) + i, inside.relate("chart", `../charts/${name}`))];
+  });
   const drawing = drawingXml(sheet.pictures ?? [], (extension, bytes) => {
     const name = `image${at + 1}-${files.length + 1}.${extension}`;
     files.push({ name: `xl/media/${name}`, bytes });
     return inside.relate("image", `../media/${name}`);
-  });
+  }, frames);
   if (drawing) {
     files.push({ name: `xl/drawings/drawing${at + 1}.xml`, text: HEAD + drawing }, { name: `xl/drawings/_rels/drawing${at + 1}.xml.rels`, text: inside.xml() });
     tail += `<drawing r:id="${own.relate("drawing", `../drawings/drawing${at + 1}.xml`)}"/>`;
@@ -86,6 +96,7 @@ const typesOf = (files: TZipFile[]) => {
   );
   const parts = files.flatMap(({ name }) => {
     if (/^xl\/comments/.test(name)) return `<Override PartName="/${name}" ContentType="${TYPES}.comments+xml"/>`;
+    if (/^xl\/charts\//.test(name)) return `<Override PartName="/${name}" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`;
     if (/^xl\/drawings\/[^/]+\.xml$/.test(name)) return `<Override PartName="/${name}" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`;
     return [];
   });
@@ -154,7 +165,7 @@ export const writeXlsx = async (book: TBook): Promise<Uint8Array> => {
   const styles = styleTable();
   const active = Math.max(0, sheets.findIndex((sheet) => !sheet.hidden));
   const nameOf = (id: string) => names[sheets.findIndex((sheet) => sheet.id === id)];
-  const attached = sheets.map((sheet, i) => attach(sheet, i, nameOf));
+  const attached = sheets.map((sheet, i) => attach(book, sheet, i, nameOf));
   const files = attached.flatMap((one) => one.files);
   const types = typesOf(files);
   const pages = sheets.map((sheet, i) => sheetXml(book, sheet, styles, i === active, attached[i]));

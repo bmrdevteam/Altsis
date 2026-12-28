@@ -12,6 +12,7 @@ import { dataUrl } from "./dataUrl";
 import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
 import { isDarkColor, readSheetColors } from "./sheetTheme";
 import type { TSheetView } from "./readSheet";
+import ChartDialog from "./ChartDialog";
 import SheetRibbon from "./SheetRibbon";
 import SheetView from "./SheetView";
 import useSheetLook from "./useSheetLook";
@@ -59,6 +60,7 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const [linking, setLinking] = useState(false);
+  const [charting, setCharting] = useState(false);
   const themeStamp = useThemeStamp();
   const look = useSheetLook({ book, engine, ready: state === "ready" });
   const { worn, trial, shown } = look;
@@ -145,8 +147,9 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
 
   return (
     <div className={style.editor}>
-      <SheetRibbon tools={tools} looks={worn && <LookButton worn={worn} open={!!shown} onClick={look.toggle} />} onLink={() => setLinking(true)} onPicture={picture.pick} />
+      <SheetRibbon tools={tools} looks={worn && <LookButton worn={worn} open={!!shown} onClick={look.toggle} />} onLink={() => setLinking(true)} onPicture={picture.pick} onChart={() => setCharting(true)} />
       {picture.layer}
+      {charting && tools && <ChartDialog tools={tools} onClose={() => setCharting(false)} />}
       {linking && tools && (
         <LinkDialog
           goal={link && ("sheet" in link ? { place: link.sheet } : link)}

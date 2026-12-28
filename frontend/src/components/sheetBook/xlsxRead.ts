@@ -1,7 +1,7 @@
 /**
  * xlsx 파일 → 시트 문서. 값·수식·서식·합친 칸·너비·높이·틀 고정·숨김을 읽는다.
- * 링크·메모·그림·입력 제한·인쇄 모양은 갈래마다 파일이 따로 있다(xlsxLinks·xlsxNotes·xlsxPictures·xlsxValidations·xlsxPrint).
- * 차트·피벗·매크로는 읽지 않는다. 읽는 것을 늘리면 사라지는 것 찾기(xlsxLost.ts)도 고친다.
+ * 링크·메모·그림·차트·입력 제한·인쇄 모양은 갈래마다 파일이 따로 있다(xlsxLinks·xlsxNotes·xlsxPictures·xlsxCharts·xlsxValidations·xlsxPrint).
+ * 피벗·매크로는 읽지 않는다. 읽는 것을 늘리면 사라지는 것 찾기(xlsxLost.ts)도 고친다.
  */
 import {
   CELL_TYPE,
@@ -12,6 +12,7 @@ import {
   ROW_HEIGHT,
   TBook,
   TBookCell,
+  TBookChart,
   TBookNote,
   TBookPicture,
   TBookSheet,
@@ -21,7 +22,8 @@ import { shiftFormula, standsAlone } from "./formula";
 import { child, childrenOf, parseXml, TXmlNode } from "./xml";
 import { readLinks, relationsOf } from "./xlsxLinks";
 import { readNotes, readThreads } from "./xlsxNotes";
-import { pictureOf, readDrawing } from "./xlsxPictures";
+import { readChart } from "./xlsxCharts";
+import { pictureOf, placeOf, readDrawing, readFrames } from "./xlsxPictures";
 import { readPrint, readPrintTitles } from "./xlsxPrint";
 import { readConditions, readFilter, TRuleContext } from "./xlsxRules";
 import { readExtraStyles, readStyles, readTheme } from "./xlsxStyles";
@@ -174,7 +176,7 @@ const partPath = (target: string) => (target.startsWith("/") ? target.slice(1) :
 
 const xmlPart = async (zip: TZipReader, path: string) => (zip.has(path) ? parseXml(await zip.text(path)) : undefined);
 
-/** 시트 파일이 가리키는 다른 파일에 있는 것: 링크의 주소, 메모, 그림. ids는 시트 이름(소문자)과 id */
+/** 시트 파일이 가리키는 다른 파일에 있는 것: 링크의 주소, 메모, 그림, 차트. ids는 시트 이름(소문자)과 id */
 const readAttached = async (zip: TZipReader, path: string, xml: TXmlNode, ids: Map<string, string>, sheet: TBookSheet) => {
   const relations = await relationsOf(zip, path);
   readLinks(child(xml, "worksheet"), relations, ids, sheet);
@@ -191,13 +193,22 @@ const readAttached = async (zip: TZipReader, path: string, xml: TXmlNode, ids: M
   if (notes.size) sheet.notes = Array.from(notes.values());
 
   const pictures: TBookPicture[] = [];
+  const charts: TBookChart[] = [];
   for (const part of partsOf("drawing")) {
     const node = await xmlPart(zip, part);
-    for (const found of node ? readDrawing(node, await relationsOf(zip, part)) : []) {
+    const inside = node ? await relationsOf(zip, part) : [];
+    for (const { chart, ...anchor } of node ? readFrames(node, inside) : []) {
+      const xml = await xmlPart(zip, chart);
+      const source = xml && readChart(xml, ids, sheet.id);
+      // 엔진은 떠 있는 것을 번호로만 찾아, 책 전체에서 겹치지 않아야 한다
+      if (source) charts.push({ id: `${sheet.id}c${charts.length + 1}`, ...source, ...placeOf(sheet, anchor) });
+    }
+    for (const found of node ? readDrawing(node, inside) : []) {
       if (zip.has(found.media)) pictures.push(pictureOf(sheet, `p${pictures.length + 1}`, found, await zip.bytes(found.media)));
     }
   }
   if (pictures.length) sheet.pictures = pictures;
+  if (charts.length) sheet.charts = charts;
 };
 
 /** @throws Error 엑셀 파일이 아니거나(XLSX_INVALID·ZIP_…) 너무 크다(XLSX_TOO_LARGE) */
