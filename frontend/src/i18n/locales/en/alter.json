@@ -657,7 +657,6 @@
     "block": {
       "usage": "You've used all of today's Alt. You can use it again from midnight.",
       "working": "You can start once the current task finishes.",
-      "refining": "Refining the request.",
       "uploading": "Uploading attachments.",
       "search": "Enter what to find.",
       "input": "Type a request or attach a file."
@@ -1177,11 +1176,16 @@
     "questionN": "Question {{n}}",
     "vizFailed": "Couldn't show the visualization."
   },
+  "nextAsk": {
+    "week": "Summarize my schedule this week",
+    "evaluation": "Find courses with missing evaluations",
+    "archive": "Tell me how many students are missing records",
+    "letter": "Draft a letter to parents",
+    "board": "Summarize the new posts"
+  },
   "panel": {
     "routineSaveFailed": "Couldn't save the schedule.",
     "stopped": "Generation stopped.",
-    "refineFailed": "Couldn't refine the request.",
-    "refineEmpty": "The request came back empty. Try again.",
     "emptySubtitle": "Ask Alter or hand over work. Changes such as adding events are saved only when you press the confirmation card.",
     "library": "Library",
     "closeWindow": "Close window only (work in progress continues)",
@@ -1196,8 +1200,6 @@
     "retry": "Try again",
     "mySkill": "My skill",
     "back": "Go back",
-    "refining": "Refining the request",
-    "refine": "Refine request",
     "inputLabel": "Message to Alter",
     "leftFailed": "The task “{{title}}” failed. Open that conversation and ask again.",
     "screen": "Current screen: {{name}}",

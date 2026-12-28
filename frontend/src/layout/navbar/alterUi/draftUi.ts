@@ -423,19 +423,6 @@ export const shouldDefaultCollapsePrep = (skill: TAlterSkillId): boolean =>
   skill === "archive-draft" ||
   skill === "assessment-grade";
 
-export const canActivateRefinePrompt = ({
-  usageLimitExceeded = false,
-  isWorking = false,
-  isRefining = false,
-  attachUploading = false,
-}: {
-  usageLimitExceeded?: boolean;
-  isWorking?: boolean;
-  isRefining?: boolean;
-  attachUploading?: boolean;
-} = {}) =>
-  !usageLimitExceeded && !isWorking && !isRefining && !attachUploading;
-
 export const fullscreenToggleLabel = (isFullscreen: boolean) =>
   isFullscreen ? i18n.t("alter:toggle.restore") : i18n.t("alter:web.fullscreen");
 

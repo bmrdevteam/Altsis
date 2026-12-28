@@ -657,7 +657,6 @@
     "block": {
       "usage": "오늘 쓸 수 있는 Alt를 모두 썼어요. 내일 0시부터 다시 쓸 수 있어요.",
       "working": "지금 작업이 끝나면 시작할 수 있어요.",
-      "refining": "요청문을 다듬는 중이에요.",
       "uploading": "첨부를 올리는 중이에요.",
       "search": "찾을 내용을 입력해 주세요.",
       "input": "입력창에 요청을 쓰거나 파일을 첨부해 주세요."
@@ -1177,11 +1176,16 @@
     "questionN": "문항 {{n}}",
     "vizFailed": "시각화를 표시하지 못했습니다."
   },
+  "nextAsk": {
+    "week": "이번 주 일정을 정리해 줘",
+    "evaluation": "평가가 비어 있는 수업을 찾아 줘",
+    "archive": "기록이 빠진 학생 수를 알려 줘",
+    "letter": "가정통신문 초안을 써 줘",
+    "board": "새로 올라온 글을 요약해 줘"
+  },
   "panel": {
     "routineSaveFailed": "예약을 저장하지 못했습니다.",
     "stopped": "생성을 중단했습니다.",
-    "refineFailed": "요청문을 다듬지 못했습니다.",
-    "refineEmpty": "요청문이 비어 있습니다. 다시 시도해 주세요.",
     "emptySubtitle": "Alter에게 묻거나 일을 맡기세요. 일정 추가처럼 바꾸는 일은 확인 카드를 눌러야 저장됩니다.",
     "library": "라이브러리",
     "closeWindow": "창만 닫기 (진행 중 작업은 계속됩니다)",
@@ -1196,8 +1200,6 @@
     "retry": "다시 시도",
     "mySkill": "내 스킬",
     "back": "돌아가기",
-    "refining": "요청문을 다듬는 중",
-    "refine": "요청 다듬기",
     "inputLabel": "Alter에게 보낼 말",
     "leftFailed": "「{{title}}」 작업이 실패했습니다. 그 대화를 열어 다시 요청해 주세요.",
     "screen": "현재 화면: {{name}}",

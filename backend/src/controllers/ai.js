@@ -35,7 +35,6 @@ import {
   executeSyllabusDraftSkill,
   mergeTokenUsage,
 } from "../services/aiSkills.js";
-import { refineAlterPrompt as refineAlterPromptSvc } from "../services/refineAlterPrompt.js";
 import { fail } from "../messages/sentences.js";
 
 const mapProviderError = (err) => {
@@ -70,53 +69,6 @@ export const listAiSkills = async (_req, res) => {
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
-  }
-};
-
-
-
-
-/**
- * Alter 요청문 다듬기 (대화 저장·스킬 실행 없음)
- * @memberof APIs.AIAPI
- * @route POST /ai/alter/refine-prompt
- */
-export const refineAlterPrompt = async (req, res) => {
-  const {
-    season: seasonId,
-    skill: rawSkill,
-    message = "",
-    context = {},
-  } = req.body || {};
-
-  try {
-    if (!seasonId) {
-      return res.status(400).send({ code: "INVALID_INPUT", message: "학기가 필요합니다." });
-    }
-
-    const slimContext = {
-      pageType: context?.pageType || "general",
-      label: context?.label || "",
-      classTitle: context?.classTitle || "",
-      writeMode: context?.writeMode || "",
-      currentTitle: context?.currentTitle || "",
-      currentExcerpt: context?.currentExcerpt || "",
-    };
-
-    const result = await refineAlterPromptSvc({
-      academyId: req.user.academyId,
-      user: req.user,
-      seasonId,
-      skill: rawSkill,
-      message,
-      context: slimContext,
-    });
-
-    return res.status(200).send({ prompt: result.prompt });
-  } catch (err) {
-    logger.error(err.message);
-    const pub = toPublicAlterError(err);
-    return res.status(pub.status).send({ code: pub.code, message: pub.message });
   }
 };
 

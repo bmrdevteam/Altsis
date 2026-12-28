@@ -127,9 +127,6 @@ router.post("/alter/attachment/form-file", isLoggedIn, alterChat.copyAlterAttach
 // 응답 초안 계획 카드: 내가 같은 양식에 낸 응답 가운데 초안이 참고할 건수
 router.get("/alter/form-response/examples", isLoggedIn, countFormResponseExamples);
 
-// Alter request-prompt refine (no persist / no skill run)
-router.post("/alter/refine-prompt", isLoggedIn, ai.refineAlterPrompt);
-
 // Alter routines (teacher). Confirm is the only save path for a chat proposal.
 router.get("/alter/schedules", isLoggedIn, alterSchedule.list);
 router.post("/alter/schedules/confirm", isLoggedIn, alterSchedule.confirm);
