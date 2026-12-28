@@ -537,6 +537,8 @@
 }
 
 .tools {
+  // 안의 단추들이 이 너비에 맞춰 줄어든다(AlterStrip.module.scss의 @container)
+  container-type: inline-size;
   flex: 1;
   min-width: 0;
 }

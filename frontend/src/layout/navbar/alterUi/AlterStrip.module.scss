@@ -3,10 +3,22 @@
   position: relative;
   z-index: 5;
   display: flex;
-  flex: none;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+
+  // 이름이 길면 줄을 바꾸지 않고 이름을 줄인다.
+  > span {
+    min-width: 0;
+
+    &:first-child {
+      flex: none;
+    }
+  }
+}
+
+// 다른 칩이 끼면 좁은 화면에서 다음 줄로 내린다.
+.wraps {
+  flex-wrap: wrap;
 }
 
 .strip > button {
@@ -59,14 +71,24 @@ button.quiet {
   @extend %small;
 
   gap: 6px;
+  min-width: 0;
   max-width: 220px;
-  padding: 0 8px 0 6px;
+  padding: 0 8px 0 7px;
   color: var(--accent-1);
   font-weight: 600;
 
   > svg {
     flex: none;
   }
+}
+
+.off {
+  color: var(--accent-3);
+  font-weight: 500;
+}
+
+button.on {
+  background: color-mix(in srgb, var(--accent-1) 9%, transparent);
 }
 
 .name {
@@ -78,13 +100,10 @@ button.quiet {
   justify-content: flex-start;
   gap: 10px;
   min-height: 40px;
-
-  // 챗봇·에이전트와 스킬 사이에만 줄을 긋는다.
+  padding-top: 8px;
+  padding-bottom: 8px;
+  line-height: 1.35;
   border-top: 0;
-
-  &.first {
-    border-top: 1px solid var(--border-default-color);
-  }
 
   &:hover {
     background: color-mix(in srgb, var(--accent-1) 7%, transparent);
@@ -108,6 +127,7 @@ button.quiet {
 }
 
 .usage {
+  flex: none;
   margin-left: auto;
   color: var(--accent-3);
   font-size: 13px;
@@ -142,6 +162,36 @@ button.quiet {
   max-width: 100%;
   box-sizing: border-box;
   padding: 10px 14px 12px;
+}
+
+// 상자가 좁으면(휴대폰, 영어) 이름이 잘리기 전에 덜 중요한 것부터 뺀다: 화살표, 여백, 켜지 않은 스킬의 이름.
+@container (max-width: 255px) {
+  .who {
+    gap: 5px;
+    padding: 0 4px;
+
+    > svg:last-child:not(:first-child) {
+      display: none;
+    }
+  }
+
+  button.on {
+    padding: 0 9px 0 7px;
+  }
+}
+
+@container (max-width: 200px) {
+  .off {
+    padding: 0 7px;
+
+    > .name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
 }
 
 .starters {

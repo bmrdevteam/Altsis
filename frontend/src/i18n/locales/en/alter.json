@@ -2626,7 +2626,8 @@
     "deckRead": "Looking closer at the slides to edit..."
   },
   "strip": {
-    "who": "Choose Chatbot, Agent, or a skill"
+    "mode": "Choose Chatbot or Agent",
+    "skills": "Skills"
   },
   "side": {
     "progress": "Progress",

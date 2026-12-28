@@ -26,28 +26,32 @@ const setup = (props: Partial<Parameters<typeof AlterStrip>[0]> = {}) => {
 const names = () => screen.queryAllByRole("menuitemradio").map((el) => el.textContent);
 
 describe("입력 상자 안의 단추들", () => {
-  it("챗봇·에이전트·스킬을 단추 하나에서 고른다", () => {
+  it("챗봇·에이전트와 스킬을 단추 둘에서 따로 고른다", () => {
     const onOpen = jest.fn();
     const got = setup({ onOpen });
-    const button = screen.getByRole("button", { name: "챗봇" });
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    fireEvent.click(button);
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(names()).toEqual(["챗봇", "에이전트", skillName("document-draft" as TAlterSkillId), "주간 안내"]);
+    expect(screen.getAllByRole("button").map((el) => el.textContent)).toEqual(["챗봇", "스킬"]);
+    fireEvent.click(screen.getByRole("button", { name: "챗봇" }));
+    expect(names()).toEqual(["챗봇", "에이전트"]);
     expect(screen.getByRole("menuitemradio", { name: "챗봇" })).toBeChecked();
+    expect(onOpen).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("menuitemradio", { name: "에이전트" }));
     expect(names()).toEqual([]);
-    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("button", { name: "스킬" }));
+    // 내 스킬은 목록을 열 때 다시 읽는다
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(names()).toEqual([skillName("document-draft" as TAlterSkillId), "주간 안내"]);
     fireEvent.click(screen.getByRole("menuitemradio", { name: "주간 안내" }));
     expect(got).toEqual(["mode:agent", "custom:c1"]);
   });
 
-  it("내 스킬을 켜면 그 이름이 단추에 보이고, 에이전트를 고르면 꺼진다", () => {
+  it("켠 스킬의 이름이 스킬 단추에 보이고, 한 번 더 누르거나 에이전트를 고르면 꺼진다", () => {
     const got = setup({ mode: "agent", activeCustom: "c1" });
     fireEvent.click(screen.getByRole("button", { name: "주간 안내" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "주간 안내" }));
+    fireEvent.click(screen.getByRole("button", { name: "에이전트" }));
     expect(screen.getByRole("menuitemradio", { name: "에이전트" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("menuitemradio", { name: "에이전트" }));
-    expect(got).toEqual(["custom:", "mode:agent"]);
+    expect(got).toEqual(["custom:", "custom:", "mode:agent"]);
   });
 
   it("고를 것이 하나뿐이면(학생) 단추가 아니라 이름만 보인다", () => {
@@ -65,7 +69,7 @@ describe("입력 상자 안의 단추들", () => {
     expect(button).toHaveFocus();
     fireEvent.click(button);
     fireEvent.mouseDown(screen.getByRole("menuitemradio", { name: "챗봇" }));
-    expect(names()).toHaveLength(4);
+    expect(names()).toHaveLength(2);
     fireEvent.mouseDown(document.body);
     expect(names()).toEqual([]);
   });
