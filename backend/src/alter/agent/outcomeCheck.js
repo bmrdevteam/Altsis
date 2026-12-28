@@ -13,7 +13,7 @@ import { notShorterLine } from "../core/editTruth.js";
 import { asksShorter, shortGoal } from "../routing/rules/intoDoc.js";
 import { worksOnGiven } from "../core/givenMaterial.js";
 import { fixCharCounts } from "../core/charCount.js";
-import { withoutInventedSlip, withoutRetake } from "../core/earlierSlip.js";
+import { withoutInventedSlip, withoutRetake } from "../routing/rules/earlierSlip.js";
 import { openCardOf } from "../core/openCard.js";
 import { statedLength } from "../core/docLength.js";
 import { priorDocFromHistory } from "../core/draftEdit.js";

@@ -1,4 +1,4 @@
-import { withoutInventedSlip, withoutRetake } from "../earlierSlip.js";
+import { withoutInventedSlip, withoutRetake } from "../rules/earlierSlip.js";
 
 const seen = "합계 2,115,000원(금이백일십일만오천원) 붙임 산출 내역 1부. 끝.";
 
