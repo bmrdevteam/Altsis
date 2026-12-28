@@ -341,9 +341,9 @@ button.home,
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 12px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px 0 8px;
   border: 1px solid var(--border-default-color);
   border-radius: 10px;
   background: var(--card-bg, var(--background-color));
