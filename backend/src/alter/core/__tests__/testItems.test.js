@@ -1,5 +1,5 @@
 import { askedLength, lengthMiss, spokenMinutes, spokenNote } from "../docLength.js";
-import { askedOptions, optionMiss, testItemsNote } from "../testItems.js";
+import { askedOptions, itemsOnPaper, optionMiss, testItemsNote } from "../testItems.js";
 
 describe("문항과 활동지의 짜임", () => {
   const five = "1. 옳은 것은?\n① 가\n② 나\n③ 다\n④ 라\n⑤ 마";
@@ -16,6 +16,14 @@ describe("문항과 활동지의 짜임", () => {
     expect(testItemsNote("문항 5개 만들어 줘")).toContain("하나뿐");
     expect(testItemsNote("가정통신문 써 줘")).toBe("");
   });
+});
+
+test("활동에 올린다는 말이 없는 문항은 문서로 쓴다", () => {
+  expect(itemsOnPaper("중1 사회 문항 5개 만들어 줘. 정답과 해설도")).toBe(true);
+  expect(itemsOnPaper("활동지에 넣을 문항 3개")).toBe(true);
+  expect(itemsOnPaper("퀴즈 활동 5문항 만들어 줘")).toBe(false);
+  expect(itemsOnPaper("보드에 문항 5개 올려 줘")).toBe(false);
+  expect(itemsOnPaper("안내문 써 줘")).toBe(false);
 });
 
 describe("말하는 시간으로 정한 분량", () => {

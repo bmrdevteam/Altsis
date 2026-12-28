@@ -45,6 +45,19 @@ const ONE_KEY =
 const OPEN_BLANK =
   "학생이 채울 칸의 답을 그 칸이나 바로 앞 줄에 적지 마세요. 「미지수 정하기」 칸이면 「큰 수를 x라 하면」이라고 정해 주지 말고 「무엇을 x로 둘까요? ____」처럼 묻기만 합니다. 예시가 필요하면 문제와 다른 보기로 하나만 듭니다.";
 
+/** 학교 활동에 올린다는 말. 하나라도 있으면 활동으로 만든다. */
+const POSTED = "퀴즈|활동|보드|설문|신청|과제|투표|양식|폼|응답|올려|올릴|게시";
+const PAPER = "이 말은 시험지처럼 쓸 문항을 부탁한 것입니다. 학교 활동으로 올린다는 말이 없으니 create_activity로 만들거나 보드를 묻지 말고 write_document로 문항·정답·해설을 모두 담은 문서를 쓰세요.";
+/**
+ * 문항을 써 달라는데 활동에 올린다는 말이 없는가. 「문항 5개 만들어 줘. 정답과 해설도」를 퀴즈 활동으로 만들어 「어느 보드에 만들까요?」만
+ * 세 턴 되물었다(2026-12-29 ch-20b, 아홉 판 중 다섯).
+ */
+export const itemsOnPaper = (message) => {
+  const text = Object.values(SHEETS).reduce((left, word) => left.replaceAll(word, ""), String(message || ""));
+  return text.includes(ITEM) && !POSTED.split("|").some((word) => text.includes(word));
+};
+export const paperNote = (message) => (itemsOnPaper(message) ? PAPER : "");
+
 /** 문항이나 활동지를 말한 턴의 안내. 아니면 "". */
 export const testItemsNote = (message) => {
   const text = String(message || "");
