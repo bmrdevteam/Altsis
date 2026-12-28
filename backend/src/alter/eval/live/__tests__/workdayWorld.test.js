@@ -38,3 +38,11 @@ test("그날의 겹침·빈 시간·마감·리마인더를 진짜 도구가 읽
   const before = JSON.stringify(await read({ date: "2026-12-29", days: 1 }, "12월 29일 화요일 일정 정리해 줘"));
   for (const part of ["방과후 계획 회의", "교무 회의", "겹침"]) expect(before).toContain(part);
 });
+
+test("그날 할 일의 차례에 그날 마감이 들고, 다음 주 일이 그 자리를 차지하지 않는다", async () => {
+  const out = await read({ date: "2026-12-30", days: 1 }, "30일 할 일 우선순위 좀 정해 줘");
+  expect(out.plan).toHaveLength(3);
+  expect(out.plan.join("\n")).toMatch(/시약 점검[\s\S]*겹친|겹친[\s\S]*시약 점검/);
+  expect(out.plan.join("\n")).toContain("「탐구 보고서」");
+  expect(out.plan.join("\n")).not.toContain("1월 4일");
+});

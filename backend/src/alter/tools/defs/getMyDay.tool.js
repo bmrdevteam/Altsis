@@ -249,8 +249,8 @@ const getMyDay = defineTool({
         gapLines,
         dueLines,
         meetingNote,
-        clashLines: clashes, dues: freeDues(clashRows, urgentClosing(extras.closing, today)),
-        closingLines: closingLines(urgentClosing(extras.closing, today), today),
+        clashLines: clashes, dues: freeDues(clashRows, urgentClosing(extras.closing, today, from)),
+        closingLines: closingLines(urgentClosing(extras.closing, today, from), today),
         overdueLines,
         directLines,
         approvalLines: todoLines(orderedBoard.filter((item) => item?.kind === "approve"), [], now, ctx),
@@ -285,7 +285,7 @@ const getMyDay = defineTool({
       const examLine = aheadLines[ahead.slice(0, AHEAD_LIMIT).findIndex(isExamEvent)]; // 없으면 [-1]은 undefined
       const facts = examLine && !inRange.some(isExamEvent) && (!String(message).trim() || asksDaySummary(message) || EXAM_RE.test(message)) /* 말 없는 정리·정리·시험을 물을 때만 */ ? [stated("다가오는 일", examLine)] : [];
       // 먼저 할 한 가지는 정리·조언 모두 dayPlan(늦어도 언제까지 차례)이 고르고, 조언을 물으면 답 꼴도 그 2~3개 차례다.
-      const plan = !prepStep ? dayPlan({ nowStamp: wallStamp(now, false, ctx), today, from, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
+      const plan = !prepStep ? dayPlan({ nowStamp: wallStamp(now, false, ctx), today, from, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today, from) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
       const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
       if (asksDayAdvice(message) && plan?.steps.length) return keepAdvice(ctx.turnFacts, plan, adviceAnswer({ lead, head, plan, freeTime, busiest: busiest?.line, passed, notRead, mustSay: withMustSay(plan.ahead && EXAM_RE.test(message) ? [stated("다가오는 시험", plan.ahead)] : []) })); // 조언은 시험을 물었을 때만 시험이 꼭 말할 사실(r5: 「뭐부터」에 시험 주간을 끼워 넣는 되돌림)
       const brief = keepBrief(ctx.turnFacts, dayBrief({ schedule, days, checklist, reminders, inbox, ahead: aheadLines, classPrep: prep.lines, prepFirst: Boolean(prepStep), nextSchoolDay, busiest: busiest?.line }), plan, links.length ? null : ahead.map((item) => item.title).filter((title) => !inRange.some((item) => item.title === title)));
