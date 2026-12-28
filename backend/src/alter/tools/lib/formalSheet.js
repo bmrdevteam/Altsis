@@ -39,7 +39,7 @@ export const FORMAL_FIX =
  * 카드를 낸 뒤 모델에게만 주는 사실(forms 측정). 카드에 든 결재선·회람과 뺀 열을 적어 주지 않으면 답이 카드와 달랐다:
  * 빠진 고정 결재자를 결재선에 적고, 뺀 규격 열을 「정보 없음으로 적었다」고 했다. 어긋난 곳을 스스로 찾고도 고칠지 물어서, 바로 고치게 한다.
  */
-export const formalAnswerNote = (built, candidates = []) =>
+export const formalAnswerNote = (built, candidates = [], asked = false) =>
   [
     "카드에는 넘긴 본문이 들어갔고, 「끝.」·담당자·결재자·시행일은 자동으로 채워졌습니다.",
     built.trimmed.length ? `말하지 않아 모르는 값뿐인 표 열(${built.trimmed.join(", ")})은 자동으로 빠져 카드에 없습니다. 답의 표에서도 그 열을 빼고, 「정보 없음」으로 적었다고 하지 마세요. 필요하면 알려 달라고만 하세요.` : "",
@@ -47,6 +47,7 @@ export const formalAnswerNote = (built, candidates = []) =>
     built.dropped.length ? `양식의 고정 결재자(${built.dropped.join(", ")})는 이 묶음을 써서 결재선에서 빠졌고 이 기안을 결재하지 않습니다. 답에 「이 결재선 묶음에 없어 결재하지 않는 분: ${built.dropped.join(", ")}」이라고 알리세요. 「양식에서 그대로 결재받는다」는 말은 틀립니다.` : "",
     built.circulation.length ? `회람은 ${built.circulation.map((one) => one.userName).join(", ")}입니다.` : "",
     "금액의 한글 읽기(금…원)는 카드에 있으니 답에 옮겨 적지 마세요.",
-    built.unpicked.length ? `결재자(${built.unpicked.join(", ")})를 몰라 비워 두었습니다. ask_user는 부르지 말고, 답 끝에 누구로 할지 한 번만 물으세요${candidates.length && candidates.length <= ASK_NAMES ? `(후보: ${candidates.map(nameOf).join(", ")})` : ""}. 알려 주면 넣어서 제출 카드로 바꾼다고 하세요.` : "",
+    built.unpicked.length && asked ? `결재자(${built.unpicked.join(", ")})는 이미 물었거나 사용자가 비워 두라고 한 자리입니다. 누구로 할지 다시 묻지 말고 후보도 다시 늘어놓지 마세요. 비어 있어 임시 저장 카드라는 것만 한 문장으로 적으세요.` : "",
+    built.unpicked.length && !asked ? `결재자(${built.unpicked.join(", ")})를 몰라 비워 두었습니다. ask_user는 부르지 말고, 답 끝에 누구로 할지 한 번만 물으세요${candidates.length && candidates.length <= ASK_NAMES ? `(후보: ${candidates.map(nameOf).join(", ")})` : ""}. 알려 주면 넣어서 제출 카드로 바꾼다고 하세요.` : "",
     built.draft ? "누르면 임시 저장만 되고 결재에 올라가지 않습니다." : "누르면 바로 제출되어 첫 결재자에게 갑니다. 저장이 아니라 제출이라고 적으세요.",
   ].filter(Boolean).join(" ");
