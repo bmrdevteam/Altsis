@@ -23,6 +23,7 @@ Altsis 학교 정보 시스템의 백엔드 RESTful API에 대한 종합 문서�
 | [테마 설정 API](./theme-settings.md) | 사용자 테마·커스텀 색상 |
 | [AI API](./ai.md) | Alter(전역 어시스턴트), Skill·대화, 모델/키 관리 |
 | [양식 API](./forms.md) | 양식 CRUD, 복사, 보관/복원, 열람 권한 |
+| [문서번호·서명 API](./doc-settings.md) | 발급 문서의 번호 규칙과 서명 |
 | [학생 기록 API](./archives.md) | 학생 기록 조회, 수정, 파일 첨부 |
 | [파일 API](./files.md) | S3 파일 업로드/다운로드, Pre-Signed URL |
 | [데이터 모델](./data-models.md) | MongoDB 스키마 전체 명세 |

@@ -1090,7 +1090,18 @@
     "EXTRACT_LOCKED": "잠긴 파일이라 글자를 읽지 못했습니다. 잠금을 풀어 다시 올려 주세요.",
     "EXTRACT_TOO_BIG": "내용이 너무 커서 글자를 읽지 못했습니다. 파일을 나눠 올려 주세요.",
     "LIBRARY_TEACHER_CAP": "개인·공유 학습정보는 최대 {{n}}개까지 등록할 수 있습니다.",
-    "LIBRARY_SKILL_FULL": "한 스킬에는 {{n}}개까지 연결할 수 있습니다."
+    "LIBRARY_SKILL_FULL": "한 스킬에는 {{n}}개까지 연결할 수 있습니다.",
+    "DOC_NO_NEEDS_SEQ": "문서번호에 번호 자리를 하나 넣어 주세요.",
+    "DOC_NO_NEEDS_YEAR": "해마다 새로 시작하려면 연도를 넣어 주세요.",
+    "DOC_NO_RULE_INVALID": "고를 수 없는 값입니다.",
+    "DOC_NO_NEXT_INVALID": "다음 번호는 1 이상의 숫자로 적어 주세요.",
+    "DOC_NO_USED": "이미 쓴 번호입니다. 다음 번호를 바꿔 주세요.",
+    "DOC_SIGN_NAME": "서명 이름은 「/」 없이 1~{{n}}자로 적어 주세요.",
+    "DOC_SIGN_IMAGE": "PNG, JPG, WebP 그림만 올릴 수 있습니다.",
+    "DOC_SIGN_EXISTS": "같은 이름의 서명이 있습니다.",
+    "DOC_SIGN_MISSING": "「{{label}}」 서명이 등록되어 있지 않습니다.",
+    "DOC_SIGN_MAX": "서명은 {{n}}개까지 등록할 수 있습니다.",
+    "DOC_SIGN_IN_USE": "「{{form}}」 양식에서 쓰고 있는 서명입니다. 양식에서 먼저 빼 주세요."
   },
   "template": {
     "title": "템플릿",

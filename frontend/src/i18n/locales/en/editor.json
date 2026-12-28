@@ -1048,5 +1048,15 @@
     },
     "header": "Header",
     "footer": "Footer"
+  },
+  "issue": {
+    "title": "Issue info",
+    "no": "Document no.",
+    "date": "Date",
+    "year": "Year",
+    "month": "Month",
+    "day": "Day",
+    "signOf": "Signature: {{name}}",
+    "signBroken": "Could not load the signature: {{name}}"
   }
 }

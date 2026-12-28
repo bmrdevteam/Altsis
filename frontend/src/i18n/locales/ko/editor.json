@@ -1048,5 +1048,15 @@
     },
     "header": "머리글",
     "footer": "바닥글"
+  },
+  "issue": {
+    "title": "발급 정보",
+    "no": "문서번호",
+    "date": "날짜",
+    "year": "연도",
+    "month": "월",
+    "day": "일",
+    "signOf": "서명: {{name}}",
+    "signBroken": "서명을 불러오지 못했습니다: {{name}}"
   }
 }
