@@ -114,10 +114,11 @@ test("걸리면 까닭을 붙여 한 번 다시 받는다", async () => {
 });
 
 test("스타일을 입은 시트는 하던 대로 고치고, 스타일을 바꾸라는 말이면 할 일이 없어도 갈아입힌다", async () => {
-  fakeProvider.reply(JSON.stringify({ title: "", ops: [], look: "apricot", check: [], say: "바꾸었습니다" }));
+  fakeProvider.reply(JSON.stringify({ title: "장부 스타일 변경", ops: [], look: "apricot", check: [], say: "바꾸었습니다" }));
   const { draft } = await run({ sheetView: FULL }, "살구 스타일로 바꿔 줘");
   expect(sent()).toContain("ink (먹) 스타일입니다");
   expect(draft).toMatchObject({ dress: "apricot", restyle: true, ops: [] });
+  expect(draft.title).not.toContain("변경"); // 모양만 바꾼 시트의 이름은 그대로다
   expect(draft.fresh).toBeUndefined();
   fakeProvider.reset();
   fakeProvider.reply(JSON.stringify({ title: "", ops: [], look: "", check: [], say: "50000원입니다." }));

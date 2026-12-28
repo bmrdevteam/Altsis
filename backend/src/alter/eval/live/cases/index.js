@@ -1,5 +1,6 @@
 /** 측정 문제 묶음. 이름 → 묶음. 모두 qualityScore.checkCase 하나로 채점한다. */
 import baseline from "./baseline.js";
+import chain, { chainCheck } from "./chain.js";
 import chat from "./chat.js";
 import daybrief from "./daybrief.js";
 import daybrief2 from "./daybrief2.js";
@@ -12,4 +13,4 @@ import skill, { viaAgent } from "./skill.js";
 import teacher from "./teacher.js";
 import web from "./web.js";
 
-export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress, daybrief, daybrief2, chat, skill, "skill-agent": viaAgent(skill), office, teacher, forms, web };
+export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress, daybrief, daybrief2, chat, skill, "skill-agent": viaAgent(skill), office, teacher, forms, web, chain, "chain-check": chainCheck };

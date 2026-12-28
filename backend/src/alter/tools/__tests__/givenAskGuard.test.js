@@ -2,7 +2,7 @@ import { givenSumProblems } from "../../core/givenSums.js";
 import { asksForWork } from "../../routing/rules/asksForWork.js";
 import askUser from "../defs/askUser.tool.js";
 import gradeResponses from "../defs/gradeResponses.tool.js";
-import { GRADE_HERE } from "../lib/givenAskGuard.js";
+import { givenAskFirst, GRADE_HERE } from "../lib/givenAskGuard.js";
 
 const ASK = { question: "어느 쪽인가요?", options: [{ label: "가" }, { label: "나" }], nextTool: "answer" };
 const BUY = "이대로 품의 올리려는데 문서로 정리해 줘.\n물감 20세트 × 15,000원 = 300,000원\n스케치북 40권 × 2,800원 = 112,000원\n붓 25개 × 3,600원 = 80,000원\n합계 492,000원, 예산 잔액 480,000원";
@@ -37,4 +37,11 @@ describe("준 자료로 할 수 있는 일은 되묻지 않는다", () => {
     expect(asksForWork("정답표를 비교하는 표와 서술형 채점 주의사항 정리해 줘.")).toBe(false);
     expect(asksForWork("제출한 답 채점해 줘")).toBe(true);
   });
+});
+
+test("파일을 읽어 놓고 글을 쓰지 않고 되물으면 한 번 돌려보낸다(feat2 mt-letter)", () => {
+  const ask = (message, sources) => givenAskFirst({ message, turnFacts: { untrustedSources: sources } });
+  expect(ask("드라이브에 있는 현장학습 계획을 보고 보호자에게 보낼 안내문 써 줘", ["read_materials"])?.summary).toContain("파일의 날짜·장소·값 그대로");
+  expect(ask("보호자에게 보낼 안내문 써 줘", [])).toBeNull();
+  expect(ask("드라이브에서 현장학습 계획 찾아 줘", ["read_materials"])).toBeNull();
 });
