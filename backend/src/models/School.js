@@ -165,6 +165,7 @@ const deletedFormArchiveItemSchema = mongoose.Schema(
  * @prop {ObjectId} _id
  * @prop {string} schoolId - 학교 ID; unique; validate
  * @prop {string} schoolName - 학교 이름; validate
+ * @prop {string} [logo] - 로고 주소(services/schoolLogos.js)
  * @prop {TFormArchiveItem[]} formArchive - 기록 양식
  * @prop {TDeletedFormArchiveItem[]} deletedFormArchive - 삭제된 기록 양식 (휴지통)
  * @prop {TLink[]} links - 링크 목록
@@ -258,6 +259,7 @@ const schoolSchema = mongoose.Schema(
       type: String,
       validate: (val) => validate("schoolName", val),
     },
+    logo: { type: String },
     formArchive: { type: [formArchiveItemSchema] },
     deletedFormArchive: { type: [deletedFormArchiveItemSchema], default: [] },
     links: { type: [LinkSchema] },
