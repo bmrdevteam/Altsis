@@ -20,7 +20,7 @@ import useDriveChanges from "./useDriveChanges";
 import useDriveCreate from "./useDriveCreate";
 import useDrivePlace from "./useDrivePlace";
 import useDriveSpaces from "./useDriveSpaces";
-import useNarrow from "./useNarrow";
+import useNarrow from "hooks/useNarrow";
 import style from "./drive.module.scss";
 
 /** 받은 파일의 조건이 담긴 옛 주소(`/boards?mBoard=…#materials`)는 받은 파일로 연다. */

@@ -362,7 +362,8 @@
       "drag": "Drag to reorder",
       "dragDisabled": "Order cannot be changed while searching or sorting",
       "tryOther": "Try another word.",
-      "clearSearch": "Clear search"
+      "clearSearch": "Clear search",
+      "checkAll": "Select all"
     },
     "time": {
       "aria": "Time",
@@ -1103,6 +1104,7 @@
     "applying": "Applying...",
     "remove": "Delete",
     "removeConfirm": "Confirm delete",
+    "close": "Close",
     "removing": "Deleting...",
     "download": "Download",
     "upload": "Upload",

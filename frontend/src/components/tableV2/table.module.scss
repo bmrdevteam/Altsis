@@ -28,6 +28,70 @@
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
+
+/* 카드 보기(TableCards): 표에는 찾기 줄만 남는다. 상자는 카드 목록이 따로 두른다.
+   칸이 하나뿐이라 표의 너비 셈이 필요 없다(표로 두면 찾기 칸의 원래 너비만큼 화면 밖으로 나간다). */
+.as_cards {
+  overflow: visible;
+
+  .table,
+  .table thead,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+
+  .table {
+    border: none;
+
+    .header {
+      position: static;
+      border: none;
+      background: none;
+    }
+
+    .header td {
+      padding: 0 0 12px;
+    }
+  }
+
+  /* 찾기 줄 아래의 선 */
+  .table thead tr + tr {
+    display: none;
+  }
+
+  /* 쪽 넘기기가 있으면 찾기 칸 아래로 내려간다 */
+  .table .header .control {
+    flex-wrap: wrap;
+
+    .search {
+      flex: 1 1 160px;
+      min-width: 0;
+      height: 40px;
+      box-sizing: border-box;
+      padding: 0 12px;
+      border: 1px solid var(--border-default-color);
+      border-radius: 8px;
+      background: var(--background-color);
+      color: var(--accent-1);
+      font-size: 14px;
+    }
+
+    .more {
+      justify-content: center;
+      align-items: center;
+      width: 40px;
+      height: 40px;
+      margin-right: -8px;
+    }
+  }
+}
+
+.pager[hidden] {
+  display: none !important;
+}
+
 .table {
   border: var(--border-default);
   width: 100%;
@@ -420,7 +484,7 @@
 
 /* ─── 새 디자인 스타일(베타): 둥근 카드 표, 옅은 머리 줄, 알약 모양 상태 ─── */
 :global(:root[data-style="modern"]) {
-  .table_container {
+  .table_container:not(.as_cards) {
     border: var(--border-default);
     border-radius: var(--card-radius);
     background: var(--card-bg);

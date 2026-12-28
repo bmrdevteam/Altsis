@@ -46,6 +46,7 @@ import Basic from "./tab/Basic";
 import Add from "./popup/Add";
 
 import useAPIv2 from "hooks/useAPIv2";
+import { avatarFallback } from "utils/avatarFallback";
 import UserActiveControls from "components/userActivation/UserActiveControls";
 import {
   activeStatusColumn,
@@ -179,6 +180,7 @@ const User = (props: Props) => {
             {
               text: "ID",
               key: "userId",
+              card: "sub",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre",
@@ -186,6 +188,10 @@ const User = (props: Props) => {
             {
               text: i18n.t("owner:col.name"),
               key: "userName",
+              card: "title",
+              lead: (row) => (
+                <img src={avatarFallback(row.userName, row._id)} alt="" width={40} height={40} />
+              ),
               type: "text",
               textAlign: "center",
               whiteSpace: "pre",
@@ -193,6 +199,7 @@ const User = (props: Props) => {
             {
               text: i18n.t("owner:col.auth"),
               key: "auth",
+              card: "sub",
               textAlign: "center",
               type: "status",
               status: {
@@ -202,10 +209,11 @@ const User = (props: Props) => {
               },
               width: "100px",
             },
-            activeStatusColumn(),
+            { ...activeStatusColumn(), card: "badge" },
             {
               text: i18n.t("owner:col.detail"),
               key: "detail",
+              card: "open",
               type: "button",
               onClick: (e: any) => {
                 getDocument(e._id).then((res) => {

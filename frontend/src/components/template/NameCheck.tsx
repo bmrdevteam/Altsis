@@ -68,7 +68,7 @@ const NameCheckList = ({ check }: { check: TNameCheck }) => {
       <ul className={style.rows}>
         {check.findings.map((one) => (
           <li key={`${one.type}:${one.text}`} className={style.row}>
-            <span className={`${style.rowLabel} ${style.rowGrow}`}>
+            <span className={style.rowLabel}>
               <strong>{one.text}</strong>
               {one.count > 1 && ` ×${one.count}`}
               {one.excerpt !== one.text && (
