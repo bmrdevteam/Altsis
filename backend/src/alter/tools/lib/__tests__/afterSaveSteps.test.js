@@ -309,6 +309,13 @@ describe("따옴표로 준 일이 카드에 없을 때(#1494 #1720 45R)", () => 
     const row = { toolName: "write_post", title: "보드 글쓰기", summary: "표에 줄을 더합니다", input: { content: "| 4교시 | 과학 |" } };
     expect(uncoveredNames({ userMessage: "표에 '4교시 과학' 줄을 추가해 줘", writeTurn: { issued: true, items: [row] } })).toEqual([]);
   });
+  it("날짜 꼴이나 안쪽 따옴표만 다르게 카드에 든 글은 있다고 본다(#2847 28·29묶음)", () => {
+    const card = { toolName: "submit_form_response", title: "응답 내기", summary: "기안", input: { document: [{ value: "2027. 4. 12.(월) 재면담 후 결과를 보호자께 안내한다" }, { value: "2학년 국어 '설명하는 글 쓰기' 수행평가" }] } };
+    const turn = (userMessage) => uncoveredNames({ userMessage, writeTurn: { issued: true, items: [card] } });
+    expect(turn("「4월 12일 재면담 후 결과를 보호자께 안내한다」를 넣어 줘")).toEqual([]);
+    expect(turn("「2학년 국어 설명하는 글 쓰기」 기안을 올려 줘")).toEqual([]);
+    expect(turn("「4월 13일 재면담 후 결과를 보호자께 안내한다」를 넣어 줘")).toHaveLength(1);
+  });
   it("카드 입력에 없는 따옴표 글만 고른다", () => {
     const ctx = { userMessage: ask, writeTurn: { issued: true, items: [postItem] } };
     expect(uncoveredNames(ctx)).toEqual(["첫째 45R", "둘째 45R"]);

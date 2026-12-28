@@ -82,7 +82,7 @@ const SHORT_LEFT = 0.8;
 const SHORT_GOAL = 0.6;
 const SHORT_PRIOR_MIN = 400;
 /** 표의 칸막이와 꾸밈 부호, 빈칸을 뺀 글자 수. 표로 바꾸면 부호가 늘어 글자 수만으로는 견줄 수 없다. */
-const bareLength = (content) => String(content || "").replace(/[\s|*_`#>:-]/g, "").length;
+export const bareLength = (content) => String(content || "").replace(/[\s|*_`#>:-]/g, "").length;
 const lineCount = (content) => String(content || "").split("\n").filter((line) => bareLength(line)).length;
 
 /** 앞 문서를 줄이는 턴(routing/rules/intoDoc.js asksShorter)의 앞 사실. 모델은 글자 수를 세지 못해 줄 수도 함께 말한다. 짧은 글이면 "". */
