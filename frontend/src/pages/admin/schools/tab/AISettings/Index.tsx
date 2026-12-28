@@ -81,6 +81,8 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   const [activeSkill, setActiveSkill] = useState<TAlterSkillId>("chat");
   const [showCompliance, setShowCompliance] = useState(false);
   const exceptionDraft = useRef<TSchoolAiPermissionException>(emptyException());
+  /** 추가할 때마다 올라 사람 찾는 칸을 비운다 */
+  const [added, setAdded] = useState(0);
   const isRunning = !!seasonList?.some((season) => season.isActivated);
 
   const applyAiConfig = (nextConfig?: TSchoolAiConfig) => {
@@ -151,6 +153,8 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
         String(item.user) !== String(draft.user) &&
         String(item.userId) !== String(draft.userId)
     );
+    exceptionDraft.current = { ...emptyException(), isAllowed: draft.isAllowed };
+    setAdded((n) => n + 1);
     void saveExceptions([...rest, { ...draft }]);
   };
 
@@ -228,6 +232,10 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
           </h4>
           <div className={style.exceptionRow}>
             <Autofill
+              key={added}
+              onClear={() => {
+                exceptionDraft.current = { ...emptyException(), isAllowed: exceptionDraft.current.isAllowed };
+              }}
               placeholder={i18n.t("admin:ai.namePh")}
               style={{ minHeight: "30px", flex: "1 1 240px" }}
               options={memberOptions}

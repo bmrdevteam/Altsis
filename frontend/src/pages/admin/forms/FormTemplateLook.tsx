@@ -8,7 +8,7 @@
 import { chosenOf, namedExample } from "components/samples/examples/examples";
 import type { TExamples } from "components/samples/examples/types";
 import style from "components/template/look.module.scss";
-import { cellText, plainText } from "./formTemplates";
+import { cellText, linkedPieces, plainText } from "./formTemplates";
 
 type TCell = { key: string; cell: any; colSpan: number; rowSpan: number };
 
@@ -45,6 +45,10 @@ const shownCell = (cell: any, examples: TExamples) => {
   if (cell?.type === "timeRange")
     return { text: name || String(cell.timeRangeDisplayText || "") };
   if (!isNamedCell(cell)) return { text: name };
+  const pieces = linkedPieces(cell);
+  // 「성명: (자료) 성별: (자료)」처럼 글과 자료가 섞인 칸은 조각마다 채운다
+  if (pieces.length > 1 && pieces.some(({ isData }) => isData))
+    return { text: plainText(pieces.map(({ text, isData }) => (isData ? (namedExample(examples, text) ?? text) : text)).join(" ")) };
   const text = namedExample(examples, name) ?? chosenOf(cell)[0];
   return text === undefined ? { text: name, isName: true } : { text };
 };

@@ -38,7 +38,7 @@ import Table from "components/tableV2/Table";
 
 // tab elements
 import _ from "lodash";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 type Props = { season: string };
 
@@ -69,9 +69,7 @@ const Registration = (props: Props) => {
       .then((res) => {
         setDocumentList(res);
       })
-      .catch(() => {
-        alert("failed to load data");
-      });
+      .catch(ALERT_ERROR);
     return () => {};
   }, []);
 

@@ -82,6 +82,8 @@ type Props = {};
 const Forms = (props: Props) => {
   const location = useLocation();
   const [formList, setFormList] = useState<any[]>([]);
+  /** 목록을 한 번 읽었다. 읽는 동안 「양식 0」과 빈 표를 보이지 않는다 */
+  const [isLoaded, setIsLoaded] = useState(false);
   const search = useSearch(formList);
   const { FormAPI } = useAPIv2();
   const { currentUser } = useAuth();
@@ -208,6 +210,7 @@ const Forms = (props: Props) => {
     try {
       const { forms } = await FormAPI.RForms({});
       setFormList(forms.reverse());
+      setIsLoaded(true);
       return forms;
     } catch (err) {
       ALERT_ERROR(err);
@@ -495,7 +498,7 @@ const Forms = (props: Props) => {
   return (
     <>
       <AcademyMenu current="forms">
-        <PageActions count={formList.filter((form: any) => !form.archived).length}>
+        <PageActions count={isLoaded ? formList.filter((form: any) => !form.archived).length : undefined}>
           <StartMenu
             label={i18n.t("admin:forms.addBtn")}
             onNew={() => {
@@ -553,7 +556,7 @@ const Forms = (props: Props) => {
             />
           </div>
         </div>
-        <Tab
+        {isLoaded && <Tab
           align={"flex-start"}
           items={[
               { key: FORM_TAB_HASH.timetable, label: i18n.t("admin:forms.type.timetable"), element: (
@@ -1045,7 +1048,7 @@ const Forms = (props: Props) => {
                 </div>
               ) },
             ]}
-          />
+          />}
       </AcademyMenu>
       {addFormPopupActive && (
         <Popup

@@ -29,6 +29,7 @@ import {
 } from "../services/seasonPermissions.js";
 import { isObjectIdString } from "../services/enrollmentAccess.js";
 import { listSeasonRegistrationsFor } from "../services/registrationAccess.js";
+import { keepSchoolAiOn } from "../services/schoolAi.js";
 import { periodBackwards, setSeasonActivated, setSeasonPeriod } from "../services/seasonLifecycle.js";
 import {
   SeasonService,
@@ -1223,6 +1224,8 @@ export const remove = async (req, res) => {
     if (!season) {
       return res.status(404).send({ message: __NOT_FOUND("season") });
     }
+
+    await keepSchoolAiOn(admin.academyId, season.school);
 
     // CalendarEvent 삭제를 위해 관련 데이터 먼저 조회
     const [enrollments, syllabuses, registrations] = await Promise.all([

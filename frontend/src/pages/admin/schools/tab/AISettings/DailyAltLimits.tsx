@@ -38,9 +38,23 @@ const DailyAltLimits = ({ academyId, memberOptions }: Props) => {
   const [draft, setDraft] = useState<TAltDraft>({ manager: "", teacher: "", student: "" });
   const [users, setUsers] = useState<TUserDraft[]>([]);
   const picked = useRef("");
+  /** 추가할 때마다 올라 사람 찾는 칸을 비운다 */
+  const [added, setAdded] = useState(0);
+  /** 저장하지 않은 고침이 있다. 같은 화면의 권한 스위치가 학교를 다시 읽혀도 쓰던 값을 덮지 않는다 */
+  const edited = useRef(false);
+  const editDraft = (next: TAltDraft) => {
+    edited.current = true;
+    setDraft(next);
+  };
+  const editUsers = (next: TUserDraft[]) => {
+    edited.current = true;
+    setUsers(next);
+  };
 
   const reload = async () => {
+    if (edited.current) return;
     const next: TAiUsageLimitSummary = await database.R({ location });
+    if (edited.current) return;
     setSummary(next);
     setEnabled(next.limits.enabled);
     setDraft(draftOf(next));
@@ -51,8 +65,10 @@ const DailyAltLimits = ({ academyId, memberOptions }: Props) => {
   const addUser = () => {
     if (!picked.current) return;
     const { user, userId, userName, role } = JSON.parse(picked.current);
+    picked.current = "";
+    setAdded((n) => n + 1);
     if (users.some((row) => row.user === user)) return;
-    setUsers([...users, { user, userId, userName, alts: draft[role === "teacher" ? "teacher" : "student"] }]);
+    editUsers([...users, { user, userId, userName, alts: draft[role === "teacher" ? "teacher" : "student"] }]);
   };
 
   const save = async () => {
@@ -69,6 +85,7 @@ const DailyAltLimits = ({ academyId, memberOptions }: Props) => {
           users: users.map(({ alts, ...user }) => ({ ...user, dailyAlts: altsOf(alts) })),
         },
       });
+      edited.current = false;
       alert(i18n.t("admin:email.saved"));
     } catch (err) {
       ALERT_ERROR(err);
@@ -86,7 +103,10 @@ const DailyAltLimits = ({ academyId, memberOptions }: Props) => {
           <h4 className={section.sectionTitle}>{i18n.t("admin:ai.dailyLimit")}</h4>
           <PlanHint align="left" label={i18n.t("admin:ai.dailyLimit")} text={i18n.t("admin:ai.dailyLimitDesc")} />
         </div>
-        <ToggleSwitch checked={enabled} ariaLabel={i18n.t("admin:ai.useLimit")} onChange={setEnabled} />
+        <ToggleSwitch checked={enabled} ariaLabel={i18n.t("admin:ai.useLimit")} onChange={(on) => {
+          edited.current = true;
+          setEnabled(on);
+        }} />
       </div>
       <div className={style.scroll}>
         <table className={style.table}>
@@ -112,7 +132,7 @@ const DailyAltLimits = ({ academyId, memberOptions }: Props) => {
                     aria-label={i18n.t("admin:ai.alt.perDayOf", { who: i18n.t(ROLE_LABEL[role]) })}
                     value={draft[role]}
                     disabled={!enabled}
-                    onChange={(e) => setDraft({ ...draft, [role]: e.target.value })}
+                    onChange={(e) => editDraft({ ...draft, [role]: e.target.value })}
                   />
                 </td>
                 <td>{i18n.t("admin:ai.alt.questions", { n: count(questionsFor(altsOf(draft[role]), altRate)) })}</td>
@@ -142,20 +162,24 @@ const DailyAltLimits = ({ academyId, memberOptions }: Props) => {
             aria-label={i18n.t("admin:ai.alt.perDayOf", { who: row.userName })}
             value={row.alts}
             disabled={!enabled}
-            onChange={(e) => setUsers(users.map((one) => (one.user === row.user ? { ...one, alts: e.target.value } : one)))}
+            onChange={(e) => editUsers(users.map((one) => (one.user === row.user ? { ...one, alts: e.target.value } : one)))}
           />
-          <Button type="ghost" onClick={() => setUsers(users.filter((one) => one.user !== row.user))}>
+          <Button type="ghost" onClick={() => editUsers(users.filter((one) => one.user !== row.user))}>
             {i18n.t("admin:c.delete")}
           </Button>
         </div>
       ))}
       <div className={section.exceptionRow}>
         <Autofill
+          key={added}
           placeholder={i18n.t("admin:ai.namePh")}
           style={{ minHeight: "30px", flex: 1 }}
           options={memberOptions}
           onChange={(value: string | number) => {
             picked.current = String(value || "");
+          }}
+          onClear={() => {
+            picked.current = "";
           }}
         />
         <Button type="ghost" onClick={addUser}>

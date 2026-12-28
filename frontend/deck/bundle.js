@@ -34,15 +34,42 @@ const PATCHES = [
     ],
   ],
   [
-    /pptx-engine[\\/]src[\\/]index\.ts$/,
+    /renderer[\\/]TextEditOverlay\.tsx$/,
     [
-      // 큰 글씨의 번호가 글에 붙지 않게 글씨 크기만큼 들인다
+      // 빈 칸은 글 없는 글자 하나로 열린다(prompts.ts). 그 글자의 모양을 담은 자리를 만들어 그 안에서 치게 한다.
       [
-        "patch.bulletHangEmu ?? BULLET_HANG_EMU",
-        "patch.bulletHangEmu ?? (patch.bullet === 'number' ? Math.max(BULLET_HANG_EMU, Math.round((p.runs[0]?.fontSize ?? 0) * 12700 * 1.1)) : BULLET_HANG_EMU)",
+        "if (run.isBullet || run.text === '') continue\n",
+        "if (run.isBullet || (run.text === '' && (paraLines.length > 1 || line.runs.filter((r) => !r.isBullet).length > 1))) continue\n",
+      ],
+      [
+        "const fragment = document.createElement('span')\n",
+        "if (!text) {\n          span.appendChild(document.createElement('br'))\n          continue\n        }\n        const fragment = document.createElement('span')\n",
       ],
     ],
   ],
+  [
+    /pptx-engine[\\/]src[\\/]index\.ts$/,
+    [
+      // 번호와 그 뒤 빈틈의 너비(글자 크기의 배). 파워포인트의 번호 목록과 같다: 18pt에 27pt, 24pt에 36pt
+      ["const BULLET_HANG_EMU = 285750", "export const NUMBER_ROOM = 1.5\nexport const BULLET_HANG_EMU = 285750"],
+      // 번호가 글에 붙지 않게 글씨 크기만큼 들인다. 물려받은 들여쓰기가 그보다 좁으면 번호는 두고 글만 민다.
+      [
+        "        const hang = patch.bulletHangEmu ?? BULLET_HANG_EMU\n",
+        `        const room = patch.bullet === 'number' ? Math.round((p.runs[0]?.fontSize ?? 18) * 12700 * NUMBER_ROOM) : 0
+        const hang = patch.bulletHangEmu ?? Math.max(BULLET_HANG_EMU, room)
+        if (patch.bulletHangEmu == null && p.indent != null && p.indent < 0 && -p.indent < room) {
+          p.marL = (p.marL ?? 0) + p.indent + room
+          p.indent = -room
+          mark('marL')
+          mark('indent')
+          dirty.indents = true
+        }
+`,
+      ],
+    ],
+  ],
+  // 치는 동안의 번호도 그리는 쪽과 똑같이 센다(typing.ts)
+  [/pptx-render[\\/]src[\\/]text-layout\.ts$/, [["class AutoNumCounter {", "export class AutoNumCounter {"]]],
 ];
 
 const ieumPlugin = (ieumRoot) => {

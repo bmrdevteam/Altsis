@@ -644,10 +644,6 @@ function GoalForm(props: Props) {
         </PanelButton>
       </PageActions>
       <div className={style.wrap}>
-        <p className={style.description}>
-          {i18n.t("admin:goals.desc")}
-        </p>
-
         <div className={style.rolesGrid}>
           {renderRole("student", i18n.t("admin:goals.student"), studentSections)}
           {renderRole("teacher", i18n.t("admin:goals.teacher"), teacherSections)}

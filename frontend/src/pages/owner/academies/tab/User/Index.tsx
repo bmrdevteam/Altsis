@@ -29,13 +29,14 @@
 
 import i18n from "i18n";
 import { ownerTab } from "pages/owner/academies/ownerTabs";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 // hooks
 import { copyClipBoard } from "functions/functions";
 
 // components
 import Table from "components/tableV2/Table";
+import useCheckedRows from "components/tableV2/useCheckedRows";
 import Tab from "components/tab/Tab";
 import Popup from "components/popup/Popup";
 import { PanelButton } from "components/panel/Panel";
@@ -45,7 +46,7 @@ import { PageActions } from "components/sideMenu/PageHead";
 import Basic from "./tab/Basic";
 import Add from "./popup/Add";
 
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { avatarFallback } from "utils/avatarFallback";
 import UserActiveControls from "components/userActivation/UserActiveControls";
 import {
@@ -73,7 +74,7 @@ const User = (props: Props) => {
   const [addPopupActive, setAddPopupActive] = useState(false);
 
   const [activeFilter, setActiveFilter] = useState<TActiveFilter>("all");
-  const selectedRef = useRef<any[]>([]);
+  const { withChecks, onChange: onCheck, pickedOf, clear: clearChecks } = useCheckedRows();
 
   const addUserList = (users: any[]) => {
     setDocumentList([...(documentList || []), ...users]);
@@ -106,9 +107,7 @@ const User = (props: Props) => {
       .then((res) => {
         setDocumentList(res);
       })
-      .catch(() => {
-        alert("failed to load data");
-      });
+      .catch(ALERT_ERROR);
     return () => {};
   }, []);
 
@@ -125,10 +124,10 @@ const User = (props: Props) => {
           users={documentList || []}
           filter={activeFilter}
           onFilterChange={(next) => {
-            selectedRef.current = [];
+            clearChecks();
             setActiveFilter(next);
           }}
-          getSelected={() => selectedRef.current}
+          getSelected={() => pickedOf(documentList || [])}
           onUpdated={(updatedIds, isActive) =>
             setDocumentList((prev: any[]) =>
               applyActiveState(prev || [], updatedIds, isActive)
@@ -139,12 +138,8 @@ const User = (props: Props) => {
           type="object-array"
           control
           defaultPageBy={50}
-          data={filterUsersByActive(documentList || [], activeFilter).map(
-            withActiveStatus
-          )}
-          onChange={(value: any[]) => {
-            selectedRef.current = value.filter((row) => row.tableRowChecked);
-          }}
+          data={withChecks(filterUsersByActive(documentList || [], activeFilter)).map(withActiveStatus)}
+          onChange={onCheck}
           header={[
             {
               text: "",

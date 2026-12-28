@@ -4,6 +4,7 @@ import type { TableCellSelection } from "ieum/apps/slides/src/renderer/table-sel
 import { extractParagraphs, restoreEditSelection } from "ieum/apps/slides/src/renderer/TextEditOverlay.tsx";
 import { findNode, pickOf, type TPick } from "./pick";
 import type { Deck } from "./session";
+import { editorOf, tidy } from "./typing";
 
 export type TDeckState = {
   page: number;
@@ -127,7 +128,8 @@ export class DeckDesk {
     });
   editCell = (cell: Omit<EditingCellState, "session">) =>
     this.set({ selected: [cell.sourceId], editing: null, cells: null, cell: { ...cell, session: this.cellSession++ } });
-  commitText = (paragraphs: unknown[], editing: EditingState) => {
+  commitText = (typed: unknown[], editing: EditingState) => {
+    const paragraphs = tidy(typed);
     const blank = (paragraphs as { runs: { text: string }[] }[]).every(({ runs }) => runs.every(({ text }) => !text));
     if (this.state.editing === editing) this.set({ editing: null });
     if (editing.discardIfEmpty && blank) this.deck.run([{ op: "deleteElement", ...this.at(editing.sourceId) }]);
@@ -140,7 +142,7 @@ export class DeckDesk {
   };
   commitCell = (paragraphs: unknown[] | null, { sourceId, row, col, session }: EditingCellState, keep = false) => {
     if (!keep && this.state.cell?.session === session) this.set({ cell: null });
-    if (paragraphs) this.deck.run([{ op: "setTableCell", ...this.at(sourceId), row, col, paragraphs }]);
+    if (paragraphs) this.deck.run([{ op: "setTableCell", ...this.at(sourceId), row, col, paragraphs: tidy(paragraphs) }]);
   };
   /** 치던 글을 마친다 */
   settle() {
@@ -150,7 +152,7 @@ export class DeckDesk {
     (document.activeElement as HTMLElement | null)?.blur?.();
     // 화면이 사라지는 중이면 React가 초점이 떠난 일을 알려 주지 않는다. 글 칸에서 바로 읽는다.
     const { editing, cell } = this.state;
-    const typed = document.querySelector<HTMLElement>(".slide-text-editor");
+    const typed = editorOf();
     if (!typed || !(editing || cell)) return;
     const paragraphs = extractParagraphs(typed, Number(typed.dataset.norm) || 1);
     if (editing) this.commitText(paragraphs, editing);

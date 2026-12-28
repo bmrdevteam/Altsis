@@ -36,7 +36,7 @@ import style from "style/pages/admin/schools.module.scss";
 import Tab from "components/tab/Tab";
 import Season from "./tab/Season/Index";
 import User from "./tab/User/Index";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 type Props = {};
 
 const School = (props: Props) => {
@@ -67,9 +67,7 @@ const School = (props: Props) => {
           setSchoolData(res);
         })
         .then(() => setIsLoading(false))
-        .catch(() => {
-          alert("failed to load data");
-        });
+        .catch(ALERT_ERROR);
     }
 
     return () => {};
