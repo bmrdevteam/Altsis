@@ -1,8 +1,8 @@
 import { createRequireAcademyAlter } from "../../src/middleware/alter.js";
 import { isAcademyAlterEnabled } from "../../src/services/entitlement.js";
 
-const run = async (academy, user = { academyId: "demo" }) => {
-  const gate = createRequireAcademyAlter({ findAcademy: async () => academy });
+const run = async (academy, user = { academyId: "demo" }, examLock = async () => false) => {
+  const gate = createRequireAcademyAlter({ findAcademy: async () => academy, examLock });
   const res = {
     statusCode: 200,
     body: null,
@@ -26,6 +26,11 @@ describe("academy Alter gate", () => {
   test("AI and CTRL both on lets the request through", async () => {
     const out = await run({ aiEnabled: true, plans: { ctrl: { enabled: true } } });
     expect(out.passed).toBe(true);
+  });
+
+  test("a person taking an exam with Alter off is refused", async () => {
+    const out = await run({ aiEnabled: true, plans: { ctrl: { enabled: true } } }, { academyId: "demo", _id: "u1" }, async (academyId, userId) => userId === "u1");
+    expect(out).toMatchObject({ passed: false, status: 403, body: { code: "EXAM_ALTER_LOCKED" } });
   });
 
   test("an academy with AI off is refused even for library and usage requests", async () => {

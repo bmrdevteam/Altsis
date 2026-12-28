@@ -1132,6 +1132,8 @@ Alt Board의 양식 빌더로, 데이터 수집용 Form을 관리합니다. Form
 | `settings.requiredResponseCount` | `Number` | X | - | 필수+복수일 때 목표 제출 횟수 |
 | `settings.weekdaySchedule` | `Object` | X | - | 요일마다 회차 창 (`enabled`, `daysOfWeek` 0=일…6=토, `startTime`/`endTime` HH:mm, Asia/Seoul). 전제: requiredMode + allowMultipleResponses + openAt + closeAt |
 | `settings.quizMode` | `Boolean` | X | `false` | 퀴즈 모드 |
+| `settings.quizSettings` | `Object` | X | - | `scoreReveal`(`immediately`·`afterGrading`·`afterDeadline`·`never`), `answerReveal`, `showWrongMarks`, `exam` |
+| `settings.quizSettings.exam` | `Object` | X | - | 시험: `enabled`, `minutes`(0은 제한 없음), `shuffleQuestions`, `shuffleOptions`, `oneByOne`, `logLeave`, `blockCopy`, `alterOff`. 응시는 `QuizAttempt`(form·user마다 하나)에 둔다 |
 | `settings.shareResponses` | `Boolean` | X | `false` | 응답 공유 |
 | `sheet` | `ObjectId` | X | - | 연결된 AltSheet `_id` |
 | `isActive` | `Boolean` | X | `true` | 활성화 상태 |

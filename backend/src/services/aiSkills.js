@@ -4054,7 +4054,7 @@ export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
     weekdaySchedule,
     quizMode,
     quizSettings: {
-      scoreReveal: ["immediately", "afterDeadline", "never"].includes(
+      scoreReveal: ["immediately", "afterGrading", "afterDeadline", "never"].includes(
         s.quizSettings?.scoreReveal
       )
         ? s.quizSettings.scoreReveal

@@ -10,6 +10,7 @@
  * | board_1                    |                   |
  * | board_1_createdAt_-1       | COMPOUND          |
  */
+import { quizSettingsFields } from "./quizSettingsFields.js";
 import { DISPLAY_CONDITION_OPERATORS } from "../constants/displayCondition.js";
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
@@ -253,19 +254,7 @@ const altFormSettingsSchema = mongoose.Schema(
     // Phase 2: 퀴즈 모드
     quizMode: { type: Boolean, default: false },
     quizSettings: {
-      type: {
-        scoreReveal: {
-          type: String,
-          enum: ["immediately", "afterDeadline", "never"],
-          default: "immediately",
-        },
-        answerReveal: {
-          type: String,
-          enum: ["immediately", "afterDeadline", "never"],
-          default: "afterDeadline",
-        },
-        showWrongMarks: { type: Boolean, default: true },
-      },
+      type: quizSettingsFields,
       default: undefined,
     },
 
