@@ -1,2 +1,2 @@
-/alter-eval set=web
-# 웹 검색 횟수 제한 없앤 뒤 (2026-12-27T23:30:45Z)
+/alter-eval set=teacher only=tx-pacing,tx-grade-levels,tx-parent-message,tx-trip-report,tc-draft-result
+# 진도표·등급·다툼 글 a (2026-12-28T00:02:14Z)
