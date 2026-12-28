@@ -78,6 +78,19 @@ export const renamedFrom = ({ title = "", content = "" } = {}, prior, request = 
   return [...wordsOf(first)].some((word) => known.has(word)) ? first : report;
 };
 
+/**
+ * 고친 본문의 큰 제목이 고치던 문서의 이름(또는 그 큰 제목)인데 다른 이름을 달고 왔으면 고치던 문서의 이름. 아니면 "".
+ * 화면은 같은 이름의 카드를 새 판으로 바꾼다. 활동지를 고친 본문이 1차 수업안의 이름으로 와서 수업안을 덮어쓰고
+ * 활동지는 옛 판으로 남았다(2026-12-28 #2847 47·48묶음, 세 번).
+ */
+export const ownTitleOf = ({ title = "", content = "" } = {}, prior) => {
+  const top = (text) => squash(String(text || "").match(/^#[ \t]+(.+)$/m)?.[1].replace(/[*_`]/g, ""));
+  const own = squash(prior?.title);
+  const now = top(content);
+  if (!own || !now || !title || squash(title) === own || squash(title) === now) return "";
+  return now === own || now === top(prior.content) ? prior.title : "";
+};
+
 /** 기록 줄에 문서 초안(일반·웹)이 들었는가. */
 export const hasDocMark = (text) => MARK_RE.test(String(text || ""));
 /** 기록 줄에 든 초안이 웹 문서인가(턴 살핌이 센다, core/turnProbe.js). */
