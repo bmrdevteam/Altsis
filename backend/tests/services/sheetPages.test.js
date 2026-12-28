@@ -42,9 +42,9 @@ test("열 이름으로 적은 수식을 견본의 자리에 맞는 주소로 바
   const { page } = ops[1];
   expect(page.figures[0].value).toBe("=SUM(C$9:C$11)-SUM(D$9:D$11)");
   expect(page.rows).toEqual([
-    ["2026-12-01", 50000, null, '=IF(COUNTA(C9,D9)=0,"",SUM(C$9:C9)-SUM(D$9:D9))'],
-    [null, null, null, '=IF(COUNTA(C10,D10)=0,"",SUM(C$9:C10)-SUM(D$9:D10))'],
-    [null, null, null, '=IF(COUNTA(C11,D11)=0,"",SUM(C$9:C11)-SUM(D$9:D11))'],
+    ["2026-12-01", 50000, null, '=IF(COUNT(C9,D9)=0,"",SUM(C$9:C9)-SUM(D$9:D9))'],
+    [null, null, null, '=IF(COUNT(C10,D10)=0,"",SUM(C$9:C10)-SUM(D$9:D10))'],
+    [null, null, null, '=IF(COUNT(C11,D11)=0,"",SUM(C$9:C11)-SUM(D$9:D11))'],
   ]);
   expect(page.total).toEqual(["합계", "=SUM(C$9:C$11)", "=SUM(D$9:D$11)", null]);
 });

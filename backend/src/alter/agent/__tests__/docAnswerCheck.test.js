@@ -51,6 +51,12 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
     expect(await ask("", { ...told, request: "안내문 써 줘. 신청 3월 5일 마감" })).toBe(answer);
     expect(await ask("", { ...told, request: "안내문 써 줘" })).toContain(lines);
   });
+  it("받은 말을 순서만 바꿔 적은 사실은 알리지 않고, 받지 않은 방식은 알린다", async () => {
+    const draft = { ...notice, content: `${notice.content}\n- 희망 학생 모두 12명\n- 12명 (모둠 없이 혼자 준비)` };
+    const out = await ask("OK\n[알릴 것] 희망 학생 모두 12명 | 12명 (모둠 없이 혼자 준비)", { draft, request: "독서 모임 안내문 써 줘. 모두 12명, 희망하는 학생만" });
+    expect(out).toContain("혼자 준비");
+    expect(out).not.toContain("희망 학생 모두");
+  });
   it("사용자가 말했거나 자료에서 읽은 것, 앞 문서에 있던 것은 알리지 않는다", async () => {
     const told = "OK\n[알릴 것] 대상: 희망 학생 12명 | 두 번 빠지면 참가를 취소합니다.";
     expect(await ask(told, { known: "운영 규칙: 두 번 빠지면 참가를 취소합니다." })).not.toContain("참가를 취소");

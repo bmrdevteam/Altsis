@@ -21,10 +21,15 @@ const PARTICLES = "을를가";
 /** 「기른·본·관찰한」처럼 받침 ㄴ으로 끝나는 꾸밈말. */
 const didIt = (word) => (word.charCodeAt(word.length - 1) - FIRST) % FINALS === N_FINAL;
 
+/** 이미 겪은 일의 기록을 준다고 말했는가(「우리가 관찰한 기록이야」). */
+export const tellsPastRecord = (said) => {
+  const text = String(said || "");
+  return !text.includes(MEETING) && !text.includes(PLAN) && [...text.matchAll(TRIPLE)].some(([, who, did, what]) => what.startsWith(RECORD) && what.length <= RECORD.length + 3 && didIt(did) && PARTICLES.includes(who.at(-1)));
+};
+
 /** 해 없는 날짜가 앞으로 올 날로 풀리는데 지난 일의 기록이면 지난 그 날짜의 해, 아니면 0. */
 export const pastRecordYear = (said, { month, day }, today) => {
-  const text = String(said || "");
-  if (text.includes(MEETING) || text.includes(PLAN) || ![...text.matchAll(TRIPLE)].some(([, who, did, what]) => what.startsWith(RECORD) && what.length <= RECORD.length + 3 && didIt(did) && PARTICLES.includes(who.at(-1)))) return 0;
+  if (!tellsPastRecord(said)) return 0;
   const near = nearDates({ month, day }, today);
   if (!(near[0] > today)) return 0;
   const past = near.find((t) => t <= today);

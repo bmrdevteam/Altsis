@@ -119,12 +119,14 @@ export const sourceDraftTurn = ({ skillId, basis } = {}, page, heard = "") => {
   if (!open && here.sourceField === skillId) return { stop: fieldText(source.name) };
   const prior = open ? null : priorSourcesOf(page)[source.kind];
   if (!open && !prior && basis === "open") return { stop: notOpenText(source.name) };
-  const made = prior && source.kind !== "deck" ? priorText(source, prior) : "";
-  const room = Math.min(TALK_CHARS, TOGETHER_CHARS - made.length);
+  // 견본 스타일 시트의 수식은 스킬이 열 이름으로 되돌려 싣는다(services/aiDrafts/skills/sheet/named.js).
+  const priorSheet = source.kind === "sheet" && prior?.ops?.some(({ op }) => op === "page") ? prior : null;
+  const made = prior && source.kind !== "deck" && !priorSheet ? priorText(source, prior) : "";
+  const room = Math.min(TALK_CHARS, TOGETHER_CHARS - (priorSheet ? PRIOR_CHARS : made.length));
   const talk = basis === "talk" || prior ? String(heard || "").trim().slice(-room) : "";
   const texts = [here.sourceText, made, talk && `[앞 대화]\n${talk}`].filter(Boolean);
   return {
-    page: { ...here, ...(texts.length && { sourceText: texts.join("\n\n") }), ...(prior && source.kind === "deck" && { priorDeck: prior }) },
+    page: { ...here, ...(texts.length && { sourceText: texts.join("\n\n") }), ...(prior && source.kind === "deck" && { priorDeck: prior }), ...(priorSheet && { priorSheet }) },
     source,
     open,
   };
