@@ -5,10 +5,13 @@
  * 했고, 새 대화에서도 되풀이됐다(2026-12-28 #2847 40묶음). 옮겨 적었다는 말이 앞 대화와 카드 어디에도 없을 때만 뺀다.
  * 모델이 제 답을 고쳐 쓰며 남긴 「Here is the corrected answer:」도 그 앞의 초안과 함께 뺀다.
  */
-const EARLIER = ["앞 카드", "앞서 만든 카드", "이전 카드", "앞 문서", "이전 문서", "앞 답", "이전 답", "앞선 답", "앞서 드린", "고 한 말은 맞지"];
-const SLIP = ["바로잡", "잘못", "틀리", "틀린", "되어 있", "들어가 있", "적혀 있", "사실이 아니", "반영되지 않", "맞지 않"];
+const EARLIER = ["앞 카드", "앞서 만든 카드", "이전 카드", "앞 문서", "이전 문서", "앞 답", "이전 답"];
+const SLIP = ["바로잡", "잘못", "틀리", "틀린", "되어 있", "들어가 있", "적혀 있"];
 const QUOTED = /[「"“]([^「」"“”]{4,40})[」"”]/gu;
 const SAID = "다고 ";
+const DID_SAY = "고 한";
+const HAD_SAID = "고 했";
+const THEN = "그때는 ";
 /** 「줄였다고 했던 내용은」에서 앞에 했다는 말의 줄기(「줄였」). */
 const claimed = (sentence) => {
   const plain = sentence.replace(/["“”「」]/g, "");
@@ -18,7 +21,7 @@ const claimed = (sentence) => {
 const squash = (text) => String(text || "").replace(/[\s*_`,]/g, "");
 
 const invents = (sentence, seen) => {
-  if (!EARLIER.some((word) => sentence.includes(word)) || !SLIP.some((word) => sentence.includes(word))) return false;
+  if (!EARLIER.some((word) => sentence.includes(word)) || !(sentence.includes(DID_SAY) || sentence.includes(HAD_SAID) || SLIP.some((word) => sentence.includes(word)))) return false;
   const quotes = [...sentence.matchAll(QUOTED)].map((m) => squash(m[1]));
   if (quotes.length) return !quotes.some((one) => seen.includes(one));
   const stem = claimed(sentence);
@@ -37,7 +40,8 @@ export const withoutInventedSlip = (text, seen) => {
       const rest = parts.filter((one) => !invents(one, known));
       if (rest.length === parts.length) return line;
       cut = true;
-      return rest.join(" ").replace(/^그때는 [^,.]*, /, "");
+      const joined = rest.join(" ");
+      return joined.startsWith(THEN) ? joined.replace(/^[^,.]*, /, "") : joined; // 뺀 고백에 딸린 앞마디
     })
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
