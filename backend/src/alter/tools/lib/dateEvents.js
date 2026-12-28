@@ -57,22 +57,33 @@ export const firstWeekdayAfter = (event, at) => {
   return t;
 };
 
+const ASKS = "?";
+const EVENT = "행사";
+const PLAN = "일정";
+/** 그날 일정이 있는지를 묻는 말인가. 이때만 없는 날도 알려 준다. */
+const asksEvents = (message) => message.includes(ASKS) && (message.includes(EVENT) || message.includes(PLAN));
+
 /**
+ * 행사가 없는 날은 뺀다. 「학교 행사 없음」을 넘기면 적지 말라고 해도 안내문·품의서의 답에 「그날은 학교 행사가 없습니다」가 붙었고,
+ * 다음 턴에는 이 줄이 없어 「확인하지 않고 한 말」이라고 뒤집었다(2026-12-28 #2847 28묶음).
  * @param {number[]} dates mentionedDates가 낸 날짜
  * @param {(t: number) => object[]} eventsOn 그날 행사 목록
  */
-export const dateEventsLine = (dates = [], eventsByDate = new Map(), soonByDate = new Map(), at = undefined) => {
+export const dateEventsLine = (dates = [], eventsByDate = new Map(), soonByDate = new Map(), at = undefined, { empty = false } = {}) => {
   if (!dates.length) return "";
-  const parts = dates.map((t) => {
+  const parts = dates.flatMap((t) => {
     const events = eventsByDate.get(t) || [];
     const phrases = [...new Set(events.map((e) => eventPhrase(e, at)).filter(Boolean))].slice(0, 5);
     const after = events.map((e) => firstWeekdayAfter(e, at)).filter((x) => x && x > t);
     const next = after.length ? ` (이 기간이 끝난 뒤 첫 평일: ${koDateLabel(Math.max(...after))})` : "";
     const soon = [...new Set((soonByDate.get(t) || []).map((e) => eventPhrase(e, at)).filter(Boolean))].slice(0, 3);
     const ahead = soon.length ? ` (그 뒤 일주일 안: ${soon.join(", ")})` : "";
-    return `${koDateLabel(t)}: ${phrases.length ? phrases.join(", ") + next : "학교 행사 없음"}${ahead}`;
+    if (phrases.length) return [`${koDateLabel(t)}: ${phrases.join(", ")}${next}${ahead}`];
+    if (empty) return [`${koDateLabel(t)}: 학교 일정에 등록된 행사 없음${ahead}`];
+    return ahead ? [`${koDateLabel(t)}${ahead}`] : [];
   });
-  return `요청에 나온 날짜의 학교 일정(코드로 찾음, 답에 필요하면 그대로 쓰세요. 일정을 물은 것이 아니면 「행사 없음」은 답과 문서에 적지 않습니다): ${parts.join(" / ")}.`;
+  if (!parts.length) return "";
+  return `요청에 나온 날짜의 학교 일정(코드로 찾음, 답에 필요하면 그대로 쓰세요): ${parts.join(" / ")}.`;
 };
 
 /** 턴 앞에 붙일 한 줄. 날짜가 없거나 학교를 모르면 빈 글. */
@@ -98,7 +109,7 @@ export const loadDateEventsNote = async (ctx, message, now = new Date()) => {
       byDate.set(t, events.filter((e) => eventStartDay(e, ctx) <= day && eventEndDay(e, ctx) >= day));
       soonByDate.set(t, events.filter((e) => eventStartDay(e, ctx) > day));
     }
-    return dateEventsLine(dates, byDate, soonByDate, ctx);
+    return dateEventsLine(dates, byDate, soonByDate, ctx, { empty: asksEvents(String(message || "")) });
   } catch (err) {
     logger.error(`alter date events: ${err.message}`);
     return "";
