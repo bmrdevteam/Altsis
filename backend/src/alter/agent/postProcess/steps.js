@@ -31,6 +31,7 @@ import { OUTCOME_STEP } from "../outcomeCheck.js";
 import { emptyAnswerText } from "../../core/emptyAnswer.js";
 import { givenSchool, underGivenSchool } from "../../core/givenSchool.js";
 import { hostSchool, withOfficialSender } from "../../core/docSender.js";
+import { withAcidOrder } from "../../routing/rules/acidOrder.js";
 import { writesFromRecord } from "../../routing/rules/fromRecord.js";
 import { quotedNames } from "../../core/quotedName.js";
 import { proseField } from "../../core/webPage.js";
@@ -162,7 +163,10 @@ export const POST_STEPS = [
     needsModel: false,
     applies: (state) => Boolean(state.result.draft),
     run: (state, env) => {
-      state.result.draft = mapDocs(state.result.draft, (draft) => polishDraft(draft, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, request: env.input?.message, heard: saidText(env.input?.history) }));
+      state.result.draft = mapDocs(state.result.draft, (draft) => {
+        const polished = polishDraft(draft, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, request: env.input?.message, heard: saidText(env.input?.history) });
+        return proseField(polished) === "content" ? { ...polished, content: withAcidOrder(polished.content, env.input?.message) } : polished;
+      });
       return state;
     },
   },

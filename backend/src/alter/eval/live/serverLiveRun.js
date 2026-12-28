@@ -221,6 +221,7 @@ export const allDetail = (doc) =>
       message: t.message,
       answer: cut(t.answer, 6000),
       tools: (t.tools || []).map((x) => x.name),
+      ...((t.tools || []).some((x) => x.why) ? { fails: t.tools.filter((x) => x.why).map((x) => `${x.name}: ${x.why}`) } : {}), // 로그인한 관리자와 잠근 기록에만
       ...(t.ask ? { ask: t.ask } : {}),
       ...(t.confirmation ? { card: { skill: t.confirmation.skill, summary: cut(t.confirmation.summary, 1500), details: t.confirmation.details, steps: t.confirmation.steps } } : {}),
       ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 12000), ...(t.draft.look ? { look: t.draft.look, doc: t.draft.doc } : {}) } } : {}),
@@ -277,7 +278,7 @@ export const createLiveRuns = (deps) => {
             // 앞 턴에 만든 웹 앱(저장하지 않는 측정이라 대화 대신 서버 안에서 넘긴다, caseRun.js).
             ...(state?.priorWebApp ? { priorWebApp: state.priorWebApp } : {}),
             ...(Object.keys(state?.priorSources || {}).length ? { priorSources: state.priorSources } : {}),
-            ...(state?.openCardId ? { openCardId: state.openCardId } : {}),
+            ...(state?.openCardId ? { openCardId: state.openCardId, cancelCard: Boolean(tc.cancels) } : {}),
             // 이 회차에만 쓰는 모델·추론 강도(services/aiRunOverride.js). 이어 돌리기도 같은 값을 쓴다.
             ai: doc.ai || null,
           });

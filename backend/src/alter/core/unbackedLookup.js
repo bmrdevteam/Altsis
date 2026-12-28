@@ -212,7 +212,7 @@ const OFFER = "드릴수있"; // 「알려 주시면 변경 카드를 만들어 
 /** 「활동 이름을 알려 주시면 확인 카드로 저장해 드리겠습니다」처럼 조건 뒤에 나온 카드도 앞으로의 일이다(2026-12-27 tc-grade-essays: 채점을 마친 답이 되돌려짐). */
 const IF_YOU = "시면";
 const offersCard = (flat) => flat.includes(OFFER) || (flat.includes(IF_YOU) && flat.indexOf(IF_YOU) < flat.indexOf(CARD));
-export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = null }) => {
+export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = null, asksNew = false }) => {
   // 앞서 만든 문서가 대화에 있고 답이 무엇을 했다고 말하지 않으면, 그 카드의 버튼을 안내하는 말이다. 되돌리면 맞는 답을 두 번 쓴다
   // (2026-12-26 context-thanks·context-pdf-question: 「고마워!」에 5.5 Alt).
   if (prior && !saysDone(text)) return [];
@@ -234,11 +234,13 @@ export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = 
   if (!claims.length) return [];
   const names = typeof byName?.entries === "function" ? [...byName.entries()].filter(([, tool]) => tool?.makes).map(([name]) => name).slice(0, 8) : [];
   const quoted = claims.map((one) => `"${one.slice(0, 60)}"`).join(", ");
+  // 써 달라는 말에 「앞서 만든 카드로 밝혀」를 주자, 만들지 않은 문서를 앞서 만들었다고 했다(2026-12-28 시험판 ch-06d).
+  const earlier = asksNew ? "이번 말은 쓰거나 고쳐 달라는 말이니 앞 턴 카드로 답을 대신하지 마세요" : "앞 턴 카드를 말한 것이면 「앞서 만든 카드」로 밝혀 답을 고쳐 쓰세요";
   return [
     {
       claims,
       tool: names.length ? `카드를 만드는 도구(이번 턴에 쓸 수 있는 것: ${names.join(", ")})` : "카드를 만드는 도구",
-      why: `이번 턴에는 카드를 하나도 만들지 않았는데 답의 다음 문장은 카드가 있는 것처럼 말합니다: ${quoted}. 만들거나 고치겠다고 한 것이면 그 도구를 불러 카드를 만들고, ${firstTurn ? "이 대화에는 앞서 만든 카드가 없으니 있다고 하지 마세요" : "앞 턴 카드를 말한 것이면 「앞서 만든 카드」로 밝혀 답을 고쳐 쓰세요"}. 만들 수 없으면 만들지 못했다고 그대로 답하세요`,
+      why: `이번 턴에는 카드를 하나도 만들지 않았는데 답의 다음 문장은 카드가 있는 것처럼 말합니다: ${quoted}. 만들거나 고치겠다고 한 것이면 그 도구를 불러 카드를 만들고, ${firstTurn ? "이 대화에는 앞서 만든 카드가 없으니 있다고 하지 마세요" : earlier}. 만들 수 없으면 만들지 못했다고 그대로 답하세요`,
     },
   ];
 };
