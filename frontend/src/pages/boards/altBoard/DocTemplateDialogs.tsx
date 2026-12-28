@@ -24,7 +24,7 @@ type Props = {
   onApplied: (post: TPost) => void;
   /** 템플릿 창에서 여러 보드에 넣었다. 이 보드가 들었을 수 있어 목록을 다시 읽는다 */
   onRefresh?: () => void;
-  onSaved: (template: TTemplate) => void;
+  onSaved: (template: TTemplate, left: number) => void;
 };
 
 const DocTemplateDialogs = ({
@@ -63,9 +63,9 @@ const DocTemplateDialogs = ({
           sourceId={saveSource._id}
           defaultTitle={saveSource.title || ""}
           onClose={onCloseSave}
-          onSaved={(template) => {
+          onSaved={(template, left) => {
             onCloseSave();
-            onSaved(template);
+            onSaved(template, left);
           }}
         />
       )}

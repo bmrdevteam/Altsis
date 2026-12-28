@@ -34,7 +34,8 @@ type Props = {
   picks?: TBoardPicks | null;
   /** 공유 범위 아래에 놓을 것(보드: 담을 활동·문서 고르기) */
   children?: ReactNode;
-  onSaved: (template: TTemplate) => void;
+  /** left: 템플릿에 담기지 않은 그림·첨부의 수 */
+  onSaved: (template: TTemplate, left: number) => void;
   onClose: () => void;
 };
 
@@ -83,7 +84,7 @@ const TemplateSaveDialog = ({
           },
         }),
       );
-      if (saved) onSaved(saved.template);
+      if (saved) onSaved(saved.template, saved.left);
       else if (alive.current) setSaving(false);
     } catch (err) {
       ALERT_ERROR(err);

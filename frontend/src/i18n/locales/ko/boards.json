@@ -114,6 +114,7 @@
     "duplicate": "복제",
     "saveAsTemplate": "템플릿으로 저장",
     "templateSaved": "템플릿으로 저장했습니다.",
+    "templateSavedLeft": "템플릿으로 저장했습니다. 사진·첨부 {{count}}개는 빠졌습니다.",
     "templatePeopleMissing": "다시 지정할 결재자·회람 대상 {{count}}자리",
     "combos": "자리 만들기",
     "publish": "공개",

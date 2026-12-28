@@ -37,6 +37,7 @@ import DocsSidebar from "./DocsSidebar";
 import DocCardActions from "./DocCardActions";
 import DocSampleDialog from "./DocSampleDialog";
 import DocTemplateDialogs from "./DocTemplateDialogs";
+import { templateSavedNotice } from "components/template/savedNotice";
 import { formatDate, formatPermissionRead } from "./docsFormat";
 import splitStyle from "./docsSplit.module.scss";
 import { TBoard, TBoardContentViewMode } from "types/board";
@@ -335,7 +336,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           composePost(post._id);
         }}
         onRefresh={() => loadPosts(true)}
-        onSaved={() => alert(t("activity.templateSaved"))}
+        onSaved={(_, left) => alert(templateSavedNotice(left))}
       />
       <DocSampleDialog
         open={samplePickerOpen}

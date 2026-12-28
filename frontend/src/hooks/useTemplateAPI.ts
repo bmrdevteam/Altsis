@@ -86,11 +86,11 @@ export default function useTemplateAPI() {
           scope?: TTemplateScope;
         };
     }) {
-      const { template } = await database.C({
+      const { template, left } = await database.C({
         location: "templates",
         data: props.data,
       });
-      return { template: template as TTemplate };
+      return { template: template as TTemplate, left: Number(left) || 0 };
     }
 
     /**
