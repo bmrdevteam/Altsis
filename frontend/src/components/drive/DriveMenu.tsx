@@ -5,7 +5,7 @@ import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import FloatingPanel from "components/floating/FloatingPanel";
 import useMenuPanel from "components/floating/useMenuPanel";
-import useNarrow from "./useNarrow";
+import useNarrow from "hooks/useNarrow";
 import style from "./drive.module.scss";
 
 export type TMenuEntry = { key: string; icon: string; label: string; run: () => void; danger?: boolean; /** 이 줄부터 새 묶음이라 위에 줄을 긋는다 */ starts?: boolean };

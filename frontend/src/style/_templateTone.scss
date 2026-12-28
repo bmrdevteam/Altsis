@@ -1,0 +1,22 @@
+/* 템플릿 묶음의 색: 묶음(data-group)마다 색조 하나(variables.scss의 --template-tone-*)를 받아 섞어 쓴다.
+   바탕은 화면 바탕색에, 글자는 글자색에 섞으므로 어느 테마에서도 글자와 바탕의 대비가 지켜진다. */
+@mixin template-group {
+  @each $group in request, lesson, record, survey, etc, timetable, syllabus,
+    print, pack, boardPost, board
+  {
+    &[data-group="#{$group}"] {
+      --tone: var(--template-tone-#{$group});
+    }
+  }
+
+  --tone-soft: color-mix(
+    in srgb,
+    var(--tone, var(--text-color-2)) 16%,
+    var(--background-color)
+  );
+  --tone-ink: color-mix(
+    in srgb,
+    var(--tone, var(--text-color-2)) 45%,
+    var(--text-color-1)
+  );
+}

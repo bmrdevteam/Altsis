@@ -1,0 +1,173 @@
+/* 표의 카드 보기(TableCards). 치수는 넷만 쓴다: 간격 8·12, 글자 15(이름)·13(나머지), 줄 높이 60, 누르는 자리 40.
+   소유자의 「공개 템플릿」(publicTemplates.module.scss)도 같은 치수다. */
+
+$line: 1px solid var(--border-default-color);
+
+@mixin plain-button {
+  border: 0;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+/* 표의 머리 줄 대신: 모두 고르기와 정렬 */
+.columns {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.sort {
+  @include plain-button;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  color: var(--accent-3);
+  font-size: 13px;
+  font-weight: 600;
+
+  &[aria-pressed="true"] {
+    color: var(--accent-1);
+  }
+}
+
+.cards {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: $line;
+  border-radius: 12px;
+  background: var(--card-bg, var(--background-color));
+}
+
+.card {
+  display: flex;
+  align-items: center;
+
+  & + & {
+    border-top: $line;
+  }
+}
+
+.main {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  color: var(--accent-1);
+}
+
+button.main {
+  @include plain-button;
+  padding: 8px 12px;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--row-hover-bg, var(--background-hover-color));
+    }
+  }
+}
+
+.text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.title,
+.sub {
+  display: block;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sub {
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+.badge {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent-3);
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.check {
+  @include plain-button;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+
+  & + .main {
+    padding-left: 4px;
+  }
+}
+
+/* 모두 고르기: 줄의 네모와 같은 자리에서 시작하고 이름을 옆에 적는다 */
+.checkAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 11px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.action {
+  @include plain-button;
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 어두운 테마: 화면마다 정해 둔 진한 글씨색을 밝게 섞어 읽히게(table.module.scss의 cell_pill과 같다) */
+:global(:root[data-theme="dark"]) {
+  .badge,
+  .action {
+    color: color-mix(in srgb, var(--cell-ink, currentColor) 55%, #ffffff) !important;
+  }
+}

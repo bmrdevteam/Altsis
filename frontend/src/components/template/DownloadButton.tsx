@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import Svg from "assets/svg/Svg";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import { saveTemplateFile } from "./templateFiles";
@@ -13,9 +14,12 @@ import style from "./template.module.scss";
 const DownloadButton = ({
   templateId,
   disabled = false,
+  icon = false,
 }: {
   templateId: string;
   disabled?: boolean;
+  /** 글 대신 그림으로(줄이 많은 목록) */
+  icon?: boolean;
 }) => {
   const { t } = useTranslation("common");
   const TemplateAPI = useTemplateAPI();
@@ -46,11 +50,17 @@ const DownloadButton = ({
   return (
     <button
       type="button"
-      className={style.textBtn}
+      className={`${style.textBtn} ${icon ? style.iconBtn : ""}`}
       disabled={busy || disabled}
+      aria-label={icon ? t("template.download") : undefined}
+      title={icon ? t("template.download") : undefined}
       onClick={download}
     >
-      {t("template.download")}
+      {icon ? (
+        <Svg type="download" width="20px" height="20px" />
+      ) : (
+        t("template.download")
+      )}
     </button>
   );
 };
