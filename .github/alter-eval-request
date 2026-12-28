@@ -1,2 +1,2 @@
-/alter-eval set=daybrief2 only=db2-priority,db2-tuesday,db2-thursday
-# 물은 날 마감 다시 (2026-12-28T01:42:05Z)
+/alter-eval set=baseline only=work-priorities,write-no-implicit-remember
+# 끝 줄 (2026-12-28T01:43:48Z)
