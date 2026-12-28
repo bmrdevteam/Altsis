@@ -1,0 +1,160 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "안전사고 보고",
+  "description": "사고의 경위와 조치를 바로 적어 보고합니다.",
+  "category": "record",
+  "payload": {
+    "title": "안전사고 보고",
+    "description": "사고의 경위와 조치를 바로 적어 보고합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "날짜",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "시각",
+        "type": "time",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "장소",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "언제 일어났나요",
+        "type": "select",
+        "required": true,
+        "options": [
+          "수업 중",
+          "체육 수업",
+          "실험·실습",
+          "쉬는 시간·점심시간",
+          "체험학습·행사",
+          "등하교",
+          "기타"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "다친 사람",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "다친 곳과 정도",
+        "type": "textarea",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "사고 경위",
+        "type": "textarea",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "바로 한 조치",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "보건실 처치",
+          "119 신고",
+          "병원 이송",
+          "보호자 연락",
+          "현장 통제"
+        ],
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "본 사람",
+        "type": "text",
+        "required": false,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "사진과 자료",
+        "type": "file",
+        "required": false,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "다시 일어나지 않게 할 일",
+        "type": "textarea",
+        "required": true,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "안전 담당",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "교감",
+              "mode": "pick"
+            },
+            {
+              "order": 2,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 11
+      },
+      {
+        "_id": "f13",
+        "label": "학교안전공제회",
+        "type": "select",
+        "required": false,
+        "options": [
+          "대상 아님",
+          "사고 알림",
+          "청구 마침"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 12
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "방과후 강좌 신청",
+  "description": "강좌마다 정한 인원까지만 받습니다.",
+  "category": "request",
+  "payload": {
+    "title": "방과후 강좌 신청",
+    "description": "강좌마다 정한 인원까지만 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "강좌 안내",
+        "type": "content",
+        "required": false,
+        "content": "| 강좌 | 요일과 시간 | 장소 | 정원 |\n| --- | --- | --- | --- |\n| 강좌 가 |   |   | 20명 |\n| 강좌 나 |   |   | 20명 |\n| 강좌 다 |   |   | 20명 |",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "학년",
+        "type": "select",
+        "required": true,
+        "options": [
+          "1학년",
+          "2학년",
+          "3학년"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "강좌",
+        "type": "select",
+        "required": true,
+        "options": [
+          "강좌 가",
+          "강좌 나",
+          "강좌 다"
+        ],
+        "duplicateCheck": {
+          "enabled": true,
+          "mode": "free",
+          "allowedCount": 20
+        },
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "신청한 까닭",
+        "type": "textarea",
+        "required": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "마친 뒤 집에 가는 방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "걸어서",
+          "대중교통",
+          "보호자 차",
+          "학교 차"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "보호자 연락처",
+        "type": "text",
+        "required": true,
+        "order": 5
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}
