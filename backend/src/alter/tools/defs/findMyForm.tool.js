@@ -97,6 +97,7 @@ export default defineTool({
             forms: [],
           });
         }
+        if (ctx.turnFacts && !isStudentCtx(ctx)) ctx.turnFacts.noFilingForm = true;
         // 맞지 않는 양식은 이름도 바로가기도 주지 않는다. 대신 다음 길 두 가지를 준다.
         return remember({
           summary: "내가 낼 수 있는 양식 가운데 이 요청에 맞는 것이 없습니다.",

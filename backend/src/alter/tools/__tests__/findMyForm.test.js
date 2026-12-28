@@ -1,5 +1,6 @@
 import findMyForm from "../defs/findMyForm.tool.js";
 import { pickFilingForms, respondPath } from "../lib/formFinder.js";
+import { NO_FORM, pickRespondForm } from "../lib/respondTarget.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { isFilingRequest } from "../../routing/rules/intent.js";
 import writeDocument from "../defs/writeDocument.tool.js";
@@ -171,5 +172,11 @@ describe("교사의 기안은 학생용 양식이나 보드 이름만 맞는 양
     const own = { ...form("t2", "외부 강사 특강 운영"), board: "b2", fields: [{ type: "approval" }] };
     expect((await find("진로 특강 기안 써 줘. 2학년 62명", [family, own])).forms.map((one) => one.form)).toEqual(["외부 강사 특강 운영"]);
     expect((await find("교외 체험학습 신청 양식 열어 줘")).forms).toHaveLength(1);
+  });
+
+  test("맞는 양식이 없다고 정한 기안은 다른 양식을 찾아가지 않고 문서로 쓰게 한다. 활동 이름을 말했으면 그대로 찾는다", async () => {
+    const ctx = (userMessage) => ({ academyId: "a", school: { _id: "s" }, user: { _id: "u1" }, turnFacts: { noFilingForm: true }, userMessage, deps: { respondSchoolForms: async () => [] } });
+    expect(await pickRespondForm(ctx("현장체험학습 실시 기안 써 줘"), "교외 체험학습 신청")).toEqual({ error: NO_FORM });
+    expect((await pickRespondForm(ctx("교외 체험학습 신청에 기안 넣어 줘"), "교외 체험학습 신청")).error).not.toBe(NO_FORM);
   });
 });
