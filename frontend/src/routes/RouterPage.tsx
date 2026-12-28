@@ -20,7 +20,6 @@ import Users from "../pages/admin/users/Index";
 import Schools from "../pages/admin/schools/Index";
 import School from "../pages/admin/schools/Pid";
 import Backup from "../pages/admin/Backup";
-import SiteAdmin from "../pages/admin/site/Index";
 import AdminEmail from "../pages/admin/email/Index";
 import AdminPlans from "../pages/admin/plans/Index";
 
@@ -238,7 +237,6 @@ function RouterPage() {
             <Route path="admin" element={<AdminFallback />}>
               <Route path="" element={<Navigate to="schools/list" replace />} />
               <Route path="backup" element={<Backup />} />
-              <Route path="site" element={<SiteAdmin />} />
               <Route path="email" element={<AdminEmail />} />
               <Route path="users" element={<Users />} />
               <Route path="plans" element={<AdminPlans />} />
@@ -299,14 +297,6 @@ function RouterPage() {
                   element={
                     <RequireAuth auth={["admin"]}>
                       <Backup />
-                    </RequireAuth>
-                  }
-                ></Route>
-                <Route
-                  path="site"
-                  element={
-                    <RequireAuth auth={["admin"]}>
-                      <SiteAdmin />
                     </RequireAuth>
                   }
                 ></Route>

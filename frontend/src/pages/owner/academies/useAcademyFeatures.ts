@@ -7,7 +7,7 @@ import { FeatureSwitch } from "components/featureSwitches/FeatureSwitches";
 import useAPIv2 from "hooks/useAPIv2";
 import useDatabase from "hooks/useDatabase";
 
-export type AcademyFeatureKey = "chat" | "board" | "drive" | "site" | "email" | "ai";
+export type AcademyFeatureKey = "chat" | "board" | "drive" | "email" | "ai";
 
 type Args = {
   academyData: any;
@@ -57,19 +57,6 @@ const useAcademyFeatures = ({ academyData, setAcademyData, onOpen = {} }: Args) 
       blocked: needShift,
       save: save((driveEnabled) =>
         database.U({ location: `academies/${params.academyId}/drive`, data: { driveEnabled } })
-      ),
-    },
-    site: {
-      key: "site",
-      label: t("feature.site"),
-      icon: "globe",
-      tone: "teal",
-      on: academyData.sitePublishEnabled === true,
-      blocked: needShift,
-      // 서버가 공개를 함께 내리므로 다시 켜도 공개로 돌아오지 않는다
-      confirmOff: t("feature.siteConfirmOff"),
-      save: save((sitePublishEnabled) =>
-        AcademyAPI.UAcademySitePublishEnabled({ params, data: { sitePublishEnabled } })
       ),
     },
     email: {

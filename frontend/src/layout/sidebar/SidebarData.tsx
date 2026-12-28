@@ -249,16 +249,6 @@ export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = nav
           path: ACADEMY_PAGES.backup.to,
           icon: <Svg type={ACADEMY_PAGES.backup.icon} />,
         },
-        ...(currentSchool?.academyFeatures?.sitePublishEnabled
-          ? [
-              {
-                title: "site",
-                name: tr("common:nav.website"),
-                path: ACADEMY_PAGES.site.to,
-                icon: <Svg type={ACADEMY_PAGES.site.icon} />,
-              },
-            ]
-          : []),
         ...(currentSchool?.academyFeatures?.emailNotifyEnabled
           ? [
               {

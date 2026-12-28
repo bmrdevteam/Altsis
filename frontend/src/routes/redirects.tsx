@@ -1,37 +1,11 @@
 /**
  * 라우터의 옛 주소·이동 처리. RouterPage가 너무 커서(큰 파일 래칫) 따로 둔다.
  */
-import { useEffect } from "react";
-import { Navigate, Outlet, useLocation, useParams } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../contexts/authContext";
 import { homeSchoolId } from "utils/lastContext";
 import { pendingConsentPath, pendingDraftPath } from "pages/oauth/pendingConsent";
-
-/**
- * Hard-redirect SPA /sites/:academyId/* to backend public site URL
- * (served under /api so existing API proxies work in production).
- */
-export const SitesPublicRedirect = () => {
-  const { academyId } = useParams<{ academyId: string }>();
-  const location = useLocation();
-
-  useEffect(() => {
-    if (!academyId) return;
-    const prefix = `/sites/${academyId}`;
-    let rest = location.pathname.startsWith(prefix)
-      ? location.pathname.slice(prefix.length)
-      : "";
-    rest = rest.replace(/^\/+/, "");
-    const base = (process.env.REACT_APP_SERVER_URL || "").replace(/\/$/, "");
-    const target = `${base}/api/sites/${encodeURIComponent(
-      academyId
-    )}/public/${rest}${location.search}${location.hash}`;
-    window.location.replace(target);
-  }, [academyId, location.pathname, location.search, location.hash]);
-
-  return null;
-};
 
 export const LegacyRedirect = () => {
   const { currentUser, currentSchool } = useAuth();
