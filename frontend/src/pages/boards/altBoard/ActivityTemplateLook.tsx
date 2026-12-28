@@ -4,6 +4,7 @@
  * 칸마다 예시 답을 채워(components/template/page/examples) 다 쓴 모습을 보인다.
  * 칸 종류마다 입력 칸의 모양(한 줄 · 여러 줄 · 고르기 · 선택지 · 파일 · 결재 단계)만 다르다.
  */
+import { lazy, Suspense } from "react";
 import { answerOf, chosenOf } from "components/samples/examples/examples";
 import type { TExamples } from "components/samples/examples/types";
 import style from "components/template/look.module.scss";
@@ -21,21 +22,12 @@ export const orderedTemplateFields = (payload: any): any[] => {
     .map(({ field }) => field);
 };
 
-/** 안내 글에 싣는 글자 수 */
-const CONTENT_MAX = 280;
+/** 글 보기는 무겁다. 안내 글이 있을 때 비로소 불러온다. 다른 학원이 만든 글일 수 있어 HTML 앱 블록은 실행하지 않는다. */
+const MarkdownWysiwygView = lazy(() => import("components/markdown/MarkdownWysiwygView"));
 
 const TALL_TYPES = ["textarea", "docResponse", "aiChat"];
 const DASHED_TYPES = ["file", "signature"];
 const CHOICE_TYPES = ["radio", "checkbox", "multiSelect"];
-
-const plainText = (value: unknown) =>
-  typeof value === "string"
-    ? value
-        .replace(/<[^>]*>/g, " ")
-        .replace(/&nbsp;/g, " ")
-        .replace(/[ \t]+/g, " ")
-        .trim()
-    : "";
 
 const optionText = (option: any) =>
   String(
@@ -45,13 +37,13 @@ const optionText = (option: any) =>
 const FieldBox = ({ field, examples }: { field: any; examples: TExamples }) => {
   const type = String(field?.type || "");
   if (type === "content") {
-    const text = plainText(field.content);
+    const text = typeof field.content === "string" ? field.content.trim() : "";
     return text ? (
-      <p className={style.lookText}>
-        {text.length > CONTENT_MAX
-          ? `${text.slice(0, CONTENT_MAX - 1)}…`
-          : text}
-      </p>
+      <div className={style.lookText}>
+        <Suspense fallback={null}>
+          <MarkdownWysiwygView content={text} runApps={false} />
+        </Suspense>
+      </div>
     ) : null;
   }
   if (type === "approval") {

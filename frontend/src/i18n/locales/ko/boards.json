@@ -189,7 +189,8 @@
     "sample": "샘플",
     "deleteTitle": "문서 삭제",
     "deleteConfirm": "<b>{{title}}</b> 문서를 정말 삭제하시겠습니까?",
-    "deleteNote": "이 작업은 되돌릴 수 없습니다. 공개 문서는 먼저 비공개로 전환한 뒤 삭제할 수 있습니다.",
+    "deleteNote": "삭제하면 되돌릴 수 없습니다.",
+    "deletePublicNote": "공개 문서는 먼저 비공개로 바꾼 뒤 삭제할 수 있습니다.",
     "view": "문서 보기",
     "readBy": "읽기: {{who}}",
     "edit": "문서 수정",
@@ -1218,7 +1219,6 @@
       "restoreThis": "이 버전으로 복원"
     },
     "hwp": {
-      "notice": "한글 파일을 모양 그대로 보여 줍니다. 이 기기에 없는 글꼴은 비슷한 글꼴로 보입니다.",
       "asText": "글자로 보기"
     },
     "textOnly": {

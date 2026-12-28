@@ -96,6 +96,14 @@ describe("버전 기록", () => {
     expect([s3.files.size, usedByAcademy()]).toEqual([2, 4]);
   });
 
+  test("먼저 저장된 것을 덮는 저장은 같은 사람의 것이어도 그 버전을 기록에 남긴다", async () => {
+    const file = await world.upload(me(), "a.txt", { text: "처음" });
+    const first = await world.save(me(), file.id, "컴퓨터에서");
+    await world.save(me(), file.id, "휴대폰에서", { over: true });
+    expect(await history(file.id)).toHaveLength(3);
+    expect(await content(file.id, first.body.item.version)).toBe("컴퓨터에서");
+  });
+
   test("10분은 이어서 고치기 시작한 때부터 센다. 쉬지 않고 저장해도 10분마다 하나씩 남는다", async () => {
     const file = await world.upload(me(), "a.txt");
     await world.save(me(), file.id, "하나");

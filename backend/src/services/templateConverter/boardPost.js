@@ -67,7 +67,7 @@ export const importBoardPost = (portable, options = {}) => {
   const trusted = options.trusted === true;
   const { title, content } = portable;
   if (typeof title !== "string" || typeof content !== "string") throw converterError("INVALID_POST");
-  if (!trusted && (!title.trim() || !content || title.length > BOARD_POST_LIMITS.title || content.length > BOARD_POST_LIMITS.content)) throw converterError("INVALID_POST");
+  if (!trusted && (!title.trim() || title.length > BOARD_POST_LIMITS.title || content.length > BOARD_POST_LIMITS.content)) throw converterError("INVALID_POST");
   const values = { title, content: trusted ? content : withoutFileUrls(content), isPinned: portable.isPinned === true, attachments: [] };
   if (typeof portable.category === "string" && portable.category.trim()) values.category = portable.category.trim().slice(0, BOARD_POST_LIMITS.category);
   if (trusted && isRecord(portable.permissionRead)) values.permissionRead = portable.permissionRead;

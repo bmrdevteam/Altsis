@@ -407,3 +407,34 @@ describe("임시글", () => {
     expect(screen.queryByRole("button", { name: "복원" })).toBeNull();
   });
 });
+
+test("두 칸 가운데 하나를 올리지 못하면, 다시 저장할 때 먼저 올린 칸의 답도 함께 간다", async () => {
+  const two = ["f1", "f2"].map((_id) => field("site", { _id }));
+  let now: TEditorAnswers;
+  const Two = () => {
+    now = useEditorAnswers("a", two);
+    return (
+      <>
+        {two.map((one) => (
+          <EditorAnswerField key={one._id} field={one} value={undefined} answers={now} onEdit={onEdit} keep={{ userId: "u1", place: `form:f-a-${one._id}` }} renderDocument={() => <i />} />
+        ))}
+      </>
+    );
+  };
+  render(<Two />);
+  screen.getAllByText("홈페이지 고치기").forEach((button) => fireEvent.click(button));
+  const upload = mockUpload.getMockImplementation()!;
+  mockUpload.mockImplementationOnce(upload).mockRejectedValueOnce(new Error("끊김"));
+  await act(async () => {
+    await expect(now.flush({})).rejects.toThrow("끊김");
+  });
+  expect(now!.hasEdits()).toBe(true);
+  let saved: Record<string, any> = {};
+  await act(async () => {
+    saved = await now.flush({});
+  });
+  expect(saved).toMatchObject({ f1: [{ editor: "site" }], f2: [{ editor: "site" }] });
+  // 첫 칸은 다시 올리지 않는다
+  expect(mockUpload).toHaveBeenCalledTimes(3);
+  expect(now!.hasEdits()).toBe(false);
+});

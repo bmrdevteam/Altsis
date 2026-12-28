@@ -670,7 +670,7 @@ const Boards = () => {
         />
       </div>
 
-      <TemplateLink />
+      <TemplateLink onApplied={({ kind }) => kind === "board" && setIsLoading(true)} />
       {showBoardManagePopup && managingBoard && (
         <BoardManagePopup
           board={managingBoard}

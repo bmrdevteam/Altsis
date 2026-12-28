@@ -28,6 +28,8 @@ type Props = {
   onCloseSave: () => void;
   /** 적용해 비공개 활동이 생겼다. people.missing은 결재자·회람 대상을 되살리지 못한 자리 수 */
   onApplied: (form: TAltForm, people?: TTemplatePeople) => void;
+  /** 템플릿 창에서 여러 보드에 넣었다. 이 보드가 들었을 수 있어 목록을 다시 읽는다 */
+  onRefresh?: () => void;
   onSaved: (template: TTemplate) => void;
 };
 
@@ -40,6 +42,7 @@ const ActivityTemplateDialogs = ({
   saveSource,
   onCloseSave,
   onApplied,
+  onRefresh,
   onSaved,
 }: Props) => {
   const TemplateAPI = useTemplateAPI();
@@ -76,6 +79,7 @@ const ActivityTemplateDialogs = ({
                 />
               ),
             }}
+            onApplied={onRefresh}
             onClose={onClosePicker}
           />
         </Suspense>
