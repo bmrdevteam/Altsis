@@ -977,6 +977,7 @@
       "download": "다운로드",
       "save": "내 드라이브에 저장",
       "link": "링크 복사",
+      "share": "외부 공유",
       "info": "정보",
       "trash": "휴지통으로",
       "goTo": "있는 폴더 열기",
@@ -1241,5 +1242,15 @@
       "saving": "저장하는 중...",
       "open": "저장했어요 · 열기"
     }
+  },
+  "shareOut": {
+    "address": "주소",
+    "limit": "기한",
+    "until": "{{day}}까지",
+    "pickDay": "날짜 고르기",
+    "noLimit": "기한 없음",
+    "download": "다운로드",
+    "print": "인쇄",
+    "openPdf": "PDF 열기"
   }
 }

@@ -319,6 +319,7 @@
     "add": "+ 학교 추가",
     "notFound": "학교<b>{{schoolId}}</b>를 찾을 수 없습니다 ",
     "parentCourses": "학부모 수업 목록",
+    "share": "외부 공유",
     "tab": {
       "features": "켜고 끄기",
       "seasons": "학기",
