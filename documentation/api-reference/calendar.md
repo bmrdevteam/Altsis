@@ -140,7 +140,7 @@ POST /api/calendar-events
 
 ## 일정 목록 조회
 
-지정된 날짜 범위 내의 일정을 조회합니다. 반복 일정은 자동으로 개별 인스턴스로 확장됩니다. `scope`를 지정하지 않으면 개인 일정과 학교 일정을 모두 조회합니다. 다른 사용자의 `user`를 지정하면 그 사용자의 `isPrivate` 사용자 캘린더에 속한 일정은 제외됩니다.
+지정된 날짜 범위 내의 일정을 조회합니다. 반복 일정은 자동으로 개별 인스턴스로 확장됩니다. `scope`를 지정하지 않으면 개인 일정과 학교 일정을 모두 조회합니다. 개인 일정은 `scope`와 상관없이 늘 한 사람(`user`, 미지정 시 본인)의 것만 돌려줍니다. 다른 사용자의 `user`를 지정하면 그 사용자의 `isPrivate` 사용자 캘린더에 속한 일정과 시간표 메모에서 온 일정(`sourceType: "memo"`)은 제외됩니다. 학부모 전용 계정은 본인과 자녀만 지정할 수 있습니다. 판정은 `services/calendarReadAccess.js`에 있습니다.
 
 ```
 GET /api/calendar-events
@@ -216,6 +216,8 @@ GET /api/calendar-events?startDate=2024-03-01T00:00:00.000Z&endDate=2024-03-31T2
 | 상태 코드 | 메시지 | 설명 |
 |-----------|--------|------|
 | `400` | `FIELD_REQUIRED(startDate)` | `startDate` 또는 `endDate` 누락 |
+| `400` | `FIELD_INVALID(scope)`, `FIELD_INVALID(user)` | `scope`나 `user`의 형식이 틀림 |
+| `403` | `PERMISSION_DENIED` | 학부모 전용 계정이 자녀가 아닌 사용자를 지정 |
 
 ---
 
@@ -462,7 +464,7 @@ POST /api/user-calendars
 
 ## 사용자 캘린더 목록 조회
 
-로그인 사용자의 개인 캘린더와 학교 캘린더를 조회합니다. 기본 캘린더(`isDefault`)가 먼저 정렬되며, 이후 생성일시 순으로 정렬됩니다. 다른 사용자의 `user`를 지정하면 그 사용자의 `isPrivate` 개인 캘린더는 제외됩니다.
+로그인 사용자의 개인 캘린더와 학교 캘린더를 조회합니다. 기본 캘린더(`isDefault`)가 먼저 정렬되며, 이후 생성일시 순으로 정렬됩니다. 다른 사용자의 `user`를 지정하면 그 사용자의 `isPrivate` 개인 캘린더는 제외됩니다. 학부모 전용 계정은 본인과 자녀만 지정할 수 있습니다(그 밖에는 `403`).
 
 ```
 GET /api/user-calendars

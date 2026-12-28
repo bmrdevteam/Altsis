@@ -68,6 +68,13 @@ async function tryClaimProcessed(key) {
   }
 }
 
+/**
+ * 이번에 울릴 한 번을 가리키는 키. 울리기로 한 시각을 넣는다: 시각을 고쳐 다시 잡은 알림은 다른 한 번이다.
+ * 항목의 id만 쓰면 한 번 울린 뒤 24시간 안에 다시 잡은 알림이 중복으로 버려진다.
+ */
+const dedupKeyOf = (kind, academyId, entityId, dueAt) =>
+  `scheduler:dedup:${kind}:${academyId}:${entityId}:${dueAt}`;
+
 /** 발송 실패 시 재시도를 위해 dedup 클레임을 해제한다. */
 async function releaseClaim(key) {
   try {
@@ -131,7 +138,7 @@ const processNotifications = async () => {
     const oneMinuteAgo = now - 60 * 1000;
 
     // 도래한 항목만 조회
-    const entries = await client.v4.zRangeByScore(
+    const entries = await client.v4.zRangeByScoreWithScores(
       NOTIFICATIONS_KEY,
       oneMinuteAgo,
       now
@@ -141,7 +148,7 @@ const processNotifications = async () => {
 
     logger.info(`Processing ${entries.length} event start notification(s)`);
 
-    for (const memberStr of entries) {
+    for (const { value: memberStr, score } of entries) {
       let member;
       try {
         member = JSON.parse(memberStr);
@@ -150,7 +157,7 @@ const processNotifications = async () => {
         continue;
       }
 
-      const { academyId, eventId, instanceDate } = member;
+      const { academyId, eventId } = member;
 
       if (!conn[academyId]) {
         await client.v4.zRem(NOTIFICATIONS_KEY, memberStr);
@@ -158,9 +165,7 @@ const processNotifications = async () => {
       }
 
       // 중복 방지 확인
-      const dedupKey = instanceDate
-        ? `scheduler:dedup:notif:${academyId}:${eventId}:${instanceDate}`
-        : `scheduler:dedup:notif:${academyId}:${eventId}`;
+      const dedupKey = dedupKeyOf("notif", academyId, eventId, score);
 
       const claimed = await tryClaimProcessed(dedupKey);
       if (claimed === false) {
@@ -230,12 +235,12 @@ const processNotifications = async () => {
  * Redis Sorted Set에서 도래한 리마인더를 조회하여 처리
  * @memberof Services.SchedulerService
  */
-const processReminders = async () => {
+export const processReminders = async () => {
   try {
     const now = Date.now();
     const oneMinuteAgo = now - 60 * 1000;
 
-    const entries = await client.v4.zRangeByScore(
+    const entries = await client.v4.zRangeByScoreWithScores(
       REMINDERS_KEY,
       oneMinuteAgo,
       now
@@ -245,7 +250,7 @@ const processReminders = async () => {
 
     logger.info(`Processing ${entries.length} reminder(s)`);
 
-    for (const memberStr of entries) {
+    for (const { value: memberStr, score } of entries) {
       let member;
       try {
         member = JSON.parse(memberStr);
@@ -254,7 +259,7 @@ const processReminders = async () => {
         continue;
       }
 
-      const { academyId, type, eventId, reminderId, instanceDate } = member;
+      const { academyId, type, eventId, reminderId } = member;
 
       if (!conn[academyId]) {
         await client.v4.zRem(REMINDERS_KEY, memberStr);
@@ -263,14 +268,9 @@ const processReminders = async () => {
 
       try {
         if (type === "standaloneReminder") {
-          await processStandaloneReminder(academyId, reminderId, memberStr);
+          await processStandaloneReminder(academyId, reminderId, score, memberStr);
         } else if (type === "eventReminder") {
-          await processEventReminder(
-            academyId,
-            eventId,
-            instanceDate,
-            memberStr
-          );
+          await processEventReminder(academyId, eventId, score, memberStr);
         } else {
           await client.v4.zRem(REMINDERS_KEY, memberStr);
         }
@@ -288,8 +288,8 @@ const processReminders = async () => {
 /**
  * 독립 리마인더 처리
  */
-async function processStandaloneReminder(academyId, reminderId, memberStr) {
-  const dedupKey = `scheduler:dedup:standalone:${academyId}:${reminderId}`;
+async function processStandaloneReminder(academyId, reminderId, dueAt, memberStr) {
+  const dedupKey = dedupKeyOf("standalone", academyId, reminderId, dueAt);
   const claimed = await tryClaimProcessed(dedupKey);
   if (claimed === false) {
     await client.v4.zRem(REMINDERS_KEY, memberStr);
@@ -364,16 +364,9 @@ async function processStandaloneReminder(academyId, reminderId, memberStr) {
 /**
  * 이벤트 기반 리마인더 처리
  */
-async function processEventReminder(
-  academyId,
-  eventId,
-  instanceDate,
-  memberStr
-) {
+async function processEventReminder(academyId, eventId, dueAt, memberStr) {
   // 중복 방지
-  const dedupKey = instanceDate
-    ? `scheduler:dedup:reminder:${academyId}:${eventId}:${instanceDate}`
-    : `scheduler:dedup:reminder:${academyId}:${eventId}`;
+  const dedupKey = dedupKeyOf("reminder", academyId, eventId, dueAt);
 
   const claimed = await tryClaimProcessed(dedupKey);
   if (claimed === false) {

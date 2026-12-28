@@ -6,43 +6,13 @@ import useAPIv2 from "hooks/useAPIv2";
 import { SidebarData, INavLink } from "layout/sidebar/SidebarData";
 import { TSyllabus } from "types/syllabuses";
 import { TPost } from "types/post";
-import { CommandItem, CommandGroup, RecentItem } from "./types";
+import { CommandItem, CommandGroup } from "./types";
 
-const STORAGE_KEY = "commandPaletteRecent";
-const MAX_RECENT = 5;
 const MAX_RESULTS_PER_CATEGORY = 5;
 
 /** 역할 이름. 화면 언어를 따른다. */
 const roleName = (role: string): string =>
   role === "student" || role === "teacher" || role === "parents" || role === "admin" ? i18n.t(`common:ui.role.${role}`) : role;
-
-export function getRecentSearches(): RecentItem[] {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
-
-export function saveRecentSearch(item: CommandItem) {
-  const recent = getRecentSearches();
-  const filtered = recent.filter((r) => r.label !== item.label);
-  filtered.unshift({
-    label: item.label,
-    description: item.description,
-    category: item.category,
-    icon: item.icon,
-    path: item.id,
-  });
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(filtered.slice(0, MAX_RECENT))
-  );
-}
-
-export function clearRecentSearches() {
-  localStorage.removeItem(STORAGE_KEY);
-}
 
 const useCommandPaletteSearch = (query: string) => {
   const { currentUser, currentRegistration, currentSeason } = useAuth();

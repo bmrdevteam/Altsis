@@ -7,6 +7,8 @@ import {
   webDocStoreKey,
   withStorageBridge,
 } from "./webDocStorage";
+import { setStorageAccount } from "utils/accountStorage";
+import { writeActiveConversation } from "./activeConversation";
 import { lockDownHtml } from "./webDoc";
 
 // 2026-12-18 시험 서버: 「성경 읽기 앱」 체크표 탭이 비었다. 막힌 창(같은 출처 없음)에서 localStorage를 만지면
@@ -29,7 +31,11 @@ const runBridge = (html: string) => {
 };
 
 describe("웹 문서 막힌 창의 저장소 다리", () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    window.localStorage.clear();
+    setStorageAccount("a");
+  });
+  afterEach(() => setStorageAccount(null));
 
   test("CSP가 맨 앞, 저장소 다리가 그 뒤, 문서가 그다음", () => {
     const out = lockDownHtml(withStorageBridge(APP, {}));
@@ -69,5 +75,38 @@ describe("웹 문서 막힌 창의 저장소 다리", () => {
     saveWebDocStore(key, { read: "1" });
     expect(readWebDocStore(key)).toEqual({ read: "1" });
     expect(readWebDocStore(webDocStoreKey("다른 앱"))).toEqual({});
+  });
+
+  test("이름이 같은 앱이라도 다른 계정이 저장한 내용은 넣지 않는다", () => {
+    const key = webDocStoreKey("독서 기록");
+    saveWebDocStore(key, { note: "a의 글" });
+    setStorageAccount("b");
+    expect(readWebDocStore(key)).toEqual({});
+    saveWebDocStore(key, {});
+    setStorageAccount("a");
+    expect(readWebDocStore(key)).toEqual({ note: "a의 글" });
+  });
+
+  describe("계정 없이 두던 옛 저장 내용", () => {
+    const key = webDocStoreKey("독서 기록");
+    beforeEach(() => window.localStorage.setItem(key, JSON.stringify({ note: "옛 글" })));
+
+    test("이 브라우저에서 Alter를 쓴 계정이 나뿐이면 내 것으로 옮긴다", () => {
+      writeActiveConversation("a", "s1", "c1");
+      writeActiveConversation("a", "s2", "c2");
+      expect(readWebDocStore(key)).toEqual({ note: "옛 글" });
+      expect(window.localStorage.getItem(key)).toBeNull();
+      expect(readWebDocStore(key)).toEqual({ note: "옛 글" });
+      setStorageAccount("b");
+      expect(readWebDocStore(key)).toEqual({});
+    });
+
+    test("누구 것인지 모르면 보이지 않게 하되 지우지 않는다", () => {
+      expect(readWebDocStore(key)).toEqual({});
+      writeActiveConversation("a", "s1", "c1");
+      writeActiveConversation("b", "s1", "c2");
+      expect(readWebDocStore(key)).toEqual({});
+      expect(window.localStorage.getItem(key)).toBe(JSON.stringify({ note: "옛 글" }));
+    });
   });
 });
