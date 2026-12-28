@@ -41,6 +41,8 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
   const edits = useRef(0);
   const drafted = useRef(0);
   const saving = useRef(false);
+  /** 다른 저장 위에 덮는 중이다. 그 저장은 버전 기록에 따로 남긴다. */
+  const over = useRef(false);
 
   const markEdited = useCallback(() => {
     edits.current += 1;
@@ -100,6 +102,8 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
 
   const save = async (): Promise<boolean> => {
     if (saving.current) return false;
+    // 고친 것이 없는데 저장하면 빈 새 버전이 생기고, 함께 고치던 사람이 충돌을 만난다
+    if (!dirty.current) return true;
     saving.current = true;
     setState("saving");
     const at = edits.current;
@@ -109,7 +113,8 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
         setFailed(reasonText("DRIVE_EDIT_TOO_BIG"));
         return false;
       }
-      const next = await DriveAPI.UContent(item.id, file, { base: base.current, lost: lost.current });
+      const next = await DriveAPI.UContent(item.id, file, { base: base.current, lost: lost.current, over: over.current });
+      over.current = false;
       base.current = next.version ?? "";
       lost.current = [];
       if (edits.current === at) await forget();
@@ -141,6 +146,7 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
     saveOver: () => {
       if (!conflict) return;
       base.current = conflict.version;
+      over.current = true;
       setConflict(null);
       save();
     },

@@ -327,10 +327,16 @@
       "boards": "보드",
       "ai": "AI",
       "links": "링크",
+      "logo": "로고",
       "goals": "목표",
       "dashboard": "대시보드",
       "remove": "삭제",
       "drive": "드라이브 용량"
+    },
+    "logo": {
+      "upload": "올리기",
+      "remove": "지우기",
+      "unreadable": "이 그림은 열 수 없습니다. PNG, JPG, WebP 파일을 골라 주세요."
     },
     "feature": {
       "on": "활성화됨",
@@ -765,13 +771,18 @@
       "optionTitle": "{{label}} 옵션 설정",
       "pickSyllabus": "강의계획서 양식 선택",
       "caution": "주의사항",
-      "syllabusCaution": "학기에 양식을 등록한 후 원본 양식이 수정되는 경우 학기 양식에는 반영되지 않습니다. 강의계획서 데이터가 입력되기 전에는 양식을 다시 선택할 수 있습니다.",
+      "syllabusCaution": "학기에 양식을 등록한 후 원본 양식이 수정되는 경우 학기 양식에는 반영되지 않습니다. 강의계획서 데이터가 입력되기 전에는 양식을 다시 선택할 수 있고, 입력된 뒤에는 더한 칸만 반영할 수 있습니다.",
       "pickTimetable": "시간표 양식 선택",
       "timetableCaution": "학기에 양식을 등록한 후 원본 양식이 수정되는 경우 학기 양식에는 반영되지 않습니다. 시간표 데이터가 입력되기 전에는 양식을 다시 선택할 수 있습니다.",
       "timetable": "시간표 양식",
       "timetableLocked": "시간표 데이터가 있어 수정할 수 없습니다.",
       "syllabus": "강의계획서 양식",
-      "syllabusLocked": "강의계획서 데이터가 있어 수정할 수 없습니다.",
+      "syllabusLocked": "강의계획서 데이터가 있어 다른 양식으로 바꿀 수 없습니다.",
+      "addCells": "칸 더하기",
+      "applyChanges": "반영",
+      "unnamedCell": "이름 없는 칸",
+      "writtenKeptOne": "쓴 계획서 {{n}}개는 그대로",
+      "writtenKeptMany": "쓴 계획서 {{n}}개는 그대로",
       "evaluation": "평가 양식",
       "evaluationLocked": "평가 데이터가 있어 수정할 수 없습니다."
     },

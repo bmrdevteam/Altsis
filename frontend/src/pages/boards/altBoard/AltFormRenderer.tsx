@@ -6,7 +6,6 @@ import {
   TAltFormField,
   TApprovalPersonGroup,
   TAssessmentData,
-  TDisplayCondition,
 } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import useFormResponseGuard from "./useFormResponseGuard";
@@ -28,6 +27,7 @@ import useScrollSpy from "hooks/useScrollSpy";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import { DocumentView, MarkdownEditor, MarkdownWysiwygView } from "components/markdown";
+import { isFieldVisible } from "./fieldVisible";
 import { quizScoreKey, starKey } from "./pointsKeys";
 import {
   formHasCirculationField,
@@ -78,7 +78,6 @@ import SettingsHint from "./SettingsHint";
 import { Trans, useTranslation } from "react-i18next";
 import { formatDateTimeWithWeekday, weekdayLabel, withSchoolZone } from "i18n/format";
 import { countKey } from "i18n/countKey";
-import { systemVariableValue } from "./systemVariables";
 import { formResponseAlterLabel, formViewAlterLabel, formViewAlterSummary } from "./boardAlterContext";
 import LinkAttachModal from "./LinkAttachModal";
 import FileAttachCard from "./FileAttachCard";
@@ -161,58 +160,6 @@ type Props = {
   /** 문서 보기에서 복사해 온 새 응답 초안 */
   initialReuseData?: Record<string, any> | null;
   initialReuseNotice?: string | null;
-};
-
-/* ── 조건부 필드 평가 유틸 ── */
-
-const evaluateCondition = (
-  condition: { fieldId: string; operator: string; value: any },
-  data: Record<string, any>
-): boolean => {
-  const fieldValue = condition.fieldId.startsWith("_system_")
-    ? systemVariableValue(condition.fieldId)
-    : data[condition.fieldId];
-  switch (condition.operator) {
-    case "equals":
-      return String(fieldValue ?? "") === String(condition.value ?? "");
-    case "notEquals":
-      return String(fieldValue ?? "") !== String(condition.value ?? "");
-    case "contains":
-      return String(fieldValue ?? "").includes(String(condition.value ?? ""));
-    case "before": // 아직 고르지 않은 날짜는 앞뒤가 없다(#2586). 서버 services/altForms.js와 같은 규칙
-      return String(fieldValue ?? "") !== "" && String(fieldValue) < String(condition.value ?? "");
-    case "after":
-      return String(fieldValue ?? "") !== "" && String(fieldValue) > String(condition.value ?? "");
-    case "isEmpty":
-      return (
-        fieldValue === undefined ||
-        fieldValue === null ||
-        fieldValue === "" ||
-        (Array.isArray(fieldValue) && fieldValue.length === 0)
-      );
-    case "isNotEmpty":
-      return !(
-        fieldValue === undefined ||
-        fieldValue === null ||
-        fieldValue === "" ||
-        (Array.isArray(fieldValue) && fieldValue.length === 0)
-      );
-    default:
-      return true;
-  }
-};
-
-const isFieldVisible = (
-  field: TAltFormField,
-  data: Record<string, any>
-): boolean => {
-  const dc = field.displayCondition;
-  if (!dc?.enabled || !dc.conditions.length) return true;
-
-  if (dc.logic === "or") {
-    return dc.conditions.some((c) => evaluateCondition(c, data));
-  }
-  return dc.conditions.every((c) => evaluateCondition(c, data));
 };
 
 /** 새/빈 응답의 docResponse 템플릿과 지정 기본 인원만 채운다 (기존 값은 유지). */

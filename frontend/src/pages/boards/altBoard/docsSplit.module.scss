@@ -818,3 +818,11 @@ button.pill {
 .composeBarSpacer {
   flex: 1;
 }
+
+.savedAt {
+  overflow: hidden;
+  color: var(--text-color-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

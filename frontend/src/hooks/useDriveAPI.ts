@@ -155,9 +155,10 @@ export const DriveAPI = {
     call<{ item: TDriveItem }>("POST", "/import", { data: { id } }),
 
   /** 편집기에서 저장한다. base는 연 버전, lost는 편집기가 저장하지 못해 빠진 것 */
-  UContent: (id: string, file: File, { base, lost }: { base: string; lost: string[] }) =>
+  /** over: 먼저 저장된 것을 덮는다. 같은 사람이 조금 전에 저장한 것이어도 버전 하나로 합치지 않는다. */
+  UContent: (id: string, file: File, { base, lost, over }: { base: string; lost: string[]; over?: boolean }) =>
     call<{ item: TDriveItem }>("PUT", `/items/${id}/content`, {
-      query: { base, lost: lost.join(",") },
+      query: { base, lost: lost.join(","), ...(over ? { over: "1" } : {}) },
       data: file,
     }).then(({ item }) => item),
   UThumb: (id: string, version: string, picture: Blob) =>

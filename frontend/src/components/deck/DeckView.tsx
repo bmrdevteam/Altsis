@@ -10,8 +10,17 @@ import useDeck, { TDeckEngine } from "./useDeck";
 import useSize from "./useSize";
 import style from "./deck.module.scss";
 
-/** 읽어 주는 글: 뽑은 글에서 제목·목록 표시를 뗀다 */
-const spoken = (text: string) => text.replace(/^\s*(#+|-)\s+/gm, "");
+/** 읽어 주는 글: 뽑은 글에서 제목·목록·표의 표시를 뗀다 */
+export const spoken = (text: string) =>
+  text
+    .split("\n")
+    .filter((line) => !/^\s*\|[\s|:-]*$/.test(line))
+    .map((line) =>
+      /^\s*\|/.test(line)
+        ? line.split("|").map((cell) => cell.trim()).filter(Boolean).join(", ")
+        : line.replace(/^\s*(#+|-)\s+/, ""),
+    )
+    .join("\n");
 
 type PageProps = {
   engine: TDeckEngine;

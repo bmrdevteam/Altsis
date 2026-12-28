@@ -7,21 +7,23 @@ import useEditorShortcuts from "./functions/useEditorShortcuts";
 
 import style from "./editor.module.scss";
 import useEditorStore from "./store/useEditorStore";
-import useAPIv2 from "hooks/useAPIv2";
+import { useEditorSource } from "./editorSource";
 import Loading from "../components/loading/Loading";
 import Content from "./layout/Content";
 import Header from "./layout/Header";
 import Sidebar from "./layout/sidebar/Sidebar";
+import useNarrow from "hooks/useNarrow";
 import InlineToolbar from "./layout/InlineToolbar";
 import EditorToast from "./layout/EditorToast";
 
 type Props = { id: string };
 
 function Editor(props: Props) {
-  const { FormAPI } = useAPIv2();
+  const { FormAPI, source } = useEditorSource();
   const { currentUser } = useAuth();
   const mode = useEditorStore((s) => s.mode);
   const sidebarOpen = useEditorStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useEditorStore((s) => s.setSidebarOpen);
   const isLoading = useEditorStore((s) => s.isLoading);
   const loadForm = useEditorStore((s) => s.loadForm);
   const formType = useEditorStore((s) => s.formType);
@@ -29,7 +31,7 @@ function Editor(props: Props) {
   const canManage = hasAnySchoolManagerRole(currentUser);
 
   useRegisterAlterForm({
-    enabled: !isLoading && canManage,
+    enabled: !isLoading && canManage && !source,
     formId: props.id,
     formType,
     label: title || "양식 문서",
@@ -49,6 +51,10 @@ function Editor(props: Props) {
 
   useUnsavedChangesGuard(!isLoading);
 
+  // 휴대폰에서는 옆 칸이 본문을 덮으므로 접어 둔 채로 연다
+  const narrow = useNarrow();
+  useEffect(() => setSidebarOpen(!narrow), [narrow, setSidebarOpen]);
+
   useEffect(() => {
     loadForm(props.id, FormAPI);
   }, [props.id]);
@@ -66,7 +72,7 @@ function Editor(props: Props) {
   return (
     <div className={style.editor}>
       <Header />
-      <div style={{ display: "flex", flex: 1, minHeight: 0, overflow: "hidden" }}>
+      <div style={{ position: "relative", display: "flex", flex: 1, minHeight: 0, overflow: "hidden" }}>
         <Content />
         {mode === "edit" && sidebarOpen && <Sidebar />}
       </div>

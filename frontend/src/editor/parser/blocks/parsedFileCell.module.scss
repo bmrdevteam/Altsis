@@ -1,9 +1,10 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   padding: 4px;
+  outline: none;
 }
 
 .empty {
@@ -11,26 +12,31 @@
   color: var(--accent-4);
 }
 
-.thumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* 사진은 칸을 채우며 나란히 놓인다: 넓으면 세 장, 휴대폰에서는 두 장씩 */
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(110px, calc((100% - 16px) / 3)), 1fr));
+  gap: 8px;
 }
 
-.thumbWrap {
+.photoWrap {
   position: relative;
 }
 
-.thumb {
+.photo,
+.addPhoto {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 96px;
-  height: 96px;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+}
+
+.photo {
   padding: 0;
   overflow: hidden;
   border: var(--border-default);
-  border-radius: 6px;
   background: var(--component-color);
   cursor: zoom-in;
 
@@ -41,37 +47,46 @@
   }
 }
 
-.thumbStatus {
+.photoStatus {
   font-size: 11px;
-  color: var(--accent-4);
+  color: var(--accent-3);
 }
 
 .remove {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 20px;
-  height: 20px;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: none;
   border-radius: 50%;
   background: var(--accent-2);
   color: var(--accent-6);
-  font-size: 14px;
-  line-height: 20px;
   cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
 }
 
-.drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 12px;
-  border: 1px dashed var(--accent-5);
-  border-radius: 6px;
-  color: var(--accent-3);
-  font-size: 12px;
+.addPhoto,
+.addFile {
+  gap: 4px;
+  border: 1px dashed var(--accent-4);
+  background: none;
+  color: var(--accent-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
 
   &:hover,
   &:focus-visible {
@@ -84,20 +99,32 @@
   }
 }
 
-.hint {
-  font-size: 11px;
-  color: var(--accent-4);
+.addPhoto {
+  flex-direction: column;
+}
+
+.addFile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  border-radius: 6px;
 }
 
 @media print {
-  .drop,
+  .addPhoto,
+  .addFile,
   .remove {
     display: none;
   }
 
-  .thumb {
-    width: 160px;
-    height: auto;
+  .photo {
     cursor: default;
+
+    /* 종이에는 눌러서 볼 수 없으니 자르지 않고 다 보인다 */
+    img {
+      object-fit: contain;
+    }
   }
 }

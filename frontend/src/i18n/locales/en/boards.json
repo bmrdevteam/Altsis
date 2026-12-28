@@ -189,7 +189,8 @@
     "sample": "Samples",
     "deleteTitle": "Delete document",
     "deleteConfirm": "Delete the document <b>{{title}}</b>?",
-    "deleteNote": "This cannot be undone. A published document must be unpublished before it can be deleted.",
+    "deleteNote": "This cannot be undone.",
+    "deletePublicNote": "Unpublish a published document before deleting it.",
     "view": "Open document",
     "readBy": "Readers: {{who}}",
     "edit": "Edit document",
@@ -1218,7 +1219,6 @@
       "restoreThis": "Restore this version"
     },
     "hwp": {
-      "notice": "Shows this Hangul (HWP) file as it was laid out. Fonts missing on this device are replaced with similar ones.",
       "asText": "View as text"
     },
     "textOnly": {
