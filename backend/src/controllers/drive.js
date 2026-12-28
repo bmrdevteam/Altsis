@@ -160,10 +160,11 @@ export const findReceivedContent = sendContent((ctx, req) => openReceivedContent
  * @description 편집기에서 저장. 본문이 곧 파일이다
  * @param {string} req.query.base 연 버전(item.version). 그사이 바뀌었으면 409 DRIVE_CHANGED
  * @param {string} [req.query.lost] 편집기가 저장하지 못해 빠진 것. 「종류:개수」를 쉼표로
+ * @param {string} [req.query.over] 있으면 먼저 저장된 것을 덮는 저장. 그 버전을 기록에 남긴다
  */
 export const updateContent = answer(async (ctx, req) => {
-  const { base, lost } = texts(req.query);
-  return shown(ctx, await saveContent(ctx, req.params.id, { ...bodyOf(req), base, lost }));
+  const { base, lost, over } = texts(req.query);
+  return shown(ctx, await saveContent(ctx, req.params.id, { ...bodyOf(req), base, lost, over: Boolean(over) }));
 });
 
 /** @memberof APIs.DriveAPI
