@@ -15,6 +15,13 @@ export default {
   shareOnlyPublicSite: { code: "SHARE_ONLY_PUBLIC_SITE", ko: () => "공개한 홈페이지만 공유할 수 있습니다." },
   addressNameInvalid: { code: "ADDRESS_NAME_INVALID", ko: () => "주소는 영문 소문자, 숫자, -로 2~40자까지 쓸 수 있습니다." },
   addressNameTaken: { code: "ADDRESS_NAME_TAKEN", ko: () => "이미 쓰고 있는 주소입니다." },
+  shareOnlyPublicDoc: { code: "SHARE_ONLY_PUBLIC_DOC", ko: () => "공개한 문서만 공유할 수 있습니다." },
+  shareHasRecords: { code: "SHARE_HAS_RECORDS", ko: () => "기록을 불러오는 문서는 밖에 공유할 수 없습니다." },
+  shareNeedsDownload: { code: "SHARE_NEEDS_DOWNLOAD", ko: () => "화면에서 볼 수 없는 파일은 다운로드를 끌 수 없습니다." },
+  shareOffAtSchool: { code: "SHARE_OFF_AT_SCHOOL", ko: () => "이 학교는 외부 공유가 꺼져 있습니다." },
+  shareNotAllowed: { code: "SHARE_NOT_ALLOWED", ko: () => "외부 공유 링크를 만들 권한이 없습니다." },
+  shareNotFound: { code: "SHARE_NOT_FOUND", ko: () => "열 수 없는 링크입니다." },
+  shareBadUntil: { code: "SHARE_BAD_UNTIL", ko: () => "기한은 오늘이나 그 뒤의 날이어야 합니다." },
   docHasSource: { code: "DOC_HAS_SOURCE", ko: () => "시트나 홈페이지로 만든 문서입니다. 문서 화면에서 열어 고쳐 주세요." },
   publicDocNoDelete: { code: "PUBLIC_DOC_NO_DELETE", ko: () => "공개 중인 문서는 비공개로 전환한 뒤 삭제할 수 있습니다." },
 };
