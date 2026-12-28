@@ -4,6 +4,7 @@ import { router as altFormFavorites } from "./altFormFavorites.js";
 import { router as altApps } from "./altApps.js";
 import { router as altForms } from "./altForms.js";
 import { router as altSheetRows } from "./altSheetRows.js";
+import { router as quizExams } from "./quizExams.js";
 import { router as archives } from "./archives.js";
 import { router as boardFavorites } from "./boardFavorites.js";
 import { router as boards } from "./boards.js";
@@ -152,6 +153,7 @@ export const routers = [
   { label: "alt-apps", routes: altApps },
   { label: "alt-forms", routes: altForms },
   { label: "alt-sheet-rows", routes: altSheetRows },
+  { label: "quiz-exams", routes: quizExams },
   { label: "archives", routes: archives },
   { label: "attendances", routes: attendances },
   { label: "board-favorites", routes: boardFavorites },

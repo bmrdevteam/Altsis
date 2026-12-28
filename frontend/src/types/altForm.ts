@@ -1,4 +1,5 @@
 import { TBoardMembers } from "./board";
+import { TQuizExamSettings } from "./quizExam";
 
 export type TFormFileAttachment = {
   originalName: string;
@@ -228,9 +229,11 @@ export type TAltFormField = {
 };
 
 export type TQuizSettings = {
-  scoreReveal: "immediately" | "afterDeadline" | "never";
+  /** afterGrading: 직접 채점할 문항까지 모두 채점한 뒤 */
+  scoreReveal: "immediately" | "afterGrading" | "afterDeadline" | "never";
   answerReveal: "immediately" | "afterDeadline" | "never";
   showWrongMarks: boolean;
+  exam?: TQuizExamSettings;
 };
 
 export type TAltFormSettings = {

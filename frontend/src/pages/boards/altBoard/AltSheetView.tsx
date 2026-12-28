@@ -40,7 +40,8 @@ import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
 import { MarkdownEditor, MarkdownWysiwygView } from "components/markdown";
-import { quizScoreKey } from "./pointsKeys";
+import QuizScoreBanner, { quizScoreCell } from "./QuizScoreBanner";
+import useQuizGrading from "./useQuizGrading";
 import {
   canCancelLastApproval,
   getCirculationConfig,
@@ -946,7 +947,7 @@ const AltSheetView = ({
   /** 시트의 잠긴 열에 보일 글 (예전 표와 같은 글) */
   const sheetLockedText = (row: TAltSheetRow, key: string): string => {
     if (key === "_respondent") return row._respondentId ? `${nameOrSlot(row)} (${row._respondentId})` : nameOrSlot(row);
-    if (key === "_score") return row.data?._quiz_score != null ? `${row.data._quiz_score} / ${row.data._quiz_total || 0}` : "-";
+    if (key === "_score") return quizScoreCell(row.data);
     if (key === "_assessment") return assessmentStatusOf(row) || "-";
     if (key === "_submittedAt") return row._submittedAt ? formatDateTimeWithWeekday(row._submittedAt) : "-";
     return truncatePreview(formatCellValue(row.data?.[key], selectedForm?.fields.find((f) => f._id === key)));
@@ -1115,11 +1116,17 @@ const AltSheetView = ({
     setDocEditData({});
   }, [currentDocRowId, viewMode]);
 
+  const applyRowData = (updated: TAltSheetRow) =>
+    setRows((prev) =>
+      prev.map((r) => (r._id === updated._id ? { ...r, data: updated.data } : r))
+    );
+
   /** 응답 하나를 펼쳐 보이는 중인지: 문서 보기 전체, 또는 시트 옆 칸 */
   const docShown = viewMode === "doc" || (sheetOn && panelOpen);
   const currentDocRow = useDocViewRow(filteredRows, docIndex, docShown, rowLoader);
   // 저장하지 않은 채점·편집이 있으면 응답을 넘기거나 나가기 전에 묻는다(#2612)
-  const docDirty = () => docShown && (docEditDirty(editingRowId, docEditData, currentDocRow) || (isAssessment && !!currentDocRow && gradeDraftDirty(gradeDraft, currentDocRow.data?._assessment as TAssessmentData)));
+  const quizGrading = useQuizGrading({ form: selectedForm, row: docShown ? currentDocRow : null, canGrade: !!canManageSelected, onSaved: applyRowData });
+  const docDirty = () => docShown && (quizGrading.dirty || docEditDirty(editingRowId, docEditData, currentDocRow) || (isAssessment && !!currentDocRow && gradeDraftDirty(gradeDraft, currentDocRow.data?._assessment as TAssessmentData)));
   const confirmLeaveDoc = () => !docDirty() || window.confirm(leaveMessage());
   useLeaveGuard(() => docDirty() || sheetUnsaved.current() !== "none", true, undefined, leavesTab);
   /** 보기를 바꿀 때: 기다리는 칸은 저장되지만, 넣을 수 없는 값은 사라지므로 묻는다 */
@@ -1425,11 +1432,6 @@ const AltSheetView = ({
 
   // 승인/반려/승인취소 처리
   /** 서버가 돌려준 행의 응답 값으로 목록을 맞춘다 */
-  const applyRowData = (updated: TAltSheetRow) =>
-    setRows((prev) =>
-      prev.map((r) => (r._id === updated._id ? { ...r, data: updated.data } : r))
-    );
-
   const handleApproval = async (
     rowId: string,
     fieldId: string,
@@ -2583,15 +2585,7 @@ const AltSheetView = ({
               </div>
             </div>
 
-            {isQuiz && currentDocRow.data?._quiz_score != null && (
-              <div className={style.quizScoreBanner}>
-                <div className={style.quizScoreText}>
-                  <strong>
-                    {t(quizScoreKey(currentDocRow.data._quiz_total), { score: currentDocRow.data._quiz_score, total: currentDocRow.data._quiz_total || 0 })}
-                  </strong>
-                </div>
-              </div>
-            )}
+            {quizGrading.header}
 
             {contentFields.map((field) => {
               const showAssessment =
@@ -2621,6 +2615,7 @@ const AltSheetView = ({
                       editingRowId === currentDocRow._id
                     )}
                   </div>
+                  {editingRowId !== currentDocRow._id && quizGrading.fieldScore(field)}
                   {showAssessment && (
                     <FieldAssessmentInline
                       field={field}
@@ -2945,9 +2940,7 @@ const AltSheetView = ({
             })}
             {isQuiz && (
               <td>
-                {row.data?._quiz_score != null
-                  ? `${row.data._quiz_score} / ${row.data._quiz_total || 0}`
-                  : "-"}
+                {quizScoreCell(row.data)}
               </td>
             )}
             {isAssessment && (
@@ -3479,15 +3472,7 @@ const AltSheetView = ({
                 )}
               </div>
 
-              {isQuiz && row.data?._quiz_score != null && (
-                <div className={style.quizScoreBanner}>
-                  <div className={style.quizScoreText}>
-                    <strong>
-                      {t(quizScoreKey(row.data._quiz_total), { score: row.data._quiz_score, total: row.data._quiz_total || 0 })}
-                    </strong>
-                  </div>
-                </div>
-              )}
+              {isQuiz && <QuizScoreBanner data={row.data} />}
 
               {contentFields.map((field) => (
                 <div key={field._id} className={style.questionItem}>

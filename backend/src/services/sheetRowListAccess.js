@@ -15,6 +15,7 @@ import {
 } from "./altForms.js";
 import { boardAccess } from "./boardAccess.js";
 import { hasSubmittedForReveal } from "./quizReveal.js";
+import { settleExpiredAttempts } from "./quizExam.js";
 import { buildApprovalAccessOr } from "../utils/approvalLine.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
 import { FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
@@ -38,6 +39,7 @@ export const resolveSheetRowListAccess = async (user, formId) => {
   const loaded = await loadLiveFormBoard(user.academyId, formId, { lean: true });
   if (loaded.error) return loaded;
   const { form, board } = loaded;
+  await settleExpiredAttempts(user.academyId, form); // 시간이 끝난 시험은 저장된 답으로 낸 뒤에 읽는다
 
   // 학기 확인과 그 학기 역할을 보드 판정 하나로(services/boardAccess.js)
   const viewer = await boardAccess(user.academyId, board, user);
