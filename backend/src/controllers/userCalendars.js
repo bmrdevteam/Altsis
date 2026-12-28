@@ -15,6 +15,7 @@ import {
   canManageSchoolCalendar,
   personalCalendarListFilter,
 } from "../utils/calendarAuth.js";
+import { resolveCalendarOwner } from "../services/calendarReadAccess.js";
 import { fail } from "../messages/sentences.js";
 
 /**
@@ -63,7 +64,10 @@ export const create = async (req, res) => {
  */
 export const find = async (req, res) => {
   try {
-    const targetUserId = req.query.user || req.user._id;
+    const owner = await resolveCalendarOwner(req.user, req.query.user);
+    if (!owner.ok) {
+      return res.status(owner.status).send({ message: owner.message });
+    }
     const schoolQuery = { scope: "school" };
     if (req.query.school) {
       schoolQuery.school = req.query.school;
@@ -72,7 +76,7 @@ export const find = async (req, res) => {
       $or: [
         personalCalendarListFilter({
           viewerId: req.user._id,
-          targetUserId,
+          targetUserId: owner.ownerId,
         }),
         schoolQuery,
       ],
