@@ -15,7 +15,7 @@ import style from "./DailyAltLimits.module.scss";
 
 type Props = {
   academyId: string;
-  /** 따로 정할 사람 고르기 칸(useSeasonMembers) */
+  /** 따로 정할 사람 고르기 칸(useSchoolMembers) */
   memberOptions: { text: string; value: string }[];
 };
 
