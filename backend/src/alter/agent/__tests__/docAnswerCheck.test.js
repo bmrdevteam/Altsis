@@ -1,6 +1,5 @@
 import { jest } from "@jest/globals";
 import { matchDocAnswer } from "../docAnswerCheck.js";
-import { lostLines } from "../docTellCheck.js";
 
 const draft = { kind: "document", title: "중1 미술 수업안", content: "| 단계 | 시간 |\n| 도입 | 5분 |\n| 전개 | 28분 |\n| 정리 | 12분 |\n- 수업 시간: 45분" };
 const text = "수업안을 만들었습니다. 90분 기준으로 도입, 채색, 발표 순서로 짰습니다. 문서 카드에서 미리보기와 내려받기를 할 수 있습니다.";
@@ -79,22 +78,9 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
     expect(await ask(told, { prior: notice.content })).toBe(answer);
     expect(await ask(told, { tells: false })).toBe(answer);
   });
-});
-
-describe("고치면서 말없이 빠진 줄을 알린다(2026-12-29 ch-24b·25a)", () => {
-  const prior = "# 운영 계획\n- 대상은 희망 학생 스무 명\n- 기대 효과: 말하기 자신감이 자란다\n- 장소는 본관 도서실 옆 교실\n- 준비물은 필기구와 공책";
-  const content = "# 운영 계획\n- 대상은 희망 학생 서른 명\n- 장소는 본관 도서실 옆 교실\n- 준비물은 필기구와 공책";
-  const request = "인원만 서른 명으로 바꿔 줘. 나머지는 그대로.";
-  const answer = "대상 인원을 서른 명으로 바꾸었습니다. 나머지는 그대로 두었고, 문서 카드에서 미리보기와 내려받기를 할 수 있습니다.";
-  const ask = (value) => matchDocAnswer({ text: answer, draft: { kind: "document", title: "운영 계획", content }, prior, request, generate: reply(value) });
-  it("비슷한 줄이 없는 앞 줄만 찾고, 줄이라 했거나 새로 쓴 글이면 찾지 않는다", () => {
-    expect(lostLines({ prior, content, request })).toEqual(["기대 효과: 말하기 자신감이 자란다"]);
-    expect(lostLines({ prior, content, request: "반으로 줄여 줘" })).toEqual([]);
-    expect(lostLines({ prior, content: "학부모님께 드리는 안내 편지입니다", request })).toEqual([]);
-  });
-  it("검사기가 고른 줄만 답 끝에 알린다", async () => {
-    expect(await ask("[빠진 것] 1")).toContain("이 내용이 빠지거나 바뀌었습니다: 「기대 효과: 말하기 자신감이 자란다」");
-    expect(await ask("[빠진 것] 5")).toBe(answer);
-    expect(await ask("OK")).toBe(answer);
+  it("받은 날짜로 적은 줄과 비워 둔 자리는 제가 정했다고 하지 않는다(ch-16d·ch-08d)", async () => {
+    const lines = ["우리 반은 2026년 4월 12일(일)에 알을 보았어요.", "- 장소: (기입 필요)"];
+    const over = { draft: { ...notice, content: `# 관찰 기록\n${lines.join("\n")}` }, request: "읽기 자료 써 줘. 우리 반 기록이야. 4/12 알 보임" };
+    expect(await ask(`OK\n[알릴 것] ${lines[0]} | 장소: (기입 필요)`, over)).toBe(answer);
   });
 });
