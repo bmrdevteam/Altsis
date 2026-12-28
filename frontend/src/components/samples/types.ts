@@ -33,7 +33,9 @@ export type TDocBlock =
   | { kind: "note"; title: string; lines: string[] }
   | { kind: "cards"; items: { title: string; text: string }[] }
   | { kind: "slip"; title: string; lead: string; rows: [label: string, value: string][]; ask: string }
-  | { kind: "sign"; date: string; from: string };
+  | { kind: "sign"; date: string; from: string }
+  /** 스타일을 입힐 줄 모르는 덩어리. 글 그대로 둔다(문서 템플릿) */
+  | { kind: "raw"; markdown: string };
 
 export type TDocContent = {
   /** 문서의 갈래. 「가정통신문」 */

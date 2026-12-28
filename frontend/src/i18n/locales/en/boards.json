@@ -1240,7 +1240,6 @@
       "go": "Save to Drive",
       "saving": "Saving...",
       "open": "Saved · Open"
-    },
-    "fromTemplate": "Create from template"
+    }
   }
 }

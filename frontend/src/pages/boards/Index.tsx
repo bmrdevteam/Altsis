@@ -32,7 +32,8 @@ import { isSchoolManager } from "utils/schoolManager";
 import { resolveBoardCoverColor } from "utils/boardCoverColor";
 import { getBoardScopeLabel, isSchoolOnlyBoard, isSeasonLinkedBoard } from "utils/boardLabels";
 
-import BoardCreatePopup from "./popup/BoardCreate";
+import TemplateLink from "components/template/page/TemplateLink";
+import BoardStartMenu from "./popup/BoardStartMenu";
 import BoardManagePopup from "./popup/BoardManage";
 import BoardDuplicateFlow from "./popup/BoardDuplicateFlow";
 import BoardGalleryView from "./views/BoardGalleryView";
@@ -91,7 +92,6 @@ const Boards = () => {
         (localStorage.getItem("boardListViewMode") as TBoardListViewMode) ||
         "table"
     );
-  const [showBoardCreatePopup, setShowBoardCreatePopup] = useState(false);
   const [showBoardManagePopup, setShowBoardManagePopup] = useState(false);
   const [managingBoard, setManagingBoard] = useState<TBoard | null>(null);
   const [duplicatingBoard, setDuplicatingBoard] = useState<TBoard | null>(null);
@@ -520,14 +520,12 @@ const Boards = () => {
           </div>
           <div className={aStyle.formListToolbar}>
             {canCreateBoard && (
-              <button
-                type="button"
+              <BoardStartMenu
+                schoolId={currentSchool?._id}
+                seasonId={currentSeasonId}
                 className={bStyle.iconBtn}
-                onClick={() => setShowBoardCreatePopup(true)}
-                title={t("list.create")}
-              >
-                <Svg type="plus" width="18px" height="18px" />
-              </button>
+                onCreated={() => setIsLoading(true)}
+              />
             )}
             <FilterCollapseToggle
               open={filterBarOpen}
@@ -672,12 +670,7 @@ const Boards = () => {
         />
       </div>
 
-      {showBoardCreatePopup && (
-        <BoardCreatePopup
-          setState={setShowBoardCreatePopup}
-          onSuccess={() => setIsLoading(true)}
-        />
-      )}
+      <TemplateLink />
       {showBoardManagePopup && managingBoard && (
         <BoardManagePopup
           board={managingBoard}

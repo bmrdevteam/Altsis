@@ -1,5 +1,5 @@
 /**
- * 양식 관리 화면의 템플릿 단추·메뉴(#2787): 학교 관리자에게만 보이고, 「템플릿으로 저장」이 이름과 공유 범위를 보낸다.
+ * 양식 관리 화면의 「추가」 메뉴와 템플릿(#2787): 학교 관리자에게만 보이고, 「템플릿으로 저장」이 이름과 공유 범위를 보낸다.
  */
 import {
   fireEvent,
@@ -51,6 +51,7 @@ jest.mock("hooks/useRegisterAlterForm", () => ({
 jest.mock("hooks/useAppNavigate", () => ({
   useAppNavigate: () => mockNavigate,
 }));
+jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "" }));
 
 const manager = {
   _id: "me",
@@ -74,6 +75,7 @@ beforeEach(() => {
     forms: mockForms.map((form) => ({ ...form })),
   }));
   mockTemplateAPI.RTemplates.mockResolvedValue({ templates: [] });
+  mockTemplateAPI.RTemplate.mockRejectedValue(new Error("없음"));
   mockTemplateAPI.CTemplate.mockResolvedValue({ template: { _id: "t1" } });
   jest.spyOn(window, "alert").mockImplementation(() => {});
 });
@@ -82,7 +84,11 @@ afterEach(() => {
   (window.alert as jest.Mock).mockRestore?.();
 });
 
-test("학교 관리자에게는 위쪽에 「템플릿」 단추가 있고, 누르면 고르기 창이 열려 열린 탭의 종류가 맨 앞에 온다", async () => {
+/** 위쪽의 「추가」 메뉴를 연다 */
+const openStart = () =>
+  fireEvent.click(screen.getByRole("button", { name: "추가" }));
+
+test("「추가」 메뉴의 「템플릿」을 누르면 템플릿 창이 양식으로 열리고, 열린 탭의 종류가 맨 앞에 온다", async () => {
   const listed = (kind: string, title: string) => ({
     _id: `tpl-${kind}`,
     kind,
@@ -99,20 +105,16 @@ test("학교 관리자에게는 위쪽에 「템플릿」 단추가 있고, 누�
   });
   renderPage("#출력");
   await screen.findByText("생활기록부");
-  fireEvent.click(screen.getByRole("button", { name: "템플릿" }));
-  await waitFor(() =>
-    expect(mockTemplateAPI.RTemplates).toHaveBeenCalledWith({
-      query: {
-        kind: ["timetable", "syllabus", "print", "pack"],
-        scope: ["private", "school"],
-      },
-    }),
-  );
+  openStart();
+  expect(
+    screen.getAllByRole("menuitem").map((one) => one.textContent),
+  ).toEqual(["새로 만들기", "템플릿", "파일로 만들기 (JSON)"]);
+  fireEvent.click(screen.getByRole("menuitem", { name: "템플릿" }));
   await waitFor(() =>
     expect(
-      Array.from(document.querySelectorAll("section.section h3")).map(
-        (el) => el.textContent,
-      ),
+      screen
+        .getAllByRole("heading", { level: 4 })
+        .map((el) => el.textContent),
     ).toEqual(["출력", "시간표"]),
   );
 });
@@ -157,11 +159,12 @@ test("격자 보기의 양식 메뉴에도 「템플릿으로 저장」이 있�
   expect(await screen.findByLabelText("이름")).toHaveValue("주 5일 7교시");
 });
 
-test("학교 관리자가 아니면 단추도 메뉴도 보이지 않는다", async () => {
+test("학교 관리자가 아니면 시작 메뉴에도 목록에도 템플릿이 없다", async () => {
   mockUser = teacher;
   const { container } = renderPage();
   await screen.findByText("주 5일 7교시");
-  expect(screen.queryByRole("button", { name: "템플릿" })).toBeNull();
+  if (screen.queryByRole("button", { name: "추가" })) openStart();
+  expect(screen.queryByRole("menuitem", { name: "템플릿" })).toBeNull();
   expect(screen.queryByText("템플릿 저장")).toBeNull();
 
   fireEvent.click(screen.getByTitle("격자로 보기"));

@@ -26,7 +26,7 @@
  */
 import i18n from "i18n";
 import AcademyMenu from "pages/admin/AcademyMenu";
-import { PanelButton } from "components/panel/Panel";
+import StartMenu from "components/template/StartMenu";
 import { PageActions } from "components/sideMenu/PageHead";
 import React, { useEffect, useState, useRef } from "react";
 import { useLocation } from "react-router-dom";
@@ -145,12 +145,6 @@ const Forms = (props: Props) => {
    * @returns upload json data & create form
    */
   
-  const handleProfileUploadButtonClick = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    if (fileInput.current) fileInput.current.click();
-  };
-
   const handleFileChange = (e:any) => {
     const file = e.target.files[0];
     if (file) {
@@ -502,20 +496,16 @@ const Forms = (props: Props) => {
     <>
       <AcademyMenu current="forms">
         <PageActions count={formList.filter((form: any) => !form.archived).length}>
-          <PanelButton
-            kind="primary"
-            onClick={() => {
+          <StartMenu
+            label={i18n.t("admin:forms.addBtn")}
+            onNew={() => {
               setAddFormPopupActive(true);
               setInputFormTitle("");
               setSelectFormType(newFormTypeOf(tabKey));
             }}
-          >
-            {i18n.t("admin:forms.addBtn")}
-          </PanelButton>
-          <PanelButton onClick={(e: any) => handleProfileUploadButtonClick(e)}>{i18n.t("admin:forms.uploadBtn")}</PanelButton>
-          {canManageForm && (
-            <PanelButton onClick={() => setTemplatePickerOpen(true)}>{i18n.t("common:template.title")}</PanelButton>
-          )}
+            onTemplate={canManageForm ? () => setTemplatePickerOpen(true) : undefined}
+            onFile={() => fileInput.current?.click()}
+          />
         </PageActions>
         {/* 검색과 보기 방식 */}
         <div className={style.search} style={{ marginBottom: "12px", display: "flex" }}>

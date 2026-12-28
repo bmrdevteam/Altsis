@@ -3,17 +3,22 @@
  * 활동은 처음에 모두 고르고, 문서는 처음에 고르지 않는다. 웹앱 활동은 본문이 템플릿에 실리지 않아 보이지 않는다.
  * 문서는 공개된 것과 내가 쓴 초안만 고를 수 있다(남의 초안은 서버가 받지 않는다).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "contexts/authContext";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TBoardPicks } from "types/template";
 import style from "components/template/template.module.scss";
+import useBoardContents from "./useBoardContents";
 
 const PARTS = ["activities", "posts"] as const;
 type TPart = (typeof PARTS)[number];
 type TChoice = { _id: string; title: string };
 type TChoices = Record<TPart, TChoice[]>;
+
+const choiceOf = ({ _id, title }: { _id: string; title?: string }) => ({
+  _id,
+  title: title || "",
+});
 
 type Props = {
   boardId: string;
@@ -24,8 +29,18 @@ type Props = {
 const BoardContentPicker = ({ boardId, onChange }: Props) => {
   const { t } = useTranslation("common");
   const { currentUser } = useAuth();
-  const { AltFormAPI, PostAPI } = useAPIv2();
-  const [choices, setChoices] = useState<TChoices | null>(null);
+  const contents = useBoardContents(boardId);
+  const myId = currentUser?._id;
+  const choices = useMemo<TChoices | null>(
+    () =>
+      contents && {
+        activities: contents.forms.map(choiceOf),
+        posts: contents.posts
+          .filter((post) => !post.isDraft || post.author === myId)
+          .map(choiceOf),
+      },
+    [contents, myId],
+  );
   const [picked, setPicked] = useState<Record<TPart, string[]>>({
     activities: [],
     posts: [],
@@ -34,35 +49,12 @@ const BoardContentPicker = ({ boardId, onChange }: Props) => {
   report.current = onChange;
 
   useEffect(() => {
-    let alive = true;
-    const myId = currentUser?._id;
-    Promise.all([
-      AltFormAPI.RAltForms({ query: { board: boardId } }),
-      PostAPI.RPosts({ query: { board: boardId } }),
-    ])
-      .then(([{ forms }, { posts }]) => {
-        if (!alive) return;
-        const activities = (forms || [])
-          .filter((form) => form.kind !== "app")
-          .map((form) => ({ _id: form._id, title: form.title || "" }));
-        setChoices({
-          activities,
-          posts: (posts || [])
-            .filter((post) => !post.isDraft || post.author === myId)
-            .map((post) => ({ _id: post._id, title: post.title || "" })),
-        });
-        setPicked({ activities: activities.map((one) => one._id), posts: [] });
-      })
-      .catch((err) => {
-        if (!alive) return;
-        ALERT_ERROR(err);
-        setChoices({ activities: [], posts: [] });
+    if (choices)
+      setPicked({
+        activities: choices.activities.map((one) => one._id),
+        posts: [],
       });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 보드가 바뀔 때만 다시 읽는다
-  }, [boardId]);
+  }, [choices]);
 
   useEffect(() => {
     report.current(choices ? picked : null);
