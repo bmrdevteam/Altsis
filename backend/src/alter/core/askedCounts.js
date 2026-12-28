@@ -97,3 +97,23 @@ const oneNightForAll = ({ request, after }) => {
 /** 출장비에서 한 번 값을 모두 합한 값으로 적은 곳. 문서(writeDocument.tool.js)와 답(agent/finalChecks.js)이 함께 본다. */
 export const wrongTripCosts = (turn) => [...oneWayAsBoth(turn), ...oneNightForAll(turn)];
 export const tripCostsNote = (wrong) => `사용자가 준 값으로 셈한 금액이 맞지 않습니다: ${wrong.join("; ")}. 표와 합계를 다시 셈해 답 전체를 고쳐 쓰세요. 준 말에 뜻이 드러나 있으니 다른 셈을 나란히 적거나 되묻지 마세요.`;
+
+const PER_DAY = "하루";
+const MEAL_DAYS = { 이틀: 2, 사흘: 3, 나흘: 4, 닷새: 5 };
+const won = (value) => `${value.toLocaleString("ko-KR")}원`;
+/**
+ * 출장비를 쓰기 전에 주는 셈. 틀린 뒤에 되돌리는 것만으로는 「편도인가요 왕복인가요」로 되묻고 끝난 턴을 막지 못했고,
+ * 그다음 턴은 처음 말의 값을 보지 않아 「확인 필요」가 끝까지 남았다(2026-12-28 full1·full2 ch-04b 세 번 다 0점).
+ */
+export const tripSumsNote = (request) => {
+  const said = String(request || "");
+  const nights = nightsIn(said);
+  const fare = said.includes(BOTH_WAYS) ? fareAfter(said, ONE_WAY) : 0;
+  const night = nights > 1 ? fareAfter(said, NIGHT) : 0;
+  if (!fare && !night) return "";
+  const lines = [fare && `왕복 = 편도 ${won(fare)} × 2 = ${won(fare * 2)}`, night && `숙박 ${nights}박 = 하룻밤 ${won(night)} × ${nights} = ${won(night * nights)}`];
+  const daily = fareAfter(said, PER_DAY);
+  const days = Object.entries(MEAL_DAYS).find(([word]) => said.includes(word))?.[1] || 0;
+  if (daily && days) lines.push(`하루 ${won(daily)} × ${days}일 = ${won(daily * days)}`);
+  return `사용자가 적은 값의 셈입니다(한 사람 기준): ${lines.filter(Boolean).join("; ")}. 뜻이 드러나 있으니 편도인지 왕복인지, 하룻밤 값인지 전체 값인지 되묻지 말고 이 값으로 쓰고 합계를 냅니다. 사람이 여럿이면 사람 수를 곱합니다.`;
+};

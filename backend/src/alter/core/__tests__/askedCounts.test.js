@@ -1,4 +1,4 @@
-import { askedDeltas, oneWayAsBoth, wrongDeltas } from "../askedCounts.js";
+import { askedDeltas, oneWayAsBoth, wrongDeltas, tripSumsNote } from "../askedCounts.js";
 
 const table = (know, get, use) =>
   ["| 문항 | 영역 | 배점 |", "|---|---|---|", ...[["지식", know], ["이해", get], ["적용", use]].flatMap(([name, n]) => Array.from({ length: n }, (_, i) => `| ${i + 1} | ${name} | 4점 |`))].join("\n");
@@ -25,4 +25,17 @@ test("편도 값을 왕복으로 적은 줄을 찾는다", () => {
   expect(oneWayAsBoth({ request, after: "| 열차 왕복 | 38,600원 | 1회 | 38,600원 |" })).toHaveLength(1);
   expect(oneWayAsBoth({ request, after: "| 열차 왕복 | 38,600원 | 2회 | 77,200원 |" })).toEqual([]);
   expect(oneWayAsBoth({ request: "열차 왕복 38,600원", after: "열차 왕복 38,600원" })).toEqual([]);
+});
+
+describe("tripSumsNote: 쓰기 전에 주는 출장비 셈", () => {
+  const ask = "2월 17일(수)~19일(금) 2박 3일. 열차 편도 38,600원 왕복, 숙박 하룻밤 70,000원, 밥값 하루 25,000원씩 사흘.";
+  test("왕복·숙박·식비를 셈해 적고 되묻지 말라고 한다", () => {
+    const note = tripSumsNote(ask);
+    for (const part of ["77,200원", "140,000원", "75,000원", "되묻지"]) expect(note).toContain(part);
+  });
+  test("편도만이거나 출장비가 아니면 붙지 않는다", () => {
+    expect(tripSumsNote("열차 편도 38,600원")).toBe("");
+    expect(tripSumsNote("1박 2일, 숙박 하룻밤 70,000원")).toBe("");
+    expect(tripSumsNote("회의록 써 줘")).toBe("");
+  });
 });

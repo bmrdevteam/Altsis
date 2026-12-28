@@ -11,6 +11,11 @@
  * turn: { message, input, ctx, skillGate, mode, runnable, reachable?, deps, externalTools, pastedTable,
  *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote, toolNotes, toolData, nextAskNote }
  */
+import { tripSumsNote } from "../../core/askedCounts.js";
+import { docCountLine } from "../../core/charCount.js";
+import { docSlipsNote, peopleSumNote } from "../../routing/rules/peopleSums.js";
+import { perWhomNote } from "../../routing/rules/perWhom.js";
+import { tableSidesNote } from "../../routing/rules/tableSides.js";
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
 import { lessonBundleNote } from "../../routing/rules/lessonSpan.js";
 import { notForNote } from "../../routing/rules/notFor.js";
@@ -122,7 +127,12 @@ export const TURN_NOTES = [
   { id: "relative-dates", when: "요청에 '다음 주 화요일' 같은 날짜 말이 있음", text: (t) => relativeDatesNote(t.message, t.now, t.timeZone) },
   { id: "given-years", when: "요청에 해 없이 적힌 날짜가 올해가 아님", text: (t) => givenYearsNote(t.message, t.now, t.timeZone) },
   { id: "wrong-weekday", when: "요청에 적힌 날짜와 요일이 맞지 않음", text: (t) => wrongWeekdayNote(t.message, t.now, t.timeZone) },
+  { id: "trip-sums", when: "출장비를 편도·하룻밤 값으로 적음", text: (t) => tripSumsNote(t.message) },
   { id: "given-sums", when: "요청에 적힌 금액의 셈이 맞지 않음", text: (t) => givenSumsNote(t.message) },
+  { id: "people-sum", when: "반별 인원과 전체 인원이 맞지 않음", text: (t) => peopleSumNote(t.message) },
+  { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },
+  { id: "table-sides", when: "표의 위·옆에 무엇을 둘지 말함", text: (t) => tableSidesNote({ message: t.message, doc: t.priorDoc?.content }) },
+  { id: "per-whom", when: "앞에서 정한 「한 집에 5권」 같은 기준을 다른 글로 옮김", text: (t) => perWhomNote({ message: t.message, sources: [priorDocFromHistory(t.input?.history, t.message)?.content, saidText(t.input?.history)] }) },
   { id: "choice-rounds", when: "1·2·3지망 배정을 부탁함(#2940)", text: (t) => choiceRoundsNote(t.message) },
   { id: "year-shift", when: "작년 문서를 올해 것으로 고쳐 달라고 함", text: (t) => yearShiftNote(t.message) },
   { id: "turn-gaps", when: "차례로 이어지는 시간표를 부탁함(#2947)", text: (t) => turnGapsNote(t.message) },
@@ -133,7 +143,7 @@ export const TURN_NOTES = [
   { id: "score-scale", when: "수행·지필처럼 만점이 다른 점수를 함께 다룸", text: (t) => scoreScaleNote(t.message) },
   { id: "score-cap", when: "문항의 점수를 몇 점으로 바꾸라고 함", text: (t) => scoreCapNote(t.message) },
   { id: "score-bands", when: "점수를 등급으로 나누는 기준을 셋 넘게 적음", text: (t) => scoreBandsNote(t.message) },
-  { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message, Boolean(t.priorDoc)) },
+  { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message, Boolean(t.priorDoc), docCountLine(t.priorDoc?.content)) },
   { id: "rubric", when: "채점 기준을 쓰거나 고치라고 함(#2981)", text: (t) => rubricNote(t.message) },
   {
     id: "open-table",
