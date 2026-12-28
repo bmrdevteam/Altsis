@@ -105,12 +105,14 @@ export const withBriefClosing = (text, brief, line, later = null) => {
   let last = lines.length - 1;
   while (last > 0 && !lines[last].trim()) last -= 1;
   const tail = lines[last] || "";
-  // 먼저 할 일이 없는 기간(later = 기간 뒤 일 이름): 끝 줄에서 그 일을 말한 문장만 빼고 「없다」는 줄을 붙인다.
+  // 먼저 할 일이 없는 기간(later = 기간 뒤 일 이름): 끝 줄에서 그 일을 말한 문장만 빼고 그 자리에 「없다」는 줄을 넣는다.
   // 같은 줄의 다른 문장(빈 시간 등)은 남긴다(#1943: 「빈 시간은 …입니다. 먼저 12월 26일(토)에 마감되는 「…」를 챙기세요.」).
   if (Array.isArray(later)) {
     const sentences = tail.split(/(?<=[.!?])\s+/);
     const kept = sentences.filter((sentence) => !later.some((name) => sentence.includes(name)));
-    const head = kept.length < sentences.length ? [...lines.slice(0, last), ...(kept.length ? [kept.join(" ")] : [])] : lines.slice(0, last + 1);
+    // 뺀 문장이 없으면 그대로 둔다. 붙이면 모델이 이미 한 「챙길 일이 없다」를 되풀이하거나, 기간 안 학교 일정을 권한 말과 어긋난다(db42·day42).
+    if (kept.length === sentences.length) return answer;
+    const head = [...lines.slice(0, last), ...(kept.length ? [kept.join(" ")] : [])];
     return `${head.join("\n").replace(/\s+$/, "")}\n\n${line}`;
   }
   // 머리·항목이거나 되묻는 줄(?)이면 남기고 뒤에 붙인다. 그 밖의 끝 줄은 모델이 쓴 권하는 줄이라 바꾼다.

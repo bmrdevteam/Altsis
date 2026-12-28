@@ -109,9 +109,13 @@ describe("정리 답 끝 줄은 코드가 지은 먼저 할 한 가지로(daybri
     const none = "12월 24일(목)에는 먼저 챙길 일이 따로 없습니다.";
     const said = `${empty}\n\n빈 시간은 09:05~12:10(185분)입니다. 먼저 12월 26일(토)에 마감되는 「양식 마감」을 챙기세요.`;
     expect(withBriefClosing(said, empty, none, ["양식 마감"])).toBe(`${empty}\n\n빈 시간은 09:05~12:10(185분)입니다.\n\n${none}`);
-    expect(withBriefClosing(`${empty}\n\n빈 시간은 09:05~12:10(185분)입니다.`, empty, none, ["양식 마감"])).toBe(
-      `${empty}\n\n빈 시간은 09:05~12:10(185분)입니다.\n\n${none}`
-    );
+  });
+  // db42 db2-tuesday·day42 work-priorities: 같은 말이 두 번 나오거나, 바로 앞에서 권한 일과 어긋났다.
+  test("뺄 문장이 없으면 「없다」는 줄을 덧붙이지 않는다", () => {
+    const empty = "**이번 주 일정**\n- 12월 28일(월) 시험 감독 배정(학교)";
+    const none = "12월 27일(일)~1월 2일(토)에는 먼저 챙길 일이 따로 없습니다.";
+    for (const tail of ["먼저 이번 주에는 챙길 일이 따로 없습니다.", "먼저 12월 28일(월) 시험 감독 배정을 확인해 두세요.", "빈 시간은 09:05~12:10(185분)입니다."])
+      expect(withBriefClosing(`${empty}\n\n${tail}`, empty, none, ["양식 마감"])).toBe(`${empty}\n\n${tail}`);
   });
   test("day-answer 단계가 정리 턴의 끝 줄을 맞춘다", () => {
     const env = { mode: "chat", turnFacts: { dayBrief: brief, dayClosing: closing } };

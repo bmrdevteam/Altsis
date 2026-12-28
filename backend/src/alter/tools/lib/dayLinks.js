@@ -65,11 +65,15 @@ export const nextSchoolDayLine = (events = [], after) => {
 /** 챙길 마감: 안 낸 사람이 있거나, 아직 비공개·받을 사람 0명인 활동(마감 전에 공개·명단을 챙겨야 함). */
 export const needsCare = (row) => row.missing > 0 || row.draft === true || !row.total;
 
-/** 내가 받는 활동 가운데 오늘·내일 마감이고 챙길 것이 있는 것. */
-export const urgentClosing = (closing = [], today = "") => {
-  const tomorrow = today ? addDays(today, 1) : "";
+/**
+ * 내가 받는 활동 가운데 물은 날(지난 날이면 오늘)이나 그 다음 날이 마감이고 챙길 것이 있는 것.
+ * 늘 실제 오늘을 기준으로 골라서, 이틀 뒤의 우선순위를 물으면 그날 17:00 마감이 빠지고 다음 주 일이 들어갔다(db43 db2-priority).
+ */
+export const urgentClosing = (closing = [], today = "", from = today) => {
+  const day = from > today ? from : today;
+  const next = day ? addDays(day, 1) : "";
   // 안 낸 사람이 있거나, 아직 비공개·받을 사람 0명인 활동(마감 전에 공개·명단을 챙겨야 함).
-  return (closing || []).filter((row) => needsCare(row) && (row.closeDay === today || row.closeDay === tomorrow));
+  return (closing || []).filter((row) => needsCare(row) && (row.closeDay === day || row.closeDay === next));
 };
 
 // 할 일 줄의 마지막 「제목」. 이미 챙길 것에 오른 일인지 볼 때 쓴다.
