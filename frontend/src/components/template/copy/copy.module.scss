@@ -1,0 +1,153 @@
+/* 사본을 고치는 화면: 화면 전체를 덮고, 위쪽 줄에 뒤로 가기와 저장이 늘 보인다. 창(Popup)은 그 위에 뜬다. */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas-color, var(--background-color));
+  color: var(--text-color-1);
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 8px 16px 8px 8px;
+  border-bottom: 1px solid var(--border-default-color);
+  background: var(--background-color);
+
+  strong {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.back {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+
+  svg {
+    fill: var(--accent-1);
+  }
+
+  &:hover {
+    background: var(--component-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+}
+
+.slot {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px 16px 48px;
+  overflow-y: auto;
+
+  @media (max-width: 768px) {
+    padding: 12px 4px 48px;
+  }
+}
+
+.doc {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  max-width: 1040px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 16px;
+
+  @media (max-width: 768px) {
+    padding: 12px 8px;
+  }
+}
+
+.docTitle {
+  flex: none;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* 보드와 양식 세트에 담긴 것. 줄 높이 60, 글자 15·13은 공개 템플릿 목록과 같다 */
+.parts {
+  display: grid;
+  gap: 20px;
+  max-width: 746px;
+  margin: 0 auto;
+  padding: 0 8px;
+
+  h3 {
+    margin: 0 0 8px;
+    color: var(--text-color-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-default-color);
+    border-radius: 12px;
+    background: var(--card-bg, var(--background-color));
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+    box-sizing: border-box;
+    padding: 8px 8px 8px 16px;
+
+    & + li {
+      border-top: 1px solid var(--border-default-color);
+    }
+
+    > span {
+      flex: 1 1 0;
+      min-width: 0;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+    }
+  }
+}

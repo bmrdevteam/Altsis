@@ -344,7 +344,7 @@ export interface EditorActions {
   toggleMode: () => void;
 
   // Sidebar
-  toggleSidebar: () => void;
+  setSidebarOpen: (open: boolean) => void;
   setModalOpen: (open: boolean) => void;
 
   // Feedback / dirty

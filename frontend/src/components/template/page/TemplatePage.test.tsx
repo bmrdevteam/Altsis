@@ -20,6 +20,11 @@ jest.mock("components/markdown/MarkdownWysiwygView", () => ({
   default: ({ content, runApps }: any) => <article data-runs={String(runApps)}>{content}</article>,
 }));
 
+jest.mock("components/template/copy/CopyEditor", () => ({
+  __esModule: true,
+  default: ({ title }: any) => <div role="dialog" aria-label="사본 만들기">사본 {title}</div>,
+}));
+
 const NONE = { edit: false, remove: false };
 const activity = (extra: object = {}) => ({ _id: "a1", kind: "boardActivity", title: "독서 기록", version: 1, academyId: "ac", scope: "global", category: "record", createdByName: "한지우", useCount: 3, can: NONE, ...extra });
 const doc = (extra: object = {}) => ({ _id: "d1", kind: "boardPost", title: "주간 회의록", version: 1, academyId: "ac", scope: "global", can: NONE, ...extra });
@@ -155,13 +160,13 @@ test("메뉴는 서버가 준 권한대로다. 지우면 목록에서 빠지고,
   mockAPI.DTemplate.mockResolvedValue({});
   const view = open({ here: { kinds: ["boardActivity"], apply: jest.fn() } });
   await shows("책 제목");
-  expect(menu("독서 기록")).toEqual(["여러 보드에 적용", "내려받기"]);
+  expect(menu("독서 기록")).toEqual(["여러 보드에 적용", "사본 만들기", "내려받기"]);
   view.unmount();
 
   listed = [activity({ can: { edit: true, remove: true } })];
   open();
   await shows("책 제목");
-  expect(menu("독서 기록")).toEqual(["수정", "내려받기", "삭제"]);
+  expect(menu("독서 기록")).toEqual(["사본 만들기", "수정", "내려받기", "삭제"]);
   fireEvent.click(screen.getByRole("menuitem", { name: "삭제" }));
   expect(confirm).toHaveBeenCalledWith("「독서 기록」을(를) 삭제할까요?");
   expect(mockAPI.DTemplate).not.toHaveBeenCalled();
@@ -200,6 +205,18 @@ test("학교 관리자가 아니면 양식과 양식 세트가 없다", async ()
   open();
   await shows("책 제목");
   expect(within(screen.getByRole("group", { name: "종류" })).getAllByRole("button").map((one) => one.textContent)).toEqual(["활동", "문서", "보드"]);
+});
+
+test("소유자는 모든 종류를 보고, 적용과 공유 대신 사본을 만든다", async () => {
+  mockUser = { _id: "root", auth: "owner" };
+  open();
+  await shows("책 제목");
+  expect(within(screen.getByRole("group", { name: "종류" })).getAllByRole("button").map((one) => one.textContent)).toEqual(["활동", "문서", "보드", "양식", "양식 세트"]);
+  for (const name of ["적용", "공유", "아카데미", "내 템플릿"]) expect(screen.queryByRole("button", { name })).toBeNull();
+  press("문서");
+  await shows("장소");
+  press("사본 만들기");
+  expect(await screen.findByRole("dialog", { name: "사본 만들기" })).toHaveTextContent("사본 주간 회의록 사본");
 });
 
 test("영어 화면에 한국어가 섞이지 않는다", async () => {

@@ -220,6 +220,13 @@ $panel-label-col: minmax(52px, max-content);
     transition: width 0.2s ease;
     border-left: var(--border-default);
 
+    // 휴대폰에서는 본문을 밀지 않고 위에 덮는다
+    @media (max-width: 768px) {
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
+
     .sidebar {
         margin: 12px;
 

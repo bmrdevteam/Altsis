@@ -5,7 +5,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import Svg from "../../assets/svg/Svg";
 import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
-import useAPIv2 from "hooks/useAPIv2";
+import { useEditorSource } from "../editorSource";
 import FormSettingsPopup from "./FormSettingsPopup";
 import TitleEditor from "./TitleEditor";
 
@@ -95,13 +95,13 @@ const SaveStatus = () => {
 
 const Header = () => {
   const navigate = useAppNavigate();
-  const { FormAPI } = useAPIv2();
+  const { FormAPI, source } = useEditorSource();
   const mode = useEditorStore((s) => s.mode);
   const isSaving = useEditorStore((s) => s.isSaving);
   const isDirty = useEditorStore((s) => s.isDirty);
   const sidebarOpen = useEditorStore((s) => s.sidebarOpen);
   const toggleMode = useEditorStore((s) => s.toggleMode);
-  const toggleSidebar = useEditorStore((s) => s.toggleSidebar);
+  const setSidebarOpen = useEditorStore((s) => s.setSidebarOpen);
   const saveForm = useEditorStore((s) => s.saveForm);
   const redo = useEditorStore((s) => s.redo);
   const historyLen = useEditorStore((s) => s.history.length);
@@ -124,9 +124,9 @@ const Header = () => {
         <button
           type="button"
           className={`${style.header_button} ${style.tool}`}
-          onClick={() => navigate(`/admin/forms`)}
-          aria-label={i18n.t("editor:form.toList")}
-          title={i18n.t("editor:form.toList")}
+          onClick={() => (source ? source.onBack() : navigate(`/admin/forms`))}
+          aria-label={i18n.t(source ? "common:template.copy.back" : "editor:form.toList")}
+          title={i18n.t(source ? "common:template.copy.back" : "editor:form.toList")}
         >
           <Svg type={"arrowLeft"} width="20px" height="20px" />
         </button>
@@ -155,28 +155,29 @@ const Header = () => {
             onClick={toggleMode}
             active={mode === "preview"}
           />
-          <HeaderButton
+          {!source && <HeaderButton
             label={i18n.t(isSaving ? "editor:form.savingShort" : "editor:c.save")}
             shortcut={`${MOD}S`}
             icon="save"
             onClick={() => saveForm(FormAPI)}
             disabled={isSaving}
             className={`${style.save} ${isDirty ? style.save_dirty : ""}`}
-          />
-          <HeaderButton
+          />}
+          {!source && <HeaderButton
             label={i18n.t("editor:form.settings")}
             icon="settings"
             onClick={() => setSettingsPopupActive(true)}
-          />
+          />}
           {mode === "edit" && (
             <HeaderButton
               label={i18n.t(sidebarOpen ? "editor:form.sidebarClose" : "editor:form.sidebarOpen")}
               shortcut={`${MOD}\\`}
               icon="menu"
-              onClick={toggleSidebar}
+              onClick={() => setSidebarOpen(!sidebarOpen)}
               active={sidebarOpen}
             />
           )}
+          {source?.saveButton({ onClick: () => saveForm(FormAPI), disabled: isSaving })}
         </div>
       </div>
       {settingsPopupActive && (
