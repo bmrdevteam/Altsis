@@ -1,4 +1,4 @@
-import { openHwp, paperOf } from "./hwpPages";
+import { openHwp, paperOf, plainFonts } from "./hwpPages";
 
 type TMessage = { id: number; bytes?: ArrayBuffer; page?: number };
 let answer: (message: TMessage) => object | null;
@@ -42,4 +42,11 @@ it("열지 못하거나 답이 없으면 일꾼을 끝낸다", async () => {
 it("종이의 크기는 SVG에서 읽고, 없으면 A4로 본다", () => {
   expect(paperOf('<svg viewBox="0 0 200 100">')).toEqual({ width: 200, height: 100 });
   expect(paperOf("<svg>")).toEqual({ width: 794, height: 1123 });
+});
+
+it("숫자가 이모지 꼴로 그려지지 않게 이모지 글꼴은 뺀다", () => {
+  const text = (fonts: string) => `<text font-family="&apos;함초롬바탕&apos;,&apos;Batang&apos;,${fonts}serif">2026</text>`;
+  expect(plainFonts(text("&apos;Segoe UI Emoji&apos;,&apos;Noto Emoji&apos;,&apos;Noto Color Emoji&apos;,"))).toBe(text(""));
+  expect(plainFonts("'D2Coding','Noto Color Emoji',monospace")).toBe("'D2Coding',monospace");
+  expect(plainFonts("'Noto Color Emoji' 글꼴")).toBe("'Noto Color Emoji' 글꼴");
 });
