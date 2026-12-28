@@ -18,6 +18,8 @@ const isSmall = ({ kind, size = 0 }: TFileLike) => kind === "file" && size <= ED
 
 /** 편집기로 여는 형식. 편집기가 없거나 너무 크면 null */
 export const modeOf = (item: TFileLike): TFileMode | null => (isSmall(item) && MODES[item.ext ?? ""]) || null;
+/** 한글 파일. 고치지는 못하지만 모양 그대로 보인다(file/hwpPages.ts). */
+export const isHwp = ({ ext }: Pick<TDriveItem, "ext">): boolean => ext === "hwp" || ext === "hwpx";
 export const isTextOnly = (item: TFileLike): boolean => isSmall(item) && TEXT_ONLY.has(item.ext ?? "");
 /** 화면 가득 여는 파일. 그림·PDF 등은 지금까지의 미리보기로 연다. */
 export const opensHere = (item: TFileLike): boolean => Boolean(modeOf(item)) || isTextOnly(item);

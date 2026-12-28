@@ -4,9 +4,10 @@ import { loadDeckEngine, openDeck, TDeckFile } from "components/deck/deckFile";
 import { sheetsOf, TBook } from "components/sheetBook/book";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem } from "types/drive";
-import { isTextOnly, modeOf, TFileMode } from "../driveKinds";
+import { isHwp, isTextOnly, modeOf, TFileMode } from "../driveKinds";
 import { isWord } from "./asDocument";
 import { readContent, TContent } from "./fileContent";
+import { drawHwp } from "./hwpThumb";
 import { blank, drawPicture, HEIGHT, isPlain, sendThumb, THUMB_PIXELS, WIDTH } from "./imageThumb";
 import { drawHtml, drawMarkdown, drawSite, drawText } from "./pageThumb";
 import { drawPdf } from "./pdfThumb";
@@ -64,6 +65,13 @@ export const drawItem = async (item: TDriveItem): Promise<HTMLCanvasElement | nu
   const mode = modeOf(item);
   if (mode) return drawContent(mode, await readContent(mode, await DriveAPI.RContent(item.id)));
   if (isWord(item)) return drawHtml(await DriveAPI.RHtml(item.id));
+  if (isHwp(item)) {
+    try {
+      return await drawHwp(await DriveAPI.RContent(item.id));
+    } catch (error) {
+      console.warn("HWP_THUMB", error);
+    }
+  }
   if (isTextOnly(item)) return drawText((await DriveAPI.RText(item.id)).text);
   const bytes = await DriveAPI.RContent(item.id);
   return item.ext === "pdf" ? drawPdf(bytes) : drawPicture(new Blob([bytes]));

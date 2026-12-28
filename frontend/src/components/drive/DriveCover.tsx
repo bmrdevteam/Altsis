@@ -11,7 +11,7 @@ type Props = { item: TDriveItem; /** 서버에 둔 그림 */ src?: string };
 const DriveCover = ({ item, src }: Props) => {
   const host = useRef<HTMLSpanElement>(null);
   const made = useSyncExternalStore(thumbMaker.subscribe, () => thumbMaker.read(item));
-  /** 예전에 만든 흐린 그림이다. 고칠 수 있는 사람만 새로 만든다. */
+  /** 예전 방식으로 만든 그림이다. 고칠 수 있는 사람만 새로 만든다. */
   const [small, setSmall] = useState(false);
   const missing = !made && canMakeThumb(item) && (item.thumb ? small && item.can.edit : true);
 
