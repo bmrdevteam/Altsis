@@ -6,9 +6,8 @@
 import fs from "node:fs";
 import { SETS, altFromLog, countToday, estimateAlt, exportOnlyLog, kstDayStartIso, measureRan, parseCommand, spentToday } from "./alterEvalRequest.mjs";
 
-const REQUEST_FILE = ".github/alter-eval-request";
-
 const env = process.env;
+const REQUEST_FILE = env.EVAL_REQUEST_FILE || ".github/alter-eval-request";
 const out = (pairs) => {
   const text = Object.entries(pairs).map(([k, v]) => `${k}=${String(v).replace(/\n/g, " ")}`).join("\n");
   fs.appendFileSync(env.GITHUB_OUTPUT, `${text}\n`);

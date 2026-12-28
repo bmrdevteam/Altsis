@@ -1,0 +1,122 @@
+name: alter-eval-local
+
+# 측정 시험판: 시험 서버를 쓰지 않고, 잴 때만 이 기기에서 백엔드·빈 DB·가상 학교를 켜고 끝나면 버린다.
+# 시험 서버 배포와 서로 기다리지 않고, 합치기 전 브랜치도 잴 수 있다. 운영·시험 서버의 DB에는 붙지 않는다.
+#  - 시작: alter-eval-run 브랜치의 .github/alter-eval-local-request를 바꿔 올린다.
+#    첫 줄 `/alter-eval set=… only=…`, 둘째 줄 `code=<잴 브랜치나 커밋>`(없으면 v20).
+#  - 필요한 비밀값: ALTER_EVAL_AI_KEY(측정에만 쓰는 Anthropic 키). 모델은 변수 ALTER_EVAL_AI_MODEL(기본은 학원과 같은 모델).
+# 로그는 공개다: 숫자와 문제 id만 찍고, 답은 공개 열쇠로 잠가 남긴다(alter-eval.yml과 같다).
+on:
+  push:
+    branches: [alter-eval-run]
+    paths: [".github/alter-eval-local-request"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: alter-eval-local
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    services:
+      mongo:
+        image: mirror.gcr.io/library/mongo:7
+        ports: ["27017:27017"]
+      redis:
+        image: mirror.gcr.io/library/redis:7
+        ports: ["6379:6379"]
+    # 아래 열쇠는 e2e/playwright.config.js와 같은 공개된 시험용 값이다. 이 기기의 빈 DB에만 쓰인다.
+    env:
+      NODE_ENV: development
+      URL: http://localhost:3030
+      SERVER_PORT: "8080"
+      DB_URL: mongodb://127.0.0.1:27017
+      REDIS_URL: redis://127.0.0.1:6379
+      session_key: e2e
+      saltRounds: "4"
+      GOOGLE_CLIENT_ID: e2e
+      s3_region: ap-northeast-2
+      s3_bucket: e2e
+      s3_accessKeyId: e2e
+      s3_secretAccessKey: e2e
+      s3_bucket2: e2e
+      s3_accessKeyId2: e2e
+      s3_secretAccessKey2: e2e
+      ENCKEY_A: "RN03obPgAsUqaeCuz2dkpF37smKvADf/MWhyDhELhtQ="
+      SIGKEY_A: "DgLeAel1//lEAMtabB2FiVII0N+d48VJ7ZFC3n2msvJ8w4TO48mTy0//gF0AX5msnzt+x1L2UJCNB2IyUFnWaw=="
+      ENCKEY_E: "RN03obPgAsUqaeCuz2dkpF37smKvADf/MWhyDhELhtQ="
+      SIGKEY_E: "DgLeAel1//lEAMtabB2FiVII0N+d48VJ7ZFC3n2msvJ8w4TO48mTy0//gF0AX5msnzt+x1L2UJCNB2IyUFnWaw=="
+      ALTER_EVAL_RUNS: "on"
+      ALTER_EVAL_SCHOOL: 시험용 햇살
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 요청 읽기
+        id: req
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVAL_REQUEST_FILE: .github/alter-eval-local-request
+        run: |
+          node .github/scripts/alter-eval-request.mjs
+          code=$(sed -n '2s/^code=//p' .github/alter-eval-local-request)
+          code=${code:-399-feature-altsis-next-project-update-to-v20}
+          [[ "$code" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::잴 브랜치 이름을 읽지 못했어요"; exit 1; }
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: 열쇠 확인
+        env:
+          KEY: ${{ secrets.ALTER_EVAL_AI_KEY }}
+        run: '[ -n "$KEY" ] || { echo "::error::비밀값 ALTER_EVAL_AI_KEY가 없어요"; exit 1; }'
+      - uses: actions/checkout@v4
+        if: steps.req.outputs.ok == 'true'
+        with:
+          ref: ${{ steps.req.outputs.code }}
+          path: code
+      - name: 가상 학교 만들고 서버 켜기
+        if: steps.req.outputs.ok == 'true'
+        working-directory: code/backend
+        env:
+          DAYEVAL_AI_KEY: ${{ secrets.ALTER_EVAL_AI_KEY }}
+          DAYEVAL_AI_PROVIDER: anthropic
+          DAYEVAL_AI_MODEL: ${{ vars.ALTER_EVAL_AI_MODEL || 'claude-haiku-5-5' }}
+          DAYEVAL_PASSWORD: Hatssal1!
+        run: |
+          git log --oneline -1
+          yarn install --frozen-lockfile --non-interactive
+          node scripts/seedDayEvalSchool.js > /dev/null
+          BACKEND_DIR=. node ../../.github/scripts/alterEvalLocalAdmin.mjs
+          unset DAYEVAL_AI_KEY
+          nohup node src/index.js > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -s -o /dev/null http://localhost:8080/api/ && exit 0
+            sleep 2
+          done
+          tail -n 40 "$RUNNER_TEMP/server.log"; exit 1
+      - name: 측정
+        if: steps.req.outputs.ok == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ALTER_EVAL_BASE: http://localhost:8080
+          ALTER_EVAL_ACADEMY: dayeval
+          ALTER_EVAL_USER_ID: dvkim
+          ALTER_EVAL_PASSWORD: Hatssal1!
+          EVAL_SET: ${{ steps.req.outputs.set }}
+          EVAL_ONLY: ${{ steps.req.outputs.only }}
+          EVAL_MODEL: ${{ steps.req.outputs.model }}
+          EVAL_EFFORT: ${{ steps.req.outputs.effort }}
+        run: node .github/scripts/alter-eval-run.mjs
+      - name: 잠근 답 남기기
+        if: ${{ !cancelled() && hashFiles('alter-eval-raw.sealed.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: alter-eval-raw-sealed
+          path: alter-eval-raw.sealed.json
+          retention-days: 3

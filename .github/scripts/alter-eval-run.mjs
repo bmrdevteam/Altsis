@@ -32,7 +32,11 @@ const github = async (path) => {
 const deployRunning = async () =>
   isShipping((await github("workflows/test-backend-pipeline.yml/runs?per_page=10")).workflow_runs || [], async (run) => (await github(`runs/${run.id}/jobs`)).jobs || []);
 
+// 잴 때만 켠 서버(alter-eval-local.yml)에는 배포가 없다.
+const local = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::|$)/.test(base);
+
 const waitForDeploy = async () => {
+  if (local) return;
   for (let i = 0; i < 40 && (await deployRunning()); i += 1) {
     console.log("시험 백엔드 반영 중이라 기다립니다.");
     await sleep(POLL_MS);
