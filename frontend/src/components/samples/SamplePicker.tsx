@@ -32,10 +32,11 @@ type Props = {
 };
 
 /** 웹앱은 홈페이지로 저장되지만 고를 때는 따로 모아 보인다 */
-type TTab = TEditorMode | "app";
-const TABS: readonly TTab[] = [...EDITOR_MODES, "app"];
+type TTab = TSample["mode"] | "app";
 const tabOf = (sample: TSample): TTab => (sample.app ? "app" : sample.mode);
 const ofTab = (tab: TTab) => SAMPLES.filter((sample) => tabOf(sample) === tab);
+/** 견본이 있는 종류만 */
+const TABS = ([...EDITOR_MODES, "app"] as TTab[]).filter((tab) => ofTab(tab).length > 0);
 
 /** 스타일의 작은 그림. 문서·발표·홈페이지는 표지 그림, 웹앱은 화면 모양 */
 const COVERS: Record<string, string> = Object.fromEntries(LOOK_IDS.map((id) => [id, artSvg(LOOKS[id])]));

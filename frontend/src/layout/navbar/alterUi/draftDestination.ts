@@ -6,12 +6,12 @@
  * 저장은 하지 않는다. 그 화면으로 옮긴 뒤 초안을 채워 두고, 저장은 선생님이 누른다.
  */
 import { BOARD_TAB } from "utils/boardTabs";
-import { isSourceMode, TSourceMode } from "components/editorModes/editorModes";
+import { isSourceMode, TDraftMode } from "components/editorModes/editorModes";
 import type { TAlterPageContext } from "contexts/alterContext";
 import { isActivityDraft, isDeckDraft, isDocumentDraft, isSheetDraft, isSiteDraft } from "./types";
 
 /** 발표·시트·홈페이지는 그 모드로 연 새 글에 채운다. */
-export type TDraftDestinationKind = "activity" | "document" | TSourceMode;
+export type TDraftDestinationKind = "activity" | "document" | TDraftMode;
 
 export type TBoardLike = { _id: string; name?: string; isActive?: boolean };
 

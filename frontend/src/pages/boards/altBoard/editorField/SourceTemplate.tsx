@@ -4,7 +4,7 @@ import { namesOf } from "components/drive/attach/attachFiles";
 import { useTranslation } from "react-i18next";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
-import type { TSourceMode } from "components/editorModes/editorModes";
+import { takesDraft, TSourceMode } from "components/editorModes/editorModes";
 import SourceEditor, { TSourceHandle } from "components/editorModes/SourceEditor";
 import SourceFile from "components/editorModes/SourceFile";
 import { SOURCES, TSourceContent } from "components/editorModes/sources";
@@ -81,7 +81,7 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
         alert(t(source.unreadable));
         return;
       }
-      // 엑셀·파워포인트는 받은 그대로 두고, HTML은 짝을 맞춘 파일로 만든다
+      // 엑셀·파워포인트·한글은 받은 그대로 두고, HTML은 짝을 맞춘 파일로 만든다
       await keep(source.keepsFile ? file : await source.toFile(content, file.name.replace(/\.[^.]+$/, "")));
     });
   };
@@ -126,7 +126,7 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
             <>
               {field.label || t(`mode.${mode}`)}
               <span className={style.spacer} />
-              <SourceAlterButton />
+              {takesDraft(mode) && <SourceAlterButton />}
               <Button type="ghost" onClick={finish} disabled={busy} className={style.done}>
                 {t("sheet.done")}
               </Button>

@@ -1,7 +1,7 @@
 import { RefObject, useEffect, useMemo, useRef } from "react";
 import draftPictures from "components/deck/draftPictures";
 import { pictureFile, readPicture } from "components/deck/picture";
-import type { TSourceMode } from "components/editorModes/editorModes";
+import { takesDraft, TSourceMode } from "components/editorModes/editorModes";
 import type { TSourceHandle } from "components/editorModes/SourceEditor";
 import siteAlter from "components/sitePage/siteAlter";
 import { useAlterOptional } from "contexts/alterContext";
@@ -24,7 +24,8 @@ const ALTER = "[data-alter-skip]";
 const useFieldAlter = ({ mode, editor, label, box }: Params) => {
   const register = useAlterOptional()?.registerOpenSource;
   const { RPicture } = usePictureAPI();
-  const source = useMemo((): Omit<TOpenSource, "label"> => {
+  const source = useMemo((): Omit<TOpenSource, "label"> | null => {
+    if (!takesDraft(mode)) return null;
     if (mode === "slides")
       return {
         skill: "deck-draft",
@@ -48,7 +49,7 @@ const useFieldAlter = ({ mode, editor, label, box }: Params) => {
 
   const handle = useRef<TOpenSourceHandle | null>(null);
   useEffect(() => {
-    if (!register) return undefined;
+    if (!register || !source) return undefined;
     const held = register({ ...source, label });
     handle.current = held;
     if (!box) held.focus(true);
@@ -56,7 +57,7 @@ const useFieldAlter = ({ mode, editor, label, box }: Params) => {
   }, [register, source, label, box]);
 
   useEffect(() => {
-    if (!box) return undefined;
+    if (!box || !source) return undefined;
     const follow = ({ target }: Event) => {
       // 화면 밖(body)에 띄운 Alter의 메뉴와 확인 창도 Alter다
       if (!(target instanceof Element) || target.closest(ALTER) || !box.current?.closest("body > *")?.contains(target)) return;
@@ -68,7 +69,7 @@ const useFieldAlter = ({ mode, editor, label, box }: Params) => {
       document.removeEventListener("pointerdown", follow, true);
       document.removeEventListener("focusin", follow);
     };
-  }, [box]);
+  }, [box, source]);
 };
 
 export default useFieldAlter;
