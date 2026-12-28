@@ -1,18 +1,15 @@
 import multer from "multer";
-import multerS3 from "multer-s3";
 import { FIELD_INVALID } from "../messages/index.js";
-import { fileBucket, fileS3 } from "./fileBucket.js";
 import {
   MAX_FILE_BYTES,
   MAX_ZIP_BYTES,
-  contentTypeForPath,
   isAllowedFilePath,
   normalizeSitePath,
-  toS3Key,
 } from "../services/sitePath.js";
 
 /**
- * Upload a single site asset. Expects:
+ * Receive a single site asset into memory (at most MAX_FILE_BYTES). The key is the public path,
+ * so nothing is stored until services/siteWrites.js has checked the limits. Expects:
  * - req.params.academyId
  * - multipart field `path` (relative path under site/)
  * - multipart field `file`
@@ -22,22 +19,13 @@ export const siteMulter = multer({
     files: 1,
     fileSize: MAX_FILE_BYTES,
   },
-  storage: multerS3({
-    s3: fileS3,
-    bucket: fileBucket,
-    acl: "private",
-    contentType: multerS3.AUTO_CONTENT_TYPE,
-    key: function (req, file, cb) {
-      cb(null, req.tmp.key);
-    },
-  }),
+  storage: multer.memoryStorage(),
   fileFilter: async (req, file, cb) => {
     try {
       file.originalname = Buffer.from(file.originalname, "latin1").toString(
         "utf8"
       );
 
-      const academyId = req.params.academyId;
       // Prefer query (reliable with multipart); body.path if field precedes file
       const rawPath = req.query?.path || req.body?.path || file.originalname;
       const relativePath = normalizeSitePath(rawPath);
@@ -47,11 +35,7 @@ export const siteMulter = multer({
         return cb(err);
       }
 
-      req.tmp = {
-        key: toS3Key(academyId, relativePath),
-        relativePath,
-        contentType: contentTypeForPath(relativePath),
-      };
+      req.tmp = { relativePath };
       return cb(null, true);
     } catch (e) {
       const err = new Error(FIELD_INVALID("file"));

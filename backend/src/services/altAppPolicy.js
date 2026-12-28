@@ -18,8 +18,9 @@ export const LIMITS = {
   filters: 8,
   recordsPerApp: 5000,
   fileBytes: 8 * 1024 * 1024,
+  /** 한 앱에 두는 파일 수와 크기 합계. 로그인한 사람과 공개 링크 방문자의 몫을 따로 센다(services/altAppAssets.js). */
   assetsPerApp: 200,
-  appBytes: 80 * 1024 * 1024,
+  appBytes: 500 * 1024 * 1024,
   zipBytes: 20 * 1024 * 1024,
   zipFiles: 20,
   /** zip 안 파일 압축 해제 합계 상한 (zip bomb 방지) */

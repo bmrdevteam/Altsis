@@ -4,6 +4,7 @@ export default {
   postIdsRange: { code: "POST_IDS_RANGE", ko: () => "1~50개의 게시글 ID를 입력하세요." },
   siteFileCountLimit: { code: "SITE_FILE_COUNT_LIMIT", ko: () => "파일 개수 한도를 초과합니다." },
   siteStorageLimit: { code: "SITE_STORAGE_LIMIT", ko: () => "용량 한도를 초과합니다." },
+  siteFileExists: { code: "SITE_FILE_EXISTS", ko: () => "같은 이름의 파일이 이미 있습니다." },
   loginRateLimited: { code: "LOGIN_RATE_LIMITED", ko: () => "로그인 시도 횟수를 초과했습니다. 15분 후 다시 시도해주세요." },
   requestRateLimited: { code: "REQUEST_RATE_LIMITED", ko: () => "요청 횟수를 초과했습니다. 15분 후 다시 시도해주세요." },
   tooManyRequests: { code: "TOO_MANY_REQUESTS", ko: () => "요청이 너무 많습니다. 잠시 후 다시 시도해주세요." },
