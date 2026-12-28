@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 교사 업무 전체 다시 (2026-12-28T02:15:59Z)
+/alter-eval set=teacher only=tx-bus-seats,tx-pacing,tx-parent-message,tc-doc-keep-values,tc-lesson-levels,tw-accident,tc-test-rubric,tw-support-plan
+# 교사 업무 답 흠 고침 a (2026-12-28T03:21:36Z)
