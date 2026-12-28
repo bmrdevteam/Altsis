@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { checkPackageDir } from "./packageManager.mjs";
 
 const problems = [];
-for (const dir of ["backend", "frontend"]) {
+for (const dir of ["backend", "frontend", "e2e"]) {
   const files = execFileSync("git", ["ls-files", dir], { encoding: "utf8" })
     .split("\n")
     .filter((file) => file && !file.slice(dir.length + 1).includes("/"))
@@ -19,7 +19,7 @@ for (const dir of ["backend", "frontend"]) {
 }
 if (problems.length) {
   console.error(problems.join("\n"));
-  console.error("백엔드·프론트엔드는 Yarn classic(yarn.lock) 하나로만 설치합니다: yarn install --frozen-lockfile");
+  console.error("백엔드·프론트엔드·화면 시험은 Yarn classic(yarn.lock) 하나로만 설치합니다: yarn install --frozen-lockfile");
   process.exit(1);
 }
 console.log("패키지 관리자 검사 통과: 폴더마다 잠금 파일 하나, packageManager와 형식이 같음.");

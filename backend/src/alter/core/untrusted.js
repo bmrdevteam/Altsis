@@ -71,3 +71,11 @@ export const withTurnData = (content, data) => {
   if (Array.isArray(content)) return [{ type: "text", text: head }, ...content];
   return `${head}\n${String(content ?? "")}`;
 };
+
+/** withTurnData가 앞에 붙인 자료를 떼고 사용자가 쓴 말만 돌려준다. 붙은 자료가 없으면 그대로다. */
+export const withoutTurnData = (text) => {
+  const value = String(text ?? "");
+  if (!value.startsWith(TURN_DATA_HEAD)) return value;
+  const at = value.lastIndexOf(`\n${TURN_DATA_TAIL}\n`);
+  return at < 0 ? value : value.slice(at + TURN_DATA_TAIL.length + 2);
+};

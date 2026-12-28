@@ -1,5 +1,6 @@
 import { wrapToolResult } from "../../core/safety.js";
 import { SCRIPTED_AGENT_API_KEY, scriptedAgentGenerate } from "../scripted.js";
+import { withTurnData } from "../../core/untrusted.js";
 import { STUDENT_GUIDELINE } from "../../core/studentMode.js";
 import {
   scriptedCapabilityTurn,
@@ -91,6 +92,16 @@ describe("scripted demo: 도구 명령", () => {
     expect(turn.text).toBe(
       ["```alter", '{"type":"tool","name":"get_my_students","arguments":{"scope":"all"}}', "```"].join("\n")
     );
+  });
+
+  test("화면 자료가 앞에 붙은 턴에서도 명령을 알아본다", async () => {
+    const turn = await scriptedAgentGenerate({
+      apiKey: SCRIPTED_AGENT_API_KEY,
+      systemInstruction: AGENT_PROMPT,
+      messages: [{ role: "user", content: withTurnData('도구 get_my_students {"scope":"homeroom"}', "## 현재 화면\n- 유형: 캘린더") }],
+      tools: TOOLS,
+    });
+    expect(turn.toolCalls).toEqual([expect.objectContaining({ name: "get_my_students", arguments: { scope: "homeroom" } })]);
   });
 
   test("돌아온 결과를 그대로 보여 주고 다시 부르지 않는다", () => {

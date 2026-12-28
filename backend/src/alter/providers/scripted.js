@@ -8,6 +8,7 @@
  * production the key is rejected before any network call.
  */
 
+import { withoutTurnData } from "../core/untrusted.js";
 import {
   scriptedCapabilityTurn,
   scriptedDirectMessageTurn,
@@ -190,10 +191,11 @@ const sawToolResult = (messages) =>
     return String(row?.content || "").includes("<tool_result");
   });
 
+/** 이번 사용자의 말. 화면 자료가 앞에 붙은 턴에서도 문장 첫머리로 명령을 알아보게 자료는 뗀다. */
 const latestUserText = (messages) => {
   const rows = messages || [];
   for (let i = rows.length - 1; i >= 0; i -= 1) {
-    const content = String(rows[i]?.content || "");
+    const content = withoutTurnData(rows[i]?.content || "");
     if (rows[i]?.role !== "user" || content.includes("<tool_result") || inTurnRow(rows[i])) continue;
     return content;
   }
