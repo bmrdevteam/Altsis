@@ -8,6 +8,7 @@ import {
   ClipboardEvent,
 } from "react";
 import Svg from "assets/svg/Svg";
+import { isComposingKey } from "utils/imeEnter";
 import { canAutoFocusInput } from "utils/touchInput";
 import { mergeComposeText, onComposeRequest } from "./composeRequest";
 import style from "./chatUi.module.scss";
@@ -36,30 +37,14 @@ type Props = {
   focusNonce?: number;
   /** 마운트될 때 메시지 입력칸에 포커스한다(손가락으로 쓰는 기기에서는 키보드가 가려서 하지 않는다) */
   autoFocus?: boolean;
-  onRefine?: () => void;
-  refineDisabled?: boolean;
-  refineActive?: boolean;
-  refineTitle?: string;
+  /**
+   * 빈 칸에 흐리게 보일 추천 글. →나 Tab으로 넣고, 넣은 글은 직접 쓴 글처럼 고치거나 보낸다.
+   * 손가락으로 쓰는 기기에는 넣을 키가 없어 보이지 않는다.
+   */
+  suggestion?: string;
   /** 이 이름으로 온 「입력칸에 채워 줘」 부탁(requestCompose)을 받아 글을 채우고 커서를 끝에 둔다 */
   composeChannel?: string;
 };
-
-const RefineSparkle = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-    <path
-      fill="currentColor"
-      d="M11.5 9.5 9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"
-    />
-    <path
-      fill="currentColor"
-      d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9z"
-    />
-    <path
-      fill="currentColor"
-      d="M19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"
-    />
-  </svg>
-);
 
 const TEXTAREA_MAX_HEIGHT_PX = 240;
 
@@ -82,15 +67,14 @@ const ChatInputBar = ({
   bare,
   focusNonce,
   autoFocus,
-  onRefine,
-  refineDisabled,
-  refineActive,
-  refineTitle = i18n.t("common:msgr.refine"),
+  suggestion,
   composeChannel,
 }: Props) => {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const latest = useRef({ value, onChange });
   latest.current = { value, onChange };
+  const tip = suggestion && canAutoFocusInput() ? suggestion : "";
+  const ghost = tip || placeholder;
 
   // 비어 있으면 안내 글(placeholder)이 들어갈 높이로 잡는다. scrollHeight는 안내 글을 세지 않아,
   // 좁은 패널에서 안내 글 둘째 줄이 잘렸다. 패널 너비가 바뀌면 줄 수도 바뀌므로 너비도 지켜본다.
@@ -109,7 +93,7 @@ const ChatInputBar = ({
 
   useEffect(() => {
     adjustHeight();
-  }, [value, showTextarea, placeholder]);
+  }, [value, showTextarea, ghost]);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -133,20 +117,22 @@ const ChatInputBar = ({
     adjustHeight();
   }, [focusNonce]);
 
+  /** 글을 채우고 커서를 끝에 둔다. */
+  const fill = (next: string) => {
+    latest.current.onChange(next);
+    // 값이 그려진 다음 틀에 커서를 끝으로 옮긴다.
+    window.requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(next.length, next.length);
+      adjustHeight();
+    });
+  };
+
   useEffect(() => {
     if (!composeChannel) return undefined;
-    return onComposeRequest(composeChannel, (text) => {
-      const next = mergeComposeText(latest.current.value, text);
-      latest.current.onChange(next);
-      // 값이 그려진 다음 틀에 커서를 끝으로 옮긴다.
-      window.requestAnimationFrame(() => {
-        const el = inputRef.current;
-        if (!el) return;
-        el.focus();
-        el.setSelectionRange(next.length, next.length);
-        adjustHeight();
-      });
-    });
+    return onComposeRequest(composeChannel, (text) => fill(mergeComposeText(latest.current.value, text)));
   }, [composeChannel]);
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -154,7 +140,20 @@ const ChatInputBar = ({
     adjustHeight();
   };
 
+  /** 추천 글을 넣는 키인가. 글이 있거나 한글을 조합하는 중이거나 다른 키와 함께 누르면 평소 하던 일을 한다. */
+  const takesTip = (e: KeyboardEvent<HTMLTextAreaElement>) =>
+    !!tip &&
+    !e.currentTarget.value &&
+    (e.key === "ArrowRight" || e.key === "Tab") &&
+    !(e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) &&
+    !isComposingKey(e.nativeEvent);
+
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (takesTip(e)) {
+      e.preventDefault();
+      fill(tip);
+      return;
+    }
     if (onKeyDown) {
       onKeyDown(e);
       return;
@@ -175,7 +174,7 @@ const ChatInputBar = ({
           value={value}
           disabled={disabled}
           autoFocus={autoFocus && canAutoFocusInput()}
-          placeholder={placeholder}
+          placeholder={ghost}
           aria-label={inputLabel}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
@@ -186,20 +185,6 @@ const ChatInputBar = ({
       ) : (
         <span className={style.inputHint}>{centerHint}</span>
       )}
-      {onRefine ? (
-        <button
-          type="button"
-          className={`${style.sendButton} ${style.refineButton} ${
-            refineActive && !refineDisabled ? style.refineActive : ""
-          }`}
-          disabled={refineDisabled || disabled}
-          onClick={onRefine}
-          aria-label={refineTitle}
-          title={refineTitle}
-        >
-          <RefineSparkle />
-        </button>
-      ) : null}
       <button
         type="button"
         className={`${style.sendButton} ${

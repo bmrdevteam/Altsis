@@ -47,6 +47,8 @@ export type ChatMessage = {
   customSkill?: TAlterCustomSkillLabel | null;
   /** 학교 관리자가 정한 학교 맥락을 실은 답(#878). 말풍선에 짧은 표시를 단다. 턴 결과 상태(outcome)로 「아직 저장 전」 줄을 그린다. */
   schoolContext?: boolean; outcome?: TTurnOutcome | null;
+  /** 답과 함께 온 추천 글. 이 답이 마지막 말이면 빈 입력 칸에 흐리게 보인다(nextAsk.ts). */
+  nextAsk?: string;
   createdAt?: string;
   /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
   attachments?: TAlterAttachment[];
@@ -75,6 +77,7 @@ export type StoredAlterRow = {
   confirmation?: ChatMessage["confirmation"];
   customSkill?: unknown;
   schoolContext?: boolean; outcome?: TTurnOutcome | null;
+  nextAsk?: string;
   scheduleProposal?: unknown;
   ask?: unknown;
   aiTask?: unknown;
@@ -125,6 +128,7 @@ export const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     aiTask: m.role === "assistant" ? aiTaskOf(m.aiTask) : null,
     customSkill: customSkillLabel(m.customSkill),
     schoolContext: m.schoolContext === true, outcome: m.outcome || null,
+    nextAsk: m.nextAsk,
     ...scheduleProposalState(m.scheduleProposal),
     createdAt: m.createdAt,
     // 다시 열어도 "생각 과정 n단계"가 남게 저장본을 되살린다.
