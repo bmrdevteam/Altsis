@@ -2,6 +2,8 @@
  * 문서가 스스로 정한 것을 찾아 답 끝에 알린다. 답을 문서에 맞추는 일(docAnswerCheck.js)과 따로 묻는다.
  * 코드가 후보를 뽑고 검토 모델이 고른다. 고른 것도 코드가 다시 거른다.
  */
+import { hasHole } from "../core/draftChecks.js";
+import { WITH_DAY } from "../core/koDates.js";
 
 const SYSTEM = `너는 학교 문서에서 사용자에게 꼭 알려야 할 것을 고르는 검사기다. 받은 말에 없는데 문서가 정한 것을 본다. 받은 말은 [요청]과 [앞에서 한 말]이다. [앞에서 한 말]이나 [앞 문서]에 있던 것은 말만 바뀌었어도 세지 않는다. [문서]가 다른 사람에게 나가거나 기록으로 남는 글(안내문·가정통신문·회의록·공문·신청서·보고서)이면, [요청]에 없는데 문서가 이미 정해진 일처럼 적은 규칙·결정·약속을 찾는다: 누구를 뽑거나 빼는 기준, 기한, 돈을 받거나 돌려주는 조건, 벌칙, 누가 무엇을 하기로 했다는 말. 틀리면 받는 사람이 손해를 보거나 학교가 지켜야 하는 것만 센다. 어떤 문서든 [요청]에 없는데 사용자가 준 것처럼 적은 사실도 센다: 사람 이름, 대상 학년, 인원과 조를 짜는 방식, 준비하거나 사는 개수, 받는 사람이 챙길 준비물, 누가 맡을 일, 회의에서 정하지 않은 결정과 다음 할 일, 날짜, 돈의 쓰임, 실제로 있었던 일로 적은 장면과 평가·소감·제언. 이런 사실은 틀리면 준비나 결과가 달라지는 것만 센다. 「제안」·「초안」·「예」라고 밝힌 것, 준 값으로 셈한 값, 비워 둔 칸, 발행일, 보내는 학교·발신 명의, 인사말·일반 안전 안내·교과 지식·수업 활동과 그 시간, 답이 이미 알린 것은 세지 않는다. 있으면 「[알릴 것] 」 뒤에 그 문장을 문서에서 글자 그대로 옮긴다(결과를 가장 크게 바꾸는 것부터 셋까지, 문장이 길면 그 사실이 든 부분만, 사이는 |). [후보]가 있으면 코드가 찾은 「받은 말에 없는 낱말이 많은 줄」이다. 하나씩 보고, 받는 사람이나 맡은 사람이 그대로 따라야 할 일·기한·역할·값이거나 있었던 일로 적은 것이면 그 번호를 [알릴 것] 줄에 적는다(번호 사이는 |). 인사말, 문의 안내, 표 머리, 비워 둔 칸(「추후 안내」·「정보 없음」)뿐인 줄은 고르지 않는다.
 고를 것이 하나도 없으면 OK 두 글자만 쓴다. 설명은 쓰지 않는다.`;
@@ -52,14 +54,10 @@ const candidatesIn = (content, earlier) => {
     .slice(0, CANDIDATES);
 };
 /** 받은 날짜를 풀어 적은 줄인가: 날짜가 들었고 해 말고는 수가 모두 이미 나왔다(「4/12 알」 → 「2026년 4월 12일(일)에 알을 보았어요」, 2026-12-29 ch-16d). */
-const DATED = ["월 ", "일("];
 const saidDate = (one, known) => {
   const values = [...valuesIn(one)].filter((value) => value.length < 4 || value.includes("."));
-  return DATED.every((mark) => one.includes(mark)) && values.length > 0 && values.every((value) => known.has(value));
+  return WITH_DAY.some(({ re }) => one.search(re) >= 0) && values.length > 0 && values.every((value) => known.has(value));
 };
-/** 비워 둔 자리를 밝힌 줄(「추후 안내」·「기입 필요」). 정한 것이 아니라 비운 것이다. */
-const BLANK = ["추후", "기입"];
-const leftBlank = (one) => BLANK.some((word) => one.includes(word));
 /** 문서에 글자 그대로 있고, 사용자의 말·조회한 자료·앞 문서·답에는 없는 것만 남긴다. */
 const toTell = ({ line, content, known, earlier, candidates = [] }) => {
   const doc = squash(content);
@@ -68,7 +66,7 @@ const toTell = ({ line, content, known, earlier, candidates = [] }) => {
   return line
     .split("|")
     .map((one) => (candidates[(one.trim().length < 4 ? Number.parseInt(one, 10) : 0) - 1] || one).trim().replace(/^[「"\-\s]+|[」"\s]+$/g, "").replace(/\*/g, ""))
-    .filter((one) => squash(one).length >= TELL_MIN && one.length <= TELL_CHARS && doc.includes(squash(one)) && !seen.includes(squash(one)) && !leftBlank(one) && !saidDate(one, values) && !saidDeadline(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier))
+    .filter((one) => squash(one).length >= TELL_MIN && one.length <= TELL_CHARS && doc.includes(squash(one)) && !seen.includes(squash(one)) && !hasHole(one) && !saidDate(one, values) && !saidDeadline(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier))
     .slice(0, TELL_MAX);
 };
 

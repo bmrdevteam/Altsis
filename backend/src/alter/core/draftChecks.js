@@ -12,6 +12,8 @@
 const FACT_RE =
   /\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*\/\s*\d{1,2}|\d{1,2}:\d{2}|(?:오전|오후)\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?|0\d{1,2}-\d{3,4}-\d{4}|\d[\d,]*\s*원|\d+\s*명/g;
 const HOLE_RE = /추후\s*(?:안내|공지|기재)|\(기입 필요\)|\bTBD\b|\bTBA\b|\[\s*[^\]\n]{0,12}(?:입력|작성|기재|이름|날짜|연락처)\s*\]|X{2,}|ㅇㅇ/i;
+/** 내용 대신 남긴 자리가 있는 줄인가. */
+export const hasHole = (line) => HOLE_RE.test(String(line || ""));
 // 1 pm, 1:00 PM, 1 p.m.
 const EN_TIME = /\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\b\.?/i;
 const HEADING_RE = /^\s{0,3}#{1,6}\s+\S/;
@@ -112,7 +114,7 @@ export const unsourcedFacts = (text, sources = []) => {
 export const holeLines = (text) =>
   String(text || "")
     .split(/\n+/)
-    .filter((line) => HOLE_RE.test(line))
+    .filter(hasHole)
     .map((line) => line.trim().slice(0, 120))
     .slice(0, 5);
 
