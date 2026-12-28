@@ -96,4 +96,7 @@ describe("withoutDocMark", () => {
     expect(withoutDocMark("고쳤습니다.\n\n[작성한 문서「수업안」는 전체 4,591자입니다.]", true)).toEqual({ text: "고쳤습니다.", doc: null });
     expect(withoutDocMark("머리 줄이 없는 답입니다.", false)).toBeNull();
   });
+  test("도구 호출을 글로 쓴 답은 카드로 옮긴다", () => {
+    expect(withoutDocMark(`기한을 넣었습니다.\n\n문서 작성\ntitle: 시설 사용 협조 요청\ncontent:\n${body}`, false)).toEqual({ text: "기한을 넣었습니다.", doc: { title: "시설 사용 협조 요청", content: body } });
+  });
 });

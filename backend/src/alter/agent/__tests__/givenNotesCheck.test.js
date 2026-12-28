@@ -29,6 +29,13 @@ describe("적어 준 메모로 쓴 글을 메모와 대조하기", () => {
     expect(await matchGivenNotes({ text: long, message: "가온이 글을 늘려 줘", history, generate })).toBe(text);
     expect(generate.mock.calls[0][0].messages[0].content).toMatch(/화분에 물 줌[\s\S]*\[나중에 한 말\] 가온이 글을 늘려 줘/);
   });
+  it("값만 고친 턴에는 앞 답에 있던 문장을 걷지 않는다", async () => {
+    const first = "아침마다 먼저 와서 화분에 물을 줌. 맡은 일을 끝까지 해내는 책임감이 돋보임. 지각 없이 성실하게 생활함. 교실을 스스로 돌보며 친구들에게 좋은 본보기가 됨. 지각은 2번 있었음.";
+    const history = [{ role: "user", content: message }, { role: "assistant", content: first }];
+    const next = first.replace("2번", "1번").concat(" 학급 회의를 이끎.");
+    const cut = "아침마다 먼저 와서 화분에 물을 줌. 지각 없이 꾸준하고 성실하게 생활함. 교실을 스스로 돌보며 친구들에게 좋은 본보기가 됨. 지각은 1번 있었음.";
+    expect(await matchGivenNotes({ text: next, message: "지각은 1번이었어", history, generate: reply(cut) })).toBe(first.replace("2번", "1번").replace("지각 없이 성실하게", "지각 없이 꾸준하고 성실하게"));
+  });
   it("앞 답을 고쳐 쓴 답이 아니면 부르지 않는다", async () => {
     const history = [{ role: "user", content: message }, { role: "assistant", content: text }];
     const generate = jest.fn();
