@@ -235,10 +235,10 @@ export const driveWorld = () => {
     return body.items?.map((item) => item.name);
   };
   /** 편집기에서 저장한다. base를 주지 않으면 지금 버전 위에 저장한다. */
-  world.save = async (user, id, text, { base, lost } = {}) => {
+  world.save = async (user, id, text, { base, lost, over } = {}) => {
     const as = world.as(user);
     const from = base ?? (await as("GET", `/items/${id}`)).body.item?.version;
-    return as("PUT", `/items/${id}/content?base=${from}${lost ? `&lost=${lost}` : ""}`, text);
+    return as("PUT", `/items/${id}/content?base=${from}${lost ? `&lost=${lost}` : ""}${over ? "&over=1" : ""}`, text);
   };
   world.oid = oid;
   return world;

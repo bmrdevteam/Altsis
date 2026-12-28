@@ -272,6 +272,7 @@ export const create = async (req, res) => {
         return res.status(400).send({ message: FIELD_REQUIRED(field) });
       }
     }
+    if (!req.body.content && !req.body.docSource) return res.status(400).send({ message: FIELD_REQUIRED("content") });
 
     const board = await findLiveBoard(req.user.academyId, req.body.board);
     if (!board) {
@@ -643,7 +644,8 @@ export const update = async (req, res) => {
     const wasDraft = !!post.isDraft;
 
     if (req.body.title) post.title = req.body.title;
-    if (req.body.content) post.content = req.body.content;
+    // 원본이 파일인 글은 뽑은 글이 비었을 수 있다. 옛 글을 남기면 화면에서 지운 글이 검색과 Alter에 계속 나온다.
+    if (req.body.content || (req.body.docSource && req.body.content === "")) post.content = req.body.content;
     if ("category" in req.body) post.category = req.body.category;
     if (req.body.attachments) post.attachments = req.body.attachments;
     const sourceError = applySource(req.user.academyId, post, req.body, source);

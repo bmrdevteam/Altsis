@@ -44,13 +44,13 @@ const tidyHistory = async (academyId, itemId, replaced) => {
 };
 
 /** 새 버전을 지금 버전으로 바꾼다. */
-const replaceContent = async (ctx, { item, space }, { size, record }, put) => {
+const replaceContent = async (ctx, { item, space }, { size, record, apart = false }, put) => {
   const versions = DriveVersion(ctx.academyId);
   const [last, current] = await Promise.all([
     versions.findOne({ itemId: item._id }).sort({ number: -1 }).select("number").lean(),
     versions.findById(item.versionId).lean(),
   ]);
-  const joined = record.how === "edit" && continues(current, ctx.user);
+  const joined = !apart && record.how === "edit" && continues(current, ctx.user);
   const lost = [...new Set([...(joined ? current.lost ?? [] : []), ...(record.lost ?? [])])];
   try {
     const next = await storeFile(
@@ -101,10 +101,11 @@ const lostParts = (value) => {
 
 /**
  * 편집기에서 저장한다.
- * @param {{ size: number, body: Readable, base: string, lost?: string }} input
- *   base는 화면이 연 버전. 그사이 바뀌었으면 409이고, 화면은 고친 내용을 그대로 들고 있다
+ * @param {{ size: number, body: Readable, base: string, lost?: string, over?: boolean }} input
+ *   base는 화면이 연 버전. 그사이 바뀌었으면 409이고, 화면은 고친 내용을 그대로 들고 있다.
+ *   over는 그 409를 보고 덮기로 한 저장. 같은 사람이 다른 창에서 저장한 것이어도 앞 버전을 합쳐 없애지 않는다
  */
-export const saveContent = async (ctx, id, { size, body, base, lost }) => {
+export const saveContent = async (ctx, id, { size, body, base, lost, over }) => {
   const opened = await openEditable(ctx, id);
   const { item } = opened;
   if (!EDITABLE.has(item.ext)) throw new DriveError(409, "DRIVE_NOT_EDITABLE");
@@ -112,7 +113,7 @@ export const saveContent = async (ctx, id, { size, body, base, lost }) => {
   if (idText(item.versionId) !== base) throw changedMeanwhile();
   assertAcceptable(item.name, size);
   if (size > DRIVE_LIMITS.editBytes) throw new DriveError(409, "DRIVE_EDIT_TOO_BIG");
-  return replaceContent(ctx, opened, { size, record: { how: "edit", lost: lostParts(lost) } }, (key) => putDriveFile({ key, ext: item.ext, body }));
+  return replaceContent(ctx, opened, { size, record: { how: "edit", lost: lostParts(lost) }, apart: over }, (key) => putDriveFile({ key, ext: item.ext, body }));
 };
 
 /** 파일의 버전 하나. 지금 버전이 아니면 고칠 수 있는 사람만 연다. */
