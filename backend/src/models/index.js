@@ -49,6 +49,7 @@ import { NotificationSetting } from "../models/NotificationSetting.js";
 import { PushSubscription } from "../models/PushSubscription.js";
 import { Post } from "../models/Post.js";
 import { PostRead } from "../models/PostRead.js";
+import { QuizAttempt } from "../models/QuizAttempt.js";
 import { Reminder } from "../models/Reminder.js";
 import { Registration } from "../models/Registration.js";
 
@@ -108,6 +109,7 @@ export {
   PushSubscription,
   Post,
   PostRead,
+  QuizAttempt,
   Reminder,
   Registration,
 

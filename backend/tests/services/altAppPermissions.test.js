@@ -70,6 +70,7 @@ jest.mock("../../src/models/index.js", () => ({
   AltFormFavorite: mockModel("AltFormFavorite"),
   AltSheet: mockModel("AltSheet"),
   AltSheetRow: mockModel("AltSheetRow"),
+  QuizAttempt: mockModel("QuizAttempt"),
   Board: mockModel("Board"),
   CalendarEvent: mockModel("CalendarEvent"),
 }));

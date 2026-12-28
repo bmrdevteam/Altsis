@@ -296,7 +296,7 @@ const quizSetting = (key, extra) => ({
   apply: (ctx, t, value) =>
     saveActivity(ctx, t, (form) => {
       if (!form.settings) form.settings = {};
-      form.settings.quizSettings = { ...QUIZ_DEFAULTS, ...(form.settings.quizSettings || {}), [key]: value };
+      form.settings.quizSettings = { ...QUIZ_DEFAULTS, ...(form.settings.quizSettings?.toObject?.() ?? form.settings.quizSettings ?? {}), [key]: value };
     }),
   refresh: "boards",
   ...extra,
@@ -314,6 +314,15 @@ const revealValue = {
     return { error: "바로, 마감 뒤, 공개 안 함 중 하나로 알려 주세요." };
   },
   show: (value) => REVEAL_LABELS[value] || "알 수 없음",
+};
+
+const SCORE_REVEAL_LABELS = { ...REVEAL_LABELS, afterGrading: "채점이 끝나면 공개" };
+/** 점수에는 「채점 뒤」가 하나 더 있다(주관식을 직접 채점하는 퀴즈). */
+const scoreRevealValue = {
+  valueHint: "바로, 채점 뒤, 마감 뒤, 공개 안 함 중 하나",
+  choices: Object.keys(SCORE_REVEAL_LABELS),
+  parse: (text) => (["afterGrading", "채점"].some((word) => String(text).trim().startsWith(word)) ? { value: "afterGrading" } : revealValue.parse(text)),
+  show: (value) => SCORE_REVEAL_LABELS[value] || "알 수 없음",
 };
 
 const seasonPermissionSetting = (type, role) => ({
@@ -690,7 +699,7 @@ export const SETTINGS = [
     id: "activity.scoreReveal",
     label: "퀴즈 점수 공개",
     aliases: ["점수공개", "점수보기", "점수보여", "점수를보여", "점수", "퀴즈"],
-    ...revealValue,
+    ...scoreRevealValue,
   }),
   quizSetting("showWrongMarks", {
     id: "activity.showWrongMarks",

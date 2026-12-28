@@ -79,8 +79,8 @@ const activityLine = ({ form, board, rows }) => {
   if (quizFields.length) {
     // 화면 채점(gradeQuizRow)과 같은 규칙. 저장 기본값인 permission이 빠진 문항은 응답자 문항으로 본다.
     const gradeForm = { fields: (form.fields || []).map((field) => ({ permission: "respondent", ...plain(field) })) };
-    const graded = sorted.map((row) => gradeQuizRow(gradeForm, dataOf(row)));
-    const total = graded[0]?.total || 0;
+    const graded = sorted.map((row) => gradeQuizRow(gradeForm, dataOf(row), { now: row._submittedAt || undefined }));
+    const total = Math.max(0, ...graded.map((one) => one.total)); // 조건으로 숨은 문항이 있으면 응답마다 총점이 다르다
     if (total) {
       const scores = graded.map((one) => one.score);
       parts.push(
