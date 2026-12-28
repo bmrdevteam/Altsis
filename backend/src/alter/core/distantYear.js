@@ -23,3 +23,26 @@ export const yearSaidFor = (texts, month, day) => {
     .filter((m) => Number(m[2]) === month && Number(m[3]) === day).map((m) => Number(m[1])));
   return years.size === 1 ? [...years][0] : 0;
 };
+
+const DAYS = "일월화수목금토";
+/** 해를 모르니 요일을 붙이지 말라는 표시(plannedYear.js UNKNOWN과 같은 뜻). */
+const UNKNOWN = 1;
+/** 글에 적힌 해(「2027년」·「2027학년도」·「2027. 3.」). */
+const yearsIn = (text) =>
+  new Set([...String(text || "").matchAll(/(?<![\d,])(20\d{2})\s?(\p{L}|[.-]\s?\d)/gu)].filter(([, , next]) => next === YEAR || next === "학" || !/\p{L}/u.test(next)).map(([, year]) => Number(year)));
+
+/**
+ * 문서에 해 없이 적힌 달·날의 해: 문서 안에 해와 함께 적은 곳이 있으면 그 해, 없으면 사용자가 적은 해.
+ * 지난해 일정(「2026년 3월 2일(월)」)을 2027년 표로 옮기는 일에서는 사용자가 적은 해가 답이 아니다. 모델이 맞게 적은 「3월 2일(화)」를
+ * 「(월)」로 바꿔 옆 칸의 「화요일」과 어긋났다(2026-12-28 chain1 ch-12d). 적힌 요일이 글에 나온 다른 해와 맞으면 그 해이고,
+ * 요일이 없는데 이미 지난 날이고 글이 다음 해를 말하면 모르는 것이다.
+ */
+export const yearInDoc = ({ text, said, month, day, weekday = "" }, today) => {
+  const own = yearSaidFor([text], month, day);
+  const year = own || yearSaidFor([text, said], month, day);
+  if (!year) return 0;
+  const dayIn = (one) => DAYS[new Date(Date.UTC(one, month - 1, day)).getUTCDay()];
+  const others = [...new Set([...yearsIn(text), ...yearsIn(said)])].filter((one) => one > year && one - year <= NEAR_YEARS);
+  if (weekday) return dayIn(year) === weekday ? year : others.find((one) => dayIn(one) === weekday) || year;
+  return !own && others.length && Date.UTC(year, month - 1, day) < today ? UNKNOWN : year;
+};

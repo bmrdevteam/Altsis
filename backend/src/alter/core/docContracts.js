@@ -370,7 +370,7 @@ export const pinSchoolName = (text, schoolName = "") => {
 export const requestLanguage = (text) => {
   const value = String(text || "");
   // 말로 정한 언어가 먼저다: "영어로 써 줘"는 한국어 요청이지만 결과물은 영어다.
-  if (/영어로|영문으로|in english|english version/i.test(value)) return "en";
+  if (/(?:영어|영문)(?:으)?로(?!\s+(?:말하기|대화|발표|소통|(?:(?!있는|없는|맞는)\p{L})+(?:는|던)(?!\p{L})))|in english|english version/iu.test(value)) return "en";
   if (/한국어로|한글로|국문으로|in korean|korean version/i.test(value)) return "ko";
   return sentenceLanguage(value) === "en" ? "en" : "ko";
 };

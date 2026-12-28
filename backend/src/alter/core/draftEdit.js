@@ -6,6 +6,7 @@
  */
 
 import { leftoverLine, leftoverValues } from "./editTruth.js";
+import { withoutTailTags } from "./historyTags.js";
 import { quotedNames } from "./quotedName.js";
 import { contractFor, stageLabel, stageTimes } from "./docContracts.js";
 
@@ -89,7 +90,7 @@ export const hasWebDocMark = (text) => String(text || "").match(MARK_RE)?.[1] ==
  */
 const docsIn = (text) => {
   const marks = [...String(text || "").matchAll(new RegExp(MARK_RE.source, "g"))];
-  return marks.map((m, i) => ({ web: Boolean(m[1]), title: m[2].trim(), content: text.slice(m.index + m[0].length, marks[i + 1]?.index).trim() }));
+  return marks.map((m, i) => ({ web: Boolean(m[1]), title: m[2].trim(), content: withoutTailTags(text.slice(m.index + m[0].length, marks[i + 1]?.index).trim()) }));
 };
 /** 한 턴에 만든 문서 여럿(core/draftBundle.js) 가운데 이번 말이 제목 낱말로 가리킨 것. 가리키지 않았으면 맨 앞(마지막에 만든 것). */
 const namedDoc = (docs, message) => {
@@ -150,6 +151,15 @@ export const isDocEdit = (message, prior, title = "", content = "") => {
     stageTimes(prior.content).some((s) => flat.includes(squash(stageLabel(s.key)))) ||
     headings(prior.content).some((h) => h.key.length >= 3 && flat.includes(h.key.slice(0, 4)));
   return named || DOC_PART_RE.test(text);
+};
+
+/** 고쳐 달라는 말이 문서에 있는 낱말로 고칠 곳을 가리키는가(「지식 3문항을 빼고 적용 2문항을 늘려 줘」). 되돌림처럼 틀려도 한 번 더 묻는 데서 그치는 곳에만 쓴다. */
+const POINTS = 2;
+export const pointsIntoDoc = (message, prior) => {
+  if (!prior || NEW_DOC_RE.test(String(message || ""))) return false;
+  if (isDocEdit(message, prior)) return true;
+  const own = wordsOf(prior.content);
+  return REVISE_RE.test(String(message || "")) && [...wordsOf(message)].filter((word) => own.has(word)).length >= POINTS;
 };
 
 // 제목에서 번호·시간·문장부호를 떼어 같은 부분인지 견준다("## 전개 3: 토의 (15분)" = "### 전개 3 토의 (10분)").
