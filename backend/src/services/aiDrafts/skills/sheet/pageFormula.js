@@ -65,12 +65,28 @@ const CELL = /(?<![\p{L}\p{N}_$!'.])[A-Z]{1,3}(\d+)(?::[A-Z]{1,3}(\d+))?(?![\p{L
 /** 수만 셈하는 함수. 글을 세는 COUNTIF 따위는 빈 줄에서도 뜻이 달라 두지 않는다. */
 const ON_NUMBERS = new Set(["SUM", "PRODUCT", "MAX", "MIN", "ROUND", "ROUNDUP", "ROUNDDOWN", "INT", "ABS"]);
 
-/** 그 줄의 수만 셈하는 수식이 보는 칸들. 다른 줄을 보거나 글을 다루면 빈 배열 */
-const ownNumbers = (formula, row) => {
-  if (row === undefined || /["&$!<>]/.test(formula)) return [];
-  if ([...formula.matchAll(/([\p{L}_][\p{L}\p{N}_.]*)\s*\(/gu)].some(([, name]) => !ON_NUMBERS.has(name.toUpperCase()))) return [];
+/** 그 줄의 수만 셈하는 수식이 보는 칸들. 다른 줄을 보거나 글을 다루면 빈 배열. branches면 IF로 가르는 셈도 본다 */
+const ownNumbers = (formula, row, branches = false) => {
+  if (row === undefined || (branches ? /["&$!]/ : /["&$!<>]/).test(formula)) return [];
+  if ([...formula.matchAll(/([\p{L}_][\p{L}\p{N}_.]*)\s*\(/gu)].some(([, name]) => !ON_NUMBERS.has(name.toUpperCase()) && !(branches && name.toUpperCase() === "IF"))) return [];
   const cells = [...formula.matchAll(CELL)];
   return cells.every(([, top, bottom]) => Number(top) === row + 1 && Number(bottom ?? top) === row + 1) ? [...new Set(cells.map(([cell]) => cell))] : [];
+};
+
+const SUMS_UP = /[A-Z]\d+\s*[-+]\s*[A-Z]/;
+/** 비어 있을 때 ""를 내는 수식 */
+const MAY_BE_BLANK = /^=IF\(.*,"",/is;
+const ADDED = /([-+]\s*)([A-Z]{1,3}\d+)(?![\p{L}\p{N}_(:])/gu;
+
+/**
+ * 한 줄에서 비워 둔 수식 칸("")을 더하거나 빼면 #VALUE!가 된다. 늦은 날 수를 적지 않은 학생의 감점이 비어,
+ * 제때 낸 학생만 합계가 나오지 않았다(2026-12-28 ch-22d, 세 번 다). 더하고 빼는 그 칸만 0으로 센다(SUM은 글을 건너뛴다).
+ */
+export const blanksAsZero = (cells, { row, left }) => {
+  const blank = new Set(cells.flatMap((value, c) => (typeof value === "string" && MAY_BE_BLANK.test(value) ? [`${columnName(left + c)}${row + 1}`] : [])));
+  if (!blank.size) return cells;
+  const fix = (text) => text.replace(ADDED, (all, sign, cell) => (blank.has(cell) ? `${sign}SUM(${cell})` : all));
+  return cells.map((value) => (typeof value === "string" && value.startsWith("=") ? value.split(/("(?:[^"]|"")*")/).map((part, at) => (at % 2 ? part : fix(part))).join("") : value));
 };
 
 /**
@@ -89,6 +105,9 @@ export const calmFormula = (formula, upTo = [], row) => {
     // 셈하는 칸 가운데 비워 둔 수식 칸("")이 있으면 #VALUE!가 된다
     return `=IF(COUNT(${cells.join(",")})=0,"",${/[-+*/]/.test(body) ? `IFERROR(${body},"")` : body})`;
   }
+  // 「사흘 넘게 늦으면 0점, 아니면 요소합-감점」처럼 가르면서 빼고 더하는 셈은 빈 줄에서 #VALUE!나 0이 된다
+  const branched = /^=IF\(/i.test(formula) && SUMS_UP.test(formula) ? ownNumbers(formula, row, true) : [];
+  if (branched.length) return `=IF(COUNT(${branched.join(",")})=0,"",IFERROR(${formula.slice(1)},""))`;
   const calm = quietOnBlank(formula);
   const divides = formula.replace(/"(?:[^"]|"")*"/g, "").includes("/");
   return calm === formula && divides && !/IFERROR/i.test(formula) ? `=IFERROR(${formula.slice(1)},"")` : calm;

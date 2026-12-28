@@ -175,6 +175,9 @@ export const pointsIntoDoc = (message, prior) => {
   return REVISE_RE.test(String(message || "")) && [...wordsOf(message)].filter((word) => own.has(word)).length >= POINTS;
 };
 
+/** 앞 문서를 고치라는 말일 수 있는가. 새로 넣을 것은 문서에 없는 낱말이라 pointsIntoDoc이 놓친다(「성취기준 번호랑 예상 정답률도 넣어 줘」, ch-21c). */
+export const mayEditDoc = (message, prior) => Boolean(prior) && !NEW_DOC_RE.test(String(message || "")) && REVISE_RE.test(String(message || ""));
+
 // 제목에서 번호·시간·문장부호를 떼어 같은 부분인지 견준다("## 전개 3: 토의 (15분)" = "### 전개 3 토의 (10분)").
 const headingKey = (line) =>
   squash(

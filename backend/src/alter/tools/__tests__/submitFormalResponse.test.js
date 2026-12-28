@@ -1,6 +1,6 @@
 import { cardDetails } from "../../core/confirmation.js";
 import submitFormResponse from "../defs/submitFormResponse.tool.js";
-import { saidDatesNote } from "../lib/saidDates.js";
+import { heldDraftDay, saidDatesNote } from "../lib/saidDates.js";
 import { expectCardSaid } from "./helpers/cardSaid.js";
 import { PEOPLE, proposalForm } from "../../eval/live/worlds/proposalForm.js";
 
@@ -224,4 +224,11 @@ describe("사용자가 말한 날짜(tools/lib/saidDates.js)", () => {
     expect((await submitFormResponse.propose(mine, body("일시: 2027. 7. 14.(수)"))).card).toBeDefined();
     expect((await submitFormResponse.propose(mine, body("일시: (추후 안내)"))).card).toBeDefined();
   });
+});
+
+test("앞에서 정한 기안일은 다시 말하지 않아도 이어진다", () => {
+  const heard = "품의서 써 줘. 기안일은 2027-05-10(월). 납품은 2027-05-14까지.\n- **기안일:** 2027. 5. 10.(월)";
+  expect(heldDraftDay("세단기는 빼 줘", heard)).toBe("5-10");
+  expect(heldDraftDay("기안일은 2027-05-12로 바꿔 줘", heard)).toBe("");
+  expect(heldDraftDay("세단기는 빼 줘", "비커 10개 구입 기안 올려 줘")).toBe("");
 });

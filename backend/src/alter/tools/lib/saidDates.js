@@ -28,9 +28,27 @@ export const missingSaidDates = (message, written) => {
   });
 };
 
+const DRAFTED = "기안일";
+/**
+ * 앞에서 정한 기안일. 고쳐 달라는 말에는 다시 적지 않으니, 본문에서 빠진 채 답은 「그대로 두었다」고 했다(2026-12-28 forms 16차 tf-cancel-fix).
+ * 이번 말에 기안일을 새로 적었으면 "".
+ */
+export const heldDraftDay = (message, heard) => {
+  const dated = (text) => String(text || "").split("\n").filter((line) => line.includes(DRAFTED)).map((line) => line.slice(line.indexOf(DRAFTED))).filter((line) => daysIn(line).size);
+  if (dated(message).length) return "";
+  const [key] = daysIn(dated(heard).pop() || "");
+  return key || "";
+};
+
 /** 돌려보낼 결과. 없거나 이번 턴에 이미 한 번 물었으면 null. */
 export const saidDatesFirst = (ctx, written) => {
   const missing = ctx.turnFacts && !ctx.turnFacts.saidDatesAsked && !ctx.turnFacts.formalCard ? missingSaidDates(ctx.userMessage ?? ctx.message, written) : [];
+  const held = ctx.turnFacts && !ctx.turnFacts.saidDatesAsked ? heldDraftDay(ctx.userMessage ?? ctx.message, ctx.heard) : "";
+  if (!missing.length && held && !daysIn(written).has(held)) {
+    ctx.turnFacts.saidDatesAsked = true;
+    const kept = `앞에서 정한 기안일이 고친 기안의 본문에서 빠졌습니다: ${label([held])}. 묻지 말고 지금 같은 도구를 다시 부르세요: 앞 기안에 있던 줄 그대로 본문에 다시 넣습니다. 사용자가 이번 말에 기안일을 빼라고 했으면 같은 값으로 부릅니다.`;
+    return { summary: kept, error: kept, redo: true };
+  }
   if (!missing.length) return null;
   ctx.turnFacts.saidDatesAsked = true;
   const note = `사용자가 이번 말에 적은 날짜가 기안에 없습니다: ${label(missing)}. 사용자에게 묻지 말고 지금 같은 도구를 다시 부르세요: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣고, 올려 달라는 기한처럼 적을 날짜가 아니면 같은 값으로 부릅니다. 날짜를 듣지 못했다고 하지 마세요.`;

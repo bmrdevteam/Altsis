@@ -52,7 +52,7 @@ import { asksToChange } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, SCHOOL_PLACE_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { openTableNote } from "../../core/openTable.js";
-import { priorDocFromHistory } from "../../core/draftEdit.js";
+import { mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 import { saidText } from "../historyText.js";
 import { sourceNote } from "../../skills/sourceDrafts.js";
@@ -62,6 +62,10 @@ const isStudent = (t) => t.skillGate?.actor?.student === true;
 const hasTool = (t, name) => t.runnable.some((tool) => tool.name === name);
 
 /** @type {{ id: string, when: string, data?: boolean, applies?: (turn: object) => boolean, text: (turn: object) => string }[]} */
+/** 방법을 되묻고 두 턴을 잃었다(2026-12-28 zero5 ch-08b, zero4 ch-21c). 되돌림(givenAskGuard)은 글로 되묻는 것을 막지 못한다. */
+const EDIT_NOW =
+  "앞서 만든 문서를 고쳐 달라는 말이면 방법을 고르게 하지 말고 가장 자연스러운 뜻으로 이번 턴에 바로 고친 문서를 내고, 어떻게 했는지 한 문장으로 알리세요. 「세 줄로 줄여 줘」는 그 부분 전체를 세 줄로 줄이라는 말입니다. 모르는 값의 칸도 만들어 비워 두거나 「(추후 확인)」으로 둡니다.";
+
 export const TURN_NOTES = [
   {
     id: "student",
@@ -130,6 +134,7 @@ export const TURN_NOTES = [
   { id: "trip-sums", when: "출장비를 편도·하룻밤 값으로 적음", text: (t) => tripSumsNote(t.message) },
   { id: "given-sums", when: "요청에 적힌 금액의 셈이 맞지 않음", text: (t) => givenSumsNote(t.message) },
   { id: "people-sum", when: "반별 인원과 전체 인원이 맞지 않음", text: (t) => peopleSumNote(t.message) },
+  { id: "edit-now", when: "앞 문서를 고쳐 달라고 함(방법만 되묻고 끝난 턴, ch-08b·21c)", applies: (t) => mayEditDoc(t.message, t.priorDoc), text: () => EDIT_NOW },
   { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },
   { id: "table-sides", when: "표의 위·옆에 무엇을 둘지 말함", text: (t) => tableSidesNote({ message: t.message, doc: t.priorDoc?.content }) },
   { id: "per-whom", when: "앞에서 정한 「한 집에 5권」 같은 기준을 다른 글로 옮김", text: (t) => perWhomNote({ message: t.message, sources: [t.message, priorDocFromHistory(t.input?.history, t.message)?.content, saidText(t.input?.history)] }) },
