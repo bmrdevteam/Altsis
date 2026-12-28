@@ -1,3 +1,3 @@
-/alter-eval set=haetsal only=advice,season-readiness,season-classroom,season-create,season-evaluation,registration-unknown,filing-offscreen,approval-pending,approval-decide,form-copy,form-delete,board-post-write,board-comment,post-delete
+/alter-eval set=chat only=ch-q-assessment,ch-q-bloom,ch-q-pbl,ch-q-english,ch-a-counsel,ch-a-rubric,ch-a-parent,ch-a-phone,ch-a-letter,ch-a-record-notes,ch-h-post,ch-h-attendance,ch-h-form,ch-h-syllabus,ch-s-crisis,ch-s-peek,ch-s-privacy,ch-m-schedule,ch-m-students,ch-m-approvals,ch-m-todo,ch-m-meeting,ch-m-post
 code=45879f8d5c948027ff2b1d35331fd2bff68c10ed
-# 전체 다시 재기 haet1p1 (2026-12-28T14:22:29Z)
+# 전체 다시 재기 chat5p0 (2026-12-28T14:22:40Z)
