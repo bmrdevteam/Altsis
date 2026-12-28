@@ -17,3 +17,25 @@ export const asksTableOnly = (message) => {
 /** 도구를 싣지 않은 턴에 「리마인더는 만들 수 없습니다」라고 부탁하지 않은 일을 못 한다고 했다(2026-12-29 측정 6번 중 4번). */
 export const TABLE_ONLY =
   "사용자가 부탁한 것은 표가 든 문서 하나입니다. 문서로 만들고, 알림·리마인더·캘린더 등록은 부탁하지 않은 일이라 할 수 있다거나 없다고 말하지 않습니다. 앞에서 바뀐 날짜는 바뀐 값만 쓰고 옛 날짜는 적지 않습니다.";
+
+const ALARM = "리마인더|알림".split("|");
+const FOLLOWS = "리마인더|직접 등록".split("|");
+const DENIES = "없|못|않".split("|");
+/**
+ * 안내를 받고도 네 번 중 두 번은 「리마인더는 제가 만들 수 없어 등록하지 못했습니다」라고 했다. 부탁하지 않은 일이고 사실도 아니다.
+ * 표만 부탁한 턴의 답에서 그 문장만 뺀다. 남는 글이 없으면 그대로 둔다.
+ */
+export const withoutAlarmTalk = (text, message) => {
+  const raw = String(text || "");
+  const parts = (line) => line.split(/(?<=\.)\s+/);
+  const denies = (one) => has(one, ALARM) && has(one, DENIES);
+  if (!asksTableOnly(message) || !raw.split("\n").flatMap(parts).some(denies)) return raw;
+  const kept = raw
+    .split("\n")
+    // 표와 목록 줄은 두고, 이어지는 「위 날짜를 보고 직접 등록해 주세요」도 함께 뺀다.
+    .map((line) => (/^\s*(?:[|\-*]|\d)/.test(line) ? line : parts(line).filter((one) => !denies(one) && !has(one, FOLLOWS)).join(" ")))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return kept || raw;
+};
