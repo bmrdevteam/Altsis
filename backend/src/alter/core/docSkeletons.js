@@ -100,12 +100,22 @@ const READERS = Object.freeze([
     // 2026-12-27 측정 tw-easy-notice: 세 번 다 문장만 짧아지고 서류·행사 이름은 풀이 없이 남았다.
     note: "읽는 사람이 한국어가 서툽니다. 문장은 짧게, 한 문장에 한 가지만 씁니다. 서류·행사·장소처럼 학교에서 쓰는 이름은 바꾸지 말고 바로 뒤 괄호에 그것이 무엇인지 쉬운 말로 풉니다. 다른 언어로도 쓰면 그 판의 문장·인사·빈칸 표시는 모두 그 언어로 쓰고, 한국어는 보호자가 서류를 찾을 때 볼 이름만 괄호에 남깁니다. 쉬운 한국어 판과 다른 언어 판은 한 문서에 차례로 담습니다. 「13일까지」는 13일도 되는 말이니 영어로는 before가 아니라 by로 씁니다.",
   },
-  { word: "보호자께", note: TO_PARENT },
-  { word: "부모님께", note: TO_PARENT },
-  { word: "어머니께", note: TO_PARENT },
-  { word: "아버지께", note: TO_PARENT },
+  { word: "보호자께", sent: true, note: TO_PARENT },
+  { word: "부모님께", sent: true, note: TO_PARENT },
+  { word: "어머니께", sent: true, note: TO_PARENT },
+  { word: "아버지께", sent: true, note: TO_PARENT },
 ]);
+const TO_SEND = "보낼";
+const SENDING = "보내는";
+const TO_GIVE = "드릴";
+const TO_WRITE = "쓸";
+/**
+ * 그 사람에게 보내는 글인가. 메모의 「14:20 어머니께 전화」에도 걸려, 부탁한 「앞으로 어떻게 할지」를 「메모에 없는 지도 계획은 넣지 않는다」며
+ * 일곱 번 모두 비우거나 뺐다(#3271 뒤 teacher 23차~fix3331 tw-accident, 그전에는 아홉 번 가운데 여덟 번 채웠다).
+ */
+const isSentTo = (said, word) =>
+  said.split(word).slice(1).some((rest) => rest.startsWith(TO_SEND) || rest.startsWith(SENDING) || rest.startsWith(TO_GIVE) || rest.startsWith(TO_WRITE));
 export const readerNoteOf = (text) => {
   const said = String(text || "").replace(/\s+/g, "");
-  return [...new Set(READERS.filter((one) => said.includes(one.word)).map((one) => one.note))].join("\n");
+  return [...new Set(READERS.filter((one) => (one.sent ? isSentTo(said, one.word) : said.includes(one.word))).map((one) => one.note))].join("\n");
 };

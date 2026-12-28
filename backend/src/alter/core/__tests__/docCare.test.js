@@ -41,6 +41,7 @@ describe("문서 손질", () => {
     expect(blankSections("## 4. 향후 조치\n\n(추후 기재)\n\n---\n작성자: 나린 교사")).toEqual(["4. 향후 조치"]);
     expect(blankSections("## 3. 이후\n- 한 일: 얼음찜질\n- 재발 방지 계획: (추후 안내)")).toEqual(["재발 방지 계획"]);
     expect(blankSections("## 4. 향후 조치\n- 회복 경과: (추후 안내)\n- 활동 제한 여부: (추후 안내)")).toEqual(["4. 향후 조치"]);
+    expect(blankSections("## 5. 향후 조치\n\n- (추후 안내: 세부 조치 계획 기재 필요)")).toEqual(["5. 향후 조치"]);
     expect(blankSections("| 재발 방지 대책 | (추후 안내) |")).toEqual(["재발 방지 대책"]);
     expect(blankSections("## 4. 향후 조치\n- (제안) 준비 운동을 늘림\n- 면담 날짜: (추후 안내)")).toEqual([]);
   });

@@ -21,8 +21,9 @@ export const rubricNote = (message) => {
 };
 
 const TO_SEND = "께보낼";
+const EVERY_PARENT = "학부모";
 /** 「가온이 어머니께 보낼 글」의 보내는 이가 학교장으로 나갔다(2026-12-28 teacher 23차 tx-parent-message). */
 export const personalLetterNote = (message) =>
-  String(message || "").replace(/\s+/g, "").includes(TO_SEND)
+  String(message || "").replace(/\s+/g, "").includes(TO_SEND) && !String(message).includes(EVERY_PARENT)
     ? "사용자가 한 사람에게 직접 보내는 글입니다. 받는 이는 사용자가 부른 대로 부르고, 보내는 이는 사용자입니다. 사용자가 말하지 않았으면 학교장 이름으로 끝맺지 말고, 「담임 교사와 상담하세요」처럼 보내는 이를 남처럼 말하지 마세요."
     : "";
