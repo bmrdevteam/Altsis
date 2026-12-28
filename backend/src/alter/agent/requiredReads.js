@@ -49,7 +49,8 @@ const RULES = [
   {
     // 채점해 달라는 말. 채점할 평가 활동이 있는지, 학생 답이 있는지는 채점 도구만 안다.
     // 도구가 없다고 답하면서 할 수 있는 다음 일(평가 활동으로 바꾸기)을 함께 준다.
-    test: (text) => asksToGrade(unquoted(text)) && !/(예약|어디|화면)/.test(text) && !TODO_ADD_RE.test(text),
+    // 앞에서 붙여 준 답을 「기준을 바꿀게. 다시 채점해 줘」라고 한 것도 학교 활동의 채점이 아니다(2026-12-29 chain ch-23a: 다시 채점하지 않고 되물음).
+    test: (text, { given }) => asksToGrade(unquoted(text)) && (!given || BOARD_ANSWERS_RE.test(unquoted(text))) && !/(예약|어디|화면)/.test(text) && !TODO_ADD_RE.test(text),
     tool: "grade_responses",
     school: true,
     why: "채점 요청이라 채점할 평가 활동과 학생 답이 있는지 봐야 합니다",

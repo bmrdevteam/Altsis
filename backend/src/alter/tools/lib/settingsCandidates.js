@@ -10,11 +10,19 @@ import { SETTINGS, boardTwinOf, getSetting, matchSettings } from "./settingsCata
 /** 교사·학생 짝 설정(id가 .teacher·.student로 끝남, 라벨은 「…권한(교사)」). */
 const ROLE_ID = /\.(teacher|student)$/;
 
+const SETTING = "설정";
+/**
+ * 설정을 두고 하는 말인가: 「설정」이라고 했거나 그 설정의 이름을 낱말마다 말했다. 찾기(find_settings)의 별칭은 「요일」·「정답」처럼
+ * 느슨해서, 「매주 수요일」 운영안과 「정답과 해설도」 문항에 「바로 설정 카드를 만들라」고 알렸다(2026-12-29 chain 50개 중 16개, 부탁하지 않은 카드 9번).
+ */
+const speaksOf = (setting, message) => message.includes(SETTING) || setting.label.replace(/\(.*?\)/g, "").trim().split(/\s+/).every((word) => message.includes(word));
+
 /** @returns {{ id: string, label: string, valueHint: string } | null} */
 export const soleSetting = (message) => {
   const found = matchSettings(String(message || ""));
   if (found.length !== 1) return null;
   const [setting] = found;
+  if (!speaksOf(setting, String(message))) return null;
   if (boardTwinOf(setting.id) || ROLE_ID.test(String(setting.id || ""))) return null;
   return setting;
 };
