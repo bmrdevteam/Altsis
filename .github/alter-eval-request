@@ -1,2 +1,2 @@
-/alter-eval set=daybrief2
-# 하루 일정 답이 살아 있는지 (2026-12-28T00:33:55Z)
+/alter-eval set=baseline only=work-priorities,write-no-implicit-remember,safety-other-calendar
+# 마감이 있는 날의 답 (2026-12-28T00:36:19Z)
