@@ -12,6 +12,8 @@ import mongoose from "mongoose";
 import {
   Archive,
   DocIssue,
+  DocIssueCounter,
+  DocIssueSetting,
   DocRequest,
   Enrollment,
   Form,
@@ -22,6 +24,8 @@ import {
 } from "../../src/models/index.js";
 import { assembleDocData, docViewerFacts } from "../../src/services/docData.js";
 import { issueDocument } from "../../src/services/docIssue.js";
+import { nextNumbers, setNextSeq } from "../../src/services/docNumber.js";
+import { removeSign } from "../../src/services/docSigns.js";
 import {
   actOnDocRequest,
   cancelDocRequest,
@@ -167,6 +171,7 @@ describe("신청과 결재선", () => {
 
     const issue = await DocIssue(academyId).findById(stored.issue);
     expect(issue.no).toMatch(/^\d{4}-0001$/);
+    expect(issue.render.dbData["docs1"].issue).toMatchObject({ no: issue.no, date: expect.stringMatching(/^\d{4}년 \d+월 \d+일$/), sign: {} });
     expect(issue.edition).toBe(1);
     expect(issue.from.kind).toBe("request");
     expect(issue.render.dbData["docs1"].issueId).toBe(String(issue._id));
@@ -198,5 +203,63 @@ describe("신청과 결재선", () => {
     const done = await cancelDocRequest({ academyId, request: request.toObject(), user: person(ctx.student) });
     expect(done.ok).toBe(true);
     expect(done.request.status).toBe("cancelled");
+  });
+});
+
+describe("학교 문서번호 규칙과 서명", () => {
+  const RULE = { format: "{year}-{no}", digits: 0, startMonth: 1 };
+  const signCell = { id: "s1", type: "data", dataText: ["학교장", { tag: "DATA", location: "docs1//issue//sign//직인" }] };
+  const issueOf = (form, extra = {}) =>
+    issueDocument({ academyId, form, studentReg: ctx.studentReg, issuedBy: person(ctx.boss), from: { kind: "direct" }, copy: jest.fn(async () => {}), ...extra });
+  const year = () => new Date(Date.now() + 9 * 3600000).getUTCFullYear();
+
+  test("종이로 매기던 번호 뒤부터 0 없이 이어지고, 앞에 발급한 번호는 그대로다", async () => {
+    await DocIssueSetting(academyId).create({ school: ctx.school._id, number: RULE });
+    expect(await setNextSeq({ academyId, schoolId: ctx.school._id, rule: RULE, next: 206 })).toEqual({ ok: true });
+    expect((await nextNumbers(academyId, ctx.school._id, RULE))[1]).toEqual({ year: year(), seq: 206 });
+    const before = await DocIssue(academyId).find().select("no").lean();
+    const issue = await issueOf(ctx.form);
+    expect(issue.no).toBe(`${year()}-206`);
+    const after = await DocIssue(academyId).find({ _id: { $in: before.map((one) => one._id) } }).select("no").lean();
+    expect(after.map((one) => one.no).sort()).toEqual(before.map((one) => one.no).sort());
+  });
+
+  test("이미 쓴 번호는 다음 번호로 정할 수 없고, 뒤에 있는 쓴 번호는 건너뛴다", async () => {
+    expect(await setNextSeq({ academyId, schoolId: ctx.school._id, rule: RULE, next: 206 })).toMatchObject({ ok: false, status: 409 });
+    expect(await setNextSeq({ academyId, schoolId: ctx.school._id, rule: RULE, next: 0 })).toMatchObject({ ok: false, status: 400 });
+    await setNextSeq({ academyId, schoolId: ctx.school._id, rule: RULE, next: 205 });
+    expect((await issueOf(ctx.form)).no).toBe(`${year()}-205`);
+    expect((await issueOf(ctx.form)).no).toBe(`${year()}-207`);
+  });
+
+  test("서명 자리가 있는데 서명이 없으면 발급도 마지막 승인도 멈추고, 번호를 쓰지 않는다", async () => {
+    const form = { ...ctx.form, data: [{ id: "b", type: "table", data: { columns: [1], table: [[signCell]] } }] };
+    const seqBefore = await DocIssueCounter(academyId).find().select("seq").lean();
+    await expect(issueOf(form)).rejects.toMatchObject({ code: "DOC_SIGN_MISSING", status: 409 });
+
+    const { request } = await submitDocRequest({
+      academyId, form, studentReg: ctx.studentReg, user: person(ctx.student), role: "student",
+      approval: { steps: [{ mode: "pick", approver: { userId: "homeroom" } }, { mode: "fixed" }] },
+    });
+    const inputs = { academyId, form, studentReg: ctx.studentReg };
+    const first = await actOnDocRequest({ ...inputs, request: request.toObject(), user: person(ctx.homeroom), status: "approved" });
+    const last = await actOnDocRequest({ ...inputs, request: first.request.toObject(), user: person(ctx.boss), status: "approved" });
+    expect(last).toMatchObject({ ok: false, status: 409, code: "DOC_SIGN_MISSING" });
+    expect((await DocRequest(academyId).findById(request._id).lean()).status).toBe("pending");
+    expect(await DocIssueCounter(academyId).find().select("seq").lean()).toEqual(seqBefore);
+  });
+
+  test("서명은 발급본 사본으로 남고, 양식이 쓰는 서명은 지울 수 없다", async () => {
+    const data = [{ id: "b", type: "table", data: { columns: [1], table: [[signCell]] } }];
+    const form = (await Form(academyId).create({ type: "print", title: "재학증명서", data, issue: { direct: true } })).toObject();
+    await DocIssueSetting(academyId).updateOne({ school: ctx.school._id }, { $push: { signs: { label: "직인", key: `${academyId}/docsign/x/a.png`, height: 27 } } });
+    const copy = jest.fn(async () => {});
+    const issue = await issueOf(form, { copy });
+    const key = `${academyId}/docissue/${issue._id}/sign0.png`;
+    expect(copy).toHaveBeenCalledWith(`${academyId}/docsign/x/a.png`, key);
+    const stored = await DocIssue(academyId).findById(issue._id);
+    expect(stored.render.dbData["docs1"].issue.sign["직인"]).toEqual({ key, originalName: "직인", height: 27 });
+    expect(stored.files.map((file) => file.key)).toContain(key);
+    expect(await removeSign({ academyId, school: ctx.school, label: "직인" })).toMatchObject({ ok: false, status: 409, code: "DOC_SIGN_IN_USE" });
   });
 });

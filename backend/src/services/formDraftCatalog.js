@@ -1,6 +1,18 @@
 /**
  * 양식 초안이 연결할 수 있는 학교 자료 목록(카탈로그). formDraft.js에서 나눴다. No DB.
  */
+import { issueLocation, signLocation } from "./docIssueInfo.js";
+
+/** 발급 정보 칸을 모델이 고를 수 있게 적는 이름. */
+const ISSUE_NAMES = Object.freeze({
+  no: "문서번호",
+  date: "날짜, 예: 2026년 12월 29일",
+  dateDot: "날짜, 예: 2026. 12. 29.",
+  dateEn: "날짜, 예: December 29, 2026",
+  year: "날짜의 연도",
+  month: "날짜의 월",
+  day: "날짜의 일",
+});
 
 const evaluationLocationsForSchool = (schoolId, seasons) => {
   const locations = [
@@ -39,11 +51,22 @@ const evaluationLocationsForSchool = (schoolId, seasons) => {
   return { locations, terms };
 };
 
-export const buildFormDraftDataCatalog = (school, seasons = []) => {
+/**
+ * @param {object} school
+ * @param {object[]} [seasons]
+ * @param {string[]} [signLabels] 학교에 등록된 서명 이름(발급할 때 붙는다)
+ */
+export const buildFormDraftDataCatalog = (school, seasons = [], signLabels = []) => {
   const schoolId = String(school?.schoolId || "").trim();
   const schoolName = String(school?.schoolName || schoolId || "학교").trim();
   const locations = [];
   const repeatBy = [];
+  const issueInfo = schoolId
+    ? [
+        ...Object.entries(ISSUE_NAMES).map(([field, name]) => ({ location: issueLocation(schoolId, field), name })),
+        ...signLabels.map((label) => ({ location: signLocation(schoolId, label), name: `서명 ${label}` })),
+      ]
+    : [];
   if (schoolId) {
     for (const archive of school?.formArchive || []) {
       const label = String(archive?.label || "").trim();
@@ -72,7 +95,7 @@ export const buildFormDraftDataCatalog = (school, seasons = []) => {
     locations.push(...ev.locations);
   }
 
-  const locationSet = new Set(locations);
+  const locationSet = new Set([...locations, ...issueInfo.map((one) => one.location)]);
   const repeatSet = new Set(repeatBy.map((r) => r.by));
   const lines = [];
   if (repeatBy.length) {
@@ -91,10 +114,14 @@ export const buildFormDraftDataCatalog = (school, seasons = []) => {
       lines.push(`…외 ${locations.length - 120}개`);
     }
   }
+  if (issueInfo.length) {
+    lines.push("발급 정보 location (발급할 때 채워지는 날짜·번호·서명, data 셀 dataText):");
+    for (const one of issueInfo) lines.push(`- ${one.location} (${one.name})`);
+  }
   return {
     schoolId,
     schoolName,
-    locations,
+    locations: [...locations, ...issueInfo.map((one) => one.location)],
     repeatBy,
     allowedLocations: locationSet,
     allowedRepeatBy: repeatSet,

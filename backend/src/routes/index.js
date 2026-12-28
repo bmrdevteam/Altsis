@@ -13,6 +13,7 @@ import { router as comments } from "./comments.js";
 import { router as docs } from "./docs.js";
 import { router as docIssues } from "./docIssues.js";
 import { router as docRequests } from "./docRequests.js";
+import { router as docSettings } from "./docSettings.js";
 import { router as chats } from "./chats.js";
 import { router as drive } from "./drive.js";
 import { router as materials } from "./materials.js";
@@ -161,6 +162,7 @@ export const routers = [
   { label: "docs", routes: docs },
   { label: "doc-issues", routes: docIssues },
   { label: "doc-requests", routes: docRequests },
+  { label: "doc-settings", routes: docSettings },
   { label: "drive", routes: drive },
   { label: "enrollments", routes: enrollments },
   { label: "forms", routes: forms },
