@@ -4,7 +4,7 @@
   "locale": "ko",
   "version": 1,
   "title": "생활기록부",
-  "description": "꾸러미 「프로젝트 학교 방식 (고등)」의 기록 양식과 평가 항목을 읽는 생활기록부",
+  "description": "양식 세트 「프로젝트 학교 방식 (고등)」의 기록 양식과 평가 항목을 읽는 생활기록부",
   "payload": {
     "type": "print",
     "title": "생활기록부",

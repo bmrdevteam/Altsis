@@ -157,10 +157,10 @@ describe("공개 템플릿 관리", () => {
     });
     await openAll();
     // 언어는 화면과 다를 때만 적는다
-    expect(rowsOf("꾸러미")).toEqual(["프로젝트 학교 방식한꾸림 · bmr | "]);
+    expect(rowsOf("양식 세트")).toEqual(["프로젝트 학교 방식한꾸림 · bmr | "]);
     expect(rowsOf("기타")).toEqual(["강의실 신청Altsis · root | "]);
     expect(
-      Array.from(listOf("꾸러미")?.querySelectorAll("button") ?? []).map(
+      Array.from(listOf("양식 세트")?.querySelectorAll("button") ?? []).map(
         nameOf,
       ),
     ).toEqual(["내려받기", "삭제"]);
@@ -171,43 +171,43 @@ describe("공개 템플릿 관리", () => {
 
   it("접힌 채로 시작하고, 머리를 누르면 그 묶음만 펼쳐진다", async () => {
     expect(container.querySelectorAll("ul[aria-label]")).toHaveLength(0);
-    expect(headOf("꾸러미")?.textContent).toBe("꾸러미1");
-    await click(headOf("꾸러미"));
-    expect(headOf("꾸러미")?.getAttribute("aria-expanded")).toBe("true");
-    expect(rowsOf("꾸러미")).toHaveLength(1);
+    expect(headOf("양식 세트")?.textContent).toBe("양식 세트1");
+    await click(headOf("양식 세트"));
+    expect(headOf("양식 세트")?.getAttribute("aria-expanded")).toBe("true");
+    expect(rowsOf("양식 세트")).toHaveLength(1);
     expect(listOf("기타")).toBeNull();
-    await click(headOf("꾸러미"));
-    expect(listOf("꾸러미")).toBeNull();
+    await click(headOf("양식 세트"));
+    expect(listOf("양식 세트")).toBeNull();
   });
 
   it("이름으로 찾으면 찾은 묶음만 펼친 채로 남고, 없으면 없다고 알린다", async () => {
     await type("강의실");
     expect(rowsOf("기타")).toHaveLength(1);
-    expect(headOf("꾸러미")).toBeUndefined();
+    expect(headOf("양식 세트")).toBeUndefined();
     await type("없는 이름");
     expect(container.textContent).toContain("찾는 템플릿이 없습니다.");
     await type("");
-    expect(headOf("꾸러미")).toBeDefined();
+    expect(headOf("양식 세트")).toBeDefined();
   });
 
   it("지우기는 한 번 더 눌러야 한다", async () => {
     await openAll();
-    await click(button("꾸러미", "삭제"));
+    await click(button("양식 세트", "삭제"));
     expect(mockApi.DTemplate).not.toHaveBeenCalled();
-    await click(button("꾸러미", "삭제 확인"));
+    await click(button("양식 세트", "삭제 확인"));
     expect(mockApi.DTemplate).toHaveBeenCalledWith({ params: { _id: "g1" } });
-    expect(listOf("꾸러미")).toBeNull();
+    expect(listOf("양식 세트")).toBeNull();
     expect(rowsOf("기타")).toHaveLength(1);
   });
 
   it("실패하면 알리고 목록은 그대로 둔다", async () => {
     mockApi.DTemplate.mockRejectedValueOnce(new Error("denied"));
     await openAll();
-    await click(button("꾸러미", "삭제"));
-    await click(button("꾸러미", "삭제 확인"));
+    await click(button("양식 세트", "삭제"));
+    await click(button("양식 세트", "삭제 확인"));
     expect(ALERT_ERROR).toHaveBeenCalled();
-    expect(rowsOf("꾸러미")).toHaveLength(1);
-    expect(button("꾸러미", "삭제")?.disabled).toBe(false);
+    expect(rowsOf("양식 세트")).toHaveLength(1);
+    expect(button("양식 세트", "삭제")?.disabled).toBe(false);
   });
 });
 
@@ -431,7 +431,7 @@ describe("소유자가 템플릿 추가(#2804)", () => {
     };
     mockApi.RTemplateFile.mockResolvedValue({ file });
     await openAll();
-    await click(button("꾸러미", "내려받기"));
+    await click(button("양식 세트", "내려받기"));
     expect(mockApi.RTemplateFile).toHaveBeenCalledWith({
       params: { _id: "g1" },
     });
