@@ -3,6 +3,7 @@
  * 요청에 적힌 수(「300자 이내」)와 앞 문서의 글자 수는 문서의 길이를 말한 것이 아니다. No domain imports.
  */
 const CHARS = "자";
+const SPACES = "공백";
 const COUNTED = /(?<![\d,.])(\d[\d,]*)(\s*)(\p{L})/gu;
 /** 문서 길이를 말한 수로 볼 만큼 가까운가. 멀면 한 문단이나 다른 글의 글자 수다. */
 const NEAR = 0.3;
@@ -26,8 +27,10 @@ export const statedLength = ({ text, content, request = "", prior = "" }) => {
   // 줄이는 턴에는 앞 문서를 꾸밈 부호 뺀 수로 알려 준다. 그 수로 말하면 카드와 같은 잣대(부호 넣은 수)로 바꾼다.
   // 새 문서의 수로 잘못 바꿔 「732자에서 732자로 줄였다」가 되었다(2026-12-27 fix3150a tc-doc-keep-values).
   const bared = [prior, prior && content].filter(Boolean).map((doc) => ({ bare: bareLength(doc), full: String(doc).length }));
-  return String(text || "").replace(COUNTED, (all, said, gap, unit) => {
+  return String(text || "").replace(COUNTED, (all, said, gap, unit, at, whole) => {
     const n = plain(said);
+    // 공백을 넣은 수와 뺀 수는 카드의 글자 수와 잣대가 다르다. 맞게 센 「공백을 빼면 343자」를 「495자」로 바꿔, 뺀 수가 넣은 수보다 커졌다(2026-12-28 ch-16b).
+    if (whole.slice(whole.lastIndexOf("\n", at) + 1, at).includes(SPACES)) return all;
     if (unit !== CHARS || n === real || others.has(n)) return all;
     const same = bared.find(({ bare }) => bare >= MIN && Math.abs(n - bare) <= bare * SAME);
     if (same) return `${same.full.toLocaleString("ko-KR")}${gap}${unit}`;

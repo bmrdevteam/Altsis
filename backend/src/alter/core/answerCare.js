@@ -1,5 +1,6 @@
 /** 부탁에 셈하는 법이나 앞뒤 맞추기가 걸린 턴에만 붙는 짧은 안내. No domain imports. */
 const CHAR_COUNT = "글자수";
+const HOW_MANY = "몇자";
 const RUBRIC = "루브릭";
 const CRITERIA = "채점기준";
 
@@ -7,9 +8,9 @@ const CRITERIA = "채점기준";
  * 글자 수를 세어 달라는 말(#2980: 목록 번호와 줄바꿈까지 세어 133자를 142자라 함).
  * 고치던 문서가 있으면(docOpen) 문서 고치기 결과가 넣은 글의 수를 알려 주므로 따로 세지 않게 한다.
  */
-export const charCountNote = (message, docOpen = false) =>
-  String(message || "").replace(/\s+/g, "").includes(CHAR_COUNT)
-    ? `글자 수는 읽는 글만 셉니다. 목록 번호·글머리표·꾸밈 부호·줄바꿈은 빼고 셈하는 도구로 세어, 공백을 넣은 수와 뺀 수를 말하세요. 고쳐 쓴 뒤에는 마지막 글로 다시 셉니다.${docOpen ? " 다만 앞 문서에 넣을 글은 미리 세지 말고 edit_document로 바로 넣으세요. 그 결과가 넣은 글의 글자 수를 알려 줍니다." : ""}`
+export const charCountNote = (message, docOpen = false, counted = "") =>
+  [CHAR_COUNT, HOW_MANY].some((word) => String(message || "").replace(/\s+/g, "").includes(word))
+    ? `글자 수는 읽는 글만 셉니다. 목록 번호·글머리표·꾸밈 부호·줄바꿈은 빼고 셈하는 도구로 세어, 공백을 넣은 수와 뺀 수를 말하세요. 고쳐 쓴 뒤에는 마지막 글로 다시 셉니다.${docOpen ? " 다만 앞 문서에 넣을 글은 미리 세지 말고 edit_document로 바로 넣으세요. 그 결과가 넣은 글의 글자 수를 알려 줍니다." : ""}${counted ? ` ${counted}` : ""}`
     : "";
 
 /** 채점 기준을 쓰거나 고치는 말(#2981: 표는 5점, 아래 유의는 0점). */

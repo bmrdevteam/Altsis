@@ -15,7 +15,7 @@ import {
   recordDates,
   yearOnOtherYearDates,
 } from "../core/koDates.js";
-import { restateGivenYears } from "../core/givenYears.js";
+import { quotedWrongDays, restateGivenYears } from "../core/givenYears.js";
 import { anchorEnglishRelativeDates } from "../core/enDates.js";
 import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
@@ -103,7 +103,7 @@ export const keepingNames = (text, names, fix) => {
 
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
 export const polishAnswer = (text, { now = new Date(), zone = undefined, labels, keep = [], request = "", heard = "" } = {}) =>
-  chatMarkdown(dropRepeatedParagraphs(keepingNames(amountWords(rightRounding(plainWords(text, labels))), keep, (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true, heard }).text, now, false, true, zone, `${request}\n${heard}`))));
+  chatMarkdown(dropRepeatedParagraphs(keepingNames(amountWords(rightRounding(plainWords(text, labels))), [...keep, ...quotedWrongDays(request, now, zone)], (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true, heard }).text, now, false, true, zone, `${request}\n${heard}`))));
 
 const echoKey = (text) => String(text || "").replace(/[\s.,!?·…'"“”‘’()「」*_`~:;-]/g, "").toLowerCase();
 const MIN_ECHO = 12;
