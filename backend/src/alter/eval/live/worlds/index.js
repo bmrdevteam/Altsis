@@ -5,6 +5,7 @@
  */
 import { materials } from "./materials.js";
 import { PEOPLE, proposalForm } from "./proposalForm.js";
+import { workday } from "./workday.js";
 
 const WRITING_RULES = {
   title: "공문서 작성법",
@@ -53,5 +54,13 @@ const makeBoard = () => {
   };
 };
 
-const WORLDS = { makeBoard, materials, proposal, proposalAway: () => proposal({ away: true }) };
+const WORLDS = { makeBoard, materials, proposal, proposalAway: () => proposal({ away: true }), workday };
 export const worldOf = (name) => (Object.prototype.hasOwnProperty.call(WORLDS, String(name)) ? WORLDS[name]() : null);
+
+/** 문제의 「{{day}}」를 가상 일정의 실제 날짜로 채운다. 채울 말이 없는 문제는 그대로. */
+export const withWorldWords = (testCase) => {
+  const words = testCase.world ? worldOf(testCase.world)?.words : null;
+  if (!words) return testCase;
+  const fill = (text) => String(text).replace(/\{\{(\w+)\}\}/g, (whole, name) => words[name] ?? whole);
+  return { ...testCase, ...(testCase.message ? { message: fill(testCase.message) } : {}), ...(testCase.turns ? { turns: testCase.turns.map(fill) } : {}) };
+};

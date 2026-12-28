@@ -12,7 +12,7 @@ import { createHash } from "crypto";
 import { runEvalCase } from "./caseRun.js";
 import { altOf } from "./liveEval.js";
 import { summarizeQuality } from "./qualityScore.js";
-import { worldOf } from "./worlds/index.js";
+import { withWorldWords, worldOf } from "./worlds/index.js";
 import { probeLine } from "../../core/turnProbe.js";
 
 export const STALE_MS = 3 * 60 * 1000;
@@ -264,7 +264,7 @@ export const createLiveRuns = (deps) => {
     const id = String(doc._id);
     try {
       for (const testCase of cases) {
-        const result = await runEvalCase(testCase, async (message, history, tc, state) => {
+        const result = await runEvalCase(withWorldWords(testCase), async (message, history, tc, state) => {
           const started = now();
           const world = tc.world ? worldOf(tc.world) : null;
           const out = await deps.runTurn({
