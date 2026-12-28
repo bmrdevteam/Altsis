@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-score-cap,tc-lesson-head
-code=d7ca828ed353daaabe3b62bed6099e66bbbae23a
-# 만점·머리말 3 (2026-12-28T16:33:45Z)
+/alter-eval set=teacher only=tc-score-cap,tc-grade-spoken,tc-grade-essays
+code=aca90d1ec783c73bf8edaaa89f5aae1b7c68b31e
+# 말로 준 채점 2 (2026-12-28T16:39:46Z)
