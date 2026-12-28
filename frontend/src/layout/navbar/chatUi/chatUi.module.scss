@@ -32,6 +32,11 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+
+  // hidden은 눈에만 가려질 뿐 코드·초점으로는 구른다. 창 자체가 구르면 머리가 사라지고 입력창이 위로 올라가므로 아예 구르지 않게 한다.
+  @supports (overflow: clip) {
+    overflow: clip;
+  }
 }
 
 /* Alter 창은 팝업(z-index 2024~2026) 위에 둔다. 팝업을 연 채로 Alter에게 물을 수 있게(#965). */
@@ -172,6 +177,7 @@
 }
 
 .listItems {
+  position: relative; // 까닭은 Alter.module.scss의 .body
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;

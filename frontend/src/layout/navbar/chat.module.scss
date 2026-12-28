@@ -677,6 +677,7 @@
   }
 
   .messages_container {
+    position: relative; // 까닭은 Alter.module.scss의 .body
     flex: 1;
     overflow-y: auto;
     padding: 16px;

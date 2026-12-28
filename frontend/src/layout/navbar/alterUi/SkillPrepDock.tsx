@@ -16,7 +16,7 @@ import PrepSection, { pickedText } from "./PrepSection";
 import PrepStudents, { type TPrepStudent } from "./PrepStudents";
 import { pastResponsesLabel, type TPastResponses } from "./usePastResponses";
 import { TGuidelineItem, TSearchSeasonScope } from "./types";
-import style from "../Alter.module.scss";
+import card from "./ToneCard.module.scss";
 
 export const EVAL_DRAFT_MAX = 30;
 export const EVAL_DRAFT_DEFAULT_BATCH = 8;
@@ -161,7 +161,7 @@ const OneOf = ({ label, hint, name, options, value, onChange }: { label: string;
 /** 여럿을 고르는 줄. 고를 것이 없으면 그 까닭을 적는다. */
 const ManyOf = ({ label, hint, items, emptyText, required }: { label: string; hint?: string; items: TPrepChoice[]; emptyText: string; required?: boolean }) => (
   <PrepSection label={label} hint={hint} required={required && items.length > 0} value={pickedText(items.filter((item) => item.on).map((item) => item.short || item.label))}>
-    {items.length ? <PrepChoices items={items} /> : <p className={style.prepText}>{emptyText}</p>}
+    {items.length ? <PrepChoices items={items} /> : <p className={card.pickNote}>{emptyText}</p>}
   </PrepSection>
 );
 

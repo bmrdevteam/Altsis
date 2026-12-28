@@ -493,7 +493,7 @@
   },
   "guide": {
     "shortcuts": "바로가기",
-    "pickNamed": "{{title}} 선택",
+    "contentNamed": "{{title}} 내용",
     "loading": "지침을 불러오는 중...",
     "guideline": "지침",
     "loadFailed": "스킬 설정을 불러오지 못했습니다.",

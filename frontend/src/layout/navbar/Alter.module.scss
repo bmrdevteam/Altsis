@@ -176,58 +176,6 @@
   flex-shrink: 0;
 }
 
-.guidelineRow {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 2px 0;
-}
-
-.guidelineRowMain {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.guidelineToggle {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: none;
-  padding: 0;
-  margin: 0;
-  text-align: left;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--accent-1);
-  cursor: pointer;
-  line-height: 1.35;
-
-  &:hover .guidelineTitle {
-    text-decoration: underline;
-  }
-}
-
-.guidelineTitle {
-  font-weight: 500;
-  font-size: 12px;
-}
-
-.guidelineBody {
-  margin-left: 24px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--background-hover-color);
-  color: var(--accent-2);
-  font-size: 12px;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 160px;
-  overflow-y: auto;
-}
-
 .skillChip {
   display: inline-flex;
   align-items: center;
@@ -261,6 +209,8 @@
 }
 
 .body {
+  // 안에 숨긴 글(화면 읽기용)과 체크가 이 목록 안에 머물게 한다. 없으면 긴 대화에서 창 밖으로 새어 창이 길어진다.
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -285,92 +235,6 @@
   background: var(--component-color);
   color: var(--accent-3);
   white-space: nowrap;
-}
-
-.deckMood {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--border-default-color);
-  border-radius: 6px;
-  background: var(--background-color);
-  color: var(--accent-1);
-  font: inherit;
-  box-sizing: border-box;
-}
-
-.prepText {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--accent-1);
-  white-space: pre-wrap;
-  word-break: keep-all;
-}
-
-.prepHintWrap {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  vertical-align: middle;
-}
-
-.prepHintBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--accent-3);
-  cursor: pointer;
-  line-height: 0;
-  transition: color 0.15s, background 0.15s;
-
-  svg {
-    fill: currentColor;
-  }
-
-  &:hover {
-    color: var(--accent-1);
-    background: var(--background-hover-color);
-  }
-}
-
-.prepHintPopover {
-  position: absolute;
-  left: 0;
-  top: calc(100% + 6px);
-  z-index: 40;
-  width: max-content;
-  max-width: min(280px, 70vw);
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--border-default-color);
-  background: var(--background-color);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--accent-2);
-  line-height: 1.45;
-  white-space: normal;
-  word-break: keep-all;
-}
-
-.refList {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.refListScroll {
-  max-height: min(280px, 32vh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 2px;
 }
 
 .listPreviewText {
@@ -1491,18 +1355,6 @@
       outline: 2px solid var(--primary-color);
       outline-offset: 2px;
     }
-  }
-
-  // 준비(prep) 영역
-  .prepHintPopover {
-    border: var(--border-default);
-    border-radius: var(--card-radius);
-    background: var(--card-bg);
-    box-shadow: var(--component-box-shadow);
-  }
-
-  .guidelineBody {
-    border-radius: var(--radius-sm);
   }
 
   // 대화 목록(히스토리)
