@@ -1,105 +1,99 @@
-/** 연 파일의 이름. 고칠 수 있는 사람이 누르면 그 자리에서 바꾼다. 형식(확장자)은 빼고 고친다. */
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+/** 고치는 파일의 제목 칸. 보드 문서를 쓰는 화면의 제목과 같은 모양이다. 형식(확장자)은 바꾸지 않아 보이지 않는다. */
+import { forwardRef, KeyboardEvent, useEffect, useImperativeHandle, useRef, useState } from "react";
 import i18n from "i18n";
-import Svg from "assets/svg/Svg";
 import { messageFromError } from "hooks/_message";
+import { ALERT_ERROR } from "hooks/useAPIv2";
+import { TDriveItem } from "types/drive";
+import DriveIcon from "../DriveIcon";
 import { nameParts } from "../driveView";
 import style from "./driveFile.module.scss";
 
+export type TTitleHandle = {
+  /** 치던 제목으로 바꾼다. 초점이 떠날 때도 저절로 바뀐다 */
+  commit: () => void;
+};
+
 type Props = {
-  name: string;
-  ext?: string;
+  item: Pick<TDriveItem, "name" | "kind" | "fileType" | "ext">;
   /** 없으면 보기만 한다 */
   onRename?: (name: string) => Promise<void>;
 };
 
-const FileTitle = ({ name, ext, onRename }: Props) => {
-  const { stem, tail } = nameParts(name, ext);
-  /** 고치는 중인 글. null이면 고치지 않는다 */
+const FileTitle = forwardRef<TTitleHandle, Props>(({ item, onRename }, ref) => {
+  const { stem, tail } = nameParts(item.name, item.ext);
+  /** 아직 바꾸지 않은 글. null이면 지금 이름 그대로다 */
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const toButton = useRef(false);
-  const editing = draft !== null;
-
-  // 글쇠로 끝냈으면 초점이 사라지지 않게 이름으로 돌린다
+  const busy = useRef(false);
+  const closed = useRef(false);
   useEffect(() => {
-    if (!editing && toButton.current) button.current?.focus();
-    toButton.current = false;
-  }, [editing]);
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
+  }, []);
 
-  const close = (byKey: boolean) => {
-    toButton.current = byKey;
+  const reset = () => {
     setDraft(null);
     setError("");
   };
-  const commit = async (byKey: boolean) => {
-    if (busy || draft === null || !onRename) return;
+  const commit = async () => {
+    if (busy.current || draft === null || !onRename) return;
     const next = draft.trim();
     if (!next || next === stem) {
-      close(byKey);
+      reset();
       return;
     }
-    setBusy(true);
+    busy.current = true;
     try {
       await onRename(`${next}${tail}`);
-      close(byKey);
+      reset();
     } catch (err) {
-      setError(messageFromError(err));
+      // 제목을 고치고 바로 나갔으면 이 칸이 없으니 따로 알린다
+      if (closed.current) ALERT_ERROR(err);
+      else setError(messageFromError(err));
     } finally {
-      setBusy(false);
+      busy.current = false;
+    }
+  };
+  useImperativeHandle(ref, () => ({ commit }));
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter") commit();
+    if (event.key === "Escape" && draft !== null) {
+      event.stopPropagation();
+      reset();
     }
   };
 
-  if (!onRename) return <h2 title={name}>{name}</h2>;
-  if (!editing) {
-    return (
-      <h2>
-        <button ref={button} type="button" className={style.title} title={`${name}\n${i18n.t("boards:drive.name.rename")}`} onClick={() => setDraft(stem)}>
-          <span>{name}</span>
-          <Svg type="edit" width="16px" height="16px" />
-        </button>
-      </h2>
-    );
-  }
   return (
-    <form
-      className={style.titleForm}
-      onSubmit={(event: FormEvent) => {
-        event.preventDefault();
-        commit(true);
-      }}
-    >
+    <div className={style.titleRow}>
+      <DriveIcon item={item} size={32} />
       <input
-        // 이름을 눌러 연 칸이라 바로 쓸 수 있어야 한다
-        autoFocus
-        aria-label={i18n.t("boards:drive.name.label")}
+        className={style.titleInput}
+        aria-label={i18n.t("boards:compose.titleAria")}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? "drive-title-error" : undefined}
+        placeholder={i18n.t("boards:compose.untitled")}
+        title={item.name}
         maxLength={120 - tail.length}
-        readOnly={busy}
-        value={draft}
-        onFocus={(event) => event.target.select()}
-        onBlur={() => commit(false)}
+        readOnly={!onRename}
+        value={draft ?? stem}
         onChange={(event) => {
           setDraft(event.target.value);
           setError("");
         }}
-        onKeyDown={(event: KeyboardEvent) => {
-          if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-          event.stopPropagation();
-          close(true);
-        }}
+        onBlur={commit}
+        onKeyDown={onKeyDown}
       />
-      {tail && <span>{tail}</span>}
       {error && (
         <p id="drive-title-error" role="alert">
           {error}
         </p>
       )}
-    </form>
+    </div>
   );
-};
+});
+FileTitle.displayName = "FileTitle";
 
 export default FileTitle;

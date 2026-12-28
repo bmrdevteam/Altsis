@@ -5,13 +5,12 @@ import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import { TDriveItem } from "types/drive";
 import DriveIcon from "../DriveIcon";
-import FileTitle from "./FileTitle";
 import style from "./driveFile.module.scss";
 
 type Props = {
-  item: Pick<TDriveItem, "name" | "kind" | "fileType" | "ext"> | null;
-  /** 이름을 바꿀 수 있는 사람에게만 준다 */
-  onRename?: (name: string) => Promise<void>;
+  item: Pick<TDriveItem, "name" | "kind" | "fileType"> | null;
+  /** 고치는 화면의 제목 줄. 있으면 맨 윗줄에는 이름을 적지 않는다 */
+  title?: ReactNode;
   /** 이름 옆의 표시(함께 편집, 옛 버전) */
   badge?: ReactNode;
   /** 저장했는지 등의 상태 */
@@ -21,7 +20,7 @@ type Props = {
   children: ReactNode;
 };
 
-const FileFrame = ({ item, onRename, badge, status, actions, onBack, children }: Props) => {
+const FileFrame = ({ item, title, badge, status, actions, onBack, children }: Props) => {
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -36,15 +35,16 @@ const FileFrame = ({ item, onRename, badge, status, actions, onBack, children }:
 
   return createPortal(
     <section className={style.screen} aria-label={item?.name ?? i18n.t("boards:drive.loading")}>
-      <header className={style.head}>
+      <header className={`${style.head} ${title ? style.headTitled : ""}`}>
         <button ref={back} type="button" className={style.back} aria-label={i18n.t("boards:drive.file.back")} onClick={onBack}>
           <Svg type="chevronLeft" width="22px" height="22px" />
         </button>
-        {item && (
+        {title && badge}
+        {item && !title && (
           <>
             <DriveIcon item={item} size={32} />
             <div className={style.name}>
-              <FileTitle name={item.name} ext={item.ext} onRename={onRename} />
+              <h2 title={item.name}>{item.name}</h2>
               {badge}
             </div>
           </>
@@ -54,6 +54,7 @@ const FileFrame = ({ item, onRename, badge, status, actions, onBack, children }:
         </span>
         <div className={style.actions}>{actions}</div>
       </header>
+      {title}
       <div className={style.body}>{children}</div>
     </section>,
     document.body,

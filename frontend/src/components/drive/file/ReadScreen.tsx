@@ -27,14 +27,13 @@ type Props = {
   as: TOpenAs;
   onEdit: () => void;
   onRestored: (item: TDriveItem) => void;
-  onRename?: (name: string) => Promise<void>;
   onChanged: () => void;
   onGo: (id: string, as?: TOpenAs) => void;
   /** 내 자료가 있는 사람인가 */
   hasMine: boolean;
 };
 
-const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, onRename, onChanged, onGo, hasMine }: Props) => {
+const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, onChanged, onGo, hasMine }: Props) => {
   const [old, setOld] = useState<TDriveVersion | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -131,7 +130,6 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
   return (
     <FileFrame
       item={item}
-      onRename={isOld ? undefined : onRename}
       badge={
         isOld && old ? (
           <span className={`${style.badge} ${style.badgeOld}`}>{i18n.t("boards:drive.versions.viewing", { when: whenText(old.savedAt) })}</span>

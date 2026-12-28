@@ -14,6 +14,7 @@ import AlterButton from "./AlterButton";
 import FileEditor, { TFileHandle } from "./FileEditor";
 import { ConflictDialog, FailedDialog, LeaveDialog, TConflictAnswer } from "./fileDialogs";
 import FileFrame, { HeadButton } from "./FileFrame";
+import FileTitle, { TTitleHandle } from "./FileTitle";
 import { acceptLoss, TEditStart } from "./useEditStart";
 import { useEditAlter } from "./useFileAlter";
 import useFileSave from "./useFileSave";
@@ -24,6 +25,7 @@ type Props = {
   mode: TFileMode;
   start: TEditStart;
   onSaved: (item: TDriveItem) => void;
+  /** 이름을 바꿀 수 있는 사람에게만 준다 */
   onRename?: (name: string) => Promise<void>;
   onChanged: () => void;
   /** 고치기를 마친 뒤 갈 곳. id가 없으면 닫는다 */
@@ -44,6 +46,7 @@ const copyName = (name: string, person: string) => name.replace(/(\.[^.]+)?$/, (
 const EditScreen = ({ item, mode, start, onSaved, onRename, onChanged, onGo }: Props) => {
   const { currentUser } = useAuth();
   const editor = useRef<TFileHandle>(null);
+  const title = useRef<TTitleHandle>(null);
   const file = useFileSave({ item, mode, userId: currentUser._id, start, editor, onSaved, onThumb: onChanged });
   useEditAlter({ name: item.name, mode, editor, edits: file.edits });
   /** 저장할지 묻는 동안, 답한 다음에 갈 곳 */
@@ -55,7 +58,10 @@ const EditScreen = ({ item, mode, start, onSaved, onRename, onChanged, onGo }: P
     return leavesPage(to, from) || readPlace(search).open !== item.id;
   });
 
-  useSaveKey(() => void file.save());
+  useSaveKey(() => {
+    title.current?.commit();
+    file.save();
+  });
 
   const download = async () => {
     try {
@@ -97,7 +103,7 @@ const EditScreen = ({ item, mode, start, onSaved, onRename, onChanged, onGo }: P
   return (
     <FileFrame
       item={item}
-      onRename={onRename}
+      title={<FileTitle ref={title} item={item} onRename={onRename} />}
       badge={item.coEdit && <span className={style.badge}>{i18n.t("boards:drive.coEdit.name")}</span>}
       status={status}
       onBack={() => leave(() => onGo(""))}
