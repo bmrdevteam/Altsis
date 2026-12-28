@@ -26,7 +26,7 @@ const ScheduleProposalCard = ({ proposal, saved, dismissed, onConfirm, onDismiss
   return (
     <ToneCard
       tone="event"
-      icon="calendar"
+      icon="schedule"
       title={text.heading}
       sub={what}
       ariaLabel={text.heading}

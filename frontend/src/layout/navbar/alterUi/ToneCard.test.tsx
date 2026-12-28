@@ -2,8 +2,9 @@ import { readFileSync } from "fs";
 import path from "path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { PREP_KIND_SKILL } from "./setupCard";
-import { AGENT_LOOK, confirmLook, draftLook, skillLook } from "./cardTone";
+import { AGENT_LOOK, CUSTOM_LOOK, confirmLook, draftLook, skillLook } from "./cardTone";
 import ToneCard, { ToneEnd } from "./ToneCard";
+import { LOCKED_CHIP_SKILLS } from "./visibleSkillChips";
 import WorkingCard, { stepProgress } from "./WorkingCard";
 
 describe("카드의 색", () => {
@@ -12,6 +13,11 @@ describe("카드의 색", () => {
     looks.forEach((look) => expect(look).not.toBe(AGENT_LOOK));
     expect(draftLook({ kind: "evaluation" } as never)).toEqual(skillLook("evaluation-draft"));
     expect(draftLook(null)).toBe(AGENT_LOOK);
+  });
+
+  it("목록에 나오는 스킬은 그림이 모두 다르다", () => {
+    const icons = [...LOCKED_CHIP_SKILLS.map((skill) => skillLook(skill)), CUSTOM_LOOK, AGENT_LOOK].map((look) => look.icon);
+    expect(new Set(icons).size).toBe(icons.length);
   });
 
   it("되돌릴 수 없는 일은 무엇이든 붉은색이다", () => {

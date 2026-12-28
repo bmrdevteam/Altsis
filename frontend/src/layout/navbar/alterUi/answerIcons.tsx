@@ -1,3 +1,5 @@
+import { SHAPES, type TShape } from "./skillIcons";
+
 /** 답 메뉴·시트 아이콘(24 격자, 글자색을 따른다: 전역 svg 규칙이 fill 속성을 덮어 style로 준다). */
 const Icon = ({ d, size = 20 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" style={{ fill: "currentColor", flex: "none" }} aria-hidden focusable="false">
@@ -25,14 +27,8 @@ const P = {
   fullscreen: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z",
   download: "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z",
   shield: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
-  star: "M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
-  book: "M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12V4z",
-  clipboard: "M19 3h-4.18a3 3 0 0 0-5.64 0H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
-  calendar: "M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z",
   bolt: "M7 2v11h3v9l7-12h-4l4-8z",
   question: "M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z",
-  slides: "M10 8v8l5-4-5-4zm9-5H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V5h14v14z",
-  skill: "M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z",
   search: "M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z",
   image: "M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z",
   down: "M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z",
@@ -41,8 +37,22 @@ const P = {
   web: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14a8.2 8.2 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4H4.26zm.81 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.07 16zm2.95-8H5.07a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.02 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14a16.5 16.5 0 0 0 0-4h3.38a8.2 8.2 0 0 1 0 4h-3.38z",
 };
 
-export type TAnswerIcon = keyof typeof P;
+export type TAnswerIcon = keyof typeof P | keyof typeof SHAPES;
 
-export const AnswerIcon = ({ name, size }: { name: TAnswerIcon; size?: number }) => <Icon d={P[name]} size={size} />;
+/** 선으로 그린 스킬 그림(skillIcons.ts). 전역 svg 규칙이 fill 속성을 덮어 style로 준다. */
+const ShapeIcon = ({ shape, size = 20 }: { shape: TShape; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" style={{ fill: "none", flex: "none", overflow: "visible" }} aria-hidden focusable="false">
+    {shape.soft ? <path d={shape.soft} style={{ fill: "currentColor", opacity: 0.22 }} /> : null}
+    <path d={shape.line} style={{ fill: "none" }} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    {shape.solid ? <path d={shape.solid} style={{ fill: shape.brand ? "var(--alter-brand-2)" : "currentColor" }} /> : null}
+  </svg>
+);
+
+const shapeOf = (name: TAnswerIcon): TShape | undefined => (SHAPES as Record<string, TShape>)[name];
+
+export const AnswerIcon = ({ name, size }: { name: TAnswerIcon; size?: number }) => {
+  const shape = shapeOf(name);
+  return shape ? <ShapeIcon shape={shape} size={size} /> : <Icon d={P[name as keyof typeof P]} size={size} />;
+};
 
 export default AnswerIcon;

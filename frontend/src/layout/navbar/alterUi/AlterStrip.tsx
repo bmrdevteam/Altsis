@@ -6,7 +6,7 @@ import { formatAlt } from "pages/admin/schools/tab/dashboardFormat";
 import type { TMyAiUsage } from "types/dashboard";
 import { getUsageMeter, remainingPercent } from "utils/aiUsageMeter";
 import AnswerIcon from "./answerIcons";
-import { skillLook, type TCardLook } from "./cardTone";
+import { CUSTOM_LOOK, skillLook, type TCardLook } from "./cardTone";
 import { skillChipHint, skillName } from "./draftLabels";
 import ModeIcon from "./ModeIcon";
 import StripMenu from "./StripMenu";
@@ -103,13 +103,13 @@ const ModeMenu = ({ modes, mode, onMode, active, activeCustom, onPickCustom, dis
 const SkillMenu = ({ skills, active, onPick, custom, activeCustom, onPickCustom, onOpen, disabled }: Props) => {
   const rows: TRow[] = [
     ...skills.map((one) => ({ key: one, name: skillName(one), hint: skillChipHint(one), icon: <SkillGlyph {...skillLook(one)} />, on: one === active, pick: () => onPick(one) })),
-    ...custom.map((row) => ({ key: row._id, name: row.name, icon: <SkillGlyph tone="custom" icon="bolt" />, on: row._id === activeCustom, pick: () => onPickCustom(row._id === activeCustom ? "" : row._id) })),
+    ...custom.map((row) => ({ key: row._id, name: row.name, icon: <SkillGlyph {...CUSTOM_LOOK} />, on: row._id === activeCustom, pick: () => onPickCustom(row._id === activeCustom ? "" : row._id) })),
   ];
   if (!rows.length) return null;
   const now = rows.find((row) => row.on);
   const face = (
     <>
-      {now?.icon || <AnswerIcon name="skill" size={17} />}
+      {now?.icon || <AnswerIcon name="skills" size={18} />}
       <span className={style.name}>{now?.name || i18n.t("alter:strip.skills")}</span>
     </>
   );
