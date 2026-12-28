@@ -1,6 +1,7 @@
 /** 역할별 하루 Alt: 표의 셈, 월 한도를 넘을 때 알림, 저장하는 값. */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18n from "i18n";
+import { notifyAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import DailyAltLimits from "./DailyAltLimits";
 import { draftOf, questionsFor } from "./altLimitModel";
 
@@ -56,4 +57,30 @@ test("한도를 정한 적이 없으면 권하는 값을 채우고, 배수가 �
   const none = summary({ limits: { enabled: false, dailyUserAlts: 0, roles: { manager: 0, teacher: 0, student: 0 }, users: [] } });
   expect(draftOf(none)).toEqual({ manager: "200", teacher: "100", student: "30" });
   expect([questionsFor(200, 1), questionsFor(200, 4)]).toEqual([54, 13]);
+});
+
+test("고른 뒤 다른 이름을 쓰면 앞서 고른 사람이 추가되지 않고, 학교를 다시 읽어도 쓰던 값이 남는다", async () => {
+  mockR.mockResolvedValue(summary());
+  const member = { user: "u8", userId: "s8", userName: "나예시", role: "student" };
+  render(<DailyAltLimits academyId="a1" memberOptions={[{ text: "나예시(s8)", value: JSON.stringify(member) }]} />);
+  await inputOf(ko("admin:goals.student"));
+  const box = screen.getByPlaceholderText(ko("admin:ai.namePh"));
+  const add = () => fireEvent.click(screen.getByText(ko("admin:forms.addBtn")));
+  const pick = () => {
+    fireEvent.focus(box);
+    fireEvent.mouseDown(screen.getByText("나예시(s8)"));
+  };
+  pick();
+  fireEvent.focus(box);
+  fireEvent.change(box, { target: { value: "다른 사람" } });
+  fireEvent.mouseDown(document.body);
+  add();
+  expect(screen.queryByText("나예시 (s8)")).toBeNull();
+  pick();
+  add();
+  expect(screen.getByText("나예시 (s8)")).toBeInTheDocument();
+
+  notifyAlterRefresh("school");
+  await waitFor(() => expect(screen.getByText("나예시 (s8)")).toBeInTheDocument());
+  expect(mockR).toHaveBeenCalledTimes(1);
 });

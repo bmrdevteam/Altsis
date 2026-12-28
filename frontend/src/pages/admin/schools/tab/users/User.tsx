@@ -48,7 +48,7 @@ import Registrations from "./tab/Regiatrations";
 
 import _ from "lodash";
 
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = { schoolData: any };
@@ -78,9 +78,7 @@ const Users = (props: Props) => {
           setIsUserListLoading(false);
           userSelectRef.current = [];
         })
-        .catch(() => {
-          alert("failed to load data");
-        });
+        .catch(ALERT_ERROR);
     }
     return () => {};
   }, [isUserListLoading]);
