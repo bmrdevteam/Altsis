@@ -30,6 +30,20 @@ export const splitNextAsk = (raw) => {
   return { text: rest, ask: asks[asks.length - 1] || "" };
 };
 
+const ASKS = ["해 줘", "써 줘", "바꿔 줘", "만들어 줘", "보여 줘"];
+/**
+ * 표시 없이 홀로 선 추천 줄(「이 안내문에 참여 신청 방법 항목을 추가해 줘」가 답 한가운데 남았다, 2026-12-29 ch-10d·22d).
+ * 앞줄이 「이렇게 말씀해 보세요:」로 이끄는 예시와, 답의 첫 줄은 그대로 둔다.
+ */
+export const splitBareAsk = (raw) => {
+  const parts = String(raw || "").split(/\n{2,}/);
+  const at = parts.findIndex((part, i) => {
+    const line = part.trim().replace(/\.$/, "");
+    return i > 0 && line.length <= NEXT_ASK_MAX && !/[\n「」"“:|]|^[-*#>\d]/.test(line) && ASKS.some((end) => line.endsWith(end)) && !parts[i - 1].trim().endsWith(":");
+  });
+  return at < 0 ? { text: String(raw || ""), ask: "" } : { text: parts.filter((_, i) => i !== at).join("\n\n").trimEnd(), ask: parts[at].trim() };
+};
+
 /** 견줄 때 보지 않는 글자: 띄어쓰기와 문장부호·따옴표. */
 const SKIPPED = /[\s\p{P}\p{S}]/u;
 /** 견줄 글자와 그 글자가 원래 글의 어디에 있었는지. */

@@ -19,6 +19,7 @@ import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { designFact, keepMarks, marksFirst } from "../lib/openDesign.js";
 import { recountedTitle } from "../../core/titleCount.js";
+import { splitNextAsk } from "../../core/nextAsk.js";
 import { changeLine, editCheck, isDocEdit, ownTitleOf, renamedFrom, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
 import { optionMiss } from "../../core/testItems.js";
@@ -218,7 +219,7 @@ export default defineTool({
     const record = pageRecordFirst(ctx);
     if (record) return record;
     // 앞 턴 기록 머리 줄("[작성한 웹 문서「…」…]")을 흉내 낸 제목·본문은 그 줄을 떼고 받는다.
-    const { content: said, marked } = keepMarks(ctx, rawArgs.content); // 디자인 번호([[3]])는 떼어 두고 끝에서 입힌다
+    const { content: said, marked } = keepMarks(ctx, splitNextAsk(rawArgs.content).text); // 디자인 번호([[3]])는 떼어 두고 끝에서 입힌다
     const unmarked = unmarkDoc({ title: rawArgs.title, content: said });
     const named = (ownTitleOf(unmarked, openDocOf(ctx)) || renamedFrom(unmarked, openDocOf(ctx), ctx.userMessage ?? ctx.message) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
     const title = openDocOf(ctx) ? recountedTitle(named, { request: ctx.userMessage ?? ctx.message, content: unmarked.content }) : named;

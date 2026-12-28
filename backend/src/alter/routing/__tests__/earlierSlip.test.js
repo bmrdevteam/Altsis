@@ -18,3 +18,11 @@ test("한국어 답에 끼인 영어 자기 정정은 다시 쓴 답만 남긴�
   const english = "Here is the corrected answer:\n\nThe card is ready.";
   expect(withoutRetake(english)).toBe(english);
 });
+
+test("앞 답에 없던 말을 했다고 고백하는 문장을 뺀다(2026-12-29 ch-12d·10b)", () => {
+  const seen = "2027년으로 바꾸면 체육대회가 토요일이 됩니다.\n반으로 줄여 줘";
+  expect(withoutInventedSlip('이전 답에서 "만들었습니다"라고 한 것은 사실이 아니었습니다. 그때는 문서를 만들지 않았고, 지금 가정통신문을 카드로 만들었습니다.', seen)).toBe("지금 가정통신문을 카드로 만들었습니다.");
+  expect(withoutInventedSlip("문서를 줄여 새로 냈습니다. 이전 답에서 줄였다고 했던 내용은 실제로 반영되지 않은 상태였습니다.", seen)).toBe("문서를 줄여 새로 냈습니다.");
+  const real = "이전 답에서 줄였다고 했던 내용은 반영되지 않았습니다. 이번에 줄였습니다.";
+  expect(withoutInventedSlip(real, `${seen}\n글을 반으로 줄였습니다.`)).toBe(real);
+});
