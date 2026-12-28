@@ -95,23 +95,29 @@
   margin-left: auto;
 }
 
+/* 이름은 읽을 만한 너비를 먼저 갖고, 자리가 모자라면 뒤의 글과 단추가 다음 줄로 내려간다.
+   이름만 줄어들게 두면 휴대폰에서 한 글자씩 세로로 쪼개졌다. */
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 2px 12px;
   padding: 9px 2px;
   border-bottom: 1px solid var(--border-color);
   font-size: 13px;
 }
 
 .rowLabel {
+  flex: 1 1 min(11em, 100%);
+  min-width: 0;
   color: var(--text-color-1);
   overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
 .rowMeta {
-  flex: none;
+  flex: 0 1 auto;
   color: var(--text-color-2);
   font-size: 12px;
 }
@@ -161,6 +167,39 @@
 
 .dangerBtn {
   color: var(--status-error);
+}
+
+/* 그림만 있는 단추(내려받기·삭제·닫기). 이름은 aria-label로 */
+.iconBtn {
+  width: 40px;
+  padding: 0;
+
+  &:hover:not(:disabled) {
+    background: var(--background-hover-color);
+  }
+}
+
+/* 결과 한 줄(FileResult): 요약 · 펼치기 · 닫기 */
+.resultHead {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0 0 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--status-success) 12%, var(--background-color));
+
+  > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.resultHeadFailed {
+  background: color-mix(in srgb, var(--status-error) 10%, var(--background-color));
 }
 
 .saveForm {
@@ -291,22 +330,7 @@
 .rowActions {
   display: flex;
   flex: none;
-  gap: 4px;
-}
-
-/* 이름이 남는 자리를 차지해, 그 뒤의 글과 단추가 오른쪽에 모인다 */
-.rowGrow {
-  flex: 1 1 auto;
-}
-
-/* 제목과 그 줄의 실행 단추들(#2804: 「올리기」 「기본 템플릿」) */
-.sectionHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
 }
 
 .packLists {

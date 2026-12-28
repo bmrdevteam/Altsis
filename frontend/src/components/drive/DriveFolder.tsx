@@ -20,7 +20,7 @@ import useDriveActions from "./useDriveActions";
 import { TDriveCreate } from "./useDriveCreate";
 import useDriveFolder from "./useDriveFolder";
 import useDriveThumbs from "./useDriveThumbs";
-import useNarrow from "./useNarrow";
+import useNarrow from "hooks/useNarrow";
 import style from "./drive.module.scss";
 
 type Props = {

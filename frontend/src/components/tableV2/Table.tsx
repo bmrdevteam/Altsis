@@ -23,7 +23,9 @@ import {
   unflattenObject,
 } from "functions/functions";
 import useOutsideClick from "hooks/useOutsideClick";
+import useNarrow from "hooks/useNarrow";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import TableCards, { hasCards, TCardSlot } from "./TableCards";
 
 /** 행 id 집합. 순서만 바뀐 경우는 같은 값이다. */
 function dataIdKey(rows: any[] | undefined): string {
@@ -97,6 +99,8 @@ export type TTableHeader = {
       color?: string;
       background?: string;
       onClick?: (value: any) => void;
+      /** 보통 상태. 카드 보기에는 적지 않아, 눈여겨볼 상태만 보인다 */
+      usual?: boolean;
     };
   };
   btnStyle?: {
@@ -113,6 +117,10 @@ export type TTableHeader = {
   onClick?: (value: any) => void;
   onBlur?: (value: any) => void;
   render?: (value: any, row: any) => React.ReactNode;
+  /** 휴대폰의 카드 보기에서 놓일 자리(TableCards). "title"인 칸이 있는 표만 휴대폰에서 카드가 된다 */
+  card?: TCardSlot;
+  /** 이름 앞의 그림(카드 보기) */
+  lead?: (row: any) => React.ReactNode;
 };
 type Props = {
   type: "object-array" | "string-array";
@@ -327,6 +335,21 @@ const Table = (props: Props) => {
     }
   }
 
+  // 줄 고르기: 표의 칸과 카드 보기가 함께 쓴다. 보이는 줄은 표 데이터와 같은 객체다.
+  const checkRows = (rows: any[], to: boolean) => {
+    rows.forEach((row) => {
+      row.tableRowChecked = to;
+    });
+    setTableData((prev) => ({ ...prev, data: [...prev.data] }));
+    callOnChangeFunc();
+  };
+  const noneChecked = () => !tableData.data.some((row) => row.tableRowChecked);
+  const toggleAllRows = () => checkRows(filteredData(), noneChecked());
+  const toggleRow = (row: any) => checkRows([row], !row.tableRowChecked);
+
+  const narrow = useNarrow();
+  const asCards = narrow && hasCards(props.header);
+
   const dndEnabled =
     hasRowOrder &&
     !tableData.searchParam &&
@@ -440,7 +463,7 @@ const Table = (props: Props) => {
     }
   }
   return (
-    <div className={style.table_container}>
+    <div className={`${style.table_container} ${asCards ? style.as_cards : ""}`}>
       <table className={style.table}>
         <thead className={style.header}>
           {props.control && (
@@ -501,7 +524,7 @@ const Table = (props: Props) => {
                       />
                     ) : null}
                     {props.controlExtra}
-                    <div className={style.pager}>
+                    <div className={style.pager} hidden={asCards && pageCount <= 1}>
                       <span
                         className={style.arrow}
                         onClick={() => {
@@ -688,27 +711,14 @@ const Table = (props: Props) => {
               </tr>
             </>
           )}
-          <tr>
+          {!asCards && <tr>
             {props.header.map((val, index) => {
               switch (val.type) {
                 case "checkbox":
                   const allChecked =
                     filteredData().filter((c) => !c.tableRowChecked).length ===
                     0;
-                  const allEmpty =
-                    tableData.data.filter((c) => c.tableRowChecked).length ===
-                    0;
-                  const checkTo = (to: boolean) => {
-                    let arr: any[] = tableData.data;
-                    filteredData().forEach((e) => {
-                      arr[
-                        arr.findIndex(
-                          (obj) => obj.tableRowIndex === e.tableRowIndex
-                        )
-                      ].tableRowChecked = to;
-                    });
-                    return arr;
-                  };
+                  const allEmpty = noneChecked();
 
                   return (
                     <th
@@ -719,20 +729,7 @@ const Table = (props: Props) => {
                       }}
                       className={`${style.item_container} ${style.checkbox}`}
                       key={index}
-                      onClick={() => {
-                        if (allEmpty) {
-                          setTableData((prev) => {
-                            callOnChangeFunc(checkTo(true));
-                            return { ...prev, data: checkTo(true) };
-                          });
-                        } else {
-                          setTableData((prev) => {
-                            callOnChangeFunc(checkTo(false));
-                            return { ...prev, data: checkTo(false) };
-                          });
-                        }
-                        // callOnChangeFunc();
-                      }}
+                      onClick={toggleAllRows}
                     >
                       <span className={style.icon}>
                         {allChecked && filteredData().length !== 0 ? (
@@ -781,7 +778,7 @@ const Table = (props: Props) => {
                   );
               }
             })}
-          </tr>
+          </tr>}
         </thead>
         <tbody>
           {props.header.filter((h) => h.type === "rowEdit").length > 0 && (
@@ -1013,6 +1010,7 @@ const Table = (props: Props) => {
           )}
           {props.data &&
             isArray(props.data) &&
+            !asCards &&
             slicedTableData().map((row, rowIndex) => {
               return (
                 <tr
@@ -1047,19 +1045,7 @@ const Table = (props: Props) => {
                             style={{ textAlign: val.textAlign }}
                             className={`${style.item} ${style.checkbox}`}
                             key={index}
-                            onClick={() => {
-                              const arr = [...tableData.data];
-                              const ii = arr.findIndex(
-                                (r) => r.tableRowIndex === row.tableRowIndex
-                              );
-                              arr[ii].tableRowChecked =
-                                !arr[ii].tableRowChecked;
-                              setTableData((prev) => ({
-                                ...prev,
-                                data: arr,
-                              }));
-                              callOnChangeFunc();
-                            }}
+                            onClick={() => toggleRow(row)}
                           >
                             <span className={style.icon}>
                               {!row.tableRowChecked ? (
@@ -1453,6 +1439,18 @@ const Table = (props: Props) => {
           )}
         </tbody>
       </table>
+      {asCards && (
+        <TableCards
+          header={props.header}
+          rows={slicedTableData()}
+          sortable={pageCount > 1}
+          orderBy={tableData.orderBy}
+          order={tableData.order}
+          onSort={handleHeaderOnClick}
+          onCheck={toggleRow}
+          onCheckAll={toggleAllRows}
+        />
+      )}
     </div>
   );
 };

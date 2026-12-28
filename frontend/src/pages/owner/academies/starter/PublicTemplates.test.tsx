@@ -1,6 +1,7 @@
 /**
  * 소유자의 「공개 템플릿」 관리(#2801, 규칙은 #2818): 「전체」 템플릿 목록(작성자·학원과 함께)과 지우기.
  * 공개 요청·승인(전체로 · 내리기 · 거절)은 없어졌다.
+ * 목록은 고르기 창과 같은 묶음으로 나뉘어 접힌 채로 시작하고, 찾는 동안에는 모두 펼쳐진다.
  * 소유자가 직접 추가(#2804): 「올리기」(파일 여럿과 결과), 「기본 템플릿」, 줄마다 「내려받기」.
  */
 import { act } from "react";
@@ -108,10 +109,6 @@ const rowsOf = (label: string) =>
       .map((child) => child.textContent)
       .join(" | "),
   );
-const button = (label: string, text: string) =>
-  Array.from(listOf(label)?.querySelectorAll("button") ?? []).find(
-    (one) => one.textContent === text,
-  );
 const click = async (el: Element | undefined | null) => {
   if (!el) throw new Error("element not found");
   await act(async () => {
@@ -119,35 +116,98 @@ const click = async (el: Element | undefined | null) => {
   });
 };
 
+/** 단추의 이름: 그림 단추는 aria-label */
+const nameOf = (one: Element) =>
+  one.getAttribute("aria-label") ?? one.textContent;
+const button = (label: string, text: string) =>
+  Array.from(listOf(label)?.querySelectorAll("button") ?? []).find(
+    (one) => nameOf(one) === text,
+  );
+const headOf = (label: string) =>
+  Array.from(container.querySelectorAll("h4 button")).find((one) =>
+    one.textContent?.startsWith(label),
+  );
+/** 묶음을 모두 펼친다 */
+const openAll = async () => {
+  for (const one of Array.from(
+    container.querySelectorAll('h4 button[aria-expanded="false"]'),
+  ))
+    await click(one);
+};
+const type = async (text: string) => {
+  const input = container.querySelector(
+    'input[type="search"]',
+  ) as HTMLInputElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set?.call(input, text);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+/** 결과 줄의 펼치기 단추 */
+const resultToggle = () =>
+  container.querySelector('[role="status"] ~ button, [role="alert"] ~ button');
+
 describe("공개 템플릿 관리", () => {
-  it("「전체」 템플릿만 읽어 한 목록으로 보여 준다(종류·작성자·학원 ID·언어와 함께). 요청 목록과 올리기·내리기는 없다", () => {
+  it("「전체」 템플릿만 읽어 묶음마다 보여 준다(작성자·학원 ID·언어와 함께). 요청 목록과 올리기·내리기는 없다", async () => {
     expect(mockApi.RTemplates).toHaveBeenCalledWith({
       query: { scope: "global" },
     });
-    expect(rowsOf("전체")).toEqual([
-      "프로젝트 학교 방식 | 꾸러미 · 한꾸림 · bmr · KO | 내려받기삭제",
-      "강의실 신청 | 보드 활동 · Altsis · root · KO | 내려받기삭제",
-    ]);
-    expect(container.querySelectorAll("ul[aria-label]")).toHaveLength(1);
+    await openAll();
+    // 언어는 화면과 다를 때만 적는다
+    expect(rowsOf("꾸러미")).toEqual(["프로젝트 학교 방식한꾸림 · bmr | "]);
+    expect(rowsOf("기타")).toEqual(["강의실 신청Altsis · root | "]);
+    expect(
+      Array.from(listOf("꾸러미")?.querySelectorAll("button") ?? []).map(
+        nameOf,
+      ),
+    ).toEqual(["내려받기", "삭제"]);
+    expect(container.querySelectorAll("ul[aria-label]")).toHaveLength(2);
     for (const gone of ["요청", "학원 꾸러미", "전체로", "내리기", "거절"])
       expect(container.textContent).not.toContain(gone);
   });
 
+  it("접힌 채로 시작하고, 머리를 누르면 그 묶음만 펼쳐진다", async () => {
+    expect(container.querySelectorAll("ul[aria-label]")).toHaveLength(0);
+    expect(headOf("꾸러미")?.textContent).toBe("꾸러미1");
+    await click(headOf("꾸러미"));
+    expect(headOf("꾸러미")?.getAttribute("aria-expanded")).toBe("true");
+    expect(rowsOf("꾸러미")).toHaveLength(1);
+    expect(listOf("기타")).toBeNull();
+    await click(headOf("꾸러미"));
+    expect(listOf("꾸러미")).toBeNull();
+  });
+
+  it("이름으로 찾으면 찾은 묶음만 펼친 채로 남고, 없으면 없다고 알린다", async () => {
+    await type("강의실");
+    expect(rowsOf("기타")).toHaveLength(1);
+    expect(headOf("꾸러미")).toBeUndefined();
+    await type("없는 이름");
+    expect(container.textContent).toContain("찾는 템플릿이 없습니다.");
+    await type("");
+    expect(headOf("꾸러미")).toBeDefined();
+  });
+
   it("지우기는 한 번 더 눌러야 한다", async () => {
-    await click(button("전체", "삭제"));
+    await openAll();
+    await click(button("꾸러미", "삭제"));
     expect(mockApi.DTemplate).not.toHaveBeenCalled();
-    await click(button("전체", "삭제 확인"));
+    await click(button("꾸러미", "삭제 확인"));
     expect(mockApi.DTemplate).toHaveBeenCalledWith({ params: { _id: "g1" } });
-    expect(rowsOf("전체")).toHaveLength(1);
+    expect(listOf("꾸러미")).toBeNull();
+    expect(rowsOf("기타")).toHaveLength(1);
   });
 
   it("실패하면 알리고 목록은 그대로 둔다", async () => {
     mockApi.DTemplate.mockRejectedValueOnce(new Error("denied"));
-    await click(button("전체", "삭제"));
-    await click(button("전체", "삭제 확인"));
+    await openAll();
+    await click(button("꾸러미", "삭제"));
+    await click(button("꾸러미", "삭제 확인"));
     expect(ALERT_ERROR).toHaveBeenCalled();
-    expect(rowsOf("전체")).toHaveLength(2);
-    expect(button("전체", "삭제")?.disabled).toBe(false);
+    expect(rowsOf("꾸러미")).toHaveLength(1);
+    expect(button("꾸러미", "삭제")?.disabled).toBe(false);
   });
 });
 
@@ -172,12 +232,22 @@ describe("영어 화면", () => {
     await act(async () => {
       root.render(<PublicTemplates key="en" />);
     });
-    await click(button("All", "Delete"));
+    await openAll();
+    await click(button("Pack", "Delete"));
     expect(container.textContent).toBe(
-      "Public templatesUploadDefault templates" +
-        "AllTemplate 0Pack · Altsis · bmr · KODownloadConfirm delete" +
-        "Template 1Board activity · Altsis · root · KODownloadDelete",
+      "Public templates2UploadDefault templates" +
+        "Other1Template 1Altsis · root · KO" +
+        "Pack1Template 0Altsis · bmr · KOConfirm delete",
     );
+    const labels = () =>
+      Array.from(container.querySelectorAll("[aria-label], [placeholder]"))
+        .map((one) =>
+          ["aria-label", "placeholder", "title"]
+            .map((name) => one.getAttribute(name))
+            .join(" "),
+        )
+        .join(" ");
+    expect(labels()).not.toMatch(/[가-힣]/);
     // 올린 결과와 기본 템플릿 결과(#2804)에도 한국어가 없다(파일 이름·템플릿 이름은 자료다)
     mockApi.CDefaultTemplates.mockResolvedValue({
       result: {
@@ -195,8 +265,10 @@ describe("영어 화면", () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toMatch(
       /^[A-Za-z]+ 1 · [A-Za-z]+ 1 · [A-Za-z]+ 1$/,
     );
+    await click(resultToggle());
     expect(container.textContent).toContain("Template B");
     expect(container.textContent).not.toMatch(/[가-힣]/);
+    expect(labels()).not.toMatch(/[가-힣]/);
   });
 });
 
@@ -225,9 +297,9 @@ describe("소유자가 템플릿 추가(#2804)", () => {
   };
   const resultRows = () =>
     Array.from(
-      container.querySelectorAll(
-        '[role="status"] + ul > li, [role="alert"] + ul > li',
-      ),
+      resultToggle()?.parentElement?.parentElement?.querySelectorAll(
+        ":scope > ul > li",
+      ) ?? [],
     ).map((one) =>
       Array.from(one.firstElementChild?.children ?? [])
         .map((child) => child.textContent)
@@ -240,7 +312,7 @@ describe("소유자가 템플릿 추가(#2804)", () => {
 
   it("실행 단추 「올리기」·「기본 템플릿」은 제목 줄(목록 위)에 있다", () => {
     const head = container.querySelector("section")?.firstElementChild;
-    expect(head?.textContent).toBe("공개 템플릿올리기기본 템플릿");
+    expect(head?.textContent).toBe("공개 템플릿2올리기기본 템플릿");
     expect(container.querySelector('input[type="file"]')).toHaveProperty(
       "multiple",
       true,
@@ -282,6 +354,9 @@ describe("소유자가 템플릿 추가(#2804)", () => {
       ],
     );
     expect(summary()).toBe("들어간 것 1 · 건너뛴 것 1 · 실패 2");
+    // 볼 것이 있는 줄만 바로 보인다
+    expect(resultRows()).toEqual(["틀린.json | 실패", "깨진.json | 실패"]);
+    await click(resultToggle());
     expect(resultRows()).toEqual([
       "기안.json | 넣음",
       "조퇴.json | 건너뜀 · 이미 있음",
@@ -307,7 +382,8 @@ describe("소유자가 템플릿 추가(#2804)", () => {
         acceptNameCheck: true,
       },
     });
-    expect(resultRows()).toEqual(["안내.json | 넣음"]);
+    expect(resultRows()).toEqual([]);
+    expect(summary()).toBe("들어간 것 1 · 건너뛴 것 0");
     expect(mockApi.RTemplates).toHaveBeenCalledTimes(2);
   });
 
@@ -333,8 +409,16 @@ describe("소유자가 템플릿 추가(#2804)", () => {
     await click(headButton("기본 템플릿"));
     expect(mockApi.CDefaultTemplates).toHaveBeenCalledTimes(1);
     expect(summary()).toBe("들어간 것 1 · 건너뛴 것 1");
-    expect(resultRows()).toEqual(["프로젝트 학교 방식 | 건너뜀 · 이미 있음"]);
     expect(mockApi.RTemplates).toHaveBeenCalledTimes(2);
+    // 건너뛴 것이 많아도 목록을 밀어내지 않게 접혀 있고, 닫을 수 있다
+    expect(resultRows()).toEqual([]);
+    await click(resultToggle());
+    expect(resultRows()).toEqual([
+      "기안 | 넣음",
+      "프로젝트 학교 방식 | 건너뜀 · 이미 있음",
+    ]);
+    await click(container.querySelector('[aria-label="닫기"]'));
+    expect(summary()).toBeUndefined();
   });
 
   it("「내려받기」를 누르면 그 템플릿의 파일을 받는다", async () => {
@@ -346,7 +430,8 @@ describe("소유자가 템플릿 추가(#2804)", () => {
       payload: {},
     };
     mockApi.RTemplateFile.mockResolvedValue({ file });
-    await click(button("전체", "내려받기"));
+    await openAll();
+    await click(button("꾸러미", "내려받기"));
     expect(mockApi.RTemplateFile).toHaveBeenCalledWith({
       params: { _id: "g1" },
     });

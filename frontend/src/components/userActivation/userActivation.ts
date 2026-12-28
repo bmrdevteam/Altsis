@@ -66,7 +66,7 @@ export const activeStatusColumn = (): TTableHeader => ({
   fontSize: "12px",
   fontWeight: "600",
   status: {
-    active: { text: i18n.t("common:ui.active.active"), color: "green" },
+    active: { text: i18n.t("common:ui.active.active"), color: "green", usual: true },
     inactive: { text: i18n.t("common:ui.active.inactive"), color: "gray" },
   },
   width: "80px",
