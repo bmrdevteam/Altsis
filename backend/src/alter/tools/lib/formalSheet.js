@@ -46,6 +46,7 @@ export const formalAnswerNote = (built, candidates = [], asked = false) =>
     built.line.length ? `카드에 든 결재선 전부: 「${lineText(built.line)}」.` : "",
     built.dropped.length ? `양식의 고정 결재자(${built.dropped.join(", ")})는 이 묶음을 써서 결재선에서 빠졌고 이 기안을 결재하지 않습니다. 답에 「이 결재선 묶음에 없어 결재하지 않는 분: ${built.dropped.join(", ")}」이라고 알리세요. 「양식에서 그대로 결재받는다」는 말은 틀립니다.` : "",
     built.circulation.length ? `회람은 ${built.circulation.map((one) => one.userName).join(", ")}입니다.` : "",
+    built.unknownCirculation?.length ? `회람 후보에 없거나 바꿀 수 없어 뺀 이름: ${built.unknownCirculation.map((one) => `「${one}」`).join(", ")}. 사용자가 말한 이름이면 답에 한 문장으로 알리고, 스스로 넣은 이름이면 말하지 마세요. 그것 때문에 다시 부르지 마세요.` : "",
     "금액의 한글 읽기(금…원)는 카드에 있으니 답에 옮겨 적지 마세요.",
     built.unpicked.length && asked ? `결재자(${built.unpicked.join(", ")})는 이미 물었거나 사용자가 비워 두라고 한 자리입니다. 누구로 할지 다시 묻지 말고 후보도 다시 늘어놓지 마세요. 비어 있어 임시 저장 카드라는 것만 한 문장으로 적으세요.` : "",
     built.unpicked.length && !asked ? `결재자(${built.unpicked.join(", ")})를 몰라 비워 두었습니다. ask_user는 부르지 말고, 답 끝에 누구로 할지 한 번만 물으세요${candidates.length && candidates.length <= ASK_NAMES ? `(후보: ${candidates.map(nameOf).join(", ")})` : ""}. 알려 주면 넣어서 제출 카드로 바꾼다고 하세요.` : "",

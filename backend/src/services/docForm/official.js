@@ -18,8 +18,13 @@ const UNKNOWN_CELLS = new Set(["정보없음", "추후안내", "추후확정", "
 const isUnknown = (cell) => UNKNOWN_CELLS.has(String(cell || "").replace(/[\s()]/g, ""));
 const cellsOf = (line) => line.trim().slice(1, -1).split("|").map((cell) => cell.trim());
 
-/** 표에서 모르는 값뿐인 열을 뺀다. 말하지 않은 규격·단가 칸이 「정보 없음」으로 채워진 기안이 나왔다(forms 측정). 첫 열과 머리글만 있는 표는 둔다. 뺀 열의 이름을 dropped에 담는다. */
-export const withoutUnknownColumns = (value, dropped = []) => {
+/** 표에서 모르는 값뿐인 열을 뺀다. 말하지 않은 규격·단가 칸이 「정보 없음」으로 채워진 기안이 나왔다(forms 측정). 첫 열과 머리글만 있는 표는 둔다. 뺀 열의 이름을 dropped에 담는다.
+ * said(사용자가 한 말·앞 문서)에 이름이 나온 열은 비어 있어도 둔다: 「성취기준 번호랑 예상 정답률도 넣어 줘. 아직 몰라」로 넣은 두 칸을 지워 답과 문서가 달랐다(2026-12-28 ch-21c). */
+export const withoutUnknownColumns = (value, dropped = [], said = "") => {
+  const asked = (name) => {
+    const words = String(name || "").split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 2);
+    return Boolean(said) && words.length > 0 && words.every((word) => said.includes(word));
+  };
   const lines = String(value || "").split("\n");
   for (let start = 0; start < lines.length; start += 1) {
     if (!isRow(lines[start])) continue;
@@ -28,7 +33,7 @@ export const withoutUnknownColumns = (value, dropped = []) => {
     const rows = lines.slice(start, end).map(cellsOf);
     const body = rows.slice(2);
     const even = rows.every((row) => row.length === rows[0].length);
-    const unknown = (at) => at > 0 && body.some((row) => isUnknown(row[at])) && body.every((row) => !row[at] || isUnknown(row[at]));
+    const unknown = (at) => at > 0 && !asked(rows[0][at]) && body.some((row) => isUnknown(row[at])) && body.every((row) => !row[at] || isUnknown(row[at]));
     const drop = even && body.length ? rows[0].map((_, at) => unknown(at)) : [];
     if (drop.filter((one) => !one).length < 2) drop.fill(false); // 이름 칸만 남으면 표가 아니다(공개수업 편성표가 「학년」 한 칸이 됐다)
     dropped.push(...rows[0].filter((_, at) => drop[at]));
