@@ -179,6 +179,7 @@ const school = await School(ACADEMY_ID).create({
   aiEnabled: true,
   aiBySchool: true,
   boardEnabled: true,
+  driveEnabled: true, // 시험 서버의 같은 학교처럼 「드라이브」를 켠다
   chatEnabled: true,
   aiConfig: {
     permission: { teacher: true, student: true, exceptions: [] },
