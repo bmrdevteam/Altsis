@@ -1,0 +1,27 @@
+/**
+ * 사용자가 이미 겪은 일의 기록이라고 말했는가. No domain imports.
+ * 12월에 「우리 반이 나비를 기른 기록이야. 4월 12일 알을 봄」이라 주면 가까운 해(다음 4월)로 보아, 아직 오지 않은
+ * 「2027년 4월 12일(월)」을 문서마다 코드가 붙였다(2026-12-28 chain2 ch-16d).
+ * 회의·계획의 기록에는 앞으로 할 날짜가 적히므로 세지 않는다.
+ */
+import { nearDates } from "./dateYear.js";
+
+const PAIR = /(\p{L}+)\s+(?=(\p{L}+))/gu;
+const RECORD = "기록";
+const MEETING = "회의";
+const PLAN = "계획";
+const FIRST = 0xac00;
+const FINALS = 28;
+const N_FINAL = 4;
+/** 「기른·본·관찰한」처럼 받침 ㄴ으로 끝나는 꾸밈말. */
+const didIt = (word) => (word.charCodeAt(word.length - 1) - FIRST) % FINALS === N_FINAL;
+
+/** 해 없는 날짜가 앞으로 올 날로 풀리는데 지난 일의 기록이면 지난 그 날짜의 해, 아니면 0. */
+export const pastRecordYear = (said, { month, day }, today) => {
+  const text = String(said || "");
+  if (text.includes(MEETING) || text.includes(PLAN) || ![...text.matchAll(PAIR)].some((m) => m[2].startsWith(RECORD) && m[2].length <= RECORD.length + 3 && didIt(m[1]))) return 0;
+  const near = nearDates({ month, day }, today);
+  if (!(near[0] > today)) return 0;
+  const past = near.find((t) => t <= today);
+  return past == null ? 0 : new Date(past).getUTCFullYear();
+};
