@@ -9,18 +9,44 @@
   gap: 6px;
 }
 
-.chip {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.strip > button {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
 
-  &[aria-pressed="true"],
-  &.on {
-    box-shadow: none;
-    background: var(--tone-soft);
-    color: var(--accent-1);
-    font-weight: 600;
+// 보이는 것은 작아도 손가락으로 누르는 자리는 위아래로 넓다.
+%small {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+button.who,
+button.quiet {
+  cursor: pointer;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+
+  &:hover:not(:disabled),
+  &[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--accent-1) 9%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
   }
 
   &:disabled {
@@ -29,11 +55,43 @@
   }
 }
 
+.who {
+  @extend %small;
+
+  gap: 6px;
+  max-width: 220px;
+  padding: 0 8px 0 6px;
+  color: var(--accent-1);
+  font-weight: 600;
+
+  > svg {
+    flex: none;
+  }
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .item {
   justify-content: flex-start;
   gap: 10px;
+  min-height: 40px;
+
+  // 챗봇·에이전트와 스킬 사이에만 줄을 긋는다.
+  border-top: 0;
+
+  &.first {
+    border-top: 1px solid var(--border-default-color);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent-1) 7%, transparent);
+  }
 
   &[aria-checked="true"] {
+    background: color-mix(in srgb, var(--accent-1) 9%, transparent);
     font-weight: 700;
   }
 
@@ -43,32 +101,48 @@
   }
 }
 
+.pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+}
+
 .usage {
   margin-left: auto;
+  color: var(--accent-3);
+  font-size: 13px;
 }
 
 .quiet {
-  min-height: 36px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--accent-2);
-  font: inherit;
-  font-size: 13px;
-  white-space: nowrap;
-  cursor: pointer;
+  @extend %small;
 
-  &:focus-visible {
-    outline: 2px solid var(--tone-strong);
+  gap: 5px;
+  padding: 0 6px;
+  color: var(--accent-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ring {
+  fill: none;
+  transform: rotate(-90deg);
+
+  circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+
+    &:first-child {
+      opacity: 0.25;
+    }
   }
 }
 
 .usageBox {
-  width: 300px;
+  width: 200px;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 8px 14px 12px;
+  padding: 10px 14px 12px;
 }
 
 .starters {

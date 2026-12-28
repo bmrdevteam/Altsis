@@ -7,7 +7,7 @@ import type { TMyAiUsage } from "types/dashboard";
 import { getUsageMeter, remainingPercent } from "utils/aiUsageMeter";
 import { skillLook } from "./cardTone";
 import { skillChipHint, skillName } from "./draftLabels";
-import ModeChip from "./ModeChip";
+import ModeIcon from "./ModeIcon";
 import StripMenu from "./StripMenu";
 import { ToneIcon, toneClass } from "./ToneCard";
 import tone from "./ToneCard.module.scss";
@@ -38,51 +38,88 @@ type Props = TSkillPick & {
   children?: ReactNode;
 };
 
-const chip = (on: boolean, look?: string) => `${tone.chip} ${style.chip} ${tone.toned} ${look || toneClass("agent")} ${on ? style.on : ""}`;
+type TRow = { key: string; name: string; hint?: string; icon: ReactNode; on: boolean; pick: () => void };
 
-const SkillMenu = ({ skills, active, onPick, custom, activeCustom, onPickCustom, onOpen, disabled }: TSkillPick) => {
-  if (!skills.length && !custom.length) return null;
-  const mine = custom.find((row) => row._id === activeCustom);
-  const on = !!mine || !!active;
-  const look = mine ? toneClass("custom") : toneClass(skillLook(active).tone);
+/** 누구에게 맡길지 고르는 단추 하나: 챗봇 · 에이전트 · 스킬. 지금 고른 것의 그림과 이름만 보인다. */
+const WhoMenu = ({ modes, mode, onMode, skills, active, onPick, custom, activeCustom, onPickCustom, onOpen, disabled }: Omit<Props, "usage" | "children">) => {
+  const talking = !active && !activeCustom;
+  const talk: TRow[] = modes.map((one) => ({
+    key: one,
+    name: skillName(one),
+    icon: <ModeIcon mode={one} />,
+    on: talking && one === mode,
+    pick: () => {
+      if (activeCustom) onPickCustom("");
+      onMode(one);
+    },
+  }));
+  const work: TRow[] = [
+    ...skills.map((one) => ({ key: one, name: skillName(one), hint: skillChipHint(one), icon: <ToneIcon {...skillLook(one)} small />, on: one === active, pick: () => onPick(one) })),
+    ...custom.map((row) => ({ key: row._id, name: row.name, icon: <ToneIcon tone="custom" icon="bolt" small />, on: row._id === activeCustom, pick: () => onPickCustom(row._id === activeCustom ? "" : row._id) })),
+  ];
+  const rows = [...talk, ...work];
+  const now = rows.find((row) => row.on) || rows[0];
+  if (!now) return null;
+  const label = (
+    <>
+      {now.icon}
+      <span className={style.name}>{now.name}</span>
+    </>
+  );
+  if (rows.length === 1) return <span className={style.who}>{label}</span>;
   return (
-    <StripMenu label={mine?.name || (active ? skillName(active) : i18n.t("alter:strip.skills"))} className={chip(on, look)} pressed={on} ariaLabel={i18n.t("alter:strip.skills")} disabled={disabled} onOpen={onOpen}>
-      {(close) => (
-        <>
-          {skills.map((skill) => (
-            <button key={skill} type="button" role="menuitemradio" aria-checked={skill === active} className={`${menu.menuItem} ${style.item}`} title={skillChipHint(skill)} onClick={() => { close(); onPick(skill); }}>
-              <ToneIcon {...skillLook(skill)} small />
-              <span>{skillName(skill)}</span>
-            </button>
-          ))}
-          {custom.map((row) => (
-            <button key={row._id} type="button" role="menuitemradio" aria-checked={row._id === activeCustom} className={`${menu.menuItem} ${style.item}`} onClick={() => { close(); onPickCustom(row._id === activeCustom ? "" : row._id); }}>
-              <ToneIcon tone="custom" icon="bolt" small />
-              <span>{row.name}</span>
-            </button>
-          ))}
-        </>
-      )}
+    <StripMenu label={label} className={style.who} ariaLabel={i18n.t("alter:strip.who")} disabled={disabled} onOpen={onOpen}>
+      {(close) =>
+        rows.map((row, at) => (
+          <button
+            key={row.key}
+            type="button"
+            role="menuitemradio"
+            aria-checked={row.on}
+            title={row.hint}
+            className={`${menu.menuItem} ${style.item} ${at && at === talk.length ? style.first : ""}`}
+            onClick={() => {
+              close();
+              row.pick();
+            }}
+          >
+            <span className={style.pic}>{row.icon}</span>
+            <span>{row.name}</span>
+          </button>
+        ))
+      }
     </StripMenu>
   );
 };
 
+/** 남은 양: 고리와 숫자만. 누르면 쓴 양과 하루 한도가 나온다. */
 const UsageChip = ({ usage }: { usage: TMyAiUsage | null }) => {
   if (!usage) return null;
   const meter = getUsageMeter(usage);
   const remain = remainingPercent(meter);
+  if (remain == null) return <span className={style.usage}>{formatAlt(meter.used)} Alt</span>;
+  const shown = `${remain}%`;
   return (
     <span className={style.usage}>
       <StripMenu
         end
         popup="dialog"
-        label={<span className={meter.exceeded || meter.warn ? tone.need : undefined}>{remain != null ? i18n.t("common:ui.ai.remain", { n: remain }) : `${formatAlt(meter.used)} Alt`}</span>}
-        className={`${style.quiet} ${tone.toned} ${toneClass("agent")}`}
+        className={`${style.quiet} ${tone.toned} ${toneClass("agent")} ${meter.exceeded || meter.warn ? tone.need : ""}`}
+        buttonLabel={i18n.t("common:ui.ai.remain", { n: remain })}
         ariaLabel={i18n.t("common:ui.ai.aria")}
+        label={
+          <>
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden focusable="false" className={style.ring}>
+              <circle cx="8" cy="8" r="6.5" pathLength="100" />
+              <circle cx="8" cy="8" r="6.5" pathLength="100" strokeDasharray={`${remain} 100`} />
+            </svg>
+            {shown}
+          </>
+        }
       >
         {() => (
           <div className={style.usageBox}>
-            <AiUsageBar usage={usage} />
+            <AiUsageBar usage={usage} brief />
           </div>
         )}
       </StripMenu>
@@ -91,20 +128,16 @@ const UsageChip = ({ usage }: { usage: TMyAiUsage | null }) => {
 };
 
 /**
- * 입력창 바로 위의 띠 한 줄: 대화 모드 · 스킬 · 그 밖의 칩 · 남은 양. 무엇으로 보낼지는 쓰는 자리 곁에서 고른다
- * (2026-12-28 선생님). 스킬을 다 펼치지 않고 목록 하나로 묶어 휴대폰에서도 한 줄이다.
+ * 입력창 바로 위의 띠 한 줄: 누구에게 맡길지 · 그 밖의 칩 · 남은 양. 쓰는 자리 곁에서 고르되 글보다 눈에 띄지 않게 작다
+ * (2026-12-28 선생님: 단추 자체가 너무 크다, 남은 용량은 설명이 많다).
  */
-const AlterStrip = ({ modes, mode, onMode, usage, children, ...skills }: Props) => {
-  const talking = !skills.active && !skills.activeCustom;
-  return (
-    <div className={style.strip}>
-      <ModeChip modes={modes} mode={mode} pressed={talking} label={skillName} chipClass={(_, on) => chip(on)} onPick={onMode} disabled={skills.disabled} />
-      <SkillMenu {...skills} />
-      {children}
-      <UsageChip usage={usage} />
-    </div>
-  );
-};
+const AlterStrip = ({ usage, children, ...who }: Props) => (
+  <div className={style.strip}>
+    <WhoMenu {...who} />
+    {children}
+    <UsageChip usage={usage} />
+  </div>
+);
 
 /** 빈 대화에 보이는 스킬 목록: 띠의 목록과 같은 것을 펼쳐 둔다. */
 export const SkillStarters = ({ skills, onPick, disabled }: Pick<TSkillPick, "skills" | "onPick" | "disabled">) =>

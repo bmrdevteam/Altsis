@@ -1,6 +1,6 @@
 import { readFileSync } from "fs";
 import path from "path";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { PREP_KIND_SKILL } from "./setupCard";
 import { AGENT_LOOK, confirmLook, draftLook, skillLook } from "./cardTone";
 import ToneCard, { ToneEnd } from "./ToneCard";
@@ -38,6 +38,10 @@ describe("카드의 틀", () => {
 
   it("작업 중 카드는 지금 하는 일을 말하고, 몇째 묶음인지 알면 그만큼 채운다", () => {
     render(<WorkingCard look={skillLook("evaluation-draft")} title="평가 초안" steps={["자기평가를 읽는 중", "평가 초안 작성 중 (2/3묶음)"]} views={[]} onStop={jest.fn()} />);
+    // 하는 일은 목록으로 펼쳐 있고, 접으면 이름 줄이 지금 하는 일을 말한다.
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /평가 초안/ }));
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     expect(screen.getByRole("button", { name: /평가 초안 작성 중/ })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: "멈추기" })).toBeInTheDocument();
     expect(stepProgress("평가 초안 작성 중 (2/3묶음)")).toBeCloseTo(0.5);

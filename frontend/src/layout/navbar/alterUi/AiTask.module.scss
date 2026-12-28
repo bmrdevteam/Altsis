@@ -136,36 +136,16 @@
   opacity: 0.7;
 }
 
-/* 대화 모드 칩(ModeChip): 칩 아래로 여는 두 줄 목록. */
+/* 입력창 위 띠의 단추(StripMenu)와 거기서 열리는 목록 */
 .modeWrap {
   position: relative;
   display: inline-flex;
 }
 
-.modeHint {
-  display: block;
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: nowrap;
-  color: var(--accent-3);
-
-  &:last-child {
-    padding-bottom: 8px;
-  }
-
-  &:first-of-type {
-    margin-top: 2px;
-  }
-}
-
-.menuItem:has(.modeHint) {
-  padding-top: 8px;
-}
-
 .modeMenu {
   position: absolute;
   // 띠가 입력창 바로 위에 있어 목록은 위로 열린다.
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + 10px);
   left: 0;
   z-index: 20;
   width: auto;
