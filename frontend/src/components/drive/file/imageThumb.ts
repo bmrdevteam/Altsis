@@ -5,8 +5,8 @@ import { TDriveItem } from "types/drive";
 /** 그리는 자리의 크기. 실제 점은 RATIO배라 선명한 화면에서도 흐리지 않다. */
 export const WIDTH = 320;
 export const HEIGHT = 200;
-const RATIO = 2;
-/** 이보다 좁은 그림은 예전에 만든 흐린 것이다 */
+const RATIO = 2.1;
+/** 이보다 좁은 그림은 예전 방식으로 만든 것이라 새로 만든다(흐린 것, 한글 파일을 글자만 그린 것). 그리는 법을 크게 바꾸면 RATIO를 조금 올린다. */
 export const THUMB_PIXELS = WIDTH * RATIO;
 /** 서버가 받는 크기(limits.js thumbBytes) */
 const MAX_BYTES = 60 * 1024;
