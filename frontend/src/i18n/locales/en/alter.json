@@ -493,7 +493,7 @@
   },
   "guide": {
     "shortcuts": "Shortcuts",
-    "pickNamed": "Choose {{title}}",
+    "contentNamed": "{{title}} details",
     "loading": "Loading guidelines...",
     "guideline": "Guideline",
     "loadFailed": "Couldn't load the skill settings.",
