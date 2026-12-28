@@ -8,9 +8,8 @@ import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
 import { readableEventsFilter } from "../services/calendarReadAccess.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
-import { CalendarEvent, Enrollment, Syllabus, Registration, UserCalendar } from "../models/index.js";
+import { CalendarEvent, Registration, UserCalendar } from "../models/index.js";
 import { EVENT_END_BEFORE_START } from "../models/CalendarEvent.js";
-import { defaultNameForOwner } from "../services/creatorLocale.js";
 import { FIELD_REQUIRED, FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import {
   registerEventNotification,
@@ -31,7 +30,7 @@ import {
 } from "../services/calendarOccurrence.js";
 import { fail } from "../messages/sentences.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
-import { firstWeeklyBlockSpan } from "../services/timetableEventTime.js";
+import { syncClassCalendar } from "../services/enrollmentCalendarSync.js";
 
 /**
  * 학교 캘린더 calendarId를 비관리자가 쓰지 못하게 하고,
@@ -52,8 +51,6 @@ const assertAssignableCalendar = async (academyId, user, calendarId) => {
   }
   return {};
 };
-
-const DAY_MAP = { "일": 0, "월": 1, "화": 2, "수": 3, "목": 4, "금": 5, "토": 6 };
 
 /**
  * @memberof APIs.CalendarEventAPI
@@ -442,221 +439,13 @@ export const remove = async (req, res) => {
 /**
  * @memberof APIs.CalendarEventAPI
  * @function SyncEnrollments API
- * @description 수강/멘토링 일정을 매주 반복 캘린더 일정으로 동기화
+ * @description 수강/멘토링 일정을 매주 반복 캘린더 일정으로 동기화. 누구 것을 어디까지 바꾸는지는 services/enrollmentCalendarSync.js가 정한다
  * @version 1.0.0
  */
 export const syncEnrollments = async (req, res) => {
   try {
-    const { season, targetUser } = req.body;
-    if (!season) {
-      return res.status(400).send({ message: FIELD_REQUIRED("season") });
-    }
-
-    // 타인 일정 동기화 허용
-    let syncUserId = req.user._id;
-    if (targetUser && String(targetUser) !== String(req.user._id)) {
-      syncUserId = targetUser;
-    }
-
-    const registration = await Registration(req.user.academyId).findOne({
-      season,
-      user: syncUserId,
-    });
-    if (!registration || !registration.period) {
-      return res.status(404).send({ message: __NOT_FOUND("registration") });
-    }
-
-    const periodStart = new Date(registration.period.start);
-    const periodEnd = new Date(registration.period.end);
-    const syncSchool = registration.school;
-    const zone = await requestTimeZone(req);
-    /** 시간표 칸의 첫 회차(학교 시간대). 요일이 없거나 기간을 벗어나면 null */
-    const firstSpan = (day, start, end) => firstWeeklyBlockSpan({ periodStart, periodEnd, weekday: DAY_MAP[day], start, end }, zone);
-
-    const eventsToCreate = [];
-
-    // 1. Student enrollments
-    const enrollments = await Enrollment(req.user.academyId)
-      .find({ season, student: syncUserId })
-      .select("_id classTitle time classroom syllabus isHiddenFromCalendar")
-      .lean();
-
-    for (const enrollment of enrollments) {
-      if (enrollment.isHiddenFromCalendar) continue;
-      if (!enrollment.time || enrollment.time.length === 0) continue;
-
-      for (let idx = 0; idx < enrollment.time.length; idx++) {
-        const timeBlock = enrollment.time[idx];
-        const sourceId = `enrollment_${enrollment._id}_${idx}`;
-
-        const span = firstSpan(timeBlock.day, timeBlock.start, timeBlock.end);
-        if (!span) continue;
-        const { start, end } = span;
-
-        eventsToCreate.push({
-          sourceType: "enrollment",
-          sourceId,
-          syllabusId: enrollment.syllabus,
-          title: enrollment.classTitle,
-          description: enrollment.classroom ? `강의실: ${enrollment.classroom}` : "",
-          start,
-          end,
-          isAllDay: false,
-          scope: "personal",
-          school: syncSchool,
-          user: syncUserId,
-          recurrence: { type: "weekly", endDate: periodEnd },
-          color: "#4285f4",
-        });
-      }
-    }
-
-    // 2. Teacher syllabuses (mentoring)
-    if (registration.role === "teacher") {
-      const syllabuses = await Syllabus(req.user.academyId)
-        .find({ season, "teachers._id": syncUserId })
-        .select("classTitle time classroom teachers")
-        .lean();
-
-      for (const syllabus of syllabuses) {
-        const teacherEntry = syllabus.teachers?.find(
-          (t) => String(t._id) === String(syncUserId)
-        );
-        if (!teacherEntry) continue;
-        if (teacherEntry.isHiddenFromCalendar) continue;
-        if (!syllabus.time || syllabus.time.length === 0) continue;
-
-        for (let idx = 0; idx < syllabus.time.length; idx++) {
-          const timeBlock = syllabus.time[idx];
-          const sourceId = `syllabus_${syllabus._id}_${idx}`;
-
-          const span = firstSpan(timeBlock.day, timeBlock.start, timeBlock.end);
-          if (!span) continue;
-          const { start, end } = span;
-
-          eventsToCreate.push({
-            sourceType: "syllabus",
-            sourceId,
-            title: syllabus.classTitle,
-            description: syllabus.classroom ? `강의실: ${syllabus.classroom}` : "",
-            start,
-            end,
-            isAllDay: false,
-            scope: "personal",
-            school: syncSchool,
-            user: syncUserId,
-            recurrence: { type: "weekly", endDate: periodEnd },
-            color: "#34a853",
-          });
-        }
-      }
-    }
-
-    // 3. Memos
-    if (registration.memos && registration.memos.length > 0) {
-      const memoTitle = await defaultNameForOwner(req.user.academyId, syncUserId, "memo"); // 이름 없는 메모의 제목은 일정 주인의 화면 언어로
-      for (const memo of registration.memos) {
-        if (!memo.day || !memo.start || !memo.end) continue;
-
-        const sourceId = `memo_${registration._id}_${memo._id}`;
-        const span = firstSpan(memo.day, memo.start, memo.end);
-        if (!span) continue;
-        const { start, end } = span;
-
-        eventsToCreate.push({
-          sourceType: "memo",
-          sourceId,
-          title: memo.title || memoTitle,
-          description: memo.memo || "",
-          start,
-          end,
-          isAllDay: false,
-          scope: "personal",
-          school: syncSchool,
-          user: syncUserId,
-          recurrence: { type: "weekly", endDate: periodEnd },
-          color: "#ff9800",
-        });
-      }
-    }
-
-    // Upsert: skip events that already exist (by sourceId)
-    let created = 0;
-    const currentSourceIds = new Set(eventsToCreate.map((e) => e.sourceId));
-
-    const memoOps = [];
-    const otherOps = [];
-
-    for (const eventData of eventsToCreate) {
-      const filter = {
-        user: syncUserId,
-        sourceType: eventData.sourceType,
-        sourceId: eventData.sourceId,
-      };
-      if (eventData.sourceType === "memo") {
-        memoOps.push({
-          updateOne: { filter, update: { $setOnInsert: eventData }, upsert: true },
-        });
-      } else {
-        otherOps.push({
-          updateOne: { filter, update: { $set: eventData }, upsert: true },
-        });
-      }
-    }
-
-    if (otherOps.length > 0) {
-      const result = await CalendarEvent(req.user.academyId).bulkWrite(otherOps, { ordered: false });
-      created += result.upsertedCount;
-    }
-    if (memoOps.length > 0) {
-      const result = await CalendarEvent(req.user.academyId).bulkWrite(memoOps, { ordered: false });
-      created += result.upsertedCount;
-    }
-
-    // 삭제된 enrollment/syllabus의 고아 이벤트 정리 및 중복 제거
-    const currentSourceIdArray = Array.from(currentSourceIds);
-
-    // 1. 고아 이벤트 일괄 삭제 (sourceId가 더 이상 유효하지 않은 이벤트)
-    const deleteResult = await CalendarEvent(req.user.academyId).deleteMany({
-      user: syncUserId,
-      sourceType: { $in: ["enrollment", "syllabus", "memo"] },
-      sourceId: { $nin: currentSourceIdArray },
-    });
-    let removed = deleteResult.deletedCount;
-
-    // 2. 중복 이벤트 정리 (같은 sourceId가 여러 개인 경우 최신 1개만 유지)
-    const duplicates = await CalendarEvent(req.user.academyId).aggregate([
-      {
-        $match: {
-          user: new mongoose.Types.ObjectId(syncUserId),
-          sourceType: { $in: ["enrollment", "syllabus", "memo"] },
-          sourceId: { $in: currentSourceIdArray },
-        },
-      },
-      { $sort: { updatedAt: -1 } },
-      { $group: { _id: "$sourceId", latestId: { $first: "$_id" }, count: { $sum: 1 } } },
-      { $match: { count: { $gt: 1 } } },
-    ]);
-
-    if (duplicates.length > 0) {
-      const keepIds = duplicates.map((d) => d.latestId);
-      const dupSourceIds = duplicates.map((d) => d._id);
-      const dupResult = await CalendarEvent(req.user.academyId).deleteMany({
-        user: syncUserId,
-        sourceId: { $in: dupSourceIds },
-        _id: { $nin: keepIds },
-      });
-      removed += dupResult.deletedCount;
-    }
-
-    // 3. 레거시 altForm school-scope 이벤트 정리 (개인 일정으로 전환됨)
-    const legacyAltFormResult = await CalendarEvent(req.user.academyId).deleteMany({
-      sourceType: "altForm",
-      scope: "school",
-    });
-    removed += legacyAltFormResult.deletedCount;
-
-    return res.status(200).send({ synced: created, removed, total: eventsToCreate.length });
+    const { status, body } = await syncClassCalendar(req.user, req.body, { zone: await requestTimeZone(req) });
+    return res.status(status).send(body);
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
