@@ -46,7 +46,7 @@ const SourcePrint = ({ mode, content, title, onDone }: Props) => {
   }, [mode, print]);
 
   return createPortal(
-    <div ref={box} className={style.printing} aria-hidden>
+    <div ref={box} className={style.printing} data-mode={mode} aria-hidden>
       {mode === "sheet" && <SheetView book={content as TBook} whole />}
       {mode === "slides" && <DeckView file={content as TDeckFile} onReady={print} />}
       {mode === "site" && <SiteView html={content as string} fill onReady={print} />}

@@ -322,8 +322,8 @@
   }
 }
 
-// 쪽 보기(hooks/usePageView.ts): 편집 면을 종이(A4) 너비와 여백으로 보인다. 치수는 pageLayout.ts와 맞춘다.
-// 가로줄은 쪽이 넘어가는 자리의 어림이다(본문 높이 257mm마다). 줄·표가 걸치면 실제 인쇄는 조금 다르다.
+// 쪽 보기(hooks/usePageView.ts): 편집 면을 종이(A4) 너비와 여백으로 보인다. 치수는 utils/pageSetup.ts가 정해 --page-*로 준다.
+// 가로줄은 쪽이 넘어가는 자리의 어림이다(본문 높이마다). 줄·표가 걸치면 실제 인쇄는 조금 다르다.
 @media (min-width: 860px) {
   .editor[data-page-view] .tiptapContent {
     padding: 16px 0;
@@ -331,22 +331,37 @@
 
     :global(.ProseMirror) {
       box-sizing: border-box;
-      width: 210mm;
+      position: relative;
+      width: var(--page-width);
       max-width: none;
-      min-height: 297mm;
+      min-height: var(--page-height);
       margin: 0 auto;
-      padding: 20mm 18mm;
+      padding: var(--page-top) var(--page-side);
       border: var(--border-default);
       background-color: var(--background-color);
       background-image: repeating-linear-gradient(
         to bottom,
         transparent 0,
-        transparent calc(257mm - 1px),
-        var(--border-color) calc(257mm - 1px),
-        var(--border-color) 257mm
+        transparent calc(var(--page-body) - 1px),
+        var(--border-color) calc(var(--page-body) - 1px),
+        var(--border-color) var(--page-body)
       );
-      background-position: 0 20mm;
+      background-position: 0 var(--page-top);
       background-repeat: repeat-y;
+
+      &::before {
+        content: var(--page-header);
+        position: absolute;
+        top: calc(var(--page-top) / 2 - 0.7em);
+        right: var(--page-side);
+        left: var(--page-side);
+        overflow: hidden;
+        color: var(--accent-3);
+        font-size: 9pt;
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
   }
 }
@@ -2940,3 +2955,87 @@
   --background-color: var(--card-bg);
 }
 
+// 쪽 나누기·용지·목차·각주(extensions/pageNodes.ts·tableOfContents.ts·footnote.ts). 편집기·읽는 화면·인쇄 사본이 함께 쓴다.
+.tiptapContent,
+.markdown {
+  counter-reset: footnote;
+
+  [data-page-setup] {
+    display: none;
+  }
+
+  [data-page-break] {
+    height: 0;
+    margin: 18px 0;
+    border-top: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+  }
+
+  [data-page-break]:global(.ProseMirror-selectednode) {
+    outline: none;
+    border-top: 2px solid var(--primary-color);
+  }
+
+  [data-toc] {
+    margin: 12px 0;
+    padding: 12px 16px;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 8px;
+
+    &:empty {
+      display: none;
+    }
+
+    a {
+      display: block;
+      padding: 3px 0;
+      color: inherit;
+      line-height: 1.5;
+      text-decoration: none;
+      cursor: pointer;
+    }
+  }
+
+  sup[data-footnote] {
+    counter-increment: footnote;
+    padding: 0 1px;
+    color: var(--primary-color);
+    font-size: 0.72em;
+    line-height: 0;
+    cursor: pointer;
+
+    &::before {
+      content: counter(footnote) ")";
+    }
+  }
+
+  [data-footnotes] {
+    margin-top: 28px;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    font-size: 0.86em;
+    user-select: none;
+
+    ol {
+      margin: 0;
+      padding-left: 1.6em;
+      list-style: decimal;
+    }
+  }
+
+  @media print {
+    [data-page-break] {
+      margin: 0;
+      border: none;
+      break-after: page;
+    }
+
+    [data-toc] {
+      padding: 0;
+      border: none;
+    }
+
+    sup[data-footnote] {
+      color: inherit;
+    }
+  }
+}

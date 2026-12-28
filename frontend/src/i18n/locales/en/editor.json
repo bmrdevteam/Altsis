@@ -223,7 +223,9 @@
     "indent": "Indent",
     "outdent": "Outdent",
     "linkShortcut": "Link (Ctrl/⌘+K)",
-    "check": "Checkbox"
+    "check": "Checkbox",
+    "superscript": "Superscript",
+    "subscript": "Subscript"
   },
   "word": {
     "failed": "Could not create the file.",
@@ -736,7 +738,37 @@
     },
     "gridlines": "Gridlines",
     "zoom": "Zoom",
-    "numberCount": "Number count"
+    "numberCount": "Number count",
+    "linkOpen": "Open",
+    "note": "Note",
+    "validation": "Allowed input",
+    "validations": {
+      "list": "Pick from a list",
+      "cells": "Pick from other cells",
+      "number": "Number",
+      "date": "Date",
+      "length": "Text length"
+    },
+    "validationList": "One per line",
+    "validationCells": "List!A2:A30",
+    "validationLong": "The list is long. Type it in cells and use “Pick from other cells”.",
+    "validationFrom": "From",
+    "validationTo": "To",
+    "validationClear": "Remove",
+    "printSetup": "Print setup",
+    "printPaper": "Orientation",
+    "printPapers": {
+      "portrait": "Portrait",
+      "landscape": "Landscape"
+    },
+    "printFit": "Fit to width",
+    "printLines": "Cell borders",
+    "printHead": "Repeat on each page",
+    "printHeads": {
+      "none": "None",
+      "rows": "Top rows: {{n}}"
+    },
+    "noteDelete": "Delete note"
   },
   "slides": {
     "import": "Import PowerPoint",
@@ -793,13 +825,48 @@
       "insert-row": "Insert row",
       "delete-row": "Delete row",
       "insert-col": "Insert column",
-      "delete-col": "Delete column"
+      "delete-col": "Delete column",
+      "merge": "Merge cells",
+      "split": "Split cells"
     },
     "prompts": {
       "title": "Title",
       "subtitle": "Subtitle",
       "body": "Content"
-    }
+    },
+    "linkTo": "Go to",
+    "linkUrl": "Web address",
+    "linkPage": "Slide {{n}}",
+    "chart": "Chart",
+    "chartEdit": "Edit data",
+    "chartKind": "Chart type",
+    "chartTitle": "Chart title",
+    "chartItem": "Item {{n}}",
+    "chartSeries": "Series {{n}}",
+    "chartRow": "Row",
+    "chartColumn": "Column",
+    "charts": {
+      "bar": "Bar",
+      "barStacked": "Stacked bar",
+      "line": "Line",
+      "area": "Area",
+      "pie": "Pie",
+      "doughnut": "Doughnut"
+    },
+    "pageNumbers": "Slide numbers",
+    "notes": "Speaker notes",
+    "presenter": "Presenter view",
+    "back": "Previous",
+    "next": "Next",
+    "last": "Last slide",
+    "turn": "Transition",
+    "turns": {
+      "none": "None",
+      "fade": "Fade",
+      "push": "Push",
+      "wipe": "Wipe"
+    },
+    "turnAll": "All slides"
   },
   "site": {
     "import": "Load HTML",
@@ -910,5 +977,42 @@
     "shortcuts": "Shortcuts",
     "formula": "Formula",
     "data": "Data"
+  },
+  "crop": {
+    "name": "Crop",
+    "whole": "Reset",
+    "grips": {
+      "tl": "Top left",
+      "t": "Top",
+      "tr": "Top right",
+      "r": "Right",
+      "br": "Bottom right",
+      "b": "Bottom",
+      "bl": "Bottom left",
+      "l": "Left"
+    }
+  },
+  "toc": {
+    "name": "Contents"
+  },
+  "footnote": {
+    "name": "Footnote"
+  },
+  "paper": {
+    "name": "Page setup",
+    "break": "Page break",
+    "margin": "Margins",
+    "margins": {
+      "narrow": "Narrow",
+      "normal": "Normal",
+      "wide": "Wide"
+    },
+    "numbers": {
+      "auto": "From page 2",
+      "all": "All pages",
+      "none": "None"
+    },
+    "header": "Header",
+    "footer": "Footer"
   }
 }

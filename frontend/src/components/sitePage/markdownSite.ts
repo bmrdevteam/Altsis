@@ -1,3 +1,4 @@
+import { withoutDocumentParts } from "utils/documentParts";
 import { newSite, sitePage, TSiteWords } from "./sitePage";
 
 /**
@@ -56,7 +57,7 @@ export const markdownBlocks = (markdown: string): string[] => {
     if (open.length) out.push(open.join("\n"));
     open = [];
   };
-  const source = markdown
+  const source = withoutDocumentParts(markdown)
     .replace(/```[^\n]*\n[\s\S]*?```/g, "") // 코드·캔버스는 옮기지 않는다
     .replace(/<table[\s\S]*?<\/table>/gi, (html) => `\n\n${html.replace(/\s*\n\s*/g, " ")}\n\n`);
   for (const line of source.split("\n")) {

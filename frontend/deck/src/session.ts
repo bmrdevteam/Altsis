@@ -29,6 +29,7 @@ import { isBlankPage, readPage } from "./draft/read";
 import type { TDeckDraft, TDeckView, TDraftLook, TDraftPictures } from "./draft/types";
 import { deckMedia } from "./media";
 import { canvasMetrics } from "./metrics";
+import { readLinks, readNotes, readTurn, type TPageFacts } from "./facts";
 import { fillDeck, type TOutlinePage } from "./outline";
 import { fillPrompts } from "./prompts";
 import { slideText } from "./text";
@@ -59,6 +60,8 @@ const WHOLE = new Set(
 );
 /** 글이 달라져 칸 크기나 글자 크기를 다시 맞출 일 */
 const RETEXT = new Set(["setText", "setFont", "setParagraphFormat"]);
+/** 엔진이 파일만 고치고 읽어 둔 모습은 그대로 두는 일. 다시 읽어야 화면에 보인다. */
+const REREAD = new Set(["setTableStyle", "setChart"]);
 
 const lineWidth = ({ lines }: RenderTextLayout) => {
   const runs = lines.flatMap((line) => line.runs);
@@ -154,7 +157,7 @@ export class Deck {
     ops.forEach((op, index) => {
       const after = result.records?.[index]?.after as { levelDirty?: boolean } | undefined;
       const page = Number(op.target?.slide);
-      if (after?.levelDirty || (op.format as { indentDelta?: number } | undefined)?.indentDelta) this.reread(page);
+      if (REREAD.has(op.op) || after?.levelDirty || (op.format as { indentDelta?: number } | undefined)?.indentDelta) this.reread(page);
       if (RETEXT.has(op.op) && !op.group) this.refit(page, String(op.target?.el));
     });
     this.draw(pages);
@@ -381,6 +384,10 @@ export class Deck {
   }
 
   /** 쪽마다 쓰인 글 */
+  /** 열어 둔 파일에서 읽는다. 고치는 일은 모두 run으로 한다. */
+  ask = <T>(read: (opened: OpenedPptx) => T): T => read(this.opened);
+  /** 발표 화면이 보는 그 쪽의 메모, 나올 때의 움직임, 링크 */
+  facts = (page: number): TPageFacts => ({ notes: readNotes(this.opened, page), turn: readTurn(this.opened, page), links: readLinks(this.opened, page) });
   texts = () => this.opened.deck.slides.map((slide) => slideText(slide));
   /** 쪽마다 쓰인 글과 그림. 그림의 주소는 발표를 닫을 때까지 쓸 수 있다. */
   drafts = () => this.opened.deck.slides.map((slide) => slideText(slide, this.media.url));

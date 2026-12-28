@@ -1,9 +1,14 @@
 /** 시트 문서 → xlsx 파일. 읽는 쪽(xlsxRead.ts)이 읽는 것을 모두 적는다. */
 import { CELL_TYPE, cellValue, columnName, sheetsOf, styleOf, TBook, TBookCell, TBookSheet } from "./book";
+import { linksXml } from "./xlsxLinks";
+import { notesVml, notesXml } from "./xlsxNotes";
+import { drawingXml } from "./xlsxPictures";
+import { printParts } from "./xlsxPrint";
 import { conditionsXml, filterXml } from "./xlsxRules";
 import { styleTable } from "./xlsxStyles";
 import { xmlText } from "./xml";
-import { packZip } from "./zip";
+import { validationsXml } from "./xlsxValidations";
+import { packZip, TZipFile } from "./zip";
 
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -35,7 +40,59 @@ const cellXml = (ref: string, cell: TBookCell, style: number, formula: string): 
   return `${open} t="inlineStr"><is><t xml:space="preserve">${xmlText(text)}</t></is></c>`;
 };
 
-const sheetXml = (book: TBook, sheet: TBookSheet, styles: ReturnType<typeof styleTable>, active: boolean): string => {
+type TRelate = (kind: string, target: string, outside?: boolean) => string;
+/** 한 파일이 가리키는 다른 파일을 모은다. 돌려주는 것은 그 번호 */
+const relationList = () => {
+  const links: string[] = [];
+  const relate: TRelate = (kind, target, outside) => {
+    const id = `rId${links.length + 1}`;
+    links.push(`<Relationship Id="${id}" Type="${OFFICE}/${kind}" Target="${xmlText(target)}"${outside ? ' TargetMode="External"' : ""}/>`);
+    return id;
+  };
+  return { relate, xml: () => (links.length ? `${HEAD}<Relationships xmlns="${PACKAGE}/relationships">${links.join("")}</Relationships>` : "") };
+};
+
+/** 시트에 딸린 것(링크·그림·메모)의 파일들과, 시트 안에 적을 것. at은 시트의 차례 */
+const attach = (sheet: TBookSheet, at: number, nameOf: (id: string) => string | undefined): { files: TZipFile[]; links: string; tail: string } => {
+  const files: TZipFile[] = [];
+  const own = relationList();
+  const links = linksXml(sheet, nameOf, (url) => own.relate("hyperlink", url, true));
+  let tail = "";
+
+  const inside = relationList();
+  const drawing = drawingXml(sheet.pictures ?? [], (extension, bytes) => {
+    const name = `image${at + 1}-${files.length + 1}.${extension}`;
+    files.push({ name: `xl/media/${name}`, bytes });
+    return inside.relate("image", `../media/${name}`);
+  });
+  if (drawing) {
+    files.push({ name: `xl/drawings/drawing${at + 1}.xml`, text: HEAD + drawing }, { name: `xl/drawings/_rels/drawing${at + 1}.xml.rels`, text: inside.xml() });
+    tail += `<drawing r:id="${own.relate("drawing", `../drawings/drawing${at + 1}.xml`)}"/>`;
+  }
+  if (sheet.notes?.length) {
+    files.push({ name: `xl/comments${at + 1}.xml`, text: HEAD + notesXml(sheet.notes) }, { name: `xl/drawings/vmlDrawing${at + 1}.vml`, text: notesVml(sheet.notes) });
+    own.relate("comments", `../comments${at + 1}.xml`);
+    tail += `<legacyDrawing r:id="${own.relate("vmlDrawing", `../drawings/vmlDrawing${at + 1}.vml`)}"/>`;
+  }
+  if (own.xml()) files.push({ name: `xl/worksheets/_rels/sheet${at + 1}.xml.rels`, text: own.xml() });
+  return { files, links, tail };
+};
+
+/** 딸린 파일의 종류를 [Content_Types].xml에 적는다 */
+const typesOf = (files: TZipFile[]) => {
+  const extensions = new Set(files.map(({ name }) => name.split(".").pop() ?? "").filter((one) => one !== "xml" && one !== "rels"));
+  const defaults = Array.from(extensions).map((one) =>
+    one === "vml" ? '<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>' : `<Default Extension="${one}" ContentType="image/${one === "jpg" ? "jpeg" : one}"/>`,
+  );
+  const parts = files.flatMap(({ name }) => {
+    if (/^xl\/comments/.test(name)) return `<Override PartName="/${name}" ContentType="${TYPES}.comments+xml"/>`;
+    if (/^xl\/drawings\/[^/]+\.xml$/.test(name)) return `<Override PartName="/${name}" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`;
+    return [];
+  });
+  return { defaults: defaults.join(""), parts: parts.join("") };
+};
+
+const sheetXml = (book: TBook, sheet: TBookSheet, styles: ReturnType<typeof styleTable>, active: boolean, attached: Pick<ReturnType<typeof attach>, "links" | "tail">): string => {
   const rows = new Map(inOrder(sheet.cellData));
   const filtered = new Set(sheet.filter?.cachedFilteredOut);
   for (const r of [...Object.keys(sheet.rowData).map(Number), ...Array.from(filtered)]) if (!rows.has(r)) rows.set(r, {});
@@ -69,11 +126,13 @@ const sheetXml = (book: TBook, sheet: TBookSheet, styles: ReturnType<typeof styl
       ? `<pane${xSplit > 0 ? ` xSplit="${xSplit}"` : ""}${ySplit > 0 ? ` ySplit="${ySplit}"` : ""} topLeftCell="${columnName(Math.max(0, xSplit))}${Math.max(0, ySplit) + 1}"` +
         ` activePane="${xSplit > 0 && ySplit > 0 ? "bottomRight" : ySplit > 0 ? "bottomLeft" : "topRight"}" state="frozen"/>`
       : "";
+  const print = printParts(sheet);
   return (
-    `${HEAD}<worksheet xmlns="${MAIN}"><sheetViews><sheetView${sheet.showGridlines === 0 ? ' showGridLines="0"' : ""}${active ? ' tabSelected="1"' : ""} workbookViewId="0">${pane}</sheetView></sheetViews>` +
+    `${HEAD}<worksheet xmlns="${MAIN}" xmlns:r="${OFFICE}">${print.properties}<sheetViews><sheetView${sheet.showGridlines === 0 ? ' showGridLines="0"' : ""}${active ? ' tabSelected="1"' : ""} workbookViewId="0">${pane}</sheetView></sheetViews>` +
     `<sheetFormatPr defaultColWidth="${((sheet.defaultColumnWidth - 5) / 7).toFixed(2)}" defaultRowHeight="${sheet.defaultRowHeight * POINTS_PER_PIXEL}" customHeight="1"/>` +
     `${columns ? `<cols>${columns}</cols>` : ""}<sheetData>${data}</sheetData>${sheet.filter ? filterXml(sheet.filter) : ""}` +
-    `${merges.length ? `<mergeCells count="${merges.length}">${merges.join("")}</mergeCells>` : ""}${conditionsXml(sheet.conditions ?? [], styles.extraId)}</worksheet>`
+    `${merges.length ? `<mergeCells count="${merges.length}">${merges.join("")}</mergeCells>` : ""}${conditionsXml(sheet.conditions ?? [], styles.extraId)}` +
+    `${validationsXml(sheet.validations ?? [])}${attached.links}${print.options}${print.setup}${attached.tail}</worksheet>`
   );
 };
 
@@ -94,7 +153,14 @@ export const writeXlsx = async (book: TBook): Promise<Uint8Array> => {
   const names = sheetNames(sheets);
   const styles = styleTable();
   const active = Math.max(0, sheets.findIndex((sheet) => !sheet.hidden));
-  const pages = sheets.map((sheet, i) => sheetXml(book, sheet, styles, i === active));
+  const nameOf = (id: string) => names[sheets.findIndex((sheet) => sheet.id === id)];
+  const attached = sheets.map((sheet, i) => attach(sheet, i, nameOf));
+  const files = attached.flatMap((one) => one.files);
+  const types = typesOf(files);
+  const pages = sheets.map((sheet, i) => sheetXml(book, sheet, styles, i === active, attached[i]));
+  const titles = sheets
+    .map(({ print }, i) => (print?.head ? `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">${xmlText(`'${names[i].replace(/'/g, "''")}'!$1:$${print.head}`)}</definedName>` : ""))
+    .join("");
   const part = (i: number) => `worksheets/sheet${i + 1}.xml`;
   const link = (id: number, kind: string, target: string) => `<Relationship Id="rId${id}" Type="${OFFICE}/${kind}" Target="${target}"/>`;
 
@@ -103,16 +169,16 @@ export const writeXlsx = async (book: TBook): Promise<Uint8Array> => {
       name: "[Content_Types].xml",
       text:
         `${HEAD}<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
-        `<Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${TYPES}.sheet.main+xml"/>` +
+        `<Default Extension="xml" ContentType="application/xml"/>${types.defaults}<Override PartName="/xl/workbook.xml" ContentType="${TYPES}.sheet.main+xml"/>` +
         `<Override PartName="/xl/styles.xml" ContentType="${TYPES}.styles+xml"/>` +
-        `${pages.map((_, i) => `<Override PartName="/xl/${part(i)}" ContentType="${TYPES}.worksheet+xml"/>`).join("")}</Types>`,
+        `${pages.map((_, i) => `<Override PartName="/xl/${part(i)}" ContentType="${TYPES}.worksheet+xml"/>`).join("")}${types.parts}</Types>`,
     },
     { name: "_rels/.rels", text: `${HEAD}<Relationships xmlns="${PACKAGE}/relationships">${link(1, "officeDocument", "xl/workbook.xml")}</Relationships>` },
     {
       name: "xl/workbook.xml",
       text:
         `${HEAD}<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><bookViews><workbookView activeTab="${active}"/></bookViews><sheets>` +
-        `${sheets.map((sheet, i) => `<sheet name="${xmlText(names[i])}" sheetId="${i + 1}"${sheet.hidden ? ' state="hidden"' : ""} r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`,
+        `${sheets.map((sheet, i) => `<sheet name="${xmlText(names[i])}" sheetId="${i + 1}"${sheet.hidden ? ' state="hidden"' : ""} r:id="rId${i + 1}"/>`).join("")}</sheets>${titles ? `<definedNames>${titles}</definedNames>` : ""}</workbook>`,
     },
     {
       name: "xl/_rels/workbook.xml.rels",
@@ -120,5 +186,6 @@ export const writeXlsx = async (book: TBook): Promise<Uint8Array> => {
     },
     { name: "xl/styles.xml", text: HEAD + styles.xml() },
     ...pages.map((text, i) => ({ name: `xl/${part(i)}`, text })),
+    ...files,
   ]);
 };
