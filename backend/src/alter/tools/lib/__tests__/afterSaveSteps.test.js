@@ -316,6 +316,13 @@ describe("따옴표로 준 일이 카드에 없을 때(#1494 #1720 45R)", () => 
     expect(turn("「2학년 국어 설명하는 글 쓰기」 기안을 올려 줘")).toEqual([]);
     expect(turn("「4월 13일 재면담 후 결과를 보호자께 안내한다」를 넣어 줘")).toHaveLength(1);
   });
+  it("묶어 준 보기 목록과, 앞 카드에서 빼라고 한 보기는 카드에 없는 일이 아니다(#2847 33묶음)", () => {
+    const quiz = (options) => ({ toolName: "create_activity", title: "활동 만들기", summary: "퀴즈", input: { questions: [{ title: "암석", options }] } });
+    const pageContext = { openCard: { id: "c1", items: [quiz(["엽리 구조가 뚜렷하다", "층리가 보인다", "퇴적암"])] } };
+    const ctx = { userMessage: "1번 보기 순서를 「퇴적암, 변성암, 역암, 화성암」으로 바꾸고 「엽리 구조가 뚜렷하다」는 빼 줘", pageContext };
+    expect(uncoveredNames({ ...ctx, writeTurn: { issued: true, items: [quiz(["퇴적암", "변성암", "역암", "화성암"])] } })).toEqual([]);
+    expect(uncoveredNames({ ...ctx, writeTurn: { issued: true, items: [quiz(["퇴적암", "변성암", "화성암"])] } })).toEqual(["퇴적암, 변성암, 역암, 화성암"]);
+  });
   it("카드 입력에 없는 따옴표 글만 고른다", () => {
     const ctx = { userMessage: ask, writeTurn: { issued: true, items: [postItem] } };
     expect(uncoveredNames(ctx)).toEqual(["첫째 45R", "둘째 45R"]);

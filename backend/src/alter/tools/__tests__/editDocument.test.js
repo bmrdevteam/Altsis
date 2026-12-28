@@ -49,6 +49,16 @@ describe("edit_document", () => {
     const out = await editDocument.handler(ctx, { edits: [{ find: "500,000원", replace: "400,000원" }] });
     expect(out.draft.content).toContain("| 합계 | 400,000원 |");
   });
+  test("돌려보낸 뒤 같은 고침을 다시 보내면 두 번 넣지 않고 카드를 낸다(fix3358a tc-doc-keep-values)", async () => {
+    const plan = { title: "현장학습 준비 계획", content: "# 현장학습 준비 계획\n\n- 일시: 1월 중순\n\n| 시기 | 할 일 |\n|---|---|\n| 약 4주 전 | 버스 예약 |\n| 당일 | 출발 |" };
+    const args = { edits: [{ find: "1월 중순", replace: "2027년 1월 14일(목)" }], append: "## 문의\n\n담임" };
+    const ctx = ctxOf("날짜는 2027년 1월 14일로 잡아 줘", { priorDoc: plan });
+    const first = await editDocument.handler(ctx, args);
+    expect(first.redo).toBe(true);
+    expect(first.summary).not.toContain("문서 전체로 다시");
+    const again = await editDocument.handler(ctx, args);
+    expect(again.draft.content).toBe(`${plan.content.replace("1월 중순", "2027년 1월 14일(목)")}\n\n## 문의\n\n담임`);
+  });
   test("글자 수를 물은 턴이면 넣은 글을 세어 알린다(제목·번호·줄바꿈 빼고)", async () => {
     const edit = { append: "## 학생 안내\n\n1. 근거를 먼저 말해요.\n2. 끝까지 들어요." };
     const out = await editDocument.handler(ctxOf("안내 문구를 문서에 더하고 글자 수도 확인해 줘"), edit);
