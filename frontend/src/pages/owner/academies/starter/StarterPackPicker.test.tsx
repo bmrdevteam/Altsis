@@ -4,7 +4,7 @@
 import { act, useState } from "react";
 import { createRoot, Root } from "react-dom/client";
 import StarterPackPicker from "./StarterPackPicker";
-import { TStarterDraft } from "./starter";
+import { newStarterDraft, TStarterDraft } from "./starter";
 
 const mockApi = { RTemplates: jest.fn(), RTemplate: jest.fn() };
 jest.mock("hooks/useTemplateAPI", () => ({
@@ -62,11 +62,11 @@ afterEach(() => {
 type THostProps = Partial<
   Pick<
     React.ComponentProps<typeof StarterPackPicker>,
-    "scope" | "emptyLabel" | "fields"
+    "fixed" | "value" | "fields"
   >
 >;
-const Host = (props: THostProps) => {
-  const [value, setValue] = useState<TStarterDraft | null>(null);
+const Host = ({ value: initial = null, ...props }: THostProps) => {
+  const [value, setValue] = useState<TStarterDraft | null>(initial);
   latest = value;
   return (
     <StarterPackPicker
@@ -192,27 +192,21 @@ describe("시작 양식 고르기", () => {
     expect(latest).toBeNull();
   });
 
-  it("학교 추가 창(#2808): 아카데미·전체 꾸러미를 불러오고, 빈 쪽의 이름과 적을 칸을 바꿔 쓴다", async () => {
-    const scope = ["school", "global"] as ("school" | "global")[];
-    await setup({ scope, emptyLabel: "빈 학교", fields: ["year", "term"] });
-    expect(mockApi.RTemplates).toHaveBeenCalledTimes(1);
-    expect(mockApi.RTemplates).toHaveBeenCalledWith({
-      query: { kind: "pack", scope },
+  it("학교 추가 창(#2808): 템플릿 창에서 고른 꾸러미로 부르면 고르는 줄 없이 담긴 것과 첫 학기만 정한다", async () => {
+    await setup({
+      fixed: "프로젝트 학교 방식",
+      value: newStarterDraft("p1"),
+      fields: ["year", "term"],
     });
-    expect(radios().map((one) => one.textContent)).toEqual([
-      "빈 학교",
-      "프로젝트 학교 방식",
-      "기본",
-    ]);
-    await click(radio("프로젝트 학교 방식"));
+    expect(mockApi.RTemplates).not.toHaveBeenCalled();
+    expect(radios()).toEqual([]);
+    expect(container.textContent).toContain("프로젝트 학교 방식");
     expect(partLabels()).toEqual(["기록 양식2", "평가 항목1", "출력1"]);
     expect(input("학교 ID")).toBeNull();
     expect(input("학교 이름")).toBeNull();
     expect(input("학기")?.value).toBe("1학기");
     type(input("학년도"), "2032학년도");
     expect(latest).toMatchObject({ template: "p1", year: "2032학년도" });
-    // 범위를 그릴 때마다 새 배열로 줘도 목록을 다시 부르지 않는다
-    expect(mockApi.RTemplates).toHaveBeenCalledTimes(1);
   });
 
   it("목록을 불러오지 못하면 알리고 다시 시도할 수 있다. 빈 학원은 그대로 고를 수 있다", async () => {

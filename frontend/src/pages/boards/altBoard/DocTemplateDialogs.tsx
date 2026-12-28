@@ -1,19 +1,17 @@
 /**
  * @file 보드 문서의 템플릿 창 둘(#2822): 템플릿을 골라 이 보드에 초안 문서 만들기, 문서를 템플릿으로 저장하기.
- * 목록·미리 보기·저장 창은 공용 컴포넌트(components/template)다. 묶음은 「문서」 하나이고 미리 보기는 본문이다.
+ * 템플릿 창과 저장 창은 공용 컴포넌트(components/template)다. 스타일을 골라 적용하면 그 스타일을 입은 초안이 된다.
  * 템플릿에는 제목·본문·분류만 담긴다(작성자·대상 사람·첨부는 서버가 뺀다).
  */
-import TemplatePicker from "components/template/TemplatePicker";
+import { lazy, Suspense } from "react";
 import TemplateSaveDialog from "components/template/TemplateSaveDialog";
-import {
-  boardTemplateRows,
-  renderBoardTemplate,
-} from "components/template/boardTemplates";
-import useTemplateAPI from "hooks/useTemplateAPI";
+import useDocApply from "components/template/page/useDocApply";
 import { TPost } from "types/post";
 import { TTemplate, TTemplateKind } from "types/template";
 
-const PICKER_KINDS: readonly TTemplateKind[] = ["boardPost"];
+const TemplatePage = lazy(() => import("components/template/page/TemplatePage"));
+
+const HERE_KINDS: readonly TTemplateKind[] = ["boardPost"];
 
 type Props = {
   boardId: string;
@@ -36,13 +34,10 @@ const DocTemplateDialogs = ({
   onApplied,
   onSaved,
 }: Props) => {
-  const TemplateAPI = useTemplateAPI();
+  const applyDoc = useDocApply();
 
-  const apply = async (template: TTemplate) => {
-    const { post } = await TemplateAPI.CApplyTemplate({
-      params: { _id: template._id },
-      data: { board: boardId },
-    });
+  const apply = async (template: TTemplate, content?: string) => {
+    const post = await applyDoc(template._id, boardId, content);
     onClosePicker();
     if (post) onApplied(post);
   };
@@ -50,13 +45,13 @@ const DocTemplateDialogs = ({
   return (
     <>
       {pickerOpen && (
-        <TemplatePicker
-          kinds={PICKER_KINDS}
-          previewRows={boardTemplateRows}
-          renderPreview={renderBoardTemplate}
-          onApply={apply}
-          onClose={onClosePicker}
-        />
+        <Suspense fallback={null}>
+          <TemplatePage
+            tab="doc"
+            here={{ kinds: HERE_KINDS, apply }}
+            onClose={onClosePicker}
+          />
+        </Suspense>
       )}
       {saveSource && (
         <TemplateSaveDialog

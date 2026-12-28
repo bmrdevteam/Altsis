@@ -88,6 +88,8 @@ const draw = (look: TLook, block: TDocBlock, order: number): string[] => {
       return [cards(look, block.items)];
     case "slip":
       return slip(look, block);
+    case "raw":
+      return [block.markdown];
     default:
       return [
         SPACE,

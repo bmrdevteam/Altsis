@@ -1,47 +1,19 @@
 /**
  * @file 보드 활동의 템플릿 창 둘(#2786): 템플릿을 골라 이 보드에 적용하기, 활동을 템플릿으로 저장하기.
- * 목록·미리 보기·저장 창은 공용 컴포넌트(components/template)이고, 여기서는 보드 활동에 맞는 것만 정한다:
- * 미리 보기 줄(칸 이름과 칸 종류), 「응답 화면」(ActivityTemplateLook), 적용할 곳(이 보드, 지금 학기).
+ * 템플릿 창과 저장 창은 공용 컴포넌트(components/template)이고, 여기서는 적용할 곳(이 보드, 지금 학기)만 정한다.
  * 저장할 때는 분류(#2813)를 함께 고른다. 작성자가 「수정」에서 내용을 바꿀 때는 이 보드의 활동 가운데 하나를 고른다(#2818).
  */
+import { lazy, Suspense } from "react";
 import SourceSelect from "components/template/SourceSelect";
-import TemplatePicker from "components/template/TemplatePicker";
 import TemplateSaveDialog from "components/template/TemplateSaveDialog";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import { TAltForm } from "types/altForm";
-import {
-  TTemplate,
-  TTemplateDetail,
-  TTemplateKind,
-  TTemplatePeople,
-  TTemplatePreviewRow,
-} from "types/template";
-import ActivityTemplateLook, {
-  orderedTemplateFields,
-} from "./ActivityTemplateLook";
-import { fieldTypeLabel } from "./formFieldLabel";
+import { TTemplate, TTemplateKind, TTemplatePeople } from "types/template";
 
-/** 이 화면의 고르기 창이 보여 주는 종류. 묶음은 분류다(신청·결재, 수업 활동 …) */
-const PICKER_KINDS: readonly TTemplateKind[] = ["boardActivity"];
+const TemplatePage = lazy(() => import("components/template/page/TemplatePage"));
 
-const renderLook = (detail: TTemplateDetail) => (
-  <ActivityTemplateLook payload={detail.payload} />
-);
-
-/** 템플릿 본문(보드 활동)의 칸을 순서대로, 이름과 종류로 */
-export const boardActivityPreviewRows = (
-  payload: any,
-): TTemplatePreviewRow[] => {
-  return orderedTemplateFields(payload).map((field, index) => {
-    const type = fieldTypeLabel(field?.type);
-    const label = String(field?.label || "").trim();
-    return {
-      key: String(field?._id ?? index),
-      label: label || type,
-      meta: label ? type : undefined,
-    };
-  });
-};
+/** 이 보드에 바로 넣는 종류 */
+const HERE_KINDS: readonly TTemplateKind[] = ["boardActivity"];
 
 type Props = {
   boardId: string;
@@ -84,23 +56,29 @@ const ActivityTemplateDialogs = ({
   return (
     <>
       {pickerOpen && (
-        <TemplatePicker
-          kinds={PICKER_KINDS}
-          previewRows={boardActivityPreviewRows}
-          renderLook={renderLook}
-          editContent={(_template, onChange) => (
-            <SourceSelect
-              load={async () =>
-                activities
-                  .filter((form) => form.kind !== "app")
-                  .map((form) => ({ _id: form._id, title: form.title || "" }))
-              }
-              onChange={onChange}
-            />
-          )}
-          onApply={apply}
-          onClose={onClosePicker}
-        />
+        <Suspense fallback={null}>
+          <TemplatePage
+            tab="activity"
+            here={{
+              kinds: HERE_KINDS,
+              apply,
+              editContent: (_template, onChange) => (
+                <SourceSelect
+                  load={async () =>
+                    activities
+                      .filter((form) => form.kind !== "app")
+                      .map((form) => ({
+                        _id: form._id,
+                        title: form.title || "",
+                      }))
+                  }
+                  onChange={onChange}
+                />
+              ),
+            }}
+            onClose={onClosePicker}
+          />
+        </Suspense>
       )}
       {saveSource && (
         <TemplateSaveDialog
