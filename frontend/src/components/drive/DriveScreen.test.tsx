@@ -74,16 +74,16 @@ describe("메뉴는 할 수 있는 일만 보인다", () => {
     api.RItems.mockResolvedValue(inside(READ, [file("안내", { space: "b2", can: { change: false, edit: false } })]));
     await open("/boards?drive=b2#materials");
     expect(screen.queryByRole("button", { name: /새로 만들기|업로드/ })).toBeNull();
-    expect(await menuOf("안내.xlsx")).toEqual(["열기", "선택", "사본 만들기", "다운로드", "내 자료에 저장", "링크 복사", "글로 공개", "정보"]);
-    await click("내 자료에 저장", "menuitem");
+    expect(await menuOf("안내.xlsx")).toEqual(["열기", "선택", "사본 만들기", "다운로드", "내 드라이브에 저장", "링크 복사", "글로 공개", "정보"]);
+    await click("내 드라이브에 저장", "menuitem");
     expect(api.CCopy).toHaveBeenCalledWith(["안내"], { space: "me", parent: null });
-    expect(screen.getByText("내 자료에 저장했습니다")).toBeTruthy();
+    expect(screen.getByText("내 드라이브에 저장했습니다")).toBeTruthy();
   });
   it("내 자료가 없는 사람(학부모)은 보드 자료부터 보이고 저장이 없다", async () => {
     api.RSpaces.mockResolvedValue({ me: null, boards: [READ] });
     api.RItems.mockResolvedValue(inside(READ, [file("안내", { space: "b2", can: { change: false, edit: false } })]));
     await open();
-    expect(screen.queryByRole("button", { name: "내 자료" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "내 드라이브" })).toBeNull();
     await click("공지", "button", 1);
     expect(await menuOf("안내.xlsx")).toEqual(["열기", "선택", "다운로드", "링크 복사", "정보"]);
   });
@@ -138,7 +138,7 @@ describe("이동", () => {
     const found = [file("공용", { space: "b1" }), file("비밀")].map((item) => ({ ...item, spaceName: "", path: [] }));
     api.RSearch.mockResolvedValue({ items: found, more: false });
     await open();
-    fireEvent.change(screen.getByRole("searchbox", { name: "내 자료 검색" }), { target: { value: "파일" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "내 드라이브 검색" }), { target: { value: "파일" } });
     await screen.findByText("비밀.xlsx");
     await click("공용.xlsx 선택", "checkbox");
     await click("비밀.xlsx 선택", "checkbox");
@@ -241,7 +241,7 @@ describe("주소", () => {
     cleanup();
     api.RItem.mockRejectedValue(new Error("404"));
     await open("/boards?item=x#materials");
-    expect(screen.getByText("이 자료를 열 수 없습니다")).toBeTruthy();
+    expect(screen.getByText("이 파일을 열 수 없습니다")).toBeTruthy();
   });
   it("보드 목록에 없는 보드도 열었으면 쓸 수 있는 만큼 만들고 옮길 수 있다", async () => {
     const other = { ...OPEN, id: "b9", name: "다른 보드", canManage: true };

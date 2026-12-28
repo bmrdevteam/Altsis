@@ -298,7 +298,7 @@
       "apps": "Web app files",
       "images": "Images (profile & cover)",
       "thumbs": "Thumbnails",
-      "drive": "Materials"
+      "drive": "Drive"
     },
     "inUse": "On",
     "off": "Off",
@@ -608,7 +608,7 @@
       "model-router": "Model router",
       "call_external_tool": "External tool",
       "get_google_drive_file": "My Google Drive",
-      "read_materials": "Read materials",
+      "read_materials": "Read Drive",
       "create_activity": "Create activity",
       "edit_activity": "Edit activity",
       "manage_board": "Manage board",
@@ -840,14 +840,14 @@
     "defaults": "Default templates"
   },
   "drive": {
-    "title": "Materials drive",
-    "desc": "Lets people upload files and organize them in folders on the Materials tab. Turning it off only hides the screens; uploaded materials are kept. People see the change when they open the school again.",
+    "title": "Drive",
+    "desc": "Adds a Drive tab to Boards where people upload files and organize them in folders. Turning it off hides the tab; uploaded files are kept. People see the change when they open the school again.",
     "current": "Current status",
     "on": "On",
     "off": "Off",
     "turnOn": "Turn on",
     "turnOff": "Turn off",
-    "confirmOn": "Turn on the materials drive? People in this academy will be able to upload files.",
-    "confirmOff": "Turn off the materials drive? Uploaded materials are kept but cannot be viewed on screen."
+    "confirmOn": "Turn on Drive? People in this academy will be able to upload files.",
+    "confirmOff": "Turn off Drive? The Drive tab disappears. Uploaded files are kept but cannot be viewed on screen."
   }
 }

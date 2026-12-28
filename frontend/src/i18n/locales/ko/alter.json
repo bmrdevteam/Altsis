@@ -777,7 +777,7 @@
     "viewCode": "코드 보기",
     "copyCode": "코드 복사",
     "getHtmlFile": "HTML 파일로 받기",
-    "driveSaved": "내 자료에 저장했습니다: {{name}}",
+    "driveSaved": "내 드라이브에 저장했습니다: {{name}}",
     "copyLink": "학교 안 링크 복사",
     "discard": "이 문서 버리기",
     "tooBig": "너무 커서 코드만",
@@ -2607,11 +2607,11 @@
     "templates": "템플릿 {{n}}개",
     "templatesNone": "맞는 템플릿 없음",
     "templateOne": "템플릿 「{{title}}」 읽음",
-    "materialsFound": "자료에서 「{{q}}」 {{n}}개",
+    "materialsFound": "드라이브에서 「{{q}}」 {{n}}개",
     "materialsFolder": "{{place}}: {{n}}개",
-    "material": "자료 「{{name}}」",
-    "materialCut": "자료 「{{name}}」 (앞부분만)",
-    "materialsNear": "자료에서 「{{q}}」와 비슷한 파일 {{n}}개"
+    "material": "드라이브 파일 「{{name}}」",
+    "materialCut": "드라이브 파일 「{{name}}」 (앞부분만)",
+    "materialsNear": "드라이브에서 「{{q}}」와 비슷한 파일 {{n}}개"
   },
   "think": {
     "draftChunks": "AI가 초안을 작성하고 있습니다... ({{done}}/{{total}})",
