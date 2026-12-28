@@ -7,6 +7,7 @@
  *    저장이 있거나 단계가 둘 이상이면 계획 카드로 끝내고, 읽기 한 번이면 그 도구만 실어 바로 실행한다.
  *  - 그 밖(질문·되묻기 답·남은 단계 이어 하기·학생·칩)은 null: 예전처럼 고리를 돈다.
  */
+import { asksTableOnly } from "../../core/tableAsk.js";
 import { depsForMode } from "../../agent/runAlterAgent.js";
 import {
   makePlan,
@@ -77,7 +78,7 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   const go = planGoFrom(input.message, input.history);
   // 앞 문서가 있으면 문서 고치기 도구도 계획에 싣는다. 없으면 날짜 하나를 바꾸는 데 문서 전체를 다시 썼다.
   const docOpen = Boolean(priorDocFromHistory(go ? go.before : input.history, go ? go.request : input.message));
-  const baseDeps = { ...depsForMode("chat", ctx), docOpen };
+  const baseDeps = { ...depsForMode("chat", ctx), docOpen, tableOnly: asksTableOnly(input.message) };
   const spareTools = () => plannableTools({ baseDeps, skillGate }); // 도구가 계획에 없는 도구로 돌려보내면 여기서 연다(agent/turnTools.js)
   if (go) {
     const tools = planGoTools({ baseDeps, skillGate, names: go.tools, message: go.request });

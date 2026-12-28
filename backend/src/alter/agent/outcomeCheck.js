@@ -17,6 +17,7 @@ import { worksOnGiven } from "../core/givenMaterial.js";
 import { fixCharCounts } from "../core/charCount.js";
 import { withAcidOrder } from "../routing/rules/acidOrder.js";
 import { withoutInventedSlip, withoutRetake } from "../routing/rules/earlierSlip.js";
+import { withoutAlarmTalk } from "../core/tableAsk.js";
 import { openCardOf } from "../core/openCard.js";
 import { hasSelfTalk } from "../core/selfTalk.js";
 import { statedLength } from "../core/docLength.js";
@@ -162,7 +163,7 @@ export const OUTCOME_STEP = {
       }
     }
     if (env.mode === "chat") result.text = fixCharCounts(result.text, [result.text, result.draft?.kind === "document" ? result.draft.content : ""]);
-    if (env.mode === "chat") result.text = withAcidOrder(withoutInventedSlip(withoutRetake(withoutPhantomFix(result.text, firstTurn)), earlierText(env)), env.input?.message);
+    if (env.mode === "chat") result.text = withAcidOrder(withoutInventedSlip(withoutRetake(withoutPhantomFix(withoutAlarmTalk(result.text, env.input?.message), firstTurn)), earlierText(env)), env.input?.message);
     if (env.mode === "chat") result.text = withMadeDocs(result.text, { outcome, draft: result.draft });
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
     withLeftOut(result, env);
