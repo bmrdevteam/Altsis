@@ -1,6 +1,5 @@
 import i18n from "i18n";
 import { useId, useState } from "react";
-import AnswerIcon from "./answerIcons";
 import type { TCardLook } from "./cardTone";
 import OriginalText from "./OriginalText";
 import { compactSteps, type TThinkingStep } from "./ThinkingLine";
@@ -16,7 +15,7 @@ export const stepProgress = (text: string): number | "busy" => {
   return Number(total) > 0 ? (Number(at) - 0.5) / Number(total) : "busy";
 };
 
-/** 스킬이 일하는 동안의 카드: 설정 카드와 같은 색 그대로, 그림 둘레에 진행 고리가 돌고 지금 하는 일이 한 줄로 보인다. */
+/** 스킬이 일하는 동안의 카드: 설정 카드와 같은 그림 그대로, 그 둘레에 진행 고리가 돌고 지금 하는 일이 한 줄로 보인다. */
 const WorkingCard = ({ look, title, steps, views, onStop }: Props) => {
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -33,8 +32,8 @@ const WorkingCard = ({ look, title, steps, views, onStop }: Props) => {
       toggle={{ expanded: open, onToggle: () => setOpen((v) => !v), controls: listId }}
       live
       actions={
-        <button type="button" className={tone.round} aria-label={i18n.t("alter:panel.stop")} title={i18n.t("alter:panel.stop")} onClick={onStop}>
-          <AnswerIcon name="stop" />
+        <button type="button" className={tone.soft} onClick={onStop}>
+          {i18n.t("alter:panel.stop")}
         </button>
       }
     >

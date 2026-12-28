@@ -1,10 +1,31 @@
-// Alter 답: 말풍선 밖의 알림, ⋯ 메뉴와 휴대폰 시트, 긴 답의 전체 보기. 기능 막대는 MessageActions.module.scss.
+// Alter 답: 글과 알림, ⋯ 메뉴와 휴대폰 시트, 긴 답의 전체 보기. 기능 막대는 MessageActions.module.scss.
 // 색은 모두 테마 변수에서 온다.
 
 .answer {
   align-self: flex-start;
   max-width: 100%;
   min-width: 0;
+}
+
+// 답 글: 상자 없이 대화 폭을 다 쓴다.
+.plain {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--accent-1);
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.time {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--accent-3);
 }
 
 .ownText {
@@ -27,7 +48,7 @@
   margin-top: 6px;
   padding: 0 16px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 9px;
   background: var(--accent-1);
   color: var(--card-bg);
   font: inherit;

@@ -31,7 +31,7 @@ export const AlterAssistantBody = ({ content, className }: Omit<MarkdownProps, "
   const isDoc = looksLikeDocumentHtml(normalized);
   if (!isDoc || hasInteractiveFence(normalized)) return <AlterMarkdown content={normalized} className={className} raw={isDoc} />;
   return (
-    <DraftPreviewShell title={i18n.t("alter:answer.responsePreview")} source={<pre>{normalized}</pre>}>
+    <DraftPreviewShell title={i18n.t("alter:answer.responsePreview")} source={<pre>{normalized}</pre>} preview>
       <DraftRichBody content={normalized} />
     </DraftPreviewShell>
   );

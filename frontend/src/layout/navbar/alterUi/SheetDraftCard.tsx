@@ -75,7 +75,7 @@ const SheetDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
       look={draftLook(draft)}
       meta={[i18n.t(lines.length === 1 ? "alter:sheet.stepsOne" : "alter:sheet.stepsMany", { n: lines.length }), ops.some(({ op }) => op === "page") && styleName]}
       rows={lines.map(({ head, detail }, at) => ({ id: String(at), name: head, text: detail }))}
-      checkNote={look.length ? i18n.t("alter:deck.toCheck", { list: look.join(" · ") }) : undefined}
+      checks={look}
       source={<pre>{lines.map(({ head, detail }) => [head, detail].filter(Boolean).join("\n")).join("\n\n")}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}
     >

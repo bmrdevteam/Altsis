@@ -37,14 +37,13 @@ const opLine = (op: TSiteOp): TLine => {
 const SiteDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
   const { title, look, site, ops = [] } = draft;
   const lines = site ? site.blocks.map((block) => ({ head: blockName(block), detail: blockText(block) })) : ops.map(opLine);
-  const checks = draftChecks(draft);
   return (
     <DraftPreviewShell
       title={title || i18n.t("alter:skill.site-draft")}
       look={draftLook(draft)}
       meta={[look && i18n.t(`boards:sample.look.${look}`)]}
       rows={lines.map(({ head, detail }, at) => ({ id: String(at), name: head, text: detail }))}
-      checkNote={checks || undefined}
+      checks={draftChecks(draft)}
       source={<pre>{lines.map(({ head, detail }) => [head, detail].filter(Boolean).join("\n")).join("\n\n")}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}
     >

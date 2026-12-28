@@ -140,12 +140,12 @@ describe("3) 저장 전이라는 것은 확인 카드가 말한다", () => {
   const card = { id: "c1", stage: "before_execute", status: "pending", skillId: "create_calendar_event", title: "일정 추가" };
   const show = (over = {}) => render(<ConfirmCard card={{ ...card, ...over }} shownText="저장했어요." summary="" busy={false} onProceed={jest.fn()} onCancel={jest.fn()} onUndo={jest.fn()} />);
 
-  it("한국어 화면: 이름 아래에 「저장 전」, 단추의 읽는 이름은 무엇을 진행하는지까지", () => {
+  it("한국어 화면: 이름 아래에 「저장 전」, 단추는 짧게 하는 일, 읽는 이름은 무엇을 진행하는지까지", () => {
     expect(runButtonName(card)).toBe("일정 추가 진행");
     expect(runButtonName({ title: "" })).toBe("스킬 진행");
     show();
     expect(screen.getByText("저장 전")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "일정 추가 진행" }).textContent).toBe("진행");
+    expect(screen.getByRole("button", { name: "일정 추가 진행" }).textContent).toBe("추가");
     expect(screen.getByRole("button", { name: "취소" })).toBeTruthy();
   });
 

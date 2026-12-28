@@ -5,6 +5,8 @@ import {
   normalizeClientGuideLinks,
   type TAlterGuideLink,
 } from "./normalizeGuideLinks";
+import { useContext } from "react";
+import { SideViewContext } from "./sideView";
 import { rememberCarriedAsk } from "./carriedAsk";
 import style from "../Alter.module.scss";
 
@@ -14,7 +16,9 @@ type Props = {
 
 const GuideLinkChips = ({ links }: Props) => {
   const navigate = useAppNavigate();
-  const items = normalizeClientGuideLinks(links);
+  const side = useContext(SideViewContext);
+  // 참고한 웹 자료는 오른쪽 칸에 모인다. 칸이 없거나 결과를 보는 동안에는 답 아래에 둔다.
+  const items = normalizeClientGuideLinks(links).filter((link) => link.kind !== "web" || !side.host || side.owner);
   if (items.length === 0) return null;
 
   return (

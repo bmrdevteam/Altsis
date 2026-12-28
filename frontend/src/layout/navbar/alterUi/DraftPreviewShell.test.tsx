@@ -1,6 +1,7 @@
 import { ReactElement, act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import DraftPreviewShell from "./DraftPreviewShell";
+import { SideViewContext, useSideHost } from "./sideView";
 import { DraftCardActionsContext, type TDraftCardActions } from "./draftCardActions";
 
 // 마크다운 보기는 ESM 묶음을 쓴다. 이 시험은 카드의 줄과 단추만 보므로 글 그대로 그린다.
@@ -53,35 +54,65 @@ const openMenu = () => {
   return Array.from(document.querySelectorAll("[role='menuitem']")).map((b) => b.textContent);
 };
 
-describe("초안 카드(시안 E)", () => {
-  it("머리에 이름과 짧은 정보, 확인할 것 한 줄, 잘린 미리보기", () => {
-    mount(shell());
+const openView = () => act(() => button("물품 구입 기안 전체 내용 보기")!.click());
+const view = () => document.querySelector("[role='dialog']");
+
+describe("초안 카드(새 Alter)", () => {
+  it("카드에는 이름과 한 줄만 있고, 누르면 내용이 열린다", () => {
+    mount(shell({}, { checks: ["납품 날짜", "값"] }));
     const card = container.querySelector("section")!;
     expect(card.getAttribute("aria-label")).toBe("물품 구입 기안");
-    expect(card.textContent).toContain("4칸 중 3칸 채움 · 아직 넣지 않음");
+    expect(card.textContent).toContain("4칸 중 3칸 채움 · 아직 넣지 않음 · 확인할 것 2");
     expect(card.textContent).toContain("확인할 칸 1개: 납품 날짜");
-    expect(button("물품 구입 기안 전체 내용 보기")?.textContent).toBe("구입 목적");
+    expect(card.textContent).not.toContain("값");
+    expect(view()).toBeNull();
+    openView();
+    expect(view()!.textContent).toContain("구입 목적");
+    expect(Array.from(view()!.querySelectorAll("li")).map((li) => li.textContent)).toEqual(["납품 날짜", "값"]);
+    act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(view()).toBeNull();
   });
 
-  it("줄이 있으면 셋만 보이고, 누른 줄은 펼쳐지고, 나머지는 「더」로 연다", () => {
-    const rows = ["가", "나", "다", "라", "마"].map((name) => ({ id: name, name, text: `${name}의 글` }));
-    mount(shell({}, { rows, moreLabel: (n) => `${n}명 더` }));
-    const shown = () => Array.from(container.querySelectorAll("li")).map((li) => li.querySelector("button")!.textContent);
-    expect(shown()).toEqual(["가가의 글", "나나의 글", "다다의 글"]);
-    const first = container.querySelector("li button")! as HTMLButtonElement;
-    act(() => first.click());
-    expect(first.getAttribute("aria-expanded")).toBe("true");
-    act(() => button("2명 더")!.click());
-    expect(shown()).toHaveLength(5);
-    expect(button("2명 더")).toBeUndefined();
+  it("옆 칸이 있으면 그 자리에 하나만 열리고, 카드가 사라지면 칸도 비운다", () => {
+    const Panel = ({ names }: { names: string[] }) => {
+      const side = useSideHost();
+      return (
+        <SideViewContext.Provider value={side.value}>
+          {names.map((name) => (
+            <DraftPreviewShell key={name} title={name}>
+              <p>{`${name}의 글`}</p>
+            </DraftPreviewShell>
+          ))}
+          <aside ref={side.setHost} data-busy={side.busy} />
+        </SideViewContext.Provider>
+      );
+    };
+    const aside = () => container.querySelector("aside")!;
+    mount(<Panel names={["가", "나"]} />);
+    act(() => button("가 전체 내용 보기")!.click());
+    act(() => button("나 전체 내용 보기")!.click());
+    expect(aside().textContent).toContain("나의 글");
+    expect(aside().textContent).not.toContain("가의 글");
+    expect(view()).toBeNull();
+    mount(<Panel names={["가"]} />);
+    expect(aside().dataset.busy).toBe("false");
+    expect(aside().textContent).toBe("");
   });
 
-  it("줄마다 그 글만 복사한다", async () => {
+  it("검색 결과처럼 대화에서 바로 볼 것은 카드 안에 미리 보인다", () => {
+    mount(shell({}, { preview: true }));
+    const shown = Array.from(container.querySelectorAll("[aria-hidden]")).map((el) => el.textContent);
+    expect(shown).toContain("구입 목적");
+  });
+
+  it("연 내용은 줄을 모두 보이고 줄마다 그 글만 복사한다", async () => {
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
-    mount(shell({}, { rows: [{ id: "1", name: "김하늘", text: "탐구를 잘함" }, { id: "2", name: "이바다", text: "발표를 잘함" }] }));
+    mount(shell({}, { rows: ["김하늘", "이바다", "박구름", "최여름"].map((name) => ({ id: name, name, text: `${name}의 글` })) }));
+    openView();
+    expect(view()!.querySelectorAll("li")).toHaveLength(4);
     await act(async () => button("이바다 글 복사")!.click());
-    expect(writeText).toHaveBeenCalledWith("발표를 잘함");
+    expect(writeText).toHaveBeenCalledWith("이바다의 글");
     expect(button("복사했어요")).toBeDefined();
   });
 
@@ -108,11 +139,11 @@ describe("초안 카드(시안 E)", () => {
     expect(discard).toHaveBeenCalledTimes(1);
   });
 
-  it("넣은 뒤에는 한 줄로 접히고 되돌리기가 보이며 버리기는 없다", () => {
+  it("넣은 뒤에는 같은 자리에서 한 일과 되돌리기가 보이며 버리기는 없다", () => {
     const onUndo = jest.fn();
     mount(shell({ done: { text: "양식에 넣었어요 · 3칸 · 제출은 양식에서", onUndo }, discard: jest.fn() }));
     expect(container.textContent).toContain("양식에 넣었어요 · 3칸 · 제출은 양식에서");
-    expect(container.querySelector("section")).toBeNull();
+    expect(container.textContent).not.toContain("확인할 칸 1개");
     expect(button("양식에 넣기")).toBeUndefined();
     act(() => button("되돌리기")!.click());
     expect(onUndo).toHaveBeenCalledTimes(1);

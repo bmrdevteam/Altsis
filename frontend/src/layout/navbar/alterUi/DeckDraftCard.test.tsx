@@ -23,15 +23,19 @@ const draft: TAlterDeckDraftResult = {
   pictures: [{ id: "1", by: "a", page: null }],
 };
 
+/** 카드를 눌러 내용을 연다. 확인할 것은 연 내용의 맨 위에 모여 있다. */
+const openView = () => fireEvent.click(screen.getByRole("button", { name: /전체 내용 보기$/ }));
+
 describe("DeckDraftCard", () => {
   const show = (props = {}) => render(<DeckDraftCard draft={draft} applied={false} canApply onApply={jest.fn()} {...props} />);
 
   test("쪽마다의 글과 확인할 것을 보인다", () => {
     show();
-    // 카드와 크게 보기에 함께 그려진다
     expect(screen.getAllByText("2. 필요한 것").length).toBeGreaterThan(0);
     expect(screen.getAllByText("빛: 해에서 온다").length).toBeGreaterThan(0);
-    expect(screen.getByText(/확인할 것: .*2쪽 글이 많음.*필요한 것: 자료에 없는 수 37/)).toBeInTheDocument();
+    expect(screen.getByText(/확인할 것 \d/)).toBeInTheDocument();
+    openView();
+    ["2쪽 글이 많음", "필요한 것: 자료에 없는 수 37"].forEach((words) => expect(screen.getByText(words)).toBeInTheDocument());
   });
 
   test("열린 발표가 있을 때만 넣을 수 있다", () => {
@@ -66,7 +70,8 @@ describe("고치는 초안", () => {
   test("쪽 대신 할 일을 쪽 번호와 함께 보인다", () => {
     render(<DeckDraftCard draft={edits} applied={false} canApply onApply={jest.fn()} />);
     ["3쪽 글", "빛 해에서 와요", "맨 앞 새 쪽", "빛: 해에서 온다", "5쪽 옮기기", "2쪽 뒤"].forEach((words) => expect(screen.getAllByText(words).length).toBeGreaterThan(0));
-    expect(screen.getByText(/빠짐: 9쪽은 없습니다.*3쪽: 자료에 없는 수 37/)).toBeInTheDocument();
+    openView();
+    ["빠짐: 9쪽은 없습니다.", "3쪽: 자료에 없는 수 37"].forEach((words) => expect(screen.getByText(words)).toBeInTheDocument());
   });
 
   test("한 일과 하지 못한 일, 글이 넘친 쪽을 한 줄로 알린다. 다시 연 발표면 고치지 않는다", async () => {
