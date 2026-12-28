@@ -6,6 +6,7 @@
  * 도구 이름은 실행 목록에서 받는다(agent 코드에 도구 이름을 쓰지 않는다).
  */
 
+import { clearDeadline } from "../core/dateBound.js";
 import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
 import {
   DAY_WORDS,
@@ -186,7 +187,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
         withActionTable(recordDates(grounded, now, zone).text)
       : yearOnOtherYearDates(grounded, now, zone, request).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
-  const shown = amountWords(fixCjkEmphasis(rightRounding(evenTableRules(text)))).replace(BLANK_RUN, "\n\n");
+  const shown = clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(text)))).replace(BLANK_RUN, "\n\n"));
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
 };
 

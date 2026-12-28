@@ -46,3 +46,11 @@ test("차시를 줄이면 문서 이름의 수도 따라간다(chain ch-15a)", (
   expect(recountedTitle(title, { request, content: "- 차시: 8차시" })).toBe(title);
   expect(recountedTitle(title, { request: "표로 바꿔 줘", content: "- 차시: 8차시" })).toBe(title);
 });
+
+it("총수를 말하지 않고 고친 문서도 앞 본문의 같은 줄을 보고 이름의 수를 맞춘다(ch-21a)", () => {
+  const title = "이원목적분류표 (21문항 · 100점)";
+  const request = "지식 3문항을 빼고 적용 2문항을 늘려 줘.";
+  const before = "- 문항 수: 21문항 / 총점: 100점\n- 지식 10문항";
+  expect(recountedTitle(title, { request, prior: before, content: "- 문항 수: 20문항 / 총점: 100점\n- 지식 7문항, 적용 7문항" })).toBe("이원목적분류표 (20문항 · 100점)");
+  expect(recountedTitle(title, { request, prior: before, content: "- 지식 7문항\n- 적용 7문항" })).toBe(title);
+});
