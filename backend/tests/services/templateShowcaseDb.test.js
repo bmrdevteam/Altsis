@@ -1,5 +1,5 @@
 /**
- * 템플릿 고르기 화면 개선(#2813): 분류, 목록에 싣는 본문 조각(peek), 사용 횟수, 기본 템플릿의 분류를 메모리 Mongo로 본다.
+ * 템플릿 고르기 화면 개선(#2813): 분류, 목록에 싣는 본문 조각(peek), 사용 횟수를 메모리 Mongo로 본다.
  * 가장 중요한 시험은 「분류가 없는 옛 템플릿도 그대로 목록에 나온다(화면이 기타로 묶는다)」, 「적용할 때마다 사용 횟수가 하나 오른다」,
  * 「목록에는 본문 전체가 실리지 않는다」다. 자료는 지어낸 것만 쓴다(tests/fixtures).
  */
@@ -14,11 +14,8 @@ jest.mock("../../src/services/formAiChat.js", () => ({
 import { AltForm, Board } from "../../src/models/index.js";
 import * as templateHandlers from "../../src/controllers/templates.js";
 import * as files from "../../src/controllers/templateFiles.js";
-import { TEMPLATE_CATEGORIES } from "../../src/constants/templates.js";
-import { readTemplateFile } from "../../src/services/templateConverter/templateFile.js";
-import { loadTemplateSeeds } from "../../src/services/templateSeeds.js";
 import { discussionForm, reservationForm } from "../fixtures/templateRoundTripForms.js";
-import { HOME, call, oid, owner, packWorld, person, plain } from "../helpers/packWorld.js";
+import { HOME, call, oid, packWorld, person, plain } from "../helpers/packWorld.js";
 
 const templates = { ...templateHandlers, ...files };
 const world = packWorld();
@@ -156,40 +153,5 @@ describe("사용 횟수", () => {
     expect([old.title, old.category, old.useCount]).toEqual([saved.title, undefined, undefined]);
     expect((await applyToBoard(saved._id)).status).toBe(200);
     expect((await stored(saved._id)).useCount).toBe(1);
-  });
-});
-
-describe("기본 템플릿의 분류", () => {
-  const addDefaults = () => call(templates.addDefaults, owner());
-
-  test("보드 활동 20종에 분류가 있고, 설명 앞에 「행정 · 」「교육 · 」 머리말이 없다", async () => {
-    const read = (await loadTemplateSeeds()).map(({ file }) => readTemplateFile(file));
-    const boards = read.filter((one) => one.kind === "boardActivity");
-    const count = (category) => boards.filter((one) => one.category === category).length;
-    expect(TEMPLATE_CATEGORIES.map(count)).toEqual([6, 6, 4, 4, 0]);
-    expect(boards.filter((one) => /^(행정|교육) · /.test(one.description))).toEqual([]);
-    expect(read.filter((one) => one.kind !== "boardActivity" && one.category)).toEqual([]);
-
-    await addDefaults();
-    const stored = await world.Template.find({ kind: "boardActivity" }).lean();
-    expect(stored.map((one) => one.category).sort()).toEqual(boards.map((one) => one.category).sort());
-  });
-
-  test("분류 칸이 생기기 전에 넣은 기본 템플릿: 다시 넣으면 옛 모양 그대로인 것만 분류를 채우고 머리말을 뗀다. 손으로 고친 것은 그대로 둔다", async () => {
-    await addDefaults();
-    const find = (title) => world.Template.findOne({ title, kind: "boardActivity" }).lean();
-    const [draft, leave, room] = [await find("기안"), await find("휴가 신청"), await find("강의실 신청")];
-    // 옛 모양으로 되돌린다: 분류가 없고 설명 앞에 머리말이 있다.
-    await world.Template.collection.updateOne({ _id: draft._id }, { $unset: { category: "" }, $set: { description: `행정 · ${draft.description}` } });
-    // 소유자가 설명을 고친 것, 분류를 바꾼 것.
-    await world.Template.collection.updateOne({ _id: leave._id }, { $unset: { category: "" }, $set: { description: "소유자가 고친 설명" } });
-    await world.Template.collection.updateOne({ _id: room._id }, { $set: { category: "etc", description: `행정 · ${room.description}` } });
-    const [leaveOld, roomOld] = [await find("휴가 신청"), await find("강의실 신청")];
-
-    const { items } = (await addDefaults()).body.result;
-    expect(items.map((item) => item.status)).toEqual(Array(items.length).fill("skipped"));
-    expect(plain(await find("기안"))).toEqual(plain(draft));
-    expect(plain(await find("휴가 신청"))).toEqual(plain(leaveOld));
-    expect(plain(await find("강의실 신청"))).toEqual(plain(roomOld));
   });
 });

@@ -1,0 +1,175 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "결석 신고서",
+  "description": "결석, 지각, 조퇴, 결과의 까닭과 증빙을 냅니다.",
+  "category": "request",
+  "payload": {
+    "title": "결석 신고서",
+    "description": "결석, 지각, 조퇴, 결과의 까닭과 증빙을 냅니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "안내",
+        "type": "content",
+        "required": false,
+        "content": "- 결석한 날부터 5일 안에 냅니다.\n- 아파서 사흘 이상 결석하면 진단서나 의사 소견서를 붙입니다.\n- 이틀까지는 처방전, 보호자 의견서로 대신할 수 있습니다.",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "종류",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "결석",
+          "지각",
+          "조퇴",
+          "결과"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "날짜",
+        "type": "multiDate",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "빠진 시간",
+        "type": "text",
+        "required": true,
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "지각"
+            },
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "조퇴"
+            },
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "결과"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "까닭",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "질병",
+          "출석 인정(경조사, 대회 등)",
+          "기타"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "자세한 사유",
+        "type": "textarea",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "증빙 서류",
+        "type": "select",
+        "required": true,
+        "options": [
+          "진단서·소견서",
+          "진료 확인서",
+          "처방전·약 봉투",
+          "보호자 의견서",
+          "경조사·대회 확인 서류"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "증빙 자료",
+        "type": "file",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "보호자 연락처",
+        "type": "text",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "담임 확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "담임",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 11
+      },
+      {
+        "_id": "f13",
+        "label": "출결 처리",
+        "type": "select",
+        "required": false,
+        "options": [
+          "질병",
+          "출석 인정",
+          "기타",
+          "미인정"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 12
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

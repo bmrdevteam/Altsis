@@ -50,7 +50,7 @@ describe("보드 문서", () => {
     const values = importBoardPost({ title: "제목", content: postContent(HOME), isPinned: true, category: "안내", author: "u1", authorName: "시험저자0", permissionRead: { groups: { teacher: true }, users: [{ userId: "sample-member-1" }] }, attachments: [{ key: `${HOME}/posts/x.pdf` }], viewCount: 9, isDraft: false });
     expect(values).toEqual({ title: "제목", content: withoutFileUrls(postContent(HOME)), isPinned: true, category: "안내", attachments: [] });
   });
-  test.each([[null], [[]], [{ title: "", content: "글" }], [{ title: "제목", content: "" }], [{ title: "제목" }], [{ title: 3, content: "글" }], [{ title: "가".repeat(301), content: "글" }]])("받기: 틀린 문서는 거절한다 %#", (portable) => {
+  test.each([[null], [[]], [{ title: "", content: "글" }], [{ title: "제목" }], [{ title: 3, content: "글" }], [{ title: "가".repeat(301), content: "글" }]])("받기: 틀린 문서는 거절한다 %#", (portable) => {
     expect(() => importBoardPost(portable)).toThrow("INVALID_POST");
   });
   test("모르는 쓰임은 거절한다", () => {

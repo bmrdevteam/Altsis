@@ -157,6 +157,7 @@ describe("계획 단계(planTurn)", () => {
   test("일을 시키는 말만 계획한다(질문·되묻기 답·남은 단계는 아님)", () => {
     expect(wantsPlan({ input: { message: "내일 오후 3시에 교과 협의회 일정 잡아줘" }, ctx })).toBe(true);
     expect(wantsPlan({ input: { message: "내일 일정 알려줘" }, ctx })).toBe(false);
+    expect(wantsPlan({ input: { message: "내 드라이브의 3월 폴더에 「급식 당번 메모.md」 파일을 새로 만들어 저장해 줘." }, ctx })).toBe(false); // #3443
     expect(wantsPlan({ input: { message: "내일 오후 3시에 교과 협의회 일정 잡아줘", writeTurn: { issued: false } }, ctx })).toBe(false);
     const answered = [{ role: "user", content: "회의 일정 잡아줘" }, { role: "assistant", content: "언제로 할까요?\n[보인 보기] 내일 / 모레" }];
     expect(wantsPlan({ input: { message: "내일로 잡아줘", history: answered }, ctx })).toBe(false);

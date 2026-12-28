@@ -26,6 +26,7 @@ import { priorWebAppOf } from "../core/webApp.js";
 import { plannedAfterCard, withLeftOut } from "./leftSteps.js";
 import { OUTCOME_FACT, turnOutcome } from "../core/turnOutcome.js";
 import { unwrittenEditClaims, unwrittenEditFact } from "../core/unwrittenEdit.js";
+import { asksToWrite } from "../routing/rules/intent.js";
 import { doneWriteClaims, unbackedCard } from "../core/unbackedLookup.js";
 
 /** 답이 상태와 어긋날 수 있는 상태. 읽기만 한 턴의 「했다」는 실행 고리의 unbackedWrite가 쓰기 도구를 부르게 한다. */
@@ -35,7 +36,7 @@ const CHECKED = new Set(["pending", "unsaved", "asked"]);
  * 되돌린 뒤에도 모델이 같은 「바꿨습니다」를 쓰면 그대로 나갔다(#1767 49R). 그때만 검토 모델이 기록에 맞게 고친다.
  */
 // 카드가 하나도 없는 턴에 「카드로 만들어 드렸습니다」도 같다: 실행 고리의 되돌림 뒤에도 남으면 그 문장만 고친다(2026-12-19 성경 읽기 앱).
-const claimsUnbacked = (outcome, text, { firstTurn, given, prior, message }) => outcome?.state === "read" && (doneWriteClaims(text, { given, message }).length > 0 || unbackedCard({ text, firstTurn, prior }).length > 0);
+const claimsUnbacked = (outcome, text, { firstTurn, given, prior, message }) => outcome?.state === "read" && (doneWriteClaims(text, { given, message }).length > 0 || unbackedCard({ text, firstTurn, prior, asksNew: asksToWrite(message) }).length > 0);
 const OK_WORDS = new Set(["OK", "ok", "Ok", "\"OK\"", "OK."]);
 
 const SYSTEM = [

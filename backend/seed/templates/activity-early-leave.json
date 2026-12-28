@@ -1,0 +1,111 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "조퇴·외출 신청",
+  "description": "학생이 학교를 나가기 전에 담임의 허락을 받습니다.",
+  "category": "request",
+  "payload": {
+    "title": "조퇴·외출 신청",
+    "description": "학생이 학교를 나가기 전에 담임의 허락을 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "종류",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "조퇴",
+          "외출"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "날짜",
+        "type": "date",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "나가는 시각",
+        "type": "time",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "돌아오는 시각",
+        "type": "time",
+        "required": true,
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "외출"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "사유",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "보호자에게 알렸나요",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "알렸어요",
+          "아직이에요"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "증빙 자료",
+        "type": "file",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "담임 확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "담임",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

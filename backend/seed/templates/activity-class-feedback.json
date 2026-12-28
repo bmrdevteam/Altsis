@@ -1,0 +1,101 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "수업 설문",
+  "description": "수업을 어떻게 느끼는지 묻고 다음 수업에 반영합니다.",
+  "category": "survey",
+  "payload": {
+    "title": "수업 설문",
+    "description": "수업을 어떻게 느끼는지 묻고 다음 수업에 반영합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "무엇을 배우는지 알고 참여했다",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "전혀 아니다",
+          "maxLabel": "매우 그렇다"
+        },
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "설명을 이해할 수 있었다",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "전혀 아니다",
+          "maxLabel": "매우 그렇다"
+        },
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "질문하고 의견을 말하기 편했다",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "전혀 아니다",
+          "maxLabel": "매우 그렇다"
+        },
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "배운 것이 나에게 도움이 되었다",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "전혀 아니다",
+          "maxLabel": "매우 그렇다"
+        },
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "수업의 빠르기",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "느리다",
+          "알맞다",
+          "빠르다"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "가장 도움이 된 활동",
+        "type": "textarea",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "바꾸면 좋을 점",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": false,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

@@ -10,3 +10,5 @@ export const SCHOOL_ID_PLACEHOLDER = "{{schoolId}}";
 export const TEMPLATE_FILE_FORMAT = "altsis-template";
 /** 기본 템플릿 폴더. 스크립트와 서버는 backend/에서 돈다(services/templateSeeds.js의 TEMPLATE_SEED_DIR) */
 export const TEMPLATE_SEED_FOLDER = "seed/templates";
+/** 지난 기본 템플릿의 기록(past.js가 쓰고 services/templateSeeds.js가 읽는다) */
+export const PAST_TEMPLATES_FILE = "seed/past-templates.json";

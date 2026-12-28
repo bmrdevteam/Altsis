@@ -1,0 +1,497 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "교과 수업 보드",
+  "description": "수업 안내, 과제 제출과 채점, 자기평가, 설문으로 한 학기를 운영하는 보드",
+  "payload": {
+    "name": "교과 수업 보드",
+    "description": "수업 안내, 과제 제출과 채점, 자기평가, 설문으로 한 학기를 운영하는 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#14b8a6",
+    "chatIcon": "menuBook",
+    "activities": [
+      {
+        "title": "수행평가 제출",
+        "description": "과제를 내고 채점 기준표로 평가받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "과제 안내",
+            "type": "content",
+            "required": false,
+            "content": "- **과제**: \n- **조건**: \n- **반영 비율**: ",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "과제물",
+            "type": "docResponse",
+            "required": true,
+            "content": "",
+            "gradingMethod": "rubric",
+            "rubricIds": [
+              "r-content",
+              "r-evidence",
+              "r-quality"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "과제물 파일",
+            "type": "file",
+            "required": false,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "과제물 링크",
+            "type": "link",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "참고한 자료",
+            "type": "textarea",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "AI를 썼나요",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "쓰지 않았어요",
+              "썼어요"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "AI를 쓴 곳과 방법",
+            "type": "textarea",
+            "required": true,
+            "order": 6,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f6",
+                  "operator": "equals",
+                  "value": "썼어요"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f8",
+            "label": "스스로 했고, 출처를 밝혔습니다",
+            "type": "checkbox",
+            "required": true,
+            "order": 7
+          }
+        ],
+        "rubrics": [
+          {
+            "id": "r-content",
+            "title": "내용 이해",
+            "levels": [
+              {
+                "id": "r-content-l1",
+                "label": "잘함",
+                "description": "핵심 개념을 정확히 쓰고 자기 말로 설명함",
+                "points": 3
+              },
+              {
+                "id": "r-content-l2",
+                "label": "보통",
+                "description": "핵심 개념을 썼으나 설명이 부족함",
+                "points": 2
+              },
+              {
+                "id": "r-content-l3",
+                "label": "노력 필요",
+                "description": "핵심 개념이 빠지거나 틀림",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "r-evidence",
+            "title": "근거와 자료",
+            "levels": [
+              {
+                "id": "r-evidence-l1",
+                "label": "잘함",
+                "description": "믿을 만한 근거를 둘 이상 들고 출처를 밝힘",
+                "points": 3
+              },
+              {
+                "id": "r-evidence-l2",
+                "label": "보통",
+                "description": "근거를 들었으나 수나 출처가 부족함",
+                "points": 2
+              },
+              {
+                "id": "r-evidence-l3",
+                "label": "노력 필요",
+                "description": "근거 없이 주장만 있음",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "r-quality",
+            "title": "완성도",
+            "levels": [
+              {
+                "id": "r-quality-l1",
+                "label": "잘함",
+                "description": "조건을 모두 지키고 짜임이 분명함",
+                "points": 3
+              },
+              {
+                "id": "r-quality-l2",
+                "label": "보통",
+                "description": "조건을 대부분 지킴",
+                "points": 2
+              },
+              {
+                "id": "r-quality-l3",
+                "label": "노력 필요",
+                "description": "조건을 지키지 못했거나 미완성임",
+                "points": 1
+              }
+            ]
+          }
+        ],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true,
+          "assessmentMode": true,
+          "assessmentSettings": {
+            "revealOn": "finalized",
+            "finalEvaluation": {
+              "mode": "both"
+            }
+          }
+        },
+        "kind": "form"
+      },
+      {
+        "title": "AI와 배우기",
+        "description": "AI 도우미에게 질문하며 개념을 익히고, 결과물과 성찰을 냅니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학습 안내",
+            "type": "content",
+            "required": false,
+            "content": "### 핵심 질문\n\n> \n\n### 학습 내용\n\n- \n\n### 만들 결과물\n\n- ",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "AI 학습 도우미",
+            "type": "aiChat",
+            "required": true,
+            "content": "당신은 이 수업의 학습 도우미입니다.\n\n- 학생이 스스로 답을 찾도록 질문으로 안내합니다. 정답이나 완성된 결과물을 바로 주지 않습니다.\n- 막힌 부분이 어디인지 먼저 묻고, 한 번에 한 단계씩 힌트를 줍니다.\n- 학생의 수준에 맞는 쉬운 말과 짧은 예시를 씁니다.\n- 이 수업의 학습 내용에서 벗어난 요청은 수업 주제로 되돌립니다.\n- 틀린 부분은 왜 틀렸는지 생각해 보게 한 뒤 설명합니다.",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "결과물",
+            "type": "docResponse",
+            "required": true,
+            "content": "",
+            "gradingMethod": "rubric",
+            "rubricIds": [
+              "r-result"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "성찰",
+            "type": "docResponse",
+            "required": true,
+            "content": "- 가장 어려웠던 점은 무엇이고 어떻게 해결했나요?\n- 새로 알게 된 것은 무엇인가요?\n- AI의 답에서 틀리거나 부족한 곳은 무엇이었나요?",
+            "gradingMethod": "rubric",
+            "rubricIds": [
+              "r-reflect"
+            ],
+            "order": 3
+          }
+        ],
+        "rubrics": [
+          {
+            "id": "r-result",
+            "title": "결과물",
+            "levels": [
+              {
+                "id": "r-result-l1",
+                "label": "잘함",
+                "description": "목표를 모두 이루고 스스로 바꾼 부분이 있음",
+                "points": 3
+              },
+              {
+                "id": "r-result-l2",
+                "label": "보통",
+                "description": "목표를 대부분 이룸",
+                "points": 2
+              },
+              {
+                "id": "r-result-l3",
+                "label": "노력 필요",
+                "description": "목표를 이루지 못했거나 미완성임",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "r-reflect",
+            "title": "성찰",
+            "levels": [
+              {
+                "id": "r-reflect-l1",
+                "label": "잘함",
+                "description": "어려웠던 점과 해결 과정을 구체적으로 설명함",
+                "points": 3
+              },
+              {
+                "id": "r-reflect-l2",
+                "label": "보통",
+                "description": "배운 점을 적었으나 과정 설명이 부족함",
+                "points": 2
+              },
+              {
+                "id": "r-reflect-l3",
+                "label": "노력 필요",
+                "description": "성찰이 한두 문장에 그침",
+                "points": 1
+              }
+            ]
+          }
+        ],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true,
+          "assessmentMode": true,
+          "assessmentSettings": {
+            "revealOn": "finalized",
+            "finalEvaluation": {
+              "mode": "both"
+            }
+          }
+        },
+        "kind": "form"
+      },
+      {
+        "title": "교과 활동 자기평가서",
+        "description": "학기 말에 배우고 자란 것을 근거와 함께 적습니다. 학교생활기록부를 쓸 때 참고합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "가장 기억에 남는 활동과 내가 한 일",
+            "type": "textarea",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "새로 알게 되거나 할 수 있게 된 것",
+            "type": "textarea",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "어려웠던 점과 해결한 방법",
+            "type": "textarea",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "더 알고 싶어서 스스로 찾아본 것",
+            "type": "textarea",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "친구와 함께하며 맡은 역할",
+            "type": "textarea",
+            "required": false,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "나의 참여 정도",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "아쉽다",
+              "maxLabel": "만족한다"
+            },
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "근거 자료",
+            "type": "file",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "교사 메모",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "수업 설문",
+        "description": "수업을 어떻게 느끼는지 묻고 다음 수업에 반영합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "무엇을 배우는지 알고 참여했다",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "전혀 아니다",
+              "maxLabel": "매우 그렇다"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "설명을 이해할 수 있었다",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "전혀 아니다",
+              "maxLabel": "매우 그렇다"
+            },
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "질문하고 의견을 말하기 편했다",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "전혀 아니다",
+              "maxLabel": "매우 그렇다"
+            },
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "배운 것이 나에게 도움이 되었다",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "전혀 아니다",
+              "maxLabel": "매우 그렇다"
+            },
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "수업의 빠르기",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "느리다",
+              "알맞다",
+              "빠르다"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "가장 도움이 된 활동",
+            "type": "textarea",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "바꾸면 좋을 점",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": false,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "수업 안내",
+        "content": "## 수업 개요\n\n- 과목:\n- 대상:\n- 시간:\n- 장소:\n\n## 수업 목표\n\n## 주차별 계획\n\n| 주차 | 주제 | 활동 | 과제 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n\n## 평가\n\n| 평가 항목 | 비율 | 방법 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 준비물과 약속",
+        "isPinned": true,
+        "category": "안내"
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import { cardDetails } from "../../core/confirmation.js";
 import submitFormResponse from "../defs/submitFormResponse.tool.js";
-import { heldDraftDay, saidDatesNote } from "../lib/saidDates.js";
+import { draftDayLine, heldDraftDay, saidDatesNote } from "../lib/saidDates.js";
 import { expectCardSaid } from "./helpers/cardSaid.js";
 import { PEOPLE, proposalForm } from "../../eval/live/worlds/proposalForm.js";
 
@@ -227,6 +227,15 @@ describe("사용자가 말한 날짜(tools/lib/saidDates.js)", () => {
     const first = await submitFormResponse.propose(mine, body("일시: (추후 안내)"));
     expect([first.redo, first.summary.includes("7월 14일")]).toEqual([true, true]);
     expect((await submitFormResponse.propose(mine, body("일시: (추후 안내)"))).card).toBeDefined();
+  });
+  test("말한 기안일은 본문 첫 줄에 코드가 넣고, 저장할 값에도 남긴다(#2847 50·52·53묶음)", async () => {
+    const out = await submitFormResponse.propose(turn("환기 팬 품의서 써 줘. 기안일은 2027년 10월 18일(월)이야."), body(""));
+    expect(out.redo).toBeUndefined();
+    expect(Object.fromEntries(out.card.fields.map((field) => [field.label, field.value]))["본문"]).toMatch(/^기안일: 2027\. 10\. 18\.\(월\)/);
+    expect(out.input.document[1].value).toContain("기안일: 2027. 10. 18.(월)");
+    const once = await submitFormResponse.propose(turn("기안일은 2027년 10월 18일(월)이야. 품의서 써 줘."), body("기안일: 2027. 10. 18.(월)"));
+    expect(once.input.document[1].value.split("기안일").length).toBe(2);
+    expect(draftDayLine("기안일은 빼 줘", "기안일은 2027년 10월 18일(월)")).toBe("");
   });
   test("납품 날짜는 답이 아니라 칸에 적게 한다(chain ch-01a)", () => {
     expect(saidDatesNote("탁구채 품의서 써 줘. 납품은 2027년 3월 12일까지")).toContain("납품 기한:");

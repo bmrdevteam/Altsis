@@ -6,7 +6,7 @@ jest.mock("../../src/models/Academy.js", () => require("../helpers/driveWorld.js
 import { academy, driveWorld, redisFail, s3 } from "../helpers/driveWorld.js";
 import { cleanAcademy } from "../../src/services/drive/cleanup.js";
 import { DRIVE_LIMITS } from "../../src/services/drive/limits.js";
-import { trashSpace } from "../../src/services/drive/trash.js";
+import { purgeItem, trashSpace } from "../../src/services/drive/trash.js";
 import { removePersonalData } from "../../src/services/userRemoval.js";
 
 const world = driveWorld();
@@ -18,6 +18,15 @@ const many = async (path, body) => (await call("POST", `/items/${path}`, body)).
 const items = () => world.models.DriveItem(world.HOME);
 const versions = () => world.models.DriveVersion(world.HOME);
 const usedByAcademy = () => academy.doc.plans.shift.usedBytes;
+
+test("같은 것을 두 곳에서 함께 영구 삭제해도 용량은 한 번만 준다", async () => {
+  await world.upload(me(), "남는 것.txt", { text: "123" });
+  const file = await world.upload(me(), "a.txt", { text: "12345" });
+  await many("trash", { ids: [file.id] });
+  const root = await items().findById(file.id);
+  await Promise.all([purgeItem(world.HOME, root), purgeItem(world.HOME, root)]);
+  expect([usedByAcademy(), await versions().countDocuments()]).toEqual([3, 1]);
+});
 
 describe("업로드", () => {
   test("내용을 S3에 두고, 키에 이름을 넣지 않으며, 용량에 더한다", async () => {
