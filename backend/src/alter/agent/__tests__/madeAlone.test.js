@@ -54,7 +54,7 @@ describe("초안 하나로 끝나는 턴", () => {
 
 /**
  * 하루 일정 도구의 `closing`(마감 목록)을 끝내는 말로 읽어, 다 쓴 답 대신 마감 목록이 나가고 모델은 마감을 보지 못했다
- * (2026-12-28 daybrief2·work-priorities·tx-pacing, 저장된 측정에서 13번).
+ * (2026-12-28 daybrief2·work-priorities·tx-pacing, 저장된 측정에서 9번).
  */
 describe("도구가 돌려준 목록은 끝내는 말이 아니다", () => {
   const ask = async (result) => {
