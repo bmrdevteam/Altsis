@@ -119,7 +119,6 @@
     "backend/src/services/formDraft.js": 15,
     "backend/src/services/formResponseDraft.js": 1,
     "backend/src/services/formResponseSlots.js": 17,
-    "backend/src/services/refineAlterPrompt.js": 1,
     "backend/src/services/syllabusBaseCourse.js": 1,
     "backend/src/utils/timetableSlots.js": 2,
     "frontend/src/layout/navbar/alterUi/chatMessage.ts": 1,

@@ -214,7 +214,7 @@ const AI_FEATURE_LABELS = {
   search: "학사 검색",
   "alter-web-search": "웹 검색",
   "alter-image-gen": "이미지 생성",
-  prompt_refine: "프롬프트 다듬기",
+  prompt_refine: "프롬프트 다듬기", // 없앤 기능. 지난 사용 기록의 이름으로만 남긴다
   "form-ai-chat": "양식 AI 대화",
   form_draft: "양식 초안",
   form_response_draft: "양식 응답 초안",

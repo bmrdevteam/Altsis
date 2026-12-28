@@ -277,6 +277,7 @@ registry.toMcp()                      // (후속) tools/list 모양
   - `<tool_result untrusted="true">` 래핑 (기존 alterAgentProtocol.js:88)
 - 이 규칙을 설명하는 문장은 공통 안전 블록에 **한 번만** 둡니다. 지금은 4곳에 복사되어 있습니다(F5).
 - 이벤트 페이로드, 웹 검색 결과, 학생 작성 텍스트는 모두 untrusted입니다.
+- 입력 칸의 추천 글(`core/nextAsk.js`)은 Alter가 읽은 글을 보고 쓴 것이라 사용자의 말이 아닙니다. 저장·외부 전송의 근거로 사용자의 말을 볼 때는 추천에서 온 부분을 뺀 `ownSaid`를 씁니다.
 
 ### 6.4 쓰기 확인 흐름 (schedule propose/confirm 일반화)
 
