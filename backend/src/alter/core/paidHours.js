@@ -27,5 +27,5 @@ export const wrongPaidHours = ({ request, after }) => {
     .split("\n")
     .filter((line) => line.includes(PER_HOUR))
     .flatMap((line) => [...line.matchAll(TIMES)].filter((m) => m[2] === HOURS && Number(m[1]) !== hours).map((m) => Number(m[1])));
-  return wrong.length ? [`사용자가 맞다고 한 ${span.label}은 ${hours}시간인데 시간당 값에는 ${wrong[0]}시간을 곱함(금액·합계·확인 필요 줄도 함께)`] : [];
+  return wrong.length ? [`사용자가 맞다고 한 시각(${span.label})으로는 ${hours}시간인데 시간당 값에는 ${wrong[0]}시간을 곱함(금액·합계·확인 필요 줄도 함께)`] : [];
 };
