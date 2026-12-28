@@ -65,7 +65,7 @@ export const POST_STEPS = [
           return state;
         }
       }
-      const inline = inlineShortDraft(result.draft, env.input.message);
+      const inline = inlineShortDraft(result.draft, env.input.message, priorDocFromHistory(env.input.history, env.input.message)?.content);
       if (inline) {
         result.text = withSender({ text: inline, title: result.draft.title, request: env.input.message, schoolName: env.schoolName, inline: true });
         result.draft = null;

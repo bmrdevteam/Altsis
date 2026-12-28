@@ -100,3 +100,10 @@ describe("withoutDocMark", () => {
     expect(withoutDocMark(`기한을 넣었습니다.\n\n문서 작성\ntitle: 시설 사용 협조 요청\ncontent:\n${body}`, false)).toEqual({ text: "기한을 넣었습니다.", doc: { title: "시설 사용 협조 요청", content: body } });
   });
 });
+
+test("고치던 문서가 있으면 「한 줄만」이어도 카드를 거두지 않는다", () => {
+  const draft = { kind: "document", title: "안내", content: "학부모님께 알립니다." };
+  const ask = "반으로 줄여 줘. 인사말은 한 줄만.";
+  expect(inlineShortDraft(draft, ask)).toBe(draft.content);
+  expect(inlineShortDraft(draft, ask, "# 안내\n\n긴 본문")).toBeNull();
+});
