@@ -66,7 +66,7 @@ describe("formAiPermission", () => {
         skills: { chat: { libraryItemIds: [] } },
       },
     };
-    const season = { aiSettings: { enabled: true, permission: { teacher: false, student: false } } };
+    const season = { aiSettings: { enabled: false, permission: { teacher: false, student: false } } };
     expect(canAuthorFormAiChat(school, season)).toBe(true);
     expect(
       canAuthorFormAiChat(
@@ -74,9 +74,7 @@ describe("formAiPermission", () => {
         season
       )
     ).toBe(false);
-    expect(
-      canAuthorFormAiChat(school, { aiSettings: { enabled: false, permission: { teacher: true, student: false } } })
-    ).toBe(false);
+    expect(canAuthorFormAiChat({ ...school, aiEnabled: false }, season)).toBe(false);
   });
 
   test("resolveAiRolePermission uses school teacher Y even without skills", () => {
@@ -99,14 +97,14 @@ describe("formAiPermission", () => {
     ).toBe(true);
   });
 
-  test("canShowAlter uses school teacher Y and season enabled", () => {
+  test("canShowAlter uses the school switch and school teacher Y, not the season switch", () => {
     const school = {
       aiEnabled: true,
       academyFeatures: { aiEnabled: true },
       aiConfig: { permission: { teacher: true, student: false } },
     };
     const season = {
-      aiSettings: { enabled: true, permission: { teacher: false, student: false } },
+      aiSettings: { enabled: false, permission: { teacher: false, student: false } },
     };
     expect(canShowAlter(school, season, { role: "teacher" })).toBe(true);
     expect(canShowAlter(school, season, { role: "student" })).toBe(false);
@@ -121,12 +119,12 @@ describe("formAiPermission", () => {
       canShowAlter(school, season, { role: "student", auth: "admin" })
     ).toBe(true);
     expect(
-      canShowAlter(school, { aiSettings: { enabled: false } }, { role: "teacher" })
+      canShowAlter({ ...school, aiEnabled: false }, season, { role: "teacher" })
     ).toBe(false);
   });
 
   test("canShowAlter opens to students only with the academy student mode and student permission", () => {
-    const season = { aiSettings: { enabled: true, permission: { teacher: true, student: false } } };
+    const season = { aiSettings: { enabled: false, permission: { teacher: true, student: false } } };
     const allowStudents = { permission: { teacher: true, student: true, exceptions: [] } };
     const school = (studentMode: boolean, aiConfig = allowStudents) => ({
       aiEnabled: true,
@@ -151,8 +149,18 @@ describe("formAiPermission", () => {
     ).toBe(false);
   });
 
+  test("a person with no season follows the role the server opened, unless the school or academy AI is off", () => {
+    const school = { aiEnabled: true, academyFeatures: { aiEnabled: true }, aiRoleWithoutSeason: "member" as const };
+    expect(canShowAlter(school, undefined, { role: undefined })).toBe(true);
+    expect(canAuthorFormAiChat(school, undefined)).toBe(true);
+    expect(canShowAlter({ ...school, aiRoleWithoutSeason: "" }, undefined, {})).toBe(false);
+    expect(canShowAlter({ ...school, aiEnabled: false }, undefined, {})).toBe(false);
+    expect(canShowAlter({ ...school, academyFeatures: { aiEnabled: false } }, undefined, {})).toBe(false);
+    expect(canShowAlter(school, {}, { role: "student" })).toBe(false);
+  });
+
   test("canShowAlter uses teacher exceptions", () => {
-    const season = { aiSettings: { enabled: true } };
+    const season = { aiSettings: { enabled: false } };
     const school = {
       aiEnabled: true,
       academyFeatures: { aiEnabled: true },

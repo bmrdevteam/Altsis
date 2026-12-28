@@ -1561,6 +1561,7 @@ export default function useAPIv2() {
       permission?: {
         teacher?: boolean;
         student?: boolean;
+        member?: boolean;
         exceptions?: TSchoolAiConfig["permission"]["exceptions"];
       };
       skills?: Partial<Record<TAlterSkillId, TSchoolAiSkillConfig>>;
@@ -2321,27 +2322,6 @@ export default function useAPIv2() {
   }) {
     const { season } = await database.U({
       location: `seasons/${props.params._id}/form/evaluation`,
-      data: props.data,
-    });
-    return { season: season as TSeason };
-  }
-
-  /**
-   * USeasonAiSettings API
-   * @description 학기 AI 설정 수정 API
-   * @version 1.0.0
-   * @auth admin|manager
-   */
-  async function USeasonAiSettings(props: {
-    params: {
-      _id: string;
-    };
-    data: {
-      enabled: boolean;
-    };
-  }) {
-    const { season } = await database.U({
-      location: `seasons/${props.params._id}/ai`,
       data: props.data,
     });
     return { season: season as TSeason };
@@ -6387,7 +6367,6 @@ export default function useAPIv2() {
       USeasonFormTimetable,
       USeasonFormSyllabus,
       USeasonFormEvaluation,
-      USeasonAiSettings,
       CSeasonAiReferenceUpload,
       RSeasonAiReferenceDownload,
       DSeasonAiReference,

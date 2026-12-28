@@ -1,7 +1,7 @@
 import { useAuthMaybe } from "contexts/authContext";
 import { canShowAlter } from "pages/boards/altBoard/formAiPermission";
 
-/** 지금 학교·학기에서 이 사람이 Alter를 쓸 수 있는가. 상단의 Alter 단추와 같은 기준이다. */
+/** 지금 학교에서 이 사람이 Alter를 쓸 수 있는가. 상단의 Alter 단추와 같은 기준이다. */
 const useAlterEnabled = (): boolean => {
   const auth = useAuthMaybe();
   if (!auth || auth.currentUser?.isParent) return false;

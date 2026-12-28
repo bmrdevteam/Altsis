@@ -395,8 +395,8 @@
       },
       "student": {
         "label": "Student mode",
-        "hint": "Opens Alter to student accounts too. It appears only where students are allowed in the school and season AI permissions. Students use only their own personal calendar, reminders and how-to help, and cannot see other people's information, grades, evaluations or records. Off by default.",
-        "confirmOn": "Turn on student mode? Students talk with Alter where students are allowed in the school and season AI permissions. Student conversations are sent to the AI provider. Students use only their own personal calendar, reminders and how-to help, and cannot see other people's information, grades or records.",
+        "hint": "Opens Alter to student accounts too. It appears only where students are allowed in the school AI permissions. Students use only their own personal calendar, reminders and how-to help, and cannot see other people's information, grades, evaluations or records. Off by default.",
+        "confirmOn": "Turn on student mode? Students talk with Alter where students are allowed in the school AI permissions. Student conversations are sent to the AI provider. Students use only their own personal calendar, reminders and how-to help, and cannot see other people's information, grades or records.",
         "confirmOff": "Turn off student mode? Alter disappears from student accounts."
       },
       "dm": {
