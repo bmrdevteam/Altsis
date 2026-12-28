@@ -128,12 +128,15 @@ const proposeFormal = async (ctx, given, hit, lead) => {
     summary: say(built.draft ? "say.summary.responseDraft" : "say.summary.responseSubmit", at).text,
     card: { fields: built.card, note: sayJoin(notes, " ") },
     target: sameResponse(hit, prior, built.card[0]?.value),
-    ...withFollowUp(sameCardNote(ctx, data) + formalAnswerNote(built, facts.candidates.approval)),
+    ...withFollowUp(sameCardNote(ctx, data) + formalAnswerNote(built, facts.candidates.approval, Boolean(shownInput(ctx)) || String(ctx.userMessage ?? ctx.message ?? "").includes(LEFT_OPEN))),
     guide: FORMAL_FIX,
     ...(built.draft ? { links: [screenLink(hit)] } : {}),
     input: { ...data, activity: idText(hit.form), ...(picks?.length ? { approvers: picks } : {}), ...(built.draft && (given.draft || !built.unpicked.length) ? { draft: true } : {}) }, // 결재자만 비어 임시 저장인 것은 적지 않는다: 결재자를 넣어 고치면 제출 카드가 된다
   };
 };
+
+/** 「결재자는 미지정으로 둬」(#2847 38묶음: 그래도 세 번 이어 물음). */
+const LEFT_OPEN = "미지정";
 
 const commitFormal = async (ctx, data, hit) => {
   const built = buildFormalResponse(hit.form, data, await formalFacts(ctx, hit));
