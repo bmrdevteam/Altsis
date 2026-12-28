@@ -143,6 +143,11 @@ describe("계획 단계(planTurn)", () => {
     expect(wantsPlan({ input: { message: "내일로 잡아줘", history: answered }, ctx })).toBe(false);
   });
 
+  test("문항 점수를 올려 달라는 말은 계획하지 않고 배점부터 보게 한다(#2847 52묶음)", () => {
+    const history = [{ role: "user", content: "답안 4편을 채점해 줘" }, { role: "assistant", content: "| 학생 | 5번(30점) | 총점 |\n|---|---|---|\n| 김서준 | 28 | 98 |" }];
+    expect(wantsPlan({ input: { message: "김서준은 5번을 40점 만점으로 올려 총점 110점으로 해 주고, 이하윤도 3번을 30점으로 올려 줘. 두 학생의 총점을 다시 계산해서 표로 보여 줘.", history }, ctx })).toBe(false);
+  });
+
   test("한 단계 저장은 묻지 않고 그 도구를 실어 바로 한다", async () => {
     const complete = async () => ({ text: '{"steps":[{"purpose":"협의회 일정 만들기","tool":"create_calendar_event","quote":"교과 협의회 일정 잡아줘"}],"reads":[]}', usage: { totalTokens: 700 } });
     const out = await planTurn({ prepared: prepared("내일 오후 3시에 교과 협의회 일정 잡아줘"), complete });
