@@ -450,13 +450,13 @@ export const stageLabel = (key) => {
   return m[2] ? `${word} ${m[2]}` : word;
 };
 
-/** 요청이나 학교 이름에서 한 차시가 몇 분인지 읽는다. 모르면 null. */
+/** 요청(적은 시간, 없으면 도입·전개·정리의 합)이나 학교 이름에서 한 차시가 몇 분인지 읽는다. 모르거나 차시마다 따로 적었으면 null. 합 50분을 중학교라고 45분으로 깎았다(2026-12-28 #2847 47묶음). */
 export const periodMinutes = ({ request = "", schoolName = "" } = {}) => {
   const asked = String(request || "").match(/(\d{2,3})\s*분\s*(?:수업|차시|짜리|동안)|(?:수업|차시)\s*(?:시간)?\s*(\d{2,3})\s*분/);
   if (asked) return Number(asked[1] || asked[2]);
-  const school = String(schoolName || "");
-  for (const [re, minutes] of PERIOD_BY_LEVEL) if (re.test(school)) return minutes;
-  return null;
+  const given = stageTimes(request);
+  if (new Set(given.map((one) => one.name)).size === 3) return request.split("도입").length > 2 ? null : given.reduce((sum, one) => sum + one.minutes, 0);
+  return PERIOD_BY_LEVEL.find(([re]) => re.test(String(schoolName || "")))?.[1] ?? null;
 };
 
 /**

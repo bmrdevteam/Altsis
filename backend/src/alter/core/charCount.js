@@ -51,6 +51,14 @@ export const addedCountLine = (added) => {
   return `넣은 글의 글자 수(제목·표·번호·줄바꿈 빼고 셈): ${WITH_SPACE} ${total(true)}자, ${NO_SPACE} ${total(false)}자.${each} 다시 세지 말고 이 수를 답에 쓰세요. 부탁한 분량을 넘었으면 그 줄만 edit_document로 줄이세요.`;
 };
 
+/** 고치던 문서의 본문을 세어 알리는 한 줄(제목·표 빼고). 셀 글이 없으면 "". */
+export const docCountLine = (content) => {
+  const blocks = blocksIn(content);
+  if (!blocks.length) return "";
+  const total = (spaces) => blocks.reduce((sum, block) => sum + countsOf(block, spaces).right, 0);
+  return `지금 문서의 본문(제목·표·번호·줄바꿈 빼고 셈)은 ${WITH_SPACE} ${total(true)}자, ${NO_SPACE} ${total(false)}자입니다. 본문을 고치지 않는 턴이면 다시 세지 말고 이 두 수를 답에 쓰세요.`;
+};
+
 /** 글에 목록(두 줄 이상)이 하나뿐이면 그 목록. 글자 수를 적은 목록은 뺀다. */
 const onlyList = (text) => {
   const lists = blocksIn(text).filter((block) => block.length > 1 && block.every((line) => MARKER.test(line)) && !block.some((line) => line.includes(WITH_SPACE) || line.includes(NO_SPACE)));

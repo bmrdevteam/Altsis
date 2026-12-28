@@ -62,7 +62,7 @@ export const unwrittenEdit = ({ text, message, prior, called, byName }) => {
   return [
     {
       tool: DOC_TOOL,
-      why: `이번 턴에 문서를 다시 쓰지 않아 ${quoteWith(prior.title, "은/는")} 앞 턴 그대로인데 답의 다음 문장은 고친 것처럼 말합니다: ${claims.map((one) => `"${one.slice(0, 60)}"`).join(", ")}. 앞 문서 전체에 부탁한 내용을 넣어 같은 제목으로 부르세요. 고칠 것이 없으면 문서를 그대로 두었다고 답하세요`,
+      why: `이번 턴에 문서를 다시 쓰지 않아 ${quoteWith(prior.title, "은/는")} 앞 턴 그대로인데 답의 다음 문장은 고친 것처럼 말합니다: ${claims.map((one) => `"${one.slice(0, 60)}"`).join(", ")}. 앞 문서 전체에 부탁한 내용을 넣어 같은 제목으로 부르세요. 고칠 것이 없으면 문서를 그대로 두었다고 답하세요. 이 답은 사용자에게 가지 않았으니 앞서 고쳤다고 했다는 말이나 사과는 쓰지 말고, 이번에 고친 것만 말하세요`,
     },
   ];
 };
