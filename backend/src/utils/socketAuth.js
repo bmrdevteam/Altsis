@@ -16,6 +16,10 @@ export const chatUserRoom = (user) => `chat:${user.academyId}:${user.userId}`;
 
 export const notificationRoom = (user) => `${user.academyId}/${user.userId}`;
 
+/** 클라이언트가 보낸 { roomId }의 소켓 방 이름. 글자가 아니면 null이고, 부른 쪽은 그 사건을 무시한다. */
+export const chatRoomTarget = (data) =>
+  typeof data?.roomId === "string" && data.roomId ? `room:${data.roomId}` : null;
+
 /** 참여 중인, 살아 있는 채팅방만 들어갈 수 있다. findRoom은 { participants, isActive }를 돌려준다. */
 export const canJoinChatRoom = async (user, roomId, findRoom) => {
   const id = String(roomId || "").trim();
