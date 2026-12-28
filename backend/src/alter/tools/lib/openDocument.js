@@ -6,8 +6,6 @@
  */
 import { canRestyle } from "../../../services/aiDrafts/skills/document/restyle.js";
 
-const SKILL = "document-draft";
-
 /** 화면 문맥에서 열린 문서를 꺼낸다. 비어 있으면 null */
 export const openDocumentOf = (context) => {
   const { title, content } = context?.openDoc ?? {};
@@ -16,12 +14,12 @@ export const openDocumentOf = (context) => {
 
 /** 문서 초안이면 열린 글을 다듬기의 바탕으로 싣는다(활동 초안의 activityEditor와 같다). 편집기의 글이 바탕이므로 앞 초안의 칸(docBase)은 뺀다. */
 export const withOpenDocument = (skillId, ctx) =>
-  skillId === SKILL && ctx?.openDocument
+  skillId === "document-draft" && ctx?.openDocument
     ? { ...ctx, pageContext: { ...ctx.pageContext, writeMode: "refine", docBase: null, currentTitle: ctx.openDocument.title, currentContent: ctx.openDocument.content } }
     : ctx;
 
 /** 편집 화면에 스타일을 바꿀 수 있는 글이 열린 턴의 안내(agent/turnNotes/notes.js) */
 export const restyleNote = (ctx) =>
   ctx?.openDocument && canRestyle(ctx.docDesign?.outline ?? ctx.openDocument.content)
-    ? `편집 화면에 문서가 열려 있습니다. 글은 두고 스타일·디자인·색·분위기만 바꾸라는 말이면 화면 쓰는 법으로 답하지 말고 use_skill skillId ${SKILL}를 부르세요(request에 사용자 말 그대로). 열린 글은 서버가 넘깁니다. 스타일 이름을 모르는 말(「파스텔」)도 어울리는 것을 스킬이 고릅니다.`
+    ? "편집 화면에 문서가 열려 있습니다. 글은 두고 스타일·디자인·색·분위기만 바꾸라는 말이면 화면 쓰는 법으로 답하지 말고 use_skill skillId document-draft를 부르세요(request에 사용자 말 그대로). 열린 글은 서버가 넘깁니다. 스타일 이름을 모르는 말(「파스텔」)도 어울리는 것을 스킬이 고릅니다."
     : "";
