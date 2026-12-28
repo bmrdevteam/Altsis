@@ -10,11 +10,8 @@ import { TAltForm, TAltFormField } from "types/altForm";
 import { TQuizExamSettings } from "types/quizExam";
 import FieldDocResources from "../FieldDocResources";
 import { TFormFileRef } from "../formFilePreview";
-import { clockText, examFields, examPages } from "./examRules";
+import { clockText, examFields, examHurryMs, examPages } from "./examRules";
 import style from "./exam.module.scss";
-
-/** 남은 시간이 이만큼이면 시계를 붉게 */
-const HURRY_MS = 5 * 60 * 1000;
 
 type Props = {
   form: TAltForm;
@@ -108,7 +105,7 @@ const ExamScreen = ({ form, settings, seed, fields, errors, left, busy, unsaved,
         <strong className={style.title}>{form.title}</strong>
         {unsaved && <span className={style.unsaved}>{i18n.t("forms:exam.unsaved")}</span>}
         {left !== null && (
-          <span className={`${style.clock} ${left <= HURRY_MS ? style.hurry : ""}`} role="timer" aria-label={i18n.t("forms:exam.left")}>
+          <span className={`${style.clock} ${left <= examHurryMs(settings.minutes) ? style.hurry : ""}`} role="timer" aria-label={i18n.t("forms:exam.left")}>
             <Svg type="time" width="18px" height="18px" />
             {clockText(left)}
           </span>

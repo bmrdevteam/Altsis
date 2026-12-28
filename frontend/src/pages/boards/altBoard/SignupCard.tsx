@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { countKey } from "i18n/countKey";
 import { TAltFormField } from "types/altForm";
@@ -11,6 +11,7 @@ import {
   signupRuleOf,
   SIGNUP_MODES,
   switchSignupMode,
+  TSignupMemory,
   TSignupMode,
   TSignupRule,
 } from "./signupRule";
@@ -40,6 +41,7 @@ const SignupCard = ({ fields, onChange, formId, isDirty, onSave }: Props) => {
   const saved = signupRuleOf(fields);
   // 자리 예약에서 문항을 하나만 남기면 저장 값은 선착순과 같다. 고르는 동안에는 고른 방식을 그대로 보인다.
   const [chosen, setChosen] = useState<TSignupMode | null>(null);
+  const memory = useRef<TSignupMemory>({}); // 다른 방식을 눌러 보고 돌아와도 고른 문항이 그대로다
   const isSameKind = saved.mode !== "none" && saved.mode !== "slots" && (chosen === "reserve" || chosen === "firstCome");
   const rule: TSignupRule = { ...saved, mode: isSameKind && saved.fieldIds.length === 1 ? chosen! : saved.mode };
   const candidates = signupCandidates(fields, rule);
@@ -48,6 +50,11 @@ const SignupCard = ({ fields, onChange, formId, isDirty, onSave }: Props) => {
   const write = (next: TSignupRule) => {
     setChosen(next.mode);
     onChange(applySignupRule(fields, next));
+  };
+  const pickMode = (mode: TSignupMode) => {
+    if (mode === rule.mode) return;
+    memory.current[rule.mode] = rule;
+    write(switchSignupMode(fields, rule, mode, memory.current));
   };
   const pickField = (id: string) => write({ ...rule, fieldIds: rule.mode === "firstCome" ? [id] : [...rule.fieldIds, id] });
 
@@ -66,7 +73,7 @@ const SignupCard = ({ fields, onChange, formId, isDirty, onSave }: Props) => {
             aria-checked={rule.mode === mode}
             className={`${style.mode} ${rule.mode === mode ? style.modeOn : ""}`}
             disabled={mode !== "none" && rule.mode === "none" && candidates.length === 0}
-            onClick={() => rule.mode !== mode && write(switchSignupMode(fields, rule, mode))}
+            onClick={() => pickMode(mode)}
           >
             <span className="material-symbols-outlined" aria-hidden>
               {MODE_ICONS[mode]}

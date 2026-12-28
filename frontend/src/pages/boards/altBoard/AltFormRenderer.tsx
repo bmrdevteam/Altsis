@@ -1740,6 +1740,7 @@ const AltFormRenderer = ({
             selected={selected}
             seats={seats.seatsOf(field)}
             disabled={disabled}
+            plain={Boolean(form?.settings.quizMode)}
             onChange={(next) => setValue(field._id, next)}
           />
         );
