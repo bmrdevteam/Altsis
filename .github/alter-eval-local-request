@@ -1,3 +1,3 @@
-/alter-eval set=skill only=sk-resp-purchase,sk-resp-leave,sk-resp-thin,sk-resp-refine,sk-doc-notice,sk-doc-minutes,sk-doc-thin,sk-doc-refine,sk-act-survey,sk-act-quiz,sk-act-thin,sk-act-refine,sk-syl-basic,sk-syl-weeks,sk-syl-thin,sk-syl-source,sk-syl-revise,sk-syl-table,sk-form-club,sk-form-timetable,sk-form-thin,sk-form-refine,sk-rev-record,sk-rev-notice,sk-rev-thin,sk-rev-pasted
+/alter-eval set=skill only=sk-rev-pasted-letter,sk-site-festival,sk-site-club,sk-site-camp,sk-site-admission,sk-site-class,sk-site-thin,sk-site-edit,sk-site-calm,sk-letter-trip,sk-letter-invite,sk-letter-pick,sk-letter-minutes,sk-letter-refine,sk-design-new-topic,sk-design-title-only,sk-design-refine,sk-deck-lesson,sk-deck-report,sk-deck-thin,sk-deck-restyle,sk-sheet-ledger,sk-sheet-scores,sk-sheet-thin,sk-sheet-restyle
 code=45879f8d5c948027ff2b1d35331fd2bff68c10ed
-# 전체 다시 재기 skill7p0 (2026-12-28T14:22:49Z)
+# 전체 다시 재기 skill7p1 (2026-12-28T14:22:59Z)
