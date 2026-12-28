@@ -5,6 +5,7 @@
  */
 import { answerKeyBefore, syncAnswersAfterEdit } from "../services/quizRegrade.js";
 import { settleOptions } from "../services/optionIds.js";
+import { formForViewer, hasSubmittedForReveal } from "../services/quizReveal.js";
 import { fullCounterFormIds } from "../services/formCounterFull.js";
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
@@ -98,12 +99,13 @@ const ensureFieldIds = (fields, academyId) => {
  * 목록용 메타: responseCount / mySubmitted / unreadResponseCount
  * (카드 N+1 방지를 위해 RAltForms에서 일괄 부착)
  * responseCount·unreadResponseCount는 admin/writer에게만 부착 (응답자·비멤버에게 집계 노출 방지)
+ * 퀴즈 정답은 canSeeAnswers가 아니면 공개 설정에 맞춰 뺀다(services/quizReveal.js). isResponder가 아닌 사람(결재자)은 낸 응답을 보는 사람이다.
  */
 const enrichFormsWithListMeta = async (
   academyId,
   forms,
   userId,
-  { includeResponseCount = false, attachCountsIf, zone } = {}
+  { includeResponseCount = false, attachCountsIf, canSeeAnswers = () => false, isResponder = () => true, zone } = {}
 ) => {
   if (!forms?.length) return [];
 
@@ -215,7 +217,7 @@ const enrichFormsWithListMeta = async (
     const now = new Date();
     const effectiveClose = getEffectiveTodoCloseAt(plain, now, submittedRows, zone);
     const meta = {
-      ...plain,
+      ...formForViewer(plain, { canSeeFull: canSeeAnswers(plain), submitted: !isResponder(plain) || submittedRows.length > 0, now }),
       isFavorited: favoritedFormIds.has(id),
       mySubmitted: hasSubmittedForList(plain, submittedRows, zone),
       counterFull: fullForms.has(id),
@@ -400,7 +402,9 @@ export const find = async (req, res) => {
         }
       }
 
-      return res.status(200).send({ form });
+      const canSeeFull = canViewAllRows(form, board, req.user, viewer);
+      const submitted = !canSeeFull && (!isFormMember(form, board, req.user, viewer) || (await hasSubmittedForReveal(req.user.academyId, req.user._id, form)));
+      return res.status(200).send({ form: formForViewer(form, { canSeeFull, submitted }) });
     }
 
     /* RAltForms */
@@ -450,7 +454,7 @@ export const find = async (req, res) => {
         req.user.academyId,
         approverForms,
         req.user._id,
-        { includeResponseCount: false, zone: await requestTimeZone(req) }
+        { includeResponseCount: false, isResponder: () => false, zone: await requestTimeZone(req) }
       );
       return res.status(200).send({ forms: enrichedApprover });
     }
@@ -467,6 +471,7 @@ export const find = async (req, res) => {
         includeResponseCount: canSeeAnyCounts,
         attachCountsIf: (form) =>
           canViewAllRows(form, board, req.user, viewer),
+        canSeeAnswers: (form) => canViewAllRows(form, board, req.user, viewer),
       }
     );
     return res.status(200).send({ forms: enriched });
