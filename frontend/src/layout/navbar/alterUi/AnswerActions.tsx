@@ -19,8 +19,8 @@ type Props = {
 };
 
 /**
- * 전체 보기 시트 맨 아래의 복사·Word·엑셀·PDF 줄. 무엇을 보일지는 답 글의 모양(answerShape)으로 정한다.
- * 대화 속 답에는 이 줄을 늘 두지 않는다(길게 누르기 메뉴, AlterAssistantBody).
+ * 전체 보기 시트 위쪽의 복사·Word·엑셀·PDF 줄. 무엇을 보일지는 답 글의 모양(answerShape)으로 정한다.
+ * 대화 속 답에는 이 줄을 늘 두지 않는다(말풍선에 붙는 막대, MessageActions).
  */
 export const AnswerActions = ({ content, bodyRef, copyOnly }: Props) => {
   const { notice, busy, copy, download, print } = useAnswerActions(content, bodyRef);

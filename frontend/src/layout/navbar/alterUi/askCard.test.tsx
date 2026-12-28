@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import AskCard from "./AskCard";
-import { askAnswerText, askCardOf, askedBefore, askHistoryLine } from "./askCard";
+import { askAnswerText, askCardOf, askedBefore, askHistoryLine, withoutAskQuestion } from "./askCard";
 
 const card = {
   question: "어떤 내용의 가정통신문인가요?",
@@ -47,7 +47,16 @@ describe("되묻기 카드", () => {
     expect(open).toContain("직접 입력");
     const done = renderToStaticMarkup(<AskCard card={askCardOf(card)!} answered onAnswer={() => {}} />);
     expect(done).not.toContain("직접 입력");
-    expect(done).toContain("disabled");
+    // 한 줄로 접혀 질문만 남는다. 고른 답은 바로 아래 내 말에 있다.
+    expect(done).toContain(card.question);
+    expect(done).not.toContain("<button");
+  });
+
+  test("질문은 카드의 이름으로 보이므로 답 글 끝의 같은 질문은 뺀다", () => {
+    expect(withoutAskQuestion("어떤 내용의 가정통신문인가요?", card)).toBe("");
+    expect(withoutAskQuestion("명단을 찾았어요.\n\n어떤 내용의 가정통신문인가요?\n", card)).toBe("명단을 찾았어요.");
+    expect(withoutAskQuestion("다른 글", card)).toBe("다른 글");
+    expect(withoutAskQuestion("다른 글", null)).toBe("다른 글");
   });
 
   test("알아서 정해 줘 버튼은 서버가 켠 카드에만, 답하기 전에만 보인다", () => {
@@ -78,7 +87,7 @@ describe("되묻기 카드", () => {
 });
 
 describe("시안대로: 계획 카드 줄과 넘김 카드의 스킬 칩", () => {
-  test("에이전트 계획 카드는 할 일·자리·자료 줄과 「자리 바꾸기」를 보인다", () => {
+  test("에이전트 계획 카드는 할 일을 이름으로, 자리와 자료를 그 아래 한 줄로, 그리고 「자리 바꾸기」를 보인다", () => {
     const plan = askCardOf({
       question: "이렇게 할까요?\n1. 상담 안내 공지 쓰기",
       options: [{ label: "진행", ref: "abcdefgh12" }],
@@ -87,13 +96,9 @@ describe("시안대로: 계획 카드 줄과 넘김 카드의 스킬 칩", () =>
     })!;
     expect(plan.plan).toEqual({ task: "상담 안내 공지", place: "3학년 보드 · 문서", sources: "캘린더 상담 일정" });
     const html = renderToStaticMarkup(<AskCard card={plan} answered={false} onAnswer={() => {}} onChangePlace={() => {}} />);
-    expect(html).toContain("할 일");
-    expect(html).toContain("3학년 보드 · 문서");
-    expect(html).toContain("자료");
+    expect(html).toContain("상담 안내 공지");
+    expect(html).toContain("3학년 보드 · 문서 · 캘린더 상담 일정");
     expect(html).toContain("자리 바꾸기");
-    // 자리·자료가 없으면 그 줄은 없다.
-    const bare = askCardOf({ question: "q", options: [{ label: "진행" }], plan: { task: "일정 넣기" } })!;
-    expect(renderToStaticMarkup(<AskCard card={bare} answered={false} onAnswer={() => {}} />)).not.toContain("자료");
   });
 
   test("넘김 카드의 스킬 칩 보기(skill)는 남기고, 이상한 값은 버린다", () => {

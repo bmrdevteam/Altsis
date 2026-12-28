@@ -1,5 +1,5 @@
 import { useState } from "react";
-import style from "../Alter.module.scss";
+import style from "./ConfirmationDetails.module.scss";
 import { cardChoiceOf, pickCardChoice, usableChoice } from "./cardChoice";
 import { confirmLabel } from "./confirmLabels";
 
@@ -11,8 +11,8 @@ const CardChoice = ({ cardId, choice }: Props) => {
   const [value, setValue] = useState(() => cardChoiceOf(cardId) || shown?.value || shown?.options[0]?.key || "");
   if (!shown) return null;
   return (
-    <label className={style.confirmDetailNote}>
-      {confirmLabel(shown.label)}{" "}
+    <label className={style.choice}>
+      {confirmLabel(shown.label)}
       <select
         value={value}
         onChange={(e) => {

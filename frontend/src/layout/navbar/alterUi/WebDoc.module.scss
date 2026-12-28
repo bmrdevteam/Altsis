@@ -1,31 +1,4 @@
-// Alter 답 속 웹 문서 카드(시안 F). 색은 모두 테마 변수에서 온다.
-
-.card {
-  margin: 8px 0;
-  border: 1px solid var(--border-default-color);
-  border-radius: 14px;
-  background: var(--background-color);
-  overflow: hidden;
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 12px 10px;
-}
-
-.icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--background-secondary);
-  color: var(--primary-color);
-}
+// Alter 답 속 웹 문서의 미리보기와 실행 창. 카드 틀은 ToneCard. 색은 모두 테마 변수에서 온다.
 
 .text {
   display: flex;
@@ -51,24 +24,20 @@
   text-overflow: ellipsis;
 }
 
-// 실행 전 카드는 좁게 둔다(시안 H1). 카드 안에서 실행할 때만 답 폭을 다 쓴다.
-.narrow {
-  max-width: 520px;
-}
-
 // 미리보기(시안 H1·H2): 막힌 창에서 떠 둔 정지 화면. 누름·포커스를 받지 않는다(WebDocPreview).
 .preview,
 .thumb {
   position: relative;
   display: block;
   overflow: hidden;
-  background: var(--background-secondary);
+  background: var(--background-hover-color);
 }
 
 .preview {
   width: 100%;
   aspect-ratio: 3 / 2;
-  border-top: 1px solid var(--border-default-color);
+  margin-top: 12px;
+  border-radius: 14px;
 }
 
 .thumb {
@@ -107,36 +76,6 @@
   position: relative;
   display: block;
   cursor: pointer;
-
-  &:hover .runPill {
-    opacity: 0.9;
-  }
-}
-
-.runPill {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--primary-color);
-  color: var(--btn-text-color-1);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: var(--component-box-shadow);
-  transform: translateX(-50%);
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
-  }
 }
 
 .more {
@@ -144,35 +83,15 @@
   background: transparent;
 }
 
-// 실행 중 옆 칸·큰 문서: 무엇이 어디서 도는지 흐린 바탕으로 자리만 보여 준다.
-.placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 120px;
-  margin: 0 12px;
-  border-radius: 10px;
-  background:
-    repeating-linear-gradient(45deg, var(--background-secondary) 0 10px, var(--component-hover-color) 10px 20px);
-  color: var(--accent-3);
-}
-
 .inlineFrame {
   display: block;
-  width: calc(100% - 24px);
+  width: 100%;
   height: min(70vh, 480px);
   height: min(70dvh, 480px);
-  margin: 0 12px;
-  border: 1px solid var(--border-default-color);
-  border-radius: 10px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 14px;
   background: #fff;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px 12px 12px;
 }
 
 .btn {
@@ -185,7 +104,7 @@
   border: 1px solid var(--border-default-color);
   border-radius: 10px;
   background: var(--background-color);
-  color: var(--text-color);
+  color: var(--accent-1);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -215,33 +134,6 @@
   }
 }
 
-// 휴대폰: 대화 안에는 한 줄 카드만 둔다(시안 G2). 실행은 화면 전체(.layer)에서 한다.
-.compact .head {
-  gap: 10px;
-  padding: 10px 8px 10px 12px;
-}
-
-.runBtn {
-  flex: none;
-  padding: 0 14px;
-}
-
-.square {
-  flex: none;
-  width: 40px;
-  padding: 0;
-}
-
-.notice {
-  padding: 0 12px 10px;
-  color: var(--status-success);
-  font-size: 12px;
-}
-
-.noticeError {
-  color: var(--status-error);
-}
-
 .dismissed {
   display: flex;
   align-items: center;
@@ -249,23 +141,6 @@
   margin: 8px 0;
   color: var(--accent-3);
   font-size: 12px;
-}
-
-.linkBtn {
-  min-height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--primary-color);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--component-hover-color);
-  }
 }
 
 // ---------- 전체 화면·옆 칸 ----------
@@ -276,7 +151,7 @@
   display: flex;
   flex-direction: column;
   background: var(--background-color);
-  color: var(--text-color);
+  color: var(--accent-1);
 }
 
 .side {
@@ -287,7 +162,7 @@
   border: var(--border-default);
   border-radius: 8px;
   background: var(--background-color);
-  color: var(--text-color);
+  color: var(--accent-1);
   box-shadow: var(--component-box-shadow);
   overflow: hidden;
 }
@@ -311,7 +186,7 @@
   flex: none;
   padding: 2px;
   border-radius: 10px;
-  background: var(--background-secondary);
+  background: var(--background-hover-color);
 }
 
 .tab {
@@ -327,7 +202,7 @@
 
   &[aria-selected="true"] {
     background: var(--background-color);
-    color: var(--text-color);
+    color: var(--accent-1);
     font-weight: 600;
     box-shadow: var(--component-box-shadow);
   }
@@ -344,7 +219,7 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--text-color);
+  color: var(--accent-1);
   cursor: pointer;
 
   &:hover,
@@ -411,7 +286,7 @@
   gap: 8px;
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border-default-color);
-  background: var(--background-secondary);
+  background: var(--background-hover-color);
 
   .btn {
     flex: 1;
@@ -427,4 +302,10 @@
   padding: 6px 12px 8px;
   color: var(--accent-3);
   font-size: 12px;
+}
+
+// 카드와, 카드에서 띄우는 창을 함께 묶는 자리(옆 칸의 자리를 여기서 잰다)
+.cardBox {
+  flex-shrink: 0;
+  width: 100%;
 }

@@ -171,3 +171,9 @@ export const askedBefore = (messages: { id: string; role: string; content?: stri
   for (let i = at - 1; i >= 0; i -= 1) if (messages[i].role === "user") return String(messages[i].content || "").trim();
   return "";
 };
+
+/** 질문은 카드의 이름으로 보이므로, 답 글이 같은 질문으로 끝나면 그 줄을 뺀다(질문이 두 번 보이지 않게). */
+export const withoutAskQuestion = (content: string, ask: Pick<TAlterAskCard, "question"> | null | undefined): string => {
+  const text = content.trimEnd();
+  return ask && text.endsWith(ask.question) ? text.slice(0, -ask.question.length).trimEnd() : content;
+};

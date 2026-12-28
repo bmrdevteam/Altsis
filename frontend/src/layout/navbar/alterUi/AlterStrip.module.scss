@@ -1,0 +1,115 @@
+// 대화 위의 띠 한 줄
+.strip {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-default-color);
+  background: var(--card-bg);
+}
+
+.chip {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[aria-pressed="true"],
+  &.on {
+    box-shadow: none;
+    background: color-mix(in srgb, var(--tone) 17%, var(--card-bg));
+    color: var(--accent-1);
+    font-weight: 600;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.item {
+  justify-content: flex-start;
+  gap: 10px;
+
+  &[aria-checked="true"] {
+    font-weight: 700;
+  }
+
+  > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.usage {
+  margin-left: auto;
+}
+
+.quiet {
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--accent-2);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--tone-strong);
+  }
+}
+
+.usageBox {
+  width: 300px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 14px 12px;
+}
+
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 440px;
+  margin: 8px auto 0;
+}
+
+.starter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tone) 17%, var(--card-bg));
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--tone) 26%, var(--card-bg));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tone-strong);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

@@ -228,7 +228,7 @@ describe("AlterPanel 응답 초안 반영(#868)", () => {
     expect(pageContext.applyFormResponseDraft).toHaveBeenCalledWith(
       expect.objectContaining({ byField: { title: "출장 결재", body: "12월 15일 교육청 출장" }, files: {} })
     );
-    expect(await screen.findByText("양식에 넣었어요 · 2칸 · 제출은 양식에서")).toBeInTheDocument();
+    expect(await screen.findByText(/양식에 넣었어요 · 2칸 · 제출은 양식에서/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "양식에 넣기" })).not.toBeInTheDocument();
   });
 

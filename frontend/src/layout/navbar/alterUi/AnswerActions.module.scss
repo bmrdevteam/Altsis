@@ -1,118 +1,39 @@
-// Alter 답: 평소엔 단추 없이 글만, 길게 누르면(PC는 '…') 메뉴, 긴 답은 결과 카드와 전체 보기 시트.
+// Alter 답: 말풍선 밖의 알림, ⋯ 메뉴와 휴대폰 시트, 긴 답의 전체 보기. 기능 막대는 MessageActions.module.scss.
 // 색은 모두 테마 변수에서 온다.
 
 .answer {
-  position: relative;
-  border-radius: 10px;
-  transition: background-color 0.15s ease;
-
-  // 휴대폰에서는 길게 누르면 브라우저가 글을 고르며 제 메뉴를 띄워 우리 메뉴와 겹친다.
-  // 「텍스트 선택」을 고르기 전에는 고르기를 막고, 고른 뒤에는 풀어 준다.
-  @media (hover: none) {
-    &:not(.selecting) {
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
-    }
-  }
+  align-self: flex-start;
+  max-width: 100%;
+  min-width: 0;
 }
 
-.pressed {
-  background: var(--component-hover-color);
+.ownText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.selecting {
-  -webkit-user-select: text;
-  user-select: text;
-}
-
-// PC: 답에 마우스를 올리거나 키보드로 오면 오른쪽 위에 '…'가 보인다.
-.moreBtn {
+.srOnly {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--border-default-color);
-  border-radius: 8px;
-  background: var(--background-color);
-  color: var(--accent-3);
-  box-shadow: var(--component-box-shadow);
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.12s ease;
-
-  &:hover {
-    color: var(--text-color);
-  }
-
-  &:focus-visible {
-    opacity: 1;
-    outline: 2px solid var(--primary-color);
-    outline-offset: 1px;
-  }
-
-  @media (hover: hover) {
-    .answer:hover > & {
-      opacity: 1;
-    }
-  }
-
-  // 휴대폰: 길게 누르기를 쓰므로 단추는 보이지 않게 두되, 화면 낭독기로는 쓸 수 있게 남긴다.
-  @media (hover: none) {
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-
-    &:focus-visible {
-      width: 32px;
-      height: 32px;
-      clip: auto;
-      clip-path: none;
-      border: 1px solid var(--border-default-color);
-    }
-  }
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.selectBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--background-secondary);
-  color: var(--accent-3);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.linkBtn {
-  margin-left: auto;
-  min-height: 32px;
-  padding: 0 10px;
+.selectDone {
+  align-self: flex-start;
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--primary-color);
+  border-radius: 18px;
+  background: var(--accent-1);
+  color: var(--card-bg);
   font: inherit;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--component-hover-color);
-  }
 }
 
 .notice {
@@ -125,33 +46,7 @@
   color: var(--status-error);
 }
 
-// ---------- 결과 카드 ----------
-.card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  max-width: 340px;
-  margin-top: 8px;
-  padding: 10px 10px 10px 12px;
-  border: 1px solid var(--border-default-color);
-  border-radius: 14px;
-  background: var(--background-color);
-  color: var(--text-color);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--component-hover-color);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
-  }
-}
-
+// ---------- 전체 보기의 머리
 .cardIcon {
   display: inline-flex;
   flex: none;
@@ -160,7 +55,7 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: var(--background-secondary);
+  background: var(--background-hover-color);
   color: var(--primary-color);
 }
 
@@ -172,26 +67,12 @@
   min-width: 0;
 }
 
-.cardTitle {
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 .cardMeta {
   overflow: hidden;
   color: var(--accent-3);
   font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.cardChevron {
-  display: inline-flex;
-  flex: none;
-  color: var(--accent-3);
 }
 
 // ---------- 길게 누르기 메뉴 ----------
@@ -223,6 +104,55 @@
   box-sizing: border-box;
 }
 
+// 휴대폰: 화면 아래에서 올라오는 시트. 자주 쓰는 일은 위에 큰 단추로 나란히 둔다.
+.menuSheet {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  width: 100%;
+  padding: 4px 14px calc(14px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--card-bg);
+  animation: sheetUp 0.18s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  > * {
+    flex: 1 1 100%;
+  }
+
+  > .sheetHandle {
+    flex: none;
+    margin: 6px calc(50% - 20px) 12px;
+  }
+
+  > .menuTile {
+    flex: 1 1 0;
+    padding-bottom: 8px;
+  }
+
+  .menuTile .menuItem {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 66px;
+    padding: 0 4px;
+    border-radius: 16px;
+    background: var(--background-hover-color);
+    font-size: 13px;
+  }
+
+  .menuItem {
+    min-height: 50px;
+  }
+}
+
 .menuItem {
   display: flex;
   align-items: center;
@@ -233,7 +163,7 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--text-color);
+  color: var(--accent-1);
   font: inherit;
   font-size: 15px;
   text-align: left;
@@ -301,7 +231,7 @@
   height: min(90dvh, 100%);
   border-radius: 20px 20px 0 0;
   background: var(--background-color);
-  color: var(--text-color);
+  color: var(--accent-1);
   box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.2);
   animation: sheetUp 0.2s ease-out;
 
@@ -335,8 +265,7 @@
   flex: none;
   align-items: center;
   gap: 12px;
-  padding: 8px 8px 12px 16px;
-  border-bottom: 1px solid var(--border-default-color);
+  padding: 8px 8px 4px 16px;
 }
 
 .sheetTitle {
@@ -358,7 +287,7 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--text-color);
+  color: var(--accent-1);
   cursor: pointer;
 
   &:hover,
@@ -377,14 +306,13 @@
   user-select: text;
 }
 
-.sheetFoot {
+.sheetTools {
   flex: none;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border-default-color);
-  background: var(--background-secondary);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-default-color);
 }
 
-// ---------- 시트 맨 아래 복사·받기 줄 ----------
+// ---------- 시트 위쪽의 복사·받기 줄 ----------
 .bar {
   display: flex;
   flex-direction: column;
@@ -393,22 +321,22 @@
 
 .barRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .barBtn {
   display: inline-flex;
-  flex: 1;
-  flex-direction: column;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 52px;
-  padding: 4px;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--border-default-color);
   border-radius: 12px;
   background: var(--background-color);
-  color: var(--text-color);
+  color: var(--accent-1);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
