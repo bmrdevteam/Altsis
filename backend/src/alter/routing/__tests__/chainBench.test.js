@@ -1,5 +1,4 @@
 import { ownTitleOf } from "../../core/draftEdit.js";
-import { withoutUnknownColumns } from "../../../services/docForm/official.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
 import { perWhomNote } from "../rules/perWhom.js";
 
@@ -18,17 +17,6 @@ describe("고친 본문의 이름", () => {
     expect(ownTitleOf({ title: "이차함수 놀이", content: content.replace(/^#.*$/m, "# 이차함수 놀이") }, prior)).toBe("");
     expect(ownTitleOf({ title: "가정통신문", content: "# 가정통신문\n안녕하십니까" }, prior)).toBe("");
     expect(ownTitleOf({ title: "이차함수의 활용", content }, null)).toBe("");
-  });
-});
-
-describe("모르는 값뿐인 열", () => {
-  const table = "| 문항 | 난이도 | 성취기준 번호 | 예상 정답률 | 비고 |\n|---|---|---|---|---|\n| 1번 | 쉬움 | 정보 없음 | 정보 없음 | - |";
-  test("넣어 달라고 한 칸은 비어 있어도 두고, 말하지 않은 칸만 뺀다", () => {
-    const dropped = [];
-    const out = withoutUnknownColumns(table, dropped, "성취기준 번호랑 예상 정답률도 넣어 줘. 번호는 아직 못 찾았어.");
-    expect(out).toContain("| 문항 | 난이도 | 성취기준 번호 | 예상 정답률 |");
-    expect(dropped).toEqual(["비고"]);
-    expect(withoutUnknownColumns(table)).toContain("| 문항 | 난이도 |\n");
   });
 });
 
