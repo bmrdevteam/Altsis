@@ -41,6 +41,7 @@
     "signIn": "Sign in",
     "settings": "Settings",
     "signOut": "Sign out",
+    "changeSchool": "{{name}}, change school",
     "goals": {
       "setup": "Goal settings",
       "title": "Goals",

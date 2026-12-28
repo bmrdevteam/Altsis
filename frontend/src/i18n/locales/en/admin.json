@@ -327,10 +327,16 @@
       "boards": "Boards",
       "ai": "AI",
       "links": "Links",
+      "logo": "Logo",
       "goals": "Goals",
       "dashboard": "Dashboard",
       "remove": "Delete",
       "drive": "Drive storage"
+    },
+    "logo": {
+      "upload": "Upload",
+      "remove": "Remove",
+      "unreadable": "This image can't be opened. Choose a PNG, JPG or WebP file."
     },
     "feature": {
       "on": "Enabled",

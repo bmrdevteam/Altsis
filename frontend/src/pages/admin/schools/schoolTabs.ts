@@ -14,6 +14,7 @@ export const SCHOOL_TAB_HASH = {
   drive: "자료",
   ai: "AI",
   links: "링크",
+  logo: "로고",
   goals: "목표",
   dashboard: "대시보드",
   remove: "삭제",
