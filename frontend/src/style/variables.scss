@@ -106,6 +106,12 @@
     // --- Overlay ---
     --overlay-bg: rgba(0, 0, 0, 0.3);
 
+    // 사진 크게 보기. 테마와 상관없이 늘 어두운 바탕이라 :root에만 둔다.
+    --photo-viewer-bg: rgba(0, 0, 0, 0.96);
+    --photo-viewer-text: rgb(255, 255, 255);
+    --photo-viewer-control: rgba(255, 255, 255, 0.14);
+    --photo-viewer-control-hover: rgba(255, 255, 255, 0.26);
+
     // --- Event default bg ---
     --event-default-bg: rgb(202, 222, 255);
 
