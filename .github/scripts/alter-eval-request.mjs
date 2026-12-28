@@ -35,6 +35,8 @@ const main = async () => {
 
   // 지난 회차 답 내보내기는 서버 측정을 시작하지 않으니(0 Alt, 회차 안 먹음) 상한을 보지 않는다.
   if (req.exportRun) return out({ ok: true, set: req.set, only: "", failed_only: false, model: "", effort: "", tools: "", tier: "", upper: "", export_run: req.exportRun });
+  // 시험판(alter-eval-local.yml)은 학원 Alt를 쓰지 않으니 오늘 쓴 비용을 세지 않는다(로그 100개를 읽느라 2분 넘게 걸렸다).
+  if (env.EVAL_SKIP_SPENT) return out({ ok: true, set: req.set, only: req.only, failed_only: req.failedOnly, model: req.model || "", effort: req.effort || "", tools: req.tools || "", tier: req.tier || "", upper: req.upper || "", export_run: "" });
   // 하루 상한은 없다(2026-12-26 사용자). 얼마나 썼는지 알 수 있게 오늘 쓴 비용만 센다.
   const since = kstDayStartIso(Date.now());
   const api = (path) => fetch(`${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}${path}`, { headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" } });
