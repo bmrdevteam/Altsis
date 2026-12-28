@@ -143,6 +143,22 @@ describe("MCP authentication", () => {
     expect(String(auth.user._id)).toBe(String(teacher._id));
   });
 
+  test("a deactivated owner's connection neither works nor gets new tokens until the account is active again", async () => {
+    const tokens = await connect();
+    const { code } = await issue(teacher, { clientName: "다른 앱" });
+    const setActive = (isActive) => User(academyId).updateOne({ _id: teacher._id }, { $set: { isActive } });
+    await setActive(false);
+    try {
+      expect(await authenticateOAuthAccess(tokens.access_token)).toBeNull();
+      await expect(refreshAccessToken({ refreshToken: tokens.refresh_token, client })).rejects.toMatchObject({ oauthError: "invalid_grant" });
+      await expect(exchange(code)).rejects.toMatchObject({ oauthError: "invalid_grant" });
+    } finally {
+      await setActive(true);
+    }
+    expect(await authenticateOAuthAccess(tokens.access_token)).toBeTruthy();
+    expect(await refreshAccessToken({ refreshToken: tokens.refresh_token, client })).toBeTruthy();
+  });
+
   test("a token for another MCP address is not accepted", async () => {
     const tokens = await connect();
     expect(await authenticateOAuthAccess(tokens.access_token, { env: { URL: "https://elsewhere.example" } })).toBeNull();

@@ -3,11 +3,12 @@
  * @namespace Services.UserActivationService
  *
  * 졸업·퇴직한 사용자는 계정을 지우지 않고 비활성화한다.
- * 비활성 계정은 로그인할 수 없고(기존 세션도 끊김), 새 학기에 등록되지 않으며,
+ * 비활성 계정은 로그인할 수 없고(기존 세션·토큰도 막힘, accountAccess.js), 새 학기에 등록되지 않으며,
  * ALT 활성 사용자(과금) 수에서 빠진다. 기록은 그대로 남는다.
  */
 import { Types } from "mongoose";
 import { Academy, User } from "../models/index.js";
+import { sweepSessionSockets } from "../utils/sessionSockets.js";
 import { assertAltSeats } from "./entitlement.js";
 
 /** 한 번에 바꿀 수 있는 최대 인원 */
@@ -88,6 +89,7 @@ export const setUsersActive = async (
         ? { $set: { isActive: true } }
         : { $set: { isActive: false, deactivatedAt: new Date() } }
     );
+    if (!isActive) sweepSessionSockets();
   }
 
   return {

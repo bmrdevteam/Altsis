@@ -10,7 +10,8 @@ import { AlterError } from "../alter/core/errors.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { resolveMcpAccess } from "../alter/policy/access.js";
 import { conn } from "../_database/mongodb/index.js";
-import { AlterAccessToken, User } from "../models/index.js";
+import { AlterAccessToken } from "../models/index.js";
+import { findActiveAccount } from "./accountAccess.js";
 
 export const ACCESS_TOKEN_PREFIX = "altsis_mcp_";
 export const ACCESS_TOKEN_LIMITS = Object.freeze({ perUser: 5, name: 40, days: 90 });
@@ -100,7 +101,7 @@ export const revokeAccessToken = async ({ academyId, user, id, now = new Date() 
 };
 
 /**
- * Bearer 토큰으로 사람과 학기를 찾는다. 없거나 끈·만료된 토큰, 지운 계정은 null.
+ * Bearer 토큰으로 사람과 학기를 찾는다. 없거나 끈·만료된 토큰, 지웠거나 비활성인 계정은 null.
  * 권한은 여기서 보지 않는다. 부르는 쪽이 resolveMcpAccess로 매번 다시 본다.
  */
 /** 연결된 학원 DB만(객체 기본 속성 이름과 루트 DB는 학원이 아니다). */
@@ -114,9 +115,8 @@ export const authenticateAccessToken = async (raw, { now = new Date() } = {}) =>
     .findOne({ tokenHash: hashToken(parsed.token), revokedAt: null, expiresAt: { $gt: now } })
     .lean();
   if (!doc) return null;
-  const user = await User(academyId).findById(doc.user);
+  const user = await findActiveAccount(academyId, doc.user);
   if (!user) return null;
-  user.academyId = academyId;
   if (!doc.lastUsedAt || now - new Date(doc.lastUsedAt) > TOUCH_MS) {
     await AlterAccessToken(academyId).updateOne({ _id: doc._id }, { $set: { lastUsedAt: now } });
   }

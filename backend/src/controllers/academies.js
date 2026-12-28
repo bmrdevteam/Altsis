@@ -51,6 +51,7 @@ import {
 import { applyAcademyAiFlags } from "../services/academyAiFlags.js";
 import { findPublicAcademy } from "../services/academyPublic.js";
 import { newAcademyPlans } from "../constants/newAcademyPlans.js";
+import { setAcademyActivated } from "../services/academyActivation.js";
 import {
   countActiveSeats,
   normalizePlans,
@@ -266,14 +267,9 @@ export const find = async (req, res) => {
  */
 export const activate = async (req, res) => {
   try {
-    /* find academy */
-    const academy = await Academy.findOne({ academyId: req.params.academyId });
+    const academy = await setAcademyActivated(req.params.academyId, true);
     if (!academy)
       return res.status(404).send({ message: __NOT_FOUND("academy") });
-
-    /* activate academy */
-    academy.isActivated = true;
-    await academy.save({ validateModifiedOnly: true });
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
@@ -305,14 +301,9 @@ export const activate = async (req, res) => {
  */
 export const inactivate = async (req, res) => {
   try {
-    /* find academy */
-    const academy = await Academy.findOne({ academyId: req.params.academyId });
+    const academy = await setAcademyActivated(req.params.academyId, false);
     if (!academy)
       return res.status(404).send({ message: __NOT_FOUND("academy") });
-
-    /* inactivate academy */
-    academy.isActivated = false;
-    await academy.save({ validateModifiedOnly: true });
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
