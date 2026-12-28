@@ -55,6 +55,7 @@ import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, SCHOOL_PLACE_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { openTableNote } from "../../core/openTable.js";
 import { mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
+import { WEB_APP_NOW } from "../../core/webApp.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 import { saidText } from "../historyText.js";
 import { sourceNote } from "../../skills/sourceDrafts.js";
@@ -140,6 +141,7 @@ export const TURN_NOTES = [
   { id: "paid-hours", when: "강의 시각과 강사료에 곱한 시간이 다름", text: (t) => paidHoursNote(t.message) },
   { id: "people-sum", when: "반별 인원과 전체 인원이 맞지 않음", text: (t) => peopleSumNote(t.message) },
   { id: "edit-now", when: "앞 문서를 고쳐 달라고 함(방법만 되묻고 끝난 턴, ch-08b·21c)", applies: (t) => mayEditDoc(t.message, t.priorDoc), text: () => EDIT_NOW },
+  { id: "web-app-now", when: "이 대화에서 만든 웹 앱이 있음", applies: (t) => Boolean(t.ctx.pageContext?.priorWebApp?.html), text: () => WEB_APP_NOW },
   { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },
   { id: "table-sides", when: "표의 위·옆에 무엇을 둘지 말함", text: (t) => tableSidesNote({ message: t.message, doc: t.priorDoc?.content }) },
   { id: "per-whom", when: "앞에서 정한 「한 집에 5권」 같은 기준을 다른 글로 옮김", text: (t) => perWhomNote({ message: t.message, sources: [t.message, priorDocFromHistory(t.input?.history, t.message)?.content, saidText(t.input?.history)] }) },
