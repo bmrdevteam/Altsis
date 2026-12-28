@@ -72,6 +72,14 @@ describe("access tokens", () => {
     expect(await authenticateAccessToken(goneToken)).toBeNull();
   });
 
+  test("a deactivated owner's token stops, and works again once the account is active", async () => {
+    const { token } = await make();
+    await User(academyId).updateOne({ _id: teacher._id }, { $set: { isActive: false } });
+    expect(await authenticateAccessToken(token)).toBeNull();
+    await User(academyId).updateOne({ _id: teacher._id }, { $set: { isActive: true } });
+    expect(await authenticateAccessToken(token)).toBeTruthy();
+  });
+
   test("revoking twice keeps the first revoke time", async () => {
     const { item } = await make();
     const first = new Date("2026-12-01T00:00:00.000Z");

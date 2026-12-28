@@ -10,7 +10,8 @@ import { logger } from "../log/logger.js";
 import { ChatRoom } from "../models/index.js";
 import { setChatRoomMembershipListener } from "../models/ChatRoom.js";
 import { bindArchivePresence } from "../services/archivePresence.js";
-import { setSessionSocketCloser } from "./sessionSockets.js";
+import { restoreSessionAccount } from "../services/accountAccess.js";
+import { setSessionSocketCloser, setSessionSocketSweeper } from "./sessionSockets.js";
 import { guardSocketHandlers } from "./socketHandlerGuard.js";
 import { sessionAlive, socketSessionSweepMs, sweepExpiredSockets } from "./socketSessionSweep.js";
 import {
@@ -54,6 +55,29 @@ const useSessionUser = (io, sessionMiddleware) => {
 };
 
 let sweepTimer = null;
+
+/** 이 서버에 열린 로그인 소켓. 웹앱의 공개 구독(로그인 없음)은 세션과 상관없어 뺀다. */
+const signedInSockets = () =>
+  [ioNotification, ioChat, ioAltApp].flatMap((io) =>
+    [...(io?.sockets?.sockets?.values() || [])]
+      .filter((socket) => socket.request?.user)
+      .map((socket) => ({
+        sessionId: socket.request.sessionID,
+        disconnect: (close) => socket.disconnect(close),
+      }))
+  );
+
+/** 세션이 끝났거나 계정·학원이 더 접속할 수 없는 소켓을 끊는다. */
+const sweepSockets = async (sessionStore) => {
+  try {
+    const closed = await sweepExpiredSockets(signedInSockets(), (sid) =>
+      sessionAlive(sessionStore, sid, restoreSessionAccount)
+    );
+    if (closed) logger.info(`[WS] closed ${closed} sockets with ended sessions`);
+  } catch (err) {
+    logger.error(`[WS] session sweep failed: ${err.message}`);
+  }
+};
 
 const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
   /* initialize notification io */
@@ -191,22 +215,10 @@ const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
 
   setSessionSocketCloser(disconnectSessionSockets);
 
-  // 세션이 만료되거나 지워지면 이 서버에 열린 그 세션의 채팅·알림 소켓을 끊는다.
+  // 정기적으로, 그리고 계정이나 학원을 끈 직후(sweepSessionSockets)에 열린 소켓을 다시 본다.
   if (sessionStore && !sweepTimer) {
-    sweepTimer = setInterval(async () => {
-      try {
-        const sockets = [ioNotification, ioChat].flatMap((io) =>
-          [...(io?.sockets?.sockets?.values() || [])].map((socket) => ({
-            sessionId: socket.request?.sessionID,
-            disconnect: (close) => socket.disconnect(close),
-          }))
-        );
-        const closed = await sweepExpiredSockets(sockets, (sid) => sessionAlive(sessionStore, sid));
-        if (closed) logger.info(`[WS] closed ${closed} sockets with expired sessions`);
-      } catch (err) {
-        logger.error(`[WS] session sweep failed: ${err.message}`);
-      }
-    }, socketSessionSweepMs());
+    setSessionSocketSweeper(() => sweepSockets(sessionStore));
+    sweepTimer = setInterval(() => sweepSockets(sessionStore), socketSessionSweepMs());
     sweepTimer.unref?.();
   }
 
