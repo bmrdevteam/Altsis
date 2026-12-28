@@ -97,8 +97,8 @@ const useSchoolFeatures = ({ schoolData, setSchoolData, onOpen = {} }: Args) => 
     parents: {
       key: "parents",
       label: t("schools.parentCourses"),
-      icon: "users",
-      tone: "gray",
+      icon: "menuBook",
+      tone: "teal",
       on: schoolData.parentAccess?.courses !== false,
       save: save("parentCoursesEnabled"),
     },

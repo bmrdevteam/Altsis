@@ -135,14 +135,14 @@ const AcademyMenu = ({ academyData, setAcademyData }: { academyData: any; setAca
       label: i18n.t("owner:menu.school"),
       items: [
         menuItem("schools", "school", "blue", <School />),
-        menuItem("users", "users", "blue", <User />),
+        menuItem("users", "users", "teal", <User />),
       ],
     },
     {
       key: "features",
       label: i18n.t("owner:menu.features"),
       items: [
-        menuItem("features", "checkCircle", "violet", switches),
+        menuItem("features", "checkCircle", "gray", switches),
         menuItem("boards", "dashboard", "green", <BoardSettings {...props} />),
         menuItem("ai", "sparkle", "violet", (
           <>
@@ -166,7 +166,7 @@ const AcademyMenu = ({ academyData, setAcademyData }: { academyData: any; setAca
       label: i18n.t("owner:menu.manage"),
       items: [
         menuItem("academy", "description", "gray", <BasicInfo {...props} />),
-        menuItem("backup", "save", "gray", <Backup />),
+        menuItem("backup", "save", "blue", <Backup />),
         menuItem("remove", "trash", "red", <Remove academyData={academyData} />),
       ],
     },
