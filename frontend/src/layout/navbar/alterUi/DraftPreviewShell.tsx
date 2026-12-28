@@ -1,19 +1,19 @@
 import i18n from "i18n";
-import { ReactNode, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { ReactNode, useCallback, useRef, useState } from "react";
 import { printArea } from "utils/printArea";
 import { copyAnswer } from "./answerExport";
-import AnswerIcon from "./answerIcons";
 import { AGENT_LOOK, type TCardLook } from "./cardTone";
 import { buildDraftMenu, DraftMenuButton, DraftPrimaryButton } from "./DraftCardActionRow";
 import { draftCardLabel, useDraftCardActions } from "./draftCardActions";
 import { blockText, downloadMarkdown } from "./draftPreview";
 import DraftRows, { type TDraftRow } from "./DraftRows";
 import { fullscreenToggleLabel, sourceToggleLabel } from "./draftUi";
-import ToneCard, { ToneEnd, ToneIcon, toneClass } from "./ToneCard";
+import DraftView from "./DraftView";
+import { useSideView } from "./sideView";
+import ToneCard from "./ToneCard";
 import tone from "./ToneCard.module.scss";
 import style from "../Alter.module.scss";
-import own from "./DraftPreviewShell.module.scss";
+import own from "./DraftView.module.scss";
 
 export type DraftPreviewContext = {
   fullscreen: boolean;
@@ -26,21 +26,23 @@ type Props = {
   look?: TCardLook;
   /** 이름 아래 한 줄: 몇 명·몇 칸인지처럼 짧은 것들 */
   meta?: Array<string | null | undefined | false>;
-  /** 카드 안의 글 한 줄(점검 총평, 일부만 보인다는 알림) */
+  /** 이름 줄 아래의 글 한 줄(점검 총평, 일부만 보인다는 알림) */
   summary?: ReactNode;
   /** 초안 종류가 정한 넣기 단추. 대화가 카드에 주된 일을 내려 주면 그것이 대신한다. */
   actions?: ReactNode;
   /** ⋯ 메뉴에 더할 받기 항목(표 CSV 등) */
   menu?: Array<{ key: string; label: string; onSelect: () => void }>;
-  /** 넣기 전에 확인할 것(예: 비워 둔 칸) 한 줄 */
+  /** 넣기 전에 채울 것(예: 비워 둔 칸) 한 줄 */
   checkNote?: string;
-  /** 있으면 카드 안에 줄로 보인다(학생·칸·쪽). 없으면 잘린 미리보기를 보인다. */
+  /** 확인할 것들. 카드에는 몇 가지인지만 보이고, 내용을 열면 맨 위에 모여 있다. */
+  checks?: string[];
+  /** 있으면 연 내용이 줄로 보인다(학생·칸·쪽). 없으면 children을 보인다. */
   rows?: TDraftRow[];
-  moreLabel?: (n: number) => string;
-  /** 전체 화면과 PDF의 본문 */
+  /** 대화에서 바로 봐야 하는 결과(검색 표·그래프)만 카드 안에 미리보기를 둔다. */
+  preview?: boolean;
+  /** 연 내용과 PDF의 본문 */
   children: ReactNode | ((ctx: DraftPreviewContext) => ReactNode);
   source?: ReactNode;
-  sourceOpenLabel?: string;
   sourceCloseLabel?: string;
   printTitle?: string;
   onPrint?: (root: HTMLElement | null) => void | Promise<void>;
@@ -50,11 +52,9 @@ type Props = {
   download?: { filename: string; text: string };
 };
 
-const moreItems = (n: number) => i18n.t("alter:draft.moreItems", { n });
-
 /**
- * 초안 카드 한 장: 머리에 [그림 · 이름 · ⋯ · 넣기], 안에 글이 줄로 바로 보인다. 넣고 나면 한 줄로 접힌다.
- * 모든 초안 종류가 이 카드를 쓰므로 단추의 자리와 ⋯ 메뉴의 순서가 늘 같다.
+ * 초안 카드 한 장: 머리 한 줄에 [그림 · 이름 · ⋯ · 넣기]만 있다. 누르면 내용이 옆(좁은 화면은 전체)에 열린다.
+ * 넣고 나면 같은 자리에서 「넣었어요」와 되돌리기로 바뀐다. 모든 초안 종류가 이 카드를 쓰므로 단추의 자리와 ⋯ 메뉴의 순서가 늘 같다.
  */
 const DraftPreviewShell = ({
   title,
@@ -64,11 +64,11 @@ const DraftPreviewShell = ({
   actions,
   menu,
   checkNote,
+  checks = [],
   rows,
-  moreLabel = moreItems,
+  preview,
   children,
   source,
-  sourceOpenLabel,
   sourceCloseLabel,
   printTitle,
   onPrint,
@@ -76,21 +76,14 @@ const DraftPreviewShell = ({
   fullscreenAriaLabel,
   download,
 }: Props) => {
-  const [fullscreen, setFullscreen] = useState(false);
+  const { host, open: fullscreen, setOpen: setFullscreen } = useSideView();
   const [sourceOpen, setSourceOpen] = useState(false);
   const [copied, setCopied] = useState("");
   const printRef = useRef<HTMLDivElement>(null);
   const card = useDraftCardActions();
   const hasSource = source != null && source !== false;
 
-  useEffect(() => {
-    if (!fullscreen) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setFullscreen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [fullscreen]);
+  const close = useCallback(() => setFullscreen(false), [setFullscreen]);
 
   const handlePdf = () => {
     void (async () => {
@@ -113,7 +106,8 @@ const DraftPreviewShell = ({
   };
 
   const body = typeof children === "function" ? children({ fullscreen, sourceOpen }) : children;
-  const info = meta.filter(Boolean).join(" · ");
+  const toCheck = checks.length ? i18n.t("alter:draft.toCheck", { n: checks.length }) : "";
+  const info = card.done ? card.done.text : [...meta, toCheck].filter(Boolean).join(" · ");
 
   // 주된 일은 하나: 대화가 내려 준 일(확인 카드의 넣기)이 있으면 그것, 없으면 초안 종류의 넣기 단추.
   const primary = card.primary ? <DraftPrimaryButton primary={card.primary} /> : actions;
@@ -130,102 +124,84 @@ const DraftPreviewShell = ({
     card.done ? { ...card, discard: undefined } : card
   );
 
-  // PDF와 복사는 화면에 보이지 않는 전체 본문으로 만든다(카드에는 일부만 보인다).
-  const printSource = (
-    <div className={style.fileCardPrintSource} ref={printRef}>
-      <h2 className={style.searchPrintTitle}>{printTitle || title}</h2>
-      <div>{body}</div>
-    </div>
-  );
+  const undo = card.done?.onUndo ? (
+    <button type="button" className={tone.soft} onClick={card.done.onUndo}>
+      {draftCardLabel("undo")}
+    </button>
+  ) : null;
+  const sub = copied ? <span role="status">{copied}</span> : info;
 
-  if (!fullscreen && card.done) {
-    return (
-      <ToneEnd
-        tone="done"
-        icon="check"
-        text={copied || <>{title} · {card.done.text}</>}
-        action={
-          <>
-            {card.done.onUndo ? (
-              <button type="button" className={tone.link} onClick={card.done.onUndo}>
-                {draftCardLabel("undo")}
-              </button>
-            ) : null}
-            <DraftMenuButton title={title} items={menuItems} />
-          </>
-        }
-      >
-        {printSource}
-      </ToneEnd>
-    );
-  }
-
-  if (!fullscreen || typeof document === "undefined") {
-    return (
+  return (
+    <>
       <ToneCard
         {...look}
+        icon={card.done ? "check" : look.icon}
         title={title}
-        sub={copied ? <span role="status">{copied}</span> : info}
+        sub={sub}
         ariaLabel={title}
+        open={{ label: i18n.t("alter:draftMenu.fullNamed", { title }), onOpen: () => setFullscreen(!fullscreen) }}
         actions={
           <>
             <DraftMenuButton title={title} items={menuItems} />
-            {primary}
+            {card.done ? undo : primary}
           </>
         }
       >
-        {summary ? <p className={tone.note}>{summary}</p> : null}
-        {checkNote ? <p className={`${tone.note} ${tone.need}`}>{checkNote}</p> : null}
-        {rows ? (
-          <DraftRows rows={rows} moreLabel={moreLabel} />
-        ) : (
-          <button type="button" className={own.preview} onClick={() => setFullscreen(true)} aria-label={i18n.t("alter:draftMenu.fullNamed", { title })}>
+        {summary && !card.done ? <p className={tone.note}>{summary}</p> : null}
+        {checkNote && !card.done ? <p className={`${tone.note} ${tone.need}`}>{checkNote}</p> : null}
+        {preview && !card.done ? (
+          // 같은 일을 하는 단추가 머리에 있어 키보드는 그것을 쓴다.
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+          <div className={own.preview} onClick={() => setFullscreen(true)}>
             <div className={own.previewInner} aria-hidden>
-              {body}
+              {typeof children === "function" ? children({ fullscreen: false, sourceOpen: false }) : children}
             </div>
-          </button>
-        )}
-        {printSource}
-      </ToneCard>
-    );
-  }
-
-  return createPortal(
-    <div className={style.searchFsRoot}>
-      <button type="button" className={style.searchFsBackdrop} onClick={() => setFullscreen(false)} aria-label={i18n.t("alter:ui.close")} />
-      <div className={`${style.searchFsPanel} ${tone.toned} ${toneClass(look.tone)}`} role="dialog" aria-modal="true" aria-label={fullscreenAriaLabel || i18n.t("alter:draft.fullscreen", { title })}>
-        {/* 길게 내려 읽어도 이름과 단추는 위에 붙어 늘 보인다. */}
-        <div className={own.bar}>
-          <ToneIcon {...look} small />
-          <div className={own.barText}>
-            <strong>{title}</strong>
-            <span role="status">{copied || info}</span>
           </div>
-          <button type="button" className={`${tone.round} ${own.barClose}`} onClick={() => setFullscreen(false)} aria-label={fullscreenToggleLabel(true)} title={fullscreenToggleLabel(true)}>
-            <AnswerIcon name="close" />
-          </button>
-          <div className={own.barActions}>
-            {hasSource ? (
-              <button type="button" className={tone.soft} onClick={() => setSourceOpen((v) => !v)}>
-                {sourceOpen ? sourceCloseLabel || sourceToggleLabel(true) : sourceOpenLabel || sourceToggleLabel(false)}
-              </button>
-            ) : null}
-            <button type="button" className={tone.soft} onClick={handleCopy}>{draftCardLabel("copy")}</button>
-            {showPrint ? <button type="button" className={tone.soft} onClick={handlePdf}>PDF</button> : null}
-            <DraftMenuButton title={title} items={menuItems.filter((item) => item.key !== "copy" && item.key !== "pdf")} />
-            {card.done ? null : primary}
-          </div>
-        </div>
-        {summary ? <p className={tone.note}>{summary}</p> : null}
-        {checkNote ? <p className={`${tone.note} ${tone.need}`}>{checkNote}</p> : null}
-        <div ref={printRef}>
+        ) : null}
+        {/* PDF와 복사는 화면에 보이지 않는 전체 본문으로 만든다. */}
+        <div className={style.fileCardPrintSource} ref={printRef}>
           <h2 className={style.searchPrintTitle}>{printTitle || title}</h2>
-          {sourceOpen && hasSource ? <div className={style.searchSql}>{source}</div> : null}
-          <div className={`${style.draftPreviewBody} ${style.draftPreviewBodyTall}`}>{body}</div>
+          <div>{typeof children === "function" ? children({ fullscreen: false, sourceOpen: false }) : children}</div>
         </div>
-      </div>
-    </div>,
-    document.body
+      </ToneCard>
+      {fullscreen ? (
+        <DraftView
+          host={host}
+          look={look}
+          title={title}
+          info={copied || info}
+          ariaLabel={fullscreenAriaLabel || i18n.t("alter:draft.fullscreen", { title })}
+          closeLabel={fullscreenToggleLabel(true)}
+          onClose={close}
+          actions={
+            <>
+              {hasSource && sourceOpen ? (
+                <button type="button" className={tone.soft} onClick={() => setSourceOpen(false)}>
+                  {sourceCloseLabel || sourceToggleLabel(true)}
+                </button>
+              ) : null}
+              <DraftMenuButton title={title} items={menuItems} />
+              {card.done ? undo : primary}
+            </>
+          }
+        >
+          {summary ? <p className={tone.note}>{summary}</p> : null}
+          {checkNote ? <p className={`${tone.note} ${tone.need}`}>{checkNote}</p> : null}
+          {checks.length ? (
+            <div className={own.checks}>
+              <strong>{toCheck}</strong>
+              <ul>
+                {checks.map((one, at) => (
+                  <li key={at}>{one}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {sourceOpen && hasSource ? <div className={style.searchSql}>{source}</div> : null}
+          {rows ? <DraftRows rows={rows} /> : <div className={`${style.draftPreviewBody} ${style.draftPreviewBodyTall}`}>{body}</div>}
+        </DraftView>
+      ) : null}
+    </>
   );
 };
 

@@ -120,7 +120,6 @@
     "confirm": "Confirm",
     "send": "Send",
     "download": "Download",
-    "collapse": "Collapse",
     "document": "Document"
   },
   "aiTask": {
@@ -240,7 +239,8 @@
     "multiple": "You can pick more than one",
     "changePlace": "Change place",
     "typeOwn": "Type your own",
-    "decideForMe": "Decide for me"
+    "decideForMe": "Decide for me",
+    "skip": "Skip"
   },
   "askWord": {
     "planQuestion": "Go ahead with this plan?",
@@ -373,8 +373,7 @@
     "approvalStep": "Approval step {{n}}",
     "approvalSkipped": "Approval skipped",
     "copyNamed": "Copy the text for {{name}}",
-    "moreItems": "{{n}} more",
-    "morePeople": "{{n}} more"
+    "toCheck": "To check: {{n}}"
   },
   "deck": {
     "design": "Design",
@@ -390,7 +389,6 @@
     "pagesMany": "{{n}} pages",
     "fromPixabay": "Pictures from Pixabay: {{n}}",
     "strangeNumber": "{{title}}: numbers not in your materials: {{n}}",
-    "toCheck": "Check: {{list}}",
     "pageNo": "Page {{n}}",
     "afterPage": "After page {{n}}",
     "first": "At the start",
@@ -541,7 +539,7 @@
     "refineText": "Refine existing text",
     "docShape": "Document type",
     "docShapeHint": "Drafts with headings, lists, tables, and checklists that fit the type.",
-    "guidelines": "Writing guidelines",
+    "guidelines": "Guidelines",
     "docGuideHint": "Choose which guidelines from the school AI library to use for this document.",
     "docGuideEmpty": "No guidelines to choose. Add “Document” guidelines in the Alter library. The default criteria will be used.",
     "docNote": "The draft replaces the whole editor. Check the preview, apply it to the document, then save.",
@@ -553,7 +551,7 @@
     "learningEmpty": "No linked references. Create references in the Alter library and link them to Document review in School AI.",
     "responseModeHint": "In document-type fields, only slots ending in “작성” such as (작성) or (본문 작성) are filled. Tables, recipients, and logos are kept.",
     "fillOrRefine": "Fill in form / refine existing response",
-    "targets": "Items to write",
+    "targets": "Items",
     "responseTargetsHint": "File and notice (content) fields are excluded. All are selected by default.",
     "noResponseFields": "No response fields can be written.",
     "applyMode": "How to apply",
@@ -573,7 +571,6 @@
     "formGuideEmpty": "No guidelines to choose. Add “Form” guidelines in the Alter library. The default criteria will be used.",
     "formNoteEditor": "The draft is applied to the editor only. Check the preview, apply it to the editor, then save. Refining changes only the fields you asked for.",
     "formNoteNew": "A newly written draft is saved as a new form when applied. To refine an existing form, open it first.",
-    "scope": "Scope",
     "gradeScopeHint": "Confirmed evaluations aren't listed. Applying saves a draft that students can't see.",
     "ungradedOnly": "Ungraded only",
     "allResponses": "All responses",
@@ -584,17 +581,17 @@
     "syllabusGuideHint": "Choose which guidelines from the school AI library to use for this course draft. Click a title to see its content.",
     "syllabusGuideEmpty": "No guidelines to choose. Add “Course” guidelines in the Alter library. The default criteria will be used.",
     "noEvalItems": "No evaluation items can be edited by teachers.",
-    "references": "Items to reference",
+    "references": "References",
     "evalRefHint": "Referencing self-evaluations and existing mentor evaluations together produces a new mentor evaluation draft combining both. The text is rewritten, not copied.",
     "noReferences": "No items to reference.",
     "targetExisting": " (target · existing content)",
     "evalScopeHint": "Rewrite mode: combines the reference items into the target items. Turning off “Fill empty fields only” overwrites existing content.",
     "emptyRowsOnly": "Unwritten rows only",
     "allStudents": "All students",
-    "pickStudents": "Choose students",
+    "pickStudents": "Students",
     "evalGuideHint": "Choose which guidelines from the school AI library to use for this evaluation draft. Click a title to see its content.",
     "evalGuideEmpty": "No guidelines to choose. Add “Evaluation” guidelines in the Alter library. The default criteria will be used.",
-    "evalNote": "Reference (self-evaluation, existing mentor evaluation) → write (mentor evaluation). Choose students, then press “Write draft”. Rows still need saving after applying.",
+    "evalNote": "Reference (self-evaluation, existing mentor evaluation) → write (mentor evaluation). Choose students, then press “Write”. Rows still need saving after applying.",
     "perStudent": "Different text per student",
     "sameText": "Same text for selected students",
     "noTextItems": "No text (input) record items.",
@@ -603,7 +600,7 @@
     "archiveGuideEmpty": "No guidelines to choose. Add “Records” guidelines in the Alter library. The default criteria will be used.",
     "archiveScopeHint": "With “Fill empty fields only” on, fields that already have content are skipped. A table that looks empty may still be excluded if it has saved values.",
     "emptyStudentsOnly": "Unwritten students only",
-    "archiveNote": "Choose guidelines, items, and students, then press “Write draft”. After applying to the preview, save to the database with “Save changes”.",
+    "archiveNote": "Choose guidelines, items, and students, then press “Write”. After applying to the preview, save to the database with “Save changes”.",
     "defaultBatch": "Default {{n}}",
     "allMax": "All (max {{max}})",
     "maxStudentsSplit": "Choose up to {{max}} at a time to draft. You can run it several times in parts.",
@@ -728,6 +725,13 @@
       "studentCount": "Students: {{n}}",
       "guidelineCount": "Guidelines: {{n}}",
       "pastResponseCount": "Past responses: {{n}}"
+    },
+    "go": {
+      "write": "Write",
+      "make": "Create",
+      "search": "Find",
+      "review": "Review",
+      "grade": "Grade"
     }
   },
   "steps": {
@@ -1206,7 +1210,15 @@
     "run": "Run {{title}}",
     "runSkill": "Run skill",
     "go": "Run",
-    "beforeSave": "Not saved yet"
+    "beforeSave": "Not saved yet",
+    "word": {
+      "add": "Add",
+      "make": "Create",
+      "save": "Save",
+      "remove": "Delete",
+      "edit": "Edit",
+      "send": "Send"
+    }
   },
   "data": {
     "expandOn": "Expanded data is on (up to 150). If the list is longer, narrow it with filters before asking.",
@@ -2613,5 +2625,10 @@
   },
   "strip": {
     "skills": "Skills"
+  },
+  "side": {
+    "progress": "Progress",
+    "results": "Results",
+    "sources": "Sources"
   }
 }

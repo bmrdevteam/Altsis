@@ -76,15 +76,15 @@
 }
 
 .revise {
-  margin-top: 6px;
+  align-self: flex-start;
   border: none;
   background: none;
-  padding: 4px 0;
-  min-height: 32px;
+  padding: 0;
+  min-height: 36px;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--alter-brand-4);
+  color: var(--accent-2);
   cursor: pointer;
   display: inline-flex;
   align-items: center;

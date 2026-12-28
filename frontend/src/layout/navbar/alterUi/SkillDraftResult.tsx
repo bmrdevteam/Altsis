@@ -120,7 +120,6 @@ const countSkippedCells = (
   return skip;
 };
 
-const morePeople = (n: number) => i18n.t("alter:draft.morePeople", { n });
 
 /** 학생마다 한 줄. 항목이 둘 이상이면 항목 이름을 글 앞에 붙인다. */
 const studentRows = (rows: Array<Record<string, string>>, targetLabels: string[] = []): TDraftRow[] =>
@@ -252,13 +251,13 @@ const SearchResultCard = ({ draft }: { draft: TAlterSearchDraftResult }) => {
     <DraftPreviewShell
       title={i18n.t("alter:result.searchResult")}
       look={draftLook(draft)}
+      preview
       meta={[draft.truncated ? i18n.t(count === 1 ? "alter:result.countPartialOne" : "alter:result.countPartialMany", { n: count }) : i18n.t(count === 1 ? "alter:result.countOne" : "alter:result.countMany", { n: count })]}
       summary={
         draft.truncated
           ? i18n.t("alter:result.truncatedNote")
           : null
       }
-      sourceOpenLabel={searchCodeToggleLabel(false)}
       sourceCloseLabel={searchCodeToggleLabel(true)}
       source={
         hasCode ? (
@@ -397,7 +396,6 @@ const SkillDraftResult = ({
         look={draftLook(draft)}
         meta={[i18n.t((draft.rows?.length || 0) === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: draft.rows?.length || 0 }), (draft.targetLabels || []).join(", "), skip > 0 && i18n.t("alter:result.skipped", { n: skip })]}
         rows={studentRows(tableRows, draft.targetLabels)}
-        moreLabel={morePeople}
         menu={draft.csv ? [{ key: "csv", label: csvLabel(), onSelect: () => downloadCsv(draft.csv, "evaluation-draft.csv") }] : undefined}
         actions={
           <ApplyDraftButton
@@ -461,7 +459,6 @@ const SkillDraftResult = ({
         look={draftLook(draft)}
         meta={[i18n.t((draft.rows?.length || 0) === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: draft.rows?.length || 0 }), (draft.targetLabels || []).join(", "), skip > 0 && i18n.t("alter:result.skipped", { n: skip })]}
         rows={studentRows(tableRows, draft.targetLabels)}
-        moreLabel={morePeople}
         menu={[{ key: "csv", label: csvLabel(), onSelect: () => downloadCsv(buildCsv(columns, tableRows), "archive-draft.csv") }]}
         actions={
           <ApplyDraftButton
@@ -853,7 +850,6 @@ const SkillDraftResult = ({
               ]
         }
         rows={batchRows?.map((row) => ({ id: row.rowId, name: row.respondentName || row.respondentId || i18n.t("alter:aiTask.kind.response"), text: [...Object.values(row.byField || {}).filter((g) => g.score != null).map((g) => i18n.t("alter:result.score", { n: g.score })), String(row.final?.comment || "").trim()].filter(Boolean).join("\n") }))}
-        moreLabel={morePeople}
         source={
           <pre>
             {batchRows

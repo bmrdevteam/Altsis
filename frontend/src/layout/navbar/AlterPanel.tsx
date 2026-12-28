@@ -33,6 +33,8 @@ import {
 } from "./alterUi/confirmationCard";
 import { confirmSummary } from "./alterUi/confirmLabels";
 import AlterStrip, { SkillStarters } from "./alterUi/AlterStrip";
+import AlterSide from "./alterUi/AlterSide";
+import { SideViewContext, useSideHost } from "./alterUi/sideView";
 import AnswerMessage from "./alterUi/AnswerMessage";
 import { skillLook } from "./alterUi/cardTone";
 import ConfirmCard from "./alterUi/ConfirmCard";
@@ -47,7 +49,7 @@ import { notice, noticeBubble, noticeScreen, resultOriginal, shownContent, shown
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
-import { AI_TASK_NAME, planGoName, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
+import { AI_TASK_NAME, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { resumeLabelShown, useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -121,7 +123,6 @@ import {
   ChatPanelHeader,
   ChatEmptyState,
   ChatListRow,
-  ChatMessageBubble,
   ChatInputBar,
   chatUiStyle,
 } from "./chatUi";
@@ -147,7 +148,6 @@ import {
   reviewsDocument,
   asksInsteadOfDrafting, copiesActivity, nextAskOf, screenIds,
   buildPrepSummaryParts,
-  shouldDefaultCollapsePrep,
   docTypeLabel,
   activityFormTypeLabel,
   adminFormTypeLabel,
@@ -158,6 +158,7 @@ import {
   hasPrepResult,
   buildHistoryForSkill,
   setupCardTitle,
+  setupGoName,
   buildSetupPayload,
   canStartPrep,
   composerAction, followUpSkill,
@@ -427,9 +428,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const renameCancelledRef = useRef(false);
-  const [prepCollapsed, setPrepCollapsed] = useState(() =>
-    shouldDefaultCollapsePrep(suggested[0] || "agent")
-  );
+  const side = useSideHost();
+  const [prepCollapsed, setPrepCollapsed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const cancelledByUserRef = useRef(false);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -690,7 +690,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setPickedCustomSkill("");
       const prep = showsPrepDock(next);
       setShowPrep(prep);
-      if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(next));
+      if (prep) setPrepCollapsed(false);
     },
     [
       leaveRunningConversation,
@@ -1354,7 +1354,7 @@ const AlterPanel = ({ onClose }: Props) => {
     setExpandedGuidelineId(null);
     const prep = showsPrepDock(next);
     setShowPrep(prep);
-    if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(next));
+    if (prep) setPrepCollapsed(false);
   };
 
   const canPickCustomSkill = canUseSchoolWorkChips(currentUser?.auth, currentRegistration?.role);
@@ -1504,7 +1504,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setPickedCustomSkill("");
       const prep = showsPrepDock(restored);
       setShowPrep(prep);
-      if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(restored));
+      if (prep) setPrepCollapsed(false);
       rememberActiveConversation(id);
       return "opened";
     } catch (err: any) {
@@ -3893,7 +3893,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setDraft("");
       answerAsk(text, asked);
     } else if (composerNext === "startPrep") {
-      setPlanText(text || planText || ""); setDraft(""); setPrepCollapsed(true); // 보낸 뒤 답으로 계획 카드(시안)
+      setPlanText(text || planText || ""); setDraft(""); setPrepCollapsed(false); // 보낸 뒤 답으로 계획 카드(시안)
     } else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp();
     else if (composerNext === "send") sendDraft();
   };
@@ -4569,8 +4569,8 @@ const AlterPanel = ({ onClose }: Props) => {
             );
           }
           return (
-          <Fragment key={msg.id}>
             <AnswerMessage
+              key={msg.id}
               content={msg.failure || msg.ask?.plan ? "" : withoutAskQuestion(withoutAskHistory(shownContent(msg)), msg.ask)}
               time={time}
               onAgain={canAskAgain(msg, at) ? () => void runSkill((msg.skill || "agent") as TAlterSkillId, requestBefore(msg.id)) : undefined}
@@ -4584,7 +4584,7 @@ const AlterPanel = ({ onClose }: Props) => {
               }
               before={msg.thinking?.length ? <ThinkingLine steps={msg.thinking} views={msg.stepViews} /> : null}
               after={!msg.failure && (resultOriginal(msg) || msg.outcome?.state === "unsaved") ? <><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} /></> : null}
-            />
+            >
             {msg.failure ? (
               <div role="alert">
                 <ToneEnd
@@ -4661,7 +4661,7 @@ const AlterPanel = ({ onClose }: Props) => {
               <ScheduleProposalCard proposal={msg.scheduleProposal} saved={msg.scheduleSaved} dismissed={msg.scheduleDismissed} onConfirm={() => void confirmSchedule(msg.id, msg.scheduleProposal!)} onDismiss={() => dismissSchedule(msg.id, msg.scheduleProposal)} />
             ) : null}
             <AlterGuideLinks links={msg.links} />
-          </Fragment>
+            </AnswerMessage>
           );
         })}
 
@@ -4672,9 +4672,10 @@ const AlterPanel = ({ onClose }: Props) => {
             title={setupCardTitle(prepKind)}
             look={skillLook(selectedSkill)}
             parts={prepSummaryParts()}
+            place={contextLabel}
             expanded={!prepCollapsed}
             onToggle={() => setPrepCollapsed((v) => !v)}
-            primaryLabel={planGoName()}
+            primaryLabel={setupGoName(prepKind)}
             onStart={startSuggested}
             canStart={canStart}
             blockReason={startBlockReason(startGate)}
@@ -4688,10 +4689,8 @@ const AlterPanel = ({ onClose }: Props) => {
         {!viewWorking ? null : workingSkill ? (
           <WorkingCard look={skillLook(workingSkill)} title={setupCardTitle(prepKindFromSkill(true, workingSkill) || "search")} steps={shownSteps(steps)} views={steps} onStop={cancelWorking} />
         ) : steps.length > 0 ? (
-          // 대화의 사고 과정은 말풍선 속 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
-          <ChatMessageBubble variant="other" metaOutside>
-            <ThinkingLine steps={shownSteps(steps)} views={steps} live />
-          </ChatMessageBubble>
+          // 대화의 사고 과정은 회색 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
+          <ThinkingLine steps={shownSteps(steps)} views={steps} live />
         ) : null}
         <div ref={endRef} />
       </div>
@@ -4749,6 +4748,7 @@ const AlterPanel = ({ onClose }: Props) => {
       <div className={style.splitRoot}>
         <div className={style.splitList}>{historyListView}</div>
         <div className={style.splitMain}>{conversationView}</div>
+        <AlterSide messages={messages} live={viewWorking ? steps : []} busy={side.busy} hostRef={side.setHost} />
       </div>
       {askDialog}
     </>
@@ -4766,7 +4766,7 @@ const AlterPanel = ({ onClose }: Props) => {
       className={`${chatUiStyle.panelAboveDialogs}${isFullscreen ? ` ${style.panelWide}` : ""}`}
       overlayClassName={chatUiStyle.overlayAboveDialogs}
     >
-      {panelBody}
+      <SideViewContext.Provider value={side.value}>{panelBody}</SideViewContext.Provider>
     </ChatPanelShell>
   );
 };

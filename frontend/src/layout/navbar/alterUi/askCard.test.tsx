@@ -44,9 +44,9 @@ describe("되묻기 카드", () => {
     const open = renderToStaticMarkup(<AskCard card={askCardOf(card)!} answered={false} onAnswer={() => {}} />);
     expect(open).toContain("행사 안내");
     expect(open).toContain("여름방학");
-    expect(open).toContain("직접 입력");
+    expect(open).toContain("직접 쓰기");
     const done = renderToStaticMarkup(<AskCard card={askCardOf(card)!} answered onAnswer={() => {}} />);
-    expect(done).not.toContain("직접 입력");
+    expect(done).not.toContain("직접 쓰기");
     // 한 줄로 접혀 질문만 남는다. 고른 답은 바로 아래 내 말에 있다.
     expect(done).toContain(card.question);
     expect(done).not.toContain("<button");

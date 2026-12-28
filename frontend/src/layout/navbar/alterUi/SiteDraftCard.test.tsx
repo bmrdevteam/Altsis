@@ -20,7 +20,7 @@ test("할 일과 확인할 것을 보이고, 열린 홈페이지가 있을 때�
   const onApply = jest.fn();
   const { unmount } = render(<SiteDraftCard draft={draft} applied={false} canApply onApply={onApply} />);
   expect(screen.getAllByText("강당 → 운동장").length).toBeGreaterThan(0);
-  expect(screen.getByText(/날짜.*없는 번호.*120/)).toBeInTheDocument();
+  expect(screen.getByText("확인할 것 3")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "홈페이지에 넣기" }));
   expect(onApply).toHaveBeenCalledTimes(1);
   unmount();

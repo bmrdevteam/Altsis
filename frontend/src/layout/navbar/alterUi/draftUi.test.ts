@@ -14,7 +14,6 @@ import {
   prepKindFromSkill,
   prepPrimaryLabel,
   reviewLevelToVariant,
-  shouldDefaultCollapsePrep,
 } from "./draftUi";
 import {
   TAlterActivityDraftResult,
@@ -166,14 +165,6 @@ describe("alterModeLabel / prep summary", () => {
     expect(alterModeLabel(false)).toBe("대화");
     expect(alterModeTitle(false)).toMatch(/확인 카드를 눌러야 저장/);
     expect(alterModeLabel(true)).toBe("작성·점검");
-  });
-
-  test("default collapse for dense prep skills", () => {
-    expect(shouldDefaultCollapsePrep("evaluation-draft")).toBe(true);
-    expect(shouldDefaultCollapsePrep("archive-draft")).toBe(true);
-    expect(shouldDefaultCollapsePrep("assessment-grade")).toBe(true);
-    expect(shouldDefaultCollapsePrep("document-draft")).toBe(false);
-    expect(shouldDefaultCollapsePrep("chat")).toBe(false);
   });
 
   test("buildPrepSummaryParts for evaluation and archive", () => {

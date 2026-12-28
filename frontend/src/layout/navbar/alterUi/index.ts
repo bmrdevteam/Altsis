@@ -30,7 +30,6 @@ export {
   isApplyDisabled,
   prepKindFromSkill,
   prepPrimaryLabel,
-  shouldDefaultCollapsePrep,
 } from "./draftUi";
 export type { PrepKind } from "./draftUi";
 export { askingSkill, resolveSendSkill, reviewsDocument, asksInsteadOfDrafting, copiesActivity } from "./resolveSendSkill";
@@ -69,6 +68,7 @@ export type { HistoryMessageLike } from "./historyForSkill";
 export {
   SETUP_CARD_TITLE,
   setupCardTitle,
+  setupGoName,
   buildSetupPayload,
   canStartPrep,
   composerAction,

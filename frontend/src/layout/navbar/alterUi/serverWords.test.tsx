@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import { fireEvent, render, screen } from "@testing-library/react";
 import AskCard from "./AskCard";
-import { askCardOf, askFactsText, askQuestionText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT } from "./askCard";
+import { askCardOf, askFactsText, askQuestionText, DECIDE_FOR_ME_TEXT } from "./askCard";
 import ConfirmationDetails from "./ConfirmationDetails";
 import { WithOriginal } from "./OriginalText";
 import SaveCheckRow from "./SaveCheckRow";
@@ -360,14 +360,14 @@ describe("Alter에 가는 기록", () => {
 describe("되묻기 카드의 「알아서 정해 줘」", () => {
   const ask = { question: "어느 보드인가요?", options: [{ label: "우리 반" }, { label: "교사회" }], decideForMe: true, allowText: false };
 
-  it("한국어 화면은 서버와 같은 글자, 영어 화면은 영어로 보이고 보내는 말은 그대로다", async () => {
+  it("단추는 화면 언어로 짧게 「건너뛰기」, 보내는 말은 서버가 아는 그대로다", async () => {
     const onAnswer = jest.fn();
     const { unmount } = render(<AskCard card={ask} answered={false} onAnswer={onAnswer} />);
-    expect(screen.getByRole("button", { name: DECIDE_FOR_ME_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "건너뛰기" })).toBeInTheDocument();
     unmount();
     await i18n.changeLanguage("en");
     render(<AskCard card={ask} answered={false} onAnswer={onAnswer} />);
-    screen.getByRole("button", { name: "Decide for me" }).click();
+    screen.getByRole("button", { name: "Skip" }).click();
     expect(onAnswer).toHaveBeenCalledWith(DECIDE_FOR_ME_TEXT);
     // 보기 이름(서버·모델이 지은 글)은 그대로 보이고 그대로 보낸다
     screen.getByRole("button", { name: "우리 반" }).click();

@@ -165,17 +165,13 @@ const ManyOf = ({ label, hint, items, emptyText, required }: { label: string; hi
   </PrepSection>
 );
 
-/** 범위 줄: 어느 학생까지(하나)와 빈 칸만 채우기(켜고 끔) */
-const ScopeRow = ({ label, hint, name, options, value, onChange, fill }: { label: string; hint?: string; name: string; options: TOption[]; value: string; onChange: (id: string) => void; fill: TPrepChoice }) => (
-  <PrepSection label={label} hint={hint} value={[options.find((o) => o.id === value)?.label, fill.on ? fill.label : ""].filter(Boolean).join(", ")}>
-    <PrepChoices name={name} items={options.map((o) => ({ key: o.id, label: o.label, on: o.id === value, pick: () => onChange(o.id) }))} />
-    <PrepChoices items={[fill]} />
-  </PrepSection>
-);
+/** 학생을 고르는 줄 안의 범위: 어느 학생까지 보일지(하나)와 빈 칸만 채우기(켜고 끔) */
+type TScope = { name: string; hint: string; options: TOption[]; value: string; onChange: (id: string) => void; fill: TPrepChoice };
 
 type StudentsProps = {
   label: string;
   hint: string;
+  scope: TScope;
   candidates: TPrepStudent[];
   selectedIds: string[];
   emptyText: string;
@@ -185,11 +181,18 @@ type StudentsProps = {
   onClear: () => void;
 };
 
-const StudentsRow = ({ label, hint, ...pick }: StudentsProps) => (
-  <PrepSection label={label} hint={hint} required value={pick.selectedIds.length ? i18n.t(pick.selectedIds.length === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: pick.selectedIds.length }) : ""}>
-    <PrepStudents {...pick} max={EVAL_DRAFT_MAX} defaultBatch={EVAL_DRAFT_DEFAULT_BATCH} />
-  </PrepSection>
-);
+/** 학생 줄. 누구까지 볼지와 빈 칸만 채울지는 학생을 고르는 일이라 따로 줄을 두지 않고 이 안에 둔다. */
+const StudentsRow = ({ label, hint, scope, ...pick }: StudentsProps) => {
+  const n = pick.selectedIds.length;
+  const people = n ? i18n.t(n === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n }) : "";
+  return (
+    <PrepSection label={label} hint={`${hint} ${scope.hint}`} required value={people && [people, scope.fill.on ? scope.fill.label : ""].filter(Boolean).join(" · ")}>
+      <PrepChoices name={scope.name} items={scope.options.map((o) => ({ key: o.id, label: o.label, on: o.id === scope.value, pick: () => scope.onChange(o.id) }))} />
+      <PrepChoices items={[scope.fill]} />
+      <PrepStudents {...pick} max={EVAL_DRAFT_MAX} defaultBatch={EVAL_DRAFT_DEFAULT_BATCH} />
+    </PrepSection>
+  );
+};
 
 /** 스킬마다의 설정 줄. 펼친 설정 카드(SkillSetupCard)의 안쪽이다. */
 const SkillPrepDock = (p: SkillPrepDockProps) => {
@@ -310,21 +313,20 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
     case "assessment-grade":
       return (
         <>
-          <ScopeRow
-            label={i18n.t("alter:prep.scope")}
-            hint={i18n.t("alter:prep.gradeScopeHint")}
-            name="gradeScope"
-            value={p.gradeScope}
-            onChange={(id) => p.setGradeScope(id as "empty" | "all")}
-            options={[
-              { id: "empty", label: i18n.t("alter:prep.ungradedOnly") },
-              { id: "all", label: i18n.t("alter:prep.allResponses") },
-            ]}
-            fill={{ label: i18n.t("alter:prep.keepGraded"), on: p.gradeFillEmptyOnly, pick: () => p.setGradeFillEmptyOnly(!p.gradeFillEmptyOnly) }}
-          />
           <StudentsRow
             label={i18n.t("alter:prep.gradeTargets")}
             hint={i18n.t("alter:prep.maxStudentsSplit", { max: EVAL_DRAFT_MAX })}
+            scope={{
+              name: "gradeScope",
+              hint: i18n.t("alter:prep.gradeScopeHint"),
+              value: p.gradeScope,
+              onChange: (id) => p.setGradeScope(id as "empty" | "all"),
+              options: [
+                { id: "empty", label: i18n.t("alter:prep.ungradedOnly") },
+                { id: "all", label: i18n.t("alter:prep.allResponses") },
+              ],
+              fill: { label: i18n.t("alter:prep.keepGraded"), on: p.gradeFillEmptyOnly, pick: () => p.setGradeFillEmptyOnly(!p.gradeFillEmptyOnly) },
+            }}
             candidates={p.gradeCandidateStudents}
             selectedIds={p.gradeSelectedIds}
             emptyText={i18n.t(p.gradeScope === "empty" ? "alter:prep.noUngraded" : "alter:prep.noResponses")}
@@ -351,6 +353,17 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           <StudentsRow
             label={i18n.t("alter:prep.pickStudents")}
             hint={i18n.t("alter:prep.maxStudentsSplit", { max: EVAL_DRAFT_MAX })}
+            scope={{
+              name: "evalScope",
+              hint: i18n.t(p.evalFillEmptyOnly ? "alter:prep.evalNote" : "alter:prep.evalScopeHint"),
+              value: p.evalScope,
+              onChange: (id) => p.setEvalScope(id as "empty" | "all"),
+              options: [
+                { id: "empty", label: i18n.t("alter:prep.emptyRowsOnly") },
+                { id: "all", label: i18n.t("alter:prep.allStudents") },
+              ],
+              fill: { label: i18n.t("alter:prep.emptyOnly"), on: p.evalFillEmptyOnly, pick: () => p.setEvalFillEmptyOnly(!p.evalFillEmptyOnly) },
+            }}
             candidates={p.evalCandidateStudents}
             selectedIds={p.evalSelectedIds}
             emptyText={i18n.t(p.evalScope === "empty" ? "alter:prep.noEmptyStudents" : "alter:prep.noStudents")}
@@ -364,18 +377,6 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             hint={i18n.t("alter:prep.evalRefHint")}
             emptyText={i18n.t("alter:prep.noReferences")}
             items={p.allEvalLabels.map((label) => ({ key: label, short: label, label: p.evalTargetLabels.includes(label) ? `${label}${i18n.t("alter:prep.targetExisting")}` : label, on: p.evalContextLabels.includes(label), pick: () => p.toggleLabel(label, p.evalContextLabels, p.setEvalContextLabels) }))}
-          />
-          <ScopeRow
-            label={i18n.t("alter:prep.scope")}
-            hint={i18n.t(p.evalFillEmptyOnly ? "alter:prep.evalNote" : "alter:prep.evalScopeHint")}
-            name="evalScope"
-            value={p.evalScope}
-            onChange={(id) => p.setEvalScope(id as "empty" | "all")}
-            options={[
-              { id: "empty", label: i18n.t("alter:prep.emptyRowsOnly") },
-              { id: "all", label: i18n.t("alter:prep.allStudents") },
-            ]}
-            fill={{ label: i18n.t("alter:prep.emptyOnly"), on: p.evalFillEmptyOnly, pick: () => p.setEvalFillEmptyOnly(!p.evalFillEmptyOnly) }}
           />
           {guides(i18n.t("alter:prep.evalGuideHint"), i18n.t("alter:prep.evalGuideEmpty"), p.evalGuidelineItems, p.evalSelectedGuidelineIds, p.setEvalSelectedGuidelineIds)}
         </>
@@ -393,6 +394,20 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           <StudentsRow
             label={i18n.t("alter:prep.pickStudents")}
             hint={i18n.t("alter:prep.maxStudents", { max: EVAL_DRAFT_MAX })}
+            scope={{
+              name: "archiveScope",
+              hint: i18n.t("alter:prep.archiveScopeHint"),
+              value: p.archiveScope,
+              onChange: (id) => {
+                p.setArchiveScope(id as "empty" | "all");
+                if (id === "empty") p.setArchiveFillEmptyOnly(true);
+              },
+              options: [
+                { id: "empty", label: i18n.t("alter:prep.emptyStudentsOnly") },
+                { id: "all", label: i18n.t("alter:prep.allStudents") },
+              ],
+              fill: { label: i18n.t("alter:prep.emptyOnly"), on: p.archiveFillEmptyOnly, pick: () => p.setArchiveFillEmptyOnly(!p.archiveFillEmptyOnly) },
+            }}
             candidates={p.archiveCandidateStudents}
             selectedIds={p.archiveSelectedIds}
             emptyText={i18n.t(p.archiveScope === "empty" ? "alter:prep.noEmptyStudents" : "alter:prep.noStudents")}
@@ -417,21 +432,6 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             hint={i18n.t("alter:prep.archiveRefHint")}
             emptyText={i18n.t("alter:prep.noReferences")}
             items={p.archiveReferenceFields.map((field) => ({ key: field.label, label: fieldName(field), on: p.archiveContextLabels.includes(field.label), pick: () => p.toggleLabel(field.label, p.archiveContextLabels, p.setArchiveContextLabels) }))}
-          />
-          <ScopeRow
-            label={i18n.t("alter:prep.scope")}
-            hint={i18n.t("alter:prep.archiveScopeHint")}
-            name="archiveScope"
-            value={p.archiveScope}
-            onChange={(id) => {
-              p.setArchiveScope(id as "empty" | "all");
-              if (id === "empty") p.setArchiveFillEmptyOnly(true);
-            }}
-            options={[
-              { id: "empty", label: i18n.t("alter:prep.emptyStudentsOnly") },
-              { id: "all", label: i18n.t("alter:prep.allStudents") },
-            ]}
-            fill={{ label: i18n.t("alter:prep.emptyOnly"), on: p.archiveFillEmptyOnly, pick: () => p.setArchiveFillEmptyOnly(!p.archiveFillEmptyOnly) }}
           />
           {guides(i18n.t("alter:prep.archiveGuideHint"), i18n.t("alter:prep.archiveGuideEmpty"), p.archiveGuidelineItems, p.archiveSelectedGuidelineIds, p.setArchiveSelectedGuidelineIds)}
         </>
