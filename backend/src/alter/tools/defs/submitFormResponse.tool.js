@@ -97,6 +97,7 @@ const proposeFormal = async (ctx, given, hit, lead) => {
     // 「알아서 정해 줘」로 맡긴 턴은 모델이 고른 결재자를 쓴다(카드에 보이고 누르기 전에는 나가지 않는다).
     said: ctx.decideForMe ? "" : [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard].filter(Boolean).join("\n"),
     now: ctx.userMessage ?? ctx.message ?? "",
+    told: [ctx.userHeard, ctx.taskRequest, ctx.userMessage ?? ctx.message].filter(Boolean).join("\n"),
     candidates: facts.candidates.approval,
     last: await lastApprovalLine(ctx, hit.form),
     before: shownInput(ctx),

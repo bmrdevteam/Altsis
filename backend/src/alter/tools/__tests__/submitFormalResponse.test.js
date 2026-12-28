@@ -109,8 +109,16 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
   test("말한 결재자를 모델이 빠뜨리면 코드가 넣는다. 미지정으로 두라고 했으면 비워 둔다(forms20 tf-recalc)", async () => {
     const both = "부장 이바다 → 교감/연구소장 정나무";
     expect(lineOf(await submitFormResponse.propose(say("특강 기안 올려 줘. 부장은 이바다, 교감은 정나무로 해 줘"), filled))).toContain(both);
-    expect(lineOf(await submitFormResponse.propose(say("강사료만 다시 계산해 줘", { heard: "부장은 이바다, 교감은 정나무로 해 줘" }), filled))).toContain(both);
-    expect(lineOf(await submitFormResponse.propose(say("부장과 교감은 미지정으로 둬", { heard: "부장은 이바다, 교감은 정나무로 해 줘" }), filled))).toContain("부장 (미지정) → 교감/연구소장 (미지정)");
+    expect(lineOf(await submitFormResponse.propose(say("강사료만 다시 계산해 줘", { userHeard: "부장은 이바다, 교감은 정나무로 해 줘" }), filled))).toContain(both);
+    expect(lineOf(await submitFormResponse.propose(say("부장과 교감은 미지정으로 둬", { userHeard: "부장은 이바다, 교감은 정나무로 해 줘" }), filled))).toContain("부장 (미지정) → 교감/연구소장 (미지정)");
+  });
+
+  test("이름이 앞에 온 말과 Alter의 앞 답을 뒤바꿔 읽지 않는다(forms21 tf-purchase-fix에서 정나무가 부장이 됐다)", async () => {
+    const both = "부장 이바다 → 교감/연구소장 정나무";
+    for (const text of ["이바다 부장, 정나무 교감으로 기안 올려 줘", "이바다 부장 → 정나무 교감"]) expect(lineOf(await submitFormResponse.propose(say(text), filled))).toContain(both);
+    expect(lineOf(await submitFormResponse.propose(say("이바다 부장 정나무 교감"), filled))).not.toContain("부장 정나무");
+    const next = say("교감 결재는 한마루로 바꿔 줘", { heard: "부장은 이바다, 교감은 정나무로 해 줘\n결재선: 이바다 부장 → 정나무 교감", userHeard: "부장은 이바다, 교감은 정나무로 해 줘" });
+    expect(lineOf(await submitFormResponse.propose(next, filled))).toContain("부장 이바다 → 교감/연구소장 한마루");
   });
 
   test("결재자를 듣지 못했으면 비워 둔 채 쓴 기안을 임시 저장 카드로 먼저 낸다(#2883)", async () => {

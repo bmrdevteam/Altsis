@@ -33,18 +33,21 @@ const groupOfApprovers = (form, approvers = [], { heard, candidates }) => {
   return groupsOf(form, "approver").find((group) => heard.includes(squash(group.title)) && inside(group))?.title || "";
 };
 
-/** 「부장은 이바다」·「교감 결재는 한마루로」처럼 단계 이름 바로 뒤(네 글자 안)에 사용자가 말한 결재 후보. */
+/** 「부장은 이바다」·「교감 결재는 한마루로」처럼 단계 이름 뒤 네 글자 안에 이어 말한 결재 후보. */
 const GAP = 4;
+const CUT = /[,→·/|(]/;
 const saidFor = (step, text, candidates) => {
+  const names = candidates.map((one) => ({ one, name: squash(nameOf(one)) })).filter(({ name }) => name.length > 1);
   for (const label of String(step.label).split(/[·/,]/).map(squash).filter(Boolean)) {
     for (let at = text.lastIndexOf(label); at >= 0; at = at ? text.lastIndexOf(label, at - 1) : -1) {
       const after = text.slice(at + label.length);
-      const hit = candidates.find((one) => {
-        const name = squash(nameOf(one));
-        const gap = name.length > 1 ? after.indexOf(name) : -1;
-        return gap >= 0 && gap <= GAP;
+      const next = names.find(({ name }) => {
+        const gap = after.indexOf(name);
+        return gap >= 0 && gap <= GAP && !CUT.test(after.slice(0, gap));
       });
-      if (hit) return hit;
+      // 「이바다 부장 정나무 교감」은 이름이 앞에 온다. 앞뒤에 다 이름이 있으면 어느 쪽인지 몰라 넣지 않는다.
+      const prev = names.find(({ name }) => text.slice(0, at).endsWith(name));
+      if (next || prev) return next && prev ? null : (next || prev).one;
     }
   }
   return null;
@@ -64,11 +67,11 @@ const leftOutOf = (open, { now, heard, candidates }) => {
 /**
  * @param {object} form
  * @param {object} data 도구 입력
- * @param {{ said: string, now?: string, candidates: object[], last?: object[]|null, before?: object|null }} facts
- *   said: 사용자 말과 대화. now: 이번 말. last: 지난번 내 결재선. before: 고치는 중인 카드의 입력(이미 사용자에게 보인 결재자)
+ * @param {{ said: string, now?: string, told?: string, candidates: object[], last?: object[]|null, before?: object|null }} facts
+ *   said: 사용자 말과 대화. now: 이번 말. told: 사용자가 한 말만(Alter의 앞 답은 뺀다). last: 지난번 내 결재선. before: 고치는 중인 카드의 입력(이미 사용자에게 보인 결재자)
  * @returns {{ data: object }}
  */
-export const settlePeople = (form, data, { said, now = said, candidates, last = null, before = null }) => {
+export const settlePeople = (form, data, { said, now = said, told = said, candidates, last = null, before = null }) => {
   const field = respondentFields(form).find((one) => one.type === "approval");
   if (!field) return { data };
   const heard = squash(said);
@@ -96,7 +99,7 @@ export const settlePeople = (form, data, { said, now = said, candidates, last = 
     }
     group = null;
   }
-  if (!group && heard) approvers.push(...leftOutOf(picks.filter((step) => !has(step)), { now: squash(now), heard, candidates }));
+  if (!group && heard) approvers.push(...leftOutOf(picks.filter((step) => !has(step)), { now: squash(now), heard: squash(told), candidates }));
   const known = new Set([...(group ? group.members.map((member) => member.user?.userId) : []), ...(last || []).map((step) => step.approver?.userId), ...(before?.approvers || []).map((one) => findPerson(candidates, one.person)?.userId)].filter(Boolean).map(String));
   const unsaid = !heard ? [] : approvers.filter((one) => {
     const person = findPerson(candidates, one.person);
