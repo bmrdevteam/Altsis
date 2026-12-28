@@ -5,6 +5,7 @@
 import mongoose from "mongoose";
 import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
+import { resolveEvaluationDraftContext } from "../lib/evaluationDraftTarget.js";
 import { createAgentTools } from "../registry.js";
 
 const oid = () => new mongoose.Types.ObjectId();
@@ -267,5 +268,23 @@ describe("get_course_evaluations 잘림과 알림", () => {
     expect(result.courses[0].items).toHaveLength(20);
     expect(result.courses[0].moreItems).toBe(2);
     expect(result.students[0].missing).toHaveLength(21);
+  });
+});
+
+describe("평가 초안의 수업 범위(#708)", () => {
+  const manager = { ...person("eMgr", "학교관리자"), auth: "manager", schools: [{ school: school1._id, schoolId: "e1", schoolAuth: "manager" }] };
+  const draft = (user, request) => resolveEvaluationDraftContext({ ctx: ctxFor(user), request });
+
+  it("학교 관리자는 화면처럼 담당이 아닌 수업의 초안도 만든다", async () => {
+    const { ctx, stop } = await draft(manager, "수학 B 성취도 초안 만들어 줘");
+    expect(stop).toBeUndefined();
+    expect(ctx.pageContext.classTitle).toBe("수학 B");
+  });
+
+  it("교사는 담당이 아닌 수업의 초안을 만들지 못하고, 관리자도 다른 학교 수업은 못 찾는다", async () => {
+    const teacher = await draft(teacherA, "수학 B 성취도 초안 만들어 줘");
+    expect(JSON.stringify(teacher)).not.toContain("수학 B");
+    const far = await draft(manager, "다른학교 국어 성취도 초안 만들어 줘");
+    expect(JSON.stringify(far)).not.toContain("다른학교 국어");
   });
 });

@@ -10,6 +10,7 @@
 
 import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
 import { quoteWith } from "../../core/particle.js";
+import { readsSchoolCourses } from "./courseReach.js";
 import { buildEvaluationCsv } from "../../../utils/evaluationCsv.js";
 import {
   isStudentViewField,
@@ -71,6 +72,22 @@ export const matchCourse = (courses = [], text = "", explicit = "") => {
   return partial.length ? { ambiguous: partial } : { none: true };
 };
 
+/**
+ * 쓸 수업을 고른다. 내 수업을 먼저 보고, 말한 이름이 내 수업에 없으면 학교 관리자는 학교 전체에서 찾는다(lib/courseReach.js와 같은 규칙,
+ * 저장 권한은 services/evaluationAccess.js). 관리자가 평가 화면에서 쓸 수 있는 「2학년 과학」을 Alter는 담당이 아니라며 못 찾았다(#708).
+ * 내 수업이 하나뿐이라 고른 것(이름이 맞지 않음)보다 학교에서 이름이 맞는 수업이 먼저다.
+ * @param {{ own: object[], loadSchool?: (() => Promise<object[]>)|null, text?: string, explicit?: string }} args loadSchool은 학교 관리자일 때만 준다
+ */
+export const pickCourseInReach = async ({ own, loadSchool = null, text = "", explicit = "" }) => {
+  const mine = matchCourse(own, text, explicit);
+  const said = squash(`${text} ${explicit}`);
+  const named = (row) => tokensOf(row?.classTitle).length > 0 && tokensOf(row.classTitle).every((token) => said.includes(token));
+  if (!loadSchool || named(mine.course) || (mine.ambiguous || []).some(named)) return mine;
+  const wide = matchCourse(await loadSchool(), text, explicit);
+  if (named(wide.course) || (wide.ambiguous || []).some(named)) return wide;
+  return own.length && !mine.none ? mine : wide;
+};
+
 // 항목을 고를 때 낱말로 치지 않는 말. "평가 초안"의 "평가"가 "평가의견"만 고르게 하면 안 된다.
 const GENERIC = new Set(["평가", "초안", "학생", "수업", "항목", "작성", "내용", "전체", "모두", "빈칸"]);
 const CONNECTORS = new Set(["및", "과", "와", "의", "등"]);
@@ -115,18 +132,23 @@ export const pickTargetLabels = (labels = [], text = "") => {
 /** 덮어쓰기를 분명히 말했을 때만 이미 쓴 칸도 다시 쓴다. */
 export const wantsRewrite = (text = "") => /(다시\s*써|새로\s*써|덮어|고쳐\s*써|전부\s*다시|모두\s*다시)/.test(String(text));
 
-/**
- * 화면이 넘기던 평가 문맥을 서버에서 만든다.
- * @returns {Promise<{ pageContext?: object, summary?: string }>}
- */
-export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId, userId, text = "", course = "" }) => {
-  const courses = await Syllabus(academyId)
-    .find({ season: seasonId, school: schoolId, "teachers._id": userId })
+/** 이번 학기·이 학교의 수업 이름을 읽는 함수. 조건이 없으면 학교 전체다. */
+export const coursesReader = ({ academyId, schoolId, seasonId }) => (own = {}) =>
+  Syllabus(academyId)
+    .find({ season: seasonId, school: schoolId, ...own })
     .select("classTitle")
     .sort({ classTitle: 1, _id: 1 })
     .limit(COURSE_SCAN)
     .lean();
-  const picked = matchCourse(courses, text, course);
+
+/**
+ * 화면이 넘기던 평가 문맥을 서버에서 만든다.
+ * @returns {Promise<{ pageContext?: object, summary?: string }>}
+ */
+export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId, userId, text = "", course = "", schoolWide = false }) => {
+  const read = coursesReader({ academyId, schoolId, seasonId });
+  const courses = await read({ "teachers._id": userId });
+  const picked = await pickCourseInReach({ own: courses, loadSchool: schoolWide ? () => read() : null, text, explicit: course });
   if (picked.none) {
     return {
       summary: courses.length
@@ -202,6 +224,7 @@ export const resolveEvaluationDraftContext = async ({ ctx = {}, request = "", hi
     userId: ctx.user?._id,
     text,
     course: hints.course || "",
+    schoolWide: readsSchoolCourses(ctx.user, ctx.school?._id),
   });
   if (!loaded?.pageContext) return { stop: loaded?.summary || "어느 수업의 평가인지 찾지 못했습니다. 어느 수업인지 물어보세요." };
   const title = loaded.pageContext.classTitle;

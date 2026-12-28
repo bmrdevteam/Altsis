@@ -4,7 +4,7 @@ import AnswerIcon from "./answerIcons";
 import ToneCard, { ToneEnd } from "./ToneCard";
 import tone from "./ToneCard.module.scss";
 import own from "./AskCard.module.scss";
-import { askAnswerText, askFactsText, askOptionDesc, askOptionName, askParts, askQuestionText, DECIDE_FOR_ME_TEXT, decideForMeName, TAlterAskCard } from "./askCard";
+import { askAnswerText, askFactsText, askOptionDesc, askOptionName, askParts, askQuestionText, DECIDE_FOR_ME_TEXT, TAlterAskCard } from "./askCard";
 import { aiTaskName, type TAiTaskKind } from "./aiTask";
 
 type Props = {
@@ -38,12 +38,13 @@ const AskBody = ({ lines }: { lines: string[] }) => (
 
 /**
  * 에이전트가 되묻는 카드: 짧은 질문이 이름이고 이어지는 내용은 본문 글이다. 보기는 번호가 붙은 줄이다. 하나만 고르는 질문은 누르면 바로 보낸다.
- * 맨 아래 줄에 직접 쓸 수 있고, 「건너뛰기」와 여럿을 고른 뒤의 「보내기」는 다른 카드처럼 머리 오른쪽에 있다.
+ * 맨 아래 줄에 직접 쓸 수 있고, 「알아서 정하기」와 여럿을 고른 뒤의 「보내기」는 다른 카드처럼 머리 오른쪽에 있다.
  * 답한 뒤에는 질문 한 줄로 접힌다. 무엇을 골랐는지는 바로 아래 내 말에 있다.
  */
 const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChangePlace }: Props) => {
   const [selected, setSelected] = useState<string[]>([]);
   const [text, setText] = useState("");
+  const [cancelled, setCancelled] = useState(false);
   const locked = answered || !!disabled;
 
   const toggle = (label: string) => {
@@ -74,6 +75,8 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
   const { title: ask, body } = askParts(question);
   const look = { tone: "agent", icon: "question" } as const;
   if (answered) return <ToneEnd {...look} text={card.plan?.task || ask} />;
+  // 계획은 「진행」을 눌러야 시작하므로 취소는 카드를 접기만 한다. 서버에 보낼 것도 되돌릴 것도 없다.
+  if (cancelled) return <ToneEnd {...look} text={`${card.plan?.task || ask} · ${i18n.t("alter:ask.planCancelled")}`} />;
 
   // 계획 카드의 첫 보기는 「진행」이다. 다른 카드처럼 머리 오른쪽에 둔다.
   const planned = !!card.plan || !!card.id?.startsWith("plan-");
@@ -88,12 +91,17 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
       {...look}
       title={card.plan?.task || ask}
       sub={card.plan ? [card.plan.place, card.plan.sources].filter(Boolean).join(" · ") : card.multiple ? i18n.t("alter:ask.multiple") : undefined}
-      ariaLabel={card.plan ? question : ask} // 계획의 단계는 화면에 없으므로 읽어 주는 이름에 남긴다
+      ariaLabel={ask}
       actions={
         <>
           {card.decideForMe && !ready ? (
-            <button type="button" className={tone.soft} disabled={locked} title={decideForMeName()} onClick={() => onAnswer(DECIDE_FOR_ME_TEXT)}>
-              {i18n.t("alter:ask.skip")}
+            <button type="button" className={tone.soft} disabled={locked} onClick={() => onAnswer(DECIDE_FOR_ME_TEXT)}>
+              {i18n.t("alter:ask.decide")}
+            </button>
+          ) : null}
+          {card.plan ? (
+            <button type="button" className={tone.soft} disabled={locked} onClick={() => setCancelled(true)}>
+              {i18n.t("alter:ask.planCancel")}
             </button>
           ) : null}
           {ready || card.multiple ? (
@@ -109,7 +117,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
         </>
       }
     >
-      {!card.plan && body.length ? <AskBody lines={body} /> : null}
+      {body.length ? <AskBody lines={body} /> : null}
       {card.facts ? <p className={tone.note}>{askFactsText(card)}</p> : null}
       <div className={tone.rows}>
         {others.map((option, at) =>
