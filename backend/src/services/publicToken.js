@@ -13,6 +13,9 @@ import { splitPublicToken } from "./altAppToken.js";
  */
 export const readPublicToken = async (token) => {
   const parts = splitPublicToken(token);
-  if (!parts || parts.academyId === ROOT_ACADEMY_ID || !hasAcademyConnection(parts.academyId)) return null;
-  return (await isAcademyOpen(parts.academyId)) ? parts : null;
+  return parts && (await isPublicAcademy(parts.academyId)) ? parts : null;
 };
+
+/** 로그인 없이 자료를 보일 수 있는 학원인가: 있고, 켜져 있고, 뿌리 학원이 아니다. */
+export const isPublicAcademy = async (academyId) =>
+  academyId !== ROOT_ACADEMY_ID && hasAcademyConnection(academyId) && (await isAcademyOpen(academyId));
