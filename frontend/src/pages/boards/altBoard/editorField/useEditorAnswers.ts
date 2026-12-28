@@ -32,6 +32,8 @@ export type TAnswerDraft = {
   text?: string;
   /** 마지막 저장 뒤 고친 모드. 뒤에 있을수록 나중에 고친 것 */
   edited: TEditorMode[];
+  /** 올렸지만 아직 응답 값에 넣어 주지 못한 답(뒤 칸을 올리다 끊김). 더 고치지 않았으면 다시 저장할 때 이 답을 낸다. */
+  sent?: TEditorAnswer;
 };
 
 /** 글 사본의 상한. 응답 목록에 함께 실리므로 짧게 둔다. */
@@ -98,15 +100,18 @@ const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
       },
       isEdited: (fieldId: string) => {
         const draft = drafts.current.get(fieldId);
-        return !!draft && modeToSave(draft) !== null;
+        return !!draft && (!!draft.sent || modeToSave(draft) !== null);
       },
-      hasEdits: () => Array.from(drafts.current.values()).some((draft) => modeToSave(draft) !== null),
+      hasEdits: () => Array.from(drafts.current.values()).some((draft) => draft.sent || modeToSave(draft) !== null),
       /** 고친 답을 올리고, 그 값을 넣은 응답 값을 돌려준다 */
       flush: async (data: Record<string, any>): Promise<Record<string, any>> => {
         const next = { ...data };
         for (const [fieldId, draft] of Array.from(drafts.current.entries())) {
           const mode = modeToSave(draft);
-          if (!mode) continue;
+          if (!mode) {
+            if (draft.sent) next[fieldId] = [draft.sent];
+            continue;
+          }
           // 저장하는 사이에 고친 것은 다음 저장 몫이다. 낸 것 말고 다른 모드에 쓰던 것은 이 답에 밀려 끝난 것으로 본다.
           const before = draft.edited;
           draft.edited = [];
@@ -125,8 +130,10 @@ const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
           const { originalName, key, mimeType, size } = uploaded;
           const answer: TEditorAnswer = { originalName, key, mimeType, size, editor: mode, text: packed.text.slice(0, MAX_COPY) };
           draft.ownKeys.push(key);
+          draft.sent = answer;
           next[fieldId] = [answer];
         }
+        drafts.current.forEach((draft) => (draft.sent = undefined));
         return next;
       },
       /** 방금 저장한 답이 이 자리로 옮겨 간다. 고치던 화면을 닫지 않고 이어 쓴다. */
@@ -135,7 +142,10 @@ const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
       },
       clear: () => {
         // 화면에서 사라지는 칸이 버린 것을 임시글로 다시 남기지 않게 한다
-        drafts.current.forEach((draft) => (draft.edited = []));
+        drafts.current.forEach((draft) => {
+          draft.edited = [];
+          draft.sent = undefined;
+        });
         drafts.current = new Map();
       },
     }),

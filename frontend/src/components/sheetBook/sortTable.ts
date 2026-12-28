@@ -39,6 +39,25 @@ export const tableAround = (values: (TBookValue | null)[][], row: number, column
   return at;
 };
 
+/** 가장자리의 빈 줄과 빈 열을 뺀 자리. 모두 비었으면 왼쪽 위 한 칸 */
+export const withoutEmptyEdges = (values: (TBookValue | null)[][], range: TBookRange): TBookRange => {
+  const at = { ...range };
+  const isBlank = (r: number, c: number) => (values[r]?.[c] ?? "") === "";
+  const isRowBlank = (r: number) => {
+    for (let c = at.startColumn; c <= at.endColumn; c += 1) if (!isBlank(r, c)) return false;
+    return true;
+  };
+  const isColumnBlank = (c: number) => {
+    for (let r = at.startRow; r <= at.endRow; r += 1) if (!isBlank(r, c)) return false;
+    return true;
+  };
+  while (at.endRow > at.startRow && isRowBlank(at.endRow)) at.endRow -= 1;
+  while (at.endRow > at.startRow && isRowBlank(at.startRow)) at.startRow += 1;
+  while (at.endColumn > at.startColumn && isColumnBlank(at.endColumn)) at.endColumn -= 1;
+  while (at.endColumn > at.startColumn && isColumnBlank(at.startColumn)) at.startColumn += 1;
+  return at;
+};
+
 /** 이름 줄을 뺀, 자리를 바꿀 줄들. 바꿀 것이 없으면 null */
 export const sortedPart = (range: TBookRange, cells: TSortCell[][]): TBookRange | null => {
   const part = { ...range, startRow: range.startRow + (hasHeading(cells) ? 1 : 0) };
