@@ -5,10 +5,13 @@
  * 활동을 읽는 일은 활동 탭과 같은 규칙(services/boardActivityList.js)을 따른다. 웹앱 활동은 활동 탭에 없으니 뺀다.
  * 보드마다 보드 판정(services/boardAccess.js)을 거친다. 전에는 모든 보드에 지금 학기 역할을 넘겨, 그 학기에 등록이 없는
  * 교사에게 지난 학기 보드 활동이 보였다(2026-12-18, 계약 시험 read_activity 「1학기 회고」).
+ * 응답자로만 보는 활동은 정답을 활동 화면과 같은 때에만 싣는다(services/quizReveal.js).
  */
 import { AltForm, Board } from "../../../models/index.js";
 import { boardAccessJudge } from "../../../services/boardAccess.js";
 import { isBoardAppForm, isOnBoardActivityList } from "../../../services/boardActivityList.js";
+import { canViewAllRows } from "../../../services/altForms.js";
+import { formForViewer, submittedFormIds } from "../../../services/quizReveal.js";
 
 const idText = (value) => (value == null ? "" : String(value?._id ?? value));
 
@@ -32,7 +35,12 @@ export const boardActivityPairs = async ({ academyId, user, schoolId, judge = bo
   for (const form of forms || []) {
     const board = boardById.get(idText(form.board));
     if (!board || isBoardAppForm(form)) continue;
-    if (isOnBoardActivityList(form, board, user, await judge(board))) visible.push({ form, board });
+    const viewer = await judge(board);
+    if (isOnBoardActivityList(form, board, user, viewer)) visible.push({ form, board, canSeeFull: canViewAllRows(form, board, user, viewer) });
   }
-  return { visible };
+  const answering = visible.filter((one) => !one.canSeeFull && one.form.settings?.quizMode).map((one) => one.form._id);
+  const submitted = await submittedFormIds(academyId, user._id, answering);
+  return {
+    visible: visible.map(({ form, board, canSeeFull }) => ({ form: formForViewer(form, { canSeeFull, submitted: submitted.has(idText(form._id)) }), board })),
+  };
 };

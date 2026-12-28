@@ -107,3 +107,21 @@ export const canSignSurveyFile = async (user, key) => {
     .lean();
   return Boolean(post) && canSeeSurveyPost(user, post);
 };
+
+/**
+ * 이 키를 질문 첨부로 새로 적어도 되는지: 이 학원의 설문 파일이고, 아직 어느 글·응답에도 없거나 내가 쓴 글·볼 수 있는 기록의 것.
+ * @param {object} user - req.user
+ * @param {unknown} key
+ * @returns {Promise<boolean>}
+ */
+export const canUseSurveyFile = async (user, key) => {
+  if (!isSurveyFileKey(user?.academyId, key)) return false;
+  const inPost = { "surveys.questions.attachments.key": key };
+  const [response, post] = await Promise.all([
+    SurveyResponse(user.academyId).exists({ "answers.files.key": key }),
+    Post(user.academyId).exists(inPost),
+  ]);
+  if (!response && !post) return true;
+  if (await Post(user.academyId).exists({ ...inPost, author: user._id })) return true;
+  return canSignSurveyFile(user, key);
+};
