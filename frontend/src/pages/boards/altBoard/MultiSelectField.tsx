@@ -16,6 +16,8 @@ type Props = {
   /** 신청 방식에 묶인 문항이면 보기마다의 자리. 마감된 보기는 새로 고를 수 없다. */
   seats?: Record<string, TSeat>;
   disabled?: boolean;
+  /** 보기만 펼쳐 보인다(퀴즈): 접기·찾기·전체 선택 없이 */
+  plain?: boolean;
   onChange: (next: string[]) => void;
 };
 
@@ -37,10 +39,12 @@ const MultiSelectField = ({
   selected,
   seats = {},
   disabled = false,
+  plain = false,
   onChange,
 }: Props) => {
   const [query, setQuery] = useState("");
-  const [collapsed, setCollapsed] = useState(true);
+  const [folded, setFolded] = useState(true);
+  const collapsed = folded && !plain;
   const [checkFilter, setCheckFilter] = useState<TCheckFilter>("all");
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -67,86 +71,96 @@ const MultiSelectField = ({
 
   return (
     <div className={style.multiSelectField}>
-      <div className={style.multiSelectHeader}>
-        <button
-          type="button"
-          className={style.multiSelectCollapseBtn}
-          aria-expanded={!collapsed}
-          aria-controls={`multiselect-list-${fieldId}`}
-          onClick={() => setCollapsed((v) => !v)}
-        >
-          <span className="material-symbols-outlined" aria-hidden>
-            {collapsed ? "expand_more" : "expand_less"}
-          </span>
-          <span aria-live="polite">
-            {i18n.t("forms:multi.checked", { n: checkedCount })}
-            <span className={style.multiSelectHeaderTotal}>
-              {" "}
-              {i18n.t("forms:multi.ofTotal", { n: options.length })}
+      {!plain && (
+        <div className={style.multiSelectHeader}>
+          <button
+            type="button"
+            className={style.multiSelectCollapseBtn}
+            aria-expanded={!collapsed}
+            aria-controls={`multiselect-list-${fieldId}`}
+            onClick={() => setFolded((v) => !v)}
+          >
+            <span className="material-symbols-outlined" aria-hidden>
+              {collapsed ? "expand_more" : "expand_less"}
             </span>
-          </span>
-        </button>
-        <div
-          className={style.multiSelectChipRow}
-          role="group"
-          aria-label={i18n.t("forms:multi.filterAria")}
-        >
-          {CHECK_FILTERS.map((id) => {
-            const active = checkFilter === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`${style.multiSelectChip}${
-                  active ? ` ${style.multiSelectChipActive}` : ""
-                }`}
-                aria-pressed={active}
-                onClick={() => setCheckFilter(id)}
-              >
-                {i18n.t(`forms:multi.filter.${id}`)}
-                <span className={style.multiSelectChipCount}>
-                  {filterCounts[id]}
-                </span>
-              </button>
-            );
-          })}
+            <span aria-live="polite">
+              {i18n.t("forms:multi.checked", { n: checkedCount })}
+              <span className={style.multiSelectHeaderTotal}>
+                {" "}
+                {i18n.t("forms:multi.ofTotal", { n: options.length })}
+              </span>
+            </span>
+          </button>
+          <div
+            className={style.multiSelectChipRow}
+            role="group"
+            aria-label={i18n.t("forms:multi.filterAria")}
+          >
+            {CHECK_FILTERS.map((id) => {
+              const active = checkFilter === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`${style.multiSelectChip}${
+                    active ? ` ${style.multiSelectChipActive}` : ""
+                  }`}
+                  aria-pressed={active}
+                  onClick={() => setCheckFilter(id)}
+                >
+                  {i18n.t(`forms:multi.filter.${id}`)}
+                  <span className={style.multiSelectChipCount}>
+                    {filterCounts[id]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {!collapsed && (
         <div id={`multiselect-list-${fieldId}`}>
-          <input
-            className={style.multiSelectSearch}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={i18n.t("forms:multi.search")}
-            aria-label={i18n.t("forms:multi.searchAria")}
-            autoComplete="off"
-          />
-          <div className={style.multiSelectToolbar}>
-            <label className={style.multiSelectSelectAll}>
+          {!plain && (
+            <>
               <input
-                type="checkbox"
-                checked={allVisibleSelected}
-                onChange={() =>
-                  !disabled &&
-                  onChange(toggleSelectAllVisible(selected, visibleOptions))
-                }
-                disabled={disabled || visibleOptions.length === 0}
-                aria-label={
-                  narrowed
-                    ? i18n.t("forms:multi.selectVisible", { n: visibleOptions.length })
-                    : i18n.t("forms:multi.selectAll", { n: options.length })
-                }
+                className={style.multiSelectSearch}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={i18n.t("forms:multi.search")}
+                aria-label={i18n.t("forms:multi.searchAria")}
+                autoComplete="off"
               />
-              <span>
-                {narrowed
-                  ? i18n.t("forms:multi.selectVisible", { n: visibleOptions.length })
-                  : i18n.t("forms:multi.selectAll", { n: options.length })}
-              </span>
-            </label>
-          </div>
+              <div className={style.multiSelectToolbar}>
+                <label className={style.multiSelectSelectAll}>
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={() =>
+                      !disabled &&
+                      onChange(toggleSelectAllVisible(selected, visibleOptions))
+                    }
+                    disabled={disabled || visibleOptions.length === 0}
+                    aria-label={
+                      narrowed
+                        ? i18n.t("forms:multi.selectVisible", {
+                            n: visibleOptions.length,
+                          })
+                        : i18n.t("forms:multi.selectAll", { n: options.length })
+                    }
+                  />
+                  <span>
+                    {narrowed
+                      ? i18n.t("forms:multi.selectVisible", {
+                          n: visibleOptions.length,
+                        })
+                      : i18n.t("forms:multi.selectAll", { n: options.length })}
+                  </span>
+                </label>
+              </div>
+            </>
+          )}
           {filteredIndices.length === 0 ? (
             <div className={style.multiSelectEmpty}>
               {emptyListMessage(options.length, checkFilter)}
@@ -168,7 +182,9 @@ const MultiSelectField = ({
                         onChange(selected.filter((s) => s !== opt));
                       }
                     }}
-                    disabled={disabled || (isFull(opt) && !selectedSet.has(opt))}
+                    disabled={
+                      disabled || (isFull(opt) && !selectedSet.has(opt))
+                    }
                   />
                   {opt}
                   {seats[opt] && <SeatBadge {...seats[opt]} />}

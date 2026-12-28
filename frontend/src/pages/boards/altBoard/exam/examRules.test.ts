@@ -1,4 +1,4 @@
-import { clockText, examFields, examOf, examPages } from "./examRules";
+import { clockText, examFields, examHurryMs, examOf, examPages } from "./examRules";
 
 const q = (id: string, more = {}) => ({ _id: id, label: id, type: "radio", options: ["가", "나", "다", "라"], ...more } as any);
 const ids = (list: any[]) => list.map((f) => f._id);
@@ -41,4 +41,8 @@ test("퀴즈 모드를 끄면 시험도 아니다", () => {
   const settings = (quizMode: boolean) => ({ settings: { quizMode, quizSettings: { exam: { enabled: true } } } } as any);
   expect(examOf(settings(true))).toBeTruthy();
   expect(examOf(settings(false))).toBeNull();
+});
+
+test("시계는 5분 남았을 때 붉어지고, 짧은 시험은 처음부터 붉지 않다", () => {
+  expect([40, 25, 5, 0].map((minutes) => examHurryMs(minutes) / 60000)).toEqual([5, 5, 1, 5]);
 });

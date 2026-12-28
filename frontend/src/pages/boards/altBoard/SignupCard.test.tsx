@@ -56,6 +56,21 @@ test("선착순을 고르고 받는 수를 적으면 그 문항에만 적힌다"
   expect(guards()).toEqual([]);
 });
 
+test("다른 방식을 눌러 보고 돌아오면 묶은 문항과 수가 그대로다", () => {
+  const initial = [field("학년", "select"), field("날짜", "multiDate", "free", 2), field("교시", "multiSelect", "free", 2), field("강의실", "select", "free", 2)];
+  render(<Host initial={initial} />);
+  const before = guards();
+  pick(/선착순/);
+  expect(guards()).toEqual([["날짜", "free", 2]]);
+  fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "20" } });
+  pick(/정한 자리/);
+  pick(/제한 없음/);
+  pick(/자리 예약/);
+  expect(guards()).toEqual(before);
+  pick(/선착순/);
+  expect(guards()).toEqual([["날짜", "free", 20]]);
+});
+
 test("자리 예약에서 문항을 빼고 더한다", () => {
   render(<Host initial={[field("날짜", "date", "free"), field("강의실", "select", "free"), field("교시", "radio")]} />);
   fireEvent.change(screen.getByRole("combobox"), { target: { value: "교시" } });

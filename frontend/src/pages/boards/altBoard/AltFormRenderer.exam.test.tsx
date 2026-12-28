@@ -153,3 +153,15 @@ test("낸 시험은 다시 시작할 수 없다", async () => {
   expect(screen.getByText("시간이 끝나 제출되었습니다")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "시작" })).toBeNull();
 });
+
+test("여럿 고르는 문항은 보기가 바로 보이고, 찾기·전체 선택은 없다", async () => {
+  const many = { _id: "q3", label: "물의 순환에 드는 것", type: "multiSelect", permission: "respondent", points: 3, options: ["증발", "강수", "연소"] };
+  const now = active();
+  mockApi.RQuizExam.mockResolvedValue({ ...now, form: formOf([many]) });
+  await open();
+  fireEvent.click(screen.getByRole("checkbox", { name: "증발" }));
+  expect((screen.getByRole("checkbox", { name: "증발" }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+});

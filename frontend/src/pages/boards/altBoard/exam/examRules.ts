@@ -20,6 +20,9 @@ export const examOf = (form?: Pick<TAltForm, "settings"> | null): TQuizExamSetti
   return exam?.enabled ? exam : null;
 };
 
+/** 남은 시간이 이만큼이면 시계를 붉게: 5분. 짧은 시험은 시험 시간의 5분의 1(5분짜리가 처음부터 붉지 않게) */
+export const examHurryMs = (minutes: number) => Math.min(5, minutes ? minutes / 5 : 5) * 60 * 1000;
+
 /** 씨앗이 같으면 언제나 같은 수를 차례로 내는 난수(mulberry32) */
 const seeded = (seed: number) => {
   let a = seed >>> 0;
