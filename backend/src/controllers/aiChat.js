@@ -19,7 +19,8 @@ import {
   buildAIChatContents,
   callAI,
   getBoardTeacherUserIds,
-  checkAIEnabled,
+  isBoardAiChatOn,
+  openBoardAiChat,
 } from "../services/aiChat.js";
 import {
   SKILL_IDS,
@@ -65,7 +66,7 @@ export const getAIChatSettings = async (req, res) => {
     const { board, error } = await getBoardAndVerifyMember(req);
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const enabled = await checkAIEnabled(req.user.academyId);
+    const enabled = await isBoardAiChatOn(req.user.academyId, board, req.user, req.query.season);
     return res.status(200).send({ enabled });
   } catch (err) {
     logger.error(err.message);
@@ -257,7 +258,8 @@ export const sendAIChatMessage = async (req, res) => {
       return res.status(200).send({ messages: [teacherMsg] });
     }
 
-    // 본인 세션에서 AI와 대화 (학생/교사 공통)
+    // 본인 세션에서 AI와 대화 (학생/교사 공통). 쓸 수 없으면 대화를 남기기 전에 막는다.
+    const { academy, season } = await openBoardAiChat(req.user.academyId, board, req.user, seasonId);
     const session = await getOrCreateSession(
       req.user.academyId,
       board,
@@ -313,7 +315,7 @@ export const sendAIChatMessage = async (req, res) => {
           academyId: req.user.academyId,
           user: req.user,
           skill: SKILL_IDS.SYLLABUS_REVIEW,
-          seasonId,
+          seasonId: season._id,
           context: skillContext || {},
           message: content,
           boardTitle: board.title || board.name,
@@ -338,7 +340,7 @@ export const sendAIChatMessage = async (req, res) => {
           academyId: req.user.academyId,
           user: req.user,
           skill: SKILL_IDS.CHAT,
-          seasonId,
+          seasonId: season._id,
           context: skillContext || {},
           message: content,
           history,
@@ -364,6 +366,7 @@ export const sendAIChatMessage = async (req, res) => {
             buildAIChatContents(board, recentMessages);
           const aiResult = await callAI(
             req.user.academyId,
+            academy,
             systemInstruction,
             chatMessages,
             req.user
@@ -460,6 +463,7 @@ export const sendAIChatMessage = async (req, res) => {
 
     return res.status(200).send({ messages });
   } catch (err) {
+    if (err.status) return res.status(err.status).send({ message: err.message, code: err.code });
     logger.error(err.message);
     return fail(res, 500, "serverError");
   }

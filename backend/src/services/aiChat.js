@@ -3,7 +3,6 @@
  * @description AI 챗봇(Alter) 관련 비즈니스 로직
  */
 
-import { loadAcademyForAi } from "./aiCredentials.js";
 import { AIChatSession, AIChatMessage } from "../models/index.js";
 import {
   generateText,
@@ -13,8 +12,8 @@ import {
 import { FEATURE_PROFILES, AI_ERRORS } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import { logAIUsage } from "./aiUsage.js";
-import { assertAiUserQuota } from "./aiUsageQuota.js";
-import { assertCtrlEnabled } from "./entitlement.js";
+import { assertSeasonAiAccess } from "./aiSkills.js";
+import { resolveBoardAiSeason } from "./boardAiSeason.js";
 import { buildBoardAlterSystemPrompt } from "./aiAlterPublic.js";
 
 /** 보드 Alter 세션만 (양식 aiChat form/fieldId/row 세션 제외) */
@@ -65,19 +64,37 @@ export const buildAIChatContents = (board, messages) => {
 };
 
 /**
- * AI API 호출 (non-streaming)
+ * 보드 AI 채팅을 쓸 수 있는지. Alter 대화와 같은 검사 하나를 쓴다(학원·학교·학기의 AI 켜짐, 역할별 허용, 학생 모드, 사용 한도).
+ * 막히면 status가 있는 오류를 던진다.
+ * @returns {Promise<{ academy: Object, season: Object, school: Object|null, registration: Object }>}
  */
-export const callAI = async (academyId, systemInstruction, messages, user) => {
-  const academy = await loadAcademyForAi(academyId);
-
-  if (!academy || !academy.aiEnabled || !academy.aiApiKey) {
-    throw new Error(AI_ERRORS.NOT_AVAILABLE);
+export const openBoardAiChat = async (academyId, board, user, seasonId) => {
+  const season = await resolveBoardAiSeason(academyId, board, user, seasonId);
+  if (!season) {
+    throw Object.assign(new Error(AI_ERRORS.NOT_ENABLED_FOR_SEASON), {
+      status: 403,
+      code: AI_ERRORS.NOT_ENABLED_FOR_SEASON,
+    });
   }
+  return assertSeasonAiAccess(academyId, user, season._id, { allowStudent: true });
+};
 
-  assertCtrlEnabled(academy);
+/** 채팅 화면에 AI 입력을 열지. 사용 한도만 찬 사람에게는 켜진 것으로 보인다(보내면 한도를 알린다). */
+export const isBoardAiChatOn = async (academyId, board, user, seasonId) => {
+  try {
+    await openBoardAiChat(academyId, board, user, seasonId);
+    return true;
+  } catch (err) {
+    if (!err.status) throw err;
+    return err.code === AI_ERRORS.USAGE_LIMIT_EXCEEDED;
+  }
+};
 
-  await assertAiUserQuota(academyId, user, academy);
-
+/**
+ * AI API 호출 (non-streaming)
+ * @param {Object} academy openBoardAiChat이 돌려준 학원. 검사를 지나지 않으면 부를 수 없게 여기서 다시 읽지 않는다.
+ */
+export const callAI = async (academyId, academy, systemInstruction, messages, user) => {
   const provider = resolveProvider(academy.aiProvider);
   const modelName = resolveModel(provider, academy.aiModel);
   const profile = FEATURE_PROFILES.chat;
@@ -152,14 +169,4 @@ export const getBoardTeacherUserIds = (board) => {
   }
 
   return teacherUserIds;
-};
-
-/**
- * AI 채팅 활성화 여부 확인
- */
-export const checkAIEnabled = async (academyId) => {
-  const academy = await loadAcademyForAi(academyId);
-  if (!academy?.aiEnabled || !academy?.aiApiKey) return false;
-  const { normalizePlans } = await import("./entitlement.js");
-  return normalizePlans(academy).ctrl.enabled;
 };

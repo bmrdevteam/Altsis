@@ -5,6 +5,7 @@ import { logger } from "../log/logger.js";
 import { School } from "../models/index.js";
 import { loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { boardAccess } from "../services/boardAccess.js";
+import { resolveBoardAiSeason } from "../services/boardAiSeason.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import {
   assertFormAiChatUploadAllowed,
@@ -12,7 +13,6 @@ import {
   deleteFormAiChatSession,
   listFormAiChatMessages,
   listFormAiChatSessions,
-  resolveSeasonForFormAi,
   sendFormAiChatMessage,
 } from "../services/formAiChat.js";
 import { receiveAlterAttachment } from "../services/aiAlterPublic.js";
@@ -59,7 +59,7 @@ export const uploadAttachment = async (req, res) => {
       zone: await requestTimeZone(req),
     });
 
-    const season = await resolveSeasonForFormAi(
+    const season = await resolveBoardAiSeason(
       req.user.academyId,
       board,
       req.user,
@@ -111,7 +111,7 @@ export const sendMessage = async (req, res) => {
     }
 
     const viewer = await boardViewerOf(req.user.academyId, board, req.user);
-    const season = await resolveSeasonForFormAi(
+    const season = await resolveBoardAiSeason(
       req.user.academyId,
       board,
       req.user,
