@@ -165,6 +165,7 @@ const deletedFormArchiveItemSchema = mongoose.Schema(
  * @prop {ObjectId} _id
  * @prop {string} schoolId - 학교 ID; unique; validate
  * @prop {string} schoolName - 학교 이름; validate
+ * @prop {Object} [subjectItems] - 교과목 항목(utils/subjectItems.js). 처음에는 읽지 않는다(select: false)
  * @prop {string} [logo] - 로고 주소(services/schoolLogos.js)
  * @prop {TFormArchiveItem[]} formArchive - 기록 양식
  * @prop {TDeletedFormArchiveItem[]} deletedFormArchive - 삭제된 기록 양식 (휴지통)
@@ -249,6 +250,28 @@ const goalDisplaySchema = mongoose.Schema(
   { _id: false }
 );
 
+/* 교과목 항목: 모양과 규칙은 utils/subjectItems.js */
+const subjectItemsSchema = mongoose.Schema(
+  {
+    rev: { type: Number },
+    labels: { type: [String], default: undefined },
+    names: {
+      type: [
+        mongoose.Schema(
+          {
+            column: String,
+            name: String,
+            values: { type: [mongoose.Schema({ label: String, value: String }, { _id: false })] },
+          },
+          { _id: false }
+        ),
+      ],
+      default: undefined,
+    },
+  },
+  { _id: false }
+);
+
 const schoolSchema = mongoose.Schema(
   {
     schoolId: {
@@ -264,6 +287,8 @@ const schoolSchema = mongoose.Schema(
     formArchive: { type: [formArchiveItemSchema] },
     deletedFormArchive: { type: [deletedFormArchiveItemSchema], default: [] },
     links: { type: [LinkSchema] },
+    /* 교과목의 다국어 이름 같은 값. 쓰는 화면만 따로 읽는다(학교 정보에 실어 보내지 않는다) */
+    subjectItems: { type: subjectItemsSchema, select: false },
     chatEnabled: { type: Boolean, default: true },
     boardEnabled: { type: Boolean, default: true },
     aiEnabled: { type: Boolean, default: true },

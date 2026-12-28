@@ -2,6 +2,8 @@ import i18n from "i18n";
 import { useEffect, useMemo, useState } from "react";
 import _ from "lodash";
 import useAPIv2 from "hooks/useAPIv2";
+import useSubjectItemsAPI from "hooks/useSubjectItemsAPI";
+import { NO_ITEMS, subjectItemKey } from "utils/subjectItems";
 import { zipSeasonsFormEvaluation } from "functions/docs";
 import { TSchool } from "types/schools";
 
@@ -19,6 +21,7 @@ export interface DataSourceCatalog {
  */
 export function useDataSourceCatalog(): DataSourceCatalog {
   const { SchoolAPI, SeasonAPI } = useAPIv2();
+  const { RSubjectItems } = useSubjectItemsAPI();
   const [schools, setSchools] = useState<TSchool[]>([]);
   const [archiveData, setArchiveData] = useState<Record<string, any[]>>({});
   const [evaluationData, setEvaluationData] = useState<Record<string, any>>({});
@@ -33,15 +36,22 @@ export function useDataSourceCatalog(): DataSourceCatalog {
           fields: _.filter(item.fields, (field) => field.type !== "file"),
         }));
         setArchiveData((prev) => ({ ...prev, [school._id]: formArchive }));
-        SeasonAPI.RSeasons({ query: { school: school._id } }).then(
-          ({ seasons }) => {
-            if (!alive.current) return;
-            setEvaluationData((prev) => ({
-              ...prev,
-              [school._id]: zipSeasonsFormEvaluation(seasons),
-            }));
-          }
-        ).catch(() => {});
+        Promise.all([
+          SeasonAPI.RSeasons({ query: { school: school._id } }),
+          RSubjectItems(school._id).catch(() => NO_ITEMS), // 관리하지 않는 학교의 항목은 받을 수 없다
+        ]).then(([{ seasons }, items]) => {
+          if (!alive.current) return;
+          const zipped = zipSeasonsFormEvaluation(seasons);
+          setEvaluationData((prev) => ({
+            ...prev,
+            [school._id]: {
+              ...zipped,
+              // 교과목 이름마다 그 항목(`과목/영어`)도 고를 수 있게 한다
+              subjectLabels: zipped.subjectLabels.flatMap((label) => [label, ...items.labels.map((item) => subjectItemKey(label, item))]),
+              hasSubjectItems: items.labels.length > 0,
+            },
+          }));
+        }).catch(() => {});
       }
       setSchools(schools);
     }).catch(() => {}); // 학교가 없는 사람(소유자)이 템플릿의 사본을 고칠 때는 고를 자료가 없다

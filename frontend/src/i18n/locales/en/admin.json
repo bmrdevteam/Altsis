@@ -798,15 +798,26 @@
       "byRole": "By role"
     },
     "subject": {
+      "one": "Subject",
       "lostConfirm": "With fewer header columns, {{n}} subject values will be erased. Change?",
       "lostConfirmOne": "With fewer header columns, {{n}} subject value will be erased. Change?",
       "lostConfirmMany": "With fewer header columns, {{n}} subject values will be erased. Change?",
-      "bulkByFile": "Edit in bulk from file",
-      "editHeader": "Edit header",
       "headerPh": "e.g. Area/Subject",
-      "bulkTitle": "Set subjects in bulk",
       "replaceConfirm": "Replace the current subject list with the {{n}} in the file?",
-      "help": "1. Open Excel and enter the subject headers from cell A1.\n2. Enter subjects from cell A2, one per row."
+      "header": "Header",
+      "excel": "Excel",
+      "item": "Item",
+      "itemNew": "New item",
+      "itemName": "Item name",
+      "itemPh": "e.g. English",
+      "itemExists": "The item “{{name}}” already exists.",
+      "itemRename": "Rename “{{name}}”? You will need to pick it again in print forms that use it.",
+      "itemRemoveOne": "Delete the item “{{name}}” and its {{n}} value?",
+      "itemRemoveMany": "Delete the item “{{name}}” and its {{n}} values?",
+      "move": "Move subject {{n}}",
+      "close": "Close",
+      "download": "Download",
+      "sheetBadHead": "Check the name of the column “{{name}}”."
     }
   }
 }

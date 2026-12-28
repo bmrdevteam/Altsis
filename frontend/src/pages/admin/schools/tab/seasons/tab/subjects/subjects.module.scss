@@ -1,0 +1,272 @@
+/* 학기의 교과목. 단추·입력 칸은 components/panel의 치수를 쓴다. */
+
+$line: 1px solid var(--border-default-color);
+
+@mixin plain-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  svg {
+    fill: var(--accent-4);
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+}
+
+.subjects {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions,
+.formHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.formHead {
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: $line;
+  border-radius: 12px;
+  color: var(--accent-1);
+  font-size: 14px;
+
+  label {
+    margin-right: 4px;
+    font-weight: 600;
+  }
+
+  button {
+    height: 40px;
+  }
+}
+
+.bar .close {
+  @include plain-button;
+  justify-content: center;
+  width: 40px;
+  margin-left: auto;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.frame {
+  overflow-x: auto;
+  border: $line;
+  border-radius: 12px;
+  background: var(--background-color);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--accent-1);
+  font-size: 14px;
+  text-align: left;
+
+  th,
+  td {
+    height: 52px;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    min-width: 96px;
+  }
+
+  th {
+    height: 44px;
+    background: var(--component-color);
+    color: var(--accent-3);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    button {
+      @include plain-button;
+    }
+  }
+
+  tbody tr {
+    border-top: $line;
+  }
+
+  b {
+    font-weight: 600;
+  }
+
+  input {
+    width: 100%;
+    min-width: 110px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
+  .order {
+    width: 64px;
+    min-width: 64px;
+    color: var(--accent-3);
+    text-align: center;
+
+    button {
+      @include plain-button;
+      min-height: 32px;
+      cursor: grab;
+    }
+  }
+
+  /* 항목이 많아 옆으로 넘겨도 「수정」은 늘 보인다 */
+  .act {
+    position: sticky;
+    right: 0;
+    width: 1%;
+    min-width: 0;
+    background: var(--background-color);
+    text-align: right;
+
+    > span {
+      display: inline-flex;
+      gap: 6px;
+    }
+  }
+
+  th.act {
+    background: var(--component-color);
+  }
+
+  .over {
+    box-shadow: inset 0 2px 0 var(--accent-1);
+  }
+
+  .kind {
+    display: block;
+    margin-top: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--background-color);
+    box-shadow: 0 0 0 1px var(--border-default-color);
+    font-size: 12px;
+
+    &[aria-pressed="true"] {
+      background: var(--accent-1);
+      color: var(--canvas-color);
+    }
+  }
+
+  th:has(.kind) {
+    height: 64px;
+  }
+
+  .blank {
+    background: var(--status-warning-bg);
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cards {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: $line;
+  border-radius: 12px;
+  list-style: none;
+
+  li + li {
+    border-top: $line;
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 8px 12px;
+    border: 0;
+    background: none;
+    color: var(--accent-1);
+    font: inherit;
+    text-align: left;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: -2px;
+    }
+
+    svg {
+      flex: none;
+      fill: var(--accent-3);
+    }
+  }
+
+  span {
+    flex: 1 1 0;
+    min-width: 0;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  b,
+  small {
+    display: block;
+  }
+
+  b {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--accent-3);
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 768px) {
+  .actions {
+    margin-left: 0;
+  }
+
+  .bar input {
+    flex: 1 1 160px;
+    width: auto;
+  }
+}

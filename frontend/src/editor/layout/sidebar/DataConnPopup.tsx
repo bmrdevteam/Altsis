@@ -16,6 +16,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import style from "../../editor.module.scss";
 import { useDataSourceCatalog } from "editor/functions/useDataSourceCatalog";
 import { dataLabelOf } from "editor/functions/issueFields";
+import type { TSubjectItemEmpty } from "editor/types/dataConnection";
 import IssueTreeItem from "./IssueTreeItem";
 
 type Props = {};
@@ -42,6 +43,7 @@ const DataConnPopup = (props: Props) => {
   const textareaRef = useRef<HTMLDivElement>(null);
 
   const repeat = useRef<any>({ by: "", index: 0, max: "" });
+  const itemEmpty = useRef<TSubjectItemEmpty>("name");
   const [repeatBy, setRepeatBy] = useState("");
   const [filters, setFilters] = useState<any[]>([]);
   const filtersRef = useRef<any[]>([]);
@@ -60,6 +62,8 @@ const DataConnPopup = (props: Props) => {
       getFilterFieldOptions(repeatBy, schools, archiveData, evaluationData),
     [repeatBy, schools, archiveData, evaluationData]
   );
+
+  const repeatsSubjectItems = schools.some((s) => repeatBy === `${s.schoolId}//evaluation` && evaluationData?.[s._id]?.hasSubjectItems);
 
   const syncFromCurrentBlock = useCallback(() => {
     const block = useEditorStore.getState().getSelectedBlock() as any;
@@ -91,6 +95,7 @@ const DataConnPopup = (props: Props) => {
       index,
       max: block?.data?.dataRepeat?.max ?? "",
     };
+    itemEmpty.current = block?.data?.subjectItemEmpty ?? "name";
     setRepeatBy(nextBy);
     setFormEpoch((v) => v + 1);
   }, []);
@@ -323,6 +328,7 @@ const DataConnPopup = (props: Props) => {
                 });
                 changeCurrentBlockData({
                   dataRepeat: repeat.current,
+                  ...(repeatsSubjectItems ? { subjectItemEmpty: itemEmpty.current } : {}),
                   dataFilter: filtersRef.current,
                   dataOrFilter: orFiltersRef.current,
                   dataOrder: ordersRef.current,
@@ -413,30 +419,13 @@ const DataConnPopup = (props: Props) => {
                             text={i18n.t("editor:data.evaluation")}
                             key={"evaluation-1"}
                             subItem={[
-                              <TreeItem
-                                key={"학년도"}
-                                text={"학년도"}
-                                onClick={() => {
-                                  handleOnclick({
-                                    location: `${
-                                      school.schoolId
-                                    }//evaluation//${"학년도"}`,
-                                    label: "학년도",
-                                  });
-                                }}
-                              />,
-                              <TreeItem
-                                key={"학년"}
-                                text={"학년"}
-                                onClick={() => {
-                                  handleOnclick({
-                                    location: `${
-                                      school.schoolId
-                                    }//evaluation//${"학년"}`,
-                                    label: "학년",
-                                  });
-                                }}
-                              />,
+                              ...["학년도", "학년"].map((label) => (
+                                <TreeItem
+                                  key={label}
+                                  text={label}
+                                  onClick={() => handleOnclick({ location: `${school.schoolId}//evaluation//${label}`, label })}
+                                />
+                              )),
                               <>
                                 {evaluationData && evaluationData?.[school._id]?.subjectLabels?.map(
                                   (subLabel: string) => (
@@ -756,6 +745,15 @@ const DataConnPopup = (props: Props) => {
                       <label id="TableMaxDisplay" >{repeat.current.max ?? ""}</label>
 
                     </div>
+                    {repeatsSubjectItems && (
+                      <div className={style.item}>
+                        <label>{i18n.t("editor:data.itemEmpty")}</label>
+                        <select defaultValue={itemEmpty.current} onChange={(e) => (itemEmpty.current = e.target.value as TSubjectItemEmpty)}>
+                          <option value="name">{i18n.t("editor:data.itemEmptyName")}</option>
+                          <option value="blank">{i18n.t("editor:data.itemEmptyBlank")}</option>
+                        </select>
+                      </div>
+                    )}
                     <div className={style.filters}>
                       <label>
                         {i18n.t("editor:data.andFilter")}

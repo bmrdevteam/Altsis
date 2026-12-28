@@ -163,6 +163,7 @@ Altsis 학교 정보 시스템의 MongoDB 스키마(Mongoose) 전체 명세입�
 | `formArchive` | `Array` | X | `[]` | 기록 양식 목록 |
 | `deletedFormArchive` | `Array` | X | `[]` | 삭제된 기록 양식 (휴지통) |
 | `links` | `Array` | X | `[]` | 외부 링크 목록 |
+| `subjectItems` | `Object` | X | - | 교과목 항목 `{labels, names}` (기본 조회에서 빠짐) |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 |
 
