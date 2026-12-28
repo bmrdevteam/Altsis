@@ -80,6 +80,14 @@ export const withFirstLine = (text, line, name = "") => {
     lines = [...before, ...(before.length ? [""] : []), line, ...lines.slice(list)];
     at = before.length + (before.length ? 1 : 0);
   }
+  // 차례 목록 뒤에서 첫 줄과 같은 말(「먼저 <그 일>…」)로 다시 권한 줄은 자리와 상관없이 뺀다(db44 db2-priority: 끝과 가운데에 되풀이).
+  const lead = name && line.includes(name) ? squashAll(line.slice(0, line.indexOf(name) + name.length)) : "";
+  const list = lead && at >= 0 ? lines.findIndex((row, i) => i > at && isItem(row)) : -1;
+  if (list >= 0) {
+    const plain = (row) => squashAll(row).replace(/\*/g, "");
+    lines = lines.filter((row, i) => i <= list || isItem(row) || !plain(row).startsWith(lead));
+    lines = lines.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd().split("\n");
+  }
   let last = lines.length - 1;
   while (last > 0 && !lines[last].trim()) last -= 1;
   const tail = lines[last] || "";
