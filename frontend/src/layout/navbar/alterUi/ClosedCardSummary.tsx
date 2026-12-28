@@ -6,7 +6,7 @@
  * 도구마다 요약을 따로 옮기지 않아도 같은 정보가 그 언어로 남는다. 표가 없는 카드와 요약이 다 옮겨지는 카드는 요약 글 그대로다.
  */
 import type { ReactNode } from "react";
-import style from "../Alter.module.scss";
+import tone from "./ToneCard.module.scss";
 import ConfirmationDetails from "./ConfirmationDetails";
 import { confirmationDetails, type AlterConfirmationCard } from "./confirmationCard";
 import { confirmSummary, confirmTitle } from "./confirmLabels";
@@ -19,9 +19,9 @@ export const closedCardShowsTable = (card: AlterConfirmationCard | null | undefi
 /** summary: 부르는 쪽이 지금처럼 만든 요약 글(답 본문에 이미 있으면 빈 값 — 그때는 아무것도 그리지 않는다). */
 const ClosedCardSummary = ({ card, summary }: { card: AlterConfirmationCard; summary: ReactNode }) => {
   if (!summary) return null;
-  if (!closedCardShowsTable(card)) return <div className={style.inlineNoteDetail}>{summary}</div>;
+  if (!closedCardShowsTable(card)) return <div className={tone.endNote}>{summary}</div>;
   return (
-    <div className={style.inlineNoteDetail} data-closed-card="table">
+    <div className={tone.endNote} data-closed-card="table">
       {card.title ? <div>{confirmTitle(card.title, card)}</div> : null}
       <ConfirmationDetails details={confirmationDetails(card)} card={{ ...card, choice: undefined }} />
     </div>

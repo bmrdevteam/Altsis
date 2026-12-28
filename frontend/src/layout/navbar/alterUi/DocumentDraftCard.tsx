@@ -3,6 +3,7 @@ import i18n from "i18n";
 import SaveToDrive from "components/drive/SaveToDrive";
 import useDriveEnabled from "components/drive/useDriveEnabled";
 import ApplyDraftButton from "./ApplyDraftButton";
+import { draftLook } from "./cardTone";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
 import { looksLikeRichDraftText } from "./draftPreview";
@@ -12,7 +13,7 @@ import { documentMarkdown } from "./styledDocument";
 import { draftChecks } from "./draftChecks";
 import { webDocFromDraft } from "./webDoc";
 import { WebDocCard } from "./WebDocCard";
-import dc from "./DraftCard.module.scss";
+import card from "./ToneCard.module.scss";
 import style from "../Alter.module.scss";
 
 type Props = {
@@ -40,25 +41,21 @@ const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
   return (
     <DraftPreviewShell
       title={title}
-      kindLabel={i18n.t("alter:ui.document")}
-      meta={{
-        label: draft.writeMode === "refine" ? i18n.t("alter:draft.refine") : i18n.t("alter:draft.writeNew"),
-        variant: "neutral",
-      }}
-      summary={[
+      look={draftLook(draft)}
+      meta={[
         typeLabel || i18n.t("alter:ui.document"),
         ...(draft.look ? [i18n.t(`boards:sample.look.${draft.look}`)] : []),
         i18n.t(content.length === 1 ? "alter:draft.charCountOne" : "alter:draft.charCountMany", { n: content.length.toLocaleString(intlLocale()) }),
         // 일반 문서는 Altsis 어디에도 저장되지 않는다. 받기로 보관한다는 것을 카드가 직접 보인다(#750).
         ...(canApply ? [] : [i18n.t(drive ? "alter:draft.notSavedDrive" : "alter:draft.notSaved")]),
-      ].join(" · ")}
+      ]}
       checkNote={draftChecks(draft) || undefined}
       download={{ filename: title, text: `# ${title}\n\n${content}\n` }}
       source={<pre>{content}</pre>}
       actions={
         <>
           <ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />
-          <SaveToDrive make={async () => new File([shown], `${title}.md`, { type: "text/plain" })} className={canApply ? dc.secondary : dc.primary} />
+          <SaveToDrive make={async () => new File([shown], `${title}.md`, { type: "text/plain" })} className={canApply ? card.soft : card.primary} />
         </>
       }
     >

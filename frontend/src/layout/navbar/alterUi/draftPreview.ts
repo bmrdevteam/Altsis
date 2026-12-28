@@ -3,6 +3,7 @@ import { fieldTypeLabel } from "pages/boards/altBoard/formFieldLabel";
 import { normalizeApprovalValue } from "utils/approvalLine";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import { formatPeopleDraft, isPeopleDraft } from "utils/formResponsePeople";
+import { answerPlainText } from "./answerExport";
 import { TAlterSearchDraftResult } from "./types";
 
 const UUID_RE =
@@ -181,4 +182,36 @@ export const formatDraftFieldText = (
     if (names) return names;
   }
   return stringifyDraftValue(value);
+};
+
+/** 마크다운 파일 내려받기. 파일 이름의 금지 문자는 뺀다. */
+export const downloadMarkdown = (filename: string, text: string) => {
+  const safe = (filename || i18n.t("alter:draft.resultFile")).replace(/[\\/:*?"<>|]+/g, " ").trim() || i18n.t("alter:draft.resultFile");
+  const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = safe.endsWith(".md") ? safe : `${safe}.md`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+/** 화면에 그리지 않은 본문(PDF용)에서 줄을 살려 글을 뽑는다. innerText는 숨긴 요소에서 줄을 잃는다. */
+const BLOCK_TAG = /^(P|DIV|H[1-6]|LI|TR|PRE|BLOCKQUOTE|UL|OL|TABLE|SECTION)$/;
+export const blockText = (node: Node): string => {
+  if (node.nodeType === 3) return node.textContent || "";
+  if (!(node instanceof HTMLElement) || node.getAttribute("aria-hidden") === "true") return "";
+  if (node.tagName === "BR") return "\n";
+  const inner = Array.from(node.childNodes).map(blockText).join(node.tagName === "TR" ? "\t" : "");
+  return BLOCK_TAG.test(node.tagName) ? `\n${inner}\n` : inner;
+};
+
+/** 초안 글에서 읽을 글만 뽑는다(HTML 태그와 마크다운 기호를 걷는다). 결과 카드의 두 줄 미리보기와 줄 복사에 쓴다. */
+export const plainDraftText = (text: string) => {
+  const source = String(text || "");
+  if (!looksLikeDocumentHtml(source)) return answerPlainText(source);
+  const doc = new DOMParser().parseFromString(source, "text/html");
+  return blockText(doc.body).replace(/\n{2,}/g, "\n").trim();
 };

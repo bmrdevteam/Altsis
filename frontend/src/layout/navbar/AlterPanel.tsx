@@ -28,23 +28,25 @@ import {
 import { failedTurnConversationId } from "./alterUi/failedTurn";
 import {
   confirmationCardState, closeReplaced,
-  confirmationDetails,
-  confirmationIsDanger,
-  confirmationStallMs, confirmationBusyLine, confirmationWaitTries,
+  confirmationStallMs, confirmationWaitTries,
   saveUnconfirmed,
 } from "./alterUi/confirmationCard";
-import { confirmSummary, runButtonName } from "./alterUi/confirmLabels";
-import ConfirmationDetails from "./alterUi/ConfirmationDetails";
-import ClosedCardSummary from "./alterUi/ClosedCardSummary";
+import { confirmSummary } from "./alterUi/confirmLabels";
+import AlterStrip, { SkillStarters } from "./alterUi/AlterStrip";
+import AnswerMessage from "./alterUi/AnswerMessage";
+import { skillLook } from "./alterUi/cardTone";
+import ConfirmCard from "./alterUi/ConfirmCard";
+import OwnMessage from "./alterUi/OwnMessage";
+import { ToneEnd, toneClass } from "./alterUi/ToneCard";
+import tone from "./alterUi/ToneCard.module.scss";
+import WorkingCard from "./alterUi/WorkingCard";
 import OriginalText, { WithOriginal } from "./alterUi/OriginalText";
-import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
 import { screenLabel } from "./alterUi/screenLabel";
 import { notice, noticeBubble, noticeScreen, resultOriginal, shownContent, shownConversationTitle, type TLocalNotice } from "./alterUi/localNotice";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
-import ModeChip from "./alterUi/ModeChip";
 import { AI_TASK_NAME, planGoName, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
@@ -55,7 +57,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askAnswerShown, askCardOf, askedBefore, listPreviewShown, withoutAskHistory } from "./alterUi/askCard";
+import { askAnswerShown, askCardOf, askedBefore, listPreviewShown, withoutAskHistory, withoutAskQuestion } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -124,7 +126,7 @@ import {
   chatUiStyle,
 } from "./chatUi";
 import {
-  AlterAssistantBody, ALTER_COMPOSE_CHANNEL,
+  ALTER_COMPOSE_CHANNEL,
   EVAL_DRAFT_DEFAULT_BATCH,
   EVAL_DRAFT_MAX,
   SkillDraftResult,
@@ -140,8 +142,6 @@ import {
   isSyllabusDraft,
   prepKindFromSkill,
   SKILL_TONE_KEY,
-  alterModeLabel,
-  alterModeTitle,
   askingSkill,
   resolveSendSkill,
   reviewsDocument,
@@ -162,7 +162,6 @@ import {
   canStartPrep,
   composerAction, followUpSkill,
   resolveServerSetup,
-  setupCardIntro,
   startBlockReason,
   alterStarState,
   ALTER_STAR_ANSWER_MS,
@@ -3053,6 +3052,25 @@ const AlterPanel = ({ onClose }: Props) => {
     return parts?.text ? <WithOriginal parts={parts} openWhole /> : "";
   };
 
+  /** 답에 딸린 그림. 예전 기록은 첨부로 저장돼 있다. */
+  const answerImages = (msg: ChatMessage) =>
+    msg.images?.length
+      ? msg.images.filter((image) => image?.url)
+      : (msg.attachments || []).flatMap((item) => (item.kind === "image" && item.previewUrl ? [{ url: item.previewUrl, alt: item.name }] : []));
+
+  /** 「다시」는 마지막 답이 그냥 글일 때만: 카드가 있는 답은 카드에서 고치고, 파일을 붙인 말은 파일까지 다시 보내지 못한다. */
+  const canAskAgain = (msg: ChatMessage, at: number) =>
+    !isWorking &&
+    at === messages.length - 1 &&
+    !msg.draft && !msg.review && !msg.confirmation && !msg.ask && !msg.aiTask && !msg.failure && !msg.notice && !msg.scheduleProposal &&
+    messages[at - 1]?.role === "user" && !messages[at - 1].attachments?.length && !!messages[at - 1].content;
+
+  /** 「고치기」: 보낸 말을 입력란에 다시 넣는다. 쓰던 글이 있으면 그 아래에 붙인다. */
+  const editAgain = (text: string) => {
+    setDraft((typed) => (typed.trim() ? `${typed.trimEnd()}\n${text}` : text));
+    setComposerFocusNonce((n) => n + 1);
+  };
+
   const requestBefore = (msgId: string) => {
     const index = messages.findIndex((m) => m.id === msgId);
     for (let i = index - 1; i >= 0; i -= 1) {
@@ -3638,22 +3656,13 @@ const AlterPanel = ({ onClose }: Props) => {
     }
   }, [dataExpand, showDataExpandBadge]);
 
-  const pageDataEmptySubtitle = (() => {
-    if (!pageDataHint) {
-      return i18n.t("alter:panel.emptySubtitle");
-    }
-    const { included, total, isPartial } = pageDataHint;
-    if (isPartial && included < total) {
-      return dataExpand
-        ? i18n.t("alter:data.onlyExpand", { included, total })
-        : showDataExpandBadge
-          ? i18n.t("alter:data.onlyBadge", { included, total })
-          : i18n.t("alter:data.only", { included, total });
-    }
-    if (isPartial) {
-      return i18n.t("alter:data.basedPartial");
-    }
-    return i18n.t(total === 1 ? "alter:data.basedOne" : "alter:data.basedMany", { total });
+  /** 빈 대화에 보일 알림: 화면 자료의 일부만 볼 때만 말한다. */
+  const partialDataNote = (() => {
+    if (!pageDataHint?.isPartial) return undefined;
+    const { included, total } = pageDataHint;
+    if (included >= total) return i18n.t("alter:data.basedPartial");
+    const kind = dataExpand ? "onlyExpand" : showDataExpandBadge ? "onlyBadge" : "only";
+    return i18n.t(`alter:data.${kind}`, { included, total });
   })();
 
   const contextLabel = screenLabel(pageContext, navNameShown || headingName);
@@ -3695,6 +3704,10 @@ const AlterPanel = ({ onClose }: Props) => {
     suggested,
     selected: conversationId ? selectedSkill : undefined,
   });
+  const pageSkills = skillChips.filter((s) => s !== "chat" && s !== "agent");
+  /** 지금 도는 턴이 스킬이면 그 스킬(작업 중 카드를 보인다). 대화면 없다. */
+  const asked = [...messages].reverse().find((m) => m.role === "user")?.skill;
+  const workingSkill = viewWorking && asked && showsPrepDock(asked as TAlterSkillId) ? (asked as TAlterSkillId) : null;
   const skillOnReopen = useOpenSourceSkill({ page: pageContext, selected: selectedSkill, chips: skillChips, select: (skill) => selectSkill(skill, false) });
 
   // 상단 채팅과 같은 세 가지 크기: 팝업, 크게(옆으로 넓게), 전체 화면(상단바 아래 가득).
@@ -3765,8 +3778,6 @@ const AlterPanel = ({ onClose }: Props) => {
             : undefined,
   });
 
-  const modeLabel = alterModeLabel(inPrep);
-  const modeTitle = alterModeTitle(inPrep);
 
   /** 설정 카드 기록용 현재 설정. 학생은 개수만 넣는다(이름·id 없음). */
   const setupSnapshot = (): SetupSnapshot => {
@@ -4498,140 +4509,100 @@ const AlterPanel = ({ onClose }: Props) => {
         {...sizeControls}
         title={shownConversationTitle(conversationTitle)}
         leading={<AlterStarIcon size={16} state={starState} />}
-        subtitle={viewWorking ? i18n.t("alter:panel.working") : undefined}
+        subtitle={viewWorking ? i18n.t("alter:panel.working") : [contextLabel, pageDataHintText].filter(Boolean).join(" · ")}
         onBack={isFullscreen ? undefined : openHistoryList}
+        // 스킬이 일하는 동안의 중단은 작업 중 카드에 있다.
         actions={
-          <>
-            {viewWorking && (
-              <button
-                type="button"
-                className={style.actionBtn}
-                onClick={cancelWorking}
-              >
-                {i18n.t("alter:panel.stop")}
-              </button>
-            )}
-          </>
+          viewWorking && !workingSkill ? (
+            <button type="button" className={style.actionBtn} onClick={cancelWorking}>
+              {i18n.t("alter:panel.stop")}
+            </button>
+          ) : null
         }
         onClose={onClose}
         closeTitle={i18n.t("alter:panel.closeWindow")}
       />
 
-      <div className={style.contextBar}>
-        <span className={style.modeBadge} title={modeTitle}>
-          {modeLabel}
-        </span>
-        <span>
-          {i18n.t("alter:panel.screen", { name: contextLabel })}
-          {currentRegistration?.role
-            ? i18n.t(`alter:panel.role.${currentRegistration.role === "teacher" ? "teacher" : currentRegistration.role === "parent" ? "parent" : "student"}`)
-            : ""}
-          {pageDataHintText ? ` · ${pageDataHintText}` : ""}
-        </span>
+      <AlterStrip
+        modes={skillChips.filter((s) => s === "chat" || s === "agent")}
+        mode={selectedSkill}
+        onMode={(m) => (selectedSkill === m ? undefined : selectSkill(m))}
+        skills={pageSkills}
+        active={pageSkills.find((s) => s === selectedSkill) || null}
+        onPick={selectSkill}
+        custom={customSkills}
+        activeCustom={pickedCustomSkill}
+        onPickCustom={pickCustomSkill}
+        onOpen={() => void refreshCustomSkills()}
+        disabled={isWorking}
+        usage={myUsage}
+      >
         {showDataExpandBadge ? (
-          <button
-            type="button"
-            className={`${style.dataExpandBadge}${
-              dataExpand ? ` ${style.dataExpandBadgeActive}` : ""
-            }`}
-            aria-pressed={dataExpand}
-            title={
-              dataExpand
-                ? i18n.t("alter:data.expandOn")
-                : i18n.t("alter:data.expandOff")
-            }
-            onClick={() => setDataExpand((v) => !v)}
-          >
+          <button type="button" className={`${tone.chip} ${tone.toned} ${toneClass("agent")}`} aria-pressed={dataExpand} title={dataExpand ? i18n.t("alter:data.expandOn") : i18n.t("alter:data.expandOff")} onClick={() => setDataExpand((v) => !v)}>
             {i18n.t("alter:data.expand")}
           </button>
         ) : null}
-      </div>
+        {!aiTaskMode ? null : <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />}
+      </AlterStrip>
 
-      <div className={style.body}>
+      <div className={style.body} data-alter-scroll="">
         {error && <div className={style.error}>{error}</div>}
 
         {messages.length === 0 && !inPrep && (
           <ChatEmptyState
-            icon={
-              <Svg
-                type="send"
-                width="40px"
-                height="40px"
-                style={{ fill: "var(--accent-4, #ccc)" }}
-              />
-            }
+            icon={<AlterStarIcon size={36} state={starState} />}
             title={i18n.t("alter:panel.askTitle")}
-            // Skill 안내는 실제로 고를 Skill 칩이 보일 때만 붙인다(#707: 칩이 없는데 "아래 Skill로"라고 했다).
-            subtitle={`${pageDataEmptySubtitle}${
-              skillChips.some((skill) => unifySkill(skill) !== "agent")
-                ? i18n.t("alter:panel.skillHint")
-                : ""
-            }`}
+            subtitle={partialDataNote}
+            action={<SkillStarters skills={pageSkills} onPick={selectSkill} disabled={isWorking} />}
           />
         )}
-        {messages.map((msg, at) => (
+        {messages.map((msg, at) => {
+          const time = formatBubbleTime(msg.createdAt);
+          if (msg.role === "user") {
+            const said = msg.content ? resumeLabelShown(askAnswerShown(shownContent(msg), messages[at - 1]?.ask)) : "";
+            return (
+              <Fragment key={msg.id}>
+                <OwnMessage text={said} files={msg.attachments?.length ? renderAttachmentBlock(msg.attachments) : null} time={time} onEdit={() => editAgain(said)} />
+                {/* 이 메시지를 보낼 때의 설정은 메시지 바로 아래 한 줄로 남긴다(시안 E1). */}
+                {msg.setup ? <SkillSetupCard readOnly setup={msg.setup} /> : null}
+              </Fragment>
+            );
+          }
+          return (
           <Fragment key={msg.id}>
-          <ChatMessageBubble
-            variant={msg.role === "user" ? "own" : "other"}
-            wide={!!msg.draft || !!msg.review}
-            time={formatBubbleTime(msg.createdAt)}
-            sender={
-              <>
-                {msg.role === "user" ? i18n.t("alter:panel.me") : "Alter"}
-                {msg.skill ? (
-                  <span
-                    className={`${style.skillTag} ${skillToneClass(msg.skill)}`}
-                  >
-                    {msg.customSkill ? i18n.t("alter:panel.mySkillNamed", { name: msg.customSkill.name }) : skillDisplayName(msg.skill)}
-                  </span>
-                ) : null}
-                {msg.schoolContext ? <span className={style.schoolMark} title={i18n.t("alter:panel.schoolContextTitle")}>{i18n.t("alter:panel.schoolContext")}</span> : null}
-              </>
-            }
-          >
-            {msg.role === "user" && msg.attachments?.length
-              ? renderAttachmentBlock(msg.attachments)
-              : null}
-            {msg.role === "assistant" && msg.images?.length
-              ? msg.images
-                  .filter((image) => image?.url)
-                  .map((image) => (
-                    <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || i18n.t("alter:image.generated")} />
-                  ))
-              : null}
-            {msg.role === "assistant" &&
-            !msg.images?.length &&
-            msg.attachments?.some((item) => item.kind === "image" && item.previewUrl)
-              ? msg.attachments
-                  .filter((item) => item.kind === "image" && item.previewUrl)
-                  .map((item) => (
-                    <GeneratedImageCard
-                      key={item.previewUrl}
-                      url={item.previewUrl as string}
-                      alt={item.name || i18n.t("alter:image.generated")}
-                    />
-                  ))
-              : null}
-            {msg.role === "assistant" && msg.thinking?.length ? (
-              <ThinkingLine steps={msg.thinking} views={msg.stepViews} />
-            ) : null}
+            <AnswerMessage
+              content={msg.failure || msg.ask?.plan ? "" : withoutAskQuestion(withoutAskHistory(shownContent(msg)), msg.ask)}
+              time={time}
+              onAgain={canAskAgain(msg, at) ? () => void runSkill((msg.skill || "agent") as TAlterSkillId, requestBefore(msg.id)) : undefined}
+              mark={
+                msg.customSkill || msg.schoolContext ? (
+                  <>
+                    {msg.customSkill ? <span className={style.skillTag}>{i18n.t("alter:panel.mySkillNamed", { name: msg.customSkill.name })}</span> : null}
+                    {msg.schoolContext ? <span className={style.schoolMark} title={i18n.t("alter:panel.schoolContextTitle")}>{i18n.t("alter:panel.schoolContext")}</span> : null}
+                  </>
+                ) : null
+              }
+              before={msg.thinking?.length ? <ThinkingLine steps={msg.thinking} views={msg.stepViews} /> : null}
+              after={!msg.failure && (resultOriginal(msg) || msg.outcome?.state === "unsaved") ? <><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} /></> : null}
+            />
             {msg.failure ? (
-              <div className={style.failureBubble} role="alert">
-                <span>{shownContent(msg)}</span>
-                <button
-                  type="button"
-                  className={style.retryButton}
-                  disabled={isWorking}
-                  onClick={() => retryFailed(msg)}
-                >
-                  {i18n.t("alter:panel.retry")}
-                </button>
+              <div role="alert">
+                <ToneEnd
+                  tone="danger"
+                  icon="close"
+                  text={shownContent(msg)}
+                  action={
+                    <button type="button" className={tone.link} disabled={isWorking} onClick={() => retryFailed(msg)}>
+                      {i18n.t("alter:panel.retry")}
+                    </button>
+                  }
+                />
               </div>
-            ) : msg.content ? (
-              msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.ask?.plan ? "" : withoutAskHistory(shownContent(msg))} actions={!msg.ask?.plan} /><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} button={msg.confirmation ? runButtonName(msg.confirmation) : ""} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
-              ) : <div className={style.msgText}>{resumeLabelShown(askAnswerShown(shownContent(msg), messages[at - 1]?.ask))}</div>
             ) : null}
+            {answerImages(msg).map((image) => (
+              <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || i18n.t("alter:image.generated")} />
+            ))}
+            {msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}
             {draftParts(msg).map((part) => <Fragment key={part.id}>
             <DraftCardActionsContext.Provider value={draftCardFor(part)}>
               <SkillDraftResult
@@ -4643,9 +4614,9 @@ const AlterPanel = ({ onClose }: Props) => {
                 onApply={applyDraft}
               />
             </DraftCardActionsContext.Provider>
-            {msg.role === "assistant" && part.id === msg.id ? <AiTaskReviseButton draft={msg.draft} student={currentRegistration?.role === "student"} onPick={(mode) => { setAiTaskMode(mode); setComposerFocusNonce((n) => n + 1); }} /> : null}
+            {part.id === msg.id ? <AiTaskReviseButton draft={msg.draft} student={currentRegistration?.role === "student"} onPick={(mode) => { setAiTaskMode(mode); setComposerFocusNonce((n) => n + 1); }} /> : null}
             {(() => {
-              const kind = msg.role === "assistant" ? draftDestinationKind(part.draft) : null;
+              const kind = draftDestinationKind(part.draft);
               if (!kind || !part.draft || appliedDraftIds.has(part.id)) return null;
               if (canApplyHere(kind, pageContext)) return null;
               // 시·글처럼 대화에서 읽고 끝나는 결과물에는 "보드로 옮기기"를 붙이지 않는다. 보드에 올리겠다고 할 때만.
@@ -4661,127 +4632,45 @@ const AlterPanel = ({ onClose }: Props) => {
               );
             })()}
             </Fragment>)}
-            {msg.role === "assistant" && msg.ask ? (
+            {msg.ask ? (
               <AskCard
                 card={msg.ask}
-                answered={messages.slice(messages.indexOf(msg) + 1).some((m) => m.role === "user")}
+                answered={messages.slice(at + 1).some((m) => m.role === "user")}
                 disabled={isWorking}
                 onAnswer={(text) => answerAsk(text, msg)} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} onSkill={(id) => { selectSkill(id as TAlterSkillId, false); setPlanText(askedBefore(messages, msg.id)); }} onChangePlace={() => { setDraft(`${askedBefore(messages, msg.id)} (자리: )`); setComposerFocusNonce((n) => n + 1); }} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom), 넘김 카드: 스킬 칩
               />
             ) : null}
-            {msg.role === "assistant" &&
-            msg.confirmation &&
-            confirmationCardState(msg.confirmation) === "pending" ? (
-              // 상자 카드 대신 대화 안의 짧은 줄과 작은 버튼(피클 방식). 답 본문과 같은 문구는 다시 쓰지 않는다.
-              <div className={style.inlineActions}>
-                {confirmationDetails(msg.confirmation).length || msg.confirmation.choice ? (
-                  // 항목 표가 있으면 글 요약 대신 표를 보인다(#706). 겹침 같은 사실은 표 아래 문단에 있다.
-                  <ConfirmationDetails details={confirmationDetails(msg.confirmation)} shownText={msg.content || ""} card={msg.confirmation} />
-                ) : unshownCardSummary(msg) ? (
-                  <div className={style.inlineActionsText}>{unshownCardSummary(msg)}</div>
-                ) : null}
-                {busyConfirmIds.has(msg.confirmation.id) ? (
-                  <div className={style.confirmBusy} role="status" aria-live="polite">
-                    <span className={style.confirmSpinner} aria-hidden />
-                    {confirmationBusyLine(msg.confirmation)}
-                  </div>
-                ) : null}
-                {confirmErrors[msg.confirmation.id] ? (
-                  <div className={style.failureBubble} role="alert">
-                    {confirmErrors[msg.confirmation.id]}<OriginalText text={confirmErrorOriginals.current[msg.confirmation.id]} />
-                  </div>
-                ) : null}
-                <div className={style.inlineButtons}>
-                  <button
-                    type="button"
-                    className={`${style.inlinePrimary} ${confirmationIsDanger(msg.confirmation) ? style.inlinePrimaryDanger : ""}`}
-                    disabled={busyConfirmIds.has(msg.confirmation.id)}
-                    aria-busy={busyConfirmIds.has(msg.confirmation.id)}
-                    onClick={() =>
-                      void answerConfirmation(msg.id, msg.confirmation!, "proceed")
-                    }
-                  >
-                    {busyConfirmIds.has(msg.confirmation.id)
-                      ? i18n.t("alter:card.running")
-                      : runButtonName(msg.confirmation)}
-                  </button>
-                  <button
-                    type="button"
-                    className={style.inlineSecondary}
-                    disabled={busyConfirmIds.has(msg.confirmation.id)}
-                    onClick={() =>
-                      void answerConfirmation(msg.id, msg.confirmation!, "cancel")
-                    }
-                  >
-                    {i18n.t("alter:ui.cancel")}
-                  </button>
-                </div>
-              </div>
+            {msg.confirmation ? (
+              <ConfirmCard
+                card={msg.confirmation}
+                shownText={msg.content || ""}
+                summary={unshownCardSummary(msg)}
+                busy={busyConfirmIds.has(msg.confirmation.id)}
+                error={confirmErrors[msg.confirmation.id]}
+                errorOriginal={confirmErrorOriginals.current[msg.confirmation.id]}
+                disabled={isWorking}
+                seasonId={alterPlace}
+                onProceed={() => void answerConfirmation(msg.id, msg.confirmation!, "proceed")}
+                onCancel={() => void answerConfirmation(msg.id, msg.confirmation!, "cancel")}
+                onUndo={answerAsk}
+                // 초안 카드가 있으면 넣기·버리기는 그 카드 안에서 한다(시안 E). 카드가 없는 확인만 여기서 넣는다.
+                apply={!cardHostsApply(msg) && appliesHere(msg) ? { label: cardApplyLabel(msg), run: () => applyFromCard(msg) } : undefined}
+              />
             ) : null}
-            {msg.role === "assistant" &&
-            msg.confirmation &&
-            confirmationCardState(msg.confirmation) === "apply" &&
-            // 초안 카드가 있으면 넣기·버리기는 카드 안에서 한다(시안 E). 카드가 없는 확인만 이 줄을 쓴다.
-            !cardHostsApply(msg) &&
-            appliesHere(msg) ? (
-              <div className={style.inlineActions}>
-                <div className={style.inlineButtons}>
-                  <button type="button" className={style.inlinePrimary} onClick={() => applyFromCard(msg)}>
-                    {cardApplyLabel(msg)}
-                  </button>
-                  <button
-                    type="button"
-                    className={style.inlineSecondary}
-                    onClick={() =>
-                      void answerConfirmation(msg.id, msg.confirmation!, "cancel")
-                    }
-                  >
-                    {i18n.t("alter:ui.cancel")}
-                  </button>
-                </div>
-              </div>
-            ) : null}
-            {msg.role === "assistant" &&
-            msg.confirmation &&
-            confirmationCardState(msg.confirmation) === "cancelled" ? (
-              // 취소해도 무엇을 취소했는지는 남긴다(#715). 답 본문에 이미 있는 내용이면 다시 쓰지 않는다.
-              <div className={style.inlineNote}>
-                {msg.confirmation.replaced ? i18n.t("alter:card.replaced") : unshownCardSummary(msg) ? i18n.t("alter:card.cancelledUnapplied") : i18n.t("alter:card.cancelled")}
-                <ClosedCardSummary card={msg.confirmation} summary={unshownCardSummary(msg)} />
-              </div>
-            ) : null}
-            {msg.role === "assistant" && msg.confirmation && confirmationCardState(msg.confirmation) === "consumed" ? (
-              <SaveCheckRow card={msg.confirmation} seasonId={alterPlace} disabled={isWorking} onUndo={answerAsk} />
-            ) : null}
-            {msg.role === "assistant" &&
-            msg.confirmation &&
-            confirmationCardState(msg.confirmation) === "expired" ? (
-              <div className={style.inlineNote}>
-                {i18n.t("alter:card.expired")}
-                <ClosedCardSummary card={msg.confirmation} summary={unshownCardSummary(msg)} />
-              </div>
-            ) : null}
-            {msg.role === "assistant" && msg.scheduleProposal ? (
+            {msg.scheduleProposal ? (
               <ScheduleProposalCard proposal={msg.scheduleProposal} saved={msg.scheduleSaved} dismissed={msg.scheduleDismissed} onConfirm={() => void confirmSchedule(msg.id, msg.scheduleProposal!)} onDismiss={() => dismissSchedule(msg.id, msg.scheduleProposal)} />
             ) : null}
-            {msg.role === "assistant" ? (
-              <AlterGuideLinks links={msg.links} />
-            ) : null}
-          </ChatMessageBubble>
-          {/* 이 메시지를 보낼 때의 설정은 메시지 바로 아래 한 줄로 남긴다(시안 E1). */}
-          {msg.role === "user" && msg.setup ? <SkillSetupCard readOnly setup={msg.setup} /> : null}
+            <AlterGuideLinks links={msg.links} />
           </Fragment>
-        ))}
+          );
+        })}
 
-        {inPrep && prepKind && !isWorking && planText !== null && (<>
-          {planText ? <ChatMessageBubble variant="own" sender={i18n.t("alter:panel.me")}>{planText}</ChatMessageBubble> : null}
+        {/* 스킬을 고르면 빈 대화에서는 바로, 대화 중에는 말을 보낸 뒤에 설정 카드가 뜬다. */}
+        {inPrep && prepKind && !isWorking && (planText !== null || messages.length === 0) && (<>
+          {planText ? <OwnMessage text={planText} /> : null}
           <SkillSetupCard
             title={setupCardTitle(prepKind)}
-            intro={setupCardIntro(
-              prepKind,
-              hasPrepResult(prepKind, messages),
-              planGoName()
-            )}
+            look={skillLook(selectedSkill)}
             parts={prepSummaryParts()}
             expanded={!prepCollapsed}
             onToggle={() => setPrepCollapsed((v) => !v)}
@@ -4791,66 +4680,24 @@ const AlterPanel = ({ onClose }: Props) => {
             blockReason={startBlockReason(startGate)}
             onAskInstead={() => selectSkill("chat")}
             onAiTask={prepAiTask ? () => { planAiTask.current = prepAiTask; startSuggested(); planAiTask.current = null; } : undefined}
-            where={[pageContext?.label, pageContext?.openSource?.label].filter(Boolean).join(" · ")} starState={starState}
-            toneClassName={skillToneClass(selectedSkill)}
           >
             {prepDock}
           </SkillSetupCard>
         </>)}
 
-        {viewWorking && steps.length > 0 && (
-          // 사고 과정은 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
-          <ChatMessageBubble variant="other" sender="Alter">
+        {!viewWorking ? null : workingSkill ? (
+          <WorkingCard look={skillLook(workingSkill)} title={setupCardTitle(prepKindFromSkill(true, workingSkill) || "search")} steps={shownSteps(steps)} views={steps} onStop={cancelWorking} />
+        ) : steps.length > 0 ? (
+          // 대화의 사고 과정은 말풍선 속 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
+          <ChatMessageBubble variant="other" metaOutside>
             <ThinkingLine steps={shownSteps(steps)} views={steps} live />
           </ChatMessageBubble>
-        )}
+        ) : null}
         <div ref={endRef} />
       </div>
 
-      <div className={style.skillDock}>
-        <div className={style.skillDockHeader}>
-          <div className={style.skillRow}>
-            <ModeChip modes={skillChips.filter((s) => s === "chat" || s === "agent")} mode={selectedSkill} pressed={selectedSkill === "chat" || selectedSkill === "agent"} label={skillName} chipClass={(m, on) => `${style.skillChip} ${skillToneClass(m)} ${on ? style.active : ""}`} onPick={(m) => (selectedSkill === m ? undefined : selectSkill(m))} disabled={isWorking} />
-            {skillChips.filter((s) => s !== "chat" && s !== "agent").map((skill) => (
-              <button
-                key={skill}
-                type="button"
-                className={`${style.skillChip} ${skillToneClass(skill)} ${
-                  (
-                    showsPrepDock(skill)
-                      ? showPrep && selectedSkill === skill
-                      : selectedSkill === skill && !showPrep
-                  )
-                    ? style.active
-                    : ""
-                }`}
-                onClick={() => selectSkill(skill)}
-                disabled={isWorking}
-                title={skillChipHint(skill)}
-              >
-                {skillName(skill)}
-              </button>
-            ))}
-            {customSkills.length > 0 ? (
-              <select
-                className={style.skillChip}
-                aria-label={i18n.t("alter:panel.mySkill")}
-                value={pickedCustomSkill}
-                disabled={isWorking}
-                onFocus={() => void refreshCustomSkills()}
-                onChange={(e) => pickCustomSkill(e.target.value)}
-              >
-                <option value="">{i18n.t("alter:panel.mySkill")}</option>
-                {customSkills.map((row) => <option key={row._id} value={row._id}>{row.name}</option>)}
-              </select>
-            ) : null}
-            {!aiTaskMode ? null : <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />}
-          </div>
-        </div>
-      </div>
-
       <div className={style.composerWrap}>
-        <AiUsageBar usage={myUsage} />
+        {usageLimitExceeded ? <AiUsageBar usage={myUsage} /> : null}
         {detachedRun ? (
           <div className={style.runElsewhere} role="status">
             <span className={style.runElsewhereText}>

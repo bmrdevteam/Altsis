@@ -12,6 +12,8 @@ export type TAnswerMenuItem = {
   divided?: boolean;
   /** 되돌릴 수 없는 일(버리기)은 붉게 */
   danger?: boolean;
+  /** 휴대폰 시트에서 맨 위의 큰 단추로(복사·선택·다시) */
+  tile?: boolean;
 };
 
 type Props = {
@@ -21,6 +23,8 @@ type Props = {
   onClose: () => void;
   /** 메뉴 맨 위에 보일 이름(예: 초안 제목). 무엇의 메뉴인지 알게 한다. */
   title?: string;
+  /** 휴대폰: 누른 자리 대신 화면 아래에서 올라온다. */
+  sheet?: boolean;
 };
 
 const MARGIN = 8;
@@ -39,7 +43,7 @@ export const placeMenu = (at: { x: number; y: number }, size: { w: number; h: nu
  * 답을 길게 누르거나 '…'를 눌렀을 때 뜨는 메뉴. 뒤는 살짝 어둡게 하고, 밖을 누르거나 Esc로 닫는다.
  * 키보드로 위아래 움직이고, 닫으면 연 자리로 포커스를 돌린다.
  */
-export const AnswerMenu = ({ at, items, onClose, title }: Props) => {
+export const AnswerMenu = ({ at, items, onClose, title, sheet }: Props) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const returnTo = useRef<Element | null>(typeof document !== "undefined" ? document.activeElement : null);
@@ -48,10 +52,10 @@ export const AnswerMenu = ({ at, items, onClose, title }: Props) => {
 
   useLayoutEffect(() => {
     const el = menuRef.current;
-    if (!el) return;
+    if (!el || sheet) return;
     const rect = el.getBoundingClientRect();
     setPos(placeMenu(at, { w: rect.width || 240, h: rect.height || items.length * 48 }, { w: window.innerWidth, h: window.innerHeight }));
-  }, [at, items.length]);
+  }, [at, items.length, sheet]);
 
   useEffect(() => {
     menuRef.current?.querySelector<HTMLButtonElement>("[role='menuitem']")?.focus();
@@ -87,15 +91,16 @@ export const AnswerMenu = ({ at, items, onClose, title }: Props) => {
       <button type="button" className={style.menuBackdrop} aria-label={i18n.t("alter:answer.closeMenu")} tabIndex={-1} onClick={() => settled() && onClose()} />
       <div
         ref={menuRef}
-        className={style.menu}
+        className={sheet ? `${style.menu} ${style.menuSheet}` : style.menu}
         role="menu"
         aria-label={title ? i18n.t("alter:answer.namedMenu", { title }) : i18n.t("alter:answer.menu")}
-        style={pos ? { left: pos.left, top: pos.top } : { left: at.x, top: at.y, visibility: "hidden" }}
+        style={sheet ? undefined : pos ? { left: pos.left, top: pos.top } : { left: at.x, top: at.y, visibility: "hidden" }}
         onKeyDown={onKeyDown}
       >
+        {sheet ? <div className={style.sheetHandle} aria-hidden /> : null}
         {title ? <div className={style.menuTitle}>{title}</div> : null}
         {items.map((item) => (
-          <div key={item.key}>
+          <div key={item.key} className={sheet && item.tile ? style.menuTile : undefined}>
             {item.divided ? <div className={style.menuDivider} role="separator" /> : null}
             <button
               type="button"

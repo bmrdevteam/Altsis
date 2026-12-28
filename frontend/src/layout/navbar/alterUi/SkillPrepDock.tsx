@@ -11,21 +11,15 @@ import {
   PrepKind,
 } from "./draftUi";
 import GuidelinePicker from "./GuidelinePicker";
-import PrepHintRow from "./PrepHintRow";
-import PrepSection from "./PrepSection";
-import PastResponsesRow, { type TPastResponses } from "./PastResponsesRow";
+import PrepChoices, { type TPrepChoice } from "./PrepChoices";
+import PrepSection, { pickedText } from "./PrepSection";
+import PrepStudents, { type TPrepStudent } from "./PrepStudents";
+import { pastResponsesLabel, type TPastResponses } from "./usePastResponses";
 import { TGuidelineItem, TSearchSeasonScope } from "./types";
 import style from "../Alter.module.scss";
 
 export const EVAL_DRAFT_MAX = 30;
 export const EVAL_DRAFT_DEFAULT_BATCH = 8;
-
-type StudentCandidate = {
-  studentId: string;
-  studentName: string;
-  studentGrade: string;
-  caption?: string;
-};
 
 export type SkillPrepDockProps = {
   prepKind: PrepKind;
@@ -50,7 +44,7 @@ export type SkillPrepDockProps = {
   setEvalScope: (v: "empty" | "all") => void;
   evalFillEmptyOnly: boolean;
   setEvalFillEmptyOnly: (v: boolean) => void;
-  evalCandidateStudents: StudentCandidate[];
+  evalCandidateStudents: TPrepStudent[];
   evalSelectedIds: string[];
   toggleStudentId: (id: string) => void;
   selectDefaultStudentBatch: () => void;
@@ -76,7 +70,7 @@ export type SkillPrepDockProps = {
   archiveGuidelineItems: TGuidelineItem[];
   archiveSelectedGuidelineIds: string[];
   setArchiveSelectedGuidelineIds: (next: string[]) => void;
-  archiveCandidateStudents: StudentCandidate[];
+  archiveCandidateStudents: TPrepStudent[];
   archiveSelectedIds: string[];
   toggleArchiveStudentId: (id: string) => void;
   selectDefaultArchiveStudentBatch: () => void;
@@ -143,7 +137,7 @@ export type SkillPrepDockProps = {
   setGradeFillEmptyOnly: (v: boolean) => void;
   gradeScope: "empty" | "all";
   setGradeScope: (v: "empty" | "all") => void;
-  gradeCandidateStudents: StudentCandidate[];
+  gradeCandidateStudents: TPrepStudent[];
   gradeSelectedIds: string[];
   toggleGradeStudentId: (id: string) => void;
   selectDefaultGradeStudentBatch: () => void;
@@ -155,852 +149,297 @@ export type SkillPrepDockProps = {
   setSearchSeasonScope: (v: TSearchSeasonScope) => void;
 };
 
-const RadioList = ({
-  name,
-  options,
-  value,
-  onChange,
-}: {
-  name: string;
-  options: Array<{ id: string; label: string }>;
-  value: string;
-  onChange: (id: string) => void;
-}) => (
-  <div className={style.refList}>
-    {options.map((t) => (
-      <label key={t.id} className={style.refRow}>
-        <input
-          type="radio"
-          name={name}
-          checked={value === t.id}
-          onChange={() => onChange(t.id)}
-        />
-        <span>{t.label}</span>
-      </label>
-    ))}
-  </div>
+type TOption = { id: string; label: string };
+
+/** 하나만 고르는 줄 */
+const OneOf = ({ label, hint, name, options, value, onChange }: { label: string; hint?: string; name: string; options: TOption[]; value: string; onChange: (id: string) => void }) => (
+  <PrepSection label={label} hint={hint} value={options.find((o) => o.id === value)?.label}>
+    <PrepChoices name={name} items={options.map((o) => ({ key: o.id, label: o.label, on: o.id === value, pick: () => onChange(o.id) }))} />
+  </PrepSection>
 );
 
-const StudentPicker = ({
-  candidates,
-  selectedIds,
-  scopeEmpty,
-  emptyText,
-  onToggle,
-  onSelectDefault,
-  onSelectAll,
-  onClear,
-}: {
-  candidates: StudentCandidate[];
+/** 여럿을 고르는 줄. 고를 것이 없으면 그 까닭을 적는다. */
+const ManyOf = ({ label, hint, items, emptyText, required }: { label: string; hint?: string; items: TPrepChoice[]; emptyText: string; required?: boolean }) => (
+  <PrepSection label={label} hint={hint} required={required && items.length > 0} value={pickedText(items.filter((item) => item.on).map((item) => item.short || item.label))}>
+    {items.length ? <PrepChoices items={items} /> : <p className={style.prepText}>{emptyText}</p>}
+  </PrepSection>
+);
+
+/** 범위 줄: 어느 학생까지(하나)와 빈 칸만 채우기(켜고 끔) */
+const ScopeRow = ({ label, hint, name, options, value, onChange, fill }: { label: string; hint?: string; name: string; options: TOption[]; value: string; onChange: (id: string) => void; fill: TPrepChoice }) => (
+  <PrepSection label={label} hint={hint} value={[options.find((o) => o.id === value)?.label, fill.on ? fill.label : ""].filter(Boolean).join(", ")}>
+    <PrepChoices name={name} items={options.map((o) => ({ key: o.id, label: o.label, on: o.id === value, pick: () => onChange(o.id) }))} />
+    <PrepChoices items={[fill]} />
+  </PrepSection>
+);
+
+type StudentsProps = {
+  label: string;
+  hint: string;
+  candidates: TPrepStudent[];
   selectedIds: string[];
-  scopeEmpty: boolean;
-  emptyText?: string;
+  emptyText: string;
   onToggle: (id: string) => void;
   onSelectDefault: () => void;
   onSelectAll: () => void;
   onClear: () => void;
-}) => {
-  if (candidates.length === 0) {
-    return (
-      <p className={style.prepText}>
-        {emptyText ||
-          (scopeEmpty
-            ? i18n.t("alter:prep.noEmptyStudents")
-            : i18n.t("alter:prep.noStudents"))}
-      </p>
-    );
-  }
-  return (
-    <>
-      <div className={style.prepActions}>
-        <button
-          type="button"
-          className={style.prepActionBtn}
-          onClick={onSelectDefault}
-        >
-          {i18n.t("alter:prep.defaultBatch", { n: EVAL_DRAFT_DEFAULT_BATCH })}
-        </button>
-        <button
-          type="button"
-          className={style.prepActionBtn}
-          onClick={onSelectAll}
-        >
-          {candidates.length > EVAL_DRAFT_MAX ? i18n.t("alter:prep.allMax", { max: EVAL_DRAFT_MAX }) : i18n.t("alter:prep.all")}
-        </button>
-        <button type="button" className={style.prepActionBtn} onClick={onClear}>
-          {i18n.t("alter:prep.clear")}
-        </button>
-      </div>
-      <div className={`${style.refList} ${style.refListScroll}`}>
-        {candidates.map((student) => {
-          const checked = selectedIds.includes(student.studentId);
-          const atLimit = !checked && selectedIds.length >= EVAL_DRAFT_MAX;
-          const detail =
-            student.caption !== undefined
-              ? student.caption
-              : student.studentId;
-          return (
-            <label key={student.studentId} className={style.refRow}>
-              <input
-                type="checkbox"
-                checked={checked}
-                disabled={atLimit}
-                onChange={() => onToggle(student.studentId)}
-              />
-              <span>
-                {student.studentGrade ? `${student.studentGrade} · ` : ""}
-                {student.studentName || i18n.t("alter:prep.noName")}
-                {detail ? (
-                  <span className={style.prepMuted}> ({detail})</span>
-                ) : null}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      <p className={style.prepText}>
-        {candidates.length > selectedIds.length
-          ? i18n.t("alter:prep.selectedOf", { n: selectedIds.length, total: candidates.length })
-          : i18n.t("alter:prep.selected", { n: selectedIds.length })}
-      </p>
-    </>
-  );
 };
 
+const StudentsRow = ({ label, hint, ...pick }: StudentsProps) => (
+  <PrepSection label={label} hint={hint} required value={pick.selectedIds.length ? i18n.t(pick.selectedIds.length === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: pick.selectedIds.length }) : ""}>
+    <PrepStudents {...pick} max={EVAL_DRAFT_MAX} defaultBatch={EVAL_DRAFT_DEFAULT_BATCH} />
+  </PrepSection>
+);
+
+/** 스킬마다의 설정 줄. 펼친 설정 카드(SkillSetupCard)의 안쪽이다. */
 const SkillPrepDock = (p: SkillPrepDockProps) => {
   const { prepKind } = p;
-  if (!prepKind) return null;
 
-  if (prepKind === "search") {
-    return (
-      <>
-        <PrepSection
+  /** 지침(또는 학습정보)을 고르는 줄 */
+  const guides = (hint: string, emptyText: string, items: TGuidelineItem[], picked: string[], setPicked: (next: string[]) => void, more: { label?: string; keyPrefix?: string; loadingText?: string } = {}) => (
+    <PrepSection label={more.label || i18n.t("alter:prep.guidelines")} hint={hint} value={pickedText(items.filter((item) => picked.includes(item._id)).map((item) => item.title))}>
+      <GuidelinePicker
+        items={items}
+        selectedIds={picked}
+        expandedId={p.expandedGuidelineId}
+        loading={p.skillSettingsLoading}
+        loadingText={more.loadingText}
+        expandKeyPrefix={more.keyPrefix}
+        emptyText={emptyText}
+        onToggleChecked={(id) => p.toggleLabel(id, picked, setPicked)}
+        onToggleExpanded={(key) => p.setExpandedGuidelineId((cur) => (cur === key ? null : key))}
+      />
+    </PrepSection>
+  );
+  const fieldName = (field: { label: string; type?: string }) => (field.type && field.type !== "input" ? `${field.label} (${field.type})` : field.label);
+  const writeNew = { id: "create", label: i18n.t("alter:prep.writeNew") };
+
+  switch (prepKind) {
+    case "search":
+      return (
+        <OneOf
           label={i18n.t("alter:prep.seasonScope")}
           hint={i18n.t("alter:prep.seasonScopeHint")}
-        >
-          <RadioList
-            name="searchSeasonScope"
-            value={
-              p.searchSeasonScope === "activated" ? "activated" : "current"
-            }
-            onChange={(id) =>
-              p.setSearchSeasonScope(id === "activated" ? "activated" : "current")
-            }
-            options={[
-              { id: "current", label: i18n.t("alter:prep.currentSeason") },
-              { id: "activated", label: i18n.t("alter:prep.activeSeasons") },
-            ]}
-          />
-        </PrepSection>
-        <PrepHintRow text={i18n.t("alter:prep.searchHint")} />
-      </>
-    );
-  }
-
-  if (prepKind === "document") {
-    return (
-      <>
-        <PrepSection label={i18n.t("alter:prep.writeMode")}>
-          <RadioList
-            name="docWriteMode"
-            value={p.docWriteMode}
-            onChange={(id) => p.setDocWriteMode(id as "create" | "refine")}
-            options={[
-              { id: "create", label: i18n.t("alter:prep.writeNew") },
-              { id: "refine", label: i18n.t("alter:prep.refineText") },
-            ]}
-          />
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.docShape")}
-          hint={i18n.t("alter:prep.docShapeHint")}
-        >
-          <RadioList
-            name="docType"
-            value={p.docType}
-            onChange={p.setDocType}
-            options={documentDocTypes()}
-          />
-        </PrepSection> {p.docLook && <LookPrep look={p.docLook} styles={LOOK_IDS} without="none" />}
-        <PrepSection
-          label={i18n.t("alter:prep.guidelines")}
-          hint={i18n.t("alter:prep.docGuideHint")}
-        >
-          <GuidelinePicker
-            items={p.docGuidelineItems}
-            selectedIds={p.docSelectedGuidelineIds}
-            expandedId={p.expandedGuidelineId}
-            loading={p.skillSettingsLoading}
-            emptyText={i18n.t("alter:prep.docGuideEmpty")}
-            onToggleChecked={(id) =>
-              p.toggleLabel(
-                id,
-                p.docSelectedGuidelineIds,
-                p.setDocSelectedGuidelineIds
-              )
-            }
-            onToggleExpanded={(key) =>
-              p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
-            }
-          />
-        </PrepSection>
-        <PrepHintRow text={i18n.t("alter:prep.docNote")} />
-      </>
-    );
-  }
-
-  if (prepKind === "deck") return <DeckPrep deck={p.deck} />;
-  if (prepKind === "sheet") return <SheetPrep sheet={p.sheet} />; if (prepKind === "site") return <LookPrep look={p.siteLook} styles={SITE_STYLES} />;
-
-  if (prepKind === "document-review") {
-    return (
-      <>
-        <PrepSection
-          label={i18n.t("alter:prep.reviewGuidelines")}
-          hint={i18n.t("alter:prep.reviewGuideHint")}
-        >
-          <GuidelinePicker
-            items={p.docReviewGuidelineItems}
-            selectedIds={p.docReviewSelectedGuidelineIds}
-            expandedId={p.expandedGuidelineId}
-            loading={p.skillSettingsLoading}
-            scroll
-            emptyText={i18n.t("alter:prep.reviewGuideEmpty")}
-            onToggleChecked={(id) =>
-              p.toggleLabel(
-                id,
-                p.docReviewSelectedGuidelineIds,
-                p.setDocReviewSelectedGuidelineIds
-              )
-            }
-            onToggleExpanded={(key) =>
-              p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
-            }
-          />
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:guide.learning")}
-          hint={i18n.t("alter:prep.learningHint")}
-        >
-          <GuidelinePicker
-            items={p.docReviewLearningItems}
-            selectedIds={p.docReviewSelectedLearningIds}
-            expandedId={p.expandedGuidelineId}
-            loading={p.skillSettingsLoading}
-            loadingText={i18n.t("alter:prep.learningLoading")}
-            scroll
-            expandKeyPrefix="learning-"
-            emptyText={i18n.t("alter:prep.learningEmpty")}
-            onToggleChecked={(id) =>
-              p.toggleLabel(
-                id,
-                p.docReviewSelectedLearningIds,
-                p.setDocReviewSelectedLearningIds
-              )
-            }
-            onToggleExpanded={(key) =>
-              p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
-            }
-          />
-        </PrepSection>
-        <PrepHintRow text={i18n.t("alter:prep.reviewNote")} />
-      </>
-    );
-  }
-
-  if (prepKind === "form-response") {
-    return (
-      <>
-        <PrepSection
-          label={i18n.t("alter:prep.writeMode")}
-          hint={i18n.t("alter:prep.responseModeHint")}
-        >
-          <RadioList
-            name="formResponseWriteMode"
-            value={p.formResponseWriteMode}
-            onChange={(id) =>
-              p.setFormResponseWriteMode(id as "create" | "refine")
-            }
-            options={[
-              { id: "create", label: i18n.t("alter:prep.writeNew") },
-              {
-                id: "refine",
-                label: i18n.t("alter:prep.fillOrRefine"),
-              },
-            ]}
-          />
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.targets")}
-          hint={i18n.t("alter:prep.responseTargetsHint")}
-        >
-          {p.formResponseWritableFields.length === 0 ? (
-            <p className={style.prepText}>{i18n.t("alter:prep.noResponseFields")}</p>
-          ) : (
-            <div className={style.refList}>
-              {p.formResponseWritableFields.map((f) => (
-                <label key={f.fieldId} className={style.refRow}>
-                  <input
-                    type="checkbox"
-                    checked={
-                      p.formResponseTargetFieldIds.length === 0 ||
-                      p.formResponseTargetFieldIds.includes(f.fieldId)
-                    }
-                    onChange={() => {
-                      const allIds = p.formResponseWritableFields.map(
-                        (x) => x.fieldId
-                      );
-                      const current =
-                        p.formResponseTargetFieldIds.length === 0
-                          ? allIds
-                          : p.formResponseTargetFieldIds;
-                      const next = current.includes(f.fieldId)
-                        ? current.filter((id) => id !== f.fieldId)
-                        : [...current, f.fieldId];
-                      p.setFormResponseTargetFieldIds(
-                        next.length === allIds.length ? [] : next
-                      );
-                    }}
-                  />
-                  <span>
-                    {f.label || f.fieldId}
-                    <span className={style.prepMuted}> · {f.type}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          )}
-        </PrepSection>
-        <PrepSection label={i18n.t("alter:prep.applyMode")}>
-          <div className={style.refList}>
-            <label className={style.refRow}>
-              <input
-                type="checkbox"
-                checked={p.formResponseFillEmptyOnly}
-                onChange={(e) => p.setFormResponseFillEmptyOnly(e.target.checked)}
-              />
-              <span>{i18n.t("alter:prep.emptyOnly")}</span>
-            </label>
-            <PastResponsesRow past={p.pastResponses} />
-          </div>
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.guidelines")}
-          hint={i18n.t("alter:prep.responseGuideHint")}
-        >
-          <GuidelinePicker
-            items={p.formResponseGuidelineItems}
-            selectedIds={p.formResponseSelectedGuidelineIds}
-            expandedId={p.expandedGuidelineId}
-            loading={p.skillSettingsLoading}
-            emptyText={i18n.t("alter:prep.responseGuideEmpty")}
-            onToggleChecked={(id) => p.toggleLabel(id, p.formResponseSelectedGuidelineIds, p.setFormResponseSelectedGuidelineIds)}
-            onToggleExpanded={(key) =>
-              p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
-            }
-          />
-        </PrepSection>
-        <PrepHintRow text={i18n.t("alter:prep.responseNote")} />
-      </>
-    );
-  }
-
-  if (prepKind === "activity") {
-    return (
-      <>
-        <PrepSection label={i18n.t("alter:prep.writeMode")}>
-          <RadioList
-            name="activityWriteMode"
-            value={p.activityWriteMode}
-            onChange={(id) =>
-              p.setActivityWriteMode(id as "create" | "refine")
-            }
-            options={[
-              { id: "create", label: i18n.t("alter:prep.writeNew") },
-              { id: "refine", label: i18n.t("alter:prep.refineForm") },
-            ]}
-          />
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.activityShape")}
-          hint={i18n.t("alter:prep.activityShapeHint")}
-        >
-          <RadioList
-            name="activityFormType"
-            value={p.activityFormType}
-            onChange={p.setActivityFormType}
-            options={activityFormTypes()}
-          />
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.guidelines")}
-          hint={i18n.t("alter:prep.activityGuideHint")}
-        >
-          <GuidelinePicker
-            items={p.activityGuidelineItems}
-            selectedIds={p.activitySelectedGuidelineIds}
-            expandedId={p.expandedGuidelineId}
-            loading={p.skillSettingsLoading}
-            emptyText={i18n.t("alter:prep.activityGuideEmpty")}
-            onToggleChecked={(id) =>
-              p.toggleLabel(
-                id,
-                p.activitySelectedGuidelineIds,
-                p.setActivitySelectedGuidelineIds
-              )
-            }
-            onToggleExpanded={(key) =>
-              p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
-            }
-          />
-        </PrepSection>
-        <PrepHintRow text={i18n.t("alter:prep.activityNote")} />
-      </>
-    );
-  }
-
-  if (prepKind === "form") {
-    const canApply = !!p.pageContext?.applyFormDraft;
-    return (
-      <>
-        <PrepSection label={i18n.t("alter:prep.writeMode")}>
-          <RadioList
-            name="formWriteMode"
-            value={p.formWriteMode}
-            onChange={(id) => p.setFormWriteMode(id as "create" | "refine")}
-            options={[
-              { id: "create", label: i18n.t("alter:prep.writeNew") },
-              { id: "refine", label: i18n.t("alter:prep.partOnly") },
-            ]}
-          />
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.formType")}
-          hint={i18n.t("alter:prep.formTypeHint")}
-        >
-          <p className={style.prepText}>{p.formTypeLabel || i18n.t("alter:aiTask.kind.form")}</p>
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.guidelines")}
-          hint={i18n.t("alter:prep.formGuideHint")}
-        >
-          <GuidelinePicker
-            items={p.formGuidelineItems}
-            selectedIds={p.formSelectedGuidelineIds}
-            expandedId={p.expandedGuidelineId}
-            loading={p.skillSettingsLoading}
-            emptyText={i18n.t("alter:prep.formGuideEmpty")}
-            onToggleChecked={(id) =>
-              p.toggleLabel(
-                id,
-                p.formSelectedGuidelineIds,
-                p.setFormSelectedGuidelineIds
-              )
-            }
-            onToggleExpanded={(key) =>
-              p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
-            }
-          />
-        </PrepSection>
-        <PrepHintRow
-          text={
-            canApply
-              ? i18n.t("alter:prep.formNoteEditor")
-              : i18n.t("alter:prep.formNoteNew")
-          }
+          name="searchSeasonScope"
+          value={p.searchSeasonScope === "activated" ? "activated" : "current"}
+          onChange={(id) => p.setSearchSeasonScope(id === "activated" ? "activated" : "current")}
+          options={[
+            { id: "current", label: i18n.t("alter:prep.currentSeason") },
+            { id: "activated", label: i18n.t("alter:prep.activeSeasons") },
+          ]}
         />
-      </>
-    );
-  }
+      );
 
-  if (prepKind === "assessment-grade") {
-    return (
-      <>
-        <PrepSection
-          label={i18n.t("alter:prep.scope")}
-          hint={i18n.t("alter:prep.gradeScopeHint")}
-        >
-          <div className={style.refList}>
-            <label className={style.refRow}>
-              <input
-                type="radio"
-                name="gradeScope"
-                checked={p.gradeScope === "empty"}
-                onChange={() => p.setGradeScope("empty")}
-              />
-              <span>{i18n.t("alter:prep.ungradedOnly")}</span>
-            </label>
-            <label className={style.refRow}>
-              <input
-                type="radio"
-                name="gradeScope"
-                checked={p.gradeScope === "all"}
-                onChange={() => p.setGradeScope("all")}
-              />
-              <span>{i18n.t("alter:prep.allResponses")}</span>
-            </label>
-            <label className={style.refRow}>
-              <input
-                type="checkbox"
-                checked={p.gradeFillEmptyOnly}
-                onChange={(e) => p.setGradeFillEmptyOnly(e.target.checked)}
-              />
-              <span>{i18n.t("alter:prep.keepGraded")}</span>
-            </label>
-          </div>
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.gradeTargets")}
-          hint={i18n.t("alter:prep.maxStudentsSplit", { max: EVAL_DRAFT_MAX })}
-        >
-          <StudentPicker
+    case "document":
+      return (
+        <>
+          <OneOf label={i18n.t("alter:prep.writeMode")} hint={i18n.t("alter:prep.docNote")} name="docWriteMode" value={p.docWriteMode} onChange={(id) => p.setDocWriteMode(id as "create" | "refine")} options={[writeNew, { id: "refine", label: i18n.t("alter:prep.refineText") }]} />
+          <OneOf label={i18n.t("alter:prep.docShape")} hint={i18n.t("alter:prep.docShapeHint")} name="docType" value={p.docType} onChange={p.setDocType} options={documentDocTypes()} />
+          {p.docLook ? <LookPrep look={p.docLook} styles={LOOK_IDS} without="none" /> : null}
+          {guides(i18n.t("alter:prep.docGuideHint"), i18n.t("alter:prep.docGuideEmpty"), p.docGuidelineItems, p.docSelectedGuidelineIds, p.setDocSelectedGuidelineIds)}
+        </>
+      );
+
+    case "deck":
+      return <DeckPrep deck={p.deck} />;
+    case "sheet":
+      return <SheetPrep sheet={p.sheet} />;
+    case "site":
+      return <LookPrep look={p.siteLook} styles={SITE_STYLES} />;
+
+    case "document-review":
+      return (
+        <>
+          {guides(i18n.t("alter:prep.reviewGuideHint"), i18n.t("alter:prep.reviewGuideEmpty"), p.docReviewGuidelineItems, p.docReviewSelectedGuidelineIds, p.setDocReviewSelectedGuidelineIds, { label: i18n.t("alter:prep.reviewGuidelines") })}
+          {guides(i18n.t("alter:prep.learningHint"), i18n.t("alter:prep.learningEmpty"), p.docReviewLearningItems, p.docReviewSelectedLearningIds, p.setDocReviewSelectedLearningIds, {
+            label: i18n.t("alter:guide.learning"),
+            keyPrefix: "learning-",
+            loadingText: i18n.t("alter:prep.learningLoading"),
+          })}
+        </>
+      );
+
+    case "form-response": {
+      const all = p.formResponseWritableFields.map((field) => field.fieldId);
+      // 빈 목록은 「모두」라는 뜻이다(화면을 연 직후).
+      const chosen = p.formResponseTargetFieldIds.length ? p.formResponseTargetFieldIds : all;
+      const toggle = (id: string) => {
+        const next = chosen.includes(id) ? chosen.filter((one) => one !== id) : [...chosen, id];
+        p.setFormResponseTargetFieldIds(next.length === all.length ? [] : next);
+      };
+      const past = p.pastResponses;
+      const applied: TPrepChoice[] = [
+        { label: i18n.t("alter:prep.emptyOnly"), on: p.formResponseFillEmptyOnly, pick: () => p.setFormResponseFillEmptyOnly(!p.formResponseFillEmptyOnly) },
+        ...(past && past.count > 0 ? [{ key: "past", label: pastResponsesLabel(past.count), on: past.use, pick: () => past.setUse(!past.use) }] : []),
+      ];
+      return (
+        <>
+          <OneOf label={i18n.t("alter:prep.writeMode")} hint={i18n.t("alter:prep.responseModeHint")} name="formResponseWriteMode" value={p.formResponseWriteMode} onChange={(id) => p.setFormResponseWriteMode(id as "create" | "refine")} options={[writeNew, { id: "refine", label: i18n.t("alter:prep.fillOrRefine") }]} />
+          <ManyOf
+            label={i18n.t("alter:prep.targets")}
+            hint={i18n.t("alter:prep.responseTargetsHint")}
+            emptyText={i18n.t("alter:prep.noResponseFields")}
+            items={p.formResponseWritableFields.map((field) => ({ key: field.fieldId, label: field.label || field.fieldId, on: chosen.includes(field.fieldId), pick: () => toggle(field.fieldId) }))}
+          />
+          <ManyOf label={i18n.t("alter:prep.applyMode")} items={applied} emptyText="" />
+          {guides(i18n.t("alter:prep.responseGuideHint"), i18n.t("alter:prep.responseGuideEmpty"), p.formResponseGuidelineItems, p.formResponseSelectedGuidelineIds, p.setFormResponseSelectedGuidelineIds)}
+        </>
+      );
+    }
+
+    case "activity":
+      return (
+        <>
+          <OneOf label={i18n.t("alter:prep.writeMode")} hint={i18n.t("alter:prep.activityNote")} name="activityWriteMode" value={p.activityWriteMode} onChange={(id) => p.setActivityWriteMode(id as "create" | "refine")} options={[writeNew, { id: "refine", label: i18n.t("alter:prep.refineForm") }]} />
+          <OneOf label={i18n.t("alter:prep.activityShape")} hint={i18n.t("alter:prep.activityShapeHint")} name="activityFormType" value={p.activityFormType} onChange={p.setActivityFormType} options={activityFormTypes()} />
+          {guides(i18n.t("alter:prep.activityGuideHint"), i18n.t("alter:prep.activityGuideEmpty"), p.activityGuidelineItems, p.activitySelectedGuidelineIds, p.setActivitySelectedGuidelineIds)}
+        </>
+      );
+
+    case "form":
+      return (
+        <>
+          <OneOf label={i18n.t("alter:prep.writeMode")} hint={i18n.t(p.pageContext?.applyFormDraft ? "alter:prep.formNoteEditor" : "alter:prep.formNoteNew")} name="formWriteMode" value={p.formWriteMode} onChange={(id) => p.setFormWriteMode(id as "create" | "refine")} options={[writeNew, { id: "refine", label: i18n.t("alter:prep.partOnly") }]} />
+          <PrepSection label={i18n.t("alter:prep.formType")} hint={i18n.t("alter:prep.formTypeHint")} value={p.formTypeLabel || i18n.t("alter:aiTask.kind.form")}>
+            {null}
+          </PrepSection>
+          {guides(i18n.t("alter:prep.formGuideHint"), i18n.t("alter:prep.formGuideEmpty"), p.formGuidelineItems, p.formSelectedGuidelineIds, p.setFormSelectedGuidelineIds)}
+        </>
+      );
+
+    case "assessment-grade":
+      return (
+        <>
+          <ScopeRow
+            label={i18n.t("alter:prep.scope")}
+            hint={i18n.t("alter:prep.gradeScopeHint")}
+            name="gradeScope"
+            value={p.gradeScope}
+            onChange={(id) => p.setGradeScope(id as "empty" | "all")}
+            options={[
+              { id: "empty", label: i18n.t("alter:prep.ungradedOnly") },
+              { id: "all", label: i18n.t("alter:prep.allResponses") },
+            ]}
+            fill={{ label: i18n.t("alter:prep.keepGraded"), on: p.gradeFillEmptyOnly, pick: () => p.setGradeFillEmptyOnly(!p.gradeFillEmptyOnly) }}
+          />
+          <StudentsRow
+            label={i18n.t("alter:prep.gradeTargets")}
+            hint={i18n.t("alter:prep.maxStudentsSplit", { max: EVAL_DRAFT_MAX })}
             candidates={p.gradeCandidateStudents}
             selectedIds={p.gradeSelectedIds}
-            scopeEmpty={p.gradeScope === "empty"}
-            emptyText={
-              p.gradeScope === "empty"
-                ? i18n.t("alter:prep.noUngraded")
-                : i18n.t("alter:prep.noResponses")
-            }
+            emptyText={i18n.t(p.gradeScope === "empty" ? "alter:prep.noUngraded" : "alter:prep.noResponses")}
             onToggle={p.toggleGradeStudentId}
             onSelectDefault={p.selectDefaultGradeStudentBatch}
             onSelectAll={p.selectAllGradeCandidateStudents}
             onClear={p.clearGradeStudents}
           />
-        </PrepSection>
-        <PrepHintRow text={i18n.t("alter:prep.gradeNote")} />
-      </>
-    );
-  }
+        </>
+      );
 
-  if (prepKind === "syllabus") {
-    return (
-      <>
-        <PrepSection
-          label={i18n.t("alter:prep.guidelines")}
-          hint={i18n.t("alter:prep.syllabusGuideHint")}
-        >
-          <GuidelinePicker
-            items={p.syllabusGuidelineItems}
-            selectedIds={p.syllabusSelectedGuidelineIds}
-            expandedId={p.expandedGuidelineId}
-            loading={p.skillSettingsLoading}
-            scroll
-            emptyText={i18n.t("alter:prep.syllabusGuideEmpty")}
-            onToggleChecked={(id) =>
-              p.toggleLabel(
-                id,
-                p.syllabusSelectedGuidelineIds,
-                p.setSyllabusSelectedGuidelineIds
-              )
-            }
-            onToggleExpanded={(key) =>
-              p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
-            }
+    case "syllabus":
+      return guides(i18n.t("alter:prep.syllabusGuideHint"), i18n.t("alter:prep.syllabusGuideEmpty"), p.syllabusGuidelineItems, p.syllabusSelectedGuidelineIds, p.setSyllabusSelectedGuidelineIds);
+
+    case "evaluation":
+      return (
+        <>
+          <ManyOf
+            label={i18n.t("alter:prep.targets")}
+            required
+            emptyText={i18n.t("alter:prep.noEvalItems")}
+            items={p.teacherEditableFields.map((field) => ({ key: field.label, label: fieldName(field), on: p.evalTargetLabels.includes(field.label), pick: () => p.toggleLabel(field.label, p.evalTargetLabels, p.setEvalTargetLabels) }))}
           />
-        </PrepSection>
-        <PrepHintRow text={i18n.t("alter:prep.syllabusNote")} />
-      </>
-    );
-  }
-
-  if (prepKind === "evaluation") {
-    return (
-      <>
-        <PrepSection label={i18n.t("alter:prep.targets")}>
-          {p.teacherEditableFields.length === 0 ? (
-            <p className={style.prepText}>
-              {i18n.t("alter:prep.noEvalItems")}
-            </p>
-          ) : (
-            <div className={style.refList}>
-              {p.teacherEditableFields.map((field) => (
-                <label key={field.label} className={style.refRow}>
-                  <input
-                    type="checkbox"
-                    checked={p.evalTargetLabels.includes(field.label)}
-                    onChange={() =>
-                      p.toggleLabel(
-                        field.label,
-                        p.evalTargetLabels,
-                        p.setEvalTargetLabels
-                      )
-                    }
-                  />
-                  <span>
-                    {field.label}
-                    {field.type !== "input" ? ` (${field.type})` : ""}
-                  </span>
-                </label>
-              ))}
-            </div>
-          )}
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.references")}
-          hint={i18n.t("alter:prep.evalRefHint")}
-        >
-          {p.allEvalLabels.length === 0 ? (
-            <p className={style.prepText}>{i18n.t("alter:prep.noReferences")}</p>
-          ) : (
-            <div className={style.refList}>
-              {p.allEvalLabels.map((label) => {
-                const isTarget = p.evalTargetLabels.includes(label);
-                return (
-                  <label key={label} className={style.refRow}>
-                    <input
-                      type="checkbox"
-                      checked={p.evalContextLabels.includes(label)}
-                      onChange={() =>
-                        p.toggleLabel(
-                          label,
-                          p.evalContextLabels,
-                          p.setEvalContextLabels
-                        )
-                      }
-                    />
-                    <span>
-                      {label}
-                      {isTarget ? i18n.t("alter:prep.targetExisting") : ""}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          )}
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.scope")}
-          hint={
-            !p.evalFillEmptyOnly
-              ? i18n.t("alter:prep.evalScopeHint")
-              : undefined
-          }
-        >
-          <div className={style.refList}>
-            <label className={style.refRow}>
-              <input
-                type="radio"
-                name="evalScope"
-                checked={p.evalScope === "empty"}
-                onChange={() => p.setEvalScope("empty")}
-              />
-              <span>{i18n.t("alter:prep.emptyRowsOnly")}</span>
-            </label>
-            <label className={style.refRow}>
-              <input
-                type="radio"
-                name="evalScope"
-                checked={p.evalScope === "all"}
-                onChange={() => p.setEvalScope("all")}
-              />
-              <span>{i18n.t("alter:prep.allStudents")}</span>
-            </label>
-            <label className={style.refRow}>
-              <input
-                type="checkbox"
-                checked={p.evalFillEmptyOnly}
-                onChange={(e) => p.setEvalFillEmptyOnly(e.target.checked)}
-              />
-              <span>{i18n.t("alter:prep.emptyOnly")}</span>
-            </label>
-          </div>
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.pickStudents")}
-          hint={i18n.t("alter:prep.maxStudentsSplit", { max: EVAL_DRAFT_MAX })}
-        >
-          <StudentPicker
+          <StudentsRow
+            label={i18n.t("alter:prep.pickStudents")}
+            hint={i18n.t("alter:prep.maxStudentsSplit", { max: EVAL_DRAFT_MAX })}
             candidates={p.evalCandidateStudents}
             selectedIds={p.evalSelectedIds}
-            scopeEmpty={p.evalScope === "empty"}
+            emptyText={i18n.t(p.evalScope === "empty" ? "alter:prep.noEmptyStudents" : "alter:prep.noStudents")}
             onToggle={p.toggleStudentId}
             onSelectDefault={p.selectDefaultStudentBatch}
             onSelectAll={p.selectAllCandidateStudents}
             onClear={p.clearEvalStudents}
           />
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.guidelines")}
-          hint={i18n.t("alter:prep.evalGuideHint")}
-        >
-          <GuidelinePicker
-            items={p.evalGuidelineItems}
-            selectedIds={p.evalSelectedGuidelineIds}
-            expandedId={p.expandedGuidelineId}
-            loading={p.skillSettingsLoading}
-            emptyText={i18n.t("alter:prep.evalGuideEmpty")}
-            onToggleChecked={(id) =>
-              p.toggleLabel(
-                id,
-                p.evalSelectedGuidelineIds,
-                p.setEvalSelectedGuidelineIds
-              )
-            }
-            onToggleExpanded={(key) =>
-              p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
-            }
+          <ManyOf
+            label={i18n.t("alter:prep.references")}
+            hint={i18n.t("alter:prep.evalRefHint")}
+            emptyText={i18n.t("alter:prep.noReferences")}
+            items={p.allEvalLabels.map((label) => ({ key: label, short: label, label: p.evalTargetLabels.includes(label) ? `${label}${i18n.t("alter:prep.targetExisting")}` : label, on: p.evalContextLabels.includes(label), pick: () => p.toggleLabel(label, p.evalContextLabels, p.setEvalContextLabels) }))}
           />
-        </PrepSection>
-        <PrepHintRow text={i18n.t("alter:prep.evalNote")} />
-      </>
-    );
-  }
-
-  if (prepKind === "archive") {
-    return (
-      <>
-        <PrepSection label={i18n.t("alter:prep.writeMode")}>
-          <RadioList
-            name="archiveWriteMode"
-            value={p.archiveWriteMode}
-            onChange={(id) =>
-              p.setArchiveWriteMode(id as "perStudent" | "sameText")
-            }
+          <ScopeRow
+            label={i18n.t("alter:prep.scope")}
+            hint={i18n.t(p.evalFillEmptyOnly ? "alter:prep.evalNote" : "alter:prep.evalScopeHint")}
+            name="evalScope"
+            value={p.evalScope}
+            onChange={(id) => p.setEvalScope(id as "empty" | "all")}
             options={[
-              { id: "perStudent", label: i18n.t("alter:prep.perStudent") },
-              { id: "sameText", label: i18n.t("alter:prep.sameText") },
+              { id: "empty", label: i18n.t("alter:prep.emptyRowsOnly") },
+              { id: "all", label: i18n.t("alter:prep.allStudents") },
             ]}
+            fill={{ label: i18n.t("alter:prep.emptyOnly"), on: p.evalFillEmptyOnly, pick: () => p.setEvalFillEmptyOnly(!p.evalFillEmptyOnly) }}
           />
-        </PrepSection>
-        <PrepSection label={i18n.t("alter:prep.targets")}>
-          {p.archiveInputFields.length === 0 ? (
-            <p className={style.prepText}>
-              {i18n.t("alter:prep.noTextItems")}
-            </p>
-          ) : (
-            <div className={style.refList}>
-              {p.archiveInputFields.map((field) => (
-                <label key={field.label} className={style.refRow}>
-                  <input
-                    type="checkbox"
-                    checked={p.archiveTargetLabels.includes(field.label)}
-                    onChange={() =>
-                      p.toggleLabel(
-                        field.label,
-                        p.archiveTargetLabels,
-                        p.setArchiveTargetLabels
-                      )
-                    }
-                  />
-                  <span>{field.label}</span>
-                </label>
-              ))}
-            </div>
-          )}
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.references")}
-          hint={i18n.t("alter:prep.archiveRefHint")}
-        >
-          {p.archiveReferenceFields.length === 0 ? (
-            <p className={style.prepText}>{i18n.t("alter:prep.noReferences")}</p>
-          ) : (
-            <div className={style.refList}>
-              {p.archiveReferenceFields.map((field) => {
-                const isTarget = p.archiveTargetLabels.includes(field.label);
-                return (
-                  <label key={field.label} className={style.refRow}>
-                    <input
-                      type="checkbox"
-                      checked={p.archiveContextLabels.includes(field.label)}
-                      onChange={() =>
-                        p.toggleLabel(
-                          field.label,
-                          p.archiveContextLabels,
-                          p.setArchiveContextLabels
-                        )
-                      }
-                    />
-                    <span>
-                      {field.label}
-                      {field.type !== "input" ? ` (${field.type})` : ""}
-                      {isTarget ? i18n.t("alter:prep.targetExisting") : ""}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          )}
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.guidelines")}
-          hint={i18n.t("alter:prep.archiveGuideHint")}
-        >
-          <GuidelinePicker
-            items={p.archiveGuidelineItems}
-            selectedIds={p.archiveSelectedGuidelineIds}
-            expandedId={p.expandedGuidelineId}
-            loading={p.skillSettingsLoading}
-            emptyText={i18n.t("alter:prep.archiveGuideEmpty")}
-            onToggleChecked={(id) =>
-              p.toggleLabel(
-                id,
-                p.archiveSelectedGuidelineIds,
-                p.setArchiveSelectedGuidelineIds
-              )
-            }
-            onToggleExpanded={(key) =>
-              p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
-            }
+          {guides(i18n.t("alter:prep.evalGuideHint"), i18n.t("alter:prep.evalGuideEmpty"), p.evalGuidelineItems, p.evalSelectedGuidelineIds, p.setEvalSelectedGuidelineIds)}
+        </>
+      );
+
+    case "archive":
+      return (
+        <>
+          <ManyOf
+            label={i18n.t("alter:prep.targets")}
+            required
+            emptyText={i18n.t("alter:prep.noTextItems")}
+            items={p.archiveInputFields.map(({ label }) => ({ label, on: p.archiveTargetLabels.includes(label), pick: () => p.toggleLabel(label, p.archiveTargetLabels, p.setArchiveTargetLabels) }))}
           />
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.scope")}
-          hint={i18n.t("alter:prep.archiveScopeHint")}
-        >
-          <div className={style.refList}>
-            <label className={style.refRow}>
-              <input
-                type="radio"
-                name="archiveScope"
-                checked={p.archiveScope === "empty"}
-                onChange={() => {
-                  p.setArchiveScope("empty");
-                  p.setArchiveFillEmptyOnly(true);
-                }}
-              />
-              <span>{i18n.t("alter:prep.emptyStudentsOnly")}</span>
-            </label>
-            <label className={style.refRow}>
-              <input
-                type="radio"
-                name="archiveScope"
-                checked={p.archiveScope === "all"}
-                onChange={() => p.setArchiveScope("all")}
-              />
-              <span>{i18n.t("alter:prep.allStudents")}</span>
-            </label>
-            <label className={style.refRow}>
-              <input
-                type="checkbox"
-                checked={p.archiveFillEmptyOnly}
-                onChange={(e) => p.setArchiveFillEmptyOnly(e.target.checked)}
-              />
-              <span>{i18n.t("alter:prep.emptyOnly")}</span>
-            </label>
-          </div>
-        </PrepSection>
-        <PrepSection
-          label={i18n.t("alter:prep.pickStudents")}
-          hint={i18n.t("alter:prep.maxStudents", { max: EVAL_DRAFT_MAX })}
-        >
-          <StudentPicker
+          <StudentsRow
+            label={i18n.t("alter:prep.pickStudents")}
+            hint={i18n.t("alter:prep.maxStudents", { max: EVAL_DRAFT_MAX })}
             candidates={p.archiveCandidateStudents}
             selectedIds={p.archiveSelectedIds}
-            scopeEmpty={p.archiveScope === "empty"}
+            emptyText={i18n.t(p.archiveScope === "empty" ? "alter:prep.noEmptyStudents" : "alter:prep.noStudents")}
             onToggle={p.toggleArchiveStudentId}
             onSelectDefault={p.selectDefaultArchiveStudentBatch}
             onSelectAll={p.selectAllArchiveCandidateStudents}
             onClear={p.clearArchiveStudents}
           />
-        </PrepSection>
-        <PrepHintRow text={i18n.t("alter:prep.archiveNote")} />
-      </>
-    );
-  }
+          <OneOf
+            label={i18n.t("alter:prep.writeMode")}
+            hint={i18n.t("alter:prep.archiveNote")}
+            name="archiveWriteMode"
+            value={p.archiveWriteMode}
+            onChange={(id) => p.setArchiveWriteMode(id as "perStudent" | "sameText")}
+            options={[
+              { id: "perStudent", label: i18n.t("alter:prep.perStudent") },
+              { id: "sameText", label: i18n.t("alter:prep.sameText") },
+            ]}
+          />
+          <ManyOf
+            label={i18n.t("alter:prep.references")}
+            hint={i18n.t("alter:prep.archiveRefHint")}
+            emptyText={i18n.t("alter:prep.noReferences")}
+            items={p.archiveReferenceFields.map((field) => ({ key: field.label, label: fieldName(field), on: p.archiveContextLabels.includes(field.label), pick: () => p.toggleLabel(field.label, p.archiveContextLabels, p.setArchiveContextLabels) }))}
+          />
+          <ScopeRow
+            label={i18n.t("alter:prep.scope")}
+            hint={i18n.t("alter:prep.archiveScopeHint")}
+            name="archiveScope"
+            value={p.archiveScope}
+            onChange={(id) => {
+              p.setArchiveScope(id as "empty" | "all");
+              if (id === "empty") p.setArchiveFillEmptyOnly(true);
+            }}
+            options={[
+              { id: "empty", label: i18n.t("alter:prep.emptyStudentsOnly") },
+              { id: "all", label: i18n.t("alter:prep.allStudents") },
+            ]}
+            fill={{ label: i18n.t("alter:prep.emptyOnly"), on: p.archiveFillEmptyOnly, pick: () => p.setArchiveFillEmptyOnly(!p.archiveFillEmptyOnly) }}
+          />
+          {guides(i18n.t("alter:prep.archiveGuideHint"), i18n.t("alter:prep.archiveGuideEmpty"), p.archiveGuidelineItems, p.archiveSelectedGuidelineIds, p.setArchiveSelectedGuidelineIds)}
+        </>
+      );
 
-  return null;
+    default:
+      return null;
+  }
 };
 
 export default SkillPrepDock;

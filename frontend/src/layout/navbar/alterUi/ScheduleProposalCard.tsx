@@ -4,8 +4,10 @@
  */
 import i18n from "i18n";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
-import style from "../Alter.module.scss";
+import AnswerIcon from "./answerIcons";
 import { scheduleCardText, type TScheduleProposal } from "./scheduleProposal";
+import ToneCard, { ToneEnd } from "./ToneCard";
+import tone from "./ToneCard.module.scss";
 
 type Props = { proposal: TScheduleProposal; saved?: boolean; dismissed?: boolean; onConfirm: () => void; onDismiss: () => void };
 
@@ -14,36 +16,34 @@ const ScheduleProposalCard = ({ proposal, saved, dismissed, onConfirm, onDismiss
   const what = proposal.action === "create" ? describeAlterRoutine(proposal) : text.line;
   if (dismissed) {
     return (
-      <div className={style.inlineNote} data-schedule-card="dismissed">
-        {i18n.t("alter:card.cancelledUnapplied")}
-        <div className={style.inlineNoteDetail}>{[text.heading, what].filter(Boolean).join(" · ")}</div>
+      <div data-schedule-card="dismissed">
+        <ToneEnd tone="closed" icon="close" text={i18n.t("alter:card.cancelledUnapplied")}>
+          <div className={tone.endNote}>{[text.heading, what].filter(Boolean).join(" · ")}</div>
+        </ToneEnd>
       </div>
     );
   }
+  if (saved) return <ToneEnd tone="done" icon="check" text={[text.done, what].filter(Boolean).join(" · ")} />;
   return (
-    <div className={style.scheduleCard}>
-      <div className={style.scheduleCardTitle}>{text.heading}</div>
-      {proposal.action === "create" ? (
+    <ToneCard
+      tone="event"
+      icon="calendar"
+      title={text.heading}
+      sub={what}
+      ariaLabel={text.heading}
+      actions={
         <>
-          <div>{what}</div>
-          <div className={style.scheduleCardPrompt}>{proposal.prompt}</div>
-        </>
-      ) : (
-        <div>{what}</div>
-      )}
-      {saved ? (
-        <div>{text.done}</div>
-      ) : (
-        <div className={style.scheduleCardActions}>
-          <button type="button" onClick={onConfirm}>
+          <button type="button" className={tone.round} aria-label={i18n.t("alter:ui.cancel")} title={i18n.t("alter:ui.cancel")} onClick={onDismiss}>
+            <AnswerIcon name="close" />
+          </button>
+          <button type="button" className={tone.primary} onClick={onConfirm}>
             {text.confirm}
           </button>
-          <button type="button" onClick={onDismiss}>
-            {i18n.t("alter:ui.cancel")}
-          </button>
-        </div>
-      )}
-    </div>
+        </>
+      }
+    >
+      {proposal.action === "create" ? <p className={tone.note}>{proposal.prompt}</p> : null}
+    </ToneCard>
   );
 };
 

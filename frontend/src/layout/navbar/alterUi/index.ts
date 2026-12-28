@@ -74,15 +74,12 @@ export {
   composerAction,
   followUpSkill,
   resolveServerSetup,
-  setupCardIntro,
   startBlockReason,
 } from "./setupCard";
 export type { ComposerAction, SetupSnapshot, TAlterSetup } from "./setupCard";
 export { ALTER_STAR_ANSWER_MS, alterStarState } from "./starState";
 export type { AlterStarState } from "./starState";
-export { default as AlterCard } from "./AlterCard";
 export { default as SkillSetupCard } from "./SkillSetupCard";
-export { default as StepTimelineCard } from "./StepTimelineCard";
 export { nextAskOf } from "./nextAsk";
 export { screenIds } from "./screenIds";
 export { ALTER_COMPOSE_CHANNEL } from "./webDoc";

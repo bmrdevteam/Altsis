@@ -92,19 +92,6 @@ export const PREP_KIND_SKILL: Record<ActivePrepKind, TAlterSkillId> = {
   "assessment-grade": "assessment-grade",
 };
 
-/** 카드 머리 아래 인사말 (해요체) */
-export const setupCardIntro = (
-  prepKind: ActivePrepKind,
-  hasResult: boolean,
-  primaryLabel: string
-): string => {
-  if (hasResult) return i18n.t("alter:setup.tryAgain");
-  if (prepKind === "search") {
-    return i18n.t("alter:setup.searchIntro");
-  }
-  return i18n.t(`alter:setupIntro.${prepKind}`, { label: primaryLabel });
-};
-
 /** 입력(요청문 또는 첨부)이 꼭 있어야 시작할 수 있는 prep인지 */
 export const prepRequiresInput = (
   prepKind: PrepKind,

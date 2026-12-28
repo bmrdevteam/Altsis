@@ -1,0 +1,63 @@
+// 결과 카드의 줄(학생·칸). 선과 글자 크기는 ToneCard의 .row를 그대로 쓴다.
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+}
+
+.main {
+  align-items: flex-start;
+  padding-right: 4px;
+}
+
+.name {
+  flex: none;
+  width: 64px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.rich {
+  padding: 0 0 10px;
+}
+
+.copy {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  opacity: 0;
+  // 글 위에 겹치므로 뒤가 비치지 않게 한다.
+  background: color-mix(in srgb, var(--tone) 30%, var(--card-bg));
+}
+
+.copy:focus-visible,
+.item[data-open] .copy {
+  opacity: 1;
+}
+
+.item[data-open] .main {
+  padding-right: 44px;
+}
+
+@media (hover: hover) {
+  .item:hover .copy {
+    opacity: 1;
+  }
+}
+
+.more {
+  justify-content: center;
+  gap: 4px;
+  font-weight: 600;
+}

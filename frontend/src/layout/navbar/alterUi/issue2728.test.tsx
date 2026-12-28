@@ -10,8 +10,12 @@ import GuideLinkChips from "./GuideLinkChips";
 import { buildHistoryForSkill } from "./historyForSkill";
 import { shownContent } from "./localNotice";
 import { guideLinkName, normalizeClientGuideLinks } from "./normalizeGuideLinks";
+import ConfirmCard from "./ConfirmCard";
 import { outcomeLineText } from "./OutcomeLine";
 import { stepLineText, storedStepViews } from "./stepView";
+
+// 확인 카드의 긴 글만 마크다운으로 그린다. ESM 묶음이라 jest가 읽지 못해 글 그대로 둔다.
+jest.mock("components/markdown", () => ({ MarkdownViewer: ({ content }: { content: string }) => <div>{content}</div> }));
 
 /**
  * #2728 — 영어 화면의 Alter 계획 카드·모드 바꾸기 물음·저장 안내에 한국어가 남던 여섯 가지.
@@ -52,7 +56,7 @@ describe("1) 계획 카드", () => {
   it("한국어 화면: 단추·낭독기 이름·내 말풍선이 서버 글 그대로다", () => {
     const onAnswer = jest.fn();
     render(<AskCard card={planCard} answered={false} onAnswer={onAnswer} />);
-    expect(screen.getByRole("group").getAttribute("aria-label")).toBe(planCard.question);
+    expect(screen.getByRole("region").getAttribute("aria-label")).toBe(planCard.question);
     fireEvent.click(screen.getByRole("button", { name: "진행" }));
     expect(onAnswer).toHaveBeenCalledWith("진행");
     expect(askAnswerShown("진행", planCard)).toBe("진행");
@@ -64,7 +68,7 @@ describe("1) 계획 카드", () => {
     const onAnswer = jest.fn();
     render(<AskCard card={planCard} answered={false} onAnswer={onAnswer} />);
     // 물음만 화면 언어로, 뒤의 단계 글은 Alter가 지은 글 그대로
-    expect(screen.getByRole("group").getAttribute("aria-label")).toBe("Go ahead with this plan?\n1. Create the board\n2. Post the notice");
+    expect(screen.getByRole("region").getAttribute("aria-label")).toBe("Go ahead with this plan?\n1. Create the board\n2. Post the notice");
     expect(screen.queryByText("진행")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go ahead" }));
     expect(onAnswer).toHaveBeenCalledWith("진행");
@@ -107,7 +111,7 @@ describe("2) 챗봇 모드의 「에이전트로」 넘김 카드", () => {
     const onAnswer = jest.fn();
     render(<AskCard card={handoffCard} answered={false} onAnswer={onAnswer} onSkill={jest.fn()} />);
     expect(shownContent(message)).toBe("에이전트로 이어서 할까요?");
-    expect(screen.getByRole("group").getAttribute("aria-label")).toBe("에이전트로 이어서 할까요?");
+    expect(screen.getByRole("region").getAttribute("aria-label")).toBe("에이전트로 이어서 할까요?");
     expect(screen.getByRole("button", { name: "응답" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "에이전트로" }));
     expect(onAnswer).toHaveBeenCalledWith("에이전트로");
@@ -120,7 +124,7 @@ describe("2) 챗봇 모드의 「에이전트로」 넘김 카드", () => {
     const onSkill = jest.fn();
     render(<AskCard card={handoffCard} answered={false} onAnswer={onAnswer} onSkill={onSkill} />);
     expect(shownContent(message)).toBe("Continue in Agent mode?");
-    expect(screen.getByRole("group").getAttribute("aria-label")).toBe("Continue in Agent mode?");
+    expect(screen.getByRole("region").getAttribute("aria-label")).toBe("Continue in Agent mode?");
     expect(document.body.textContent).not.toMatch(HANGUL);
     fireEvent.click(screen.getByRole("button", { name: "Use Agent" }));
     expect(onAnswer).toHaveBeenCalledWith("에이전트로");
@@ -132,26 +136,34 @@ describe("2) 챗봇 모드의 「에이전트로」 넘김 카드", () => {
   });
 });
 
-describe("3) 카드 위 안내가 실제 단추와 같은 이름을 쓴다", () => {
-  const card = { id: "c1", skillId: "create_calendar_event", title: "일정 추가" };
-  const outcome = { state: "pending" as const, card: "일정 추가 — 12월 25일 10:00 회의를 개인 일정으로 추가합니다." };
-  const setting = { state: "pending" as const, card: "설정 바꾸기 — 교사 보드 만들기를 끕니다. 지금은 켜져 있습니다. 끄면 학교 관리자만 보드를 만들 수 있습니다." };
+describe("3) 저장 전이라는 것은 확인 카드가 말한다", () => {
+  const card = { id: "c1", stage: "before_execute", status: "pending", skillId: "create_calendar_event", title: "일정 추가" };
+  const show = (over = {}) => render(<ConfirmCard card={{ ...card, ...over }} shownText="저장했어요." summary="" busy={false} onProceed={jest.fn()} onCancel={jest.fn()} onUndo={jest.fn()} />);
 
-  it("한국어 화면은 전과 같은 글자다", () => {
+  it("한국어 화면: 이름 아래에 「저장 전」, 단추의 읽는 이름은 무엇을 진행하는지까지", () => {
     expect(runButtonName(card)).toBe("일정 추가 진행");
     expect(runButtonName({ title: "" })).toBe("스킬 진행");
-    expect(outcomeLineText(outcome, true, runButtonName(card))).toBe(`아직 저장하지 않았어요. 「${outcome.card} 진행」을 누르면 반영돼요.`);
-    expect(outcomeLineText({ state: "pending" }, true, runButtonName(card))).toBe("아직 저장하지 않았어요. 카드를 누르면 반영돼요.");
+    show();
+    expect(screen.getByText("저장 전")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "일정 추가 진행" }).textContent).toBe("진행");
+    expect(screen.getByRole("button", { name: "취소" })).toBeTruthy();
   });
 
-  it("영어 화면은 화면의 단추 이름을 그대로 말하고, 서버의 한국어 카드 글(제목·설명)을 끼우지 않는다", async () => {
+  it("영어 화면은 서버의 한국어 카드 글을 끼우지 않는다", async () => {
     await en();
-    const button = runButtonName(card);
-    expect(button).toBe(`Run ${i18n.t("owner:audit.tool.create_calendar_event")}`);
-    expect(outcomeLineText(outcome, true, button)).toBe(`Not saved yet. Press “${button}” to apply it.`);
-    expect(outcomeLineText(setting, true, runButtonName({ skillId: "change_setting", title: "설정 바꾸기" }))).not.toMatch(HANGUL);
-    expect(outcomeLineText(outcome, false, button)).toBe("");
-    expect(outcomeLineText({ state: "unsaved" }, false, "")).not.toMatch(HANGUL);
+    const { container } = show();
+    expect(screen.getByRole("button", { name: `Run ${i18n.t("owner:audit.tool.create_calendar_event")}` })).toBeTruthy();
+    expect(container.textContent).not.toMatch(HANGUL);
+    expect(outcomeLineText({ state: "unsaved" })).not.toMatch(HANGUL);
+  });
+
+  it("지우는 일은 「되돌릴 수 없음」이라 하고, 저장하는 동안에는 두 단추를 모두 막는다", () => {
+    const details = [{ title: "일정 추가", danger: true, fields: [{ label: "제목", value: "회의" }] }];
+    const { rerender } = show({ details });
+    expect(screen.getByText("되돌릴 수 없음")).toBeTruthy();
+    rerender(<ConfirmCard card={card} shownText="" summary="" busy onProceed={jest.fn()} onCancel={jest.fn()} onUndo={jest.fn()} />);
+    expect(screen.queryByText("저장 전")).toBeNull();
+    screen.getAllByRole("button").forEach((one) => expect((one as HTMLButtonElement).disabled).toBe(true));
   });
 });
 

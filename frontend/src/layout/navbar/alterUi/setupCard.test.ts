@@ -8,7 +8,6 @@ import {
   composerAction,
   followUpSkill,
   resolveServerSetup,
-  setupCardIntro,
   startBlockReason,
   type StartGateInput,
   type TAlterSetup,
@@ -197,22 +196,12 @@ describe("startBlockReason", () => {
   });
 });
 
-describe("카드 제목·인사말", () => {
+describe("카드 제목", () => {
   it.each(PREP_KINDS)("%s 에 제목이 있다", (kind) => {
     expect(SETUP_CARD_TITLE[kind]).toBeTruthy();
     expect(SETUP_CARD_TITLE[kind].length).toBeLessThanOrEqual(
       SETUP_LIMITS.title
     );
-  });
-
-  it("인사말은 해요체", () => {
-    expect(setupCardIntro("evaluation", false, "초안 작성")).toBe(
-      "평가 초안을 준비했어요. 설정이 맞으면 「초안 작성」을 눌러 주세요."
-    );
-    expect(setupCardIntro("evaluation", true, "다시 작성")).toBe(
-      "설정을 바꿔서 다시 해 볼까요?"
-    );
-    expect(setupCardIntro("search", false, "검색")).toMatch(/주세요\.$/);
   });
 });
 

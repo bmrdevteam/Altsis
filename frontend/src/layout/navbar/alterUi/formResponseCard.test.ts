@@ -22,10 +22,9 @@ describe("양식 응답 초안 카드", () => {
       snap as any
     );
     expect(card.title).toBe("물품 구입 기안");
-    expect(card.meta).toBe("양식 응답 초안");
     expect(card.summary).toBe("4칸 중 3칸 채움 · 아직 넣지 않음");
     expect(card.checkNote).toBe("확인할 칸 1개: 납품 날짜");
-    expect(`${card.meta} ${card.summary}`).not.toMatch(/필드|반영/);
+    expect(card.summary).not.toMatch(/필드|반영/);
   });
 
   test("칸 이름을 본문 제목에서 땄으면 본문에서는 그 제목을 뺀다(같은 제목 두 번 보이지 않게)", () => {

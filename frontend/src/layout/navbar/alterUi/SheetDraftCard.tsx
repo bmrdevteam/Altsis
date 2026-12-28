@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { opPlace, TSheetOp } from "components/sheetBook/sheetDraft";
 import type { TDraftSheetPage } from "components/sheetBook/sheetPage";
 import ApplyDraftButton from "./ApplyDraftButton";
+import { draftLook } from "./cardTone";
 import DraftPreviewShell from "./DraftPreviewShell";
 import type { TAlterSheetDraftResult } from "./types";
 import style from "../Alter.module.scss";
@@ -71,9 +72,9 @@ const SheetDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
   return (
     <DraftPreviewShell
       title={title}
-      kindLabel={i18n.t("alter:skill.sheet-draft")}
-      meta={{ label: i18n.t(lines.length === 1 ? "alter:sheet.stepsOne" : "alter:sheet.stepsMany", { n: lines.length }), variant: "neutral" }}
-      summary={ops.some(({ op }) => op === "page") ? styleName : undefined}
+      look={draftLook(draft)}
+      meta={[i18n.t(lines.length === 1 ? "alter:sheet.stepsOne" : "alter:sheet.stepsMany", { n: lines.length }), ops.some(({ op }) => op === "page") && styleName]}
+      rows={lines.map(({ head, detail }, at) => ({ id: String(at), name: head, text: detail }))}
       checkNote={look.length ? i18n.t("alter:deck.toCheck", { list: look.join(" · ") }) : undefined}
       source={<pre>{lines.map(({ head, detail }) => [head, detail].filter(Boolean).join("\n")).join("\n\n")}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}

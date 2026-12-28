@@ -8,7 +8,7 @@
   border-radius: 999px;
   border: 1px solid var(--border-default-color);
   background: transparent;
-  color: var(--text-color);
+  color: var(--accent-1);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -26,103 +26,25 @@
   font-weight: 600;
 }
 
-.card {
-  margin-top: 8px;
-  max-width: 320px;
-  border: 1px solid var(--border-default-color);
-  border-radius: 16px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: var(--background-color);
-}
-
-.label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--alter-brand-4);
-}
-
-.title {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--text-color);
-}
-
-.files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.file {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border-default-color);
-  background: var(--component-color);
-  color: var(--text-color);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
 .fileOff {
   text-decoration: line-through;
   color: var(--accent-3);
 }
 
-.primary {
-  min-height: 46px;
-  border: none;
-  border-radius: 12px;
-  background: var(--alter-brand-4);
-  color: var(--background-color);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: progress;
-  }
-}
-
 .links {
   display: flex;
-  justify-content: center;
-  gap: 16px;
+  gap: 20px;
 }
 
-.link {
-  min-height: 32px;
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  font-size: 12px;
-  color: var(--accent-3);
-  text-decoration: underline;
-  cursor: pointer;
+.block {
+  margin-top: 12px;
 }
 
-.note {
-  font-size: 12px;
-  color: var(--accent-3);
-  line-height: 1.5;
+.pasteBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .request {
@@ -133,23 +55,23 @@
   font: inherit;
   font-size: 12px;
   line-height: 1.6;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--component-color);
-  color: var(--text-color);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--accent-1);
 }
 
 .paste {
   width: 100%;
   min-height: 96px;
   box-sizing: border-box;
-  border: 1px solid var(--border-default-color);
-  border-radius: 8px;
-  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 14px;
   font: inherit;
-  font-size: 12px;
-  background: var(--background-color);
-  color: var(--text-color);
+  font-size: 14px;
+  background: var(--card-bg);
+  color: var(--accent-1);
   resize: vertical;
 }
 
@@ -183,7 +105,7 @@
 .menuHead {
   padding: 10px 14px 4px;
   font-size: 12px;
-  color: var(--text-color);
+  color: var(--accent-1);
   opacity: 0.7;
 }
 
@@ -197,7 +119,7 @@
   border: none;
   border-top: 1px solid var(--border-default-color);
   background: transparent;
-  color: var(--text-color);
+  color: var(--accent-1);
   font: inherit;
   font-size: 14px;
   text-align: left;
@@ -214,7 +136,7 @@
   opacity: 0.7;
 }
 
-/* 대화 모드 칩(ModeChip): 칩 위로 여는 두 줄 목록. */
+/* 대화 모드 칩(ModeChip): 칩 아래로 여는 두 줄 목록. */
 .modeWrap {
   position: relative;
   display: inline-flex;
@@ -242,10 +164,18 @@
 
 .modeMenu {
   position: absolute;
-  bottom: calc(100% + 6px);
+  top: calc(100% + 6px);
   left: 0;
-  z-index: 5;
+  z-index: 20;
   width: auto;
   min-width: 140px;
   box-shadow: 0 4px 16px var(--shadow-color, transparent);
+  max-width: min(320px, 86vw);
+  max-height: min(60vh, 460px);
+  overflow-y: auto;
+}
+
+.modeMenuEnd {
+  right: 0;
+  left: auto;
 }
