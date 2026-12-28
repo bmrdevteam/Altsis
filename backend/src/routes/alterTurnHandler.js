@@ -22,7 +22,7 @@ import { appendAlterTurn, appendAlterTurnOrStartNew, setAlterConversationStatus,
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
-import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedDressed, carriedNextAsks, carriedOpenCard, carriedWebApp } from "../services/alterCarriedAttachments.js";
+import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedDressed, carriedNextAsks, carriedOpenCard, carriedSources, carriedWebApp } from "../services/alterCarriedAttachments.js";
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
 
 /** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
@@ -190,7 +190,7 @@ export const runAlter = async (req, res) => {
     });
     // 같은 대화의 마지막 웹 앱(alter/core/webApp.js). 화면이 보낸 값은 쓰지 않고, 측정만 서버 안에서 넘긴다(eval/live/inProcessTurn.js).
     const talk = { academyId: req.user.academyId, userId: req.user._id, conversationId };
-    const [priorWebApp, priorDressed, borrowedAsks] = await Promise.all([req._alterPriorWebApp || carriedWebApp(talk), carriedDressed(talk), carriedNextAsks(talk)]); // 뒤엣것은 디자인을 입혀 준 앞 문서
+    const [priorWebApp, priorDressed, borrowedAsks, priorSources] = await Promise.all([req._alterPriorWebApp || carriedWebApp(talk), carriedDressed(talk), carriedNextAsks(talk), req._alterPriorSources || carriedSources(talk)]); // 뒤엣것은 디자인을 입혀 준 앞 문서
     const openCard = await carriedOpenCard({ academyId: req.user.academyId, userId: req.user._id, conversationId, cardId: req._alterOpenCardId }); // 누르지 않은 확인 카드(alter/core/openCard.js)
 
     if (persist !== false) {
@@ -262,7 +262,7 @@ export const runAlter = async (req, res) => {
             turnFiles,
             ...(carriedImages?.length ? { carriedImages } : {}),
             priorFormDraft: priorFormDraft || undefined,
-            evalDeps: req._alterEvalDeps || undefined, priorWebApp: priorWebApp || undefined, priorDressed: priorDressed || undefined, openCard: openCard || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
+            evalDeps: req._alterEvalDeps || undefined, priorWebApp: priorWebApp || undefined, priorDressed: priorDressed || undefined, priorSources: priorSources || undefined, openCard: openCard || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
             borrowedAsks, // 이 대화의 추천 글(alter/core/nextAsk.js). 화면이 보낸 값은 늘 덮는다
             // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
             resumeTurn: req._alterResume?.writeTurn,

@@ -9,6 +9,7 @@ import { logger } from "../log/logger.js";
 import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterMessage } from "../models/AlterMessage.js";
 import { processAlterUpload } from "./alterAttachments.js";
+import { SOURCE_KINDS, sourcesIn } from "../alter/core/priorSources.js";
 import { webAppFromDraft } from "../alter/core/webApp.js";
 import { openCardFrom } from "../alter/core/openCard.js";
 import { loadRecord } from "../alter/skills/confirmationStore.js";
@@ -18,6 +19,8 @@ const isId = (value) => /^[a-f0-9]{24}$/i.test(String(value || ""));
 /** 다시 읽을 앞 사용자 말 수. 되묻고 답하는 한두 턴만 잇고, 오래된 표가 다른 일에 끼지 않게 짧게 둔다. */
 export const CARRY_USER_TURNS = 2;
 const MAX_FILES = 3;
+/** 앞 발표·시트·홈페이지를 찾을 초안 답 수 */
+const SOURCE_TURNS = 6;
 
 /** 이 사용자의 대화에서 바로 앞 사용자 말들 가운데 가장 최근 글 첨부(열쇠). 이번 턴 말을 저장하기 전에 부른다. */
 export const recentTextAttachmentKeys = async ({ academyId, userId, conversationId, turns = CARRY_USER_TURNS }) => {
@@ -169,6 +172,27 @@ export const carriedWebApp = async ({ academyId, userId, conversationId } = {}) 
     return app ? { title: app.title, html: app.html, version: app.version } : null;
   } catch (err) {
     logger.warn(`alter carried web app: ${String(err?.message || err).slice(0, 120)}`);
+    return null;
+  }
+};
+
+/** 같은 대화에서 만든 발표·시트·홈페이지 초안을 종류마다 마지막 것 하나씩(alter/core/priorSources.js). 없으면 null */
+export const carriedSources = async ({ academyId, userId, conversationId } = {}) => {
+  if (!academyId || !userId || !isId(conversationId)) return null;
+  try {
+    const owned = await AlterConversation(academyId).exists({ _id: conversationId, user: userId, isDeleted: false });
+    if (!owned) return null;
+    const kinds = { $in: SOURCE_KINDS };
+    const rows = await AlterMessage(academyId)
+      .find({ conversation: conversationId, role: "assistant", isDeleted: { $ne: true }, $or: [{ "draft.kind": kinds }, { "draft.earlier.kind": kinds }] })
+      .sort({ createdAt: -1 })
+      .limit(SOURCE_TURNS)
+      .select("draft")
+      .lean();
+    const found = Object.assign({}, ...rows.reverse().map((row) => sourcesIn(row.draft)));
+    return Object.keys(found).length ? found : null;
+  } catch (err) {
+    logger.warn(`alter carried sources: ${String(err?.message || err).slice(0, 120)}`);
     return null;
   }
 };

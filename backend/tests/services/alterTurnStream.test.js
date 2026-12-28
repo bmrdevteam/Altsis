@@ -28,7 +28,7 @@ jest.mock("../../src/services/alterCarriedAttachments.js", () => ({
   recentTextAttachmentKeys: async () => [],
   readTextAttachments: async () => [],
   carriedFormDraft: async () => null,
-  carriedWebApp: async () => null,
+  carriedWebApp: async () => null, carriedSources: async () => null,
   carriedDressed: async () => "",
   carriedOpenCard: async () => null,
   carriedNextAsks: async (...args) => (await mockNextAsks(...args)) || [],

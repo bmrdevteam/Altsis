@@ -10,6 +10,7 @@
  */
 import { checkCase, draftTextOf, judgePacket } from "./qualityScore.js";
 import { assistantHistory } from "./historyLine.js";
+import { sourcesIn } from "../../core/priorSources.js";
 import { webAppFromDraft } from "../../core/webApp.js";
 import { planStepTools } from "../../agent/agentPlan.js";
 
@@ -69,12 +70,13 @@ export const planCardGo = (done) =>
 export const runEvalCase = async (testCase, turnOnce, { now } = {}) => {
   const messages = testCase.turns || [testCase.message];
   const history = [...(testCase.history || [])];
-  const state = { priorWebApp: null, openCardId: "" };
+  const state = { priorWebApp: null, priorSources: {}, openCardId: "" };
   const turns = [];
   let last = { done: null, error: "" };
   const step = async (message) => {
     last = await turnOnce(message, history, testCase, state);
     state.priorWebApp = webAppFromDraft(last.done?.draft) || state.priorWebApp;
+    state.priorSources = { ...state.priorSources, ...sourcesIn(last.done?.draft) };
     state.openCardId = last.done?.confirmation?.id || state.openCardId;
     turns.push(turnRecord(message, last));
     history.push({ role: "user", content: message }, { role: "assistant", content: assistantHistory(last.done) });
