@@ -39,6 +39,14 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
   const notice = { kind: "document", title: "독서 모임 안내", content: "# 독서 모임 안내\n- **대상:** 희망 학생 12명\n- 두 번 빠지면 참가를 취소합니다." };
   const answer = "독서 모임 안내문을 만들었습니다. 대상과 요일을 말씀하신 대로 적었고, 문서 카드에서 미리보기와 내려받기를 할 수 있습니다.";
   const ask = (value, over = {}) => matchDocAnswer({ text: answer, draft: notice, request: "독서 모임 안내문 써 줘. 희망 학생 12명", generate: reply(value), ...over });
+  it("앞 턴에 준 조건을 말만 바꿔 적은 줄은 제가 정했다고 하지 않는다(chain ch-10b)", async () => {
+    const line = "신청이 정원(40명)을 넘으면 맞벌이 가정을 우선으로 선발합니다.";
+    const over = { draft: { ...notice, content: `# 돌봄 안내\n- ${line}` }, request: "반으로 줄여 줘.", said: "정원 40명. 자리가 모자라면 맞벌이 가정 먼저.", prior: "- 신청 인원이 정원(40명)을 넘을 경우 맞벌이 가정을 우선으로 선발합니다." };
+    expect(await ask(`OK\n[알릴 것] ${line}`, over)).toBe(answer);
+    const generate = jest.fn(reply("OK"));
+    await ask("OK", { ...over, generate });
+    expect(generate.mock.calls[0][0].messages[0].content).toContain("[앞에서 한 말] 사용자가 앞 턴에 준 것\n정원 40명.");
+  });
   it("문서에 그대로 있는 줄만 답 끝에 붙인다", async () => {
     expect(await ask("OK\n[알릴 것] 두 번 빠지면 참가를 취소합니다.")).toBe(`${answer}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: 「두 번 빠지면 참가를 취소합니다.」`);
     expect(await ask("OK\n[알릴 것] 세 번 빠지면 벌점을 줍니다.")).toBe(answer);

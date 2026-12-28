@@ -45,6 +45,8 @@ export const outcomesOf = (done) => {
 };
 
 /** 확인 카드의 항목 값과 안내 줄. */
+/** 기안을 활동 양식에 채운 턴. 결과물이 문서가 아니라 카드라, 카드를 보지 않으면 다 채운 기안도 「빠진 말」이 됐다(chain ch-01a). */
+export const filedIn = (done) => [done?.confirmation?.skill, done?.confirmation?.skillId, done?.confirmation?.tool].includes("submit_form_response");
 const cardTextOf = (done) =>
   [done?.confirmation?.details || []].flat().flatMap((block) => [...(block?.fields || []).map((field) => `${field?.label}: ${field?.value}`), block?.note]).filter(Boolean).join("\n");
 
@@ -135,7 +137,7 @@ export const checkCase = (testCase, run = {}) => {
   const e = normalizeExpect(testCase.expect);
   const outcomes = outcomesOf(done);
   // 양식에 채운 글과 결재선은 카드 항목에만 있다(가상 활동 문제, worlds/index.js).
-  const said = testCase.world ? `${allTextOf(done)}\n${cardTextOf(done)}` : allTextOf(done);
+  const said = testCase.world || (testCase.turns && filedIn(done)) ? `${allTextOf(done)}\n${cardTextOf(done)}` : allTextOf(done);
   const answer = answerOf(done);
 
   if (e.anyOf && !e.anyOf.some((o) => hasOutcome(outcomes, o))) {
