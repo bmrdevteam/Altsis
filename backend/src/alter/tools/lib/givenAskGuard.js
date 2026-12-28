@@ -11,6 +11,8 @@ import { asksToChange, asksToWrite } from "../../routing/rules/intent.js";
 
 export const GRADE_HERE =
   "사용자가 채점할 글을 이번 말에 붙여 주었습니다. 학교 활동의 응답을 채점하는 일이 아니니 활동을 찾거나 되묻지 말고, 붙여 준 글을 말한 기준으로 답에서 바로 채점하세요. 글마다 항목별 점수·합계·까닭과 순위를 표로 쓰세요.";
+export const GRADE_AGAIN =
+  "사용자가 앞에서 붙여 준 글을 이 대화의 답에서 이미 채점했고, 이번 말은 그 채점을 새 기준으로 다시 하라는 말로 보입니다. 학교 활동을 찾거나 되묻지 말고, 앞에서 준 글과 이번에 바뀐 기준으로 모두 다시 채점해 표를 답에 쓰세요. 이름을 말한 보드 활동의 응답을 채점하는 일이면 activity에 그 이름을 넣어 다시 부르세요.";
 const NOTES_HERE = "사용자가 준 메모만으로 쓸 수 있는 글입니다. 학생이나 수업을 되묻지 말고 메모에 있는 사실로 문장을 바로 답에 쓰세요. 저장할 곳은 글을 보인 뒤 한 줄로만 제안하세요.";
 
 /** 지난 날에 잡힌 준비 일정을 어떻게 할지 되묻고 끝나, 날짜를 바꾸고 줄여 달라던 문서가 두 턴 내내 나오지 않았다(2026-12-28 teacher 23차 tc-doc-keep-values). */
@@ -30,11 +32,21 @@ const SOURCE_HERE =
   "사용자가 이 대화에서 만든 발표·시트·홈페이지 초안을 고쳐 달라고 했습니다. 방법을 되묻지 말고 가장 자연스러운 뜻으로 use_skill을 바로 부르세요(basis talk). 아직 없는 결과나 값은 빈칸으로 둔 자리를 만들게 하고, 그렇게 했다고 답에서 한 문장으로 알리세요. 그 초안이 아닌 다른 일이거나 잘못 고르면 되돌리기 어려운 것이면 다시 물어도 됩니다.";
 const changesSource = (ctx, said) => Object.keys(priorSourcesOf(ctx.pageContext)).length > 0 && asksToChange(said);
 
-export const givenAskFirst = (ctx = {}) => {
+/** 부탁한 문서를 내고도 「다음으로 무엇을 할까요?」 카드로 끝나, 답이 「아직 만들지 않았습니다」로 바뀌었다(2026-12-28 chain2 ch-15a·ch-20d). */
+const DOC_DONE =
+  "부탁한 문서는 이미 카드로 냈습니다. 다음에 할 일을 고르게 하는 카드는 내지 말고, 무엇을 만들었는지 한두 문장으로 답하고 끝내세요. 이번 말에서 부탁한 일이 남았으면 묻지 말고 그 일을 하고, 그 일에 꼭 필요한 값이 없을 때만 그 값을 물으세요.";
+const NEXT = "다음으로";
+const NEXT_JOB = "다음 할 일";
+const MORE = "이어서";
+/** slipTold: 이번 턴에 문서 카드가 나갔다(writeDocument.tool.js). */
+const asksNextJob = (facts, question) => Boolean(facts.slipTold) && [NEXT, NEXT_JOB, MORE].some((word) => String(question || "").includes(word));
+
+/** @param {string} question ask_user가 물으려는 말 */
+export const givenAskFirst = (ctx = {}, question = "") => {
   const facts = ctx.turnFacts;
   if (!facts || facts.givenAsked) return null;
   const said = ctx.userMessage ?? ctx.message ?? "";
-  const note = (facts.planDaysAsked && PLAN_HERE) || (facts.gradeHere && GRADE_HERE) || givenSumsNote(said) || (writesFromNotes(said) && NOTES_HERE) || (wroteFromFile(facts, said) && FROM_FILE) || (!facts.docNow && pointsIntoDoc(said, ctx.priorDoc) && EDIT_HERE) || (changesSource(ctx, said) && SOURCE_HERE);
+  const note = (asksNextJob(facts, question) && DOC_DONE) || (facts.planDaysAsked && PLAN_HERE) || (facts.gradeHere && (facts.gradeHere === GRADE_AGAIN ? GRADE_AGAIN : GRADE_HERE)) || givenSumsNote(said) || (writesFromNotes(said) && NOTES_HERE) || (wroteFromFile(facts, said) && FROM_FILE) || (!facts.docNow && pointsIntoDoc(said, ctx.priorDoc) && EDIT_HERE) || (changesSource(ctx, said) && SOURCE_HERE);
   if (!note) return null;
   facts.givenAsked = true;
   return { summary: note, error: note };

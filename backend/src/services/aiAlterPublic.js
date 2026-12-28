@@ -25,6 +25,8 @@ export { hidePeople, peopleList, restoreAliases } from "../alter/aiTask/people.j
 export { NUMBER_MASK } from "../alter/aiTask/contract.js";
 // 글에 든 시각을 한 꼴로 모은다(「오후 1시」와 「13:00」은 같다). 초안에 받은 글에 없는 수가 있는지 볼 때 쓴다.
 export { timeKeysIn } from "../alter/core/draftChecks.js";
+// 부탁한 쪽 수·비워 둘 자리 수와 초안이 다른지
+export { pagesMiss, seatsMiss } from "../alter/routing/rules/askedRoom.js";
 // 요청에 요일과 함께 적힌 날짜가 어느 해인지 알리는 한 줄(없으면 "")
 export { givenYearsNote } from "../alter/core/givenYears.js";
 // 토큰 사용량 합산(원가 칸 포함). 초안 커널의 mergeTokenUsage가 쓴다.

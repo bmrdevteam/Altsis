@@ -6,7 +6,7 @@ import { AI_ERRORS, repairAndParseJson, truncateText } from "../../../aiPromptPo
 import { resolveModel, resolveProvider } from "../../../aiProvider.js";
 import { logAIUsage } from "../../../aiUsage.js";
 import {
-  buildMultimodalUserContent, hidePeople, namesTopic, peopleList, restoreAliases, say, topicAsk, topicAskRule,
+  buildMultimodalUserContent, hidePeople, namesTopic, peopleList, restoreAliases, say, seatsMiss, topicAsk, topicAskRule,
 } from "../../../aiAlterPublic.js";
 import { loadSchoolTimeZone } from "../../../academyTimeZone.js";
 import { dayKey } from "../../../../utils/schoolTime.js";
@@ -94,7 +94,9 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     const names = view.sheets.map(({ name }) => name).filter((name) => place === "new" || name !== view.active);
     const read = (text) => {
       const answer = repairAndParseJson(restoreAliases(text, aliases));
-      return inPages ? readSheetPages(answer, { place, names }) : readSheetDraft(answer);
+      if (!inPages) return readSheetDraft(answer);
+      const made = readSheetPages(answer, { place, names });
+      return { ...made, problems: [...made.problems, ...seatsMiss(request, made.ops.flatMap(({ page }) => (page ? [page] : [])))] };
     };
     let draft = read(written);
     if (draft.problems.length && !context.aiTaskHandoff) {

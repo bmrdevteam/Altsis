@@ -151,9 +151,11 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   // 그래서 채점 규칙은 빼고, 수업 평가 현황을 보기 전에는 보드 채점 도구를 부르지 못하게 한다.
   const evaluationFirst = termReads.length > 0 && !BOARD_ANSWERS_RE.test(unquoted(text));
   // school: 학교에 낸 답을 읽는 규칙. 점수표·학생 글을 이번 말에 붙여 주었으면 바탕은 그 자료다.
+  // 앞에서 붙여 준 글의 기준만 바꿔 「다시 채점해 줘」라고 한 말도 같다: 이 규칙 때문에 학교 활동 목록을 읽고 「어느 활동인지」를 되물었다(2026-12-28 chain2 ch-23a).
   const inline = givesInline(text), said = { given: given || inline };
+  const ownMaterial = inline || (given && !BOARD_ANSWERS_RE.test(unquoted(text)));
   const rules = RULES.filter((rule) => loaded.has(rule.tool) && rule.test(text, said)).filter(
-    (rule) => !(evaluationFirst && rule.tool === "grade_responses") && !(rule.school && inline)
+    (rule) => !(evaluationFirst && rule.tool === "grade_responses") && !(rule.school && ownMaterial)
   );
   const reads = [
     ...termReads.map((read) => (evaluationFirst ? { ...read, before: ["grade_responses"] } : read)),

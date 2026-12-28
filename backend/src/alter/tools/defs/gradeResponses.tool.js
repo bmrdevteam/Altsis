@@ -9,9 +9,10 @@
  */
 
 import { givesInline } from "../../routing/rules/givenNotes.js";
-import { GRADE_HERE } from "../lib/givenAskGuard.js";
+import { GRADE_AGAIN, GRADE_HERE } from "../lib/givenAskGuard.js";
 import { saidPieces, sayParts } from "../../core/say.js";
 import { z } from "zod";
+import { tablesIn } from "../../core/tableSums.js";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -205,6 +206,12 @@ export default defineTool({
     if (ctx.turnFacts && !ctx.turnFacts.gradeHere && givesInline(ctx.userMessage ?? ctx.message ?? "")) {
       ctx.turnFacts.gradeHere = true;
       return { error: "INVALID_INPUT", summary: GRADE_HERE };
+    }
+    // 앞에서 붙여 준 글을 답의 표로 채점한 뒤 기준만 바꾼 말. 활동 목록을 주면 어느 활동인지 되묻는다(chain2 ch-23a).
+    const named = data.activity || data.grades?.length || ctx.pageContext?.formId;
+    if (ctx.turnFacts && !ctx.turnFacts.gradeHere && !named && !ctx.priorDoc && ctx.givenMaterial && tablesIn(ctx.priorAnswer).length) {
+      ctx.turnFacts.gradeHere = GRADE_AGAIN;
+      return { error: "INVALID_INPUT", summary: GRADE_AGAIN };
     }
     // 이 대화에 만든 문서가 있고 활동을 말하지 않았으면 그 문서의 채점 글(정답표·주의사항)을 부탁한 것일 수 있다. 활동 목록을 주면
     // 그 목록에서 고르라고 되물어(2026-12-26 tc-test-pair 두 번), 목록 없이 앞 문서부터 가리킨다. 학생 응답 채점이면 다시 부른다.

@@ -73,3 +73,19 @@ test("대화의 초안에서 종류마다 마지막 것을 찾는다. 열린 것
   expect(sourcesIn(null)).toEqual({});
   expect(priorSourcesOf({ priorSources: { deck: PRIOR } }).deck).toBe(PRIOR);
 });
+
+test("정한 쪽 수와 다르면 한 번 다시 받고, 다시 받은 것이 맞을 때만 쓴다", async () => {
+  const page = { layout: "end", title: "더 알아보기", items: [{ h: "씨앗" }] };
+  const body = (answer) => JSON.stringify({ title: "", look: "", set: [], add: [], remove: [], check: [], ...answer });
+  fakeProvider.reply(body({ add: [{ after: 5, page }] }));
+  fakeProvider.reply(body({ remove: [2] }));
+  const execute = (message) => executeDeckDraftSkill(
+    { academyId: "test", user: { _id: "u1", userId: "teacher01" }, academy: academy(), season: null, school: null, context: { deckLook: "auto", priorDeck: PRIOR }, message },
+    { picturesEnabled: () => true, schoolNames: async () => new Set(), pickPictures }
+  );
+  expect((await execute("네 장으로 맞춰 줘")).draft.pages).toHaveLength(4);
+  fakeProvider.reset();
+  fakeProvider.reply(body({ add: [{ after: 5, page }] }));
+  fakeProvider.reply(body({ add: [{ after: 0, page }] }));
+  expect((await execute("네 장으로 맞춰 줘")).draft.pages[5].title).toBe("더 알아보기");
+});

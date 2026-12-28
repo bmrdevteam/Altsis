@@ -6,7 +6,7 @@
 import { AI_ERRORS, repairAndParseJson, truncateText } from "../../../aiPromptPolicy.js";
 import { resolveModel, resolveProvider } from "../../../aiProvider.js";
 import { logAIUsage } from "../../../aiUsage.js";
-import { buildMultimodalUserContent, namesTopic, say, topicAsk, topicAskRule } from "../../../aiAlterPublic.js";
+import { buildMultimodalUserContent, namesTopic, pagesMiss, say, topicAsk, topicAskRule } from "../../../aiAlterPublic.js";
 import { picturesEnabled } from "../../../pictures/pixabay.js";
 import { pickPictures } from "../../../pictures/pick.js";
 import {
@@ -144,11 +144,18 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
    * 걸린 것이 있으면 까닭을 붙여 한 번 다시 받고, 그래도 걸린 것은 빼고 알린다.
    */
   const readAnswer = async (written, promptFor) => {
-    if (!view) {
-      const answer = repairAndParseJson(written);
-      return prior && isRevision(answer) ? readRevision(answer, prior) : readDeck(answer);
-    }
     const askAgain = async (content) => repairAndParseJson(await generate(await buildMultimodalUserContent(content, attachments), say("think.label.deckEdit").text));
+    if (!view) {
+      const readNew = (raw) => (prior && isRevision(raw) ? readRevision(raw, prior) : readDeck(raw));
+      const answer = repairAndParseJson(written);
+      const deck = readNew(answer);
+      // 모델은 쪽 수를 세지 못한다: 고칠 쪽만 받아도 여덟 장이 아홉 쪽이 됐다. 세어서 다르면 한 번 다시 받고, 맞을 때만 바꾼다.
+      const miss = deck && !handoff ? pagesMiss(request, deck.pages.length) : "";
+      if (!miss) return deck;
+      emit("step", { message: say("think.deckRepair").text });
+      const again = await askAgain(repairPrompt(promptFor(seen), answer, [miss])).then(readNew).catch(() => null);
+      return again && !pagesMiss(request, again.pages.length) ? again : deck;
+    }
     const read = (raw) => readEdits(raw, view, seen);
     let answer = repairAndParseJson(written);
     let first = read(answer);

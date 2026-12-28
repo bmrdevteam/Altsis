@@ -19,6 +19,7 @@ import { factsLeftOutNote } from "../core/answerFacts.js";
 import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
 import { leftOutNote, namesLeftOutOfTable } from "../core/givenItems.js";
+import { ownersNote, swappedOwners } from "../core/perOwner.js";
 import { unitSumsNote, wrongUnitSums } from "../core/unitSums.js";
 import { givesMaterial } from "../core/givenMaterial.js";
 import { particle } from "../core/particle.js";
@@ -141,15 +142,16 @@ export const FINAL_CHECKS = [
     check: (text, turn) => {
       if (quiet(turn)) return null;
       const written = unbackedWrite({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage), given: turn.given, message: turn.userMessage });
+      // 앞 문서를 고치라는 말에 문서를 다시 쓰지 않고 고쳤다고 하거나(#2979) 고치는 방법만 되물은 답. 이때 학교 자료를 찾게 하면 문서와 상관없는 검색 뒤 또 되묻는다(chain2 ch-04b·ch-08b).
+      const undone = written.length ? [] : unwrittenEdit({ text, message: turn.userMessage, prior: turn.priorDoc, called: turn.called, byName: turn.byName });
       const missing = [
         // 출력 한도에서 끊겨 도구 호출이 사라진 턴, 카드가 없는데 카드가 있다고 한 답(2026-12-19 성경 읽기 앱).
         ...cutOffCall({ finish: turn.finish }),
         ...unbackedCard({ text, byName: turn.byName, called: turn.called, firstTurn: turn.firstTurn, prior: turn.priorDoc }),
         ...turn.unread(),
-        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given, shown: turn.screen, wrote: wroteAsked(text, turn.userMessage) }),
+        ...(undone.length ? [] : unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given, shown: turn.screen, wrote: wroteAsked(text, turn.userMessage) })),
         ...written,
-        // 앞 문서를 고치라는 턴에 문서를 다시 쓰지 않고 고쳤다고 한 답(#2979).
-        ...(written.length ? [] : unwrittenEdit({ text, message: turn.userMessage, prior: turn.priorDoc, called: turn.called, byName: turn.byName })),
+        ...undone,
         // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
         ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) && !wroteFromNotes(text, turn.userMessage) }),
       ];
@@ -178,6 +180,8 @@ export const FINAL_CHECKS = [
       const clash = !turn.confirmation ? keyClash(turn.userMessage, text) : null;
       const sums = clash || quiet(turn) ? [] : wrongUnitSums(text); // 배치표의 줄 합계(teacher 23차 tx-bus-seats)
       if (sums.length) return { tag: "_sums", step: "수 맞추는 중…", payload: { note: unitSumsNote(sums) } };
+      const owners = clash || quiet(turn) ? [] : swappedOwners({ before: `${turn.priorDoc?.content || ""}\n${turn.userMessage}`, after: text }); // 「한 집에 5권」을 「한 사람이 5권」으로(ch-08d)
+      if (owners.length) return { tag: "_sums", step: "수 맞추는 중…", payload: { note: ownersNote(owners) } };
       const leftOut = clash || quiet(turn) ? [] : namesLeftOutOfTable(turn.userMessage, text);
       if (leftOut.length) return { tag: "_items", payload: { note: leftOutNote(leftOut) } };
       return clash ? { tag: "_keys", step: "정답 위치 맞추는 중…", payload: { note: keyClashNote(clash) }, finalOnly: true } : null;
