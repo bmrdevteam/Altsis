@@ -28,9 +28,17 @@ describe("추천 글 고르기", () => {
     expect(ask({ messages: [answered, { role: "assistant" }] })).toBe("");
   });
 
-  it("설정 카드를 쓰는 스킬과 새 챗봇 대화에는 보이지 않는다", () => {
-    expect(ask({ skill: "document-draft" })).toBe("");
+  it("설정 카드를 쓰는 스킬에는 보이지 않는다", () => {
+    expect(ask({ skill: "document-draft", pageType: "calendar" })).toBe("");
+  });
+
+  it("새 챗봇 대화에는 열어 둔 화면으로 답할 수 있는 부탁만 보인다", () => {
+    expect(ask({ skill: "chat", pageType: "calendar" })).toBe("이번 주 일정을 정리해 줘");
+    expect(ask({ skill: "chat", pageType: "document" })).toBe("가정통신문 초안을 써 줘");
+    expect(ask({ skill: "chat", pageType: "archive" })).toBe("");
     expect(ask({ skill: "chat" })).toBe("");
+    expect(ask({ skill: "chat", student: true, pageType: "calendar" })).toBe("이번 주 일정을 정리해 줘");
+    expect(ask({ skill: "chat", student: true, pageType: "document" })).toBe("");
   });
 
   it("영어 화면에는 영어 부탁만 보인다", async () => {
