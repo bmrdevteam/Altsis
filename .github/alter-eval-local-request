@@ -1,3 +1,3 @@
-/alter-eval set=forms only=tf-draft-day,tf-cancel-fix,tf-recalc
+/alter-eval set=chain only=ch-06b,ch-06d,ch-07a,ch-07c,ch-08b,ch-08d,ch-09a,ch-09c,ch-10b,ch-10d
 code=7b1e35c2f9dd8083a718f430eaeabbd2b8cce980
-# 전체 다시 재기 dday2 (2026-12-28T21:19:28Z)
+# 전체 다시 재기 item7p1 (2026-12-28T21:20:01Z)
