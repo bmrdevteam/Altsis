@@ -768,7 +768,20 @@
       "none": "없음",
       "rows": "위 {{n}}줄"
     },
-    "noteDelete": "메모 삭제"
+    "noteDelete": "메모 삭제",
+    "chartEmpty": "그릴 숫자가 없습니다",
+    "chartRange": "자료 범위",
+    "chartByRow": "줄마다 한 계열",
+    "chartRemove": "차트 삭제",
+    "charts": {
+      "bar": "세로 막대",
+      "barSide": "가로 막대",
+      "barStacked": "쌓은 막대",
+      "line": "꺾은선",
+      "area": "영역",
+      "pie": "원",
+      "doughnut": "도넛"
+    }
   },
   "slides": {
     "import": "파워포인트 불러오기",

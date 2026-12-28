@@ -1146,6 +1146,7 @@
     "lost": {
       "formula": "Formulas turned into values",
       "chart": "Charts",
+      "chartLook": "Chart styling",
       "pivot": "Pivot tables",
       "picture": "Pictures and shapes",
       "memo": "Notes",

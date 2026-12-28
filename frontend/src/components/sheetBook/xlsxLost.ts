@@ -5,15 +5,16 @@
 import { standsAlone } from "./formula";
 import { child, childrenOf, parseXml, TXmlNode } from "./xml";
 import { readLinks, relationsOf, TRelation } from "./xlsxLinks";
-import { readDrawing } from "./xlsxPictures";
+import { isOwnChart, readChart } from "./xlsxCharts";
+import { readDrawing, readFrames } from "./xlsxPictures";
 import { readPrint, readPrintTitles } from "./xlsxPrint";
 import { readConditions, readFilter, TRuleContext } from "./xlsxRules";
 import { readExtraStyles } from "./xlsxStyles";
 import { readValidations } from "./xlsxValidations";
-import { openZip } from "./zip";
+import { openZip, TZipReader } from "./zip";
 
 export const LOST_KINDS = [
-  "formula", "chart", "pivot", "picture", "memo", "condition", "validation", "link", "filter", "table", "macro",
+  "formula", "chart", "chartLook", "pivot", "picture", "memo", "condition", "validation", "link", "filter", "table", "macro",
   "sparkline", "name", "array", "outline", "protection", "print", "rich", "style", "outside", "control", "other",
 ] as const;
 export type TLostKind = (typeof LOST_KINDS)[number];
@@ -26,7 +27,8 @@ const PLAIN_PART =
   /(^|\/)_rels\/|^\[Content_Types\]\.xml$|^(docProps|docMetadata|customXml)\/|^xl\/(workbook|styles|sharedStrings|calcChain)\.xml$|^xl\/(theme|printerSettings|persons)\/|^xl\/(customProperty\d*\.bin|xmlMaps\.xml)$|^\[trash\]\//i;
 /** 파일 하나가 하나인 것. 차트의 딸린 파일처럼 다른 줄이 세는 것은 0으로 센다. */
 const COUNTED_PARTS: [RegExp, TLostKind | null][] = [
-  [/^xl\/charts\/chart(ex)?\d*\.xml$/i, "chart"],
+  // 읽는 차트인지는 놓인 자리까지 보아야 안다(countCharts)
+  [/^xl\/charts\/chartex\d*\.xml$/i, "chart"],
   [/^xl\/charts\//i, null],
   [/^xl\/pivotTables\//i, "pivot"],
   [/^xl\/pivotCache\//i, null],
@@ -130,6 +132,17 @@ const countStyles = (xml: string): number => {
   );
 };
 
+/** 읽지 못하는 차트와, 읽지만 우리가 모르는 꾸밈(축 이름·값 이름표·추세선…)이 있을 수 있는 차트 */
+const countCharts = async (zip: TZipReader, sheets: Map<string, string>, add: (kind: TLostKind, count: number) => void) => {
+  const placed = new Set<string>();
+  for (const name of zip.names.filter((one) => DRAWING.test(one))) readFrames(parseXml(await zip.text(name)), await relationsOf(zip, name)).forEach(({ chart }) => placed.add(chart));
+  for (const name of zip.names.filter((one) => /^xl\/charts\/chart\d*\.xml$/i.test(one))) {
+    const xml = await zip.text(name);
+    if (!placed.has(name) || !readChart(parseXml(xml), sheets, "")) add("chart", 1);
+    else if (!isOwnChart(xml)) add("chartLook", 1);
+  }
+};
+
 /** @throws Error 엑셀 파일이 아니다(ZIP_…) */
 export const lostInXlsx = async (bytes: Uint8Array): Promise<TLost[]> => {
   const zip = openZip(bytes);
@@ -160,6 +173,7 @@ export const lostInXlsx = async (bytes: Uint8Array): Promise<TLost[]> => {
       if (kind) add(kind, 1);
     }
   }
+  await countCharts(zip, sheets, add);
   if (zip.has("xl/sharedStrings.xml")) {
     add("rich", countOf(await zip.text("xl/sharedStrings.xml"), /<(?:\w+:)?si>(?:(?!<\/(?:\w+:)?si>)[\s\S])*?<(?:\w+:)?rPr\b/g));
   }

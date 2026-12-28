@@ -1,7 +1,7 @@
 /**
  * 시트 엔진(Univer 0.25)에서 쓰는 만큼만 적은 타입.
  * 패키지의 타입 경로가 이 프로젝트의 TypeScript 4.9 설정(moduleResolution: node)으로는 풀리지 않는다.
- * 엔진을 부르는 곳은 활동 기록 시트(recordSheet/univerEngine.ts)와 시트 문서(components/sheetBook/bookEngine.ts·sheetDesk.ts·sheetTools.ts)다.
+ * 엔진을 부르는 곳은 활동 기록 시트(recordSheet/univerEngine.ts)와 시트 문서(components/sheetBook/bookEngine.ts·sheetDesk.ts·sheetTools.ts·chartTools.ts)다.
  */
 declare module "@univerjs/core" {
   type TPlugin = unknown;
@@ -69,6 +69,9 @@ declare module "@univerjs/core/lib/facade" {
     /** 종류는 엔진의 BorderType, 선은 0 없음·1 가는 줄 */
     setBorder(type: string, line: number, color?: string): unknown;
     setNumberFormat(pattern: string): unknown;
+    getNumberFormat(): string;
+    /** 표시 형식을 입힌 글 */
+    getDisplayValue(): string;
     sort(column: { column: number; ascending: boolean }): unknown;
   };
   type TWorksheet = {
@@ -81,7 +84,12 @@ declare module "@univerjs/core/lib/facade" {
     zoom(ratio: number): unknown;
     addConditionalFormattingRule(rule: object): unknown;
     getSheetId(): string;
-    getSheet(): { getCellRaw(row: number, column: number): { s?: unknown } | null | undefined };
+    getSheet(): {
+      getCellRaw(row: number, column: number): { s?: unknown } | null | undefined;
+      /** 숨긴 줄과 거른 줄은 false */
+      getRowVisible(row: number): boolean;
+      getColVisible(column: number): boolean;
+    };
     /** 시트에 덧붙인 자료. 되돌리기에는 들지 않는다 */
     getCustomMetadata(): object | undefined;
     setCustomMetadata(custom: object): unknown;
@@ -155,6 +163,14 @@ declare module "@univerjs/preset-sheets-core" {
   /** 엔진의 화면 부품을 이름으로 찾는 곳 */
   export const ComponentManager: { readonly __service?: { register(name: string, component: unknown): void; delete(name: string): void } };
   export const ILayoutService: { readonly __service?: { focus(): void } };
+  type TMutation = { id: string; params: object };
+  /** 명령에 딸린 일을 끼워 넣어 되돌리기 한 번에 담는다 */
+  export const SheetInterceptorService: {
+    readonly __service?: { interceptAfterCommand(interceptor: { getMutations(command: { id: string; params?: object }): { redos: TMutation[]; undos: TMutation[] } }): { dispose(): void } };
+  };
+  type TArea = { startRow: number; startColumn: number; endRow: number; endColumn: number };
+  /** 줄·열을 넣고 빼거나 칸을 옮긴 뒤 그 칸들이 있는 곳. 없어졌으면 빈 배열 */
+  export const handleCommonDefaultRangeChangeWithEffectRefCommands: (range: TArea, command: { id: string; params?: object }) => TArea[];
   /** 칸에 쓰기 전의 값과 모양으로 되돌리는 것 */
   export const SetRangeValuesUndoMutationFactory: (accessor: object, params: object) => object;
 }
@@ -169,6 +185,19 @@ declare module "@univerjs/preset-sheets-note" {
 declare module "@univerjs/preset-sheets-drawing" {
   type TPreset = { plugins: (unknown | [unknown, unknown])[] };
   export const UniverSheetsDrawingPreset: (config?: object) => TPreset;
+  type TDrawing = { unitId: string; subUnitId: string; drawingId: string; drawingType?: number; componentKey?: unknown };
+  type TDrawingOp = { unitId: string; subUnitId: string; undo: unknown; redo: unknown; objects: unknown };
+  /** 시트 위에 놓은 것(그림·떠 있는 칸) */
+  export const ISheetDrawingService: {
+    readonly __service?: {
+      getDrawingData(unitId: string, subUnitId: string): Record<string, TDrawing> | undefined;
+      getFocusDrawings(): TDrawing[];
+      /** 적은 속성만 바꾸는 일과 그것을 되돌리는 일 */
+      getBatchUpdateOp(drawings: (TDrawing & { data?: object })[]): TDrawingOp;
+      focus$: { subscribe(listener: () => void): { unsubscribe(): void } };
+    };
+  };
+  export const SetDrawingApplyMutation: { id: string };
   export const COMPONENT_IMAGE_POPUP_MENU: string;
   export type TImageMenu = { popup: { extraProps?: { menuItems?: { commandId: string }[] } } };
   export const ImagePopupMenu: (props: TImageMenu) => JSX.Element | null;

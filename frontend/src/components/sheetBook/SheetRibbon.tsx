@@ -45,17 +45,18 @@ type Props = {
   looks?: ReactNode;
   onLink: () => void;
   onPicture: () => void;
+  onChart: () => void;
 };
 
 const useSheetState = (tools: TSheetTools | null): TSheetState | null =>
   useSyncExternalStore(tools?.subscribe ?? (() => () => undefined), () => tools?.getState() ?? null);
 
 /** 시트의 도구 줄 */
-const SheetRibbon = ({ tools, looks, onLink, onPicture }: Props) => {
+const SheetRibbon = ({ tools, looks, onLink, onPicture, onChart }: Props) => {
   const { t } = useTranslation("editor");
   const host = useRibbonHost();
-  const [tab, setTab] = useRibbonTab();
   const state = useSheetState(tools);
+  const [tab, setTab] = useRibbonTab(state?.chart ? "chart" : null);
   const line = <span className={ribbon.line} />;
 
   /** 고르면 바로 하는 목록 */
@@ -150,6 +151,7 @@ const SheetRibbon = ({ tools, looks, onLink, onPicture }: Props) => {
             <RibbonButton icon="tableDeleteColumn" label={t("table.deleteCol")} onClick={tools.removeColumn} />
             {line}
             <RibbonButton icon="image" label={t("site.image")} onClick={onPicture} />
+            <RibbonButton icon="chart" label={t("slides.chart")} onClick={onChart} />
             <RibbonButton icon="link" label={t("site.link")} on={state.linked} onClick={onLink} />
             <RibbonButton icon="note" label={t("sheet.note")} on={state.noted} onClick={tools.note} />
             {line}
@@ -233,6 +235,21 @@ const SheetRibbon = ({ tools, looks, onLink, onPicture }: Props) => {
                 {menu(t("sheet.freeze"), state.frozen ? FREEZES : FREEZES.filter((kind) => kind !== "off"), (kind) => t(`sheet.freezes.${kind}`), tools.freeze)}
                 <RibbonButton icon="grid" label={t("sheet.gridlines")} on={state.gridlines} onClick={tools.gridlines} />
                 {choice(t("sheet.zoom"), `${state.zoom}%`, ZOOMS.map((zoom) => `${zoom}%`), (zoom) => tools.zoom(parseInt(zoom, 10)))}
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(tools && state?.chart
+      ? [
+          {
+            id: "chart",
+            label: t("slides.chart"),
+            context: true,
+            tools: (
+              <>
+                <RibbonButton icon="edit" label={t("slides.chartEdit")} onClick={onChart} />
+                <RibbonButton icon="trash" label={t("sheet.chartRemove")} onClick={tools.removeChart} />
               </>
             ),
           },

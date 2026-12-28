@@ -1146,6 +1146,7 @@
     "lost": {
       "formula": "값으로 바뀌는 수식",
       "chart": "차트",
+      "chartLook": "차트의 꾸밈",
       "pivot": "피벗 테이블",
       "picture": "그림·도형",
       "memo": "메모",

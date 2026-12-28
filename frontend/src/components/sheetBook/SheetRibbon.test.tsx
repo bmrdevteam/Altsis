@@ -21,12 +21,13 @@ const START: TSheetState = {
   noted: false,
   validated: false,
   print: {},
+  chart: null,
   zoom: 100,
   canUndo: false,
   canRedo: false,
 };
 
-const asks = { onLink: jest.fn(), onPicture: jest.fn() };
+const asks = { onLink: jest.fn(), onPicture: jest.fn(), onChart: jest.fn() };
 
 /** 엔진 대신 부른 일만 적어 두는 도구 */
 const fakeTools = () => {
@@ -52,6 +53,19 @@ const fakeTools = () => {
 const open = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const button = (name: string) => screen.getByRole("button", { name });
 const choose = (name: string, value: string) => fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
+
+test("차트를 고르면 「차트」 탭이 열리고, 벗어나면 쓰던 탭으로 돌아온다", () => {
+  const { tools, become } = fakeTools();
+  render(<SheetRibbon tools={tools} {...asks} />);
+  open("삽입");
+  fireEvent.click(button("차트"));
+  expect(asks.onChart).toHaveBeenCalledTimes(1);
+  become({ chart: "c1" });
+  expect(screen.getByRole("tab", { name: "차트" })).toHaveAttribute("aria-selected", "true");
+  expect(button("차트 삭제")).toBeInTheDocument();
+  become({ chart: null });
+  expect(screen.getByRole("tab", { name: "삽입" })).toHaveAttribute("aria-selected", "true");
+});
 
 test("고른 칸의 모양을 따라 단추가 켜지고, 되돌릴 것이 있을 때만 되돌리기를 쓴다", () => {
   const { tools, calls, become } = fakeTools();
