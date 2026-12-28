@@ -4,6 +4,7 @@
  */
 import { maskSensitiveText } from "../../../aiSafety.js";
 import { dress, readDesign, takeMarks, wantsPlain } from "../../../docDesign/index.js";
+import { canRestyle, RESTYLE_RULE, writeRestyled } from "./restyle.js";
 import { writeChanged } from "./writeChanged.js";
 
 const RULE = `
@@ -21,7 +22,7 @@ const RULE = `
  * @param {object} context 화면이 보낸 문맥. currentContent는 편집기의 원문이다
  * @param {"create"|"refine"} writeMode
  * @returns {{ current: string, styling: object, rule: string, write: (run: Function, args: object) => Promise<object>, wear: (content: string) => { content: string, dressed?: string } }}
- *   write: 모델을 부른다. 답이 지금 문서 그대로면 한 번 다시 쓰게 한다(writeChanged.js)
+ *   write: 모델을 부른다. 답이 지금 문서 그대로면 한 번 다시 쓰게 하고(writeChanged.js), 스타일만 바꾸는 요청이면 새 스타일을 입힌다(restyle.js)
  *   current: AI에 보일 지금 문서, styling: styled.js에 넘길 문맥(디자인을 지키는 턴이면 스타일을 새로 고르지 않는다)
  */
 export const keepDesign = (context, writeMode) => {
@@ -29,13 +30,15 @@ export const keepDesign = (context, writeMode) => {
   const own = writeMode === "refine" ? context.docBase : (context.docLook ?? "auto") !== "auto";
   const design = own ? null : readDesign(current, { mask: (text) => maskSensitiveText(text).text });
   const before = design?.outline ?? (writeMode === "refine" && !own ? current : "");
-  const write = (run, args) => writeChanged(run, args, before);
-  if (!design) return { current, styling: context, rule: "", write, wear: (content) => ({ content }) };
+  const restyles = writeMode === "refine" && !own && canRestyle(design?.outline ?? current);
+  const write = (run, args) => writeChanged(restyles ? (sent) => writeRestyled(run, sent) : run, args, before);
+  const restyleRule = restyles ? RESTYLE_RULE : "";
+  if (!design) return { current, styling: context, rule: restyleRule, write, wear: (content) => ({ content }) };
   return {
     current: design.outline,
     write,
     styling: { ...context, docLook: "none", docBase: null },
-    rule: RULE,
+    rule: `${RULE}${restyleRule}`,
     wear: (written) => {
       const { content, marks } = takeMarks(written);
       const worn = wantsPlain(marks) ? null : dress(design, content, marks);

@@ -5,11 +5,11 @@
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
-import { publicUsage } from "../alter/core/usage.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { chatAnswer, codeOnlyTurn, handoffAsk, isKnownTurnSkill, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
+import { turnReply } from "./alterTurnReply.js";
 import { finishResume } from "../alter/skills/planResume.js";
 import { aiTaskTurn } from "../services/alterAiTask.js";
 import { keepReplay } from "../services/alterAiTaskKinds.js";
@@ -24,6 +24,7 @@ import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
 import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedDressed, carriedNextAsks, carriedOpenCard, carriedSources, carriedWebApp } from "../services/alterCarriedAttachments.js";
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
+import { isTurnStopped, onTurnStop, runStoppable, stopTurn, throwIfStopped } from "../services/turnStop.js";
 
 /** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
 const SSE_SKILLS = new Set([
@@ -41,41 +42,7 @@ export const SSE_HEARTBEAT_MS = 15_000;
  * skill=syllabus-draft|evaluation-draft|archive-draft 이면 SSE, chat 이면 JSON
  * conversationId가 있으면(또는 없으면 생성) 유저·AI 메시지를 저장한다.
  */
-/**
- * 한 턴의 결과를 화면에 보낼 모양으로. 스트림(done)과 일반 응답이 같은 함수를 쓴다.
- * 필드를 두 곳에 따로 적으면 새 필드가 한쪽에서 빠진다(되묻기 카드가 안 보이던 원인과 같은 꼴).
- */
-export const turnReply = (result, conversationId) => ({
-  skill: result.skill,
-  message: result.text,
-  review: result.review || null,
-  draft: result.draft || null,
-  links: result.links || [],
-  images: (result.images || []).map((image) => ({
-    url: image.url,
-    alt: image.alt || "생성된 이미지",
-  })),
-  scheduleProposal: result.scheduleProposal || null,
-  confirmation: result.confirmation || null, ...(result.aiTask ? { aiTask: result.aiTask } : {}), // AI 작업 요청 카드
-  customSkill: result.customSkill || null,
-  ...(result.schoolContext ? { schoolContext: true } : {}),
-  // 턴 결과 상태(계획 2단계, core/turnOutcome.js). 화면이 답 아래에 「아직 저장하지 않았어요」 줄을 그린다.
-  ...(result.outcome?.state ? { outcome: { state: result.outcome.state, ...(result.outcome.card ? { card: result.outcome.card } : {}) } } : {}),
-  ask: result.ask || null, ...(result.nextAsk ? { nextAsk: result.nextAsk } : {}), // 빈 입력 칸의 추천 글
-  // 남은 단계를 이어 한 턴이면 계획 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다.
-  ...(result.plan ? { plan: result.plan } : {}),
-  // 측정용 실행 정보: 도구 단계 수와 멈춘 까닭(규칙 이름·도구 이름만, 사용자 글 없음).
-  ...(Number.isFinite(result.toolSteps) ? { toolSteps: result.toolSteps } : {}),
-  ...(Array.isArray(result.toolNames) ? { toolNames: result.toolNames.slice(0, 40) } : {}),
-  ...(result.model ? { model: result.model } : {}),
-  ...(result.stop?.rule ? { stop: { rule: result.stop.rule, tool: result.stop.tool || "", count: result.stop.count || 0 } } : {}),
-  ...(Array.isArray(result.cost) && result.cost.length ? { cost: result.cost.slice(0, 41) } : {}), // 호출별 단계·토큰 수(agent/turnCost.js)
-  ...(result.probe ? { probe: result.probe } : {}), // 턴 살핌: 앞 문서·도구·끊김·초안 출처(alter/core/turnProbe.js)
-  ...(result.tokenUsage ? { tokenUsage: publicUsage(result.tokenUsage) } : {}), ...(result.planMiss ? { planMiss: result.planMiss } : {}), // 측정이 Alt와 계획을 버린 까닭(agent/agentPlan.js planMiss)을 본다
-  conversationId,
-});
-
-export const runAlter = async (req, res) => {
+const runTurn = async (req, res) => {
   const {
     season: seasonId,
     skill: rawSkill,
@@ -224,11 +191,13 @@ export const runAlter = async (req, res) => {
             .catch(() => {});
         }, WORKING_TOUCH_MS);
         lease.unref?.();
+        onTurnStop(() => setAlterConversationStatus({ ...leased, status: "idle" }).catch((err) => logger.error(`alter stop: ${err.message}`)));
       } catch (persistErr) {
         logger.error(`alter persist start: ${persistErr.message}`);
       }
     }
 
+    throwIfStopped();
     const refusal = await lockedChipRefusal({
       skillId: skill,
       message,
@@ -273,6 +242,7 @@ export const runAlter = async (req, res) => {
           history,
           onEvent: sendEvent,
         }), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
+    throwIfStopped(); // 멈춘 턴의 답과 확인 카드는 남기지 않는다
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
     if (req._alterResume) {
       const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
@@ -374,6 +344,11 @@ export const runAlter = async (req, res) => {
     return res.status(200).send({ ...turnReply(result, savedConversationId), setup });
   } catch (err) {
     clearInterval(lease);
+    if (isTurnStopped()) {
+      // 화면은 이미 연결을 끊었고, 대화는 멈출 때 풀어 두었다(onTurnStop).
+      clearInterval(heartbeat);
+      return res.headersSent ? res.end() : res.status(200).send({ stopped: true, conversationId });
+    }
     logger.error(err.message);
     if (persist !== false && conversationId) {
       try {
@@ -396,3 +371,13 @@ export const runAlter = async (req, res) => {
     return res.status(pub.status).send({ code: pub.code, message: pub.message, conversationId });
   }
 };
+
+/** 턴을 돌린다. 본문에 turnId가 있으면 stopAlter로 멈출 수 있다. */
+export const runAlter = (req, res) => runStoppable({ userId: String(req.user._id), turnId: req.body?.turnId }, () => runTurn(req, res));
+
+/**
+ * 도는 턴 멈추기(본인 것만). 이미 끝났으면 stopped: false.
+ * @route POST /ai/alter/stop
+ */
+export const stopAlter = async (req, res) =>
+  res.status(200).send({ stopped: await stopTurn({ userId: String(req.user._id), turnId: String(req.body?.turnId || "") }) });

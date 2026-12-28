@@ -73,3 +73,9 @@ test("꾸밈이 없는 문서는 전과 같다", async () => {
   expect(fakeProvider.userText()).not.toContain("## 디자인");
   expect(draft).not.toHaveProperty("dressed");
 });
+
+test("설정 카드에서 지침을 모두 껐으면 학교 기본 지침을 찾지 않는다", async () => {
+  const { resolveLibraryGuidelines } = require("../../src/services/aiDrafts/kernel/guidelines.js");
+  // 학교 DB가 없는 시험이라, 찾으려 했으면 여기서 던진다
+  await expect(resolveLibraryGuidelines("test", { _id: "s1", aiConfig: { skills: { "document-draft": { libraryItemIds: ["g1"] } } } }, null, "document-draft", { guidelineItemIds: [], guidelinesOff: true })).resolves.toEqual(expect.any(String));
+});
