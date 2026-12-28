@@ -13,12 +13,14 @@ const sheetHolds = (ops = []) => {
   const pages = ops.filter(({ op }) => op === "page").map(({ page }) => ({ title: page.title || page.name }));
   return pages.length > 1 ? pages : columnsIn(ops);
 };
+/** 맨 아래 줄의 이름. 넣은 줄을 알려 주지 않자 「반 평균 줄이 들어갔다는 확인이 없습니다」라고 답했다(2026-12-28 시험판 ch-24b). */
+const totalsIn = (ops = []) => ops.flatMap(({ page }) => (typeof page?.total?.[0] === "string" ? [{ title: `맨 아래 「${page.total[0]}」 줄` }] : []));
 const columnsIn = (ops) =>
   ops.find(({ op }) => op === "page")?.page.columns.map(({ label }) => ({ title: label })) ?? ops.find(({ op }) => op === "set")?.rows?.[0]?.map((title) => ({ title }));
 /** looks: 화면이 스타일을 말하지 않았을 때(다른 화면에서 만들어 새 글로 옮길 때)의 값. holds: 새 초안에 실제로 담긴 것의 이름(쪽 제목·머리 칸·구역 제목) */
 const SOURCES = Object.freeze({
   "deck-draft": { kind: "deck", open: "deckOpen", looks: { deckLook: "auto" }, name: "발표", holds: ({ pages }) => names(pages).map((name, at) => `${at + 1}쪽 ${name}`) },
-  "sheet-draft": { kind: "sheet", open: "sheetOpen", looks: { sheetLook: "auto" }, name: "시트", holds: ({ ops }) => names(sheetHolds(ops)) },
+  "sheet-draft": { kind: "sheet", open: "sheetOpen", looks: { sheetLook: "auto" }, name: "시트", holds: ({ ops }) => names([...(sheetHolds(ops) ?? []), ...totalsIn(ops)]) },
   "site-draft": { kind: "site", open: "siteOpen", name: "홈페이지", holds: ({ site }) => names(site?.blocks) },
 });
 
