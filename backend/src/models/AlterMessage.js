@@ -104,6 +104,8 @@ const alterMessageSchema = mongoose.Schema(
     schoolContext: { type: Boolean, default: undefined },
     /** 턴 결과 상태(계획 2단계): { state: pending|asked|drafted|unsaved|read, card? }. 화면이 답 아래 상태 줄을 그린다. */
     outcome: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    /** 답과 함께 받은 추천 글(alter/core/nextAsk.js). 빈 입력 칸에 흐리게 보인다. 서버는 이 값으로 사용자 말 가운데 추천에서 온 부분을 안다. */
+    nextAsk: { type: String, default: undefined },
     /** 제품 안내 답 아래 화면/가이드 바로가기 */
     links: { type: [alterGuideLinkSchema], default: [] },
     /** 생각 과정: 답을 만드는 동안 보인 단계 줄(alter/core/thinkingSteps.js). 다시 열어도 "생각 과정 n단계"를 보인다. */

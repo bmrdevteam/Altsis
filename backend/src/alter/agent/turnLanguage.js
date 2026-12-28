@@ -3,7 +3,7 @@
  * 화면에 있는 이름(문장에서 뺀다), 화면 언어(학원이 언어 전환을 켰을 때만 안다), 앞선 사용자 말.
  * 턴 안내(turnNotes)·스킬 줄(runners/skill)·답 끝 문장(postProcess)이 모두 이 함수를 부른다.
  */
-import { answerLanguage, languageLine } from "../core/answerLanguage.js";
+import { answerLanguage, languageLine, sentenceLanguage } from "../core/answerLanguage.js";
 import { requestLanguage } from "../core/docContracts.js";
 import { screenOf } from "../core/screenContext.js";
 import { resolveLocale } from "../../utils/locale.js";
@@ -30,3 +30,9 @@ export const turnLanguage = ({ ctx = {}, input = {} } = {}) =>
 
 /** 모델에 넘기는 이번 턴의 언어 한 줄(한국어 답·한국어 문서면 ""). 문서 언어는 「영어로 써 줘」처럼 말로 정한 것이 앞선다. */
 export const turnLanguageLine = (turn = {}) => languageLine({ reply: turnLanguage(turn), doc: requestLanguage(turn.input?.message) });
+
+/** 입력 칸 추천 글(agent/nextAsk.js)의 언어. 화면의 글이라 화면 언어를 따르고, 화면 언어를 모르면 이번 턴의 언어다. */
+export const inputBoxLanguage = (turn = {}) => screenLocaleOf(turn.ctx) || turnLanguage(turn);
+
+/** 이 글이 그 언어로 쓰였는가. 언어를 가릴 수 없는 글(숫자·이름뿐)은 맞는 것으로 본다. */
+export const writtenIn = (text, language) => [language, null, undefined, ""].includes(sentenceLanguage(text));
