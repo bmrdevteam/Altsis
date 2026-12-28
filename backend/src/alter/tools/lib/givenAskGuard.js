@@ -3,7 +3,7 @@
  * 2026-12-26 teacher 측정: 붙여 준 글 채점에 저장할 활동을, 메모로 쓰는 문장에 학생을, 셈이 틀린 품의에 맞는 금액을 묻고 끝났다.
  */
 import { docKindOf } from "../../core/docSkeletons.js";
-import { pointsIntoDoc } from "../../core/draftEdit.js";
+import { mayEditDoc } from "../../core/draftEdit.js";
 import { givenSumsNote } from "../../core/givenSums.js";
 import { priorSourcesOf } from "../../core/priorSources.js";
 import { writesFromNotes } from "../../routing/rules/givenNotes.js";
@@ -34,7 +34,7 @@ export const givenAskFirst = (ctx = {}) => {
   const facts = ctx.turnFacts;
   if (!facts || facts.givenAsked) return null;
   const said = ctx.userMessage ?? ctx.message ?? "";
-  const note = (facts.planDaysAsked && PLAN_HERE) || (facts.gradeHere && GRADE_HERE) || givenSumsNote(said) || (writesFromNotes(said) && NOTES_HERE) || (wroteFromFile(facts, said) && FROM_FILE) || (!facts.docNow && pointsIntoDoc(said, ctx.priorDoc) && EDIT_HERE) || (changesSource(ctx, said) && SOURCE_HERE);
+  const note = (facts.planDaysAsked && PLAN_HERE) || (facts.gradeHere && GRADE_HERE) || givenSumsNote(said) || (writesFromNotes(said) && NOTES_HERE) || (wroteFromFile(facts, said) && FROM_FILE) || (!facts.docNow && mayEditDoc(said, ctx.priorDoc) && EDIT_HERE) || (changesSource(ctx, said) && SOURCE_HERE);
   if (!note) return null;
   facts.givenAsked = true;
   return { summary: note, error: note };

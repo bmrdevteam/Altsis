@@ -20,7 +20,7 @@ import { isFormalForm } from "./formalResponse.js";
 import { formalSheet } from "./formalSheet.js";
 import { officialDoc } from "./officialDoc.js";
 import { saidDatesNote } from "./saidDates.js";
-import { needsScreen, pickRespondForm, priorResponse } from "./respondTarget.js";
+import { NO_FORM, needsScreen, pickRespondForm, priorResponse } from "./respondTarget.js";
 
 const QUERY_MAX = 120;
 const SHEET_MAX = 9000;
@@ -84,7 +84,7 @@ export const loadFilingSeed = async ({ ctx, message, history, tools } = {}) => {
   const note = [
     `[낼 양식(코드가 턴 앞에 find_my_form으로 찾음)] ${result.summary}`,
     links.length ? "바로가기는 화면이 답 아래 붙입니다." : "",
-    "find_my_form을 다시 부르지 말고 이것으로 바로 답하세요. 맞는 양식이 있으면 문서(write_document)를 쓰지 않습니다.",
+    ctx.turnFacts.noFilingForm ? NO_FORM : "find_my_form을 다시 부르지 말고 이것으로 바로 답하세요. 맞는 양식이 있으면 문서(write_document)를 쓰지 않습니다.",
   ].filter(Boolean).join(" ");
   // 낼 양식이 없으면 문서로 쓴다: 기안의 꼴과 학교 작성 규칙을 함께 준다.
   const doc = !forms.length && has("write_document") ? await officialDoc({ ...ctx, userMessage: text }) : null;

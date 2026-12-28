@@ -4,7 +4,7 @@
  */
 import { hidden, isFormula, line, list, readName, readValue, SHEET_LIMITS } from "./contract.js";
 import { countedTwice, sameEveryRow, unpricedRows } from "./calc.js";
-import { calmFormula, placeFormula, placeOf } from "./pageFormula.js";
+import { blanksAsZero, calmFormula, placeFormula, placeOf } from "./pageFormula.js";
 
 export const PAGE_LIMITS = Object.freeze({ pages: 6, columns: 40, rows: 300, blank: 100, figures: 4, label: 40, sub: 120 });
 const KINDS = new Set(["text", "center", "number", "percent", "money"]);
@@ -86,7 +86,7 @@ const placePage = (page, tables, problems) => {
     name, title, sub,
     ...(figures.length && { figures: figures.map(({ value, ...figure }) => ({ ...figure, value: put(value, `요약 「${figure.label}」`, { cellRow: place.head - 2, column: place.left }) })) }),
     columns: columns.map(({ label, kind }) => ({ label, kind })),
-    rows: rows.map((row, r) => row.map((value, c) => put(value ?? columns[c].formula, columns[c].label, { row: place.first + r, column: place.left + c }))),
+    rows: rows.map((row, r) => blanksAsZero(row.map((value, c) => put(value ?? columns[c].formula, columns[c].label, { row: place.first + r, column: place.left + c })), { row: place.first + r, left: place.left })),
     ...(totals.some((value) => value !== null) && { total: unnamed ? [totalName(columns), ...totals.slice(1)] : totals }),
     ...(rowHead && { rowHead }),
   };

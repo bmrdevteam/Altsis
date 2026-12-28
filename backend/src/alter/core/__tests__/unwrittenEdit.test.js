@@ -12,6 +12,11 @@ describe("문서를 다시 쓰지 않고 고쳤다고 한 답(#2979)", () => {
     expect(unwrittenEdit({ text, message, prior, called: new Set(["run_code"]), byName: tools })[0]).toMatchObject({ tool: "write_document" });
     expect(unwrittenEdit({ text, message, prior, called: new Set(["change_setting"]), byName: tools })).toEqual([]);
   });
+  it("고칠 곳을 문서의 낱말로만 가리켜도 짚는다(chain ch-22b)", () => {
+    const plan = { title: "종이 다리 평가 계획", content: "| 제작 | 기준 |\n|---|---|\n| 제작 20점 | 튼튼함 |\n| 설계 15점 | 도면 |" };
+    const ask = "제작 기준만 더 구체적으로 써 줘. 설계랑 보고서 줄은 그대로.";
+    expect(unwrittenEditClaims({ text: "제작 기준표의 제작 행을 구체화했습니다.", message: ask, prior: plan })).toHaveLength(1);
+  });
   it("되묻거나, 못 했다고 하거나, 앞 문서가 없거나, 고치라는 말이 아니면 두어 둔다", () => {
     expect(unwrittenEditClaims({ text: "표를 어디에 넣을까요? 두 곳을 찾았습니다.", message, prior })).toEqual([]);
     expect(unwrittenEditClaims({ text: "문서를 아직 고치지 못했습니다. 그런 부분이 없습니다. 표는 이미 있습니다.", message, prior })).toEqual([]);
