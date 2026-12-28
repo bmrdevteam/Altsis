@@ -1,3 +1,3 @@
-/alter-eval set=chain only=ch-06d,ch-11c,ch-19c,ch-24b
-code=ed5fbd8caea4e1c882ab483238bfe4550576aa9a
-# 안전 문장·남은 줄·없는 카드 3 (2026-12-28T13:00:34Z)
+/alter-eval set=forms only=tf-cancel-fix,tf-purchase-fix
+code=bac14b3957ad13c31c67b18f73474ce5a469085e
+# 취소한 카드 이어 고치기 1 (2026-12-28T13:03:16Z)
