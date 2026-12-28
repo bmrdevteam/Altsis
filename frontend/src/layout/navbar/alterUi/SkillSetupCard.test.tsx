@@ -99,15 +99,15 @@ describe("SkillSetupCard (살아 있는 카드)", () => {
     expect(props.onStart).not.toHaveBeenCalled();
   });
 
-  it("「AI 작업 요청」은 맡길 수 있는 일이고 시작할 수 있을 때만, 「그냥 질문할게요」는 돌아갈 곳이 있을 때만", () => {
+  it("「AI 작업 요청」은 맡길 수 있는 일이고 시작할 수 있을 때만, 「취소」는 돌아갈 곳이 있을 때만", () => {
     const onAiTask = jest.fn();
     const onAskInstead = jest.fn();
     let card = mount(<SkillSetupCard {...liveProps({ expanded: true })} />);
     expect(buttonByText(card, "AI 작업 요청")).toBeUndefined();
-    expect(buttonByText(card, "그냥 질문할게요")).toBeUndefined();
+    expect(buttonByText(card, "취소")).toBeUndefined();
     card = mount(<SkillSetupCard {...liveProps({ expanded: true, onAiTask, onAskInstead })} />);
     act(() => buttonByText(card, "AI 작업 요청")!.click());
-    act(() => buttonByText(card, "그냥 질문할게요")!.click());
+    act(() => buttonByText(card, "취소")!.click());
     expect(onAiTask).toHaveBeenCalledTimes(1);
     expect(onAskInstead).toHaveBeenCalledTimes(1);
     card = mount(<SkillSetupCard {...liveProps({ expanded: true, onAiTask, canStart: false, blockReason: "학생을 골라 주세요." })} />);

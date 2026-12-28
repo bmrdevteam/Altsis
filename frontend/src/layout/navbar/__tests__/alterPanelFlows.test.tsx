@@ -34,7 +34,7 @@ describe("AlterPanel 보내기와 SSE", () => {
     expect(screen.getAllByText("오늘 할 일 정리해 줘").length).toBeGreaterThanOrEqual(2);
     const [turn] = turnRequests(fetch);
     expect(turn.body).toMatchObject({ message: "오늘 할 일 정리해 줘", season: "season-1", persist: true });
-    expect(screen.getByRole("button", { name: "중단" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "멈추기" })).toBeInTheDocument();
 
     await act(async () => {
       stream.push(sse("conversation", { conversationId: "conv-1" }));
@@ -47,7 +47,7 @@ describe("AlterPanel 보내기와 SSE", () => {
       stream.end();
     });
     expect(await screen.findByText("오늘은 회의 1건이 있습니다.")).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("button", { name: "중단" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "멈추기" })).not.toBeInTheDocument());
     expect(fetch.calls).toContainEqual(
       expect.objectContaining({ method: "PUT", path: "/alter/conversations/active", body: expect.objectContaining({ conversationId: "conv-1" }) })
     );
@@ -118,7 +118,7 @@ describe("AlterPanel 보내기와 SSE", () => {
     expect(turnRequests(fetch)).toHaveLength(2);
   });
 
-  test("중단을 누르면 받던 답을 멈추고 중단했다고 보인다", async () => {
+  test("멈추기를 누르면 받던 답을 멈추고 중단했다고 보인다", async () => {
     const { fetch } = renderAlterPanel();
     await flush();
     const stream = sseStream();
@@ -128,10 +128,10 @@ describe("AlterPanel 보내기와 SSE", () => {
       stream.push(sse("step", { message: "쓰는 중..." }));
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "중단" }));
+      fireEvent.click(screen.getByRole("button", { name: "멈추기" }));
     });
     expect(await screen.findByText("생성을 중단했습니다.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "중단" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "멈추기" })).not.toBeInTheDocument();
   });
 
   test("연결이 끊기면 저장된 답을 찾아 보이고 같은 말을 다시 보내지 않는다", async () => {
@@ -246,7 +246,7 @@ describe("AlterPanel 발표 스킬", () => {
     fireEvent.keyDown(box, { key: "Enter", keyCode: 229, isComposing: true });
     fireEvent.compositionEnd(box, { data: "료" });
     fireEvent.keyDown(box, { key: "Enter", keyCode: 13 });
-    await press("진행");
+    await press("만들기");
     expect(sent(fetch)).toEqual([["deck-draft", "광합성 발표 자료"]]);
     release();
   });
@@ -257,7 +257,7 @@ describe("AlterPanel 발표 스킬", () => {
       await flush();
       fetch.queue("POST", "/alter", [asks, () => sseResponse(sse("done", { message: "만들었습니다.", skill: "deck-draft" }))]);
       await sendMessage("발표 하나 만들어 줘");
-      await press("진행");
+      await press("만들기");
       if (answer === "card") await press("견본으로 먼저 써 줘");
       else {
         fireEvent.change(composer(), { target: { value: "중학교 3학년" } });

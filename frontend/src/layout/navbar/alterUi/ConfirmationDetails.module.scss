@@ -1,12 +1,12 @@
 // 확인 카드의 항목 표(#706). 바탕과 선은 카드의 색을 그대로 쓴다.
 .group {
-  margin-top: 12px;
+  margin-top: 13px;
 }
 
 .title {
   padding-bottom: 6px;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .danger .title {
@@ -16,7 +16,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.45;
 
   tr {
@@ -26,7 +26,8 @@
   th {
     width: 1%;
     max-width: 120px;
-    padding: 9px 14px 9px 0;
+    min-width: 56px;
+    padding: 10px 14px 10px 0;
     color: var(--tone-text);
     font-weight: 400;
     text-align: left;
@@ -35,7 +36,7 @@
   }
 
   td {
-    padding: 9px 0;
+    padding: 10px 0;
     vertical-align: top;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -51,8 +52,8 @@
   margin: 6px 0 2px;
   padding: 10px 14px;
   overflow: auto;
-  border-radius: 14px;
-  background: var(--card-bg);
+  border-radius: 10px;
+  background: var(--tone-soft);
   white-space: normal;
 }
 
@@ -61,7 +62,7 @@
 }
 
 .after {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .note {
@@ -89,7 +90,7 @@
     height: 36px;
     padding: 0 10px;
     border: 0;
-    border-radius: 18px;
+    border-radius: 9px;
     background: var(--tone-soft);
     color: var(--accent-1);
     font: inherit;

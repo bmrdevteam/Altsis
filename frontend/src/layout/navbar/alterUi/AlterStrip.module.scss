@@ -21,7 +21,7 @@
   &[aria-pressed="true"],
   &.on {
     box-shadow: none;
-    background: color-mix(in srgb, var(--tone) 17%, var(--card-bg));
+    background: var(--tone-soft);
     color: var(--accent-1);
     font-weight: 600;
   }
@@ -89,18 +89,18 @@
   gap: 10px;
   min-height: 52px;
   padding: 8px 12px;
-  border: 0;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--tone) 17%, var(--card-bg));
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--card-bg);
   color: var(--accent-1);
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--tone) 26%, var(--card-bg));
+    background: var(--tone-soft);
   }
 
   &:focus-visible {

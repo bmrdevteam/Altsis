@@ -1,4 +1,4 @@
-// 말풍선에 붙는 기능 단추. 말풍선 위 모서리에 걸쳐 떠서 글자리를 차지하지 않는다.
+// 내 말에 붙는 기능 막대: 말 위 모서리에 걸쳐 떠서 글자리를 차지하지 않는다. 답의 단추 줄(.row)은 글 아래에 늘 보인다.
 .message {
   position: relative;
   align-self: flex-start;
@@ -88,5 +88,43 @@
   .message:hover .bar {
     opacity: 1;
     pointer-events: auto;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  margin: 0 0 6px -9px;
+  color: var(--accent-3);
+
+  button {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-hover-color);
+      color: var(--accent-1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: -2px;
+    }
+  }
+
+  @media (hover: none) {
+    button {
+      width: 44px;
+      height: 44px;
+    }
   }
 }

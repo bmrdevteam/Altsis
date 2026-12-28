@@ -1,0 +1,137 @@
+@use "../../../style/paperSurface" as paper;
+
+// 결과의 내용을 보는 곳: 옆 칸이면 칸을 채우고, 화면 전체면 가운데 창이다.
+.view {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--card-bg);
+  color: var(--accent-1);
+}
+
+.panel {
+  max-width: 860px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--border-default-color);
+}
+
+.barText {
+  flex: 1 1 140px;
+  min-width: 0;
+
+  strong,
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  span {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--tone-text);
+  }
+}
+
+.barActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.close {
+  background: none;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 16px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.checks {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--tone-soft);
+  font-size: 13px;
+  line-height: 1.5;
+
+  strong {
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+}
+
+@media (max-width: 719px) {
+  .root {
+    padding: 0;
+  }
+
+  .panel {
+    border-radius: 0;
+  }
+}
+
+// 검색 결과의 잘린 미리보기. 카드 안에 상자를 또 두지 않고 종이 한 장만 놓는다.
+.preview {
+  @include paper.paper-surface-light;
+  position: relative;
+  max-height: 220px;
+  margin-top: 13px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--accent-1);
+  cursor: zoom-in;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 40px;
+    background: linear-gradient(to bottom, transparent, var(--card-bg));
+    pointer-events: none;
+  }
+}
+
+.previewInner {
+  padding: 4px 0 20px;
+  font-size: 14px;
+  line-height: 1.55;
+  pointer-events: none;
+
+  * {
+    overflow: hidden !important;
+    max-height: none !important;
+    scrollbar-width: none;
+  }
+}

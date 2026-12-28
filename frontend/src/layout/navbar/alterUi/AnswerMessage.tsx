@@ -1,6 +1,5 @@
 import i18n from "i18n";
 import { useRef, useState, type ReactNode } from "react";
-import ChatMessageBubble from "layout/navbar/chatUi/ChatMessageBubble";
 import normalizeAlterMarkdown from "utils/normalizeAlterMarkdown";
 import { AlterMarkdown } from "./AlterAssistantBody";
 import AnswerSheet from "./AnswerSheet";
@@ -9,7 +8,7 @@ import { answerCardMeta, answerLayout, answerShape } from "./answerExport";
 import { DraftMenuButton } from "./DraftCardActionRow";
 import DraftRichBody from "./DraftRichBody";
 import { hasInteractiveFence, looksLikeDocumentHtml } from "./draftPreview";
-import MessageActions, { type TMessageAction } from "./MessageActions";
+import MessageActions, { ActionRow, type TMessageAction } from "./MessageActions";
 import ToneCard from "./ToneCard";
 import tone from "./ToneCard.module.scss";
 import useAnswerActions from "./useAnswerActions";
@@ -19,7 +18,7 @@ import style from "./AnswerActions.module.scss";
 
 type Props = {
   content: string;
-  /** 말풍선 위쪽에 놓을 표시(사용자 스킬·학교 맥락). 없으면 이름 줄이 없다. */
+  /** 글 위에 놓을 표시(사용자 스킬·학교 맥락). 없으면 이름 줄이 없다. */
   mark?: ReactNode;
   /** 글 앞에 놓을 것(생각 과정) */
   before?: ReactNode;
@@ -28,13 +27,15 @@ type Props = {
   time?: string;
   /** 「다시」: 같은 말로 한 번 더 묻는다. 마지막 답에만 있다. */
   onAgain?: () => void;
+  /** 이 답에 딸린 카드들. 글과 단추 줄 사이에 놓인다. */
+  children?: ReactNode;
 };
 
 /**
- * Alter의 답 하나. 글은 말풍선에, 웹 문서와 긴 문서는 말풍선 밖의 카드로 놓는다(상자 속 상자를 두지 않는다).
- * 복사·받기·다시는 말풍선에 붙는 막대와 시트에 있다(MessageActions).
+ * Alter의 답 하나. 글은 상자 없이 그대로 놓고, 웹 문서와 긴 문서는 카드로 놓는다(상자 속 상자를 두지 않는다).
+ * 순서는 한 일(회색 한 줄) → 글 → 딸린 카드 → 복사·다시·⋯ 단추 줄이다.
  */
-const AnswerMessage = ({ content, mark, before, after, time, onAgain }: Props) => {
+const AnswerMessage = ({ content, mark, before, after, time, onAgain, children }: Props) => {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = useState<"closed" | "open" | "print">("closed");
   const [selecting, setSelecting] = useState(false);
@@ -80,23 +81,24 @@ const AnswerMessage = ({ content, mark, before, after, time, onAgain }: Props) =
 
   const texts = withDocs ? segments.flatMap((part) => (part.type === "text" && part.text.trim() ? [part.text] : [])) : folded ? [layout.lead].filter(Boolean) : normalized.trim() ? [normalized] : [];
   const lone = !texts.length && (before || after || mark);
-  const bubble = (children: ReactNode, first: boolean, last: boolean) => (
-    <ChatMessageBubble variant="other" metaOutside sender={first ? mark : undefined} time={last ? time : undefined}>
+  const plain = (body: ReactNode, first: boolean, last: boolean) => (
+    <div className={style.plain}>
       <span className={style.srOnly}>Alter</span>
+      {first && mark ? <div className={style.mark}>{mark}</div> : null}
       {first ? before : null}
-      {children}
+      {body}
       {last ? after : null}
-    </ChatMessageBubble>
+    </div>
   );
 
   let nth = 0;
-  const textBubble = (text: string, key: string) => {
+  const textPart = (text: string, key: string) => {
     const at = nth;
     nth += 1;
-    const drawn = bubble(<div ref={at === 0 ? bodyRef : undefined}>{withDocs || folded ? <AlterMarkdown content={text} /> : fullBody}</div>, at === 0, at === texts.length - 1);
-    // 기능 단추는 첫 말풍선 하나에만 붙고 답 전체에 듣는다. 접힌 긴 답은 카드에 있다.
+    const drawn = plain(<div ref={at === 0 ? bodyRef : undefined}>{withDocs || folded ? <AlterMarkdown content={text} /> : fullBody}</div>, at === 0, at === texts.length - 1);
+    // 길게 누르기는 첫 글 하나에만 붙고 답 전체에 듣는다. 접힌 긴 답은 카드에 있다.
     return at === 0 && !folded ? (
-      <MessageActions key={key} label={i18n.t("alter:answer.name")} items={items} off={selecting}>
+      <MessageActions key={key} still label={i18n.t("alter:answer.name")} items={items} off={selecting}>
         {drawn}
       </MessageActions>
     ) : (
@@ -106,10 +108,10 @@ const AnswerMessage = ({ content, mark, before, after, time, onAgain }: Props) =
 
   return (
     <>
-      {lone ? <div className={style.answer}>{bubble(null, true, true)}</div> : null}
+      {lone ? <div className={style.answer}>{plain(null, true, true)}</div> : null}
       {withDocs
-        ? segments.map((part, i) => (part.type === "doc" ? <WebDocCard key={`doc-${i}`} doc={part.doc} /> : part.text.trim() ? textBubble(part.text, `text-${i}`) : null))
-        : texts.map((text) => textBubble(text, "text"))}
+        ? segments.map((part, i) => (part.type === "doc" ? <WebDocCard key={`doc-${i}`} doc={part.doc} /> : part.text.trim() ? textPart(part.text, `text-${i}`) : null))
+        : texts.map((text) => textPart(text, "text"))}
       {folded ? (
         <ToneCard
           tone="document"
@@ -140,6 +142,12 @@ const AnswerMessage = ({ content, mark, before, after, time, onAgain }: Props) =
       ) : null}
       {folded && notice?.tone === "error" ? <div className={`${style.notice} ${style.noticeError}`} role="alert">{notice.text}</div> : null}
       {copied && !folded ? <span className={style.srOnly} role="status">{said}</span> : null}
+      {children}
+      {texts.length && !folded && !selecting ? (
+        <ActionRow label={i18n.t("alter:answer.name")} items={items}>
+          {time ? <span className={style.time}>{time}</span> : null}
+        </ActionRow>
+      ) : null}
       {sheet !== "closed" ? (
         <AnswerSheet title={layout.title} meta={answerCardMeta(layout)} content={normalized} autoPrint={sheet === "print"} onClose={() => setSheet("closed")}>
           {fullBody}

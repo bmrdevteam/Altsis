@@ -417,12 +417,6 @@ export const buildPrepSummaryParts = (input: {
   return parts;
 };
 
-/** dense prep(평가·기록)은 기본 접기 */
-export const shouldDefaultCollapsePrep = (skill: TAlterSkillId): boolean =>
-  skill === "evaluation-draft" ||
-  skill === "archive-draft" ||
-  skill === "assessment-grade";
-
 export const fullscreenToggleLabel = (isFullscreen: boolean) =>
   isFullscreen ? i18n.t("alter:toggle.restore") : i18n.t("alter:web.fullscreen");
 

@@ -58,7 +58,7 @@ const DeckDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
       look={draftLook(draft)}
       meta={[size, mode, pictures.length > 0 && i18n.t("alter:deck.fromPixabay", { n: pictures.length })]}
       rows={blocks.map(({ head, lines }, at) => ({ id: String(at), name: head, text: lines.join("\n") }))}
-      checkNote={look.length ? i18n.t("alter:deck.toCheck", { list: look.join(" · ") }) : undefined}
+      checks={look}
       source={<pre>{blocks.map(({ head, lines }) => [head, ...lines].join("\n")).join("\n\n")}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}
     >
