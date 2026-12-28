@@ -2,11 +2,8 @@ import i18n from "i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Svg from "assets/svg/Svg";
-import useCommandPaletteSearch, {
-  clearRecentSearches,
-  getRecentSearches,
-  saveRecentSearch,
-} from "./useCommandPaletteSearch";
+import useCommandPaletteSearch from "./useCommandPaletteSearch";
+import { clearRecentSearches, getRecentSearches, saveRecentSearch } from "./recentSearches";
 import { CommandItem } from "./types";
 import style from "./commandPalette.module.scss";
 

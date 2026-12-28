@@ -27,6 +27,7 @@ import {
   loginPathForAcademy,
 } from "utils/sessionAuth";
 import { installTabResumeListener } from "utils/tabResume";
+import { dropOwnerlessItems, setStorageAccount } from "utils/accountStorage";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 const AuthContext = createContext<any>(null);
@@ -91,6 +92,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   async function getLoggedInUser() {
     const { user } = await UserAPI.RMySelf();
 
+    /* 브라우저에 둔 것은 이 계정의 것만 읽고 쓴다 */
+    setStorageAccount(user._id);
+
     /* set currentUser */
     setCurrentUser({ ...user });
     document.title = user.academyName;
@@ -144,6 +148,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }
 
+  useEffect(dropOwnerlessItems, []);
+
   useEffect(() => {
     if (!loading) return;
     let stopped = false;
@@ -190,6 +196,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (!isSessionAuthFailure(err)) return;
         const academyId = currentUserRef.current?.academyId;
         clearAuthClientCookies(removeCookieRef.current);
+        setStorageAccount(null);
         setCurrentUser(undefined);
         setCurrentSchool(undefined);
         setCurrentRegistration(undefined);
