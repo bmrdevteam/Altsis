@@ -48,10 +48,12 @@ const SENTENCE = 40;
  * 사람마다 쓸 글의 부탁한 분량을 문장 수로 바꾼 말. 모델은 글자 수를 세지 못해 250자 부탁에 117자를 쓰고 「약 150자」라 적었다(2026-12-26 of-record-notes).
  * 요청에 글자 수가 하나만 있을 때만 말한다.
  */
-export const sentencesAsked = (request) => {
+const eachAsked = (request) => {
   const said = [...String(request || "").matchAll(COUNTED)].filter((m) => m[3] === CHARS).map((m) => plain(m[1]));
-  return said.length === 1 && said[0] >= ASKED_MIN ? `부탁한 ${said[0]}자는 문장 ${Math.round(said[0] / SENTENCE)}개쯤입니다.` : "";
+  return said.length === 1 && said[0] >= ASKED_MIN ? said[0] : 0;
 };
+export const sentenceCount = (request) => Math.round(eachAsked(request) / SENTENCE);
+export const sentencesAsked = (request) => (eachAsked(request) ? `부탁한 ${eachAsked(request)}자는 문장 ${sentenceCount(request)}개쯤입니다.` : "");
 
 /** 벗어난 분량을 말하는 한 문장(다시 쓰게 할 때와 검토에 넘길 때 같은 말). */
 export const lengthLine = (miss) => (miss ? `부탁한 분량은 ${miss.asked}자인데 쓴 글은 ${miss.real}자입니다` : "");
