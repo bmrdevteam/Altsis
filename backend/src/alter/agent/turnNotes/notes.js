@@ -9,7 +9,7 @@
  * 순서가 곧 프롬프트 안 순서다. 옮기기 전 runAlterAgent.js의 배열과 같은 순서·같은 문구다.
  *
  * turn: { message, input, ctx, skillGate, mode, runnable, reachable?, deps, externalTools, pastedTable,
- *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote, toolNotes, toolData }
+ *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote, toolNotes, toolData, nextAskNote }
  */
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
 import { lessonBundleNote } from "../../routing/rules/lessonSpan.js";
@@ -191,4 +191,5 @@ export const TURN_NOTES = [
   { id: "dispatch", when: "초안 단계가 멈추며 사실을 넘김", text: (t) => String(t.input.dispatchNote || "").slice(0, 400) },
   // 계획 카드에서 「진행」을 누른 턴: 카드의 단계를 그대로 한다(agent/agentPlan.js).
   { id: "plan", when: "계획 카드에서 진행", text: (t) => String(t.input.planNote || "").slice(0, 800) },
+  { id: "next-ask", when: "사람이 보는 채팅(답 끝에 추천 글 한 줄, agent/nextAsk.js)", text: (t) => t.nextAskNote || "" },
 ];

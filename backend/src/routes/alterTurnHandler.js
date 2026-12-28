@@ -21,7 +21,7 @@ import { appendAlterTurn, appendAlterTurnOrStartNew, setAlterConversationStatus,
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
-import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedDressed, carriedOpenCard, carriedWebApp } from "../services/alterCarriedAttachments.js";
+import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedDressed, carriedNextAsks, carriedOpenCard, carriedWebApp } from "../services/alterCarriedAttachments.js";
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
 
 /** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
@@ -60,7 +60,7 @@ export const turnReply = (result, conversationId) => ({
   ...(result.schoolContext ? { schoolContext: true } : {}),
   // 턴 결과 상태(계획 2단계, core/turnOutcome.js). 화면이 답 아래에 「아직 저장하지 않았어요」 줄을 그린다.
   ...(result.outcome?.state ? { outcome: { state: result.outcome.state, ...(result.outcome.card ? { card: result.outcome.card } : {}) } } : {}),
-  ask: result.ask || null,
+  ask: result.ask || null, ...(result.nextAsk ? { nextAsk: result.nextAsk } : {}), // 빈 입력 칸의 추천 글
   // 남은 단계를 이어 한 턴이면 계획 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다.
   ...(result.plan ? { plan: result.plan } : {}),
   // 측정용 실행 정보: 도구 단계 수와 멈춘 까닭(규칙 이름·도구 이름만, 사용자 글 없음).
@@ -191,7 +191,7 @@ export const runAlter = async (req, res) => {
     });
     // 같은 대화의 마지막 웹 앱(alter/core/webApp.js). 화면이 보낸 값은 쓰지 않고, 측정만 서버 안에서 넘긴다(eval/live/inProcessTurn.js).
     const talk = { academyId: req.user.academyId, userId: req.user._id, conversationId };
-    const [priorWebApp, priorDressed] = await Promise.all([req._alterPriorWebApp || carriedWebApp(talk), carriedDressed(talk)]); // 뒤엣것은 디자인을 입혀 준 앞 문서
+    const [priorWebApp, priorDressed, borrowedAsks] = await Promise.all([req._alterPriorWebApp || carriedWebApp(talk), carriedDressed(talk), carriedNextAsks(talk)]); // 뒤엣것은 디자인을 입혀 준 앞 문서
     const openCard = await carriedOpenCard({ academyId: req.user.academyId, userId: req.user._id, conversationId, cardId: req._alterOpenCardId }); // 누르지 않은 확인 카드(alter/core/openCard.js)
 
     if (persist !== false) {
@@ -264,6 +264,7 @@ export const runAlter = async (req, res) => {
             ...(carriedImages?.length ? { carriedImages } : {}),
             priorFormDraft: priorFormDraft || undefined,
             evalDeps: req._alterEvalDeps || undefined, priorWebApp: priorWebApp || undefined, priorDressed: priorDressed || undefined, openCard: openCard || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
+            borrowedAsks, // 이 대화의 추천 글(alter/core/nextAsk.js). 화면이 보낸 값은 늘 덮는다
             // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
             resumeTurn: req._alterResume?.writeTurn,
             // 이 턴이 저장되는 대화(#1306). 확인 카드·작업 사본이 이 id를 지녀야 대화를 지울 때 함께 닫힌다.
@@ -316,6 +317,7 @@ export const runAlter = async (req, res) => {
     if (result?.confirmation?.replaces) await closeReplacedCard({ academyId: req.user.academyId, userId: req.user._id, confirmationId: result.confirmation.replaces });
 
     let savedConversationId = conversationId;
+    const nextAsk = result.nextAsk; result.nextAsk = ""; // 저장한 추천만 화면에 보낸다: 서버가 모르는 추천은 다음 턴에 사용자의 말로 보인다
     if (persist !== false) {
       try {
         const saved = await appendAlterTurn({
@@ -336,7 +338,7 @@ export const runAlter = async (req, res) => {
           draft: result.draft || null,
           confirmation: result.confirmation || null, aiTask: result.aiTask,
           customSkill: result.customSkill || null,
-          schoolContext: result.schoolContext === true, outcome: result.outcome || null,
+          schoolContext: result.schoolContext === true, outcome: result.outcome || null, nextAsk,
           scheduleProposal: result.scheduleProposal || null,
           ask: result.ask || null,
   // 남은 단계를 이어 한 턴이면 계획 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다.
@@ -353,7 +355,7 @@ export const runAlter = async (req, res) => {
             })),
           markWorking: false,
         });
-        savedConversationId = String(saved.conversation._id); if (result.aiTask) result.aiTask = { ...result.aiTask, messageId: String(saved.messages?.find((row) => row.role === "assistant")?._id || "") };
+        savedConversationId = String(saved.conversation._id); result.nextAsk = nextAsk; if (result.aiTask) result.aiTask = { ...result.aiTask, messageId: String(saved.messages?.find((row) => row.role === "assistant")?._id || "") };
         if (result.aiTaskReplay) await keepReplay(req.user.academyId, result.aiTask?.messageId, result.aiTaskReplay); // 넓힌 일: 답을 같은 스킬로 다시 읽을 재료
       } catch (persistErr) {
         logger.error(`alter persist done: ${persistErr.message}`);

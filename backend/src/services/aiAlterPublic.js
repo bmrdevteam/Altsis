@@ -33,7 +33,6 @@ export { addUsage } from "../alter/core/usage.js";
 export {
   ALTER_HOWTO_EXAMPLE_PROMPTS,
   ALTER_SAFETY_ETHICS,
-  PAGE_TYPE_LABELS,
   buildAlterChatPageContext,
   buildAlterChatPageData,
   buildAlterChatSystemPrompt,
@@ -48,6 +47,7 @@ export { ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst } from "./alterF
 export { missingDocFacts, reworksDoc } from "./alterDocResponseFacts.js";
 export { namesTopic, REQUEST_HEADING, topicAsk, topicAskRule } from "./alterSkillAskFirst.js";
 export { fixStrayScript } from "../alter/agent/strayScript.js";
+export { createNextAsk } from "../alter/agent/nextAsk.js";
 export { reviewFindingsBlock } from "./alterReviewFindings.js";
 export { reviewTarget } from "./alterReviewTarget.js";
 export { syllabusRevision } from "./alterSyllabusRevise.js";

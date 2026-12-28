@@ -191,6 +191,26 @@ export const carriedDressed = async ({ academyId, userId, conversationId } = {})
   }
 };
 
+/** 추천 글을 찾을 Alter 답 수. 사용자 말은 앞 대화까지 거슬러 보므로(처음 요청·판단기의 앞말) 넉넉히 둔다. */
+export const CARRY_NEXT_ASKS = 20;
+
+/**
+ * 이 대화에서 Alter가 낸 추천 글들(alter/core/nextAsk.js). 사용자 말 가운데 추천에서 온 부분을 가르는 데 쓴다.
+ * 다른 앞 자료와 달리 못 읽었다고 넘어가지 않는다: 모르고 지나가면 추천이 사용자가 직접 시킨 말이 된다. 지운 대화도 본다.
+ */
+export const carriedNextAsks = async ({ academyId, userId, conversationId } = {}) => {
+  if (!academyId || !userId || !isId(conversationId)) return [];
+  const owned = await AlterConversation(academyId).exists({ _id: conversationId, user: userId });
+  if (!owned) return [];
+  const rows = await AlterMessage(academyId)
+    .find({ conversation: conversationId, role: "assistant", nextAsk: { $type: "string" } })
+    .sort({ createdAt: -1 })
+    .limit(CARRY_NEXT_ASKS)
+    .select("nextAsk")
+    .lean();
+  return rows.map((row) => row.nextAsk);
+};
+
 /** 누르지 않은 카드를 찾을 Alter 답 수. 카드를 보고 한두 번 묻고 나서 고치는 흐름을 잇는다. */
 export const CARRY_CARD_TURNS = 3;
 

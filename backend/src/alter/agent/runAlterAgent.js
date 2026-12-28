@@ -34,7 +34,7 @@ import { screenOf } from "../core/screenContext.js";
 import { withModelRetry } from "../core/modelRetry.js";
 import { heardText, lastAssistantText, savedCardText } from "./historyText.js";
 import { turnDataFor } from "./turnData.js";
-import { askedWriteFor } from "./askedWrite.js";
+import { askedWriteFor } from "./askedWrite.js"; import { createNextAsk } from "./nextAsk.js";
 import { openCardTools } from "../core/openCard.js";
 import { zoneOf } from "../core/time.js";
 
@@ -241,6 +241,7 @@ export const runAlterAgent = async ({
   // 이번 턴의 확인 카드에 담긴 쓰기(writeConfirm이 채운다). 답 확인이 카드의 주말 날짜를 여기서 읽는다.
   const writeTurn = input.writeTurn && typeof input.writeTurn === "object" ? input.writeTurn : { issued: false };
   if (typeof onEvent === "function") for (const message of preloaded.steps) onEvent("step", { message });
+  const nextAsk = createNextAsk({ ctx, input, on: resolvedMode === "chat" }); // 입력 칸 추천 글: 답과 함께 받는다
   // 이번 턴 안내(turnNotes/notes.js의 순서 있는 목록). 붙은 노트 id는 결과에 남긴다.
   const turnNotes = buildTurnNotes({
     message: input.message,
@@ -256,7 +257,7 @@ export const runAlterAgent = async ({
     turnDocNote,
     now: input.now instanceof Date ? input.now : new Date(), timeZone: zoneOf(ctx),
     dateEventsNote, senderNote, progressNote: progress.note, boardAddressNote: seed?.note || "",
-    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", toolNotes: preloaded.toolNotes || "", toolData: preloaded.toolData || "", // 미리 읽은 사실(#1380 #1381 #1261)
+    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", toolNotes: preloaded.toolNotes || "", toolData: preloaded.toolData || "", nextAskNote: nextAsk.note, // 미리 읽은 사실(#1380 #1381 #1261)
   });
   traceNotes(turnNotes.applied);
   const result = await stageTrace.run("loop", () => runAgentLoop({
@@ -298,7 +299,7 @@ export const runAlterAgent = async ({
     turnData: turnDataFor({ input, notes: turnNotes, turnFacts, ctx }), // 남이 쓴 글(화면 글·보드 글)은 시스템 프롬프트 밖, 이번 말 앞 자료로(agent/turnData.js)
     memory,
     procedure: input.procedure || "",
-    generate: probe.wrap(generate),
+    generate: probe.wrap(nextAsk.wrap(generate)),
     onEvent: probe.listen(onEvent),
     maxToolSteps: stepLimit(limits.maxToolSteps, resolvedMode),
     maxFormatRetries: limits.maxFormatRetries ?? MAX_FORMAT_RETRIES,
@@ -360,7 +361,7 @@ export const runAlterAgent = async ({
     scheduleProposal,
     draftReview,
     confirmation: result.confirmation || null,
-    ask: result.ask || null, outcome: result.outcome || null, // 턴 결과 상태(core/turnOutcome.js): 화면이 「아직 저장하지 않았어요」 줄을 그린다
+    nextAsk: await nextAsk.take({ ...result, text }), ask: result.ask || null, outcome: result.outcome || null, // 턴 결과 상태(core/turnOutcome.js): 화면이 「아직 저장하지 않았어요」 줄을 그린다
     toolNames, readStudentData: turnFacts.studentData === true, // 학생 정보 도구(정의의 studentData)를 읽었는가: 예약 알림이 본다
     toolSteps: result.toolSteps,
     // 고리가 멈춘 까닭(core/loopStop.js). 측정 화면과 감사가 "왜 끝까지 못 갔는지"를 센다.

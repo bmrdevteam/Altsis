@@ -7,6 +7,7 @@ const mockRun = jest.fn();
 const mockTouch = jest.fn(async () => ({}));
 const mockCarried = jest.fn(async () => []);
 const mockAppend = jest.fn();
+const mockNextAsks = jest.fn(async () => []);
 
 jest.mock("../../src/services/aiSkills.js", () => ({
   SKILL_IDS: { AGENT: "agent", CHAT: "chat", SEARCH: "school-search" },
@@ -30,6 +31,7 @@ jest.mock("../../src/services/alterCarriedAttachments.js", () => ({
   carriedWebApp: async () => null,
   carriedDressed: async () => "",
   carriedOpenCard: async () => null,
+  carriedNextAsks: async (...args) => (await mockNextAsks(...args)) || [],
 }));
 jest.mock("../../src/alter/policy/chipScope.js", () => ({ lockedChipRefusal: async () => null }));
 jest.mock("../../src/alter/skills/dispatch.js", () => ({ attachApplyConfirmation: jest.fn() }));
@@ -116,6 +118,29 @@ test("이어지는 대화에서 앞 턴의 글 첨부를 다시 읽어 이번 �
   );
   expect(mockCarried).toHaveBeenLastCalledWith({ academyId: "a1", userId: "u1", conversationId: "64b0000000000000000000c9", attachments: [] });
   expect(mockRun.mock.calls.at(-1)[0].context.carriedAttachments).toEqual(carried);
+});
+
+test("앞 답의 추천 글은 서버가 저장한 것으로만 넘기고, 이번 추천은 저장했을 때만 화면에 보낸다", async () => {
+  mockNextAsks.mockImplementation(async () => ["제출 현황을 보여 줘"]);
+  mockRun.mockImplementation(async () => ({ skill: "agent", text: "세 명이 냈어요.", links: [], nextAsk: "안 낸 사람도 보여 줘" }));
+  const turn = async (body = {}) => {
+    const res = stream();
+    await runAlter(
+      {
+        user: { _id: "u1", academyId: "a1", auth: "teacher" },
+        body: { season: "64b0000000000000000000a1", skill: "agent", message: "제출 현황을 보여 줘", conversationId: "64b0000000000000000000c9", context: { borrowedAsks: ["화면이 지어낸 값"] }, ...body },
+      },
+      res
+    );
+    return res.writes.find((w) => w.startsWith("event: done"));
+  };
+  expect(await turn()).toContain('"nextAsk":"안 낸 사람도 보여 줘"');
+  expect(mockNextAsks).toHaveBeenLastCalledWith({ academyId: "a1", userId: "u1", conversationId: "64b0000000000000000000c9" });
+  expect(mockRun.mock.calls.at(-1)[0].context.borrowedAsks).toEqual(["제출 현황을 보여 줘"]);
+  expect(mockAppend.mock.calls.at(-1)[0].nextAsk).toBe("안 낸 사람도 보여 줘");
+  expect(await turn({ persist: false })).not.toContain("nextAsk");
+  mockAppend.mockImplementationOnce(async () => { throw new Error("db"); });
+  expect(await turn()).not.toContain("nextAsk");
 });
 
 test("생각 과정 단계 줄을 화면에 보낸 문구 그대로 답과 함께 저장한다", async () => {
