@@ -94,6 +94,25 @@ export const storePrefs = (prefs: TDrivePrefs) => {
   }
 };
 
+/** 왼쪽 칸을 접었는지, 보드 목록을 접었는지. 한 기기에 남긴다. */
+export type TNavFolds = { nav: boolean; boards: boolean };
+const FOLDS_KEY = "driveNavFolds";
+export const readFolds = (): TNavFolds => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FOLDS_KEY) || "{}");
+    return { nav: saved.nav === true, boards: saved.boards === true };
+  } catch {
+    return { nav: false, boards: false };
+  }
+};
+export const storeFolds = (folds: TNavFolds) => {
+  try {
+    localStorage.setItem(FOLDS_KEY, JSON.stringify(folds));
+  } catch {
+    // 저장이 막힌 브라우저에서는 이번 화면에서만 쓴다.
+  }
+};
+
 /**
  * 주소에 담는 자리: 자리(내 자료·보드·받은 파일·휴지통), 폴더, 링크로 연 항목.
  * open은 화면 가득 연 파일이고, as는 그것을 어떻게 열었는지(없으면 보기)다.
