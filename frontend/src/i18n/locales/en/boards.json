@@ -114,6 +114,7 @@
     "duplicate": "Duplicate",
     "saveAsTemplate": "Save as template",
     "templateSaved": "Saved as a template.",
+    "templateSavedLeft": "Saved as a template. Photos and attachments left out: {{count}}.",
     "templatePeopleMissing": "Approvers and readers to reassign: {{count}}",
     "combos": "Create slots",
     "publish": "Publish",

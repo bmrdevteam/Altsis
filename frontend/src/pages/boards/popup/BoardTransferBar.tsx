@@ -10,6 +10,7 @@ import TemplateSaveDialog from "components/template/TemplateSaveDialog";
 import { saveTemplateFile } from "components/template/templateFiles";
 import style from "components/template/template.module.scss";
 import { ALERT_ERROR } from "hooks/useAPIv2";
+import { templateSavedNotice } from "components/template/savedNotice";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import { TBoard } from "types/board";
 import { TBoardPicks } from "types/template";
@@ -85,9 +86,9 @@ const BoardTransferBar = ({ board, disabled = false, onDuplicate }: Props) => {
           defaultTitle={board.name || ""}
           picks={picks}
           onClose={close}
-          onSaved={() => {
+          onSaved={(_, left) => {
             close();
-            alert(t("boards:activity.templateSaved"));
+            alert(templateSavedNotice(left));
           }}
         >
           <BoardContentPicker boardId={board._id} onChange={setPicks} />

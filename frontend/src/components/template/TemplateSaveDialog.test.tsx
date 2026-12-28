@@ -52,6 +52,7 @@ let root: Root;
 beforeEach(() => {
   mockApi.CTemplate.mockReset().mockResolvedValue({
     template: { _id: "t1", title: "독서 기록" },
+    left: 2,
   });
   ALERT_ERROR.mockReset();
   container = document.createElement("div");
@@ -124,6 +125,7 @@ describe("템플릿으로 저장", () => {
     });
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ _id: "t1" }),
+      2,
     );
   });
 
@@ -211,6 +213,7 @@ describe("템플릿으로 저장", () => {
     });
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ _id: "t1" }),
+      2,
     );
   });
 
