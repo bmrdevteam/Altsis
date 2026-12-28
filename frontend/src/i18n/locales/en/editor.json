@@ -517,7 +517,10 @@
     "sort": "Sort",
     "priority": "Priorities, separated by '/'",
     "asc": "Ascending",
-    "desc": "Descending"
+    "desc": "Descending",
+    "itemEmpty": "Empty items",
+    "itemEmptyName": "Original name",
+    "itemEmptyBlank": "Blank"
   },
   "block": {
     "text": "Text",

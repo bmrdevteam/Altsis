@@ -6,7 +6,7 @@ import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
 import { logger } from "../log/logger.js";
 import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED } from "../messages/index.js";
 import { fail } from "../messages/sentences.js";
-import { academyModel } from "../services/academyModels.js";
+import { academyModel, backupQuery } from "../services/academyModels.js";
 import { loadSchoolTimeZone } from "../services/academyTimeZone.js";
 import { removeDriveBackup, startDriveBackup } from "../services/drive/backup.js";
 import { DriveError } from "../services/drive/limits.js";
@@ -68,9 +68,8 @@ export const createBackup = async (req, res) => {
         logs.push(`│┌ backup ${model.title}...`);
         const subStartTime = new Date().getTime();
 
-        const cursor = academyModel(model.title, req.params.academyId)
-          ?.find()
-          .batchSize(1000)
+        const cursor = backupQuery(model.title, req.params.academyId)
+          ?.batchSize(1000)
           .cursor();
         if (!cursor) continue;
 

@@ -4563,6 +4563,7 @@ export const executeFormDraftSkill = async ({
 
   let seasonsForCatalog = [];
   let signLabels = [];
+  let itemLabels = [];
   try {
     if (school?._id) {
       seasonsForCatalog = await Season(academyId)
@@ -4570,12 +4571,13 @@ export const executeFormDraftSkill = async ({
         .select("term subjects formEvaluation")
         .lean();
       signLabels = ((await loadSetting(academyId, school._id))?.signs || []).map((sign) => sign.label);
+      itemLabels = (await School(academyId).findById(school._id).select("subjectItems.labels").lean())?.subjectItems?.labels || [];
     }
   } catch (err) {
     logger.warn(`form-draft: season catalog lookup failed: ${err.message}`);
     seasonsForCatalog = [];
   }
-  const catalog = buildFormDraftDataCatalog(school, seasonsForCatalog, signLabels);
+  const catalog = buildFormDraftDataCatalog(school, seasonsForCatalog, signLabels, itemLabels);
 
   const provider = resolveProvider(academy.aiProvider);
   const modelName = resolveModel(provider, academy.aiModel);

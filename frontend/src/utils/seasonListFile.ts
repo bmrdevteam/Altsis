@@ -9,9 +9,11 @@ export const classroomNamesFromRows = (rows: Record<string, unknown>[]): string[
   rows.map((row) => cellText(row["강의실"])).filter(Boolean);
 
 export const subjectsFromRows = (rows: Record<string, unknown>[]) => {
-  const label = rows.length ? Object.keys(rows[0]).map(cellText) : [];
+  // 첫 줄이 비어 있는 열도 있으니 모든 줄의 머리글을 모은다. 머리글 없는 열(__EMPTY)은 뺀다.
+  const heads = Array.from(new Set(rows.flatMap((row) => Object.keys(row)))).filter((key) => cellText(key) && !key.startsWith("__EMPTY"));
+  const label = heads.map(cellText);
   const data = rows
-    .map((row) => Object.keys(rows[0]).map((key) => cellText(row[key])))
+    .map((row) => heads.map((key) => cellText(row[key])))
     .filter((cells) => cells.some(Boolean));
   return { label, data };
 };

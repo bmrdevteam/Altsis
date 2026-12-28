@@ -1,3 +1,4 @@
+import { fillSubjectItems } from "editor/functions/subjectItemFallback";
 import { parseIssueLocation } from "editor/functions/issueFields";
 import _ from "lodash";
 import { matchesDataFilter } from "editor/functions/dataConnFilters";
@@ -209,7 +210,7 @@ const serializeFromFormTemplate = (
       const visibleKeys = collectVisibleKeys(tableData);
       if (visibleKeys.length === 0) continue;
 
-      const rows = shapeRepeatRows(tableData, _.get(dbData, byParts, []));
+      const rows = fillSubjectItems(shapeRepeatRows(tableData, _.get(dbData, byParts, [])), dbData, repeatBy, tableData?.subjectItemEmpty);
       lines.push(`## ${sectionLabel}`);
       pushFieldName(fieldNames, sectionLabel);
 

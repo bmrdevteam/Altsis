@@ -8,6 +8,7 @@ import {
   ChartSort,
 } from "../types";
 import { matchesDataFilter, normalizeFilterValue } from "./dataConnFilters";
+import { fillSubjectItems } from "./subjectItemFallback";
 
 /** More lines/bar groups than this stop being readable on one chart. */
 export const MAX_SERIES = 4;
@@ -73,7 +74,7 @@ export function getChartRows(dbData: any, source: string): ChartRow[] {
   if (!source || !dbData) return [];
   const value = _.get(dbData, source.split("//"));
   if (Array.isArray(value)) {
-    return value.filter((v) => v !== null && typeof v === "object");
+    return fillSubjectItems(value.filter((v) => v !== null && typeof v === "object"), dbData, source);
   }
   if (value !== null && typeof value === "object") return [value];
   return [];

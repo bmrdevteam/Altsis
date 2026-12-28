@@ -42,3 +42,9 @@ export const academyModel = (title, academyId) => {
       return undefined;
   }
 };
+
+/** 처음에는 읽지 않게 둔 칸(select: false) 가운데 백업에는 담는 것 */
+const BACKUP_ALSO = Object.freeze({ schools: "+subjectItems" });
+
+/** 백업할 문서를 읽는 질의. 모르는 이름이면 undefined */
+export const backupQuery = (title, academyId) => academyModel(title, academyId)?.find().select(BACKUP_ALSO[title] || "");

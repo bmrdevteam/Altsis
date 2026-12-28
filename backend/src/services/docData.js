@@ -25,6 +25,8 @@ import {
   subjectLabelsBySeason,
 } from "../utils/docData.js";
 
+import { subjectItemBases } from "../utils/subjectItems.js";
+
 const idText = (value) => String(value?._id ?? value ?? "");
 
 /**
@@ -60,7 +62,7 @@ const latestOf = (...dates) =>
  */
 const loadSources = async (academyId, studentReg) => {
   const [school, archive, enrollments, seasons] = await Promise.all([
-    School(academyId).findById(studentReg.school).select("schoolId formArchive").lean(),
+    School(academyId).findById(studentReg.school).select("schoolId formArchive subjectItems").lean(),
     Archive(academyId).findOne({ school: studentReg.school, user: studentReg.user }),
     // evaluation은 암호화 칸이라 lean 없이 읽어야 풀린다(암호문 칸 _ct·_ac도 함께 읽힌다).
     Enrollment(academyId)
@@ -107,14 +109,18 @@ export const assembleDocData = async (academyId, studentReg, scope) => {
       : enrollment.evaluation || {},
   }));
 
+  const labelsBySeason = subjectLabelsBySeason(seasons);
+  const itemBases = subjectItemBases(school.subjectItems, [...labelsBySeason.values()].flat());
   const dbData = {
     [school.schoolId]: {
       archive: pickArchive(archive?.data, archiveAllowed),
       archiveId: archive?._id ? String(archive._id) : undefined,
       evaluation: groupEvaluationRows(
         visibleEnrollments,
-        subjectLabelsBySeason(seasons)
+        labelsBySeason,
+        school.subjectItems
       ),
+      ...(Object.keys(itemBases).length ? { subjectItemBases: itemBases } : {}),
       formArchive: formArchiveRenderSchema(school.formArchive),
     },
   };
