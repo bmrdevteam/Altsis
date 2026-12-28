@@ -3,6 +3,7 @@ import { FormEvent, useState } from "react";
 import i18n from "i18n";
 import { messageFromError } from "hooks/_message";
 import DriveDialog, { DialogButtons } from "./DriveDialog";
+import { nameParts } from "./driveView";
 import style from "./drive.module.scss";
 
 type Props = {
@@ -15,8 +16,8 @@ type Props = {
 };
 
 const NameDialog = ({ title, go, initial, ext, onSubmit, onClose }: Props) => {
-  const tail = ext && initial.toLowerCase().endsWith(`.${ext.toLowerCase()}`) ? initial.slice(-ext.length - 1) : "";
-  const [name, setName] = useState(tail ? initial.slice(0, -tail.length) : initial);
+  const { stem, tail } = nameParts(initial, ext);
+  const [name, setName] = useState(stem);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
