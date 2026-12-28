@@ -1,3 +1,4 @@
+import { extractYouTubeId } from "utils/youtubeId";
 import i18n from "i18n";
 import { useState, useCallback, useMemo, useRef, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
@@ -51,19 +52,6 @@ const renderMentions = (text: string): (string | JSX.Element)[] => {
     parts.push(text.slice(lastIndex));
   }
   return parts.length > 0 ? parts : [text];
-};
-
-// YouTube URL에서 비디오 ID 추출
-const extractYouTubeId = (url: string): string | null => {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
-    /^([a-zA-Z0-9_-]{11})$/,
-  ];
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
-    if (match) return match[1];
-  }
-  return null;
 };
 
 // YouTube 컴포넌트

@@ -253,3 +253,24 @@
     display: none;
   }
 }
+
+/* 영상·지도를 끼우는 창 */
+.embedLine {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.embedNote {
+  margin: 0;
+  color: var(--text-danger, var(--color-r1));
+  font-size: 13px;
+}
+
+.embedShown {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+  border-radius: 8px;
+  background: var(--background-color-2);
+}
