@@ -1,3 +1,3 @@
-/alter-eval set=newtools only=rf-add,rf-purge-missing,pe-grade-only,link-add,rem-missing,mt-find,mt-read,mt-letter,mt-missing,mt-delete
+/alter-eval set=regress only=rg-steps-board-three,rg-steps-three,rg-steps-batched
 code=98d552bd841bde8d59f79e016b5698ebf8d27056
-# 전체 다시 재기 newt1p1-n3433 (2026-12-28T18:49:28Z)
+# 전체 다시 재기 bstep1 (2026-12-28T18:59:14Z)
