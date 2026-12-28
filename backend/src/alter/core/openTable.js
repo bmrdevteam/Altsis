@@ -33,7 +33,7 @@ const wholeTable = ({ names }, message) =>
 export const openTableNote = (history, message = "") => {
   const table = openTable(history);
   return table
-    ? `앞 답의 표는 열이 ${table.columns.join(" · ")}이고 ${table.rows}행입니다. 그 표를 고치거나 더하는 말이면 빼라고 하지 않은 열과 행을 모두 남긴 표 하나로 다시 쓰고, 바뀐 값에 딸린 요일·합계·설명도 함께 맞추세요. 그 표로 다른 글을 만들 때도 바뀐 값을 쓰세요.${settledNote(table.columns)}${wholeTable(table, message)}`
+    ? `앞 답의 표는 열이 ${table.columns.join(" · ")}이고 ${table.rows}행입니다. 그 표를 고치거나 더하는 말이면 빼라고 하지 않은 열과 행을 모두 남긴 표 하나로 다시 쓰고, 바뀐 값에 딸린 요일·합계·설명도 함께 맞추세요. 그 표로 다른 글을 만들 때도 바뀐 값만 쓰고, 바꾸기 전 값과 바꿨다는 사정은 읽는 사람에게 이미 알린 것이 아니면 적지 마세요.${settledNote(table.columns)}${wholeTable(table, message)}`
     : "";
 };
 
