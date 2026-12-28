@@ -223,7 +223,7 @@ const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, reco
           <Season school={schoolData._id} seasonList={seasonList} setSeasonList={setSeasonList} />
         ), { count: seasonList.length }),
         item("records", "editNote", "green", <Archive key={recordFormKey} school={schoolData._id} />),
-        item("users", "users", "blue", <User schoolData={schoolData} />),
+        item("users", "users", "teal", <User schoolData={schoolData} />),
         item("links", "link", "gray", <Links {...props} />),
       ],
     },
@@ -231,11 +231,11 @@ const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, reco
       key: "features",
       label: i18n.t("admin:schools.menu.features"),
       items: [
-        item("features", "checkCircle", "violet", switches, { legacy: SCHOOL_FEATURES_LEGACY }),
+        item("features", "checkCircle", "gray", switches, { legacy: SCHOOL_FEATURES_LEGACY }),
         ...(boardsOpen ? [item("boards", "dashboard", "green", <BoardManagement {...props} />)] : []),
         ...(aiOpen ? [item("ai", "sparkle", "violet", <SchoolAISettings {...props} seasonList={seasonList} />)] : []),
         item("goals", "checklist", "orange", <GoalForm {...props} seasonList={seasonList} />),
-        item("notifications", "notification", "red", <Notifications {...props} />),
+        item("notifications", "notification", "pink", <Notifications {...props} />),
       ],
       inline: {
         covers: [SCHOOL_TAB_HASH.features, SCHOOL_TAB_HASH.boards, SCHOOL_TAB_HASH.ai, SCHOOL_TAB_HASH.goals],
@@ -246,7 +246,7 @@ const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, reco
       key: "usage",
       label: i18n.t("admin:schools.menu.usage"),
       items: [
-        item("dashboard", "analyze", "green", <Dashboard schoolId={schoolData._id} />),
+        item("dashboard", "chart", "green", <Dashboard schoolId={schoolData._id} />),
         // 학원이 자료 드라이브를 켰을 때만 있다
         ...(academy?.driveEnabled ? [item("drive", "folder", "orange", <DriveUsage schoolId={schoolData._id} />)] : []),
       ],

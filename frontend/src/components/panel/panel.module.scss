@@ -125,7 +125,15 @@ $line: 1px solid var(--border-default-color);
 }
 
 .violet {
-  --tone: var(--primary-text-color);
+  --tone: var(--tone-violet);
+}
+
+.teal {
+  --tone: var(--tone-teal);
+}
+
+.pink {
+  --tone: var(--tone-pink);
 }
 
 /* 줄 끝의 「열기」(화살표) */
