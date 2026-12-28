@@ -1209,11 +1209,11 @@
       "title": "Version history",
       "close": "Close version history",
       "current": "Current version",
-      "original": "Original upload",
+      "original": "First version",
       "upload": "New file uploaded",
       "restore": "Restored the version from {{when}}",
       "lost": "Removed: {{what}}",
-      "kept": "Keeps the latest 30 versions and the original upload.",
+      "kept": "Keeps the latest 30 versions and the first one.",
       "viewing": "Viewing the version from {{when}}",
       "download": "Download this version",
       "restoreThis": "Restore this version"

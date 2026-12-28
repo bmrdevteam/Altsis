@@ -38,6 +38,10 @@ const downloadAll = async (items: TDriveItem[]) => {
   }
 };
 
+/** 모두 한 자리에 있으면 그 자리 */
+const homeOf = ([first, ...rest]: TDriveItem[]): TDriveTarget | undefined =>
+  first && rest.every(({ space, parent }) => space === first.space && parent === first.parent) ? { space: first.space, parent: first.parent } : undefined;
+
 type Args = {
   /** 고를 수 있는 자리(내 자료 먼저) */
   spaces: TDriveSpace[];
@@ -87,10 +91,22 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
       () => ({ text: i18n.t("boards:drive.bin.restored") }),
     );
 
-  const place = (how: TPlacing, ids: string[], to: TDriveTarget) =>
+  /** @param from 옮기기 전에 모두 있던 자리. 같은 드라이브 안에서 옮긴 것만 되돌릴 수 있다. */
+  const place = (how: TPlacing, ids: string[], to: TDriveTarget, from?: TDriveTarget): Promise<void> =>
     run(
       () => (how === "move" ? DriveAPI.UMove(ids, to) : DriveAPI.CCopy(ids, to)),
-      (ok) => ({ text: countText(how === "move" ? "drive.moved" : "drive.copied", ok.length) }),
+      (ok) => ({
+        text: countText(how === "move" ? "drive.moved" : "drive.copied", ok.length),
+        ...(how === "move" &&
+          from?.space === to.space && {
+            undo: () =>
+              place(
+                "move",
+                ok.map(({ id }) => id),
+                from,
+              ),
+          }),
+      }),
     );
 
   const trash = (items: TDriveItem[]) => {
@@ -174,6 +190,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
               how,
               placing.items.map(({ id }) => id),
               to,
+              homeOf(placing.items),
             );
           }}
         />

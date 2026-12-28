@@ -82,7 +82,9 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
   const currentFile = async () => {
     if (!editor.current) throw new Error("EDITOR_NOT_READY");
     const content = await editor.current.read();
-    return { content, file: await fileOfContent(mode, content, item.name) };
+    // 읽으면서 치던 글을 마치면 그것도 고친 것으로 센다. 여기까지가 이 파일에 든 것이다.
+    const at = edits.current;
+    return { at, content, file: await fileOfContent(mode, content, item.name) };
   };
 
   const fail = async (err: unknown) => {
@@ -106,9 +108,8 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
     if (!dirty.current) return true;
     saving.current = true;
     setState("saving");
-    const at = edits.current;
     try {
-      const { content, file } = await currentFile();
+      const { at, content, file } = await currentFile();
       if (file.size > EDIT_LIMIT_BYTES) {
         setFailed(reasonText("DRIVE_EDIT_TOO_BIG"));
         return false;
