@@ -168,7 +168,7 @@ export const prepareAlterAgentCall = ({
       },
       pageContext: page,
       ...(design ? { docDesign: design } : {}),
-      ...(context.evalDeps ? { deps: context.evalDeps } : {}), // 측정의 가상 활동(eval/live/worlds). 요청 본문의 같은 이름은 턴 처리기가 덮는다.
+      ...(context.evalDeps ? { ...context.evalDeps.calendar, deps: context.evalDeps } : {}), // 측정의 가상 활동·일정(eval/live/worlds). 요청 본문의 같은 이름은 턴 처리기가 덮는다.
     },
     input: {
       message: userQuestion,
