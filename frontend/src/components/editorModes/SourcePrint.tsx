@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { TDeckFile } from "components/deck/deckFile";
 import DeckView from "components/deck/DeckView";
+import type { THwpFile } from "components/hwp/hwpFile";
+import HwpPages from "components/hwp/HwpPages";
 import type { TBook } from "components/sheetBook/book";
 import SheetView from "components/sheetBook/SheetView";
 import SiteView, { printSite } from "components/sitePage/SiteView";
@@ -49,6 +51,7 @@ const SourcePrint = ({ mode, content, title, onDone }: Props) => {
     <div ref={box} className={style.printing} data-mode={mode} aria-hidden>
       {mode === "sheet" && <SheetView book={content as TBook} whole />}
       {mode === "slides" && <DeckView file={content as TDeckFile} onReady={print} />}
+      {mode === "hwp" && <HwpPages file={content as THwpFile} onReady={print} />}
       {mode === "site" && <SiteView html={content as string} fill onReady={print} />}
     </div>,
     document.body,

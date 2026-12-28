@@ -8,9 +8,9 @@ import driveStyle from "../drive.module.scss";
 import { codeOf } from "./useFileSave";
 import style from "./driveFile.module.scss";
 
-type Props = { id: string; /** 뽑은 글을 알린다. 못 뽑았으면 빈 글 */ onText: (text: string) => void; /** 안내 줄 없이 글만 */ bare?: boolean };
+type Props = { id: string; /** 뽑은 글을 알린다. 못 뽑았으면 빈 글 */ onText: (text: string) => void };
 
-const TextOnlyView = ({ id, onText, bare }: Props) => {
+const TextOnlyView = ({ id, onText }: Props) => {
   const [state, setState] = useState<{ text: string; cut: boolean } | { reason: string } | null>(null);
   useEffect(() => {
     let live = true;
@@ -36,12 +36,10 @@ const TextOnlyView = ({ id, onText, bare }: Props) => {
   if ("reason" in state) return <p className={style.center}>{state.reason}</p>;
   return (
     <>
-      {!bare && (
-        <p className={style.banner}>
-          <Svg type="infoCircle" width="18px" height="18px" />
-          {i18n.t("boards:drive.textOnly.notice")}
-        </p>
-      )}
+      <p className={style.banner}>
+        <Svg type="infoCircle" width="18px" height="18px" />
+        {i18n.t("boards:drive.textOnly.notice")}
+      </p>
       <article className={style.paper}>
         <pre className={style.plain}>{state.text}</pre>
         {state.cut && <p className={driveStyle.note}>{i18n.t("boards:drive.textOnly.cut")}</p>}

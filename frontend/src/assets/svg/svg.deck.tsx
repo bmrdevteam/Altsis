@@ -6,6 +6,10 @@ export const deckSvgData = {
   slides: (
     <path d="M3 4h18v2h-1v9a2 2 0 0 1-2 2h-5v1.6l3.2 2.4-1.2 1.6L12 20.4l-3 2.2L7.8 21l3.2-2.4V17H6a2 2 0 0 1-2-2V6H3V4zm3 2v9h12V6H6z" />
   ),
+  /** 한글: 「ㅎ」 */
+  hwp: (
+    <path d="M9 2.5h6v2H9v-2zM4 6.5h16v2H4v-2zM12 10a5.75 5.75 0 1 1 0 11.5A5.75 5.75 0 0 1 12 10zm0 2a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5z" />
+  ),
   play: <path d="M8 5v14l11-7z" />,
   underline: <path d="M12 17a6 6 0 0 0 6-6V3h-2.5v8a3.5 3.5 0 0 1-7 0V3H6v8a6 6 0 0 0 6 6zM5 19v2h14v-2H5z" />,
   shapes: (

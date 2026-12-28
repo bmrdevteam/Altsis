@@ -247,11 +247,11 @@ test("고친 시트와 홈페이지를 오가도 쓰던 것이 남는다", async
   expect(screen.getByText("홈페이지 고치기")).toBeInTheDocument();
 });
 
-test("「파일」에서 지금 것 말고 세 형태를 고르고, 홈페이지로 새 글을 쓴다", async () => {
+test("「파일」에서 지금 것 말고 네 형태를 고르고, 홈페이지로 새 글을 쓴다", async () => {
   await open();
   await click("tab", "파일");
   await click("button", "다른 형태로");
-  expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["시트", "발표", "홈페이지"]);
+  expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["시트", "발표", "한글", "홈페이지"]);
   await click("button", "다른 형태로");
   await change("홈페이지");
   type("제목", "우리 반");

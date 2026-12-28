@@ -1,0 +1,52 @@
+/* 편집기의 메뉴와 단추 줄을 Altsis의 색과 글꼴로. 색은 여는 쪽이 준다(plugin.mjs의 theme). */
+/* 편집기의 스킨보다 앞서게 선택자를 하나 더 겹친다 */
+html[data-altsis]:root[data-theme-effective] {
+  --ui-bg: var(--altsis-soft);
+  --ui-bg-light: var(--altsis-soft);
+  --ui-surface: var(--altsis-ground);
+  --ui-surface-raised: var(--altsis-ground);
+  --ui-surface-muted: var(--altsis-soft);
+  --ui-border: var(--altsis-line);
+  --ui-border-light: var(--altsis-line);
+  --ui-border-subtle: var(--altsis-line);
+  --ui-text: var(--altsis-text);
+  --ui-text-on-accent: var(--altsis-ground);
+  --ui-text-secondary: var(--altsis-text);
+  --ui-text-muted: var(--altsis-quiet);
+  --ui-text-hint: var(--altsis-quiet);
+  --ui-hover: var(--altsis-hover);
+  --ui-hover-strong: var(--altsis-hover);
+  --ui-active: var(--altsis-hover);
+  --ui-selected: var(--altsis-picked);
+  --ui-accent-bg: var(--altsis-picked);
+  --ui-accent-bg-light: var(--altsis-picked);
+  --ui-menu-open: var(--altsis-main);
+  --ui-menu-open-border: transparent;
+  --ui-toolbar-bg-start: var(--altsis-ground);
+  --ui-toolbar-bg-end: var(--altsis-ground);
+  --doc-workspace: var(--altsis-soft);
+  --accent-primary: var(--altsis-main);
+  --accent-strong: var(--altsis-main);
+  --accent-light: var(--altsis-main);
+  --accent-hover: var(--altsis-main);
+  --accent-subtle: var(--altsis-main);
+  --focus-ring: var(--altsis-main);
+  --font-family-ui: Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+}
+
+/* 넓으면 메뉴 줄 오른쪽에 Altsis의 파일 도구가 얹힌다(components/hwp/hwp.module.scss) */
+@media (min-width: 1000px) {
+  html[data-altsis] #menu-bar {
+    height: 40px;
+  }
+}
+
+/* 휴대폰에서는 눈금자 없이 쪽을 넓게 보고, 아래 줄에는 쪽 번호와 배율만 둔다 */
+@media (max-width: 640px) {
+  html[data-altsis] :is(#ruler-corner, #h-ruler, #v-ruler, #sb-section, #sb-mode, #status-bar .stb-divider) {
+    display: none;
+  }
+  html[data-altsis] #editor-area {
+    grid-template: 0 minmax(0, 1fr) / 0 minmax(0, 1fr) auto auto;
+  }
+}

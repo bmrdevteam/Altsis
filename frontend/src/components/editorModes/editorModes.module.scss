@@ -23,6 +23,10 @@
     --mode-color: var(--status-warning);
   }
 
+  &[data-mode="hwp"] {
+    --mode-color: var(--primary-color);
+  }
+
   &[data-mode="site"] {
     --mode-color: var(--status-info);
   }
@@ -42,7 +46,7 @@
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
   gap: 6px;
 }
 
@@ -78,9 +82,9 @@
   justify-content: center;
   gap: 8px;
   min-height: 88px;
-  padding: 10px 4px;
+  padding: 10px 1px;
   border-color: var(--border-color);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
 }
 

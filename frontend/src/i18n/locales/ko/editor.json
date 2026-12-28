@@ -605,6 +605,7 @@
     "document": "문서",
     "sheet": "시트",
     "slides": "발표",
+    "hwp": "한글",
     "site": "홈페이지",
     "free": "자유",
     "withContent": "이 내용으로",
@@ -612,12 +613,14 @@
       "document": "새 문서",
       "sheet": "새 시트",
       "slides": "새 발표",
+      "hwp": "새 한글 문서",
       "site": "새 홈페이지"
     },
     "blank": {
       "document": "빈 문서",
       "sheet": "빈 시트",
       "slides": "빈 발표",
+      "hwp": "빈 한글 문서",
       "site": "빈 홈페이지"
     },
     "opening": "여는 중…",
@@ -631,14 +634,16 @@
     "cannotOpen": "여기서 열 수 없는 파일입니다. 열 수 있는 파일: {{kinds}}",
     "dropHere": "놓으면 열기",
     "files": {
-      "document": "Word · 한글 · 텍스트",
+      "document": "Word · 텍스트",
       "sheet": "Excel",
       "slides": "PowerPoint",
+      "hwp": "한글",
       "site": "HTML"
     },
     "download": {
       "sheet": "엑셀 파일(.xlsx)로 받기",
       "slides": "파워포인트 파일(.pptx)로 받기",
+      "hwp": "한글 파일로 받기",
       "site": "HTML 파일로 받기"
     }
   },
@@ -880,6 +885,13 @@
       "wipe": "닦아내기"
     },
     "turnAll": "모든 쪽에"
+  },
+  "hwp": {
+    "import": "한글 파일 불러오기",
+    "engineFailed": "한글 문서를 열지 못했습니다.",
+    "formatFailed": "읽을 수 없는 한글 파일입니다. 암호가 걸려 있는지 확인해 주세요.",
+    "locked": "편집할 수 없게 잠근 한글 문서입니다. 읽기만 할 수 있습니다.",
+    "page": "{{count}}쪽 가운데 {{at}}쪽"
   },
   "site": {
     "import": "HTML 불러오기",

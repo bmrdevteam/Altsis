@@ -691,6 +691,7 @@
     "DRIVE_TEXT_LOCKED": "This file is password-protected and can't be read. Download it to open it.",
     "DRIVE_TEXT_FAILED": "Text can't be read from this file. Download it to open it.",
     "DRIVE_SAVE_LOST": "The connection was lost, so your changes weren't saved. Try again in a moment.",
+    "HWP_NOT_SAVED": "Could not save the Hangul file. Please save it again.",
     "DRIVE_BACKUP_BUSY": "A drive backup or restore is in progress. Try again after it finishes.",
     "DRIVE_BACKUP_MISSING": "This backup has no drive files."
   },
