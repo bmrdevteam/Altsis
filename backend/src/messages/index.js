@@ -151,7 +151,7 @@ export const LOGIN_REQUIRED = "LOGIN_REQUIRED";
 /**
  * @tag 403 Forbidden
  * @alias PLAN_SHIFT_REQUIRED
- * @description SHIFT 플랜이 꺼져 있어 보드·채팅·공개 사이트를 쓸 수 없음
+ * @description SHIFT 플랜이 꺼져 있어 보드·채팅·드라이브를 쓸 수 없음
  */
 export const PLAN_SHIFT_REQUIRED = "PLAN_SHIFT_REQUIRED";
 

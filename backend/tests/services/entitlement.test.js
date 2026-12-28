@@ -51,6 +51,10 @@ describe("entitlement", () => {
     expect(inferred.alt.seasonSeatLimit).toBeNull();
   });
 
+  test("예전에 「공개 웹사이트」만 켠 학원도 plans가 없으면 SHIFT가 켜진 것으로 본다", () => {
+    expect(normalizePlans({ boardEnabled: false, sitePublishEnabled: true }).shift.enabled).toBe(true);
+  });
+
   test("rollCtrlUsedTokens zeros usage when the Seoul month changes", () => {
     const kept = rollCtrlUsedTokens(
       { usedTokens: 50, usageMonth: "2026-08" },
