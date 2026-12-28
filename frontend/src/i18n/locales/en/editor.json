@@ -962,7 +962,16 @@
         "bold": "Bold",
         "lively": "Lively"
       }
-    }
+    },
+    "pages": "Pages",
+    "newPage": "New page",
+    "homePage": "Home",
+    "pageNumber": "Page {{n}}",
+    "pageName": "Page name",
+    "pageBefore": "Move earlier",
+    "pageAfter": "Move later",
+    "removePage": "Delete page",
+    "goHome": "Reset position"
   },
   "ribbon": {
     "label": "Editing tools",

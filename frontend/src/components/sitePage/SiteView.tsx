@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { SITE_SANDBOX } from "components/markdown/canvas/sandboxCsp";
 import { frameSite } from "./sitePage";
+import { pageOf, turnPage } from "./sitePages";
 import SiteLiveFrame from "./SiteLiveFrame";
 import { isLiveSite, LIVE_SANDBOX, PRINT_MESSAGE } from "./siteLive";
 import style from "./sitePage.module.scss";
@@ -9,13 +10,21 @@ import style from "./sitePage.module.scss";
 /** 문서 안에서 열지 않고 새 창으로 여는 주소 */
 const OUTSIDE = /^(?:https?|mailto|tel):/i;
 
-const followLink = (event: MouseEvent) => {
+/** 문서 안의 링크는 그 자리로, 다른 쪽이면 그 쪽을 펼쳐서 간다. 바깥 링크는 새 창으로. */
+const followLink = (event: MouseEvent, onTurn: () => void) => {
   const anchor = (event.target as Element | null)?.closest?.("a");
   if (!anchor) return;
   event.preventDefault();
   const href = anchor.getAttribute("href") || "";
-  if (href.length > 1 && href.startsWith("#")) anchor.ownerDocument.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
-  else if (OUTSIDE.test(href)) window.open(href, "_blank", "noopener");
+  if (href.length > 1 && href.startsWith("#")) {
+    const target = anchor.ownerDocument.getElementById(decodeURIComponent(href.slice(1)));
+    const page = pageOf(target);
+    if (page) {
+      turnPage(page.ownerDocument, page.id);
+      onTurn();
+    }
+    if (target !== page) target?.scrollIntoView();
+  } else if (OUTSIDE.test(href)) window.open(href, "_blank", "noopener");
 };
 
 /** 홈페이지 문서만 인쇄한다. 앱의 인쇄(printArea)는 칸을 옮겨 놓고 하는데, iframe은 옮기면 처음부터 다시 열린다. */
@@ -52,6 +61,13 @@ const SiteStill = ({ html, fill, onReady }: TSiteView) => {
     box.style.height = "";
     box.style.height = `${Math.ceil(root.getBoundingClientRect().height)}px`;
   };
+  /** 쪽이 넘어가면 길이를 다시 재고 그 쪽의 맨 위를 보인다 */
+  const turned = () => {
+    fit();
+    const box = frame.current;
+    box?.contentWindow?.scrollTo(0, 0);
+    if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView();
+  };
   const fitRef = useRef(fit);
   fitRef.current = fit;
 
@@ -76,7 +92,7 @@ const SiteStill = ({ html, fill, onReady }: TSiteView) => {
       sandbox={SITE_SANDBOX}
       srcDoc={source}
       onLoad={() => {
-        frame.current?.contentDocument?.addEventListener("click", followLink);
+        frame.current?.contentDocument?.addEventListener("click", (event) => followLink(event, turned));
         fit();
         onReady?.();
         // 글꼴이 늦게 바뀌면 줄 수가 달라진다

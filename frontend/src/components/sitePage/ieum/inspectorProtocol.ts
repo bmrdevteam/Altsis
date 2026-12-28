@@ -71,7 +71,9 @@ export type FromInspector =
   /** a key or an IME changed the text that is being edited; the commit follows when the edit ends */
   | { type: "gx:typing" }
   | { type: "gx:keyCommand"; command: InspectorCommand }
-  /** a resize handle or a sideways image slide was released: the frame already shows these inline styles */
+  /** the selected element was put somewhere else on the page (../freeMove.ts) */
+  | { type: "gx:free"; sid: number; styles: Record<string, string | null> }
+  /** a resize handle was released: the frame already shows these inline styles */
   | { type: "gx:resize"; sid: number; styles: Record<string, string> }
   /** the selected element was dropped next to another one */
   | { type: "gx:moveTo"; sid: number; position: "before" | "after"; ref_sid: number }

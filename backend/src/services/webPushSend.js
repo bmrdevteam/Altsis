@@ -10,6 +10,7 @@ import {
   PushSubscription,
 } from "../models/index.js";
 import { logger } from "../log/logger.js";
+import { listInactiveUserIds } from "./userActivation.js";
 
 /**
  * 알림 서버(FCM 등)에 바로 보내 달라고 요청한다.
@@ -39,15 +40,17 @@ export const runWithConcurrency = async (items, limit, worker) => {
   await Promise.all(lanes);
 };
 
-/** 사용자별 구독을 한 번에 불러 userKey → 구독 목록으로 묶는다 */
+/** 사용자별 구독을 한 번에 불러 userKey → 구독 목록으로 묶는다. 비활성 계정은 알림 메일처럼 뺀다. */
 export const loadSubscriptionsByUser = async (academyId, userObjectIds) => {
   const byUser = new Map();
   if (!userObjectIds?.length) return byUser;
   const subs = await PushSubscription(academyId).find({
     user: { $in: userObjectIds },
   });
+  const inactive = await listInactiveUserIds(academyId, subs.map((sub) => sub.user));
   for (const sub of subs) {
     const key = String(sub.user);
+    if (inactive.has(key)) continue;
     if (!byUser.has(key)) byUser.set(key, []);
     byUser.get(key).push(sub);
   }

@@ -21,12 +21,14 @@ type Props = {
   engine: () => TSiteEngine | null;
   onLink: () => void;
   onImage: () => void;
+  onCrop: () => void;
+  onFind: () => void;
   panel: boolean;
   onPanel: () => void;
 };
 
 /** 도구 줄의 「홈」: 고른 요소의 모양과 자리. 고른 것이 없으면 쉰다 */
-const SitePickTools = ({ pick, engine, onLink, onImage, panel, onPanel }: Props) => {
+const SitePickTools = ({ pick, engine, onLink, onImage, onCrop, onFind, panel, onPanel }: Props) => {
   const { t } = useTranslation("editor");
   const computed = pick?.computed;
   const off = !pick;
@@ -59,6 +61,7 @@ const SitePickTools = ({ pick, engine, onLink, onImage, panel, onPanel }: Props)
         </select>
       )}
       {pick?.photo && !many && <SiteButton label={t("site.changeImage")} icon="image" onClick={onImage} />}
+      {pick?.crop && !many && <SiteButton label={t("crop.name")} icon="crop" onClick={onCrop} />}
       {!image && (
         <>
           <SiteButton label={t("site.bold")} icon="bold" on={Number(computed?.fontWeight) >= 600} off={off} onClick={() => engine()?.bold()} />
@@ -90,9 +93,11 @@ const SitePickTools = ({ pick, engine, onLink, onImage, panel, onPanel }: Props)
       <SiteButton label={t("site.outer")} icon="border" off={off || many} onClick={() => engine()?.outer()} />
       <SiteButton label={t("site.up")} icon="arrowUp" off={off || many} onClick={() => engine()?.move(-1)} />
       <SiteButton label={t("site.down")} icon="arrowDown" off={off || many} onClick={() => engine()?.move(1)} />
+      {pick?.free && !many && <SiteButton label={t("site.goHome")} icon="refresh" onClick={() => engine()?.goHome()} />}
       <SiteButton label={t("site.copy")} icon="copy" off={off} onClick={() => engine()?.duplicate()} />
       <SiteButton label={t("site.remove")} icon="trash" off={off} onClick={() => engine()?.remove()} />
       <SiteButton label={t("site.style")} icon="settings" on={panel && !off} off={off} onClick={onPanel} />
+      <SiteButton label={t("find.find")} icon="search" onClick={onFind} />
     </>
   );
 };
