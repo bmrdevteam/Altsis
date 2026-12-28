@@ -33,8 +33,11 @@ describe("요청에 나온 날짜(2026-12-11 하루 평가 5번: 체험학습 �
     expect(dateEventsLine([day(12, 10)], new Map([[day(12, 10), [{ title: "교직원 회의", start: new Date("2026-12-10T06:30:00Z"), end: new Date("2026-12-10T07:30:00Z") }]]]))).not.toContain("첫 평일");
   });
 
-  test("행사가 없는 날도 적는다", () => {
-    expect(dateEventsLine([day(12, 21)], new Map())).toContain("12월 21일(월): 학교 행사 없음");
+  test("행사가 없는 날은 일정을 물었을 때만 적는다(#2847 28묶음: 안내문 답에 「그날은 학교 행사가 없습니다」)", async () => {
+    expect(dateEventsLine([day(12, 21)], new Map())).toBe("");
+    const ctx = { academyId: "a1", school: { _id: "s1" }, listSchoolEvents: async () => [] };
+    expect(await loadDateEventsNote(ctx, "시행일은 12월 21일로 넣어 줘", now)).toBe("");
+    expect(await loadDateEventsNote(ctx, "12월 21일에 학교 행사 있어?", now)).toContain("12월 21일(월): 학교 일정에 등록된 행사 없음");
   });
 
   test("그날 학교 행사를 찾아 붙이고 되풀이 일과는 뺀다", async () => {
@@ -65,7 +68,7 @@ describe("요청에 나온 날짜(2026-12-11 하루 평가 5번: 체험학습 �
       ],
     };
     const note = await loadDateEventsNote(ctx, "12월 14일까지 내도 될까요?", now);
-    expect(note).toContain("12월 14일(월): 학교 행사 없음 (그 뒤 일주일 안: 2학기 기말고사(12월 16일~12월 18일))");
+    expect(note).toContain("12월 14일(월) (그 뒤 일주일 안: 2학기 기말고사(12월 16일~12월 18일))");
   });
 
   test("교시 요청의 요일마다 그날 학교 행사를 낸다(2026-12-12 하루 평가 8번: 기말고사 날 칸을 대안으로 권함)", async () => {
