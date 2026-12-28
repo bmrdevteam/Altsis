@@ -1,5 +1,5 @@
 /** 왼쪽 메뉴: PC는 첫 항목이 열리고, 휴대폰은 목록에서 들어갔다가 뒤로 가기로 돌아온다. 옛 탭 주소도 열린다. */
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { PageActions } from "./PageHead";
 import { readScreenSnapshot } from "utils/alterScreenText";
@@ -70,6 +70,22 @@ describe("PC", () => {
     expect(hashOf(router)).toBe("#기능");
     expect(router.state.location.search).toBe("?item=9");
     expect(screen.getByText("switch panel")).toBeTruthy();
+  });
+
+  test("접으면 기기에 기억하고, 접힌 메뉴에서도 이름으로 눌러 옮긴다", () => {
+    window.localStorage.removeItem("altsis:adminMenuFolded");
+    setup("/admin/schools/1");
+    const toggle = screen.getByRole("button", { name: "메뉴 접기" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(window.localStorage.getItem("altsis:adminMenuFolded")).toBe("1");
+    expect(screen.getByRole("button", { name: "메뉴 펼치기" }).getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(screen.getByText("notice panel")).toBeTruthy();
+    cleanup();
+    setup("/admin/schools/1");
+    fireEvent.click(screen.getByRole("button", { name: "메뉴 펼치기" }));
+    expect(window.localStorage.getItem("altsis:adminMenuFolded")).toBe("0");
   });
 
   test("Alter는 메뉴 이름은 빼고 학교 이름과 내용을 읽는다", () => {

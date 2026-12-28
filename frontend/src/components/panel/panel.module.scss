@@ -106,6 +106,17 @@ $line: 1px solid var(--border-default-color);
     height: 20px;
     fill: currentColor;
   }
+
+  &.small {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+
+    svg {
+      width: 17px;
+      height: 17px;
+    }
+  }
 }
 
 .blue {
