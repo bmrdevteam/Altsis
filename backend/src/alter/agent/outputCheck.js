@@ -6,7 +6,7 @@
  * 도구 이름은 실행 목록에서 받는다(agent 코드에 도구 이름을 쓰지 않는다).
  */
 
-import { clearDeadline } from "../core/dateBound.js";
+import { clearDeadline, plainWeekday } from "../core/dateBound.js";
 import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
 import {
   DAY_WORDS,
@@ -76,7 +76,7 @@ export const plainWords = (text, labels = new Map()) => {
 // 읽는 사람의 날(수업 날·앱을 연 날)이라, 문서를 쓴 날짜를 붙이면 틀린다(학생 안내 문구 「오늘(12월 27일) 토론의 목표」).
 const SAYS_DAY = new RegExp(`${Object.keys(DAY_WORDS).join("|")}|\\b(?:today|tomorrow|yesterday)\\b`, "i");
 const groundDates = (text, now, forDoc, relative = true, zone = undefined, said = "") => {
-  const grounded = groundWeekdays(fixRelativeDateMismatch(text, now, zone).text, { now, zone, insertMissing: true, said }).text;
+  const grounded = plainWeekday(groundWeekdays(fixRelativeDateMismatch(text, now, zone).text, { now, zone, insertMissing: true, said }).text);
   if (!relative) return grounded;
   const dayWords = forDoc && SAYS_DAY.test(said);
   const ko = anchorRelativeDates(grounded, { now, zone, dayWords }).text;

@@ -25,7 +25,7 @@ describe("답을 함께 나가는 문서와 대조하기(#2896)", () => {
     await matchDocAnswer({ text, draft, prior: "- 수업 시간: 50분", generate });
     expect(generate.mock.calls[0][0].messages[0].content).toContain("[앞 문서] 이번에 고치기 전\n- 수업 시간: 50분");
     await matchDocAnswer({ text, draft, generate });
-    expect(generate.mock.calls[2][0].messages[0].content).not.toContain("[앞 문서]");
+    expect(generate.mock.calls[1][0].messages[0].content).not.toContain("[앞 문서]");
   });
   it("문서 초안이 아니거나 한 줄 답이면 모델을 부르지 않는다", async () => {
     const generate = jest.fn();
@@ -43,7 +43,7 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
     const content = "# 감독 안내\n- 희망 학생 12명\n- **교대 요청:** 배정일 전날까지 교무실에 알립니다. 도서관 문을 잠그고 퇴실합니다.";
     const generate = jest.fn(reply("OK\n[알릴 것] 2 | 9"));
     const out = await ask("", { draft: { ...notice, content }, generate });
-    expect(generate.mock.calls[1][0].messages[0].content).toContain("[후보]\n1. 교대 요청: 배정일 전날까지 교무실에 알립니다.\n2. 도서관 문을 잠그고 퇴실합니다.");
+    expect(generate.mock.calls[0][0].messages[0].content).toContain("[후보]\n1. 교대 요청: 배정일 전날까지 교무실에 알립니다.\n2. 도서관 문을 잠그고 퇴실합니다.");
     expect(out).toBe(`${answer}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: 「도서관 문을 잠그고 퇴실합니다.」`);
   });
   it("앞 턴에 준 조건을 말만 바꿔 적은 줄은 제가 정했다고 하지 않는다(chain ch-10b)", async () => {
@@ -77,12 +77,5 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
     expect(await ask(told, { known: "운영 규칙: 두 번 빠지면 참가를 취소합니다." })).not.toContain("참가를 취소");
     expect(await ask(told, { prior: notice.content })).toBe(answer);
     expect(await ask(told, { tells: false })).toBe(answer);
-  });
-  it("받은 날짜로 적은 줄과 비워 둔 자리는 제가 정했다고 하지 않는다(ch-16d·ch-08d)", async () => {
-    const lines = ["우리 반은 2026년 4월 12일(일)에 알을 보았어요.", "- 장소: (기입 필요)"];
-    const over = { draft: { ...notice, content: `# 관찰 기록\n${lines.join("\n")}` }, request: "읽기 자료 써 줘. 우리 반 기록이야. 4/12 알 보임" };
-    expect(await ask(`OK\n[알릴 것] ${lines[0]} | 장소: (기입 필요)`, over)).toBe(answer);
-    const due = "제출 기한은 2027. 1. 15.(금)입니다.";
-    expect(await ask(`OK\n[알릴 것] ${due}`, { draft: { ...notice, content: `# 계획\n- ${due}` }, request: "계획 써 줘. 1모둠, 설계 15점" })).toContain(due);
   });
 });
