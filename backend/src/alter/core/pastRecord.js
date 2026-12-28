@@ -5,6 +5,7 @@
  * 회의·계획의 기록에는 앞으로 할 날짜가 적히므로 세지 않는다.
  */
 import { nearDates } from "./dateYear.js";
+import { recordedDays } from "./recordedDays.js";
 
 const TRIPLE = /(\p{L}+)\s+(?=(\p{L}+)\s+(\p{L}+))/gu;
 const RECORD = "기록";
@@ -29,7 +30,7 @@ export const tellsPastRecord = (said) => {
 
 /** 해 없는 날짜가 앞으로 올 날로 풀리는데 지난 일의 기록이면 지난 그 날짜의 해, 아니면 0. */
 export const pastRecordYear = (said, { month, day }, today) => {
-  if (!tellsPastRecord(said)) return 0;
+  if (!tellsPastRecord(said) && !recordedDays(said).has(`${month}-${day}`)) return 0;
   const near = nearDates({ month, day }, today);
   if (!(near[0] > today)) return 0;
   const past = near.find((t) => t <= today);

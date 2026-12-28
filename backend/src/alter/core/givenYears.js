@@ -116,12 +116,13 @@ export const wrongWeekdayNote = (request, now = new Date(), zone = undefined) =>
 
 /** 답에서 찾을 말이다(내보내는 글이 아니다). 「N일(목)」 뒤에는 늘 이 조사가 온다. */
 const AFTER_DAY = "은";
+const WRITTEN = "으로 적혀";
 /**
  * 답이 사용자의 틀린 날짜를 따온 말. 요일 맞추기가 따옴표 안까지 고쳐 「2027년 4월 7일(수)」은 실제로는 수요일입니다」가 되어,
  * 무엇이 틀렸는지 알 수 없었다(2026-12-28 full1·full2 네 답). 이 말들은 고치지 않는다.
  */
 export const quotedWrongDays = (request, now = new Date(), zone = undefined) =>
-  [...wrongWeekdays(request, now, zone)].flatMap(([said, { real, wrote }]) => [`「${said}」`, `"${said}"`, `“${said}”`, `'${said}'`, `‘${said}’`, `${said}${AFTER_DAY} 실제로`, `${said}${AFTER_DAY} ${real}요일`, `${said}${AFTER_DAY} ${wrote}요일`]);
+  [...wrongWeekdays(request, now, zone)].flatMap(([said, { real, wrote }]) => [`「${said}」`, `"${said}"`, `“${said}”`, `'${said}'`, `‘${said}’`, `${said}${WRITTEN}`, `${said}${AFTER_DAY} 실제로`, `${said}${AFTER_DAY} ${real}요일`, `${said}${AFTER_DAY} ${wrote}요일`]);
 
 /**
  * 사용자가 해 없이 준 날짜를 초안이 다른 해로 적었으면 가까운 해로 고친다. 12월 회의 메모의 「졸업식 1/30」을
@@ -131,7 +132,10 @@ export const quotedWrongDays = (request, now = new Date(), zone = undefined) =>
  * @returns {{ text: string, changed: number }}
  */
 export const restateGivenYears = (text, request, now = new Date(), zone = undefined, { proven = false, heard = "" } = {}) => {
-  const years = (proven ? provenYears : givenYears)(request, kstToday(now, zone));
+  const today = kstToday(now, zone);
+  const years = (proven ? provenYears : givenYears)(request, today);
+  // 앞 턴에 준 장부·기록의 날짜도 지난 해다(「이걸로 학부모 안내도 써 줘」).
+  for (const key of recordedDays(heard)) if (!years.has(key)) years.set(key, lastYearOf({ month: Number(key.split("-")[0]), day: Number(key.split("-")[1]) }, today));
   let changed = 0;
   let out = String(text || "");
   if (!years.size) return { text: out, changed };
