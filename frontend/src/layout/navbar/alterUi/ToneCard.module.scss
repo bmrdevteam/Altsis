@@ -327,15 +327,102 @@ button.row {
 }
 
 
+// ---------- 줄을 펼친 자리: 왼쪽에 고를 것, 오른쪽 끝에 설명 단추 ----------
+.pick {
+  scroll-margin-bottom: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 2px 0 12px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.pickMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pickNote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--tone-text);
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+
+.hint {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  // 위 줄의 화살표와 가운데를 맞춘다.
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--tone-text);
+  cursor: pointer;
+
+  &[aria-expanded="true"] {
+    color: var(--accent-1);
+  }
+}
+
+.field {
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-1) 24%, transparent);
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+}
+
+.paper {
+  scroll-margin-bottom: 26px;
+  max-height: 180px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border-radius: 9px;
+  background: var(--tone-soft);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 // ---------- 고르는 칩 ----------
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 2px 0 12px;
+}
+
+// 학생·지침처럼 많을 수 있는 묶음
+.chipsMany {
+  max-height: min(240px, 34vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  // 초점 테두리가 잘리지 않게
+  margin: -4px;
+  padding: 4px;
 }
 
 .chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 36px;
@@ -376,6 +463,36 @@ button.row {
   &:has(> input:disabled) {
     opacity: 0.45;
     cursor: default;
+  }
+}
+
+// 이름은 고르기, 끝의 화살표는 내용 보기인 칩
+.split {
+  max-width: 100%;
+  padding: 0;
+  cursor: default;
+
+  > label {
+    padding: 6px 12px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:has(+ button) {
+      padding-right: 2px;
+    }
+  }
+
+  > button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: stretch;
+    width: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--tone-text);
+    cursor: pointer;
   }
 }
 

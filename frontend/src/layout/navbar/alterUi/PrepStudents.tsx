@@ -1,6 +1,5 @@
 import i18n from "i18n";
 import card from "./ToneCard.module.scss";
-import style from "../Alter.module.scss";
 
 export type TPrepStudent = {
   studentId: string;
@@ -30,7 +29,7 @@ const nameOf = (student: TPrepStudent, twins: boolean) => {
 
 /** 설정 카드의 학생 고르기: 이름 칩과 한꺼번에 고르는 단추 */
 const PrepStudents = ({ candidates, selectedIds, max, defaultBatch, emptyText, onToggle, onSelectDefault, onSelectAll, onClear }: Props) => {
-  if (!candidates.length) return <p className={style.prepText}>{emptyText}</p>;
+  if (!candidates.length) return <p className={card.pickNote}>{emptyText}</p>;
   const names = candidates.map((student) => student.studentName);
   const picked = new Set(selectedIds);
   const counted = names.reduce((map, name) => map.set(name, (map.get(name) || 0) + 1), new Map<string, number>());
@@ -40,7 +39,7 @@ const PrepStudents = ({ candidates, selectedIds, max, defaultBatch, emptyText, o
     { label: i18n.t("alter:prep.clear"), run: onClear },
   ];
   return (
-    <div className={`${card.chips} ${style.prepStudents}`}>
+    <div className={`${card.chips} ${card.chipsMany}`}>
       {actions.map(({ label, run }) => (
         <button key={label} type="button" className={`${card.chip} ${card.chipAction}`} onClick={run}>
           {label}
