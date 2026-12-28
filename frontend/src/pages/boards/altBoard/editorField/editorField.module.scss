@@ -9,6 +9,13 @@
 .pane {
   display: flex;
   height: 460px;
+
+  /* 화면 자판이 뜨면 한 화면에 다 보이게 */
+  @media (max-height: 560px) {
+    &:has([data-hwp-editor]) {
+      height: clamp(140px, 100dvh - 120px, 460px);
+    }
+  }
 }
 
 .answer {

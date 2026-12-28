@@ -17,8 +17,11 @@ type TStudioWindow = Window & {
   rhwpStudio?: { altsis?: { ready: () => Promise<void>; plugin: (id: string) => Promise<unknown> } };
 };
 
+/** 손가락으로 쓰는 기기에서는 이음오피스의 휴대폰 고침을 켠다: 화면 자판이 떠도 글 쓰던 자리가 보이고, 글자를 더 빨리 넣는다 */
+const PHONE = "&host=ieum-mobile";
+
 export const studioUrl = (language: string) =>
-  `${HWP_LIB}/studio/index.html?chrome=embed&renderer=canvas2d&lang=${language.startsWith("en") ? "en" : "ko"}`;
+  `${HWP_LIB}/studio/index.html?chrome=embed&renderer=canvas2d&lang=${language.startsWith("en") ? "en" : "ko"}${window.matchMedia?.("(pointer: coarse)").matches ? PHONE : ""}`;
 
 /** 편집기의 자리마다 쓰는 Altsis의 색 */
 const COLORS = {
