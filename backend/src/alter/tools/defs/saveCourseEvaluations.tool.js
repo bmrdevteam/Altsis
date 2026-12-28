@@ -18,20 +18,19 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
-import { matchCourse } from "../lib/evaluationDraftTarget.js";
+import { coursesReader, pickCourseInReach } from "../lib/evaluationDraftTarget.js";
 import { tableEntries } from "../lib/evaluationTable.js";
 import { pinOf, planEvaluationSave, saveSummary, VALUE_MAX } from "../lib/evaluationWrite.js";
 
 // 세특 초안 한 수업(수강생 수 × 항목)이 카드 하나에 들어가게. 학생 이름은 카드에 다섯까지만 보인다.
 const ENTRY_MAX = 150;
-const COURSE_SCAN = 200;
 const STUDENT_SCAN = 500;
 // 평가는 암호화 필드다. 암호문(_ct)과 인증값(_ac)을 같이 골라 읽어야 풀린다.
 const ENROLLMENT_FIELDS = "studentId studentName studentGrade +evaluation _ct _ac";
 
 const input = z
   .object({
-    course: z.string().trim().min(1).max(80).describe("수업 이름(내가 멘토인 이번 학기 수업)"),
+    course: z.string().trim().min(1).max(80).describe("수업 이름"),
     entries: z
       .array(
         z
@@ -59,27 +58,26 @@ const input = z
   })
   .strict();
 
+const ID = /^[0-9a-f]{24}$/i;
 const idText = (value) => String(value?._id ?? value ?? "");
 const evaluationPath = (syllabusId) => `${coursePath("mentoring", syllabusId)}#평가`;
 
 /** 수업·양식·수강생·평가 권한. 시험에서는 ctx.deps.loadEvaluationTarget으로 바꾼다. */
 const loadTarget = async (ctx, courseName) => {
   if (ctx.deps?.loadEvaluationTarget) return ctx.deps.loadEvaluationTarget(courseName);
-  const { Enrollment, Registration, Season, Syllabus } = await import("../../../models/index.js");
+  const { Enrollment, Registration, Season } = await import("../../../models/index.js");
   const academyId = ctx.academyId;
   const seasonId = String(ctx.seasonId || ctx.season?._id || "");
   const userId = ctx.user?._id;
   const schoolId = ctx.school?._id;
   if (!academyId || !seasonId || !userId || !schoolId) return { error: "이번 학기에 내가 멘토인 수업이 없습니다." };
-  const courses = await Syllabus(academyId)
-    .find({ season: seasonId, school: schoolId, "teachers._id": userId })
-    .select("classTitle")
-    .sort({ classTitle: 1, _id: 1 })
-    .limit(COURSE_SCAN)
-    .lean();
+  const read = coursesReader({ academyId, schoolId, seasonId });
+  const courses = await read({ "teachers._id": userId });
+  const loadSchool = isSchoolManager(ctx.user, schoolId) ? () => read() : null; // 학교 관리자는 화면처럼 학교 전체 수업에 쓴다(#708)
   // 카드를 누를 때(commit)는 카드에 담은 수업 id로 다시 찾는다.
-  const sameId = courses.find((row) => idText(row) === String(courseName));
-  const picked = sameId ? { course: sameId } : matchCourse(courses, "", courseName);
+  const byId = (rows) => rows.find((row) => idText(row) === String(courseName));
+  const sameId = byId(courses) || (loadSchool && ID.test(String(courseName)) ? byId(await loadSchool()) : null);
+  const picked = sameId ? { course: sameId } : await pickCourseInReach({ own: courses, loadSchool, explicit: courseName });
   if (picked.ambiguous) {
     return { error: `이름이 맞는 수업이 여럿입니다: ${picked.ambiguous.slice(0, 8).map((row) => row.classTitle).join(", ")}. 어느 수업인지 사용자에게 물으세요.` };
   }
@@ -152,7 +150,7 @@ const saveCourseEvaluations = defineTool({
   label: "수업 평가 저장",
   activity: "수업 평가 칸에 넣는 중",
   description:
-    "내가 멘토인 이번 학기 수업의 평가 칸(세특·멘토평가·성취도 등 교사가 쓰는 항목)에 학생별 값을 저장합니다. 확인 카드를 누르면 평가 화면과 같은 규칙으로 저장됩니다. 이미 쓴 칸은 overwrite일 때만 바꿉니다.",
+    "이번 학기 내 수업(학교 관리자는 전체)의 평가 칸(세특·멘토평가·성취도 등 교사 항목)에 학생별 값을 저장합니다. 확인 카드를 누르면 평가 화면 규칙으로 저장됩니다. 이미 쓴 칸은 overwrite일 때만 바꿉니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

@@ -104,3 +104,11 @@ describe("「(추후 안내)」는 나중에 알려 줄 값에만", () => {
     expect(withoutOwnTitle("나린 선생님 드림", "")).toBe("나린 선생님 드림");
   });
 });
+
+test("끝날 없이 시작일·요일·차시만 말한 수업도 날짜를 코드로 편다(ch-15a)", () => {
+  const now = new Date("2026-12-29T01:00:00Z");
+  const note = weekdaySpanNote("시간표가 바뀌어서 월·금 수업이 됐어. 2027년 3월 29일부터 다시 잡고 7차시로 줄여 줘. 5일은 여전히 쉬어.", now);
+  expect(note).toContain("4월 2일(금), 4월 5일(월), 4월 9일(금)");
+  expect(note).toContain("7번");
+  for (const said of ["3월 29일부터 7차시로 짜 줘", "월·금 수업이야. 7차시로 줄여 줘", "3월 29일부터 월·금에 청소해"]) expect(weekdaySpanNote(said, now)).toBe("");
+});

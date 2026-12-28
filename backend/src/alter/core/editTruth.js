@@ -51,8 +51,11 @@ export const notShorterLine = ({ prior, content, goal = 1 }) => {
 };
 
 const squash = (text) => String(text || "").replace(/[\s*_|#「」"'“”‘’]/g, "");
+/** 따옴표로 옮긴 빈칸 표시(「'(추후 안내)'」). */
+export const QUOTED_MARK = /['‘"“「](\([^)'’"”」\n]{2,20}\))['’"”」]/g;
 /** 답이 따옴표로 적은 말 가운데 문서에도 사용자 말에도 없는 것. 문서에 적었다고 한 말이면 틀린 말이다. */
 export const absentQuotes = ({ text, content, known }) => {
-  const seen = squash([content, known].join("\n"));
+  // 「(추후 확정)」 같은 빈칸 표시는 따옴표 안에서만 나오면 없는 것이다: 문서도 답도 「'(추후 확정)'으로 두었습니다」라고 했지만 그런 칸이 없었다(2026-12-29 ch-12d).
+  const seen = squash([content, known].join("\n").replace(QUOTED_MARK, " "));
   return [...new Set(quotedNames(text))].filter((name) => squash(name).length > 3 && !seen.includes(squash(name))).slice(0, 5);
 };

@@ -40,3 +40,7 @@ describe("늦은 날을 비워 둔 줄의 합계(ch-22d)", () => {
     expect(sheet("=[@요소합]-[@감점]").page.rows[0][4]).not.toContain("SUM(");
   });
 });
+
+test("범위만 적은 합계 칸은 더한 값으로 센다(2026-12-29 ch-22d)", () => {
+  expect(sheet("=[@주제]:[@분석]").values).toEqual(["모두 28", "적힌 줄 2"]);
+});
