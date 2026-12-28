@@ -26,6 +26,8 @@ import { asksIntoDoc, asksShorter } from "../../routing/rules/intoDoc.js";
 import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import { dateNotes, pastPlanDays } from "../../core/weekendFacts.js";
 import { withWrittenDay } from "../../core/writtenDay.js";
+import { wrongUnitSums } from "../../core/unitSums.js";
+import { blankSections, withoutInlineAnswers, withoutLookupTalk } from "../../core/docCare.js";
 import { wrongWeekdayColumn } from "../../core/weekdayColumn.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
@@ -90,7 +92,7 @@ const intoPriorFirst = (ctx, request, title, content) => {
 
 /** 표의 합계가 칸과 다르거나, 날짜의 요일이 달력과 다르거나, 정답 번호의 보기가 정답 값과 다르면 한 번 돌려보내 고치게 한다. 사용자가 준 틀린 합계를 그대로 옮긴 것일 수도 있어 두 번 막지 않는다. */
 const sumsFirst = (ctx, content) => {
-  const wrong = ctx.turnFacts && !ctx.turnFacts.sumsAsked ? [...wrongSums(content), ...wrongSpokenSums(content), ...wrongPoints(content), ...wrongWeekdays(content), ...wrongWeekdayColumn(content, ctx.now ? new Date(ctx.now) : undefined, zoneOf(ctx)), ...wrongKeys(content)] : [];
+  const wrong = ctx.turnFacts && !ctx.turnFacts.sumsAsked ? [...wrongSums(content), ...wrongSpokenSums(content), ...wrongPoints(content), ...wrongWeekdays(content), ...wrongWeekdayColumn(content, ctx.now ? new Date(ctx.now) : undefined, zoneOf(ctx)), ...wrongKeys(content), ...wrongUnitSums(content).map((one) => `「${one.label}」 줄 ${one.parts.join("+")}=${one.sum}${one.unit}, 적은 합계 ${one.said}${one.unit}`)] : [];
   if (!wrong.length) return null;
   ctx.turnFacts.sumsAsked = true;
   const note = `문서의 셈이나 요일, 정답 번호가 맞지 않습니다: ${wrong.slice(0, 6).join("; ")}. 칸의 값과 합계 가운데 틀린 쪽, 날짜와 요일 가운데 틀린 쪽(제목·머리글의 기간과 연도도 함께), 정답 번호를 고쳐 문서 전체로 다시 부르세요. 사용자가 준 값이 틀린 것이면 고친 까닭을 답에 알리세요.`;
@@ -104,6 +106,15 @@ const planDaysFirst = (ctx, title, content) => {
   ctx.turnFacts.planDaysAsked = true;
   const note = `계획표에 오늘보다 앞서 할 수 없는 날짜가 있습니다: ${past.slice(0, 5).join(", ")}. 그 일들을 오늘부터 행사 전까지 남은 날에 실제 날짜로 다시 나누고(급한 일부터, 겹치는 일은 합쳐) 문서 전체로 다시 부르세요. 남은 날이 빠듯하면 답에서 가장 급한 일을 한 문장으로 짚으세요. 이미 끝난 일을 적은 기록이거나 사용자가 정한 날짜면 같은 인자로 다시 부르세요.`;
   return { summary: note, error: note, redo: true, display: "지난 날짜를 옮기는 중" };
+};
+
+/** 항목 하나를 「(추후 작성)」으로 통째로 비웠으면 한 번 돌려보낸다: 적어 달라던 「앞으로 어떻게 할지」가 빈칸으로 나갔다(teacher 23차 tw-accident). */
+const blanksFirst = (ctx, content) => {
+  const blank = ctx.turnFacts && !ctx.turnFacts.blanksAsked ? blankSections(content) : [];
+  if (!blank.length) return null;
+  ctx.turnFacts.blanksAsked = true;
+  const note = `제목만 있고 내용이 비어 있는 항목이 있습니다: ${blank.join(", ")}. 사용자가 적어 달라고 한 항목이면 준 사실에 맞는 제안으로 채우고 「(제안)」이라고 밝히세요. 이미 한 일처럼 쓰지는 마세요. 부탁하지 않은 항목이면 제목째 빼세요. 빈칸 양식을 부탁받은 것이면 같은 인자로 다시 부르세요.`;
+  return { summary: note, error: note, redo: true, display: "빈 항목을 채우는 중" };
 };
 
 /** 부탁한 글자 수를 크게 벗어났으면 센 값을 알려 한 번 다시 쓰게 한다. 모델은 제 글의 길이를 세지 못한다. */
@@ -189,7 +200,8 @@ export default defineTool({
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
     const undated = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed));
-    const content = withWrittenDay(undated, { said: ctx.userMessage ?? ctx.message, prior: openDocOf(ctx)?.content, now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
+    const cared = withoutLookupTalk(withoutInlineAnswers(undated), ctx.userMessage ?? ctx.message);
+    const content = withWrittenDay(cared, { said: ctx.userMessage ?? ctx.message, prior: openDocOf(ctx)?.content, now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
     if (!title || !content) {
@@ -218,7 +230,7 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }
-    const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || planDaysFirst(ctx, title, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
+    const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || planDaysFirst(ctx, title, content) || blanksFirst(ctx, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
