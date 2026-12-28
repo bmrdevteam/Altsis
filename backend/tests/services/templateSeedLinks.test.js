@@ -8,10 +8,12 @@ import { TEMPLATE_FILE_FORMAT, readTemplateFile } from "../../src/services/templ
 import { importFromTransfer } from "../../src/services/templateConverter/index.js";
 import { TEMPLATE_SEED_DIR, loadTemplateSeeds } from "../../src/services/templateSeeds.js";
 import * as constants from "../../scripts/lib/templateSeeds/constants.js";
-import { BOARD_TEMPLATE_FILES, DOC_TEMPLATE_FILES, PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE, buildTemplateSeedFiles, seedFileText } from "../../scripts/lib/templateSeeds/index.js";
+import { BOARD_TEMPLATE_FILES, DOC_TEMPLATE_FILES, PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE, US_PACK_FILE, buildTemplateSeedFiles, seedFileText } from "../../scripts/lib/templateSeeds/index.js";
 import { checkPrintLinks } from "../../scripts/lib/templateSeeds/links.js";
 import { TERMS } from "../../scripts/lib/templateSeeds/projectRecord.js";
 import { SUBJECT_HEADS, TERMS as STANDARD_TERMS } from "../../scripts/lib/templateSeeds/standardRecord.js";
+import { US_SUBJECT_HEADS, US_TERMS } from "../../scripts/lib/templateSeeds/usHighSchool.js";
+import { matchPack, packNames } from "../../src/services/templateConverter/packMatch.js";
 
 const { readFile } = require("fs").promises;
 const { join } = require("path");
@@ -20,7 +22,9 @@ const { join } = require("path");
 const SCHOOL_NAMES = Object.freeze({
   [PROJECT_PACK_FILE]: { terms: TERMS, subjectHeads: ["교과"] },
   [STANDARD_PACK_FILE]: { terms: STANDARD_TERMS, subjectHeads: SUBJECT_HEADS },
+  [US_PACK_FILE]: { terms: US_TERMS, subjectHeads: US_SUBJECT_HEADS },
 });
+const PACK_FILES = Object.keys(SCHOOL_NAMES);
 
 let seeds;
 const seedOf = (name) => seeds.find((one) => one.name === name).file;
@@ -44,7 +48,7 @@ describe("만드는 스크립트", () => {
 
   test("저장소의 파일이 정의로 다시 만든 것과 글자까지 같다(손으로 고친 파일은 떨어진다)", async () => {
     const built = buildTemplateSeedFiles(seedOf(PROJECT_PACK_FILE), seeds.map((one) => one.file));
-    expect(Object.keys(built).sort()).toEqual([PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE, ...BOARD_TEMPLATE_FILES, ...DOC_TEMPLATE_FILES].sort());
+    expect(Object.keys(built).sort()).toEqual([PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE, US_PACK_FILE, ...BOARD_TEMPLATE_FILES, ...DOC_TEMPLATE_FILES].sort());
     for (const [name, file] of Object.entries(built)) {
       expect([name, (await readFile(join(TEMPLATE_SEED_DIR, name), "utf8")) === seedFileText(file)]).toEqual([name, true]);
     }
@@ -58,7 +62,7 @@ describe("만드는 스크립트", () => {
 });
 
 describe("출력 양식의 자료 연결", () => {
-  test.each([PROJECT_PACK_FILE, STANDARD_PACK_FILE])("%s: 모든 자료 연결이 같은 꾸러미의 기록 양식·칸·평가 항목 이름과 맞는다", (name) => {
+  test.each(PACK_FILES)("%s: 모든 자료 연결이 같은 꾸러미의 기록 양식·칸·평가 항목 이름과 맞는다", (name) => {
     expect(linksOf(name).problems).toEqual([]);
   });
 
@@ -114,11 +118,11 @@ describe("출력 양식의 자료 연결", () => {
   });
 });
 
-describe("두 출력 양식은 편집기가 읽는 형식이다", () => {
+describe("출력 양식은 편집기가 읽는 형식이다", () => {
   const BLOCK_TYPES = ["paragraph", "table"];
   const CELL_TYPES = ["paragraph", "data"];
 
-  test.each([PROJECT_PACK_FILE, STANDARD_PACK_FILE])("%s: 블록·칸의 모양과 번호, 표의 칸 수가 맞고 받기 검사와 적용을 거쳐도 그대로다", (name) => {
+  test.each(PACK_FILES)("%s: 블록·칸의 모양과 번호, 표의 칸 수가 맞고 받기 검사와 적용을 거쳐도 그대로다", (name) => {
     const form = printOf(name);
     const ids = [];
     for (const block of form.data) {
@@ -157,5 +161,61 @@ describe("두 출력 양식은 편집기가 읽는 형식이다", () => {
       const text = JSON.stringify(seedOf(name));
       expect([name, text.includes("주민"), text.includes("생년월일")]).toEqual([name, false, true]);
     }
+  });
+});
+
+describe("「U.S. High School」의 성적증명서", () => {
+  /** 문서 자료의 정해진 이름(utils/docData.js). 경로와 조건에만 있고 문서에는 보이지 않는다. */
+  const BUILT_IN_KEYS = /학년도|학년|단위수|연도별|\[합산\]/g;
+  const HANGUL = /[ㄱ-ㅎㅏ-ㅣ가-힣]/;
+  const pack = () => seedOf(US_PACK_FILE).payload;
+  const tables = () => printOf(US_PACK_FILE).data.filter((block) => block.type === "table");
+  const courseTable = () => tables().find((block) => block.data.dataRepeat?.max === 0 && block.data.dataRepeat.by.endsWith("//evaluation"));
+
+  test("꾸러미의 기록 양식과 평가 항목을 모두 읽는다", () => {
+    const { used } = linksOf(US_PACK_FILE);
+    expect([...used.records].sort()).toEqual(pack().formArchive.map((one) => one.label).sort());
+    expect([...used.evaluations]).toEqual(expect.arrayContaining(["Subject", "Course", "Semester 1/Final Grade", "Semester 2/Final Grade", "연도별/Course Level"]));
+  });
+
+  test("영어 꾸러미다: 보이는 글에 한국어가 없고, 한국어는 문서 자료의 정해진 이름에만 있다", () => {
+    const file = seedOf(US_PACK_FILE);
+    expect([file.locale, file.payload.language]).toEqual(["en", "en"]);
+    expect(JSON.stringify(file).replace(BUILT_IN_KEYS, "")).not.toMatch(HANGUL);
+    const shown = printOf(US_PACK_FILE).data.flatMap((block) => (block.type === "paragraph" ? [block.data.text] : block.data.table.flat().map((cell) => cell.data.text)));
+    const names = [file.title, file.description, ...pack().formArchive.flatMap((one) => [one.label, ...one.fields.map((field) => field.label)]), ...pack().formEvaluation.flatMap((one) => [one.label, ...one.options])];
+    expect([...shown, ...names].filter((value) => HANGUL.test(value))).toEqual([]);
+  });
+
+  test("사회보장번호·인종·장애 칸이 없다", () => {
+    expect(JSON.stringify(seedOf(US_PACK_FILE))).not.toMatch(/social security|\bssn\b|\brace\b|ethnic|disab/i);
+  });
+
+  test("과목 표는 줄을 거르지 않는다: 학년이 비었거나 다른 수강도 성적증명서에서 빠지지 않는다", () => {
+    expect([courseTable().data.dataFilter, courseTable().data.dataOrFilter]).toEqual([undefined, undefined]);
+  });
+
+  test("학점은 얻은 것만 보이고 합계도 같은 조건이다(성적이 비었거나 F·I·W면 뺀다)", () => {
+    for (const term of US_TERMS) {
+      const credits = `${term}/단위수`;
+      const grade = `${term}/Final Grade`;
+      const conditions = (rules) => rules.filter((rule) => rule.by === grade).map((rule) => `${rule.operator}${rule.value}`).sort();
+      const total = tables().find((block) => block.data.dataRepeat?.max === 1 && block.data.dataFilter.some((rule) => rule.by === credits));
+      expect(conditions(courseTable().data.dataCellFilter.filter((rule) => rule.cell === credits))).toEqual(["!==F", "!==I", "!==W", "notEmpty"]);
+      expect(conditions(total.data.dataFilter)).toEqual(["!==F", "!==I", "!==W", "notEmpty"]);
+    }
+    const options = pack().formEvaluation.find((one) => one.label === "Final Grade").options;
+    expect(options).toEqual(expect.arrayContaining(["F", "I", "W"]));
+  });
+
+  test("비울 칸의 이름이 어긋나면 떨어진다", () => {
+    const wrong = (value) => ({ ...value, forms: replaced(value.forms, '"cell":"Semester 1/단위수"', '"cell":"Semester 1/Credits"') });
+    expect(linksOf(US_PACK_FILE, wrong).problems.join("\n")).toMatch(/비울 칸이 없는 이름 Semester 1\/Credits/);
+  });
+
+  test("학기 이름만 맞춘다: 받는 학교가 Fall·Spring이면 자료 연결이 모두 그 이름을 읽는다", () => {
+    expect(packNames(pack())).toEqual({ term: [...US_TERMS], grade: [], subject: [] });
+    const matched = matchPack(pack(), { term: new Map([["Semester 1", "Fall"], ["Semester 2", "Spring"]]) });
+    expect(checkPrintLinks(matched.forms[0], matched, { terms: ["Fall", "Spring"], subjectHeads: US_SUBJECT_HEADS }).problems).toEqual([]);
   });
 });
