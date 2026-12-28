@@ -82,6 +82,7 @@ import {
   parseFormResponseDraftResponse,
 } from "./formResponseDraft.js";
 import { buildFormDraftDataCatalog } from "./formDraftCatalog.js";
+import { loadSetting } from "./docSigns.js";
 import {
   compactFormSnapshot,
   refineFormSnapshot,
@@ -4558,18 +4559,20 @@ export const executeFormDraftSkill = async ({
   );
 
   let seasonsForCatalog = [];
+  let signLabels = [];
   try {
     if (school?._id) {
       seasonsForCatalog = await Season(academyId)
         .find({ school: school._id })
         .select("term subjects formEvaluation")
         .lean();
+      signLabels = ((await loadSetting(academyId, school._id))?.signs || []).map((sign) => sign.label);
     }
   } catch (err) {
     logger.warn(`form-draft: season catalog lookup failed: ${err.message}`);
     seasonsForCatalog = [];
   }
-  const catalog = buildFormDraftDataCatalog(school, seasonsForCatalog);
+  const catalog = buildFormDraftDataCatalog(school, seasonsForCatalog, signLabels);
 
   const provider = resolveProvider(academy.aiProvider);
   const modelName = resolveModel(provider, academy.aiModel);

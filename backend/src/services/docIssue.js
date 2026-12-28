@@ -3,17 +3,20 @@
  *
  * 발급본에는 발급 때의 양식(title·data)과 자료(services/docData.js, 양식 항목 모두)를 함께 저장한다.
  * 자료 안의 사진·파일은 발급본 전용 사본을 떠 두어, 원본 기록의 파일이 바뀌거나 지워져도 발급본은 그대로 열린다.
+ * 날짜·문서번호·서명은 자료의 「발급 정보」 갈래(services/docIssueInfo.js)로 함께 저장한다.
  */
 import path from "path";
 import mongoose from "mongoose";
 import _ from "lodash";
 import { logger } from "../log/logger.js";
-import { DocIssue, DocIssueCounter } from "../models/index.js";
+import { DocIssue, School } from "../models/index.js";
 import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
 import { assembleDocData } from "./docData.js";
 import { archiveFileRefs } from "../utils/docData.js";
 import { isArchiveFileKey } from "./archiveFileKey.js";
-import { DEFAULT_TIME_ZONE, zonedParts } from "../utils/schoolTime.js";
+import { issuedInfo } from "./docIssueInfo.js";
+import { takeDocNo } from "./docNumber.js";
+import { copySigns, loadSetting, signsForForm } from "./docSigns.js";
 
 const FILLED_MAX_KEYS = 300;
 const FILLED_MAX_VALUE = 4000;
@@ -34,22 +37,6 @@ export const sanitizeFilled = (raw) => {
     out[key] = String(value).slice(0, FILLED_MAX_VALUE);
   }
   return out;
-};
-
-/** 발급번호 "2026-0001". 학교·연도(학교 시간대)마다 원자적으로 하나씩 늘린다. */
-export const formatIssueNo = (year, seq) => `${year}-${String(seq).padStart(4, "0")}`;
-
-/** 발급번호의 연도: 그 순간의 학교 시간대 연도. */
-export const issueYear = (date = new Date(), zone = DEFAULT_TIME_ZONE) => zonedParts(date, zone).year;
-
-export const nextIssueNo = async (academyId, schoolId, date = new Date(), zone = DEFAULT_TIME_ZONE) => {
-  const year = issueYear(date, zone);
-  const counter = await DocIssueCounter(academyId).findOneAndUpdate(
-    { school: schoolId, year },
-    { $inc: { seq: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
-  );
-  return formatIssueNo(year, counter.seq);
 };
 
 /** 발급본 전용 파일 키. 원본 파일 이름의 확장자만 이어 받는다. */
@@ -116,6 +103,18 @@ const personOf = (user) => ({
 });
 
 /**
+ * 지금 이 양식을 발급할 수 있는지(넣어 둔 서명이 모두 등록돼 있는지). 아니면 까닭을 담아 던진다.
+ * 결재의 마지막 승인은 승인을 적기 전에 이것을 본다. 승인된 뒤에 발급이 실패하지 않게.
+ */
+export const assertIssuable = async ({ academyId, form, studentReg }) => {
+  const [school, setting] = await Promise.all([
+    School(academyId).findById(studentReg.school).select("schoolId").lean(),
+    loadSetting(academyId, studentReg.school),
+  ]);
+  if (school) signsForForm({ form, schoolKey: school.schoolId, setting });
+};
+
+/**
  * 발급본을 하나 만든다. 같은 학생·같은 양식의 앞 판은 「replaced」가 된다.
  * 권한 확인은 부르는 쪽이 먼저 한다.
  *
@@ -127,13 +126,17 @@ const personOf = (user) => ({
  * @param {{ kind: "request"|"direct", request?: unknown }} args.from
  * @param {object} [args.filled] 발급 때 입력 칸 값
  * @param {Function} [args.copy] 시험용 파일 복사
- * @param {string} [args.zone] 학교 시간대(발급번호의 연도. 없으면 서울)
+ * @param {string} [args.zone] 학교 시간대(문서번호의 연도와 찍히는 날짜. 없으면 서울)
  * @returns {Promise<object>} DocIssue
  */
 export const issueDocument = async ({ academyId, form, studentReg, issuedBy, from, filled, copy, zone }) => {
   const assembled = await assembleDocData(academyId, studentReg, { kind: "form" });
   if (!assembled) throw new Error("school not found");
   const { dbData, sourceAt, school } = assembled;
+
+  // 서명 자리가 있는데 서명이 없으면 번호를 쓰기 전에 멈춘다.
+  const setting = await loadSetting(academyId, studentReg.school);
+  const signs = signsForForm({ form, schoolKey: school.schoolId, setting });
 
   const issueId = new mongoose.Types.ObjectId();
   const schoolData = dbData[school.schoolId];
@@ -148,6 +151,12 @@ export const issueDocument = async ({ academyId, form, studentReg, issuedBy, fro
   // 렌더러의 사진 칸은 archiveId로 서명 주소를 받는다. 발급본은 issueId로 받는다(frontend ArchiveImage).
   delete schoolData.archiveId;
   schoolData.issueId = String(issueId);
+  const signed = await copySigns({
+    academyId,
+    signs,
+    keyOf: (index, sourceKey) => issueFileKey(academyId, issueId, sourceKey, `sign${index}`),
+    copy: copy || defaultCopy,
+  });
 
   const last = await DocIssue(academyId)
     .findOne({ "target.registration": studentReg._id, form: form._id })
@@ -155,13 +164,18 @@ export const issueDocument = async ({ academyId, form, studentReg, issuedBy, fro
     .select("edition")
     .lean();
 
+  // 번호의 연도, 문서에 찍히는 날짜, 발급일이 모두 이 한 순간이다.
+  const issuedAt = new Date();
+  const no = await takeDocNo({ academyId, schoolId: studentReg.school, rule: setting?.number, formTitle: form.title, at: issuedAt, zone });
+  schoolData.issue = issuedInfo({ at: issuedAt, zone, no, signs: signed.signs });
+
   const issue = await DocIssue(academyId).create({
     _id: issueId,
     school: studentReg.school,
     schoolId: school.schoolId,
     form: form._id,
     formTitle: form.title,
-    no: await nextIssueNo(academyId, studentReg.school, undefined, zone),
+    no,
     edition: (last?.edition || 0) + 1,
     target: {
       registration: studentReg._id,
@@ -175,12 +189,12 @@ export const issueDocument = async ({ academyId, form, studentReg, issuedBy, fro
       dbData,
       filled: sanitizeFilled(filled),
     },
-    files: copied.files,
+    files: [...copied.files, ...signed.files],
     from: { kind: from.kind, request: from.request },
     status: "issued",
     sourceAt: sourceAt || undefined,
     issuedBy: personOf(issuedBy),
-    issuedAt: new Date(),
+    issuedAt,
   });
 
   await DocIssue(academyId).updateMany(
