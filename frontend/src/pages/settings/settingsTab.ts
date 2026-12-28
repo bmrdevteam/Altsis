@@ -1,22 +1,38 @@
 export const SETTINGS_TABS = [
   "user",
-  "social",
-  "security",
   "notification",
   "routine",
   "memory",
   "skills",
   "mcp",
   "connections",
-  "school",
   "theme",
-  "language",
   "app",
 ] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 const TAB_SET = new Set<string>(SETTINGS_TABS);
+
+/**
+ * 예전에 따로 있던 칸은 「사용자 정보」 안의 묶음이 되었다.
+ * 북마크와 이미 나간 링크(?tab=security 등)는 사용자 정보의 그 묶음으로 연다.
+ */
+const ACCOUNT_SECTION_BY_OLD_TAB = {
+  social: "login",
+  security: "login",
+  school: "school",
+  language: "language",
+} as const;
+
+export type AccountSection =
+  (typeof ACCOUNT_SECTION_BY_OLD_TAB)[keyof typeof ACCOUNT_SECTION_BY_OLD_TAB];
+
+/** 주소가 가리키는 사용자 정보 안의 묶음. 없으면 null(맨 위). */
+export function accountSectionOf(raw: string | null | undefined): AccountSection | null {
+  if (!raw || !Object.prototype.hasOwnProperty.call(ACCOUNT_SECTION_BY_OLD_TAB, raw)) return null;
+  return ACCOUNT_SECTION_BY_OLD_TAB[raw as keyof typeof ACCOUNT_SECTION_BY_OLD_TAB];
+}
 
 export function parseSettingsTab(raw: string | null | undefined): SettingsTab {
   if (raw && TAB_SET.has(raw)) {
@@ -25,12 +41,9 @@ export function parseSettingsTab(raw: string | null | undefined): SettingsTab {
   return "user";
 }
 
-type OpenMenus = { languageEnabled: boolean; isParent?: boolean };
+type OpenMenus = { isParent?: boolean };
 
-/**
- * 지금 열 칸. 「language」는 학원의 언어 전환 스위치가 켜져 있을 때만 열린다 —
- * 꺼진 학원에서는 주소(?tab=language)로 직접 열어도 첫 칸으로 간다.
- */
+/** 지금 열 칸. 볼 수 없는 칸은 주소로 직접 열어도 첫 칸으로 간다. */
 export function resolveSettingsTab(
   raw: string | null | undefined,
   open: OpenMenus
@@ -40,12 +53,8 @@ export function resolveSettingsTab(
 }
 
 /** 메뉴에 보일 칸인가. */
-export function isSettingsMenuVisible(
-  key: string,
-  { languageEnabled, isParent }: OpenMenus
-): boolean {
-  if (key === "alter") return !isParent; // 학부모 화면에는 Alter가 없다. 열면 권한 오류만 보였다(#2379)
-  return key !== "language" || languageEnabled;
+export function isSettingsMenuVisible(key: string, { isParent }: OpenMenus): boolean {
+  return key !== "alter" || !isParent; // 학부모 화면에는 Alter가 없다. 열면 권한 오류만 보였다(#2379)
 }
 
 /**
