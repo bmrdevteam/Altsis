@@ -30,7 +30,7 @@
 import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 import style from "style/pages/owner/academy.module.scss";
 

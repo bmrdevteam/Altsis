@@ -21,6 +21,8 @@ type Props = {
   inline?: boolean;
   resetOnClick?: boolean;
   onChange?: (value: string | number) => void;
+  /** 고른 것과 다른 글을 쓰기 시작했다. 고른 값을 들고 있는 화면은 여기서 비운다(칸의 글과 다른 사람이 추가되던 것). */
+  onClear?: () => void;
   onEdit?: any;
 };
 
@@ -37,13 +39,24 @@ const Autofill = (props: Props) => {
   });
   const [valid, setValid] = useState(true);
   const [edit, setEdit] = useState(false);
+  /** 지금 고른 것의 이름. 고르지 않고 칸을 떠나면 이 글로 돌아와, 보이는 글이 늘 고른 값이다 */
+  const chosen = useRef(inputValue);
   const selectRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const editRef = useRef(edit);
+  editRef.current = edit;
   const composingRef = useRef(false);
 
+  const leave = () => {
+    setEdit(false);
+    setInputValue(chosen.current);
+    setValid(true);
+  };
+
   function handleMousedown(e: MouseEvent) {
-    if (selectRef.current && !selectRef.current.contains(e.target as Node)) {
-      setEdit(false);
+    // 이 칸을 쓰던 중일 때만 되돌린다
+    if (selectRef.current && !selectRef.current.contains(e.target as Node) && editRef.current) {
+      leave();
     }
   }
 
@@ -75,7 +88,8 @@ const Autofill = (props: Props) => {
     inputRef.current?.blur();
     composingRef.current = false;
     // resetOnClick: 목록에 추가 후 검색창을 비움
-    setInputValue(props.resetOnClick ? "" : option.text);
+    chosen.current = props.resetOnClick ? "" : option.text;
+    setInputValue(chosen.current);
     props.onChange?.(option.value);
     props.setState?.(option.value);
     setEdit(false);
@@ -130,8 +144,12 @@ const Autofill = (props: Props) => {
               !!val.text &&
               val.text.toLowerCase() === e.target.value.toLowerCase()
           );
-          if (props.onChange && e.target.value !== "" && o.length > 0) {
-            props.onChange(o[0].value);
+          if (e.target.value !== "" && o.length > 0) {
+            chosen.current = o[0].text;
+            props.onChange?.(o[0].value);
+          } else if (props.onClear) {
+            chosen.current = "";
+            props.onClear();
           }
 
           if (props.required && e.target.value === "") {
@@ -149,7 +167,7 @@ const Autofill = (props: Props) => {
             if (options.length > 0) {
               applyOption(options[0]);
             } else {
-              setEdit(false);
+              leave();
             }
           }
         }}

@@ -113,9 +113,7 @@ const Backup = (props: Props) => {
           setDocumentList(backupList);
         })
         .then(() => setIsLoading(false))
-        .catch(() => {
-          alert("failed to load data");
-        });
+        .catch(ALERT_ERROR);
     }
     return () => {};
   }, [isLoading]);

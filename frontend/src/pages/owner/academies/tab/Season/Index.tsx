@@ -47,7 +47,7 @@ import Classroom from "./tab/Classroom";
 import Subjects from "./tab/Subject";
 // import Permission from "./tab/Permission"; deprecated
 import Form from "./tab/Form";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 // functions
 import { objectDownloadAsJson } from "functions/functions";
@@ -89,9 +89,7 @@ const Season = (props: Props) => {
           setDocumentList(res);
         })
         .then(() => setIsLoading(false))
-        .catch(() => {
-          alert("failed to load data");
-        });
+        .catch(ALERT_ERROR);
     }
     return () => {};
   }, [isLoading]);

@@ -1,4 +1,4 @@
-import type { RenderSlide, RenderTextLayout, ShapeRenderNode, TableRenderNode } from "@genoffice/pptx-render";
+import type { RenderSlide, ShapeRenderNode, TableRenderNode } from "@genoffice/pptx-render";
 import type { EditingCellState, EditingState } from "ieum/apps/slides/src/renderer/action-context.ts";
 import { selectionChromeColor, SlideCanvas, type SlideCanvasHandle } from "ieum/apps/slides/src/renderer/SlideCanvas.tsx";
 import { tableCellOverlayBox } from "ieum/apps/slides/src/renderer/table-hit.ts";
@@ -8,13 +8,14 @@ import {
   selectAllTableCells,
   type CellNavDir,
 } from "ieum/apps/slides/src/renderer/table-selection.ts";
-import { isPromptPlaceholder } from "ieum/apps/slides/src/renderer/text-hit-area.ts";
 import { TextEditOverlay } from "ieum/apps/slides/src/renderer/TextEditOverlay.tsx";
 import { type ComponentProps, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { DeckController } from "./controller";
 import { findNode } from "./pick";
 import { onStageKey } from "./keys";
 import { WordsContext } from "./shims/locale";
+import type { TCellAt } from "./prompts";
+import { enterBlank, renumber } from "./typing";
 import { useImages } from "./useImages";
 
 type Props = {
@@ -27,11 +28,12 @@ type Props = {
 };
 type TPara = Parameters<NonNullable<ComponentProps<typeof TextEditOverlay>["onTabNav"]>>[0];
 
-/** 빈 자리는 글자 크기와 맞춤만 남기고 빈 칸으로 연다 */
-const emptied = (text: RenderTextLayout): RenderTextLayout => ({
-  ...text,
-  lines: text.lines.map((line) => ({ ...line, runs: line.runs.map((run) => (run.isBullet ? run : { ...run, text: "", widthPx: 0 })) })),
-});
+/** 글 칸을 여는 모습. 아직 글이 없으면 물려받은 모양으로 열어, 치는 동안과 쓴 뒤가 같다. */
+const opened = <T extends Pick<ShapeRenderNode, "text">>(deck: DeckController, id: string, node: T, cell?: TCellAt): T => {
+  const isBlank = node.text && !node.text.lines.some(({ runs }) => runs.some((run) => !run.isBullet && run.text));
+  const text = isBlank ? deck.deck.blankLook(deck.getState().page, id, cell) : undefined;
+  return text ? { ...node, text } : node;
+};
 
 const Page = ({ deck, slide, zoom, onImage }: { deck: DeckController; slide: RenderSlide; zoom: number; onImage: Props["onImage"] }) => {
   const state = useSyncExternalStore(deck.subscribe, deck.getState);
@@ -44,18 +46,8 @@ const Page = ({ deck, slide, zoom, onImage }: { deck: DeckController; slide: Ren
     if (!node) return node;
     const holder = editing?.groupId && findNode(slide, editing.groupId);
     const box = holder ? { ...node.box, x: holder.box.x + node.box.x, y: holder.box.y + node.box.y } : node.box;
-    return isPromptPlaceholder(node) && node.text ? { ...node, box, text: emptied(node.text) } : { ...node, box };
-  }, [editing, slide]);
-  // 빈 자리에는 굵은 글자가 하나도 없어, 짜임이 굵게 정한 제목도 가늘게 써진다. 치기 전에 켜 둔다.
-  const emptyRun =
-    editing && textNode?.text && isPromptPlaceholder(textNode) ? textNode.text.lines[0]?.runs.find(({ isBullet }) => !isBullet) : undefined;
-  useEffect(() => {
-    if (!emptyRun) return;
-    for (const name of ["bold", "italic", "underline"] as const)
-      if (emptyRun[name] && !document.queryCommandState(name)) document.execCommand(name);
-    // 글 칸이 열릴 때 한 번만
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing?.sourceId]);
+    return { ...opened(deck, editing!.sourceId, node), box };
+  }, [deck, editing, slide]);
   const table = (cell ? findNode(slide, cell.sourceId) : undefined) as TableRenderNode | undefined;
   const cellNode = useMemo(() => {
     const part = cell && table?.cells.find(({ row, col }) => row === cell.row && col === cell.col);
@@ -66,8 +58,14 @@ const Page = ({ deck, slide, zoom, onImage }: { deck: DeckController; slide: Ren
       sourceId: cell.sourceId,
       box: tableCellOverlayBox(table.box, part),
     };
-    return { ...node, fill: { kind: "none" }, ...(part.text && { text: part.text }) } as unknown as ShapeRenderNode;
-  }, [cell, table]);
+    const { text } = opened(deck, cell.sourceId, part, cell);
+    return { ...node, fill: { kind: "none" }, ...(text && { text }) } as unknown as ShapeRenderNode;
+  }, [deck, cell, table]);
+  // 글 칸이 열리면(useEffect는 안쪽 것이 먼저 돈다) 빈 칸의 모양 안에 자리를 잡는다
+  const place = cell ? cellNode?.id : editing?.sourceId;
+  useEffect(() => {
+    if (place) enterBlank();
+  }, [place]);
 
   /** 한 칸을 마치고 다른 칸으로 간다 */
   const leave = (from: EditingCellState, paragraphs: TPara, next: () => void) => {
@@ -236,6 +234,7 @@ export const DeckStage = ({ deck, width, prompts, onImage }: Props) => {
           else if (!target.closest("[contenteditable]")) event.preventDefault();
         }}
         onKeyDown={(event) => onStageKey(deck, event)}
+        onInput={renumber}
         onPaste={(event) => {
           if ((event.target as HTMLElement).isContentEditable) return;
           const file = Array.from(event.clipboardData.files).find(({ type }) => type.startsWith("image/"));

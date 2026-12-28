@@ -61,16 +61,18 @@ const dataName = (location: unknown) =>
     ? location.split("//").filter(Boolean).slice(1).pop() || ""
     : "";
 
+/** 자료를 잇는 칸의 조각들. 글은 그대로, 연결은 자료의 이름으로 */
+export const linkedPieces = (cell: any): { text: string; isData: boolean }[] =>
+  (Array.isArray(cell?.dataText) ? cell.dataText : []).map((piece: any) =>
+    typeof piece === "string" ? { text: piece, isData: false } : { text: dataName(piece?.location), isData: true },
+  );
+
 /** 표 칸 하나의 글: 직접 쓴 글, 자료 연결이면 연결한 항목 이름, 입력 칸이면 칸 이름 */
 export const cellText = (cell: any): string => {
   if (!cell || typeof cell !== "object") return "";
-  const linked = Array.isArray(cell.dataText)
-    ? cell.dataText
-        .map((piece: any) =>
-          typeof piece === "string" ? piece : dataName(piece?.location),
-        )
-        .join(" ")
-    : "";
+  const linked = linkedPieces(cell)
+    .map(({ text }) => text)
+    .join(" ");
   return (
     plainText(cell.data?.text) || plainText(linked) || plainText(cell.name)
   );

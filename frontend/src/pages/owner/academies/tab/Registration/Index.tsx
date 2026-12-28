@@ -41,7 +41,7 @@ import Popup from "components/popup/Popup";
 
 // tab elements
 import Basic from "./tab/Basic";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 type Props = {};
 
@@ -75,9 +75,7 @@ const Registration = (props: Props) => {
       .then((res) => {
         setDocumentList(res);
       })
-      .catch(() => {
-        alert("failed to load data");
-      });
+      .catch(ALERT_ERROR);
     return () => {};
   }, []);
 
