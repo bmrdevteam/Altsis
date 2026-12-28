@@ -1210,11 +1210,11 @@
       "title": "버전 기록",
       "close": "버전 기록 닫기",
       "current": "지금 버전",
-      "original": "처음 업로드한 원본",
+      "original": "처음 버전",
       "upload": "새 파일 업로드",
       "restore": "{{when}} 버전을 복원함",
       "lost": "사라진 것: {{what}}",
-      "kept": "최근 30개와 처음 업로드한 원본을 남깁니다.",
+      "kept": "최근 30개와 처음 버전을 남깁니다.",
       "viewing": "{{when}} 버전을 보는 중",
       "download": "이 버전 다운로드",
       "restoreThis": "이 버전으로 복원"
