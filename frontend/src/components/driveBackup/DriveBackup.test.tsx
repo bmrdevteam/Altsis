@@ -39,7 +39,7 @@ test("도는 동안 진행을 다시 묻고, 끝나면 멈춘다. 한 번 끊겨
   expect(screen.getByText("120 / 340")).toBeInTheDocument();
   await step(3000);
   await step(3000);
-  expect(screen.getByRole("status")).toHaveTextContent("자료 파일 340개를 담았습니다. (2KB)");
+  expect(screen.getByRole("status")).toHaveTextContent("드라이브 파일 340개를 담았습니다. (2KB)");
   expect(screen.getByText("저장소에 내용이 없어 담지 못한 파일 2개")).toBeInTheDocument();
   await step(10000);
   expect(mockR).toHaveBeenCalledTimes(3);
@@ -63,7 +63,7 @@ test("자료가 든 백업에서만 복구 버튼을 보이고, 확인한 뒤에
   const confirm = jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
   render(<DriveBackupDetail academyId="samplehs" title={TITLE} onStarted={onStarted} />);
   await step();
-  const button = screen.getByRole("button", { name: "사라진 자료 복구" });
+  const button = screen.getByRole("button", { name: "사라진 파일 복구" });
   fireEvent.click(button);
   expect(mockC).not.toHaveBeenCalled();
   fireEvent.click(button);

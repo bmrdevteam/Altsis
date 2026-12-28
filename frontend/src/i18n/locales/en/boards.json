@@ -3,12 +3,12 @@
     "activities": "Activities",
     "docs": "Docs",
     "chat": "Chat",
-    "materials": "Materials"
+    "materials": "Drive"
   },
   "listTab": {
     "boards": "Boards",
     "todos": "To-dos",
-    "materials": "Materials"
+    "materials": "Drive"
   },
   "list": {
     "emptyFiltered": "No boards match.",
@@ -83,8 +83,7 @@
     "more": "More",
     "members": "Members",
     "manage": "Manage board",
-    "leave": "Leave",
-    "materials": "Materials"
+    "leave": "Leave"
   },
   "view": {
     "formLinkCopied": "Form link copied.",
@@ -900,16 +899,16 @@
     }
   },
   "drive": {
-    "mine": "My materials",
-    "boards": "Board materials",
+    "mine": "My drive",
+    "boards": "Board drives",
     "received": "Received files",
     "trash": "Trash",
     "noBoards": "No boards you can view",
-    "navAria": "Where materials are",
+    "navAria": "Drive locations",
     "used": "{{used}} of {{limit}} used",
     "usedOnly": "{{used}} used",
     "usedAria": "Storage used",
-    "full": "Storage is full. Empty the trash or delete materials to upload again.",
+    "full": "Storage is full. Empty the trash or delete files to upload again.",
     "create": "New",
     "folder": "Folder",
     "folders": "Folders",
@@ -918,7 +917,7 @@
     "upload": "Upload",
     "uploadFiles": "Upload files",
     "search": "Search {{where}}",
-    "searchHere": "Search this board's materials",
+    "searchHere": "Search this board's drive",
     "results": "Search results",
     "scopeAll": "Everywhere",
     "scopeAria": "Where to search",
@@ -944,16 +943,16 @@
     "yesterday": "Yesterday",
     "loading": "Loading...",
     "more": "Show more",
-    "empty": "No materials yet",
-    "emptyMine": "Drop files here or upload them. Only you can see My materials.",
+    "empty": "No files yet",
+    "emptyMine": "Drop files here or upload them. Only you can see My drive.",
     "emptyBoard": "Drop files here or upload them. Everyone who can view this board sees them.",
-    "emptyRead": "Materials uploaded to this board appear here.",
+    "emptyRead": "Files uploaded to this board appear here.",
     "emptyFolder": "This folder is empty",
-    "noAccess": "Cannot open this material",
+    "noAccess": "Cannot open this file",
     "noAccessDesc": "It was deleted, or you do not have permission to view it.",
-    "goMine": "Go to Materials",
+    "goMine": "Go to Drive",
     "retryLoad": "Load again",
-    "loadFailed": "Could not load materials",
+    "loadFailed": "Could not load Drive",
     "readersOne": "{{n}} member can view",
     "readersMany": "{{n}} members can view",
     "dropTitle": "Drop here to upload to “{{where}}”",
@@ -969,7 +968,7 @@
       "move": "Move",
       "copy": "Make a copy",
       "download": "Download",
-      "save": "Save to My materials",
+      "save": "Save to My drive",
       "link": "Copy link",
       "info": "Info",
       "trash": "Move to trash",
@@ -991,7 +990,7 @@
     "trashedMany": "Moved {{n}} items to the trash",
     "undo": "Undo",
     "linkCopied": "Link copied",
-    "saved": "Saved to My materials",
+    "saved": "Saved to My drive",
     "someFailed": "{{failed}} of {{total}} could not be done. {{reason}}",
     "trashConfirm": "Move “{{name}}” to the trash? It disappears for everyone who can view this board.",
     "trashConfirmManyOne": "Move {{n}} item to the trash? It disappears for everyone who can view this board.",
@@ -1099,9 +1098,9 @@
     },
     "uploadFolder": "Upload folder",
     "attach": {
-      "title": "Attach from Materials",
+      "title": "Attach from Drive",
       "search": "Search",
-      "note": "A copy of the current content is attached. Editing the material later doesn't change the attached file.",
+      "note": "A copy of the current content is attached. Editing the file in Drive later doesn't change the attached file.",
       "goNone": "Attach",
       "goOne": "Attach {{n}} file",
       "goMany": "Attach {{n}} files",
@@ -1114,8 +1113,8 @@
       "title": "Choose a photo",
       "device": "From this device",
       "deviceNote": "Choose from your photos or files",
-      "drive": "From Materials",
-      "driveNote": "Choose from My materials, board materials, or Received files"
+      "drive": "From Drive",
+      "driveNote": "Choose from My drive, board drives, or Received files"
     },
     "file": {
       "back": "Back",
@@ -1125,7 +1124,7 @@
       "savedAt": "Saved at {{time}}",
       "noView": "This format can't be viewed here. Download the file to open it.",
       "unreadable": "This file can't be read. It may be password-protected or damaged.",
-      "alterPlace": "Materials — {{name}}"
+      "alterPlace": "Drive — {{name}}"
     },
     "coEdit": {
       "name": "Shared editing",
@@ -1226,7 +1225,7 @@
       "opening": "Opening..."
     },
     "save": {
-      "go": "Save to Materials",
+      "go": "Save to Drive",
       "saving": "Saving...",
       "open": "Saved · Open"
     },
