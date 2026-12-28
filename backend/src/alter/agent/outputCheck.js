@@ -17,6 +17,7 @@ import {
   yearOnOtherYearDates,
 } from "../core/koDates.js";
 import { quotedWrongDays, restateGivenYears } from "../core/givenYears.js";
+import { dropFalseMarks } from "../core/unwrittenEdit.js";
 import { anchorEnglishRelativeDates } from "../core/enDates.js";
 import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
@@ -187,7 +188,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
         withActionTable(recordDates(grounded, now, zone).text)
       : yearOnOtherYearDates(grounded, now, zone, request).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
-  const shown = clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(text)))).replace(BLANK_RUN, "\n\n"));
+  const shown = clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(dropFalseMarks(text))))).replace(BLANK_RUN, "\n\n"));
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
 };
 
