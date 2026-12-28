@@ -220,7 +220,8 @@ svg {
 div[data-inputrequired="true"] {
   box-shadow: inset 3px 0 0 var(--accent-3);
 }
-div[data-inputrequired="true"][data-missing="true"]:empty {
+div[data-inputrequired="true"][data-missing="true"]:empty,
+div[data-inputrequired="true"][data-missing="true"][data-filecount="0"] {
   outline: 2px solid var(--status-error);
   outline-offset: -2px;
 }

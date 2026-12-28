@@ -267,11 +267,6 @@
         "흑백사진"
       ]
     },
-    "개발자용 console 글": {
-      "frontend/src/editor/parser/blocks/ParsedFileCell.tsx": [
-        "첨부 이미지 주소를 받지 못했습니다."
-      ]
-    },
     "Alter에 가는 문맥·화면 이름만 있는 파일": {
       "frontend/src/hooks/useRegisterAlterActivity.ts": "*",
       "frontend/src/hooks/useRegisterAlterArchive.ts": "*",

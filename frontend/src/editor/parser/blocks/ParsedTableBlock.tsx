@@ -433,9 +433,7 @@ const ParsedTableBlock = (props: Props) => {
               editable ? props.returnData : props.defaultValues,
               data
             )}
-            accept={data.fileAccept}
-            maxFiles={data.maxFiles}
-            align={data.align}
+            cell={data}
             onChange={
               editable
                 ? (items) => {
