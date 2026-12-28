@@ -79,6 +79,12 @@ describe("alterSearchPeek", () => {
     expect(gated.enrollments.studentGrade).toBe("12학년");
   });
 
+  test("목록 가운데 하나라도 사전에 없으면 그 열로는 거르지 않는다", () => {
+    const raw = extractPushdownFilters("SELECT * FROM enrollments WHERE year IN ('2025학년도', '2026학년도')");
+    expect(filterPushdownByDict(raw, { years: ["2026학년도"] })).toEqual({});
+    expect(filterPushdownByDict(raw, { years: ["2025학년도", "2026학년도"] })).toEqual(raw);
+  });
+
   test("formatSearchSchemaHint lists eval columns and forbids guessed JSON keys", () => {
     const hint = formatSearchSchemaHint(
       {
