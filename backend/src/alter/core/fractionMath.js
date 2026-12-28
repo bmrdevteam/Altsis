@@ -9,6 +9,17 @@ const MATH_BEFORE = /[+=×÷≤≥≒≠√]\s*$/;
 const MATH_AFTER = /^\s*(?:[+=×÷≤≥≒≠]|−\s*\d)/;
 const FRACTION_MATH = /\d\/\d+\s*[+×÷=*−]\s*\d|\d\s*[+×÷=*−]\s*\d+\/\d/;
 
+// 기울기나 분수를 말하다 나온 M/D도 분수다(2026-12-28 #2847 39묶음: 「기울기 2를 2/1로」가 「2027. 2. 1.(월)」이 됨).
+// 「3/2 일차함수의 기울기」 같은 수업 일정은 날짜가 앞에 오므로 바로 앞말만 본다.
+const SLOPE = "기울기";
+const FRACTION = "분수";
+const LEAD = 16;
+
+const afterRatioWord = (whole, start) => {
+  const lead = whole.slice(Math.max(whole.lastIndexOf("\n", start - 1) + 1, start - LEAD), start);
+  return lead.includes(SLOPE) || lead.includes(FRACTION);
+};
+
 const lineAt = (whole, at) => {
   const end = whole.indexOf("\n", at);
   return whole.slice(whole.lastIndexOf("\n", at - 1) + 1, end < 0 ? whole.length : end);
@@ -16,4 +27,4 @@ const lineAt = (whole, at) => {
 
 /** whole의 start~end에 있는 M/D가 셈 속의 분수인가. */
 export const inFractionMath = (whole, start, end) =>
-  MATH_BEFORE.test(whole.slice(Math.max(0, start - 4), start)) || MATH_AFTER.test(whole.slice(end, end + 6)) || FRACTION_MATH.test(lineAt(whole, start));
+  afterRatioWord(whole, start) || MATH_BEFORE.test(whole.slice(Math.max(0, start - 4), start)) || MATH_AFTER.test(whole.slice(end, end + 6)) || FRACTION_MATH.test(lineAt(whole, start));
