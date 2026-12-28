@@ -1,3 +1,3 @@
-/alter-eval set=chain only=ch-01a,ch-04d,ch-15a,ch-17c
-code=9ea2ddcd0984dc967186a087329d02bebecd9dcd
-# 0점 원인 고침 1 (2026-12-28T16:50:40Z)
+/alter-eval set=chain only=ch-10b,ch-08d,ch-02d,ch-10d,ch-04b,ch-13a,ch-06b,ch-01a
+code=f5cc17dd21703acb4f6290d99fd8ed801e059199
+# 덧붙인 것 알림 1 (2026-12-28T17:05:11Z)
