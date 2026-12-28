@@ -11,6 +11,7 @@ import { TSchool } from "types/schools";
 import { TUser } from "types/users";
 import {
   TBoardPicks,
+  TDefaultsPlan,
   TDefaultsResult,
   TPackPlan,
   TPackTarget,
@@ -293,11 +294,19 @@ export default function useTemplateAPI() {
       return { board: board as TBoard };
     }
 
-    /** 저장소의 기본 템플릿을 「전체」로 넣는다(#2804, 소유자만). 이미 있는 것은 건너뛴다 */
-    async function CDefaultTemplates() {
+    /** 저장소의 기본 템플릿과 「전체」를 견준 계획(소유자만). 아무것도 쓰지 않는다 */
+    async function RDefaultTemplates() {
+      const { plan } = await database.R({ location: "templates/defaults" });
+      return { plan: plan as TDefaultsPlan };
+    }
+
+    /** 없는 기본 템플릿을 「전체」로 넣고, 고른 것(번호)을 지금 내용으로 바꾸거나 뺀다(#2804, 소유자만) */
+    async function CDefaultTemplates(props: {
+      data: { update: string[]; remove: string[] };
+    }) {
       const { result } = await database.C({
         location: "templates/defaults",
-        data: {},
+        data: props.data,
       });
       return { result: result as TDefaultsResult };
     }
@@ -324,6 +333,7 @@ export default function useTemplateAPI() {
       CTemplateFile,
       CBoardFile,
       CBoardFromFile,
+      RDefaultTemplates,
       CDefaultTemplates,
       DTemplate,
     };

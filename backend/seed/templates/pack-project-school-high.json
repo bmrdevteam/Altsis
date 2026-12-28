@@ -4,7 +4,7 @@
   "locale": "ko",
   "version": 1,
   "title": "프로젝트 학교 방식 (고등)",
-  "description": "",
+  "description": "프로젝트로 배우는 학교의 기록 양식, 평가 항목, 시간표, 강의계획서, 생활기록부",
   "payload": {
     "pack": "프로젝트 학교 방식 (고등)",
     "language": "ko",

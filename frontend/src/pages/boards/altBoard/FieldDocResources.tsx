@@ -152,7 +152,7 @@ const FieldDocResources = ({
           {uploading && (
             <div className={style.uploadProgress}>{i18n.t("forms:renderer.file.uploading")}</div>
           )}
-          {!uploading && (
+          {!uploading && onUpload && (
             <div
               className={style.fileDropZone}
               onDragOver={(e) => {
@@ -163,14 +163,14 @@ const FieldDocResources = ({
                 e.preventDefault();
                 e.stopPropagation();
                 const file = e.dataTransfer.files[0];
-                if (file) onUpload?.(file);
+                if (file) onUpload(file);
               }}
               onClick={() => {
                 const input = document.createElement("input");
                 input.type = "file";
                 input.onchange = () => {
                   const file = input.files?.[0];
-                  if (file) onUpload?.(file);
+                  if (file) onUpload(file);
                 };
                 input.click();
               }}

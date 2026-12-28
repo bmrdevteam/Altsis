@@ -6,9 +6,11 @@
 import { SCHOOL_ID_PLACEHOLDER } from "../../src/services/templateConverter/adminForm.js";
 import { TEMPLATE_FILE_FORMAT, readTemplateFile } from "../../src/services/templateConverter/templateFile.js";
 import { importFromTransfer } from "../../src/services/templateConverter/index.js";
-import { TEMPLATE_SEED_DIR, loadTemplateSeeds } from "../../src/services/templateSeeds.js";
+import { templateKey, templatePrint } from "../../src/services/templatePrint.js";
+import { TEMPLATE_SEED_DIR, loadPastTemplates, loadTemplateSeeds } from "../../src/services/templateSeeds.js";
 import * as constants from "../../scripts/lib/templateSeeds/constants.js";
-import { BOARD_TEMPLATE_FILES, DOC_TEMPLATE_FILES, PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE, US_PACK_FILE, buildTemplateSeedFiles, seedFileText } from "../../scripts/lib/templateSeeds/index.js";
+import { HAND_KEPT_FILES, PROJECT_PACK_FILE, STANDARD_PACK_FILE, US_PACK_FILE, buildTemplateSeedFiles, seedFileText } from "../../scripts/lib/templateSeeds/index.js";
+import { rememberTemplates } from "../../scripts/lib/templateSeeds/past.js";
 import { checkPrintLinks } from "../../scripts/lib/templateSeeds/links.js";
 import { TERMS } from "../../scripts/lib/templateSeeds/projectRecord.js";
 import { SUBJECT_HEADS, TERMS as STANDARD_TERMS } from "../../scripts/lib/templateSeeds/standardRecord.js";
@@ -47,17 +49,39 @@ describe("만드는 스크립트", () => {
   });
 
   test("저장소의 파일이 정의로 다시 만든 것과 글자까지 같다(손으로 고친 파일은 떨어진다)", async () => {
-    const built = buildTemplateSeedFiles(seedOf(PROJECT_PACK_FILE), seeds.map((one) => one.file));
-    expect(Object.keys(built).sort()).toEqual([PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE, US_PACK_FILE, ...BOARD_TEMPLATE_FILES, ...DOC_TEMPLATE_FILES].sort());
+    const built = buildTemplateSeedFiles(seedOf(PROJECT_PACK_FILE));
+    // 정의에 없는 파일이 남아 있지 않다(정의에서 빼면 파일도 없어진다).
+    expect([...Object.keys(built), ...HAND_KEPT_FILES].sort()).toEqual(seeds.map((one) => one.name));
     for (const [name, file] of Object.entries(built)) {
       expect([name, (await readFile(join(TEMPLATE_SEED_DIR, name), "utf8")) === seedFileText(file)]).toEqual([name, true]);
     }
   });
 
-  test("낱개 출력 양식 「생활기록부」는 꾸러미에 담긴 것과 같고, 꾸러미의 다른 양식은 그대로다", () => {
-    expect(seedOf(PROJECT_RECORD_FILE).payload).toEqual(printOf(PROJECT_PACK_FILE));
+  test("양식 세트에 담긴 양식", () => {
     expect(seedOf(PROJECT_PACK_FILE).payload.forms.map((form) => `${form.type}:${form.title}`)).toEqual(["timetable:시간표 (주 5일 8교시)", "syllabus:강의계획서 (9주 과정)", "print:생활기록부"]);
     expect(seedOf(STANDARD_PACK_FILE).payload.forms.map((form) => `${form.type}:${form.title}`)).toEqual(["print:학교생활기록부 (표준)"]);
+  });
+});
+
+describe("지난 기본 템플릿의 기록", () => {
+  test("바꾸거나 지울 파일의 이름과 지문을 더한다. 있던 것은 잃지 않고, 두 번 적어도 늘지 않는다", () => {
+    const old = { kind: "boardPost", locale: "ko", title: "옛 문서", payload: { title: "옛 문서", content: "처음" } };
+    const next = { ...old, payload: { ...old.payload, content: "고침" } };
+    const past = rememberTemplates(rememberTemplates([], [old]), [old, next]);
+    expect(past).toEqual([{ kind: "boardPost", locale: "ko", title: "옛 문서", prints: [templatePrint(old.payload), templatePrint(next.payload)] }]);
+  });
+
+  test("지금의 기본 템플릿이 아닌 이름이 기록에 있고, 저마다 지문이 있다", async () => {
+    const past = await loadPastTemplates();
+    expect(past.every((one) => one.prints.length > 0)).toBe(true);
+    const now = new Set(seeds.map(({ file }) => templateKey(file)));
+    expect(past.filter((one) => !now.has(templateKey(one))).map((one) => one.title)).toEqual(expect.arrayContaining(["운동 일지", "독서·글쓰기 보드", "주간 회의록"]));
+  });
+
+  test("지문은 받을 때 새로 붙는 번호와 빈 값을 보지 않고, 내용이 다르면 다르다", async () => {
+    for (const { name, file } of seeds) expect([name, templatePrint(readTemplateFile(file).payload)]).toEqual([name, templatePrint(file.payload)]);
+    const { payload } = seedOf("activity-draft.json");
+    expect(templatePrint({ ...payload, title: "다른 이름" })).not.toBe(templatePrint(payload));
   });
 });
 

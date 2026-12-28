@@ -9,7 +9,6 @@ import {
   FormEvent,
   ReactNode,
   useEffect,
-  useId,
   useRef,
   useState,
 } from "react";
@@ -18,19 +17,17 @@ import Popup from "components/popup/Popup";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import {
-  TEMPLATE_CATEGORIES,
   TTemplate,
-  TTemplateCategory,
   TTemplateContent,
   TTemplateScope,
 } from "types/template";
 import NameCheckList, { useNameCheck } from "./NameCheck";
 import ShareChoice from "./ShareChoice";
+import TemplateFields, {
+  hasCategory,
+  TTemplateFields,
+} from "./TemplateFields";
 import style from "./template.module.scss";
-
-/** 서버가 받는 길이(controllers/templateEdit.js) */
-const TITLE_MAX = 120;
-const DESCRIPTION_MAX = 1000;
 
 type Props = {
   template: TTemplate;
@@ -50,16 +47,11 @@ const TemplateEditDialog = ({
 }: Props) => {
   const { t } = useTranslation("common");
   const TemplateAPI = useTemplateAPI();
-  const titleId = useId();
-  const descriptionId = useId();
-  const categoryId = useId();
-  const [title, setTitle] = useState(template.title);
-  const [description, setDescription] = useState(template.description ?? "");
-  /** 분류는 보드 활동만 갖는다 */
-  const hasCategory = template.kind === "boardActivity";
-  const [category, setCategory] = useState<TTemplateCategory>(
-    template.category ?? "etc",
-  );
+  const [fields, setFields] = useState<TTemplateFields>({
+    title: template.title,
+    description: template.description ?? "",
+    category: template.category ?? "etc",
+  });
   const [scope, setScope] = useState<TTemplateScope>(template.scope);
   const [replacing, setReplacing] = useState(false);
   const [content, setContent] = useState<TTemplateContent | null>(null);
@@ -77,10 +69,10 @@ const TemplateEditDialog = ({
   const resetNameCheck = nameCheck.reset;
   useEffect(
     () => resetNameCheck(),
-    [title, description, scope, replacing, content, resetNameCheck],
+    [fields, scope, replacing, content, resetNameCheck],
   );
 
-  const ready = !!title.trim() && (!replacing || !!content);
+  const ready = !!fields.title.trim() && (!replacing || !!content);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -91,9 +83,9 @@ const TemplateEditDialog = ({
         TemplateAPI.UTemplate({
           params: { _id: template._id },
           data: {
-            title: title.trim(),
-            description,
-            ...(hasCategory ? { category } : {}),
+            title: fields.title.trim(),
+            description: fields.description,
+            ...(hasCategory(template.kind) ? { category: fields.category } : {}),
             scope,
             ...(replacing && content ? content : {}),
             acceptNameCheck,
@@ -132,49 +124,7 @@ const TemplateEditDialog = ({
           </button>
         </div>
         <div className={style.editFields}>
-          <label className={style.fieldLabel} htmlFor={titleId}>
-            {t("template.name")}
-          </label>
-          <input
-            id={titleId}
-            className={style.search}
-            value={title}
-            maxLength={TITLE_MAX}
-            autoFocus
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <label className={style.fieldLabel} htmlFor={descriptionId}>
-            {t("template.description")}
-          </label>
-          <textarea
-            id={descriptionId}
-            className={`${style.search} ${style.textArea}`}
-            value={description}
-            maxLength={DESCRIPTION_MAX}
-            rows={2}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-          {hasCategory && (
-            <>
-              <label className={style.fieldLabel} htmlFor={categoryId}>
-                {t("template.categoryLabel")}
-              </label>
-              <select
-                id={categoryId}
-                className={style.search}
-                value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value as TTemplateCategory)
-                }
-              >
-                {TEMPLATE_CATEGORIES.map((one) => (
-                  <option key={one} value={one}>
-                    {t(`template.category.${one}`)}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
+          <TemplateFields kind={template.kind} value={fields} onChange={setFields} />
           <ShareChoice value={scope} onChange={setScope} />
           {nameCheck.found && <NameCheckList check={nameCheck.found} />}
           {contentChoice && (

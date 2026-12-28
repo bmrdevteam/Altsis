@@ -343,18 +343,3 @@ export const countTemplateUse = async (templateId) => {
     logger.error(`[templates] use count failed (template: ${templateId}): ${err.message}`);
   }
 };
-
-/** #2813 전의 기본 템플릿은 분류 칸이 없어 설명 앞에 구분을 적었다. 그 머리말들. */
-const LEGACY_DESCRIPTION_HEADS = Object.freeze(["행정 · ", "교육 · "]);
-
-/**
- * #2813 전에 넣은 기본 템플릿(「전체」, 같은 이름·종류·언어)에 분류를 채우고 설명의 옛 머리말을 뗀다. 본문과 이름은 건드리지 않는다.
- * 옛 기본 템플릿 그대로인 것만 고친다: 분류가 없고, 설명이 옛 머리말(「행정 · 」「교육 · 」)에 지금 설명을 붙인 글자와 같을 때.
- * 소유자가 설명을 고쳤거나 같은 이름으로 따로 올린 템플릿, 이미 분류가 있는 템플릿은 어떤 칸도 바뀌지 않는다(「덮어쓰지 않는다」).
- * @param {{ kind: string, title: string, locale: string, category?: string, description?: string }} seed
- */
-export const fillDefaultTemplate = async ({ kind, title, locale, category, description = "" }) => {
-  if (!templateCategoryOf(kind, category) || !description) return;
-  const legacy = LEGACY_DESCRIPTION_HEADS.map((head) => `${head}${description}`);
-  await Template.updateOne({ scope: GLOBAL_SCOPE, kind, title, locale, category: { $exists: false }, description: { $in: legacy } }, { $set: { category, description } }, { timestamps: false, runValidators: true });
-};

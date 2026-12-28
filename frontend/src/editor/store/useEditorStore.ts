@@ -201,13 +201,14 @@ const useEditorStore = create<EditorStore>()(
       });
 
       try {
-        await FormAPI.UForm({
+        const saved = await FormAPI.UForm({
           params: { _id: formId },
           data: {
             title: trimmedTitle,
             data: blocks,
           },
         });
+        if (saved === false) return; // 사본을 올리지 않고 돌아왔다(editorSource)
         get().markSaved();
       } catch (err) {
         console.error("Failed to save form:", err);
@@ -275,9 +276,9 @@ const useEditorStore = create<EditorStore>()(
     },
 
     // ========== Sidebar ==========
-    toggleSidebar: () => {
+    setSidebarOpen: (open: boolean) => {
       set((state) => {
-        state.sidebarOpen = !state.sidebarOpen;
+        state.sidebarOpen = open;
       });
     },
 

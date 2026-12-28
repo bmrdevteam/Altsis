@@ -1277,6 +1277,32 @@
       "noAccessDesc": "It was deleted or is not shared with you.",
       "removeAsk": "Delete “{{name}}”?",
       "copyLink": "Copy link"
+    },
+    "copy": {
+      "make": "Make a copy",
+      "title": "{{name}} copy",
+      "back": "Back",
+      "done": "Done",
+      "takeOut": "Take out",
+      "empty": "Nothing inside.",
+      "sameName": "A template with this name already exists."
+    },
+    "defaults": {
+      "title": "Default templates",
+      "add": "Add",
+      "update": "Replace with new content",
+      "remove": "Remove",
+      "none": "Everything is up to date.",
+      "sum": {
+        "add": "Added {{n}}",
+        "update": "Replaced {{n}}",
+        "remove": "Removed {{n}}"
+      },
+      "state": {
+        "add": "Added",
+        "update": "Replaced",
+        "remove": "Removed"
+      }
     }
   },
   "driveBackup": {
