@@ -22,6 +22,10 @@ export type THwpPages = {
   close: () => void;
 };
 
+/** 엔진은 이모지 글꼴을 기본 글꼴보다 앞에 적는다. 거기에는 숫자도 있어 숫자가 이모지 꼴로 그려지므로 뺀다(이모지는 브라우저가 알아서 찾는다). */
+const EMOJI_FONTS = /(?:(?:'|&apos;|&#39;)(?:Segoe UI Emoji|Noto Emoji|Noto Color Emoji)(?:'|&apos;|&#39;),\s*)+(?=(?:sans-)?serif|monospace)/g;
+export const plainFonts = (svg: string) => svg.replace(EMOJI_FONTS, "");
+
 const startWorker = () => {
   const worker = new Worker(`${HWP_LIB}/worker.js`, { type: "module" });
   const waiting = new Map<number, { resolve: (result: never) => void; reject: (error: Error) => void; timer: number }>();
@@ -61,7 +65,7 @@ export const openHwp = async (bytes: ArrayBuffer | Uint8Array): Promise<THwpPage
       count,
       text: text.replace(/\r\n?/g, "\n").trim(),
       tracked,
-      draw: (page) => ask<string>({ page }),
+      draw: (page) => ask<string>({ page }).then(plainFonts),
       html: () => ask<string>({ html: true }),
       close,
     };
