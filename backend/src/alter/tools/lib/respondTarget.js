@@ -63,7 +63,7 @@ const withCheck = async (ctx, form) => {
  * 「어느 반 양식에 낼까요?」만 묻고 끝냈다(2026-12-29 teacher tc-draft-fieldtrip 세 번). 사용자가 그 활동 이름을 말했으면 그대로 낸다.
  */
 export const NO_FORM =
-  "낼 수 있는 양식을 코드가 모두 확인했고 이 기안에 맞는 결재 양식이 없습니다. 다른 양식의 이름을 들거나 어느 양식에 낼지 묻지 말고, submit_form_response 대신 write_document로 기안 문서를 지금 끝까지 쓰세요. 맞는 결재 양식이 없다는 것은 답 끝에 한 줄로만 알리세요.";
+  "낼 수 있는 양식을 코드가 모두 확인했고 이 기안에 맞는 결재 양식이 없습니다. 다른 양식의 이름을 들거나 어느 양식에 낼지 묻지 말고, submit_form_response 대신 write_document로 기안 문서를 지금 끝까지 쓰세요. 날짜·목적처럼 꼭 필요한 내용을 거의 주지 않았을 때만 한 번에 물으세요. 맞는 결재 양식이 없다는 것은 답 끝에 한 줄로만 알리세요.";
 const saysName = (ctx, name) => squash(ctx.userMessage ?? ctx.message).includes(name);
 
 /**
