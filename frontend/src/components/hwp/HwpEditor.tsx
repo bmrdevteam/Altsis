@@ -42,7 +42,7 @@ const HwpEditor = forwardRef<THwpEditorHandle, Props>(({ file, onEdit, onClose }
     [file],
   );
   return (
-    <div className={style.editor}>
+    <div className={style.editor} data-hwp-editor>
       <div className={`${ribbon.ribbon} ${style.bar}`}>
         <div className={ribbon.tools} role="toolbar" aria-label={t("ribbon.file")}>
           {host.file}
@@ -117,6 +117,17 @@ const Desk = forwardRef<THwpEditorHandle, Props & { onRetry: () => void }>(({ fi
       }
     };
   }, [file]);
+
+  // 화면 자판이 떠 화면이 낮아지면 고치던 칸이 가려지지 않게 데려온다. 그 안에서 글 쓰던 자리는 편집기가 데려온다.
+  useEffect(() => {
+    let height = window.innerHeight;
+    const onResize = () => {
+      if (window.innerHeight < height && document.activeElement === frame.current) frame.current?.scrollIntoView({ block: "nearest" });
+      height = window.innerHeight;
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     if (state === "ready" && frame.current) studio.current?.theme(darkModeActive ? "dark" : "light", studioColors(frame.current));

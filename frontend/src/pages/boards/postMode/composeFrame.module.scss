@@ -56,6 +56,13 @@
       min-width: 0;
       height: auto;
     }
+
+    /* 화면 자판이 뜨면 한글 편집기가 제 안에서 쪽을 밀 수 있게 보이는 만큼만 차지한다 */
+    @media (max-height: 560px) {
+      &:has([data-hwp-editor]) {
+        min-height: clamp(96px, 100dvh - 130px, 200px);
+      }
+    }
   }
 
   :global([data-fill-page]):has(.frame) {

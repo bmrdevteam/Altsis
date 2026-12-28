@@ -5,6 +5,7 @@
  */
 import ieumPlugin, { agentPlugin } from "@ieum/plugin/agent-plugin.mjs";
 import { formatOf, isLocked, readable } from "./facts.mjs";
+import { addPhoneKeys } from "./phone.mjs";
 import { keepOf, savedBytes } from "./save.mjs";
 import "./altsis.css";
 
@@ -96,6 +97,7 @@ const install = (host, ieum) => {
   };
   tidy(studio.commands());
   latinIcons();
+  addPhoneKeys((id) => host.automation.execute(id));
   document.documentElement.dataset.altsis = "";
 };
 
