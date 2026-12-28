@@ -6,7 +6,7 @@
  * 대화 기록에서 앞 답 뒤에 붙는 카드 결과 줄(「[확인 카드: 사용자가 눌러 반영함]」)을 따라 쓴 것은 늘 뺀다(dropCardTags).
  */
 import { dropCardTags } from "./pendingCard.js";
-import { matchDocAnswer } from "./docAnswerCheck.js";
+import { REQUEST_CHARS, matchDocAnswer } from "./docAnswerCheck.js";
 import { fixTableSums } from "./tableSumCheck.js";
 import { writtenIn } from "./turnLanguage.js";
 import { saidText } from "./historyText.js";
@@ -91,10 +91,11 @@ export const checkAgainstOutcome = async ({ text, outcome, generate, firstTurn =
 /** 이 대화에서 앞서 만든 문서나 웹 문서의 글. 없으면 "". */
 const priorVersion = ({ input, ctx } = {}) => priorWebAppOf(ctx)?.html || priorDocFromHistory(input?.history, input?.message)?.content || "";
 
-/** 문서가 정한 것을 「말씀에 없던 것」이라 할 수 있는지 가릴 자료. 첨부처럼 검사기에 다 주지 못한 자료로 쓴 글과 한국어가 아닌 답에는 말하지 않는다. */
+/** 문서가 정한 것을 「말씀에 없던 것」이라 할 수 있는지 가릴 자료. 첨부처럼 검사기에 다 주지 못한 자료로 쓴 글과 한국어가 아닌 답에는 말하지 않는다.
+ * 앞에서 여러 줄로 준 자료는 검사기에 함께 주므로(said) 막지 않는다: 메모를 준 대화를 통째로 빼 두어, 지어낸 감독 교사의 할 일과 준비물을 여섯 번 모두 알리지 않았다(2026-12-29 ch-10d·ch-02d). */
 const knownFor = ({ input } = {}, result) => ({
   known: [...(input?.history || []).map((row) => (typeof row?.content === "string" ? row.content : "")), ...(result.evidence || []).filter((piece) => !String(piece).includes('"draft":'))].join("\n"),
-  tells: !worksOnGiven(input) && writtenIn(result.text, "ko"),
+  tells: !worksOnGiven({ files: input?.files }) && saidText(input?.history).length <= REQUEST_CHARS && writtenIn(result.text, "ko"),
 });
 
 /** 로그인한 학교·이름이 부탁한 학교의 문서에 들어갔거나, 밖으로 보내는 공문에 보내는 학교가 없으면 답 끝에 한 줄로 알린다(core/docSender.js). */
@@ -151,7 +152,7 @@ export const OUTCOME_STEP = {
     result.text = checked.text;
     if (env.mode === "chat" && (outcome.state === "drafted" || outcome.document)) {
       const about = { request: env.input?.message, prior: priorVersion(env) };
-      result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, ...knownFor(env, result), generate: env.reviewGenerate });
+      result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, said: saidText(env.input?.history), ...knownFor(env, result), generate: env.reviewGenerate });
       if (result.draft?.kind === "document") {
         result.text = withSenderLine(result, env, about.prior);
         result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
