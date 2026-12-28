@@ -36,6 +36,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { profileMulter } from "../_s3/profileMulter.js";
+import { withSchoolLogos } from "../services/schoolLogos.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { resolveSchoolAuth } from "../utils/schoolManager.js";
 import { assertAltSeats, sendPlanError } from "../services/entitlement.js";
@@ -463,7 +464,7 @@ export const findUsers = async (req, res) => {
  * @param {Object} req.user
  *
  * @param {Object} res
- * @param {TUser} res.user
+ * @param {TUser} res.user - schools[].logo는 그 학교의 로고
  * @param {Object[]} res.registrations
  *
  */
@@ -477,7 +478,7 @@ export const current = async (req, res) => {
       .lean();
 
     return res.status(200).send({
-      user: userForViewer(user, user),
+      user: await withSchoolLogos(user.academyId, userForViewer(user, user)),
       registrations,
     });
   } catch (err) {
@@ -612,7 +613,6 @@ export const updateProfile = async (req, res) => {
     }
   });
 };
-
 
 /**
  * @memberof APIs.UserAPI

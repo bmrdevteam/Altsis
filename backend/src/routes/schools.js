@@ -2,6 +2,7 @@ import express from "express";
 const router = express.Router();
 import * as schools from "../controllers/schools.js";
 import { updateNotificationEvents } from "../controllers/schoolNotifications.js";
+import { removeLogo, updateLogo } from "../controllers/schoolLogo.js";
 import { isAdManager, isAdmin, isLoggedIn } from "../middleware/auth.js";
 import { requireSchoolManagerParam } from "../middleware/schoolManagerAuth.js";
 import { requireAcademyAlter } from "../middleware/alter.js";
@@ -45,6 +46,8 @@ router.put(
   requireSchoolManagerParam,
   updateNotificationEvents
 );
+router.put("/:_id/logo", isAdManager, requireSchoolManagerParam, updateLogo);
+router.delete("/:_id/logo", isAdManager, requireSchoolManagerParam, removeLogo);
 router.put(
   "/:_id/links",
   isAdManager,
