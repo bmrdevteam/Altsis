@@ -45,3 +45,10 @@ test("파일을 읽어 놓고 글을 쓰지 않고 되물으면 한 번 돌려�
   expect(ask("보호자에게 보낼 안내문 써 줘", [])).toBeNull();
   expect(ask("드라이브에서 현장학습 계획 찾아 줘", ["read_materials"])).toBeNull();
 });
+
+test("이 대화에 웹 앱이 있으면 방식을 되묻지 않고 앱에 넣게 한 번만 돌려보낸다", async () => {
+  const ctx = { userMessage: "오늘 읽을 분량도 보여 줘", turnFacts: {}, pageContext: { priorWebApp: { title: "성경읽기", html: "<html></html>", version: 1 } } };
+  expect((await askUser.handler(ctx, ASK)).error).toContain("edit_web_app");
+  expect((await askUser.handler(ctx, ASK)).error).toBeUndefined();
+  expect((await askUser.handler({ ...ctx, turnFacts: {}, pageContext: {} }, ASK)).error).toBeUndefined();
+});
