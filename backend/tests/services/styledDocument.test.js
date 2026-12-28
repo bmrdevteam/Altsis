@@ -73,3 +73,49 @@ test("읽을 수 없는 JSON을 문서에 넣지 않는다", async () => {
   fakeProvider.reply('{"look":"ink","blocks":[]}');
   await expect(run({ docLook: "ink" })).rejects.toMatchObject({ code: "AI_EMPTY_RESPONSE" });
 });
+
+describe("스타일이 없는 문서의 스타일만 바꿔 달라고 하면", () => {
+  const NOTICE = "## 총회 안내\n\n장소는 강당입니다.\n\n- 14:00 인사\n- 15:00 질문";
+  const open = { writeMode: "refine", currentContent: NOTICE, docLook: "auto" };
+  const STYLED = {
+    look: "dancheong", title: "학부모 총회",
+    blocks: [{ kind: "heading", text: "총회 안내" }, { kind: "text", text: "장소는 강당입니다." }, { kind: "list", items: ["14:00 인사", "15:00 질문"] }],
+  };
+
+  test("그런 요청이라고 답한 뒤에만 칸 규칙을 보여 다시 묻고, 문서에 넣을 수 있는 초안을 준다", async () => {
+    fakeProvider.reply("[[RESTYLE]]");
+    fakeProvider.reply(JSON.stringify(STYLED));
+    const { draft, tokenUsage } = await run(open, "글은 그대로 두고 스타일만 단청으로 바꿔 줘");
+    expect(fakeProvider.calls).toHaveLength(2);
+    expect(fakeProvider.userText(0)).not.toContain("스타일 입힌 문서");
+    expect(fakeProvider.userText(1)).toContain("- dancheong (단청)");
+    expect(draft).toMatchObject({ kind: "document", writeMode: "refine", look: "dancheong", skipped: [], numbers: [] });
+    expect(tokenUsage.totalTokens).toBe(4);
+  });
+
+  test("옮기다 빠진 글은 뺀 것으로 알린다", async () => {
+    fakeProvider.reply("[[RESTYLE]]");
+    fakeProvider.reply(JSON.stringify({ ...STYLED, blocks: STYLED.blocks.slice(0, 2) }));
+    expect((await run(open, "스타일만 바꿔 줘")).draft.skipped).toEqual(["14:00 인사", "15:00 질문"]);
+  });
+
+  test("이미 디자인이 있는 문서면 옛 디자인을 다시 입히지 않는다", async () => {
+    const green = (text) => `<h2><span style="color: #1f6650">${text}</span></h2>`;
+    const currentContent = [green("총회 안내"), `<p style="text-align: center"><span style="color: #1f6650">장소는 강당입니다.</span></p>`, "- 14:00 인사\n- 15:00 질문"].join("\n\n");
+    const plain = `<<<TITLE>>>\n총회\n<<<CONTENT>>>\n[[1]]\n## 총회 안내\n\n[[2]]\n장소는 체육관입니다.\n<<<END>>>`;
+    fakeProvider.reply(plain);
+    expect((await run({ ...open, currentContent }, "장소를 체육관으로")).draft.dressed).toContain("#1f6650");
+    fakeProvider.reset();
+    fakeProvider.reply("[[RESTYLE]]");
+    fakeProvider.reply(JSON.stringify({ ...STYLED, look: "apricot" }));
+    const { draft } = await run({ ...open, currentContent }, "글은 그대로 두고 스타일만 살구로 바꿔 줘");
+    expect(draft.look).toBe("apricot");
+    expect(draft).not.toHaveProperty("dressed");
+  });
+
+  test("그림처럼 옮길 수 없는 것이 있는 문서에는 권하지 않는다", async () => {
+    fakeProvider.reply(PLAIN);
+    await run({ ...open, currentContent: `${NOTICE}\n\n![사진](https://a.b/c.png)` }, "다듬어 줘");
+    expect(fakeProvider.userText()).not.toContain("[[RESTYLE]]");
+  });
+});

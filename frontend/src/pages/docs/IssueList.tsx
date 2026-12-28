@@ -1,3 +1,4 @@
+import { issueNoText } from "./docUi";
 import i18n from "i18n";
 /**
  * 학생 한 명·양식 하나의 발급본과 신청 진행.
@@ -155,7 +156,7 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
                 }}
               >
                 <span className={style.itemText}>
-                  <span className={style.itemMain}>{i18n.t("pages:docs.issueNo", { no: issue.no })}</span>
+                  <span className={style.itemMain}>{issueNoText(issue.no)}</span>
                   <span className={style.itemSub}>
                     {i18n.t("pages:docs.editionDate", { edition: issue.edition, date: shortDate(issue.issuedAt) })}
                   </span>
@@ -175,7 +176,7 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
                 {i18n.t("pages:docs.back")}
               </button>
               <span className={style.detailTitle}>
-                <b>{i18n.t("pages:docs.issueNo", { no: picked.no })}</b>
+                <b>{issueNoText(picked.no)}</b>
                 <small>
                   {i18n.t("pages:docs.editionDate", { edition: picked.edition, date: shortDate(picked.issuedAt) })}
                 </small>

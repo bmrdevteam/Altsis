@@ -13,7 +13,7 @@ import { objectDownloadAsJson } from "functions/functions";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
-import CombinationGenerator from "./CombinationGenerator";
+import SlotMaker from "./SlotMaker";
 import ActivityCreateMenu from "./ActivityCreateMenu";
 import ActivityTemplateDialogs from "./ActivityTemplateDialogs";
 import { TTemplatePeople } from "types/template";
@@ -37,6 +37,7 @@ import {
 } from "./activityStatusVisual";
 import { getDeadlineRemainingLabel, isDeadlineUrgent } from "./activityDeadline";
 import { shouldShowUnsubmittedTodoForm, getEffectiveTodoCloseAtLocal } from "./weekdaySchedule";
+import { templateSavedNotice } from "components/template/savedNotice";
 import { getSchoolTodosCached, invalidateSchoolTodosCache, schoolTodosCacheKey, TSchoolTodoItem, useTodosVersion } from "../schoolTodosCache";
 import { isFormRespondent } from "./formAccess";
 import { hasLocalComposeDraft } from "./formResponseLocalDraft";
@@ -1087,10 +1088,10 @@ const AltFormList = ({
       )}
 
       {comboForm && (
-        <CombinationGenerator
+        <SlotMaker
           form={comboForm}
           onClose={() => setComboForm(null)}
-          onGenerated={onRefresh}
+          onMade={onRefresh}
         />
       )}
 
@@ -1104,7 +1105,7 @@ const AltFormList = ({
         onCloseSave={() => setTemplateSource(null)}
         onApplied={(form, people) => (onTemplateApplied ? onTemplateApplied(form, people) : onRefresh())}
         onRefresh={onRefresh}
-        onSaved={() => onNotice?.(t("activity.templateSaved"))}
+        onSaved={(_, left) => onNotice?.(templateSavedNotice(left))}
       />
 
       {deleteForm && (

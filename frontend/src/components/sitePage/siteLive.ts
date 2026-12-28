@@ -2,7 +2,9 @@
  * 홈페이지 문서의 스크립트. 읽는 화면에서만, 앱과 떼어 놓은 iframe(출처 없음)에서 돈다. 앱의 자료·쿠키에 닿지 못하고
  * 밖으로 요청을 보내지도 못한다(EMBED_DOC_CSP, 글에 넣는 캔버스와 같은 규칙).
  */
+import i18n from "i18n";
 import { atDocStart, lockEmbedDoc } from "components/markdown/canvas/sandboxCsp";
+import { linkEmbeds } from "./siteEmbed";
 
 /** allow-same-origin을 넣지 않는다. 폼은 제출 이벤트가 와야 해서 열고, 보내는 것은 규칙(form-action)이 막는다. */
 export const LIVE_SANDBOX = "allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox";
@@ -61,7 +63,10 @@ const HELPER = `<script>(() => {
 })();</script>`;
 
 /** 떼어 놓은 iframe에 그릴 문서 */
-export const liveSite = (html: string): string => lockEmbedDoc(atDocStart(html, HELPER));
+export const liveSite = (html: string): string => {
+  const words = { video: i18n.t("editor:site.embed.video"), map: i18n.t("editor:site.embed.map") };
+  return lockEmbedDoc(atDocStart(linkEmbeds(html, words), HELPER));
+};
 
 /* ── 고치는 칸에서는 멈춰 둔다 ── */
 

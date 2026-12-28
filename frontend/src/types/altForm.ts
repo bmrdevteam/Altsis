@@ -1,4 +1,5 @@
 import { TBoardMembers } from "./board";
+import { TQuizExamSettings } from "./quizExam";
 
 export type TFormFileAttachment = {
   originalName: string;
@@ -194,6 +195,18 @@ export type TAssessmentData = {
   final: TAssessmentFinal;
 };
 
+/**
+ * 「입금 계좌」. bank는 금융기관 코드 세 자리, amount는 원(없으면 정하지 않음).
+ * 선택 문항에 붙으면 보기마다의 금액이 prices에 있다(optionId는 보기 번호).
+ */
+export type TDepositAccount = {
+  bank: string;
+  account: string;
+  holder: string;
+  amount?: number;
+  prices?: { optionId: string; amount: number }[];
+};
+
 export type TAltFormField = {
   _id: string;
   label: string;
@@ -211,6 +224,7 @@ export type TAltFormField = {
   attachments?: TFormFileAttachment[];
   /** content / docResponse / aiChat 참고 링크 (응답값·시트에 저장되지 않음) */
   links?: TFormDocLink[];
+  deposit?: TDepositAccount;
   order: number;
   displayCondition?: TDisplayCondition;
   correctAnswer?: any;
@@ -228,9 +242,11 @@ export type TAltFormField = {
 };
 
 export type TQuizSettings = {
-  scoreReveal: "immediately" | "afterDeadline" | "never";
+  /** afterGrading: 직접 채점할 문항까지 모두 채점한 뒤 */
+  scoreReveal: "immediately" | "afterGrading" | "afterDeadline" | "never";
   answerReveal: "immediately" | "afterDeadline" | "never";
   showWrongMarks: boolean;
+  exam?: TQuizExamSettings;
 };
 
 export type TAltFormSettings = {

@@ -13,7 +13,6 @@ import {
 } from "../../src/services/printForms.js";
 import {
   copyIssueFiles,
-  formatIssueNo,
   issueFileKey,
   sanitizeFilled,
 } from "../../src/services/docIssue.js";
@@ -70,8 +69,7 @@ describe("issue settings", () => {
 });
 
 describe("docIssue helpers", () => {
-  test("발급번호와 사본 키", () => {
-    expect(formatIssueNo(2026, 7)).toBe("2026-0007");
+  test("사본 키", () => {
     expect(issueFileKey("acad", "iid", "acad/archive/abc.PNG", 2)).toBe("acad/docissue/iid/2.PNG");
     expect(issueFileKey("acad", "iid", "acad/archive/abc", 0)).toBe("acad/docissue/iid/0");
   });

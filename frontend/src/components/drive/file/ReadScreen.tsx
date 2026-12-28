@@ -37,6 +37,7 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
   const [old, setOld] = useState<TDriveVersion | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [asText, setAsText] = useState(false);
   const panel = as === "versions" && item.can.edit;
   const isOld = Boolean(old) && shown !== item.version;
 
@@ -81,14 +82,19 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
     });
   const keepText = useCallback((next: string) => setText(next.trim() ? next : ""), []);
 
+  const textToggle = mode === "hwp" && file.status === "ready" && (
+    <HeadButton icon="article" label={i18n.t("boards:drive.hwp.asText")} pressed={asText} onClick={() => setAsText(!asText)} />
+  );
   const actions = isOld ? (
     <>
+      {textToggle}
       <HeadButton icon="download" label={i18n.t("boards:drive.versions.download")} onClick={download} disabled={busy} />
       <HeadButton main icon="history" label={i18n.t("boards:drive.versions.restoreThis")} onClick={restore} disabled={busy} />
     </>
   ) : (
     <>
       <AlterButton />
+      {textToggle}
       {item.can.edit && (
         <HeadButton icon="history" label={i18n.t("boards:drive.file.versions")} pressed={panel} onClick={() => onGo(item.id, panel ? "" : "versions")} />
       )}
@@ -105,7 +111,7 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
       if (isTextOnly(item) && !isOld) return <TextOnlyView key={item.version} id={item.id} onText={keepText} />;
       return <p className={style.center}>{i18n.t("boards:drive.file.noView")}</p>;
     }
-    if (file.status === "ready") return <FileView mode={mode} content={file.content} />;
+    if (file.status === "ready") return <FileView mode={mode} content={file.content} asText={asText} />;
     if (file.status === "loading") {
       return (
         <p className={style.center} role="status">

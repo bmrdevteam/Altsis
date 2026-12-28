@@ -19,7 +19,6 @@ import {
   isWeekdayScheduleEnabled,
   resolveOccurrenceKey,
   getVisibleRowFields,
-  gradeQuizRow,
   applyAssessmentOnSubmit,
   filterSheetRowDataForViewer,
   applyAssessmentGradePatch,
@@ -29,7 +28,6 @@ import {
   getDuplicateCheckFields,
   buildDupCounterKeys,
   dupFieldType,
-  listFreeDupOptions,
 } from "../services/altForms.js";
 import {
   claimDupKeys,
@@ -40,6 +38,9 @@ import {
 import { tallySubmissions } from "../services/formRespondents.js";
 import { resolveSheetRowListAccess, scalarFieldFilters } from "../services/sheetRowListAccess.js";
 import { hasSubmittedForReveal } from "../services/quizReveal.js";
+import { forgetAttempt, settleExpiredAttempts } from "../services/quizExam.js";
+import { isExamForm } from "../services/quizExamRules.js";
+import { gradeQuizRow, manualScoresAfterEdit, quizCells } from "../services/quizGrade.js";
 import {
   checkDraftSaveLimit,
   collectRespondentFieldData,
@@ -48,6 +49,7 @@ import {
 } from "../services/sheetRowDraft.js";
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
+import { freeSeats, isSeatFieldType } from "../services/dupSeats.js";
 import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
@@ -142,7 +144,7 @@ const dupModels = (academyId) => ({
   Counter: AltFormDupCounter(academyId),
   Row: AltSheetRow(academyId),
 });
-const dupKind = (mine) => (mine ? "combinationMine" : "combinationTaken"); // 「이미 같은 조합으로 신청」 / 「이미 선택된 조합」
+const dupKind = (mine) => (mine ? "combinationMine" : "combinationTaken"); // 「이미 신청한 자리」 / 「이미 마감된 자리」
 
 const readSheetData = (data) =>
   data instanceof Map ? Object.fromEntries(data) : { ...(data || {}) };
@@ -202,6 +204,7 @@ export const saveDraft = async (req, res) => {
     if (!respondCheck.allowed) {
       return res.status(403).send(bodyOf(respondCheck));
     }
+    if (isExamForm(form)) return fail(res, 409, "examUseScreen"); // 시험은 services/quizExam.js 한 길로만 풀고 낸다
 
     const myRows = await AltSheetRow(req.user.academyId)
       .find({
@@ -354,6 +357,7 @@ export const create = async (req, res) => {
     if (!respondCheck.allowed) {
       return res.status(403).send(bodyOf(respondCheck));
     }
+    if (isExamForm(form)) return fail(res, 409, "examUseScreen"); // 시험은 services/quizExam.js 한 길로만 풀고 낸다
     const hasWorkflowFields = form.fields.some(
       (field) => field.type === "approval" || field.type === "circulation"
     );
@@ -496,10 +500,9 @@ export const create = async (req, res) => {
             : { ...(existing.data || {}) };
 
         if (form.settings?.quizMode) {
-          const quizResult = gradeQuizRow(form, rowDataObj);
-          existing.data.set("_quiz_score", quizResult.score);
-          existing.data.set("_quiz_total", quizResult.total);
-          existing.data.set("_quiz_fieldResults", quizResult.fieldResults);
+          const manual = manualScoresAfterEdit(previousData, rowDataObj);
+          const cells = { _quiz_manual: manual, ...quizCells(gradeQuizRow(form, { ...rowDataObj, _quiz_manual: manual }, clock)) };
+          for (const [key, value] of Object.entries(cells)) existing.data.set(key, value);
         }
 
         if (form.settings?.assessmentMode) {
@@ -753,11 +756,10 @@ export const create = async (req, res) => {
             form,
             emptySlot.data instanceof Map
               ? Object.fromEntries(emptySlot.data)
-              : emptySlot.data
+              : emptySlot.data,
+            clock
           );
-          emptySlot.data.set("_quiz_score", quizResult.score);
-          emptySlot.data.set("_quiz_total", quizResult.total);
-          emptySlot.data.set("_quiz_fieldResults", quizResult.fieldResults);
+          for (const [key, value] of Object.entries(quizCells(quizResult))) emptySlot.data.set(key, value);
           emptySlot.markModified("data");
           await emptySlot.save();
         }
@@ -825,10 +827,7 @@ export const create = async (req, res) => {
     }
     // 퀴즈 자동 채점
     if (form.settings?.quizMode) {
-      const quizResult = gradeQuizRow(form, rowData);
-      rowData._quiz_score = quizResult.score;
-      rowData._quiz_total = quizResult.total;
-      rowData._quiz_fieldResults = quizResult.fieldResults;
+      Object.assign(rowData, quizCells(gradeQuizRow(form, rowData, clock)));
     }
 
     // 평가 모드: completion 초안 + draft
@@ -1494,7 +1493,7 @@ export const remove = async (req, res) => {
 
     const form = await AltForm(req.user.academyId).findById(row.form);
 
-    if (!isAdmin && !(isOwner && (form?.settings?.allowResubmit || canOwnerDeleteDraft(row, req.user._id)))) {
+    if (!isAdmin && !(isOwner && !isExamForm(form) && (form?.settings?.allowResubmit || canOwnerDeleteDraft(row, req.user._id)))) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
     if (!isAdmin && isApprovalLocked(row, form?.fields)) {
@@ -1532,6 +1531,7 @@ export const remove = async (req, res) => {
       await openSlot?.deleteOne();
       throw deleteErr;
     }
+    await forgetAttempt(req.user.academyId, form, row._respondent);
     return res.status(200).send(openSlot ? { openSlot } : undefined);
   } catch (err) {
     logger.error(err.message);
@@ -1611,6 +1611,7 @@ export const findSubmissionStatus = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
+    await settleExpiredAttempts(req.user.academyId, form);
     // 화면·Alter가 같은 셈을 쓴다(services/formRespondents.js tallySubmissions).
     const tally = await tallySubmissions(req.user.academyId, form, board);
     const users = await User(req.user.academyId)
@@ -1768,11 +1769,10 @@ export const findAvailableOptions = async (req, res) => {
     const targetField = form.fields.find(
       (field) => String(field._id) === String(req.query.field)
     );
-    const targetType = dupFieldType(targetField);
     if (
       !targetField ||
       !targetField.duplicateCheck?.enabled ||
-      (targetType !== "select" && targetType !== "radio")
+      !isSeatFieldType(dupFieldType(targetField))
     ) {
       return res.status(400).send({ message: FIELD_REQUIRED("field") });
     }
@@ -1819,19 +1819,9 @@ export const findAvailableOptions = async (req, res) => {
       .lean();
 
     const allowedCount = dupFields[0]?.duplicateCheck?.allowedCount || 1;
-    const result = listFreeDupOptions({
-      dupFields,
-      targetField,
-      values,
-      rows,
-      allowedCount,
-      excludeRowId,
-    });
-
-    return res.status(200).send({
-      ready: result.ready,
-      options: result.options,
-    });
+    // options는 left를 모르는 예전 화면이 쓴다
+    const { ready, left, options } = freeSeats({ dupFields, targetField, values, rows, allowedCount, excludeRowId });
+    return res.status(200).send({ ready, left, options, limit: allowedCount });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -1898,6 +1888,7 @@ export const findAvailableCombinations = async (req, res) => {
 
       const combinations = Array.from(combMap.values()).map((c) => ({
         values: c.values,
+        total: c.total,
         availableCount: c.total - c.filled,
       }));
 

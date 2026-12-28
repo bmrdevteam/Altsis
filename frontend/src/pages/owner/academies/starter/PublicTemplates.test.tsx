@@ -14,8 +14,15 @@ const mockApi = {
   DTemplate: jest.fn(),
   RTemplateFile: jest.fn(),
   CTemplateFile: jest.fn(),
+  RDefaultTemplates: jest.fn(),
   CDefaultTemplates: jest.fn(),
 };
+jest.mock("components/template/page/TemplatePage", () => ({
+  __esModule: true,
+  default: ({ templateId, onClose }: any) => (
+    <button onClick={onClose}>열린 것 {templateId}</button>
+  ),
+}));
 jest.mock("components/template/templateFiles", () => ({
   ...jest.requireActual("components/template/templateFiles"),
   saveTemplateFile: jest.fn(),
@@ -56,6 +63,15 @@ const TEMPLATES = [
     can: { edit: false, remove: true },
   },
 ];
+/** 기본 템플릿과 견준 계획: 넣을 것 하나, 바꿀 것 하나, 뺄 것 둘(하나는 사람이 고쳤다) */
+const PLAN = {
+  add: [{ kind: "boardActivity", title: "New A" }],
+  update: [{ ...TEMPLATES[0], untouched: true }],
+  remove: [
+    { ...TEMPLATES[1], untouched: true },
+    { ...TEMPLATES[1], _id: "g3", title: "Mine", untouched: false },
+  ],
+};
 /** 서버가 이름 검사에 걸려 멈춘 응답(409). 사람은 지어낸 것이다 */
 const NAME_CHECK_STOP = {
   response: {
@@ -87,6 +103,7 @@ beforeEach(async () => {
   mockApi.RTemplateFile.mockReset();
   mockApi.CTemplateFile.mockReset().mockResolvedValue({ template: {} });
   mockApi.CDefaultTemplates.mockReset();
+  mockApi.RDefaultTemplates.mockReset().mockResolvedValue({ plan: PLAN });
   saveTemplateFile.mockReset();
   ALERT_ERROR.mockReset();
   container = document.createElement("div");
@@ -150,6 +167,21 @@ const type = async (text: string) => {
 const resultToggle = () =>
   container.querySelector('[role="status"] ~ button, [role="alert"] ~ button');
 
+const headButton = (text: string) =>
+  Array.from(container.querySelectorAll("button")).find(
+    (one) => one.textContent === text,
+  );
+/** 「기본 템플릿」 창 */
+const dialog = () => document.querySelector("[data-editor-popup]");
+const escape = () =>
+  act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+const inDialog = (text: string) =>
+  Array.from(dialog()?.querySelectorAll("button") ?? []).find(
+    (one) => one.textContent === text,
+  );
+
 describe("공개 템플릿 관리", () => {
   it("「전체」 템플릿만 읽어 묶음마다 보여 준다(작성자·학원 ID·언어와 함께). 요청 목록과 올리기·내리기는 없다", async () => {
     expect(mockApi.RTemplates).toHaveBeenCalledWith({
@@ -163,10 +195,22 @@ describe("공개 템플릿 관리", () => {
       Array.from(listOf("양식 세트")?.querySelectorAll("button") ?? []).map(
         nameOf,
       ),
-    ).toEqual(["내려받기", "삭제"]);
+    ).toEqual(["프로젝트 학교 방식한꾸림 · bmr", "내려받기", "삭제"]);
     expect(container.querySelectorAll("ul[aria-label]")).toHaveLength(2);
     for (const gone of ["요청", "학원 꾸러미", "전체로", "내리기", "거절"])
       expect(container.textContent).not.toContain(gone);
+  });
+
+  it("이름을 누르면 내용이 열리고, 닫으면 목록을 다시 읽는다", async () => {
+    await openAll();
+    await click(button("기타", "강의실 신청Altsis · root"));
+    const opened = Array.from(document.querySelectorAll("button")).find((one) =>
+      one.textContent?.startsWith("열린 것"),
+    );
+    expect(opened?.textContent).toBe("열린 것 g2");
+    await click(opened);
+    expect(document.body.textContent).not.toContain("열린 것");
+    expect(mockApi.RTemplates).toHaveBeenCalledTimes(2);
   });
 
   it("접힌 채로 시작하고, 머리를 누르면 그 묶음만 펼쳐진다", async () => {
@@ -249,19 +293,25 @@ describe("영어 화면", () => {
         .join(" ");
     expect(labels()).not.toMatch(/[가-힣]/);
     // 올린 결과와 기본 템플릿 결과(#2804)에도 한국어가 없다(파일 이름·템플릿 이름은 자료다)
+    mockApi.RDefaultTemplates.mockResolvedValue({
+      plan: {
+        ...PLAN,
+        update: [],
+        remove: PLAN.remove.map((one) => ({ ...one, title: "Old" })),
+      },
+    });
     mockApi.CDefaultTemplates.mockResolvedValue({
       result: {
         items: [
-          { file: "a.json", title: "Template A", status: "done" },
-          { file: "b.json", title: "Template B", status: "skipped" },
-          { file: "c.json", status: "failed" },
+          { key: "a", action: "add", title: "Template A", status: "done" },
+          { key: "b", action: "remove", title: "Template B", status: "done" },
+          { key: "c", action: "update", status: "failed" },
         ],
       },
     });
-    const defaults = Array.from(container.querySelectorAll("button")).find(
-      (one) => one.textContent === "Default templates",
-    );
-    await click(defaults);
+    await click(headButton("Default templates"));
+    expect(dialog()?.textContent).not.toMatch(/[가-힣]/);
+    await click(inDialog("Apply"));
     expect(container.querySelector('[role="alert"]')?.textContent).toMatch(
       /^[A-Za-z]+ 1 · [A-Za-z]+ 1 · [A-Za-z]+ 1$/,
     );
@@ -273,10 +323,6 @@ describe("영어 화면", () => {
 });
 
 describe("소유자가 템플릿 추가(#2804)", () => {
-  const headButton = (text: string) =>
-    Array.from(container.querySelectorAll("button")).find(
-      (one) => one.textContent === text,
-    );
   const jsonFile = (name: string, value: unknown) =>
     new File(
       [typeof value === "string" ? value : JSON.stringify(value)],
@@ -387,38 +433,61 @@ describe("소유자가 템플릿 추가(#2804)", () => {
     expect(mockApi.RTemplates).toHaveBeenCalledTimes(2);
   });
 
-  it("「기본 템플릿」을 누르면 저장소의 기본 템플릿을 넣고, 수와 들어가지 않은 것을 보여 준다", async () => {
+  it("「기본 템플릿」은 넣을 것 · 바꿀 것 · 뺄 것을 보여 주고, 사람이 고치지 않은 것만 골라 둔다", async () => {
+    await click(headButton("기본 템플릿"));
+    const boxes = Array.from(dialog()?.querySelectorAll("input") ?? []);
+    expect(
+      boxes.map((one) => [one.closest("label")?.textContent, one.checked]),
+    ).toEqual([
+      ["새 내용으로 바꾸기1/1", true],
+      ["프로젝트 학교 방식양식 세트 · 한꾸림 · bmr", true],
+      ["빼기1/2", false],
+      ["강의실 신청보드 활동 · Altsis · root", true],
+      ["Mine보드 활동 · Altsis · root", false],
+    ]);
+    expect(dialog()?.textContent).toContain("넣기1New A보드 활동");
+    expect(mockApi.CDefaultTemplates).not.toHaveBeenCalled();
+  });
+
+  it("고른 것만 보내고, 한 일을 세어 보여 주고 목록을 다시 읽는다", async () => {
     mockApi.CDefaultTemplates.mockResolvedValue({
       result: {
         items: [
-          {
-            file: "a.json",
-            kind: "boardActivity",
-            title: "기안",
-            status: "done",
-          },
-          {
-            file: "b.json",
-            kind: "pack",
-            title: "프로젝트 학교 방식",
-            status: "skipped",
-          },
+          { key: "a", action: "add", title: "New A", status: "done" },
+          { key: "g2", action: "remove", title: "강의실 신청", status: "done" },
         ],
       },
     });
     await click(headButton("기본 템플릿"));
-    expect(mockApi.CDefaultTemplates).toHaveBeenCalledTimes(1);
-    expect(summary()).toBe("들어간 것 1 · 건너뛴 것 1");
+    await click(dialog()?.querySelector("input")); // 바꾸기를 모두 뺀다
+    await click(inDialog("적용"));
+    expect(mockApi.CDefaultTemplates).toHaveBeenCalledWith({
+      data: { update: [], remove: ["g2"] },
+    });
+    expect(dialog()).toBeNull();
+    expect(summary()).toBe("넣은 것 1 · 뺀 것 1");
     expect(mockApi.RTemplates).toHaveBeenCalledTimes(2);
-    // 건너뛴 것이 많아도 목록을 밀어내지 않게 접혀 있고, 닫을 수 있다
+    // 결과가 많아도 목록을 밀어내지 않게 접혀 있고, 닫을 수 있다
     expect(resultRows()).toEqual([]);
     await click(resultToggle());
-    expect(resultRows()).toEqual([
-      "기안 | 넣음",
-      "프로젝트 학교 방식 | 건너뜀 · 이미 있음",
-    ]);
+    expect(resultRows()).toEqual(["New A | 넣음", "강의실 신청 | 뺌"]);
     await click(container.querySelector('[aria-label="닫기"]'));
     expect(summary()).toBeUndefined();
+  });
+
+  it("맞출 것이 없으면 그렇게 알리고 「적용」이 없다. 실패하면 창을 그대로 둔다", async () => {
+    mockApi.CDefaultTemplates.mockRejectedValue(new Error("offline"));
+    await click(headButton("기본 템플릿"));
+    await click(inDialog("적용"));
+    expect(ALERT_ERROR).toHaveBeenCalled();
+    expect(inDialog("적용")).toHaveProperty("disabled", false);
+    await escape();
+    mockApi.RDefaultTemplates.mockResolvedValue({
+      plan: { add: [], update: [], remove: [] },
+    });
+    await click(headButton("기본 템플릿"));
+    expect(dialog()?.textContent).toContain("모두 최신입니다.");
+    expect(inDialog("적용")).toBeUndefined();
   });
 
   it("「내려받기」를 누르면 그 템플릿의 파일을 받는다", async () => {

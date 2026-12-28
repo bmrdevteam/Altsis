@@ -148,6 +148,8 @@ describe("API 허용 목록", () => {
     ["POST", "/doc-requests"],
     ["POST", "/doc-issues"],
     ["PUT", "/doc-issues/i1/revoke"],
+    ["GET", "/doc-settings"],
+    ["POST", "/doc-settings/signs"],
     ["PUT", "/doc-requests/r1/approval"],
     ["PUT", "/enrollments/e1/evaluation"],
     ["POST", "/files/archive"],

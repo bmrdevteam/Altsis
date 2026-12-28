@@ -112,7 +112,7 @@ describe("활동에 담긴 정답", () => {
 
 describe("채점 결과", () => {
   const quizKeys = (row) => Object.keys(row.data).filter((key) => key.startsWith("_quiz_")).sort();
-  const ALL = ["_quiz_fieldResults", "_quiz_score", "_quiz_total"];
+  const ALL = ["_quiz_fieldResults", "_quiz_fieldScores", "_quiz_pending", "_quiz_score", "_quiz_total"];
 
   test("응답을 낸 답(처음·다시)에도 공개 설정이 걸린다", async () => {
     const hidden = await makeQuiz("never");

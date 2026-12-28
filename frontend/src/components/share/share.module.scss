@@ -1,0 +1,18 @@
+/* 외부 공유 창의 기한 칸 */
+$line: 1px solid var(--border-default-color);
+
+.field {
+  min-height: 36px;
+  padding: 0 10px;
+  border: $line;
+  border-radius: var(--radius-md);
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}

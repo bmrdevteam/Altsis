@@ -8,7 +8,10 @@ import {
   type CSSProperties,
   type DragEvent,
 } from "react";
-import { quizAnswerMissing, toggleCorrectOption } from "./quizAnswerKey";
+import { quizAnswerMissing } from "./quizAnswerKey";
+import QuizFieldSettings from "./QuizFieldSettings";
+import QuizSettingsPanel from "./QuizSettingsPanel";
+import { createPortal } from "react-dom";
 import { insertOptions, linkCondition, removeOptionAt, renameOption, withOptionIds } from "./optionIds";
 import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18n";
@@ -23,7 +26,6 @@ import {
   TAssessmentSettings,
   TDisplayCondition,
   TDisplayConditionOperator,
-  TDuplicateCheck,
   TApprovalPersonGroup,
   TFormRubric,
   TGradingMethod,
@@ -32,6 +34,7 @@ import {
 import {
   fieldTypeLabel,
   nextCanvasLabel,
+  nextDepositLabel,
   nextFieldLabel,
 } from "./formFieldLabel";
 import {
@@ -49,7 +52,8 @@ import {
   isAccessListCustom,
   selectedIdsFromAccess,
 } from "./formAccess";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { ALERT_ERROR } from "hooks/useAPIv2";
+import { settingsShown, useFormSource } from "./formSource";
 import useRegisterAlterActivity from "hooks/useRegisterAlterActivity";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
@@ -76,6 +80,8 @@ import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
 import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
+import DepositSettings from "./deposit/DepositSettings";
+import { DEPOSIT_ICON, depositPatch, fieldKindIcon, fieldKindLabel, isDepositField } from "./deposit/depositAccount";
 import FieldDocResources from "./FieldDocResources";
 import { TFormFileRef } from "./formFilePreview";
 import { defaultApprovalLine, defaultCirculation, getCirculationConfig, liftNestedCirculationFields } from "utils/approvalLine";
@@ -90,6 +96,8 @@ import ApprovalCirculationPicker, {
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
 import SettingsHint from "./SettingsHint";
+import SignupCard from "./SignupCard";
+import { guardAfterTypeChange, signupBadgeOf, signupRuleOf } from "./signupRule";
 import {
   CONDITION_OPERATORS,
   FIELD_TYPE_GROUPS,
@@ -197,6 +205,16 @@ const createCanvasField = (
   content: serializeHtmlAppFence(CANVAS_HTML_STARTER),
 });
 
+/** 「입금 계좌」 항목 */
+const createDepositField = (
+  _type: TAltFormFieldType,
+  existingFields: TAltFormField[] = []
+): TAltFormField => ({
+  ...createEmptyField("content", existingFields),
+  ...depositPatch(),
+  label: nextDepositLabel(existingFields.map((f) => f.label)),
+});
+
 type Settings = {
   allowResubmit: boolean;
   allowMultipleResponses: boolean;
@@ -230,7 +248,8 @@ const AltFormBuilder = ({
   onFormCreated,
 }: Props) => {
   const { t } = useTranslation("forms");
-  const { AltFormAPI, PostAPI, FileAPI, BoardAPI } = useAPIv2();
+  const { AltFormAPI, PostAPI, FileAPI, BoardAPI, source } = useFormSource();
+  const sections = settingsShown(SETTINGS_SECTIONS, source);
   const { currentSchool, currentSeason, currentUser } = useAuth();
 
   const handleEditorImageUpload = async (
@@ -303,6 +322,7 @@ const AltFormBuilder = ({
   const [showTracker, setShowTracker] = useState(false);
   const [currentFormId, setCurrentFormId] = useState(formId);
   const [isDirty, setIsDirty] = useState(false);
+  if (source) source.dirty.current = isDirty;
   // 저장하지 않고 뒤로·다른 탭·다른 화면으로 가면 묻는다(#2583: 고친 양식이 묻지 않고 사라졌다)
   useLeaveGuard(() => isDirty, true, undefined, leavesTab); const leaveBuilder = () => (!isDirty || window.confirm(leaveMessage())) && onBack();
   /** 비공개(true) / 공개(false). 신규는 비공개 */
@@ -340,7 +360,8 @@ const AltFormBuilder = ({
     () =>
       builderTab === "form"
         ? fields.map((f) => f._id)
-        : [...SETTINGS_SECTIONS],
+        : sections,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 보이는 설정은 여는 동안 바뀌지 않는다
     [builderTab, fields]
   );
   const [outlineSpyId, spyOutlineTo] = useScrollSpy({
@@ -357,7 +378,7 @@ const AltFormBuilder = ({
   } | null>(null);
 
   useRegisterAlterActivity({
-    enabled: !isLoading,
+    enabled: !isLoading && !source,
     label: formBuilderAlterLabel(board?.name),
     boardId: board?._id,
     boardName: board?.name,
@@ -690,25 +711,25 @@ const AltFormBuilder = ({
   /**
    * @param visibility keep=현재 상태 유지, private=비공개, public=공개
    */
-  const handleSave = async (visibility: "keep" | "private" | "public") => {
+  const handleSave = async (visibility: "keep" | "private" | "public"): Promise<string | null> => {
     if (!title.trim()) {
       alert(t("builder.alert.titleRequired"));
-      return;
+      return null;
     }
     const noKey = settings.quizMode && visibility === "public" ? quizAnswerMissing(fields) : []; // 정답 없는 문항은 공개 전에 짚는다(#2621)
-    if (noKey.length && !window.confirm(t("builder.quiz.missingConfirm", { names: noKey.join(", ") }))) return;
+    if (noKey.length && !window.confirm(t("builder.quiz.missingConfirm", { names: noKey.join(", ") }))) return null;
     if (
       settings.weekdaySchedule.enabled &&
       canEnableWeekdaySchedule(settings)
     ) {
       if (settings.weekdaySchedule.daysOfWeek.length === 0) {
         alert(t("builder.alert.weekdayPick"));
-        return;
+        return null;
       }
       const offset = Number(settings.weekdaySchedule.endDayOffset);
       if (!Number.isInteger(offset) || offset < 0 || offset > 14) {
         alert(t("builder.alert.weekdayDays"));
-        return;
+        return null;
       }
       const [sh, sm] = settings.weekdaySchedule.startTime
         .split(":")
@@ -716,15 +737,16 @@ const AltFormBuilder = ({
       const [eh, em] = settings.weekdaySchedule.endTime.split(":").map(Number);
       if (!Number.isFinite(sh) || !Number.isFinite(eh)) {
         alert(t("builder.alert.weekdayTimeFormat"));
-        return;
+        return null;
       }
       if (offset === 0 && eh * 60 + em <= sh * 60 + sm) {
         alert(t("builder.alert.weekdayTimeOrder"));
-        return;
+        return null;
       }
     }
 
     setIsSaving(true);
+    let savedId = currentFormId || null;
     try {
       const asDraft =
         visibility === "keep" ? isDraft : visibility === "private";
@@ -809,11 +831,12 @@ const AltFormBuilder = ({
       };
 
       if (currentFormId) {
-        await AltFormAPI.UAltForm({ params: { _id: currentFormId }, data });
+        if ((await AltFormAPI.UAltForm({ params: { _id: currentFormId }, data })) === false) return null;
       } else {
         const { form } = await AltFormAPI.CAltForm({
           data: { ...data, board: board._id },
         });
+        savedId = form._id;
         setCurrentFormId(form._id);
         onFormCreated?.(form._id);
       }
@@ -828,8 +851,10 @@ const AltFormBuilder = ({
         approvalGroups: data.approvalGroups,
       });
       setIsDirty(false);
+      return savedId;
     } catch (err) {
       ALERT_ERROR(err);
+      return null;
     } finally {
       setIsSaving(false);
     }
@@ -893,11 +918,16 @@ const AltFormBuilder = ({
     addFieldAtIndex(getAddFieldInsertIndex(), "content", createCanvasField);
   };
 
+  const addDepositField = () => {
+    addFieldAtIndex(getAddFieldInsertIndex(), "content", createDepositField);
+  };
+
   const duplicateField = (index: number) => {
     const original = fields[index];
     const copy: TAltFormField = {
       ...JSON.parse(JSON.stringify(original)),
       _id: crypto.randomUUID(),
+      duplicateCheck: undefined, // 복사본이 신청 방식에 저절로 묶이지 않게
     };
     const next = [...fields];
     next.splice(index + 1, 0, copy);
@@ -1194,9 +1224,6 @@ const AltFormBuilder = ({
   const needsOptions = (type: TAltFormFieldType) =>
     ["select", "multiSelect", "radio"].includes(type);
 
-  const isGradable = (type: TAltFormFieldType) =>
-    ["select", "radio", "checkbox", "number", "multiSelect"].includes(type);
-
   // ─── Display condition helpers ───
 
   const updateDisplayCondition = (
@@ -1221,12 +1248,7 @@ const AltFormBuilder = ({
     updateDisplayCondition(fieldIndex, { ...dc });
   };
 
-  const updateDuplicateCheck = (
-    fieldIndex: number,
-    dc: TDuplicateCheck
-  ) => {
-    updateField(fieldIndex, { duplicateCheck: dc });
-  };
+  const signupRule = signupRuleOf(fields);
 
   if (isLoading) return null;
 
@@ -1463,84 +1485,16 @@ const AltFormBuilder = ({
   const renderQuizSettings = (fieldIndex: number) => {
     if (!settings.quizMode) return null;
     const field = fields[fieldIndex];
-    if (field.type === "content" || field.type === "aiChat") return null;
+    if (field.type === "content" || field.type === "aiChat" || isDepositField(field)) return null;
     if (field.permission !== "respondent") return null;
 
-    const gradable = isGradable(field.type);
-
-    return (
-      <div className={style.fieldSubPanel}>
-        <div className={style.fieldSubPanelTitle}>{t("builder.quiz.title")}</div>
-        <div className={style.fieldSubPanelRow}>
-          <span className={style.fieldSubPanelRowLabel}>{t("builder.quiz.points")}</span>
-          <div className={style.fieldSubPanelInline}>
-            <input
-              className={style.fieldSubPanelInput}
-              type="number"
-              min={0}
-              value={field.points || 0}
-              onChange={(e) =>
-                updateField(fieldIndex, { points: Number(e.target.value) })
-              }
-            />
-            <span className={style.fieldSubPanelHint}>{t("builder.quiz.pointsUnit")}</span>
-          </div>
-        </div>
-        {gradable ? (
-          <div className={style.fieldSubPanelRow}>
-            <span className={style.fieldSubPanelRowLabel}>{t("builder.quiz.answer")}</span>
-            {field.type === "select" || field.type === "radio" ? (
-              <select
-                className={style.fieldSubPanelSelect}
-                value={field.correctAnswer ?? ""}
-                onChange={(e) => updateField(fieldIndex, { correctAnswer: e.target.value || undefined })}
-              >
-                <option value="">{t("builder.cond.pick")}</option>
-                {field.options?.map((opt, i) => (
-                  <option key={i} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            ) : field.type === "number" ? (
-              <input
-                className={style.fieldSubPanelInput}
-                type="number"
-                value={field.correctAnswer ?? ""}
-                onChange={(e) =>
-                  updateField(fieldIndex, {
-                    correctAnswer: e.target.value
-                      ? Number(e.target.value)
-                      : undefined,
-                  })
-                }
-              />
-            ) : field.type === "checkbox" ? (
-              <select className={style.fieldSubPanelSelect} value={field.correctAnswer === true ? "true" : field.correctAnswer === false ? "false" : ""} onChange={(e) => updateField(fieldIndex, { correctAnswer: e.target.value ? e.target.value === "true" : undefined })}>
-                <option value="">{t("builder.cond.pick")}</option>
-                <option value="true">{t("builder.quiz.checked")}</option><option value="false">{t("builder.quiz.unchecked")}</option>
-              </select>
-            ) : (
-              <span className={style.fieldSubPanelHint}>
-                {(field.options || []).map((opt) => (
-                  <label key={opt}><input type="checkbox" checked={Array.isArray(field.correctAnswer) && field.correctAnswer.includes(opt)} onChange={() => updateField(fieldIndex, { correctAnswer: toggleCorrectOption(field.correctAnswer, opt) })} />{opt}</label>
-                ))}
-              </span>
-            )}
-          </div>
-        ) : (
-          <div className={style.fieldSubPanelHint}>
-            {t("builder.quiz.manualHint")}
-          </div>
-        )}
-      </div>
-    );
+    return <QuizFieldSettings key={field._id} field={field} onChange={(patch) => updateField(fieldIndex, patch)} />;
   };
 
   const renderAssessmentFieldSettings = (fieldIndex: number) => {
     if (!settings.assessmentMode) return null;
     const field = fields[fieldIndex];
-    if (field.type === "content") return null;
+    if (field.type === "content" || isDepositField(field)) return null;
     if (field.permission !== "respondent") return null;
 
     const method: TGradingMethod = field.gradingMethod || "none";
@@ -1688,7 +1642,7 @@ const AltFormBuilder = ({
         links={field.links}
         uploading={uploadingContentField === field._id}
         onPreview={setPreviewFile}
-        onUpload={(file) => uploadContentAttachment(fieldIndex, file)}
+        onUpload={source ? undefined : (file) => uploadContentAttachment(fieldIndex, file)}
         onRemoveAttachment={(key) =>
           updateField(fieldIndex, {
             attachments: (field.attachments || []).filter((x) => x.key !== key),
@@ -1717,6 +1671,11 @@ const AltFormBuilder = ({
 
   const renderFieldTypeSettings = (fieldIndex: number) => {
     const field = fields[fieldIndex];
+    if (isDepositField(field)) {
+      return (
+        <DepositSettings field={field} onChange={(next) => updateField(fieldIndex, next)} onRename={(at, text) => updateOption(fieldIndex, at, text)} />
+      );
+    }
     if (editorOf(field)) {
       return (
         <EditorFieldSettings
@@ -1735,7 +1694,7 @@ const AltFormBuilder = ({
                 onChange={(md) => updateField(fieldIndex, { content: md })}
                 placeholder={t("builder.doc.responsePlaceholder")}
                 minHeight="220px"
-                onImageUpload={handleEditorImageUpload}
+                onImageUpload={source ? undefined : handleEditorImageUpload}
               />
             </>
           }
@@ -1761,7 +1720,7 @@ const AltFormBuilder = ({
               onChange={(md) => updateField(fieldIndex, { content: md })}
               placeholder={t("builder.doc.contentPlaceholder")}
               minHeight="220px"
-              onImageUpload={handleEditorImageUpload}
+              onImageUpload={source ? undefined : handleEditorImageUpload}
             />
             {renderDocResources(fieldIndex)}
           </div>
@@ -1783,7 +1742,7 @@ const AltFormBuilder = ({
               onChange={(md) => updateField(fieldIndex, { content: md })}
               placeholder={t("builder.doc.aiPlaceholder")}
               minHeight="220px"
-              onImageUpload={handleEditorImageUpload}
+              onImageUpload={source ? undefined : handleEditorImageUpload}
             />
             {renderDocResources(fieldIndex)}
           </div>
@@ -2324,57 +2283,6 @@ const AltFormBuilder = ({
           {renderConditionEditor(fieldIndex)}
         </div>
 
-        {field.type !== "content" && field.type !== "aiChat" && (
-          <div className={style.advancedOption}>
-            <label className={style.advancedOptionLabel}>
-              <input
-                type="checkbox"
-                checked={field.duplicateCheck?.enabled || false}
-                onChange={(e) => {
-                  updateDuplicateCheck(fieldIndex, {
-                    enabled: e.target.checked,
-                    mode: field.duplicateCheck?.mode || "free",
-                    allowedCount: field.duplicateCheck?.allowedCount || 1,
-                  });
-                }}
-              />
-              {t("builder.field.dupCheck")}
-            </label>
-            {field.duplicateCheck?.enabled && (
-              <div className={style.fieldSubPanel}>
-                <div className={style.fieldSubPanelInline}>
-                  <select
-                    className={style.fieldSubPanelSelect}
-                    value={field.duplicateCheck.mode}
-                    onChange={(e) =>
-                      updateDuplicateCheck(fieldIndex, {
-                        ...field.duplicateCheck!,
-                        mode: e.target.value as "free" | "preRegistration",
-                      })
-                    }
-                  >
-                    <option value="free">{t("builder.field.free")}</option>
-                    <option value="preRegistration">{t("builder.field.preReg")}</option>
-                  </select>
-                  <span className={style.fieldSubPanelHint}>{t("builder.field.allowedCount")}</span>
-                  <input
-                    className={style.fieldSubPanelInput}
-                    type="number"
-                    min={1}
-                    value={field.duplicateCheck.allowedCount}
-                    onChange={(e) =>
-                      updateDuplicateCheck(fieldIndex, {
-                        ...field.duplicateCheck!,
-                        allowedCount: Number(e.target.value),
-                      })
-                    }
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
         {renderQuizSettings(fieldIndex)}
         {renderAssessmentFieldSettings(fieldIndex)}
       </div>
@@ -2411,7 +2319,9 @@ const AltFormBuilder = ({
         <input
           className={style.gfLabelInput}
           placeholder={
-            field.type === "content"
+            isDepositField(field)
+              ? t("deposit.label")
+              : field.type === "content"
               ? t("builder.field.titleContent")
               : editorOf(field)
                 ? t("builder.field.titleDocResponse")
@@ -2424,8 +2334,12 @@ const AltFormBuilder = ({
         />
         <select
           className={style.fieldTypeSelectGf}
-          value={shownTypeOf(field)}
+          value={isDepositField(field) ? "deposit" : shownTypeOf(field)}
           onChange={(e) => {
+            if (e.target.value === "deposit") {
+              updateField(index, { ...depositPatch(), validation: withoutEditor(field.validation) });
+              return;
+            }
             const nextType = e.target.value as TAltFormFieldType;
             const usesContentTemplate =
               nextType === "content" ||
@@ -2433,6 +2347,8 @@ const AltFormBuilder = ({
               nextType === "aiChat";
             updateField(index, {
               type: nextType,
+              deposit: undefined,
+              duplicateCheck: guardAfterTypeChange(field, nextType),
               validation: withoutEditor(field.validation),
               required: nextType === "content" ? false : field.required,
               content: usesContentTemplate
@@ -2481,6 +2397,7 @@ const AltFormBuilder = ({
                     {fieldTypeLabel(ft)}
                   </option>
                 ))}
+                {group.id === "etc" && <option value="deposit">{t("deposit.label")}</option>}
               </optgroup>
             );
           })}
@@ -2490,7 +2407,7 @@ const AltFormBuilder = ({
       {/* Field content (options, type settings) */}
       <div className={style.fieldEditContent}>
         {/* Options */}
-        {needsOptions(field.type) && (
+        {needsOptions(field.type) && !isDepositField(field) && (
           <div>
             {field.options?.map((opt, oi) => (
               <div key={oi} className={style.optionRowGf}>
@@ -2777,6 +2694,16 @@ const AltFormBuilder = ({
       >
         <MI icon="location_on" size={22} />
       </button>
+      <button
+        type="button"
+        className={style.toolbarBtn}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={addDepositField}
+        title={t("deposit.label")}
+        aria-label={t("deposit.label")}
+      >
+        <MI icon={DEPOSIT_ICON} size={22} />
+      </button>
     </div>
   );
 
@@ -2819,7 +2746,9 @@ const AltFormBuilder = ({
   );
 
   // 저장·공개·삭제 (새 디자인: 문서 작성처럼 화면 아래 고정 줄에 둔다)
-  const saveActions = (
+  const saveActions = source ? (
+    source.bar && createPortal(source.saveButton({ onClick: () => handleSave("keep"), disabled: isSaving || !title.trim() }), source.bar)
+  ) : (
     <>
       <button
         type="button"
@@ -2880,7 +2809,7 @@ const AltFormBuilder = ({
     </>
   );
 
-  const renderStatusBadge = (extraStyle?: CSSProperties) => (
+  const renderStatusBadge = (extraStyle?: CSSProperties) => !source && (
     <span
       className={`${style.formCardBadge} ${
         isDraft ? style.badgePending : style.badgeOpen
@@ -2936,7 +2865,7 @@ const AltFormBuilder = ({
             <span className={style.builderOutlineRequired} title={t("builder.field.required")} />
           )}
           <span className={style.builderOutlineType}>
-            {fieldTypeLabel(shownTypeOf(field))}
+            {fieldKindLabel(field)}
           </span>
         </button>
       ))}
@@ -2959,7 +2888,7 @@ const AltFormBuilder = ({
       >
         {t("builder.tab.settings")}
       </button>
-      {SETTINGS_SECTIONS.map((name) => (
+      {sections.map((name) => (
         <button
           type="button"
           key={name}
@@ -2983,7 +2912,7 @@ const AltFormBuilder = ({
   return (
     <div className={style.builderContainer}>
       {/* Header — 새 디자인은 제목 카드 안으로 옮김 */}
-      {!isModernStyle && (
+      {source ? saveActions : !isModernStyle && (
         <div className={style.builderHeader}>
           <div className={style.builderHeaderLeft}>
             <button className={style.backBtn} onClick={leaveBuilder}>
@@ -3003,7 +2932,7 @@ const AltFormBuilder = ({
 
         {/* Title Card — 새 디자인: 뒤로·상태·작업 단추를 카드 안에 */}
         <div className={`${style.gfCard} ${style.titleCard}`}>
-          {isModernStyle && (
+          {isModernStyle && !source && (
             <div className={style.subPageBackRow}>
               <button type="button" className={`${style.backBtn} ${style.rendererCardBack}`} onClick={leaveBuilder}
                 title={t("builder.header.back")}
@@ -3063,7 +2992,7 @@ const AltFormBuilder = ({
         {builderTab === "settings" && (
           <div className={style.settingsCard}>
             <div className={style.settingsSections}>
-              <section
+              {sections.includes("period") && <section
                 className={style.settingsSection}
                 data-settings-section="period"
               >
@@ -3271,7 +3200,7 @@ const AltFormBuilder = ({
                       </div>
                     )}
                 </div>
-              </section>
+              </section>}
 
               <section
                 className={style.settingsSection}
@@ -3437,64 +3366,7 @@ const AltFormBuilder = ({
                     </div>
                   </div>
                   {settings.quizMode && (
-                    <div className={style.settingsNested}>
-                      <div className={style.settingsNestedRow}>
-                        <div className={style.settingsLabelRow}>
-                          <span className={style.settingsNestedLabel}>
-                            {t("builder.settings.scoreReveal")}
-                          </span>
-                          <SettingsHint text={t("builder.settings.scoreRevealHint")} />
-                        </div>
-                        <div className={style.settingsNestedControl}>
-                          <select
-                            className={style.settingsNestedSelect}
-                            value={settings.quizSettings.scoreReveal}
-                            onChange={(e) =>
-                              setSettings((s) => ({
-                                ...s,
-                                quizSettings: {
-                                  ...s.quizSettings,
-                                  scoreReveal: e.target
-                                    .value as TQuizSettings["scoreReveal"],
-                                },
-                              }))
-                            }
-                          >
-                            <option value="immediately">{t("builder.settings.immediately")}</option>
-                            <option value="afterDeadline">{t("builder.settings.afterDeadline")}</option>
-                            <option value="never">{t("builder.settings.never")}</option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className={style.settingsNestedRow}>
-                        <div className={style.settingsLabelRow}>
-                          <span className={style.settingsNestedLabel}>
-                            {t("builder.settings.answerReveal")}
-                          </span>
-                          <SettingsHint text={t("builder.settings.answerRevealHint")} />
-                        </div>
-                        <div className={style.settingsNestedControl}>
-                          <select
-                            className={style.settingsNestedSelect}
-                            value={settings.quizSettings.answerReveal}
-                            onChange={(e) =>
-                              setSettings((s) => ({
-                                ...s,
-                                quizSettings: {
-                                  ...s.quizSettings,
-                                  answerReveal: e.target
-                                    .value as TQuizSettings["answerReveal"],
-                                },
-                              }))
-                            }
-                          >
-                            <option value="immediately">{t("builder.settings.immediately")}</option>
-                            <option value="afterDeadline">{t("builder.settings.afterDeadline")}</option>
-                            <option value="never">{t("builder.settings.never")}</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
+                    <QuizSettingsPanel value={settings.quizSettings} onChange={(quizSettings) => setSettings((s) => ({ ...s, quizSettings }))} />
                   )}
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
@@ -4020,7 +3892,7 @@ const AltFormBuilder = ({
                 </div>
               </section>
 
-              <section
+              {sections.includes("approval") && <section
                 className={style.settingsSection}
                 data-settings-section="approval"
               >
@@ -4039,9 +3911,9 @@ const AltFormBuilder = ({
                     onChange={setApprovalGroups}
                   />
                 </div>
-              </section>
+              </section>}
 
-              <section
+              {sections.includes("access") && <section
                 className={style.settingsSection}
                 data-settings-section="access"
               >
@@ -4156,7 +4028,7 @@ const AltFormBuilder = ({
                     </div>
                   )}
                 </div>
-              </section>
+              </section>}
 
               <section
                 className={style.settingsSection}
@@ -4241,8 +4113,10 @@ const AltFormBuilder = ({
         {builderTab === "form" && (
           <div className={style.formFieldsWithToolbar}>
             <div className={style.formFieldsList}>
+              <SignupCard fields={fields} onChange={setFields} formId={currentFormId} isDirty={isDirty} onSave={() => handleSave("keep")} />
               {fields.map((field, index) => {
                 const isActive = activeFieldId === field._id;
+                const signupBadge = signupBadgeOf(signupRule, field);
                 const isDragging = dragFromIndex === index;
                 const showLineBefore =
                   dragOverIndex === index && dragFromIndex !== index;
@@ -4300,7 +4174,7 @@ const AltFormBuilder = ({
                                 aria-hidden
                               >
                                 <MI
-                                  icon={FIELD_TYPE_ICONS[shownTypeOf(field)]}
+                                  icon={fieldKindIcon(field)}
                                   size={18}
                                 />
                               </span>
@@ -4312,8 +4186,11 @@ const AltFormBuilder = ({
                               )}
                             </span>
                           </div>
+                          {signupBadge && (
+                            <span className={style.fieldCollapsedType}>{t(`signup.badge.${signupBadge}`)}</span>
+                          )}
                           <span className={style.fieldCollapsedType}>
-                            {fieldTypeLabel(shownTypeOf(field))}
+                            {fieldKindLabel(field)}
                           </span>
                         </div>
                       )}
@@ -4325,7 +4202,7 @@ const AltFormBuilder = ({
             {renderFloatingToolbar()}
           </div>
         )}
-        {isModernStyle && (
+        {isModernStyle && !source && (
           <div
             className={style.builderSaveBar}
             role="toolbar"

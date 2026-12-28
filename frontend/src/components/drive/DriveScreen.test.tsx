@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Location, MemoryRouter, useLocation } from "react-router-dom";
 import { DriveAPI } from "hooks/useDriveAPI";
+import { DRAG_TYPE } from "./DriveList";
 import DriveScreen from "./DriveScreen";
 import { readPlace } from "./driveView";
 
@@ -271,6 +272,18 @@ describe("다른 곳에서 쓰기", () => {
     await waitFor(() => expect(place?.pathname).toMatch(/\/boards\/b1\/create$/));
     expect(place?.state).toMatchObject({ importedMode: "sheet", importedTitle: "예산" });
   });
+});
+
+it("폴더에 끌어 놓은 것은 알림에서 바로 제자리로 되돌린다", async () => {
+  api.RItems.mockResolvedValue(inside(ME, [folder("상담", { parent: "학기" }), file("표", { parent: "학기" })]));
+  api.UMove.mockImplementation(ok);
+  await open("/boards?drive=me&folder=학기#materials");
+  const row = screen.getAllByText("상담").map((el) => el.closest("[draggable]")).find(Boolean) as Element;
+  await act(async () => void fireEvent.drop(row, { dataTransfer: { getData: () => JSON.stringify(["표"]), types: [DRAG_TYPE] } }));
+  await settle();
+  expect(api.UMove).toHaveBeenLastCalledWith(["표"], { space: "me", parent: "상담" });
+  await click("실행 취소");
+  expect(api.UMove).toHaveBeenLastCalledWith(["표"], { space: "me", parent: "학기" });
 });
 
 describe("왼쪽 칸", () => {

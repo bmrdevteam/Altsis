@@ -333,9 +333,8 @@ export const normalizeActivityDraftSettings = (
     })(),
     quizMode,
     quizSettings: {
-      scoreReveal: ["immediately", "afterDeadline", "never"].includes(
-        qs.scoreReveal
-      )
+      ...(base.quizSettings.exam ? { exam: base.quizSettings.exam } : {}), // 시험 설정은 초안이 다루지 않는다: 지금 값을 지킨다
+      scoreReveal: ["immediately", "afterGrading", "afterDeadline", "never"].includes(qs.scoreReveal)
         ? qs.scoreReveal
         : base.quizSettings.scoreReveal,
       answerReveal: ["immediately", "afterDeadline", "never"].includes(

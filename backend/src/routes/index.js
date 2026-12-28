@@ -4,6 +4,7 @@ import { router as altFormFavorites } from "./altFormFavorites.js";
 import { router as altApps } from "./altApps.js";
 import { router as altForms } from "./altForms.js";
 import { router as altSheetRows } from "./altSheetRows.js";
+import { router as quizExams } from "./quizExams.js";
 import { router as archives } from "./archives.js";
 import { router as boardFavorites } from "./boardFavorites.js";
 import { router as boards } from "./boards.js";
@@ -13,6 +14,7 @@ import { router as comments } from "./comments.js";
 import { router as docs } from "./docs.js";
 import { router as docIssues } from "./docIssues.js";
 import { router as docRequests } from "./docRequests.js";
+import { router as docSettings } from "./docSettings.js";
 import { router as chats } from "./chats.js";
 import { router as drive } from "./drive.js";
 import { router as materials } from "./materials.js";
@@ -29,6 +31,7 @@ import { router as registrations } from "./registrations.js";
 
 import { router as schools } from "./schools.js";
 import { router as seasons } from "./seasons.js";
+import { router as shares } from "./shares.js";
 import { router as sites } from "./sites.js";
 import { router as surveyResponses } from "./surveyResponses.js";
 import { router as syllabuses } from "./syllabuses.js";
@@ -150,6 +153,7 @@ export const routers = [
   { label: "alt-apps", routes: altApps },
   { label: "alt-forms", routes: altForms },
   { label: "alt-sheet-rows", routes: altSheetRows },
+  { label: "quiz-exams", routes: quizExams },
   { label: "archives", routes: archives },
   { label: "attendances", routes: attendances },
   { label: "board-favorites", routes: boardFavorites },
@@ -161,6 +165,7 @@ export const routers = [
   { label: "docs", routes: docs },
   { label: "doc-issues", routes: docIssues },
   { label: "doc-requests", routes: docRequests },
+  { label: "doc-settings", routes: docSettings },
   { label: "drive", routes: drive },
   { label: "enrollments", routes: enrollments },
   { label: "forms", routes: forms },
@@ -175,6 +180,7 @@ export const routers = [
 
   { label: "schools", routes: schools },
   { label: "seasons", routes: seasons },
+  { label: "shares", routes: shares },
   { label: "sites", routes: sites },
   { label: "survey-responses", routes: surveyResponses },
   { label: "syllabuses", routes: syllabuses },

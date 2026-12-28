@@ -84,7 +84,6 @@ export type TAcademy = {
   alterGoogleDriveEnabled?: boolean;
   webSearchEnabled?: boolean;
   imageGenEnabled?: boolean;
-  sitePublishEnabled?: boolean;
   legacyDocumentViewer?: boolean;
   /** 자료 드라이브(폴더·업로드) 스위치 (소유자) */
   driveEnabled?: boolean;
@@ -94,7 +93,6 @@ export type TAcademy = {
   defaultLocale?: "ko" | "en";
   /** 학교 시간대(IANA 이름). 저장하지 않으면 없다 (소유자) */
   timezone?: string;
-  sitePublished?: boolean;
   emailNotifyEnabled?: boolean;
   aiProvider?: "openai" | "anthropic" | "gemini";
   plans?: TAcademyPlans;

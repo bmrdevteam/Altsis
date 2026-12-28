@@ -1,4 +1,4 @@
-import { turnReply } from "../../src/routes/alterTurnHandler.js";
+import { turnReply } from "../../src/routes/alterTurnReply.js";
 
 describe("turnReply (2026-12-11 측정: 되묻기 카드가 화면에 안 보임)", () => {
   test("되묻기·확인·초안을 함께 싣고 이미지는 주소와 설명만", () => {

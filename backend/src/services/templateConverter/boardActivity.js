@@ -10,6 +10,8 @@
 import crypto from "crypto";
 import { isFormFileKey } from "../../_s3/formMulter.js";
 import { sanitizeApprovalGroups } from "../../utils/approvalLine.js";
+import { depositOf, movePrices, withoutAccount } from "../depositAccount.js";
+import { optionIdsOf } from "../optionIds.js";
 import { withoutFileUrls } from "./fileUrls.js";
 
 /** 칸에서 옮기는 키. 칸 id(`_id`)는 따로 다룬다(받을 때마다 새로 붙인다). */
@@ -34,6 +36,7 @@ export const FIELD_KEYS = Object.freeze([
   "circulation",
   "attachments",
   "links",
+  "deposit",
 ]);
 
 /** 일부러 옮기지 않는 키. 보기 번호는 그 활동 안에서만 뜻이 있어 새 활동이 새로 매긴다(services/optionIds.js). */
@@ -66,8 +69,8 @@ const ACCESS_GROUPS = ["manager", "teacher", "student"];
 /**
  * 쓰임마다 싣는 것.
  *  - clone(복제): 같은 학원 안이라 전부 싣는다.
- *  - file(내려받기): 사람 정보를 뺀다. 첨부와 날짜는 같은 학원에 다시 올릴 수 있게 둔다.
- *  - template(템플릿): 사람 정보, 첨부 파일과 안내 글 속 그림의 파일 주소, 날짜, 공개 범위(비공개·멤버·작성 권한)를 뺀다.
+ *  - file(내려받기): 사람 정보와 받는 계좌를 뺀다. 첨부와 날짜는 같은 학원에 다시 올릴 수 있게 둔다.
+ *  - template(템플릿): 사람 정보, 받는 계좌, 첨부 파일과 안내 글 속 그림의 파일 주소, 날짜, 공개 범위(비공개·멤버·작성 권한)를 뺀다.
  * 응답(기록 행)은 어느 쓰임에도 싣지 않는다.
  */
 const CARRIES = Object.freeze({
@@ -138,6 +141,9 @@ const exportField = (source, carries, notes) => {
     if (source[key] !== undefined && source[key] !== null) field[key] = withoutInnerIds(source[key]);
   }
   if (!carries.people && stripFieldPeople(field)) notes.needsPeople = true;
+  if (!carries.people && field.deposit) field.deposit = withoutAccount(field);
+  // 보기 번호는 옮기지 않으므로, 보기의 금액은 번호가 없는 양식의 자리 번호(o1, o2 …)로 적는다
+  if (field.deposit) field.deposit = movePrices(field.deposit, optionIdsOf(source), optionIdsOf({ options: field.options }));
   if (!carries.attachments) {
     delete field.attachments;
     // 안내 칸의 글에 박힌 그림 주소에도 학원 아이디와 파일 키가 들어 있다(#2822). 그림 자리는 남기고 주소만 비운다.
@@ -306,6 +312,10 @@ export const importBoardActivity = (portable, options = {}) => {
     else delete field.attachments;
     if (links) field.links = links;
     else delete field.links;
+    // 파일·템플릿에 적힌 계좌는 받지 않는다: 남이 넣어 둔 계좌로 돈을 받게 되지 않도록 새로 적는다.
+    const deposit = trusted ? depositOf(source) : withoutAccount(source);
+    if (deposit) field.deposit = deposit;
+    else delete field.deposit;
     return field;
   });
 

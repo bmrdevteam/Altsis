@@ -55,7 +55,7 @@ export function handleEditorKeyDown(e: KeyboardEvent, FormAPI: any) {
   }
   if (mod && e.key === "\\") {
     e.preventDefault();
-    store.toggleSidebar();
+    store.setSidebarOpen(!store.sidebarOpen);
     return;
   }
 

@@ -5,6 +5,7 @@
  */
 import _ from "lodash";
 import { withoutRowIds } from "../services/archiveMerge.js";
+import { evaluationText } from "./evaluationText.js";
 import {
   isStudentEditableField,
   isStudentViewField,
@@ -107,7 +108,7 @@ export const groupEvaluationRows = (enrollments = [], labelsBySeason = new Map()
     const evaluation = enrollment.evaluation || {};
     const termCells = {};
     for (const label of Object.keys(evaluation)) {
-      termCells[`${enrollment.term}/${label}`] = evaluation[label];
+      termCells[`${enrollment.term}/${label}`] = evaluationText(evaluation[label]);
     }
     const pointKey = `${enrollment.term}/단위수`;
     const point = Number(enrollment.point) || 0;
@@ -116,7 +117,7 @@ export const groupEvaluationRows = (enrollments = [], labelsBySeason = new Map()
     if (!existing) {
       const yearCells = {};
       for (const label of Object.keys(evaluation)) {
-        yearCells[`${BY_YEAR}/${label}`] = evaluation[label];
+        yearCells[`${BY_YEAR}/${label}`] = evaluationText(evaluation[label]);
       }
       const row = {
         id,

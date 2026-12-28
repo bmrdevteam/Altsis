@@ -1,0 +1,124 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "시설·기자재 예약",
+  "description": "날짜와 교시를 골라 예약합니다. 같은 시간에는 한 건만 됩니다.",
+  "category": "request",
+  "payload": {
+    "title": "시설·기자재 예약",
+    "description": "날짜와 교시를 골라 예약합니다. 같은 시간에는 한 건만 됩니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "빌릴 것",
+        "type": "select",
+        "required": true,
+        "options": [
+          "강당",
+          "체육관",
+          "과학실",
+          "컴퓨터실",
+          "회의실",
+          "노트북 묶음",
+          "태블릿 묶음",
+          "카메라"
+        ],
+        "duplicateCheck": {
+          "enabled": true,
+          "mode": "free",
+          "allowedCount": 1
+        },
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "날짜",
+        "type": "multiDate",
+        "required": true,
+        "validation": {
+          "allowedDays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "duplicateCheck": {
+          "enabled": true,
+          "mode": "free",
+          "allowedCount": 1
+        },
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "교시",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "1교시",
+          "2교시",
+          "3교시",
+          "4교시",
+          "5교시",
+          "6교시",
+          "7교시",
+          "8교시",
+          "방과후"
+        ],
+        "duplicateCheck": {
+          "enabled": true,
+          "mode": "free",
+          "allowedCount": 1
+        },
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "사용 목적",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "인원",
+        "type": "number",
+        "required": false,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "담당 교사",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "담당 교사",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 5
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true,
+      "shareResponses": true
+    },
+    "kind": "form"
+  }
+}

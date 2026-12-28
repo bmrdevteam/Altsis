@@ -126,3 +126,6 @@ export function PeoplePick({ value, candidates, label, onChange }: PeoplePickPro
     </div>
   );
 }
+
+/** 목록의 문서번호. 숫자로만 된 번호는 「제 … 호」로, 학교가 글자를 넣은 번호는 그대로 보인다. */
+export const issueNoText = (no: string) => (/^[\d\s./-]+$/.test(no) ? i18n.t("pages:docs.issueNo", { no }) : no);

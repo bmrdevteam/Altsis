@@ -31,7 +31,7 @@ import { deckMedia } from "./media";
 import { canvasMetrics } from "./metrics";
 import { readLinks, readNotes, readTurn, type TPageFacts } from "./facts";
 import { fillDeck, type TOutlinePage } from "./outline";
-import { fillPrompts } from "./prompts";
+import { blankLook, fillPrompts, lendLook, type TCellAt, type TWriting } from "./prompts";
 import { slideText } from "./text";
 import { readyDress, repaintXml, type TReadyDress } from "./wear/build";
 import { readWorn } from "./wear/read";
@@ -136,10 +136,11 @@ export class Deck {
     if (!ops.length) return null;
     if (!this.grouping) this.takeOff();
     const before = this.previewing || this.grouping ? null : this.snapshot();
-    const filled = ops.filter(({ op, target }) => op === "setText" && this.isBlank(Number(target?.slide), String(target?.el)));
     const known = this.opened.deck.slides.map(({ elements }) => [...elements]);
+    const lent = this.lend(ops);
     const result = runTxn(this.opened, { ops, isolation: each ? "per_op" : "atomic" });
     if (!result.applied) {
+      lent.forEach(({ undo }) => undo());
       if (!preview) this.previewing = null;
       if (result.failures?.length) console.warn("DECK_OPS", result.failures.map(({ error }) => error).join("\n"));
       return null;
@@ -152,7 +153,8 @@ export class Deck {
       this.remember(before);
     }
     if (!preview) this.previewing = null;
-    filled.forEach(({ target }) => this.inherit(Number(target?.slide), String(target?.el)));
+    // 처음 쓴 글의 글자마다(한글·영어) 맞는 글꼴은 다시 읽어야 정해진다
+    lent.forEach(({ page, filled }) => filled && this.reread(page));
     const pages = ops.some((op) => WHOLE.has(op.op)) ? null : new Set(ops.map((op) => Number(op.target?.slide)));
     ops.forEach((op, index) => {
       const after = result.records?.[index]?.after as { levelDirty?: boolean } | undefined;
@@ -410,21 +412,24 @@ export class Deck {
     const old = this.opened.deck.slides[page]?.elements ?? [];
     keepIds(old, materializeSlide(this.opened, page)?.elements ?? []);
   };
-  /** 비어 있던 자리에 처음 글을 쓰면, 글자 크기와 들여쓰기를 짜임에서 물려받게 다시 읽는다 */
-  private inherit = (page: number, id: string) => {
-    this.reread(page);
+  /** 글을 쓸 칸마다, 물려받은 모양을 모델에 적어 둔다(lendLook) */
+  private lend(ops: readonly Op[]) {
+    const writings = new Map<number, TWriting[]>();
+    ops.forEach(({ op, target, group, row, col }) => {
+      if (group || (op !== "setText" && op !== "setTableCell")) return;
+      const page = Number(target?.slide);
+      const cell = op === "setTableCell" ? { row: Number(row), col: Number(col) } : undefined;
+      writings.set(page, [...(writings.get(page) ?? []), { id: String(target?.el), cell }]);
+    });
+    return [...writings].flatMap(([page, writing]) => {
+      const slide = this.opened.deck.slides[page];
+      return slide ? [{ page, ...lendLook(this.opened, slide, writing) }] : [];
+    });
+  }
+  /** 비어 있는 글 칸(표면 그 칸)에 글을 쓰면 나올 모양. 글 칸은 이 모양으로 연다. */
+  blankLook = (page: number, id: string, cell?: TCellAt): RenderTextLayout | undefined => {
     const slide = this.opened.deck.slides[page];
-    const element = slide?.elements.find((item) => item.id === id);
-    if (!slide || !element) return;
-    element.anchor.originalXml = element.anchor.originalXml.replace(/<a:pPr\b[^>]*>/g, (tag) =>
-      tag.replace(/ (?:marL|indent)="[^"]*"/g, ""),
-    );
-    slide.structureDirty = true;
-    this.reread(page);
-  };
-  private isBlank = (page: number, id: string) => {
-    const element = this.opened.deck.slides[page]?.elements.find((item) => item.id === id) as TextElement | undefined;
-    return !!element?.placeholder && !element.text?.paragraphs.some(({ runs }) => runs.length);
+    return slide && blankLook(this.opened, slide, id, (item) => this.build(item, page), cell);
   };
 
   private snapshot = (): TSnapshot => ({

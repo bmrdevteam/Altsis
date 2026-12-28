@@ -16,3 +16,6 @@ const FILE_URL = /(?:https?:\/\/[^\s"'()<>]*)?\/api\/posts\/file\/view\?[^\s"'()
  * @returns {unknown} 글이 아니면 그대로
  */
 export const withoutFileUrls = (text) => (typeof text === "string" ? text.replace(FILE_URL, "") : text);
+
+/** 글 안에 박힌 파일 주소의 수 */
+export const countFileUrls = (text) => (typeof text === "string" ? (text.match(FILE_URL) ?? []).length : 0);

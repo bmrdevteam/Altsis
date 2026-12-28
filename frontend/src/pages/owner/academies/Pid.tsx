@@ -123,11 +123,11 @@ const AcademyMenu = ({ academyData, setAcademyData }: { academyData: any; setAca
   const navigate = useAppNavigate();
   const open = useOpenMenuItem();
   const props = { academyData, setAcademyData };
-  const { chat, board, drive, site, email, ai } = useAcademyFeatures({
+  const { chat, board, drive, email, ai } = useAcademyFeatures({
     ...props,
     onOpen: { board: () => open("boards"), ai: () => open("ai") },
   });
-  const switches = <FeatureSwitches features={[chat, board, drive, site, email, ai]} />;
+  const switches = <FeatureSwitches features={[chat, board, drive, email, ai]} />;
 
   const groups: SideMenuGroup[] = [
     {

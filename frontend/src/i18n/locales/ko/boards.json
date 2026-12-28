@@ -114,8 +114,9 @@
     "duplicate": "복제",
     "saveAsTemplate": "템플릿으로 저장",
     "templateSaved": "템플릿으로 저장했습니다.",
+    "templateSavedLeft": "템플릿으로 저장했습니다. 사진·첨부 {{count}}개는 빠졌습니다.",
     "templatePeopleMissing": "다시 지정할 결재자·회람 대상 {{count}}자리",
-    "combos": "조합 생성",
+    "combos": "자리 만들기",
     "publish": "공개",
     "delete": "삭제",
     "unpublish": "비공개로",
@@ -977,6 +978,7 @@
       "download": "다운로드",
       "save": "내 드라이브에 저장",
       "link": "링크 복사",
+      "share": "외부 공유",
       "info": "정보",
       "trash": "휴지통으로",
       "goTo": "있는 폴더 열기",
@@ -1209,11 +1211,11 @@
       "title": "버전 기록",
       "close": "버전 기록 닫기",
       "current": "지금 버전",
-      "original": "처음 업로드한 원본",
+      "original": "처음 버전",
       "upload": "새 파일 업로드",
       "restore": "{{when}} 버전을 복원함",
       "lost": "사라진 것: {{what}}",
-      "kept": "최근 30개와 처음 업로드한 원본을 남깁니다.",
+      "kept": "최근 30개와 처음 버전을 남깁니다.",
       "viewing": "{{when}} 버전을 보는 중",
       "download": "이 버전 다운로드",
       "restoreThis": "이 버전으로 복원"
@@ -1241,5 +1243,15 @@
       "saving": "저장하는 중...",
       "open": "저장했어요 · 열기"
     }
+  },
+  "shareOut": {
+    "address": "주소",
+    "limit": "기한",
+    "until": "{{day}}까지",
+    "pickDay": "날짜 고르기",
+    "noLimit": "기한 없음",
+    "download": "다운로드",
+    "print": "인쇄",
+    "openPdf": "PDF 열기"
   }
 }

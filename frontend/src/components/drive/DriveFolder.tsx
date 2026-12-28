@@ -131,7 +131,7 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
   const thumbs = useDriveThumbs(space, folder, prefs.view === "grid" ? data?.items : undefined);
   const picked = useMemo(() => shown.filter(({ id }) => selected.has(id)), [shown, selected]);
 
-  const dropInto = (ids: string[], parent: string | null) => actions.place("move", ids, { space, parent });
+  const dropInto = (ids: string[], parent: string | null) => actions.place("move", ids, { space, parent }, searching ? undefined : { space, parent: folder || null });
   /** 길의 폴더 위에도 끌어다 놓을 수 있다. */
   const pathDrop = (parent: string | null) => ({
     onDragOver: (event: DragEvent) => {

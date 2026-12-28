@@ -95,6 +95,7 @@ import {
   destinationState,
   draftDestinationKind,
   isPendingApplyFresh,
+  openBoardOf,
   wantsBoardPlacement,
 } from "./alterUi/draftDestination";
 import {
@@ -433,6 +434,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const [prepCollapsed, setPrepCollapsed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const cancelledByUserRef = useRef(false);
+  /** 도는 턴의 id. 「멈추기」가 서버의 이 턴을 멈춘다. */
+  const turnIdRef = useRef("");
   const endRef = useRef<HTMLDivElement | null>(null);
   const skipSmoothScrollRef = useRef(false);
   const isOpenRef = useRef(isOpen);
@@ -466,6 +469,7 @@ const AlterPanel = ({ onClose }: Props) => {
   }, [attachMenuOpen]);
 
   const {
+    guidelinesOff,
     skillSettingsLoading,
     expandedGuidelineId,
     setExpandedGuidelineId,
@@ -504,7 +508,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const formEvaluation = pageContext?.formEvaluation || [];
   const teacherEditableFields = useMemo(
-    () => formEvaluation.filter((f) => f?.label && f?.auth?.edit?.teacher),
+    () => formEvaluation.filter((f) => f?.label && f.type !== "file" && f?.auth?.edit?.teacher),
     [formEvaluation]
   );
   const defaultTargetLabels = useMemo(
@@ -1421,6 +1425,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const openHistoryList = () => {
     setShowHistory(true);
+    setError("");
     setHistoryQuery("");
     setHistorySearch("");
     historySearchRef.current = "";
@@ -1672,7 +1677,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setError(i18n.t("alter:history.workingNoDelete"));
       return;
     }
-    const confirmed = await askConfirm(targets.length === 1 ? i18n.t("alter:history.deleteThis") : i18n.t("alter:history.deleteMany", { n: targets.length }));
+    const confirmed = await askConfirm(unique.length === 1 ? i18n.t("alter:history.deleteThis") : blocked.length ? i18n.t(targets.length === 1 ? "alter:history.deleteSomeOne" : "alter:history.deleteSomeMany", { n: targets.length, kept: blocked.length }) : i18n.t("alter:history.deleteMany", { n: targets.length }));
     if (!confirmed) return;
 
     setHistoryDeleting(true);
@@ -2181,6 +2186,8 @@ const AlterPanel = ({ onClose }: Props) => {
     abortRef.current = abort;
     let timedOut = false;
     cancelledByUserRef.current = false;
+    const turnId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+    turnIdRef.current = turnId;
     // 서버가 진행 이벤트를 계속 보내는 동안은 끊지 않는다 (무응답 시간 기준)
     // 응답 스킬+이미지/첨부는 비전·긴 기안문 생성이라 여유를 둔다
     const inactivityTimeoutMs =
@@ -2213,6 +2220,19 @@ const AlterPanel = ({ onClose }: Props) => {
       }, silenceMs);
     };
     let resendAfterCut = false;
+    /** 멈춘 자리는 대화 안에 남긴다. 위쪽 오류 줄은 긴 대화에서 보이지 않고 목록까지 따라갔다. */
+    const showStopped = () =>
+      showMessages((prev) => [
+        ...prev,
+        {
+          id: `f-${Date.now()}`,
+          role: "assistant",
+          content: i18n.t("alter:panel.stopped"),
+          skill,
+          createdAt: new Date().toISOString(),
+          failure: { skill, text: userText, userMsgId: userMsg.id, stopped: true },
+        },
+      ]);
 
     /** 서버가 정리한 setup으로 요약 카드를 맞춘다 (응답에 없으면 화면 값 유지) */
     const syncUserSetup = (response: { setup?: TAlterSetup | null }) => {
@@ -2248,6 +2268,7 @@ const AlterPanel = ({ onClose }: Props) => {
           history: history.slice(0, -1),
           context: {
             ...buildContext(skill),
+            ...(guidelinesOff(skill) ? { guidelinesOff: true } : {}),
             attachments: pendingAttachments.map(
               ({ kind, name, text, key, mimeType }) => ({
                 kind,
@@ -2265,6 +2286,7 @@ const AlterPanel = ({ onClose }: Props) => {
           autoDetectSkill: false,
           conversationId,
           persist: true,
+          turnId,
           ...customSkillRequestFields(skill, pickedCustomSkill),
           ...(setup ? { setup } : {}),
         }),
@@ -2375,7 +2397,7 @@ const AlterPanel = ({ onClose }: Props) => {
       refreshMyUsage();
     } catch (err: any) {
       if (err.name === "AbortError" && !timedOut) {
-        if (cancelledByUserRef.current) showError(i18n.t("alter:panel.stopped"));
+        if (cancelledByUserRef.current) showStopped();
         return;
       }
       if (err.message === "AI_USAGE_LIMIT_EXCEEDED") {
@@ -2406,7 +2428,7 @@ const AlterPanel = ({ onClose }: Props) => {
           { shouldStop: () => cancelledByUserRef.current }
         );
         if (recovered.stopped) {
-          showError(i18n.t("alter:panel.stopped"));
+          showStopped();
           return;
         }
         const next = cutTurnNext({
@@ -2468,7 +2490,8 @@ const AlterPanel = ({ onClose }: Props) => {
    */
   const finishRun = (runConversationId: string | null) => {
     const left = runViewRef.current.end();
-    const failed = !!left?.messages[left.messages.length - 1]?.failure;
+    const failure = left?.messages[left.messages.length - 1]?.failure;
+    const failed = !!failure && !failure.stopped;
     if (runConversationId) {
       setConversations((prev) =>
         prev.map((c) =>
@@ -2488,6 +2511,13 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const cancelWorking = () => {
     cancelledByUserRef.current = true;
+    // 연결만 끊으면 서버는 답을 끝까지 만든다. 멈춰 달라고 따로 알린다.
+    void fetch(`${alterApiBase()}/alter/stop`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ turnId: turnIdRef.current }),
+    }).catch(() => undefined);
     abortRef.current?.abort();
   };
 
@@ -4566,9 +4596,9 @@ const AlterPanel = ({ onClose }: Props) => {
               after={!msg.failure && (resultOriginal(msg) || msg.outcome?.state === "unsaved") ? <><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} /></> : null}
             >
             {msg.failure ? (
-              <div role="alert">
+              <div role={msg.failure.stopped ? "status" : "alert"}>
                 <ToneEnd
-                  tone="danger"
+                  tone={msg.failure.stopped ? "closed" : "danger"}
                   icon="close"
                   text={shownContent(msg)}
                   action={
@@ -4606,6 +4636,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   kind={kind}
                   request={requestBefore(msg.id)}
                   loadBoards={loadBoardsForDraft}
+                  openBoardId={openBoardOf(location.pathname)}
                   disabled={pendingApply?.msgId === part.id}
                   onGo={(board) => goApplyDraft(part, kind, board)}
                 />

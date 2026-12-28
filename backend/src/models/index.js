@@ -33,6 +33,7 @@ import { CalendarEvent } from "../models/CalendarEvent.js";
 import { CalendarSetting } from "../models/CalendarSetting.js";
 import { DocIssue } from "../models/DocIssue.js";
 import { DocIssueCounter } from "../models/DocIssueCounter.js";
+import { DocIssueSetting } from "../models/DocIssueSetting.js";
 import { DocRequest } from "../models/DocRequest.js";
 import { Comment } from "../models/Comment.js";
 import { ChatFile } from "../models/ChatFile.js";
@@ -48,6 +49,7 @@ import { NotificationSetting } from "../models/NotificationSetting.js";
 import { PushSubscription } from "../models/PushSubscription.js";
 import { Post } from "../models/Post.js";
 import { PostRead } from "../models/PostRead.js";
+import { QuizAttempt } from "../models/QuizAttempt.js";
 import { Reminder } from "../models/Reminder.js";
 import { Registration } from "../models/Registration.js";
 
@@ -91,6 +93,7 @@ export {
   CalendarSetting,
   DocIssue,
   DocIssueCounter,
+  DocIssueSetting,
   DocRequest,
   ChatFile,
   Comment,
@@ -106,6 +109,7 @@ export {
   PushSubscription,
   Post,
   PostRead,
+  QuizAttempt,
   Reminder,
   Registration,
 

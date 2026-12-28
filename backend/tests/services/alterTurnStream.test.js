@@ -43,7 +43,7 @@ jest.mock("../../src/routes/alterTurnSkill.js", () => ({
 }));
 jest.mock("../../src/log/logger.js", () => ({ logger: { error: jest.fn(), info: jest.fn() } }));
 
-const { runAlter, SSE_HEARTBEAT_MS } = require("../../src/routes/alterTurnHandler.js");
+const { runAlter, stopAlter, SSE_HEARTBEAT_MS } = require("../../src/routes/alterTurnHandler.js");
 
 const stream = () => {
   const res = { headersSent: false, writes: [], closers: [] };
@@ -164,4 +164,25 @@ test("생각 과정 단계 줄을 화면에 보낸 문구 그대로 답과 함�
   expect(mockAppend).toHaveBeenCalledTimes(1);
   // 진행 중 줄은 같은 도구의 결과 줄로 바뀌고, 잠깐 줄(설정 확인 중)은 다음 줄이 오면 빠진다.
   expect(mockAppend.mock.calls[0][0].thinking).toEqual(["요청 살피는 중...", "학생 명단: 12명"]);
+});
+
+test("멈춘 턴은 답을 저장하지 않고 대화를 바로 푼다", async () => {
+  const { setAlterConversationStatus } = require("../../src/services/alterConversations.js");
+  setAlterConversationStatus.mockClear().mockResolvedValue({});
+  mockAppend.mockClear();
+  const user = { _id: "u1", academyId: "a1", auth: "teacher" };
+  const body = { season: "64b0000000000000000000a1", skill: "agent", message: "계획표 만들어 줘", context: {}, turnId: "turn-0009" };
+  const said = { status: jest.fn(() => said), send: jest.fn() };
+  mockRun.mockImplementation(async () => {
+    await stopAlter({ user, body: { turnId: body.turnId } }, said);
+    return { skill: "agent", text: "만들었습니다.", links: [] };
+  });
+  const res = stream();
+  await runAlter({ user, body }, res);
+  expect(said.send).toHaveBeenCalledWith({ stopped: true });
+  expect(setAlterConversationStatus).toHaveBeenCalledWith({ academyId: "a1", userId: "u1", conversationId: "c9", status: "idle" });
+  expect(setAlterConversationStatus).toHaveBeenCalledTimes(1);
+  expect(mockAppend).not.toHaveBeenCalled();
+  expect(res.writes.some((w) => w.startsWith("event: done") || w.startsWith("event: error"))).toBe(false);
+  expect(res.ended).toBe(true);
 });

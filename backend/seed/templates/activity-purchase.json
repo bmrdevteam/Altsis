@@ -1,0 +1,145 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "지출 품의",
+  "description": "살 물품과 금액, 예산을 적어 결재를 받습니다.",
+  "category": "request",
+  "payload": {
+    "title": "지출 품의",
+    "description": "살 물품과 금액, 예산을 적어 결재를 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "제목",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "예산 항목",
+        "type": "select",
+        "required": true,
+        "options": [
+          "학교 운영비",
+          "교육 활동비",
+          "학생 활동비",
+          "시설비",
+          "기타"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "필요한 날",
+        "type": "date",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "물품과 금액",
+        "type": "docResponse",
+        "required": true,
+        "content": "| 품목 | 규격 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "합계(원)",
+        "type": "number",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "필요한 까닭",
+        "type": "textarea",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "결제 방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "카드",
+          "계좌 이체",
+          "현금"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "견적서",
+        "type": "file",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부장",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "행정실장",
+              "mode": "pick"
+            },
+            {
+              "order": 2,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "처리 상태",
+        "type": "select",
+        "required": false,
+        "options": [
+          "확인 중",
+          "구입함",
+          "정산 마침"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "영수증",
+        "type": "file",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 10
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

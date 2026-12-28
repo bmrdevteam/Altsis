@@ -23,7 +23,6 @@ import { resolveAltBoardRole } from "./boards.js";
 import { boardViewer } from "./boardViewer.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sentence } from "../messages/sentences.js";
-import { DEFAULT_TIME_ZONE, dayKey, zonedParts } from "../utils/schoolTime.js";
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import { quizReveal } from "./quizReveal.js";
 
@@ -72,14 +71,15 @@ export const resolveUnreadResponseCount = (
 };
 
 /**
- * Form 관리 권한 확인 (admin 또는 writer) — 양식 생성 등에 사용
+ * Form 관리 권한 확인 (admin, writer, 그 학교 관리자) — 양식 생성 등에 사용.
+ * 화면(utils/boardAccess.ts canManageActivities)과 같은 규칙이다.
  * @param {Object} board - Board 문서
  * @param {Object} user - 사용자 객체
  * @returns {boolean}
  */
 export const canManageForm = (board, user) => {
   const role = getAltBoardRole(board, user);
-  return role === "admin" || role === "writer";
+  return role === "admin" || role === "writer" || isSchoolManager(user, board?.school || board?.schoolId);
 };
 
 /**
@@ -431,26 +431,6 @@ export const getVisibleFields = (fields, role) => {
   );
 };
 
-/**
- * 자동 값(오늘 날짜·지금 시각·요일). 셋 다 학교 시간대의 같은 순간에서 읽는다 — 화면(AltFormRenderer)과 같은 값이어야 한다.
- * @param {string} varId
- * @param {{ now?: Date, timeZone?: string }} [clock] 조건을 보는 순간과 학원의 시간대(conditionClock)
- */
-const getSystemVariableValue = (varId, { now = new Date(), timeZone = DEFAULT_TIME_ZONE } = {}) => {
-  switch (varId) {
-    case "_system_date":
-      return dayKey(now, timeZone);
-    case "_system_time": {
-      const { hour, minute } = zonedParts(now, timeZone);
-      return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-    }
-    case "_system_day":
-      return ["일", "월", "화", "수", "목", "금", "토"][zonedParts(now, timeZone).weekday];
-    default:
-      return "";
-  }
-};
-
 const usesSystemVariable = (form) =>
   (form?.fields || []).some((field) =>
     (field.displayCondition?.conditions || []).some((c) => c.fieldId?.toString().startsWith("_system_"))
@@ -466,83 +446,8 @@ const usesSystemVariable = (form) =>
 export const conditionClock = async (academyId, form, now = new Date()) =>
   usesSystemVariable(form) ? { now, timeZone: await loadSchoolTimeZone(academyId) } : { now };
 
-/**
- * 조건부 필드 표시 - 조건 평가
- * @param {Object} condition - { fieldId, operator, value }
- * @param {Object} data - 현재 응답 데이터 (fieldId → value)
- * @param {{ now?: Date, timeZone?: string }} [clock] - 자동 값의 기준(conditionClock)
- * @returns {boolean}
- */
-export const evaluateCondition = (condition, data, clock) => {
-  const fieldId = condition.fieldId?.toString();
-  const fieldValue = fieldId?.startsWith("_system_")
-    ? getSystemVariableValue(fieldId, clock)
-    : data[fieldId];
-
-  switch (condition.operator) {
-    case "equals":
-      if (Array.isArray(fieldValue)) {
-        return fieldValue.includes(condition.value);
-      }
-      return String(fieldValue ?? "") === String(condition.value ?? "");
-    case "notEquals":
-      if (Array.isArray(fieldValue)) {
-        return !fieldValue.includes(condition.value);
-      }
-      return String(fieldValue ?? "") !== String(condition.value ?? "");
-    case "contains":
-      if (Array.isArray(fieldValue)) {
-        return fieldValue.includes(condition.value);
-      }
-      return String(fieldValue ?? "").includes(String(condition.value ?? ""));
-    // 아직 고르지 않은 날짜는 앞뒤가 없다(#2586: 빈 값이 「이전」으로 읽혀 질문이 보였다). 화면·서버가 같은 규칙.
-    case "before":
-      return String(fieldValue ?? "") !== "" && String(fieldValue) < String(condition.value ?? "");
-    case "after":
-      return String(fieldValue ?? "") !== "" && String(fieldValue) > String(condition.value ?? "");
-    case "isEmpty":
-      return (
-        fieldValue === undefined ||
-        fieldValue === null ||
-        fieldValue === "" ||
-        (Array.isArray(fieldValue) && fieldValue.length === 0)
-      );
-    case "isNotEmpty":
-      return !(
-        fieldValue === undefined ||
-        fieldValue === null ||
-        fieldValue === "" ||
-        (Array.isArray(fieldValue) && fieldValue.length === 0)
-      );
-    default:
-      return true;
-  }
-};
-
-/**
- * 필드의 표시 조건을 평가하여 필드가 보이는지 판단
- * @param {Object} field - AltForm field (displayCondition 포함)
- * @param {Object} data - 현재 응답 데이터
- * @param {{ now?: Date, timeZone?: string }} [clock] - 자동 값의 기준(conditionClock)
- * @returns {boolean} true면 필드 표시
- */
-export const isFieldVisible = (field, data, clock) => {
-  if (!field.displayCondition?.enabled) return true;
-  if (
-    !field.displayCondition.conditions ||
-    field.displayCondition.conditions.length === 0
-  )
-    return true;
-
-  const results = field.displayCondition.conditions.map((c) =>
-    evaluateCondition(c, data, clock)
-  );
-
-  if (field.displayCondition.logic === "or") {
-    return results.some((r) => r);
-  }
-  return results.every((r) => r); // "and" (default)
-};
+// 조건부 표시 판정은 services/fieldCondition.js 한 곳(응답 검사와 퀴즈 채점이 함께 쓴다).
+export { evaluateCondition, isFieldVisible } from "./fieldCondition.js";
 
 // 퀴즈 자동 채점은 services/quizGrade.js 한 곳(#2621).
 export { gradeQuizRow } from "./quizGrade.js";
@@ -847,17 +752,17 @@ export const filterSheetRowDataForViewer = (
     getVisibleRowFields(form, role, false).map((field) => String(field._id))
   );
   const isAssessment = form?.settings?.assessmentMode;
-  const { score: scoreVisible, answer: answerVisible } = quizReveal(form, { submitted, now });
+  const { score: scoreVisible, answer: answerVisible } = quizReveal(form, { submitted, graded: !source._quiz_pending, now });
 
   const filtered = {};
   for (const [key, value] of Object.entries(source)) {
     if (key.startsWith("_quiz_")) {
       if (
-        (key === "_quiz_score" || key === "_quiz_total") &&
+        (key === "_quiz_score" || key === "_quiz_total" || key === "_quiz_pending") &&
         scoreVisible
       ) {
         filtered[key] = value;
-      } else if (key === "_quiz_fieldResults" && answerVisible) {
+      } else if ((key === "_quiz_fieldResults" || key === "_quiz_fieldScores") && answerVisible) {
         filtered[key] = value;
       }
       continue;
@@ -1176,95 +1081,6 @@ export const planDupCounterMove = (oldKeys, newKeys) => {
     }
   }
   return { claim, release };
-};
-
-/**
- * 자유 모드 중복 검사 선택 필드의 아직 비어 있는 옵션.
- * 다른 중복 검사 값이 비어 있으면 목록을 비운다.
- * 시간표처럼 배열인 값은 고른 요소가 모두 비어 있을 때만 남긴다.
- *
- * @param {Object} params
- * @param {Array} params.dupFields
- * @param {Object} params.targetField
- * @param {Object} [params.values] 다른 필드의 현재 값. 대상 필드 값은 무시한다.
- * @param {Array} [params.rows] 제출본 `{ _id, data }`
- * @param {number} params.allowedCount
- * @param {string} [params.excludeRowId] 수정 중인 자신의 응답
- * @returns {{ ready: boolean, options: string[] }}
- */
-export const listFreeDupOptions = ({
-  dupFields,
-  targetField,
-  values,
-  rows,
-  allowedCount,
-  excludeRowId,
-}) => {
-  const fields = dupFields || [];
-  const targetId = targetField?._id != null ? String(targetField._id) : "";
-  if (
-    !targetId ||
-    !fields.some((field) => String(field._id) === targetId)
-  ) {
-    return { ready: false, options: [] };
-  }
-
-  const siblings = fields.filter((field) => String(field._id) !== targetId);
-  const currentValues = values && typeof values === "object" ? values : {};
-  for (const sibling of siblings) {
-    const siblingId = String(sibling._id);
-    if (isEmptyDupValue(currentValues[siblingId])) {
-      return { ready: false, options: [] };
-    }
-  }
-
-  const limit = Number(allowedCount);
-  const cap = Number.isFinite(limit) && limit > 0 ? limit : 1;
-  const dateField = multiDateDupField(fields);
-  const counts = new Map();
-  const excluded =
-    excludeRowId != null && excludeRowId !== ""
-      ? String(excludeRowId)
-      : "";
-
-  for (const row of rows || []) {
-    if (excluded && String(row?._id) === excluded) continue;
-    const data =
-      row?.data instanceof Map
-        ? Object.fromEntries(row.data)
-        : row?.data || {};
-    const keys = buildDupCounterKeys(
-      fields,
-      (fieldId) => data[fieldId],
-      dateField
-    );
-    for (const key of keys) {
-      counts.set(key, (counts.get(key) || 0) + 1);
-    }
-  }
-
-  const source = Array.isArray(targetField.options)
-    ? targetField.options
-    : [];
-  const options = [];
-  const seen = new Set();
-  for (const option of source) {
-    if (typeof option !== "string" || option === "" || seen.has(option)) {
-      continue;
-    }
-    seen.add(option);
-    const keys = buildDupCounterKeys(
-      fields,
-      (fieldId) =>
-        String(fieldId) === targetId ? option : currentValues[String(fieldId)],
-      dateField
-    );
-    if (keys.length === 0) continue;
-    const free = keys.every((key) => (counts.get(key) || 0) < cap);
-    if (free) options.push(option);
-  }
-
-  return { ready: true, options };
 };
 
 /** 요일마다 필수 회차 수는 서버에서 기간·요일로 산출 (클라이언트 값 신뢰 금지) */

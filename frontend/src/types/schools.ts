@@ -76,11 +76,20 @@ export type TSchoolNotificationPatch = {
   [Group in keyof TSchoolNotificationGroups]?: Partial<TSchoolNotificationGroups[Group]>;
 };
 
+/** 학교마다 켜고 끄는 기능(저장 응답). 저장할 때는 바꿀 칸만 보낸다 */
+export type TSchoolFeatureFlags = {
+  chatEnabled: boolean;
+  boardEnabled: boolean;
+  aiEnabled: boolean;
+  goalsEnabled: boolean;
+  shareEnabled?: boolean;
+  parentCoursesEnabled?: boolean;
+};
+
 export type TAcademyFeatures = {
   chatEnabled: boolean;
   boardEnabled: boolean;
   aiEnabled: boolean;
-  sitePublishEnabled?: boolean;
   emailNotifyEnabled?: boolean;
   alterSchedulesEnabled?: boolean;
   alterEventTriggersEnabled?: boolean;
@@ -181,6 +190,8 @@ export type TSchool = {
   /** 이 학교에 등록된 학기가 없는 내가 Alter를 열 수 있으면 그 역할, 아니면 빈 글(서버 services/schoolRole.js) */
   aiRoleWithoutSeason?: "teacher" | "member" | "";
   goalsEnabled?: boolean;
+  /** 보드 문서와 드라이브 파일의 외부 공유 링크. 처음에는 꺼져 있다 */
+  shareEnabled?: boolean;
   /** 학부모에게 여는 화면. 값이 없으면 열림 */
   parentAccess?: { courses?: boolean };
   boardCreationPermission?: {

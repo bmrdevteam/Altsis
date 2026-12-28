@@ -21,16 +21,73 @@
   gap: 8px;
 }
 
-.link {
-  width: 100%;
-  min-height: 40px;
-  padding: 0 12px;
+/* 바뀌지 않는 앞부분, 적는 이름, 고쳤을 때만 보이는 저장 */
+.address {
+  display: flex;
+  align-items: stretch;
+  min-height: 42px;
+  overflow: hidden;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   background: var(--background-color);
   color: var(--text-color-1);
-  font: inherit;
-  box-sizing: border-box;
+  font-size: 15px;
+
+  &:focus-within {
+    border-color: var(--primary-color);
+  }
+
+  span {
+    display: flex;
+    align-items: center;
+    max-width: 55%;
+    padding: 0 6px 0 12px;
+    overflow: hidden;
+    background: var(--background-color-2);
+    color: var(--text-color-2);
+    white-space: nowrap;
+  }
+
+  span:only-child {
+    flex: 1;
+    max-width: none;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 8px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+  }
+
+  button {
+    padding: 0 14px;
+    border: none;
+    background: var(--btn-color-1);
+    color: var(--btn-text-color-1);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.linkRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--text-color-1);
+  font-size: 15px;
+}
+
+.linkRow + .linkRow {
+  border-top: 1px solid var(--border-color);
 }
 
 .linkTools {

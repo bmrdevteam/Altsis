@@ -56,7 +56,7 @@ import {
 } from "../utils/evaluationCsv.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
-  isTeacherEditableField,
+  isTeacherTextField,
   resolveFormEvaluation,
 } from "../utils/evaluationForm.js";
 import {
@@ -82,6 +82,7 @@ import {
   parseFormResponseDraftResponse,
 } from "./formResponseDraft.js";
 import { buildFormDraftDataCatalog } from "./formDraftCatalog.js";
+import { loadSetting } from "./docSigns.js";
 import {
   compactFormSnapshot,
   refineFormSnapshot,
@@ -177,6 +178,7 @@ import { getDraftSkill, registerDraftSkill, runDraftSkill, toSkillTurnResult } f
 import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
+import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
 import { say } from "./aiAlterPublic.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
@@ -1282,7 +1284,7 @@ export const executeEvaluationDraftSkill = async ({
     resolveFormEvaluation(registration.formEvaluation, season.formEvaluation);
 
   const teacherEditable = formEvaluation.filter((f) =>
-    isTeacherEditableField(f)
+    isTeacherTextField(f)
   );
   const teacherEditableByLabel = new Map(
     teacherEditable.map((f) => [f.label, f])
@@ -2620,7 +2622,7 @@ export const executeDocumentDraftSkill = async ({
     writeMode === "refine"
       ? `역할: 기존 문서를 요청대로 고친 완성본 마크다운을 만듭니다.
 - 요청이 가리키는 부분만 고치고 나머지 문장은 글자 그대로 두세요(예: 「둘째 문단만」이면 그 문단만). 요청이 전체 다듬기이거나 문서를 다른 주제로 바꾸는 것이면 문장·구성을 모두 고치세요.
-- 제목·소제목·목록·표·체크리스트로 구조를 바꾸는 것은 요청이 있을 때만 하세요(#2595). 문서 형태는 ${docTypeLabel}입니다.
+- 제목·소제목·목록·표·체크리스트로 구조를 바꾸는 것은 요청이 있을 때만 하세요(#2595). 꾸밈을 바꾸라는 요청에 문서를 HTML이나 html-app으로 바꾸지 마세요. 문서 형태는 ${docTypeLabel}입니다.
 ${sharedRules}`
       : `역할: 요청·자료를 바탕으로 새 문서 마크다운 초안을 만듭니다.
 - 문서 형태(${docTypeLabel})에 맞는 구조로 작성하세요. 표는 견줄 값이 있을 때, 체크리스트는 읽는 사람이 실제로 할 일이 있을 때만 쓰고, 이미 적은 내용을 되묻는 확인란은 만들지 마세요.
@@ -2688,7 +2690,8 @@ ${currentContent || "(없음)"}
 
     const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.DOCUMENT_DRAFT, provider, modelName, tokenUsage });
     if (asked) return asked;
-    const styled = readStyled(generated.text || "", kept.styling, writeMode, `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}`);
+    const styled = readStyled(generated.text || "", ...(generated.restyled ? [RESTYLING, "create"] : [kept.styling, writeMode]), `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}${generated.restyled ? `\n${currentContent}` : ""}`);
+    if (generated.restyled && styled) styled.skipped = [...styled.skipped, ...lostLines(currentContent, `${styled.title}\n${styled.doc.kicker}\n${styled.content}`)];
     const parsed = styled || parseDocumentDraftResponse(generated.text || "");
     let title = truncateText(
       maskSensitiveText(parsed.title || "").text,
@@ -2699,7 +2702,8 @@ ${currentContent || "(없음)"}
       PROMPT_LIMITS.DOCUMENT_DRAFT_CONTENT_CHARS || 14000
     ).trim();
     // 파서·마스킹 후에도 생 HTML이면 html-app으로 재정규화
-    const worn = kept.wear(normalizeDocumentDraftContent(content));
+    const clean = normalizeDocumentDraftContent(content);
+    const worn = styled ? { content: clean } : kept.wear(clean); // 새 스타일을 입힌 답에 열린 문서의 옛 디자인을 다시 입히지 않는다
     content = worn.content;
     if (!content) {
       const err = new Error("생성 가능한 문서 초안이 없습니다. 다시 시도해 주세요.");
@@ -4051,7 +4055,7 @@ export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
     weekdaySchedule,
     quizMode,
     quizSettings: {
-      scoreReveal: ["immediately", "afterDeadline", "never"].includes(
+      scoreReveal: ["immediately", "afterGrading", "afterDeadline", "never"].includes(
         s.quizSettings?.scoreReveal
       )
         ? s.quizSettings.scoreReveal
@@ -4558,18 +4562,20 @@ export const executeFormDraftSkill = async ({
   );
 
   let seasonsForCatalog = [];
+  let signLabels = [];
   try {
     if (school?._id) {
       seasonsForCatalog = await Season(academyId)
         .find({ school: school._id })
         .select("term subjects formEvaluation")
         .lean();
+      signLabels = ((await loadSetting(academyId, school._id))?.signs || []).map((sign) => sign.label);
     }
   } catch (err) {
     logger.warn(`form-draft: season catalog lookup failed: ${err.message}`);
     seasonsForCatalog = [];
   }
-  const catalog = buildFormDraftDataCatalog(school, seasonsForCatalog);
+  const catalog = buildFormDraftDataCatalog(school, seasonsForCatalog, signLabels);
 
   const provider = resolveProvider(academy.aiProvider);
   const modelName = resolveModel(provider, academy.aiModel);

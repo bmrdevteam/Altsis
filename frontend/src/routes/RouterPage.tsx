@@ -20,7 +20,6 @@ import Users from "../pages/admin/users/Index";
 import Schools from "../pages/admin/schools/Index";
 import School from "../pages/admin/schools/Pid";
 import Backup from "../pages/admin/Backup";
-import SiteAdmin from "../pages/admin/site/Index";
 import AdminEmail from "../pages/admin/email/Index";
 import AdminPlans from "../pages/admin/plans/Index";
 
@@ -86,6 +85,8 @@ import Docs from "pages/docs/Index";
 import AlterLibrary from "pages/alterLibrary/Index";
 import Guide from "pages/guide/Index";
 import StylePreview from "pages/stylePreview/StylePreview";
+import AcademySite from "pages/share/AcademySite";
+import SharedDocument from "pages/share/SharedDocument";
 import SharedSite from "pages/share/SharedSite";
 import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
 import SharedAlterApp from "pages/alterApps/SharedAlterApp";
@@ -99,7 +100,6 @@ import {
   AdminFallback,
   HideOnPublicApp,
   LegacyRedirect,
-  SitesPublicRedirect,
 } from "./redirects";
 import { OAuthConsent, OpenAlterDraft } from "pages/oauth/aiAppPages";
 
@@ -166,6 +166,7 @@ function RouterPage() {
             <Route path="register" element={<Register />}></Route>
             <Route path="apps/p/:token" element={<PublicAltApp />} />
             <Route path="share/:token" element={<SharedSite />} />
+            <Route path="share/:academyId/:secret" element={<SharedDocument />} />
             <Route path="guide" element={<Guide />} />
             <Route path="guide/*" element={<Guide />} />
             <Route path="style" element={<StylePreview />} />
@@ -236,7 +237,6 @@ function RouterPage() {
             <Route path="admin" element={<AdminFallback />}>
               <Route path="" element={<Navigate to="schools/list" replace />} />
               <Route path="backup" element={<Backup />} />
-              <Route path="site" element={<SiteAdmin />} />
               <Route path="email" element={<AdminEmail />} />
               <Route path="users" element={<Users />} />
               <Route path="plans" element={<AdminPlans />} />
@@ -264,8 +264,7 @@ function RouterPage() {
             <Route path="dev/*" element={<LegacyRedirect />} />
 
             {/* Public academy sites — never treat "sites" as academyId */}
-            <Route path="sites/:academyId/*" element={<SitesPublicRedirect />} />
-            <Route path="sites/:academyId" element={<SitesPublicRedirect />} />
+            <Route path="sites/:academyId/*" element={<AcademySite />} />
 
             {/* ----------------------------------------------------- */}
 
@@ -298,14 +297,6 @@ function RouterPage() {
                   element={
                     <RequireAuth auth={["admin"]}>
                       <Backup />
-                    </RequireAuth>
-                  }
-                ></Route>
-                <Route
-                  path="site"
-                  element={
-                    <RequireAuth auth={["admin"]}>
-                      <SiteAdmin />
                     </RequireAuth>
                   }
                 ></Route>

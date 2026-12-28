@@ -98,7 +98,7 @@ const FormIssuePopup = ({ form, setState, onUpdate }: Props) => {
       footer={
         <div className={style.tools} style={{ margin: 0, justifyContent: "flex-end", width: "100%" }}>
           <button className={`${style.btn} ${style.primary}`} disabled={busy} onClick={save}>
-            {i18n.t("admin:site.save")}
+            {i18n.t("common:action.save")}
           </button>
         </div>
       }

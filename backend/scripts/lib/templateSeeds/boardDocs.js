@@ -1,5 +1,5 @@
 /**
- * 기본 보드 문서 틀(#2825). 문서 템플릿 8종과, 보드 템플릿이 담는 문서가 같은 틀을 쓴다(두 벌로 두지 않는다).
+ * 기본 보드 문서 틀(#2825). 문서 템플릿과, 보드 템플릿이 담는 문서가 같은 틀을 쓴다(두 벌로 두지 않는다).
  *
  * 본문은 보드 문서가 저장하는 마크다운 그대로다(글 에디터의 `serializeEditorMarkdown`이 내는 모양):
  * 블록 사이는 빈 줄 하나, 목록은 `- `, 꾸밈 없는 표는 파이프 표(빈 칸은 공백 둘), 끝에 줄 바꿈이 없다.
@@ -32,10 +32,24 @@ const todoTable = () => table(["할 일", "맡은 사람", "기한"], 3);
  * @type {Readonly<Record<string, { title: string, category: string, description: string, content: string }>>}
  */
 export const BOARD_DOCS = Object.freeze({
+  parentLetter: {
+    title: "가정통신문",
+    category: "안내",
+    description: "일정, 준비물, 회신할 것을 한 장으로 알리는 가정통신문",
+    content: body(
+      section("안녕하십니까"),
+      section("알려 드립니다"),
+      labels("일시", "장소", "대상", "비용", "준비물"),
+      section("일정"),
+      table(["날짜", "내용", "비고"], 3),
+      section("회신"),
+      labels("내는 것", "기한", "문의")
+    ),
+  },
   meetingNotes: {
-    title: "주간 회의록",
+    title: "회의록",
     category: "회의",
-    description: "안건, 논의와 결정, 다음 할 일을 적는 회의록 틀",
+    description: "안건마다 논의와 결정, 맡은 사람과 기한을 남기는 회의록",
     content: body(
       section("회의 정보"),
       labels("일시", "장소", "참석", "기록"),
@@ -47,21 +61,94 @@ export const BOARD_DOCS = Object.freeze({
       labels("일시", "안건")
     ),
   },
-  weeklyNotice: {
-    title: "주간 안내",
-    category: "안내",
-    description: "한 주의 일정과 준비물, 가정에 알릴 것을 적는 가정통신 틀",
+  eventPlan: {
+    title: "행사·체험학습 운영 계획",
+    category: "계획",
+    description: "일정, 역할, 예산에 안전 계획과 비상 연락까지 담은 운영 계획",
     content: body(
-      section("이번 주 일정"),
-      table(["요일", "일정", "준비물"], [["월"], ["화"], ["수"], ["목"], ["금"]]),
-      section("알립니다"),
-      section("제출할 것"),
-      table(["내용", "기한"], 2),
-      section("가정에 부탁드립니다")
+      section("개요"),
+      labels("행사 이름", "일시", "장소", "대상과 인원", "담당"),
+      section("목적"),
+      section("일정"),
+      table(["시간", "활동", "장소", "담당"], 4),
+      section("역할"),
+      table(["맡은 일", "담당", "기한"], 3),
+      section("예산"),
+      table(["항목", "산출 근거", "금액"], 3),
+      section("안전 계획"),
+      table(["확인할 것", "담당", "확인"], [["장소 미리 살펴보기"], ["이동 차량과 보험"], ["건강 확인과 구급약"], ["모일 곳과 대피 길"], ["비상 연락망"]]),
+      section("비가 오거나 사고가 났을 때"),
+      section("마친 뒤 돌아보기")
+    ),
+  },
+  handover: {
+    title: "업무 인수인계서",
+    category: "기록",
+    description: "맡은 업무, 달마다 할 일, 남은 일, 자료 위치를 넘겨주는 문서",
+    content: body(
+      section("인계 정보"),
+      labels("업무", "넘기는 사람", "받는 사람", "인계한 날"),
+      section("업무 개요"),
+      table(["업무", "하는 일", "함께하는 곳"], 4),
+      section("달마다 할 일"),
+      table(["시기", "할 일", "참고할 문서"], [["학년 초"], ["1학기"], ["여름 방학"], ["2학기"], ["학년 말"]]),
+      section("남은 일"),
+      table(["할 일", "지금 상태", "기한"], 3),
+      section("자료와 계정"),
+      table(["자료", "있는 곳", "관리하는 사람"], 3),
+      section("꼭 알아 둘 것")
+    ),
+  },
+  assessmentPlan: {
+    title: "교과 평가 계획",
+    category: "계획",
+    description: "반영 비율, 수행평가 과제와 채점 기준, 미응시 처리를 정한 학기 평가 계획",
+    content: body(
+      section("과목 정보"),
+      labels("과목", "학년과 학기", "담당 교사"),
+      section("평가 방향"),
+      section("평가 방법과 반영 비율"),
+      table(["구분", "평가 내용", "반영 비율", "시기"], [["지필평가"], ["수행평가"], ["수행평가"]]),
+      section("수행평가 채점 기준"),
+      table(["과제", "평가 요소", "상", "중", "하"], 3),
+      section("성취 수준"),
+      table(["수준", "할 수 있는 것"], [["A"], ["B"], ["C"], ["D"], ["E"]]),
+      section("시험을 보지 못했을 때"),
+      section("결과 확인과 이의 신청"),
+      labels("확인하는 때", "신청 방법", "기한")
+    ),
+  },
+  lessonPlan: {
+    title: "수업 지도안",
+    category: "계획",
+    description: "학습 목표, 흐름, 평가를 한눈에 보는 수업안",
+    content: body(
+      section("수업 정보"),
+      labels("과목과 단원", "일시와 교시", "대상", "수업자"),
+      section("학습 목표"),
+      section("수업 흐름"),
+      table(["단계", "학생이 하는 일", "교사가 하는 일", "자료"], [["여는 활동"], ["펼치는 활동"], ["정리"]]),
+      section("평가"),
+      table(["평가 요소", "방법", "도움이 필요한 학생에게"], 2),
+      section("준비물과 참고 자료"),
+      section("수업을 마치고")
+    ),
+  },
+  classRules: {
+    title: "학급 규칙",
+    category: "규칙",
+    description: "학급이 함께 정한 약속과 지키는 방법을 적는 틀",
+    content: body(
+      section("우리가 바라는 학급"),
+      section("약속"),
+      table(["약속", "지키는 방법"], 5),
+      section("지키지 못했을 때"),
+      section("규칙을 고칠 때"),
+      labels("제안하는 방법", "정하는 때")
     ),
   },
   lessonGuide: {
-    title: "수업 안내문",
+    title: "수업 안내",
     category: "안내",
     description: "수업 목표, 주차별 계획, 평가 방법을 알리는 안내문 틀",
     content: body(
@@ -92,70 +179,6 @@ export const BOARD_DOCS = Object.freeze({
       section("발표와 공유")
     ),
   },
-  fieldTripNotice: {
-    title: "현장체험학습 안내",
-    category: "안내",
-    description: "일정, 준비물, 안전 수칙, 비용을 알리는 안내문 틀",
-    content: body(
-      section("개요"),
-      labels("일시", "장소", "대상", "인솔"),
-      section("일정"),
-      table(["시간", "활동", "장소"], 4),
-      section("준비물"),
-      section("안전 수칙"),
-      section("비용"),
-      labels("금액", "내는 방법", "기한"),
-      section("참가 신청"),
-      labels("신청 방법", "기한")
-    ),
-  },
-  parentMeetingRecord: {
-    title: "학부모 상담 기록",
-    category: "기록",
-    description: "상담 주제, 나눈 이야기, 후속 조치를 적는 기록 틀",
-    content: body(
-      section("상담 정보"),
-      labels("일시", "방법", "학생", "보호자", "상담자"),
-      section("상담 주제"),
-      section("나눈 이야기"),
-      section("함께 정한 것"),
-      section("후속 조치"),
-      todoTable(),
-      section("다음 상담"),
-      labels("일시", "방법")
-    ),
-  },
-  classRules: {
-    title: "학급 규칙",
-    category: "규칙",
-    description: "학급이 함께 정한 약속과 지키는 방법을 적는 틀",
-    content: body(
-      section("우리가 바라는 학급"),
-      section("약속"),
-      table(["약속", "지키는 방법"], 5),
-      section("지키지 못했을 때"),
-      section("규칙을 고칠 때"),
-      labels("제안하는 방법", "정하는 때")
-    ),
-  },
-  eventPlan: {
-    title: "행사 계획서",
-    category: "계획",
-    description: "목적, 프로그램, 준비, 예산을 정하는 행사 계획서 틀",
-    content: body(
-      section("개요"),
-      labels("행사 이름", "일시", "장소", "대상", "담당"),
-      section("목적"),
-      section("프로그램"),
-      table(["시간", "내용", "담당"], 4),
-      section("준비"),
-      todoTable(),
-      section("예산"),
-      table(["항목", "금액", "비고"], 3),
-      section("안전 계획"),
-      section("마친 뒤 돌아보기")
-    ),
-  },
   projectGuide: {
     title: "프로젝트 안내",
     category: "안내",
@@ -166,22 +189,8 @@ export const BOARD_DOCS = Object.freeze({
       section("일정"),
       table(["주차", "활동", "제출할 것"], 4),
       section("제출하는 곳"),
-      table(["활동", "언제"], [["프로젝트 활동 일지"], ["주차별 활동 보고"], ["주차별 자기평가"], ["토론 활동지"]]),
-      section("모둠"),
-      table(["모둠", "구성원"], 3),
+      table(["활동", "언제"], [["프로젝트 활동 일지"], ["수행평가 제출"], ["교과 활동 자기평가서"]]),
       section("알아 둘 것")
-    ),
-  },
-  assessmentCriteria: {
-    title: "평가 기준",
-    category: "안내",
-    description: "평가 항목과 수준별 기준을 알리는 틀",
-    content: body(
-      section("평가 항목"),
-      table(["항목", "비율", "보는 것"], 4),
-      section("수준별 기준"),
-      table(["수준", "기준"], [["잘함"], ["보통"], ["노력 필요"]]),
-      section("제출과 기한")
     ),
   },
   staffGuide: {
@@ -191,51 +200,15 @@ export const BOARD_DOCS = Object.freeze({
     content: body(
       section("이 보드에서 하는 일"),
       table(["업무", "올리는 곳", "결재선", "담당"], [
-        ["기안", "기안"],
-        ["휴가", "휴가 신청"],
-        ["출장", "출장 신청"],
-        ["강의실", "강의실 신청"],
-        ["기자재", "기자재 신청"],
+        ["문서 결재", "기안"],
+        ["물품 구입", "지출 품의"],
+        ["휴가·출장", "근무 신청"],
+        ["장소·기자재", "시설·기자재 예약"],
+        ["고장", "고장 수리 요청"],
+        ["사고", "안전사고 보고"],
       ]),
       section("처리 기한"),
       section("알아 둘 것")
-    ),
-  },
-  clubIntro: {
-    title: "동아리 소개",
-    category: "안내",
-    description: "동아리가 하는 일과 모이는 때, 학기 계획을 알리는 틀",
-    content: body(
-      section("소개"),
-      section("모임"),
-      labels("모이는 때", "모이는 곳", "지도교사"),
-      section("이번 학기 계획"),
-      table(["주차", "활동"], 4),
-      section("가입 방법")
-    ),
-  },
-  clubRules: {
-    title: "활동 규칙",
-    category: "규칙",
-    description: "동아리 모임의 약속과 출석, 물품 사용을 정하는 틀",
-    content: body(
-      section("모임 약속"),
-      table(["약속", "지키는 방법"], 4),
-      section("출석"),
-      section("물품과 공간"),
-      section("규칙을 고칠 때")
-    ),
-  },
-  readingList: {
-    title: "읽을거리 목록",
-    category: "안내",
-    description: "함께 읽을 책과 읽는 기간, 나눌 질문을 적는 틀",
-    content: body(
-      section("읽을거리"),
-      table(["책", "지은이", "읽는 기간", "비고"], 5),
-      section("읽는 방법"),
-      labels("읽기 점검표", "필기·정리 노트"),
-      section("함께 나눌 질문")
     ),
   },
 });
@@ -252,14 +225,12 @@ export const boardDocPayload = (key, { pinned = false } = {}) => {
   return { title: doc.title, content: doc.content, isPinned: pinned, category: doc.category };
 };
 
-/** 문서 템플릿 8종. 파일 이름 → 문서 틀과 템플릿 이름(문서 제목과 다를 때만 적는다). */
+/** 문서 템플릿. 파일 이름 → 문서 틀. 나머지 틀은 보드 템플릿에만 담긴다. */
 export const DOC_TEMPLATES = Object.freeze({
+  "doc-parent-letter.json": { doc: "parentLetter" },
   "doc-meeting-notes.json": { doc: "meetingNotes" },
-  "doc-weekly-notice.json": { doc: "weeklyNotice", title: "주간 안내 (가정통신)" },
-  "doc-lesson-guide.json": { doc: "lessonGuide" },
-  "doc-project-plan.json": { doc: "projectPlan" },
-  "doc-field-trip-notice.json": { doc: "fieldTripNotice" },
-  "doc-parent-meeting-record.json": { doc: "parentMeetingRecord" },
-  "doc-class-rules.json": { doc: "classRules" },
   "doc-event-plan.json": { doc: "eventPlan" },
+  "doc-handover.json": { doc: "handover" },
+  "doc-assessment-plan.json": { doc: "assessmentPlan" },
+  "doc-lesson-plan.json": { doc: "lessonPlan" },
 });

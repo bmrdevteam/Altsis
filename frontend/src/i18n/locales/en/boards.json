@@ -114,8 +114,9 @@
     "duplicate": "Duplicate",
     "saveAsTemplate": "Save as template",
     "templateSaved": "Saved as a template.",
+    "templateSavedLeft": "Saved as a template. Photos and attachments left out: {{count}}.",
     "templatePeopleMissing": "Approvers and readers to reassign: {{count}}",
-    "combos": "Generate combinations",
+    "combos": "Create slots",
     "publish": "Publish",
     "delete": "Delete",
     "unpublish": "Unpublish",
@@ -977,6 +978,7 @@
       "download": "Download",
       "save": "Save to My drive",
       "link": "Copy link",
+      "share": "Share outside",
       "info": "Info",
       "trash": "Move to trash",
       "goTo": "Open its folder",
@@ -1209,11 +1211,11 @@
       "title": "Version history",
       "close": "Close version history",
       "current": "Current version",
-      "original": "Original upload",
+      "original": "First version",
       "upload": "New file uploaded",
       "restore": "Restored the version from {{when}}",
       "lost": "Removed: {{what}}",
-      "kept": "Keeps the latest 30 versions and the original upload.",
+      "kept": "Keeps the latest 30 versions and the first one.",
       "viewing": "Viewing the version from {{when}}",
       "download": "Download this version",
       "restoreThis": "Restore this version"
@@ -1241,5 +1243,15 @@
       "saving": "Saving...",
       "open": "Saved · Open"
     }
+  },
+  "shareOut": {
+    "address": "Address",
+    "limit": "Until",
+    "until": "Until {{day}}",
+    "pickDay": "Pick a date",
+    "noLimit": "No end date",
+    "download": "Download",
+    "print": "Print",
+    "openPdf": "Open PDF"
   }
 }

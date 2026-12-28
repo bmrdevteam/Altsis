@@ -41,10 +41,10 @@ export function useDataSourceCatalog(): DataSourceCatalog {
               [school._id]: zipSeasonsFormEvaluation(seasons),
             }));
           }
-        );
+        ).catch(() => {});
       }
       setSchools(schools);
-    });
+    }).catch(() => {}); // 학교가 없는 사람(소유자)이 템플릿의 사본을 고칠 때는 고를 자료가 없다
     return () => {
       alive.current = false;
     };

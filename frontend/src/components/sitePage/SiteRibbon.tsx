@@ -6,6 +6,7 @@ import { useRibbonHost } from "components/editorRibbon/ribbonHost";
 import useRibbonTab from "components/editorRibbon/useRibbonTab";
 import ribbon from "components/editorRibbon/ribbon.module.scss";
 import { SITE_BLOCKS, SITE_ELEMENTS, siteBlock, siteElement, siteWords, TSiteBlock, TSiteElement } from "./sitePage";
+import { EMBED_KINDS, TEmbedKind } from "./siteEmbed";
 import type { TSiteEngine } from "./siteEngine";
 import SitePickTools from "./SitePickTools";
 import type { TSiteState } from "./siteState";
@@ -25,6 +26,8 @@ const ICONS: Record<TSiteBlock | TSiteElement, string> = {
   line: "horizontalRule",
 };
 
+const EMBED_ICONS: Record<TEmbedKind, string> = { video: "youtube", map: "place" };
+
 type TToggle = { on: boolean; run: () => void };
 
 type Props = {
@@ -32,6 +35,7 @@ type Props = {
   state: TSiteState | null;
   engine: () => TSiteEngine | null;
   onImage: () => void;
+  onEmbed: (kind: TEmbedKind) => void;
   onLink: () => void;
   onCrop: () => void;
   onFind: () => void;
@@ -48,7 +52,7 @@ type Props = {
 };
 
 /** 홈페이지를 고치는 도구 줄 */
-const SiteRibbon = ({ state, engine, onImage, onLink, onCrop, onFind, onPage, canPage, panel, looks, running, phone, code }: Props) => {
+const SiteRibbon = ({ state, engine, onImage, onEmbed, onLink, onCrop, onFind, onPage, canPage, panel, looks, running, phone, code }: Props) => {
   const { t } = useTranslation("editor");
   const host = useRibbonHost();
   const [tab, setTab] = useRibbonTab();
@@ -112,6 +116,9 @@ const SiteRibbon = ({ state, engine, onImage, onLink, onCrop, onFind, onPage, ca
             />
           ))}
           <RibbonButton icon="image" label={t("site.image")} onClick={onImage} />
+          {EMBED_KINDS.map((kind) => (
+            <RibbonButton key={kind} icon={EMBED_ICONS[kind]} label={t(`site.embed.${kind}`)} onClick={() => onEmbed(kind)} />
+          ))}
         </>
       ),
     },

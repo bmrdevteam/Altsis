@@ -1,0 +1,316 @@
+[
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "AI와 배우기",
+    "prints": [
+      "f4f2c20369f7a4ef"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "강의실 신청",
+    "prints": [
+      "5b9ba06b1db2c224"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "기안",
+    "prints": [
+      "ac1a2683fb510720"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "기자재 신청",
+    "prints": [
+      "90ee0bff9f89a389"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "방과후 활동 신청",
+    "prints": [
+      "71d8a3f51926743b"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "상담 예약",
+    "prints": [
+      "56b31df298b76c1f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "외출 신청",
+    "prints": [
+      "0e2ded284f02a959"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "운동 일지",
+    "prints": [
+      "0374c04eee8da2a4"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "읽기 점검표",
+    "prints": [
+      "6b4bf43a888c2c9c"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "자기 이해 보고서",
+    "prints": [
+      "2fc24d95e85b047c"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "조퇴 신청",
+    "prints": [
+      "498ecbd1fcfad6a0"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "주간 성찰 일지",
+    "prints": [
+      "2a4c412702dc6a24"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "주차별 자기평가",
+    "prints": [
+      "b0ad52c5abf9179b"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "주차별 활동 보고",
+    "prints": [
+      "b699b80742a14040"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "출장 신청",
+    "prints": [
+      "4d1ffeb815257e40"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "토론 활동지",
+    "prints": [
+      "21bb6a8f9d69bb7f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "프로젝트 활동 일지",
+    "prints": [
+      "f0cd0f2b3c0b38a9"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "필기·정리 노트",
+    "prints": [
+      "c8332104c4df0299"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "현장체험학습 신청",
+    "prints": [
+      "2c3b19fc48dfcde4"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "휴가 신청",
+    "prints": [
+      "7a729e0a3907d85c"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "수업 안내문",
+    "prints": [
+      "f94de5f58c399ff4"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "주간 안내 (가정통신)",
+    "prints": [
+      "b176605390ef905a"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "주간 회의록",
+    "prints": [
+      "35b09d73f54684ce"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "프로젝트 계획서",
+    "prints": [
+      "50746380aad1680a"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "학급 규칙",
+    "prints": [
+      "0e30c0f0bb31eaed"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "학부모 상담 기록",
+    "prints": [
+      "b87367983143856e"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "행사 계획서",
+    "prints": [
+      "258bdbfbaf1537f1"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "현장체험학습 안내",
+    "prints": [
+      "34efac82caa6cf54"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "교무 행정 보드",
+    "prints": [
+      "c9228e5c284e7155"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "독서·글쓰기 보드",
+    "prints": [
+      "ef2cb4733c8cc3fd"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "동아리 보드",
+    "prints": [
+      "d109d713fe5bd134"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "프로젝트 수업 보드",
+    "prints": [
+      "e64b1a00cc79e4fd"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "학급 보드",
+    "prints": [
+      "df4c6f54e65b9634"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "en",
+    "title": "U.S. High School",
+    "prints": [
+      "8edb48fb9083dcb4"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "프로젝트 학교 방식 (고등)",
+    "prints": [
+      "f16c7e0c011d926b",
+      "bb0d25b94f2acf8a"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "학교생활기록부 표준 (고등)",
+    "prints": [
+      "827f3ff3626d1700",
+      "4454bd05bbc19a79"
+    ]
+  },
+  {
+    "kind": "print",
+    "locale": "ko",
+    "title": "생활기록부",
+    "prints": [
+      "49f9e3eaafa43244"
+    ]
+  },
+  {
+    "kind": "syllabus",
+    "locale": "ko",
+    "title": "강의계획서 (9주 과정)",
+    "prints": [
+      "62cb05b2c4755e15"
+    ]
+  },
+  {
+    "kind": "timetable",
+    "locale": "ko",
+    "title": "시간표 (주 5일 8교시)",
+    "prints": [
+      "3a4bb9f728e4b9df"
+    ]
+  }
+]

@@ -10,6 +10,9 @@ export const fieldTypeLabel = (type?: string): string => {
 /** 캔버스 항목(코드 캔버스만 든 안내 문서)의 기본 이름 */
 export const canvasFieldLabel = (): string => i18n.t("forms:builder.canvas");
 
+/** 「입금 계좌」 칸(계좌를 붙인 안내 문서)의 이름 */
+export const depositFieldLabel = (): string => i18n.t("forms:deposit.label");
+
 /** base가 이미 쓰였으면 "base 2", "base 3"…으로 비어 있는 이름 */
 const nextLabelFrom = (base: string, existingLabels: string[]): string => {
   const used = new Set(existingLabels.map((l) => String(l || "").trim()));
@@ -27,3 +30,6 @@ export const nextFieldLabel = (
 
 export const nextCanvasLabel = (existingLabels: string[]): string =>
   nextLabelFrom(canvasFieldLabel(), existingLabels);
+
+export const nextDepositLabel = (existingLabels: string[]): string =>
+  nextLabelFrom(depositFieldLabel(), existingLabels);

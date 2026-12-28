@@ -97,14 +97,16 @@
     "remove": {
       "noAdmin": "Admins cannot be deleted.",
       "title": "Delete users in bulk",
-      "failed": "Some items were not deleted."
+      "failed": "Some items were not deleted.",
+      "ask": "This deletes their accounts and personal data. It cannot be undone.",
+      "run": "Delete {{n}}"
     },
     "schoolBulk": {
       "noneSelected": "No schools selected.",
       "title": "Set schools in bulk",
       "desc": "Register the selected academy users in schools, or remove them.",
-      "add": "+ Register in selected schools",
-      "remove": "+ Remove from selected schools"
+      "add": "Register in selected schools",
+      "remove": "Remove from selected schools"
     },
     "schoolBtn": "Set school"
   },
@@ -193,49 +195,6 @@
     "hintLabel": "About plans",
     "hint": "Manage the academy's ALT / SHIFT / CTRL usage and Alter API keys. The daily Alt limit per person is set in each school's AI tab.\n\nLimits are set by the owner. Manage keys and models further down this page."
   },
-  "site": {
-    "confirmPublish": "Publish the site to the public?",
-    "confirmUnpublish": "Stop publishing the site?",
-    "urlCopied": "Public URL copied.",
-    "copyUrl": "Copy the URL:",
-    "newFolder": "New folder name",
-    "zipConfirm": "Importing a ZIP overwrites existing files at the same paths. Continue?",
-    "imported": "Imported {{n}} files.",
-    "importedOne": "Imported {{n}} file.",
-    "importedMany": "Imported {{n}} files.",
-    "noFolderRename": "Renaming folders is not supported. Rename files instead.",
-    "newFileName": "New file name",
-    "deleteFolder": "Delete folder \"{{name}}\" and the files in it?",
-    "deleteFile": "Delete file \"{{name}}\"?",
-    "noInline": "This file type cannot be edited inline.",
-    "closeDirty": "You have unsaved changes. Close?",
-    "disabled": "The public website feature is not enabled. Ask the owner for access.",
-    "live": "Published",
-    "private": "Private",
-    "unpublish": "Unpublish",
-    "publish": "Publish",
-    "publicPage": "Public page",
-    "preview": "Preview",
-    "publicUrl": "Public URL",
-    "copy": "Copy",
-    "addFolder": "+ Folder",
-    "upload": "Upload",
-    "empty": "No files yet",
-    "emptyText": "Upload files or import a ZIP. The public entry point is <c>index.html</c>.",
-    "uploadFiles": "Upload files",
-    "importZip": "Import ZIP",
-    "pathHint": "Link assets with paths relative to <c>/api/sites/{{academyId}}/public/</c>. e.g. <c>css/style.css</c>",
-    "size": "Size",
-    "rename": "Rename",
-    "relHint": "Link assets by relative path",
-    "dirty": "Edited",
-    "save": "Save",
-    "discard": "Discard unsaved changes?",
-    "close": "Close",
-    "eg": "e.g.",
-    "editTitle": "Edit a file",
-    "editText": "Select a text file such as HTML/CSS/JS to edit it here."
-  },
   "forms": {
     "type": {
       "timetable": "Timetable",
@@ -317,6 +276,7 @@
     "add": "+ Add school",
     "notFound": "School <b>{{schoolId}}</b> was not found ",
     "parentCourses": "Course list for parents",
+    "share": "Share outside",
     "tab": {
       "features": "On and off",
       "seasons": "Seasons",
@@ -507,7 +467,6 @@
     "perForm": "Not submitted, by form",
     "fold": "Collapse",
     "unfold": "Expand",
-    "desc": "Turn on the summary items to show for each role. Enter a target number to show a fill bar. Under “Sidebar display order” below, drag to arrange the items that are on.",
     "student": "Student",
     "teacher": "Teacher"
   },
@@ -687,7 +646,8 @@
       "choose": "Choose season",
       "copyRecurring": "Copy recurring events too",
       "copyCalendar": "Copy school calendar too",
-      "skip": "Continue without choosing"
+      "skip": "Continue without choosing",
+      "uploadFiles": "Upload files"
     },
     "start": "Season start",
     "startShort": "Start",
@@ -784,7 +744,13 @@
       "writtenKeptOne": "{{n}} written syllabus stays as is",
       "writtenKeptMany": "{{n}} written syllabi stay as is",
       "evaluation": "Evaluation form",
-      "evaluationLocked": "Cannot be changed: evaluation data exists."
+      "evaluationLocked": "Cannot be changed: evaluation data exists.",
+      "add": "Add",
+      "addItem": "+ Item",
+      "addItemTitle": "Add an evaluation item",
+      "optionLines": "Options (one per line)",
+      "removeItemConfirm": "Delete the item “{{label}}”?",
+      "writtenLocked": "Items with entered data cannot be changed or deleted."
     },
     "perm": {
       "col": "Permission",

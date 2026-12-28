@@ -10,6 +10,8 @@
 import { AltForm, AltSheetRow, Board } from "../../../models/index.js";
 import { canRespondForm } from "../../../services/altForms.js";
 import { boardAccess } from "../../../services/boardAccess.js";
+import { isExamForm } from "../../../services/quizExamRules.js";
+import { sentence } from "../../../messages/sentences.js";
 import { zoneOf } from "../../core/time.js";
 import { isWeekdayScheduleEnabled } from "../../../services/weekdaySchedule.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
@@ -53,7 +55,8 @@ const withCheck = async (ctx, form) => {
   if (!board || board.isActive === false) return null;
   const viewer = await db.viewer(board).catch(() => null);
   const now = ctx.now instanceof Date ? ctx.now : new Date();
-  const check = canRespondForm(form, board, ctx.user, now, viewer, zoneOf(ctx));
+  const allowed = canRespondForm(form, board, ctx.user, now, viewer, zoneOf(ctx));
+  const check = allowed.allowed && isExamForm(form) ? { allowed: false, ...sentence("examUseScreen") } : allowed; // 시험은 본인이 시험 화면에서 푼다
   if (!check.allowed && check.message === NOT_MEMBER) return null;
   return { form, board, check };
 };

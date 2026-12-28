@@ -115,11 +115,14 @@
       "points": "배점",
       "pointsUnit": "점",
       "answer": "정답",
-      "multiHint": "체크박스/다중선택 — 옵션으로 정답 지정",
-      "manualHint": "수동 채점 (자동 채점 불가)",
       "checked": "체크함",
       "unchecked": "체크 안 함",
-      "missingConfirm": "정답이 없는 문항이 있습니다: {{names}}\n이 문항은 채점하지 않습니다. 공개할까요?"
+      "missingConfirm": "정답이 없는 문항이 있습니다: {{names}}\n이 문항은 채점하지 않습니다. 공개할까요?",
+      "byKey": "정답으로 채점",
+      "byHand": "직접 채점",
+      "removeAnswer": "{{answer}} 지우기",
+      "anotherAnswer": "다른 정답",
+      "notGraded": "채점하지 않는 문항"
     },
     "assess": {
       "title": "평가 채점",
@@ -188,10 +191,6 @@
     },
     "field": {
       "condToggle": "조건부 표시",
-      "dupCheck": "중복 검사",
-      "free": "자유",
-      "preReg": "사전 등록",
-      "allowedCount": "허용 수량",
       "dragCollapse": "드래그하여 순서 변경 · 클릭하여 접기",
       "drag": "드래그하여 순서 변경",
       "titleContent": "안내 문서 제목 (선택)",
@@ -279,7 +278,7 @@
       "quiz": "퀴즈 모드",
       "quizHint": "켜면 필드에 배점·정답을 넣을 수 있고, 제출 후 점수가 계산됩니다. 평가 모드와 함께 켤 수 없습니다.",
       "scoreReveal": "점수 공개",
-      "scoreRevealHint": "응답자에게 점수를 언제 보여줄지 정합니다. 제출 즉시 / 마감 후 / 비공개.",
+      "scoreRevealHint": "응답자에게 점수를 언제 보여줄지 정합니다. 채점 뒤는 직접 채점할 문항까지 모두 채점한 다음입니다.",
       "immediately": "제출 즉시",
       "afterDeadline": "마감 후",
       "never": "비공개",
@@ -331,7 +330,8 @@
       "public": "공개",
       "private": "비공개",
       "ownerFields": "관리자 필드 공개",
-      "ownerFieldsHint": "공개하면 관리자 전용 필드(승인·메모 등)를 응답자도 볼 수 있습니다."
+      "ownerFieldsHint": "공개하면 관리자 전용 필드(승인·메모 등)를 응답자도 볼 수 있습니다.",
+      "afterGrading": "채점 뒤"
     },
     "delete": {
       "title": "양식 삭제",
@@ -388,10 +388,6 @@
       "daysOnly": "{{days}}요일만 선택 가능",
       "none": "현재 선택 가능한 날짜가 없습니다.",
       "selectable": "선택 가능: {{dates}}"
-    },
-    "option": {
-      "closed": " (마감)",
-      "closedTag": "(마감)"
     },
     "rating": {
       "aria": "별점",
@@ -1127,29 +1123,6 @@
     "outOfMany": "/ {{max}}점",
     "scoreRange": "0~{{max}}점만 넣을 수 있습니다."
   },
-  "combo": {
-    "fillAll": "모든 필드에 값을 입력해주세요.",
-    "confirm": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
-    "confirmOne": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
-    "confirmMany": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
-    "created": "{{n}}건이 생성되었습니다.",
-    "createdOne": "{{n}}건이 생성되었습니다.",
-    "createdMany": "{{n}}건이 생성되었습니다.",
-    "title": "조합 생성기",
-    "intro": "사전 등록 필드의 값 조합을 생성하여 Sheet에 빈 행으로 추가합니다.",
-    "count": "({{n}}개)",
-    "apply": "적용",
-    "min": "최소",
-    "max": "최대",
-    "step": "간격:",
-    "valuesPlaceholder": "값1, 값2, 값3 (쉼표로 구분)",
-    "picked": "선택: {{values}}",
-    "andMore": " ... 외 {{n}}개",
-    "total": "{{label}} = <b>{{n}}건</b>",
-    "cancel": "취소",
-    "creating": "생성 중...",
-    "create": "{{n}}건 생성"
-  },
   "multi": {
     "filter": {
       "all": "전체",
@@ -1282,13 +1255,12 @@
   },
   "misc": {
     "dup": {
-      "busy": "{{option}} (사용 중)",
-      "pickFirst": "{{names}} 항목을 먼저 선택하면 비어 있는 항목을 고를 수 있습니다.",
-      "checking": "가능한 항목을 확인하는 중...",
-      "failed": "가능한 항목을 불러오지 못했습니다.",
-      "pickOther": "다른 항목을 먼저 선택하면 가능한 항목만 표시됩니다.",
-      "noneAtTime": "이 시간에는 선택할 수 있는 항목이 없습니다.",
-      "none": "선택할 수 있는 항목이 없습니다."
+      "pickFirst": "먼저 골라 주세요: {{names}}",
+      "checking": "남은 자리를 확인하는 중...",
+      "failed": "남은 자리를 불러오지 못했습니다.",
+      "pickOther": "다른 항목을 먼저 골라 주세요.",
+      "noneAtTime": "모두 마감되었습니다.",
+      "none": "모두 마감되었습니다."
     },
     "resource": {
       "uploadAria": "참고 파일 업로드",
@@ -1374,5 +1346,186 @@
     "docNotFound": "문서를 찾을 수 없습니다.",
     "leave": "제출하거나 저장하지 않은 응답이 있습니다. 이 브라우저에는 임시로 남지만 제출되지는 않습니다. 나가시겠습니까?",
     "responseFileBase": "응답"
+  },
+  "quizGrade": {
+    "pending": "채점 전 {{n}}",
+    "left": "채점할 문항 {{n}}개",
+    "leftOne": "채점할 문항 {{n}}개",
+    "leftMany": "채점할 문항 {{n}}개",
+    "fieldScore": "{{score}} / {{max}}",
+    "score": "점수",
+    "seconds": "{{n}}초",
+    "minutes": "{{m}}분 {{n}}초",
+    "leaves": "화면 벗어남 {{n}}번",
+    "leavesOne": "화면 벗어남 {{n}}번",
+    "leavesMany": "화면 벗어남 {{n}}번"
+  },
+  "exam": {
+    "settings": {
+      "exam": "시험",
+      "examHint": "시작을 누르면 문항이 열리고 한 번만 낼 수 있습니다. 승인·회람·자리 수·챗봇 문항과 신청 방식은 함께 쓸 수 없습니다.",
+      "minutes": "시간 제한",
+      "minutesHint": "비우면 제한이 없습니다. 시간이 끝나면 쓴 답까지 자동으로 냅니다.",
+      "minuteUnit": "분",
+      "shuffle": "순서 섞기",
+      "shuffleQuestions": "문항",
+      "shuffleOptions": "보기",
+      "oneByOne": "한 문항씩",
+      "logLeave": "화면 벗어남 기록",
+      "logLeaveHint": "다른 탭·창·앱으로 간 시각과 시간을 남깁니다. 다른 기기를 보는 것은 알 수 없습니다.",
+      "blockCopy": "복사 막기",
+      "alterOff": "Alter 끄기"
+    },
+    "start": {
+      "time": "시간",
+      "questions": "문항",
+      "submit": "제출",
+      "once": "한 번",
+      "noLimit": "제한 없음",
+      "count": "{{n}}개",
+      "go": "시작",
+      "leaveNote": "화면을 벗어나면 기록돼요",
+      "done": "제출했습니다",
+      "doneByTime": "시간이 끝나 제출되었습니다",
+      "notOpen": "아직 시작 전입니다",
+      "closed": "지금은 볼 수 없습니다"
+    },
+    "minutes": "{{n}}분",
+    "minutesOne": "{{n}}분",
+    "minutesMany": "{{n}}분",
+    "left": "남은 시간",
+    "submit": "제출",
+    "prev": "이전",
+    "next": "다음",
+    "numbers": "문항 번호",
+    "number": "{{n}}번",
+    "numberDone": "{{n}}번, 답함",
+    "unsaved": "저장 안 됨",
+    "ask": {
+      "title": "제출할까요?",
+      "all": "모두 답했습니다. 내면 고칠 수 없습니다.",
+      "blank": "답하지 않은 문항이 {{n}}개 있습니다. 내면 고칠 수 없습니다.",
+      "blankOne": "답하지 않은 문항이 {{n}}개 있습니다. 내면 고칠 수 없습니다.",
+      "blankMany": "답하지 않은 문항이 {{n}}개 있습니다. 내면 고칠 수 없습니다."
+    },
+    "progress": {
+      "waiting": "시작 전",
+      "active": "푸는 중",
+      "more": "+10분",
+      "moreLabel": "{{name}} 10분 더 주기",
+      "extra": "{{n}}분 더 줌"
+    }
+  },
+  "signup": {
+    "title": "신청 방식",
+    "mode": {
+      "none": "제한 없음",
+      "firstCome": "선착순",
+      "reserve": "자리 예약",
+      "slots": "정한 자리"
+    },
+    "example": {
+      "none": "설문, 과제",
+      "firstCome": "동아리, 특강",
+      "reserve": "강의실, 기자재",
+      "slots": "상담 시간, 좌석"
+    },
+    "badge": {
+      "firstCome": "선착순",
+      "reserve": "예약",
+      "slots": "정한 자리"
+    },
+    "lead": {
+      "perOption": "선택지마다",
+      "perValue": "같은 답마다",
+      "reserve": "모두 같은 신청은",
+      "slots": "한 자리에"
+    },
+    "unit": {
+      "peopleOne": "명까지",
+      "peopleMany": "명까지",
+      "requestsOne": "건까지",
+      "requestsMany": "건까지",
+      "seatsOne": "명",
+      "seatsMany": "명"
+    },
+    "limit": "받는 수",
+    "pickField": "문항 고르기",
+    "changeField": "바꾸기",
+    "dropField": "{{name}} 빼기"
+  },
+  "slots": {
+    "make": "자리 만들기",
+    "cancel": "취소",
+    "making": "만드는 중...",
+    "makeNOne": "{{n}}자리 만들기",
+    "makeNMany": "{{n}}자리 만들기",
+    "totalOne": "{{n}}자리",
+    "totalMany": "{{n}}자리",
+    "empty": "아직 자리가 없습니다.",
+    "saveFirst": "양식을 저장하고 자리를 만들까요?",
+    "from": "시작",
+    "to": "끝",
+    "everyMinutes": "분마다",
+    "every": "간격",
+    "valuesPlaceholder": "값1, 값2, 값3 (쉼표로 구분)"
+  },
+  "seat": {
+    "full": "마감",
+    "free": "비어 있음",
+    "leftOne": "{{n}}자리 남음",
+    "leftMany": "{{n}}자리 남음",
+    "noSlots": "아직 열린 자리가 없습니다.",
+    "taken": "방금 마감됐어요: {{what}}",
+    "mine": "이미 신청한 자리예요: {{what}}",
+    "pickAnother": "다른 자리를 골라 주세요."
+  },
+  "deposit": {
+    "label": "입금 계좌",
+    "bankLabel": "은행",
+    "pickBank": "고르기",
+    "accountLabel": "계좌번호",
+    "holderLabel": "예금주",
+    "amountLabel": "금액",
+    "amountEmpty": "없음",
+    "choiceName": "이름 {{n}}",
+    "choiceAmount": "금액 {{n}}",
+    "many": "여러 개",
+    "won": "{{n}}원",
+    "copy": "복사",
+    "copied": "복사했어요",
+    "copyFailed": "복사하지 못했어요",
+    "paste": "붙여넣기",
+    "app": {
+      "kakaopay": "카카오페이",
+      "toss": "토스",
+      "other": "다른 은행 앱"
+    },
+    "bank": {
+      "004": "국민은행",
+      "088": "신한은행",
+      "020": "우리은행",
+      "081": "하나은행",
+      "011": "농협은행",
+      "003": "기업은행",
+      "090": "카카오뱅크",
+      "092": "토스뱅크",
+      "089": "케이뱅크",
+      "045": "새마을금고",
+      "048": "신협",
+      "071": "우체국",
+      "007": "수협은행",
+      "023": "SC제일은행",
+      "031": "iM뱅크(대구)",
+      "032": "부산은행",
+      "039": "경남은행",
+      "034": "광주은행",
+      "037": "전북은행",
+      "035": "제주은행",
+      "027": "씨티은행",
+      "002": "산업은행",
+      "064": "산림조합",
+      "050": "저축은행"
+    }
   }
 }

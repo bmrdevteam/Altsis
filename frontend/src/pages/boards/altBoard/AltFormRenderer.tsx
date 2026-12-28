@@ -6,7 +6,6 @@ import {
   TAltFormField,
   TApprovalPersonGroup,
   TAssessmentData,
-  TDisplayCondition,
 } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import useFormResponseGuard from "./useFormResponseGuard";
@@ -17,7 +16,10 @@ import DriveAttach from "components/drive/attach/DriveAttach";
 import FormFileAnswerList from "./FormFileAnswerList";
 import { CommitDateInput, DateInputWithOverlay, dateRangeError } from "./CommitDateInput";
 import { clockLabel, dayKeyLabel, dayKeysBetween, dayKeyWeekday, hasDateWindow, isOutsideDateWindow, selectableDayKeys } from "./formDates";
-import { preRegOptionsFor, withMySlot } from "./preRegOptions";
+import SeatBadge from "./SeatBadge";
+import SeatNotice from "./SeatNotice";
+import SignupChoice from "./SignupChoice";
+import useSignupSeats from "./useSignupSeats";
 import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
@@ -28,7 +30,13 @@ import useScrollSpy from "hooks/useScrollSpy";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import { DocumentView, MarkdownEditor, MarkdownWysiwygView } from "components/markdown";
-import { quizScoreKey, starKey } from "./pointsKeys";
+import { starKey } from "./pointsKeys";
+import { answerKeyText } from "./quizAnswerKey";
+import QuizScoreBanner, { QuizFieldScore, quizResultOpen } from "./QuizScoreBanner";
+import ExamScreen from "./exam/ExamScreen";
+import ExamStart from "./exam/ExamStart";
+import useExam from "./exam/useExam";
+import { isFieldVisible } from "./fieldVisible";
 import {
   formHasCirculationField,
   getApprovalCirculation,
@@ -74,11 +82,12 @@ import {
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
 import TimePicker from "components/timePicker/TimePicker";
 import FieldDocResources from "./FieldDocResources";
+import DepositCard from "./deposit/DepositCard";
+import DepositChoice from "./deposit/DepositChoice";
 import SettingsHint from "./SettingsHint";
 import { Trans, useTranslation } from "react-i18next";
 import { formatDateTimeWithWeekday, weekdayLabel, withSchoolZone } from "i18n/format";
 import { countKey } from "i18n/countKey";
-import { systemVariableValue } from "./systemVariables";
 import { formResponseAlterLabel, formViewAlterLabel, formViewAlterSummary } from "./boardAlterContext";
 import LinkAttachModal from "./LinkAttachModal";
 import FileAttachCard from "./FileAttachCard";
@@ -137,15 +146,6 @@ import { FormImageAnswerField } from "./FormImageAnswer";
 import { FormLocationAnswerField } from "./FormLocationAnswer";
 import { isSpecialAnswerFilled } from "./formSpecialAnswer";
 import { shownStepLabel } from "utils/approvalStepLabel";
-import {
-  dupValueFilled,
-  freeDupChoiceHint,
-  freeDupChoiceItems,
-  isFreeDupChoiceField,
-  shouldClearFreeDupValue,
-  siblingDupFields,
-  TFreeDupListState,
-} from "./freeDupOptions";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 
 type Props = {
@@ -161,58 +161,6 @@ type Props = {
   /** 문서 보기에서 복사해 온 새 응답 초안 */
   initialReuseData?: Record<string, any> | null;
   initialReuseNotice?: string | null;
-};
-
-/* ── 조건부 필드 평가 유틸 ── */
-
-const evaluateCondition = (
-  condition: { fieldId: string; operator: string; value: any },
-  data: Record<string, any>
-): boolean => {
-  const fieldValue = condition.fieldId.startsWith("_system_")
-    ? systemVariableValue(condition.fieldId)
-    : data[condition.fieldId];
-  switch (condition.operator) {
-    case "equals":
-      return String(fieldValue ?? "") === String(condition.value ?? "");
-    case "notEquals":
-      return String(fieldValue ?? "") !== String(condition.value ?? "");
-    case "contains":
-      return String(fieldValue ?? "").includes(String(condition.value ?? ""));
-    case "before": // 아직 고르지 않은 날짜는 앞뒤가 없다(#2586). 서버 services/altForms.js와 같은 규칙
-      return String(fieldValue ?? "") !== "" && String(fieldValue) < String(condition.value ?? "");
-    case "after":
-      return String(fieldValue ?? "") !== "" && String(fieldValue) > String(condition.value ?? "");
-    case "isEmpty":
-      return (
-        fieldValue === undefined ||
-        fieldValue === null ||
-        fieldValue === "" ||
-        (Array.isArray(fieldValue) && fieldValue.length === 0)
-      );
-    case "isNotEmpty":
-      return !(
-        fieldValue === undefined ||
-        fieldValue === null ||
-        fieldValue === "" ||
-        (Array.isArray(fieldValue) && fieldValue.length === 0)
-      );
-    default:
-      return true;
-  }
-};
-
-const isFieldVisible = (
-  field: TAltFormField,
-  data: Record<string, any>
-): boolean => {
-  const dc = field.displayCondition;
-  if (!dc?.enabled || !dc.conditions.length) return true;
-
-  if (dc.logic === "or") {
-    return dc.conditions.some((c) => evaluateCondition(c, data));
-  }
-  return dc.conditions.every((c) => evaluateCondition(c, data));
 };
 
 /** 새/빈 응답의 docResponse 템플릿과 지정 기본 인원만 채운다 (기존 값은 유지). */
@@ -304,6 +252,7 @@ const AltFormRenderer = ({
     null
   );
   const [isLoading, setIsLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // 두 번 빠르게 눌러도 한 번만 보낸다 (상태는 다음 그리기까지 늦게 바뀜)
   const submitLockRef = useRef(false);
@@ -338,13 +287,6 @@ const AltFormRenderer = ({
     Record<string, TChatUser[]>
   >({});
 
-  // 사전등록 모드용 가용 조합
-  const [availableCombinations, setAvailableCombinations] = useState<
-    { values: Record<string, any>; availableCount: number }[]
-  >([]);
-  const [freeDupLists, setFreeDupLists] = useState<
-    Record<string, TFreeDupListState>
-  >({});
   /** 재사용·수정 등 내부 전환 직후, URL initialViewMode가 따라올 때까지 덮어쓰지 않음 */
   const skipNextExternalViewMode = useRef(false);
 
@@ -444,29 +386,13 @@ const AltFormRenderer = ({
 
         refreshCounterCounts(loadedForm); // counter 필드 카운트 로드
 
-        // 사전등록 가용 조합 로드
-        const preRegFields = loadedForm.fields.filter(
-          (f: TAltFormField) =>
-            f.duplicateCheck?.enabled &&
-            f.duplicateCheck.mode === "preRegistration"
-        );
-        if (preRegFields.length > 0) {
-          AltSheetRowAPI.RAltSheetRowAvailableCombinations({
-            query: { form: loadedForm._id },
-          })
-            .then(({ combinations }: any) => {
-              setAvailableCombinations(combinations || []);
-            })
-            .catch(() => {});
-        }
-
         setIsLoading(false);
       })
       .catch((err) => {
         ALERT_ERROR(err);
         onBack();
       });
-  }, [formId]);
+  }, [formId, reloadKey]);
 
   // 사용자 검색 디바운스
   const searchUsers = useCallback(
@@ -811,177 +737,15 @@ const AltFormRenderer = ({
     !!form?.settings.allowResubmit &&
     !reviewApprovalLocked;
 
-  const dupFields = useMemo(
-    () => form?.fields.filter((field) => field.duplicateCheck?.enabled) ?? [],
-    [form]
-  );
-  const freeDupEditable = form
-    ? isComposeMode
-      ? canSubmit
-      : isReviewMode
-        ? editingSubmitted
-        : isSubmitted
-          ? canResubmit
-          : canSubmit
-    : false;
-  const freeDupQueryKey = useMemo(() => {
-    return dupFields
-      .filter((field) => isFreeDupChoiceField(field, dupFields))
-      .map((field) => {
-        const values: Record<string, unknown> = {};
-        for (const sibling of siblingDupFields(field, dupFields)) {
-          values[sibling._id] = data[sibling._id];
-        }
-        return `${field._id}:${JSON.stringify(values)}`;
-      })
-      .join("|");
-  }, [dupFields, data]);
-  const freeDupExcludeRowId =
-    freeDupEditable && activeRow && !isDraftSheetRow(activeRow)
-      ? String(activeRow._id)
-      : "";
-  const formDataRef = useRef(data);
-  formDataRef.current = data;
-
-  useEffect(() => {
-    if (!form || !freeDupEditable) return;
-    const choiceFields = dupFields.filter((field) =>
-      isFreeDupChoiceField(field, dupFields)
-    );
-    if (choiceFields.length === 0) return;
-
-    let cancelled = false;
-    const currentData = formDataRef.current;
-    const nextLists: Record<string, TFreeDupListState> = {};
-    const requests: {
-      field: TAltFormField;
-      values: Record<string, unknown>;
-    }[] = [];
-
-    for (const field of choiceFields) {
-      const siblings = siblingDupFields(field, dupFields);
-      const missing = siblings.some(
-        (sibling) => !dupValueFilled(currentData[sibling._id])
-      );
-      if (missing) {
-        nextLists[field._id] = {
-          ready: false,
-          options: [],
-          failed: false,
-          settled: true,
-        };
-        continue;
-      }
-      const values: Record<string, unknown> = {};
-      for (const sibling of siblings) {
-        values[sibling._id] = currentData[sibling._id];
-      }
-      requests.push({ field, values });
-      nextLists[field._id] = {
-        ready: false,
-        options: [],
-        failed: false,
-        settled: false,
-      };
-    }
-    setFreeDupLists((prev) => ({ ...prev, ...nextLists }));
-
-    const timer = window.setTimeout(() => {
-      if (cancelled || requests.length === 0) return;
-      Promise.all(
-        requests.map(async ({ field, values }) => {
-          try {
-            const result = await AltSheetRowAPI.RAltSheetRowAvailableOptions({
-              query: {
-                form: form._id,
-                field: field._id,
-                values: JSON.stringify(values),
-                ...(freeDupExcludeRowId
-                  ? { excludeRow: freeDupExcludeRowId }
-                  : {}),
-              },
-            });
-            return {
-              fieldId: field._id,
-              ready: result.ready,
-              options: result.options,
-              failed: false,
-              settled: true,
-            };
-          } catch {
-            return {
-              fieldId: field._id,
-              ready: false,
-              options: [] as string[],
-              failed: true,
-              settled: true,
-            };
-          }
-        })
-      ).then((results) => {
-        if (cancelled) return;
-        setFreeDupLists((prev) => {
-          const next = { ...prev };
-          for (const result of results) {
-            next[result.fieldId] = {
-              ready: result.ready,
-              options: result.options,
-              failed: result.failed,
-              settled: true,
-            };
-          }
-          return next;
-        });
-      });
-    }, 300);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-    // formDataRef로 최신 응답값을 읽고, 중복 검사 값이 바뀔 때만 다시 조회한다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form?._id, freeDupEditable, freeDupQueryKey, freeDupExcludeRowId, dupFields]);
-
-  useEffect(() => {
-    if (!freeDupEditable) return;
-    const choiceFields = dupFields.filter((field) =>
-      isFreeDupChoiceField(field, dupFields)
-    );
-    const idsToClear = choiceFields
-      .filter((field) =>
-        shouldClearFreeDupValue(
-          field,
-          dupFields,
-          formDataRef.current,
-          freeDupLists[field._id]
-        )
-      )
-      .map((field) => field._id);
-    if (idsToClear.length === 0) return;
-    setData((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const id of idsToClear) {
-        if (next[id] != null && next[id] !== "") {
-          next[id] = "";
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-    setErrors((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const id of idsToClear) {
-        if (next[id]) {
-          delete next[id];
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [freeDupEditable, freeDupLists, dupFields]);
+  const seatsEditable = !!form && (isReviewMode ? editingSubmitted : !isComposeMode && isSubmitted ? canResubmit : canSubmit);
+  const seats = useSignupSeats({
+    form,
+    data,
+    setData,
+    setErrors,
+    editable: seatsEditable,
+    mine: activeRow && !isDraftSheetRow(activeRow) ? activeRow : null,
+  });
 
   const reuseCurrentResponse = () => {
     if (!form || !isReviewMode || !canComposeMultiple) return;
@@ -1027,10 +791,35 @@ const AltFormRenderer = ({
     onViewModeChange?.("review");
   };
 
+  /* ── 퀴즈의 시험: 시작해야 문항이 오고, 푸는 동안은 시험 화면만 보인다 ── */
+  const { settings: examSettings, exam, ...examRun } = useExam({
+    form,
+    answers: data,
+    onOpen: (opened, answers) => {
+      setForm(opened);
+      setViewMode("compose");
+      setErrors({});
+      setData(applyFieldDefaults(opened.fields, answers));
+    },
+    onDone: () => setReloadKey((key) => key + 1), // 낸 응답과 점수를 다시 읽는다
+    answersToSubmit: () => withEditorAnswers(data),
+  });
+  const findMissingInExam = async () => {
+    try {
+      const found = findErrors(await withEditorAnswers(data));
+      setErrors(found);
+      return Object.keys(found);
+    } catch (err) {
+      ALERT_ERROR(err);
+      return [""]; // 글을 올리지 못했다. 제출 창을 열지 않는다
+    }
+  };
+
   const importer = useImportResponse(form, data, setData, setComposeDirty);
   const localDraftKey =
     currentUser?._id &&
     form &&
+    !examSettings && // 시험의 답은 useExam이 서버에 저장한다
     (isComposeMode || editingSubmitted)
       ? formResponseDraftStorageKey(
           currentUser._id,
@@ -1040,6 +829,7 @@ const AltFormRenderer = ({
       : null;
   const { lastSavedAt } = useFormResponseDraft({
     enabled:
+      !examSettings &&
       ((isLocalDraftItem && composeDirty) ||
         isServerDraftSlot ||
         editingSubmitted) &&
@@ -1066,23 +856,9 @@ const AltFormRenderer = ({
     : isComposeMode && isSubmitted;
 
   // 퀴즈 결과 가시성
-  const quizScoreVisible = useMemo(() => {
-    if (!form?.settings.quizMode) return false;
-    if (!hasSubmittedViewRow) return false;
-    const reveal = form.settings.quizSettings?.scoreReveal;
-    if (reveal === "immediately") return true;
-    if (reveal === "afterDeadline") return !!isClosed;
-    return false;
-  }, [form, hasSubmittedViewRow, isClosed]);
-
-  const quizAnswerVisible = useMemo(() => {
-    if (!form?.settings.quizMode) return false;
-    if (!hasSubmittedViewRow) return false;
-    const reveal = form.settings.quizSettings?.answerReveal;
-    if (reveal === "immediately") return true;
-    if (reveal === "afterDeadline") return !!isClosed;
-    return false;
-  }, [form, hasSubmittedViewRow, isClosed]);
+  const quizOpen = (reveal?: string) => !!form?.settings.quizMode && hasSubmittedViewRow && quizResultOpen(reveal, activeRow?.data, !!isClosed);
+  const quizScoreVisible = quizOpen(form?.settings.quizSettings?.scoreReveal);
+  const quizAnswerVisible = quizOpen(form?.settings.quizSettings?.answerReveal);
 
   const assessmentFinalized = useMemo(() => {
     if (!form?.settings.assessmentMode) return false;
@@ -1098,7 +874,7 @@ const AltFormRenderer = ({
 
   const setValue = (fieldId: string, value: any) => {
     if (isComposeMode) setComposeDirty(true);
-    responseGuard.noteChange(fieldId);
+    if (!examSettings) responseGuard.noteChange(fieldId); // 시험의 답은 쓰는 대로 저장한다
     setData((prev) => ({ ...prev, [fieldId]: value }));
     if (errors[fieldId]) {
       setErrors((prev) => {
@@ -1131,6 +907,7 @@ const AltFormRenderer = ({
   const alterEnabled =
     !isLoading &&
     !!form &&
+    !examSettings &&
     (isComposeMode || editingSubmitted) &&
     canSubmit &&
     (!isSubmitted || canResubmit || canComposeMultiple || isServerDraftSlot);
@@ -1181,8 +958,8 @@ const AltFormRenderer = ({
     return next;
   };
 
-  /** data: 검사할 답 */
-  const validate = (data: Record<string, any>): boolean => {
+  /** 비었거나 잘못된 칸. data: 검사할 답 */
+  const findErrors = (data: Record<string, any>) => {
     const newErrors: Record<string, string> = {};
     for (const field of form?.fields || []) {
       if (field.type === "content") continue;
@@ -1278,6 +1055,11 @@ const AltFormRenderer = ({
         if (v && isOutsideDateWindow(value, v)) newErrors[field._id] = t("renderer.error.dateWindow");
       }
     }
+    return newErrors;
+  };
+
+  const validate = (data: Record<string, any>): boolean => {
+    const newErrors = findErrors(data);
     setErrors(newErrors);
     // 빠진 칸이 화면 밖이면 단추가 고장 난 것처럼 보였다: 첫 빈 칸으로 가고 몇 개인지 알린다(#2651)
     const missed = (form?.fields || []).filter((field) => newErrors[field._id]);
@@ -1364,6 +1146,7 @@ const AltFormRenderer = ({
 
     submitLockRef.current = true;
     setIsSubmitting(true);
+    seats.clearNotice();
     try {
       const submitData = applyFieldDefaults(form.fields, answers);
       const editingDraft = !!(targetRow && isDraftSheetRow(targetRow));
@@ -1422,11 +1205,12 @@ const AltFormRenderer = ({
         }
       }
     } catch (err) {
-      ALERT_ERROR(err);
+      if (!seats.showRejection(err)) ALERT_ERROR(err);
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
       refreshCounterCounts(form); // 내거나 거절된 뒤 남은 자리를 다시 읽는다(#2625)
+      seats.refresh();
     }
   };
 
@@ -1467,7 +1251,7 @@ const AltFormRenderer = ({
   };
 
   const handleSaveDraft = () => saveDraft();
-  const saveByKey = isComposeMode && canShowSaveDraft ? () => void (composeDirty && !isSavingDraft && !isSubmitting && handleSaveDraft()) : undefined;
+  const saveByKey = !examSettings && isComposeMode && canShowSaveDraft ? () => void (composeDirty && !isSavingDraft && !isSubmitting && handleSaveDraft()) : undefined;
   useSaveKey(saveByKey);
 
   const handleWithdraw = async () => {
@@ -1546,88 +1330,27 @@ const AltFormRenderer = ({
   };
 
   /* ── 사전등록 모드: 특정 필드의 가용 옵션 ── */
-  const getPreRegOptions = (field: TAltFormField): string[] => {
-    if (!field.duplicateCheck?.enabled || field.duplicateCheck.mode !== "preRegistration") return field.options || [];
-
-    const dupIds = (form?.fields || []).filter((f) => f.duplicateCheck?.enabled).map((f) => f._id); // 남은 자리와 내가 잡은 자리(#2624 #2684)
-    return preRegOptionsFor(field._id, withMySlot(availableCombinations, dupIds, activeRow?._respondent ? (activeRow.data as Record<string, unknown>) : null), data as Record<string, unknown>);
-  };
-
-  const renderFreeDupChoice = (
-    field: TAltFormField,
-    value: unknown,
-    kind: "select" | "radio",
-    disabled: boolean
-  ) => {
-    const state = freeDupLists[field._id];
-    const values = data as Record<string, unknown>;
-    const hint = freeDupChoiceHint(field, dupFields, values, state);
-    const items = freeDupChoiceItems(field, dupFields, values, state);
-    const hintId = hint ? `dup-hint-${field._id}` : undefined;
-    const selected =
-      typeof value === "string" &&
-      items.some((item) => item.value === value && !item.disabled)
-        ? value
-        : "";
-
-    if (kind === "select") {
-      return (
-        <div>
-          <select
-            className={style.selectInput}
-            value={selected}
-            aria-describedby={hintId}
-            onChange={(e) => setValue(field._id, e.target.value)}
-            disabled={disabled}
-          >
-            <option value="">{t("renderer.input.select")}</option>
-            {items.map((item) => (
-              <option key={item.value} value={item.value} disabled={item.disabled}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          {hint ? (
-            <div id={hintId} className={style.fieldHint}>
-              {hint}
-            </div>
-          ) : null}
-        </div>
-      );
-    }
-
-    return (
-      <div role="group" aria-describedby={hintId}>
-        {items.map((item) => (
-          <label
-            key={item.value}
-            className={`${style.choiceOption} ${
-              item.disabled ? style.choiceOptionDisabled : ""
-            }`}
-          >
-            <input
-              type="radio"
-              name={`field-${field._id}`}
-              value={item.value}
-              checked={selected === item.value}
-              onChange={() => setValue(field._id, item.value)}
-              disabled={disabled || item.disabled}
-            />
-            {item.label}
-          </label>
-        ))}
-        {hint ? (
-          <div id={hintId} className={style.fieldHint}>
-            {hint}
-          </div>
-        ) : null}
-      </div>
-    );
-  };
-
   /* ── 필드 렌더 ── */
   const renderField = (field: TAltFormField, disabled: boolean) => {
     const value = data[field._id] ?? "";
+    if (field.deposit) {
+      return <DepositChoice field={field} value={value} disabled={disabled} onChange={(next) => setValue(field._id, next)} />;
+    }
+    const seatChoice = disabled ? null : seats.choiceOf(field);
+    if (seatChoice) {
+      return (
+        <SignupChoice
+          fieldId={field._id}
+          label={field.label}
+          items={seatChoice.items}
+          hint={seatChoice.hint}
+          limit={seats.limit}
+          value={value}
+          disabled={disabled}
+          onChange={(next) => setValue(field._id, next)}
+        />
+      );
+    }
 
     switch (field.type) {
       case "text":
@@ -1767,6 +1490,7 @@ const AltFormRenderer = ({
         }
 
         const isDateDisabled = hasTimeWindow && selectableDates.length === 0;
+        const dateSeats = seats.seatsOf(field);
 
         const handleDateChange = (dateStr: string) => {
           const outOfRange = dateStr ? dateRangeError(dateStr, v.minDate, v.maxDate) : null;
@@ -1806,6 +1530,7 @@ const AltFormRenderer = ({
               disabled={disabled || isDateDisabled}
               onChange={handleDateChange}
             />
+            {typeof value === "string" && dateSeats[value] && <SeatBadge {...dateSeats[value]} />}
             {allowedDays && allowedDays.length < 7 && (
               <div style={{ fontSize: "11px", color: "var(--text-color-2)", marginTop: "2px" }}>
                 {t("renderer.date.daysOnly", {
@@ -1830,6 +1555,7 @@ const AltFormRenderer = ({
         const mHasWindow = hasDateWindow(mv);
 
         const selected: string[] = Array.isArray(value) ? value : [];
+        const daySeats = seats.seatsOf(field);
 
         // 시간 윈도우 선택 가능 날짜 계산 (date case와 동일 로직)
         const mSelectableSet = new Set<string>(selectableDayKeys(mv));
@@ -1918,6 +1644,7 @@ const AltFormRenderer = ({
                     }}
                   >
                     {dayKeyLabel(d)}
+                    {daySeats[d] && <SeatBadge {...daySeats[d]} />}
                     {!disabled && (
                       <button
                         type="button" className={style.removeBtn}
@@ -1968,21 +1695,7 @@ const AltFormRenderer = ({
           />
         );
 
-      case "select": {
-        const isPreReg =
-          field.duplicateCheck?.enabled &&
-          field.duplicateCheck.mode === "preRegistration";
-        if (
-          !isPreReg &&
-          !disabled &&
-          isFreeDupChoiceField(field, dupFields)
-        ) {
-          return renderFreeDupChoice(field, value, "select", disabled);
-        }
-        const options = isPreReg
-          ? getPreRegOptions(field)
-          : field.options || [];
-
+      case "select":
         return (
           <select
             className={style.selectInput}
@@ -1991,88 +1704,31 @@ const AltFormRenderer = ({
             disabled={disabled}
           >
             <option value="">{t("renderer.input.select")}</option>
-            {options.map((opt, i) => {
-              const isUnavailable =
-                isPreReg &&
-                !availableCombinations.some(
-                  (c) =>
-                    c.values[field._id] === opt && c.availableCount > 0
-                );
-              return (
-                <option
-                  key={i}
-                  value={opt}
-                  disabled={isUnavailable}
-                >
-                  {opt}
-                  {isUnavailable ? t("renderer.option.closed") : ""}
-                </option>
-              );
-            })}
+            {(field.options || []).map((opt, i) => (
+              <option key={i} value={opt}>
+                {opt}
+              </option>
+            ))}
           </select>
         );
-      }
 
-      case "radio": {
-        const isPreReg =
-          field.duplicateCheck?.enabled &&
-          field.duplicateCheck.mode === "preRegistration";
-        if (
-          !isPreReg &&
-          !disabled &&
-          isFreeDupChoiceField(field, dupFields)
-        ) {
-          return renderFreeDupChoice(field, value, "radio", disabled);
-        }
-        const options = isPreReg
-          ? getPreRegOptions(field)
-          : field.options || [];
-
+      case "radio":
         return (
           <div>
-            {options.map((opt, i) => {
-              const isUnavailable =
-                isPreReg &&
-                !availableCombinations.some(
-                  (c) =>
-                    c.values[field._id] === opt && c.availableCount > 0
-                );
-              return (
-                <label
-                  key={i}
-                  className={style.choiceOption}
-                  style={isUnavailable ? { opacity: 0.5 } : undefined}
-                >
-                  <input
-                    type="radio"
-                    name={`field-${field._id}`}
-                    value={opt}
-                    checked={value === opt}
-                    onChange={() => setValue(field._id, opt)}
-                    disabled={disabled || isUnavailable}
-                  />
-                  {opt}
-                  {isUnavailable && (
-                    <span className={style.closedTag}>{t("renderer.option.closedTag")}</span>
-                  )}
-                </label>
-              );
-            })}
+            {(field.options || []).map((opt, i) => (
+              <label key={i} className={style.choiceOption}>
+                <input
+                  type="radio"
+                  name={`field-${field._id}`}
+                  value={opt}
+                  checked={value === opt}
+                  onChange={() => setValue(field._id, opt)}
+                  disabled={disabled}
+                />
+                {opt}
+              </label>
+            ))}
           </div>
-        );
-      }
-
-      case "checkbox":
-        return (
-          <label className={style.choiceOption}>
-            <input
-              type="checkbox"
-              checked={!!value}
-              onChange={(e) => setValue(field._id, e.target.checked)}
-              disabled={disabled}
-            />
-            {field.label}
-          </label>
         );
 
       case "multiSelect": {
@@ -2082,6 +1738,7 @@ const AltFormRenderer = ({
             fieldId={field._id}
             options={field.options || []}
             selected={selected}
+            seats={seats.seatsOf(field)}
             disabled={disabled}
             onChange={(next) => setValue(field._id, next)}
           />
@@ -3198,6 +2855,32 @@ const AltFormRenderer = ({
     </nav>
   );
 
+  if (examSettings && !exam) return null;
+  if (exam && examRun.active) {
+    return (
+      <>
+        <ExamScreen
+          form={form}
+          settings={examSettings!}
+          seed={exam.seed}
+          fields={respondentFields}
+          errors={errors}
+          {...examRun}
+          renderField={renderField}
+          onPreview={setPreviewFile}
+          findMissing={findMissingInExam}
+          isAnswered={(field) => editorAnswers.isEdited(field._id) || isFieldAnswered(field, data[field._id])}
+          onSubmit={() => examRun.finish()}
+        />
+        <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
+      </>
+    );
+  }
+  // 문항이 온 사람(교사, 이미 낸 사람)은 아래의 보통 화면을 본다
+  if (exam && !isReviewMode && (exam.stage !== "none" || !form.fields.length)) {
+    return <ExamStart form={form} exam={exam} settings={examSettings!} busy={examRun.busy} onStart={examRun.start} onBack={onBack} />;
+  }
+
   return (
     <div className={style.rendererContainer}>
       {/* 헤더: 보드 페이지 왼쪽 기준에 맞춤 (중앙 컬럼 밖).
@@ -3391,31 +3074,7 @@ const AltFormRenderer = ({
       <div className={style.rendererWithRail}>
       <div className={style.rendererBody}>
 
-      {/* 퀴즈 점수 배너 */}
-      {quizScoreVisible && activeRow && (
-        <div className={style.quizScoreBanner}>
-          <div className={style.quizScoreIcon}>📝</div>
-          <div className={style.quizScoreText}>
-            <strong>
-              {t(quizScoreKey(activeRow.data?._quiz_total), {
-                score: activeRow.data?._quiz_score ?? 0,
-                total: activeRow.data?._quiz_total ?? 0,
-              })}
-            </strong>
-            {activeRow.data?._quiz_total > 0 && (
-              <span>
-                (
-                {Math.round(
-                  ((activeRow.data?._quiz_score ?? 0) /
-                    activeRow.data._quiz_total) *
-                    100
-                )}
-                %)
-              </span>
-            )}
-          </div>
-        </div>
-      )}
+      {quizScoreVisible && activeRow && <QuizScoreBanner data={activeRow.data} />}
 
       {/* 평가 결과 (확정 후만) */}
       {assessmentFinalized &&
@@ -3438,6 +3097,7 @@ const AltFormRenderer = ({
       )}
 
       {importer.popup}
+      <SeatNotice notice={seats.notice} />
       {(showLocalBanner || isServerDraftSlot) && (
         <div className={style.readonlyBanner}>
           <div className={style.readonlyBannerText}>
@@ -3533,14 +3193,18 @@ const AltFormRenderer = ({
                     <span className={style.questionLabelText}>{field.label}</span>
                   </div>
                 )}
-                <div className={style.contentFieldBody}>
-                  <DocumentView content={field.content || ""} />
-                  <FieldDocResources
-                    attachments={field.attachments}
-                    links={field.links}
-                    onPreview={setPreviewFile}
-                  />
-                </div>
+                {field.deposit ? (
+                  <DepositCard value={field.deposit} />
+                ) : (
+                  <div className={style.contentFieldBody}>
+                    <DocumentView content={field.content || ""} />
+                    <FieldDocResources
+                      attachments={field.attachments}
+                      links={field.links}
+                      onPreview={setPreviewFile}
+                    />
+                  </div>
+                )}
               </div>
             );
           }
@@ -3623,15 +3287,14 @@ const AltFormRenderer = ({
                 {errors[field._id] && (
                   <div className={style.questionError}>{errors[field._id]}</div>
                 )}
+                {quizScoreVisible && <QuizFieldScore field={field} data={activeRow?.data} />}
                 {/* 퀴즈 정답 표시 */}
                 {quizAnswerVisible &&
                   field.correctAnswer !== undefined &&
                   field.correctAnswer !== null && (
                     <div className={style.correctAnswerHint}>
                       {t("renderer.quiz.answer", {
-                        answer: Array.isArray(field.correctAnswer)
-                          ? field.correctAnswer.join(", ")
-                          : String(field.correctAnswer),
+                        answer: answerKeyText(field.correctAnswer, { checked: t("builder.quiz.checked"), unchecked: t("builder.quiz.unchecked") }),
                       })}
                     </div>
                   )}

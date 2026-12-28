@@ -1,0 +1,210 @@
+/* 퀴즈 점수와 직접 채점, 문항의 정답 칸, 시험 설정 */
+
+.banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--status-info-bg);
+
+  strong {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-color-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media print {
+    break-inside: avoid;
+  }
+}
+
+.pending {
+  font-size: 13px;
+  color: var(--text-color-2);
+}
+
+.save {
+  margin-left: auto;
+
+  @media print {
+    display: none;
+  }
+}
+
+.leaves {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--status-warning-bg);
+  color: var(--text-color-1);
+  font-size: 13px;
+
+  svg {
+    fill: var(--status-warning);
+  }
+
+  span {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.fieldScore {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.right {
+  color: var(--status-success);
+}
+
+.wrong {
+  color: var(--status-error);
+}
+
+.scoreRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--text-color-2);
+
+  input {
+    width: 84px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font: inherit;
+    font-weight: 600;
+    text-align: right;
+
+    &:focus {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -1px;
+    }
+
+    &[aria-invalid="true"] {
+      border-color: var(--status-error);
+      outline-color: var(--status-error);
+    }
+  }
+}
+
+/* 문항의 채점 방식: 정답으로 채점 | 직접 채점 */
+.modes {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--component-color);
+
+  button {
+    flex: 1;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-color-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--background-color);
+      color: var(--text-color-1);
+      box-shadow: 0 1px 2px var(--border-default-color);
+    }
+  }
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  input {
+    flex: 1;
+    min-width: 120px;
+    padding: 7px 10px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 7px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font: inherit;
+    font-size: 13px;
+  }
+}
+
+.answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px 5px 10px;
+  border-radius: 7px;
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  font-size: 13px;
+  font-weight: 600;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+}
+
+.minutes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-color-2);
+
+  input {
+    width: 76px;
+    padding: 7px 10px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 7px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font: inherit;
+    text-align: right;
+  }
+}
+
+.checks {
+  display: flex;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--text-color-1);
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+}

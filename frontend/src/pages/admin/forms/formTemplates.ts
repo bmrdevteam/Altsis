@@ -1,6 +1,7 @@
 /**
  * 학원 양식(시간표·강의계획서·출력) 템플릿 화면이 쓰는 셈(#2787). 화면 없이 시험할 수 있게 따로 둔다.
  */
+import { issueLabelOf } from "editor/functions/issueFields";
 import i18n from "i18n";
 import type { EditorKey } from "components/markdown/editorKey";
 import { TTemplateKind, TTemplatePreviewRow } from "types/template";
@@ -58,19 +59,21 @@ export const plainText = (html: unknown) =>
 /** 자료 연결 경로(`학교//archive//인적사항//이름`)에서 보여 줄 이름(맨 끝 마디) */
 const dataName = (location: unknown) =>
   typeof location === "string"
-    ? location.split("//").filter(Boolean).slice(1).pop() || ""
+    ? (issueLabelOf(location) ?? (location.split("//").filter(Boolean).slice(1).pop() || ""))
     : "";
+
+/** 자료를 잇는 칸의 조각들. 글은 그대로, 연결은 자료의 이름으로 */
+export const linkedPieces = (cell: any): { text: string; isData: boolean }[] =>
+  (Array.isArray(cell?.dataText) ? cell.dataText : []).map((piece: any) =>
+    typeof piece === "string" ? { text: piece, isData: false } : { text: dataName(piece?.location), isData: true },
+  );
 
 /** 표 칸 하나의 글: 직접 쓴 글, 자료 연결이면 연결한 항목 이름, 입력 칸이면 칸 이름 */
 export const cellText = (cell: any): string => {
   if (!cell || typeof cell !== "object") return "";
-  const linked = Array.isArray(cell.dataText)
-    ? cell.dataText
-        .map((piece: any) =>
-          typeof piece === "string" ? piece : dataName(piece?.location),
-        )
-        .join(" ")
-    : "";
+  const linked = linkedPieces(cell)
+    .map(({ text }) => text)
+    .join(" ");
   return (
     plainText(cell.data?.text) || plainText(linked) || plainText(cell.name)
   );

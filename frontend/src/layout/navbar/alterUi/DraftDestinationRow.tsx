@@ -17,11 +17,13 @@ type Props = {
   /** 초안을 요청한 사용자 문장. 보드 이름을 찾는 데 쓴다. */
   request: string;
   loadBoards: () => Promise<TBoardLike[]>;
+  /** 지금 열어 둔 보드 */
+  openBoardId?: string;
   onGo: (board: TBoardLike) => void;
   disabled?: boolean;
 };
 
-const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Props) => {
+const DraftDestinationRow = ({ kind, request, loadBoards, openBoardId, onGo, disabled }: Props) => {
   const [boards, setBoards] = useState<TBoardLike[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [boardId, setBoardId] = useState("");
@@ -33,7 +35,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
         if (!alive) return;
         const active = (list || []).filter((board) => board?.isActive !== false);
         setBoards(active);
-        setBoardId(initialBoardId(active, request));
+        setBoardId(initialBoardId(active, request, openBoardId));
       })
       .catch(() => {
         if (alive) setFailed(true);
@@ -41,7 +43,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
     return () => {
       alive = false;
     };
-  }, [loadBoards, request]);
+  }, [loadBoards, request, openBoardId]);
 
   const selected = useMemo(
     () => (boards || []).find((board) => board._id === boardId) || null,

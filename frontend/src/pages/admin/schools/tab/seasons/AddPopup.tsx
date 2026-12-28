@@ -351,7 +351,7 @@ const Season = (props: Props) => {
           onClick={() => {
             handleProfileUploadButtonClick();
           }}>
-          {i18n.t("admin:site.uploadFiles")}
+          {i18n.t("admin:seasons.add.uploadFiles")}
         </button>
         <input
           type="file"

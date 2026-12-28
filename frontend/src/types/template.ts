@@ -135,14 +135,30 @@ export type TFileRow = {
   key: string;
   name: string;
   status: TFileStatus;
+  /** 기본 템플릿을 맞춘 줄이면 무엇을 했는지 */
+  action?: TDefaultsAction;
   /** 이름 검사에서 찾은 것(status가 check일 때) */
   check?: TNameCheck;
 };
 
-/** 기본 템플릿을 넣은 결과(#2804): 저장소의 파일마다 한 줄 */
+/** 기본 템플릿으로 하는 일: 없는 것을 넣기 · 달라진 것을 지금 내용으로 바꾸기 · 이제 기본 템플릿이 아닌 것을 빼기 */
+export const DEFAULTS_ACTIONS = ["add", "update", "remove"] as const;
+export type TDefaultsAction = (typeof DEFAULTS_ACTIONS)[number];
+
+/** 이미 들어 있는 것. untouched: 넣은 뒤 아무도 고치지 않았다(바꾸거나 빼도 잃을 것이 없다) */
+export type TDefaultsRow = TTemplate & { untouched: boolean };
+/** 저장소의 기본 템플릿과 「전체」를 견준 계획 */
+export type TDefaultsPlan = {
+  add: { kind: TTemplateKind; title: string }[];
+  update: TDefaultsRow[];
+  remove: TDefaultsRow[];
+};
+
+/** 기본 템플릿을 맞춘 결과: 한 일마다 한 줄 */
 export type TDefaultsResult = {
   items: {
-    file: string;
+    key: string;
+    action: TDefaultsAction;
     kind?: TTemplateKind;
     title?: string;
     status: Exclude<TFileStatus, "check">;

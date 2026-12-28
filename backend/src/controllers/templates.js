@@ -24,6 +24,7 @@ import { receiveBoardActivity, refusalOfConverterError } from "../services/board
 import { receiveAdminForm } from "../services/adminFormTransfer.js";
 import { exportForTransfer, isAdminFormKind } from "../services/templateConverter/index.js";
 import { collectBoardActivityPeople } from "../services/templateConverter/boardActivityPeople.js";
+import { filesLeftBehind } from "../services/templateConverter/leftBehind.js";
 import * as store from "../services/templates.js";
 import { replaceImages, replaceTags } from "../utils/htmlText.js";
 import { stoppedByNameCheck } from "./templateSharing.js";
@@ -79,7 +80,7 @@ const loadSource = async (user, kind, sourceId) => {
  * 본문에는 사람이 없다. 같은 학원에서 다시 쓸 때 되살리도록 보드 활동의 사람 정보만 따로 돌려준다.
  * 보드(#2822)는 보드를 관리할 수 있는 사람만 담고, 담을 활동(picks.activities, 없으면 모두)과 문서(picks.posts, 없으면 담지 않는다)를 고른다.
  * 보드에 담긴 활동의 사람 정보는 보관하지 않는다(보드 템플릿은 사람을 되살리지 않는다).
- * @returns {Promise<{ source?: object, payload?: object, localPeople?: object|null, error?: { status: number, body: object } }>}
+ * @returns {Promise<{ source?: object, payload?: object, localPeople?: object|null, left?: number, error?: { status: number, body: object } }>}
  */
 export const contentFromSource = async (user, kind, sourceId, picks = {}) => {
   if (!sourceId) return { error: { status: 400, body: { message: FIELD_REQUIRED("source") } } };
@@ -87,13 +88,13 @@ export const contentFromSource = async (user, kind, sourceId, picks = {}) => {
   if (kind === BOARD) {
     const content = await loadBoardContent(user, sourceId, { activities: picks.activities, posts: picks.posts });
     if (content.error) return { error: content.error };
-    return { source: { title: content.board.name, description: content.board.description }, payload: boardPayloadOf(content), localPeople: null };
+    return { source: { title: content.board.name, description: content.board.description }, payload: boardPayloadOf(content), localPeople: null, left: filesLeftBehind(content) };
   }
   const { source, error } = await loadSource(user, kind, sourceId);
   if (error) return { error };
   // 웹앱 활동의 본문은 템플릿 형식에 실리지 않는다.
   if (kind === BOARD_ACTIVITY && source.kind === "app") return { error: { status: 400, body: { message: FIELD_INVALID("kind") } } };
-  return { source, payload: exportForTransfer(kind, source, "template"), localPeople: kind === BOARD_ACTIVITY ? collectBoardActivityPeople(source) : null };
+  return { source, payload: exportForTransfer(kind, source, "template"), localPeople: kind === BOARD_ACTIVITY ? collectBoardActivityPeople(source) : null, left: filesLeftBehind({ activities: kind === BOARD_ACTIVITY ? [source] : [], posts: kind === BOARD_POST ? [source] : [] }) };
 };
 
 /**
@@ -133,6 +134,7 @@ const createPack = async (req, res, scope) => {
  * @param {"private"|"school"|"global"} [req.body.scope="private"] - 나만 | 아카데미 | 전체. 저장할 수 있는 사람은 누구나 「전체」를 고를 수 있고 바로 모든 학원에 보인다(#2818)
  * @param {boolean} [req.body.acceptNameCheck] - 이름 검사에서 찾은 것을 보고 그대로 진행(#2801).
  *   「아카데미」·「전체」로 저장할 때 본문에 사람 정보가 있고 이 값이 없으면 저장하지 않고 409 { message, nameCheck: { findings, total } }
+ * @param {number} res.left - 템플릿에 담기지 않은 그림·첨부의 수
  * @param {Object} res.template - 본문을 뺀 템플릿. 작성자 이름(createdByName)과 고치고 지울 수 있는지(can)가 실린다
  */
 export const create = async (req, res) => {
@@ -148,7 +150,7 @@ export const create = async (req, res) => {
     if (isOwner(req.user)) return send(res, 403, PERMISSION_DENIED);
     if (kind === PACK) return await createPack(req, res, scope);
 
-    const { source, payload, localPeople, error } = await contentFromSource(req.user, kind, sourceId, req.body);
+    const { source, payload, localPeople, left, error } = await contentFromSource(req.user, kind, sourceId, req.body);
     if (error) return res.status(error.status).send(error.body);
     const title = String(req.body.title || "").trim() || String(source.title || "").trim();
     if (!title || title.length > 120) return send(res, 400, FIELD_INVALID("title"));
@@ -158,7 +160,7 @@ export const create = async (req, res) => {
     if (scope !== "private" && (await stoppedByNameCheck(req, res, { academyId: req.user.academyId, title, description, payload }))) return undefined;
     const { template, tooLarge } = await store.saveTemplate({ user: req.user, kind, title, description, category, payload, localPeople, scope });
     if (tooLarge) return send(res, 413, FIELD_INVALID("payload"));
-    return res.status(200).send({ template });
+    return res.status(200).send({ template, left });
   } catch (err) {
     if (sendRefusal(res, err)) return undefined;
     logger.error(err.message);

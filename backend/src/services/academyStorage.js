@@ -22,10 +22,12 @@ export const FILE_STORAGE_CATEGORIES = [
   { key: "chat", name: "채팅 파일", prefix: (id) => `${id}/chat/` },
   { key: "posts", name: "게시판 첨부파일", prefix: (id) => `${id}/posts/` },
   { key: "drive", name: "드라이브", prefix: (id) => `${id}/drive/` },
+  // 기능은 없앴지만 올려 둔 파일은 남아 있어 용량에는 계속 넣는다
   { key: "site", name: "공개 웹사이트", prefix: (id) => `${id}/site/` },
   { key: "survey", name: "설문 파일", prefix: (id) => `${id}/survey/` },
   { key: "archive", name: "기록 파일", prefix: (id) => `${id}/archive/` },
   { key: "forms", name: "양식 파일", prefix: (id) => `${id}/forms/` },
+  { key: "evaluation", name: "평가 파일", prefix: (id) => `${id}/evaluation/` },
   { key: "aiRef", name: "AI 참고자료", prefix: (id) => `${id}/ai-ref/` },
   { key: "aiLibrary", name: "AI 라이브러리", prefix: (id) => `${id}/ai-library/` },
   { key: "alter", name: "Alter 첨부", prefix: (id) => `${id}/alter/` },

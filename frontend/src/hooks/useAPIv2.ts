@@ -54,6 +54,7 @@ import {
   TSchoolAiSkillConfig,
   TAiLibraryItem,
   TAlterSkillId,
+  TSchoolFeatureFlags,
   TSchoolNotificationGroups,
   TSchoolNotificationPatch,
 } from "types/schools";
@@ -66,9 +67,7 @@ import {
 import {
   TFormEvaluation,
   TSeason,
-  TSeasonFormUsage,
   TSeasonWithRegistrations,
-  TSyllabusFormUpdates,
 } from "types/seasons";
 import { TRegistration } from "types/registrations";
 import { TSyllabus } from "types/syllabuses";
@@ -500,27 +499,6 @@ export default function useAPIv2() {
   }) {
     const { academy } = await database.U({
       location: `academies/${props.params.academyId}/board`,
-      data: props.data,
-    });
-    return { academy: academy as TAcademy };
-  }
-
-  /**
-   * UAcademySitePublishEnabled API
-   * @description 아카데미 공개 웹사이트 기능 허용/비허용 API
-   * @version 1.0.0
-   * @auth owner
-   */
-  async function UAcademySitePublishEnabled(props: {
-    params: {
-      academyId: string;
-    };
-    data: {
-      sitePublishEnabled: boolean;
-    };
-  }) {
-    const { academy } = await database.U({
-      location: `academies/${props.params.academyId}/site-publish-enabled`,
       data: props.data,
     });
     return { academy: academy as TAcademy };
@@ -1519,27 +1497,13 @@ export default function useAPIv2() {
    */
   async function USchoolFeatureFlags(props: {
     params: { _id: string };
-    data: {
-      chatEnabled?: boolean;
-      boardEnabled?: boolean;
-      aiEnabled?: boolean;
-      goalsEnabled?: boolean;
-      parentCoursesEnabled?: boolean;
-    };
+    data: Partial<TSchoolFeatureFlags>;
   }) {
     const { features } = await database.U({
       location: `schools/${props.params._id}/features`,
       data: props.data,
     });
-    return {
-      features: features as {
-        chatEnabled: boolean;
-        boardEnabled: boolean;
-        aiEnabled: boolean;
-        goalsEnabled: boolean;
-        parentCoursesEnabled?: boolean;
-      },
-    };
+    return { features: features as TSchoolFeatureFlags };
   }
 
   /**
@@ -2030,27 +1994,6 @@ export default function useAPIv2() {
     );
 
     return { season: season as TSeasonWithRegistrations };
-  }
-
-  /**
-   * RSeasonFormUsage API
-   * @description 학기 양식별 데이터 사용 여부 조회 API
-   * @version 2.0.0
-   * @auth admin|manager
-   */
-  async function RSeasonFormUsage(props: {
-    params: {
-      _id: string;
-    };
-  }) {
-    const { usage, syllabusUpdates } = await database.R({
-      location: `seasons/${props.params._id}/form/usage`,
-    });
-    return {
-      usage: usage as TSeasonFormUsage,
-      // 옛 서버는 이 값을 주지 않는다
-      syllabusUpdates: (syllabusUpdates ?? { written: 0, forms: [] }) as TSyllabusFormUpdates,
-    };
   }
 
   /**
@@ -2983,7 +2926,7 @@ export default function useAPIv2() {
       _id: string;
     };
     data: {
-      evaluation: { [key: string]: string };
+      evaluation: { [key: string]: unknown };
     };
   }) {
     return await database.U({
@@ -5965,14 +5908,11 @@ export default function useAPIv2() {
       excludeRow?: string;
     };
   }) {
-    const { ready, options } = await database.R({
+    const { ready, options, left } = await database.R({
       location:
         "alt-sheet-rows/available-options" + QUERY_BUILDER(props.query),
     });
-    return {
-      ready: !!ready,
-      options: (Array.isArray(options) ? options : []) as string[],
-    };
+    return { ready: !!ready, options: (Array.isArray(options) ? options : []) as string[], left: left as Record<string, number> | undefined };
   }
 
   async function CAltSheetRowImportCsv(props: { data: { form: string; rows: Record<string, any>[]; dryRun?: boolean } }) {
@@ -6046,114 +5986,6 @@ export default function useAPIv2() {
       }[],
       count: (count as number) || 0,
     };
-  }
-
-  /**
-   * ##########################################################################
-   * Site API (academy public static site)
-   * ##########################################################################
-   */
-
-  async function RSiteMeta(props: { params: { academyId: string } }) {
-    return await database.R({
-      location: `sites/${props.params.academyId}/meta`,
-    });
-  }
-
-  async function USitePublished(props: {
-    params: { academyId: string };
-    data: { sitePublished: boolean };
-  }) {
-    return await database.U({
-      location: `sites/${props.params.academyId}/published`,
-      data: props.data,
-    });
-  }
-
-  async function RSiteFiles(props: {
-    params: { academyId: string };
-    query?: { prefix?: string };
-  }) {
-    return await database.R({
-      location:
-        `sites/${props.params.academyId}/files` +
-        QUERY_BUILDER(props.query || {}),
-    });
-  }
-
-  async function CSiteMkdir(props: {
-    params: { academyId: string };
-    data: { path: string };
-  }) {
-    return await database.C({
-      location: `sites/${props.params.academyId}/mkdir`,
-      data: props.data,
-    });
-  }
-
-  async function CSiteUpload(props: {
-    params: { academyId: string };
-    query: { path: string };
-    data: FormData;
-  }) {
-    return await database.C({
-      location:
-        `sites/${props.params.academyId}/upload` +
-        QUERY_BUILDER(props.query),
-      data: props.data,
-    });
-  }
-
-  async function RSiteContent(props: {
-    params: { academyId: string };
-    query: { path: string };
-  }) {
-    return await database.R({
-      location:
-        `sites/${props.params.academyId}/content` +
-        QUERY_BUILDER(props.query),
-    });
-  }
-
-  async function USiteContent(props: {
-    params: { academyId: string };
-    data: { path: string; content: string };
-  }) {
-    return await database.U({
-      location: `sites/${props.params.academyId}/content`,
-      data: props.data,
-    });
-  }
-
-  async function USiteMove(props: {
-    params: { academyId: string };
-    data: { from: string; to: string };
-  }) {
-    return await database.U({
-      location: `sites/${props.params.academyId}/move`,
-      data: props.data,
-    });
-  }
-
-  async function DSiteFiles(props: {
-    params: { academyId: string };
-    query: { path: string; recursive?: boolean };
-  }) {
-    return await database.D({
-      location:
-        `sites/${props.params.academyId}/files` +
-        QUERY_BUILDER(props.query),
-    });
-  }
-
-  async function CSiteImportZip(props: {
-    params: { academyId: string };
-    data: FormData;
-  }) {
-    return await database.C({
-      location: `sites/${props.params.academyId}/import-zip`,
-      data: props.data,
-    });
   }
 
   /**
@@ -6263,7 +6095,6 @@ export default function useAPIv2() {
       UAcademyTel,
       UAcademyChatEnabled,
       UAcademyBoardEnabled,
-      UAcademySitePublishEnabled,
       UAcademyEmailNotifyEnabled,
       RAcademyEmailSmtp,
       UAcademyEmailSmtpSource,
@@ -6356,7 +6187,6 @@ export default function useAPIv2() {
       CSeason,
       RSeasons,
       RSeason,
-      RSeasonFormUsage,
       UActivateSeason,
       UInactivateSeason,
       USeasonBasic,
@@ -6665,18 +6495,6 @@ export default function useAPIv2() {
       RAltSheetRowPendingApprovals,
       RAltSheetRowApprovalList,
       RAltSheetRowSchoolTodos,
-    },
-    SiteAPI: {
-      RSiteMeta,
-      USitePublished,
-      RSiteFiles,
-      CSiteMkdir,
-      CSiteUpload,
-      RSiteContent,
-      USiteContent,
-      USiteMove,
-      DSiteFiles,
-      CSiteImportZip,
     },
   };
 }

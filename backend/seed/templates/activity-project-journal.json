@@ -1,0 +1,76 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "프로젝트 활동 일지",
+  "description": "활동할 때마다 한 일과 다음 할 일을 남기고 피드백을 받습니다.",
+  "category": "lesson",
+  "payload": {
+    "title": "프로젝트 활동 일지",
+    "description": "활동할 때마다 한 일과 다음 할 일을 남기고 피드백을 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "활동한 날",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "오늘 한 일",
+        "type": "textarea",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "내가 맡은 역할",
+        "type": "textarea",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "알게 된 것과 막힌 것",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "다음에 할 일",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "활동 사진",
+        "type": "file",
+        "required": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "피드백",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true,
+      "requiredResponseCount": 8,
+      "requiredMode": true
+    },
+    "kind": "form"
+  }
+}

@@ -270,3 +270,16 @@
     }
   }
 }
+
+/* 휴대폰 평가 표의 이름 칸: 이름 아래에 학년 */
+.eval_student {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 600;
+
+  small {
+    font-weight: 500;
+    color: var(--accent-3);
+  }
+}

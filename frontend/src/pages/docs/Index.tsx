@@ -15,6 +15,7 @@ import { readIssueSettings } from "types/docIssues";
 import { isSchoolManager } from "utils/schoolManager";
 import ApprovalList from "./ApprovalList";
 import FormIssuePopup from "pages/admin/forms/FormIssuePopup";
+import DocNumberPopup from "./DocNumberPopup";
 import DocFormSelector from "./DocFormSelector";
 import { docTabsFor, TDocTab } from "./docTabs";
 import DocsSettingsMenu from "./DocsSettingsMenu";
@@ -75,6 +76,7 @@ function Docs() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [requestOpen, setRequestOpen] = useState(false);
   const [issueSetupOpen, setIssueSetupOpen] = useState(false);
+  const [numberOpen, setNumberOpen] = useState(false);
   const filled = useRef<Record<string, string>>({});
 
   const settings = useMemo(() => readIssueSettings(formData?.issue), [formData]);
@@ -315,6 +317,9 @@ function Docs() {
                   <DocsSettingsMenu
                     items={[
                       { key: "manage", label: i18n.t("pages:docs.manage"), onClick: () => setSelectorPopupActive(true) },
+                      ...(manager
+                        ? [{ key: "number", label: i18n.t("pages:docNo.title"), onClick: () => setNumberOpen(true) }]
+                        : []),
                       ...(canSetUp
                         ? [{ key: "issue", label: i18n.t("pages:docs.issueSettings"), onClick: () => setIssueSetupOpen(true) }]
                         : []),
@@ -361,6 +366,8 @@ function Docs() {
           setState={setSelectorPopupActive}
         />
       )}
+
+      {numberOpen && <DocNumberPopup school={currentSchool.school} setState={setNumberOpen} />}
 
       {issueSetupOpen && formData && (
         <FormIssuePopup

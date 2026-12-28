@@ -37,9 +37,13 @@ function Links(props: Props) {
     setIsLoading(true);
   }, [props.schoolData.links]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 저장을 기다리는 사이 다른 메뉴로 가면 바로 저장한다
+  const pendingRef = useRef<() => void>(() => {});
   useEffect(() => {
     return () => {
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      if (!saveTimeoutRef.current) return;
+      clearTimeout(saveTimeoutRef.current);
+      pendingRef.current();
     };
   }, []);
 
@@ -77,10 +81,11 @@ function Links(props: Props) {
           setLinks(newLinks);
 
           if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-          saveTimeoutRef.current = setTimeout(() => {
+          pendingRef.current = () => {
             saveTimeoutRef.current = null;
             saveLinks(newLinks);
-          }, 500);
+          };
+          saveTimeoutRef.current = setTimeout(pendingRef.current, 500);
         }}
         header={[
           {

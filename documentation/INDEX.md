@@ -41,7 +41,7 @@ Altsis를 처음 접하는 사용자를 위한 가이드입니다.
 | 문서 | 설명 |
 |------|------|
 | [관리자 빠른 시작](admin-guide/quick-start.md) | 첫 학기를 여는 6단계 |
-| [아카데미 관리](admin-guide/academy-management.md) | 아카데미 생성, 설정, 플랜, 백업, 공개 웹사이트 |
+| [아카데미 관리](admin-guide/academy-management.md) | 아카데미 생성, 설정, 플랜, 백업 |
 | [학교 관리](admin-guide/school-management.md) | 학교 생성, 기능(채팅·보드·AI·목표), 기록 양식 |
 | [사용자 관리](admin-guide/user-management.md) | 계정 생성, 등급, 학교별 학교 관리자 지정 |
 | [학기 관리](admin-guide/season-management.md) | 학기 생성, 복사, 활성화 |
@@ -103,6 +103,7 @@ INDEX에 포함되지 않은 기능 설계·매뉴얼입니다. 구현 세부와
 | [수강 API](api-reference/enrollments.md) | 수강 등록, 평가, 메모 |
 | [보드 API](api-reference/boards.md) | Alt Board, 게시글, 댓글, 즐겨찾기 |
 | [Alt Form API](api-reference/forms.md) | Alt Form CRUD, 시트 행, 설문 |
+| [문서번호·서명 API](api-reference/doc-settings.md) | 발급 문서의 번호 규칙과 서명 |
 | [캘린더 API](api-reference/calendar.md) | 일정, 사용자 캘린더, 등록 시간표 메모 |
 | [채팅 API](api-reference/chat.md) | DM, 그룹채팅, 보드채팅 |
 | [알림 API](api-reference/notifications.md) | 알림 및 알림 설정 |

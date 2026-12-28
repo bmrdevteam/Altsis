@@ -647,11 +647,15 @@
     }
   },
   "share": {
-    "title": "External share link",
+    "title": "Share outside",
     "open": "Create link",
     "copy": "Copy",
     "copied": "Copied",
-    "close": "Turn off link",
+    "close": "Turn off",
+    "name": "Address name",
+    "searchable": "Show in search",
+    "main": "Main web page",
+    "mainReplace": "The main web page is now \"{{title}}\". Replace it with this one?",
     "closed": "This link can't be opened."
   },
   "sheet": {
@@ -995,7 +999,15 @@
     "pageBefore": "Move earlier",
     "pageAfter": "Move later",
     "removePage": "Delete page",
-    "goHome": "Reset position"
+    "goHome": "Reset position",
+    "embed": {
+      "video": "Video",
+      "map": "Map",
+      "videoHint": "YouTube address",
+      "mapHint": "Address or place name",
+      "videoInvalid": "Only YouTube addresses can be added.",
+      "mapInvalid": "Enter an address or a place name."
+    }
   },
   "ribbon": {
     "label": "Editing tools",
@@ -1047,5 +1059,15 @@
     },
     "header": "Header",
     "footer": "Footer"
+  },
+  "issue": {
+    "title": "Issue info",
+    "no": "Document no.",
+    "date": "Date",
+    "year": "Year",
+    "month": "Month",
+    "day": "Day",
+    "signOf": "Signature: {{name}}",
+    "signBroken": "Could not load the signature: {{name}}"
   }
 }

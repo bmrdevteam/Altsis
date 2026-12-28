@@ -3,7 +3,6 @@ import { byteLength } from "utils/byteLength";
 import React, {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -20,7 +19,11 @@ import {
 import useOutsideClick from "hooks/useOutsideClick";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import Button from "components/button/Button";
-type TTableItems =
+import NumberField from "components/numberField/NumberField";
+import useColumnWidths from "components/columnWidths/useColumnWidths";
+import ClampTextCell from "./ClampTextCell";
+import { columnSizeOf } from "./columnSizeOf";
+export type TTableItems =
   | "text"
   | "checkbox"
   | "toggle"
@@ -31,7 +34,8 @@ type TTableItems =
   | "input-number"
   | "select"
   | "date"
-  | "rowOrder";
+  | "rowOrder"
+  | "custom";
 export type TTableHeader = {
   text: string;
   type: TTableItems;
@@ -75,67 +79,12 @@ export type TTableHeader = {
   /** input textarea 최소/최대 높이 (예: "64px") */
   inputMinHeight?: string;
   inputMaxHeight?: string;
+  /** custom 칸의 내용 */
+  render?: (row: any) => React.ReactNode;
+  /** 표를 옆으로 밀어도 왼쪽에 남는 칸 */
+  sticky?: boolean;
 };
 
-/** maxLines clamp: 실제로 잘린 경우에만 더보기 표시 */
-const ClampTextCell = ({
-  text,
-  maxLines,
-  isExpanded,
-  onToggle,
-}: {
-  text: unknown;
-  maxLines: number;
-  isExpanded: boolean;
-  onToggle: () => void;
-}) => {
-  const textRef = useRef<HTMLDivElement>(null);
-  const [overflows, setOverflows] = useState(false);
-
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el || isExpanded) return;
-
-    const measure = () => {
-      setOverflows(el.scrollHeight > el.clientHeight + 1);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [text, maxLines, isExpanded]);
-
-  const showToggle = overflows || isExpanded;
-
-  return (
-    <td
-      style={{
-        whiteSpace: "normal",
-        wordBreak: "break-word",
-        cursor: showToggle ? "pointer" : "default",
-        verticalAlign: "top",
-        minWidth: "200px",
-        maxWidth: "none",
-      }}
-      className={style.item}
-      title={showToggle && !isExpanded ? String(text) : undefined}
-      onClick={() => {
-        if (showToggle) onToggle();
-      }}
-    >
-      <div
-        ref={textRef}
-        className={isExpanded ? style.clampTextExpanded : style.clampText}
-        style={isExpanded ? undefined : { WebkitLineClamp: maxLines }}
-      >
-        {text as any}
-      </div>
-      {showToggle && (
-        <div className={style.clampHint}>{isExpanded ? i18n.t("courses:table.fold") : i18n.t("courses:table.more")}</div>
-      )}
-    </td>
-  );
-};
 type Props = {
   type: "object-array" | "string-array";
   data: any[] | string[];
@@ -145,6 +94,8 @@ type Props = {
   onChange?: (value: any[]) => void;
   onBlur?: (value: any[]) => void;
   menus?: { onClick: () => void; label: string }[];
+  /** 있으면 머리글의 막대로 칸 너비를 바꾸고, 이 이름으로 기기에 기억한다 */
+  widthsKey?: string;
 };
 
 const Table = (props: Props) => {
@@ -181,6 +132,11 @@ const Table = (props: Props) => {
       }, {})
   );
   const moreOutSideClick = useOutsideClick();
+  const resizable = props.widthsKey !== undefined;
+  const { containerRef, tableRef, widths, total, gripProps } = useColumnWidths(
+    props.widthsKey,
+    props.header.map(columnSizeOf)
+  );
   const [expandedTextKeys, setExpandedTextKeys] = useState<Set<string>>(
     () => new Set()
   );
@@ -319,8 +275,19 @@ const Table = (props: Props) => {
     }
   }
   return (
-    <div className={style.table_container}>
-      <table className={style.table}>
+    <div className={style.table_container} ref={containerRef}>
+      <table
+        ref={tableRef}
+        className={`${style.table} ${resizable ? style.resizable : ""}`}
+        style={resizable ? { width: `${total}px` } : undefined}
+      >
+        {resizable && (
+          <colgroup>
+            {widths.map((width, index) => (
+              <col key={index} style={{ width: `${width}px` }} />
+            ))}
+          </colgroup>
+        )}
         <thead className={style.header}>
           {props.control && (
             <>
@@ -605,11 +572,15 @@ const Table = (props: Props) => {
                     <th
                       style={{
                         textAlign: val.textAlign,
-                        minWidth: val.width,
-                        width: val.width,
-                        maxWidth: val.width,
+                        ...(resizable
+                          ? {}
+                          : {
+                              minWidth: val.width,
+                              width: val.width,
+                              maxWidth: val.width,
+                            }),
                       }}
-                      className={style.item_container}
+                      className={`${style.item_container} ${val.sticky ? style.sticky : ""}`}
                       key={index}
                       onClick={() => {
                         handleHeaderOnClick(val);
@@ -630,6 +601,15 @@ const Table = (props: Props) => {
                             )}
                         </span>
                       </div>
+                      {resizable && index < props.header.length - 1 && (
+                        <span
+                          className={style.grip}
+                          aria-label={i18n.t("courses:table.widthOf", { name: val.text })}
+                          {...gripProps(index)}
+                        >
+                          <Svg type="arrowsHorizontal" width="18px" height="18px" />
+                        </span>
+                      )}
                     </th>
                   );
               }
@@ -1087,29 +1067,23 @@ const Table = (props: Props) => {
                             className={`${style.item} ${style.input}`}
                             key={index}
                           >
-                            <input
-                              value={parseFloat(row[`${val.key}`]) || 0}
-                              type="number"
-                              onBlur={(e)=>{
-                                callOnBlurFunc();
-                                }
-                            }
-                              onChange={(e) => {
+                            <NumberField
+                              value={row[`${val.key}`]}
+                              ariaLabel={val.text}
+                              onBlur={() => callOnBlurFunc()}
+                              onChange={(value) => {
                                 const arr = [...tableData.data];
                                 const ii = tableData.data.findIndex(
                                   (r) => r.tableRowIndex === row.tableRowIndex
                                 );
-                                arr[ii][`${val.key}`] = parseFloat(
-                                  e.target.value
-                                );
+                                arr[ii][`${val.key}`] = value;
                                 arr[ii].isModified = true;
                                 setTableData((prev) => ({
                                   ...prev,
                                   data: arr,
                                 }));
                                 callOnChangeFunc();
-                              }
-                            }
+                              }}
                             />
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
@@ -1294,6 +1268,16 @@ const Table = (props: Props) => {
                           </td>
                         );
 
+                      case "custom":
+                        return (
+                          <td
+                            className={`${style.item} ${val.sticky ? style.sticky : ""}`}
+                            style={{ textAlign: val.textAlign }}
+                            key={index}
+                          >
+                            {val.render?.(row)}
+                          </td>
+                        );
                       default: {
                         const cellText = row[`${val.key}`];
                         const cellKey = `${row.tableRowIndex}-${val.key ?? index}`;
@@ -1310,6 +1294,7 @@ const Table = (props: Props) => {
                               maxLines={val.maxLines}
                               isExpanded={isExpanded}
                               onToggle={() => toggleTextExpand(cellKey)}
+                              fluid={resizable}
                             />
                           );
                         }
@@ -1322,7 +1307,7 @@ const Table = (props: Props) => {
                               fontSize: val.fontSize,
                               fontWeight: val.fontWeight,
                               cursor: val.cursor || (val.onClick ? "pointer" : "default"),
-                              ...(val.width
+                              ...(val.width && !resizable
                                 ? {
                                     width: val.width,
                                     minWidth: val.width,

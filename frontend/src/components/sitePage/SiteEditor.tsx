@@ -8,6 +8,8 @@ import CropDialog from "components/pictureCrop/CropDialog";
 import { TCropRect, WHOLE } from "components/pictureCrop/cropRect";
 import LookButton from "components/samples/LookButton";
 import { mountSite, TSiteEngine } from "./siteEngine";
+import EmbedDialog from "./EmbedDialog";
+import type { TEmbedKind } from "./siteEmbed";
 import SiteLiveFrame from "./SiteLiveFrame";
 import SiteRibbon from "./SiteRibbon";
 import SiteFind from "./SiteFind";
@@ -63,7 +65,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
   const [state, setState] = useState<TSiteState | null>(null);
   const [phone, setPhone] = useState(false);
   const [panel, setPanel] = useState(false);
-  const [asking, setAsking] = useState<"link" | "crop" | null>(null);
+  const [asking, setAsking] = useState<"link" | "crop" | TEmbedKind | null>(null);
   const [finding, setFinding] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
   const looks = useSiteLook({ frame, engine, site });
@@ -227,6 +229,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
         state={pageTools || null}
         engine={current}
         onImage={picture.pick}
+        onEmbed={setAsking}
         onLink={() => setAsking("link")}
         onCrop={() => setAsking("crop")}
         onFind={() => setFinding(true)}
@@ -286,6 +289,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
           onClose={() => setAsking(null)}
         />
       )}
+      {(asking === "video" || asking === "map") && <EmbedDialog kind={asking} onPick={(html) => engine.current?.add(html)} onClose={() => setAsking(null)} />}
       {asking === "crop" && pick?.crop && <CropDialog src={pick.crop} rect={WHOLE} onPick={crop} onClose={() => setAsking(null)} />}
     </div>
   );

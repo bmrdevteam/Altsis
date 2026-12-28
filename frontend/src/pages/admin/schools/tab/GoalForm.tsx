@@ -640,14 +640,10 @@ function GoalForm(props: Props) {
     >
       <PageActions>
         <PanelButton kind="primary" onClick={save} disabled={saving}>
-          {saving ? i18n.t("admin:email.saving") : i18n.t("admin:site.save")}
+          {saving ? i18n.t("admin:email.saving") : i18n.t("common:action.save")}
         </PanelButton>
       </PageActions>
       <div className={style.wrap}>
-        <p className={style.description}>
-          {i18n.t("admin:goals.desc")}
-        </p>
-
         <div className={style.rolesGrid}>
           {renderRole("student", i18n.t("admin:goals.student"), studentSections)}
           {renderRole("teacher", i18n.t("admin:goals.teacher"), teacherSections)}
