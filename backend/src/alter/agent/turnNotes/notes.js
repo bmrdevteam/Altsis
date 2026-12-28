@@ -132,7 +132,7 @@ export const TURN_NOTES = [
   { id: "people-sum", when: "반별 인원과 전체 인원이 맞지 않음", text: (t) => peopleSumNote(t.message) },
   { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },
   { id: "table-sides", when: "표의 위·옆에 무엇을 둘지 말함", text: (t) => tableSidesNote({ message: t.message, doc: t.priorDoc?.content }) },
-  { id: "per-whom", when: "앞에서 정한 「한 집에 5권」 같은 기준을 다른 글로 옮김", text: (t) => perWhomNote({ message: t.message, sources: [priorDocFromHistory(t.input?.history, t.message)?.content, saidText(t.input?.history)] }) },
+  { id: "per-whom", when: "앞에서 정한 「한 집에 5권」 같은 기준을 다른 글로 옮김", text: (t) => perWhomNote({ message: t.message, sources: [t.message, priorDocFromHistory(t.input?.history, t.message)?.content, saidText(t.input?.history)] }) },
   { id: "choice-rounds", when: "1·2·3지망 배정을 부탁함(#2940)", text: (t) => choiceRoundsNote(t.message) },
   { id: "year-shift", when: "작년 문서를 올해 것으로 고쳐 달라고 함", text: (t) => yearShiftNote(t.message) },
   { id: "turn-gaps", when: "차례로 이어지는 시간표를 부탁함(#2947)", text: (t) => turnGapsNote(t.message) },
