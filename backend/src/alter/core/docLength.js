@@ -19,10 +19,21 @@ const EACH = "마다";
 
 const plain = (value) => Number(String(value).replace(/,/g, ""));
 
-const PAIR = /([\d,]+)(\s*자\s*(?:→|->|에서)\s*(?:약\s*)?)([\d,]+)(?=\s*자)/g;
+const ARROW = "→";
+const FROM = "에서";
+const PAIR_GAP = 8;
 /** 앞뒤가 같은 수가 된 「787자 → 787자」(2026-12-29 full8 ch-10b, 실제 787자에서 520자)는 두 문서를 센 수로 적는다. */
-const pairedLength = (text, before, after) =>
-  before && before !== after ? text.replace(PAIR, (all, a, gap, b) => (plain(a) === plain(b) ? `${before.toLocaleString("ko-KR")}${gap}${after.toLocaleString("ko-KR")}` : all)) : text;
+const pairedLength = (text, before, after) => {
+  const said = [...text.matchAll(COUNTED)].filter((m) => m[3] === CHARS);
+  const at = said.findIndex((m, i) => {
+    const next = said[i + 1];
+    const gap = next ? text.slice(m.index + m[0].length, next.index) : "";
+    return gap.length <= PAIR_GAP && (gap.includes(ARROW) || gap.includes(FROM)) && plain(m[1]) === plain(next[1]);
+  });
+  if (!before || before === after || at < 0) return text;
+  const [one, two] = [said[at], said[at + 1]];
+  return `${text.slice(0, one.index)}${before.toLocaleString("ko-KR")}${text.slice(one.index + one[1].length, two.index)}${after.toLocaleString("ko-KR")}${text.slice(two.index + two[1].length)}`;
+};
 
 export const statedLength = ({ text, content, request = "", prior = "" }) => {
   const real = String(content || "").length;
