@@ -6,6 +6,7 @@
  * 번호가 없는 옛 양식은 자리로 번호를 매긴다(o1, o2 …). 화면(frontend altBoard/optionIds.ts)이 같은 규칙을 쓴다.
  */
 import crypto from "crypto";
+import { movePrices } from "./depositAccount.js";
 import { renamePairs } from "./optionRename.js";
 
 const ID_RE = /^[A-Za-z0-9-]{1,40}$/;
@@ -96,6 +97,8 @@ export const settleOptions = (before, fields, { sentIds = false } = {}) => {
       pairs = old ? renamePairs(old.texts, field.options) : [];
       field.optionIds = idsByText(old, field.options, pairs);
     }
+    // 「입금 계좌」의 보기 금액: 새 칸이 새 번호를 받으면 같은 자리의 번호로, 아니면 남은 보기의 것만
+    if (field.deposit) field.deposit = movePrices(field.deposit, old || byId ? field.optionIds : optionIdsOf(source), field.optionIds);
     if (pairs.length) {
       renames.set(String(field._id), new Map(pairs));
       settleAnswer(field, renames.get(String(field._id)));

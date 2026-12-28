@@ -14,6 +14,7 @@ import { quizSettingsFields } from "./quizSettingsFields.js";
 import { DISPLAY_CONDITION_OPERATORS } from "../constants/displayCondition.js";
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
+import { contentParts } from "./altFormContentParts.js";
 
 /**
  * @memberof Models.AltForm
@@ -74,31 +75,7 @@ const altFormFieldSchema = mongoose.Schema({
   validation: { type: mongoose.Schema.Types.Mixed },
   /** content: 읽기 전용 안내 / docResponse: 응답 템플릿 / aiChat: 챗봇 지침 마크다운 */
   content: { type: String, default: "" },
-  /** content / docResponse / aiChat 참고 파일 (응답값으로 저장되지 않음) */
-  attachments: {
-    type: [
-      {
-        originalName: { type: String, required: true },
-        key: { type: String, required: true },
-        mimeType: { type: String, default: "" },
-        size: { type: Number },
-      },
-    ],
-    default: undefined,
-  },
-  /** content / docResponse / aiChat 참고 링크 */
-  links: {
-    type: [
-      {
-        title: { type: String, default: "" },
-        url: { type: String, required: true },
-        ogTitle: { type: String, default: "" },
-        ogDescription: { type: String, default: "" },
-        ogImage: { type: String, default: "" },
-      },
-    ],
-    default: undefined,
-  },
+  ...contentParts,
   order: { type: Number, default: 0 },
 
   // Phase 2: 조건부 표시
