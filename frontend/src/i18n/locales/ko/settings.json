@@ -4,18 +4,14 @@
   "guide": "Altsis 안내",
   "section": {
     "user": "사용자 정보",
-    "social": "소셜 로그인",
-    "security": "보안",
     "notification": "알림",
     "alter": "Alter",
-    "school": "등록된 학교",
     "theme": "테마",
-    "language": "언어",
     "app": "앱 설치"
   },
   "language": {
     "title": "언어",
-    "label": "언어"
+    "label": "화면 언어"
   },
   "alterTab": {
     "memory": "기억",
@@ -541,23 +537,27 @@
     "help": "모든 설정을 초기로 되돌립니다 (유저 정보제외)",
     "button": "초기화"
   },
-  "myCourses": {
-    "aria": "담당 수업",
-    "title": "{{year}} {{term}} 담당 수업"
-  },
-  "social": {
-    "title": "소셜 로그인 연동"
-  },
   "security": {
-    "title": "보안 설정",
+    "login": "로그인",
+    "googleNone": "연결 안 됨",
+    "password": "비밀번호",
     "passwordRule": "비밀번호는 특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열이어야 합니다.",
     "resetPassword": "비밀번호 재설정",
     "currentPassword": "현재 비밀번호",
     "newPassword": "새로운 비밀번호 입력",
-    "newPasswordPlaceholder": "특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열",
-    "resetPasswordHelp": "계정 비밀번호를 재설정 합니다"
+    "newPasswordPlaceholder": "특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열"
   },
   "user": {
+    "contact": "연락처",
+    "schools": "등록된 학교",
+    "photo": "사진",
+    "photoAria": "프로필 사진 변경",
+    "auth": {
+      "owner": "소유자",
+      "admin": "관리자",
+      "manager": "매니저",
+      "member": "멤버"
+    },
     "emailInvalid": "이메일 형식에 맞지 않습니다.",
     "editEmail": "이메일 수정",
     "edit": "수정",

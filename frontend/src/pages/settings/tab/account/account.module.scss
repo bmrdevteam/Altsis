@@ -1,0 +1,174 @@
+// 설정 › 사용자 정보: 프로필·연락처·로그인·등록된 학교·언어. 묶음마다 카드 한 장, 줄 높이와 글자 크기는 모두 같다.
+
+.group {
+  margin-top: 20px;
+  // 옛 주소(?tab=security 등)로 들어와 이 자리로 옮길 때 제목이 화면 끝에 붙지 않게 한다.
+  scroll-margin-top: 16px;
+}
+
+.group_title {
+  margin: 0 0 8px 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-3);
+}
+
+.card {
+  border: var(--border-default);
+  border-radius: var(--card-radius, 12px);
+  background: var(--card-bg);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+
+  & + & {
+    border-top: var(--border-default);
+  }
+}
+
+.label {
+  flex: 0 0 76px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-1);
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--accent-2);
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  color: var(--accent-3);
+}
+
+.action {
+  flex-shrink: 0;
+
+  > * {
+    min-height: 36px;
+  }
+}
+
+// 값 칸이 없는 줄(학교·언어)의 이름. 길 수 있어 너비를 고정하지 않는다.
+.name {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-1);
+  overflow-wrap: anywhere;
+}
+
+.school_id {
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--accent-3);
+}
+
+// --- 프로필 ---
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+}
+
+.photo {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.profile_info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile_name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-1);
+  overflow-wrap: anywhere;
+}
+
+.profile_meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--accent-3);
+}
+
+.profile_auth {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--component-hover-color);
+  color: var(--accent-2);
+  font-size: 12px;
+}
+
+// --- 언어 ---
+.language_row {
+  justify-content: space-between;
+}
+
+.segmented {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 3px;
+  border: var(--border-default);
+  border-radius: 10px;
+}
+
+.option {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+}
+
+.option_active,
+.option_active:hover {
+  // 단추(Button)와 같은 바탕·글자 색 짝을 쓴다 — 어두운 테마에서도 글자가 읽힌다.
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+  font-weight: 600;
+}
+
+// --- 고치는 창 --- (좁은 화면에서는 창 너비를 넘지 않는다)
+.popup_fields {
+  display: grid;
+  gap: 20px;
+  width: min(440px, calc(100vw - 96px));
+}
