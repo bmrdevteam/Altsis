@@ -8,8 +8,8 @@ import type { TFileMode } from "../driveKinds";
 import HwpView from "./HwpView";
 import style from "./driveFile.module.scss";
 
-const FileView = ({ mode, content }: { mode: TFileMode; content: TSourceContent }) => {
-  if (mode === "hwp") return <HwpView file={content as THwpFile} />;
+const FileView = ({ mode, content, asText }: { mode: TFileMode; content: TSourceContent; asText?: boolean }) => {
+  if (mode === "hwp") return <HwpView file={content as THwpFile} asText={asText} />;
   if (isSourceMode(mode)) {
     return (
       <div className={mode === "site" ? style.siteView : style.sourceView}>

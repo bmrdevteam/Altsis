@@ -298,7 +298,7 @@ describe("보기와 버전 기록", () => {
     await show("versions");
     expect(screen.getByText("사라진 것: 차트 2개")).toBeTruthy();
     api.RContent.mockResolvedValue(bytesOf("옛 글"));
-    await click(/처음 업로드한 원본/);
+    await click(/처음 버전/);
     expect(api.RContent).toHaveBeenLastCalledWith("i1", "v0");
     expect(screen.getByText("옛 글")).toBeTruthy();
     await click("이 버전으로 복원");
