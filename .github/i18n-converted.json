@@ -158,6 +158,7 @@
     "frontend/src/components/featureSwitches/FeatureSwitches.tsx",
     "frontend/src/components/panel/Panel.tsx",
     "frontend/src/components/sideMenu/LinkMenu.tsx",
+    "frontend/src/components/sideMenu/MenuColumn.tsx",
     "frontend/src/components/sideMenu/PageHead.tsx",
     "frontend/src/components/sideMenu/SideMenu.tsx",
     "frontend/src/components/undoToast/useUndoToast.tsx",

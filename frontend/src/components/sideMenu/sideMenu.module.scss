@@ -9,7 +9,7 @@
 
 .layout {
   display: grid;
-  grid-template-columns: 216px minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1fr);
   min-height: 100%;
 }
 
@@ -24,6 +24,50 @@
     max-height: calc(100vh - 56px);
     padding: 16px 10px;
     overflow-y: auto;
+  }
+}
+
+/* 맨 윗줄: 이름과 접는 단추 */
+.sideHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+
+  .home {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+}
+
+.sideTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 8px;
+  color: var(--accent-3);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fold {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  svg {
+    width: 18px;
+    height: 18px;
   }
 }
 
@@ -57,6 +101,7 @@ button.home {
 .homeName {
   flex: 1;
   min-width: 0;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 
   small {
@@ -111,6 +156,7 @@ button.home {
 }
 
 button.home,
+.fold,
 .item,
 .menuRow,
 .back,
@@ -122,6 +168,54 @@ button.home,
   &:focus-visible {
     outline: 2px solid var(--accent-1);
     outline-offset: -2px;
+  }
+}
+
+/* 접은 메뉴: 아이콘만. 이름은 화면 읽기와 Alter가 읽도록 보이지만 않게 둔다 */
+.folded {
+  grid-template-columns: 57px minmax(0, 1fr);
+
+  .side > div {
+    padding: 16px 8px;
+  }
+
+  .sideHead {
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .home {
+    flex: none;
+    justify-content: center;
+    width: 40px;
+    padding: 2px 0;
+  }
+
+  .homeName,
+  .itemName,
+  .sideTitle,
+  .groupTitle,
+  .count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .item {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sideGroup + .sideGroup {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-default-color);
   }
 }
 

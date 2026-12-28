@@ -1274,6 +1274,8 @@
   },
   "sideMenu": {
     "back": "{{name}}, go back",
-    "toList": "{{name}}, go to list"
+    "toList": "{{name}}, go to list",
+    "fold": "Collapse menu",
+    "unfold": "Expand menu"
   }
 }

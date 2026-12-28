@@ -4,9 +4,10 @@
  */
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { PanelIcon, Tone } from "components/panel/Panel";
+import { Tone } from "components/panel/Panel";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useNarrow from "hooks/useNarrow";
+import MenuColumn from "./MenuColumn";
 import PageHead from "./PageHead";
 import style from "./sideMenu.module.scss";
 
@@ -55,28 +56,15 @@ const LinkMenu = ({ label, items, current, children }: Props) => {
 
   return (
     <div className={style.page}>
-      <div className={style.layout}>
-        <nav className={style.side} aria-label={label} data-alter-skip="">
-          <div>
-            <h3 className={style.groupTitle}>{label}</h3>
-            {items.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                className={style.item}
-                aria-current={item.key === shown.key ? "page" : undefined}
-                onClick={() => navigate(item.to)}
-              >
-                <PanelIcon type={item.icon} tone={item.tone} small />
-                <span className={style.itemName}>{item.label}</span>
-              </button>
-            ))}
-          </div>
-        </nav>
-        <main className={style.content}>
-          <PageHead title={shown.label}>{children}</PageHead>
-        </main>
-      </div>
+      <MenuColumn
+        label={label}
+        head={<h2 className={style.sideTitle}>{label}</h2>}
+        groups={[{ key: "all", items }]}
+        current={shown.key}
+        onSelect={(key) => navigate((items.find((item) => item.key === key) ?? home).to)}
+      >
+        <PageHead title={shown.label}>{children}</PageHead>
+      </MenuColumn>
     </div>
   );
 };

@@ -2,7 +2,7 @@
  * 관리 화면의 왼쪽 메뉴. 가로 탭이 많아 넘치던 화면(소유자의 아카데미, 관리자의 학교)이 쓴다.
  *
  * - 주소 규칙은 가로 탭과 같다(useTabHash): `#키`로 바로 열리고, 예전 이름의 해시도 열린다.
- * - PC: 메뉴가 왼쪽에 늘 보이고 내용은 오른쪽에 바뀐다.
+ * - PC: 메뉴가 왼쪽에 늘 보이고(접으면 아이콘만) 내용은 오른쪽에 바뀐다.
  * - 휴대폰: 해시가 없으면 메뉴 목록, 누르면 그 화면으로 들어간다. 기기의 뒤로 가기로 목록에 돌아온다.
  */
 import { ReactNode, useEffect, useRef } from "react";
@@ -14,6 +14,7 @@ import { TabItem } from "components/tab/tabItems";
 import useTabHash from "components/tab/useTabHash";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useNarrow from "hooks/useNarrow";
+import MenuColumn from "./MenuColumn";
 import PageHead from "./PageHead";
 import style from "./sideMenu.module.scss";
 
@@ -114,41 +115,13 @@ const SideMenu = ({ mark, title, subtitle, onHome, groups }: Props) => {
 
   return (
     <div className={style.page} ref={pageRef}>
-      <div className={style.layout}>
-        <div className={style.side}>
-          <div>
-            {/* 어느 학교인지는 Alter도 읽도록 메뉴(nav) 밖에 둔다 */}
-            {home}
-            <nav aria-label={title} data-alter-skip="">
-            {groups.map((group) => (
-              <div key={group.key}>
-                <h3 className={style.groupTitle}>{group.label}</h3>
-                {group.items.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    className={style.item}
-                    aria-current={item.key === shownKey ? "page" : undefined}
-                    onClick={() => select(item.key)}
-                  >
-                    <PanelIcon type={item.icon} tone={item.tone} small />
-                    <span className={style.itemName}>{item.label}</span>
-                    {item.count !== undefined && <small className={style.count}>{item.count}</small>}
-                  </button>
-                ))}
-              </div>
-            ))}
-            </nav>
-          </div>
-        </div>
-        <main className={style.content}>
-          {current && (
-            <PageHead key={current.key} title={current.label}>
-              {current.element}
-            </PageHead>
-          )}
-        </main>
-      </div>
+      <MenuColumn label={title} head={home} groups={groups} current={shownKey} onSelect={select}>
+        {current && (
+          <PageHead key={current.key} title={current.label}>
+            {current.element}
+          </PageHead>
+        )}
+      </MenuColumn>
     </div>
   );
 };
