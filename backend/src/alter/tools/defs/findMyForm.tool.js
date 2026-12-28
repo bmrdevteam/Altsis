@@ -14,7 +14,7 @@ import { clip, compact } from "../lib/compact.js";
 import { wallStamp } from "../lib/wallTime.js";
 import { pickFilingForms, respondPath } from "../lib/formFinder.js";
 import { isFormalForm, takesAnyFiling } from "../lib/formalResponse.js";
-import { FILING_WORD_RE } from "../../routing/rules/filingWords.js";
+import { FILING_WORD_RE, isFamilyForm } from "../../routing/rules/filingWords.js";
 import { isFilingRequest } from "../../routing/rules/intent.js";
 import { adminFormElsewhere, adminFormNoResponses } from "../lib/adminForms.js";
 import { hasApproval, loadFilingPairs } from "../lib/filingForms.js";
@@ -27,14 +27,18 @@ const idText = (value) => String(value?._id ?? value ?? "");
 /**
  * 기안은 결재받는 글이라 결재 칸이 있는 양식에서만 고른다. 학교는 보통 「결재 시스템」 같은 양식 하나에 모든 기안을 올려서
  * 제목에 이번 일(「과학 재료 구입」)이 없다. 이름이 맞는 결재 양식이 없으면 본문을 자유롭게 쓰는 결재 양식을 준다(2026-12-26 forms 측정).
+ * 교사의 특강·체험학습 실시 기안이 학생용 「교외 체험학습 신청」(담임 승인, 보호자 확인)에 들어갔다(2026-12-29 chain·teacher 측정):
+ * 「2학년 62명」이 보드 이름 「2학년 1반」과 맞아서였다. 기안은 제목으로만 고르고 학생용 양식은 뺀다.
  */
-const pickFor = (pairs, query, said) => {
-  if (!FILING_WORD_RE.test(`${query} ${said}`)) return pickFilingForms(pairs, query);
-  const named = pickFilingForms(pairs.filter((pair) => hasApproval(pair.form)), query);
+const pickFor = (all, query, said, student) => {
+  if (!FILING_WORD_RE.test(`${query} ${said}`)) return pickFilingForms(all, query);
+  const pairs = student ? all : all.filter((pair) => !isFamilyForm(pair.form));
+  const named = pickFilingForms(pairs.filter((pair) => hasApproval(pair.form)), query, { byTitle: true });
   if (named.kind === "one" || named.kind === "many") return named;
   const any = pairs.filter((pair) => pair.check.allowed && takesAnyFiling(pair.form)).slice(0, 5);
   if (any.length) return { kind: any.length === 1 ? "one" : "many", pairs: any, any: true };
-  return pickFilingForms(pairs, query);
+  // 결재 칸이 없는 활동은 제목이 기안·품의일 때만 본다: 「실시 계획」이 학생 과제 「모둠 자료 조사 계획서」와 맞아 문서를 쓰지 않고 되물었다.
+  return pickFilingForms(student ? pairs : pairs.filter((pair) => FILING_WORD_RE.test(pair.form?.title || "")), query, { byTitle: true });
 };
 
 export default defineTool({
@@ -63,7 +67,7 @@ export default defineTool({
     if (!school || !user || !ctx.academyId) return { summary: "낼 수 있는 양식 없음", forms: [] };
     try {
       const pairs = await loadFilingPairs(ctx);
-      const picked = pickFor(pairs, query, ctx.userMessage ?? ctx.message ?? "");
+      const picked = pickFor(pairs, query, ctx.userMessage ?? ctx.message ?? "", isStudentCtx(ctx));
       if (picked.kind === "vague") {
         return remember({
           summary: "무엇을 내는 양식인지 요청에 없습니다.",
@@ -94,6 +98,7 @@ export default defineTool({
             forms: [],
           });
         }
+        if (ctx.turnFacts && !isStudentCtx(ctx)) ctx.turnFacts.noFilingForm = true;
         // 맞지 않는 양식은 이름도 바로가기도 주지 않는다. 대신 다음 길 두 가지를 준다.
         return remember({
           summary: "내가 낼 수 있는 양식 가운데 이 요청에 맞는 것이 없습니다.",

@@ -59,6 +59,14 @@ const withCheck = async (ctx, form) => {
 };
 
 /**
+ * 턴 앞에 코드가 낼 양식을 다 보고 맞는 것이 없다고 정한 기안(findMyForm.tool.js). 모델이 학생용 「교외 체험학습 신청」을 스스로 찾아
+ * 「어느 반 양식에 낼까요?」만 묻고 끝냈다(2026-12-29 teacher tc-draft-fieldtrip 세 번). 사용자가 그 활동 이름을 말했으면 그대로 낸다.
+ */
+export const NO_FORM =
+  "낼 수 있는 양식을 코드가 모두 확인했고 이 기안에 맞는 결재 양식이 없습니다. 다른 양식의 이름을 들거나 어느 양식에 낼지 묻지 말고, submit_form_response 대신 write_document로 기안 문서를 지금 끝까지 쓰세요. 날짜·목적처럼 꼭 필요한 내용을 거의 주지 않았을 때만 한 번에 물으세요. 맞는 결재 양식이 없다는 것은 답 끝에 한 줄로만 알리세요.";
+const saysName = (ctx, name) => squash(ctx.userMessage ?? ctx.message).includes(name);
+
+/**
  * @returns {Promise<{ error?: string, hit?: { form, board, check }, note?: string }>}
  */
 export const pickRespondForm = async (ctx, activity) => {
@@ -70,12 +78,14 @@ export const pickRespondForm = async (ctx, activity) => {
   if (!text) return { error: "어느 활동에 응답을 낼지 정하지 못했습니다. 활동 이름을 사용자에게 물으세요." };
   if (ID_RE.test(text)) {
     const hit = await withCheck(ctx, await db.formById(text));
+    if (hit && ctx.turnFacts?.noFilingForm && !pointed.note && !saysName(ctx, squash(hit.form.title))) return { error: NO_FORM };
     if (!hit) return { error: "그 활동을 찾지 못했거나 내가 응답하는 사람이 아닌 활동입니다." };
     return { hit, note: pointed.note || "" };
   }
   const schoolId = ctx.school?._id || ctx.schoolId;
   if (!schoolId) return { error: "학교를 정하지 못했습니다." };
   const want = squash(text);
+  if (ctx.turnFacts?.noFilingForm && !saysName(ctx, want)) return { error: NO_FORM };
   const named = (await db.schoolForms(schoolId)).filter((form) => squash(form.title).includes(want));
   const exact = named.filter((form) => squash(form.title) === want);
   const pool = (exact.length ? exact : named).slice(0, 8);
