@@ -14,8 +14,8 @@ export type TDocStart = {
   importedFile?: File;
 };
 
-/** 문서로 여는 파일. 워드·한글은 서버가 읽는다. */
-const DOCUMENT_FILES = [".docx", ".hwp", ".hwpx", ".md", ".markdown", ".txt"];
+/** 문서로 여는 파일. 워드는 서버가 읽는다. */
+const DOCUMENT_FILES = [".docx", ".md", ".markdown", ".txt"];
 const extensionOf = (name: string) => (/\.[^.]+$/.exec(name)?.[0] ?? "").toLowerCase();
 
 const documentOfFile = async (file: File): Promise<string> => {
@@ -34,7 +34,7 @@ export const modeOfFile = ({ name }: Pick<File, "name">): TEditorMode | null =>
 export const acceptOf = (modes: readonly TEditorMode[]): string =>
   modes.map((mode) => (isSourceMode(mode) ? SOURCES[mode].accept : DOCUMENT_FILES.join(","))).join(",");
 
-/** 고른 파일로 시작할 새 문서. 엑셀은 시트로, 파워포인트는 발표로, HTML은 홈페이지로, 나머지는 글로 연다. */
+/** 고른 파일로 시작할 새 문서. 엑셀은 시트로, 파워포인트는 발표로, 한글은 한글로, HTML은 홈페이지로, 나머지는 글로 연다. */
 export const readDocStart = async (file: File): Promise<TDocStart> => {
   const importedTitle = file.name.replace(/\.[^.]+$/, "");
   const importedMode = sourceModeOfName(file.name);

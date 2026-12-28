@@ -2,6 +2,8 @@ import { forwardRef, Ref, useCallback, useRef } from "react";
 import i18n from "i18n";
 import DeckEditor, { TDeckEditorHandle } from "components/deck/DeckEditor";
 import type { TDeckFile } from "components/deck/deckFile";
+import HwpEditor, { THwpEditorHandle } from "components/hwp/HwpEditor";
+import type { THwpFile } from "components/hwp/hwpFile";
 import type { TBook } from "components/sheetBook/book";
 import FullscreenBar from "components/editorRibbon/FullscreenBar";
 import RibbonButton from "components/editorRibbon/RibbonButton";
@@ -32,7 +34,7 @@ type Props = {
   onClose?: (content: TSourceContent) => void;
 };
 
-/** 원본을 고치는 칸. 세 모드가 함께 쓰는 인쇄·내려받기와 전체 화면을 도구 줄에 더한다. */
+/** 원본을 고치는 칸. 네 모드가 함께 쓰는 인쇄·내려받기와 전체 화면을 도구 줄에 더한다. */
 const SourceEditor = forwardRef<TSourceHandle, Props>(({ mode, content, className, onEdit, onClose }, ref) => {
   const host = useRibbonHost();
   const handle = useRef<TSourceHandle | null>(null);
@@ -51,6 +53,7 @@ const SourceEditor = forwardRef<TSourceHandle, Props>(({ mode, content, classNam
 
   const shared = {
     ...host,
+    onPrint: file.print,
     file: (
       <>
         {host.file}
@@ -69,6 +72,7 @@ const SourceEditor = forwardRef<TSourceHandle, Props>(({ mode, content, classNam
         {fullscreen && <FullscreenBar title={host.title} onExit={toggleFullscreen} onSave={host.onSave} />}
         {mode === "sheet" && <SheetEditor ref={attach as Ref<TSheetEditorHandle>} book={content as TBook} {...editor} />}
         {mode === "slides" && <DeckEditor ref={attach as Ref<TDeckEditorHandle>} file={content as TDeckFile} {...editor} />}
+        {mode === "hwp" && <HwpEditor ref={attach as Ref<THwpEditorHandle>} file={content as THwpFile} {...editor} />}
         {mode === "site" && <SiteEditor ref={attach as Ref<TSiteEditorHandle>} html={content as string} {...editor} />}
       </div>
       {file.layer}
