@@ -57,7 +57,7 @@ describe("read_materials", () => {
     const { writer, other } = world.people;
     const file = await world.upload(writer, "회의록.md", { text: "# 회의\n다음 주 화요일" });
     const read = await ask(writer, { id: file.id });
-    expect(read).toMatchObject({ text: "# 회의\n다음 주 화요일", file: { name: "회의록.md", place: "내 자료" }, links: [{ path: `/boards?item=${file.id}#materials` }] });
+    expect(read).toMatchObject({ text: "# 회의\n다음 주 화요일", file: { name: "회의록.md", place: "내 드라이브" }, links: [{ path: `/boards?item=${file.id}#materials` }] });
     const hidden = await ask(other, { id: file.id });
     expect(hidden).toEqual(await ask(other, { id: String(world.oid()) }));
     expect(hidden.error).toContain("없거나 볼 수 없습니다");
@@ -76,7 +76,7 @@ describe("read_materials", () => {
     await world.upload(writer, "사진.png", { parent: folder.id });
     expect(names(await ask(writer, {}))).toEqual(["수업"]);
     const inside = await ask(writer, { id: folder.id });
-    expect(inside.items).toEqual([expect.objectContaining({ name: "사진.png", place: "내 자료 › 수업", readable: false })]);
+    expect(inside.items).toEqual([expect.objectContaining({ name: "사진.png", place: "내 드라이브 › 수업", readable: false })]);
     expect((await ask(writer, { id: inside.items[0].id })).error).toContain("글로 읽을 수 없는");
   });
 
