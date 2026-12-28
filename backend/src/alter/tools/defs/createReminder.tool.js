@@ -2,7 +2,6 @@
  * 본인 리마인더 하나를 만든다. 확인 카드를 누른 뒤에만 저장한다.
  */
 
-import { tableOnlyRefusal } from "../../core/tableAsk.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { createPersonalReminder } from "../../../services/personalPlannerWrites.js";
@@ -73,10 +72,8 @@ const createReminder = defineTool({
     costTier: "low",
   },
   promptHints: ["새로 알려 달라면 create_reminder."],
-  include: () => true,
+  include: (deps = {}) => !deps.tableOnly,
   async propose(ctx, data) {
-    const tableOnly = tableOnlyRefusal(ctx.taskRequest || ctx.userMessage || ctx.message);
-    if (tableOnly) return tableOnly;
     const next = plan(data, ctx);
     if (next.error) return next;
     const memo = String(data.memo || "").trim();

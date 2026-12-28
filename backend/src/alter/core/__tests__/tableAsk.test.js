@@ -1,8 +1,8 @@
-import { asksTableOnly, tableOnlyRefusal } from "../tableAsk.js";
+import { asksTableOnly } from "../tableAsk.js";
 
 test("표를 만들어 달라는 말만 표로 본다", () => {
   expect(asksTableOnly("교사용 준비 일정표도 만들어 줘. 행사마다 두 주 전 날짜를 '준비 시작'으로 넣어서.")).toBe(true);
-  expect(tableOnlyRefusal("체크리스트 짜줘").error).toBe("TABLE_ASKED");
+  expect(asksTableOnly("체크리스트 짜줘")).toBe(true);
 });
 
 test("저장이나 알림을 말했으면 막지 않는다", () => {
@@ -13,5 +13,5 @@ test("저장이나 알림을 말했으면 막지 않는다", () => {
     "모레 오전 9시에 시간표 확인하라고 알려 줘",
     "진행",
     "",
-  ]) expect(tableOnlyRefusal(message)).toBeNull();
+  ]) expect(asksTableOnly(message)).toBe(false);
 });
