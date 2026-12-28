@@ -349,6 +349,7 @@
         "보드"
       ],
       "frontend/src/pages/owner/academies/ownerTabs.ts": [
+        "기능",
         "플랜",
         "아카데미",
         "학교",

@@ -2,7 +2,8 @@
   "action": {
     "save": "저장",
     "turnOn": "켜기",
-    "turnOff": "끄기"
+    "turnOff": "끄기",
+    "undo": "되돌리기"
   },
   "language": {
     "ko": "한국어",
@@ -1265,5 +1266,14 @@
     "restoreDesc": "사라진 파일만 원래 자리에 되돌립니다. 지금 있는 파일은 바뀌지 않습니다.",
     "restore": "사라진 파일 복구",
     "confirmRestore": "사라진 파일을 복구합니다. 사용자가 일부러 영구 삭제한 파일도 돌아옵니다. 계속할까요?"
+  },
+  "feature": {
+    "on": "{{name}} 켜짐",
+    "off": "{{name}} 꺼짐",
+    "open": "{{name}} 열기"
+  },
+  "sideMenu": {
+    "back": "{{name}}, 뒤로 가기",
+    "toList": "{{name}}, 목록으로 가기"
   }
 }

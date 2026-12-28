@@ -38,8 +38,8 @@ import { copyClipBoard } from "functions/functions";
 import Table from "components/tableV2/Table";
 import Tab from "components/tab/Tab";
 import Popup from "components/popup/Popup";
-import Button from "components/button/Button";
-import Svg from "assets/svg/Svg";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 
 // popup/tab elements
 import Basic from "./tab/Basic";
@@ -114,17 +114,12 @@ const User = (props: Props) => {
 
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "flex-start", marginTop: "24px" }}>
-        <Button
-          type="ghost"
-          onClick={() => {
-            setAddPopupActive(true);
-          }}
-        >
-          <Svg type={"userPlus"} width="28px" height="28px" />
-        </Button>
-      </div>
-      <div style={{ marginTop: "12px" }}>
+      <PageActions>
+        <PanelButton kind="primary" onClick={() => setAddPopupActive(true)}>
+          {i18n.t("owner:action.add")}
+        </PanelButton>
+      </PageActions>
+      <div>
         <UserActiveControls
           academyId={academyId}
           users={documentList || []}

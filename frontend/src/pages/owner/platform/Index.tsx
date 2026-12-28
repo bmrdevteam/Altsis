@@ -5,17 +5,13 @@
  * - 기본 AI: 자체 키가 없는 아카데미가 이 키로 Alter를 쓴다. 사용량은 아카데미별 CTRL 월 토큰 한도로 관리한다.
  * - 기본 메일: 자체 SMTP가 없는 아카데미의 알림 메일을 이 서버로 보낸다(보낸 사람 이름은 아카데미 이름).
  */
-import { Trans } from "react-i18next";
 import i18n from "i18n";
-import { ChangeEvent, useEffect, useState } from "react";
-import Button from "components/button/Button";
-import Input from "components/input/Input";
-import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import { useEffect, useState } from "react";
+import Panel, { PanelButton, PanelRow, SwitchRow, panelStyle } from "components/panel/Panel";
 import Loading from "components/loading/Loading";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TPlatformSettings } from "types/academies";
-import aiStyle from "pages/owner/academies/tab/AISettings/Index.module.scss";
-import pageStyle from "style/pages/admin/schools.module.scss";
+import OwnerMenu from "pages/owner/OwnerMenu";
 import PlatformAiSection from "./PlatformAiSection";
 
 const PlatformEmailSection = ({
@@ -93,95 +89,44 @@ const PlatformEmailSection = ({
   };
 
   return (
-    <section>
-      <h3 className={aiStyle.sectionTitle}>{i18n.t("owner:platform.mail.title")}</h3>
-      <p className={aiStyle.sectionDesc}>
-        <Trans i18n={i18n} ns="owner" i18nKey="platform.mail.desc" components={{ b: <strong /> }} />
-      </p>
-
-      <div className={aiStyle.card}>
-        <p className={aiStyle.sectionDesc}>
-          {saved.configured
-            ? i18n.t(saved.from ? "owner:platform.mail.configuredFrom" : "owner:platform.mail.configured", { host: saved.host, user: saved.user, from: saved.from ?? "" })
-            : i18n.t("owner:platform.mail.notConfigured")}
-        </p>
-        <div style={{ display: "grid", gap: 16, maxWidth: 520 }}>
-          <Input
-            label={i18n.t("owner:platform.mail.host")}
-            appearence="flat"
-            placeholder={saved.host || "smtp.example.com"}
-            value={host}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setHost(e.target.value)}
-          />
-          <Input
-            label={i18n.t("owner:platform.mail.port")}
-            appearence="flat"
-            type="number"
-            value={port}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setPort(e.target.value)}
-          />
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div>
-              <div style={{ fontWeight: 500 }}>{i18n.t("owner:platform.mail.tls")}</div>
-              <div style={{ color: "var(--accent-3)", fontSize: 13 }}>
-                {i18n.t("owner:platform.mail.tlsHint")}
-              </div>
-            </div>
-            <ToggleSwitch
-              checked={secure}
-              onChange={(checked: boolean) => setSecure(checked)}
-            />
-          </div>
-          <Input
-            label={i18n.t("owner:platform.mail.account")}
-            appearence="flat"
-            placeholder={saved.user || "noreply@example.com"}
-            value={user}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setUser(e.target.value)}
-          />
-          <Input
-            label={i18n.t("owner:user.add.password")}
-            appearence="flat"
-            type="password"
-            placeholder={saved.configured ? i18n.t("owner:platform.mail.onlyToChange") : ""}
-            value={pass}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setPass(e.target.value)}
-          />
-          <Input
-            label={i18n.t("owner:platform.mail.from")}
-            appearence="flat"
-            placeholder={saved.from || "Altsis <noreply@example.com>"}
-            value={from}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setFrom(e.target.value)}
-          />
-        </div>
-        <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-          <Button type="ghost" onClick={onSave} disabled={busy}>
+    <Panel
+      title={i18n.t("owner:platform.mail.title")}
+      actions={
+        <>
+          <PanelButton kind="primary" onClick={onSave} disabled={busy}>
             {busy ? i18n.t("owner:platform.saving") : i18n.t("owner:action.save")}
-          </Button>
-          <Button
-            type="ghost"
-            onClick={onClear}
-            disabled={busy || !saved.configured}
-          >
-            {i18n.t("owner:action.delete")}
-          </Button>
-          <Button
-            type="ghost"
-            onClick={onTest}
-            disabled={busy || !saved.configured}
-          >
+          </PanelButton>
+          <PanelButton onClick={onTest} disabled={busy || !saved.configured}>
             {i18n.t("owner:platform.mail.test")}
-          </Button>
-        </div>
-      </div>
-    </section>
+          </PanelButton>
+          <PanelButton kind="danger" onClick={onClear} disabled={busy || !saved.configured}>
+            {i18n.t("owner:action.delete")}
+          </PanelButton>
+        </>
+      }
+    >
+      <PanelRow label={i18n.t("owner:platform.mail.host")} htmlFor="mail-host" wide>
+        <input id="mail-host" className={panelStyle.input} placeholder={saved.host || "smtp.example.com"} value={host} onChange={(e) => setHost(e.target.value)} />
+      </PanelRow>
+      <PanelRow label={i18n.t("owner:platform.mail.port")} htmlFor="mail-port" wide>
+        <input id="mail-port" className={panelStyle.input} type="number" value={port} onChange={(e) => setPort(e.target.value)} />
+      </PanelRow>
+      <SwitchRow
+        label={i18n.t("owner:platform.mail.tls")}
+        hint={i18n.t("owner:platform.mail.tlsHint")}
+        checked={secure}
+        onChange={setSecure}
+      />
+      <PanelRow label={i18n.t("owner:platform.mail.account")} htmlFor="mail-user" wide>
+        <input id="mail-user" className={panelStyle.input} placeholder={saved.user || "noreply@example.com"} value={user} onChange={(e) => setUser(e.target.value)} />
+      </PanelRow>
+      <PanelRow label={i18n.t("owner:user.add.password")} htmlFor="mail-pass" wide>
+        <input id="mail-pass" className={panelStyle.input} type="password" autoComplete="off" placeholder={saved.configured ? i18n.t("owner:platform.mail.onlyToChange") : ""} value={pass} onChange={(e) => setPass(e.target.value)} />
+      </PanelRow>
+      <PanelRow label={i18n.t("owner:platform.mail.from")} htmlFor="mail-from" wide>
+        <input id="mail-from" className={panelStyle.input} placeholder={saved.from || "Altsis <noreply@example.com>"} value={from} onChange={(e) => setFrom(e.target.value)} />
+      </PanelRow>
+    </Panel>
   );
 };
 
@@ -207,26 +152,17 @@ const PlatformSettings = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (loadError) {
-    return (
-      <div className={pageStyle.section}>
-        <div className={pageStyle.title}>{i18n.t("owner:platform.title")}</div>
-        <p style={{ color: "var(--accent-3)" }}>
-          {i18n.t("owner:platform.loadFailed")}
-        </p>
-      </div>
-    );
-  }
-  if (!settings) return <Loading height={"calc(100vh - 55px)"} />;
-
   return (
-    <div className={pageStyle.section}>
-      <div className={pageStyle.title}>{i18n.t("owner:platform.title")}</div>
-      <div className={aiStyle.root}>
-        <PlatformAiSection settings={settings} onSaved={setSettings} />
-        <PlatformEmailSection settings={settings} onSaved={setSettings} />
-      </div>
-    </div>
+    <OwnerMenu current="platform">
+      {loadError && <p role="alert">{i18n.t("owner:platform.loadFailed")}</p>}
+      {!settings && !loadError && <Loading height={"50vh"} />}
+      {settings && (
+        <>
+          <PlatformAiSection settings={settings} onSaved={setSettings} />
+          <PlatformEmailSection settings={settings} onSaved={setSettings} />
+        </>
+      )}
+    </OwnerMenu>
   );
 };
 

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import Button from "components/button/Button";
+import Panel, { PanelRow, Segmented, SwitchRow, panelStyle } from "components/panel/Panel";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useDatabase from "hooks/useDatabase";
 import { Locale, SUPPORTED_LOCALES } from "i18n/locale";
@@ -9,26 +9,6 @@ import { isTimeZone, timeZoneOptions } from "i18n/schoolTime";
 type Props = {
   academyData: any;
   setAcademyData: React.Dispatch<any>;
-};
-
-const rowStyle: React.CSSProperties = {
-  padding: "16px",
-  border: "1px solid var(--border-color)",
-  borderRadius: "8px",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: "12px",
-  marginBottom: "12px",
-};
-const buttonStyle: React.CSSProperties = { borderRadius: "4px", height: "32px" };
-const selectStyle: React.CSSProperties = {
-  ...buttonStyle,
-  maxWidth: "260px",
-  padding: "0 8px",
-  border: "1px solid var(--border-color)",
-  background: "var(--background-color)",
-  color: "var(--text-color)",
 };
 
 /**
@@ -62,41 +42,24 @@ const LanguageSetting = ({ academyData, setAcademyData }: Props) => {
   };
 
   return (
-    <div style={{ marginTop: "32px" }}>
-      <h3 style={{ marginBottom: "12px" }}>{t("owner:language.title")}</h3>
-      <div style={rowStyle}>
-        <div style={{ fontWeight: 500 }}>{t("owner:language.switch")}</div>
-        <Button
-          type="ghost"
-          style={buttonStyle}
-          onClick={() => update({ i18nEnabled: !enabled })}
-        >
-          {enabled ? t("common:action.turnOff") : t("common:action.turnOn")}
-        </Button>
-      </div>
-      <div style={rowStyle}>
-        <div style={{ fontWeight: 500 }}>{t("owner:language.default")}</div>
-        <div style={{ display: "flex", gap: "8px" }}>
-          {SUPPORTED_LOCALES.map((locale) => (
-            <Button
-              key={locale}
-              type={defaultLocale === locale ? "solid" : "ghost"}
-              style={buttonStyle}
-              disabled={defaultLocale === locale}
-              onClick={() => update({ defaultLocale: locale })}
-            >
-              {t(`common:language.${locale}`)}
-            </Button>
-          ))}
-        </div>
-      </div>
-      <div style={rowStyle}>
-        <label htmlFor="academy-timezone" style={{ fontWeight: 500 }}>
-          {t("owner:timezone.label")}
-        </label>
+    <Panel title={t("owner:language.title")}>
+      <SwitchRow
+        label={t("owner:language.switch")}
+        checked={enabled}
+        onChange={(i18nEnabled) => update({ i18nEnabled })}
+      />
+      <PanelRow label={t("owner:language.default")}>
+        <Segmented
+          label={t("owner:language.default")}
+          value={defaultLocale}
+          options={SUPPORTED_LOCALES.map((locale) => ({ value: locale, label: t(`common:language.${locale}`) }))}
+          onChange={(locale) => update({ defaultLocale: locale })}
+        />
+      </PanelRow>
+      <PanelRow label={t("owner:timezone.label")} htmlFor="academy-timezone" wide>
         <select
           id="academy-timezone"
-          style={selectStyle}
+          className={panelStyle.select}
           value={timezone}
           onChange={(event) => update({ timezone: event.target.value })}
         >
@@ -107,8 +70,8 @@ const LanguageSetting = ({ academyData, setAcademyData }: Props) => {
             </option>
           ))}
         </select>
-      </div>
-    </div>
+      </PanelRow>
+    </Panel>
   );
 };
 

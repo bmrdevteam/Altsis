@@ -1,13 +1,7 @@
 .root {
-  margin-top: 24px;
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.pageHead {
-  display: flex;
-  align-items: center;
 }
 
 .grid {
@@ -139,8 +133,13 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.02em;
   color: var(--accent-1);
+
+  small {
+    color: var(--accent-3);
+    font-size: 12px;
+    font-weight: 600;
+  }
 }
 
 .badge {

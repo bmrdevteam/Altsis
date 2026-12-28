@@ -18,8 +18,6 @@
     "adminName": "Admin name",
     "status": "Status",
     "detail": "Details",
-    "createdUtc": "Created (UTC)",
-    "updatedUtc": "Updated (UTC)",
     "schoolId": "School ID",
     "schoolName": "School name",
     "year": "School year",
@@ -34,7 +32,9 @@
     "role": "Role",
     "group": "Group",
     "auth": "Level",
-    "title": "Title"
+    "title": "Title",
+    "created": "Created",
+    "updated": "Updated"
   },
   "add": {
     "required": {
@@ -61,29 +61,28 @@
   },
   "action": {
     "create": "Create",
-    "edit": "Edit",
     "deactivate": "Deactivate",
     "activate": "Activate",
     "delete": "Delete",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "add": "Add"
   },
   "list": {
-    "title": "Academies",
-    "add": "+ Create academy"
+    "title": "Academies"
   },
   "state": {
     "deactivated": "Inactive",
-    "activated": "Active",
-    "current": "Current status"
+    "activated": "Active"
   },
   "notFound": {
     "text": "Academy <b>{{id}}</b> was not found.<br/>",
     "back": "Back to academies"
   },
   "tab": {
+    "features": "On and off",
     "plans": "Plan",
-    "academy": "Academy",
+    "academy": "Basic info",
     "schools": "Schools",
     "users": "Users",
     "chat": "Chat",
@@ -102,62 +101,20 @@
   },
   "basic": {
     "confirmDeactivate": "Deactivate this academy? Its users will not be able to sign in.",
-    "confirmActivate": "Activate this academy?"
+    "confirmActivate": "Activate this academy?",
+    "use": "Academy access"
   },
   "invalidFormat": "Invalid format.",
   "docViewer": {
-    "confirmEditor": "Show posts and form guides in the editor-style view?",
-    "confirmLegacy": "Show posts and form guides in the old view?",
-    "desc": "Posts and form guides look the same as in the editor. If something looks wrong, you can go back to the old view. Users see the change when they reopen the school.",
     "title": "Post view",
-    "current": "Current view",
-    "editor": "Editor-style view",
-    "legacy": "Old view",
-    "toLegacy": "Back to old view",
-    "toNew": "Switch to new view"
-  },
-  "board": {
-    "confirmOn": "Enable boards?",
-    "confirmOff": "Disable boards?",
-    "desc": "When enabled, academy users can create boards and write posts.",
-    "needShift": "Boards cannot be turned on because the SHIFT module is off. Turn on SHIFT in the Plan tab first.",
-    "title": "Boards",
-    "turnOff": "Disable boards",
-    "turnOn": "Enable boards"
-  },
-  "chat": {
-    "confirmOn": "Enable chat?",
-    "confirmOff": "Disable chat?",
-    "desc": "When enabled, academy users can message each other in real time.",
-    "needShift": "Chat cannot be turned on because the SHIFT module is off. Turn on SHIFT in the Plan tab first.",
-    "title": "Chat",
-    "turnOff": "Disable chat",
-    "turnOn": "Enable chat"
-  },
-  "site": {
-    "confirmOn": "Enable the public website?",
-    "confirmOff": "Disable the public website?",
-    "desc": "When enabled, academy admins can upload and edit static website files and publish them. Disabling stops publishing immediately.",
-    "needShift": "The website cannot be turned on because the SHIFT module is off. Turn on SHIFT in the Plan tab first.",
-    "title": "Public website",
-    "turnOff": "Disable website",
-    "turnOn": "Enable website"
+    "editor": "New view",
+    "legacy": "Old view"
   },
   "saved": "Saved.",
-  "email": {
-    "confirmOn": "Enable email notifications?",
-    "confirmOff": "Disable email notifications?",
-    "desc": "When allowed, the academy can send through the default mail server in platform settings, or the admin can register their own SMTP. Mail types and user preferences are set in the academy.",
-    "title": "Email notifications",
-    "allowed": "Allowed",
-    "notAllowed": "Not allowed",
-    "turnOff": "Disallow email",
-    "turnOn": "Allow email"
-  },
   "remove": {
     "confirm": "Delete this academy? All data in its database is deleted and this cannot be undone.",
-    "step1": "Deactivate the academy in the 'Academy' tab, then click 'Delete'.",
-    "step2": "All data in the academy database is deleted and this cannot be undone.",
+    "step1": "Deactivate it in “Basic info” first, then you can delete it.",
+    "step2": "All data will be deleted. This cannot be undone.",
     "title": "Delete academy"
   },
   "season": {
@@ -254,7 +211,9 @@
     "pickFile": "Choose file",
     "noFile": "No file selected.",
     "restoring": "Restoring",
-    "sizeKb": "Size (KB)"
+    "sizeKb": "Size (KB)",
+    "backupBtn": "Back up",
+    "restoreBtn": "Restore"
   },
   "plans": {
     "krw": "₩{{amount}}",
@@ -306,6 +265,7 @@
     "guideLabel": "About plans",
     "guide": "ALT is the number of active user accounts (excluding the owner), SHIFT is the total file storage of the academy, and CTRL is this month's Alter usage (Alt). 10,000 standard-model tokens make 1 Alt, and other models count at a set rate. Limits can be set in steps of 1, and unit prices can differ per academy. An empty limit is not enforced.",
     "alt": {
+      "name": "Users",
       "desc": "Active user accounts · inactive (graduated or retired) excluded",
       "per": "per 100 users",
       "limit": "Active user limit",
@@ -313,11 +273,13 @@
     },
     "noLimit": "No limit",
     "shift": {
+      "name": "Files",
       "desc": "Total file storage · gate for boards, chat and website",
       "per": "per 100 GB",
       "limit": "Storage limit"
     },
     "ctrl": {
+      "name": "AI",
       "ownKey": "Using own API key · only default-model usage is counted",
       "desc": "Default-key usage this month · 10,000 standard-model tokens = 1 Alt",
       "noLimitMonth": "No limit · this month",
@@ -456,8 +418,6 @@
       "loadedOne": "Loaded {{n}} available model.",
       "loadedMany": "Loaded {{n}} available models."
     },
-    "confirmOn": "Enable AI?",
-    "confirmOff": "Disable AI?",
     "keySavedChanged": "API key saved.\n'{{prev}}' is not available with this key, so it was changed to '{{model}}'.",
     "confirmClearKey": "Delete your own API key? The owner's default model will be used again.",
     "confirmClearKeyNoDefault": "Delete your own API key? There is no owner default model, so Alter will be unavailable.",
@@ -477,9 +437,6 @@
         "unknown": "The AI provider returned an error. Please try again shortly."
       }
     },
-    "ownerDefaultWith": "Owner default model · {{label}}",
-    "geminiTest": "Gemini (testing)",
-    "featureCount": "{{on}}/{{total}} on",
     "featureHint": "About {{name}}",
     "compliance": {
       "title": "Obligations for protecting minor students",
@@ -507,13 +464,9 @@
     "needModel": "Enter a model name.",
     "saveKeyFirst": "Enter and save an API key first.",
     "noOwnerDefault": "The owner has not registered a default model yet.",
-    "title": "AI",
     "guideLabel": "About AI",
     "guideAdmin": "The owner sets the CTRL module on/off and the monthly Alt limit in the plan. You can use the owner's default model or register the academy's own API key.",
     "guideOwner": "Set the CTRL module on/off and the monthly Alt limit in the Plan tab. Register the default model in platform settings, and the academy's own API key on the academy admin plan page.",
-    "disabled": "AI disabled",
-    "enabled": "AI enabled",
-    "noDefault": "No default model",
     "ownKey": "Own API key",
     "noKey": "No API key",
     "features": "Alter features",
@@ -537,8 +490,6 @@
     "modelName": "Model name",
     "loadingModels": "Loading...",
     "reload": "Reload",
-    "turnOff": "Disable AI",
-    "turnOn": "Enable AI",
     "defaultModel": "Default model",
     "image": {
       "textRole": "Text",
@@ -778,7 +729,6 @@
   },
   "platform": {
     "ai": {
-      "saveHint": "When saving, the model list is checked with the key. If the selected model is unavailable, an available model is saved instead.",
       "adjusted": "'{{prev}}' is not available with this key, so '{{model}}' was saved.",
       "confirmClear": "Delete the default AI key? Academies without their own key will not be able to use Alter.",
       "desc": "Academies that have not registered their own API key use Alter with this key and model. Usage per academy is limited by each academy's <b>Plan → CTRL monthly token limit</b>, and that usage is the basis for billing. Usage by academies with their own key is not counted in CTRL.",
@@ -796,15 +746,12 @@
       "confirmClear": "Delete the default mail server? Mail notifications stop for academies without their own SMTP.",
       "testSent": "Test mail sent to {{to}}.",
       "desc": "Academies that have not registered their own SMTP send notification mail through this server. The sender name becomes the academy name, and the reply address becomes the academy's main email. Allow mail notifications per academy in each academy's <b>Email</b> tab.",
-      "configuredFrom": "Configured · {{host}} / {{user}} · from {{from}} · empty fields keep their current values.",
-      "configured": "Configured · {{host}} / {{user}} · empty fields keep their current values.",
       "tlsHint": "Usually on for 465, off for 587.",
       "test": "Send test",
       "cleared": "Default mail server deleted.",
       "noAddress": "The owner account has no email address. Add one to your profile.",
       "sendFailed": "Could not send mail. Check the server, account and password.",
       "title": "Default mail server",
-      "notConfigured": "Not set yet.",
       "host": "Host",
       "port": "Port",
       "tls": "Secure connection (TLS/SSL)",
@@ -814,8 +761,7 @@
     },
     "loadFailed": "Could not load settings. Try again later.",
     "checking": "Checking…",
-    "saving": "Saving…",
-    "title": "Platform defaults"
+    "saving": "Saving…"
   },
   "starter": {
     "title": "Starter forms",
@@ -838,15 +784,20 @@
     "title": "Public templates",
     "defaults": "Default templates"
   },
-  "drive": {
-    "title": "Drive",
-    "desc": "Adds a Drive tab to Boards where people upload files and organize them in folders. Turning it off hides the tab; uploaded files are kept. People see the change when they open the school again.",
-    "current": "Current status",
-    "on": "On",
-    "off": "Off",
-    "turnOn": "Turn on",
-    "turnOff": "Turn off",
-    "confirmOn": "Turn on Drive? People in this academy will be able to upload files.",
-    "confirmOff": "Turn off Drive? The Drive tab disappears. Uploaded files are kept but cannot be viewed on screen."
+  "menu": {
+    "school": "School",
+    "features": "Features",
+    "usage": "Usage",
+    "manage": "Manage"
+  },
+  "feature": {
+    "chat": "Chat",
+    "board": "Boards",
+    "drive": "Drive",
+    "site": "Website",
+    "email": "Email notifications",
+    "ai": "AI",
+    "needShift": "SHIFT is off in the plan.",
+    "siteConfirmOff": "Turn off the website? The public website goes offline right away and stays private when you turn it back on."
   }
 }

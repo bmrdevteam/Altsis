@@ -25,6 +25,9 @@
  *
  */
 import i18n from "i18n";
+import AcademyMenu from "pages/admin/AcademyMenu";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import React, { useEffect, useState, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -35,10 +38,8 @@ import useSearch from "hooks/useSearch";
 
 import Button from "components/button/Button";
 import Input from "components/input/Input";
-import NavigationLinks from "components/navigationLinks/NavigationLinks";
 import Popup from "components/popup/Popup";
 import Select from "components/select/Select";
-import Skeleton from "components/skeleton/Skeleton";
 import Tab from "components/tab/Tab";
 import Table from "components/tableV2/Table";
 import {
@@ -49,7 +50,6 @@ import {
   unflattenObject,
 } from "functions/functions";
 
-import { useTheme } from "contexts/themeContext";
 import { useAuth } from "contexts/authContext";
 import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import Svg from "assets/svg/Svg";
@@ -72,7 +72,6 @@ const OUTLINE_BTN = { border: true, color: "black", padding: "4px", round: true 
 
 type Props = {};
 
-const FORM_TYPE_CHIPS = ["timetable", "syllabus", "print"] as const;
 
 /**
  * admin form page
@@ -86,7 +85,6 @@ const Forms = (props: Props) => {
   const search = useSearch(formList);
   const { FormAPI } = useAPIv2();
   const { currentUser } = useAuth();
-  const isModernStyle = useTheme().designStyle === "modern";
   const canManageForm = hasAnySchoolManagerRole(currentUser);
   const tabKey = formTabOfHash(location.hash);
   const listFormType =
@@ -502,50 +500,25 @@ const Forms = (props: Props) => {
 
   return (
     <>
-      <div className={style.section}>
-        {isModernStyle ? (
-          <div className={style.hero}>
-            <div className={style.heroEyebrow}>
-              {currentUser
-                ? `${currentUser.academyName} / ${currentUser.academyId}`
-                : i18n.t("admin:forms.manage")}
-            </div>
-            <div className={style.heroTitle}>{i18n.t("admin:forms.title")}</div>
-            <div className={style.heroMeta}>
-              {FORM_TYPE_CHIPS.map((type) => (
-                <span key={type} className={style.heroChip}>
-                  {i18n.t(`admin:forms.type.${type}` as const)}{" "}
-                  {
-                    formList.filter(
-                      (f: any) => !f.archived && f.type === type
-                    ).length
-                  }
-                </span>
-              ))}
-              <span className={style.heroChip}>
-                {i18n.t("admin:forms.archivedCount", { n: formList.filter((f: any) => f.archived).length })}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: "flex", gap: "24px" }}>
-            <div style={{ flex: "1 1 0" }}>
-              <div className={style.title}>{i18n.t("admin:forms.title")}</div>
-              <div className={style.description}>
-                {currentUser !== undefined ? (
-                  `${currentUser.academyName} / ${currentUser.academyId}`
-                ) : (
-                  <Skeleton height="22px" width="20%" />
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-        {/* 에디터 상단바 - 검색 및 뷰 컨트롤 */}
-        <div
-          className={style.search}
-          style={{ margin: "24px 0", display: "flex" }}
-        >
+      <AcademyMenu current="forms">
+        <PageActions count={formList.filter((form: any) => !form.archived).length}>
+          <PanelButton
+            kind="primary"
+            onClick={() => {
+              setAddFormPopupActive(true);
+              setInputFormTitle("");
+              setSelectFormType(newFormTypeOf(tabKey));
+            }}
+          >
+            {i18n.t("admin:forms.addBtn")}
+          </PanelButton>
+          <PanelButton onClick={(e: any) => handleProfileUploadButtonClick(e)}>{i18n.t("admin:forms.uploadBtn")}</PanelButton>
+          {canManageForm && (
+            <PanelButton onClick={() => setTemplatePickerOpen(true)}>{i18n.t("common:template.title")}</PanelButton>
+          )}
+        </PageActions>
+        {/* 검색과 보기 방식 */}
+        <div className={style.search} style={{ marginBottom: "12px", display: "flex" }}>
           <Input
             placeholder={i18n.t("admin:forms.searchTitle")}
             defaultValue={
@@ -560,11 +533,6 @@ const Forms = (props: Props) => {
               });
             }}
           />
-          {canManageForm && (
-            <Button type="ghost" className={style.templateBtn} onClick={() => setTemplatePickerOpen(true)}>
-              {i18n.t("common:template.title")}
-            </Button>
-          )}
           <div className={style.btns}>
             <div
               className={`${style.btn} ${view === "grid" && style.active}`}
@@ -584,26 +552,6 @@ const Forms = (props: Props) => {
             >
               <Svg type="list" width="26px" height="26px" />
             </div>
-            <div
-              className={style.btn}
-              title={i18n.t("admin:forms.uploadJson")}
-              onClick={(e: any) => {
-                handleProfileUploadButtonClick(e);
-              }}
-            >
-              <Svg type="upload" width="26px" height="26px" />
-            </div>
-            <div
-              className={style.btn}
-              title={i18n.t("admin:forms.new")}
-              onClick={() => {
-                setAddFormPopupActive(true);
-                setInputFormTitle("");
-                setSelectFormType(newFormTypeOf(tabKey));
-              }}
-            >
-              <Svg type="plus" width="20px" height="20px" />
-            </div>
             <input
               type="file"
               ref={fileInput}
@@ -619,7 +567,7 @@ const Forms = (props: Props) => {
           align={"flex-start"}
           items={[
               { key: FORM_TAB_HASH.timetable, label: i18n.t("admin:forms.type.timetable"), element: (
-                <div style={{ marginTop: "24px" }}>
+                <div style={{ marginTop: "12px" }}>
                   {view === "grid" ? (
                     <FormItems type={"timetable"} />
                   ) : (
@@ -713,7 +661,7 @@ const Forms = (props: Props) => {
                 </div>
               ) },
               { key: FORM_TAB_HASH.syllabus, label: i18n.t("admin:forms.type.syllabus"), element: (
-                <div style={{ marginTop: "24px" }}>
+                <div style={{ marginTop: "12px" }}>
                   {view === "grid" ? (
                     <FormItems type={"syllabus"} />
                   ) : (
@@ -808,7 +756,7 @@ const Forms = (props: Props) => {
               ) },
 
               { key: FORM_TAB_HASH.print, label: i18n.t("admin:forms.type.print"), element: (
-                <div style={{ marginTop: "24px" }}>
+                <div style={{ marginTop: "12px" }}>
                   {view === "grid" ? (
                     <FormItems type={"print"} />
                   ) : (
@@ -929,7 +877,7 @@ const Forms = (props: Props) => {
                 </div>
               ) },
               { key: FORM_TAB_HASH.all, label: i18n.t("admin:forms.tab.all"), element: (
-                <div style={{ marginTop: "24px" }}>
+                <div style={{ marginTop: "12px" }}>
                   {view === "grid" ? (
                     <FormItems />
                   ) : (
@@ -1023,7 +971,7 @@ const Forms = (props: Props) => {
                 </div>
               ) },
               { key: FORM_TAB_HASH.archived, label: i18n.t("admin:forms.tab.archived"), element: (
-                <div style={{ marginTop: "24px" }}>
+                <div style={{ marginTop: "12px" }}>
                   {view === "grid" ? (
                     <FormItems type={"archived"} />
                   ) : (
@@ -1108,7 +1056,7 @@ const Forms = (props: Props) => {
               ) },
             ]}
           />
-      </div>
+      </AcademyMenu>
       {addFormPopupActive && (
         <Popup
           setState={setAddFormPopupActive}

@@ -81,9 +81,3 @@ export const ALTER_FEATURES: TAlterFeature[] = [
 /** 화면에 보일 기능. 외부 MCP 서버는 소유자 화면에서만. */
 export const visibleAlterFeatures = (showOwnerOnly: boolean) =>
   ALTER_FEATURES.filter((feature) => showOwnerOnly || !feature.ownerOnly);
-
-/** 켜진 기능 수(요약 배지용). */
-export const countEnabledFeatures = (
-  academy: Partial<Record<TAlterFeatureField, unknown>> | null | undefined,
-  features: TAlterFeature[],
-) => features.filter((feature) => academy?.[feature.field] === true).length;

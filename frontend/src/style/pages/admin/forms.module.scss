@@ -22,14 +22,6 @@
   }
   
 .search {
-    /* 「템플릿」 단추(#2787): 검색 칸 옆, 보기·올리기 단추 앞 */
-    .templateBtn {
-        flex: none;
-        align-self: center;
-        height: 36px;
-        margin-left: 8px;
-    }
-
     .btns {
         display: flex;
 
@@ -244,44 +236,6 @@
 
 /* 새 디자인 스타일(베타) */
 :global(:root[data-style="modern"]) {
-    .hero {
-        margin-bottom: 8px;
-        padding: 20px 22px;
-        border-radius: 16px;
-        background: var(--hero-bg);
-        color: var(--hero-text);
-    }
-
-    .heroEyebrow {
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--hero-subtext);
-    }
-
-    .heroTitle {
-        margin-top: 4px;
-        font-size: 24px;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        color: var(--hero-text);
-    }
-
-    .heroMeta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 10px;
-    }
-
-    .heroChip {
-        padding: 3px 10px;
-        border-radius: 999px;
-        background: var(--hero-cell);
-        font-size: 12.5px;
-        font-weight: 600;
-        color: var(--hero-text);
-    }
-
     .search {
         gap: 8px;
         align-items: center;

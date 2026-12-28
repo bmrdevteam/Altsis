@@ -3,7 +3,8 @@
  */
 
 import i18n from "i18n";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import {
@@ -633,18 +634,16 @@ function GoalForm(props: Props) {
 
   return (
     <SchoolFeatureToggle
-      featureKey="goalsEnabled"
-      label={i18n.t("admin:goals.enable")}
-      description={i18n.t("admin:goals.enableDesc")}
+      feature="goals"
       schoolData={props.schoolData}
-      setSchoolData={(data) => props.setSchoolData(data)}
+      setSchoolData={props.setSchoolData}
     >
+      <PageActions>
+        <PanelButton kind="primary" onClick={save} disabled={saving}>
+          {saving ? i18n.t("admin:email.saving") : i18n.t("admin:site.save")}
+        </PanelButton>
+      </PageActions>
       <div className={style.wrap}>
-        <div className={style.actions}>
-          <Button type="ghost" onClick={save} disabled={saving}>
-            {saving ? i18n.t("admin:email.saving") : i18n.t("admin:site.save")}
-          </Button>
-        </div>
         <p className={style.description}>
           {i18n.t("admin:goals.desc")}
         </p>

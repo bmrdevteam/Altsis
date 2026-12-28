@@ -1,75 +1,21 @@
 .wrap {
-  padding-top: 16px;
   color: var(--accent-1);
   font-size: 14px;
 }
 
-.card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  border: 1px solid var(--border-default-color);
-  border-radius: 12px;
-}
-
-.cardText {
-  flex: 1 1 260px;
-
-  h3 {
-    margin: 0 0 4px;
-    font-size: 15px;
-  }
-
-  p {
-    margin: 0;
-    color: var(--accent-3);
-    font-size: 13px;
-  }
-}
-
 .limit {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-
-  select {
-    min-height: 40px;
-    padding: 0 10px;
-    border: 1px solid var(--border-default-color);
-    border-radius: var(--radius-md);
-    background: var(--background-color);
-    color: var(--accent-1);
-    font: inherit;
-  }
-}
-
-.save {
   min-height: 40px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--btn-color-1);
-  color: var(--btn-text-color-1);
+  padding: 0 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
   font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-1);
-    outline-offset: 2px;
-  }
+  font-size: 15px;
 }
 
 .title {
-  margin: 24px 0 10px;
+  margin: 0 0 8px 2px;
   font-size: 15px;
 }
 

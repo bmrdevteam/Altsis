@@ -29,7 +29,8 @@
 
 import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import Popup from "components/popup/Popup";
 import Tab from "components/tab/Tab";
 import Table from "components/tableV2/Table";
@@ -92,21 +93,12 @@ const Season = (props: Props) => {
 
   return (
     <div className={style.seasons_tab}>
-      <div style={{ height: "24px" }}></div>
-      <Button
-        type={"ghost"}
-        style={{
-          borderRadius: "4px",
-          height: "32px",
-          boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-        }}
-        onClick={() => {
-          setAddPopupActive(true);
-        }}
-      >
-        {i18n.t("admin:seasons.addNew")}
-      </Button>
-      <div style={{ marginTop: "24px" }}>
+      <PageActions>
+        <PanelButton kind="primary" onClick={() => setAddPopupActive(true)}>
+          {i18n.t("admin:forms.addBtn")}
+        </PanelButton>
+      </PageActions>
+      <div>
         <Table
           type="object-array"
           data={props.seasonList}
@@ -123,18 +115,21 @@ const Season = (props: Props) => {
             {
               text: i18n.t("admin:seasons.year"),
               key: "year",
+                card: "title",
               type: "text",
               textAlign: "center",
             },
             {
               text: i18n.t("admin:seasons.term"),
               key: "term",
+                card: "sub",
               type: "text",
               textAlign: "center",
             },
             {
               text: i18n.t("admin:seasons.startShort"),
               key: "period.start",
+                card: "sub",
               textAlign: "center",
               type: "text",
               width: "120px",
@@ -142,6 +137,7 @@ const Season = (props: Props) => {
             {
               text: i18n.t("admin:seasons.endShort"),
               key: "period.end",
+                card: "sub",
               type: "text",
               textAlign: "center",
               width: "120px",
@@ -149,17 +145,19 @@ const Season = (props: Props) => {
             {
               text: i18n.t("admin:ai.status"),
               key: "isActivated",
+                card: "badge",
               width: "120px",
               textAlign: "center",
               type: "status",
               status: {
-                false: { text: i18n.t("admin:schools.feature.off"), color: "red" },
+                false: { text: i18n.t("admin:schools.feature.off"), color: "gray", usual: true },
                 true: { text: i18n.t("admin:schools.feature.on"), color: "green" },
               },
             },
             {
               text: i18n.t("admin:c.detail"),
               key: "detail",
+                card: "open",
               type: "button",
               onClick: (e: any) => {
                 SeasonAPI.RSeason({ params: { _id: e._id } }).then(
@@ -181,6 +179,7 @@ const Season = (props: Props) => {
             {
               type: "button",
               key: "json",
+                card: "action",
               text: i18n.t("admin:forms.download"),
               onClick: (e: any) => {
                 SeasonAPI.RSeason({ params: { _id: e._id } }).then(

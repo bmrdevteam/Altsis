@@ -28,6 +28,7 @@
  */
 
 import i18n from "i18n";
+import { avatarFallback } from "utils/avatarFallback";
 import { useEffect, useState, useRef } from "react";
 
 // style
@@ -107,15 +108,19 @@ const Users = (props: Props) => {
               {
                 text: i18n.t("admin:c.name"),
                 key: "userName",
+                card: "title",
+                lead: (row: any) => <img src={avatarFallback(row.userName, row._id)} alt="" width={40} height={40} />,
                 type: "text",
                 textAlign: "center",
               },
-              { text: "ID", key: "userId", type: "text", textAlign: "center" },
+              { text: "ID", key: "userId",
+                card: "sub", type: "text", textAlign: "center" },
               {
                 text: i18n.t("admin:c.grade"),
                 // 이 학교에서의 등급(서버 utils/schoolManager.js schoolLevelOf). 계정 등급 auth만 보면
                 // 소속 줄에서 학교 관리자로 지정된 사람이 「멤버」로 보인다.
                 key: "schoolLevel",
+                card: "sub",
                 textAlign: "center",
                 type: "status",
                 status: {
@@ -129,6 +134,7 @@ const Users = (props: Props) => {
               {
                 text: i18n.t("admin:c.detail"),
                 key: "detail",
+                card: "open",
                 type: "button",
                 onClick: (e: any) => {
                   setUser(e);
