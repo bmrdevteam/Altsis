@@ -1,3 +1,3 @@
-/alter-eval set=forms only=tf-cancel-fix,tf-purchase-fix
-code=a35107a3a59235e477de8438dac96c61a4bd9aa2
-# 빈 결재자 칸 4 (2026-12-28T13:37:16Z)
+/alter-eval set=chain only=ch-06b,ch-06d,ch-07a,ch-07c,ch-08b,ch-08d,ch-09a,ch-09c,ch-10b,ch-10d
+code=7b8d6f7b530c33cd11b3b7b8bb75dc6ccc6a0e24
+# 연습 50 전체 1-1 (2026-12-28T13:45:00Z)
