@@ -12,9 +12,15 @@ describe("문서 손질", () => {
     expect(out).not.toContain("**정답:** 1884년");
     expect(out).toMatch(/교사용\)\n\n1\. 가\n2\. 1884년$/);
   });
-  it("끝에 정답이 없거나 모자라면 그대로 둔다", () => {
-    const only = quiz.split("## 확인 문제 정답")[0];
-    expect(withoutInlineAnswers(only)).toBe(only);
+  const only = quiz.split("## 확인 문제 정답")[0];
+  it("끝에 정답이 없으면 문제 밑 정답을 모아 끝의 교사용 자리로 옮긴다", () => {
+    expect(withoutInlineAnswers(only)).toBe("## 확인 문제\n\n**1. 누가 했나요?**\n- 보기: 가, 나\n\n**2. 언제인가요?**\n\n## 정답 (교사용)\n\n1. 가\n2. 1884년");
+    expect(withoutInlineAnswers("1. 어느 나라인가요?\n   (정답: 일본)\n2. 까닭은?\n   - 정답 예: 군대가 왔기 때문")).toContain("1. 일본\n2. 군대가 왔기 때문");
+  });
+  it("수업안·채점 기준이거나 번호로 짝을 못 지으면 옮기지 않는다", () => {
+    for (const text of [`## 1차시\n${only}`, `${only}\n- 채점 기준: 5점`, "정답: 가\n정답: 나", "1. 가?\n정답: 가"]) expect(withoutInlineAnswers(text)).toBe(text);
+  });
+  it("끝의 정답이 모자라면 그대로 둔다", () => {
     expect(withoutInlineAnswers(`${only}## 정답 (교사용)\n\n위 참고`)).toBe(`${only}## 정답 (교사용)\n\n위 참고`);
   });
   it("찾아본 사정만 빼고 나머지 문장은 남긴다", () => {
@@ -30,6 +36,13 @@ describe("문서 손질", () => {
   it("항목 전체가 빈 것만 찾는다", () => {
     expect(blankSections("## 5. 경과\n- 들음\n\n## 6. 향후 조치\n- (추후 작성)\n\n## 확인\n- 작성자: ____")).toEqual(["6. 향후 조치"]);
     expect(blankSections("## 문의\n- 연락처: (추후 안내)")).toEqual([]);
+  });
+  it("앞으로의 조치는 이름표를 달거나 작성자 줄이 뒤에 있어도 빈 것으로 본다", () => {
+    expect(blankSections("## 4. 향후 조치\n\n(추후 기재)\n\n---\n작성자: 나린 교사")).toEqual(["4. 향후 조치"]);
+    expect(blankSections("## 3. 이후\n- 한 일: 얼음찜질\n- 재발 방지 계획: (추후 안내)")).toEqual(["재발 방지 계획"]);
+    expect(blankSections("## 4. 향후 조치\n- 회복 경과: (추후 안내)\n- 활동 제한 여부: (추후 안내)")).toEqual(["4. 향후 조치"]);
+    expect(blankSections("| 재발 방지 대책 | (추후 안내) |")).toEqual(["재발 방지 대책"]);
+    expect(blankSections("## 4. 향후 조치\n- (제안) 준비 운동을 늘림\n- 면담 날짜: (추후 안내)")).toEqual([]);
   });
 });
 

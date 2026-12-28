@@ -10,12 +10,15 @@ const isTextDoc = (draft) => draft?.kind === "document" && draft.docType !== "we
 const SOURCE_KINDS = new Set(["deck", "sheet", "site"]);
 const keeps = (draft) => isTextDoc(draft) || SOURCE_KINDS.has(draft?.kind);
 const sameTitle = (a, b) => a?.kind === b?.kind && String(a?.title || "").replace(/\s+/g, "") === String(b?.title || "").replace(/\s+/g, "");
+/** 제목 줄만 다르고 본문이 같은 글: 제목을 고쳐 다시 낸 것이다. 같은 읽기 자료가 카드 둘로 나갔다(2026-12-28 fix3323b tc-lesson-levels). */
+const bodyOf = (doc) => (isTextDoc(doc) ? doc.content.replace(/^\s*#\s.*$/m, "").replace(/\s+/g, "") : "");
+const sameBody = (a, b) => bodyOf(a) !== "" && bodyOf(a) === bodyOf(b);
 const bare = ({ earlier, ...draft }) => draft;
 
 /** 이 턴의 앞 초안(prior)을 품은 새 초안. 같은 제목이면 고친 것이라 바꾼다. */
 export const withEarlier = (prior, next) => {
   if (!keeps(prior) || !keeps(next)) return next;
-  const earlier = [...(prior.earlier || []), bare(prior)].filter((doc) => !sameTitle(doc, next)).slice(-EARLIER_MAX);
+  const earlier = [...(prior.earlier || []), bare(prior)].filter((doc) => !sameTitle(doc, next) && !sameBody(doc, next)).slice(-EARLIER_MAX);
   return earlier.length ? { ...next, earlier } : next;
 };
 
