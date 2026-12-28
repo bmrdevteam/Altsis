@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-event-plan,of-record-notes,of-school-stats-real
-# 빠진 항목 고침 a (2026-12-28T04:33:20Z)
+/alter-eval set=teacher only=tw-accident,tc-lesson-levels,tc-record-thin
+# 빈 항목 고침 b (2026-12-28T04:37:25Z)
