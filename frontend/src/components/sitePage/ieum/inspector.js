@@ -1,3 +1,5 @@
+import { canFree, startFree } from "../freeMove";
+
 /**
  * The page inspector of ieumoffice (apps/html/src/renderer/preview/inspector.js), see NOTICE.
  * Changed for Altsis: it is called with the frame's window instead of being injected as a script
@@ -64,6 +66,7 @@ export function mountInspector(window, post) {
     [${MARK}-handle="nw"], [${MARK}-handle="se"] { cursor: nwse-resize; }
     [${MARK}-grip] { position: fixed; z-index: 2147483647; width: 12px; height: 22px; box-sizing: border-box; border-radius: 4px; background: #0f7fff; color: #fff; font: 700 10px/22px -apple-system, system-ui, sans-serif; letter-spacing: -1px; text-align: center; cursor: grab; pointer-events: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
     [${MARK}-drop] { position: fixed; z-index: 2147483647; pointer-events: none; background: #0f7fff; border-radius: 2px; box-shadow: 0 0 0 1px #fff; }
+    [${MARK}-guide] { position: fixed; z-index: 2147483646; background: #e5484d; pointer-events: none; }
     [${MARK}-dragsrc] { opacity: 0.4 !important; }
     [${MARK}-band] { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; border: 1px solid #0f7fff; background: rgba(15,127,255,0.08); }
     html[${MARK}-banding], html[${MARK}-banding] * { user-select: none !important; cursor: crosshair !important; }
@@ -108,6 +111,19 @@ export function mountInspector(window, post) {
   dropBar.setAttribute(`${MARK}-drop`, "");
   dropBar.style.display = "none";
   document.documentElement.appendChild(dropBar);
+  /** the lines a freely moved element snapped to */
+  const guides = ["x", "y"].map(() => {
+    const line = document.createElement("div");
+    line.setAttribute(MARK, "");
+    line.setAttribute(`${MARK}-guide`, "");
+    line.style.display = "none";
+    document.documentElement.appendChild(line);
+    return line;
+  });
+  const showGuides = (x, y) => {
+    Object.assign(guides[0].style, x === null ? { display: "none" } : { display: "block", left: `${x}px`, top: "0", width: "1px", height: "100%" });
+    Object.assign(guides[1].style, y === null ? { display: "none" } : { display: "block", left: "0", top: `${y}px`, width: "100%", height: "1px" });
+  };
 
   const applyBoxRect = (box, el, r) => {
     if (!el || !r) {
@@ -839,7 +855,7 @@ export function mountInspector(window, post) {
       if (editing || e.button !== 0 || !selected) return;
       if (e.target === grip) {
         e.preventDefault();
-        pressed = { x: e.clientX, y: e.clientY, grip: true };
+        pressed = { x: e.clientX, y: e.clientY };
         return;
       }
       // Alt starts a rubber band even on the selection (see the band below)
@@ -849,86 +865,32 @@ export function mountInspector(window, post) {
       if (overText(el, e.clientX, e.clientY)) return;
       // a replaced element's own drag would otherwise ghost the image under our gesture
       if (REPLACED.has(el.tagName.toLowerCase())) e.preventDefault();
-      pressed = { x: e.clientX, y: e.clientY, grip: false };
+      pressed = { x: e.clientX, y: e.clientY };
     },
     true,
   );
-  // ---- slide a replaced element sideways inside its container: live margin-left, snapping to
-  // left / center / right (written in the toolbar's own auto-margin form so its buttons light up) ----
-  const SNAP_PX = 8;
-  const setInline = (el, styles) => {
-    for (const [prop, val] of Object.entries(styles)) {
-      if (val) el.style.setProperty(prop, val);
-      else el.style.removeProperty(prop);
-    }
-  };
-  const alignStyles = (align) => ({
-    display: "block",
-    "margin-left": align === "left" ? "0" : "auto",
-    "margin-right": align === "right" ? "0" : "auto",
-  });
-  const beginSlide = (el, x) => {
-    const parent = el.parentElement;
-    if (!parent) return false;
-    const scale = screenScale(el);
-    const pc = window.getComputedStyle(parent);
-    const pr = parent.getBoundingClientRect();
-    const padL = numPx(pc.paddingLeft);
-    const contentW = parent.clientWidth - padL - numPx(pc.paddingRight);
-    const avail = Math.max(0, contentW - el.offsetWidth);
-    if (avail <= 0) return false;
-    const contentLeft = pr.left + (numPx(pc.borderLeftWidth) + padL) * scale;
-    // rotation / flip keep the center: the layout left is the visual center minus half the layout width
-    const r = el.getBoundingClientRect();
-    const center = (r.left + r.width / 2 - contentLeft) / (scale || 1);
-    const start = Math.min(avail, Math.max(0, center - el.offsetWidth / 2));
-    slide = {
-      el,
-      x,
-      start,
-      avail,
-      scale,
-      moved: false,
-      before: {
-        display: el.style.display,
-        "margin-left": el.style.marginLeft,
-        "margin-right": el.style.marginRight,
-      },
-    };
+  // ---- put the selected element where it is dropped (../freeMove.ts): the order in the text stays ----
+  const beginSlide = (el, x, y) => {
+    slide = { el, free: startFree(el, { x, y }, screenScale(el), showGuides) };
     document.documentElement.setAttribute(`${MARK}-sliding`, "");
     hover(null);
     post({ type: "gx:drag", active: true });
-    return true;
-  };
-  const applySlide = (styles) => setInline(slide.el, styles);
-  const moveSlide = (clientX) => {
-    const { start, avail, x, scale } = slide;
-    const ml = Math.min(avail, Math.max(0, start + (clientX - x) / (scale || 1)));
-    // snapping is a distance on screen: 8 screen px in the element's own layout px
-    const snap = SNAP_PX / (scale || 1);
-    slide.moved = true;
-    if (ml <= snap) applySlide(alignStyles("left"));
-    else if (Math.abs(ml - avail / 2) <= snap) applySlide(alignStyles("center"));
-    else if (avail - ml <= snap) applySlide(alignStyles("right"));
-    else applySlide({ display: "block", "margin-left": `${Math.round(ml)}px`, "margin-right": "auto" });
-    refresh();
   };
   const endSlide = (commit) => {
     if (!slide) return;
-    const { el, moved, before } = slide;
+    const { el, free } = slide;
     slide = null;
     document.documentElement.removeAttribute(`${MARK}-sliding`);
-    if (!commit || !moved) setInline(el, before);
-    else {
-      const styles = {};
-      for (const prop of Object.keys(before)) {
-        const now = el.style.getPropertyValue(prop);
-        if (now !== before[prop]) styles[prop] = now;
-      }
-      if (Object.keys(styles).length) post({ type: "gx:resize", sid: sidOf(el), styles });
-    }
+    const styles = free.end(commit);
     post({ type: "gx:drag", active: false });
+    if (styles) post({ type: "gx:free", sid: sidOf(el), styles });
     refresh();
+  };
+  // keep the page moving when the pointer rides an edge of the viewport
+  const scrollAtEdge = (y) => {
+    const edge = 32;
+    if (y < edge) window.scrollBy(0, -12);
+    else if (y > window.innerHeight - edge) window.scrollBy(0, 12);
   };
   on(
     document,
@@ -937,8 +899,9 @@ export function mountInspector(window, post) {
       if (slide) {
         e.preventDefault();
         if (!(e.buttons & 1)) return endSlide(false);
-        moveSlide(e.clientX);
-        return;
+        slide.free.move(e.clientX, e.clientY);
+        scrollAtEdge(e.clientY);
+        return refresh(true);
       }
       if (drag) {
         e.preventDefault();
@@ -946,25 +909,19 @@ export function mountInspector(window, post) {
         if (!(e.buttons & 1)) return endDrag(false);
         drag.target = dropTargetAt(e.clientX, e.clientY);
         showDrop(drag.target);
-        // keep the page moving when the pointer rides an edge of the viewport
-        const edge = 32;
-        if (e.clientY < edge) window.scrollBy(0, -12);
-        else if (e.clientY > window.innerHeight - edge) window.scrollBy(0, 12);
+        scrollAtEdge(e.clientY);
         return;
       }
       if (!pressed || !(e.buttons & 1)) return;
       if (Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < DRAG_START_PX) return;
-      const { x, y, grip: fromGrip } = pressed;
+      const { x, y } = pressed;
       pressed = null;
       if (!selected || !selected.isConnected) return;
-      // a mostly horizontal pull on an image moves it sideways; the grip and vertical pulls reorder
-      if (
-        !fromGrip &&
-        REPLACED.has(selected.tagName.toLowerCase()) &&
-        Math.abs(e.clientX - x) > Math.abs(e.clientY - y) &&
-        beginSlide(selected, x)
-      )
-        return moveSlide(e.clientX);
+      // sections, rows and list items keep their place in the flow and are reordered instead
+      if (canFree(selected)) {
+        beginSlide(selected, x, y);
+        return slide.free.move(e.clientX, e.clientY);
+      }
       drag = { el: selected, target: null };
       selected.setAttribute(`${MARK}-dragsrc`, "");
       document.documentElement.setAttribute(`${MARK}-dragging`, "");

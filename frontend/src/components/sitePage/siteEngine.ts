@@ -1,15 +1,19 @@
-import { elementClip, pasteHtml, pasteOp } from "./ieum/elementClip";
+import { elementClip, pasteHtml } from "./ieum/elementClip";
 import { mountInspector } from "./ieum/inspector";
-import { ElementFingerprint, FromInspector, InspectorCommand, TextEditCommit, TextRange } from "./ieum/inspectorProtocol";
+import { ElementFingerprint, FromInspector, InspectorCommand, TextRange } from "./ieum/inspectorProtocol";
 import { HtmlOp } from "./ieum/ops";
-import { childrenOf, elementCovering, ElementEntry } from "./ieum/parseMap";
+import { childrenOf, ElementEntry } from "./ieum/parseMap";
+import { freeOps, homeStyles } from "./freeMove";
 import { siteClipboard } from "./siteClipboard";
 import { siteDraw } from "./siteDraw";
-import { releaseLive } from "./siteLive";
+import { imageHtml } from "./siteImages";
+import { siteFinder } from "./siteFinder";
 import { cleanPart } from "./sitePage";
+import { PAGE, pageOf, pagesOf, TPageWork, turnPage, workPages } from "./sitePages";
 import { TSiteSource } from "./siteSource";
-import { isPhoto, TSiteState, TStyles } from "./siteState";
-import { dropOps, placeOp, removeOp, sectionOf, stepOp, unitOf } from "./siteTree";
+import { isPhoto, pickState, TSiteState, TStyles } from "./siteState";
+import { linkOps, textOp } from "./siteTextOps";
+import { besideOf, copyOp, dropOps, FRAME_TAGS, placeOp, removeOp, sectionOp, startingAt, stepOp, unitOf, unitsOf } from "./siteTree";
 
 type Options = {
   onEdit: () => void;
@@ -18,10 +22,11 @@ type Options = {
   onImage: (file: File) => void;
   /** 머리(스타일)까지 달라져 iframe을 새로 그려야 한다 */
   onRedraw: () => void;
+  /** 열 때 보일 쪽 */
+  page?: string | null;
 };
 
 const STYLE_COMMIT_MS = 400;
-const FRAME_TAGS = /^(?:html|head|body)$/;
 const WORD_STYLES = /^(?:color|background-color|font-)/;
 const BOLD_TAGS = /^(?:strong|b)$/;
 
@@ -29,7 +34,7 @@ const BOLD_TAGS = /^(?:strong|b)$/;
  * iframe에 그린 홈페이지와 그 글(siteSource)을 잇는다. 누르고 끌고 글을 치는 일은 검사기(ieum/inspector)가 받고,
  * 여기서는 그 결과를 글에 적은 뒤 화면을 맞춘다. 도구 줄이 시키는 일도 같은 길로 간다. React를 모른다.
  */
-export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, onImage, onRedraw }: Options) => {
+export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, onImage, onRedraw, page = null }: Options) => {
   const doc = frame.document;
   let pick: ElementFingerprint | null = null;
   let extras: number[] = [];
@@ -38,6 +43,8 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
   /** 화면에는 보였지만 아직 글에 적지 않은 모양 */
   let poked: TStyles = {};
   let timer: number | undefined;
+  /** 보이는 쪽. 한 쪽뿐인 홈페이지면 null */
+  let here = turnPage(doc, page);
 
   /* ── 검사기가 보내는 것 ── */
 
@@ -55,26 +62,31 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
   const pickPath = () => entryOf(pick?.sid)?.path ?? null;
   /** 고른 요소들. 처음 고른 것이 앞에 온다. */
   const picked = (): number[] => (pick ? [pick.sid, ...extras.filter((sid) => entryOf(sid))] : []);
-  const htmlSid = () => site.map().elements.find((entry) => entry.tag === "html")?.sid ?? null;
 
   const report = () => {
-    const element = pick && inspector.elementOf(pick.sid);
     onState({
-      pick: pick && {
-        ...pick,
-        count: picked().length,
-        photo: isPhoto(pick),
-        link: element?.closest("a")?.getAttribute("href") ?? "",
-      },
+      pick: pick && pickState(pick, inspector.elementOf(pick.sid), picked().length),
       words: !!words,
+      pages: pagesOf(doc),
+      page: here,
       dragging,
       color: doc.documentElement.style.getPropertyValue("--site").trim(),
       canUndo: site.canUndo(),
       canRedo: site.canRedo(),
     });
   };
+  /** 쪽은 고르지 않는다. 지우거나 옮기는 일은 쪽의 도구(sitePages.ts)가 한다. */
+  const isPage = (sid: number | null | undefined) => sid != null && !!inspector.elementOf(sid)?.matches(PAGE);
+  /** 다른 쪽에 있는 것이면 그 쪽을 펼친다 */
+  const unfold = (element: Element | null): boolean => {
+    const on = pageOf(element);
+    if (!on || on.id === here) return false;
+    here = turnPage(doc, on.id);
+    return true;
+  };
   const choose = (sid: number | null) => {
-    pick = inspector.select(sid);
+    if (sid !== null) unfold(inspector.elementOf(sid));
+    pick = inspector.select(isPage(sid) ? null : sid);
     extras = [];
     words = null;
     report();
@@ -85,10 +97,7 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
   const screen = siteDraw(frame, site, inspector);
   const draw = () => {
     if (!screen.draw()) onRedraw();
-  };
-  const startingAt = (at: number): number | null => {
-    const entry = elementCovering(site.map(), at, at + 1);
-    return entry && !FRAME_TAGS.test(entry.tag) ? entry.sid : null;
+    here = turnPage(doc, here);
   };
 
   /** 화면이 이미 그 모양이면 글에만 적는다 */
@@ -97,21 +106,17 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
     onEdit();
     return true;
   };
-  /** 글에 적고 다시 그린 뒤, 고친 자리(landed)나 고르던 것(same)을 고른다 */
-  const change = (ops: HtmlOp[], follow: "landed" | "same" | "none" = "landed"): boolean => {
-    const at = site.run(ops, pickPath());
+  /** 글에 적고(할 수 없는 작업은 null) 다시 그린 뒤, 고친 자리(landed)나 고르던 것(same)을 고른다 */
+  const change = (ops: (HtmlOp | null)[], follow: "landed" | "same" | "none" = "landed"): boolean => {
+    const at = site.run(ops.filter((op): op is HtmlOp => !!op), pickPath());
     if (at === null) return false;
     onEdit();
     const same = pick?.sid ?? null;
     draw();
-    choose(follow === "none" ? null : follow === "same" ? same : startingAt(at));
+    choose(follow === "none" ? null : follow === "same" ? same : startingAt(site.map(), at));
     return true;
   };
 
-  const textOp = (edit: TextEditCommit): HtmlOp =>
-    edit.type === "gx:textEditCommit"
-      ? { op: "set_text_node", sid: edit.sid, index: edit.textNodeIndex, text: edit.newText }
-      : { op: "set_inner_html", sid: edit.sid, html: releaseLive(edit.html) };
   const styleOps = (): HtmlOp[] => (Object.keys(poked).length ? picked().map((sid) => ({ op: "set_style", sid, styles: poked })) : []);
   const commitStyles = () => {
     window.clearTimeout(timer);
@@ -136,39 +141,34 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
 
   /* ── 도구가 시키는 일 ── */
 
-  const units = () =>
-    Array.from(new Set(picked().map((sid) => unitOf(site.map(), sid)?.sid))).filter((sid): sid is number => sid !== undefined);
+  const units = () => unitsOf(site.map(), picked());
 
   const outer = () => {
     settle();
     const parent = entryOf(entryOf(pick?.sid)?.parentSid);
-    if (parent && !FRAME_TAGS.test(parent.tag)) choose(parent.sid);
+    if (parent && !FRAME_TAGS.test(parent.tag) && !isPage(parent.sid)) choose(parent.sid);
   };
   const beside = (step: -1 | 1) => {
-    const entry = entryOf(pick?.sid);
-    if (!entry || entry.parentSid === null) return;
-    const list = childrenOf(site.map(), entry.parentSid);
-    const next = list[list.indexOf(entry) + step];
-    if (next) choose(next.sid);
+    const next = besideOf(site.map(), entryOf(pick?.sid), step);
+    if (next && !isPage(next.sid)) choose(next.sid);
   };
   const move = (step: -1 | 1) => {
     settle();
     const unit = pick && !extras.length && unitOf(site.map(), pick.sid);
-    const op = unit && stepOp(site.text(), site.map(), unit, step);
-    if (op) change([op]);
+    if (unit) change([stepOp(site.text(), site.map(), unit, step)]);
   };
   const duplicate = () => {
     settle();
-    const sids = units();
-    const last = entryOf(sids[sids.length - 1]);
-    const clip = elementClip(site.text(), site.map(), sids);
-    const html = clip && pasteHtml(site.text(), clip, (own) => own);
-    if (last && html) change([{ op: "insert_html", sid: last.sid, position: "after", html: `\n${html}` }]);
+    change([copyOp(site.text(), site.map(), units())]);
+  };
+  /** 놓은 자리를 적는다 */
+  const free = (sid: number, styles: TStyles) => {
+    settle();
+    change(freeOps(site.text(), site.map(), sid, styles), "same");
   };
   const remove = () => {
     settle();
-    const ops = units().map((sid) => removeOp(site.text(), site.map(), entryOf(sid)!));
-    if (ops.length) change(ops, "none");
+    change(units().map((sid) => removeOp(site.text(), site.map(), entryOf(sid)!)), "none");
   };
 
   /** 고른 낱말이 있으면 그 낱말에, 없으면 고른 요소에 모양을 넣는다 */
@@ -190,12 +190,11 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
     !!words && change([{ op: "wrap_text", sid: words.sid, index: words.textNodeIndex, start: words.start, end: words.end, tag, attrs }]);
   const bold = () => {
     settle();
-    const on = Number(pick?.computed.fontWeight) >= 600;
     const target = entryOf(words?.sid ?? pick?.sid);
     if (target && BOLD_TAGS.test(target.tag)) {
       const parent = target.parentSid;
       if (change([{ op: "unwrap", sid: target.sid }], "none")) choose(entryOf(parent) ? parent : null);
-    } else if (!wrap("strong")) setStyle({ "font-weight": on ? "400" : "700" });
+    } else if (!wrap("strong")) setStyle({ "font-weight": Number(pick?.computed.fontWeight) >= 600 ? "400" : "700" });
   };
   const italic = () => {
     settle();
@@ -203,37 +202,21 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
   };
   const setLink = (url: string) => {
     settle();
-    let anchor = entryOf(words?.sid ?? pick?.sid);
-    while (anchor && anchor.tag !== "a") anchor = entryOf(anchor.parentSid);
-    if (anchor && url) change([{ op: "set_attr", sid: anchor.sid, name: "href", value: url }], "same");
-    else if (anchor) change([{ op: "unwrap", sid: anchor.sid }], "none");
-    else if (url && !wrap("a", { href: url })) linkWhole(url);
-  };
-  /** 낱말을 고르지 않았으면 고른 것 전체가 링크가 된다 */
-  const linkWhole = (url: string) => {
-    const entry = entryOf(pick?.sid);
-    if (!entry) return;
-    const box = doc.createElement("a");
-    box.setAttribute("href", url);
-    const [open] = box.outerHTML.split("</a>");
-    const inner = pick?.tag === "img" ? entry.range : entry.inner;
-    const html = `${open}${site.text().slice(inner[0], inner[1])}</a>`;
-    change([pick?.tag === "img" ? { op: "replace_element", sid: entry.sid, html } : { op: "set_inner_html", sid: entry.sid, html }]);
+    const made = linkOps(site, { sid: pick?.sid, tag: pick?.tag, words }, url);
+    if (made) change(made.ops, made.follow);
   };
 
-  /** 새 칸(section)은 고른 것이 든 칸 다음에 */
+  /** 새 칸(section)은 고른 것이 든 칸 다음에. 보이는 쪽 밖이면 그 쪽의 끝에 */
   const addSection = (html: string) => {
     settle();
-    const op = pasteOp(site.map(), sectionOf(site.map(), entryOf(pick?.sid)), html);
-    if (op) change([op]);
+    change([sectionOp(site.map(), entryOf(pick?.sid), entryOf(site.sidOf(here)), html)]);
   };
   /** 아무것도 고르지 않았으면 새 칸에 담아 넣는다 */
   const add = (html: string) => {
     settle();
     const entry = entryOf(pick?.sid);
     if (!entry) return addSection(`<section>${html}</section>`);
-    const op = placeOp(site.map(), entry, html);
-    if (op) change([op]);
+    change([placeOp(site.map(), entry, html)]);
   };
   const typeInto = () => {
     if (!pick?.inlineEditable) return;
@@ -243,14 +226,11 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
   /** 고른 사진이나 사진 자리를 바꾸고, 아니면 새로 넣는다 */
   const setImage = (data: string, alt: string) => {
     settle();
-    const image = doc.createElement("img");
-    image.setAttribute("src", site.shorten(data));
-    image.setAttribute("alt", alt);
-    if (pick?.tag === "img") {
-      change([{ op: "set_attr", sid: pick.sid, name: "src", value: image.getAttribute("src") }], "same");
-    } else if (pick && isPhoto(pick)) {
-      change([{ op: "replace_element", sid: pick.sid, html: image.outerHTML }]);
-    } else add(image.outerHTML);
+    const src = site.shorten(data);
+    const html = imageHtml(src, alt);
+    if (pick?.tag === "img") change([{ op: "set_attr", sid: pick.sid, name: "src", value: src }], "same");
+    else if (pick && isPhoto(pick)) change([{ op: "replace_element", sid: pick.sid, html }]);
+    else add(html);
   };
 
   const COMMANDS: Record<InspectorCommand, () => void> = {
@@ -265,10 +245,7 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
     parent: outer,
     prev: () => beside(-1),
     next: () => beside(1),
-    child: () => {
-      const first = pick && childrenOf(site.map(), pick.sid)[0];
-      if (first) choose(first.sid);
-    },
+    child: () => pick && choose((childrenOf(site.map(), pick.sid)[0] ?? pick).sid),
     escape: () => choose(null),
   };
 
@@ -276,7 +253,7 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
     switch (message.type) {
       case "gx:select":
         if (message.element?.sid !== pick?.sid) commitStyles();
-        pick = message.element && entryOf(message.element.sid) ? message.element : null;
+        pick = message.element && entryOf(message.element.sid) && !isPage(message.element.sid) ? message.element : null;
         extras = [];
         words = null;
         return report();
@@ -298,19 +275,17 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
         return write([textOp(message)]) ? report() : undefined;
       case "gx:htmlEditCommit": {
         if (!write([textOp(message)])) return undefined;
-        const same = pick?.sid ?? null;
         if (screen.renumber(message.sid)) return report();
+        const same = pick?.sid ?? null;
         draw();
         return choose(same);
       }
       case "gx:resize":
         return setStyle(message.styles);
-      case "gx:moveTo": {
-        const [entry, over] = [entryOf(message.sid), entryOf(message.ref_sid)];
-        const ops = entry && over ? dropOps(site.text(), site.map(), entry, message.position, over) : [];
-        if (ops.length) change(ops);
-        return undefined;
-      }
+      case "gx:free":
+        return free(message.sid, message.styles);
+      case "gx:moveTo":
+        return void change(dropOps(site.text(), site.map(), entryOf(message.sid), message.position, entryOf(message.ref_sid)));
       case "gx:drag":
         dragging = message.active;
         return report();
@@ -339,6 +314,21 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
     },
     onImage,
   });
+  /** 쪽을 넘긴다 */
+  const turn = (id: string | null) => {
+    settle();
+    here = turnPage(doc, id);
+    frame.scrollTo(0, 0);
+    choose(null);
+  };
+  /** 문서를 통째로 바꾼다. 되돌릴 수 있다. */
+  const rewrite = (html: string) => {
+    settle();
+    site.replace(html);
+    onEdit();
+    draw();
+    choose(null);
+  };
   report();
 
   return {
@@ -348,14 +338,22 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
       return site.full(site.preview([styleOps(), typed ? [textOp(typed)] : []]));
     },
     settle,
-    /** 문서를 통째로 바꾼다(스타일 갈아입히기). 되돌릴 수 있다. */
-    rewrite: (html: string) => {
+    rewrite,
+    turn,
+    /** 쪽을 더하고 옮기고 뺀다 */
+    editPages: (work: TPageWork) => {
       settle();
-      site.replace(html);
-      onEdit();
-      draw();
-      choose(null);
+      const { html, id } = workPages(site.text(), work);
+      rewrite(html);
+      turn(id ?? here);
     },
+    finder: siteFinder({
+      frame,
+      site,
+      settle,
+      reach: (element) => void (unfold(element) && choose(null)),
+      replace: (ops) => change(ops, "none"),
+    }),
     undo: COMMANDS.undo,
     redo: COMMANDS.redo,
     bold,
@@ -371,8 +369,8 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
     },
     setColor: (color: string) => {
       settle();
-      const sid = htmlSid();
-      if (sid === null || !write([{ op: "set_style", sid, styles: { "--site": color } }])) return;
+      const sid = site.map().elements.find((entry) => entry.tag === "html")?.sid;
+      if (sid === undefined || !write([{ op: "set_style", sid, styles: { "--site": color } }])) return;
       inspector.previewStyle(sid, { "--site": color });
       report();
     },
@@ -386,6 +384,8 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
     },
     outer,
     move,
+    /** 끌어 옮긴 것을 제자리로 */
+    goHome: () => pick && free(pick.sid, homeStyles(inspector.elementOf(pick.sid))),
     duplicate,
     remove,
     dispose: () => {

@@ -3,14 +3,23 @@ import { useTranslation } from "react-i18next";
 import { SITE_SANDBOX } from "components/markdown/canvas/sandboxCsp";
 import { isSaveKey } from "hooks/useSaveKey";
 import usePickPicture from "components/drive/attach/usePickPicture";
-import LinkInsertDialog from "components/markdown/LinkInsertDialog";
+import LinkDialog, { TLinkGoal } from "components/editorRibbon/LinkDialog";
+import CropDialog from "components/pictureCrop/CropDialog";
+import { TCropRect, WHOLE } from "components/pictureCrop/cropRect";
 import LookButton from "components/samples/LookButton";
 import { mountSite, TSiteEngine } from "./siteEngine";
 import SiteLiveFrame from "./SiteLiveFrame";
 import SiteRibbon from "./SiteRibbon";
+import SiteFind from "./SiteFind";
+import SitePages from "./SitePages";
+import { cropPicture } from "./siteCrop";
+import { isFindKey } from "./siteFind";
+import { addPage, placesOf } from "./sitePages";
+import { siteWords } from "./sitePage";
 import { foldImages, imageData } from "./siteImages";
 import { isLiveSite } from "./siteLive";
 import { wornLook } from "./siteLook";
+import { parseSite } from "./readSite";
 import { openSource } from "./siteSource";
 import { TSiteState } from "./siteState";
 import SiteStylePanel from "./SiteStylePanel";
@@ -54,10 +63,13 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
   const [state, setState] = useState<TSiteState | null>(null);
   const [phone, setPhone] = useState(false);
   const [panel, setPanel] = useState(false);
-  const [linking, setLinking] = useState(false);
+  const [asking, setAsking] = useState<"link" | "crop" | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null);
   const looks = useSiteLook({ frame, engine, site });
   /** 다시 그린 뒤 돌아갈 자리 */
   const scrolled = useRef(0);
+  const shownPage = useRef<string | null>(null);
 
   const [given, setGiven] = useState(html);
   if (given !== html) {
@@ -68,6 +80,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     setCode(null);
     setRunning(null);
     setState(null);
+    shownPage.current = null;
   }
 
   const now = () => (code === null ? (engine.current?.read() ?? site.full(site.text())) : unfold.current(code));
@@ -131,15 +144,21 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     view.document.addEventListener(
       "keydown",
       (event) => {
-        if (!isSaveKey(event)) return;
+        const find = isFindKey(event);
+        if (!find && !isSaveKey(event)) return;
         event.preventDefault();
+        if (find) return setFinding(true);
         frame.current?.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, code: event.code, ctrlKey: event.ctrlKey, metaKey: event.metaKey, repeat: event.repeat, bubbles: true }));
       },
       true,
     );
     engine.current = mountSite(view, site, {
       onEdit: markEdited,
-      onState: setState,
+      onState: (next) => {
+        shownPage.current = next.page;
+        setState(next);
+      },
+      page: shownPage.current,
       onImage: addImage,
       onRedraw: () => {
         scrolled.current = view.scrollY;
@@ -171,17 +190,48 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
   const pageTools = code === null && running === null && state;
   const pick = pageTools ? state.pick : null;
   const current = () => engine.current;
+  const crop = async (rect: TCropRect) => {
+    if (!pick?.crop) return;
+    try {
+      engine.current?.setImage(await cropPicture(site.full(pick.crop), rect), "");
+    } catch (error) {
+      console.error(error);
+      alert(t("site.imageFailed"));
+    }
+  };
+  const newPage = () => {
+    const words = { home: t("site.homePage"), page: t("site.pageNumber", { n: (state?.pages.length || 1) + 1 }), text: siteWords().text };
+    engine.current?.editPages((doc) => addPage(doc, words));
+    setNaming(shownPage.current);
+  };
+  const places = asking === "link" ? placesOf(parseSite(site.text())) : [];
+  const goal = (link: string): TLinkGoal | null => {
+    if (!link.startsWith("#")) return link ? { url: link } : null;
+    const place = link.slice(1);
+    return places.some(({ id }) => id === place) ? { place } : { url: "" };
+  };
   // 갈아입을 수 있는 문서에만 「스타일」 단추가 있다
   const worn = pageTools ? wornLook(site.text()) : null;
   const lookName = (id: string | null) => (id ? nameOf(`sample.look.${id}` as "sample.look.indigo") : t("site.look.plain"));
 
   return (
-    <div className={style.editor}>
+    <div
+      className={style.editor}
+      onKeyDown={(event) => {
+        if (!pageTools || !isFindKey(event)) return;
+        event.preventDefault();
+        setFinding(true);
+      }}
+    >
       <SiteRibbon
         state={pageTools || null}
         engine={current}
         onImage={picture.pick}
-        onLink={() => setLinking(true)}
+        onLink={() => setAsking("link")}
+        onCrop={() => setAsking("crop")}
+        onFind={() => setFinding(true)}
+        onPage={newPage}
+        canPage={worn?.kind === "page"}
         panel={{ on: panel, run: () => setPanel(!panel) }}
         looks={worn && <LookButton worn={worn.id} always open={looks.shown !== null} onClick={looks.toggle} />}
         running={running !== null || isLiveSite(code ?? site.text()) ? { on: running !== null, run: toggleRun } : null}
@@ -189,6 +239,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
         code={{ on: code !== null, run: toggleCode }}
       />
       {picture.layer}
+      {pageTools && <SitePages pages={state.pages} page={state.page} engine={current} onAdd={newPage} naming={naming} onNaming={setNaming} />}
       {running !== null && (
         <div className={style.stage} data-phone={phone || undefined}>
           <SiteLiveFrame html={running} className={style.run} />
@@ -197,6 +248,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
       <div className={style.body}>
         {code === null ? (
           <div className={style.stage} data-phone={phone || undefined} hidden={running !== null}>
+            {finding && pageTools && <SiteFind engine={current} state={state} onClose={() => setFinding(false)} />}
             <iframe ref={frame} title={t("mode.site")} sandbox={SITE_SANDBOX} srcDoc={page} onLoad={mount} />
             {looks.trying && (
               <p className={style.trying} role="status">
@@ -226,15 +278,15 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
           </Suspense>
         )}
       </div>
-      {linking && (
-        <LinkInsertDialog
-          initialUrl={pick?.link}
-          hasExistingLink={!!pick?.link}
-          onSubmit={(url) => engine.current?.setLink(url)}
-          onRemove={() => engine.current?.setLink("")}
-          onClose={() => setLinking(false)}
+      {asking === "link" && (
+        <LinkDialog
+          goal={goal(pick?.link ?? "")}
+          places={places}
+          onPick={(next) => engine.current?.setLink(!next ? "" : "url" in next ? next.url : `#${next.place}`)}
+          onClose={() => setAsking(null)}
         />
       )}
+      {asking === "crop" && pick?.crop && <CropDialog src={pick.crop} rect={WHOLE} onPick={crop} onClose={() => setAsking(null)} />}
     </div>
   );
 });
