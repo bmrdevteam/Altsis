@@ -242,7 +242,7 @@ const fakeDb = {
       [SEASON_A]: { _id: SEASON_A, school: SCHOOL_A, isActivated: true, aiSettings: { enabled: true, permission: { teacher: true } } },
       [SEASON_B]: { _id: SEASON_B, school: SCHOOL_B, isActivated: true, aiSettings: { enabled: true, permission: { teacher: true } } },
     })[id] || null,
-  findSchool: async (id) => ({ _id: id, schoolName: id === SCHOOL_B ? SECRET_SCHOOL : "우리중학교", aiEnabled: true }),
+  findSchool: async (id) => ({ _id: id, schoolName: id === SCHOOL_B ? SECRET_SCHOOL : "우리중학교", aiEnabled: true, aiBySchool: true }),
   // 이 교사는 A 학교 학기에만 등록되어 있다.
   findRegistration: async (seasonId) => (String(seasonId) === SEASON_A ? { role: "teacher", season: SEASON_A } : null),
 };

@@ -64,7 +64,6 @@ export const NAME_SAYINGS = {
   "say.setting.season_activated": { ko: "학기 활성화", en: "Season activation" },
   "say.setting.season_period_start": { ko: "학기 시작일", en: "Season start date" },
   "say.setting.season_period_end": { ko: "학기 종료일", en: "Season end date" },
-  "say.setting.season_aiEnabled": { ko: "이번 학기 AI 사용", en: "AI use this season" },
   "say.setting.academy_aiDailyUserAlts": { ko: "사용자 일일 Alt 한도", en: "Daily Alt limit per user" },
   "say.setting.activity_pinned": { ko: "상단 고정(내 활동 목록 맨 위)", en: "Pinned (top of my activity list)" },
   "say.word.switchOn": { ko: "켜짐", en: "On" },

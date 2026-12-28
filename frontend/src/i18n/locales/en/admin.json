@@ -646,7 +646,7 @@
     "pickUser": "Pick a user from the list. Typing a name alone does not save.",
     "loading": "Loading...",
     "enable": "Enable AI",
-    "enableDesc": "Turn on AI for this school. Per-season on/off is set in each season's AI tab.",
+    "enableDesc": "Use Alter and AI features at this school.",
     "rolePerm": "Role permissions",
     "rolePermDesc": "Choose which roles can use AI. Students can use Alter chat only when student mode is on in the academy plan.",
     "teacher": "Teacher",
@@ -721,12 +721,7 @@
       "subjects": "Subjects",
       "classrooms": "Classrooms",
       "forms": "Forms",
-      "permissions": "Permissions",
-      "ai": "AI settings"
-    },
-    "ai": {
-      "desc": "Turn on AI for this season. Guidelines, library and role permissions are managed in the school's AI tab.",
-      "current": "Current status"
+      "permissions": "Permissions"
     },
     "deactivate": "Deactivate",
     "activate": "Activate",

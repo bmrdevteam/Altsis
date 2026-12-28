@@ -8,6 +8,7 @@ import { loadAcademyForAi } from "../../services/aiCredentials.js";
 import { Registration, School, Season } from "../../models/index.js";
 import { assertCtrlEnabled } from "../../services/entitlement.js";
 import { assertAiUserQuota } from "../../services/aiUsageQuota.js";
+import { isSchoolAiOn } from "../../services/schoolAi.js";
 import { AI_ERRORS } from "../../services/aiPromptPolicy.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
 import { FIELD_REQUIRED, __NOT_FOUND } from "../../messages/index.js";
@@ -134,6 +135,13 @@ const assertAcademyAiOn = async (academyId, deps = {}) => {
   return academy;
 };
 
+/** 학교의 AI 스위치. 켜고 끄는 단위는 학교 하나다(services/schoolAi.js). */
+const assertSchoolAiOn = async (academyId, school, deps = {}) => {
+  if (!(await isSchoolAiOn(academyId, school, { listSeasons: deps.listSeasons }))) {
+    throw new AlterError("AI_NOT_ENABLED", 403, "AI 기능이 활성화되지 않았습니다.");
+  }
+};
+
 const chatRole = (user, school, registration) =>
   isSchoolManager(user, school?._id) ||
   user?.auth === "owner" ||
@@ -170,23 +178,11 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
   if (!season) {
     throw new AlterError("SEASON_NOT_FOUND", 404, "학기를 찾을 수 없습니다.");
   }
-  if (!season.aiSettings?.enabled) {
-    throw new AlterError(
-      "AI_NOT_ENABLED_FOR_SEASON",
-      403,
-      "이 학기에서 AI 기능이 활성화되지 않았습니다."
-    );
-  }
 
-  let school = null;
-  if (season.school) {
-    school = deps.findSchool
-      ? await deps.findSchool(season.school)
-      : await School(academyId).findById(season.school);
-    if (school && school.aiEnabled === false) {
-      throw new AlterError("AI_NOT_ENABLED", 403, "AI 기능이 활성화되지 않았습니다.");
-    }
-  }
+  const school = deps.findSchool
+    ? await deps.findSchool(season.school)
+    : await School(academyId).findById(season.school);
+  await assertSchoolAiOn(academyId, school, deps);
 
   const registration = deps.findRegistration
     ? await deps.findRegistration(seasonId, user._id)
@@ -230,8 +226,7 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
     role,
     flags: {
       aiEnabled: true,
-      seasonAi: true,
-      schoolAi: !school || school.aiEnabled !== false,
+      schoolAi: true,
       eventTriggers: !!academy.alterEventTriggersEnabled,
       studentMode: academy.alterStudentModeEnabled === true,
     },
@@ -389,7 +384,7 @@ export const resolveMcpAccess = async (academyId, user, rawSeasonId, deps = {}) 
 /**
  * 사용자 정의 스킬 관리 권한. 학교는 학기로 정한다.
  * 그 학교 관리자이거나 이 학기 교사 등록이 있어야 한다. 모델을 부르지 않으므로
- * AI 키·학기 AI 설정·할당량은 보지 않는다(학원 Alter 꺼짐은 라우터가 막는다).
+ * AI 키·학교 AI 설정·할당량은 보지 않는다(학원 Alter 꺼짐은 라우터가 막는다).
  */
 export const resolveCustomSkillAccess = async (academyId, user, rawSeasonId, deps = {}) => {
   const seasonId = normalizeSeasonId(rawSeasonId);
@@ -452,15 +447,11 @@ export const loadGuidelinesTemplateContext = async (academyId, user, rawSeasonId
   if (!season) {
     return { error: { status: 404, message: __NOT_FOUND("season") } };
   }
-  let school = null;
-  let schoolName = "";
-  if (season.school) {
-    school = await School(academyId).findById(season.school);
-    if (school && school.aiEnabled === false) {
-      return { error: { status: 403, message: AI_ERRORS.NOT_ENABLED } };
-    }
-    schoolName = school?.schoolName || "";
+  const school = await School(academyId).findById(season.school);
+  if (!(await isSchoolAiOn(academyId, school))) {
+    return { error: { status: 403, message: AI_ERRORS.NOT_ENABLED } };
   }
+  const schoolName = school.schoolName || "";
   try {
     await assertAiUserQuota(academyId, user, academy);
   } catch (quotaErr) {

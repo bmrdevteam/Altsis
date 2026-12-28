@@ -90,9 +90,9 @@
 
 ## 학교 AI
 
-> **필요 권한**: 🔵 Manager (학기 on/off는 학기 **AI 설정** 탭)
+> **필요 권한**: 🔵 Manager
 
-학교 **AI** 탭에서 Alter를 켭니다. 역할 권한·스킬 연결은 여기이고, 학기 탭은 해당 학기 켜기/끄기만 합니다. 지침·학습정보 본문은 **Alter 라이브러리**(`/:academyId/:schoolId/library`, Alter 패널 헤더)에서 만듭니다.
+학교 **AI** 탭에서 Alter를 켭니다. 역할 권한·스킬 연결도 여기에서 하고, 학기마다 따로 켜지 않습니다. 새로 만든 학교는 꺼져 있습니다. 지침·학습정보 본문은 **Alter 라이브러리**(`/:academyId/:schoolId/library`, Alter 패널 헤더)에서 만듭니다.
 
 ### 라이브러리
 
@@ -302,5 +302,5 @@
 - [사용자 관리](user-management.md) -- 사용자 계정 생성 및 학교 등록
 - [학기 관리](season-management.md) -- 학교 내 학기 생성 및 운영
 - [양식 관리](form-management.md) -- 평가, 시간표, 강의계획서 양식
-- [권한 설정](permission-settings.md) -- 학기 권한·학기 AI on/off
+- [권한 설정](permission-settings.md) -- 학기 권한·AI 권한
 - [아카데미 관리](academy-management.md) -- 플랜, API 키

@@ -86,7 +86,7 @@ staff·teacher = owner, admin, manager, 학기 교사.
 
 ## 학생 권한 (Q2)
 
-라이브 Alter 입구 `resolveChatContext`는 역할이 student이면 403을 던진다. 예외는 학생 모드 하나다. 학원 플래그 `alterStudentModeEnabled`가 켜져 있고, 호출하는 곳이 `allowStudent`를 넘기고(Alter 에이전트 대화, 첨부, 확인 카드 실행만), 학교·학기 AI 권한이 학생을 허용할 때만 통과한다. 개인 예외가 역할 설정보다 먼저다. 라이브러리, 양식 AI, MCP 같은 다른 AI 입구는 `allowStudent`를 넘기지 않으므로 학생을 계속 막는다.
+라이브 Alter 입구 `resolveChatContext`는 역할이 student이면 403을 던진다. 예외는 학생 모드 하나다. 학원 플래그 `alterStudentModeEnabled`가 켜져 있고, 호출하는 곳이 `allowStudent`를 넘기고(Alter 에이전트 대화, 첨부, 확인 카드 실행만), 학교 AI 권한이 학생을 허용할 때만 통과한다. 개인 예외가 역할 설정보다 먼저다. 라이브러리, 양식 AI, MCP 같은 다른 AI 입구는 `allowStudent`를 넘기지 않으므로 학생을 계속 막는다.
 
 게이트는 `studentAllowed !== true`인 스킬·도구를 학생에게 목록과 실행 모두에서 거절한다. 학생에게 열린 것은 `get_current_screen` / `screen-summary`, `search_product_guide`, `get_my_calendar`, 본인 일정·리마인더 쓰기(`create_calendar_event`, `create_reminder`, `update_my_calendar_event`, `delete_my_calendar_event`)다. 학생의 쓰기는 게이트가 학생 모드 플래그를 한 번 더 본다. 학생 대화에는 다른 사람 정보와 성적·기록을 볼 수 없고 과제 답을 대신 써 주지 않는다는 안내가 붙는다. 디스패치 스킬, 기억, 예약은 학생에게 열지 않는다.
 

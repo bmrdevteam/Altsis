@@ -170,7 +170,8 @@ const deletedFormArchiveItemSchema = mongoose.Schema(
  * @prop {TLink[]} links - 링크 목록
  * @prop {boolean} chatEnabled=true - 채팅 기능 활성화 상태 (학교 수준)
  * @prop {boolean} boardEnabled=true - 보드 기능 활성화 상태 (학교 수준)
- * @prop {boolean} aiEnabled=true - AI 기능 활성화 상태 (학교 수준)
+ * @prop {boolean} aiEnabled=true - AI 기능 스위치. 실제 켜짐은 services/schoolAi.js가 aiBySchool과 함께 판정한다
+ * @prop {boolean} [aiBySchool] - AI를 학교 단위로 정한 학교. 없으면 예전 학기 스위치에서 켜짐을 읽는다(services/schoolAi.js)
  * @prop {boolean} goalsEnabled=true - 목표 기능 활성화 상태 (학교 수준)
  * @prop {{courses: boolean}} parentAccess - 학부모에게 여는 화면(수업 목록). 기본 열림
  * @prop {Object} [goalDisplay] - 목표 표시 블록 on/off (역할별)
@@ -261,6 +262,7 @@ const schoolSchema = mongoose.Schema(
     chatEnabled: { type: Boolean, default: true },
     boardEnabled: { type: Boolean, default: true },
     aiEnabled: { type: Boolean, default: true },
+    aiBySchool: { type: Boolean },
     goalsEnabled: { type: Boolean, default: true },
     /* 학부모에게 여는 화면. 값이 없으면 열림 */
     parentAccess: {

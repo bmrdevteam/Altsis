@@ -16,15 +16,15 @@ describe("canAccessAlterLibrary", () => {
   const school = {
     aiConfig: { permission: { teacher: true, student: false }, skills: {} },
   };
-  const season = { aiSettings: { enabled: true } };
+  const season = { aiSettings: { enabled: false } };
 
-  test("관리자는 학기 AI와 무관하게 접근한다", () => {
+  test("관리자는 학교 AI와 무관하게 접근한다", () => {
     expect(
       canAccessAlterLibrary({
         auth: "admin",
         role: "student",
-        school,
-        season: { aiSettings: { enabled: false } },
+        school: { ...school, aiEnabled: false },
+        season,
       })
     ).toBe(true);
   });
@@ -42,8 +42,8 @@ describe("canAccessAlterLibrary", () => {
       canAccessAlterLibrary({
         auth: "member",
         role: "teacher",
-        school,
-        season: { aiSettings: { enabled: false } },
+        school: { ...school, aiEnabled: false },
+        season,
       })
     ).toBe(false);
   });

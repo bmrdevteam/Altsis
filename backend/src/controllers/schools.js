@@ -14,6 +14,7 @@ import { checkStarter, runStarter } from "../services/academyStarter.js";
 import { isMaxBytes } from "../services/archiveFieldLimit.js";
 import { removeArchiveHistory } from "../services/archiveHistory.js";
 import { findStarterPackFor } from "../services/templates.js";
+import { isSchoolAiOn, schoolAiSwitch, schoolsAiOn, withSchoolAi } from "../services/schoolAi.js";
 import { normalizeSchoolLinks } from "../services/schoolLinks.js";
 import { parentCoursesOpen } from "../services/parentAccess.js";
 import { logger } from "../log/logger.js";
@@ -253,6 +254,7 @@ export const create = async (req, res) => {
     const school = await School(admin.academyId).create({
       schoolId: req.body.schoolId,
       schoolName: req.body.schoolName,
+      ...schoolAiSwitch(false), // 새 학교는 학교 AI 탭에서 켤 때까지 AI를 쓰지 않는다
     });
 
     /* 첫 학기를 만들고 꾸러미를 적용한다. 여기서 실패해도 학교는 그대로 두고 어디서 멈췄는지 알린다 */
@@ -356,13 +358,16 @@ export const find = async (req, res) => {
       }
 
       return res.status(200).send({
-        school,
+        school: await withSchoolAi(academyId, school),
         academyFeatures,
       });
     }
 
     const schools = await School(academyId).find({}).lean();
-    return res.status(200).send({ schools });
+    const aiOn = await schoolsAiOn(academyId, schools);
+    return res
+      .status(200)
+      .send({ schools: schools.map((school) => ({ ...school, aiEnabled: aiOn.get(String(school._id)) })) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -510,7 +515,7 @@ export const updateFeatureFlags = async (req, res) => {
       updateData.boardEnabled = req.body.boardEnabled;
     }
     if (typeof req.body.aiEnabled === "boolean") {
-      updateData.aiEnabled = req.body.aiEnabled;
+      Object.assign(updateData, schoolAiSwitch(req.body.aiEnabled));
     }
     if (typeof req.body.goalsEnabled === "boolean") {
       updateData.goalsEnabled = req.body.goalsEnabled;
@@ -541,7 +546,7 @@ export const updateFeatureFlags = async (req, res) => {
       features: {
         chatEnabled: school.chatEnabled,
         boardEnabled: school.boardEnabled,
-        aiEnabled: school.aiEnabled,
+        aiEnabled: await isSchoolAiOn(req.user.academyId, school),
         goalsEnabled: school.goalsEnabled !== false,
         parentCoursesEnabled: parentCoursesOpen(school),
       },

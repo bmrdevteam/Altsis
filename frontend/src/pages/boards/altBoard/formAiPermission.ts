@@ -72,7 +72,6 @@ export const canShowAlter = (
 ) => {
   if (school?.aiEnabled === false) return false;
   if (school?.academyFeatures?.aiEnabled === false) return false;
-  if (!season?.aiSettings?.enabled) return false;
   const isStaffAuth = opts?.user
     ? isSchoolManager(opts.user, opts.schoolId)
     : opts?.auth === "admin" ||
@@ -80,7 +79,7 @@ export const canShowAlter = (
       opts?.auth === "owner";
   const role: "teacher" | "student" =
     opts?.role === "teacher" || isStaffAuth ? "teacher" : "student";
-  // 학생은 학원 소유자가 학생 모드를 켰고 학교·학기 AI 권한에서 학생을 허용할 때만.
+  // 학생은 학원 소유자가 학생 모드를 켰고 학교 AI 권한에서 학생을 허용할 때만.
   if (role === "student" && school?.academyFeatures?.alterStudentModeEnabled !== true) {
     return false;
   }
@@ -108,6 +107,5 @@ export const canAuthorFormAiChat = (
 ) => {
   if (school?.aiEnabled === false) return false;
   if (school?.academyFeatures?.aiEnabled === false) return false;
-  if (!season?.aiSettings?.enabled) return false;
   return resolveAiRolePermission(school, season, "teacher", userId);
 };

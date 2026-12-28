@@ -22,6 +22,7 @@ import { assertAiUserQuota } from "./aiUsageQuota.js";
 import { ALTER_SAFETY_ETHICS } from "./aiAlterPublic.js";
 import { assertCtrlEnabled } from "./entitlement.js";
 import { resolveBoardAiSeason } from "./boardAiSeason.js";
+import { isSchoolAiOn } from "./schoolAi.js";
 import {
   canRespondForm,
   canViewAllRows,
@@ -353,10 +354,7 @@ export const assertFormAiInfrastructure = async ({
   if (!academy.aiApiKey) {
     throwHttp(400, AI_ERRORS.API_KEY_NOT_SET, AI_ERRORS.API_KEY_NOT_SET);
   }
-  if (!season?.aiSettings?.enabled) {
-    throwHttp(403, AI_ERRORS.NOT_ENABLED_FOR_SEASON, AI_ERRORS.NOT_ENABLED_FOR_SEASON);
-  }
-  if (school && school.aiEnabled === false) {
+  if (!(await isSchoolAiOn(academyId, school))) {
     throwHttp(403, AI_ERRORS.NOT_ENABLED, AI_ERRORS.NOT_ENABLED);
   }
   if (checkQuota) {

@@ -2327,27 +2327,6 @@ export default function useAPIv2() {
   }
 
   /**
-   * USeasonAiSettings API
-   * @description 학기 AI 설정 수정 API
-   * @version 1.0.0
-   * @auth admin|manager
-   */
-  async function USeasonAiSettings(props: {
-    params: {
-      _id: string;
-    };
-    data: {
-      enabled: boolean;
-    };
-  }) {
-    const { season } = await database.U({
-      location: `seasons/${props.params._id}/ai`,
-      data: props.data,
-    });
-    return { season: season as TSeason };
-  }
-
-  /**
    * CSeasonAiReferenceUpload API
    * @description AI 참고 자료 파일 업로드 API
    * @version 1.0.0
@@ -6387,7 +6366,6 @@ export default function useAPIv2() {
       USeasonFormTimetable,
       USeasonFormSyllabus,
       USeasonFormEvaluation,
-      USeasonAiSettings,
       CSeasonAiReferenceUpload,
       RSeasonAiReferenceDownload,
       DSeasonAiReference,
