@@ -8,12 +8,13 @@ import { useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
+import Loading from "components/loading/Loading";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import style from "style/pages/login.module.scss";
 
 const ResetPassword = () => {
   const { pid: academyId = "" } = useParams<"pid">();
-  useGuestLocale(academyId);
+  const ready = useGuestLocale(academyId);
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
   const navigate = useNavigate();
@@ -63,6 +64,8 @@ const ResetPassword = () => {
       setBusy(false);
     }
   };
+
+  if (!ready) return <Loading height="100vh" />;
 
   return (
     <div className={style.section}>

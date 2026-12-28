@@ -9,11 +9,19 @@ import {
 } from "./screen.js";
 
 test("로그인하면 학교 첫 화면이 열린다", async ({ page }) => {
+  // 느린 학교 인터넷처럼 답을 늦추고, 칸이 보이자마자 쓴다. 그 뒤에 화면이 새로 그려져 쓴 글을 지우면 안 된다.
+  await page.route(/\/api\/(users\/current|academies)\b/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
   await page.goto("/demo/login");
-  // 학원 이름이 뜨기 전에 쓴 글은 로그인 화면이 새로 그려지며 지워진다. 사람처럼 이름을 보고 쓴다.
+  const userId = page.getByPlaceholder("아이디 입력");
+  const password = page.getByPlaceholder("비밀번호 입력");
+  await userId.fill(TEACHER.userId);
+  await password.fill(TEACHER.password);
   await expect(page.getByText("데모학원")).toBeVisible();
-  await page.getByPlaceholder("아이디 입력").fill(TEACHER.userId);
-  await page.getByPlaceholder("비밀번호 입력").fill(TEACHER.password);
+  await expect(userId).toHaveValue(TEACHER.userId);
+  await expect(password).toHaveValue(TEACHER.password);
   await page.getByRole("button", { name: "로그인", exact: true }).click();
 
   await expect(page).toHaveURL(HOME);
