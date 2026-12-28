@@ -44,7 +44,6 @@ import Permission from "./tab/permission/PermissionV2";
 import Subject from "./tab/subjects/Subject";
 import Registrations from "./tab/registrations/Registration";
 import Remove from "./tab/Remove";
-import AISettings from "./tab/AISettings";
 
 // popup
 import AddSeasonPopup from "./AddPopup";
@@ -247,7 +246,6 @@ const Season = (props: Props) => {
               { key: "classrooms", label: i18n.t("admin:seasons.tab.classrooms"), element: <Classroom _id={seasonToEdit._id} /> },
               { key: "forms", label: i18n.t("admin:seasons.tab.forms"), element: <Form _id={seasonToEdit._id} /> },
               { key: "permissions", label: i18n.t("admin:seasons.tab.permissions"), element: <Permission _id={seasonToEdit._id} /> },
-              { key: "ai", label: i18n.t("admin:seasons.tab.ai"), element: <AISettings _id={seasonToEdit._id} /> },
               { key: "remove", label: i18n.t("admin:c.delete"), element: (
                 <Remove
                   _id={seasonToEdit._id}

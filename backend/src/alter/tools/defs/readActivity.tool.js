@@ -9,7 +9,7 @@
 import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
-import { gateTeacher } from "../lib/readGate.js";
+import { gateMember } from "../lib/readGate.js";
 import { boardActivityPairs } from "../lib/activityPairs.js";
 import { questionLines } from "../lib/activityEdit.js";
 import { pickTarget } from "../lib/targets.js";
@@ -68,7 +68,7 @@ const viewLine = (one) =>
  */
 const preread = async (ctx, message) => {
   const names = [...new Set(quotedNames(message).map(squash).filter(Boolean))].slice(0, 3);
-  if (!names.length || !(await gateTeacher(ctx)).ok) return "";
+  if (!names.length || !(await gateMember(ctx)).ok) return "";
   const visible = await loadVisible(ctx);
   // 이름이 똑같은 활동이 여럿이면(같은 이름으로 두 번 만들거나 복사) 그 이름을 통째로 건너뛰어, 원본·사본 비교에서
   // 아무것도 읽지 못한 채 「확인하지 못했다」고 답했다(#1521 47R). 같은 이름은 모두 읽고 id·보드로 가른다(이름당 3개까지).
@@ -98,7 +98,7 @@ export default defineTool({
   promptHints: ["활동 문항은 read_activity로 보고, 고칠 때는 바꿀 것만 edit_activity에 담으세요."],
   preread,
   async handler(ctx, rawArgs = {}) {
-    const gate = await gateTeacher(ctx);
+    const gate = await gateMember(ctx);
     if (!gate.ok) return { ...gate.error, activities: [] };
     const visible = await loadVisible(ctx);
     const read = [];

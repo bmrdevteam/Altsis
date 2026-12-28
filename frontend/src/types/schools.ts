@@ -155,6 +155,8 @@ export type TSchoolAiConfig = {
   permission: {
     teacher: boolean;
     student: boolean;
+    /** 학기에 등록되지 않은 구성원. 활성 학기가 없는 학교에서만 쓴다 */
+    member?: boolean;
     exceptions?: TSchoolAiPermissionException[];
   };
   skills: Partial<Record<TAlterSkillId, TSchoolAiSkillConfig>>;
@@ -174,6 +176,8 @@ export type TSchool = {
   chatEnabled?: boolean;
   boardEnabled?: boolean;
   aiEnabled?: boolean;
+  /** 이 학교에 등록된 학기가 없는 내가 Alter를 열 수 있으면 그 역할, 아니면 빈 글(서버 services/schoolRole.js) */
+  aiRoleWithoutSeason?: "teacher" | "member" | "";
   goalsEnabled?: boolean;
   /** 학부모에게 여는 화면. 값이 없으면 열림 */
   parentAccess?: { courses?: boolean };

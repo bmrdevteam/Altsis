@@ -88,6 +88,9 @@ describe("조언 답의 먼저 할 한 가지(daybrief r10·r12 db-first-step)",
     const rest = "그 밖에 챙길 일은 시험 시간표 확인입니다.";
     const want = `${line}\n${list}\n\n${rest}`;
     expect(withFirstLine(`${line}\n${list}\n\n${rest}\n\n먼저 과학실 시약 점검부터 하세요.`, line, name)).toBe(want);
+    expect(withFirstLine(`${line}\n${list}\n\n먼저 **08:20 과학실 시약 점검**부터 하세요.\n\n${rest}`, line, name)).toBe(want);
+    const other = `${line}\n${list}\n\n먼저 상담 시간 겹침부터 확인해도 됩니다.\n\n${rest}`;
+    expect(withFirstLine(other, line, name)).toBe(other);
     expect(withFirstLine(`${line}\n${list}\n\n먼저 **과학실 시약 점검**부터 하세요. 08:20에 걸어 둔 일입니다.\n\n${rest}`, line, name)).toBe(want);
   });
   test("day-answer 단계가 조언 턴에도 돈다", () => {

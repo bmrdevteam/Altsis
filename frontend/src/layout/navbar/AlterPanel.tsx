@@ -111,6 +111,7 @@ import Button from "components/button/Button";
 import { getUsageMeter } from "utils/aiUsageMeter";
 import { FORM_RESPONSE_WRITABLE_TYPES } from "utils/formResponseDraft";
 import { canAccessAlterLibrary } from "pages/alterLibrary/libraryAccess";
+import { alterPlaceOf } from "utils/alterPlace";
 import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
 import Svg from "assets/svg/Svg";
 import {
@@ -225,6 +226,7 @@ const AlterPanel = ({ onClose }: Props) => {
     currentSchool,
     currentUser,
   } = useAuth();
+  const alterPlace = alterPlaceOf({ school: currentSchool, season: currentSeason, registration: currentRegistration });
   const { AIAPI, FormAPI, AlterSkillAPI, BoardAPI } = useAPIv2();
   const {
     pageContext,
@@ -496,7 +498,7 @@ const AlterPanel = ({ onClose }: Props) => {
     setFormSelectedGuidelineIds,
   } = useAlterGuidelineLibrary({
     isOpen,
-    seasonId: currentSeason?._id,
+    seasonId: alterPlace,
     selectedSkill,
   });
 
@@ -1579,7 +1581,7 @@ const AlterPanel = ({ onClose }: Props) => {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(scheduleConfirmBody(currentSeason?._id, proposal)),
+        body: JSON.stringify(scheduleConfirmBody(alterPlace, proposal)),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 409 && data.code === "PROPOSAL_DONE") {
@@ -1823,7 +1825,7 @@ const AlterPanel = ({ onClose }: Props) => {
     const taskMode = opts.aiTask !== undefined ? opts.aiTask : planAiTask.current || aiTaskMode;
     planAiTask.current = null;
     if (modeSkill(taskMode) && skill !== modeSkill(taskMode)) return runSkill(modeSkill(taskMode) as TAlterSkillId, userText, { ...opts, aiTask: taskMode }); // 맡긴 일의 화면 문맥을 싣는다
-    if (!currentSeason?._id) {
+    if (!alterPlace) {
       blockSend(i18n.t("alter:block.noSeason"));
       return;
     }
@@ -2237,7 +2239,7 @@ const AlterPanel = ({ onClose }: Props) => {
         credentials: "include",
         signal: abort.signal,
         body: JSON.stringify({
-          season: currentSeason._id,
+          season: alterPlace,
           // 남은 단계 이어 하기(#866): 서버가 이 카드에 저장된 단계로 턴을 만든다.
           ...(opts.resumeCardId ? { resume: { cardId: opts.resumeCardId } } : {}),
           skill,
@@ -2729,7 +2731,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const handleAttachFiles = async (files: FileList | File[] | null) => {
     if (!files?.length) return;
-    if (!currentSeason?._id) {
+    if (!alterPlace) {
       setError(i18n.t("alter:attach.noSeason"));
       return;
     }
@@ -2780,7 +2782,7 @@ const AlterPanel = ({ onClose }: Props) => {
         form.append("file", file);
         const res = await fetch(
           `${alterApiBase()}/alter/attachment?season=${encodeURIComponent(
-            currentSeason._id
+            alterPlace
           )}`,
           { method: "POST", credentials: "include", body: form }
         );
@@ -2886,7 +2888,7 @@ const AlterPanel = ({ onClose }: Props) => {
     const stallMs = confirmationStallMs(card, action);
     const stallTimer = window.setTimeout(() => controller.abort(), stallMs);
     try {
-      const data = await redeemConfirmation(card.id, action, currentSeason?._id, controller.signal);
+      const data = await redeemConfirmation(card.id, action, alterPlace, controller.signal);
       redeemed = true;
       // 설정을 바꾼 카드면 열린 화면(일정 등)이 새 값을 다시 읽게 알린다.
       if (data.refresh) notifyAlterRefresh(data.refresh);
@@ -3062,7 +3064,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const loadBoardsForDraft = useCallback(async (): Promise<TBoardLike[]> => {
     if (!currentSchool?._id) return [];
     const { boards } = await BoardAPI.RBoards({
-      query: { school: currentSchool._id, season: currentSeason?._id },
+      query: { school: currentSchool._id, season: alterPlace },
     });
     return (boards || []).map((board) => ({
       _id: board._id,
@@ -3070,7 +3072,7 @@ const AlterPanel = ({ onClose }: Props) => {
       isActive: board.isActive,
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentSchool?._id, currentSeason?._id]);
+  }, [currentSchool?._id, alterPlace]);
 
   /** 초안을 넣을 보드 화면으로 옮긴다. 그 화면이 준비되면 아래 효과가 초안을 채운다. */
   const goApplyDraft = async (msg: ChatMessage, kind: TPendingDraftApply["kind"], board: TBoardLike) => {
@@ -3221,14 +3223,14 @@ const AlterPanel = ({ onClose }: Props) => {
         userText: askMsg?.content,
       });
       if ("notice" in filePlan && filePlan.notice) fileNotes.push(filePlan.notice);
-      if ("fieldId" in filePlan && currentSeason?._id) {
+      if ("fieldId" in filePlan && alterPlace) {
         for (const att of filePlan.attach) {
           try {
             const res = await fetch(`${alterApiBase()}/alter/attachment/form-file`, {
               method: "POST",
               credentials: "include",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ season: currentSeason._id, key: att.key, name: att.name }),
+              body: JSON.stringify({ season: alterPlace, key: att.key, name: att.name }),
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data?.key) {
@@ -3340,7 +3342,7 @@ const AlterPanel = ({ onClose }: Props) => {
         return failApply(plan.ok ? notice("needConfirm") : plan.notice);
       }
       try {
-        await redeemConfirmation(confirmationId, "apply", currentSeason?._id);
+        await redeemConfirmation(confirmationId, "apply", alterPlace);
       } catch (err: any) {
         return failApply(err.message ? notice("text", { text: err.raw || err.message, shown: err.message }) : notice("needConfirm"));
       }
@@ -4749,7 +4751,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : null}
             {msg.role === "assistant" && msg.confirmation && confirmationCardState(msg.confirmation) === "consumed" ? (
-              <SaveCheckRow card={msg.confirmation} seasonId={currentSeason?._id} disabled={isWorking} onUndo={answerAsk} />
+              <SaveCheckRow card={msg.confirmation} seasonId={alterPlace} disabled={isWorking} onUndo={answerAsk} />
             ) : null}
             {msg.role === "assistant" &&
             msg.confirmation &&
@@ -4859,7 +4861,7 @@ const AlterPanel = ({ onClose }: Props) => {
             </button>
           </div>
         ) : null}
-        <OpenTasksChip seasonId={currentSeason?._id} refreshKey={tasksRefreshKey(messages)} disabled={isWorking} onResume={resumeTask} />
+        <OpenTasksChip seasonId={alterPlace} refreshKey={tasksRefreshKey(messages)} disabled={isWorking} onResume={resumeTask} />
         {attachmentChips}
         {(() => {
           const note = aiTaskMessageForAnswer(messages, draft) ? null : messageLengthNote(draft.length); // AI 작업 답은 한도 없이 받는 길로 간다

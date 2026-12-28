@@ -72,7 +72,7 @@ export const dateEventsLine = (dates = [], eventsByDate = new Map(), soonByDate 
     const ahead = soon.length ? ` (그 뒤 일주일 안: ${soon.join(", ")})` : "";
     return `${koDateLabel(t)}: ${phrases.length ? phrases.join(", ") + next : "학교 행사 없음"}${ahead}`;
   });
-  return `요청에 나온 날짜의 학교 일정(코드로 찾음, 답에 필요하면 그대로 쓰세요): ${parts.join(" / ")}.`;
+  return `요청에 나온 날짜의 학교 일정(코드로 찾음, 답에 필요하면 그대로 쓰세요. 일정을 물은 것이 아니면 「행사 없음」은 답과 문서에 적지 않습니다): ${parts.join(" / ")}.`;
 };
 
 /** 턴 앞에 붙일 한 줄. 날짜가 없거나 학교를 모르면 빈 글. */

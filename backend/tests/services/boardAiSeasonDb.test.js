@@ -44,9 +44,9 @@ beforeEach(() => {
 });
 
 // 검사와 상관없는 필수 칸까지 채우지 않도록 모델의 저장 훅을 지나지 않고 넣는다.
-const addSeason = async (aiSettings, of = school) => {
+const addSeason = async (aiSettings, of = school, isActivated = false) => {
   const _id = oid();
-  await Season(EVAL_ACADEMY).collection.insertOne({ _id, school: of, year: String(_id), term: "1학기", aiSettings });
+  await Season(EVAL_ACADEMY).collection.insertOne({ _id, school: of, year: String(_id), term: "1학기", isActivated, aiSettings });
   return String(_id);
 };
 const register = (season, { role = "student", isActivated = true, of = school, createdAt = new Date() } = {}) =>
@@ -58,7 +58,7 @@ const register = (season, { role = "student", isActivated = true, of = school, c
     isActivated,
     createdAt,
   });
-const addSchool = (fields) => School(EVAL_ACADEMY).collection.insertOne({ _id: school, schoolId: String(school), ...fields });
+const addSchool = (fields) => School(EVAL_ACADEMY).collection.insertOne({ _id: school, schoolId: String(school), aiBySchool: true, ...fields });
 const board = (fields = {}) => ({ _id: oid(), school, scope: "school", ...fields });
 const seasonOf = async (one, requested) => {
   const season = await resolveBoardAiSeason(EVAL_ACADEMY, one, user, requested);
@@ -124,10 +124,10 @@ describe("보드 AI 채팅", () => {
     expect(await isBoardAiChatOn(EVAL_ACADEMY, board(), user)).toBe(true);
   });
 
-  test("학기에서 껐으면 막힌다(보낸 학기와 상관없이)", async () => {
-    await addSchool({ aiConfig: PERMISSION });
-    await register(await addSeason(OFF));
-    expect(await refusal(board(), await addSeason(ON))).toBe("403 AI_NOT_ENABLED_FOR_SEASON");
+  test("학교 단위로 정하지 않은 학교는 활성 학기의 예전 값을 따른다(보낸 학기와 상관없이)", async () => {
+    await addSchool({ aiBySchool: undefined, aiConfig: PERMISSION });
+    await register(await addSeason({ ...OFF }, school, true));
+    expect(await refusal(board(), await addSeason(ON))).toBe("403 AI_NOT_ENABLED");
     expect(await isBoardAiChatOn(EVAL_ACADEMY, board(), user)).toBe(false);
   });
 
@@ -155,7 +155,31 @@ describe("보드 AI 채팅", () => {
 
   test("등록된 학기가 없으면 막힌다", async () => {
     await addSchool({ aiConfig: PERMISSION });
-    expect(await refusal(board(), await addSeason(ON))).toBe("403 AI_NOT_ENABLED_FOR_SEASON");
+    expect(await refusal(board(), await addSeason(ON))).toBe("403 PERMISSION_DENIED");
+  });
+
+  test("학기를 시작하지 않은 학교의 구성원은 학교가 구성원을 허용했을 때만 열린다", async () => {
+    user.schools = [{ school, schoolAuth: "member" }];
+    await addSchool({ aiConfig: PERMISSION });
+    expect(await refusal(board())).toBe("403 PERMISSION_DENIED");
+    await School(EVAL_ACADEMY).collection.updateOne({ _id: school }, { $set: { "aiConfig.permission.member": true } });
+    expect(await refusal(board())).toBe("열림");
+    // 학기를 열면 등록이 곧 역할이다.
+    await addSeason(ON, school, true);
+    expect(await refusal(board())).toBe("403 PERMISSION_DENIED");
+  });
+
+  test("지난 학기 등록만 있는 사람은 학기 없는 구성원으로 들어오지 못한다", async () => {
+    user.schools = [{ school, schoolAuth: "member" }];
+    await addSchool({ aiConfig: { permission: { teacher: true, student: false, member: true } } });
+    await register(await addSeason(ON), { isActivated: false });
+    expect(await refusal(board())).toBe("403 PERMISSION_DENIED");
+  });
+
+  test("학기 보드의 학기를 찾지 못하면 학교로 열지 않는다", async () => {
+    user.schools = [{ school, schoolAuth: "manager" }];
+    await addSchool({ aiConfig: PERMISSION });
+    expect(await refusal(board({ scope: "season", season: oid() }))).toBe("403 AI_NOT_ENABLED_FOR_SEASON");
   });
 
   test("사용 한도가 찼으면 채팅은 켜진 것으로 보이고 보내기는 막힌다", async () => {

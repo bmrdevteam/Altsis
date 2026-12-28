@@ -52,7 +52,7 @@ const idleResult = (text, extra = {}) => ({
 });
 
 /** 규칙이 짐작한 스킬을 이 사람 역할이 못 쓸 때의 거절. 거절로 끝내지 않고 모델 고리로 간다. */
-const RULE_GUESS_DENIALS = new Set(["ROLE_DENIED", "STUDENT_DENIED"]);
+const RULE_GUESS_DENIALS = new Set(["ROLE_DENIED", "STUDENT_DENIED", "SEASON_REQUIRED"]);
 
 export const runChatAgent = (args = {}) =>
   guardAlterAgent(async () => {

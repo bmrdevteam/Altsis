@@ -18,7 +18,8 @@ const capture = () => {
 describe("사용자 줄과 이번 요청 안내", () => {
   it("교사·학생에 맞는 이름을 주고, 이름이 없으면 비운다", () => {
     expect(userLabelFor({ userName: "김하늘" })).toMatch(/^김하늘 선생님/);
-    expect(userLabelFor({ userName: "이바다" }, true)).toMatch(/^이바다 학생/);
+    expect(userLabelFor({ userName: "이바다" }, "student")).toMatch(/^이바다 학생/);
+    expect(userLabelFor({ userName: "박구름" }, "member")).toMatch(/^박구름 \(/);
     expect(userLabelFor({})).toBe("");
     expect(userLabelFor(undefined)).toBe("");
   });

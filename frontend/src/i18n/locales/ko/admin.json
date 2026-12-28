@@ -646,10 +646,11 @@
     "pickUser": "목록에서 사용자를 골라 주세요. 이름만 입력하면 저장되지 않습니다.",
     "loading": "불러오는 중...",
     "enable": "AI 기능 활성화",
-    "enableDesc": "이 학교에서 AI 기능을 활성화합니다. 학기별 on/off는 학기 AI 탭에서 설정합니다.",
+    "enableDesc": "이 학교에서 Alter와 AI 기능을 씁니다.",
     "rolePerm": "역할 권한",
     "rolePermDesc": "AI 기능을 사용할 수 있는 역할을 설정합니다. 학생은 아카데미 플랜에서 학생 모드를 켰을 때만 Alter 대화를 쓸 수 있습니다.",
     "teacher": "선생님",
+    "member": "구성원 (학기 없음)",
     "role": "역할",
     "canUse": "AI 사용 권한",
     "addException": "예외 추가하기",
@@ -721,12 +722,7 @@
       "subjects": "교과목",
       "classrooms": "강의실",
       "forms": "양식",
-      "permissions": "권한",
-      "ai": "AI 설정"
-    },
-    "ai": {
-      "desc": "이 학기에서 AI 기능을 사용할 수 있도록 활성화합니다. 지침·라이브러리·역할 권한은 학교 설정의 AI 탭에서 관리합니다.",
-      "current": "현재 상태"
+      "permissions": "권한"
     },
     "deactivate": "비활성화",
     "activate": "활성화",

@@ -17,6 +17,7 @@ jest.mock("../../src/services/seasonAiAccess.js", () => ({
   __esModule: true,
   resolveAlterContext: jest.fn(),
   loadGuidelinesTemplateContext: async () => ({}),
+  withoutSeason: () => "",
 }));
 
 import { runAlterSkill } from "../../src/services/aiSkills.js";

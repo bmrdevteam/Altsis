@@ -24,8 +24,9 @@ import { yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreBandsNote, scoreScaleNote } from "../../core/gradeFacts.js";
 import { NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
 import { sentencesAsked } from "../../core/docLength.js";
-import { charCountNote, rubricNote } from "../../core/answerCare.js";
+import { charCountNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
 import { givesNotes } from "../../routing/rules/givenNotes.js";
+import { weekdaySpanNote } from "../../core/weekdaySpan.js";
 import { sharedTimesNote } from "../../core/sharedTimes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
 import { givenSumsNote } from "../../core/givenSums.js";
@@ -42,7 +43,7 @@ import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
 import { settingCandidateNote } from "../../tools/lib/settingsCandidates.js";
 import { asksToChange } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
-import { PAST_SEASON_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
+import { PAST_SEASON_GUIDELINE, SCHOOL_PLACE_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 import { sourceNote } from "../../skills/sourceDrafts.js";
 import { openDesignNote } from "../../tools/lib/openDesign.js";
@@ -97,7 +98,7 @@ export const TURN_NOTES = [
   {
     id: "self-in-doc",
     when: "문서를 쓰는 턴에서 사용자가 자신을 '나'로 적음",
-    text: (t) => selfInDocNote(t.message, t.ctx.user, Boolean(t.turnDocNote), isStudent(t)),
+    text: (t) => selfInDocNote(t.message, t.ctx.user, Boolean(t.turnDocNote), t.skillGate?.actor?.role),
   },
   { id: "open-design", when: "꾸민 문서를 편집 화면에 열어 둠", applies: (t) => hasTool(t, "write_document"), text: (t) => openDesignNote(t.ctx) },
   { id: "edit", when: "앞서 만든 문서를 고쳐 달라는 말", text: (t) => editNote(t.message, t.priorDoc) },
@@ -120,6 +121,8 @@ export const TURN_NOTES = [
   { id: "choice-rounds", when: "1·2·3지망 배정을 부탁함(#2940)", text: (t) => choiceRoundsNote(t.message) },
   { id: "year-shift", when: "작년 문서를 올해 것으로 고쳐 달라고 함", text: (t) => yearShiftNote(t.message) },
   { id: "turn-gaps", when: "차례로 이어지는 시간표를 부탁함(#2947)", text: (t) => turnGapsNote(t.message) },
+  { id: "weekday-span", when: "「…부터 …까지 매주 월·수」처럼 되풀이되는 날을 말함", text: (t) => weekdaySpanNote(t.message, t.now, t.timeZone) },
+  { id: "personal-letter", when: "한 사람에게 직접 보낼 글을 부탁함", text: (t) => personalLetterNote(t.message) },
   { id: "shared-times", when: "여러 사람의 되는 때·안 되는 때를 줄마다 적음", applies: (t) => hasTool(t, "run_code"), text: (t) => sharedTimesNote(t.message) },
   { id: "school-year", when: "1~2월에 하는 일을 말함", text: (t) => schoolYearNote(t.message, t.now, t.timeZone) },
   { id: "score-scale", when: "수행·지필처럼 만점이 다른 점수를 함께 다룸", text: (t) => scoreScaleNote(t.message) },
@@ -174,6 +177,12 @@ export const TURN_NOTES = [
     id: "pasted-table",
     when: "이번 말에 학생 표를 붙여 넣거나 첨부함",
     text: (t) => pastedTableNote(t.pastedTable, { evaluationTool: hasTool(t, "save_course_evaluations") }),
+  },
+  {
+    id: "school-place",
+    when: "학기에 등록되지 않은 사람의 대화",
+    applies: (t) => t.skillGate?.flags?.schoolPlace === true,
+    text: () => SCHOOL_PLACE_GUIDELINE,
   },
   {
     id: "past-season",

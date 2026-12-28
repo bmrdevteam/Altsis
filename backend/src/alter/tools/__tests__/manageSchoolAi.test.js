@@ -66,7 +66,7 @@ describe("manage_school_ai", () => {
     expect(card.summary).toBe("학생 역할 기본값을 비허용 → 허용으로 바꿉니다.");
     expect(card.card.note).toContain("학생 모드");
     expect(card.card.note).not.toContain("학기 AI 권한을 따릅니다");
-    expect(calls).toEqual([["s1", { permission: { teacher: true, student: true, exceptions: [] } }]]);
+    expect(calls).toEqual([["s1", { permission: { teacher: true, student: true, member: false, exceptions: [] } }]]);
     expect(done.summary).toBe("학생 역할 기본값을 허용으로 바꿨습니다.");
     expect(verified).toEqual({ ok: true });
   });

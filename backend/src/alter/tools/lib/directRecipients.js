@@ -28,6 +28,18 @@ export const describeRecipient = (row) =>
     .filter(Boolean)
     .join(" ");
 
+/** 말에 맞는 줄에서 한 사람을 고른다. 이름이나 아이디가 똑같은 사람이 먼저고, 여럿이면 후보를 돌려준다. */
+export const pickPerson = (rows, text) => {
+  const exact = rows.filter((row) => row.userId === text || row.userName === text);
+  if (exact.length === 1) return { match: exact[0], candidates: [] };
+  const pool = exact.length ? exact : rows;
+  if (pool.length === 1) return { match: pool[0], candidates: [] };
+  return {
+    candidates: pool.slice(0, CANDIDATE_LIMIT).map((row) => ({ userId: row.userId, label: clip(describeRecipient(row), 60) })),
+    more: pool.length > CANDIDATE_LIMIT,
+  };
+};
+
 /**
  * @param {{ academyId: string, seasonId: string, senderId: object, query: string }} input
  * @returns {Promise<{ match?: object, candidates: object[] }>}
@@ -45,14 +57,7 @@ export const findRecipient = async ({ academyId, seasonId, senderId, query }) =>
     .sort({ userName: 1, _id: 1 })
     .limit(CANDIDATE_LIMIT + 1)
     .lean();
-  const exact = rows.filter((row) => row.userId === text || row.userName === text);
-  if (exact.length === 1) return { match: exact[0], candidates: [] };
-  const pool = exact.length ? exact : rows;
-  if (pool.length === 1) return { match: pool[0], candidates: [] };
-  return {
-    candidates: pool.slice(0, CANDIDATE_LIMIT).map((row) => ({ userId: row.userId, label: clip(describeRecipient(row), 60) })),
-    more: pool.length > CANDIDATE_LIMIT,
-  };
+  return pickPerson(rows, text);
 };
 
 /** 확인 카드를 누를 때: 카드의 그 사람이 아직 이번 학기에 등록되어 있는가. */

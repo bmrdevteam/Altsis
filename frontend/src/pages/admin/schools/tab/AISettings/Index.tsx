@@ -9,6 +9,7 @@ import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { notifyAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { isSchoolOfficialItem } from "pages/alterLibrary/libraryFilters";
 import {
   TAiLibraryItem,
@@ -56,15 +57,16 @@ const emptySkill = (): TSchoolAiSkillConfig => ({
   libraryItemIds: [],
 });
 
+type AiRole = "teacher" | "student" | "member";
+
 type Props = {
   schoolData: TSchool;
   setSchoolData?: (data: TSchool) => void;
-  seasonList?: Array<{ _id: string; year?: string; term?: string }>;
+  seasonList?: Array<{ _id: string; isActivated?: boolean }>;
 };
 
 const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
-  const { currentUser, currentSchool, currentSeason, patchCurrentSchool } =
-    useAuth();
+  const { currentUser, currentSchool, currentSeason } = useAuth();
   const navigate = useAppNavigate();
   const { SchoolAPI } = useAPIv2();
   const canEditUsageLimits =
@@ -76,7 +78,8 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   const [activeSkill, setActiveSkill] = useState<TAlterSkillId>("chat");
   const [showCompliance, setShowCompliance] = useState(false);
   const exceptionDraft = useRef<TSchoolAiPermissionException>(emptyException());
-  const seasonId = currentSeason?._id || seasonList?.[0]?._id || "";
+  const isRunning = !!seasonList?.some((season) => season.isActivated);
+  const seasonId = isRunning ? currentSeason?._id || seasonList?.[0]?._id || "" : "";
 
   const applyAiConfig = (nextConfig?: TSchoolAiConfig) => {
     if (!nextConfig) return;
@@ -86,6 +89,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
       permission: {
         teacher: !!nextConfig?.permission?.teacher,
         student: !!nextConfig?.permission?.student,
+        member: !!nextConfig?.permission?.member,
         exceptions: nextConfig?.permission?.exceptions || [],
       },
       skills: nextConfig?.skills || {},
@@ -115,59 +119,24 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
     });
   }, [library, activeSkill]);
 
-  const savePermission = async (role: "teacher" | "student") => {
+  const savePermission = async (permission: Partial<TSchoolAiConfig["permission"]>) => {
     try {
-      const next = {
-        ...aiConfig.permission,
-        [role]: !aiConfig.permission[role],
-      };
       const { aiConfig: saved } = await SchoolAPI.USchoolAiConfig({
         params: { _id: schoolData._id },
-        data: { permission: next },
+        data: { permission },
       });
       setAiConfig((prev) => ({ ...prev, permission: saved.permission }));
-      if (currentSchool?._id === schoolData._id) {
-        patchCurrentSchool({
-          aiConfig: {
-            ...(currentSchool.aiConfig || {}),
-            ...saved,
-            permission: saved.permission,
-          },
-        });
-      }
+      // 들고 있는 현재 학교도 다시 읽어, 권한을 켠 사람에게 Alter가 바로 보이게 한다(authContext).
+      notifyAlterRefresh("school");
       alert(i18n.t("admin:email.saved"));
     } catch (err) {
       ALERT_ERROR(err);
     }
   };
 
-  const saveExceptions = async (exceptions: TSchoolAiPermissionException[]) => {
-    try {
-      const { aiConfig: saved } = await SchoolAPI.USchoolAiConfig({
-        params: { _id: schoolData._id },
-        data: {
-          permission: {
-            teacher: aiConfig.permission.teacher,
-            student: aiConfig.permission.student,
-            exceptions,
-          },
-        },
-      });
-      setAiConfig((prev) => ({ ...prev, permission: saved.permission }));
-      if (currentSchool?._id === schoolData._id) {
-        patchCurrentSchool({
-          aiConfig: {
-            ...(currentSchool.aiConfig || {}),
-            ...saved,
-            permission: saved.permission,
-          },
-        });
-      }
-      alert(i18n.t("admin:email.saved"));
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
+  const toggleRole = (role: AiRole) => savePermission({ [role]: !aiConfig.permission[role] });
+
+  const saveExceptions = (exceptions: TSchoolAiPermissionException[]) => savePermission({ exceptions });
 
   const addException = () => {
     const draft = exceptionDraft.current;
@@ -251,6 +220,10 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
                 label: i18n.t("admin:goals.student"),
                 enabled: aiConfig.permission.student,
               },
+              // 학기를 운영하는 학교에서는 등록이 곧 역할이라 구성원 줄이 없다.
+              ...(isRunning
+                ? []
+                : [{ role: "member", label: i18n.t("admin:ai.member"), enabled: !!aiConfig.permission.member }]),
             ]}
             header={[
               {
@@ -270,12 +243,12 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
                   false: {
                     text: "N",
                     color: "red",
-                    onClick: (e: any) => savePermission(e.role),
+                    onClick: (e: any) => toggleRole(e.role),
                   },
                   true: {
                     text: "Y",
                     color: "green",
-                    onClick: (e: any) => savePermission(e.role),
+                    onClick: (e: any) => toggleRole(e.role),
                   },
                 },
               },

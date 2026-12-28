@@ -11,7 +11,7 @@ import { schoolLevelOf } from "../../policy/schoolUserAccess.js";
 export const SCHOOL_USERS_LIMIT = 100;
 export const SCHOOL_USERS_DEFAULT = 50;
 const USERS_MAX = 3000;
-const USER_FIELDS = "_id userId userName auth schools.school schools.schoolId schools.schoolName schools.schoolAuth";
+const USER_FIELDS = "_id userId userName auth isParent schools.school schools.schoolId schools.schoolName schools.schoolAuth";
 
 export const LEVEL_LABEL = Object.freeze({ owner: "소유자", admin: "아카데미 관리자", manager: "학교 관리자", member: "구성원" });
 // 학기 역할은 등록 모델의 역할 목록을 따른다(#2611: 학부모 등록을 「미등록」으로 적었다). 목록에 없는 값만 미등록.

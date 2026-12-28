@@ -11,14 +11,15 @@
         "link",
         "unlink"
       ],
-      "description": "show 지금 설정 보기, set_role 교사·학생 기본 허용, set_people 사람별 예외(허용·비허용), remove_people 예외 지우기, link 스킬에 라이브러리 항목 연결, unlink 연결 빼기"
+      "description": "show 지금 설정 보기, set_role 역할 기본 허용, set_people 사람별 예외(허용·비허용), remove_people 예외 지우기, link 스킬에 라이브러리 항목 연결, unlink 연결 빼기"
     },
     "audience": {
-      "description": "set_role에서 바꿀 역할(teacher 교사, student 학생)",
+      "description": "set_role 역할(teacher 교사, student 학생, member 미등록 구성원)",
       "type": "string",
       "enum": [
         "teacher",
-        "student"
+        "student",
+        "member"
       ]
     },
     "allowed": {

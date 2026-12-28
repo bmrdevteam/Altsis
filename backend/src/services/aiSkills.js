@@ -41,7 +41,7 @@ import {
 import { maskSensitiveText } from "./aiSafety.js";
 import { readActivityFieldType } from "./activityFieldType.js";
 import { docResponsePromptBlock, promptCurrentResponses } from "./docResponseText.js";
-import { loadGuidelinesTemplateContext, resolveAlterContext } from "./seasonAiAccess.js";
+import { assertGuidelinesTemplateAccess, assertSeasonAiAccess, entryOf, studentModeTurn } from "./aiEntry.js";
 import { logAIUsage } from "./aiUsage.js";
 import { loadCourseActivityEvidence } from "./courseActivityEvidence.js";
 import {
@@ -240,25 +240,7 @@ export const activityFullnessRules = (formType) => {
   ].join("\n");
 };
 
-/**
- * 학기/학교 AI 접근 권한 확인. 구현은 alter/policy의 resolveAlterContext.
- * allowStudent는 학생 모드가 열린 Alter 에이전트 대화에만 넘긴다(studentModeTurn).
- */
-export const studentModeTurn = ({ skill, customSkillId } = {}) =>
-  resolveSkillId(skill) === SKILL_IDS.AGENT && !customSkillId;
-
-export const assertSeasonAiAccess = async (academyId, user, seasonId, { allowStudent = false } = {}) => {
-  const ctx = await resolveAlterContext(academyId, user, seasonId, { runner: "chat", allowStudent });
-  return {
-    academy: ctx.academy,
-    season: ctx.season,
-    school: ctx.school,
-    registration: ctx.registration,
-  };
-};
-
-export const assertGuidelinesTemplateAccess = (academyId, user, seasonId) =>
-  loadGuidelinesTemplateContext(academyId, user, seasonId);
+export { assertGuidelinesTemplateAccess, assertSeasonAiAccess, studentModeTurn };
 
 /**
  * 모범 계획서 → 스타일 기준
@@ -5562,7 +5544,7 @@ export const executeDispatchSkill = async ({
     err.status = 501;
     throw err;
   }
-  const loaded = await assertSeasonAiAccess(academyId, user, seasonId);
+  const loaded = await assertSeasonAiAccess(academyId, user, seasonId, { ...entryOf({ skill: skillId }), allowStudent: false });
   return entry.execute({
     academyId,
     user,
@@ -5599,7 +5581,7 @@ export const runAlterSkill = async ({
     academyId,
     user,
     seasonId,
-    { allowStudent: studentModeTurn({ skill, customSkillId }) }
+    entryOf({ skill, customSkillId })
   );
 
   const draftSkill = getDraftSkill(skill);

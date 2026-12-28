@@ -16,6 +16,7 @@ import {
   sendFormAiChatMessage,
 } from "../services/formAiChat.js";
 import { receiveAlterAttachment } from "../services/aiAlterPublic.js";
+import { schoolPlace } from "../services/seasonAiAccess.js";
 import { FIELD_REQUIRED } from "../messages/index.js";
 import { fail } from "../messages/sentences.js";
 
@@ -74,7 +75,7 @@ export const uploadAttachment = async (req, res) => {
       checkQuota: true,
     });
 
-    receiveAlterAttachment(req, res, season._id);
+    receiveAlterAttachment(req, res, season?._id || schoolPlace(school._id));
   } catch (err) {
     return sendServiceError(res, err);
   }

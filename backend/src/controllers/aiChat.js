@@ -306,6 +306,7 @@ export const sendAIChatMessage = async (req, res) => {
       let usedSkill = skill;
 
       const canUseSeasonSkill =
+        !!season &&
         !!seasonId &&
         (skill === SKILL_IDS.SYLLABUS_REVIEW ||
           skill === SKILL_IDS.CHAT);
@@ -350,7 +351,7 @@ export const sendAIChatMessage = async (req, res) => {
         tokenUsage = result.tokenUsage;
         usedSkill = result.skill;
       } else {
-        if (skill === SKILL_IDS.SYLLABUS_REVIEW && !seasonId) {
+        if (skill === SKILL_IDS.SYLLABUS_REVIEW && !(season && seasonId)) {
           aiText =
             "강의계획서 점검은 수업 작성 화면의 Alter에서 시작하거나, 학기·초안 문맥과 함께 요청해 주세요.";
           usedSkill = SKILL_IDS.CHAT;

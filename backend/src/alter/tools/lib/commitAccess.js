@@ -23,6 +23,8 @@ export const resolveCommitAccess = async ({ academyId, user, seasonId }, deps = 
       skipQuota: true,
       // 학생 모드의 쓰기는 게이트가 studentAllowed로 다시 거른다.
       allowStudent: true,
+      // 학기 없는 학교의 쓰기도 게이트가 표(core/withoutSeason.js)로 다시 거른다.
+      allowSchool: "member",
     });
     // 저장도 카드를 만든 턴과 같은 학교 시간대로 읽는다(시각 글을 다시 풀 때).
     return { access, timeZone: schoolTimeZone({ academy: access?.academy }) };
