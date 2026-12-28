@@ -30,9 +30,11 @@ const relabeled = (count, unit, { prior, content }) => {
  */
 export const recountedTitle = (title, { request, content, prior = "" }) =>
   String(title || "").replace(COUNTED, (whole, count, unit) => {
+    // 말머리가 같은 줄의 수가 바뀌었으면 그것이 총수다. 「8차시에서 7차시로 줄이면서」라고 적은 본문에는 옛 수도 있다(2026-12-29 ch-15a).
+    const moved = relabeled(Number(count), unit, { prior, content });
+    if (moved && moved !== Number(count)) return whole.replace(count, moved);
     const written = countsOf(content, unit);
     if (written.has(Number(count))) return whole;
     const asked = [...countsOf(request, unit)].filter((one) => one !== Number(count));
-    const next = relabeled(Number(count), unit, { prior, content }) ?? (asked.length === 1 && written.has(asked[0]) ? asked[0] : null);
-    return next ? whole.replace(count, next) : whole;
+    return asked.length === 1 && written.has(asked[0]) ? whole.replace(count, asked[0]) : whole;
   });

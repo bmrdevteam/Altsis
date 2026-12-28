@@ -54,7 +54,7 @@ const editsSaidOfDoc = (text, title) => {
  * @param {{ text: string, message: string, prior: { title: string, content: string }|null }} turn
  */
 export const unwrittenEditClaims = ({ text, message, prior }) =>
-  prior && !String(text || "").includes("?") ? (pointsIntoDoc(message, prior) ? pastSentences(text) : editsSaidOfDoc(text, prior.title)).slice(0, 2) : [];
+  prior && !String(text || "").includes("?") ? (pointsIntoDoc(message, prior) ? pastSentences(text).filter((one) => !one.includes(KEPT)) : editsSaidOfDoc(text, prior.title)).slice(0, 2) : [];
 
 const TABLE_LINE = "|";
 const TABLE_ROWS = 3;

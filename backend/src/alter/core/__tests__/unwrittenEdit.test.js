@@ -53,6 +53,8 @@ it("총수를 말하지 않고 고친 문서도 앞 본문의 같은 줄을 보�
   const request = "지식 3문항을 빼고 적용 2문항을 늘려 줘.";
   const before = "- 문항 수: 21문항 / 총점: 100점\n- 지식 10문항";
   expect(recountedTitle(title, { request, prior: before, content: "- 문항 수: 20문항 / 총점: 100점\n- 지식 7문항, 적용 7문항" })).toBe("이원목적분류표 (20문항 · 100점)");
+  // 본문에 「8차시에서 7차시로」라고 적어 옛 수가 남아 있어도 말머리 줄의 수를 따른다(ch-15a).
+  expect(recountedTitle("수업안 (8차시)", { request: "7차시로 줄여 줘", prior: "- 차시: 8차시 (50분)", content: "- 차시: 7차시 (50분)\n- 8차시에서 7차시로 줄였습니다." })).toBe("수업안 (7차시)");
   expect(recountedTitle(title, { request, prior: before, content: "- 지식 7문항\n- 적용 7문항" })).toBe(title);
 });
 
