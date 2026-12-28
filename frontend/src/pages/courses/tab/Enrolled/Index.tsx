@@ -31,7 +31,7 @@
  */
 import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
@@ -44,6 +44,8 @@ import style from "style/pages/courses/course.module.scss";
 import Divider from "components/divider/Divider";
 import Popup from "components/popup/Popup";
 import Table from "components/tableV2/Table";
+import { evaluationFileColumn } from "pages/courses/evaluation/evaluationFileColumn";
+import { createKeyedQueue } from "utils/keyedQueue";
 import Tab from "components/tab/Tab";
 
 import EditorParser from "editor/EditorParser";
@@ -91,6 +93,19 @@ const CourseEnrollment = (props: Props) => {
   const [fieldEvaluationList, setFieldEvaluationList] = useState<any[]>([]);
 
   const [enrollments, setEnrollments] = useState<any[]>();
+  const queueSave = useRef(createKeyedQueue()).current;
+
+  /** 표에 넘길 내 평가 한 줄. 화면을 다시 그릴 때마다 새로 만들면 표가 쓰던 글을 지운다. */
+  const evaluationRows = useMemo(() => [enrollmentData], [enrollmentData]);
+
+  const saveEvaluation = (evaluation: Record<string, unknown>) =>
+    queueSave("evaluation", () =>
+      EnrollmentAPI.UEvaluation({ params: { _id: pid as string }, data: { evaluation } })
+    );
+
+  const evaluationColumns: any[] = formEvaluationHeader.map((column) =>
+    column.type === "file" ? evaluationFileColumn(column, enrollmentData, saveEvaluation) : column
+  );
 
   const boardFeatureEnabled =
     currentSchool?.boardEnabled !== false &&
@@ -245,7 +260,11 @@ const CourseEnrollment = (props: Props) => {
               const text = val.label;
               const key = "evaluation." + text;
 
-              if (val.auth.edit.student) {
+              if (val.type === "file") {
+                if (val.auth.edit.student || val.auth.view.student) {
+                  _formEvaluationHeader.push({ text, key, type: "file", editable: val.auth.edit.student });
+                }
+              } else if (val.auth.edit.student) {
                 fieldEvaluationList.push({
                   text,
                   key,
@@ -270,7 +289,7 @@ const CourseEnrollment = (props: Props) => {
                 _formEvaluationHeader.push({
                   text: val.label,
                   key: "evaluation." + val.label,
-                  type: "text",
+                  type: val.type === "file" ? "file" : "text",
                   whiteSpace: "pre-wrap",
                 });
             });
@@ -431,9 +450,9 @@ const CourseEnrollment = (props: Props) => {
                     {currentRegistration?.permissionEvaluationV2 ? (
                       <Table
                         type="object-array"
-                        data={[enrollmentData]}
+                        data={evaluationRows}
                         header={[
-                          ...formEvaluationHeader,
+                          ...evaluationColumns,
                           {
                             text: i18n.t("courses:c.save"),
                             key: "evaluation",
@@ -443,14 +462,7 @@ const CourseEnrollment = (props: Props) => {
                               for (let obj of fieldEvaluationList) {
                                 evaluation[obj.text] = e[obj.key];
                               }
-                              EnrollmentAPI.UEvaluation({
-                                params: {
-                                  _id: pid,
-                                },
-                                data: {
-                                  evaluation,
-                                },
-                              })
+                              saveEvaluation(evaluation)
                                 .then(() => {
                                   alert(SUCCESS_MESSAGE);
                                   setIsLoadingEvaluation(true);
@@ -475,8 +487,8 @@ const CourseEnrollment = (props: Props) => {
                     ) : (
                       <Table
                         type="object-array"
-                        data={[enrollmentData]}
-                        header={formEvaluationHeader}
+                        data={evaluationRows}
+                        header={evaluationColumns}
                       />
                     )}
                   </div>

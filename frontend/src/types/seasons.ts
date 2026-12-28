@@ -1,7 +1,7 @@
 import { TRegistrationParent, TRegistrationRole } from "./registrations";
 export type TFormEvaluation = {
   label: string;
-  type: "input" | "input-number" | "select";
+  type: "input" | "input-number" | "select" | "file";
   options: string[];
   combineBy: "term" | "year";
   authOption:

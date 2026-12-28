@@ -12,6 +12,8 @@ import {
 import {
   isStudentViewField,
   isTeacherEditableField,
+  isTeacherTextField,
+  isTextColumnField,
 } from "utils/evaluationForm";
 
 type Params = {
@@ -51,12 +53,10 @@ const useRegisterAlterEvaluation = (params: Params) => {
 
     const formEvaluation = params.formEvaluation || [];
     const downloadLabels = formEvaluation
-      .filter(
-        (item) => isTeacherEditableField(item) || isStudentViewField(item)
-      )
+      .filter((item) => isTextColumnField(item))
       .map((item) => item.label);
     const editableLabels = formEvaluation
-      .filter((item) => isTeacherEditableField(item))
+      .filter((item) => isTeacherTextField(item))
       .map((item) => item.label);
 
     return registerPageContext({

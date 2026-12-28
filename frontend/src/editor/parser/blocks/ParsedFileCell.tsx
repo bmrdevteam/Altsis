@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import { DragEvent, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { ALERT_ERROR } from "hooks/useAPIv2";
 // 보드 양식의 첨부 카드·미리보기 창을 그대로 재사용한다
 import DriveAttach from "components/drive/attach/DriveAttach";
 import { isPictureName } from "components/drive/attach/attachFiles";
@@ -16,6 +16,7 @@ import {
   validateFileCellUpload,
 } from "../../functions/fileCell";
 import { CellData } from "../../types";
+import useFileCellStore from "./fileCellStore";
 import PhotoViewer from "./PhotoViewer";
 import useFormFileUrl from "./useFormFileUrl";
 import style from "./parsedFileCell.module.scss";
@@ -27,6 +28,8 @@ type Props = {
   cell: Pick<CellData, "fileAccept" | "maxFiles" | "align" | "required">;
   /** 있으면 업로드·삭제가 열린다 */
   onChange?: (items: TFileCellItem[]) => void;
+  /** 표의 좁은 칸: 사진을 작게 나란히 두고, 더하기 단추는 그림만 보인다 */
+  compact?: boolean;
 };
 
 /** 칸 안의 사진 한 장. 누르면 크게 본다. */
@@ -59,16 +62,18 @@ const PhotoTile = ({
 
 /**
  * 학습계획서(강의계획서) 등 양식 표의 파일셀.
- * 파일은 양식 첨부 저장소(/files/form)에 올리고, 셀 값에는 키 목록만 남긴다.
+ * 파일은 fileCellStore가 정한 곳(보통 양식 첨부)에 올리고, 셀 값에는 키 목록만 남긴다.
  */
-const ParsedFileCell = ({ value, cell, onChange }: Props) => {
+const ParsedFileCell = ({ value, cell, onChange, compact = false }: Props) => {
   const { fileAccept: accept, maxFiles, align, required } = cell;
-  const { FileAPI } = useAPIv2();
+  const store = useFileCellStore();
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<TFileCellItem[]>(() =>
     normalizeFileCellValue(value),
   );
+  // 올리는 동안 지운 파일이 되살아나지 않게, 여러 개를 올릴 때도 지금 목록에 더한다
+  const itemsRef = useRef(items);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<TFileCellItem | null>(null);
   /** 크게 보고 있는 사진의 차례 */
@@ -78,6 +83,7 @@ const ParsedFileCell = ({ value, cell, onChange }: Props) => {
   const max = resolveFileCellMax(maxFiles);
 
   const commit = (next: TFileCellItem[]) => {
+    itemsRef.current = next;
     setItems(next);
     onChange?.(next);
     // EditorParser는 onInput으로 변경을 모은다. 업로드는 input 이벤트를
@@ -87,32 +93,20 @@ const ParsedFileCell = ({ value, cell, onChange }: Props) => {
 
   const uploadFiles = async (files: File[]) => {
     if (!editable || !files.length) return;
-    let next = items;
     setUploading(true);
     try {
       for (const file of files) {
         const problem = validateFileCellUpload(file, {
           accept,
-          currentCount: next.length,
+          currentCount: itemsRef.current.length,
           maxFiles: max,
         });
         if (problem) {
           alert(problem);
           break;
         }
-        const data = new FormData();
-        data.append("file", file);
-        const result = await FileAPI.CUploadFileForm({ data });
-        next = [
-          ...next,
-          {
-            originalName: result.originalName,
-            key: result.key,
-            mimeType: result.mimeType,
-            size: result.size,
-          },
-        ];
-        commit(next);
+        const uploaded = await store.upload(file);
+        commit([...itemsRef.current, uploaded]);
       }
     } catch (err) {
       ALERT_ERROR(err);
@@ -136,12 +130,14 @@ const ParsedFileCell = ({ value, cell, onChange }: Props) => {
 
   const photoOnly = accept === "image";
   const canAdd = editable && items.length < max;
+  /** 더하기 단추를 사진과 나란히 둔다 */
+  const addTile = photoOnly || compact;
 
   const addLabel = i18n.t(photoOnly ? "editor:fileCell.photo" : "editor:fileCell.file");
   const addButton = (
     <button
       type="button"
-      className={photoOnly ? style.addPhoto : style.addFile}
+      className={addTile ? style.addPhoto : style.addFile}
       title={i18n.t("editor:fileCell.hint", { max })}
       aria-label={i18n.t(photoOnly ? "editor:fileCell.attachImage" : "editor:fileCell.attachFile")}
       aria-disabled={uploading}
@@ -161,7 +157,7 @@ const ParsedFileCell = ({ value, cell, onChange }: Props) => {
       ) : (
         <>
           <Svg type="plus" width="20px" height="20px" />
-          {addLabel}
+          {!compact && addLabel}
         </>
       )}
     </button>
@@ -170,13 +166,13 @@ const ParsedFileCell = ({ value, cell, onChange }: Props) => {
   return (
     <div
       ref={rootRef}
-      className={style.root}
+      className={compact ? `${style.root} ${style.compact}` : style.root}
       style={{ textAlign: align as any }}
       tabIndex={-1}
       data-inputrequired={editable && required ? "true" : undefined}
       data-filecount={items.length}
     >
-      {(images.length > 0 || (canAdd && photoOnly)) && (
+      {(images.length > 0 || (canAdd && addTile)) && (
         <div className={style.photos}>
           {images.map(({ item, index }, order) => (
             <div key={item.key} className={style.photoWrap}>
@@ -193,7 +189,7 @@ const ParsedFileCell = ({ value, cell, onChange }: Props) => {
               )}
             </div>
           ))}
-          {canAdd && photoOnly && addButton}
+          {canAdd && addTile && addButton}
         </div>
       )}
 
@@ -208,7 +204,7 @@ const ParsedFileCell = ({ value, cell, onChange }: Props) => {
 
       {canAdd && (
         <>
-          {!photoOnly && addButton}
+          {!addTile && addButton}
           <input
             ref={inputRef}
             type="file"
@@ -236,7 +232,11 @@ const ParsedFileCell = ({ value, cell, onChange }: Props) => {
         />
       )}
       {preview && (
-        <FilePreviewModal file={preview} onClose={() => setPreview(null)} />
+        <FilePreviewModal
+          file={preview}
+          signUrl={(view) => store.sign(preview, view)}
+          onClose={() => setPreview(null)}
+        />
       )}
     </div>
   );

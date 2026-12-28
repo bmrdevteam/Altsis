@@ -744,7 +744,13 @@
       "writtenKeptOne": "쓴 계획서 {{n}}개는 그대로",
       "writtenKeptMany": "쓴 계획서 {{n}}개는 그대로",
       "evaluation": "평가 양식",
-      "evaluationLocked": "평가 데이터가 있어 수정할 수 없습니다."
+      "evaluationLocked": "평가 데이터가 있어 수정할 수 없습니다.",
+      "add": "더하기",
+      "addItem": "+ 항목",
+      "addItemTitle": "평가 항목 더하기",
+      "optionLines": "선택지(한 줄에 하나)",
+      "removeItemConfirm": "「{{label}}」 항목을 지울까요?",
+      "writtenLocked": "쓴 항목은 고치거나 지울 수 없습니다."
     },
     "perm": {
       "col": "권한",

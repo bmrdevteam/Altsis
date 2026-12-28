@@ -34,6 +34,7 @@ import Button from "components/button/Button";
 
 import style from "style/pages/admin/schools.module.scss";
 import useAPIv2 from "hooks/useAPIv2";
+import useSeasonFormUsageAPI from "hooks/useSeasonFormUsageAPI";
 import { TFormEvaluation, TFormTimetable, TSeason, TSeasonFormUsage, TSyllabusFormUpdates } from "types/seasons";
 
 import EditTimetablePopup from "./EditTimetablePopup";
@@ -47,6 +48,7 @@ type Props = {
 
 const Form = (props: Props) => {
   const { SeasonAPI } = useAPIv2();
+  const { RSeasonFormUsage } = useSeasonFormUsageAPI();
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const [formTimetable, setFormTimetable] = useState<TFormTimetable>();
@@ -63,6 +65,9 @@ const Form = (props: Props) => {
     forms: [],
   });
 
+  /** 값을 쓴 평가 항목. 옛 서버는 주지 않는다 */
+  const [evaluationLabels, setEvaluationLabels] = useState<string[]>();
+
   const [formTimetablePopupActive, setFormTimetablePopupActive] =
     useState<boolean>(false);
   const [formSyllabusPopupActive, setFormSyllabusPopupActive] =
@@ -78,17 +83,21 @@ const Form = (props: Props) => {
     if (isLoading) {
       Promise.all([
         SeasonAPI.RSeason({ params: { _id: props._id } }),
-        SeasonAPI.RSeasonFormUsage({ params: { _id: props._id } }),
+        RSeasonFormUsage({ params: { _id: props._id } }),
       ])
-        .then(([{ season }, { usage, syllabusUpdates }]) => {
+        .then(([{ season }, { usage, syllabusUpdates, evaluationLabels }]) => {
           updateFormData(season);
           setFormUsage(usage);
           setSyllabusUpdates(syllabusUpdates);
+          setEvaluationLabels(evaluationLabels);
         })
         .then(() => setIsLoading(false));
     }
     return () => {};
   }, [isLoading]);
+
+  const writtenLabels =
+    evaluationLabels ?? (formUsage.evaluation ? formEvaluation.map((item) => item.label) : []);
 
   return !isLoading ? (
     <>
@@ -153,11 +162,12 @@ const Form = (props: Props) => {
               setPopupActive={setFormTimetablePopupActive}
               formEvaluation={formEvaluation}
               updateFormData={updateFormData}
-              isLocked={formUsage.evaluation}
+              writtenLabels={writtenLabels}
+              canAdd={evaluationLabels !== undefined}
             />
-            {formUsage.evaluation && (
+            {writtenLabels.length > 0 && (
               <div style={{ marginTop: "8px", fontSize: "12px" }}>
-                {i18n.t("admin:seasons.forms.evaluationLocked")}
+                {i18n.t(evaluationLabels ? "admin:seasons.forms.writtenLocked" : "admin:seasons.forms.evaluationLocked")}
               </div>
             )}
           </div>

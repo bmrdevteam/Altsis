@@ -334,6 +334,8 @@ PUT /api/seasons/:_id/form/syllabus
 PUT /api/seasons/:_id/form/evaluation
 ```
 
+이미 평가를 쓴 항목은 그대로 있어야 합니다. 그 항목을 바꾸거나 지우면 `409`입니다. 새 항목을 더하거나 아직 쓰지 않은 항목을 고치는 것은 됩니다.
+
 **권한**: `admin` 또는 `manager`
 
 #### 요청 본문
@@ -347,7 +349,7 @@ PUT /api/seasons/:_id/form/evaluation
 | 필드 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
 | `label` | `string` | - | 평가 항목명 (예: "멘토평가", "자기평가") |
-| `type` | `string` | `"input"` | 입력 타입 (`input`, `input-number`, `select`) |
+| `type` | `string` | `"input"` | 입력 타입 (`input`, `input-number`, `select`, `file`) |
 | `options` | `string[]` | `[]` | 선택지 (`type`이 `select`인 경우) |
 | `combineBy` | `string` | `"term"` | 평가 동기화 단위 (`"term"`: 학기별, `"year"`: 학년도별) |
 | `authOption` | `string` | `"editByTeacher"` | 권한 옵션 |
