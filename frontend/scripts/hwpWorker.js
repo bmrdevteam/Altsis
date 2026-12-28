@@ -1,3 +1,5 @@
+/* eslint-env worker, es2021 */
+/* global DecompressionStream */
 /**
  * 한글 파일을 읽어 쪽마다 SVG로 돌려주는 일꾼. public/hwp-lib/<버전>/worker.js로 복사해 쓴다(부르는 곳: components/drive/file/hwpPages.ts).
  * 화면과 따로 돌아, 크거나 망가진 파일이 화면을 멈추지 않는다. 파일 하나에 하나를 띄우고 다 쓰면 끝낸다.
