@@ -231,4 +231,6 @@ test("앞에서 정한 기안일은 다시 말하지 않아도 이어진다", ()
   expect(heldDraftDay("세단기는 빼 줘", heard)).toBe("5-10");
   expect(heldDraftDay("기안일은 2027-05-12로 바꿔 줘", heard)).toBe("");
   expect(heldDraftDay("세단기는 빼 줘", "비커 10개 구입 기안 올려 줘")).toBe("");
+  expect(saidDatesNote("필터 교체 품의서. 기안일은 2027-03-02(화)")).toContain("일시로 바꾸지 말고");
+  expect(saidDatesNote("2027년 7월 14일 특강 운영 기안 올려 줘")).not.toContain("시행일 칸");
 });

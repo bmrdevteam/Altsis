@@ -15,6 +15,8 @@ import { contractFor, stageLabel, stageTimes } from "./docContracts.js";
 // 웹 문서 머리 줄은 본문 없이 끝날 수 있다(HTML은 서버가 대화에서 읽음, core/webApp.js).
 const MARK_RE = /\[작성한 (웹 )?문서「([^\n]*?)」([^」\]\n]*)\](?:\n|$)/;
 
+const MARK_HEAD = "[작성한";
+
 /**
  * 모델이 기록 머리 줄을 흉내 내 쓴 것을 떼어 낸다. 2026-12-19 시험 서버: "성경읽기 체크표가 있어야해요"에
  * 제목이 「[작성한 웹 문서「성경 읽기 앱 (웹 어플…」인 일반 문서가 생겼다. 앞 턴 기록에서 답 글 뒤에 머리 줄과
@@ -23,8 +25,9 @@ const MARK_RE = /\[작성한 (웹 )?문서「([^\n]*?)」([^」\]\n]*)\](?:\n|$)
  */
 export const unmarkDoc = ({ title = "", content = "" } = {}) => {
   let name = String(title || "").trim();
-  // 제목이 머리 줄이면 「」 안의 이름만 쓴다.
-  if (name.startsWith("[")) {
+  // 제목이 머리 줄이면 「」 안의 이름만 쓴다. 대괄호로 시작하는 제목(「[공지] 2학기 「기후와 생활」 활동지」)은 사용자의 제목이다:
+  // 모두 「기후와 생활」이 되어 활동지가 같은 이름의 수업안을 덮어썼다(#2847 47~50묶음, 다섯 번).
+  if (name.startsWith(MARK_HEAD)) {
     const inner = name.match(/「([^」\n]+)」/);
     if (inner) name = inner[1].trim();
   }

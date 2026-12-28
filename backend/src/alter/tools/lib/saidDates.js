@@ -10,10 +10,17 @@ const daysIn = (text) => dateKeysIn(String(text || "").replace(/\d{4}\D{1,3}(?=\
 
 const label = (keys) => keys.map((key) => `${key.split("-").join(`${MONTH} `)}일`).join(", ");
 
+const DRAFTED = "기안일";
+/** 「기안일」이라고 적은 줄들(그 말부터 끝까지). 날짜가 없는 줄은 뺀다. */
+const draftedLines = (text) => String(text || "").split("\n").filter((line) => line.includes(DRAFTED)).map((line) => line.slice(line.indexOf(DRAFTED))).filter((line) => daysIn(line).size);
+/** 기안일을 행사 「일시」로 적거나, 오늘로 채워지는 시행일 칸에 들어간다며 본문에서 뺐다(2026-12-29 #2847 48~50묶음). */
+const draftedHint = (text) =>
+  draftedLines(text).length ? " 사용자가 「기안일」이라고 한 날은 본문에 「기안일: 2027. 5. 10.(월)」 꼴의 줄로 적으세요. 일시로 바꾸지 말고 어느 날인지 묻지도 마세요. 시행일 칸은 오늘 날짜로 채워지니 거기에 들어간다고 하지 마세요." : "";
+
 /** 턴 앞에 미리 알리는 한 줄. 되돌려 보내면 모델을 한 번 더 부르고, 어느 날인지 묻고 끝내기도 했다(forms 9차 tf-recalc). 없으면 "". */
 export const saidDatesNote = (message) => {
   const said = missingSaidDates(message, "");
-  return said.length ? `사용자가 적은 날짜 ${label(said)}: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣으세요(올려 달라는 기한이면 빼세요). 어느 날인지 묻지 말고, 사용자 말에 어느 날인지 드러나지 않으면 그렇게 보았다고 답에 한 줄로 밝히세요.` : "";
+  return said.length ? `사용자가 적은 날짜 ${label(said)}: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣으세요(올려 달라는 기한이면 빼세요). 어느 날인지 묻지 말고, 사용자 말에 어느 날인지 드러나지 않으면 그렇게 보았다고 답에 한 줄로 밝히세요.${draftedHint(message)}` : "";
 };
 
 /** 이번 말에 「7월 14일」·「2027-07-14」로 적은 날짜 가운데 쓴 글에 없는 것(달-날). */
@@ -28,15 +35,13 @@ export const missingSaidDates = (message, written) => {
   });
 };
 
-const DRAFTED = "기안일";
 /**
  * 앞에서 정한 기안일. 고쳐 달라는 말에는 다시 적지 않으니, 본문에서 빠진 채 답은 「그대로 두었다」고 했다(2026-12-28 forms 16차 tf-cancel-fix).
  * 이번 말에 기안일을 새로 적었으면 "".
  */
 export const heldDraftDay = (message, heard) => {
-  const dated = (text) => String(text || "").split("\n").filter((line) => line.includes(DRAFTED)).map((line) => line.slice(line.indexOf(DRAFTED))).filter((line) => daysIn(line).size);
-  if (dated(message).length) return "";
-  const [key] = daysIn(dated(heard).pop() || "");
+  if (draftedLines(message).length) return "";
+  const [key] = daysIn(draftedLines(heard).pop() || "");
   return key || "";
 };
 
@@ -51,6 +56,6 @@ export const saidDatesFirst = (ctx, written) => {
   }
   if (!missing.length) return null;
   ctx.turnFacts.saidDatesAsked = true;
-  const note = `사용자가 이번 말에 적은 날짜가 기안에 없습니다: ${label(missing)}. 사용자에게 묻지 말고 지금 같은 도구를 다시 부르세요: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣고, 올려 달라는 기한처럼 적을 날짜가 아니면 같은 값으로 부릅니다. 날짜를 듣지 못했다고 하지 마세요.`;
+  const note = `사용자가 이번 말에 적은 날짜가 기안에 없습니다: ${label(missing)}. 사용자에게 묻지 말고 지금 같은 도구를 다시 부르세요: 행사·운영·구입하는 날로 보고 본문의 일시에 해와 요일까지 넣고, 올려 달라는 기한처럼 적을 날짜가 아니면 같은 값으로 부릅니다. 날짜를 듣지 못했다고 하지 마세요.${draftedHint(ctx.userMessage ?? ctx.message)}`;
   return { summary: note, error: note, redo: true };
 };
