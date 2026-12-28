@@ -144,10 +144,8 @@ import {
   askingSkill,
   resolveSendSkill,
   reviewsDocument,
-  asksInsteadOfDrafting, copiesActivity, screenIds,
+  asksInsteadOfDrafting, copiesActivity, nextAskOf, screenIds,
   buildPrepSummaryParts,
-  buildRefineContentExcerpt,
-  canActivateRefinePrompt,
   shouldDefaultCollapsePrep,
   docTypeLabel,
   activityFormTypeLabel,
@@ -305,7 +303,6 @@ const AlterPanel = ({ onClose }: Props) => {
   }, [location.pathname]);
   const [error, setError] = useState("");
   const [isWorking, setIsWorking] = useState(false);
-  const [isRefining, setIsRefining] = useState(false);
   const [composerFocusNonce, setComposerFocusNonce] = useState(0);
   // 「AI 작업 요청」: 켠 채로 보내는 말 한 번은 서버가 요청문으로 바꾼다.
   const [aiTaskMode, setAiTaskMode] = useState<TAiTaskMode | null>(null);
@@ -1349,7 +1346,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   /** toggle: 칩처럼 고른 칩을 다시 누르면 끈다. 카드의 스킬 단추는 「이 스킬로 한다」라 끄지 않는다(#2527: 고른 「문서」를 눌러 챗봇이 됐다). */
   const selectSkill = (skill: TAlterSkillId, toggle = true) => {
-    if (isWorking || isRefining) return;
+    if (isWorking) return;
     setPickedCustomSkill(""); setPlanText(null); // 칩을 바꾸면 기다리던 계획 카드는 닫는다
     const next = toggle ? nextSkillOnChipClick(selectedSkill, skill) : unifySkill(skill);
     setSelectedSkill(next);
@@ -1399,7 +1396,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   /** 내 스킬을 고르면 에이전트로 보낸다. 빈 값을 고르면 해제만 한다. */
   const pickCustomSkill = (id: string) => {
-    if (isWorking || isRefining) return;
+    if (isWorking) return;
     setPickedCustomSkill(id);
     if (!id) return;
     setSelectedSkill("agent");
@@ -2322,7 +2319,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: result.confirmation || null,
             ask: askCardOf(result.ask), aiTask: aiTaskOf(result.aiTask),
             customSkill: customSkillLabel(result.customSkill),
-            schoolContext: result.schoolContext === true, outcome: result.outcome || null,
+            schoolContext: result.schoolContext === true, outcome: result.outcome || null, nextAsk: result.nextAsk,
             createdAt: new Date().toISOString(),
           },
         ]));
@@ -2361,7 +2358,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: data.confirmation || null,
             ask: askCardOf(data.ask), aiTask: aiTaskOf(data.aiTask),
             customSkill: customSkillLabel(data.customSkill),
-            schoolContext: data.schoolContext === true, outcome: data.outcome || null,
+            schoolContext: data.schoolContext === true, outcome: data.outcome || null, nextAsk: data.nextAsk,
             createdAt: new Date().toISOString(),
           },
         ]));
@@ -2510,7 +2507,7 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   const startSuggested = () => {
-    if (isWorking || isRefining || attachUploading || usageLimitExceeded) return;
+    if (isWorking || attachUploading || usageLimitExceeded) return;
     const askDraft = planText ?? draft; setPlanText(null); // 계획 카드의 「진행」이면 보낸 말로 한다
     // 작성·점검 모드여도 묻기만 한 말(#776)과 활동 복사 말(#1423: 초안이 원본 제목을 바꿈)은 대화로 보낸다.
     const typed = askDraft.trim();
@@ -2662,7 +2659,6 @@ const AlterPanel = ({ onClose }: Props) => {
     if (
       (!text && sourceAttachments.length === 0) ||
       isWorking ||
-      isRefining ||
       attachUploading
     )
       return;
@@ -2682,7 +2678,7 @@ const AlterPanel = ({ onClose }: Props) => {
     );
   };
 
-  const refineWriteMode = (() => {
+  const prepWriteMode = (() => {
     if (selectedSkill === "document-draft") return docWriteMode;
     if (selectedSkill === "form-response-draft") return formResponseWriteMode;
     if (selectedSkill === "activity-draft") return activityWriteMode;
@@ -2690,112 +2686,6 @@ const AlterPanel = ({ onClose }: Props) => {
     if (selectedSkill === "archive-draft") return archiveWriteMode;
     return "";
   })();
-
-  const refineDraftPrompt = async () => {
-    if (
-      !canActivateRefinePrompt({
-        usageLimitExceeded,
-        isWorking,
-        isRefining,
-        attachUploading,
-      })
-    ) {
-      return;
-    }
-    if (!currentSeason?._id) {
-      setError(i18n.t("alter:block.noSeason"));
-      return;
-    }
-    setError("");
-    setIsRefining(true);
-    try {
-      const res = await fetch(`${alterApiBase()}/alter/refine-prompt`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          season: currentSeason._id,
-          skill: selectedSkill,
-          message: draft.trim(),
-          context: {
-            pageType: pageContext?.pageType || "general",
-            label: pageContext?.label || "",
-            classTitle: pageContext?.classTitle || "",
-            writeMode: refineWriteMode,
-            currentTitle:
-              pageContext?.getDocument?.()?.title ||
-              pageContext?.getReviewDocument?.()?.title ||
-              pageContext?.getFormResponse?.()?.formTitle ||
-              pageContext?.getActivity?.()?.title ||
-              pageContext?.getForm?.()?.title ||
-              "",
-            currentExcerpt: buildRefineContentExcerpt({
-              skill: selectedSkill,
-              document: pageContext?.getDocument?.() || null,
-              reviewDocument: pageContext?.getReviewDocument?.() || null,
-              formResponse: (() => {
-                const snap = pageContext?.getFormResponse?.();
-                if (!snap) return null;
-                const writable = (snap.fields || []).filter((f) =>
-                  FORM_RESPONSE_WRITABLE_TYPES.has(String(f.type))
-                );
-                return {
-                  formTitle: snap.formTitle,
-                  fields: snap.fields,
-                  responses: snap.responses,
-                  targetFieldIds:
-                    formResponseTargetFieldIds.length > 0
-                      ? formResponseTargetFieldIds
-                      : writable.map((f) => f.fieldId),
-                };
-              })(),
-              activity: pageContext?.getActivity?.() || null,
-              form: pageContext?.getForm?.() || null,
-              syllabusInfo: pageContext?.getCurrentInfo?.() || null,
-              evaluationTargets:
-                evalTargetLabels.length > 0
-                  ? evalTargetLabels
-                  : defaultTargetLabels,
-              archiveTargets:
-                archiveTargetLabels.length > 0
-                  ? archiveTargetLabels
-                  : defaultArchiveTargetLabels,
-              grade: (() => {
-                const grade = pageContext?.getAssessmentGradeContext?.();
-                if (!grade) return null;
-                return {
-                  formTitle: grade.formTitle,
-                  fields: grade.fields,
-                  responses: grade.responses,
-                };
-              })(),
-              chatSummary: pageContext?.getChatSnapshot?.()?.summary || "",
-            }),
-          },
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(
-          friendlyAlterError(
-            { code: data.code, message: data.message, params: data.params },
-            i18n.t("alter:panel.refineFailed")
-          )
-        );
-      }
-      const prompt = String(data.prompt || "").trim();
-      if (!prompt) {
-        throw new Error(i18n.t("alter:panel.refineEmpty"));
-      }
-      setDraft(prompt);
-      setComposerFocusNonce((n) => n + 1);
-      refreshMyUsage();
-    } catch (err: any) {
-      setError(err.message || i18n.t("alter:panel.refineFailed"));
-    } finally {
-      setIsRefining(false);
-    }
-  };
 
   const guessAttachKind = (file: File): "image" | "file" => {
     const lower = file.name.toLowerCase();
@@ -3965,10 +3855,9 @@ const AlterPanel = ({ onClose }: Props) => {
   /** 입력창 보내기와 설정 카드 주 버튼이 같이 쓰는 시작 조건 */
   const startGate = {
     prepKind,
-    writeMode: refineWriteMode,
+    writeMode: prepWriteMode,
     hasInput: !!(planText ?? draft).trim() || sourceAttachments.length > 0, // 계획 카드가 기다리면 보낸 말이 입력이다
     isWorking,
-    isRefining,
     attachUploading,
     usageLimitExceeded,
   };
@@ -3976,6 +3865,11 @@ const AlterPanel = ({ onClose }: Props) => {
   /** 이 설정의 결과가 이미 있으면 입력창은 결과에 대한 질문(chat)만 보낸다. 다시 작성은 카드 버튼으로 */
   const prepHasResult = hasPrepResult(prepKind, messages);
   const composerNext = composerAction({ ...startGate, hasResult: prepHasResult });
+  /** 빈 입력 칸의 추천 글. 보낼 수 없거나 첨부가 있으면 보이지 않는다. */
+  const suggestion =
+    isWorking || attachUploading || usageLimitExceeded || sourceAttachments.length > 0
+      ? ""
+      : nextAskOf({ messages, skill: selectedSkill, pageType: pageContext?.pageType, student: currentRegistration?.role === "student" });
   const starState = alterStarState({ isWorking: viewWorking, justAnswered });
   /** 입력창 보내기(단추·Enter) */
   const sendComposer = () => {
@@ -4940,7 +4834,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 className={style.skillChip}
                 aria-label={i18n.t("alter:panel.mySkill")}
                 value={pickedCustomSkill}
-                disabled={isWorking || isRefining}
+                disabled={isWorking}
                 onFocus={() => void refreshCustomSkills()}
                 onChange={(e) => pickCustomSkill(e.target.value)}
               >
@@ -4983,27 +4877,7 @@ const AlterPanel = ({ onClose }: Props) => {
           value={draft}
           onChange={setDraft}
           onSend={sendComposer}
-          onRefine={() => {
-            void refineDraftPrompt();
-          }}
-          refineDisabled={
-            !canActivateRefinePrompt({
-              usageLimitExceeded,
-              isWorking,
-              isRefining,
-              attachUploading,
-            })
-          }
-          refineActive={canActivateRefinePrompt({
-            usageLimitExceeded,
-            isWorking,
-            isRefining,
-            attachUploading,
-          })}
-          refineTitle={isRefining ? i18n.t("alter:panel.refining") : i18n.t("alter:panel.refine")}
-          disabled={
-            isWorking || isRefining || attachUploading || usageLimitExceeded
-          }
+          disabled={attachUploading || usageLimitExceeded} // 답을 받는 동안은 막지 않는다: 막으면 커서가 빠져 추천 글을 넣지 못한다(#2705와 같게). 보내기는 composerNext가 막는다
           sendDisabled={composerNext === "none"}
           sendActive={composerNext !== "none"}
           sendTitle={i18n.t("alter:ui.send")}
@@ -5011,7 +4885,8 @@ const AlterPanel = ({ onClose }: Props) => {
           focusNonce={composerFocusNonce}
           showTextarea // 모든 모드에서 입력란을 보인다(설정 모드 목록은 inPrep과 같아 늘 참이었다)
           centerHint={undefined}
-          // 입력 칸 안내 글(placeholder)은 두지 않는다(2026-12-19 사용자 요청). 읽기 프로그램용 이름만 준다.
+          // 입력 칸 안내 글(placeholder)은 두지 않는다(2026-12-19 사용자 요청). 빈 칸에는 그대로 보낼 수 있는 추천 글만 보인다.
+          suggestion={suggestion}
           inputLabel={i18n.t("alter:panel.inputLabel")}
           onPaste={handlePasteAttach}
         />

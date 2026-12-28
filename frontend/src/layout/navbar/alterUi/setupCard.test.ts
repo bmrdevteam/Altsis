@@ -45,7 +45,6 @@ const legacySendDisabled = (g: StartGateInput & { writeModes: WriteModes }) => {
   const draftHasText = g.hasInput;
   return (
     g.usageLimitExceeded ||
-    g.isRefining ||
     (inSyllabusPrep ||
     inSearchPrep ||
     (inDocPrep && docWriteMode === "create") ||
@@ -67,7 +66,6 @@ const legacySendActive = (g: StartGateInput & { writeModes: WriteModes }) => {
     g.writeModes;
   return (
     !g.usageLimitExceeded &&
-    !g.isRefining &&
     (k === "syllabus" ||
     k === "search" ||
     (k === "document" && docWriteMode === "create") ||
@@ -110,26 +108,24 @@ for (const prepKind of [null, ...PREP_KINDS] as PrepKind[]) {
     };
     for (const hasInput of bools)
       for (const isWorking of bools)
-        for (const isRefining of bools)
-          for (const attachUploading of bools)
-            for (const usageLimitExceeded of bools) {
-              truthTable.push({
-                prepKind,
-                writeMode: writeModeFor(prepKind, writeModes),
-                writeModes,
-                hasInput,
-                isWorking,
-                isRefining,
-                attachUploading,
-                usageLimitExceeded,
-              });
-            }
+        for (const attachUploading of bools)
+          for (const usageLimitExceeded of bools) {
+            truthTable.push({
+              prepKind,
+              writeMode: writeModeFor(prepKind, writeModes),
+              writeModes,
+              hasInput,
+              isWorking,
+              attachUploading,
+              usageLimitExceeded,
+            });
+          }
   }
 }
 
 describe("canStartPrep — 기존 sendDisabled/sendActive 식과 같다", () => {
-  it("진리표 크기 (11 모드 × 2 작성 방식 × 2^5)", () => {
-    expect(truthTable).toHaveLength(11 * 2 * 32);
+  it("진리표 크기 (11 모드 × 2 작성 방식 × 2^4)", () => {
+    expect(truthTable).toHaveLength(11 * 2 * 16);
   });
 
   it.each(truthTable.map((row) => [row] as const))("%j", (row) => {
@@ -145,7 +141,6 @@ describe("canStartPrep — 막는 조건", () => {
     prepKind: "evaluation",
     hasInput: false,
     isWorking: false,
-    isRefining: false,
     attachUploading: false,
     usageLimitExceeded: false,
   };
@@ -158,7 +153,6 @@ describe("canStartPrep — 막는 조건", () => {
     "isWorking",
     "attachUploading",
     "usageLimitExceeded",
-    "isRefining",
   ] as const)("%s 이면 false", (key) => {
     expect(canStartPrep({ ...ready, [key]: true })).toBe(false);
   });
@@ -169,7 +163,6 @@ describe("startBlockReason", () => {
     prepKind: "search",
     hasInput: false,
     isWorking: false,
-    isRefining: false,
     attachUploading: false,
     usageLimitExceeded: false,
   };
@@ -196,7 +189,6 @@ describe("startBlockReason", () => {
 
   it.each([
     ["isWorking", "지금 작업이 끝나면 시작할 수 있어요."],
-    ["isRefining", "요청문을 다듬는 중이에요."],
     ["attachUploading", "첨부를 올리는 중이에요."],
   ] as const)("%s → %s", (key, text) => {
     expect(startBlockReason({ ...base, hasInput: true, [key]: true })).toBe(
@@ -365,7 +357,6 @@ describe("composerAction — 입력창 보내기(버튼·Enter)", () => {
     prepKind: "evaluation",
     hasInput: false,
     isWorking: false,
-    isRefining: false,
     attachUploading: false,
     usageLimitExceeded: false,
     ...over,

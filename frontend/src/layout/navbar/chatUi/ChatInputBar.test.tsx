@@ -133,6 +133,77 @@ describe("ChatInputBar compose requests", () => {
   });
 });
 
+describe("ChatInputBar suggestion", () => {
+  const TIP = "이번 주 일정을 정리해 줘";
+  let view: ReturnType<typeof mount>;
+
+  const show = (value: string, onKeyDown?: () => void) => {
+    const changes: string[] = [];
+    const sent: string[] = [];
+    view = mount(
+      <ChatInputBar value={value} onChange={(next) => changes.push(next)} onSend={() => sent.push(value)} suggestion={TIP} onKeyDown={onKeyDown} />
+    );
+    return { changes, sent };
+  };
+  const press = (key: string, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+    act(() => {
+      field()?.dispatchEvent(event);
+    });
+    return event;
+  };
+
+  afterEach(() => {
+    view?.unmount();
+  });
+
+  test.each(["ArrowRight", "Tab"])("빈 칸에 흐리게 보이고 %s로 넣는다", (key) => {
+    const { changes, sent } = show("");
+    expect(field()?.getAttribute("placeholder")).toBe(TIP);
+    expect(press(key).defaultPrevented).toBe(true);
+    expect(changes).toEqual([TIP]);
+    expect(sent).toEqual([]);
+  });
+
+  test("받는 쪽이 키를 따로 다뤄도 추천 글을 넣는다", () => {
+    const onKeyDown = jest.fn();
+    const { changes } = show("", onKeyDown);
+    press("Tab");
+    expect(changes).toEqual([TIP]);
+    expect(onKeyDown).not.toHaveBeenCalled();
+  });
+
+  test("글이 있으면 방향키와 Tab은 평소 하던 일을 한다", () => {
+    const { changes } = show("내일");
+    expect(press("ArrowRight").defaultPrevented).toBe(false);
+    expect(press("Tab").defaultPrevented).toBe(false);
+    expect(changes).toEqual([]);
+  });
+
+  test("한글을 조합하는 중이거나 다른 키와 함께 누르면 넣지 않는다", () => {
+    const { changes } = show("");
+    press("ArrowRight", { isComposing: true });
+    press("ArrowRight", { keyCode: 229 } as KeyboardEventInit);
+    expect(press("Tab", { shiftKey: true }).defaultPrevented).toBe(false);
+    press("ArrowRight", { metaKey: true });
+    press("ArrowLeft");
+    expect(changes).toEqual([]);
+  });
+
+  test("손가락으로 쓰는 기기에는 보이지 않는다", () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query === "(pointer: coarse)", media: query })) as typeof window.matchMedia;
+    try {
+      const { changes } = show("");
+      expect(field()?.getAttribute("placeholder")).toBeNull();
+      press("Tab");
+      expect(changes).toEqual([]);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+});
+
 // 2026-12-19: Alter 입력 칸 안내 글을 뺐다. 안내 글이 없어도 읽기 프로그램은 칸 이름을 읽는다.
 describe("ChatInputBar label", () => {
   test("안내 글 없이 칸 이름만 줄 수 있다", () => {
