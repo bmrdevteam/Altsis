@@ -55,10 +55,11 @@ import {
   PROMPT_LIMITS,
 } from "../services/aiPromptPolicy.js";
 import {
+  canApplySyllabusForm,
   getSeasonFormUsage,
   hasEvaluationData,
-  hasSyllabusInfoData,
   hasTimetableData,
+  listSyllabusFormUpdates,
   syncRegistrationFormEvaluation,
   syncSeasonYearTerm,
 } from "../services/seasonFormValidation.js";
@@ -817,6 +818,7 @@ export const updateSubjects = async (req, res) => {
  *
  * @param {Object} res
  * @param {Object} res.usage - form usage status
+ * @param {Object} res.syllabusUpdates - 계획서를 쓴 학기에 반영할 수 있는 강의계획서 양식 { written, forms: [{ _id, title, added }] }
  *
  */
 export const getFormUsage = async (req, res) => {
@@ -826,9 +828,12 @@ export const getFormUsage = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("season") });
     }
 
-    const usage = await getSeasonFormUsage(req.user.academyId, season._id);
+    const [usage, syllabusUpdates] = await Promise.all([
+      getSeasonFormUsage(req.user.academyId, season._id),
+      listSyllabusFormUpdates(req.user.academyId, season.toObject()),
+    ]);
 
-    return res.status(200).send({ usage });
+    return res.status(200).send({ usage, syllabusUpdates });
   } catch (err) {
     logger.error(err.message);
     return fail(res, err.status || 500, "serverError");
@@ -895,7 +900,7 @@ export const updateFormTimetable = async (req, res) => {
 /**
  * @memberof APIs.SeasonAPI
  * @function USeasonFormSyllabus API
- * @description 학기 강의계획서 양식 수정 API
+ * @description 학기 강의계획서 양식 수정 API. 내용을 쓴 계획서가 있으면 쓴 칸이 모두 남는 양식만 받는다(아니면 409).
  * @version 2.0.0
  *
  * @param {Object} req
@@ -923,13 +928,6 @@ export const updateFormSyllabus = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("season") });
     }
 
-    if (await hasSyllabusInfoData(req.user.academyId, season._id)) {
-      return res.status(409).send({
-        message: SEASON_FORM_HAS_DATA,
-        formType: "syllabus",
-      });
-    }
-
     const form = await Form(req.user.academyId).findById(req.body.form);
     if (!form) {
       return res.status(404).send({ message: __NOT_FOUND("form") });
@@ -938,7 +936,15 @@ export const updateFormSyllabus = async (req, res) => {
       return res.status(404).send({ message: FIELD_INVALID("form") });
     }
 
-    season["formSyllabus"] = form.toObject();
+    const next = form.toObject();
+    if (!(await canApplySyllabusForm(req.user.academyId, season.toObject(), next.data))) {
+      return res.status(409).send({
+        message: SEASON_FORM_HAS_DATA,
+        formType: "syllabus",
+      });
+    }
+
+    season["formSyllabus"] = next;
     season.isModified("formSyllabus");
     await season.save();
 
