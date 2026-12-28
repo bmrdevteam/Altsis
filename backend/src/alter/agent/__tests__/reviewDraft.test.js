@@ -15,6 +15,17 @@ describe("초안 자체 검토", () => {
     expect(reviewTarget({ kind: "form", content: BODY })).toBeNull();
   });
 
+  test("겪은 일의 기록으로 쓴 글이면 규칙 검사가 깨끗해도 검토에 할 일을 싣는다", async () => {
+    let asked = "";
+    const generate = async ({ messages }) => { asked = messages[0].content; return { text: '{"fixes":0}' }; };
+    const draft = { kind: "document", title: "읽기 자료", content: "우리는 강낭콩을 키웠어요. 싹이 났어요. ".repeat(6) };
+    await reviewDraft({ draft, request: "읽기 자료 써 줘", generate, facts: { lived: true } });
+    expect(asked).toContain("<lived>");
+    asked = "";
+    await reviewDraft({ draft, request: "읽기 자료 써 줘", generate, facts: {} });
+    expect(asked).not.toContain("<lived>");
+  });
+
   test("고친 본문을 받고, 지나치게 짧거나 모양이 틀리면 받지 않는다", () => {
     expect(parseReview('{"fixes":0}', BODY)).toEqual({ fixes: 0, notes: [], content: null });
     expect(parseReview(`\`\`\`json\n${JSON.stringify({ fixes: 1, notes: ["날짜"], content: FIXED })}\n\`\`\``, BODY)).toEqual({

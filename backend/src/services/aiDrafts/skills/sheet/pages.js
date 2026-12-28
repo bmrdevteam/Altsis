@@ -3,6 +3,7 @@
  * (frontend/src/components/sheetBook/sheetPage.ts). 답은 다른 초안처럼 시트에 할 일(ops)로 바꿔 준다.
  */
 import { hidden, isFormula, line, list, readName, readValue, SHEET_LIMITS } from "./contract.js";
+import { countedTwice, sameEveryRow, unpricedRows } from "./calc.js";
 import { calmFormula, placeFormula, placeOf } from "./pageFormula.js";
 
 export const PAGE_LIMITS = Object.freeze({ pages: 6, columns: 40, rows: 300, blank: 100, figures: 4, label: 40, sub: 120 });
@@ -77,7 +78,7 @@ const placePage = (page, tables, problems) => {
     if (!isFormula(value)) return value;
     const { formula, upTo, problem } = placeFormula(value, { tables, own: name, ...at });
     if (problem) return problems.push(`「${name}」 ${what} ${value} : ${problem}`) && null;
-    return open ? calmFormula(formula, upTo) : formula;
+    return open ? calmFormula(formula, upTo, at.row) : formula;
   };
   const totals = columns.map(({ label, total }, c) => (total ? put(total, `${label} 합계`, { cellRow: place.last + 1, column: place.left + c }) : null));
   const unnamed = totals.findIndex((value) => value !== null) > 0 && totals[0] === null;
@@ -110,7 +111,7 @@ export const readSheetPages = (raw, { place, names }) => {
     say: String(raw?.say ?? "").trim().slice(0, SHEET_LIMITS.text),
     ops: placed.flatMap((page, at) => [{ op: at || place === "new" ? "sheet" : "rename", name: page.name }, { op: "page", page }]),
     checks: [...new Set(list(raw?.check).map((item) => line(item, 160)).filter(Boolean))].slice(0, SHEET_LIMITS.checks),
-    problems: [...new Set(problems)].slice(0, 8),
+    problems: [...new Set([...problems, ...unpricedRows(placed), ...sameEveryRow(placed), ...countedTwice(placed)])].slice(0, 8),
     broken: false,
   };
 };

@@ -47,7 +47,7 @@ const REVIEW_SYSTEM = [
   "1) <request>, <source>(이번에 조회한 자료), <settled>(앞 대화와 첨부 파일) 어디에도 없는 학교·사람에 관한 사실(행사 날짜·시각, 수업 요일·교시·시각·교실, 사람 이름, 연락처, 인원 수)을 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다. 단계별 시간 배분(도입 5분 등)이나 교과 지식은 이 1)의 대상이 아닙니다. <told>는 이 초안과 함께 사용자에게 보이는 답입니다. 답이 문서에 적었다고 알린 값(담당자·날짜·금액)은 지우거나 바꾸지 않아 답과 문서가 같은 말을 하게 합니다.",
   "2) 요청과 어긋난 곳. 3) 맞춤법·띄어쓰기·어색한 문장. 4) 같은 말 반복.",
   "5) <missing>의 항목은 빠진 것이 확인된 항목입니다. 요청·자료에 있는 내용으로 채우고 fixes에 셉니다. 요청·자료에 없는 사실(연락처, 신청 방법, 사람 이름)이 있어야 채울 수 있는 항목은 새로 만들지 않고, '(추후 안내)' 같은 자리표시 줄도 넣지 않습니다.",
-  "6) <signature>가 있을 때만 발행일과 발신(학교 이름)을 씁니다. 발행일은 <signature>의 날짜를 그대로 씁니다. 학교장 성명은 모르면 '○○학교장'처럼 학교 이름까지만 씁니다. <signature>가 없으면 발행일·발신 줄을 넣지 않습니다.",
+  "6) <signature>가 있을 때만 발행일과 발신(학교 이름)을 씁니다. 발행일은 <signature>의 날짜를 그대로 씁니다. 발행일은 쓰는 날일 뿐이라 「일시」 항목의 값으로 쓰지 않습니다. 학교장 성명은 모르면 '○○학교장'처럼 학교 이름까지만 씁니다. <signature>가 없으면 발행일·발신 줄을 넣지 않습니다.",
   "7) <today>는 날짜 계산에만 씁니다(해가 없는 날짜는 오늘에 가까운 해). 계속 다시 쓰는 문서(수업 계획안 등)에 오늘 날짜를 넣지 않습니다.",
   "8) 본문의 언어는 <language>를 따릅니다. en이면 영어로 쓰고 한국어로 바꾸지 않습니다.",
   "9) 문서의 독자는 교사와 학생입니다. <leak>의 문장은 글쓴이(AI)가 자기 근거나 조심성을 설명하는 말일 수 있습니다(예: '제공된 관찰 기록에는', '기록에 없는 관계는 단정하지 않습니다', '이 숫자는 제공된 기록을 가리키며', '확인되었다고 가정하지 말고'). 그런 말은 지우고 앞뒤가 자연스럽게 이어지게 고치며 fixes에 셉니다('제공된 지난 수업 기록에는' → '지난 시간 관찰 기록에는'). 본문 다른 곳의 같은 종류 말도 함께 지웁니다. 학생에게 관찰 사실과 추측을 구분하게 하는 지도 문장은 수업 내용이므로 남깁니다.",
@@ -61,6 +61,10 @@ const REVIEW_SYSTEM = [
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"edits":[{"find":"초안에서 글자 그대로 옮긴 부분","replace":"바꿀 글"}]}.\nedits에는 바뀌는 줄만 넣고 본문 전체를 다시 쓰지 않습니다. find는 초안에 한 번만 나오게 앞뒤 글자를 넣어 잡고, 줄을 더할 때는 앞줄을 find로 잡아 replace에 그 줄과 새 줄을 씁니다. 언어를 통째로 바꿀 때만 edits 대신 "content":"고친 전체 본문"을 씁니다.',
 ].join("\n");
+
+/** 겪은 일의 기록으로 쓴 글에만 싣는 할 일(2026-12-28 chain2 ch-16d: 기록에 없는 장면을 우리 반이 본 일처럼 적음). */
+const LIVED =
+  "<lived>\n사용자가 실제로 겪은 일의 기록으로 쓴 글입니다. 그때 보거나 했거나 느낀 일처럼 쓴 문장 가운데 <request>·<settled>에서 사용자가 준 기록에 없는 것은, 언제나 맞는 설명으로 바꿔 쓰거나 지우고 fixes에 셉니다.\n</lived>";
 
 /** 검토가 본문 언어를 바꿨는가. 검토는 고치는 일이지 번역하는 일이 아니다. */
 export const languageChanged = (before, after) => {
@@ -177,6 +181,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     names.length ? `<names>\n${names.join("\n")}\n</names>` : "",
     spec.brief ? "<brief/>" : "",
     contract?.knowledge && !spec.brief ? "<knowledge/>" : "",
+    facts.lived ? LIVED : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -197,7 +202,8 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     names.length ||
     (contract?.knowledge && !spec.brief && part === null) ||
     hasDraftFlags(flags) ||
-    facts.wrong?.length;
+    facts.wrong?.length ||
+    facts.lived;
   if (!needsModel && facts.staticGate !== false) {
     emit("step", { message: "검토 · 규칙 검사 통과" });
     return { draft, review: { fixes: 0, notes: [], checked: "static", ...askField(spec) } };

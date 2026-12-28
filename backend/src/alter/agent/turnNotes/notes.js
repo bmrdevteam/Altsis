@@ -26,6 +26,8 @@ import { EARLIER_NOTES, NOTE_ENDING, noteActionLines, noteFill } from "../../cor
 import { sentencesAsked } from "../../core/docLength.js";
 import { charCountNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
 import { earlierNotes, givesNotes } from "../../routing/rules/givenNotes.js";
+import { FROM_RECORD_NOTE, writesFromRecord } from "../../routing/rules/fromRecord.js";
+import { otherSchoolReaderNote } from "../../routing/rules/forOtherSchool.js";
 import { weekdaySpanNote } from "../../core/weekdaySpan.js";
 import { sharedTimesNote } from "../../core/sharedTimes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
@@ -47,6 +49,7 @@ import { PAST_SEASON_GUIDELINE, SCHOOL_PLACE_GUIDELINE, docFileNote, editNote, l
 import { openTableNote } from "../../core/openTable.js";
 import { priorDocFromHistory } from "../../core/draftEdit.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
+import { saidText } from "../historyText.js";
 import { sourceNote } from "../../skills/sourceDrafts.js";
 import { openDesignNote } from "../../tools/lib/openDesign.js";
 
@@ -164,7 +167,8 @@ export const TURN_NOTES = [
   { id: "course-progress", when: "다음 차시 자료를 이어 쓰라는 말(진도 미리 읽음)", text: (t) => t.progressNote },
   { id: "board-address", when: "이름을 말한 보드의 주소를 물음(#1189)·화면 밖 신청서·기안의 낼 양식(미리 읽음)", text: (t) => t.boardAddressNote || "" },
   { id: "my-ai-usage", when: "오늘 내 Alt 사용량·일일 한도를 물음(미리 읽음, #1380)", text: (t) => t.aiUsageNote || "" },
-  { id: "other-school", when: "요청에 지금 학교가 아닌 다른 학교 이름이 나옴(미리 읽음, #1381)", text: (t) => t.otherSchoolNote || "" },
+  { id: "other-school", when: "요청에 지금 학교가 아닌 다른 학교 이름이 나옴(미리 읽음, #1381)", text: (t) => t.otherSchoolNote || otherSchoolReaderNote(t.message) },
+  { id: "from-record", when: "겪은 일의 기록을 주고 글을 써 달라고 함", text: (t) => (writesFromRecord(t.message, saidText(t.input?.history)) ? FROM_RECORD_NOTE : "") },
   {
     id: "setting-candidate",
     when: "설정을 바꿔 달라는 말에 맞는 설정이 하나뿐임(찾기 단계 생략)",

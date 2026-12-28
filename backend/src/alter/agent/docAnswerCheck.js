@@ -15,7 +15,7 @@ const SYSTEM = `너는 문서와 함께 보낼 답을 그 문서와 대조하는
 [문서]는 이번 요청을 이미 반영한 결과다. 답이 뺐다고 한 것이 [문서]에 없고 바꿨다고 한 것이 바뀐 꼴로 있는 것은 맞는 말이다. 「이미 그렇게 되어 있어 바꾸지 않았다」로 고치지 않는다.
 어긋남이 아닌 것: 사용자에게 확인을 부탁하는 말, 문서의 값으로 셈한 값(합계, 1인당), 글자 수, 다음 할 일, 이번에 바꾼 일을 말하는 문장, 학교 자료에서 찾은 일정, 사용자가 준 틀린 값을 짚는 말, 줄여 말한 것, 확인 카드·캘린더·활동처럼 문서 밖의 일을 말하는 문장.
 어긋난 문장이 없으면 OK 두 글자만 쓴다. 있으면 그 문장만 문서에 맞게 고치거나 뺀 답 전체를 쓴다. 나머지 문장·줄바꿈·목록·말투·언어는 한 글자도 바꾸지 않는다. 설명이나 머리말은 쓰지 않는다.
-그다음 한 가지를 더 본다. [문서]가 다른 사람에게 나가거나 기록으로 남는 글(안내문·가정통신문·회의록·공문·신청서·보고서)이면, [요청]에 없는데 문서가 이미 정해진 일처럼 적은 규칙·결정·약속을 찾는다: 누구를 뽑거나 빼는 기준, 기한, 돈을 받거나 돌려주는 조건, 벌칙, 누가 무엇을 하기로 했다는 말. 틀리면 받는 사람이 손해를 보거나 학교가 지켜야 하는 것만 센다. 「제안」·「초안」이라고 밝힌 것, 인사말·일반 안전 안내·수업 활동, 답이 이미 알린 것은 세지 않는다. 있으면 맨 끝에 한 줄을 더해 「[알릴 것] 」 뒤에 그 문장을 문서에서 글자 그대로 옮긴다(가장 중요한 것부터 둘까지, 사이는 |). 없으면 이 줄을 쓰지 않는다.`;
+그다음 한 가지를 더 본다. [문서]가 다른 사람에게 나가거나 기록으로 남는 글(안내문·가정통신문·회의록·공문·신청서·보고서)이면, [요청]에 없는데 문서가 이미 정해진 일처럼 적은 규칙·결정·약속을 찾는다: 누구를 뽑거나 빼는 기준, 기한, 돈을 받거나 돌려주는 조건, 벌칙, 누가 무엇을 하기로 했다는 말. 틀리면 받는 사람이 손해를 보거나 학교가 지켜야 하는 것만 센다. 어떤 문서든 [요청]에 없는데 사용자가 준 것처럼 적은 사실도 센다: 사람 이름, 대상 학년, 인원과 조를 짜는 방식, 준비하거나 사는 개수, 날짜, 돈의 쓰임, 실제로 있었던 일로 적은 장면. 이런 사실은 틀리면 준비나 결과가 달라지는 것만 센다. 「제안」·「초안」·「예」라고 밝힌 것, 준 값으로 셈한 값, 비워 둔 칸, 발행일, 인사말·일반 안전 안내·교과 지식·수업 활동과 그 시간, 답이 이미 알린 것은 세지 않는다. 있으면 맨 끝에 한 줄을 더해 「[알릴 것] 」 뒤에 그 문장을 문서에서 글자 그대로 옮긴다(결과를 가장 크게 바꾸는 것부터 셋까지, 문장이 길면 그 사실이 든 부분만, 사이는 |). 없으면 이 줄을 쓰지 않는다.`;
 const MIN_ANSWER = 60;
 const DOC_CHARS = 12000;
 const REQUEST_CHARS = 4000;
@@ -28,7 +28,8 @@ const valuesIn = (text) => new Set([...String(text || "").matchAll(/\d[\d,]*(?:[
 
 /** 검사기가 찾은 「말씀에 없는데 문서가 정한 것」. 예: 정원을 넘으면 신청 순서로 뽑는다고 안내문에 넣고 네 번의 답 어디에서도 알리지 않았다(2026-12-28 teacher 24차 tx-notice-chain). */
 const TELL_MARK = "[알릴 것]";
-const TELL_MAX = 2;
+/** 2026-12-28 chain2 ch-19c: 규칙 하나만 알리고, 받지 않은 「개인 실험 기준」과 그에 맞춘 개수는 규칙이 아니라서 빠졌다. */
+const TELL_MAX = 3;
 const TELL_CHARS = 120;
 const TELL_MIN = 6;
 const squash = (text) => String(text || "").replace(/[\s*_|#]/g, "");
@@ -38,6 +39,9 @@ const saidDeadline = (one, known) => {
   const values = [...valuesIn(one)].filter((value) => value.length < 4);
   return one.includes(UNTIL) && values.length > 0 && values.every((value) => known.has(value));
 };
+/** 준 말을 순서만 바꿔 적은 줄인가: 낱말(앞 두 글자)과 수가 모두 이미 나왔다. 사실까지 알리게 하면서 받은 값이 함께 걸리지 않게 한다. */
+const onlyRestates = (one, seen, known) =>
+  (one.match(/\p{L}{2,}/gu) || []).every((word) => seen.includes(word.slice(0, 2))) && [...valuesIn(one)].every((value) => known.has(value));
 /** 문서에 글자 그대로 있고, 사용자의 말·조회한 자료·앞 문서·답에는 없는 것만 남긴다. */
 const toTell = ({ line, content, known }) => {
   const doc = squash(content);
@@ -46,7 +50,7 @@ const toTell = ({ line, content, known }) => {
   return line
     .split("|")
     .map((one) => one.trim().replace(/^[「"\-\s]+|[」"\s]+$/g, "").replace(/\*/g, ""))
-    .filter((one) => squash(one).length >= TELL_MIN && one.length <= TELL_CHARS && doc.includes(squash(one)) && !seen.includes(squash(one)) && !saidDeadline(one, values))
+    .filter((one) => squash(one).length >= TELL_MIN && one.length <= TELL_CHARS && doc.includes(squash(one)) && !seen.includes(squash(one)) && !saidDeadline(one, values) && !onlyRestates(one, seen, values))
     .slice(0, TELL_MAX);
 };
 const withTold = (text, told) => (told.length ? `${text}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: ${told.map((one) => `「${one}」`).join(", ")}` : text);
