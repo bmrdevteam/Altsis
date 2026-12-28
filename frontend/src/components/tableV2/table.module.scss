@@ -61,9 +61,27 @@
     display: none;
   }
 
-  /* 쪽 넘기기가 있으면 찾기 칸 아래로 내려간다 */
+  /* 첫 줄은 찾기 칸과 ⋯, 나머지(쪽 넘기기 등)는 그 아래. ⋯의 목록은 왼쪽으로 펼쳐져 ⋯가 늘 오른쪽 끝에 있어야 잘리지 않는다 */
   .table .header .control {
     flex-wrap: wrap;
+
+    > * {
+      order: 1;
+    }
+
+    > .search,
+    > .search_wrap {
+      order: -2;
+    }
+
+    > .more {
+      order: -1;
+      margin-left: auto;
+    }
+
+    > .pager {
+      margin-left: auto;
+    }
 
     .search {
       flex: 1 1 160px;
