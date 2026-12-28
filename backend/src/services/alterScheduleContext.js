@@ -2,12 +2,12 @@
  * 예약 실행 직전에 주인·권한·학원 스위치를 다시 확인한다. 거절은 모두 skip으로 표시해
  * 실행 기록에 「건너뜀」으로 남기고 모델을 부르지 않는다.
  */
-import { User } from "../models/index.js";
 import { resolveAlterContext } from "../alter/policy/access.js";
+import { findActiveAccount } from "./accountAccess.js";
 import { loadVisibleTriggerEvents } from "./alterEventAccess.js";
 
 export const loadScheduleRunContext = async (academyId, doc, deps = {}) => {
-  const findUser = deps.findUser || ((id) => User(academyId).findById(id));
+  const findUser = deps.findUser || ((id) => findActiveAccount(academyId, id));
   const resolveAccess = deps.resolveAccess || resolveAlterContext;
   const loadEvents = deps.loadEvents || loadVisibleTriggerEvents;
   const user = await findUser(doc.user);
