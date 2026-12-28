@@ -26,6 +26,6 @@ describe("문서를 부탁한 말에 다른 일의 안내가 끼지 않는다(20
 
   it("뒤에 바뀐 수를 정해진 기준이라고 하지 않는다(ch-08d)", () => {
     const note = perWhomNote({ message: "안내문 써 줘", sources: ["처음엔 한 집에 10권까지 → 자리가 좁아 5권으로 확정"] });
-    expect(note).toContain("한 집에 10권(이 수는 뒤에 바뀐 옛 값)");
+    expect(note).toContain("한 집에 10권」(이 수는 뒤에 바뀐 옛 값)");
   });
 });
