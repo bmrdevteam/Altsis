@@ -1479,5 +1479,53 @@
     "taken": "Just filled up: {{what}}",
     "mine": "You already signed up: {{what}}",
     "pickAnother": "Choose another one."
+  },
+  "deposit": {
+    "label": "Bank account",
+    "bankLabel": "Bank",
+    "pickBank": "Choose",
+    "accountLabel": "Account no.",
+    "holderLabel": "Name",
+    "amountLabel": "Amount",
+    "amountEmpty": "None",
+    "choiceName": "Name {{n}}",
+    "choiceAmount": "Amount {{n}}",
+    "many": "Allow several",
+    "won": "₩{{n}}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn’t copy",
+    "paste": "Paste",
+    "app": {
+      "kakaopay": "Kakao Pay",
+      "toss": "Toss",
+      "other": "Another bank app"
+    },
+    "bank": {
+      "004": "KB Kookmin Bank",
+      "088": "Shinhan Bank",
+      "020": "Woori Bank",
+      "081": "Hana Bank",
+      "011": "NH NongHyup Bank",
+      "003": "IBK (Industrial Bank of Korea)",
+      "090": "KakaoBank",
+      "092": "Toss Bank",
+      "089": "K bank",
+      "045": "MG Community Credit Cooperatives",
+      "048": "Shinhyup (Credit Union)",
+      "071": "Korea Post",
+      "007": "Suhyup Bank",
+      "023": "SC First Bank",
+      "031": "iM Bank (Daegu)",
+      "032": "Busan Bank",
+      "039": "Kyongnam Bank",
+      "034": "Kwangju Bank",
+      "037": "Jeonbuk Bank",
+      "035": "Jeju Bank",
+      "027": "Citibank Korea",
+      "002": "KDB (Korea Development Bank)",
+      "064": "National Forestry Cooperative",
+      "050": "Savings Bank"
+    }
   }
 }

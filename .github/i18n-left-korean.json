@@ -83,7 +83,8 @@
         "목",
         "금",
         "토"
-      ]
+      ],
+      "frontend/src/pages/boards/altBoard/deposit/depositAccount.ts": "*"
     },
     "개발자 화면·견본·미리보기용 가짜 값": {
       "frontend/src/components/markdown/__fixtures__/structuralCases.ts": "*",

@@ -17,7 +17,7 @@ const DATE_TYPES: TAltFormFieldType[] = ["date", "multiDate"];
 const PICKABLE_TYPES: TAltFormFieldType[] = [...CHOICE_TYPES, ...DATE_TYPES, "time", "text", "number"];
 
 const isGuarded = (field: TAltFormField) => !!field.duplicateCheck?.enabled;
-const isPickable = (field: TAltFormField) => PICKABLE_TYPES.includes(field.type) && field.permission !== "owner";
+const isPickable = (field: TAltFormField) => PICKABLE_TYPES.includes(field.type) && field.permission !== "owner" && !field.deposit;
 export const isChoiceField = (field: TAltFormField) => CHOICE_TYPES.includes(field.type);
 
 export const signupRuleOf = (fields: TAltFormField[]): TSignupRule => {
