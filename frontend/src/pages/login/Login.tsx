@@ -28,7 +28,8 @@
  */
 
 import i18n from "i18n";
-import { setGuestAcademy } from "i18n/guestAcademy";
+import { getGuestAcademy, setGuestAcademy, useGuestAcademy } from "i18n/guestAcademy";
+import { guestAcademyId } from "i18n/useGuestLocale";
 import { useEffect, useRef, useState } from "react";
 import style from "style/pages/login.module.scss";
 import Button from "components/button/Button";
@@ -40,6 +41,7 @@ import altsisLogo from "../../assets/img/altsis-logo.png";
 import axios from "axios";
 
 import Input from "components/input/Input";
+import Loading from "components/loading/Loading";
 
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { GoogleLoginBtn } from "hooks/useGoogleLogin";
@@ -85,20 +87,18 @@ const Login = () => {
   const [errorMessage, setErrorMessage] = useState<string>("");
 
   /**
-   * to indicate when the data from the backend has mounted
-   */
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-
-  /**
-   * current selected academy - from the backend
-   */
-  const [academyId, setAcademyId] = useState<string>("");
-  const [academyName, setAcademyName] = useState<string>("");
-  /**
    * cookies hook
    * {@link https://www.npmjs.com/package/react-cookie}
    */
   const [cookies, setCookie, removeCookie] = useCookies(["academyId"]);
+
+  /**
+   * 로그인할 학원. 읽을 때까지 입력 칸을 그리지 않는다: 학원을 모르면 로그인할 수 없고,
+   * 학원을 읽으면 이름과 언어가 정해지며 화면이 새로 그려져 쓰던 글이 지워진다.
+   */
+  const wantedId = guestAcademyId(pid, cookies.academyId);
+  const guest = useGuestAcademy();
+  const academy = guest?.academyId === wantedId ? guest : null;
 
   /**
    * react-router navigation
@@ -114,14 +114,11 @@ const Login = () => {
   const loadAcademyData = async (academyId: string) => {
     AcademyAPI.RAcademy({ query: { academyId } })
       .then(({ academy }) => {
-        setAcademyId(academy.academyId);
-        setAcademyName(academy.academyName);
-        setGuestAcademy(academy);
         setCookie("academyId", academy.academyId, {
           path: "/",
           expires: date,
         });
-        setIsLoading(false);
+        setGuestAcademy(academy);
       })
       .catch((err) => {
         ALERT_ERROR(err);
@@ -130,30 +127,14 @@ const Login = () => {
       });
   };
 
+  // 로그인한 사람은 여기 오기 전에 라우터가 첫 화면으로 보낸다(AuthProvider가 이미 확인했다).
   useEffect(() => {
-    UserAPI.RMySelf()
-      .then(() => {
-        // if user is already logged in
-        navigate(`/`, { replace: true });
-      })
-      .catch((err) => {
-        setIsLoading(true);
-      });
-  }, []);
+    if (!wantedId) navigate(`/login`, { replace: true });
+    else if (getGuestAcademy()?.academyId !== wantedId) loadAcademyData(wantedId);
+  }, [wantedId]);
 
-  useEffect(() => {
-    if (isLoading) {
-      if (!pid || pid === "undefined" || pid === "0") {
-        if (cookies.academyId && cookies.academyId !== "0") {
-          loadAcademyData(cookies.academyId);
-        } else {
-          navigate(`/login`, { replace: true });
-        }
-      } else {
-        loadAcademyData(pid);
-      }
-    }
-  }, [isLoading]);
+  if (!academy) return <Loading height="100vh" />;
+  const { academyId, academyName } = academy;
 
   const onLoginSubmit = async () => {
     try {
@@ -187,7 +168,7 @@ const Login = () => {
     }
   };
 
-  return !isLoading ? (
+  return (
     <>
       <div className={style.section}>
         <div className={style.container}>
@@ -284,8 +265,6 @@ const Login = () => {
       </div>
       </div>
     </>
-  ) : (
-    <div className={style.section}></div>
   );
 };
 
