@@ -2,7 +2,8 @@
  * 템플릿 창: 왼쪽에서 종류와 템플릿을 고르면 오른쪽에 완성된 모습이 바로 그려진다(샘플 고르기 창과 같은 짜임).
  * 일을 시작하는 여섯 곳(학교 · 양식 · 보드 · 활동 · 문서 · 드라이브)이 같은 창을 열고, 저마다의 종류가 먼저 보인다.
  * 「적용」은 여는 곳이 맡은 종류(here)면 그 자리에 바로 만들고, 다른 종류면 넣을 곳을 묻는다(ApplyDialog).
- * 고치고 지울 수 있는지는 서버가 준 값(can)대로다.
+ * 고치고 지울 수 있는지는 서버가 준 값(can)대로다. 고칠 수 없는 것도 「사본 만들기」로 고쳐서 새로 올린다.
+ * 소유자는 학교가 없어 적용과 공유가 없고, 「전체」 템플릿만 본다(「공개 템플릿」 관리에서 연다).
  */
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +20,8 @@ import { saveTemplateFile } from "../templateFiles";
 import { groupLabel, groupTemplates, revisionOf, searchTemplates, useCountLabel as countLabel } from "../templateGroups";
 import TemplateEditDialog from "../TemplateEditDialog";
 import base from "../template.module.scss";
+import CopyEditor from "../copy/CopyEditor";
+import { copyTitle } from "../copy/copyDraft";
 import ApplyDialog from "./ApplyDialog";
 import { scenesOf } from "./scenes";
 import SceneStrip from "./SceneStrip";
@@ -69,14 +72,17 @@ const TemplatePage = ({ tab: firstTab, firstGroup, templateId, here, packContent
   /** null이면 아직 고르지 않아, 든 것이 있는 첫 칸을 보인다 */
   const [shelfPick, setShelf] = useState<TShelf | null>(null);
   const [text, setText] = useState("");
-  const [allLocales, setAllLocales] = useState(false);
+  const isOwner = currentUser?.auth === "owner";
+  const [allLocales, setAllLocales] = useState(isOwner);
   const [picked, setPicked] = useState<string | null>(templateId ?? null);
   const [sceneKey, setSceneKey] = useState("");
   const [details, setDetails] = useState<Record<string, TTemplateDetail>>({});
   const [lost, setLost] = useState<string | null>(null);
   const [ask, setAsk] = useState<TAsk>(null);
   const [busy, setBusy] = useState(false);
-  const tabs = tabsFor(hasAnySchoolManagerRole(currentUser));
+  /** 사본을 고치고 있는 템플릿 */
+  const [copying, setCopying] = useState<TTemplateDetail | null>(null);
+  const tabs = tabsFor(isOwner || hasAnySchoolManagerRole(currentUser));
 
   // 공유 주소로 온 템플릿이 있는 종류와 칸을 연다
   const linked = templateId && templates?.find(({ _id }) => _id === templateId);
@@ -84,7 +90,7 @@ const TemplatePage = ({ tab: firstTab, firstGroup, templateId, here, packContent
     if (!linked) return;
     setTab(tabOf(linked.kind));
     setShelf(shelfOf(linked));
-    setAllLocales(Boolean(linked.locale) && linked.locale !== i18n.language);
+    setAllLocales(isOwner || (Boolean(linked.locale) && linked.locale !== i18n.language));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 찾았을 때 한 번
   }, [Boolean(linked)]);
 
@@ -153,6 +159,7 @@ const TemplatePage = ({ tab: firstTab, firstGroup, templateId, here, packContent
     ...(isHere && ["boardActivity", "boardPost"].includes(template.kind)
       ? [{ key: "boards", icon: "dashboard", label: t("template.page.toBoards"), run: () => setAsk("apply") }]
       : []),
+    ...(!isOwner && detail ? [{ key: "copy", icon: "copy", label: t("template.copy.make"), run: () => setCopying(detail) }] : []),
     ...(template.can?.edit ? [{ key: "edit", icon: "write", label: t("template.edit"), run: () => setAsk("edit") }] : []),
     { key: "download", icon: "download", label: t("template.download"), run: () => download(template) },
     ...(template.can?.remove ? [{ key: "remove", icon: "trash", label: t("template.remove"), run: () => remove(template), danger: true, starts: true }] : []),
@@ -214,12 +221,20 @@ const TemplatePage = ({ tab: firstTab, firstGroup, templateId, here, packContent
             <DriveMenu entries={menuOf(selected)} className={style.more} label={t("template.page.menu", { name: selected.title })} head={<strong>{selected.title}</strong>}>
               <Svg type="horizontalDots" width="20px" height="20px" />
             </DriveMenu>
-            <button type="button" className={base.outlineBtn} onClick={() => setAsk("share")}>
-              {t("template.share")}
-            </button>
-            <button type="button" className={base.primaryBtn} disabled={busy || !detail} onClick={apply}>
-              {t(busy ? "template.applying" : "template.apply")}
-            </button>
+            {isOwner ? (
+              <button type="button" className={base.primaryBtn} disabled={!detail} onClick={() => detail && setCopying(detail)}>
+                {t("template.copy.make")}
+              </button>
+            ) : (
+              <>
+                <button type="button" className={base.outlineBtn} onClick={() => setAsk("share")}>
+                  {t("template.share")}
+                </button>
+                <button type="button" className={base.primaryBtn} disabled={busy || !detail} onClick={apply}>
+                  {t(busy ? "template.applying" : "template.apply")}
+                </button>
+              </>
+            )}
           </div>
         </div>
         <p className={style.hint}>
@@ -232,6 +247,24 @@ const TemplatePage = ({ tab: firstTab, firstGroup, templateId, here, packContent
       </>
     );
   };
+
+  if (copying) {
+    return (
+      <CopyEditor
+        source={{ ...copying, title }}
+        title={copyTitle(title, (templates ?? []).filter(({ kind }) => kind === copying.kind).map((one) => one.title))}
+        isOwner={isOwner}
+        onSaved={(template) => {
+          setCopying(null);
+          setText("");
+          setShelf(isOwner ? "browse" : "mine");
+          setPicked(template._id);
+          load();
+        }}
+        onClose={() => setCopying(null)}
+      />
+    );
+  }
 
   return (
     <>
@@ -262,13 +295,15 @@ const TemplatePage = ({ tab: firstTab, firstGroup, templateId, here, packContent
                 </button>
               ))}
             </div>
-            <div className={style.shelves} role="group" aria-label={t("template.share")}>
-              {SHELVES.map((one) => (
-                <button key={one} type="button" aria-pressed={one === shelf} onClick={() => setShelf(one)}>
-                  {one === "academy" ? t("template.scope.school") : t(`template.page.shelf.${one}`)}
-                </button>
-              ))}
-            </div>
+            {!isOwner && (
+              <div className={style.shelves} role="group" aria-label={t("template.share")}>
+                {SHELVES.map((one) => (
+                  <button key={one} type="button" aria-pressed={one === shelf} onClick={() => setShelf(one)}>
+                    {one === "academy" ? t("template.scope.school") : t(`template.page.shelf.${one}`)}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className={style.tools} data-few={inShelf(shelf).length < SEARCH_FROM}>
               <input
                 type="search"
@@ -278,7 +313,7 @@ const TemplatePage = ({ tab: firstTab, firstGroup, templateId, here, packContent
                 aria-label={t("template.search")}
                 onChange={(event) => setText(event.target.value)}
               />
-              {(hasOtherLocale || allLocales) && shelf === "browse" && (
+              {!isOwner && (hasOtherLocale || allLocales) && shelf === "browse" && (
                 <label className={style.locales}>
                   <input type="checkbox" checked={allLocales} onChange={(event) => setAllLocales(event.target.checked)} />
                   {t("template.allLocales")}

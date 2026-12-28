@@ -226,7 +226,7 @@ export const FileResult = ({
                 <span
                   className={`${style.rowMeta} ${NOTE_CLASS[row.status] ?? ""}`}
                 >
-                  {fileRowNote(row.status)}
+                  {fileRowNote(row.status, row.action)}
                 </span>
                 {row.status === "check" && onProceed && (
                   <span className={style.rowActions}>

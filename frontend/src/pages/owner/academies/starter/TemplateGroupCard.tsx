@@ -15,7 +15,7 @@ import {
 import style from "./publicTemplates.module.scss";
 
 /** 이름 아래 한 줄: 작성자 · 학원 ID · (화면과 다른 언어면) 언어 · 사용 횟수 */
-const metaOf = (template: TTemplate) =>
+export const metaOf = (template: TTemplate) =>
   [
     template.createdByName,
     template.academyId,
@@ -30,6 +30,8 @@ type Props = {
   items: TTemplate[];
   open: boolean;
   onToggle: () => void;
+  /** 이름을 누르면 내용을 연다 */
+  onOpen: (template: TTemplate) => void;
   /** 줄 끝의 단추들 */
   renderActions: (template: TTemplate) => ReactNode;
 };
@@ -39,6 +41,7 @@ const TemplateGroupCard = ({
   items,
   open,
   onToggle,
+  onOpen,
   renderActions,
 }: Props) => {
   const listId = useId();
@@ -69,10 +72,14 @@ const TemplateGroupCard = ({
         <ul id={listId} className={style.items} aria-label={label}>
           {items.map((template) => (
             <li key={template._id} className={style.item}>
-              <span className={style.itemText}>
+              <button
+                type="button"
+                className={style.itemText}
+                onClick={() => onOpen(template)}
+              >
                 <span className={style.itemTitle}>{template.title}</span>
                 <span className={style.itemMeta}>{metaOf(template)}</span>
-              </span>
+              </button>
               <span className={style.itemActions}>
                 {renderActions(template)}
               </span>

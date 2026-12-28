@@ -48,8 +48,21 @@ describe("결과", () => {
 
   it("줄 끝의 글", () => {
     expect(
-      (["done", "skipped", "failed", "check"] as const).map(fileRowNote),
+      (["done", "skipped", "failed", "check"] as const).map((status) => fileRowNote(status)),
     ).toEqual(["넣음", "건너뜀 · 이미 있음", "실패", "이름 검사"]);
+  });
+
+  it("기본 템플릿을 맞춘 결과는 한 일마다 센다", () => {
+    const rows = [
+      { action: "add", status: "done" },
+      { action: "add", status: "done" },
+      { action: "remove", status: "done" },
+      { action: "update", status: "failed" },
+    ] as const;
+    expect(fileSummary([...rows])).toBe("넣은 것 2 · 뺀 것 1 · 실패 1");
+    expect(rows.map(({ status, action }) => fileRowNote(status, action))).toEqual(
+      ["넣음", "넣음", "뺌", "실패"],
+    );
   });
 
   it("같은 이름이 있어 거절된 것만 건너뜀으로 본다", () => {
