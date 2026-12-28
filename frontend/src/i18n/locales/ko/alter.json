@@ -1664,11 +1664,10 @@
       "classroomKept": "강의실 「{{name}}」 그대로.",
       "schoolChatOff": "끄면 이 학교에서 채팅을 쓸 수 없습니다.",
       "schoolBoardOff": "끄면 이 학교에서 보드를 쓸 수 없습니다.",
-      "schoolAiOff": "끄면 이 학교에서 Alter를 쓸 수 없습니다.",
+      "schoolAiOff": "끄면 이 학교에서 Alter를 쓸 수 없습니다(지금 이 대화도 포함).",
       "seasonActivates": "이 학기의 모든 등록이 활성화됩니다.",
       "seasonDeactivates": "비활성이 되면 이 학기의 모든 등록이 비활성화되어 교사·학생이 이 학기를 쓰지 못합니다.",
       "seasonPeriodShared": "이 학기의 모든 등록에도 같은 기간을 씁니다.",
-      "seasonAiOff": "끄면 이 학기에서 Alter를 쓸 수 없습니다(지금 이 대화도 포함).",
       "altLimitScope": "아카데미 하나에 하나뿐인 값이라 모든 학교의 모든 사용자에게 적용됩니다.",
       "altLimitTurnsOn": "꺼져 있던 사용자별 한도 사용도 켭니다.",
       "customCalendarsKept": "직접 만든 캘린더의 보이기는 그대로 둡니다. 일정 화면 ⚙ → 캘린더 탭에서도 바꿀 수 있습니다.",
@@ -2036,7 +2035,8 @@
       "noLimit": "제한 없음",
       "role": {
         "student": "학생",
-        "teacher": "교사"
+        "teacher": "교사",
+        "member": "구성원"
       },
       "blank": "비어 있음",
       "group": {
@@ -2186,7 +2186,6 @@
       "season_activated": "학기 활성화",
       "season_period_start": "학기 시작일",
       "season_period_end": "학기 종료일",
-      "season_aiEnabled": "이번 학기 AI 사용",
       "academy_aiDailyUserAlts": "사용자 일일 Alt 한도",
       "activity_pinned": "상단 고정(내 활동 목록 맨 위)"
     },
