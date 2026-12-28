@@ -228,6 +228,10 @@ describe("사용자가 말한 날짜(tools/lib/saidDates.js)", () => {
     expect([first.redo, first.summary.includes("7월 14일")]).toEqual([true, true]);
     expect((await submitFormResponse.propose(mine, body("일시: (추후 안내)"))).card).toBeDefined();
   });
+  test("납품 날짜는 답이 아니라 칸에 적게 한다(chain ch-01a)", () => {
+    expect(saidDatesNote("탁구채 품의서 써 줘. 납품은 2027년 3월 12일까지")).toContain("납품 기한:");
+    expect(saidDatesNote("2027년 7월 14일 특강 운영 기안 올려 줘")).not.toContain("납품");
+  });
   test("다른 꼴로 적었거나 날짜를 말하지 않았으면 두어 둔다", async () => {
     expect((await submitFormResponse.propose(turn("2027년 7월 14일 특강 운영 기안 올려 줘."), body("일시: 2027. 7. 14.(수)"))).card).toBeDefined();
     expect((await submitFormResponse.propose(turn("비커 10개, 개당 4,500원. 3-4반 실험 기안 올려 줘."), body(""))).card).toBeDefined();
