@@ -15,3 +15,8 @@ test("시킬 일을 줄마다 적은 말과 짧은 말은 자료가 아니다", 
   expect(givesInline("쪽지시험 결과 정리해 줘")).toBe(false);
   expect(requiredReads({ message: "광합성 퀴즈 채점 도와줘", toolNames: ["grade_responses"] })).toHaveLength(1);
 });
+
+test("점수를 문장으로 이어 적은 말도 자료를 준 것이다. 활동 이름이나 배점만 말한 것은 아니다(tc-score-cap)", () => {
+  expect(givesInline("중3 사회 형성평가 답안을 채점해 줘. 배점은 1번 15점, 2번 15점이야. 가온: 1번 맞고 2번은 12점. 나래: 1번 틀리고 2번은 9점.")).toBe(true);
+  for (const said of ["광합성 퀴즈 채점해 줘. 5번은 30점 만점이야.", "쪽지시험 채점해 줘", "가온이 5번을 25점으로 바꿔 줘. 나래 3번을 20점으로 바꿔 줘."]) expect([said, givesInline(said)]).toEqual([said, false]);
+});
