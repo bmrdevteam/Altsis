@@ -30,6 +30,11 @@ export const writesFromNotes = (message) =>
 
 const INLINE_LINES = 3;
 const INLINE_CHARS = 80;
+const SENTENCE_END_RE = /\n|(?<=[.!?])\s+/;
+const POINT = "점";
+/** 「가온: 1~4번 맞고 5번은 28점. 나래: …22점.」처럼 점수를 줄을 나누지 않고 문장으로 적어 준 말(2026-12-29 tc-score-cap: 활동 이름만 되물음). */
+const givesScores = (message) =>
+  String(message || "").split(SENTENCE_END_RE).filter((one) => one.includes(POINT) && (one.match(/\d+/g) || []).length >= 2 && !asksForWork(one) && !WRITE_ASK_RE.test(one)).length >= 2;
 
 /**
  * 일할 자료를 이번 말에 여러 줄로 붙여 준 말인가(점수표, 학생 글, 문항). 「채점해 줘」·「결과 정리해 줘」라도 바탕은 붙여 준 자료라,
@@ -38,7 +43,7 @@ const INLINE_CHARS = 80;
  */
 export const givesInline = (message) => {
   const lines = String(message || "").split("\n").map((line) => line.trim()).filter((line) => line && !asksForWork(line) && !WRITE_ASK_RE.test(line));
-  return lines.length >= INLINE_LINES && lines.join("").length >= INLINE_CHARS;
+  return (lines.length >= INLINE_LINES && lines.join("").length >= INLINE_CHARS) || givesScores(message);
 };
 
 const LATER_HEAD = "[나중에 한 말]";

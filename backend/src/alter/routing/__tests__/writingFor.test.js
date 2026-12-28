@@ -7,9 +7,11 @@ describe("겪은 일의 기록으로 쓰는 글", () => {
     expect(writesFromRecord(given)).toBe(true);
     expect(writesFromRecord("이걸로 활동지 만들어 줘", given)).toBe(true);
     expect(writesFromRecord("고마워", given)).toBe(false);
+    expect(writesFromRecord("교사 회의에서 읽을 전달 글 써 줘", "흙 관리 연수 보고서 써 줘. 배운 건 산도 재기, 돌려짓기")).toBe(true);
   });
   test("지난 시간 기록, 기록 양식, 회의 기록은 아니다", () => {
     expect(writesFromRecord("다음 수업안 써 줘. 지난 시간 기록은 이래.\n- 두 모둠이 못 끝냄")).toBe(false);
+    expect(writesFromRecord("연수 안내문 써 줘")).toBe(false);
     expect(writesFromRecord("독서 기록 양식 만들어 줘")).toBe(false);
     expect(writesFromRecord("우리가 나눈 회의를 적은 기록이야. 회의록 써 줘")).toBe(false);
   });

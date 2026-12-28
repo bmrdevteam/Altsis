@@ -31,6 +31,7 @@ import { EARLIER_NOTES, NOTE_ENDING, noteActionLines, noteFill } from "../../cor
 import { sentencesAsked } from "../../core/docLength.js";
 import { charCountNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
 import { earlierNotes, givesNotes } from "../../routing/rules/givenNotes.js";
+import { GRADE_HERE, gradesGiven } from "../../tools/lib/givenAskGuard.js";
 import { FROM_RECORD_NOTE, writesFromRecord } from "../../routing/rules/fromRecord.js";
 import { otherSchoolReaderNote } from "../../routing/rules/forOtherSchool.js";
 import { weekdaySpanNote } from "../../core/weekdaySpan.js";
@@ -145,6 +146,8 @@ export const TURN_NOTES = [
   { id: "personal-letter", when: "한 사람에게 직접 보낼 글을 부탁함", text: (t) => personalLetterNote(t.message) },
   { id: "shared-times", when: "여러 사람의 되는 때·안 되는 때를 줄마다 적음", applies: (t) => hasTool(t, "run_code"), text: (t) => sharedTimesNote(t.message) },
   { id: "school-year", when: "1~2월에 하는 일을 말함", text: (t) => schoolYearNote(t.message, t.now, t.timeZone) },
+  // 도구가 돌려보내는 것만으로는 다른 도구(학교 자료 찾기)로 돌아가 활동 이름을 물었다(2026-12-29 tc-grade-spoken).
+  { id: "grade-here", when: "채점할 답과 점수를 이번 말에 줌", text: (t) => (gradesGiven(t.message) ? GRADE_HERE : "") },
   { id: "score-scale", when: "수행·지필처럼 만점이 다른 점수를 함께 다룸", text: (t) => scoreScaleNote(t.message) },
   { id: "score-cap", when: "문항의 점수를 몇 점으로 바꾸라고 함", text: (t) => scoreCapNote(t.message) },
   { id: "score-bands", when: "점수를 등급으로 나누는 기준을 셋 넘게 적음", text: (t) => scoreBandsNote(t.message) },

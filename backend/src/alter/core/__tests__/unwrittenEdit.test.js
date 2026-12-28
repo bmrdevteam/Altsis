@@ -1,4 +1,5 @@
 import { unwrittenEdit, unwrittenEditClaims } from "../unwrittenEdit.js";
+import { recountedTitle } from "../titleCount.js";
 import { charCountNote, rubricNote } from "../answerCare.js";
 
 const prior = { title: "토론 수업안", content: "## 1. 목표\n- 논증을 안다\n\n## 2. 시간표\n| 단계 | 분 |\n|---|---|\n| 도입 | 5 |" };
@@ -17,6 +18,11 @@ describe("문서를 다시 쓰지 않고 고쳤다고 한 답(#2979)", () => {
     const ask = "제작 기준만 더 구체적으로 써 줘. 설계랑 보고서 줄은 그대로.";
     expect(unwrittenEditClaims({ text: "제작 기준표의 제작 행을 구체화했습니다.", message: ask, prior: plan })).toHaveLength(1);
   });
+  it("고칠 곳이 말에 안 드러나도 답이 문서를 고쳤다고 하면 짚는다(chain ch-15a)", () => {
+    const ask = "4월 5일은 재량휴업일이래. 그날은 빼고 뒤로 밀어 줘.";
+    const claims = unwrittenEditClaims({ text: "3차시부터 밀었습니다. 문서의 차시 표에 날짜를 반영했고, 안내 문장도 적어 두었습니다.", message: ask, prior });
+    expect(claims).toEqual(["문서의 차시 표에 날짜를 반영했고, 안내 문장도 적어 두었습니다."]);
+  });
   it("되묻거나, 못 했다고 하거나, 앞 문서가 없거나, 고치라는 말이 아니면 두어 둔다", () => {
     expect(unwrittenEditClaims({ text: "표를 어디에 넣을까요? 두 곳을 찾았습니다.", message, prior })).toEqual([]);
     expect(unwrittenEditClaims({ text: "문서를 아직 고치지 못했습니다. 그런 부분이 없습니다. 표는 이미 있습니다.", message, prior })).toEqual([]);
@@ -31,4 +37,12 @@ describe("셈과 채점 기준 안내", () => {
     expect(rubricNote("서술형 채점 기준을 고쳐 줘")).toContain("점수가 하나만");
     expect(charCountNote("내일 일정") + rubricNote("내일 일정")).toBe("");
   });
+});
+
+test("차시를 줄이면 문서 이름의 수도 따라간다(chain ch-15a)", () => {
+  const title = "고2 지리 수업안 (8차시)";
+  const request = "월·금으로 다시 잡고 7차시로 줄여 줘. 5일은 쉬어.";
+  expect(recountedTitle(title, { request, content: "- 차시: 7차시 (50분씩)" })).toBe("고2 지리 수업안 (7차시)");
+  expect(recountedTitle(title, { request, content: "- 차시: 8차시" })).toBe(title);
+  expect(recountedTitle(title, { request: "표로 바꿔 줘", content: "- 차시: 8차시" })).toBe(title);
 });
