@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tw-accident,tx-parent-message,tw-attendance,tc-record-thin
-# 편지 안내 좁힘 c (2026-12-28T05:13:58Z)
+/alter-eval set=teacher
+# 교사 업무 전체 (2026-12-28T05:17:44Z)
