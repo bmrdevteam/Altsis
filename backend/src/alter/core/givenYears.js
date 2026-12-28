@@ -3,12 +3,16 @@
  * 요청 글을 읽어 「달-날 → 해」를 정하는 일과 초안의 해를 고치는 일만 여기에 둔다.
  */
 import { NO_DAY, SHORT_NO_DAY, WITH_DAY, koWeekday, kstToday, resolveDate, yearBefore } from "./koDates.js";
+import { yearSaidFor } from "./distantYear.js";
+import { plannedYear } from "./plannedYear.js";
 
 const SPAN_RE = /(\d{1,2})\D{1,3}(\d{1,2})\D{0,9}~\s*(\d{1,2})(?=\D|$)/g;
 
 /**
  * 요청 글에 해 없이 적힌 날짜(「1/30」, 「1월 30일」)의 해. 가장 가까운 해로 정하되 적은 요일이 다가올 해를 가리키면 그 해다(resolveDate). 「달-날」 → 해(같은 달·날이
  * 다른 해로 두 번 나오면 0). 분수처럼 보이는 M/D는 날짜 말(까지·시각)이 뒤따를 때만 날짜로 본다.
+ * 같은 달·날을 해와 함께 적은 곳이 있으면 그 해이고, 다음 해 계획이면 다음 해다(plannedYear): 「2027년 5월 17일부터 7월 16일까지」의
+ * 끝날을 가까운 해로 보아, 모델이 맞게 적은 「2027년 7월 16일」을 「2026년 7월 16일(목)」로 바꿨다(2026-12-28 #2847 32·33묶음).
  */
 const givenYears = (request, today) => {
   const years = new Map();
@@ -20,9 +24,11 @@ const givenYears = (request, today) => {
       const key = `${p.month}-${p.day}`;
       const weekday = WITH_DAY.includes(form) ? m[6] : "";
       if (!weekday && years.has(key)) continue; // 요일과 함께 적은 곳에서 정한 해를 따른다
-      const t = resolveDate({ ...p, weekday }, today);
+      const said = yearSaidFor([text], p.month, p.day) || plannedYear({ text, said: "", ...p, weekday }, today);
+      const t = resolveDate(said ? { ...p, year: said } : { ...p, weekday }, today);
       if (t == null) continue;
-      const year = new Date(t).getUTCFullYear();
+      const found = new Date(t).getUTCFullYear();
+      const year = said && said !== found ? 0 : found; // 올해와 다음 해가 섞여 모르는 날짜는 그대로 둔다
       years.set(key, years.has(key) && years.get(key) !== year ? 0 : year);
     }
   }
@@ -116,6 +122,8 @@ export const restateGivenYears = (text, request, now = new Date(), zone = undefi
       const p = parts(m);
       const want = years.get(`${p.month}-${p.day}`);
       if (!p.year || !want || p.year === want) return m[0];
+      // 요청이 말한 다음 해로 적은 날짜를 지난해로 되돌리지 않는다(2027학년도 계획의 「11월 5일」).
+      if (p.year > want && String(request).includes(String(p.year))) return m[0];
       changed += 1;
       return m[0].replace(m[2], String(m[2]).length === 2 ? String(want % 100).padStart(2, "0") : String(want));
     });

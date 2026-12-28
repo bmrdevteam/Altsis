@@ -145,6 +145,9 @@ describe("점검할 내용을 요청 글에 적어 준 말(#790)", () => {
     expect(givenMaterialNote(message)).toMatch(/적힌 내용으로 먼저 점검/);
     expect(givesMaterialToReview("2학년 과학 수업 점검해 줘")).toBe(false);
     expect(givesMaterialToReview("목표는 분수 덧셈, 활동은 모둠 풀이로 수업안 써 줘")).toBe(false);
+    // 안건 이름의 「점검」은 점검해 달라는 말이 아니다(2026-12-28 #2847 32묶음: 회의록 대신 점검 글을 냄).
+    expect(givesMaterialToReview("회의록 써 줘.\n1. 현장학습\n2. 과학실 안전 점검, 담당 박, 6월 11일\n3. 방과후\n안건마다 결정 사항을 적어 줘")).toBe(false);
+    expect(givesMaterialToReview("이 계획 점검 좀 해 줘. 목표는 분수 덧셈, 활동은 모둠 풀이야")).toBe(true);
   });
 
   test("자료만 다시 달라고 한 답은 적힌 내용으로 한 번 고쳐 쓴다", async () => {
