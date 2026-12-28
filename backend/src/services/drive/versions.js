@@ -14,7 +14,7 @@ import { storeFile, tryDropVersion } from "./store.js";
 import { assertAcceptable } from "./write.js";
 
 /** 화면에 편집기가 있는 형식(frontend components/drive/driveKinds.ts와 같다) */
-const EDITABLE = new Set(["xlsx", "pptx", "html", "htm", "md", "markdown", "txt"]);
+const EDITABLE = new Set(["xlsx", "pptx", "hwp", "hwpx", "html", "htm", "md", "markdown", "txt"]);
 const LOST = /^[a-z]{1,20}:\d{1,5}$/;
 const MAX_LOST = 30;
 const DUPLICATE_KEY = 11000;
