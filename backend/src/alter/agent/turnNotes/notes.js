@@ -29,6 +29,7 @@ import { yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreBandsNote, scoreCapNote, scoreScaleNote } from "../../core/gradeFacts.js";
 import { EARLIER_NOTES, NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
 import { sentencesAsked, spokenNote } from "../../core/docLength.js";
+import { linesNote, receiverNote } from "../../core/editCare.js";
 import { paperNote, testItemsNote } from "../../core/testItems.js";
 import { charCountNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
 import { earlierNotes, givesNotes } from "../../routing/rules/givenNotes.js";
@@ -150,6 +151,8 @@ export const TURN_NOTES = [
   { id: "rename-fits", when: "앞 문서의 이름·주제를 다른 것으로 바꿈", applies: (t) => t.message.includes(INTO) && mayEditDoc(t.message, t.priorDoc), text: () => RENAME_FITS },
   { id: "spoken-length", when: "「5분 동안 읽을 글」처럼 말하는 시간으로 분량을 정함", text: (t) => spokenNote(t.message) },
   { id: "test-items", when: "문항이나 활동지를 말함", applies: (t) => t.mode === "chat" && (asksToWrite(t.message) || mayEditDoc(t.message, t.priorDoc)), text: (t) => [t.ctx.pageContext?.boardId || t.ctx.pageContext?.formId ? "" : paperNote(t.message), testItemsNote(t.message)].filter(Boolean).join("\n") },
+  { id: "asked-lines", when: "「세 줄로」·「두 문장씩」처럼 줄·문장 수를 정함", text: (t) => linesNote(t.message) },
+  { id: "two-receivers", when: "받는 곳과 「귀하」 앞 이름을 함께 적음", text: (t) => receiverNote(t.message) },
   { id: "web-app-now", when: "이 대화에서 만든 웹 앱이 있음", applies: (t) => Boolean(t.ctx.pageContext?.priorWebApp?.html), text: () => WEB_APP_NOW },
   { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },
   { id: "table-sides", when: "표의 위·옆에 무엇을 둘지 말함", text: (t) => tableSidesNote({ message: t.message, doc: t.priorDoc?.content }) },

@@ -3,6 +3,8 @@
  * 2026-12-28 chain1: 「체육대회는 하루 당겨서 5월 14일로 하자. 이걸로 안내문 써 줘」를 캘린더 일정 옮기기로 보아 계획 카드로 한 턴을 쓰고 「일정을
  * 찾지 못했다」고 했다(ch-12d). 「성취기준 번호도 넣어 줘」에는 앞 표의 난이도 열이 말없이 사라졌다(ch-21c).
  */
+import { settledNote } from "./editCare.js";
+
 const cellsOf = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.replace(/[*_`]/g, "").trim());
 const RULE = /^\s*\|?\s*:?-{2,}/;
 const MIN_ROWS = 2;
@@ -23,7 +25,7 @@ export const openTable = (history) => {
 export const openTableNote = (history) => {
   const table = openTable(history);
   return table
-    ? `앞 답의 표는 열이 ${table.columns.join(" · ")}이고 ${table.rows}행입니다. 그 표를 고치거나 더하는 말이면 빼라고 하지 않은 열과 행을 모두 남긴 표 하나로 다시 쓰고, 바뀐 값에 딸린 요일·합계·설명도 함께 맞추세요. 그 표로 다른 글을 만들 때도 바뀐 값을 쓰세요.`
+    ? `앞 답의 표는 열이 ${table.columns.join(" · ")}이고 ${table.rows}행입니다. 그 표를 고치거나 더하는 말이면 빼라고 하지 않은 열과 행을 모두 남긴 표 하나로 다시 쓰고, 바뀐 값에 딸린 요일·합계·설명도 함께 맞추세요. 그 표로 다른 글을 만들 때도 바뀐 값을 쓰세요.${settledNote(table.columns)}`
     : "";
 };
 
