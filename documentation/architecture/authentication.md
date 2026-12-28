@@ -139,17 +139,16 @@ Passport의 직렬화/역직렬화 과정에서 아카데미 ID가 함께 저장
 ```javascript
 // Serialize: 세션에 저장할 최소 정보
 passport.serializeUser(({ user, academyId }, done) => {
-  done(null, { _id: user._id, academyId });
+  done(null, { _id: user._id, academyId, authVersion: authVersionOf(user) });
 });
 
 // Deserialize: 세션에서 사용자 복원
-passport.deserializeUser(({ _id, academyId }, done) => {
-  User(academyId).findOne({ _id }, (err, user) => {
-    user["academyId"] = academyId;
-    done(null, user);
-  });
+passport.deserializeUser((stamp, done) => {
+  restoreSessionAccount(stamp).then((user) => done(null, user || false), done);
 });
 ```
+
+`restoreSessionAccount`(`backend/src/services/accountAccess.js`)는 요청마다 학원과 계정이 지금 접속할 수 있는 상태인지 보고, 아니면 세션을 끝냅니다. 토큰·소켓·예약처럼 세션 밖에서 계정을 되살리는 길도 같은 파일의 함수를 씁니다.
 
 ---
 
@@ -340,7 +339,8 @@ AuthProvider 마운트
 | 비밀번호 필드 | `select: false`로 기본 조회 시 제외 |
 | CORS | 지정된 origin만 허용 (`credentials: true`) |
 | 인증 실패 | 403 Forbidden 반환, 구체적 오류 메시지 최소화 |
-| 아카데미 비활성화 | `isActivated: false`인 아카데미 로그인 차단 |
+| 아카데미 비활성화 | `isActivated: false`인 아카데미는 로그인과 기존 세션 모두 차단 (`services/accountAccess.js`) |
+| 계정 비활성화 | 로그인, 기존 세션, 접근 토큰, 열린 소켓, 예약 실행 모두 차단 (`services/accountAccess.js`) |
 
 ---
 
