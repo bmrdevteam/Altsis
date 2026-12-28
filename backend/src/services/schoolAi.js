@@ -7,7 +7,7 @@
  * 그 뒤로는 학교 값만 본다. 저장된 자료를 고치지 않아도 되므로 배포만으로는 어느 학교의 설정도 바뀌지 않는다.
  */
 import _ from "lodash";
-import { Season } from "../models/index.js";
+import { School, Season } from "../models/index.js";
 
 const SEASON_FIELDS = "school isActivated period.start createdAt aiSettings.enabled";
 
@@ -56,6 +56,21 @@ export const isSchoolAiOn = async (academyId, school, deps = {}) =>
 
 /** 학교 스위치를 저장할 때 함께 쓰는 값. 한 번 누르면 그 뒤로는 학기 값을 보지 않는다. */
 export const schoolAiSwitch = (enabled) => ({ aiEnabled: enabled === true, aiBySchool: true });
+
+/**
+ * 학기를 켜고 끄거나 지우기 직전에 부른다. 켜져 있던 학교는 켜짐을 학교 값으로 굳혀, 학기만 바꿨는데 AI가 저절로 꺼지지 않게 한다.
+ * 꺼진 학교는 적지 않는다: 같은 DB를 쓰는 옛 서버에서 학기 스위치로 켤 수 없게 된다(scripts/moveSeasonAiToSchool.js).
+ * @param {string} academyId
+ * @param {unknown} schoolId
+ * @param {{ listSeasons?: Function, readSchool?: Function, writeSchool?: Function }} [deps]
+ */
+export const keepSchoolAiOn = async (academyId, schoolId, deps = {}) => {
+  const undecided = { _id: schoolId, aiBySchool: { $ne: true } };
+  const read = deps.readSchool || (() => School(academyId).findOne(undecided).select("aiEnabled aiBySchool").lean());
+  const write = deps.writeSchool || ((value) => School(academyId).updateOne(undecided, { $set: value }));
+  const school = await read();
+  if (school && followsSeasons(school) && (await isSchoolAiOn(academyId, school, deps))) await write(schoolAiSwitch(true));
+};
 
 /** 응답에 싣는 학교. 화면이 학기 값을 몰라도 되게 aiEnabled를 실제 켜짐으로 바꾼다. */
 export const withSchoolAi = async (academyId, school, deps = {}) => {

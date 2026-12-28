@@ -1,6 +1,7 @@
 import {
   aiOnFromSeasons,
   isSchoolAiOn,
+  keepSchoolAiOn,
   schoolAiSwitch,
   schoolsAiOn,
   withSchoolAi,
@@ -52,4 +53,16 @@ describe("학교의 켜짐", () => {
     const school = { _id: "a", schoolName: "가", aiEnabled: true };
     expect(await withSchoolAi("x", school, deps([season(false)]))).toEqual({ ...school, aiEnabled: false });
   });
+});
+
+test("학기를 바꾸기 전에, 학기 값으로 켜져 있던 학교만 켜짐을 학교 값으로 굳힌다", async () => {
+  const keep = async (school, seasons) => {
+    const written = [];
+    await keepSchoolAiOn("x", "a", { readSchool: async () => school, listSeasons: async () => seasons, writeSchool: async (value) => written.push(value) });
+    return written;
+  };
+  expect(await keep({ _id: "a", aiEnabled: true }, [season(true)])).toEqual([schoolAiSwitch(true)]);
+  expect(await keep({ _id: "a", aiEnabled: true }, [season(false)])).toEqual([]);
+  expect(await keep({ _id: "a", aiEnabled: false }, [season(true)])).toEqual([]);
+  expect(await keep(null, [season(true)])).toEqual([]);
 });
