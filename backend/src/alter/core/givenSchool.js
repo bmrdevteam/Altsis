@@ -17,10 +17,25 @@ const schoolsIn = (line) =>
     return Object.values(KINDS).some((kind) => name.endsWith(kind) && name.length > kind.length + 1) ? [{ name, signed }] : [];
   });
 
+const OURS = Object.freeze(["우리", "저희"]);
+/** 「우리 솔숲고등학교 것으로」처럼 사용자가 제 학교라고 말한 이름. 여럿이면 마지막 것, 없으면 "". */
+const calledOurs = (text) => {
+  const words = text.split(/[^\p{L}]+/u);
+  const names = words.flatMap((word, i) => {
+    if (!OURS.includes(words[i - 1])) return [];
+    const kind = Object.values(KINDS).find((one) => word.indexOf(one) >= 2);
+    return kind ? [word.slice(0, word.indexOf(kind) + kind.length)] : [];
+  });
+  return names.pop() || "";
+};
+
 /** 준 글이 다른 학교의 문서면 그 학교 이름, 아니면 "". 이 학교 이름도 나오거나 후보가 둘이면 정하지 않는다. */
 export const givenSchool = (given, schoolName = "") => {
   const text = String(given || "");
   const own = schoolsIn(String(schoolName))[0]?.name;
+  // 남의 학교 글을 받아 「우리 학교 것으로 바꿔 줘」라고 한 일: 글에 있던 옛 학교 이름이 문서 끝에 한 줄 더 붙었다(2026-12-28 chain1 ch-10d).
+  const ours = calledOurs(text);
+  if (own && ours) return own.endsWith(ours) ? "" : ours;
   if (text.length < DRAFT_CHARS || !own || text.includes(own)) return "";
   const names = text.split("\n").flatMap((line) => schoolsIn(line).filter((one) => one.signed || (line.length <= TITLE_CHARS && docKindOf(line))).map((one) => one.name));
   const [name, ...more] = new Set(names);
