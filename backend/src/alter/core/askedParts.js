@@ -1,0 +1,30 @@
+/**
+ * 「종목 4개, 시간표, 역할 분담, 안전 계획, 눈 올 때 대안까지」처럼 늘어놓아 부탁한 항목 가운데 문서에 없는 것을 찾는다. No domain imports.
+ * 2026-12-28 office 32차 of-event-plan: 「안전 계획」이 없는데 답은 「유의 사항」을 담았다고만 하고 더 다듬을지 물었다.
+ */
+const UNTIL = "까지";
+const MIN_ITEMS = 3;
+const MAX_WORDS = 4;
+const HEADING = /^\s*(?:#{1,6}\s|\*\*[^*]+\*\*)/;
+
+const wordsOf = (item) => item.split(/\s+/).filter((word) => word && !/\d/.test(word));
+
+/** 쉼표로 셋 넘게 늘어놓고 「까지」로 맺은 항목들. 날짜·시각의 「까지」는 숫자로 끝나 걸러진다. */
+export const askedParts = (request) =>
+  String(request || "")
+    .split(/[.\n!?]/)
+    .flatMap((sentence) => {
+      const end = sentence.lastIndexOf(UNTIL);
+      const items = end < 0 ? [] : sentence.slice(0, end).split(",").map((one) => one.trim());
+      if (items.length < MIN_ITEMS) return [];
+      const parts = items.map((item) => ({ item, words: wordsOf(item) }));
+      return /\d\p{L}?$/u.test(items[items.length - 1]) ? [] : parts.filter(({ words }) => words.length && words.length <= MAX_WORDS && words.every((word) => /^\p{L}+$/u.test(word)));
+    });
+
+/** 한 줄에 항목의 낱말이 다 있거나, 제목에 항목의 첫 낱말이 있으면 담은 것으로 본다. */
+export const missingAsked = (request, content) => {
+  const lines = String(content || "").split("\n");
+  return askedParts(request)
+    .filter(({ words }) => !lines.some((line) => words.every((word) => line.includes(word)) || (HEADING.test(line) && line.includes(words[0]))))
+    .map(({ item }) => item);
+};

@@ -15,16 +15,37 @@ const NOT_FOUND = "찾지 못";
 const NOT_SEEN = "확인되지 않";
 
 const plain = (line) => line.replace(/\*/g, "").replace(LEAD, "").trim();
-const isAnswerLine = (line) => {
-  const text = plain(line);
-  return text.startsWith(ANSWER) && /^\s*[:：]/.test(text.slice(ANSWER.length));
+/** 「정답: 일본」·「(정답: 일본)」·「정답 예: …」의 답. 정답 줄이 아니면 "". */
+const answerOf = (line) => {
+  const text = plain(line).replace(/^\((.*)\)$/, "$1");
+  return text.startsWith(ANSWER) ? (/^\s*\p{L}?\s*[:：]\s*(.+)$/u.exec(text.slice(ANSWER.length))?.[1] || "") : "";
+};
+const isAnswerLine = (line) => Boolean(answerOf(line));
+const NUMBERED = /^\s*\**(\d+)[.)]/;
+const LESSON = "차시";
+const SCORING = "채점";
+/** 끝에 정답이 따로 없이 문제마다 바로 밑에 정답을 적은 글: 정답만 모아 끝의 교사용 자리로 옮긴다. 수업안·채점 기준처럼 교사가 보는 글은 둔다. */
+const answersToEnd = (lines) => {
+  const text = lines.join("\n");
+  if (text.includes(LESSON) || text.includes(SCORING) || lines.some((line) => HEADING.test(line) && line.includes(ANSWER))) return text;
+  let number = "";
+  const moved = [];
+  const kept = lines.filter((line) => {
+    number = NUMBERED.exec(line)?.[1] || number;
+    if (!isAnswerLine(line)) return true;
+    moved.push({ number, answer: answerOf(line) });
+    return false;
+  });
+  const numbers = new Set(moved.map((one) => one.number));
+  if (moved.length < 2 || numbers.size !== moved.length || numbers.has("")) return text;
+  return `${kept.join("\n").trimEnd()}\n\n## ${ANSWER} (${FOR_TEACHER})\n\n${moved.map((one) => `${one.number}. ${one.answer}`).join("\n")}`;
 };
 
 /** 교사용 정답을 끝에 따로 둔 문서면 문제 밑에 적은 정답 줄을 뺀다. 끝의 정답이 문제 밑의 것보다 적으면 그대로 둔다. */
 export const withoutInlineAnswers = (content) => {
   const lines = String(content || "").split("\n");
   const at = lines.findIndex((line) => HEADING.test(line) && line.includes(ANSWER) && line.includes(FOR_TEACHER));
-  if (at < 0) return String(content || "");
+  if (at < 0) return answersToEnd(lines);
   const inline = lines.slice(0, at).filter(isAnswerLine).length;
   const listed = lines.slice(at + 1).filter((line) => plain(line)).length;
   return inline < 2 || listed < inline ? lines.join("\n") : lines.filter((line, i) => i > at || !isAnswerLine(line)).join("\n");
@@ -47,13 +68,33 @@ export const withoutLookupTalk = (content, said = "") => {
     .join("\n");
 };
 
-/** 제목 아래가 「(추후 작성)」 같은 자리뿐인 항목의 제목들. 장소·연락처처럼 아직 모르는 값 한 칸이 아니라 항목 전체가 빈 것이다. */
+const STEPS = "조치";
+const MEASURE = "대책";
+const PREVENT = "방지";
+const isPlanName = (name) => name.includes(STEPS) || name.includes(MEASURE) || name.includes(PREVENT);
+const isLater = (text) => text.startsWith(LATER) && text.endsWith(")");
+/** 「이름: 값」 줄이나 표 한 줄을 { name, value }로. 이름표가 없으면 name은 "". */
+const labelled = (line) => {
+  const cells = line.trim().startsWith("|") ? line.split("|").map(plain).filter(Boolean) : null;
+  if (cells) return { name: cells[0] || "", value: cells.length === 2 ? cells[1] : "" };
+  const found = /^([^:：]{1,30})[:：]\s*(.+)$/.exec(plain(line));
+  return found ? { name: found[1], value: found[2] } : { name: "", value: plain(line) };
+};
+
+/**
+ * 내용 대신 「(추후 작성)」만 둔 항목들. 장소·연락처처럼 아직 모르는 값 한 칸은 세지 않는다.
+ * 항목 전체가 자리뿐인 것과, 앞으로의 조치·대책을 이름표만 달고 비운 것(「재발 방지 계획: (추후 안내)」; fix3323a~c에서 세 번 다 이 꼴로 나갔다)을 본다.
+ */
 export const blankSections = (content) => {
   const lines = String(content || "").split("\n");
   return lines.flatMap((line, i) => {
-    if (!HEADING.test(line)) return [];
-    const next = lines.findIndex((one, j) => j > i && HEADING.test(one));
-    const body = lines.slice(i + 1, next < 0 ? undefined : next).map(plain).filter(Boolean);
-    return body.length && body.every((one) => one.startsWith(LATER) && one.endsWith(")")) ? [line.replace(/^\s*#+\s*/, "").trim().slice(0, 40)] : [];
+    if (!HEADING.test(line)) {
+      const { name, value } = labelled(line);
+      return isPlanName(name) && isLater(value) ? [name.trim().slice(0, 40)] : [];
+    }
+    const next = lines.findIndex((one, j) => j > i && (HEADING.test(one) || /^\s*-{3,}\s*$/.test(one)));
+    const body = lines.slice(i + 1, next < 0 ? undefined : next).filter((one) => plain(one));
+    const blank = body.length && body.every((one) => isLater(isPlanName(line) ? labelled(one).value : plain(one)));
+    return blank ? [line.replace(/^\s*#+\s*/, "").trim().slice(0, 40)] : [];
   });
 };

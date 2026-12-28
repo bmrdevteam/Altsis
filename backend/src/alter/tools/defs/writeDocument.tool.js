@@ -27,6 +27,7 @@ import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import { dateNotes, pastPlanDays } from "../../core/weekendFacts.js";
 import { withWrittenDay } from "../../core/writtenDay.js";
 import { wrongUnitSums } from "../../core/unitSums.js";
+import { missingAsked } from "../../core/askedParts.js";
 import { blankSections, withoutInlineAnswers, withoutLookupTalk } from "../../core/docCare.js";
 import { wrongWeekdayColumn } from "../../core/weekdayColumn.js";
 import { webPageFrom } from "../../core/webPage.js";
@@ -114,6 +115,15 @@ const blanksFirst = (ctx, content) => {
   if (!blank.length) return null;
   ctx.turnFacts.blanksAsked = true;
   const note = `제목만 있고 내용이 비어 있는 항목이 있습니다: ${blank.join(", ")}. 사용자가 적어 달라고 한 항목이면 준 사실에 맞는 제안으로 채우고 「(제안)」이라고 밝히세요. 이미 한 일처럼 쓰지는 마세요. 부탁하지 않은 항목이면 제목째 빼세요. 빈칸 양식을 부탁받은 것이면 같은 인자로 다시 부르세요.`;
+  return { summary: note, error: note, redo: true, display: "빈 항목을 채우는 중" };
+};
+
+/** 「시간표, 역할 분담, 안전 계획까지」로 늘어놓은 항목이 문서에 없으면 한 번 돌려보낸다(core/askedParts.js). */
+const partsFirst = (ctx, request, content) => {
+  const missing = ctx.turnFacts && !ctx.priorDoc && !ctx.turnFacts.partsAsked ? missingAsked(request, content) : [];
+  if (!missing.length) return null;
+  ctx.turnFacts.partsAsked = true;
+  const note = `사용자가 넣어 달라고 한 항목이 문서에 보이지 않습니다: ${missing.join(", ")}. 그 이름의 제목을 두고 부탁한 상황(때·장소·인원)에 맞는 구체적인 내용으로 채워 문서 전체로 다시 부르세요. 다른 이름으로 이미 담았으면 제목을 사용자가 말한 이름으로 바꾸세요.`;
   return { summary: note, error: note, redo: true, display: "빈 항목을 채우는 중" };
 };
 
@@ -230,7 +240,7 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }
-    const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || planDaysFirst(ctx, title, content) || blanksFirst(ctx, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
+    const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || planDaysFirst(ctx, title, content) || blanksFirst(ctx, content) || partsFirst(ctx, request, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });

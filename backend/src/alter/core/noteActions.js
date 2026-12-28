@@ -4,7 +4,7 @@
  * 끝 글자의 받침 ㅁ을 ㄴ으로 바꾸면 뜻이 드러난다(닫음 → 닫은, 만듦 → 만든). 맞춤법이 틀린 명사형도 같게 풀린다.
  * 풀이를 「…한 것」으로 끝맺어 주었더니 글의 문장이 모두 「…한 것.」으로 끝났다(teacher 12차). 그래서 꾸미는 꼴까지만 적고 말끝은 따로 말한다.
  */
-import { sentencesAsked } from "./docLength.js";
+import { sentenceCount, sentencesAsked } from "./docLength.js";
 
 const FIRST = 0xac00;
 const LAST = 0xd7a3;
@@ -44,9 +44,26 @@ const NOTE_FILL =
   "메모를 옮겨 적는 데서 멈추지 말고, 일마다 그 일이 보여 주는 태도·노력·달라진 점을 이어 써서 말한 분량에 맞추세요. 메모에 없는 일이나 능력은 더하지 마세요. 메모가 한두 가지뿐이라 모자란 학생만 짧게 쓰고, 무엇을 더 알려 주면 되는지 답 끝에 한 번만 적으세요. 글자 수는 세어 적지 마세요.";
 /** 분량을 말한 부탁에는 셀 수 있는 틀을 준다. 「분량에 맞추라」만으로는 같은 부탁에 83~230자로 들쭉날쭉했다(2026-12-26 of-record-notes 7번). */
 const TWO_EACH = "메모 한 가지마다 두 문장을 쓰세요: 한 일을 말하는 문장, 그 일이 보여 주는 태도·노력·달라진 점을 말하는 문장.";
+/** 메모 한 가지로 쓸 수 있는 문장 수. 이보다 늘리면 없는 일을 지어낸다. */
+const PER_NOTE = 3;
+const NOTE_LINE = /^\s*[-*•]?\s*([^\s:：][^:：]{0,11})[:：]\s*(\S.*)$/;
+/**
+ * 사람마다 메모가 몇 가지이고 몇 문장을 쓸지 센 줄. 「문장 8개쯤」과 「한 가지에 두 문장」만 말하자 40번 잰 답이 평균 5문장,
+ * 300자 부탁에 170~280자였다(2026-12-28 teacher 23차까지의 tc-record-thin).
+ */
+export const sentencePlan = (message) => {
+  const total = sentenceCount(message);
+  const people = String(message || "").split("\n").map((line) => NOTE_LINE.exec(line)).filter(Boolean).map(([, name, notes]) => ({ name: name.trim(), count: notes.split(PIECE).filter((one) => one.trim()).length }));
+  if (!total || people.length < 2) return "";
+  const lines = people.map(({ name, count }) => {
+    const size = Math.min(total, count * PER_NOTE);
+    return `- ${name}: 메모 ${count}가지, 문장 ${size}개${size < total ? "까지만(메모가 모자람)" : ""}`;
+  });
+  return `메모 한 가지마다 두세 문장으로, 한 일과 그 일이 보여 주는 태도·노력·달라진 점을 나눠 쓰세요. 사람마다 쓸 문장 수는 코드가 셌습니다(답에는 적지 마세요).\n${lines.join("\n")}`;
+};
 export const noteFill = (message) => {
   const size = sentencesAsked(message);
-  return [NOTE_FILL, size && `${size} ${TWO_EACH}`].filter(Boolean).join(" ");
+  return [NOTE_FILL, size && `${size} ${sentencePlan(message) || TWO_EACH}`].filter(Boolean).join(" ");
 };
 
 /** 풀이의 꼴이 글의 말끝으로 새지 않게 함께 주는 말 */

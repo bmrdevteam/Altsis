@@ -14,6 +14,13 @@ describe("다 쓴 문서의 마지막 손질", () => {
     expect((await writeDocument.handler(ctx, args)).draft.content).toContain("향후 조치");
   });
 
+  it("부탁한 항목이 빠지면 한 번만 돌려보낸다", async () => {
+    const ctx = ctxOf("체육대회 계획서 써 줘. 종목, 시간표, 안전 계획까지.");
+    const args = { title: "체육대회 계획서", content: "# 체육대회 계획서\n\n## 종목\n- 계주\n\n## 시간표\n- 09:00 개회" };
+    expect((await writeDocument.handler(ctx, args)).error).toContain("안전 계획");
+    expect((await writeDocument.handler(ctx, args)).draft.content).toContain("시간표");
+  });
+
   it("찾아본 사정은 문서에서 빠지고 나머지는 남는다", async () => {
     const out = await writeDocument.handler(ctxOf("평가 계획서 써 줘"), { title: "평가 계획", content: "# 평가 계획\n\n학교 기준이 먼저입니다. 이번 자료에서는 관련 학교 지침을 찾지 못했습니다." });
     expect(out.draft.content).toBe("# 평가 계획\n\n학교 기준이 먼저입니다.");
