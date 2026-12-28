@@ -103,7 +103,7 @@ export const keepingNames = (text, names, fix) => {
 
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
 export const polishAnswer = (text, { now = new Date(), zone = undefined, labels, keep = [], request = "", heard = "" } = {}) =>
-  chatMarkdown(dropRepeatedParagraphs(keepingNames(amountWords(rightRounding(plainWords(text, labels))), keep, (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true }).text, now, false, true, zone, `${request}\n${heard}`))));
+  chatMarkdown(dropRepeatedParagraphs(keepingNames(amountWords(rightRounding(plainWords(text, labels))), keep, (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true, heard }).text, now, false, true, zone, `${request}\n${heard}`))));
 
 const echoKey = (text) => String(text || "").replace(/[\s.,!?·…'"“”‘’()「」*_`~:;-]/g, "").toLowerCase();
 const MIN_ECHO = 12;
@@ -154,7 +154,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
   if (!field || typeof draft[field] !== "string") return draft;
   const reusable = draft.kind === "activity" || isReusableMaterial({ title: draft.title });
   // 사용자가 해 없이 준 날짜는 가까운 해다. 초안이 다른 해로 적었으면 요일 맞추기 앞에서 고친다.
-  const given = restateGivenYears(plainWords(draft[field], labels), request, now, zone).text;
+  const given = restateGivenYears(plainWords(draft[field], labels), request, now, zone, { heard }).text;
   const grounded = groundDates(given, now, true, !reusable, zone, `${request}\n${heard}`);
   // 한 번 쓰고 나중에 읽히는 문서는 해가 바뀌는 날짜에 해를 적는다(여러 번 쓰는 자료·활동은 그대로).
   // 기록(회의록)은 올해 날짜에도 해를 적고 날짜 꼴을 하나로 맞춘다.

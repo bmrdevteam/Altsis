@@ -19,6 +19,7 @@ import { DECK_MODES, DECK_NAMES, newTexts, readDeck, strangeNumbers } from "./co
 import { editTexts, readEdits } from "./edits.js";
 import { checkDesign } from "./pageDesign.js";
 import { DECK_SYSTEM, designPrompt, editPrompt, repairPrompt, writePrompt } from "./prompts.js";
+import { isRevision, priorWords, readPrior, readRevision, revisedText, reviseText } from "./revise.js";
 import { deckViewText, readDeckView, viewWords } from "./view.js";
 
 const PROFILE = { feature: "deck_draft", temperature: 0.45, maxTokens: 8192 };
@@ -55,7 +56,10 @@ const inTurns = async (values, size, work) => {
 
 export const executeDeckDraftSkill = async ({ academyId, user, academy, season, school, context = {}, message = "", onEvent }, deps = {}) => {
   const emit = typeof onEvent === "function" ? onEvent : () => {};
-  const mode = DECK_MODES.includes(context.deckMode) ? context.deckMode : "layout";
+  // 이 대화에서 만든 초안을 고치는 턴(revise.js). 열린 발표가 있으면 그것을 고친다.
+  const prior = context.deckView || context.aiTaskHandoff ? null : readPrior(context.priorDeck);
+  const asMode = context.deckMode ?? prior?.mode;
+  const mode = DECK_MODES.includes(asMode) ? asMode : "layout";
   const free = mode === "free";
   const handoff = !!context.aiTaskHandoff;
   const request = truncateText(String(message || "").trim(), LIMITS.request);
@@ -112,6 +116,7 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
     const tell = () => emit("step", { message: say("think.deckDesign", { done, total: deck.pages.length }).text });
     tell();
     return inTurns(deck.pages, TOGETHER, async (page, at) => {
+      if (page.spec) return page.spec; // 고치지 않은 앞 초안의 쪽
       // 한 쪽을 그리지 못해도 글은 이미 있으므로 그 쪽만 짜임으로 둔다.
       const spec = await design(page, at, { deck, picture: pictures[at], label: say("think.label.deckDesign", { page: at + 1, total: deck.pages.length }).text }).catch(() => null);
       done += 1;
@@ -139,7 +144,10 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
    * 걸린 것이 있으면 까닭을 붙여 한 번 다시 받고, 그래도 걸린 것은 빼고 알린다.
    */
   const readAnswer = async (written, promptFor) => {
-    if (!view) return readDeck(repairAndParseJson(written));
+    if (!view) {
+      const answer = repairAndParseJson(written);
+      return prior && isRevision(answer) ? readRevision(answer, prior) : readDeck(answer);
+    }
     const askAgain = async (content) => repairAndParseJson(await generate(await buildMultimodalUserContent(content, attachments), say("think.label.deckEdit").text));
     const read = (raw) => readEdits(raw, view, seen);
     let answer = repairAndParseJson(written);
@@ -157,12 +165,12 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
   };
 
   try {
-    const askTurn = { what: "발표", hasTopic: namesTopic(request, KIND_WORDS), places: mood ? ["느낌"] : [], writeMode: view ? "refine" : "create", sourceText: source, attachments };
+    const askTurn = { what: "발표", hasTopic: namesTopic(request, KIND_WORDS), places: mood ? ["느낌"] : [], writeMode: view || prior ? "refine" : "create", sourceText: source, attachments };
     const turn = { request, source, guide, mood, withPictures, free, together: free && handoff, styled };
-    const promptFor = (shown) => `${view ? editPrompt({ ...turn, view: shown.text, partial: shown.brief.size + shown.unread.size > 0, look: view.look, wears: view.wears }) : writePrompt(turn)}
+    const promptFor = (shown) => `${view ? editPrompt({ ...turn, view: shown.text, partial: shown.brief.size + shown.unread.size > 0, look: view.look, wears: view.wears }) : writePrompt(turn)}${prior ? reviseText(prior) : ""}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
-    emit("step", { message: view ? "AI가 발표를 고치고 있습니다..." : "AI가 발표를 쓰고 있습니다..." });
-    const written = await generate(await buildMultimodalUserContent(promptFor(seen), attachments), say(view ? "think.label.deckEdit" : "think.label.deckWrite").text);
+    emit("step", { message: view || prior ? "AI가 발표를 고치고 있습니다..." : "AI가 발표를 쓰고 있습니다..." });
+    const written = await generate(await buildMultimodalUserContent(promptFor(seen), attachments), say(view || prior ? "think.label.deckEdit" : "think.label.deckWrite").text);
     const base = { skill: SKILL_IDS.DECK_DRAFT, provider, modelName };
     const asked = topicAsk(context, askTurn, { text: written, ...base, tokenUsage });
     if (asked) return asked;
@@ -176,7 +184,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
       return { ...base, tokenUsage, text: deck.say, draft: null };
     }
     if (!deck || (view && !deck.ops.length && !redress)) {
-      throw fail(view ? "발표를 고치지 못했습니다. 다시 시도해 주세요." : "발표를 만들지 못했습니다. 다시 시도해 주세요.", AI_ERRORS.EMPTY_RESPONSE, 502);
+      throw fail(view || prior ? "발표를 고치지 못했습니다. 다시 시도해 주세요." : "발표를 만들지 못했습니다. 다시 시도해 주세요.", AI_ERRORS.EMPTY_RESPONSE, 502);
     }
 
     const changes = (deck.ops || []).filter(({ op }) => op === "picture");
@@ -197,13 +205,13 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     record(true);
     return {
       ...base, tokenUsage,
-      text: view ? "발표를 고쳤습니다." : `「${deck.title}」 발표 ${pages.length}쪽을 만들었습니다.`,
+      text: view ? "발표를 고쳤습니다." : deck.changed ? revisedText(deck) : `「${deck.title}」 발표 ${pages.length}쪽을 만들었습니다.`,
       draft: {
         kind: "deck", mode, title: deck.title, look: deck.look, ...(dress && { dress }), ...(redress && { restyle: true }), pages,
         ...(view && { edits: { key: view.key, ops }, skipped: [...deck.problems, ...missed] }),
         checks: plainChecks(deck.checks, DECK_NAMES, `${request}\n${source}`),
         // 견줄 자료가 있을 때만 거기 없는 수를 짚는다. 사진 안의 수는 읽을 수 없어 짚지 않는다.
-        numbers: (source || view) && !hasImageAttachments(context) ? strangeNumbers([...editTexts(ops || []), ...newTexts(pages)], `${request}\n${source}\n${view ? viewWords(view) : ""}`) : [],
+        numbers: (source || view || prior) && !hasImageAttachments(context) ? strangeNumbers([...editTexts(ops || []), ...newTexts(pages)], `${request}\n${source}\n${view ? viewWords(view) : ""}${prior ? priorWords(prior) : ""}`) : [],
         pictures: pictures.filter((picture) => picture?.user !== undefined).map(({ id, user: by, page }) => ({ id, by, page })),
       },
     };

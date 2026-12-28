@@ -51,3 +51,11 @@ test("다음 해 계획의 끝날처럼 해를 줄여 쓴 날짜를 지난해로
   expect(restateGivenYears("2026년 7월 16일에 실시", span, now, "Asia/Seoul").text).toBe("2027년 7월 16일에 실시");
   expect(restateGivenYears("2026년 7월 16일 기록", "7월 16일 회의록 써 줘", now, "Asia/Seoul").text).toBe("2026년 7월 16일 기록");
 });
+
+test("앞 대화에서 해와 함께 정한 날짜는 이번 말에 해가 없어도 바꾸지 않는다", () => {
+  const now = new Date("2026-12-28T10:00:00Z");
+  const said = "7월 14일 방학식은 오전 10시야.";
+  expect(restateGivenYears("2027년 7월 14일 방학식", said, now, undefined, { heard: "2027년 7월 14일 방학식을 넣어 줘" }).text).toBe("2027년 7월 14일 방학식");
+  expect(restateGivenYears("2027년 7월 14일 방학식", said, now, undefined, { heard: "2027학년도 학사 일정표 써 줘" }).text).toBe("2027년 7월 14일 방학식");
+  expect(restateGivenYears("2027년 7월 14일 방학식", said, now).text).toBe("2026년 7월 14일 방학식");
+});

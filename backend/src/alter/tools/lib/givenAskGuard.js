@@ -5,8 +5,9 @@
 import { docKindOf } from "../../core/docSkeletons.js";
 import { pointsIntoDoc } from "../../core/draftEdit.js";
 import { givenSumsNote } from "../../core/givenSums.js";
+import { priorSourcesOf } from "../../core/priorSources.js";
 import { writesFromNotes } from "../../routing/rules/givenNotes.js";
-import { asksToWrite } from "../../routing/rules/intent.js";
+import { asksToChange, asksToWrite } from "../../routing/rules/intent.js";
 
 export const GRADE_HERE =
   "사용자가 채점할 글을 이번 말에 붙여 주었습니다. 학교 활동의 응답을 채점하는 일이 아니니 활동을 찾거나 되묻지 말고, 붙여 준 글을 말한 기준으로 답에서 바로 채점하세요. 글마다 항목별 점수·합계·까닭과 순위를 표로 쓰세요.";
@@ -24,11 +25,16 @@ const wroteFromFile = (facts, said) => (facts.untrustedSources || []).includes(F
 const EDIT_HERE =
   "사용자가 앞서 만든 문서를 고쳐 달라고 했습니다. 고치는 방법을 되묻지 말고 가장 자연스러운 뜻으로 바로 고친 문서를 내세요(edit_document, 전체를 바꾸는 일이면 write_document). 「A만 표로 바꾸고 나머지는 그대로」에서 A가 이미 표면 열과 칸을 부탁한 대로 다듬으세요. 아직 모르는 값은 빈칸이나 「(추후 확인)」으로 두고, 어떻게 했는지 답에서 한 문장으로 알리세요. 문서가 아니라 보드·캘린더·활동에 할 일이거나, 잘못 고르면 되돌리기 어려운 것이면 다시 물어도 됩니다.";
 
+/** 발표 끝에 다음 주에 할 조사의 자리를 만들어 달라는데 「어떻게 넣을까요?」만 묻고 끝났다(2026-12-28 chain1 ch-17c). */
+const SOURCE_HERE =
+  "사용자가 이 대화에서 만든 발표·시트·홈페이지 초안을 고쳐 달라고 했습니다. 방법을 되묻지 말고 가장 자연스러운 뜻으로 use_skill을 바로 부르세요(basis talk). 아직 없는 결과나 값은 빈칸으로 둔 자리를 만들게 하고, 그렇게 했다고 답에서 한 문장으로 알리세요. 그 초안이 아닌 다른 일이거나 잘못 고르면 되돌리기 어려운 것이면 다시 물어도 됩니다.";
+const changesSource = (ctx, said) => Object.keys(priorSourcesOf(ctx.pageContext)).length > 0 && asksToChange(said);
+
 export const givenAskFirst = (ctx = {}) => {
   const facts = ctx.turnFacts;
   if (!facts || facts.givenAsked) return null;
   const said = ctx.userMessage ?? ctx.message ?? "";
-  const note = (facts.planDaysAsked && PLAN_HERE) || (facts.gradeHere && GRADE_HERE) || givenSumsNote(said) || (writesFromNotes(said) && NOTES_HERE) || (wroteFromFile(facts, said) && FROM_FILE) || (!facts.docNow && pointsIntoDoc(said, ctx.priorDoc) && EDIT_HERE);
+  const note = (facts.planDaysAsked && PLAN_HERE) || (facts.gradeHere && GRADE_HERE) || givenSumsNote(said) || (writesFromNotes(said) && NOTES_HERE) || (wroteFromFile(facts, said) && FROM_FILE) || (!facts.docNow && pointsIntoDoc(said, ctx.priorDoc) && EDIT_HERE) || (changesSource(ctx, said) && SOURCE_HERE);
   if (!note) return null;
   facts.givenAsked = true;
   return { summary: note, error: note };
