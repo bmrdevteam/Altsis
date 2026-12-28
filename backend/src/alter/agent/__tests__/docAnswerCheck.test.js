@@ -39,6 +39,13 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
   const notice = { kind: "document", title: "독서 모임 안내", content: "# 독서 모임 안내\n- **대상:** 희망 학생 12명\n- 두 번 빠지면 참가를 취소합니다." };
   const answer = "독서 모임 안내문을 만들었습니다. 대상과 요일을 말씀하신 대로 적었고, 문서 카드에서 미리보기와 내려받기를 할 수 있습니다.";
   const ask = (value, over = {}) => matchDocAnswer({ text: answer, draft: notice, request: "독서 모임 안내문 써 줘. 희망 학생 12명", generate: reply(value), ...over });
+  it("받은 말에 없는 낱말이 많은 줄을 번호로 주고, 고른 번호의 문장을 알린다(tell1~3)", async () => {
+    const content = "# 감독 안내\n- 희망 학생 12명\n- **교대 요청:** 배정일 전날까지 교무실에 알립니다. 도서관 문을 잠그고 퇴실합니다.";
+    const generate = jest.fn(reply("OK\n[알릴 것] 2 | 9"));
+    const out = await ask("", { draft: { ...notice, content }, generate });
+    expect(generate.mock.calls[0][0].messages[0].content).toContain("[후보]\n1. 교대 요청: 배정일 전날까지 교무실에 알립니다.\n2. 도서관 문을 잠그고 퇴실합니다.");
+    expect(out).toBe(`${answer}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: 「도서관 문을 잠그고 퇴실합니다.」`);
+  });
   it("앞 턴에 준 조건을 말만 바꿔 적은 줄은 제가 정했다고 하지 않는다(chain ch-10b)", async () => {
     const line = "신청이 정원(40명)을 넘으면 맞벌이 가정을 우선으로 선발합니다.";
     const over = { draft: { ...notice, content: `# 돌봄 안내\n- ${line}` }, request: "반으로 줄여 줘.", said: "정원 40명. 자리가 모자라면 맞벌이 가정 먼저.", prior: "- 신청 인원이 정원(40명)을 넘을 경우 맞벌이 가정을 우선으로 선발합니다." };
