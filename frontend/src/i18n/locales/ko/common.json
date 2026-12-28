@@ -41,6 +41,7 @@
     "signIn": "로그인",
     "settings": "설정",
     "signOut": "로그아웃",
+    "changeSchool": "{{name}}, 학교 바꾸기",
     "goals": {
       "setup": "목표 설정",
       "title": "목표",

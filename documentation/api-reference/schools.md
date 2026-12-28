@@ -16,6 +16,8 @@
 | `GET` | `/api/schools/:_id?` | 학교 조회 (목록/상세) | `isLoggedIn` |
 | `PUT` | `/api/schools/:_id/formArchive` | 기록 양식 수정 | `admin`\|`manager` |
 | `PUT` | `/api/schools/:_id/links` | 링크 수정 | `admin`\|`manager` |
+| `PUT` | `/api/schools/:_id/logo` | 로고 올리기 (`multipart/form-data`의 `img`, PNG·JPG·WebP, 2MB까지) | `admin`\|`manager` |
+| `DELETE` | `/api/schools/:_id/logo` | 로고 지우기 | `admin`\|`manager` |
 | `PUT` | `/api/schools/:_id/deletedFormArchive/:label/restore` | 삭제된 양식 복원 | `admin`\|`manager` |
 | `DELETE` | `/api/schools/:_id/deletedFormArchive/:label` | 삭제된 양식 영구 삭제 | `admin`\|`manager` |
 | `DELETE` | `/api/schools/:_id` | 학교 삭제 | `admin` |

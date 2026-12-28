@@ -65,36 +65,14 @@
         word-break: keep-all;
 
         .icon {
-            min-width: 24px;
+            display: grid;
+            flex: none;
+            place-items: center;
+            width: 40px;
+            height: 40px;
             cursor: pointer;
-            margin: 0 8px;
             fill: var(--accent-1);
-
         }
-
-        .logo {
-            font-family: 'Pretendard';
-            font-weight: 500;
-            font-size: 15px;
-            letter-spacing: -0.25px;
-            flex: 1 1 0;
-            padding: 4px 8px;
-            cursor: pointer;
-            word-break: keep-all;
-            white-space: nowrap;
-            text-overflow: ellipsis;
-            overflow: hidden;
-        }
-
-        .caret {
-            cursor: pointer;
-            min-width: 16px;
-            width: 16px;
-            fill: var(--accent-1);
-            flex-basis: 16px;
-        }
-
-
     }
 
     .search_container {
@@ -728,18 +706,11 @@
     min-width: 56px;
     transition: max-width 0.3s;
 
+    /* 접으면 메뉴 단추 아래에 학교 로고 */
     .nav_logo {
-
-        display: flex;
-
-        .logo {
-            display: none;
-        }
-
-        .caret {
-
-            display: none;
-        }
+        flex-direction: column;
+        gap: 4px;
+        height: auto;
     }
 
     .search_container {
