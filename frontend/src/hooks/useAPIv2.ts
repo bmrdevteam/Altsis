@@ -67,9 +67,7 @@ import {
 import {
   TFormEvaluation,
   TSeason,
-  TSeasonFormUsage,
   TSeasonWithRegistrations,
-  TSyllabusFormUpdates,
 } from "types/seasons";
 import { TRegistration } from "types/registrations";
 import { TSyllabus } from "types/syllabuses";
@@ -2020,29 +2018,6 @@ export default function useAPIv2() {
   }
 
   /**
-   * RSeasonFormUsage API
-   * @description 학기 양식별 데이터 사용 여부 조회 API
-   * @version 2.0.0
-   * @auth admin|manager
-   */
-  async function RSeasonFormUsage(props: {
-    params: {
-      _id: string;
-    };
-  }) {
-    const { usage, syllabusUpdates, evaluationLabels } = await database.R({
-      location: `seasons/${props.params._id}/form/usage`,
-    });
-    return {
-      usage: usage as TSeasonFormUsage,
-      // 옛 서버는 이 값을 주지 않는다
-      syllabusUpdates: (syllabusUpdates ?? { written: 0, forms: [] }) as TSyllabusFormUpdates,
-      /** 값을 쓴 평가 항목의 이름. 옛 서버는 주지 않는다(그때는 usage.evaluation으로 통째로 잠근다) */
-      evaluationLabels: evaluationLabels as string[] | undefined,
-    };
-  }
-
-  /**
    * UActivateSeason API
    * @description 학기 활성화 API
    * @version 2.0.0
@@ -2979,45 +2954,6 @@ export default function useAPIv2() {
       location: `enrollments/${props.params._id}/evaluation`,
       data: props.data,
     });
-  }
-
-  /**
-   * CEvaluationFile API
-   * @description 평가 파일 올리기. 평가에 넣는 것은 UEvaluation이 한다
-   * @version 1.0.0
-   * @auth user
-   */
-  async function CEvaluationFile(props: {
-    params: { _id: string };
-    query: { label: string };
-    data: FormData;
-  }) {
-    const { originalName, key, mimeType, size } = await database.C({
-      location: `enrollments/${props.params._id}/evaluation/files` + QUERY_BUILDER(props.query),
-      data: props.data,
-    });
-    return {
-      originalName: originalName as string,
-      key: key as string,
-      mimeType: mimeType as string,
-      size: size as number,
-    };
-  }
-
-  /**
-   * RSignedUrlEvaluationFile API
-   * @description 평가 파일의 짧은 열람 주소. 그 평가를 볼 수 있는 사람만 받는다
-   * @version 1.0.0
-   * @auth user
-   */
-  async function RSignedUrlEvaluationFile(props: {
-    params: { _id: string };
-    query: { label: string; key: string; fileName: string; view?: boolean };
-  }) {
-    const { preSignedUrl } = await database.R({
-      location: `enrollments/${props.params._id}/evaluation/files/signed` + QUERY_BUILDER(props.query),
-    });
-    return { preSignedUrl: preSignedUrl as string };
   }
 
   /**
@@ -6384,7 +6320,6 @@ export default function useAPIv2() {
       CSeason,
       RSeasons,
       RSeason,
-      RSeasonFormUsage,
       UActivateSeason,
       UInactivateSeason,
       USeasonBasic,
@@ -6437,8 +6372,6 @@ export default function useAPIv2() {
       REnrollment,
       REnrollmentsWithEvaluation,
       UEvaluation,
-      CEvaluationFile,
-      RSignedUrlEvaluationFile,
       UEnrollmentMemo,
       UHideEnrollmentFromCalendar,
       UShowEnrollmentOnCalendar,

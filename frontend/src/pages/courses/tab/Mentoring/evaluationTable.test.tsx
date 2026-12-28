@@ -30,10 +30,15 @@ jest.mock("hooks/useAPIv2", () => ({
       REnrollmentsWithEvaluation: async () => ({ enrollments: mockEnrollments }),
       REnrollments: async () => ({ enrollments: mockEnrollments }),
       UEvaluation: mockSave,
-      CEvaluationFile: mockUpload,
-      RSignedUrlEvaluationFile: async () => ({ preSignedUrl: "about:blank" }),
     },
     FileAPI: {},
+  }),
+}));
+jest.mock("hooks/useEvaluationFileAPI", () => ({
+  __esModule: true,
+  default: () => ({
+    CEvaluationFile: mockUpload,
+    RSignedUrlEvaluationFile: async () => ({ preSignedUrl: "about:blank" }),
   }),
 }));
 const mockAuth = {

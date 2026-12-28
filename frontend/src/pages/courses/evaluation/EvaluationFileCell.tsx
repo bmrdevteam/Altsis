@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { ALERT_ERROR } from "hooks/useAPIv2";
+import useEvaluationFileAPI from "hooks/useEvaluationFileAPI";
 import { TFileCellItem, normalizeFileCellValue } from "editor/functions/fileCell";
 import ParsedFileCell from "editor/parser/blocks/ParsedFileCell";
 import { FileCellStoreContext, TFileCellStore } from "editor/parser/blocks/fileCellStore";
@@ -23,9 +24,9 @@ const keysOf = (items: TFileCellItem[]) => items.map((item) => item.key).join("\
  * 파일은 그 평가를 볼 수 있는 사람만 연다(enrollments/:id/evaluation/files).
  */
 const EvaluationFileCell = ({ enrollmentId, label, value, onSave }: Props) => {
-  const { EnrollmentAPI } = useAPIv2();
-  const apiRef = useRef(EnrollmentAPI);
-  apiRef.current = EnrollmentAPI;
+  const api = useEvaluationFileAPI();
+  const apiRef = useRef(api);
+  apiRef.current = api;
   /** 그릴 목록. round가 바뀌면 칸을 이 목록으로 다시 그린다. */
   const [shown, setShown] = useState(() => ({ items: normalizeFileCellValue(value), round: 0 }));
   /** 서버에 저장된 목록 */

@@ -7,10 +7,13 @@ const mockAlert = jest.fn();
 jest.mock("hooks/useAPIv2", () => ({
   __esModule: true,
   default: () => ({
-    EnrollmentAPI: { CEvaluationFile: mockUpload, RSignedUrlEvaluationFile: mockSign },
     FileAPI: {},
   }),
   ALERT_ERROR: (err: unknown) => mockAlert(err),
+}));
+jest.mock("hooks/useEvaluationFileAPI", () => ({
+  __esModule: true,
+  default: () => ({ CEvaluationFile: mockUpload, RSignedUrlEvaluationFile: mockSign }),
 }));
 jest.mock("components/drive/attach/DriveAttach", () => ({ __esModule: true, default: () => null }));
 
