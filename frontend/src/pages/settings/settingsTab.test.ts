@@ -1,4 +1,5 @@
 import {
+  accountSectionOf,
   ALTER_TABS,
   isAlterTab,
   isSettingsMenuVisible,
@@ -41,29 +42,27 @@ describe("isAlterTab", () => {
   });
 });
 
-describe("언어 칸은 학원 스위치가 켜져 있을 때만", () => {
-  test("꺼진 학원은 메뉴에 없고 주소로도 열리지 않는다", () => {
-    expect(isSettingsMenuVisible("language", { languageEnabled: false })).toBe(false);
-    expect(resolveSettingsTab("language", { languageEnabled: false })).toBe("user");
+describe("사용자 정보로 합친 칸", () => {
+  test("옛 주소는 사용자 정보의 그 묶음으로 열린다", () => {
+    const old = { social: "login", security: "login", school: "school", language: "language" };
+    Object.entries(old).forEach(([tab, section]) => {
+      expect(parseSettingsTab(tab)).toBe("user");
+      expect(resolveSettingsTab(tab, {})).toBe("user");
+      expect(accountSectionOf(tab)).toBe(section);
+    });
   });
 
-  test("켜진 학원은 메뉴에 보이고 열린다", () => {
-    expect(isSettingsMenuVisible("language", { languageEnabled: true })).toBe(true);
-    expect(resolveSettingsTab("language", { languageEnabled: true })).toBe("language");
-  });
-
-  test("다른 칸은 스위치와 상관없다", () => {
-    for (const languageEnabled of [true, false]) {
-      expect(isSettingsMenuVisible("theme", { languageEnabled })).toBe(true);
-      expect(resolveSettingsTab("theme", { languageEnabled })).toBe("theme");
-      expect(resolveSettingsTab(null, { languageEnabled })).toBe("user");
-    }
+  test("다른 주소는 묶음을 가리키지 않는다", () => {
+    [null, undefined, "", "user", "theme", "memory", "toString"].forEach((tab) => {
+      expect(accountSectionOf(tab)).toBeNull();
+    });
   });
 });
 
 test("학부모에게는 Alter 칸이 메뉴에 없고 주소로도 열리지 않는다", () => {
   for (const isParent of [true, false]) {
-    expect(isSettingsMenuVisible("alter", { languageEnabled: false, isParent })).toBe(!isParent);
-    expect(resolveSettingsTab("memory", { languageEnabled: false, isParent })).toBe(isParent ? "user" : "memory");
+    expect(isSettingsMenuVisible("alter", { isParent })).toBe(!isParent);
+    expect(isSettingsMenuVisible("theme", { isParent })).toBe(true);
+    expect(resolveSettingsTab("memory", { isParent })).toBe(isParent ? "user" : "memory");
   }
 });

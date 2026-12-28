@@ -99,7 +99,7 @@
     font-size: 18px;
     color: var(--accent-1);
     font-weight: 700;
-    margin-bottom: 24px;
+    margin: 0 0 24px;
   }
 
   .container_subtitle {
@@ -115,106 +115,10 @@
   }
 }
 
-// --- Profile Section (UserSettings) ---
-.profile_card {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 24px;
-  background-color: var(--component-color);
-  border-radius: 12px;
-  margin-bottom: 24px;
-}
-
-.profile_card_left {
-  flex-shrink: 0;
-}
-
-.profile_card_info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.profile_name {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--accent-1);
-}
-
-.profile_id {
-  font-size: 14px;
-  color: var(--accent-3);
-}
-
-.profile_role {
-  display: inline-block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--accent-4);
-  background-color: var(--background-color);
-  padding: 2px 8px;
-  border-radius: 4px;
-  width: fit-content;
-}
-
-.profile_upload {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
-.profile_boxed {
-  max-width: 120px;
-  width: 120px;
-  max-height: 120px;
-  height: 120px;
-  overflow: hidden;
-  position: relative;
-  border-radius: 100%;
-  cursor: pointer;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &:hover .profile_overlay {
-    opacity: 1;
-  }
-}
-
-.profile_overlay {
-  background-color: rgba(33, 37, 41, 0.56);
-  color: white;
-  position: absolute;
-  bottom: 0;
-  height: 28%;
-  width: 100%;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-// --- Setting Items (SecuritySettings, NotificationSettings, etc.) ---
+// --- Setting Items (NotificationSettings, etc.) ---
 .setting_item {
   margin: 16px 0;
   display: flex;
-
-  .icon {
-    fill: var(--accent-1);
-    width: 40px;
-    display: flex;
-    align-items: center;
-  }
 
   .info {
     flex: 1 1 0;
@@ -243,26 +147,8 @@
   }
 }
 
-.setting_item_card {
-  padding: 12px 16px;
-  border: var(--border-default);
-  border-radius: 8px;
-}
-
 .controls_centered {
   align-items: center !important;
-}
-
-.chevron_button {
-  cursor: pointer;
-  fill: var(--accent-3);
-  padding: 4px;
-  border-radius: 4px;
-  transition: background-color 0.15s;
-
-  &:hover {
-    background-color: var(--component-color);
-  }
 }
 
 .test_push_button {
@@ -278,29 +164,6 @@
     cursor: default;
     opacity: 0.7;
   }
-}
-
-// --- Form Layout Utilities ---
-.form_row {
-  display: flex;
-  gap: 12px;
-  margin-top: 24px;
-}
-
-.form_row_end {
-  display: flex;
-  gap: 12px;
-  margin-top: 24px;
-  align-items: flex-end;
-}
-
-.popup_content {
-  width: 500px;
-}
-
-.popup_content_mt {
-  width: 500px;
-  margin-top: 24px;
 }
 
 // --- Mobile Responsiveness ---
@@ -346,11 +209,6 @@
   .settings_content {
     padding: 16px;
   }
-
-  .profile_card {
-    flex-direction: column;
-    text-align: center;
-  }
 }
 
 // --- 새 디자인 스타일(베타) ---
@@ -393,39 +251,6 @@
     color: var(--accent-3);
   }
 
-  // 프로필: 색 머리 띠
-  .profile_card {
-    padding: 22px 24px;
-    border-radius: 16px;
-    background: var(--hero-bg);
-  }
-
-  .profile_boxed {
-    width: 96px;
-    max-width: 96px;
-    height: 96px;
-    max-height: 96px;
-    box-shadow: 0 0 0 3px var(--hero-cell);
-  }
-
-  .profile_name {
-    font-size: 22px;
-    font-weight: 800;
-    color: var(--hero-text);
-  }
-
-  .profile_id {
-    color: var(--hero-subtext);
-  }
-
-  .profile_role {
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--hero-cell);
-    font-weight: 600;
-    color: var(--hero-text);
-  }
-
   // 설정 항목: 묶음마다 카드 한 장
   .group,
   .settings_container > .setting_item {
@@ -435,7 +260,7 @@
     background: var(--card-bg);
   }
 
-  // 묶음 없이 혼자 놓인 항목(보안·학교·소셜 로그인)은 카드 안쪽 여백을 직접 준다.
+  // 묶음 없이 혼자 놓인 항목은 카드 안쪽 여백을 직접 준다.
   .settings_container > .setting_item {
     padding: 14px 18px;
     margin: 10px 0;
@@ -464,11 +289,6 @@
     }
   }
 
-  .setting_item_card {
-    padding: 14px 18px;
-    margin: 10px 0;
-  }
-
   .test_push_button {
     border: none;
     border-radius: 999px;
@@ -477,96 +297,6 @@
     color: var(--btn-text-color-1);
     font-weight: 600;
   }
-}
-
-// 사용자 정보 › 이번 학기 담당 수업
-.my_courses {
-  margin-top: 28px;
-}
-
-.my_courses_head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.my_courses_title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--accent-1);
-}
-
-.my_courses_count {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--component-hover-color);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent-3);
-}
-
-.my_courses_list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--border-default, 1px solid var(--border-color));
-  border-radius: var(--card-radius, 12px);
-  background: var(--card-bg, var(--background-color));
-  overflow: hidden;
-
-  li + li {
-    border-top: var(--border-default, 1px solid var(--border-color));
-  }
-}
-
-.my_courses_item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 13px 16px;
-  border: none;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--row-hover-bg, var(--component-hover-color));
-  }
-}
-
-.my_courses_subject {
-  flex-shrink: 0;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--primary-color);
-}
-
-.my_courses_name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--accent-1);
-}
-
-.my_courses_meta {
-  flex-shrink: 0;
-  font-size: 12.5px;
-  color: var(--accent-3);
-}
-
-.my_courses_go {
-  flex-shrink: 0;
-  color: var(--accent-3);
 }
 
 // ==========================================

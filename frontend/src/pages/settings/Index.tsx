@@ -15,12 +15,8 @@ import {
 } from "./settingsTab";
 
 import UserSettings from "./tab/UserSettings";
-import SocialLoginSettings from "./tab/SocialLoginSettings";
-import SecuritySettings from "./tab/SecuritySettings";
 import NotificationSettings from "./tab/NotificationSettings";
-import SchoolSettings from "./tab/SchoolSettings";
 import ThemeSettings from "./tab/ThemeSettings";
-import LanguageSettings from "./tab/LanguageSettings";
 import AppInstallPage from "pages/app/Index";
 import AlterSettings from "./tab/AlterSettings";
 import RoutineSettings from "./tab/RoutineSettings";
@@ -31,46 +27,36 @@ import ConnectionSettings from "./tab/ConnectionSettings";
 
 /**
  * 왼쪽 메뉴. 「alter」는 Alter 칸(기억·스킬·예약 실행·구글 연결·AI 앱 연결) 묶음이다.
- * 계정 → Alter → 화면·기기 순으로 둔다. 이름은 사전(settings:section.<key>)에서 찾는다.
- * 「language」는 학원의 언어 전환 스위치가 켜져 있을 때만 보인다.
+ * 계정 → Alter → 화면·기기 순으로 둔다. 계정에 딸린 것(로그인·등록된 학교·언어)은 모두 「사용자 정보」 안에 있다. 이름은 사전(settings:section.<key>)에서 찾는다.
  */
 type MenuKey = Exclude<SettingsTab, AlterTab> | "alter";
 
 const sections: { key: MenuKey; icon: string }[] = [
   { key: "user", icon: "profile" },
-  { key: "social", icon: "google" },
-  { key: "security", icon: "gear" },
   { key: "notification", icon: "notification" },
   { key: "alter", icon: "sparkle" },
-  { key: "school", icon: "school" },
   { key: "theme", icon: "grid" },
-  { key: "language", icon: "globe" },
   { key: "app", icon: "addToHome" },
 ];
 
 const sectionComponents: Record<SettingsTab, JSX.Element> = {
   user: <UserSettings />,
-  social: <SocialLoginSettings />,
-  security: <SecuritySettings />,
   notification: <NotificationSettings />,
   routine: <RoutineSettings />,
   memory: <MemorySettings />,
   skills: <SkillSettings />,
   mcp: <McpSettings />,
   connections: <ConnectionSettings />,
-  school: <SchoolSettings />,
   theme: <ThemeSettings />,
-  language: <LanguageSettings />,
   app: <AppInstallPage />,
 };
 
 const Settings = () => {
   const navigate = useAppNavigate();
   const { t } = useTranslation("settings");
-  const { currentSchool, currentUser } = useAuth();
+  const { currentUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const languageEnabled = currentSchool?.academyFeatures?.i18nEnabled === true;
-  const open = { languageEnabled, isParent: currentUser?.isParent === true };
+  const open = { isParent: currentUser?.isParent === true };
   const visibleSections = sections.filter((section) =>
     isSettingsMenuVisible(section.key, open)
   );
