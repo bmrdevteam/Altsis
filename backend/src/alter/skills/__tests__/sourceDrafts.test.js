@@ -38,6 +38,16 @@ describe("발표·시트·홈페이지 초안의 바탕", () => {
     expect(sourceDraftTurn({ skillId: "deck-draft", basis: "new" }, {}, "빛은 잎에서 쓰인다").page.sourceText).toBeUndefined();
   });
 
+  test("이 대화에서 만든 초안이 있으면 스킬에 넘겨 고치게 하고, 고칠 수 있다고 알린다", () => {
+    const priorSources = { deck: { kind: "deck", title: "텃밭", pages: [{ title: "표지" }] }, sheet: { kind: "sheet", title: "장부", ops: [{ op: "sheet", name: "4월" }] } };
+    expect(sourceDraftTurn({ skillId: "deck-draft", basis: "open" }, { priorSources }, "앞 이야기").page).toMatchObject({ priorDeck: priorSources.deck, sourceText: "[앞 대화]\n앞 이야기" });
+    const sheet = sourceDraftTurn({ skillId: "sheet-draft" }, { priorSources }, "앞 이야기").page;
+    expect(sheet.priorDeck).toBeUndefined();
+    expect(sheet.sourceText).toContain('앞서 만든 시트 「장부」]\n[{"op":"sheet","name":"4월"}]');
+    expect(sourceDraftTurn({ skillId: "deck-draft" }, { priorSources, deckOpen: true }).page.priorDeck).toBeUndefined();
+    expect(sourceNote("마지막 쪽을 빼 줘", { priorSources })).toContain("발표 「텃밭」(deck-draft), 시트 「장부」(sheet-draft)");
+  });
+
   test("이 셋이 아닌 스킬에는 손대지 않는다", () => {
     expect(sourceDraftTurn({ skillId: "form-draft", basis: "open" }, {})).toBeNull();
     expect(sourceDraftDone(null, { text: "양식", draft: {} }, { alone: true, language: "ko" })).toEqual({ note: "" });
