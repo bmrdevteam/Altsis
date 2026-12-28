@@ -38,7 +38,7 @@ import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import Popup from "components/popup/Popup";
 import useApi from "hooks/useApi";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import Progress from "components/progress/Progress";
 import { TSchool } from "types/schools";
 
@@ -120,9 +120,7 @@ function Index(props: Props) {
       .then(({ schools }) => {
         setSchoolList(schools);
       })
-      .catch(() => {
-        alert("failed to load data");
-      });
+      .catch(ALERT_ERROR);
 
     return () => {};
   }, []);

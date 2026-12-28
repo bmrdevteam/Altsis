@@ -97,14 +97,16 @@
     "remove": {
       "noAdmin": "Admins cannot be deleted.",
       "title": "Delete users in bulk",
-      "failed": "Some items were not deleted."
+      "failed": "Some items were not deleted.",
+      "ask": "This deletes their accounts and personal data. It cannot be undone.",
+      "run": "Delete {{n}}"
     },
     "schoolBulk": {
       "noneSelected": "No schools selected.",
       "title": "Set schools in bulk",
       "desc": "Register the selected academy users in schools, or remove them.",
-      "add": "+ Register in selected schools",
-      "remove": "+ Remove from selected schools"
+      "add": "Register in selected schools",
+      "remove": "Remove from selected schools"
     },
     "schoolBtn": "Set school"
   },
@@ -507,7 +509,6 @@
     "perForm": "Not submitted, by form",
     "fold": "Collapse",
     "unfold": "Expand",
-    "desc": "Turn on the summary items to show for each role. Enter a target number to show a fill bar. Under “Sidebar display order” below, drag to arrange the items that are on.",
     "student": "Student",
     "teacher": "Teacher"
   },

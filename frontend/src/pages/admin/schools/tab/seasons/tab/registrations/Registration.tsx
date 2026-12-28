@@ -28,6 +28,7 @@
  */
 import i18n from "i18n";
 import Table from "components/tableV2/Table";
+import useCheckedRows from "components/tableV2/useCheckedRows";
 import { useEffect, useRef } from "react";
 import { useState } from "react";
 
@@ -67,9 +68,8 @@ const Index = (props: Props) => {
   const [registrationList, setRegistrationList] = useState<
     TSeasonRegistration[]
   >([]);
-  const selectedRegistrations = useRef<
-    (TRegistration & { tableRowSelect: boolean })[]
-  >([]);
+  const { withChecks, onChange: onCheck, pickedOf, clear: clearChecks } = useCheckedRows();
+  const picked = pickedOf(registrationList) as unknown as (TRegistration & { tableRowSelect: boolean })[];
 
   const [registration, setRegistration] = useState<any>();
   const [view, setView] = useState<RegistrationView>("all");
@@ -90,25 +90,25 @@ const Index = (props: Props) => {
   >([]);
 
   const onClickRemoveHandler = async () => {
-    if (_.isEmpty(selectedRegistrations.current)) {
+    if (picked.length === 0) {
       alert(i18n.t("admin:users.noneSelected"));
-    } else if (window.confirm(i18n.t("admin:seasons.reg.deleteConfirm", { n: selectedRegistrations.current.length }))) { // #2487
+    } else if (window.confirm(i18n.t("admin:seasons.reg.deleteConfirm", { n: picked.length }))) { // #2487
       setStatuePopupActive(true);
       setRatio(0);
       const failedList = [];
 
-      for (let i = 0; i < selectedRegistrations.current.length; i++) {
+      for (let i = 0; i < picked.length; i++) {
         try {
           await RegistrationAPI.DRegistration({
-            params: { _id: selectedRegistrations.current[i]._id },
+            params: { _id: picked[i]._id },
           });
         } catch (err: any) {
           failedList.push({
-            userName: selectedRegistrations.current[i].userName,
+            userName: picked[i].userName,
             message: messageFromError(err),
           });
         } finally {
-          setRatio((i + 1) / selectedRegistrations.current.length);
+          setRatio((i + 1) / picked.length);
         }
       }
       setIsLoading(true);
@@ -127,7 +127,7 @@ const Index = (props: Props) => {
 
   useEffect(() => {
     setRegistrationList(props.seasonData.registrations);
-    selectedRegistrations.current = [];
+    clearChecks();
     return () => {};
   }, [props.seasonData.registrations]);
 
@@ -184,7 +184,7 @@ const Index = (props: Props) => {
           <div
             className={style.icon}
             onClick={() => {
-              if (_.isEmpty(selectedRegistrations?.current)) {
+              if (picked.length === 0) {
                 alert(i18n.t("admin:users.noneSelected"));
               } else {
                 setEditBulkPopupActive(true);
@@ -215,7 +215,7 @@ const Index = (props: Props) => {
             aria-pressed={view === item}
             className={`${pickerStyle.view} ${view === item ? pickerStyle.viewOn : ""}`}
             onClick={() => {
-              selectedRegistrations.current = [];
+              clearChecks();
               setView(item);
             }}
           >
@@ -229,7 +229,7 @@ const Index = (props: Props) => {
           key={view}
           data={
             !isLoading
-              ? filterRegistrations(registrationList, view).map((registration: any) => {
+              ? withChecks(filterRegistrations(registrationList, view)).map((registration: any) => {
                   return {
                     ...registration,
                     linkTxt: linkText(registration, children),
@@ -245,11 +245,7 @@ const Index = (props: Props) => {
           }
           type="object-array"
           control
-          onChange={(value: any[]) => {
-            selectedRegistrations.current = _.filter(value, {
-              tableRowChecked: true,
-            });
-          }}
+          onChange={onCheck}
           header={[
             {
               text: "checkbox",
@@ -359,7 +355,7 @@ const Index = (props: Props) => {
           setPopupActive={setEditBulkPopupActive}
           setIsLoading={setIsLoading}
           registrationList={registrationList}
-          selectedRegistrationList={selectedRegistrations.current}
+          selectedRegistrationList={picked}
         />
       )}
       {registerCopyPopupActive && (

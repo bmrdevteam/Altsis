@@ -1,5 +1,5 @@
 /** 미리 보기의 예시: 이름, 규칙, 종류 차례로 찾고, 모르면 비운다. 영어 템플릿에는 한국어가 섞이지 않는다. */
-import { answerOf, chosenOf, examplesOf, optionsOf } from "./examples";
+import { answerOf, chosenOf, examplesOf, namedExample, optionsOf } from "./examples";
 import { EN } from "./en";
 
 const KO = examplesOf("ko");
@@ -39,4 +39,10 @@ test("시간표의 칸과 주차처럼 번호가 붙은 이름도 채운다", ()
   expect(answerOf(KO, { type: "text", label: "2주차 학습 내용" })).toBe("자료 찾기");
   expect(answerOf(KO, { type: "text", label: "99주차 학습 내용" })).toBe("");
   expect(answerOf(KO, { type: "text", label: "1학기 성취도" })).toBe("A");
+});
+
+test("생활기록부의 자료 이름은 학기와 셈하는 법을 떼고 찾는다", () => {
+  expect(namedExample(KO, "1학기/단위수[합산]")).toBe("4");
+  expect(namedExample(KO, "2학기/이수여부")).toBe("이수");
+  expect(namedExample(KO, "시간[합산]")).toBe("12");
 });

@@ -14,13 +14,14 @@ import {
 } from "ieum/apps/slides/src/renderer/TextEditOverlay.tsx";
 import { DeckDesk } from "./desk";
 import type { TAlign } from "./pick";
+import { markBullet, stepAhead, styleAhead } from "./typing";
 
 const EMU_PER_PT = 12700;
 const COMMANDS = { bold: "bold", italic: "italic", underline: "underline", strike: "strikeThrough" } as const;
 
 /** 고른 것의 모양을 바꾸는 일 */
 export class DeckStyler extends DeckDesk {
-  /** 글을 치는 동안이면 고른 글자에, 칸을 골랐으면 그 칸에, 아니면 고른 요소 전체에 */
+  /** 글을 치는 동안이면 고른 글자나 앞으로 칠 글에, 칸을 골랐으면 그 칸에, 아니면 고른 요소 전체에 */
   private format(typing: () => void, cell: CellParagraphPatch, op: Op) {
     const { cells, pick } = this.state;
     if (pick?.typing) {
@@ -49,16 +50,25 @@ export class DeckStyler extends DeckDesk {
   }
   resizeText(step: 1 | -1) {
     const fontSizeStep = { dir: step, mode: "ladder" as const };
-    this.format(() => resizeSelectionFont(step), { fontSizeStep }, { op: "setFont", font: { fontSizeStep } });
+    this.format(() => stepAhead(step) || resizeSelectionFont(step), { fontSizeStep }, { op: "setFont", font: { fontSizeStep } });
   }
   setSize(size: number) {
-    this.format(() => setSelectionFontSizePt(size), { fontSizePt: size }, { op: "setFont", font: { fontSizePt: size } });
+    this.format(
+      () => styleAhead({ size: () => size }) || setSelectionFontSizePt(size),
+      { fontSizePt: size },
+      { op: "setFont", font: { fontSizePt: size } },
+    );
   }
   setFont(fontFamily: string) {
-    this.format(() => applySelectionFontFamily(fontFamily), { fontFamily }, { op: "setFont", font: { fontFamily } });
+    this.format(
+      () => styleAhead({ font: fontFamily }) || applySelectionFontFamily(fontFamily),
+      { fontFamily },
+      { op: "setFont", font: { fontFamily } },
+    );
   }
   setColor(color: string) {
     const paint = () => {
+      if (styleAhead({ color })) return;
       document.execCommand("styleWithCSS", false, "true");
       document.execCommand("foreColor", false, color);
     };
@@ -72,7 +82,7 @@ export class DeckStyler extends DeckDesk {
   toggleBullet(kind: "char" | "number" = "char") {
     const { pick } = this.state;
     const bullet = pick?.bullet && pick.numbered === (kind === "number") ? "none" : kind;
-    this.format(() => applySelectionParagraphFormat({ bullet }), { bullet }, { op: "setParagraphFormat", format: { bullet } });
+    this.format(() => markBullet(bullet), { bullet }, { op: "setParagraphFormat", format: { bullet } });
   }
   /** 줄 간격(%). 100이 한 줄 */
   setLineSpacing(lineSpacingPct: number) {

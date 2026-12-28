@@ -1,6 +1,6 @@
 import type { GroupRenderNode, RenderNode, RenderSlide, RenderTextLayout, ShapeRenderNode, TableRenderNode } from "@genoffice/pptx-render";
-import { selectionRunFormat } from "ieum/apps/slides/src/renderer/TextEditOverlay.tsx";
 import type { CellCoord } from "ieum/apps/slides/src/renderer/table-selection.ts";
+import { readTyping } from "./typing";
 
 export type TAlign = "left" | "center" | "right" | "justify";
 export type TKind = "text" | "shape" | "line" | "picture" | "table" | "chart" | "group" | "other";
@@ -64,28 +64,29 @@ export const pickOf = (nodes: RenderNode[], cells: readonly CellCoord[] | null, 
   if (!nodes.length) return null;
   const layouts = nodes.flatMap((node) => layoutsOf(node, cells));
   const lines = layouts.flatMap((layout) => layout.lines);
-  const runs = lines.flatMap((line) => line.runs).filter((run) => !run.isBullet && run.text.trim());
+  const letters = lines.flatMap((line) => line.runs).filter((run) => !run.isBullet);
+  const written = letters.filter((run) => run.text.trim());
+  // 빈 자리는 글 없이 모양만 있다(fillPrompts). 쓰면 나올 모양을 보인다.
+  const runs = written.length ? written : letters;
   const shapes = nodes as ShapeRenderNode[];
-  const live = typing ? selectionRunFormat() : null;
-  const state = (command: string) => typing && document.queryCommandState(command);
+  const every = (name: "bold" | "italic" | "underline" | "strike") => runs.length > 0 && runs.every((run) => run[name]);
+  const bullets = lines.flatMap((line) => line.runs).filter((run) => run.isBullet);
   return {
     kind: same(nodes.map(kindOf)) ?? "other",
     count: nodes.length,
     typing,
-    bold: typing ? state("bold") : runs.length > 0 && runs.every((run) => run.bold),
-    italic: typing ? state("italic") : runs.length > 0 && runs.every((run) => run.italic),
-    underline: typing ? state("underline") : runs.length > 0 && runs.every((run) => run.underline),
-    strike: typing ? state("strikeThrough") : runs.length > 0 && runs.every((run) => run.strike),
-    font: live?.fontFamily ?? same(runs.map((run) => run.srcFontFamily ?? run.fontFamily)),
-    size:
-      live?.fontSizePt ??
-      same(runs.map((run) => Math.round(((run.fontSizePx * 72) / 96 / scale / (layouts[0]?.fontScale ?? 1)) * 10) / 10)),
-    color: live?.color ?? same(runs.map((run) => run.color)),
-    align: typing
-      ? (["left", "center", "right"] as const).find((_, index) => state(["justifyLeft", "justifyCenter", "justifyRight"][index]!))
-      : (same(lines.map((line) => line.align)) as TAlign | undefined),
-    bullet: lines.length > 0 && lines.some((line) => line.runs.some((run) => run.isBullet)),
-    numbered: lines.some((line) => line.runs.some((run) => run.isBullet && /\d|\w[.)]$/.test(run.text.trim()))),
+    bold: every("bold"),
+    italic: every("italic"),
+    underline: every("underline"),
+    strike: every("strike"),
+    font: same(runs.map((run) => run.srcFontFamily ?? run.fontFamily)),
+    size: same(runs.map((run) => Math.round(((run.fontSizePx * 72) / 96 / scale / (layouts[0]?.fontScale ?? 1)) * 10) / 10)),
+    color: same(runs.map((run) => run.color)),
+    align: same(lines.map((line) => line.align)) as TAlign | undefined,
+    bullet: bullets.length > 0,
+    numbered: bullets.some((run) => !!run.numType),
+    // 치는 동안에는 아직 파일에 넣지 않은 글 칸이 맞다
+    ...(typing && readTyping()),
     merge: mergeOf(nodes[0], cells),
     fill: same(shapes.map((node) => (node.fill?.kind === "solid" ? node.fill.color : ""))) || undefined,
     stroke: same(shapes.map((node) => node.stroke?.color ?? "")) || undefined,

@@ -32,17 +32,18 @@ import { avatarFallback } from "utils/avatarFallback";
 import AcademyMenu from "pages/admin/AcademyMenu";
 import { PanelButton } from "components/panel/Panel";
 import { PageActions } from "components/sideMenu/PageHead";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 
 // style
 import style from "style/pages/admin/schools.module.scss";
 
 // hooks
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 // components
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
+import useCheckedRows from "components/tableV2/useCheckedRows";
 
 // popup/tab elements
 import EditPopup from "./popup/EditPopup/Index";
@@ -83,7 +84,8 @@ const Users = (props: Props) => {
   const [removeBulkPopupActive, setRemoveBulkPopupActive] =
     useState<boolean>(false);
 
-  const userSelectRef = useRef<any[]>([]);
+  const { withChecks, onChange: onCheck, pickedOf, clear: clearChecks } = useCheckedRows();
+  const picked: any[] = pickedOf(userList);
   const [activeFilter, setActiveFilter] = useState<TActiveFilter>("all");
 
   const addUserList = (users: any[]) => {
@@ -100,7 +102,7 @@ const Users = (props: Props) => {
 
   /** 표에서 고른 사람이 있어야 여는 창 */
   const withSelected = (openPopup: (open: boolean) => void) => {
-    if (userSelectRef.current.length === 0) alert(i18n.t("admin:users.noneSelected"));
+    if (picked.length === 0) alert(i18n.t("admin:users.noneSelected"));
     else openPopup(true);
   };
 
@@ -109,12 +111,10 @@ const Users = (props: Props) => {
       UserAPI.RUsers({})
         .then(({ users }) => {
           setUserList(users);
-          userSelectRef.current = [];
+          clearChecks();
           setIsLoading(false);
         })
-        .catch(() => {
-          alert("failed to load data");
-        });
+        .catch(ALERT_ERROR);
     }
     return () => {};
   }, [isLoading]);
@@ -134,10 +134,10 @@ const Users = (props: Props) => {
             users={userList}
             filter={activeFilter}
             onFilterChange={(next) => {
-              userSelectRef.current = [];
+              clearChecks();
               setActiveFilter(next);
             }}
-            getSelected={() => userSelectRef.current}
+            getSelected={() => picked}
             onUpdated={(updatedIds, isActive) =>
               setUserList((prev) =>
                 applyActiveState(prev, updatedIds, isActive)
@@ -151,7 +151,7 @@ const Users = (props: Props) => {
             type="object-array"
             control
             data={
-              filterUsersByActive(userList, activeFilter).map((user: any) => {
+              withChecks(filterUsersByActive(userList, activeFilter)).map((user: any) => {
                 return {
                   ...withActiveStatus(user),
                   schoolsText:
@@ -162,14 +162,10 @@ const Users = (props: Props) => {
                         )
                       : "",
                 };
-              }) || []
+              })
             }
             defaultPageBy={50}
-            onChange={(value: any[]) => {
-              userSelectRef.current = _.filter(value, {
-                tableRowChecked: true,
-              });
-            }}
+            onChange={onCheck}
             header={[
               {
                 text: "",
@@ -319,14 +315,14 @@ const Users = (props: Props) => {
       {schoolBulkPopup && (
         <SchoolBulkPopup
           setPopupActive={setSchoolBulkPopupActive}
-          selectedUserList={userSelectRef.current}
+          selectedUserList={picked}
           setIsLoading={setIsLoading}
         />
       )}
       {removeBulkPopupActive && (
         <RemoveBulkPopup
           setPopupActive={setRemoveBulkPopupActive}
-          selectedUserList={userSelectRef.current}
+          selectedUserList={picked}
           popUserList={popUserList}
         />
       )}
