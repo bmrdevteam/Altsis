@@ -21,6 +21,7 @@ import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard, pickBoardF
 import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
 import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, explainNote, kindSaid, pointsSaid, requiredSaid, requiredNote, specIssue } from "../lib/activitySpec.js";
 import { openSlots, slotQuestionNote } from "../lib/activitySlots.js";
+import { paperNote } from "../../core/testItems.js";
 import { choicesNote } from "../../core/givenChoices.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
@@ -60,6 +61,7 @@ const sameTitleOnBoard = async (ctx, board, title) => {
   return rows.find((row) => String(row.board?._id) === String(board._id) && squash(row.form?.title) === squash(title)) || null;
 };
 
+const onBoardPage = (page) => Boolean(page?.boardId || page?.formId);
 const boardName = (row) => `「${row.board?.name || row.board?.title || "보드"}」 보드`;
 
 export const sameTitleNote = (row) => {
@@ -99,6 +101,11 @@ const createActivity = defineTool({
   async propose(ctx, rawData) {
     // 사용자가 따옴표로 준 이름은 그대로(#1194, 모든 쓰기 도구 공통 lib/planInput.js). 카드와 저장이 같은 input을 쓴다.
     const request = ctx.taskRequest || ctx.userMessage || ctx.message;
+    const paper = ctx.turnFacts && !ctx.turnFacts.paperAsked && !onBoardPage(ctx.pageContext) ? paperNote(request) : "";
+    if (paper) {
+      ctx.turnFacts.paperAsked = true;
+      return { error: "ON_PAPER", summary: paper, redo: true, redoWith: "write_document", readOnly: true };
+    }
     const named = { ...rawData, title: String(rawData.title || "").slice(0, 100) };
     // 종류는 사용자 말이 정한다(lib/activitySpec.js kindSaid): 「퀴즈」라 했으면 퀴즈 정답 계약을 지난다.
     const { kind, note } = kindSaid(named, request);

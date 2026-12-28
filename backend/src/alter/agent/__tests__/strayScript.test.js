@@ -70,3 +70,8 @@ test("홀로 선 그리스 글자는 단위·수식 기호라 두고, 그리스 
   const text = "저항이 10 Ω인 전열선을 доступ 하세요.";
   expect(await fixStrayScript({ text, generate: async () => ({ text: text.replace("доступ", "연결") }) })).toBe("저항이 10 Ω인 전열선을 연결 하세요.");
 });
+
+test("수 뒤에 홀로 선 한자 단위는 묻지 않고 바꾼다", async () => {
+  expect(await fixStrayScript({ text: "도입 (5分)에는 지난 내용을 묻고 전개 (32分)에는 조사합니다." })).toBe("도입 (5분)에는 지난 내용을 묻고 전개 (32분)에는 조사합니다.");
+  expect(await fixStrayScript({ text: "시각은 5分이라고 적습니다.", message: "한자로 시각을 적는 법 알려 줘" })).toBe("시각은 5分이라고 적습니다.");
+});

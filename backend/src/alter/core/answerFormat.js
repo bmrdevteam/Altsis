@@ -11,6 +11,8 @@
  * 코드 블록(```) 안은 건드리지 않는다.
  */
 
+import { evenTableRules } from "./tableRule.js";
+
 const HEADING = /^#{1,6}\s+(.+?)\s*#*\s*$/;
 const NUMBERED = /^(\d{1,2})[.)]\s+(.*)$/;
 const BULLET = /^(?:[-*•·])\s+(.*)$/;
@@ -150,7 +152,7 @@ export const chatMarkdown = (text) => {
   return parts
     .map((part, index) => {
       if (index % 2 === 1) return part;
-      const lines = fixCjkEmphasis(dropCardMarkup(part)).split("\n").map(breakTags).join("\n").split("\n");
+      const lines = fixCjkEmphasis(evenTableRules(dropCardMarkup(part))).split("\n").map(breakTags).join("\n").split("\n");
       return unifyLists(boldSectionHeads(lines.map(spellLeadingDay)).map((line) => bulletize(demote(line)))).join("\n");
     })
     .join("");
