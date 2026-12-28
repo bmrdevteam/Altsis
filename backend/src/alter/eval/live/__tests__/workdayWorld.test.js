@@ -41,6 +41,7 @@ test("그날의 겹침·빈 시간·마감·리마인더를 진짜 도구가 읽
 
 test("그날 할 일의 차례에 그날 마감이 들고, 다음 주 일이 그 자리를 차지하지 않는다", async () => {
   const out = await read({ date: "2026-12-30", days: 1 }, "30일 할 일 우선순위 좀 정해 줘");
+  expect(out.summary).toMatch(/^물은 날은 12월 30일\(수\)이고 오늘은 12월 28일\(월\)입니다/);
   expect(out.plan).toHaveLength(3);
   expect(out.plan.join("\n")).toMatch(/시약 점검[\s\S]*겹친|겹친[\s\S]*시약 점검/);
   expect(out.plan.join("\n")).toContain("「탐구 보고서」");
