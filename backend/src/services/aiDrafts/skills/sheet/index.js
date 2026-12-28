@@ -18,6 +18,7 @@ import { plainChecks } from "../../kernel/checkSection.js";
 import { registerDraftSkill } from "../../registry.js";
 import { figureValues } from "./calc.js";
 import { readSheetDraft, SHEET_LIMITS, SHEET_NAMES, SHEET_PLACES, unknownNumbers } from "./contract.js";
+import { priorSheetText } from "./named.js";
 import { pagesPrompt } from "./pagePrompt.js";
 import { readSheetPages } from "./pages.js";
 import { repairPrompt, SHEET_SYSTEM, sheetPrompt } from "./prompts.js";
@@ -45,8 +46,8 @@ export const executeSheetDraftSkill = async ({ academyId, user, academy, season,
   const emit = typeof onEvent === "function" ? onEvent : () => {};
   const place = SHEET_PLACES.includes(context.sheetPlace) ? context.sheetPlace : "here";
   const request = truncateText(String(message || "").trim(), LIMITS.request);
-  const source = mergeContextSourceText(context, "", LIMITS.source);
   const view = readView(context.sheetView);
+  const source = truncateText([context.aiTaskHandoff ? "" : priorSheetText(context.priorSheet), mergeContextSourceText(context, "", LIMITS.source)].filter(Boolean).join("\n\n"), LIMITS.source);
   const fresh = isBlankView(view) || place === "new";
   // 견본 스타일로 만드는가. 고칠 때는 스타일을 입은 시트이거나 선생님이 골랐을 때만
   const { sheetLook } = context;
