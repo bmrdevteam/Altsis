@@ -30,8 +30,13 @@ import useScrollSpy from "hooks/useScrollSpy";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import { DocumentView, MarkdownEditor, MarkdownWysiwygView } from "components/markdown";
+import { starKey } from "./pointsKeys";
+import { answerKeyText } from "./quizAnswerKey";
+import QuizScoreBanner, { QuizFieldScore, quizResultOpen } from "./QuizScoreBanner";
+import ExamScreen from "./exam/ExamScreen";
+import ExamStart from "./exam/ExamStart";
+import useExam from "./exam/useExam";
 import { isFieldVisible } from "./fieldVisible";
-import { quizScoreKey, starKey } from "./pointsKeys";
 import {
   formHasCirculationField,
   getApprovalCirculation,
@@ -245,6 +250,7 @@ const AltFormRenderer = ({
     null
   );
   const [isLoading, setIsLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // 두 번 빠르게 눌러도 한 번만 보낸다 (상태는 다음 그리기까지 늦게 바뀜)
   const submitLockRef = useRef(false);
@@ -384,7 +390,7 @@ const AltFormRenderer = ({
         ALERT_ERROR(err);
         onBack();
       });
-  }, [formId]);
+  }, [formId, reloadKey]);
 
   // 사용자 검색 디바운스
   const searchUsers = useCallback(
@@ -783,10 +789,35 @@ const AltFormRenderer = ({
     onViewModeChange?.("review");
   };
 
+  /* ── 퀴즈의 시험: 시작해야 문항이 오고, 푸는 동안은 시험 화면만 보인다 ── */
+  const { settings: examSettings, exam, ...examRun } = useExam({
+    form,
+    answers: data,
+    onOpen: (opened, answers) => {
+      setForm(opened);
+      setViewMode("compose");
+      setErrors({});
+      setData(applyFieldDefaults(opened.fields, answers));
+    },
+    onDone: () => setReloadKey((key) => key + 1), // 낸 응답과 점수를 다시 읽는다
+    answersToSubmit: () => withEditorAnswers(data),
+  });
+  const findMissingInExam = async () => {
+    try {
+      const found = findErrors(await withEditorAnswers(data));
+      setErrors(found);
+      return Object.keys(found);
+    } catch (err) {
+      ALERT_ERROR(err);
+      return [""]; // 글을 올리지 못했다. 제출 창을 열지 않는다
+    }
+  };
+
   const importer = useImportResponse(form, data, setData, setComposeDirty);
   const localDraftKey =
     currentUser?._id &&
     form &&
+    !examSettings && // 시험의 답은 useExam이 서버에 저장한다
     (isComposeMode || editingSubmitted)
       ? formResponseDraftStorageKey(
           currentUser._id,
@@ -796,6 +827,7 @@ const AltFormRenderer = ({
       : null;
   const { lastSavedAt } = useFormResponseDraft({
     enabled:
+      !examSettings &&
       ((isLocalDraftItem && composeDirty) ||
         isServerDraftSlot ||
         editingSubmitted) &&
@@ -822,23 +854,9 @@ const AltFormRenderer = ({
     : isComposeMode && isSubmitted;
 
   // 퀴즈 결과 가시성
-  const quizScoreVisible = useMemo(() => {
-    if (!form?.settings.quizMode) return false;
-    if (!hasSubmittedViewRow) return false;
-    const reveal = form.settings.quizSettings?.scoreReveal;
-    if (reveal === "immediately") return true;
-    if (reveal === "afterDeadline") return !!isClosed;
-    return false;
-  }, [form, hasSubmittedViewRow, isClosed]);
-
-  const quizAnswerVisible = useMemo(() => {
-    if (!form?.settings.quizMode) return false;
-    if (!hasSubmittedViewRow) return false;
-    const reveal = form.settings.quizSettings?.answerReveal;
-    if (reveal === "immediately") return true;
-    if (reveal === "afterDeadline") return !!isClosed;
-    return false;
-  }, [form, hasSubmittedViewRow, isClosed]);
+  const quizOpen = (reveal?: string) => !!form?.settings.quizMode && hasSubmittedViewRow && quizResultOpen(reveal, activeRow?.data, !!isClosed);
+  const quizScoreVisible = quizOpen(form?.settings.quizSettings?.scoreReveal);
+  const quizAnswerVisible = quizOpen(form?.settings.quizSettings?.answerReveal);
 
   const assessmentFinalized = useMemo(() => {
     if (!form?.settings.assessmentMode) return false;
@@ -854,7 +872,7 @@ const AltFormRenderer = ({
 
   const setValue = (fieldId: string, value: any) => {
     if (isComposeMode) setComposeDirty(true);
-    responseGuard.noteChange(fieldId);
+    if (!examSettings) responseGuard.noteChange(fieldId); // 시험의 답은 쓰는 대로 저장한다
     setData((prev) => ({ ...prev, [fieldId]: value }));
     if (errors[fieldId]) {
       setErrors((prev) => {
@@ -887,6 +905,7 @@ const AltFormRenderer = ({
   const alterEnabled =
     !isLoading &&
     !!form &&
+    !examSettings &&
     (isComposeMode || editingSubmitted) &&
     canSubmit &&
     (!isSubmitted || canResubmit || canComposeMultiple || isServerDraftSlot);
@@ -937,8 +956,8 @@ const AltFormRenderer = ({
     return next;
   };
 
-  /** data: 검사할 답 */
-  const validate = (data: Record<string, any>): boolean => {
+  /** 비었거나 잘못된 칸. data: 검사할 답 */
+  const findErrors = (data: Record<string, any>) => {
     const newErrors: Record<string, string> = {};
     for (const field of form?.fields || []) {
       if (field.type === "content") continue;
@@ -1034,6 +1053,11 @@ const AltFormRenderer = ({
         if (v && isOutsideDateWindow(value, v)) newErrors[field._id] = t("renderer.error.dateWindow");
       }
     }
+    return newErrors;
+  };
+
+  const validate = (data: Record<string, any>): boolean => {
+    const newErrors = findErrors(data);
     setErrors(newErrors);
     // 빠진 칸이 화면 밖이면 단추가 고장 난 것처럼 보였다: 첫 빈 칸으로 가고 몇 개인지 알린다(#2651)
     const missed = (form?.fields || []).filter((field) => newErrors[field._id]);
@@ -1225,7 +1249,7 @@ const AltFormRenderer = ({
   };
 
   const handleSaveDraft = () => saveDraft();
-  const saveByKey = isComposeMode && canShowSaveDraft ? () => void (composeDirty && !isSavingDraft && !isSubmitting && handleSaveDraft()) : undefined;
+  const saveByKey = !examSettings && isComposeMode && canShowSaveDraft ? () => void (composeDirty && !isSavingDraft && !isSubmitting && handleSaveDraft()) : undefined;
   useSaveKey(saveByKey);
 
   const handleWithdraw = async () => {
@@ -2826,6 +2850,32 @@ const AltFormRenderer = ({
     </nav>
   );
 
+  if (examSettings && !exam) return null;
+  if (exam && examRun.active) {
+    return (
+      <>
+        <ExamScreen
+          form={form}
+          settings={examSettings!}
+          seed={exam.seed}
+          fields={respondentFields}
+          errors={errors}
+          {...examRun}
+          renderField={renderField}
+          onPreview={setPreviewFile}
+          findMissing={findMissingInExam}
+          isAnswered={(field) => editorAnswers.isEdited(field._id) || isFieldAnswered(field, data[field._id])}
+          onSubmit={() => examRun.finish()}
+        />
+        <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
+      </>
+    );
+  }
+  // 문항이 온 사람(교사, 이미 낸 사람)은 아래의 보통 화면을 본다
+  if (exam && !isReviewMode && (exam.stage !== "none" || !form.fields.length)) {
+    return <ExamStart form={form} exam={exam} settings={examSettings!} busy={examRun.busy} onStart={examRun.start} onBack={onBack} />;
+  }
+
   return (
     <div className={style.rendererContainer}>
       {/* 헤더: 보드 페이지 왼쪽 기준에 맞춤 (중앙 컬럼 밖).
@@ -3019,31 +3069,7 @@ const AltFormRenderer = ({
       <div className={style.rendererWithRail}>
       <div className={style.rendererBody}>
 
-      {/* 퀴즈 점수 배너 */}
-      {quizScoreVisible && activeRow && (
-        <div className={style.quizScoreBanner}>
-          <div className={style.quizScoreIcon}>📝</div>
-          <div className={style.quizScoreText}>
-            <strong>
-              {t(quizScoreKey(activeRow.data?._quiz_total), {
-                score: activeRow.data?._quiz_score ?? 0,
-                total: activeRow.data?._quiz_total ?? 0,
-              })}
-            </strong>
-            {activeRow.data?._quiz_total > 0 && (
-              <span>
-                (
-                {Math.round(
-                  ((activeRow.data?._quiz_score ?? 0) /
-                    activeRow.data._quiz_total) *
-                    100
-                )}
-                %)
-              </span>
-            )}
-          </div>
-        </div>
-      )}
+      {quizScoreVisible && activeRow && <QuizScoreBanner data={activeRow.data} />}
 
       {/* 평가 결과 (확정 후만) */}
       {assessmentFinalized &&
@@ -3252,15 +3278,14 @@ const AltFormRenderer = ({
                 {errors[field._id] && (
                   <div className={style.questionError}>{errors[field._id]}</div>
                 )}
+                {quizScoreVisible && <QuizFieldScore field={field} data={activeRow?.data} />}
                 {/* 퀴즈 정답 표시 */}
                 {quizAnswerVisible &&
                   field.correctAnswer !== undefined &&
                   field.correctAnswer !== null && (
                     <div className={style.correctAnswerHint}>
                       {t("renderer.quiz.answer", {
-                        answer: Array.isArray(field.correctAnswer)
-                          ? field.correctAnswer.join(", ")
-                          : String(field.correctAnswer),
+                        answer: answerKeyText(field.correctAnswer, { checked: t("builder.quiz.checked"), unchecked: t("builder.quiz.unchecked") }),
                       })}
                     </div>
                   )}
