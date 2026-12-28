@@ -53,8 +53,11 @@ export default function usePostEditGuard(input: Input) {
     });
   };
 
+  /** 이 화면에서 방금 처음 저장해 생긴 글. 기준은 adopt가 이미 잡았다. */
+  const adoptedRef = useRef<string>();
   // 같은 화면에서 다른 글로 바뀌면 기준을 새로 잡는다
   useEffect(() => {
+    if (postId && adoptedRef.current === postId) return;
     savedRef.current = false;
     contentEditedRef.current = false;
     baselineRef.current = null;
@@ -79,6 +82,16 @@ export default function usePostEditGuard(input: Input) {
   // 문서 탭 안에서도 쓰므로 다른 탭(# 변경)으로 가는 것도 떠나는 것으로 본다(#2583)
   useLeaveGuard(isDirty, !isLoading, undefined, leavesTab);
 
+  const snapshot = () => ({ edits: contentEditsRef.current, meta: metaSnapshot() });
+  /** 보낸 내용을 새 기준으로 잡는다. 그사이 더 고치지 않았으면 true */
+  const settle = (sent: ReturnType<typeof snapshot>, revision?: number) => {
+    baseRevisionRef.current = revision ?? baseRevisionRef.current;
+    const clean = contentEditsRef.current === sent.edits;
+    contentEditedRef.current = !clean;
+    baselineRef.current = sent.meta;
+    return clean;
+  };
+
   return {
     markContentEdited: () => {
       contentEditedRef.current = true;
@@ -95,6 +108,13 @@ export default function usePostEditGuard(input: Input) {
     markCreated: () => {
       savedRef.current = true;
     },
+    /** 저장하려고 보내는 지금 내용 */
+    snapshot,
+    /** 새 글이 만들어졌고, 이 화면에서 그 글을 이어 고친다 */
+    adopt: (id: string, sent: ReturnType<typeof snapshot>, revision?: number) => {
+      adoptedRef.current = id;
+      settle(sent, revision ?? 0);
+    },
     /**
      * 충돌을 확인하며 저장한다. 사용자가 덮어쓰기를 취소하면 false.
      * 저장하면 보낸 내용을 새 기준으로 잡는다. 저장하는 사이에 고친 것은 저장하지 않은 것으로 남는다.
@@ -102,7 +122,7 @@ export default function usePostEditGuard(input: Input) {
      */
     update: async (upost: UPost, id: string, data: TPostUpdateData) => {
       const checked = { ...data, baseRevision: baseRevisionRef.current };
-      const sent = { edits: contentEditsRef.current, meta: metaSnapshot() };
+      const sent = snapshot();
       let saved;
       try {
         saved = await upost({ params: { _id: id }, data: checked });
@@ -115,11 +135,7 @@ export default function usePostEditGuard(input: Input) {
           data: { ...checked, force: true },
         });
       }
-      baseRevisionRef.current = saved?.post?.revision ?? baseRevisionRef.current;
-      const clean = contentEditsRef.current === sent.edits;
-      contentEditedRef.current = !clean;
-      baselineRef.current = sent.meta;
-      return { clean };
+      return { clean: settle(sent, saved?.post?.revision) };
     },
   };
 }

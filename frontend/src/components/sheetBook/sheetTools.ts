@@ -7,7 +7,7 @@ import { TBookPrint, TBookRange, TConditionRule, WRAP } from "./book";
 import { cellTools } from "./cellTools";
 import { chartTools } from "./chartTools";
 import { ownStyle } from "./ownStyle";
-import { sortedPart, tableAround, TSortCell } from "./sortTable";
+import { sortedPart, tableAround, TSortCell, withoutEmptyEdges } from "./sortTable";
 import { DEFAULT_FONT_NAME } from "./xlsxStyles";
 
 type TWorkbook = ReturnType<FUniver["createWorkbook"]>;
@@ -74,12 +74,18 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, on
     },
   });
 
-  /** 고른 칸을 품은 표 */
-  const tableOf = (row: number, column: number) => {
+  const allValues = () => {
     const { endRow, endColumn } = sheet().getDataRange().getRange();
-    return tableAround(sheet().getRange(0, 0, endRow + 1, endColumn + 1).getRawValues(), row, column);
+    return sheet().getRange(0, 0, endRow + 1, endColumn + 1).getRawValues();
   };
-  const charts = chartTools(univer, workbook, tableOf, focus);
+  /** 고른 칸을 품은 표 */
+  const tableOf = (row: number, column: number) => tableAround(allValues(), row, column);
+  // 표를 다 쓰고 Enter로 내려간 빈 칸에서 넣어도 빈 줄이 막대가 되지 않는다
+  const chartTableOf = (row: number, column: number) => {
+    const values = allValues();
+    return withoutEmptyEdges(values, tableAround(values, row, column));
+  };
+  const charts = chartTools(univer, workbook, chartTableOf, focus);
 
   const read = (): TSheetState => {
     const now = sheet();

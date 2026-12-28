@@ -57,6 +57,26 @@ test("저장한 시트 글을 다시 열면 원본이 함께 온다", async () =
   expect((await read(body.post._id)).body.post.docSource).toMatchObject({ mode: "sheet", key: KEY });
 });
 
+test("그림만 있어 뽑은 글이 비어도 저장하고, 고쳐서 비우면 옛 글이 남지 않는다", async () => {
+  const empty = await makeSheet({ content: "" });
+  expect(empty.status).toBe(200);
+  expect((await read(empty.body.post._id)).body.post.docSource).toMatchObject({ key: KEY });
+
+  const { body } = await makeSheet();
+  const saved = await edit(body.post._id, { title: "예산", content: "", attachments: [fileOf(NEXT_KEY)], docSource: { mode: "sheet", key: NEXT_KEY } });
+  expect(saved.status).toBe(200);
+  const after = await Post(HOME).findById(body.post._id).lean();
+  expect(after.content).toBe("");
+  expect((await read(body.post._id)).body.post.docSource).toMatchObject({ key: NEXT_KEY });
+});
+
+test("원본이 없는 글은 비어 있을 수 없다", async () => {
+  expect((await makeSheet({ content: "", docSource: undefined, attachments: [] })).status).toBe(400);
+  const { body } = await makeSheet({ docSource: undefined, attachments: [] });
+  await edit(body.post._id, { title: "예산", content: "" });
+  expect((await Post(HOME).findById(body.post._id).lean()).content).toBe(TEXT);
+});
+
 test.each([
   ["첨부에 없는 키", { docSource: { mode: "sheet", key: NEXT_KEY } }],
   ["모르는 모드", { docSource: { mode: "movie", key: KEY } }],
