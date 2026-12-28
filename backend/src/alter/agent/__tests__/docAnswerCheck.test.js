@@ -82,5 +82,7 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
     const lines = ["우리 반은 2026년 4월 12일(일)에 알을 보았어요.", "- 장소: (기입 필요)"];
     const over = { draft: { ...notice, content: `# 관찰 기록\n${lines.join("\n")}` }, request: "읽기 자료 써 줘. 우리 반 기록이야. 4/12 알 보임" };
     expect(await ask(`OK\n[알릴 것] ${lines[0]} | 장소: (기입 필요)`, over)).toBe(answer);
+    const due = "제출 기한은 2027. 1. 15.(금)입니다.";
+    expect(await ask(`OK\n[알릴 것] ${due}`, { draft: { ...notice, content: `# 계획\n- ${due}` }, request: "계획 써 줘. 1모둠, 설계 15점" })).toContain(due);
   });
 });

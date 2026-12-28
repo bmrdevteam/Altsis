@@ -53,10 +53,11 @@ const candidatesIn = (content, earlier) => {
     })
     .slice(0, CANDIDATES);
 };
-/** 받은 날짜를 풀어 적은 줄인가: 날짜가 들었고 해 말고는 수가 모두 이미 나왔다(「4/12 알」 → 「2026년 4월 12일(일)에 알을 보았어요」, 2026-12-29 ch-16d). */
-const saidDate = (one, known) => {
-  const values = [...valuesIn(one)].filter((value) => value.length < 4 || value.includes("."));
-  return WITH_DAY.some(({ re }) => one.search(re) >= 0) && values.length > 0 && values.every((value) => known.has(value));
+/** 받은 날짜를 풀어 적은 줄인가(「4/12 알」 → 「2026년 4월 12일(일)에 알을 보았어요」, 2026-12-29 ch-16d). 월과 일이 받은 말에 나란히 있고 다른 수도 모두 나왔다. */
+const saidDate = (one, known, values) => {
+  const dates = WITH_DAY.flatMap(({ re, parts }) => [...one.matchAll(re)].map(parts));
+  const given = ({ month, day }) => new RegExp(`(?<!\\d)0?${month}\\D{1,3}0?${day}(?!\\d)`).test(known);
+  return dates.length > 0 && dates.every(given) && [...valuesIn(one)].every((value) => value.length > 3 || values.has(value));
 };
 /** 문서에 글자 그대로 있고, 사용자의 말·조회한 자료·앞 문서·답에는 없는 것만 남긴다. */
 const toTell = ({ line, content, known, earlier, candidates = [] }) => {
@@ -66,7 +67,7 @@ const toTell = ({ line, content, known, earlier, candidates = [] }) => {
   return line
     .split("|")
     .map((one) => (candidates[(one.trim().length < 4 ? Number.parseInt(one, 10) : 0) - 1] || one).trim().replace(/^[「"\-\s]+|[」"\s]+$/g, "").replace(/\*/g, ""))
-    .filter((one) => squash(one).length >= TELL_MIN && one.length <= TELL_CHARS && doc.includes(squash(one)) && !seen.includes(squash(one)) && !hasHole(one) && !saidDate(one, values) && !saidDeadline(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier))
+    .filter((one) => squash(one).length >= TELL_MIN && one.length <= TELL_CHARS && doc.includes(squash(one)) && !seen.includes(squash(one)) && !hasHole(one) && !saidDate(one, known, values) && !saidDeadline(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier))
     .slice(0, TELL_MAX);
 };
 
