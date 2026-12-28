@@ -99,5 +99,7 @@ test("교사만 응시 목록을 보고, 벗어난 기록이 담긴다", async (
   await ok(exams.leave, student, { params, body: { away: true } });
   expect((await call(exams.findAttempts, student, { params })).status).toBe(403);
   const { attempts } = await ok(exams.findAttempts, teacher, { params });
-  expect(attempts).toEqual([expect.objectContaining({ userId: "sample-student", submittedBy: undefined, leaves: [expect.any(Object)] })].map(plain).map((one) => expect.objectContaining(one)));
+  expect(attempts).toHaveLength(1);
+  expect(attempts[0]).toMatchObject({ userId: "sample-student", extraMinutes: 0, leaves: [{ seconds: 0 }] });
+  expect(attempts[0].submittedAt).toBeUndefined();
 });
