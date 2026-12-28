@@ -174,3 +174,16 @@ describe.each(Object.entries(bars))("%s", (_name, bar) => {
     expect(buttons(bar)[after.length - fromEnd]).toBeDisabled();
   });
 });
+
+test("퀴즈 정답은 낸 뒤에 서버에서 다시 받아 보인다", async () => {
+  mockForm = form({ quizMode: true, quizSettings: { scoreReveal: "immediately", answerReveal: "immediately", showWrongMarks: true } });
+  mockSubmit.mockImplementation(async () => {
+    mockForm = { ...mockForm, fields: [{ ...mockForm.fields[0], correctAnswer: "맞는 답" }] };
+    return { row: row({ isDraft: false }) };
+  });
+  await open();
+  write("내 답");
+  expect(screen.queryByText("정답: 맞는 답")).toBeNull();
+  await clickAt(bars.rail, words(bars.rail).indexOf("제출"));
+  expect(await screen.findByText("정답: 맞는 답")).toBeInTheDocument();
+});
