@@ -481,10 +481,9 @@
     "attachImage": "이미지 첨부",
     "attachFile": "파일 첨부",
     "uploading": "업로드 중…",
-    "dropImage": "🖼 이미지를 끌어 놓거나 클릭해 첨부",
-    "dropFile": "📎 파일를 끌어 놓거나 클릭해 첨부",
+    "photo": "사진",
+    "file": "파일",
     "hint": "최대 {{max}}개 · 20MB 이하",
-    "hintN": "최대 {{max}}개 · 20MB 이하 · {{n}}개 첨부됨",
     "maxFilesOne": "최대 {{max}}개까지 첨부할 수 있습니다.",
     "maxFilesMany": "최대 {{max}}개까지 첨부할 수 있습니다."
   },

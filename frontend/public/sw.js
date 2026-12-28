@@ -45,6 +45,8 @@ self.addEventListener("push", (event) => {
     badge: "/notification-badge.png",
     tag: data.tag || "altsis-notification",
     renotify: true,
+    // 서버가 보낸 시각. 휴대폰에 늦게 닿으면 알림에 「몇 분 전」으로 보여 늦은 것을 바로 알 수 있다.
+    ...(typeof data.sentAt === "number" ? { timestamp: data.sentAt } : {}),
     data: {
       url: data.url || "/",
     },
@@ -52,8 +54,9 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(
     (async () => {
-      await setBadgeFromPayload(data.badgeCount);
+      // 알림부터 띄운다. 뱃지가 늦거나 멈춰도 알림은 늦지 않게.
       await self.registration.showNotification(title, options);
+      await setBadgeFromPayload(data.badgeCount);
       // 앱을 열지 않고 알림만 받는 휴대폰도 새 sw.js를 받도록 업데이트를 확인한다.
       // 새 버전은 skipWaiting으로 바로 켜지므로 다음 알림부터 새 설정을 쓴다.
       try {

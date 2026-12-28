@@ -66,7 +66,9 @@ import {
 import {
   TFormEvaluation,
   TSeason,
+  TSeasonFormUsage,
   TSeasonWithRegistrations,
+  TSyllabusFormUpdates,
 } from "types/seasons";
 import { TRegistration } from "types/registrations";
 import { TSyllabus } from "types/syllabuses";
@@ -2041,15 +2043,13 @@ export default function useAPIv2() {
       _id: string;
     };
   }) {
-    const { usage } = await database.R({
+    const { usage, syllabusUpdates } = await database.R({
       location: `seasons/${props.params._id}/form/usage`,
     });
     return {
-      usage: usage as {
-        evaluation: boolean;
-        syllabus: boolean;
-        timetable: boolean;
-      },
+      usage: usage as TSeasonFormUsage,
+      // 옛 서버는 이 값을 주지 않는다
+      syllabusUpdates: (syllabusUpdates ?? { written: 0, forms: [] }) as TSyllabusFormUpdates,
     };
   }
 
