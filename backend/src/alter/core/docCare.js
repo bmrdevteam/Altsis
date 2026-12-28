@@ -77,7 +77,7 @@ const isLater = (text) => text.startsWith(LATER) && text.endsWith(")");
 const labelled = (line) => {
   const cells = line.trim().startsWith("|") ? line.split("|").map(plain).filter(Boolean) : null;
   if (cells) return { name: cells[0] || "", value: cells.length === 2 ? cells[1] : "" };
-  const found = /^([^:：]{1,30})[:：]\s*(.+)$/.exec(plain(line));
+  const found = !isLater(plain(line)) && /^([^:：]{1,30})[:：]\s*(.+)$/.exec(plain(line));
   return found ? { name: found[1], value: found[2] } : { name: "", value: plain(line) };
 };
 
