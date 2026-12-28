@@ -65,9 +65,10 @@ beforeAll(async () => {
   const insert = (model, docs) => model(academyId).collection.insertMany(docs);
   const enroll = (_id, user, season, classTitle, time) => ({ _id, student: user._id, season, school, syllabus: oid(), classTitle, time });
   studentRegistration = oid();
+  await Season(academyId).init(); // 겹침 막는 색인이 늘 먼저 있게 한다(늦게 만들어질 때만 통과하던 시험)
   await insert(Season, [
-    { _id: lastSeason, school },
-    { _id: thisSeason, school },
+    { _id: lastSeason, school, year: "2026학년도", term: "1학기" },
+    { _id: thisSeason, school, year: "2026학년도", term: "2학기" },
   ]);
   await insert(Registration, [
     { user: student._id, season: lastSeason, school, role: "student", period: PERIOD[lastSeason] },
