@@ -82,6 +82,14 @@ describe("조언 답의 먼저 할 한 가지(daybrief r10·r12 db-first-step)",
     const atEnd = `1. 오늘 08:20 리마인더: 과학실 시약 점검\n\n${line}`;
     expect(withFirstLine(atEnd, line, name)).toBe(atEnd);
   });
+  test("목록 뒤에 첫 줄과 같은 말로 다시 권하면 끝이든 가운데든 뺀다(db44 db2-priority)", () => {
+    const name = "과학실 시약 점검";
+    const list = "1. **08:20 과학실 시약 점검** (리마인더)\n2. 겹친 일정 정리";
+    const rest = "그 밖에 챙길 일은 시험 시간표 확인입니다.";
+    const want = `${line}\n${list}\n\n${rest}`;
+    expect(withFirstLine(`${line}\n${list}\n\n${rest}\n\n먼저 과학실 시약 점검부터 하세요.`, line, name)).toBe(want);
+    expect(withFirstLine(`${line}\n${list}\n\n먼저 **과학실 시약 점검**부터 하세요. 08:20에 걸어 둔 일입니다.\n\n${rest}`, line, name)).toBe(want);
+  });
   test("day-answer 단계가 조언 턴에도 돈다", () => {
     const env = { mode: "chat", turnFacts: { dayAdvice: { firstLine: line } } };
     const text = "1. 시약 점검";
