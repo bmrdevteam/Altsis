@@ -18,6 +18,7 @@ export const isLiveSite = (html: string): boolean =>
  * 떼어 놓은 iframe에서 달라지는 것을 메운다.
  * - 저장소(localStorage·sessionStorage)는 읽기만 해도 오류라, 보는 동안만 기억하는 것으로 바꾼다.
  * - 문서 안 링크(#)는 앱의 주소로 풀려 앱이 열리므로 직접 옮기고, 바깥 링크는 새 창으로 연다.
+ *   쪽이 여럿이면 그 자리가 든 쪽을 펼친다(sitePages.ts와 같은 표시).
  */
 const HELPER = `<script>(() => {
   const memory = () => {
@@ -44,7 +45,13 @@ const HELPER = `<script>(() => {
     } else if (!/^javascript:/i.test(href)) {
       event.preventDefault();
       if (href === "#" || href === "#top") scrollTo({ top: 0 });
-      else if (href[0] === "#") document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
+      else if (href[0] === "#") {
+        const target = document.getElementById(decodeURIComponent(href.slice(1)));
+        const page = target?.closest("main[data-page]");
+        if (page) document.querySelectorAll("main[data-page]").forEach((one) => one.toggleAttribute("data-here", one === page));
+        if (target && target === page) scrollTo({ top: 0 });
+        else target?.scrollIntoView();
+      }
     }
   });
   addEventListener("message", (event) => {

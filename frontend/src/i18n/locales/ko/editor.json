@@ -962,7 +962,16 @@
         "bold": "또렷한",
         "lively": "발랄한"
       }
-    }
+    },
+    "pages": "쪽",
+    "newPage": "새 쪽",
+    "homePage": "홈",
+    "pageNumber": "쪽 {{n}}",
+    "pageName": "쪽 이름",
+    "pageBefore": "앞으로 옮기기",
+    "pageAfter": "뒤로 옮기기",
+    "removePage": "쪽 삭제",
+    "goHome": "제자리로"
   },
   "ribbon": {
     "label": "편집 도구",
