@@ -7,6 +7,7 @@
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { ANSWER_MAX, tooLongText } from "../alter/aiTask/answer.js";
 import { importLine } from "../alter/aiTask/request.js";
+import { schoolPlace } from "../alter/core/place.js";
 import { logger } from "../log/logger.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import { ownAssistantMessage, readAiTaskAnswer, recordAnswer } from "../services/alterAiTask.js";
@@ -29,7 +30,7 @@ export const answer = async (req, res) => {
     const saved = await appendAlterTurnOrStartNew({
       academyId: req.user.academyId,
       userId: req.user._id,
-      seasonId: String(found.conv.season || ""),
+      seasonId: found.conv.season ? String(found.conv.season) : schoolPlace(found.conv.school),
       conversationId: String(found.msg.conversation),
       userMessage: importLine({ image: Boolean(image), length: text.trim().length }), // 다음 요청이 선생님 말로 읽지 않는 표시(alter/aiTask/request.js)
       assistantMessage: result.text,

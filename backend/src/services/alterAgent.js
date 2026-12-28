@@ -16,6 +16,7 @@ import { isServerWriteTurn } from "../alter/core/stepResume.js";
 import { loadAlterImageParts, scopeAlterAttachments } from "./alterAttachments.js";
 import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_DRAFTS_TOTAL, AGENT_HISTORY_MESSAGES, AGENT_HISTORY_PASTE_CHARS } from "../alter/core/limits.js";
 import { hasDocMark } from "../alter/core/draftEdit.js";
+import { placeFields, schoolPlace } from "../alter/core/place.js";
 import { readOpenDesign } from "../alter/tools/lib/openDesign.js";
 import { schoolTimeZone } from "../utils/schoolTime.js";
 
@@ -147,7 +148,8 @@ export const prepareAlterAgentCall = ({
       timeZone: schoolTimeZone({ academy }),
       school,
       season,
-      seasonId: String(season?._id || context.seasonId || ""),
+      // 학기 없이 학교에서 여는 턴이면 seasonId는 비고 place에 학교가 있다(alter/core/place.js). 화면이 보낸 학기는 쓰지 않는다.
+      ...placeFields(season || !school?._id ? String(season?._id || context.seasonId || "") : schoolPlace(school._id)),
       // 서버가 정한 대화 id(routes/alterTurnHandler). 카드·작업 사본이 대화에 묶인다(#1306).
       conversationId: /^[a-f0-9]{24}$/i.test(String(context.conversationId || "")) ? String(context.conversationId) : "",
       registration,

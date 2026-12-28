@@ -4,7 +4,7 @@
  *   학기 화면의 등록(GET /seasons/:id 의 registrations: 역할·학년·반·담임·부담임). 사람마다 아이디·등급·역할·학년·반·담임·부담임이 같아야 한다.
  *   도구는 학교 관리자만 쓴다. 교사·학생에게는 명단을 내놓지 않는지만 본다(사용자 탭은 관리 화면이다. 다만 목록 API 자체는
  *   utils/userVisibility.js가 학교 소속 누구에게나 디렉터리 항목으로 연다).
- * - find_settings(학기 설정) ↔ 학기 화면(GET /seasons/:id 의 season): 학기 활성, 이번 학기 AI 사용, 개설·수강신청·평가 권한(교사·학생)의
+ * - find_settings(학기 설정) ↔ 학기 화면(GET /seasons/:id 의 season): 학기 활성, 개설·수강신청·평가 권한(교사·학생)의
  *   지금 값이 같아야 한다. 학기 설정은 학교 관리자만 바꾸므로 교사에게는 지금 값 없이 관리자만 바꾼다고 알리는지 본다.
  * 지금 다른 곳은 knownGaps.js에 적힌 것만 허용한다.
  */
@@ -81,7 +81,6 @@ const toolUsers = async (person) => {
 /** 비교하는 학기 설정: 설정 id → 학기 화면 값에서 기대하는 글자. */
 const SEASON_VALUES = {
   "season.activated": (s) => (s.isActivated ? "활성" : "비활성"),
-  "season.aiEnabled": (s) => (s.aiSettings?.enabled ? "켜짐" : "꺼짐"),
   "season.syllabus.teacher": (s) => (s.permissionSyllabusV2?.teacher ? "열림" : "닫힘"),
   "season.syllabus.student": (s) => (s.permissionSyllabusV2?.student ? "열림" : "닫힘"),
   "season.enrollment.teacher": (s) => (s.permissionEnrollmentV2?.teacher ? "열림" : "닫힘"),
@@ -106,7 +105,7 @@ beforeAll(async () => {
     {
       $set: {
         isActivated: true,
-        aiSettings: { enabled: true, permission: { teacher: true, student: false } },
+        aiSettings: { permission: { teacher: true, student: false } },
         permissionSyllabusV2: { teacher: true, student: false, exceptions: [] },
         permissionEnrollmentV2: { teacher: false, student: true, exceptions: [] },
         permissionEvaluationV2: { teacher: true, student: false, exceptions: [] },

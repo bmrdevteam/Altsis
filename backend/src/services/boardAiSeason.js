@@ -28,7 +28,7 @@ const requestedSeason = async (academyId, board, user, seasonId) => {
  * @param {Object} board
  * @param {Object} user
  * @param {unknown} [seasonId] 화면이 보낸 학기
- * @returns {Promise<Object|null>} 학기 문서. 정할 수 없으면 null(부르는 쪽은 AI가 꺼진 것으로 다룬다)
+ * @returns {Promise<Object|null>} 학기 문서. 정할 수 없으면 null(부르는 쪽이 학기 없이 쓰는 사람인지 services/schoolRole.js로 본다)
  */
 export const resolveBoardAiSeason = async (academyId, board, user, seasonId) => {
   if (!board?.school) return null;

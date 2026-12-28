@@ -148,6 +148,7 @@ const school = await School(ACADEMY_ID).create({
   schoolId: "demo",
   schoolName: "데모학교",
   aiEnabled: true,
+  aiBySchool: true,
   boardEnabled: true,
   aiConfig: {
     permission: { teacher: true, student: false, exceptions: [] },
@@ -209,7 +210,6 @@ const season = await Season(ACADEMY_ID).create({
   period: seasonPeriod,
   isActivated: true,
   aiSettings: {
-    enabled: true,
     permission: { teacher: true, student: false },
     guidelines: "",
     references: [],

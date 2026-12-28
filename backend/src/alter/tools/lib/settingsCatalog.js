@@ -17,6 +17,7 @@ import {
   getSeasonPermissionField,
   SEASON_PERMISSION_LABELS,
 } from "../../../services/seasonPermissions.js";
+import { isSchoolAiOn, schoolAiSwitch } from "../../../services/schoolAi.js";
 import { setSeasonActivated, setSeasonPeriod } from "../../../services/seasonLifecycle.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { particle, quoteWith } from "../../core/particle.js";
@@ -421,7 +422,15 @@ const seasonPeriodSetting = (edge) => ({
 const SCHOOL_SETTINGS = [
   schoolSwitch("school.chatEnabled", "chatEnabled", "학교 채팅 기능", ["채팅", "채팅기능", "메신저"], "끄면 이 학교에서 채팅을 쓸 수 없습니다."),
   schoolSwitch("school.boardEnabled", "boardEnabled", "학교 보드 기능", ["보드기능", "보드사용"], "끄면 이 학교에서 보드를 쓸 수 없습니다."),
-  schoolSwitch("school.aiEnabled", "aiEnabled", "학교 AI 기능", ["AI기능", "AI사용", "인공지능", "알터"], "끄면 이 학교에서 Alter를 쓸 수 없습니다."),
+  {
+    ...schoolSwitch("school.aiEnabled", "aiEnabled", "학교 AI 기능", ["AI기능", "AI사용", "인공지능", "알터", "AI켜기", "AI끄기", "Alter사용"]),
+    read: (ctx, t) => isSchoolAiOn(ctx.academyId, t.school),
+    apply: async (ctx, t, value) => {
+      t.school.set(schoolAiSwitch(value));
+      await t.school.save();
+    },
+    note: (ctx, t, value) => (value ? "" : "끄면 이 학교에서 Alter를 쓸 수 없습니다(지금 이 대화도 포함)."),
+  },
   schoolSwitch("school.goalsEnabled", "goalsEnabled", "학교 목표 기능", ["목표기능", "목표사용", "학교목표"]),
   schoolFlag("school.boardCreation.teacher", "boardCreationPermission.teacher", "보드 만들기 권한(교사)", ["보드만들기", "보드생성", "보드개설", "교사"]),
   schoolFlag("school.boardCreation.student", "boardCreationPermission.student", "보드 만들기 권한(학생)", ["보드만들기", "보드생성", "보드개설", "학생"]),
@@ -454,33 +463,6 @@ const SCHOOL_SETTINGS = [
   },
   seasonPeriodSetting("start"),
   seasonPeriodSetting("end"),
-  {
-    id: "season.aiEnabled",
-    label: "이번 학기 AI 사용",
-    area: "학기",
-    target: "season",
-    aliases: ["학기AI", "AI켜기", "AI끄기", "Alter사용"],
-    ...booleanValue,
-    read: (ctx, t) => Boolean(t.season.aiSettings?.enabled),
-    apply: async (ctx, t, value) => {
-      const season = t.season;
-      if (!season.aiSettings) {
-        season.aiSettings = {
-          enabled: false,
-          permission: { teacher: false, student: false },
-          guidelines: "",
-          references: [],
-          examples: {},
-          exampleSyllabusIds: [],
-        };
-      }
-      season.aiSettings.enabled = value;
-      season.markModified("aiSettings");
-      await season.save();
-    },
-    note: (ctx, t, value) => (value ? "" : "끄면 이 학기에서 Alter를 쓸 수 없습니다(지금 이 대화도 포함)."),
-    refresh: "season",
-  },
 ];
 
 /* ---------- 아카데미 AI 사용 한도(#966) ---------- */
