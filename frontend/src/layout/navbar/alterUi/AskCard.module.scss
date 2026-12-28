@@ -1,0 +1,57 @@
+// 되묻기 카드에만 있는 것: 설명이 붙은 보기 줄과 직접 쓰는 칸
+.options {
+  margin-top: 12px;
+  padding-bottom: 0;
+}
+
+.option {
+  flex-wrap: wrap;
+  gap: 0 10px;
+
+  &[aria-pressed="true"] {
+    font-weight: 700;
+  }
+}
+
+.name {
+  font-weight: 600;
+}
+
+.desc {
+  flex: 1 1 160px;
+  color: var(--tone-text);
+}
+
+.typeRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card-bg);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+
+  &::placeholder {
+    color: var(--accent-3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tone-strong);
+    outline-offset: 1px;
+  }
+}
+
+.steps {
+  white-space: pre-line;
+  color: var(--accent-1);
+}

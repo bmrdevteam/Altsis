@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import type { TDeckEdit, TDraftItem, TDraftPage } from "components/deck/deckBundle";
 import ApplyDraftButton from "./ApplyDraftButton";
+import { draftLook } from "./cardTone";
 import DraftPreviewShell from "./DraftPreviewShell";
 import type { TAlterDeckDraftResult } from "./types";
 import style from "../Alter.module.scss";
@@ -54,9 +55,9 @@ const DeckDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
   return (
     <DraftPreviewShell
       title={title || i18n.t("alter:skill.deck-draft")}
-      kindLabel={i18n.t("alter:skill.deck-draft")}
-      meta={{ label: size, variant: "neutral" }}
-      summary={[mode, pictures.length ? i18n.t("alter:deck.fromPixabay", { n: pictures.length }) : ""].filter(Boolean).join(" · ")}
+      look={draftLook(draft)}
+      meta={[size, mode, pictures.length > 0 && i18n.t("alter:deck.fromPixabay", { n: pictures.length })]}
+      rows={blocks.map(({ head, lines }, at) => ({ id: String(at), name: head, text: lines.join("\n") }))}
       checkNote={look.length ? i18n.t("alter:deck.toCheck", { list: look.join(" · ") }) : undefined}
       source={<pre>{blocks.map(({ head, lines }) => [head, ...lines].join("\n")).join("\n\n")}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}

@@ -15,14 +15,15 @@ import {
 } from "utils/activityDraft";
 import ApplyDraftButton from "./ApplyDraftButton";
 import DraftDataTable from "./DraftDataTable";
+import { draftLook, skillLook } from "./cardTone";
 import DraftPreviewShell from "./DraftPreviewShell";
+import type { TDraftRow } from "./DraftRows";
 import DraftRichBody from "./DraftRichBody";
 import DeckDraftCard from "./DeckDraftCard";
 import SheetDraftCard from "./SheetDraftCard";
 import SiteDraftCard from "./SiteDraftCard";
 import DocumentDraftCard from "./DocumentDraftCard";
 import { formResponseCard } from "./formResponseCard";
-import { draftMetaVariantClass } from "./DraftResultCard";
 import {
   buildCsv,
   buildSearchCsv,
@@ -76,6 +77,9 @@ type Props = {
   onApply: (msgId: string, draft: TAlterDraftResult) => void;
 };
 
+const LEVEL_CLASS = { good: style.levelGood, fair: style.levelFair, empty: style.levelEmpty, needs: style.levelNeeds, neutral: style.levelNeutral };
+const levelClass = (level?: string) => LEVEL_CLASS[reviewLevelToVariant(level) || "neutral"];
+
 const FieldBlocks = ({
   entries,
 }: {
@@ -95,13 +99,14 @@ const FieldBlocks = ({
   </div>
 );
 
-const countStudentDraftCells = (
+/** 「빈 칸만 채우기」라 넣지 않을 칸 수 */
+const countSkippedCells = (
   rows: Array<{ studentId: string; values: Record<string, string> }>,
   targetLabels: string[],
   resolveCurrent: (studentId: string, label: string) => unknown,
   fillEmptyOnly: boolean
 ) => {
-  let fill = 0;
+  if (!fillEmptyOnly) return 0;
   let skip = 0;
   for (const row of rows) {
     const labels =
@@ -109,14 +114,21 @@ const countStudentDraftCells = (
     for (const label of labels) {
       const next = row.values?.[label];
       if (next == null || String(next).trim() === "") continue;
-      const cur = resolveCurrent(row.studentId, label);
-      const empty = isEmptyEval(cur);
-      if (fillEmptyOnly && !empty) skip += 1;
-      else fill += 1;
+      if (!isEmptyEval(resolveCurrent(row.studentId, label))) skip += 1;
     }
   }
-  return { fill, skip };
+  return skip;
 };
+
+const morePeople = (n: number) => i18n.t("alter:draft.morePeople", { n });
+
+/** 학생마다 한 줄. 항목이 둘 이상이면 항목 이름을 글 앞에 붙인다. */
+const studentRows = (rows: Array<Record<string, string>>, targetLabels: string[] = []): TDraftRow[] =>
+  rows.map((row) => {
+    const labels = targetLabels.length ? targetLabels : Object.keys(row).filter((key) => !key.startsWith("_"));
+    const written = labels.filter((label) => String(row[label] ?? "").trim());
+    return { id: row._id, name: row._name, text: written.map((label) => (labels.length > 1 ? `${label}: ${row[label]}` : row[label])).join("\n") };
+  });
 
 const studentTableRows = (
   rows: Array<{
@@ -239,10 +251,8 @@ const SearchResultCard = ({ draft }: { draft: TAlterSearchDraftResult }) => {
   return (
     <DraftPreviewShell
       title={i18n.t("alter:result.searchResult")}
-      meta={{
-        label: draft.truncated ? i18n.t(count === 1 ? "alter:result.countPartialOne" : "alter:result.countPartialMany", { n: count }) : i18n.t(count === 1 ? "alter:result.countOne" : "alter:result.countMany", { n: count }),
-        variant: "neutral",
-      }}
+      look={draftLook(draft)}
+      meta={[draft.truncated ? i18n.t(count === 1 ? "alter:result.countPartialOne" : "alter:result.countPartialMany", { n: count }) : i18n.t(count === 1 ? "alter:result.countOne" : "alter:result.countMany", { n: count })]}
       summary={
         draft.truncated
           ? i18n.t("alter:result.truncatedNote")
@@ -321,28 +331,16 @@ const SkillDraftResult = ({
   if (draft && isSyllabusDraft(draft)) {
     const filled = (draft.items || []).filter((it) => it.value);
     const current = pageContext?.getCurrentInfo?.() || {};
-    let skip = 0;
-    let fill = 0;
-    for (const item of filled) {
-      const cur = current[item.field];
-      if (cur != null && String(cur).trim() !== "") skip += 1;
-      else fill += 1;
-    }
+    const skip = filled.filter((item) => String(current[item.field] ?? "").trim() !== "").length;
     return (
       <DraftPreviewShell
         title={i18n.t("alter:result.syllabusPreview")}
-        meta={{
-          label: i18n.t("alter:result.itemsOf", { n: filled.length, total: (draft.items || []).length }),
-          variant: "neutral",
-        }}
-        summary={
-          <>
-            {fill > 0 ? i18n.t("alter:result.toFill", { n: fill }) : null}
-            {fill > 0 && skip > 0 ? " · " : null}
-            {skip > 0 ? i18n.t("alter:result.alreadyFilled", { n: skip }) : null}
-            {fill === 0 && skip === 0 ? i18n.t("alter:result.checkThenApply") : null}
-          </>
-        }
+        look={draftLook(draft)}
+        meta={[
+          i18n.t("alter:result.itemsOf", { n: filled.length, total: (draft.items || []).length }),
+          skip > 0 && i18n.t("alter:result.alreadyFilled", { n: skip }),
+        ]}
+        rows={filled.map((item) => ({ id: item.field, name: item.field, text: item.value, rich: looksLikeRichDraftText(item.value) }))}
         source={
           <pre>
             {[...Object.entries(draft.basics || {}).map(([k, v]) => `${i18n.t("alter:result.openField", { name: k })}\n${v}`), ...filled.map((it) => `${it.field}\n${it.value}`)].join("\n\n")}
@@ -375,7 +373,7 @@ const SkillDraftResult = ({
     const pageRows: TAlterEvaluationRow[] = onItsPage
       ? pageContext?.getEvaluationRows?.() || []
       : [];
-    const { fill, skip } = countStudentDraftCells(
+    const skip = countSkippedCells(
       draft.rows || [],
       draft.targetLabels || [],
       (studentId, label) => {
@@ -396,19 +394,10 @@ const SkillDraftResult = ({
     return (
       <DraftPreviewShell
         title={i18n.t("alter:result.evalPreview")}
-        meta={{
-          label: i18n.t((draft.rows?.length || 0) === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: draft.rows?.length || 0 }),
-          variant: "neutral",
-        }}
-        summary={
-          <>
-            {i18n.t("alter:result.items", { names: (draft.targetLabels || []).join(", ") || "-" })}
-            {fillEmptyOnly ? i18n.t("alter:result.emptyOnlyApply") : i18n.t("alter:result.overwritable")}
-            {fill > 0 || skip > 0
-              ? skip > 0 ? i18n.t("alter:result.plannedSkip", { fill, skip }) : i18n.t("alter:result.planned", { fill })
-              : ""}
-          </>
-        }
+        look={draftLook(draft)}
+        meta={[i18n.t((draft.rows?.length || 0) === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: draft.rows?.length || 0 }), (draft.targetLabels || []).join(", "), skip > 0 && i18n.t("alter:result.skipped", { n: skip })]}
+        rows={studentRows(tableRows, draft.targetLabels)}
+        moreLabel={morePeople}
         menu={draft.csv ? [{ key: "csv", label: csvLabel(), onSelect: () => downloadCsv(draft.csv, "evaluation-draft.csv") }] : undefined}
         actions={
           <ApplyDraftButton
@@ -448,7 +437,7 @@ const SkillDraftResult = ({
 
   if (draft && isArchiveDraft(draft)) {
     const fillEmptyOnly = draft.fillEmptyOnly !== false;
-    const { fill, skip } = countStudentDraftCells(
+    const skip = countSkippedCells(
       draft.rows || [],
       draft.targetLabels || [],
       (studentId, label) => {
@@ -469,20 +458,10 @@ const SkillDraftResult = ({
     return (
       <DraftPreviewShell
         title={i18n.t("alter:result.archivePreview")}
-        meta={{
-          label: i18n.t((draft.rows?.length || 0) === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: draft.rows?.length || 0 }),
-          variant: "neutral",
-        }}
-        summary={
-          <>
-            {i18n.t("alter:result.items", { names: (draft.targetLabels || []).join(", ") || "-" })}
-            {draft.writeMode === "sameText" ? i18n.t("alter:result.sameText") : i18n.t("alter:result.perStudent")}
-            {fillEmptyOnly ? i18n.t("alter:result.emptyOnlyApply") : i18n.t("alter:result.overwritable")}
-            {fill > 0 || skip > 0
-              ? skip > 0 ? i18n.t("alter:result.plannedSkip", { fill, skip }) : i18n.t("alter:result.planned", { fill })
-              : ""}
-          </>
-        }
+        look={draftLook(draft)}
+        meta={[i18n.t((draft.rows?.length || 0) === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: draft.rows?.length || 0 }), (draft.targetLabels || []).join(", "), skip > 0 && i18n.t("alter:result.skipped", { n: skip })]}
+        rows={studentRows(tableRows, draft.targetLabels)}
+        moreLabel={morePeople}
         menu={[{ key: "csv", label: csvLabel(), onSelect: () => downloadCsv(buildCsv(columns, tableRows), "archive-draft.csv") }]}
         actions={
           <ApplyDraftButton
@@ -535,14 +514,10 @@ const SkillDraftResult = ({
     return (
       <DraftPreviewShell
         title={i18n.t("alter:result.reviewReport")}
-        meta={{
-          label:
-            reviewLevelLabel(review.overallLevel) ||
-            review.overallLevel ||
-            i18n.t("alter:draft.kind.check"),
-          variant: reviewLevelToVariant(review.overallLevel),
-        }}
+        look={skillLook("document-review")}
+        meta={[reviewLevelLabel(review.overallLevel) || review.overallLevel]}
         summary={review.summary || undefined}
+        rows={review.items.map((item, idx) => ({ id: String(idx), name: item.field || i18n.t("alter:result.item"), text: [item.comment, item.suggestion && i18n.t("alter:result.suggestion", { text: item.suggestion })].filter(Boolean).join("\n") }))}
         source={
           <pre>
             {(review.items || [])
@@ -562,9 +537,7 @@ const SkillDraftResult = ({
             <div className={style.reviewHeader}>
               <span>{item.field || i18n.t("alter:result.item")}</span>
               <span
-                className={`${style.levelChip} ${draftMetaVariantClass(
-                  reviewLevelToVariant(item.level)
-                )}`}
+                className={`${style.levelChip} ${levelClass(item.level)}`}
               >
                 {reviewLevelLabel(item.level) || item.level || ""}
               </span>
@@ -620,9 +593,9 @@ const SkillDraftResult = ({
     return (
       <DraftPreviewShell
         title={card.title}
-        kindLabel={i18n.t("alter:aiTask.kind.response")}
-        meta={{ label: card.meta, variant: "neutral" }}
-        summary={card.summary}
+        look={draftLook(draft)}
+        meta={[card.summary]}
+        rows={card.entries.map(({ fieldId, label, text, rich }) => ({ id: fieldId, name: label, text, rich }))}
         checkNote={card.checkNote}
         source={<pre>{card.sourceText}</pre>}
         actions={
@@ -667,19 +640,13 @@ const SkillDraftResult = ({
     return (
       <DraftPreviewShell
         title={draft.title || i18n.t("alter:result.activityDraft")}
-        kindLabel={i18n.t("alter:aiTask.kind.activity")}
-        meta={{
-          label: draft.writeMode === "refine" ? i18n.t("alter:draft.refine") : i18n.t("alter:draft.writeNew"),
-          variant: "neutral",
-        }}
-        summary={[
+        look={draftLook(draft)}
+        meta={[
           formTypeLabel || i18n.t("alter:aiTask.kind.activity"),
           i18n.t(fields.length === 1 ? "alter:result.questionsOne" : "alter:result.questionsMany", { n: fields.length }),
           (draft.rubrics || []).length > 0 ? i18n.t(((draft.rubrics || []).length) === 1 ? "alter:result.rubricsOne" : "alter:result.rubricsMany", { n: (draft.rubrics || []).length }) : "",
           modeBits.join(", "),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        ]}
         source={
           <pre>
             {fields
@@ -795,19 +762,14 @@ const SkillDraftResult = ({
     return (
       <DraftPreviewShell
         title={i18n.t("alter:result.formPreview")}
-        meta={{
-          label: isRefine ? i18n.t("alter:result.partial") : i18n.t("alter:draft.writeNew"),
-          variant: "neutral",
-        }}
-        summary={
-          <>
-            {i18n.t("alter:result.title", { title: draft.title || preview.title || "-" })}
-            {typeLabel ? ` · ${typeLabel}` : ""}
-            {isRefine
-              ? i18n.t(((draft.ops || []).length) === 1 ? "alter:result.placesOne" : "alter:result.placesMany", { n: (draft.ops || []).length })
-              : i18n.t(blocks.length === 1 ? "alter:result.blocksOne" : "alter:result.blocksMany", { n: blocks.length })}
-          </>
-        }
+        look={draftLook(draft)}
+        meta={[
+          draft.title || preview.title,
+          typeLabel,
+          isRefine
+            ? i18n.t((draft.ops || []).length === 1 ? "alter:result.placesOne" : "alter:result.placesMany", { n: (draft.ops || []).length })
+            : i18n.t(blocks.length === 1 ? "alter:result.blocksOne" : "alter:result.blocksMany", { n: blocks.length }),
+        ]}
         source={
           <pre>
             {isRefine
@@ -864,7 +826,6 @@ const SkillDraftResult = ({
         };
     const fieldEntries = Object.entries(single?.byField || {});
     const current = pageContext?.getAssessmentGradeContext?.()?.currentDraft;
-    let fill = 0;
     let skip = 0;
     for (const [fid, g] of fieldEntries) {
       const hasDraft =
@@ -878,29 +839,21 @@ const SkillDraftResult = ({
         !!String(cur?.comment || "").trim() ||
         Object.keys(cur?.byRubric || {}).length > 0;
       if (draft.fillEmptyOnly && occupied) skip += 1;
-      else fill += 1;
     }
     return (
       <DraftPreviewShell
         title={i18n.t("alter:result.gradePreview")}
-        meta={{
-          label: draft.fillEmptyOnly ? i18n.t("alter:result.emptyOnly") : i18n.t("alter:result.overwrite"),
-          variant: "neutral",
-        }}
-        summary={
-          batchRows ? (
-            <>
-              {i18n.t(batchRows.length === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: batchRows.length })}
-            </>
-          ) : (
-            <>
-              {i18n.t(fieldEntries.length === 1 ? "alter:result.itemCountOne" : "alter:result.itemCountMany", { n: fieldEntries.length })}
-              {fill > 0 || skip > 0
-                ? skip > 0 ? i18n.t("alter:result.plannedSkip", { fill, skip }) : i18n.t("alter:result.planned", { fill })
-                : ""}
-            </>
-          )
+        look={draftLook(draft)}
+        meta={
+          batchRows
+            ? [i18n.t(batchRows.length === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: batchRows.length })]
+            : [
+                i18n.t(fieldEntries.length === 1 ? "alter:result.itemCountOne" : "alter:result.itemCountMany", { n: fieldEntries.length }),
+                skip > 0 && i18n.t("alter:result.skipped", { n: skip }),
+              ]
         }
+        rows={batchRows?.map((row) => ({ id: row.rowId, name: row.respondentName || row.respondentId || i18n.t("alter:aiTask.kind.response"), text: [...Object.values(row.byField || {}).filter((g) => g.score != null).map((g) => i18n.t("alter:result.score", { n: g.score })), String(row.final?.comment || "").trim()].filter(Boolean).join("\n") }))}
+        moreLabel={morePeople}
         source={
           <pre>
             {batchRows

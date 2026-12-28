@@ -10,7 +10,7 @@ export type { TSheetPrep };
 /** 시트 초안의 설정: 넣을 자리, 스타일 */
 const SheetPrep = ({ sheet: { place, setPlace, look } }: { sheet: TSheetPrep }) => (
   <>
-    <PrepSection label={i18n.t("alter:sheet.place")}>
+    <PrepSection label={i18n.t("alter:sheet.place")} value={i18n.t(place === "new" ? "alter:sheet.new" : "alter:sheet.here")}>
       <PrepChoices
         name="sheetPlace"
         items={[

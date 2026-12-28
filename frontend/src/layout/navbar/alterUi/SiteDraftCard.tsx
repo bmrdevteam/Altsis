@@ -2,6 +2,7 @@ import i18n from "i18n";
 import type { TSiteOp } from "components/samples/siteDraft";
 import type { TSiteBlock } from "components/samples/types";
 import ApplyDraftButton from "./ApplyDraftButton";
+import { draftLook } from "./cardTone";
 import DraftPreviewShell from "./DraftPreviewShell";
 import { draftChecks } from "./draftChecks";
 import type { TAlterSiteDraftResult } from "./types";
@@ -40,8 +41,9 @@ const SiteDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
   return (
     <DraftPreviewShell
       title={title || i18n.t("alter:skill.site-draft")}
-      kindLabel={i18n.t("alter:skill.site-draft")}
-      meta={look ? { label: i18n.t(`boards:sample.look.${look}`), variant: "neutral" } : undefined}
+      look={draftLook(draft)}
+      meta={[look && i18n.t(`boards:sample.look.${look}`)]}
+      rows={lines.map(({ head, detail }, at) => ({ id: String(at), name: head, text: detail }))}
       checkNote={checks || undefined}
       source={<pre>{lines.map(({ head, detail }) => [head, detail].filter(Boolean).join("\n")).join("\n\n")}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}

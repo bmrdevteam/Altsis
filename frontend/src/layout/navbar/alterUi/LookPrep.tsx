@@ -3,7 +3,6 @@ import type { TStyleId } from "components/samples/drawSample";
 import PrepChoices from "./PrepChoices";
 import PrepSection from "./PrepSection";
 import type { TLookChoice, TLookPrep } from "./useLookPrep";
-import style from "../Alter.module.scss";
 
 type Props = { look: TLookPrep; styles: readonly TStyleId[]; /** 입히지 않는 것도 고를 수 있으면 그 이름 */ without?: "none" | "plain" };
 
@@ -15,8 +14,7 @@ const labelOf = (choice: TLookChoice) => {
 
 /** 초안의 설정: 스타일 */
 const LookPrep = ({ look: { choice, setChoice }, styles, without }: Props) => (
-  <PrepSection label={i18n.t("alter:look.title")}>
-    <div className={style.refListScroll}>
+  <PrepSection label={i18n.t("alter:look.title")} value={labelOf(choice)}>
       <PrepChoices
         name="look"
         items={(["auto", ...(without ? [without] : []), ...styles] as TLookChoice[]).map((id) => ({
@@ -25,7 +23,6 @@ const LookPrep = ({ look: { choice, setChoice }, styles, without }: Props) => (
           pick: () => setChoice(id),
         }))}
       />
-    </div>
   </PrepSection>
 );
 

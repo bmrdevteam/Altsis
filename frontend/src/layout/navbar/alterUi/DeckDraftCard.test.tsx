@@ -6,6 +6,9 @@ import { putSourceDraft } from "./sourceDraft";
 import type { TAlterDeckDraftResult } from "./types";
 import useSourceAutoPut from "./useSourceAutoPut";
 
+// 마크다운 보기는 ESM 묶음을 쓴다. 이 시험은 카드의 줄과 단추만 보므로 글 그대로 그린다.
+jest.mock("./DraftRichBody", () => ({ __esModule: true, default: ({ content }: { content: string }) => <div>{content}</div> }));
+
 const draft: TAlterDeckDraftResult = {
   kind: "deck",
   mode: "layout",

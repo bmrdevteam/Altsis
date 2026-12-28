@@ -192,14 +192,11 @@
   },
   "answer": {
     "responsePreview": "Response preview",
-    "openFull": "Open full view",
     "selectText": "Select text",
     "getXlsx": "Download as Excel",
     "getDocx": "Download as Word",
     "savePdf": "Save as PDF",
     "menuAria": "Answer menu: copy and download",
-    "copyDownload": "Copy / download",
-    "selectHint": "Long-press to select text, then copy.",
     "done": "Done",
     "barAria": "Copy or download the answer",
     "copyFormatted": "Copy the answer with its formatting",
@@ -230,13 +227,14 @@
     "kindDocTablesOne": "Document · {{n}} table",
     "kindDocTablesMany": "Document · {{n}} tables",
     "unreachable": "Couldn't reach the server to create the file.",
-    "defaultName": "Alter answer"
-  },
-  "plan": {
-    "task": "Task",
-    "place": "Place",
-    "sources": "Sources",
-    "missing": "Missing"
+    "defaultName": "Alter answer",
+    "name": "Answer",
+    "mine": "My message",
+    "toolbar": "{{name}} actions",
+    "again": "Try again",
+    "edit": "Edit",
+    "open": "Open",
+    "openNamed": "Open {{title}}"
   },
   "ask": {
     "multiple": "You can pick more than one",
@@ -369,21 +367,14 @@
     "notSavedDrive": "Not saved yet",
     "more": "More for {{title}}",
     "noRows": "No rows.",
-    "kind": {
-      "table": "Table",
-      "course": "Course",
-      "evaluation": "Evaluation",
-      "record": "Record",
-      "check": "Review",
-      "response": "Response",
-      "form": "Form",
-      "activity": "Activity"
-    },
     "resultFile": "Alter result",
     "fullscreen": "{{title}} full screen",
     "cell": "Field",
     "approvalStep": "Approval step {{n}}",
-    "approvalSkipped": "Approval skipped"
+    "approvalSkipped": "Approval skipped",
+    "copyNamed": "Copy the text for {{name}}",
+    "moreItems": "{{n}} more",
+    "morePeople": "{{n}} more"
   },
   "deck": {
     "design": "Design",
@@ -498,8 +489,6 @@
   "image": {
     "generated": "Generated image",
     "enlargeNamed": "Enlarge {{alt}}",
-    "badge": "Image",
-    "newlyMade": "Newly created image",
     "enlarge": "Enlarge"
   },
   "guide": {
@@ -529,14 +518,10 @@
     "stop": "Stop"
   },
   "outcome": {
-    "pendingCard": "Not saved yet. Press “Run {{card}}” to apply it.",
-    "pending": "Not saved yet. Press the card to apply it.",
-    "unsaved": "Nothing was saved by this request.",
-    "pendingButton": "Not saved yet. Press “{{button}}” to apply it."
+    "unsaved": "Nothing was saved by this request."
   },
   "prep": {
     "showHint": "Show description",
-    "usageGuide": "How to use",
     "recheck": "Review again",
     "rewrite": "Write again",
     "gradeDraft": "Write grading draft",
@@ -551,7 +536,6 @@
     "seasonScopeHint": "The current season is the one chosen at the top. Choose all active seasons if you need several. Put grades or names in your question.",
     "currentSeason": "Current season",
     "activeSeasons": "All active seasons",
-    "searchHint": "Finds data you can access — courses, enrollments, evaluations, records, forms, calendar, board posts — and shows it as a table. Ask for stats or charts to get a visualization above the results.",
     "writeMode": "Writing mode",
     "writeNew": "Write new",
     "refineText": "Refine existing text",
@@ -567,7 +551,6 @@
     "learningHint": "References linked to “Document review” in the school AI skill settings can be added as supporting material.",
     "learningLoading": "Loading references...",
     "learningEmpty": "No linked references. Create references in the Alter library and link them to Document review in School AI.",
-    "reviewNote": "Reviews the document open on this screen. The result is a report only and isn't applied to the document.",
     "responseModeHint": "In document-type fields, only slots ending in “작성” such as (작성) or (본문 작성) are filled. Tables, recipients, and logos are kept.",
     "fillOrRefine": "Fill in form / refine existing response",
     "targets": "Items to write",
@@ -577,7 +560,6 @@
     "emptyOnly": "Fill empty fields only",
     "responseGuideHint": "Choose “Response” guidelines from the school AI library.",
     "responseGuideEmpty": "No guidelines to choose. Add “Response” guidelines in the Alter library. The default criteria will be used.",
-    "responseNote": "Put (작성) or (본문 작성) slots in document-type fields. The AI fills only those and keeps tables and logos. Preview, then apply to the response.",
     "refineForm": "Refine existing form",
     "activityShape": "Activity type",
     "activityShapeHint": "Drafts response fields and settings that fit the type. html-app is used only for try-out activities that need no submission.",
@@ -599,10 +581,8 @@
     "gradeTargets": "Responses to grade",
     "noUngraded": "No ungraded responses.",
     "noResponses": "No responses to choose.",
-    "gradeNote": "Applying saves a draft. Students can't see it. Review it, then press “Confirm”.",
     "syllabusGuideHint": "Choose which guidelines from the school AI library to use for this course draft. Click a title to see its content.",
     "syllabusGuideEmpty": "No guidelines to choose. Add “Course” guidelines in the Alter library. The default criteria will be used.",
-    "syllabusNote": "Enter or attach information and press “Write draft” to draft every syllabus item. Check the preview, then apply it to the syllabus.",
     "noEvalItems": "No evaluation items can be edited by teachers.",
     "references": "Items to reference",
     "evalRefHint": "Referencing self-evaluations and existing mentor evaluations together produces a new mentor evaluation draft combining both. The text is rewritten, not copied.",
@@ -626,10 +606,11 @@
     "archiveNote": "Choose guidelines, items, and students, then press “Write draft”. After applying to the preview, save to the database with “Save changes”.",
     "defaultBatch": "Default {{n}}",
     "allMax": "All (max {{max}})",
-    "selected": "{{n}} selected",
-    "selectedOf": "Selected: {{n}} · Candidates: {{total}}",
     "maxStudentsSplit": "Choose up to {{max}} at a time to draft. You can run it several times in parts.",
-    "maxStudents": "Choose up to {{max}} at a time to draft."
+    "maxStudents": "Choose up to {{max}} at a time to draft.",
+    "pick": "Choose",
+    "nothing": "None",
+    "andMore": "{{name}} +{{n}}"
   },
   "save": {
     "recheckFailed": "Couldn't check again.",
@@ -642,7 +623,6 @@
   "setup": {
     "settings": "Settings",
     "startedAria": "{{text}}, started with these settings. Show details",
-    "thisScreen": "This screen",
     "namedSettings": "{{title}} settings",
     "justAsk": "Just ask instead",
     "word": {
@@ -652,8 +632,6 @@
       "fieldCountOne": "{{n}} field",
       "fieldCountMany": "{{n}} fields"
     },
-    "tryAgain": "Change the settings and try again?",
-    "searchIntro": "Check the season range and enter what to find.",
     "block": {
       "usage": "You've used all of today's Alt. You can use it again from midnight.",
       "working": "You can start once the current task finishes.",
@@ -753,10 +731,6 @@
     }
   },
   "steps": {
-    "working": "Working · {{n}} steps",
-    "workingOne": "Working · {{n}} step",
-    "workingMany": "Working · {{n}} steps",
-    "aria": "Alter task progress",
     "thinking": "Thinking · {{n}} steps",
     "thinkingOne": "Thinking · {{n}} step",
     "thinkingMany": "Thinking · {{n}} steps"
@@ -784,8 +758,6 @@
     "more": "More",
     "run": "Run",
     "code": "Code",
-    "over300": "Documents over 300KB can only be viewed as code or downloaded as HTML",
-    "runningAside": "Running in the side pane",
     "fullscreen": "Full screen",
     "stop": "Stop",
     "frameTitle": "{{title}} run view",
@@ -1043,20 +1015,6 @@
     "form": "Form draft",
     "assessment-grade": "Grading draft"
   },
-  "setupIntro": {
-    "syllabus": "Syllabus draft is ready. If the settings look right, press “{{label}}”.",
-    "evaluation": "Evaluation draft is ready. If the settings look right, press “{{label}}”.",
-    "archive": "Record draft is ready. If the settings look right, press “{{label}}”.",
-    "document": "Document draft is ready. If the settings look right, press “{{label}}”.",
-    "deck": "I'll make the slides. If the settings look right, press “{{label}}”.",
-    "sheet": "I'll add it to the sheet. If the settings look right, press “{{label}}”.",
-    "site": "I'll add it to the homepage. If the settings look right, press “{{label}}”.",
-    "document-review": "Document review is ready. If the settings look right, press “{{label}}”.",
-    "form-response": "Response draft is ready. If the settings look right, press “{{label}}”.",
-    "activity": "Activity draft is ready. If the settings look right, press “{{label}}”.",
-    "form": "Form draft is ready. If the settings look right, press “{{label}}”.",
-    "assessment-grade": "Grading draft is ready. If the settings look right, press “{{label}}”."
-  },
   "error": {
     "AI_NOT_ENABLED": "AI isn't enabled.",
     "AI_NOT_ENABLED_FOR_SEASON": "AI isn't enabled for this season.",
@@ -1102,15 +1060,10 @@
     "searchResult": "Search results",
     "truncatedNote": "Only some rows are shown and saved. Narrow the conditions to see more precisely.",
     "searchFullscreen": "Search results full screen",
-    "syllabusPreview": "Course draft preview",
-    "checkThenApply": "Check the preview, then apply",
-    "evalPreview": "Evaluation draft preview",
-    "emptyOnlyApply": " · empty fields only",
-    "overwritable": " · may overwrite",
-    "archivePreview": "Record draft preview",
-    "sameText": " · same text",
-    "perStudent": " · per student",
-    "reviewReport": "Document review report",
+    "syllabusPreview": "Course draft",
+    "evalPreview": "Evaluation draft",
+    "archivePreview": "Record draft",
+    "reviewReport": "Document review",
     "item": "Item",
     "quote": "Original",
     "before": "Before",
@@ -1123,14 +1076,11 @@
     "untitled": "(Untitled)",
     "requiredField": "Required",
     "level": "Level",
-    "formPreview": "Form draft preview",
-    "partial": "Partial edit",
+    "formPreview": "Form draft",
     "saveAsForm": "Save as form",
     "saveAsNewForm": "Save as new form",
     "noBlocks": "No blocks to preview.",
-    "gradePreview": "Grading draft preview",
-    "emptyOnly": "Empty fields only",
-    "overwrite": "Overwrite",
+    "gradePreview": "Grading draft",
     "overall": "Overall comment",
     "count": "{{n}} results",
     "countOne": "{{n}} result",
@@ -1139,15 +1089,12 @@
     "countPartialOne": "{{n}} result · partial",
     "countPartialMany": "{{n}} results · partial",
     "itemsOf": "Items: {{n}}/{{total}}",
-    "toFill": "To fill: {{n}}",
     "alreadyFilled": "Already filled: {{n}}",
     "openField": "{{name}} (course opening field)",
     "people": "{{n}} students",
     "peopleOne": "{{n}} student",
     "peopleMany": "{{n}} students",
     "items": "Items: {{names}}",
-    "planned": " · to apply: {{fill}}",
-    "plannedSkip": " · to apply: {{fill}} · skipped: {{skip}}",
     "toEvalTable": "Apply to evaluation table",
     "toEvalTableNamed": "Apply to “{{title}}” evaluation table",
     "suggestion": "Suggestion: {{text}}",
@@ -1161,20 +1108,20 @@
     "writers": "Writers: {{who}}",
     "grading": "Grading: {{method}}",
     "rubricN": "Rubric {{n}}",
-    "title": "Title: {{title}}",
-    "places": " · {{n}} places",
-    "placesOne": " · {{n}} place",
-    "placesMany": " · {{n}} places",
-    "blocks": " · {{n}} blocks",
-    "blocksOne": " · {{n}} block",
-    "blocksMany": " · {{n}} blocks",
+    "places": "{{n}} places",
+    "placesOne": "{{n}} place",
+    "placesMany": "{{n}} places",
+    "blocks": "{{n}} blocks",
+    "blocksOne": "{{n}} block",
+    "blocksMany": "{{n}} blocks",
     "edit": "Edit",
     "itemCount": "{{n}} items",
     "itemCountOne": "{{n}} item",
     "itemCountMany": "{{n}} items",
     "score": "Score {{n}}",
     "questionN": "Question {{n}}",
-    "vizFailed": "Couldn't show the visualization."
+    "vizFailed": "Couldn't show the visualization.",
+    "skipped": "Filled fields kept: {{n}}"
   },
   "nextAsk": {
     "week": "Summarize my schedule this week",
@@ -1186,14 +1133,12 @@
   "panel": {
     "routineSaveFailed": "Couldn't save the schedule.",
     "stopped": "Generation stopped.",
-    "emptySubtitle": "Ask Alter or hand over work. Changes such as adding events are saved only when you press the confirmation card.",
     "library": "Library",
     "closeWindow": "Close window only (work in progress continues)",
     "loading": "Loading…",
     "working": "In progress",
     "stop": "Stop",
     "askTitle": "Ask a question",
-    "skillHint": " Pick a Skill below to switch to draft / review mode.",
     "me": "Me",
     "schoolContextTitle": "Answer that used the school context set by the school admin",
     "schoolContext": "School context",
@@ -1202,12 +1147,6 @@
     "back": "Go back",
     "inputLabel": "Message to Alter",
     "leftFailed": "The task “{{title}}” failed. Open that conversation and ask again.",
-    "screen": "Current screen: {{name}}",
-    "role": {
-      "teacher": " · Teacher",
-      "parent": " · Parent",
-      "student": " · Student"
-    },
     "mySkillNamed": "My skill · {{name}}",
     "detached": "The task “{{title}}” is in progress. You can send a new request when it finishes."
   },
@@ -1260,13 +1199,14 @@
   "card": {
     "stalled": "It stopped because no response came. The conversation shows it hasn't been processed yet. Press again.",
     "failedRetry": "Confirmation failed. Press again.",
-    "running": "Running…",
     "replaced": "Replaced by an updated card.",
     "cancelledUnapplied": "Canceled, so the content below wasn't applied.",
     "cancelled": "Canceled.",
     "expired": "The confirmation time passed, so the content below wasn't applied. Please ask again.",
     "run": "Run {{title}}",
-    "runSkill": "Run skill"
+    "runSkill": "Run skill",
+    "go": "Run",
+    "beforeSave": "Not saved yet"
   },
   "data": {
     "expandOn": "Expanded data is on (up to 150). If the list is longer, narrow it with filters before asking.",
@@ -1282,10 +1222,7 @@
     "onlyExpand": "Only {{included}}/{{total}} of the open page's records are used. For a more accurate answer, narrow the list with filters.",
     "onlyBadge": "Only {{included}}/{{total}} of the open page's records are used. Narrow the list with filters or turn on “Expand data”.",
     "only": "Only {{included}}/{{total}} of the open page's records are used. Narrow the list with filters.",
-    "basedPartial": "Answers are based on the open page's data. Long content may be included only in part.",
-    "based": "Answers are based on the data loaded on the open page ({{total}} records).",
-    "basedOne": "Answers are based on the data loaded on the open page ({{total}} record).",
-    "basedMany": "Answers are based on the data loaded on the open page ({{total}} records)."
+    "basedPartial": "Answers are based on the open page's data. Long content may be included only in part."
   },
   "stepLine": {
     "running": "{{tool}}: working…",
@@ -2673,5 +2610,8 @@
     "sheetRepair": "Fixing the formulas...",
     "deckRepair": "Fixing what didn't fit...",
     "deckRead": "Looking closer at the slides to edit..."
+  },
+  "strip": {
+    "skills": "Skills"
   }
 }

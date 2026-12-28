@@ -19,7 +19,6 @@ export type TFormResponseCardEntry = {
 
 export type TFormResponseCard = {
   title: string;
-  meta: string;
   summary: string;
   /** 비워 둔 칸이 있을 때 한 줄 */
   checkNote?: string;
@@ -101,7 +100,6 @@ export const formResponseCard = (
     .join(" · ");
   return {
     title: String(snap?.formTitle || "").trim() || firstHeading || i18n.t("alter:response.draft"),
-    meta: i18n.t("alter:response.draft"),
     summary,
     checkNote: blanks.length
       ? i18n.t(blanks.length > 3 ? "alter:response.checkMore" : blanks.length === 1 ? "alter:response.checkOne" : "alter:response.checkMany", { n: blanks.length, names: blanks.slice(0, 3).join(", ") })

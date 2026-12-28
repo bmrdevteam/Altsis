@@ -16,7 +16,7 @@
   border-radius: 12px;
   border: 1px solid var(--border-default-color);
   background: var(--background-color);
-  color: var(--text-color);
+  color: var(--accent-1);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
@@ -45,7 +45,7 @@
 .cancel {
   border: 1px solid var(--border-default-color);
   background: var(--component-color);
-  color: var(--text-color);
+  color: var(--accent-1);
 
   &:hover {
     background: var(--component-hover-color);

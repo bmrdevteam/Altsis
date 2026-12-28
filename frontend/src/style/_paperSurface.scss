@@ -3,6 +3,8 @@
 // 흰 바탕 위에 어두운 글자·테두리가 그려지게 한다.
 @mixin paper-surface-light {
     --background-color: rgb(255, 255, 255);
+    // 새 디자인은 종이의 바탕을 카드 색으로 쓴다. 같이 고정하지 않으면 어두운 테마에서 검은 바탕에 검은 글이 된다.
+    --card-bg: rgb(255, 255, 255);
     --component-color: rgb(245, 245, 245);
     --component-hover-color: rgb(225, 225, 225);
     --background-hover-color: rgb(245, 245, 245);
