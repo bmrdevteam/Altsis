@@ -60,7 +60,8 @@ const withStableIds = (payload) => {
   if (Array.isArray(payload.activities)) return { ...payload, activities: payload.activities.map(withStableIds) };
   let text = JSON.stringify(payload);
   (payload.fields || []).forEach((field, index) => {
-    text = text.split(field._id).join(`field#${index}`);
+    // 따옴표째 바꾼다: f1이 f10의 앞부분과 겹치지 않게.
+    text = text.split(`"${field._id}"`).join(`"field#${index}"`);
   });
   return JSON.parse(text);
 };
