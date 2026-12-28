@@ -80,11 +80,14 @@ export const oneWayAsBoth = ({ request, after }) => {
 
 const NIGHT = "하룻밤";
 const LODGING = "숙박";
-const NIGHTS = /(\d{1,2})박\s*\d{1,2}일/;
+const STAY = "박";
+const DAYS = "일";
+/** 「2박 3일」의 밤 수. 없으면 0 */
+const nightsIn = (said) => Number([...said.matchAll(/(\d{1,2})(\p{L})\s*\d{1,2}(\p{L})/gu)].find((m) => m[2] === STAY && m[3] === DAYS)?.[1] || 0);
 /** 「2박 3일, 숙박 하룻밤 70,000원」의 숙박비를 하룻밤 값으로 적은 줄(2026-12-28 시험판 ch-04b). */
 const oneNightForAll = ({ request, after }) => {
   const said = String(request || "");
-  const nights = Number(said.match(NIGHTS)?.[1] || 0);
+  const nights = nightsIn(said);
   const fare = nights > 1 ? fareAfter(said, NIGHT) : 0;
   return fare && paidOnce({ after, name: LODGING, one: fare, all: fare * nights })
     ? [`하룻밤 ${fare.toLocaleString("ko-KR")}원씩 ${nights}박이면 ${(fare * nights).toLocaleString("ko-KR")}원인데 숙박비를 하룻밤 값으로 적음(합계와 한글 금액도 함께)`]
