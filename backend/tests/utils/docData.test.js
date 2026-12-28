@@ -47,6 +47,13 @@ describe("groupEvaluationRows", () => {
     expect(rows.map((r) => r.교과)).toEqual(["국어", "수학"]);
   });
 
+  test("교과목 항목은 교과목의 이름으로 찾아 칸으로 더한다", () => {
+    const items = { labels: ["영어"], names: [{ column: "과목", name: "문학", values: [{ label: "영어", value: "Literature" }] }] };
+    const enrollment = { season: "s1", year: "2025학년도", term: "1학기", subject: ["국어", "문학"], point: 2 };
+    const [row] = groupEvaluationRows([enrollment], subjectLabelsBySeason(seasons), items);
+    expect(row).toMatchObject({ 과목: "문학", "과목/영어": "Literature", "교과/영어": "" });
+  });
+
   test("빈 목록은 빈 행", () => {
     expect(groupEvaluationRows([], new Map())).toEqual([]);
   });

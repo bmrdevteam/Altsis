@@ -16,6 +16,8 @@
 | `GET` | `/api/schools/:_id?` | 학교 조회 (목록/상세) | `isLoggedIn` |
 | `PUT` | `/api/schools/:_id/formArchive` | 기록 양식 수정 | `admin`\|`manager` |
 | `PUT` | `/api/schools/:_id/links` | 링크 수정 | `admin`\|`manager` |
+| `GET` | `/api/schools/:_id/subjectItems` | 교과목 항목 조회 | `admin`\|`manager` |
+| `PUT` | `/api/schools/:_id/subjectItems` | 교과목 항목 수정 | `admin`\|`manager` |
 | `PUT` | `/api/schools/:_id/logo` | 로고 올리기 (`multipart/form-data`의 `img`, PNG·JPG·WebP, 2MB까지) | `admin`\|`manager` |
 | `DELETE` | `/api/schools/:_id/logo` | 로고 지우기 | `admin`\|`manager` |
 | `PUT` | `/api/schools/:_id/deletedFormArchive/:label/restore` | 삭제된 양식 복원 | `admin`\|`manager` |
@@ -287,6 +289,42 @@ PUT /api/schools/:_id/links
     { "url": "https://www.school.ac.kr", "title": "학교 홈페이지" },
     { "url": "https://lms.school.ac.kr", "title": "학습관리시스템" }
   ]
+}
+```
+
+---
+
+## 교과목 항목
+
+교과목 이름에 붙이는 값(다국어 이름, 과목 코드 등)입니다. 학교에 한 벌이며 학기 교과목의 머리글(`column`)과 이름(`name`)으로 찾습니다.
+
+```
+GET /api/schools/:_id/subjectItems
+PUT /api/schools/:_id/subjectItems
+```
+
+**권한**: `admin` 또는 `manager`
+
+### 요청 본문 (PUT)
+
+바꿀 것만 보냅니다. 하나 이상 필요합니다.
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `labels` | `string[]` | X | 항목 이름 전체. 빠진 항목은 값까지 지웁니다. 20개까지, `/`는 쓸 수 없습니다 |
+| `rename` | `object` | X | `{ "from": "영어", "to": "English" }` |
+| `names` | `object[]` | X | 값을 바꿀 교과목. 보낸 교과목의 값 전체를 바꿉니다 |
+
+### 응답
+
+```json
+{
+  "subjectItems": {
+    "labels": ["영어"],
+    "names": [
+      { "column": "과목", "name": "미적분", "values": [{ "label": "영어", "value": "Calculus" }] }
+    ]
+  }
 }
 ```
 
