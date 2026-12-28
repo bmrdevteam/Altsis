@@ -276,7 +276,14 @@ export async function removeEventReminder(academyId, eventId) {
 }
 
 /**
- * 독립 리마인더를 Sorted Set에 등록
+ * 독립 리마인더의 큐 항목. 시각과 상관없이 리마인더 하나에 늘 같은 글이라, 넣기(zAdd)는 있던 항목의 시각만 바꾸고
+ * 지우기(zRem)는 명령 하나로 끝난다. 역인덱스를 읽어 지우던 때는 뒤따라 넣은 새 시각까지 지워 알림이 사라졌다.
+ */
+const standaloneMember = (academyId, reminderId) =>
+  buildMember({ academyId, type: "standaloneReminder", reminderId: String(reminderId) });
+
+/**
+ * 독립 리마인더를 Sorted Set에 넣는다. 이미 있으면 시각을 바꾼다(먼저 지울 필요 없음).
  * @param {string} academyId
  * @param {Object} reminder - Reminder document
  */
@@ -286,19 +293,7 @@ export async function registerStandaloneReminder(academyId, reminder) {
     const reminderTime = new Date(reminder.reminderTime).getTime();
     // 이미 도래했거나 직전이면 다음 cron 틱에서 처리되도록 현재 시각으로 등록
     const score = Math.max(reminderTime, Date.now());
-
-    const member = buildMember({
-      academyId,
-      type: "standaloneReminder",
-      reminderId: String(reminder._id),
-    });
-    await addToSortedSet(
-      REMINDERS_KEY,
-      academyId,
-      `reminder:${String(reminder._id)}`,
-      member,
-      score
-    );
+    await client.v4.zAdd(REMINDERS_KEY, { score, value: standaloneMember(academyId, reminder._id) });
   } catch (err) {
     logger.error(`registerStandaloneReminder failed: ${err.message}`);
   }
@@ -311,7 +306,7 @@ export async function registerStandaloneReminder(academyId, reminder) {
  */
 export async function removeStandaloneReminder(academyId, reminderId) {
   try {
-    await removeEntriesByEntityId(academyId, `reminder:${reminderId}`);
+    await client.v4.zRem(REMINDERS_KEY, standaloneMember(academyId, reminderId));
   } catch (err) {
     logger.error(`removeStandaloneReminder failed: ${err.message}`);
   }

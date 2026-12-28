@@ -6,7 +6,7 @@
 
 import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
-import { isParentAccount } from "../services/parentAccess.js";
+import { readableEventsFilter } from "../services/calendarReadAccess.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { CalendarEvent, Enrollment, Syllabus, Registration, UserCalendar } from "../models/index.js";
 import { EVENT_END_BEFORE_START } from "../models/CalendarEvent.js";
@@ -21,7 +21,6 @@ import {
 import {
   canAssignEventToCalendar,
   canManageSchoolCalendar,
-  personalEventVisibilityFilter,
 } from "../utils/calendarAuth.js";
 import { recurrenceSpans } from "../utils/calendarRecurrence.js";
 import {
@@ -183,22 +182,14 @@ export const find = async (req, res) => {
     const queryStart = new Date(startDate);
     const queryEnd = new Date(endDate);
 
-    /* 학부모는 자기 일정과 자녀의 일정만 본다(#2363) */
-    const parentViewer = isParentAccount(req.user);
-    if (parentViewer && userId && String(userId) !== String(req.user._id)) {
-      const isChild =
-        mongoose.Types.ObjectId.isValid(String(userId)) &&
-        (await Registration(req.user.academyId).exists({
-          user: userId,
-          "parents.user": req.user._id,
-        }));
-      if (!isChild) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
+    const readable = await readableEventsFilter(req.user, { user: userId, scope });
+    if (!readable.ok) {
+      return res.status(readable.status).send({ message: readable.message });
     }
 
     const query = {
       dismissed: { $ne: true },
+      $and: [readable.filter],
       $or: [
         // Non-recurring events within range
         {
@@ -221,46 +212,8 @@ export const find = async (req, res) => {
       ],
     };
 
-    if (scope) {
-      query.scope = scope;
-    }
-
     if (school) {
       query.school = school;
-    }
-
-    // For personal scope, show only user's own events + school events
-    if (!scope) {
-      const targetUser = userId || req.user._id;
-      query.$and = [
-        {
-          $or: [
-            { scope: "school" },
-            { scope: "personal", user: targetUser },
-          ],
-        },
-      ];
-
-      if (String(targetUser) !== String(req.user._id)) {
-        const privateCals = await UserCalendar(req.user.academyId)
-          .find({
-            user: targetUser,
-            scope: "personal",
-            isPrivate: true,
-          })
-          .select("_id")
-          .lean();
-        const visFilter = personalEventVisibilityFilter({
-          viewerId: req.user._id,
-          targetUserId: targetUser,
-          privateCalendarIds: privateCals.map((c) => c._id),
-        });
-        if (visFilter) {
-          query.$and.push(visFilter);
-        }
-      }
-    } else if (scope === "personal" && (!userId || parentViewer)) {
-      query.user = req.user._id;
     }
 
     const events = await CalendarEvent(req.user.academyId).find(query).lean();
