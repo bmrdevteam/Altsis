@@ -20,6 +20,7 @@ import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
 import { openaiResponsesGenerate } from "./openaiResponses.js";
 import { openaiContentText, openaiToolCallsFromMessage, parseToolArguments } from "./openaiReply.js";
 export { openaiContentText, openaiToolCallsFromMessage };
+import { throwIfStopped, turnSignal } from "./turnStop.js"; // 사용자가 멈춘 턴은 모델을 더 부르지 않는다
 import { standInReply } from "./modelStandIn.js"; // AI 작업 요청: 모델 대신 답하는 자리
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
@@ -195,7 +196,8 @@ const fetchWithTimeout = async (
   timeoutMs = DEFAULT_GENERATE_TIMEOUT_MS
 ) => {
   const controller = new AbortController();
-  const external = options.signal;
+  throwIfStopped();
+  const external = options.signal ?? turnSignal();
   const onExternalAbort = () => controller.abort();
   if (external) {
     if (external.aborted) controller.abort();
@@ -205,6 +207,7 @@ const fetchWithTimeout = async (
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } catch (err) {
+    throwIfStopped();
     if (err?.name === "AbortError") {
       const timeoutErr = new Error(
         `AI 응답 시간이 초과되었습니다. (${Math.round(timeoutMs / 1000)}초)`
@@ -248,6 +251,7 @@ async function* iterateSSE(response) {
   const decoder = new TextDecoder();
   let buffer = "";
   for await (const chunk of response.body) {
+    throwIfStopped();
     buffer += decoder.decode(chunk, { stream: true });
     let idx;
     while ((idx = buffer.indexOf("\n\n")) !== -1) {

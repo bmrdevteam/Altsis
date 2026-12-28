@@ -204,3 +204,11 @@ describe("앞서 만든 문서 여럿(#2884)", () => {
     expect(rows[5].content).toContain("끝줄");
   });
 });
+
+test("멈춘 질문은 기록에 남고, 실패한 질문은 빠진다", () => {
+  const turn = (id: string, stopped?: boolean): HistoryMessageLike[] => [
+    { id, role: "user", content: `${id} 해 줘`, skill: "agent" },
+    { id: `${id}-f`, role: "assistant", content: "끝", skill: "agent", failure: { userMsgId: id, stopped } },
+  ];
+  expect(buildHistoryForSkill([...turn("멈춤", true), ...turn("실패")], "agent").map((row) => row.content)).toEqual(["멈춤 해 줘"]);
+});

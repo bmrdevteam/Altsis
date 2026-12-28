@@ -15,7 +15,7 @@ export type HistoryMessageLike = {
   attachments?: Array<{ name: string }>;
   id?: string;
   /** 보내기 실패 말풍선. 실패 말풍선과 그 질문은 history에 넣지 않는다. */
-  failure?: { userMsgId: string } | null;
+  failure?: { userMsgId: string; stopped?: boolean } | null;
   /** 이 답에 붙었던 확인 카드. 눌렀는지·취소했는지를 기록에 적는다(#718). */
   confirmation?: { id: string; stage: string; status?: string; expiresAt?: string } | null;
   /** 이 답의 되묻기 카드. 보인 보기와 그 대상(ref)을 기록에 남긴다(#772). */
@@ -41,8 +41,9 @@ export const buildHistoryForSkill = (
     s.length <= max ? s : `${s.slice(0, Math.max(0, max - 1))}…`;
 
   // 실패한 질문과 실패 말풍선은 모델에 보내는 기록에서 뺀다(다시 시도하면 같은 질문이 새로 들어간다).
+  // 멈춘 질문은 남긴다: 「그거 말고 표로」처럼 이어 말한다.
   const failedUserIds = new Set(
-    msgs.map((m) => m.failure?.userMsgId).filter((id): id is string => !!id)
+    msgs.map((m) => (m.failure?.stopped ? null : m.failure?.userMsgId)).filter((id): id is string => !!id)
   );
   const kept = msgs.filter(
     (m) =>

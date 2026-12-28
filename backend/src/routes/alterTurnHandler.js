@@ -24,6 +24,7 @@ import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
 import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedDressed, carriedNextAsks, carriedOpenCard, carriedSources, carriedWebApp } from "../services/alterCarriedAttachments.js";
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
+import { isTurnStopped, onTurnStop, runStoppable, stopTurn, throwIfStopped } from "../services/turnStop.js";
 
 /** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
 const SSE_SKILLS = new Set([
@@ -75,7 +76,7 @@ export const turnReply = (result, conversationId) => ({
   conversationId,
 });
 
-export const runAlter = async (req, res) => {
+const runTurn = async (req, res) => {
   const {
     season: seasonId,
     skill: rawSkill,
@@ -224,11 +225,13 @@ export const runAlter = async (req, res) => {
             .catch(() => {});
         }, WORKING_TOUCH_MS);
         lease.unref?.();
+        onTurnStop(() => setAlterConversationStatus({ ...leased, status: "idle" }).catch((err) => logger.error(`alter stop: ${err.message}`)));
       } catch (persistErr) {
         logger.error(`alter persist start: ${persistErr.message}`);
       }
     }
 
+    throwIfStopped();
     const refusal = await lockedChipRefusal({
       skillId: skill,
       message,
@@ -273,6 +276,7 @@ export const runAlter = async (req, res) => {
           history,
           onEvent: sendEvent,
         }), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
+    throwIfStopped(); // 멈춘 턴의 답과 확인 카드는 남기지 않는다
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
     if (req._alterResume) {
       const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
@@ -374,6 +378,11 @@ export const runAlter = async (req, res) => {
     return res.status(200).send({ ...turnReply(result, savedConversationId), setup });
   } catch (err) {
     clearInterval(lease);
+    if (isTurnStopped()) {
+      // 화면은 이미 연결을 끊었고, 대화는 멈출 때 풀어 두었다(onTurnStop).
+      clearInterval(heartbeat);
+      return res.headersSent ? res.end() : res.status(200).send({ stopped: true, conversationId });
+    }
     logger.error(err.message);
     if (persist !== false && conversationId) {
       try {
@@ -396,3 +405,13 @@ export const runAlter = async (req, res) => {
     return res.status(pub.status).send({ code: pub.code, message: pub.message, conversationId });
   }
 };
+
+/** 턴을 돌린다. 본문에 turnId가 있으면 stopAlter로 멈출 수 있다. */
+export const runAlter = (req, res) => runStoppable({ userId: String(req.user._id), turnId: req.body?.turnId }, () => runTurn(req, res));
+
+/**
+ * 도는 턴 멈추기(본인 것만). 이미 끝났으면 stopped: false.
+ * @route POST /ai/alter/stop
+ */
+export const stopAlter = async (req, res) =>
+  res.status(200).send({ stopped: await stopTurn({ userId: String(req.user._id), turnId: String(req.body?.turnId || "") }) });
