@@ -61,16 +61,39 @@ const WON = "원";
 const MONEY = /(\d[\d,]*)\s*(\p{L})/gu;
 const amounts = (text) => [...String(text).matchAll(MONEY)].filter((m) => m[2] === WON).map((m) => Number(m[1].replace(/,/g, "")));
 
+/** 그 이름이 있는 줄이 한 번 값만 적고 모두 합한 값은 어디에도 적지 않았는가. */
+const paidOnce = ({ after, name, except, one, all }) =>
+  String(after || "").split("\n").some((line) => {
+    const paid = line.includes(name) && !(except && line.includes(except)) && !line.includes(all.toLocaleString("ko-KR")) ? amounts(line) : [];
+    return paid.length > 0 && paid.every((amount) => amount === one);
+  });
+const fareAfter = (said, word) => (said.includes(word) ? amounts(said.slice(said.indexOf(word), said.indexOf(word) + 20))[0] || 0 : 0);
+
 /** 「열차 편도 38,600원 왕복」을 왕복 38,600원으로 적은 줄(chain2 ch-04b). */
 export const oneWayAsBoth = ({ request, after }) => {
   const said = String(request || "");
-  const at = said.indexOf(ONE_WAY);
-  if (at < 0 || !said.includes(BOTH_WAYS)) return [];
-  const [fare] = amounts(said.slice(at, at + 20));
-  if (!fare) return [];
-  const wrong = String(after || "").split("\n").some((line) => {
-    const paid = line.includes(BOTH_WAYS) && !line.includes(ONE_WAY) ? amounts(line) : [];
-    return paid.length > 0 && paid.every((one) => one === fare);
-  });
-  return wrong ? [`편도 ${fare.toLocaleString("ko-KR")}원의 왕복은 ${(fare * 2).toLocaleString("ko-KR")}원인데 왕복을 편도 값으로 적음(합계와 한글 금액도 함께)`] : [];
+  const fare = said.includes(BOTH_WAYS) ? fareAfter(said, ONE_WAY) : 0;
+  return fare && paidOnce({ after, name: BOTH_WAYS, except: ONE_WAY, one: fare, all: fare * 2 })
+    ? [`편도 ${fare.toLocaleString("ko-KR")}원의 왕복은 ${(fare * 2).toLocaleString("ko-KR")}원인데 왕복을 편도 값으로 적음(합계와 한글 금액도 함께)`]
+    : [];
 };
+
+const NIGHT = "하룻밤";
+const LODGING = "숙박";
+const STAY = "박";
+const DAYS = "일";
+/** 「2박 3일」의 밤 수. 없으면 0 */
+const nightsIn = (said) => Number([...said.matchAll(/(\d{1,2})(\p{L})\s*\d{1,2}(\p{L})/gu)].find((m) => m[2] === STAY && m[3] === DAYS)?.[1] || 0);
+/** 「2박 3일, 숙박 하룻밤 70,000원」의 숙박비를 하룻밤 값으로 적은 줄(2026-12-28 시험판 ch-04b). */
+const oneNightForAll = ({ request, after }) => {
+  const said = String(request || "");
+  const nights = nightsIn(said);
+  const fare = nights > 1 ? fareAfter(said, NIGHT) : 0;
+  return fare && paidOnce({ after, name: LODGING, one: fare, all: fare * nights })
+    ? [`하룻밤 ${fare.toLocaleString("ko-KR")}원씩 ${nights}박이면 ${(fare * nights).toLocaleString("ko-KR")}원인데 숙박비를 하룻밤 값으로 적음(합계와 한글 금액도 함께)`]
+    : [];
+};
+
+/** 출장비에서 한 번 값을 모두 합한 값으로 적은 곳. 문서(writeDocument.tool.js)와 답(agent/finalChecks.js)이 함께 본다. */
+export const wrongTripCosts = (turn) => [...oneWayAsBoth(turn), ...oneNightForAll(turn)];
+export const tripCostsNote = (wrong) => `사용자가 준 값으로 셈한 금액이 맞지 않습니다: ${wrong.join("; ")}. 표와 합계를 다시 셈해 답 전체를 고쳐 쓰세요. 준 말에 뜻이 드러나 있으니 다른 셈을 나란히 적거나 되묻지 마세요.`;

@@ -9,10 +9,14 @@ import { dropCardTags } from "./pendingCard.js";
 import { matchDocAnswer } from "./docAnswerCheck.js";
 import { fixTableSums } from "./tableSumCheck.js";
 import { writtenIn } from "./turnLanguage.js";
+import { saidText } from "./historyText.js";
+import { senderLine } from "../core/docSender.js";
 import { notShorterLine } from "../core/editTruth.js";
 import { asksShorter, shortGoal } from "../routing/rules/intoDoc.js";
 import { worksOnGiven } from "../core/givenMaterial.js";
 import { fixCharCounts } from "../core/charCount.js";
+import { withoutInventedSlip, withoutRetake } from "../routing/rules/earlierSlip.js";
+import { openCardOf } from "../core/openCard.js";
 import { statedLength } from "../core/docLength.js";
 import { priorDocFromHistory } from "../core/draftEdit.js";
 import { priorWebAppOf } from "../core/webApp.js";
@@ -92,6 +96,13 @@ const knownFor = ({ input } = {}, result) => ({
   tells: !worksOnGiven(input) && writtenIn(result.text, "ko"),
 });
 
+/** 로그인한 학교·이름이 부탁한 학교의 문서에 들어갔거나, 밖으로 보내는 공문에 보내는 학교가 없으면 답 끝에 한 줄로 알린다(core/docSender.js). */
+const withSenderLine = ({ text, draft }, { input, ctx, schoolName }, prior) => {
+  const said = [saidText(input?.history), input?.message].join("\n");
+  const line = writtenIn(text, "ko") ? senderLine({ content: draft.content, prior, said, answer: text, schoolName, userName: ctx?.user?.userName }) : "";
+  return line ? `${text}\n\n${line}` : text;
+};
+
 /** 되묻고 끝난 턴에 먼저 만든 문서를 답이 말하지 않으면 앞에 알린다(2026-12-26 teacher tc-new-bundle: 문서 둘을 만들고 보드만 물음). */
 export const withMadeDocs = (text, { outcome, draft }) => {
   if (outcome?.state !== "asked" || draft?.kind !== "document") return text;
@@ -118,6 +129,9 @@ export const withoutPhantomFix = (text, firstTurn) => {
   return kept.trim() ? kept : raw;
 };
 
+/** 모델이 본 앞 대화와 떠 있던 카드. 여기 없는 말을 앞 카드에 있었다고 하면 지어낸 것이다. */
+const earlierText = ({ input, ctx } = {}) => [...(input?.history || []).map((row) => (typeof row?.content === "string" ? row.content : "")), input?.message, JSON.stringify(openCardOf(ctx)?.items || "")].join("\n");
+
 /** 후처리 단계: 상태를 정해 결과에 싣고, 카드 결과 줄을 빼고, 답이 상태와 어긋나면 한 번 고친다. */
 export const OUTCOME_STEP = {
   name: "outcome-check",
@@ -138,13 +152,14 @@ export const OUTCOME_STEP = {
       const about = { request: env.input?.message, prior: priorVersion(env) };
       result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, ...knownFor(env, result), generate: env.reviewGenerate });
       if (result.draft?.kind === "document") {
+        result.text = withSenderLine(result, env, about.prior);
         result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
         const same = asksShorter(about.request) ? notShorterLine({ prior: about.prior, content: result.draft.content, goal: shortGoal(about.request) }) : "";
         if (same) result.text = `${result.text}\n\n${same}`;
       }
     }
     if (env.mode === "chat") result.text = fixCharCounts(result.text, [result.text, result.draft?.kind === "document" ? result.draft.content : ""]);
-    if (env.mode === "chat") result.text = withoutPhantomFix(result.text, firstTurn);
+    if (env.mode === "chat") result.text = withoutInventedSlip(withoutRetake(withoutPhantomFix(result.text, firstTurn)), earlierText(env));
     if (env.mode === "chat") result.text = withMadeDocs(result.text, { outcome, draft: result.draft });
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
     withLeftOut(result, env);
