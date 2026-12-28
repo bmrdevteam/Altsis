@@ -5,11 +5,10 @@
  * 추천에는 저장·전송을 시키는 말을 두지 않는다. 추천은 사용자가 직접 한 말로 치지 않아(core/nextAsk.js) 그 말로는 확인 카드가
  * 나오지 않으므로, 보내 봐야 다시 말해 달라는 답을 받는다. 학생 이름도 두지 않는다: 보낸 추천은 새 요청으로 저장되고 검색어가 될 수 있다.
  */
-import { sentenceLanguage } from "../core/answerLanguage.js";
 import { cleanNextAsk, splitNextAsk } from "../core/nextAsk.js";
 import { asksToAct } from "../tools/lib/externalGuard.js";
 import { namesStudent } from "../tools/lib/outboundText.js";
-import { screenLocaleOf, turnLanguage } from "./turnLanguage.js";
+import { inputBoxLanguage, writtenIn } from "./turnLanguage.js";
 
 const LANGUAGE_NAME = { ko: "한국어", en: "영어", ja: "일본어" };
 
@@ -21,8 +20,7 @@ export const nextAskNote = (language) =>
  * @returns {{ note: string, wrap: (generate: Function) => Function, take: (result: object) => Promise<string> }}
  */
 export const createNextAsk = ({ ctx = {}, input = {}, on = true } = {}) => {
-  // 입력 칸의 글이라 화면 언어를 따른다. 화면 언어를 모르면(언어 전환을 켜지 않은 학원) 이번 턴의 언어다.
-  const language = screenLocaleOf(ctx) || turnLanguage({ ctx, input });
+  const language = inputBoxLanguage({ ctx, input });
   let last = "";
   return {
     note: on ? nextAskNote(language) : "",
@@ -38,8 +36,7 @@ export const createNextAsk = ({ ctx = {}, input = {}, on = true } = {}) => {
     take: async ({ text, confirmation, ask, scheduleProposal } = {}) => {
       const line = cleanNextAsk(last);
       if (!line || !String(text || "").trim() || confirmation || ask || scheduleProposal || asksToAct(line)) return "";
-      const written = sentenceLanguage(line);
-      if (written && written !== language) return "";
+      if (!writtenIn(line, language)) return "";
       return (await namesStudent(ctx, line)) ? "" : line;
     },
   };
