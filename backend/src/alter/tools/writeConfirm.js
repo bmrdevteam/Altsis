@@ -3,6 +3,7 @@
  */
 
 import { AlterError } from "../core/errors.js";
+import { placeFields, placeRef } from "../core/place.js";
 import { actorFromAlterCtx, evaluateSkillAccess, flagsForTurn } from "../policy/skillGate.js";
 import { logger } from "../../log/logger.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
@@ -60,7 +61,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
       kind: "tool", ...(ctx?.cardChoice && !items ? { choice: ctx.cardChoice } : {}), // 사람이 카드에서 고르는 칸(core/cardChoice.js)
       ...(items ? { items } : { input }),
       role,
-      seasonId: ctx?.seasonId || "",
+      seasonId: placeRef(ctx),
       // 카드를 만들 때 본 대상의 상태. 누를 때 달라졌으면 도구가 저장하지 않는다.
       ...(pin ? { pin } : {}),
       // 같은 턴에 적은 남은 단계(쓰기 인자 next_steps, #866). 함께 담기로 카드를 다시 만들어도 계획이 따라온다.
@@ -256,15 +257,17 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
 const commitOne = async ({ academyId, user, seasonId, access, timeZone, toolName, input, pin, request = "" }) => {
   const tool = writeTools.get(toolName);
   if (!tool) return { ok: false, code: "NOT_FOUND", message: "실행할 작업을 찾을 수 없습니다." };
+  const at = placeFields(seasonId);
   // 목록을 만들 때와 같은 역할·플래그 판정을 실행 직전에 다시 본다.
   const gate = evaluateSkillAccess({
     actor: actorFromAlterCtx({
       user,
+      ...at,
       registration: access?.registration,
       isSchoolManager: isSchoolManager(user, access?.school?._id),
     }),
     // 카드를 만든 뒤 학기가 닫혔어도 여기서 막힌다.
-    flags: flagsForTurn(access?.academy, access?.season, access?.school),
+    flags: { ...flagsForTurn(access?.academy, access?.season, access?.school), schoolPlace: Boolean(at.place) },
     chip: null,
     capability: tool.meta,
     phase: "execute",
@@ -282,7 +285,7 @@ const commitOne = async ({ academyId, user, seasonId, access, timeZone, toolName
   const ctx = {
     academyId,
     user,
-    seasonId,
+    ...at,
     school: access?.school || null,
     schoolId: String(access.school._id),
     mode: "chat", timeZone,

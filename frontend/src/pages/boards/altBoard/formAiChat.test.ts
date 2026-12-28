@@ -149,6 +149,16 @@ describe("formAiPermission", () => {
     ).toBe(false);
   });
 
+  test("a person with no season follows the role the server opened, unless the school or academy AI is off", () => {
+    const school = { aiEnabled: true, academyFeatures: { aiEnabled: true }, aiRoleWithoutSeason: "member" as const };
+    expect(canShowAlter(school, undefined, { role: undefined })).toBe(true);
+    expect(canAuthorFormAiChat(school, undefined)).toBe(true);
+    expect(canShowAlter({ ...school, aiRoleWithoutSeason: "" }, undefined, {})).toBe(false);
+    expect(canShowAlter({ ...school, aiEnabled: false }, undefined, {})).toBe(false);
+    expect(canShowAlter({ ...school, academyFeatures: { aiEnabled: false } }, undefined, {})).toBe(false);
+    expect(canShowAlter(school, {}, { role: "student" })).toBe(false);
+  });
+
   test("canShowAlter uses teacher exceptions", () => {
     const season = { aiSettings: { enabled: false } };
     const school = {

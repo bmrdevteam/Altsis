@@ -15,7 +15,8 @@ import { aiTaskTurn } from "../services/alterAiTask.js";
 import { keepReplay } from "../services/alterAiTaskKinds.js";
 import { askAnsweredIn } from "../services/alterFormResponseAsk.js";
 import { cardSteps } from "../alter/tools/lib/planRedeem.js";
-import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
+import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill } from "../services/aiSkills.js";
+import { entryOf } from "../services/aiEntry.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import { appendAlterTurn, appendAlterTurnOrStartNew, setAlterConversationStatus, closeReplacedCard, touchAlterConversationWorking } from "../services/alterConversations.js";
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
@@ -161,9 +162,7 @@ export const runAlter = async (req, res) => {
 
   try {
     // 쓸 수 없는 사용자의 메시지는 대화로 남기지 않는다. 실행 단계에서도 다시 확인한다.
-    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, {
-      allowStudent: studentModeTurn({ skill: runAs, customSkillId }),
-    });
+    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, entryOf({ skill: runAs, customSkillId }));
     openSse();
     if (wantsSse) sendEvent("step", { message: "설정 확인 중...", transient: true });
     const storedAttachments = scopeAlterAttachments(context.attachments, req.user.academyId);

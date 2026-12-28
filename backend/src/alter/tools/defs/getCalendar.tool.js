@@ -7,7 +7,7 @@ import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
-import { gateTeacher } from "../lib/readGate.js";
+import { gateMember } from "../lib/readGate.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { rangeError, readRangeLabel, wallRangeEdge, wallStamp, zoneOpt } from "../lib/wallTime.js";
 import { say } from "../../core/say.js";
@@ -81,7 +81,7 @@ export default defineTool({
     "개인 일정과 다른 학교 일정은 이 도구에 없습니다.",
   ],
   async handler(ctx, rawArgs = {}) {
-    const gate = await gateTeacher(ctx);
+    const gate = await gateMember(ctx);
     if (!gate.ok) return { ...gate.error, events: [] };
     const start = wallRangeEdge(rawArgs.start, "start", ctx);
     const end = wallRangeEdge(rawArgs.end, "end", ctx);

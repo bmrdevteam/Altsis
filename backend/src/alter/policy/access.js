@@ -9,10 +9,13 @@ import { Registration, School, Season } from "../../models/index.js";
 import { assertCtrlEnabled } from "../../services/entitlement.js";
 import { assertAiUserQuota } from "../../services/aiUsageQuota.js";
 import { isSchoolAiOn } from "../../services/schoolAi.js";
+import { roleWithoutSeason } from "../../services/schoolRole.js";
 import { AI_ERRORS } from "../../services/aiPromptPolicy.js";
+import { aiPermissionOf, isAiRoleAllowed } from "../../services/aiPermission.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
 import { FIELD_REQUIRED, __NOT_FOUND } from "../../messages/index.js";
 import { AlterError } from "../core/errors.js";
+import { schoolOfPlace } from "../core/place.js";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
@@ -48,33 +51,6 @@ export const normalizeSeasonId = (seasonId) => {
 const assertSeasonIdShape = (seasonId, deps = {}) => {
   if (deps.findSeason) return;
   if (!OBJECT_ID_RE.test(String(seasonId))) throw invalidSeason();
-};
-
-const hasSchoolSkillConfig = (school) =>
-  !!(
-    school?.aiConfig?.skills &&
-    typeof school.aiConfig.skills === "object" &&
-    Object.keys(school.aiConfig.skills).length > 0
-  );
-
-export const findAiPermissionException = (exceptions, user) => {
-  const id = String(user?._id || "").trim();
-  const login = String(user?.userId || "").trim();
-  return (exceptions || []).find(
-    (item) =>
-      (id && String(item.user) === id) ||
-      (login && String(item.userId) === login)
-  );
-};
-
-export const hasSchoolAiPermissionAuthority = (school) => {
-  const perm = school?.aiConfig?.permission;
-  return (
-    hasSchoolSkillConfig(school) ||
-    perm?.teacher === true ||
-    perm?.student === true ||
-    (perm?.exceptions || []).length > 0
-  );
 };
 
 export const isScheduleTeacher = (_user, registration) =>
@@ -153,7 +129,12 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
   if (!seasonId) {
     throw new AlterError("INVALID_INPUT", 400, "학기가 필요합니다.");
   }
-  assertSeasonIdShape(seasonId, deps);
+  // 학기 없이 학교에서 여는 턴(core/place.js). 그럴 수 있는 입구만 allowSchool을 넘긴다.
+  const placeSchool = schoolOfPlace(seasonId);
+  if (placeSchool && !deps.allowSchool) {
+    throw new AlterError("INVALID_INPUT", 400, "학기가 필요합니다.");
+  }
+  if (!placeSchool) assertSeasonIdShape(seasonId, deps);
 
   const academy = deps.findAcademy
     ? await deps.findAcademy(academyId)
@@ -172,45 +153,44 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
     throw new AlterError("AI_API_KEY_NOT_SET", 400, "AI API 키가 설정되지 않았습니다.");
   }
 
-  const season = deps.findSeason
-    ? await deps.findSeason(seasonId)
-    : await Season(academyId).findById(seasonId);
-  if (!season) {
+  const season = placeSchool
+    ? null
+    : deps.findSeason
+      ? await deps.findSeason(seasonId)
+      : await Season(academyId).findById(seasonId);
+  if (!season && !placeSchool) {
     throw new AlterError("SEASON_NOT_FOUND", 404, "학기를 찾을 수 없습니다.");
   }
 
+  const schoolId = placeSchool || season.school;
   const school = deps.findSchool
-    ? await deps.findSchool(season.school)
-    : await School(academyId).findById(season.school);
+    ? await deps.findSchool(schoolId)
+    : await School(academyId).findById(schoolId);
   await assertSchoolAiOn(academyId, school, deps);
 
-  const registration = deps.findRegistration
-    ? await deps.findRegistration(seasonId, user._id)
-    : await Registration(academyId).findOne({
-        season: seasonId,
-        user: user._id,
-      });
-  if (!registration) {
+  const placeRole = placeSchool ? await roleWithoutSeason(academyId, user, school, deps) : "";
+  const registration = placeRole
+    ? null
+    : deps.findRegistration
+      ? await deps.findRegistration(seasonId, user._id)
+      : await Registration(academyId).findOne({
+          season: seasonId,
+          user: user._id,
+        });
+  if (!registration && !placeRole) {
     throw new AlterError("NOT_FOUND", 404, "학기 등록을 찾을 수 없습니다.");
   }
 
-  const useSchoolPerm = hasSchoolAiPermissionAuthority(school);
-  const schoolPerm = school?.aiConfig?.permission;
-  const seasonPerm = season.aiSettings?.permission;
-  const role = chatRole(user, school, registration);
-  // 학생은 Alter 대화 입구만, 학원 소유자가 학생 모드를 켜고 학교·학기 AI 권한에서 학생을 허용할 때 쓴다.
+  const role = placeRole || chatRole(user, school, registration);
+  if (role === "member" && deps.allowSchool !== "member") {
+    throw new AlterError("PERMISSION_DENIED", 403, "권한이 없습니다.");
+  }
+  // 학생은 Alter 대화 입구만, 학원 소유자가 학생 모드를 켜고 학교 AI 권한에서 학생을 허용할 때 쓴다.
   // 다른 AI 기능(라이브러리, 양식 AI, MCP 등)은 allowStudent를 넘기지 않으므로 학생을 계속 막는다.
   if (role === "student" && !(deps.allowStudent === true && academy.alterStudentModeEnabled === true)) {
     throw new AlterError("PERMISSION_DENIED", 403, "권한이 없습니다.");
   }
-  const exception = findAiPermissionException(schoolPerm?.exceptions, user);
-  const hasPermission = exception
-    ? !!exception.isAllowed
-    : useSchoolPerm
-      ? !!schoolPerm?.[role]
-      : !!seasonPerm?.[role];
-
-  if (!hasPermission) {
+  if (!isAiRoleAllowed(school, season, role, user)) {
     throw new AlterError("PERMISSION_DENIED", 403, "권한이 없습니다.");
   }
 
@@ -224,6 +204,7 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
     school,
     registration,
     role,
+    ...(placeSchool ? { place: seasonId } : {}),
     flags: {
       aiEnabled: true,
       schoolAi: true,
@@ -231,7 +212,7 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
       studentMode: academy.alterStudentModeEnabled === true,
     },
     config: {
-      permission: useSchoolPerm ? schoolPerm || {} : seasonPerm || {},
+      permission: aiPermissionOf(school, season),
     },
   };
 };
@@ -348,7 +329,7 @@ export const loadAcademyProviderSettings = async (academyId) => {
  * @param {string} academyId
  * @param {object} user
  * @param {string} [seasonId]
- * @param {{ runner?: "chat"|"agent"|"schedule"|"event", deps?: object, loaded?: object, requireRole?: boolean, requireAi?: boolean, requireSchedules?: boolean, requireEventTriggers?: boolean, owned?: object, dm?: { types?: string[], dmOptIn?: boolean }, skipQuota?: boolean }} [options]
+ * @param {{ runner?: "chat"|"agent"|"schedule"|"event", deps?: object, loaded?: object, requireRole?: boolean, allowSchool?: false|"staff"|"member", requireAi?: boolean, requireSchedules?: boolean, requireEventTriggers?: boolean, owned?: object, dm?: { types?: string[], dmOptIn?: boolean }, skipQuota?: boolean }} [options]
  */
 export const resolveAlterContext = async (academyId, user, rawSeasonId, options = {}) => {
   const seasonId = normalizeSeasonId(rawSeasonId);
@@ -363,6 +344,7 @@ export const resolveAlterContext = async (academyId, user, rawSeasonId, options 
     ...(options.deps || {}),
     skipQuota: options.skipQuota,
     allowStudent: options.allowStudent === true,
+    allowSchool: options.allowSchool || false,
   });
 };
 

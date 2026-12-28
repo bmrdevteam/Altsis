@@ -106,6 +106,7 @@ export const NAME_SAYINGS = {
   "say.word.changed.optional": { ko: "선택으로", en: "now optional" },
   "say.word.changed.content": { ko: "안내 글", en: "guide text" },
   "say.word.noLimit": { ko: "제한 없음", en: "No limit" },
+  "say.word.role.member": { ko: "구성원", en: "member" },
   "say.word.role.student": { ko: "학생", en: "student" },
   "say.word.role.teacher": { ko: "교사", en: "teacher" },
   "say.word.blank": { ko: "비어 있음", en: "empty" },

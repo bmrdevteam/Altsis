@@ -22,7 +22,9 @@ import { assertAiUserQuota } from "./aiUsageQuota.js";
 import { ALTER_SAFETY_ETHICS } from "./aiAlterPublic.js";
 import { assertCtrlEnabled } from "./entitlement.js";
 import { resolveBoardAiSeason } from "./boardAiSeason.js";
+import { isAiRoleAllowed } from "./aiPermission.js";
 import { isSchoolAiOn } from "./schoolAi.js";
+import { roleWithoutSeason } from "./schoolRole.js";
 import {
   canRespondForm,
   canViewAllRows,
@@ -35,11 +37,8 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
-import { hasSchoolSkillConfig } from "./aiDrafts/kernel/promptPack.js";
 import { sentence } from "../messages/sentences.js";
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
-
-export { hasSchoolSkillConfig };
 
 export const FORM_AI_CHAT_TYPE = "aiChat";
 export const FORM_AI_CHAT_FEATURE = "form-ai-chat";
@@ -51,36 +50,6 @@ const GUIDELINE_CHARS = 8000;
 const LINK_LIST_LIMIT = 10;
 
 export const isAiChatFieldType = (type) => String(type || "") === FORM_AI_CHAT_TYPE;
-
-const findAiPermissionException = (exceptions, userId) => {
-  const id = String(userId || "").trim();
-  if (!id) return undefined;
-  return (exceptions || []).find(
-    (item) => String(item.user) === id || String(item.userId) === id
-  );
-};
-
-export const hasSchoolAiPermissionAuthority = (school) => {
-  const perm = school?.aiConfig?.permission;
-  return (
-    hasSchoolSkillConfig(school) ||
-    perm?.teacher === true ||
-    perm?.student === true ||
-    (perm?.exceptions || []).length > 0
-  );
-};
-
-export const resolveAiRolePermission = (school, season, role, userId) => {
-  const useSchoolPerm = hasSchoolAiPermissionAuthority(school);
-  const schoolPerm = school?.aiConfig?.permission;
-  const seasonPerm = season?.aiSettings?.permission;
-  if (role === "teacher") {
-    const exception = findAiPermissionException(schoolPerm?.exceptions, userId);
-    if (exception) return !!exception.isAllowed;
-    return useSchoolPerm ? !!schoolPerm?.teacher : !!seasonPerm?.teacher;
-  }
-  return useSchoolPerm ? !!schoolPerm?.student : !!seasonPerm?.student;
-};
 
 export const newAiChatFieldIds = (previousFields = [], nextFields = []) => {
   const prev = new Set(
@@ -357,6 +326,8 @@ export const assertFormAiInfrastructure = async ({
   if (!(await isSchoolAiOn(academyId, school))) {
     throwHttp(403, AI_ERRORS.NOT_ENABLED, AI_ERRORS.NOT_ENABLED);
   }
+  // 학기가 정해지지 않은 사람은 학기 없이 학교를 쓸 수 있을 때만(services/schoolRole.js).
+  if (!season) await roleWithoutSeason(academyId, user, school);
   if (checkQuota) {
     await assertAiUserQuota(academyId, user, academy);
   }
@@ -374,9 +345,6 @@ export const assertNewAiChatFieldsAllowed = async ({
   const added = newAiChatFieldIds(previousFields, nextFields);
   if (added.length === 0) return;
   const season = await resolveBoardAiSeason(academyId, board, user, requestedSeasonId);
-  if (!season) {
-    throwHttp(403, AI_ERRORS.NOT_ENABLED_FOR_SEASON, AI_ERRORS.NOT_ENABLED_FOR_SEASON);
-  }
   const school = board?.school
     ? await School(academyId).findById(board.school)
     : null;
@@ -401,7 +369,8 @@ export const assertTeacherCanAddAiChatField = async ({
     school,
     checkQuota: false,
   });
-  if (!resolveAiRolePermission(school, season, "teacher", user?._id)) {
+  const role = season ? "teacher" : await roleWithoutSeason(academyId, user, school);
+  if (!isAiRoleAllowed(school, season, role, user)) {
     throwHttp(403, PERMISSION_DENIED);
   }
   return academy;

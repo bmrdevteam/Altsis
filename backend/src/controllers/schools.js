@@ -15,6 +15,7 @@ import { isMaxBytes } from "../services/archiveFieldLimit.js";
 import { removeArchiveHistory } from "../services/archiveHistory.js";
 import { findStarterPackFor } from "../services/templates.js";
 import { isSchoolAiOn, schoolAiSwitch, schoolsAiOn, withSchoolAi } from "../services/schoolAi.js";
+import { aiRoleWithoutSeason } from "../services/schoolRole.js";
 import { normalizeSchoolLinks } from "../services/schoolLinks.js";
 import { parentCoursesOpen } from "../services/parentAccess.js";
 import { logger } from "../log/logger.js";
@@ -358,7 +359,10 @@ export const find = async (req, res) => {
       }
 
       return res.status(200).send({
-        school: await withSchoolAi(academyId, school),
+        school: {
+          ...(await withSchoolAi(academyId, school)),
+          aiRoleWithoutSeason: await aiRoleWithoutSeason(academyId, req.user, school),
+        },
         academyFeatures,
       });
     }
@@ -885,6 +889,9 @@ export const updateAiConfig = async (req, res) => {
       }
       if ("student" in req.body.permission) {
         aiConfig.permission.student = !!req.body.permission.student;
+      }
+      if ("member" in req.body.permission) {
+        aiConfig.permission.member = !!req.body.permission.member;
       }
       if ("exceptions" in req.body.permission) {
         const exceptions = sanitizeAiPermissionExceptions(

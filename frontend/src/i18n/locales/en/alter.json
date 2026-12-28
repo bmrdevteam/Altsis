@@ -2035,7 +2035,8 @@
       "noLimit": "No limit",
       "role": {
         "student": "student",
-        "teacher": "teacher"
+        "teacher": "teacher",
+        "member": "member"
       },
       "blank": "empty",
       "group": {

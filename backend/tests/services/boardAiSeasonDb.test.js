@@ -155,7 +155,31 @@ describe("보드 AI 채팅", () => {
 
   test("등록된 학기가 없으면 막힌다", async () => {
     await addSchool({ aiConfig: PERMISSION });
-    expect(await refusal(board(), await addSeason(ON))).toBe("403 AI_NOT_ENABLED_FOR_SEASON");
+    expect(await refusal(board(), await addSeason(ON))).toBe("403 PERMISSION_DENIED");
+  });
+
+  test("학기를 시작하지 않은 학교의 구성원은 학교가 구성원을 허용했을 때만 열린다", async () => {
+    user.schools = [{ school, schoolAuth: "member" }];
+    await addSchool({ aiConfig: PERMISSION });
+    expect(await refusal(board())).toBe("403 PERMISSION_DENIED");
+    await School(EVAL_ACADEMY).collection.updateOne({ _id: school }, { $set: { "aiConfig.permission.member": true } });
+    expect(await refusal(board())).toBe("열림");
+    // 학기를 열면 등록이 곧 역할이다.
+    await addSeason(ON, school, true);
+    expect(await refusal(board())).toBe("403 PERMISSION_DENIED");
+  });
+
+  test("지난 학기 등록만 있는 사람은 학기 없는 구성원으로 들어오지 못한다", async () => {
+    user.schools = [{ school, schoolAuth: "member" }];
+    await addSchool({ aiConfig: { permission: { teacher: true, student: false, member: true } } });
+    await register(await addSeason(ON), { isActivated: false });
+    expect(await refusal(board())).toBe("403 PERMISSION_DENIED");
+  });
+
+  test("학기 보드의 학기를 찾지 못하면 학교로 열지 않는다", async () => {
+    user.schools = [{ school, schoolAuth: "manager" }];
+    await addSchool({ aiConfig: PERMISSION });
+    expect(await refusal(board({ scope: "season", season: oid() }))).toBe("403 AI_NOT_ENABLED_FOR_SEASON");
   });
 
   test("사용 한도가 찼으면 채팅은 켜진 것으로 보이고 보내기는 막힌다", async () => {

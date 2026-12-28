@@ -110,7 +110,7 @@ registerDispatchSaver("evaluation-draft", (args) => saveEvaluationDraft(args));
 registerDispatchSaver("archive-draft", (args) => saveArchiveDraft(args));
 registerDispatchSaver("syllabus-draft", (args) => saveSyllabusDraft(args));
 registerDispatchExecutor("generate_image", async ({ academyId, user, message, seasonId, academy }) => {
-  const loaded = academy || (seasonId ? (await assertSeasonAiAccess(academyId, user, seasonId)).academy : null);
+  const loaded = academy || (seasonId ? (await assertSeasonAiAccess(academyId, user, seasonId, { allowSchool: "member" })).academy : null);
   if (!loaded) {
     return { text: "학원 설정을 확인하지 못했습니다.", draft: null, images: [] };
   }

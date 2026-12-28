@@ -1561,6 +1561,7 @@ export default function useAPIv2() {
       permission?: {
         teacher?: boolean;
         student?: boolean;
+        member?: boolean;
         exceptions?: TSchoolAiConfig["permission"]["exceptions"];
       };
       skills?: Partial<Record<TAlterSkillId, TSchoolAiSkillConfig>>;

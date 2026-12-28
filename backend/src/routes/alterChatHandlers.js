@@ -9,6 +9,7 @@ import { confirmationReply } from "../alter/skills/confirmationReply.js";
 import { closeConversationTasks } from "../alter/skills/taskStore.js";
 import { viewAlterAudits } from "../services/alterAudit.js";
 import { SKILL_IDS, assertSeasonAiAccess, resolveSkillPrepSettings, resolveSkillId } from "../services/aiSkills.js";
+import { entryOf } from "../services/aiEntry.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import { isStaffAuth } from "../services/aiLibraryAcl.js";
 import {
@@ -47,7 +48,7 @@ export const uploadAlterAttachment = async (req, res) => {
     }
 
     // 학생 모드의 에이전트 대화도 첨부를 쓴다. 쓰는 곳은 같은 입구 검사를 다시 거친다.
-    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, { allowStudent: true });
+    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, { allowStudent: true, allowSchool: "member" });
     receiveAlterAttachment(req, res, seasonId);
   } catch (err) {
     return sendAlterError(res, err);
@@ -65,7 +66,7 @@ export const copyAlterAttachmentToFormFile = async (req, res) => {
     if (!seasonId || !req.body?.key) {
       return res.status(400).send({ code: "INVALID_INPUT", message: "학기와 첨부가 필요합니다." });
     }
-    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, { allowStudent: true });
+    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, { allowStudent: true, allowSchool: "member" });
     const file = await copyAlterAttachmentToFormLive({
       academyId: req.user.academyId,
       userId: req.user._id,
@@ -93,7 +94,8 @@ export const getAlterSkillSettings = async (req, res) => {
     const { season, school, registration } = await assertSeasonAiAccess(
       req.user.academyId,
       req.user,
-      seasonId
+      seasonId,
+      { ...entryOf({ skill }), allowStudent: false }
     );
     const settings = await resolveSkillPrepSettings(
       req.user.academyId,

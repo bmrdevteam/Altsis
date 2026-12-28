@@ -2,6 +2,7 @@
  * Navbar Alter 대화 저장 서비스
  */
 import { logger } from "../log/logger.js";
+import { schoolOfPlace } from "../alter/core/place.js";
 import { liveStatus, notLiveWorkingFilter } from "../alter/core/workingLease.js";
 import { thinkingField } from "../alter/core/thinkingSteps.js";
 import { cleanSayList } from "../alter/core/say.js";
@@ -119,13 +120,12 @@ const conversationNotFound = () => {
   return err;
 };
 
+/** 대화가 속한 학기와 학교. 학기 없이 학교에서 나눈 대화면(core/place.js) _id가 없고 학교만 있다. */
 const resolveSeasonSchool = async (academyId, seasonId) => {
+  const placeSchool = schoolOfPlace(seasonId);
+  if (placeSchool) return { school: placeSchool };
   if (!isId(seasonId)) return null;
-  const season = await Season(academyId)
-    .findById(seasonId)
-    .select("school year term")
-    .lean();
-  return season || null;
+  return Season(academyId).findById(seasonId).select("school year term").lean();
 };
 
 /**
@@ -316,7 +316,7 @@ export const createAlterConversation = async ({
   const doc = await AlterConversation(academyId).create({
     user: userId,
     school,
-    season: seasonId,
+    season: season._id,
     title: titleFromContext(contextLabel, title) || "새 대화",
     pageType: normalizePageType(pageType),
     contextLabel: contextLabel || "",
@@ -694,14 +694,14 @@ export const appendAlterTurn = async ({
       conversationId,
     });
     // 학기 전환 후에도 이어서 사용 — 최근 학기/학교 메타만 갱신
-    conversation.season = seasonId;
+    conversation.season = season._id;
     if (schoolId) conversation.school = schoolId;
     // 한 대화에서 여러 Skill 허용 — lastSkill은 최근 실행 스킬 메타로만 갱신
   } else {
     conversation = await AlterConversation(academyId).create({
       user: userId,
       school: schoolId,
-      season: seasonId,
+      season: season._id,
       // 제목은 첫 요청으로 짓는다. 화면 이름은 contextLabel에 따로 둔다(#707: 같은 화면 대화가 모두 같은 제목).
       title: String(userMessage || "").trim() ? titleFromMessage(userMessage) : titleFromContext(contextLabel, ""),
       pageType: normalizePageType(pageType),

@@ -650,6 +650,7 @@
     "rolePerm": "Role permissions",
     "rolePermDesc": "Choose which roles can use AI. Students can use Alter chat only when student mode is on in the academy plan.",
     "teacher": "Teacher",
+    "member": "Member (no season)",
     "role": "Role",
     "canUse": "Can use AI",
     "addException": "Add exception",

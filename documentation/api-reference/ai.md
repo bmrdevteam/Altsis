@@ -41,6 +41,8 @@ UI에서의 Alter 사용법은 [사용자 가이드 — Alter](../user-guide/cha
 | `POST` | `/api/ai/test` | API 키 유효성 테스트 | `isOwner` |
 | `POST` | `/api/ai/models` | 제공자 모델 목록 | `isOwner` |
 
+`season`에는 학기 id를 보냅니다. 이 학교에 등록된 학기가 없는 사람은 `school-<학교 id>`를 보냅니다(`backend/src/alter/core/place.js`). 이 값은 Alter 턴, 첨부, 스킬 설정, 확인 카드만 받고, 다른 엔드포인트는 학기 id가 필요합니다. 그 턴에 열리는 도구는 `backend/src/alter/core/withoutSeason.js` 표에 있습니다. 화면은 학교 응답의 `aiRoleWithoutSeason`이 비어 있지 않을 때만 이 값을 보냅니다.
+
 대부분 엔드포인트는 아카데미 `aiEnabled`, API 키, 학교 AI 접근 검사를 통과해야 합니다.
 
 ---
@@ -60,7 +62,7 @@ UI에서의 Alter 사용법은 [사용자 가이드 — Alter](../user-guide/cha
 | `GET` | `/api/alt-forms/:_id/ai-chat/sessions/:sessionId/messages` | 메시지 목록 | 본인 또는 `canViewAllRows` |
 | `DELETE` | `/api/alt-forms/:_id/ai-chat/sessions/:sessionId` | 세션·메시지 삭제. 연결된 행 요약도 지움 | `canViewAllRows` |
 
-어느 학기의 역할로 볼지는 서버가 정합니다(`backend/src/services/boardAiSeason.js`). 학기 보드는 그 보드의 학기이고, 학교 보드는 보낸 `season`이 그 학교의 학기이면서 본인이 등록된 활성 학기일 때만 그 학기, 아니면 가장 최근에 등록된 활성 학기입니다.
+어느 학기의 역할로 볼지는 서버가 정합니다(`backend/src/services/boardAiSeason.js`). 학기 보드는 그 보드의 학기이고, 학교 보드는 보낸 `season`이 그 학교의 학기이면서 본인이 등록된 활성 학기일 때만 그 학기, 아니면 가장 최근에 등록된 활성 학기입니다. 정해지는 학기가 없으면 학기 없이 학교를 쓸 수 있는 사람인지 봅니다(`backend/src/services/schoolRole.js`).
 
 행 값에는 대화 전문이 아니라 `{ sessionId, messageCount, studentMessageCount, lastMessagePreview, lastMessageAt }` 요약만 저장합니다. 필수는 학생 메시지 1회 이상입니다. 제출 후 `allowResubmit`이 아니면 전송이 잠깁니다. 시트 행을 삭제해도 세션·메시지는 남고, 교사는 기록 시트의 AI 대화 보기에서 열람한 뒤 삭제할 수 있습니다.
 

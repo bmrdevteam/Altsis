@@ -2035,7 +2035,8 @@
       "noLimit": "제한 없음",
       "role": {
         "student": "학생",
-        "teacher": "교사"
+        "teacher": "교사",
+        "member": "구성원"
       },
       "blank": "비어 있음",
       "group": {

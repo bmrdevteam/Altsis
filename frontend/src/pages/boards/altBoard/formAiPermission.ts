@@ -2,7 +2,7 @@ import { TSchool, TSchoolAiConfig } from "types/schools";
 import { TAiSettings } from "types/seasons";
 import { isSchoolManager, TSchoolManagerUser } from "utils/schoolManager";
 
-type SchoolLike = Pick<TSchool, "aiEnabled" | "academyFeatures" | "aiConfig">;
+type SchoolLike = Pick<TSchool, "aiEnabled" | "academyFeatures" | "aiConfig" | "aiRoleWithoutSeason">;
 type SeasonLike = { aiSettings?: TAiSettings };
 
 export const hasSchoolSkillConfig = (
@@ -72,6 +72,8 @@ export const canShowAlter = (
 ) => {
   if (school?.aiEnabled === false) return false;
   if (school?.academyFeatures?.aiEnabled === false) return false;
+  // 등록된 학기가 없으면 서버가 정한 값을 따른다(학기 없이 일정·보드를 쓰는 학교).
+  if (!opts?.role && school?.aiRoleWithoutSeason) return true;
   const isStaffAuth = opts?.user
     ? isSchoolManager(opts.user, opts.schoolId)
     : opts?.auth === "admin" ||
@@ -107,5 +109,6 @@ export const canAuthorFormAiChat = (
 ) => {
   if (school?.aiEnabled === false) return false;
   if (school?.academyFeatures?.aiEnabled === false) return false;
+  if (!season && school?.aiRoleWithoutSeason) return true;
   return resolveAiRolePermission(school, season, "teacher", userId);
 };

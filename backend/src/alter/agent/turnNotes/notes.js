@@ -42,7 +42,7 @@ import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
 import { settingCandidateNote } from "../../tools/lib/settingsCandidates.js";
 import { asksToChange } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
-import { PAST_SEASON_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
+import { PAST_SEASON_GUIDELINE, SCHOOL_PLACE_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 import { sourceNote } from "../../skills/sourceDrafts.js";
 import { openDesignNote } from "../../tools/lib/openDesign.js";
@@ -97,7 +97,7 @@ export const TURN_NOTES = [
   {
     id: "self-in-doc",
     when: "문서를 쓰는 턴에서 사용자가 자신을 '나'로 적음",
-    text: (t) => selfInDocNote(t.message, t.ctx.user, Boolean(t.turnDocNote), isStudent(t)),
+    text: (t) => selfInDocNote(t.message, t.ctx.user, Boolean(t.turnDocNote), t.skillGate?.actor?.role),
   },
   { id: "open-design", when: "꾸민 문서를 편집 화면에 열어 둠", applies: (t) => hasTool(t, "write_document"), text: (t) => openDesignNote(t.ctx) },
   { id: "edit", when: "앞서 만든 문서를 고쳐 달라는 말", text: (t) => editNote(t.message, t.priorDoc) },
@@ -174,6 +174,12 @@ export const TURN_NOTES = [
     id: "pasted-table",
     when: "이번 말에 학생 표를 붙여 넣거나 첨부함",
     text: (t) => pastedTableNote(t.pastedTable, { evaluationTool: hasTool(t, "save_course_evaluations") }),
+  },
+  {
+    id: "school-place",
+    when: "학기에 등록되지 않은 사람의 대화",
+    applies: (t) => t.skillGate?.flags?.schoolPlace === true,
+    text: () => SCHOOL_PLACE_GUIDELINE,
   },
   {
     id: "past-season",

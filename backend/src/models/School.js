@@ -192,6 +192,8 @@ const aiPermissionSchema = mongoose.Schema(
   {
     teacher: { type: Boolean, default: false },
     student: { type: Boolean, default: false },
+    // 학기에 등록되지 않은 구성원. 활성 학기가 없는 학교에서만 쓴다(services/schoolRole.js).
+    member: { type: Boolean, default: false },
     exceptions: { type: [aiPermissionExceptionSchema], default: [] },
   },
   { _id: false }
