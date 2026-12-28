@@ -150,7 +150,8 @@
   border-radius: 12px;
   background: var(--component-color);
 
-  strong {
+  /* 안내 글의 제목만. 글 안의 굵은 글씨까지 줄을 바꾸지 않는다 */
+  > strong {
     display: block;
     margin-bottom: 8px;
   }

@@ -40,7 +40,7 @@ export const FILE_ICON: Record<TMaterialFileType, string | undefined> = {
   pdf: undefined,
   doc: "article",
   sheet: "table",
-  slide: "dashboard",
+  slide: "slides",
   other: "file",
 };
 
