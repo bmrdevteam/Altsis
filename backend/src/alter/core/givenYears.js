@@ -90,7 +90,7 @@ export const givenYearsNote = (request, now = new Date(), zone = undefined) => {
  * fixWrongWeekdays) 고쳤다는 말이 없어, 날짜를 잘못 적은 것인지 요일을 잘못 적은 것인지 사용자가 몰랐다
  * (2026-12-26 teacher 측정 tc-draft-mismatch, #2847 시험). 해가 없으면 앞뒤 한 해까지 보아 맞는 해가 없을 때만 어긋난 것이다. 없으면 "".
  */
-export const wrongWeekdayNote = (request, now = new Date(), zone = undefined) => {
+const wrongWeekdays = (request, now, zone) => {
   const today = kstToday(now, zone);
   const base = new Date(today).getUTCFullYear();
   const text = String(request || "");
@@ -102,12 +102,26 @@ export const wrongWeekdayNote = (request, now = new Date(), zone = undefined) =>
       const days = (p.year ? [p.year] : [base, base + 1, base - 1]).map((year) => resolveDate({ ...p, year }, today));
       const real = p.year ? days[0] : resolveDate(p, today);
       if (real == null || days.some((t) => t != null && koWeekday(t) === m[6])) continue;
-      found.set(m[0].trim(), `「${m[0].trim()}」의 ${p.month}월 ${p.day}일은 ${koWeekday(real)}요일`);
+      found.set(m[0].trim(), { real: koWeekday(real), line: `「${m[0].trim()}」의 ${p.month}월 ${p.day}일은 ${koWeekday(real)}요일` });
     }
   }
-  if (!found.size) return "";
-  return `요청에 적힌 날짜와 요일이 맞지 않습니다: ${[...found.values()].slice(0, 4).join(", ")}. 날짜를 기준으로 요일을 바로잡아 쓰고, 어느 날짜를 어떻게 고쳤는지와 날짜가 맞는지 확인해 달라는 말을 답에 꼭 적으세요.`;
+  return found;
 };
+
+export const wrongWeekdayNote = (request, now = new Date(), zone = undefined) => {
+  const found = wrongWeekdays(request, now, zone);
+  if (!found.size) return "";
+  return `요청에 적힌 날짜와 요일이 맞지 않습니다: ${[...found.values()].slice(0, 4).map((one) => one.line).join(", ")}. 날짜를 기준으로 요일을 바로잡아 쓰고, 어느 날짜를 어떻게 고쳤는지와 날짜가 맞는지 확인해 달라는 말을 답에 꼭 적으세요.`;
+};
+
+/** 답에서 찾을 말이다(내보내는 글이 아니다). 「N일(목)」 뒤에는 늘 이 조사가 온다. */
+const AFTER_DAY = "은";
+/**
+ * 답이 사용자의 틀린 날짜를 따온 말. 요일 맞추기가 따옴표 안까지 고쳐 「2027년 4월 7일(수)」은 실제로는 수요일입니다」가 되어,
+ * 무엇이 틀렸는지 알 수 없었다(2026-12-28 full1·full2 네 답). 이 말들은 고치지 않는다.
+ */
+export const quotedWrongDays = (request, now = new Date(), zone = undefined) =>
+  [...wrongWeekdays(request, now, zone)].flatMap(([said, { real }]) => [`「${said}」`, `"${said}"`, `“${said}”`, `'${said}'`, `‘${said}’`, `${said}${AFTER_DAY} 실제로`, `${said}${AFTER_DAY} ${real}요일`]);
 
 /**
  * 사용자가 해 없이 준 날짜를 초안이 다른 해로 적었으면 가까운 해로 고친다. 12월 회의 메모의 「졸업식 1/30」을
