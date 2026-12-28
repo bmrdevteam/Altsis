@@ -4,7 +4,9 @@
  * Alter가 "이 일은 그 화면에서 이어 하세요"라며 바로가기를 줄 때(관리자 양식 고치기, 낼 양식 쓰기)
  * 바로가기에 사용자의 원래 요청(ask)이 실려 온다. 누르면 여기에 적어 두고, 그 화면에 도착한 Alter가
  * 입력란에 채운다. 그래서 「초안 작성」만 눌러도 원래 지시대로 이어 가고, 다시 쓸 필요가 없다.
+ * 같은 창에서 다른 사람이 로그인하면 보이지 않게 계정마다 따로 둔다.
  */
+import { accountSession, type TAccountStorage } from "utils/accountStorage";
 
 const KEY = "alter:carriedAsk";
 /** 바로가기를 누르고 이 시간 안에 도착한 화면에서만 채운다. */
@@ -12,30 +14,18 @@ export const CARRIED_ASK_TTL_MS = 10 * 60 * 1000;
 
 type TCarried = { path: string; ask: string; at: number };
 
-type TStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-
-const store = (): TStore | null => {
-  try {
-    return typeof window !== "undefined" ? window.sessionStorage : null;
-  } catch {
-    return null;
-  }
-};
+type TStore = Pick<TAccountStorage, "getItem" | "removeItem"> & { setItem: (name: string, value: string) => unknown };
 
 /** 바로가기 경로(학교 접두어 없음)와 실린 요청을 적어 둔다. */
 export const rememberCarriedAsk = (
   path: string,
   ask: string,
   now = Date.now(),
-  storage: TStore | null = store()
+  storage: TStore = accountSession
 ) => {
   const text = String(ask || "").trim();
-  if (!storage || !path || !text) return;
-  try {
-    storage.setItem(KEY, JSON.stringify({ path, ask: text, at: now }));
-  } catch {
-    /* 저장소를 못 쓰면 채우지 않는다 */
-  }
+  if (!path || !text) return;
+  storage.setItem(KEY, JSON.stringify({ path, ask: text, at: now })); // 두지 못하면 채우지 않는다
 };
 
 /** 바로가기 경로와 지금 화면 경로가 같은지(앞의 학교 접두어, 끝의 / ? # 는 무시). */
@@ -53,9 +43,8 @@ export const samePagePath = (linkPath: string, pathname: string) => {
 export const takeCarriedAsk = (
   pathname: string,
   now = Date.now(),
-  storage: TStore | null = store()
+  storage: TStore = accountSession
 ): string => {
-  if (!storage) return "";
   let row: TCarried | null = null;
   try {
     row = JSON.parse(storage.getItem(KEY) || "null");

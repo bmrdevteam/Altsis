@@ -14,6 +14,7 @@ import {
   isFormMember,
 } from "./altForms.js";
 import { boardAccess } from "./boardAccess.js";
+import { hasSubmittedForReveal } from "./quizReveal.js";
 import { buildApprovalAccessOr } from "../utils/approvalLine.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
 import { FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
@@ -24,7 +25,8 @@ const fail = (status, message) => ({ error: { status, message } });
  * @param {object} user - 요청한 사용자(req.user)
  * @param {unknown} formId - 요청의 form 값. 문자열 ObjectId만 받는다(객체·배열은 거절).
  * @returns {Promise<{ error?: { status: number, message: string }, form?: object, board?: object,
- *   query?: object, viewAll?: boolean, viewerRole?: string }>}
+ *   query?: object, viewAll?: boolean, viewerRole?: string, submitted?: boolean }>}
+ *   submitted는 퀴즈 결과를 「제출 즉시」 볼 수 있는 사람인지(services/quizReveal.js).
  *   query는 이 사람이 읽을 수 있는 제출 행만 고르는 조건이다(전체 열람자면 그 양식의 제출 행 전부).
  */
 export const resolveSheetRowListAccess = async (user, formId) => {
@@ -50,12 +52,14 @@ export const resolveSheetRowListAccess = async (user, formId) => {
   if (!member && !role && accessOr.length === 0) return fail(403, PERMISSION_DENIED);
 
   const query = { form: form._id, ...submittedSheetRowFilter() };
+  let submitted = true;
 
   if (viewAll) {
     // 기록 전체
   } else if (member || role === "respondent") {
     if (form.settings?.shareResponses) {
-      // shareResponses 켜짐: 전체 행 열람 가능
+      // shareResponses 켜짐: 전체 행 열람 가능. 남의 채점 결과는 나도 낸 뒤에 보인다.
+      submitted = await hasSubmittedForReveal(user.academyId, user._id, form);
     } else if (accessOr.length > 0) {
       query.$or = [{ _respondent: user._id }, ...accessOr];
     } else {
@@ -70,7 +74,7 @@ export const resolveSheetRowListAccess = async (user, formId) => {
     return fail(403, PERMISSION_DENIED);
   }
 
-  return { form, board, query, viewAll, viewerRole };
+  return { form, board, query, viewAll, viewerRole, submitted };
 };
 
 /**

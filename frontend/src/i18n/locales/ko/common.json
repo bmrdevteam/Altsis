@@ -992,6 +992,7 @@
     "POST_IDS_RANGE": "1~50개의 게시글 ID를 입력하세요.",
     "SITE_FILE_COUNT_LIMIT": "파일 개수 한도를 초과합니다.",
     "SITE_STORAGE_LIMIT": "용량 한도를 초과합니다.",
+    "SITE_FILE_EXISTS": "같은 이름의 파일이 이미 있습니다.",
     "LOGIN_RATE_LIMITED": "로그인 시도 횟수를 초과했습니다. 15분 후 다시 시도해주세요.",
     "REQUEST_RATE_LIMITED": "요청 횟수를 초과했습니다. 15분 후 다시 시도해주세요.",
     "TOO_MANY_REQUESTS": "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",

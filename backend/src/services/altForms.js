@@ -25,6 +25,7 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { sentence } from "../messages/sentences.js";
 import { DEFAULT_TIME_ZONE, dayKey, zonedParts } from "../utils/schoolTime.js";
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
+import { quizReveal } from "./quizReveal.js";
 
 export {
   isWeekdayScheduleEnabled,
@@ -831,11 +832,12 @@ export const getVisibleRowFields = (
 
 /**
  * Remove owner-only and unrevealed quiz/assessment values before returning a row.
+ * submitted: 보는 사람이 이 활동에 응답을 냈는지. 자기 응답이나 결재할 응답이면 true, 함께 보는 남의 응답이면 부르는 쪽이 확인한다(quizReveal.js).
  */
 export const filterSheetRowDataForViewer = (
   form,
   data,
-  { role = "respondent", canSeeFull = false, now = new Date() } = {}
+  { role = "respondent", canSeeFull = false, submitted = true, now = new Date() } = {}
 ) => {
   const source =
     data instanceof Map ? Object.fromEntries(data.entries()) : { ...(data || {}) };
@@ -844,20 +846,8 @@ export const filterSheetRowDataForViewer = (
   const visibleFieldIds = new Set(
     getVisibleRowFields(form, role, false).map((field) => String(field._id))
   );
-  const isQuiz = form?.settings?.quizMode;
   const isAssessment = form?.settings?.assessmentMode;
-  const isClosed =
-    form?.settings?.closeAt && new Date(form.settings.closeAt) < now;
-  const scoreVisible =
-    isQuiz &&
-    (form.settings?.quizSettings?.scoreReveal === "immediately" ||
-      (form.settings?.quizSettings?.scoreReveal === "afterDeadline" &&
-        isClosed));
-  const answerVisible =
-    isQuiz &&
-    (form.settings?.quizSettings?.answerReveal === "immediately" ||
-      (form.settings?.quizSettings?.answerReveal === "afterDeadline" &&
-        isClosed));
+  const { score: scoreVisible, answer: answerVisible } = quizReveal(form, { submitted, now });
 
   const filtered = {};
   for (const [key, value] of Object.entries(source)) {

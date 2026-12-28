@@ -1,18 +1,20 @@
 /**
  * 웹앱 파일 업로드의 공통 단계. 로그인한 업로드와 공개 링크 업로드가 같은 단계를 거친다.
- * 받기(uploadSingle) → 저장 용량에 넣기(commitStorage) → 기록 저장(controllers/altApps.js).
+ * 권한·한도 확인(assertCanUpload) → 받기(uploadSingle) → 저장 용량에 넣기(commitStorage) → 기록 저장(controllers/altApps.js).
  */
 import { logger } from "../log/logger.js";
 import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
 import { appMulter } from "../_s3/appMulter.js";
-import { tryCommitUpload } from "../services/academyStorage.js";
+import { incrementStorageUsage, tryCommitUpload } from "../services/academyStorage.js";
 
-/** 뒤 단계가 실패했을 때 올라간 파일을 지운다. */
+/** 뒤 단계가 실패했을 때 올라간 파일을 지우고, 이미 넣은 저장 용량을 돌려준다. */
 export async function deleteUploadedObject(req) {
   const key = req.file?.key || req.appUpload?.key;
   if (!key || !fileBucket) return;
   try {
     await fileS3.deleteObject({ Bucket: fileBucket, Key: key }).promise();
+    if (req.appUploadBytes) await incrementStorageUsage(req.appUploadAcademyId, -req.appUploadBytes);
+    req.appUploadBytes = 0;
   } catch (error) {
     logger.error(error?.message || "앱 업로드 정리 실패");
   }
@@ -36,8 +38,11 @@ export const commitStorage = (academyIdOf) => async (req, res, next) => {
   if (!req.file) return next();
   try {
     req.file.key = req.file.key || req.appUpload?.key;
-    if (await tryCommitUpload(res, academyIdOf(req), req.file)) return next();
-    return undefined;
+    const academyId = academyIdOf(req);
+    if (!(await tryCommitUpload(res, academyId, req.file))) return undefined;
+    req.appUploadAcademyId = academyId;
+    req.appUploadBytes = req.file.size || 0;
+    return next();
   } catch (error) {
     await deleteUploadedObject(req);
     return next(error);

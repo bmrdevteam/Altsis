@@ -992,6 +992,7 @@
     "POST_IDS_RANGE": "Enter 1 to 50 post IDs.",
     "SITE_FILE_COUNT_LIMIT": "This exceeds the file count limit.",
     "SITE_STORAGE_LIMIT": "This exceeds the storage limit.",
+    "SITE_FILE_EXISTS": "A file with this name already exists.",
     "LOGIN_RATE_LIMITED": "Too many sign-in attempts. Try again in 15 minutes.",
     "REQUEST_RATE_LIMITED": "Too many requests. Try again in 15 minutes.",
     "TOO_MANY_REQUESTS": "Too many requests. Please try again shortly.",
