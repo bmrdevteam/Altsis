@@ -13,16 +13,12 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import zlib from "node:zlib";
-import packing from "../pack.js";
+import { brotli, FONTS, OUT, readVersion, writeBundle } from "./bundle.mjs";
+import { withFonts } from "./fonts.mjs";
 
 const IEUM = "edd18d8fd67160d8bd028fe558f098fd0c225ff5";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(HERE, "..");
 const FRONTEND = path.join(OUT, "..");
-const VERSION = path.join(FRONTEND, "src/components/hwp/version.json");
-
-const FONTS = readdirSync(path.join(OUT, "fonts"));
 
 const ieum = path.resolve(process.argv[2] ?? "");
 const app = path.join(ieum, "apps/hwp");
@@ -238,25 +234,6 @@ files.set("LICENSE-rhwp.txt", readFileSync(path.join(source, "LICENSE")));
 files.set("THIRD-PARTY-LICENSES-rhwp.md", readFileSync(path.join(source, "THIRD_PARTY_LICENSES.md")));
 rmSync(dist, { recursive: true, force: true });
 
-const brotli = (bytes) =>
-  zlib.brotliCompressSync(bytes, {
-    params: { [zlib.constants.BROTLI_PARAM_QUALITY]: Number(process.env.QUALITY ?? 11), [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: bytes.length },
-  });
-const packed = packing.pack(files);
-writeFileSync(path.join(OUT, "studio.br"), brotli(packed));
-const engineHash = createHash("sha256").update(wasm).digest("hex");
-const before = (() => {
-  try {
-    return JSON.parse(readFileSync(VERSION, "utf8"));
-  } catch {
-    return {};
-  }
-})();
-if (before.engineSha256 !== engineHash) writeFileSync(path.join(OUT, "engine.br"), brotli(wasm));
-// 배포한 파일은 오래 저장되므로, 내용이 바뀌면 주소도 바뀌어야 한다
-const contents = createHash("sha256").update(packed);
-// 글꼴은 이미 줄어 있어 묶음에 넣지 않고 따로 둔다
-for (const name of FONTS.sort()) contents.update(name).update(readFileSync(path.join(OUT, "fonts", name)));
-const version = `${engine.version}-${contents.digest("hex").slice(0, 8)}`;
-writeFileSync(VERSION, `${JSON.stringify({ version, ieum: IEUM, rhwp: engine.rhwp.commit, engineSha256: engineHash }, null, 2)}\n`);
-console.log(`hwp: ${version}, ${files.size} files, ${Math.round(packed.length / 1024)}KB`);
+const engineSha256 = createHash("sha256").update(wasm).digest("hex");
+if (readVersion().engineSha256 !== engineSha256) writeFileSync(path.join(OUT, "engine.br"), brotli(wasm));
+writeBundle(withFonts(files), { engine: engine.version, ieum: IEUM, rhwp: engine.rhwp.commit, engineSha256 });
