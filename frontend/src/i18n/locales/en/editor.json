@@ -605,6 +605,7 @@
     "document": "Document",
     "sheet": "Sheet",
     "slides": "Slides",
+    "hwp": "Hangul",
     "site": "Web page",
     "free": "Any",
     "withContent": "Use this content",
@@ -612,12 +613,14 @@
       "document": "New document",
       "sheet": "New sheet",
       "slides": "New slides",
+      "hwp": "New Hangul document",
       "site": "New web page"
     },
     "blank": {
       "document": "Blank document",
       "sheet": "Blank sheet",
       "slides": "Blank slides",
+      "hwp": "Blank Hangul document",
       "site": "Blank web page"
     },
     "opening": "Opening…",
@@ -631,14 +634,16 @@
     "cannotOpen": "This file can't be opened here. Files you can open: {{kinds}}",
     "dropHere": "Drop to open",
     "files": {
-      "document": "Word · HWP · Text",
+      "document": "Word · Text",
       "sheet": "Excel",
       "slides": "PowerPoint",
+      "hwp": "Hangul (HWP)",
       "site": "HTML"
     },
     "download": {
       "sheet": "Download as Excel (.xlsx)",
       "slides": "Download as PowerPoint (.pptx)",
+      "hwp": "Download as a Hangul file",
       "site": "Download as HTML"
     }
   },
@@ -880,6 +885,13 @@
       "wipe": "Wipe"
     },
     "turnAll": "All slides"
+  },
+  "hwp": {
+    "import": "Open Hangul file",
+    "engineFailed": "Could not open the Hangul document.",
+    "formatFailed": "This Hangul file can't be read. Check whether it's password-protected.",
+    "locked": "This Hangul document is locked against editing. You can only read it.",
+    "page": "Page {{at}} of {{count}}"
   },
   "site": {
     "import": "Load HTML",

@@ -15,8 +15,8 @@ type Args = {
   read: () => Promise<TSourceContent>;
 };
 
-/** 시트·발표·홈페이지의 「파일」 탭 도구: 인쇄와 내려받기. layer는 탭이 바뀌어도 남아야 해서 따로 그린다. */
-const useSourceFileTools = ({ mode, title = "", read }: Args): { tools: ReactNode; layer: ReactNode } => {
+/** 시트·발표·한글·홈페이지의 「파일」 탭 도구: 인쇄와 내려받기. layer는 탭이 바뀌어도 남아야 해서 따로 그린다. */
+const useSourceFileTools = ({ mode, title = "", read }: Args): { tools: ReactNode; layer: ReactNode; print: () => void } => {
   const { t } = useTranslation("editor");
   const [busy, setBusy] = useState(false);
   const [printing, setPrinting] = useState<TSourceContent | null>(null);
@@ -38,6 +38,7 @@ const useSourceFileTools = ({ mode, title = "", read }: Args): { tools: ReactNod
   });
 
   return {
+    print,
     tools: (
       <>
         <RibbonButton icon={<DocBarIcon name="print" />} label={t("doc.print")} off={busy || printing !== null} onClick={print} />

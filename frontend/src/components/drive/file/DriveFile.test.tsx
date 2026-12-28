@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { TAlterPageContext } from "contexts/alterContext";
 import { DriveAPI } from "hooks/useDriveAPI";
 import DriveFile from "./DriveFile";
-import { openHwp } from "./hwpPages";
+import { openHwp } from "components/hwp/hwpPages";
 import { dropDraft, readDraft, storeDraft } from "./drafts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -25,7 +25,7 @@ jest.mock("hooks/useDriveAPI", () => {
   const names = ["RItem", "RContent", "RText", "RHtml", "RVersions", "RSignedUrl", "CFile", "CCopy", "CRestore", "UContent", "UThumb"];
   return { DriveAPI: Object.fromEntries(names.map((name) => [name, jest.fn()])) };
 });
-jest.mock("./hwpPages", () => ({ ...jest.requireActual("./hwpPages"), openHwp: jest.fn(), svgUrl: (svg: string) => svg }));
+jest.mock("components/hwp/hwpPages", () => ({ ...jest.requireActual("components/hwp/hwpPages"), openHwp: jest.fn(), svgUrl: (svg: string) => svg }));
 const api = DriveAPI as unknown as Record<string, jest.Mock>;
 
 const item = (over = {}) => ({
@@ -244,7 +244,7 @@ describe("보기와 버전 기록", () => {
   });
   it("한글 파일은 쪽마다 모양 그대로 보이고, 글자 보기로 바꿀 수 있다", async () => {
     const close = jest.fn();
-    (openHwp as jest.Mock).mockResolvedValue({ count: 2, draw: async (page: number) => `<svg viewBox="0 0 100 ${page + 1}00">`, close });
+    (openHwp as jest.Mock).mockResolvedValue({ count: 2, text: "가정 통신문", tracked: false, draw: async (page: number) => `<svg viewBox="0 0 100 ${page + 1}00">`, close });
     window.IntersectionObserver = class {
       constructor(private seen: (entries: object[]) => void) {}
       observe = () => this.seen([{ isIntersecting: true }]);
@@ -252,12 +252,12 @@ describe("보기와 버전 기록", () => {
     } as never;
     URL.revokeObjectURL = jest.fn();
     api.RItem.mockResolvedValue(stored({ name: "안내.hwp", ext: "hwp" }));
-    api.RText.mockResolvedValue({ text: "가정 통신문", cut: false });
     const { unmount } = await show();
     expect(screen.getAllByRole("img").map((page) => page.getAttribute("alt"))).toEqual(["2쪽 가운데 1쪽", "2쪽 가운데 2쪽"]);
-    expect(screen.getAllByRole("listitem")[1].style.aspectRatio).toBe("1 / 2");
+    expect(screen.getAllByRole("listitem")[1].style.aspectRatio).toBe("100 / 200");
     expect(screen.queryByText("가정 통신문")).toBeNull();
-    expect(screen.getByRole("button", { name: "글자로 새 문서 만들기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "문서로 바꾸기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "편집" })).toBeTruthy();
     await click("글자로 보기");
     expect(screen.getByText("가정 통신문")).toBeTruthy();
     unmount();
@@ -270,7 +270,7 @@ describe("보기와 버전 기록", () => {
     api.CFile.mockResolvedValue({ item: item({ id: "i3" }) });
     await show();
     expect(screen.getByText("가정 통신문")).toBeTruthy();
-    await click("글자로 새 문서 만들기");
+    await click("문서로 바꾸기");
     expect(api.CFile.mock.calls[0][0]).toEqual({ space: "me", parent: null });
     expect(api.CFile.mock.calls[0][1].name).toBe("안내.md");
   });

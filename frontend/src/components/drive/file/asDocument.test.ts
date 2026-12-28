@@ -22,12 +22,13 @@ it("문서는 그대로, 글 파일은 글자가 문법으로 읽히지 않게 �
   expect((await start("안내.txt")).importedMarkdown).toBe("\\# 제목\n\n\\*\\*굵게\\*\\*");
 });
 
-it("시트·발표·홈페이지는 그 모드의 원본 파일로 시작한다", async () => {
+it("시트·발표·한글·홈페이지는 그 모드의 원본 파일로 시작한다", async () => {
   api.RContent.mockResolvedValue(bytes("x"));
   expect(await start("예산.xlsx")).toMatchObject({ importedMode: "sheet", importedTitle: "예산", importedFile: expect.objectContaining({ name: "예산.xlsx" }) });
+  expect(await start("공문.hwpx")).toMatchObject({ importedMode: "hwp", importedFile: expect.objectContaining({ name: "공문.hwpx" }) });
 });
 
-it("한글·PDF는 글자만 옮긴다", async () => {
+it("PDF는 글자만 옮긴다", async () => {
   api.RText.mockResolvedValue({ text: "가\n나", cut: false });
-  expect((await start("공문.hwpx")).importedMarkdown).toBe("가\n\n나");
+  expect((await start("공문.pdf")).importedMarkdown).toBe("가\n\n나");
 });

@@ -262,9 +262,9 @@ test("고치면 안 올린 답이 있다고 바로 보이고, 저장하면 사�
   expect(shown()).toBe("안 올림");
 });
 
-test("빈 자유 칸은 네 형태 가운데 먼저 고르고, 정해진 칸은 그 모드로 바로 쓴다", async () => {
+test("빈 자유 칸은 다섯 형태 가운데 먼저 고르고, 정해진 칸은 그 모드로 바로 쓴다", async () => {
   const { unmount } = render(<Screen of={field("free")} />);
-  expect(screen.getAllByRole("button").map((item) => item.textContent)).toEqual(["문서", "시트", "발표", "홈페이지", "파일 불러오기"]);
+  expect(screen.getAllByRole("button").map((item) => item.textContent)).toEqual(["문서", "시트", "발표", "한글", "홈페이지", "파일 불러오기"]);
   expect(screen.queryByLabelText("글")).toBeNull();
   await pick("홈페이지");
   expect(screen.getByText("홈페이지 고치기")).toBeInTheDocument();

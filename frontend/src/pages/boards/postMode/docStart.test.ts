@@ -11,17 +11,17 @@ const file = (name: string, bytes: Uint8Array | string = "") => {
 };
 
 test("파일마다 여는 형태가 있고, 고르는 창이 받는 것과 같다", () => {
-  const modes = { "a.docx": "document", "a.HWP": "document", "a.hwpx": "document", "a.md": "document", "a.txt": "document", "a.xlsx": "sheet", "a.pptx": "slides", "a.htm": "site" };
+  const modes = { "a.docx": "document", "a.HWP": "hwp", "a.hwpx": "hwp", "a.md": "document", "a.txt": "document", "a.xlsx": "sheet", "a.pptx": "slides", "a.htm": "site" };
   for (const [name, mode] of Object.entries(modes)) expect([name, modeOfFile({ name })]).toEqual([name, mode]);
   for (const name of ["a.doc", "a.png", "이름만"]) expect(modeOfFile({ name })).toBeNull();
   for (const extension of acceptOf(EDITOR_MODES).split(",")) expect(modeOfFile({ name: `a${extension}` })).not.toBeNull();
 });
 
-test("워드는 제목과 목록을, 한글은 글자를 살린다", async () => {
+test("워드는 제목과 목록을 살린 문서로, 한글은 파일 그대로 연다", async () => {
   mockRead.mockResolvedValueOnce({ html: "<h1>안내</h1><ul><li>물병</li></ul>" });
   expect(await readDocStart(file("현장학습.docx"))).toEqual({ importedMode: "document", importedTitle: "현장학습", importedMarkdown: "# 안내\n\n- 물병" });
-  mockRead.mockResolvedValueOnce({ text: "1. 상담\n*중요*" });
-  expect((await readDocStart(file("상담.hwp"))).importedMarkdown).toBe("1\\. 상담\n\n\\*중요\\*");
+  const hwp = file("상담.hwp");
+  expect(await readDocStart(hwp)).toEqual({ importedMode: "hwp", importedTitle: "상담", importedFile: hwp });
 });
 
 test("예전 윈도우의 한글로 적힌 글 파일도 깨지지 않는다", async () => {

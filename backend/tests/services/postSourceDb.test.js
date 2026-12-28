@@ -75,6 +75,15 @@ test("발표는 파워포인트 파일이 원본이다", async () => {
   expect((await makeSheet({ ...body, attachments: [{ ...fileOf(key), fileName: "소개.xlsx" }] })).status).toBe(400);
 });
 
+test.each(["가정통신문.hwp", "가정통신문.hwpx"])("한글은 한글 파일이 원본이다: %s", async (fileName) => {
+  const key = `${HOME}/posts/letter-1.${fileName.split(".").pop()}`;
+  const body = { attachments: [{ ...fileOf(key), fileName }], docSource: { mode: "hwp", key } };
+  const saved = await makeSheet(body);
+  expect(saved.status).toBe(200);
+  expect((await read(saved.body.post._id)).body.post.docSource).toMatchObject({ mode: "hwp", key });
+  expect((await makeSheet({ ...body, attachments: [{ ...fileOf(key), fileName: "가정통신문.docx" }] })).status).toBe(400);
+});
+
 test("새 파일로 고치면 원본이 바뀌고 고친 횟수가 오른다", async () => {
   const id = (await makeSheet()).body.post._id;
   const saved = await edit(id, { content: TEXT, attachments: [fileOf(NEXT_KEY)], docSource: { mode: "sheet", key: NEXT_KEY } });
