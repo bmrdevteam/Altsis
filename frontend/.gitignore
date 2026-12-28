@@ -38,3 +38,5 @@ yarn-error.log*
 # generated deck engine bundle (deck/build.js)
 /src/components/deck/deckBundle.js
 /deck/.test-*
+# 한글 파일을 그리는 라이브러리(scripts/syncHwpLib.js)
+/public/hwp-lib/

@@ -1214,6 +1214,11 @@
       "download": "Download this version",
       "restoreThis": "Restore this version"
     },
+    "hwp": {
+      "notice": "Shows this Hangul (HWP) file as it was laid out. Fonts missing on this device are replaced with similar ones.",
+      "asText": "View as text",
+      "page": "Page {{at}} of {{count}}"
+    },
     "textOnly": {
       "notice": "Showing text only. Download the file to see its tables, pictures and layout.",
       "cut": "The text is long, so only the first part is shown.",
