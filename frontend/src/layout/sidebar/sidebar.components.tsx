@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import React, { ReactElement, useEffect, useState } from "react";
 import Svg from "assets/svg/Svg";
+import SchoolPicker from "./SchoolPicker";
 import style from "./sidebar.module.scss";
 import { profileSrc } from "utils/avatarFallback";
 import { useAuth } from "contexts/authContext";
@@ -28,60 +29,14 @@ const Nav = ({
   );
 };
 
-const NavLogo = ({ onClick }: { onClick: any }) => {
-  const [open, setOpen] = useState<boolean>(false);
-  const navigate = useAppNavigate();
-
-  const { currentUser, currentSchool, changeSchool } = useAuth();
-
-  return (
-    <div className={style.nav_logo}>
-      <span className={style.icon} onClick={onClick}>
-        {<Svg type="menu" width="24px" height="24px" />}
-      </span>
-      <select
-        className={style.logo}
-        style={{ border: "none", outline: "none", background: "transparent" }}
-        name=""
-        onChange={(e) => {
-          const selectedSchoolId = e.target.value;
-          const selectedSchool = currentUser.schools.find(
-            (s: any) => s.schoolId === selectedSchoolId
-          );
-          if (selectedSchool) {
-            changeSchool(selectedSchool.school);
-            navigate(`/${currentUser.academyId}/${selectedSchoolId}/`, {
-              replace: true,
-            });
-          }
-        }}
-        id=""
-        value={currentSchool?.schoolId}
-      >
-        {currentUser.schools.map((s: any) => {
-          return (
-            <option key={s.school} value={s.schoolId}>
-              {s.schoolName}
-            </option>
-          );
-        })}
-      </select>
-      {/* <div
-        className={style.logo}
-        onClick={() => {
-          // navigate("/", { replace: true });
-        }}
-      >
-        {currentSchool?.schoolName
-          ? `${currentSchool.schoolName}`
-          : currentUser?.academyName}
-      </div>
-      <div className={style.caret}>
-        <Svg type={"caretDown"} />
-      </div> */}
-    </div>
-  );
-};
+const NavLogo = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
+  <div className={style.nav_logo}>
+    <span className={style.icon} onClick={onClick}>
+      <Svg type="menu" width="24px" height="24px" />
+    </span>
+    <SchoolPicker folded={!open} />
+  </div>
+);
 
 const Search = ({ setSearchRef }: { setSearchRef?: ReactElement }) => {
   return (

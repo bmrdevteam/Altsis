@@ -115,6 +115,7 @@ const Sidebar = (props: Props) => {
   return (
     <Nav open={sidebarOpen}>
       <NavLogo
+        open={sidebarOpen}
         onClick={() => {
           setSidebarOpen((prev: boolean) => {
             return !prev;

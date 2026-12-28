@@ -159,6 +159,7 @@ Altsis 학교 정보 시스템의 MongoDB 스키마(Mongoose) 전체 명세입�
 | `_id` | `ObjectId` | 자동 | - | MongoDB 기본 키 |
 | `schoolId` | `String` | O | - | 학교 고유 ID (유효성 검사 적용) |
 | `schoolName` | `String` | O | - | 학교 이름 (유효성 검사 적용) |
+| `logo` | `String` | X | - | 로고 주소 |
 | `formArchive` | `Array` | X | `[]` | 기록 양식 목록 |
 | `deletedFormArchive` | `Array` | X | `[]` | 삭제된 기록 양식 (휴지통) |
 | `links` | `Array` | X | `[]` | 외부 링크 목록 |

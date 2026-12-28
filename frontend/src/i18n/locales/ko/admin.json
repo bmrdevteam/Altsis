@@ -327,10 +327,16 @@
       "boards": "보드",
       "ai": "AI",
       "links": "링크",
+      "logo": "로고",
       "goals": "목표",
       "dashboard": "대시보드",
       "remove": "삭제",
       "drive": "드라이브 용량"
+    },
+    "logo": {
+      "upload": "올리기",
+      "remove": "지우기",
+      "unreadable": "이 그림은 열 수 없습니다. PNG, JPG, WebP 파일을 골라 주세요."
     },
     "feature": {
       "on": "활성화됨",
