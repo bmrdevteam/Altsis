@@ -10,13 +10,18 @@ import {
   PushSubscription,
 } from "../models/index.js";
 import { logger } from "../log/logger.js";
+import { PUSH_TIMEOUT_MS, pushFailureKind, retryPush } from "./pushDelivery.js";
 import { listInactiveUserIds } from "./userActivation.js";
 
 /**
  * 알림 서버(FCM 등)에 바로 보내 달라고 요청한다.
  * 기본(normal)이면 Android 절전 모드에서 몇 분씩 늦게 뜬다.
  */
-export const PUSH_OPTIONS = { urgency: "high", TTL: 60 * 60 * 24 };
+export const PUSH_OPTIONS = {
+  urgency: "high",
+  TTL: 60 * 60 * 24,
+  timeout: PUSH_TIMEOUT_MS,
+};
 
 /** 한 번에 같이 처리하는 수신자 수 (큰 보드에서 마지막 사람이 늦게 받지 않게) */
 export const PUSH_CONCURRENCY = 8;
@@ -108,12 +113,36 @@ export const getAppBadgeCount = async (academyId, userObjectId) => {
   return notificationCount + chatUnread;
 };
 
+/** 끝내 보내지 못한 구독: 끝난 구독이면 지우고, 아니면 기록을 남긴다. */
+const settleFailure = async (academyId, sub, err, userId) => {
+  if (pushFailureKind(err) === "gone") {
+    await PushSubscription(academyId).deleteOne({ _id: sub._id });
+    logger.info(`Removed stale push subscription ${sub._id}`);
+    return;
+  }
+  logger.warn(
+    `Web Push failed for ${userId}: ${err?.statusCode || ""} ${err?.message || err}`
+  );
+};
+
+/** 다시 보내기. 다른 수신자의 발송 차례를 막지 않게 호출한 쪽은 기다리지 않는다. */
+const retryInBackground = (academyId, sub, send, firstError, userId) =>
+  retryPush(send, firstError)
+    .then(({ ok, retries, error }) => {
+      if (!ok) return settleFailure(academyId, sub, error, userId);
+      logger.info(`Web Push for ${userId} delivered after ${retries} retry(s)`);
+    })
+    .catch((err) => {
+      logger.warn(`Web Push retry failed for ${userId}: ${err.message}`);
+    });
+
+/** 사용자 한 명의 기기들에 보낸다. 첫 발송에서 알림 서버가 받은 수를 돌려준다. */
 export const sendToSubscriptions = async (academyId, subs, payload, userId) => {
   let sent = 0;
   await Promise.all(
     subs.map(async (sub) => {
-      try {
-        await webpush.sendNotification(
+      const send = () =>
+        webpush.sendNotification(
           {
             endpoint: sub.endpoint,
             keys: {
@@ -124,16 +153,14 @@ export const sendToSubscriptions = async (academyId, subs, payload, userId) => {
           payload,
           PUSH_OPTIONS
         );
+      try {
+        await send();
         sent += 1;
       } catch (err) {
-        const status = err?.statusCode;
-        if (status === 404 || status === 410) {
-          await PushSubscription(academyId).deleteOne({ _id: sub._id });
-          logger.info(`Removed stale push subscription ${sub._id}`);
+        if (pushFailureKind(err) === "retry") {
+          retryInBackground(academyId, sub, send, err, userId);
         } else {
-          logger.warn(
-            `Web Push failed for ${userId}: ${err?.message || err}`
-          );
+          await settleFailure(academyId, sub, err, userId);
         }
       }
     })
