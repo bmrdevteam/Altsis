@@ -276,9 +276,16 @@ describe("평가 초안의 수업 범위(#708)", () => {
   const draft = (user, request) => resolveEvaluationDraftContext({ ctx: ctxFor(user), request });
 
   it("학교 관리자는 화면처럼 담당이 아닌 수업의 초안도 만든다", async () => {
-    const { ctx, stop } = await draft(manager, "수학 B 성취도 초안 만들어 줘");
+    const { ctx, stop } = await draft(manager, "수학 B 성취도 초안 다시 써 줘");
     expect(stop).toBeUndefined();
     expect(ctx.pageContext.classTitle).toBe("수학 B");
+  });
+
+  it("칸이 이미 다 차 있으면 어느 수업인지와 새로 쓰는 말을 알린다", async () => {
+    const { stop } = await draft(manager, "수학 B 성취도 초안 만들어 줘");
+    expect(stop).toContain("「수학 B」 수강생 1명의 평가(성취도)는 이미 모두 쓰여 있어");
+    expect(stop).toContain("「수학 B 성취도 다시 써 줘」");
+    expect((await draft(teacherA, "국어 A 성취도 초안 만들어 줘")).stop).toBeUndefined();
   });
 
   it("교사는 담당이 아닌 수업의 초안을 만들지 못하고, 관리자도 다른 학교 수업은 못 찾는다", async () => {
