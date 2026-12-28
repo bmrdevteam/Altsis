@@ -80,6 +80,7 @@ export const describeInputIssue = (error) => {
   return describe(issue);
 };
 
+const RESHAPE_TURNS = 4;
 /**
  * 쓰기 도구 입력을 읽되, 틀린 것이 도구에 없는 인자나 빠져도 되는 칸의 잘못된 선택 값뿐이면 그 칸만 빼고 읽는다(#1927).
  * 2026-12-19 regress rg-steps-board-three: 「비공개 보드를 만들고…」에 모델이 manage_board에 없는 공개 여부 값을 넣어
@@ -90,10 +91,20 @@ export const describeInputIssue = (error) => {
  * @returns {{ success: true, data: object, note: string } | { success: false, error: unknown }}
  */
 export const parseLenient = (schema, given) => {
+  // 목록을 읽어야 그 안의 틀린 칸이 보이므로 고칠 곳이 없을 때까지 몇 번 읽는다(lib/argShape.js).
+  let input = given;
   const asked = schema.safeParse(given);
-  const input = (asked.success ? null : reshapeArgs(asked.error?.issues, given)) || given;
-  const first = schema.safeParse(input);
+  let first = asked;
+  for (let turn = 0; turn < RESHAPE_TURNS && !first.success; turn += 1) {
+    const next = reshapeArgs(first.error?.issues, input);
+    if (!next) break;
+    input = next;
+    first = schema.safeParse(input);
+  }
   if (first.success) return { success: true, data: first.data, note: "" };
+  // 글을 쉼표 목록으로 읽어도 맞지 않으면 그 글이 왔다는 처음 까닭을 알린다.
+  const sent = given?.[first.error?.issues?.[0]?.path?.[0]];
+  if (typeof sent === "string" && !["[", "{"].includes(sent.trim()[0])) [input, first] = [given, asked];
   const issues = first.error?.issues || [];
   const top = (issue) => (Array.isArray(issue.path) ? issue.path.length : 0) <= 1;
   const blank = (key) => typeof input?.[key] === "string" && !input[key].trim();

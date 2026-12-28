@@ -84,6 +84,7 @@ describe("카드가 없는데 카드가 있다고 한 답", () => {
     expect(unbackedCard({ text: "앞서 만든 카드에서 실행해 보세요.", byName })).toEqual([]);
     // 첫 말이면 앞서 만든 카드가 있을 수 없다
     expect(unbackedCard({ text: "앞서 만든 기안 카드에서 내려받을 수 있습니다.", byName, firstTurn: true })[0].why).toContain("앞서 만든 카드가 없으니");
+    expect(unbackedCard({ text: "운영 요령을 카드로 만들었습니다.", byName, asksNew: true })[0].why).toContain("앞 턴 카드로 답을 대신하지 마세요");
     expect(unbackedCard({ text: "카드를 만들지 못했습니다.", byName })).toEqual([]);
     // 할 수 있다는 말은 카드가 있다는 말이 아니다
     expect(unbackedCard({ text: "모델을 알려 주시면 변경 카드를 만들어 드릴 수 있습니다.", byName })).toEqual([]);

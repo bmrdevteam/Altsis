@@ -278,7 +278,7 @@ export const createLiveRuns = (deps) => {
             // 앞 턴에 만든 웹 앱(저장하지 않는 측정이라 대화 대신 서버 안에서 넘긴다, caseRun.js).
             ...(state?.priorWebApp ? { priorWebApp: state.priorWebApp } : {}),
             ...(Object.keys(state?.priorSources || {}).length ? { priorSources: state.priorSources } : {}),
-            ...(state?.openCardId ? { openCardId: state.openCardId } : {}),
+            ...(state?.openCardId ? { openCardId: state.openCardId, cancelCard: Boolean(tc.cancels) } : {}),
             // 이 회차에만 쓰는 모델·추론 강도(services/aiRunOverride.js). 이어 돌리기도 같은 값을 쓴다.
             ai: doc.ai || null,
           });

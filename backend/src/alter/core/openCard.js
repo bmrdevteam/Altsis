@@ -13,14 +13,17 @@ export const OPEN_CARD_CHARS = 16000;
 const SAME_SHARE = 0.5;
 const DIFF_LIMIT = 12;
 
-/** 카드 기록에서 이번 턴에 쓸 것만. 쓰기 도구 카드가 아니거나 이미 쓰였거나 기한이 지났으면 null. */
+/** 카드 기록에서 이번 턴에 쓸 것만. 쓰기 도구 카드가 아니거나 이미 저장했거나 기한이 지났으면 null.
+ * 취소한 카드는 cancelled로 싣는다: 고치려고 취소한 뒤 「기존 품의서에 반영해 줘」라고 하면 제출 도구도 앞 값도 없어 일반 문서로 바꿔 쓰고
+ * 기안일이 빠졌다(2026-12-28 #2847 41~43묶음). */
 export const openCardFrom = (record, { userId, now = Date.now() } = {}) => {
-  if (!record?.id || record.consumed || record.status !== "pending" || record.payload?.kind !== "tool") return null;
+  const cancelled = record?.status === "cancelled";
+  if (!record?.id || !(cancelled || (record.status === "pending" && !record.consumed)) || record.payload?.kind !== "tool") return null;
   if (!userId || String(record.actorId) !== String(userId) || !(new Date(record.expiresAt).getTime() > now)) return null;
   // 남은 단계를 이어 하는 카드는 계획이 있는 카드가 관리한다. 여기서 바꾸지 않는다.
   if (record.payload.planRef) return null;
   const items = (record.payload.items || [{ toolName: record.skillId, input: record.payload.input }]).filter((one) => one?.toolName && one.input);
-  return items.length ? { id: String(record.id), items: items.map(({ toolName, input }) => ({ toolName, input })), plan: record.payload.plan || null } : null;
+  return items.length ? { id: String(record.id), items: items.map(({ toolName, input }) => ({ toolName, input })), plan: (!cancelled && record.payload.plan) || null, ...(cancelled && { cancelled }) } : null;
 };
 
 /** 이번 턴에 서버가 실어 준 카드(routes/alterTurnHandler → context.openCard). 없으면 null. */
@@ -92,6 +95,13 @@ export const openCardTurnData = (card) => {
   if (!card) return "";
   const json = JSON.stringify(card.items.map((one) => ({ tool: one.toolName, input: one.input })));
   if (json.length > OPEN_CARD_CHARS) return "";
+  if (card.cancelled)
+    return [
+      "[사용자가 취소한 확인 카드] 저장되지 않았습니다. 아래가 그 카드에 담겼던 값 전부입니다.",
+      "그 내용을 바꾸거나 줄이거나 더해 달라는 말, 다시 해 달라는 말이면 일반 문서로 바꾸지 말고 같은 도구를 아래 input 그대로 다시 부르되 말한 곳만 바꾸세요. 말하지 않은 날짜·이름·값·항목은 글자 그대로 둡니다. 취소한 카드는 다시 누를 수 없으니 새 카드가 있어야 합니다.",
+      "이 카드와 상관없는 말이면 쓰지 않습니다.",
+      dataBlock("open_card", json, { json: true }),
+    ].join("\n");
   return [
     "[아직 누르지 않은 확인 카드] 사용자 화면에 있고 저장되지 않았습니다. 아래가 카드에 담긴 값 전부입니다.",
     "이 카드의 내용을 바꾸라는 말이면, 저장된 것을 찾거나 고치는 도구가 아니라 같은 도구를 아래 input 그대로 다시 부르되 말한 곳만 바꾸세요. 말하지 않은 제목·항목·종류·보기는 글자 그대로 둡니다. 새 카드가 나오면 이 카드는 닫힙니다.",

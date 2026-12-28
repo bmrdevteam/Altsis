@@ -32,6 +32,7 @@ export const closeRevised = async (ctx, items, cardId) => {
   const stale = hits.flatMap((one) => leftoverValues({ prior: text(card.items[one.revises].input), next: text(one.input), request: ctx.userMessage }));
   const guide = [changes.length ? "" : SAME_CARD, leftoverLine(stale)].filter(Boolean).join(" ");
   const diff = ` 앞 카드와 달라진 곳: ${changes.join(" / ") || "없음"}. 사용자가 말하지 않은 곳이 있으면 그곳을 앞 값으로 되돌려 같은 도구를 한 번 더 부르세요.`;
+  if (card.cancelled) return { note: diff, guide }; // 이미 닫힌 카드
   const left = card.items.filter((_, i) => !hits.some((one) => one.revises === i));
   if (left.length) return { note: `${diff} 앞 카드에 함께 있던 ${left.length}가지는 이 카드에 없어 앞 카드도 그대로 있습니다. 함께 저장할 일이면 그 도구도 이번에 부르세요.`, guide };
   const planMoved = Boolean(card.plan && !ctx.writeTurn?.plan);
