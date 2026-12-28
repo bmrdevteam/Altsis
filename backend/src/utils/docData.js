@@ -5,6 +5,7 @@
  */
 import _ from "lodash";
 import { withoutRowIds } from "../services/archiveMerge.js";
+import { subjectItemCells } from "./subjectItems.js";
 import { evaluationText } from "./evaluationText.js";
 import {
   isStudentEditableField,
@@ -92,9 +93,11 @@ export const subjectLabelsBySeason = (seasons = []) => {
  *
  * @param {object[]} enrollments evaluation은 이미 보는 범위로 거른 것
  * @param {Map<string, string[]>} labelsBySeason
+ * @param {object} [subjectItems] School.subjectItems. 교과목 항목은 `과목/영어` 칸이 된다
  * @returns {object[]}
  */
-export const groupEvaluationRows = (enrollments = [], labelsBySeason = new Map()) => {
+export const groupEvaluationRows = (enrollments = [], labelsBySeason = new Map(), subjectItems = undefined) => {
+  const itemCells = subjectItemCells(subjectItems);
   const rows = [];
   const byId = new Map();
   for (const enrollment of enrollments) {
@@ -104,6 +107,7 @@ export const groupEvaluationRows = (enrollments = [], labelsBySeason = new Map()
     const subjectCells = {};
     labels.forEach((label, idx) => {
       subjectCells[label] = subject[idx];
+      Object.assign(subjectCells, itemCells(label, subject[idx]));
     });
     const evaluation = enrollment.evaluation || {};
     const termCells = {};

@@ -1,6 +1,7 @@
 /**
  * 양식 초안이 연결할 수 있는 학교 자료 목록(카탈로그). formDraft.js에서 나눴다. No DB.
  */
+import { subjectItemKey } from "../utils/subjectItems.js";
 import { issueLocation, signLocation } from "./docIssueInfo.js";
 
 /** 발급 정보 칸을 모델이 고를 수 있게 적는 이름. */
@@ -14,7 +15,7 @@ const ISSUE_NAMES = Object.freeze({
   day: "날짜의 일",
 });
 
-const evaluationLocationsForSchool = (schoolId, seasons) => {
+const evaluationLocationsForSchool = (schoolId, seasons, itemLabels) => {
   const locations = [
     `${schoolId}//evaluation//학년도`,
     `${schoolId}//evaluation//학년`,
@@ -37,6 +38,7 @@ const evaluationLocationsForSchool = (schoolId, seasons) => {
   }
   for (const lb of subjectLabels) {
     locations.push(`${schoolId}//evaluation//${lb}`);
+    for (const item of itemLabels) locations.push(`${schoolId}//evaluation//${subjectItemKey(lb, item)}`);
   }
   for (const label of yearFields) {
     locations.push(`${schoolId}//evaluation//연도별/${label}`);
@@ -55,8 +57,9 @@ const evaluationLocationsForSchool = (schoolId, seasons) => {
  * @param {object} school
  * @param {object[]} [seasons]
  * @param {string[]} [signLabels] 학교에 등록된 서명 이름(발급할 때 붙는다)
+ * @param {string[]} [itemLabels] 교과목 항목 이름(「영어」). `과목/영어`로 연결한다
  */
-export const buildFormDraftDataCatalog = (school, seasons = [], signLabels = []) => {
+export const buildFormDraftDataCatalog = (school, seasons = [], signLabels = [], itemLabels = []) => {
   const schoolId = String(school?.schoolId || "").trim();
   const schoolName = String(school?.schoolName || schoolId || "학교").trim();
   const locations = [];
@@ -91,7 +94,7 @@ export const buildFormDraftDataCatalog = (school, seasons = [], signLabels = [])
       by: `${schoolId}//evaluation`,
       label: `${schoolName}-평가`,
     });
-    const ev = evaluationLocationsForSchool(schoolId, seasons);
+    const ev = evaluationLocationsForSchool(schoolId, seasons, itemLabels);
     locations.push(...ev.locations);
   }
 
