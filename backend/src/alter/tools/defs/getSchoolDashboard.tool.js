@@ -19,6 +19,8 @@ const DEFAULT_PARTS = ["summary", "seasons", "traffic", "ai"];
 const TOP_USERS = 5;
 const TOP_FEATURES = 5;
 const ACADEMY_ONLY = "접속·AI 사용량·저장 공간은 기록에 학교 구분이 없어, 대시보드 범위를 「이 학교」로 두든 「아카데미 전체」로 두든 늘 아카데미 전체 수치입니다. 범위를 바꿔도 달라지지 않고, 이 학교만의 접속·AI·저장 공간 수치는 Altsis 어디에도 없습니다.";
+/** 운영위원회에 낼 현황 보고서에 「AI 사용량은 집계되지 않습니다」·「활성 학기」가 남았다(2026-12-28 office 32차 of-school-stats-real). */
+const FOR_DOC = "이 수치로 문서를 쓰면 사용자가 부탁한 수치만 싣고, 묻지 않은 접속·AI 사용량·저장 공간과 「활성 학기」 같은 시스템 말은 문서에 쓰지 마세요. 자료를 읽은 사정이나 확인할 점은 문서가 아니라 답에 적습니다.";
 const NOT_MANAGER = "학교 대시보드는 그 학교 관리자만 볼 수 있습니다. 이 계정으로는 수치를 읽지 않았습니다.";
 
 const input = z
@@ -135,6 +137,7 @@ export default defineTool({
     const topUsers = topUsersLine(dashboard, parts);
     return {
       summary: lines.join("\n"),
+      guide: FOR_DOC,
       ...(topUsers ? { topUsers } : {}),
       links: [{ kind: "page", title: "학교 관리 「대시보드」 탭", path: schoolTabPath(schoolId, "대시보드") }],
     };

@@ -18,6 +18,11 @@ test("같은 제목은 고친 것이라 바꾸고, 웹 앱·활동은 담지 않
   expect(withEarlier({ kind: "activity", title: "퀴즈" }, doc("글")).earlier).toBeUndefined();
 });
 
+test("제목만 고쳐 다시 낸 같은 글은 하나만 남긴다", () => {
+  expect(earlierDocs(withEarlier(doc("갑신정변", "# 갑신정변\n\n본문"), doc("읽기 자료", "# 읽기 자료\n\n본문")))).toEqual([]);
+  expect(earlierDocs(withEarlier(doc("1반 안내", "# 안내\n\n1반 9시"), doc("2반 안내", "# 안내\n\n2반 9시")))).toHaveLength(1);
+});
+
 test("손질은 앞 문서에도 한다", () => {
   const fixed = mapDocs(withEarlier(doc("가"), doc("나")), (one) => ({ ...one, content: "손질" }));
   expect([fixed, ...fixed.earlier].map((one) => one.content)).toEqual(["손질", "손질"]);
