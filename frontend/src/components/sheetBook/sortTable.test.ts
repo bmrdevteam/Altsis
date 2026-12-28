@@ -1,4 +1,4 @@
-import { sortedPart, tableAround, TSortCell } from "./sortTable";
+import { sortedPart, tableAround, TSortCell, withoutEmptyEdges } from "./sortTable";
 
 const cell = (value: TSortCell["value"], bold = false): TSortCell => ({ value, bold, fill: null });
 const RANGE = { startRow: 2, endRow: 6, startColumn: 1, endColumn: 2 };
@@ -25,4 +25,16 @@ test("고른 칸을 품은 표를 빈 줄과 빈 열까지 찾는다", () => {
   ];
   expect(tableAround(values, 2, 2)).toEqual({ startRow: 1, endRow: 4, startColumn: 1, endColumn: 2 });
   expect(tableAround(values, 5, 3)).toEqual({ startRow: 0, endRow: 6, startColumn: 1, endColumn: 4 });
+});
+
+test("차트의 자리에서는 가장자리의 빈 줄과 빈 열을 뺀다", () => {
+  const values = [
+    ["이름", "점수", null],
+    ["가온", 70, null],
+    [null, null, null],
+  ];
+  const picked = tableAround(values, 2, 1);
+  expect(picked.endRow).toBe(2);
+  expect(withoutEmptyEdges(values, picked)).toEqual({ startRow: 0, endRow: 1, startColumn: 0, endColumn: 1 });
+  expect(withoutEmptyEdges([[null]], { startRow: 3, endRow: 5, startColumn: 2, endColumn: 4 })).toEqual({ startRow: 3, endRow: 3, startColumn: 2, endColumn: 2 });
 });

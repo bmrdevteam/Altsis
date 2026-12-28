@@ -1,6 +1,7 @@
-import { Enrollment, Registration, Syllabus } from "../models/index.js";
+import { Enrollment, Form, Registration, Syllabus } from "../models/index.js";
 import { logger } from "../log/logger.js";
 import { isEmptyValue } from "../utils/isEmptyValue.js";
+import { compareSyllabusForms } from "./syllabusFormCells.js";
 
 // 기존 import 호환을 위해 재노출한다.
 export { isEmptyValue };
@@ -22,17 +23,54 @@ export const hasEvaluationData = async (academyId, seasonId) => {
   );
 };
 
-export const hasSyllabusInfoData = async (academyId, seasonId) => {
-  const syllabusCount = await Syllabus(academyId).countDocuments({
-    season: seasonId,
-  });
-  if (syllabusCount === 0) return false;
-
+/** 학기에서 내용을 쓴 강의계획서들의 info */
+export const writtenSyllabusInfos = async (academyId, seasonId) => {
   const syllabuses = await Syllabus(academyId)
     .find({ season: seasonId })
     .select("info");
+  return syllabuses
+    .map((syllabus) => syllabus.info)
+    .filter((info) => !isEmptyValue(info));
+};
 
-  return syllabuses.some((syllabus) => !isEmptyValue(syllabus.info));
+export const hasSyllabusInfoData = async (academyId, seasonId) =>
+  (await writtenSyllabusInfos(academyId, seasonId)).length > 0;
+
+/**
+ * 학기의 강의계획서 양식을 새 양식으로 바꿔도 되는지. 내용을 쓴 계획서가 없으면 언제나 되고,
+ * 있으면 쓴 칸이 모두 남는 양식(칸을 더한 양식)만 된다.
+ */
+export const canApplySyllabusForm = async (academyId, season, nextData) => {
+  const infos = await writtenSyllabusInfos(academyId, season._id);
+  return (
+    infos.length === 0 ||
+    compareSyllabusForms(season.formSyllabus?.data, nextData, infos).safe
+  );
+};
+
+/**
+ * 이미 쓴 계획서가 있어 다른 양식으로 바꿀 수 없는 학기에, 쓴 내용을 그대로 두고 반영할 수 있는 양식들.
+ * (지금 양식에 칸을 더했거나 모양만 바꾼 양식)
+ * @returns {Promise<{ written: number, forms: { _id: string, title: string, added: string[] }[] }>}
+ */
+export const listSyllabusFormUpdates = async (academyId, season) => {
+  const infos = await writtenSyllabusInfos(academyId, season._id);
+  if (infos.length === 0) return { written: 0, forms: [] };
+
+  // 학기에 저장할 때와 같은 toObject()로 견준다(빈 객체를 지우는 것까지 같아야 바뀐 것만 남는다).
+  const forms = await Form(academyId)
+    .find({ type: "syllabus", archived: { $ne: true } })
+    .select("title data");
+  const current = season.formSyllabus?.data;
+  return {
+    written: infos.length,
+    forms: forms.flatMap((form) => {
+      const { safe, changed, added } = compareSyllabusForms(current, form.toObject().data, infos);
+      return safe && changed
+        ? [{ _id: String(form._id), title: form.title, added }]
+        : [];
+    }),
+  };
 };
 
 export const hasTimetableData = async (academyId, seasonId) => {

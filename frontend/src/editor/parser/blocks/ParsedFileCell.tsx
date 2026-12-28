@@ -1,5 +1,6 @@
 import i18n from "i18n";
-import { useEffect, useRef, useState } from "react";
+import { DragEvent, useRef, useState } from "react";
+import Svg from "assets/svg/Svg";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 // 보드 양식의 첨부 카드·미리보기 창을 그대로 재사용한다
 import DriveAttach from "components/drive/attach/DriveAttach";
@@ -7,7 +8,6 @@ import { isPictureName } from "components/drive/attach/attachFiles";
 import FileAttachCard from "pages/boards/altBoard/FileAttachCard";
 import FilePreviewModal from "pages/boards/altBoard/FilePreviewModal";
 import {
-  TFileCellAccept,
   TFileCellItem,
   fileCellAcceptAttr,
   isImageFileCellItem,
@@ -15,56 +15,33 @@ import {
   resolveFileCellMax,
   validateFileCellUpload,
 } from "../../functions/fileCell";
+import { CellData } from "../../types";
+import PhotoViewer from "./PhotoViewer";
+import useFormFileUrl from "./useFormFileUrl";
 import style from "./parsedFileCell.module.scss";
 
 type Props = {
   /** 저장된 값 (첨부 목록) */
   value: unknown;
-  accept?: TFileCellAccept;
-  maxFiles?: number;
-  align?: string;
+  /** 양식에서 정한 칸 설정. required는 utils/syllabusRequired.ts가 검사한다. */
+  cell: Pick<CellData, "fileAccept" | "maxFiles" | "align" | "required">;
   /** 있으면 업로드·삭제가 열린다 */
   onChange?: (items: TFileCellItem[]) => void;
 };
 
-/** 양식 첨부 이미지의 짧은 열람 주소를 받아 썸네일로 보인다 */
-const ImageThumb = ({
+/** 칸 안의 사진 한 장. 누르면 크게 본다. */
+const PhotoTile = ({
   item,
   onOpen,
 }: {
   item: TFileCellItem;
   onOpen: () => void;
 }) => {
-  const { FileAPI } = useAPIv2();
-  const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setUrl(null);
-    setFailed(false);
-    let cancelled = false;
-    FileAPI.RSignedUrlDocument({
-      query: { key: item.key, fileName: item.originalName, view: true },
-    })
-      .then(({ preSignedUrl }) => {
-        if (!cancelled) setUrl(preSignedUrl);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setFailed(true);
-        console.error("첨부 이미지 주소를 받지 못했습니다.", err);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // FileAPI는 렌더마다 새로 만들어지므로 키로만 다시 부른다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.key, item.originalName]);
-
+  const { url, failed } = useFormFileUrl(item);
   return (
     <button
       type="button"
-      className={style.thumb}
+      className={style.photo}
       onClick={onOpen}
       title={item.originalName}
       aria-label={i18n.t("editor:fileCell.enlarge", { name: item.originalName })}
@@ -72,7 +49,7 @@ const ImageThumb = ({
       {url ? (
         <img src={url} alt={item.originalName} loading="lazy" />
       ) : (
-        <span className={style.thumbStatus}>
+        <span className={style.photoStatus}>
           {i18n.t(failed ? "editor:fileCell.loadFailed" : "editor:fileCell.loading")}
         </span>
       )}
@@ -84,13 +61,8 @@ const ImageThumb = ({
  * 학습계획서(강의계획서) 등 양식 표의 파일셀.
  * 파일은 양식 첨부 저장소(/files/form)에 올리고, 셀 값에는 키 목록만 남긴다.
  */
-const ParsedFileCell = ({
-  value,
-  accept,
-  maxFiles,
-  align,
-  onChange,
-}: Props) => {
+const ParsedFileCell = ({ value, cell, onChange }: Props) => {
+  const { fileAccept: accept, maxFiles, align, required } = cell;
   const { FileAPI } = useAPIv2();
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -99,6 +71,8 @@ const ParsedFileCell = ({
   );
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<TFileCellItem | null>(null);
+  /** 크게 보고 있는 사진의 차례 */
+  const [photoIndex, setPhotoIndex] = useState<number | null>(null);
 
   const editable = !!onChange;
   const max = resolveFileCellMax(maxFiles);
@@ -152,28 +126,61 @@ const ParsedFileCell = ({
     commit(items.filter((_, i) => i !== index));
   };
 
-  const images = items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => isImageFileCellItem(item));
-  const others = items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => !isImageFileCellItem(item));
+  const indexed = items.map((item, index) => ({ item, index }));
+  const images = indexed.filter(({ item }) => isImageFileCellItem(item));
+  const others = indexed.filter(({ item }) => !isImageFileCellItem(item));
 
   if (!editable && !items.length) {
     return <div className={style.empty}>-</div>;
   }
+
+  const photoOnly = accept === "image";
+  const canAdd = editable && items.length < max;
+
+  const addLabel = i18n.t(photoOnly ? "editor:fileCell.photo" : "editor:fileCell.file");
+  const addButton = (
+    <button
+      type="button"
+      className={photoOnly ? style.addPhoto : style.addFile}
+      title={i18n.t("editor:fileCell.hint", { max })}
+      aria-label={i18n.t(photoOnly ? "editor:fileCell.attachImage" : "editor:fileCell.attachFile")}
+      aria-disabled={uploading}
+      onClick={() => !uploading && inputRef.current?.click()}
+      onDragOver={(e: DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onDrop={(e: DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!uploading) uploadFiles(Array.from(e.dataTransfer.files));
+      }}
+    >
+      {uploading ? (
+        i18n.t("editor:fileCell.uploading")
+      ) : (
+        <>
+          <Svg type="plus" width="20px" height="20px" />
+          {addLabel}
+        </>
+      )}
+    </button>
+  );
 
   return (
     <div
       ref={rootRef}
       className={style.root}
       style={{ textAlign: align as any }}
+      tabIndex={-1}
+      data-inputrequired={editable && required ? "true" : undefined}
+      data-filecount={items.length}
     >
-      {images.length > 0 && (
-        <div className={style.thumbs}>
-          {images.map(({ item, index }) => (
-            <div key={item.key} className={style.thumbWrap}>
-              <ImageThumb item={item} onOpen={() => setPreview(item)} />
+      {(images.length > 0 || (canAdd && photoOnly)) && (
+        <div className={style.photos}>
+          {images.map(({ item, index }, order) => (
+            <div key={item.key} className={style.photoWrap}>
+              <PhotoTile item={item} onOpen={() => setPhotoIndex(order)} />
               {editable && (
                 <button
                   type="button"
@@ -181,11 +188,12 @@ const ParsedFileCell = ({
                   onClick={() => removeAt(index)}
                   aria-label={i18n.t("editor:fileCell.deleteOf", { name: item.originalName })}
                 >
-                  ×
+                  <Svg type="x" width="16px" height="16px" />
                 </button>
               )}
             </div>
           ))}
+          {canAdd && photoOnly && addButton}
         </div>
       )}
 
@@ -198,8 +206,9 @@ const ParsedFileCell = ({
         />
       ))}
 
-      {editable && items.length < max && (
+      {canAdd && (
         <>
+          {!photoOnly && addButton}
           <input
             ref={inputRef}
             type="file"
@@ -208,48 +217,24 @@ const ParsedFileCell = ({
             style={{ display: "none" }}
             onChange={(e) => uploadFiles(Array.from(e.target.files ?? []))}
           />
-          <div
-            className={style.drop}
-            role="button"
-            tabIndex={0}
-            aria-label={i18n.t(accept === "image" ? "editor:fileCell.attachImage" : "editor:fileCell.attachFile")}
-            aria-disabled={uploading}
-            onClick={() => !uploading && inputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (uploading) return;
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                inputRef.current?.click();
-              }
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (!uploading) uploadFiles(Array.from(e.dataTransfer.files));
-            }}
-          >
-            {uploading
-              ? i18n.t("editor:fileCell.uploading")
-              : i18n.t(accept === "image" ? "editor:fileCell.dropImage" : "editor:fileCell.dropFile")}
-            <span className={style.hint}>
-              {i18n.t(items.length > 0 ? "editor:fileCell.hintN" : "editor:fileCell.hint", { max, n: items.length })}
-            </span>
-          </div>
           {!uploading && (
             <DriveAttach
-             
               max={max - items.length}
-              accepts={(name) => accept !== "image" || isPictureName(name)}
+              accepts={(name) => !photoOnly || isPictureName(name)}
               onFiles={uploadFiles}
             />
           )}
         </>
       )}
 
+      {photoIndex !== null && images[photoIndex] && (
+        <PhotoViewer
+          photos={images.map(({ item }) => item)}
+          index={photoIndex}
+          onMove={setPhotoIndex}
+          onClose={() => setPhotoIndex(null)}
+        />
+      )}
       {preview && (
         <FilePreviewModal file={preview} onClose={() => setPreview(null)} />
       )}
