@@ -1,3 +1,3 @@
-/alter-eval set=regress only=rg-webapp-today-a,rg-webapp-today-b,rg-webapp-today-c
+/alter-eval set=regress only=rg-webapp-follow-a,rg-webapp-follow-b,rg-webapp-dark-a,rg-webapp-dark-b,rg-webapp-manual-a,rg-webapp-manual-b,rg-webapp-save-a,rg-webapp-color-a
 code=b7d65854729651836884dfb8f21866d998273e21
-# 전체 다시 재기 wnow5 (2026-12-28T19:14:22Z)
+# 전체 다시 재기 wnowx (2026-12-28T19:14:32Z)
