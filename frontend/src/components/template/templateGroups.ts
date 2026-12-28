@@ -22,6 +22,21 @@ export const GROUP_ORDER: readonly TTemplateGroup[] = [
   "board",
 ];
 
+/** 묶음의 그림(assets/svg의 이름) */
+export const GROUP_ICON: Record<TTemplateGroup, string> = {
+  request: "editNote",
+  lesson: "menuBook",
+  record: "write",
+  survey: "checklist",
+  etc: "horizontalDots",
+  timetable: "calender",
+  syllabus: "article",
+  print: "print",
+  pack: "folder",
+  boardPost: "description",
+  board: "dashboard",
+};
+
 const isCategory = (value: unknown): value is TTemplateCategory =>
   TEMPLATE_CATEGORIES.includes(value as TTemplateCategory);
 

@@ -36,7 +36,8 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import markStyle from "style/pages/owner/academy.module.scss";
 import AcademyMark from "pages/owner/academies/AcademyMark";
 import AcademyMenu from "pages/admin/AcademyMenu";
-import { PanelButton } from "components/panel/Panel";
+import StartMenu from "components/template/StartMenu";
+import TemplatePage from "components/template/page/TemplatePage";
 import { PageActions } from "components/sideMenu/PageHead";
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
@@ -47,29 +48,35 @@ import Loading from "components/loading/Loading";
 import { useAuth } from "contexts/authContext";
 import { validate } from "functions/functions";
 import { TSchool } from "types/schools";
-import { TStarterReport, TTemplateScope } from "types/template";
+import { TStarterReport, TTemplate } from "types/template";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import StarterPackPicker from "pages/owner/academies/starter/StarterPackPicker";
 import StarterResult from "pages/owner/academies/starter/StarterResult";
 import {
   TStarterDraft,
+  newStarterDraft,
   starterAskOf,
   starterProblem,
 } from "pages/owner/academies/starter/starter";
 import starterStyle from "pages/owner/academies/starter/starter.module.scss";
 
-/** 학교 추가 창의 시작 양식(#2808): 내 학원의 「아카데미」 꾸러미와 「전체」 꾸러미. 첫 학기만 적는다 */
-const STARTER_SCOPES: TTemplateScope[] = ["school", "global"];
+/** 양식 세트로 시작하는 학교(#2808)는 첫 학기만 적는다 */
 const STARTER_FIELDS = ["year", "term"] as const;
+/** 새 학교를 바로 시작할 수 있는 템플릿의 종류 */
+const STARTER_KINDS = ["pack"] as const;
 
 const AddSchoolPopup = (props: {
+  /** 이 양식 세트로 시작한다. 없으면 빈 학교 */
+  template: TTemplate | null;
   setPopupActive: React.Dispatch<boolean>;
   setSchoolsList: React.Dispatch<any>;
 }) => {
   const TemplateAPI = useTemplateAPI();
   const [isLoading, setIsLoading] = useState(false);
   /** 시작 양식. null이면 빈 학교 */
-  const [starter, setStarter] = useState<TStarterDraft | null>(null);
+  const [starter, setStarter] = useState<TStarterDraft | null>(() =>
+    props.template ? newStarterDraft(props.template._id) : null,
+  );
   /** 시작 양식을 적용한 결과. 있으면 창을 닫지 않고 보여 준다 */
   const [report, setReport] = useState<TStarterReport | undefined>();
 
@@ -191,15 +198,16 @@ const AddSchoolPopup = (props: {
           />
         </div>
 
-        <StarterPackPicker
-          value={starter}
-          onChange={setStarter}
-          fallback={inputRef.current}
-          disabled={isLoading}
-          scope={STARTER_SCOPES}
-          emptyLabel={i18n.t("admin:schools.starterEmpty")}
-          fields={STARTER_FIELDS}
-        />
+        {props.template && (
+          <StarterPackPicker
+            fixed={props.template.title}
+            value={starter}
+            onChange={setStarter}
+            fallback={inputRef.current}
+            disabled={isLoading}
+            fields={STARTER_FIELDS}
+          />
+        )}
       </div>
     </Popup>
   );
@@ -216,6 +224,13 @@ const Schools = () => {
 
   /* popup activation */
   const [addPopupActive, setAddPopupActive] = useState<boolean>(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  /** 새 학교를 시작할 양식 세트 */
+  const [starterPack, setStarterPack] = useState<TTemplate | null>(null);
+  const openAdd = (template: TTemplate | null) => {
+    setStarterPack(template);
+    setAddPopupActive(true);
+  };
 
   useEffect(() => {
     if (isLoading) {
@@ -238,9 +253,7 @@ const Schools = () => {
     <>
       <AcademyMenu current="schools">
         <PageActions count={schoolsList.length}>
-          <PanelButton kind="primary" onClick={() => setAddPopupActive(true)}>
-            {i18n.t("admin:forms.addBtn")}
-          </PanelButton>
+          <StartMenu label={i18n.t("admin:forms.addBtn")} onNew={() => openAdd(null)} onTemplate={() => setTemplatesOpen(true)} />
         </PageActions>
         <div>
           <Table
@@ -296,8 +309,22 @@ const Schools = () => {
           />
         </div>
       </AcademyMenu>
+      {templatesOpen && (
+        <TemplatePage
+          tab="pack"
+          here={{
+            kinds: STARTER_KINDS,
+            apply: async (template) => {
+              setTemplatesOpen(false);
+              openAdd(template);
+            },
+          }}
+          onClose={() => setTemplatesOpen(false)}
+        />
+      )}
       {addPopupActive && (
         <AddSchoolPopup
+          template={starterPack}
           setPopupActive={setAddPopupActive}
           setSchoolsList={setSchoolsList}
         />

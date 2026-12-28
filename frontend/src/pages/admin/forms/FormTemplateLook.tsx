@@ -3,8 +3,11 @@
  * 템플릿 고르기 창의 미리 보기에 들어간다. 모양만 보여 주는 그림이라 글씨 크기·색 같은 꾸밈은 옮기지 않는다.
  * 표 칸의 글은 줄 목록과 같은 규칙(formTemplates.ts의 cellText)으로 뽑는다:
  * 직접 쓴 글, 자료 연결이면 연결한 항목 이름, 입력 칸이면 칸 이름.
+ * 이름만 있는 칸에는 예시를 채운다(components/template/page/examples). 모르는 이름이면 이름을 옅게 적는다.
  */
-import style from "components/template/showcase.module.scss";
+import { chosenOf, namedExample } from "components/samples/examples/examples";
+import type { TExamples } from "components/samples/examples/types";
+import style from "components/template/look.module.scss";
 import { cellText, plainText } from "./formTemplates";
 
 type TCell = { key: string; cell: any; colSpan: number; rowSpan: number };
@@ -36,7 +39,23 @@ export const visibleCells = (table: unknown): TCell[][] => {
 /** 직접 쓴 글이 없는 칸(입력 칸, 자료 연결)의 이름은 옅게 적는다 */
 const isNamedCell = (cell: any) => !plainText(cell?.data?.text);
 
-const FormTemplateLook = ({ payload }: { payload: any }) => {
+/** 칸에 적을 글과, 예시를 몰라 이름만 적는지 */
+const shownCell = (cell: any, examples: TExamples) => {
+  const name = cellText(cell);
+  if (cell?.type === "timeRange")
+    return { text: name || String(cell.timeRangeDisplayText || "") };
+  if (!isNamedCell(cell)) return { text: name };
+  const text = namedExample(examples, name) ?? chosenOf(cell)[0];
+  return text === undefined ? { text: name, isName: true } : { text };
+};
+
+const FormTemplateLook = ({
+  payload,
+  examples,
+}: {
+  payload: any;
+  examples: TExamples;
+}) => {
   const blocks: any[] = Array.isArray(payload?.data) ? payload.data : [];
   return (
     <div className={style.look}>
@@ -51,16 +70,15 @@ const FormTemplateLook = ({ payload }: { payload: any }) => {
                     <tr key={r}>
                       {row.map(({ key: cellKey, cell, colSpan, rowSpan }) => {
                         const Tag = cell?.isHeader ? "th" : "td";
+                        const { text, isName } = shownCell(cell, examples);
                         return (
                           <Tag
                             key={cellKey}
                             colSpan={colSpan}
                             rowSpan={rowSpan}
-                            className={
-                              isNamedCell(cell) ? style.lookCellName : undefined
-                            }
+                            className={isName ? style.lookCellName : undefined}
                           >
-                            {cellText(cell)}
+                            {text}
                           </Tag>
                         );
                       })}

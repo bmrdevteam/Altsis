@@ -1,5 +1,5 @@
 /* 템플릿 고르기·저장 창(#2786)이 함께 쓰는 모양: 단추, 검색 칸, 줄, 꾸러미. 색은 CSS 변수만 쓴다.
-   고르기 창의 첫 화면과 미리 보기(#2813)는 showcase.module.scss에 있다. */
+   고르기 창의 첫 화면과 미리 보기(#2813)는 page/page.module.scss, look.module.scss에 있다. */
 
 .search {
   width: 100%;
@@ -20,45 +20,12 @@
 }
 
 /* 스크롤 상자는 넘치는 것을 자른다. 줄 끝 단추의 초점 테두리(바깥 4px까지)가 잘리지 않게 양옆에 그만큼 자리를 둔다(#2818) */
-.list,
 .rows {
   margin: 0 -4px;
   padding: 0 4px;
   list-style: none;
   overflow-y: auto;
   min-height: 0;
-}
-
-.item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 12px;
-  border: none;
-  border-radius: 8px;
-  background: none;
-  color: var(--text-color-1);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--background-hover-color);
-  }
-}
-
-.itemSelected {
-  background: var(--background-hover-color);
-  box-shadow: inset 3px 0 0 var(--accent-1);
-}
-
-.itemTitle {
-  font-size: 14px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .itemMeta {
@@ -76,7 +43,6 @@
   font-size: 13px;
 }
 
-.previewBar,
 .saveBar {
   display: flex;
   flex: none;
@@ -84,15 +50,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-}
-
-.previewActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-left: auto;
 }
 
 /* 이름은 읽을 만한 너비를 먼저 갖고, 자리가 모자라면 뒤의 글과 단추가 다음 줄로 내려간다.
@@ -333,12 +290,6 @@
   gap: 8px;
 }
 
-.packLists {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .packGroupName {
   flex: 1 1 auto;
   font-size: 14px;
@@ -367,11 +318,6 @@
 .packChoice {
   min-height: 40px;
   font-size: 13px;
-}
-
-.packToolbar {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .outlineBtn {
@@ -435,19 +381,6 @@
   align-items: center;
   gap: 10px;
   font-size: 14px;
-}
-
-/* 문서 템플릿의 미리 보기(#2822): 본문을 종이처럼 */
-.docPreview {
-  padding: 16px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--background-color);
-  overflow-wrap: anywhere;
-
-  img {
-    max-width: 100%;
-  }
 }
 
 /* 보드에 담을 것 고르기(#2822): 저장·내려받기 창 안에서 목록만 스크롤된다 */

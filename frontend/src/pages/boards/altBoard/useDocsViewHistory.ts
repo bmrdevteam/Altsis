@@ -22,6 +22,9 @@ const stateText = (state: unknown, key: string): string | null => {
 export const docsPostOf = (state: unknown): string | null =>
   stateText(state, DOCS_POST_STATE_KEY) || null;
 
+/** 다른 화면에서 이 문서의 편집 화면으로 곧장 열 때 주소와 함께 보낼 기록 */
+export const docsComposeState = (postId: string) => ({ [DOCS_COMPOSE_STATE_KEY]: postId });
+
 /** 기록에 적힌 문서 탭 화면 */
 export const docsScreenOf = (state: unknown): TDocsScreen => {
   const composing = stateText(state, DOCS_COMPOSE_STATE_KEY);

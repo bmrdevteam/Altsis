@@ -1,5 +1,6 @@
 import { Node } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
+import AppSourceView from "../canvas/AppSourceView";
 import CanvasEmbedView, { EMBED_STOP_ATTR } from "../canvas/CanvasEmbedView";
 import {
   CANVAS_MAX_BYTES,
@@ -14,6 +15,8 @@ export type { HtmlEmbedAttrs };
 
 export interface HtmlEmbedOptions {
   maxInlineSize: number; // bytes
+  /** 거짓이면 앱을 실행하지 않고 코드로만 보인다(다른 학원이 만든 글의 미리 보기) */
+  runApps: boolean;
 }
 
 declare module "@tiptap/core" {
@@ -45,6 +48,7 @@ export const HtmlEmbed = Node.create<HtmlEmbedOptions>({
   addOptions() {
     return {
       maxInlineSize: CANVAS_MAX_BYTES,
+      runApps: true,
     };
   },
 
@@ -126,7 +130,7 @@ export const HtmlEmbed = Node.create<HtmlEmbedOptions>({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(CanvasEmbedView, {
+    const live = ReactNodeViewRenderer(CanvasEmbedView, {
       // 툴바·코드 편집기·높이 손잡이 안의 입력은 ProseMirror가 가로채지 않게 한다.
       stopEvent: ({ event }) => {
         const target = event.target;
@@ -136,6 +140,9 @@ export const HtmlEmbed = Node.create<HtmlEmbedOptions>({
         );
       },
     });
+    const source = ReactNodeViewRenderer(AppSourceView);
+    const { runApps } = this.options;
+    return (props) => (runApps || props.node.attrs.embedType === "url" ? live : source)(props);
   },
 
   addCommands() {

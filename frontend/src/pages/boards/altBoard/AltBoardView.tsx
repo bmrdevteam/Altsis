@@ -12,6 +12,7 @@ import { TAltForm } from "types/altForm";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
+import { canManageActivities } from "utils/boardAccess";
 import { isSchoolManager } from "utils/schoolManager";
 import { useAppPrefix } from "hooks/useAppPrefix";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -134,8 +135,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     board.school || board.schoolId
   );
 
-  const canManage =
-    myRole === "admin" || myRole === "writer" || schoolMgr;
+  const canManage = canManageActivities(board, currentUser, schoolRole);
   const canDeleteAnyRow = myRole === "admin" || schoolMgr;
 
   // 채팅 활성화 여부 (학교 + 아카데미 + 보드 수준 모두 확인)

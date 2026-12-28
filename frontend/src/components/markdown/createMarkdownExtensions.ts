@@ -49,6 +49,8 @@ import {
 export type CreateMarkdownExtensionsOptions = {
   /** false면 슬래시·플레이스홀더 없이 조회용 스키마만 구성 */
   editable?: boolean;
+  /** 거짓이면 HTML 앱 블록을 실행하지 않는다 */
+  runApps?: boolean;
   placeholder?: string;
   searchMentionUsers?: (query: string) => Promise<any[]>;
   getSlashActions?: () => SlashDialogActions;
@@ -135,6 +137,7 @@ export const createMarkdownExtensions = (
 ): AnyExtension[] => {
   const {
     editable = true,
+    runApps = true,
     placeholder = i18n.t("editor:md.placeholder"),
     searchMentionUsers,
     getSlashActions,
@@ -201,7 +204,7 @@ export const createMarkdownExtensions = (
         };
       },
     }),
-    HtmlEmbed,
+    HtmlEmbed.configure({ runApps }),
     MathInline,
     MathBlock,
     Superscript,
