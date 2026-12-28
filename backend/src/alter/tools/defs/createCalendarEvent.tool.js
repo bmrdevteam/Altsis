@@ -3,6 +3,7 @@
  * 학교 일정과 다른 사람의 캘린더에는 쓰지 않는다.
  */
 
+import { tableOnlyRefusal } from "../../core/tableAsk.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
@@ -240,6 +241,8 @@ const createCalendarEvent = defineTool({
   // 일정 쓰기 도구는 일정 말이 나온 턴에만 싣는다(routing/rules/intent.js boardWorkFamilies의 schedule 갈래).
   include: (deps) => wantsBoardWork(deps, "schedule"),
   async propose(ctx, input) {
+    const tableOnly = tableOnlyRefusal(ctx.taskRequest || ctx.userMessage || ctx.message);
+    if (tableOnly) return tableOnly;
     let data = keepSchoolEventAsked(input, ctx.userMessage ?? ctx.message);
     const first = plan(data, ctx);
     if (first.error) return first;
