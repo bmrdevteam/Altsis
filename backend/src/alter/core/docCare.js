@@ -98,3 +98,58 @@ export const blankSections = (content) => {
     return blank ? [line.replace(/^\s*#+\s*/, "").trim().slice(0, 40)] : [];
   });
 };
+
+const NEXT = "다음";
+const AHEAD = "앞으로";
+const TO_COME = "향후";
+const isAhead = (text) => text.includes(NEXT) || text.includes(AHEAD) || text.includes(TO_COME);
+const MINUTES = "회의록";
+const REPORT = "경위서";
+const SETTLED = "정산서";
+const isRecord = (title) => title.includes(MINUTES) || title.includes(REPORT) || title.includes(SETTLED);
+const SIGN = "결재";
+const CHECKED_BY = "확인자";
+const WRITER = "작성자";
+const signs = (name) => name.includes(SIGN) || name.includes(CHECKED_BY) || name.includes(WRITER);
+const TO_WRITE = "(기입 필요)";
+
+/**
+ * 「(추후 안내)」는 읽는 사람에게 나중에 알려 줄 값의 자리다. 2026-12-28 teacher 24차에서 다른 데에도 붙었다:
+ * 다 쓴 문장 끝(「…관련 부서에 보고함. (추후 안내)」)에서는 빼고, 이미 끝난 회의의 일시·장소와 결재 칸은 교사가 적을 자리로 바꾼다.
+ */
+export const withLaterInPlace = (title, content) => {
+  const past = isRecord(String(title || ""));
+  let ahead = false;
+  return String(content || "")
+    .split("\n")
+    .map((line) => {
+      if (HEADING.test(line)) ahead = isAhead(line);
+      const { name, value } = labelled(line);
+      if (name && isLater(value) && (signs(name) || (past && !ahead && !isAhead(name) && !isPlanName(name)))) {
+        const at = line.lastIndexOf(LATER);
+        return `${line.slice(0, at)}${TO_WRITE}${line.slice(line.indexOf(")", at) + 1)}`;
+      }
+      const at = line.lastIndexOf(LATER);
+      return at > 0 && plain(line.slice(0, at)) && line.trimEnd().endsWith(")") && line.slice(0, at).trimEnd().endsWith(".") ? line.slice(0, at).trimEnd() : line;
+    })
+    .join("\n");
+};
+
+const TEACHER = "선생님";
+const SIGNED = "드림";
+const PRESENTED = "올림";
+/** 스스로 쓴 글에 자기를 「○○ 선생님」이라 적었다(24차 tw-settle·tc-doc-pick의 작성자·요청자, 편지 끝의 「선생님 드림」). 줄 끝의 것만 이름으로 줄인다. */
+export const withoutOwnTitle = (content, name) => {
+  const own = String(name || "").trim();
+  if (!own) return String(content || "");
+  const called = `${own} ${TEACHER}`;
+  return String(content || "")
+    .split("\n")
+    .map((line) => {
+      const at = line.lastIndexOf(called);
+      const rest = at < 0 ? "" : line.slice(at + called.length);
+      const tail = rest.replace(/[\s*|]/g, "");
+      return at < 0 || (tail && tail !== SIGNED && tail !== PRESENTED) ? line : `${line.slice(0, at)}${own}${rest}`;
+    })
+    .join("\n");
+};

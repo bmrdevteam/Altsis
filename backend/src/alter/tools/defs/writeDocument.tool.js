@@ -28,7 +28,7 @@ import { dateNotes, pastPlanDays } from "../../core/weekendFacts.js";
 import { withWrittenDay } from "../../core/writtenDay.js";
 import { wrongUnitSums } from "../../core/unitSums.js";
 import { missingAsked } from "../../core/askedParts.js";
-import { blankSections, withoutInlineAnswers, withoutLookupTalk } from "../../core/docCare.js";
+import { blankSections, withLaterInPlace, withoutInlineAnswers, withoutLookupTalk, withoutOwnTitle } from "../../core/docCare.js";
 import { wrongWeekdayColumn } from "../../core/weekdayColumn.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
@@ -210,7 +210,9 @@ export default defineTool({
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
     const undated = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed));
-    const cared = withoutLookupTalk(withoutInlineAnswers(undated), ctx.userMessage ?? ctx.message);
+    const plain = withoutLookupTalk(withoutInlineAnswers(undated), ctx.userMessage ?? ctx.message);
+    const placed = withLaterInPlace(title, plain);
+    const cared = withoutOwnTitle(placed, ctx.user?.userName);
     const content = withWrittenDay(cared, { said: ctx.userMessage ?? ctx.message, prior: openDocOf(ctx)?.content, now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
@@ -268,7 +270,7 @@ export default defineTool({
     // 줄인 턴에는 앞 글자 수를 함께 알린다. 돌려보낸 첫 글의 글자 수를 마지막 글의 것으로 전했다(2026-12-27 teacher 20차).
     const was = ctx.priorDoc?.content && asksShorter(request) ? ` 앞 문서는 ${ctx.priorDoc.content.length.toLocaleString("ko-KR")}자였습니다. 글자 수는 이 두 값으로만 전하세요.` : "";
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다.${was} 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
+      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다.${was} 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${placed !== plain ? " 자리를 채울 값이 없는 칸은 「(기입 필요)」로 적고, 다 쓴 문장 끝의 「(추후 안내)」는 뺐습니다. 답에서 「(추후 안내)」로 두었다고 하지 마세요." : ""}${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
       ...(guide.length ? { guide: guide.join(" ") } : {}),
       display: readLine(`「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title, chars: content.length.toLocaleString("ko-KR") }),
       draft: { kind: "document", title, content, docType: "general", writeMode },
