@@ -640,7 +640,7 @@ function GoalForm(props: Props) {
     >
       <PageActions>
         <PanelButton kind="primary" onClick={save} disabled={saving}>
-          {saving ? i18n.t("admin:email.saving") : i18n.t("admin:site.save")}
+          {saving ? i18n.t("admin:email.saving") : i18n.t("common:action.save")}
         </PanelButton>
       </PageActions>
       <div className={style.wrap}>

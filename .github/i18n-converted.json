@@ -282,7 +282,6 @@
     "frontend/src/pages/admin/Backup.tsx",
     "frontend/src/pages/admin/email/Index.tsx",
     "frontend/src/pages/admin/plans/Index.tsx",
-    "frontend/src/pages/admin/site/Index.tsx",
     "frontend/src/pages/admin/forms/Index.tsx",
     "frontend/src/pages/admin/forms/FormIssuePopup.tsx",
     "frontend/src/pages/admin/forms/FormPermissionPopup.tsx",

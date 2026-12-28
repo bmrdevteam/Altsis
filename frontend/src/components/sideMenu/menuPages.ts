@@ -14,14 +14,13 @@ export const OWNER_PAGES: Record<OwnerPageKey, MenuPage> = {
   platform: { icon: "gear", tone: "gray", to: "/owner/platform" },
 };
 
-export type AcademyPageKey = "schools" | "users" | "forms" | "plans" | "site" | "email" | "backup";
+export type AcademyPageKey = "schools" | "users" | "forms" | "plans" | "email" | "backup";
 
 export const ACADEMY_PAGES: Record<AcademyPageKey, MenuPage> = {
   schools: { icon: "school", tone: "blue", to: "/admin/schools/list" },
   users: { icon: "users", tone: "teal", to: "/admin/users" },
   forms: { icon: "article", tone: "orange", to: "/forms" },
   plans: { icon: "analyze", tone: "green", to: "/admin/plans" },
-  site: { icon: "globe", tone: "violet", to: "/admin/site" },
   email: { icon: "send", tone: "pink", to: "/admin/email" },
   backup: { icon: "save", tone: "gray", to: "/admin/backup" },
 };

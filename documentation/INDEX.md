@@ -41,7 +41,7 @@ Altsis를 처음 접하는 사용자를 위한 가이드입니다.
 | 문서 | 설명 |
 |------|------|
 | [관리자 빠른 시작](admin-guide/quick-start.md) | 첫 학기를 여는 6단계 |
-| [아카데미 관리](admin-guide/academy-management.md) | 아카데미 생성, 설정, 플랜, 백업, 공개 웹사이트 |
+| [아카데미 관리](admin-guide/academy-management.md) | 아카데미 생성, 설정, 플랜, 백업 |
 | [학교 관리](admin-guide/school-management.md) | 학교 생성, 기능(채팅·보드·AI·목표), 기록 양식 |
 | [사용자 관리](admin-guide/user-management.md) | 계정 생성, 등급, 학교별 학교 관리자 지정 |
 | [학기 관리](admin-guide/season-management.md) | 학기 생성, 복사, 활성화 |
