@@ -13,6 +13,7 @@ import { adminFormNoResponsesText, screenAdminForm } from "../lib/adminForms.js"
 import { namedOtherActivity } from "../lib/editableActivity.js";
 import { quoteWith } from "../../core/particle.js";
 import { makersLine } from "../../core/makers.js";
+import { withOpenDocument } from "../lib/openDocument.js";
 import { USE_SKILL_IDS } from "../../skills/dispatchSkills.js";
 import { DRAFT_BASES, ownShare, sourceDraftDone, sourceDraftTurn } from "../../skills/sourceDrafts.js";
 
@@ -137,7 +138,7 @@ const useSkill = defineTool({
     "request에는 사용자의 요청 문장을 그대로 적으세요. 확인 카드가 돌아오면 같은 스킬을 다시 호출하지 마세요.",
     "채점 요청: use_skill skillId assessment-grade(request에 학생 이름). 채점 화면에 초안을 넣고 확정은 교사가 합니다.",
     "수업 평가 글(세특·멘토평가 등) 초안은 어느 화면에서든 use_skill skillId evaluation-draft, course에 수업 이름. 서버가 그 수업 평가 표를 읽어 초안을 만들고, 선생님이 그 수업 평가 화면에서 확인·저장합니다.",
-    "사용자가 앞선 결과를 묻거나(어디에 넣었나요?) 불만을 말하면 use_skill을 부르지 말고 대화 기록으로 답하세요. 시·에세이·편지·인사말 같은 글은 답에 바로 쓰고, document-draft는 보드 글 편집 화면에서 그 글을 채울 때만 씁니다. 게시판에 글을 써 달라면 write_post입니다. form-draft는 시간표·출력 양식 설계에만 씁니다.",
+    "사용자가 앞선 결과를 묻거나(어디에 넣었나요?) 불만을 말하면 use_skill을 부르지 말고 대화 기록으로 답하세요. 시·에세이·편지·인사말 같은 글은 답에 바로 쓰고, document-draft는 보드 글 편집 화면에서 그 글을 채우거나 스타일을 바꿀 때만 씁니다. 게시판에 글을 써 달라면 write_post입니다. form-draft는 시간표·출력 양식 설계에만 씁니다.",
     "앞 문서·대화 내용을 그림으로 그려 달라면 generate_image의 request에 그 내용의 제목과 핵심을 요약해 적으세요. '위 내용' 같은 말만 넘기지 마세요.",
     "학교 데이터(학생 수, 성적, 출석 등)로 차트를 그려 달라면 먼저 읽기 도구로 실제 숫자를 찾고, generate_image의 request에 그 숫자와 항목 이름을 함께 적으세요. 숫자를 찾지 못했으면 그림을 만들지 말고 그렇다고 답하세요. 숫자를 지어내지 마세요.",
   ],
@@ -228,7 +229,7 @@ const useSkill = defineTool({
     const source = sourceDraftTurn(input, ctx.pageContext, ctx.heard);
     if (source?.stop) return { summary: source.stop, readOnly: true };
     if (source) runCtx = { ...ctx, pageContext: source.page };
-    runCtx = withConversation(input.skillId, withUserAsk(input.skillId, ctx, runCtx), String(ctx.heard || "").slice(-8000));
+    runCtx = withConversation(input.skillId, withOpenDocument(input.skillId, withUserAsk(input.skillId, ctx, runCtx)), String(ctx.heard || "").slice(-8000));
     let skillId = input.skillId;
     const said = `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`;
     // 세특·멘토평가 초안을 채점으로 잘못 고르면 엉뚱한 채점 화면 길을 안내했다(2026-12-11 하루 평가).
