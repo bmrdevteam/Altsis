@@ -115,7 +115,7 @@
     "saveAsTemplate": "Save as template",
     "templateSaved": "Saved as a template.",
     "templatePeopleMissing": "Approvers and readers to reassign: {{count}}",
-    "combos": "Generate combinations",
+    "combos": "Create slots",
     "publish": "Publish",
     "delete": "Delete",
     "unpublish": "Unpublish",

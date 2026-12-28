@@ -13,7 +13,7 @@ import { objectDownloadAsJson } from "functions/functions";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
-import CombinationGenerator from "./CombinationGenerator";
+import SlotMaker from "./SlotMaker";
 import ActivityCreateMenu from "./ActivityCreateMenu";
 import ActivityTemplateDialogs from "./ActivityTemplateDialogs";
 import { TTemplatePeople } from "types/template";
@@ -1087,10 +1087,10 @@ const AltFormList = ({
       )}
 
       {comboForm && (
-        <CombinationGenerator
+        <SlotMaker
           form={comboForm}
           onClose={() => setComboForm(null)}
-          onGenerated={onRefresh}
+          onMade={onRefresh}
         />
       )}
 
