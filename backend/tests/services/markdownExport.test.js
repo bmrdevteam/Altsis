@@ -354,6 +354,50 @@ describe("document export handler", () => {
     expect(xml.indexOf("가정 통신문")).toBeLessThan(xml.indexOf("본문"));
   });
 
+  test("page setup, page break, footnotes, scripts and table of contents reach the Word file", () => {
+    const files = unzip(
+      call({
+        blocks: [
+          { type: "toc", entries: [{ level: 1, text: "목적 & 뜻" }, { level: 9, text: "세부" }] },
+          { type: "paragraph", runs: [{ text: "H" }, { text: "2", script: "sub" }, { text: "", footnote: "출처 <3쪽>" }, { text: "", footnote: "둘째" }] },
+          { type: "pageBreak" },
+          { type: "paragraph", runs: [{ text: "끝" }] },
+        ],
+        page: { landscape: true, margin: "narrow", header: "별무리 & 학교", footer: "담당", number: "auto" },
+      }).payload,
+    );
+    const xml = files["word/document.xml"];
+    expect(xml).toContain('<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>');
+    expect(xml).toContain('<w:vertAlign w:val="subscript"/>');
+    expect(xml).toContain('<w:br w:type="page"/>');
+    expect(xml.match(/w:footnoteReference w:id="\d"/g)).toEqual(['w:footnoteReference w:id="1"', 'w:footnoteReference w:id="2"']);
+    expect(xml).toContain('TOC \\o "1-3"');
+    expect(xml).toContain("목적 &amp; 뜻");
+    expect(files["word/footnotes.xml"]).toContain("출처 &lt;3쪽&gt;");
+    // 가리키는 머리글·바닥글 파일이 모두 있고 종류도 적혀 있다
+    const targets = [...files["word/_rels/document.xml.rels"].matchAll(/Id="rPage\d+"[^>]*Target="([^"]+)"/g)].map(([, target]) => target);
+    expect(targets).toHaveLength(4);
+    for (const target of targets) {
+      expect(files[`word/${target}`]).toBeTruthy();
+      expect(files["[Content_Types].xml"]).toContain(`/word/${target}`);
+    }
+    expect(files["word/header1.xml"]).toContain("별무리 &amp; 학교");
+    // 기본은 첫 쪽에 번호가 없다
+    const numbered = targets.filter((target) => files[`word/${target}`].includes("NUMPAGES"));
+    expect(numbered).toEqual(["footer2.xml"]);
+    expect(xml).toContain("<w:titlePg/>");
+  });
+
+  test("an odd page setup falls back to the usual page, and a second export starts its footnotes over", () => {
+    const blocks = [{ type: "paragraph", runs: [{ text: "글" }, { text: "", footnote: "하나" }] }];
+    const page = { landscape: "yes", margin: "constructor", number: "없는 값", header: 3 };
+    call({ blocks, page });
+    const files = unzip(call({ blocks, page }).payload);
+    expect(files["word/document.xml"]).toContain('<w:pgSz w:w="11906" w:h="16838"/>');
+    expect(files["word/document.xml"]).toContain('w:footnoteReference w:id="1"');
+    expect(files["word/header1.xml"]).toBeUndefined();
+  });
+
   test("without a title the first line names the file", () => {
     expect(call({ blocks }).headers["Content-Disposition"]).toBe(contentDisposition("본문.docx"));
   });
