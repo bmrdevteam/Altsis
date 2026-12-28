@@ -63,7 +63,7 @@ const useAcademyFeatures = ({ academyData, setAcademyData, onOpen = {} }: Args) 
       key: "site",
       label: t("feature.site"),
       icon: "globe",
-      tone: "blue",
+      tone: "teal",
       on: academyData.sitePublishEnabled === true,
       blocked: needShift,
       // 서버가 공개를 함께 내리므로 다시 켜도 공개로 돌아오지 않는다
@@ -76,7 +76,7 @@ const useAcademyFeatures = ({ academyData, setAcademyData, onOpen = {} }: Args) 
       key: "email",
       label: t("feature.email"),
       icon: "send",
-      tone: "orange",
+      tone: "pink",
       on: academyData.emailNotifyEnabled === true,
       save: save((emailNotifyEnabled) =>
         AcademyAPI.UAcademyEmailNotifyEnabled({ params, data: { emailNotifyEnabled } })

@@ -12,7 +12,7 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import style from "./panel.module.scss";
 
 /** 아이콘 칸의 색. 기능의 갈래를 나타낸다(뜻이 있는 상태 색이 아니다) */
-export type Tone = "gray" | "blue" | "green" | "orange" | "red" | "violet";
+export type Tone = "gray" | "blue" | "green" | "orange" | "red" | "violet" | "teal" | "pink";
 
 export const PanelIcon = ({ type, tone = "gray" }: { type: string; tone?: Tone }) => (
   <span className={`${style.icon} ${tone === "gray" ? "" : style[tone]}`} aria-hidden="true">
