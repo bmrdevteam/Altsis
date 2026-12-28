@@ -3,6 +3,7 @@
  * 일시를 「추후 안내」로 비우고, 답에서는 일시를 말씀하지 않으셨다고 했다). 달과 날로만 견주어 적는 꼴은 묻지 않는다.
  */
 import { dateKeysIn } from "../../core/draftChecks.js";
+import { koWeekday } from "../../core/koDates.js";
 
 const MONTH = "월";
 /** 앞에 붙은 해를 떼어 「2027. 7. 14.」의 27과 7을 달과 날로 읽지 않게 한다. */
@@ -48,6 +49,30 @@ export const heldDraftDay = (message, heard) => {
   if (draftedLines(message).length) return "";
   const [key] = daysIn(draftedLines(heard).pop() || "");
   return key || "";
+};
+
+/** 「기안일은 2027년 10월 18일(월)」처럼 말 바로 뒤에 해까지 적은 날짜. */
+const FULL_DAY = /^\D{0,8}(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/;
+/**
+ * 본문 첫 줄에 둘 「기안일: 2027. 10. 18.(월)」. 안내하고 한 번 되돌려도 「기안일로만 넣었고 본문에는 넣지 않았다」며 빠뜨려(2026-12-29 #2847 50·52·53묶음)
+ * 코드가 넣는다. 이번 말에 기안일이 있으면 그 말만 본다(빼 달라는 말에 앞 날짜를 되살리지 않게). 없으면 "".
+ */
+export const draftDayLine = (message, heard) => {
+  const said = String(message || "").includes(DRAFTED) ? message : heard;
+  const [, year, month, day] = FULL_DAY.exec(draftedLines(said).pop() || "") || [];
+  const at = Date.UTC(Number(year), Number(month) - 1, Number(day));
+  return year && new Date(at).getUTCDate() === Number(day) ? `${DRAFTED}: ${year}. ${Number(month)}. ${Number(day)}.(${koWeekday(at)})` : "";
+};
+const BODY = "본문";
+/** 문서의 어느 자리에도 그 날이 없으면 본문 앞에 붙인 자리 값들. 카드에 보인 그대로 저장되게 채울 값 자체를 바꾼다. */
+export const withDraftDay = (slots, line) => {
+  const [key] = line ? daysIn(line) : [];
+  if (!key || !slots?.length || daysIn(slots.map((one) => one.value).join("\n")).has(key)) return slots;
+  const named = slots.findIndex((one) => one.slot.includes(BODY));
+  // 자리를 이름 대신 번호로 적었으면 가장 긴 글이 본문이다.
+  const longest = slots.reduce((best, one, i) => (/^\d+$/.test(one.slot) && one.value.length > (slots[best]?.value.length ?? 0) ? i : best), -1);
+  const at = named >= 0 ? named : longest;
+  return slots.map((one, i) => (i === at ? { ...one, value: `${line}\n${one.value}` } : one));
 };
 
 /** 돌려보낼 결과. 없거나 이번 턴에 이미 한 번 물었으면 null. */

@@ -1,5 +1,6 @@
+import { driveSaveUnmet } from "../driveSave.js";
 import { doneWriteClaims as claimsOf } from "../unbackedLookup.js";
-import { doneWriteClaims, saysNotFound, unbackedLookup, unbackedWrite } from "../unbackedLookup.js";
+import { doneWriteClaims, saysNotFound, unbackedCard, unbackedLookup, unbackedWrite } from "../unbackedLookup.js";
 
 // #1189 13라운드: 도구를 부르지 않고 「학교 자료에서 찾지 못했습니다」라고 검색한 것처럼 답했다.
 const tools = { search_school_data: { readOnly: true }, open_work: { readOnly: true }, manage_board: { readOnly: false } };
@@ -197,4 +198,23 @@ it("화면 값으로 다 답하고 끝에 확인할 수 없는 것을 붙인 답
   expect(unbackedLookup({ ...turn, text: answer })).toEqual([]);
   expect(unbackedLookup({ ...turn, text: answer, shown: false })).toHaveLength(1);
   expect(unbackedLookup({ ...turn, text: "개발팀 보드 주소는 찾지 못했습니다." })).toHaveLength(1);
+});
+
+it("써 달라는 말에 글도 카드도 없이 「작성했습니다」라고만 한 짧은 답을 되돌린다(2026-12-29 ch-04d·06d)", () => {
+  const tools = new Map([["write_document", { readOnly: true, makes: "document" }]]);
+  const turn = { byName: tools, called: new Set(), asksNew: true };
+  const text = "출장 신청 기안을 작성했습니다. 경비 합계는 29,200원입니다.";
+  expect(unbackedCard({ ...turn, text })[0].tool).toContain("write_document");
+  expect(unbackedCard({ ...turn, text, asksNew: false })).toEqual([]);
+  expect(unbackedCard({ ...turn, text: `${text}\n${"가".repeat(300)}` })).toEqual([]);
+  expect(unbackedCard({ ...turn, text: "장소를 몰라 아직 작성하지 않았습니다." })).toEqual([]);
+});
+
+it("드라이브에 새 파일로 저장해 달라는 말을 카드 없이 거절하면 문서 카드를 만들게 한다(#3443)", () => {
+  const tools = new Map([["write_document", {}], ["read_materials", {}]]);
+  const turn = { byName: tools, called: new Set(), asksWrite: true, message: "내 드라이브 3월 폴더에 '메모.md' 새 파일로 저장해 줘" };
+  expect(driveSaveUnmet(turn)[0].tool).toBe("write_document");
+  expect(driveSaveUnmet({ ...turn, called: new Set(["write_document"]) })).toEqual([]);
+  expect(driveSaveUnmet({ ...turn, message: "드라이브에 폴더 만들어 줘" })).toEqual([]);
+  expect(driveSaveUnmet({ ...turn, asksWrite: false })).toEqual([]);
 });

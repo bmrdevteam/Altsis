@@ -5,7 +5,7 @@
  * 추천에는 저장·전송을 시키는 말을 두지 않는다. 추천은 사용자가 직접 한 말로 치지 않아(core/nextAsk.js) 그 말로는 확인 카드가
  * 나오지 않으므로, 보내 봐야 다시 말해 달라는 답을 받는다. 학생 이름도 두지 않는다: 보낸 추천은 새 요청으로 저장되고 검색어가 될 수 있다.
  */
-import { cleanNextAsk, splitNextAsk } from "../core/nextAsk.js";
+import { cleanNextAsk, splitBareAsk, splitNextAsk } from "../core/nextAsk.js";
 import { asksToAct } from "../tools/lib/externalGuard.js";
 import { namesStudent } from "../tools/lib/outboundText.js";
 import { inputBoxLanguage, writtenIn } from "./turnLanguage.js";
@@ -28,7 +28,8 @@ export const createNextAsk = ({ ctx = {}, input = {}, on = true } = {}) => {
     wrap: (generate) => async (turn) => {
       const out = await generate(turn);
       if (!out) return out;
-      const { text, ask } = splitNextAsk(out.text);
+      const tagged = splitNextAsk(out.text);
+      const { text, ask } = on && !tagged.ask && tagged.text === String(out.text || "") ? splitBareAsk(tagged.text) : tagged;
       last = on && !out.toolCalls?.length ? ask : "";
       return { ...out, text };
     },

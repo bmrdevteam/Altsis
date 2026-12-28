@@ -25,6 +25,7 @@ import { turnLanguageLine } from "../../agent/turnLanguage.js";
 import { isDocEdit, priorDocFromHistory } from "../../core/draftEdit.js";
 import { OPEN_TABLE_LINE, openTable } from "../../core/openTable.js";
 import { openCardOf } from "../../core/openCard.js";
+import { driveSaveNote } from "../../core/driveSave.js";
 import { scoreCapNote } from "../../core/gradeFacts.js";
 import { decidesForMe } from "../../core/decideForMe.js";
 import { routeTurn } from "../../routing/routeTurn.js";
@@ -48,6 +49,8 @@ export const wantsPlan = ({ input = {}, ctx = {} } = {}) => {
   if (openCardOf(ctx)) return false;
   // 「5번을 40점으로 올려 줘」는 배점부터 대어 볼 말이다. 계획은 그 안내(scoreCapNote)를 읽지 않아, 배점을 넘는 점수에 「진행할까요?」 카드를 냈다(#2847 52묶음).
   if (scoreCapNote(message)) return false;
+  // 드라이브 저장은 문서 카드로 한다. 계획은 그 안내를 읽지 않고 자료 읽기만 골라, 문서 도구 없이 「만들 수 없다」고 답했다(2026-12-29 mt-save).
+  if (driveSaveNote(message)) return false;
   // 붙여 준 자료로 하는 일과 앞 문서를 고치는 말은 바로 한다. 계획은 「채점하기」 한 줄을 되묻거나, 문서의 날짜를 정한 말에 시키지 않은
   // 일정 등록을 더했다(2026-12-26 teacher 측정). 저장은 이 뒤에도 확인 카드가 따로 묻는다.
   if (givesInline(message) || writesFromNotes(message) || isDocEdit(message, priorDocFromHistory(input.history, message))) return false;

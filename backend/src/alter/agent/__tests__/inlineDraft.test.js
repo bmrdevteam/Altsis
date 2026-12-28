@@ -7,6 +7,8 @@ describe("짧은 글은 답으로", () => {
   test("짧은 꼴을 정했고 문서 종류를 말하지 않은 요청만 옮긴다", () => {
     expect(inlineShortDraft(short, "송년 감사 인사 문자 한 줄만")).toBe(short.content);
     expect(inlineShortDraft(short, "좀 더 짧게, 문자로 보낼 수 있게 3줄로 줄여 줘")).toBe(short.content);
+    // 드라이브에 파일로 두라면 「한 줄만」이어도 카드를 둔다(#3443).
+    expect(inlineShortDraft(short, "내 드라이브의 시험 폴더에 새 파일로 저장해 주세요. 본문은 딱 한 줄만")).toBeNull();
     // 문서 종류를 말하면 카드를 둔다.
     expect(inlineShortDraft(short, "짧은 공지문 써 줘")).toBeNull();
     expect(inlineShortDraft(short, "Write a short notice to parents")).toBeNull();
