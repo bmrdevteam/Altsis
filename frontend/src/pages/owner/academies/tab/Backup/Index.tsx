@@ -37,6 +37,8 @@ import _ from "lodash";
 import Table from "components/tableV2/Table";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import Loading from "components/loading/Loading";
 import Select from "components/select/Select";
 import Textarea from "components/textarea/Textarea";
@@ -129,23 +131,17 @@ const Backup = (props: Props) => {
 
   return (
     <>
-      <div style={{ marginTop: "24px" }}>
-        <Button
-          type={"ghost"}
+      <PageActions>
+        <PanelButton
+          kind="primary"
           onClick={() => {
             modelSelectRef.current = ["schools"];
             setAddPopupActive(true);
           }}
-          style={{
-            borderRadius: "4px",
-            height: "32px",
-            boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-          }}
         >
-          {i18n.t("owner:backup.backup")}
-        </Button>
-        <Button
-          type={"ghost"}
+          {i18n.t("owner:backup.backupBtn")}
+        </PanelButton>
+        <PanelButton
           onClick={() => {
             modelSelectRef.current = [];
             setSelectedFile(null);
@@ -157,17 +153,12 @@ const Backup = (props: Props) => {
 
             setRestorePopupActive(true);
           }}
-          style={{
-            borderRadius: "4px",
-            height: "32px",
-            boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-            marginTop: "12px",
-          }}
         >
-          {i18n.t("owner:backup.restore")}
-        </Button>
+          {i18n.t("owner:backup.restoreBtn")}
+        </PanelButton>
+      </PageActions>
+      <div>
         <DriveBackupStatus job={driveJob} />
-        <div style={{ marginTop: "24px" }} />
         <Table
           type="object-array"
           control

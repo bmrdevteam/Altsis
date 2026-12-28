@@ -4,6 +4,7 @@ import { storageCategoryLabel } from "utils/storageCategoryLabel";
 import { useEffect, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import { PageActions } from "components/sideMenu/PageHead";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { formatBytes } from "pages/admin/schools/tab/dashboardFormat";
 import {
@@ -260,6 +261,7 @@ const UnitPriceField = ({
 };
 
 type PlanCardProps = {
+  title: string;
   name: string;
   /** assets/svg 아이콘 이름 */
   icon: string;
@@ -283,6 +285,7 @@ type PlanCardProps = {
 };
 
 const PlanCard = ({
+  title,
   name,
   icon,
   description,
@@ -312,7 +315,9 @@ const PlanCard = ({
           <Svg type={icon} width="18px" height="18px" />
         </span>
         <div className={style.titleRow}>
-          <h3 className={style.title}>{name}</h3>
+          <h3 className={style.title}>
+            {title} <small>{name}</small>
+          </h3>
           <span
             className={`${style.badge} ${
               enabled ? style.badgeOn : style.badgeOff
@@ -464,16 +469,17 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
   return (
     <div className={style.root}>
       {!readOnly && (
-        <div className={style.pageHead}>
+        <PageActions>
           <PlanHint
             align="left"
             label={i18n.t("owner:plans.guideLabel")}
             text={i18n.t("owner:plans.guide")}
           />
-        </div>
+        </PageActions>
       )}
       <div className={style.grid}>
         <PlanCard
+          title={i18n.t("owner:plans.alt.name")}
           name="ALT"
           icon="users"
           description={i18n.t("owner:plans.alt.desc")}
@@ -509,6 +515,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           }}
         />
         <PlanCard
+          title={i18n.t("owner:plans.shift.name")}
           name="SHIFT"
           icon="archive"
           description={i18n.t("owner:plans.shift.desc")}
@@ -555,6 +562,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           }}
         />
         <PlanCard
+          title={i18n.t("owner:plans.ctrl.name")}
           name="CTRL"
           icon="chatBubble"
           description={

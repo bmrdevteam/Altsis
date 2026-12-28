@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  margin-top: 8px;
   color: var(--accent-1);
 }
 
@@ -25,6 +24,17 @@
   font-size: 15px;
   font-weight: 700;
   color: var(--accent-1);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+
+  .sectionTitle {
+    margin: 0;
+  }
 }
 
 .sectionHint {

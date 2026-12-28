@@ -18,8 +18,6 @@
     "adminName": "관리자 이름",
     "status": "상태",
     "detail": "자세히",
-    "createdUtc": "생성 날짜(UTC)",
-    "updatedUtc": "수정 날짜(UTC)",
     "schoolId": "학교 ID",
     "schoolName": "학교 이름",
     "year": "학년도",
@@ -34,7 +32,9 @@
     "role": "역할",
     "group": "그룹",
     "auth": "등급",
-    "title": "제목"
+    "title": "제목",
+    "created": "생성",
+    "updated": "수정"
   },
   "add": {
     "required": {
@@ -61,29 +61,28 @@
   },
   "action": {
     "create": "생성",
-    "edit": "수정",
     "deactivate": "비활성화",
     "activate": "활성화",
     "delete": "삭제",
     "save": "저장",
-    "cancel": "취소"
+    "cancel": "취소",
+    "add": "추가"
   },
   "list": {
-    "title": "아카데미 목록",
-    "add": "+ 아카데미 생성"
+    "title": "아카데미 목록"
   },
   "state": {
     "deactivated": "비활성화됨",
-    "activated": "활성화됨",
-    "current": "현재 상태"
+    "activated": "활성화됨"
   },
   "notFound": {
     "text": "아카데미<b>{{id}}</b>를 찾을 수 없습니다 <br/>",
     "back": "아카데미 목록으로 돌아가기"
   },
   "tab": {
+    "features": "켜고 끄기",
     "plans": "플랜",
-    "academy": "아카데미",
+    "academy": "기본 정보",
     "schools": "학교",
     "users": "사용자",
     "chat": "채팅",
@@ -102,62 +101,20 @@
   },
   "basic": {
     "confirmDeactivate": "정말 비활성화하시겠습니까? 아카데미 사용자 로그인이 제한됩니다.",
-    "confirmActivate": "정말 활성화하시겠습니까?"
+    "confirmActivate": "정말 활성화하시겠습니까?",
+    "use": "아카데미 사용"
   },
   "invalidFormat": "형식에 맞지 않습니다.",
   "docViewer": {
-    "confirmEditor": "게시글과 양식 안내문을 편집기와 같은 보기로 그릴까요?",
-    "confirmLegacy": "게시글과 양식 안내문을 예전 보기로 그릴까요?",
-    "desc": "게시글 본문과 양식 안내문은 편집기와 같은 모양으로 보입니다. 표시가 이상하면 예전 보기로 되돌릴 수 있습니다. 사용자는 학교를 다시 열면 바뀐 보기를 봅니다.",
-    "title": "게시글 보기 방식",
-    "current": "현재 보기",
-    "editor": "편집기와 같은 보기",
-    "legacy": "예전 보기",
-    "toLegacy": "예전 보기로 되돌리기",
-    "toNew": "새 보기로 바꾸기"
-  },
-  "board": {
-    "confirmOn": "정말 보드를 활성화하시겠습니까?",
-    "confirmOff": "정말 보드를 비활성화하시겠습니까?",
-    "desc": "보드 기능을 활성화하면 아카데미 사용자들이 보드를 생성하고 게시글을 작성할 수 있습니다.",
-    "needShift": "SHIFT 모듈이 꺼져 있어 보드를 켤 수 없습니다. 플랜 탭에서 SHIFT를 먼저 켜 주세요.",
-    "title": "보드 기능",
-    "turnOff": "보드 비활성화",
-    "turnOn": "보드 활성화"
-  },
-  "chat": {
-    "confirmOn": "정말 채팅을 활성화하시겠습니까?",
-    "confirmOff": "정말 채팅을 비활성화하시겠습니까?",
-    "desc": "채팅 기능을 활성화하면 아카데미 사용자들이 서로 실시간으로 메시지를 주고받을 수 있습니다.",
-    "needShift": "SHIFT 모듈이 꺼져 있어 채팅을 켤 수 없습니다. 플랜 탭에서 SHIFT를 먼저 켜 주세요.",
-    "title": "채팅 기능",
-    "turnOff": "채팅 비활성화",
-    "turnOn": "채팅 활성화"
-  },
-  "site": {
-    "confirmOn": "정말 공개 웹사이트 기능을 활성화하시겠습니까?",
-    "confirmOff": "정말 공개 웹사이트 기능을 비활성화하시겠습니까?",
-    "desc": "활성화하면 아카데미 관리자가 정적 웹사이트 파일을 업로드·편집하고 외부에 공개할 수 있습니다. 비활성화하면 게시가 즉시 중단됩니다.",
-    "needShift": "SHIFT 모듈이 꺼져 있어 웹사이트를 켤 수 없습니다. 플랜 탭에서 SHIFT를 먼저 켜 주세요.",
-    "title": "공개 웹사이트",
-    "turnOff": "웹사이트 비활성화",
-    "turnOn": "웹사이트 활성화"
+    "title": "게시글 보기",
+    "editor": "새 보기",
+    "legacy": "예전 보기"
   },
   "saved": "저장되었습니다.",
-  "email": {
-    "confirmOn": "정말 이메일 알림을 활성화하시겠습니까?",
-    "confirmOff": "정말 이메일 알림을 비활성화하시겠습니까?",
-    "desc": "허용하면 아카데미는 플랫폼 설정의 기본 메일 서버로 바로 보내거나, 관리자가 자체 SMTP를 등록해 쓸 수 있습니다. 메일 유형과 사용자 수신 설정은 아카데미에서 정합니다.",
-    "title": "이메일 알림",
-    "allowed": "허용됨",
-    "notAllowed": "허용되지 않음",
-    "turnOff": "이메일 알림 비허용",
-    "turnOn": "이메일 알림 허용"
-  },
   "remove": {
     "confirm": "정말 삭제하시겠습니까? DB의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다.",
-    "step1": "'아카데미' 탭에서 아카데미를 비활성화한 후 '삭제' 버튼을 클릭합니다.",
-    "step2": "아카데미 DB의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다.",
+    "step1": "「기본 정보」에서 비활성화한 뒤 삭제할 수 있습니다.",
+    "step2": "모든 데이터가 삭제되며 되돌릴 수 없습니다.",
     "title": "아카데미 삭제"
   },
   "season": {
@@ -254,7 +211,9 @@
     "pickFile": "파일 선택",
     "noFile": "선택된 파일이 없습니다.",
     "restoring": "복구중",
-    "sizeKb": "크기(KB)"
+    "sizeKb": "크기(KB)",
+    "backupBtn": "백업",
+    "restoreBtn": "복구"
   },
   "plans": {
     "krw": "{{amount}}원",
@@ -306,6 +265,7 @@
     "guideLabel": "플랜 안내",
     "guide": "ALT는 활성 사용자 계정 수(소유자 제외), SHIFT는 아카데미 전체 파일 용량, CTRL은 이번 달 Alter 사용량(Alt)입니다. 기본 모델 10,000 토큰이 1 Alt이고, 다른 모델은 정해 둔 배수로 셉니다. 한도는 1 단위로 맞출 수 있고, 단가는 아카데미마다 바꿀 수 있습니다. 한도를 비우면 강제하지 않습니다.",
     "alt": {
+      "name": "사용자",
       "desc": "활성 사용자 계정 · 비활성(졸업·퇴직) 제외",
       "per": "100명당",
       "limit": "활성 사용자 한도",
@@ -313,11 +273,13 @@
     },
     "noLimit": "한도 없음",
     "shift": {
+      "name": "파일",
       "desc": "전체 파일 용량 · 보드/채팅/사이트 게이트",
       "per": "100GB당",
       "limit": "용량 한도"
     },
     "ctrl": {
+      "name": "AI",
       "ownKey": "자체 API 키 사용 중 · 기본 모델 사용량만 셉니다",
       "desc": "이번 달 기본 키 사용량 · 기본 모델 10,000 토큰 = 1 Alt",
       "noLimitMonth": "한도 없음 · 이번 달",
@@ -456,8 +418,6 @@
       "loadedOne": "사용 가능한 모델 {{n}}개를 불러왔습니다.",
       "loadedMany": "사용 가능한 모델 {{n}}개를 불러왔습니다."
     },
-    "confirmOn": "정말 AI 기능을 활성화하시겠습니까?",
-    "confirmOff": "정말 AI 기능을 비활성화하시겠습니까?",
     "keySavedChanged": "API 키를 저장했습니다.\n'{{prev}}'는 이 키에서 사용할 수 없어 '{{model}}'로 자동 변경했습니다.",
     "confirmClearKey": "자체 API 키를 삭제할까요? 삭제하면 소유자 기본 모델로 돌아갑니다.",
     "confirmClearKeyNoDefault": "자체 API 키를 삭제할까요? 소유자 기본 모델이 없어 Alter를 쓸 수 없게 됩니다.",
@@ -477,9 +437,6 @@
         "unknown": "AI 제공자 응답 오류입니다. 잠시 후 다시 시도해 주세요."
       }
     },
-    "ownerDefaultWith": "소유자 기본 모델 · {{label}}",
-    "geminiTest": "Gemini 테스트용",
-    "featureCount": "{{on}}/{{total}} 켜짐",
     "featureHint": "{{name}} 설명",
     "compliance": {
       "title": "미성년 학생 보호 이행사항",
@@ -507,13 +464,9 @@
     "needModel": "모델명을 입력해주세요.",
     "saveKeyFirst": "먼저 API 키를 입력하고 저장해주세요.",
     "noOwnerDefault": "소유자가 아직 기본 모델을 등록하지 않았습니다.",
-    "title": "AI 기능",
     "guideLabel": "AI 기능 안내",
     "guideAdmin": "CTRL 모듈 on/off와 월 Alt 한도는 소유자가 플랜에서 설정합니다. 소유자 기본 모델을 쓰거나, 아카데미 자체 API 키를 등록해 쓸 수 있습니다.",
     "guideOwner": "CTRL 모듈 on/off와 월 Alt 한도는 플랜 탭에서 설정합니다. 기본 모델은 플랫폼 설정에서, 자체 API 키는 아카데미 관리자 플랜 페이지에서 등록합니다.",
-    "disabled": "AI 비활성화",
-    "enabled": "AI 활성화",
-    "noDefault": "기본 모델 없음",
     "ownKey": "자체 API 키",
     "noKey": "API 키 없음",
     "features": "Alter 기능",
@@ -537,8 +490,6 @@
     "modelName": "모델명",
     "loadingModels": "조회 중...",
     "reload": "다시 불러오기",
-    "turnOff": "AI 비활성화",
-    "turnOn": "AI 활성화",
     "defaultModel": "기본 모델",
     "image": {
       "textRole": "글",
@@ -778,7 +729,6 @@
   },
   "platform": {
     "ai": {
-      "saveHint": "저장할 때 키로 모델 목록을 조회해 확인합니다. 선택한 모델을 쓸 수 없으면 사용 가능한 모델로 맞춰 저장합니다.",
       "adjusted": "'{{prev}}'는 이 키에서 쓸 수 없어 '{{model}}'로 저장했습니다.",
       "confirmClear": "기본 AI 키를 삭제할까요? 자체 키가 없는 아카데미는 Alter를 쓸 수 없게 됩니다.",
       "desc": "자체 API 키를 등록하지 않은 아카데미는 이 키와 모델로 Alter를 씁니다. 아카데미별 사용량은 각 아카데미 <b>플랜 → CTRL 월 토큰 한도</b>로 제한하고, 그 사용량이 과금 기준이 됩니다. 자체 키를 쓰는 아카데미의 사용량은 CTRL에 잡히지 않습니다.",
@@ -796,15 +746,12 @@
       "confirmClear": "기본 메일 서버를 삭제할까요? 자체 SMTP가 없는 아카데미는 메일 알림이 멈춥니다.",
       "testSent": "테스트 메일을 {{to}}(으)로 보냈습니다.",
       "desc": "자체 SMTP를 등록하지 않은 아카데미는 이 서버로 알림 메일을 보냅니다. 보낸 사람 이름은 아카데미 이름으로, 회신 주소는 아카데미 대표 메일로 바뀝니다. 아카데미별 메일 알림 허용은 각 아카데미의 <b>이메일</b> 탭에서 정합니다.",
-      "configuredFrom": "설정됨 · {{host}} / {{user}} · 보낸 주소 {{from}} · 비워 둔 항목은 기존 값을 유지합니다.",
-      "configured": "설정됨 · {{host}} / {{user}} · 비워 둔 항목은 기존 값을 유지합니다.",
       "tlsHint": "보통 465는 켜고, 587은 끕니다.",
       "test": "테스트 보내기",
       "cleared": "기본 메일 서버를 삭제했습니다.",
       "noAddress": "소유자 계정에 메일 주소가 없습니다. 프로필에 메일을 등록해 주세요.",
       "sendFailed": "메일을 보내지 못했습니다. 서버·계정·비밀번호를 확인해 주세요.",
       "title": "기본 메일 서버",
-      "notConfigured": "아직 설정되지 않았습니다.",
       "host": "호스트",
       "port": "포트",
       "tls": "보안 연결 (TLS/SSL)",
@@ -814,8 +761,7 @@
     },
     "loadFailed": "설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "checking": "확인 중…",
-    "saving": "저장 중…",
-    "title": "플랫폼 기본 설정"
+    "saving": "저장 중…"
   },
   "starter": {
     "title": "시작 양식",
@@ -838,15 +784,20 @@
     "title": "공개 템플릿",
     "defaults": "기본 템플릿"
   },
-  "drive": {
-    "title": "드라이브",
-    "desc": "보드에 드라이브 탭을 더해 파일을 업로드하고 폴더로 정리할 수 있게 합니다. 끄면 탭이 보이지 않고 업로드한 파일은 남습니다. 사용자는 학교를 다시 열면 바뀐 화면을 봅니다.",
-    "current": "현재 상태",
-    "on": "켜짐",
-    "off": "꺼짐",
-    "turnOn": "켜기",
-    "turnOff": "끄기",
-    "confirmOn": "드라이브를 켤까요? 이 아카데미의 사용자가 파일을 업로드할 수 있게 됩니다.",
-    "confirmOff": "드라이브를 끌까요? 드라이브 탭이 사라집니다. 업로드한 파일은 남지만 화면에서는 볼 수 없습니다."
+  "menu": {
+    "school": "학교",
+    "features": "기능",
+    "usage": "이용",
+    "manage": "관리"
+  },
+  "feature": {
+    "chat": "채팅",
+    "board": "보드",
+    "drive": "드라이브",
+    "site": "웹사이트",
+    "email": "이메일 알림",
+    "ai": "AI",
+    "needShift": "플랜의 SHIFT가 꺼져 있습니다.",
+    "siteConfirmOff": "웹사이트를 끌까요? 공개 중인 웹사이트가 바로 내려가고, 다시 켜도 비공개로 남습니다."
   }
 }

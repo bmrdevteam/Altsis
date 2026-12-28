@@ -1,5 +1,4 @@
 .root {
-  margin-top: 24px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -72,100 +71,6 @@
   color: var(--color-r4, #d9534f);
 }
 
-.featureHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 16px 0 8px;
-}
-
-.featureHeadTitle {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent-2);
-}
-
-.featureCount {
-  font-size: 12px;
-  color: var(--accent-3);
-}
-
-.featureGrid {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 8px;
-
-  /* 좁은 화면: 카드 여러 개 대신 한 덩어리 목록으로 세로 길이를 줄인다. */
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-    gap: 0;
-    border: 1px solid var(--border-default-color, var(--border-color));
-    border-radius: 12px;
-    overflow: hidden;
-
-    .featureTile {
-      border: 0;
-      border-radius: 0;
-      padding: 8px 12px;
-    }
-
-    .featureTile + .featureTile {
-      border-top: 1px solid var(--border-default-color, var(--border-color));
-    }
-
-    .featureIcon {
-      width: 28px;
-      height: 28px;
-    }
-  }
-}
-
-.featureTile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-default-color, var(--border-color));
-  border-radius: 10px;
-  background: var(--background-color);
-  min-width: 0;
-}
-
-.featureIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  background: var(--component-color);
-  color: var(--accent-3);
-
-  svg {
-    fill: currentColor;
-  }
-}
-
-.featureTileOn .featureIcon {
-  color: var(--status-success);
-  background: color-mix(in srgb, var(--status-success) 12%, transparent);
-}
-
-.featureName {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .sectionTitle {
   margin: 0 0 8px;
   font-size: 15px;
@@ -185,57 +90,6 @@
   border: 1px solid var(--border-default-color, var(--border-color));
   border-radius: 12px;
   background: var(--background-color);
-}
-
-.statusRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.statusMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  border: 1px solid transparent;
-}
-
-.badgeOn {
-  color: var(--status-success);
-  background: var(--status-success-bg);
-  border-color: var(--status-success-border);
-}
-
-.badgeOff {
-  color: var(--accent-3);
-  background: var(--background-secondary, var(--background-color));
-  border-color: var(--border-color);
-}
-
-.badgeWarn {
-  color: var(--color-r4, #d9534f);
-  background: color-mix(in srgb, var(--color-r4, #d9534f) 10%, transparent);
-  border-color: color-mix(in srgb, var(--color-r4, #d9534f) 30%, transparent);
 }
 
 .providerGrid {
@@ -535,8 +389,3 @@
   color: var(--accent-3);
 }
 
-.statusLabel {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent-2);
-}

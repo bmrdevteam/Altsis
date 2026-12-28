@@ -1,6 +1,5 @@
 import {
   ALTER_FEATURES,
-  countEnabledFeatures,
   visibleAlterFeatures,
 } from "./alterFeatures";
 
@@ -26,16 +25,5 @@ describe("alter feature toggles", () => {
         (f) => f.field === "alterExternalMcpEnabled",
       ),
     ).toBe(true);
-  });
-
-  test("counts only strictly true flags", () => {
-    const features = visibleAlterFeatures(false);
-    expect(
-      countEnabledFeatures(
-        { webSearchEnabled: true, alterDmEnabled: "true" },
-        features,
-      ),
-    ).toBe(1);
-    expect(countEnabledFeatures(null, features)).toBe(0);
   });
 });

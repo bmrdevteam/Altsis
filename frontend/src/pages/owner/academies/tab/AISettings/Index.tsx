@@ -8,7 +8,7 @@ import i18n from "i18n";
 import { useEffect, useState } from "react";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
-import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import Panel, { SwitchRow } from "components/panel/Panel";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { PlanHint } from "../Plans/Index";
 import ExternalMcpServers from "./ExternalMcpServers";
@@ -17,7 +17,6 @@ import ProviderCards from "./ProviderCards";
 import {
   TAlterFeature,
   TAlterFeatureField,
-  countEnabledFeatures,
   visibleAlterFeatures,
 } from "./alterFeatures";
 import style from "./Index.module.scss";
@@ -29,7 +28,6 @@ import { keyTestErrorText, modelListErrorText } from "./keyTestText";
 type Props = {
   academyData: any;
   setAcademyData: React.Dispatch<any>;
-  showModuleToggle?: boolean;
   /** false면 키·제공자·모델 입력을 숨긴다(소유자 화면). 기본 true(관리자 플랜). */
   showKeyEditor?: boolean;
   /** 외부 MCP 서버 관리(소유자 화면만). */
@@ -181,25 +179,6 @@ const AISettings = (props: Props) => {
       ALERT_ERROR(err);
     } finally {
       setSavingField(null);
-    }
-  };
-
-  const onClickToggleAiHandler = async () => {
-    if (!window.confirm(props.academyData.aiEnabled ? i18n.t("owner:ai.confirmOff") : i18n.t("owner:ai.confirmOn"))) return;
-
-    try {
-      const { academy } = await AcademyAPI.UAcademyAiEnabled({
-        params: {
-          academyId: props.academyData.academyId,
-        },
-        data: {
-          aiEnabled: !props.academyData.aiEnabled,
-        },
-      });
-      alert(i18n.t("owner:saved"));
-      props.setAcademyData(academy);
-    } catch (err) {
-      ALERT_ERROR(err);
     }
   };
 
@@ -440,104 +419,35 @@ const AISettings = (props: Props) => {
   return (
     <div className={style.root}>
       <section>
-        <div className={style.sectionHead}>
-          <h3 className={style.sectionTitle}>{i18n.t("owner:ai.title")}</h3>
-          <PlanHint
-            align="left"
-            label={i18n.t("owner:ai.guideLabel")}
-            text={
-              showKeyEditor
-                ? i18n.t("owner:ai.guideAdmin")
-                : i18n.t("owner:ai.guideOwner")
-            }
-          />
-        </div>
-
-        <div className={style.statusRow}>
-          <div className={style.statusMeta}>
-            <div className={style.badges}>
-              <span
-                className={`${style.badge} ${
-                  props.academyData.aiEnabled ? style.badgeOn : style.badgeOff
-                }`}
-              >
-                {props.academyData.aiEnabled ? i18n.t("owner:ai.enabled") : i18n.t("owner:ai.disabled")}
-              </span>
-              {keySource === "platform" ? (
-                <span
-                  className={`${style.badge} ${
-                    platformAi.available ? style.badgeOn : style.badgeOff
-                  }`}
-                >
-                  {platformAi.available
-                    ? i18n.t("owner:ai.ownerDefaultWith", { label: platformLabel })
-                    : i18n.t("owner:ai.noDefault")}
-                </span>
-              ) : (
-                <>
-                  <span
-                    className={`${style.badge} ${
-                      hasApiKey ? style.badgeOn : style.badgeOff
-                    }`}
-                  >
-                    {hasApiKey ? i18n.t("owner:ai.ownKey") : i18n.t("owner:ai.noKey")}
-                  </span>
-                  {(savedProvider || aiProvider) === "gemini" && (
-                    <span className={`${style.badge} ${style.badgeWarn}`}>
-                      {i18n.t("owner:ai.geminiTest")}
-                    </span>
-                  )}
-                  {hasApiKey && savedProvider && (
-                    <span className={`${style.badge} ${style.badgeOff}`}>
-                      {PROVIDER_INFO[savedProvider].shortLabel} ·{" "}
-                      {savedModel || aiModel}
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          {props.showModuleToggle !== false && (
-            <Button
-              type="ghost"
-              style={{ borderRadius: "4px", height: "32px" }}
-              onClick={onClickToggleAiHandler}
-            >
-              {props.academyData.aiEnabled ? i18n.t("owner:ai.turnOff") : i18n.t("owner:ai.turnOn")}
-            </Button>
-          )}
-        </div>
-
-        <div className={style.featureHead}>
-          <span className={style.featureHeadTitle}>{i18n.t("owner:ai.features")}</span>
-          <span className={style.featureCount}>
-            {i18n.t("owner:ai.featureCount", { on: countEnabledFeatures(props.academyData, features), total: features.length })}
-          </span>
-        </div>
-        <ul className={style.featureGrid}>
-          {features.map((feature) => {
-            const on = props.academyData[feature.field] === true;
-            return (
-              <li
-                key={feature.field}
-                className={`${style.featureTile} ${on ? style.featureTileOn : ""}`}
-              >
-                <span className={style.featureIcon} aria-hidden="true">
-                  <Svg type={feature.icon} width="18px" height="18px" />
-                </span>
-                <span className={style.featureName}>{feature.label}</span>
-                <PlanHint text={feature.hint} label={i18n.t("owner:ai.featureHint", { name: feature.label })} />
-                <ToggleSwitch
-                  checked={on}
-                  ariaLabel={on ? i18n.t("owner:plans.turnOff", { name: feature.label }) : i18n.t("owner:plans.turnOn", { name: feature.label })}
-                  disabled={savingField === feature.field}
-                  onChange={() => onToggleFeature(feature)}
+        <Panel
+          title={i18n.t("owner:ai.features")}
+          actions={
+            <PlanHint
+              align="left"
+              label={i18n.t("owner:ai.guideLabel")}
+              text={i18n.t(showKeyEditor ? "owner:ai.guideAdmin" : "owner:ai.guideOwner")}
+            />
+          }
+        >
+          {features.map((feature) => (
+            <SwitchRow
+              key={feature.field}
+              icon={feature.icon}
+              tone="violet"
+              label={feature.label}
+              aside={
+                <PlanHint
+                  align="left"
+                  text={feature.hint}
+                  label={i18n.t("owner:ai.featureHint", { name: feature.label })}
                 />
-              </li>
-            );
-          })}
-        </ul>
+              }
+              checked={props.academyData[feature.field] === true}
+              disabled={savingField === feature.field}
+              onChange={() => onToggleFeature(feature)}
+            />
+          ))}
+        </Panel>
         {props.showExternalMcp && (
           <ExternalMcpServers academyId={props.academyData.academyId} />
         )}

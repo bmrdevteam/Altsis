@@ -28,6 +28,10 @@
  */
 
 import i18n from "i18n";
+import { avatarFallback } from "utils/avatarFallback";
+import AcademyMenu from "pages/admin/AcademyMenu";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import { useEffect, useState, useRef } from "react";
 
 // style
@@ -37,11 +41,8 @@ import style from "style/pages/admin/schools.module.scss";
 import useAPIv2 from "hooks/useAPIv2";
 
 // components
-import NavigationLinks from "components/navigationLinks/NavigationLinks";
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
-import { useAuth } from "contexts/authContext";
-import Skeleton from "components/skeleton/Skeleton";
 
 // popup/tab elements
 import EditPopup from "./popup/EditPopup/Index";
@@ -51,7 +52,6 @@ import SchoolBulkPopup from "./popup/SchoolBulkPopup/Index";
 import RemoveBulkPopup from "./popup/RemoveBulkPopup/Index";
 
 import _ from "lodash";
-import Svg from "assets/svg/Svg";
 import Popup from "components/popup/Popup";
 import UserActiveControls from "components/userActivation/UserActiveControls";
 import {
@@ -66,7 +66,6 @@ type Props = {};
 
 const Users = (props: Props) => {
   const { UserAPI } = useAPIv2();
-  const { currentUser } = useAuth();
 
   const [isLoading, setIsLoading] = useState(true);
 
@@ -99,6 +98,12 @@ const Users = (props: Props) => {
     );
   };
 
+  /** 표에서 고른 사람이 있어야 여는 창 */
+  const withSelected = (openPopup: (open: boolean) => void) => {
+    if (userSelectRef.current.length === 0) alert(i18n.t("admin:users.noneSelected"));
+    else openPopup(true);
+  };
+
   useEffect(() => {
     if (isLoading) {
       UserAPI.RUsers({})
@@ -116,62 +121,14 @@ const Users = (props: Props) => {
 
   return (
     <>
-      <div className={style.section}>
-        <div className={style.title}>{i18n.t("admin:users.title")}</div>
-        <div className={style.description}>
-              {currentUser !== undefined ? (
-                `${currentUser.academyName} / ${currentUser.academyId}`
-              ) : (
-                <Skeleton height="22px" width="20%" />
-              )}
-            </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            margin: "24px 12px",
-          }}
-        >
-          <div style={{ display: "flex", gap: "12px" }}>
-            <Button
-              type="ghost"
-              onClick={() => {
-                setAddSelectPopupActive(true);
-              }}
-            >
-              <Svg type={"userPlus"} width="28px" height="28px" />
-            </Button>
-
-            <Button
-              type="ghost"
-              onClick={() => {
-                if (userSelectRef.current.length === 0) {
-                  alert(i18n.t("admin:users.noneSelected"));
-                } else {
-                  setSchoolBulkPopupActive(true);
-                }
-              }}
-            >
-              <Svg type={"institution"} width="28px" height="28px" />
-            </Button>
-          </div>
-
-          <div style={{ display: "flex" }}>
-            <Button
-              type="ghost"
-              onClick={() => {
-                if (userSelectRef.current.length === 0) {
-                  alert(i18n.t("admin:users.noneSelected"));
-                } else {
-                  setRemoveBulkPopupActive(true);
-                }
-              }}
-            >
-              <Svg type={"userMinus"} width="28px" height="28px" />
-            </Button>
-          </div>
-        </div>
-
+      <AcademyMenu current="users">
+        <PageActions>
+          <PanelButton kind="primary" onClick={() => setAddSelectPopupActive(true)}>
+            {i18n.t("admin:forms.addBtn")}
+          </PanelButton>
+          <PanelButton onClick={() => withSelected(setSchoolBulkPopupActive)}>{i18n.t("admin:users.schoolBtn")}</PanelButton>
+          <PanelButton kind="danger" onClick={() => withSelected(setRemoveBulkPopupActive)}>{i18n.t("admin:c.delete")}</PanelButton>
+        </PageActions>
         {!isLoading && (
           <UserActiveControls
             users={userList}
@@ -223,27 +180,31 @@ const Users = (props: Props) => {
               {
                 text: i18n.t("admin:c.grade"),
                 key: "auth",
+                card: "sub",
                 textAlign: "center",
                 type: "status",
                 fontSize: "12px",
                 fontWeight: "600",
                 status: {
                   admin: { text: i18n.t("admin:c.admin"), color: "red" },
-                  manager: { text: i18n.t("admin:c.manager"), color: "violet" },
+                  manager: { text: i18n.t("admin:c.manager"), color: "purple" },
                   member: { text: i18n.t("admin:c.member"), color: "gray" },
                 },
                 width: "100px",
               },
-              activeStatusColumn(),
+              { ...activeStatusColumn(), card: "badge" },
               {
                 text: i18n.t("admin:c.name"),
                 key: "userName",
+                card: "title",
+                lead: (row: any) => <img src={avatarFallback(row.userName, row._id)} alt="" width={40} height={40} />,
                 type: "text",
                 textAlign: "center",
               },
               {
                 text: "ID",
                 key: "userId",
+                card: "sub",
                 type: "text",
                 textAlign: "center",
               },
@@ -268,6 +229,7 @@ const Users = (props: Props) => {
               },
               {
                 text: i18n.t("admin:c.detail"),
+                card: "open",
                 type: "button",
                 onClick: (e: any) => {
                   // 필터로 행 순서가 바뀌므로 _id로 찾는다.
@@ -289,7 +251,7 @@ const Users = (props: Props) => {
             ]}
           />
         )}
-      </div>
+      </AcademyMenu>
       {editPopupActive && selectedUser?._id && (
         <EditPopup
           user={selectedUser}

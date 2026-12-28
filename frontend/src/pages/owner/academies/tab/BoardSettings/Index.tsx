@@ -1,108 +1,50 @@
-import i18n from "i18n";
-import Button from "components/button/Button";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import DocumentViewerSetting from "./DocumentViewerSetting";
-import DriveSetting from "./DriveSetting";
+/** 소유자의 보드 화면: 보드와 드라이브 켜고 끄기, 게시글을 그리는 방식 */
+import { useTranslation } from "react-i18next";
+import FeatureSwitches from "components/featureSwitches/FeatureSwitches";
+import Panel, { PanelRow, Segmented } from "components/panel/Panel";
+import { ALERT_ERROR } from "hooks/useAPIv2";
+import useDatabase from "hooks/useDatabase";
+import useAcademyFeatures from "../../useAcademyFeatures";
 
 type Props = {
   academyData: any;
   setAcademyData: React.Dispatch<any>;
 };
 
-const BoardSettings = (props: Props) => {
-  const { AcademyAPI } = useAPIv2();
-  const shiftEnabled = props.academyData?.plans?.shift?.enabled !== false;
-  const boardEnabled = props.academyData.boardEnabled !== false;
-  const canToggle = shiftEnabled || boardEnabled;
+const BoardSettings = ({ academyData, setAcademyData }: Props) => {
+  const { t } = useTranslation("owner");
+  const database = useDatabase();
+  const { board, drive } = useAcademyFeatures({ academyData, setAcademyData });
 
-  const onClickToggleBoardHandler = async () => {
-    if (!canToggle) return;
-    if (!window.confirm(boardEnabled ? i18n.t("owner:board.confirmOff") : i18n.t("owner:board.confirmOn"))) return;
-
+  const changeViewer = async (viewer: "editor" | "legacy") => {
     try {
-      const { academy } = await AcademyAPI.UAcademyBoardEnabled({
-        params: {
-          academyId: props.academyData.academyId,
-        },
-        data: {
-          boardEnabled: !props.academyData.boardEnabled,
-        },
+      const { academy } = await database.U({
+        location: `academies/${academyData.academyId}/legacy-document-viewer`,
+        data: { legacyDocumentViewer: viewer === "legacy" },
       });
-      alert(SUCCESS_MESSAGE);
-      props.setAcademyData(academy);
+      setAcademyData(academy);
     } catch (err) {
       ALERT_ERROR(err);
     }
   };
 
   return (
-    <div>
-      <div
-        style={{
-          marginTop: "24px",
-          display: "flex",
-          gap: "24px",
-          flexDirection: "column",
-        }}
-      >
-        <div>
-          <h3 style={{ marginBottom: "12px" }}>{i18n.t("owner:board.title")}</h3>
-          <p style={{ color: "var(--accent-3)", marginBottom: "24px" }}>
-            {i18n.t("owner:board.desc")}
-          </p>
-          {!shiftEnabled && (
-            <p style={{ color: "var(--color-r4, #d9534f)", marginBottom: "16px" }}>
-              {i18n.t("owner:board.needShift")}
-            </p>
-          )}
-
-          <div
-            style={{
-              padding: "16px",
-              border: "1px solid var(--border-color)",
-              borderRadius: "8px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div>
-              <div style={{ fontWeight: 500 }}>{i18n.t("owner:state.current")}</div>
-              <div
-                style={{
-                  marginTop: "4px",
-                  color: props.academyData.boardEnabled
-                    ? "var(--color-g4)"
-                    : "var(--accent-3)",
-                }}
-              >
-                {props.academyData.boardEnabled ? i18n.t("owner:state.activated") : i18n.t("owner:state.deactivated")}
-              </div>
-            </div>
-
-            <Button
-              type="ghost"
-              disabled={!canToggle}
-              style={{
-                borderRadius: "4px",
-                height: "32px",
-              }}
-              onClick={onClickToggleBoardHandler}
-            >
-              {boardEnabled ? i18n.t("owner:board.turnOff") : i18n.t("owner:board.turnOn")}
-            </Button>
-          </div>
-        </div>
-        <DriveSetting
-          academyData={props.academyData}
-          setAcademyData={props.setAcademyData}
-        />
-        <DocumentViewerSetting
-          academyData={props.academyData}
-          setAcademyData={props.setAcademyData}
-        />
-      </div>
-    </div>
+    <>
+      <FeatureSwitches features={[board, drive]} />
+      <Panel>
+        <PanelRow label={t("docViewer.title")}>
+          <Segmented
+            label={t("docViewer.title")}
+            value={academyData.legacyDocumentViewer === true ? "legacy" : "editor"}
+            options={[
+              { value: "editor", label: t("docViewer.editor") },
+              { value: "legacy", label: t("docViewer.legacy") },
+            ]}
+            onChange={changeViewer}
+          />
+        </PanelRow>
+      </Panel>
+    </>
   );
 };
 

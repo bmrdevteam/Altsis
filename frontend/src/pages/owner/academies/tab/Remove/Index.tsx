@@ -27,10 +27,9 @@
  *
  */
 import i18n from "i18n";
-import Button from "components/button/Button";
+import Panel, { PanelButton, PanelRow } from "components/panel/Panel";
 import useAPIv2 from "hooks/useAPIv2";
 import { ALERT_ERROR } from "hooks/useAPIv2";
-import Callout from "components/callout/Callout";
 import { useAppNavigate } from "hooks/useAppNavigate";
 
 type Props = {
@@ -61,47 +60,19 @@ const Academy = (props: Props) => {
     }
   };
 
+  const isActivated = !!props.academyData.isActivated;
+
   return (
-    <div>
-      <div
-        style={{
-          marginTop: "24px",
-          display: "flex",
-          gap: "24px",
-          flexDirection: "column",
-        }}
+    <Panel>
+      <PanelRow
+        label={i18n.t("owner:remove.title")}
+        hint={i18n.t(isActivated ? "owner:remove.step1" : "owner:remove.step2")}
       >
-        <Callout
-          type={"warning"}
-          showIcon
-          title={i18n.t("owner:remove.title")}
-          child={
-            <ul>
-              <li>
-                {i18n.t("owner:remove.step1")}
-              </li>
-              <li>
-                {i18n.t("owner:remove.step2")}
-              </li>
-            </ul>
-          }
-        />
-        {!props.academyData.isActivated && (
-          <Button
-            type={"solid"}
-            style={{
-              borderRadius: "4px",
-              height: "32px",
-              color: "white",
-              backgroundColor: "red",
-            }}
-            onClick={onClickRemoveHandler}
-          >
-            {i18n.t("owner:action.delete")}
-          </Button>
-        )}
-      </div>
-    </div>
+        <PanelButton kind="danger" disabled={isActivated} onClick={onClickRemoveHandler}>
+          {i18n.t("owner:action.delete")}
+        </PanelButton>
+      </PanelRow>
+    </Panel>
   );
 };
 

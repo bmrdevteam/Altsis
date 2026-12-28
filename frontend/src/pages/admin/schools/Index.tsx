@@ -29,18 +29,20 @@
 import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
-import style from "style/pages/admin/schools.module.scss";
 
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 // components
+import markStyle from "style/pages/owner/academy.module.scss";
+import AcademyMark from "pages/owner/academies/AcademyMark";
+import AcademyMenu from "pages/admin/AcademyMenu";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import Button from "components/button/Button";
-import Divider from "components/divider/Divider";
 import Table from "components/tableV2/Table";
 import Popup from "components/popup/Popup";
 import Input from "components/input/Input";
 import Loading from "components/loading/Loading";
-import Skeleton from "components/skeleton/Skeleton";
 
 import { useAuth } from "contexts/authContext";
 import { validate } from "functions/functions";
@@ -234,34 +236,13 @@ const Schools = () => {
 
   return !isLoading ? (
     <>
-      <div className={style.section}>
-        <div style={{ display: "flex", gap: "24px" }}>
-          <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>{i18n.t("admin:schools.academy")}</div>
-            <div className={style.description}>
-              {currentUser !== undefined ? (
-                `${currentUser.academyName} / ${currentUser.academyId}`
-              ) : (
-                <Skeleton height="22px" width="20%" />
-              )}
-            </div>
-          </div>
-        </div>
-        <Divider />
-        <Button
-          type={"ghost"}
-          style={{
-            borderRadius: "4px",
-            height: "32px",
-            boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-          }}
-          onClick={(e: any) => {
-            setAddPopupActive(true);
-          }}
-        >
-          {i18n.t("admin:schools.add")}
-        </Button>
-        <div style={{ marginTop: "24px" }}>
+      <AcademyMenu current="schools">
+        <PageActions count={schoolsList.length}>
+          <PanelButton kind="primary" onClick={() => setAddPopupActive(true)}>
+            {i18n.t("admin:forms.addBtn")}
+          </PanelButton>
+        </PageActions>
+        <div>
           <Table
             type="object-array"
             data={!isLoading ? schoolsList : []}
@@ -276,12 +257,20 @@ const Schools = () => {
               {
                 text: i18n.t("admin:c.schoolName"),
                 key: "schoolName",
+                card: "title",
+                lead: (row: any) => <AcademyMark academy={{ academyId: row.schoolId, academyName: row.schoolName }} />,
+                render: (name: string, row: any) => (
+                  <span className={markStyle.nameCell}>
+                    <AcademyMark academy={{ academyId: row.schoolId, academyName: row.schoolName }} />
+                    {name}
+                  </span>
+                ),
                 type: "text",
-                textAlign: "center",
               },
               {
                 text: i18n.t("admin:c.schoolId"),
                 key: "schoolId",
+                card: "sub",
                 type: "text",
                 textAlign: "center",
               },
@@ -289,6 +278,7 @@ const Schools = () => {
               {
                 text: i18n.t("admin:c.detail"),
                 key: "detail",
+                card: "open",
                 type: "button",
                 onClick: (value: any) => {
                   navigate(`/admin/schools/${value._id}`);
@@ -305,7 +295,7 @@ const Schools = () => {
             ]}
           />
         </div>
-      </div>
+      </AcademyMenu>
       {addPopupActive && (
         <AddSchoolPopup
           setPopupActive={setAddPopupActive}

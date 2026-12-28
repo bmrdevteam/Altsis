@@ -193,8 +193,7 @@ function Archive(props: Props) {
 
   return !isLoading ? (
     <>
-      <div style={{ marginTop: "24px" }}>
-        <div style={{ marginTop: "24px" }}></div>
+      <div>
         <Table
           type="object-array"
           data={formArchiveParsed}
@@ -311,7 +310,7 @@ function Archive(props: Props) {
 
       {deletedFormArchiveParsed.length > 0 && (
         <div style={{ marginTop: "48px" }}>
-          <h4 style={{ marginBottom: "16px", color: "#666" }}>
+          <h4 style={{ marginBottom: "16px", color: "var(--accent-3)" }}>
             {i18n.t("admin:schools.archive.trash", { n: deletedFormArchiveParsed.length })}
           </h4>
           <Table

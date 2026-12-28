@@ -2,7 +2,8 @@
   "action": {
     "save": "Save",
     "turnOn": "Turn on",
-    "turnOff": "Turn off"
+    "turnOff": "Turn off",
+    "undo": "Undo"
   },
   "language": {
     "ko": "한국어",
@@ -1265,5 +1266,14 @@
     "restoreDesc": "Only missing files are put back where they were. Current files don't change.",
     "restore": "Restore missing files",
     "confirmRestore": "This restores missing files. Files that users permanently deleted on purpose also come back. Continue?"
+  },
+  "feature": {
+    "on": "{{name}} on",
+    "off": "{{name}} off",
+    "open": "Open {{name}}"
+  },
+  "sideMenu": {
+    "back": "{{name}}, go back",
+    "toList": "{{name}}, go to list"
   }
 }

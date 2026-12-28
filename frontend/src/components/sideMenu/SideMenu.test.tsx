@@ -1,0 +1,123 @@
+/** 왼쪽 메뉴: PC는 첫 항목이 열리고, 휴대폰은 목록에서 들어갔다가 뒤로 가기로 돌아온다. 옛 탭 주소도 열린다. */
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { RouterProvider, createMemoryRouter } from "react-router-dom";
+import { PageActions } from "./PageHead";
+import { readScreenSnapshot } from "utils/alterScreenText";
+import SideMenu, { SideMenuGroup } from "./SideMenu";
+
+jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: { academyId: "a" } }) }));
+jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "" }));
+let mockNarrow = false;
+jest.mock("hooks/useNarrow", () => ({ __esModule: true, default: () => mockNarrow }));
+
+const groups: SideMenuGroup[] = [
+  {
+    key: "school",
+    label: "학교",
+    items: [
+      { key: "학기", label: "Seasons", icon: "eventCalendar", element: <p>season panel</p> },
+      {
+        key: "사용자",
+        label: "Users",
+        icon: "users",
+        element: (
+          <PageActions count={3}>
+            <button type="button">Add</button>
+          </PageActions>
+        ),
+      },
+    ],
+  },
+  {
+    key: "features",
+    label: "기능",
+    items: [
+      { key: "기능", label: "On and off", icon: "checkCircle", element: <p>switch panel</p>, legacy: ["채팅", "학부모"] },
+      { key: "알림", label: "Notifications", icon: "notification", element: <p>notice panel</p> },
+    ],
+    inline: { covers: ["기능"], element: <p>inline switches</p> },
+  },
+];
+const onHome = jest.fn();
+
+const setup = (entry: string) => {
+  const router = createMemoryRouter(
+    [{ path: "*", element: <SideMenu title="Haessal" onHome={onHome} groups={groups} /> }],
+    { initialEntries: ["/start", entry] }
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+};
+const hashOf = (router: ReturnType<typeof setup>) => decodeURIComponent(router.state.location.hash);
+
+describe("PC", () => {
+  beforeEach(() => {
+    mockNarrow = false;
+  });
+
+  test("해시가 없으면 첫 항목이 열리고, 누르면 주소와 내용이 바뀐다", () => {
+    const router = setup("/admin/schools/1");
+    expect(hashOf(router)).toBe("#학기");
+    expect(screen.getByText("season panel")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(hashOf(router)).toBe("#알림");
+    expect(screen.getByText("notice panel")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Notifications" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  test("없어진 탭의 옛 주소는 모은 화면으로 넘기고 물음표 뒤는 그대로 둔다", () => {
+    const router = setup("/admin/schools/1?item=9#채팅");
+    expect(hashOf(router)).toBe("#기능");
+    expect(router.state.location.search).toBe("?item=9");
+    expect(screen.getByText("switch panel")).toBeTruthy();
+  });
+
+  test("Alter는 메뉴 이름은 빼고 학교 이름과 내용을 읽는다", () => {
+    setup("/admin/schools/1#학기");
+    const text = JSON.stringify(readScreenSnapshot(document.body, "#학기"));
+    expect(text).toContain("Haessal");
+    expect(text).toContain("season panel");
+    expect(text).not.toContain("Notifications");
+  });
+
+  test("화면의 단추와 개수는 제목 줄에 그린다", () => {
+    setup("/admin/schools/1#사용자");
+    const head = screen.getByRole("heading", { level: 2, name: "Users" }).parentElement as HTMLElement;
+    expect(head.contains(screen.getByRole("button", { name: "Add" }))).toBe(true);
+    expect(head.textContent).toContain("3");
+  });
+});
+
+describe("휴대폰", () => {
+  beforeEach(() => {
+    mockNarrow = true;
+  });
+
+  test("해시가 없으면 목록이고, 스위치로 대신한 항목은 줄로 또 나오지 않는다", () => {
+    const router = setup("/admin/schools/1");
+    expect(hashOf(router)).toBe("");
+    expect(screen.getByText("inline switches")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /On and off/ })).toBeNull();
+    expect(screen.queryByText("season panel")).toBeNull();
+    // Alter가 목록의 스위치를 읽는다
+    expect(JSON.stringify(readScreenSnapshot(document.body, ""))).toContain("inline switches");
+  });
+
+  test("들어간 화면에서 뒤로 가면 목록으로 돌아오고, 기록이 쌓이지 않는다", async () => {
+    const router = setup("/admin/schools/1");
+    fireEvent.click(screen.getByRole("button", { name: "Seasons" }));
+    expect(screen.getByText("season panel")).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("heading", { level: 2 })));
+    expect(hashOf(router)).toBe("");
+    await act(async () => void router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/start");
+  });
+
+  test("링크로 바로 연 화면에서도 목록으로 갈 수 있다", async () => {
+    const router = setup("/admin/schools/1#학기");
+    expect(screen.getByText("season panel")).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("heading", { level: 2 })));
+    expect(hashOf(router)).toBe("");
+    expect(screen.getByText("inline switches")).toBeTruthy();
+  });
+});

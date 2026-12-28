@@ -64,7 +64,7 @@ const School = (props: Props) => {
 
   return (
     <div>
-      <div style={{ marginTop: "24px" }}>
+      <div>
         <Table
           type="object-array"
           control

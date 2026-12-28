@@ -235,7 +235,7 @@ describe("영어 화면", () => {
     await openAll();
     await click(button("Pack", "Delete"));
     expect(container.textContent).toBe(
-      "Public templates2UploadDefault templates" +
+      "2UploadDefault templates" +
         "Other1Template 1Altsis · root · KO" +
         "Pack1Template 0Altsis · bmr · KOConfirm delete",
     );
@@ -312,7 +312,7 @@ describe("소유자가 템플릿 추가(#2804)", () => {
 
   it("실행 단추 「올리기」·「기본 템플릿」은 제목 줄(목록 위)에 있다", () => {
     const head = container.querySelector("section")?.firstElementChild;
-    expect(head?.textContent).toBe("공개 템플릿2올리기기본 템플릿");
+    expect(head?.textContent).toBe("2올리기기본 템플릿");
     expect(container.querySelector('input[type="file"]')).toHaveProperty(
       "multiple",
       true,
