@@ -35,8 +35,7 @@ import { installAcademySecretHooks } from "./academySecrets.js";
  * @prop {boolean} webSearchEnabled=false - Alter 웹 검색. 기본은 꺼짐. owner만 켠다
  * @prop {boolean} imageGenEnabled=false - Alter 이미지 생성. 기본은 꺼짐. owner만 켜고 채팅만 쓴다
  * @prop {boolean} driveEnabled=false - 자료 드라이브(내 자료·보드 자료) 허용 (owner)
- * @prop {boolean} sitePublishEnabled=false - 공개 웹사이트 기능 허용 (owner)
- * @prop {boolean} sitePublished=false - 공개 웹사이트 외부 게시 여부 (admin)
+ * @prop {boolean} sitePublishEnabled=false - 없앤 「공개 웹사이트」의 스위치. plans가 없는 옛 학원의 SHIFT를 짐작할 때만 읽는다(services/entitlement.js)
  * @prop {boolean} emailNotifyEnabled=false - 이메일 알림 기능 허용 (owner)
  * @prop {Object} [emailSmtp] - 아카데미 SMTP; API에서 비밀번호를 조회할 수 없다
  * @prop {"platform"|"academy"} [emailSmtpSource] - 메일 발송 서버. 없으면 자체 SMTP가 있으면 academy, 아니면 platform
@@ -206,7 +205,6 @@ const academySchema = mongoose.Schema(
     sitePublishEnabled: { type: Boolean, default: false },
     /* 자료 드라이브. 꺼져 있으면 /api/drive가 404이고 화면도 숨는다 */
     driveEnabled: { type: Boolean, default: false },
-    sitePublished: { type: Boolean, default: false },
     // 게시글·양식 안내문을 예전 보기(react-markdown)로 그린다. 새 보기에 문제가 있을 때 되돌리는 스위치 (owner)
     legacyDocumentViewer: { type: Boolean, default: false },
     /** 언어 전환 스위치. 꺼져 있으면 화면은 한국어로만 나온다 (utils/locale.js) */

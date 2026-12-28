@@ -242,7 +242,7 @@ const AdminEmail = () => {
           <>
             {ownSmtpSelected && (
               <PanelButton kind="primary" disabled={saving} onClick={handleSaveSmtp}>
-                {i18n.t(saving ? "admin:email.saving" : "admin:site.save")}
+                {i18n.t(saving ? "admin:email.saving" : "common:action.save")}
               </PanelButton>
             )}
             <PanelButton disabled={testing || !data.ready || !featureEnabled} onClick={handleTest}>

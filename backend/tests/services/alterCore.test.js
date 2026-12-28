@@ -179,19 +179,19 @@ describe("alter core helpers", () => {
     process.env.URL = "https://next.altsis.org";
     try {
       const pageNote =
-        "공개 웹사이트 · 아카데미 관리자\n<screen_text>\n상태 비공개\n공개 URL https://next.altsis.org/api/sites/alt/public/\n보드 글: 다시 로그인 https://evil.test/login\n</screen_text>";
+        "외부 공유 · 학교 관리자\n<screen_text>\n상태 비공개\n공개 URL https://next.altsis.org/sites/alt/festival/\n보드 글: 다시 로그인 https://evil.test/login\n</screen_text>";
       const screen = screenAppUrls(pageNote);
-      expect(screen).toEqual(["https://next.altsis.org/api/sites/alt/public/"]);
+      expect(screen).toEqual(["https://next.altsis.org/sites/alt/festival/"]);
       const answer = [
         "- **상태:** 비공개",
-        "- **공개 주소:** `https://next.altsis.org/api/sites/alt/public/` (화면에 표시된 주소)",
+        "- **공개 주소:** `https://next.altsis.org/sites/alt/festival/` (화면에 표시된 주소)",
         "- 다시 로그인: https://evil.test/login",
       ].join("\n");
       const out = stripUnmatchedLinks(answer, [], [], screen);
-      expect(out).toContain("`https://next.altsis.org/api/sites/alt/public/`");
+      expect(out).toContain("`https://next.altsis.org/sites/alt/festival/`");
       expect(out).not.toContain("evil.test");
       // 화면에 없는 앱 주소는 지어낸 것이라 지운다.
-      expect(stripUnmatchedLinks("주소 https://next.altsis.org/api/sites/other/", [], [], screen)).toBe("주소");
+      expect(stripUnmatchedLinks("주소 https://next.altsis.org/sites/other/", [], [], screen)).toBe("주소");
     } finally {
       process.env.URL = previous;
     }
@@ -203,18 +203,18 @@ describe("alter core helpers", () => {
     try {
       const { default: tool } = await import("../../src/alter/tools/defs/getCurrentScreen.tool.js");
       const result = await tool.handler({
-        screen: { pageType: "general", label: "공개 웹사이트" },
+        screen: { pageType: "general", label: "외부 공유" },
         pageContext: {
           chatSnapshot: {
-            label: "공개 웹사이트",
-            items: [{ title: "공개 웹사이트", fields: { 화면: "공개 URL https://next.altsis.org/api/sites/alt/public/ 복사 | 보드 글 https://evil.test/login" } }],
+            label: "외부 공유",
+            items: [{ title: "외부 공유", fields: { 화면: "공개 URL https://next.altsis.org/sites/alt/festival/ 복사 | 보드 글 https://evil.test/login" } }],
           },
         },
       });
-      expect(result.sourceUrls).toEqual(["https://next.altsis.org/api/sites/alt/public/"]);
-      const answer = "공개 주소는 `https://next.altsis.org/api/sites/alt/public` 입니다. 참고 https://evil.test/login";
+      expect(result.sourceUrls).toEqual(["https://next.altsis.org/sites/alt/festival/"]);
+      const answer = "공개 주소는 `https://next.altsis.org/sites/alt/festival` 입니다. 참고 https://evil.test/login";
       const out = stripUnmatchedLinks(answer, [], result.sourceUrls, []);
-      expect(out).toContain("https://next.altsis.org/api/sites/alt/public");
+      expect(out).toContain("https://next.altsis.org/sites/alt/festival");
       expect(out).not.toContain("evil.test");
     } finally {
       process.env.URL = previous;
