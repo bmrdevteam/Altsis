@@ -1,4 +1,4 @@
-const { blankSections, withoutInlineAnswers, withoutLookupTalk } = require("../docCare.js");
+const { blankSections, withLaterInPlace, withoutInlineAnswers, withoutLookupTalk, withoutOwnTitle } = require("../docCare.js");
 const { unitSumsNote, wrongUnitSums } = require("../unitSums.js");
 const { weekdaySpanNote } = require("../weekdaySpan.js");
 const { personalLetterNote } = require("../answerCare.js");
@@ -78,4 +78,25 @@ describe("되풀이되는 요일", () => {
 it("한 사람에게 보낼 글에만 보내는 이를 알린다", () => {
   expect(personalLetterNote("가온이 어머니께 보낼 글로 써 줘")).toContain("학교장");
   expect(personalLetterNote("가정통신문 써 줘")).toBe("");
+});
+
+describe("「(추후 안내)」는 나중에 알려 줄 값에만", () => {
+  it("다 쓴 문장 끝에서는 뺀다", () => {
+    expect(withLaterInPlace("경위서", "1. 보고: 관련 부서에 보고함. (추후 안내)")).toBe("1. 보고: 관련 부서에 보고함.");
+    expect(withLaterInPlace("업무 계획", "1. (추후 입력)")).toBe("1. (추후 입력)");
+    expect(withLaterInPlace("안내문", "- 인솔 교사 (추후 배정)")).toBe("- 인솔 교사 (추후 배정)");
+  });
+  it("끝난 회의의 일시는 적을 자리로, 다음 회의는 그대로", () => {
+    const text = "**일시:** (추후 안내)\n| 장소 | (추후 안내) |\n\n## 다음 회의\n- **일시:** (추후 안내)";
+    expect(withLaterInPlace("3월 회의록", text)).toBe("**일시:** (기입 필요)\n| 장소 | (기입 필요) |\n\n## 다음 회의\n- **일시:** (추후 안내)");
+    expect(withLaterInPlace("학부모 안내문", text)).toBe(text);
+  });
+  it("결재 칸은 어느 문서든 적을 자리", () => {
+    expect(withLaterInPlace("구매 요청서", "- 결재: (추후 안내)\n- 장소: (추후 안내)")).toBe("- 결재: (기입 필요)\n- 장소: (추후 안내)");
+    expect(blankSections(withLaterInPlace("경위서", "- 향후 조치: (추후 안내)"))).toEqual(["향후 조치"]);
+  });
+  it("자기를 선생님이라 적지 않는다", () => {
+    expect(withoutOwnTitle("**작성자:** 가온 선생님\n가온 선생님 드림\n가온 선생님께 드립니다", "가온")).toBe("**작성자:** 가온\n가온 드림\n가온 선생님께 드립니다");
+    expect(withoutOwnTitle("나린 선생님 드림", "")).toBe("나린 선생님 드림");
+  });
 });
