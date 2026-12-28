@@ -43,3 +43,11 @@ test("요일로 다음 해가 정해진 날짜를 초안이 맞게 적었으면 
   expect(restateGivenYears("2027년 10월 15일(금) 축제", "10월 15일 금요일 축제 안내문", winter, "Asia/Seoul").text).toBe("2027년 10월 15일(금) 축제");
   expect(restateGivenYears("2026년 10월 15일 축제", "10월 15일 금요일 축제 안내문", winter, "Asia/Seoul").text).toBe("2027년 10월 15일 축제");
 });
+
+test("다음 해 계획의 끝날처럼 해를 줄여 쓴 날짜를 지난해로 바꾸지 않고, 지난해로 적은 것은 다음 해로 고친다", () => {
+  const now = new Date("2026-12-28T08:00:00Z");
+  const span = "2027년 5월 17일부터 7월 16일까지 운영하고 11월 5일에 마칩니다. 회의록 써 줘";
+  expect(restateGivenYears("2027년 7월 16일에 실시, 2027년 11월 5일 마침", span, now, "Asia/Seoul").text).toBe("2027년 7월 16일에 실시, 2027년 11월 5일 마침");
+  expect(restateGivenYears("2026년 7월 16일에 실시", span, now, "Asia/Seoul").text).toBe("2027년 7월 16일에 실시");
+  expect(restateGivenYears("2026년 7월 16일 기록", "7월 16일 회의록 써 줘", now, "Asia/Seoul").text).toBe("2026년 7월 16일 기록");
+});

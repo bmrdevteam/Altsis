@@ -15,6 +15,7 @@ import { evaluateSkillAccess } from "../../policy/skillGate.js";
 import { setPlan } from "../../skills/confirmationStore.js";
 import { afterSaveActions, quoteCarries, showsOnly } from "../../routing/rules/afterSave.js";
 import { quotedNames } from "../../core/quotedName.js";
+import { openCardOf } from "../../core/openCard.js";
 
 /** 쓰기 도구 인자에서 남은 일 칸의 이름. 도구 자신의 입력(zod)에는 없고 모델에게만 보인다. */
 export const NEXT_KEY = "next_steps";
@@ -142,14 +143,24 @@ const datedOnCard = (name, card) => {
   return card.includes(cardKey(plain.join(""))) && (name.match(/\d+/g) || []).every((number) => card.includes(number));
 };
 
+const cardText = (items) => cardKey(items.map((item) => `${JSON.stringify(item?.input || {})} ${item?.title || ""} ${item?.summary || ""}`).join(" "));
+const LIST_MARK = /[,，、/·]/;
+/** 「퇴적암, 변성암, 역암」처럼 묶어 준 목록이 카드에 하나씩 나뉘어 모두 들었는가. */
+const listOnCard = (name, card) => {
+  const parts = name.split(LIST_MARK).map(cardKey).filter(Boolean);
+  return parts.length > 1 && parts.every((part) => card.includes(part));
+};
+
 export const uncoveredNames = (ctx) => {
   const items = ctx?.writeTurn?.items || [];
   if (!items.length) return [];
-  const card = cardKey(items.map((item) => `${JSON.stringify(item?.input || {})} ${item?.title || ""} ${item?.summary || ""}`).join(" "));
+  const card = cardText(items);
+  // 앞 카드에 있던 말이 고친 카드에 없으면 사용자가 빼거나 바꾸라고 한 것이다. 남은 일이 아니다(2026-12-28 #2847 33묶음: 뺀 보기를 카드에 없다고 알림).
+  const before = cardText(openCardOf(ctx)?.items || []);
   const seen = new Set();
   return quotedNames(ownWords(ctx)).filter((name) => {
     const key = cardKey(name);
-    if (!key || seen.has(key) || card.includes(key) || datedOnCard(name, card)) return false;
+    if (!key || seen.has(key) || card.includes(key) || before.includes(key) || datedOnCard(name, card) || listOnCard(name, card)) return false;
     seen.add(key);
     return true;
   });
