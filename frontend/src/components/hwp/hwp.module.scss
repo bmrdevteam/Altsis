@@ -31,6 +31,39 @@
   }
 }
 
+/* 화면 자판이 떴거나 휴대폰을 눕혀 화면이 낮으면 줄을 아낀다. 좁으면 파일 도구를 접고, 넓으면 편집기의 도구 줄 오른쪽에 얹는다. */
+@media (max-height: 560px) and (max-width: 767px), (max-height: 560px) and (pointer: coarse) {
+  @container (max-width: 639px) {
+    .bar {
+      display: none;
+    }
+  }
+
+  @container (min-width: 640px) {
+    .bar {
+      position: absolute;
+      top: 0;
+      right: 4px;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+
+      [role="toolbar"] {
+        flex-wrap: nowrap;
+        height: 44px;
+        min-height: 0;
+        padding: 0;
+      }
+
+      /* 도구 줄과 나눠 쓰는 자리라 그림만 둔다. 이름은 화면 읽기 프로그램에 남는다. */
+      button {
+        gap: 0;
+        font-size: 0;
+      }
+    }
+  }
+}
+
 .desk {
   position: relative;
   display: flex;
