@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import { useState } from "react";
 import Popup from "components/popup/Popup";
-import { extractYouTubeId } from "./extensions/youtube";
+import { extractYouTubeId } from "utils/youtubeId";
 import style from "./markdown.module.scss";
 
 type Props = {

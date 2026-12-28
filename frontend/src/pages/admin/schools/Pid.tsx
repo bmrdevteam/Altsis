@@ -190,7 +190,7 @@ const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, reco
   const aiOpen = academy?.aiEnabled !== false;
   const props = { schoolData, setSchoolData };
 
-  const { chat, board, ai, goals, parents } = useSchoolFeatures({
+  const { chat, board, ai, goals, share, parents } = useSchoolFeatures({
     ...props,
     onOpen: {
       board: boardsOpen ? () => open(SCHOOL_TAB_HASH.boards) : undefined,
@@ -198,7 +198,7 @@ const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, reco
       goals: () => open(SCHOOL_TAB_HASH.goals),
     },
   });
-  const switches = <FeatureSwitches features={[chat, board, ai, goals, parents]} />;
+  const switches = <FeatureSwitches features={[chat, board, ai, goals, share, parents]} />;
 
   const item = (
     key: keyof typeof SCHOOL_TAB_HASH,

@@ -319,6 +319,7 @@
     "add": "+ Add school",
     "notFound": "School <b>{{schoolId}}</b> was not found ",
     "parentCourses": "Course list for parents",
+    "share": "Share outside",
     "tab": {
       "features": "On and off",
       "seasons": "Seasons",

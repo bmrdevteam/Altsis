@@ -12,6 +12,7 @@
 import type { Editor } from "@tiptap/react";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { extractYouTubeId } from "utils/youtubeId";
 import { safeAtob } from "./htmlEmbed";
 import {
   parseCanvasContent,
@@ -28,19 +29,6 @@ const isValidReplaceRange = (
 ): boolean => {
   const size = doc.content.size;
   return Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to >= from && to <= size;
-};
-
-// YouTube URL에서 비디오 ID 추출
-export const extractYouTubeId = (url: string): string | null => {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
-    /^([a-zA-Z0-9_-]{11})$/,
-  ];
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
-    if (match) return match[1];
-  }
-  return null;
 };
 
 /**

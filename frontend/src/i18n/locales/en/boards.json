@@ -977,6 +977,7 @@
       "download": "Download",
       "save": "Save to My drive",
       "link": "Copy link",
+      "share": "Share outside",
       "info": "Info",
       "trash": "Move to trash",
       "goTo": "Open its folder",
@@ -1241,5 +1242,15 @@
       "saving": "Saving...",
       "open": "Saved · Open"
     }
+  },
+  "shareOut": {
+    "address": "Address",
+    "limit": "Until",
+    "until": "Until {{day}}",
+    "pickDay": "Pick a date",
+    "noLimit": "No end date",
+    "download": "Download",
+    "print": "Print",
+    "openPdf": "Open PDF"
   }
 }
