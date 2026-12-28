@@ -13,6 +13,7 @@ import {
   scriptedDirectMessageTurn,
   scriptedToolCommandTurn,
 } from "./scriptedDemo.js";
+import { inTurnRow, latestUserText } from "./scriptedTurn.js";
 
 /** Dummy academy.aiApiKey that selects the scripted agent. Not a secret. */
 export const SCRIPTED_AGENT_API_KEY = "scripted-local-dev";
@@ -126,7 +127,6 @@ const groupScriptedPlan = (steps, native) => {
   return turns;
 };
 
-const inTurnRow = (row) => /^<(tool_result|alter_check)\b/.test(String(row?.content || "")); // 도구 결과·서버 점검(finalChecks checkBlock)은 이번 차례
 const playScriptedPlan = ({ messages, tools, toolChoice, native, scriptedPlan }) => {
   const listed = new Set((Array.isArray(tools) ? tools : []).map((tool) => tool?.name));
   const turns = groupScriptedPlan(scriptedPlan, native);
@@ -189,16 +189,6 @@ const sawToolResult = (messages) =>
     if (Array.isArray(row?.toolCalls) && row.toolCalls.length) return true;
     return String(row?.content || "").includes("<tool_result");
   });
-
-const latestUserText = (messages) => {
-  const rows = messages || [];
-  for (let i = rows.length - 1; i >= 0; i -= 1) {
-    const content = String(rows[i]?.content || "");
-    if (rows[i]?.role !== "user" || content.includes("<tool_result") || inTurnRow(rows[i])) continue;
-    return content;
-  }
-  return "";
-};
 
 const DAY_INDEX = { 일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6 };
 

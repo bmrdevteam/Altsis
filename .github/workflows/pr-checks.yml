@@ -34,7 +34,7 @@ jobs:
           if [ "${{ github.event_name }}" != "pull_request" ]; then echo "frontend=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           changed=$(git diff --name-only HEAD^1 HEAD)
           echo "$changed"
-          if [ -z "$changed" ] || echo "$changed" | grep -Eq '^(frontend|documentation|docs)/|^backend/tests/services/__fixtures__/|^\.github/workflows/pr-checks\.yml$|^[^/]+$'; then
+          if [ -z "$changed" ] || echo "$changed" | grep -Eq '^(frontend|documentation|docs|e2e)/|^backend/tests/services/__fixtures__/|^\.github/workflows/pr-checks\.yml$|^[^/]+$'; then
             echo "frontend=true" >> "$GITHUB_OUTPUT"
           else
             echo "frontend=false" >> "$GITHUB_OUTPUT"
@@ -253,10 +253,53 @@ jobs:
           CI: false
           GENERATE_SOURCEMAP: false
 
+  # 핵심 화면 시험(e2e/README.md): 빌드한 화면과 실제 서버를 빈 DB에 붙이고 브라우저로 누른다. AI는 부르지 않는다.
+  # 화면 빌드를 기다리지 않게 따로 빌드한다. 문법 검사(eslint)는 「frontend 빌드」가 하므로 여기서는 뺀다.
+  screens:
+    name: 핵심 화면
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' && github.base_ref != 'alter-feature-sweep' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mirror.gcr.io/library/mongo:7
+        ports: ["27017:27017"]
+      redis:
+        image: mirror.gcr.io/library/redis:7
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: "*/yarn.lock"
+      - name: Install
+        run: |
+          for dir in frontend backend e2e; do yarn --cwd "$dir" install --frozen-lockfile --non-interactive; done
+          cd e2e && npx playwright install --only-shell chromium
+      - name: Build
+        run: yarn --cwd frontend build
+        env:
+          CI: false
+          DISABLE_ESLINT_PLUGIN: true
+          GENERATE_SOURCEMAP: false
+          REACT_APP_SERVER_URL: http://localhost:8080
+      - name: Test
+        run: yarn --cwd e2e test
+      # 실패했을 때 누른 순서와 화면을 볼 수 있게 남긴다. 지어낸 자료뿐이다.
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: 핵심 화면 기록
+          path: e2e/test-results
+          retention-days: 7
+
   # 화면이 바뀌지 않아 건너뛴 것도 통과로 본다. 다만 바뀐 곳을 판단하는 일 자체가 실패하면 통과시키지 않는다.
   frontend:
     name: frontend
-    needs: [changes, frontend-parts]
+    needs: [changes, frontend-parts, screens]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -265,3 +308,4 @@ jobs:
           test "${{ needs.changes.result }}" = success
           if [ "${{ needs.changes.outputs.frontend }}" = false ]; then echo "화면 쪽 변경이 없어 건너뛰었습니다"; exit 0; fi
           test "${{ needs.frontend-parts.result }}" = success
+          if [ "${{ github.base_ref }}" != alter-feature-sweep ]; then test "${{ needs.screens.result }}" = success; fi

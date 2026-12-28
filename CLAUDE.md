@@ -29,6 +29,11 @@ yarn build        # Production build
 yarn test         # Jest test runner
 ```
 
+### 핵심 화면 시험 (`cd e2e`)
+```bash
+yarn test         # 빌드한 화면과 서버를 브라우저로 누른다 (준비와 범위: e2e/README.md)
+```
+
 ### Environment
 - Backend reads `.env` by default, `.env.local` for `yarn local`, `.env.test` for tests
 - Frontend uses `REACT_APP_SERVER_URL` in `.env` (not `REACT_APP_BACKEND_URL`)
