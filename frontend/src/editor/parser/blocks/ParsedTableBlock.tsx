@@ -4,8 +4,7 @@ import _, { isArray, isNumber } from "lodash";
 import React from "react";
 import style from "../../editor.module.scss";
 import { matchesDataFilter } from "../../functions/dataConnFilters";
-import { isArchiveFileValue } from "../../functions/archiveImage";
-import ArchiveImage from "./ArchiveImage";
+import ParsedDataText from "./ParsedDataText";
 import ParsedFileCell from "./ParsedFileCell";
 import { repeatRowIndex } from "../tableRepeat";
 import { docFormArchive } from "../../functions/docFormArchive";
@@ -253,46 +252,7 @@ const ParsedTableBlock = (props: Props) => {
             className={style.cell}
             style={{ textAlign: data.align, fontSize: data.fontSize }}
           >
-            {
-            data?.dataText?.map((dataTextElement: any, index: number) => {
-              if (typeof dataTextElement === "object") {
-                if (dataTextElement.tag === "DATA") {
-                  const locationArr = dataTextElement.location.split("//");
-                  if (!dataRepeat) {
-                    const result = _.get(props.dbData, locationArr, "");
-                    if (isArchiveFileValue(result)) {
-                      return (
-                        <ArchiveImage
-                          key={index}
-                          file={result}
-                          location={dataTextElement.location}
-                          dbData={props.dbData}
-                        />
-                      );
-                    }
-                    return `${_.get(props.dbData, locationArr, "")}`;
-                  } else {
-                    const repeatResult = dataRepeat?.[locationArr[locationArr.length - 1]];
-                    if (isArchiveFileValue(repeatResult)) {
-                      return (
-                        <ArchiveImage
-                          key={index}
-                          file={repeatResult}
-                          location={dataTextElement.location}
-                          dbData={props.dbData}
-                        />
-                      );
-                    }
-                    return repeatResult;
-                  }
-                }
-                if (dataTextElement.tag === "BR") {
-                  return <br key={index} />;
-                }
-              } else {
-                return dataTextElement;
-              }
-            })}
+            <ParsedDataText dataText={data?.dataText} dbData={props.dbData} repeatRow={dataRepeat} />
           </div>
         );
       case "input": {

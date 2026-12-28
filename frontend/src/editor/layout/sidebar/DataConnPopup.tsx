@@ -15,6 +15,8 @@ import useEditorStore from "editor/store/useEditorStore";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import style from "../../editor.module.scss";
 import { useDataSourceCatalog } from "editor/functions/useDataSourceCatalog";
+import { dataLabelOf } from "editor/functions/issueFields";
+import IssueTreeItem from "./IssueTreeItem";
 
 type Props = {};
 
@@ -347,6 +349,7 @@ const DataConnPopup = (props: Props) => {
                         key={school.schoolId}
                         text={school.schoolName}
                         subItem={[
+                          <IssueTreeItem key={"issue"} school={school} onPick={handleOnclick} />,
                           <TreeItem
                             text={i18n.t("editor:data.archive")}
                             key={"archive"}
@@ -640,7 +643,6 @@ const DataConnPopup = (props: Props) => {
                       (dataTextElement: any, index: number) => {
                         if (typeof dataTextElement === "object") {
                           if (dataTextElement.tag === "DATA") {
-                            const arr = dataTextElement.location?.split("//");
                             return (
                               <data
                                 key={index}
@@ -648,7 +650,7 @@ const DataConnPopup = (props: Props) => {
                                 contentEditable={false}
                                 data-location={dataTextElement.location}
                               >
-                                {arr ? arr[arr.length - 1] : ""}
+                                {dataLabelOf(dataTextElement.location)}
                               </data>
                             );
                           }
