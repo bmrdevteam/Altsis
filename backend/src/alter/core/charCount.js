@@ -70,6 +70,8 @@ const statedAfter = (text, label) => {
 
 const ABOUT = "(약 ";
 const ABOUT_END = "자)";
+/** 이름표 줄 끝의 꾸밈: 「**문자용 요약 (약 85자)**」를 놓쳤다(2026-12-28 office33 of-notice-pack, 실제 113자). */
+const LINE_END = /[\s*:]+$/;
 /** 「**이름** (약 250자)」 줄 바로 아래 한 문단의 어림수. 열에 하나 넘게 다르면 다시 센 수로 바꾼다(2026-12-26 teacher tc-record-thin). */
 const fixAbout = (text) => {
   const lines = text.split("\n");
@@ -78,7 +80,7 @@ const fixAbout = (text) => {
     const end = line.indexOf(ABOUT_END, at);
     const said = Number(line.slice(at + ABOUT.length, end));
     const body = lines[i + 1]?.trim() ? lines[i + 1] : lines[i + 2] || "";
-    if (at < 0 || end < 0 || !line.trimEnd().endsWith(ABOUT_END) || !said || SKIP.test(body) || MARKER.test(body)) return line;
+    if (at < 0 || end < 0 || !line.replace(LINE_END, "").endsWith(ABOUT_END) || !said || SKIP.test(body) || MARKER.test(body)) return line;
     const real = size(bare(body), true);
     return real < 30 || Math.abs(real - said) <= real * 0.1 ? line : `${line.slice(0, at + ABOUT.length)}${Math.round(real / 10) * 10}${line.slice(end)}`;
   }).join("\n");

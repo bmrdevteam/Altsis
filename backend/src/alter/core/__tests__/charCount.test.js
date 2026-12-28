@@ -25,3 +25,9 @@ it("이름표 아래 글의 어림수(약 N자)를 다시 센다", () => {
   expect(fixCharCounts(`**가온** (약 200자)\n\n${body}`)).toContain("(약 200자)");
   expect(fixCharCounts("**가온** (약 250자)\n\n1. 목록")).toContain("(약 250자)");
 });
+
+test("굵은 이름표 안에 적은 어림수도 다시 센다(office33 of-notice-pack)", () => {
+  const sms = "[햇살중] 1/15(금) 겨울 생태체험 08:40 정문집합, 16:30 도착. 참가비 12,000원(버스·점심 포함). 1/8(금)까지 담임께 회신.";
+  expect(fixCharCounts(`**문자용 요약 (약 40자)**\n${sms}`)).toBe(`**문자용 요약 (약 ${Math.round(sms.length / 10) * 10}자)**\n${sms}`);
+  expect(fixCharCounts(`**문자용 요약 (약 80자)**:\n${sms}`)).toContain("(약 80자)");
+});

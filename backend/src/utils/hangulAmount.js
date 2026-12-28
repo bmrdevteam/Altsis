@@ -36,9 +36,17 @@ const amountParts = (inner) => {
   return words && [...words].every((letter) => AMOUNT_LETTERS.has(letter)) ? { lead, tail } : null;
 };
 
+/** 거꾸로 적은 「금 이백육십삼만원(2,063,000원)」. 「금」이 붙은 것만 본다: 「한 명에 이만원(60,000원)」은 두 금액이 서로 다른 값이다. */
+const WORDS_FIRST = /(^|[^\p{L}\d])(\p{L}\s?)([^\s()\d]{2,42})(\s?\(\s?)(\d[\d,]*)(\s?)(\D)(\s?)\)/gu;
+const wordsFirst = (text) =>
+  text.replace(WORDS_FIRST, (whole, before, gold, words, open, digits, gap, unit, close) => {
+    const parts = gold.trim() === GOLD && unit === WON && amountParts(words);
+    return parts ? `${before}${gold}${hangulAmount(digits.replace(/,/g, ""))}${parts.tail}${open}${digits}${gap}${unit}${close})` : whole;
+  });
+
 /** 숫자 금액 뒤 괄호의 한글 금액을 숫자에서 다시 만든다. */
 export const amountWords = (value) =>
-  String(value || "").replace(AMOUNT_WITH_WORDS, (whole, digits, gap, unit, open, inner) => {
+  wordsFirst(String(value || "")).replace(AMOUNT_WITH_WORDS, (whole, digits, gap, unit, open, inner) => {
     const parts = unit === WON && amountParts(inner);
     return parts ? `${digits}${gap}${unit}${open}${parts.lead}${hangulAmount(digits.replace(/,/g, ""))}${parts.tail})` : whole;
   });
