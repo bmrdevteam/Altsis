@@ -2,34 +2,32 @@
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import LinkMenu, { LinkMenuItem } from "components/sideMenu/LinkMenu";
+import { ACADEMY_PAGES, AcademyPageKey } from "components/sideMenu/menuPages";
 import { useAuth } from "contexts/authContext";
-
-export type AcademyPageKey = "schools" | "users" | "forms" | "plans" | "site" | "email" | "backup";
 
 const AcademyMenu = ({ current, children }: { current: AcademyPageKey; children?: ReactNode }) => {
   const { t } = useTranslation(["admin", "common"]);
   const { currentUser, currentSchool } = useAuth();
-  const forms: LinkMenuItem = { key: "forms", label: t("common:nav.forms"), icon: "article", tone: "orange", to: "/forms" };
-  const site: LinkMenuItem = { key: "site", label: t("common:nav.website"), icon: "globe", tone: "violet", to: "/admin/site" };
-  const email: LinkMenuItem = { key: "email", label: t("common:nav.email"), icon: "send", tone: "pink", to: "/admin/email" };
+  const item = (key: AcademyPageKey, label: string): LinkMenuItem => ({ key, label, ...ACADEMY_PAGES[key] });
+  const forms = item("forms", t("common:nav.forms"));
 
   // 학교 관리자(매니저)는 이 가운데 양식만 쓴다. 메뉴 없이 제목만 보인다
   const items: LinkMenuItem[] =
     currentUser?.auth !== "admin"
       ? [forms]
       : [
-          { key: "schools", label: t("admin:schools.list"), icon: "school", tone: "blue", to: "/admin/schools/list" },
-          { key: "users", label: t("common:nav.users"), icon: "users", tone: "teal", to: "/admin/users" },
+          item("schools", t("admin:schools.list")),
+          item("users", t("common:nav.users")),
           forms,
-          { key: "plans", label: t("common:nav.plan"), icon: "analyze", tone: "green", to: "/admin/plans" },
+          item("plans", t("common:nav.plan")),
           // 소유자가 켠 기능만 메뉴에 있다. 사이드바(SidebarData)와 같은 조건이다
           ...(currentSchool?.academyFeatures?.sitePublishEnabled || current === "site"
-            ? [site]
+            ? [item("site", t("common:nav.website"))]
             : []),
           ...(currentSchool?.academyFeatures?.emailNotifyEnabled || current === "email"
-            ? [email]
+            ? [item("email", t("common:nav.email"))]
             : []),
-          { key: "backup", label: t("common:nav.backup"), icon: "save", tone: "gray", to: "/admin/backup" },
+          item("backup", t("common:nav.backup")),
         ];
 
   return (
