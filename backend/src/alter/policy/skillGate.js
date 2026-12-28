@@ -19,7 +19,7 @@ const FLAG_LABEL = {
   alterGoogleCalendarEnabled: "구글 캘린더 연결",
   alterExternalMcpEnabled: "외부 MCP 서버 연결",
   alterGoogleDriveEnabled: "구글 드라이브 연결",
-  driveEnabled: "자료 드라이브",
+  driveEnabled: "드라이브",
 };
 
 const OPEN_CHIPS = new Set(["", "chat", "agent"]);
