@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-doc-keep-values,tc-doc-update-old,tc-draft-turns,tx-bus-seats,tx-grade-levels
-# 고쳤다는 말 대조 a (2026-12-28T08:33:42Z)
+/alter-eval set=chain
+# 이어서 고치는 업무 연습 50 (2026-12-28T09:04:29Z)
