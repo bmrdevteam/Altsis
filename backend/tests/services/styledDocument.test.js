@@ -99,6 +99,20 @@ describe("스타일이 없는 문서의 스타일만 바꿔 달라고 하면", (
     expect((await run(open, "스타일만 바꿔 줘")).draft.skipped).toEqual(["14:00 인사", "15:00 질문"]);
   });
 
+  test("이미 디자인이 있는 문서면 옛 디자인을 다시 입히지 않는다", async () => {
+    const green = (text) => `<h2><span style="color: #1f6650">${text}</span></h2>`;
+    const currentContent = [green("총회 안내"), `<p style="text-align: center"><span style="color: #1f6650">장소는 강당입니다.</span></p>`, "- 14:00 인사\n- 15:00 질문"].join("\n\n");
+    const plain = `<<<TITLE>>>\n총회\n<<<CONTENT>>>\n[[1]]\n## 총회 안내\n\n[[2]]\n장소는 체육관입니다.\n<<<END>>>`;
+    fakeProvider.reply(plain);
+    expect((await run({ ...open, currentContent }, "장소를 체육관으로")).draft.dressed).toContain("#1f6650");
+    fakeProvider.reset();
+    fakeProvider.reply("[[RESTYLE]]");
+    fakeProvider.reply(JSON.stringify({ ...STYLED, look: "apricot" }));
+    const { draft } = await run({ ...open, currentContent }, "글은 그대로 두고 스타일만 살구로 바꿔 줘");
+    expect(draft.look).toBe("apricot");
+    expect(draft).not.toHaveProperty("dressed");
+  });
+
   test("그림처럼 옮길 수 없는 것이 있는 문서에는 권하지 않는다", async () => {
     fakeProvider.reply(PLAIN);
     await run({ ...open, currentContent: `${NOTICE}\n\n![사진](https://a.b/c.png)` }, "다듬어 줘");

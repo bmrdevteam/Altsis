@@ -6,6 +6,7 @@ import { exportForTransfer, importFromTransfer } from "../../src/services/templa
 import { exportBoard, importBoard } from "../../src/services/templateConverter/board.js";
 import { exportBoardPost, importBoardPost } from "../../src/services/templateConverter/boardPost.js";
 import { withoutFileUrls } from "../../src/services/templateConverter/fileUrls.js";
+import { filesLeftBehind } from "../../src/services/templateConverter/leftBehind.js";
 import { readTemplateFile, exportTemplateFile } from "../../src/services/templateConverter/templateFile.js";
 import { reservationForm } from "../fixtures/templateRoundTripForms.js";
 import { BOARD_FILES, BOARD_PEOPLE, boardPosts, boardSettings, postContent } from "../fixtures/boardTemplateSample.js";
@@ -29,6 +30,17 @@ describe("본문 속 파일 주소", () => {
   test("주소만 적힌(앞에 사이트가 없는) 파일 보기 주소도 비운다. 글이 아니면 그대로 돌려준다", () => {
     expect(withoutFileUrls("![a](/api/posts/file/view?key=x%2Fposts%2Fy.png) 끝")).toBe("![a]() 끝");
     expect(withoutFileUrls(undefined)).toBeUndefined();
+  });
+});
+
+describe("담기지 않는 파일의 수", () => {
+  const file = "/api/posts/file/view?key=x%2Fposts%2Fy.png";
+  test("본문·안내 글 속 그림과 첨부를 센다. 밖의 그림은 담기므로 세지 않는다", () => {
+    const posts = [{ content: `![a](${file}) ![b](https://example.com/b.png)`, attachments: [{ key: "k" }] }];
+    const activities = [{ fields: [{ content: `<img src="${file}">` }, { attachments: [{ key: "k" }, { key: "l" }] }, {}] }];
+    expect(filesLeftBehind({ posts })).toBe(2);
+    expect(filesLeftBehind({ activities, posts })).toBe(5);
+    expect(filesLeftBehind({ posts: [{ content: "글만" }] })).toBe(0);
   });
 });
 
