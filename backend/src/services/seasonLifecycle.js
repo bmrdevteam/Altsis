@@ -5,6 +5,7 @@
 
 import { Registration } from "../models/index.js";
 import { sentenceError } from "../messages/sentences.js";
+import { keepSchoolAiOn } from "./schoolAi.js";
 
 /**
  * 학기를 켜거나 끈다. 처음 켤 때는 학기의 평가 양식을 등록에도 복사한다(화면과 같다).
@@ -13,8 +14,9 @@ import { sentenceError } from "../messages/sentences.js";
  * @param {boolean} on
  */
 export const setSeasonActivated = async (academyId, season, on) => {
+  if (on && season.isActivated) return season;
+  await keepSchoolAiOn(academyId, season.school);
   if (on) {
-    if (season.isActivated) return season;
     season.isActivated = true;
     const first = !season.isActivatedFirst;
     if (first) season.isActivatedFirst = true;
