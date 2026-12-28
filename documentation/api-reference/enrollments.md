@@ -19,6 +19,8 @@
 | `GET` | `/api/enrollments/:_id` | 수강 상세 조회 | `isLoggedIn` |
 | `GET` | `/api/enrollments/evaluation` | 평가 포함 수강 조회 | `isLoggedIn` |
 | `PUT` | `/api/enrollments/:_id/evaluation` | 평가 수정 | `isLoggedIn` |
+| `POST` | `/api/enrollments/:_id/evaluation/files` | 평가 파일 올리기 | `isLoggedIn` |
+| `GET` | `/api/enrollments/:_id/evaluation/files/signed` | 평가 파일 여는 주소 | `isLoggedIn` |
 | `PUT` | `/api/enrollments/:_id/memo` | 메모 수정 | `isLoggedIn` |
 | `PUT` | `/api/enrollments/:_id/hide` | 캘린더에서 숨김 | `isLoggedIn` |
 | `PUT` | `/api/enrollments/:_id/show` | 캘린더에서 표시 | `isLoggedIn` |
@@ -374,6 +376,20 @@ PUT /api/enrollments/:_id/evaluation
 | `403` | `PERMISSION_DENIED` | 평가 수정 권한 없음 (담당 교사/학생 본인이 아니거나 `permissionEvaluationV2` 없음) |
 | `404` | `ENROLLMENT_NOT_FOUND` | 수강 정보를 찾을 수 없음 |
 | `404` | `REGISTRATION_NOT_FOUND` | 학기등록 정보를 찾을 수 없음 |
+
+---
+
+## 평가 파일
+
+유형이 `file`인 평가 항목의 파일을 다룹니다. 올린 뒤 받은 파일 정보를 목록에 더해 [평가 수정](#평가-수정)으로 저장합니다.
+
+```
+POST /api/enrollments/:_id/evaluation/files?label=활동 자료
+GET /api/enrollments/:_id/evaluation/files/signed?label=활동 자료&key=...&fileName=...
+```
+
+- 올리기: 그 항목을 고칠 수 있는 사람만 됩니다. `multipart/form-data`의 `file` 하나를 받고 `{ originalName, key, mimeType, size }`를 돌려줍니다.
+- 열기: 그 항목을 볼 수 있는 사람만 됩니다. 저장된 파일의 짧게 쓰는 주소(`preSignedUrl`)를 돌려줍니다. `view=true`면 내려받지 않고 화면에서 엽니다.
 
 ---
 

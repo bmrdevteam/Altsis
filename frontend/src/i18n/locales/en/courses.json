@@ -302,7 +302,8 @@
     "view200": "200 per page",
     "csv": "Download as CSV",
     "json": "Download as JSON",
-    "add": "Add"
+    "add": "Add",
+    "widthOf": "{{name}} width"
   },
   "cover": {
     "badType": "This file type is not supported.",

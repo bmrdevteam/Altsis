@@ -132,7 +132,8 @@
       "select": "Select +",
       "evaluator": "Evaluator",
       "teacherStudentView": "Teacher (visible to students)",
-      "unit": "Unit"
+      "unit": "Unit",
+      "file": "File"
     },
     "homeroom": "Homeroom teacher",
     "subHomeroom": "Assistant homeroom teacher"
@@ -257,7 +258,8 @@
       "apps": "Web app files",
       "images": "Images (profile & cover)",
       "thumbs": "Thumbnails",
-      "drive": "Drive"
+      "drive": "Drive",
+      "evaluation": "Evaluation files"
     },
     "inUse": "On",
     "off": "Off",

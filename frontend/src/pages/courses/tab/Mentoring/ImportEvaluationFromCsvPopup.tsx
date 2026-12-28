@@ -7,7 +7,7 @@ import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import { TFormEvaluation } from "types/seasons";
 import {
-  isTeacherEditableField,
+  isTeacherTextField,
   resolveFormEvaluation,
 } from "utils/evaluationForm";
 import {
@@ -56,7 +56,7 @@ const ImportEvaluationFromCsvPopup = ({
   const editableEvalLabels = useMemo(
     () =>
       formEvaluation
-        .filter((item) => isTeacherEditableField(item))
+        .filter((item) => isTeacherTextField(item))
         .map((item) => item.label),
     [formEvaluation]
   );

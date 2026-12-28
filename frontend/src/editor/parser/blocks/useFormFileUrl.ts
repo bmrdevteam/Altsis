@@ -1,10 +1,10 @@
-import useAPIv2 from "hooks/useAPIv2";
 import { useEffect, useState } from "react";
 import { TFileCellItem } from "../../functions/fileCell";
+import useFileCellStore from "./fileCellStore";
 
-/** 양식 첨부를 화면에 보일 짧은 열람 주소. 받는 중이면 url이 null이다. */
+/** 파일 칸의 파일을 화면에 보일 짧은 열람 주소. 받는 중이면 url이 null이다. */
 const useFormFileUrl = (item: TFileCellItem) => {
-  const { FileAPI } = useAPIv2();
+  const store = useFileCellStore();
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -12,11 +12,10 @@ const useFormFileUrl = (item: TFileCellItem) => {
     setUrl(null);
     setFailed(false);
     let cancelled = false;
-    FileAPI.RSignedUrlDocument({
-      query: { key: item.key, fileName: item.originalName, view: true },
-    })
-      .then(({ preSignedUrl }) => {
-        if (!cancelled) setUrl(preSignedUrl);
+    store
+      .sign(item, true)
+      .then((signed) => {
+        if (!cancelled) setUrl(signed);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -26,7 +25,7 @@ const useFormFileUrl = (item: TFileCellItem) => {
     return () => {
       cancelled = true;
     };
-    // FileAPI는 렌더마다 새로 만들어지므로 키로만 다시 부른다
+    // store는 렌더마다 새로 만들어지므로 키로만 다시 부른다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.key, item.originalName]);
 

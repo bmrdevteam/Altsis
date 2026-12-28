@@ -56,7 +56,7 @@ import {
 } from "../utils/evaluationCsv.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
-  isTeacherEditableField,
+  isTeacherTextField,
   resolveFormEvaluation,
 } from "../utils/evaluationForm.js";
 import {
@@ -1283,7 +1283,7 @@ export const executeEvaluationDraftSkill = async ({
     resolveFormEvaluation(registration.formEvaluation, season.formEvaluation);
 
   const teacherEditable = formEvaluation.filter((f) =>
-    isTeacherEditableField(f)
+    isTeacherTextField(f)
   );
   const teacherEditableByLabel = new Map(
     teacherEditable.map((f) => [f.label, f])

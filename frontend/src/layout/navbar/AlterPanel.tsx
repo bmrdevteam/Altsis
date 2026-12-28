@@ -504,7 +504,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const formEvaluation = pageContext?.formEvaluation || [];
   const teacherEditableFields = useMemo(
-    () => formEvaluation.filter((f) => f?.label && f?.auth?.edit?.teacher),
+    () => formEvaluation.filter((f) => f?.label && f.type !== "file" && f?.auth?.edit?.teacher),
     [formEvaluation]
   );
   const defaultTargetLabels = useMemo(

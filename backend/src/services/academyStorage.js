@@ -26,6 +26,7 @@ export const FILE_STORAGE_CATEGORIES = [
   { key: "survey", name: "설문 파일", prefix: (id) => `${id}/survey/` },
   { key: "archive", name: "기록 파일", prefix: (id) => `${id}/archive/` },
   { key: "forms", name: "양식 파일", prefix: (id) => `${id}/forms/` },
+  { key: "evaluation", name: "평가 파일", prefix: (id) => `${id}/evaluation/` },
   { key: "aiRef", name: "AI 참고자료", prefix: (id) => `${id}/ai-ref/` },
   { key: "aiLibrary", name: "AI 라이브러리", prefix: (id) => `${id}/ai-library/` },
   { key: "alter", name: "Alter 첨부", prefix: (id) => `${id}/alter/` },

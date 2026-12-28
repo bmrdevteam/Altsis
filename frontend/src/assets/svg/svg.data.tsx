@@ -156,6 +156,7 @@ export const svgData = {
   text: (
     <path d="M5 4v3h5.5v12h3V7H19V4H5z"></path>
   ),
+  arrowsHorizontal: <path d="M8 7l-5 5 5 5v-3.5h8V17l5-5-5-5v3.5H8z"></path>,
   plus: <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path>,
   minus: <path d="M19 13H5v-2h14v2z"></path>,
   horizontalDots: (

@@ -112,6 +112,10 @@ const Form = (props: Props) => {
                       text: i18n.t("owner:season.form.select"),
                       color: "#8657ff",
                     },
+                    file: {
+                      text: i18n.t("owner:season.form.file"),
+                      color: "#2352A8",
+                    },
                   },
                   width: "80px",
                   textAlign: "center",

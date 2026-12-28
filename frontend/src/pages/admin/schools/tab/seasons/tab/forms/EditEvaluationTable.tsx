@@ -40,17 +40,25 @@ import { TFormEvaluation, TSeason } from "types/seasons";
 import { TTableHeader } from "components/tableV2/Table";
 import Popup from "components/popup/Popup";
 import { unflattenObject } from "functions/functions";
+import { evaluationAuthOf } from "utils/evaluationForm";
+import AddEvaluationItem from "./AddEvaluationItem";
 
 type Props = {
   _id: string;
   formEvaluation: TFormEvaluation;
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
   updateFormData: (seasonData: TSeason) => void;
-  isLocked: boolean;
+  /** 값을 쓴 항목의 이름. 하나라도 있으면 표에서 바로 고치지 않고, 쓴 항목은 고치거나 지울 수 없다. */
+  writtenLabels: string[];
+  /** 쓴 항목이 있어도 새 항목을 더할 수 있는 서버인지 */
+  canAdd: boolean;
 };
 
 const Index = (props: Props) => {
   const { SeasonAPI } = useAPIv2();
+  const isLocked = props.writtenLabels.length > 0;
+  const isWritten = (label: string) => props.writtenLabels.includes(label);
+  const [adding, setAdding] = useState<boolean>(false);
 
   const [refresh, setRefresh] = useState<boolean>(false);
 
@@ -75,6 +83,11 @@ const Index = (props: Props) => {
       ALERT_ERROR(err);
       setRefresh(true);
     }
+  };
+
+  const removeItem = (label: string) => {
+    if (!window.confirm(i18n.t("admin:seasons.forms.removeItemConfirm", { label }))) return;
+    updateHandler(formEvaluation.filter((item) => item.label !== label));
   };
 
   const getHeader = () => {
@@ -103,10 +116,14 @@ const Index = (props: Props) => {
             text: i18n.t("admin:schools.archive.select"),
             color: "#8657ff",
             onClick: (row: any) => {
-              if (props.isLocked) return;
+              if (isWritten(row.label)) return;
               setSelectedItemIdx(row.tableRowIndex - 1);
               setItemOptionPopupActive(true);
             },
+          },
+          file: {
+            text: i18n.t("admin:schools.archive.file"),
+            color: "#2352A8",
           },
         },
         width: "80px",
@@ -155,7 +172,22 @@ const Index = (props: Props) => {
         textAlign: "center",
       },
     ];
-    if (!props.isLocked) {
+    if (isLocked && props.canAdd) {
+      header.push({
+        text: "",
+        key: "label",
+        type: "text",
+        textAlign: "center",
+        width: "80px",
+        render: (label: string) =>
+          isWritten(label) ? null : (
+            <Button type="ghost" onClick={() => removeItem(label)}>
+              {i18n.t("admin:c.delete")}
+            </Button>
+          ),
+      });
+    }
+    if (!isLocked) {
       header.push({
         text: i18n.t("admin:c.edit"),
         type: "rowEdit",
@@ -176,7 +208,7 @@ const Index = (props: Props) => {
         text: i18n.t("admin:schools.archive.option"),
       },
     ];
-    if (!props.isLocked) {
+    if (!isWritten(formEvaluation[selectedItemIdx]?.label)) {
       header.push({
         text: i18n.t("admin:c.edit"),
         type: "rowEdit",
@@ -200,44 +232,39 @@ const Index = (props: Props) => {
 
   return (
     <>
+      {isLocked && props.canAdd && (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}>
+          <Button type="ghost" onClick={() => setAdding(true)}>
+            {i18n.t("admin:seasons.forms.addItem")}
+          </Button>
+        </div>
+      )}
+      {adding && (
+        <AddEvaluationItem
+          onClose={() => setAdding(false)}
+          onAdd={(item) => {
+            setAdding(false);
+            updateHandler([...formEvaluation, item]);
+          }}
+        />
+      )}
       <Table
         type="object-array"
         data={!refresh ? formEvaluation : []}
         onChange={(e: any[]) => {
-          if (props.isLocked) return;
+          if (isLocked) return;
           const formEvaluation: TFormEvaluation = e.map((_rawItem) => {
             const _item = unflattenObject(_rawItem);
+            const authOption =
+              _item.authOption !== "" ? _item.authOption : "editByTeacher";
             const item = {
               label: _item.label ?? "",
               type: _item.type !== "" ? _item.type : "input",
               options: _item.options ?? [],
               combineBy: _item.combineBy !== "" ? _item.combineBy : "term",
-              authOption:
-                _item.authOption !== "" ? _item.authOption : "editByTeacher",
-              auth: {
-                edit: {
-                  student: false,
-                  teacher: false,
-                },
-                view: {
-                  student: false,
-                  teacher: true,
-                },
-              },
+              authOption,
+              auth: evaluationAuthOf(authOption),
             };
-            switch (item.authOption) {
-              case "editByStudent":
-                item.auth.edit.student = true;
-                item.auth.view.student = true;
-                break;
-              case "editByTeacher":
-                item.auth.edit.teacher = true;
-                break;
-              case "editByTeacherAndStudentCanView":
-                item.auth.edit.teacher = true;
-                item.auth.view.student = true;
-                break;
-            }
             return item;
           });
           updateHandler(formEvaluation);
@@ -259,7 +286,7 @@ const Index = (props: Props) => {
             data={!refresh ? formEvaluation[selectedItemIdx].options : []}
             header={getOptionHeader()}
             onChange={(e) => {
-              if (props.isLocked) return;
+              if (isWritten(formEvaluation[selectedItemIdx].label)) return;
               formEvaluation[selectedItemIdx].options = e.map((row) =>
                 row["0"]?.trim()
               );

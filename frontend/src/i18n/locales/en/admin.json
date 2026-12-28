@@ -786,7 +786,13 @@
       "writtenKeptOne": "{{n}} written syllabus stays as is",
       "writtenKeptMany": "{{n}} written syllabi stay as is",
       "evaluation": "Evaluation form",
-      "evaluationLocked": "Cannot be changed: evaluation data exists."
+      "evaluationLocked": "Cannot be changed: evaluation data exists.",
+      "add": "Add",
+      "addItem": "+ Item",
+      "addItemTitle": "Add an evaluation item",
+      "optionLines": "Options (one per line)",
+      "removeItemConfirm": "Delete the item “{{label}}”?",
+      "writtenLocked": "Items with entered data cannot be changed or deleted."
     },
     "perm": {
       "col": "Permission",
