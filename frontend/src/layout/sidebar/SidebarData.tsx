@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import Svg from "../../assets/svg/Svg";
+import { ACADEMY_PAGES, OWNER_PAGES } from "components/sideMenu/menuPages";
 import { linkHref } from "utils/schoolLinks";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
@@ -39,14 +40,14 @@ export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = nav
       {
         title: "owner",
         name: tr("common:nav.owner"),
-        path: "/owner/academies",
-        icon: <Svg type="school" />,
+        path: OWNER_PAGES.academies.to,
+        icon: <Svg type={OWNER_PAGES.academies.icon} />,
       },
       {
         title: "platform",
         name: tr("common:nav.platform"),
-        path: "/owner/platform",
-        icon: <Svg type="gear" />,
+        path: OWNER_PAGES.platform.to,
+        icon: <Svg type={OWNER_PAGES.platform.icon} />,
       },
       {
         title: "guide",
@@ -204,15 +205,15 @@ export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = nav
     data.push({
       title: "admin",
       name: tr("common:nav.manage"),
-      path: "/admin/schools/list",
+      path: ACADEMY_PAGES.schools.to,
       icon: <Svg type="adminSettings" />,
       matchPaths: ["admin", "forms"],
       subLink: [
         {
           title: "forms",
           name: tr("common:nav.forms"),
-          path: "/forms",
-          icon: <Svg type="description" />,
+          path: ACADEMY_PAGES.forms.to,
+          icon: <Svg type={ACADEMY_PAGES.forms.icon} />,
         },
       ],
     });
@@ -220,41 +221,41 @@ export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = nav
     data.push({
       title: "admin",
       name: tr("common:nav.academyAdmin"),
-      path: "/admin/schools/list",
+      path: ACADEMY_PAGES.schools.to,
       icon: <Svg type="adminSettings" />,
       matchPaths: ["admin", "forms"],
       subLink: [
         {
           title: "forms",
           name: tr("common:nav.forms"),
-          path: "/forms",
-          icon: <Svg type="description" />,
+          path: ACADEMY_PAGES.forms.to,
+          icon: <Svg type={ACADEMY_PAGES.forms.icon} />,
         },
         {
           title: "users",
           name: tr("common:nav.users"),
-          path: "/admin/users",
-          icon: <Svg type="user" />,
+          path: ACADEMY_PAGES.users.to,
+          icon: <Svg type={ACADEMY_PAGES.users.icon} />,
         },
         {
           title: "plans",
           name: tr("common:nav.plan"),
-          path: "/admin/plans",
-          icon: <Svg type="analyze" />,
+          path: ACADEMY_PAGES.plans.to,
+          icon: <Svg type={ACADEMY_PAGES.plans.icon} />,
         },
         {
           title: "backup",
           name: tr("common:nav.backup"),
-          path: "/admin/backup",
-          icon: <Svg type="save" />,
+          path: ACADEMY_PAGES.backup.to,
+          icon: <Svg type={ACADEMY_PAGES.backup.icon} />,
         },
         ...(currentSchool?.academyFeatures?.sitePublishEnabled
           ? [
               {
                 title: "site",
                 name: tr("common:nav.website"),
-                path: "/admin/site",
-                icon: <Svg type="code" />,
+                path: ACADEMY_PAGES.site.to,
+                icon: <Svg type={ACADEMY_PAGES.site.icon} />,
               },
             ]
           : []),
@@ -263,8 +264,8 @@ export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = nav
               {
                 title: "email",
                 name: tr("common:nav.email"),
-                path: "/admin/email",
-                icon: <Svg type="notification" />,
+                path: ACADEMY_PAGES.email.to,
+                icon: <Svg type={ACADEMY_PAGES.email.icon} />,
               },
             ]
           : []),

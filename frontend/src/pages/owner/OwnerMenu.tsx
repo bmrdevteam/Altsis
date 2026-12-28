@@ -2,8 +2,7 @@
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import LinkMenu from "components/sideMenu/LinkMenu";
-
-export type OwnerPageKey = "academies" | "templates" | "platform";
+import { OWNER_PAGES, OwnerPageKey } from "components/sideMenu/menuPages";
 
 const OwnerMenu = ({ current, children }: { current: OwnerPageKey; children?: ReactNode }) => {
   const { t } = useTranslation(["owner", "common"]);
@@ -12,9 +11,9 @@ const OwnerMenu = ({ current, children }: { current: OwnerPageKey; children?: Re
       label={t("common:nav.owner")}
       current={current}
       items={[
-        { key: "academies", label: t("owner:list.title"), icon: "school", tone: "blue", to: "/owner/academies" },
-        { key: "templates", label: t("owner:public.title"), icon: "article", tone: "orange", to: "/owner/templates" },
-        { key: "platform", label: t("common:nav.platform"), icon: "gear", tone: "gray", to: "/owner/platform" },
+        { key: "academies", label: t("owner:list.title"), ...OWNER_PAGES.academies },
+        { key: "templates", label: t("owner:public.title"), ...OWNER_PAGES.templates },
+        { key: "platform", label: t("common:nav.platform"), ...OWNER_PAGES.platform },
       ]}
     >
       {children}

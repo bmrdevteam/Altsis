@@ -18,7 +18,7 @@ import MenuColumn from "./MenuColumn";
 import PageHead from "./PageHead";
 import style from "./sideMenu.module.scss";
 
-export type SideMenuItem = TabItem & { icon: string; tone?: Tone; count?: number };
+export type SideMenuItem = TabItem & { icon: string; tone: Tone; count?: number };
 
 export type SideMenuGroup = {
   key: string;
