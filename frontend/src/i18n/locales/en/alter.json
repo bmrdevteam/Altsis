@@ -241,7 +241,9 @@
     "changePlace": "Change place",
     "typeOwn": "Type your own",
     "decideForMe": "Decide for me",
-    "skip": "Skip"
+    "decide": "Decide for me",
+    "planCancel": "Cancel",
+    "planCancelled": "Canceled"
   },
   "askWord": {
     "planQuestion": "Go ahead with this plan?",

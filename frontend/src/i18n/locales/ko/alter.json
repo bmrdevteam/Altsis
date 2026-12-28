@@ -241,7 +241,9 @@
     "changePlace": "자리 바꾸기",
     "typeOwn": "직접 쓰기",
     "decideForMe": "알아서 정해 줘",
-    "skip": "건너뛰기"
+    "decide": "알아서 정하기",
+    "planCancel": "취소",
+    "planCancelled": "취소함"
   },
   "askWord": {
     "planQuestion": "이렇게 할까요?",
