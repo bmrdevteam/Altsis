@@ -19,4 +19,7 @@ test("부모께 보내는 글 안내는 한 번만 붙는다", () => {
   const both = readerNoteOf("보호자께, 어머니께 보낼 글");
   expect(both.split("먼저 있었던 일부터").length).toBe(2);
   expect(readerNoteOf("교감 선생님께 보낼 글")).toBe("");
+  // 메모 속 사실의 「어머니께 전화」는 받는 이가 아니다(tw-accident)
+  expect(readerNoteOf("경위서로 정리해 줘. 14:20 어머니께 전화. 앞으로 어떻게 할지도 적어 줘.")).toBe("");
+  expect(readerNoteOf("보호자께 문자 보냄. 이 메모로 표 만들어 줘")).toBe("");
 });
