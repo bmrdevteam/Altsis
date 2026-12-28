@@ -13,6 +13,7 @@
 import { shownAs } from "../core/sayLine.js";
 import { EMPTY_ANSWER_NOTE } from "../core/emptyAnswer.js";
 import { keepBody } from "../core/keptAnswer.js";
+import { driveSaveUnmet } from "../core/driveSave.js";
 import { cutOffCall, doneWriteClaims, unbackedCard, unbackedLookup, unbackedWrite } from "../core/unbackedLookup.js";
 import { unwrittenEdit } from "../core/unwrittenEdit.js";
 import { factsLeftOutNote } from "../core/answerFacts.js";
@@ -25,7 +26,7 @@ import { givesMaterial } from "../core/givenMaterial.js";
 import { particle } from "../core/particle.js";
 import { escapeDataJson } from "../core/untrusted.js";
 import { saysCannotSee, unusedWriteTools } from "./cannotAnswer.js";
-import { asksToWrite } from "../routing/rules/intent.js";
+import { asksToChange, asksToWrite } from "../routing/rules/intent.js";
 import { asksForText, givesInline, givesNotes } from "../routing/rules/givenNotes.js";
 
 /**
@@ -147,6 +148,7 @@ export const FINAL_CHECKS = [
         ...cutOffCall({ finish: turn.finish }),
         ...unbackedCard({ text, byName: turn.byName, called: turn.called, firstTurn: turn.firstTurn, prior: turn.priorDoc, asksNew: asksToWrite(turn.userMessage) }),
         ...turn.unread(),
+        ...driveSaveUnmet({ message: turn.userMessage, asksWrite: asksToChange(turn.userMessage), called: turn.called, byName: turn.byName }),
         ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given, shown: turn.screen, wrote: wroteAsked(text, turn.userMessage) }),
         ...written,
         // 앞 문서를 고치라는 턴에 문서를 다시 쓰지 않고 고쳤다고 한 답(#2979).

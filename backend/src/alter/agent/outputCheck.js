@@ -124,6 +124,25 @@ const wholeTables = (lines, echoed) => {
   return out;
 };
 
+/** 소제목·가로줄처럼 본문을 받치는 줄. 통째로 굵은 줄도 소제목으로 쓴다. */
+const isFrame = (line) => /^\s*(?:#{1,6}\s.*|\*\*[^*]+\*\*:?|[-*_]{3,})\s*$/.test(line);
+/**
+ * 다시 적은 본문 덩어리. 긴 줄만 지우면 「준비물 - 폐액통」·「⑤ 두 지점의 시각은 같다」 같은 짧은 줄과 소제목, 가로줄만 남아
+ * 답이 깨져 보였다(2026-12-29 ch-19c·20b). 지운 줄에 이어진 짧은 줄과 소제목도 함께 지운다. 본문에 없는 문장은 남긴다.
+ */
+const echoedBlock = (lines, keys, echoed, body) => {
+  const loose = lines.map((line, i) => echoed[i] || !line.trim() || isFrame(line) || (keys[i].length < MIN_ECHO && body.includes(keys[i])));
+  const out = [...echoed];
+  for (let start = 0; start < lines.length; start += 1) {
+    if (!loose[start]) continue;
+    let end = start;
+    while (end < lines.length && loose[end]) end += 1;
+    if (echoed.slice(start, end).some(Boolean)) out.fill(true, start, end);
+    start = end;
+  }
+  return out;
+};
+
 /**
  * 답 말풍선이 초안 카드의 본문을 다시 적었으면 그 줄을 지운다. 카드가 이미 본문을 보여 준다
  * (2026-12-11 9차 측정: 영어 공지 본문이 말풍선과 카드에 두 번). 겹친 줄이 본문의 반을 넘을 때만 본문을 다시 적은 것으로 본다.
@@ -138,7 +157,8 @@ export const dropDraftEcho = (answer, draftText) => {
   const echoed = wholeTables(lines, keys.map((key) => key.length >= MIN_ECHO && body.includes(key)));
   const copied = keys.reduce((sum, key, i) => sum + (echoed[i] ? key.length : 0), 0);
   if (copied * 2 < body.length) return text;
-  const kept = lines.filter((_line, i) => !echoed[i]).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  const inBlock = echoedBlock(lines, keys, echoed, body);
+  const kept = lines.flatMap((line, i) => (!inBlock[i] ? [line] : i > 0 && !inBlock[i - 1] ? [""] : [])).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return kept || text;
 };
 

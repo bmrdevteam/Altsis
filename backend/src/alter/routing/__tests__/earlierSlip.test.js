@@ -26,3 +26,13 @@ test("앞 답에 없던 말을 했다고 고백하는 문장을 뺀다(2026-12-2
   const real = "이전 답에서 줄였다고 했던 내용은 반영되지 않았습니다. 이번에 줄였습니다.";
   expect(withoutInventedSlip(real, `${seen}\n글을 반으로 줄였습니다.`)).toBe(real);
 });
+
+test("「앞서 고쳤다고 말씀드렸지만」도 앞에 그런 말이 없으면 빼고, 스스로 한 점검 줄도 뺀다(ch-07c·09a)", () => {
+  const seen = "보고서를 만들었습니다.\n요일이 틀렸어. 다시 맞춰 줘";
+  expect(withoutInventedSlip('보고서를 다시 맞췄습니다. 앞서 "고쳤습니다"라고 말씀드렸지만 실제로는 문서를 고치지 않은 상태였고, 이번에 고쳤습니다.', seen)).toBe("보고서를 다시 맞췄습니다.");
+  const real = "앞서 만들었다고 말씀드렸지만 표는 넣지 않았습니다.";
+  expect(withoutInventedSlip(real, seen)).toBe(real);
+  const booked = "앞서 정한 날은 비가 오지 않지만 우산을 챙기세요.";
+  expect(withoutInventedSlip(booked, seen)).toBe(booked);
+  expect(withoutRetake("Hidden line check: none needed.\n\n시간표를 만들었습니다.")).toBe("시간표를 만들었습니다.");
+});
