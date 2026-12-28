@@ -62,3 +62,12 @@ export const retryPush = async (send, firstError, wait = sleep) => {
   }
   return { ok: false, retries, error };
 };
+
+/**
+ * 보낸 시각을 담는다. 휴대폰(sw.js)이 알림의 시각으로 써서, 늦게 닿은 알림이 「몇 분 전」으로 보인다.
+ * 다시 보내도 처음 보낸 시각이 그대로 간다.
+ * @param {string} payload JSON 글자
+ * @param {number} [now]
+ */
+export const withSentAt = (payload, now = Date.now()) =>
+  JSON.stringify({ ...JSON.parse(payload), sentAt: now });

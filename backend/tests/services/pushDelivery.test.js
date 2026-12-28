@@ -1,4 +1,4 @@
-import { pushFailureKind, retryDelayMs, retryPush, RETRY_DELAYS_MS } from "../../src/services/pushDelivery.js";
+import { pushFailureKind, retryDelayMs, retryPush, RETRY_DELAYS_MS, withSentAt } from "../../src/services/pushDelivery.js";
 
 const http = (statusCode, headers = {}) => Object.assign(new Error("push"), { statusCode, headers });
 const failed = (code) => Object.assign(new Error(code), { code });
@@ -45,5 +45,9 @@ describe("푸시 다시 보내기", () => {
     expect([busy.ok, calls]).toEqual([false, RETRY_DELAYS_MS.length]);
     const gone = await retryPush(async () => { throw http(410); }, http(503), async () => {});
     expect([gone.ok, gone.retries, gone.error.statusCode]).toEqual([false, 1, 410]);
+  });
+
+  test("보낸 시각을 담고 나머지는 그대로 둔다", () => {
+    expect(JSON.parse(withSentAt('{"title":"가","badgeCount":2}', 5))).toEqual({ title: "가", badgeCount: 2, sentAt: 5 });
   });
 });

@@ -10,7 +10,7 @@ import {
   PushSubscription,
 } from "../models/index.js";
 import { logger } from "../log/logger.js";
-import { PUSH_TIMEOUT_MS, pushFailureKind, retryPush } from "./pushDelivery.js";
+import { PUSH_TIMEOUT_MS, pushFailureKind, retryPush, withSentAt } from "./pushDelivery.js";
 import { listInactiveUserIds } from "./userActivation.js";
 
 /**
@@ -139,6 +139,7 @@ const retryInBackground = (academyId, sub, send, firstError, userId) =>
 /** 사용자 한 명의 기기들에 보낸다. 첫 발송에서 알림 서버가 받은 수를 돌려준다. */
 export const sendToSubscriptions = async (academyId, subs, payload, userId) => {
   let sent = 0;
+  const stamped = withSentAt(payload);
   await Promise.all(
     subs.map(async (sub) => {
       const send = () =>
@@ -150,7 +151,7 @@ export const sendToSubscriptions = async (academyId, subs, payload, userId) => {
               auth: sub.keys.auth,
             },
           },
-          payload,
+          stamped,
           PUSH_OPTIONS
         );
       try {

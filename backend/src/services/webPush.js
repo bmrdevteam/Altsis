@@ -272,7 +272,6 @@ export const sendWebPushesForNotifications = async ({
   notifications,
   settingsByUserId = {},
 }) => {
-  const startedAt = Date.now();
   if (!ensureConfigured()) {
     logger.warn("Web Push skipped: VAPID is not configured");
     return;
@@ -366,7 +365,6 @@ export const sendWebPushesForNotifications = async ({
         url,
         tag: tagForNotification(notification),
         notificationType: notification.notificationType,
-        sentAt: startedAt,
         ...(badgeCount != null ? { badgeCount } : {}),
       });
 
@@ -377,7 +375,7 @@ export const sendWebPushesForNotifications = async ({
         notification.userId
       );
       logger.info(
-        `Web Push sent ${sent}/${subs.length} for ${notification.userId} (${notification.notificationType}) in ${Date.now() - startedAt}ms`
+        `Web Push sent ${sent}/${subs.length} for ${notification.userId} (${notification.notificationType})`
       );
     } catch (err) {
       logger.warn(`Web Push batch failed for ${userKey}: ${err.message}`);
@@ -408,7 +406,6 @@ export const sendChatWebPushes = async ({
   boardId,
   schoolId: boardSchoolId,
 }) => {
-  const startedAt = Date.now();
   if (!ensureConfigured()) {
     return { sent: 0 };
   }
@@ -477,7 +474,6 @@ export const sendChatWebPushes = async ({
           roomId || userKey
         }`,
         notificationType: "chatMessage",
-        sentAt: startedAt,
         ...(badgeCount != null ? { badgeCount } : {}),
       });
 
@@ -496,7 +492,7 @@ export const sendChatWebPushes = async ({
   });
 
   if (totalSent > 0) {
-    logger.info(`Chat Web Push sent ${totalSent} notification(s) in ${Date.now() - startedAt}ms`);
+    logger.info(`Chat Web Push sent ${totalSent} notification(s)`);
   }
   return { sent: totalSent };
 };
@@ -536,7 +532,6 @@ export const sendTestWebPush = async (academyId, user) => {
     url,
     tag: `test:${Date.now()}`,
     notificationType: "reminder",
-    sentAt: Date.now(),
     badgeCount: Math.max(badgeCount, 1),
   });
 
