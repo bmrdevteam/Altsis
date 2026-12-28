@@ -4,7 +4,7 @@
   "locale": "ko",
   "version": 1,
   "title": "시간표 (주 5일 8교시)",
-  "description": "",
+  "description": "월요일부터 금요일까지 8교시로 수강 시간을 고르는 시간표",
   "payload": {
     "type": "timetable",
     "title": "시간표 (주 5일 8교시)",

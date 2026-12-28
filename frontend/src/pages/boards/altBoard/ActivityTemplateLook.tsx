@@ -7,6 +7,7 @@
 import { answerOf, chosenOf } from "components/samples/examples/examples";
 import type { TExamples } from "components/samples/examples/types";
 import style from "components/template/look.module.scss";
+import { isFieldVisible } from "./fieldVisible";
 
 /** 본문의 칸을 순서대로. 순서가 같으면 적힌 순서를 지킨다 */
 export const orderedTemplateFields = (payload: any): any[] => {
@@ -102,6 +103,18 @@ const FieldBox = ({ field, examples }: { field: any; examples: TExamples }) => {
   );
 };
 
+/** 예시 답을 골랐을 때 보이는 칸만. 고른 답에 따라 나오는 칸(조건부 표시)은 실제 응답 화면과 같이 숨는다 */
+const shownFields = (payload: any, examples: TExamples): any[] => {
+  const fields = orderedTemplateFields(payload);
+  const answers = Object.fromEntries(
+    fields.map((field) => [
+      field?._id,
+      chosenOf(field)[0] ?? answerOf(examples, field),
+    ]),
+  );
+  return fields.filter((field) => isFieldVisible(field ?? {}, answers));
+};
+
 const ActivityTemplateLook = ({
   payload,
   examples,
@@ -110,7 +123,7 @@ const ActivityTemplateLook = ({
   examples: TExamples;
 }) => (
   <div className={style.look}>
-    {orderedTemplateFields(payload).map((field, index) => (
+    {shownFields(payload, examples).map((field, index) => (
       <div key={String(field?._id ?? index)} className={style.lookField}>
         <span className={style.lookLabel}>
           {String(field?.label || "").trim()}

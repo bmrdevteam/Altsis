@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type DragEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import { quizAnswerMissing, toggleCorrectOption } from "./quizAnswerKey";
 import { insertOptions, linkCondition, removeOptionAt, renameOption, withOptionIds } from "./optionIds";
 import { Trans, useTranslation } from "react-i18next";
@@ -49,7 +50,8 @@ import {
   isAccessListCustom,
   selectedIdsFromAccess,
 } from "./formAccess";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { ALERT_ERROR } from "hooks/useAPIv2";
+import { settingsShown, useFormSource } from "./formSource";
 import useRegisterAlterActivity from "hooks/useRegisterAlterActivity";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
@@ -230,7 +232,8 @@ const AltFormBuilder = ({
   onFormCreated,
 }: Props) => {
   const { t } = useTranslation("forms");
-  const { AltFormAPI, PostAPI, FileAPI, BoardAPI } = useAPIv2();
+  const { AltFormAPI, PostAPI, FileAPI, BoardAPI, source } = useFormSource();
+  const sections = settingsShown(SETTINGS_SECTIONS, source);
   const { currentSchool, currentSeason, currentUser } = useAuth();
 
   const handleEditorImageUpload = async (
@@ -303,6 +306,7 @@ const AltFormBuilder = ({
   const [showTracker, setShowTracker] = useState(false);
   const [currentFormId, setCurrentFormId] = useState(formId);
   const [isDirty, setIsDirty] = useState(false);
+  if (source) source.dirty.current = isDirty;
   // 저장하지 않고 뒤로·다른 탭·다른 화면으로 가면 묻는다(#2583: 고친 양식이 묻지 않고 사라졌다)
   useLeaveGuard(() => isDirty, true, undefined, leavesTab); const leaveBuilder = () => (!isDirty || window.confirm(leaveMessage())) && onBack();
   /** 비공개(true) / 공개(false). 신규는 비공개 */
@@ -340,7 +344,8 @@ const AltFormBuilder = ({
     () =>
       builderTab === "form"
         ? fields.map((f) => f._id)
-        : [...SETTINGS_SECTIONS],
+        : sections,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 보이는 설정은 여는 동안 바뀌지 않는다
     [builderTab, fields]
   );
   const [outlineSpyId, spyOutlineTo] = useScrollSpy({
@@ -357,7 +362,7 @@ const AltFormBuilder = ({
   } | null>(null);
 
   useRegisterAlterActivity({
-    enabled: !isLoading,
+    enabled: !isLoading && !source,
     label: formBuilderAlterLabel(board?.name),
     boardId: board?._id,
     boardName: board?.name,
@@ -809,7 +814,7 @@ const AltFormBuilder = ({
       };
 
       if (currentFormId) {
-        await AltFormAPI.UAltForm({ params: { _id: currentFormId }, data });
+        if ((await AltFormAPI.UAltForm({ params: { _id: currentFormId }, data })) === false) return;
       } else {
         const { form } = await AltFormAPI.CAltForm({
           data: { ...data, board: board._id },
@@ -1688,7 +1693,7 @@ const AltFormBuilder = ({
         links={field.links}
         uploading={uploadingContentField === field._id}
         onPreview={setPreviewFile}
-        onUpload={(file) => uploadContentAttachment(fieldIndex, file)}
+        onUpload={source ? undefined : (file) => uploadContentAttachment(fieldIndex, file)}
         onRemoveAttachment={(key) =>
           updateField(fieldIndex, {
             attachments: (field.attachments || []).filter((x) => x.key !== key),
@@ -1735,7 +1740,7 @@ const AltFormBuilder = ({
                 onChange={(md) => updateField(fieldIndex, { content: md })}
                 placeholder={t("builder.doc.responsePlaceholder")}
                 minHeight="220px"
-                onImageUpload={handleEditorImageUpload}
+                onImageUpload={source ? undefined : handleEditorImageUpload}
               />
             </>
           }
@@ -1761,7 +1766,7 @@ const AltFormBuilder = ({
               onChange={(md) => updateField(fieldIndex, { content: md })}
               placeholder={t("builder.doc.contentPlaceholder")}
               minHeight="220px"
-              onImageUpload={handleEditorImageUpload}
+              onImageUpload={source ? undefined : handleEditorImageUpload}
             />
             {renderDocResources(fieldIndex)}
           </div>
@@ -1783,7 +1788,7 @@ const AltFormBuilder = ({
               onChange={(md) => updateField(fieldIndex, { content: md })}
               placeholder={t("builder.doc.aiPlaceholder")}
               minHeight="220px"
-              onImageUpload={handleEditorImageUpload}
+              onImageUpload={source ? undefined : handleEditorImageUpload}
             />
             {renderDocResources(fieldIndex)}
           </div>
@@ -2819,7 +2824,9 @@ const AltFormBuilder = ({
   );
 
   // 저장·공개·삭제 (새 디자인: 문서 작성처럼 화면 아래 고정 줄에 둔다)
-  const saveActions = (
+  const saveActions = source ? (
+    source.bar && createPortal(source.saveButton({ onClick: () => handleSave("keep"), disabled: isSaving || !title.trim() }), source.bar)
+  ) : (
     <>
       <button
         type="button"
@@ -2880,7 +2887,7 @@ const AltFormBuilder = ({
     </>
   );
 
-  const renderStatusBadge = (extraStyle?: CSSProperties) => (
+  const renderStatusBadge = (extraStyle?: CSSProperties) => !source && (
     <span
       className={`${style.formCardBadge} ${
         isDraft ? style.badgePending : style.badgeOpen
@@ -2959,7 +2966,7 @@ const AltFormBuilder = ({
       >
         {t("builder.tab.settings")}
       </button>
-      {SETTINGS_SECTIONS.map((name) => (
+      {sections.map((name) => (
         <button
           type="button"
           key={name}
@@ -2983,7 +2990,7 @@ const AltFormBuilder = ({
   return (
     <div className={style.builderContainer}>
       {/* Header — 새 디자인은 제목 카드 안으로 옮김 */}
-      {!isModernStyle && (
+      {source ? saveActions : !isModernStyle && (
         <div className={style.builderHeader}>
           <div className={style.builderHeaderLeft}>
             <button className={style.backBtn} onClick={leaveBuilder}>
@@ -3003,7 +3010,7 @@ const AltFormBuilder = ({
 
         {/* Title Card — 새 디자인: 뒤로·상태·작업 단추를 카드 안에 */}
         <div className={`${style.gfCard} ${style.titleCard}`}>
-          {isModernStyle && (
+          {isModernStyle && !source && (
             <div className={style.subPageBackRow}>
               <button type="button" className={`${style.backBtn} ${style.rendererCardBack}`} onClick={leaveBuilder}
                 title={t("builder.header.back")}
@@ -3063,7 +3070,7 @@ const AltFormBuilder = ({
         {builderTab === "settings" && (
           <div className={style.settingsCard}>
             <div className={style.settingsSections}>
-              <section
+              {sections.includes("period") && <section
                 className={style.settingsSection}
                 data-settings-section="period"
               >
@@ -3271,7 +3278,7 @@ const AltFormBuilder = ({
                       </div>
                     )}
                 </div>
-              </section>
+              </section>}
 
               <section
                 className={style.settingsSection}
@@ -4020,7 +4027,7 @@ const AltFormBuilder = ({
                 </div>
               </section>
 
-              <section
+              {sections.includes("approval") && <section
                 className={style.settingsSection}
                 data-settings-section="approval"
               >
@@ -4039,9 +4046,9 @@ const AltFormBuilder = ({
                     onChange={setApprovalGroups}
                   />
                 </div>
-              </section>
+              </section>}
 
-              <section
+              {sections.includes("access") && <section
                 className={style.settingsSection}
                 data-settings-section="access"
               >
@@ -4156,7 +4163,7 @@ const AltFormBuilder = ({
                     </div>
                   )}
                 </div>
-              </section>
+              </section>}
 
               <section
                 className={style.settingsSection}
@@ -4325,7 +4332,7 @@ const AltFormBuilder = ({
             {renderFloatingToolbar()}
           </div>
         )}
-        {isModernStyle && (
+        {isModernStyle && !source && (
           <div
             className={style.builderSaveBar}
             role="toolbar"

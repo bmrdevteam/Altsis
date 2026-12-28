@@ -5,8 +5,10 @@
  * 이름으로 찾는 동안에는 찾은 묶음이 모두 펼쳐진다.
  * 목록은 서버가 정한다(소유자에게는 「전체」만 온다). 「공개 템플릿」 화면(pages/owner/templates)이 그린다.
  *
- * 소유자가 직접 추가(#2804): 제목 줄의 「올리기」(템플릿 파일 여럿을 「전체」로)와 「기본 템플릿」(저장소의 기본 템플릿 넣기).
- * 둘 다 이미 있는 이름은 건너뛰고, 결과를 목록 위에 보여 준다. 줄마다 「내려받기」로 파일을 받는다.
+ * 이름을 누르면 템플릿 창(TemplatePage)이 열려 내용을 미리 보고, 사본을 만들어 고쳐 올린다.
+ *
+ * 소유자가 직접 추가(#2804): 제목 줄의 「올리기」(템플릿 파일 여럿을 「전체」로)와 「기본 템플릿」(저장소의 기본 템플릿과 맞추기, DefaultsDialog).
+ * 결과를 목록 위에 보여 준다. 줄마다 「내려받기」로 파일을 받는다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import i18n from "i18n";
@@ -27,6 +29,9 @@ import {
   searchTemplates,
 } from "components/template/templateGroups";
 import pickerStyle from "components/template/template.module.scss";
+import TemplatePage from "components/template/page/TemplatePage";
+import { tabOf } from "components/template/page/shelf";
+import DefaultsDialog from "./DefaultsDialog";
 import TemplateGroupCard from "./TemplateGroupCard";
 import style from "./publicTemplates.module.scss";
 
@@ -39,11 +44,15 @@ const PublicTemplates = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   /** 삭제는 한 번 더 눌러야 한다 */
   const [armedId, setArmedId] = useState<string | null>(null);
-  /** 기본 템플릿을 넣은 결과. 넣는 중이면 "busy" */
-  const [defaults, setDefaults] = useState<TFileRow[] | "busy" | null>(null);
+  /** 기본 템플릿을 맞춘 결과 */
+  const [defaults, setDefaults] = useState<TFileRow[] | null>(null);
+  /** 지금 열린 창: 기본 템플릿 맞추기 */
+  const [matching, setMatching] = useState(false);
+  /** 내용을 보고 있는 템플릿 */
+  const [opened, setOpened] = useState<TTemplate | null>(null);
   const [keyword, setKeyword] = useState("");
   /** 펼친 묶음. 처음에는 모두 접혀 있다 */
-  const [opened, setOpened] = useState<
+  const [unfolded, setUnfolded] = useState<
     Partial<Record<TTemplateGroup, boolean>>
   >({});
   const alive = useRef(true);
@@ -75,27 +84,6 @@ const PublicTemplates = () => {
   const uploading = useTemplateUpload({ onAdded: load });
   const clearUpload = uploading.clear;
 
-  const addDefaults = async () => {
-    if (defaults === "busy") return;
-    setDefaults("busy");
-    clearUpload();
-    try {
-      const { result } = await TemplateAPI.CDefaultTemplates();
-      if (!alive.current) return;
-      setDefaults(
-        result.items.map((item) => ({
-          key: item.file,
-          name: item.title || item.file,
-          status: item.status,
-        })),
-      );
-      if (result.items.some((item) => item.status === "done")) load();
-    } catch (err) {
-      if (alive.current) setDefaults(null);
-      ALERT_ERROR(err);
-    }
-  };
-
   const run = async (template: TTemplate, work: () => Promise<void>) => {
     if (busyId) return;
     setBusyId(template._id);
@@ -126,7 +114,7 @@ const PublicTemplates = () => {
     [templates, keyword],
   );
   const isOpen = (group: TTemplateGroup) =>
-    searching || !!opened[group];
+    searching || !!unfolded[group];
 
   const renderActions = (template: TTemplate) => {
     const armed = armedId === template._id;
@@ -165,13 +153,12 @@ const PublicTemplates = () => {
       <PageActions count={templates?.length || undefined}>
         <UploadButton
           busy={uploading.busy}
-          disabled={defaults === "busy"}
           onFiles={(files) => {
             setDefaults(null);
             uploading.upload(files);
           }}
         />
-        <PanelButton disabled={defaults === "busy" || uploading.busy} onClick={addDefaults}>
+        <PanelButton disabled={uploading.busy} onClick={() => setMatching(true)}>
           {i18n.t("owner:public.defaults")}
         </PanelButton>
       </PageActions>
@@ -183,7 +170,7 @@ const PublicTemplates = () => {
           onClose={uploading.clear}
         />
       )}
-      {Array.isArray(defaults) && (
+      {defaults && (
         <FileResult rows={defaults} onClose={() => setDefaults(null)} />
       )}
       {loadFailed && (
@@ -213,14 +200,36 @@ const PublicTemplates = () => {
               items={items}
               open={isOpen(group)}
               onToggle={() =>
-                setOpened((prev) => ({ ...prev, [group]: !isOpen(group) }))
+                setUnfolded((prev) => ({ ...prev, [group]: !isOpen(group) }))
               }
+              onOpen={setOpened}
               renderActions={renderActions}
             />
           ))}
         </ul>
       ) : (
         !loadFailed && <div className={pickerStyle.empty}>{emptyText}</div>
+      )}
+      {matching && (
+        <DefaultsDialog
+          onDone={(rows) => {
+            clearUpload();
+            setDefaults(rows);
+            setMatching(false);
+            load();
+          }}
+          onClose={() => setMatching(false)}
+        />
+      )}
+      {opened && (
+        <TemplatePage
+          tab={tabOf(opened.kind)}
+          templateId={opened._id}
+          onClose={() => {
+            setOpened(null);
+            load();
+          }}
+        />
       )}
     </section>
   );

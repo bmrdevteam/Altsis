@@ -1276,6 +1276,32 @@
       "noAccessDesc": "삭제되었거나 공유되지 않았습니다.",
       "removeAsk": "「{{name}}」을(를) 삭제할까요?",
       "copyLink": "링크 복사"
+    },
+    "copy": {
+      "make": "사본 만들기",
+      "title": "{{name}} 사본",
+      "back": "뒤로",
+      "done": "완료",
+      "takeOut": "빼기",
+      "empty": "담긴 것이 없습니다.",
+      "sameName": "같은 이름의 템플릿이 있습니다."
+    },
+    "defaults": {
+      "title": "기본 템플릿",
+      "add": "넣기",
+      "update": "새 내용으로 바꾸기",
+      "remove": "빼기",
+      "none": "모두 최신입니다.",
+      "sum": {
+        "add": "넣은 것 {{n}}",
+        "update": "바꾼 것 {{n}}",
+        "remove": "뺀 것 {{n}}"
+      },
+      "state": {
+        "add": "넣음",
+        "update": "바꿈",
+        "remove": "뺌"
+      }
     }
   },
   "driveBackup": {

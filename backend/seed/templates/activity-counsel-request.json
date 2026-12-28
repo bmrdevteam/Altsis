@@ -1,0 +1,106 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "상담 신청",
+  "description": "학생과 보호자가 바라는 때와 이야기할 것을 적어 상담을 신청합니다.",
+  "category": "request",
+  "payload": {
+    "title": "상담 신청",
+    "description": "학생과 보호자가 바라는 때와 이야기할 것을 적어 상담을 신청합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "상담 받는 사람",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "학생",
+          "보호자",
+          "학생과 보호자"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "바라는 날짜",
+        "type": "multiDate",
+        "required": true,
+        "validation": {
+          "allowedDays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "바라는 시간",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "점심시간",
+          "방과후",
+          "저녁"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "상담 방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "만나서",
+          "전화",
+          "화상"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "이야기할 것",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "공부",
+          "진로·진학",
+          "친구 관계",
+          "학교생활",
+          "마음 건강",
+          "기타"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "미리 알리고 싶은 것",
+        "type": "textarea",
+        "required": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "정한 날짜와 시간",
+        "type": "text",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}
