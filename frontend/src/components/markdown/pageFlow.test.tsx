@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { Editor } from "@tiptap/react";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
 import { buildPrintClone } from "./printEditorContent";
@@ -53,8 +53,8 @@ it("넘치는 문단 앞에 빈 칸을 끼우고, 저장하는 글과 인쇄 사
   expect(editor.can().undo()).toBe(false);
 
   act(() => void editor.commands.insertContentAt(0, "<p>앞</p>"));
-  await settle();
-  expect(gaps().map((gap) => gap.nextElementSibling?.textContent)).toEqual(["셋"]);
+  // 앞서 재는 데 오래 걸렸으면 잠깐(REST) 쉰 뒤에 다시 재므로, 정한 시간 대신 될 때까지 기다린다.
+  await waitFor(() => expect(gaps().map((gap) => gap.nextElementSibling?.textContent)).toEqual(["셋"]));
 
   view.unmount();
   expect(gaps()).toEqual([]);
