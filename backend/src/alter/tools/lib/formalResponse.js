@@ -135,6 +135,7 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
   const line = [];
   const dropped = [];
   let circulation = [];
+  const unknownCirculation = [];
   for (const field of fields) {
     if (field.type === "approval") {
       const made = approvalValue(form, field, { approvers: said.approvers, group: said.approvalGroup }, candidates.approval);
@@ -145,7 +146,7 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
       unpicked.push(...made.missing);
     } else if (field.type === "circulation") {
       const made = circulationValue(form, field, said.circulation, candidates.circulation);
-      if (made.error) return { error: made.error };
+      unknownCirculation.push(...made.unknown);
       if (made.users.length) data[field._id] = made.users;
       circulation = made.users;
       if (field.required && !made.users.length) missing.push(field.label);
@@ -176,5 +177,5 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
   const draft = Boolean(said.draft) || unpicked.length > 0 || manual.some((field) => field.required) || (saysAttachment(docs) && manual.some((field) => field.type === "file"));
   if (missing.length && !said.draft) return { error: `꼭 채울 자리가 비었습니다: ${quoted(missing)}. 아는 값이면 넣어 다시 부르고, 모르면 사용자에게 한 번에 물으세요(먼저 저장만 원하면 draft: true).` };
   if (!card.length) return { error: "넣을 값이 없습니다." };
-  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...unpicked.map((label) => `결재 ${label}`), ...left], unpicked, manual: manual.map((field) => field.label), draft, line, circulation, trimmed: docs.flatMap((doc) => doc.trimmed), dropped: dropped.map((step) => `${step.label} ${step.approver?.userName || ""}`.trim()) };
+  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...unpicked.map((label) => `결재 ${label}`), ...left], unpicked, manual: manual.map((field) => field.label), draft, line, circulation, unknownCirculation, trimmed: docs.flatMap((doc) => doc.trimmed), dropped: dropped.map((step) => `${step.label} ${step.approver?.userName || ""}`.trim()) };
 };

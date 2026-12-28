@@ -57,6 +57,15 @@ describe("기안문·결재 양식에 채워 내기", () => {
     expect((await submitFormResponse.propose(ctx(), { ...filled, approvers: [{ step: "부장", person: "없는사람" }] })).summary).toContain("결재 후보에서");
   });
 
+  test("회람 후보에 없는 이름은 빼고 카드를 낸다(첫 품의서가 세 번 튕겨 카드 없이 끝났다)", async () => {
+    const out = await submitFormResponse.propose(ctx(), { ...filled, approvers: line, circulation: ["지출/물품구매회람", "윤덕희", "고등(회람)"] });
+    expect(out.error).toBeUndefined();
+    const shown = Object.fromEntries(out.card.fields.map((field) => [field.label, field.value]));
+    expect(shown["회람"]).toBeTruthy();
+    expect(JSON.stringify(shown)).not.toContain("윤덕희");
+    expect(JSON.stringify(out)).toContain("뺀 이름: 「지출/물품구매회람」, 「윤덕희」");
+  });
+
   test("금액이 맞지 않으면 카드를 내지 않는다", async () => {
     const out = await submitFormResponse.propose(ctx(), { document: [filled.document[0], { slot: "본문", value: BODY.replace("45,000", "54,000") }], approvers: line });
     expect([out.error, out.summary.includes("45,000")]).toEqual(["INVALID_INPUT", true]);

@@ -51,3 +51,14 @@ test("갈래 낱말이 먼저 다른 뜻으로 나와도 센 수를 견주고, �
   expect(wrongTableCounts(`기준 20시간 이상이면 충족으로 봤고, 10명 중 5명이 충족, 5명이 미달입니다.${table}`)).toEqual([]);
   expect(wrongTableCounts(`5명이 충족, 5명이 미달입니다. 가상1을 충족으로 바꾸면 6명이 충족, 4명이 미달입니다.${table}`)).toEqual([]);
 });
+
+describe("모르는 값뿐인 열", () => {
+  const table = "| 문항 | 난이도 | 성취기준 번호 | 예상 정답률 | 비고 |\n|---|---|---|---|---|\n| 1번 | 쉬움 | 정보 없음 | 정보 없음 | - |";
+  test("넣어 달라고 한 칸은 비어 있어도 두고, 말하지 않은 칸만 뺀다", () => {
+    const dropped = [];
+    const out = withoutUnknownColumns(table, dropped, "성취기준 번호랑 예상 정답률도 넣어 줘. 번호는 아직 못 찾았어.");
+    expect(out).toContain("| 문항 | 난이도 | 성취기준 번호 | 예상 정답률 |");
+    expect(dropped).toEqual(["비고"]);
+    expect(withoutUnknownColumns(table)).toContain("| 문항 | 난이도 |\n");
+  });
+});

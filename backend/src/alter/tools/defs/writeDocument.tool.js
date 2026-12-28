@@ -18,7 +18,7 @@ import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { designFact, keepMarks, marksFirst } from "../lib/openDesign.js";
-import { changeLine, editCheck, isDocEdit, renamedFrom, titleFor, unmarkDoc } from "../../core/draftEdit.js";
+import { changeLine, editCheck, isDocEdit, ownTitleOf, renamedFrom, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
 import { lengthLine, lengthMiss, shortenMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
@@ -210,10 +210,10 @@ export default defineTool({
     // 앞 턴 기록 머리 줄("[작성한 웹 문서「…」…]")을 흉내 낸 제목·본문은 그 줄을 떼고 받는다.
     const { content: said, marked } = keepMarks(ctx, rawArgs.content); // 디자인 번호([[3]])는 떼어 두고 끝에서 입힌다
     const unmarked = unmarkDoc({ title: rawArgs.title, content: said });
-    const title = (renamedFrom(unmarked, openDocOf(ctx), ctx.userMessage ?? ctx.message) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
+    const title = (ownTitleOf(unmarked, openDocOf(ctx)) || renamedFrom(unmarked, openDocOf(ctx), ctx.userMessage ?? ctx.message) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
-    const undated = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed));
+    const undated = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed, [ctx.userMessage ?? ctx.message, ctx.heard, openDocOf(ctx)?.content].filter(Boolean).join("\n")));
     const plain = withoutLookupTalk(withoutInlineAnswers(undated), ctx.userMessage ?? ctx.message);
     const placed = withLaterInPlace(title, plain);
     const cared = withoutOwnTitle(placed, ctx.user?.userName);

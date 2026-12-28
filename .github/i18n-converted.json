@@ -294,7 +294,7 @@
     "frontend/src/pages/admin/schools/tab/BoardManagement.tsx",
     "frontend/src/pages/admin/schools/tab/Dashboard.tsx",
     "frontend/src/pages/admin/schools/tab/AISettings/Index.tsx",
-    "frontend/src/pages/admin/schools/tab/AISettings/useSeasonMembers.ts",
+    "frontend/src/pages/admin/schools/tab/AISettings/useSchoolMembers.ts",
     "frontend/src/pages/admin/schools/tab/seasons/AddPopup.tsx",
     "frontend/src/pages/admin/schools/tab/seasons/Season.tsx",
     "frontend/src/pages/admin/schools/tab/seasons/tab/Basic.tsx",

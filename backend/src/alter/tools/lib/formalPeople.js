@@ -76,18 +76,22 @@ const wrap = (steps, lineSource) => ({
   circulation: [],
 });
 
-/** 회람 칸 값: 사람이나 묶음 이름들. */
+/**
+ * 회람 칸 값: 사람이나 묶음 이름들. 후보에 없는 이름은 빼고 unknown에 담는다. 회람은 곁들이는 칸인데 틀린 이름 하나마다
+ * 기안을 통째로 돌려보내, 첫 품의서가 세 번 만에 카드 없이 끝났다(2026-12-28 #2847 48묶음, 두 번 다).
+ */
 export const circulationValue = (form, field, said = [], candidates) => {
   const cfg = getCirculationConfig(field);
-  if (cfg.mode !== "pick") return said.length && cfg.mode === "fixed" ? { error: "이 활동의 회람 대상은 고정이라 바꿀 수 없습니다." } : { users: [] };
+  if (cfg.mode !== "pick") return { users: [], unknown: cfg.mode === "fixed" ? [...said] : [] };
   const users = [];
+  const unknown = [];
   for (const name of said) {
     const group = findGroup(form, "circulation", name);
     const found = group ? group.members.map((member) => findPerson(candidates, member.user)).filter(Boolean) : [findPerson(candidates, name)].filter(Boolean);
-    if (!found.length) return { error: `회람 후보에 없습니다: 「${name}」. 묶음: ${groupsOf(form, "circulation").map((one) => `「${one.title}」`).join(", ") || "없음"}` };
+    if (!found.length) unknown.push(name);
     for (const one of found) if (!users.some((each) => each.userId === String(one.userId))) users.push(approverOf(one));
   }
-  return { users };
+  return { users, unknown };
 };
 
 const groupText = (group) => `「${group.title}」(${group.members.slice(0, 8).map((member) => [member.label, nameOf(member.user)].filter(Boolean).join(" ")).join(", ")})`;
