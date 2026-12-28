@@ -221,7 +221,7 @@ export const seasonHasEvaluationData = async (ctx, seasonId) => {
 };
 
 export const EVALUATION_KIND = { text: "input", number: "input-number", select: "select" };
-export const EVALUATION_KIND_LABEL = { input: "텍스트", "input-number": "숫자", select: "선택" };
+export const EVALUATION_KIND_LABEL = { input: "텍스트", "input-number": "숫자", select: "선택", file: "파일" };
 export const EVALUATION_EDIT_BY = {
   teacher: "editByTeacher",
   student: "editByStudent",

@@ -87,7 +87,7 @@ describe("평가 항목 변환", () => {
   });
 
   test.each([
-    ["모르는 종류", { type: "file" }],
+    ["모르는 종류", { type: "video" }],
     ["모르는 묶는 단위", { combineBy: "month" }],
     ["모르는 권한", { authOption: "editByParent" }],
     ["빈 이름", { label: "" }],

@@ -12,7 +12,7 @@
 
 import crypto from "node:crypto";
 import { maxBytesOf, utf8Bytes } from "../../../services/archiveFieldLimit.js";
-import { isStudentViewField, isTeacherEditableField } from "../../../utils/evaluationForm.js";
+import { isStudentViewField, isTeacherTextField } from "../../../utils/evaluationForm.js";
 import { particle } from "../../core/particle.js";
 import { listParam, sayParts } from "../../core/say.js";
 import { pickTargetLabels } from "./evaluationDraftTarget.js";
@@ -31,8 +31,8 @@ export const isEmptyValue = (value) => {
 
 const asText = (value) => (value == null ? "" : typeof value === "string" ? value : String(value));
 
-/** 교사가 쓰는 평가 항목. 학생만 쓰는 칸(자기평가)은 교사가 대신 쓰지 않는다. */
-export const teacherFields = (form = []) => (Array.isArray(form) ? form : []).filter((item) => isTeacherEditableField(item));
+/** 교사가 글로 쓰는 평가 항목. 학생만 쓰는 칸(자기평가)은 교사가 대신 쓰지 않고, 파일 칸은 글을 넣을 수 없다. */
+export const teacherFields = (form = []) => (Array.isArray(form) ? form : []).filter((item) => isTeacherTextField(item));
 
 /** 말한 항목 이름 → 양식 항목 하나. 정확히 같으면 그것, 아니면 앞부분·줄임말로 하나만 맞을 때. */
 export const matchField = (fields = [], said = "") => {
