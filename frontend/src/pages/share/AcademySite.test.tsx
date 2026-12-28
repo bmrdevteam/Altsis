@@ -1,4 +1,4 @@
-/** 짧은 주소로 여는 홈페이지. 없으면 예전 공개 웹사이트로 넘긴다. */
+/** 짧은 주소로 여는 홈페이지. 없으면 열 수 없다고 알린다. */
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AcademySite from "./AcademySite";
@@ -6,7 +6,6 @@ import AcademySite from "./AcademySite";
 const mockRead = jest.fn();
 const mockApi = { RAcademySite: (...args: string[]) => mockRead(...args) };
 jest.mock("hooks/useSourceFileAPI", () => ({ __esModule: true, default: () => mockApi, academySiteUrl: (id: string, name: string) => `https://server.example/${id}/${name}` }));
-jest.mock("routes/redirects", () => ({ SitesPublicRedirect: () => <p>예전 웹사이트</p> }));
 
 beforeAll(() => {
   window.ResizeObserver = window.ResizeObserver ?? (class { observe() {} disconnect() {} unobserve() {} } as never);
@@ -41,12 +40,9 @@ test("검색 노출을 켠 대표 홈페이지", async () => {
   expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://server.example/dalbit/");
 });
 
-test("없는 주소와 예전 사이트의 파일은 예전 웹사이트로 넘긴다", async () => {
+test("그 주소의 홈페이지가 없으면 열 수 없다고 알리고 검색에서 뺀다", async () => {
   mockRead.mockRejectedValue(new Error("404"));
   open("/sites/dalbit/about.html");
-  expect(await screen.findByText("예전 웹사이트")).toBeInTheDocument();
-  mockRead.mockClear();
-  open("/sites/dalbit/css/style.css");
-  expect((await screen.findAllByText("예전 웹사이트")).length).toBe(2);
-  expect(mockRead).not.toHaveBeenCalled();
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(robots()).toHaveAttribute("content", "noindex, nofollow");
 });

@@ -90,7 +90,6 @@ export type TAcademyFeatures = {
   chatEnabled: boolean;
   boardEnabled: boolean;
   aiEnabled: boolean;
-  sitePublishEnabled?: boolean;
   emailNotifyEnabled?: boolean;
   alterSchedulesEnabled?: boolean;
   alterEventTriggersEnabled?: boolean;

@@ -743,7 +743,7 @@ const ManageBoardPopup = ({
               {i18n.t("admin:c.cancel")}
             </Button>
             <Button type="ghost" onClick={handleSubmit} disabled={isSubmitting}>
-              {isSubmitting ? i18n.t("admin:bm.saving") : i18n.t("admin:site.save")}
+              {isSubmitting ? i18n.t("admin:bm.saving") : i18n.t("common:action.save")}
             </Button>
           </div>
         </div>
