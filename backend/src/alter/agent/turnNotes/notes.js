@@ -38,6 +38,7 @@ import { weekdaySpanNote } from "../../core/weekdaySpan.js";
 import { sharedTimesNote } from "../../core/sharedTimes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
 import { givenSumsNote } from "../../core/givenSums.js";
+import { paidHoursNote } from "../../core/paidHours.js";
 import { relativeDatesNote } from "../../core/koDates.js";
 import { pastedInstructionNote } from "../../core/pastedInstructions.js";
 import { listReferentNote } from "../../core/listReferent.js";
@@ -49,7 +50,7 @@ import { pastedTableNote } from "../../tools/lib/pastedTable.js";
 import { formResponseScreenNote } from "../../tools/lib/formResponseDraftTarget.js";
 import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
 import { settingCandidateNote } from "../../tools/lib/settingsCandidates.js";
-import { asksToChange } from "../../routing/rules/intent.js";
+import { asksToChange, asksToWrite } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, SCHOOL_PLACE_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { openTableNote } from "../../core/openTable.js";
@@ -60,6 +61,8 @@ import { sourceNote } from "../../skills/sourceDrafts.js";
 import { openDesignNote } from "../../tools/lib/openDesign.js";
 
 const isStudent = (t) => t.skillGate?.actor?.student === true;
+/** 문서를 쓰거나 앞 문서를 고치는 턴인가. 「신청 방법만 1, 2, 3 단계로」·「우리 학교 이름은 빼고」는 방법이나 학교 정보를 묻는 말이 아니다. */
+const writesDoc = (t) => Boolean(t.turnDocNote) || mayEditDoc(t.message, t.priorDoc);
 const hasTool = (t, name) => t.runnable.some((tool) => tool.name === name);
 
 /** @type {{ id: string, when: string, data?: boolean, applies?: (turn: object) => boolean, text: (turn: object) => string }[]} */
@@ -78,7 +81,7 @@ export const TURN_NOTES = [
   { id: "boundary", when: "Alter가 하지 않는 일(개인정보 등)을 요청", text: (t) => boundaryNote(t.message) },
   { id: "advice", when: "남의 부탁·문의에 어떻게 할지 물음", text: (t) => adviceNote(t.message) },
   { id: "lesson-bundle", when: "여러 차시를 묶은 수업안을 부탁함", text: (t) => lessonBundleNote(t.message) },
-  { id: "general-howto", when: "특정 대상 없이 일하는 방법을 물음", text: (t) => generalHowToNote(t.message) },
+  { id: "general-howto", when: "특정 대상 없이 일하는 방법을 물음", applies: (t) => !writesDoc(t) && !asksToWrite(t.message), text: (t) => generalHowToNote(t.message) },
   { id: "given-material", when: "점검할 내용을 요청 글에 적어 줌", text: (t) => givenMaterialNote(t.message) },
   {
     id: "decide-for-me",
@@ -107,7 +110,7 @@ export const TURN_NOTES = [
     id: "work-flow",
     when: "채팅에서 이번 말이 업무(활동·보드·결재 등)를 말함",
     applies: (t) => t.mode === "chat",
-    text: (t) => workFlowNote(t.deps.work, t.message, t.runnable, t.ctx.pageContext),
+    text: (t) => workFlowNote(t.deps.work, t.message, t.runnable, t.ctx.pageContext, { writesDoc: writesDoc(t) }),
   },
   { id: "doc", when: "문서(회의록·가정통신문 등)를 쓰는 턴", text: (t) => t.turnDocNote },
   {
@@ -128,12 +131,13 @@ export const TURN_NOTES = [
   // 학기 날짜를 물으면 학기 설정의 기간(#801).
   { id: "season-period", when: "학기 날짜를 물음", text: (t) => seasonPeriodNote(t.message, t.ctx.season) },
   // 학교 이름·학교 ID를 물으면 학교 설정 값(#913).
-  { id: "school-info", when: "학교 이름·ID를 물음", text: (t) => schoolInfoNote(t.message, t.ctx.school) },
+  { id: "school-info", when: "학교 이름·ID를 물음", applies: (t) => !writesDoc(t), text: (t) => schoolInfoNote(t.message, t.ctx.school) },
   { id: "relative-dates", when: "요청에 '다음 주 화요일' 같은 날짜 말이 있음", text: (t) => relativeDatesNote(t.message, t.now, t.timeZone) },
   { id: "given-years", when: "요청에 해 없이 적힌 날짜가 올해가 아님", text: (t) => givenYearsNote(t.message, t.now, t.timeZone) },
   { id: "wrong-weekday", when: "요청에 적힌 날짜와 요일이 맞지 않음", text: (t) => wrongWeekdayNote(t.message, t.now, t.timeZone) },
   { id: "trip-sums", when: "출장비를 편도·하룻밤 값으로 적음", text: (t) => tripSumsNote(t.message) },
   { id: "given-sums", when: "요청에 적힌 금액의 셈이 맞지 않음", text: (t) => givenSumsNote(t.message) },
+  { id: "paid-hours", when: "강의 시각과 강사료에 곱한 시간이 다름", text: (t) => paidHoursNote(t.message) },
   { id: "people-sum", when: "반별 인원과 전체 인원이 맞지 않음", text: (t) => peopleSumNote(t.message) },
   { id: "edit-now", when: "앞 문서를 고쳐 달라고 함(방법만 되묻고 끝난 턴, ch-08b·21c)", applies: (t) => mayEditDoc(t.message, t.priorDoc), text: () => EDIT_NOW },
   { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },

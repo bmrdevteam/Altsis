@@ -18,6 +18,7 @@ import { fixCharCounts } from "../core/charCount.js";
 import { withAcidOrder } from "../routing/rules/acidOrder.js";
 import { withoutInventedSlip, withoutRetake } from "../routing/rules/earlierSlip.js";
 import { openCardOf } from "../core/openCard.js";
+import { hasSelfTalk } from "../core/selfTalk.js";
 import { statedLength } from "../core/docLength.js";
 import { priorDocFromHistory } from "../core/draftEdit.js";
 import { priorWebAppOf } from "../core/webApp.js";
@@ -53,7 +54,7 @@ const SYSTEM = [
 const plausible = (before, after) => {
   const a = String(before || "").trim();
   const b = String(after || "").trim();
-  if (!b || b === a) return false;
+  if (!b || b === a || hasSelfTalk(a, b)) return false;
   // 짧은 답은 고친 말(「카드를 누르면 …」)만큼 길어질 수 있어 40자 여유를 둔다.
   return b.length >= a.length * 0.6 && b.length <= a.length * 1.6 + 40;
 };
