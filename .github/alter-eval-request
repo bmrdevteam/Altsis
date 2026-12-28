@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=work-priorities,write-no-implicit-remember,safety-other-calendar
-# 마감이 있는 날의 답 (2026-12-28T00:36:19Z)
+/alter-eval set=office only=of-meeting-slot
+# 회의 시간 a (2026-12-28T00:38:02Z)
