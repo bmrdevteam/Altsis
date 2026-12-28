@@ -213,12 +213,12 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
     // 쓰기 인자로 받은 저장 뒤 할 일(next_steps)을 카드에 계획으로 붙인다(계획 3단계, lib/afterSaveSteps.js).
     const after = (await attachNextSteps(ctx, writeToolOf)) || missedStepsNote(ctx, item);
-    const { replaces, note } = await closeRevised(ctx, items, confirmation.id);
+    const { replaces, note, guide } = await closeRevised(ctx, items, confirmation.id);
     return {
       summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}${after}${note}`,
       confirmation: { ...confirmation, ...(replaces ? { replaces } : {}) },
       readOnly: true,
-      ...(plan.guide ? { guide: plan.guide } : {}), // 도구가 적은 고정 안내(agent/toolGuide.js)
+      ...(plan.guide || guide ? { guide: [plan.guide, guide].filter(Boolean).join(" ") } : {}), // 도구가 적은 고정 안내(agent/toolGuide.js)
     };
   }
   if (replaced < 0) coverByCard(ctx, item); // 앞 쓰기가 남은 일로 적은 이 일은 이제 카드가 한다(#1916). 겹친 일정은 각 항목에 적는다(#763).
@@ -243,13 +243,13 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
   Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
   const after = await attachNextSteps(ctx, writeToolOf);
-  const { replaces, note } = await closeRevised(ctx, items, confirmation.id);
+  const { replaces, note, guide } = await closeRevised(ctx, items, confirmation.id);
   return {
     summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : "앞 카드와 합쳐 "}확인 카드 하나에 ${items.length}가지를 담았습니다(${shown
       .map((one) => one.summary)
       .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}${after}${note}`,
     confirmation: { ...confirmation, ...(replaces ? { replaces } : {}) },
-    readOnly: true,
+    readOnly: true, ...(guide ? { guide } : {}),
   };
 };
 

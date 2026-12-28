@@ -9,6 +9,8 @@ import { dropCardTags } from "./pendingCard.js";
 import { matchDocAnswer } from "./docAnswerCheck.js";
 import { fixTableSums } from "./tableSumCheck.js";
 import { writtenIn } from "./turnLanguage.js";
+import { notShorterLine } from "../core/editTruth.js";
+import { asksShorter } from "../routing/rules/intoDoc.js";
 import { worksOnGiven } from "../core/givenMaterial.js";
 import { fixCharCounts } from "../core/charCount.js";
 import { statedLength } from "../core/docLength.js";
@@ -135,7 +137,11 @@ export const OUTCOME_STEP = {
     if (env.mode === "chat" && (outcome.state === "drafted" || outcome.document)) {
       const about = { request: env.input?.message, prior: priorVersion(env) };
       result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, ...knownFor(env, result), generate: env.reviewGenerate });
-      if (result.draft?.kind === "document") result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
+      if (result.draft?.kind === "document") {
+        result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
+        const same = asksShorter(about.request) ? notShorterLine({ prior: about.prior, content: result.draft.content }) : "";
+        if (same) result.text = `${result.text}\n\n${same}`;
+      }
     }
     if (env.mode === "chat") result.text = fixCharCounts(result.text, [result.text, result.draft?.kind === "document" ? result.draft.content : ""]);
     if (env.mode === "chat") result.text = withoutPhantomFix(result.text, firstTurn);

@@ -95,6 +95,17 @@ describe("누르지 않은 확인 카드 고치기", () => {
     expect(out.summary).toContain("앞 카드에 함께 있던 1가지는 이 카드에 없어");
   });
 
+  it("고쳐 달라는데 카드가 그대로면, 또는 앞 값이 남았으면 모델에게 알린다(#2847 30묶음)", async () => {
+    const openCard = await firstCard();
+    const same = await proposeWrite(tool, turn("1장으로 줄여 줘", { openCard }), quiz);
+    expect(same.guide).toContain("앞 카드와 글자까지 같습니다");
+    const plan = { title: "이동은 45인승 버스 2대", questions: [{ text: "버스 45인승 2대", answer: "1" }, { text: "입장료", answer: "10,000원" }] };
+    const first = await proposeWrite(tool, turn("만들어 줘"), plan);
+    const card = openCardFrom(await loadRecord("acad", first.confirmation.id), { userId: user._id });
+    const out = await proposeWrite(tool, turn("40인승으로 바꿔 줘", { openCard: card }), { ...plan, questions: [{ ...plan.questions[0], text: "버스 40인승 2대" }, plan.questions[1]] });
+    expect(out.guide).toContain("앞 값이 남아 있습니다");
+  });
+
   it("값이 남은 몫과 달라진 곳을 센다", () => {
     expect(keptShare(quiz, quiz)).toBe(1);
     expect(keptShare(quiz, without6)).toBeGreaterThan(0.8);

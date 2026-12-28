@@ -29,6 +29,7 @@ import { matchGivenNotes } from "../givenNotesCheck.js";
 import { fixTableSums } from "../tableSumCheck.js";
 import { OUTCOME_STEP } from "../outcomeCheck.js";
 import { emptyAnswerText } from "../../core/emptyAnswer.js";
+import { givenSchool, underGivenSchool } from "../../core/givenSchool.js";
 import { quotedNames } from "../../core/quotedName.js";
 import { proseField } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
@@ -181,8 +182,10 @@ export const POST_STEPS = [
           student: env.skillGate?.actor?.student === true,
         });
         // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
-        const content = pinSchoolName(withSender({ text: named, title: doc.title, request: input.message, schoolName }), schoolName);
-        const title = typeof doc.title === "string" ? pinSchoolName(doc.title, schoolName) : doc.title;
+        const other = givenSchool([input.message, saidText(input.history)].join("\n"), schoolName);
+        const sent = withSender({ text: underGivenSchool(named, schoolName, other), title: doc.title, request: input.message, schoolName: other || schoolName });
+        const content = other ? sent : pinSchoolName(sent, schoolName);
+        const title = typeof doc.title === "string" && !other ? pinSchoolName(doc.title, schoolName) : doc.title;
         return content !== doc.content || title !== doc.title ? { ...doc, content, title } : doc;
       };
       result.draft = mapDocs(result.draft, send);
