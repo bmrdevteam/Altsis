@@ -91,6 +91,10 @@ describe("「(추후 안내)」는 나중에 알려 줄 값에만", () => {
     expect(withLaterInPlace("3월 회의록", text)).toBe("**일시:** (기입 필요)\n| 장소 | (기입 필요) |\n\n## 다음 회의\n- **일시:** (추후 안내)");
     expect(withLaterInPlace("학부모 안내문", text)).toBe(text);
   });
+  it("시험지의 시험 시간은 적을 자리", () => {
+    expect(withLaterInPlace("중3 사회 지필평가 문항", "- 시험 시간: (추후 안내)")).toBe("- 시험 시간: (기입 필요)");
+    expect(withLaterInPlace("현장체험학습 안내", "- 집합 시간: (추후 안내)")).toBe("- 집합 시간: (추후 안내)");
+  });
   it("결재 칸은 어느 문서든 적을 자리", () => {
     expect(withLaterInPlace("구매 요청서", "- 결재: (추후 안내)\n- 장소: (추후 안내)")).toBe("- 결재: (기입 필요)\n- 장소: (추후 안내)");
     expect(blankSections(withLaterInPlace("경위서", "- 향후 조치: (추후 안내)"))).toEqual(["향후 조치"]);
