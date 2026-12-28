@@ -6,6 +6,7 @@
  *  - 세션(_passport/index.js)과 열린 소켓(utils/webSocket.js): restoreSessionAccount
  *  - 개인 접근 토큰·외부 AI 앱 연결(alterAccessTokens.js·alterOAuthGrants.js), 예약 실행(alterScheduleContext.js):
  *    findActiveAccount. 학원이 꺼졌는지는 resolveMcpAccess와 예약 실행기가 부를 때마다 본다.
+ *  - 로그인 없이 여는 공유 주소(publicToken.js): isAcademyOpen
  */
 import { Academy, User } from "../models/index.js";
 import { hasAcademyConnection } from "../_database/mongodb/index.js";
