@@ -78,6 +78,9 @@ export const openSource = (html: string) => {
       const cleaned = images.shorten(tidySite(next));
       if (cleaned !== text) change(cleaned, null);
     },
+    /** id로 찾은 요소의 번호 */
+    sidOf: (id: string | null): number | undefined =>
+      id === null ? undefined : map.elements.find(({ startTag }) => text.slice(...startTag).includes(` id="${id}"`))?.sid,
     entryAt: (path: string | null): ElementEntry | undefined => map.elements.find((entry) => entry.path === path),
     /** 그림을 원래 주소로 돌려놓은 글 */
     full: images.full,

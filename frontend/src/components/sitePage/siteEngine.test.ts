@@ -1,4 +1,5 @@
 import { mountSite, TSiteEngine } from "./siteEngine";
+import { addPage, movePage, removePage, renamePage } from "./sitePages";
 import { sitePage } from "./sitePage";
 import { openSource } from "./siteSource";
 import { TSiteState } from "./siteState";
@@ -297,4 +298,78 @@ test("손가락으로 누르면 글의 빈 자리여도 바로 쓰기 시작한�
   doc.querySelector("p")!.dispatchEvent(touch);
   await fire("p", "click");
   expect(editing()).not.toBeNull();
+});
+
+const WORDS = { home: "홈", page: "쪽 2", text: "내용" };
+const shown = (doc: Document) => doc.querySelector("main[data-here]")?.textContent?.trim();
+
+test("새 쪽을 더하면 메뉴가 생기고 그 쪽이 펼쳐지며, 한 번에 되돌아간다", () => {
+  const { doc, engine, state, site } = setup();
+  const before = engine.read();
+  engine.editPages((next) => addPage(next, WORDS));
+  expect(state().pages.map(({ name }) => name)).toEqual(["홈", "쪽 2"]);
+  expect(state().page).toBe("page-2");
+  expect(shown(doc)).toBe("쪽 2내용");
+  expect(doc.querySelector("header strong")?.textContent).toBe("표지");
+  // 보이는 쪽의 표시는 글에 남지 않는다
+  expect(engine.read()).not.toMatch(/data-here(?!\])/);
+  engine.undo();
+  expect(engine.read()).toBe(before);
+  expect(state().pages).toEqual([]);
+  expect(site.canRedo()).toBe(true);
+});
+
+test("쪽의 이름을 바꾸면 메뉴와 큰 제목이 함께 바뀌고, 차례를 옮기면 메뉴도 따라간다", () => {
+  const { doc, engine, state } = setup();
+  engine.editPages((next) => addPage(next, WORDS));
+  engine.editPages((next) => renamePage(next, "page-2", "입학 안내"));
+  expect(state().pages[1].name).toBe("입학 안내");
+  expect(doc.querySelector("#page-2 h1")?.textContent).toBe("입학 안내");
+  engine.editPages((next) => movePage(next, "page-2", -1));
+  expect(state().pages.map(({ id }) => id)).toEqual(["page-2", "page-1"]);
+  expect(Array.from(doc.querySelectorAll("nav a"), (link) => link.textContent)).toEqual(["입학 안내", "홈"]);
+});
+
+test("쪽을 빼고 하나만 남으면 한 쪽짜리로 돌아간다", () => {
+  const { doc, engine, state, ids } = setup();
+  engine.editPages((next) => addPage(next, WORDS));
+  engine.editPages((next) => removePage(next, "page-2"));
+  expect(state().pages).toEqual([]);
+  expect(doc.querySelector("main, nav a, style[data-pages]")).toBeNull();
+  expect(ids()).toEqual(["a", "b"]);
+});
+
+test("새 칸은 보이는 쪽에 들어가고, 칸은 쪽 밖으로 나가지 않는다", async () => {
+  const { doc, engine, click } = setup();
+  engine.editPages((next) => addPage(next, WORDS));
+  engine.addSection("<section id=\"n\"><p>새 칸</p></section>");
+  expect(doc.querySelector("#page-2 #n")).not.toBeNull();
+  await click("#n");
+  engine.move(1);
+  expect(doc.querySelector("#page-2 #n")).not.toBeNull();
+  await click("header strong");
+  engine.addSection("<section id=\"m\"><p>또 새 칸</p></section>");
+  expect(doc.querySelector("#page-2 #m")).not.toBeNull();
+  // 바깥을 골라도 쪽 자체는 고르지 않는다. 지우기가 쪽을 통째로 지우지 않게 한다.
+  await click("#m");
+  engine.outer();
+  engine.remove();
+  expect(doc.querySelector("#page-2")).not.toBeNull();
+});
+
+test("찾은 것을 하나씩, 모두 바꾸고 다른 쪽에 있으면 그 쪽을 펼친다", () => {
+  const { doc, engine, state } = setup(`<section><h1>학교 소개</h1><p>우리 <b>학</b>교는 &amp; 학교다</p></section>`);
+  engine.editPages((next) => addPage(next, { ...WORDS, page: "학교 급식" }));
+  // 머리의 이름과 메뉴에서도 찾는다: 학교 소개 / 홈·학교 급식 / 제목 / 학+교, 학교 / 학교 급식
+  expect(engine.finder.look("학교", 0)).toBe(6);
+  engine.finder.go(3);
+  expect(state().page).toBe("page-1");
+  expect(engine.finder.put("학교", 3, "A&B")).toBe(true);
+  expect(doc.querySelector("#page-1 p")?.textContent).toBe("우리 A&B는 & 학교다");
+  expect(engine.finder.put("학교", "all", "마을")).toBe(true);
+  expect(doc.body.textContent).not.toContain("학교");
+  expect(doc.querySelector("nav")?.textContent).toBe("홈마을 급식");
+  engine.undo();
+  expect(engine.finder.look("학교", 0)).toBe(5);
+  expect(engine.finder.look("없는 말", 0)).toBe(0);
 });

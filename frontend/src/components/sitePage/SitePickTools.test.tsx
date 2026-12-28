@@ -12,6 +12,8 @@ const PICK: TSitePick = {
   count: 1,
   photo: false,
   link: "",
+  free: false,
+  crop: "",
   computed: {
     color: "#111111",
     fontSize: "28",
@@ -49,7 +51,7 @@ const fakeEngine = () => ({
 const showBar = (pick: TSitePick | null) => {
   const engine = fakeEngine();
   render(
-    <SitePickTools pick={pick} engine={() => engine as any} onLink={jest.fn()} onImage={jest.fn()} panel={false} onPanel={jest.fn()} />,
+    <SitePickTools pick={pick} engine={() => engine as any} onLink={jest.fn()} onImage={jest.fn()} onCrop={jest.fn()} onFind={jest.fn()} panel={false} onPanel={jest.fn()} />,
   );
   return engine;
 };
@@ -75,7 +77,11 @@ test("사진을 고르면 글자 도구 대신 사진 바꾸기가 있다", () =
 
 test("고른 것이 없으면 도구가 자리를 지키며 쉰다", () => {
   showBar(null);
-  for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+  const find = screen.getByRole("button", { name: "찾기" });
+  const others = screen.getAllByRole("button").filter((button) => button !== find);
+  for (const button of others) expect(button).toBeDisabled();
+  // 찾기는 고른 것과 상관없다
+  expect(find).toBeEnabled();
 });
 
 test("여럿을 고르면 하나에만 되는 것은 쉰다", () => {

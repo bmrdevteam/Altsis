@@ -33,6 +33,11 @@ type Props = {
   engine: () => TSiteEngine | null;
   onImage: () => void;
   onLink: () => void;
+  onCrop: () => void;
+  onFind: () => void;
+  onPage: () => void;
+  /** 쪽을 더할 수 있는 문서인가 */
+  canPage: boolean;
   panel: TToggle;
   /** 「스타일」 단추 */
   looks?: ReactNode;
@@ -43,7 +48,7 @@ type Props = {
 };
 
 /** 홈페이지를 고치는 도구 줄 */
-const SiteRibbon = ({ state, engine, onImage, onLink, panel, looks, running, phone, code }: Props) => {
+const SiteRibbon = ({ state, engine, onImage, onLink, onCrop, onFind, onPage, canPage, panel, looks, running, phone, code }: Props) => {
   const { t } = useTranslation("editor");
   const host = useRibbonHost();
   const [tab, setTab] = useRibbonTab();
@@ -79,13 +84,19 @@ const SiteRibbon = ({ state, engine, onImage, onLink, panel, looks, running, pho
     {
       id: "home",
       label: t("ribbon.home"),
-      tools: <SitePickTools pick={state?.pick ?? null} engine={engine} onLink={onLink} onImage={onImage} panel={panel.on} onPanel={panel.run} />,
+      tools: <SitePickTools pick={state?.pick ?? null} engine={engine} onLink={onLink} onImage={onImage} onCrop={onCrop} onFind={onFind} panel={panel.on} onPanel={panel.run} />,
     },
     {
       id: "insert",
       label: t("ribbon.insert"),
       tools: (
         <>
+          {canPage && (
+            <>
+              <RibbonButton icon="file" label={t("site.newPage")} onClick={onPage} />
+              <span className={ribbon.line} />
+            </>
+          )}
           <span className={ribbon.note}>{t("site.sections")}</span>
           {SITE_BLOCKS.map((kind) => (
             <RibbonButton key={kind} icon={ICONS[kind]} label={t(`site.blocks.${kind}`)} onClick={() => engine()?.addSection(siteBlock(kind, siteWords()))} />
