@@ -85,12 +85,18 @@ describe("저장", () => {
     expect(screen.getByText("저장하지 않은 변경이 있습니다")).toBeTruthy();
     await click("저장");
     expect(await textOf(api.UContent.mock.calls[0][1])).toBe("둘째 글");
-    expect(api.UContent.mock.calls[0][2]).toEqual({ base: "v1", lost: [] });
+    expect(api.UContent.mock.calls[0][2]).toEqual({ base: "v1", lost: [], over: false });
     expect(dropDraft).toHaveBeenCalledWith("u1", "i1");
     type("셋째 글");
     fireEvent.keyDown(window, { key: "s", ctrlKey: true });
     await settle();
     expect(api.UContent.mock.calls[1][2].base).toBe("v2");
+  });
+  it("고친 것이 없으면 Ctrl+S를 눌러도 새 버전을 만들지 않는다", async () => {
+    await show("edit");
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+    await settle();
+    expect(api.UContent).not.toHaveBeenCalled();
   });
   it("저장하는 동안 더 고친 것은 저장한 것으로 치지 않는다", async () => {
     let finish = (_next: unknown) => {};
@@ -209,7 +215,10 @@ describe("다른 사람이 먼저 저장했을 때", () => {
     await collide();
     await click(/새 버전으로 저장/, "radio");
     await click("새 버전으로 저장");
-    expect(api.UContent.mock.calls[1][2].base).toBe("v7");
+    expect(api.UContent.mock.calls[1][2]).toMatchObject({ base: "v7", over: true });
+    type("더 고친 글");
+    await click("저장");
+    expect(api.UContent.mock.calls[2][2].over).toBe(false);
   });
 });
 
@@ -246,7 +255,7 @@ describe("나갈 때", () => {
     await click("이어서 편집");
     expect((body() as HTMLTextAreaElement).value).toBe("둘");
     await click("저장");
-    expect(api.UContent.mock.calls[0][2]).toEqual({ base: "v0", lost: ["memo:1"] });
+    expect(api.UContent.mock.calls[0][2]).toEqual({ base: "v0", lost: ["memo:1"], over: false });
   });
 });
 
