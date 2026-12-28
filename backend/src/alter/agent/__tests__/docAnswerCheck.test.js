@@ -34,3 +34,20 @@ describe("답을 함께 나가는 문서와 대조하기(#2896)", () => {
     expect(generate).not.toHaveBeenCalled();
   });
 });
+
+describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다", () => {
+  const notice = { kind: "document", title: "독서 모임 안내", content: "# 독서 모임 안내\n- **대상:** 희망 학생 12명\n- 두 번 빠지면 참가를 취소합니다." };
+  const answer = "독서 모임 안내문을 만들었습니다. 대상과 요일을 말씀하신 대로 적었고, 문서 카드에서 미리보기와 내려받기를 할 수 있습니다.";
+  const ask = (value, over = {}) => matchDocAnswer({ text: answer, draft: notice, request: "독서 모임 안내문 써 줘. 희망 학생 12명", generate: reply(value), ...over });
+  it("문서에 그대로 있는 줄만 답 끝에 붙인다", async () => {
+    expect(await ask("OK\n[알릴 것] 두 번 빠지면 참가를 취소합니다.")).toBe(`${answer}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: 「두 번 빠지면 참가를 취소합니다.」`);
+    expect(await ask("OK\n[알릴 것] 세 번 빠지면 벌점을 줍니다.")).toBe(answer);
+    expect(await ask("OK")).toBe(answer);
+  });
+  it("사용자가 말했거나 자료에서 읽은 것, 앞 문서에 있던 것은 알리지 않는다", async () => {
+    const told = "OK\n[알릴 것] 대상: 희망 학생 12명 | 두 번 빠지면 참가를 취소합니다.";
+    expect(await ask(told, { known: "운영 규칙: 두 번 빠지면 참가를 취소합니다." })).not.toContain("참가를 취소");
+    expect(await ask(told, { prior: notice.content })).toBe(answer);
+    expect(await ask(told, { tells: false })).toBe(answer);
+  });
+});
