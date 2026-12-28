@@ -73,6 +73,15 @@ export const markdownBlocks = (markdown: string): string[] => {
   return out;
 };
 
+/** 칸을 나누지 않고 위에서부터 이어 적은 HTML */
+export const flatHtml = (markdown: string): string =>
+  markdownBlocks(markdown)
+    .map((text) => {
+      const heading = /^(#{1,6})\s+(.*)$/.exec(text);
+      return heading ? `<h${heading[1].length}>${inlineHtml(heading[2])}</h${heading[1].length}>` : block(text);
+    })
+    .join("\n");
+
 export const siteOfMarkdown = (markdown: string, words: TSiteWords): string => {
   if (!markdown.trim()) return newSite(words);
   const sections: { cover: boolean; parts: string[] }[] = [];

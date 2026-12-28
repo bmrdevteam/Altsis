@@ -32,6 +32,9 @@ yarn-error.log*
 /public/alter-lib/*
 !/public/alter-lib/app@1/
 
+# PDF를 그리는 라이브러리(scripts/syncPdfLib.js)
+/public/pdf-lib/
+
 # generated deck engine bundle (deck/build.js)
 /src/components/deck/deckBundle.js
 /deck/.test-*
