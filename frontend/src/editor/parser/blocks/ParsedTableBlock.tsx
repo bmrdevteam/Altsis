@@ -7,6 +7,7 @@ import { matchesDataFilter } from "../../functions/dataConnFilters";
 import ParsedDataText from "./ParsedDataText";
 import ParsedFileCell from "./ParsedFileCell";
 import { repeatRowIndex } from "../tableRepeat";
+import { fillSubjectItems } from "../../functions/subjectItemFallback";
 import { docFormArchive } from "../../functions/docFormArchive";
 
 type Props = {
@@ -140,6 +141,7 @@ const ParsedTableBlock = (props: Props) => {
     }
   return true;
 });
+  filteredRepeat = fillSubjectItems(filteredRepeat, props.dbData, props.blockData.data?.dataRepeat?.by, props.blockData.data?.subjectItemEmpty);
 
   // sort
   if (

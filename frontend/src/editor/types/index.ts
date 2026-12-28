@@ -2,6 +2,10 @@
 // Editor Type Definitions
 // =====================================================
 
+import type { DataRepeatConfig, FilterConfig, OrderConfig, TSubjectItemEmpty } from "./dataConnection";
+
+export * from "./dataConnection";
+
 // Block types
 export type BlockType =
   | "paragraph"
@@ -103,31 +107,6 @@ export interface CellData extends StyleProps {
 }
 
 // =====================================================
-// Data connection types
-// =====================================================
-
-export interface DataRepeatConfig {
-  by: string;
-  index: number;
-  max: number;
-}
-
-export interface FilterConfig {
-  key: string;
-  by: string;
-  operator: "===" | "!==" | "empty" | "notEmpty";
-  value: string;
-  cell?: string;
-}
-
-export interface OrderConfig {
-  key: string;
-  by: string;
-  priority: string;
-  order: "asc" | "desc";
-}
-
-// =====================================================
 // Block data types
 // =====================================================
 
@@ -151,6 +130,7 @@ export interface TableBlockData extends StyleProps {
   dataOrFilter?: FilterConfig[];
   dataCellFilter?: FilterConfig[];
   dataOrder?: OrderConfig[];
+  subjectItemEmpty?: TSubjectItemEmpty;
 }
 
 export interface DividerBlockData {

@@ -517,7 +517,10 @@
     "sort": "정렬",
     "priority": "우선순위 '/'로 구분하여 입력",
     "asc": "오름차순",
-    "desc": "내림차순"
+    "desc": "내림차순",
+    "itemEmpty": "비어 있는 항목",
+    "itemEmptyName": "원래 이름",
+    "itemEmptyBlank": "빈칸"
   },
   "block": {
     "text": "텍스트",
