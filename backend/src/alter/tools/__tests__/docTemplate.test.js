@@ -30,11 +30,15 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
     const note = await loadDocTemplate(ctx(), "국어 수행평가 계획 세워 줘");
     expect(note).toContain("## 6. 미제출과 규칙을 어긴 글의 처리");
     expect(note.length).toBeLessThan(1600);
-    for (const said of ["회의록으로 정리해 줘", "다음 차시 수업안 짜 줘", "활동지 만들어 줘"]) expect(await loadDocTemplate(ctx(), said)).toBe("");
+    for (const said of ["회의록으로 정리해 줘", "활동지 만들어 줘"]) expect(await loadDocTemplate(ctx(), said)).toBe("");
+    const lesson = await loadDocTemplate(ctx(), "다음 차시 수업안 짜 줘");
+    expect(lesson).not.toContain("틀로 씁니다");
+    expect(lesson).toContain("모둠 수에 한 모둠의 시간을 곱한");
   });
 
   it("시험 문항은 정답 번호를 섞으라고 하고, 앞 시험지를 고치는 턴에도 말한다", async () => {
     expect(await loadDocTemplate(ctx(), "객관식 4문항 시험지 만들어 줘")).toContain("정답 번호");
+    expect(await loadDocTemplate(ctx(), "객관식 4문항 시험지 만들어 줘")).toContain("「정답과 해설 (교사용)」");
     expect(await loadDocTemplate({ ...ctx(), priorDoc: { title: "형성평가 문항" } }, "객관식 문항 B형도 만들어 줘")).toContain("형마다");
   });
 

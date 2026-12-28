@@ -43,3 +43,11 @@ describe("문서의 꼴", () => {
     expect(slotQuestionNote(undefined)).toBe("");
   });
 });
+
+test("갈래 낱말이 먼저 다른 뜻으로 나와도 센 수를 견주고, 가정한 수는 두고 본다", () => {
+  const rows = ["충족", "미달", "충족", "충족", "미달", "미달", "충족", "미달", "충족", "미달"].map((one, i) => `| 가상${i} | ${one} |`).join("\n");
+  const table = `\n\n| 학생 | 기준 |\n|---|---|\n${rows}`;
+  expect(wrongTableCounts(`기준 20시간 이상이면 충족으로 봤고, 10명 중 6명이 충족, 4명이 미달입니다.${table}`)).toHaveLength(2);
+  expect(wrongTableCounts(`기준 20시간 이상이면 충족으로 봤고, 10명 중 5명이 충족, 5명이 미달입니다.${table}`)).toEqual([]);
+  expect(wrongTableCounts(`5명이 충족, 5명이 미달입니다. 가상1을 충족으로 바꾸면 6명이 충족, 4명이 미달입니다.${table}`)).toEqual([]);
+});
