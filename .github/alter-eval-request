@@ -1,2 +1,2 @@
-/alter-eval set=daybrief2
-# 하루 정리 가상 일정 b (2026-12-28T01:09:55Z)
+/alter-eval only=mt-find,mt-read,mt-letter,mt-delete,mt-missing
+# 12-28 #3290 드라이브 이름 바꾼 뒤 (2026-12-28T01:12:13Z)
