@@ -177,6 +177,33 @@ $line: 1px solid var(--border-default-color);
   }
 }
 
+.banner button {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+// 종이는 테마와 상관없이 희다(파일의 모양 그대로).
+.pages {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px 16px 80px;
+  list-style: none;
+
+  li {
+    overflow: hidden;
+    border: $line;
+    background: white;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+  }
+}
+
 .sourceView {
   padding: 20px 24px;
 }
