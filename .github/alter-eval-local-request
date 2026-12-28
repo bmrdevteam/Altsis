@@ -1,3 +1,3 @@
-/alter-eval set=forms only=tf-cancel-fix
+/alter-eval set=teacher only=tc-test-quadratic
 code=8ced04a1635513fc8dcb7cb5e703c4e1887a308d
-# 결재자 읽기 1 (2026-12-28T13:28:31Z)
+# 이차방정식 정답 4 (2026-12-28T13:28:40Z)
