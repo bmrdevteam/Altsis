@@ -64,6 +64,8 @@ jest.mock("../../src/controllers/altAppUploadSteps.js", () => ({
   commitStorage: () => () => {},
   deleteUploadedObject: async () => {},
 }));
+jest.mock("../../src/services/accountAccess.js", () => ({ isAcademyOpen: async () => !mockState.academyClosed }));
+jest.mock("../../src/_database/mongodb/index.js", () => ({ conn: {}, hasAcademyConnection: (id) => id === "acad" }));
 jest.mock("../../src/services/creatorLocale.js", () => ({ defaultNameFor: async () => "앱", localeOfUser: async () => "ko" }));
 jest.mock("../../src/utils/schoolManager.js", () => ({ isSchoolManager: () => false }));
 jest.mock("../../src/log/logger.js", () => ({ logger: { error: () => {}, warn: () => {}, info: () => {} } }));
@@ -139,6 +141,19 @@ describe("방문자의 파일", () => {
     const asset = await upload(await visit(SUBMIT, visitorA));
     const stored = asset.publicSubject.split(":").pop();
     await expect(signedAssetUrl(ACADEMY, FORM, await visit(SUBMIT, stored), asset._id)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe("꺼진 학원", () => {
+  test("읽기·제출 링크 모두 없는 주소와 같게 닫히고, 다시 켜면 같은 주소로 열린다", async () => {
+    mockState.academyClosed = true;
+    for (const secret of [SUBMIT, READ]) await expect(visit(secret, visitorA)).rejects.toMatchObject({ status: 404 });
+    mockState.academyClosed = false;
+    for (const secret of [SUBMIT, READ]) expect((await visit(secret, visitorA)).context.academyId).toBe(ACADEMY);
+  });
+
+  test("연결되지 않은 학원의 주소도 404다", async () => {
+    await expect(resolvePublicLink(`nosuch.${READ}`)).rejects.toMatchObject({ status: 404 });
   });
 });
 
