@@ -4,6 +4,8 @@
  * 읽지 못하는 줄은 건너뛴다(없는 잘못을 만들지 않는다).
  */
 const LINE_RE = /^(.*?)(\d[\d,]*)[^\d×xX*=]{0,6}[×xX*]\s*(\d[\d,]*)[^\d=]{0,4}=\s*(\d[\d,]*)/;
+/** 앞쪽 인수(「45명 × 2,000원 × 5일」의 45). 셋을 곱한 줄을 뒤 둘만 곱해 맞는 금액을 틀렸다고 했다(2026-12-28 chain1 ch-13a). */
+const FACTOR_RE = /^(.*?)(\d[\d,]*)[^\d×xX*=]{0,6}[×xX*]\s*$/;
 const WON = "원";
 const TOTAL = "합계";
 const BUDGET = "예산";
@@ -21,12 +23,20 @@ const amountAfter = (text, word) => {
 /** @returns {string[]} 어긋난 곳을 모두, 셈한 값과 함께. 맞거나 셈이 두 줄보다 적으면 []. */
 export const givenSumProblems = (message) => {
   const text = String(message || "");
-  const rows = text.split("\n").map((line) => LINE_RE.exec(line.trim())).filter(Boolean).map(([, name, count, price, said]) => ({ name: name.trim().slice(0, 20), count: number(count), price: number(price), said: number(said) }));
+  const rows = text.split("\n").map((line) => LINE_RE.exec(line.trim())).filter(Boolean).map(([, head, count, price, said]) => {
+    const factors = [number(count), number(price)];
+    let name = head;
+    for (let more = FACTOR_RE.exec(name); more; more = FACTOR_RE.exec(name)) {
+      factors.unshift(number(more[2]));
+      name = more[1];
+    }
+    return { name: name.trim().slice(0, 20), said: number(said), real: factors.reduce((a, b) => a * b, 1), shown: factors.length > 2 ? factors.map((n) => n.toLocaleString("en-US")).join("×") : `${factors[0]}×${won(factors[1])}` };
+  });
   if (rows.length < 2) return [];
-  const total = rows.reduce((sum, row) => sum + row.count * row.price, 0);
+  const total = rows.reduce((sum, row) => sum + row.real, 0);
   const saidTotal = amountAfter(text, TOTAL);
   const budget = amountAfter(text, BUDGET);
-  const wrong = rows.filter((row) => row.count * row.price !== row.said).map((row) => `「${row.name}」 ${row.count}×${won(row.price)}: 적은 금액 ${won(row.said)}, 셈한 금액 ${won(row.count * row.price)}`);
+  const wrong = rows.filter((row) => row.real !== row.said).map((row) => `「${row.name}」 ${row.shown}: 적은 금액 ${won(row.said)}, 셈한 금액 ${won(row.real)}`);
   if (saidTotal && saidTotal !== total) wrong.push(`합계: 적은 금액 ${won(saidTotal)}, 셈한 금액 ${won(total)}`);
   if (budget && total > budget) wrong.push(`예산 초과: 셈한 합계 ${won(total)}, 예산 ${won(budget)}, 넘는 금액 ${won(total - budget)}`);
   return wrong;

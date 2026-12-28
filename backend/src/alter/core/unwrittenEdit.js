@@ -6,7 +6,7 @@
  * 서버가 아는 사실로 본다: 앞 문서가 있고, 이번 말이 그 문서를 고치라는 말이고, 이번 턴에 나온 문서가 없다.
  * 그 턴의 답이 「…했습니다」로 끝낸 일을 말하면 고쳤다는 말로 본다. 되묻는 답과 못 했다는 문장은 뺀다.
  */
-import { isDocEdit } from "./draftEdit.js";
+import { isDocEdit, pointsIntoDoc } from "./draftEdit.js";
 import { quoteWith } from "./particle.js";
 
 const POLITE_END = "습니다";
@@ -42,10 +42,22 @@ export const saysDone = (text) => pastSentences(text, [POLITE_END, POLITE_SHORT]
 export const unwrittenEditClaims = ({ text, message, prior }) =>
   prior && !String(text || "").includes("?") && isDocEdit(message, prior) ? pastSentences(text).slice(0, 2) : [];
 
+const TABLE_LINE = "|";
+const TABLE_ROWS = 3;
+/**
+ * 문서를 고쳐 달라는데 고친 표를 답에만 적은 것. 「지식 3문항을 빼고 적용 2문항을 늘려 줘」에 새 표를 말로만 보이고
+ * 「다시 만들까요?」로 끝내, 다음 턴이 바꾸기 전 문서에서 다시 셈했다(2026-12-28 chain1 ch-21a).
+ */
+const tableOnly = ({ text, message, prior }) =>
+  Boolean(prior) && String(text || "").split("\n").filter((line) => line.trim().startsWith(TABLE_LINE)).length >= TABLE_ROWS && pointsIntoDoc(message, prior);
+
 /** 답을 끝내기 전 되돌릴 까닭. 없으면 빈 배열. 쓰기 도구를 부른 턴은 그 결과가 말한다. */
 export const unwrittenEdit = ({ text, message, prior, called, byName }) => {
   if (!byName?.has?.(DOC_TOOL) || [...(called || [])].some((name) => byName.get(name)?.readOnly === false)) return [];
   const claims = unwrittenEditClaims({ text, message, prior });
+  if (!claims.length && tableOnly({ text, message, prior })) {
+    return [{ tool: DOC_TOOL, why: `바꿀 표를 답에만 적고 ${quoteWith(prior.title, "은/는")} 앞 턴 그대로입니다. 이대로면 다음 턴에 이번 변경이 사라집니다. 할지 묻지 말고 부탁한 변경을 문서에 넣어 같은 제목으로 부르세요. 딸린 수와 합계도 함께 고치세요` }];
+  }
   if (!claims.length) return [];
   return [
     {

@@ -21,10 +21,13 @@ const valuesOf = (text) => {
   return found;
 };
 
+const BIG = 1000;
+const isBig = (one) => Number(one.said.replace(/\D/g, "")) >= BIG;
 /** 새 값으로 일부만 바꾸고 남겨 둔 앞 값. 앞 값의 수가 줄었고, 이번 말에 나온 같은 단위의 새 값이 새로 들어갔을 때만 센다. */
 export const leftoverValues = ({ prior, next, request }) => {
   const [before, after, said] = [prior, next, request].map(valuesOf);
-  const fresh = [...after].filter(([key]) => !before.has(key) && said.has(key));
+  // 큰 금액은 사용자가 말하지 않은 셈한 값이어도 본다: 잔액 표는 32,000원인데 아래 문장은 「잔액 43,000원」이었다(2026-12-28 chain1 ch-07a).
+  const fresh = [...after].filter(([key, one]) => !before.has(key) && (said.has(key) || isBig(one)));
   return [...before]
     .filter(([key, one]) => !said.has(key) && after.has(key) && after.get(key).count < one.count)
     .flatMap(([, one]) => fresh.filter(([, now]) => now.unit === one.unit).slice(0, 1).map(([, now]) => ({ left: one.said, now: now.said })));
@@ -37,9 +40,13 @@ export const SAME_CARD = "새 카드는 앞 카드와 글자까지 같습니다.
 
 /** 이만큼도 줄지 않았으면 줄인 것이 아니다. */
 const SHORTER = 0.95;
+/** 절반으로 줄여 달라는데 이만큼 넘게 남았으면 절반이 아니다. */
+const HALF = 0.5;
+const HALF_LEFT = 0.65;
 /** 줄여 달라는 턴에 글이 줄지 않았으면 답 끝에 붙일 사실. */
-export const notShorterLine = ({ prior, content }) => {
+export const notShorterLine = ({ prior, content, goal = 1 }) => {
   const [before, after] = [bareLength(prior), bareLength(content)];
+  if (goal <= HALF && after > before * HALF_LEFT && after <= before * SHORTER) return `다만 절반까지는 줄지 않았습니다(표 선과 빈칸을 빼고 ${before.toLocaleString("ko-KR")}자에서 ${after.toLocaleString("ko-KR")}자, ${Math.round((1 - after / before) * 100)}% 줄임). 더 줄이려면 뺄 항목을 알려 주세요.`;
   return before && after > before * SHORTER ? `다만 글의 양은 거의 줄지 않았습니다(표 선과 빈칸을 빼고 ${before.toLocaleString("ko-KR")}자에서 ${after.toLocaleString("ko-KR")}자). 더 줄이려면 뺄 항목을 알려 주세요.` : "";
 };
 

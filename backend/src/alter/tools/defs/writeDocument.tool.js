@@ -22,7 +22,7 @@ import { changeLine, editCheck, isDocEdit, renamedFrom, titleFor, unmarkDoc } fr
 import { wrongKeys } from "../../core/keyValues.js";
 import { lengthLine, lengthMiss, shortenMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
-import { asksIntoDoc, asksShorter } from "../../routing/rules/intoDoc.js";
+import { asksIntoDoc, asksShorter, shortGoal } from "../../routing/rules/intoDoc.js";
 import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import { dateNotes, pastPlanDays } from "../../core/weekendFacts.js";
 import { withWrittenDay } from "../../core/writtenDay.js";
@@ -141,10 +141,10 @@ const lengthFirst = (ctx, request, content) => {
  * 견줄 것은 앞 턴의 문서다. 이번 턴에 막 줄인 글(docNow)과 견주면 오타만 고쳐 다시 내도 또 줄이라고 한다(2026-12-27 fix3160a: 896자 → 491자 → 239자).
  */
 const shorterFirst = (ctx, request, content) => {
-  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked && asksShorter(request) ? shortenMiss(ctx.priorDoc?.content, content) : null;
+  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked && asksShorter(request) ? shortenMiss(ctx.priorDoc?.content, content, shortGoal(request)) : null;
   if (!miss) return null;
   ctx.turnFacts.lengthAsked = true;
-  const note = `전체를 줄여 달라는 말인데 앞 문서 ${miss.before}자가 ${miss.after}자로 거의 그대로입니다. 비슷한 줄은 합치고 어디에나 맞는 주의와 빈칸뿐인 표는 빼서 ${Math.round(miss.before * 0.6)}자 안팎으로 다시 부르세요. 사용자가 정한 날짜·시각·값은 남깁니다. 한 부분만 줄여 달라는 말이면 같은 인자로 다시 부르세요.`;
+  const note = `전체를 줄여 달라는 말인데 앞 문서 ${miss.before}자가 ${miss.after}자로 ${miss.after > miss.before * 0.8 ? "거의 그대로입니다" : "덜 줄었습니다"}. 비슷한 줄은 합치고 어디에나 맞는 주의와 빈칸뿐인 표는 빼서 ${miss.want}자 안팎으로 다시 부르세요. 사용자가 정한 날짜·시각·값은 남깁니다. 한 부분만 줄여 달라는 말이면 같은 인자로 다시 부르세요.`;
   return { summary: note, error: note, redo: true, display: "더 짧게 줄이는 중" };
 };
 
