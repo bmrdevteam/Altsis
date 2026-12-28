@@ -836,7 +836,6 @@
   },
   "public": {
     "title": "Public templates",
-    "global": "All",
     "defaults": "Default templates"
   },
   "drive": {

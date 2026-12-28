@@ -836,7 +836,6 @@
   },
   "public": {
     "title": "공개 템플릿",
-    "global": "전체",
     "defaults": "기본 템플릿"
   },
   "drive": {

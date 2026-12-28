@@ -93,16 +93,19 @@ const School = (props: Props) => {
             {
               text: i18n.t("owner:col.schoolId"),
               key: "schoolId",
+              card: "sub",
               type: "text",
             },
             {
               text: i18n.t("owner:col.schoolName"),
               key: "schoolName",
+              card: "title",
               type: "text",
             },
             {
               text: i18n.t("owner:col.detail"),
               key: "detail",
+              card: "open",
               type: "button",
               onClick: (e: any) => {
                 navigate(e._id);

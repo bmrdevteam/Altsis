@@ -184,6 +184,7 @@ const Backup = (props: Props) => {
             {
               text: i18n.t("owner:col.title"),
               key: "title",
+              card: "title",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre",
@@ -191,6 +192,7 @@ const Backup = (props: Props) => {
             {
               text: i18n.t("owner:col.detail"),
               key: "detail",
+              card: "open",
               type: "button",
               onClick: (e: any) => {
                 AcademyAPI.RAcademyBackup({
@@ -213,6 +215,7 @@ const Backup = (props: Props) => {
             {
               text: i18n.t("owner:action.delete"),
               key: "remove",
+              card: "action",
               type: "button",
               onClick: (e: any) => {
                 if (window.confirm(i18n.t("owner:backup.confirmDelete")) === true) {

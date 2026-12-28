@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import Svg from "assets/svg/Svg";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import { TFileRow, TTemplateScope } from "types/template";
 import NameCheckList, { nameCheckOf } from "./NameCheck";
@@ -156,37 +157,72 @@ const NOTE_CLASS: Record<string, string> = {
   failed: style.packNoteFailed,
 };
 
-/** 결과: 한 줄 요약과 파일마다의 줄. hideDone이면 들어간 것은 수로만 알린다 */
+/** 사람이 볼 것이 있는 줄: 실패했거나 이름 검사에 멈췄다 */
+const needsLook = (row: TFileRow) =>
+  row.status === "failed" || row.status === "check";
+
+/**
+ * 결과: 한 줄 요약. 볼 것이 있는 줄만 바로 보이고, 들어간 것과 건너뛴 것은 펼쳐야 나온다.
+ * 기본 템플릿을 다시 넣으면 건너뛴 것이 수십 줄이라, 다 늘어놓으면 목록이 화면 밖으로 밀린다.
+ */
 export const FileResult = ({
   rows,
-  hideDone = false,
   busy = false,
   onProceed,
+  onClose,
 }: {
   rows: TFileRow[];
-  hideDone?: boolean;
   busy?: boolean;
   onProceed?: (row: TFileRow) => void;
+  onClose: () => void;
 }) => {
   const { t } = useTranslation("common");
+  const [open, setOpen] = useState(false);
   const failed = rows.some((row) => row.status === "failed");
-  const shown = hideDone ? rows.filter((row) => row.status !== "done") : rows;
+  const folds = rows.some((row) => !needsLook(row));
+  const shown = open ? rows : rows.filter(needsLook);
+  const summary = fileSummary(rows);
   return (
     <div className={style.packPane}>
       <div
-        className={`${style.packSummary} ${failed ? style.packSummaryFailed : ""}`}
-        role={failed ? "alert" : "status"}
+        className={`${style.resultHead} ${failed ? style.resultHeadFailed : ""}`}
       >
-        {fileSummary(rows)}
+        <span
+          className={`${style.packSummary} ${failed ? style.packSummaryFailed : ""}`}
+          role={failed ? "alert" : "status"}
+        >
+          {summary}
+        </span>
+        {folds && (
+          <button
+            type="button"
+            className={`${style.textBtn} ${style.iconBtn}`}
+            aria-expanded={open}
+            aria-label={summary}
+            onClick={() => setOpen(!open)}
+          >
+            <Svg
+              type={open ? "chevronUp" : "chevronDown"}
+              width="20px"
+              height="20px"
+            />
+          </button>
+        )}
+        <button
+          type="button"
+          className={`${style.textBtn} ${style.iconBtn}`}
+          aria-label={t("template.close")}
+          onClick={onClose}
+        >
+          <Svg type="x" width="20px" height="20px" />
+        </button>
       </div>
       {shown.length > 0 && (
         <ul className={style.rows}>
           {shown.map((row) => (
             <li key={row.key}>
               <div className={style.row}>
-                <span className={`${style.rowLabel} ${style.rowGrow}`}>
-                  {row.name}
-                </span>
+                <span className={style.rowLabel}>{row.name}</span>
                 <span
                   className={`${style.rowMeta} ${NOTE_CLASS[row.status] ?? ""}`}
                 >

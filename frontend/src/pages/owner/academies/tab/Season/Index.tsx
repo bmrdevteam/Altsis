@@ -127,11 +127,13 @@ const Season = (props: Props) => {
           {
             text: i18n.t("owner:col.year"),
             key: "year",
+            card: "sub",
             type: "text",
           },
           {
             text: i18n.t("owner:col.term"),
             key: "term",
+            card: "title",
             type: "text",
           },
           {
@@ -151,10 +153,11 @@ const Season = (props: Props) => {
           {
             text: i18n.t("owner:col.status"),
             key: "isActivated",
+            card: "badge",
             width: "120px",
             type: "status",
             status: {
-              false: { text: i18n.t("owner:state.deactivated"), color: "red" },
+              false: { text: i18n.t("owner:state.deactivated"), color: "red", usual: true },
               true: { text: i18n.t("owner:state.activated"), color: "green" },
             },
             textAlign: "center",
@@ -163,6 +166,7 @@ const Season = (props: Props) => {
           {
             text: i18n.t("owner:col.detail"),
             key: "detail",
+            card: "open",
             type: "button",
             onClick: (e: any) => {
               getDocument(e._id).then((res) => {
@@ -182,6 +186,7 @@ const Season = (props: Props) => {
           {
             type: "button",
             key: "json",
+            card: "action",
             text: i18n.t("owner:col.download"),
             onClick: (e: any) => {
               getDocument(e._id).then((res) => {

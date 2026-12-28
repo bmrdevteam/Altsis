@@ -362,7 +362,8 @@
       "drag": "드래그하여 순서 변경",
       "dragDisabled": "검색·정렬 중에는 순서를 바꿀 수 없습니다",
       "tryOther": "다른 낱말로 찾아보세요.",
-      "clearSearch": "검색 지우기"
+      "clearSearch": "검색 지우기",
+      "checkAll": "전체 선택"
     },
     "time": {
       "aria": "시간",
@@ -1103,6 +1104,7 @@
     "applying": "적용 중...",
     "remove": "삭제",
     "removeConfirm": "삭제 확인",
+    "close": "닫기",
     "removing": "삭제 중...",
     "download": "내려받기",
     "upload": "올리기",
