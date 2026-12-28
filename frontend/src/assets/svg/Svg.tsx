@@ -4,8 +4,9 @@ import { chatSvgData } from "./svg.chat";
 import { deckSvgData } from "./svg.deck";
 import { driveSvgData } from "./svg.drive";
 import { sheetSvgData } from "./svg.sheet";
+import { siteSvgData } from "./svg.site";
 
-const iconData = { ...svgData, ...chatSvgData, ...deckSvgData, ...driveSvgData, ...sheetSvgData };
+const iconData = { ...svgData, ...chatSvgData, ...deckSvgData, ...driveSvgData, ...sheetSvgData, ...siteSvgData };
 
 type Props = {
   type: any;

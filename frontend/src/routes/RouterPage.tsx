@@ -86,6 +86,7 @@ import Docs from "pages/docs/Index";
 import AlterLibrary from "pages/alterLibrary/Index";
 import Guide from "pages/guide/Index";
 import StylePreview from "pages/stylePreview/StylePreview";
+import AcademySite from "pages/share/AcademySite";
 import SharedSite from "pages/share/SharedSite";
 import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
 import SharedAlterApp from "pages/alterApps/SharedAlterApp";
@@ -99,7 +100,6 @@ import {
   AdminFallback,
   HideOnPublicApp,
   LegacyRedirect,
-  SitesPublicRedirect,
 } from "./redirects";
 import { OAuthConsent, OpenAlterDraft } from "pages/oauth/aiAppPages";
 
@@ -264,8 +264,7 @@ function RouterPage() {
             <Route path="dev/*" element={<LegacyRedirect />} />
 
             {/* Public academy sites — never treat "sites" as academyId */}
-            <Route path="sites/:academyId/*" element={<SitesPublicRedirect />} />
-            <Route path="sites/:academyId" element={<SitesPublicRedirect />} />
+            <Route path="sites/:academyId/*" element={<AcademySite />} />
 
             {/* ----------------------------------------------------- */}
 

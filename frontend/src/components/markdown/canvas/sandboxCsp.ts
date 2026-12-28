@@ -11,7 +11,7 @@
  *   구글 웹 글꼴, https 그림·영상은 불러온다. 밖으로 보내는 길(fetch·XHR·웹소켓·폼 전송)과 다른 페이지 끼우기는 막는다.
  *   스크립트가 있는 홈페이지를 읽는 칸(components/sitePage/siteLive.ts)도 이 규칙이다.
  * - siteDocCsp: 홈페이지를 고치는 칸과 스크립트 없는 홈페이지를 읽는 칸. 앱이 문서를 만지려고 같은 출처에서 그리므로(SITE_SANDBOX)
- *   스크립트를 모두 막는다 — 내용은 그전에 cleanSite(components/sitePage)가 거른다.
+ *   스크립트를 모두 막는다. 끼우는 화면은 유튜브와 구글 지도만 연다(SITE_EMBEDS) — 내용은 그전에 cleanSite(components/sitePage)가 거른다.
  *
  * 남는 한계: 문서가 자기 iframe을 바깥 주소로 옮기는 것(location 바꾸기)은 CSP로 막을 수 없다.
  */
@@ -49,6 +49,9 @@ export const EMBED_DOC_CSP = [
   "base-uri 'none'",
 ].join("; ");
 
+/** 홈페이지 안에 끼우는 화면. 서버가 바로 보내는 문서의 규칙(backend/src/_s3/sendSiteDoc.js)도 같은 주소를 연다. */
+export const SITE_EMBEDS = { video: "https://www.youtube-nocookie.com/embed/", map: "https://www.google.com/maps" } as const;
+
 /** 올린 그림은 서버 주소에서 온다. 개발용 서버는 http라 따로 적는다. */
 const serverOrigin = () => {
   const [origin] = /^https?:\/\/[^/]+/.exec(process.env.REACT_APP_SERVER_URL || "") || [""];
@@ -62,6 +65,7 @@ export const siteDocCsp = () =>
     `img-src data: blob: https: ${serverOrigin()}`.trim(),
     "media-src data: blob: https:",
     `font-src data: ${CDN.join(" ")} https://fonts.gstatic.com`,
+    `frame-src ${SITE_EMBEDS.video} ${SITE_EMBEDS.map} ${SITE_EMBEDS.map}/`,
     "form-action 'none'",
     "base-uri 'none'",
   ].join("; ");

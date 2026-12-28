@@ -1,4 +1,4 @@
-import { siteDocCsp, withCsp } from "components/markdown/canvas/sandboxCsp";
+import { atDocStart, siteDocCsp, withCsp } from "components/markdown/canvas/sandboxCsp";
 import { instrumentForPreview } from "./ieum/instrument";
 import { compileOps, HtmlOp } from "./ieum/ops";
 import { buildParseMap, ElementEntry } from "./ieum/parseMap";
@@ -10,6 +10,9 @@ import { cleanSite, tidySite } from "./sitePage";
 type TStep = { text: string; path: string | null };
 
 const MAX_STEPS = 100;
+
+/** 고치는 동안에는 끼운 영상·지도가 누르는 것을 가져가지 않게 한다. 그래야 그 칸을 골라 옮기고 지운다. */
+const EDIT_STYLE = "<style>iframe { pointer-events: none; }</style>";
 
 /**
  * 고치고 있는 홈페이지의 글(HTML)과 되돌리기. 글이 원본이고, 화면은 이 글을 그린 것이다.
@@ -46,7 +49,7 @@ export const openSource = (html: string) => {
     canUndo: () => past.length > 0,
     canRedo: () => future.length > 0,
     /** 고치는 iframe에 그릴 문서. 요소마다 번호가 붙고, 스크립트는 멈춰 있다. */
-    page: () => withCsp(cleanSite(instrumentForPreview(text, map)), siteDocCsp()),
+    page: () => withCsp(atDocStart(cleanSite(instrumentForPreview(text, map)), EDIT_STYLE), siteDocCsp()),
     /** 고친 자리(글에서의 시작 위치)를 준다. 할 수 없는 작업이거나 달라지는 것이 없으면 null. */
     run: (ops: HtmlOp[], path: string | null): number | null => {
       const { patches, errors } = compileOps(text, map, ops);
