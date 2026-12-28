@@ -7,7 +7,7 @@
 import i18n from "i18n";
 import { intlLocale } from "i18n/format";
 import { useState } from "react";
-import Button from "components/button/Button";
+import { PanelButton, Segmented } from "components/panel/Panel";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import {
   countUsersByActive,
@@ -72,61 +72,22 @@ const UserActiveControls = ({
   };
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        margin: "0 12px 12px",
-      }}
-    >
-      <div role="group" aria-label={i18n.t("common:ui.active.filterAria")} style={{ display: "flex", gap: 4 }}>
-        {FILTERS.map((key) => {
-          const selected = filter === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onFilterChange(key)}
-              style={{
-                cursor: "pointer",
-                borderRadius: 4,
-                height: 32,
-                padding: "0 12px",
-                border: "var(--border-default)",
-                fontWeight: selected ? 600 : 400,
-                color: selected ? "var(--primary-text-color)" : "var(--accent-2)",
-                background: selected
-                  ? "var(--primary-background-color)"
-                  : "var(--background-color)",
-              }}
-            >
-              {`${i18n.t(`common:ui.active.${key}`)} ${countOf(key).toLocaleString(intlLocale())}`}
-            </button>
-          );
-        })}
-      </div>
-      <div style={{ display: "flex", gap: 8 }}>
-        <Button
-          type="ghost"
-          disabled={busy}
-          onClick={() => run(false)}
-          style={{ borderRadius: 4, height: 32 }}
-        >
-          {i18n.t("common:ui.active.deactivate")}
-        </Button>
-        <Button
-          type="ghost"
-          disabled={busy}
-          onClick={() => run(true)}
-          style={{ borderRadius: 4, height: 32 }}
-        >
-          {i18n.t("common:ui.active.activate")}
-        </Button>
-      </div>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
+      <Segmented
+        label={i18n.t("common:ui.active.filterAria")}
+        value={filter}
+        options={FILTERS.map((key) => ({
+          value: key,
+          label: `${i18n.t(`common:ui.active.${key}`)} ${countOf(key).toLocaleString(intlLocale())}`,
+        }))}
+        onChange={onFilterChange}
+      />
+      <PanelButton disabled={busy} onClick={() => run(false)}>
+        {i18n.t("common:ui.active.deactivate")}
+      </PanelButton>
+      <PanelButton disabled={busy} onClick={() => run(true)}>
+        {i18n.t("common:ui.active.activate")}
+      </PanelButton>
     </div>
   );
 };

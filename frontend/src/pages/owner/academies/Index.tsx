@@ -35,12 +35,13 @@ import useAPIv2 from "hooks/useAPIv2";
 import style from "style/pages/owner/academy.module.scss";
 
 // components
-import templateStyle from "components/template/template.module.scss";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
+import OwnerMenu from "pages/owner/OwnerMenu";
 import Table from "components/tableV2/Table";
 
 import AcademyMark from "./AcademyMark";
 import AddPopup from "./AddPopup";
-import PublicTemplates from "./starter/PublicTemplates";
 import Loading from "components/loading/Loading";
 
 type Props = {};
@@ -72,23 +73,13 @@ const Academies = (props: Props) => {
 
   return !isLoading ? (
     <>
-      <div className={style.section}>
-        <div className={style.head}>
-          <h2 className={style.headTitle}>
-            {i18n.t("owner:list.title")}
-            <span className={style.headCount}>{academyList.length}</span>
-          </h2>
-          <button
-            type="button"
-            className={templateStyle.outlineBtn}
-            onClick={() => {
-              setAddPopupActive(true);
-            }}
-          >
-            {i18n.t("owner:list.add")}
-          </button>
-        </div>
-        <div style={{ marginTop: "12px" }}>
+      <OwnerMenu current="academies">
+        <PageActions count={academyList.length}>
+          <PanelButton kind="primary" onClick={() => setAddPopupActive(true)}>
+            {i18n.t("owner:action.add")}
+          </PanelButton>
+        </PageActions>
+        <div>
           <Table
             type="object-array"
             control
@@ -157,9 +148,7 @@ const Academies = (props: Props) => {
             ]}
           />
         </div>
-        {/* 공개 템플릿(#2798·#2801): 「전체」 템플릿 올리기·내려받기·지우기 */}
-        <PublicTemplates />
-      </div>
+      </OwnerMenu>
       {addPopupActive && (
         <AddPopup
           setPopupActive={setAddPopupActive}

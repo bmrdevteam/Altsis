@@ -27,18 +27,20 @@
  *
  */
 
-import { ownerTab } from "./ownerTabs";
+import { OwnerTabKey, ownerTab } from "./ownerTabs";
 import i18n from "i18n";
 import { Trans } from "react-i18next";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
-import style from "style/pages/admin/schools.module.scss";
-
-// tab component
-import Tab from "components/tab/Tab";
+import FeatureSwitches from "components/featureSwitches/FeatureSwitches";
+import Loading from "components/loading/Loading";
+import { Tone } from "components/panel/Panel";
+import SideMenu, { SideMenuGroup, SideMenuItem, useOpenMenuItem } from "components/sideMenu/SideMenu";
+import AcademyMark from "./AcademyMark";
+import useAcademyFeatures from "./useAcademyFeatures";
 
 // tab elements
 import BasicInfo from "./tab/BasicInfo/Index";
@@ -46,16 +48,10 @@ import User from "./tab/User/Index";
 import School from "./tab/School/Index";
 import Backup from "./tab/Backup/Index";
 import Remove from "./tab/Remove/Index";
-import ChatSettings from "./tab/ChatSettings/Index";
 import BoardSettings from "./tab/BoardSettings/Index";
-import SiteSettings from "./tab/SiteSettings/Index";
-import EmailSettings from "./tab/EmailSettings/Index";
 import AISettings from "./tab/AISettings/Index";
 import AlterAudit from "./tab/AlterAudit/Index";
 import PlansTab from "./tab/Plans/Index";
-
-// import Setting from "./tab/Setting";
-import Skeleton from "components/skeleton/Skeleton";
 
 type Props = {};
 
@@ -112,85 +108,77 @@ const Academy = (props: Props) => {
     return <CannotFindAcademy />;
   }
 
-  return (
-    <>
-      <div className={style.section}>
-        <div style={{ display: "flex", gap: "24px" }}>
-          <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>
-              {academyData !== undefined ? (
-                `${academyData.academyName}(${academyData.academyId})`
-              ) : (
-                <Skeleton height="22px" width="20%" />
-              )}
-            </div>
-          </div>
-        </div>
+  if (isLoading || !academyData) return <Loading height={"calc(100vh - 55px)"} />;
+  return <AcademyMenu academyData={academyData} setAcademyData={setAcademyData} />;
+};
 
-        {!isLoading ? (
+/** 메뉴의 항목 하나. 이름과 예전 주소는 ownerTabs가 정한다 */
+const menuItem = (key: OwnerTabKey, icon: string, tone: Tone, element: React.ReactNode): SideMenuItem => ({
+  ...ownerTab(key, element),
+  icon,
+  tone,
+});
+
+const AcademyMenu = ({ academyData, setAcademyData }: { academyData: any; setAcademyData: React.Dispatch<any> }) => {
+  const navigate = useAppNavigate();
+  const open = useOpenMenuItem();
+  const props = { academyData, setAcademyData };
+  const { chat, board, drive, site, email, ai } = useAcademyFeatures({
+    ...props,
+    onOpen: { board: () => open("boards"), ai: () => open("ai") },
+  });
+  const switches = <FeatureSwitches features={[chat, board, drive, site, email, ai]} />;
+
+  const groups: SideMenuGroup[] = [
+    {
+      key: "school",
+      label: i18n.t("owner:menu.school"),
+      items: [
+        menuItem("schools", "school", "blue", <School />),
+        menuItem("users", "users", "blue", <User />),
+      ],
+    },
+    {
+      key: "features",
+      label: i18n.t("owner:menu.features"),
+      items: [
+        menuItem("features", "checkCircle", "violet", switches),
+        menuItem("boards", "dashboard", "green", <BoardSettings {...props} />),
+        menuItem("ai", "sparkle", "violet", (
           <>
-            <Tab
-              items={[
-                ownerTab("plans", (
-                  <PlansTab
-                    academyData={academyData}
-                    setAcademyData={setAcademyData}
-                  />
-                )),
-                ownerTab("academy", (
-                  <BasicInfo
-                    academyData={academyData}
-                    setAcademyData={setAcademyData}
-                  />
-                )),
-                ownerTab("schools", <School />),
-                ownerTab("users", <User />),
-                ownerTab("chat", (
-                  <ChatSettings
-                    academyData={academyData}
-                    setAcademyData={setAcademyData}
-                  />
-                )),
-                ownerTab("boards", (
-                  <BoardSettings
-                    academyData={academyData}
-                    setAcademyData={setAcademyData}
-                  />
-                )),
-                ownerTab("site", (
-                  <SiteSettings
-                    academyData={academyData}
-                    setAcademyData={setAcademyData}
-                  />
-                )),
-                ownerTab("email", (
-                  <EmailSettings
-                    academyData={academyData}
-                    setAcademyData={setAcademyData}
-                  />
-                )),
-                ownerTab("ai", (
-                  <AISettings
-                    academyData={academyData}
-                    setAcademyData={setAcademyData}
-                    showModuleToggle={false}
-                    showKeyEditor={false}
-                    showExternalMcp
-                  />
-                )),
-                ownerTab("alterAudit", (
-                  <AlterAudit academyId={academyData.academyId} isOwner />
-                )),
-                ownerTab("backup", <Backup />),
-                ownerTab("remove", <Remove academyData={academyData} />),
-              ]}
-            />
+            <FeatureSwitches features={[{ ...ai, onOpen: undefined }]} />
+            <AISettings {...props} showKeyEditor={false} showExternalMcp />
           </>
-        ) : (
-          <></>
-        )}
-      </div>
-    </>
+        )),
+      ],
+      inline: { covers: ["features", "boards", "ai"], element: switches },
+    },
+    {
+      key: "usage",
+      label: i18n.t("owner:menu.usage"),
+      items: [
+        menuItem("plans", "analyze", "green", <PlansTab {...props} />),
+        menuItem("alterAudit", "search", "gray", <AlterAudit academyId={academyData.academyId} isOwner />),
+      ],
+    },
+    {
+      key: "manage",
+      label: i18n.t("owner:menu.manage"),
+      items: [
+        menuItem("academy", "description", "gray", <BasicInfo {...props} />),
+        menuItem("backup", "save", "gray", <Backup />),
+        menuItem("remove", "trash", "red", <Remove academyData={academyData} />),
+      ],
+    },
+  ];
+
+  return (
+    <SideMenu
+      mark={<AcademyMark academy={academyData} />}
+      title={academyData.academyName}
+      onHome={() => navigate("/owner/academies")}
+      groups={groups}
+    />
   );
 };
 

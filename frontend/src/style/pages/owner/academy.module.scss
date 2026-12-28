@@ -57,31 +57,6 @@
   }
 }
 
-/* 제목 · 수 · 실행 단추 한 줄. 「공개 템플릿」도 함께 쓴다 */
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.headTitle {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--accent-1);
-}
-
-.headCount {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--accent-3);
-}
-
 .nameCell {
   display: flex;
   align-items: center;

@@ -8,9 +8,8 @@ export const SCHOOL_TAB_HASH = {
   seasons: "학기",
   records: "기록",
   users: "사용자",
-  parents: "학부모",
+  features: "기능",
   notifications: "알림",
-  chat: "채팅",
   boards: "보드",
   drive: "자료",
   ai: "AI",
@@ -19,3 +18,6 @@ export const SCHOOL_TAB_HASH = {
   dashboard: "대시보드",
   remove: "삭제",
 } as const;
+
+/** 「켜고 끄기」로 모은 옛 탭의 이름. 이미 나간 링크를 그리로 넘긴다 */
+export const SCHOOL_FEATURES_LEGACY = ["채팅", "학부모"];
