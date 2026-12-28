@@ -323,7 +323,7 @@
 }
 
 // 쪽 보기(hooks/usePageView.ts): 편집 면을 종이(A4) 너비와 여백으로 보인다. 치수는 utils/pageSetup.ts가 정해 --page-*로 준다.
-// 가로줄은 쪽이 넘어가는 자리의 어림이다(본문 높이마다). 줄·표가 걸치면 실제 인쇄는 조금 다르다.
+// 글을 종이마다 나누는 일은 extensions/pageFlow.ts가 하고, 여기서는 종이와 종이 사이를 그린다.
 @media (min-width: 860px) {
   .editor[data-page-view] .tiptapContent {
     padding: 16px 0;
@@ -339,16 +339,6 @@
       padding: var(--page-top) var(--page-side);
       border: var(--border-default);
       background-color: var(--background-color);
-      background-image: repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent calc(var(--page-body) - 1px),
-        var(--border-color) calc(var(--page-body) - 1px),
-        var(--border-color) var(--page-body)
-      );
-      background-position: 0 var(--page-top);
-      background-repeat: repeat-y;
-
       &::before {
         content: var(--page-header);
         position: absolute;
@@ -364,6 +354,57 @@
       }
     }
   }
+
+  // 종이 높이마다 종이 사이의 틈을 바탕색으로 칠한다. 옆 테두리도 배경으로 그려야 틈에서 끊긴다.
+  .editor[data-page-flow] .tiptapContent :global(.ProseMirror) {
+    --edge: linear-gradient(var(--border-default-color), var(--border-default-color));
+
+    min-height: calc(var(--page-count) * (var(--page-height) + var(--page-gap)) - var(--page-gap));
+    border: none;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        var(--border-default-color) 0,
+        var(--border-default-color) 1px,
+        transparent 1px,
+        transparent calc(var(--page-height) - 1px),
+        var(--border-default-color) calc(var(--page-height) - 1px),
+        var(--border-default-color) var(--page-height),
+        var(--component-color) var(--page-height),
+        var(--component-color) calc(var(--page-height) + var(--page-gap))
+      ),
+      var(--edge), var(--edge);
+    background-position: 0 0, left top, right top;
+    background-repeat: no-repeat;
+    background-size: 100% 100%, 1px 100%, 1px 100%;
+  }
+
+  // 표에 걸친 틈이 표 바탕에 가리지 않게
+  .editor[data-page-flow] .tiptapContent :global(.ProseMirror) :is(table, tbody, tr[data-page-gap]) {
+    background: none;
+  }
+
+  .editor[data-page-flow]:not([data-page-measure]) [data-page-gap] {
+    display: block;
+    height: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .editor[data-page-flow]:not([data-page-measure]) [data-page-gap="row"] {
+    display: table-row;
+
+    td {
+      padding: 0;
+      border: none;
+      background: none;
+    }
+  }
+}
+
+// 쪽을 넘기는 빈 칸(extensions/pageFlow.ts). 쪽 보기 밖에서는 없는 것과 같다.
+[data-page-gap] {
+  display: none;
 }
 
 .draftBanner {
@@ -3027,6 +3068,20 @@
       margin: 0;
       border: none;
       break-after: page;
+    }
+
+    // 쪽 보기가 나누는 자리(pageBreaks.ts)와 같게
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      break-after: avoid;
+    }
+
+    tr {
+      break-inside: avoid;
     }
 
     [data-toc] {

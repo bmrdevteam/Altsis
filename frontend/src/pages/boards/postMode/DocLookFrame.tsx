@@ -40,10 +40,10 @@ const DocLookFrame = ({ look, content, onChange, children }: Props) => {
     const paged = !!scroller.closest(`[${PAGE_VIEW_ATTR}]`);
     setTrial({ id, text, paged, top: inner.top - outer.top, left: inner.left - outer.left, width: inner.width, height: inner.height });
   };
-  // 보던 자리를 맞춘다
+  // 보던 자리를 맞춘다. 미리보기는 종이로 나누지 않아 길이가 다르므로 비율로 맞춘다.
   useEffect(() => {
     const [from, to] = [scrollerIn(pane.current), cover.current?.querySelector(`.${editor.tiptapContent}`)];
-    if (trial && from && to) requestAnimationFrame(() => (to.scrollTop = from.scrollTop));
+    if (trial && from && to) requestAnimationFrame(() => (to.scrollTop = (from.scrollTop / from.scrollHeight) * to.scrollHeight));
   }, [trial]);
 
   return (

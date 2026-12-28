@@ -10,6 +10,7 @@ import {
   FIND_CURRENT_CLASS,
   FIND_MATCH_CLASS,
 } from "./extensions/findReplace";
+import { PAGE_GAP_ATTR } from "./extensions/pageFlow";
 
 /** 편집할 때만 있는 요소 */
 const EDIT_ONLY_SELECTOR = [
@@ -18,6 +19,7 @@ const EDIT_ONLY_SELECTOR = [
   ".image-resize-handle",
   ".column-resize-handle",
   "[data-link-hover-preview]",
+  `[${PAGE_GAP_ATTR}]`,
 ].join(",");
 
 /** 편집할 때만 붙는 표시 */
