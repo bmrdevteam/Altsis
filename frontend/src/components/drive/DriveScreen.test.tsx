@@ -272,3 +272,37 @@ describe("다른 곳에서 쓰기", () => {
     expect(place?.state).toMatchObject({ importedMode: "sheet", importedTitle: "예산" });
   });
 });
+
+describe("왼쪽 칸", () => {
+  it("보드 목록을 접고 펴며, 다시 열어도 접은 대로다", async () => {
+    await open();
+    expect(screen.getByRole("button", { name: "공지" })).toBeTruthy();
+    await click("보드 접기");
+    expect(screen.queryByRole("button", { name: "공지" })).toBeNull();
+    cleanup();
+    await open();
+    expect(screen.queryByRole("button", { name: "공지" })).toBeNull();
+    await click("보드 펼치기");
+    expect(screen.getByRole("button", { name: "공지" })).toBeTruthy();
+  });
+  it("칸을 접으면 그림 단추만 남고, 그대로 옮겨 다닌다", async () => {
+    await open();
+    api.RTrash.mockResolvedValue([]);
+    await click("목록 접기");
+    expect(screen.queryByText("보드 드라이브")).toBeNull();
+    expect(screen.getByRole("button", { name: "새로 만들기" })).toBeTruthy();
+    await click("휴지통");
+    expect(search).toBe("?drive=trash");
+    await click("목록 펼치기");
+    expect(screen.getByText("보드 드라이브")).toBeTruthy();
+  });
+  it("사용량 막대는 거의 찼을 때만 보인다", async () => {
+    await open();
+    expect(screen.getByText("100B 중 10B 사용")).toBeTruthy();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    cleanup();
+    api.RSpace.mockResolvedValue({ ...ME, used: 85, limit: 100, readers: null });
+    await open();
+    expect(screen.getByRole("progressbar")).toBeTruthy();
+  });
+});

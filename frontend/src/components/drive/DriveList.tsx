@@ -3,6 +3,7 @@ import { DragEvent, useState } from "react";
 import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import { TDriveFound, TDriveItem, TDriveSort } from "types/drive";
+import DriveCover from "./DriveCover";
 import DriveIcon from "./DriveIcon";
 import DriveMenu, { TMenuEntry } from "./DriveMenu";
 import { amountText, firstOrder, TDrivePrefs, whenText } from "./driveView";
@@ -111,7 +112,7 @@ const DriveList = ({ items, view, onOpen, entriesOf, selected, onSelect, current
         />
         <button type="button" className={style.itemMain} title={item.name} onClick={() => (selecting ? onSelect([item.id], !on) : onOpen(item))}>
           {view === "grid" && item.kind === "file" ? (
-            <span className={style.cover}>{thumbs?.[item.id] ? <img src={thumbs[item.id]} alt="" /> : <DriveIcon item={item} size={48} />}</span>
+            <DriveCover item={item} src={thumbs?.[item.id]} />
           ) : (
             <DriveIcon item={item} />
           )}

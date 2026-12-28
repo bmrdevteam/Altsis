@@ -149,14 +149,51 @@ $line: 1px solid var(--border-default-color);
   border-right: $line;
 }
 
+// 접으면 그림 단추만 남는다
+.navFolded {
+  flex-basis: 57px;
+
+  .navTop {
+    flex-direction: column;
+  }
+
+  .navCreate {
+    flex: none;
+    width: 40px;
+    padding: 0;
+  }
+
+  .navItem {
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.navTop {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .navCreate {
-  width: 100%;
+  flex: 1;
+}
+
+.navGroup {
+  position: relative;
+
+  // 줄 전체가 눌리는 자리이고, 접는 단추는 그 오른쪽 끝에 얹는다
+  .iconButton {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
 }
 
 .navScroll {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden auto;
 
   ul {
     margin: 0;
@@ -725,11 +762,18 @@ $line: 1px solid var(--border-default-color);
   }
 }
 
+// 고르는 칸이 미리보기를 가리지 않게, 마우스를 올렸을 때와 고르는 중에만 보인다
+@media (hover: hover) {
+  .grid .item:has(.cover):not(.itemSelecting, :hover, :focus-within) > .itemCheck {
+    opacity: 0;
+  }
+}
+
 .cover {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 130px;
+  aspect-ratio: 16 / 10;
   border-bottom: $line;
   background: var(--background-hover-color);
 
@@ -850,6 +894,13 @@ $line: 1px solid var(--border-default-color);
   margin-right: -10px;
   color: var(--accent-1);
   font-size: 14px;
+}
+
+.info .cover {
+  overflow: hidden;
+  margin-top: 8px;
+  border: $line;
+  border-radius: var(--radius-md);
 }
 
 .infoName {

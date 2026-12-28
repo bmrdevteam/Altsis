@@ -1,5 +1,5 @@
 /** 파일을 보는 화면과 버전 기록. 옛 버전을 보는 동안에는 단추가 그 버전의 것이 된다. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import i18n from "i18n";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { DriveAPI } from "hooks/useDriveAPI";
@@ -12,7 +12,6 @@ import { documentOfItem, isWord } from "./asDocument";
 import FileFrame, { HeadButton } from "./FileFrame";
 import FileView from "./FileView";
 import TextOnlyView from "./TextOnlyView";
-import { hasThumb, sendContentThumb } from "./thumbs";
 import type { TFileContent } from "./useFileContent";
 import { textOfContent, useViewAlter } from "./useFileAlter";
 import VersionsPanel from "./VersionsPanel";
@@ -40,14 +39,6 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
   const [busy, setBusy] = useState(false);
   const panel = as === "versions" && item.can.edit;
   const isOld = Boolean(old) && shown !== item.version;
-
-  // 업로드한 파일은 처음 열 때 작은 그림을 만든다.
-  const ready = file.status === "ready" && file.version === item.version ? file : null;
-  const wantsThumb = Boolean(ready) && item.can.edit && !item.thumb && hasThumb(mode);
-  useEffect(() => {
-    if (wantsThumb && ready && mode) sendContentThumb(item, mode, ready.content).then(onChanged);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 버전마다 한 번
-  }, [wantsThumb, item.version]);
 
   useViewAlter(item.name, () => (mode && file.status === "ready" ? textOfContent(mode, file.content) : text));
 
