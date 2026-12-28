@@ -21,9 +21,6 @@ const AcademyMenu = ({ current, children }: { current: AcademyPageKey; children?
           forms,
           item("plans", t("common:nav.plan")),
           // 소유자가 켠 기능만 메뉴에 있다. 사이드바(SidebarData)와 같은 조건이다
-          ...(currentSchool?.academyFeatures?.sitePublishEnabled || current === "site"
-            ? [item("site", t("common:nav.website"))]
-            : []),
           ...(currentSchool?.academyFeatures?.emailNotifyEnabled || current === "email"
             ? [item("email", t("common:nav.email"))]
             : []),

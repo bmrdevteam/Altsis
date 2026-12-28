@@ -6,6 +6,7 @@ import {
   destinationState,
   draftDestinationKind,
   isPendingApplyFresh,
+  openBoardOf,
   pickBoardForRequest,
 } from "./draftDestination";
 
@@ -86,6 +87,18 @@ describe("initialBoardId (2026-12-11 측정)", () => {
 
   test("이름이 없으면 첫 보드를 추측하지 않고 비워 둔다", () => {
     expect(initialBoardId(boards, "학부모 상담 안내문 써서 올려줘")).toBe("");
+  });
+
+  test("이름이 없으면 지금 열어 둔 보드를 고른다. 요청에 적은 이름이 먼저다", () => {
+    expect(initialBoardId(boards, "안내문 올려줘", "class")).toBe("class");
+    expect(initialBoardId(boards, "공지사항에 올려줘", "class")).toBe("notice");
+    expect(initialBoardId(boards, "안내문 올려줘", "old")).toBe("");
+  });
+
+  test("주소에서 열어 둔 보드를 읽는다", () => {
+    const id = "6b32cd106b70a06e3a30a063";
+    expect(openBoardOf(`/alt/school/boards/${id}/post/1`)).toBe(id);
+    expect(openBoardOf("/alt/school/boards")).toBe("");
   });
 
   test("쓸 수 있는 보드가 하나뿐이면 그 보드를 고른다", () => {

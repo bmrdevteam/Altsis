@@ -220,7 +220,7 @@
     "krw": "₩{{amount}}",
     "hint": {
       "alt": "Billed by the number of active user accounts. When on, creating or reactivating accounts beyond the limit is blocked. Deactivate graduated or retired users in user management to exclude them from the count. When off, the limit is not enforced even if set. Unrelated to chat, boards and AI.",
-      "shift": "The boards, chat and public website module. When off, these three features are blocked. Files such as records and profiles can still be uploaded, but a storage limit still applies if set. Turning it on does not turn on boards, chat or the website; turn each on in its own tab.",
+      "shift": "The boards, chat and drive module. When off, these three features are blocked. Files such as records and profiles can still be uploaded, but a storage limit still applies if set. Turning it on does not turn on boards, chat or the drive; turn each on under “On and off”.",
       "ctrl": "The Alter (AI) module. When off, AI is blocked. When on, AI runs on the owner's default model, and the admin may also register their own key. The monthly Alt limit and usage count only the default model (own-key usage is excluded). 10,000 standard-model tokens make 1 Alt, and other models count at a set rate. Turning it off does not delete existing data."
     },
     "decrease": "Decrease by {{what}}",
@@ -796,10 +796,8 @@
     "chat": "Chat",
     "board": "Boards",
     "drive": "Drive",
-    "site": "Website",
     "email": "Email notifications",
     "ai": "AI",
-    "needShift": "SHIFT is off in the plan.",
-    "siteConfirmOff": "Turn off the website? The public website goes offline right away and stays private when you turn it back on."
+    "needShift": "SHIFT is off in the plan."
   }
 }

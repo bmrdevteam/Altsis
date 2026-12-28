@@ -24,7 +24,6 @@ import {
   TAssessmentSettings,
   TDisplayCondition,
   TDisplayConditionOperator,
-  TDuplicateCheck,
   TApprovalPersonGroup,
   TFormRubric,
   TGradingMethod,
@@ -92,6 +91,8 @@ import ApprovalCirculationPicker, {
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
 import SettingsHint from "./SettingsHint";
+import SignupCard from "./SignupCard";
+import { guardAfterTypeChange, signupBadgeOf, signupRuleOf } from "./signupRule";
 import {
   CONDITION_OPERATORS,
   FIELD_TYPE_GROUPS,
@@ -695,25 +696,25 @@ const AltFormBuilder = ({
   /**
    * @param visibility keep=현재 상태 유지, private=비공개, public=공개
    */
-  const handleSave = async (visibility: "keep" | "private" | "public") => {
+  const handleSave = async (visibility: "keep" | "private" | "public"): Promise<string | null> => {
     if (!title.trim()) {
       alert(t("builder.alert.titleRequired"));
-      return;
+      return null;
     }
     const noKey = settings.quizMode && visibility === "public" ? quizAnswerMissing(fields) : []; // 정답 없는 문항은 공개 전에 짚는다(#2621)
-    if (noKey.length && !window.confirm(t("builder.quiz.missingConfirm", { names: noKey.join(", ") }))) return;
+    if (noKey.length && !window.confirm(t("builder.quiz.missingConfirm", { names: noKey.join(", ") }))) return null;
     if (
       settings.weekdaySchedule.enabled &&
       canEnableWeekdaySchedule(settings)
     ) {
       if (settings.weekdaySchedule.daysOfWeek.length === 0) {
         alert(t("builder.alert.weekdayPick"));
-        return;
+        return null;
       }
       const offset = Number(settings.weekdaySchedule.endDayOffset);
       if (!Number.isInteger(offset) || offset < 0 || offset > 14) {
         alert(t("builder.alert.weekdayDays"));
-        return;
+        return null;
       }
       const [sh, sm] = settings.weekdaySchedule.startTime
         .split(":")
@@ -721,15 +722,16 @@ const AltFormBuilder = ({
       const [eh, em] = settings.weekdaySchedule.endTime.split(":").map(Number);
       if (!Number.isFinite(sh) || !Number.isFinite(eh)) {
         alert(t("builder.alert.weekdayTimeFormat"));
-        return;
+        return null;
       }
       if (offset === 0 && eh * 60 + em <= sh * 60 + sm) {
         alert(t("builder.alert.weekdayTimeOrder"));
-        return;
+        return null;
       }
     }
 
     setIsSaving(true);
+    let savedId = currentFormId || null;
     try {
       const asDraft =
         visibility === "keep" ? isDraft : visibility === "private";
@@ -814,11 +816,12 @@ const AltFormBuilder = ({
       };
 
       if (currentFormId) {
-        if ((await AltFormAPI.UAltForm({ params: { _id: currentFormId }, data })) === false) return;
+        if ((await AltFormAPI.UAltForm({ params: { _id: currentFormId }, data })) === false) return null;
       } else {
         const { form } = await AltFormAPI.CAltForm({
           data: { ...data, board: board._id },
         });
+        savedId = form._id;
         setCurrentFormId(form._id);
         onFormCreated?.(form._id);
       }
@@ -833,8 +836,10 @@ const AltFormBuilder = ({
         approvalGroups: data.approvalGroups,
       });
       setIsDirty(false);
+      return savedId;
     } catch (err) {
       ALERT_ERROR(err);
+      return null;
     } finally {
       setIsSaving(false);
     }
@@ -903,6 +908,7 @@ const AltFormBuilder = ({
     const copy: TAltFormField = {
       ...JSON.parse(JSON.stringify(original)),
       _id: crypto.randomUUID(),
+      duplicateCheck: undefined, // 복사본이 신청 방식에 저절로 묶이지 않게
     };
     const next = [...fields];
     next.splice(index + 1, 0, copy);
@@ -1226,12 +1232,7 @@ const AltFormBuilder = ({
     updateDisplayCondition(fieldIndex, { ...dc });
   };
 
-  const updateDuplicateCheck = (
-    fieldIndex: number,
-    dc: TDuplicateCheck
-  ) => {
-    updateField(fieldIndex, { duplicateCheck: dc });
-  };
+  const signupRule = signupRuleOf(fields);
 
   if (isLoading) return null;
 
@@ -2329,57 +2330,6 @@ const AltFormBuilder = ({
           {renderConditionEditor(fieldIndex)}
         </div>
 
-        {field.type !== "content" && field.type !== "aiChat" && (
-          <div className={style.advancedOption}>
-            <label className={style.advancedOptionLabel}>
-              <input
-                type="checkbox"
-                checked={field.duplicateCheck?.enabled || false}
-                onChange={(e) => {
-                  updateDuplicateCheck(fieldIndex, {
-                    enabled: e.target.checked,
-                    mode: field.duplicateCheck?.mode || "free",
-                    allowedCount: field.duplicateCheck?.allowedCount || 1,
-                  });
-                }}
-              />
-              {t("builder.field.dupCheck")}
-            </label>
-            {field.duplicateCheck?.enabled && (
-              <div className={style.fieldSubPanel}>
-                <div className={style.fieldSubPanelInline}>
-                  <select
-                    className={style.fieldSubPanelSelect}
-                    value={field.duplicateCheck.mode}
-                    onChange={(e) =>
-                      updateDuplicateCheck(fieldIndex, {
-                        ...field.duplicateCheck!,
-                        mode: e.target.value as "free" | "preRegistration",
-                      })
-                    }
-                  >
-                    <option value="free">{t("builder.field.free")}</option>
-                    <option value="preRegistration">{t("builder.field.preReg")}</option>
-                  </select>
-                  <span className={style.fieldSubPanelHint}>{t("builder.field.allowedCount")}</span>
-                  <input
-                    className={style.fieldSubPanelInput}
-                    type="number"
-                    min={1}
-                    value={field.duplicateCheck.allowedCount}
-                    onChange={(e) =>
-                      updateDuplicateCheck(fieldIndex, {
-                        ...field.duplicateCheck!,
-                        allowedCount: Number(e.target.value),
-                      })
-                    }
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
         {renderQuizSettings(fieldIndex)}
         {renderAssessmentFieldSettings(fieldIndex)}
       </div>
@@ -2438,6 +2388,7 @@ const AltFormBuilder = ({
               nextType === "aiChat";
             updateField(index, {
               type: nextType,
+              duplicateCheck: guardAfterTypeChange(field, nextType),
               validation: withoutEditor(field.validation),
               required: nextType === "content" ? false : field.required,
               content: usesContentTemplate
@@ -4248,8 +4199,10 @@ const AltFormBuilder = ({
         {builderTab === "form" && (
           <div className={style.formFieldsWithToolbar}>
             <div className={style.formFieldsList}>
+              <SignupCard fields={fields} onChange={setFields} formId={currentFormId} isDirty={isDirty} onSave={() => handleSave("keep")} />
               {fields.map((field, index) => {
                 const isActive = activeFieldId === field._id;
+                const signupBadge = signupBadgeOf(signupRule, field);
                 const isDragging = dragFromIndex === index;
                 const showLineBefore =
                   dragOverIndex === index && dragFromIndex !== index;
@@ -4319,6 +4272,9 @@ const AltFormBuilder = ({
                               )}
                             </span>
                           </div>
+                          {signupBadge && (
+                            <span className={style.fieldCollapsedType}>{t(`signup.badge.${signupBadge}`)}</span>
+                          )}
                           <span className={style.fieldCollapsedType}>
                             {fieldTypeLabel(shownTypeOf(field))}
                           </span>

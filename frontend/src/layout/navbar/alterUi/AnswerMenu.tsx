@@ -94,7 +94,7 @@ export const AnswerMenu = ({ at, items, onClose, title, sheet }: Props) => {
         className={sheet ? `${style.menu} ${style.menuSheet}` : style.menu}
         role="menu"
         aria-label={title ? i18n.t("alter:answer.namedMenu", { title }) : i18n.t("alter:answer.menu")}
-        style={sheet ? undefined : pos ? { left: pos.left, top: pos.top } : { left: at.x, top: at.y, visibility: "hidden" }}
+        style={sheet ? undefined : pos ? { left: pos.left, top: pos.top } : { left: at.x, top: at.y, opacity: 0 }}
         onKeyDown={onKeyDown}
       >
         {sheet ? <div className={style.sheetHandle} aria-hidden /> : null}

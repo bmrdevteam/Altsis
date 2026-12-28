@@ -18,6 +18,8 @@ export const resolveLibraryGuidelines = async (
   context = {}
 ) => {
   const skill = resolveSkillId(skillId);
+  // 사람이 설정 카드에서 지침을 모두 껐다. 빈 목록만으로는 「고르지 않음」과 갈리지 않아 끈 지침이 도로 쓰였다.
+  if (context.guidelinesOff === true) return defaultSkillGuide(skill);
   const skillConfig = school?.aiConfig?.skills?.[skill] || null;
   const requested = Array.isArray(context.guidelineItemIds)
     ? context.guidelineItemIds.map(String).filter(Boolean)
