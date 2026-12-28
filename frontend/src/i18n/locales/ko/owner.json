@@ -132,7 +132,8 @@
       "select": "선택 +",
       "evaluator": "평가자",
       "teacherStudentView": "선생님(학생 조회 가능)",
-      "unit": "평가단위"
+      "unit": "평가단위",
+      "file": "파일"
     },
     "homeroom": "담임 선생님",
     "subHomeroom": "부담임 선생님"
@@ -257,7 +258,8 @@
       "apps": "웹앱 파일",
       "images": "이미지 (프로필·커버)",
       "thumbs": "썸네일",
-      "drive": "드라이브"
+      "drive": "드라이브",
+      "evaluation": "평가 파일"
     },
     "inUse": "사용 중",
     "off": "꺼짐",

@@ -38,8 +38,8 @@ import { printPage } from "utils/printArea";
 import {
   buildMentorEvaluationColumns,
   isCourseMentor,
-  isStudentViewField,
-  isTeacherEditableField,
+  isTeacherTextField,
+  isTextColumnField,
   resolveFormEvaluation,
 } from "utils/evaluationForm";
 import style from "style/pages/courses/course.module.scss";
@@ -50,6 +50,10 @@ import Divider from "components/divider/Divider";
 import Button from "components/button/Button";
 
 import MentoringTable, { TTableHeader } from "pages/courses/table/MentoringTable";
+import EvaluationFileCell from "pages/courses/evaluation/EvaluationFileCell";
+import { TFileCellItem } from "editor/functions/fileCell";
+import useNarrow from "hooks/useNarrow";
+import { createKeyedQueue } from "utils/keyedQueue";
 import Popup from "components/popup/Popup";
 import Loading from "components/loading/Loading";
 import Svg from "assets/svg/Svg";
@@ -90,6 +94,9 @@ import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { TAlterChatSnapshot } from "utils/alterChatSnapshot";
 
+/** 칸 너비는 평가 항목 이름으로 기억해, 같은 항목을 쓰는 수업에서 함께 쓴다 */
+const EVAL_WIDTHS_KEY = "courseEval.widths";
+
 const evalColumnsStorageKey = (syllabusId: string) =>
   `courseEval.columns.${syllabusId}`;
 
@@ -114,6 +121,8 @@ const CoursePid = (props: Props) => {
     useState<boolean>(false);
   const [enrollmentList, setEnrollmentList] = useState<any[]>([]);
   const enrollmentListRef = useRef<any[]>([]);
+  const queueSave = useRef(createKeyedQueue()).current;
+  const isNarrow = useNarrow();
   const pidRef = useRef(pid);
   pidRef.current = pid;
   const [isChecked, setIsChecked] = useState<boolean>(false);
@@ -274,6 +283,16 @@ const CoursePid = (props: Props) => {
   }, [enrollmentList, evalKeyword]);
 
   /**
+   * 표에 넘길 줄. 표는 값을 납작하게 펴서 들고 있다가 통째로 돌려주므로, 파일 목록은 빼고 준다.
+   * 파일 칸은 EvaluationFileCell이 enrollmentListRef에서 직접 읽는다.
+   */
+  const evaluationRows = useMemo(() => {
+    const labels = formEvaluationHeader.filter((h) => h.type === "file").map((h) => h.text);
+    if (labels.length === 0) return filteredEnrollments;
+    return filteredEnrollments.map((row) => ({ ...row, evaluation: _.omit(row.evaluation, labels) }));
+  }, [filteredEnrollments, formEvaluationHeader]);
+
+  /**
    * 필터된 테이블 행을 _id 기준으로 원본 enrollmentList에 병합.
    * 쓰는 중(render false)에는 ref에만 넣는다: 그릴 값을 바꾸면 표가 그 사본으로 칸을 다시 만들어, 그 사이 쓴 글자가 빠졌다(#2526).
    */
@@ -287,6 +306,19 @@ const CoursePid = (props: Props) => {
     });
     enrollmentListRef.current = next;
     if (render) setEnrollmentList([...next]);
+  };
+
+  const saveEvaluation = (enrollmentId: string, evaluation: Record<string, unknown>) =>
+    queueSave(enrollmentId, () =>
+      EnrollmentAPI.UEvaluation({ params: { _id: enrollmentId }, data: { evaluation } })
+    );
+
+  /** 파일 칸 하나만 저장한다. 표를 다시 그리지 않아 쓰던 글이 그대로 있다. */
+  const saveEvaluationFiles = async (enrollmentId: string, label: string, items: TFileCellItem[]) => {
+    await saveEvaluation(enrollmentId, { [label]: items });
+    enrollmentListRef.current = enrollmentListRef.current.map((row) =>
+      row._id === enrollmentId ? { ...row, evaluation: { ...row.evaluation, [label]: items } } : row
+    );
   };
 
   const evaluationOf = (row: any) => {
@@ -396,7 +428,7 @@ const CoursePid = (props: Props) => {
     const pending = takeEvalDraft(pid);
     if (!pending) return;
     const editableLabels = (formEvaluationForAlter || [])
-      .filter((item) => isTeacherEditableField(item))
+      .filter((item) => isTeacherTextField(item))
       .map((item) => item.label);
     const result = applyEvaluationCsvToEnrollments(
       enrollmentListRef.current,
@@ -426,9 +458,7 @@ const CoursePid = (props: Props) => {
     );
     // 화면과 동일: 읽기 전용(자기평가 등) 포함. 가져오기는 edit.teacher만 반영
     const downloadLabels = formEvaluation
-      .filter(
-        (item) => isTeacherEditableField(item) || isStudentViewField(item)
-      )
+      .filter((item) => isTextColumnField(item))
       .map((item) => item.label);
 
     const body = buildEvaluationCsv(enrollmentListRef.current, downloadLabels); // 쓰는 중인 글까지(#2526)
@@ -453,7 +483,7 @@ const CoursePid = (props: Props) => {
     for (const row of rows) {
       const evaluation = evaluationOf(row);
       try {
-        await EnrollmentAPI.UEvaluation({ params: { _id: row._id }, data: { evaluation } });
+        await saveEvaluation(row._id, evaluation);
         markEnrollmentSaved(row._id, evaluation);
         saved += 1;
       } catch (_) {
@@ -465,12 +495,7 @@ const CoursePid = (props: Props) => {
 
   const evaluationAction = (e: any) => {
     const evaluation = evaluationOf(e);
-    EnrollmentAPI.UEvaluation({
-      params: {
-        _id: e._id,
-      },
-      data: { evaluation },
-    })
+    saveEvaluation(e._id, evaluation)
       .then(() => {
         markEnrollmentSaved(e._id, evaluation);
       })
@@ -614,7 +639,8 @@ const CoursePid = (props: Props) => {
               );
               setFieldEvaluationList(
                 _formEvaluationHeader
-                  .filter((column) => column.type !== "text")
+                  // 파일 칸은 올리자마자 따로 저장한다(saveEvaluationFiles)
+                  .filter((column) => column.type !== "text" && column.type !== "file")
                   .map((column) => ({ text: column.text, key: column.key }))
               );
               setFormEvaluationHeader(_formEvaluationHeader);
@@ -734,38 +760,82 @@ const CoursePid = (props: Props) => {
     return header;
   };
 
+  /** 이름이 같은 학생이 있을 때만 휴대폰의 이름 아래에 ID를 적는다 */
+  const sharedNames = useMemo(() => {
+    const counts = _.countBy(enrollmentList, "studentName");
+    return new Set(Object.keys(counts).filter((name) => counts[name] > 1));
+  }, [enrollmentList]);
+
+  /** 휴대폰: 학년·이름·ID를 한 칸에 모아, 옆으로 밀어도 누구의 줄인지 보이게 한다 */
+  const narrowStudentHeader: TTableHeader = {
+    text: i18n.t("courses:c.name"),
+    key: "studentName",
+    type: "custom",
+    textAlign: "center",
+    width: "76px",
+    sticky: true,
+    render: (row) => (
+      <div className={style.eval_student}>
+        {row.studentName}
+        <small>{row.studentGrade}</small>
+        {sharedNames.has(row.studentName) && <small>{row.studentId}</small>}
+      </div>
+    ),
+  };
+
+  const wideStudentHeader: TTableHeader[] = [
+    {
+      text: i18n.t("courses:c.grade"),
+      key: "studentGrade",
+      type: "text",
+      textAlign: "center",
+      whiteSpace: "pre",
+      width: "72px",
+    },
+    {
+      text: i18n.t("courses:c.name"),
+      key: "studentName",
+      type: "custom",
+      textAlign: "center",
+      width: "88px",
+      sticky: true,
+      render: (row) => row.studentName,
+    },
+    {
+      text: "ID",
+      key: "studentId",
+      type: "text",
+      textAlign: "center",
+      width: "120px",
+    },
+  ];
+
+  const evaluationColumnHeader = (column: any): TTableHeader =>
+    column.type === "file"
+      ? {
+          text: column.text,
+          key: column.key,
+          type: "custom",
+          render: ({ _id }) => (
+            <EvaluationFileCell
+              key={_id}
+              enrollmentId={_id}
+              label={column.text}
+              value={enrollmentListRef.current.find((one) => one._id === _id)?.evaluation?.[column.text]}
+              onSave={column.editable ? (items) => saveEvaluationFiles(_id, column.text, items) : undefined}
+            />
+          ),
+        }
+      : column;
+
   const evaluationHeader = (): TTableHeader[] => {
     const header: TTableHeader[] = [
-      {
-        text: i18n.t("courses:c.grade"),
-        key: "studentGrade",
-        type: "text",
-        textAlign: "center",
-        whiteSpace: "pre",
-        width: "72px",
-      },
-      {
-        text: i18n.t("courses:c.name"),
-        key: "studentName",
-        type: "text",
-        textAlign: "center",
-        whiteSpace: "pre",
-        width: "88px",
-      },
-      {
-        text: "ID",
-        key: "studentId",
-        type: "text",
-        textAlign: "center",
-        whiteSpace: "pre",
-        width: "120px",
-      },
+      ...(isNarrow ? [narrowStudentHeader] : wideStudentHeader),
+      // 평가 항목 열은 width를 두지 않아 남은 가로 공간을 가져감
+      ...formEvaluationHeader
+        .filter((h) => h.key && effectiveVisibleEvalKeys.has(h.key))
+        .map(evaluationColumnHeader),
     ];
-    // 평가 항목 열은 width를 두지 않아 남은 가로 공간을 가져감
-    const visibleFormHeaders = formEvaluationHeader.filter(
-      (h) => h.key && effectiveVisibleEvalKeys.has(h.key)
-    );
-    header.push(...visibleFormHeaders);
     if (canEditEvaluation) {
       header.push({
         text: i18n.t("courses:c.save"),
@@ -1031,21 +1101,17 @@ const CoursePid = (props: Props) => {
                                     type="object-array"
                                     data={
                                       !isEnrollmentsLoading
-                                        ? filteredEnrollments
+                                        ? evaluationRows
                                         : []
                                     }
+                                    widthsKey={EVAL_WIDTHS_KEY}
                                     defaultPageBy={50}
                                     onBlur={(e: any) => {
                                       mergeEnrollmentRowsById(e);
                                       for (const item of e) {
                                         if (item.isModified === true) {
                                           const evaluation = evaluationOf(item);
-                                          EnrollmentAPI.UEvaluation({
-                                            params: {
-                                              _id: item._id,
-                                            },
-                                            data: { evaluation },
-                                          })
+                                          saveEvaluation(item._id, evaluation)
                                             .then(() => {
                                               markEnrollmentSaved(item._id, evaluation);
                                             })

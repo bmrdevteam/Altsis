@@ -36,6 +36,7 @@ import Table from "components/tableV2/Table";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
+import { evaluationText } from "utils/evaluationText";
 import Button from "components/button/Button";
 
 type Props = {
@@ -72,8 +73,8 @@ const Index = (props: Props) => {
         studentName: _change.studentName,
       };
       for (let i = 0; i < _change.labels.length; i++) {
-        before["evaluation." + _change.labels[i]] = _change.before[i];
-        after["evaluation." + _change.labels[i]] = _change.after[i];
+        before["evaluation." + _change.labels[i]] = evaluationText(_change.before[i]);
+        after["evaluation." + _change.labels[i]] = evaluationText(_change.after[i]);
       }
       changes.push(before);
       changes.push(after);

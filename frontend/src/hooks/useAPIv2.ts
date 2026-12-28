@@ -67,9 +67,7 @@ import {
 import {
   TFormEvaluation,
   TSeason,
-  TSeasonFormUsage,
   TSeasonWithRegistrations,
-  TSyllabusFormUpdates,
 } from "types/seasons";
 import { TRegistration } from "types/registrations";
 import { TSyllabus } from "types/syllabuses";
@@ -1999,27 +1997,6 @@ export default function useAPIv2() {
   }
 
   /**
-   * RSeasonFormUsage API
-   * @description 학기 양식별 데이터 사용 여부 조회 API
-   * @version 2.0.0
-   * @auth admin|manager
-   */
-  async function RSeasonFormUsage(props: {
-    params: {
-      _id: string;
-    };
-  }) {
-    const { usage, syllabusUpdates } = await database.R({
-      location: `seasons/${props.params._id}/form/usage`,
-    });
-    return {
-      usage: usage as TSeasonFormUsage,
-      // 옛 서버는 이 값을 주지 않는다
-      syllabusUpdates: (syllabusUpdates ?? { written: 0, forms: [] }) as TSyllabusFormUpdates,
-    };
-  }
-
-  /**
    * UActivateSeason API
    * @description 학기 활성화 API
    * @version 2.0.0
@@ -2949,7 +2926,7 @@ export default function useAPIv2() {
       _id: string;
     };
     data: {
-      evaluation: { [key: string]: string };
+      evaluation: { [key: string]: unknown };
     };
   }) {
     return await database.U({
@@ -6210,7 +6187,6 @@ export default function useAPIv2() {
       CSeason,
       RSeasons,
       RSeason,
-      RSeasonFormUsage,
       UActivateSeason,
       UInactivateSeason,
       USeasonBasic,

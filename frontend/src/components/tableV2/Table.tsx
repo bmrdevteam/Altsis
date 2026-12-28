@@ -13,6 +13,7 @@ import { cellInkStyle } from "./cellInk";
 import { isArray, isBoolean, isNumber } from "lodash";
 import { sortRowsBy } from "./naturalSort";
 import { addRowIsBlank } from "./addRowIsBlank";
+import NumberField from "components/numberField/NumberField";
 import { renderSelectOptions, TSelectOption } from "./selectOptions";
 import Svg from "assets/svg/Svg";
 import {
@@ -1227,17 +1228,15 @@ const Table = (props: Props) => {
                             className={`${style.item} ${style.input}`}
                             key={index}
                           >
-                            <input
-                              value={parseFloat(row[`${val.key}`]) || 0}
-                              type="number"
-                              onChange={(e) => {
+                            <NumberField
+                              value={row[`${val.key}`]}
+                              ariaLabel={val.text}
+                              onChange={(value) => {
                                 const arr = [...tableData.data];
                                 const ii = tableData.data.findIndex(
                                   (r) => r.tableRowIndex === row.tableRowIndex
                                 );
-                                arr[ii][`${val.key}`] = parseFloat(
-                                  e.target.value
-                                );
+                                arr[ii][`${val.key}`] = value;
                                 arr[ii].isModified = true;
                                 setTableData((prev) => ({
                                   ...prev,
