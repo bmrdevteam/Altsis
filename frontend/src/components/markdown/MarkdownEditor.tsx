@@ -42,6 +42,8 @@ import {
 } from "./inlineImageUpload";
 import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 import FindPanel from "./FindPanel";
+import FootnoteDialog from "./FootnoteDialog";
+import type { FootnoteEdit } from "./extensions/footnote";
 import PasteChip from "./PasteChip";
 import ReviewBar from "./ReviewBar";
 import EditorRibbon from "./EditorRibbon";
@@ -83,6 +85,7 @@ const MarkdownEditor = ({
   const [showYouTubeDialog, setShowYouTubeDialog] = useState(false);
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [mathDialog, setMathDialog] = useState<MathDialogState>(null);
+  const [footnote, setFootnote] = useState<{ edit: FootnoteEdit | null } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   // 에디터가 onChange로 내보낸 마지막 값. 외부 value와 다를 때만 TipTap에 동기화한다.
   // boolean isInternalUpdate는 onUpdate 후 state가 동일하면 effect가 안 돌아 플래그가
@@ -116,6 +119,7 @@ const MarkdownEditor = ({
     openYouTube: () => setShowYouTubeDialog(true),
     openEmbed: () => insertCanvasRef.current(),
     openMath: () => setMathDialog({ kind: "insert" }),
+    openFootnote: () => setFootnote({ edit: null }),
   };
 
   const {
@@ -253,6 +257,16 @@ const MarkdownEditor = ({
     };
     return () => {
       if (storage.mathInline) storage.mathInline.openEdit = null;
+    };
+  }, [editor]);
+
+  // 각주를 누르면 고치는 창
+  useEffect(() => {
+    const storage = (editor?.storage as { footnote?: { openEdit: ((edit: FootnoteEdit) => void) | null } } | undefined)?.footnote;
+    if (!storage) return undefined;
+    storage.openEdit = (edit) => setFootnote({ edit });
+    return () => {
+      storage.openEdit = null;
     };
   }, [editor]);
 
@@ -587,6 +601,7 @@ const MarkdownEditor = ({
             openYouTube: () => setShowYouTubeDialog(true),
             openMath: () => setMathDialog({ kind: "insert" }),
             insertCanvas,
+            openFootnote: () => setFootnote({ edit: null }),
           }}
           tableOpen={tableSizeOpen}
           onTableOpen={setTableSizeOpen}
@@ -733,6 +748,7 @@ const MarkdownEditor = ({
           onClose={() => setShowLinkDialog(false)}
         />
       )}
+      {footnote && editor && <FootnoteDialog editor={editor} edit={footnote.edit} onClose={() => setFootnote(null)} />}
       {mathDialog && (
         <MathInsertDialog
           title={i18n.t(mathDialog.kind === "edit" ? "editor:math.editTitle" : "editor:math.insertTitle")}

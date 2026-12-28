@@ -13,6 +13,7 @@ export type SlashDialogActions = {
   openEmbed?: () => void;
   openMath?: () => void;
   openTable?: () => void;
+  openFootnote?: () => void;
 };
 
 const slashPluginKey = new PluginKey("slashCommand");
@@ -138,6 +139,21 @@ export const createSlashSuggestion = (
         title: i18n.t("editor:c.math"),
         keywords: ["math", "수식", "latex"],
         command: () => actions.openMath?.(),
+      },
+      {
+        title: i18n.t("editor:paper.break"),
+        keywords: ["page", "쪽", "페이지"],
+        command: () => editor.chain().focus().setPageBreak().run(),
+      },
+      {
+        title: i18n.t("editor:toc.name"),
+        keywords: ["toc", "목차", "차례"],
+        command: () => editor.chain().focus().insertToc().run(),
+      },
+      {
+        title: i18n.t("editor:footnote.name"),
+        keywords: ["footnote", "각주"],
+        command: () => actions.openFootnote?.(),
       },
     ];
 

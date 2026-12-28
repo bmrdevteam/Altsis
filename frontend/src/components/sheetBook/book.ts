@@ -32,6 +32,9 @@ export type TBookStyle = {
 export const CELL_TYPE = { string: 1, number: 2, boolean: 3, forcedString: 4 } as const;
 export const WRAP = 3;
 
+/** 칸을 누르면 갈 곳: 주소, 또는 이 책의 시트(id)와 칸 */
+export type TBookLink = { url: string } | { sheet: string; cell?: string };
+
 export type TBookCell = {
   v?: TBookValue | null;
   t?: number | null;
@@ -43,6 +46,8 @@ export type TBookCell = {
   p?: { body?: { dataStream?: string } } | null;
   /** 서식. 글이면 book.styles의 열쇠 */
   s?: string | TBookStyle | null;
+  /** 엔진이 칸과 함께 옮기고 되돌리는 덧붙인 자료 */
+  custom?: { link?: TBookLink | null } | null;
 };
 
 export type TBookRange = { startRow: number; endRow: number; startColumn: number; endColumn: number };
@@ -84,6 +89,58 @@ export type TConditionRule =
 /** 조건부 색 하나. 엔진의 자료(IConditionFormattingRule)와 같은 모양이다 */
 export type TBookCondition = { cfId: string; ranges: TBookRange[]; stopIfTrue: boolean; rule: TConditionRule };
 
+export type TValidationType = "list" | "whole" | "decimal" | "date" | "time" | "textLength" | "custom";
+/**
+ * 칸에 적을 수 있는 것. 엔진의 자료(IDataValidationRule)와 같은 모양이다.
+ * formula1은 목록이면 「가,나,다」, 칸이나 셈을 가리키면 「=」로 시작한다. 날짜는 엑셀의 날수다.
+ */
+export type TBookValidation = {
+  uid: string;
+  ranges: TBookRange[];
+  type: TValidationType;
+  operator?: TCompare;
+  formula1?: string;
+  formula2?: string;
+  allowBlank?: boolean;
+  /** 맞지 않을 때: 0 알리기만, 1 막기, 2 경고 */
+  errorStyle?: number;
+  showErrorMessage?: boolean;
+  errorTitle?: string;
+  error?: string;
+  showInputMessage?: boolean;
+  promptTitle?: string;
+  prompt?: string;
+};
+
+/** 칸에 붙인 메모 */
+export type TBookNote = { row: number; column: number; text: string };
+
+/** 시트 위에 놓은 그림. 왼쪽 위 칸과 그 칸에서 벗어난 거리(px)로 자리를 적는다 */
+export type TBookPicture = {
+  id: string;
+  /** data: 주소 */
+  src: string;
+  row: number;
+  column: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** 돌린 각도(도) */
+  angle?: number;
+};
+
+/** 인쇄할 때의 모양 */
+export type TBookPrint = {
+  landscape?: boolean;
+  /** 모든 열을 한 쪽의 너비에 */
+  fit?: boolean;
+  /** 칸 선을 인쇄하는가. 정하지 않았으면 화면의 눈금선을 따른다(printsLines) */
+  lines?: boolean;
+  /** 쪽마다 되풀이할 위의 줄 수 */
+  head?: number;
+};
+
 export type TBookSheet = {
   id: string;
   name: string;
@@ -101,6 +158,10 @@ export type TBookSheet = {
   filter?: TBookFilter | null;
   /** 조건부 색. 앞에 있는 것이 먼저다 */
   conditions?: TBookCondition[];
+  validations?: TBookValidation[];
+  notes?: TBookNote[];
+  pictures?: TBookPicture[];
+  print?: TBookPrint;
 };
 
 export type TBook = {
@@ -166,9 +227,29 @@ const isFilled = (cell: TBookCell | null | undefined) => {
   return !!cell?.f || (value !== null && value !== "");
 };
 
-/** 값이 있는 칸과 합친 칸이 차지하는 크기 */
-export const usedSize = (sheet: Pick<TBookSheet, "cellData" | "mergeData">): { rows: number; columns: number } => {
+/** from 칸에서 offset(px)만큼 간 곳의 칸과, 그 칸 안에서의 거리 */
+export const walkCells = (from: number, offset: number, sizeOf: (at: number) => number): [at: number, rest: number] => {
+  let [at, rest] = [from, offset];
+  for (let size = sizeOf(at); rest > size && at - from < 2000; size = sizeOf(at)) {
+    rest -= size;
+    at += 1;
+  }
+  return [at, rest];
+};
+type TGridSizes = Pick<TBookSheet, "rowData" | "columnData" | "defaultRowHeight" | "defaultColumnWidth">;
+export const rowSize = ({ rowData, defaultRowHeight }: TGridSizes, r: number) => (rowData[r]?.hd ? 0 : rowData[r]?.h ?? defaultRowHeight);
+export const columnSize = ({ columnData, defaultColumnWidth }: TGridSizes, c: number) => (columnData[c]?.hd ? 0 : columnData[c]?.w ?? defaultColumnWidth);
+
+/** 칸 선까지 인쇄하는 시트인가 */
+export const printsLines = ({ print, showGridlines }: Pick<TBookSheet, "print" | "showGridlines">) => print?.lines ?? showGridlines !== 0;
+
+/** 값·메모·그림이 있는 칸과 합친 칸이 차지하는 크기 */
+export const usedSize = (sheet: Pick<TBookSheet, "cellData" | "mergeData" | "notes" | "pictures">): { rows: number; columns: number } => {
   let [rows, columns] = [0, 0];
+  for (const one of [...(sheet.notes ?? []), ...(sheet.pictures ?? [])]) {
+    rows = Math.max(rows, one.row + 1);
+    columns = Math.max(columns, one.column + 1);
+  }
   for (const [r, line] of Object.entries(sheet.cellData)) {
     for (const [c, cell] of Object.entries(line || {})) {
       if (!isFilled(cell)) continue;

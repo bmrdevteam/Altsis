@@ -29,6 +29,10 @@ import { StyledTextStyle } from "./extensions/styledTextStyle";
 import { FindReplace } from "./extensions/findReplace";
 import { PasteOptions } from "./extensions/pasteOptions";
 import { ExternalEditReviewExtension } from "./extensions/externalEditReview";
+import { Footnote } from "./extensions/footnote";
+import { PageBreak, PageSetup } from "./extensions/pageNodes";
+import { Subscript, Superscript } from "./extensions/scriptMarks";
+import { TableOfContents } from "./extensions/tableOfContents";
 import { SelectionShare } from "./extensions/selectionShare";
 import {
   LosslessBulletList,
@@ -200,6 +204,12 @@ export const createMarkdownExtensions = (
     HtmlEmbed,
     MathInline,
     MathBlock,
+    Superscript,
+    Subscript,
+    PageSetup,
+    PageBreak,
+    TableOfContents,
+    Footnote,
   ];
 
   if (editable) {

@@ -9,29 +9,43 @@ import coreKo from "@univerjs/preset-sheets-core/locales/ko-KR";
 import { UniverSheetsConditionalFormattingPreset } from "@univerjs/preset-sheets-conditional-formatting";
 import conditionEn from "@univerjs/preset-sheets-conditional-formatting/locales/en-US";
 import conditionKo from "@univerjs/preset-sheets-conditional-formatting/locales/ko-KR";
+import { UniverSheetsDataValidationPreset } from "@univerjs/preset-sheets-data-validation";
+import validationEn from "@univerjs/preset-sheets-data-validation/locales/en-US";
+import validationKo from "@univerjs/preset-sheets-data-validation/locales/ko-KR";
+import { UniverSheetsDrawingPreset } from "@univerjs/preset-sheets-drawing";
+import drawingEn from "@univerjs/preset-sheets-drawing/locales/en-US";
+import drawingKo from "@univerjs/preset-sheets-drawing/locales/ko-KR";
 import { UniverSheetsFilterPreset } from "@univerjs/preset-sheets-filter";
 import filterEn from "@univerjs/preset-sheets-filter/locales/en-US";
 import filterKo from "@univerjs/preset-sheets-filter/locales/ko-KR";
 import { UniverSheetsFindReplacePreset } from "@univerjs/preset-sheets-find-replace";
 import findEn from "@univerjs/preset-sheets-find-replace/locales/en-US";
 import findKo from "@univerjs/preset-sheets-find-replace/locales/ko-KR";
+import { UniverSheetsNotePreset } from "@univerjs/preset-sheets-note";
+import noteEn from "@univerjs/preset-sheets-note/locales/en-US";
+import noteKo from "@univerjs/preset-sheets-note/locales/ko-KR";
 import { UniverSheetsSortPlugin } from "@univerjs/sheets-sort";
 import "@univerjs/sheets-sort/facade";
 import "@univerjs/preset-sheets-core/lib/index.css";
 import "@univerjs/preset-sheets-conditional-formatting/lib/index.css";
+import "@univerjs/preset-sheets-data-validation/lib/index.css";
+import "@univerjs/preset-sheets-drawing/lib/index.css";
 import "@univerjs/preset-sheets-filter/lib/index.css";
+import "@univerjs/preset-sheets-note/lib/index.css";
 import "@univerjs/preset-sheets-find-replace/lib/index.css";
 import i18n from "i18n";
 import { LOOKS, TLookId } from "components/samples/looks";
 import { dressedCells } from "components/samples/render/sheetDress";
-import { TBook, TBookCell, TBookCondition, TBookFilter, TBookRange, TBookSheet } from "./book";
+import { TBook, TBookCell, TBookRange } from "./book";
 import { keepFocus } from "./keepFocus";
 import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
 import { ownStyle } from "./ownStyle";
+import { trimPictureMenu } from "./pictureMenu";
 import { computed, endEditing, putOps } from "./sheetDesk";
 import { restyle, TRestyledSheet } from "./sheetRestyle";
 import { isDarkColor, TSheetColors } from "./sheetTheme";
 import { sheetView, TSheetView } from "./readSheet";
+import { bookOfEngine, engineBook, TEngineBook } from "./sheetResources";
 import { sheetTools, TSheetTools } from "./sheetTools";
 import { RENDERED, startUniver } from "./startUniver";
 
@@ -64,8 +78,8 @@ export type TBookEngine = {
   dispose: () => void;
 };
 
-/** xlsx에 적지 않는 것(글자 돌리기·칸 잠금·표 테마)은 저장되는 것처럼 보이지 않게 막고 메뉴에서도 뺀다 */
-const UNSAVED = /^sheet\.command\.(set-text-rotation|.*protection|.*permission|.*theme-style)/;
+/** xlsx에 적지 않는 것(글자 돌리기·칸 잠금·표 테마·칸 안의 그림·그림 자르기)은 저장되는 것처럼 보이지 않게 막고 메뉴에서도 뺀다 */
+const UNSAVED = /^sheet\.(command\.(set-text-rotation|.*protection|.*permission|.*theme-style|insert-cell-image|toggle-flip|(un)?group-sheet-image)|operation\.(edit-sheet-image|open-image-crop|auto-image-crop))/i;
 const HIDDEN_MENUS = [
   "sheet.command.set-text-rotation",
   "sheet.command.add-range-protection-from-toolbar",
@@ -78,6 +92,9 @@ const HIDDEN_MENUS = [
   "sheet.command.delete-worksheet-protection-from-sheet-bar",
   "sheet.command.view-sheet-permission-from-sheet-bar",
   "sheet.contextMenu.permission",
+  "sheet.command.save-cell-images",
+  "sheet.command.toggle-note-popup",
+  "contextMenu.drawing-group",
 ];
 type TInsert = { range: TBookRange; cellValue?: Record<number, Record<number, TBookCell>> };
 /**
@@ -95,36 +112,14 @@ const inheritOwnStyle = (workbook: TWorkbook, { range, cellValue = {} }: TInsert
   }
 };
 /** 줄 높이 맞춤·필터 표시·잠금 계산은 열기만 해도 일어나 고친 것으로 치지 않는다 */
-const isContentChange = (id: string) => id.startsWith("sheet.mutation.") && !/auto-height|mark-dirty|permission|re-calc-filter/.test(id);
+const isContentChange = (id: string) => /^(sheet|data-validation)\.mutation\./.test(id) && !/auto-height|mark-dirty|permission|re-calc-filter|toggle-note-popup/.test(id);
 
-const FILTERS = "SHEET_FILTER_PLUGIN";
-const CONDITIONS = "SHEET_CONDITIONAL_FORMATTING_PLUGIN";
-type TResource = { name: string; data: string };
-
-/** 엔진에 줄 책. 엔진은 필터와 조건부 색을 시트가 아니라 딸린 자료(resources)로 받고, 받은 것을 그 자리에서 고치므로 사본을 준다. */
-const withResources = (book: TBook) => {
-  const copy = JSON.parse(JSON.stringify(book)) as TBook;
-  const take = <K extends "filter" | "conditions">(key: K) => {
-    const found: Record<string, TBookSheet[K]> = {};
-    for (const [id, sheet] of Object.entries(copy.sheets)) {
-      if (sheet[key]) found[id] = sheet[key];
-      delete sheet[key];
-    }
-    return JSON.stringify(found);
-  };
-  const resources: TResource[] = [
-    { name: FILTERS, data: take("filter") },
-    { name: CONDITIONS, data: take("conditions") },
-  ];
-  return { ...copy, resources };
-};
-const resourceOf = <T,>(resources: TResource[] | undefined, name: string): Record<string, T | undefined> => {
-  const data = resources?.find((one) => one.name === name)?.data;
-  return data ? JSON.parse(data) : {};
-};
-
-/** 라이브러리가 우리말로 옮기지 않은 글(고른 칸들의 합계 줄) */
+/** 라이브러리가 우리말로 옮기지 않은 글과, 우리 화면과 낱말이 다른 글 */
 const untranslated = () => ({
+  "sheets-note-ui": {
+    note: { placeholder: i18n.t("editor:sheet.note") },
+    rightClick: { addNote: i18n.t("editor:sheet.note"), deleteNote: i18n.t("editor:sheet.noteDelete") },
+  },
   "sheets-ui": {
     statusbar: {
       sum: i18n.t("editor:sheet.functions.SUM"),
@@ -136,10 +131,6 @@ const untranslated = () => ({
     },
   },
 });
-
-/** 색으로 거른 것은 파일에 적지 않는다. 까닭 없이 숨은 줄이 남지 않게 필터 단추만 두고 모두 보인다. */
-const keptFilter = (filter: TBookFilter): TBookFilter =>
-  filter.filterColumns?.some(({ filters, customFilters }) => !filters && !customFilters) ? { ref: filter.ref } : filter;
 
 export const mountBook = ({ host, book, colors, language, onEdit, onTyping }: TBookEngineOptions): TBookEngine => {
   const root = document.createElement("div");
@@ -164,17 +155,31 @@ export const mountBook = ({ host, book, colors, language, onEdit, onTyping }: TB
       UniverSheetsFindReplacePreset(),
       UniverSheetsFilterPreset(),
       UniverSheetsConditionalFormattingPreset(),
+      UniverSheetsDataValidationPreset({ showEditOnDropdown: false, showSearchOnDropdown: false }),
+      UniverSheetsNotePreset(),
+      UniverSheetsDrawingPreset(),
       { plugins: [UniverSheetsSortPlugin] },
     ],
-    locales: { ko: [coreKo, findKo, filterKo, conditionKo, untranslated()], en: [coreEn, findEn, filterEn, conditionEn] },
+    locales: { ko: [coreKo, findKo, filterKo, conditionKo, validationKo, noteKo, drawingKo, untranslated()], en: [coreEn, findEn, filterEn, conditionEn, validationEn, noteEn, drawingEn] },
   });
-  const workbook = api.createWorkbook(withResources(book));
-  const tools = sheetTools(univer, api, workbook);
+  const workbook = api.createWorkbook(engineBook(book));
 
   let edits = 0;
+  const changed = () => {
+    edits += 1;
+    onEdit();
+  };
+  const tools = sheetTools(univer, api, workbook, changed);
+  // 엑셀처럼 Ctrl(⌘)을 누르고 누르면 링크로 간다. 그 칸을 고른 뒤에 연다
+  const onClick = ({ target, ctrlKey, metaKey }: MouseEvent) => {
+    if ((ctrlKey || metaKey) && target instanceof HTMLCanvasElement) setTimeout(tools.openLink, 0);
+  };
+  root.addEventListener("click", onClick, true);
   const listeners = [
     api.addEvent(api.Event.LifeCycleChanged, ({ stage }) => {
-      if (stage >= RENDERED) releaseFocus();
+      if (stage < RENDERED) return;
+      releaseFocus();
+      trimPictureMenu(univer);
     }),
     api.addEvent(api.Event.SheetEditChanging, onTyping),
     api.addEvent(api.Event.BeforeCommandExecute, (event) => {
@@ -184,22 +189,16 @@ export const mountBook = ({ host, book, colors, language, onEdit, onTyping }: TB
     }),
     api.addEvent(api.Event.CommandExecuted, ({ id, options }) => {
       if (isContentChange(id) && !options?.fromFormula && !options?.applyFormulaCalculationResult) {
-        edits += 1;
-        onEdit();
+        changed();
       }
     }),
   ];
 
   const snapshot = (): TBook => {
-    const saved = JSON.parse(JSON.stringify(workbook.save())) as TBook & { resources?: TResource[] };
-    const filters = resourceOf<TBookFilter>(saved.resources, FILTERS);
-    const conditions = resourceOf<TBookCondition[]>(saved.resources, CONDITIONS);
+    const saved = JSON.parse(JSON.stringify(workbook.save())) as TEngineBook;
     // 끌어 채운 칸은 수식을 첫 칸과 나눠 쓴다(si). 파일에는 칸마다 자기 수식을 적는다.
     for (const sheet of workbook.getSheets()) {
       const id = sheet.getSheetId();
-      const filter = filters[id];
-      if (filter) saved.sheets[id].filter = keptFilter(filter);
-      if (conditions[id]?.length) saved.sheets[id].conditions = conditions[id];
       const cells = saved.sheets[id]?.cellData ?? {};
       for (const [r, line] of Object.entries(cells)) {
         for (const [c, cell] of Object.entries(line as Record<string, TBookCell>)) {
@@ -207,12 +206,7 @@ export const mountBook = ({ host, book, colors, language, onEdit, onTyping }: TB
         }
       }
     }
-    return {
-      id: saved.id,
-      sheetOrder: saved.sheetOrder,
-      sheets: saved.sheets,
-      styles: saved.styles,
-    };
+    return bookOfEngine(saved);
   };
   const settle = async () => {
     await endEditing(workbook);

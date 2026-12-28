@@ -99,7 +99,7 @@ const DeckView = ({ file, onReady }: Props) => {
           />
         ))}
       </div>
-      {showing && <DeckShow engine={engine} slides={deck.slides} start={0} onClose={() => setShowing(false)} />}
+      {showing && <DeckShow engine={engine} deck={deck} start={0} onClose={() => setShowing(false)} />}
     </div>
   );
 };

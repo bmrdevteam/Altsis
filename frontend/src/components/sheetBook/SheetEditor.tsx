@@ -3,8 +3,12 @@ import { useTranslation } from "react-i18next";
 import i18n from "i18n";
 import LookButton from "components/samples/LookButton";
 import LookFrame from "components/samples/LookFrame";
+import { readPicture } from "components/deck/picture";
+import usePickPicture from "components/drive/attach/usePickPicture";
+import LinkDialog from "components/editorRibbon/LinkDialog";
 import { TBook } from "./book";
 import type { TBookEngine } from "./bookEngine";
+import { dataUrl } from "./dataUrl";
 import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
 import { isDarkColor, readSheetColors } from "./sheetTheme";
 import type { TSheetView } from "./readSheet";
@@ -54,6 +58,7 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
   };
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
+  const [linking, setLinking] = useState(false);
   const themeStamp = useThemeStamp();
   const look = useSheetLook({ book, engine, ready: state === "ready" });
   const { worn, trial, shown } = look;
@@ -126,9 +131,31 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
     }
   }, [themeStamp, state]);
 
+  const tools = state === "ready" ? engine.current?.tools ?? null : null;
+  const picture = usePickPicture(async (image) => {
+    try {
+      const { bytes, ext, width, height } = await readPicture(image);
+      await engine.current?.tools.addPicture({ src: dataUrl(bytes, `image/${ext}`), width, height });
+    } catch (error) {
+      console.error(error);
+      window.alert(t("site.imageFailed"));
+    }
+  });
+  const link = linking ? tools?.link() ?? null : null;
+
   return (
     <div className={style.editor}>
-      <SheetRibbon tools={state === "ready" ? engine.current?.tools ?? null : null} looks={worn && <LookButton worn={worn} open={!!shown} onClick={look.toggle} />} />
+      <SheetRibbon tools={tools} looks={worn && <LookButton worn={worn} open={!!shown} onClick={look.toggle} />} onLink={() => setLinking(true)} onPicture={picture.pick} />
+      {picture.layer}
+      {linking && tools && (
+        <LinkDialog
+          goal={link && ("sheet" in link ? { place: link.sheet } : link)}
+          places={tools.sheets()}
+          onPick={(goal) => tools.setLink(goal && ("place" in goal ? { sheet: goal.place } : goal))}
+          onOpen={tools.openLink}
+          onClose={() => setLinking(false)}
+        />
+      )}
       <LookFrame
         trying={trial?.id ?? null}
         panel={

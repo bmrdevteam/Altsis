@@ -223,7 +223,9 @@
     "indent": "들여쓰기",
     "outdent": "내어쓰기",
     "linkShortcut": "링크 (Ctrl/⌘+K)",
-    "check": "체크"
+    "check": "체크",
+    "superscript": "위첨자",
+    "subscript": "아래첨자"
   },
   "word": {
     "failed": "파일을 만들지 못했어요.",
@@ -736,7 +738,37 @@
     },
     "gridlines": "눈금선",
     "zoom": "배율",
-    "numberCount": "숫자 개수"
+    "numberCount": "숫자 개수",
+    "linkOpen": "열기",
+    "note": "메모",
+    "validation": "입력 제한",
+    "validations": {
+      "list": "목록에서 고르기",
+      "cells": "다른 칸의 값에서 고르기",
+      "number": "숫자",
+      "date": "날짜",
+      "length": "글자 수"
+    },
+    "validationList": "한 줄에 하나씩",
+    "validationCells": "명단!A2:A30",
+    "validationLong": "목록이 깁니다. 시트의 칸에 적고 「다른 칸의 값에서 고르기」를 쓰세요.",
+    "validationFrom": "부터",
+    "validationTo": "까지",
+    "validationClear": "제한 풀기",
+    "printSetup": "인쇄 설정",
+    "printPaper": "종이 방향",
+    "printPapers": {
+      "portrait": "세로",
+      "landscape": "가로"
+    },
+    "printFit": "너비 맞춤",
+    "printLines": "칸 선",
+    "printHead": "쪽마다 되풀이",
+    "printHeads": {
+      "none": "없음",
+      "rows": "위 {{n}}줄"
+    },
+    "noteDelete": "메모 삭제"
   },
   "slides": {
     "import": "파워포인트 불러오기",
@@ -793,13 +825,48 @@
       "insert-row": "줄 넣기",
       "delete-row": "줄 삭제",
       "insert-col": "칸 넣기",
-      "delete-col": "칸 삭제"
+      "delete-col": "칸 삭제",
+      "merge": "칸 합치기",
+      "split": "칸 나누기"
     },
     "prompts": {
       "title": "제목",
       "subtitle": "부제목",
       "body": "내용"
-    }
+    },
+    "linkTo": "갈 곳",
+    "linkUrl": "주소",
+    "linkPage": "{{n}}쪽",
+    "chart": "차트",
+    "chartEdit": "자료 고치기",
+    "chartKind": "차트 종류",
+    "chartTitle": "차트 제목",
+    "chartItem": "항목 {{n}}",
+    "chartSeries": "계열 {{n}}",
+    "chartRow": "줄",
+    "chartColumn": "칸",
+    "charts": {
+      "bar": "막대",
+      "barStacked": "쌓은 막대",
+      "line": "꺾은선",
+      "area": "영역",
+      "pie": "원",
+      "doughnut": "도넛"
+    },
+    "pageNumbers": "쪽 번호",
+    "notes": "발표자 메모",
+    "presenter": "발표자 화면",
+    "back": "이전",
+    "next": "다음",
+    "last": "마지막 쪽",
+    "turn": "화면 전환",
+    "turns": {
+      "none": "없음",
+      "fade": "밝기 변화",
+      "push": "밀어내기",
+      "wipe": "닦아내기"
+    },
+    "turnAll": "모든 쪽에"
   },
   "site": {
     "import": "HTML 불러오기",
@@ -910,5 +977,42 @@
     "shortcuts": "단축 문법",
     "formula": "수식",
     "data": "데이터"
+  },
+  "crop": {
+    "name": "자르기",
+    "whole": "원본대로",
+    "grips": {
+      "tl": "왼쪽 위",
+      "t": "위",
+      "tr": "오른쪽 위",
+      "r": "오른쪽",
+      "br": "오른쪽 아래",
+      "b": "아래",
+      "bl": "왼쪽 아래",
+      "l": "왼쪽"
+    }
+  },
+  "toc": {
+    "name": "목차"
+  },
+  "footnote": {
+    "name": "각주"
+  },
+  "paper": {
+    "name": "용지",
+    "break": "쪽 나누기",
+    "margin": "여백",
+    "margins": {
+      "narrow": "좁게",
+      "normal": "보통",
+      "wide": "넓게"
+    },
+    "numbers": {
+      "auto": "둘째 쪽부터",
+      "all": "모든 쪽",
+      "none": "없음"
+    },
+    "header": "머리글",
+    "footer": "바닥글"
   }
 }

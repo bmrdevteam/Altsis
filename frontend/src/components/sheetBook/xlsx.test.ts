@@ -95,16 +95,17 @@ describe("편집하면 사라지는 것", () => {
     expect(await lostInXlsx(await writeXlsx(await readXlsx(file)))).toEqual([]);
   });
 
-  test("차트·메모·데이터 막대를 세고, 처음 보는 것은 「확인하지 못한 것」으로 센다", async () => {
+  test("차트·댓글·데이터 막대를 세고, 처음 보는 것은 「확인하지 못한 것」으로 센다", async () => {
     const part = (name: string, text = "<a/>") => ({ name, text });
-    const file = await xlsxOf(`${cells("")}<conditionalFormatting sqref="A1"><cfRule type="dataBar" priority="1"/><cfRule type="duplicateValues" priority="2"/></conditionalFormatting><dataValidations><dataValidation/><dataValidation/></dataValidations><처음본것/>`, {
+    const file = await xlsxOf(`${cells("")}<conditionalFormatting sqref="A1"><cfRule type="dataBar" priority="1"/><cfRule type="duplicateValues" priority="2"/></conditionalFormatting><dataValidations><dataValidation type="list" sqref="A1"><formula1>단가</formula1></dataValidation><dataValidation sqref="A2"/></dataValidations><처음본것/>`, {
+      names: '<definedName name="단가">표!$A$1</definedName>',
       extra: [
-        part("xl/charts/chart1.xml"), part("xl/charts/chart2.xml"), part("xl/charts/colors1.xml"), part("xl/comments1.xml", "<comments><comment ref='A1'/></comments>"),
+        part("xl/charts/chart1.xml"), part("xl/charts/chart2.xml"), part("xl/charts/colors1.xml"), part("xl/comments1.xml", "<comments/>"), part("xl/threadedComments/threadedComment1.xml", "<ThreadedComments><threadedComment ref='A1'/></ThreadedComments>"),
         part("xl/drawings/drawing1.xml", "<xdr:wsDr><xdr:pic><a/></xdr:pic></xdr:wsDr>"), part("xl/model/item.data"), part("docProps/app.xml"),
       ],
     });
     expect(await lostInXlsx(file)).toEqual([
-      { kind: "chart", count: 2 }, { kind: "picture", count: 1 }, { kind: "memo", count: 1 }, { kind: "condition", count: 1 }, { kind: "validation", count: 2 }, { kind: "other", count: 2 },
+      { kind: "chart", count: 2 }, { kind: "picture", count: 1 }, { kind: "memo", count: 1 }, { kind: "condition", count: 1 }, { kind: "validation", count: 1 }, { kind: "name", count: 1 }, { kind: "other", count: 2 },
     ]);
   });
 

@@ -7,6 +7,7 @@ import { siteOfMarkdown } from "components/sitePage/markdownSite";
 import { isBlankSite, isSiteName, siteDraft, siteFile, siteText, siteWords } from "components/sitePage/sitePage";
 import { isSourceMode, SOURCE_MODES, TEditorMode, TSourceMode } from "./editorModes";
 import { fileNameOf } from "./fileName";
+import { withoutDocumentParts } from "utils/documentParts";
 import { embedPictures, splitPictures } from "./pictures";
 
 /** 화면에 연 원본. 시트는 책, 발표는 파일과 그 글, 홈페이지는 HTML 문서 글이다. */
@@ -45,7 +46,7 @@ const sheet: TSource<TBook> = {
   matches: isXlsxName,
   fileName: (title) => fileNameOf(title, i18n.t("editor:mode.sheet"), "xlsx"),
   fromBytes: (bytes) => bookFromBytes(bytes),
-  fromText: (markdown) => bookOfTables(tablesOfMarkdown(splitPictures(markdown).text, sheetName()), sheetName()),
+  fromText: (markdown) => bookOfTables(tablesOfMarkdown(splitPictures(withoutDocumentParts(markdown)).text, sheetName()), sheetName()),
   toFile: (book, title) => bookToFile(book, sheet.fileName(title)),
   toText: bookText,
   toDraft: async (book) => bookText(book),
@@ -61,7 +62,7 @@ const slides: TSource<TDeckFile> = {
   matches: isPptxName,
   fileName: deckName,
   fromBytes: deckFromBytes,
-  fromText: (markdown) => ({ text: splitPictures(markdown).text.trim(), draft: markdown }),
+  fromText: (markdown) => ({ text: splitPictures(withoutDocumentParts(markdown)).text.trim(), draft: markdown }),
   toFile: deckToFile,
   toText: ({ text }) => text,
   toDraft: deckDraft,

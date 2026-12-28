@@ -138,6 +138,14 @@ export const structuralCases: StructuralCase[] = [
   { name: "체크리스트 중첩", content: [list("taskList", [item([paragraph([text("물병")]), list("taskList", [item([paragraph([text("뚜껑")])], "taskItem", { checked: false })])], "taskItem", { checked: true })])] },
   { name: "인라인 체크", content: [paragraph([text("동의 "), { type: "inlineCheckbox", attrs: { checked: true } }, text(" 비동의 "), { type: "inlineCheckbox", attrs: { checked: false } }])] },
 
+  // ── 쪽·목차·각주·첨자 ──
+  { name: "쪽 나누기", content: [paragraph([text("앞")]), { type: "pageBreak" }, paragraph([text("뒤")])] },
+  { name: "용지 모양", content: [{ type: "pageSetup", attrs: { landscape: true, margin: "narrow", header: '2학년 "가" & <나> | $5 `x` @[이](가)', footer: "담당: 김교사", number: "all" } }, paragraph([text("본문")])] },
+  { name: "목차", content: [{ type: "tableOfContents" }, heading(1, [text("목적")]), paragraph([text("본문")])] },
+  { name: "위첨자와 아래첨자", content: [paragraph([text("H"), text("2", [{ type: "subscript" }]), text("O, x"), text("2", [{ type: "superscript" }]), text("a", [{ type: "superscript" }, bold])])] },
+  { name: "각주", content: [paragraph([text("출처"), { type: "footnote", attrs: { text: '교과서 "3쪽" <참고> | $5 와 $6, *별표* `코드` [글](주소)' } }, text("이다.")])] },
+  { name: "정렬 문단과 표 안의 각주·첨자", content: [paragraph([text("가운데"), { type: "footnote", attrs: { text: "가 | 나" } }], { textAlign: "center" }), table([row([cell([paragraph([text("머리")])], {}, "tableHeader")]), row([cell([paragraph([text("칸"), { type: "footnote", attrs: { text: "가 | 나" } }, text("2", [{ type: "superscript" }])])])])])] },
+
   // ── 그림·수식 ──
   { name: "그림(너비·정렬·캡션)", content: [{ type: "image", attrs: { src: "https://example.com/a.png", alt: "설명", width: "320px", align: "center", caption: "캡션 글" } }] },
   { name: "그림(기본)", content: [{ type: "image", attrs: { src: "https://example.com/a.png", alt: "설명" } }] },

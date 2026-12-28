@@ -4,8 +4,12 @@
  */
 import { standsAlone } from "./formula";
 import { child, childrenOf, parseXml, TXmlNode } from "./xml";
+import { readLinks, relationsOf, TRelation } from "./xlsxLinks";
+import { readDrawing } from "./xlsxPictures";
+import { readPrint, readPrintTitles } from "./xlsxPrint";
 import { readConditions, readFilter, TRuleContext } from "./xlsxRules";
 import { readExtraStyles } from "./xlsxStyles";
+import { readValidations } from "./xlsxValidations";
 import { openZip } from "./zip";
 
 export const LOST_KINDS = [
@@ -42,36 +46,26 @@ const PLAIN_ELEMENT = new Set([
   "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData", "mergeCells", "pageMargins", "phoneticPr",
   "ignoredErrors", "sheetCalcPr", "customProperties", "legacyDrawing", "legacyDrawingHF", "drawing", "tableParts", "extLst", "pageSetup", "headerFooter",
   "sortState", "autoFilter", "conditionalFormatting", "customSheetViews", "controls", "oleObjects", "AlternateContent",
+  "dataValidations", "hyperlinks", "printOptions",
 ]);
-const COUNTED_ELEMENT: Record<string, { kind: TLostKind; each?: string }> = {
-  dataValidations: { kind: "validation", each: "dataValidation" },
-  hyperlinks: { kind: "link", each: "hyperlink" },
+const COUNTED_ELEMENT: Record<string, { kind: TLostKind }> = {
   sheetProtection: { kind: "protection" },
   protectedRanges: { kind: "protection" },
   rowBreaks: { kind: "print" },
   colBreaks: { kind: "print" },
-  printOptions: { kind: "print" },
   picture: { kind: "picture" },
 };
 /** 엑셀 2010 뒤에 더해진 것은 extLst 안에 든다 */
 const EXTENSIONS: [RegExp, TLostKind][] = [
   [/<(?:\w+:)?sparklineGroup\b/g, "sparkline"],
   [/<(?:\w+:)?conditionalFormatting\b/g, "condition"],
-  [/<(?:\w+:)?dataValidation\b/g, "validation"],
 ];
-/** 맥 엑셀이 넣는 화면 배율. 내용이 아니다. */
-const PLAIN_EXTENSION = /^PLV$/;
+/** 맥 엑셀이 넣는 화면 배율과, 따로 읽는 입력 제한 */
+const PLAIN_EXTENSION = /^(PLV|dataValidations)$/;
 const HIDDEN_NAME = /^_xlnm\._FilterDatabase$/i;
 const PRINT_NAME = /^_xlnm\.Print_/i;
 
 const countOf = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
-
-const isPrintSet = (root: TXmlNode) => {
-  const setup = child(root, "pageSetup")?.attrs ?? {};
-  const scaled = !!setup.scale && setup.scale !== "100";
-  const headers = child(root, "headerFooter")?.children.some(({ text }) => text.trim());
-  return setup.orientation === "landscape" || scaled || !!setup.fitToWidth || !!setup.fitToHeight || !!headers;
-};
 
 /** 값으로만 남는 수식의 수. 끌어 채운 수식은 첫 칸에만 글이 있고 나머지는 번호(si)로 가리킨다. */
 const countLostFormulas = (cells: string, names: Set<string>): number => {
@@ -87,7 +81,7 @@ const countLostFormulas = (cells: string, names: Set<string>): number => {
 };
 
 /** 시트 한 장. 칸이 든 큰 덩어리(sheetData)는 글로만 훑고 나머지를 읽는다. */
-const readSheetLost = (xml: string, rules: TRuleContext, add: (kind: TLostKind, count: number) => void) => {
+const readSheetLost = (xml: string, rules: TRuleContext, relations: TRelation[], sheets: Map<string, string>, add: (kind: TLostKind, count: number) => void) => {
   const from = xml.search(/<(?:\w+:)?sheetData\b/);
   const close = /<\/(?:\w+:)?sheetData>/.exec(xml);
   const to = close ? close.index + close[0].length : from;
@@ -104,12 +98,14 @@ const readSheetLost = (xml: string, rules: TRuleContext, add: (kind: TLostKind, 
     const counted = COUNTED_ELEMENT[node.name];
     // 빈 잠금 표시는 잠그지 않은 것이다
     if (counted?.kind === "protection" && !Object.keys(node.attrs).length && !node.children.length) continue;
-    if (counted) add(counted.kind, counted.each ? childrenOf(node, counted.each).length : 1);
+    if (counted) add(counted.kind, 1);
     else if (!PLAIN_ELEMENT.has(node.name)) add("other", 1);
   }
   add("filter", readFilter(child(root, "autoFilter"), []).lost ? 1 : 0);
   add("condition", readConditions(root, rules).lost);
-  add("print", isPrintSet(root) ? 1 : 0);
+  add("print", readPrint(root).lost ? 1 : 0);
+  add("validation", readValidations(root, rules.names).lost);
+  add("link", readLinks(root, relations, sheets));
   // 줄과 칸 전체에 입힌 서식은 빈 칸에도 있는데, 편집기는 칸마다의 서식만 안다
   const lines = countOf(cells, /<(?:\w+:)?row\b[^>]*\bcustomFormat="(?:1|true)"/g) + countOf(rest, /<(?:\w+:)?col\b[^>]*\bstyle="[1-9]/g);
   add("style", lines + (child(child(root, "sheetPr"), "tabColor") ? 1 : 0));
@@ -144,6 +140,7 @@ export const lostInXlsx = async (bytes: Uint8Array): Promise<TLost[]> => {
 
   const book = zip.has("xl/workbook.xml") ? child(parseXml(await zip.text("xl/workbook.xml")), "workbook") : undefined;
   const names = childrenOf(child(book, "definedNames"), "definedName").map(({ attrs }) => attrs.name ?? "");
+  const sheets = new Map(childrenOf(child(book, "sheets"), "sheet").map(({ attrs }) => [(attrs.name ?? "").toLowerCase(), attrs.name]));
   const known = new Set(names.map((name) => name.toLowerCase()));
 
   const styles = zip.has("xl/styles.xml") ? await zip.text("xl/styles.xml") : "";
@@ -152,9 +149,11 @@ export const lostInXlsx = async (bytes: Uint8Array): Promise<TLost[]> => {
   const rules: TRuleContext = { names: known, theme, extras: styles ? readExtraStyles(parseXml(styles), theme) : [] };
 
   for (const name of zip.names) {
-    if (SHEET.test(name)) readSheetLost(await zip.text(name), rules, add);
-    else if (DRAWING.test(name)) add("picture", countOf(await zip.text(name), /<(?:\w+:)?(?:pic|sp|cxnSp)>|<(?:\w+:)?(?:pic|sp|cxnSp)\s/g));
-    else if (/^xl\/(comments\d*|comments\/[^/]+)\.xml$/i.test(name)) add("memo", countOf(await zip.text(name), /<(?:\w+:)?comment\s/g));
+    if (SHEET.test(name)) readSheetLost(await zip.text(name), rules, await relationsOf(zip, name), sheets, add);
+    else if (DRAWING.test(name)) {
+      const xml = await zip.text(name);
+      add("picture", countOf(xml, /<(?:\w+:)?(?:pic|sp|cxnSp)[\s>]/g) - readDrawing(parseXml(xml), await relationsOf(zip, name)).length);
+    } else if (/^xl\/threadedComments\//i.test(name)) add("memo", countOf(await zip.text(name), /<(?:\w+:)?threadedComment\s/g));
     else if (!PLAIN_PART.test(name)) {
       const counted = COUNTED_PARTS.find(([pattern]) => pattern.test(name));
       const kind = counted ? counted[1] : "other";
@@ -165,7 +164,8 @@ export const lostInXlsx = async (bytes: Uint8Array): Promise<TLost[]> => {
     add("rich", countOf(await zip.text("xl/sharedStrings.xml"), /<(?:\w+:)?si>(?:(?!<\/(?:\w+:)?si>)[\s\S])*?<(?:\w+:)?rPr\b/g));
   }
   if (styles) add("style", countStyles(styles));
-  add("print", names.some((name) => PRINT_NAME.test(name)) ? 1 : 0);
+  const isLostPrint = ({ attrs, text }: TXmlNode) => PRINT_NAME.test(attrs.name ?? "") && !(attrs.name === "_xlnm.Print_Titles" && readPrintTitles(text));
+  add("print", childrenOf(child(book, "definedNames"), "definedName").some(isLostPrint) ? 1 : 0);
   add("name", names.filter((name) => !PRINT_NAME.test(name) && !HIDDEN_NAME.test(name)).length);
   add("protection", Object.keys(child(book, "workbookProtection")?.attrs ?? {}).length ? 1 : 0);
   return LOST_KINDS.flatMap((kind) => (counts.has(kind) ? [{ kind, count: counts.get(kind) as number }] : []));
