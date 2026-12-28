@@ -90,7 +90,7 @@ export default defineTool({
     // 보드 알림을 끄라는 계획 턴에는 manage_board가 실려 있지 않아, 할 수 있는 일을 「제가 바꿀 수 없다」고 답했다(2026-12-27 rg-board-alerts).
     const toBoard = onBoard && matched.some((s) => boardTwinOf(s.id)) && (await readyTool(ctx, "manage_board", "board")) ? { error: "BOARD_SETTING", redo: true, redoWith: "manage_board" } : {};
     const twinLines = onBoard ? matched.filter((s) => boardTwinOf(s.id)).map(boardTwinLine) : [];
-    // '이미지 생성'처럼 학원 기능 스위치를 말하면 학교·학기 AI 전체 설정은 빼고 바꿀 수 없다고 알린다(#1027).
+    // '이미지 생성'처럼 학원 기능 스위치를 말하면 학교 AI 전체 설정은 빼고 바꿀 수 없다고 알린다(#1027).
     if (matched.some((s) => wrongWholeAi(s, ctx))) twinLines.push(aiFeatureLine(ctx));
     const found = matched.filter((s) => !(onBoard && boardTwinOf(s.id)) && !wrongWholeAi(s, ctx));
     if (!found.length && twinLines.length) return { summary: twinLines.join(" "), settings: [], ...toBoard };

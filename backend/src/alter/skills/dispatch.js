@@ -132,7 +132,7 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
   const result = await exec({
     academyId,
     user: ctx?.user,
-    seasonId: ctx?.seasonId || ctx?.pageContext?.seasonId,
+    seasonId: ctx?.place || ctx?.seasonId || ctx?.pageContext?.seasonId,
     context: ctx?.pageContext || {},
     message: request,
     academy: ctx?.academy,
@@ -253,7 +253,7 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
       payload: {
         request: asked,
         role: skillGate?.actor?.role || "",
-        seasonId: ctx?.seasonId || "",
+        seasonId: ctx?.place || ctx?.seasonId || "",
         pageContext: ctx?.pageContext || null,
       },
     });

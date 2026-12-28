@@ -1276,68 +1276,6 @@ export const remove = async (req, res) => {
 
 /**
  * @memberof APIs.SeasonAPI
- * @function USeasonAiSettings API
- * @description 학기 AI 설정 업데이트 API
- * @version 1.0.0
- *
- * @param {Object} req
- *
- * @param {"PUT"} req.method
- * @param {"/seasons/:_id/ai"} req.url
- *
- * @param {Object} req.params
- * @param {string} req.params._id - season objectId
- *
- * @param {Object} req.user - "admin"|"manager"
- *
- * @param {Object} req.body
- * @param {boolean?} req.body.enabled - AI 기능 활성화 여부
- * @param {Object?} req.body.permission - 권한 설정
- * @param {boolean?} req.body.permission.teacher - 교사 AI 사용 권한
- * @param {boolean?} req.body.permission.student - 학생 AI 사용 권한
- * @param {string?} req.body.guidelines - AI 생성 시 기본 지침
- * @param {Object[]?} req.body.references - AI 생성 시 참고 자료
- *
- * @param {Object} res
- * @param {Object} res.season - updated season
- *
- */
-export const updateAiSettings = async (req, res) => {
-  try {
-    const season = await Season(req.user.academyId).findById(req.params._id);
-    if (!season) {
-      return res.status(404).send({ message: __NOT_FOUND("season") });
-    }
-
-    // 시즌 AI는 on/off만 관리. 지침·라이브러리·권한은 학교 AI 탭에서 설정.
-    if (!season.aiSettings) {
-      season.aiSettings = {
-        enabled: false,
-        permission: { teacher: false, student: false },
-        guidelines: "",
-        references: [],
-        examples: {},
-        exampleSyllabusIds: [],
-      };
-    }
-
-    if (!("enabled" in req.body)) {
-      return res.status(400).send({ message: FIELD_REQUIRED("enabled") });
-    }
-
-    season.aiSettings.enabled = !!req.body.enabled;
-    season.markModified("aiSettings");
-    await season.save();
-
-    return res.status(200).send({ season });
-  } catch (err) {
-    logger.error(err.message);
-    return fail(res, err.status || 500, "serverError");
-  }
-};
-
-/**
- * @memberof APIs.SeasonAPI
  * @function UploadAiReference API
  * @description AI 참고 자료 파일 업로드
  *

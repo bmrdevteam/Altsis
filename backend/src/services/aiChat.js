@@ -13,6 +13,8 @@ import { FEATURE_PROFILES, AI_ERRORS } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import { logAIUsage } from "./aiUsage.js";
 import { assertSeasonAiAccess } from "./aiSkills.js";
+import { schoolPlace } from "./seasonAiAccess.js";
+import { isSeasonScopedBoard } from "../utils/boardSeasonScope.js";
 import { resolveBoardAiSeason } from "./boardAiSeason.js";
 import { buildBoardAlterSystemPrompt } from "./aiAlterPublic.js";
 
@@ -64,19 +66,21 @@ export const buildAIChatContents = (board, messages) => {
 };
 
 /**
- * 보드 AI 채팅을 쓸 수 있는지. Alter 대화와 같은 검사 하나를 쓴다(학원·학교·학기의 AI 켜짐, 역할별 허용, 학생 모드, 사용 한도).
+ * 보드 AI 채팅을 쓸 수 있는지. Alter 대화와 같은 검사 하나를 쓴다(학원·학교의 AI 켜짐, 역할별 허용, 학생 모드, 사용 한도).
  * 막히면 status가 있는 오류를 던진다.
- * @returns {Promise<{ academy: Object, season: Object, school: Object|null, registration: Object }>}
+ * @returns {Promise<{ academy: Object, season: Object|null, school: Object|null, registration: Object }>}
  */
 export const openBoardAiChat = async (academyId, board, user, seasonId) => {
   const season = await resolveBoardAiSeason(academyId, board, user, seasonId);
-  if (!season) {
+  if (!season && (isSeasonScopedBoard(board) || !board?.school)) {
     throw Object.assign(new Error(AI_ERRORS.NOT_ENABLED_FOR_SEASON), {
       status: 403,
       code: AI_ERRORS.NOT_ENABLED_FOR_SEASON,
     });
   }
-  return assertSeasonAiAccess(academyId, user, season._id, { allowStudent: true });
+  // 정해진 학기가 없으면 학기 없이 학교를 쓰는 사람인지 본다(services/schoolRole.js).
+  const place = season ? season._id : schoolPlace(board.school);
+  return assertSeasonAiAccess(academyId, user, place, { allowStudent: true, allowSchool: "member" });
 };
 
 /** 채팅 화면에 AI 입력을 열지. 사용 한도만 찬 사람에게는 켜진 것으로 보인다(보내면 한도를 알린다). */

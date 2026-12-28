@@ -30,6 +30,12 @@ export const gateTeacher = async (ctx) => {
 };
 
 /**
+ * 학기에 등록되지 않은 구성원에게도 여는 읽기(core/withoutSeason.js). 그 턴의 입구와 도구 표는 공통 게이트가 이미 봤고,
+ * 무엇이 보이는지는 도구가 보드·일정의 화면과 같은 규칙으로 정한다. 그 밖의 사람은 gateTeacher와 같다.
+ */
+export const gateMember = async (ctx) => (ctx?.place ? { ok: true } : gateTeacher(ctx));
+
+/**
  * 본인 데이터만 읽는 도구. 교사는 gateTeacher와 같고, 학생은 학원이 학생 모드를 켠 대화에서만 통과한다.
  * 학생 모드 대화는 입구(resolveChatContext)가 학교·학기 권한까지 이미 확인했다.
  */
@@ -38,7 +44,7 @@ export const isStudentCtx = (ctx) => ctx?.registration?.role === "student" || ct
 
 export const gateSelf = async (ctx) => {
   const student = isStudentCtx(ctx);
-  if (!student) return gateTeacher(ctx);
+  if (!student) return gateMember(ctx);
   if (ctx?.mode && ctx.mode !== "chat") return { ok: false, error: denyRead() };
   if (ctx?.academy?.alterStudentModeEnabled !== true) return { ok: false, error: denyRead() };
   return { ok: true };

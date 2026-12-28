@@ -37,16 +37,23 @@ export const docFileNote = (message, prior) =>
     ? `앞서 만든 문서 「${prior.title}」 카드 ⋯ 메뉴에 「PDF로 받기」·「마크다운으로 받기」·「내용 복사」가 있습니다. 받는 방법을 묻는 말이면 도구를 부르거나 문서를 다시 만들지 말고, 물은 형식에 맞는 메뉴만 한 문장으로 알려 주세요. 워드·한글 파일을 물었으면 「내용 복사」로 그 프로그램에 붙여 넣는 길을 알려 주세요.`
     : "";
 
+/** 이름 뒤에 붙는 말. 학기에 등록되지 않은 구성원(member)은 역할을 모르므로 이름만 쓴다. */
+export const withTitle = (name, role) => (role === "member" ? name : `${name} ${role === "student" ? "학생" : "선생님"}`);
+
 /**
  * 문서를 쓰는 턴에서 사용자가 자신을 '나'로 적었으면 그 자리에 쓸 이름을 턴 앞에 둔다.
  * 시스템 프롬프트의 사용자 줄만으로는 저가 모델이 붙여 넣은 메모의 "참석 나"를 그대로 옮겼다(2026-12-12 실측).
  */
 const SELF_WORD = /(^|[\s,·/(:])(나|내가|제가|저)(?=$|[\s,·/)])/;
-export const selfInDocNote = (message, user, writingDoc, student = false) => {
+export const selfInDocNote = (message, user, writingDoc, role = "teacher") => {
   const name = String(user?.userName || "").trim();
   if (!writingDoc || !name || !SELF_WORD.test(String(message || ""))) return "";
-  return `사용자가 '나'·'저'로 적은 사람은 ${name} ${student ? "학생" : "선생님"}입니다. 문서의 참석자·담당·작성자 자리에는 '나' 대신 이 이름을 씁니다.`;
+  return `사용자가 '나'·'저'로 적은 사람은 ${withTitle(name, role)}입니다. 문서의 참석자·담당·작성자 자리에는 '나' 대신 이 이름을 씁니다.`;
 };
+
+/** 학기에 등록되지 않은 사람이 학교에서 연 대화(core/place.js)에만 붙는 안내. 학기가 필요한 도구는 게이트가 이미 뺐다. */
+export const SCHOOL_PLACE_GUIDELINE =
+  "이 사용자는 이 학교에 등록된 학기가 없습니다. 일정·리마인더·보드·활동·문서는 그대로 돕고, 수업·수강·평가·학생 기록은 학기에 등록된 뒤 쓸 수 있다고 한 문장으로 알리세요. 학기나 수업이 없는 것을 문제로 말하지 마세요.";
 
 /** 활성화되지 않은 학기 대화에만 붙는 안내. 쓰기 도구는 게이트가 이미 뺐다. */
 export const PAST_SEASON_GUIDELINE =
