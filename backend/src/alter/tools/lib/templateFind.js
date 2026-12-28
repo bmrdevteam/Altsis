@@ -18,7 +18,7 @@ const KIND_NAMES = Object.freeze({
   [BOARD_ACTIVITY]: "보드 활동",
   [BOARD_POST]: "보드 문서",
   [BOARD]: "보드",
-  [PACK]: "꾸러미",
+  [PACK]: "양식 세트",
   timetable: "시간표 양식",
   syllabus: "강의계획서 양식",
   print: "출력 양식",
