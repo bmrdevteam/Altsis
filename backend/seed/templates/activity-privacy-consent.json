@@ -1,0 +1,93 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "개인정보 수집·이용 동의서",
+  "description": "학기 초에 필수와 선택으로 나누어 보호자의 동의를 받습니다.",
+  "category": "survey",
+  "payload": {
+    "title": "개인정보 수집·이용 동의서",
+    "description": "학기 초에 필수와 선택으로 나누어 보호자의 동의를 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "필수 항목",
+        "type": "content",
+        "required": false,
+        "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학적과 출결 관리 | 이름, 생년월일, 주소, 연락처 |   |\n| 비상 연락 | 보호자 이름, 관계, 연락처 |   |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 학적 관리와 비상 연락이 어렵습니다.",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "필수 항목 동의",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "선택 항목",
+        "type": "content",
+        "required": false,
+        "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학교 활동 소개 | 활동 사진, 영상 |   |\n| 외부 배움 서비스 가입 | 이름, 이메일 |   |\n\n동의하지 않아도 불이익이 없습니다.",
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "활동 사진과 영상 동의",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "외부 배움 서비스 가입 동의",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "학생 서명",
+        "type": "signature",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

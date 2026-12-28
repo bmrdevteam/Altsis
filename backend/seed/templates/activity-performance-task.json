@@ -1,0 +1,182 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "수행평가 제출",
+  "description": "과제를 내고 채점 기준표로 평가받습니다.",
+  "category": "lesson",
+  "payload": {
+    "title": "수행평가 제출",
+    "description": "과제를 내고 채점 기준표로 평가받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "과제 안내",
+        "type": "content",
+        "required": false,
+        "content": "- **과제**: \n- **조건**: \n- **반영 비율**: ",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "과제물",
+        "type": "docResponse",
+        "required": true,
+        "content": "",
+        "gradingMethod": "rubric",
+        "rubricIds": [
+          "r-content",
+          "r-evidence",
+          "r-quality"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "과제물 파일",
+        "type": "file",
+        "required": false,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "과제물 링크",
+        "type": "link",
+        "required": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "참고한 자료",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "AI를 썼나요",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "쓰지 않았어요",
+          "썼어요"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "AI를 쓴 곳과 방법",
+        "type": "textarea",
+        "required": true,
+        "order": 6,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f6",
+              "operator": "equals",
+              "value": "썼어요"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f8",
+        "label": "스스로 했고, 출처를 밝혔습니다",
+        "type": "checkbox",
+        "required": true,
+        "order": 7
+      }
+    ],
+    "rubrics": [
+      {
+        "id": "r-content",
+        "title": "내용 이해",
+        "levels": [
+          {
+            "id": "r-content-l1",
+            "label": "잘함",
+            "description": "핵심 개념을 정확히 쓰고 자기 말로 설명함",
+            "points": 3
+          },
+          {
+            "id": "r-content-l2",
+            "label": "보통",
+            "description": "핵심 개념을 썼으나 설명이 부족함",
+            "points": 2
+          },
+          {
+            "id": "r-content-l3",
+            "label": "노력 필요",
+            "description": "핵심 개념이 빠지거나 틀림",
+            "points": 1
+          }
+        ]
+      },
+      {
+        "id": "r-evidence",
+        "title": "근거와 자료",
+        "levels": [
+          {
+            "id": "r-evidence-l1",
+            "label": "잘함",
+            "description": "믿을 만한 근거를 둘 이상 들고 출처를 밝힘",
+            "points": 3
+          },
+          {
+            "id": "r-evidence-l2",
+            "label": "보통",
+            "description": "근거를 들었으나 수나 출처가 부족함",
+            "points": 2
+          },
+          {
+            "id": "r-evidence-l3",
+            "label": "노력 필요",
+            "description": "근거 없이 주장만 있음",
+            "points": 1
+          }
+        ]
+      },
+      {
+        "id": "r-quality",
+        "title": "완성도",
+        "levels": [
+          {
+            "id": "r-quality-l1",
+            "label": "잘함",
+            "description": "조건을 모두 지키고 짜임이 분명함",
+            "points": 3
+          },
+          {
+            "id": "r-quality-l2",
+            "label": "보통",
+            "description": "조건을 대부분 지킴",
+            "points": 2
+          },
+          {
+            "id": "r-quality-l3",
+            "label": "노력 필요",
+            "description": "조건을 지키지 못했거나 미완성임",
+            "points": 1
+          }
+        ]
+      }
+    ],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true,
+      "assessmentMode": true,
+      "assessmentSettings": {
+        "revealOn": "finalized",
+        "finalEvaluation": {
+          "mode": "both"
+        }
+      }
+    },
+    "kind": "form"
+  }
+}

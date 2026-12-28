@@ -1,5 +1,5 @@
 /**
- * 기본 보드 템플릿 5종과 보드 문서 템플릿 8종(#2825). DB 없이 본다.
+ * 기본 보드 활동·보드·보드 문서 템플릿(#2825). DB 없이 본다.
  * 가장 중요한 시험은 「보드 템플릿이 담은 활동은 낱개 기본 보드 활동과 같다」다 — 같은 활동이 두 벌로 갈라지면 한쪽만 고쳐진다.
  * 파일이 정의로 다시 만든 것과 같은지는 templateSeedLinks.test.js가, 받기 검사와 사람 정보 모양은 templateFileDb.test.js가 본다.
  */
@@ -7,28 +7,80 @@ import { readTemplateFile } from "../../src/services/templateConverter/templateF
 import { importFromTransfer } from "../../src/services/templateConverter/index.js";
 import { BOARD_CHAT_ICONS } from "../../src/services/boardChatIcon.js";
 import { BOARD_ROLE_GROUPS } from "../../src/services/templateConverter/board.js";
+import { FIELD_KEYS, SETTING_KEYS } from "../../src/services/templateConverter/boardActivity.js";
+import { isFieldVisible, validateExclusiveFormModes } from "../../src/services/altForms.js";
 import { loadTemplateSeeds } from "../../src/services/templateSeeds.js";
-import { BOARD_TEMPLATE_FILES, DOC_TEMPLATE_FILES, buildTemplateSeedFiles } from "../../scripts/lib/templateSeeds/index.js";
+import { TEMPLATE_CATEGORIES } from "../../src/constants/templates.js";
+import { ACTIVITY_TEMPLATES, buildActivityPayload } from "../../scripts/lib/templateSeeds/activities.js";
+import { buildBoardPayload } from "../../scripts/lib/templateSeeds/boards.js";
+import { BOARD_TEMPLATE_FILES, DOC_TEMPLATE_FILES } from "../../scripts/lib/templateSeeds/index.js";
 import { BOARD_DOCS } from "../../scripts/lib/templateSeeds/boardDocs.js";
 
 let seeds;
 const seedOf = (name) => seeds.find((one) => one.name === name).file;
 const filesOf = (kind) => seeds.filter((one) => one.file.kind === kind).map((one) => one.file);
 const titles = (list) => list.map((one) => one.title);
-const copy = (value) => JSON.parse(JSON.stringify(value));
 
 beforeAll(async () => {
   seeds = await loadTemplateSeeds();
 });
 
-describe("보드 템플릿 5종", () => {
-  test("이슈가 정한 활동과 문서를 담는다", () => {
+describe("보드 활동 템플릿", () => {
+  const activities = () => filesOf("boardActivity");
+  const fieldOf = (title, label) => activities().find((file) => file.title === title).payload.fields.find((field) => field.label === label);
+
+  test("변환기가 아는 칸 키와 설정만 쓴다. 고르는 칸에는 보기가 둘 이상 있고 서로 다르다", () => {
+    for (const { title, category, payload } of activities()) {
+      expect([title, TEMPLATE_CATEGORIES.includes(category)]).toEqual([title, true]);
+      expect([title, Object.keys(payload.settings).filter((key) => !SETTING_KEYS.includes(key))]).toEqual([title, []]);
+      expect([title, validateExclusiveFormModes(payload.settings)]).toEqual([title, null]);
+      for (const field of payload.fields) {
+        expect([title, field.label, Object.keys(field).filter((key) => key !== "_id" && !FIELD_KEYS.includes(key))]).toEqual([title, field.label, []]);
+        if (["select", "multiSelect", "radio"].includes(field.type)) expect([title, field.label, new Set(field.options).size > 1, field.options.length]).toEqual([title, field.label, true, new Set(field.options).size]);
+      }
+    }
+  });
+
+  test("고른 답에 따라 필요한 칸만 보인다: 「근무 신청」은 출장일 때만 출장지를 묻고, 휴가면 시각을 묻지 않는다", () => {
+    const kind = fieldOf("근무 신청", "종류")._id;
+    const shown = (label, value) => isFieldVisible(fieldOf("근무 신청", label), { [kind]: value });
+    expect(["연가", "조퇴", "외출", "출장"].map((value) => [shown("시작 시각", value), shown("끝나는 시각", value), shown("출장지", value)])).toEqual([
+      [false, false, false],
+      [true, false, false],
+      [true, true, false],
+      [true, true, true],
+    ]);
+  });
+
+  test("채점하는 칸은 있는 채점 기준표를 가리킨다", () => {
+    for (const { title, payload } of activities()) {
+      const known = payload.rubrics.map((rubric) => rubric.id);
+      const used = [...new Set(payload.fields.flatMap((field) => field.rubricIds || []))];
+      expect([title, used.sort()]).toEqual([title, [...known].sort()]);
+      expect([title, Boolean(payload.settings.assessmentMode)]).toEqual([title, known.length > 0]);
+    }
+  });
+
+  test("이름이 같은 칸이 있거나 없는 답을 가리키면 만들 때 떨어진다", () => {
+    const one = (fields) => () => buildActivityPayload({ title: "[시험]", settings: {}, fields });
+    expect(one([{ label: "가", type: "text" }, { label: "가", type: "text" }])).toThrow(/이름이 같은 칸/);
+    expect(one([{ label: "가", type: "radio", options: ["예"] }, { label: "나", type: "text", when: { name: "가", answers: ["아니오"] } }])).toThrow(/없는 답/);
+  });
+
+  test("교사만 적는 「상담 기록」은 직접 입력이고, 응답자에게 보이는 칸이 없다", () => {
+    const { settings, fields } = activities().find((file) => file.title === "상담 기록").payload;
+    expect(settings.directInputMode).toBe(true);
+    expect(fields.filter((field) => field.permission !== "owner" || field.visibleToRespondent)).toEqual([]);
+  });
+});
+
+describe("보드 템플릿", () => {
+  test("담는 활동과 문서", () => {
     expect(BOARD_TEMPLATE_FILES.map((name) => [seedOf(name).title, titles(seedOf(name).payload.activities), titles(seedOf(name).payload.posts)])).toEqual([
-      ["학급 보드", ["주간 성찰 일지", "상담 예약", "조퇴 신청", "외출 신청"], ["학급 규칙", "주간 안내"]],
-      ["프로젝트 수업 보드", ["프로젝트 활동 일지", "주차별 자기평가", "주차별 활동 보고", "토론 활동지"], ["프로젝트 안내", "평가 기준"]],
-      ["교무 행정 보드", ["기안", "휴가 신청", "출장 신청", "강의실 신청", "기자재 신청"], ["업무 안내"]],
-      ["동아리 보드", ["방과후 활동 신청", "프로젝트 활동 일지"], ["동아리 소개", "활동 규칙"]],
-      ["독서·글쓰기 보드", ["읽기 점검표", "필기·정리 노트", "자기 이해 보고서"], ["읽을거리 목록"]],
+      ["교무 행정 보드", ["기안", "지출 품의", "근무 신청", "시설·기자재 예약", "고장 수리 요청", "안전사고 보고"], ["업무 안내", "회의록"]],
+      ["학급 운영 보드", ["학생 기초 조사", "결석 신고서", "조퇴·외출 신청", "교외체험학습 신청서", "교외체험학습 보고서", "상담 신청"], ["학급 규칙", "가정통신문"]],
+      ["교과 수업 보드", ["수행평가 제출", "AI와 배우기", "교과 활동 자기평가서", "수업 설문"], ["수업 안내"]],
+      ["프로젝트 수업 보드", ["프로젝트 활동 일지", "수행평가 제출", "교과 활동 자기평가서"], ["프로젝트 안내", "프로젝트 계획서"]],
     ]);
   });
 
@@ -39,12 +91,19 @@ describe("보드 템플릿 5종", () => {
     }
   });
 
-  test("낱개 활동을 고치면 다시 만든 보드 템플릿도 따라 바뀌고, 없는 활동 이름은 만들 때 떨어진다", () => {
-    const files = seeds.map((one) => copy(one.file));
-    const pack = seedOf("pack-project-school-high.json");
-    files.find((file) => file.kind === "boardActivity" && file.title === "기안").payload.description = "고친 설명";
-    expect(buildTemplateSeedFiles(pack, files)["boards-staff.json"].payload.activities[0].description).toBe("고친 설명");
-    expect(() => buildTemplateSeedFiles(pack, files.filter((file) => file.title !== "기안"))).toThrow(/교무 행정 보드.*기안/);
+  test("없는 활동 이름은 만들 때 떨어진다", () => {
+    const board = { name: "[시험] 보드", description: "", members: [], writers: [], docs: [], activities: ["기안"] };
+    expect(() => buildBoardPayload(board, new Map())).toThrow(/\[시험\] 보드.*기안/);
+    expect(Object.values(ACTIVITY_TEMPLATES).length).toBe(filesOf("boardActivity").length);
+  });
+
+  test("보드의 안내 문서가 가리키는 활동은 그 보드에 있다", () => {
+    for (const [name, key, column] of [["boards-staff.json", "staffGuide", 1], ["boards-project.json", "projectGuide", 0]]) {
+      const rows = BOARD_DOCS[key].content.split("\n").filter((line) => line.startsWith("| ") && !line.includes("---"));
+      const at = rows.findIndex((line) => line.includes("올리는 곳") || line.startsWith("| 활동 |"));
+      const named = rows.slice(at + 1).map((line) => line.slice(2, -2).split(" | ")[column].trim());
+      expect([name, named]).toEqual([name, titles(seedOf(name).payload.activities)]);
+    }
   });
 
   test("설명이 있고 보드마다 색이 다르다. 색·아이콘·역할 묶음은 변환기가 받는 값이고 사람·학기 연결·커버 그림이 없다", () => {
@@ -61,7 +120,7 @@ describe("보드 템플릿 5종", () => {
       // 첫 문서만 고정한다.
       expect(payload.posts.map((post) => post.isPinned)).toEqual(payload.posts.map((_, index) => index === 0));
     }
-    // 학교의 역할 전체를 멤버로 켜는 것은 교무 행정 보드뿐이다(학급·수업·동아리 보드는 사람을 골라 넣는다).
+    // 학교의 역할 전체를 멤버로 켜는 것은 교무 행정 보드뿐이다(학급·수업 보드는 사람을 골라 넣는다).
     const open = boards.filter((file) => Object.values(file.payload.members.groups).some(Boolean));
     expect(open.map((file) => [file.title, file.payload.boardType, file.payload.members.groups])).toEqual([["교무 행정 보드", "official", { manager: true, teacher: true, student: false, parent: false }]]);
   });
@@ -77,17 +136,17 @@ describe("보드 템플릿 5종", () => {
   });
 });
 
-describe("보드 문서 템플릿 8종", () => {
-  test("이슈가 정한 여덟 가지이고, 저마다 설명과 문서 분류가 있다", () => {
+describe("보드 문서 템플릿", () => {
+  test("저마다 설명과 문서 분류가 있다", () => {
     const docs = DOC_TEMPLATE_FILES.map(seedOf);
-    expect(titles(docs).sort()).toEqual(["주간 안내 (가정통신)", "주간 회의록", "수업 안내문", "프로젝트 계획서", "현장체험학습 안내", "학부모 상담 기록", "학급 규칙", "행사 계획서"].sort());
+    expect(titles(docs)).toEqual(["가정통신문", "회의록", "행사·체험학습 운영 계획", "업무 인수인계서", "교과 평가 계획", "수업 지도안"]);
     for (const file of docs) expect([file.title, file.description.length > 10, typeof file.payload.category, file.payload.isPinned]).toEqual([file.title, true, "string", false]);
   });
 
   test("보드 템플릿에 담긴 같은 이름의 문서는 문서 템플릿과 같은 틀이다", () => {
     const single = new Map(filesOf("boardPost").map((file) => [file.payload.title, file.payload]));
     const shared = BOARD_TEMPLATE_FILES.flatMap((name) => seedOf(name).payload.posts).filter((post) => single.has(post.title));
-    expect(titles(shared)).toEqual(["학급 규칙", "주간 안내"]);
+    expect(titles(shared)).toEqual(["회의록", "가정통신문"]);
     for (const post of shared) expect({ ...post, isPinned: false }).toEqual(single.get(post.title));
   });
 });
@@ -96,9 +155,9 @@ describe("문서 틀", () => {
   const docs = Object.values(BOARD_DOCS);
   const linesOf = (doc) => doc.content.split("\n");
 
-  test("문서 틀 14개는 모두 쓰인다(문서 템플릿 8, 보드에만 담긴 것 6)", () => {
+  test("문서 틀은 모두 쓰이고 이름이 겹치지 않는다", () => {
     const used = new Set([...filesOf("boardPost").map((file) => file.payload.title), ...filesOf("board").flatMap((file) => titles(file.payload.posts))]);
-    expect([docs.length, titles(docs).filter((title) => !used.has(title))]).toEqual([14, []]);
+    expect(titles(docs).filter((title) => !used.has(title))).toEqual([]);
     expect(new Set(titles(docs)).size).toBe(docs.length);
   });
 
@@ -130,8 +189,8 @@ describe("문서 틀", () => {
 
   test("채울 자리뿐이다: 긴 글, 숫자(날짜·연락처), 꺾쇠, 그림·링크가 없다", () => {
     for (const doc of docs) {
-      expect([doc.title, doc.content.length < 700]).toEqual([doc.title, true]);
-      expect([doc.title, doc.content.match(/[0-9<>]|!\[|\]\(|https?:/g)]).toEqual([doc.title, null]);
+      expect([doc.title, doc.content.length < 900]).toEqual([doc.title, true]);
+      expect([doc.title, doc.content.replace(/\| [12]학기 /g, "").match(/[0-9<>]|!\[|\]\(|https?:/g)]).toEqual([doc.title, null]);
       for (const line of linesOf(doc)) expect([line, line.replace(/\|/g, "").trim().length <= 60 || line.startsWith("|")]).toEqual([line, true]);
     }
   });

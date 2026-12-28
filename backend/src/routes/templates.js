@@ -12,9 +12,10 @@ import * as files from "../controllers/templateFiles.js";
 
 router.post("/", isLoggedIn, templates.create);
 router.get("/", isLoggedIn, templates.find);
-// 파일로 올리기와 기본 템플릿 넣기(#2804). 누가 어느 범위로 올리는지는 컨트롤러가 본다(기본 템플릿은 소유자만).
+// 파일로 올리기와 기본 템플릿 맞추기(#2804). 누가 어느 범위로 올리는지는 컨트롤러가 본다(기본 템플릿은 소유자만).
 router.post("/file", isLoggedIn, files.upload);
-router.post("/defaults", isLoggedIn, files.addDefaults);
+router.get("/defaults", isLoggedIn, files.planDefaults);
+router.post("/defaults", isLoggedIn, files.applyDefaults);
 router.get("/:_id", isLoggedIn, templates.findOne);
 router.get("/:_id/file", isLoggedIn, files.download);
 router.post("/:_id/apply/preview", isLoggedIn, templates.previewApply);
