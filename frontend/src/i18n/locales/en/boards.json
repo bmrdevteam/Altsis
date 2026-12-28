@@ -224,6 +224,7 @@
     },
     "downloadXlsx": "Download Excel",
     "downloadPptx": "Download PowerPoint",
+    "downloadHwp": "Download Hangul file",
     "downloadHtml": "Download HTML"
   },
   "manage": {
@@ -446,6 +447,7 @@
     "readers": "Readers",
     "downloadXlsx": "Download Excel",
     "downloadPptx": "Download PowerPoint",
+    "downloadHwp": "Download Hangul file",
     "downloadHtml": "Download HTML"
   },
   "survey": {
@@ -1169,6 +1171,7 @@
       "other": "Content we couldn't check",
       "header": "Document header data",
       "comment": "Hidden comments",
+      "tracked": "Tracked changes",
       "footnote": "Footnotes"
     },
     "conflict": {
@@ -1216,8 +1219,7 @@
     },
     "hwp": {
       "notice": "Shows this Hangul (HWP) file as it was laid out. Fonts missing on this device are replaced with similar ones.",
-      "asText": "View as text",
-      "page": "Page {{at}} of {{count}}"
+      "asText": "View as text"
     },
     "textOnly": {
       "notice": "Showing text only. Download the file to see its tables, pictures and layout.",

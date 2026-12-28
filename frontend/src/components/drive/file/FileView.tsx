@@ -1,12 +1,15 @@
 /** 파일을 읽는 칸 */
 import { isSourceMode } from "components/editorModes/editorModes";
+import type { THwpFile } from "components/hwp/hwpFile";
 import { TSourceContent } from "components/editorModes/sources";
 import SourceView from "components/editorModes/SourceView";
 import DocumentView from "components/markdown/DocumentView";
 import type { TFileMode } from "../driveKinds";
+import HwpView from "./HwpView";
 import style from "./driveFile.module.scss";
 
 const FileView = ({ mode, content }: { mode: TFileMode; content: TSourceContent }) => {
+  if (mode === "hwp") return <HwpView file={content as THwpFile} />;
   if (isSourceMode(mode)) {
     return (
       <div className={mode === "site" ? style.siteView : style.sourceView}>

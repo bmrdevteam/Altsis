@@ -10,6 +10,8 @@ export type TRibbonHost = {
   title?: string;
   /** 전체 화면에서도 쓰는 저장 */
   onSave?: () => void;
+  /** 제 단축키로 인쇄하는 편집기(한글)가 부른다 */
+  onPrint?: () => void;
   /** 칸이 작아 전체 화면 단추를 둔다. 글 에디터에는 늘 있다. */
   expandable?: boolean;
   /** 도구 줄 오른쪽 */

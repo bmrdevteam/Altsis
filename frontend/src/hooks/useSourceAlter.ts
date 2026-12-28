@@ -35,6 +35,7 @@ type Props = {
 const SCREENS: Record<string, Pick<TAlterPageContext, "pageType" | "suggestedSkills">> = {
   slides: { pageType: "deck", suggestedSkills: ["deck-draft", "chat"] },
   sheet: { pageType: "spreadsheet", suggestedSkills: ["sheet-draft", "chat"] },
+  hwp: { pageType: "docs", suggestedSkills: ["document-review", "chat"] },
   site: { pageType: "site", suggestedSkills: ["site-draft", "document-review", "chat"] },
 };
 
@@ -42,7 +43,7 @@ const SCREENS: Record<string, Pick<TAlterPageContext, "pageType" | "suggestedSki
 const READ_DELAY = 1200;
 
 /**
- * 시트·발표·홈페이지를 고치는 동안 Alter에 화면을 알린다. 세 모드 모두 글을 읽을 수 있고, 초안을 넣는다.
+ * 시트·발표·한글·홈페이지를 고치는 동안 Alter에 화면을 알린다. 모두 글을 읽을 수 있고, 한글 말고는 초안도 넣는다.
  * Alter는 글을 기다리지 않고 읽으므로, 패널이 열려 있는 동안 고친 것이 멎으면 글을 뽑아 둔다.
  */
 const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: Props) => {
