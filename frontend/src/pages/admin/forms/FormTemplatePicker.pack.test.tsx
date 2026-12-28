@@ -344,7 +344,9 @@ test("꾸러미 만들기: 지금 학교의 설정을 읽어 창을 열고, 저�
   setup();
   await findCard("프로젝트 학교 방식");
   const listed = mockAPI.RTemplates.mock.calls.length;
-  fireEvent.click(await screen.findByRole("button", { name: "꾸러미 만들기" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "양식 세트 만들기" }),
+  );
   const dialogTitle = await screen.findByLabelText("이름");
   expect(mockSchoolAPI.RSchool).toHaveBeenCalledWith({
     params: { _id: "school-oid" },
@@ -372,7 +374,7 @@ test("꾸러미 만들기: 지금 학교의 설정을 읽어 창을 열고, 저�
   expect(screen.queryByLabelText("이름")).toBeNull();
 });
 
-test("꾸러미를 고르거나 만들지 않으면 학기를 읽지 않는다. 「꾸러미 만들기」는 늘 위쪽에 있다", async () => {
+test("꾸러미를 고르거나 만들지 않으면 학기를 읽지 않는다. 「양식 세트 만들기」는 늘 위쪽에 있다", async () => {
   mockAPI.RTemplates.mockResolvedValue({ templates: [] });
   setup();
   await waitFor(() =>
@@ -381,7 +383,9 @@ test("꾸러미를 고르거나 만들지 않으면 학기를 읽지 않는다. 
     }),
   );
   expect(await screen.findByText("템플릿이 없습니다.")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "꾸러미 만들기" })).toBeEnabled();
+  expect(
+    screen.getByRole("button", { name: "양식 세트 만들기" }),
+  ).toBeEnabled();
   expect(mockSeasonAPI.RSeasons).not.toHaveBeenCalled();
 });
 
