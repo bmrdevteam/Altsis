@@ -342,7 +342,7 @@ DELETE /api/calendar-events/:_id
 POST /api/calendar-events/sync
 ```
 
-**권한**: `isLoggedIn` (다른 사용자 대상 동기화 시 `admin`, `manager` 또는 `teacher`)
+**권한**: `isLoggedIn` (`targetUser`가 다른 사용자면 그 학기에 그 사용자의 수강 목록을 볼 수 있는 사람)
 
 ### 요청 본문
 
@@ -377,6 +377,8 @@ POST /api/calendar-events/sync
 4. 더 이상 유효하지 않은 고아 이벤트 삭제
 5. 동일 `sourceId`의 중복 이벤트 정리 (최신 1건만 유지)
 
+`targetUser`가 다른 사용자면 캘린더에 없는 수강·강의 일정만 만듭니다. 이미 있는 일정은 그대로 두고, 메모 일정은 만들지 않습니다. 고치고 정리하는 3~5단계는 본인이 동기화할 때 실행됩니다.
+
 > **참고**: `sourceId` 형식은 `{sourceType}_{documentId}_{timeIndex}` 입니다 (예: `enrollment_507f1f77_0`).
 
 ### 응답 (200)
@@ -400,6 +402,7 @@ POST /api/calendar-events/sync
 | 상태 코드 | 메시지 | 설명 |
 |-----------|--------|------|
 | `400` | `FIELD_REQUIRED(season)` | `season` 필드 누락 |
+| `400` | `FIELD_INVALID` | `season`이나 `targetUser`가 ID 형식이 아님 |
 | `403` | `PERMISSION_DENIED` | 다른 사용자 대상 동기화 시 권한 부족 |
 | `404` | `registration_NOT_FOUND` | 해당 학기/사용자의 등록 정보를 찾을 수 없음 |
 
