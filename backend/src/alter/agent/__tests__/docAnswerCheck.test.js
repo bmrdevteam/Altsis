@@ -1,5 +1,6 @@
 import { jest } from "@jest/globals";
 import { matchDocAnswer } from "../docAnswerCheck.js";
+import { lostLines } from "../docTellCheck.js";
 
 const draft = { kind: "document", title: "중1 미술 수업안", content: "| 단계 | 시간 |\n| 도입 | 5분 |\n| 전개 | 28분 |\n| 정리 | 12분 |\n- 수업 시간: 45분" };
 const text = "수업안을 만들었습니다. 90분 기준으로 도입, 채색, 발표 순서로 짰습니다. 문서 카드에서 미리보기와 내려받기를 할 수 있습니다.";
@@ -25,7 +26,7 @@ describe("답을 함께 나가는 문서와 대조하기(#2896)", () => {
     await matchDocAnswer({ text, draft, prior: "- 수업 시간: 50분", generate });
     expect(generate.mock.calls[0][0].messages[0].content).toContain("[앞 문서] 이번에 고치기 전\n- 수업 시간: 50분");
     await matchDocAnswer({ text, draft, generate });
-    expect(generate.mock.calls[1][0].messages[0].content).not.toContain("[앞 문서]");
+    expect(generate.mock.calls[2][0].messages[0].content).not.toContain("[앞 문서]");
   });
   it("문서 초안이 아니거나 한 줄 답이면 모델을 부르지 않는다", async () => {
     const generate = jest.fn();
@@ -43,7 +44,7 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
     const content = "# 감독 안내\n- 희망 학생 12명\n- **교대 요청:** 배정일 전날까지 교무실에 알립니다. 도서관 문을 잠그고 퇴실합니다.";
     const generate = jest.fn(reply("OK\n[알릴 것] 2 | 9"));
     const out = await ask("", { draft: { ...notice, content }, generate });
-    expect(generate.mock.calls[0][0].messages[0].content).toContain("[후보]\n1. 교대 요청: 배정일 전날까지 교무실에 알립니다.\n2. 도서관 문을 잠그고 퇴실합니다.");
+    expect(generate.mock.calls[1][0].messages[0].content).toContain("[후보]\n1. 교대 요청: 배정일 전날까지 교무실에 알립니다.\n2. 도서관 문을 잠그고 퇴실합니다.");
     expect(out).toBe(`${answer}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: 「도서관 문을 잠그고 퇴실합니다.」`);
   });
   it("앞 턴에 준 조건을 말만 바꿔 적은 줄은 제가 정했다고 하지 않는다(chain ch-10b)", async () => {
@@ -77,5 +78,23 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
     expect(await ask(told, { known: "운영 규칙: 두 번 빠지면 참가를 취소합니다." })).not.toContain("참가를 취소");
     expect(await ask(told, { prior: notice.content })).toBe(answer);
     expect(await ask(told, { tells: false })).toBe(answer);
+  });
+});
+
+describe("고치면서 말없이 빠진 줄을 알린다(2026-12-29 ch-24b·25a)", () => {
+  const prior = "# 운영 계획\n- 대상은 희망 학생 스무 명\n- 기대 효과: 말하기 자신감이 자란다\n- 장소는 본관 도서실 옆 교실\n- 준비물은 필기구와 공책";
+  const content = "# 운영 계획\n- 대상은 희망 학생 서른 명\n- 장소는 본관 도서실 옆 교실\n- 준비물은 필기구와 공책";
+  const request = "인원만 서른 명으로 바꿔 줘. 나머지는 그대로.";
+  const answer = "대상 인원을 서른 명으로 바꾸었습니다. 나머지는 그대로 두었고, 문서 카드에서 미리보기와 내려받기를 할 수 있습니다.";
+  const ask = (value) => matchDocAnswer({ text: answer, draft: { kind: "document", title: "운영 계획", content }, prior, request, generate: reply(value) });
+  it("비슷한 줄이 없는 앞 줄만 찾고, 줄이라 했거나 새로 쓴 글이면 찾지 않는다", () => {
+    expect(lostLines({ prior, content, request })).toEqual(["기대 효과: 말하기 자신감이 자란다"]);
+    expect(lostLines({ prior, content, request: "반으로 줄여 줘" })).toEqual([]);
+    expect(lostLines({ prior, content: "학부모님께 드리는 안내 편지입니다", request })).toEqual([]);
+  });
+  it("검사기가 고른 줄만 답 끝에 알린다", async () => {
+    expect(await ask("[빠진 것] 1")).toContain("이 내용이 빠지거나 바뀌었습니다: 「기대 효과: 말하기 자신감이 자란다」");
+    expect(await ask("[빠진 것] 5")).toBe(answer);
+    expect(await ask("OK")).toBe(answer);
   });
 });
