@@ -1,12 +1,10 @@
 import {
   canCountInMongo,
   extractPushdownFilters,
-  extractTableAliases,
   mergeQueryAnd,
   normalizeSeasonScope,
   parseSimpleCountTable,
   pickResolvedSeasonIds,
-  whereHasOr,
 } from "../../src/services/alterSearchPushdown.js";
 
 describe("alterSearchPushdown", () => {
@@ -77,9 +75,6 @@ describe("alterSearchPushdown", () => {
 
   test("skips OR predicates", () => {
     expect(
-      whereHasOr("SELECT * FROM enrollments WHERE student_name = 'a' OR year = 'b'")
-    ).toBe(true);
-    expect(
       extractPushdownFilters(
         "SELECT * FROM enrollments WHERE student_name = 'a' OR year = 'b'"
       )
@@ -142,10 +137,45 @@ describe("alterSearchPushdown", () => {
     });
   });
 
-  test("extractTableAliases reads quoted archive tables", () => {
-    const { tables } = extractTableAliases(
-      'SELECT * FROM "archive_행동특성" a'
-    );
-    expect(tables).toEqual(["archive_행동특성"]);
+  test("기록 표도 따옴표 이름과 별칭으로 거른다", () => {
+    expect(
+      extractPushdownFilters("SELECT * FROM \"archive_행동특성\" a WHERE a.grade = '1학년'")
+    ).toEqual({ archive_행동특성: { grade: "1학년" } });
+  });
+
+  test("한 번 읽는 표는 서브쿼리 안이어도 거른다", () => {
+    expect(
+      extractPushdownFilters(
+        "SELECT user_name FROM registrations r WHERE NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = r.user_id AND e.class_title = '수학')"
+      )
+    ).toEqual({ enrollments: { classTitle: "수학" } });
+  });
+
+  test("두 번 읽는 표는 거르지 않는다", () => {
+    expect(
+      extractPushdownFilters(
+        "SELECT 1.0 * COUNT(*) / (SELECT COUNT(*) FROM registrations) FROM registrations WHERE grade = '1학년'"
+      )
+    ).toEqual({});
+  });
+
+  test("같은 열의 두 조건은 둘 다 맞는 값만 남긴다", () => {
+    const sql = (more) =>
+      `SELECT COUNT(*) FROM registrations WHERE grade IN ('1학년', '2학년') AND grade ${more}`;
+    expect(extractPushdownFilters(sql("IN ('2학년', '3학년')"))).toEqual({ registrations: { grade: "2학년" } });
+    expect(extractPushdownFilters(sql("= '3학년'"))).toEqual({ registrations: { grade: { $in: [] } } });
+  });
+
+  test("읽지 못하는 문장은 거르지도 Mongo로 세지도 않는다", () => {
+    for (const sql of ["", null, "SELECT COUNT(*) FROM registrations WHERE (grade = '1학년'", "SELECT 'a FROM registrations"]) {
+      expect(extractPushdownFilters(sql)).toEqual({});
+      expect(canCountInMongo(sql, "registrations")).toBe(false);
+    }
+  });
+
+  test("빈 글자와 부정은 Mongo로 세지 않는다", () => {
+    for (const where of ["grade = ''", "NOT grade = '1학년'", "grade = '1학년' COLLATE NOCASE"]) {
+      expect(canCountInMongo(`SELECT COUNT(*) FROM registrations WHERE ${where}`, "registrations")).toBe(false);
+    }
   });
 });

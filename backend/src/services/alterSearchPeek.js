@@ -139,10 +139,9 @@ export const filterPushdownByDict = (filtersByTable, dict) => {
       }
       const allowed = allowedSetForField(mongoField, dict);
       if (!allowed.size) continue;
-      const kept = asList(value)
-        .map((v) => String(v))
-        .filter((v) => allowed.has(v));
-      const narrowed = mongoValue(kept);
+      const wanted = asList(value).map((v) => String(v));
+      // 하나라도 사전에 없으면 그 열로는 거르지 않는다. 사전에 있는 값만 남기면 SQL보다 좁게 읽는다.
+      const narrowed = wanted.every((v) => allowed.has(v)) ? mongoValue(wanted) : null;
       if (narrowed != null) next[mongoField] = narrowed;
     }
     if (Object.keys(next).length) out[table] = next;
