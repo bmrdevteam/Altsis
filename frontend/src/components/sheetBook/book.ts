@@ -130,6 +130,15 @@ export type TBookPicture = {
   angle?: number;
 };
 
+/** 세로 막대, 가로 막대, 쌓은 막대, 꺾은선, 영역, 원, 도넛 */
+export type TChartKind = "bar" | "barSide" | "barStacked" | "line" | "area" | "pie" | "doughnut";
+/** 이름은 칸이나 적은 글, 색은 파일에 적혀 있던 것 */
+export type TChartSeries = { name?: string | TBookRange; values: TBookRange; color?: string };
+/** 차트가 그리는 것. sheet는 자료가 있는 시트(없으면 차트가 놓인 시트) */
+export type TChartSource = { kind: TChartKind; title: string; sheet?: string; categories?: TBookRange; series: TChartSeries[] };
+/** 시트 위에 놓은 차트. 자리는 그림과 같다 */
+export type TBookChart = TChartSource & Pick<TBookPicture, "id" | "row" | "column" | "x" | "y" | "width" | "height">;
+
 /** 인쇄할 때의 모양 */
 export type TBookPrint = {
   landscape?: boolean;
@@ -161,6 +170,7 @@ export type TBookSheet = {
   validations?: TBookValidation[];
   notes?: TBookNote[];
   pictures?: TBookPicture[];
+  charts?: TBookChart[];
   print?: TBookPrint;
 };
 
@@ -243,10 +253,10 @@ export const columnSize = ({ columnData, defaultColumnWidth }: TGridSizes, c: nu
 /** 칸 선까지 인쇄하는 시트인가 */
 export const printsLines = ({ print, showGridlines }: Pick<TBookSheet, "print" | "showGridlines">) => print?.lines ?? showGridlines !== 0;
 
-/** 값·메모·그림이 있는 칸과 합친 칸이 차지하는 크기 */
-export const usedSize = (sheet: Pick<TBookSheet, "cellData" | "mergeData" | "notes" | "pictures">): { rows: number; columns: number } => {
+/** 값·메모·그림·차트가 있는 칸과 합친 칸이 차지하는 크기 */
+export const usedSize = (sheet: Pick<TBookSheet, "cellData" | "mergeData" | "notes" | "pictures" | "charts">): { rows: number; columns: number } => {
   let [rows, columns] = [0, 0];
-  for (const one of [...(sheet.notes ?? []), ...(sheet.pictures ?? [])]) {
+  for (const one of [...(sheet.notes ?? []), ...(sheet.pictures ?? []), ...(sheet.charts ?? [])]) {
     rows = Math.max(rows, one.row + 1);
     columns = Math.max(columns, one.column + 1);
   }
@@ -265,6 +275,16 @@ export const usedSize = (sheet: Pick<TBookSheet, "cellData" | "mergeData" | "not
   }
   return { rows, columns };
 };
+
+/** 그림과 차트가 덮는 칸까지 더한 크기 */
+export const shownSize = (sheet: TBookSheet): { rows: number; columns: number } =>
+  [...(sheet.pictures ?? []), ...(sheet.charts ?? [])].reduce(
+    ({ rows, columns }, { row, column, x, y, width, height }) => ({
+      rows: Math.max(rows, walkCells(row, y + height, (r) => rowSize(sheet, r))[0] + 1),
+      columns: Math.max(columns, walkCells(column, x + width, (c) => columnSize(sheet, c))[0] + 1),
+    }),
+    usedSize(sheet),
+  );
 
 export const styleOf = (book: Pick<TBook, "styles">, cell: TBookCell | null | undefined): TBookStyle | null => {
   if (!cell?.s) return null;

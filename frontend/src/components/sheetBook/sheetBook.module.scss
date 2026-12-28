@@ -164,6 +164,14 @@
     }
   }
 
+  .chart {
+    position: absolute;
+    z-index: 1;
+    border: 1px solid var(--border-color);
+    background: var(--background-color);
+    box-sizing: border-box;
+  }
+
   &[data-gridlines="false"] td {
     border-color: transparent;
   }
@@ -276,6 +284,12 @@
       white-space: pre-wrap;
     }
 
+    .chart {
+      background: white;
+      break-inside: avoid;
+      print-color-adjust: exact;
+    }
+
     thead:not([data-repeat]),
     th[scope="row"],
     .rowHead,
@@ -290,6 +304,31 @@
 :global(.univer-z-\[1081\]),
 :global(.univer-popup) {
   z-index: 2030 !important;
+}
+
+/* 차트를 만드는 창 */
+.chartRow {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 8px;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  [aria-invalid="true"] {
+    border-color: var(--status-error);
+  }
+}
+
+.preview {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-color-1);
 }
 
 /* 조건부 색을 거는 판 */
