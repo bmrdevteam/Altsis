@@ -8,6 +8,9 @@ import { countKey } from "i18n/countKey";
 import { copyClipBoard } from "functions/functions";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppPrefix } from "hooks/useAppPrefix";
+import { useAuthMaybe } from "contexts/authContext";
+import ShareDialog from "components/share/ShareDialog";
+import useCanShare from "components/share/useCanShare";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem, TDriveResult, TDriveSpace, TDriveTarget } from "types/drive";
 import { TMenuEntry } from "./DriveMenu";
@@ -56,6 +59,9 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
   const [renaming, setRenaming] = useState<TDriveItem | null>(null);
   const [placing, setPlacing] = useState<{ how: TPlacing; items: TDriveItem[] } | null>(null);
   const [publishing, setPublishing] = useState<TDriveItem | null>(null);
+  const [sharing, setSharing] = useState<TDriveItem | null>(null);
+  const canShare = useCanShare();
+  const school = useAuthMaybe()?.currentSchool?._id;
   const [notice, setNotice] = useState<TNotice | null>(null);
   const hasMine = spaces.some(({ id }) => id === MY_SPACE);
   const writable = spaces.filter(({ type, canWrite }) => type === "board" && canWrite);
@@ -123,7 +129,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
   const copy = (items: TDriveItem[]) => setPlacing({ how: "copy", items });
 
   const entriesOf = (item: TDriveItem): TMenuEntry[] => {
-    const entry = (key: "open" | "edit" | "versions" | "goTo" | "select" | "rename" | "move" | "copy" | "download" | "save" | "link" | "publish" | "info" | "trash", icon: string, act: () => void, when = true, danger = false) =>
+    const entry = (key: "open" | "edit" | "versions" | "goTo" | "select" | "rename" | "move" | "copy" | "download" | "save" | "link" | "share" | "publish" | "info" | "trash", icon: string, act: () => void, when = true, danger = false) =>
       when ? [{ key, icon, label: i18n.t(`boards:drive.menu.${key}`), run: act, danger }] : [];
     const isFile = item.kind === "file";
     const mine = item.space === MY_SPACE;
@@ -138,6 +144,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
       ...entry("download", "download", () => download([item]), isFile),
       ...entry("save", "save", () => saveToMine(item), !mine && hasMine),
       ...entry("link", "link", () => copyLink(item), !mine),
+      ...entry("share", "globe", () => setSharing(item), isFile && item.can.change && canShare),
       ...entry("publish", "postAdd", () => setPublishing(item), opensHere(item) && writable.length > 0),
       ...entry("versions", "history", () => onOpenAs(item, "versions"), isFile && item.can.edit),
       ...entry("info", "infoCircle", () => onInfo(item)),
@@ -161,6 +168,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
           }}
         />
       )}
+      {sharing && <ShareDialog kind="file" id={sharing.id} school={school} onClose={() => setSharing(null)} />}
       {publishing && <PublishDialog item={publishing} boards={writable} onClose={() => setPublishing(null)} />}
       {placing && (
         <MoveDialog

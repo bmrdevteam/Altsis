@@ -54,6 +54,7 @@ import {
   TSchoolAiSkillConfig,
   TAiLibraryItem,
   TAlterSkillId,
+  TSchoolFeatureFlags,
   TSchoolNotificationGroups,
   TSchoolNotificationPatch,
 } from "types/schools";
@@ -1519,27 +1520,13 @@ export default function useAPIv2() {
    */
   async function USchoolFeatureFlags(props: {
     params: { _id: string };
-    data: {
-      chatEnabled?: boolean;
-      boardEnabled?: boolean;
-      aiEnabled?: boolean;
-      goalsEnabled?: boolean;
-      parentCoursesEnabled?: boolean;
-    };
+    data: Partial<TSchoolFeatureFlags>;
   }) {
     const { features } = await database.U({
       location: `schools/${props.params._id}/features`,
       data: props.data,
     });
-    return {
-      features: features as {
-        chatEnabled: boolean;
-        boardEnabled: boolean;
-        aiEnabled: boolean;
-        goalsEnabled: boolean;
-        parentCoursesEnabled?: boolean;
-      },
-    };
+    return { features: features as TSchoolFeatureFlags };
   }
 
   /**

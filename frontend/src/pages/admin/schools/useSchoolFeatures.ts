@@ -10,13 +10,15 @@ import useAPIv2 from "hooks/useAPIv2";
 import { invalidateGoalsCache } from "pages/goals/goalsCache";
 import { TSchool } from "types/schools";
 
-export type SchoolFeatureKey = "chat" | "board" | "ai" | "goals" | "parents";
+export type SchoolFeatureKey = "chat" | "board" | "ai" | "goals" | "share" | "parents";
 
 type SchoolFlag =
   | "chatEnabled"
   | "boardEnabled"
   | "aiEnabled"
   | "goalsEnabled"
+  /** 보드 문서와 드라이브 파일의 외부 공유 링크(backend services/share) */
+  | "shareEnabled"
   /** 학부모에게 수업 목록을 열지(School.parentAccess.courses) */
   | "parentCoursesEnabled";
 
@@ -45,6 +47,7 @@ const useSchoolFeatures = ({ schoolData, setSchoolData, onOpen = {} }: Args) => 
       boardEnabled: features.boardEnabled,
       aiEnabled: features.aiEnabled,
       goalsEnabled: features.goalsEnabled,
+      shareEnabled: features.shareEnabled === true,
       parentAccess: { courses: features.parentCoursesEnabled !== false },
     };
     setSchoolData((prev) => (prev ? { ...prev, ...flags } : prev));
@@ -93,6 +96,14 @@ const useSchoolFeatures = ({ schoolData, setSchoolData, onOpen = {} }: Args) => 
       on: schoolData.goalsEnabled !== false,
       save: save("goalsEnabled"),
       onOpen: onOpen.goals,
+    },
+    share: {
+      key: "share",
+      label: t("schools.share"),
+      icon: "globe",
+      tone: "gray",
+      on: schoolData.shareEnabled === true,
+      save: save("shareEnabled"),
     },
     parents: {
       key: "parents",

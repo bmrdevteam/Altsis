@@ -87,6 +87,7 @@ import AlterLibrary from "pages/alterLibrary/Index";
 import Guide from "pages/guide/Index";
 import StylePreview from "pages/stylePreview/StylePreview";
 import AcademySite from "pages/share/AcademySite";
+import SharedDocument from "pages/share/SharedDocument";
 import SharedSite from "pages/share/SharedSite";
 import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
 import SharedAlterApp from "pages/alterApps/SharedAlterApp";
@@ -166,6 +167,7 @@ function RouterPage() {
             <Route path="register" element={<Register />}></Route>
             <Route path="apps/p/:token" element={<PublicAltApp />} />
             <Route path="share/:token" element={<SharedSite />} />
+            <Route path="share/:academyId/:secret" element={<SharedDocument />} />
             <Route path="guide" element={<Guide />} />
             <Route path="guide/*" element={<Guide />} />
             <Route path="style" element={<StylePreview />} />
