@@ -10,7 +10,6 @@ import { canRespondForm } from "../../../services/altForms.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 export const hasApproval = (form) => (form?.fields || []).some((field) => field?.type === "approval");
-
 /** @returns {Promise<Array<{ form: object, board: object, check: { allowed: boolean, message?: string } }>>} 멤버인 양식(지금 낼 수 없는 것 포함) */
 export const loadFilingPairs = async (ctx) => {
   const load = ctx.deps?.loadAccessibleAltBoardFormsContext || loadAccessibleAltBoardFormsContext;

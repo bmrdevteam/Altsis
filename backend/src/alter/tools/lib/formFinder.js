@@ -15,9 +15,10 @@ const fold = (value) => String(value || "").replace(/\s+/g, "").toLowerCase();
 /**
  * @param {Array<{ form: object, board: object }>} pairs 이미 권한을 거른 양식
  * @param {string} query 사용자 요청
+ * @param {{ byTitle?: boolean }} [how] byTitle이면 보드 이름만 맞은 양식은 고르지 않는다
  * @returns {{ kind: "one"|"many"|"none"|"vague", pairs: Array }}
  */
-export const pickFilingForms = (pairs, query) => {
+export const pickFilingForms = (pairs, query, { byTitle = false } = {}) => {
   const list = Array.isArray(pairs) ? pairs : [];
   const exact = list.filter((pair) => fold(pair.form?.title) && fold(query).includes(fold(pair.form?.title)));
   if (exact.length === 1) return { kind: "one", pairs: exact };
@@ -35,7 +36,7 @@ export const pickFilingForms = (pairs, query) => {
       let score = 0;
       for (const [term, weight] of weights) {
         if (title.includes(term)) score += weight * 2;
-        else if (board.includes(term)) score += weight;
+        else if (!byTitle && board.includes(term)) score += weight;
       }
       return { pair, index, score };
     })

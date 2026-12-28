@@ -12,6 +12,7 @@ describe("여러 차시 묶음의 수업안(#2895)", () => {
   it("묶음의 차시 수를 읽고, 그 번째 차시 하나를 뜻할 수 있는 말은 세지 않는다", () => {
     expect(lessonsAsked(ASK)).toBe(2);
     expect(lessonsAsked("프로젝트 수업 6차시로 짜 줘")).toBe(6);
+    expect(lessonsAsked("이차함수의 활용 2차시 수업안 써 줘. 차시마다 도입 5분, 전개 30분, 정리 15분이야.")).toBe(2);
     for (const one of ["과학 8차시 수업안 써 줘", "3차시를 하루에 못 나가서 4차시까지 두 시간을 붙여 줘", "다음 차시 수업안"]) expect(lessonsAsked(one)).toBe(0);
   });
   it("제목이나 표 줄로 있는 차시만 센다", () => {

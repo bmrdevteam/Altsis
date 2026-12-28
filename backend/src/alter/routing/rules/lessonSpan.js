@@ -5,6 +5,8 @@
 const EACH_RE = /(\d{1,2})\s*차시/g;
 const TOTAL_RE = /(?:총|모두|전체)\s*(\d{1,2})\s*차시|(\d{1,2})\s*차시\s*(?:짜리|분량|프로젝트|로\s*(?:짜|나눠|나누|구성|만들|계획))/;
 const MAX = 20;
+/** 차시가 여럿이라는 말. 「2차시 수업안. 차시마다 도입 5분…」에 세 번 모두 2번째 차시 하나만 썼다(2026-12-28 tc-doc-two). */
+const EVERY = ["차시마다", "차시별", "각차시", "두차시", "세차시"];
 
 /** @returns {number} 묶음의 차시 수. 묶음이 아니면 0. */
 export const lessonsAsked = (message) => {
@@ -13,7 +15,9 @@ export const lessonsAsked = (message) => {
   const said = new Set([...text.matchAll(EACH_RE)].map((m) => Number(m[1])));
   const top = Math.max(0, ...said);
   const listed = top >= 2 && top <= MAX && Array.from({ length: top }, (_, i) => i + 1).every((n) => said.has(n)) ? top : 0;
-  const count = total ? Number(total[1] || total[2]) : listed;
+  const flat = text.replace(/\s+/g, "");
+  const every = said.size === 1 && EVERY.some((word) => flat.includes(word)) ? top : 0;
+  const count = total ? Number(total[1] || total[2]) : listed || every;
   return count >= 2 && count <= MAX ? count : 0;
 };
 

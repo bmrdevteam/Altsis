@@ -90,6 +90,7 @@ describe("고칠 문서가 있으면 고친다", () => {
     const ctx = { userMessage: message, priorDoc: prior, turnFacts: {} };
     expect(givenAskFirst(ctx).summary).toContain("되묻지 말고");
     expect(givenAskFirst(ctx)).toBeNull();
+    expect(givenAskFirst({ ...ctx, userMessage: "성취기준 번호랑 예상 정답률도 넣어 줘", turnFacts: {} }).summary).toContain("되묻지 말고");
     expect(givenAskFirst({ ...ctx, turnFacts: { docNow: prior } })).toBeNull();
   });
 });
