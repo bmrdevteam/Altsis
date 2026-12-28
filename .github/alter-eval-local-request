@@ -1,3 +1,3 @@
-/alter-eval set=chain only=ch-01a,ch-03c,ch-06b,ch-08d,ch-11a,ch-13c,ch-16b,ch-18d,ch-21a,ch-23c
-code=c3c9468bacce461504dbd4f2c7db72750464b69f
-# 같은 코드 흔들림 1 (2026-12-28T11:43:55Z)
+/alter-eval set=chain only=ch-07a,ch-11c,ch-14b,ch-19a,ch-20d,ch-22d,ch-24b
+code=84c43cfd4bc543377597f4b163e1247e2a2c0bde
+# 갈래 answer 1 (2026-12-28T12:04:05Z)
