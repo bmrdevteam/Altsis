@@ -6,16 +6,13 @@
 
 import { Enrollment, Syllabus, Registration, CalendarEvent, Board, Season } from "../models/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
-import {
-  isStudentEditableField,
-  isTeacherEditableField,
-  resolveFormEvaluation,
-} from "../utils/evaluationForm.js";
 import { getIoEnrollment } from "../utils/webSocket.js";
 import { logger } from "../log/logger.js";
 import { sendAutoNotification } from "../services/notifications.js";
 import { notices } from "../notices/catalog.js";
 import { isObjectIdString } from "../services/enrollmentAccess.js";
+import { editableEvaluationItems } from "../services/evaluationAccess.js";
+import { cleanEvaluationFiles } from "../services/evaluationFiles.js";
 import { listEnrollmentsFor, loadOpenEnrollmentSeason } from "../services/enrollmentQueries.js";
 import { syncBoardChatParticipants } from "../services/boardChat.js";
 import PQueue from "p-queue";
@@ -553,41 +550,23 @@ export const updateEvaluation = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("enrollment") });
     }
 
-    let byMentor = false;
-    let byStudent = false;
-    if (_.find(enrollment.teachers, { _id: req.user._id }) || isSchoolManager(req.user, enrollment.school)) {
-      byMentor = true;
-    }
-    if (enrollment.student.equals(req.user._id)) {
-      byStudent = true;
-    }
-    if (!byMentor && !byStudent) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
+    const writer = await editableEvaluationItems(req.user, enrollment);
+    if (!writer.items) {
+      return res.status(writer.status).send({ message: writer.message });
     }
 
-    // 유저 권한 확인
-    const registration = await Registration(req.user.academyId).findOne({
-      season: enrollment.season,
-      user: req.user._id,
-    });
-    if (!registration) {
-      return res.status(404).send({ message: __NOT_FOUND("registration") });
-    }
-    const schoolManager = isSchoolManager(req.user, enrollment.school);
-    if (!registration.permissionEvaluationV2 && !(byMentor && schoolManager)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-
-    let formEvaluation = registration.formEvaluation;
-    if (!Array.isArray(formEvaluation) || formEvaluation.length === 0) {
-      const season = await Season(req.user.academyId)
-        .findById(enrollment.season)
-        .select("formEvaluation")
-        .lean();
-      formEvaluation = resolveFormEvaluation(
-        formEvaluation,
-        season?.formEvaluation
-      );
+    // 쓸 수 있는 항목만 남긴다. 파일 항목은 이 학생의 평가 파일만 받는다.
+    const values = {};
+    for (const [label, value] of Object.entries(req.body.evaluation || {})) {
+      const item = writer.items.find((one) => one.label === label);
+      if (!item) continue;
+      values[label] =
+        item.type === "file"
+          ? cleanEvaluationFiles(value, { academyId: req.user.academyId, student: enrollment.student })
+          : value;
+      if (values[label] === null && item.type === "file") {
+        return res.status(400).send({ message: FIELD_INVALID("evaluation") });
+      }
     }
 
     const { enrollmentsByTerm, enrollmentsByYear } = await loadEvaluationSiblings(
@@ -595,31 +574,15 @@ export const updateEvaluation = async (req, res) => {
       enrollment
     );
 
-    for (let label in req.body.evaluation) {
-      const obj = _.find(formEvaluation, { label });
-      if (
-        (byMentor && isTeacherEditableField(obj)) ||
-        (byStudent && isStudentEditableField(obj))
-      ) {
-        enrollment.evaluation = {
-          ...enrollment.evaluation,
-          [label]: req.body.evaluation[label],
-        };
-        if (obj.combineBy === "term") {
-          for (let e of enrollmentsByTerm)
-            Object.assign(e.evaluation || {}, {
-              [label]: req.body.evaluation[label],
-            });
-        } else {
-          for (let e of enrollmentsByTerm)
-            Object.assign(e.evaluation || {}, {
-              [label]: req.body.evaluation[label],
-            });
-          for (let e of enrollmentsByYear)
-            Object.assign(e.evaluation || {}, {
-              [label]: req.body.evaluation[label],
-            });
-        }
+    for (const [label, value] of Object.entries(values)) {
+      const { combineBy } = writer.items.find((one) => one.label === label);
+      enrollment.evaluation = { ...enrollment.evaluation, [label]: value };
+      const together =
+        combineBy === "term"
+          ? enrollmentsByTerm
+          : [...enrollmentsByTerm, ...enrollmentsByYear];
+      for (const e of together) {
+        Object.assign(e.evaluation || {}, { [label]: value });
       }
     }
 

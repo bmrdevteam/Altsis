@@ -8,7 +8,7 @@ import Select from "components/select/Select";
 import { TAltForm, TAltFormField, TAltFormFieldType } from "types/altForm";
 import { TFormEvaluation } from "types/seasons";
 import {
-  isTeacherEditableField,
+  isTeacherTextField,
   resolveFormEvaluation,
 } from "utils/evaluationForm";
 import { TAltSheetRow } from "types/altSheet";
@@ -64,7 +64,7 @@ const ImportEvaluationFromBoardPopup = ({
   const editableEvalLabels = useMemo(
     () =>
       formEvaluation
-        .filter((item) => isTeacherEditableField(item))
+        .filter((item) => isTeacherTextField(item))
         .map((item) => item.label),
     [formEvaluation]
   );

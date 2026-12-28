@@ -43,6 +43,15 @@ export const isTeacherEditableField = (item) => {
 };
 
 /**
+ * 교사가 글·숫자로 쓰는 칸인지. 파일 칸은 화면에서 올리므로 글로 채우는 길(CSV·활동 가져오기, Alter)에서 뺀다.
+ *
+ * @param {object | null | undefined} item
+ * @returns {boolean}
+ */
+export const isTeacherTextField = (item) =>
+  isTeacherEditableField(item) && item.type !== "file";
+
+/**
  * 학생 입력 칸인지.
  *
  * @param {object | null | undefined} item

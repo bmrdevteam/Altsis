@@ -56,11 +56,12 @@ import {
   PROMPT_LIMITS,
 } from "../services/aiPromptPolicy.js";
 import {
+  canApplyEvaluationForm,
   canApplySyllabusForm,
   getSeasonFormUsage,
-  hasEvaluationData,
   hasTimetableData,
   listSyllabusFormUpdates,
+  writtenEvaluationLabels,
   syncRegistrationFormEvaluation,
   syncSeasonYearTerm,
 } from "../services/seasonFormValidation.js";
@@ -820,6 +821,7 @@ export const updateSubjects = async (req, res) => {
  * @param {Object} res
  * @param {Object} res.usage - form usage status
  * @param {Object} res.syllabusUpdates - 계획서를 쓴 학기에 반영할 수 있는 강의계획서 양식 { written, forms: [{ _id, title, added }] }
+ * @param {string[]} res.evaluationLabels - 값을 쓴 평가 항목의 이름. 이 항목은 고치거나 지울 수 없다
  *
  */
 export const getFormUsage = async (req, res) => {
@@ -829,12 +831,13 @@ export const getFormUsage = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("season") });
     }
 
-    const [usage, syllabusUpdates] = await Promise.all([
+    const [usage, syllabusUpdates, evaluationLabels] = await Promise.all([
       getSeasonFormUsage(req.user.academyId, season._id),
       listSyllabusFormUpdates(req.user.academyId, season.toObject()),
+      writtenEvaluationLabels(req.user.academyId, season._id),
     ]);
 
-    return res.status(200).send({ usage, syllabusUpdates });
+    return res.status(200).send({ usage, syllabusUpdates, evaluationLabels: [...evaluationLabels] });
   } catch (err) {
     logger.error(err.message);
     return fail(res, err.status || 500, "serverError");
@@ -995,7 +998,7 @@ export const updateFormEvaluation = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("season") });
     }
 
-    if (await hasEvaluationData(req.user.academyId, season._id)) {
+    if (!(await canApplyEvaluationForm(req.user.academyId, season.toObject(), req.body.formEvaluation))) {
       return res.status(409).send({
         message: SEASON_FORM_HAS_DATA,
         formType: "evaluation",

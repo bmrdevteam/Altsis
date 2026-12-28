@@ -2,8 +2,9 @@ import i18n from "i18n";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Svg from "assets/svg/Svg";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { ALERT_ERROR } from "hooks/useAPIv2";
 import { TFileCellItem } from "../../functions/fileCell";
+import useFileCellStore from "./fileCellStore";
 import useFormFileUrl from "./useFormFileUrl";
 import style from "./photoViewer.module.scss";
 
@@ -27,7 +28,7 @@ const Photo = ({ item }: { item: TFileCellItem }) => {
 
 /** 파일셀의 사진을 화면 가득 보이고 앞뒤로 넘긴다 */
 const PhotoViewer = ({ photos, index, onMove, onClose }: Props) => {
-  const { FileAPI } = useAPIv2();
+  const store = useFileCellStore();
   const rootRef = useRef<HTMLDivElement>(null);
   const item = photos[index];
   const hasPrev = index > 0;
@@ -50,11 +51,8 @@ const PhotoViewer = ({ photos, index, onMove, onClose }: Props) => {
 
   const download = async () => {
     try {
-      const { preSignedUrl } = await FileAPI.RSignedUrlDocument({
-        query: { key: item.key, fileName: item.originalName },
-      });
       const anchor = document.createElement("a");
-      anchor.href = preSignedUrl;
+      anchor.href = await store.sign(item, false);
       anchor.download = item.originalName;
       anchor.rel = "noopener noreferrer";
       anchor.click();

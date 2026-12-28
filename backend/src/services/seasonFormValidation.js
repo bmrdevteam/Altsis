@@ -1,6 +1,7 @@
 import { Enrollment, Form, Registration, Syllabus } from "../models/index.js";
 import { logger } from "../log/logger.js";
 import { isEmptyValue } from "../utils/isEmptyValue.js";
+import { keepsWrittenItems } from "./evaluationFormItems.js";
 import { compareSyllabusForms } from "./syllabusFormCells.js";
 
 // 기존 import 호환을 위해 재노출한다.
@@ -22,6 +23,33 @@ export const hasEvaluationData = async (academyId, seasonId) => {
     })) > 0
   );
 };
+
+/**
+ * 학기에서 한 명에게라도 값을 쓴 평가 항목의 이름.
+ * evaluation은 암호화 칸이라 풀어서 읽는다. 값이 없다고 표시된 수강은 읽지 않는다.
+ * @returns {Promise<Set<string>>}
+ */
+export const writtenEvaluationLabels = async (academyId, seasonId) => {
+  const labels = new Set();
+  const cursor = Enrollment(academyId)
+    .find({ season: seasonId, hasEvaluation: { $ne: false } })
+    .select("+evaluation _ct _ac")
+    .cursor();
+  for await (const enrollment of cursor) {
+    for (const [label, value] of Object.entries(enrollment.evaluation || {})) {
+      if (!isEmptyValue(value)) labels.add(label);
+    }
+  }
+  return labels;
+};
+
+/** 학기의 평가 양식을 바꿔도 되는지. 값을 쓴 항목은 그대로 있어야 하고, 나머지는 더하거나 고치거나 지울 수 있다. */
+export const canApplyEvaluationForm = async (academyId, season, nextForm) =>
+  keepsWrittenItems(
+    season.formEvaluation,
+    nextForm,
+    await writtenEvaluationLabels(academyId, season._id)
+  );
 
 /** 학기에서 내용을 쓴 강의계획서들의 info */
 export const writtenSyllabusInfos = async (academyId, seasonId) => {
