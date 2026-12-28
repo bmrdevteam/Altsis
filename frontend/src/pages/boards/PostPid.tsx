@@ -40,6 +40,8 @@ import { printSite } from "components/sitePage/SiteView";
 import SourceFile from "components/editorModes/SourceFile";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
 import ConvertPopup from "./postMode/ConvertPopup";
+import ShareDialog from "components/share/ShareDialog";
+import useCanShare from "components/share/useCanShare";
 import SharePopup from "./postMode/SharePopup";
 import type { TDocStart } from "./postMode/docStart";
 import useSourceDownload, { downloadLabel } from "./postMode/useSourceDownload";
@@ -100,6 +102,7 @@ const PostPid = ({
   const boardId = boardIdProp ?? params.boardId;
   const postId = postIdProp ?? params.postId;
   const { currentUser, currentSchool, currentRegistration } = useAuth();
+  const canShare = useCanShare();
   const { PostAPI, CommentAPI, SurveyResponseAPI, BoardAPI } = useAPIv2();
 
   const [post, setPost] = useState<TPost | null>(null);
@@ -546,6 +549,10 @@ const PostPid = ({
     },
   ];
   if (source?.mode === "site" && !post.isDraft && canEdit && (isManager || currentRegistration?.role === "teacher")) {
+    moreItems.unshift({ label: tEditor("share.title"), icon: "link", onSelect: () => setSharing(true) });
+  }
+  // 기록을 불러와 채우는 글(_mergeApplied)은 학생의 응답이 본문이 되므로 내보내지 않는다
+  if (source?.mode !== "site" && post._mergeApplied === undefined && !post.isDraft && canEdit && canShare) {
     moreItems.unshift({ label: tEditor("share.title"), icon: "link", onSelect: () => setSharing(true) });
   }
   if (canEdit && onDuplicate && postId) {
@@ -1159,7 +1166,8 @@ const PostPid = ({
       </div>
       </div>
 
-      {sharing && <SharePopup postId={post._id} onClose={() => setSharing(false)} />}
+      {sharing && source?.mode === "site" && <SharePopup postId={post._id} onClose={() => setSharing(false)} />}
+      {sharing && source?.mode !== "site" && <ShareDialog kind="post" id={post._id} onClose={() => setSharing(false)} />}
       {converting && onStartNew && (
         <ConvertPopup
           post={post}
