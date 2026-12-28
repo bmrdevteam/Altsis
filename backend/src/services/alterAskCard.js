@@ -8,7 +8,14 @@ import { cleanSayMap } from "../alter/core/say.js";
 export const normalizeAskCard = (ask) => {
   if (!ask || typeof ask !== "object") return null;
   const text = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
-  const question = text(ask.question, 200);
+  // 질문은 줄을 지킨다. 줄을 이어 붙이면 다시 연 대화에서 목록이 한 덩어리가 되고, 답 글의 같은 질문과 달라 두 번 보였다.
+  const question = String(ask.question || "")
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 600)
+    .trimEnd();
   const options = (Array.isArray(ask.options) ? ask.options : [])
     .map((item) => ({
       label: text(item?.label, 60),

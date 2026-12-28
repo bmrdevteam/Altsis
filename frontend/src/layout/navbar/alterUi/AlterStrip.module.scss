@@ -1,4 +1,4 @@
-// 대화 위의 띠 한 줄
+// 입력창 바로 위의 띠 한 줄
 .strip {
   position: relative;
   z-index: 5;
@@ -7,9 +7,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border-default-color);
-  background: var(--card-bg);
 }
 
 .chip {

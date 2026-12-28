@@ -172,8 +172,46 @@ export const askedBefore = (messages: { id: string; role: string; content?: stri
   return "";
 };
 
-/** 질문은 카드의 이름으로 보이므로, 답 글이 같은 질문으로 끝나면 그 줄을 뺀다(질문이 두 번 보이지 않게). */
-export const withoutAskQuestion = (content: string, ask: Pick<TAlterAskCard, "question"> | null | undefined): string => {
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+/** 예전에 저장한 질문의 글자 한도. 이보다 긴 질문은 앞부분만 남아 있다. */
+const OLD_QUESTION_LIMIT = 200;
+
+/**
+ * 답 글이 카드의 질문으로 끝나면 그 부분을 떼어 카드로 보낸다(질문이 두 번 보이지 않게).
+ * 예전에 저장한 질문은 줄이 이어 붙고 끝이 잘려 있으므로, 띄어쓰기를 맞춰 견주고 줄이 살아 있는 답 글 쪽을 질문으로 쓴다.
+ */
+export const splitAskQuestion = (content: string, ask: TAlterAskCard | null | undefined): { text: string; card: TAlterAskCard | null } => {
+  if (!ask) return { text: content, card: null };
   const text = content.trimEnd();
-  return ask && text.endsWith(ask.question) ? text.slice(0, -ask.question.length).trimEnd() : content;
+  const shown = askQuestionText(ask);
+  for (const question of [ask.question, shown]) {
+    if (text.endsWith(question)) return { text: text.slice(0, -question.length).trimEnd(), card: ask };
+    const asked = oneLine(question);
+    const cut = asked.length >= OLD_QUESTION_LIMIT - 1;
+    const lines = text.split("\n");
+    let tail = "";
+    for (let at = lines.length - 1; at >= 0 && tail.length < asked.length + 1000; at -= 1) {
+      tail = oneLine(`${lines[at]} ${tail}`);
+      if (tail === asked || (cut && tail.startsWith(asked))) {
+        return { text: lines.slice(0, at).join("\n").trimEnd(), card: { ...ask, question: lines.slice(at).join("\n") } };
+      }
+    }
+  }
+  return { text: content, card: ask };
+};
+
+/** 카드 이름으로 읽히는 길이. 이보다 길면 이름이 아니라 내용이다. */
+const TITLE_MAX = 60;
+/**
+ * 질문을 카드의 이름과 내용으로 나눈다. 이름은 짧은 한 문장이고, 나머지(물을 것의 목록·상황 설명)는 카드 안에 보통 글로 보인다.
+ * 여러 줄이면 첫 줄이, 한 줄이면 물음표로 끝나는 마지막 문장이 이름이다.
+ */
+export const askParts = (question: string): { title: string; body: string[] } => {
+  const lines = question.split("\n").map((line) => line.trim()).filter(Boolean);
+  const parts = lines.length > 1 || question.length <= TITLE_MAX / 2 ? lines : (lines[0] || "").replace(/([.!?。？！])\s+/g, "$1\n").split("\n");
+  const at = lines.length > 1 ? 0 : Math.max(0, parts.map((one) => /[?？]$/.test(one)).lastIndexOf(true));
+  const title = parts[at] || "";
+  if (title.length > TITLE_MAX) return { title: i18n.t("alter:ask.title"), body: lines };
+  const rest = parts.filter((_, index) => index !== at);
+  return { title, body: lines.length > 1 || !rest.length ? rest : [rest.join(" ")] };
 };

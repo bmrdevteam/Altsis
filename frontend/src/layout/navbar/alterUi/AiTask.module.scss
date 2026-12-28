@@ -164,14 +164,15 @@
 
 .modeMenu {
   position: absolute;
-  top: calc(100% + 6px);
+  // 띠가 입력창 바로 위에 있어 목록은 위로 열린다.
+  bottom: calc(100% + 6px);
   left: 0;
   z-index: 20;
   width: auto;
   min-width: 140px;
   box-shadow: 0 4px 16px var(--shadow-color, transparent);
   max-width: min(320px, 86vw);
-  max-height: min(60vh, 460px);
+  max-height: min(50vh, 420px);
   overflow-y: auto;
 }
 

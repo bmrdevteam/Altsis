@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import AskCard from "./AskCard";
-import { askAnswerText, askCardOf, askedBefore, askHistoryLine, withoutAskQuestion } from "./askCard";
+import { askAnswerText, askCardOf, askedBefore, askHistoryLine, askParts, splitAskQuestion } from "./askCard";
 
 const card = {
   question: "어떤 내용의 가정통신문인가요?",
@@ -52,11 +52,36 @@ describe("되묻기 카드", () => {
     expect(done).not.toContain("<button");
   });
 
-  test("질문은 카드의 이름으로 보이므로 답 글 끝의 같은 질문은 뺀다", () => {
-    expect(withoutAskQuestion("어떤 내용의 가정통신문인가요?", card)).toBe("");
-    expect(withoutAskQuestion("명단을 찾았어요.\n\n어떤 내용의 가정통신문인가요?\n", card)).toBe("명단을 찾았어요.");
-    expect(withoutAskQuestion("다른 글", card)).toBe("다른 글");
-    expect(withoutAskQuestion("다른 글", null)).toBe("다른 글");
+  test("답 글 끝의 같은 질문은 카드로만 보인다", () => {
+    const textOf = (content: string, ask: typeof card | null = card) => splitAskQuestion(content, ask).text;
+    expect(textOf("어떤 내용의 가정통신문인가요?")).toBe("");
+    expect(textOf("명단을 찾았어요.\n\n어떤 내용의 가정통신문인가요?\n")).toBe("명단을 찾았어요.");
+    expect(textOf("다른 글")).toBe("다른 글");
+    expect(textOf("다른 글", null)).toBe("다른 글");
+  });
+
+  test("예전에 줄이 이어 붙고 잘려 저장된 질문도 두 번 보이지 않고, 줄이 살아 있는 답 글로 보인다", () => {
+    const asked = `쓸 사실이 더 필요해요.\n${"- 보내는 까닭이나 받는 분이 할 일이 있으면 알려 주세요(예: 참가 신청, 동의서 회신).\n".repeat(4)}알려 주시면 바로 초안을 만들게요.`;
+    const kept = asked.replace(/\s+/g, " ");
+    for (const question of [kept, kept.slice(0, 200).trim()]) {
+      const { text, card: shown } = splitAskQuestion(`양식을 읽었어요.\n\n${asked}`, { ...card, question });
+      expect(text).toBe("양식을 읽었어요.");
+      expect(shown?.question).toBe(asked);
+    }
+  });
+
+  test("짧은 질문만 이름이고, 물을 것의 목록과 설명은 카드 안의 본문이다", () => {
+    expect(askParts("어느 반인가요?")).toEqual({ title: "어느 반인가요?", body: [] });
+    expect(askParts("쓸 사실이 더 필요해요.\n- 날짜\n- 금액")).toEqual({ title: "쓸 사실이 더 필요해요.", body: ["- 날짜", "- 금액"] });
+    expect(askParts("같은 이름의 활동이 3학년 보드와 과학 보드에 하나씩 있어요. 어느 활동에 쓸까요?")).toEqual({
+      title: "어느 활동에 쓸까요?",
+      body: ["같은 이름의 활동이 3학년 보드와 과학 보드에 하나씩 있어요."],
+    });
+    const long = "가정통신문의 주제와 보내는 까닭과 받는 분이 해야 할 일과 이미 정해진 날짜를 한꺼번에 알려 주시면 좋겠어요 그래야 쓸 수 있어요";
+    expect(askParts(long)).toEqual({ title: "질문", body: [long] });
+    const html = renderToStaticMarkup(<AskCard card={{ ...card, question: "쓸 사실이 더 필요해요.\n- 날짜" }} answered={false} onAnswer={() => {}} />);
+    expect(html).toContain('aria-label="쓸 사실이 더 필요해요."');
+    expect(html).toContain('<span class="bullet">날짜</span>');
   });
 
   test("알아서 정해 줘 버튼은 서버가 켠 카드에만, 답하기 전에만 보인다", () => {

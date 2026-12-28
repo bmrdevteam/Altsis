@@ -59,7 +59,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askAnswerShown, askCardOf, askedBefore, listPreviewShown, withoutAskHistory, withoutAskQuestion } from "./alterUi/askCard";
+import { askAnswerShown, askCardOf, askedBefore, listPreviewShown, splitAskQuestion, withoutAskHistory } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -4523,28 +4523,6 @@ const AlterPanel = ({ onClose }: Props) => {
         closeTitle={i18n.t("alter:panel.closeWindow")}
       />
 
-      <AlterStrip
-        modes={skillChips.filter((s) => s === "chat" || s === "agent")}
-        mode={selectedSkill}
-        onMode={(m) => (selectedSkill === m ? undefined : selectSkill(m))}
-        skills={pageSkills}
-        active={pageSkills.find((s) => s === selectedSkill) || null}
-        onPick={selectSkill}
-        custom={customSkills}
-        activeCustom={pickedCustomSkill}
-        onPickCustom={pickCustomSkill}
-        onOpen={() => void refreshCustomSkills()}
-        disabled={isWorking}
-        usage={myUsage}
-      >
-        {showDataExpandBadge ? (
-          <button type="button" className={`${tone.chip} ${tone.toned} ${toneClass("agent")}`} aria-pressed={dataExpand} title={dataExpand ? i18n.t("alter:data.expandOn") : i18n.t("alter:data.expandOff")} onClick={() => setDataExpand((v) => !v)}>
-            {i18n.t("alter:data.expand")}
-          </button>
-        ) : null}
-        {!aiTaskMode ? null : <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />}
-      </AlterStrip>
-
       <div className={style.body} data-alter-scroll="">
         {error && <div className={style.error}>{error}</div>}
 
@@ -4568,10 +4546,11 @@ const AlterPanel = ({ onClose }: Props) => {
               </Fragment>
             );
           }
+          const asked = splitAskQuestion(withoutAskHistory(shownContent(msg)), msg.ask);
           return (
             <AnswerMessage
               key={msg.id}
-              content={msg.failure || msg.ask?.plan ? "" : withoutAskQuestion(withoutAskHistory(shownContent(msg)), msg.ask)}
+              content={msg.failure || msg.ask?.plan ? "" : asked.text}
               time={time}
               onAgain={canAskAgain(msg, at) ? () => void runSkill((msg.skill || "agent") as TAlterSkillId, requestBefore(msg.id)) : undefined}
               mark={
@@ -4632,9 +4611,9 @@ const AlterPanel = ({ onClose }: Props) => {
               );
             })()}
             </Fragment>)}
-            {msg.ask ? (
+            {asked.card ? (
               <AskCard
-                card={msg.ask}
+                card={asked.card}
                 answered={messages.slice(at + 1).some((m) => m.role === "user")}
                 disabled={isWorking}
                 onAnswer={(text) => answerAsk(text, msg)} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} onSkill={(id) => { selectSkill(id as TAlterSkillId, false); setPlanText(askedBefore(messages, msg.id)); }} onChangePlace={() => { setDraft(`${askedBefore(messages, msg.id)} (자리: )`); setComposerFocusNonce((n) => n + 1); }} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom), 넘김 카드: 스킬 칩
@@ -4708,6 +4687,27 @@ const AlterPanel = ({ onClose }: Props) => {
           </div>
         ) : null}
         <OpenTasksChip seasonId={alterPlace} refreshKey={tasksRefreshKey(messages)} disabled={isWorking} onResume={resumeTask} />
+        <AlterStrip
+          modes={skillChips.filter((s) => s === "chat" || s === "agent")}
+          mode={selectedSkill}
+          onMode={(m) => (selectedSkill === m ? undefined : selectSkill(m))}
+          skills={pageSkills}
+          active={pageSkills.find((s) => s === selectedSkill) || null}
+          onPick={selectSkill}
+          custom={customSkills}
+          activeCustom={pickedCustomSkill}
+          onPickCustom={pickCustomSkill}
+          onOpen={() => void refreshCustomSkills()}
+          disabled={isWorking}
+          usage={myUsage}
+        >
+          {showDataExpandBadge ? (
+            <button type="button" className={`${tone.chip} ${tone.toned} ${toneClass("agent")}`} aria-pressed={dataExpand} title={dataExpand ? i18n.t("alter:data.expandOn") : i18n.t("alter:data.expandOff")} onClick={() => setDataExpand((v) => !v)}>
+              {i18n.t("alter:data.expand")}
+            </button>
+          ) : null}
+          {!aiTaskMode ? null : <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />}
+        </AlterStrip>
         {attachmentChips}
         {(() => {
           const note = aiTaskMessageForAnswer(messages, draft) ? null : messageLengthNote(draft.length); // AI 작업 답은 한도 없이 받는 길로 간다
