@@ -1,3 +1,3 @@
-/alter-eval set=skill-agent only=sk-site-calm-ag,sk-letter-trip-ag,sk-letter-invite-ag,sk-letter-pick-ag,sk-letter-minutes-ag,sk-letter-refine-ag,sk-design-new-topic-ag,sk-design-title-only-ag,sk-design-refine-ag,sk-deck-lesson-ag,sk-deck-report-ag,sk-deck-thin-ag,sk-deck-restyle-ag,sk-sheet-ledger-ag,sk-sheet-scores-ag,sk-sheet-thin-ag,sk-sheet-restyle-ag
+/alter-eval set=office only=of-score-analysis,of-score-followup,of-consult-schedule,of-budget,of-notice-pack,of-complaint-reply,of-unit-plan,of-lesson-chain,of-record-notes,of-review-notice,of-survey-open,of-event-plan
 code=45879f8d5c948027ff2b1d35331fd2bff68c10ed
-# 전체 다시 재기 skag1p2 (2026-12-28T14:24:40Z)
+# 전체 다시 재기 office35p0 (2026-12-28T14:24:49Z)
