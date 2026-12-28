@@ -5,6 +5,6 @@
 const INTO_DOC_RE = /(?:문서|수업안|계획안|계획서|안내문|통신문|보고서|회의록|기안문?|품의서|평가지|활동지)에(?:다가?|도)?\s(?:[^.!?\n]*\s)?(?:붙|덧붙|넣|추가)/;
 export const asksIntoDoc = (message) => INTO_DOC_RE.test(String(message || ""));
 
-/** 앞 문서 전체를 줄여 달라는 말. 「문장은 짧게」(문체)나 「가열판을 4대로 줄이고」(값)는 아니다. */
-const SHORTER_RE = /짧게\s*줄|전체[^.!?\n]*줄여/;
+/** 앞 문서 전체를 줄여 달라는 말. 「문장은 (더) 짧게」(문체)나 「가열판을 4대로 줄이고」(값)는 아니다. */
+const SHORTER_RE = /짧게\s*줄|(?<!문장[은을도]\s*)더\s*짧게|\d\s*(?:장|쪽|페이지)[^.!?\n]{0,8}줄여|전체[^.!?\n]*줄여/;
 export const asksShorter = (message) => SHORTER_RE.test(String(message || ""));

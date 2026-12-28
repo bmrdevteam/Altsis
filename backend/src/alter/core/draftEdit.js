@@ -5,6 +5,7 @@
  * 고치기는 앞 문서를 바탕으로 요청한 곳만 바꾸는 일이므로, 무엇이 바뀌었는지 코드가 앞 문서와 견주어 센다.
  */
 
+import { leftoverLine, leftoverValues } from "./editTruth.js";
 import { quotedNames } from "./quotedName.js";
 import { contractFor, stageLabel, stageTimes } from "./docContracts.js";
 
@@ -264,6 +265,9 @@ export const editCheck = ({ prior, content, request }) => {
       problems.push(`앞 문서에서 확인되지 않은 점을 알리던 문장이 빠졌습니다("${clipSentence(sentence)}"). 요청하지 않았고 이번에 확인된 것도 아니면 그대로 두세요.`);
     }
   }
+
+  const stale = leftoverLine(leftoverValues({ prior: prior?.content, next: content, request: text }));
+  if (stale) problems.push(stale);
 
   const a = String(prior?.content || "").length;
   const b = String(content || "").length;
