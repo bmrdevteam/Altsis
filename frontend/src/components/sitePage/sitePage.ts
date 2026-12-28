@@ -2,6 +2,7 @@ import DOMPurify from "dompurify";
 import i18n from "i18n";
 import { applyCanvasTitle } from "components/markdown/canvas/canvasModel";
 import { siteDocCsp, withCsp } from "components/markdown/canvas/sandboxCsp";
+import { embedLink, isEmbedUrl } from "./siteEmbed";
 import { holdLive } from "./siteLive";
 import { SITE_CSS } from "./siteStyle";
 
@@ -14,8 +15,8 @@ import { SITE_CSS } from "./siteStyle";
 const PURIFY = {
   WHOLE_DOCUMENT: true,
   USE_PROFILES: { html: true, svg: true },
-  ADD_TAGS: ["title", "meta", "link"],
-  ADD_ATTR: ["charset", "content", "target"],
+  ADD_TAGS: ["title", "meta", "link", "iframe"],
+  ADD_ATTR: ["charset", "content", "target", "allowfullscreen"],
   FORBID_TAGS: ["base"],
 };
 
@@ -27,6 +28,11 @@ const PICTURE_SOURCE: Record<string, RegExp> = { IMG: /^src$/, IMAGE: /^(?:xlink
 const purifier = DOMPurify(window);
 purifier.addHook("uponSanitizeAttribute", (node, data) => {
   if (data.attrValue.startsWith("blob:") && PICTURE_SOURCE[node.nodeName.toUpperCase()]?.test(data.attrName)) data.forceKeepAttr = true;
+});
+
+/** 끼운 화면은 정해 둔 곳만 남긴다(siteEmbed.ts) */
+purifier.addHook("uponSanitizeElement", (node, { tagName }) => {
+  if (tagName === "iframe" && !isEmbedUrl((node as Element).getAttribute("src"))) node.parentNode?.removeChild(node);
 });
 
 export const isSiteName = (name: string): boolean => /\.html?$/i.test(name);
@@ -122,7 +128,7 @@ const parse = (html: string) => new DOMParser().parseFromString(html, "text/html
 
 /** 손대지 않은 새 홈페이지이거나 글도 그림도 없는가 */
 export const isBlankSite = (html: string, words: TSiteWords): boolean => {
-  if (parse(html).querySelector("img, video, svg, canvas, script")) return false;
+  if (parse(html).querySelector("img, video, iframe, svg, canvas, script")) return false;
   const text = siteText(html);
   return !text || text === siteText(newSite(words));
 };
@@ -160,6 +166,10 @@ const inline = (node: Node, pictures: boolean): string => {
     return (pictures ? /^(?:https?:|data:image\/)/i : /^https?:/i).test(src)
       ? `![${plain(element.getAttribute("alt") || "")}](${linkUrl(src)})`
       : "";
+  }
+  if (element.tagName === "IFRAME") {
+    const src = element.getAttribute("src");
+    return isEmbedUrl(src) ? `[${plain(element.getAttribute("title") || embedLink(src))}](${linkUrl(embedLink(src))})` : "";
   }
   const text = Array.from(element.childNodes, (child) => inline(child, pictures)).join("");
   if (/^(?:B|STRONG)$/.test(element.tagName) && text.trim()) return `**${text.trim()}**`;

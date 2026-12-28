@@ -647,11 +647,15 @@
     }
   },
   "share": {
-    "title": "외부 공유 링크",
+    "title": "외부 공유",
     "open": "링크 만들기",
     "copy": "복사",
     "copied": "복사됨",
-    "close": "링크 끄기",
+    "close": "끄기",
+    "name": "주소 이름",
+    "searchable": "검색 노출",
+    "main": "대표 홈페이지",
+    "mainReplace": "지금 대표 홈페이지는 「{{title}}」입니다. 이 홈페이지로 바꿀까요?",
     "closed": "열 수 없는 링크입니다."
   },
   "sheet": {
@@ -995,7 +999,15 @@
     "pageBefore": "앞으로 옮기기",
     "pageAfter": "뒤로 옮기기",
     "removePage": "쪽 삭제",
-    "goHome": "제자리로"
+    "goHome": "제자리로",
+    "embed": {
+      "video": "영상",
+      "map": "지도",
+      "videoHint": "유튜브 주소",
+      "mapHint": "주소나 장소 이름",
+      "videoInvalid": "유튜브 주소만 넣을 수 있습니다.",
+      "mapInvalid": "주소나 장소 이름을 적어 주세요."
+    }
   },
   "ribbon": {
     "label": "편집 도구",
