@@ -29,4 +29,11 @@ describe("change_setting의 setting 값 읽기(기준선 r10: 이름을 id 자�
     expect(settingFromArg("없는설정")).toBeNull();
     expect(settingFromArg("")).toBeNull();
   });
+
+  it("요일·정답이 든 문서 요청은 설정을 두고 하는 말이 아니다(chain ch-12b·18b·20b)", () => {
+    expect(settingCandidateNote("뜨개 동아리 운영안 써 줘. 매주 수요일 15:30~16:30")).toBe("");
+    expect(settingCandidateNote("금요일이 맞아. 도착 시각을 고쳐 줘")).toBe("");
+    expect(settingCandidateNote("문항 5개 만들어 줘. 정답과 해설도.")).toBe("");
+    expect(settingCandidateNote("주간 보기에서 평일만 보이게 설정해 줘")).toContain("calendar.visibleDays");
+  });
 });

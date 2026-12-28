@@ -54,10 +54,26 @@ export const workSkillsHere = (message = "", pageContext = null) =>
  * 이번 턴에 켜진 갈래 가운데 말한 업무 스킬의 흐름 줄과 동작 표 한 줄. 없으면 "".
  * tools를 주면 그 도구 정의(zod action)에서 할 수 있는 동작을 적는다(actions.js).
  */
-export const workFlowNote = (work = [], message = "", tools = [], pageContext = null) => {
+const BOARD = "보드";
+const ACTIVITY = "활동";
+const WORKSHEET = "활동지";
+const QUIZ = "퀴즈";
+const SURVEY = "설문";
+/**
+ * 대화에서 글을 쓰는 말인데 보드·활동에 올리는 흐름을 실을 뻔했는가. 도구는 그대로 두고 흐름 줄만 뺀다. 「학부모 안내문도 써 줘」에 보드 글
+ * 흐름을, 「문항 5개 만들어 줘」·「활동지」에 활동 고치는 흐름을 실어, 보드를 되묻고 끝나기도 했다(2026-12-29 chain의 턴 150개 중 29개, ch-20b).
+ */
+const postsNothing = (skill, message, pageContext, writesDoc) => {
+  if ((skill.family !== "board" && skill.family !== "form") || message.includes(BOARD) || familiesOnPage(pageContext).includes(skill.family)) return false;
+  if (writesDoc) return true;
+  return skill.family === "form" && !message.replaceAll(WORKSHEET, "").includes(ACTIVITY) && !message.includes(QUIZ) && !message.includes(SURVEY);
+};
+
+export const workFlowNote = (work = [], message = "", tools = [], pageContext = null, { writesDoc = false } = {}) => {
   const open = new Set(Array.isArray(work) ? work : []);
   const lines = [];
   for (const skill of spokenWorkSkills(message, pageContext).filter((one) => open.size === 0 || open.has(one.family))) {
+    if (postsNothing(skill, String(message), pageContext, writesDoc)) continue;
     if (skill.flow) lines.push(`- ${skill.flow}`);
     const table = actionTableLine(skill, tools);
     if (table) lines.push(table);
