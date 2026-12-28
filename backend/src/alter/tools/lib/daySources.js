@@ -199,7 +199,11 @@ const closingState = (r) => {
 };
 
 export const closingLines = (rows = [], today = "") =>
-  (rows || []).map((r) => `「${r.title}」(${r.board}) ${whenLabel(`${r.closeDay} ${r.closeTime}`, today)} 마감, ${closingState(r)}`); // 「마감 전 확인:」 뒤에 또 콜론이 오지 않게(#1906)
+  (rows || []).map((r) => {
+    const past = r.closeDay < today; // 지난 마감에 「마감 전에 정하기」를 권하지 않는다(db42·day42)
+    const state = !past ? closingState(r) : r.draft ? "비공개인 채로 지남" : r.total ? closingState(r) : "받을 사람 0명";
+    return `「${r.title}」(${r.board}) ${whenLabel(`${r.closeDay} ${r.closeTime}`, today)} ${past ? "이미 마감됨" : "마감"}, ${state}`;
+  }); // 「마감 전 확인:」 뒤에 또 콜론이 오지 않게(#1906)
 
 /**
  * 원천을 한꺼번에 읽는다. 하나가 실패해도 나머지는 쓰고, 실패한 원천 이름을 unread에 남긴다.
