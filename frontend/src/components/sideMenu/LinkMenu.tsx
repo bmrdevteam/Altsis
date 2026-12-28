@@ -4,14 +4,15 @@
  */
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Tone } from "components/panel/Panel";
+import { PanelIcon } from "components/panel/Panel";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useNarrow from "hooks/useNarrow";
 import MenuColumn from "./MenuColumn";
+import { MenuPage } from "./menuPages";
 import PageHead from "./PageHead";
 import style from "./sideMenu.module.scss";
 
-export type LinkMenuItem = { key: string; label: string; icon: string; tone: Tone; to: string };
+export type LinkMenuItem = MenuPage & { key: string; label: string };
 
 type Props = {
   label: string;
@@ -42,6 +43,7 @@ const LinkMenu = ({ label, items, current, children }: Props) => {
               <nav className={style.chips} aria-label={label} data-alter-skip="">
                 {rest.map((item) => (
                   <button key={item.key} type="button" className={style.chip} onClick={() => navigate(item.to)}>
+                    <PanelIcon small type={item.icon} tone={item.tone} />
                     {item.label}
                   </button>
                 ))}
