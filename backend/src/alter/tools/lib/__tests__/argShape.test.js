@@ -67,3 +67,7 @@ it("이름만 적은 결재자를 읽는다(forms14 tf-cancel-fix: 글자로 보
   const schema = z.object({ approvers: z.array(z.object({ step: z.string().optional(), person: z.string() }).strict()).optional() }).strict();
   expect(parseLenient(schema, { approvers: "부장: 최실장, 한마루" }).data.approvers).toEqual([{ step: "부장", person: "최실장" }, { person: "한마루" }]);
 });
+
+it("글자 「null」로 보낸 빈 칸은 없는 것으로 읽는다(people1·3: 결재 후보에서 「null」을 찾다가 되돌아옴)", () => {
+  expect(normalizeModelArgs({ approvers: "null", circulation: ["null", "한마루"], note: "null 값" })).toEqual({ circulation: ["한마루"], note: "null 값" });
+});

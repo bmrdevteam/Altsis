@@ -17,6 +17,9 @@ export const unescapeModelText = (text) => {
   return text.replace(/(?:\\r)?\\n(?!['"`])/g, "\n");
 };
 
+/** 빈 칸을 글자 「null」로 보낸 것(2026-12-28 forms: 결재자 칸의 "null"을 사람 이름으로 읽어 되돌아왔다). */
+export const isNullText = (value) => value === "null" || value === "undefined";
+
 /**
  * 인자 객체 안의 모든 문자열에 unescapeModelText를 적용한 새 객체(배열·중첩 객체 포함).
  * 값이 null·undefined인 칸은 뺀다: 도구 스키마는 빈 칸을 optional(없음)로 받는데, 모델이 빈 칸을 null로 보내거나
@@ -25,11 +28,11 @@ export const unescapeModelText = (text) => {
 export const normalizeModelArgs = (value, depth = 0) => {
   if (depth > 6) return value;
   if (typeof value === "string") return unescapeModelText(value);
-  if (Array.isArray(value)) return value.map((item) => normalizeModelArgs(item, depth + 1));
+  if (Array.isArray(value)) return value.filter((item) => !isNullText(item)).map((item) => normalizeModelArgs(item, depth + 1));
   if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
     const out = {};
     for (const [key, item] of Object.entries(value)) {
-      if (item !== null && item !== undefined) out[key] = normalizeModelArgs(item, depth + 1);
+      if (item !== null && item !== undefined && !(depth === 0 && isNullText(item))) out[key] = normalizeModelArgs(item, depth + 1);
     }
     return out;
   }
