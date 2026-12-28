@@ -82,6 +82,7 @@ import {
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
 import TimePicker from "components/timePicker/TimePicker";
 import FieldDocResources from "./FieldDocResources";
+import DepositCard from "./deposit/DepositCard";
 import SettingsHint from "./SettingsHint";
 import { Trans, useTranslation } from "react-i18next";
 import { formatDateTimeWithWeekday, weekdayLabel, withSchoolZone } from "i18n/format";
@@ -3188,14 +3189,18 @@ const AltFormRenderer = ({
                     <span className={style.questionLabelText}>{field.label}</span>
                   </div>
                 )}
-                <div className={style.contentFieldBody}>
-                  <DocumentView content={field.content || ""} />
-                  <FieldDocResources
-                    attachments={field.attachments}
-                    links={field.links}
-                    onPreview={setPreviewFile}
-                  />
-                </div>
+                {field.deposit ? (
+                  <DepositCard value={field.deposit} />
+                ) : (
+                  <div className={style.contentFieldBody}>
+                    <DocumentView content={field.content || ""} />
+                    <FieldDocResources
+                      attachments={field.attachments}
+                      links={field.links}
+                      onPreview={setPreviewFile}
+                    />
+                  </div>
+                )}
               </div>
             );
           }

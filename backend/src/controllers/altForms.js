@@ -34,6 +34,7 @@ import {
 } from "../utils/sheetRowQuery.js";
 import { isFormFileKey } from "../_s3/formMulter.js";
 import { assertNewAiChatFieldsAllowed } from "../services/formAiChat.js";
+import { depositOf } from "../services/depositAccount.js";
 import { assertEditorsKept } from "../services/fieldEditor.js";
 import {
   FIELD_REQUIRED,
@@ -92,6 +93,9 @@ const ensureFieldIds = (fields, academyId) => {
         }));
       if (next.links.length === 0) delete next.links;
     }
+    const deposit = next.type === "content" ? depositOf(f.deposit) : undefined;
+    if (deposit) next.deposit = deposit;
+    else delete next.deposit;
     return next;
   });
 };

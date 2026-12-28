@@ -34,6 +34,7 @@ import {
 import {
   fieldTypeLabel,
   nextCanvasLabel,
+  nextDepositLabel,
   nextFieldLabel,
 } from "./formFieldLabel";
 import {
@@ -79,6 +80,8 @@ import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
 import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
+import DepositSettings from "./deposit/DepositSettings";
+import { DEPOSIT_ICON, depositPatch, fieldKindIcon, fieldKindLabel, isDepositField } from "./deposit/depositAccount";
 import FieldDocResources from "./FieldDocResources";
 import { TFormFileRef } from "./formFilePreview";
 import { defaultApprovalLine, defaultCirculation, getCirculationConfig, liftNestedCirculationFields } from "utils/approvalLine";
@@ -200,6 +203,16 @@ const createCanvasField = (
   ...createEmptyField("content", existingFields),
   label: nextCanvasLabel(existingFields.map((f) => f.label)),
   content: serializeHtmlAppFence(CANVAS_HTML_STARTER),
+});
+
+/** 「입금 계좌」 항목 */
+const createDepositField = (
+  _type: TAltFormFieldType,
+  existingFields: TAltFormField[] = []
+): TAltFormField => ({
+  ...createEmptyField("content", existingFields),
+  ...depositPatch(),
+  label: nextDepositLabel(existingFields.map((f) => f.label)),
 });
 
 type Settings = {
@@ -903,6 +916,10 @@ const AltFormBuilder = ({
   /** 캔버스: 코드 캔버스 한 칸만 든 안내 문서 항목을 바로 만든다 */
   const addCanvasField = () => {
     addFieldAtIndex(getAddFieldInsertIndex(), "content", createCanvasField);
+  };
+
+  const addDepositField = () => {
+    addFieldAtIndex(getAddFieldInsertIndex(), "content", createDepositField);
   };
 
   const duplicateField = (index: number) => {
@@ -1654,6 +1671,9 @@ const AltFormBuilder = ({
 
   const renderFieldTypeSettings = (fieldIndex: number) => {
     const field = fields[fieldIndex];
+    if (isDepositField(field)) {
+      return <DepositSettings value={field.deposit} onChange={(deposit) => updateField(fieldIndex, { deposit })} />;
+    }
     if (editorOf(field)) {
       return (
         <EditorFieldSettings
@@ -2297,7 +2317,9 @@ const AltFormBuilder = ({
         <input
           className={style.gfLabelInput}
           placeholder={
-            field.type === "content"
+            isDepositField(field)
+              ? t("deposit.label")
+              : field.type === "content"
               ? t("builder.field.titleContent")
               : editorOf(field)
                 ? t("builder.field.titleDocResponse")
@@ -2310,8 +2332,12 @@ const AltFormBuilder = ({
         />
         <select
           className={style.fieldTypeSelectGf}
-          value={shownTypeOf(field)}
+          value={isDepositField(field) ? "deposit" : shownTypeOf(field)}
           onChange={(e) => {
+            if (e.target.value === "deposit") {
+              updateField(index, { ...depositPatch(), duplicateCheck: undefined, validation: withoutEditor(field.validation) });
+              return;
+            }
             const nextType = e.target.value as TAltFormFieldType;
             const usesContentTemplate =
               nextType === "content" ||
@@ -2319,6 +2345,7 @@ const AltFormBuilder = ({
               nextType === "aiChat";
             updateField(index, {
               type: nextType,
+              deposit: undefined,
               duplicateCheck: guardAfterTypeChange(field, nextType),
               validation: withoutEditor(field.validation),
               required: nextType === "content" ? false : field.required,
@@ -2368,6 +2395,7 @@ const AltFormBuilder = ({
                     {fieldTypeLabel(ft)}
                   </option>
                 ))}
+                {group.id === "etc" && <option value="deposit">{t("deposit.label")}</option>}
               </optgroup>
             );
           })}
@@ -2664,6 +2692,16 @@ const AltFormBuilder = ({
       >
         <MI icon="location_on" size={22} />
       </button>
+      <button
+        type="button"
+        className={style.toolbarBtn}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={addDepositField}
+        title={t("deposit.label")}
+        aria-label={t("deposit.label")}
+      >
+        <MI icon={DEPOSIT_ICON} size={22} />
+      </button>
     </div>
   );
 
@@ -2825,7 +2863,7 @@ const AltFormBuilder = ({
             <span className={style.builderOutlineRequired} title={t("builder.field.required")} />
           )}
           <span className={style.builderOutlineType}>
-            {fieldTypeLabel(shownTypeOf(field))}
+            {fieldKindLabel(field)}
           </span>
         </button>
       ))}
@@ -4134,7 +4172,7 @@ const AltFormBuilder = ({
                                 aria-hidden
                               >
                                 <MI
-                                  icon={FIELD_TYPE_ICONS[shownTypeOf(field)]}
+                                  icon={fieldKindIcon(field)}
                                   size={18}
                                 />
                               </span>
@@ -4150,7 +4188,7 @@ const AltFormBuilder = ({
                             <span className={style.fieldCollapsedType}>{t(`signup.badge.${signupBadge}`)}</span>
                           )}
                           <span className={style.fieldCollapsedType}>
-                            {fieldTypeLabel(shownTypeOf(field))}
+                            {fieldKindLabel(field)}
                           </span>
                         </div>
                       )}
