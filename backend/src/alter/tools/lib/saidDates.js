@@ -15,7 +15,7 @@ const DRAFTED = "기안일";
 const draftedLines = (text) => String(text || "").split("\n").filter((line) => line.includes(DRAFTED)).map((line) => line.slice(line.indexOf(DRAFTED))).filter((line) => daysIn(line).size);
 /** 기안일을 행사 「일시」로 적거나, 오늘로 채워지는 시행일 칸에 들어간다며 본문에서 뺐다(2026-12-29 #2847 48~50묶음). */
 const draftedHint = (text) =>
-  draftedLines(text).length ? " 사용자가 「기안일」이라고 한 날은 본문에 「기안일: 2027. 5. 10.(월)」 꼴의 줄로 적으세요. 일시로 바꾸지 말고 어느 날인지 묻지도 마세요. 시행일 칸은 오늘 날짜로 채워지니 거기에 들어간다고 하지 마세요." : "";
+  draftedLines(text).length ? " 사용자가 「기안일」이라고 한 날은 본문에 「기안일: (그 날짜와 요일)」 꼴의 줄로 적으세요. 일시로 바꾸지 말고 어느 날인지 묻지도 마세요. 시행일 칸은 오늘 날짜로 채워지니 거기에 들어간다고 하지 마세요." : "";
 
 /** 턴 앞에 미리 알리는 한 줄. 되돌려 보내면 모델을 한 번 더 부르고, 어느 날인지 묻고 끝내기도 했다(forms 9차 tf-recalc). 없으면 "". */
 export const saidDatesNote = (message) => {
