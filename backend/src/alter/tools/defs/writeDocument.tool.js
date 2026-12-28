@@ -21,6 +21,7 @@ import { designFact, keepMarks, marksFirst } from "../lib/openDesign.js";
 import { recountedTitle } from "../../core/titleCount.js";
 import { changeLine, editCheck, isDocEdit, ownTitleOf, renamedFrom, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
+import { optionMiss } from "../../core/testItems.js";
 import { lengthLine, lengthMiss, shortenMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
 import { asksIntoDoc, asksShorter, shortGoal } from "../../routing/rules/intoDoc.js";
@@ -141,6 +142,14 @@ const lengthFirst = (ctx, request, content) => {
   return { summary: note, error: note, redo: true, display: "분량을 맞추는 중" };
 };
 
+/** 오지선다를 부탁했는데 보기 수가 다르면 한 번 돌려보낸다(core/testItems.js). */
+const optionsFirst = (ctx, request, content) => {
+  const note = ctx.turnFacts && !ctx.turnFacts.optionsAsked ? optionMiss(request, content) : "";
+  if (!note) return null;
+  ctx.turnFacts.optionsAsked = true;
+  return { summary: note, error: note, redo: true, display: "보기 수를 맞추는 중" };
+};
+
 /**
  * 짧게 줄여 달라는데 앞 문서와 길이가 비슷하면 한 번 돌려보낸다(core/docLength.js shortenMiss).
  * 견줄 것은 앞 턴의 문서다. 이번 턴에 막 줄인 글(docNow)과 견주면 오타만 고쳐 다시 내도 또 줄이라고 한다(2026-12-27 fix3160a: 896자 → 491자 → 239자).
@@ -248,7 +257,7 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }
-    const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, request, content) || planDaysFirst(ctx, title, content) || blanksFirst(ctx, content) || partsFirst(ctx, request, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
+    const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, request, content) || planDaysFirst(ctx, title, content) || blanksFirst(ctx, content) || partsFirst(ctx, request, content) || optionsFirst(ctx, request, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
