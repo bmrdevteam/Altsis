@@ -10,7 +10,7 @@ const loop = async (turns) => {
     asked.push(messages);
     return rest.length ? { text: "", toolCalls: rest.shift().map((name, at) => ({ id: `c${asked.length}${at}`, name, arguments: {} })) } : { text: "모델이 쓴 답입니다.", toolCalls: [] };
   };
-  const made = tool("use_skill", { summary: "만들었습니다.", closing: CLOSING, draft: { kind: "deck", title: "광합성" } });
+  const made = tool("use_skill", { summary: "만들었습니다.", endWith: CLOSING, draft: { kind: "deck", title: "광합성" } });
   const result = await runAgentLoop({ tools: [made, tool("get_my_todos", { summary: "없음" })], serverCtx: {}, userMessage: "광합성 발표 만들어 줘", generate });
   return { text: result.text, made: result.made, draft: result.draft, calls: asked.length, seen: JSON.stringify(asked) };
 };
@@ -49,5 +49,32 @@ describe("초안 하나로 끝나는 턴", () => {
       expect(out.made).toBeUndefined();
       expect(out.seen).not.toContain("넣을 보드를 골라");
     }
+  });
+});
+
+/**
+ * 하루 일정 도구의 `closing`(마감 목록)을 끝내는 말로 읽어, 다 쓴 답 대신 마감 목록이 나가고 모델은 마감을 보지 못했다
+ * (2026-12-28 daybrief2·work-priorities·tx-pacing, 저장된 측정에서 13번).
+ */
+describe("도구가 돌려준 목록은 끝내는 말이 아니다", () => {
+  const ask = async (result) => {
+    const seen = [];
+    const day = { name: "get_my_day", label: "일정", readOnly: true, parameters: { type: "object" }, description: "", execute: async () => result };
+    const generate = async ({ messages }) => {
+      seen.push(messages);
+      return seen.length > 1 ? { text: "모델이 쓴 답입니다.", toolCalls: [] } : { text: "", toolCalls: [{ id: "a", name: "get_my_day", arguments: {} }] };
+    };
+    const out = await runAgentLoop({ tools: [day], serverCtx: {}, userMessage: "오후에 비는 시간 언제야?", generate });
+    return { text: out.text, seen: JSON.stringify(seen[1] || []) };
+  };
+
+  test("마감 목록이 있어도 모델이 답을 쓰고, 그 목록은 모델에 보인다", async () => {
+    const out = await ask({ summary: "수업 2개", closing: ["「탐구 보고서」 17:00 마감", "「가정통신문」 18:00 마감"] });
+    expect(out.text).toBe("모델이 쓴 답입니다.");
+    expect(out.seen).toContain("탐구 보고서");
+  });
+
+  test("끝내는 말은 글일 때만 쓴다", async () => {
+    expect((await ask({ summary: "수업 2개", endWith: ["하나", "둘"] })).text).toBe("모델이 쓴 답입니다.");
   });
 });

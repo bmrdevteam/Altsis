@@ -255,7 +255,7 @@ const useSkill = defineTool({
     const done = sourceDraftDone(source, result, { alone: input.alone === true, language: ctx.turnLanguage });
     return {
       summary: `${result.text}${done.note}`,
-      ...(done.closing ? { closing: done.closing } : {}),
+      ...(done.endWith ? { endWith: done.endWith } : {}),
       draft: result.draft,
       confirmation: result.confirmation,
       // 넣을 내용이 없어 칸을 되묻는 경우: ask가 있으면 루프가 모델을 다시 부르지 않고 턴을 끝낸다.
