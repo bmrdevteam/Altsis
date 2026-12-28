@@ -143,6 +143,8 @@ const PATH_RULES = Object.freeze([
   { methods: READ, pattern: /^\/chats\/board-rooms$/ },
   { methods: READ, pattern: /^\/files\/(archive|document)\/signed$/ },
   { methods: ["POST"], pattern: /^\/files\/form$/ },
+  // 외부 공유 링크: 로그인하지 않은 사람도 여는 주소다. 링크를 켜고 끄는 길은 열지 않는다.
+  { methods: READ, pattern: /^\/shares\/open\// },
 ]);
 
 export const PARENT_DENIED = Object.freeze({
