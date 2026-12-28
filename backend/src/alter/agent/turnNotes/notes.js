@@ -56,6 +56,9 @@ import { asksToChange, asksToWrite } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, SCHOOL_PLACE_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { openTableNote } from "../../core/openTable.js";
+import { openTextNote } from "../../core/openText.js";
+import { TABLE_ONLY, asksTableOnly } from "../../core/tableAsk.js";
+import { openCardOf } from "../../core/openCard.js";
 import { mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
 import { WEB_APP_NOW } from "../../core/webApp.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
@@ -148,6 +151,8 @@ export const TURN_NOTES = [
   { id: "paid-hours", when: "강의 시각과 강사료에 곱한 시간이 다름", text: (t) => paidHoursNote(t.message) },
   { id: "people-sum", when: "반별 인원과 전체 인원이 맞지 않음", text: (t) => peopleSumNote(t.message) },
   { id: "edit-now", when: "앞 문서를 고쳐 달라고 함(방법만 되묻고 끝난 턴, ch-08b·21c)", applies: (t) => mayEditDoc(t.message, t.priorDoc), text: () => EDIT_NOW },
+  { id: "table-only", when: "일정표·점검표 같은 표 문서만 부탁함(ch-12d)", applies: (t) => t.mode === "chat" && asksTableOnly(t.message), text: () => TABLE_ONLY },
+  { id: "open-text", when: "문서 카드 없이 답에 바로 쓴 글을 고쳐 달라고 함(ch-19c·04b)", applies: (t) => t.mode === "chat" && !t.priorDoc, text: (t) => openTextNote({ message: t.message, history: t.input?.history, revises: mayEditDoc(t.message, true), openWork: Boolean(t.ctx.pageContext?.priorFormDraft || t.ctx.pageContext?.priorWebApp || openCardOf(t.ctx)) }) },
   { id: "rename-fits", when: "앞 문서의 이름·주제를 다른 것으로 바꿈", applies: (t) => t.message.includes(INTO) && mayEditDoc(t.message, t.priorDoc), text: () => RENAME_FITS },
   { id: "spoken-length", when: "「5분 동안 읽을 글」처럼 말하는 시간으로 분량을 정함", text: (t) => spokenNote(t.message) },
   { id: "test-items", when: "문항이나 활동지를 말함", applies: (t) => t.mode === "chat" && (asksToWrite(t.message) || mayEditDoc(t.message, t.priorDoc)), text: (t) => [t.ctx.pageContext?.boardId || t.ctx.pageContext?.formId ? "" : paperNote(t.message), testItemsNote(t.message)].filter(Boolean).join("\n") },
