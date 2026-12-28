@@ -14,6 +14,7 @@ import { buildEvaluationCsv } from "../../../utils/evaluationCsv.js";
 import {
   isStudentViewField,
   isTeacherEditableField,
+  isTeacherTextField,
   resolveFormEvaluation,
 } from "../../../utils/evaluationForm.js";
 
@@ -150,9 +151,9 @@ export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId
     Registration(academyId).findOne({ season: seasonId, user: userId }).select("formEvaluation").lean(),
   ]);
   const form = resolveFormEvaluation(registration?.formEvaluation, season?.formEvaluation) || [];
-  const teacherLabels = form.filter((item) => isTeacherEditableField(item)).map((item) => item.label);
+  const teacherLabels = form.filter((item) => isTeacherTextField(item)).map((item) => item.label);
   const downloadLabels = form
-    .filter((item) => isTeacherEditableField(item) || isStudentViewField(item))
+    .filter((item) => item.type !== "file" && (isTeacherEditableField(item) || isStudentViewField(item)))
     .map((item) => item.label);
   if (!teacherLabels.length) {
     return { summary: `「${syllabus.classTitle}」 평가 양식에 교사가 쓰는 항목이 없어 초안을 만들 수 없습니다.` };

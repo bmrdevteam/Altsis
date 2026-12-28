@@ -20,6 +20,7 @@ import { listBoardsOnScreen } from "./boardList.js";
 import { isBoardAppForm, isOnBoardActivityList } from "./boardActivityList.js";
 import { boardAccessJudge } from "./boardAccess.js";
 import { loadBoards, loadPosts } from "./alterSearchBoards.js";
+import { evaluationText } from "../utils/evaluationText.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
   mergeQueryAnd,
@@ -410,12 +411,12 @@ export const filterEvaluationForSearch = ({
   const evaluationJson = {};
   for (const key of allowed) {
     if (source[key] != null && source[key] !== "") {
-      evaluationJson[key] = cellText(source[key]);
+      evaluationJson[key] = cellText(evaluationText(source[key]));
     }
   }
   const flat = pickEvalColumnValues(source, rowEvalColumns);
   for (const [key, value] of Object.entries(flat)) {
-    flat[key] = value === "" ? "" : cellText(value);
+    flat[key] = value === "" ? "" : cellText(evaluationText(value));
   }
   return { flat, evaluationJson };
 };

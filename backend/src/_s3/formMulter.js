@@ -104,47 +104,53 @@ export const isFormImageFile = (mimeType) =>
 const FORM_KEY_PREFIX = "forms";
 
 /**
- * Upload form file as "{bucket}/{academyId}/forms/{timestamp}_{random}.{ext}"
+ * 양식 첨부와 같은 한도·형식으로 받아 "{bucket}/{academyId}/{folder}/{timestamp}_{random}.{ext}"에 두는 업로드.
+ * 폴더마다 여는 길(권한)이 다르므로, 권한이 다른 첨부는 다른 폴더를 쓴다.
+ * @param {(req: Object) => string} folderOf - 앞뒤 빗금 없는 폴더 경로
  */
-export const formMulter = multer({
-  limits: {
-    files: 1,
-    fileSize: 20 * 1024 * 1024,
-  },
-  storage: multerS3({
-    s3: fileS3,
-    bucket: fileBucket,
-    acl: "private",
-    contentType: function (req, file, cb) {
-      cb(null, resolveFormContentType(file.mimetype, file.originalname));
+export const createFormMulter = (folderOf) =>
+  multer({
+    limits: {
+      files: 1,
+      fileSize: 20 * 1024 * 1024,
     },
-    key: function (req, file, cb) {
-      cb(null, req.tmp.key);
+    storage: multerS3({
+      s3: fileS3,
+      bucket: fileBucket,
+      acl: "private",
+      contentType: function (req, file, cb) {
+        cb(null, resolveFormContentType(file.mimetype, file.originalname));
+      },
+      key: function (req, file, cb) {
+        cb(null, req.tmp.key);
+      },
+    }),
+    fileFilter: async (req, file, cb) => {
+      if (!isAllowedFormUpload(file.mimetype, file.originalname)) {
+        const err = new Error(FIELD_INVALID("file"));
+        err.code = "INVALID_FILE_TYPE";
+        return cb(err);
+      }
+
+      file.originalname = Buffer.from(file.originalname, "latin1").toString(
+        "utf8"
+      );
+
+      const rawExt = fileExt(file.originalname);
+      const ext = /^[a-z0-9]{1,10}$/.test(rawExt) ? rawExt : "bin";
+      req.tmp = {
+        key: `${req.user.academyId}/${folderOf(req)}/${
+          getDateString() + "_" + getRandomString()
+        }.${ext}`,
+        isImage: isFormImageFile(file.mimetype),
+      };
+
+      cb(null, true);
     },
-  }),
-  fileFilter: async (req, file, cb) => {
-    if (!isAllowedFormUpload(file.mimetype, file.originalname)) {
-      const err = new Error(FIELD_INVALID("file"));
-      err.code = "INVALID_FILE_TYPE";
-      return cb(err);
-    }
+  });
 
-    file.originalname = Buffer.from(file.originalname, "latin1").toString(
-      "utf8"
-    );
-
-    const rawExt = fileExt(file.originalname);
-    const ext = /^[a-z0-9]{1,10}$/.test(rawExt) ? rawExt : "bin";
-    req.tmp = {
-      key: `${req.user.academyId}/${FORM_KEY_PREFIX}/${
-        getDateString() + "_" + getRandomString()
-      }.${ext}`,
-      isImage: isFormImageFile(file.mimetype),
-    };
-
-    cb(null, true);
-  },
-});
+/** Upload form file as "{bucket}/{academyId}/forms/{timestamp}_{random}.{ext}" */
+export const formMulter = createFormMulter(() => FORM_KEY_PREFIX);
 
 /** 양식 첨부만 (archive/backup 등 다른 버킷 경로 서명 금지) */
 export const isFormFileKey = (key) => {

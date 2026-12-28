@@ -4,7 +4,7 @@ import {
   Enrollment,
 } from "../models/index.js";
 import { isEmptyValue } from "../utils/isEmptyValue.js";
-import { isTeacherEditableField } from "../utils/evaluationForm.js";
+import { isTeacherTextField } from "../utils/evaluationForm.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
 import { loadEvaluationSiblings } from "./evaluationSiblings.js";
 
@@ -145,7 +145,7 @@ export const importEvaluationFromBoardForm = async (
     const evalItem = evalByLabel.get(evaluationLabel);
     if (!field || !evalItem) continue;
     if (!IMPORTABLE_FIELD_TYPES.has(field.type)) continue;
-    if (!isTeacherEditableField(evalItem)) {
+    if (!isTeacherTextField(evalItem)) {
       stats.skippedNoPermission += 1;
       continue;
     }
@@ -347,7 +347,7 @@ export const importEvaluationFromCsv = async (
         stats.skippedUnknownLabel += 1;
         continue;
       }
-      if (!isTeacherEditableField(evalItem)) {
+      if (!isTeacherTextField(evalItem)) {
         stats.skippedNoPermission += 1;
         continue;
       }

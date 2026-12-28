@@ -125,7 +125,7 @@ const formEvlauationAuthSchema = mongoose.Schema(
  * @typedef TFormEvaluationItem
  *
  * @prop {string} label - ex) "멘토평가"
- * @prop {"input"|"input-number"|"select"} type="input"
+ * @prop {"input"|"input-number"|"select"|"file"} type="input"
  * @prop {string[]} options - type==="select"인 경우 선택 옵션
  * @prop {"term"|"year"} combineBy="term" - 평가가 동기화되는 단위
  * @prop {"editByStudent"|"editByTeacher"|"editByTeacherAndStudentCanView"} authOption="editByTeacher"

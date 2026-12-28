@@ -14,6 +14,7 @@ import {
   isTeacherEditableField,
   resolveFormEvaluation,
 } from "../../../utils/evaluationForm.js";
+import { evaluationText } from "../../../utils/evaluationText.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
 import { findCoursesInReach } from "./courseReach.js";
@@ -55,7 +56,8 @@ const filled = (value) => {
   return true;
 };
 
-const asText = (value) => {
+const asText = (raw) => {
+  const value = evaluationText(raw);
   if (value == null) return "";
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
