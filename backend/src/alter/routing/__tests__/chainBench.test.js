@@ -1,4 +1,4 @@
-import { ownTitleOf } from "../../core/draftEdit.js";
+import { ownTitleOf, unmarkDoc } from "../../core/draftEdit.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
 import { perWhomNote } from "../rules/perWhom.js";
 
@@ -11,6 +11,12 @@ describe("고친 본문의 이름", () => {
     expect(ownTitleOf({ title: "이차함수의 활용", content }, prior)).toBe(prior.title);
     const out = await writeDocument.handler({ message: "1번 문항을 바꿔 줘. 기존 문서에 반영해 줘.", priorDoc: prior, turnFacts: {} }, { title: "이차함수의 활용", content });
     expect(out.draft.title).toBe(prior.title);
+  });
+
+  test("대괄호로 시작하는 제목은 줄이지 않고, 기록 머리 줄만 벗긴다", () => {
+    const title = "[시험] 2027학년도 2학기 중1 사회 「기후와 생활」 활동지 및 형성평가";
+    expect(unmarkDoc({ title, content: "본문" }).title).toBe(title);
+    expect(unmarkDoc({ title: "[작성한 문서「기후와 생활」. 버튼", content: "본문" }).title).toBe("기후와 생활");
   });
 
   test("이름을 바꾼 것과 새 문서는 그대로 둔다", () => {

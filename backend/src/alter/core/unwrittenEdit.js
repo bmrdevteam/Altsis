@@ -6,7 +6,7 @@
  * 서버가 아는 사실로 본다: 앞 문서가 있고, 이번 말이 그 문서를 고치라는 말이고, 이번 턴에 나온 문서가 없다.
  * 그 턴의 답이 「…했습니다」로 끝낸 일을 말하면 고쳤다는 말로 본다. 되묻는 답과 못 했다는 문장은 뺀다.
  */
-import { isDocEdit, pointsIntoDoc } from "./draftEdit.js";
+import { pointsIntoDoc } from "./draftEdit.js";
 import { quoteWith } from "./particle.js";
 
 const POLITE_END = "습니다";
@@ -40,7 +40,7 @@ export const saysDone = (text) => pastSentences(text, [POLITE_END, POLITE_SHORT]
  * @param {{ text: string, message: string, prior: { title: string, content: string }|null }} turn
  */
 export const unwrittenEditClaims = ({ text, message, prior }) =>
-  prior && !String(text || "").includes("?") && isDocEdit(message, prior) ? pastSentences(text).slice(0, 2) : [];
+  prior && !String(text || "").includes("?") && pointsIntoDoc(message, prior) ? pastSentences(text).slice(0, 2) : [];
 
 const TABLE_LINE = "|";
 const TABLE_ROWS = 3;
