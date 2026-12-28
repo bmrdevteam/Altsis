@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { cssText, pageSize } from "utils/pageSetup";
+import { PAGE_FLOW, pageFlow } from "../extensions/pageFlow";
 import { documentPageSetup } from "../extensions/pageNodes";
 
 /** 쪽 보기를 켰는지 기억하는 곳. 브라우저마다 따로 기억한다. */
@@ -27,8 +28,8 @@ const store = (on: boolean) => {
 };
 
 /**
- * 쪽 보기: 편집 면을 종이(A4) 너비와 여백으로 보인다.
- * 문서나 저장 문자열은 건드리지 않고 편집기 뿌리 요소에 표시만 붙인다.
+ * 쪽 보기: 편집 면을 종이(A4)로 보이고, 글을 종이마다 나눈다(extensions/pageFlow.ts).
+ * 문서나 저장 문자열은 건드리지 않는다.
  * @param documentEditor 문서 한 편을 쓰는 편집기인가(보드 글쓰기 등)
  */
 export const usePageView = (editor: Editor, documentEditor = false) => {
@@ -56,8 +57,10 @@ export const usePageView = (editor: Editor, documentEditor = false) => {
     shape();
     const refresh = ({ transaction }: { transaction: { docChanged: boolean } }) => transaction.docChanged && shape();
     editor.on("transaction", refresh);
+    editor.registerPlugin(pageFlow());
     return () => {
       editor.off("transaction", refresh);
+      if (!editor.isDestroyed) editor.unregisterPlugin(PAGE_FLOW);
       root.removeAttribute(PAGE_VIEW_ATTR);
     };
   }, [editor, pageView]);
