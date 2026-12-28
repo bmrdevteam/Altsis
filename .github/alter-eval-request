@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tx-bus-seats,tx-pacing,tx-parent-message,tc-doc-keep-values,tc-lesson-levels,tw-accident,tc-test-rubric,tw-support-plan
-# 교사 업무 답 흠 고침 c (2026-12-28T03:35:14Z)
+/alter-eval set=daybrief2
+# 하루 정리 되풀이 권함 (2026-12-28T03:42:03Z)
