@@ -112,7 +112,8 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     }
     if ((!draft.ops.length && !redress) || draft.broken) throw fail("시트를 만들지 못했습니다. 다시 시도해 주세요.", AI_ERRORS.EMPTY_RESPONSE, 502);
 
-    const title = draft.title || view.active;
+    // 스타일만 갈아입힌 시트는 이름이 그대로다: 모델이 「환경 동아리 장부 스타일 변경」이라 적어 냈다.
+    const title = (draft.ops.length && draft.title) || view.active || draft.title;
     record(true);
     return {
       ...base, tokenUsage,
