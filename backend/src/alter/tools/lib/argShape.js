@@ -57,10 +57,19 @@ const listed = (text) => {
   return items.length ? items : undefined;
 };
 
-const shaped = (value, expected) => {
+/** 이름만 적은 결재자 「최실장」·「교감: 한마루」. 결재자 칸에서만 읽는다. */
+const PEOPLE = "approvers";
+const onePerson = (text, where) => {
+  if (where !== PEOPLE || !text.trim()) return undefined;
+  const [step, ...name] = text.split(/[:：]/).map((one) => one.trim());
+  return name.length ? { step, person: name.join(" ") } : { person: step };
+};
+
+const shaped = (value, expected, where) => {
   if (expected === "boolean") return { true: true, false: false }[String(value).trim().toLowerCase()];
   if (expected === "string") return ["number", "boolean"].includes(typeof value) ? String(value) : undefined;
   if (expected === "array" && typeof value === "string" && !/^[[{]/.test(value.trim())) return listed(value);
+  if (expected === "object" && typeof value === "string" && !value.trim().startsWith("{")) return onePerson(value, where);
   const read = typeof value === "string" ? parsed(value.trim()) : value;
   if (!read || typeof read !== "object") return undefined;
   if (expected === "array") return Array.isArray(read) ? read : [read];
@@ -69,7 +78,7 @@ const shaped = (value, expected) => {
 
 const WALL_CLOCK_T = /^(\d{4}-\d{2}-\d{2})T(\d{1,2}:\d{2})(?::00(?:\.0+)?)?$/;
 const reshaped = (value, issue) => {
-  if (issue.code === "invalid_type" && ["array", "object", "boolean", "string"].includes(issue.expected)) return shaped(value, issue.expected);
+  if (issue.code === "invalid_type" && ["array", "object", "boolean", "string"].includes(issue.expected)) return shaped(value, issue.expected, issue.path[issue.path.length - 2]);
   if (issue.code !== "invalid_format" || typeof value !== "string") return undefined;
   const clock = WALL_CLOCK_T.exec(value.trim());
   return clock ? `${clock[1]} ${clock[2]}` : undefined;

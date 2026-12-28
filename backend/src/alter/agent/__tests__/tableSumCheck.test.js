@@ -36,3 +36,16 @@ describe("둘로 끊긴 표 줄", () => {
     for (const rows of ["| 밴드 | 7 | 7 | 0 |\n| 합계 | 7 |", "| 합계 | 7 |\n| 밴드 | 7 | 7 | 0 |"]) expect(await fixTableSums({ text: `${head}\n${rows}` })).toBe(`${head}\n${rows}`);
   });
 });
+
+describe("풀이의 틀린 셈(#2847 44묶음)", () => {
+  const bad = "5번 풀이: x²+3x−40=0 → (x+5)(x−8)=0 이므로 세로는 8 cm입니다.";
+  const good = "5번 풀이: x²+3x−40=0 → (x+8)(x−5)=0 이므로 세로는 5 cm입니다.";
+
+  it("셈이 맞게 고쳐졌을 때만 받고, 맞는 글에는 모델을 부르지 않는다", async () => {
+    expect(await fixTableSums({ text: bad, generate: async () => ({ text: good }) })).toBe(good);
+    expect(await fixTableSums({ text: bad, generate: async () => ({ text: bad.replace("8 cm", "9 cm") }) })).toBe(bad);
+    const generate = jest.fn();
+    expect(await fixTableSums({ text: good, generate })).toBe(good);
+    expect(generate).not.toHaveBeenCalled();
+  });
+});
