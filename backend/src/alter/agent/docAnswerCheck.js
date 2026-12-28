@@ -4,6 +4,7 @@
  * 고친 턴은 앞 문서도 준다: 고친 뒤의 문서만 보고 「보기를 뺐습니다」를 「이미 3지선다라 바꾸지 않았습니다」로 뒤집었다(#2847 11묶음).
  * 판단은 검토 모델이 하고, 코드는 고친 답이 원래 답에서 멀어지거나 근거 없는 값을 늘리지 않았는지만 본다.
  */
+import { hasSelfTalk } from "../core/selfTalk.js";
 import { absentQuotes } from "../core/editTruth.js";
 
 const SYSTEM = `너는 문서와 함께 보낼 답을 그 문서와 대조하는 검사기다. 답이 문서를 다르게 설명하는 문장만 찾는다:
@@ -83,7 +84,7 @@ const withTold = (text, told) => (told.length ? `${text}\n\n확인해 주세요.
 
 /** 고친 답을 받아도 되는가: 길이가 비슷하고, 처음 답·문서·요청에 없던 수가 새로 생기지 않았다. */
 const acceptable = ({ before, after, content, request }) => {
-  if (!after || after === before || after.length < before.length * 0.6 || after.length > before.length * 1.3 + 40) return false;
+  if (!after || after === before || after.length < before.length * 0.6 || after.length > before.length * 1.3 + 40 || hasSelfTalk(before, after)) return false;
   const known = valuesIn([before, content, request].join("\n"));
   return [...valuesIn(after)].every((value) => known.has(value));
 };

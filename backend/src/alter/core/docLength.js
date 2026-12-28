@@ -19,6 +19,11 @@ const EACH = "마다";
 
 const plain = (value) => Number(String(value).replace(/,/g, ""));
 
+const PAIR = /([\d,]+)(\s*자\s*(?:→|->|에서)\s*(?:약\s*)?)([\d,]+)(?=\s*자)/g;
+/** 앞뒤가 같은 수가 된 「787자 → 787자」(2026-12-29 full8 ch-10b, 실제 787자에서 520자)는 두 문서를 센 수로 적는다. */
+const pairedLength = (text, before, after) =>
+  before && before !== after ? text.replace(PAIR, (all, a, gap, b) => (plain(a) === plain(b) ? `${before.toLocaleString("ko-KR")}${gap}${after.toLocaleString("ko-KR")}` : all)) : text;
+
 export const statedLength = ({ text, content, request = "", prior = "" }) => {
   const real = String(content || "").length;
   if (real < MIN) return text;
@@ -27,7 +32,7 @@ export const statedLength = ({ text, content, request = "", prior = "" }) => {
   // 줄이는 턴에는 앞 문서를 꾸밈 부호 뺀 수로 알려 준다. 그 수로 말하면 카드와 같은 잣대(부호 넣은 수)로 바꾼다.
   // 새 문서의 수로 잘못 바꿔 「732자에서 732자로 줄였다」가 되었다(2026-12-27 fix3150a tc-doc-keep-values).
   const bared = [prior, prior && content].filter(Boolean).map((doc) => ({ bare: bareLength(doc), full: String(doc).length }));
-  return String(text || "").replace(COUNTED, (all, said, gap, unit, at, whole) => {
+  const fixed = String(text || "").replace(COUNTED, (all, said, gap, unit, at, whole) => {
     const n = plain(said);
     // 공백을 넣은 수와 뺀 수는 카드의 글자 수와 잣대가 다르다. 맞게 센 「공백을 빼면 343자」를 「495자」로 바꿔, 뺀 수가 넣은 수보다 커졌다(2026-12-28 ch-16b).
     if (whole.slice(whole.lastIndexOf("\n", at) + 1, at).includes(SPACES)) return all;
@@ -37,6 +42,7 @@ export const statedLength = ({ text, content, request = "", prior = "" }) => {
     if (Math.abs(n - real) > real * NEAR) return all;
     return `${real.toLocaleString("ko-KR")}${gap}${unit}`;
   });
+  return pairedLength(fixed, String(prior).length, real);
 };
 
 /** 요청이 정한 글 전체의 글자 수. 여러 수를 말했거나 사람마다 정한 분량이면 0(문서 전체의 길이가 아니다). */
