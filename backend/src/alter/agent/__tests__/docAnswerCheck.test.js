@@ -44,6 +44,13 @@ describe("말씀에 없던 규칙을 문서에 넣었으면 답에서 알린다"
     expect(await ask("OK\n[알릴 것] 세 번 빠지면 벌점을 줍니다.")).toBe(answer);
     expect(await ask("OK")).toBe(answer);
   });
+  it("사용자가 준 기한을 말만 바꾼 줄은 알리지 않고, 새로 정한 기한은 알린다", async () => {
+    const lines = "신청서는 2027년 3월 5일(금)까지 내 주세요.";
+    const draft = { ...notice, content: `${notice.content}\n- ${lines}` };
+    const told = { draft, generate: reply(`OK\n[알릴 것] ${lines}`) };
+    expect(await ask("", { ...told, request: "안내문 써 줘. 신청 3월 5일 마감" })).toBe(answer);
+    expect(await ask("", { ...told, request: "안내문 써 줘" })).toContain(lines);
+  });
   it("사용자가 말했거나 자료에서 읽은 것, 앞 문서에 있던 것은 알리지 않는다", async () => {
     const told = "OK\n[알릴 것] 대상: 희망 학생 12명 | 두 번 빠지면 참가를 취소합니다.";
     expect(await ask(told, { known: "운영 규칙: 두 번 빠지면 참가를 취소합니다." })).not.toContain("참가를 취소");

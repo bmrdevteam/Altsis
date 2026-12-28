@@ -29,14 +29,21 @@ const TELL_MAX = 2;
 const TELL_CHARS = 120;
 const TELL_MIN = 6;
 const squash = (text) => String(text || "").replace(/[\s*_|#]/g, "");
+const UNTIL = "까지";
+/** 사용자가 준 기한을 말만 바꿔 적은 줄인가(「7일까지 비우기」 → 「2027년 1월 7일(목)까지 … 비워 주세요」). 해만 다르고 수가 모두 이미 나온 것이면 그렇다(fix3351a tc-doc-merge). */
+const saidDeadline = (one, known) => {
+  const values = [...valuesIn(one)].filter((value) => value.length < 4);
+  return one.includes(UNTIL) && values.length > 0 && values.every((value) => known.has(value));
+};
 /** 문서에 글자 그대로 있고, 사용자의 말·조회한 자료·앞 문서·답에는 없는 것만 남긴다. */
 const toTell = ({ line, content, known }) => {
   const doc = squash(content);
   const seen = squash(known);
+  const values = valuesIn(known);
   return line
     .split("|")
     .map((one) => one.trim().replace(/^[「"\-\s]+|[」"\s]+$/g, "").replace(/\*/g, ""))
-    .filter((one) => squash(one).length >= TELL_MIN && one.length <= TELL_CHARS && doc.includes(squash(one)) && !seen.includes(squash(one)))
+    .filter((one) => squash(one).length >= TELL_MIN && one.length <= TELL_CHARS && doc.includes(squash(one)) && !seen.includes(squash(one)) && !saidDeadline(one, values))
     .slice(0, TELL_MAX);
 };
 const withTold = (text, told) => (told.length ? `${text}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: ${told.map((one) => `「${one}」`).join(", ")}` : text);
