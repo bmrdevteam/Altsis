@@ -34,10 +34,11 @@ import Button from "components/button/Button";
 
 import style from "style/pages/admin/schools.module.scss";
 import useAPIv2 from "hooks/useAPIv2";
-import { TFormEvaluation, TFormTimetable, TSeason } from "types/seasons";
+import { TFormEvaluation, TFormTimetable, TSeason, TSeasonFormUsage, TSyllabusFormUpdates } from "types/seasons";
 
 import EditTimetablePopup from "./EditTimetablePopup";
 import EditSyllabusPopup from "./EditSyllabusPopup";
+import SyllabusFormUpdates from "./SyllabusFormUpdates";
 import EditEvaluationTable from "./EditEvaluationTable";
 
 type Props = {
@@ -51,14 +52,15 @@ const Form = (props: Props) => {
   const [formTimetable, setFormTimetable] = useState<TFormTimetable>();
   const [formSyllabus, setFormSyllabus] = useState<any>();
   const [formEvaluation, setFormEvaluation] = useState<TFormEvaluation>([]);
-  const [formUsage, setFormUsage] = useState<{
-    evaluation: boolean;
-    syllabus: boolean;
-    timetable: boolean;
-  }>({
+  const [formUsage, setFormUsage] = useState<TSeasonFormUsage>({
     evaluation: false,
     syllabus: false,
     timetable: false,
+  });
+
+  const [syllabusUpdates, setSyllabusUpdates] = useState<TSyllabusFormUpdates>({
+    written: 0,
+    forms: [],
   });
 
   const [formTimetablePopupActive, setFormTimetablePopupActive] =
@@ -78,9 +80,10 @@ const Form = (props: Props) => {
         SeasonAPI.RSeason({ params: { _id: props._id } }),
         SeasonAPI.RSeasonFormUsage({ params: { _id: props._id } }),
       ])
-        .then(([{ season }, { usage }]) => {
+        .then(([{ season }, { usage, syllabusUpdates }]) => {
           updateFormData(season);
           setFormUsage(usage);
+          setSyllabusUpdates(syllabusUpdates);
         })
         .then(() => setIsLoading(false));
     }
@@ -125,6 +128,11 @@ const Form = (props: Props) => {
                 {i18n.t("admin:seasons.forms.syllabusLocked")}
               </div>
             )}
+            <SyllabusFormUpdates
+              season={props._id}
+              updates={syllabusUpdates}
+              onApplied={() => setIsLoading(true)}
+            />
           </div>
         </div>
         <div className={style.form} style={{ marginTop: "24px" }}>

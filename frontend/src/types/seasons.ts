@@ -92,6 +92,20 @@ export type TSeason = {
   isActivatedFirst: boolean;
 };
 
+/** 학기 양식마다 쓴 자료가 있는지(있으면 다른 양식으로 바꿀 수 없다) */
+export type TSeasonFormUsage = {
+  evaluation: boolean;
+  syllabus: boolean;
+  timetable: boolean;
+};
+
+/** 이미 쓴 계획서를 그대로 두고 학기에 반영할 수 있는 강의계획서 양식들 */
+export type TSyllabusFormUpdates = {
+  /** 내용을 쓴 계획서 수 */
+  written: number;
+  forms: { _id: string; title: string; added: string[] }[];
+};
+
 export type TSeasonRegistration = {
   _id: string;
   user: string;
