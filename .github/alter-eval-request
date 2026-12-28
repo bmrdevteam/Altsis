@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-doc-keep-values
-# 되돌린 문서 고침 확인 (2026-12-28T09:55:05Z)
+/alter-eval set=newtools only=mt-letter,mt-delete
+# 드라이브 파일 업무 확인 (2026-12-28T09:59:31Z)
