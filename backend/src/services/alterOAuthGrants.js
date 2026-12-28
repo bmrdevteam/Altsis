@@ -5,10 +5,12 @@
  * - 코드는 한 번만. 두 번 쓰이면 그 연결을 끊는다. 리프레시 토큰은 쓸 때마다 바뀌고,
  *   바뀐 뒤 1분이 지나 옛 토큰이 다시 오면 도난으로 보고 끊는다.
  * - 권한은 여기서 다 보지 않는다. 만들 때 resolveMcpAccess로 보고, MCP 요청마다 다시 본다.
+ * - 비활성 계정에는 토큰을 새로 주지도, 쓰게 하지도 않는다(accountAccess.js). 연결을 끊은 것으로 적지는 않는다.
  */
 import { AlterError } from "../alter/core/errors.js";
 import { resolveMcpAccess } from "../alter/policy/access.js";
-import { AlterOAuthGrant, User } from "../models/index.js";
+import { AlterOAuthGrant } from "../models/index.js";
+import { findActiveAccount } from "./accountAccess.js";
 import { knownAcademy } from "./alterAccessTokens.js";
 import { OAuthError, clientKey } from "./alterOAuthClients.js";
 import {
@@ -32,6 +34,10 @@ const earlier = (a, b) => (a < b ? a : b);
 const invalidGrant = (text = "코드나 토큰이 맞지 않거나 끝났습니다.") => new OAuthError("invalid_grant", text);
 
 const liveFilter = (now) => ({ revokedAt: null, expiresAt: { $gt: now } });
+
+const assertGrantOwnerActive = async (academyId, grant) => {
+  if (!(await findActiveAccount(academyId, grant.user))) throw invalidGrant();
+};
 
 const revoke = (Model, id, by, now) =>
   Model.updateOne({ _id: id, revokedAt: null }, { $set: { revokedAt: now, revokedBy: by } });
@@ -135,6 +141,7 @@ export const exchangeAuthorizationCode = async ({ code, client, redirectUri, cod
     await revoke(Model, doc._id, "invalid", now);
     throw invalidGrant();
   }
+  await assertGrantOwnerActive(parsed.academyId, doc);
   const tokens = freshTokens(parsed.academyId, doc, now);
   await Model.updateOne({ _id: doc._id }, { $set: { ...tokens.set, lastUsedAt: now } });
   return tokens.response;
@@ -165,6 +172,7 @@ export const refreshAccessToken = async ({ refreshToken, client, resource, now =
   ) {
     throw invalidGrant();
   }
+  await assertGrantOwnerActive(parsed.academyId, doc);
   const tokens = freshTokens(parsed.academyId, doc, now);
   const updated = await Model.findOneAndUpdate(
     { _id: doc._id, refreshHash: hash, revokedAt: null },
@@ -189,9 +197,8 @@ export const authenticateOAuthAccess = async (raw, { now = new Date(), env = pro
     ...liveFilter(now),
   }).lean();
   if (!doc || doc.resource !== canonicalResource(mcpResource(env))) return null;
-  const user = await User(academyId).findById(doc.user);
+  const user = await findActiveAccount(academyId, doc.user);
   if (!user) return null;
-  user.academyId = academyId;
   if (!doc.lastUsedAt || now - new Date(doc.lastUsedAt) > TOUCH_MS) {
     await Model.updateOne({ _id: doc._id }, { $set: { lastUsedAt: now } });
   }

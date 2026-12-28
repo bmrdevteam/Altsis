@@ -6,13 +6,23 @@ const store = (sessions, fail = false) => ({
 
 describe("socket session sweep", () => {
   test("a session is alive only with a signed-in user, and a read error is no verdict", async () => {
-    const s = store({ a: { passport: { user: "u1" } }, b: { cookie: {} } });
-    expect(await sessionAlive(s, "a")).toBe(true);
-    expect(await sessionAlive(s, "b")).toBe(false);
-    expect(await sessionAlive(s, "gone")).toBe(false);
-    expect(await sessionAlive(store({}, true), "a")).toBeNull();
-    expect(await sessionAlive(null, "a")).toBeNull();
-    expect(await sessionAlive(s, "")).toBeNull();
+    const s = store({ a: { passport: { user: { _id: "u1" } } }, b: { cookie: {} } });
+    const restore = async (stamp) => ({ _id: stamp._id });
+    expect(await sessionAlive(s, "a", restore)).toBe(true);
+    expect(await sessionAlive(s, "b", restore)).toBe(false);
+    expect(await sessionAlive(s, "gone", restore)).toBe(false);
+    expect(await sessionAlive(store({}, true), "a", restore)).toBeNull();
+    expect(await sessionAlive(null, "a", restore)).toBeNull();
+    expect(await sessionAlive(s, "", restore)).toBeNull();
+  });
+
+  test("a stored session ends once its account can no longer sign in, and a lookup error is no verdict", async () => {
+    const s = store({ a: { passport: { user: { _id: "u1" } } } });
+    expect(await sessionAlive(s, "a", async () => null)).toBe(false);
+    const down = async () => {
+      throw new Error("db down");
+    };
+    expect(await sessionAlive(s, "a", down)).toBeNull();
   });
 
   test("closes only sockets whose session is gone, checking each session once", async () => {
