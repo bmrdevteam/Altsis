@@ -1274,6 +1274,8 @@
   },
   "sideMenu": {
     "back": "{{name}}, 뒤로 가기",
-    "toList": "{{name}}, 목록으로 가기"
+    "toList": "{{name}}, 목록으로 가기",
+    "fold": "메뉴 접기",
+    "unfold": "메뉴 펼치기"
   }
 }

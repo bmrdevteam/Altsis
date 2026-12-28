@@ -14,8 +14,12 @@ import style from "./panel.module.scss";
 /** 아이콘 칸의 색. 기능의 갈래를 나타낸다(뜻이 있는 상태 색이 아니다) */
 export type Tone = "gray" | "blue" | "green" | "orange" | "red" | "violet" | "teal" | "pink";
 
-export const PanelIcon = ({ type, tone = "gray" }: { type: string; tone?: Tone }) => (
-  <span className={`${style.icon} ${tone === "gray" ? "" : style[tone]}`} aria-hidden="true">
+/** small: PC 왼쪽 메뉴처럼 줄이 낮은 곳 */
+export const PanelIcon = ({ type, tone = "gray", small }: { type: string; tone?: Tone; small?: boolean }) => (
+  <span
+    className={`${style.icon} ${small ? style.small : ""} ${tone === "gray" ? "" : style[tone]}`}
+    aria-hidden="true"
+  >
     <Svg type={type} width="20px" height="20px" />
   </span>
 );
