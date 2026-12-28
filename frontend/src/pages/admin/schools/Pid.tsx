@@ -36,7 +36,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import FeatureSwitches from "components/featureSwitches/FeatureSwitches";
 import { Tone } from "components/panel/Panel";
 import SideMenu, { SideMenuGroup, SideMenuItem, useOpenMenuItem } from "components/sideMenu/SideMenu";
-import AcademyMark from "pages/owner/academies/AcademyMark";
+import SchoolMark from "components/schoolMark/SchoolMark";
 
 // tab elements
 import Dashboard from "./tab/Dashboard";
@@ -44,6 +44,7 @@ import Season from "./tab/seasons/Season";
 import Archive from "./tab/archive/Index";
 import User from "./tab/users/User";
 import Links from "./tab/Links";
+import Logo from "./tab/Logo";
 import GoalForm from "./tab/GoalForm";
 import Remove from "./tab/Remove";
 import Notifications from "./tab/Notifications";
@@ -225,6 +226,7 @@ const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, reco
         item("records", "editNote", "green", <Archive key={recordFormKey} school={schoolData._id} />),
         item("users", "users", "teal", <User schoolData={schoolData} />),
         item("links", "link", "gray", <Links {...props} />),
+        item("logo", "image", "orange", <Logo {...props} />),
       ],
     },
     {
@@ -264,7 +266,7 @@ const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, reco
 
   return (
     <SideMenu
-      mark={<AcademyMark academy={{ academyId: schoolData.schoolId, academyName: schoolData.schoolName }} />}
+      mark={<SchoolMark school={schoolData} />}
       title={schoolData.schoolName}
       subtitle={activeSeason && `${activeSeason.year} ${activeSeason.term}`}
       onHome={isAdmin ? () => navigate("/admin/schools/list") : undefined}
