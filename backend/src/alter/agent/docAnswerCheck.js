@@ -11,7 +11,8 @@ const SYSTEM = `너는 문서와 함께 보낼 답을 그 문서와 대조하는
 - [앞 문서]와 견주어 바뀌지 않은 것을 고쳤다고 말하거나, 문서에 없는 것을 그대로 두었다고 말함
 [문서]는 이번 요청을 이미 반영한 결과다. 답이 뺐다고 한 것이 [문서]에 없고 바꿨다고 한 것이 바뀐 꼴로 있는 것은 맞는 말이다. 「이미 그렇게 되어 있어 바꾸지 않았다」로 고치지 않는다.
 어긋남이 아닌 것: 사용자에게 확인을 부탁하는 말, 문서의 값으로 셈한 값(합계, 1인당), 글자 수, 다음 할 일, 이번에 바꾼 일을 말하는 문장, 학교 자료에서 찾은 일정, 사용자가 준 틀린 값을 짚는 말, 줄여 말한 것, 확인 카드·캘린더·활동처럼 문서 밖의 일을 말하는 문장.
-어긋난 문장이 없으면 OK 두 글자만 쓴다. 있으면 그 문장만 문서에 맞게 고치거나 뺀 답 전체를 쓴다. 나머지 문장·줄바꿈·목록·말투·언어는 한 글자도 바꾸지 않는다. 설명이나 머리말은 쓰지 않는다.`;
+어긋난 문장이 없으면 OK 두 글자만 쓴다. 있으면 그 문장만 문서에 맞게 고치거나 뺀 답 전체를 쓴다. 나머지 문장·줄바꿈·목록·말투·언어는 한 글자도 바꾸지 않는다. 설명이나 머리말은 쓰지 않는다.
+그다음 한 가지를 더 본다. [문서]가 다른 사람에게 나가거나 기록으로 남는 글(안내문·가정통신문·회의록·공문·신청서·보고서)이면, [요청]에 없는데 문서가 이미 정해진 일처럼 적은 규칙·결정·약속을 찾는다: 누구를 뽑거나 빼는 기준, 기한, 돈을 받거나 돌려주는 조건, 벌칙, 누가 무엇을 하기로 했다는 말. 틀리면 받는 사람이 손해를 보거나 학교가 지켜야 하는 것만 센다. 「제안」·「초안」이라고 밝힌 것, 인사말·일반 안전 안내·수업 활동, 답이 이미 알린 것은 세지 않는다. 있으면 맨 끝에 한 줄을 더해 「[알릴 것] 」 뒤에 그 문장을 문서에서 글자 그대로 옮긴다(가장 중요한 것부터 둘까지, 사이는 |). 없으면 이 줄을 쓰지 않는다.`;
 const MIN_ANSWER = 60;
 const DOC_CHARS = 12000;
 const REQUEST_CHARS = 4000;
@@ -22,6 +23,24 @@ const OK_RE = /^"?ok"?\.?$/i;
 
 const valuesIn = (text) => new Set([...String(text || "").matchAll(/\d[\d,]*(?:[.:]\d+)?/g)].map((m) => m[0].replace(/,/g, "")));
 
+/** 검사기가 찾은 「말씀에 없는데 문서가 정한 것」. 예: 정원을 넘으면 신청 순서로 뽑는다고 안내문에 넣고 네 번의 답 어디에서도 알리지 않았다(2026-12-28 teacher 24차 tx-notice-chain). */
+const TELL_MARK = "[알릴 것]";
+const TELL_MAX = 2;
+const TELL_CHARS = 120;
+const TELL_MIN = 6;
+const squash = (text) => String(text || "").replace(/[\s*_|#]/g, "");
+/** 문서에 글자 그대로 있고, 사용자의 말·조회한 자료·앞 문서·답에는 없는 것만 남긴다. */
+const toTell = ({ line, content, known }) => {
+  const doc = squash(content);
+  const seen = squash(known);
+  return line
+    .split("|")
+    .map((one) => one.trim().replace(/^[「"\-\s]+|[」"\s]+$/g, "").replace(/\*/g, ""))
+    .filter((one) => squash(one).length >= TELL_MIN && one.length <= TELL_CHARS && doc.includes(squash(one)) && !seen.includes(squash(one)))
+    .slice(0, TELL_MAX);
+};
+const withTold = (text, told) => (told.length ? `${text}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: ${told.map((one) => `「${one}」`).join(", ")}` : text);
+
 /** 고친 답을 받아도 되는가: 길이가 비슷하고, 처음 답·문서·요청에 없던 수가 새로 생기지 않았다. */
 const acceptable = ({ before, after, content, request }) => {
   if (!after || after === before || after.length < before.length * 0.6 || after.length > before.length * 1.3 + 40) return false;
@@ -30,7 +49,7 @@ const acceptable = ({ before, after, content, request }) => {
 };
 
 /** @returns {Promise<string>} 내보낼 답 */
-export const matchDocAnswer = async ({ text, draft, request = "", prior = "", generate }) => {
+export const matchDocAnswer = async ({ text, draft, request = "", prior = "", known = "", tells = true, generate }) => {
   const before = String(text || "").trim();
   const content = draft?.kind === "document" ? String(draft.content || "") : "";
   if (before.length < MIN_ANSWER || !content || content.length > DOC_CHARS || typeof generate !== "function") return text;
@@ -44,8 +63,10 @@ export const matchDocAnswer = async ({ text, draft, request = "", prior = "", ge
         },
       ],
     });
-    const after = unmarked(String(turn?.text || "").trim());
-    return !OK_RE.test(after) && acceptable({ before, after, content, request }) ? after : text;
+    const [checked, line = ""] = String(turn?.text || "").split(TELL_MARK);
+    const after = unmarked(checked.trim());
+    const kept = !OK_RE.test(after) && acceptable({ before, after, content, request }) ? after : text;
+    return withTold(kept, tells ? toTell({ line: line.trim().split("\n")[0], content, known: [request, prior, known, kept].join("\n") }) : []);
   } catch {
     return text;
   }

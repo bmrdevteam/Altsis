@@ -8,6 +8,7 @@
 import { dropCardTags } from "./pendingCard.js";
 import { matchDocAnswer } from "./docAnswerCheck.js";
 import { fixTableSums } from "./tableSumCheck.js";
+import { writtenIn } from "./turnLanguage.js";
 import { worksOnGiven } from "../core/givenMaterial.js";
 import { fixCharCounts } from "../core/charCount.js";
 import { statedLength } from "../core/docLength.js";
@@ -83,6 +84,12 @@ export const checkAgainstOutcome = async ({ text, outcome, generate, firstTurn =
 /** 이 대화에서 앞서 만든 문서나 웹 문서의 글. 없으면 "". */
 const priorVersion = ({ input, ctx } = {}) => priorWebAppOf(ctx)?.html || priorDocFromHistory(input?.history, input?.message)?.content || "";
 
+/** 문서가 정한 것을 「말씀에 없던 것」이라 할 수 있는지 가릴 자료. 첨부처럼 검사기에 다 주지 못한 자료로 쓴 글과 한국어가 아닌 답에는 말하지 않는다. */
+const knownFor = ({ input } = {}, result) => ({
+  known: [...(input?.history || []).map((row) => (typeof row?.content === "string" ? row.content : "")), ...(result.evidence || []).filter((piece) => !String(piece).includes('"draft":'))].join("\n"),
+  tells: !worksOnGiven(input) && writtenIn(result.text, "ko"),
+});
+
 /** 되묻고 끝난 턴에 먼저 만든 문서를 답이 말하지 않으면 앞에 알린다(2026-12-26 teacher tc-new-bundle: 문서 둘을 만들고 보드만 물음). */
 export const withMadeDocs = (text, { outcome, draft }) => {
   if (outcome?.state !== "asked" || draft?.kind !== "document") return text;
@@ -127,7 +134,7 @@ export const OUTCOME_STEP = {
     result.text = checked.text;
     if (env.mode === "chat" && (outcome.state === "drafted" || outcome.document)) {
       const about = { request: env.input?.message, prior: priorVersion(env) };
-      result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, generate: env.reviewGenerate });
+      result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, ...knownFor(env, result), generate: env.reviewGenerate });
       if (result.draft?.kind === "document") result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
     }
     if (env.mode === "chat") result.text = fixCharCounts(result.text, [result.text, result.draft?.kind === "document" ? result.draft.content : ""]);
