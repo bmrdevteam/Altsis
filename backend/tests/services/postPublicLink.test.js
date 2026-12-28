@@ -15,7 +15,7 @@ jest.mock("../../src/_s3/fileBucket.js", () => ({
 
 import { startEvalMongo, stopEvalMongo, EVAL_ACADEMY as HOME } from "../../src/alter/eval/mongo.js";
 import * as links from "../../src/controllers/postPublicLinks.js";
-import { Board, Post } from "../../src/models/index.js";
+import { Academy, Board, Post } from "../../src/models/index.js";
 import { PostPublicLink } from "../../src/models/PostPublicLink.js";
 import { readSource } from "../../src/services/postSource.js";
 import { call, oid, person } from "../helpers/packWorld.js";
@@ -23,14 +23,21 @@ import { call, oid, person } from "../helpers/packWorld.js";
 const KEY = `${HOME}/posts/home-1.html`;
 const file = { type: "file", fileName: "home.html", fileSize: 10, key: KEY };
 
+/** 뿌리 DB의 학원 문서. 시험 환경의 Academy는 빈 객체라 이 파일에서만 채운다. */
+const academy = { academyId: HOME, isActivated: true };
+const beforeFind = Academy.findOne;
 let board;
 let teacher;
 let post;
 beforeAll(async () => {
   await startEvalMongo();
   await PostPublicLink(HOME).init();
+  Academy.findOne = ({ academyId }) => ({ select: () => ({ lean: async () => (academyId === HOME ? academy : null) }) });
 });
-afterAll(stopEvalMongo);
+afterAll(async () => {
+  Academy.findOne = beforeFind;
+  await stopEvalMongo();
+});
 
 const makePost = async (fields = {}) => {
   const { insertedId } = await Post(HOME).collection.insertOne({
@@ -47,6 +54,7 @@ const makePost = async (fields = {}) => {
   return Post(HOME).findById(insertedId);
 };
 beforeEach(async () => {
+  academy.isActivated = true;
   await Promise.all([Board, Post, PostPublicLink].map((model) => model(HOME).deleteMany({})));
   const { insertedId } = await Board(HOME).collection.insertOne({ name: "반", slug: "class", isActive: true, school: oid(), schoolId: "samplehs", schoolName: "시험학교" });
   board = await Board(HOME).findById(insertedId);
@@ -83,6 +91,14 @@ test.each([
   const { token } = (await ask(links.create)).body;
   await change();
   expect((await visit(token)).status).toBe(404);
+});
+
+test("학원을 끄면 켜 둔 링크가 닫히고, 다시 켜면 같은 주소로 열린다", async () => {
+  const { token } = (await ask(links.create)).body;
+  academy.isActivated = false;
+  expect((await visit(token)).status).toBe(404);
+  academy.isActivated = true;
+  expect((await visit(token)).status).toBe(200);
 });
 
 test("학생은 자기 글이어도, 다른 교사는 남의 글이어서 켤 수 없다", async () => {
