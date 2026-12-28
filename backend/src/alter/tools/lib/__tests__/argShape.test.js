@@ -38,3 +38,27 @@ describe("목록 칸을 다른 꼴로 보낸 인자", () => {
     expect(parseLenient(form, { title: "" }).success).toBe(false);
   });
 });
+
+describe("뜻이 분명한 다른 꼴도 읽는다(#2847 42묶음: 기안 고치기가 형식 오류로 세 번 막힘)", () => {
+  const shape = z.object({ document: z.array(z.object({ slot: z.string(), value: z.string() }).strict()).optional(), circulation: z.array(z.string()).optional() }).strict();
+  const read = (input) => parseLenient(shape, input);
+  const one = [{ slot: "1", value: "가" }];
+
+  it("숫자로 보낸 자리 번호, 글자로 보낸 항목", () => {
+    for (const document of [[{ slot: 1, value: "가" }], '[{"slot":1,"value":"가"}]', ['{"slot":"1","value":"가"}']]) expect(read({ document }).data).toEqual({ document: one });
+  });
+
+  it("끝 괄호가 어긋나거나 값 안의 따옴표를 벗기지 않은 목록", () => {
+    for (const document of ['[{"slot":"1","value":"가"}]}', '[{"slot":"1","value":"가"}']) expect(read({ document }).data).toEqual({ document: one });
+    expect(read({ document: '[{"slot":"1","value":"그는 "가"라 했다\n둘"}]' }).data.document[0].value).toBe('그는 "가"라 했다\n둘');
+  });
+
+  it("쉼표로 적은 이름 목록", () => {
+    expect(read({ circulation: "최실장, 한마루" }).data.circulation).toEqual(["최실장", "한마루"]);
+    expect(read({ circulation: "1,000원, 2,000원" }).data.circulation).toEqual(["1,000원", "2,000원"]);
+  });
+
+  it("글자 값 가운데서 끊긴 것은 지어 채우지 않는다", () => {
+    expect(read({ document: '[{"slot":"1","value":"가나' }).success).toBe(false);
+  });
+});

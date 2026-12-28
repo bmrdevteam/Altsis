@@ -1,6 +1,7 @@
 /**
  * runAlterAgent.js 안에 있던 턴 노트 문구(#875에서 옮김, 글자 그대로).
  */
+import { openMarksNote } from "../../core/openMarks.js";
 import { shortenNote } from "../../core/docLength.js";
 import { isDocEdit } from "../../core/draftEdit.js";
 import { turnLanguageLine } from "../turnLanguage.js";
@@ -24,7 +25,7 @@ export const languageNote = (message, turn = {}) => turnLanguageLine({ ctx: turn
  */
 export const editNote = (message, prior) =>
   prior && isDocEdit(message, prior)
-    ? `이번 말은 앞서 만든 문서${quoteWith(prior.title, "을/를")} 고쳐 달라는 요청입니다. 한두 곳을 바꾸거나 더하거나 빼는 말이면 edit_document에 바꿀 곳만 넘기고, 전체를 줄이거나 말투·꼴을 바꾸는 말이면 write_document에 같은 제목과 전체 본문을 넘기세요. 요청하지 않은 문단·표·예시·평가는 글자 그대로 둡니다. 시간을 옮기라고 하면 말한 단계만 바꾸고 다른 단계 시간은 그대로 둡니다. 이번 말의 조건이 앞 문서와 다르면(포함이던 것을 따로 센다, 수나 기준이 바뀐다) 이번 말을 따르고, 앞 문서에서 어긋나게 되는 줄도 함께 고친 뒤 달라진 조건을 답에 한 문장으로 밝힙니다. 답에는 실제로 바꾼 곳만 한두 문장으로 씁니다. ${asksShorter(message) ? shortenNote(prior.content, shortGoal(message)) : ""}`.trim()
+    ? `이번 말은 앞서 만든 문서${quoteWith(prior.title, "을/를")} 고쳐 달라는 요청입니다. 한두 곳을 바꾸거나 더하거나 빼는 말이면 edit_document에 바꿀 곳만 넘기고, 전체를 줄이거나 말투·꼴을 바꾸는 말이면 write_document에 같은 제목과 전체 본문을 넘기세요. 요청하지 않은 문단·표·예시·평가는 글자 그대로 둡니다. 시간을 옮기라고 하면 말한 단계만 바꾸고 다른 단계 시간은 그대로 둡니다. 이번 말의 조건이 앞 문서와 다르면(포함이던 것을 따로 센다, 수나 기준이 바뀐다) 이번 말을 따르고, 앞 문서에서 어긋나게 되는 줄도 함께 고친 뒤 달라진 조건을 답에 한 문장으로 밝힙니다. 답에는 실제로 바꾼 곳만 한두 문장으로 씁니다. ${asksShorter(message) ? shortenNote(prior.content, shortGoal(message)) : ""}\n${openMarksNote(prior.content)}`.trim()
     : "";
 
 /**

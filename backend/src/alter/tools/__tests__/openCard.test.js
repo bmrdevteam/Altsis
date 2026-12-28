@@ -62,6 +62,17 @@ describe("누르지 않은 확인 카드 고치기", () => {
     expect(openCardTurnData({ id: "x", items: [{ toolName: "a", input: { text: "가".repeat(17000) } }] })).toBe("");
   });
 
+  it("취소한 카드의 값도 싣고, 고친 카드가 나와도 닫을 앞 카드는 없다(#2847 43묶음)", async () => {
+    const card = await firstCard();
+    const record = await loadRecord("acad", card.id);
+    const openCard = openCardFrom({ ...record, consumed: true, status: "cancelled" }, { userId: user._id });
+    expect(openCard).toMatchObject({ cancelled: true, items: [{ toolName: "test_make_quiz", input: quiz }] });
+    expect(openCardTurnData(openCard)).toContain("사용자가 취소한 확인 카드");
+    const out = await proposeWrite(tool, turn("1번 보기에서 6은 빼 줘", { openCard }), without6);
+    expect(out.confirmation.replaces).toBeUndefined();
+    expect(out.summary).toContain("questions[1].options[4]: 6 → (없음)");
+  });
+
   it("고친 카드가 나오면 앞 카드를 닫고, 달라진 곳을 모델에게 알린다", async () => {
     const openCard = await firstCard();
     const out = await proposeWrite(tool, turn("1번 보기에서 6은 빼 줘", { openCard }), without6);
