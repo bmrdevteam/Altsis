@@ -43,6 +43,6 @@ const RECEIVER = "수신";
 export const receiverNote = (message) => {
   const text = String(message || "");
   return text.includes(HONORED) && (text.includes(TO) || text.includes(RECEIVER))
-    ? "받는 곳과 「귀하」 앞의 이름이 함께 적혀 있습니다. 두 이름의 기관이 다르면 받는 곳에 적힌 기관으로 쓰고, 두 이름을 모두 들어 어느 쪽이 맞는지 답에서 확인을 부탁하세요."
+    ? "받는 곳과 「귀하」 앞의 이름이 함께 적혀 있습니다. 두 이름의 기관이 다르면 글에는 받는 곳에 적힌 기관 하나만 쓰세요. 수신 줄도 맨 끝의 「귀하」 앞도 그 기관이고, 다른 이름은 글 어디에도 남기지 않습니다. 두 이름을 모두 들어 어느 쪽이 맞는지는 답에서 확인을 부탁하세요."
     : "";
 };
