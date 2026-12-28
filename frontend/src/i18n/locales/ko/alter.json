@@ -359,6 +359,7 @@
   },
   "draft": {
     "documentDraft": "문서 초안",
+    "olderVersion": "「{{title}}」 앞 판",
     "refine": "있는 내용 다듬기",
     "writeNew": "새로 쓰기",
     "charCount": "{{n}}자",

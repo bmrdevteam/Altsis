@@ -359,6 +359,7 @@
   },
   "draft": {
     "documentDraft": "Document draft",
+    "olderVersion": "Earlier version of “{{title}}”",
     "refine": "Refine existing text",
     "writeNew": "Write new",
     "charCount": "{{n}} chars",
