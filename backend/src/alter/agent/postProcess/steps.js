@@ -148,7 +148,7 @@ export const POST_STEPS = [
       result.text = await ensureGeneralAdvice({ answer: result.text, message, generate });
       result.text = await ensureGivenMaterialReview({ answer: result.text, message, generate });
       // 적어 준 관찰 메모로 쓴 글(세특·종합의견)은 메모와 대조해, 바뀌거나 없던 일을 걷는다.
-      result.text = await matchGivenNotes({ text: result.text, message, generate });
+      result.text = await matchGivenNotes({ text: result.text, message, history: env.input.history, generate });
       result.text = await fixTableSums({ text: result.text, generate });
       return state;
     },

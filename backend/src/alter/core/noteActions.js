@@ -17,9 +17,11 @@ const LEAD = /^[^:]{1,12}:\s*/;
 const MAX = 12;
 const STATES = "있없";
 
-const opened = (word) => {
+/** 명사형 낱말을 꾸미는 꼴로(「봄」 → 「본」). 명사형이 아니면 빈 글. */
+export const opened = (word) => {
   const code = word.charCodeAt(word.length - 1);
-  if (!(code >= FIRST && code <= LAST) || (word.length > 1 && STATES.includes(word.at(-2)))) return "";
+  const before = word.at(-2) || "";
+  if (!(code >= FIRST && code <= LAST) || (before && (STATES.includes(before) || /\d/.test(before)))) return ""; // 「84점」은 동작이 아니다
   const final = (code - FIRST) % FINALS;
   return final === FINAL_M || final === FINAL_LM ? word.slice(0, -1) + String.fromCharCode(code - final + FINAL_N) : "";
 };
@@ -47,13 +49,17 @@ const TWO_EACH = "메모 한 가지마다 두 문장을 쓰세요: 한 일을 �
 /** 메모 한 가지로 쓸 수 있는 문장 수. 이보다 늘리면 없는 일을 지어낸다. */
 const PER_NOTE = 3;
 const NOTE_LINE = /^\s*[-*•]?\s*([^\s:：][^:：]{0,11})[:：]\s*(\S.*)$/;
+const peopleNotes = (message) =>
+  String(message || "").split("\n").map((line) => NOTE_LINE.exec(line)).filter(Boolean).map(([, name, notes]) => ({ name: name.trim(), count: notes.split(PIECE).filter((one) => one.trim()).length }));
+/** 「도래: 친구랑 잘 지냄」처럼 사람마다 한 줄씩, 짧은 명사형으로 적어 준 메모인가. 글머리표와 「메모」라는 말이 없어도 된다(2026-12-28 chain1 ch-25c). */
+export const givesPeopleNotes = (message) => peopleNotes(message).length >= 2 && noteActions(message).length >= 2;
 /**
  * 사람마다 메모가 몇 가지이고 몇 문장을 쓸지 센 줄. 「문장 8개쯤」과 「한 가지에 두 문장」만 말하자 40번 잰 답이 평균 5문장,
  * 300자 부탁에 170~280자였다(2026-12-28 teacher 23차까지의 tc-record-thin).
  */
 export const sentencePlan = (message) => {
   const total = sentenceCount(message);
-  const people = String(message || "").split("\n").map((line) => NOTE_LINE.exec(line)).filter(Boolean).map(([, name, notes]) => ({ name: name.trim(), count: notes.split(PIECE).filter((one) => one.trim()).length }));
+  const people = peopleNotes(message);
   if (!total || people.length < 2) return "";
   const lines = people.map(({ name, count }) => {
     const size = Math.min(total, count * PER_NOTE);
@@ -65,6 +71,10 @@ export const noteFill = (message) => {
   const size = sentencesAsked(message);
   return [NOTE_FILL, size && `${size} ${sentencePlan(message) || TWO_EACH}`].filter(Boolean).join(" ");
 };
+
+/** 앞 턴의 메모로 쓴 글을 고치는 턴에 주는 말. */
+export const EARLIER_NOTES =
+  "앞에서 받은 메모로 쓴 글을 고치는 말이면, 바꾸라는 곳만 바꾸고 나머지 문장은 그대로 두세요. 글의 바탕은 사용자가 준 메모와 나중에 한 말뿐입니다. 늘려 달라고 해도 메모에 없는 일·성격·능력을 더하지 마세요. 메모 한 가지로는 두세 문장까지만 쓰고, 그래도 모자라면 어떤 사실을 더 알려 주면 되는지 답 끝에 한 번 물으세요.";
 
 /** 풀이의 꼴이 글의 말끝으로 새지 않게 함께 주는 말 */
 export const NOTE_ENDING = "풀이는 뜻만 알려 줍니다. 풀이의 말끝을 글에 옮기지 말고, 명사형으로 끝내라는 말이 있으면 문장을 「~함」·「~임」·「~음」으로 끝내세요.";

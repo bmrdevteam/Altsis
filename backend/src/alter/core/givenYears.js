@@ -4,6 +4,7 @@
  */
 import { NO_DAY, SHORT_NO_DAY, WITH_DAY, koWeekday, kstToday, resolveDate, yearBefore } from "./koDates.js";
 import { yearSaidFor } from "./distantYear.js";
+import { lastYearOf, recordedDays } from "./recordedDays.js";
 import { plannedYear } from "./plannedYear.js";
 
 const SPAN_RE = /(\d{1,2})\D{1,3}(\d{1,2})\D{0,9}~\s*(\d{1,2})(?=\D|$)/g;
@@ -17,6 +18,7 @@ const SPAN_RE = /(\d{1,2})\D{1,3}(\d{1,2})\D{0,9}~\s*(\d{1,2})(?=\D|$)/g;
 const givenYears = (request, today) => {
   const years = new Map();
   const text = String(request || "");
+  const recorded = recordedDays(text);
   for (const form of [...WITH_DAY, ...NO_DAY, SHORT_NO_DAY]) {
     for (const m of text.matchAll(form.re)) {
       const p = form.parts(m);
@@ -24,7 +26,7 @@ const givenYears = (request, today) => {
       const key = `${p.month}-${p.day}`;
       const weekday = WITH_DAY.includes(form) ? m[6] : "";
       if (!weekday && years.has(key)) continue; // 요일과 함께 적은 곳에서 정한 해를 따른다
-      const said = yearSaidFor([text], p.month, p.day) || plannedYear({ text, said: "", ...p, weekday }, today);
+      const said = yearSaidFor([text], p.month, p.day) || (!weekday && recorded.has(key) && lastYearOf(p, today)) || plannedYear({ text, said: "", ...p, weekday }, today);
       const t = resolveDate(said ? { ...p, year: said } : { ...p, weekday }, today);
       if (t == null) continue;
       const found = new Date(t).getUTCFullYear();
@@ -40,8 +42,9 @@ const givenYears = (request, today) => {
  * 「1월 15일에 올린 글」은 지난 1월일 수 있어 가까운 해로 정하면 맞던 해를 틀리게 바꾼다.
  */
 const provenYears = (request, today) => {
-  const years = new Map();
   const text = String(request || "");
+  const years = new Map([...recordedDays(text)].map((key) => [key, lastYearOf({ month: Number(key.split("-")[0]), day: Number(key.split("-")[1]) }, today)]));
+  const recorded = new Set(years.keys());
   const base = new Date(today).getUTCFullYear();
   for (const { re, parts } of WITH_DAY) {
     for (const m of text.matchAll(re)) {
@@ -52,7 +55,7 @@ const provenYears = (request, today) => {
         return t != null && koWeekday(t) === m[6];
       });
       const key = `${p.month}-${p.day}`;
-      if (year) years.set(key, years.has(key) && years.get(key) !== year ? 0 : year);
+      if (year) years.set(key, years.has(key) && !recorded.has(key) && years.get(key) !== year ? 0 : year);
     }
   }
   // 「1월 11일(월)~13일(수)」: 달 없이 적은 끝날과 사이 날도 같은 해다(2026-12-26 of-consult-schedule: 12·13일이 2026년으로 남음).
@@ -72,7 +75,8 @@ const provenYears = (request, today) => {
 export const givenYearsNote = (request, now = new Date(), zone = undefined) => {
   const today = kstToday(now, zone);
   const thisYear = new Date(today).getUTCFullYear();
-  const found = [...provenYears(request, today)].filter(([, year]) => year && year !== thisYear).slice(0, 6);
+  const recorded = recordedDays(request);
+  const found = [...provenYears(request, today)].filter(([key, year]) => year && (year !== thisYear || recorded.has(key))).slice(0, 6);
   if (!found.length) return "";
   const label = ([key, year]) => {
     const [month, day] = key.split("-").map(Number);

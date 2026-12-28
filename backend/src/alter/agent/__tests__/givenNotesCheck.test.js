@@ -22,4 +22,17 @@ describe("적어 준 메모로 쓴 글을 메모와 대조하기", () => {
     expect(await matchGivenNotes({ text, message: "내일 일정 알려 줘", generate })).toBe(text);
     expect(generate).not.toHaveBeenCalled();
   });
+  it("메모를 앞에서 주고 글을 고치는 말만 한 턴도 처음 메모와 나중 말로 대조한다", async () => {
+    const history = [{ role: "user", content: message }, { role: "assistant", content: text }];
+    const long = text.replace("성실하게 생활함.", "성실하게 생활함. 학급 회의를 이끌며 친구들의 의견을 모으는 지도력이 돋보임.");
+    const generate = jest.fn(reply(text));
+    expect(await matchGivenNotes({ text: long, message: "가온이 글을 늘려 줘", history, generate })).toBe(text);
+    expect(generate.mock.calls[0][0].messages[0].content).toMatch(/화분에 물 줌[\s\S]*\[나중에 한 말\] 가온이 글을 늘려 줘/);
+  });
+  it("앞 답을 고쳐 쓴 답이 아니면 부르지 않는다", async () => {
+    const history = [{ role: "user", content: message }, { role: "assistant", content: text }];
+    const generate = jest.fn();
+    await matchGivenNotes({ text: "내일은 오전에 교무 회의가 있고 오후에는 과학실 안전 점검이 예정되어 있습니다. 준비할 서류는 점검표와 지난 회의록이며, 회의 장소는 교무실입니다. 마감이 가까운 일은 없습니다.", message: "내일 일정 알려 줘", history, generate });
+    expect(generate).not.toHaveBeenCalled();
+  });
 });
