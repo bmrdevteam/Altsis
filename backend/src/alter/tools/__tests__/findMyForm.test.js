@@ -168,6 +168,11 @@ describe("교사의 기안은 학생용 양식이나 보드 이름만 맞는 양
     }
   });
 
+  test("학생 과제는 제목 낱말이 겹쳐도 기안을 낼 양식이 아니다", async () => {
+    const task = { ...form("t3", "모둠 자료 조사 계획서"), board: "b2" };
+    expect((await find("현장체험학습 실시 계획 내부결재 기안문 써 줘", [family, task])).forms).toEqual([]);
+  });
+
   test("제목이 맞는 결재 양식과, 이름을 댄 신청 양식은 그대로 찾는다", async () => {
     const own = { ...form("t2", "외부 강사 특강 운영"), board: "b2", fields: [{ type: "approval" }] };
     expect((await find("진로 특강 기안 써 줘. 2학년 62명", [family, own])).forms.map((one) => one.form)).toEqual(["외부 강사 특강 운영"]);

@@ -33,14 +33,42 @@ const groupOfApprovers = (form, approvers = [], { heard, candidates }) => {
   return groupsOf(form, "approver").find((group) => heard.includes(squash(group.title)) && inside(group))?.title || "";
 };
 
+/** 「부장은 이바다」·「교감 결재는 한마루로」처럼 단계 이름 바로 뒤(네 글자 안)에 사용자가 말한 결재 후보. */
+const GAP = 4;
+const saidFor = (step, text, candidates) => {
+  for (const label of String(step.label).split(/[·/,]/).map(squash).filter(Boolean)) {
+    for (let at = text.lastIndexOf(label); at >= 0; at = at ? text.lastIndexOf(label, at - 1) : -1) {
+      const after = text.slice(at + label.length);
+      const hit = candidates.find((one) => {
+        const name = squash(nameOf(one));
+        const gap = name.length > 1 ? after.indexOf(name) : -1;
+        return gap >= 0 && gap <= GAP;
+      });
+      if (hit) return hit;
+    }
+  }
+  return null;
+};
+/**
+ * 사용자가 말했는데 모델이 다시 부르며 빠뜨린 결재자. 「부장은 이바다, 교감은 정나무로」라고 했는데 카드가 미지정으로 나왔다(2026-12-29 forms20 tf-recalc).
+ * 이번 말에 나온 단계는 이번 말만 본다. 한 사람이 두 단계에 걸리면 어느 쪽인지 몰라 넣지 않는다.
+ */
+const leftOutOf = (open, { now, heard, candidates }) => {
+  const found = open.map((step) => {
+    const inNow = String(step.label).split(/[·/,]/).map(squash).some((label) => label && now.includes(label));
+    return { step: step.label, person: saidFor(step, inNow ? now : heard, candidates)?.userId };
+  }).filter((one) => one.person);
+  return found.filter((one) => found.filter((other) => other.person === one.person).length === 1).map((one) => ({ ...one, person: String(one.person) }));
+};
+
 /**
  * @param {object} form
  * @param {object} data 도구 입력
- * @param {{ said: string, candidates: object[], last?: object[]|null, before?: object|null }} facts
- *   said: 사용자 말과 대화. last: 지난번 내 결재선. before: 고치는 중인 카드의 입력(이미 사용자에게 보인 결재자)
+ * @param {{ said: string, now?: string, candidates: object[], last?: object[]|null, before?: object|null }} facts
+ *   said: 사용자 말과 대화. now: 이번 말. last: 지난번 내 결재선. before: 고치는 중인 카드의 입력(이미 사용자에게 보인 결재자)
  * @returns {{ data: object }}
  */
-export const settlePeople = (form, data, { said, candidates, last = null, before = null }) => {
+export const settlePeople = (form, data, { said, now = said, candidates, last = null, before = null }) => {
   const field = respondentFields(form).find((one) => one.type === "approval");
   if (!field) return { data };
   const heard = squash(said);
@@ -68,6 +96,7 @@ export const settlePeople = (form, data, { said, candidates, last = null, before
     }
     group = null;
   }
+  if (!group && heard) approvers.push(...leftOutOf(picks.filter((step) => !has(step)), { now: squash(now), heard, candidates }));
   const known = new Set([...(group ? group.members.map((member) => member.user?.userId) : []), ...(last || []).map((step) => step.approver?.userId), ...(before?.approvers || []).map((one) => findPerson(candidates, one.person)?.userId)].filter(Boolean).map(String));
   const unsaid = !heard ? [] : approvers.filter((one) => {
     const person = findPerson(candidates, one.person);

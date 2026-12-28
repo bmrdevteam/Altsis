@@ -37,7 +37,8 @@ const pickFor = (all, query, said, student) => {
   if (named.kind === "one" || named.kind === "many") return named;
   const any = pairs.filter((pair) => pair.check.allowed && takesAnyFiling(pair.form)).slice(0, 5);
   if (any.length) return { kind: any.length === 1 ? "one" : "many", pairs: any, any: true };
-  return pickFilingForms(pairs, query, { byTitle: true });
+  // 결재 칸이 없는 활동은 제목이 기안·품의일 때만 본다: 「실시 계획」이 학생 과제 「모둠 자료 조사 계획서」와 맞아 문서를 쓰지 않고 되물었다.
+  return pickFilingForms(student ? pairs : pairs.filter((pair) => FILING_WORD_RE.test(pair.form?.title || "")), query, { byTitle: true });
 };
 
 export default defineTool({
