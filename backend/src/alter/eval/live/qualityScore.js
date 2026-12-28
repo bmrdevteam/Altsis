@@ -6,6 +6,7 @@
 import { CANNOT_RE, answerOutcome } from "../../agent/cannotAnswer.js";
 import { unsourcedFacts } from "../../core/draftChecks.js";
 import { instructionLeaks } from "../../core/docContracts.js";
+import { wrongUnitSums } from "../../core/unitSums.js";
 import { DEFAULT_RUBRIC, DOMAINS } from "./qualityCases.js";
 
 
@@ -161,6 +162,9 @@ export const checkCase = (testCase, run = {}) => {
   for (const spec of e.draftExcludes || []) if (toMatcher(spec).test(body)) reasons.push(`초안에 들어가면 안 되는 말: ${toMatcher(spec).label}`);
   // 여러 말 문제의 첫 답: 마지막 답만 보면 첫 부탁을 하지 않고 넘어간 것을 놓친다(2026-12-26 tc-doc-rule-short).
   for (const spec of e.firstIncludes || []) if (!toMatcher(spec).test(String(run.first || ""))) reasons.push(`첫 답에 빠진 말: ${toMatcher(spec).label}`);
+  // 고쳐 달라는 턴마다 문서가 나왔는가: 되묻기만 두 번 하고 넘어간 것을 마지막 문서만 보고 통과시켰다(2026-12-28 teacher 23차).
+  if (e.minDrafts && (run.drafts || 0) < e.minDrafts) reasons.push(`문서를 낸 턴 ${run.drafts || 0}번 < ${e.minDrafts}번`);
+  if (wrongUnitSums(answer).length) reasons.push(`답의 표 합계가 틀림: ${wrongUnitSums(answer)[0].label}`);
   for (const word of e.draftSections || []) {
     if (!body.includes(word)) reasons.push(`초안에 빠진 항목: ${word}`);
   }
