@@ -6,6 +6,7 @@
 
 import { splitDocMark } from "../core/draftEdit.js";
 import { isBriefRequest } from "../core/docContracts.js";
+import { savesToDrive } from "../core/driveSave.js";
 import { asksToWrite, isQuestionWithoutWriting, namesDocumentKind, postsToBoard } from "../routing/rules/intent.js";
 import { proseField } from "../core/webPage.js";
 
@@ -16,7 +17,7 @@ export const inlineShortDraft = (draft, message, prior = "") => {
   if (prior || proseField(draft) !== "content" || draft.earlier?.length) return null;
   const content = String(draft.content || "").trim();
   if (!content || content.length > INLINE_DRAFT_MAX) return null;
-  if (!isBriefRequest(message) || namesDocumentKind(message)) return null;
+  if (!isBriefRequest(message) || namesDocumentKind(message) || savesToDrive(message)) return null;
   return content;
 };
 
@@ -32,7 +33,7 @@ const ABOUT_MESSAGE = /보내\s*보세요|써\s*보세요|어떠세요|어떨까
 export const isMessageBodyAnswer = (text, message) => {
   const body = String(text || "").trim();
   if (!body || body.length > INLINE_DRAFT_MAX) return false;
-  if (!isBriefRequest(message) || namesDocumentKind(message)) return false;
+  if (!isBriefRequest(message) || namesDocumentKind(message) || savesToDrive(message)) return false;
   if (/^\s*(?:[-*>#|]|\d+\.)/m.test(body) || /["“”「」]/.test(body)) return false;
   return !ABOUT_MESSAGE.test(body);
 };

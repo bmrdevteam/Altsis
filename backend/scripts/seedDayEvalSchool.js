@@ -160,6 +160,7 @@ const academy = await Academy.create({
   tel: "010-9000-0000",
   isActivated: true,
   boardEnabled: true,
+  driveEnabled: true, // 시험 서버의 같은 학교처럼 「드라이브」를 켠다
   aiEnabled: true,
   aiProvider: ai.provider,
   aiModel: ai.model,

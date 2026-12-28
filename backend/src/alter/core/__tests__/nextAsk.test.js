@@ -1,11 +1,17 @@
 /** 추천 글: 답에서 떼어 내기, 한 줄로 다듬기, 사용자 말에서 추천에서 온 부분 가르기(core/nextAsk.js). */
-import { cleanNextAsk, NEXT_ASK_MAX, ownSaid, splitNextAsk, usesNextAsk } from "../nextAsk.js";
+import { cleanNextAsk, NEXT_ASK_MAX, ownSaid, splitBareAsk, splitNextAsk, usesNextAsk } from "../nextAsk.js";
 
 describe("답에서 추천 줄 떼기", () => {
   it("표시가 있으면 답과 추천으로 나누고, 없으면 답을 그대로 둔다", () => {
     expect(splitNextAsk("이번 주 일정은 세 개예요.\n\n<next>다음 주 일정도 보여 줘</next>\n")).toEqual({ text: "이번 주 일정은 세 개예요.", ask: "다음 주 일정도 보여 줘" });
     expect(splitNextAsk("  답 \n")).toEqual({ text: "  답 \n", ask: "" });
     expect(splitNextAsk(null)).toEqual({ text: "", ask: "" });
+  });
+
+  it("표시 없이 홀로 선 추천 줄도 떼지만, 말해 보라고 든 예시는 둔다", () => {
+    expect(splitBareAsk("안내문을 만들었습니다.\n\n이 안내문에 참여 신청 방법 항목을 추가해 줘\n\n문의처를 알려 주세요.")).toEqual({ text: "안내문을 만들었습니다.\n\n문의처를 알려 주세요.", ask: "이 안내문에 참여 신청 방법 항목을 추가해 줘" });
+    const shown = "이렇게 말씀해 보세요:\n\n이 안내문을 반으로 정리해 줘";
+    expect(splitBareAsk(shown)).toEqual({ text: shown, ask: "" });
   });
 
   it("여러 번 적으면 마지막 것만 쓰고 표시는 모두 뗀다", () => {
