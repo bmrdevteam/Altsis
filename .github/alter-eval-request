@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 교사 업무 전체 (2026-12-28T05:17:44Z)
+/alter-eval set=teacher only=tc-doc-service,tc-test-items,tc-lesson-next,tx-minutes-reversed,tw-settle,tw-accident,tx-parent-message,tx-pacing
+# 24차 흠 a (2026-12-28T06:24:03Z)
