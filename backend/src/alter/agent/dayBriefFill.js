@@ -80,12 +80,13 @@ export const withFirstLine = (text, line, name = "") => {
     lines = [...before, ...(before.length ? [""] : []), line, ...lines.slice(list)];
     at = before.length + (before.length ? 1 : 0);
   }
-  // 차례 목록 뒤에서 첫 줄과 같은 말(「먼저 <그 일>…」)로 다시 권한 줄은 자리와 상관없이 뺀다(db44 db2-priority: 끝과 가운데에 되풀이).
-  const lead = name && line.includes(name) ? squashAll(line.slice(0, line.indexOf(name) + name.length)) : "";
+  // 차례 목록 뒤에서 첫 줄과 같은 말머리(「먼저」)로 그 일을 다시 권한 줄은 자리와 상관없이 뺀다(db44 db2-priority: 끝과 가운데에 되풀이).
+  // 말머리와 이름 사이에 시각을 끼워도 같은 줄이다(db45: 「먼저 **08:20 과학실 시약 점검**부터 하세요.」).
+  const lead = name && line.includes(name) ? squashAll(line.slice(0, line.indexOf(name))) : "";
   const list = lead && at >= 0 ? lines.findIndex((row, i) => i > at && isItem(row)) : -1;
   if (list >= 0) {
     const plain = (row) => squashAll(row).replace(/\*/g, "");
-    lines = lines.filter((row, i) => i <= list || isItem(row) || !plain(row).startsWith(lead));
+    lines = lines.filter((row, i) => i <= list || isItem(row) || !(plain(row).startsWith(lead) && plain(row).includes(squashAll(name))));
     lines = lines.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd().split("\n");
   }
   let last = lines.length - 1;
