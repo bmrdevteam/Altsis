@@ -84,12 +84,12 @@ describe("되묻기 카드", () => {
     expect(html).toContain('<span class="bullet">날짜</span>');
   });
 
-  test("알아서 정해 줘 버튼은 서버가 켠 카드에만, 답하기 전에만 보인다", () => {
+  test("알아서 정하기 버튼은 서버가 켠 카드에만, 답하기 전에만 보인다", () => {
     const decide = askCardOf({ ...card, decideForMe: true })!;
     expect(decide.decideForMe).toBe(true);
-    expect(renderToStaticMarkup(<AskCard card={decide} answered={false} onAnswer={() => {}} />)).toContain("알아서 정해 줘");
-    expect(renderToStaticMarkup(<AskCard card={decide} answered onAnswer={() => {}} />)).not.toContain("알아서 정해 줘");
-    expect(renderToStaticMarkup(<AskCard card={askCardOf(card)!} answered={false} onAnswer={() => {}} />)).not.toContain("알아서 정해 줘");
+    expect(renderToStaticMarkup(<AskCard card={decide} answered={false} onAnswer={() => {}} />)).toContain("알아서 정하기");
+    expect(renderToStaticMarkup(<AskCard card={decide} answered onAnswer={() => {}} />)).not.toContain("알아서 정하기");
+    expect(renderToStaticMarkup(<AskCard card={askCardOf(card)!} answered={false} onAnswer={() => {}} />)).not.toContain("알아서 정하기");
   });
 
   test("#796 고르는 데 필요한 사실(후보 수)은 보기 위에 보인다", () => {
@@ -112,9 +112,9 @@ describe("되묻기 카드", () => {
 });
 
 describe("시안대로: 계획 카드 줄과 넘김 카드의 스킬 칩", () => {
-  test("에이전트 계획 카드는 할 일을 이름으로, 자리와 자료를 그 아래 한 줄로, 그리고 「자리 바꾸기」를 보인다", () => {
+  test("에이전트 계획 카드는 할 일을 이름으로, 자리와 자료를 그 아래 한 줄로, 단계와 「취소」·「자리 바꾸기」를 보인다", () => {
     const plan = askCardOf({
-      question: "이렇게 할까요?\n1. 상담 안내 공지 쓰기",
+      question: "이렇게 할까요?\n1. 상담 안내 공지 쓰기\n2. 상담 일정 추가",
       options: [{ label: "진행", ref: "abcdefgh12" }],
       allowText: false,
       plan: { task: "상담 안내 공지", place: "3학년 보드 · 문서", sources: "캘린더 상담 일정" },
@@ -124,6 +124,9 @@ describe("시안대로: 계획 카드 줄과 넘김 카드의 스킬 칩", () =>
     expect(html).toContain("상담 안내 공지");
     expect(html).toContain("3학년 보드 · 문서 · 캘린더 상담 일정");
     expect(html).toContain("자리 바꾸기");
+    expect(html).toContain("<span>1. 상담 안내 공지 쓰기</span><span>2. 상담 일정 추가</span>");
+    expect(html).toContain(">취소</button>");
+    expect(renderToStaticMarkup(<AskCard card={askCardOf({ ...card, decideForMe: true })!} answered={false} onAnswer={() => {}} />)).not.toContain(">취소</button>");
   });
 
   test("넘김 카드의 스킬 칩 보기(skill)는 남기고, 이상한 값은 버린다", () => {

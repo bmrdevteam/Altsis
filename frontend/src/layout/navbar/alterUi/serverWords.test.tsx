@@ -360,18 +360,29 @@ describe("Alter에 가는 기록", () => {
 describe("되묻기 카드의 「알아서 정해 줘」", () => {
   const ask = { question: "어느 보드인가요?", options: [{ label: "우리 반" }, { label: "교사회" }], decideForMe: true, allowText: false };
 
-  it("단추는 화면 언어로 짧게 「건너뛰기」, 보내는 말은 서버가 아는 그대로다", async () => {
+  it("단추는 화면 언어로 「알아서 정하기」, 보내는 말은 서버가 아는 그대로다", async () => {
     const onAnswer = jest.fn();
     const { unmount } = render(<AskCard card={ask} answered={false} onAnswer={onAnswer} />);
-    expect(screen.getByRole("button", { name: "건너뛰기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "알아서 정하기" })).toBeInTheDocument();
     unmount();
     await i18n.changeLanguage("en");
     render(<AskCard card={ask} answered={false} onAnswer={onAnswer} />);
-    screen.getByRole("button", { name: "Skip" }).click();
+    screen.getByRole("button", { name: "Decide for me" }).click();
     expect(onAnswer).toHaveBeenCalledWith(DECIDE_FOR_ME_TEXT);
     // 보기 이름(서버·모델이 지은 글)은 그대로 보이고 그대로 보낸다
     screen.getByRole("button", { name: "우리 반" }).click();
     expect(onAnswer).toHaveBeenLastCalledWith("우리 반");
+  });
+});
+
+describe("계획 카드의 「취소」", () => {
+  it("누르면 카드만 접고 아무 말도 보내지 않는다", () => {
+    const onAnswer = jest.fn();
+    render(<AskCard card={{ id: "plan-1", question: "이렇게 할까요?\n1. 공지 쓰기\n2. 일정 추가", options: [{ label: "진행" }], plan: { task: "상담 안내" } }} answered={false} onAnswer={onAnswer} />);
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.getByText("상담 안내 · 취소함")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "진행" })).toBeNull();
+    expect(onAnswer).not.toHaveBeenCalled();
   });
 });
 

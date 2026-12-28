@@ -5,8 +5,7 @@ import {
   matchCourse,
   pickTargetLabels,
   resolveEvaluationDraftContext,
-  wantsRewrite,
-} from "../lib/evaluationDraftTarget.js";
+  wantsRewrite, pickCourseInReach } from "../lib/evaluationDraftTarget.js";
 import { isCourseEvaluationDraft } from "../../routing/rules/intent.js";
 
 const courses = [
@@ -114,5 +113,26 @@ describe("평가 초안 문맥 단계", () => {
       summary: "이름이 맞는 수업이 여럿입니다: 과학 A, 과학 B. 어느 수업인지 물어보세요.",
     }));
     expect(out.stop).toContain("여럿");
+  });
+});
+
+describe("학교 관리자가 쓸 수업(#708)", () => {
+  const mine = [{ _id: "a", classTitle: "환경과 생태" }];
+  const school = [...mine, { _id: "b", classTitle: "1학년 과학" }, { _id: "c", classTitle: "2학년 과학" }];
+  const loadSchool = async () => school;
+  const text = "2학년 과학 세특 비어 있는 학생 초안 만들어 줘";
+
+  test("내 수업에 없는 이름은 학교 전체에서 찾고, 내 수업 하나로 넘겨짚지 않는다", async () => {
+    expect((await pickCourseInReach({ own: [], loadSchool, text })).course._id).toBe("c");
+    expect((await pickCourseInReach({ own: mine, loadSchool, text })).course._id).toBe("c");
+    expect((await pickCourseInReach({ own: mine, loadSchool, explicit: "2학년 과학" })).course._id).toBe("c");
+  });
+  test("내 수업 이름을 말했거나 수업을 말하지 않았으면 내 수업이다", async () => {
+    expect((await pickCourseInReach({ own: mine, loadSchool, text: "환경과 생태 세특 초안" })).course._id).toBe("a");
+    expect((await pickCourseInReach({ own: mine, loadSchool, text: "세특 초안 만들어 줘" })).course._id).toBe("a");
+    expect((await pickCourseInReach({ own: [], loadSchool, text: "과학 세특 초안" })).ambiguous).toHaveLength(2);
+  });
+  test("관리자가 아니면 학교 전체를 보지 않는다", async () => {
+    expect(await pickCourseInReach({ own: [], text })).toEqual({ none: true });
   });
 });
