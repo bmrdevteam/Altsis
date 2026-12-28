@@ -57,8 +57,9 @@ export const wrongDeltas = ({ request, before, after }) =>
 
 const ONE_WAY = "편도";
 const BOTH_WAYS = "왕복";
-const MONEY = /(\d[\d,]*)\s*원/g;
-const amounts = (text) => [...String(text).matchAll(MONEY)].map((m) => Number(m[1].replace(/,/g, "")));
+const WON = "원";
+const MONEY = /(\d[\d,]*)\s*(\p{L})/gu;
+const amounts = (text) => [...String(text).matchAll(MONEY)].filter((m) => m[2] === WON).map((m) => Number(m[1].replace(/,/g, "")));
 
 /** 「열차 편도 38,600원 왕복」을 왕복 38,600원으로 적은 줄(chain2 ch-04b). */
 export const oneWayAsBoth = ({ request, after }) => {
