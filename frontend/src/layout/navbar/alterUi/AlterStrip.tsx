@@ -91,8 +91,8 @@ const UsageChip = ({ usage }: { usage: TMyAiUsage | null }) => {
 };
 
 /**
- * 대화 위의 띠 한 줄: 대화 모드 · 스킬 · 그 밖의 칩 · 남은 양. 예전에는 화면 이름 줄이 위에, 스킬 칩 두세 줄과 사용량 줄이
- * 입력란 위에 있어 휴대폰에서 대화가 보이는 자리가 절반도 안 됐다.
+ * 입력창 바로 위의 띠 한 줄: 대화 모드 · 스킬 · 그 밖의 칩 · 남은 양. 무엇으로 보낼지는 쓰는 자리 곁에서 고른다
+ * (2026-12-28 선생님). 스킬을 다 펼치지 않고 목록 하나로 묶어 휴대폰에서도 한 줄이다.
  */
 const AlterStrip = ({ modes, mode, onMode, usage, children, ...skills }: Props) => {
   const talking = !skills.active && !skills.activeCustom;

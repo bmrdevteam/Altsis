@@ -236,6 +236,7 @@
     "openNamed": "Open {{title}}"
   },
   "ask": {
+    "title": "Question",
     "multiple": "You can pick more than one",
     "changePlace": "Change place",
     "typeOwn": "Type your own",
