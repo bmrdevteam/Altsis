@@ -255,17 +255,20 @@ describe("올리기", () => {
 describe("기본 템플릿", () => {
   const addDefaults = (user) => call(templates.addDefaults, user);
   /** 저장소의 기본 템플릿 수. 보드에서 쓰는 종류(보드 활동 20, 보드 5, 보드 문서 8)는 학교 관리자가 아니어도 본다. */
-  const SEED_COUNT = 38;
+  const SEED_COUNT = 39;
   const BOARD_KIND_COUNT = 33;
+  /** 영어 기본 템플릿. 나머지는 모두 한국어다. */
+  const ENGLISH_FILES = ["pack-us-high-school.json"];
+  const localeOf = (name) => (ENGLISH_FILES.includes(name) ? "en" : "ko");
 
-  test("저장소의 기본 템플릿 파일이 모두 받기 검사를 통과한다: 보드 활동 20, 시간표, 강의계획서, 출력 양식, 꾸러미 2, 보드 5, 보드 문서 8. 사람 정보 모양이 없다", async () => {
+  test("저장소의 기본 템플릿 파일이 모두 받기 검사를 통과한다: 보드 활동 20, 시간표, 강의계획서, 출력 양식, 꾸러미 3, 보드 5, 보드 문서 8. 사람 정보 모양이 없다", async () => {
     const seeds = await loadTemplateSeeds();
     const read = seeds.map(({ name, file }) => ({ name, file, ...readTemplateFile(file) }));
     const count = (kind) => read.filter((one) => one.kind === kind).length;
-    expect([count("boardActivity"), count("timetable"), count("syllabus"), count("print"), count("pack"), count("board"), count("boardPost"), read.length]).toEqual([20, 1, 1, 1, 2, 5, 8, SEED_COUNT]);
+    expect([count("boardActivity"), count("timetable"), count("syllabus"), count("print"), count("pack"), count("board"), count("boardPost"), read.length]).toEqual([20, 1, 1, 1, 3, 5, 8, SEED_COUNT]);
     expect(new Set(read.map((one) => `${one.kind}:${one.title}`)).size).toBe(read.length);
     for (const one of read) {
-      expect([one.name, one.file.format, one.locale, one.file.version]).toEqual([one.name, TEMPLATE_FILE_FORMAT, "ko", 1]);
+      expect([one.name, one.file.format, one.locale, one.file.version]).toEqual([one.name, TEMPLATE_FILE_FORMAT, localeOf(one.name), 1]);
       // 파일은 이미 「템플릿」 본문이다: 받기 검사를 거쳐도 달라지지 않는다.
       expect(withStableIds(one.payload)).toEqual(withStableIds(one.file.payload));
       // 적용할 때의 받기 검사도 통과한다.
@@ -279,6 +282,7 @@ describe("기본 템플릿", () => {
     expect(packs.map((pack) => [pack.title, pack.payload.forms.map((form) => form.type)])).toEqual([
       ["프로젝트 학교 방식 (고등)", ["timetable", "syllabus", "print"]],
       ["학교생활기록부 표준 (고등)", ["print"]],
+      ["U.S. High School", ["print"]],
     ]);
   });
 
@@ -291,7 +295,7 @@ describe("기본 템플릿", () => {
     expect(first.body.result.items.map((item) => item.status)).toEqual(Array(SEED_COUNT).fill("done"));
     const before = plain(await allStored());
     expect(before).toHaveLength(SEED_COUNT);
-    expect(new Set(before.map((one) => `${one.scope}:${one.locale}:${one.academyId}`))).toEqual(new Set(["global:ko:root"]));
+    expect(new Set(before.map((one) => `${one.scope}:${one.locale}:${one.academyId}`))).toEqual(new Set(["global:ko:root", "global:en:root"]));
 
     const second = await addDefaults(owner());
     expect(second.body.result.items.map((item) => item.status)).toEqual(Array(SEED_COUNT).fill("skipped"));
