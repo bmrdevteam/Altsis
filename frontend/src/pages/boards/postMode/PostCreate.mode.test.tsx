@@ -415,13 +415,56 @@ describe("쓰던 것을 잃지 않는다", () => {
     expect(window.confirm).not.toHaveBeenCalled();
   });
 
-  test("새 문서를 처음 저장하는 동안에는 쓰는 칸을 잠근다", async () => {
+  test("새 문서를 처음 저장해도 쓰던 화면이 그대로고, 그사이 더 쓴 것은 저장하지 않은 것으로 남는다", async () => {
+    const onCreated = jest.fn();
+    const leave: { current: (() => boolean) | null } = { current: null };
+    await open({ onCreated, confirmLeaveRef: leave });
+    type("제목", "계획");
+    await change("시트");
+    const editor = screen.getByText("시트 고치기");
+    fireEvent.click(editor);
+    let finish: (value: unknown) => void = () => undefined;
+    mockCreate.mockReturnValueOnce(new Promise((done) => (finish = done)));
+    await click("button", "저장");
+    fireEvent.click(editor);
+    await act(async () => finish({ post: { _id: "p9", revision: 0 } }));
+    expect(onCreated).toHaveBeenCalledWith("p9");
+    expect(screen.getByText("시트 고치기")).toBe(editor);
+    expect(window.alert).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("status").map((one) => one.textContent).join()).toMatch(/에 저장함/);
+    leave.current!();
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+
+    await click("button", "저장");
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(mockUpdate.mock.calls[0][0]).toMatchObject({ params: { _id: "p9" }, data: { baseRevision: 0, docSource: { mode: "sheet" } } });
+    (window.confirm as jest.Mock).mockClear();
+    leave.current!();
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  test("「저장」을 누르면 「공개」는 그대로고, 「공개」를 누르면 그 단추가 바뀐다", async () => {
+    await open();
+    type("제목", "제목");
+    type("글", "글");
+    mockCreate.mockReturnValue(new Promise(() => undefined));
+    await click("button", "저장");
+    expect(screen.getByRole("button", { name: "공개" })).toBeDisabled();
+    cleanup();
+    await open();
+    type("제목", "제목");
+    type("글", "글");
+    await click("button", "공개");
+    expect(screen.queryByRole("button", { name: "공개" })).toBeNull();
+  });
+
+  test("새 문서를 공개하며 저장하는 동안에는 쓰는 칸을 잠근다", async () => {
     await open();
     type("제목", "제목");
     type("글", "글");
     let fail: (reason: unknown) => void = () => undefined;
     mockCreate.mockReturnValueOnce(new Promise((_done, no) => (fail = no)));
-    await click("button", "저장");
+    await click("button", "공개");
     expect(screen.getByLabelText("글").closest("[inert]")).not.toBeNull();
     await act(async () => fail(new Error("끊김")));
     expect(screen.getByLabelText("글").closest("[inert]")).toBeNull();

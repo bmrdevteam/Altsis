@@ -233,9 +233,10 @@ const postSchema = mongoose.Schema(
       type: String,
       required: true,
     },
+    // 빈 글일 수 있다: 그림만 있는 발표·한글·홈페이지로 만든 문서는 원본에서 뽑을 글이 없다. 원본 없는 빈 글은 컨트롤러가 막는다.
     content: {
       type: String,
-      required: true,
+      default: "",
     },
     // 제목·본문이 저장될 때마다 1씩 올라감. 편집 화면의 동시 수정 감지용.
     revision: {
