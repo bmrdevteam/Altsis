@@ -3,6 +3,8 @@
  * 2026-12-28 teacher 23차를 사람이 읽듯 읽어 찾았다: 학생에게 나눠 줄 글의 문제 바로 밑에 정답이 있고(끝에 교사용 정답이 또 있음),
  * 평가 계획서에 「이번 자료에서는 관련 학교 지침을 찾지 못했습니다」, 적어 달라던 「향후 조치」는 「(추후 작성)」 한 줄이었다.
  */
+import { docKindOf } from "./docSkeletons.js";
+
 const HEADING = /^\s*#{1,4}\s/;
 const LEAD = /^[\s>*\-•\d.]+/;
 const ANSWER = "정답";
@@ -106,6 +108,8 @@ const isAhead = (text) => text.includes(NEXT) || text.includes(AHEAD) || text.in
 const MINUTES = "회의록";
 const REPORT = "경위서";
 const SETTLED = "정산서";
+/** 시험지의 시험 시간·일시는 학생에게 나중에 알릴 값이 아니라 교사가 인쇄하기 전에 적을 자리다(2026-12-28 fix3347a·b tc-test-items). */
+const isExam = (title) => docKindOf(title) === "exam";
 const isRecord = (title) => title.includes(MINUTES) || title.includes(REPORT) || title.includes(SETTLED);
 const SIGN = "결재";
 const CHECKED_BY = "확인자";
@@ -118,7 +122,8 @@ const TO_WRITE = "(기입 필요)";
  * 다 쓴 문장 끝(「…관련 부서에 보고함. (추후 안내)」)에서는 빼고, 이미 끝난 회의의 일시·장소와 결재 칸은 교사가 적을 자리로 바꾼다.
  */
 export const withLaterInPlace = (title, content) => {
-  const past = isRecord(String(title || ""));
+  const named = String(title || "");
+  const past = isRecord(named) || isExam(named);
   let ahead = false;
   return String(content || "")
     .split("\n")
