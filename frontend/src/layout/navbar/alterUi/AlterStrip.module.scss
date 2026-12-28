@@ -1,4 +1,4 @@
-// 입력창 바로 위의 띠 한 줄
+// 입력 상자 안 아랫줄
 .strip {
   position: relative;
   z-index: 5;
@@ -21,7 +21,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
+  min-height: 32px;
   border: 0;
   border-radius: 999px;
   background: none;
@@ -37,7 +37,7 @@ button.quiet {
   &::after {
     content: "";
     position: absolute;
-    inset: -8px 0;
+    inset: -6px 0;
   }
 
   &:hover:not(:disabled),
@@ -101,11 +101,10 @@ button.quiet {
   }
 }
 
-.pic {
-  display: grid;
+.glyph {
+  display: inline-flex;
   flex: none;
-  place-items: center;
-  width: 28px;
+  color: color-mix(in srgb, var(--tone) 82%, var(--accent-1));
 }
 
 .usage {

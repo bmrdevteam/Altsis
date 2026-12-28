@@ -5,7 +5,8 @@ import type { TAlterSkillId } from "contexts/alterContext";
 import { formatAlt } from "pages/admin/schools/tab/dashboardFormat";
 import type { TMyAiUsage } from "types/dashboard";
 import { getUsageMeter, remainingPercent } from "utils/aiUsageMeter";
-import { skillLook } from "./cardTone";
+import AnswerIcon from "./answerIcons";
+import { skillLook, type TCardLook } from "./cardTone";
 import { skillChipHint, skillName } from "./draftLabels";
 import ModeIcon from "./ModeIcon";
 import StripMenu from "./StripMenu";
@@ -40,6 +41,13 @@ type Props = TSkillPick & {
 
 type TRow = { key: string; name: string; hint?: string; icon: ReactNode; on: boolean; pick: () => void };
 
+/** 스킬의 그림: 카드와 같은 그림과 색을 배경 없이 작게 */
+const SkillGlyph = ({ tone: name, icon }: TCardLook) => (
+  <span className={`${style.glyph} ${tone.toned} ${toneClass(name)}`}>
+    <AnswerIcon name={icon} size={18} />
+  </span>
+);
+
 /** 누구에게 맡길지 고르는 단추 하나: 챗봇 · 에이전트 · 스킬. 지금 고른 것의 그림과 이름만 보인다. */
 const WhoMenu = ({ modes, mode, onMode, skills, active, onPick, custom, activeCustom, onPickCustom, onOpen, disabled }: Omit<Props, "usage" | "children">) => {
   const talking = !active && !activeCustom;
@@ -54,8 +62,8 @@ const WhoMenu = ({ modes, mode, onMode, skills, active, onPick, custom, activeCu
     },
   }));
   const work: TRow[] = [
-    ...skills.map((one) => ({ key: one, name: skillName(one), hint: skillChipHint(one), icon: <ToneIcon {...skillLook(one)} small />, on: one === active, pick: () => onPick(one) })),
-    ...custom.map((row) => ({ key: row._id, name: row.name, icon: <ToneIcon tone="custom" icon="bolt" small />, on: row._id === activeCustom, pick: () => onPickCustom(row._id === activeCustom ? "" : row._id) })),
+    ...skills.map((one) => ({ key: one, name: skillName(one), hint: skillChipHint(one), icon: <SkillGlyph {...skillLook(one)} />, on: one === active, pick: () => onPick(one) })),
+    ...custom.map((row) => ({ key: row._id, name: row.name, icon: <SkillGlyph tone="custom" icon="bolt" />, on: row._id === activeCustom, pick: () => onPickCustom(row._id === activeCustom ? "" : row._id) })),
   ];
   const rows = [...talk, ...work];
   const now = rows.find((row) => row.on) || rows[0];
@@ -83,7 +91,7 @@ const WhoMenu = ({ modes, mode, onMode, skills, active, onPick, custom, activeCu
               row.pick();
             }}
           >
-            <span className={style.pic}>{row.icon}</span>
+            {row.icon}
             <span>{row.name}</span>
           </button>
         ))
@@ -128,8 +136,8 @@ const UsageChip = ({ usage }: { usage: TMyAiUsage | null }) => {
 };
 
 /**
- * 입력창 바로 위의 띠 한 줄: 누구에게 맡길지 · 그 밖의 칩 · 남은 양. 쓰는 자리 곁에서 고르되 글보다 눈에 띄지 않게 작다
- * (2026-12-28 선생님: 단추 자체가 너무 크다, 남은 용량은 설명이 많다).
+ * 입력 상자 안 아랫줄의 단추들(ChatInputBar의 toolSlot): 누구에게 맡길지 · 그 밖의 칩 · 남은 양.
+ * 줄을 따로 두지 않고 클로드처럼 상자 하나에 모은다(2026-12-28 선생님이 고른 「한 상자」).
  */
 const AlterStrip = ({ usage, children, ...who }: Props) => (
   <div className={style.strip}>

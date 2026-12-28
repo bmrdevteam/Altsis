@@ -4687,27 +4687,6 @@ const AlterPanel = ({ onClose }: Props) => {
           </div>
         ) : null}
         <OpenTasksChip seasonId={alterPlace} refreshKey={tasksRefreshKey(messages)} disabled={isWorking} onResume={resumeTask} />
-        <AlterStrip
-          modes={skillChips.filter((s) => s === "chat" || s === "agent")}
-          mode={selectedSkill}
-          onMode={(m) => (selectedSkill === m ? undefined : selectSkill(m))}
-          skills={pageSkills}
-          active={pageSkills.find((s) => s === selectedSkill) || null}
-          onPick={selectSkill}
-          custom={customSkills}
-          activeCustom={pickedCustomSkill}
-          onPickCustom={pickCustomSkill}
-          onOpen={() => void refreshCustomSkills()}
-          disabled={isWorking}
-          usage={myUsage}
-        >
-          {showDataExpandBadge ? (
-            <button type="button" className={`${tone.chip} ${tone.toned} ${toneClass("agent")}`} aria-pressed={dataExpand} title={dataExpand ? i18n.t("alter:data.expandOn") : i18n.t("alter:data.expandOff")} onClick={() => setDataExpand((v) => !v)}>
-              {i18n.t("alter:data.expand")}
-            </button>
-          ) : null}
-          {!aiTaskMode ? null : <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />}
-        </AlterStrip>
         {attachmentChips}
         {(() => {
           const note = aiTaskMessageForAnswer(messages, draft) ? null : messageLengthNote(draft.length); // AI 작업 답은 한도 없이 받는 길로 간다
@@ -4730,6 +4709,29 @@ const AlterPanel = ({ onClose }: Props) => {
           sendActive={composerNext !== "none"}
           sendTitle={i18n.t("alter:ui.send")}
           leftSlot={attachButton}
+          toolSlot={
+            <AlterStrip
+              modes={skillChips.filter((s) => s === "chat" || s === "agent")}
+              mode={selectedSkill}
+              onMode={(m) => (selectedSkill === m ? undefined : selectSkill(m))}
+              skills={pageSkills}
+              active={pageSkills.find((s) => s === selectedSkill) || null}
+              onPick={selectSkill}
+              custom={customSkills}
+              activeCustom={pickedCustomSkill}
+              onPickCustom={pickCustomSkill}
+              onOpen={() => void refreshCustomSkills()}
+              disabled={isWorking}
+              usage={myUsage}
+            >
+              {showDataExpandBadge ? (
+                <button type="button" className={`${tone.chip} ${tone.toned} ${toneClass("agent")}`} aria-pressed={dataExpand} title={dataExpand ? i18n.t("alter:data.expandOn") : i18n.t("alter:data.expandOff")} onClick={() => setDataExpand((v) => !v)}>
+                  {i18n.t("alter:data.expand")}
+                </button>
+              ) : null}
+              {!aiTaskMode ? null : <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />}
+            </AlterStrip>
+          }
           focusNonce={composerFocusNonce}
           showTextarea // 모든 모드에서 입력란을 보인다(설정 모드 목록은 inPrep과 같아 늘 참이었다)
           centerHint={undefined}

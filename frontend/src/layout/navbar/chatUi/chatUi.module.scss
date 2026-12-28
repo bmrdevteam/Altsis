@@ -524,6 +524,23 @@
   }
 }
 
+// 두 줄 상자: 글이 윗줄을 다 쓰고, 단추는 아랫줄에 모인다.
+.withTools {
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px;
+
+  > .textarea {
+    flex: 1 0 100%;
+    padding: 4px 8px 2px;
+  }
+}
+
+.tools {
+  flex: 1;
+  min-width: 0;
+}
+
 .textarea {
   flex: 1;
   min-height: 32px;

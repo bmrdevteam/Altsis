@@ -136,7 +136,7 @@
   opacity: 0.7;
 }
 
-/* 입력창 위 띠의 단추(StripMenu)와 거기서 열리는 목록 */
+/* 입력 상자 안의 단추(StripMenu)와 거기서 열리는 목록 */
 .modeWrap {
   position: relative;
   display: inline-flex;
@@ -144,7 +144,7 @@
 
 .modeMenu {
   position: absolute;
-  // 띠가 입력창 바로 위에 있어 목록은 위로 열린다.
+  // 단추가 화면 맨 아래에 있어 목록은 위로 열린다.
   bottom: calc(100% + 10px);
   left: 0;
   z-index: 20;

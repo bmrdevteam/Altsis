@@ -25,7 +25,7 @@ const setup = (props: Partial<Parameters<typeof AlterStrip>[0]> = {}) => {
 };
 const names = () => screen.queryAllByRole("menuitemradio").map((el) => el.textContent);
 
-describe("입력창 위 띠", () => {
+describe("입력 상자 안의 단추들", () => {
   it("챗봇·에이전트·스킬을 단추 하나에서 고른다", () => {
     const onOpen = jest.fn();
     const got = setup({ onOpen });

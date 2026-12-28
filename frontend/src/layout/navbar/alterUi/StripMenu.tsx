@@ -17,7 +17,7 @@ type Props = {
   children: (close: () => void) => ReactNode;
 };
 
-/** 입력창 위 띠의 칩 하나와 그 위로 열리는 목록. Esc·바깥 누르기로 닫힌다(#2378). */
+/** 입력 상자 안의 단추 하나와 그 위로 열리는 목록. Esc·바깥 누르기로 닫힌다(#2378). */
 const StripMenu = ({ label, className, buttonLabel, ariaLabel, popup = "menu", disabled, onOpen, end, children }: Props) => {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement | null>(null);
