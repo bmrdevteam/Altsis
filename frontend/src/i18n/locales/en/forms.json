@@ -191,10 +191,6 @@
     },
     "field": {
       "condToggle": "Conditional display",
-      "dupCheck": "Duplicate check",
-      "free": "Free",
-      "preReg": "Pre-registered",
-      "allowedCount": "Allowed count",
       "dragCollapse": "Drag to reorder · click to collapse",
       "drag": "Drag to reorder",
       "titleContent": "Info document title (optional)",
@@ -392,10 +388,6 @@
       "daysOnly": "Only {{days}} can be selected",
       "none": "No dates can be selected right now.",
       "selectable": "Selectable: {{dates}}"
-    },
-    "option": {
-      "closed": " (closed)",
-      "closedTag": "(closed)"
     },
     "rating": {
       "aria": "Star rating",
@@ -1131,29 +1123,6 @@
     "outOfMany": "/ {{max}} pts",
     "scoreRange": "Enter a score from 0 to {{max}}."
   },
-  "combo": {
-    "fillAll": "Enter values for every field.",
-    "confirm": "Create {{n}} pre-registration rows?",
-    "confirmOne": "Create {{n}} pre-registration row?",
-    "confirmMany": "Create {{n}} pre-registration rows?",
-    "created": "Created {{n}} rows.",
-    "createdOne": "Created {{n}} row.",
-    "createdMany": "Created {{n}} rows.",
-    "title": "Combination generator",
-    "intro": "Builds combinations of the pre-registration fields' values and adds them to the sheet as empty rows.",
-    "count": "({{n}})",
-    "apply": "Apply",
-    "min": "Min",
-    "max": "Max",
-    "step": "Step:",
-    "valuesPlaceholder": "value1, value2, value3 (comma-separated)",
-    "picked": "Selected: {{values}}",
-    "andMore": " ... and {{n}} more",
-    "total": "{{label}} = <b>{{n}}</b>",
-    "cancel": "Cancel",
-    "creating": "Creating...",
-    "create": "Create {{n}}"
-  },
   "multi": {
     "filter": {
       "all": "All",
@@ -1286,13 +1255,12 @@
   },
   "misc": {
     "dup": {
-      "busy": "{{option}} (taken)",
-      "pickFirst": "Select {{names}} first to pick from what is free.",
-      "checking": "Checking what is available...",
-      "failed": "Could not load what is available.",
-      "pickOther": "Select the other items first to see only what is available.",
-      "noneAtTime": "Nothing can be selected at this time.",
-      "none": "Nothing can be selected."
+      "pickFirst": "Choose first: {{names}}",
+      "checking": "Checking open spots...",
+      "failed": "Could not load open spots.",
+      "pickOther": "Choose the other items first.",
+      "noneAtTime": "Everything is full.",
+      "none": "Everything is full."
     },
     "resource": {
       "uploadAria": "Upload reference file",
@@ -1395,7 +1363,7 @@
   "exam": {
     "settings": {
       "exam": "Exam",
-      "examHint": "Questions open on Start and can be submitted once. Approval, circulation, counter and chatbot fields and duplicate checks cannot be used.",
+      "examHint": "Questions open on Start and can be submitted once. Approval, circulation, counter and chatbot fields and sign-up methods cannot be used.",
       "minutes": "Time limit",
       "minutesHint": "Leave blank for no limit. When time is up, the answers so far are submitted.",
       "minuteUnit": "min",
@@ -1447,5 +1415,69 @@
       "moreLabel": "Give {{name}} 10 more minutes",
       "extra": "{{n}} min added"
     }
+  },
+  "signup": {
+    "title": "Sign-up method",
+    "mode": {
+      "none": "No limit",
+      "firstCome": "First come",
+      "reserve": "Booking",
+      "slots": "Set slots"
+    },
+    "example": {
+      "none": "Surveys, assignments",
+      "firstCome": "Clubs, special classes",
+      "reserve": "Classrooms, equipment",
+      "slots": "Meeting times, seats"
+    },
+    "badge": {
+      "firstCome": "First come",
+      "reserve": "Booking",
+      "slots": "Set slots"
+    },
+    "lead": {
+      "perOption": "per option, up to",
+      "perValue": "per same answer, up to",
+      "reserve": "all the same, up to",
+      "slots": "per slot, up to"
+    },
+    "unit": {
+      "peopleOne": "person",
+      "peopleMany": "people",
+      "requestsOne": "request",
+      "requestsMany": "requests",
+      "seatsOne": "person",
+      "seatsMany": "people"
+    },
+    "limit": "Number accepted",
+    "pickField": "Choose a question",
+    "changeField": "Change",
+    "dropField": "Remove {{name}}"
+  },
+  "slots": {
+    "make": "Create slots",
+    "cancel": "Cancel",
+    "making": "Creating...",
+    "makeNOne": "Create {{n}} slot",
+    "makeNMany": "Create {{n}} slots",
+    "totalOne": "{{n}} slot",
+    "totalMany": "{{n}} slots",
+    "empty": "There are no slots yet.",
+    "saveFirst": "Save the form and create slots?",
+    "from": "Start",
+    "to": "End",
+    "everyMinutes": "min apart",
+    "every": "Interval",
+    "valuesPlaceholder": "Value 1, value 2, value 3 (separated by commas)"
+  },
+  "seat": {
+    "full": "Full",
+    "free": "Open",
+    "leftOne": "{{n}} left",
+    "leftMany": "{{n}} left",
+    "noSlots": "There are no open slots yet.",
+    "taken": "Just filled up: {{what}}",
+    "mine": "You already signed up: {{what}}",
+    "pickAnother": "Choose another one."
   }
 }

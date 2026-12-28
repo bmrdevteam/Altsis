@@ -178,6 +178,7 @@ import { getDraftSkill, registerDraftSkill, runDraftSkill, toSkillTurnResult } f
 import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
+import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
 import { say } from "./aiAlterPublic.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
@@ -2621,7 +2622,7 @@ export const executeDocumentDraftSkill = async ({
     writeMode === "refine"
       ? `역할: 기존 문서를 요청대로 고친 완성본 마크다운을 만듭니다.
 - 요청이 가리키는 부분만 고치고 나머지 문장은 글자 그대로 두세요(예: 「둘째 문단만」이면 그 문단만). 요청이 전체 다듬기이거나 문서를 다른 주제로 바꾸는 것이면 문장·구성을 모두 고치세요.
-- 제목·소제목·목록·표·체크리스트로 구조를 바꾸는 것은 요청이 있을 때만 하세요(#2595). 문서 형태는 ${docTypeLabel}입니다.
+- 제목·소제목·목록·표·체크리스트로 구조를 바꾸는 것은 요청이 있을 때만 하세요(#2595). 꾸밈을 바꾸라는 요청에 문서를 HTML이나 html-app으로 바꾸지 마세요. 문서 형태는 ${docTypeLabel}입니다.
 ${sharedRules}`
       : `역할: 요청·자료를 바탕으로 새 문서 마크다운 초안을 만듭니다.
 - 문서 형태(${docTypeLabel})에 맞는 구조로 작성하세요. 표는 견줄 값이 있을 때, 체크리스트는 읽는 사람이 실제로 할 일이 있을 때만 쓰고, 이미 적은 내용을 되묻는 확인란은 만들지 마세요.
@@ -2689,7 +2690,8 @@ ${currentContent || "(없음)"}
 
     const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.DOCUMENT_DRAFT, provider, modelName, tokenUsage });
     if (asked) return asked;
-    const styled = readStyled(generated.text || "", kept.styling, writeMode, `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}`);
+    const styled = readStyled(generated.text || "", ...(generated.restyled ? [RESTYLING, "create"] : [kept.styling, writeMode]), `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}${generated.restyled ? `\n${currentContent}` : ""}`);
+    if (generated.restyled && styled) styled.skipped = [...styled.skipped, ...lostLines(currentContent, `${styled.title}\n${styled.doc.kicker}\n${styled.content}`)];
     const parsed = styled || parseDocumentDraftResponse(generated.text || "");
     let title = truncateText(
       maskSensitiveText(parsed.title || "").text,

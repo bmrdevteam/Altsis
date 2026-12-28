@@ -28,7 +28,6 @@ import {
   getDuplicateCheckFields,
   buildDupCounterKeys,
   dupFieldType,
-  listFreeDupOptions,
 } from "../services/altForms.js";
 import {
   claimDupKeys,
@@ -50,6 +49,7 @@ import {
 } from "../services/sheetRowDraft.js";
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
+import { freeSeats, isSeatFieldType } from "../services/dupSeats.js";
 import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
@@ -144,7 +144,7 @@ const dupModels = (academyId) => ({
   Counter: AltFormDupCounter(academyId),
   Row: AltSheetRow(academyId),
 });
-const dupKind = (mine) => (mine ? "combinationMine" : "combinationTaken"); // 「이미 같은 조합으로 신청」 / 「이미 선택된 조합」
+const dupKind = (mine) => (mine ? "combinationMine" : "combinationTaken"); // 「이미 신청한 자리」 / 「이미 마감된 자리」
 
 const readSheetData = (data) =>
   data instanceof Map ? Object.fromEntries(data) : { ...(data || {}) };
@@ -1769,11 +1769,10 @@ export const findAvailableOptions = async (req, res) => {
     const targetField = form.fields.find(
       (field) => String(field._id) === String(req.query.field)
     );
-    const targetType = dupFieldType(targetField);
     if (
       !targetField ||
       !targetField.duplicateCheck?.enabled ||
-      (targetType !== "select" && targetType !== "radio")
+      !isSeatFieldType(dupFieldType(targetField))
     ) {
       return res.status(400).send({ message: FIELD_REQUIRED("field") });
     }
@@ -1820,19 +1819,9 @@ export const findAvailableOptions = async (req, res) => {
       .lean();
 
     const allowedCount = dupFields[0]?.duplicateCheck?.allowedCount || 1;
-    const result = listFreeDupOptions({
-      dupFields,
-      targetField,
-      values,
-      rows,
-      allowedCount,
-      excludeRowId,
-    });
-
-    return res.status(200).send({
-      ready: result.ready,
-      options: result.options,
-    });
+    // options는 left를 모르는 예전 화면이 쓴다
+    const { ready, left, options } = freeSeats({ dupFields, targetField, values, rows, allowedCount, excludeRowId });
+    return res.status(200).send({ ready, left, options, limit: allowedCount });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -1899,6 +1888,7 @@ export const findAvailableCombinations = async (req, res) => {
 
       const combinations = Array.from(combMap.values()).map((c) => ({
         values: c.values,
+        total: c.total,
         availableCount: c.total - c.filled,
       }));
 

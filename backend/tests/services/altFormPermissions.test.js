@@ -322,6 +322,11 @@ describe("group membership without altBoardRole", () => {
     expect(canManageForm(openBoard, groupStudent)).toBe(false);
   });
 
+  test("school manager can create activities, as the board screen offers", () => {
+    expect(canManageForm(closedBoard, managerUser)).toBe(true);
+    expect(canManageForm(closedBoard, groupStudent)).toBe(false);
+  });
+
   test("school manager without membership has no board role", () => {
     expect(getAltBoardRole(closedBoard, managerUser, "manager")).toBe(null);
     expect(isFormMember(inheritForm, closedBoard, managerUser, null)).toBe(
