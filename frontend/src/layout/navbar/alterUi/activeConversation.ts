@@ -57,6 +57,17 @@ export const writeActiveConversation = (
   box.setItem(keyFor(userId, schoolId), JSON.stringify(row));
 };
 
+/** 이 브라우저에서 Alter를 쓴 적이 있는 계정들 */
+export const accountsWithConversation = (): string[] => {
+  const box = storage();
+  if (!box) return [];
+  const prefix = `${KEY}:`;
+  return Object.keys(box)
+    .filter((key) => key.startsWith(prefix))
+    .map((key) => key.slice(prefix.length).split(":")[0])
+    .filter((id, at, ids) => ids.indexOf(id) === at);
+};
+
 /**
  * A stored row wins, including an explicit empty id (the user started a new chat).
  * No stored row falls back to the server's last active conversation.
