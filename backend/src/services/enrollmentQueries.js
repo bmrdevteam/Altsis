@@ -32,16 +32,14 @@ export const loadOpenEnrollmentSeason = async (academyId, syllabus, registration
 };
 
 /**
- * 수강 목록 조회. 쿼리를 그대로 넘기지 않고 읽을 범위를 정한 뒤 읽는다.
+ * 수강 목록을 읽을 수 있는지와 그때 쓸 조건. 판정에 필요한 문서를 읽어 decideEnrollmentListAccess에 넘긴다.
+ * 수강 목록 조회와 남의 캘린더에 수업 채우기(services/enrollmentCalendarSync.js)가 함께 쓴다.
  *
  * @param {{ _id: unknown, academyId: string, auth?: string, schools?: unknown[] }} user req.user
- * @param {Record<string, unknown>} rawQuery req.query
- * @returns {Promise<{ status: number, body: object }>}
+ * @param {{ syllabus?: string, season?: string, student?: string }} query parseEnrollmentListQuery를 지난 조건
+ * @returns {Promise<{ ok: true, filter: object } | { ok: false, status: number, message: string }>}
  */
-export const listEnrollmentsFor = async (user, rawQuery) => {
-  const parsed = parseEnrollmentListQuery(rawQuery);
-  if (!parsed.ok) return { status: parsed.status, body: { message: parsed.message } };
-  const { query } = parsed;
+export const enrollmentListAccessFor = async (user, query) => {
   const { academyId } = user;
   const own = isOwnEnrollmentQuery(user, query);
 
@@ -58,10 +56,23 @@ export const listEnrollmentsFor = async (user, rawQuery) => {
       ? Boolean(await Registration(academyId).exists({ season: seasonId, user: query.student, "parents.user": user._id }))
       : false;
 
-  const access = decideEnrollmentListAccess({ user, query, syllabus, season, viewerInSeason, parentOfStudent });
+  return decideEnrollmentListAccess({ user, query, syllabus, season, viewerInSeason, parentOfStudent });
+};
+
+/**
+ * 수강 목록 조회. 쿼리를 그대로 넘기지 않고 읽을 범위를 정한 뒤 읽는다.
+ *
+ * @param {{ _id: unknown, academyId: string, auth?: string, schools?: unknown[] }} user req.user
+ * @param {Record<string, unknown>} rawQuery req.query
+ * @returns {Promise<{ status: number, body: object }>}
+ */
+export const listEnrollmentsFor = async (user, rawQuery) => {
+  const parsed = parseEnrollmentListQuery(rawQuery);
+  if (!parsed.ok) return { status: parsed.status, body: { message: parsed.message } };
+  const access = await enrollmentListAccessFor(user, parsed.query);
   if (!access.ok) return { status: access.status, body: { message: access.message } };
 
-  const enrollments = await Enrollment(academyId).find(access.filter).select("-evaluation").lean();
+  const enrollments = await Enrollment(user.academyId).find(access.filter).select("-evaluation").lean();
   return { status: 200, body: { enrollments: hideOthersPrivateFields(enrollments, user._id) } };
 };
 
