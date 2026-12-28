@@ -52,7 +52,7 @@ export const buildTemplateSeedFiles = (projectPackFile, seedFiles) => {
   const record = buildProjectRecordForm();
   const kept = (projectPackFile.payload.forms || []).filter((form) => form.type !== "print");
   return {
-    [PROJECT_RECORD_FILE]: templateFile("print", record.title, "꾸러미 「프로젝트 학교 방식 (고등)」의 기록 양식과 평가 항목을 읽는 생활기록부", record),
+    [PROJECT_RECORD_FILE]: templateFile("print", record.title, "양식 세트 「프로젝트 학교 방식 (고등)」의 기록 양식과 평가 항목을 읽는 생활기록부", record),
     [PROJECT_PACK_FILE]: { ...projectPackFile, payload: { ...projectPackFile.payload, forms: [...kept, record] } },
     [STANDARD_PACK_FILE]: templateFile("pack", STANDARD_PACK_TITLE, STANDARD_PACK_DESCRIPTION, buildStandardPack()),
     [US_PACK_FILE]: templateFile("pack", US_PACK_TITLE, US_PACK_DESCRIPTION, buildUsHighSchoolPack(), "en"),

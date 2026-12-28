@@ -634,8 +634,8 @@
     "PERMISSION_DENIED": "권한이 없습니다.",
     "FORMARCHIVE_INVALID": "기록 양식에 쓸 수 없는 값이 있습니다.",
     "FORMEVALUATION_INVALID": "평가 항목에 쓸 수 없는 값이 있습니다.",
-    "PACK_INVALID": "꾸러미 내용이 올바르지 않습니다.",
-    "PACK_REQUIRED": "꾸러미에 담을 것을 고르세요.",
+    "PACK_INVALID": "양식 세트 내용이 올바르지 않습니다.",
+    "PACK_REQUIRED": "양식 세트에 담을 것을 고르세요.",
     "LOGIN_REQUIRED": "로그인이 필요합니다. 다시 로그인해 주세요.",
     "BOARD_CONNECTED_ALREADY": "이미 보드가 연결된 수업입니다.",
     "SYLLABUS_CONNECTED_ALREADY": "이미 다른 수업에 연결된 보드입니다.",
@@ -1172,7 +1172,7 @@
       "timetable": "시간표",
       "syllabus": "강의계획서",
       "print": "출력",
-      "pack": "꾸러미",
+      "pack": "양식 세트",
       "boardPost": "문서",
       "board": "보드"
     },
@@ -1189,9 +1189,9 @@
       }
     },
     "pack": {
-      "name": "꾸러미",
-      "create": "꾸러미 만들기",
-      "saved": "꾸러미를 만들었습니다.",
+      "name": "양식 세트",
+      "create": "양식 세트 만들기",
+      "saved": "양식 세트를 만들었습니다.",
       "season": "학기",
       "noSeason": "학기 없음",
       "planFailed": "미리 보기를 불러오지 못했습니다.",

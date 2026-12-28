@@ -228,7 +228,7 @@ describe("첫 화면: 꾸러미 소개", () => {
     );
     expect(sections()).toEqual([
       ["시간표", ["시간표 (주 5일)"]],
-      ["꾸러미", ["프로젝트 학교 방식", "덜 쓴 꾸러미"]],
+      ["양식 세트", ["프로젝트 학교 방식", "덜 쓴 꾸러미"]],
     ]);
     await click(byText("담긴 것 보기"));
     expect(mockApi.RTemplate).toHaveBeenCalledWith({
@@ -242,7 +242,7 @@ describe("첫 화면: 꾸러미 소개", () => {
   it("앞에 놓을 묶음을 주면 그 종류가 맨 앞에 온다. 꾸러미가 없으면 소개도 없다", async () => {
     withPack();
     await setup({ kinds: ["timetable", "pack"], firstGroup: "pack" });
-    expect(sections().map(([name]) => name)).toEqual(["꾸러미", "시간표"]);
+    expect(sections().map(([name]) => name)).toEqual(["양식 세트", "시간표"]);
     act(() => root.unmount());
     root = createRoot(container);
     mockApi.RTemplates.mockResolvedValue({ templates: TEMPLATES });
