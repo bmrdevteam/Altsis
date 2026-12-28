@@ -174,6 +174,18 @@ describe("챙길 것 차례", () => {
     ];
     expect(urgentClosing(rowsIn, "2026-12-14")).toEqual([rowsIn[0], rowsIn[3]]);
   });
+  test("앞날을 물으면 그날과 다음 날 마감을 고른다(db43: 이틀 뒤 우선순위에서 그날 마감이 빠짐)", () => {
+    const rowsIn = ["2026-12-14", "2026-12-16", "2026-12-17", "2026-12-18"].map((closeDay) => ({ closeDay, total: 5, missing: 3 }));
+    expect(urgentClosing(rowsIn, "2026-12-14", "2026-12-16")).toEqual([rowsIn[1], rowsIn[2]]);
+    expect(urgentClosing(rowsIn, "2026-12-14", "2026-12-10")).toEqual([rowsIn[0]]);
+  });
+  test("지난 마감은 이미 마감됐다고 적고 마감 전 일을 권하지 않는다", () => {
+    const row = { title: "탐구 보고서", board: "과학", closeDay: "2026-12-13", closeTime: "17:00", total: 0, missing: 0 };
+    expect(closingLines([{ ...row, draft: true }, { ...row, total: 5, missing: 2 }], "2026-12-14")).toEqual([
+      "「탐구 보고서」(과학) 12월 13일(일) 17:00 이미 마감됨, 비공개인 채로 지남",
+      "「탐구 보고서」(과학) 12월 13일(일) 17:00 이미 마감됨, 5명 중 2명 아직 안 냄",
+    ]);
+  });
   test("비공개·0명 활동 마감 줄(2026-12-17 하루 정리 측정: 비공개 초안 마감이 안 보임)", () => {
     expect(
       closingLines(
