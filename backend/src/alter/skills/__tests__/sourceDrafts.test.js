@@ -54,10 +54,10 @@ describe("초안이 나온 뒤", () => {
   });
 
   test("일이 이 초안뿐인 한국어 말이면 그대로 끝낼 답을 준다", () => {
-    expect(done("deck-draft", {}, { alone: true, language: "ko" }).closing).toBe("만들었습니다. 넣을 보드를 골라 주세요.");
-    expect(done("deck-draft", {}, { alone: true, language: "ko" }, { deckOpen: true })).toEqual({ note: "", closing: "만들었습니다." });
-    expect(done("deck-draft", {}, { alone: false, language: "ko" }).closing).toBeUndefined();
-    expect(done("deck-draft", {}, { alone: true, language: "en" }).closing).toBeUndefined();
+    expect(done("deck-draft", {}, { alone: true, language: "ko" }).endWith).toBe("만들었습니다. 넣을 보드를 골라 주세요.");
+    expect(done("deck-draft", {}, { alone: true, language: "ko" }, { deckOpen: true })).toEqual({ note: "", endWith: "만들었습니다." });
+    expect(done("deck-draft", {}, { alone: false, language: "ko" }).endWith).toBeUndefined();
+    expect(done("deck-draft", {}, { alone: true, language: "en" }).endWith).toBeUndefined();
     expect(done("deck-draft", null, { alone: true, language: "ko" })).toEqual({ note: "" });
   });
 });
@@ -97,9 +97,9 @@ describe("에이전트가 어느 화면에서든 발표를 만든다", () => {
     expect(seen[0].message).toBe("광합성 발표 5쪽 만들어 줘");
     expect(out.draft).toMatchObject({ kind: "deck", title: "광합성" });
     expect(out.summary).toMatch(/^「광합성」 발표 5쪽을 만들었습니다\. 카드에서 보드를 고르면/);
-    expect(out.closing).toBeUndefined();
+    expect(out.endWith).toBeUndefined();
     const alone = await useSkill.handler(ctx, { skillId: "deck-draft", request: "광합성 발표 5쪽 만들어 줘", material: "", alone: true });
-    expect(alone.closing).toBe("「광합성」 발표 5쪽을 만들었습니다. 넣을 보드를 골라 주세요.");
+    expect(alone.endWith).toBe("「광합성」 발표 5쪽을 만들었습니다. 넣을 보드를 골라 주세요.");
   });
 
   test("열린 것이 없는데 고치라면 실행기를 부르지 않는다", async () => {
