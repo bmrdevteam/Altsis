@@ -9,13 +9,15 @@ import "katex/dist/katex.min.css";
 type Props = {
   content: string;
   className?: string;
+  /** 거짓이면 HTML 앱 블록을 실행하지 않고 코드로 보인다 */
+  runApps?: boolean;
 };
 
 /**
  * MarkdownEditor와 같은 TipTap 스키마·표 NodeView로 문서를 읽기 전용 렌더한다.
  * 기안문처럼 표 너비가 편집 화면과 같아야 하는 결과 화면에 쓴다.
  */
-const MarkdownWysiwygView = ({ content, className }: Props) => {
+const MarkdownWysiwygView = ({ content, className, runApps = true }: Props) => {
   const repaired = prepareReadonlyMarkdown(content || "");
   const lastContentRef = useRef(repaired);
 
@@ -23,7 +25,7 @@ const MarkdownWysiwygView = ({ content, className }: Props) => {
     editable: false,
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
-    extensions: createMarkdownExtensions({ editable: false }),
+    extensions: createMarkdownExtensions({ editable: false, runApps }),
     content: repaired,
     editorProps: {
       attributes: {

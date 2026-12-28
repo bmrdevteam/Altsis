@@ -270,7 +270,6 @@
     "addBtn": "Add",
     "tplSave": "Save template",
     "tplSaved": "Saved as a template.",
-    "tplKind": "Type",
     "issueP": {
       "title": "Issuing - {{title}}",
       "open": "Visible to",
@@ -303,8 +302,7 @@
       "none": "No exception users.",
       "allow": "Allowed",
       "deny": "Blocked"
-    },
-    "uploadBtn": "Upload"
+    }
   },
   "schools": {
     "idRequired": "Enter a school ID",
@@ -390,7 +388,6 @@
     },
     "owner": "Owner",
     "regInfo": "Registrations",
-    "starterEmpty": "Empty school",
     "drive": {
       "limit": "My drive limit per person",
       "teacher": "Teacher",

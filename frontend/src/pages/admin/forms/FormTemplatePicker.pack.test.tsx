@@ -1,5 +1,5 @@
 /**
- * 양식 관리 화면 「템플릿」 창의 꾸러미 보기(#2791): 목록, 담긴 것, 미리 보기(들어갈 것·건너뛸 것), 적용, 만들기.
+ * 양식 관리 화면 「템플릿」 창의 양식 세트(#2791): 담긴 것을 보고, 「적용」에서 들어갈 것·건너뛸 것을 확인해 넣는다. 만들기도 여기서 한다.
  */
 import {
   fireEvent,
@@ -32,10 +32,18 @@ jest.mock("hooks/useAPIv2", () => ({
   default: () => ({ SchoolAPI: mockSchoolAPI, SeasonAPI: mockSeasonAPI }),
   ALERT_ERROR: (err: unknown) => mockAlertError(err),
 }));
+jest.mock("hooks/useAppNavigate", () => ({
+  useAppNavigate: () => jest.fn(),
+}));
+jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "" }));
 let mockCurrentSeason: { _id: string } | undefined;
 jest.mock("contexts/authContext", () => ({
   useAuth: () => ({
-    currentUser: { _id: "me", auth: "manager" },
+    currentUser: {
+      _id: "me",
+      auth: "manager",
+      schools: [{ school: "school-oid", schoolAuth: "manager" }],
+    },
     currentSchool: { _id: "school-oid", schoolId: "nowhs" },
     currentSeason: mockCurrentSeason,
   }),
@@ -114,18 +122,23 @@ const setup = () => {
   );
   return { onApplied, onClose, loadForms };
 };
-/** 그 이름의 카드(이름은 소개 띠와 카드의 작은 미리 보기에도 나온다) */
-const findCard = (title: string) =>
-  waitFor(() => {
-    const card = Array.from(
-      document.querySelectorAll<HTMLElement>("button[data-template-id]"),
-    ).find((one) => one.querySelector(".cardTitle")?.textContent === title);
-    if (!card) throw new Error(`카드 없음: ${title}`);
-    return card;
-  });
-const ALL_KINDS = ["timetable", "syllabus", "print", "pack"];
+/** 템플릿 창에서 「양식 세트」 갈래로 */
+const openTab = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "양식 세트" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "적용" })).toBeEnabled(),
+  );
+};
+/** 「적용」 창(들어갈 것을 먼저 보인다). 뒤의 템플릿 창에도 「적용」이 있어 창 안에서 찾는다 */
+const openDialog = async () => {
+  await openTab();
+  fireEvent.click(screen.getByRole("button", { name: "적용" }));
+  await screen.findByRole("region", { name: "기록 양식" });
+};
+const applyButton = () =>
+  screen.getAllByRole("button", { name: "적용" }).pop() as HTMLElement;
 const openPack = async () => {
-  fireEvent.click(await findCard("프로젝트 학교 방식"));
+  await openDialog();
   await screen.findByText("들어갈 것 4 · 건너뛸 것 2");
 };
 const group = (name: string) => screen.getByRole("region", { name });
@@ -163,9 +176,6 @@ beforeEach(() => {
 test("꾸러미를 고르면 담긴 것과, 지금 학교·학기에 들어갈 것·건너뛸 것을 보여 준다", async () => {
   setup();
   await openPack();
-  expect(mockAPI.RTemplates).toHaveBeenLastCalledWith({
-    query: { kind: ALL_KINDS, scope: ["private", "school"] },
-  });
   expect(mockSeasonAPI.RSeasons).toHaveBeenCalledWith({
     query: { school: "school-oid" },
   });
@@ -173,11 +183,11 @@ test("꾸러미를 고르면 담긴 것과, 지금 학교·학기에 들어갈 �
     params: { _id: "p1" },
     data: { school: "school-oid", season: "s1", parts: ALL_PARTS },
   });
-  // 미리 보기 안의 갈래들(첫 화면의 소개 띠와 묶음도 구역이라 미리 보기 안에서만 센다)
   expect(
-    within(document.querySelector("section.detail") as HTMLElement)
+    screen
       .getAllByRole("region")
-      .map((el) => el.getAttribute("aria-label")),
+      .map((el) => el.getAttribute("aria-label"))
+      .filter((name) => name !== "미리 보기"),
   ).toEqual(["기록 양식", "평가 항목", "시간표", "출력"]);
   expect(within(group("기록 양식")).getByText("넣기")).toBeInTheDocument();
   expect(
@@ -249,7 +259,7 @@ test("적용하면 창을 닫지 않고 결과(들어간 것·건너뛴 것)를 
   });
   const { onApplied, onClose, loadForms } = setup();
   await openPack();
-  fireEvent.click(screen.getByRole("button", { name: "적용" }));
+  fireEvent.click(applyButton());
   expect(
     await screen.findByText("들어간 것 4 · 건너뛴 것 2"),
   ).toBeInTheDocument();
@@ -266,7 +276,7 @@ test("적용하면 창을 닫지 않고 결과(들어간 것·건너뛴 것)를 
   expect(onApplied).not.toHaveBeenCalled();
   // 다 들어갔으면 다시 적용할 것이 없다
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "적용" })).toBeDisabled(),
+    expect(applyButton()).toBeDisabled(),
   );
 });
 
@@ -296,14 +306,14 @@ test("도중에 실패한 결과는 어디까지 들어갔는지 보여 주고, 
   });
   setup();
   await openPack();
-  fireEvent.click(screen.getByRole("button", { name: "적용" }));
+  fireEvent.click(applyButton());
   const summary = await screen.findByRole("alert");
   expect(summary).toHaveTextContent(
     "들어간 것 1 · 건너뛴 것 0 · 실패 1 · 남은 것 1",
   );
   expect(within(group("시간표")).getByText("실패")).toBeInTheDocument();
   expect(within(group("출력")).getByText("남음")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "적용" })).toBeEnabled();
+  expect(applyButton()).toBeEnabled();
 });
 
 test("들어갈 것이 없으면 적용할 수 없다", async () => {
@@ -322,19 +332,19 @@ test("들어갈 것이 없으면 적용할 수 없다", async () => {
     },
   });
   setup();
-  fireEvent.click(await findCard("프로젝트 학교 방식"));
+  await openDialog();
   await screen.findByText("들어갈 것 0 · 건너뛸 것 1");
-  expect(screen.getByRole("button", { name: "적용" })).toBeDisabled();
+  expect(applyButton()).toBeDisabled();
 });
 
 test("미리 보기를 불러오지 못하면 알리고 적용을 막는다", async () => {
   mockAPI.CPreviewPack.mockRejectedValue(new Error("403"));
   setup();
-  fireEvent.click(await findCard("프로젝트 학교 방식"));
+  await openDialog();
   expect(
     await screen.findByText("미리 보기를 불러오지 못했습니다."),
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "적용" })).toBeDisabled();
+  expect(applyButton()).toBeDisabled();
   // 담긴 것은 그대로 보인다
   expect(within(group("기록 양식")).getByText("인적 사항")).toBeInTheDocument();
 });
@@ -342,7 +352,7 @@ test("미리 보기를 불러오지 못하면 알리고 적용을 막는다", as
 test("꾸러미 만들기: 지금 학교의 설정을 읽어 창을 열고, 저장하면 목록을 다시 읽는다", async () => {
   mockAPI.CPackTemplate.mockResolvedValue({ template: { ...pack, _id: "p2" } });
   setup();
-  await findCard("프로젝트 학교 방식");
+  await openTab();
   const listed = mockAPI.RTemplates.mock.calls.length;
   fireEvent.click(
     await screen.findByRole("button", { name: "양식 세트 만들기" }),
@@ -374,29 +384,26 @@ test("꾸러미 만들기: 지금 학교의 설정을 읽어 창을 열고, 저�
   expect(screen.queryByLabelText("이름")).toBeNull();
 });
 
-test("꾸러미를 고르거나 만들지 않으면 학기를 읽지 않는다. 「양식 세트 만들기」는 늘 위쪽에 있다", async () => {
+test("넣기 전에는 학기를 읽지 않는다. 「양식 세트 만들기」는 그 갈래의 위쪽에만 있다", async () => {
   mockAPI.RTemplates.mockResolvedValue({ templates: [] });
   setup();
-  await waitFor(() =>
-    expect(mockAPI.RTemplates).toHaveBeenCalledWith({
-      query: { kind: ALL_KINDS, scope: ["private", "school"] },
-    }),
-  );
   expect(await screen.findByText("템플릿이 없습니다.")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "양식 세트 만들기" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "양식 세트" }));
   expect(
     screen.getByRole("button", { name: "양식 세트 만들기" }),
   ).toBeEnabled();
   expect(mockSeasonAPI.RSeasons).not.toHaveBeenCalled();
 });
 
-test("첫 화면 맨 위에 꾸러미를 크게 소개한다: 「담긴 것 보기」를 누르면 그 꾸러미의 미리 보기가 열린다", async () => {
+test("고르면 담긴 양식을 하나씩 그려 보고, 「담긴 것」에서 전부 본다", async () => {
   setup();
-  await findCard("프로젝트 학교 방식");
-  const hero = document.querySelector("section.hero") as HTMLElement;
-  expect(within(hero).getByRole("heading").textContent).toBe(
-    "프로젝트 학교 방식",
-  );
-  fireEvent.click(within(hero).getByRole("button", { name: "담긴 것 보기" }));
-  await screen.findByText("들어갈 것 4 · 건너뛸 것 2");
-  expect(mockSeasonAPI.RSeasons).toHaveBeenCalledTimes(1);
+  await openTab();
+  const preview = screen.getByRole("region", { name: "미리 보기" });
+  fireEvent.click(screen.getByRole("button", { name: "담긴 것" }));
+  expect(within(preview).getAllByRole("listitem").length).toBeGreaterThan(0);
+  expect(preview).toHaveTextContent("학적 등록");
+  expect(screen.getByRole("button", { name: "생활기록부" })).toBeInTheDocument();
 });

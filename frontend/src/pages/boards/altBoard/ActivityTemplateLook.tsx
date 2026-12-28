@@ -1,9 +1,12 @@
 /**
  * @file 보드 활동 템플릿의 「응답 화면」(#2813): 응답자가 보는 모양을 칸 이름과 빈 입력 칸으로 그린다.
- * 템플릿 고르기 창의 미리 보기에 들어간다. 눌러 쓰는 화면이 아니라 모양만 보여 주는 그림이다(입력 요소를 쓰지 않는다).
+ * 템플릿 창의 미리 보기에 들어간다. 눌러 쓰는 화면이 아니라 모양만 보여 주는 그림이다(입력 요소를 쓰지 않는다).
+ * 칸마다 예시 답을 채워(components/template/page/examples) 다 쓴 모습을 보인다.
  * 칸 종류마다 입력 칸의 모양(한 줄 · 여러 줄 · 고르기 · 선택지 · 파일 · 결재 단계)만 다르다.
  */
-import style from "components/template/showcase.module.scss";
+import { answerOf, chosenOf } from "components/samples/examples/examples";
+import type { TExamples } from "components/samples/examples/types";
+import style from "components/template/look.module.scss";
 
 /** 본문의 칸을 순서대로. 순서가 같으면 적힌 순서를 지킨다 */
 export const orderedTemplateFields = (payload: any): any[] => {
@@ -39,7 +42,7 @@ const optionText = (option: any) =>
     typeof option === "string" ? option : (option?.label ?? option?.text ?? ""),
   ).trim();
 
-const FieldBox = ({ field }: { field: any }) => {
+const FieldBox = ({ field, examples }: { field: any; examples: TExamples }) => {
   const type = String(field?.type || "");
   if (type === "content") {
     const text = plainText(field.content);
@@ -60,6 +63,7 @@ const FieldBox = ({ field }: { field: any }) => {
         {steps.map((step, index) => (
           <span key={index} className={style.lookStep}>
             {String(step?.label || index + 1)}
+            <b>{examples.people[(index + 1) % examples.people.length]}</b>
           </span>
         ))}
       </span>
@@ -68,11 +72,15 @@ const FieldBox = ({ field }: { field: any }) => {
   const options: string[] = Array.isArray(field?.options)
     ? field.options.map(optionText).filter(Boolean)
     : [];
+  const chosen = chosenOf(field);
   if (CHOICE_TYPES.includes(type) && options.length > 0)
     return (
       <span className={style.lookInput}>
         {options.map((option, index) => (
-          <span key={index} className={style.lookOption}>
+          <span
+            key={index}
+            className={`${style.lookOption} ${chosen.includes(option) ? style.lookChosen : ""}`}
+          >
             {option}
           </span>
         ))}
@@ -86,11 +94,21 @@ const FieldBox = ({ field }: { field: any }) => {
         DASHED_TYPES.includes(type) ? style.lookDashed : "",
         type === "select" ? style.lookSelect : "",
       ].join(" ")}
-    />
+    >
+      {type === "circulation"
+        ? examples.people.slice(2).join(", ")
+        : answerOf(examples, field)}
+    </span>
   );
 };
 
-const ActivityTemplateLook = ({ payload }: { payload: any }) => (
+const ActivityTemplateLook = ({
+  payload,
+  examples,
+}: {
+  payload: any;
+  examples: TExamples;
+}) => (
   <div className={style.look}>
     {orderedTemplateFields(payload).map((field, index) => (
       <div key={String(field?._id ?? index)} className={style.lookField}>
@@ -102,7 +120,7 @@ const ActivityTemplateLook = ({ payload }: { payload: any }) => (
             </span>
           )}
         </span>
-        <FieldBox field={field} />
+        <FieldBox field={field} examples={examples} />
       </div>
     ))}
   </div>

@@ -21,7 +21,6 @@ import Button from "components/button/Button";
 import Textarea from "components/textarea/Textarea";
 import CourseCoverImageEditor from "pages/courses/view/CourseCoverImageEditor";
 import { saveBoardCover } from "./saveBoardCover";
-import BoardStartBar from "./BoardStartBar";
 import { TBoardContentViewMode, TBoardScope } from "types/board";
 import { getBoardPlaceholderColor } from "utils/boardCoverColor";
 import bStyle from "../boards.module.scss";
@@ -129,19 +128,6 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
       }
     >
       <div>
-        {/* 템플릿·파일로 시작하기(#2822) */}
-        {currentSchool && (
-          <BoardStartBar
-            schoolId={currentSchool._id}
-            seasonId={seasonId}
-            disabled={isSubmitting}
-            onCreated={() => {
-              alert(t("create.created"));
-              setState(false);
-              onSuccess?.();
-            }}
-          />
-        )}
         <div style={{ marginBottom: "16px" }}>
           <Input
             label={t("manage.name")}

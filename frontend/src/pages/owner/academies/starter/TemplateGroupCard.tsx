@@ -7,25 +7,12 @@ import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import { TTemplate, TTemplateGroup } from "types/template";
 import {
+  GROUP_ICON,
   groupLabel,
   // 이름이 use로 시작하지만 훅이 아니다(「12회 사용」)
   useCountLabel as countLabel,
 } from "components/template/templateGroups";
 import style from "./publicTemplates.module.scss";
-
-const GROUP_ICON: Record<TTemplateGroup, string> = {
-  request: "editNote",
-  lesson: "menuBook",
-  record: "write",
-  survey: "checklist",
-  etc: "horizontalDots",
-  timetable: "calender",
-  syllabus: "article",
-  print: "print",
-  pack: "folder",
-  boardPost: "description",
-  board: "dashboard",
-};
 
 /** 이름 아래 한 줄: 작성자 · 학원 ID · (화면과 다른 언어면) 언어 · 사용 횟수 */
 const metaOf = (template: TTemplate) =>

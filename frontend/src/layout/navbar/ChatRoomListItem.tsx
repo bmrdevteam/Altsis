@@ -9,6 +9,7 @@ import style from "./chat.module.scss";
 import listStyle from "./chatWindow/chatRoomList.module.scss";
 import { profileSrc } from "utils/avatarFallback";
 import BoardChatTile from "./chatUi/BoardChatTile";
+import { chatRoomName } from "./chatUi/chatRoomName";
 import { shownLastMessage } from "./chatUi/chatMessageExtras";
 
 type Props = {
@@ -43,19 +44,7 @@ const ChatRoomListItem = ({
   // 새 디자인 스타일: 1:1 대화에는 인원 수 "(2)"를 붙이지 않는다
   const hideCount =
     useTheme().designStyle === "modern" && room.type === "direct";
-  const displayName = (() => {
-    if (room.type === "board") {
-      if (room.isGeneral) {
-        return room.boardName || room.name || i18n.t("common:msgr.general");
-      }
-      const boardLabel = room.boardName || i18n.t("common:msgr.board");
-      return `${boardLabel} · ${room.name || i18n.t("common:msgr.teamRoom")}`;
-    }
-    if (room.name) return room.name;
-    const others = room.participants.filter((p) => p.userId !== currentUserId);
-    if (others.length === 0) return i18n.t("common:msgr.chat");
-    return others.map((p) => p.userName || p.userId).join(", ");
-  })();
+  const displayName = chatRoomName(room, currentUserId);
 
   const formatTime = (dateString?: string) =>
     formatListTime(dateString, {

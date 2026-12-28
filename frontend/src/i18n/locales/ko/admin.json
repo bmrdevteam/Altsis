@@ -270,7 +270,6 @@
     "addBtn": "추가",
     "tplSave": "템플릿 저장",
     "tplSaved": "템플릿으로 저장했습니다.",
-    "tplKind": "종류",
     "issueP": {
       "title": "발급 - {{title}}",
       "open": "공개",
@@ -303,8 +302,7 @@
       "none": "예외 사용자가 없습니다.",
       "allow": "허용",
       "deny": "차단"
-    },
-    "uploadBtn": "올리기"
+    }
   },
   "schools": {
     "idRequired": "학교 ID를 입력해주세요",
@@ -390,7 +388,6 @@
     },
     "owner": "소유자",
     "regInfo": "등록 정보",
-    "starterEmpty": "빈 학교",
     "drive": {
       "limit": "한 사람이 쓸 수 있는 내 드라이브",
       "teacher": "교사",

@@ -1,0 +1,612 @@
+/* 템플릿 창. 짜임과 치수는 샘플 고르기 창(components/samples/samples.module.scss)과 같다: 왼쪽 280, 간격 12·20, 글자 14·13·12. */
+
+$line: 1px solid var(--border-default-color);
+
+@mixin focus {
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  height: min(820px, calc(100vh - 170px));
+  min-height: 0;
+
+  .modes,
+  .shelves,
+  .list,
+  .looks {
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      @include focus;
+    }
+  }
+}
+
+.contents,
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.picker .modes {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 5px;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 54px;
+    padding: 4px 0;
+    border: var(--border-default);
+    border-radius: var(--radius-md);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &[aria-pressed="true"] {
+      border-color: var(--accent-1);
+      background: var(--accent-1);
+      color: var(--background-color);
+    }
+  }
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.picker .shelves {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--component-color);
+
+  button {
+    flex: 1;
+    min-height: 34px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--accent-3);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &[aria-pressed="true"] {
+      background: var(--background-color);
+      box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+      color: var(--accent-1);
+    }
+  }
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  input[type="search"] {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+}
+
+.locales {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--accent-3);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--accent-1);
+  }
+}
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+
+  h4 {
+    margin: 10px 8px 6px;
+    color: var(--text-color-2);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  section:first-child h4 {
+    margin-top: 0;
+  }
+
+  section > button {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    text-align: left;
+
+    &:hover,
+    &[aria-pressed="true"] {
+      background: var(--component-color);
+    }
+
+    &[aria-pressed="true"] {
+      box-shadow: inset 3px 0 0 var(--accent-1);
+    }
+
+    strong {
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    span {
+      display: -webkit-box;
+      overflow: hidden;
+      color: var(--text-color-2);
+      font-size: 12px;
+      line-height: 1.45;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+}
+
+// ── 오른쪽: 보는 자리와 단추, 완성된 모습 ──
+.top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.looks {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px;
+  overflow-x: auto;
+
+  button {
+    display: grid;
+    flex: none;
+    gap: 5px;
+    width: 88px;
+    padding: 4px 4px 6px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+
+    &[aria-pressed="true"] {
+      border-color: var(--accent-1);
+    }
+
+    > span {
+      overflow: hidden;
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  i {
+    display: block;
+    height: 46px;
+    overflow: hidden;
+    border: var(--border-default);
+    border-radius: 4px;
+    background: var(--background-color);
+    font-style: normal;
+    font-weight: 400;
+    text-align: left;
+
+    > svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+}
+
+/* 완성된 모습을 줄인 그림 */
+.mini {
+  display: block;
+  width: 560px;
+  padding: 16px;
+  transform: scale(0.139);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+
+  > button {
+    min-height: 40px;
+  }
+}
+
+.more {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  @include focus;
+
+  svg {
+    fill: var(--accent-1);
+  }
+
+  &:hover {
+    background: var(--component-color);
+  }
+}
+
+.hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--text-color-2);
+  font-size: 13px;
+}
+
+.preview {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--component-color);
+  @include focus;
+}
+
+.page {
+  max-width: 746px;
+  margin: 0 auto;
+  padding: 28px 24px;
+  border-radius: 4px;
+  background: var(--background-color);
+
+  &:has(> .paper),
+  &:has(> .board) {
+    padding: 0;
+    overflow: hidden;
+  }
+}
+
+.contentsPart + .contentsPart {
+  margin-top: 20px;
+}
+
+/* 문서는 화면이 어두워도 흰 종이다. 스타일의 색이 흰 바탕을 두고 정해져 있다 */
+.paper {
+  padding: 28px 24px;
+  background: #fff;
+}
+
+.lost {
+  display: grid;
+  gap: 6px;
+  margin: auto;
+  text-align: center;
+
+  strong {
+    font-size: 16px;
+  }
+
+  span {
+    color: var(--text-color-2);
+    font-size: 14px;
+  }
+}
+
+.board {
+  .cover {
+    height: 72px;
+  }
+
+  h4,
+  p,
+  section {
+    margin: 0 24px;
+  }
+
+  h4 {
+    margin-top: 18px;
+    font-size: 20px;
+  }
+
+  p {
+    margin-top: 4px;
+    color: var(--text-color-2);
+    font-size: 14px;
+  }
+
+  section {
+    padding: 18px 0 4px;
+
+    &:last-child {
+      padding-bottom: 24px;
+    }
+  }
+
+  h5 {
+    margin: 0 0 8px;
+    font-size: 14px;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 10px;
+    padding: 12px;
+    border: $line;
+    border-radius: 10px;
+  }
+
+  svg {
+    flex: none;
+    fill: var(--accent-3);
+  }
+
+  strong {
+    display: block;
+    font-size: 14px;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-color-2);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+}
+
+// ── 적용·공유 창 ──
+.picks {
+  max-height: 340px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: $line;
+  border-radius: 12px;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 4px 8px 4px 14px;
+
+    & + li {
+      border-top: $line;
+    }
+  }
+
+  label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 44px;
+    color: var(--accent-1);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent-1);
+  }
+
+  i {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  small {
+    display: block;
+    color: var(--accent-3);
+    font-size: 13px;
+    white-space: pre-line;
+  }
+
+  .failed {
+    color: var(--status-error);
+  }
+}
+
+.pickName {
+  flex: 1;
+  min-width: 0;
+  color: var(--accent-1);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  margin: 0;
+  color: var(--accent-1);
+  font-size: 14px;
+  font-weight: 600;
+
+  &.failed {
+    color: var(--status-error);
+  }
+}
+
+.shareRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  > button {
+    flex: 1 1 160px;
+  }
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+@media (max-width: 860px) {
+  .picker {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: calc(100vh - 130px);
+  }
+
+  .contents {
+    flex: none;
+    gap: 8px;
+  }
+
+  // 완성된 모습이 넓게 보이도록 위쪽 줄을 낮춘다
+  .picker .modes {
+    button {
+      min-height: 36px;
+    }
+
+    svg {
+      display: none;
+    }
+  }
+
+  .tools[data-few="true"] > input[type="search"],
+  .hint {
+    display: none;
+  }
+
+  // 이름만 옆으로 민다
+  .list {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    overflow: auto hidden;
+
+    section {
+      display: contents;
+    }
+
+    h4,
+    section > button span {
+      display: none;
+    }
+
+    section > button {
+      flex: none;
+      width: auto;
+      min-height: 40px;
+      border: var(--border-default);
+      white-space: nowrap;
+
+      &[aria-pressed="true"] {
+        border-color: var(--accent-1);
+        box-shadow: none;
+      }
+    }
+  }
+
+  .stage {
+    flex: 1 1 auto;
+    gap: 8px;
+  }
+
+  // 단추가 먼저, 그 아래에 보는 자리
+  .top {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+
+  .looks {
+    gap: 4px;
+
+    button {
+      width: 76px;
+    }
+
+    i {
+      height: 36px;
+    }
+  }
+
+  .mini {
+    transform: scale(0.118);
+  }
+
+  .preview {
+    padding: 6px;
+  }
+
+  .page {
+    padding: 16px 12px;
+  }
+
+  .paper {
+    padding: 14px 10px;
+  }
+
+  .board ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
