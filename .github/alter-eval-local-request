@@ -1,3 +1,3 @@
-/alter-eval set=chain only=ch-16b,ch-16d,ch-17a,ch-17c,ch-18b,ch-18d,ch-19a,ch-19c,ch-20b,ch-20d
+/alter-eval set=newtools only=mt-save,mt-letter,mt-delete
 code=a875a4299b894b270fe1524a450ae990244b54b7
-# 전체 다시 재기 item10p3 (2026-12-28T21:45:09Z)
+# 전체 다시 재기 save31 (2026-12-28T21:54:54Z)
