@@ -1,11 +1,15 @@
-/** 그림 보기에 쓰는 작은 그림을 이 화면에서 만들어 서버에 맡긴다. 못 만들면 종류 그림이 대신 보인다. */
+/** 그림 보기에 쓰는 작은 그림을 이 화면에서 만들어 서버에 맡긴다(부르는 곳은 저장할 때와 thumbMaker.ts). 못 만들면 종류 그림이 대신 보인다. */
 import { createRoot } from "react-dom/client";
 import { loadDeckEngine, openDeck, TDeckFile } from "components/deck/deckFile";
 import { sheetsOf, TBook } from "components/sheetBook/book";
+import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem } from "types/drive";
-import type { TFileMode } from "../driveKinds";
-import type { TContent } from "./fileContent";
-import { blank, HEIGHT, sendThumb, WIDTH } from "./imageThumb";
+import { isTextOnly, modeOf, TFileMode } from "../driveKinds";
+import { isWord } from "./asDocument";
+import { readContent, TContent } from "./fileContent";
+import { blank, drawPicture, HEIGHT, isPlain, sendThumb, THUMB_PIXELS, WIDTH } from "./imageThumb";
+import { drawHtml, drawMarkdown, drawSite, drawText } from "./pageThumb";
+import { drawPdf } from "./pdfThumb";
 import { drawSheet } from "./sheetThumb";
 
 const drawDeck = async (file: TDeckFile): Promise<HTMLCanvasElement | null> => {
@@ -16,7 +20,7 @@ const drawDeck = async (file: TDeckFile): Promise<HTMLCanvasElement | null> => {
     const [slide] = deck.slides;
     if (!slide) return null;
     await engine.warmImages([slide]);
-    root.render(<engine.DeckThumb slide={slide} width={WIDTH} />);
+    root.render(<engine.DeckThumb slide={slide} width={THUMB_PIXELS} />);
     await new Promise((resolve) => {
       window.setTimeout(resolve, 100);
     });
@@ -26,26 +30,41 @@ const drawDeck = async (file: TDeckFile): Promise<HTMLCanvasElement | null> => {
     const { canvas, context } = blank();
     const height = (WIDTH * slide.heightPx) / slide.widthPx;
     layers.forEach((layer) => context.drawImage(layer, 0, (HEIGHT - height) / 2, WIDTH, height));
-    return canvas;
+    return isPlain(canvas) ? null : canvas;
   } finally {
     root.unmount();
     deck.dispose();
   }
 };
 
-export const hasThumb = (mode: TFileMode | null): boolean => mode === "sheet" || mode === "slides";
+const drawBook = (book: TBook): HTMLCanvasElement => {
+  const { canvas, context } = blank();
+  drawSheet(context, book, sheetsOf(book).find(({ hidden }) => !hidden) ?? sheetsOf(book)[0], { width: WIDTH, height: HEIGHT });
+  return canvas;
+};
 
-/** 저장했거나 연 내용으로. 그림 때문에 하던 일이 막히지 않게 오류는 적어 두기만 한다. */
+const drawContent = async (mode: TFileMode, content: TContent): Promise<HTMLCanvasElement | null> => {
+  if (mode === "slides") return drawDeck(content as TDeckFile);
+  if (mode === "sheet") return drawBook(content as TBook);
+  if (mode === "site") return drawSite(content as string);
+  return mode === "document" ? drawMarkdown(content as string) : drawText(content as string);
+};
+
+/** 저장한 내용으로. 그림 때문에 하던 일이 막히지 않게 오류는 적어 두기만 한다. */
 export const sendContentThumb = async (item: TDriveItem, mode: TFileMode, content: TContent) => {
   try {
-    if (mode === "slides") await sendThumb(item, await drawDeck(content as TDeckFile));
-    if (mode === "sheet") {
-      const { canvas, context } = blank();
-      const book = content as TBook;
-      drawSheet(context, book, sheetsOf(book).find(({ hidden }) => !hidden) ?? sheetsOf(book)[0], { width: WIDTH, height: HEIGHT });
-      await sendThumb(item, canvas);
-    }
+    await sendThumb(item, await drawContent(mode, content));
   } catch (error) {
     console.warn("DRIVE_THUMB", error);
   }
+};
+
+/** 파일을 받아 그린다. 그릴 것이 없으면(빈 파일) null */
+export const drawItem = async (item: TDriveItem): Promise<HTMLCanvasElement | null> => {
+  const mode = modeOf(item);
+  if (mode) return drawContent(mode, await readContent(mode, await DriveAPI.RContent(item.id)));
+  if (isWord(item)) return drawHtml(await DriveAPI.RHtml(item.id));
+  if (isTextOnly(item)) return drawText((await DriveAPI.RText(item.id)).text);
+  const bytes = await DriveAPI.RContent(item.id);
+  return item.ext === "pdf" ? drawPdf(bytes) : drawPicture(new Blob([bytes]));
 };

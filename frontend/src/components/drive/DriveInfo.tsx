@@ -1,5 +1,5 @@
 /** 자료 하나의 정보. 넓은 화면은 목록 오른쪽 칸, 휴대폰은 아래 판. */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import i18n from "i18n";
 import { countKey } from "i18n/countKey";
 import Svg from "assets/svg/Svg";
@@ -7,9 +7,11 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem, TDriveItemDetail, TDriveSpace, TDriveSpaceDetail, TDriveStep } from "types/drive";
+import DriveCover from "./DriveCover";
 import DriveIcon from "./DriveIcon";
 import { canEditHere } from "./driveKinds";
 import { amountText, MY_SPACE, sizeText, spaceName, TOpenAs, whenText } from "./driveView";
+import useDriveThumbs from "./useDriveThumbs";
 import style from "./drive.module.scss";
 
 type Props = {
@@ -28,6 +30,9 @@ type TInfo = { space: TDriveSpace; path: TDriveStep[]; item: TDriveItemDetail };
 const DriveInfo = ({ id, version, detail, onOpen, onOpenAs, onDownload, onChanged, onClose }: Props) => {
   const [info, setInfo] = useState<TInfo | null>(null);
   const [gone, setGone] = useState(false);
+
+  const files = useMemo(() => (info ? [info.item] : undefined), [info]);
+  const thumbs = useDriveThumbs(info?.item.space ?? "", info?.item.parent ?? "", files);
 
   useEffect(() => {
     let live = true;
@@ -87,6 +92,7 @@ const DriveInfo = ({ id, version, detail, onOpen, onOpenAs, onDownload, onChange
         </p>
       ) : (
         <>
+          {info.item.kind === "file" && <DriveCover item={info.item} src={thumbs[info.item.id]} />}
           <div className={style.infoName}>
             <DriveIcon item={info.item} />
             <strong>{info.item.name}</strong>

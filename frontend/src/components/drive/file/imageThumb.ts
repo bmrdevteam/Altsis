@@ -2,8 +2,12 @@
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem } from "types/drive";
 
+/** 그리는 자리의 크기. 실제 점은 RATIO배라 선명한 화면에서도 흐리지 않다. */
 export const WIDTH = 320;
 export const HEIGHT = 200;
+const RATIO = 2;
+/** 이보다 좁은 그림은 예전에 만든 흐린 것이다 */
+export const THUMB_PIXELS = WIDTH * RATIO;
 /** 서버가 받는 크기(limits.js thumbBytes) */
 const MAX_BYTES = 60 * 1024;
 const IMAGE = /\.(png|jpe?g|webp|gif|bmp)$/i;
@@ -11,24 +15,37 @@ const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 export const blank = () => {
   const canvas = document.createElement("canvas");
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  canvas.width = WIDTH * RATIO;
+  canvas.height = HEIGHT * RATIO;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("NO_CANVAS");
+  context.scale(RATIO, RATIO);
   context.fillStyle = "white";
   context.fillRect(0, 0, WIDTH, HEIGHT);
-  return { canvas, context };
+  return { canvas, context, ratio: RATIO };
 };
 
-/** 화질을 낮춰 가며 받는 크기에 맞춘다. */
+/** 화질을 낮춰 가며 받는 크기에 맞춘다. WebP가 작고 선명하지만 만들지 못하는 브라우저가 있다. */
 const pictureOf = async (canvas: HTMLCanvasElement): Promise<Blob | null> => {
-  for (const quality of [0.85, 0.6, 0.35]) {
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, "image/jpeg", quality);
-    });
-    if (blob && blob.size <= MAX_BYTES) return blob;
+  for (const type of ["image/webp", "image/jpeg"]) {
+    for (const quality of [0.85, 0.6, 0.35]) {
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, type, quality);
+      });
+      if (blob?.type !== type) break;
+      if (blob.size <= MAX_BYTES) return blob;
+    }
   }
   return null;
+};
+
+/** 한 색뿐인 그림인가(빈 파일, 스크립트가 그리는 홈페이지). 그때는 종류 그림이 낫다. */
+export const isPlain = (canvas: HTMLCanvasElement): boolean => {
+  const { data } = (canvas.getContext("2d") as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height);
+  for (let at = 4; at < data.length; at += 4) {
+    if (Math.abs(data[at] - data[0]) + Math.abs(data[at + 1] - data[1]) + Math.abs(data[at + 2] - data[2]) > 24) return false;
+  }
+  return true;
 };
 
 /** 가운데를 채워 그린다. */
@@ -44,13 +61,21 @@ export const sendThumb = async (item: TDriveItem, canvas: HTMLCanvasElement | nu
   if (picture && item.version) await DriveAPI.UThumb(item.id, item.version, picture);
 };
 
+export const isPicture = (name: string): boolean => IMAGE.test(name);
+export const drawPicture = async (file: Blob): Promise<HTMLCanvasElement> => {
+  const bitmap = await createImageBitmap(file);
+  try {
+    return cover(bitmap, bitmap.width, bitmap.height);
+  } finally {
+    bitmap.close();
+  }
+};
+
 /** 업로드한 그림 파일로. */
 export const sendImageThumb = async (item: TDriveItem, file: File) => {
-  if (!IMAGE.test(file.name) || file.size > MAX_IMAGE_BYTES || typeof createImageBitmap !== "function") return;
+  if (!isPicture(file.name) || file.size > MAX_IMAGE_BYTES || typeof createImageBitmap !== "function") return;
   try {
-    const bitmap = await createImageBitmap(file);
-    await sendThumb(item, cover(bitmap, bitmap.width, bitmap.height));
-    bitmap.close();
+    await sendThumb(item, await drawPicture(file));
   } catch (error) {
     console.warn("DRIVE_THUMB", error);
   }
