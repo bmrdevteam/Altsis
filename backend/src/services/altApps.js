@@ -23,7 +23,8 @@ import {
   sanitizeRecordData,
 } from "./altAppPolicy.js";
 import { validateHtml, validateManifest } from "./altAppPackage.js";
-import { parseVisitorKey, publicSubjectFromHash, splitPublicToken } from "./altAppToken.js";
+import { parseVisitorKey, publicSubjectFromHash } from "./altAppToken.js";
+import { readPublicToken } from "./publicToken.js";
 import { getAppTemplate } from "./altAppTemplates.js";
 import {
   assertAppManager,
@@ -439,7 +440,7 @@ export async function revokePublicLink(academyId, formId, user, linkId, ip) {
  * @param {{ visitorKey?: string, requireVisitor?: boolean }} [options]
  */
 export async function resolvePublicLink(token, options = {}) {
-  const parts = splitPublicToken(token);
+  const parts = await readPublicToken(token);
   if (!parts) throw fail(404, "앱을 찾을 수 없습니다.", "NOT_FOUND");
   const link = await AltAppPublicLink(parts.academyId).findOne({ tokenHash: parts.tokenHash });
   if (!link || link.revokedAt) throw fail(404, "앱을 찾을 수 없습니다.", "NOT_FOUND");
