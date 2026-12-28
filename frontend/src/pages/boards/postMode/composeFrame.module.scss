@@ -48,6 +48,8 @@
   .writing {
     display: flex;
     flex: 1 0 0;
+    /* 묶을 때 위의 0이 0%로 바뀌어(postcss-flexbugs-fixes) 글 길이만큼 늘어나고, 도구 줄이 글과 함께 밀려 올라갔다 */
+    flex-basis: 0;
     min-height: 380px;
     margin-bottom: 10px;
 

@@ -1103,6 +1103,7 @@ const AltFormList = ({
         saveSource={templateSource}
         onCloseSave={() => setTemplateSource(null)}
         onApplied={(form, people) => (onTemplateApplied ? onTemplateApplied(form, people) : onRefresh())}
+        onRefresh={onRefresh}
         onSaved={() => onNotice?.(t("activity.templateSaved"))}
       />
 

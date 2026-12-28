@@ -1,13 +1,12 @@
 /**
  * 휴지통. 폴더를 버리면 그 폴더 하나만 live=false가 되고, 안에 든 것은 위 폴더를 따라 함께 사라지고 함께 돌아온다.
  */
-import { deleteDriveFiles } from "../../_s3/driveFiles.js";
 import { DriveItem, DriveVersion } from "../../models/index.js";
-import { incrementStorageUsage } from "../academyStorage.js";
 import { openFolder, openItem, openTrashed, rightsOn } from "./access.js";
 import { DRIVE_LIMITS, DriveError, denied, notFound } from "./limits.js";
 import { withSpaceLock } from "./lock.js";
 import { placeNamed, spaceQuery } from "./place.js";
+import { dropVersions } from "./store.js";
 import { fitsDepth, levelsBelow } from "./tree.js";
 
 export const trashItem = async (ctx, id) => {
@@ -65,10 +64,8 @@ export const purgeItem = async (academyId, root) => {
   if (!claimed) return;
   for (const level of [[claimed], ...(await levelsBelow(academyId, claimed))].reverse()) {
     const ids = level.map((item) => item._id);
-    const versions = await DriveVersion(academyId).find({ itemId: { $in: ids } }).select("key size").lean();
-    await deleteDriveFiles(versions.map((version) => version.key));
-    await DriveVersion(academyId).deleteMany({ _id: { $in: versions.map((version) => version._id) } });
-    await incrementStorageUsage(academyId, -versions.reduce((sum, version) => sum + version.size, 0));
+    const versions = await DriveVersion(academyId).find({ itemId: { $in: ids } }).select("key size counted").lean();
+    await dropVersions(academyId, versions);
     await DriveItem(academyId).deleteMany({ _id: { $in: ids } });
   }
 };

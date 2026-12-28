@@ -12,12 +12,16 @@ import { spaceQuery } from "./place.js";
 import { assertWithinLimit } from "./quota.js";
 import { queueText } from "./text.js";
 
-/** pending인 버전 하나의 파일과 기록을 지운다. 기록을 지운 쪽만 용량을 줄여, 두 곳에서 함께 불러도 한 번만 준다. */
-export const dropVersion = async (academyId, version) => {
-  await deleteDriveFiles([version.key]);
-  const { deletedCount } = await DriveVersion(academyId).deleteOne({ _id: version._id });
-  if (deletedCount && version.counted) await incrementStorageUsage(academyId, -version.size);
+/** 버전들의 파일과 기록을 지운다. 기록을 지운 쪽만 용량을 줄여, 두 곳에서 함께 불러도 한 번만 준다. */
+export const dropVersions = async (academyId, versions) => {
+  await deleteDriveFiles(versions.map(({ key }) => key));
+  for (const { _id, size, counted } of versions) {
+    const { deletedCount } = await DriveVersion(academyId).deleteOne({ _id });
+    if (deletedCount && counted) await incrementStorageUsage(academyId, -size);
+  }
 };
+
+export const dropVersion = (academyId, version) => dropVersions(academyId, [version]);
 
 /** 위와 같되 던지지 않는다. 남은 것은 하루 정리가 치운다. 여기서 던지면 처음 실패한 까닭이 가려진다. */
 export const tryDropVersion = (academyId, version) =>

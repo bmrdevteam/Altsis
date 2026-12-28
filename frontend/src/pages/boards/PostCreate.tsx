@@ -15,6 +15,7 @@ import { BOARD_TAB } from "utils/boardTabs";
 import { Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18n";
+import { formatTimeWith } from "i18n/format";
 import { postWriteAlterLabel } from "./altBoard/boardAlterContext";
 import { isSelectableUser } from "components/userActivation/userActivation";
 import { useLocation, useParams } from "react-router-dom";
@@ -64,6 +65,9 @@ import frame from "./postMode/composeFrame.module.scss";
 import DocsMenu from "./altBoard/DocsMenu";
 import useDriveAttach from "components/drive/attach/useDriveAttach";
 
+/** 저장하며 공개 여부를 어떻게 할지: keep=그대로, private=비공개, public=공개 */
+type TVisibility = "keep" | "private" | "public";
+
 export type PostCreateProps = TDocStart & {
   boardId?: string;
   postId?: string;
@@ -71,7 +75,7 @@ export type PostCreateProps = TDocStart & {
   onBack?: () => void;
   /** 저장/공개 후 상세로 */
   onSaved?: (postId: string) => void;
-  /** 신규 초안 생성 후 수정 모드로 */
+  /** 새 문서를 처음 저장했다. 이 화면은 그대로 두고 이어 고치므로 끼운 화면은 이 부품의 key를 바꾸지 않는다. */
   onCreated?: (postId: string) => void;
   /** 저장된 문서를 다른 모드의 새 문서로 옮겨 쓸 때 */
   onStartNew?: (start: TDocStart) => void;
@@ -105,7 +109,9 @@ const PostCreate = ({
     postId?: string;
   }>();
   const boardId = boardIdProp ?? params.boardId;
-  const postId = postIdProp ?? params.postId;
+  /** 여기서 처음 저장해 생긴 문서. 화면을 새로 열지 않고 이 문서를 이어 고친다. */
+  const [madeId, setMadeId] = useState<string>();
+  const postId = postIdProp ?? params.postId ?? madeId;
   const { currentSchool, currentUser } = useAuth();
   const { BoardAPI, PostAPI, UserAPI, ChatAPI, AltFormAPI } = useAPIv2();
 
@@ -156,7 +162,10 @@ const PostCreate = ({
   const [isLoading, setIsLoading] = useState(true);
   /** 문서·보드를 불러오지 못함. 이때는 고치거나 저장하지 못하게 한다: 처음 값(공개·빈 읽기 대상)으로 저장돼 비공개 문서가 공개로 바뀌었다(#2515). */
   const [loadFailed, setLoadFailed] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  /** 저장하는 중이면 무엇을 하는지. opening은 저장한 뒤 이 화면을 떠난다. */
+  const [submitting, setSubmitting] = useState<TVisibility | "opening" | null>(null);
+  const isSubmitting = submitting !== null;
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
   /** 비공개(true) / 공개(false). 신규는 비공개 */
   const [isDraft, setIsDraft] = useState(!postId);
 
@@ -237,9 +246,11 @@ const PostCreate = ({
 
   const goEdit = (id: string) => {
     if (onCreated) {
+      setMadeId(id);
       onCreated(id);
       return;
     }
+    alert(t("compose.saved"));
     navigate(`/boards/${boardId}/edit/${id}`, { replace: true });
   };
 
@@ -646,10 +657,9 @@ const PostCreate = ({
   };
 
   /**
-   * @param visibility keep=현재 유지 저장, private=비공개, public=공개
    * @param next 새 문서를 저장한 뒤 이것으로 다른 새 문서를 연다
    */
-  const handleSubmit = async (visibility: "keep" | "private" | "public", next?: TDocStart) => {
+  const handleSubmit = async (visibility: TVisibility, next?: TDocStart) => {
     if (isLoading || loadFailed) return; // 불러온 문서 위에서만 저장한다(#2515)
     if (!title.trim()) {
       alert(t("compose.titleRequired"));
@@ -664,7 +674,7 @@ const PostCreate = ({
       return;
     }
 
-    setIsSubmitting(true);
+    setSubmitting(next ? "opening" : visibility);
 
     try {
       const postPermissionRead = useSpecificPermission ? permissionRead : undefined;
@@ -697,9 +707,10 @@ const PostCreate = ({
         } else if (visibility === "private") {
           alert(t("compose.unpublished"));
         } else {
-          alert(t("compose.saved"));
+          setSavedAt(new Date());
         }
       } else {
+        const sent = editGuard.snapshot();
         const { post } = await PostAPI.CPost({
           data: {
             board: boardId!,
@@ -714,12 +725,13 @@ const PostCreate = ({
         }
         packed?.commit();
         sourceDraft.saved();
-        editGuard.markCreated();
         setIsDraft(asDraft);
+        if (asDraft && !next && onCreated) editGuard.adopt(post._id, sent, post.revision);
+        else editGuard.markCreated();
         if (next) {
           startNew(next);
         } else if (asDraft) {
-          alert(t("compose.saved"));
+          setSavedAt(new Date());
           goEdit(post._id);
         } else {
           alert(t("compose.published"));
@@ -729,7 +741,7 @@ const PostCreate = ({
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(null);
     }
   };
 
@@ -825,8 +837,9 @@ const PostCreate = ({
     return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
   };
 
-  /** 새 문서는 저장이 끝나면 만든 문서의 화면으로 새로 열린다. 그사이 고친 것이 사라지지 않게 저장하는 동안 잠근다. */
-  const lock = isSubmitting && !isEditMode ? { inert: "" } : {};
+  /** 저장이 끝나면 다른 화면이 열리는 새 문서는, 그사이 고친 것이 사라지지 않게 저장하는 동안 잠근다. */
+  const staysHere = onCreated && (submitting === "keep" || submitting === "private");
+  const lock = isSubmitting && !isEditMode && !staysHere ? { inert: "" } : {};
 
   /** 아직 고친 것이 없으니 묻지 않고 나간다 */
   const leaveUntouched = () => {
@@ -879,6 +892,11 @@ const PostCreate = ({
             })}
           </button>
           <span className={splitStyle.composeBarSpacer} />
+          <span className={splitStyle.savedAt} role="status">
+            {submitting === "keep"
+              ? i18n.t("boards:drive.file.saving")
+              : savedAt && i18n.t("boards:drive.file.savedAt", { time: formatTimeWith(savedAt, { hour: "2-digit", minute: "2-digit", hour12: false }) })}
+          </span>
           <button
             type="button"
             className={`${splitStyle.textBtn} ${splitStyle.composeCancel}`}
@@ -900,7 +918,7 @@ const PostCreate = ({
             onClick={() => handleSubmit(isDraft ? "public" : "keep")}
             disabled={isSubmitting}
           >
-            {isSubmitting ? t("compose.processing") : isDraft ? t("compose.publish") : t("compose.save")}
+            {submitting === "public" ? t("compose.processing") : isDraft ? t("compose.publish") : t("compose.save")}
           </button>
         </div>
         <div className={frame.head} {...lock}>

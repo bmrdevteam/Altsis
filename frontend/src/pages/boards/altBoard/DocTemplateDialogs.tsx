@@ -22,6 +22,8 @@ type Props = {
   onCloseSave: () => void;
   /** 적용해 초안 문서가 생겼다 */
   onApplied: (post: TPost) => void;
+  /** 템플릿 창에서 여러 보드에 넣었다. 이 보드가 들었을 수 있어 목록을 다시 읽는다 */
+  onRefresh?: () => void;
   onSaved: (template: TTemplate) => void;
 };
 
@@ -32,6 +34,7 @@ const DocTemplateDialogs = ({
   saveSource,
   onCloseSave,
   onApplied,
+  onRefresh,
   onSaved,
 }: Props) => {
   const applyDoc = useDocApply();
@@ -49,6 +52,7 @@ const DocTemplateDialogs = ({
           <TemplatePage
             tab="doc"
             here={{ kinds: HERE_KINDS, apply }}
+            onApplied={onRefresh}
             onClose={onClosePicker}
           />
         </Suspense>

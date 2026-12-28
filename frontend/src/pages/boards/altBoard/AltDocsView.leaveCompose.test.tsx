@@ -232,7 +232,7 @@ test("저장한 뒤에는 묻지 않는다", async () => {
   await click("연필 p1");
   write("고친 글");
   await click("저장");
-  expect(window.alert).toHaveBeenCalled();
+  expect(text()).toContain("에 저장함");
   await back();
   expect(body()).toBeNull();
   expect(confirmLeave).not.toHaveBeenCalled();
@@ -253,7 +253,8 @@ test("새 문서를 쓰다 뒤로 가도 묻고, 저장해 편집으로 넘어�
     title.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await click("저장");
-  expect(body()?.value).toBe("처음 글"); // 만든 문서(p1)의 편집 화면
+  expect(body()?.value).toBe("새 글"); // 쓰던 화면 그대로 만든 문서(p1)를 이어 고친다
+  expect(text()).toContain("에 저장함");
   await back();
   expect(text()).toContain("연필 p1");
   expect(confirmLeave).toHaveBeenCalledTimes(1);

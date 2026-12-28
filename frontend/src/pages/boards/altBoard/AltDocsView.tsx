@@ -80,6 +80,8 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   const [panel, setPanel] = useState<TDocsScreen>({ kind: "list" });
   /** 파일을 가져오거나 다른 모드로 옮길 때마다 올라 쓰기 화면을 새로 연다 */
   const [startCount, setStartCount] = useState(0);
+  /** 새로 쓰다 처음 저장해 생긴 문서와 그 쓰기 화면의 key. 보던 쪽과 되돌리기가 남도록 화면을 새로 만들지 않는다. */
+  const [made, setMade] = useState<{ id: string; key: string } | null>(null);
   // 문서 템플릿(#2822): 고르기 창과, 템플릿으로 저장할 문서
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [samplePickerOpen, setSamplePickerOpen] = useState(false);
@@ -332,6 +334,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           loadPosts(true);
           composePost(post._id);
         }}
+        onRefresh={() => loadPosts(true)}
         onSaved={() => alert(t("activity.templateSaved"))}
       />
       <DocSampleDialog
@@ -395,9 +398,10 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       );
     } else if (panel.kind === "compose") {
       const editingId = panel.postId;
+      const composeKey = made && made.id === editingId ? made.key : editingId || `new-${startCount}`;
       paneContent = (
         <PostCreate
-          key={panel.postId || `new-${startCount}`}
+          key={composeKey}
           confirmLeaveRef={confirmLeaveRef}
           embedded
           variant={splitMode ? "split" : "page"}
@@ -415,6 +419,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             refreshList();
           }}
           onCreated={(id) => {
+            setMade({ id, key: composeKey });
             composePost(id);
             refreshList();
           }}
@@ -568,19 +573,6 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       }
     >
       <div style={{ padding: "8px 4px", lineHeight: 1.6 }}>
-        <div
-          style={{
-            marginBottom: 12,
-            padding: "10px 12px",
-            borderRadius: 8,
-            background: "var(--status-error-bg)",
-            color: "var(--status-error)",
-            fontSize: 13,
-            fontWeight: 600,
-          }}
-        >
-          {t("activity.deleteWarning")}
-        </div>
         <UserTextTrans
           t={t}
           i18nKey="docs.deleteConfirm"
@@ -589,7 +581,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         />
         <br />
         <span style={{ color: "var(--text-color-2)", fontSize: 13 }}>
-          {t("docs.deleteNote")}
+          {t(deletePost.isDraft ? "docs.deleteNote" : "docs.deletePublicNote")}
         </span>
       </div>
     </Popup>
