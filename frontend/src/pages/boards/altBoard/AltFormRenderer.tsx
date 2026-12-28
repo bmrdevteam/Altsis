@@ -16,7 +16,10 @@ import DriveAttach from "components/drive/attach/DriveAttach";
 import FormFileAnswerList from "./FormFileAnswerList";
 import { CommitDateInput, DateInputWithOverlay, dateRangeError } from "./CommitDateInput";
 import { clockLabel, dayKeyLabel, dayKeysBetween, dayKeyWeekday, hasDateWindow, isOutsideDateWindow, selectableDayKeys } from "./formDates";
-import { preRegOptionsFor, withMySlot } from "./preRegOptions";
+import SeatBadge from "./SeatBadge";
+import SeatNotice from "./SeatNotice";
+import SignupChoice from "./SignupChoice";
+import useSignupSeats from "./useSignupSeats";
 import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
@@ -136,15 +139,6 @@ import { FormImageAnswerField } from "./FormImageAnswer";
 import { FormLocationAnswerField } from "./FormLocationAnswer";
 import { isSpecialAnswerFilled } from "./formSpecialAnswer";
 import { shownStepLabel } from "utils/approvalStepLabel";
-import {
-  dupValueFilled,
-  freeDupChoiceHint,
-  freeDupChoiceItems,
-  isFreeDupChoiceField,
-  shouldClearFreeDupValue,
-  siblingDupFields,
-  TFreeDupListState,
-} from "./freeDupOptions";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 
 type Props = {
@@ -285,13 +279,6 @@ const AltFormRenderer = ({
     Record<string, TChatUser[]>
   >({});
 
-  // 사전등록 모드용 가용 조합
-  const [availableCombinations, setAvailableCombinations] = useState<
-    { values: Record<string, any>; availableCount: number }[]
-  >([]);
-  const [freeDupLists, setFreeDupLists] = useState<
-    Record<string, TFreeDupListState>
-  >({});
   /** 재사용·수정 등 내부 전환 직후, URL initialViewMode가 따라올 때까지 덮어쓰지 않음 */
   const skipNextExternalViewMode = useRef(false);
 
@@ -390,22 +377,6 @@ const AltFormRenderer = ({
         }
 
         refreshCounterCounts(loadedForm); // counter 필드 카운트 로드
-
-        // 사전등록 가용 조합 로드
-        const preRegFields = loadedForm.fields.filter(
-          (f: TAltFormField) =>
-            f.duplicateCheck?.enabled &&
-            f.duplicateCheck.mode === "preRegistration"
-        );
-        if (preRegFields.length > 0) {
-          AltSheetRowAPI.RAltSheetRowAvailableCombinations({
-            query: { form: loadedForm._id },
-          })
-            .then(({ combinations }: any) => {
-              setAvailableCombinations(combinations || []);
-            })
-            .catch(() => {});
-        }
 
         setIsLoading(false);
       })
@@ -758,177 +729,15 @@ const AltFormRenderer = ({
     !!form?.settings.allowResubmit &&
     !reviewApprovalLocked;
 
-  const dupFields = useMemo(
-    () => form?.fields.filter((field) => field.duplicateCheck?.enabled) ?? [],
-    [form]
-  );
-  const freeDupEditable = form
-    ? isComposeMode
-      ? canSubmit
-      : isReviewMode
-        ? editingSubmitted
-        : isSubmitted
-          ? canResubmit
-          : canSubmit
-    : false;
-  const freeDupQueryKey = useMemo(() => {
-    return dupFields
-      .filter((field) => isFreeDupChoiceField(field, dupFields))
-      .map((field) => {
-        const values: Record<string, unknown> = {};
-        for (const sibling of siblingDupFields(field, dupFields)) {
-          values[sibling._id] = data[sibling._id];
-        }
-        return `${field._id}:${JSON.stringify(values)}`;
-      })
-      .join("|");
-  }, [dupFields, data]);
-  const freeDupExcludeRowId =
-    freeDupEditable && activeRow && !isDraftSheetRow(activeRow)
-      ? String(activeRow._id)
-      : "";
-  const formDataRef = useRef(data);
-  formDataRef.current = data;
-
-  useEffect(() => {
-    if (!form || !freeDupEditable) return;
-    const choiceFields = dupFields.filter((field) =>
-      isFreeDupChoiceField(field, dupFields)
-    );
-    if (choiceFields.length === 0) return;
-
-    let cancelled = false;
-    const currentData = formDataRef.current;
-    const nextLists: Record<string, TFreeDupListState> = {};
-    const requests: {
-      field: TAltFormField;
-      values: Record<string, unknown>;
-    }[] = [];
-
-    for (const field of choiceFields) {
-      const siblings = siblingDupFields(field, dupFields);
-      const missing = siblings.some(
-        (sibling) => !dupValueFilled(currentData[sibling._id])
-      );
-      if (missing) {
-        nextLists[field._id] = {
-          ready: false,
-          options: [],
-          failed: false,
-          settled: true,
-        };
-        continue;
-      }
-      const values: Record<string, unknown> = {};
-      for (const sibling of siblings) {
-        values[sibling._id] = currentData[sibling._id];
-      }
-      requests.push({ field, values });
-      nextLists[field._id] = {
-        ready: false,
-        options: [],
-        failed: false,
-        settled: false,
-      };
-    }
-    setFreeDupLists((prev) => ({ ...prev, ...nextLists }));
-
-    const timer = window.setTimeout(() => {
-      if (cancelled || requests.length === 0) return;
-      Promise.all(
-        requests.map(async ({ field, values }) => {
-          try {
-            const result = await AltSheetRowAPI.RAltSheetRowAvailableOptions({
-              query: {
-                form: form._id,
-                field: field._id,
-                values: JSON.stringify(values),
-                ...(freeDupExcludeRowId
-                  ? { excludeRow: freeDupExcludeRowId }
-                  : {}),
-              },
-            });
-            return {
-              fieldId: field._id,
-              ready: result.ready,
-              options: result.options,
-              failed: false,
-              settled: true,
-            };
-          } catch {
-            return {
-              fieldId: field._id,
-              ready: false,
-              options: [] as string[],
-              failed: true,
-              settled: true,
-            };
-          }
-        })
-      ).then((results) => {
-        if (cancelled) return;
-        setFreeDupLists((prev) => {
-          const next = { ...prev };
-          for (const result of results) {
-            next[result.fieldId] = {
-              ready: result.ready,
-              options: result.options,
-              failed: result.failed,
-              settled: true,
-            };
-          }
-          return next;
-        });
-      });
-    }, 300);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-    // formDataRef로 최신 응답값을 읽고, 중복 검사 값이 바뀔 때만 다시 조회한다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form?._id, freeDupEditable, freeDupQueryKey, freeDupExcludeRowId, dupFields]);
-
-  useEffect(() => {
-    if (!freeDupEditable) return;
-    const choiceFields = dupFields.filter((field) =>
-      isFreeDupChoiceField(field, dupFields)
-    );
-    const idsToClear = choiceFields
-      .filter((field) =>
-        shouldClearFreeDupValue(
-          field,
-          dupFields,
-          formDataRef.current,
-          freeDupLists[field._id]
-        )
-      )
-      .map((field) => field._id);
-    if (idsToClear.length === 0) return;
-    setData((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const id of idsToClear) {
-        if (next[id] != null && next[id] !== "") {
-          next[id] = "";
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-    setErrors((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const id of idsToClear) {
-        if (next[id]) {
-          delete next[id];
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [freeDupEditable, freeDupLists, dupFields]);
+  const seatsEditable = !!form && (isReviewMode ? editingSubmitted : !isComposeMode && isSubmitted ? canResubmit : canSubmit);
+  const seats = useSignupSeats({
+    form,
+    data,
+    setData,
+    setErrors,
+    editable: seatsEditable,
+    mine: activeRow && !isDraftSheetRow(activeRow) ? activeRow : null,
+  });
 
   const reuseCurrentResponse = () => {
     if (!form || !isReviewMode || !canComposeMultiple) return;
@@ -1311,6 +1120,7 @@ const AltFormRenderer = ({
 
     submitLockRef.current = true;
     setIsSubmitting(true);
+    seats.clearNotice();
     try {
       const submitData = applyFieldDefaults(form.fields, answers);
       const editingDraft = !!(targetRow && isDraftSheetRow(targetRow));
@@ -1369,11 +1179,12 @@ const AltFormRenderer = ({
         }
       }
     } catch (err) {
-      ALERT_ERROR(err);
+      if (!seats.showRejection(err)) ALERT_ERROR(err);
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
       refreshCounterCounts(form); // 내거나 거절된 뒤 남은 자리를 다시 읽는다(#2625)
+      seats.refresh();
     }
   };
 
@@ -1493,88 +1304,24 @@ const AltFormRenderer = ({
   };
 
   /* ── 사전등록 모드: 특정 필드의 가용 옵션 ── */
-  const getPreRegOptions = (field: TAltFormField): string[] => {
-    if (!field.duplicateCheck?.enabled || field.duplicateCheck.mode !== "preRegistration") return field.options || [];
-
-    const dupIds = (form?.fields || []).filter((f) => f.duplicateCheck?.enabled).map((f) => f._id); // 남은 자리와 내가 잡은 자리(#2624 #2684)
-    return preRegOptionsFor(field._id, withMySlot(availableCombinations, dupIds, activeRow?._respondent ? (activeRow.data as Record<string, unknown>) : null), data as Record<string, unknown>);
-  };
-
-  const renderFreeDupChoice = (
-    field: TAltFormField,
-    value: unknown,
-    kind: "select" | "radio",
-    disabled: boolean
-  ) => {
-    const state = freeDupLists[field._id];
-    const values = data as Record<string, unknown>;
-    const hint = freeDupChoiceHint(field, dupFields, values, state);
-    const items = freeDupChoiceItems(field, dupFields, values, state);
-    const hintId = hint ? `dup-hint-${field._id}` : undefined;
-    const selected =
-      typeof value === "string" &&
-      items.some((item) => item.value === value && !item.disabled)
-        ? value
-        : "";
-
-    if (kind === "select") {
-      return (
-        <div>
-          <select
-            className={style.selectInput}
-            value={selected}
-            aria-describedby={hintId}
-            onChange={(e) => setValue(field._id, e.target.value)}
-            disabled={disabled}
-          >
-            <option value="">{t("renderer.input.select")}</option>
-            {items.map((item) => (
-              <option key={item.value} value={item.value} disabled={item.disabled}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          {hint ? (
-            <div id={hintId} className={style.fieldHint}>
-              {hint}
-            </div>
-          ) : null}
-        </div>
-      );
-    }
-
-    return (
-      <div role="group" aria-describedby={hintId}>
-        {items.map((item) => (
-          <label
-            key={item.value}
-            className={`${style.choiceOption} ${
-              item.disabled ? style.choiceOptionDisabled : ""
-            }`}
-          >
-            <input
-              type="radio"
-              name={`field-${field._id}`}
-              value={item.value}
-              checked={selected === item.value}
-              onChange={() => setValue(field._id, item.value)}
-              disabled={disabled || item.disabled}
-            />
-            {item.label}
-          </label>
-        ))}
-        {hint ? (
-          <div id={hintId} className={style.fieldHint}>
-            {hint}
-          </div>
-        ) : null}
-      </div>
-    );
-  };
-
   /* ── 필드 렌더 ── */
   const renderField = (field: TAltFormField, disabled: boolean) => {
     const value = data[field._id] ?? "";
+    const seatChoice = disabled ? null : seats.choiceOf(field);
+    if (seatChoice) {
+      return (
+        <SignupChoice
+          fieldId={field._id}
+          label={field.label}
+          items={seatChoice.items}
+          hint={seatChoice.hint}
+          limit={seats.limit}
+          value={value}
+          disabled={disabled}
+          onChange={(next) => setValue(field._id, next)}
+        />
+      );
+    }
 
     switch (field.type) {
       case "text":
@@ -1714,6 +1461,7 @@ const AltFormRenderer = ({
         }
 
         const isDateDisabled = hasTimeWindow && selectableDates.length === 0;
+        const dateSeats = seats.seatsOf(field);
 
         const handleDateChange = (dateStr: string) => {
           const outOfRange = dateStr ? dateRangeError(dateStr, v.minDate, v.maxDate) : null;
@@ -1753,6 +1501,7 @@ const AltFormRenderer = ({
               disabled={disabled || isDateDisabled}
               onChange={handleDateChange}
             />
+            {typeof value === "string" && dateSeats[value] && <SeatBadge {...dateSeats[value]} />}
             {allowedDays && allowedDays.length < 7 && (
               <div style={{ fontSize: "11px", color: "var(--text-color-2)", marginTop: "2px" }}>
                 {t("renderer.date.daysOnly", {
@@ -1777,6 +1526,7 @@ const AltFormRenderer = ({
         const mHasWindow = hasDateWindow(mv);
 
         const selected: string[] = Array.isArray(value) ? value : [];
+        const daySeats = seats.seatsOf(field);
 
         // 시간 윈도우 선택 가능 날짜 계산 (date case와 동일 로직)
         const mSelectableSet = new Set<string>(selectableDayKeys(mv));
@@ -1865,6 +1615,7 @@ const AltFormRenderer = ({
                     }}
                   >
                     {dayKeyLabel(d)}
+                    {daySeats[d] && <SeatBadge {...daySeats[d]} />}
                     {!disabled && (
                       <button
                         type="button" className={style.removeBtn}
@@ -1915,21 +1666,7 @@ const AltFormRenderer = ({
           />
         );
 
-      case "select": {
-        const isPreReg =
-          field.duplicateCheck?.enabled &&
-          field.duplicateCheck.mode === "preRegistration";
-        if (
-          !isPreReg &&
-          !disabled &&
-          isFreeDupChoiceField(field, dupFields)
-        ) {
-          return renderFreeDupChoice(field, value, "select", disabled);
-        }
-        const options = isPreReg
-          ? getPreRegOptions(field)
-          : field.options || [];
-
+      case "select":
         return (
           <select
             className={style.selectInput}
@@ -1938,88 +1675,31 @@ const AltFormRenderer = ({
             disabled={disabled}
           >
             <option value="">{t("renderer.input.select")}</option>
-            {options.map((opt, i) => {
-              const isUnavailable =
-                isPreReg &&
-                !availableCombinations.some(
-                  (c) =>
-                    c.values[field._id] === opt && c.availableCount > 0
-                );
-              return (
-                <option
-                  key={i}
-                  value={opt}
-                  disabled={isUnavailable}
-                >
-                  {opt}
-                  {isUnavailable ? t("renderer.option.closed") : ""}
-                </option>
-              );
-            })}
+            {(field.options || []).map((opt, i) => (
+              <option key={i} value={opt}>
+                {opt}
+              </option>
+            ))}
           </select>
         );
-      }
 
-      case "radio": {
-        const isPreReg =
-          field.duplicateCheck?.enabled &&
-          field.duplicateCheck.mode === "preRegistration";
-        if (
-          !isPreReg &&
-          !disabled &&
-          isFreeDupChoiceField(field, dupFields)
-        ) {
-          return renderFreeDupChoice(field, value, "radio", disabled);
-        }
-        const options = isPreReg
-          ? getPreRegOptions(field)
-          : field.options || [];
-
+      case "radio":
         return (
           <div>
-            {options.map((opt, i) => {
-              const isUnavailable =
-                isPreReg &&
-                !availableCombinations.some(
-                  (c) =>
-                    c.values[field._id] === opt && c.availableCount > 0
-                );
-              return (
-                <label
-                  key={i}
-                  className={style.choiceOption}
-                  style={isUnavailable ? { opacity: 0.5 } : undefined}
-                >
-                  <input
-                    type="radio"
-                    name={`field-${field._id}`}
-                    value={opt}
-                    checked={value === opt}
-                    onChange={() => setValue(field._id, opt)}
-                    disabled={disabled || isUnavailable}
-                  />
-                  {opt}
-                  {isUnavailable && (
-                    <span className={style.closedTag}>{t("renderer.option.closedTag")}</span>
-                  )}
-                </label>
-              );
-            })}
+            {(field.options || []).map((opt, i) => (
+              <label key={i} className={style.choiceOption}>
+                <input
+                  type="radio"
+                  name={`field-${field._id}`}
+                  value={opt}
+                  checked={value === opt}
+                  onChange={() => setValue(field._id, opt)}
+                  disabled={disabled}
+                />
+                {opt}
+              </label>
+            ))}
           </div>
-        );
-      }
-
-      case "checkbox":
-        return (
-          <label className={style.choiceOption}>
-            <input
-              type="checkbox"
-              checked={!!value}
-              onChange={(e) => setValue(field._id, e.target.checked)}
-              disabled={disabled}
-            />
-            {field.label}
-          </label>
         );
 
       case "multiSelect": {
@@ -2029,6 +1709,7 @@ const AltFormRenderer = ({
             fieldId={field._id}
             options={field.options || []}
             selected={selected}
+            seats={seats.seatsOf(field)}
             disabled={disabled}
             onChange={(next) => setValue(field._id, next)}
           />
@@ -3385,6 +3066,7 @@ const AltFormRenderer = ({
       )}
 
       {importer.popup}
+      <SeatNotice notice={seats.notice} />
       {(showLocalBanner || isServerDraftSlot) && (
         <div className={style.readonlyBanner}>
           <div className={style.readonlyBannerText}>

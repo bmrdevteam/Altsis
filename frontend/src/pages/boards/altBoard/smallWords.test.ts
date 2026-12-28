@@ -22,8 +22,7 @@ describe("작은 칸들의 문구 (한국어는 전과 같은 글자)", () => {
   test("값을 넣는 문장", () => {
     expect(i18n.t("forms:tracker.stats", { total: 20, done: 12, pct: 60 })).toBe("총 20명 중 12명 제출 (60%)");
     expect(i18n.t("forms:tracker.notify", { n: 8 })).toBe("미제출자 8명에게 알림 보내기");
-    expect(i18n.t("forms:combo.create", { n: 12 })).toBe("12건 생성");
-    expect(i18n.t("forms:combo.andMore", { n: 3 })).toBe(" ... 외 3개");
+    expect(i18n.t("forms:slots.makeNMany", { n: 12 })).toBe("12자리 만들기");
     expect(i18n.t("forms:multi.selectVisible", { n: 4 })).toBe("보이는 항목 전체 선택 (4)");
     expect(i18n.t("forms:multi.ofTotal", { n: 9 })).toBe("/ 전체 9개");
     expect(i18n.t("forms:image.signedAt", { when: "12. 23." })).toBe("서명함 · 12. 23.");
@@ -37,10 +36,7 @@ describe("작은 칸들의 문구 (한국어는 전과 같은 글자)", () => {
 
 describe("마지막 작은 파일들 (한국어는 전과 같은 글자)", () => {
   test("값을 넣는 문장", () => {
-    expect(i18n.t("forms:misc.dup.busy", { option: "1교시" })).toBe("1교시 (사용 중)");
-    expect(i18n.t("forms:misc.dup.pickFirst", { names: "날짜, 교실" })).toBe(
-      "날짜, 교실 항목을 먼저 선택하면 비어 있는 항목을 고를 수 있습니다."
-    );
+    expect(i18n.t("forms:misc.dup.pickFirst", { names: "날짜, 교실" })).toBe("먼저 골라 주세요: 날짜, 교실");
     expect(i18n.t("forms:misc.mine.moreFound", { n: 3 })).toBe("찾은 응답 3개 더 보기");
     expect(i18n.t("forms:misc.mine.moreSubmitted", { n: 3 })).toBe("제출본 3개 더 보기");
     expect(i18n.t("forms:misc.mine.submittedAt", { date: "12.08." })).toBe("12.08. 제출");

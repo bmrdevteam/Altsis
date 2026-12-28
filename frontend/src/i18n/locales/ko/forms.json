@@ -188,10 +188,6 @@
     },
     "field": {
       "condToggle": "조건부 표시",
-      "dupCheck": "중복 검사",
-      "free": "자유",
-      "preReg": "사전 등록",
-      "allowedCount": "허용 수량",
       "dragCollapse": "드래그하여 순서 변경 · 클릭하여 접기",
       "drag": "드래그하여 순서 변경",
       "titleContent": "안내 문서 제목 (선택)",
@@ -388,10 +384,6 @@
       "daysOnly": "{{days}}요일만 선택 가능",
       "none": "현재 선택 가능한 날짜가 없습니다.",
       "selectable": "선택 가능: {{dates}}"
-    },
-    "option": {
-      "closed": " (마감)",
-      "closedTag": "(마감)"
     },
     "rating": {
       "aria": "별점",
@@ -1127,29 +1119,6 @@
     "outOfMany": "/ {{max}}점",
     "scoreRange": "0~{{max}}점만 넣을 수 있습니다."
   },
-  "combo": {
-    "fillAll": "모든 필드에 값을 입력해주세요.",
-    "confirm": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
-    "confirmOne": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
-    "confirmMany": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
-    "created": "{{n}}건이 생성되었습니다.",
-    "createdOne": "{{n}}건이 생성되었습니다.",
-    "createdMany": "{{n}}건이 생성되었습니다.",
-    "title": "조합 생성기",
-    "intro": "사전 등록 필드의 값 조합을 생성하여 Sheet에 빈 행으로 추가합니다.",
-    "count": "({{n}}개)",
-    "apply": "적용",
-    "min": "최소",
-    "max": "최대",
-    "step": "간격:",
-    "valuesPlaceholder": "값1, 값2, 값3 (쉼표로 구분)",
-    "picked": "선택: {{values}}",
-    "andMore": " ... 외 {{n}}개",
-    "total": "{{label}} = <b>{{n}}건</b>",
-    "cancel": "취소",
-    "creating": "생성 중...",
-    "create": "{{n}}건 생성"
-  },
   "multi": {
     "filter": {
       "all": "전체",
@@ -1282,13 +1251,12 @@
   },
   "misc": {
     "dup": {
-      "busy": "{{option}} (사용 중)",
-      "pickFirst": "{{names}} 항목을 먼저 선택하면 비어 있는 항목을 고를 수 있습니다.",
-      "checking": "가능한 항목을 확인하는 중...",
-      "failed": "가능한 항목을 불러오지 못했습니다.",
-      "pickOther": "다른 항목을 먼저 선택하면 가능한 항목만 표시됩니다.",
-      "noneAtTime": "이 시간에는 선택할 수 있는 항목이 없습니다.",
-      "none": "선택할 수 있는 항목이 없습니다."
+      "pickFirst": "먼저 골라 주세요: {{names}}",
+      "checking": "남은 자리를 확인하는 중...",
+      "failed": "남은 자리를 불러오지 못했습니다.",
+      "pickOther": "다른 항목을 먼저 골라 주세요.",
+      "noneAtTime": "모두 마감되었습니다.",
+      "none": "모두 마감되었습니다."
     },
     "resource": {
       "uploadAria": "참고 파일 업로드",
@@ -1374,5 +1342,69 @@
     "docNotFound": "문서를 찾을 수 없습니다.",
     "leave": "제출하거나 저장하지 않은 응답이 있습니다. 이 브라우저에는 임시로 남지만 제출되지는 않습니다. 나가시겠습니까?",
     "responseFileBase": "응답"
+  },
+  "signup": {
+    "title": "신청 방식",
+    "mode": {
+      "none": "제한 없음",
+      "firstCome": "선착순",
+      "reserve": "자리 예약",
+      "slots": "정한 자리"
+    },
+    "example": {
+      "none": "설문, 과제",
+      "firstCome": "동아리, 특강",
+      "reserve": "강의실, 기자재",
+      "slots": "상담 시간, 좌석"
+    },
+    "badge": {
+      "firstCome": "선착순",
+      "reserve": "예약",
+      "slots": "정한 자리"
+    },
+    "lead": {
+      "perOption": "선택지마다",
+      "perValue": "같은 답마다",
+      "reserve": "모두 같은 신청은",
+      "slots": "한 자리에"
+    },
+    "unit": {
+      "peopleOne": "명까지",
+      "peopleMany": "명까지",
+      "requestsOne": "건까지",
+      "requestsMany": "건까지",
+      "seatsOne": "명",
+      "seatsMany": "명"
+    },
+    "limit": "받는 수",
+    "pickField": "문항 고르기",
+    "changeField": "바꾸기",
+    "dropField": "{{name}} 빼기"
+  },
+  "slots": {
+    "make": "자리 만들기",
+    "cancel": "취소",
+    "making": "만드는 중...",
+    "makeNOne": "{{n}}자리 만들기",
+    "makeNMany": "{{n}}자리 만들기",
+    "totalOne": "{{n}}자리",
+    "totalMany": "{{n}}자리",
+    "empty": "아직 자리가 없습니다.",
+    "saveFirst": "양식을 저장하고 자리를 만들까요?",
+    "from": "시작",
+    "to": "끝",
+    "everyMinutes": "분마다",
+    "every": "간격",
+    "valuesPlaceholder": "값1, 값2, 값3 (쉼표로 구분)"
+  },
+  "seat": {
+    "full": "마감",
+    "free": "비어 있음",
+    "leftOne": "{{n}}자리 남음",
+    "leftMany": "{{n}}자리 남음",
+    "noSlots": "아직 열린 자리가 없습니다.",
+    "taken": "방금 마감됐어요: {{what}}",
+    "mine": "이미 신청한 자리예요: {{what}}",
+    "pickAnother": "다른 자리를 골라 주세요."
   }
 }

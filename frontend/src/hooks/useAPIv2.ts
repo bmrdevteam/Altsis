@@ -5952,14 +5952,11 @@ export default function useAPIv2() {
       excludeRow?: string;
     };
   }) {
-    const { ready, options } = await database.R({
+    const { ready, options, left } = await database.R({
       location:
         "alt-sheet-rows/available-options" + QUERY_BUILDER(props.query),
     });
-    return {
-      ready: !!ready,
-      options: (Array.isArray(options) ? options : []) as string[],
-    };
+    return { ready: !!ready, options: (Array.isArray(options) ? options : []) as string[], left: left as Record<string, number> | undefined };
   }
 
   async function CAltSheetRowImportCsv(props: { data: { form: string; rows: Record<string, any>[]; dryRun?: boolean } }) {
