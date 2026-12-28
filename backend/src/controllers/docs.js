@@ -15,6 +15,7 @@ import { DocIssue, DocRequest, Form } from "../models/index.js";
 import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { signUrlForView } from "../_s3/fileBucket.js";
 import { assembleDocData, docViewerFacts, readDocSourceAt } from "../services/docData.js";
+import { draftIssueInfo } from "../services/docIssueInfo.js";
 import { issueDocument, issueSummary } from "../services/docIssue.js";
 import { canViewForm, issueSettings, studentCanViewLive } from "../services/printForms.js";
 import {
@@ -25,7 +26,7 @@ import {
   loadPrintForm,
   loadStudentReg,
 } from "../services/docAccess.js";
-import { fail } from "../messages/sentences.js";
+import { bodyOf, fail } from "../messages/sentences.js";
 import { isAcademyFileKey } from "../utils/academyFileKey.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 
@@ -34,6 +35,15 @@ const serverFail = (res, err) => {
   logger.error(err?.message || String(err));
   return fail(res, 500, "serverError");
 };
+
+/** 발급하지 못한 까닭(서명 없음 등)이 있으면 그 문장으로, 아니면 서버 오류로 답한다. */
+const issueFail = (res, err) => (err?.status && err.code ? res.status(err.status).send(bodyOf(err)) : serverFail(res, err));
+
+/** 아직 발급하지 않은 문서의 자료: 오늘 날짜를 더한다. 번호와 서명은 발급해야 생긴다. */
+const draftData = async (req, { dbData, school }) => ({
+  ...dbData,
+  [school.schoolId]: { ...dbData[school.schoolId], issue: draftIssueInfo(new Date(), await requestTimeZone(req)) },
+});
 
 /** 결재할 신청의 문서 미리 보기: 결재선에 든 사람이면 발급될 모양(양식 항목 모두)을 본다. */
 const requestPreview = async (req, res) => {
@@ -52,7 +62,7 @@ const requestPreview = async (req, res) => {
   ]);
   if (!assembled || !form) return res.status(404).send({ message: __NOT_FOUND("form") });
   // 결재자가 양식 열람 권한이 없어도 결재할 문서는 볼 수 있게 양식도 함께 보낸다.
-  return res.status(200).send({ dbData: assembled.dbData, form: { title: form.title, data: form.data || [] } });
+  return res.status(200).send({ dbData: await draftData(req, assembled), form: { title: form.title, data: form.data || [] } });
 };
 
 /**
@@ -82,7 +92,7 @@ export const findData = async (req, res) => {
     }
     const assembled = await assembleDocData(academyId, studentReg, { kind: "viewer", facts });
     if (!assembled) return res.status(404).send({ message: __NOT_FOUND("school") });
-    return res.status(200).send({ dbData: assembled.dbData });
+    return res.status(200).send({ dbData: await draftData(req, assembled) });
   } catch (err) {
     return serverFail(res, err);
   }
@@ -224,7 +234,7 @@ export const createIssues = async (req, res) => {
     }
     return res.status(200).send({ issues });
   } catch (err) {
-    return serverFail(res, err);
+    return issueFail(res, err);
   }
 };
 
@@ -249,7 +259,7 @@ export const reissue = async (req, res) => {
     });
     return res.status(200).send({ issue: issueSummary(next) });
   } catch (err) {
-    return serverFail(res, err);
+    return issueFail(res, err);
   }
 };
 

@@ -7,6 +7,7 @@ import ParagraphPanel from "./panels/ParagraphPanel";
 import InputPanel from "./panels/InputPanel";
 import ImagePanel from "./panels/ImagePanel";
 import ChartPanel from "./panels/ChartPanel";
+import IssuePanel from "./panels/IssuePanel";
 
 const Sidebar = () => {
   const selectedBlock = useEditorStore((s) => {
@@ -14,12 +15,15 @@ const Sidebar = () => {
     return s.blocks.find((b) => b.id === s.selectedBlockId) ?? null;
   });
 
+  const formType = useEditorStore((s) => s.formType);
+
   const blockType = selectedBlock?.type;
 
   return (
     <div className={style.sidebar_container}>
       <div className={style.sidebar}>
         <BlockPanel />
+        {formType === "print" && <IssuePanel />}
         {blockType === "table" && <TableCellPanel />}
         {blockType === "paragraph" && <ParagraphPanel />}
         {blockType === "input" && <InputPanel />}

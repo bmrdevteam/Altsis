@@ -103,6 +103,7 @@ INDEX에 포함되지 않은 기능 설계·매뉴얼입니다. 구현 세부와
 | [수강 API](api-reference/enrollments.md) | 수강 등록, 평가, 메모 |
 | [보드 API](api-reference/boards.md) | Alt Board, 게시글, 댓글, 즐겨찾기 |
 | [Alt Form API](api-reference/forms.md) | Alt Form CRUD, 시트 행, 설문 |
+| [문서번호·서명 API](api-reference/doc-settings.md) | 발급 문서의 번호 규칙과 서명 |
 | [캘린더 API](api-reference/calendar.md) | 일정, 사용자 캘린더, 등록 시간표 메모 |
 | [채팅 API](api-reference/chat.md) | DM, 그룹채팅, 보드채팅 |
 | [알림 API](api-reference/notifications.md) | 알림 및 알림 설정 |

@@ -33,6 +33,7 @@ import { CalendarEvent } from "../models/CalendarEvent.js";
 import { CalendarSetting } from "../models/CalendarSetting.js";
 import { DocIssue } from "../models/DocIssue.js";
 import { DocIssueCounter } from "../models/DocIssueCounter.js";
+import { DocIssueSetting } from "../models/DocIssueSetting.js";
 import { DocRequest } from "../models/DocRequest.js";
 import { Comment } from "../models/Comment.js";
 import { ChatFile } from "../models/ChatFile.js";
@@ -91,6 +92,7 @@ export {
   CalendarSetting,
   DocIssue,
   DocIssueCounter,
+  DocIssueSetting,
   DocRequest,
   ChatFile,
   Comment,

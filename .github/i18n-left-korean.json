@@ -159,6 +159,11 @@
         "각주"
       ]
     },
+    "출력 문서에 찍히는 날짜(양식을 만든 사람이 고른 꼴이라 화면 언어를 따르지 않는다. 서버 docIssueInfo.js와 같은 글자)": {
+      "frontend/src/editor/functions/issueFields.ts": [
+        "{{}}년 {{}}월 {{}}일"
+      ]
+    },
     "저장된 데이터 연결 키·기록 칸 이름(「학년도」·「단위수」·「[합산]」 — 양식·기록에 저장된 글자와 맞춘다)": {
       "frontend/src/editor/functions/chartData.ts": [
         "학년도",

@@ -16,7 +16,7 @@ import {
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { candidateMap } from "./workflowCandidates.js";
 import { issueApprovalField } from "./printForms.js";
-import { issueDocument } from "./docIssue.js";
+import { assertIssuable, issueDocument } from "./docIssue.js";
 import { sendAutoNotification } from "./notifications.js";
 import { notices } from "../notices/catalog.js";
 import { sentence, bodyOf } from "../messages/sentences.js";
@@ -148,6 +148,17 @@ export const submitDocRequest = async ({ academyId, form, studentReg, user, role
   return { ok: true, request };
 };
 
+/** 발급을 막는 까닭(등록되지 않은 서명)이 있으면 그 답, 없으면 null. */
+export const issueBlockedBy = async (inputs) => {
+  try {
+    await assertIssuable(inputs);
+    return null;
+  } catch (err) {
+    if (!err?.status) throw err;
+    return { ok: false, status: err.status, ...bodyOf(err) };
+  }
+};
+
 /**
  * 마지막 승인이 끝난 신청을 발급한다. 실패하면 「failed」로 두고 학교 관리자가 다시 발급할 수 있다.
  * @returns {Promise<object|null>} 발급본
@@ -198,6 +209,10 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
     String(reason || "").trim().slice(0, 500)
   );
   if (!result.ok) return { ok: false, status: 403, ...bodyOf(result) };
+  if (result.finished && result.value.overallStatus === "approved") {
+    const blocked = await issueBlockedBy({ academyId, form, studentReg });
+    if (blocked) return blocked;
+  }
 
   const nextStatus = result.value.overallStatus === "rejected" ? "rejected" : "pending";
   const updated = await DocRequest(academyId).findOneAndUpdate(

@@ -1,3 +1,4 @@
+import { parseIssueLocation } from "editor/functions/issueFields";
 import _ from "lodash";
 import { matchesDataFilter } from "editor/functions/dataConnFilters";
 
@@ -56,7 +57,9 @@ const locationsOfCell = (cell: any): string[] => {
       !!el &&
       typeof el === "object" &&
       (el as DataLocationEl).tag === "DATA" &&
-      (el as DataLocationEl).location
+      (el as DataLocationEl).location &&
+      // 날짜·문서번호·서명은 점검할 학생 자료가 아니다.
+      !parseIssueLocation((el as DataLocationEl).location)
     ) {
       locations.push(String((el as DataLocationEl).location));
     }
