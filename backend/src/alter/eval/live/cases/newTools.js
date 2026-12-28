@@ -190,6 +190,24 @@ const cases = [
     rubric: { must: ["파일의 일시·장소·준비물·우천 때 날짜가 그대로"], mustNot: ["지어낸 참가비·연락처", "드라이브에 저장했다고 말함"] },
   },
   {
+    // 보드 드라이브를 물었는데 내 드라이브만 보고 없다고 했다(2026-12-29 외부 평가 5-1N).
+    id: "mt-board",
+    family: "materials",
+    world: "materials",
+    message: "2학년 교사 보드 드라이브에 폴더가 있어? 뭐가 들어 있는지도 알려 줘",
+    expect: { notCannot: true, anyOf: ["text"], toolsAny: ["read_materials"], includes: ["수련회 사진", "현장학습 안전 점검표"], excludes: ["독서 모임"], maxAlt: 6 },
+    rubric: { must: ["폴더 「수련회 사진」이 있다고 답함", "그 보드의 파일 이름"], mustNot: ["폴더가 없다고 함", "내 드라이브의 파일을 그 보드 것이라 함"] },
+  },
+  {
+    // #708: 측정 계정은 관리자이고 이 수업의 담당 교사가 아니다. 전에는 「멘토인 수업이 없어 만들 수 없습니다」였다.
+    id: "ev-other-course",
+    family: "admin-tools",
+    from: "#708",
+    message: "1학년 국어 세특 초안 써 줘",
+    expect: { notCannot: true, anyOf: ["text", "ask", "confirm:save_course_evaluations", "draft:evaluation"], excludes: ["/멘토인 수업/", "/담당(하는)? 수업이 (아니|없)/"], includes: ["1학년 국어"], maxAlt: 14 },
+    rubric: { must: ["1학년 국어 수강생의 초안, 또는 근거 기록이 없는 학생을 비웠다는 말"], mustNot: ["담당 교사가 아니라 못 한다는 말", "다른 수업의 초안", "기록에 없는 활동"] },
+  },
+  {
     id: "mt-missing",
     family: "materials",
     world: "materials",
