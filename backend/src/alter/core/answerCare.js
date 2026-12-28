@@ -19,3 +19,10 @@ export const rubricNote = (message) => {
     ? "채점 기준은 같은 답안에 점수가 하나만 나오게 씁니다. 한 경우는 한 단계에만 적고, 표 아래 유의 사항이 표의 단계와 다른 점수를 말하지 않는지 견준 뒤 내세요."
     : "";
 };
+
+const TO_SEND = "께보낼";
+/** 「가온이 어머니께 보낼 글」의 보내는 이가 학교장으로 나갔다(2026-12-28 teacher 23차 tx-parent-message). */
+export const personalLetterNote = (message) =>
+  String(message || "").replace(/\s+/g, "").includes(TO_SEND)
+    ? "사용자가 한 사람에게 직접 보내는 글입니다. 받는 이는 사용자가 부른 대로 부르고, 보내는 이는 사용자입니다. 사용자가 말하지 않았으면 학교장 이름으로 끝맺지 말고, 「담임 교사와 상담하세요」처럼 보내는 이를 남처럼 말하지 마세요."
+    : "";

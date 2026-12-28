@@ -24,8 +24,9 @@ import { yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreBandsNote, scoreScaleNote } from "../../core/gradeFacts.js";
 import { NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
 import { sentencesAsked } from "../../core/docLength.js";
-import { charCountNote, rubricNote } from "../../core/answerCare.js";
+import { charCountNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
 import { givesNotes } from "../../routing/rules/givenNotes.js";
+import { weekdaySpanNote } from "../../core/weekdaySpan.js";
 import { sharedTimesNote } from "../../core/sharedTimes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
 import { givenSumsNote } from "../../core/givenSums.js";
@@ -120,6 +121,8 @@ export const TURN_NOTES = [
   { id: "choice-rounds", when: "1·2·3지망 배정을 부탁함(#2940)", text: (t) => choiceRoundsNote(t.message) },
   { id: "year-shift", when: "작년 문서를 올해 것으로 고쳐 달라고 함", text: (t) => yearShiftNote(t.message) },
   { id: "turn-gaps", when: "차례로 이어지는 시간표를 부탁함(#2947)", text: (t) => turnGapsNote(t.message) },
+  { id: "weekday-span", when: "「…부터 …까지 매주 월·수」처럼 되풀이되는 날을 말함", text: (t) => weekdaySpanNote(t.message, t.now, t.timeZone) },
+  { id: "personal-letter", when: "한 사람에게 직접 보낼 글을 부탁함", text: (t) => personalLetterNote(t.message) },
   { id: "shared-times", when: "여러 사람의 되는 때·안 되는 때를 줄마다 적음", applies: (t) => hasTool(t, "run_code"), text: (t) => sharedTimesNote(t.message) },
   { id: "school-year", when: "1~2월에 하는 일을 말함", text: (t) => schoolYearNote(t.message, t.now, t.timeZone) },
   { id: "score-scale", when: "수행·지필처럼 만점이 다른 점수를 함께 다룸", text: (t) => scoreScaleNote(t.message) },
