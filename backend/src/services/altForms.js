@@ -72,14 +72,15 @@ export const resolveUnreadResponseCount = (
 };
 
 /**
- * Form 관리 권한 확인 (admin 또는 writer) — 양식 생성 등에 사용
+ * Form 관리 권한 확인 (admin, writer, 그 학교 관리자) — 양식 생성 등에 사용.
+ * 화면(utils/boardAccess.ts canManageActivities)과 같은 규칙이다.
  * @param {Object} board - Board 문서
  * @param {Object} user - 사용자 객체
  * @returns {boolean}
  */
 export const canManageForm = (board, user) => {
   const role = getAltBoardRole(board, user);
-  return role === "admin" || role === "writer";
+  return role === "admin" || role === "writer" || isSchoolManager(user, board?.school || board?.schoolId);
 };
 
 /**
