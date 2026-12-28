@@ -49,6 +49,7 @@ Altsis API는 REST 아키텍처 스타일을 따르며, 다음 원칙을 준수�
 | `/api/memos` | 등록 시간표 메모 → [calendar.md](./calendar.md#registration-memo-api) |
 | `/api/alt-forms` | Alt Form (양식 빌더) |
 | `/api/alt-sheet-rows` | Alt Sheet Row (시트 행 데이터) |
+| `/api/quiz-exams` | 퀴즈의 시험 응시, 주관식 직접 채점 |
 | `/api/board-favorites` | 보드 즐겨찾기 |
 | `/api/survey-responses` | 설문 응답 |
 

@@ -84,7 +84,7 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
   );
   // 화면 채점(gradeQuizRow)과 같은 규칙으로 센다. 저장 기본값인 permission이 빠진 문항은 응답자 문항으로 본다.
   const gradeForm = { fields: all.map((field) => ({ permission: "respondent", ...field })) };
-  const graded = quizFields.length ? rows.map((row) => gradeQuizRow(gradeForm, row?.data || {})) : [];
+  const graded = quizFields.length ? rows.map((row) => gradeQuizRow(gradeForm, row?.data || {}, { now: row?._submittedAt || undefined })) : [];
 
   for (const { field, number } of fields) {
     const id = idOf(field);
@@ -127,7 +127,7 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
 
   let quiz;
   if (graded.length && question === undefined) {
-    const total = graded[0].total;
+    const total = Math.max(...graded.map((g) => g.total)); // 조건으로 숨은 문항이 있으면 응답마다 다르다
     const scores = graded.map((g) => g.score);
     const avg = scores.length ? round1(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
     const hardest = quizFields

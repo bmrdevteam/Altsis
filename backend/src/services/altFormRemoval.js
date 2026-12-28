@@ -7,7 +7,7 @@
  * "공개 중이면 비공개로 돌린 뒤 삭제" 규칙을 여기서만 정해, 길마다 규칙이 갈라지지 않게 한다.
  */
 import { logger } from "../log/logger.js";
-import { AltForm, AltFormFavorite, AltSheet, AltSheetRow, Board } from "../models/index.js";
+import { AltForm, AltFormFavorite, AltSheet, AltSheetRow, Board, QuizAttempt } from "../models/index.js";
 import { PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { canModifyForm } from "./altForms.js";
 import { syncFormCalendar } from "./altFormCalendar.js";
@@ -62,5 +62,6 @@ export async function removeAltForm(academyId, formId, user, { kind } = {}) {
   );
 
   await AltFormFavorite(academyId).deleteMany({ form: form._id });
+  await QuizAttempt(academyId).deleteMany({ form: form._id });
   return form;
 }

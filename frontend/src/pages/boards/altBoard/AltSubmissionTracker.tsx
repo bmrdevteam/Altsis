@@ -5,6 +5,8 @@ import style from "./altBoard.module.scss";
 import { TAltForm } from "types/altForm";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import Button from "components/button/Button";
+import ExamProgress from "./exam/ExamProgress";
+import useExamAttempts from "./exam/useExamAttempts";
 
 type Props = {
   form: TAltForm;
@@ -21,6 +23,7 @@ type SubmissionStatus = {
 
 const AltSubmissionTracker = ({ form, onClose }: Props) => {
   const { AltSheetRowAPI } = useAPIv2();
+  const attempts = useExamAttempts(form);
 
   const [status, setStatus] = useState<SubmissionStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -144,6 +147,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
                       ({u.userId})
                     </span>
                   </span>
+                  {attempts.isExam && <ExamProgress userId={u.userId} attempts={attempts} />}
                 </div>
               ))
             )

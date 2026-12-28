@@ -115,11 +115,14 @@
       "points": "배점",
       "pointsUnit": "점",
       "answer": "정답",
-      "multiHint": "체크박스/다중선택 — 옵션으로 정답 지정",
-      "manualHint": "수동 채점 (자동 채점 불가)",
       "checked": "체크함",
       "unchecked": "체크 안 함",
-      "missingConfirm": "정답이 없는 문항이 있습니다: {{names}}\n이 문항은 채점하지 않습니다. 공개할까요?"
+      "missingConfirm": "정답이 없는 문항이 있습니다: {{names}}\n이 문항은 채점하지 않습니다. 공개할까요?",
+      "byKey": "정답으로 채점",
+      "byHand": "직접 채점",
+      "removeAnswer": "{{answer}} 지우기",
+      "anotherAnswer": "다른 정답",
+      "notGraded": "채점하지 않는 문항"
     },
     "assess": {
       "title": "평가 채점",
@@ -279,7 +282,7 @@
       "quiz": "퀴즈 모드",
       "quizHint": "켜면 필드에 배점·정답을 넣을 수 있고, 제출 후 점수가 계산됩니다. 평가 모드와 함께 켤 수 없습니다.",
       "scoreReveal": "점수 공개",
-      "scoreRevealHint": "응답자에게 점수를 언제 보여줄지 정합니다. 제출 즉시 / 마감 후 / 비공개.",
+      "scoreRevealHint": "응답자에게 점수를 언제 보여줄지 정합니다. 채점 뒤는 직접 채점할 문항까지 모두 채점한 다음입니다.",
       "immediately": "제출 즉시",
       "afterDeadline": "마감 후",
       "never": "비공개",
@@ -331,7 +334,8 @@
       "public": "공개",
       "private": "비공개",
       "ownerFields": "관리자 필드 공개",
-      "ownerFieldsHint": "공개하면 관리자 전용 필드(승인·메모 등)를 응답자도 볼 수 있습니다."
+      "ownerFieldsHint": "공개하면 관리자 전용 필드(승인·메모 등)를 응답자도 볼 수 있습니다.",
+      "afterGrading": "채점 뒤"
     },
     "delete": {
       "title": "양식 삭제",
@@ -1374,5 +1378,74 @@
     "docNotFound": "문서를 찾을 수 없습니다.",
     "leave": "제출하거나 저장하지 않은 응답이 있습니다. 이 브라우저에는 임시로 남지만 제출되지는 않습니다. 나가시겠습니까?",
     "responseFileBase": "응답"
+  },
+  "quizGrade": {
+    "pending": "채점 전 {{n}}",
+    "left": "채점할 문항 {{n}}개",
+    "leftOne": "채점할 문항 {{n}}개",
+    "leftMany": "채점할 문항 {{n}}개",
+    "fieldScore": "{{score}} / {{max}}",
+    "score": "점수",
+    "seconds": "{{n}}초",
+    "minutes": "{{m}}분 {{n}}초",
+    "leaves": "화면 벗어남 {{n}}번",
+    "leavesOne": "화면 벗어남 {{n}}번",
+    "leavesMany": "화면 벗어남 {{n}}번"
+  },
+  "exam": {
+    "settings": {
+      "exam": "시험",
+      "examHint": "시작을 누르면 문항이 열리고 한 번만 낼 수 있습니다. 승인·회람·자리 수·챗봇 문항과 중복 검사는 함께 쓸 수 없습니다.",
+      "minutes": "시간 제한",
+      "minutesHint": "비우면 제한이 없습니다. 시간이 끝나면 쓴 답까지 자동으로 냅니다.",
+      "minuteUnit": "분",
+      "shuffle": "순서 섞기",
+      "shuffleQuestions": "문항",
+      "shuffleOptions": "보기",
+      "oneByOne": "한 문항씩",
+      "logLeave": "화면 벗어남 기록",
+      "logLeaveHint": "다른 탭·창·앱으로 간 시각과 시간을 남깁니다. 다른 기기를 보는 것은 알 수 없습니다.",
+      "blockCopy": "복사 막기",
+      "alterOff": "Alter 끄기"
+    },
+    "start": {
+      "time": "시간",
+      "questions": "문항",
+      "submit": "제출",
+      "once": "한 번",
+      "noLimit": "제한 없음",
+      "count": "{{n}}개",
+      "go": "시작",
+      "leaveNote": "화면을 벗어나면 기록돼요",
+      "done": "제출했습니다",
+      "doneByTime": "시간이 끝나 제출되었습니다",
+      "notOpen": "아직 시작 전입니다",
+      "closed": "지금은 볼 수 없습니다"
+    },
+    "minutes": "{{n}}분",
+    "minutesOne": "{{n}}분",
+    "minutesMany": "{{n}}분",
+    "left": "남은 시간",
+    "submit": "제출",
+    "prev": "이전",
+    "next": "다음",
+    "numbers": "문항 번호",
+    "number": "{{n}}번",
+    "numberDone": "{{n}}번, 답함",
+    "unsaved": "저장 안 됨",
+    "ask": {
+      "title": "제출할까요?",
+      "all": "모두 답했습니다. 내면 고칠 수 없습니다.",
+      "blank": "답하지 않은 문항이 {{n}}개 있습니다. 내면 고칠 수 없습니다.",
+      "blankOne": "답하지 않은 문항이 {{n}}개 있습니다. 내면 고칠 수 없습니다.",
+      "blankMany": "답하지 않은 문항이 {{n}}개 있습니다. 내면 고칠 수 없습니다."
+    },
+    "progress": {
+      "waiting": "시작 전",
+      "active": "푸는 중",
+      "more": "+10분",
+      "moreLabel": "{{name}} 10분 더 주기",
+      "extra": "{{n}}분 더 줌"
+    }
   }
 }

@@ -6,13 +6,15 @@
 import { answerKeyBefore, syncAnswersAfterEdit } from "../services/quizRegrade.js";
 import { settleOptions } from "../services/optionIds.js";
 import { formForViewer, hasSubmittedForReveal } from "../services/quizReveal.js";
+import { hasStartedExam, settleExpiredAttempts } from "../services/quizExam.js";
+import { settleExamSettings } from "../services/quizExamRules.js";
 import { fullCounterFormIds } from "../services/formCounterFull.js";
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, CalendarEvent } from "../models/index.js";
 import { AltApp } from "../models/AltApp.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
-import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount } from "../services/altForms.js";
+import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount, conditionClock } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { receiveBoardActivity } from "../services/boardActivityTransfer.js";
 import { exportForTransfer } from "../services/templateConverter/index.js";
@@ -313,6 +315,9 @@ export const create = async (req, res) => {
       throw e;
     }
 
+    const examErr = settleExamSettings(createSettings, fields);
+    if (examErr) return res.status(400).send(examErr);
+
     const form = await AltForm(req.user.academyId).create({
       board: board._id,
       school: board.school,
@@ -404,7 +409,8 @@ export const find = async (req, res) => {
 
       const canSeeFull = canViewAllRows(form, board, req.user, viewer);
       const submitted = !canSeeFull && (!isFormMember(form, board, req.user, viewer) || (await hasSubmittedForReveal(req.user.academyId, req.user._id, form)));
-      return res.status(200).send({ form: formForViewer(form, { canSeeFull, submitted }) });
+      const examOpen = submitted || canSeeFull || (await hasStartedExam(req.user.academyId, req.user._id, form));
+      return res.status(200).send({ form: formForViewer(form, { canSeeFull, submitted, examOpen }) });
     }
 
     /* RAltForms */
@@ -433,6 +439,7 @@ export const find = async (req, res) => {
 
     // 활동 탭 목록 규칙은 Alter 검색과 같은 한 곳(services/boardActivityList.js, #1701).
     const visibleForms = forms.filter((form) => isOnBoardActivityList(form, board, req.user, viewer));
+    await Promise.all(visibleForms.map((form) => settleExpiredAttempts(req.user.academyId, form))); // 시간이 끝난 시험부터 낸다(시험이 아니면 읽지 않는다)
 
     if (!role && visibleForms.length === 0) {
       // 양식이 없으면 빈 배열 반환 (공지사항 등 alt-form이 없는 보드)
@@ -563,6 +570,10 @@ export const update = async (req, res) => {
       form.markModified("settings");
     }
 
+    const examErr = settleExamSettings(form.settings, form.fields);
+    if (examErr) return res.status(400).send(examErr);
+    if (form.settings?.quizSettings?.exam?.enabled) form.markModified("settings");
+
     if ("isDraft" in req.body) {
       form.isDraft = !!req.body.isDraft;
     }
@@ -576,7 +587,7 @@ export const update = async (req, res) => {
     }
 
     await form.save();
-    await syncAnswersAfterEdit(AltSheetRow(req.user.academyId), form, answersBefore, optionRenames); // 고친 보기 글을 낸 응답에(#2648), 정답이 바뀌면 다시 채점(#2621)
+    await syncAnswersAfterEdit(AltSheetRow(req.user.academyId), form, answersBefore, optionRenames, await conditionClock(req.user.academyId, form)); // 고친 보기 글을 낸 응답에(#2648), 정답이 바뀌면 다시 채점(#2621)
 
     // Sheet 이름 동기화
     if ("title" in req.body) {

@@ -8,8 +8,10 @@ import {
   type CSSProperties,
   type DragEvent,
 } from "react";
+import { quizAnswerMissing } from "./quizAnswerKey";
+import QuizFieldSettings from "./QuizFieldSettings";
+import QuizSettingsPanel from "./QuizSettingsPanel";
 import { createPortal } from "react-dom";
-import { quizAnswerMissing, toggleCorrectOption } from "./quizAnswerKey";
 import { insertOptions, linkCondition, removeOptionAt, renameOption, withOptionIds } from "./optionIds";
 import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18n";
@@ -1199,9 +1201,6 @@ const AltFormBuilder = ({
   const needsOptions = (type: TAltFormFieldType) =>
     ["select", "multiSelect", "radio"].includes(type);
 
-  const isGradable = (type: TAltFormFieldType) =>
-    ["select", "radio", "checkbox", "number", "multiSelect"].includes(type);
-
   // ─── Display condition helpers ───
 
   const updateDisplayCondition = (
@@ -1471,75 +1470,7 @@ const AltFormBuilder = ({
     if (field.type === "content" || field.type === "aiChat") return null;
     if (field.permission !== "respondent") return null;
 
-    const gradable = isGradable(field.type);
-
-    return (
-      <div className={style.fieldSubPanel}>
-        <div className={style.fieldSubPanelTitle}>{t("builder.quiz.title")}</div>
-        <div className={style.fieldSubPanelRow}>
-          <span className={style.fieldSubPanelRowLabel}>{t("builder.quiz.points")}</span>
-          <div className={style.fieldSubPanelInline}>
-            <input
-              className={style.fieldSubPanelInput}
-              type="number"
-              min={0}
-              value={field.points || 0}
-              onChange={(e) =>
-                updateField(fieldIndex, { points: Number(e.target.value) })
-              }
-            />
-            <span className={style.fieldSubPanelHint}>{t("builder.quiz.pointsUnit")}</span>
-          </div>
-        </div>
-        {gradable ? (
-          <div className={style.fieldSubPanelRow}>
-            <span className={style.fieldSubPanelRowLabel}>{t("builder.quiz.answer")}</span>
-            {field.type === "select" || field.type === "radio" ? (
-              <select
-                className={style.fieldSubPanelSelect}
-                value={field.correctAnswer ?? ""}
-                onChange={(e) => updateField(fieldIndex, { correctAnswer: e.target.value || undefined })}
-              >
-                <option value="">{t("builder.cond.pick")}</option>
-                {field.options?.map((opt, i) => (
-                  <option key={i} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            ) : field.type === "number" ? (
-              <input
-                className={style.fieldSubPanelInput}
-                type="number"
-                value={field.correctAnswer ?? ""}
-                onChange={(e) =>
-                  updateField(fieldIndex, {
-                    correctAnswer: e.target.value
-                      ? Number(e.target.value)
-                      : undefined,
-                  })
-                }
-              />
-            ) : field.type === "checkbox" ? (
-              <select className={style.fieldSubPanelSelect} value={field.correctAnswer === true ? "true" : field.correctAnswer === false ? "false" : ""} onChange={(e) => updateField(fieldIndex, { correctAnswer: e.target.value ? e.target.value === "true" : undefined })}>
-                <option value="">{t("builder.cond.pick")}</option>
-                <option value="true">{t("builder.quiz.checked")}</option><option value="false">{t("builder.quiz.unchecked")}</option>
-              </select>
-            ) : (
-              <span className={style.fieldSubPanelHint}>
-                {(field.options || []).map((opt) => (
-                  <label key={opt}><input type="checkbox" checked={Array.isArray(field.correctAnswer) && field.correctAnswer.includes(opt)} onChange={() => updateField(fieldIndex, { correctAnswer: toggleCorrectOption(field.correctAnswer, opt) })} />{opt}</label>
-                ))}
-              </span>
-            )}
-          </div>
-        ) : (
-          <div className={style.fieldSubPanelHint}>
-            {t("builder.quiz.manualHint")}
-          </div>
-        )}
-      </div>
-    );
+    return <QuizFieldSettings key={field._id} field={field} onChange={(patch) => updateField(fieldIndex, patch)} />;
   };
 
   const renderAssessmentFieldSettings = (fieldIndex: number) => {
@@ -3444,64 +3375,7 @@ const AltFormBuilder = ({
                     </div>
                   </div>
                   {settings.quizMode && (
-                    <div className={style.settingsNested}>
-                      <div className={style.settingsNestedRow}>
-                        <div className={style.settingsLabelRow}>
-                          <span className={style.settingsNestedLabel}>
-                            {t("builder.settings.scoreReveal")}
-                          </span>
-                          <SettingsHint text={t("builder.settings.scoreRevealHint")} />
-                        </div>
-                        <div className={style.settingsNestedControl}>
-                          <select
-                            className={style.settingsNestedSelect}
-                            value={settings.quizSettings.scoreReveal}
-                            onChange={(e) =>
-                              setSettings((s) => ({
-                                ...s,
-                                quizSettings: {
-                                  ...s.quizSettings,
-                                  scoreReveal: e.target
-                                    .value as TQuizSettings["scoreReveal"],
-                                },
-                              }))
-                            }
-                          >
-                            <option value="immediately">{t("builder.settings.immediately")}</option>
-                            <option value="afterDeadline">{t("builder.settings.afterDeadline")}</option>
-                            <option value="never">{t("builder.settings.never")}</option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className={style.settingsNestedRow}>
-                        <div className={style.settingsLabelRow}>
-                          <span className={style.settingsNestedLabel}>
-                            {t("builder.settings.answerReveal")}
-                          </span>
-                          <SettingsHint text={t("builder.settings.answerRevealHint")} />
-                        </div>
-                        <div className={style.settingsNestedControl}>
-                          <select
-                            className={style.settingsNestedSelect}
-                            value={settings.quizSettings.answerReveal}
-                            onChange={(e) =>
-                              setSettings((s) => ({
-                                ...s,
-                                quizSettings: {
-                                  ...s.quizSettings,
-                                  answerReveal: e.target
-                                    .value as TQuizSettings["answerReveal"],
-                                },
-                              }))
-                            }
-                          >
-                            <option value="immediately">{t("builder.settings.immediately")}</option>
-                            <option value="afterDeadline">{t("builder.settings.afterDeadline")}</option>
-                            <option value="never">{t("builder.settings.never")}</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
+                    <QuizSettingsPanel value={settings.quizSettings} onChange={(quizSettings) => setSettings((s) => ({ ...s, quizSettings }))} />
                   )}
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
