@@ -184,9 +184,13 @@ const written = (value, kind) => {
   return `${(Math.round(value * 100) / 100).toLocaleString("ko-KR")}${kind === "money" ? "원" : ""}`;
 };
 
+/** 아직 적은 수가 없는 표(기록할 빈 시트)의 「합계 0」은 알릴 값이 아니다. */
+const hasNumbers = (page) => page.rows.some((row) => row.some((value) => typeof value === "number" && value !== 0));
+
 /** 요약 칸의 이름과 셈한 값. @returns {string[]} 「남은 돈 79,000원」 */
 export const figureValues = (pages) =>
   pages
+    .filter(hasNumbers)
     .flatMap((page) => {
       const { read } = readerOf(page);
       return (page.figures ?? []).map(({ label, kind, value }) => ({ label: label.replace(UNIT, "").trim(), kind, value: read(value) }));

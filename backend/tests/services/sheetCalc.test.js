@@ -47,6 +47,10 @@ describe("시트 요약 칸의 값", () => {
     ["='다른 시트'!C9", []],
   ])("%s", (value, expected) => expect(figureValues(page(value))).toEqual(expected));
 
+  test("아직 빈 표의 합계 0은 말하지 않는다", () => {
+    expect(figureValues(page("=SUM(C$9:C$10)", [["가", null], ["나", null]]))).toEqual([]);
+  });
+
   test("서로를 가리키는 칸은 셈하지 않는다", () => {
     expect(figureValues(page("=C9", [["가", "=C10"], ["나", "=C9"]]))).toEqual([]);
     expect(unpricedRows(page("=C9"))).toEqual([]);
