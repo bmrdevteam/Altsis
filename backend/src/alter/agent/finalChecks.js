@@ -19,6 +19,7 @@ import { factsLeftOutNote } from "../core/answerFacts.js";
 import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
 import { leftOutNote, namesLeftOutOfTable } from "../core/givenItems.js";
+import { unitSumsNote, wrongUnitSums } from "../core/unitSums.js";
 import { givesMaterial } from "../core/givenMaterial.js";
 import { particle } from "../core/particle.js";
 import { escapeDataJson } from "../core/untrusted.js";
@@ -175,6 +176,8 @@ export const FINAL_CHECKS = [
     id: "keys",
     check: (text, turn) => {
       const clash = !turn.confirmation ? keyClash(turn.userMessage, text) : null;
+      const sums = clash || quiet(turn) ? [] : wrongUnitSums(text); // 배치표의 줄 합계(teacher 23차 tx-bus-seats)
+      if (sums.length) return { tag: "_sums", step: "수 맞추는 중…", payload: { note: unitSumsNote(sums) } };
       const leftOut = clash || quiet(turn) ? [] : namesLeftOutOfTable(turn.userMessage, text);
       if (leftOut.length) return { tag: "_items", payload: { note: leftOutNote(leftOut) } };
       return clash ? { tag: "_keys", step: "정답 위치 맞추는 중…", payload: { note: keyClashNote(clash) }, finalOnly: true } : null;
