@@ -130,7 +130,6 @@ export type StartGateInput = {
   /** 입력창 글 또는 첨부가 있는지 */
   hasInput: boolean;
   isWorking: boolean;
-  isRefining: boolean;
   attachUploading: boolean;
   usageLimitExceeded: boolean;
 };
@@ -144,11 +143,10 @@ export const canStartPrep = ({
   writeMode,
   hasInput,
   isWorking,
-  isRefining,
   attachUploading,
   usageLimitExceeded,
 }: StartGateInput): boolean => {
-  if (usageLimitExceeded || isRefining || isWorking || attachUploading) {
+  if (usageLimitExceeded || isWorking || attachUploading) {
     return false;
   }
   if (prepKind && !prepRequiresInput(prepKind, writeMode)) return true;
@@ -188,7 +186,6 @@ export const startBlockReason = (input: StartGateInput): string | null => {
   if (canStartPrep(input)) return null;
   if (input.usageLimitExceeded) return i18n.t("alter:setup.block.usage");
   if (input.isWorking) return i18n.t("alter:setup.block.working");
-  if (input.isRefining) return i18n.t("alter:setup.block.refining");
   if (input.attachUploading) return i18n.t("alter:setup.block.uploading");
   if (input.prepKind === "search") return i18n.t("alter:setup.block.search");
   return i18n.t("alter:setup.block.input");

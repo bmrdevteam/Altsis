@@ -13,6 +13,8 @@ export type AlterSseDone = {
   schoolContext?: boolean;
   /** 턴 결과 상태(계획 2단계). 답 아래 「아직 저장하지 않았어요」 줄을 그린다. */
   outcome?: import("./OutcomeLine").TTurnOutcome | null;
+  /** 답과 함께 온 추천 글(빈 입력 칸에 보인다) */
+  nextAsk?: string;
   draft?: any;
   review?: any;
   message?: string;

@@ -53,6 +53,37 @@ describe("AlterPanel 보내기와 SSE", () => {
     );
   });
 
+  test("답과 함께 온 추천 글이 빈 입력 칸에 보이고, 방향키로 넣어 보낸다", async () => {
+    const { fetch } = renderAlterPanel();
+    await flush();
+    const stream = sseStream();
+    fetch.queue("POST", "/alter", [
+      () => stream.response,
+      () => sseResponse(sse("done", { message: "다음 주는 비어 있습니다.", conversationId: "conv-1" })),
+    ]);
+    await sendMessage("이번 주 일정 알려 줘");
+    // 답을 받는 동안에도 입력 칸은 열려 있고(커서가 빠지지 않게) 추천은 없다.
+    expect(composer()).toBeEnabled();
+    expect(composer()).not.toHaveAttribute("placeholder");
+    await act(async () => {
+      stream.push(sse("done", { message: "이번 주는 회의 1건입니다.", conversationId: "conv-1", nextAsk: "다음 주 일정도 보여 줘" }));
+      stream.end();
+    });
+    await waitFor(() => expect(composer()).toHaveAttribute("placeholder", "다음 주 일정도 보여 줘"));
+    await act(async () => {
+      fireEvent.keyDown(composer(), { key: "ArrowRight" });
+    });
+    expect(composer()).toHaveValue("다음 주 일정도 보여 줘");
+    expect(turnRequests(fetch)).toHaveLength(1);
+    await act(async () => {
+      fireEvent.keyDown(composer(), { key: "Enter" });
+    });
+    expect(await screen.findByText("다음 주는 비어 있습니다.")).toBeInTheDocument();
+    expect(turnRequests(fetch)[1].body.message).toBe("다음 주 일정도 보여 줘");
+    // 추천이 없는 답이면 아무것도 보이지 않는다.
+    expect(composer()).not.toHaveAttribute("placeholder");
+  });
+
   test("SSE 오류 이벤트는 실패로 보이고 다시 시도로 같은 말을 다시 보낸다", async () => {
     const { fetch } = renderAlterPanel();
     await flush();

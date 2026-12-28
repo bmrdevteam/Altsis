@@ -4,8 +4,10 @@
  *
  * 여기서 넘기는 것은 사용자의 말(이번 말·처음 요청·대화 기록의 사용자 줄)과 화면 종류뿐이다. 도구 결과·턴 자료·화면 글은
  * 이 함수의 인자에 없다: 고리를 돌기 전에 만들고, 고리가 무엇을 읽든 판단기의 입력은 바뀌지 않는다.
+ * 사용자가 추천 글을 넣어 보낸 부분은 Alter가 쓴 글이라 뺀다(core/nextAsk.js). 남는 말이 없으면 판단기도 없다.
  * 사람이 보는 채팅에서만 만든다. 시험 대본·바꿔 끼운 모델·키 없는 실행은 null(가드는 예전처럼 낱말 목록만 본다).
  */
+import { ownSaid } from "../core/nextAsk.js";
 import { openCardTools } from "../core/openCard.js";
 import { createWriteJudge } from "../routing/writeJudge.js";
 
@@ -21,5 +23,7 @@ export const askedWriteFor = ({ mode, provider = {}, input = {}, request = "", p
     count(out?.usage || null);
     return out;
   };
-  return createWriteJudge({ complete, message: input.message, request, history: input.history, pageContext, cardTools: openCardTools({ pageContext }) });
+  const own = (text) => ownSaid({ pageContext }, text);
+  const history = (Array.isArray(input.history) ? input.history : []).map((row) => (row?.role === "user" ? { ...row, content: own(row.content) } : row));
+  return createWriteJudge({ complete, message: own(input.message), request: own(request), history, pageContext, cardTools: openCardTools({ pageContext }) });
 };

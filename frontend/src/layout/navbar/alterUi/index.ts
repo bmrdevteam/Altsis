@@ -21,7 +21,6 @@ export {
   activityFormTypeLabel,
   adminFormTypeLabel,
   buildPrepSummaryParts,
-  canActivateRefinePrompt,
   docTypeLabel,
   fullscreenToggleLabel,
   searchCodeToggleLabel,
@@ -84,7 +83,7 @@ export type { AlterStarState } from "./starState";
 export { default as AlterCard } from "./AlterCard";
 export { default as SkillSetupCard } from "./SkillSetupCard";
 export { default as StepTimelineCard } from "./StepTimelineCard";
+export { nextAskOf } from "./nextAsk";
 export { screenIds } from "./screenIds";
 export { ALTER_COMPOSE_CHANNEL } from "./webDoc";
 export { skillChipHint, skillDisplayName, skillName } from "./draftLabels";
-export { buildRefineContentExcerpt, clipRefineExcerpt } from "./refineExcerpt";

@@ -10,6 +10,7 @@
  */
 import { findStudentNames } from "../../../services/alterMemories.js";
 import { nameMasker } from "../../mcp/output.js";
+import { ownSaid } from "../../core/nextAsk.js";
 
 const squash = (text) => String(text || "").normalize("NFC").replace(/\s+/g, "").toLowerCase();
 const wordsOf = (text) => String(text || "").normalize("NFC").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -37,7 +38,20 @@ export const keepStudentText = (turnFacts, value) => {
   });
 };
 
-const saidBy = (ctx) => `${ctx?.taskRequest || ""} ${ctx?.userMessage || ""}`;
+/** 사용자가 직접 한 말. 넣어 보낸 추천 글은 Alter가 쓴 것이라 뺀다(core/nextAsk.js). */
+const saidBy = (ctx) => `${ownSaid(ctx, ctx?.taskRequest)} ${ownSaid(ctx, ctx?.userMessage)}`;
+
+/** 이번 학기 학생 이름들. 학원을 모르는 호출(시험)은 빈 목록. */
+const studentNames = async (ctx) => (ctx?.academyId || ctx?.findStudentNames ? (ctx.findStudentNames || findStudentNames)(ctx.academyId) : []);
+
+/** 이번 학기 학생 이름이 든 글인가. 이름을 읽지 못하면 모르는 것이므로 든 것으로 본다. */
+export const namesStudent = async (ctx, text) => {
+  try {
+    return nameMasker(await studentNames(ctx), " ")(text) !== text;
+  } catch {
+    return true;
+  }
+};
 
 /** 읽은 학생 정보에서 왔고 사용자는 말하지 않은 낱말. 뒤에 붙은 조사 한 글자는 떼고도 견준다. */
 export const wordsFromStudentData = (ctx, text) => {
@@ -68,7 +82,7 @@ export const outboundQuery = async (ctx, text) => {
   const said = squash(saidBy(ctx));
   let names = [];
   try {
-    names = ctx?.academyId || ctx?.findStudentNames ? await (ctx.findStudentNames || findStudentNames)(ctx.academyId) : [];
+    names = await studentNames(ctx);
   } catch {
     // 이름을 못 읽으면 학생 정보를 읽은 턴은 사용자가 말한 낱말만 내보낸다.
     if (readStudents) return { text: without(raw, wordsOf(raw).filter((word) => !said.includes(squash(word)))) || saidBy(ctx).trim(), trimmed: true };

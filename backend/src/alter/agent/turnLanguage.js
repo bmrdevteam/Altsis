@@ -9,7 +9,7 @@ import { screenOf } from "../core/screenContext.js";
 import { resolveLocale } from "../../utils/locale.js";
 
 /** 화면 언어. 학원 스위치가 꺼져 있으면 화면은 늘 한국어라 이 사람이 고른 언어가 아니다 — 모르는 것으로 둔다. */
-const screenLocaleOf = (ctx = {}) => (ctx.academy?.i18nEnabled === true ? resolveLocale({ user: ctx.user, academy: ctx.academy }) : null);
+export const screenLocaleOf = (ctx = {}) => (ctx.academy?.i18nEnabled === true ? resolveLocale({ user: ctx.user, academy: ctx.academy }) : null);
 
 const screenNames = (pageContext) => {
   const screen = screenOf(pageContext);
