@@ -2,6 +2,7 @@
  * 쓰기 도구의 두 단계. 모델이 부르면 제안 카드만 만들고, 사용자가 확인을 누르면 실행한다(실행 직전에 접근·입력을 다시 봄, 카드는 한 번만 씀).
  */
 
+import { batchFull } from "./lib/batchRoom.js";
 import { AlterError } from "../core/errors.js";
 import { placeFields, placeRef } from "../core/place.js";
 import { actorFromAlterCtx, evaluateSkillAccess, flagsForTurn } from "../policy/skillGate.js";
@@ -84,8 +85,6 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
   return card;
 };
 
-/** 한 카드에 함께 담는 쓰기의 최대 개수. 더 많으면 사용자가 카드를 다 읽고 누르기 어렵다. */
-export const WRITE_BATCH_LIMIT = 3;
 /**
  * 함께 담은 카드의 글자 수 한도: 한 가지마다 카드 한 장 몫. 첫 일정 카드에 "같은 일정일 수 있습니다"가 붙자
  * 합친 글이 300자를 넘어 둘째 일정을 거절했다(2026-12-12). 카드에 사실을 더해도 함께 담기가 깨지지 않게 한다.
@@ -109,13 +108,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   const parsed = parseLenient(tool.input, modelInput); // 없는 인자·빠져도 되는 칸의 틀린 값만이면 빼고 읽는다(#1927, lib/inputIssue.js)
   if (!parsed.success) return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
   const earlier = Array.isArray(ctx?.writeTurn?.items) ? ctx.writeTurn.items : [];
-  if (earlier.length >= WRITE_BATCH_LIMIT) {
-    return {
-      summary: `확인 카드 하나에는 ${WRITE_BATCH_LIMIT}가지까지 담습니다. 지금 카드를 처리한 뒤 나머지를 다시 요청해 달라고 안내하세요.`,
-      error: "ONE_CARD_PER_TURN",
-      readOnly: true,
-    };
-  }
+  const full = batchFull(earlier, tool.name);
+  if (full) return full;
   // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, routing/rules/notFor.js).
   const refused = writeAskRefusal(tool, ctx?.userMessage ?? ctx?.message ?? "", parsed.data, ctx?.pageContext); // 보여 달라고만 한 말의 만들기도(#1189)
   if (refused) return refused;
