@@ -35,10 +35,15 @@ export const unmarkDoc = ({ title = "", content = "" } = {}) => {
   return { title: name, content: body };
 };
 
+/** 문서 도구를 부르는 대신 호출을 글로 쓴 것(「문서 작성⏎title: …⏎content:⏎…」, 2026-12-29 ch-05a). */
+const CALL_RE = /(?:^|\n)(?:[^\n]{1,20}\n)?title:[ \t]*([^\n]+)\ncontent:[ \t]*\n?/;
+
 /** 답 글이 기록 머리 줄을 흉내 냈으면 그 앞뒤를 가른다({ web, title, before, after }). 없으면 null. */
 export const splitDocMark = (text) => {
   const body = String(text || "");
   const mark = body.match(MARK_RE);
+  const call = mark ? null : body.match(CALL_RE);
+  if (call) return { web: false, title: call[1].trim(), before: body.slice(0, call.index).trim(), after: body.slice(call.index + call[0].length).trim() };
   return mark && { web: Boolean(mark[1]), title: mark[2].trim(), before: body.slice(0, mark.index).trim(), after: body.slice(mark.index + mark[0].length).trim() };
 };
 

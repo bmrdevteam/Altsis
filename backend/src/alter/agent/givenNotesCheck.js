@@ -38,6 +38,32 @@ const reworks = (text, history) => {
   return words.length > 0 && words.filter((word) => earlier.has(word)).length >= words.length * REWORK;
 };
 
+const SENTENCE_RE = /(?<=[.!?。])\s+/;
+const LIKE = 0.5;
+const alike = (one, other) => {
+  const words = [...wordsIn(one)];
+  const others = wordsIn(other);
+  return words.length > 0 && words.filter((word) => others.has(word)).length >= words.length * LIKE;
+};
+/**
+ * 앞 답에 있던 문장이 통째로 사라졌으면 되살린다. 「횟수는 4번이었어」라고 값만 고치라는 턴에 대조가 앞 답부터 있던 문장까지 걷어, 세특이
+ * 359자에서 173자, 141자로 줄고도 답은 「나머지는 그대로」라 했다(2026-12-29 ch-25a). 고쳐 쓴 문장(비슷한 문장이 남은 것)과 이번에 새로 쓴 문장은 두고 본다.
+ */
+export const keepEarlier = ({ before, after, earlier }) =>
+  before
+    .split("\n")
+    .flatMap((line) => {
+      const ones = line.split(SENTENCE_RE);
+      const left = after.split("\n").flatMap((row) => row.split(SENTENCE_RE));
+      const kept = ones.flatMap((one) => {
+        if (!one.trim() || left.includes(one)) return [one];
+        const like = left.find((row) => !before.includes(row) && alike(one, row));
+        return like ? [like] : earlier.includes(one) ? [one] : [];
+      });
+      return kept.length ? [kept.join(" ")] : [];
+    })
+    .join("\n");
+
 /** @returns {Promise<string>} 내보낼 답 */
 export const matchGivenNotes = async ({ text, message: said = "", history = [], generate }) => {
   const before = String(text || "").trim();
@@ -55,7 +81,9 @@ export const matchGivenNotes = async ({ text, message: said = "", history = [], 
       forceFinal: true,
     });
     const after = String(turn?.text || "").replace(/^\s*<answer>\s*|\s*<\/answer>\s*$/g, "").trim();
-    return !OK_RE.test(after) && acceptable({ before, after, message, keep: message === said ? KEEP : KEEP_LATER }) ? after : text;
+    if (OK_RE.test(after) || !acceptable({ before, after, message, keep: message === said ? KEEP : KEEP_LATER })) return text;
+    const earlier = message === said ? "" : String(history.findLast((row) => row?.role === "assistant")?.content || "");
+    return earlier ? keepEarlier({ before, after, earlier }) : after;
   } catch {
     return text;
   }

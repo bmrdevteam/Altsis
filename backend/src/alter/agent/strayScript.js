@@ -26,6 +26,10 @@ const hanWords = (body, message) => (HAS_HAN.test(message) || HAN_TOPICS.some((w
 /** 「교务(교무)」처럼 한글과 한자가 섞인 낱말 뒤에 바른 낱말을 적어 둔 것(2026-12-26 챗봇 3차). 모델에게 묻지 않고 괄호 안 말로 바꾼다. */
 const GLOSSED_RE = /([\p{Script=Hangul}\p{Script=Han}]+)[(（](\p{Script=Hangul}+)[)）]/gu;
 const useGloss = (body) => body.replace(GLOSSED_RE, (all, word, gloss) => (HAS_HAN.test(word) && HAS_HANGUL.test(word) && word.length === gloss.length ? gloss : all));
+/** 수 뒤에 홀로 선 한자 단위(「5分」, 2026-12-29 ch-15c). 뜻이 하나라 묻지 않고 바꾼다. */
+const UNITS = { 分: "분", 時: "시", 年: "년", 月: "월", 日: "일", 名: "명", 回: "회", 個: "개" };
+const UNIT_RE = new RegExp(`(?<=\\d)[${Object.keys(UNITS).join("")}](?!\\p{Script=Han})`, "gu");
+const plainUnits = (body, message) => (HAS_HAN.test(message) || HAN_TOPICS.some((word) => message.includes(word)) || (hangulShare(body) ?? 0) < 0.5 ? body : body.replace(UNIT_RE, (unit) => UNITS[unit]));
 const MAX_WORDS = 8;
 
 /** 한국어 글에 섞인 다른 문자 낱말(차례대로, 같은 낱말은 한 번). 사용자 말에 있는 문자 낱말은 뺀다. */
@@ -65,7 +69,8 @@ const SYSTEM = [
  * @param {{ text: string, message?: string, generate?: Function|null }} params
  * @returns {Promise<string>} 고친 글, 고칠 수 없으면 원래 글
  */
-export const fixStrayScript = async ({ text, message = "", generate = null }) => {
+export const fixStrayScript = async ({ text: raw, message = "", generate = null }) => {
+  const text = plainUnits(String(raw || ""), String(message || ""));
   const body = strayWords(text, message).length ? useGloss(String(text)) : String(text || "");
   const words = strayWords(body, message);
   if (!words.length || typeof generate !== "function") return body;
