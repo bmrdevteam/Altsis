@@ -7,9 +7,10 @@
  * 고르지 않은 표는 이름만 알리고, 모델이 쓰면 그 표의 DDL만 더해 다시 묻는다.
  */
 
-/** 어떤 질문에도 넣는 표. 작고, 대부분의 질문이 여기서 끝난다. */
-import { extractWhereClause } from "./alterSearchPushdown.js";
+import { readSqlShape } from "./alterSearchSqlShape.js";
+import { SEARCH_TABLE_ROW_CAP } from "./alterSearchSql.js";
 
+/** 어떤 질문에도 넣는 표. 작고, 대부분의 질문이 여기서 끝난다. */
 const CORE_TABLES = new Set(["registrations", "syllabi", "enrollments"]);
 
 /** 고정 표 → 질문에 이 낱말이 있으면 넣는다. */
@@ -220,15 +221,27 @@ export const unreadTablesNote = (question, specs = [], tables = []) => {
 /**
  * 결과에 나오지 않은 칸으로 거른 조건(#2646 94R: 「student_grade = '2학년'」으로 거른 16명을 두고 「검색 결과에 학년이 나오지 않아
  * 2학년만 듣는지 확인하지 못했다」고 답함). WHERE의 「칸 = '값'」 가운데 결과 칸에 없는 것을 칸 설명과 함께 적는다.
+ * 모든 행이 꼭 맞는 조건만 적는다: NOT·OR 안이나 서브쿼리·UNION 한쪽의 등호를 적으면 「1학년이 아닌 학생」을 1학년이라고 알린다.
  * @returns {string[]}
  */
 export const hiddenFilterNote = (sql, specs = [], columns = []) => {
-  const where = extractWhereClause(String(sql || ""));
-  if (!where) return [];
+  const { outer } = readSqlShape(sql);
+  if (outer.length !== 1) return [];
   const shown = new Set((columns || []).map((col) => String(col?.key || col || "").toLowerCase()));
   const comment = (name) => specs.flatMap((spec) => spec.columns || []).find((col) => col.name === name)?.comment || name;
-  const conds = [...where.matchAll(/(?:\w+\.)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'((?:''|[^'])*)'/g)]
-    .filter(([, name]) => !shown.has(name.toLowerCase()))
-    .map(([, name, value]) => `${comment(name)}(${name}) = ${value.replace(/''/g, "'")}`);
+  const conds = outer[0].conditions
+    .filter(({ column, values }) => values.length === 1 && !shown.has(column.toLowerCase()))
+    .map(({ column, values }) => `${comment(column)}(${column}) = ${values[0]}`);
   return conds.length ? [`이 결과는 ${[...new Set(conds)].join(", ")} 조건으로 거른 행입니다. 결과 칸에 그 열이 없어도 모든 행이 그 조건을 만족합니다.`] : [];
+};
+
+/**
+ * 줄 수 상한까지만 읽은 표로 낸 결과면 한 줄. 합계·비율이 한 행으로 나오면 표만 보고는 일부만 센 것을 알 수 없다.
+ * @param {Array<{ name: string, truncated?: boolean }>} loaded
+ * @returns {string[]}
+ */
+export const cutTablesNote = (loaded = []) => {
+  const names = loaded.filter((table) => table.truncated).map((table) => table.name);
+  if (!names.length) return [];
+  return [`${names.join("·")} 표는 ${SEARCH_TABLE_ROW_CAP}행까지만 읽었습니다. 이 결과의 수·합계·비율은 전체가 아니라 읽은 행 기준이니 그렇게 밝히고, 학기나 학년으로 좁혀 다시 찾도록 권하세요.`];
 };

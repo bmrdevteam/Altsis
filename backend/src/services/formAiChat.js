@@ -6,9 +6,7 @@ import {
   AIChatMessage,
   AIChatSession,
   AltSheetRow,
-  Registration,
   School,
-  Season,
 } from "../models/index.js";
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
@@ -23,6 +21,7 @@ import { logAIUsage } from "./aiUsage.js";
 import { assertAiUserQuota } from "./aiUsageQuota.js";
 import { ALTER_SAFETY_ETHICS } from "./aiAlterPublic.js";
 import { assertCtrlEnabled } from "./entitlement.js";
+import { resolveBoardAiSeason } from "./boardAiSeason.js";
 import {
   canRespondForm,
   canViewAllRows,
@@ -376,12 +375,7 @@ export const assertNewAiChatFieldsAllowed = async ({
 }) => {
   const added = newAiChatFieldIds(previousFields, nextFields);
   if (added.length === 0) return;
-  const season = await resolveSeasonForFormAi(
-    academyId,
-    board,
-    user,
-    requestedSeasonId
-  );
+  const season = await resolveBoardAiSeason(academyId, board, user, requestedSeasonId);
   if (!season) {
     throwHttp(403, AI_ERRORS.NOT_ENABLED_FOR_SEASON, AI_ERRORS.NOT_ENABLED_FOR_SEASON);
   }
@@ -413,33 +407,6 @@ export const assertTeacherCanAddAiChatField = async ({
     throwHttp(403, PERMISSION_DENIED);
   }
   return academy;
-};
-
-export const resolveSeasonForFormAi = async (
-  academyId,
-  board,
-  user,
-  requestedSeasonId
-) => {
-  if (requestedSeasonId) {
-    const season = await Season(academyId).findById(requestedSeasonId);
-    if (season) return season;
-  }
-  if (board?.season) {
-    const season = await Season(academyId).findById(board.season);
-    if (season) return season;
-  }
-  const schoolId = board?.school;
-  const query = {
-    user: user._id,
-    isActivated: true,
-  };
-  if (schoolId) query.school = schoolId;
-  const registration = await Registration(academyId)
-    .findOne(query)
-    .sort({ createdAt: -1 });
-  if (!registration?.season) return null;
-  return Season(academyId).findById(registration.season);
 };
 
 export const buildFormAiChatSystemPrompt = ({ form, field, board }) => {
