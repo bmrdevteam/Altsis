@@ -75,6 +75,13 @@ export const SETUP_CARD_TITLE: Record<ActivePrepKind, string> = {
 /** 카드 머리에 보이는 이름(언어에 따라). SETUP_CARD_TITLE은 설정 기록에 저장되는 값이라 그대로 둔다. */
 export const setupCardTitle = (prepKind: ActivePrepKind) => i18n.t(`alter:setupTitle.${prepKind}`);
 
+/** 시작 단추에 보이는 말. 무엇을 쓰는지는 바로 옆 이름에 있다. */
+export const setupGoName = (prepKind: ActivePrepKind) => {
+  if (prepKind === "search" || prepKind === "deck" || prepKind === "sheet" || prepKind === "site" || prepKind === "form" || prepKind === "activity") return i18n.t(prepKind === "search" ? "alter:setup.go.search" : "alter:setup.go.make");
+  if (prepKind === "document-review") return i18n.t("alter:setup.go.review");
+  return i18n.t(prepKind === "assessment-grade" ? "alter:setup.go.grade" : "alter:setup.go.write");
+};
+
 /** prepKind ↔ 실행 skill (서버가 짝을 검사한다) */
 export const PREP_KIND_SKILL: Record<ActivePrepKind, TAlterSkillId> = {
   search: "search",

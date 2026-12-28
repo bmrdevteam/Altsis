@@ -120,7 +120,6 @@
     "confirm": "확인",
     "send": "보내기",
     "download": "내려받기",
-    "collapse": "접기",
     "document": "문서"
   },
   "aiTask": {
@@ -239,8 +238,9 @@
   "ask": {
     "multiple": "여러 개 고를 수 있어요",
     "changePlace": "자리 바꾸기",
-    "typeOwn": "직접 입력",
-    "decideForMe": "알아서 정해 줘"
+    "typeOwn": "직접 쓰기",
+    "decideForMe": "알아서 정해 줘",
+    "skip": "건너뛰기"
   },
   "askWord": {
     "planQuestion": "이렇게 할까요?",
@@ -373,8 +373,7 @@
     "approvalStep": "{{n}}차 승인",
     "approvalSkipped": "결재 생략",
     "copyNamed": "{{name}} 글 복사",
-    "moreItems": "{{n}}개 더",
-    "morePeople": "{{n}}명 더"
+    "toCheck": "확인할 것 {{n}}"
   },
   "deck": {
     "design": "디자인",
@@ -390,7 +389,6 @@
     "pagesMany": "{{n}}쪽",
     "fromPixabay": "그림 {{n}}장 Pixabay",
     "strangeNumber": "{{title}}: 자료에 없는 수 {{n}}",
-    "toCheck": "확인할 것: {{list}}",
     "pageNo": "{{n}}쪽",
     "afterPage": "{{n}}쪽 뒤",
     "first": "맨 앞",
@@ -541,7 +539,7 @@
     "refineText": "기존 글 다듬기",
     "docShape": "문서 형태",
     "docShapeHint": "형태에 맞게 제목·목록·표·체크리스트 등 에디터 문법을 활용한 초안을 만듭니다.",
-    "guidelines": "작성 지침",
+    "guidelines": "지침",
     "docGuideHint": "학교 AI 라이브러리의 지침 중 이번 문서에 쓸 항목을 고릅니다.",
     "docGuideEmpty": "선택 가능한 지침이 없습니다. Alter 라이브러리에서 「문서」 지침을 추가해 주세요. 기본 기준으로 작성합니다.",
     "docNote": "초안은 에디터 전체를 덮어씁니다. 미리보기 확인 후 「문서에 반영」하고 저장하세요.",
@@ -553,7 +551,7 @@
     "learningEmpty": "연결된 학습정보가 없습니다. Alter 라이브러리에 학습정보를 만든 뒤 학교 AI에서 문서 점검에 연결해 주세요.",
     "responseModeHint": "문서형 필드에는 (작성)·(본문 작성)처럼 「작성」으로 끝나는 칸만 채웁니다. 표·수신/경유·로고는 유지됩니다.",
     "fillOrRefine": "양식에 채우기 / 기존 응답 다듬기",
-    "targets": "작성할 항목",
+    "targets": "항목",
     "responseTargetsHint": "file·안내(content)는 제외됩니다. 기본은 전체 선택입니다.",
     "noResponseFields": "작성 가능한 응답 필드가 없습니다.",
     "applyMode": "반영 방식",
@@ -573,7 +571,6 @@
     "formGuideEmpty": "선택 가능한 지침이 없습니다. Alter 라이브러리에서 「양식」 지침을 추가해 주세요. 기본 기준으로 작성합니다.",
     "formNoteEditor": "초안은 에디터에만 반영됩니다. 미리보기 확인 후 「에디터에 반영」하고 저장하세요. 다듬기는 요청한 칸만 바꿉니다.",
     "formNoteNew": "새로 작성한 초안은 「반영」하면 새 양식으로 저장됩니다. 기존 양식을 다듬으려면 그 양식을 먼저 여세요.",
-    "scope": "범위",
     "gradeScopeHint": "확정된 평가는 목록에 없습니다. 반영하면 초안으로 저장되며 학생에게는 보이지 않습니다.",
     "ungradedOnly": "미채점만",
     "allResponses": "전체 응답",
@@ -584,17 +581,17 @@
     "syllabusGuideHint": "학교 AI 라이브러리의 지침 중 이번 수업 초안에 쓸 항목을 고릅니다. 제목을 누르면 내용을 확인할 수 있습니다.",
     "syllabusGuideEmpty": "선택 가능한 지침이 없습니다. Alter 라이브러리에서 「수업」 지침을 추가해 주세요. 기본 기준으로 작성합니다.",
     "noEvalItems": "교사 편집이 가능한 평가 항목이 없습니다.",
-    "references": "참고할 항목",
+    "references": "참고",
     "evalRefHint": "자기평가와 기존 멘토평가를 함께 참고하면, 둘을 종합한 새 멘토평가 초안을 만듭니다. 원문은 복사되지 않도록 재작성합니다.",
     "noReferences": "참고할 항목이 없습니다.",
     "targetExisting": " (작성 대상·기존 내용)",
     "evalScopeHint": "종합 재작성 모드: 참고 항목을 합쳐 작성 항목을 새로 씁니다. 「빈 칸만 채우기」를 끄면 기존 내용을 덮어씁니다.",
     "emptyRowsOnly": "미작성 행만",
     "allStudents": "전체 학생 목록",
-    "pickStudents": "학생 선택",
+    "pickStudents": "학생",
     "evalGuideHint": "학교 AI 라이브러리의 지침 중 이번 평가 초안에 쓸 항목을 고릅니다. 제목을 누르면 내용을 확인할 수 있습니다.",
     "evalGuideEmpty": "선택 가능한 지침이 없습니다. Alter 라이브러리에서 「평가」 지침을 추가해 주세요. 기본 기준으로 작성합니다.",
-    "evalNote": "참고(자기평가·기존 멘토평가) → 작성(멘토평가)로 종합 초안을 만듭니다. 학생을 고른 뒤 「초안 작성」을 누르세요. 반영 후에도 행별 저장이 필요합니다.",
+    "evalNote": "참고(자기평가·기존 멘토평가) → 작성(멘토평가)로 종합 초안을 만듭니다. 학생을 고른 뒤 「쓰기」를 누르세요. 반영 후에도 행별 저장이 필요합니다.",
     "perStudent": "학생별 차별 작성",
     "sameText": "선택 학생 동일 문구",
     "noTextItems": "텍스트(input) 기록 항목이 없습니다.",
@@ -603,7 +600,7 @@
     "archiveGuideEmpty": "선택 가능한 지침이 없습니다. Alter 라이브러리에서 「기록」 지침을 추가해 주세요. 기본 기준으로 작성합니다.",
     "archiveScopeHint": "「빈 칸만 채우기」가 켜져 있으면 이미 내용이 있는 칸은 건너뜁니다. 표가 비어 보여도 저장된 값이 있으면 제외될 수 있습니다.",
     "emptyStudentsOnly": "미작성 학생만",
-    "archiveNote": "지침·항목·학생을 고른 뒤 「초안 작성」을 누르세요. 미리보기 반영 후 「변경 사항 저장」으로 DB에 저장합니다.",
+    "archiveNote": "지침·항목·학생을 고른 뒤 「쓰기」를 누르세요. 미리보기 반영 후 「변경 사항 저장」으로 DB에 저장합니다.",
     "defaultBatch": "기본 {{n}}명",
     "allMax": "전체 (최대 {{max}})",
     "maxStudentsSplit": "한 번에 최대 {{max}}명까지 선택해 초안을 만들 수 있습니다. 나눠서 여러 번 실행할 수 있습니다.",
@@ -728,6 +725,13 @@
       "studentCount": "학생 {{n}}",
       "guidelineCount": "지침 {{n}}",
       "pastResponseCount": "지난 응답 {{n}}건"
+    },
+    "go": {
+      "write": "쓰기",
+      "make": "만들기",
+      "search": "찾기",
+      "review": "점검",
+      "grade": "채점"
     }
   },
   "steps": {
@@ -1137,7 +1141,7 @@
     "closeWindow": "창만 닫기 (진행 중 작업은 계속됩니다)",
     "loading": "불러오는 중…",
     "working": "진행 중",
-    "stop": "중단",
+    "stop": "멈추기",
     "askTitle": "질문해 보세요",
     "me": "나",
     "schoolContextTitle": "학교 관리자가 정한 학교 맥락을 참고한 답",
@@ -1206,7 +1210,15 @@
     "run": "{{title}} 진행",
     "runSkill": "스킬 진행",
     "go": "진행",
-    "beforeSave": "저장 전"
+    "beforeSave": "저장 전",
+    "word": {
+      "add": "추가",
+      "make": "만들기",
+      "save": "저장",
+      "remove": "삭제",
+      "edit": "고치기",
+      "send": "보내기"
+    }
   },
   "data": {
     "expandOn": "데이터 확대 적용 중(최대 150건). 목록이 더 많으면 필터로 줄인 뒤 질문하세요.",
@@ -2613,5 +2625,10 @@
   },
   "strip": {
     "skills": "스킬"
+  },
+  "side": {
+    "progress": "진행 상황",
+    "results": "결과",
+    "sources": "참고한 자료"
   }
 }

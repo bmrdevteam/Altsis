@@ -22,7 +22,9 @@ type LiveProps = {
   canStart: boolean;
   /** 시작할 수 없는 까닭. 머리의 보조 줄에 붉게 보이고, 누르면 설정이 펼쳐진다. */
   blockReason?: string | null;
-  /** 「그냥 질문할게요」: 질문 모드로 돌아가기 */
+  /** 펼쳤을 때 이름 아래에 보일 자리(수업·보드 이름) */
+  place?: string;
+  /** 「취소」: 질문 모드로 돌아가기 */
   onAskInstead?: () => void;
   /** 설정 줄들(SkillPrepDock) */
   children?: ReactNode;
@@ -62,10 +64,10 @@ const ReadOnlySetupCard = ({ setup }: ReadOnlyProps) => {
 };
 
 /**
- * 대화 맨 아래의 살아 있는 스킬 카드: 머리 한 줄에 [그림 · 이름과 고른 값 · 시작 단추]가 모두 있다.
- * 머리를 누르면 설정 줄이 펼쳐지고, 줄을 누르면 그 자리에서 고르는 칩이 열린다(PrepSection).
+ * 대화 맨 아래의 살아 있는 스킬 카드: 머리 한 줄에 [그림 · 이름 · 취소와 시작 단추]가 모두 있다.
+ * 그 아래에 고를 것이 한 줄씩 있고, 줄을 누르면 그 자리에서 고르는 칩이 열린다(PrepSection).
  */
-const LiveSetupCard = ({ look, title, parts, expanded, onToggle, primaryLabel, onStart, canStart, blockReason, onAskInstead, children, onAiTask }: LiveProps) => {
+const LiveSetupCard = ({ look, title, parts, expanded, onToggle, primaryLabel, onStart, canStart, blockReason, place, onAskInstead, children, onAiTask }: LiveProps) => {
   const bodyId = useId();
   const reasonId = useId();
   const reduceMotion = usePrefersReducedMotion();
@@ -84,36 +86,39 @@ const LiveSetupCard = ({ look, title, parts, expanded, onToggle, primaryLabel, o
   }, [expanded, reduceMotion]);
 
   const reason = canStart ? "" : blockReason || "";
-  const others = [
-    { label: aiTaskName(), run: canStart ? onAiTask : undefined },
-    { label: i18n.t("alter:setup.justAsk"), run: onAskInstead },
-  ].filter((one) => one.run);
+  const settings = i18n.t("alter:setup.settings");
+  const sub = (expanded && place) || setupLineText("", parts) || settings;
 
   return (
     <ToneCard
       {...look}
       title={title}
-      sub={reason ? <span id={reasonId} className={card.need}>{reason}</span> : setupLineText("", parts) || i18n.t("alter:setup.settings")}
+      sub={reason ? <span id={reasonId} className={card.need}>{reason}</span> : sub}
       ariaLabel={i18n.t("alter:setup.namedSettings", { title })}
       toggle={{ expanded, onToggle, controls: bodyId }}
       cardRef={setCardEl}
       actions={
-        <button type="button" className={card.primary} onClick={() => canStart && onStart()} aria-disabled={!canStart} aria-describedby={reason ? reasonId : undefined}>
-          {primaryLabel}
-        </button>
+        <>
+          {onAskInstead ? (
+            <button type="button" className={card.soft} title={i18n.t("alter:setup.justAsk")} onClick={onAskInstead}>
+              {i18n.t("alter:ui.cancel")}
+            </button>
+          ) : null}
+          <button type="button" className={card.primary} onClick={() => canStart && onStart()} aria-disabled={!canStart} aria-describedby={reason ? reasonId : undefined}>
+            {primaryLabel}
+          </button>
+        </>
       }
     >
       <div id={bodyId} hidden={!expanded}>
         {expanded ? (
           <PrepRows>
             {children}
-            {others.length ? (
+            {canStart && onAiTask ? (
               <div className={`${card.row} ${line.others}`}>
-                {others.map(({ label, run }) => (
-                  <button key={label} type="button" className={card.link} onClick={run}>
-                    {label}
-                  </button>
-                ))}
+                <button type="button" className={card.link} onClick={onAiTask}>
+                  {aiTaskName()}
+                </button>
               </div>
             ) : null}
           </PrepRows>

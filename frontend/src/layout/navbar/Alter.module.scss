@@ -65,7 +65,7 @@
 }
 
 .splitList {
-  flex: 0 0 340px;
+  flex: 0 0 280px;
   border-right: var(--border-default);
 }
 
@@ -79,11 +79,15 @@
   }
 }
 
-// 전체 화면(상단바 아래 가득, chatUi의 panelFullscreen): 대화와 입력 칸은 가운데 760px 안팎에 둔다.
-.panelWide .body,
+// 전체 화면(상단바 아래 가득, chatUi의 panelFullscreen): 대화는 가운데 640px, 입력 칸은 672px 폭에 둔다.
+.panelWide .body {
+  padding-left: max(18px, calc((100% - 640px) / 2));
+  padding-right: max(18px, calc((100% - 640px) / 2));
+}
+
 .panelWide .composerWrap {
-  padding-left: max(18px, calc((100% - 760px) / 2));
-  padding-right: max(18px, calc((100% - 760px) / 2));
+  padding-left: max(18px, calc((100% - 672px) / 2));
+  padding-right: max(18px, calc((100% - 672px) / 2));
 }
 
 /* 패널 등에서 쓰는 mask 기반 아이콘 (단일 span) */
@@ -262,12 +266,15 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   // 위쪽은 첫 말풍선에 뜨는 기능 막대의 자리
-  padding: 34px 16px 16px;
+  padding: 34px 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  background-color: var(--background-color, #fafafa);
+  // 카드·글·내 말 사이의 간격은 여기 하나로 같다.
+  gap: 14px;
+  background-color: var(--card-bg);
   color: var(--accent-1);
+  // 내 말은 테마색 대신 옅은 회색: 색은 카드의 종류를 알리는 데만 쓴다.
+  --chat-mine-bg: color-mix(in srgb, var(--accent-1) 9%, var(--card-bg));
 }
 
 .skillTag {
@@ -650,30 +657,32 @@
 }
 
 /* 사고 과정 한 줄 */
-.thinking {
-  margin-bottom: 6px;
+.thinking + * {
+  margin-top: 10px;
 }
 
 .thinkingLine {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   max-width: 100%;
-  padding: 2px 0;
+  min-height: 24px;
+  padding: 0;
   border: none;
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--accent-3);
   cursor: pointer;
   text-align: left;
 
-  &:hover .thinkingText {
-    text-decoration: underline;
+  &:hover {
+    color: var(--accent-1);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--alter-brand-2);
+    outline: 2px solid var(--accent-1);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -686,15 +695,29 @@
 }
 
 .thinkingChevron {
-  font-size: 10px;
+  display: inline-flex;
+  flex: none;
 }
 
 .thinkingList {
-  margin: 4px 0 2px 18px;
+  margin: 8px 0 0;
   padding: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--accent-3);
+  overflow: hidden;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  list-style: none;
+  color: var(--accent-1);
+
+  li {
+    padding: 9px 13px;
+    overflow-wrap: anywhere;
+
+    + li {
+      border-top: 1px solid color-mix(in srgb, var(--accent-1) 14%, transparent);
+    }
+  }
 }
 
 /* PDF용 전체 본문. 화면에서는 숨기고 인쇄할 때만 쓴다. */
@@ -1114,8 +1137,12 @@
 /* Alter 채팅 버블용 컴팩트 마크다운 (부모 bubble의 pre-wrap 무력화) */
 .mdContent {
   white-space: normal;
-  font-size: 14px;
-  line-height: 1.5;
+
+  // 공용 글 보기(14px)보다 한 단계 크게: 답은 상자 없이 읽는 본문이다.
+  &.mdContent {
+    font-size: 15px;
+    line-height: 1.6;
+  }
 
   :global(h1),
   :global(h2),
@@ -1326,7 +1353,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
 }
 
 .guideLinkChip {
@@ -1338,10 +1364,10 @@
     color-mix(in srgb, var(--primary-color, var(--alter-brand-2)) 28%, transparent);
   background: var(--component-color);
   color: var(--accent-1);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 600;
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 500;
   font-family: inherit;
   cursor: pointer;
   line-height: 1.4;
@@ -1415,13 +1441,6 @@
  * 스킬 톤 색(배경·글자)은 건드리지 않고 모양만 바꾼다.
  * 기존 스타일 화면은 바뀌지 않는다. */
 :global(:root[data-style="modern"]) {
-
-  // 본문
-  .body {
-    padding: 34px 18px 16px;
-    gap: 4px;
-    background-color: var(--card-bg);
-  }
 
   // 발신자 줄의 스킬 태그
   .skillTag {
@@ -1535,7 +1554,8 @@
 
   // 입력
   .composerWrap {
-    padding: 10px 14px 12px;
+    padding-top: 10px;
+    padding-bottom: 12px;
     border-top: 1px solid var(--border-default-color);
     background-color: var(--card-bg);
   }

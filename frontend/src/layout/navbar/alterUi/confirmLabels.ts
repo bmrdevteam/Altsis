@@ -69,6 +69,25 @@ export const confirmTitle = (title: string | undefined | null, of?: TTitleSource
 export const runButtonName = (card: ({ title?: string | null } & NonNullable<TTitleSource>) | null | undefined): string =>
   card?.title ? i18n.t("alter:card.run", { title: confirmTitle(card.title, card) }) : i18n.t("alter:card.runSkill");
 
+/** 도구 id의 첫 낱말 → 단추에 보일 말. 한 가지 일로 말할 수 없는 도구(관리·묶음)는 「진행」이다. */
+const RUN_WORDS: Array<[RegExp, "add" | "make" | "save" | "remove" | "edit" | "send"]> = [
+  [/^create_.*(calendar|event|reminder)/, "add"],
+  [/^(create|make|use|copy)_/, "make"],
+  [/^(save|set|change)_/, "save"],
+  [/^(delete|remove)_/, "remove"],
+  [/^(edit|update)_/, "edit"],
+  [/^(send|submit|remind)_/, "send"],
+];
+
+/**
+ * 확인 카드의 단추에 보이는 짧은 말(「추가」·「삭제」). 무엇을 하는지는 바로 옆 이름에 있다.
+ * 읽어 주는 이름은 runButtonName 그대로라 안내 줄과 어긋나지 않는다.
+ */
+export const runWord = (card: { skillId?: string } | null | undefined): string => {
+  const word = RUN_WORDS.find(([id]) => id.test(String(card?.skillId || "")))?.[1];
+  return i18n.t(word ? `alter:card.word.${word}` : "alter:card.go");
+};
+
 type TCardLike = { skillId?: string; title?: string } | null | undefined;
 
 /** 이 덩이의 이름표가 사용자 글인지(양식 칸 이름 등). 묶음 카드는 덩이 제목이 그 일의 도구 이름이다. */

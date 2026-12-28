@@ -29,7 +29,8 @@ describe("SheetDraftCard", () => {
     expect(screen.getAllByText("쓰기 A1:B2").length).toBeGreaterThan(0);
     expect(screen.getAllByText("=B2*2").length).toBeGreaterThan(0);
     expect(screen.getAllByText("B열 큰 것부터").length).toBeGreaterThan(0);
-    expect(screen.getByText(/확인할 것: .*연필 값이 비어 있음.*빠짐: F2: 모르는 함수.*B2: 자료에 없는 수 1200/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /전체 내용 보기$/ }));
+    ["연필 값이 비어 있음", "빠짐: F2: 모르는 함수", "B2: 자료에 없는 수 1200"].forEach((words) => expect(screen.getByText(words)).toBeInTheDocument());
   });
 
   test("열린 시트가 있을 때만 넣을 수 있다", () => {

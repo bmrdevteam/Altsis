@@ -4,7 +4,6 @@
  */
 import i18n from "i18n";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
-import AnswerIcon from "./answerIcons";
 import { scheduleCardText, type TScheduleProposal } from "./scheduleProposal";
 import ToneCard, { ToneEnd } from "./ToneCard";
 import tone from "./ToneCard.module.scss";
@@ -33,8 +32,8 @@ const ScheduleProposalCard = ({ proposal, saved, dismissed, onConfirm, onDismiss
       ariaLabel={text.heading}
       actions={
         <>
-          <button type="button" className={tone.round} aria-label={i18n.t("alter:ui.cancel")} title={i18n.t("alter:ui.cancel")} onClick={onDismiss}>
-            <AnswerIcon name="close" />
+          <button type="button" className={tone.soft} onClick={onDismiss}>
+            {i18n.t("alter:ui.cancel")}
           </button>
           <button type="button" className={tone.primary} onClick={onConfirm}>
             {text.confirm}

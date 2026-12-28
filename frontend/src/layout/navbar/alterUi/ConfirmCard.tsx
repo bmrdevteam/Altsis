@@ -1,11 +1,10 @@
 import i18n from "i18n";
 import type { ReactNode } from "react";
-import AnswerIcon from "./answerIcons";
 import { confirmLook } from "./cardTone";
 import ClosedCardSummary from "./ClosedCardSummary";
 import ConfirmationDetails from "./ConfirmationDetails";
 import { confirmationBusyLine, confirmationCardState, confirmationDetails, confirmationIsDanger, type AlterConfirmationCard } from "./confirmationCard";
-import { confirmTitle, runButtonName } from "./confirmLabels";
+import { confirmTitle, runButtonName, runWord } from "./confirmLabels";
 import OriginalText from "./OriginalText";
 import SaveCheckRow from "./SaveCheckRow";
 import ToneCard, { ToneEnd } from "./ToneCard";
@@ -59,11 +58,11 @@ const ConfirmCard = ({ card, shownText, summary, busy, error, errorOriginal, dis
       progress={busy ? "busy" : undefined}
       actions={
         <>
-          <button type="button" className={tone.round} aria-label={i18n.t("alter:ui.cancel")} title={i18n.t("alter:ui.cancel")} disabled={busy} onClick={onCancel}>
-            <AnswerIcon name="close" />
+          <button type="button" className={tone.soft} disabled={busy} onClick={onCancel}>
+            {i18n.t("alter:ui.cancel")}
           </button>
           <button type="button" className={`${tone.primary} ${danger ? tone.primaryDanger : ""}`} aria-label={name} aria-busy={busy} disabled={busy} onClick={state === "pending" ? onProceed : apply?.run}>
-            {state === "pending" ? i18n.t("alter:card.go") : name}
+            {state === "pending" ? runWord(card) : name}
           </button>
         </>
       }

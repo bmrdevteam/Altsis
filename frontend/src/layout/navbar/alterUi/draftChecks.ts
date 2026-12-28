@@ -9,12 +9,9 @@ type TChecked = {
   numbers?: string[];
 };
 
-/** 초안 카드의 「확인할 것」 한 줄. 없으면 "" */
-export const draftChecks = ({ checks = [], skipped = [], numbers = [] }: TChecked): string => {
-  const list = [
-    ...checks,
-    ...skipped.map((why) => i18n.t("alter:sheet.skipped", { why })),
-    ...(numbers.length ? [i18n.t("alter:site.strangeNumbers", { n: numbers.join(", ") })] : []),
-  ];
-  return list.length ? i18n.t("alter:deck.toCheck", { list: list.join(" · ") }) : "";
-};
+/** 초안을 넣기 전에 확인할 것들. 없으면 빈 목록 */
+export const draftChecks = ({ checks = [], skipped = [], numbers = [] }: TChecked): string[] => [
+  ...checks,
+  ...skipped.map((why) => i18n.t("alter:sheet.skipped", { why })),
+  ...(numbers.length ? [i18n.t("alter:site.strangeNumbers", { n: numbers.join(", ") })] : []),
+];

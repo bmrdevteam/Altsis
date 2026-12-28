@@ -17,6 +17,8 @@ type Props = {
   actions?: ReactNode;
   /** 머리를 누르면 아래가 펼쳐지는 카드(설정·작업 중) */
   toggle?: HeadToggle;
+  /** 머리를 누르면 내용이 옆(좁은 화면은 전체 화면)에 열리는 카드(결과). 이름은 읽어 주는 글이다. */
+  open?: { label: string; onOpen: () => void };
   /** 아이콘 둘레의 진행 고리: 0~1, 얼마나 됐는지 모르면 "busy" */
   progress?: number | "busy";
   /** 머리 글을 실시간으로 읽어 준다(작업 중) */
@@ -37,16 +39,16 @@ export const ToneIcon = ({ tone, icon, progress, small }: Pick<Props, "tone" | "
         style={{ ["--part" as string]: `${progress === "busy" ? 25 : Math.round(progress * 100)}%` }}
       />
     )}
-    <AnswerIcon name={icon} size={small ? 16 : 22} />
+    <AnswerIcon name={icon} size={small ? 16 : 20} />
   </span>
 );
 
 /**
- * 대화 속 카드의 하나뿐인 틀(「색」 시안): 머리 한 줄은 [그림 · 이름 · 단추], 안쪽은 상자 없이 가는 선으로만 나눈다.
- * 설정·작업 중·결과·확인·되묻기·웹 문서가 모두 이 틀을 쓴다. 예전에는 카드마다 단추 모양과 테두리가 달라
- * 결과 글이 네 겹 상자 안에 갇혔다.
+ * 대화 속 카드의 하나뿐인 틀(시안 「새 Alter」): 머리 한 줄은 [그림 · 이름 · 단추]이고 단추는 늘 이름 오른쪽에 있다.
+ * 고를 것·확인할 것은 그 아래 가는 선으로만 나눈 줄이다. 결과의 글은 카드에 펼치지 않고, 누르면 옆에 열린다.
+ * 설정·작업 중·결과·확인·되묻기·웹 문서가 모두 이 틀을 쓰므로 크기와 간격이 서로 같다.
  */
-const ToneCard = ({ tone, icon, thumb, title, sub, ariaLabel, actions, toggle, progress, live, cardRef, children }: Props) => {
+const ToneCard = ({ tone, icon, thumb, title, sub, ariaLabel, actions, toggle, open, progress, live, cardRef, children }: Props) => {
   const text = (
     <>
       <span className={style.title}>{title}</span>
@@ -66,6 +68,10 @@ const ToneCard = ({ tone, icon, thumb, title, sub, ariaLabel, actions, toggle, p
           <button type="button" className={style.text} onClick={toggle.onToggle} aria-expanded={toggle.expanded} aria-controls={toggle.controls}>
             {text}
           </button>
+        ) : open ? (
+          <button type="button" className={`${style.text} ${style.opens}`} onClick={open.onOpen} aria-label={open.label} aria-haspopup="dialog">
+            {text}
+          </button>
         ) : (
           <div className={style.text} role={live ? "status" : undefined}>
             {text}
@@ -78,7 +84,7 @@ const ToneCard = ({ tone, icon, thumb, title, sub, ariaLabel, actions, toggle, p
   );
 };
 
-/** 끝난 카드 한 줄: 넣음·취소함·지난 카드. 더 할 일이 있으면 오른쪽에 글 단추 하나. */
+/** 끝난 카드 한 줄: 취소함·지난 카드. 더 할 일이 있으면 오른쪽에 글 단추 하나. */
 export const ToneEnd = ({ tone, icon, text, action, children }: { tone: TCardTone; icon: TAnswerIcon; text: ReactNode; action?: ReactNode; children?: ReactNode }) => (
   <div className={`${style.end} ${style[tone]}`} data-tone={tone}>
     <div className={style.endLine}>

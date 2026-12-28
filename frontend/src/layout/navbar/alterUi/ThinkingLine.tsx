@@ -4,7 +4,9 @@
  */
 import i18n from "i18n";
 import { useId, useState } from "react";
+import AnswerIcon from "./answerIcons";
 import style from "../Alter.module.scss";
+import answer from "./AnswerActions.module.scss";
 import { foldLegacyThinking, type TThinkingStep as TStep } from "./thinkingSteps";
 import { stepLineParts, stepLineText } from "./stepView";
 import OriginalText from "./OriginalText";
@@ -47,7 +49,13 @@ const ThinkingLine = ({ steps, live = false, views }: Props) => {
   const shown = (step: string) => stepLineText(step, viewOf.get(step));
   // 다른 언어 화면에서 옮길 글이 없는 줄(옛 대화의 한국어 저장본)도 목록에서 빼지 않는다 — 원문을 펼쳐 볼 수 있다.
   const lines = list.map((step) => stepLineParts(step, viewOf.get(step))).filter((line) => line.text);
-  const label = live ? shown(list[list.length - 1]) || i18n.t("alter:stepLine.working") : i18n.t(list.length === 1 ? "alter:steps.thinkingOne" : "alter:steps.thinkingMany", { n: list.length });
+  // 끝난 답은 한 일을 바로 적는다(「자기평가 읽기, 초안 쓰기」). 많으면 마지막 둘과 나머지 수.
+  // 화면 언어로 옮길 글이 없는 줄(원문만 있는 줄)은 세기만 한다.
+  const count = i18n.t(list.length === 1 ? "alter:steps.thinkingOne" : "alter:steps.thinkingMany", { n: list.length });
+  const told = lines.filter((line) => !line.original).slice(-2);
+  const names = told.map((line) => line.text).join(", ");
+  const did = !names ? count : lines.length > told.length ? i18n.t("alter:prep.andMore", { name: names, n: lines.length - told.length }) : names;
+  const label = live ? shown(list[list.length - 1]) || i18n.t("alter:stepLine.working") : did;
 
   return (
     <div className={style.thinking}>
@@ -59,13 +67,14 @@ const ThinkingLine = ({ steps, live = false, views }: Props) => {
         aria-expanded={open}
         aria-controls={listId}
       >
-        {live ? <span className={style.confirmSpinner} aria-hidden /> : <span aria-hidden>✓</span>}
+        {live ? <span className={style.confirmSpinner} aria-hidden /> : null}
+        {live || !names ? null : <span className={answer.srOnly}>{count}</span>}
         <span className={style.thinkingText} aria-live={live ? "polite" : undefined}>
           {label}
         </span>
         {lines.length ? (
           <span className={style.thinkingChevron} aria-hidden>
-            {open ? "▾" : "▸"}
+            <AnswerIcon name={open ? "up" : "chevron"} size={16} />
           </span>
         ) : null}
       </button>
