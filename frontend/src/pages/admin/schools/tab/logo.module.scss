@@ -1,0 +1,42 @@
+.now {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* 밝은 화면과 어두운 화면에서 어떻게 보이는지. 지금 고른 화면 색과 무관하게 늘 두 가지를 보인다 */
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 240px;
+  max-width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.light {
+  background: rgb(245, 245, 245);
+  color: black;
+}
+
+.dark {
+  background: rgb(30, 30, 34);
+  color: white;
+}

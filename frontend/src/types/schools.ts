@@ -167,6 +167,8 @@ export type TSchool = {
   school: string;
   schoolId: string;
   schoolName: string;
+  /** 로고 주소. 없으면 이름 두 글자를 보인다 (components/schoolMark) */
+  logo?: string;
   formArchive: TSchoolFormArchive;
   deletedFormArchive?: TDeletedSchoolFormArchive;
   links: {

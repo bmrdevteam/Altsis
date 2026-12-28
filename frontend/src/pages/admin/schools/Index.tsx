@@ -34,7 +34,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 // components
 import markStyle from "style/pages/owner/academy.module.scss";
-import AcademyMark from "pages/owner/academies/AcademyMark";
+import SchoolMark from "components/schoolMark/SchoolMark";
 import AcademyMenu from "pages/admin/AcademyMenu";
 import StartMenu from "components/template/StartMenu";
 import TemplatePage from "components/template/page/TemplatePage";
@@ -271,10 +271,10 @@ const Schools = () => {
                 text: i18n.t("admin:c.schoolName"),
                 key: "schoolName",
                 card: "title",
-                lead: (row: any) => <AcademyMark academy={{ academyId: row.schoolId, academyName: row.schoolName }} />,
+                lead: (row: any) => <SchoolMark school={row} />,
                 render: (name: string, row: any) => (
                   <span className={markStyle.nameCell}>
-                    <AcademyMark academy={{ academyId: row.schoolId, academyName: row.schoolName }} />
+                    <SchoolMark school={row} />
                     {name}
                   </span>
                 ),
