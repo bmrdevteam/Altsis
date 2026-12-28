@@ -28,6 +28,7 @@ import { shownWork, workedOut } from "../../../services/docForm/sums.js";
 import { numbersIn, unsaidNumbers } from "../lib/templateDoc.js";
 import { timeKeysIn } from "../../core/draftChecks.js";
 import { readSheetRow } from "../lib/savedRead.js";
+import { isNullText } from "../lib/modelText.js";
 
 const answer = z.string().max(4000);
 
@@ -91,7 +92,7 @@ const proposeFormal = async (ctx, given, hit, lead) => {
   if (prior.kind === "done") return fail(`${lead}: 이미 응답을 냈고 이 활동은 다시 내기(재제출)를 받지 않습니다.`);
   const facts = await formalFacts(ctx, hit);
   // 모르는 자리를 빈 글로 넘기는 것은 비워 두겠다는 뜻이다(다시 부르게 하면 호출만 는다).
-  const wanted = { ...given, approvalGroup: given.approvalGroup === "null" ? undefined : given.approvalGroup || undefined, document: given.document?.filter((one) => one.value.trim()), answers: given.answers?.filter((one) => one.answer.trim()) };
+  const wanted = { ...given, approvalGroup: isNullText(given.approvalGroup) ? undefined : given.approvalGroup || undefined, approvers: given.approvers?.filter((one) => !isNullText(one.person)), document: given.document?.filter((one) => one.value.trim() && !isNullText(one.value)), answers: given.answers?.filter((one) => one.answer.trim()) };
   const settled = settlePeople(hit.form, wanted, {
     // 「알아서 정해 줘」로 맡긴 턴은 모델이 고른 결재자를 쓴다(카드에 보이고 누르기 전에는 나가지 않는다).
     said: ctx.decideForMe ? "" : [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard].filter(Boolean).join("\n"),
