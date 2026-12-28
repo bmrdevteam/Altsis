@@ -172,100 +172,6 @@
   flex-shrink: 0;
 }
 
-.contextBar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 6px 16px;
-  font-size: 11px;
-  color: var(--accent-3);
-  background: var(--background-color);
-  border-bottom: var(--border-default, 1px solid #e0e0e0);
-  flex-shrink: 0;
-}
-
-.modeBadge {
-  flex-shrink: 0;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-  color: var(--accent-1);
-  background: color-mix(
-    in srgb,
-    var(--primary-color, var(--alter-brand-2)) 14%,
-    var(--component-color)
-  );
-}
-
-.dataExpandBadge {
-  margin-left: auto;
-  flex-shrink: 0;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid
-    color-mix(in srgb, var(--primary-color, var(--alter-brand-2)) 28%, transparent);
-  background: var(--component-color);
-  color: var(--accent-2);
-  cursor: pointer;
-  user-select: none;
-  line-height: 1.4;
-
-  &:hover {
-    color: var(--accent-1);
-    border-color: color-mix(
-      in srgb,
-      var(--primary-color, var(--alter-brand-2)) 45%,
-      transparent
-    );
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary-color, var(--alter-brand-2));
-    outline-offset: 2px;
-  }
-}
-
-.dataExpandBadgeActive {
-  color: var(--accent-1);
-  background: color-mix(
-    in srgb,
-    var(--primary-color, var(--alter-brand-2)) 14%,
-    var(--component-color)
-  );
-  border-color: color-mix(
-    in srgb,
-    var(--primary-color, var(--alter-brand-2)) 40%,
-    transparent
-  );
-}
-
-.skillDock {
-  flex-shrink: 0;
-  border-top: var(--border-default);
-  background: var(--background-color);
-}
-
-.skillDockHeader {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding-right: 12px;
-}
-
-.skillRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 16px 12px;
-  flex-shrink: 0;
-  flex: 1;
-  min-width: 0;
-}
-
 .guidelineRow {
   display: flex;
   flex-direction: column;
@@ -308,7 +214,7 @@
   margin-left: 24px;
   padding: 8px 10px;
   border-radius: 6px;
-  background: var(--background-secondary, var(--background-hover-color));
+  background: var(--background-hover-color);
   color: var(--accent-2);
   font-size: 12px;
   line-height: 1.45;
@@ -355,11 +261,13 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 16px;
+  // 위쪽은 첫 말풍선에 뜨는 기능 막대의 자리
+  padding: 34px 16px 16px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   background-color: var(--background-color, #fafafa);
+  color: var(--accent-1);
 }
 
 .skillTag {
@@ -372,16 +280,6 @@
   white-space: nowrap;
 }
 
-.prepCard {
-  position: relative;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border-default-color);
-  background: var(--component-color);
-  margin-bottom: 8px;
-  overflow: visible;
-}
-
 .deckMood {
   width: 100%;
   padding: 8px 10px;
@@ -391,16 +289,6 @@
   color: var(--accent-1);
   font: inherit;
   box-sizing: border-box;
-}
-
-.prepLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent-3);
 }
 
 .prepText {
@@ -440,7 +328,7 @@
 
   &:hover {
     color: var(--accent-1);
-    background: var(--background-secondary, #f1f3f4);
+    background: var(--background-hover-color);
   }
 }
 
@@ -464,20 +352,6 @@
   word-break: keep-all;
 }
 
-.prepHintRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 4px 0 8px;
-  overflow: visible;
-}
-
-.prepHintRowLabel {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--accent-3);
-}
-
 .refList {
   display: flex;
   flex-direction: column;
@@ -492,38 +366,6 @@
   padding-right: 2px;
 }
 
-.refRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--accent-1);
-  cursor: pointer;
-}
-
-.prepActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.prepActionBtn {
-  border: none;
-  background: var(--background-secondary, #f1f3f4);
-  color: var(--accent-1);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s;
-
-  &:hover {
-    background: var(--component-hover-color, #ebebeb);
-  }
-}
-
 .listPreviewText {
   color: var(--accent-2);
 }
@@ -531,11 +373,6 @@
 .listSeasonTag {
   color: var(--accent-3);
   font-weight: 600;
-}
-
-.prepMuted {
-  color: var(--accent-3);
-  font-weight: 500;
 }
 
 .steps {
@@ -547,221 +384,6 @@
   list-style: none;
   font-size: 12px;
   color: var(--accent-2);
-}
-
-.stepItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  line-height: 1.4;
-}
-
-.stepMark {
-  flex-shrink: 0;
-  width: 1.1em;
-  font-weight: 700;
-  color: var(--accent-3);
-}
-
-.stepDone {
-  color: var(--accent-3);
-
-  .stepMark {
-    color: var(--status-success, #2e7d32);
-  }
-}
-
-.stepActive {
-  color: var(--accent-1);
-  font-weight: 500;
-
-  .stepMark {
-    color: var(--primary-color, var(--alter-brand-2));
-  }
-}
-
-/* ─── 대화 속 카드 (AlterCard): 설정·진행·(후속) 쓰기 확인 ───
- * 두 스타일 공통 기본 모양. 새 디자인 다듬기는 아래 modern 블록에 있다. */
-.alterCard {
-  position: relative;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  margin: 8px 0;
-  padding: 10px 12px;
-  border: var(--border-default);
-  border-radius: 8px;
-  background: var(--component-color);
-  // 대화 영역(.body)은 세로 flex라 줄어들면 카드가 눌려 잘린다. 늘 내용 높이대로 두고
-  // 스크롤은 대화 영역이 맡는다. 「이용 안내」 같은 말풍선도 잘리지 않게 넘침을 연다.
-  flex-shrink: 0;
-  overflow: visible;
-}
-
-/* 톤 막대는 새 디자인에서만 보인다 */
-.alterCardToneBar {
-  display: none;
-}
-
-.alterCardHead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.alterCardStar {
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-.alterCardTitle {
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent-1);
-}
-
-.alterCardBadge {
-  flex-shrink: 0;
-  font-size: 10px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 999px;
-  color: var(--accent-3);
-  background: var(--background-secondary, var(--background-hover-color));
-}
-
-.alterCardIntro {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--accent-2);
-  word-break: keep-all;
-}
-
-.alterCardSummary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.alterCardBody {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-default-color);
-
-  .prepCard {
-    background: var(--background-color);
-  }
-}
-
-.alterCardActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.alterCardReason {
-  margin-right: auto;
-  font-size: 11px;
-  color: var(--accent-3);
-}
-
-.alterCardPrimaryBtn,
-.alterCardSecondaryBtn {
-  flex-shrink: 0;
-  border: none;
-  border-radius: 999px;
-  font-family: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
-  }
-}
-
-.alterCardPrimaryBtn {
-  padding: 5px 14px;
-  font-size: 12px;
-  background: var(--primary-color);
-  color: var(--btn-text-color-1);
-
-  &[aria-disabled="true"] {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-}
-
-/* 보조 버튼 (바꾸기·접기·그냥 질문할게요) — 알약 모양 */
-.alterCardSecondaryBtn {
-  padding: 4px 10px;
-  font-size: 11px;
-  background: var(--background-secondary, var(--background-hover-color));
-  color: var(--accent-2);
-
-  &:hover {
-    background: var(--component-hover-color);
-  }
-}
-
-/* 읽기 전용 기록 카드 */
-.alterCard[data-status="done"] {
-  border: var(--border-default);
-  border-style: dashed;
-  background: var(--background-color);
-}
-
-.alterCardDetails {
-  margin-top: 4px;
-  font-size: 11px;
-  color: var(--accent-2);
-
-  > summary {
-    width: fit-content;
-    cursor: pointer;
-    color: var(--accent-3);
-    font-weight: 600;
-
-    &:focus-visible {
-      outline: 2px solid var(--primary-color);
-      outline-offset: 2px;
-    }
-  }
-}
-
-.alterCardOptionList {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 6px 0 0;
-}
-
-.alterCardOption {
-  display: flex;
-  gap: 8px;
-
-  dt {
-    flex-shrink: 0;
-    min-width: 64px;
-    color: var(--accent-3);
-  }
-
-  dd {
-    margin: 0;
-    min-width: 0;
-    color: var(--accent-1);
-    word-break: keep-all;
-  }
 }
 
 .historyFilterRow {
@@ -813,8 +435,7 @@
  */
 .historyFilterChip.skillToneChat,
 .skillChip.skillToneChat,
-.skillTag.skillToneChat,
-.alterCardToneBar.skillToneChat {
+.skillTag.skillToneChat {
   /* Optional · 일반 */
   background: var(--status-info-bg);
   color: var(--status-info);
@@ -822,8 +443,7 @@
 
 .historyFilterChip.skillToneSyllabus,
 .skillChip.skillToneSyllabus,
-.skillTag.skillToneSyllabus,
-.alterCardToneBar.skillToneSyllabus {
+.skillTag.skillToneSyllabus {
   /* Pending · 수업 */
   background: var(--status-error-bg);
   color: var(--status-error);
@@ -831,8 +451,7 @@
 
 .historyFilterChip.skillToneEvaluation,
 .skillChip.skillToneEvaluation,
-.skillTag.skillToneEvaluation,
-.alterCardToneBar.skillToneEvaluation {
+.skillTag.skillToneEvaluation {
   /* Approval · 할 일 */
   background: var(--status-warning-bg);
   color: var(--status-warning);
@@ -840,8 +459,7 @@
 
 .historyFilterChip.skillToneArchive,
 .skillChip.skillToneArchive,
-.skillTag.skillToneArchive,
-.alterCardToneBar.skillToneArchive {
+.skillTag.skillToneArchive {
   /* Draft */
   background: color-mix(in srgb, #7c6a9a 18%, var(--background-color));
   color: #5b4d75;
@@ -849,8 +467,7 @@
 
 .historyFilterChip.skillToneDocument,
 .skillChip.skillToneDocument,
-.skillTag.skillToneDocument,
-.alterCardToneBar.skillToneDocument {
+.skillTag.skillToneDocument {
   /* Scheduled */
   background: color-mix(in srgb, #0d9488 16%, var(--background-color));
   color: #0f766e;
@@ -858,8 +475,7 @@
 
 .historyFilterChip.skillToneDocumentReview,
 .skillChip.skillToneDocumentReview,
-.skillTag.skillToneDocumentReview,
-.alterCardToneBar.skillToneDocumentReview {
+.skillTag.skillToneDocumentReview {
   /* Closed */
   background: color-mix(in srgb, #5b6b8c 20%, var(--background-color));
   color: #3f4f6c;
@@ -867,8 +483,7 @@
 
 .historyFilterChip.skillToneFormResponse,
 .skillChip.skillToneFormResponse,
-.skillTag.skillToneFormResponse,
-.alterCardToneBar.skillToneFormResponse {
+.skillTag.skillToneFormResponse {
   /* Submitted */
   background: var(--status-success-bg);
   color: var(--status-success);
@@ -876,8 +491,7 @@
 
 .historyFilterChip.skillToneActivity,
 .skillChip.skillToneActivity,
-.skillTag.skillToneActivity,
-.alterCardToneBar.skillToneActivity {
+.skillTag.skillToneActivity {
   /* 로즈 · 활동 */
   background: color-mix(in srgb, #be123c 16%, var(--background-color));
   color: #be123c;
@@ -885,8 +499,7 @@
 
 .historyFilterChip.skillToneDeck,
 .skillChip.skillToneDeck,
-.skillTag.skillToneDeck,
-.alterCardToneBar.skillToneDeck {
+.skillTag.skillToneDeck {
   /* 보라 · 발표 */
   background: color-mix(in srgb, #7c3aed 16%, var(--background-color));
   color: #7c3aed;
@@ -894,8 +507,7 @@
 
 .historyFilterChip.skillToneSheet,
 .skillChip.skillToneSheet,
-.skillTag.skillToneSheet,
-.alterCardToneBar.skillToneSheet {
+.skillTag.skillToneSheet {
   /* 풀색 · 시트 */
   background: color-mix(in srgb, #4d7c0f 16%, var(--background-color));
   color: #4d7c0f;
@@ -903,8 +515,7 @@
 
 .historyFilterChip.skillToneSite,
 .skillChip.skillToneSite,
-.skillTag.skillToneSite,
-.alterCardToneBar.skillToneSite {
+.skillTag.skillToneSite {
   /* 물빛 · 홈페이지 */
   background: color-mix(in srgb, #0e7490 16%, var(--background-color));
   color: #0e7490;
@@ -912,8 +523,7 @@
 
 .historyFilterChip.skillToneForm,
 .skillChip.skillToneForm,
-.skillTag.skillToneForm,
-.alterCardToneBar.skillToneForm {
+.skillTag.skillToneForm {
   /* 하늘 · 양식 */
   background: color-mix(in srgb, #0369a1 16%, var(--background-color));
   color: #0369a1;
@@ -921,8 +531,7 @@
 
 .historyFilterChip.skillToneAssessmentGrade,
 .skillChip.skillToneAssessmentGrade,
-.skillTag.skillToneAssessmentGrade,
-.alterCardToneBar.skillToneAssessmentGrade {
+.skillTag.skillToneAssessmentGrade {
   /* 딥오렌지 · 채점 */
   background: color-mix(in srgb, #c2410c 16%, var(--background-color));
   color: #c2410c;
@@ -930,8 +539,7 @@
 
 .historyFilterChip.skillToneSearch,
 .skillChip.skillToneSearch,
-.skillTag.skillToneSearch,
-.alterCardToneBar.skillToneSearch {
+.skillTag.skillToneSearch {
   /* 인디고 · 검색 */
   background: color-mix(in srgb, #3730a3 16%, var(--background-color));
   color: #3730a3;
@@ -986,15 +594,6 @@
   color: var(--accent-3);
 }
 
-.prepSummaryChip {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
-  color: var(--accent-2);
-  background: var(--background-secondary, #f1f3f4);
-}
-
 .draftModeChips {
   display: flex;
   flex-wrap: wrap;
@@ -1010,53 +609,6 @@
   border: 1px solid var(--status-error-border);
   font-size: 12px;
   margin-bottom: 8px;
-}
-
-/* 보내기 실패 말풍선: 원인 + 다시 시도 */
-.failureBubble {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--status-error-bg);
-  color: var(--status-error);
-  border: 1px solid var(--status-error-border);
-  font-size: 13px;
-}
-
-.retryButton {
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--status-error-border);
-  background: var(--background-color);
-  color: var(--status-error);
-  font-size: 12px;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--component-hover-color);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-}
-
-/* 대화 안 동작 줄(상자 카드 대신) */
-.inlineActions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.inlineActionsText {
-  font-size: 13px;
-  color: var(--accent-3);
-  white-space: pre-line;
 }
 
 .inlineButtons {
@@ -1094,21 +646,7 @@
 .inlineSecondary {
   border: 1px solid var(--border-default-color);
   background: transparent;
-  color: var(--text-color);
-}
-
-.inlineNote {
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--accent-3);
-}
-
-/* 취소·만료된 카드에 남기는 내용(#715) */
-.inlineNoteDetail {
-  margin-top: 4px;
-  padding-left: 8px;
-  border-left: 2px solid var(--border-default-color, #ddd);
-  white-space: pre-wrap;
+  color: var(--accent-1);
 }
 
 /* 사고 과정 한 줄 */
@@ -1159,105 +697,6 @@
   color: var(--accent-3);
 }
 
-/* 결과물 파일 카드: 잘린 미리보기 + 제목·종류 + 받기 */
-.fileCard {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 14px;
-  border: 1px solid var(--border-default-color);
-  background: var(--component-color);
-  max-width: 420px;
-}
-
-.fileCardPreview {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 180px;
-  overflow: hidden;
-  padding: 0;
-  border: 1px solid var(--border-default-color);
-  border-radius: 10px;
-  background: var(--background-color);
-  cursor: zoom-in;
-  text-align: left;
-  font: inherit;
-  color: var(--text-color);
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 48px;
-    background: linear-gradient(to bottom, transparent, var(--background-color));
-    pointer-events: none;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--alter-brand-2);
-    outline-offset: 2px;
-  }
-}
-
-.fileCardPreviewInner {
-  padding: 10px 12px;
-  transform: scale(0.82);
-  transform-origin: top left;
-  width: 122%;
-  pointer-events: none;
-  font-size: 13px;
-  line-height: 1.5;
-
-  /* 미리보기 안의 목록·표가 제 스크롤바를 보이지 않게 한다. */
-  * {
-    overflow: hidden !important;
-    max-height: none !important;
-    scrollbar-width: none;
-  }
-}
-
-.fileCardFooter {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.fileCardBadge {
-  flex-shrink: 0;
-  min-width: 38px;
-  padding: 6px 6px;
-  border-radius: 8px;
-  background: var(--alter-brand-2);
-  color: var(--background-color);
-  font-size: 11px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.fileCardText {
-  min-width: 0;
-  flex: 1;
-}
-
-.fileCardTitle {
-  font-size: 14px;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fileCardMeta {
-  font-size: 12px;
-  color: var(--accent-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* PDF용 전체 본문. 화면에서는 숨기고 인쇄할 때만 쓴다. */
 @media screen {
   .fileCardPrintSource {
@@ -1273,7 +712,7 @@
   gap: 8px;
   margin-top: 8px;
   font-size: 13px;
-  color: var(--text-color);
+  color: var(--accent-1);
 
   select {
     font: inherit;
@@ -1282,39 +721,9 @@
     border-radius: 6px;
     border: 1px solid var(--border-default-color);
     background: var(--background-color);
-    color: var(--text-color);
+    color: var(--accent-1);
     max-width: 220px;
   }
-}
-
-.destinationButton {
-  font: inherit;
-  font-size: 13px;
-  padding: 4px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--alter-brand-2);
-  background: var(--background-color);
-  color: var(--text-color);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--component-hover-color);
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-}
-
-/* 확인 카드 진행 중 */
-.confirmBusy {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--accent-3);
 }
 
 .confirmSpinner {
@@ -1350,13 +759,6 @@
   color: var(--status-error);
   text-align: right;
   padding: 0 4px 4px;
-}
-
-.reviewList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
 }
 
 .reviewItem {
@@ -1400,12 +802,12 @@
 
 .levelEmpty {
   color: var(--accent-3);
-  background: var(--background-secondary, #f1f3f4);
+  background: var(--background-hover-color);
 }
 
 .levelNeutral {
   color: var(--accent-2);
-  background: var(--background-secondary, #f1f3f4);
+  background: var(--background-hover-color);
 }
 
 .reviewComment {
@@ -1426,7 +828,7 @@
   margin: 0 0 6px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: var(--background-secondary, #f1f3f4);
+  background: var(--background-hover-color);
   font-size: 12px;
   color: var(--accent-2);
   line-height: 1.45;
@@ -1461,28 +863,6 @@
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: keep-all;
-}
-
-.applyBtn {
-  border: none;
-  background: var(--background-secondary, #f1f3f4);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-  color: var(--accent-1);
-  transition: background-color 0.15s;
-
-  &:hover {
-    background: var(--component-hover-color, #ebebeb);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
 }
 
 .draftPreviewList {
@@ -1549,7 +929,7 @@
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 700;
-  color: var(--text-color);
+  color: var(--accent-1);
 }
 
 .searchVizPrintImg {
@@ -1562,28 +942,6 @@
   overflow: auto;
   border: 1px solid var(--border-default-color);
   border-radius: 8px;
-}
-
-.searchTableWrapTall {
-  max-height: none;
-}
-
-.searchFsIconBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: var(--background-secondary, #f1f3f4);
-  color: var(--accent-1);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--component-hover-color, #ebebeb);
-  }
 }
 
 .searchFsRoot {
@@ -1672,13 +1030,14 @@
     max-width: 240px;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--text-color);
+    color: var(--accent-1);
   }
 
   &.searchTableExpanded {
     th,
     td {
       white-space: pre-wrap;
+      word-break: keep-all;
       max-width: none;
       overflow: visible;
       text-overflow: unset;
@@ -1688,7 +1047,7 @@
   th {
     position: sticky;
     top: 0;
-    background: var(--background-secondary, #f1f3f4);
+    background: var(--background-hover-color);
     font-weight: 600;
   }
 
@@ -1704,8 +1063,8 @@
   line-height: 1.4;
   overflow-x: auto;
   border-radius: 8px;
-  background: var(--background-secondary, #f1f3f4);
-  color: var(--text-color);
+  background: var(--background-hover-color);
+  color: var(--accent-1);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1718,29 +1077,6 @@
   border: 1px solid var(--border-default-color);
   border-radius: 8px;
   background: var(--background-color);
-}
-
-.draftStudentCard {
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border-default-color);
-  background: var(--background-color);
-}
-
-.draftStudentMeta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent-1);
-}
-
-.draftStudentId {
-  font-weight: 500;
-  color: var(--accent-3);
-  font-size: 11px;
 }
 
 .draftFieldBlock {
@@ -1765,13 +1101,6 @@
   color: var(--accent-1);
   white-space: pre-wrap;
   word-break: keep-all;
-}
-
-.draftActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
 }
 
 .emptyHint {
@@ -1860,7 +1189,7 @@
 
 .actionBtn {
   border: none;
-  background: var(--background-secondary, #f1f3f4);
+  background: var(--background-hover-color);
   border-radius: 999px;
   padding: 6px 12px;
   font-size: 12px;
@@ -1956,7 +1285,7 @@
   max-height: 180px;
   border-radius: 10px;
   object-fit: cover;
-  background: var(--background-secondary, #f1f3f4);
+  background: var(--background-hover-color);
 }
 
 .msgAttachFile {
@@ -1969,7 +1298,7 @@
   gap: 8px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: var(--background-secondary, #f1f3f4);
+  background: var(--background-hover-color);
   color: var(--accent-1);
   max-width: 100%;
 
@@ -2080,86 +1409,16 @@
   }
 }
 
-.scheduleCard {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.12));
-  background: var(--background-color, #fff);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.scheduleCardTitle {
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-
-.scheduleCardPrompt {
-  margin-top: 4px;
-  color: var(--accent-3, #555);
-  white-space: pre-wrap;
-}
-
-.scheduleCardActions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-
-  button {
-    font: inherit;
-    font-size: 13px;
-    padding: 4px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border-color, rgba(0, 0, 0, 0.16));
-    background: var(--component-color, #f6f6f6);
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.55;
-      cursor: progress;
-    }
-  }
-}
-
 /* ─── 새 디자인 스타일(베타): Alter 패널 ───
  * 굵은 구분선 대신 얇은 선, 카드 배경(--card-bg), 둥근 모서리로 영역을 나눈다.
  * 결과·SQL·표·사용량·입력창을 카드 하나의 문법으로 맞춘다.
  * 스킬 톤 색(배경·글자)은 건드리지 않고 모양만 바꾼다.
  * 기존 스타일 화면은 바뀌지 않는다. */
 :global(:root[data-style="modern"]) {
-  // 컨텍스트 바: 아래 테두리 대신 옅은 띠
-  .contextBar {
-    padding: 6px 16px;
-    border-bottom: none;
-    background: var(--table-header-bg);
-  }
-
-  .modeBadge {
-    border-radius: 6px;
-    padding: 2px 8px;
-    color: var(--primary-color);
-    background: var(--chat-mine-bg);
-  }
-
-  .dataExpandBadge {
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-default-color);
-    background: var(--card-bg);
-
-    &:hover {
-      border-color: var(--primary-color);
-    }
-  }
-
-  .dataExpandBadgeActive {
-    background: var(--chat-mine-bg);
-    border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
-  }
 
   // 본문
   .body {
-    padding: 16px 18px;
+    padding: 34px 18px 16px;
     gap: 4px;
     background-color: var(--card-bg);
   }
@@ -2174,9 +1433,7 @@
   }
 
   // 결과·초안 카드: 말풍선 배경과 구분되도록 카드 배경
-  .draftStudentCard,
   .reviewItem,
-  .prepCard,
   .draftPreviewBody > .draftRichBody {
     padding: 12px;
     border: var(--border-default);
@@ -2236,34 +1493,6 @@
     gap: 8px;
   }
 
-  .stepMark {
-    margin-top: 1px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    font-size: 10px;
-    line-height: 1;
-  }
-
-  .stepDone .stepMark {
-    color: var(--status-success);
-    background: color-mix(in srgb, var(--status-success) 14%, transparent);
-  }
-
-  .stepActive .stepMark {
-    color: var(--primary-color);
-    background: var(--chat-mine-bg);
-  }
-
-  // 스킬 칩 독
-  .skillDock {
-    border-top: 1px solid var(--border-default-color);
-    background: var(--card-bg);
-  }
-
   .skillChip,
   .historyFilterChip {
     min-height: 28px;
@@ -2282,26 +1511,12 @@
     }
   }
 
-  .prepSummaryChip,
-  .prepActionBtn {
-    border-radius: var(--radius-md);
-  }
-
   // 준비(prep) 영역
   .prepHintPopover {
     border: var(--border-default);
     border-radius: var(--card-radius);
     background: var(--card-bg);
     box-shadow: var(--component-box-shadow);
-  }
-
-  .refRow {
-    padding: 4px 6px;
-    border-radius: var(--radius-sm);
-
-    &:hover {
-      background: var(--row-hover-bg);
-    }
   }
 
   .guidelineBody {
@@ -2336,7 +1551,6 @@
     background: var(--card-bg);
   }
 
-
   // 가이드 링크 칩
   .guideLinkChip {
     border: 1px solid var(--border-default-color);
@@ -2353,133 +1567,6 @@
   .error {
     border-radius: var(--card-radius);
   }
-
-  // ─── 대화 속 카드 다듬기 ───
-  .alterCard {
-    padding: 12px 14px;
-    border: 1px solid var(--border-default-color);
-    border-radius: var(--card-radius);
-    background: var(--card-bg);
-  }
-
-  // 왼쪽 3px 톤 막대: 설정은 스킬 톤 글자색(currentColor), 진행은 primary
-  .alterCardToneBar {
-    display: block;
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 3px;
-    padding: 0;
-    // 카드가 넘침을 자르지 않으므로 막대 모서리를 카드 모서리에 맞춘다
-    border-radius: var(--card-radius) 0 0 var(--card-radius);
-    background: currentColor;
-  }
-
-  .alterCard[data-tone="progress"] .alterCardToneBar {
-    color: var(--primary-color);
-  }
-
-  .alterCardStar :global(svg) {
-    width: 18px;
-    height: 18px;
-  }
-
-  .alterCardPrimaryBtn {
-    padding: 6px 16px;
-    border-radius: var(--radius-md);
-  }
-
-  .alterCardSecondaryBtn {
-    padding: 5px 12px;
-    border: 1px solid var(--border-default-color);
-    border-radius: var(--radius-md);
-    background: transparent;
-
-    &:hover {
-      border-color: var(--primary-color);
-      background: var(--row-hover-bg);
-    }
-  }
-
-  // 카드 안의 설정 구획: 상자 대신 hairline으로만 나눈다
-  .alterCardBody {
-    border-top-color: var(--border-default-color);
-
-    .prepCard {
-      margin-bottom: 10px;
-      padding: 0 0 10px;
-      border: none;
-      border-bottom: 1px solid var(--border-default-color);
-      border-radius: 0;
-      background: transparent;
-
-      &:last-child {
-        margin-bottom: 0;
-        padding-bottom: 0;
-        border-bottom: none;
-      }
-    }
-
-    .prepLabel {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent-2);
-    }
-  }
-
-  // 읽기 전용 기록 카드
-  .alterCard[data-status="done"] {
-    border: 1px dashed var(--border-default-color);
-    background: transparent;
-    opacity: 0.85;
-  }
-
-  .alterCard[data-status="done"] .alterCardToneBar {
-    opacity: 0.6;
-  }
-
-  // 진행 타임라인: 세로선 + 원형 마크, 진행 중 마크는 맥박
-  .alterCard[data-tone="progress"] {
-    .steps {
-      position: relative;
-      margin-top: 4px;
-    }
-
-    .steps::before {
-      content: "";
-      position: absolute;
-      top: 9px;
-      bottom: 9px;
-      left: 7.5px;
-      width: 1px;
-      background: var(--border-default-color);
-    }
-
-    .stepMark {
-      position: relative;
-      z-index: 1;
-    }
-
-    // 세로선이 비치지 않게 카드 면과 섞은 불투명 배경
-    .stepDone .stepMark {
-      background: color-mix(in srgb, var(--status-success) 14%, var(--card-bg));
-    }
-
-    .stepActive .stepMark {
-      animation: alterStepPulse 1.6s ease-in-out infinite;
-    }
-  }
-
-  // 결과 브리핑 카드: 성공 톤 막대
-  .draftResultCard {
-    box-shadow: inset 3px 0 0 var(--status-success);
-  }
-
-  // 독: 칩 한 줄만 남아 여백을 줄인다
-  .skillRow {
-    padding: 8px 14px 10px;
-  }
 }
 
 @keyframes alterStepPulse {
@@ -2492,119 +1579,30 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :global(:root[data-style="modern"]) .alterCard[data-tone="progress"] .stepActive .stepMark {
-    animation: none;
-  }
-}
-
 // 고대비: 컨텍스트 바의 옅은 띠만으로는 구분이 약해 경계선을 남긴다
 :global(:root[data-style="modern"][data-theme="high-contrast"]) {
-  .contextBar,
   .historyFilterRow,
   .historySelectBar {
     border-bottom: var(--border-default);
   }
 
-  .skillDock,
   .composerWrap {
     border-top: var(--border-default);
-  }
-
-  .alterCard {
-    border: var(--border-default);
-  }
-
-  .alterCard[data-status="done"] {
-    border-style: dashed;
-  }
-}
-
-/* 되묻기 선택지(ask_user): 상자 없이 대화 안에 작은 선택지로 */
-.askCard {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.askOptions {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.askOption {
-  font: inherit;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  text-align: left;
-  padding: 7px 12px;
-  border: 1px solid var(--border-default-color);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-color);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    border-color: var(--alter-brand-2);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.6;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--alter-brand-2);
-    outline-offset: 2px;
-  }
-}
-
-.askOptionOn {
-  border-color: var(--alter-brand-2);
-  box-shadow: inset 0 0 0 1px var(--alter-brand-2);
-}
-
-.askOptionLabel {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.askOptionDesc {
-  font-size: 12px;
-  color: var(--accent-3);
-}
-
-.askTextRow {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.askText {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 10px;
-  border: 1px solid var(--border-default-color);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-color);
-
-  &:focus-visible {
-    outline: 2px solid var(--alter-brand-2);
-    outline-offset: 1px;
   }
 }
 
 /* 만든 그림 파일 카드 */
+.imageFsActions {
+  display: flex;
+  gap: 6px;
+}
+
 .imageCardPreview {
   display: block;
   width: 100%;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 14px;
   padding: 0;
   border: 0;
   background: var(--component-color);
@@ -2644,92 +1642,6 @@
   object-fit: contain;
 }
 
-/* 확인 카드의 항목 표(#706) */
-.confirmDetails {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.confirmDetailGroup {
-  padding: 6px 8px;
-  border: 1px solid var(--border-default-color);
-  border-radius: 8px;
-}
-
-.confirmDetailDanger {
-  border-color: var(--status-error);
-  background: var(--status-error-bg);
-}
-
-.confirmDetailTitle {
-  margin-bottom: 4px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.confirmDetailDanger .confirmDetailTitle {
-  color: var(--status-error);
-}
-
-.confirmDetailTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-
-  th {
-    width: 72px;
-    padding: 2px 8px 2px 0;
-    text-align: left;
-    vertical-align: top;
-    font-weight: 500;
-    color: var(--accent-3);
-    white-space: nowrap;
-  }
-
-  td {
-    padding: 2px 0;
-    vertical-align: top;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-}
-
-.confirmDetailLongLabel {
-  font-weight: 500;
-  color: var(--accent-3);
-}
-
-.confirmDetailLong {
-  max-height: 360px;
-  margin: 4px 0;
-  padding: 8px 10px;
-  overflow: auto;
-  border: 1px solid var(--border-default-color);
-  border-radius: 6px;
-  white-space: normal;
-}
-
-.confirmDetailBefore {
-  color: var(--accent-3);
-}
-
-.confirmDetailAfter {
-  font-weight: 600;
-}
-
-.confirmDetailNote {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--accent-3);
-  white-space: pre-line;
-}
-
-.inlinePrimaryDanger {
-  border-color: var(--status-error);
-  background: var(--status-error);
-}
-
 /* 대화 목록 검색(#746) */
 .historySearchRow {
   padding: 10px 12px 0;
@@ -2743,7 +1655,7 @@
   border: 1px solid var(--border-default-color);
   border-radius: 8px;
   background: transparent;
-  color: var(--text-color);
+  color: var(--accent-1);
   font-size: 13px;
 }
 

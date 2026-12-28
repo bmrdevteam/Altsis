@@ -160,6 +160,39 @@ describe("AlterPanel 보내기와 SSE", () => {
   });
 });
 
+describe("AlterPanel 말풍선의 기능 단추", () => {
+  test("「다시」는 마지막 답에만 있고 같은 말을 한 번 더 보낸다", async () => {
+    const { fetch } = renderAlterPanel();
+    await flush();
+    fetch.queue("POST", "/alter", [
+      () => sseResponse(sse("done", { message: "첫 답입니다." })),
+      () => sseResponse(sse("done", { message: "둘째 답입니다." })),
+    ]);
+    await sendMessage("오늘 일정 알려 줘");
+    expect(await screen.findByText("첫 답입니다.")).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "다시" }));
+    });
+    expect(await screen.findByText("둘째 답입니다.")).toBeInTheDocument();
+    expect(turnRequests(fetch).map((call) => call.body.message)).toEqual(["오늘 일정 알려 줘", "오늘 일정 알려 줘"]);
+    expect(screen.getAllByRole("button", { name: "다시" })).toHaveLength(1);
+  });
+
+  test("「고치기」는 보낸 말을 입력란에 넣고, 쓰던 글은 지우지 않는다", async () => {
+    const { fetch } = renderAlterPanel();
+    await flush();
+    fetch.on("POST", "/alter", () => sseResponse(sse("done", { message: "네." })));
+    await sendMessage("명단 보여 줘");
+    await screen.findByText("네.");
+    fireEvent.click(screen.getByRole("button", { name: "고치기" }));
+    expect(composer()).toHaveValue("명단 보여 줘");
+    fireEvent.change(composer(), { target: { value: "2반" } });
+    fireEvent.click(screen.getByRole("button", { name: "고치기" }));
+    expect(composer()).toHaveValue("2반\n명단 보여 줘");
+    expect(turnRequests(fetch)).toHaveLength(1);
+  });
+});
+
 describe("AlterPanel 되묻기 카드", () => {
   test("선택지를 누르면 그 말로 다음 턴을 보내고 카드는 더 고를 수 없다", async () => {
     const { fetch } = renderAlterPanel();
@@ -181,7 +214,7 @@ describe("AlterPanel 되묻기 카드", () => {
     });
     expect(await screen.findByText("1반 명단입니다.")).toBeInTheDocument();
     expect(turnRequests(fetch).map((call) => call.body.message)).toEqual(["학생 명단 보여 줘", "1반"]);
-    expect(screen.getByRole("button", { name: "2반" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "2반" })).toBeNull();
   });
 });
 

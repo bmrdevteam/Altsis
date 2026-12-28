@@ -9,7 +9,7 @@ import style from "../Alter.module.scss";
 /** 발표 초안의 설정: 디자인, 스타일, 느낌, 그림 찾기 */
 const DeckPrep = ({ deck }: { deck: TDeckPrep }) => (
   <>
-    <PrepSection label={i18n.t("alter:deck.design")} hint={i18n.t("alter:deck.designHint")}>
+    <PrepSection label={i18n.t("alter:deck.design")} hint={i18n.t("alter:deck.designHint")} value={i18n.t(deck.mode === "free" ? "alter:deck.free" : "alter:deck.layout")}>
       <PrepChoices
         name="deckMode"
         items={[
@@ -19,7 +19,7 @@ const DeckPrep = ({ deck }: { deck: TDeckPrep }) => (
       />
     </PrepSection>
     {deck.styled && <LookPrep look={deck.look} styles={LOOK_IDS} without="plain" />}
-    <PrepSection label={i18n.t("alter:deck.mood")}>
+    <PrepSection label={i18n.t("alter:deck.mood")} value={deck.mood}>
       <input
         className={style.deckMood}
         value={deck.mood}
@@ -30,7 +30,7 @@ const DeckPrep = ({ deck }: { deck: TDeckPrep }) => (
       />
     </PrepSection>
     {deck.canFind && (
-      <PrepSection label={i18n.t("alter:deck.pictures")}>
+      <PrepSection label={i18n.t("alter:deck.pictures")} value={i18n.t(deck.pictures ? "alter:deck.picturesOn" : "alter:deck.picturesOff")}>
         <PrepChoices
           name="deckPictures"
           items={[

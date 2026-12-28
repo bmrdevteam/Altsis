@@ -9,7 +9,7 @@ import style from "./AnswerActions.module.scss";
 type Props = {
   title: string;
   meta: string;
-  /** 정리한 답 글. 맨 아래 복사·받기가 이 글로 파일을 만든다. */
+  /** 정리한 답 글. 위의 복사·받기가 이 글로 파일을 만든다. */
   content: string;
   copyOnly?: boolean;
   /** 열자마자 인쇄 창을 띄운다(대화의 메뉴에서 「PDF로 저장」을 고른 경우). */
@@ -20,7 +20,7 @@ type Props = {
 };
 
 /**
- * 결과 카드를 누르면 아래에서 올라오는 전체 보기. 위는 제목, 가운데는 답 전체, 맨 아래는 늘 보이는 복사·받기.
+ * 결과 카드를 누르면 아래에서 올라오는 전체 보기. 위는 제목과 늘 보이는 복사·받기, 그 아래는 답 전체.
  * 뒤를 누르거나 Esc·닫기로 닫고, 닫으면 카드로 포커스를 돌린다. 열려 있는 동안 뒤 화면은 스크롤하지 않는다.
  */
 export const AnswerSheet = ({ title, meta, content, copyOnly, autoPrint, children, onClose }: Props) => {
@@ -69,11 +69,11 @@ export const AnswerSheet = ({ title, meta, content, copyOnly, autoPrint, childre
             <AnswerIcon name="close" />
           </button>
         </div>
+        <div className={style.sheetTools}>
+          <AnswerActions content={content} bodyRef={bodyRef} copyOnly={copyOnly} />
+        </div>
         <div className={style.sheetBody}>
           <div ref={bodyRef}>{children}</div>
-        </div>
-        <div className={style.sheetFoot}>
-          <AnswerActions content={content} bodyRef={bodyRef} copyOnly={copyOnly} />
         </div>
       </div>
     </div>,

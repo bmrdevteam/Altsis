@@ -10,7 +10,6 @@ const ALLOWED: Record<string, string> = {
   "pages:archive.excel.helpKeyFixed": "기록 엑셀의 학생 식별키 머리글(#학년, #이름)은 파일 형식이다",
   "forms:builder.doc.responseHint": "Alter가 채울 자리를 가리는 판별 낱말 「작성」은 양식에 그 글자로 적어야 한다",
   "alter:prep.responseModeHint": "판별 낱말 「작성」",
-  "alter:prep.responseNote": "판별 낱말 「작성」",
 };
 
 const HANGUL = /[\u3131-\u318E\uAC00-\uD7A3]/;

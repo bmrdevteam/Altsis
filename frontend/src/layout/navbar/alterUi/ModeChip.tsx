@@ -2,10 +2,9 @@
  * 대화 모드 칩 하나(시안 「챗봇 ▾」·「에이전트 ▾」). 챗봇·에이전트를 칩 두 개로 나란히 두면 화면 스킬 칩과 섞여
  * 무엇이 켜졌는지 헷갈렸다(2026-12-22 선생님 휴대폰 화면). 누르면 두 모드를 고르는 작은 목록이 열린다.
  * 화면 스킬 칩(응답·문서 등)을 켜면 이 칩은 눌리지 않은 꼴이 된다.
- * 목록은 Esc·바깥 누르기로 닫힌다(#2378: 칩을 다시 누르거나 고르기 전엔 닫히지 않았다).
  */
 import i18n from "i18n";
-import { useEffect, useRef, useState } from "react";
+import StripMenu from "./StripMenu";
 import menu from "./AiTask.module.scss";
 
 type Props<T extends string> = {
@@ -26,27 +25,6 @@ type Props<T extends string> = {
 };
 
 const ModeChip = <T extends string>({ modes, mode, pressed, label, itemHint, ariaLabel, chipClass, onPick, disabled }: Props<T>) => {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLSpanElement | null>(null);
-  useEffect(() => {
-    if (!open) return undefined;
-    const outside = (e: Event) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      wrap.current?.querySelector<HTMLButtonElement>("button")?.focus();
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("mousedown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("mousedown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
   if (!modes.length) return null;
   const shown = modes.includes(mode) ? mode : modes[0];
   if (modes.length === 1) {
@@ -57,37 +35,32 @@ const ModeChip = <T extends string>({ modes, mode, pressed, label, itemHint, ari
     );
   }
   return (
-    <span className={menu.modeWrap} ref={wrap}>
-      <button type="button" className={chipClass(shown, pressed)} aria-pressed={pressed} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen((v) => !v)}>
-        {label(shown)} ▾
-      </button>
-      {open ? (
-        <div className={`${menu.menu} ${menu.modeMenu}`} role="menu" aria-label={ariaLabel || i18n.t("alter:mode.aria")}>
-          {modes.map((one) => (
-            <button
-              key={one}
-              type="button"
-              role="menuitemradio"
-              aria-checked={one === shown && pressed}
-              className={menu.menuItem}
-              onClick={() => {
-                setOpen(false);
-                onPick(one);
-              }}
-            >
-              <span>
-                {label(one)}
-                {itemHint?.(one).map((line) => (
-                  <small key={line} className={menu.modeHint}>
-                    {line}
-                  </small>
-                ))}
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </span>
+    <StripMenu label={label(shown)} className={chipClass(shown, pressed)} pressed={pressed} ariaLabel={ariaLabel || i18n.t("alter:mode.aria")} disabled={disabled}>
+      {(close) =>
+        modes.map((one) => (
+          <button
+            key={one}
+            type="button"
+            role="menuitemradio"
+            aria-checked={one === shown && pressed}
+            className={menu.menuItem}
+            onClick={() => {
+              close();
+              onPick(one);
+            }}
+          >
+            <span>
+              {label(one)}
+              {itemHint?.(one).map((line) => (
+                <small key={line} className={menu.modeHint}>
+                  {line}
+                </small>
+              ))}
+            </span>
+          </button>
+        ))
+      }
+    </StripMenu>
   );
 };
 

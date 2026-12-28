@@ -27,6 +27,8 @@ import {
   type TSidePlace,
   type TWebDoc,
 } from "./webDoc";
+import ToneCard, { ToneEnd } from "./ToneCard";
+import tone from "./ToneCard.module.scss";
 import style from "./WebDoc.module.scss";
 
 type TMode = "idle" | "inline" | "side";
@@ -204,12 +206,16 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
 
   if (dismissed) {
     return (
-      <div className={style.dismissed}>
-        <span>{i18n.t("alter:web.dismissed", { title: doc.title })}</span>
-        <button type="button" className={style.linkBtn} onClick={() => dismiss(false)}>
-          {i18n.t("alter:web.showAgain")}
-        </button>
-      </div>
+      <ToneEnd
+        tone="closed"
+        icon="close"
+        text={i18n.t("alter:web.dismissed", { title: doc.title })}
+        action={
+          <button type="button" className={tone.link} onClick={() => dismiss(false)}>
+            {i18n.t("alter:web.showAgain")}
+          </button>
+        }
+      />
     );
   }
 
@@ -233,8 +239,8 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
   const version = webDocVersionLabel(doc);
   const meta = !runnable ? [version, i18n.t("alter:web.tooBig")].filter(Boolean).join(" · ") : mode === "idle" ? version : i18n.t("alter:web.running");
   const moreBtn = (
-    <button type="button" className={`${style.btn} ${style.square} ${style.more}`} onClick={onMore} aria-label={i18n.t("alter:answer.namedMenu", { title: doc.title })} aria-haspopup="menu" title={i18n.t("alter:web.more")}>
-      <AnswerIcon name="more" size={18} />
+    <button type="button" className={tone.round} onClick={onMore} aria-label={i18n.t("alter:answer.namedMenu", { title: doc.title })} aria-haspopup="menu" title={i18n.t("alter:web.more")}>
+      <AnswerIcon name="more" />
     </button>
   );
 
@@ -253,89 +259,54 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
     />
   ) : null;
   const menu = menuAt ? <AnswerMenu at={menuAt} items={items} title={doc.title} onClose={() => setMenuAt(null)} /> : null;
-  const noticeLine = notice ? (
-    <div className={`${style.notice} ${notice.tone === "error" ? style.noticeError : ""}`} role={notice.tone === "error" ? "alert" : "status"}>
-      {notice.text}
-    </div>
-  ) : null;
+  const said = notice ? <span role={notice.tone === "error" ? "alert" : "status"} className={notice.tone === "error" ? tone.need : undefined}>{notice.text}</span> : null;
 
-  // 휴대폰: 대화에는 한 줄 카드만(겹 하나). 실행하면 화면 전체에서 돈다(시안 G2·G3).
-  if (compact) {
-    return (
-      <div ref={cardRef} className={`${style.card} ${style.compact}`}>
-        <div className={style.head}>
-          <WebDocPreview doc={doc} variant="thumb" />
-          <span className={style.text}>
-            <span className={style.title}>{doc.title}</span>
-            {meta ? <span className={style.meta}>{meta}</span> : null}
-          </span>
-          <button type="button" className={`${style.btn} ${style.primary} ${style.runBtn}`} onClick={runnable ? run : () => openStage("code")}>
-            <AnswerIcon name={runnable ? "play" : "code"} size={16} />
-            {runnable ? i18n.t("alter:web.run") : i18n.t("alter:web.code")}
-          </button>
-          {moreBtn}
-        </div>
-        {noticeLine}
-        {menu}
-        {stageView}
-      </div>
-    );
-  }
+  // 이름 옆의 주된 단추 하나: 실행, 돌고 있으면 멈추기, 너무 크면 코드.
+  const running = mode !== "idle";
+  const mainBtn = running ? (
+    <>
+      {mode === "inline" ? (
+        <button type="button" className={tone.round} onClick={() => openStage("run")} aria-label={i18n.t("alter:web.fullscreen")} title={i18n.t("alter:web.fullscreen")}>
+          <AnswerIcon name="fullscreen" />
+        </button>
+      ) : null}
+      <button type="button" className={tone.primary} onClick={stop}>
+        {i18n.t("alter:web.stop")}
+      </button>
+    </>
+  ) : (
+    <button type="button" className={tone.primary} onClick={runnable ? run : () => openStage("code")}>
+      {runnable ? i18n.t("alter:web.run") : i18n.t("alter:web.viewCode")}
+    </button>
+  );
 
+  // 휴대폰: 대화에는 미리보기 그림이 붙은 한 줄 카드만 둔다. 실행하면 화면 전체에서 돈다(시안 G2·G3).
   return (
-    <div ref={cardRef} className={`${style.card} ${mode === "inline" ? "" : style.narrow}`}>
-      <div className={style.head}>
-        <span className={style.icon} aria-hidden>
-          <AnswerIcon name="web" />
-        </span>
-        <span className={style.text}>
-          <span className={style.title}>{doc.title}</span>
-          {meta ? <span className={style.meta}>{meta}</span> : null}
-        </span>
-        {moreBtn}
-      </div>
-      {!runnable ? (
-        <>
-          <div className={style.placeholder}>{i18n.t("alter:web.over300")}</div>
-          <div className={style.actions}>
-            <button type="button" className={`${style.btn} ${style.primary}`} onClick={() => openStage("code")}>
-              <AnswerIcon name="code" size={18} />
-              {i18n.t("alter:web.viewCode")}
-            </button>
+    <div ref={cardRef} className={style.cardBox}>
+      <ToneCard
+        tone="web"
+        icon="web"
+        thumb={compact && runnable ? <WebDocPreview doc={doc} variant="thumb" /> : undefined}
+        title={doc.title}
+        sub={said || meta}
+        ariaLabel={doc.title}
+        actions={
+          <>
+            {moreBtn}
+            {mainBtn}
+          </>
+        }
+      >
+        {compact || !runnable ? null : mode === "idle" ? (
+          // 미리보기 어디를 눌러도 실행된다. 키보드와 화면 읽기 프로그램은 위의 실행 단추를 쓴다.
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+          <div className={style.previewBtn} onClick={run}>
+            <WebDocPreview doc={doc} variant="card" />
           </div>
-        </>
-      ) : mode === "idle" ? (
-        // 미리보기 어디를 눌러도 실행된다. 단추는 키보드·화면 읽기 프로그램을 위한 것(미리보기 창은 누름을 받지 않는다).
-        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-        <div className={style.previewBtn} onClick={run}>
-          <WebDocPreview doc={doc} variant="card" />
-          <button type="button" className={style.runPill}>
-            <AnswerIcon name="play" size={16} />
-            {i18n.t("alter:web.run")}
-          </button>
-        </div>
-      ) : (
-        <>
-          {mode === "inline" ? (
-            <WebDocFrame key={runKey} doc={doc} className={style.inlineFrame} onLeave={onLeave} />
-          ) : (
-            <div className={style.placeholder}>{i18n.t("alter:web.runningAside")}</div>
-          )}
-          <div className={style.actions}>
-            {mode === "inline" ? (
-              <button type="button" className={style.btn} onClick={() => openStage("run")}>
-                <AnswerIcon name="fullscreen" size={18} />
-                {i18n.t("alter:web.fullscreen")}
-              </button>
-            ) : null}
-            <button type="button" className={style.btn} onClick={stop}>
-              <AnswerIcon name="stop" size={18} />
-              {i18n.t("alter:web.stop")}
-            </button>
-          </div>
-        </>
-      )}
-      {noticeLine}
+        ) : mode === "inline" ? (
+          <WebDocFrame key={runKey} doc={doc} className={style.inlineFrame} onLeave={onLeave} />
+        ) : null}
+      </ToneCard>
       {menu}
       {mode === "side" && place ? (
         <WebDocStage

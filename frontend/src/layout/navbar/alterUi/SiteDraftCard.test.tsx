@@ -7,6 +7,9 @@ import type { TAlterSiteDraftResult } from "./types";
 import useSitePrep from "./useSitePrep";
 import useSourceAutoPut from "./useSourceAutoPut";
 
+// 마크다운 보기는 ESM 묶음을 쓴다. 이 시험은 카드의 줄과 단추만 보므로 글 그대로 그린다.
+jest.mock("./DraftRichBody", () => ({ __esModule: true, default: ({ content }: { content: string }) => <div>{content}</div> }));
+
 const draft: TAlterSiteDraftResult = {
   kind: "site", title: "축제", look: "", checks: ["날짜"], skipped: ["remove: 없는 번호"], numbers: ["120"],
   ops: [{ op: "text", n: 2, from: "강당", to: "운동장" }, { op: "insert", after: 1, block: { kind: "quote", text: "즐거웠어요", by: "1학년" } }],

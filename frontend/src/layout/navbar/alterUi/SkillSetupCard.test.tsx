@@ -1,6 +1,9 @@
 import { ReactElement, act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import SkillSetupCard, { type SkillSetupCardProps } from "./SkillSetupCard";
+import { skillLook } from "./cardTone";
+import PrepChoices from "./PrepChoices";
+import PrepSection from "./PrepSection";
 import type { TAlterSetup } from "./setupCard";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
@@ -25,8 +28,8 @@ const buttonByText = (el: HTMLElement, text: string) =>
 const liveProps = (
   over: Partial<Extract<SkillSetupCardProps, { readOnly?: false }>> = {}
 ) => ({
+  look: skillLook("evaluation-draft"),
   title: "평가 초안",
-  intro: "평가 초안을 준비했어요.",
   parts: ["항목 3", "학생 8"],
   expanded: false,
   onToggle: jest.fn(),
@@ -49,84 +52,103 @@ afterEach(() => {
 });
 
 describe("SkillSetupCard (살아 있는 카드)", () => {
-  it("재료가 다 있으면 한 줄: 줄을 누르면 펼치고, 본문은 숨는다", () => {
-    const props = liveProps({ where: "응답 화면" });
+  const head = (el: HTMLElement) => el.querySelector("button[aria-expanded]") as HTMLButtonElement;
+
+  it("접힌 카드: 이름과 고른 값, 시작 단추. 머리를 누르면 펼친다", () => {
+    const props = liveProps();
     const card = mount(
       <SkillSetupCard {...props}>
-        <div data-testid="dock">설정 본문</div>
+        <div>설정 본문</div>
       </SkillSetupCard>
     );
     expect(card.getAttribute("aria-label")).toBe("평가 초안 설정");
-    const line = buttonByText(card, "평가 초안 · 항목 3 · 학생 8 · 응답 화면")!;
-    expect(line.getAttribute("aria-expanded")).toBe("false");
-    expect(card.textContent).not.toContain("평가 초안을 준비했어요.");
+    expect(card.dataset.tone).toBe("evaluation");
+    expect(head(card).textContent).toBe("평가 초안항목 3 · 학생 8");
+    expect(head(card).getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector(`[id="${head(card).getAttribute("aria-controls")}"]`)).not.toBeNull();
     expect(card.textContent).not.toContain("설정 본문");
-    expect(buttonByText(card, "바꾸기")).toBeUndefined();
-    const bodyId = line.getAttribute("aria-controls")!;
-    expect(container.querySelector(`[id="${bodyId}"]`)).not.toBeNull();
-    act(() => line.click());
+    act(() => head(card).click());
     expect(props.onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it("「AI 작업 요청」은 맡길 수 있는 일이고 재료가 다 있을 때만", () => {
-    const onAiTask = jest.fn();
-    let card = mount(<SkillSetupCard {...liveProps()} />);
-    expect(buttonByText(card, "AI 작업 요청")).toBeUndefined();
-    card = mount(<SkillSetupCard {...liveProps({ onAiTask })} />);
-    act(() => buttonByText(card, "AI 작업 요청")!.click());
-    expect(onAiTask).toHaveBeenCalledTimes(1);
-    card = mount(<SkillSetupCard {...liveProps({ onAiTask, canStart: false, blockReason: "학생을 골라 주세요." })} />);
-    expect(buttonByText(card, "AI 작업 요청")).toBeUndefined();
-  });
-
-  it("펼침: 본문이 보이고 「접기」 aria-expanded=true", () => {
+  it("펼친 카드: 본문이 보이고 머리가 aria-expanded=true", () => {
     const card = mount(
       <SkillSetupCard {...liveProps({ expanded: true })}>
         <div>설정 본문</div>
       </SkillSetupCard>
     );
     expect(card.textContent).toContain("설정 본문");
-    expect(buttonByText(card, "접기")?.getAttribute("aria-expanded")).toBe(
-      "true"
-    );
+    expect(head(card).getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("주 버튼을 누르면 onStart 1회", () => {
+  it("시작 단추를 누르면 onStart 1회", () => {
     const props = liveProps();
     const card = mount(<SkillSetupCard {...props} />);
     act(() => buttonByText(card, "초안 작성")!.click());
     expect(props.onStart).toHaveBeenCalledTimes(1);
   });
 
-  it("빠진 재료가 있으면 세 줄(할 일·자리·빠짐), 빠진 줄을 누르면 펼친다", () => {
-    const props = liveProps({
-      canStart: false,
-      blockReason: "찾을 내용을 입력해 주세요.",
-    });
+  it("시작할 수 없으면 까닭이 이름 아래에 보이고 단추에 이어지며, 눌러도 시작하지 않는다", () => {
+    const props = liveProps({ canStart: false, blockReason: "찾을 내용을 입력해 주세요." });
     const card = mount(<SkillSetupCard {...props} />);
     const primary = buttonByText(card, "초안 작성")!;
+    expect(head(card).textContent).toContain("찾을 내용을 입력해 주세요.");
     expect(primary.getAttribute("aria-disabled")).toBe("true");
-    expect(Array.from(card.querySelectorAll("dt")).map((d) => d.textContent)).toEqual(["할 일", "자리", "빠짐"]);
-    expect(card.textContent).toContain("이 화면");
-    act(() => buttonByText(card, "찾을 내용을 입력해 주세요.")!.click());
-    expect(props.onToggle).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(`[id="${primary.getAttribute("aria-describedby")}"]`)?.textContent).toBe("찾을 내용을 입력해 주세요.");
     act(() => primary.click());
     expect(props.onStart).not.toHaveBeenCalled();
   });
 
-  it("펼친 채 시작할 수 없으면 이유가 단추에 이어진다", () => {
-    const card = mount(<SkillSetupCard {...liveProps({ expanded: true, canStart: false, blockReason: "찾을 내용을 입력해 주세요." })} />);
-    const reasonId = buttonByText(card, "초안 작성")!.getAttribute("aria-describedby")!;
-    expect(container.querySelector(`[id="${reasonId}"]`)?.textContent).toBe("찾을 내용을 입력해 주세요.");
-  });
-
-  it("「그냥 질문할게요」는 onAskInstead가 있을 때만", () => {
+  it("「AI 작업 요청」은 맡길 수 있는 일이고 시작할 수 있을 때만, 「그냥 질문할게요」는 돌아갈 곳이 있을 때만", () => {
+    const onAiTask = jest.fn();
     const onAskInstead = jest.fn();
     let card = mount(<SkillSetupCard {...liveProps({ expanded: true })} />);
+    expect(buttonByText(card, "AI 작업 요청")).toBeUndefined();
     expect(buttonByText(card, "그냥 질문할게요")).toBeUndefined();
-    card = mount(<SkillSetupCard {...liveProps({ expanded: true, onAskInstead })} />);
+    card = mount(<SkillSetupCard {...liveProps({ expanded: true, onAiTask, onAskInstead })} />);
+    act(() => buttonByText(card, "AI 작업 요청")!.click());
     act(() => buttonByText(card, "그냥 질문할게요")!.click());
+    expect(onAiTask).toHaveBeenCalledTimes(1);
     expect(onAskInstead).toHaveBeenCalledTimes(1);
+    card = mount(<SkillSetupCard {...liveProps({ expanded: true, onAiTask, canStart: false, blockReason: "학생을 골라 주세요." })} />);
+    expect(buttonByText(card, "AI 작업 요청")).toBeUndefined();
+  });
+});
+
+describe("설정 줄(PrepSection)", () => {
+  const rowOf = (label: string) => Array.from(container.querySelectorAll("button[aria-controls]")).find((b) => b.textContent?.startsWith(label)) as HTMLButtonElement;
+  const rows = (targets: string) => (
+    <SkillSetupCard {...liveProps({ expanded: true })}>
+      <PrepSection label="작성할 항목" value={targets} required>
+        <PrepChoices items={[{ label: "멘토평가", on: !!targets, pick: jest.fn() }]} />
+      </PrepSection>
+      <PrepSection label="범위" value="전체">
+        <PrepChoices name="scope" items={[{ label: "전체", on: true, pick: jest.fn() }]} />
+      </PrepSection>
+    </SkillSetupCard>
+  );
+
+  it("값만 보이다가 누르면 열리고, 한 번에 한 줄만 열린다", () => {
+    mount(rows("멘토평가"));
+    expect(rowOf("작성할 항목").getAttribute("aria-expanded")).toBe("false");
+    act(() => rowOf("작성할 항목").click());
+    act(() => rowOf("범위").click());
+    expect(rowOf("작성할 항목").getAttribute("aria-expanded")).toBe("false");
+    expect(rowOf("범위").getAttribute("aria-expanded")).toBe("true");
+    act(() => rowOf("범위").click());
+    expect(rowOf("범위").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("꼭 골라야 하는데 빈 줄은 「고르기」라 하고 처음부터 열려 있다", () => {
+    mount(rows(""));
+    expect(rowOf("작성할 항목").textContent).toContain("고르기");
+    expect(rowOf("작성할 항목").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("칩의 속은 원래 체크·라디오라 키보드로도 고른다", () => {
+    mount(rows("멘토평가"));
+    expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(1);
+    expect(container.querySelectorAll("input[type=radio][name=scope]")).toHaveLength(1);
   });
 });
 

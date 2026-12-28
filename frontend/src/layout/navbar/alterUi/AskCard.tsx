@@ -1,7 +1,8 @@
 import i18n from "i18n";
 import { useState } from "react";
-import style from "../Alter.module.scss";
-import line from "./SetupLine.module.scss";
+import ToneCard, { ToneEnd } from "./ToneCard";
+import tone from "./ToneCard.module.scss";
+import own from "./AskCard.module.scss";
 import { askAnswerText, askFactsText, askOptionDesc, askOptionName, askQuestionText, DECIDE_FOR_ME_TEXT, decideForMeName, TAlterAskCard } from "./askCard";
 import { aiTaskName, type TAiTaskKind } from "./aiTask";
 
@@ -20,8 +21,8 @@ type Props = {
 };
 
 /**
- * 에이전트가 되묻는 선택지. 질문 문장은 말풍선 본문이 이미 보이므로 여기서는 선택지와
- * 짧은 직접 입력만 둔다. 하나만 고르는 질문은 누르면 바로 보낸다.
+ * 에이전트가 되묻는 카드: 질문이 이름이고 보기는 칩이다(설명이 붙은 보기는 줄). 하나만 고르는 질문은 누르면 바로 보낸다.
+ * 답한 뒤에는 질문 한 줄로 접힌다. 무엇을 골랐는지는 바로 아래 내 말에 있다.
  */
 const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChangePlace }: Props) => {
   const [selected, setSelected] = useState<string[]>([]);
@@ -46,64 +47,71 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
     if (locked || !answer) return;
     onAnswer(answer);
   };
+  const press = (option: TAlterAskCard["options"][number]) => {
+    if (locked) return;
+    if (option.skill && onSkill) onSkill(option.skill);
+    else toggle(option.label);
+  };
 
+  const question = askQuestionText(card);
+  // 질문의 첫 줄이 이름이고, 이어지는 줄(계획의 단계)은 카드 안에 적는다.
+  const [ask, ...steps] = question.split("\n");
+  const look = { tone: "agent", icon: "question" } as const;
+  if (answered) return <ToneEnd {...look} text={card.plan?.task || ask} />;
+
+  // 계획 카드의 첫 보기는 「진행」이다. 다른 카드처럼 머리 오른쪽에 둔다.
+  const planned = !!card.plan || !!card.id?.startsWith("plan-");
+  const [go, ...others] = planned ? card.options : [undefined, ...card.options];
+  const detailed = others.some((option) => option?.description);
   return (
-    <div className={style.askCard} role="group" aria-label={askQuestionText(card)}>
-      {card.plan ? (
-        <dl className={line.planLines}>
-          <dt>{i18n.t("alter:plan.task")}</dt>
-          <dd>{card.plan.task}</dd>
-          {card.plan.place ? (<><dt>{i18n.t("alter:plan.place")}</dt><dd>{card.plan.place}</dd></>) : null}
-          {card.plan.sources ? (<><dt>{i18n.t("alter:plan.sources")}</dt><dd>{card.plan.sources}</dd></>) : null}
-        </dl>
-      ) : null}
-      {card.facts ? <div className={style.inlineNote}>{askFactsText(card)}</div> : null}
-      {card.multiple && !answered ? <div className={style.inlineNote}>{i18n.t("alter:ask.multiple")}</div> : null}
-      <div className={style.askOptions}>
-        {card.options.map((option) => {
-          const on = selected.includes(option.label);
-          return (
-            <button
-              key={option.label}
-              type="button"
-              className={on ? `${style.askOption} ${style.askOptionOn}` : style.askOption}
-              aria-pressed={on}
-              disabled={locked}
-              onClick={() => (option.skill && onSkill ? !locked && onSkill(option.skill) : toggle(option.label))}
-            >
-              <span className={style.askOptionLabel}>{askOptionName(card, option)}</span>
-              {option.description ? <span className={style.askOptionDesc}>{askOptionDesc(option)}</span> : null}
+    <ToneCard
+      {...look}
+      title={card.plan?.task || ask}
+      sub={card.plan ? [card.plan.place, card.plan.sources].filter(Boolean).join(" · ") : card.multiple ? i18n.t("alter:ask.multiple") : undefined}
+      ariaLabel={question}
+      actions={
+        go ? (
+          <button type="button" className={tone.primary} disabled={locked} onClick={() => press(go)}>
+            {askOptionName(card, go)}
+          </button>
+        ) : null
+      }
+    >
+      {!card.plan && steps.length ? <p className={`${tone.note} ${own.steps}`}>{steps.join("\n")}</p> : null}
+      {card.facts ? <p className={tone.note}>{askFactsText(card)}</p> : null}
+      <div className={detailed ? tone.rows : `${tone.chips} ${own.options}`}>
+        {others.map((option) =>
+          option ? (
+            <button key={option.label} type="button" className={detailed ? `${tone.row} ${own.option}` : tone.chip} aria-pressed={selected.includes(option.label)} disabled={locked} onClick={() => press(option)}>
+              <span className={detailed ? own.name : undefined}>{askOptionName(card, option)}</span>
+              {option.description ? <span className={own.desc}>{askOptionDesc(option)}</span> : null}
             </button>
-          );
-        })}
-        {card.aiTask && onAiTask && !answered ? (
-          <button type="button" className={style.askOption} disabled={locked} onClick={() => !locked && card.aiTask && onAiTask(card.aiTask)}>
-            <span className={style.askOptionLabel}>{aiTaskName()}</span>
+          ) : null
+        )}
+        {card.decideForMe ? (
+          <button type="button" className={detailed ? `${tone.row} ${own.option}` : `${tone.chip} ${tone.chipAction}`} disabled={locked} onClick={() => onAnswer(DECIDE_FOR_ME_TEXT)}>
+            {decideForMeName()}
           </button>
         ) : null}
-        {card.decideForMe && !answered ? (
-          <button
-            type="button"
-            className={style.askOption}
-            disabled={locked}
-            onClick={() => !locked && onAnswer(DECIDE_FOR_ME_TEXT)}
-          >
-            <span className={style.askOptionLabel}>{decideForMeName()}</span>
+        {card.aiTask && onAiTask ? (
+          <button type="button" className={`${tone.chip} ${tone.chipAction}`} disabled={locked} onClick={() => card.aiTask && onAiTask(card.aiTask)}>
+            {aiTaskName()}
+          </button>
+        ) : null}
+        {card.plan && onChangePlace ? (
+          <button type="button" className={`${tone.chip} ${tone.chipAction}`} disabled={locked} onClick={onChangePlace}>
+            {i18n.t("alter:ask.changePlace")}
           </button>
         ) : null}
       </div>
-      {card.plan && onChangePlace && !answered ? (
-        <button type="button" className={line.planMissing} disabled={locked} onClick={() => !locked && onChangePlace()}>
-          {i18n.t("alter:ask.changePlace")}
-        </button>
-      ) : null}
-      {!answered && (card.allowText || card.multiple) ? (
-        <div className={style.askTextRow}>
+      {card.allowText || card.multiple ? (
+        <div className={own.typeRow}>
           {card.allowText ? (
             <input
-              className={style.askText}
+              className={own.input}
               value={text}
               disabled={locked}
+              aria-label={i18n.t("alter:ask.typeOwn")}
               placeholder={i18n.t("alter:ask.typeOwn")}
               maxLength={300}
               onChange={(e) => setText(e.target.value)}
@@ -115,12 +123,12 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
               }}
             />
           ) : null}
-          <button type="button" className={style.inlinePrimary} disabled={locked || !answer} onClick={submit}>
+          <button type="button" className={tone.primary} disabled={locked || !answer} onClick={submit}>
             {i18n.t("alter:ui.send")}
           </button>
         </div>
       ) : null}
-    </div>
+    </ToneCard>
   );
 };
 

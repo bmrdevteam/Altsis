@@ -5,11 +5,12 @@
  */
 import i18n from "i18n";
 import { useState } from "react";
-import style from "../Alter.module.scss";
 import { redeemConfirmation } from "./confirmationApi";
 import { saveUnconfirmed, type AlterConfirmationCard } from "./confirmationCard";
 import OriginalText from "./OriginalText";
 import { systemParts, type TSystemParts } from "./say";
+import { ToneEnd } from "./ToneCard";
+import tone from "./ToneCard.module.scss";
 
 export const UNDO_REQUEST = "방금 저장한 내용을 저장하기 전으로 되돌려 줘";
 
@@ -43,18 +44,26 @@ const SaveCheckRow = ({ card, seasonId, disabled, onUndo }: Props) => {
 
   const unsure = saveUnconfirmed(check);
   return (
-    <div className={style.inlineActions} role="status" aria-live="polite">
-      <div className={style.inlineActionsText}>{note.text || (unsure ? i18n.t("alter:save.unconfirmed") : "")}<OriginalText text={note.original} /></div>
-      {unsure ? (
-        <div className={style.inlineButtons}>
-          <button type="button" className={style.inlineSecondary} disabled={busy || disabled} onClick={() => void recheck()}>
-            {busy ? i18n.t("alter:save.checking") : i18n.t("alter:save.recheck")}
-          </button>
-          <button type="button" className={style.inlineSecondary} disabled={busy || disabled} onClick={() => onUndo(UNDO_REQUEST)}>
-            {i18n.t("alter:save.undo")}
-          </button>
-        </div>
-      ) : null}
+    <div role="status" aria-live="polite">
+      <ToneEnd
+        tone={unsure ? "danger" : "done"}
+        icon={unsure ? "replay" : "check"}
+        text={note.text || (unsure ? i18n.t("alter:save.unconfirmed") : "")}
+        action={
+          unsure ? (
+            <>
+              <button type="button" className={tone.link} disabled={busy || disabled} onClick={() => void recheck()}>
+                {busy ? i18n.t("alter:save.checking") : i18n.t("alter:save.recheck")}
+              </button>
+              <button type="button" className={tone.link} disabled={busy || disabled} onClick={() => onUndo(UNDO_REQUEST)}>
+                {i18n.t("alter:save.undo")}
+              </button>
+            </>
+          ) : null
+        }
+      >
+        <OriginalText text={note.original} />
+      </ToneEnd>
     </div>
   );
 };

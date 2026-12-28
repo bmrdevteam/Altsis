@@ -15,7 +15,7 @@ describe("되풀이 알림(루틴) 제안 카드", () => {
     render(<ScheduleProposalCard proposal={proposal} onConfirm={onConfirm} onDismiss={onDismiss} />);
     expect(screen.getByText("주간 회의 알림")).toBeTruthy();
     fireEvent.click(screen.getByText(i18n.t("alter:schedule.save")));
-    fireEvent.click(screen.getByText(i18n.t("alter:ui.cancel")));
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("alter:ui.cancel") }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
@@ -33,6 +33,7 @@ describe("되풀이 알림(루틴) 제안 카드", () => {
 
   it("저장한 카드는 저장했다는 글이 남는다", () => {
     render(<ScheduleProposalCard proposal={proposal} saved onConfirm={jest.fn()} onDismiss={jest.fn()} />);
-    expect(screen.getByText(i18n.t("alter:schedule.saved"))).toBeTruthy();
+    expect(document.body.textContent).toContain(i18n.t("alter:schedule.saved"));
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
