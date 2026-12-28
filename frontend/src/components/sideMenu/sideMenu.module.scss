@@ -92,12 +92,7 @@ button.home {
   text-align: left;
   cursor: pointer;
 
-  svg {
-    flex: none;
-    fill: var(--accent-3);
-  }
-
-  span {
+  .itemName {
     flex: 1;
     min-width: 0;
   }
@@ -106,10 +101,6 @@ button.home {
     background: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
     color: var(--primary-text-color);
     font-weight: 700;
-
-    svg {
-      fill: currentColor;
-    }
   }
 }
 

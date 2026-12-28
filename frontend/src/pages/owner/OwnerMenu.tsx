@@ -12,9 +12,9 @@ const OwnerMenu = ({ current, children }: { current: OwnerPageKey; children?: Re
       label={t("common:nav.owner")}
       current={current}
       items={[
-        { key: "academies", label: t("owner:list.title"), icon: "school", to: "/owner/academies" },
-        { key: "templates", label: t("owner:public.title"), icon: "article", to: "/owner/templates" },
-        { key: "platform", label: t("common:nav.platform"), icon: "gear", to: "/owner/platform" },
+        { key: "academies", label: t("owner:list.title"), icon: "school", tone: "blue", to: "/owner/academies" },
+        { key: "templates", label: t("owner:public.title"), icon: "article", tone: "orange", to: "/owner/templates" },
+        { key: "platform", label: t("common:nav.platform"), icon: "gear", tone: "gray", to: "/owner/platform" },
       ]}
     >
       {children}

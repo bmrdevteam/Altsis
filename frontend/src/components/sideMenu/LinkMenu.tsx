@@ -4,13 +4,13 @@
  */
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import Svg from "assets/svg/Svg";
+import { PanelIcon, Tone } from "components/panel/Panel";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useNarrow from "hooks/useNarrow";
 import PageHead from "./PageHead";
 import style from "./sideMenu.module.scss";
 
-export type LinkMenuItem = { key: string; label: string; icon: string; to: string };
+export type LinkMenuItem = { key: string; label: string; icon: string; tone: Tone; to: string };
 
 type Props = {
   label: string;
@@ -67,8 +67,8 @@ const LinkMenu = ({ label, items, current, children }: Props) => {
                 aria-current={item.key === shown.key ? "page" : undefined}
                 onClick={() => navigate(item.to)}
               >
-                <Svg type={item.icon} width="20px" height="20px" />
-                <span>{item.label}</span>
+                <PanelIcon type={item.icon} tone={item.tone} small />
+                <span className={style.itemName}>{item.label}</span>
               </button>
             ))}
           </div>

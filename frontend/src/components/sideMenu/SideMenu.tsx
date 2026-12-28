@@ -131,8 +131,8 @@ const SideMenu = ({ mark, title, subtitle, onHome, groups }: Props) => {
                     aria-current={item.key === shownKey ? "page" : undefined}
                     onClick={() => select(item.key)}
                   >
-                    <Svg type={item.icon} width="20px" height="20px" />
-                    <span>{item.label}</span>
+                    <PanelIcon type={item.icon} tone={item.tone} small />
+                    <span className={style.itemName}>{item.label}</span>
                     {item.count !== undefined && <small className={style.count}>{item.count}</small>}
                   </button>
                 ))}
