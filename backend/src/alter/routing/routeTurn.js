@@ -16,6 +16,7 @@
  *  - matchedRules: 맞은 규칙 이름(기록·평가용).
  */
 
+import { asksTableOnly } from "../core/tableAsk.js";
 import { asksOnly, boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent, pageReadFamilies, workDeps, writesFiling } from "./rules/intent.js";
 import { asksToSeeSaved } from "./rules/afterSave.js";
 import { requestPart } from "./rules/requestText.js";
@@ -44,7 +45,7 @@ export const routeTurn = ({ message = "", history = [], pageContext = null, chip
       .filter(([, on]) => on)
       .map(([name]) => `flag:${name}`),
   ];
-  return { skill, intent, families, reads, askedOnly, request, flags, matchedRules };
+  return { skill, intent, families, reads, askedOnly, request, flags, matchedRules, tableOnly: asksTableOnly(message) };
 };
 
 /**
@@ -66,8 +67,9 @@ const askedOnlyFamilies = ({ text, families, history }) => {
 /** createAgentTools에 넘길 표시: boardWork(갈래가 하나라도 맞는지, 일정 포함)와 work(맞은 갈래). */
 export const workDepsOf = (route) => {
   const asked = route.askedOnly || [];
-  return workDeps(
+  const work = workDeps(
     route.families.filter((family) => !asked.includes(family)),
     [...(route.reads || []), ...asked]
   );
+  return route.tableOnly ? { ...work, tableOnly: true } : work;
 };

@@ -238,7 +238,7 @@ const createCalendarEvent = defineTool({
     "본인 일정은 create_calendar_event, 알림은 create_reminder. 날짜 YYYY-MM-DD, 시각 한국 시간 HH:mm, 내일 같은 말은 지금 시각으로 계산. 시각 없는 일정은 종일. 여러 날은 endDate, 매주·매일·매달은 repeat 한 번으로(날마다 따로 만들지 마세요).",
   ],
   // 일정 쓰기 도구는 일정 말이 나온 턴에만 싣는다(routing/rules/intent.js boardWorkFamilies의 schedule 갈래).
-  include: (deps) => wantsBoardWork(deps, "schedule"),
+  include: (deps = {}) => !deps.tableOnly && wantsBoardWork(deps, "schedule"),
   async propose(ctx, input) {
     let data = keepSchoolEventAsked(input, ctx.userMessage ?? ctx.message);
     const first = plan(data, ctx);

@@ -72,7 +72,7 @@ const createReminder = defineTool({
     costTier: "low",
   },
   promptHints: ["새로 알려 달라면 create_reminder."],
-  include: () => true,
+  include: (deps = {}) => !deps.tableOnly,
   async propose(ctx, data) {
     const next = plan(data, ctx);
     if (next.error) return next;
