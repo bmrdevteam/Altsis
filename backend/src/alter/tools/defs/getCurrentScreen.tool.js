@@ -48,7 +48,7 @@ export default defineTool({
     // 같은 값이 되풀이되는 칸은 값마다 항목 수·이름을 코드가 센다(결석 학생·학년별 수를 모델이 다시 세다 틀림, 기준선 r10).
     const groups = screenGroupLines(view.items);
     const groupBlock = groups.length ? `\n## 값별 항목 수(코드${scope}, 조건이 겹치면 이 이름들로 세세요)\n${groups.join("\n")}` : "";
-    // 화면에 보이는 이 앱의 주소(공개 웹사이트의 공개 URL 등)는 답에 남긴다(#968). 화면 글은
+    // 화면에 보이는 이 앱의 주소(홈페이지 공유 주소 등)는 답에 남긴다(#968). 화면 글은
     // pageNote가 아니라 이 도구 결과로 오므로, 여기서 출처 주소로 넘겨야 답을 다듬을 때 지워지지 않는다.
     // 관리자 양식 화면이면 서버에 저장된 시각과 다시 열 주소를 코드가 붙인다(#846). 화면은 저장 안 한 고침 여부만 안다.
     const saved = await screenAdminFormSaved(ctx);

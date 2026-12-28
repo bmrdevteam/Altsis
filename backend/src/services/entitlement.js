@@ -99,7 +99,7 @@ export function normalizePlans(academy) {
     : !!(
         academy?.boardEnabled ||
         academy?.chatEnabled ||
-        academy?.sitePublishEnabled
+        academy?.sitePublishEnabled // 없앤 「공개 웹사이트」를 켰던 학원의 SHIFT가 꺼지지 않게 계속 본다
       );
   const ctrlEnabled = hasExplicit ? !!p.ctrl?.enabled : !!academy?.aiEnabled;
 

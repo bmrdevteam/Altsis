@@ -15,7 +15,6 @@ import { config as passportConfig } from "./_passport/index.js";
 
 import { routers } from "./routes/index.js";
 import { requestTracker } from "./middleware/requestTracker.js";
-import { servePublic as servePublicSite } from "./controllers/sites.js";
 import { mcpParseError } from "./routes/alterMcpHandler.js";
 import { wellKnownRouter } from "./routes/oauth.js";
 import { apiErrorJson, apiNotFound } from "./middleware/apiFallback.js";
@@ -138,19 +137,6 @@ app.use("/api/ai/mcp", mcpParseError);
 /* 나머지 /api는 HTML 대신 JSON { code, message }로 끝낸다. */
 app.use("/api", apiNotFound);
 app.use("/api", apiErrorJson);
-
-/* Public academy static sites (no session required) */
-app.use("/sites/:academyId", (req, res, next) => {
-  if (req.method !== "GET" && req.method !== "HEAD") return next();
-  let rel;
-  try {
-    rel = decodeURIComponent((req.path || "/").replace(/^\/+/, ""));
-  } catch {
-    return res.status(404).send("사이트를 찾을 수 없습니다.");
-  }
-  req.params[0] = rel;
-  return servePublicSite(req, res);
-});
 
 app.set("port", process.env["SERVER_PORT"].trim() || 3000);
 
