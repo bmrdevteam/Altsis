@@ -176,7 +176,7 @@ export const TURN_NOTES = [
   {
     id: "open-table",
     when: "앞 답에 표를 보였고 고치던 문서는 없음",
-    text: (t) => (priorDocFromHistory(t.input?.history, t.message) ? "" : openTableNote(t.input?.history)),
+    text: (t) => (priorDocFromHistory(t.input?.history, t.message) ? "" : openTableNote(t.input?.history, t.message)),
   },
   {
     id: "earlier-notes",
