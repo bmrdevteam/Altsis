@@ -3515,6 +3515,14 @@
     sonner "^2.0.7"
     tailwind-merge "2.6.0"
 
+"@univerjs/docs-drawing@0.25.1":
+  version "0.25.1"
+  resolved "https://registry.yarnpkg.com/@univerjs/docs-drawing/-/docs-drawing-0.25.1.tgz#915111282ba8fdc46a20f090cdf4898c2be5a2c1"
+  integrity sha512-xkDGZ/dcwpH6Q/+iYhVKQy8RsxXfLqmO9I9iJXMiZB5ZKZlWSHBKcMp/d09hf/n37ajkwtNCcxNayOAEnRyQXQ==
+  dependencies:
+    "@univerjs/core" "0.25.1"
+    "@univerjs/drawing" "0.25.1"
+
 "@univerjs/docs-ui@0.25.1":
   version "0.25.1"
   resolved "https://registry.yarnpkg.com/@univerjs/docs-ui/-/docs-ui-0.25.1.tgz#8fbec0a417737e56f3d8a0a8e1157fab9132ca70"
@@ -3535,6 +3543,18 @@
   dependencies:
     "@univerjs/core" "0.25.1"
     "@univerjs/engine-render" "0.25.1"
+
+"@univerjs/drawing-ui@0.25.1":
+  version "0.25.1"
+  resolved "https://registry.yarnpkg.com/@univerjs/drawing-ui/-/drawing-ui-0.25.1.tgz#9724a27987b34d20b2c260b2a23cb9bfc379fdd9"
+  integrity sha512-SqctH5TFOpH9JILi9awe72uMS+VWkEtS4WhUkiN3hjLKZajzGrRBYjr0Sy2ix+AxiEG8tSc8K43FJHRBvuBxGQ==
+  dependencies:
+    "@univerjs/core" "0.25.1"
+    "@univerjs/design" "0.25.1"
+    "@univerjs/drawing" "0.25.1"
+    "@univerjs/engine-render" "0.25.1"
+    "@univerjs/icons" "1.4.0"
+    "@univerjs/ui" "0.25.1"
 
 "@univerjs/drawing@0.25.1":
   version "0.25.1"
@@ -3626,6 +3646,17 @@
     "@univerjs/sheets-data-validation" "0.25.1"
     "@univerjs/sheets-data-validation-ui" "0.25.1"
 
+"@univerjs/preset-sheets-drawing@0.25.1":
+  version "0.25.1"
+  resolved "https://registry.yarnpkg.com/@univerjs/preset-sheets-drawing/-/preset-sheets-drawing-0.25.1.tgz#a1663836a3bb77d2dbb7ef674588a95bf4a4765e"
+  integrity sha512-QLTWlzCx/K2eVq4TXTiGH8aIYBuTNEaPLLdzgguPJIqxCLjcmLwWAsTKgoSq058st+JOPVR9GCnx2VhEx9HBkQ==
+  dependencies:
+    "@univerjs/docs-drawing" "0.25.1"
+    "@univerjs/drawing" "0.25.1"
+    "@univerjs/drawing-ui" "0.25.1"
+    "@univerjs/sheets-drawing" "0.25.1"
+    "@univerjs/sheets-drawing-ui" "0.25.1"
+
 "@univerjs/preset-sheets-filter@0.25.1":
   version "0.25.1"
   resolved "https://registry.yarnpkg.com/@univerjs/preset-sheets-filter/-/preset-sheets-filter-0.25.1.tgz#2e362a70b7fe711eba484c86e59dabe335789be9"
@@ -3641,6 +3672,14 @@
   dependencies:
     "@univerjs/find-replace" "0.25.1"
     "@univerjs/sheets-find-replace" "0.25.1"
+
+"@univerjs/preset-sheets-note@0.25.1":
+  version "0.25.1"
+  resolved "https://registry.yarnpkg.com/@univerjs/preset-sheets-note/-/preset-sheets-note-0.25.1.tgz#3201714932e80eaefe7cfdf726f5ca95a5cf9383"
+  integrity sha512-Lo0lhMfHHzSPJaAxUQ5F9TANtXwL7xIjoNdVPLDMz5dumPCPHKH3j7fewI4pOrSVqvcVyWvmDxwUQqMDYSk8SQ==
+  dependencies:
+    "@univerjs/sheets-note" "0.25.1"
+    "@univerjs/sheets-note-ui" "0.25.1"
 
 "@univerjs/protocol@0.25.1":
   version "0.25.1"
@@ -3713,6 +3752,33 @@
     "@univerjs/sheets" "0.25.1"
     "@univerjs/sheets-formula" "0.25.1"
 
+"@univerjs/sheets-drawing-ui@0.25.1":
+  version "0.25.1"
+  resolved "https://registry.yarnpkg.com/@univerjs/sheets-drawing-ui/-/sheets-drawing-ui-0.25.1.tgz#b242b20f8ab5ea929ceb859fd3b1acfb7154a718"
+  integrity sha512-GL9uteQK3xtkcJke0FJEfj+bfSilE0MJVF2BFAAa3x0iYSL0eUFAbqIG4TJ7zoHTzr4gToLk0xEma2zKT7NDVw==
+  dependencies:
+    "@univerjs/core" "0.25.1"
+    "@univerjs/design" "0.25.1"
+    "@univerjs/docs-drawing" "0.25.1"
+    "@univerjs/docs-ui" "0.25.1"
+    "@univerjs/drawing" "0.25.1"
+    "@univerjs/drawing-ui" "0.25.1"
+    "@univerjs/engine-render" "0.25.1"
+    "@univerjs/sheets" "0.25.1"
+    "@univerjs/sheets-drawing" "0.25.1"
+    "@univerjs/sheets-ui" "0.25.1"
+    "@univerjs/ui" "0.25.1"
+
+"@univerjs/sheets-drawing@0.25.1":
+  version "0.25.1"
+  resolved "https://registry.yarnpkg.com/@univerjs/sheets-drawing/-/sheets-drawing-0.25.1.tgz#e5fe3274227ccf64eda10b439a01d5eaa9b286bd"
+  integrity sha512-b1UknaJAgQ7687+ZN4QLo38ql1z+yEh0/a0Xng4K5pY+snDj2vaJAtyn6cj5fiQcXIaQoJdvnyAd7dPz5URNcQ==
+  dependencies:
+    "@univerjs/core" "0.25.1"
+    "@univerjs/drawing" "0.25.1"
+    "@univerjs/engine-render" "0.25.1"
+    "@univerjs/sheets" "0.25.1"
+
 "@univerjs/sheets-filter-ui@0.25.1":
   version "0.25.1"
   resolved "https://registry.yarnpkg.com/@univerjs/sheets-filter-ui/-/sheets-filter-ui-0.25.1.tgz#fdd06f66f1e862333cc981cb215cade8f73aecd4"
@@ -3775,6 +3841,28 @@
     "@univerjs/core" "0.25.1"
     "@univerjs/engine-formula" "0.25.1"
     "@univerjs/rpc" "0.25.1"
+    "@univerjs/sheets" "0.25.1"
+
+"@univerjs/sheets-note-ui@0.25.1":
+  version "0.25.1"
+  resolved "https://registry.yarnpkg.com/@univerjs/sheets-note-ui/-/sheets-note-ui-0.25.1.tgz#205efba56742b92c8eb656bedd777311e051348c"
+  integrity sha512-TSYVH9WEv+5p9lwwXXWKXJuG2G2Vb9ZcB/ptLUKR48XE3AB4aNUr+Nw01E57aYp0/Q64a5pmYZwlhTWalZQi7Q==
+  dependencies:
+    "@univerjs/core" "0.25.1"
+    "@univerjs/design" "0.25.1"
+    "@univerjs/engine-render" "0.25.1"
+    "@univerjs/icons" "1.4.0"
+    "@univerjs/sheets" "0.25.1"
+    "@univerjs/sheets-note" "0.25.1"
+    "@univerjs/sheets-ui" "0.25.1"
+    "@univerjs/ui" "0.25.1"
+
+"@univerjs/sheets-note@0.25.1":
+  version "0.25.1"
+  resolved "https://registry.yarnpkg.com/@univerjs/sheets-note/-/sheets-note-0.25.1.tgz#8d0779edf6c0aa81a5a3bf42bcc7b2613d0a9f8d"
+  integrity sha512-mGKYGJwI3HB4ySRlOyqFwZTzYP7IYdedt/rF6OIQCwHSiEqliokRVqSh5zcHw46HhbBc36BqnBLImXGr/ib9pQ==
+  dependencies:
+    "@univerjs/core" "0.25.1"
     "@univerjs/sheets" "0.25.1"
 
 "@univerjs/sheets-numfmt-ui@0.25.1":

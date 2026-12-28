@@ -30,7 +30,7 @@
 | 2. 손맛 | 찾기·바꾸기, 개요, 글자 수, 붙여넣기 선택, 표 속성 | 점검표의 편집 항목 전부 통과 | 진행 중(찾기·바꾸기, 개요, 글자 수, 전체 화면, 본문 인쇄, 붙여넣기 선택 완료. 표 속성 남음) |
 | 3. 글 입력 통합 | 양식 에디터의 글 칸(문단 블록, 표 칸)을 글 에디터와 같은 엔진으로 | 기존 양식의 글 칸이 같은 모양으로 열리고 저장 형식이 그대로임 | 구현 완료, 화면 시험 전 |
 | 4. Alter 편집 | 에디터 옆 Alter 창, 선택 인용, 변경 표시, 블록 단위 되돌리기 | Alter가 바꾼 곳이 전부 표시되고 되돌려짐 | 시작 전 |
-| 5. 쪽 보기와 내보내기 | A4 쪽 나눔, 머리글·쪽 번호, PDF·DOCX·HWPX | 기안문 표본이 화면과 인쇄물에서 같은 쪽 수 | 시작 전 |
+| 5. 쪽 보기와 내보내기 | A4 쪽 나눔, 머리글·쪽 번호, PDF·DOCX·HWPX | 기안문 표본이 화면과 인쇄물에서 같은 쪽 수 | 진행 중(용지, 쪽 나누기, 머리글·쪽 번호, DOCX 완료. HWPX 남음) |
 
 ## 현재 값 (2026-12-22)
 
@@ -149,16 +149,48 @@
 - Ctrl+S는 `hooks/useSaveKey.ts`를 쓴다. 새 단축키를 화면마다 따로 듣지 않는다.
 - 활동의 첫 임시 저장은 쓰는 자리를 바꾼다. 고치던 칸이 새로 열리지 않게 `useEditorAnswers`의 `moveTo`로 옮긴다.
 
+### 문서의 용지·쪽 나누기·목차·각주
+
+| 하는 일 | 구현 |
+| --- | --- |
+| 용지 모양의 값과 치수, 인쇄 규칙(`@page`) | `utils/pageSetup.ts`. 쪽 보기·인쇄·Word가 함께 쓴다 |
+| 용지와 쪽 나누기 노드 | `extensions/pageNodes.ts`. 용지 노드는 보이지 않고 늘 문서 맨 앞에 하나만 있다. 사용자가 글을 모두 지워도 되돌려 놓고, 문서를 통째로 넣을 때는 그 문서를 따른다 |
+| 목차 | `extensions/tableOfContents.ts`. 문서에는 자리만 있고 그릴 때 제목에서 만든다 |
+| 각주 | `extensions/footnote.ts`. 번호는 CSS가 매기고, 글의 목록은 문서 끝에 꾸밈으로 그린다 |
+| 서식 복사 | `useFormatPainter.ts` |
+| Word의 용지·머리글·각주·목차 | 서버 `services/markdownExport/docxPage.js` |
+
+- 저장하는 HTML의 속성에 사용자의 글을 넣을 때는 `extensions/attributeText.ts`를 거친다. 표의 `|`, 멘션의 `@`, 수식의 `$`가 그대로 들어가면 저장한 글이 도중에 갈라진다.
+- `utils/printArea.ts`는 인쇄할 화면에 용지 노드가 있으면 그 용지로 인쇄한다. 보드 글과 양식 출력도 같다.
+
 ### 시트의 도구
 
 | 하는 일 | 구현 |
 | --- | --- |
 | 도구가 엔진에 시키는 일, 도구 줄이 보는 지금 상태 | `sheetBook/sheetTools.ts` |
 | 정렬할 표와 이름 줄 찾기 | `sheetBook/sortTable.ts` |
-| 필터·조건부 색을 xlsx로 옮기기 | `sheetBook/xlsxRules.ts`. 엔진은 이 둘을 책의 `resources`에 두므로 `bookEngine.ts`가 열고 저장할 때 시트로 옮긴다 |
+| 필터·조건부 색을 xlsx로 옮기기 | `sheetBook/xlsxRules.ts` |
+| 링크·입력 제한·메모·그림·인쇄 모양을 xlsx로 옮기기 | `xlsxLinks.ts`, `xlsxValidations.ts`, `xlsxNotes.ts`, `xlsxPictures.ts`, `xlsxPrint.ts`. 옮기지 못하는 것은 `xlsxLost.ts`가 센다 |
+| 시트에 딸린 것을 엔진과 주고받기 | `sheetBook/sheetResources.ts`. 엔진은 필터·조건부 색·입력 제한·메모·그림을 책의 `resources`에 둔다. 링크는 칸의 `custom`, 인쇄 모양은 시트의 `custom`에 둔다 |
+| 링크·메모·그림·입력 제한·인쇄 모양을 엔진에 시키는 일 | `sheetBook/cellTools.ts` |
 | 읽는 화면의 조건부 색 | `sheetBook/sheetConditions.ts`. 수식으로 적은 조건은 칠하지 않는다 |
 
+엔진의 글을 고칠 때는 `sheetBook/joinLocales.ts`로 잇는다. 엔진의 `mergeLocales`는 첫 층만 이어, 같은 묶음의 나머지 글이 코드 이름으로 보인다.
+
 칸에 정해 둔 모양은 `sheetBook/ownStyle.ts`로 읽는다. 엔진의 `getCellStyleData`는 조건부 색까지 칠해진 모양을 주어, 그대로 쓰면 색이 칸에 굳는다.
+
+### 발표의 도구
+
+| 하는 일 | 구현 |
+| --- | --- |
+| 도구가 엔진에 시키는 일 | `frontend/deck/src/controller.ts`, 글자와 칠은 `styler.ts` |
+| 파일에서 메모·화면 전환·링크·차트 자료 읽기 | `frontend/deck/src/facts.ts`. 화면은 `deck.facts(쪽)`으로 받는다 |
+| 발표하기, 발표자 화면 | `deck/DeckShow.tsx`, `deck/DeckPresenter.tsx`. 발표자 화면은 새 창에 같은 React 트리로 그린다 |
+| 차트의 자료 표 | `deck/chartGrid.ts`, `deck/DeckChartDialog.tsx` |
+| 사진 자르기 창 | `pictureCrop/CropDialog.tsx`. 네 변에서 잘라 낸 몫만 주고받아 다른 모드도 쓸 수 있다 |
+
+- 엔진의 `setTableStyle`과 `setChart`는 파일만 바꾸고 화면의 그림은 그대로 둔다. `session.ts`의 `REREAD`에 적은 명령은 파일을 다시 읽어 그린다.
+- 가져온 엔진(`deck/ieum`)은 고치지 않는다. 바꿀 줄은 `deck/bundle.js`의 `PATCHES`에 적는다.
 
 ## 점검표
 

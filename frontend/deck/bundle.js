@@ -33,6 +33,16 @@ const PATCHES = [
       ],
     ],
   ],
+  [
+    /pptx-engine[\\/]src[\\/]index\.ts$/,
+    [
+      // 큰 글씨의 번호가 글에 붙지 않게 글씨 크기만큼 들인다
+      [
+        "patch.bulletHangEmu ?? BULLET_HANG_EMU",
+        "patch.bulletHangEmu ?? (patch.bullet === 'number' ? Math.max(BULLET_HANG_EMU, Math.round((p.runs[0]?.fontSize ?? 0) * 12700 * 1.1)) : BULLET_HANG_EMU)",
+      ],
+    ],
+  ],
 ];
 
 const ieumPlugin = (ieumRoot) => {
@@ -67,7 +77,7 @@ const ieumPlugin = (ieumRoot) => {
             },
             fs.readFileSync(args.path, "utf8"),
           );
-          return { contents, loader: "tsx" };
+          return { contents, loader: args.path.endsWith("x") ? "tsx" : "ts" };
         }),
       );
     },

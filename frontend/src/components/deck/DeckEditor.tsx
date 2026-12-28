@@ -13,11 +13,15 @@ import { useTranslation } from "react-i18next";
 import usePickPicture from "components/drive/attach/usePickPicture";
 import { usePicturesEnabled } from "hooks/usePictureAPI";
 import LookButton from "components/samples/LookButton";
+import LinkDialog from "components/editorRibbon/LinkDialog";
 import LookFrame from "components/samples/LookFrame";
+import CropDialog from "components/pictureCrop/CropDialog";
 import type { TDressedDeck } from "components/samples/deckDraft";
 import type { Deck, DeckController, TDeckView, TDraftPictures, TDraftPlaced } from "./deckBundle";
+import DeckChartDialog from "./DeckChartDialog";
 import DeckCover from "./DeckCover";
 import { readDeck, TDeckFile, textOf } from "./deckFile";
+import DeckNotes, { TNotesHandle } from "./DeckNotes";
 import DeckPages from "./DeckPages";
 import DeckPictureSearch from "./DeckPictureSearch";
 import DeckShow from "./DeckShow";
@@ -82,6 +86,9 @@ const DeckEditor = forwardRef<TDeckEditorHandle, Props>(({ file, onEdit, onClose
 });
 DeckEditor.displayName = "DeckEditor";
 
+/** 메모가 있는 발표는 메모 칸을 펴고 연다 */
+const hasNotes = (deck: Deck) => deck.slides.some((_, page) => deck.facts(page).notes);
+
 type DeskProps = Pick<Props, "onEdit" | "onClose"> & {
   engine: TDeckEngine;
   deck: Deck;
@@ -110,6 +117,9 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   const [showing, setShowing] = useState(false);
   const [searching, setSearching] = useState(false);
   const [pages, setPages] = useState(true);
+  const [noting, setNoting] = useState(() => hasNotes(deck));
+  const notes = useRef<TNotesHandle>(null);
+  const [asking, setAsking] = useState<"link" | "chart" | "crop" | null>(null);
   const canSearch = usePicturesEnabled();
   const look = useDeckLook(state.slides);
   const worn = useRef(look.worn);
@@ -119,6 +129,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   useLayoutEffect(() => {
     open.current = {
       read: () => {
+        notes.current?.settle();
         controller.settle();
         return readDeck(deck);
       },
@@ -135,6 +146,8 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
       },
     };
     return () => {
+      // 떠나는 때의 메모 칸이 있어야 한다
+      notes.current?.settle(); // eslint-disable-line react-hooks/exhaustive-deps
       controller.settle();
       open.current = null;
       controller.dispose();
@@ -159,6 +172,8 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   };
   const picture = usePickPicture(addPicture);
 
+  const crop = asking === "crop" ? controller.cropping() : null;
+  const linked = asking === "link" ? controller.link() : null;
   const slide = state.slides[state.page];
   const padding = size.width < NARROW ? NARROW_PADDING : STAGE_PADDING;
   const width = Math.min(size.width - padding * 2, ((size.height - padding * 2) * slide.widthPx) / slide.heightPx);
@@ -172,11 +187,15 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
           onImage={picture.pick}
           onFindImage={canSearch ? () => setSearching(true) : undefined}
           onShow={() => {
+            notes.current?.settle();
             controller.settle();
             setShowing(true);
           }}
           pages={pages}
           onPages={() => setPages(!pages)}
+          onAsk={setAsking}
+          noting={noting}
+          onNotes={() => setNoting(!noting)}
           looks={<LookButton worn={look.worn} open={look.open} onClick={look.toggle} />}
         />
       </div>
@@ -193,28 +212,41 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
       >
         <div className={style.body}>
           {pages && <DeckPages engine={engine} state={state} deck={controller} />}
-          <div ref={stage} className={style.stage}>
-            {width > 0 && (
-              <DeckStage
-                deck={controller}
-                width={width}
-                prompts={{
-                  title: t("slides.prompts.title"),
-                  subtitle: t("slides.prompts.subtitle"),
-                  body: t("slides.prompts.body"),
-                }}
-                onImage={addPicture}
-              />
-            )}
+          <div className={style.writing}>
+            <div ref={stage} className={style.stage}>
+              {width > 0 && (
+                <DeckStage
+                  deck={controller}
+                  width={width}
+                  prompts={{
+                    title: t("slides.prompts.title"),
+                    subtitle: t("slides.prompts.subtitle"),
+                    body: t("slides.prompts.body"),
+                  }}
+                  onImage={addPicture}
+                />
+              )}
+            </div>
+            {noting && <DeckNotes ref={notes} deck={controller} page={state.page} />}
           </div>
         </div>
       </LookFrame>
       {picture.layer}
       {searching && <DeckPictureSearch onPick={addPicture} onClose={() => setSearching(false)} />}
+      {asking === "link" && (
+        <LinkDialog
+          goal={linked && ("page" in linked ? { place: String(linked.page) } : linked)}
+          places={state.slides.map((_, page) => ({ id: String(page), name: t("slides.linkPage", { n: page + 1 }) }))}
+          onPick={(goal) => controller.setLink(goal && ("place" in goal ? { page: Number(goal.place) } : goal))}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {asking === "chart" && <DeckChartDialog chart={controller.chart()} onPick={(chart) => controller.putChart(chart)} onClose={() => setAsking(null)} />}
+      {asking === "crop" && crop && <CropDialog src={crop.src} rect={crop.rect} onPick={(rect) => controller.crop(rect)} onClose={() => setAsking(null)} />}
       {showing && (
         <DeckShow
           engine={engine}
-          slides={state.slides}
+          deck={deck}
           start={state.page}
           onClose={(page) => {
             setShowing(false);

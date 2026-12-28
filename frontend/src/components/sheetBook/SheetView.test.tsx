@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { bookOfTables, TBook } from "./book";
 import SheetView from "./SheetView";
 
@@ -56,4 +56,46 @@ test("인쇄용은 모든 시트의 모든 줄을 그린다", () => {
   expect(screen.getByText("가399")).toBeInTheDocument();
   expect(screen.getByText("나399")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /더 보기/ })).toBeNull();
+});
+
+test("링크를 누르면 주소나 다른 시트로 가고, 열 수 없는 주소는 글로만 보인다", () => {
+  const linked = book();
+  const cells = linked.sheets.s1.cellData;
+  cells[0][0].custom = { link: { url: "https://a.kr" } };
+  cells[0][1].custom = { link: { url: ["javascript", "alert(1)"].join(":") } };
+  cells[1][0].custom = { link: { sheet: "s2" } };
+  render(<SheetView book={linked} />);
+  expect(screen.getByRole("link", { name: "항목" })).toHaveAttribute("rel", expect.stringContaining("noopener"));
+  expect(screen.queryByRole("link", { name: "금액" })).toBeNull();
+  expect(screen.getByText("금액")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "간식" }));
+  expect(screen.getByRole("tab", { name: "명단" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("메모와 그림을 그 칸에 보이고, 글이 없는 줄에 있어도 빠뜨리지 않는다", () => {
+  const one = book();
+  one.sheets.s1.notes = [{ row: 0, column: 0, text: "올해 것만" }];
+  one.sheets.s1.pictures = [{ id: "p", src: "data:image/png;base64,AA==", row: 5, column: 3, x: 4, y: 2, width: 90, height: 60 }];
+  render(<SheetView book={one} />);
+  expect(screen.getByRole("note", { hidden: true })).toHaveTextContent("올해 것만");
+  expect(screen.getByAltText("")).toHaveStyle({ left: "4px", width: "90px" });
+});
+
+test("인쇄는 시트에 정한 방향·되풀이할 줄·칸 선·너비를 따른다", () => {
+  const one = book();
+  one.sheets.s1.print = { landscape: true, head: 1, lines: false, fit: true };
+  one.sheets.s1.columnData = { 0: { w: 2094 } };
+  const { rerender } = render(<SheetView book={one} whole />);
+  const page = () => screen.getByRole("region", { name: "예산" });
+  expect(page()).toHaveAttribute("data-paper", "landscape");
+  const table = within(page()).getByRole("table");
+  // 열 이름의 묶음, 되풀이할 줄, 나머지
+  const groups = () => within(within(page()).getByRole("table")).getAllByRole("rowgroup");
+  expect(groups()).toHaveLength(3);
+  expect(groups()[1]).toHaveTextContent("항목");
+  expect(table).toHaveAttribute("data-lines", "false");
+  expect(table.getAttribute("data-fit")).toBe("true");
+  rerender(<SheetView book={one} />);
+  expect(page()).not.toHaveAttribute("data-paper");
+  expect(groups()).toHaveLength(2);
 });

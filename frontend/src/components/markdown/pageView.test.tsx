@@ -3,7 +3,7 @@ import { Editor } from "@tiptap/react";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
 import RibbonFor from "./testing/RibbonFor";
 import { PAGE_VIEW_ATTR, PAGE_VIEW_STORAGE_KEY } from "./hooks/usePageView";
-import { PAGE, PAGE_CONTENT_HEIGHT_MM, printPageCss } from "./pageLayout";
+import { pageSize, PLAIN_PAGE, printPageCss } from "utils/pageSetup";
 import { printEditorContent } from "./printEditorContent";
 import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 
@@ -112,11 +112,11 @@ describe("인쇄할 때의 종이 규칙", () => {
   test("여백은 쪽 보기와 같고, 첫 쪽에는 쪽 번호를 두지 않는다", () => {
     const css = printPageCss();
     expect(css).toContain(
-      `margin: ${PAGE.marginTopMm}mm ${PAGE.marginSideMm}mm`
+      "margin: 20mm 18mm"
     );
     expect(css).toContain("counter(page)");
     expect(css).toContain("@page :first { @bottom-center { content: none; } }");
-    expect(PAGE_CONTENT_HEIGHT_MM).toBe(257);
+    expect(pageSize(PLAIN_PAGE).body).toBe(257);
   });
 
   test("인쇄하는 동안만 종이 규칙을 넣고, 끝나면 걷는다", () => {

@@ -9,6 +9,8 @@ import useRibbonTab from "components/editorRibbon/useRibbonTab";
 import ribbon from "components/editorRibbon/ribbon.module.scss";
 import SiteButton from "components/sitePage/SiteButton";
 import ConditionForm from "./ConditionForm";
+import PrintForm from "./PrintForm";
+import ValidationForm from "./ValidationForm";
 import type { TBorder, TFreeze, TFunction, TSheetState, TSheetTools } from "./sheetTools";
 import { SHEET_FONTS } from "./xlsxStyles";
 
@@ -41,13 +43,15 @@ type Props = {
   tools: TSheetTools | null;
   /** 「스타일」 단추 */
   looks?: ReactNode;
+  onLink: () => void;
+  onPicture: () => void;
 };
 
 const useSheetState = (tools: TSheetTools | null): TSheetState | null =>
   useSyncExternalStore(tools?.subscribe ?? (() => () => undefined), () => tools?.getState() ?? null);
 
 /** 시트의 도구 줄 */
-const SheetRibbon = ({ tools, looks }: Props) => {
+const SheetRibbon = ({ tools, looks, onLink, onPicture }: Props) => {
   const { t } = useTranslation("editor");
   const host = useRibbonHost();
   const [tab, setTab] = useRibbonTab();
@@ -145,6 +149,10 @@ const SheetRibbon = ({ tools, looks }: Props) => {
             <RibbonButton icon="tableDeleteRow" label={t("table.deleteRow")} onClick={tools.removeRow} />
             <RibbonButton icon="tableDeleteColumn" label={t("table.deleteCol")} onClick={tools.removeColumn} />
             {line}
+            <RibbonButton icon="image" label={t("site.image")} onClick={onPicture} />
+            <RibbonButton icon="link" label={t("site.link")} on={state.linked} onClick={onLink} />
+            <RibbonButton icon="note" label={t("sheet.note")} on={state.noted} onClick={tools.note} />
+            {line}
             <RibbonButton icon="plus" label={t("mode.sheet")} onClick={tools.insertSheet} />
           </>
         ),
@@ -185,12 +193,33 @@ const SheetRibbon = ({ tools, looks }: Props) => {
                 />
               )}
             </RibbonPopup>
+            <RibbonPopup icon="checklist" label={t("sheet.validation")} width={280} on={state.validated}>
+              {(close) => (
+                <ValidationForm
+                  rule={tools.validation()}
+                  onPick={(rule) => {
+                    close();
+                    void tools.setValidation(rule);
+                  }}
+                />
+              )}
+            </RibbonPopup>
           </>
         ),
       },
     ];
   };
 
+  const file = (
+    <>
+      {host.file}
+      {tools && state && (
+        <RibbonPopup icon="pageSetup" label={t("sheet.printSetup")} width={260}>
+          {() => <PrintForm print={state.print} gridlines={state.gridlines} onChange={tools.setPrint} />}
+        </RibbonPopup>
+      )}
+    </>
+  );
   const tabs: TRibbonTab[] = [
     ...(tools && state ? writing(tools, state) : [{ id: "home", label: t("ribbon.home"), tools: <span /> }]),
     ...(looks ? [{ id: "design", label: t("ribbon.design"), tools: looks }] : []),
@@ -209,7 +238,7 @@ const SheetRibbon = ({ tools, looks }: Props) => {
           },
         ]
       : []),
-    ...(host.file ? [{ id: "file", label: t("ribbon.file"), tools: host.file }] : []),
+    ...(host.file ? [{ id: "file", label: t("ribbon.file"), tools: file }] : []),
   ];
 
   return (

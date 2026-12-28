@@ -25,7 +25,6 @@ declare module "@univerjs/core" {
     onCommandExecuted(listener: (command: { id: string; params?: object }) => void): { dispose(): void };
   }>;
   export const LifecycleService: TServiceKey<{ stage: number }>;
-  export const mergeLocales: (...locales: object[]) => object;
   export class Univer {
     constructor(config: object);
     registerPlugin(plugin: TPlugin, config?: unknown): void;
@@ -44,6 +43,7 @@ declare module "@univerjs/core/lib/facade" {
     si?: string | null;
     p?: { body?: { dataStream?: string } } | null;
     s?: object | null;
+    custom?: object | null;
   };
   type TRange = {
     getRange(): TUniverRange;
@@ -60,6 +60,8 @@ declare module "@univerjs/core/lib/facade" {
     getA1Notation(): string;
     activate(): unknown;
     setDataValidation(rule: unknown): unknown;
+    getDataValidation(): { rule: object } | null | undefined;
+    getNote(): object | null | undefined;
     getHeight(): number;
     getWidth(): number;
     getRawValues(): (string | number | boolean | null)[][];
@@ -80,6 +82,9 @@ declare module "@univerjs/core/lib/facade" {
     addConditionalFormattingRule(rule: object): unknown;
     getSheetId(): string;
     getSheet(): { getCellRaw(row: number, column: number): { s?: unknown } | null | undefined };
+    /** 시트에 덧붙인 자료. 되돌리기에는 들지 않는다 */
+    getCustomMetadata(): object | undefined;
+    setCustomMetadata(custom: object): unknown;
     scrollToCell(row: number, column: number): unknown;
     getVisibleRange(): TUniverRange | null;
     setFreeze(freeze: { xSplit: number; ySplit: number; startRow: number; startColumn: number }): unknown;
@@ -147,6 +152,8 @@ declare module "@univerjs/themes" {
 declare module "@univerjs/preset-sheets-core" {
   type TPreset = { plugins: (unknown | [unknown, unknown])[] };
   export const UniverSheetsCorePreset: (config: object) => TPreset;
+  /** 엔진의 화면 부품을 이름으로 찾는 곳 */
+  export const ComponentManager: { readonly __service?: { register(name: string, component: unknown): void; delete(name: string): void } };
   export const ILayoutService: { readonly __service?: { focus(): void } };
   /** 칸에 쓰기 전의 값과 모양으로 되돌리는 것 */
   export const SetRangeValuesUndoMutationFactory: (accessor: object, params: object) => object;
@@ -154,6 +161,17 @@ declare module "@univerjs/preset-sheets-core" {
 declare module "@univerjs/preset-sheets-data-validation" {
   type TPreset = { plugins: (unknown | [unknown, unknown])[] };
   export const UniverSheetsDataValidationPreset: (config?: object) => TPreset;
+}
+declare module "@univerjs/preset-sheets-note" {
+  type TPreset = { plugins: (unknown | [unknown, unknown])[] };
+  export const UniverSheetsNotePreset: () => TPreset;
+}
+declare module "@univerjs/preset-sheets-drawing" {
+  type TPreset = { plugins: (unknown | [unknown, unknown])[] };
+  export const UniverSheetsDrawingPreset: (config?: object) => TPreset;
+  export const COMPONENT_IMAGE_POPUP_MENU: string;
+  export type TImageMenu = { popup: { extraProps?: { menuItems?: { commandId: string }[] } } };
+  export const ImagePopupMenu: (props: TImageMenu) => JSX.Element | null;
 }
 declare module "@univerjs/preset-sheets-find-replace" {
   type TPreset = { plugins: (unknown | [unknown, unknown])[] };

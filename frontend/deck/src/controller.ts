@@ -1,96 +1,26 @@
 import type { Op } from "@genoffice/pptx-ops";
-import type { TableRenderNode } from "@genoffice/pptx-render";
+import type { PictureRenderNode, TableRenderNode } from "@genoffice/pptx-render";
 import { isLineDrawKind, type DrawRect } from "ieum/apps/slides/src/renderer/draw-shape.ts";
-import {
-  buildPatchedCellParagraphs,
-  type CellParagraphPatch,
-  type TableCellSelection,
-} from "ieum/apps/slides/src/renderer/table-selection.ts";
-import {
-  applySelectionParagraphFormat,
-  resizeSelectionFont,
-  restoreEditSelection,
-  setSelectionFontSizePt,
-} from "ieum/apps/slides/src/renderer/TextEditOverlay.tsx";
 import { textBoxInsertSpec } from "ieum/apps/slides/src/renderer/textbox-insert.ts";
-import { DeckDesk } from "./desk";
 import type { TDeckDraft, TDraftPictures } from "./draft/types";
-import { findNode, type TAlign } from "./pick";
+import { footerOf, readChart, type TChartData, type TGoal, type TTurn } from "./facts";
+import { findNode } from "./pick";
 import { DECK_WIDTH, type TClip } from "./session";
+import { DeckStyler } from "./styler";
 import type { TDress } from "./wear/types";
 
 export type TBox = { x: number; y: number; w: number; h: number; rotationDeg: number };
+/** 그림에서 잘라 낸 몫. 왼쪽·위·오른쪽·아래, 0부터 1 */
+export type TCrop = { l: number; t: number; r: number; b: number };
 type TWhere = "front" | "back" | "forward" | "backward";
 type TEdge = "left" | "centerH" | "right" | "top" | "centerV" | "bottom";
 
+const WHOLE_PICTURE: TCrop = { l: 0, t: 0, r: 0, b: 0 };
 const PASTE_SHIFT = 16;
 const EMU_PER_PT = 12700;
 /** 도구가 시키는 일을 작업(op)으로 바꿔 Deck에 넘긴다 */
-export class DeckController extends DeckDesk {
+export class DeckController extends DeckStyler {
   private clip: { items: TClip; page: number; times: number } | null = null;
-
-  /* ── 모양 ── */
-
-  /** 글을 치는 동안이면 고른 글자에, 칸을 골랐으면 그 칸에, 아니면 고른 요소 전체에 */
-  private format(typing: () => void, cell: CellParagraphPatch, op: Op) {
-    const { cells, pick } = this.state;
-    if (pick?.typing) {
-      const active = document.activeElement;
-      if (!(active instanceof HTMLElement && active.isContentEditable)) restoreEditSelection();
-      typing();
-      return this.set({});
-    }
-    if (cells) return this.patchCells(cells, cell);
-    const { op: name, ...fields } = op;
-    return void this.each(name, fields);
-  }
-  private patchCells({ sourceId, cells }: TableCellSelection, patch: CellParagraphPatch) {
-    const table = this.node(sourceId) as TableRenderNode | undefined;
-    const ops = cells.flatMap(({ row, col }): Op[] => {
-      const cell = table?.cells.find((item) => item.row === row && item.col === col);
-      const paragraphs = cell && buildPatchedCellParagraphs(cell, this.slide!.scale, patch);
-      return paragraphs ? [{ op: "setTableCell", ...this.at(sourceId), row, col, paragraphs }] : [];
-    });
-    this.deck.run(ops);
-  }
-  toggle(name: "bold" | "italic" | "underline") {
-    const on = !this.state.pick?.[name];
-    this.format(() => document.execCommand(name), { [name]: on }, { op: "setFont", font: { [name]: on } });
-  }
-  resizeText(step: 1 | -1) {
-    const fontSizeStep = { dir: step, mode: "ladder" as const };
-    this.format(() => resizeSelectionFont(step), { fontSizeStep }, { op: "setFont", font: { fontSizeStep } });
-  }
-  setSize(size: number) {
-    this.format(() => setSelectionFontSizePt(size), { fontSizePt: size }, { op: "setFont", font: { fontSizePt: size } });
-  }
-  setColor(color: string) {
-    const paint = () => {
-      document.execCommand("styleWithCSS", false, "true");
-      document.execCommand("foreColor", false, color);
-    };
-    this.format(paint, { color }, { op: "setFont", font: { color } });
-  }
-  setAlign(align: TAlign) {
-    const command = { left: "justifyLeft", center: "justifyCenter", right: "justifyRight", justify: "justifyFull" }[align];
-    this.format(() => document.execCommand(command), { align }, { op: "setParagraphFormat", format: { align } });
-  }
-  toggleBullet() {
-    const bullet = this.state.pick?.bullet ? "none" : "char";
-    this.format(() => applySelectionParagraphFormat({ bullet }), { bullet }, { op: "setParagraphFormat", format: { bullet } });
-  }
-  setFill(color: string | null) {
-    this.settle();
-    const { cells } = this.state;
-    if (this.state.pick?.kind === "table") {
-      const target = cells?.sourceId ?? this.state.selected[0]!;
-      this.deck.run([{ op: "setTableStyle", ...this.at(target), shadingColor: color ?? "none" }]);
-    } else this.each("setFill", { fill: color ?? "none" });
-  }
-  setStroke(color: string | null, points = 1.5) {
-    this.settle();
-    this.each("setStroke", { stroke: color && { color, widthEmu: Math.round(points * EMU_PER_PT) } });
-  }
 
   /* ── 자리 ── */
 
@@ -221,6 +151,68 @@ export class DeckController extends DeckDesk {
     const { x, y } = at ?? { x: slide.widthPx / 2, y: slide.heightPx / 2 };
     this.insert([{ op: "addPicture", ...this.at(), bytes, ext, offset: { x: emu(x - w / 2), y: emu(y - h / 2), cx: emu(w), cy: emu(h) } }]);
   }
+  /** 고른 그림의 원본과 지금 자른 자리. 자를 수 있는 그림 하나가 아니면 null */
+  cropping(): { src: string; rect: TCrop } | null {
+    const node = this.state.selected.length === 1 && !this.state.group ? this.node(this.state.selected[0]!) : undefined;
+    if (node?.type !== "picture") return null;
+    const { dataUrl, srcRect } = node as PictureRenderNode;
+    return dataUrl ? { src: dataUrl, rect: srcRect ?? WHOLE_PICTURE } : null;
+  }
+  /** 그림을 자른다. 보이던 부분의 크기는 그대로 두고 틀을 줄이거나 넓힌다. */
+  crop(rect: TCrop) {
+    const old = this.cropping()?.rect;
+    const [id] = this.state.selected;
+    if (!old || !id) return;
+    const { box } = this.node(id)!;
+    const { emu } = this.deck;
+    const [w, h] = [box.w / (1 - old.l - old.r), box.h / (1 - old.t - old.b)];
+    this.deck.run([
+      {
+        op: "setPictureSrcRect",
+        ...this.at(id),
+        srcRect: rect,
+        box: {
+          x: emu(box.x + (rect.l - old.l) * w),
+          y: emu(box.y + (rect.t - old.t) * h),
+          cx: emu(w * (1 - rect.l - rect.r)),
+          cy: emu(h * (1 - rect.t - rect.b)),
+        },
+      },
+    ]);
+  }
+  /** 고른 것에 링크를 건다. null이면 푼다. */
+  setLink(goal: TGoal | null) {
+    this.settle();
+    const link = goal && ("url" in goal ? { kind: "url", url: goal.url } : { kind: "slide", slideIndex: goal.page });
+    this.each("setLink", { link });
+  }
+  /** 고른 것에 걸린 링크 */
+  link = (): TGoal | null => {
+    const { page, selected } = this.state;
+    return this.deck.facts(page).links.find(({ id }) => id === selected[0])?.goal ?? null;
+  };
+
+  /* ── 차트 ── */
+
+  /** 고른 차트의 자료. 여기서 넣은 차트가 아니면 null */
+  chart = (): TChartData | null => {
+    const { page, selected } = this.state;
+    return selected.length === 1 ? readChart(this.deck.element(page, selected[0]!)) : null;
+  };
+  /** 고른 차트를 고치거나, 고른 차트가 없으면 가운데에 새로 넣는다 */
+  putChart({ kind, title, categories, series }: TChartData) {
+    if (this.chart()) {
+      const [id] = this.state.selected;
+      this.deck.run([{ op: "setChart", ...this.at(id), patch: { kind, title, categories, series } }]);
+      return;
+    }
+    const { emu } = this.deck;
+    const { widthPx, heightPx } = this.slide!;
+    const [w, h] = [widthPx * 0.6, heightPx * 0.6];
+    const offset = { x: emu((widthPx - w) / 2), y: emu((heightPx - h) / 2), cx: emu(w), cy: emu(h) };
+    this.insert([{ op: "addChart", ...this.at(), kind, title, categories, series, offset }]);
+  }
+
   remove() {
     const { cells } = this.state;
     if (cells) return this.patchCells(cells, { clearText: true });
@@ -264,6 +256,20 @@ export class DeckController extends DeckDesk {
     const now = this.slide!.nodes[before.indexOf(id)]?.sourceId;
     if (now) this.set({ selected: [now], cells: null });
   }
+  /** 고른 칸들을 하나로 합치거나, 합친 칸을 나눈다. 한 줄이나 한 열로 이어진 칸만 합칠 수 있다. */
+  mergeCells() {
+    this.settle();
+    const { cells, pick } = this.state;
+    if (!cells || !pick?.merge) return;
+    const { sourceId } = cells;
+    const [first] = cells.cells;
+    const at = { op: "tableMerge", ...this.at(sourceId), row: first!.row, col: first!.col };
+    const place = this.slide!.nodes.findIndex((node) => node.sourceId === sourceId);
+    const kind = pick.merge === "split" ? "split" : cells.cells.every(({ row }) => row === first!.row) ? "merge-right" : "merge-down";
+    const times = kind === "split" ? 1 : cells.cells.length - 1;
+    if (!this.deck.run(Array.from({ length: times }, () => ({ ...at, kind })))) return;
+    this.set({ selected: [this.slide!.nodes[place]!.sourceId], cells: null });
+  }
   resizeColumn = (id: string, col: number, width: number) =>
     void this.deck.run([{ op: "setTableColWidth", ...this.at(id), col, wEmu: this.deck.emu(width) }]);
   resizeRow = (id: string, row: number, height: number) =>
@@ -292,6 +298,26 @@ export class DeckController extends DeckDesk {
   setBackground(color: string | null) {
     this.settle();
     this.deck.run([{ op: "setBackground", ...this.at(), ...(color ? { kind: "solid", color } : { kind: "reset" }) }]);
+  }
+
+  notes = (page = this.state.page) => this.deck.facts(page).notes;
+  setNotes(text: string, page = this.state.page) {
+    if (text !== this.notes(page)) this.deck.run([{ op: "setNotes", target: { slide: page }, text }]);
+  }
+  /** 이 쪽이 나올 때의 움직임 */
+  turn = (page = this.state.page) => this.deck.facts(page).turn;
+  setTurn(kind: TTurn, everywhere = false) {
+    this.settle();
+    const { page, slides } = this.state;
+    const pages = everywhere ? slides.map((_, index) => index) : [page];
+    this.deck.run(pages.map((slide) => ({ op: "setTransition", target: { slide }, kind })));
+  }
+  isNumbered = () => !!this.deck.ask((opened) => footerOf(opened, this.state.page))?.slideNum;
+  /** 모든 쪽에 쪽 번호를 넣거나 뺀다. 파일에 있던 바닥글과 날짜는 둔다. */
+  togglePageNumbers() {
+    this.settle();
+    const now = this.deck.ask((opened) => footerOf(opened, this.state.page));
+    if (now) this.deck.run([{ op: "applyHeaderFooter", settings: { ...now, slideNum: !now.slideNum } }]);
   }
 
   /** Alter가 읽을 모습. 아직 아무것도 없으면 null */

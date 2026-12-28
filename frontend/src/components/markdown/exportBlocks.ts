@@ -7,6 +7,7 @@
  */
 import type { Mark, Node as PMNode } from "@tiptap/pm/model";
 import { normalizeCssColor } from "./cssColor";
+import { tocItems } from "./extensions/tableOfContents";
 
 export type ExportRun = {
   text: string;
@@ -19,6 +20,9 @@ export type ExportRun = {
   color?: string;
   highlight?: string;
   link?: string;
+  script?: "super" | "sub";
+  /** 여기에 다는 각주의 글 */
+  footnote?: string;
 };
 
 type Align = "left" | "center" | "right" | "justify";
@@ -39,6 +43,8 @@ export type ExportBlock =
   | { type: "rule" }
   | { type: "code"; text: string }
   | { type: "image"; alt: string }
+  | { type: "pageBreak" }
+  | { type: "toc"; entries: { level: number; text: string }[] }
   | {
       type: "list";
       ordered: boolean;
@@ -77,6 +83,8 @@ const styleOf = (marks: readonly Mark[]): Omit<ExportRun, "text"> => {
     else if (name === "italic") style.italic = true;
     else if (name === "code") style.code = true;
     else if (name === "strike") style.strike = true;
+    else if (name === "superscript") style.script = "super";
+    else if (name === "subscript") style.script = "sub";
     else if (name === "underline") style.underline = true;
     else if (name === "link" && mark.attrs.href) style.link = mark.attrs.href;
     else if (name === "textStyle") {
@@ -100,6 +108,8 @@ export const inlineRuns = (node: PMNode): ExportRun[] => {
       runs.push({ text: "", break: true });
     } else if (name === "mathInline") {
       runs.push({ text: String(child.attrs.latex ?? ""), code: true });
+    } else if (name === "footnote") {
+      runs.push({ text: "", footnote: String(child.attrs.text ?? "") });
     } else if (name === "inlineCheckbox") {
       runs.push({ text: child.attrs.checked ? "☑" : "☐" });
     } else if (child.textContent) {
@@ -203,7 +213,7 @@ const gridOf = (table: PMNode): ExportBlock => {
   return { type: "grid", cols: Math.max(1, cols), rows };
 };
 
-const pushBlocks = (node: PMNode, into: ExportBlock[], quoted: boolean) => {
+const pushBlocks = (node: PMNode, into: ExportBlock[], quoted: boolean, doc: PMNode) => {
   const name = node.type.name;
   if (name === "paragraph") {
     into.push({ type: quoted ? "quote" : "paragraph", ...line(node) });
@@ -214,7 +224,7 @@ const pushBlocks = (node: PMNode, into: ExportBlock[], quoted: boolean) => {
       ...line(node),
     });
   } else if (name === "blockquote") {
-    node.forEach((child) => pushBlocks(child, into, true));
+    node.forEach((child) => pushBlocks(child, into, true, doc));
   } else if (LISTS.has(name)) {
     const items: ListItems = [];
     collectItems(node, 0, items);
@@ -230,6 +240,10 @@ const pushBlocks = (node: PMNode, into: ExportBlock[], quoted: boolean) => {
     into.push({ type: "code", text: node.textContent });
   } else if (name === "horizontalRule") {
     into.push({ type: "rule" });
+  } else if (name === "pageBreak") {
+    into.push({ type: "pageBreak" });
+  } else if (name === "tableOfContents") {
+    into.push({ type: "toc", entries: tocItems(doc).map(({ level, text }) => ({ level, text })) });
   } else if (name === "image") {
     const { alt, caption, title } = node.attrs;
     into.push({ type: "image", alt: String(alt || caption || title || "") });
@@ -257,6 +271,6 @@ const pushBlocks = (node: PMNode, into: ExportBlock[], quoted: boolean) => {
 /** 문서 → 블록 목록 */
 export const documentToBlocks = (doc: PMNode): ExportBlock[] => {
   const blocks: ExportBlock[] = [];
-  doc.forEach((node) => pushBlocks(node, blocks, false));
+  doc.forEach((node) => pushBlocks(node, blocks, false, doc));
   return blocks;
 };

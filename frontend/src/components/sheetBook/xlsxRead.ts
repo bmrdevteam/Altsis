@@ -1,22 +1,31 @@
 /**
  * xlsx 파일 → 시트 문서. 값·수식·서식·합친 칸·너비·높이·틀 고정·숨김을 읽는다.
- * 차트·피벗·그림·매크로는 읽지 않는다. 읽는 것을 늘리면 사라지는 것 찾기(xlsxLost.ts)도 고친다.
+ * 링크·메모·그림·입력 제한·인쇄 모양은 갈래마다 파일이 따로 있다(xlsxLinks·xlsxNotes·xlsxPictures·xlsxValidations·xlsxPrint).
+ * 차트·피벗·매크로는 읽지 않는다. 읽는 것을 늘리면 사라지는 것 찾기(xlsxLost.ts)도 고친다.
  */
 import {
   CELL_TYPE,
   COLUMN_WIDTH,
   columnIndex,
   newSheet,
+  printsLines,
   ROW_HEIGHT,
   TBook,
   TBookCell,
+  TBookNote,
+  TBookPicture,
   TBookSheet,
   TBookStyle,
 } from "./book";
 import { shiftFormula, standsAlone } from "./formula";
 import { child, childrenOf, parseXml, TXmlNode } from "./xml";
+import { readLinks, relationsOf } from "./xlsxLinks";
+import { readNotes, readThreads } from "./xlsxNotes";
+import { pictureOf, readDrawing } from "./xlsxPictures";
+import { readPrint, readPrintTitles } from "./xlsxPrint";
 import { readConditions, readFilter, TRuleContext } from "./xlsxRules";
 import { readExtraStyles, readStyles, readTheme } from "./xlsxStyles";
+import { readValidations } from "./xlsxValidations";
 import { openZip, TZipReader } from "./zip";
 
 /** 화면과 저장이 버티는 칸 수. 넘으면 열지 않는다. */
@@ -145,6 +154,8 @@ const readSheet = (id: string, name: string, xml: TXmlNode, context: TContext): 
   }
   const { conditions } = readConditions(root, context);
   if (conditions.length) sheet.conditions = conditions;
+  const { validations } = readValidations(root, context.names);
+  if (validations.length) sheet.validations = validations;
 
   const view = child(child(root, "sheetViews"), "sheetView");
   if (["0", "false"].includes(view?.attrs.showGridLines ?? "")) sheet.showGridlines = 0;
@@ -153,12 +164,41 @@ const readSheet = (id: string, name: string, xml: TXmlNode, context: TContext): 
     const [xSplit, ySplit] = [Number(pane.xSplit) || 0, Number(pane.ySplit) || 0];
     sheet.freeze = { xSplit, ySplit, startColumn: xSplit || -1, startRow: ySplit || -1 };
   }
+  const { lines, ...print } = readPrint(root).print;
+  if (lines !== printsLines(sheet)) Object.assign(print, { lines });
+  if (Object.keys(print).length) sheet.print = print;
   return sheet;
 };
 
 const partPath = (target: string) => (target.startsWith("/") ? target.slice(1) : `xl/${target}`.replace(/[^/]+\/\.\.\//g, ""));
 
 const xmlPart = async (zip: TZipReader, path: string) => (zip.has(path) ? parseXml(await zip.text(path)) : undefined);
+
+/** 시트 파일이 가리키는 다른 파일에 있는 것: 링크의 주소, 메모, 그림. ids는 시트 이름(소문자)과 id */
+const readAttached = async (zip: TZipReader, path: string, xml: TXmlNode, ids: Map<string, string>, sheet: TBookSheet) => {
+  const relations = await relationsOf(zip, path);
+  readLinks(child(xml, "worksheet"), relations, ids, sheet);
+  const partsOf = (kind: string) => relations.filter((one) => one.kind === kind && !one.outside).map(({ target }) => target);
+
+  const notes = new Map<string, TBookNote>();
+  // 댓글은 옛 엑셀을 위한 메모와 짝이 있다. 메모에는 안내 글이 섞여 있어 댓글이 있으면 그것을 쓴다.
+  for (const [kind, read] of [["comments", (node: TXmlNode) => readNotes(node, richText)], ["threadedComment", readThreads]] as const) {
+    for (const part of partsOf(kind)) {
+      const node = await xmlPart(zip, part);
+      for (const note of node ? read(node) : []) notes.set(`${note.row}:${note.column}`, note);
+    }
+  }
+  if (notes.size) sheet.notes = Array.from(notes.values());
+
+  const pictures: TBookPicture[] = [];
+  for (const part of partsOf("drawing")) {
+    const node = await xmlPart(zip, part);
+    for (const found of node ? readDrawing(node, await relationsOf(zip, part)) : []) {
+      if (zip.has(found.media)) pictures.push(pictureOf(sheet, `p${pictures.length + 1}`, found, await zip.bytes(found.media)));
+    }
+  }
+  if (pictures.length) sheet.pictures = pictures;
+};
 
 /** @throws Error 엑셀 파일이 아니거나(XLSX_INVALID·ZIP_…) 너무 크다(XLSX_TOO_LARGE) */
 export const readXlsx = async (bytes: Uint8Array): Promise<TBook> => {
@@ -193,14 +233,25 @@ export const readXlsx = async (bytes: Uint8Array): Promise<TBook> => {
   };
 
   const sheets: TBookSheet[] = [];
+  const files: { path: string; xml: TXmlNode }[] = [];
   for (const { attrs } of childrenOf(child(workbook, "sheets"), "sheet")) {
     const link = targets.get(attrs.id);
     if (!link?.Type?.endsWith("/worksheet")) continue; // 차트만 있는 시트
-    const xml = await xmlPart(zip, partPath(link.Target));
+    const path = partPath(link.Target);
+    const xml = await xmlPart(zip, path);
     if (!xml) continue;
     const sheet = readSheet(`s${sheets.length + 1}`, attrs.name ?? `Sheet${sheets.length + 1}`, xml, context);
     if (attrs.state && attrs.state !== "visible") sheet.hidden = 1;
     sheets.push(sheet);
+    files.push({ path, xml });
+  }
+  const ids = new Map(sheets.map((sheet) => [sheet.name.toLowerCase(), sheet.id]));
+  for (const [at, { path, xml }] of Array.from(files.entries())) await readAttached(zip, path, xml, ids, sheets[at]);
+  for (const { attrs, text } of childrenOf(child(workbook, "definedNames"), "definedName")) {
+    const head = attrs.name === "_xlnm.Print_Titles" ? readPrintTitles(text) : null;
+    // 번호(localSheetId)는 파일에 적힌 시트의 차례다. 차트만 있는 시트가 있으면 어긋나므로 이름으로 찾는다.
+    const sheet = head ? sheets.find(({ id }) => id === ids.get(text.replace(/!.*$/, "").replace(/^'|'$/g, "").replace(/''/g, "'").toLowerCase())) : undefined;
+    if (sheet && head) sheet.print = { ...sheet.print, head };
   }
   if (!sheets.length) throw new Error("XLSX_INVALID");
   if (sheets.every((sheet) => sheet.hidden)) sheets[0].hidden = 0;

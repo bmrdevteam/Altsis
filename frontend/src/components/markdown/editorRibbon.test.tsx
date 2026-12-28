@@ -67,11 +67,11 @@ describe("도구 줄의 구성", () => {
     render(<RibbonFor editor={editor} fullscreen={false} pageViewDefault />);
     expect(tabs()).toEqual(["홈", "삽입", "보기", "파일"]);
     open("삽입");
-    expect(tools()).toEqual(["표", "이미지", "링크", "YouTube", "수식", "캔버스", "인용", "가로줄", "코드"]);
+    expect(tools()).toEqual(["표", "이미지", "링크", "YouTube", "수식", "캔버스", "인용", "가로줄", "쪽 나누기", "목차", "각주", "코드"]);
     open("보기");
     expect(tools()).toEqual(["쪽", "개요", "마크다운", "단축 문법", "전체 화면"]);
     open("파일");
-    expect(tools()).toEqual(["인쇄", "Word"]);
+    expect(tools()).toEqual(["인쇄", "Word", "용지"]);
   });
 
   test("편집기를 둔 화면이 더한 도구가 「디자인」과 「파일」에 보인다", () => {
@@ -83,7 +83,7 @@ describe("도구 줄의 구성", () => {
     );
     expect(tabs()).toEqual(["홈", "삽입", "디자인", "보기", "파일"]);
     open("파일");
-    expect(tools()).toEqual(["파일 불러오기", "인쇄", "Word"]);
+    expect(tools()).toEqual(["파일 불러오기", "인쇄", "Word", "용지"]);
   });
 
   test("표 안에 커서가 가면 「표」가 열리고, 나오면 돌아온다", () => {

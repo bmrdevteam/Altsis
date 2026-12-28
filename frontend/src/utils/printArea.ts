@@ -1,4 +1,6 @@
 import i18n from "i18n";
+import { pageSetupIn, printPageCss } from "./pageSetup";
+
 /** body에 붙어 인쇄 시 이 영역만 보이도록 격리 */
 const PRINT_BODY_CLASS = "altsis-printing";
 
@@ -57,6 +59,14 @@ export function printArea(
     document.body.appendChild(root);
   }
 
+  // 용지를 정한 문서는 어디서 인쇄하든 그 모양으로(보드 글, 양식 출력). 편집기는 제 규칙을 따로 넣는다.
+  const setup = document.head.querySelector("[data-editor-print]") ? null : pageSetupIn(root);
+  const pageRule = setup && document.createElement("style");
+  if (pageRule) {
+    pageRule.textContent = printPageCss(setup);
+    document.head.appendChild(pageRule);
+  }
+
   const restoreHome = () => {
     if (!shouldHoist || !homeParent?.isConnected) return;
     if (homeNext && homeNext.parentNode === homeParent) {
@@ -69,6 +79,7 @@ export function printArea(
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
+    pageRule?.remove();
     restoreHome();
     document.body.classList.remove(PRINT_BODY_CLASS);
     root.removeAttribute("data-print-root");

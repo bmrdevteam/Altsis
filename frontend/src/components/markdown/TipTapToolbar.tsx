@@ -13,6 +13,7 @@ import { FONT_OPTIONS, canonicalFontFamily } from "./editorFonts";
 import { formatToolbarFontSize, resolveSelectionFontSize } from "./selectionFontSize";
 import { clampIndent } from "./blockIndent";
 import { clampLineHeight } from "./blockLineHeight";
+import { useFormatPainter } from "./useFormatPainter";
 import style from "./markdown.module.scss";
 
 type Props = { editor: Editor };
@@ -31,6 +32,7 @@ const TipTapToolbar = ({ editor }: Props) => {
     | null
   >(null);
 
+  const painter = useFormatPainter(editor);
   const headingBadge = getHeadingBadge(editor);
   const textStyle = editor.getAttributes("textStyle") as {
     fontFamily?: string | null;
@@ -221,6 +223,18 @@ const TipTapToolbar = ({ editor }: Props) => {
         action: () => editor.chain().focus().toggleStrike().run(),
         isActive: () => editor.isActive("strike"),
       })}
+      {renderBtn({
+        icon: "superscript",
+        title: i18n.t("editor:tb.superscript"),
+        action: () => editor.chain().focus().toggleScript("superscript").run(),
+        isActive: () => editor.isActive("superscript"),
+      })}
+      {renderBtn({
+        icon: "subscript",
+        title: i18n.t("editor:tb.subscript"),
+        action: () => editor.chain().focus().toggleScript("subscript").run(),
+        isActive: () => editor.isActive("subscript"),
+      })}
     </>
   );
 
@@ -380,6 +394,7 @@ const TipTapToolbar = ({ editor }: Props) => {
 
   return (
     <div className={style.toolbarButtons}>
+      {renderBtn({ icon: "formatPaint", title: i18n.t("editor:sheet.painter"), action: painter.toggle, isActive: () => painter.painting })}
       {headingCtl}
       {fontFamilyCtl}
       {fontSizeCtl}

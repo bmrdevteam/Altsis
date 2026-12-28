@@ -2,7 +2,8 @@
 import { ICommandService, IUndoRedoService, IUniverInstanceService, Univer } from "@univerjs/core";
 import type { FUniver } from "@univerjs/core/lib/facade";
 import { ILayoutService } from "@univerjs/preset-sheets-core";
-import { TBookRange, TConditionRule, WRAP } from "./book";
+import { TBookPrint, TBookRange, TConditionRule, WRAP } from "./book";
+import { cellTools } from "./cellTools";
 import { ownStyle } from "./ownStyle";
 import { sortedPart, tableAround, TSortCell } from "./sortTable";
 import { DEFAULT_FONT_NAME } from "./xlsxStyles";
@@ -30,6 +31,11 @@ export type TSheetState = {
   frozen: boolean;
   /** 이 시트에 필터가 있는가 */
   filtered: boolean;
+  /** 고른 칸에 있는 것 */
+  linked: boolean;
+  noted: boolean;
+  validated: boolean;
+  print: TBookPrint;
   zoom: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -42,7 +48,7 @@ const DEFAULT_SIZE = 11;
 const LINE_COLOR = "#000000";
 const CMD = "sheet.command.";
 
-export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook) => {
+export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, onPrint: () => void) => {
   const injector = univer.__getInjector();
   const commands = injector.get(ICommandService);
   let [undoCount, redoCount] = [0, 0];
@@ -50,6 +56,19 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook) =>
 
   const sheet = () => workbook.getActiveSheet();
   const active = () => workbook.getActiveRange();
+
+  /** 고르는 칸을 쓴 뒤에도 바로 칠 수 있게 초점을 시트로 돌려준다 */
+  const focus = () => {
+    injector.get(IUniverInstanceService).focusUnit(workbook.getId());
+    injector.get(ILayoutService).focus();
+  };
+  const cells = cellTools(univer, workbook, {
+    focus,
+    onPrint: () => {
+      onPrint();
+      refresh();
+    },
+  });
 
   const read = (): TSheetState => {
     const now = sheet();
@@ -73,6 +92,10 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook) =>
       gridlines: !now.hasHiddenGridLines(),
       frozen: freeze.xSplit > 0 || freeze.ySplit > 0,
       filtered: !!now.getFilter(),
+      linked: !!cells.link(),
+      noted: cells.hasNote(),
+      validated: !!cells.validation(),
+      print: cells.print(),
       zoom: Math.round(now.getZoom() * 100),
       canUndo: undoCount > 0,
       canRedo: redoCount > 0,
@@ -95,18 +118,13 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook) =>
   };
   const watching = commands.onCommandExecuted(({ id, params }) => {
     if (/format-painter$/.test(id) && id.includes("operation")) painting = !!(params as { status?: number } | undefined)?.status;
-    if (/^(sheet|doc)\.(mutation|operation)\.|undo|redo/.test(id)) refresh();
+    if (/^(sheet|doc|data-validation)\.(mutation|operation)\.|undo|redo/.test(id)) refresh();
   });
   const counting = injector.get(IUndoRedoService).undoRedoStatus$.subscribe(({ undos, redos }) => {
     [undoCount, redoCount] = [undos, redos];
     refresh();
   });
 
-  /** 고르는 칸을 쓴 뒤에도 바로 칠 수 있게 초점을 시트로 돌려준다 */
-  const focus = () => {
-    injector.get(IUniverInstanceService).focusUnit(workbook.getId());
-    injector.get(ILayoutService).focus();
-  };
   const run = async (id: string, params?: object) => {
     await commands.executeCommand(id, params);
     focus();
@@ -132,6 +150,7 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook) =>
   };
 
   return {
+    ...cells,
     getState: () => state,
     subscribe: (listener: () => void) => {
       listeners.add(listener);

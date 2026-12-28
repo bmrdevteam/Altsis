@@ -16,6 +16,7 @@ export type InsertActions = {
   openYouTube: () => void;
   openMath: () => void;
   insertCanvas: () => void;
+  openFootnote: () => void;
 };
 
 type Props = {
@@ -41,6 +42,9 @@ const InsertTools = ({ editor, actions, tableOpen, onTableOpen, mention, extras 
       <RibbonButton icon="htmlEmbed" label={i18n.t("editor:c.canvas")} onClick={actions.insertCanvas} />
       <RibbonButton icon="quote" label={i18n.t("editor:tb.quote")} on={editor.isActive("blockquote")} onClick={() => editor.chain().focus().toggleBlockquote().run()} />
       <RibbonButton icon="horizontalRule" label={i18n.t("editor:tb.hr")} onClick={() => editor.chain().focus().setHorizontalRule().run()} />
+      <RibbonButton icon="pageBreak" label={i18n.t("editor:paper.break")} onClick={() => editor.chain().focus().setPageBreak().run()} />
+      <RibbonButton icon="toc" label={i18n.t("editor:toc.name")} onClick={() => editor.chain().focus().insertToc().run()} />
+      <RibbonButton icon="footnote" label={i18n.t("editor:footnote.name")} onClick={actions.openFootnote} />
       <span className={style.colorBtnWrapper}>
         <RibbonButton icon="code" label={i18n.t("editor:c.code")} on={editor.isActive("code") || editor.isActive("codeBlock")} expanded={codeOpen} onClick={() => setCodeOpen(!codeOpen)} />
         {codeOpen && <CodeDropdown editor={editor} onClose={() => setCodeOpen(false)} />}
