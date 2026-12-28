@@ -1,6 +1,7 @@
 /** 문서 화면: 역할과 양식의 허용 범위에 따라 보이는 단추·탭 */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { accountLocal, setStorageAccount } from "utils/accountStorage";
 import Docs from "./Index";
 
 let mockRole = "teacher";
@@ -61,6 +62,7 @@ const names = () => screen.getAllByRole("button").map((b) => b.getAttribute("ari
 
 beforeEach(() => {
   localStorage.clear();
+  setStorageAccount("teacher");
   mockRole = "teacher";
   mockManager = false;
   mockIssue = undefined;
@@ -71,7 +73,7 @@ beforeEach(() => {
 
 describe("문서 화면", () => {
   test("교사: 고르기 전에는 빈 양식, 최근 학생을 누르면 바로 열린다", async () => {
-    localStorage.setItem("docsStudentPickerRecent_bmrhs", JSON.stringify([{ uid: "u-r2" }]));
+    accountLocal.setItem("docsStudentPickerRecent_bmrhs", JSON.stringify([{ uid: "u-r2" }]));
     await show();
     expect(screen.getByTestId("paper").textContent).toBe("f1:빈 양식");
     expect(names()).toEqual(["인쇄", "설정", "실시간", "발급본", "김솔"]);

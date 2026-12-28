@@ -8,12 +8,14 @@
  * 그래서 문서 맨 앞에 작은 스크립트를 끼운다(CSP 바로 뒤).
  * - 저장소를 못 쓰면 localStorage·sessionStorage를 메모리 저장소로 바꿔 끼운다. 스크립트가 멈추지 않는다.
  * - localStorage는 바뀔 때마다 내용 전체를 부모 창에 보낸다. 부모(WebDocFrame)는 그 창에서 온 것만 받아
- *   이 기기의 학교 화면 저장소에 문서 이름별로 둔다. 다음 실행 때 그 내용을 다시 넣어 준다.
+ *   이 기기의 학교 화면 저장소에 계정과 문서 이름별로 둔다. 다음 실행 때 그 내용을 다시 넣어 준다.
  *   같은 이름의 고친 판도 같은 내용을 이어 쓴다.
  * 경계: 부모는 받은 것을 글자로 저장만 하고 실행하지 않는다. 문서 이름별 칸 하나, 크기 한도가 있다.
  * 문서는 여전히 학교 화면의 로그인·자료·다른 저장 칸에 닿지 않는다(sandbox·CSP 그대로).
  */
 import { atDocStart } from "components/markdown/canvas/sandboxCsp";
+import { accountLocal, storageAccount } from "utils/accountStorage";
+import { accountsWithConversation } from "./activeConversation";
 
 export const WEB_DOC_STORE_MESSAGE = "alter-webdoc-storage";
 /** 문서 하나가 이 기기에 남길 수 있는 저장 내용(JSON 글자 수). 넘으면 이번 화면에서만 쓴다. */
@@ -42,9 +44,21 @@ export const storeFromMessage = (data: unknown): TWebDocStore | null => {
   return msg.type === WEB_DOC_STORE_MESSAGE ? storeFrom(msg.items) : null;
 };
 
+/**
+ * 계정 없이 문서 이름만으로 두던 옛 저장 내용. 사람이 직접 적은 것이라 지우지 않는다.
+ * 이 브라우저에서 Alter를 쓴 계정이 나 하나뿐일 때만 내 것으로 옮긴다. 아니면 누구 것인지 몰라 아무에게도 보이지 않는다.
+ */
+const adoptOwnerless = (key: string): string | null => {
+  const users = accountsWithConversation();
+  if (users.length !== 1 || users[0] !== storageAccount()) return null;
+  const raw = window.localStorage.getItem(key);
+  if (raw && accountLocal.setItem(key, raw)) window.localStorage.removeItem(key);
+  return raw;
+};
+
 export const readWebDocStore = (key: string): TWebDocStore => {
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = accountLocal.getItem(key) ?? adoptOwnerless(key);
     return (raw && storeFrom(JSON.parse(raw))) || {};
   } catch {
     return {};
@@ -52,12 +66,9 @@ export const readWebDocStore = (key: string): TWebDocStore => {
 };
 
 export const saveWebDocStore = (key: string, items: TWebDocStore) => {
-  try {
-    if (Object.keys(items).length) window.localStorage.setItem(key, JSON.stringify(items));
-    else window.localStorage.removeItem(key);
-  } catch {
-    /* 이 기기 저장소가 가득 차면 이번 실행 동안만 쓴다 */
-  }
+  // 이 기기 저장소가 가득 차면 이번 실행 동안만 쓴다
+  if (Object.keys(items).length) accountLocal.setItem(key, JSON.stringify(items));
+  else accountLocal.removeItem(key);
 };
 
 /** 스크립트 안에 넣을 JSON. </script>·줄 구분 문자가 스크립트를 끊지 않게 바꾼다. */

@@ -1,7 +1,20 @@
+import { setStorageAccount } from "./accountStorage";
 import { evalDraftPath, stashEvalDraft, takeEvalDraft } from "./alterPendingEvalDraft";
 
 describe("평가 초안 맡겨 두기", () => {
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => {
+    sessionStorage.clear();
+    setStorageAccount("teacher");
+  });
+  afterEach(() => setStorageAccount(null));
+
+  it("맡긴 사람만 꺼낸다", () => {
+    expect(stashEvalDraft({ syllabusId: "s1", csv: "x", fillEmptyOnly: true })).toBe(true);
+    setStorageAccount("other");
+    expect(takeEvalDraft("s1")).toBeNull();
+    setStorageAccount("teacher");
+    expect(takeEvalDraft("s1")?.csv).toBe("x");
+  });
 
   it("같은 수업에서 한 번만 꺼낸다", () => {
     stashEvalDraft({ syllabusId: "s1", csv: "학년,이름,ID\r\n", fillEmptyOnly: true });

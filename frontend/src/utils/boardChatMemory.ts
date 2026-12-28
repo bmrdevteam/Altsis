@@ -1,16 +1,17 @@
 /**
  * 보드 채팅을 떠났다 돌아와도 고른 방과 쓰던 글을 잇는다(#2584).
  * 탭을 옮기면 채팅 화면이 내려가 둘 다 잃었고, 팀방에서 쓰다 돌아오면 「전체 채팅」이 열려 팀방 말이 보드 전체에 갈 뻔했다.
- * 이 창(sessionStorage)에서만 기억한다.
+ * 이 창(sessionStorage)에서만, 계정마다 따로 기억한다.
  */
+import { accountSession } from "./accountStorage";
+
 const ROOM_KEY = (boardId: string) => `boardChat:room:${boardId}`;
 const DRAFT_KEY = (roomId: string) => `boardChat:draft:${roomId}`;
 
-const read = (key: string) => {
-  try { return sessionStorage.getItem(key) || ""; } catch { return ""; }
-};
+const read = (key: string) => accountSession.getItem(key) || "";
 const write = (key: string, value: string) => {
-  try { if (value) sessionStorage.setItem(key, value); else sessionStorage.removeItem(key); } catch { /* 저장소를 못 쓰면 기억하지 않는다 */ }
+  if (value) accountSession.setItem(key, value);
+  else accountSession.removeItem(key);
 };
 
 export const lastBoardChatRoom = (boardId: string) => (boardId ? read(ROOM_KEY(boardId)) : "");
