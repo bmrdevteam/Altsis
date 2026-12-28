@@ -16,6 +16,7 @@ import {
 } from "../../kernel/index.js";
 import { plainChecks } from "../../kernel/checkSection.js";
 import { registerDraftSkill } from "../../registry.js";
+import { figureValues } from "./calc.js";
 import { readSheetDraft, SHEET_LIMITS, SHEET_NAMES, SHEET_PLACES, unknownNumbers } from "./contract.js";
 import { pagesPrompt } from "./pagePrompt.js";
 import { readSheetPages } from "./pages.js";
@@ -115,9 +116,11 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     // 스타일만 갈아입힌 시트는 이름이 그대로다: 모델이 「환경 동아리 장부 스타일 변경」이라 적어 냈다.
     const title = (draft.ops.length && draft.title) || view.active || draft.title;
     record(true);
+    // 초안 본문은 에이전트에게 가지 않는다. 셈한 값을 주지 않으면 「남은 돈은 답에도 적어 줘」에 답하지 못한다.
+    const values = inPages ? figureValues(draft.ops.flatMap(({ page }) => (page ? [page] : []))) : [];
     return {
       ...base, tokenUsage,
-      text: fresh ? `「${title}」 시트를 만들었습니다.` : "시트를 고쳤습니다.",
+      text: fresh ? `「${title}」 시트를 만들었습니다.${values.length ? ` 셈한 값은 ${values.join(", ")}입니다.` : ""}` : "시트를 고쳤습니다.",
       draft: {
         kind: "sheet", place, ...(fresh && { fresh }), title, ...(dress && { dress }), ...(redress && { restyle: true }), ops: inPages ? draft.ops : inPlace(draft.ops, place, title),
         checks: plainChecks(draft.checks, SHEET_NAMES, known),
