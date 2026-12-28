@@ -81,7 +81,28 @@ describe("로그인 전 화면의 언어", () => {
     expect(screen.getByText(i18n.getFixedT("ko")("common:login.findPassword"))).toBeInTheDocument();
     expect(await screen.findByText(i18n.getFixedT("en")("common:login.findPassword"))).toBeInTheDocument();
     expect(mockRAcademy).toHaveBeenCalledWith({ query: { academyId: "abc" } });
-    expect(getGuestAcademy()).toEqual({ academyId: "abc", i18nEnabled: true, defaultLocale: "en" });
+    expect(getGuestAcademy()).toEqual(english);
+  });
+
+  test("언어가 정해지기 전에는 입력 칸을 그리지 않게 알리고, 학원을 읽지 못해도 멈춰 있지 않는다", async () => {
+    const Form = ({ academyId }: { academyId: string }) => (useGuestLocale(academyId) ? <input /> : null);
+    let answer: (value: unknown) => void = () => {};
+    mockRAcademy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const view = render(
+      <I18nSync>
+        <Form academyId="abc" />
+      </I18nSync>
+    );
+    await act(async () => {});
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await act(async () => answer({ academy: english }));
+    expect(await screen.findByRole("textbox")).toBeInTheDocument();
+    expect(i18n.language).toBe("en");
+    view.unmount();
+
+    mockRAcademy.mockRejectedValue(new Error("404"));
+    render(<Form academyId="nothere" />);
+    expect(await screen.findByRole("textbox")).toBeInTheDocument();
   });
 
   test("주소에 학원이 없으면 지난번에 고른 학원(쿠키)을 따른다", async () => {
