@@ -390,6 +390,9 @@
       "frontend/src/components/samples/contents/": "*",
       "frontend/src/components/samples/render/": "*",
       "frontend/src/components/samples/sampleContext.ts": "*"
+    },
+    "템플릿 미리 보기의 예시(한국어 템플릿에 채우는 지어낸 답과, 자료의 칸을 찾는 이름)": {
+      "frontend/src/components/samples/examples/": "*"
     }
   }
 }

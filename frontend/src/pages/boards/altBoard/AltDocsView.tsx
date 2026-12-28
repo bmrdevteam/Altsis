@@ -8,6 +8,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { DOCS_PAGE, docsChatSnapshot } from "utils/alterDocsSnapshot";
+import { canWriteBoard } from "utils/boardAccess";
 import { isSchoolManager } from "utils/schoolManager";
 import { TDocsScreen, useDocsViewHistory } from "./useDocsViewHistory";
 import { docsAlterLabel } from "./boardAlterContext";
@@ -112,15 +113,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     board.school || board.schoolId
   );
 
-  const canWrite = () => {
-    if (!board) return false;
-    if (isManager) return true;
-    if (board.creator && board.creator === currentUser?._id) return true;
-    if (board.writers?.users?.some((u) => u.userId === currentUser?.userId)) return true;
-    const role = board.altBoardRole?.[currentUser?._id || ""];
-    if (role === "admin" || role === "writer") return true;
-    return false;
-  };
+  const canWrite = () => canWriteBoard(board, currentUser);
 
   const canEditPost = (post: TPost) => {
     if (isManager) return true;

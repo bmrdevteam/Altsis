@@ -34,7 +34,7 @@ const useDriveCreate = (to: TDriveTarget, canWrite: boolean, onMade: (to: TDrive
             run: () => setNaming(kind),
             starts: i === 0,
           })),
-          { key: "template", icon: "copy", label: i18n.t("boards:drive.fromTemplate"), run: () => setPicking(true) },
+          { key: "template", icon: "article", label: i18n.t("common:template.title"), run: () => setPicking(true) },
           { key: "upload", icon: "upload", label: i18n.t("boards:drive.uploadFiles"), run: upload.pick, starts: true },
           { key: "uploadFolder", icon: "folder", label: i18n.t("boards:drive.uploadFolder"), run: upload.pickFolder },
         ]

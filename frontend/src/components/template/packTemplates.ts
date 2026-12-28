@@ -9,7 +9,6 @@ import {
   TPackPayload,
   TPackPlan,
   TPackPlanItem,
-  TTemplatePreviewRow,
 } from "types/template";
 
 /** 한 갈래에 담긴 것의 이름들 */
@@ -62,16 +61,6 @@ export const packContentsLine = (payload: TPackPayload | undefined): string =>
           ],
     )
     .join(" · ");
-
-/** 카드의 작은 미리 보기에 쓸 줄(#2813): 갈래마다 이름과 담긴 수 */
-export const packPeekRows = (
-  payload: TPackPayload | undefined,
-): TTemplatePreviewRow[] =>
-  packGroups(payload).map((group) => ({
-    key: group.part,
-    label: i18n.t(`common:template.pack.part.${group.part}`),
-    meta: String(group.names.length),
-  }));
 
 /** 「학기에 지정」 줄인지 */
 export const isSeasonAssign = (item: TPackPlanItem) =>

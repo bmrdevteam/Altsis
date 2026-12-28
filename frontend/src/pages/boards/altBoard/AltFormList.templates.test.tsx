@@ -4,9 +4,9 @@
  */
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
+import { waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import AltFormList from "./AltFormList";
-import { boardActivityPreviewRows } from "./ActivityTemplateDialogs";
 
 jest.mock("contexts/authContext", () => ({
   useAuth: () => ({
@@ -41,6 +41,7 @@ jest.mock("hooks/useTemplateAPI", () => ({
   __esModule: true,
   default: () => mockTemplateApi,
 }));
+jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "" }));
 jest.mock("./PendingApprovalsPanel", () => {
   const { useEffect } = jest.requireActual("react");
   return {
@@ -83,7 +84,7 @@ const TEMPLATE = {
   _id: "t1",
   kind: "boardActivity",
   title: "독서 기록",
-  scope: "school",
+  scope: "global",
   createdBy: "u2",
   createdByName: "시험교사12",
   version: 1,
@@ -142,6 +143,13 @@ const click = async (el: Element | undefined | null) => {
   });
 };
 
+/** 템플릿 창은 누른 뒤에 불러온다. 목록과 본문까지 다 그려지면 */
+const opened = () =>
+  waitFor(() => {
+    if (!byText("적용") || (byText("적용") as HTMLButtonElement).disabled)
+      throw new Error("아직 열리지 않음");
+  });
+
 function setup(props: Record<string, any> = {}) {
   const handlers = {
     onTemplateApplied: jest.fn(),
@@ -173,7 +181,7 @@ function setup(props: Record<string, any> = {}) {
 }
 
 describe("활동 만들기 메뉴의 「템플릿」", () => {
-  it("메뉴에 「템플릿」이 있고, 누르면 보이는 템플릿 목록이 열린다", async () => {
+  it("메뉴에 「템플릿」이 있고, 누르면 활동이 먼저 보이는 템플릿 창이 열린다", async () => {
     setup();
     await click(container.querySelector('button[aria-label="활동 만들기"]'));
     expect(menuItems()).toEqual([
@@ -182,23 +190,20 @@ describe("활동 만들기 메뉴의 「템플릿」", () => {
       "파일로 만들기 (JSON)",
     ]);
     await click(byText("템플릿"));
-    expect(mockTemplateApi.RTemplates).toHaveBeenCalledWith({
-      query: { kind: ["boardActivity"], scope: ["private", "school"] },
-    });
+    await opened();
+    expect(byText("활동")?.getAttribute("aria-pressed")).toBe("true");
     expect(startsWith("독서 기록")).toBeTruthy();
     expect(byText("새로 만들기")).toBeUndefined();
   });
 
-  it("고르면 응답 화면과 칸 목록을 미리 보고, 적용하면 이 보드에 만들어 편집 화면으로 넘긴다(되살리지 못한 수와 함께)", async () => {
+  it("응답 화면을 미리 보고, 적용하면 이 보드에 만들어 편집 화면으로 넘긴다(되살리지 못한 수와 함께)", async () => {
     const { onTemplateApplied } = setup();
     await click(container.querySelector('button[aria-label="활동 만들기"]'));
     await click(byText("템플릿"));
-    await click(startsWith("독서 기록"));
-    // 「응답 화면」: 응답자가 보는 모양(칸 이름과 빈 입력 칸)
-    expect(container.querySelector(".look")?.textContent).toContain("책 제목");
-    expect(container.querySelector("ol")).toBeNull();
-    await click(byText("칸 목록"));
-    expect(container.querySelector("ol")?.textContent).toContain("책 제목");
+    await opened();
+    expect(
+      container.querySelector('[role="region"] .look')?.textContent,
+    ).toContain("책 제목");
     await click(byText("적용"));
     expect(mockTemplateApi.CApplyTemplate).toHaveBeenCalledWith({
       params: { _id: "t1" },
@@ -254,23 +259,5 @@ describe("활동 카드 메뉴의 「템플릿으로 저장」", () => {
     });
     expect(onNotice).toHaveBeenCalledWith("템플릿으로 저장했습니다.");
     expect(container.querySelector("#template-save-title")).toBeNull();
-  });
-});
-
-describe("미리 보기 줄(보드 활동)", () => {
-  it("칸을 순서대로, 이름과 종류로 보여 준다. 이름이 없으면 종류를 이름 자리에 쓴다", () => {
-    const rows = boardActivityPreviewRows({
-      fields: [
-        { _id: "b", label: "내 생각", type: "textarea", order: 1 },
-        { _id: "a", label: "책 제목", type: "text", order: 0 },
-        { _id: "c", label: "", type: "date", order: 2 },
-      ],
-    });
-    expect(rows.map((row) => row.key)).toEqual(["a", "b", "c"]);
-    expect(rows[0].label).toBe("책 제목");
-    expect(rows[0].meta).toBeTruthy();
-    expect(rows[2].label).toBeTruthy();
-    expect(rows[2].meta).toBeUndefined();
-    expect(boardActivityPreviewRows(null)).toEqual([]);
   });
 });
