@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useMemo, useState } from "react";
+import SeatBadge, { type TSeat } from "./SeatBadge";
 import style from "./altBoard.module.scss";
 import {
   filterOptionIndices,
@@ -12,6 +13,8 @@ type Props = {
   fieldId: string;
   options: string[];
   selected: string[];
+  /** 신청 방식에 묶인 문항이면 보기마다의 자리. 마감된 보기는 새로 고를 수 없다. */
+  seats?: Record<string, TSeat>;
   disabled?: boolean;
   onChange: (next: string[]) => void;
 };
@@ -32,6 +35,7 @@ const MultiSelectField = ({
   fieldId,
   options,
   selected,
+  seats = {},
   disabled = false,
   onChange,
 }: Props) => {
@@ -56,7 +60,8 @@ const MultiSelectField = ({
     () => filterOptionIndices(options, query, checkFilter, selected),
     [options, query, checkFilter, selected]
   );
-  const visibleOptions = filteredIndices.map((i) => options[i]);
+  const isFull = (option: string) => seats[option]?.left === 0;
+  const visibleOptions = filteredIndices.map((i) => options[i]).filter((option) => !isFull(option) || selectedSet.has(option));
   const allVisibleSelected = isAllVisibleSelected(selected, visibleOptions);
   const narrowed = query.trim().length > 0 || checkFilter !== "all";
 
@@ -163,9 +168,10 @@ const MultiSelectField = ({
                         onChange(selected.filter((s) => s !== opt));
                       }
                     }}
-                    disabled={disabled}
+                    disabled={disabled || (isFull(opt) && !selectedSet.has(opt))}
                   />
                   {opt}
+                  {seats[opt] && <SeatBadge {...seats[opt]} />}
                 </label>
               );
             })

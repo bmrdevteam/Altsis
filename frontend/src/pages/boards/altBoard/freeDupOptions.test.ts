@@ -47,8 +47,8 @@ const ready: TFreeDupListState = {
 describe("freeDupChoiceItems", () => {
   test("날짜나 교시가 비어 있어도 강의실은 보이지만 고를 수 없다", () => {
     const locked = [
-      { value: "101", disabled: true, label: "101" },
-      { value: "201-1", disabled: true, label: "201-1" },
+      { value: "101", disabled: true },
+      { value: "201-1", disabled: true },
     ];
     expect(
       freeDupChoiceItems(
@@ -63,7 +63,7 @@ describe("freeDupChoiceItems", () => {
     ).toEqual(locked);
   });
 
-  test("찬 강의실은 그 자리에 사용 중으로 남고 빈 강의실만 고를 수 있다", () => {
+  test("찬 강의실은 그 자리에 마감으로 남고 빈 강의실만 고를 수 있다", () => {
     expect(
       freeDupChoiceItems(
         room,
@@ -72,9 +72,14 @@ describe("freeDupChoiceItems", () => {
         ready
       )
     ).toEqual([
-      { value: "101", disabled: true, label: "101 (사용 중)" },
-      { value: "201-1", disabled: false, label: "201-1" },
+      { value: "101", disabled: true, left: 0 },
+      { value: "201-1", disabled: false, left: 1 },
     ]);
+  });
+
+  test("서버가 센 남은 자리를 함께 준다", () => {
+    const state = { ...ready, options: ["201-1"], left: { "101": 0, "201-1": 12 } };
+    expect(freeDupChoiceItems(room, dupFields, { date: "2026-11-18", period: ["11교시"] }, state).map((item) => item.left)).toEqual([0, 12]);
   });
 });
 
@@ -122,7 +127,7 @@ describe("freeDupChoiceHint", () => {
         { date: "", period: [] },
         undefined
       )
-    ).toBe("날짜, 시간표 항목을 먼저 선택하면 비어 있는 항목을 고를 수 있습니다.");
+    ).toBe("먼저 골라 주세요: 날짜, 시간표");
   });
 
   test("남은 강의실이 없으면 그 시간에는 없다고 안내한다", () => {
@@ -133,6 +138,6 @@ describe("freeDupChoiceHint", () => {
         { date: "2026-11-18", period: ["11교시"] },
         { ready: true, options: [], failed: false, settled: true }
       )
-    ).toBe("이 시간에는 선택할 수 있는 항목이 없습니다.");
+    ).toBe("모두 마감되었습니다.");
   });
 });

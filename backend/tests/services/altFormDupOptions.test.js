@@ -1,7 +1,11 @@
-import {
-  listFreeDupOptions,
-  planDupCounterMove,
-} from "../../src/services/altForms.js";
+import { planDupCounterMove } from "../../src/services/altForms.js";
+import { freeSeats } from "../../src/services/dupSeats.js";
+
+/** 고를 수 있는 보기만 본다(예전 화면이 쓰는 값) */
+const listFreeDupOptions = (params) => {
+  const { ready, options } = freeSeats(params);
+  return { ready, options };
+};
 
 const dup = { enabled: true, mode: "free", allowedCount: 1 };
 
