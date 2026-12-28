@@ -4,7 +4,7 @@ import LookPrep from "./LookPrep";
 import PrepChoices from "./PrepChoices";
 import PrepSection from "./PrepSection";
 import { DECK_MOOD_MAX, TDeckPrep } from "./useDeckPrep";
-import style from "../Alter.module.scss";
+import card from "./ToneCard.module.scss";
 
 /** 발표 초안의 설정: 디자인, 스타일, 느낌, 그림 찾기 */
 const DeckPrep = ({ deck }: { deck: TDeckPrep }) => (
@@ -21,7 +21,7 @@ const DeckPrep = ({ deck }: { deck: TDeckPrep }) => (
     {deck.styled && <LookPrep look={deck.look} styles={LOOK_IDS} without="plain" />}
     <PrepSection label={i18n.t("alter:deck.mood")} value={deck.mood}>
       <input
-        className={style.deckMood}
+        className={card.field}
         value={deck.mood}
         maxLength={DECK_MOOD_MAX}
         aria-label={i18n.t("alter:deck.mood")}
