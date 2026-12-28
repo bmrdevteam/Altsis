@@ -6,6 +6,7 @@
 import type { TAltFormField } from "types/altForm";
 
 type TCombo = { values: Record<string, unknown>; availableCount: number };
+export type TSeatChoice = { value: string; left: number };
 
 const blank = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
 const matches = (picked: unknown, comboValue: unknown) =>
@@ -26,6 +27,29 @@ export const preRegOptionsFor = (fieldId: string, combos: TCombo[], answers: Rec
       ? multi.every(([id, picked]) => (picked as unknown[]).every((one) => open.some((combo) => fits(combo, value, { [id]: one }))))
       : open.some((combo) => fits(combo, value, {}))
   );
+};
+
+/**
+ * 「정한 자리」에서 한 문항에 보일 값과 남은 자리. 마감된 값도 남겨서 고르기 전에 마감인 줄 알게 한다.
+ * 앞 문항에서 고른 값만 따른다(뒤 문항까지 따르면 날짜를 바꾸려 할 때 그 시각이 없는 날짜가 사라졌다).
+ * 여러 날짜를 골랐으면 가장 적게 남은 날짜를 따른다.
+ */
+export const seatChoicesFor = (fieldId: string, fieldIds: string[], combos: TCombo[], answers: Record<string, unknown>): TSeatChoice[] => {
+  const before = fieldIds.slice(0, Math.max(0, fieldIds.indexOf(fieldId))).filter((id) => !blank(answers[id]));
+  const slots = combos.filter((combo) => !blank(combo.values[fieldId]));
+  /** 앞 문항의 답을 하나씩만 고른 경우들 */
+  const picks = before.reduce<Record<string, string>[]>(
+    (all, id) => all.flatMap((one) => [answers[id]].flat().map((value) => ({ ...one, [id]: String(value) }))),
+    [{}]
+  );
+  const values = Array.from(new Set(slots.map((combo) => String(combo.values[fieldId]))));
+  return values.flatMap((value) => {
+    const counts = picks.map((pick) => {
+      const fits = slots.filter((combo) => String(combo.values[fieldId]) === value && Object.entries(pick).every(([id, one]) => String(combo.values[id]) === one));
+      return fits.length ? fits.reduce((sum, combo) => sum + combo.availableCount, 0) : null;
+    });
+    return counts.some((count) => count === null) ? [] : [{ value, left: Math.min(...(counts as number[])) }];
+  });
 };
 
 /**
