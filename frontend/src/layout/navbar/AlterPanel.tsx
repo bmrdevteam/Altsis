@@ -73,6 +73,7 @@ import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { alterErrorText } from "./alterUi/alterError";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import { draftParts } from "./alterUi/draftParts";
+import OlderVersion from "./alterUi/OlderVersion";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
 import { documentDraftBase, lastSyllabusItems, pastesDocument } from "./alterUi/documentDraftBase";
@@ -4582,7 +4583,7 @@ const AlterPanel = ({ onClose }: Props) => {
               <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || i18n.t("alter:image.generated")} />
             ))}
             {msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}
-            {draftParts(msg).map((part) => <Fragment key={part.id}>
+            {draftParts(msg).map((part) => <OlderVersion key={part.id} draft={part.draft} later={messages.slice(at + 1)}>
             <DraftCardActionsContext.Provider value={draftCardFor(part)}>
               <SkillDraftResult
                 msgId={part.id}
@@ -4610,7 +4611,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 />
               );
             })()}
-            </Fragment>)}
+            </OlderVersion>)}
             {asked.card ? (
               <AskCard
                 card={asked.card}
