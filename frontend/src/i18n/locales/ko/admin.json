@@ -798,15 +798,26 @@
       "byRole": "역할별 설정"
     },
     "subject": {
+      "one": "교과목",
       "lostConfirm": "헤더 칸이 줄어 교과목 값 {{n}}개가 지워집니다. 바꿀까요?",
       "lostConfirmOne": "헤더 칸이 줄어 교과목 값 {{n}}개가 지워집니다. 바꿀까요?",
       "lostConfirmMany": "헤더 칸이 줄어 교과목 값 {{n}}개가 지워집니다. 바꿀까요?",
-      "bulkByFile": "파일로 일괄 수정",
-      "editHeader": "헤더 수정하기",
       "headerPh": "ex) 교과/과목",
-      "bulkTitle": "교과목 일괄 설정",
       "replaceConfirm": "지금 교과목 목록을 파일의 {{n}}개로 바꿀까요?",
-      "help": "1. 엑셀을 열어 교과목 헤더를 A1셀부터 입력합니다.\n2. 교과목 항목을 A2셀부터 한 줄에 하나씩 입력합니다."
+      "header": "머리글",
+      "excel": "엑셀",
+      "item": "항목",
+      "itemNew": "새 항목",
+      "itemName": "항목 이름",
+      "itemPh": "ex) 영어",
+      "itemExists": "「{{name}}」 항목이 이미 있습니다.",
+      "itemRename": "「{{name}}」의 이름을 바꿀까요? 이 항목을 쓰는 출력 양식에서는 다시 골라야 합니다.",
+      "itemRemoveOne": "「{{name}}」 항목과 값 {{n}}개를 지울까요?",
+      "itemRemoveMany": "「{{name}}」 항목과 값 {{n}}개를 지울까요?",
+      "move": "{{n}}번째 교과목 옮기기",
+      "close": "닫기",
+      "download": "내려받기",
+      "sheetBadHead": "「{{name}}」 열의 이름을 확인해 주세요."
     }
   }
 }
