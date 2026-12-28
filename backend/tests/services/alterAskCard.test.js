@@ -17,6 +17,11 @@ describe("되묻기 카드 저장 모양", () => {
     });
   });
 
+  test("여러 줄 질문은 줄을 지켜 저장한다(다시 열어도 목록 그대로)", () => {
+    const question = `쓸 사실이 더 필요해요.\n${"- 보내는 까닭과 받는 분이 할 일\n".repeat(5)}알려 주시면 바로 초안을 만들게요.`;
+    expect(normalizeAskCard({ question: question.replace("더 필요", "더   필요"), options: [{ label: "견본으로" }] }).question).toBe(question);
+  });
+
   test("#772 보기가 가리킨 대상(ref)을 함께 저장한다(다시 연 대화에서도 고른 글을 안다)", () => {
     const card = normalizeAskCard({
       question: "어느 글인가요?",
