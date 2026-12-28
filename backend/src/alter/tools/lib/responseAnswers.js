@@ -10,6 +10,7 @@
  * 요일마다 내는 활동은(기안문·결재가 있는 활동은 formalResponse.js가 맡는다) Alter가 대신 내지 않고 응답 화면으로 보낸다(화면이 고르는 값을 Alter가 흉내 내지 않게).
  */
 
+import { amountWords } from "../../../utils/hangulAmount.js";
 import { quoteWith } from "../../core/particle.js";
 import { findQuestion, TYPE_LABEL } from "./activityEdit.js";
 import { isFormQuestion } from "../../../utils/formQuestions.js";
@@ -86,7 +87,7 @@ export const answerValue = (field, raw) => {
   switch (field.type) {
     case "text":
     case "textarea": {
-      const value = String(text ?? "");
+      const value = amountWords(text ?? ""); // 문서 자리는 맞추는데 답 칸은 빠져 「468,400원 (사십육만사천사백원정)」이 결재 카드에 올랐다(2026-12-28 시험판 ch-01a)
       const max = Number(field.validation?.maxLength);
       if (max > 0 && value.length > max) return { error: `${quoteWith(label(field), "은/는")} ${max}자까지입니다(지금 ${value.length}자).` };
       return { value };
