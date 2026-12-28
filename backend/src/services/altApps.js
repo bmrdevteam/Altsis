@@ -11,7 +11,6 @@ import { AltAppAsset } from "../models/AltAppAsset.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
 import { AltAppAudit } from "../models/AltAppAudit.js";
 import { Board } from "../models/Board.js";
-import { fileS3, fileBucket, signUrlForView } from "../_s3/fileBucket.js";
 import {
   LIMITS,
   decideAction,
@@ -28,13 +27,13 @@ import { parseVisitorKey, publicSubjectFromHash, splitPublicToken } from "./altA
 import { getAppTemplate } from "./altAppTemplates.js";
 import {
   assertAppManager,
-  assertCanRemoveOwnUpload,
   fail,
   loadAppContext,
   loadBoardRole,
   loadManagedAppContext,
   owns,
 } from "./altAppAccess.js";
+import { assertFileFields, removeAppAssets } from "./altAppAssets.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { defaultNameFor, localeOfUser } from "./creatorLocale.js";
 
@@ -64,12 +63,12 @@ export function mapData(value) {
   return {};
 }
 
+/** 밖으로 나가는 기록. 방문자를 가리키는 ownerKey는 누구에게도 보내지 않는다(실시간 알림도 이 모양을 쓴다). */
 export function presentRecord(record) {
   return {
     _id: String(record._id),
     collection: record.collectionName,
     owner: record.owner ? String(record.owner) : null,
-    ownerKey: record.ownerKey || "",
     data: mapData(record.data),
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
@@ -317,7 +316,7 @@ export async function createRecord(academyId, formId, principal, input) {
   const count = await AltAppRecord(academyId).countDocuments({ app: context.app._id, isActive: true });
   if (count >= LIMITS.recordsPerApp) throw fail(400, "기록 한도에 도달했습니다.", "VALIDATION");
   const data = sanitizeRecordData(collection.fields, input.data);
-  await assertFileFields(academyId, context.app._id, collection.fields, data);
+  await assertFileFields(academyId, context, principal, collection.fields, data);
   const record = await AltAppRecord(academyId).create({
     app: context.app._id,
     form: context.form._id,
@@ -352,8 +351,9 @@ export async function updateRecord(academyId, formId, principal, recordId, input
   }
   const collection = await AltAppCollection(academyId).findById(record.collectionId);
   const patch = sanitizeRecordData(collection?.fields || [], input.data, { partial: true });
-  await assertFileFields(academyId, context.app._id, collection?.fields || [], patch);
-  const next = { ...mapData(record.data), ...patch };
+  const saved = mapData(record.data);
+  await assertFileFields(academyId, context, principal, collection?.fields || [], patch, saved);
+  const next = { ...saved, ...patch };
   record.data = next;
   record.markModified("data");
   await record.save();
@@ -382,114 +382,6 @@ export async function removeRecord(academyId, formId, principal, recordId) {
   record.isActive = false;
   await record.save();
   return presentRecord(record);
-}
-
-async function assertFileFields(academyId, appId, fields, data) {
-  const fileKeys = (fields || []).filter((field) => field.type === "file").map((field) => field.key);
-  for (const key of fileKeys) {
-    if (!(key in data) || !data[key]) continue;
-    const asset = await AltAppAsset(academyId).findOne({
-      _id: data[key],
-      app: appId,
-      isActive: true,
-    });
-    if (!asset) throw fail(400, "파일을 찾을 수 없습니다.", "VALIDATION");
-  }
-}
-
-export async function listAssets(academyId, formId, user) {
-  const context = await loadManagedAppContext(academyId, formId, user);
-  return AltAppAsset(academyId)
-    .find({ app: context.app._id, isActive: true })
-    .sort({ createdAt: -1 })
-    .limit(LIMITS.assetsPerApp)
-    .lean();
-}
-
-export async function saveAsset(academyId, formId, principal, file, meta = {}) {
-  const context = principal.context || (await loadAppContext(academyId, formId, principal.user));
-  const purpose = meta.purpose === "asset" ? "asset" : "upload";
-  if (purpose === "asset") assertAppManager(context);
-  if (purpose === "upload") {
-    const decision = decideAction({
-      template: context.app.policyTemplate,
-      role: context.role,
-      linkMode: principal.linkMode,
-      action: "insert",
-      writeOpen: isWriteOpen(context.form, context.app),
-      isStaff: context.isStaff,
-    });
-    if (!decision && !context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  }
-  const count = await AltAppAsset(academyId).countDocuments({ app: context.app._id, isActive: true });
-  if (count >= LIMITS.assetsPerApp) throw fail(400, "파일 한도에 도달했습니다.", "VALIDATION");
-  const asset = await AltAppAsset(academyId).create({
-    app: context.app._id,
-    form: context.form._id,
-    board: context.board._id,
-    purpose,
-    originalName: file.originalname,
-    mimeType: file.mimetype,
-    size: file.size,
-    key: file.key,
-    uploader: principal.user?._id || null,
-    publicSubject: principal.publicSubject || "",
-    record: meta.recordId || null,
-    fieldKey: meta.fieldKey || "",
-  });
-  return asset;
-}
-
-export async function signedAssetUrl(academyId, formId, principal, assetId) {
-  const context = principal.context || (await loadAppContext(academyId, formId, principal.user));
-  const asset = await AltAppAsset(academyId).findOne({
-    _id: assetId,
-    app: context.app._id,
-    isActive: true,
-  });
-  if (!asset) throw fail(404, "파일을 찾을 수 없습니다.", "NOT_FOUND");
-  const expectedPrefix = `${academyId}/apps/${context.form._id}/`;
-  if (!String(asset.key).startsWith(expectedPrefix) || String(asset.key).includes("..")) {
-    throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  }
-  let allowed = context.isStaff || asset.purpose === "asset";
-  if (!allowed && principal.publicSubject && asset.publicSubject === principal.publicSubject) allowed = true;
-  if (!allowed && asset.uploader && principal.user && String(asset.uploader) === String(principal.user._id)) {
-    allowed = true;
-  }
-  if (!allowed && asset.record) {
-    const record = await AltAppRecord(academyId).findOne({ _id: asset.record, isActive: true });
-    const select = decideAction({
-      template: context.app.policyTemplate,
-      role: context.role,
-      linkMode: principal.linkMode,
-      action: "select",
-      writeOpen: true,
-      isStaff: context.isStaff,
-    });
-    if (select === true || (select === "own" && owns(record, principal))) allowed = true;
-  }
-  if (!allowed) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  const preSignedUrl = signUrlForView(asset.key, 300);
-  return {
-    asset,
-    preSignedUrl,
-    expiryDate: new Date(Date.now() + 300 * 1000).toISOString(),
-  };
-}
-
-export async function removeAsset(academyId, formId, user, assetId) {
-  const context = await loadAppContext(academyId, formId, user);
-  const asset = await AltAppAsset(academyId).findOne({
-    _id: assetId,
-    app: context.app._id,
-    isActive: true,
-  });
-  if (!asset) throw fail(404, "파일을 찾을 수 없습니다.", "NOT_FOUND");
-  if (!context.isStaff) await assertCanRemoveOwnUpload(academyId, context, user, asset);
-  asset.isActive = false;
-  await asset.save();
-  return asset;
 }
 
 export async function issuePublicLink(academyId, formId, user, input, ip) {
@@ -623,18 +515,11 @@ export async function purgeAppByForm(academyId, formId) {
   await app.save();
   await AltAppCollection(academyId).updateMany({ app: app._id }, { isActive: false });
   await AltAppRecord(academyId).updateMany({ app: app._id }, { isActive: false });
-  const assets = await AltAppAsset(academyId).find({ app: app._id, isActive: true });
-  await AltAppAsset(academyId).updateMany({ app: app._id }, { isActive: false });
+  await removeAppAssets(academyId, app._id);
   await AltAppPublicLink(academyId).updateMany(
     { app: app._id, revokedAt: null },
     { revokedAt: new Date() }
   );
-  if (assets.length && fileBucket) {
-    const objects = assets.slice(0, 200).map((asset) => ({ Key: asset.key }));
-    await new Promise((resolve) => {
-      fileS3.deleteObjects({ Bucket: fileBucket, Delete: { Objects: objects } }, () => resolve());
-    });
-  }
   const { dropAppSubscribers } = await import("./altAppRealtime.js");
   await dropAppSubscribers(academyId, String(app._id));
 }

@@ -74,10 +74,11 @@ jest.mock("../../src/models/index.js", () => ({
   CalendarEvent: mockModel("CalendarEvent"),
 }));
 jest.mock("../../src/_s3/fileBucket.js", () => ({
-  fileBucket: "",
-  fileS3: { deleteObjects: (params, done) => done() },
+  fileBucket: "bucket",
+  fileS3: { deleteObjects: () => ({ promise: async () => ({}) }) },
   signUrlForView: () => "https://example.invalid/file",
 }));
+jest.mock("../../src/services/academyStorage.js", () => ({ incrementStorageUsage: async () => {} }));
 jest.mock("../../src/services/altFormCalendar.js", () => ({
   syncFormCalendar: async () => {},
 }));
@@ -90,11 +91,10 @@ jest.mock("../../src/utils/schoolManager.js", () => ({
   isSchoolManager: () => false,
 }));
 
+import { listAssets, removeAsset } from "../../src/services/altAppAssets.js";
 import {
   exportPackage,
   issuePublicLink,
-  listAssets,
-  removeAsset,
   removeCollection,
   revokePublicLink,
   saveCollection,

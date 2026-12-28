@@ -158,6 +158,7 @@ export const FIXED = {
   postIdsRange: { params: undefined, ko: "1~50개의 게시글 ID를 입력하세요." },
   siteFileCountLimit: { params: undefined, ko: "파일 개수 한도를 초과합니다." },
   siteStorageLimit: { params: undefined, ko: "용량 한도를 초과합니다." },
+  siteFileExists: { params: undefined, ko: "같은 이름의 파일이 이미 있습니다." },
   loginRateLimited: { params: undefined, ko: "로그인 시도 횟수를 초과했습니다. 15분 후 다시 시도해주세요." },
   requestRateLimited: { params: undefined, ko: "요청 횟수를 초과했습니다. 15분 후 다시 시도해주세요." },
   tooManyRequests: { params: undefined, ko: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요." },

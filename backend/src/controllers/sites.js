@@ -15,34 +15,36 @@ import {
 } from "../messages/index.js";
 import { siteMulter, siteZipMulter } from "../_s3/siteMulter.js";
 import {
-  assertWithinQuota,
   contentTypeForPath,
-  deleteSitePath,
   getSiteObject,
   isTextEditablePath,
   listSiteDir,
   mkdirSite,
   moveSiteObject,
   normalizeSitePath,
-  putSiteObject,
   resolvePublicRelativePath,
+  toS3Key,
   isAllowedFilePath,
   MAX_FILE_COUNT,
   MAX_TOTAL_BYTES,
   MAX_FILE_BYTES,
 } from "../services/siteFiles.js";
-import { fileBucket } from "../_s3/fileBucket.js";
+import { removeSitePath, writeSiteFiles } from "../services/siteWrites.js";
 import { normalizePlans, sendPlanError } from "../services/entitlement.js";
 import { canManageAcademy } from "../utils/academyScope.js";
-import {
-  tryCommitUpload,
-  assertAndIncrementStorage,
-} from "../services/academyStorage.js";
 import { fail } from "../messages/sentences.js";
 
 /** 아카데미 경계 규칙은 utils/academyScope.js 한 곳에 둔다. */
 function canManageSite(req, academyId) {
   return canManageAcademy(req.user, academyId);
+}
+
+/** 한도에 걸린 쓰기의 응답. 보냈으면 true. */
+function sendWriteLimit(res, err) {
+  if (sendPlanError(res, err)) return true;
+  if (err.code !== "SITE_FILE_LIMIT" && err.code !== "SITE_SIZE_LIMIT") return false;
+  res.status(409).send({ message: err.code });
+  return true;
 }
 
 async function loadAcademy(academyId) {
@@ -192,48 +194,16 @@ export const uploadFile = async (req, res) => {
         return res.status(400).send({ message: FIELD_REQUIRED("file") });
       }
 
-      const size = req.file.size || 0;
-      const plans = normalizePlans(academy);
-      try {
-        if (plans.shift.storageLimitBytes == null) {
-          await assertWithinQuota(academy.academyId, {
-            addFiles: 0,
-            addBytes: 0,
-          });
-        }
-      } catch (quotaErr) {
-        if (
-          quotaErr.code === "SITE_FILE_LIMIT" ||
-          quotaErr.code === "SITE_SIZE_LIMIT"
-        ) {
-          try {
-            await deleteSitePath(academy.academyId, req.tmp.relativePath);
-          } catch (cleanupErr) {
-            logger.error(cleanupErr.message);
-          }
-          return res.status(409).send({ message: quotaErr.code });
-        }
-        throw quotaErr;
-      }
-
-      if (
-        !(await tryCommitUpload(res, academy.academyId, {
-          ...req.file,
-          bucket: req.file.bucket || fileBucket,
-          key: req.file.key || req.tmp.key,
-          size,
-        }))
-      ) {
-        return;
-      }
-
+      const path = req.tmp.relativePath;
+      await writeSiteFiles(academy, [{ path, body: req.file.buffer }]);
       return res.status(200).send({
-        path: req.tmp.relativePath,
-        key: req.tmp.key,
-        size,
-        contentType: req.tmp.contentType,
+        path,
+        key: toS3Key(academy.academyId, path),
+        size: req.file.size,
+        contentType: contentTypeForPath(path),
       });
     } catch (e) {
+      if (sendWriteLimit(res, e)) return;
       logger.error(e.message);
       return fail(res, 500, "serverError");
     }
@@ -297,41 +267,12 @@ export const putContent = async (req, res) => {
       return res.status(409).send({ message: LIMIT_FILE_SIZE });
     }
 
-    let previousSize = 0;
-    let exists = true;
-    try {
-      const existing = await getSiteObject(academy.academyId, path);
-      previousSize =
-        existing.data.ContentLength ??
-        (Buffer.isBuffer(existing.data.Body) ? existing.data.Body.length : 0);
-    } catch (e) {
-      if (e.code === "NoSuchKey") exists = false;
-      else throw e;
-    }
-    const delta = Math.max(0, body.length - previousSize);
-    const plans = normalizePlans(academy);
-    if (plans.shift.storageLimitBytes == null) {
-      await assertWithinQuota(academy.academyId, {
-        addFiles: exists ? 0 : 1,
-        addBytes: delta,
-      });
-    }
-    await assertAndIncrementStorage(academy.academyId, delta);
-
-    await putSiteObject(
-      academy.academyId,
-      path,
-      body,
-      contentTypeForPath(path)
-    );
+    await writeSiteFiles(academy, [{ path, body }]);
     return res.status(200).send({ path });
   } catch (err) {
-    if (sendPlanError(res, err)) return;
+    if (sendWriteLimit(res, err)) return;
     if (err.code === "INVALID_PATH") {
       return res.status(400).send({ message: FIELD_INVALID("path") });
-    }
-    if (err.code === "SITE_FILE_LIMIT" || err.code === "SITE_SIZE_LIMIT") {
-      return res.status(409).send({ message: err.code });
     }
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -360,6 +301,9 @@ export const moveFile = async (req, res) => {
     if (err.code === "NoSuchKey") {
       return fail(res, 404, "fileNotFound");
     }
+    if (err.code === "SITE_FILE_EXISTS") {
+      return fail(res, 409, "siteFileExists");
+    }
     logger.error(err.message);
     return fail(res, 500, "serverError");
   }
@@ -379,7 +323,7 @@ export const removeFiles = async (req, res) => {
     const recursive =
       req.query.recursive === "true" || req.query.recursive === "1";
 
-    const result = await deleteSitePath(academy.academyId, req.query.path, {
+    const result = await removeSitePath(academy.academyId, req.query.path, {
       recursive,
     });
     return res.status(200).send(result);
@@ -458,40 +402,21 @@ export const importZip = async (req, res) => {
         ) {
           return fail(res, 409, "siteStorageLimit");
         }
-        toUpload.push({ path: normalized, data });
+        toUpload.push({ path: normalized, body: data });
       }
 
       if (toUpload.length === 0) {
         return res.status(400).send({ message: FIELD_INVALID("file") });
       }
 
-      const plans = normalizePlans(academy);
-      if (plans.shift.storageLimitBytes == null) {
-        await assertWithinQuota(academy.academyId, {
-          addFiles: toUpload.length,
-          addBytes: totalBytes,
-        });
-      }
-      await assertAndIncrementStorage(academy.academyId, totalBytes);
-
-      for (const item of toUpload) {
-        await putSiteObject(
-          academy.academyId,
-          item.path,
-          item.data,
-          contentTypeForPath(item.path)
-        );
-      }
+      await writeSiteFiles(academy, toUpload);
 
       return res.status(200).send({
         imported: toUpload.length,
         paths: toUpload.map((i) => i.path),
       });
     } catch (e) {
-      if (sendPlanError(res, e)) return;
-      if (e.code === "SITE_FILE_LIMIT" || e.code === "SITE_SIZE_LIMIT") {
-        return res.status(409).send({ message: e.code });
-      }
+      if (sendWriteLimit(res, e)) return;
       logger.error(e.message);
       return fail(res, 500, "serverError");
     }

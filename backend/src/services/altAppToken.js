@@ -24,13 +24,16 @@ export function parseVisitorKey(raw) {
 
 /**
  * 공개 주체. visitorKey가 있으면 링크+방문자, 없으면 링크만(읽기 전용 등).
+ * 방문자 키는 그 방문자의 파일을 여는 비밀 값이라 그대로 넣지 않고 hash만 남긴다.
+ * 기록·감사 로그에 적힌 주체를 알아도 그 방문자인 척할 수 없다.
  * @param {string} tokenHash
  * @param {string} [visitorKey]
  */
 export function publicSubjectFromHash(tokenHash, visitorKey) {
-  const base = `public:${String(tokenHash || "").slice(0, 16)}`;
+  const link = String(tokenHash || "");
+  const base = `public:${link.slice(0, 16)}`;
   const visitor = parseVisitorKey(visitorKey);
-  return visitor ? `${base}:${visitor}` : base;
+  return visitor ? `${base}:${hashSecret(`${link}:${visitor}`).slice(0, 32)}` : base;
 }
 
 export function hashSecret(secret) {

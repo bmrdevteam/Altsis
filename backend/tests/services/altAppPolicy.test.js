@@ -124,6 +124,8 @@ describe("alt app policy", () => {
     expect(publicSubjectFromHash(hash, visitorA)).not.toBe(
       publicSubjectFromHash(hash, visitorB)
     );
-    expect(publicSubjectFromHash(hash, visitorA)).toContain(visitorA);
+    // 기록에 남는 값이라 방문자 키를 그대로 담지 않는다.
+    expect(publicSubjectFromHash(hash, visitorA)).not.toContain(visitorA);
+    expect(publicSubjectFromHash(hash, visitorA)).toBe(publicSubjectFromHash(hash, visitorA));
   });
 });

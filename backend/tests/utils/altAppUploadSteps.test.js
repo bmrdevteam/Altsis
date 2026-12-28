@@ -1,5 +1,6 @@
 const mockTryCommit = jest.fn();
 const mockDelete = jest.fn();
+const mockIncrement = jest.fn();
 
 jest.mock("../../src/log/logger.js", () => ({ logger: { error: jest.fn() } }));
 jest.mock("../../src/_s3/fileBucket.js", () => ({
@@ -9,10 +10,11 @@ jest.mock("../../src/_s3/fileBucket.js", () => ({
 jest.mock("../../src/_s3/appMulter.js", () => ({ appMulter: { single: jest.fn() } }));
 jest.mock("../../src/services/academyStorage.js", () => ({
   tryCommitUpload: (...args) => mockTryCommit(...args),
+  incrementStorageUsage: (...args) => mockIncrement(...args),
 }));
 
 import httpMocks from "node-mocks-http";
-import { commitStorage } from "../../src/controllers/altAppUploadSteps.js";
+import { commitStorage, deleteUploadedObject } from "../../src/controllers/altAppUploadSteps.js";
 
 const run = async (req) => {
   const res = httpMocks.createResponse();
@@ -52,5 +54,20 @@ describe("commitStorage (웹앱 업로드 용량)", () => {
     const { next } = await run(httpMocks.createRequest({ publicAcademyId: "acad" }));
     expect(mockTryCommit).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledWith();
+  });
+
+  test("용량에 넣은 뒤 저장이 실패하면 파일을 지우고 용량을 한 번만 돌려준다", async () => {
+    mockTryCommit.mockResolvedValue(true);
+    const req = httpMocks.createRequest({ file: { key: "acad/apps/f1/1_x.png", size: 10 }, publicAcademyId: "acad" });
+    await run(req);
+    await deleteUploadedObject(req);
+    await deleteUploadedObject(req);
+    expect(mockIncrement.mock.calls).toEqual([["acad", -10]]);
+  });
+
+  test("용량에 넣지 않은 파일은 지우기만 한다", async () => {
+    await deleteUploadedObject(httpMocks.createRequest({ file: { key: "acad/apps/f1/1_x.png", size: 10 } }));
+    expect(mockDelete).toHaveBeenCalledTimes(1);
+    expect(mockIncrement).not.toHaveBeenCalled();
   });
 });
