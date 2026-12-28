@@ -76,12 +76,12 @@ const madeNote = (source, draft) => {
  * @param {ReturnType<typeof sourceDraftTurn>} turn
  * @param {{ text: string, draft?: object|null }} result
  * @param {{ alone?: boolean, language?: string|null }} said alone: 이번 말의 일이 이 초안뿐(모델이 적음), language: 이번 말의 언어
- * @returns {{ note: string, closing?: string }} closing: 모델을 다시 부르지 않고 턴을 끝낼 답(services/alterAgentProtocol.js)
+ * @returns {{ note: string, endWith?: string }} endWith: 모델을 다시 부르지 않고 턴을 끝낼 답(services/alterAgentProtocol.js)
  */
 export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, language = null } = {}) => {
   if (!turn?.source || !draft) return { note: "" };
-  const closing = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(" ") : "";
-  return { note: turn.open ? "" : ` ${madeNote(turn.source, draft)}`, ...(closing && { closing }) };
+  const endWith = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(" ") : "";
+  return { note: turn.open ? "" : ` ${madeNote(turn.source, draft)}`, ...(endWith && { endWith }) };
 };
 
 /**
