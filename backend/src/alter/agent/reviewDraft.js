@@ -147,7 +147,8 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
   // 다듬고, 세 줄을 더하는 데 문서 하나를 새로 쓰는 만큼 걸렸다(2026-12-26 fix76). 절반 넘게 바뀌었으면 null이라 전체를 본다.
   const part = facts.prior && draft.kind === "document" ? addedText(facts.prior, target.text) : null;
   const seen = part ?? target.text;
-  const missing = part !== null || reworksGiven(request, target.text) ? [] : spec.missing;
+  const revised = Boolean(facts.revised || part !== null);
+  const missing = revised || reworksGiven(request, target.text) ? [] : spec.missing;
   const leaks = draft.kind === "document" ? instructionLeaks(seen) : [];
   // 고친 초안의 단계 시간은 사용자가 정한 것이다. 검토가 합을 맞춘다며 다시 바꾸지 않게 시간 점검을 하지 않는다.
   const timing =
@@ -180,7 +181,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     `<language>${spec.language}</language>`,
     names.length ? `<names>\n${names.join("\n")}\n</names>` : "",
     spec.brief ? "<brief/>" : "",
-    contract?.knowledge && !spec.brief ? "<knowledge/>" : "",
+    contract?.knowledge && !spec.brief && !revised ? "<knowledge/>" : "",
     facts.lived ? LIVED : "",
   ]
     .filter(Boolean)

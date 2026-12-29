@@ -50,3 +50,9 @@ export const plannedYear = ({ text, said, month, day, weekday = "" }, today) => 
   const mixed = `${text}\n${said}`.includes(String(thisYear));
   return mixed ? UNKNOWN : year;
 };
+
+/**
+ * 날짜 바로 앞에서 마지막으로 말한 해, 없으면 0. 「2027년 5월 3일(월) ~ 5월 7일(금)」처럼 해를 이미 밝힌 글에는 같은 해를 또 붙이지 않는다:
+ * 한 주 점검표의 머리글 「5/3(월)」이 「2027. 5. 3.(월)」로 늘어 칸이 넘쳤다(2026-12-29 ch-36a).
+ */
+export const yearSaidBefore = (whole, offset) => Number([...String(whole).slice(0, offset).matchAll(/(?<![\d,])(20\d{2})(?=\s?(?:\p{L}|[.-]))/gu)].at(-1)?.[1] || 0);

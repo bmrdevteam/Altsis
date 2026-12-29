@@ -5,6 +5,7 @@
  */
 import { loadRecord, spendRecord } from "../../skills/confirmationStore.js";
 import { parseSse } from "./liveEval.js";
+import { watchSteps } from "./stepChanges.js";
 
 /** 턴 처리기의 응답을 모으는 가짜 응답. SSE 줄과 JSON 응답 둘 다 받는다. */
 export const collectingResponse = () => {
@@ -49,7 +50,8 @@ export const inProcessTurn = (handler) => async ({ user, seasonId, message, hist
     if (card && !card.consumed) await spendRecord(user.academyId, { ...card, consumed: true, status: "cancelled" }); // 화면의 「취소」와 같은 상태
   }
   if (openCardId) req._alterOpenCardId = openCardId; // 앞 턴의 누르지 않은 확인 카드
-  if (deps) req._alterEvalDeps = deps; // 가상 활동(worlds/index.js). 위와 같이 서버 안에서만.
+  const watched = watchSteps();
+  req._alterEvalDeps = { ...deps, onStepChange: watched.onStepChange }; // 가상 활동(worlds/index.js)과 바뀐 줄 기록. 위와 같이 서버 안에서만.
   await handler(req, res);
   const { statusCode, body, json } = read();
   const events = parseSse(body);
@@ -71,6 +73,6 @@ export const inProcessTurn = (handler) => async ({ user, seasonId, message, hist
     }));
   // 실행부터 막힌 도구 호출(이름만). 요약에 「어느 도구가 왜 막혔는지」를 답 원문 없이 남긴다.
   const toolErrors = events.filter((e) => e.event === "tool" && e.data?.status === "error" && e.data?.name).map((e) => e.data.name);
-  return { done, error, steps, tools, toolErrors };
+  return { done, error, steps, tools, toolErrors, changed: watched.rows };
 };
 

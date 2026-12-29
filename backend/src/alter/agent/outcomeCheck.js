@@ -155,7 +155,7 @@ export const OUTCOME_STEP = {
     // 서버가 지은 답(made)은 이미 사실이다. 대조에 맡기면 모델을 더 부르고, 맞는 말을 「확인 카드를 만들었습니다」로 뒤집었다(2026-12-27 시험 서버).
     const checked = env.mode === "chat" && !result.made ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, given: worksOnGiven(env.input), request: env.input?.message, priorDoc: priorDocFromHistory(env.input?.history, env.input?.message), firstTurn }) : { text };
     result.text = checked.text;
-    if (env.mode === "chat" && (outcome.state === "drafted" || outcome.document)) {
+    if (env.mode === "chat" && (outcome.state === "drafted" || (outcome.state === "pending" && outcome.document))) {
       const about = { request: env.input?.message, prior: priorVersion(env) };
       result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, said: saidText(env.input?.history), ...knownFor(env, result), generate: env.reviewGenerate });
       if (result.draft?.kind === "document") {
