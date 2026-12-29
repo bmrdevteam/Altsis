@@ -22,6 +22,15 @@ describe("적어 준 메모로 쓴 글을 메모와 대조하기", () => {
     expect(await matchGivenNotes({ text, message, generate: reply(cut) })).toBe(cut);
     expect(await matchGivenNotes({ text, message: `한 명에 두 문장으로. ${message}`, generate: reply(cut) })).toBe(text);
   });
+  it("글에 남은 받지 않은 평가를 알린다(2026-12-29 ch-51a)", async () => {
+    const generate = async ({ messages }) => {
+      const at = messages[0].content.match(/(\d+)\. [^\n]*차분하게 자기 일을/)?.[1];
+      return { text: at ? `${at}=2` : "OK" };
+    };
+    const out = await matchGivenNotes({ text, message, generate });
+    expect(out.startsWith(text)).toBe(true);
+    expect(out.slice(text.length)).toMatch(/말씀에 없어 제가 정해 넣은 내용입니다: 「차분하게 자기 일을/);
+  });
   it("메모를 적어 주지 않은 말이면 모델을 부르지 않는다", async () => {
     const generate = jest.fn();
     expect(await matchGivenNotes({ text, message: "내일 일정 알려 줘", generate })).toBe(text);

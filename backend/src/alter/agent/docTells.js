@@ -95,10 +95,10 @@ export const tellMade = async ({ content, title = "", request = "", said = "", p
 };
 
 /** 답에 이미 있는 줄은 빼고 셋까지 붙인다. 더 있으면 몇 곳인지 밝힌다: 셋만 적고 끝내 그것이 전부로 읽혔다(2026-12-29 g22 ch-12d·ch-13a). */
-export const withTold = (text, told) => {
-  const said = squash(text);
+export const withTold = (text, told, { where = "문서" } = {}) => {
+  const said = where === "문서" ? squash(text) : ""; // 답이 곧 그 글이면 줄이 답에 있는 것이 당연하다
   const left = told.filter((one) => !said.includes(squash(one)));
   if (!left.length) return text;
-  const more = left.length > TELL_MAX ? `. 이런 곳이 문서에 ${left.length - TELL_MAX}곳 더 있으니 보내기 전에 훑어봐 주세요.` : "";
+  const more = left.length > TELL_MAX ? `. 이런 곳이 ${where}에 ${left.length - TELL_MAX}곳 더 있으니 보내기 전에 훑어봐 주세요.` : "";
   return `${text}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: ${left.slice(0, TELL_MAX).map((one) => `「${one}」`).join(", ")}${more}`;
 };
