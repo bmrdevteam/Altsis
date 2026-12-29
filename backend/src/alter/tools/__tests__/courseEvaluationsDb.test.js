@@ -294,4 +294,14 @@ describe("평가 초안의 수업 범위(#708)", () => {
     const far = await draft(manager, "다른학교 국어 성취도 초안 만들어 줘");
     expect(JSON.stringify(far)).not.toContain("다른학교 국어");
   });
+
+  it("맡은 수업이 없는 관리자가 수업 이름을 빼고 불러도 할 수 없다고 하지 않는다", async () => {
+    const seen = await run({ ...ctxFor(manager), userMessage: "수학 B 성취도 초안 써 줘" });
+    expect(seen.courses.map((row) => row.classTitle)).toEqual(["수학 B"]);
+    for (const summary of [(await run({ ...ctxFor(manager), userMessage: "세특 초안 써 줘" })).summary, (await draft(manager, "세특 초안 써 줘")).stop]) {
+      expect(summary).toContain("학교 관리자라, 이 학교 모든 수업의 평가를 보고 초안을 만들어");
+      expect(summary).toContain("수학 B");
+      expect(summary).not.toContain("다른학교 국어");
+    }
+  });
 });

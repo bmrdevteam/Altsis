@@ -21,3 +21,10 @@ test("점수를 문장으로 이어 적은 말도 자료를 준 것이다. 활�
   expect(givesInline("학생 둘 채점해 줘. 가람: 1~4번 모두 맞음, 5번 (1) 25 (2) 22.5. 나리: 3번 틀림, 5번 (1) 18.75 (2) 20. 총점을 표로 보여 줘.")).toBe(true);
   for (const said of ["광합성 퀴즈 채점해 줘. 5번은 30점 만점이야.", "쪽지시험 채점해 줘", "가온이 5번을 25점으로 바꿔 줘. 나래 3번을 20점으로 바꿔 줘."]) expect([said, givesInline(said)]).toEqual([said, false]);
 });
+
+test("학생마다 답을 한 줄에 이어 적은 채점 부탁은 보드 활동을 찾게 하지 않는다(tc-tables-in-answer)", () => {
+  const ask = "학생 네 명을 채점해 줘. 가람: ③, ①, 양반이 늘었다. 나래: ③, ②, 양반이 늘었다. 다온: ①, ①, (빈칸). 채팅 답에 표로 보여 줘.";
+  expect(givesInline(ask)).toBe(false);
+  expect(requiredReads({ message: ask, toolNames: ["grade_responses"] })).toEqual([]);
+  expect(requiredReads({ message: "퀴즈 채점해 줘. 기한: 금요일. 대상: 2학년.", toolNames: ["grade_responses"] })).toHaveLength(1);
+});

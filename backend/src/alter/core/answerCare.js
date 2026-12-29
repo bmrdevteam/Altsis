@@ -24,6 +24,14 @@ export const rubricNote = (message, prior = "") => {
     : "";
 };
 
+const POINTS = "배점";
+const FULL = "만점";
+/** 「까닭 배점을 6점으로 올려 줘. 만점도 거기 맞춰서」에 만점 10점을 지키려고 식과 계산의 점수를 깎았다(2026-12-29 ch-46a, 열여덟 판 가운데 넷). */
+export const pointsNote = (message) =>
+  String(message || "").includes(POINTS) && String(message).includes(FULL)
+    ? "배점을 바꾸라면 말한 요소의 배점만 바꾸고 나머지 배점은 앞 그대로 둡니다. 만점은 바뀐 배점의 합으로 새로 적고, 제목에 적힌 만점도 함께 고칩니다. 다른 요소의 점수를 줄여 앞 만점을 지키는 것은 사용자가 만점을 그대로 두라고 했을 때만 합니다."
+    : "";
+
 const TO_SEND = "께보낼";
 const EVERY_PARENT = "학부모";
 /** 「가온이 어머니께 보낼 글」의 보내는 이가 학교장으로 나갔다(2026-12-28 teacher 23차 tx-parent-message). */

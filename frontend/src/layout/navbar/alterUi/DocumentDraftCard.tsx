@@ -7,6 +7,7 @@ import { answerPlainText } from "./answerExport";
 import { draftLook } from "./cardTone";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
+import { OlderCard } from "./OlderVersion";
 import { looksLikeRichDraftText } from "./draftPreview";
 import { docTypeName } from "./draftLabels";
 import { TAlterDocumentDraftResult } from "./types";
@@ -77,9 +78,13 @@ const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
 const DocumentDraftCard = (props: Props) => (
   <>
     {(props.draft.earlier || []).map((doc, i) => (
-      <OneDocumentCard key={`${i}-${doc.title}`} draft={doc} applied={false} canApply={false} onApply={props.onApply} />
+      <OlderCard key={`${i}-${doc.title}`} doc={doc}>
+        <OneDocumentCard draft={doc} applied={false} canApply={false} onApply={props.onApply} />
+      </OlderCard>
     ))}
-    <OneDocumentCard {...props} />
+    <OlderCard doc={props.draft}>
+      <OneDocumentCard {...props} />
+    </OlderCard>
   </>
 );
 

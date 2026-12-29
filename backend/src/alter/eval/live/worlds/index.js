@@ -54,7 +54,10 @@ const makeBoard = () => {
   };
 };
 
-const WORLDS = { makeBoard, materials, proposal, proposalAway: () => proposal({ away: true }), workday };
+/** 맡은 수업이 하나도 없는 학교 관리자. 측정 계정은 맡은 수업이 셋이라 이 관리자가 세특을 거절당하는 것을 재지 못했다(#708). */
+const bareManager = () => ({ context: { pageType: "calendar" }, deps: { evaluationMentor: "0".repeat(24) } });
+
+const WORLDS = { bareManager, makeBoard, materials, proposal, proposalAway: () => proposal({ away: true }), workday };
 export const worldOf = (name) => (Object.prototype.hasOwnProperty.call(WORLDS, String(name)) ? WORLDS[name]() : null);
 
 /** 문제의 「{{day}}」를 가상 일정의 실제 날짜로 채운다. 채울 말이 없는 문제는 그대로. */

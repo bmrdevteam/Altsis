@@ -4,7 +4,7 @@
  * 문서 종류를 말하지 않았으며 본문이 짧으면 코드가 답으로 옮긴다.
  */
 
-import { splitDocMark } from "../core/draftEdit.js";
+import { splitDocMark, wantsInAnswer } from "../core/draftEdit.js";
 import { isBriefRequest } from "../core/docContracts.js";
 import { savesToDrive } from "../core/driveSave.js";
 import { asksToWrite, isQuestionWithoutWriting, namesDocumentKind, postsToBoard } from "../routing/rules/intent.js";
@@ -14,6 +14,8 @@ export const INLINE_DRAFT_MAX = 300;
 
 /** 답으로 옮길 본문. 옮기지 않으면 null. 고치던 문서(prior)가 있으면 「인사말은 한 줄만」이어도 카드로 둔다: 거두면 다음 말이 고친 문서를 못 찾는다(ch-10b·11c). */
 export const inlineShortDraft = (draft, message, prior = "") => {
+  // 문서 말고 답에 써 달라고 했는데 문서 도구를 불렀으면 길이와 상관없이 답으로 옮긴다.
+  if (wantsInAnswer(message) && proseField(draft) === "content" && !draft.earlier?.length) return String(draft.content || "").trim() || null;
   if (prior || proseField(draft) !== "content" || draft.earlier?.length) return null;
   const content = String(draft.content || "").trim();
   if (!content || content.length > INLINE_DRAFT_MAX) return null;
@@ -71,6 +73,7 @@ const splitNote = (content) => {
 /** 답을 옮길 문서 초안({ title, content, note }). 옮기지 않으면 null. */
 export const answerAsDocument = (text, message) => {
   const request = String(message || "");
+  if (wantsInAnswer(request)) return null;
   if (!namesDocumentKind(request) || !asksToWrite(request) || postsToBoard(request) || isQuestionWithoutWriting(request)) return null;
   const content = unfence(text);
   if (content.length < DOC_FROM_ANSWER_MIN) return null;
