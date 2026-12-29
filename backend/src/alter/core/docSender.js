@@ -80,7 +80,7 @@ const WITH_THEM = Object.freeze([VISIT, TOUR, ENTRY, EXCHANGE, "진학", "원서
 const SCHOOL = "학교";
 const FROM_US = "드림";
 /**
- * 다른 학교급의 글인데 학교 이름은 듣지 못했는가. 「고등학교 기숙사 안내문이야」에 로그인한 중학교 이름으로 맺은 글이 열두 판 가운데 열 판 나갔다(2026-12-29 ch-11c).
+ * 다른 학교급의 글인데 학교 이름은 듣지 못했는가. 「고등학교 기숙사 안내문이야」에 로그인한 중학교 이름으로 맺은 글이 여섯 판 가운데 다섯 판 나갔다(2026-12-29 ch-11c).
  * 이번 말(message)이 학교를 말하면(「우리 학교 이름 넣어 줘」) 사용자가 정하는 것이라 아니라고 본다.
  */
 export const unnamedSchool = ({ said = "", message = "", schoolName = "" }) => {
