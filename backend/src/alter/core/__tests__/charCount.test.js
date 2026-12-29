@@ -50,6 +50,7 @@ describe("이름표에 적은 어림수(chain ch-25a·ch-10d)", () => {
   test("괄호 안에 다른 말이 있어도 읽는다", () => {
     const real = Math.round(one.length / 10) * 10;
     for (const word of ["공백 포함 ", "수정, "]) expect(fixCharCounts(`문자 (${word}약 400자):\n\n${one}`)).toBe(`문자 (${word}약 ${real}자):\n\n${one}`);
+    expect(fixCharCounts(`학부모께 보낼 문자입니다(약 400자).\n\n${one}`)).toBe(`학부모께 보낼 문자입니다(약 ${real}자).\n\n${one}`);
     const bare = `문자 (공백 제외 약 60자):\n\n${one}`;
     expect(fixCharCounts(bare)).toBe(bare);
   });

@@ -78,8 +78,8 @@ const statedAfter = (text, label) => {
 
 const ABOUT_WORD = "약 ";
 const ABOUT_END = "자)";
-/** 이름표 줄 끝의 꾸밈: 「**문자용 요약 (약 85자)**」를 놓쳤다(2026-12-28 office33 of-notice-pack, 실제 113자). */
-const LINE_END = /[\s*:]+$/;
+/** 이름표 줄 끝의 꾸밈: 「**문자용 요약 (약 85자)**」를 놓쳤다(2026-12-28 office33 of-notice-pack, 실제 113자). 마침표로 끝난 「문자입니다(약 70자).」(실제 79자)도 놓쳤다(2026-12-29 ch-10d). */
+const LINE_END = /[\s*:.]+$/;
 /** 이름표 아래 글이 끝나는 줄: 가로줄, 제목, 다음 이름표. */
 const NEXT_PART = /^\s*(?:-{3,}\s*$|#|\*\*)/;
 const roughly = (real, said) => Math.abs(real - said) <= real * 0.1;
