@@ -130,6 +130,23 @@ const mostLeft = (goal) => (goal < SHORT_GOAL ? goal + SHORT_SLACK : SHORT_LEFT)
 const SHORT_PRIOR_MIN = 400;
 /** 표의 칸막이와 꾸밈 부호, 빈칸을 뺀 글자 수. 표로 바꾸면 부호가 늘어 글자 수만으로는 견줄 수 없다. */
 export const bareLength = (content) => String(content || "").replace(/[\s|*_`#>:-]/g, "").length;
+/** 인쇄한 한 장에 드는 줄 수와 한 줄의 글자 수(A4 본문 글자 크기로 어림). 제목은 간격 때문에 두 줄 가까이, 표는 칸이 좁아 여러 줄이 된다. */
+const PAGE_ROWS = 48;
+const ROW_CHARS = 44;
+const HEADING_ROWS = 1.8;
+const CELL_PAD = 4;
+const CELL_MIN = 6;
+const rowsOf = (line) => {
+  if (!bareLength(line)) return 0;
+  if (line.startsWith("#")) return HEADING_ROWS;
+  if (!line.startsWith("|")) return Math.ceil(line.replace(/[*_`]/g, "").length / ROW_CHARS);
+  const cells = line.split("|").slice(1, -1).map((cell) => cell.trim().length);
+  return Math.max(1, Math.ceil(Math.max(0, ...cells) / Math.max(CELL_MIN, ROW_CHARS / cells.length - CELL_PAD)));
+};
+export const pageRows = (content) => String(content || "").split("\n").reduce((sum, line) => sum + rowsOf(line.trim()), 0);
+/** 한 장으로 줄이려면 남길 몫. 이미 한 장 남짓이면 보통 줄이는 정도로 둔다. */
+const PAGE_LEAST = 0.3;
+export const pageGoal = (prior) => Math.min(SHORT_GOAL, Math.max(PAGE_LEAST, PAGE_ROWS / Math.max(1, pageRows(prior))));
 const lineCount = (content) => String(content || "").split("\n").filter((line) => bareLength(line)).length;
 
 /** 앞 문서를 줄이는 턴(routing/rules/intoDoc.js asksShorter)의 앞 사실. 모델은 글자 수를 세지 못해 줄 수도 함께 말한다. 짧은 글이면 "". */
