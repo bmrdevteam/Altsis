@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { countKey } from "i18n/countKey";
 import { TAltFormField } from "types/altForm";
 import { fieldDisplayLabel } from "./formBuilderPresets";
+import FormIcon from "./FormIcon";
+import type { FormIconName } from "./formIcons";
 import SignupSlots from "./SignupSlots";
 import {
   applySignupRule,
@@ -28,7 +30,7 @@ type Props = {
   onSave: () => Promise<string | null>;
 };
 
-const MODE_ICONS: Record<TSignupMode, string> = {
+const MODE_ICONS: Record<TSignupMode, FormIconName> = {
   none: "all_inclusive",
   firstCome: "group",
   reserve: "grid_view",
@@ -75,9 +77,7 @@ const SignupCard = ({ fields, onChange, formId, isDirty, onSave }: Props) => {
             disabled={mode !== "none" && rule.mode === "none" && candidates.length === 0}
             onClick={() => pickMode(mode)}
           >
-            <span className="material-symbols-outlined" aria-hidden>
-              {MODE_ICONS[mode]}
-            </span>
+            <FormIcon name={MODE_ICONS[mode]} size={22} />
             <span className={style.modeText}>
               <strong>{t(`signup.mode.${mode}`)}</strong>
               <small>{t(`signup.example.${mode}`)}</small>

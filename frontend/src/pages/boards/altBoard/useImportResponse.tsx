@@ -7,6 +7,7 @@ import i18n from "i18n";
 import { Dispatch, ReactNode, SetStateAction, useState } from "react";
 import Popup from "components/popup/Popup";
 import { TAltForm } from "types/altForm";
+import type { FormIconName } from "./formIcons";
 import ResponsePicker from "./ResponsePicker";
 import boardStyle from "./altBoard.module.scss";
 import style from "./importResponse.module.scss";
@@ -22,7 +23,7 @@ export const useImportResponse = (
   /** 넓은 화면의 작업 레일에 넣을 단추 */
   action: {
     key: string;
-    icon: string;
+    icon: FormIconName;
     label: string;
     shortLabel: string;
     onClick: () => void;
