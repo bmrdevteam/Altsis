@@ -2,6 +2,7 @@
  * 계획 카드 기록 읽기(agent/agentPlan.js에서 나눔). 카드 질문·보기 이름·보기 ref(계획)를 짓고 읽는다.
  * 무거운 도구 모듈을 부르지 않아 services/alterAiTask.js(「AI 작업 요청」 단추)도 부를 수 있다.
  */
+import { pickedWith, withMore } from "../core/cardAnswer.js";
 import { lastAssistantText } from "./historyText.js";
 
 export const PLAN_QUESTION = "이렇게 할까요?";
@@ -52,7 +53,8 @@ export const planGoFrom = (message, history = []) => planReplyFrom(message, hist
 export const planAiTaskFrom = (message, history = []) => planReplyFrom(message, history, PLAN_AI_TASK);
 
 const planReplyFrom = (message, history, label) => {
-  if (String(message || "").trim() !== label) return null;
+  const more = pickedWith(message, label);
+  if (more === null) return null;
   const last = lastAssistantText(history);
   if (!last.startsWith(PLAN_QUESTION)) return null;
   const ref = REF_RE.exec(last);
@@ -62,7 +64,7 @@ const planReplyFrom = (message, history, label) => {
   const at = rows.map((row) => row?.role).lastIndexOf("assistant");
   const askedAt = rows
     .slice(0, Math.max(0, at))
-    .map((row, i) => (row?.role === "user" && String(row.content || "").trim() && ![PLAN_GO, PLAN_AI_TASK].includes(String(row.content).trim()) ? i : -1))
+    .map((row, i) => (row?.role === "user" && String(row.content || "").trim() && ![PLAN_GO, PLAN_AI_TASK].some((one) => pickedWith(row.content, one) !== null) ? i : -1))
     .filter((i) => i >= 0)
     .pop();
   if (askedAt == null) return null;
@@ -74,5 +76,5 @@ const planReplyFrom = (message, history, label) => {
     .map((line) => line.trim());
   // 실행은 처음 요청을 새로 받은 것처럼 한다: 그 앞 대화만 기록으로 넘겨, 카드와 「진행」이 되묻기 답으로 합쳐지지 않게.
   const planned = coded.steps.map((step, i) => ({ ...step, purpose: String(steps[i] || "").replace(/^\d+\.\s*/, "") || step.quote }));
-  return { tools: coded.tools, steps, planned, request: String(asked.content).trim(), before: rows.slice(0, askedAt) };
+  return { tools: coded.tools, steps, planned, request: withMore(asked.content, more), before: rows.slice(0, askedAt) };
 };

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-b46c0f199c3fc474 -->
+<!-- guide-source-ko: sha256-c94e5a4f9b7fe31a -->
 # Work with Alter
 
 Turn on AI, teach it your school's standards, and get drafts.
@@ -71,7 +71,7 @@ Alter reads the board and writes the notice for you.
 
 **Good to know**
 
-- If you ask with “Document” chosen under “Skills”, a card first checks how to write it. Press “Write” to start.
+- If you ask with “Document” chosen under “Skills”, a card lets you choose how to write it. Send your message and Alter starts at once with the settings on the card.
 - Nothing changes until you press “Apply”.
 - If it is not quite right, keep talking, for example “Make it shorter”.
 

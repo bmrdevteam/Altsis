@@ -16,7 +16,7 @@ import { officialBody, withoutUnknownColumns, wrongWeekdays } from "../../../ser
 import { settleSamples } from "../../../services/docForm/samples.js";
 import { checkedTotals, wrongSums } from "../../../services/docForm/sums.js";
 import { approvalValue, circulationValue, lineText, peopleGuide } from "./formalPeople.js";
-import { answerValue, isSimpleField, respondentFields } from "./responseAnswers.js";
+import { answerShown, answerValue, conditionText, isSimpleField, respondentFields, visibleTo } from "./responseAnswers.js";
 
 const FORMAL = new Set(["docResponse", "approval", "circulation"]);
 const squash = (text) => String(text || "").replace(/\s+/g, "");
@@ -50,7 +50,7 @@ export const formalGuide = (form, candidates, last, rules = "") => {
   const fields = respondentFields(form);
   const lines = [];
   const simple = fields.filter(isSimpleField);
-  if (simple.length) lines.push(`답 칸(answers): ${simple.map((field) => `「${field.label}」${field.required ? "(필수)" : ""}${field.options?.length ? ` 보기 ${field.options.join("/")}` : ""}`).join(", ")}`);
+  if (simple.length) lines.push(`답 칸(answers): ${simple.map((field) => `「${field.label}」${field.required ? "(필수)" : ""}${field.options?.length ? ` 보기 ${field.options.join("/")}` : ""}${conditionText(field, form.fields)}`).join(", ")}`);
   for (const field of docsOf(form)) lines.push(`문서 「${field.label}」의 자리(document의 slot에 번호나 이름):\n${describeDocResponseSlotsForPrompt(templateOf(field)).list}`);
   lines.push(...peopleGuide(form, fields, candidates, last));
   const manual = manualOf(form);
@@ -83,8 +83,10 @@ const documentValues = (field, given, official) => {
   return { src, slots, values, trimmed, totals: tables.flatMap((value) => (value ? checkedTotals(value) : [])) };
 };
 
+const shownValue = (field, value) => (field.type === "checkbox" || typeof value === "object" ? answerShown(field, value) : String(value));
+
 /** 답 칸들. 이름이 같은 문서 자리(제목)가 있으면 한쪽에만 써도 둘 다 채운다. */
-const simpleValues = (form, answers, docs) => {
+const simpleValues = (form, answers, docs, facts) => {
   const fields = respondentFields(form).filter(isSimpleField);
   const data = {};
   const shown = [];
@@ -92,7 +94,7 @@ const simpleValues = (form, answers, docs) => {
     const want = squash(one.question);
     const field = want ? fields.find((each) => squash(each.label) === want) || fields.find((each) => squash(each.label).includes(want)) : fields.length === 1 ? fields[0] : null;
     if (!field) return { error: `「${one.question || ""}」 답 칸이 없습니다. 답 칸: ${quoted(fields.map((each) => each.label))}` };
-    const made = answerValue(field, one.answer);
+    const made = answerValue(field, one.answer, facts);
     if (made.error) return { error: made.error };
     data[field._id] = made.value;
   }
@@ -103,9 +105,16 @@ const simpleValues = (form, answers, docs) => {
       if (data[field._id] === undefined && doc.values[i] && field.type === "text") data[field._id] = doc.values[i];
       else if (data[field._id] !== undefined && !doc.values[i]) doc.values[i] = String(data[field._id]);
     }
-    if (data[field._id] !== undefined) shown.push({ label: field.label, value: Array.isArray(data[field._id]) ? data[field._id].join(", ") : String(data[field._id]) });
+    if (data[field._id] !== undefined) shown.push({ label: field.label, value: shownValue(field, data[field._id]) });
   }
   return { data, shown, missing: fields.filter((field) => field.required && field.type !== "checkbox" && (data[field._id] === undefined || data[field._id] === "")).map((field) => field.label) };
+};
+
+/** 말한 답에서 보이는 칸만 남긴 양식. 답이 틀린 칸은 여기서 거르지 않는다(simpleValues가 까닭을 말한다). */
+const shownForm = (form, answers, facts) => {
+  if (!respondentFields(form).some((field) => field.displayCondition?.enabled)) return form;
+  const { data } = simpleValues(form, answers, [], facts);
+  return data ? { ...form, fields: visibleTo(respondentFields(form), data, facts) } : form;
 };
 
 /**
@@ -115,7 +124,9 @@ const simpleValues = (form, answers, docs) => {
  * @param {{ candidates: { approval: object[], circulation: object[] }, writer: string, today: string }} facts
  * @returns {{ error?: string, data?: object, card?: Array<{ label: string, value: string }>, left?: string[], manual?: string[], draft?: boolean, line?: object[] }}
  */
-export const buildFormalResponse = (form, said, { candidates, writer, today }) => {
+export const buildFormalResponse = (whole, said, { candidates, writer, today, now, zone }) => {
+  const facts = { people: candidates.circulation, now, zone };
+  const form = shownForm(whole, said.answers || [], facts);
   const fields = respondentFields(form);
   const docs = [];
   const docFields = docsOf(form);
@@ -125,7 +136,7 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
     if (made.error) return { error: made.error };
     docs.push({ field, ...made });
   }
-  const simple = simpleValues(form, said.answers || [], docs);
+  const simple = simpleValues(form, said.answers || [], docs, facts);
   if (simple.error) return { error: simple.error };
 
   const data = { ...simple.data };

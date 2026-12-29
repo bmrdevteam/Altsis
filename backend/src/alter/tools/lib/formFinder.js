@@ -49,4 +49,14 @@ export const pickFilingForms = (pairs, query, { byTitle = false } = {}) => {
   return { kind: best.length === 1 ? "one" : "many", pairs: best.slice(0, 5) };
 };
 
+const TITLE_MIN = 4;
+/** 말에 제목이 그대로 든 양식 하나. 「출장 신청서」와 「출장 신청서(해외)」가 다 맞으면 긴 이름이다. 같은 이름이 둘이면 고르지 않는다. */
+export const namedForm = (pairs, text) => {
+  const said = fold(text);
+  const hits = (pairs || []).filter((pair) => fold(pair.form?.title).length >= TITLE_MIN && said.includes(fold(pair.form.title)));
+  const longest = Math.max(0, ...hits.map((pair) => fold(pair.form.title).length));
+  const best = hits.filter((pair) => fold(pair.form.title).length === longest);
+  return best.length === 1 ? best[0] : null;
+};
+
 export { respondPath } from "./screenPaths.js";
