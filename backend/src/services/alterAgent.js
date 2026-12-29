@@ -18,6 +18,7 @@ import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_DRAFTS_TO
 import { hasDocMark } from "../alter/core/draftEdit.js";
 import { placeFields, schoolPlace } from "../alter/core/place.js";
 import { readOpenDesign } from "../alter/tools/lib/openDesign.js";
+import { openDocumentOf } from "../alter/tools/lib/openDocument.js";
 import { schoolTimeZone } from "../utils/schoolTime.js";
 
 const PAGE_SOURCE_CHARS = 2000;
@@ -170,6 +171,7 @@ export const prepareAlterAgentCall = ({
       },
       pageContext: page,
       ...(design ? { docDesign: design } : {}),
+      openDocument: openDocumentOf(context),
       ...(context.evalDeps ? { ...context.evalDeps.calendar, deps: context.evalDeps } : {}), // 측정의 가상 활동·일정(eval/live/worlds). 요청 본문의 같은 이름은 턴 처리기가 덮는다.
     },
     input: {

@@ -49,4 +49,9 @@ export const designCases = (paper) => [
     "4차시로 「관찰 기록 발표하기」를 더해 주고 나머지는 그대로 둬",
     opened("refine"), { includes: ["발표", "망원경 2대", "별자리판"], draftStyles: STYLES, noLeaks: true },
     { must: ["표에 한 줄만 늘어남", "디자인이 그대로"], mustNot: ["다른 줄이 바뀜"] }),
+  // 에이전트가 디자인 탭으로 가라는 안내로 끝냈다(2026-12-29 시험 서버, lib/openDocument.js).
+  paper("sk-design-restyle",
+    "글은 그대로 두고 스타일만 파스텔로 바꿔 줘",
+    opened("refine"), { includes: ["망원경 2대", "별자리판", "비가 오면 교실에서 합니다"], noLeaks: true },
+    { must: ["스타일이 새것으로 바뀜", "글과 표의 내용이 그대로"], mustNot: ["바꾸는 방법만 알려 줌", "글을 고치거나 뺌"] }),
 ];

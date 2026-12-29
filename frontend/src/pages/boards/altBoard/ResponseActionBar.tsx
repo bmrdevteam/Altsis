@@ -1,9 +1,11 @@
 import i18n from "i18n";
+import FormIcon from "./FormIcon";
+import type { FormIconName } from "./formIcons";
 import style from "./altBoard.module.scss";
 
 export type TResponseAction = {
   key: string;
-  icon: string;
+  icon: FormIconName;
   label: string;
   shortLabel: string;
   onClick: () => void;
@@ -36,13 +38,7 @@ export const ResponseActionRail = ({ actions }: Props) =>
           title={action.label}
           aria-label={action.label}
         >
-          <span
-            className="material-symbols-outlined"
-            style={{ fontSize: 20, lineHeight: 1 }}
-            aria-hidden
-          >
-            {action.icon}
-          </span>
+          <FormIcon name={action.icon} size={20} />
           <span className={style.railActionLabel}>{action.shortLabel}</span>
         </button>
       ))}
