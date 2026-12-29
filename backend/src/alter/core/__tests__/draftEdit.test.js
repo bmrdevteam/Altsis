@@ -136,3 +136,14 @@ test("제목 안의 「」도 제목이다: 고친 문서의 이름이 잘리지
   const history = [{ role: "assistant", content: `만들었습니다.\n\n[작성한 문서「${title}」. 사용자 화면의 카드에 있는 버튼: 복사]\n# 문항\n1번 「전류」란?` }];
   expect(priorDocFromHistory(history)).toEqual({ title, content: "# 문항\n1번 「전류」란?" });
 });
+
+test("문서 뒤에 답에 바로 쓴 글이 열려 있으면 이어지는 고치기는 그 글이다(#2847 59묶음)", () => {
+  const doc = { role: "assistant", content: "만들었습니다.\n\n[작성한 문서「학생자치회 규정」]\n# 학생자치회 규정\n\n제1조 목적" };
+  const letter = { role: "assistant", content: `학부모님께\n${"자치회 활동을 안내드립니다. ".repeat(20)}` };
+  const history = [{ role: "user", content: "규정을 문서로 정리해 줘" }, doc, { role: "user", content: "가정통신문으로 바꿔서 문서는 새로 만들지 말고 이 답에 바로 써 줘" }, letter];
+  expect(priorDocFromHistory(history, "보낸 날짜도 넣어서 다시 써 줘")).toBeNull();
+  expect(priorDocFromHistory([...history, { role: "user", content: "날짜도 넣어 줘" }, letter], "인사말을 줄여 줘")).toBeNull();
+  expect(priorDocFromHistory(history, "규정에 제2조를 넣어 줘")?.title).toBe("학생자치회 규정");
+  expect(priorDocFromHistory(history, "앞 문서에도 넣어 줘")?.title).toBe("학생자치회 규정");
+  expect(priorDocFromHistory([history[0], doc, { role: "user", content: "누가 회장이야?" }, letter], "날짜도 넣어 줘")?.title).toBe("학생자치회 규정");
+});
