@@ -37,7 +37,7 @@
       role="status"
       style="position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif;box-sizing:border-box;background:#fff;"
     >
-      <p>로딩중</p>
+      <p></p>
     </div>
     <script>
       (function () {
@@ -45,6 +45,23 @@
         var retryKey = "altsis-boot-retry";
         var shown = false;
         var root = document.getElementById("root");
+        // 마지막으로 보인 언어(src/i18n/lastLocale.ts)
+        var words = {
+          loading: "로딩중",
+          failed: "화면을 불러오지 못했습니다.",
+          reload: "새로고침",
+        };
+        try {
+          if (localStorage.getItem("AppLocale") === "en") {
+            words = {
+              loading: "Loading",
+              failed: "Couldn't load the page.",
+              reload: "Reload",
+            };
+            document.documentElement.lang = "en";
+          }
+        } catch (e) {}
+        document.querySelector("#boot-status p").textContent = words.loading;
         if (!root) return;
 
         function storageGet() {
@@ -98,12 +115,12 @@
             wrap.removeChild(wrap.firstChild);
           }
           var msg = document.createElement("p");
-          msg.textContent = "화면을 불러오지 못했습니다.";
+          msg.textContent = words.failed;
           wrap.appendChild(msg);
           if (isStandalone()) {
             var btn = document.createElement("button");
             btn.type = "button";
-            btn.textContent = "새로고침";
+            btn.textContent = words.reload;
             btn.style.cssText =
               "min-height:44px;padding:8px 16px;font-size:16px;cursor:pointer;";
             btn.addEventListener("click", function () {
