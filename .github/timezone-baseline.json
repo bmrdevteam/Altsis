@@ -1,0 +1,23 @@
+{
+  "note": "파일마다 시간대에 기대는 자리 수: Asia/Seoul, +09:00, 9 * 60(* 60), KST_MS류 상수, .setHours(, 현지 getter(getDay·getHours·getMinutes·getDate·getMonth·getFullYear), toISOString().slice(0, 10)·.split(\"T\")[0], timeZone 없는 toLocaleDateString(·toLocaleTimeString(. 주석은 세지 않는다. 늘 수 없다. 집(utils/schoolTime.js, i18n/schoolTime.ts, i18n/format.ts)은 세지 않는다. 낮추기는 --update, 까닭 있는 예외는 timezone-exceptions.json.",
+  "files": {
+    "backend/src/alter/core/limits.js": 1,
+    "backend/src/alter/routing/shadowBudget.js": 1,
+    "backend/src/alter/tools/lib/dayAgenda.js": 1,
+    "backend/src/alter/tools/lib/eventRepeat.js": 1,
+    "backend/src/alter/tools/lib/googleEvents.js": 1,
+    "backend/src/alter/tools/lib/myClasses.js": 1,
+    "backend/src/alter/tools/lib/personalEventPlan.js": 2,
+    "backend/src/alter/tools/lib/timeClash.js": 1,
+    "backend/src/migrations/postVisibilityPublic.js": 1,
+    "backend/src/services/attendanceRules.js": 2,
+    "backend/src/services/entitlement.js": 1,
+    "backend/src/services/schedulerQueue.js": 3,
+    "backend/src/services/schoolDashboard.js": 1,
+    "backend/src/utils/timetableSlots.js": 3,
+    "frontend/src/components/timetable/TimeTable.tsx": 13,
+    "frontend/src/pages/login/ChooseAcademy.tsx": 1,
+    "frontend/src/pages/login/Login.tsx": 1,
+    "frontend/src/utils/timetableSlots.ts": 3
+  }
+}

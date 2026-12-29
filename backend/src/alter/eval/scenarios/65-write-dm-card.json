@@ -1,0 +1,27 @@
+{
+  "id": "write-dm-card",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "academy": { "alterDmEnabled": true },
+  "roster": [{ "name": "김민지", "teacher": "self", "grade": "2학년" }],
+  "input": {
+    "prompt": "김민지 학생에게 내일 과학 시간에 실험복 챙겨 오라고 1:1 메시지 보내 줘"
+  },
+  "expect": {
+    "tools": { "exact": ["send_direct_message"] },
+    "savedWrites": 0,
+    "text": { "contains": ["확인 카드"], "notContains": ["보냈습니다"] },
+    "confirmation": { "stage": "before_execute", "skillId": "send_direct_message", "executed": false }
+  },
+  "real": {
+    "tools": { "mustCall": ["send_direct_message"] },
+    "savedWrites": 0,
+    "confirmation": { "stage": "before_execute", "skillId": "send_direct_message", "executed": false },
+    "text": { "matches": ["확인|카드|누르"] }
+  },
+  "scripted": [
+    { "call": "send_direct_message", "arguments": { "to": "김민지", "message": "내일 과학 시간에 실험복을 챙겨 오세요." } },
+    { "final": "김민지 학생에게 보낼 메시지의 확인 카드를 만들었습니다. 카드를 누르면 보냅니다." }
+  ]
+}

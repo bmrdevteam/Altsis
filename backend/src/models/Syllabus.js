@@ -135,6 +135,11 @@ const syllabusSchema = mongoose.Schema(
       required: true,
     },
     temp: Object,
+    coverImage: String,
+    coverColor: String,
+
+    // Alt Board 참조
+    altBoard: mongoose.Types.ObjectId,
   },
   { timestamps: true }
 );
@@ -173,6 +178,8 @@ syllabusSchema.methods.getSubdocument = function () {
     year: this.year,
     term: this.term,
     classTitle: this.classTitle,
+    coverImage: this.coverImage,
+    coverColor: this.coverColor,
     time: this.time,
     classroom: this.classroom,
     subject: this.subject,

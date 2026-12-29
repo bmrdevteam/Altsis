@@ -27,7 +27,7 @@
  *
  */
 
-import { CSSProperties } from "react";
+import { CSSProperties, ReactNode, useEffect, useRef } from "react";
 import Svg from "../../assets/svg/Svg";
 import style from "./popup.module.scss";
 
@@ -35,11 +35,13 @@ type Props = {
   children: JSX.Element | JSX.Element[];
   footer?: JSX.Element | JSX.Element[];
   setState: any;
-  title?: string;
+  title?: ReactNode;
   style?: CSSProperties;
   closeBtn?: boolean;
   borderRadius?: string;
   contentScroll?: boolean;
+  /** content 영역 overflow (기본: contentScroll 여부에 따름) */
+  contentOverflow?: "auto" | "scroll" | "hidden" | "visible";
 };
 /**
  * Popup component
@@ -75,12 +77,38 @@ type Props = {
   </Popup>
   }
  */
+/** 열린 팝업 순서. ESC는 맨 위 팝업 하나만 닫는다(팝업 안 팝업). */
+const openPopups: number[] = [];
+let nextPopupId = 1;
+
 const Popup = (props: Props) => {
+  const setStateRef = useRef(props.setState);
+  setStateRef.current = props.setState;
+
+  // ESC로 닫는다. 바깥을 눌러 닫는 것과 같은 동작이다(#711: 캘린더 설정·일정 상세 팝업이 ESC로 닫히지 않음).
+  useEffect(() => {
+    const id = nextPopupId++;
+    openPopups.push(id);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+      if (openPopups[openPopups.length - 1] !== id) return;
+      event.preventDefault();
+      setStateRef.current(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      const at = openPopups.indexOf(id);
+      if (at >= 0) openPopups.splice(at, 1);
+    };
+  }, []);
+
   /**
    * return the component
    */
   return (
     <div
+      data-editor-popup
       style={{
         position: "fixed",
         top: 0,
@@ -96,7 +124,9 @@ const Popup = (props: Props) => {
     >
       <div className={style.popup_container} style={props.style}>
         <div className={style.popup}>
-          <div className={style.title}>{props.title}</div>
+          <div className={style.title} data-popup-title>
+            {props.title}
+          </div>
           {props.closeBtn && (
             <div
               className={style.x}
@@ -110,11 +140,24 @@ const Popup = (props: Props) => {
         </div>
         <div
           className={style.content}
-          style={{ overflowY: props.contentScroll ? "scroll" : "hidden" }}
+          style={{
+            overflowY:
+              props.contentOverflow ??
+              (props.contentScroll ? "scroll" : "hidden"),
+            overflowX:
+              props.contentOverflow ??
+              (props.contentScroll ? "auto" : "hidden"),
+            position: "relative",
+            zIndex: 2,
+          }}
         >
           {props.children}
         </div>
-        {props.footer && <div className={style.footer}>{props.footer}</div>}
+        {props.footer && (
+          <div className={style.footer} style={{ position: "relative", zIndex: 0 }}>
+            {props.footer}
+          </div>
+        )}
       </div>
       <div
         className={style.popup_background}

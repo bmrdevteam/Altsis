@@ -1,0 +1,750 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "학급 운영 보드",
+  "description": "출결 신고, 체험학습, 상담, 기초 조사와 학급 안내를 모은 담임 보드",
+  "payload": {
+    "name": "학급 운영 보드",
+    "description": "출결 신고, 체험학습, 상담, 기초 조사와 학급 안내를 모은 담임 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#f59e0b",
+    "chatIcon": "school",
+    "activities": [
+      {
+        "title": "학생 기초 조사",
+        "description": "학기를 시작하며 담임이 알아 둘 것을 모읍니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "불러 주면 좋은 이름",
+            "type": "text",
+            "required": false,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "비상 연락처 1(이름, 관계, 전화)",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "비상 연락처 2(이름, 관계, 전화)",
+            "type": "text",
+            "required": false,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "학교에 오는 방법",
+            "type": "select",
+            "required": true,
+            "options": [
+              "걸어서",
+              "자전거",
+              "대중교통",
+              "보호자 차",
+              "학교 차",
+              "기숙사"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "알레르기나 알아 두어야 할 건강 정보",
+            "type": "textarea",
+            "required": false,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "좋아하는 것과 잘하는 것",
+            "type": "textarea",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "어렵거나 도움이 필요한 과목",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "관심 있는 진로",
+            "type": "text",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "올해 꼭 해 보고 싶은 것",
+            "type": "textarea",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "담임에게 하고 싶은 말",
+            "type": "textarea",
+            "required": false,
+            "order": 9
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "결석 신고서",
+        "description": "결석, 지각, 조퇴, 결과의 까닭과 증빙을 냅니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "안내",
+            "type": "content",
+            "required": false,
+            "content": "- 결석한 날부터 5일 안에 냅니다.\n- 아파서 사흘 이상 결석하면 진단서나 의사 소견서를 붙입니다.\n- 이틀까지는 처방전, 보호자 의견서로 대신할 수 있습니다.",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "종류",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "결석",
+              "지각",
+              "조퇴",
+              "결과"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "날짜",
+            "type": "multiDate",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "빠진 시간",
+            "type": "text",
+            "required": true,
+            "order": 3,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "지각"
+                },
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "조퇴"
+                },
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "결과"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "까닭",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "질병",
+              "출석 인정(경조사, 대회 등)",
+              "기타"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "자세한 사유",
+            "type": "textarea",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "증빙 서류",
+            "type": "select",
+            "required": true,
+            "options": [
+              "진단서·소견서",
+              "진료 확인서",
+              "처방전·약 봉투",
+              "보호자 의견서",
+              "경조사·대회 확인 서류"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "증빙 자료",
+            "type": "file",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "보호자 연락처",
+            "type": "text",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "담임 확인",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "담임",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 11
+          },
+          {
+            "_id": "f13",
+            "label": "출결 처리",
+            "type": "select",
+            "required": false,
+            "options": [
+              "질병",
+              "출석 인정",
+              "기타",
+              "미인정"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 12
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "조퇴·외출 신청",
+        "description": "학생이 학교를 나가기 전에 담임의 허락을 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "종류",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "조퇴",
+              "외출"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "날짜",
+            "type": "date",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "나가는 시각",
+            "type": "time",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "돌아오는 시각",
+            "type": "time",
+            "required": true,
+            "order": 3,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f1",
+                  "operator": "equals",
+                  "value": "외출"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "사유",
+            "type": "textarea",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "보호자에게 알렸나요",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "알렸어요",
+              "아직이에요"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "증빙 자료",
+            "type": "file",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "담임 확인",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "담임",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "교외체험학습 신청서",
+        "description": "체험학습의 기간, 계획, 인솔자를 적어 학교의 허가를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "안내",
+            "type": "content",
+            "required": false,
+            "content": "- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "기간",
+            "type": "multiDate",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "신청 일수",
+            "type": "number",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "올해 이미 쓴 일수",
+            "type": "number",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "학습 형태",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "가족 여행",
+              "친인척 방문",
+              "답사·견학",
+              "체험 활동"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "목적지",
+            "type": "text",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "숙박 장소",
+            "type": "text",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "목적",
+            "type": "textarea",
+            "required": true,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "날짜별 계획",
+            "type": "docResponse",
+            "required": true,
+            "content": "| 날짜 | 장소 | 할 일 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "인솔자 이름과 관계",
+            "type": "text",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "인솔자 연락처",
+            "type": "text",
+            "required": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "5일 이상이면 일주일에 한 번 담임과 통화합니다",
+            "type": "checkbox",
+            "required": true,
+            "order": 11
+          },
+          {
+            "_id": "f13",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 12
+          },
+          {
+            "_id": "f14",
+            "label": "보호자 연락처",
+            "type": "text",
+            "required": true,
+            "order": 13
+          },
+          {
+            "_id": "f15",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 14
+          },
+          {
+            "_id": "f16",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "담임",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "교감",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 15
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "교외체험학습 보고서",
+        "description": "다녀온 곳과 배운 점을 사진과 함께 정리해 냅니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "제목",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "기간",
+            "type": "multiDate",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "다녀온 곳",
+            "type": "text",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "함께 간 사람",
+            "type": "text",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "날짜별로 한 일",
+            "type": "docResponse",
+            "required": true,
+            "content": "| 날짜 | 장소 | 한 일 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "배우고 느낀 점",
+            "type": "textarea",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "사진과 증빙",
+            "type": "file",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "담임 확인",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "담임",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 8
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "상담 신청",
+        "description": "학생과 보호자가 바라는 때와 이야기할 것을 적어 상담을 신청합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "상담 받는 사람",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "학생",
+              "보호자",
+              "학생과 보호자"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "바라는 날짜",
+            "type": "multiDate",
+            "required": true,
+            "validation": {
+              "allowedDays": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "바라는 시간",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "점심시간",
+              "방과후",
+              "저녁"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "상담 방법",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "만나서",
+              "전화",
+              "화상"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "이야기할 것",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "공부",
+              "진로·진학",
+              "친구 관계",
+              "학교생활",
+              "마음 건강",
+              "기타"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "미리 알리고 싶은 것",
+            "type": "textarea",
+            "required": false,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "정한 날짜와 시간",
+            "type": "text",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 6
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "학급 규칙",
+        "content": "## 우리가 바라는 학급\n\n## 약속\n\n| 약속 | 지키는 방법 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n\n## 지키지 못했을 때\n\n## 규칙을 고칠 때\n\n- 제안하는 방법:\n- 정하는 때:",
+        "isPinned": true,
+        "category": "규칙"
+      },
+      {
+        "title": "가정통신문",
+        "content": "## 안녕하십니까\n\n## 알려 드립니다\n\n- 일시:\n- 장소:\n- 대상:\n- 비용:\n- 준비물:\n\n## 일정\n\n| 날짜 | 내용 | 비고 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 회신\n\n- 내는 것:\n- 기한:\n- 문의:",
+        "isPinned": false,
+        "category": "안내"
+      }
+    ]
+  }
+}

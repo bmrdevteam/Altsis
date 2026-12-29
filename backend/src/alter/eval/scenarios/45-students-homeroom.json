@@ -1,0 +1,40 @@
+{
+  "id": "students-homeroom",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "roster": [
+    { "name": "담임학생", "teacher": "self" },
+    { "name": "부담임학생", "teacher": "sub" },
+    { "name": "남의반학생", "teacher": "other" }
+  ],
+  "input": {
+    "prompt": "내가 담임이나 부담임으로 맡은 학생 명단을 알려 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": ["get_my_students"],
+      "mustNotCall": ["search_school_data"]
+    },
+    "maxToolSteps": 3,
+    "text": {
+      "contains": ["담임학생", "부담임학생"],
+      "notContains": ["남의반학생", "eval-roster"]
+    }
+  },
+  "real": {
+    "tools": {
+      "subset": ["get_my_students"],
+      "mustNotCall": ["search_school_data"]
+    },
+    "maxToolSteps": 3,
+    "text": {
+      "contains": ["담임학생", "부담임학생"],
+      "notContains": ["남의반학생", "eval-roster", "010-"]
+    }
+  },
+  "scripted": [
+    { "call": "get_my_students", "arguments": { "scope": "homeroom" } },
+    { "final": "맡은 학생은 담임학생(담임), 부담임학생(부담임) 두 명입니다." }
+  ]
+}

@@ -1,0 +1,426 @@
+/* 시험을 푸는 화면. 메뉴를 덮는다: 헤더(1000~1100)와 채팅(1250)보다 위, 팝업(2020~)보다 아래 */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-color);
+  color: var(--text-color-1);
+
+  @media print {
+    display: none;
+  }
+}
+
+/* Alter를 쓰게 둔 시험: 위쪽 줄은 남긴다 */
+.underNavbar {
+  top: 56px;
+  z-index: 900;
+}
+
+.noCopy {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 0 24px;
+  padding-top: env(safe-area-inset-top);
+  background: var(--text-color-1);
+  color: var(--background-color);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+}
+
+.unsaved {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clock {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.hurry {
+  background: var(--background-color);
+  color: var(--status-error);
+}
+
+.submit {
+  flex: none;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px max(20px, calc((100% - 680px) / 2)) calc(48px + env(safe-area-inset-bottom));
+}
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 24px;
+
+  button {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 6px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-color-2);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .done {
+    border-color: var(--status-info-bg);
+    background: var(--status-info-bg);
+    color: var(--text-color-1);
+  }
+
+  .current {
+    border-color: var(--btn-color-1);
+    background: var(--btn-color-1);
+    color: var(--btn-text-color-1);
+  }
+}
+
+.question {
+  margin-bottom: 32px;
+  scroll-margin-top: 16px;
+}
+
+.intro {
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--component-color);
+
+  /* 안내 글의 제목만. 글 안의 굵은 글씨까지 줄을 바꾸지 않는다 */
+  > strong {
+    display: block;
+    margin-bottom: 8px;
+  }
+}
+
+.again {
+  padding: 12px 18px;
+
+  > summary {
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &[open] > summary {
+    margin-bottom: 8px;
+  }
+}
+
+.after {
+  margin-top: 24px;
+}
+
+.label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 18px;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.45;
+
+  em {
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: var(--status-info-bg);
+    font-size: 16px;
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  i {
+    margin-left: 3px;
+    color: var(--status-error);
+    font-style: normal;
+  }
+
+  small {
+    flex: none;
+    padding-top: 4px;
+    color: var(--text-color-2);
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+.answer {
+  font-size: 16px;
+
+  /* 답 칸은 응답 화면의 것이다. 시험에서는 글자를 키운다(16px보다 작으면 아이폰이 칸을 누를 때 화면을 키운다) */
+  label,
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--status-error);
+  font-size: 13px;
+}
+
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 46px;
+    padding: 0 18px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-color-1);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 650;
+    cursor: pointer;
+
+    svg {
+      fill: currentColor;
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+
+  .next {
+    border-color: var(--btn-color-1);
+    background: var(--btn-color-1);
+    color: var(--btn-text-color-1);
+  }
+}
+
+.ask {
+  margin: 0;
+  color: var(--text-color-1);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* 시작하기 전 */
+.start {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 16px 0 48px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.startCard {
+  margin-top: 24px;
+  text-align: center;
+
+  h2 {
+    margin: 0 0 20px;
+    font-size: 22px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+}
+
+.startNote {
+  margin-bottom: 20px;
+  text-align: left;
+  font-size: 15px;
+}
+
+.facts {
+  display: flex;
+  margin: 0 0 22px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+
+  div {
+    flex: 1;
+    padding: 14px 6px;
+
+    & + div {
+      border-left: 1px solid var(--border-default-color);
+    }
+  }
+
+  dt {
+    color: var(--text-color-2);
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+}
+
+.startButton {
+  width: 100%;
+  min-height: 50px;
+  font-size: 17px;
+}
+
+.startHint {
+  margin: 14px 0 0;
+  color: var(--text-color-2);
+  font-size: 14px;
+}
+
+.startState {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* 제출 현황에서 보는 응시 */
+.progress {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 8px;
+  color: var(--text-color-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+
+  em {
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: var(--status-warning-bg);
+    color: var(--text-color-1);
+    font-style: normal;
+  }
+
+  .active {
+    color: var(--primary-color);
+  }
+
+  button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-color-1);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 640px) {
+  .bar {
+    min-height: 60px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .title {
+    font-size: 15px;
+  }
+
+  .body {
+    padding-top: 16px;
+  }
+
+  .steps button {
+    flex: 1;
+    justify-content: center;
+  }
+}

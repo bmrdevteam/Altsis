@@ -1,70 +1,84 @@
-/**
- * @file Editor Component
- *
- * 2022 9/26 - started developing a new editor component due to scalability and more reliable code
- *
- * GOAL
- *  - design the rendering process tobe more simnple
- *  - style the blocks only
- *  - develop with auth states : edit & view
- *  - preview mode for editor
- *
- *
- * @author seedlessapple <luminousseedlessapple@gmail.com>
- *
- * -------------------------------------------------------
- *
- * IN PRODUCTION
- *
- * -------------------------------------------------------
- *
- * IN MAINTENANCE
- *
- * -------------------------------------------------------
- *
- * IN DEVELOPMENT
- * - Editor Component
- *
- * -------------------------------------------------------
- *
- * DEPRECATED
- *
- * -------------------------------------------------------
- *
- * NOTES
- *
- */
-
-import { useState } from "react";
+import { useEffect } from "react";
+import { useAuth } from "contexts/authContext";
+import { hasAnySchoolManagerRole } from "utils/schoolManager";
+import useRegisterAlterForm from "hooks/useRegisterAlterForm";
+import useUnsavedChangesGuard from "./functions/useUnsavedChangesGuard";
+import useEditorShortcuts from "./functions/useEditorShortcuts";
 
 import style from "./editor.module.scss";
-import { EditorProvider } from "./functions/editorContext";
-import useEditorStore from "./functions/useEditorStore";
-import useReload from "./functions/useReload";
+import useEditorStore from "./store/useEditorStore";
+import { useEditorSource } from "./editorSource";
+import Loading from "../components/loading/Loading";
 import Content from "./layout/Content";
 import Header from "./layout/Header";
 import Sidebar from "./layout/sidebar/Sidebar";
+import useNarrow from "hooks/useNarrow";
+import InlineToolbar from "./layout/InlineToolbar";
+import EditorToast from "./layout/EditorToast";
 
 type Props = { id: string };
 
-/**
- *
- * @param id the form id
- *
- * @returns
- */
 function Editor(props: Props) {
-  const { callPageReload, _init } = useReload();
-  const { preview } = useEditorStore();
+  const { FormAPI, source } = useEditorSource();
+  const { currentUser } = useAuth();
+  const mode = useEditorStore((s) => s.mode);
+  const sidebarOpen = useEditorStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useEditorStore((s) => s.setSidebarOpen);
+  const isLoading = useEditorStore((s) => s.isLoading);
+  const loadForm = useEditorStore((s) => s.loadForm);
+  const formType = useEditorStore((s) => s.formType);
+  const title = useEditorStore((s) => s.title);
+  const canManage = hasAnySchoolManagerRole(currentUser);
+
+  useRegisterAlterForm({
+    enabled: !isLoading && canManage && !source,
+    formId: props.id,
+    formType,
+    label: title || "양식 문서",
+    getForm: () => {
+      const s = useEditorStore.getState();
+      return {
+        formId: s.formId || props.id,
+        title: s.title,
+        formType: s.formType,
+        blocks: s.blocks,
+        dirty: s.getIsDirty(),
+      };
+    },
+    applyFormDraft: (next) =>
+      useEditorStore.getState().applyFormDraft(next),
+  });
+
+  useUnsavedChangesGuard(!isLoading);
+
+  // 휴대폰에서는 옆 칸이 본문을 덮으므로 접어 둔 채로 연다
+  const narrow = useNarrow();
+  useEffect(() => setSidebarOpen(!narrow), [narrow, setSidebarOpen]);
+
+  useEffect(() => {
+    loadForm(props.id, FormAPI);
+  }, [props.id]);
+
+  useEditorShortcuts(FormAPI);
+
+  if (isLoading) {
+    return (
+      <div className={style.editor}>
+        <Loading />
+      </div>
+    );
+  }
 
   return (
-    <EditorProvider id={props.id}>
-      <div className={style.editor}>
-        <Header/>
-        {!preview && <Sidebar callPageReload={callPageReload} />}
-        <Content reloadHook={_init} />
+    <div className={style.editor}>
+      <Header />
+      <div style={{ position: "relative", display: "flex", flex: 1, minHeight: 0, overflow: "hidden" }}>
+        <Content />
+        {mode === "edit" && sidebarOpen && <Sidebar />}
       </div>
-    </EditorProvider>
+      {mode === "edit" && <InlineToolbar />}
+      <EditorToast />
+    </div>
   );
 }
 

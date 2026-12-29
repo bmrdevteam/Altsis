@@ -28,13 +28,13 @@
  * @version 1.0
  *
  */
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import i18n from "i18n";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 
 import style from "style/pages/enrollment.module.scss";
-
-// navigation bar
 
 import _ from "lodash";
 import Tab from "components/tab/Tab";
@@ -44,14 +44,51 @@ import EnrolledCourseList from "./tab/Enrolled/List";
 import CreatedCourseList from "./tab/Created/List";
 import MentoringCourseList from "./tab/Mentoring/List";
 import useAPIv2 from "hooks/useAPIv2";
+import useRegisterAlterCourseList from "hooks/useRegisterAlterCourseList";
+import { countAttentionCourseTodos } from "./groupCourseTodos";
+import { useCourseTodos } from "./useCourseTodos";
+import { TabItem } from "components/tab/tabItems";
+import { COURSE_LIST_TAB, COURSE_LIST_TAB_LEGACY_NAME, TCourseListTab, courseListTabOfHash } from "./courseTabKeys";
+import { courseListAlterLabel, courseListAlterScopeNote } from "./courseAlterText";
 
 type Props = {};
 
 const Course = (props: Props) => {
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
+  const location = useLocation();
   const { SyllabusAPI } = useAPIv2();
 
   const { currentSeason, currentUser, currentRegistration } = useAuth();
+  const {
+    items: courseTodoItems,
+    evaluationBySyllabusId,
+    refresh: refreshCourseTodos,
+  } = useCourseTodos();
+
+  /** 사이드바 course-todos count와 동일 규칙(평가중·승인만) */
+  const tabBadges = useMemo(() => {
+    const mentoring = countAttentionCourseTodos(
+      courseTodoItems,
+      "mentoring"
+    );
+    const created = countAttentionCourseTodos(courseTodoItems, "created");
+    const badges: Record<string, number> = {};
+    if (mentoring > 0) badges[COURSE_LIST_TAB.mentoring] = mentoring;
+    if (created > 0) badges[COURSE_LIST_TAB.created] = created;
+    return badges;
+  }, [courseTodoItems]);
+
+  /**
+   * 배지는 탭의 수업 수가 아니라 확인할 일이 있는 수업 수다(#783: 「개설 수업 4」를 개설 수업 4개로 읽음).
+   * 숫자만으로는 헤더의 「개설 수업 7개」와 달라 보이므로, 무엇을 세는지 배지에 적는다.
+   */
+  const tabBadgeTitles = useMemo(() => {
+    const titles: Record<string, string> = {};
+    for (const [tab, n] of Object.entries(tabBadges)) {
+      titles[tab] = i18n.t(n === 1 ? "courses:listTab.badgeTitleOne" : "courses:listTab.badgeTitleMany", { n });
+    }
+    return titles;
+  }, [tabBadges]);
 
   const [enrolledCourseList, setEnrolledCourseList] = useState<any[]>([]);
   const [createdCourseList, setCreatedCourseList] = useState<any[]>([]);
@@ -92,40 +129,97 @@ const Course = (props: Props) => {
     setEnrolledCourseList(enrolled);
     setCreatedCourseList(created);
     setMentoringCourseList(mentoring);
+    refreshCourseTodos();
   };
 
   useEffect(() => {
     if (!currentRegistration) {
-      alert("등록된 학기가 없습니다.");
+      alert(i18n.t("courses:c.noSeason"));
       navigate("/");
     } else {
       updateCourses();
     }
   }, [currentRegistration]);
 
-  const items = () => {
-    if (currentRegistration.role === "teacher")
-      return {
-        시간표: <TimeTable courseList={enrolledCourseList} />,
-        "수강 현황": <EnrolledCourseList courseList={enrolledCourseList} />,
-        "개설 수업": <CreatedCourseList courseList={createdCourseList} />,
-        "담당 수업": (
-          <MentoringCourseList
-            courseList={mentoringCourseList}
-            updateCourses={updateCourses}
-          />
-        ),
-      };
-    return {
-      시간표: <TimeTable courseList={enrolledCourseList} />,
-      "수강 현황": <EnrolledCourseList courseList={enrolledCourseList} />,
-      "개설 수업": <CreatedCourseList courseList={createdCourseList} />,
-    };
-  };
+  const activeTab = useMemo(
+    () => courseListTabOfHash(location.hash) ?? COURSE_LIST_TAB.timetable,
+    [location.hash]
+  );
+
+  const seasonLabel =
+    currentRegistration?.year && currentRegistration?.term
+      ? `${currentRegistration.year} ${currentRegistration.term}`
+      : "";
+
+  /** 탭에 불러온 수업 목록 (Alter 근거) */
+  const coursesForAlter = useMemo(() => {
+    if (activeTab === COURSE_LIST_TAB.mentoring) return mentoringCourseList;
+    if (activeTab === COURSE_LIST_TAB.created) return createdCourseList;
+    return enrolledCourseList;
+  }, [
+    activeTab,
+    mentoringCourseList,
+    createdCourseList,
+    enrolledCourseList,
+  ]);
+
+  useRegisterAlterCourseList({
+    enabled: !!currentRegistration && !!currentSeason?.formTimetable,
+    label: courseListAlterLabel(activeTab),
+    scopeNote: courseListAlterScopeNote(activeTab, enrolledCourseList.length),
+    seasonLabel,
+    getCourses: () => coursesForAlter,
+    getEnrolledIds: () =>
+      enrolledCourseList.map((c) => String(c._id || "")).filter(Boolean),
+  });
+
+  // 키는 주소·비교용(courseTabKeys.ts), 이름은 사전에서. legacy는 예전 주소의 해시 이름.
+  const tabItem = (key: TCourseListTab, element: JSX.Element): TabItem => ({
+    key,
+    label: i18n.t(`courses:listTab.${key}`),
+    element,
+    legacy: [COURSE_LIST_TAB_LEGACY_NAME[key]],
+  });
+
+  const items = (): TabItem[] => [
+    tabItem(COURSE_LIST_TAB.timetable, <TimeTable courseList={enrolledCourseList} />),
+    tabItem(
+      COURSE_LIST_TAB.enrolled,
+      <EnrolledCourseList
+        courseList={enrolledCourseList}
+        updateCourses={updateCourses}
+        evaluationBySyllabusId={evaluationBySyllabusId}
+      />
+    ),
+    tabItem(
+      COURSE_LIST_TAB.created,
+      <CreatedCourseList
+        courseList={createdCourseList}
+        evaluationBySyllabusId={evaluationBySyllabusId}
+      />
+    ),
+    ...(currentRegistration.role === "teacher"
+      ? [
+          tabItem(
+            COURSE_LIST_TAB.mentoring,
+            <MentoringCourseList
+              courseList={mentoringCourseList}
+              updateCourses={updateCourses}
+              evaluationBySyllabusId={evaluationBySyllabusId}
+            />
+          ),
+        ]
+      : []),
+  ];
+
   return (
     <>
       <div className={style.section}>
-        {currentSeason?.formTimetable ? <Tab items={items()} /> : <></>}
+        {currentSeason?.formTimetable ? (
+          <Tab items={items()} badges={tabBadges} badgeTitles={tabBadgeTitles} />
+        ) : (
+          <></>
+        )}
       </div>
     </>
   );

@@ -27,7 +27,9 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useState, useRef, useEffect } from "react";
+import { classroomNamesFromRows } from "utils/seasonListFile";
 import * as xlsx from "xlsx";
 
 // components
@@ -56,7 +58,7 @@ function Upload(props: Props) {
       var wb = xlsx.read(fileData, { type: "binary" });
       wb.SheetNames.forEach(function (sheetName) {
         var rowObjList = xlsx.utils.sheet_to_json(wb.Sheets[sheetName]);
-        res.push(...rowObjList.map((obj: any) => obj["강의실"] || ""));
+        res.push(...classroomNamesFromRows(rowObjList as Record<string, unknown>[]));
       });
       setClassroomList(res);
       props.classroomListRef.current = res;
@@ -71,7 +73,7 @@ function Upload(props: Props) {
       e.target.files[0].type !==
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     ) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("admin:users.bulk.badFile"));
       return;
     }
     setSelectedFile(e.target.files[0]);
@@ -104,7 +106,7 @@ function Upload(props: Props) {
             }}
             onClick={handleProfileUploadButtonClick}
           >
-            {selectedFile ? "파일 변경" : "파일 선택"}
+            {selectedFile ? i18n.t("admin:users.bulk.changeFile") : i18n.t("admin:users.bulk.chooseFile")}
           </Button>
           <div
             style={{
@@ -113,7 +115,7 @@ function Upload(props: Props) {
               color: "gray",
             }}
           >
-            {selectedFile ? selectedFile.name : "선택된 파일이 없습니다."}
+            {selectedFile ? selectedFile.name : i18n.t("admin:users.bulk.noFile")}
           </div>
 
           <input
@@ -140,7 +142,7 @@ function Upload(props: Props) {
               align: "center",
             },
             {
-              text: "강의실",
+              text: i18n.t("admin:seasons.classroom.name"),
               key: 0,
               type: "string",
             },

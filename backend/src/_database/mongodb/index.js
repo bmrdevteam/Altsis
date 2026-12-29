@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { root } from "./root.js";
 import { Academy } from "../../models/index.js";
+import { logger } from "../../log/logger.js";
 
 const getURL = (dbName) => {
   return `${process.env[
@@ -21,7 +22,7 @@ if (process.env.NODE_ENV.trim() !== "test") {
       }
     });
 
-    console.log("✅ MongoDB is connected");
+    logger.info("MongoDB is connected");
     isConnected = true;
   }).select("+dbName");
 }
@@ -29,8 +30,8 @@ if (process.env.NODE_ENV.trim() !== "test") {
 const addConnection = (academy) => {
   conn[academy.academyId] = mongoose.createConnection(getURL(academy.dbName));
 
-  console.log(
-    `🌿 Connection is made: [${academy.academyId}(${academy.dbName})]`
+  logger.info(
+    `Connection is made: [${academy.academyId}(${academy.dbName})]`
   );
 };
 
@@ -38,7 +39,21 @@ const deleteConnection = async (academyId) => {
   await conn[academyId].db.dropDatabase();
   delete conn[academyId];
 
-  console.log(`🍂 Connection is removed: [${academyId}]`);
+  logger.info(`Connection is removed: [${academyId}]`);
 };
 
-export { conn, addConnection, deleteConnection, isConnected };
+/**
+ * 아카데미 DB 연결이 있는지 본다. conn은 평범한 객체라 conn["constructor"]처럼
+ * 상속된 이름도 참이 되므로, 요청 값으로 고르는 곳은 이 함수를 쓴다.
+ */
+const hasAcademyConnection = (academyId) =>
+  typeof academyId === "string" &&
+  Object.prototype.hasOwnProperty.call(conn, academyId);
+
+export {
+  conn,
+  addConnection,
+  deleteConnection,
+  isConnected,
+  hasAcademyConnection,
+};

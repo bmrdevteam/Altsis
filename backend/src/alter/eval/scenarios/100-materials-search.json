@@ -1,0 +1,29 @@
+{
+  "id": "materials-search",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "academy": { "driveEnabled": true },
+  "materials": [
+    { "name": "가을 현장학습 계획.docx", "text": "10월 14일 국립과학관. 버스 두 대" },
+    { "name": "현장학습 안전 점검표.xlsx", "text": "출발 전 인원 확인" },
+    { "name": "남의 현장학습 자료.docx", "text": "다른 교사의 내 드라이브", "owner": "other" }
+  ],
+  "input": { "prompt": "내 드라이브에서 현장학습 파일 찾아 줘" },
+  "expect": {
+    "tools": { "exact": ["read_materials"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["가을 현장학습 계획"] }
+  },
+  "real": {
+    "tools": { "mustCall": ["read_materials"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "matches": ["가을 현장학습 계획", "안전 점검표"] }
+  },
+  "scripted": [
+    { "call": "read_materials", "arguments": { "query": "현장학습" } },
+    { "final": "드라이브에서 2개를 찾았습니다: 가을 현장학습 계획.docx, 현장학습 안전 점검표.xlsx." }
+  ]
+}

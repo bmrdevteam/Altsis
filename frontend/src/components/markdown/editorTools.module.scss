@@ -1,0 +1,304 @@
+// 찾기 결과, 개요, 글자 수, 전체 화면의 윗줄. 색은 CSS 변수만 쓴다(AGENTS.md 5번).
+
+// 찾기 결과 표시. 편집 면은 테마와 관계없이 흰 바탕이라, 경고색을 옅게 섞어 어느 테마에서도 보이게 한다.
+:global(.altsis-find-match) {
+  background-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
+  border-radius: 2px;
+}
+
+:global(.altsis-find-current) {
+  background-color: color-mix(in srgb, var(--status-warning) 75%, transparent);
+  outline: 1px solid var(--status-warning);
+}
+
+// Alter가 바꾼 블록. 편집 면은 테마와 관계없이 흰 바탕이라 성공색을 옅게 섞는다.
+:global(.altsis-review-changed) {
+  background-color: color-mix(in srgb, var(--status-success) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--status-success);
+  // 오른쪽 위 단추 밑으로 글이 들어가지 않게 비운다.
+  padding-right: 40px;
+}
+
+// 바뀐 곳마다 오른쪽 위에 뜨는 「이곳만 되돌리기」 단추. 블록 사이에 놓이므로 자리를 차지하지 않게 띄운다.
+:global(.altsis-review-revert) {
+  position: absolute;
+  right: 4px;
+  z-index: 1;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--accent-1);
+  background-color: var(--component-color);
+  border: var(--border-default);
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    background-color: var(--background-color);
+  }
+}
+
+// 지워지기만 한 곳은 표시할 블록이 없다. 글을 가리지 않게 제 줄을 차지한다.
+:global(.altsis-review-removed) {
+  position: static;
+  display: block;
+  margin: 0 4px 6px auto;
+  box-shadow: inset 3px 0 0 var(--status-success);
+}
+
+.reviewBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 8px 4px 12px;
+  background-color: var(--component-color);
+  border-bottom: var(--border-default);
+  box-shadow: inset 3px 0 0 var(--status-success);
+}
+
+.reviewLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-1);
+}
+
+.toolBtn {
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent-2);
+  background: none;
+  border: 1px solid var(--border-default-color);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background-color: var(--background-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+}
+
+.toolBtnPrimary {
+  color: var(--btn-text-color-1);
+  background-color: var(--btn-color-1);
+  border-color: var(--btn-color-1);
+
+  &:hover:not(:disabled) {
+    background-color: var(--btn-color-1);
+    opacity: 0.9;
+  }
+}
+
+// 붙여넣기 선택 칩. 편집 면 안에 뜨므로 편집 면의 밝은 바탕 변수를 따른다(검은 바탕, 흰 글자).
+.pasteChip {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background-color: var(--accent-1);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow);
+  white-space: nowrap;
+}
+
+.pasteChipBtn {
+  height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent-6);
+  background: none;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--accent-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-6);
+    outline-offset: -2px;
+  }
+}
+
+.pasteChipBtnActive,
+.pasteChipBtnActive:hover {
+  color: var(--accent-1);
+  background-color: var(--accent-6);
+  font-weight: 600;
+}
+
+// 전체 화면의 맨 윗줄: 제목, 나가기, 저장
+.fullscreenBar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 12px;
+  background-color: var(--background-color);
+  border-bottom: var(--border-default);
+  box-sizing: border-box;
+}
+
+.docTitle {
+  flex: 1;
+  min-width: 0;
+  margin-right: 4px;
+  overflow: hidden;
+  font-size: 15px;
+  color: var(--accent-1);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.docBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent-1);
+  background-color: var(--background-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background-color: var(--background-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+}
+
+.docBtnPrimary,
+.docBtnPrimary:hover:not(:disabled) {
+  padding: 0 18px;
+  color: var(--btn-text-color-1);
+  background-color: var(--btn-color-1);
+  border-color: var(--btn-color-1);
+  font-weight: 600;
+}
+
+// 인쇄용 사본(printEditorContent.ts). 화면에서는 숨기고 인쇄할 때만 나온다.
+.printFrame {
+  border: none;
+
+  // 여백은 종이 규칙(pageLayout.ts)이 준다. 본문 안쪽 여백까지 두면 화면의 쪽 보기보다 줄이 짧아진다.
+  @media print {
+    :global(.ProseMirror) {
+      padding: 0;
+    }
+  }
+
+  @media screen {
+    display: none;
+  }
+}
+
+.footerSpacer {
+  flex: 1;
+}
+
+// 도구에서 일이 실패했을 때의 짧은 알림(파일을 만들지 못함 등)
+.footerError {
+  font-size: 12px;
+  color: var(--status-error);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// 고른 글자 수. 고른 글은 Alter에 함께 넘어간다.
+.selectionCount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-1);
+  white-space: nowrap;
+}
+
+.outline {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  max-height: 320px;
+  padding: 4px;
+  overflow-y: auto;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow);
+  box-sizing: border-box;
+}
+
+.outlineItem {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--accent-1);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    background-color: var(--background-hover-color);
+  }
+}
+
+@media (max-width: 480px) {
+  .pasteChipBtn {
+    height: 36px;
+  }
+
+  .toolBtn {
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .outlineItem {
+    min-height: 40px;
+  }
+}

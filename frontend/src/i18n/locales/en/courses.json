@@ -1,0 +1,372 @@
+{
+  "c": {
+    "noSeason": "No registered season.",
+    "status": "Status",
+    "confirmed": "Approved",
+    "notConfirmed": "Not approved",
+    "confirming": "In approval",
+    "confirmTitle": "Approval status",
+    "teacherId": "Teacher ID",
+    "teacherName": "Teacher name",
+    "cantCancelConfirm": "Approval cannot be withdrawn once students have enrolled.",
+    "grade": "Grade",
+    "name": "Name",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "ok": "OK",
+    "print": "Print",
+    "none": "None",
+    "reset": "Reset",
+    "select": "Select",
+    "close": "Close",
+    "all": "All",
+    "confirmDelete": "Really delete it?",
+    "done": "Done.",
+    "error": "An error occurred.",
+    "course": "Course"
+  },
+  "meta": {
+    "classTitle": "Course",
+    "classroom": "Classroom",
+    "time": "Time",
+    "point": "Credits",
+    "limit": "Capacity",
+    "countLimit": "Enrolled/Capacity",
+    "owner": "Created by",
+    "teacher": "Teacher"
+  },
+  "listTab": {
+    "timetable": "Timetable",
+    "enrolled": "Enrollment status",
+    "created": "Courses I opened",
+    "mentoring": "Courses I teach",
+    "badgeTitle": "{{n}} courses need attention (awaiting approval or in evaluation)",
+    "badgeTitleOne": "{{n}} course needs attention (awaiting approval or in evaluation)",
+    "badgeTitleMany": "{{n}} courses need attention (awaiting approval or in evaluation)"
+  },
+  "tab": {
+    "syllabus": "Syllabus",
+    "users": "Users",
+    "evaluation": "Evaluation",
+    "board": "Board"
+  },
+  "enroll": {
+    "noPermission": "You do not have permission to enroll.",
+    "creditApplied": "Credits applied",
+    "creditMax": "Max",
+    "creditMin": "Min",
+    "title": "Enrollment",
+    "overMax": "You are over the maximum credits ({{max}}). Please cancel some courses.",
+    "viewAria": "Enrollment view settings",
+    "apply": "Enroll",
+    "dup": "Clash",
+    "dupAlert": "This clashes with your timetable.",
+    "full": "Full",
+    "fullAlert": "This course is full.",
+    "creditOver": "Over credits",
+    "creditOverAlert": "You are over the maximum credits.",
+    "sending": "Sending",
+    "sendingDesc": "Sending your request",
+    "waiting": "You are in the enrollment queue.",
+    "waitCount": "{{ahead}} ahead of you and {{behind}} behind you.",
+    "waitNote": "Reconnecting will make your wait longer.",
+    "canceled": "Canceled.",
+    "cancelMany": "Cancel enrollment for the {{n}} selected students?\nAny evaluations written will be deleted too.",
+    "cancelOne": "Cancel enrollment in '{{title}}'?\nAny evaluations written will be deleted too."
+  },
+  "filter": {
+    "all": "All {{n}}",
+    "available": "Open {{n}}",
+    "defaultAria": "Course list view settings",
+    "enrolledAria": "Enrollment status view settings",
+    "createdAria": "Opened courses view settings",
+    "mentoringAria": "Taught courses view settings",
+    "listAria": "All courses view settings"
+  },
+  "list": {
+    "title": "All courses"
+  },
+  "design": {
+    "noPermission": "You do not have permission to open a course."
+  },
+  "created": {
+    "toList": "Go to list",
+    "crumb": "Courses I opened / {{pid}}"
+  },
+  "enrolled": {
+    "goMentoring": "You teach this course. Go to the teaching page?",
+    "noEval": "No evaluations to show."
+  },
+  "evalChip": {
+    "none": "None",
+    "waiting": "Waiting",
+    "inProgress": "Evaluating",
+    "done": "Done",
+    "title": "Evaluation: {{label}}"
+  },
+  "mentoring": {
+    "draftFilled": "Alter's draft filled {{n}} cells. Nothing is saved yet. Check them, then press Save on each row.",
+    "draftFilledOne": "Alter's draft filled {{n}} cell. Nothing is saved yet. Check it, then press Save on the row.",
+    "draftFilledMany": "Alter's draft filled {{n}} cells. Nothing is saved yet. Check them, then press Save on each row.",
+    "draftNone": "There were no empty cells for Alter's draft. Cells already written were left as they are.",
+    "evalCsvFile": "{{title}}_evaluation_form.csv",
+    "confirmDeleteWithEval": "Really delete it? Evaluations will be deleted too.",
+    "boardSettings": "Board settings",
+    "noMatch": "No students match."
+  },
+  "users": {
+    "uninvite": "Remove from course",
+    "notConfirmed": "Students cannot be invited because the course is not approved.",
+    "noPermission": "You do not have permission to invite to this course.",
+    "roster": "Roster",
+    "attendance": "Register",
+    "myAttendance": "My attendance",
+    "summary": "Summary",
+    "syncTitle": "Sync board members with current students",
+    "syncing": "Syncing...",
+    "sync": "Sync students",
+    "invite": "Invite",
+    "syncDone": "Sync complete: {{added}} added, {{removed}} removed"
+  },
+  "att": {
+    "confirmClear": "The reason and memo you wrote will be cleared too. Clear it?",
+    "noDates": "No class dates could be made because the timetable or season period is missing.",
+    "noDatesEdit": "No class dates could be made because the timetable or season period is missing. Pick a date in the calendar above to take attendance.",
+    "noStudents": "No students yet.",
+    "progress": "{{done}}/{{total}}",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "saveFailed": "Could not save",
+    "statusCol": "Attendance",
+    "noteCol": "Reason · Memo (memos are visible to teachers only)",
+    "left": "<b>{{n}}</b> left",
+    "markRest": "Mark remaining {{n}} present",
+    "prev": "Previous class",
+    "next": "Next class",
+    "pickDate": "Pick date",
+    "today": "Today",
+    "otherDay": "Another day",
+    "dl": {
+      "kind": {
+        "summary": {
+          "title": "Totals by student",
+          "desc": "Present, late, left-early and absent counts and attendance rate per student"
+        },
+        "dates": {
+          "title": "Full register by date",
+          "desc": "Students × class dates, like a paper register"
+        }
+      },
+      "fileSummary": "{{title}} attendance totals {{period}}",
+      "fileDates": "{{title}} attendance by date {{period}}",
+      "title": "Download attendance",
+      "what": "What to download",
+      "whichAria": "Table to download",
+      "period": "Period",
+      "file": "File",
+      "formatAria": "File format",
+      "excel": "Excel",
+      "withNotes": "Include reasons and memos",
+      "getExcel": "Download Excel file",
+      "getCsv": "Download CSV file",
+      "count": "Classes: {{sessions}} · Students: {{students}}"
+    },
+    "note": {
+      "confirmClose": "Close without saving the reason and memo?",
+      "aria": "Write a reason for {{name}}",
+      "reason": "Reason",
+      "memo": "Memo",
+      "teacherOnly": "Teachers only"
+    },
+    "period": {
+      "all": "Whole season",
+      "month": "This month",
+      "custom": "Pick a period",
+      "first": "Start",
+      "last": "End",
+      "from": "Start date",
+      "to": "End date"
+    },
+    "row": {
+      "pending": "Not marked yet",
+      "fix": "Edit",
+      "addReason": "+ Add reason",
+      "aria": "Attendance for {{name}}"
+    },
+    "sum": {
+      "download": "Download",
+      "times": "{{n}}",
+      "people": "{{n}} students",
+      "peopleOne": "{{n}} student",
+      "peopleMany": "{{n}} students",
+      "avgRate": "Average attendance",
+      "avgRateSub": "Share of recorded classes not absent",
+      "late": "Late",
+      "early": "Left early",
+      "absent": "Absent",
+      "shapeAria": "Table layout",
+      "byStudent": "Totals by student",
+      "byDate": "By date",
+      "hintStudents": "Lowest attendance first · press a student for records by date",
+      "legend": "○ Present △ Late ▽ Left early ✕ Absent",
+      "noSessions": "No classes in this period.",
+      "noRecord": "No attendance recorded yet",
+      "allPresent": "All present",
+      "missing": "Unmarked {{n}}",
+      "noRecords": "No attendance recorded.",
+      "rate": "Attendance rate",
+      "sessions": "Classes"
+    },
+    "mine": {
+      "none": "No attendance recorded yet."
+    }
+  },
+  "bulk": {
+    "pickFirst": "Select students to invite.",
+    "unknownError": "An unknown error occurred.",
+    "pickTitle": "Choose students to invite",
+    "invite": "Invite",
+    "role": "Role",
+    "teacher": "Teacher",
+    "student": "Student",
+    "group": "Group",
+    "teacherId": "Teacher ID",
+    "teacherName": "Teacher name",
+    "progressTitle": "Inviting students",
+    "failed": "Some students could not be invited."
+  },
+  "evalBar": {
+    "csvTemplate": "Download CSV template",
+    "csvImport": "Import CSV",
+    "boardImport": "Import from activities",
+    "searchPlaceholder": "Search name, ID, grade",
+    "searchAria": "Search students in evaluation",
+    "columnsAria": "Evaluation columns"
+  },
+  "imp": {
+    "noMapping": "(Not mapped)",
+    "pickForm": "Select a form.",
+    "noMapped": "No fields are mapped to evaluation items.",
+    "done": "Import complete",
+    "filled": "Filled: {{n}}",
+    "kept": "Kept as is: {{n}}",
+    "noResponse": "No response: {{n}}",
+    "noValue": "No value: {{n}}",
+    "unknownId": "Unknown ID: {{n}}",
+    "unknownColumn": "Unknown column: {{n}}",
+    "boardTitle": "Import evaluations from activities",
+    "importing": "Importing...",
+    "fillEmpty": "Fill empty cells only",
+    "boardDesc": "Submitted values from the course board's activity form go only into <b>empty cells</b> of the evaluation table. Evaluations already entered do not change.",
+    "loadingForms": "Loading forms…",
+    "noForms": "There are no published forms to import from.",
+    "formLabel": "Activity form",
+    "noEditable": "No evaluation items can be edited by teachers.",
+    "noFields": "This form has no fields that can be imported.",
+    "formField": "Form field",
+    "evalItem": "Evaluation item",
+    "previewLoading": "Calculating preview…",
+    "willFill": "Cells to fill (estimate): {{n}}",
+    "willKeep": "Kept as is (estimate): {{n}}",
+    "willNoResponse": "No response (estimate): {{n}}",
+    "willNoValue": "No value (estimate): {{n}}",
+    "cantRead": "The file could not be read.",
+    "noRows": "No valid rows. Check that the first row has an ID (or studentId) column.",
+    "pickCsv": "Select a CSV file.",
+    "nothingToFill": "There are no empty cells to fill.",
+    "csvTitle": "Import evaluations from CSV",
+    "csvDesc": "Evaluation values from the CSV go only into <b>empty cells</b>. Evaluations already entered do not change. Students are matched by the ID column.",
+    "chooseCsv": "Choose CSV file",
+    "chosen": "Selected: {{name}}",
+    "matched": "Matched students: {{n}}",
+    "csvNoValue": "No CSV value: {{n}}",
+    "unknownIds": "Unknown IDs ({{n}}):",
+    "ignored": "Ignored columns: {{columns}}"
+  },
+  "boardPanel": {
+    "none": "No board is linked to this course.",
+    "creating": "Creating...",
+    "create": "Create course board"
+  },
+  "table": {
+    "fold": "Collapse",
+    "more": "Show more",
+    "searchOf": "Search {{name}}",
+    "viewAll": "Show all",
+    "view10": "10 per page",
+    "view50": "50 per page",
+    "view100": "100 per page",
+    "view200": "200 per page",
+    "csv": "Download as CSV",
+    "json": "Download as JSON",
+    "add": "Add",
+    "widthOf": "{{name}} width"
+  },
+  "cover": {
+    "badType": "This file type is not supported.",
+    "tooLarge": "Only photos of 5MB or less can be used.",
+    "upload": "Upload file",
+    "url": "Enter URL",
+    "imageUpload": "Upload image",
+    "apply": "Apply",
+    "placeholderColor": "Placeholder color",
+    "title": "Cover image"
+  },
+  "view": {
+    "classroom": "Classroom: {{v}}",
+    "time": "Time: {{v}}",
+    "point": "Credits: {{v}}",
+    "limit": "Capacity: {{v}}",
+    "owner": "Created by: {{v}}",
+    "teacher": "Teacher: {{v}}",
+    "status": "Status: {{v}}",
+    "students": "Students"
+  },
+  "draft": {
+    "confirmPaste": "Replace what you have written with the loaded syllabus?",
+    "addTitle": "Open a course",
+    "editTitle": "Edit syllabus",
+    "load": "Load a syllabus",
+    "author": "Author",
+    "pickRoomTime": "Choose classroom and time",
+    "needSubject": "Enter the subject.",
+    "needTitle": "Enter a title.",
+    "needTeacher": "Select a teacher.",
+    "needTime": "Select a time.",
+    "badPoint": "Enter credits as 0 or a positive number.",
+    "badLimit": "Enter capacity as 0 or a positive number.",
+    "create": "Create",
+    "updated": "Updated.",
+    "warnTitle": "When editing a syllabus that has students",
+    "warnSubject": "Changing the <b>subject</b> may change evaluation information.",
+    "warnTime": "The <b>time</b> cannot be changed.",
+    "warnLimit": "<b>Capacity</b> cannot be set below the number of students."
+  },
+  "room": {
+    "released": "Released because {{classroom}} is already in use then: {{times}}",
+    "pick": "Choose classroom"
+  },
+  "mentorPopup": {
+    "title": "Choose teachers"
+  },
+  "paste": {
+    "title": "Choose a syllabus to copy",
+    "scopeAria": "Syllabus scope",
+    "mine": "My syllabuses",
+    "school": "Whole school",
+    "year": "School year",
+    "term": "Season",
+    "search": "Course, creator, subject",
+    "subject": "Subject",
+    "ownerMe": "{{name}} (me)",
+    "me": "Me"
+  },
+  "updatedEval": {
+    "title": "Changed evaluation items",
+    "type": "Type",
+    "before": "Before",
+    "after": "After"
+  }
+}

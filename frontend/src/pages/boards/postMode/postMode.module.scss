@@ -1,0 +1,135 @@
+/* 문서 쓰기 화면의 원본을 고치는 칸과, 파일을 열거나 형태를 바꿀 때 묻는 창 */
+.pane {
+  display: flex;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.lossNote {
+  margin: 0;
+  font-size: 14px;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 바뀌지 않는 앞부분, 적는 이름, 고쳤을 때만 보이는 저장 */
+.address {
+  display: flex;
+  align-items: stretch;
+  min-height: 42px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-size: 15px;
+
+  &:focus-within {
+    border-color: var(--primary-color);
+  }
+
+  span {
+    display: flex;
+    align-items: center;
+    max-width: 55%;
+    padding: 0 6px 0 12px;
+    overflow: hidden;
+    background: var(--background-color-2);
+    color: var(--text-color-2);
+    white-space: nowrap;
+  }
+
+  span:only-child {
+    flex: 1;
+    max-width: none;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 8px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+  }
+
+  button {
+    padding: 0 14px;
+    border: none;
+    background: var(--btn-color-1);
+    color: var(--btn-text-color-1);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.linkRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--text-color-1);
+  font-size: 15px;
+}
+
+.linkRow + .linkRow {
+  border-top: 1px solid var(--border-color);
+}
+
+.linkTools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 문서 목록 위에 파일을 끌어 올렸을 때 */
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 18px;
+  padding: 96px 16px 32px;
+  box-sizing: border-box;
+  border: 2px dashed var(--primary-color);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--background-color) 95%, transparent);
+  pointer-events: none;
+
+  strong {
+    color: var(--primary-color);
+    font-size: 22px;
+  }
+}
+
+.coverKinds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+  color: var(--text-color-1);
+  font-size: 14px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}

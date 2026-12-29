@@ -1,0 +1,324 @@
+/* 보드 채팅 워크스페이스 기능: 찾기, @멘션, 안 읽음 표시, 새 메시지로 가기 */
+
+.search_panel {
+  border-bottom: var(--border-default);
+  background: var(--background-color);
+  padding: 8px 12px;
+  max-height: 45%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.search_row {
+  display: flex;
+  gap: 6px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border: var(--border-default);
+    border-radius: 6px;
+    background: var(--background-color);
+    color: var(--accent-1);
+    font-size: 14px;
+  }
+
+  button {
+    border: var(--border-default);
+    background: var(--background-color);
+    color: var(--accent-1);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
+
+.search_status {
+  padding: 8px 2px 2px;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+.search_results {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+
+  button {
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: none;
+    padding: 6px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--accent-1);
+
+    &:hover {
+      background: var(--background-hover-color, var(--component-color));
+    }
+  }
+}
+
+.search_meta {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.search_text {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* 입력칸 바로 위에 겹쳐 띄우는 자리: 사람 목록과 고치는 중 띠가 함께 떠도 위아래로 쌓인다 (부모에 composer_wrap) */
+.above_input {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  z-index: 5;
+
+  .edit_banner {
+    position: static;
+  }
+}
+
+.mention_suggest {
+  margin: 4px 8px;
+  background: var(--background-color);
+  border: var(--border-default);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow);
+  padding: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.mention_option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--accent-1);
+  text-align: left;
+
+  &:hover,
+  &.mention_active {
+    background: var(--background-hover-color, var(--component-color));
+  }
+
+  img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+}
+
+.mention_name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mention_id {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+/* 나를 언급한 메시지 */
+.mentioned_me {
+  border-left: 3px solid var(--status-info-border);
+  padding-left: 6px;
+  border-radius: 4px;
+  background: var(--status-info-bg);
+}
+
+/* 찾기 결과로 옮겨 간 메시지 잠깐 강조 */
+.jump_flash {
+  animation: jumpFlash 1.6s ease-out;
+}
+
+@keyframes jumpFlash {
+  0%,
+  40% {
+    background: var(--status-warning-bg);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.unread_divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-color);
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--primary-color);
+    opacity: 0.6;
+  }
+}
+
+.new_below_btn {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 8px;
+  z-index: 4;
+  border: none;
+  border-radius: 16px;
+  padding: 6px 14px;
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--component-box-shadow);
+  cursor: pointer;
+}
+
+.composer_wrap {
+  position: relative;
+}
+
+.messages_wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 방 위 공지 */
+/* 시안 A: 대화 위에 떠 있는 카드 (좌우 16px 여백, 둥근 모서리 12) */
+.notice_bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  --chat-side-gap: 16px;
+  margin: 8px var(--chat-side-gap) 0;
+  padding: 9px 10px 9px 12px;
+  border: var(--border-default);
+  border-radius: 12px;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  min-height: 0;
+}
+
+.notice_icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.notice_body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  border: none;
+  background: none;
+  padding: 2px 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notice_text {
+  width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notice_meta {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.notice_unpin {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  padding: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color, var(--component-color));
+  }
+}
+
+/* 입력칸 바로 위에 겹쳐 띄움: 메시지 고치는 중 (부모에 composer_wrap 같은 position: relative 필요) */
+.edit_banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--accent-3);
+  background: var(--background-color);
+  border-top: var(--border-default);
+
+  button {
+    border: var(--border-default);
+    background: var(--background-color);
+    color: var(--accent-1);
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+}
+
+/* 알림을 끈 방: 목록의 안 읽은 수를 흐리게 */
+.muted_room {
+  opacity: 0.6;
+}
+
+.muted_icon {
+  display: inline-flex;
+  margin-left: 4px;
+  color: var(--accent-4);
+  vertical-align: middle;
+}

@@ -1,0 +1,13 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T04:36:06Z",
+  "model": "gemini-3.5-flash-lite",
+  "after": "#1706 #1712 (test-backend 15112279)",
+  "summary": { "cases": 4, "passed": 3, "alt": 11.2, "toolSteps": 3 },
+  "results": [
+    { "id": "rf-list", "pass": false, "fail": "비용 3.19 Alt > 상한 3", "alt": 3.19, "steps": 1, "tools": ["manage_record_form"], "note": "r7 3.73 → 3.19. 미리 읽은 목록이 있어도 list를 한 번 더 불렀다. 답은 5항목 맞음." },
+    { "id": "rf-add", "pass": true, "alt": 3.26, "steps": 1, "tools": ["manage_record_form"], "note": "r7 6.01 → 3.26. 카드에 첫 문장이 남은 단계로 붙음 → 다음 PR에서 버림." },
+    { "id": "rf-purge-missing", "pass": true, "alt": 1.59, "steps": 0, "note": "r7 3.8 → 1.59." },
+    { "id": "pe-grade-only", "pass": true, "alt": 3.16, "steps": 1, "tools": ["manage_permission_exceptions"] }
+  ]
+}

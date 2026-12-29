@@ -27,24 +27,27 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import useAPIv2 from "hooks/useAPIv2";
+import { useAppNavigate } from "hooks/useAppNavigate";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 import style from "style/pages/owner/academy.module.scss";
 
 // components
-import Button from "components/button/Button";
-import Divider from "components/divider/Divider";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
+import OwnerMenu from "pages/owner/OwnerMenu";
 import Table from "components/tableV2/Table";
 
+import AcademyMark from "./AcademyMark";
 import AddPopup from "./AddPopup";
 import Loading from "components/loading/Loading";
 
 type Props = {};
 
 const Academies = (props: Props) => {
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const { AcademyAPI } = useAPIv2();
 
   /* document list */
@@ -70,27 +73,13 @@ const Academies = (props: Props) => {
 
   return !isLoading ? (
     <>
-      <div className={style.section}>
-        <div style={{ display: "flex", gap: "24px" }}>
-          <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>아카데미 목록</div>
-          </div>
-        </div>
-        <Divider />
-        <Button
-          type={"ghost"}
-          style={{
-            borderRadius: "4px",
-            height: "32px",
-            boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-          }}
-          onClick={() => {
-            setAddPopupActive(true);
-          }}
-        >
-          + 아카데미 생성
-        </Button>
-        <div style={{ marginTop: "24px" }}>
+      <OwnerMenu current="academies">
+        <PageActions count={academyList.length}>
+          <PanelButton kind="primary" onClick={() => setAddPopupActive(true)}>
+            {i18n.t("owner:action.add")}
+          </PanelButton>
+        </PageActions>
+        <div>
           <Table
             type="object-array"
             control
@@ -98,47 +87,51 @@ const Academies = (props: Props) => {
             defaultPageBy={10}
             header={[
               {
-                text: "No",
-                key: "tableRowIndex",
-                type: "text",
-                width: "48px",
-                textAlign: "center",
-              },
-              {
-                text: "아카데미 ID",
-                key: "academyId",
-                type: "text",
-              },
-              {
-                text: "아카데미 이름",
+                text: i18n.t("owner:col.academyName"),
                 key: "academyName",
                 type: "text",
+                card: "title",
+                lead: (row) => <AcademyMark academy={row} />,
+                render: (name, row) => (
+                  <span className={style.nameCell}>
+                    <AcademyMark academy={row} />
+                    {name}
+                  </span>
+                ),
               },
               {
-                text: "관리자 ID",
+                text: i18n.t("owner:col.academyId"),
+                key: "academyId",
+                type: "text",
+                card: "sub",
+              },
+              {
+                text: i18n.t("owner:col.adminId"),
                 key: "adminId",
                 type: "text",
+                card: "sub",
               },
               {
-                text: "관리자 이름",
+                text: i18n.t("owner:col.adminName"),
                 key: "adminName",
                 type: "text",
               },
-
               {
-                text: "상태",
+                text: i18n.t("owner:col.status"),
                 key: "isActivated",
+                card: "badge",
                 width: "120px",
                 type: "status",
                 status: {
-                  false: { text: "비활성화됨", color: "red" },
-                  true: { text: "활성화됨", color: "green" },
+                  false: { text: i18n.t("owner:state.deactivated"), color: "red" },
+                  true: { text: i18n.t("owner:state.activated"), color: "green", usual: true },
                 },
                 textAlign: "center",
               },
               {
-                text: "자세히",
+                text: i18n.t("owner:col.detail"),
                 key: "detail",
+                card: "open",
                 type: "button",
                 onClick: (e: any) => {
                   navigate(`${e.academyId}`);
@@ -155,7 +148,7 @@ const Academies = (props: Props) => {
             ]}
           />
         </div>
-      </div>
+      </OwnerMenu>
       {addPopupActive && (
         <AddPopup
           setPopupActive={setAddPopupActive}

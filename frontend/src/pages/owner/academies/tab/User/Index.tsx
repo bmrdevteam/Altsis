@@ -27,6 +27,8 @@
  *
  */
 
+import i18n from "i18n";
+import { ownerTab } from "pages/owner/academies/ownerTabs";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 // hooks
@@ -34,16 +36,26 @@ import { copyClipBoard } from "functions/functions";
 
 // components
 import Table from "components/tableV2/Table";
+import useCheckedRows from "components/tableV2/useCheckedRows";
 import Tab from "components/tab/Tab";
 import Popup from "components/popup/Popup";
-import Button from "components/button/Button";
-import Svg from "assets/svg/Svg";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 
 // popup/tab elements
 import Basic from "./tab/Basic";
 import Add from "./popup/Add";
 
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { avatarFallback } from "utils/avatarFallback";
+import UserActiveControls from "components/userActivation/UserActiveControls";
+import {
+  activeStatusColumn,
+  applyActiveState,
+  filterUsersByActive,
+  TActiveFilter,
+  withActiveStatus,
+} from "components/userActivation/userActivation";
 
 type Props = {};
 
@@ -60,6 +72,9 @@ const User = (props: Props) => {
   /* popup activation */
   const [editPopupActive, setEditPopupActive] = useState(false);
   const [addPopupActive, setAddPopupActive] = useState(false);
+
+  const [activeFilter, setActiveFilter] = useState<TActiveFilter>("all");
+  const { withChecks, onChange: onCheck, pickedOf, clear: clearChecks } = useCheckedRows();
 
   const addUserList = (users: any[]) => {
     setDocumentList([...(documentList || []), ...users]);
@@ -92,31 +107,46 @@ const User = (props: Props) => {
       .then((res) => {
         setDocumentList(res);
       })
-      .catch(() => {
-        alert("failed to load data");
-      });
+      .catch(ALERT_ERROR);
     return () => {};
   }, []);
 
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "flex-start", marginTop: "24px" }}>
-        <Button
-          type="ghost"
-          onClick={() => {
-            setAddPopupActive(true);
+      <PageActions>
+        <PanelButton kind="primary" onClick={() => setAddPopupActive(true)}>
+          {i18n.t("owner:action.add")}
+        </PanelButton>
+      </PageActions>
+      <div>
+        <UserActiveControls
+          academyId={academyId}
+          users={documentList || []}
+          filter={activeFilter}
+          onFilterChange={(next) => {
+            clearChecks();
+            setActiveFilter(next);
           }}
-        >
-          <Svg type={"userPlus"} width="28px" height="28px" />
-        </Button>
-      </div>
-      <div style={{ marginTop: "12px" }}>
+          getSelected={() => pickedOf(documentList || [])}
+          onUpdated={(updatedIds, isActive) =>
+            setDocumentList((prev: any[]) =>
+              applyActiveState(prev || [], updatedIds, isActive)
+            )
+          }
+        />
         <Table
           type="object-array"
           control
           defaultPageBy={50}
-          data={documentList || []}
+          data={withChecks(filterUsersByActive(documentList || [], activeFilter)).map(withActiveStatus)}
+          onChange={onCheck}
           header={[
+            {
+              text: "",
+              key: "checkbox",
+              type: "checkbox",
+              width: "48px",
+            },
             {
               text: "🗗",
               key: "_id_copy",
@@ -140,32 +170,40 @@ const User = (props: Props) => {
             {
               text: "ID",
               key: "userId",
+              card: "sub",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre",
             },
             {
-              text: "이름",
+              text: i18n.t("owner:col.name"),
               key: "userName",
+              card: "title",
+              lead: (row) => (
+                <img src={avatarFallback(row.userName, row._id)} alt="" width={40} height={40} />
+              ),
               type: "text",
               textAlign: "center",
               whiteSpace: "pre",
             },
             {
-              text: "등급",
+              text: i18n.t("owner:col.auth"),
               key: "auth",
+              card: "sub",
               textAlign: "center",
               type: "status",
               status: {
-                admin: { text: "관리자", color: "red" },
-                manager: { text: "매니저", color: "purple" },
-                member: { text: "멤버", color: "gray" },
+                admin: { text: i18n.t("owner:auth.admin"), color: "red" },
+                manager: { text: i18n.t("owner:auth.manager"), color: "purple" },
+                member: { text: i18n.t("owner:auth.member"), color: "gray" },
               },
               width: "100px",
             },
+            { ...activeStatusColumn(), card: "badge" },
             {
-              text: "자세히",
+              text: i18n.t("owner:col.detail"),
               key: "detail",
+              card: "open",
               type: "button",
               onClick: (e: any) => {
                 getDocument(e._id).then((res) => {
@@ -199,9 +237,7 @@ const User = (props: Props) => {
         >
           <Tab
             dontUsePaths
-            items={{
-              "기본 정보": <Basic userData={doc} />,
-            }}
+            items={[ownerTab("basic", <Basic userData={doc} />)]}
             align={"flex-start"}
           />
         </Popup>

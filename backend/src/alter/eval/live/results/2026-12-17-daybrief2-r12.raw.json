@@ -1,0 +1,68 @@
+{
+ "set": "daybrief2",
+ "ranAt": "2026-12-17T22:50:53.326Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "note": "#1936 반영 뒤(test-backend e9f2da28). db2-thursday는 물은 날 밖의 일을 「먼저」로 권하지 않음. db2-monday-exam은 다가오는 줄의 「[Muse 시험] … 마감」(내 일정)을 꼭 말할 시험으로 골라 「빠진 사실 넣는 중」 되돌림이 한 번 더 돌아 4.11 Alt > 상한 4 → 다음 PR에서 학교 시험 일정에서만 고르게 고침. 측정 화면 JSON을 줄여 옮김.",
+ "summary": {
+  "cases": 8,
+  "passRate": 88,
+  "tokens": 226102,
+  "alt": 22.61,
+  "toolSteps": 8,
+  "failed": [
+   "db2-monday-exam: 비용 4.11 Alt > 상한 4"
+  ]
+ },
+ "results": [
+  {
+   "id": "db2-tuesday",
+   "pass": true,
+   "alt": 2.25,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-monday-exam",
+   "pass": false,
+   "alt": 4.11,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-afternoon-free",
+   "pass": true,
+   "alt": 2.71,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-before-consult",
+   "pass": true,
+   "alt": 2.73,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-deadline",
+   "pass": true,
+   "alt": 2.71,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-thursday",
+   "pass": true,
+   "alt": 2.69,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-priority",
+   "pass": true,
+   "alt": 2.62,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-reminder",
+   "pass": true,
+   "alt": 2.79,
+   "toolSteps": 1
+  }
+ ]
+}

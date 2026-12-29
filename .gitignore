@@ -1,20 +1,38 @@
-# OS
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.production
+.env.test
+
+# OS files
 .DS_Store
-Thumbs.db
 
 # Dependencies
-node_modules/
+/node_modules
 
-# Yarn Berry (PnP)
-.yarn/cache
-.yarn/unplugged
-.yarn/build-state.yml
-.yarn/install-state.gz
-.pnp.*
+# Root-level package manager artifacts (project uses frontend/backend subdirectories)
+/yarn.lock
+/package-lock.json
+# 백엔드·프론트엔드는 Yarn classic(yarn.lock)만 쓴다(#2179). npm 잠금 파일은 두지 않는다.
+backend/package-lock.json
 
-# IDE / Workspace
-*.code-workspace
-.idea/
+# Yarn cache
+backend/.yarn/cache/lru-cache-npm-7.14.0-354cf654ec-efdd329f2c.zip
+backend/.yarn/cache/minimatch-npm-5.1.0-34f6240621-15ce53d31a.zip
+backend/.yarn/cache/minipass-npm-3.3.5-a555b091e7-f89f02bcaa.zip
+backend/.yarn/install-state.gz
 
-# Project
+# IDE / workspace
+seedlessapple-workspace.code-workspace
+asd.code-workspace
+
+# Misc
 working.md
+frontend/package-lock.json
+
+# Alter eval reports
+backend/src/alter/eval/out/
+
+# Temporary probe for the dependency-boundary test
+backend/src/alter/core/depProbe.js

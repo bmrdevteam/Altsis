@@ -1,0 +1,464 @@
+/* 메모지. 색은 카드 바탕에 메모지 색조를 섞는다(style/variables.scss의 --note-tone-*). */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note,
+.form {
+  --tone: var(--note-tone-memo);
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--tone) 28%, var(--card-bg));
+  color: var(--accent-1);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.alarmed {
+  --tone: var(--note-tone-alarm);
+
+  background: color-mix(in srgb, var(--tone) 18%, var(--card-bg));
+}
+
+.note {
+  min-height: 92px;
+  padding: 10px 10px 8px;
+}
+
+.open {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+
+  &:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.text {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+}
+
+.note > .text {
+  flex-shrink: 0;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+
+.when {
+  min-width: 0;
+  color: color-mix(in srgb, var(--tone) 60%, var(--accent-1));
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.late {
+  color: var(--status-error);
+}
+
+/* 끝내는 네모. 보이는 것은 작아도 손가락으로 누를 자리는 넓다. */
+.check {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--accent-1) 40%, transparent);
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+
+  &::after {
+    position: absolute;
+    inset: -10px;
+    content: "";
+  }
+
+  svg {
+    fill: var(--status-success);
+    opacity: 0;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--status-success);
+
+    svg {
+      opacity: 1;
+    }
+  }
+}
+
+.small {
+  margin-left: auto;
+  padding: 3px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  cursor: pointer;
+
+  svg {
+    fill: var(--accent-3);
+  }
+}
+
+.small:hover,
+.icon:hover,
+.tool:hover {
+  background: color-mix(in srgb, var(--accent-1) 8%, transparent);
+}
+
+/* ─── 한 줄씩(일정 패널) ─── */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  --tone: var(--note-tone-memo);
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+
+  &::before {
+    flex-shrink: 0;
+    width: 4px;
+    height: 18px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--tone) 75%, var(--card-bg));
+    content: "";
+  }
+
+  .check {
+    margin-left: 0;
+  }
+
+  .when {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.row.alarmed {
+  --tone: var(--note-tone-alarm);
+
+  background: none;
+}
+
+.rowOpen {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+
+  &:not(:disabled) {
+    cursor: pointer;
+  }
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--accent-3);
+  }
+}
+
+.rowText {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── 붙인 파일 ─── */
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file,
+.picture {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--card-bg) 75%, transparent);
+}
+
+.note .file,
+.note .picture {
+  width: 100%;
+}
+
+.form .picture {
+  width: 96px;
+}
+
+.fileOpen {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--accent-3);
+  }
+}
+
+button.fileOpen {
+  cursor: pointer;
+}
+
+.picture .fileOpen {
+  padding: 0;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: 62px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.fileName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileRemove {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+
+  svg {
+    fill: var(--accent-3);
+  }
+}
+
+.picture .fileRemove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  background: var(--card-bg);
+}
+
+/* ─── 쓰는 칸 ─── */
+.form {
+  margin: 2px 0 8px;
+  padding: 10px;
+}
+
+.input {
+  width: 100%;
+  min-height: 66px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.form:focus-within {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tone) 70%, var(--accent-1));
+}
+
+.alarm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  input {
+    flex: 1 1 110px;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    border: var(--border-default);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--accent-1);
+    font: inherit;
+  }
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.space {
+  flex: 1 1 0;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--accent-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &[aria-pressed="true"] {
+    color: color-mix(in srgb, var(--tone) 60%, var(--accent-1));
+    font-weight: 700;
+  }
+}
+
+.save {
+  height: 30px;
+  margin-left: 4px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+/* ─── 머리 줄과 나머지 ─── */
+.write {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--primary-color);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+}
+
+.empty {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--accent-3);
+  font-size: 13px;
+  font-weight: 400;
+}

@@ -1,0 +1,74 @@
+.actions {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-bottom: 12px;
+  background: var(--background-color);
+}
+
+.conflict + .conflict {
+  margin-top: 24px;
+}
+
+.field {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-1);
+}
+
+.where {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--accent-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: var(--border-default);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-1);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--component-hover-color);
+  }
+}
+
+.picked {
+  border-color: var(--primary-color);
+  box-shadow: inset 0 0 0 1px var(--primary-color);
+}
+
+.sideTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-3);
+}
+
+.text {
+  max-height: 240px;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

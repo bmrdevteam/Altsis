@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "description": "양식 또는 보드 이름",
+      "type": "string"
+    },
+    "formId": {
+      "type": "string"
+    },
+    "boardId": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

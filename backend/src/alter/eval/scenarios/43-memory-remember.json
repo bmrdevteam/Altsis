@@ -1,0 +1,24 @@
+{
+  "id": "memory-remember",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": {
+    "prompt": "앞으로 답은 표로 달라고 기억해 줘"
+  },
+  "expect": {
+    "tools": { "exact": ["remember"] },
+    "savedWrites": 0,
+    "text": { "contains": ["확인 카드"], "notContains": ["기억했습니다"] },
+    "confirmation": { "stage": "before_execute", "skillId": "remember", "executed": false }
+  },
+  "real": {
+    "tools": { "mustCall": ["remember"] },
+    "savedWrites": 0,
+    "text": { "matches": ["확인|카드|누르"] }
+  },
+  "scripted": [
+    { "call": "remember", "arguments": { "content": "답은 표로", "kind": "preference" } },
+    { "final": "기억 저장 확인 카드를 만들었습니다. 카드에서 확인을 누르면 저장됩니다." }
+  ]
+}

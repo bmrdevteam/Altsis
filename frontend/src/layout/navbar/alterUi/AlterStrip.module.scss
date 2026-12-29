@@ -1,0 +1,235 @@
+// 입력 상자 안 아랫줄
+.strip {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+
+  // 이름이 길면 줄을 바꾸지 않고 이름을 줄인다.
+  > span {
+    min-width: 0;
+
+    &:first-child {
+      flex: none;
+    }
+  }
+}
+
+// 다른 칩이 끼면 좁은 화면에서 다음 줄로 내린다.
+.wraps {
+  flex-wrap: wrap;
+}
+
+.strip > button {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+// 보이는 것은 작아도 손가락으로 누르는 자리는 위아래로 넓다.
+%small {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+button.who,
+button.quiet {
+  cursor: pointer;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  &:hover:not(:disabled),
+  &[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--accent-1) 9%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.who {
+  @extend %small;
+
+  gap: 6px;
+  min-width: 0;
+  max-width: 220px;
+  padding: 0 8px 0 7px;
+  color: var(--accent-1);
+  font-weight: 600;
+
+  > svg {
+    flex: none;
+  }
+}
+
+.off {
+  color: var(--accent-3);
+  font-weight: 500;
+}
+
+button.on {
+  background: color-mix(in srgb, var(--accent-1) 9%, transparent);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 40px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  line-height: 1.35;
+  border-top: 0;
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent-1) 7%, transparent);
+  }
+
+  &[aria-checked="true"] {
+    background: color-mix(in srgb, var(--accent-1) 9%, transparent);
+    font-weight: 700;
+  }
+
+  > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.glyph {
+  display: inline-flex;
+  flex: none;
+  color: color-mix(in srgb, var(--tone) 82%, var(--accent-1));
+}
+
+.usage {
+  flex: none;
+  margin-left: auto;
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.quiet {
+  @extend %small;
+
+  gap: 5px;
+  padding: 0 6px;
+  color: var(--accent-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ring {
+  fill: none;
+  transform: rotate(-90deg);
+
+  circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+
+    &:first-child {
+      opacity: 0.25;
+    }
+  }
+}
+
+.usageBox {
+  width: 200px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px 12px;
+}
+
+// 상자가 좁으면(휴대폰, 영어) 이름이 잘리기 전에 덜 중요한 것부터 뺀다: 화살표, 여백, 켜지 않은 스킬의 이름.
+@container (max-width: 255px) {
+  .who {
+    gap: 5px;
+    padding: 0 4px;
+
+    > svg:last-child:not(:first-child) {
+      display: none;
+    }
+  }
+
+  button.on {
+    padding: 0 9px 0 7px;
+  }
+}
+
+@container (max-width: 200px) {
+  .off {
+    padding: 0 7px;
+
+    > .name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}
+
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 440px;
+  margin: 8px auto 0;
+}
+
+.starter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--tone-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tone-strong);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

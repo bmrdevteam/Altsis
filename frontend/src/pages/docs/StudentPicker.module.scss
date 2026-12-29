@@ -1,0 +1,191 @@
+.container {
+  position: relative;
+  min-width: 0;
+}
+
+/* 입력 칸과 이름표는 같은 자리·같은 크기다. 고르고 비워도 줄이 움직이지 않는다. */
+.field,
+.chip {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  border: var(--border-default);
+  border-radius: 8px;
+  background-color: var(--background-color);
+
+  @media (max-width: 768px) {
+    height: 44px;
+  }
+}
+
+.field {
+  gap: 8px;
+  padding: 0 12px;
+
+  svg {
+    fill: var(--accent-3);
+    flex-shrink: 0;
+  }
+
+  input {
+    flex: 1;
+    /* 입력 칸은 기본 너비(글자 20자)보다 줄지 못하므로 좁은 화면에서 줄어들 수 있게 한다. */
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    color: var(--accent-1);
+
+    &::placeholder {
+      color: var(--placeholder-color);
+    }
+  }
+
+  &:focus-within,
+  &.open {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 1px var(--primary-color);
+  }
+}
+
+.chip {
+  overflow: hidden;
+  background-color: var(--primary-background-color);
+
+  button {
+    height: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--accent-1);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.chipName {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 0 12px;
+  text-align: left;
+
+  b {
+    flex: none;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  span {
+    min-width: 0;
+    font-size: 13px;
+    color: var(--accent-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.chipClear {
+  flex: none;
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  svg {
+    fill: var(--accent-2);
+  }
+}
+
+/* 펼친 목록은 body에 띄운다(components/floating/FloatingPanel). 도구 상자가 넘침을 가려도 잘리지 않는다(#2531). */
+.panel {
+  box-sizing: border-box;
+  padding: 4px;
+  background-color: var(--background-color);
+  border: var(--border-default);
+  border-radius: 10px;
+  box-shadow: var(--component-box-shadow), 0 16px 48px rgba(0, 0, 0, 0.15);
+  overflow-y: auto;
+}
+
+.recentHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 0 10px;
+}
+
+.recentLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-3);
+}
+
+.clearBtn {
+  min-height: 32px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent-3);
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent-1);
+  }
+}
+
+.resultItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &.active {
+    background-color: var(--component-hover-color);
+  }
+}
+
+.itemLabel {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-1);
+}
+
+.itemDesc {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--accent-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty {
+  padding: 16px 12px;
+  text-align: center;
+  color: var(--accent-3);
+  font-size: 13px;
+}

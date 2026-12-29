@@ -27,6 +27,8 @@
  *
  */
 
+import { messageFromResponse } from "hooks/_message";
+import i18n from "i18n";
 import React from "react";
 
 // components
@@ -42,12 +44,17 @@ type Props = {
 
 function Update(props: Props) {
   const { SeasonAPI } = useAPIv2();
+  // 파일을 읽기 전에는 설정하지 않는다(#2562): 빈 목록을 그대로 보내 지금 강의실이 모두 지워졌다.
+  const count = props.classroomListRef.current.length;
 
   return (
     <div style={{ marginTop: "24px" }}>
       <Button
         type={"ghost"}
+        disabled={count === 0}
         onClick={() => {
+          if (count === 0) return;
+          if (!window.confirm(i18n.t("admin:seasons.classroom.replaceConfirm", { n: count }))) return;
           SeasonAPI.USeasonClassrooms({
             params: { _id: props._id },
             data: { classrooms: props.classroomListRef.current },
@@ -57,7 +64,7 @@ function Update(props: Props) {
               props.setClassroomList(season.classrooms);
               props.setPopupActive(false);
             })
-            .catch((err) => alert(err.response.data.message));
+            .catch((err) => alert(messageFromResponse(err)));
         }}
         style={{
           borderRadius: "4px",
@@ -65,7 +72,7 @@ function Update(props: Props) {
           boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
         }}
       >
-        설정
+        {i18n.t("admin:seasons.apply")}
       </Button>
     </div>
   );

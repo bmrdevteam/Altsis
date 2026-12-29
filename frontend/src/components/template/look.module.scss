@@ -1,0 +1,162 @@
+/* 템플릿의 완성된 모습: 활동의 응답 화면, 관리자 양식의 글과 표. 색은 CSS 변수만 쓴다. */
+
+.look {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lookField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lookLabel {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  overflow-wrap: anywhere;
+}
+
+.lookRequired {
+  margin-left: 3px;
+  color: var(--status-error);
+}
+
+.lookInput {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.lookTall {
+  min-height: 76px;
+  align-items: flex-start;
+}
+
+.lookDashed {
+  border-style: dashed;
+}
+
+/* 고르는 칸: 오른쪽 끝에 펼침 표시 */
+.lookSelect::after {
+  content: "";
+  margin-left: auto;
+  border: 5px solid transparent;
+  border-top-color: var(--text-color-2);
+  border-bottom-width: 0;
+}
+
+.lookOption {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--background-hover-color);
+  color: var(--text-color-1);
+  font-size: 12.5px;
+}
+
+.lookChosen {
+  background: var(--accent-1);
+  color: var(--background-color);
+}
+
+.lookStep {
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-color-1);
+  font-size: 12.5px;
+  font-weight: 600;
+
+  b {
+    margin-left: 6px;
+    font-weight: 400;
+  }
+
+  & + &::before {
+    content: "›";
+    margin-right: 8px;
+    margin-left: -4px;
+    color: var(--text-color-2);
+  }
+}
+
+.lookText {
+  color: var(--text-color-2);
+  overflow-wrap: anywhere;
+}
+
+/* 관리자 양식(시간표·강의계획서·출력): 글 블록과 표 */
+.lookHeading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  overflow-wrap: anywhere;
+}
+
+.lookTableWrap {
+  overflow-x: auto;
+}
+
+.lookTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed;
+
+  th,
+  td {
+    height: 28px;
+    padding: 4px 6px;
+    border: 1px solid var(--border-color);
+    color: var(--text-color-1);
+    font-weight: 400;
+    text-align: center;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  th {
+    background: var(--background-hover-color);
+    font-weight: 700;
+  }
+}
+
+/* 좁은 화면에서는 칸이 한 글자씩 꺾이지 않게 옆으로 민다 */
+@media (max-width: 860px) {
+  .lookTable {
+    min-width: 560px;
+  }
+}
+
+/* 입력 칸과 자료를 불러오는 칸의 이름은 옅게 */
+.lookCellName {
+  color: var(--text-color-2);
+}
+
+/* 모인 결과: 칸이 많아도 글이 세로로 쪼개지지 않게 옆으로 민다 */
+.lookResult {
+  table-layout: auto;
+  font-size: 13px;
+
+  th,
+  td {
+    height: 40px;
+    min-width: 96px;
+    padding: 8px 10px;
+    text-align: left;
+  }
+}

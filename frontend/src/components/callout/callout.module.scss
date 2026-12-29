@@ -1,38 +1,81 @@
 .callout {
-  background-color: #f6ffed;
-  border: 1px solid #b7eb8f;
+  background-color: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
 
   border-radius: 8px;
-  box-sizing: "border-box";
-  margin: 0px;
-  padding: 8px 12px;
-  color: black;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--accent-1);
   font-size: 1.2rem;
+  min-width: 0;
+  overflow: hidden;
 
   display: flex;
-  align-items: "center";
+  align-items: flex-start;
+  gap: 8px;
 
   .icon {
-    margin-right: 8px;
+    flex: 0 0 auto;
+    margin-top: 1px;
     svg {
-      fill: #52c41a;
+      fill: var(--status-success);
     }
   }
 
   .text {
-    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
 
     .title {
       font-weight: bold;
       font-size: 1.2rem;
+      line-height: 1.4;
     }
     .title-oneline {
       font-size: 1rem;
+      line-height: 1.4;
     }
     .description {
       margin-top: 8px;
       font-size: 1rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      user-select: text;
     }
+  }
+
+  .failList {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .failItem {
+    min-width: 0;
+  }
+
+  .failLabel {
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: var(--accent-1);
+  }
+
+  .failMessage {
+    margin-top: 2px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--accent-2);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    user-select: text;
   }
 
   //un selectable
@@ -52,31 +95,31 @@
 }
 
 .info {
-  background-color: #e6f4ff;
-  border-color: #91caff;
+  background-color: var(--status-info-bg);
+  border-color: var(--status-info-border);
   .icon {
     svg {
-      fill: #1677ff;
+      fill: var(--status-info);
     }
   }
 }
 
 .warning {
-  background-color: #fffbe6;
-  border-color: #ffe58f;
+  background-color: var(--status-warning-bg);
+  border-color: var(--status-warning-border);
   .icon {
     svg {
-      fill: #faad14;
+      fill: var(--status-warning);
     }
   }
 }
 
 .error {
-  background-color: #fff2f0;
-  border-color: #ffccc7;
+  background-color: var(--status-error-bg);
+  border-color: var(--status-error-border);
   .icon {
     svg {
-      fill: #ff4d4f;
+      fill: var(--status-error);
     }
   }
 }

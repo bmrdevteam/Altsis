@@ -1,55 +1,11 @@
-/**
- * @file Notifications Page
- *
- * @author jessie129j <jessie129j@gmail.com>
- *
- * -------------------------------------------------------
- *
- * IN PRODUCTION
- *
- * -------------------------------------------------------
- *
- * IN MAINTENANCE
- *
- * -------------------------------------------------------
- *
- * IN DEVELOPMENT
- *
- * -------------------------------------------------------
- *
- * DEPRECATED
- *
- * -------------------------------------------------------
- *
- * NOTES
- *
- * @version 1.0
- *
- */
+/** @file 메모 화면(/notifications). 일정 패널의 「더 보기」와 종의 「전체」가 여기로 온다. */
+import NoteWall from "components/notes/NoteWall";
+import style from "./notesPage.module.scss";
 
-import style from "style/pages/enrollment.module.scss";
+const NotesPage = () => (
+  <div className={style.page}>
+    <NoteWall />
+  </div>
+);
 
-// tab
-import Inbox from "./mailbox/Inbox";
-import Sent from "./mailbox/Sent";
-
-import Tab from "components/tab/Tab";
-
-type Props = {};
-
-const Courses = (props: Props) => {
-  return (
-    <>
-      <div className={style.section}>
-            <Tab
-              items={{
-                "받은 알림": <Inbox />,
-                "보낸 알림": <Sent />,
-              }}
-            />
-          </div>
-    </>
-  );
-};
-
-export default Courses;
+export default NotesPage;

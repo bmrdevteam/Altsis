@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>예약</title>
+</head>
+<body>
+  <h1>자리 예약</h1>
+  <button id="book" type="button">예약</button>
+  <ul id="list"></ul>
+  <script>
+    var list = document.getElementById("list");
+    function draw(row) {
+      var item = document.createElement("li");
+      item.textContent = row.data.seat + " " + (row.data.who || "");
+      list.appendChild(item);
+    }
+    altsis.from("bookings").select().then(function (result) {
+      (result.records || []).forEach(draw);
+    });
+    altsis.from("bookings").on("insert", draw);
+    document.getElementById("book").onclick = function () {
+      altsis.from("bookings").insert({ seat: "A1", who: "민수" });
+    };
+  </script>
+</body>
+</html>

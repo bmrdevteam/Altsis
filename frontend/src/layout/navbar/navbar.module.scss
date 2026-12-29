@@ -2,16 +2,44 @@
   .navbar_container {
     display: none !important;
   }
-
-  @page {
-    margin: 0;
-    page-break-after: always;
-  }
 }
 
 @media (max-width: 800px) {
   .navbar_container {
-    padding: 0 24px 0 60px !important;
+    /*
+     * 모바일에서는 접힌 사이드바(메뉴 버튼, position: fixed)가 왼쪽 위에 떠 있다.
+     * 위 막대도 스크롤해도 붙어 있게 해서, 메뉴 버튼이 본문(제목 카드 등)을 가리지 않게 한다.
+     * z-index는 사이드바(2000)보다 낮게 둔다.
+     */
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: var(--background-color);
+    /* 접힌 사이드바(56px) + 여백 — 검색창 왼쪽 라운드가 가려지지 않게 */
+    padding: 0 12px 0 68px !important;
+    gap: 8px;
+
+    .search_trigger {
+      flex: 0 0 auto;
+      padding: 6px 8px;
+
+      .search_placeholder {
+        display: none;
+      }
+
+      .search_shortcut {
+        display: none;
+      }
+    }
+
+    .menu_item {
+      margin-left: 12px;
+    }
+
+    .controls {
+      gap: 14px;
+      margin-left: 12px;
+    }
   }
 }
 
@@ -20,7 +48,8 @@
   border-bottom: var(--border-default);
   display: flex;
   align-items: center;
-  padding: 0 24px;
+  padding: 0 20px 0 24px;
+  gap: 0;
 
   .title {
     font-size: 16px;
@@ -29,112 +58,215 @@
     color: var(--accent-1);
   }
 
-  .user_search {
-    position: relative;
-    z-index: 1999;
+  .search_trigger {
     flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background-color: var(--component-color);
+    cursor: pointer;
 
-    .search {
-      border-radius: 4px;
-      background-color: var(--component-color);
-      padding: 6.5px 15px;
-      font-size: 14px;
-      width: 100%;
-      outline: none;
-      border: none;
+    &:hover {
+      background-color: var(--component-hover-color);
     }
 
-    .result {
-      position: absolute;
-      background-color: var(--component-color);
+    svg {
+      fill: var(--accent-3);
+    }
+
+    .search_placeholder {
+      flex: 1;
+      font-size: 14px;
+      color: var(--accent-4);
+    }
+
+    .search_shortcut {
+      font-size: 11px;
+      color: var(--accent-4);
+      background-color: var(--background-color);
+      padding: 2px 6px;
       border-radius: 4px;
-      width: 100%;
-      top: 32px;
-      max-height: 150px;
-      overflow-y: scroll;
-
-      .row {
-        cursor: pointer;
-        font-size: 14px;
-        padding: 6.5px 15px;
-      }
-
-      .row:hover {
-        background-color: var(--component-hover-color);
-        border-radius: 4px;
-      }
+      border: var(--border-default);
     }
   }
 
-  .controls {
-    margin-left: 24px;
+  .menu_item {
+    flex-shrink: 0;
+    margin-left: 16px;
     display: flex;
-    gap: 16px;
     align-items: center;
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 12px;
 
     .notification {
       position: relative;
+      display: inline-flex;
+      align-items: center;
 
       .icon {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        cursor: pointer;
+
+        &:hover {
+          background: var(--component-hover-color);
+        }
+
         svg {
           fill: var(--accent-3);
-          cursor: pointer;
         }
       }
 
       .icon.active::after {
         cursor: pointer;
         content: attr(data-count);
-        font-size: 8px;
-        font-weight: 600;
+        font-size: 9px;
+        font-weight: 700;
         text-align: center;
-        line-height: 10px;
+        line-height: 14px;
         position: absolute;
-        top: -2px;
-        left: 10px;
-        border-radius: 8px;
-        width: 10px;
-        height: 10px;
-        background-color: var(--color-r3);
-        color: var(--accent-6);
+        top: -4px;
+        right: -6px;
+        left: auto;
+        min-width: 14px;
+        height: 14px;
+        padding: 0 3px;
+        border-radius: 999px;
+        box-sizing: border-box;
+        /* 알림·미읽음 — 테마 status-error (사이드바 soft보다 진한 solid) */
+        background-color: var(--status-error, var(--color-r3, #ff4d4f));
+        color: var(--accent-6, #fff);
       }
     }
 
     .contents {
       z-index: 1100;
       box-shadow: var(--component-box-shadow);
-      right: -16px;
-      top: 46px;
-      width: 300px;
-      max-height: 500px;
-      position: absolute;
+      /* 벨 아이콘 기준이 아니라 화면 오른쪽에 고정 (Alter/채팅과 동일).
+         상단바에 딱 붙지 않도록 여유를 둔다. */
+      position: fixed;
+      right: 8px;
+      top: 64px;
+      width: min(360px, calc(100vw - 16px));
+      max-height: min(500px, calc(100vh - 80px));
       border-radius: 8px;
       background-color: var(--background-color);
+      color: var(--accent-1);
       border: var(--border-default);
       padding: 12px;
       font-size: 12px;
       font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+
+      .tabs {
+        display: flex;
+        border-bottom: var(--border-default);
+        margin-bottom: 8px;
+        flex-shrink: 0;
+
+        .tab {
+          flex: 1;
+          text-align: center;
+          padding: 8px 4px;
+          cursor: pointer;
+          font-size: 13px;
+          color: var(--accent-3);
+          border-bottom: 2px solid transparent;
+          transition: color 0.15s, border-color 0.15s;
+
+          &:hover {
+            color: var(--accent-2);
+          }
+
+          &.activeTab {
+            color: var(--accent-1);
+            border-bottom-color: var(--accent-1);
+          }
+        }
+      }
+
+      .tabActions {
+        display: flex;
+        justify-content: flex-end;
+        padding: 4px 0;
+        flex-shrink: 0;
+
+        .tabActionBtn {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          cursor: pointer;
+          padding: 2px 6px;
+          color: var(--accent-1);
+          font-size: 11px;
+          border-radius: 4px;
+
+          &:hover {
+            background-color: var(--component-hover-color);
+          }
+
+          svg {
+            fill: var(--accent-1);
+          }
+        }
+      }
 
       .title {
         font-size: 16px;
         padding-bottom: 12px;
         border-bottom: var(--border-default);
-        margin-bottom: 12px;
+        margin-bottom: 0;
         margin-right: 0;
+        flex-shrink: 0;
       }
 
       .item_box {
-        max-height: calc(100vh - 280px);
-        overflow-y: scroll;
-        border-bottom: var(--border-default);
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
 
         .item {
-          border: var(--border-default);
-          border-radius: 8px;
-          padding: 12px;
+          padding: 10px 4px;
           display: flex;
-          align-items: center;
-          gap: 8px;
+          flex-direction: column;
+          border-bottom: var(--border-default);
+          cursor: pointer;
+
+          &:hover {
+            background-color: var(--component-hover-color);
+          }
+
+          &.itemExpanded {
+            background-color: var(--component-hover-color);
+          }
+
+          .itemHeader {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            width: 100%;
+          }
+
+          .suggestion {
+            display: flex;
+            margin-top: 8px;
+          }
 
           .description {
             .type {
@@ -147,28 +279,205 @@
 
             cursor: pointer;
             flex: 1 1 0;
+            min-width: 0;
             line-height: 18px;
-
             word-break: keep-all;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
+
+            .preview {
+              margin-top: 2px;
+              font-size: 11px;
+              font-weight: 400;
+              color: var(--accent-3);
+              line-height: 16px;
+              display: -webkit-box;
+              -webkit-line-clamp: 2;
+              -webkit-box-orient: vertical;
+              overflow: hidden;
+            }
+          }
+
+          .time {
+            flex-shrink: 0;
+            font-size: 11px;
+            color: var(--accent-3);
+            font-weight: 400;
+            white-space: nowrap;
+            line-height: 18px;
+          }
+
+          .expandIndicator {
+            display: flex;
+            align-items: center;
+            padding: 2px;
+            flex-shrink: 0;
+
+            svg {
+              fill: var(--accent-3);
+            }
           }
 
           .x {
             cursor: pointer;
             fill: var(--accent-3);
           }
+
+          .notificationDetail {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--accent-4);
+            width: 100%;
+
+            .notificationDetailContent {
+              font-size: 12px;
+              font-weight: 400;
+              color: var(--accent-2);
+              line-height: 18px;
+              white-space: pre-wrap;
+              word-break: break-word;
+            }
+
+            .notificationDetailEmpty {
+              font-size: 11px;
+              font-weight: 400;
+              color: var(--accent-4);
+              font-style: italic;
+            }
+
+            .notificationDetailLoading {
+              font-size: 11px;
+              font-weight: 400;
+              color: var(--accent-3);
+            }
+
+            .notificationDetailMeta {
+              margin-top: 4px;
+              font-size: 11px;
+              font-weight: 400;
+              color: var(--accent-3);
+            }
+          }
+        }
+
+        .emptyState {
+          padding: 24px 8px;
+          text-align: center;
+          color: var(--accent-3);
+          font-weight: 400;
+          font-size: 13px;
         }
       }
+
+      /* ─── 「메모」 탭 ─── */
+      .noteActions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 4px;
+        padding-bottom: 6px;
+
+        .noteAll {
+          padding: 4px 6px;
+          border: none;
+          border-radius: 6px;
+          background: none;
+          color: var(--accent-3);
+          font: inherit;
+          cursor: pointer;
+
+          &:hover {
+            background: var(--component-hover-color);
+          }
+        }
+      }
+
+      .eventReminder {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        width: 100%;
+        margin-bottom: 4px;
+        padding: 7px 4px;
+        border: none;
+        border-radius: 6px;
+        background: none;
+        color: var(--accent-1);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover {
+          background: var(--component-hover-color);
+        }
+
+        .eventDot {
+          flex-shrink: 0;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: var(--primary-color);
+        }
+
+        .eventTitle {
+          flex: 1 1 0;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .eventWhen {
+          flex-shrink: 0;
+          color: var(--accent-3);
+          font-weight: 400;
+        }
+      }
+
       .button {
         padding-top: 12px;
         width: 100%;
         border: 0;
         color: "gray";
+        flex-shrink: 0;
       }
+    }
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 알림 창 ───
+ * 둥근 카드에 분류는 칩으로, 항목은 둥근 줄로 보여 준다. */
+:global(:root[data-style="modern"]) .contents {
+  padding: 8px 10px 10px;
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+
+  .tabs .tab.activeTab {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+  }
+
+  .item_box .item {
+    padding: 10px 8px;
+    border-bottom: none;
+    border-radius: var(--radius-sm);
+
+    & + .item {
+      margin-top: 2px;
+    }
+
+    &:hover,
+    &.itemExpanded {
+      background: var(--row-hover-bg);
+    }
+
+    .description .type {
+      display: inline-block;
+      margin-right: 6px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary-color) 12%, var(--card-bg));
+      font-size: 11px;
+      line-height: 18px;
+      color: var(--primary-color);
     }
   }
 }

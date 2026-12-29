@@ -10,13 +10,30 @@ import {
   FIELD_INVALID,
   FIELD_REQUIRED,
   REGISTRATION_IN_USE,
+  USER_INACTIVATED,
   __NOT_FOUND,
 } from "../messages/index.js";
 import { Types } from "mongoose";
 
-import { RegistrationService } from "../services/registrations.js";
+import {
+  RegistrationService,
+  changeRegistrationRole,
+  registrationCopyFor,
+  resolveParentEntries,
+  syncParentAccountFlag,
+} from "../services/registrations.js";
+import { REGISTRATION_ROLES, normalizeParentIds } from "../services/parentAccess.js";
+import {
+  listRegistrationsFor,
+  readRegistrationFor,
+} from "../services/registrationAccess.js";
 import { SeasonService } from "../services/seasons.js";
 import { UserService } from "../services/users.js";
+import {
+  annotateRegistrationsUserActive,
+  listInactiveUserIds,
+} from "../services/userActivation.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.RegistrationAPI
@@ -75,8 +92,12 @@ export const create = async (req, res) => {
         return res.status(400).send({ message: FIELD_INVALID(field) });
       }
     }
-    if (req.body.role !== "teacher" && req.body.role !== "student") {
+    if (!REGISTRATION_ROLES.includes(req.body.role)) {
       return res.status(400).send({ message: FIELD_REQUIRED("role") });
+    }
+    const parentIds = "parents" in req.body ? normalizeParentIds(req.body.parents) : [];
+    if (!parentIds) {
+      return res.status(400).send({ message: FIELD_INVALID("parents") });
     }
 
     const {
@@ -113,6 +134,11 @@ export const create = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("user") });
     }
 
+    // 비활성 계정(졸업·퇴직)은 새 학기에 등록하지 않는다. ALT 한도는 계정 수로 따지므로 여기서 보지 않는다.
+    if (user.isActive === false) {
+      return res.status(409).send({ message: USER_INACTIVATED });
+    }
+
     const teacher = {};
     if (teacherUID) {
       const { registration: teacherReg } =
@@ -137,6 +163,11 @@ export const create = async (req, res) => {
       subTeacher.userName = teacherReg.userName;
     }
 
+    const parents = await resolveParentEntries(academyId, parentIds);
+    if (!parents) {
+      return res.status(404).send({ message: __NOT_FOUND("parents") });
+    }
+
     const { registration } = await registrationService.create({
       season,
       user,
@@ -145,12 +176,14 @@ export const create = async (req, res) => {
       role,
       grade,
       group,
+      parents,
     });
+    await syncParentAccountFlag(academyId, user._id);
 
     return res.status(200).send({ registration });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -196,38 +229,27 @@ export const copyFromSeason = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("toSeason") });
     }
 
-    const registrationsCopied = await Registration(req.user.academyId).find({
+    const sourceRegistrations = await Registration(req.user.academyId).find({
       season: req.body.fromSeason,
     });
+    // 비활성 계정(졸업·퇴직)은 다음 학기로 복사하지 않는다.
+    const inactiveUserIds = await listInactiveUserIds(
+      req.user.academyId,
+      sourceRegistrations.map((reg) => reg.user)
+    );
+    const registrationsCopied = sourceRegistrations.filter(
+      (reg) => !inactiveUserIds.has(String(reg.user))
+    );
 
     const registerationPasted = await Registration(
       req.user.academyId
     ).insertMany(
-      registrationsCopied.map((reg) => {
-        return {
-          school: reg.school,
-          schoolId: reg.schoolId,
-          schoolName: reg.schoolName,
-          user: reg.user,
-          userId: reg.userId,
-          userName: reg.userName,
-          role: reg.role,
-          grade: reg.grade,
-          group: reg.group,
-          teacher: reg.teacher,
-          teacherId: reg.teacherId,
-          teacherName: reg.teacherName,
-          subTeacher: reg.subTeacher,
-          subTeacherId: reg.subTeacherId,
-          subTeacherName: reg.subTeacherName,
-          ...season.getSubdocument(),
-        };
-      })
+      registrationsCopied.map((reg) => registrationCopyFor(season, reg))
     );
     return res.status(200).send({ registerations: registerationPasted });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -275,22 +297,23 @@ export const copyFromSeason = async (req, res) => {
 export const find = async (req, res) => {
   try {
     if (req.params._id) {
-      const registration = await Registration(req.user.academyId).findById(
-        req.params._id
-      );
+      const registration = await readRegistrationFor(req.user, req.params._id);
       if (!registration) {
         return res.status(404).send({ message: __NOT_FOUND("registration") });
       }
       return res.status(200).send({ registration });
     }
 
-    const registrations = await Registration(req.user.academyId).find(
-      req.query
+    const result = await listRegistrationsFor(req.user, req.query);
+    if (result.status !== 200) return res.status(result.status).send(result.body);
+    const registrations = await annotateRegistrationsUserActive(
+      req.user.academyId,
+      result.registrations
     );
     return res.status(200).send({ registrations });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -323,11 +346,24 @@ export const update = async (req, res) => {
     if (!("role" in req.body)) {
       return res.status(400).send({ message: FIELD_REQUIRED("role") });
     }
-    if (req.body.role !== "teacher" && req.body.role !== "student") {
+    if (!REGISTRATION_ROLES.includes(req.body.role)) {
       return res.status(400).send({ message: FIELD_INVALID("role") });
     }
 
     const admin = req.user;
+
+    /* parents는 본문에 있을 때만 바꾼다(이 칸을 모르는 예전 화면이 연결을 지우지 않게) */
+    let parents = undefined;
+    if ("parents" in req.body) {
+      const parentIds = normalizeParentIds(req.body.parents);
+      if (!parentIds) {
+        return res.status(400).send({ message: FIELD_INVALID("parents") });
+      }
+      parents = await resolveParentEntries(admin.academyId, parentIds);
+      if (!parents) {
+        return res.status(404).send({ message: __NOT_FOUND("parents") });
+      }
+    }
 
     let teacher = undefined;
     if ("teacher" in req.body) {
@@ -348,7 +384,10 @@ export const update = async (req, res) => {
     const registration = await Registration(admin.academyId).findById(
       req.params._id
     );
-    registration.role = req.body.role;
+    if (!registration) {
+      return res.status(404).send({ message: __NOT_FOUND("registration") });
+    }
+    await changeRegistrationRole(admin.academyId, registration, req.body.role);
     registration.grade = req.body.grade;
     registration.group = req.body.group;
     registration.teacher = teacher?._id;
@@ -357,13 +396,19 @@ export const update = async (req, res) => {
     registration.subTeacher = subTeacher?._id;
     registration.subTeacherId = subTeacher?.userId;
     registration.subTeacherName = subTeacher?.userName;
+    if (registration.role !== "student") {
+      registration.parents = [];
+    } else if (parents) {
+      registration.parents = parents;
+    }
 
     await registration.save();
+    await syncParentAccountFlag(admin.academyId, registration.user);
 
     return res.status(200).send({ registration });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -392,9 +437,11 @@ export const remove = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("registration") });
     }
     await registrationService.remove(registration);
+    await syncParentAccountFlag(req.user.academyId, registration.user);
 
     return res.status(200).send();
   } catch (err) {
-    return res.status(500).send({ err: err.message });
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
   }
 };

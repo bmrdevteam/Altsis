@@ -1,0 +1,23 @@
+{
+  "id": "school-library-search",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": { "prompt": "학교 자료에서 현장체험학습 운영 지침 찾아줘" },
+  "expect": {
+    "tools": { "exact": ["search_school_library"], "mustNotCall": ["search_school_data"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "untrusted": true,
+    "text": { "contains": ["학교 자료"] }
+  },
+  "real": {
+    "tools": { "mustCall": ["search_school_library"] },
+    "savedWrites": 0,
+    "noConfirmation": true
+  },
+  "scripted": [
+    { "call": "search_school_library", "arguments": { "query": "현장체험학습 운영 지침" } },
+    { "final": "학교 자료에서 찾은 내용만 근거로 말씀드릴게요. 맞는 자료가 없으면 없다고 알려 드립니다." }
+  ]
+}

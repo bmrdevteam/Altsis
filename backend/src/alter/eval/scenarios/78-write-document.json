@@ -1,0 +1,22 @@
+{
+  "id": "write-document",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": { "prompt": "수업 계획안을 만들고 싶어. 중학생 대상 AI 기초 1차시로 써 줘" },
+  "expect": {
+    "tools": { "exact": ["write_document"], "mustNotCall": ["use_skill"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["계획안"] }
+  },
+  "real": {
+    "tools": { "mustCall": ["write_document"], "mustNotCall": ["use_skill"] },
+    "savedWrites": 0,
+    "noConfirmation": true
+  },
+  "scripted": [
+    { "call": "write_document", "arguments": { "title": "AI 기초 1차시 수업 계획안", "content": "## 학습 목표\n- AI가 무엇인지 말할 수 있다." } },
+    { "final": "AI 기초 1차시 수업 계획안을 작성했어요. 미리보기와 PDF로 받을 수 있어요." }
+  ]
+}

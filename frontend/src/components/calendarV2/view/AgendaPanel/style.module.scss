@@ -1,0 +1,316 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.today {
+  background: var(--hero-bg);
+  color: var(--hero-text);
+  border-radius: var(--card-radius, 12px);
+  padding: 18px 20px;
+
+  .todayDate,
+  .todaySub {
+    font-size: 13px;
+    color: var(--hero-subtext);
+  }
+
+  .todayCount {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 4px 0 2px;
+  }
+}
+
+.card {
+  background: var(--card-bg, var(--background-color));
+  border: var(--border-default);
+  border-radius: var(--card-radius, 12px);
+  padding: 16px 18px;
+}
+
+.cardTitle {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.empty {
+  font-size: 13px;
+  color: var(--accent-3);
+  padding: 8px 0;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li + li {
+    border-top: var(--border-default);
+  }
+}
+
+.item {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 12px 4px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  color: var(--accent-1);
+  font-family: inherit;
+
+  &:hover {
+    background: var(--row-hover-bg, var(--background-hover-color));
+  }
+}
+
+.date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 24px;
+
+  .weekday {
+    font-size: 11px;
+    color: var(--accent-3);
+  }
+
+  .day {
+    font-size: 17px;
+    font-weight: 700;
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.time {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+/* ─── 알림·메모 카드 ─── */
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+
+  .cardTitle {
+    margin: 0;
+  }
+}
+
+.countBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--status-error);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.cardAction {
+  margin-left: auto;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--row-hover-bg, var(--background-hover-color));
+    color: var(--accent-1);
+  }
+}
+
+.noteRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.noteBody {
+  flex: 1;
+  min-width: 0;
+}
+
+// 제안 단추는 알림 글의 왼쪽 줄에 맞춘다(아이콘 30px + 사이 12px + 안쪽 4px)
+.noteSuggestion {
+  padding: 0 4px 11px 46px;
+}
+
+.noteMain {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 11px 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent-1);
+  font-family: inherit;
+  text-align: left;
+}
+
+button.noteMain {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--row-hover-bg, var(--background-hover-color));
+  }
+}
+
+.noteIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--primary-color) 10%, var(--card-bg));
+  color: var(--primary-color);
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.noteIconAlert {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+}
+
+.noteIconDone {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.noteTitle {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.notePreview {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--accent-2, var(--accent-3));
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.noteCheck {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.noteCheck {
+  width: 28px;
+  height: 28px;
+  margin-top: 12px;
+  border-radius: 8px;
+
+  &:hover {
+    background: var(--row-hover-bg, var(--background-hover-color));
+    color: var(--status-success);
+  }
+}
+
+.moreBtn {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 0 2px;
+  border: none;
+  border-top: var(--border-default);
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent-1);
+  }
+}
+
+/* 「메모」 카드 */
+.cardHeadEnd {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.toNotes {
+  display: block;
+  width: 100%;
+  padding: 8px 0 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent-1);
+  }
+}

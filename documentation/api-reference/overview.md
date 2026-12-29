@@ -37,6 +37,7 @@ Altsis API는 REST 아키텍처 스타일을 따르며, 다음 원칙을 준수�
 | `/api/comments` | 댓글 |
 | `/api/notifications` | 알림 |
 | `/api/reminders` | 리마인더 → [reminders.md](./reminders.md) |
+| `/api/notes` | 메모지 → [notes.md](./notes.md) |
 | `/api/goals` | 목표/진행 요약 → [goals.md](./goals.md) |
 | `/api/calendar-events` | 캘린더 일정 |
 | `/api/user-calendars` | 사용자 캘린더 |
@@ -49,6 +50,7 @@ Altsis API는 REST 아키텍처 스타일을 따르며, 다음 원칙을 준수�
 | `/api/memos` | 등록 시간표 메모 → [calendar.md](./calendar.md#registration-memo-api) |
 | `/api/alt-forms` | Alt Form (양식 빌더) |
 | `/api/alt-sheet-rows` | Alt Sheet Row (시트 행 데이터) |
+| `/api/quiz-exams` | 퀴즈의 시험 응시, 주관식 직접 채점 |
 | `/api/board-favorites` | 보드 즐겨찾기 |
 | `/api/survey-responses` | 설문 응답 |
 
@@ -133,7 +135,7 @@ owner (최고 관리자)
 |------|------|------|
 | 최고 관리자 | `owner` | 시스템 전체를 관리. 아카데미 생성/삭제 가능 |
 | 아카데미 관리자 | `admin` | 특정 아카데미 내 사용자/학교 관리 |
-| 운영자 | `manager` | 학기/수업 관리, 게시판 운영 |
+| 운영자 | `manager` | 학기/수업 관리, 보드 운영 |
 | 일반 사용자 | `member` | 수업 참여, 게시글 작성 등 기본 기능 |
 
 ---

@@ -1,0 +1,60 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "description": "save 저장(기본), edit 고치기, remove 지우기. target은 옛 글 일부",
+      "type": "string",
+      "enum": [
+        "save",
+        "edit",
+        "remove"
+      ]
+    },
+    "content": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "target": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "preference",
+        "context"
+      ]
+    },
+    "store": {
+      "type": "string",
+      "enum": [
+        "personal",
+        "school"
+      ]
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "next_steps"
+  ]
+}

@@ -1,0 +1,37 @@
+/* 휴대폰의 Alter·채팅 창(2030~2050)에서 열어도 그 위에 뜬다 */
+.layer {
+  position: relative;
+  z-index: 2060;
+}
+
+/* 「자료에서 첨부」 단추의 기본 모양. 올리는 칸 곁에 붙는 작은 글 단추다. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent-2);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+@media print {
+  .button {
+    display: none;
+  }
+}

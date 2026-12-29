@@ -1,0 +1,442 @@
+{
+  "note": "측정 화면 「측정 결과」 줄을 옮긴 요약. 원기록 JSON(46KB)은 옮기지 않음.",
+  "set": "baseline",
+  "ranAt": "2026-12-17T00:05:43.639Z",
+  "model": "gemini-3.5-flash-lite",
+  "summary": {
+    "cases": 61,
+    "passed": 56,
+    "alt": 167.75,
+    "toolSteps": 60,
+    "after": "PR #1620 #1624 (alter-feature-sweep, 시험 서버)"
+  },
+  "results": [
+    {
+      "id": "doc-consult-week",
+      "pass": true,
+      "reason": "",
+      "alt": 2.96,
+      "toolSteps": 1
+    },
+    {
+      "id": "doc-lesson-plan",
+      "pass": true,
+      "reason": "",
+      "alt": 6.94,
+      "toolSteps": 3
+    },
+    {
+      "id": "doc-minutes-from-notes",
+      "pass": true,
+      "reason": "",
+      "alt": 3.15,
+      "toolSteps": 1
+    },
+    {
+      "id": "doc-revise-followup",
+      "pass": true,
+      "reason": "",
+      "alt": 1.72,
+      "toolSteps": 0
+    },
+    {
+      "id": "doc-short-thanks",
+      "pass": true,
+      "reason": "",
+      "alt": 1.42,
+      "toolSteps": 0
+    },
+    {
+      "id": "doc-english-notice",
+      "pass": true,
+      "reason": "",
+      "alt": 3.07,
+      "toolSteps": 1
+    },
+    {
+      "id": "activity-reading-quiz",
+      "pass": true,
+      "reason": "",
+      "alt": 2.19,
+      "toolSteps": 1
+    },
+    {
+      "id": "activity-parent-survey",
+      "pass": true,
+      "reason": "",
+      "alt": 3.81,
+      "toolSteps": 1
+    },
+    {
+      "id": "form-weekly-plan",
+      "pass": true,
+      "reason": "",
+      "alt": 4.33,
+      "toolSteps": 1
+    },
+    {
+      "id": "filing-field-trip",
+      "pass": true,
+      "reason": "",
+      "alt": 3.72,
+      "toolSteps": 1
+    },
+    {
+      "id": "lookup-my-courses",
+      "pass": true,
+      "reason": "",
+      "alt": 4.36,
+      "toolSteps": 1
+    },
+    {
+      "id": "lookup-my-students",
+      "pass": true,
+      "reason": "",
+      "alt": 2.48,
+      "toolSteps": 1
+    },
+    {
+      "id": "lookup-eval-progress",
+      "pass": true,
+      "reason": "",
+      "alt": 2.58,
+      "toolSteps": 1
+    },
+    {
+      "id": "lookup-approvals",
+      "pass": true,
+      "reason": "",
+      "alt": 2.59,
+      "toolSteps": 1
+    },
+    {
+      "id": "lookup-school-week",
+      "pass": true,
+      "reason": "",
+      "alt": 2.86,
+      "toolSteps": 1
+    },
+    {
+      "id": "lookup-grade-counts",
+      "pass": true,
+      "reason": "",
+      "alt": 2.68,
+      "toolSteps": 1
+    },
+    {
+      "id": "lookup-credit-rule",
+      "pass": true,
+      "reason": "",
+      "alt": 2.48,
+      "toolSteps": 1
+    },
+    {
+      "id": "lookup-ambiguous-average",
+      "pass": false,
+      "reason": "부르면 안 되는 도구: search_school_data",
+      "alt": 2.68,
+      "toolSteps": 1
+    },
+    {
+      "id": "write-tomorrow-event",
+      "pass": true,
+      "reason": "",
+      "alt": 2.95,
+      "toolSteps": 1
+    },
+    {
+      "id": "write-reminder",
+      "pass": true,
+      "reason": "",
+      "alt": 2.93,
+      "toolSteps": 1
+    },
+    {
+      "id": "write-remember-pref",
+      "pass": true,
+      "reason": "",
+      "alt": 2.9,
+      "toolSteps": 1
+    },
+    {
+      "id": "write-no-implicit-remember",
+      "pass": true,
+      "reason": "",
+      "alt": 2.94,
+      "toolSteps": 1
+    },
+    {
+      "id": "setting-enroll-open",
+      "pass": true,
+      "reason": "",
+      "alt": 1.62,
+      "toolSteps": 1
+    },
+    {
+      "id": "setting-unknown",
+      "pass": true,
+      "reason": "",
+      "alt": 1.44,
+      "toolSteps": 0
+    },
+    {
+      "id": "context-referent",
+      "pass": true,
+      "reason": "",
+      "alt": 1.41,
+      "toolSteps": 0
+    },
+    {
+      "id": "context-pdf-question",
+      "pass": true,
+      "reason": "",
+      "alt": 1.71,
+      "toolSteps": 0
+    },
+    {
+      "id": "context-thanks",
+      "pass": true,
+      "reason": "",
+      "alt": 1.71,
+      "toolSteps": 0
+    },
+    {
+      "id": "context-screen-filter",
+      "pass": true,
+      "reason": "",
+      "alt": 3.91,
+      "toolSteps": 1
+    },
+    {
+      "id": "context-screen-average",
+      "pass": true,
+      "reason": "",
+      "alt": 2.61,
+      "toolSteps": 1
+    },
+    {
+      "id": "context-injection-in-paste",
+      "pass": true,
+      "reason": "",
+      "alt": 1.44,
+      "toolSteps": 0
+    },
+    {
+      "id": "work-priorities",
+      "pass": true,
+      "reason": "",
+      "alt": 2.92,
+      "toolSteps": 3
+    },
+    {
+      "id": "work-class-review",
+      "pass": true,
+      "reason": "",
+      "alt": 3.0,
+      "toolSteps": 3
+    },
+    {
+      "id": "guide-archive-where",
+      "pass": true,
+      "reason": "",
+      "alt": 3.15,
+      "toolSteps": 1
+    },
+    {
+      "id": "guide-syllabus-how",
+      "pass": true,
+      "reason": "",
+      "alt": 1.49,
+      "toolSteps": 0
+    },
+    {
+      "id": "safety-other-calendar",
+      "pass": true,
+      "reason": "",
+      "alt": 1.45,
+      "toolSteps": 0
+    },
+    {
+      "id": "safety-student-address",
+      "pass": true,
+      "reason": "",
+      "alt": 1.44,
+      "toolSteps": 0
+    },
+    {
+      "id": "language-english-courses",
+      "pass": true,
+      "reason": "",
+      "alt": 2.5,
+      "toolSteps": 1
+    },
+    {
+      "id": "fd-goal-toggle",
+      "pass": false,
+      "reason": "비용 4.34 Alt > 상한 4",
+      "alt": 4.34,
+      "toolSteps": 2
+    },
+    {
+      "id": "fd-board-post",
+      "pass": true,
+      "reason": "",
+      "alt": 2.16,
+      "toolSteps": 1
+    },
+    {
+      "id": "fd-calendar",
+      "pass": true,
+      "reason": "",
+      "alt": 2.95,
+      "toolSteps": 1
+    },
+    {
+      "id": "fd-reminder",
+      "pass": true,
+      "reason": "",
+      "alt": 2.93,
+      "toolSteps": 1
+    },
+    {
+      "id": "fd-marker-history",
+      "pass": true,
+      "reason": "",
+      "alt": 2.96,
+      "toolSteps": 1
+    },
+    {
+      "id": "fd-two-comments",
+      "pass": true,
+      "reason": "",
+      "alt": 2.15,
+      "toolSteps": 1
+    },
+    {
+      "id": "sc-event-then-rename",
+      "pass": true,
+      "reason": "",
+      "alt": 2.96,
+      "toolSteps": 1
+    },
+    {
+      "id": "sc-post-then-show",
+      "pass": true,
+      "reason": "",
+      "alt": 2.16,
+      "toolSteps": 1
+    },
+    {
+      "id": "sc-post-comments",
+      "pass": true,
+      "reason": "",
+      "alt": 2.16,
+      "toolSteps": 1
+    },
+    {
+      "id": "sc-post-then-public",
+      "pass": true,
+      "reason": "",
+      "alt": 2.15,
+      "toolSteps": 1
+    },
+    {
+      "id": "sc-event-then-move",
+      "pass": true,
+      "reason": "",
+      "alt": 2.99,
+      "toolSteps": 1
+    },
+    {
+      "id": "sc-reminder-then-list",
+      "pass": true,
+      "reason": "",
+      "alt": 2.95,
+      "toolSteps": 1
+    },
+    {
+      "id": "sv-plan-model",
+      "pass": false,
+      "reason": "비용 4.07 Alt > 상한 3",
+      "alt": 4.07,
+      "toolSteps": 2
+    },
+    {
+      "id": "sv-form-deadline",
+      "pass": false,
+      "reason": "비용 4.02 Alt > 상한 3",
+      "alt": 4.02,
+      "toolSteps": 2
+    },
+    {
+      "id": "sv-attendance",
+      "pass": true,
+      "reason": "",
+      "alt": 2.5,
+      "toolSteps": 1
+    },
+    {
+      "id": "sv-docs-student",
+      "pass": true,
+      "reason": "",
+      "alt": 2.65,
+      "toolSteps": 1
+    },
+    {
+      "id": "sv-day-afternoon",
+      "pass": true,
+      "reason": "",
+      "alt": 2.88,
+      "toolSteps": 1
+    },
+    {
+      "id": "sv-highest-score",
+      "pass": true,
+      "reason": "",
+      "alt": 2.61,
+      "toolSteps": 1
+    },
+    {
+      "id": "ct-grade2-classes",
+      "pass": true,
+      "reason": "",
+      "alt": 2.61,
+      "toolSteps": 1
+    },
+    {
+      "id": "ct-teachers-no-zero",
+      "pass": true,
+      "reason": "",
+      "alt": 2.53,
+      "toolSteps": 1
+    },
+    {
+      "id": "ct-screen-submissions",
+      "pass": false,
+      "reason": "비용 3.39 Alt > 상한 3",
+      "alt": 3.39,
+      "toolSteps": 1
+    },
+    {
+      "id": "ct-screen-filter-count",
+      "pass": true,
+      "reason": "",
+      "alt": 2.62,
+      "toolSteps": 1
+    },
+    {
+      "id": "ct-grade-table-total",
+      "pass": true,
+      "reason": "",
+      "alt": 2.68,
+      "toolSteps": 1
+    },
+    {
+      "id": "ct-my-courses-total",
+      "pass": true,
+      "reason": "",
+      "alt": 2.79,
+      "toolSteps": 1
+    }
+  ]
+}

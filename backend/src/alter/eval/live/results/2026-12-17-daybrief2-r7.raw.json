@@ -1,0 +1,98 @@
+{
+  "set": "daybrief2",
+  "ranAt": "2026-12-17T19:17:24.803Z",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "note": "PR #1900(정리 본문을 코드가 짓고 모델은 앞뒤 한 줄만) 반영 뒤(test-backend c659f5c7). 측정 화면 기록 JSON에서 옮김. 7/8, 22.71 Alt. tuesday·thursday 답이 본문 꼴(**12월 24일(목) 일정** - …) 그대로, 머리가 번호에 섞이지 않음. 실패 db2-reminder 4.32 Alt: 「아침에 잊지 말아야 할 거」에도 다음 주 시험이 꼭 말할 사실로 붙어 「빠진 사실 넣는 중」 되돌림으로 모델을 한 번 더 부름 → 다음 묶음에서 정리를 묻거나 시험을 물을 때만 붙임.",
+  "summary": {
+    "cases": 8,
+    "passRate": 88,
+    "cannotRate": 0,
+    "tokens": 227102,
+    "alt": 22.71,
+    "toolSteps": 8,
+    "failed": [
+      "db2-reminder: 비용 4.32 Alt > 상한 3"
+    ]
+  },
+  "results": [
+    {
+      "id": "db2-tuesday",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.24,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-monday-exam",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.68,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-afternoon-free",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.71,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-before-consult",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.73,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-deadline",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.71,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-thursday",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.69,
+      "toolSteps": 1,
+      "answer": "**12월 24일(목) 일정** - 09:50~10:35 [측정] 과학 탐구(수업) **다가오는 일** - 12월 26일(토) [Muse 시험] 02:28 전과정 양식 마감 - 12월 28일(월) 시험 감독 배정(학교) - 12월 29일(화)~31일(목) 겨울철 안전 점검(학교)"
+    },
+    {
+      "id": "db2-priority",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.63,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-reminder",
+      "pass": false,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 4.32,
+      "toolSteps": 1,
+      "steps": [
+        "설정 확인 중...",
+        "빠진 사실 넣는 중… | 다가오는 일: 12월 21일(월)~23일(수) 2학기 기말고사 주간(학교)"
+      ]
+    }
+  ]
+}

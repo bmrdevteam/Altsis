@@ -1,0 +1,51 @@
+.wrap {
+  color: var(--accent-1);
+  font-size: 14px;
+}
+
+.limit {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+}
+
+.title {
+  margin: 0 0 8px 2px;
+  font-size: 15px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border-default-color);
+    text-align: left;
+  }
+
+  th {
+    font-size: 12px;
+  }
+
+  th:last-child,
+  td:last-child {
+    width: 140px;
+  }
+
+  small {
+    color: var(--accent-3);
+  }
+}
+
+.note {
+  margin: 12px 0;
+  color: var(--accent-3);
+  font-size: 13px;
+}

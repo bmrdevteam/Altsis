@@ -1,15 +1,26 @@
 import "./env.js";
+import { sanitizeLogBody } from "./utils/sanitizeLogBody.js";
 import { redisClient, ready } from "./_database/index.js";
 
 import express from "express";
+/* async 핸들러의 거부를 오류 처리기로 보낸다(라우터 등록보다 먼저). */
+import "./utils/asyncRouteErrors.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import session from "express-session";
+import helmet from "helmet";
 
 import passport from "passport";
 import { config as passportConfig } from "./_passport/index.js";
 
 import { routers } from "./routes/index.js";
+import { requestTracker } from "./middleware/requestTracker.js";
+import { mcpParseError } from "./routes/alterMcpHandler.js";
+import { wellKnownRouter } from "./routes/oauth.js";
+import { apiErrorJson, apiNotFound } from "./middleware/apiFallback.js";
+import { compressJson } from "./middleware/compressJson.js";
+import { rejectOperatorQuery } from "./middleware/queryShape.js";
+import { parentGuard } from "./middleware/parentGuard.js";
 
 /* logger */
 import morgan from "morgan";
@@ -22,56 +33,76 @@ const app = express();
 
 passportConfig();
 
-app.use(express.json({ limit: "500mb" }));
-app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+/* security headers */
+app.use(helmet());
+
+/* 응답을 적는 다른 미들웨어(세션)보다 먼저 */
+app.use("/api", compressJson);
+
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(cookieParser());
 app.use(
   cors({
     origin: process.env["URL"].trim(),
     credentials: true,
   })
-  // cors() //테스트를 위해 모든 도메인에서 오는 요청 허용(임시)
 );
 
-app.use(
-  session({
-    resave: false, // req마다 session 새로 저장
-    saveUninitialized: false, // uninitialized session을 저장함. false인 것이 리소스 활용 측면에서 유리하지만 rolling을 사용하려면 true가 되어야 한다.
-    secret: process.env["session_key"].trim(),
-    cookie: {
-      httpOnly: true, // 브라우저에서 쿠키값에 대한 접근을 하지 못하게 막는다.
-      secure: false, // HTTPS 통신 외에서는 쿠키를 전달하지 않는다.
-    },
-    rolling: true,
-    store: new RedisStore({
-      client: redisClient,
-      ttl: 24 * 60 * 60, //1 day
-      // no need to set reapInterval
-    }),
-    //  store : new FileStore({
-    //   ttl:24*60*60, // 1 day
-    //   path: "./sessions",
-    //   reapInterval: 12*60*60 // purge all expired cookies every 12 hours
-    //  })
-  })
-);
+const isProduction = process.env.NODE_ENV === "production";
+
+if (isProduction) {
+  app.set("trust proxy", 1);
+}
+
+const SESSION_TTL_SEC = 24 * 60 * 60; // 24 hours
+const SESSION_MAX_AGE_MS = SESSION_TTL_SEC * 1000;
+
+/** 웹소켓이 세션 만료를 확인할 때도 같은 저장소를 읽는다. */
+const sessionStore = new RedisStore({
+  client: redisClient,
+  ttl: SESSION_TTL_SEC,
+});
+
+const sessionMiddleware = session({
+  resave: false,
+  saveUninitialized: false,
+  secret: process.env["session_key"].trim(),
+  cookie: {
+    httpOnly: true,
+    secure: false,
+    sameSite: "strict",
+    maxAge: SESSION_MAX_AGE_MS,
+  },
+  rolling: true,
+  store: sessionStore,
+});
+
+app.use(sessionMiddleware);
 app.use(passport.initialize());
-app.use(passport.session()); //반드시 app.use(session(...)) 아래에 있어야 함
+app.use(passport.session());
 
-// const combined =
-//   ':remote-addr - :remote-user ":method :url HTTP/:http-version" :body ":status :response-time ms" ":referrer" ":user-agent"';
+const sanitizeBody = sanitizeLogBody;
+
+// 구글 캘린더 연결 콜백과 외부 AI 앱 연결(/api/oauth)의 주소 뒤 값·본문(코드·토큰·비밀값)은 로그에 남기지 않는다.
+const isOAuthUrl = (url) => String(url || "").startsWith("/api/oauth");
+const redactOAuthQuery = (url) =>
+  (String(url || "").includes("/connections/google/callback") || isOAuthUrl(url)) && String(url).includes("?")
+    ? String(url).split("?")[0] + "?[redacted]"
+    : url;
+const logBody = (req) => (isOAuthUrl(req.originalUrl) ? "[omitted]" : sanitizeBody(req.body));
 
 const combined = (tokens, req, res) => {
   return [
-    `HTTP/${tokens["http-version"](req, res)}`, // HTTP/1.1,
-    tokens["remote-addr"](req, res), // ip
+    `HTTP/${tokens["http-version"](req, res)}`,
+    tokens["remote-addr"](req, res),
     req.user?.academyId ?? "undefined",
     req.user?._id ?? "undefined",
-    tokens["method"](req, res), // POST, GET, ...
-    tokens["url"](req, res), // '/api/users/current'
-    '"' + JSON.stringify(req.body) + '"', // req.body
-    tokens["status"](req, res), // 200, 404, ...
-    tokens["response-time"](req, res), // ms
+    tokens["method"](req, res),
+    redactOAuthQuery(tokens["url"](req, res)),
+    '"' + JSON.stringify(logBody(req)) + '"',
+    tokens["status"](req, res),
+    tokens["response-time"](req, res),
     '"' + tokens["referrer"](req, res) + '"',
     '"' + tokens["user-agent"](req, res) + '"',
   ].join(",");
@@ -84,12 +115,29 @@ app.use(
   })
 );
 
-// app.use(morgan(morganFormat, { stream: logger.stream })); // morgan
+/* request stats tracker */
+app.use(requestTracker);
+
+/* 외부 AI 앱이 찾는 OAuth 메타데이터(RFC 9728·8414의 화면 주소 아래 모양). 같은 내용이 /api/oauth 아래에도 있다. */
+app.use(wellKnownRouter);
+
+/* 주소 쿼리의 $ 키(?id[$ne]=)는 DB 조건으로 읽힐 수 있어 라우터 전에 막는다. */
+app.use("/api", rejectOperatorQuery);
+
+/* 학부모 전용 계정은 허용 목록의 API만 지난다(#2363). */
+app.use("/api", parentGuard);
 
 routers.forEach((router) => {
   app.use("/api/" + router.label, router.routes);
 });
 
+/* MCP 클라이언트는 깨진 JSON에도 JSON-RPC 오류를 기대한다. */
+app.use("/api/ai/mcp", mcpParseError);
+
+/* 나머지 /api는 HTML 대신 JSON { code, message }로 끝낸다. */
+app.use("/api", apiNotFound);
+app.use("/api", apiErrorJson);
+
 app.set("port", process.env["SERVER_PORT"].trim() || 3000);
 
-export { app, ready };
+export { app, ready, sessionMiddleware, sessionStore };

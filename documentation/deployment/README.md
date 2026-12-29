@@ -136,6 +136,7 @@ Altsis는 AWS 클라우드 인프라를 기반으로 운영되며, GitHub Action
 | `VAPID_PUBLIC_KEY` | Web Push VAPID 공개키 | `npx web-push generate-vapid-keys` |
 | `VAPID_PRIVATE_KEY` | Web Push VAPID 비공개키 | `npx web-push generate-vapid-keys` |
 | `VAPID_SUBJECT` | Web Push contact URI | `mailto:admin@example.com` |
+| `PIXABAY_API_KEY` | 발표에 넣을 그림 찾기(없으면 그림 찾기가 꺼짐) | [Pixabay API](https://pixabay.com/api/docs/) |
 
 ### 클라이언트 환경 변수
 

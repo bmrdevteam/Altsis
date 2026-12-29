@@ -1,0 +1,381 @@
+/**
+ * 안내 문서. 안내서(책)처럼 짙은 차례와 본문으로 나눈다.
+ * 차례의 색은 Altsis 페이지(pages/altsis/altsis.module.scss)의 짙은 쪽과 같고, 본문은 앱의 테마 색을 따른다.
+ */
+.guide_page {
+  --deep: #10302f;
+  --dim: #174846;
+  --pale: #8fc4bd;
+  --amber: #ffb020;
+  --amber-edge: #c98a12;
+  --teal: #0f766e;
+  --body: "Noto Serif KR", serif;
+
+  display: flex;
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
+  overflow: hidden;
+  background-color: var(--background-color);
+}
+
+.guide_page_full {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.toc {
+  width: 270px;
+  min-width: 270px;
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px 14px 28px;
+  background-color: var(--deep);
+  color: #d3e6e3;
+  scrollbar-width: thin;
+
+  button {
+    display: block;
+    width: 100%;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--dim);
+      color: white;
+    }
+  }
+}
+
+.toc_title {
+  display: inline-block;
+  margin: 0 8px 16px;
+  padding: 8px 13px 7px;
+  border-bottom: 4px solid var(--amber-edge);
+  border-radius: 8px;
+  background-color: var(--amber);
+  color: #1a1c1c;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.toc .toc_home {
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.toc_section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dim);
+}
+
+.toc .toc_section_btn {
+  padding: 8px;
+  color: white;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.toc .toc_item {
+  padding: 6px 8px 6px 16px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.toc .toc_active,
+.toc .toc_home_active {
+  background-color: var(--dim);
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding: 40px 48px 72px;
+}
+
+.body .doc {
+  max-width: 780px;
+  font-size: 16px;
+  line-height: 1.85;
+  word-break: keep-all;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    border-bottom: 0;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    scroll-margin-top: 12px;
+  }
+
+  h1 {
+    margin-top: 0;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--accent-1);
+    font-size: 30px;
+  }
+
+  h2 {
+    margin-top: 48px;
+    font-size: 22px;
+  }
+
+  h3 {
+    margin-top: 30px;
+    font-size: 18px;
+  }
+
+  p,
+  li {
+    font-family: var(--body);
+    letter-spacing: -0.02em;
+  }
+
+  p,
+  ul,
+  ol {
+    margin-bottom: 14px;
+  }
+
+  li {
+    margin-bottom: 5px;
+
+    &::marker {
+      color: var(--teal);
+      font-weight: 700;
+    }
+  }
+
+  strong {
+    font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+    font-weight: 700;
+  }
+
+  hr {
+    height: 1px;
+    margin: 36px 0;
+  }
+
+  pre {
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+  }
+
+  // 책의 「알아 두기」 상자
+  blockquote {
+    margin: 0 0 16px;
+    padding: 14px 20px;
+    border-left: 0;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--teal) 9%, var(--background-color));
+    color: var(--accent-1);
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // 책의 그림. 흰 종이에 그린 것이라 어두운 테마에서도 흰 바탕을 둔다
+  img[src^="/guide-images/"] {
+    display: block;
+    margin: 20px 0 0;
+    border: 1px solid color-mix(in srgb, var(--accent-1) 14%, transparent);
+    border-radius: 8px;
+    background-color: #fff;
+
+    + em {
+      display: block;
+      margin: 8px 2px 24px;
+      color: var(--accent-2, var(--accent-1));
+      font-size: 14px;
+      font-style: normal;
+      line-height: 1.6;
+    }
+  }
+
+  /*
+   * 책의 표: 가로줄만 긋는다. 공용 마크다운 뷰어는 좁은 칸에서 한글을 글자 단위로 끊으므로(overflow-wrap: anywhere)
+   * 여기서는 단어 단위로 줄을 바꾸고, 화면보다 넓은 표는 가로로 스크롤한다.
+   */
+  table {
+    width: 100%;
+    margin-bottom: 20px;
+    border-top: 2px solid var(--accent-1);
+    border-bottom: 1px solid var(--accent-1);
+
+    th,
+    td {
+      padding: 9px 12px 9px 0;
+      border: 0;
+      border-bottom: 1px solid var(--border-default-color);
+      font-size: 14.5px;
+      line-height: 1.6;
+      text-align: left;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    th {
+      background-color: transparent;
+      color: var(--accent-2);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    td:first-child {
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tr:nth-child(2n) {
+      background-color: transparent;
+    }
+  }
+}
+
+.missing {
+  color: var(--accent-2);
+  font-size: 14px;
+}
+
+.missing_btn {
+  margin-top: 12px;
+  border: none;
+  background: none;
+  color: var(--accent-1);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* 휴대폰: 차례는 위쪽 한 줄로 접고, 펴면 글을 덮는다. 전환 너비는 GuideToc.tsx와 같다 */
+@media (max-width: 800px) {
+  .guide_page {
+    position: relative;
+    flex-direction: column;
+  }
+
+  .toc {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .toc_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 12px 0 16px;
+  }
+
+  .toc_title {
+    margin: 0;
+    padding: 6px 11px 5px;
+    border-bottom-width: 3px;
+    font-size: 14px;
+  }
+
+  .toc svg {
+    flex-shrink: 0;
+    fill: currentColor;
+  }
+
+  .toc .toc_toggle {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 6px;
+    width: auto;
+    height: 40px;
+    padding: 0 10px 0 14px;
+    border: 1px solid #3c6e6a;
+    border-radius: 8px;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &[aria-expanded="true"] {
+      background-color: var(--dim);
+    }
+  }
+
+  .toc_list {
+    position: absolute;
+    z-index: 2;
+    inset: 56px 0 0;
+    padding: 4px 12px 32px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--deep);
+  }
+
+  .toc .toc_home {
+    padding: 10px;
+    font-size: 15px;
+  }
+
+  .toc_section {
+    margin-top: 0;
+    padding: 4px 0;
+  }
+
+  .toc .toc_section_btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+    font-size: 16px;
+  }
+
+  .toc_items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: 6px;
+  }
+
+  .toc .toc_item {
+    min-height: 38px;
+    padding: 7px 8px 7px 16px;
+    font-size: 15px;
+    word-break: keep-all;
+  }
+
+  .body {
+    height: auto;
+    min-height: 0;
+    padding: 24px 20px 56px;
+  }
+
+  .body .doc table {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

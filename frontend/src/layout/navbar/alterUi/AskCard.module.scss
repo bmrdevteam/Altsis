@@ -1,0 +1,79 @@
+// 되묻기 카드에만 있는 것: 보기의 번호와 직접 쓰는 칸
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--tone-soft);
+  font-size: 13px;
+
+  [aria-pressed="true"] > & {
+    background: var(--tone-strong);
+    color: var(--card-bg);
+  }
+}
+
+.option {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.desc {
+  flex: 1 1 160px;
+  color: var(--tone-text);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+
+  &::placeholder {
+    color: var(--tone-text);
+    opacity: 1;
+  }
+}
+
+.extras {
+  gap: 16px;
+}
+
+// 질문의 내용: 답 글과 같은 크기와 굵기
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--accent-1);
+  overflow-wrap: anywhere;
+}
+
+.bullet {
+  position: relative;
+  padding-left: 14px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0.65em;
+    left: 2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}

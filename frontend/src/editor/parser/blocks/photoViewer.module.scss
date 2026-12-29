@@ -1,0 +1,99 @@
+/* 사진 보기 창은 밝고 어두운 테마와 상관없이 늘 어두운 바탕이다 */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  background: var(--photo-viewer-bg);
+  color: var(--photo-viewer-text);
+  font-size: 14px;
+  outline: none;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 12px 16px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.text,
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--photo-viewer-text);
+  }
+}
+
+.text {
+  padding: 0 8px;
+}
+
+.icon {
+  width: 44px;
+  border-radius: 50%;
+  background: var(--photo-viewer-control);
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover {
+    background: var(--photo-viewer-control-hover);
+  }
+
+  &:disabled {
+    visibility: hidden;
+  }
+}
+
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+}
+
+.photo {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  margin: 0;
+}
+
+@media print {
+  .viewer {
+    display: none;
+  }
+}

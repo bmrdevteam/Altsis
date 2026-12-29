@@ -1,0 +1,434 @@
+/**
+ * Altsis 페이지(안내 자리)의 틀과 함께 쓰는 조각.
+ * 로그인하지 않은 사람도 보는 소개 페이지라 앱의 테마를 따르지 않고 제 색을 쓴다. 첫 페이지 문서(altsis-site/page.css)와 같은 색이다.
+ * 안내서(책)처럼: 짙은 머리는 장을 여는 쪽, 흰 바탕은 본문이고 설명 글은 본문 글꼴(--body)로 쓴다.
+ * 좁고 넓음은 창이 아니라 실제로 받은 너비로 정한다(로그인하면 왼쪽에 앱의 메뉴가 있다).
+ */
+.shell {
+  --brand: #0f766e;
+  --brand-deep: #10302f;
+  --dim: #174846;
+  --edge: #0a2322;
+  --pale: #8fc4bd;
+  --ink: #1a1c1c;
+  --muted: #4f5655;
+  --amber: #ffb020;
+  --amber-edge: #c98a12;
+  --paper: white;
+  --band: #eef5f3;
+  --line: #c9cfce;
+  --body: "Noto Serif KR", serif;
+  --small: 0.875rem;
+  --large: 1.25rem;
+  --side: max(24px, calc(50% - 540px));
+
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 56px);
+  overflow: hidden;
+  container-type: inline-size;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  word-break: keep-all;
+
+  a,
+  p,
+  span,
+  input,
+  button {
+    font-family: inherit;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  figure {
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: inherit;
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  [data-key="alt"] {
+    --key: var(--amber);
+    --key-text: var(--ink);
+  }
+
+  [data-key="shift"] {
+    --key: var(--brand);
+    --key-text: white;
+  }
+
+  [data-key="ctrl"] {
+    --key: var(--dim);
+    --key-text: white;
+  }
+}
+
+.shell_full {
+  height: 100dvh;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 28px;
+  padding: 13px var(--side);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.125rem;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.mark {
+  width: 30px;
+  height: 30px;
+  border-bottom: 3px solid var(--amber-edge);
+  border-radius: 7px;
+  background: var(--amber);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 850;
+  line-height: 28px;
+  text-align: center;
+}
+
+.menu {
+  display: flex;
+  gap: 22px;
+  margin-left: auto;
+  font-size: var(--small);
+  font-weight: 560;
+  white-space: nowrap;
+
+  a {
+    padding: 6px 0;
+    color: var(--muted);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ink);
+    }
+
+    &[aria-current] {
+      color: var(--brand);
+      font-weight: 750;
+    }
+  }
+}
+
+.login {
+  flex: none;
+  padding: 9px 16px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: white;
+  font-size: var(--small);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+// 첫 페이지의 맨 위 구역과 이어지는 색
+.shell_home .bar {
+  color: white;
+  background: var(--brand-deep);
+  border-bottom-color: transparent;
+
+  .menu a {
+    color: rgb(255 255 255 / 80%);
+
+    &:hover,
+    &[aria-current] {
+      color: white;
+    }
+  }
+
+  .login {
+    background: white;
+    color: var(--brand-deep);
+  }
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+
+  > section,
+  > div {
+    padding-right: var(--side);
+    padding-left: var(--side);
+  }
+}
+
+.shell_framed .body {
+  overflow: hidden;
+}
+
+.frame {
+  height: 100%;
+  padding: 0 !important; // 문서가 화면 가득 찬다
+
+  iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+// 장을 여는 쪽
+.head {
+  padding: clamp(40px, 6cqw, 76px) var(--side) clamp(36px, 4cqw, 52px);
+  background: var(--brand-deep);
+  color: white;
+
+  h1 {
+    max-width: 14em;
+    font-size: clamp(2rem, 1.4rem + 2.8cqw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    line-height: 1.18;
+    white-space: pre-line;
+  }
+}
+
+.eyebrow {
+  margin-bottom: 14px !important;
+  color: var(--amber);
+  font-size: var(--small);
+  font-weight: 720;
+}
+
+.head_intro {
+  max-width: 34em;
+  margin-top: 18px !important;
+  color: #d3e6e3;
+  font-family: var(--body) !important;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+  line-height: 1.85;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    padding: 9px 16px 8px;
+    border: 0;
+    border-bottom: 4px solid var(--edge);
+    border-radius: 8px;
+    background: var(--dim);
+    color: #d3e6e3;
+    font-size: var(--small);
+    font-weight: 680;
+    line-height: 1.4;
+
+    &[aria-pressed="true"] {
+      border-bottom-color: var(--amber-edge);
+      background: var(--amber);
+      color: var(--ink);
+    }
+  }
+}
+
+.find {
+  flex: 1;
+  min-width: 200px;
+  max-width: 380px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.key {
+  display: inline-block;
+  padding: 6px 9px 5px;
+  border-bottom: 3px solid rgb(0 0 0 / 19%);
+  border-radius: 6px;
+  background: var(--key);
+  color: var(--key-text);
+  font-size: 0.8125rem;
+  font-weight: 780;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.key_big {
+  padding: 13px 18px 11px;
+  border-bottom-width: 5px;
+  border-radius: 11px;
+  font-size: 1.25rem;
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--small);
+  font-weight: 660;
+  list-style: none;
+
+  li {
+    padding: 5px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: white;
+
+    + li::before {
+      margin: 0 8px 0 -4px;
+      color: var(--muted);
+      content: "›";
+    }
+  }
+}
+
+// 책의 「알아 두기」 상자
+.notes {
+  padding: 18px 22px 20px;
+  border-radius: 8px;
+  background: var(--band);
+
+  > b {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--brand);
+    font-size: var(--small);
+    font-weight: 740;
+  }
+
+  ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    padding-left: 16px;
+    font-family: var(--body);
+    font-size: 1rem;
+    letter-spacing: -0.02em;
+    line-height: 1.75;
+
+    &::before {
+      position: absolute;
+      top: 0.78em;
+      left: 1px;
+      width: 5px;
+      height: 5px;
+      background: var(--brand);
+      content: "";
+    }
+  }
+}
+
+.empty {
+  padding: 48px 0;
+  color: var(--muted);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-top: 96px;
+  padding: 32px var(--side) 48px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--small);
+
+  nav {
+    display: flex;
+    gap: 20px;
+  }
+
+  a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--brand);
+    }
+  }
+}
+
+@container (max-width: 760px) {
+  .bar {
+    --side: 16px;
+
+    flex-wrap: wrap;
+    gap: 0 10px;
+    padding-top: 10px;
+    padding-bottom: 0;
+  }
+
+  .login {
+    margin-left: auto;
+  }
+
+  .menu {
+    flex: 0 0 100%;
+    order: 3;
+    gap: 20px;
+    margin-left: 0;
+    padding: 6px 0 8px;
+    overflow-x: auto;
+    font-size: 0.9375rem;
+    scrollbar-width: none;
+  }
+
+  .find {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

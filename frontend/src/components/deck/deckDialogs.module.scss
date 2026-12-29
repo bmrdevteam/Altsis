@@ -1,0 +1,54 @@
+/* 발표의 차트 창과 메모 칸 */
+.pair {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px;
+}
+
+.grid {
+  max-height: 46vh;
+  overflow: auto;
+
+  table {
+    border-collapse: collapse;
+  }
+
+  td {
+    min-width: 92px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+  }
+
+  input {
+    height: 34px;
+    border: none;
+    border-radius: 0;
+  }
+
+  tr:first-child input,
+  td:first-child input {
+    background: var(--background-color-2);
+    font-weight: 600;
+  }
+}
+
+.notes {
+  flex: none;
+  width: 100%;
+  height: 84px;
+  padding: 10px 12px;
+  border: none;
+  border-top: 1px solid var(--border-color);
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  box-sizing: border-box;
+  resize: none;
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--primary-color);
+  }
+}

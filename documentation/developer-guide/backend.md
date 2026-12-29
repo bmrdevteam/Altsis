@@ -32,17 +32,18 @@ Altsis 백엔드는 **Express.js** 기반의 REST API 서버입니다. 이 문�
 | Socket.IO | 4.x | WebSocket 실시간 통신 |
 | AWS SDK | 2.x | S3 파일 스토리지 |
 | Winston | 3.x | 로깅 |
-| Multer | 1.4.x | 파일 업로드 미들웨어 |
+| Multer | 2.x | 파일 업로드 미들웨어 |
 | bcrypt | 5.x | 비밀번호 해싱 |
 | node-cron | 4.x | 스케줄러 (cron) |
 | mongoose-encryption | 2.x | 필드 암호화 |
 
-AI 기능(OpenAI / Anthropic / Google Gemini)은 별도 SDK 없이 Node.js 내장 `fetch`로 각 제공자의 REST API를 직접 호출합니다 (`src/services/aiProvider.js`).
+AI 기능(OpenAI / Anthropic / Google Gemini)은 별도 SDK 없이 Node.js 내장 `fetch`로 각 제공자의 REST API를 직접 호출합니다 (`src/services/aiProvider.js`). OpenAI GPT-5 / o 계열은 Chat Completions에서 `max_completion_tokens`를 쓰고 `temperature`는 생략합니다.
 
 관련 모듈:
 - `src/services/aiPromptPolicy.js` — 프롬프트 한도, 작업별 프로필(`syllabusReview`/`chat`), JSON 파싱
-- `src/services/aiSkills.js` — Alter Skill 라우터 (`chat`, `syllabus-review`)
+- `src/services/aiSkills.js` — Alter Skill 라우터 (`chat`, `syllabus-draft`, `form-draft`, `search` 등)
 - `src/services/aiSafety.js` — 개인정보 패턴 마스킹
+- `src/services/aiPrivacy.js` — 모델을 부르는 한 곳(`aiProvider.js`)에서 주민번호·휴대폰·이메일을 가려 보내고 답에서 되돌림
 - `src/services/aiUsage.js` — `AIUsageLog` 기록 헬퍼 (`provider`, `feature`, `success`, `errorCode`)
 - 강의계획서 생성은 JSON 검증 실패 시 1회 재시도하며, 빈 응답/`raw` 성공 처리는 하지 않습니다.
 
@@ -411,7 +412,7 @@ userSchema.plugin(encrypt, {
 | `notifications.js` | 알림 발송 로직 |
 | `registrations.js` | 학기 등록 권한/처리 |
 | `seasons.js` | 학기 비즈니스 로직 (권한 예외 처리 등) |
-| `boards.js` | 게시판 서비스 |
+| `boards.js` | 보드 서비스 |
 | `users.js` | 사용자 관련 서비스 |
 | `themeSettings.js` | 테마 설정 CRUD |
 

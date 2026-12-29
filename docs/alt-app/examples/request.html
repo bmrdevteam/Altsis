@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8" /><title>신청</title></head>
+<body>
+  <h1>현장학습 신청</h1>
+  <input id="name" aria-label="이름" />
+  <button id="send" type="button">신청</button>
+  <p id="status"></p>
+  <script>
+    document.getElementById("send").onclick = async function () {
+      var status = document.getElementById("status");
+      try {
+        await altsis.from("requests").insert({ name: document.getElementById("name").value });
+        if (status) status.textContent = "";
+      } catch (error) {
+        if (status) status.textContent = error.message || "요청에 실패했습니다.";
+      }
+    };
+  </script>
+</body>
+</html>

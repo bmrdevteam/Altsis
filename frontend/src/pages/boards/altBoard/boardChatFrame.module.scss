@@ -1,0 +1,21 @@
+/* 보드 채팅 탭의 바깥 틀: 높이는 BoardChatFrame이 남은 칸에 맞춰 잰다. */
+.frame {
+  padding-top: 20px;
+  box-sizing: border-box;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  /* 높이는 이 틀이 정하므로, 안쪽 채팅 칸의 최소 높이(400px) 때문에 입력창이 밀려나지 않게 한다. */
+  > div,
+  :global([class*="boardChat_container__"]) {
+    min-height: 0;
+  }
+}
+
+/* 휴대폰에서도 문서 카드와 같은 좌우 여백·테두리를 쓴다(화면 끝까지 넓히지 않는다). */
+
+/* 새 디자인(시안 A): 탭 바로 아래에 채팅 카드를 붙인다 */
+:global(:root[data-style="modern"]) .frame {
+  padding-top: 12px;
+}

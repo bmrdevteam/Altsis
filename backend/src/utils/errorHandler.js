@@ -1,8 +1,12 @@
+import { logger } from "../log/logger.js";
+import { fail } from "../messages/sentences.js";
+
 const errorHandler = (block) => async (req, res) => {
   try {
     await block(req, res);
   } catch (e) {
-    res.status(500).send({ err: e.message });
+    logger.error(e.message);
+    fail(res, 500, "serverError");
   }
 };
 
@@ -13,6 +17,4 @@ const wrapWithErrorHandler = (obj) => {
   return obj;
 };
 
-module.exports = {
-  wrapWithErrorHandler,
-};
+export { wrapWithErrorHandler };

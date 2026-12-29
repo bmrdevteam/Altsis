@@ -1,0 +1,159 @@
+.root {
+  padding: 16px;
+  border: 1px solid var(--border-default-color, var(--border-color));
+  border-radius: 12px;
+  background: var(--background-color);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.months {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--accent-1);
+
+  button {
+    display: inline-flex;
+    padding: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--accent-2);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.totalLabel,
+.note,
+.sources {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.totalValue {
+  font-size: 20px;
+  color: var(--accent-1);
+}
+
+.sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.note,
+.warn {
+  margin: 0;
+}
+
+.warn {
+  font-size: 12px;
+  color: var(--status-warning);
+}
+
+.tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.tableWrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.wide {
+  grid-column: 1 / -1;
+
+  .table {
+    min-width: 570px;
+  }
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: var(--accent-1);
+
+  caption {
+    padding-bottom: 6px;
+    text-align: left;
+    font-weight: 700;
+  }
+
+  th,
+  td {
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--border-default-color, var(--border-color));
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  thead th {
+    font-weight: 400;
+    color: var(--accent-3);
+  }
+
+  tfoot th,
+  tfoot td {
+    border-bottom: 0;
+    font-weight: 700;
+  }
+
+  th:first-child {
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 400;
+  }
+}
+
+.partial {
+  margin-left: 4px;
+  color: var(--status-warning);
+}
+
+.more {
+  margin-top: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  color: var(--accent-2);
+  cursor: pointer;
+}

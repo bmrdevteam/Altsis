@@ -75,9 +75,13 @@ Altsis 학교 정보 시스템의 MongoDB 스키마(Mongoose) 전체 명세입�
 | `aiProvider` | `String` | X | `"gemini"` | AI 제공자 (`openai` / `anthropic` / `gemini`) |
 | `aiApiKey` | `String` | X | - | 선택한 제공자의 API 키. **API 응답에서 제외** (`select: false`) |
 | `aiModel` | `String` | X | `"gemini-3.6-flash"` | 사용 AI 모델명 |
-| `aiUsageLimits` | `Object` | X | `{ enabled: false, dailyUserAlts: 0 }` | 사용자별 일(UTC) Alt 한도 |
+| `aiImageProvider` | `String` | X | - | 그림을 만드는 AI(`gemini`·`openai`·`none`). 없으면 글 AI를 따름 |
+| `aiImageApiKey` | `String` | X | - | 그림용 키. 감싸서 저장하고 API로 조회할 수 없음 |
+| `aiUsageLimits` | `Object` | X | `{ enabled: false, dailyUserAlts: 0 }` | 사용자별 하루 Alt 한도(학교 시간 0시에 다시 채움) |
 | `aiUsageLimits.enabled` | `Boolean` | X | `false` | 한도 적용 여부 |
-| `aiUsageLimits.dailyUserAlts` | `Number` | X | `0` | 1인당 일일 Alt 한도 (`1 Alt = 10,000` 토큰) |
+| `aiUsageLimits.dailyUserAlts` | `Number` | X | `0` | 역할별 값 가운데 가장 큰 것. `roles`가 없으면 모든 사용자의 한도 |
+| `aiUsageLimits.roles` | `Object` | X | - | 역할별 1인당 하루 Alt `{ manager, teacher, student }` |
+| `aiUsageLimits.users` | `Object[]` | X | - | 역할과 다르게 정한 사람 `{ user, userId, userName, dailyAlts }` |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 (timestamps) |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 (timestamps) |
 
@@ -155,9 +159,11 @@ Altsis 학교 정보 시스템의 MongoDB 스키마(Mongoose) 전체 명세입�
 | `_id` | `ObjectId` | 자동 | - | MongoDB 기본 키 |
 | `schoolId` | `String` | O | - | 학교 고유 ID (유효성 검사 적용) |
 | `schoolName` | `String` | O | - | 학교 이름 (유효성 검사 적용) |
+| `logo` | `String` | X | - | 로고 주소 |
 | `formArchive` | `Array` | X | `[]` | 기록 양식 목록 |
 | `deletedFormArchive` | `Array` | X | `[]` | 삭제된 기록 양식 (휴지통) |
 | `links` | `Array` | X | `[]` | 외부 링크 목록 |
+| `subjectItems` | `Object` | X | - | 교과목 항목 `{labels, names}` (기본 조회에서 빠짐) |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 |
 
@@ -179,7 +185,7 @@ Altsis 학교 정보 시스템의 MongoDB 스키마(Mongoose) 전체 명세입�
 
 ### 서브 도큐먼트: DeletedFormArchiveItem
 
-FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
+FormArchiveItem과 동일한 구조에 `deletedAt`(휴지통에 넣은 때)과 `purgingAt`(완전 삭제를 시작한 때) 필드가 추가됩니다.
 
 | 필드 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
@@ -549,16 +555,16 @@ FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
 | `school` | `ObjectId` | O | - | 학교 `_id` |
 | `schoolId` | `String` | O | - | 학교 ID |
 | `schoolName` | `String` | O | - | 학교 이름 |
-| `name` | `String` | O | - | 게시판 이름 |
+| `name` | `String` | O | - | 보드 이름 |
 | `slug` | `String` | O | - | URL 슬러그 |
-| `description` | `String` | X | `""` | 게시판 설명 |
+| `description` | `String` | X | `""` | 보드 설명 |
 | `creator` | `ObjectId` | X | - | 생성자 `_id` |
 | `creatorId` | `String` | X | - | 생성자 사용자 ID |
 | `creatorName` | `String` | X | - | 생성자 이름 |
 | `permissionWrite` | `Object` | X | `{manager:true, teacher:true, student:false}` | 게시글 작성 권한 |
 | `permissionRead` | `Object` | X | `{manager:true, teacher:true, student:true}` | 게시글 읽기 권한 |
 | `permissionComment` | `Object` | X | `{manager:true, teacher:true, student:true}` | 댓글 작성 권한 |
-| `isDefault` | `Boolean` | X | `false` | 기본 게시판 (공지사항) 여부 |
+| `isDefault` | `Boolean` | X | `false` | 기본 보드 여부 |
 | `isActive` | `Boolean` | X | `true` | 활성화 상태 |
 | `order` | `Number` | X | `0` | 정렬 순서 |
 | `postCount` | `Number` | X | `0` | 게시글 수 |
@@ -578,7 +584,7 @@ FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
 
 ## Post (게시글)
 
-게시판의 게시글을 관리합니다.
+보드의 게시글을 관리합니다.
 
 > **파일**: `backend/src/models/Post.js`
 > **DB**: 아카데미 데이터베이스
@@ -596,7 +602,7 @@ FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
 | 필드 | 타입 | 필수 | 기본값 | 설명 |
 |------|------|------|--------|------|
 | `_id` | `ObjectId` | 자동 | - | MongoDB 기본 키 |
-| `board` | `ObjectId` | O | - | 게시판 `_id` |
+| `board` | `ObjectId` | O | - | 보드 `_id` |
 | `author` | `ObjectId` | O | - | 작성자 `_id` |
 | `authorId` | `String` | O | - | 작성자 사용자 ID |
 | `authorName` | `String` | O | - | 작성자 이름 |
@@ -975,10 +981,24 @@ FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
 | `title` | `String` | O | - | 리마인더 제목 |
 | `memo` | `String` | X | `""` | 메모 |
 | `reminderTime` | `Date` | O | - | 알림 시각 |
+| `files` | `Object[]` | X | - | 붙인 파일 `{ item, folder }`. 내 드라이브 항목과 붙일 때의 폴더 |
 | `completed` | `Boolean` | X | `false` | 완료 여부 |
 | `notified` | `Boolean` | X | `false` | 알림 발송 여부 |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 |
+
+### PersonalNote (메모)
+
+알림 없는 메모지입니다. 알림을 켜면 `Reminder`로 옮깁니다(`services/personalNotes.js`).
+
+> **파일**: `backend/src/models/PersonalNote.js`
+
+| 필드 | 타입 | 필수 | 기본값 | 설명 |
+|------|------|------|--------|------|
+| `user` | `ObjectId` | O | - | 사용자 `_id` |
+| `text` | `String` | X | `""` | 글(2000자까지). 파일만 있으면 비어 있음 |
+| `files` | `Object[]` | X | `[]` | `Reminder.files`와 같음 |
+| `completed` | `Boolean` | X | `false` | 끝냈는지 |
 
 ---
 
@@ -1005,7 +1025,10 @@ FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
 | `userId` | `String` | O | - | 사용자 ID |
 | `userName` | `String` | O | - | 사용자 이름 |
 | `selectedTheme` | `String` | X | `"light"` | 선택된 테마. 가능한 값: `"light"`, `"dark"`, `"high-contrast"`, `"sepia"`, `"system"`, `"custom"` |
-| `colors` | `Object` | X | (아래 참조) | 사용자 정의 색상 |
+| `colors` | `Object` | X | (아래 참조) | 지금 쓰는 사용자 정의 테마의 색 (예전 화면 호환용 사본) |
+| `customThemes` | `Array` | X | `[]` | 사용자 정의 테마 목록 (최대 12개). 비어 있으면 `colors`를 「내 테마」 하나로 봄 |
+| `activeCustomThemeId` | `String` | X | - | 지금 쓰는 사용자 정의 테마 id |
+| `designStyle` | `String` | X | - | 화면 모양 (`"classic"` \| `"modern"`) |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 |
 
@@ -1020,6 +1043,17 @@ FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
 | `accentColor` | `"#007aff"` | 강조/하이라이트 색상 |
 | `successColor` | `"#52c41a"` | 성공 상태 색상 |
 | `errorColor` | `"#ff4d4f"` | 오류 상태 색상 |
+
+### customThemes 항목
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `id` | `String` | 테마 id (영문·숫자·`-`·`_`, 40자 이내, 사용자 안에서 겹치지 않음) |
+| `name` | `String` | 테마 이름 (1~30자) |
+| `colors` | `Object` | 위 7가지 색 |
+| `recipe` | `Object \| null` | 간단 설정 값 `{ base: "light"\|"dark", tint: "soft"\|"normal"\|"strong" }`. 세부 조정한 테마는 `null` |
+
+검증 규칙은 `backend/src/utils/themeLibrary.js`에 있습니다.
 
 ---
 
@@ -1097,7 +1131,7 @@ Alt Board의 양식 빌더로, 데이터 수집용 Form을 관리합니다. Form
 | `description` | `String` | X | `""` | 양식 설명 |
 | `fields` | `Array` | X | `[]` | 필드 정의 배열 |
 | `fields[].label` | `String` | O | - | 필드명 |
-| `fields[].type` | `String` | O | - | 필드 타입 (text, textarea, number, date, file, select, multiSelect, checkbox, radio, userSelect, approval, rating, scale, counter) |
+| `fields[].type` | `String` | O | - | 필드 타입 (text, textarea, number, date, file, select, multiSelect, checkbox, radio, userSelect, approval, rating, scale, counter, content, docResponse, aiChat) |
 | `fields[].permission` | `String` | X | `"respondent"` | respondent 또는 owner |
 | `fields[].visibleToRespondent` | `Boolean` | X | `false` | owner 필드를 응답자에게 공개 |
 | `fields[].required` | `Boolean` | X | `false` | 필수 입력 여부 |
@@ -1107,12 +1141,14 @@ Alt Board의 양식 빌더로, 데이터 수집용 Form을 관리합니다. Form
 | `settings` | `Object` | X | - | Form 설정 |
 | `settings.openAt` | `Date` | X | - | 공개 시작 시각 |
 | `settings.closeAt` | `Date` | X | - | 공개 종료 시각 |
-| `settings.allowResubmit` | `Boolean` | X | `false` | 재제출 허용 |
+| `settings.allowResubmit` | `Boolean` | X | `false` | 재제출(응답 수정·삭제) 허용. 복수 응답과 함께 쓰면 건별 적용 |
 | `settings.allowMultipleResponses` | `Boolean` | X | `false` | 복수 응답 허용 |
 | `settings.requiredMode` | `Boolean` | X | `false` | 필수 응답(미제출 할 일) |
 | `settings.requiredResponseCount` | `Number` | X | - | 필수+복수일 때 목표 제출 횟수 |
 | `settings.weekdaySchedule` | `Object` | X | - | 요일마다 회차 창 (`enabled`, `daysOfWeek` 0=일…6=토, `startTime`/`endTime` HH:mm, Asia/Seoul). 전제: requiredMode + allowMultipleResponses + openAt + closeAt |
 | `settings.quizMode` | `Boolean` | X | `false` | 퀴즈 모드 |
+| `settings.quizSettings` | `Object` | X | - | `scoreReveal`(`immediately`·`afterGrading`·`afterDeadline`·`never`), `answerReveal`, `showWrongMarks`, `exam` |
+| `settings.quizSettings.exam` | `Object` | X | - | 시험: `enabled`, `minutes`(0은 제한 없음), `shuffleQuestions`, `shuffleOptions`, `oneByOne`, `logLeave`, `blockCopy`, `alterOff`. 응시는 `QuizAttempt`(form·user마다 하나)에 둔다 |
 | `settings.shareResponses` | `Boolean` | X | `false` | 응답 공유 |
 | `sheet` | `ObjectId` | X | - | 연결된 AltSheet `_id` |
 | `isActive` | `Boolean` | X | `true` | 활성화 상태 |
@@ -1220,7 +1256,7 @@ AltSheet의 개별 행 데이터입니다. Form 응답 제출 시 또는 교사 
 
 ## AIChatSession (AI 채팅 세션)
 
-AI 채팅(Alter)의 세션 정보를 관리합니다. 보드당 학생 1인 1세션 구조입니다.
+양식 `aiChat` 항목의 대화 세션입니다. 양식·필드·응답 행당 1세션입니다.
 
 > **파일**: `backend/src/models/AIChatSession.js`
 > **DB**: 아카데미 데이터베이스
@@ -1230,7 +1266,8 @@ AI 채팅(Alter)의 세션 정보를 관리합니다. 보드당 학생 1인 1세
 | 인덱스 | 속성 |
 |--------|------|
 | `_id` | UNIQUE |
-| `board_1, student_1` | UNIQUE, COMPOUND |
+| `form_1, fieldId_1, row_1` | UNIQUE, SPARSE, COMPOUND |
+| `form_1, lastMessageAt_-1` | COMPOUND |
 | `board_1, lastMessageAt_-1` | COMPOUND |
 
 ### 필드
@@ -1239,6 +1276,9 @@ AI 채팅(Alter)의 세션 정보를 관리합니다. 보드당 학생 1인 1세
 |------|------|------|--------|------|
 | `_id` | `ObjectId` | 자동 | - | MongoDB 기본 키 |
 | `board` | `ObjectId` | O | - | 보드 `_id` |
+| `form` | `ObjectId` | X | - | 양식 `_id` |
+| `fieldId` | `String` | X | - | 양식 필드 `_id` |
+| `row` | `ObjectId` | X | - | AltSheetRow `_id` |
 | `student` | `ObjectId` | O | - | 학생 `_id` |
 | `studentId` | `String` | O | - | 학생 사용자 ID |
 | `studentName` | `String` | O | - | 학생 이름 |
@@ -1246,6 +1286,7 @@ AI 채팅(Alter)의 세션 정보를 관리합니다. 보드당 학생 1인 1세
 | `lastMessageAt` | `Date` | X | - | 마지막 메시지 시각 |
 | `lastMessagePreview` | `String` | X | - | 마지막 메시지 미리보기 |
 | `messageCount` | `Number` | X | `0` | 메시지 수 |
+| `studentMessageCount` | `Number` | X | `0` | 학생 메시지 수 |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 |
 
@@ -1320,6 +1361,15 @@ AI 기능 사용량을 추적하는 로그입니다. 요청별 토큰 사용량�
 | `candidatesTokens` | `Number` | X | `0` | 응답 토큰 수 |
 | `thoughtsTokens` | `Number` | X | `0` | 사고 토큰 수 |
 | `totalTokens` | `Number` | X | `0` | 총 토큰 수 |
+| `altTokens` | `Number` | X | - | 모델 배수(`backend/src/constants/aiAltRates.js`)를 곱한 토큰. Alt·한도는 이 수로 셈. 배수를 두기 전 로그에는 없음 |
+| `cachedTokens` | `Number` | X | `0` | 입력 중 제공자 캐시에서 읽은 토큰 (`promptTokens`에 포함) |
+| `cacheWriteTokens` | `Number` | X | `0` | 입력 중 제공자 캐시에 쓴 토큰 (`promptTokens`에 포함) |
+| `searchCount` | `Number` | X | `0` | 제공자 웹 검색 횟수 |
+| `costUsd` | `Number` | X | - | 제공자에 내는 원가(USD). 단가를 모르면 비움. Alt·한도에는 쓰지 않음 |
+| `costParts` | `Object` | X | - | `costUsd`를 나눈 몫 `{ input, cacheRead, cacheWrite, output, extra }`. `extra`는 웹 검색 횟수와 그림 장수 값 |
+| `costBasis` | `String` | X | - | `call`(요청마다 계산) / `tokens`(토큰 합으로 계산) / `unpriced`(단가 없음). 원가 기록 전 로그에는 없음 |
+| `priceVersion` | `String` | X | - | 원가를 계산한 단가표 판 (`backend/src/constants/aiPrices.js`) |
+| `keySource` | `String` | X | - | `platform`(소유자 기본 키) / `academy`(학원 자체 키) |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 |
 

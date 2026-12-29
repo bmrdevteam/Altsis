@@ -1,0 +1,90 @@
+{
+ "set": "daybrief",
+ "ranAt": "2026-12-17T23:45:40.317Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "note": "#1948 반영 뒤(test-backend 66027013). 12/12. 할 일이 있는 날은 정리·조언 끝 줄이 모두 같은 「먼저 …」 한 줄. 측정 화면 JSON을 줄여 옮김.",
+ "summary": {
+  "cases": 12,
+  "passRate": 100,
+  "tokens": 352798,
+  "alt": 35.28,
+  "toolSteps": 14,
+  "failed": []
+ },
+ "results": [
+  {
+   "id": "db-day-brief",
+   "pass": true,
+   "alt": 2.33,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-classes",
+   "pass": true,
+   "alt": 2.71,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-first-step",
+   "pass": true,
+   "alt": 2.65,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-clash",
+   "pass": true,
+   "alt": 2.71,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-free-time",
+   "pass": true,
+   "alt": 2.66,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-week",
+   "pass": true,
+   "alt": 2.33,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-overwhelmed",
+   "pass": true,
+   "alt": 2.63,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-today",
+   "pass": true,
+   "alt": 2.32,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-morning-routine",
+   "pass": true,
+   "alt": 2.64,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-block-time",
+   "pass": true,
+   "alt": 7.3,
+   "toolSteps": 3
+  },
+  {
+   "id": "db-lesson-prep",
+   "pass": true,
+   "alt": 2.75,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-exam-before",
+   "pass": true,
+   "alt": 2.26,
+   "toolSteps": 1
+  }
+ ]
+}

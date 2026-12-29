@@ -27,6 +27,8 @@
  *
  */
 
+import i18n from "i18n";
+import { avatarFallback } from "utils/avatarFallback";
 import { useEffect, useState, useRef } from "react";
 
 // style
@@ -46,7 +48,8 @@ import Registrations from "./tab/Regiatrations";
 
 import _ from "lodash";
 
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = { schoolData: any };
 
@@ -64,6 +67,9 @@ const Users = (props: Props) => {
   const [viewPopupActive, setViewPopupActive] = useState<boolean>(false);
   const userSelectRef = useRef<any[]>([]);
 
+  // Alter가 학교 관리자를 지정·해제하면(manage_school_user) 열린 목록을 다시 읽는다.
+  useEffect(() => onAlterRefresh("schoolUsers", () => setIsUserListLoading(true)), []);
+
   useEffect(() => {
     if (isUserListLoading) {
       UserAPI.RUsers({ query: { sid: props.schoolData._id } })
@@ -72,9 +78,7 @@ const Users = (props: Props) => {
           setIsUserListLoading(false);
           userSelectRef.current = [];
         })
-        .catch(() => {
-          alert("failed to load data");
-        });
+        .catch(ALERT_ERROR);
     }
     return () => {};
   }, [isUserListLoading]);
@@ -100,32 +104,39 @@ const Users = (props: Props) => {
                 textAlign: "center",
               },
               {
-                text: "이름",
+                text: i18n.t("admin:c.name"),
                 key: "userName",
+                card: "title",
+                lead: (row: any) => <img src={avatarFallback(row.userName, row._id)} alt="" width={40} height={40} />,
                 type: "text",
                 textAlign: "center",
               },
-              { text: "ID", key: "userId", type: "text", textAlign: "center" },
+              { text: "ID", key: "userId",
+                card: "sub", type: "text", textAlign: "center" },
               {
-                text: "등급",
-                key: "auth",
+                text: i18n.t("admin:c.grade"),
+                // 이 학교에서의 등급(서버 utils/schoolManager.js schoolLevelOf). 계정 등급 auth만 보면
+                // 소속 줄에서 학교 관리자로 지정된 사람이 「멤버」로 보인다.
+                key: "schoolLevel",
+                card: "sub",
                 textAlign: "center",
                 type: "status",
                 status: {
-                  admin: { text: "관리자", color: "red" },
-                  manager: { text: "매니저", color: "purple" },
-                  member: { text: "멤버", color: "gray" },
+                  owner: { text: i18n.t("admin:schools.owner"), color: "red" },
+                  admin: { text: i18n.t("admin:c.admin"), color: "red" },
+                  manager: { text: i18n.t("admin:c.manager"), color: "purple" },
+                  member: { text: i18n.t("admin:c.member"), color: "gray" },
                 },
                 width: "100px",
               },
               {
-                text: "자세히",
+                text: i18n.t("admin:c.detail"),
                 key: "detail",
+                card: "open",
                 type: "button",
                 onClick: (e: any) => {
                   setUser(e);
                   setViewPopupActive(true);
-                  // console.log(e);
                 },
                 width: "72px",
                 textAlign: "center",
@@ -150,12 +161,12 @@ const Users = (props: Props) => {
         >
           <Tab
             dontUsePaths
-            items={{
-              "기본 정보": <Basic userData={user} />,
-              "등록 정보": (
+            items={[
+              { key: "basic", label: i18n.t("admin:users.edit.tabBasic"), element: <Basic userData={user} /> },
+              { key: "registrations", label: i18n.t("admin:schools.regInfo"), element: (
                 <Registrations userData={user} schoolData={props.schoolData} />
-              ),
-            }}
+              ) },
+            ]}
           />
         </Popup>
       )}

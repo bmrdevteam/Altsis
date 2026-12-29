@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "ko",
+  "version": 1,
+  "title": "가정통신문",
+  "description": "일정, 준비물, 회신할 것을 한 장으로 알리는 가정통신문",
+  "payload": {
+    "title": "가정통신문",
+    "content": "## 안녕하십니까\n\n## 알려 드립니다\n\n- 일시:\n- 장소:\n- 대상:\n- 비용:\n- 준비물:\n\n## 일정\n\n| 날짜 | 내용 | 비고 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 회신\n\n- 내는 것:\n- 기한:\n- 문의:",
+    "isPinned": false,
+    "category": "안내"
+  }
+}

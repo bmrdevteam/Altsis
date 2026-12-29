@@ -8,7 +8,7 @@
 .table_container {
 
     border: var(--border-default);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     height: 100%;
 
     .table_filter {

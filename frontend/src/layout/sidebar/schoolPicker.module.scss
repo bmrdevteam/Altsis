@@ -1,0 +1,108 @@
+.picker {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+
+  > svg {
+    flex: none;
+    fill: var(--accent-3);
+  }
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.picker,
+.item {
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--component-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+}
+
+/* 접은 메뉴: 로고만 */
+.folded {
+  flex: none;
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+
+  .name,
+  > svg {
+    display: none;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  box-shadow: var(--component-box-shadow);
+}
+
+/* 편 메뉴에서는 메뉴 단추(40px) 자리부터 펼쳐 사이드바 안에 들어간다 */
+.under {
+  margin-left: -40px;
+}
+
+/* 접은 메뉴에서는 아이콘을 가리지 않게 로고 옆에 펼친다(로고 단추 40px + 사이 4px) */
+.beside {
+  margin: -44px 0 0 52px;
+}
+
+.item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+
+  svg {
+    flex: none;
+    fill: var(--primary-text-color);
+  }
+
+  &[aria-current] {
+    background-color: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
+    font-weight: 700;
+  }
+}

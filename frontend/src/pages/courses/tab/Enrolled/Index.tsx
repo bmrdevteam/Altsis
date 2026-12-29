@@ -29,9 +29,14 @@
  * @version 1.0
  *
  */
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { messageFromResponse } from "hooks/_message";
+import i18n from "i18n";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
+import { isSchoolManager } from "utils/schoolManager";
+import { printPage } from "utils/printArea";
 // tab pages
 import style from "style/pages/courses/course.module.scss";
 
@@ -39,30 +44,52 @@ import style from "style/pages/courses/course.module.scss";
 import Divider from "components/divider/Divider";
 import Popup from "components/popup/Popup";
 import Table from "components/tableV2/Table";
+import { evaluationFileColumn } from "pages/courses/evaluation/evaluationFileColumn";
+import { createKeyedQueue } from "utils/keyedQueue";
+import Tab from "components/tab/Tab";
 
 import EditorParser from "editor/EditorParser";
+import useSyllabusAltBoard from "pages/courses/tab/Mentoring/useSyllabusAltBoard";
+import useDriveEnabled from "components/drive/useDriveEnabled";
+import { courseBoardTabs } from "../courseBoardTabs";
+import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
+import { BOARD_TAB } from "utils/boardTabs";
+import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
 
 import _ from "lodash";
 
 import Loading from "components/loading/Loading";
+import Svg from "assets/svg/Svg";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import CourseMetaInfo, { ConfirmedStatus } from "pages/courses/view/CourseMetaInfo";
+import CourseCoverImage, {
+  courseColorStyle,
+} from "pages/courses/view/CourseCoverImage";
+import UsersTab from "./UsersTab";
+import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 
 type Props = {};
 
+/** 명단을 읽는 동안. 그릴 때마다 새 배열을 주면 표가 매번 다시 그린다. */
+const NO_ROWS: any[] = [];
+
 const CourseEnrollment = (props: Props) => {
   const { pid } = useParams<"pid">();
-  const { currentUser, currentRegistration, currentSeason } = useAuth();
-  const navigate = useNavigate();
-  const { EnrollmentAPI } = useAPIv2();
+  const { currentUser, currentRegistration, currentSeason, currentSchool } = useAuth();
+  const navigate = useAppNavigate();
+  const location = useLocation();
+  const { EnrollmentAPI, SyllabusAPI } = useAPIv2();
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isLoadingEvaluation, setIsLoadingEvaluation] =
     useState<boolean>(false);
 
   const [enrollmentData, setEnrollmentData] = useState<any>();
+  const [syllabusData, setSyllabusData] = useState<any>();
 
   const [courseData, setCourseData] = useState<any>();
-  const [confirmed, setConfirmed] = useState<boolean>(true);
+  const [confirmedStatus, setConfirmedStatus] =
+    useState<ConfirmedStatus>("notConfirmed");
   const [confirmStatusPopupActive, setConfirmStatusPopupActive] =
     useState<boolean>(false);
 
@@ -70,44 +97,98 @@ const CourseEnrollment = (props: Props) => {
   const [fieldEvaluationList, setFieldEvaluationList] = useState<any[]>([]);
 
   const [enrollments, setEnrollments] = useState<any[]>();
+  const queueSave = useRef(createKeyedQueue()).current;
 
-  const categories = () => {
-    return (
-      <>
-        <div className={style.category}>
-          {_.join(currentSeason?.subjects?.label, "/")}:{" "}
-          {_.join(enrollmentData?.subject, "/")}
-        </div>{" "}
-        <div className={style.category}>
-          강의실: {enrollmentData?.classroom || "없음"}
-        </div>
-        <div className={style.category}>
-          시간:{" "}
-          {_.join(
-            enrollmentData?.time?.map((timeBlock: any) => timeBlock.label),
-            ", "
-          )}
-        </div>
-        <div className={style.category}>학점: {enrollmentData?.point}</div>
-        <div className={style.category}>수강정원: {enrollmentData?.limit}</div>
-        <div className={style.category}>개설자: {enrollmentData?.userName}</div>
-        <div className={style.category}>
-          멘토:{" "}
-          {_.join(
-            enrollmentData?.teachers?.map((teacher: any) => teacher.userName),
-            ", "
-          )}
-        </div>
-        <div
-          className={style.category}
-          onClick={() => {
-            setConfirmStatusPopupActive(true);
-          }}
-        >
-          상태: {confirmed ? "승인됨" : "미승인"}
-        </div>
-      </>
+  /** 표에 넘길 내 평가 한 줄. 화면을 다시 그릴 때마다 새로 만들면 표가 쓰던 글을 지운다. */
+  const evaluationRows = useMemo(() => [enrollmentData], [enrollmentData]);
+
+  const saveEvaluation = (evaluation: Record<string, unknown>) =>
+    queueSave("evaluation", () =>
+      EnrollmentAPI.UEvaluation({ params: { _id: pid as string }, data: { evaluation } })
     );
+
+  const evaluationColumns: any[] = formEvaluationHeader.map((column) =>
+    column.type === "file" ? evaluationFileColumn(column, enrollmentData, saveEvaluation) : column
+  );
+
+  const boardFeatureEnabled =
+    currentSchool?.boardEnabled !== false &&
+    currentSchool?.academyFeatures?.boardEnabled !== false;
+
+  const { altBoard } = useSyllabusAltBoard(
+    boardFeatureEnabled && enrollmentData?.syllabus
+      ? enrollmentData.syllabus
+      : undefined
+  );
+
+  const driveEnabled = useDriveEnabled();
+  const isChatEnabled =
+    !!altBoard &&
+    currentSchool?.chatEnabled !== false &&
+    currentSchool?.academyFeatures?.chatEnabled !== false &&
+    altBoard.chatEnabled !== false;
+
+  const activeCourseTab = courseTabOfHash(location.hash);
+  const isSyllabusPlanTab =
+    !activeCourseTab || activeCourseTab === COURSE_TAB.syllabus;
+  const courseForAlter = syllabusData
+    ? { ...enrollmentData, ...syllabusData }
+    : enrollmentData;
+
+  useRegisterAlterSyllabusView({
+    enabled: !!courseForAlter && isSyllabusPlanTab,
+    course: courseForAlter,
+    formSyllabus: currentSeason?.formSyllabus,
+  });
+
+  const { badges: boardTabBadges, markChatRead, refresh: refreshBoardBadges } =
+    useAltBoardBadges(altBoard, {
+      chatEnabled: isChatEnabled,
+      activeTab: activeCourseTab,
+    });
+
+  useEffect(() => {
+    if (activeCourseTab !== COURSE_TAB.board && !isLegacyRecordsTab(activeCourseTab)) return;
+    if (altBoard || isLegacyRecordsTab(activeCourseTab)) {
+      navigate(`${location.pathname}${location.search}#${BOARD_TAB.activities}`, { replace: true });
+    }
+  }, [
+    activeCourseTab,
+    altBoard,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
+
+  const metaItems = () => {
+    const items = [];
+    if (currentSeason?.subjects?.label) {
+      items.push({
+        label: _.join(currentSeason.subjects.label, "/"),
+        value: _.join(enrollmentData?.subject, "/"),
+      });
+    }
+    items.push(
+      { label: i18n.t("courses:meta.classroom"), value: enrollmentData?.classroom || i18n.t("courses:c.none") },
+      {
+        label: i18n.t("courses:meta.time"),
+        value: _.join(
+          enrollmentData?.time?.map((timeBlock: any) => timeBlock.label),
+          ", "
+        ),
+      },
+      { label: i18n.t("courses:meta.point"), value: String(enrollmentData?.point) },
+      { label: i18n.t("courses:meta.limit"), value: String(enrollmentData?.limit) },
+      { label: i18n.t("courses:meta.owner"), value: enrollmentData?.userName },
+      {
+        label: i18n.t("courses:meta.teacher"),
+        value: _.join(
+          enrollmentData?.teachers?.map((teacher: any) => teacher.userName),
+          ", "
+        ),
+      }
+    );
+    return items;
   };
 
   const ClassInfo = () => {
@@ -115,7 +196,7 @@ const CourseEnrollment = (props: Props) => {
       <EditorParser
         type="syllabus"
         auth="view"
-        defaultValues={courseData?.info}
+        defaultValues={syllabusData?.info || courseData?.info}
         data={currentSeason?.formSyllabus}
       />
     );
@@ -137,13 +218,24 @@ const CourseEnrollment = (props: Props) => {
       EnrollmentAPI.REnrollment({ params: { _id: pid } })
         .then(({ enrollment }) => {
           if (enrollment.season !== currentSeason._id) {
-            navigate("/courses#수강신청%20현황", { replace: true });
+            navigate(courseListPath(COURSE_LIST_TAB.enrolled), { replace: true });
+          }
+
+          if (
+            enrollment.student !== currentUser._id &&
+            isSchoolManager(
+              currentUser,
+              enrollment.school || currentSchool?._id
+            )
+          ) {
+            navigate(`../mentoring/${enrollment.syllabus}`, { replace: true });
+            return;
           }
 
           if (_.find(enrollment.teachers, { _id: currentUser._id })) {
             if (
               window.confirm(
-                "담당 중인 수업입니다. 멘토링 페이지로 이동하시겠습니까?"
+                i18n.t("courses:enrolled.goMentoring")
               )
             ) {
               navigate(`../mentoring/${enrollment.syllabus}`, {
@@ -159,13 +251,24 @@ const CourseEnrollment = (props: Props) => {
           setCourseData(enrollment);
           setEnrollmentData(enrollment);
 
+          // 최신 강의계획서 데이터 조회 (커버 이미지, info 등 동기화)
+          SyllabusAPI.RSyllabus({ params: { _id: enrollment.syllabus } })
+            .then(({ syllabus }) => {
+              setSyllabusData(syllabus);
+            })
+            .catch(() => {});
+
           let _formEvaluationHeader: any[] = [];
           if (currentRegistration?.permissionEvaluationV2) {
             currentSeason.formEvaluation.forEach((val: any) => {
               const text = val.label;
               const key = "evaluation." + text;
 
-              if (val.auth.edit.student) {
+              if (val.type === "file") {
+                if (val.auth.edit.student || val.auth.view.student) {
+                  _formEvaluationHeader.push({ text, key, type: "file", editable: val.auth.edit.student });
+                }
+              } else if (val.auth.edit.student) {
                 fieldEvaluationList.push({
                   text,
                   key,
@@ -190,7 +293,7 @@ const CourseEnrollment = (props: Props) => {
                 _formEvaluationHeader.push({
                   text: val.label,
                   key: "evaluation." + val.label,
-                  type: "text",
+                  type: val.type === "file" ? "file" : "text",
                   whiteSpace: "pre-wrap",
                 });
             });
@@ -200,12 +303,19 @@ const CourseEnrollment = (props: Props) => {
           setIsLoading(false);
 
           // is this syllabus fully confirmed?
+          let confirmedCnt = 0;
           for (let teacher of enrollment.teachers) {
-            if (!teacher.confirmed) {
-              setConfirmed(false);
-              break;
+            if (teacher.confirmed) {
+              confirmedCnt++;
             }
           }
+          setConfirmedStatus(
+            confirmedCnt === 0
+              ? "notConfirmed"
+              : confirmedCnt === enrollment.teachers.length
+              ? "fullyConfirmed"
+              : "semiConfirmed"
+          );
           EnrollmentAPI.REnrollments({
             query: { syllabus: enrollment.syllabus },
           }).then(({ enrollments }) => {
@@ -228,7 +338,7 @@ const CourseEnrollment = (props: Props) => {
           setIsLoadingEvaluation(false);
         })
         .catch((err) => {
-          alert(err.response?.data?.message ?? "에러가 발생했습니다.");
+          alert(messageFromResponse(err, i18n.t("courses:c.error")));
           navigate("/courses");
         });
     }
@@ -237,144 +347,130 @@ const CourseEnrollment = (props: Props) => {
 
   return !isLoading ? (
     <>
-      <div className={style.section}>
+      <div className={style.section} data-fill-page="">
         <div
-          style={{
-            fontSize: "12px",
-            fontWeight: 500,
-            marginBottom: "18px",
-            display: "flex",
-            color: "var(--accent-1)",
-          }}
+          className={style.course_header}
+          data-fill-hide=""
+          style={courseColorStyle(
+            syllabusData?.coverColor || enrollmentData?.coverColor,
+            enrollmentData?.syllabus || pid || ""
+          )}
         >
-          <div style={{ wordBreak: "keep-all" }} title="목록으로 이동">
-            <span>&nbsp;/&nbsp;</span>
-            <span
-              style={{ cursor: "pointer" }}
-              onClick={() => {
-                navigate("/courses#수강%20현황", { replace: true });
-              }}
-            >
-              {`수강 현황 / ${pid}`}
-            </span>
+          <CourseCoverImage
+            coverImage={syllabusData?.coverImage || enrollmentData?.coverImage}
+            coverColor={syllabusData?.coverColor || enrollmentData?.coverColor}
+            classTitle={enrollmentData?.classTitle || ""}
+            syllabusId={enrollmentData?.syllabus || pid || ""}
+          />
+          <div className={style.course_header_info}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+              <div className={style.title}>{enrollmentData?.classTitle}</div>
+              <div
+                className={`btn ${style.print_btn}`}
+                onClick={() => {
+                  printPage(enrollmentData?.classTitle);
+                }}
+                title={i18n.t("courses:c.print")}
+              >
+                <Svg type={"print"} />
+              </div>
+            </div>
+            <div className={style.meta_section}>
+              <CourseMetaInfo
+                items={metaItems()}
+                confirmedStatus={confirmedStatus}
+                onStatusClick={() => setConfirmStatusPopupActive(true)}
+              />
+            </div>
           </div>
         </div>
-        <div className={style.title}>{enrollmentData?.classTitle}</div>
-        <div className={style.categories_container}>
-          <div className={style.categories}>{categories()}</div>
+        <div data-fill-hide=""><Divider /></div>
+        <div style={{ marginTop: "12px" }}>
+        <Tab
+          align="flex-start"
+          defaultTab={COURSE_TAB.syllabus}
+          badges={boardTabBadges}
+          onTabChange={(tabKey) => {
+            if (tabKey === BOARD_TAB.chat) markChatRead();
+            if (tabKey === BOARD_TAB.activities || tabKey === BOARD_TAB.docs) {
+              refreshBoardBadges();
+            }
+          }}
+          items={[
+            courseTab(COURSE_TAB.syllabus,
+              <>
+                <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>{i18n.t("courses:tab.syllabus")}</div>
+                <ClassInfo />
+              </>
+            ),
+            ...(boardFeatureEnabled && altBoard
+              ? courseBoardTabs(altBoard, isChatEnabled, driveEnabled)
+              : []),
+            courseTab(COURSE_TAB.users, <UsersTab syllabusId={enrollmentData?.syllabus ?? ""} rows={enrollments ?? NO_ROWS} />),
+            courseTab(COURSE_TAB.evaluation,
+              <>
+                <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>{i18n.t("courses:tab.evaluation")}</div>
+                {isLoadingEvaluation ? (
+                  <Loading height={"calc(100vh - 55px)"} />
+                ) : formEvaluationHeader.length === 0 ? (
+                  <div className={style.empty}>{i18n.t("courses:enrolled.noEval")}</div>
+                ) : (
+                  <div>
+                    {currentRegistration?.permissionEvaluationV2 ? (
+                      <Table
+                        type="object-array"
+                        data={evaluationRows}
+                        header={[
+                          ...evaluationColumns,
+                          {
+                            text: i18n.t("courses:c.save"),
+                            key: "evaluation",
+                            onClick: (e: any) => {
+                              if (!pid) return;
+                              const evaluation: any = {};
+                              for (let obj of fieldEvaluationList) {
+                                evaluation[obj.text] = e[obj.key];
+                              }
+                              saveEvaluation(evaluation)
+                                .then(() => {
+                                  alert(SUCCESS_MESSAGE);
+                                  setIsLoadingEvaluation(true);
+                                })
+                                .catch((err: any) => ALERT_ERROR(err));
+                            },
+                            type: "button",
+
+                            textAlign: "center",
+                            width: "80px",
+                            btnStyle: {
+                              round: true,
+                              border: true,
+                              padding: "4px",
+                              color: "red",
+                              background: "#FFF1F1",
+                            },
+                            fontWeight: "600",
+                          },
+                        ]}
+                      />
+                    ) : (
+                      <Table
+                        type="object-array"
+                        data={evaluationRows}
+                        header={evaluationColumns}
+                      />
+                    )}
+                  </div>
+                )}
+              </>
+            ),
+          ]}
+        />
         </div>
-        <Divider />
-        <ClassInfo />
-        <div style={{ height: "24px" }}></div>
-
-        <>
-          <Divider />
-
-          {formEvaluationHeader.length !== 0 && !isLoadingEvaluation ? (
-            <div style={{ marginTop: "24px" }}>
-              <div
-                className={style.title}
-                style={{
-                  marginLeft: "12px",
-                }}
-              >
-                평가
-              </div>
-
-              {currentRegistration?.permissionEvaluationV2 ? (
-                <Table
-                  type="object-array"
-                  data={[enrollmentData]}
-                  header={[
-                    ...formEvaluationHeader,
-                    {
-                      text: "저장",
-                      key: "evaluation",
-                      onClick: (e: any) => {
-                        if (!pid) return;
-                        const evaluation: any = {};
-                        for (let obj of fieldEvaluationList) {
-                          evaluation[obj.text] = e[obj.key];
-                        }
-                        EnrollmentAPI.UEvaluation({
-                          params: {
-                            _id: pid,
-                          },
-                          data: {
-                            evaluation,
-                          },
-                        })
-                          .then(() => {
-                            alert(SUCCESS_MESSAGE);
-                            setIsLoadingEvaluation(true);
-                          })
-                          .catch((err: any) => ALERT_ERROR(err));
-                      },
-                      type: "button",
-
-                      textAlign: "center",
-                      width: "80px",
-                      btnStyle: {
-                        round: true,
-                        border: true,
-                        padding: "4px",
-                        color: "red",
-                        background: "#FFF1F1",
-                      },
-                      fontWeight: "600",
-                    },
-                  ]}
-                />
-              ) : (
-                <Table
-                  type="object-array"
-                  data={[enrollmentData]}
-                  header={formEvaluationHeader}
-                />
-              )}
-            </div>
-          ) : (
-            <Loading height={"calc(100vh - 55px)"} />
-          )}
-          <div style={{ height: "24px" }}></div>
-          <div className={style.title}>수강생 목록</div>
-
-          <Table
-            type="object-array"
-            data={enrollments || []}
-            header={[
-              {
-                text: "No",
-                type: "text",
-                key: "tableRowIndex",
-                width: "48px",
-                textAlign: "center",
-              },
-              {
-                text: "학년",
-                key: "studentGrade",
-                type: "text",
-                textAlign: "center",
-              },
-              {
-                text: "ID",
-                key: "studentId",
-                type: "text",
-                textAlign: "center",
-              },
-              {
-                text: "이름",
-                key: "studentName",
-                type: "text",
-                textAlign: "center",
-              },
-            ]}
-          />
-        </>
         {confirmStatusPopupActive && (
           <Popup
             setState={setConfirmStatusPopupActive}
-            title="승인 상태"
+            title={i18n.t("courses:c.confirmTitle")}
             closeBtn
           >
             <Table
@@ -389,27 +485,27 @@ const CourseEnrollment = (props: Props) => {
                   textAlign: "center",
                 },
                 {
-                  text: "멘토 ID",
+                  text: i18n.t("courses:c.teacherId"),
                   key: "userId",
                   type: "text",
                   textAlign: "center",
                 },
                 {
-                  text: "멘토 이름",
+                  text: i18n.t("courses:c.teacherName"),
                   key: "userName",
                   type: "text",
                   textAlign: "center",
                 },
 
                 {
-                  text: "상태",
+                  text: i18n.t("courses:c.status"),
                   key: "confirmed",
                   width: "120px",
                   textAlign: "center",
                   type: "status",
                   status: {
-                    false: { text: "미승인", color: "red" },
-                    true: { text: "승인됨", color: "green" },
+                    false: { text: i18n.t("courses:c.notConfirmed"), color: "red" },
+                    true: { text: i18n.t("courses:c.confirmed"), color: "green" },
                   },
                 },
               ]}

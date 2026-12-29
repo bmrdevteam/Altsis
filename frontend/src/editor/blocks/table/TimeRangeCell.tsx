@@ -1,24 +1,39 @@
-import React, { useRef, useState } from "react";
-import useOutsideClick from "../../../hooks/useOutsideClick";
+import React from "react";
 import style from "../../editor.module.scss";
-import { useEditor } from "../../functions/editorContext";
+import useEditorStore from "../../store/useEditorStore";
+import { TableBlockData } from "../../types";
 
 type Props = {
+  blockId: string;
   blockIndex: number;
   column: number;
   row: number;
 };
 
+const formatTime = (time: string) => {
+  if (!time) return "00:00";
+  return time;
+};
+
 const TimeRangeCell = (props: Props) => {
-  const { saveCell, getCell } = useEditor();
-  const cell = getCell(props.blockIndex, props.row, props.column);
+  const cell = useEditorStore(
+    (s) =>
+      (s.blocks[props.blockIndex]?.data as TableBlockData)?.table?.[props.row]?.[
+        props.column
+      ]
+  );
+
+  const displayText = cell?.timeRangeDisplayText
+    || `${formatTime(cell?.timeRangeStart || "")} ~ ${formatTime(cell?.timeRangeEnd || "")}`;
 
   return (
-    <div className={style.cell} style={{ textAlign: cell?.align }}>
-      {cell.timeRangeStart ? cell.timeRangeStart : "00:00"}{" ~ "}
-      {cell.timeRangeEnd ? cell.timeRangeEnd : "00:00"}
+    <div
+      className={style.cell}
+      style={{ textAlign: cell?.align }}
+    >
+      {displayText}
     </div>
   );
 };
 
-export default TimeRangeCell;
+export default React.memo(TimeRangeCell);

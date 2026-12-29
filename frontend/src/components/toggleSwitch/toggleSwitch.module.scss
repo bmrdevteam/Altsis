@@ -22,7 +22,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: #ccc;
+    background-color: var(--toggle-inactive);
     -webkit-transition: .4s;
     transition: .4s;
     border: var(--border-default);
@@ -53,4 +53,35 @@
     -webkit-transform: translateX(16px);
     -ms-transform: translateX(16px);
     transform: translateX(16px);
+  }
+
+  .disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* 관리 화면의 큰 스위치(42×24). 누르는 자리는 위아래로 8px씩 넓다 */
+  .large {
+    width: 42px;
+    height: 24px;
+
+    &::after {
+      position: absolute;
+      inset: -8px;
+      content: "";
+    }
+
+    .slider::before {
+      width: 20px;
+      height: 20px;
+    }
+
+    input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    input:focus-visible + .slider {
+      outline: 2px solid var(--accent-1);
+      outline-offset: 2px;
+    }
   }

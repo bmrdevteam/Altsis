@@ -1,0 +1,153 @@
+/* 한글 모드: 고치는 칸(파일 도구 + 편집기)과 읽는 칸(쪽) */
+.editor {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+}
+
+/* 넓으면 파일 도구를 편집기의 메뉴 줄 오른쪽 빈 곳에 얹는다. 그 줄의 높이와 오른쪽 자리는 frontend/hwp/build/src/altsis.css가 맞춘다. */
+@container (min-width: 1000px) {
+  .bar {
+    position: absolute;
+    top: 0;
+    right: 44px;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+
+    [role="toolbar"] {
+      flex-wrap: nowrap;
+      height: 40px;
+      min-height: 0;
+      padding: 0;
+    }
+  }
+}
+
+/* 화면 자판이 떴거나 휴대폰을 눕혀 화면이 낮으면 줄을 아낀다. 좁으면 파일 도구를 접고, 넓으면 편집기의 도구 줄 오른쪽에 얹는다. */
+@media (max-height: 560px) and (max-width: 767px), (max-height: 560px) and (pointer: coarse) {
+  @container (max-width: 639px) {
+    .bar {
+      display: none;
+    }
+  }
+
+  @container (min-width: 640px) {
+    .bar {
+      position: absolute;
+      top: 0;
+      right: 4px;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+
+      [role="toolbar"] {
+        flex-wrap: nowrap;
+        height: 44px;
+        min-height: 0;
+        padding: 0;
+      }
+
+      /* 도구 줄과 나눠 쓰는 자리라 그림만 둔다. 이름은 화면 읽기 프로그램에 남는다. */
+      button {
+        gap: 0;
+        font-size: 0;
+      }
+    }
+  }
+}
+
+.desk {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.frame {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+
+  /* 다 열릴 때까지 빈 편집기를 보이지 않는다. display를 끄면 편집기가 제 크기를 재지 못한다. */
+  &:not([data-ready]) {
+    visibility: hidden;
+  }
+}
+
+.cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 160px;
+  color: var(--accent-3);
+  font-size: 14px;
+  text-align: center;
+
+  .desk > & {
+    position: absolute;
+    inset: 0;
+    background: var(--background-color);
+  }
+
+  button {
+    padding: 8px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-color-1);
+    font-family: inherit;
+    cursor: pointer;
+  }
+}
+
+/* 종이는 테마와 상관없이 희다(파일의 모양 그대로) */
+.pages {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+
+  li {
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: white;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+@media print {
+  .pages {
+    display: block;
+    max-width: none;
+
+    // 가로세로 비율로 두면 소수점 때문에 빈 쪽이 끼기도 한다
+    li {
+      height: 100vh;
+      border: 0;
+      aspect-ratio: auto !important;
+      break-inside: avoid;
+    }
+
+    img {
+      object-fit: contain;
+    }
+  }
+}

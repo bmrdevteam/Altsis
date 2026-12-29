@@ -27,8 +27,10 @@
  *
  */
 
+import i18n from "i18n";
 import { useRef, useState } from "react";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { ALERT_ERROR } from "hooks/useAPIv2";
+import useTemplateAPI from "hooks/useTemplateAPI";
 
 // components
 import Button from "components/button/Button";
@@ -39,6 +41,11 @@ import { validate } from "functions/functions";
 import { TAcademy } from "types/academies";
 import { TUser } from "types/users";
 import Callout from "components/callout/Callout";
+import { TStarterReport } from "types/template";
+import StarterPackPicker from "./starter/StarterPackPicker";
+import StarterResult from "./starter/StarterResult";
+import { TStarterDraft, starterAskOf, starterProblem } from "./starter/starter";
+import starterStyle from "./starter/starter.module.scss";
 
 type Props = {
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
@@ -49,26 +56,34 @@ type TAdmin = TUser & { password: string };
 
 const getInfoText = (academy: TAcademy, admin: TAdmin) => {
   const info = new Map<String, String>([
-    ["아카데미 ID", academy.academyId],
-    ["아카데미 이름", academy.academyName],
-    ["관리자 ID", academy.adminId],
-    ["관리자 이름", academy.adminName],
-    ["관리자 비밀번호", admin.password],
+    [i18n.t("owner:col.academyId"), academy.academyId],
+    [i18n.t("owner:col.academyName"), academy.academyName],
+    [i18n.t("owner:col.adminId"), academy.adminId],
+    [i18n.t("owner:col.adminName"), academy.adminName],
+    [i18n.t("owner:col.adminPassword"), admin.password],
   ]);
   if (academy.email) {
-    info.set("이메일", academy.email);
+    info.set(i18n.t("owner:col.email"), academy.email);
   }
   if (academy.tel) {
-    info.set("전화번호", academy.tel);
+    info.set(i18n.t("owner:col.tel"), academy.tel);
   }
 
   return JSON.stringify(Object.fromEntries(info), null, 2);
 };
 
 const Academies = (props: Props) => {
-  const { AcademyAPI } = useAPIv2();
+  const TemplateAPI = useTemplateAPI();
   const academyRef = useRef<{ [key: string]: string }>({});
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  /** 시작 양식(#2798). null이면 빈 학원 */
+  const [starter, setStarter] = useState<TStarterDraft | null>(null);
+  /** 첫 학교의 ID·이름을 비웠을 때 쓰는 값: 학원의 ID·이름 */
+  const [schoolFallback, setSchoolFallback] = useState({
+    schoolId: "",
+    schoolName: "",
+  });
+  const [resStarter, setResStarter] = useState<TStarterReport | undefined>();
 
   const [resPopupActive, setResPopupActive] = useState<boolean>(false);
   const [resAcademy, setResAcademy] = useState<TAcademy | undefined>();
@@ -79,41 +94,53 @@ const Academies = (props: Props) => {
 
     // validate required fields
     for (let val of [
-      { field: "academyId", text1: "아카데미 ID를", text2: "아카데미 ID가" },
-      {
-        field: "academyName",
-        text1: "아카데미 이름을",
-        text2: "아카데미 이름이",
-      },
-      { field: "adminId", text1: "관리자 ID를", text2: "관리자 ID가" },
-      { field: "adminName", text1: "관리자 이름을", text2: "관리자 이름이" },
-    ]) {
+      { field: "academyId", required: "owner:add.required.academyId", invalid: "owner:add.invalid.academyId" },
+      { field: "academyName", required: "owner:add.required.academyName", invalid: "owner:add.invalid.academyName" },
+      { field: "adminId", required: "owner:add.required.adminId", invalid: "owner:add.invalid.adminId" },
+      { field: "adminName", required: "owner:add.required.adminName", invalid: "owner:add.invalid.adminName" },
+    ] as const) {
       if (!academyRef.current[val.field]) {
-        alert(val.text1 + " 입력해주세요.");
+        alert(i18n.t(val.required));
         return;
       }
       if (!validate(val.field, academyRef.current[val.field])) {
-        alert(val.text2 + " 형식에 맞지 않습니다.");
+        alert(i18n.t(val.invalid));
         return;
       }
     }
 
     // validate optional fields
     for (let val of [
-      { field: "email", text2: "이메일이" },
-      { field: "tel", text2: "전화번호가" },
-    ]) {
+      { field: "email", invalid: "owner:add.invalid.email" },
+      { field: "tel", invalid: "owner:add.invalid.tel" },
+    ] as const) {
       if (
         academyRef.current[val.field] &&
         !validate(val.field, academyRef.current[val.field])
       ) {
-        alert(val.text2 + " 형식에 맞지 않습니다.");
+        alert(i18n.t(val.invalid));
         return;
       }
     }
 
+    const starterAsk = starter
+      ? starterAskOf(starter, {
+          schoolId: academyRef.current.academyId,
+          schoolName: academyRef.current.academyName,
+        })
+      : undefined;
+    const problem = starterAsk && starterProblem(starterAsk);
+    if (problem) {
+      alert(i18n.t(problem));
+      return;
+    }
+
     try {
-      const { academy, admin } = await AcademyAPI.CAcademy({
+      const {
+        academy,
+        admin,
+        starter: started,
+      } = await TemplateAPI.CAcademyWithStarter({
         data: {
           academyId: academyRef.current.academyId,
           academyName: academyRef.current.academyName,
@@ -127,6 +154,7 @@ const Academies = (props: Props) => {
             academyRef.current.tel && academyRef.current.tel !== ""
               ? academyRef.current.tel
               : undefined,
+          starter: starterAsk,
         },
       });
 
@@ -134,6 +162,7 @@ const Academies = (props: Props) => {
 
       setResAcademy(academy);
       setResAdmin(admin);
+      setResStarter(started);
 
       setResPopupActive(true);
     } catch (err) {
@@ -146,10 +175,11 @@ const Academies = (props: Props) => {
       <Popup
         setState={props.setPopupActive}
         closeBtn
-        title={"아카데미 생성"}
+        title={i18n.t("owner:add.title")}
         contentScroll
-        style={{ width: "360px" }}
-        footer={
+        style={{ maxWidth: "820px", width: "100%" }}
+      >
+        <div className={starterStyle.bar}>
           <Button
             type={"ghost"}
             disabled={isLoading}
@@ -163,49 +193,54 @@ const Academies = (props: Props) => {
               boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
             }}
           >
-            생성
+            {i18n.t("owner:action.create")}
           </Button>
-        }
-      >
-        <div style={{ marginTop: "24px" }}>
-          <div
-            style={{ display: "flex", gap: "12px", flexDirection: "column" }}
-          >
+        </div>
+        <div className={starterStyle.layout}>
+          <div className={starterStyle.column}>
             <Input
               appearence="flat"
-              label="아카데미 ID"
+              label={i18n.t("owner:col.academyId")}
               required={true}
               onChange={(e: any) => {
                 academyRef.current.academyId = e.target.value;
+                setSchoolFallback((prev) => ({
+                  ...prev,
+                  schoolId: e.target.value,
+                }));
               }}
-              placeholder="알파벳과 숫자로 이루어진 2~20자의 문자열"
+              placeholder={i18n.t("owner:add.idHint")}
             />
             <Input
               appearence="flat"
-              label="아카데미 이름"
+              label={i18n.t("owner:col.academyName")}
               required={true}
               onChange={(e: any) => {
                 academyRef.current.academyName = e.target.value;
+                setSchoolFallback((prev) => ({
+                  ...prev,
+                  schoolName: e.target.value,
+                }));
               }}
-              placeholder="알파벳, 숫자와 한글로 이루어진 2~20자의 문자열"
+              placeholder={i18n.t("owner:add.nameHint")}
             />
             <Input
               appearence="flat"
-              label="관리자 ID"
+              label={i18n.t("owner:col.adminId")}
               required={true}
               onChange={(e: any) => {
                 academyRef.current.adminId = e.target.value;
               }}
-              placeholder="알파벳과 숫자로 이루어진 4~20자의 문자열"
+              placeholder={i18n.t("owner:add.adminIdHint")}
             />
             <Input
               appearence="flat"
-              label="관리자 이름"
+              label={i18n.t("owner:col.adminName")}
               required={true}
               onChange={(e: any) => {
                 academyRef.current.adminName = e.target.value;
               }}
-              placeholder="알파벳, 숫자와 한글로 이루어진 2~20자의 문자열"
+              placeholder={i18n.t("owner:add.nameHint")}
             />
             <Input
               appearence="flat"
@@ -224,6 +259,12 @@ const Academies = (props: Props) => {
               placeholder="ex) 000-0000-0000"
             />
           </div>
+          <StarterPackPicker
+            value={starter}
+            onChange={setStarter}
+            fallback={schoolFallback}
+            disabled={isLoading}
+          />
         </div>
       </Popup>
       {resPopupActive && resAcademy && resAdmin && (
@@ -234,24 +275,28 @@ const Academies = (props: Props) => {
           }}
           style={{ maxWidth: "1000px", width: "100%" }}
           closeBtn
-          title={"아카데미 생성이 완료되었습니다."}
+          contentScroll
+          title={i18n.t("owner:add.done")}
         >
-          <Callout
-            type={"warning"}
-            showIcon
-            title={"이 창을 닫은 후에는 관리자 비밀번호를 확인할 수 없습니다."}
-          />
-          <div style={{ marginTop: "24px" }}>
-            <div style={{ display: "flex", gap: "24px" }}>
-              <Textarea
-                rows={10}
-                label="결과"
-                placeholder="결과"
-                defaultValue={getInfoText(resAcademy, resAdmin)}
-              />
+          {/* 창의 본문은 세로로 늘어놓는 틀이라, 길어지면 줄어들지 않게 한 덩어리로 묶는다 */}
+          <div style={{ paddingBottom: "24px" }}>
+            <Callout
+              type={"warning"}
+              showIcon
+              title={i18n.t("owner:add.passwordOnce")}
+            />
+            <div style={{ marginTop: "24px" }}>
+              <div style={{ display: "flex", gap: "24px" }}>
+                <Textarea
+                  rows={10}
+                  label={i18n.t("owner:add.result")}
+                  placeholder={i18n.t("owner:add.result")}
+                  defaultValue={getInfoText(resAcademy, resAdmin)}
+                />
+              </div>
             </div>
+            <StarterResult report={resStarter} />
           </div>
-          <div style={{ height: "24px" }}></div>
         </Popup>
       )}
     </>

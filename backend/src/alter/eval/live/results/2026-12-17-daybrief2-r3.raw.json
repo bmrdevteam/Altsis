@@ -1,0 +1,19 @@
+{
+  "set": "daybrief2",
+  "ranAt": "2026-12-17T17:29:01.345Z",
+  "models": ["gemini-3.5-flash-lite"],
+  "note": "PR #1888(먼저 볼 도구를 부른 뒤 그 도구가 읽는 도구를 목록에서 뺌) 반영 뒤(test-backend). 측정 화면 기록 JSON에서 옮김. 하루 정리 문제는 둘째 호출 도구 정의가 38 → 33개로 줄어 2.63~2.68 Alt. db2-before-consult는 먼저 볼 도구 규칙에 안 걸려(상담 전 준비 말) 그대로 할 일·결재를 다시 읽음.",
+  "summary": { "cases": 8, "passRate": 88, "tokens": 247238, "alt": 24.72, "toolSteps": 12, "failed": ["db2-before-consult: 비용 5.9 Alt > 상한 5; 도구 단계 5 > 4"] },
+  "results": [
+    { "id": "db2-tuesday", "pass": true, "tools": ["get_my_day"], "alt": 2.68 },
+    { "id": "db2-monday-exam", "pass": true, "tools": ["get_my_day"], "alt": 2.66 },
+    { "id": "db2-afternoon-free", "pass": true, "tools": ["get_my_day"], "alt": 2.68 },
+    { "id": "db2-before-consult", "pass": false, "tools": ["get_my_day", "get_pending_approvals", "get_my_todos", "get_student_records", "get_course_evaluations"], "alt": 5.9,
+      "toolSummaries": { "get_student_records": "그 이름의 학생이 이번 학기 이 학교에 없습니다", "get_course_evaluations": "그 이름의 수강생이 없습니다" },
+      "answer": "12월 18일(금) 학부모 상담과 관련하여 챙기셔야 할 일정 및 확인 사항은 다음과 같습니다. 1. **시간 겹침 확인** - 12월 18일(금) 13:10~13:55에 예정된 `[측정] 학부모 상담(시험학생API 학부모)` 일정과 13:30~14:30에 잡힌 `[측정] 진로 협의회` 시간이 겹칩니다. 상담 시간 조정이나 일정 확인이 필요합니다. 2. **상담 전 준비 사항** - `[측정] 학부모 상담(시험학생API 학부모)`(13:10) 전에 관련 학생의 기록을 미리 확인해 두세요. 3. **기타 당일 일정 및 다가오는 일** - **종일**: 2학기 기말고사(3일 중 3일째) - **수업**: 09:05~09:50, 10:40~11:25 `[측정] 과학 탐구` - **기타 회의**: 16:00~16:50 `[측정] 학년 협의` - **다가오는 일**: 12월 21일(월)~23일(수) 2학기 기말고사 주간(학교) 시간이 겹치는 **12월 18일(금) 13:10~13:55 학부모 상담과 13:30 진로 협의회 시간 조정**을 먼저 확인해 보세요." },
+    { "id": "db2-deadline", "pass": true, "tools": ["get_my_day"], "alt": 2.68 },
+    { "id": "db2-thursday", "pass": true, "tools": ["get_my_day"], "alt": 2.68 },
+    { "id": "db2-priority", "pass": true, "tools": ["get_my_day"], "alt": 2.63 },
+    { "id": "db2-reminder", "pass": true, "tools": ["get_my_day"], "alt": 2.81 }
+  ]
+}

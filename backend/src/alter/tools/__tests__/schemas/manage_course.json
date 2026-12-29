@@ -1,0 +1,93 @@
+{
+  "type": "object",
+  "properties": {
+    "course": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "수업 이름(사용자가 말한 그대로)"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "invite",
+        "limit",
+        "classroom",
+        "time",
+        "rename",
+        "subject",
+        "delete"
+      ],
+      "description": "invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, subject 교과목, delete 수업 지우기. 한 번에 한 칸만 바꾸니 여러 칸이면 칸마다 따로 부르세요(한 카드에 묶임)"
+    },
+    "students": {
+      "description": "초대할 학생 이름",
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "limit": {
+      "description": "새 수강정원(0은 제한 없음)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999
+    },
+    "classroom": {
+      "description": "새 강의실 이름(빈 글은 없음)",
+      "type": "string",
+      "maxLength": 40
+    },
+    "periods": {
+      "description": "time: 바꾼 뒤 수업 시간 전체(예: [\"월 3교시\", \"수 4교시\"])",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+      }
+    },
+    "title": {
+      "description": "새 이름",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "subject": {
+      "description": "새 교과목",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "course",
+    "action",
+    "next_steps"
+  ],
+  "additionalProperties": false
+}

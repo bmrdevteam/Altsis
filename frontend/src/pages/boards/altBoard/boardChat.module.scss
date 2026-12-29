@@ -1,0 +1,914 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+  min-height: 400px;
+  /* 말풍선 너비는 화면이 아니라 이 채팅 칸의 실제 너비로 정한다(메시지 창 안에서도 맞게) */
+  container: boardChat / inline-size;
+  border: var(--border-default);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--background-color);
+}
+
+.room_header {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border-bottom: var(--border-default);
+  background-color: var(--background-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room_header_actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nav_btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+
+  &:hover {
+    background-color: var(--component-color);
+    color: var(--accent-1);
+  }
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.room_header_title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-1);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.room_private_badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--background-hover-color, var(--component-color));
+  color: var(--accent-2, #666);
+}
+
+.room_header_btn {
+  border: 1px solid var(--border-default-color, rgba(0, 0, 0, 0.12));
+  background: var(--background-color);
+  color: var(--accent-1);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    background: var(--background-hover-color, var(--component-color));
+  }
+}
+
+.messages_area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.date_divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0;
+  width: 100%;
+
+  span {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent-3);
+    white-space: nowrap;
+    background-color: var(--component-color);
+    padding: 4px 12px;
+    border-radius: 12px;
+  }
+}
+
+.message_group {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+
+  &.mine {
+    flex-direction: row-reverse;
+
+    .bubble {
+      background-color: var(--chat-own-bg, #e8f5e9);
+      color: var(--accent-1);
+      border-radius: 12px 4px 12px 12px;
+    }
+
+    .sender_name {
+      text-align: right;
+    }
+  }
+
+  &.consecutive {
+    margin-top: 2px;
+
+    .avatar_space {
+      width: 32px;
+    }
+  }
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--component-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-3);
+  flex-shrink: 0;
+
+  img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+}
+
+.avatar_space {
+  width: 32px;
+  flex-shrink: 0;
+}
+
+.message_content {
+  max-width: 70%;
+  min-width: 0;
+}
+
+.sender_name {
+  font-size: 12px;
+  color: var(--accent-3);
+  margin-bottom: 2px;
+}
+
+/* 보낸 사람 줄: 넓은 화면에서는 이름만, 좁은 채팅 칸에서는 사진·이름·시간을 한 줄에 둔다 */
+.sender_line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sender_line_avatar,
+.sender_line_time {
+  display: none;
+}
+
+.bubble {
+  background-color: var(--component-color);
+  color: var(--accent-1);
+  padding: 8px 12px;
+  border-radius: 4px 12px 12px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: break-word;
+  white-space: pre-wrap;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.bubble_media {
+  padding: 8px 10px;
+  overflow: hidden;
+
+  &:has([class*="image_message"]) {
+    padding: 0;
+    background-color: transparent;
+  }
+}
+
+.bubble_wrapper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.delete_btn {
+  opacity: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-3);
+  transition: opacity 0.15s, color 0.15s;
+  flex-shrink: 0;
+
+  &:hover {
+    color: var(--status-error, #f44336);
+    background-color: var(--component-color);
+  }
+}
+
+.message_group:hover .delete_btn {
+  opacity: 1;
+}
+
+.delete_visible .delete_btn {
+  opacity: 1;
+}
+
+.bubble.deleted {
+  opacity: 0.6;
+}
+
+.deleted_text {
+  color: var(--accent-3);
+  font-style: italic;
+  font-size: 13px;
+}
+
+.message_time {
+  font-size: 11px;
+  color: var(--accent-3);
+  margin-top: 2px;
+  opacity: 0.7;
+}
+
+.message_time_row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  min-width: 0;
+}
+
+.message_time_meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* 고친 글: 말풍선 옆 "수정됨 · 시간" (시안 A) */
+.edited_label {
+  font-size: 11px;
+  color: var(--accent-3);
+  white-space: nowrap;
+}
+
+.mine .message_time_row {
+  justify-content: flex-end;
+}
+
+.mine .message_time {
+  margin-top: 0;
+}
+
+.system_msg {
+  text-align: center;
+  font-size: 12px;
+  color: var(--accent-3);
+  padding: 8px 0;
+}
+
+.typing_indicator {
+  font-size: 12px;
+  color: var(--accent-3);
+  padding: 4px 16px;
+  font-style: italic;
+}
+
+// DM header
+.dm_header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: var(--border-default);
+  background-color: var(--background-color);
+  flex-shrink: 0;
+}
+
+.dm_back_btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: var(--accent-3);
+  padding: 4px 8px;
+  border-radius: 4px;
+
+  &:hover {
+    background-color: var(--component-color);
+  }
+}
+
+.dm_partner_name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-1);
+  flex: 1;
+}
+
+.input_area {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  padding: 8px 12px;
+  border-top: var(--border-default);
+  background-color: var(--background-color);
+
+  /* 입력칸은 늘 대화 폭을 다 쓴다(안 그러면 인용 글 길이만큼만 좁아진다) */
+  > :global([class*="chatUi_inputContainer__"]) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+// File preview modal
+.file_preview_modal {
+  background: var(--background-color);
+  border-radius: 12px;
+  margin: 0 12px;
+  padding: 16px;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08);
+
+  .preview_image {
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 8px;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .file_info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--component-color);
+    border-radius: 8px;
+
+    .file_details {
+      flex: 1;
+      min-width: 0;
+
+      .file_name {
+        display: block;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--accent-1);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .file_size {
+        display: block;
+        font-size: 12px;
+        color: var(--accent-3);
+        margin-top: 2px;
+      }
+    }
+  }
+
+  .preview_actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+
+    .preview_cancel_btn,
+    .preview_send_btn {
+      background: none;
+      border: 1px solid var(--border-default-color);
+      border-radius: 8px;
+      padding: 6px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--accent-1);
+
+      &:hover:not(:disabled) {
+        background-color: var(--component-color);
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+
+    .preview_send_btn {
+      background-color: var(--accent-1);
+      border-color: var(--accent-1);
+      color: #fff;
+
+      &:hover:not(:disabled) {
+        opacity: 0.9;
+        background-color: var(--accent-1);
+      }
+    }
+  }
+}
+
+.drag_overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.1);
+  border: 2px dashed var(--accent-1);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+
+  span {
+    background-color: var(--background-color);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--accent-1);
+  }
+}
+
+// Empty state
+.empty_state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  color: var(--accent-3);
+  font-size: 14px;
+}
+
+// Loading
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  color: var(--accent-3);
+}
+
+@media (max-width: 768px) {
+  .container {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .room_header {
+    padding: 8px 12px;
+  }
+
+  .messages_area {
+    padding: 10px 12px;
+  }
+
+  .message_content {
+    max-width: 85%;
+  }
+
+  .avatar,
+  .avatar_space {
+    width: 28px;
+    height: 28px;
+  }
+
+  .avatar_space {
+    height: auto;
+  }
+
+  .bubble {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+
+  .input_area {
+    padding: 8px 10px;
+  }
+
+  .dm_header {
+    padding: 8px 12px;
+  }
+}
+
+/* 새 디자인 스타일(베타): 상단 채팅 창과 같은 말풍선.
+ * 넓은 화면에서는 대화를 가운데 860px 칸에 모은다. */
+:global(:root[data-style="modern"]) {
+  .container {
+    background-color: var(--card-bg);
+  }
+
+  /* 넓은 화면에서는 대화를 가운데 760px 칸에 모은다 (시안 A, PC) */
+  .messages_area,
+  .input_area {
+    padding-left: max(24px, calc((100% - 760px) / 2));
+    padding-right: max(24px, calc((100% - 760px) / 2));
+  }
+
+  /* 보낸 사람 줄에 시간을 두므로 남의 글 옆 시간은 뺀다("수정됨"은 남긴다) */
+  .sender_line_time {
+    display: inline;
+  }
+
+  .message_group:not(.mine) .time_value {
+    display: none;
+  }
+
+  .date_divider {
+    gap: 10px;
+
+    &::before,
+    &::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: var(--border-default-color);
+    }
+
+    span {
+      padding: 0;
+      background: none;
+    }
+  }
+
+  .message_group {
+    margin-top: 16px;
+
+    &.consecutive {
+      margin-top: 4px;
+    }
+
+    &.mine .bubble {
+      background-color: var(--chat-mine-bg);
+      border-radius: 16px 4px 16px 16px;
+    }
+
+    &.mine.consecutive .bubble {
+      border-radius: 16px;
+    }
+
+    &.consecutive .bubble {
+      border-radius: 16px;
+    }
+  }
+
+  .sender_name {
+    margin: 0 0 4px 2px;
+    font-weight: 700;
+    color: var(--accent-2);
+  }
+
+  .bubble {
+    padding: 10px 14px;
+    border-radius: 4px 16px 16px 16px;
+    background-color: var(--chat-theirs-bg);
+    /* 베타 테마는 글자를 조금 키워 읽기 쉽게 한다(휴대폰 포함) */
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  /* 나를 부른 글: 옅은 노란 바탕과 테두리 (시안 A) */
+  .bubble.bubble_mention {
+    padding: 9px 13px;
+    background-color: var(--status-warning-bg);
+    border: 1px solid var(--status-warning-border);
+  }
+
+  .bubble_wrapper {
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .mine .bubble_wrapper {
+    flex-direction: row-reverse;
+  }
+
+  .bubble_wrapper .message_time_meta {
+    margin-left: 0;
+    padding-bottom: 3px;
+  }
+
+  .message_time {
+    margin-top: 0;
+    opacity: 1;
+    white-space: nowrap;
+  }
+}
+
+/* 새 디자인 스타일: 전체 채팅 머리글의 멤버 수 */
+.room_member_count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--row-hover-bg, var(--component-color));
+  color: var(--accent-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 키보드가 올라와 보이는 높이가 낮을 때는 최소 높이를 풀어 입력창이 화면 밖으로 밀리지 않게 한다 */
+@media (max-height: 560px) {
+  .container {
+    min-height: 0;
+  }
+}
+
+
+/* ── 시안 A: 공통 ──────────────────────────────────────────── */
+
+/* 마우스를 올리면 뜨는 도구 막대. 말풍선 옆 빈자리에 두어 짧은 글을 가리지 않는다(#2665).
+   긴 글이라 옆자리가 모자라면 말풍선 쪽으로만 넘친다: 화면 밖으로는 잘리지 않는다(#2588). */
+.message_toolbar {
+  flex: 1;
+  min-width: 0;
+  height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  position: relative;
+  z-index: 3;
+
+  > * {
+    flex-shrink: 0;
+    margin-right: auto;
+  }
+
+  .mine & {
+    justify-content: flex-start;
+
+    > * {
+      margin-right: 0;
+      margin-left: auto;
+    }
+  }
+
+  @media (hover: none) {
+    display: none;
+  }
+}
+
+/* 리액션: 높이 26 둥근 칩, 사이 6px */
+.reactions {
+  [class*="chatUi_reactionBar__"] {
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  [class*="chatUi_reactionChip__"],
+  [class*="chatUi_reactionAdd__"] {
+    height: 26px;
+    border-radius: 13px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+/* 입력창 아래 단축키 안내 (넓은 화면에서만) */
+.input_area {
+  flex-wrap: wrap;
+}
+
+.enter_hint {
+  flex-basis: 100%;
+  margin-top: 6px;
+  padding: 0 16px;
+  font-size: 12px;
+  color: var(--accent-3);
+  text-align: right;
+
+  @media (hover: none) {
+    display: none;
+  }
+}
+
+/* 휴대폰에서 길게 누를 때 글자 선택·시스템 메뉴가 끼어들지 않게 한다 */
+@media (hover: none) {
+  .bubble {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+
+/* PC(새 디자인): 아바타 36, 머리글 56, 말풍선 최대 560, 입력창 48 */
+:global(:root[data-style="modern"]) {
+  .container {
+    border-radius: 12px;
+  }
+
+  .room_header {
+    min-height: 56px;
+    padding: 0 16px 0 24px;
+  }
+
+  .avatar,
+  .avatar_space {
+    width: 36px;
+  }
+
+  .avatar {
+    height: 36px;
+  }
+
+  .message_group {
+    gap: 10px;
+  }
+
+  .message_content {
+    max-width: min(560px, calc(100% - 46px));
+  }
+
+  .sender_line {
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .sender_line .sender_name {
+    margin: 0;
+    font-size: 14px;
+    color: var(--accent-1);
+  }
+
+  .sender_line_time {
+    font-size: 12px;
+    color: var(--accent-3);
+    white-space: nowrap;
+  }
+
+  .input_area [class*="chatUi_inputBar__"] {
+    min-height: 48px;
+    border-radius: 24px;
+    align-items: center;
+  }
+}
+
+/* 스레드를 열면 넓은 칸에서는 오른쪽 380px 패널 옆으로 대화를 비켜 준다 */
+@container boardChat (min-width: 900px) {
+  .container[data-thread-open] > :not([data-thread-panel]) {
+    /* 스스로 오른쪽 여백을 둔 칸(공지 띠)은 --chat-side-gap으로 알려 그 여백을 지킨다(#2665) */
+    margin-right: calc(380px + var(--chat-side-gap, 0px));
+  }
+}
+
+/* ── 시안 A: 좁은 채팅 칸(휴대폰) ──────────────────────────────
+ * 좌우 여백을 어디서나 16px로 맞추고, 남의 글은 32px 사진 칸 + 말풍선으로 둔다. */
+@container boardChat (max-width: 560px) {
+  .room_header,
+  :global(:root[data-style="modern"]) .room_header {
+    min-height: 48px;
+    padding: 0 4px 0 16px;
+  }
+
+  .nav_btn,
+  .room_header_btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .room_header_actions {
+    gap: 0;
+  }
+
+  .messages_area,
+  .input_area,
+  :global(:root[data-style="modern"]) .messages_area,
+  :global(:root[data-style="modern"]) .input_area {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .avatar,
+  .avatar_space,
+  :global(:root[data-style="modern"]) .avatar,
+  :global(:root[data-style="modern"]) .avatar_space {
+    width: 32px;
+  }
+
+  .avatar,
+  :global(:root[data-style="modern"]) .avatar {
+    height: 32px;
+  }
+
+  .message_group,
+  :global(:root[data-style="modern"]) .message_group {
+    gap: 8px;
+  }
+
+  .message_content,
+  :global(:root[data-style="modern"]) .message_content {
+    max-width: calc(100% - 64px);
+  }
+
+  .message_group.mine .message_content,
+  :global(:root[data-style="modern"]) .message_group.mine .message_content {
+    max-width: calc(100% - 48px);
+  }
+
+  .sender_line .sender_name,
+  :global(:root[data-style="modern"]) .sender_line .sender_name {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .sender_line_time {
+    display: inline;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--accent-3);
+    white-space: nowrap;
+  }
+
+  .message_group:not(.mine) .time_value {
+    display: none;
+  }
+
+  .bubble,
+  :global(:root[data-style="modern"]) .bubble {
+    padding: 10px 14px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  :global(:root[data-style="modern"]) .bubble.bubble_mention {
+    padding: 9px 13px;
+  }
+
+  .input_area,
+  :global(:root[data-style="modern"]) .input_area {
+    padding-top: 8px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .input_area [class*="chatUi_inputBar__"],
+  :global(:root[data-style="modern"]) .input_area [class*="chatUi_inputBar__"] {
+    min-height: 44px;
+    border: var(--border-default);
+    border-radius: 22px;
+    background-color: var(--background-color);
+    align-items: center;
+  }
+
+  .enter_hint {
+    display: none;
+  }
+}
+
+/* 마우스를 올린 메시지 줄을 옅게 칠한다(도구 막대와 함께). 메뉴가 열려 있을 때도 칠해 둔다. */
+@media (hover: hover) {
+  .message_group {
+    margin-left: -8px;
+    margin-right: -8px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    transition: background-color 0.12s;
+
+    &:hover,
+    &:focus-within,
+    &:has([class*="chatUi_messageActionsOpen__"]) {
+      background-color: var(--row-hover-bg, var(--background-secondary));
+    }
+  }
+}

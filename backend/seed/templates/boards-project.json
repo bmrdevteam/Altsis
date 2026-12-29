@@ -1,0 +1,368 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "프로젝트 수업 보드",
+  "description": "계획서, 활동 일지, 결과물 평가, 자기평가로 이어지는 프로젝트 보드",
+  "payload": {
+    "name": "프로젝트 수업 보드",
+    "description": "계획서, 활동 일지, 결과물 평가, 자기평가로 이어지는 프로젝트 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#6366f1",
+    "chatIcon": "dashboard",
+    "activities": [
+      {
+        "title": "프로젝트 활동 일지",
+        "description": "활동할 때마다 한 일과 다음 할 일을 남기고 피드백을 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "활동한 날",
+            "type": "date",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "오늘 한 일",
+            "type": "textarea",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "내가 맡은 역할",
+            "type": "textarea",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "알게 된 것과 막힌 것",
+            "type": "textarea",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "다음에 할 일",
+            "type": "textarea",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "활동 사진",
+            "type": "file",
+            "required": false,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "피드백",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 6
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "requiredResponseCount": 8,
+          "requiredMode": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "수행평가 제출",
+        "description": "과제를 내고 채점 기준표로 평가받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "과제 안내",
+            "type": "content",
+            "required": false,
+            "content": "- **과제**: \n- **조건**: \n- **반영 비율**: ",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "과제물",
+            "type": "docResponse",
+            "required": true,
+            "content": "",
+            "gradingMethod": "rubric",
+            "rubricIds": [
+              "r-content",
+              "r-evidence",
+              "r-quality"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "과제물 파일",
+            "type": "file",
+            "required": false,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "과제물 링크",
+            "type": "link",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "참고한 자료",
+            "type": "textarea",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "AI를 썼나요",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "쓰지 않았어요",
+              "썼어요"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "AI를 쓴 곳과 방법",
+            "type": "textarea",
+            "required": true,
+            "order": 6,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f6",
+                  "operator": "equals",
+                  "value": "썼어요"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f8",
+            "label": "스스로 했고, 출처를 밝혔습니다",
+            "type": "checkbox",
+            "required": true,
+            "order": 7
+          }
+        ],
+        "rubrics": [
+          {
+            "id": "r-content",
+            "title": "내용 이해",
+            "levels": [
+              {
+                "id": "r-content-l1",
+                "label": "잘함",
+                "description": "핵심 개념을 정확히 쓰고 자기 말로 설명함",
+                "points": 3
+              },
+              {
+                "id": "r-content-l2",
+                "label": "보통",
+                "description": "핵심 개념을 썼으나 설명이 부족함",
+                "points": 2
+              },
+              {
+                "id": "r-content-l3",
+                "label": "노력 필요",
+                "description": "핵심 개념이 빠지거나 틀림",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "r-evidence",
+            "title": "근거와 자료",
+            "levels": [
+              {
+                "id": "r-evidence-l1",
+                "label": "잘함",
+                "description": "믿을 만한 근거를 둘 이상 들고 출처를 밝힘",
+                "points": 3
+              },
+              {
+                "id": "r-evidence-l2",
+                "label": "보통",
+                "description": "근거를 들었으나 수나 출처가 부족함",
+                "points": 2
+              },
+              {
+                "id": "r-evidence-l3",
+                "label": "노력 필요",
+                "description": "근거 없이 주장만 있음",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "r-quality",
+            "title": "완성도",
+            "levels": [
+              {
+                "id": "r-quality-l1",
+                "label": "잘함",
+                "description": "조건을 모두 지키고 짜임이 분명함",
+                "points": 3
+              },
+              {
+                "id": "r-quality-l2",
+                "label": "보통",
+                "description": "조건을 대부분 지킴",
+                "points": 2
+              },
+              {
+                "id": "r-quality-l3",
+                "label": "노력 필요",
+                "description": "조건을 지키지 못했거나 미완성임",
+                "points": 1
+              }
+            ]
+          }
+        ],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true,
+          "assessmentMode": true,
+          "assessmentSettings": {
+            "revealOn": "finalized",
+            "finalEvaluation": {
+              "mode": "both"
+            }
+          }
+        },
+        "kind": "form"
+      },
+      {
+        "title": "교과 활동 자기평가서",
+        "description": "학기 말에 배우고 자란 것을 근거와 함께 적습니다. 학교생활기록부를 쓸 때 참고합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "가장 기억에 남는 활동과 내가 한 일",
+            "type": "textarea",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "새로 알게 되거나 할 수 있게 된 것",
+            "type": "textarea",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "어려웠던 점과 해결한 방법",
+            "type": "textarea",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "더 알고 싶어서 스스로 찾아본 것",
+            "type": "textarea",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "친구와 함께하며 맡은 역할",
+            "type": "textarea",
+            "required": false,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "나의 참여 정도",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "아쉽다",
+              "maxLabel": "만족한다"
+            },
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "근거 자료",
+            "type": "file",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "교사 메모",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "프로젝트 안내",
+        "content": "## 프로젝트 소개\n\n## 탐구 질문\n\n## 일정\n\n| 주차 | 활동 | 제출할 것 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 제출하는 곳\n\n| 활동 | 언제 |\n| --- | --- |\n| 프로젝트 활동 일지 |  |\n| 수행평가 제출 |  |\n| 교과 활동 자기평가서 |  |\n\n## 알아 둘 것",
+        "isPinned": true,
+        "category": "안내"
+      },
+      {
+        "title": "프로젝트 계획서",
+        "content": "## 개요\n\n- 프로젝트 이름:\n- 기간:\n- 모둠:\n\n## 탐구 질문\n\n## 목표\n\n## 역할\n\n| 이름 | 맡은 일 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n\n## 일정\n\n| 주차 | 할 일 | 산출물 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 필요한 것\n\n## 발표와 공유",
+        "isPinned": false,
+        "category": "계획"
+      }
+    ]
+  }
+}

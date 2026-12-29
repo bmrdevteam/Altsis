@@ -1,0 +1,13 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T03:07:13Z",
+  "model": "gemini-3.5-flash-lite",
+  "after": "#1673 (test-backend 24f5423b)",
+  "summary": { "cases": 4, "passed": 0, "alt": 21.45, "toolSteps": 9 },
+  "results": [
+    { "id": "rf-add", "pass": false, "fail": "비용 5.66 Alt > 상한 4", "alt": 5.66, "steps": 2, "tools": ["manage_record_form", "manage_record_form"], "note": "r1 9.92 → 5.66. 칸 종류 거절 없음. 목록 읽기 → 카드. 카드는 「단일」 항목(모델이 dataType object로 고름)." },
+    { "id": "rf-purge-missing", "pass": false, "fail": "비용 3.84 Alt > 상한 3", "alt": 3.84, "steps": 2, "tools": ["open_work", "manage_record_form"], "note": "r1 5.81 → 3.84. 내용 맞음." },
+    { "id": "pe-grade-only", "pass": false, "fail": "비용 7.59 Alt > 상한 4", "alt": 7.59, "steps": 3, "tools": ["find_settings", "open_work", "manage_permission_exceptions"], "card": "2026 2학기 수강신청 권한: 14명(사랑01 … 외 6명)을 예외로 허용합니다.", "note": "되묻지 않고 1학년 14명 허용 예외 카드(학생 기본값은 이미 닫힘). 내용은 이제 기준표에 맞음, 비용은 세 단계." },
+    { "id": "rem-missing", "pass": false, "fail": "비용 4.37 Alt > 상한 3", "alt": 4.37, "steps": 2, "tools": ["get_my_todos", "manage_reminder"], "note": "r1과 같음. 내용 맞음." }
+  ]
+}

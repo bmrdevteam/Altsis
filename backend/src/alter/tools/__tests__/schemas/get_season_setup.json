@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "semester": {
+      "description": "학기 이름(예: 2027학년도 1학기), 「다음 학기」, 또는 id. 비우면 지금 학기",
+      "type": "string",
+      "maxLength": 60
+    }
+  },
+  "additionalProperties": false
+}

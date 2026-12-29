@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import Svg from "assets/svg/Svg";
 import style from "./chat.module.scss";
+import ChatPortal from "./chatUi/ChatPortal";
 
 type Props = {
   imageUrl: string;
@@ -18,17 +19,19 @@ const ImageLightbox = ({ imageUrl, onClose }: Props) => {
   }, [onClose]);
 
   return (
-    <div className={style.lightbox_overlay} onClick={onClose}>
-      <button className={style.lightbox_close} onClick={onClose}>
-        <Svg type="x" width="24px" height="24px" />
-      </button>
-      <img
-        src={imageUrl}
-        alt="Preview"
-        className={style.lightbox_image}
-        onClick={(e) => e.stopPropagation()}
-      />
-    </div>
+    <ChatPortal>
+      <div className={style.lightbox_overlay} onClick={onClose}>
+        <button className={style.lightbox_close} onClick={onClose}>
+          <Svg type="x" width="24px" height="24px" />
+        </button>
+        <img
+          src={imageUrl}
+          alt="Preview"
+          className={style.lightbox_image}
+          onClick={(e) => e.stopPropagation()}
+        />
+      </div>
+    </ChatPortal>
   );
 };
 

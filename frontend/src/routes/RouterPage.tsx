@@ -1,25 +1,38 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+} from "react-router-dom";
+
+import RouteErrorBoundary from "components/errorBoundary/RouteErrorBoundary";
 
 //owner pages
 import Owner from "../pages/owner/Index";
 import Academies from "../pages/owner/academies/Index";
 import Academy from "../pages/owner/academies/Pid";
 import AcademySchool from "../pages/owner/academies/School";
+import OwnerUsage from "../pages/owner/usage/Index";
+import OwnerTemplates from "../pages/owner/templates/Index";
+import PlatformSettings from "../pages/owner/platform/Index";
 
 //admin pages
-import Admin from "../pages/admin/Index";
 import Users from "../pages/admin/users/Index";
 import Schools from "../pages/admin/schools/Index";
 import School from "../pages/admin/schools/Pid";
 import Backup from "../pages/admin/Backup";
+import AdminEmail from "../pages/admin/email/Index";
+import AdminPlans from "../pages/admin/plans/Index";
 
 //dev pages
 import Test from "../pages/dev/Test";
 import E from "../pages/dev/E";
+import AlterEval from "../pages/dev/AlterEval";
 
 // basic pages
 import Home from "../pages/index/Home";
 import Login from "../pages/login/Login";
+import ResetPassword from "pages/login/ResetPassword";
 import Register from "../pages/Register";
 
 // course pages
@@ -36,6 +49,13 @@ import CourseEditPid from "pages/courses/view/Edit/Index";
 // notification pages
 import Notifications from "pages/notifications/Index";
 
+// board pages
+import Boards from "pages/boards/Index";
+import BoardPid from "pages/boards/BoardPid";
+import PostPid from "pages/boards/PostPid";
+import NewPost from "pages/boards/NewPost";
+import PostCreate from "pages/boards/PostCreate";
+
 //error pages
 import Http404 from "../pages/error/404";
 
@@ -45,81 +65,121 @@ import UserSearchResult from "pages/userSearchResult/Index";
 //components
 import Sidebar from "../layout/sidebar/Sidebar";
 import Navbar from "layout/navbar/Navbar";
+import { AlterProvider } from "contexts/alterContext";
+import I18nSync from "i18n/I18nSync";
 
 //hooks
 import { useAuth } from "../contexts/authContext";
+import { homeSchoolId } from "utils/lastContext";
 
 import Settings from "../pages/settings/Index";
+import RedirectToAppSettings from "../pages/app/RedirectToSettings";
+import GoalsDashboard from "pages/goals/Index";
 import Forms from "../pages/admin/forms/Index";
 import Form from "../pages/admin/forms/Pid";
-import Myaccount from "pages/myaccount/Index";
 import Archive from "pages/archive/Index";
 import ArchiveField from "pages/archive/Pid";
 import ArchiveViewer from "pages/archiveViewer/Index";
 import ArchiveViwerField from "pages/archiveViewer/Pid";
+import ChildArchive from "pages/archiveViewer/ChildArchive";
 import Docs from "pages/docs/Index";
+import AlterLibrary from "pages/alterLibrary/Index";
+import GuidePlace from "pages/altsis/GuidePlace";
+import StylePreview from "pages/stylePreview/StylePreview";
+import AcademySite from "pages/share/AcademySite";
+import SharedDocument from "pages/share/SharedDocument";
+import SharedSite from "pages/share/SharedSite";
+import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
+import SharedAlterApp from "pages/alterApps/SharedAlterApp";
 import ChooseAcademy from "pages/login/ChooseAcademy";
 import Dev from "pages/dev/Index";
-import Schedule from "pages/dev/Schedule";
 import Classrooms from "pages/dev/Classrooms";
+import UrlContextSync from "./UrlContextSync";
+import { ServerThemeSync } from "contexts/useServerTheme";
+import RequireAuth from "./RequireAuth";
+import {
+  AdminFallback,
+  HideOnPublicApp,
+  LegacyRedirect,
+} from "./redirects";
+import { OAuthConsent, OpenAlterDraft } from "pages/oauth/aiAppPages";
 
 function RouterPage() {
-  const { currentUser } = useAuth();
+  const { currentUser, currentSchool } = useAuth();
 
-  // authenticate path with simple userlogin check
-  const RequireAuth = ({
-    children,
-    auth,
-  }: {
-    children: JSX.Element;
-    auth?: string[];
-  }) => {
-    if (
-      currentUser &&
-      auth !== undefined &&
-      !auth?.includes(currentUser.auth)
-    ) {
-      alert("잘못된 접근입니다.");
-      return <Navigate to="/" />;
-    }
-
-    return currentUser ? children : <Navigate to="/0/login" />;
+  /** Home path for authenticated users (used to redirect away from login) */
+  const getHomePath = (): string => {
+    if (!currentUser) return "/login";
+    const schoolId = homeSchoolId(currentUser, currentSchool);
+    if (schoolId) return `/${currentUser.academyId}/${schoolId}/`;
+    if (["admin", "manager"].includes(currentUser.auth))
+      return "/admin/schools/list";
+    return "/login";
   };
 
   return (
     <div className="main" id="main">
+      <ServerThemeSync />
       <BrowserRouter>
-        {currentUser && <Sidebar />}
+        {/* 언어가 바뀌면 I18nSync 안쪽만 새로 그린다. Alter 제공자는 그 바깥이라 패널의 열림 상태가 남는다. */}
+        <AlterProvider>
+        <I18nSync>
+        {currentUser && (
+          <HideOnPublicApp>
+            <Sidebar />
+          </HideOnPublicApp>
+        )}
         <div
           className="content"
           id="content"
-          // style={{ maxWidth: `calc(100vw - ${sidebarClose ? 56 : 240}px)` }}
         >
-          {currentUser && <Navbar />}
+          {currentUser && (
+            <HideOnPublicApp>
+              <Navbar />
+            </HideOnPublicApp>
+          )}
+          <RouteErrorBoundary>
           <Routes>
             {/* ----------------------------------------------------- */}
 
-            {/* basic routes */}
-            <Route path="login" element={<ChooseAcademy />}></Route>
-            <Route path=":pid/login" element={<Login />}></Route>
-            <Route path=":pid" element={<Login />}></Route>
-            <Route path="register" element={<Register />}></Route>
-            {/* <Route path="/:academyId"> */}
-            {/* ----------------------------------------------------- */}
-
-            {/* index */}
+            {/* basic routes (no prefix) */}
+            {/* 맨 앞 주소: 로그인했으면 제 학교로, 아니면 로그인으로. Altsis 소개와 안내는 /guide에 있다 */}
+            <Route index element={<LegacyRedirect />} />
             <Route
-              index
+              path="login"
               element={
-                <RequireAuth>
-                  <Home />
-                </RequireAuth>
+                currentUser ? (
+                  <Navigate to={getHomePath()} replace />
+                ) : (
+                  <ChooseAcademy />
+                )
               }
             ></Route>
-
+            <Route
+              path=":pid/login"
+              element={
+                currentUser ? (
+                  <Navigate to={getHomePath()} replace />
+                ) : (
+                  <Login />
+                )
+              }
+            ></Route>
+            <Route path=":pid/reset-password" element={<ResetPassword />}></Route>
+            <Route path="register" element={<Register />}></Route>
+            <Route path="apps/p/:token" element={<PublicAltApp />} />
+            <Route path="share/:token" element={<SharedSite />} />
+            <Route path="share/:academyId/:secret" element={<SharedDocument />} />
+            <Route path="guide" element={<GuidePlace />} />
+            {/* 「guide/*」만 두면 /guide/learn이 아래 :academyId/:schoolId의 첫 화면으로 읽힌다 */}
+            <Route path="guide/:page" element={<GuidePlace />} />
+            <Route path="guide/*" element={<GuidePlace />} />
+            <Route path="style" element={<StylePreview />} />
+            <Route path="oauth/consent" element={<OAuthConsent />} />
+            <Route path="alter/open/:id" element={<OpenAlterDraft />} />
             {/* ----------------------------------------------------- */}
 
-            {/* owner routes */}
+            {/* owner routes (no prefix - owner has no school context) */}
             <Route path="owner">
               <Route
                 path=""
@@ -146,6 +206,30 @@ function RouterPage() {
                 }
               ></Route>
               <Route
+                path="usage"
+                element={
+                  <RequireAuth auth={["owner"]}>
+                    <OwnerUsage />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="templates"
+                element={
+                  <RequireAuth auth={["owner"]}>
+                    <OwnerTemplates />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="platform"
+                element={
+                  <RequireAuth auth={["owner"]}>
+                    <PlatformSettings />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
                 path="academies/:pid/:school"
                 element={
                   <RequireAuth auth={["owner"]}>
@@ -155,61 +239,172 @@ function RouterPage() {
               ></Route>
             </Route>
 
-            {/* academy admin & manager routes */}
-            <Route path="admin">
-              {/* [!make!] an hook to identify the number of */}
+            {/* ----------------------------------------------------- */}
+
+            {/* legacy URL redirects (no /:academyId/:schoolId prefix) */}
+            {/* Static segments score higher than dynamic params in React Router v6,
+                so these will always match before :academyId/:schoolId for unprefixed URLs */}
+
+            {/* admin routes: redirect to prefixed URL if school exists,
+                otherwise render directly (admin with no schools yet) */}
+            <Route path="admin" element={<AdminFallback />}>
+              <Route path="" element={<Navigate to="schools/list" replace />} />
+              <Route path="backup" element={<Backup />} />
+              <Route path="email" element={<AdminEmail />} />
+              <Route path="users" element={<Users />} />
+              <Route path="plans" element={<AdminPlans />} />
+              <Route path="users/add" element={<Schools />} />
+              <Route path="schools/list" element={<Schools />} />
+              <Route path="schools/:pid" element={<School />} />
+              <Route path="schools" element={<Navigate to="list" replace />} />
+              <Route path="forms" element={<Forms />} />
+              <Route path="forms/:pid" element={<Form />} />
+            </Route>
+            <Route path="courses/*" element={<LegacyRedirect />} />
+            <Route path="forms/*" element={<LegacyRedirect />} />
+            <Route path="archive/*" element={<LegacyRedirect />} />
+            <Route path="myArchive/*" element={<LegacyRedirect />} />
+            <Route path="childArchive/*" element={<LegacyRedirect />} />
+            <Route path="docs" element={<LegacyRedirect />} />
+            <Route path="library" element={<LegacyRedirect />} />
+            <Route path="notifications" element={<LegacyRedirect />} />
+            <Route path="chat" element={<LegacyRedirect />} />
+            <Route path="boards/*" element={<LegacyRedirect />} />
+            <Route path="settings" element={<LegacyRedirect />} />
+            <Route path="app" element={<LegacyRedirect />} />
+            <Route path="myaccount" element={<LegacyRedirect />} />
+            <Route path="search/*" element={<LegacyRedirect />} />
+            <Route path="dev/*" element={<LegacyRedirect />} />
+
+            {/* Public academy sites — never treat "sites" as academyId */}
+            <Route path="sites/:academyId/*" element={<AcademySite />} />
+
+            {/* ----------------------------------------------------- */}
+
+            {/* authenticated routes (under /:academyId/:schoolId) */}
+            <Route
+              path=":academyId/:schoolId"
+              element={<UrlContextSync />}
+            >
+              {/* index */}
               <Route
-                path=""
+                index
                 element={
-                  <RequireAuth auth={["admin", "manager"]}>
-                    <Admin />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route
-                path="backup"
-                element={
-                  <RequireAuth auth={["admin"]}>
-                    <Backup />
+                  <RequireAuth>
+                    <Home />
                   </RequireAuth>
                 }
               ></Route>
 
-              <Route
-                path="users"
-                element={
-                  <RequireAuth auth={["admin"]}>
-                    <Users />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route path="users/add" element={<Schools />}></Route>
+              {/* ----------------------------------------------------- */}
 
-              <Route
-                path="schools/list"
-                element={
-                  <RequireAuth auth={["admin", "manager"]}>
-                    <Schools />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route
-                path="schools/:pid"
-                element={
-                  <RequireAuth auth={["admin", "manager"]}>
-                    <School />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route
-                path="schools"
-                element={
-                  <RequireAuth auth={["admin", "manager"]}>
-                    <School />
-                  </RequireAuth>
-                }
-              ></Route>
+              {/* academy admin & manager routes */}
+              <Route path="admin">
+                {/* 관리 첫 화면은 사이드바 '관리' 메뉴와 같은 학교 목록 */}
+                <Route
+                  path=""
+                  element={<Navigate to="schools/list" replace />}
+                />
+                <Route
+                  path="backup"
+                  element={
+                    <RequireAuth auth={["admin"]}>
+                      <Backup />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path="email"
+                  element={
+                    <RequireAuth auth={["admin"]}>
+                      <AdminEmail />
+                    </RequireAuth>
+                  }
+                ></Route>
 
+                <Route
+                  path="users"
+                  element={
+                    <RequireAuth auth={["admin"]}>
+                      <Users />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path="plans"
+                  element={
+                    <RequireAuth auth={["admin"]}>
+                      <AdminPlans />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route path="users/add" element={<Schools />}></Route>
+
+                <Route
+                  path="schools/list"
+                  element={
+                    <RequireAuth auth={["admin", "manager"]}>
+                      <Schools />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path="schools/:pid"
+                  element={
+                    <RequireAuth auth={["admin", "manager"]}>
+                      <School />
+                    </RequireAuth>
+                  }
+                ></Route>
+                {/* 어느 학교인지 없는 주소는 목록으로 */}
+                <Route path="schools" element={<Navigate to="list" replace />} />
+
+                <Route
+                  path="forms"
+                  element={
+                    <RequireAuth auth={["admin", "manager"]}>
+                      <Forms />
+                    </RequireAuth>
+                  }
+                ></Route>
+
+                <Route
+                  path="forms/:pid"
+                  element={
+                    <RequireAuth auth={["admin", "manager"]}>
+                      <Form />
+                    </RequireAuth>
+                  }
+                ></Route>
+
+                {/* ----------------------------------------------------- */}
+
+                {/* dev routes */}
+                <Route path="dev">
+                  <Route path="test" element={<Test />}></Route>
+                  <Route path="e" element={<E />}></Route>
+                  <Route
+                    path="alter-eval"
+                    element={
+                      <RequireAuth auth={["admin", "manager"]}>
+                        <AlterEval />
+                      </RequireAuth>
+                    }
+                  ></Route>
+                  <Route path="*" element={<Http404 />}></Route>
+                </Route>
+
+                {/* ----------------------------------------------------- */}
+
+                {/* error routes */}
+                <Route path="*" element={<Http404 />}></Route>
+
+                {/* ----------------------------------------------------- */}
+              </Route>
+
+              {/* ----------------------------------------------------- */}
+
+              {/* forms routes */}
               <Route
                 path="forms"
                 element={
@@ -218,7 +413,6 @@ function RouterPage() {
                   </RequireAuth>
                 }
               ></Route>
-
               <Route
                 path="forms/:pid"
                 element={
@@ -230,15 +424,296 @@ function RouterPage() {
 
               {/* ----------------------------------------------------- */}
 
-              {/* dev routes */}
-              <Route path="dev">
-                <Route path="test" element={<Test />}></Route>
-                <Route path="e" element={<E />}></Route>
-                {/*  404 error */}
+              {/* courses routes */}
+              <Route path="courses">
+                <Route
+                  path=""
+                  element={
+                    <RequireAuth>
+                      <Course />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path="enroll"
+                  element={
+                    <RequireAuth>
+                      <CourseEnroll />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path="status"
+                  element={
+                    <RequireAuth>
+                      <CourseEnrollStatus />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path="design"
+                  element={
+                    <RequireAuth>
+                      <CourseDesign />
+                    </RequireAuth>
+                  }
+                ></Route>
+
+                <Route
+                  path="list"
+                  element={
+                    <RequireAuth>
+                      <CourseList />
+                    </RequireAuth>
+                  }
+                ></Route>
+
+                <Route
+                  path="classrooms"
+                  element={
+                    <RequireAuth>
+                      <Classrooms />
+                    </RequireAuth>
+                  }
+                ></Route>
+
+                <Route
+                  path="enrolled/:pid"
+                  element={
+                    <RequireAuth>
+                      <CourseEnrollmentPid />
+                    </RequireAuth>
+                  }
+                ></Route>
+
+                <Route
+                  path="created/:pid"
+                  element={
+                    <RequireAuth>
+                      <CourseCreatedPid />
+                    </RequireAuth>
+                  }
+                ></Route>
+
+                <Route
+                  path="edit/:pid"
+                  element={
+                    <RequireAuth>
+                      <CourseEditPid />
+                    </RequireAuth>
+                  }
+                ></Route>
+
+                <Route
+                  path="mentoring/:pid"
+                  element={
+                    <RequireAuth>
+                      <CourseMentoringPid />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path=":pid"
+                  element={
+                    <RequireAuth>
+                      <CourseEnrollmentPid />
+                    </RequireAuth>
+                  }
+                ></Route>
+
+                {/* error routes */}
                 <Route path="*" element={<Http404 />}></Route>
+
+                {/* ----------------------------------------------------- */}
               </Route>
 
               {/* ----------------------------------------------------- */}
+              {/* teacher routes */}
+
+              <Route
+                path="archive"
+                element={
+                  <RequireAuth>
+                    <Archive />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="archive/:pid"
+                element={
+                  <RequireAuth>
+                    <ArchiveField />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="myArchive"
+                element={
+                  <RequireAuth>
+                    <ArchiveViewer />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="myArchive/:pid"
+                element={
+                  <RequireAuth>
+                    <ArchiveViwerField />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="childArchive/:pid"
+                element={
+                  <RequireAuth>
+                    <ChildArchive />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="docs"
+                element={
+                  <RequireAuth>
+                    <Docs />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="library"
+                element={
+                  <RequireAuth>
+                    <AlterLibrary />
+                  </RequireAuth>
+                }
+              ></Route>
+
+              {/* ----------------------------------------------------- */}
+
+              <Route
+                path="notifications"
+                element={
+                  <RequireAuth>
+                    <Notifications />
+                  </RequireAuth>
+                }
+              ></Route>
+
+              {/* boards routes */}
+              <Route path="boards">
+                <Route
+                  path=""
+                  element={
+                    <RequireAuth>
+                      <Boards />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path=":boardId"
+                  element={
+                    <RequireAuth>
+                      <BoardPid />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path=":boardId/post/:postId"
+                  element={
+                    <RequireAuth>
+                      <PostPid />
+                    </RequireAuth>
+                  }
+                ></Route>
+                {/* 새 문서와 고치기는 다른 화면이라 나눈다: 오가면 앞 화면에 쓰던 것이 남지 않는다 */}
+                <Route
+                  path=":boardId/create"
+                  element={
+                    <RequireAuth>
+                      <NewPost />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route
+                  path=":boardId/edit/:postId"
+                  element={
+                    <RequireAuth>
+                      <PostCreate />
+                    </RequireAuth>
+                  }
+                ></Route>
+              </Route>
+
+              <Route
+                path="goals"
+                element={
+                  <RequireAuth>
+                    <GoalsDashboard />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
+              {/* Alter 웹 앱 학교 안 링크(같은 학교에 로그인한 사람만, 서버가 확인) */}
+              <Route path="alter-apps/:appId" element={<RequireAuth><SharedAlterApp /></RequireAuth>} />
+              <Route
+                path="app"
+                element={
+                  <RequireAuth>
+                    <RedirectToAppSettings />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="guide"
+                element={
+                  <RequireAuth>
+                    <GuidePlace />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="guide/*"
+                element={
+                  <RequireAuth>
+                    <GuidePlace />
+                  </RequireAuth>
+                }
+              />
+              {/* ----------------------------------------------------- */}
+
+              {/* school routes */}
+              {/* 나의 정보는 설정 › 사용자 정보로 합침 */}
+              <Route
+                path="myaccount"
+                element={<Navigate to="../settings" replace />}
+              />
+
+              {/* ----------------------------------------------------- */}
+
+              {/* search result routes */}
+              <Route
+                path="search/:uid"
+                element={
+                  <RequireAuth>
+                    <UserSearchResult />
+                  </RequireAuth>
+                }
+              ></Route>
+
+              {/* dev routes */}
+              <Route path="dev">
+                <Route
+                  path=""
+                  element={
+                    <RequireAuth>
+                      <Dev />
+                    </RequireAuth>
+                  }
+                ></Route>
+                <Route path="test" element={<Test />}></Route>
+                <Route path="e" element={<E />}></Route>
+                <Route path="*" element={<Http404 />}></Route>
+              </Route>
+              {/* ----------------------------------------------------- */}
 
               {/* error routes */}
               <Route path="*" element={<Http404 />}></Route>
@@ -248,231 +723,15 @@ function RouterPage() {
 
             {/* ----------------------------------------------------- */}
 
-            {/* courses routes */}
-            <Route path="courses">
-              {/* [!make!] an hook to identify the number of */}
-              <Route
-                path=""
-                element={
-                  <RequireAuth>
-                    <Course />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route
-                path="enroll"
-                element={
-                  <RequireAuth>
-                    <CourseEnroll />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route
-                path="status"
-                element={
-                  <RequireAuth>
-                    <CourseEnrollStatus />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route
-                path="design"
-                element={
-                  <RequireAuth>
-                    <CourseDesign />
-                  </RequireAuth>
-                }
-              ></Route>
-
-              <Route
-                path="list"
-                element={
-                  <RequireAuth>
-                    <CourseList />
-                  </RequireAuth>
-                }
-              ></Route>
-
-              <Route
-                path="enrolled/:pid"
-                element={
-                  <RequireAuth>
-                    <CourseEnrollmentPid />
-                  </RequireAuth>
-                }
-              ></Route>
-
-              <Route
-                path="created/:pid"
-                element={
-                  <RequireAuth>
-                    <CourseCreatedPid />
-                  </RequireAuth>
-                }
-              ></Route>
-
-              <Route
-                path="edit/:pid"
-                element={
-                  <RequireAuth>
-                    <CourseEditPid />
-                  </RequireAuth>
-                }
-              ></Route>
-
-              <Route
-                path="mentoring/:pid"
-                element={
-                  <RequireAuth>
-                    <CourseMentoringPid />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route
-                path=":pid"
-                element={
-                  <RequireAuth>
-                    <CourseEnrollmentPid />
-                  </RequireAuth>
-                }
-              ></Route>
-
-              {/* error routes */}
-              <Route path="*" element={<Http404 />}></Route>
-
-              {/* ----------------------------------------------------- */}
-            </Route>
+            {/* backward compatibility: redirect old paths to prefixed versions */}
+            <Route path="*" element={<LegacyRedirect />} />
 
             {/* ----------------------------------------------------- */}
-            {/* teacher routes */}
-
-            <Route
-              path="archive"
-              element={
-                <RequireAuth>
-                  <Archive />
-                </RequireAuth>
-              }
-            ></Route>
-            <Route
-              path="archive/:pid"
-              element={
-                <RequireAuth>
-                  <ArchiveField />
-                </RequireAuth>
-              }
-            ></Route>
-            <Route
-              path="myArchive"
-              element={
-                <RequireAuth>
-                  <ArchiveViewer />
-                </RequireAuth>
-              }
-            ></Route>
-            <Route
-              path="myArchive/:pid"
-              element={
-                <RequireAuth>
-                  <ArchiveViwerField />
-                </RequireAuth>
-              }
-            ></Route>
-            <Route
-              path="docs"
-              element={
-                <RequireAuth>
-                  <Docs />
-                </RequireAuth>
-              }
-            ></Route>
-
-            {/* ----------------------------------------------------- */}
-
-            <Route
-              path="notifications"
-              element={
-                <RequireAuth>
-                  <Notifications />
-                </RequireAuth>
-              }
-            ></Route>
-
-            <Route
-              path="settings"
-              element={
-                <RequireAuth>
-                  <Settings />
-                </RequireAuth>
-              }
-            ></Route>
-            {/* ----------------------------------------------------- */}
-
-            {/* school routes */}
-            <Route
-              path="myaccount"
-              element={
-                <RequireAuth>
-                  <Myaccount />
-                </RequireAuth>
-              }
-            ></Route>
-
-            {/* ----------------------------------------------------- */}
-
-            {/* ----------------------------------------------------- */}
-            {/* search result routes */}
-            <Route
-              path="search/:uid"
-              element={
-                <RequireAuth>
-                  <UserSearchResult />
-                </RequireAuth>
-              }
-            ></Route>
-
-            {/* dev routes */}
-            <Route path="dev">
-              <Route
-                path=""
-                element={
-                  <RequireAuth>
-                    <Dev />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route path="test" element={<Test />}></Route>
-              <Route path="e" element={<E />}></Route>
-              <Route
-                path="schedule"
-                element={
-                  <RequireAuth>
-                    <Schedule />
-                  </RequireAuth>
-                }
-              ></Route>
-              <Route
-                path="classrooms"
-                element={
-                  <RequireAuth>
-                    <Classrooms />
-                  </RequireAuth>
-                }
-              ></Route>
-              {/*  404 error */}
-              <Route path="*" element={<Http404 />}></Route>
-            </Route>
-            {/* ----------------------------------------------------- */}
-
-            {/* ----------------------------------------------------- */}
-
-            {/* error routes */}
-            <Route path="*" element={<Http404 />}></Route>
-
-            {/* ----------------------------------------------------- */}
-            {/* </Route> */}
           </Routes>
+          </RouteErrorBoundary>
         </div>
+        </I18nSync>
+        </AlterProvider>
       </BrowserRouter>
     </div>
   );

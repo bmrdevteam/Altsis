@@ -1,0 +1,98 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "고장 수리 요청",
+  "description": "고장 난 곳을 사진과 함께 알리고 처리 상태를 봅니다.",
+  "category": "request",
+  "payload": {
+    "title": "고장 수리 요청",
+    "description": "고장 난 곳을 사진과 함께 알리고 처리 상태를 봅니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "장소",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "고장 난 것",
+        "type": "select",
+        "required": true,
+        "options": [
+          "전기·조명",
+          "수도·화장실",
+          "냉난방",
+          "문·창문",
+          "책걸상·가구",
+          "컴퓨터·인터넷",
+          "기타"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "어떤 상태인가요",
+        "type": "textarea",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "사진",
+        "type": "file",
+        "required": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "급한 정도",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "다칠 위험이 있어요",
+          "수업에 지장이 있어요",
+          "천천히 해도 돼요"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "처리 상태",
+        "type": "select",
+        "required": false,
+        "options": [
+          "접수",
+          "수리 중",
+          "마침",
+          "수리 어려움"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "처리 내용",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true,
+      "shareResponses": true,
+      "showOwnerFields": true
+    },
+    "kind": "form"
+  }
+}

@@ -1,5 +1,6 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 
 import style from "style/pages/archive.module.scss";
 
@@ -10,7 +11,7 @@ import Loading from "components/loading/Loading";
 type Props = {};
 
 const Archive = (props: Props) => {
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const { currentSchool } = useAuth();
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -36,10 +37,10 @@ const Archive = (props: Props) => {
       <div className={style.section}>
         <div style={{ display: "flex", gap: "24px" }}>
           <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>기록</div>
+            <div className={style.title}>{i18n.t("pages:archive.title")}</div>
             <div className={style.description}>
-              조회 가능한 정보가 없습니다. <br />
-              학교 관리자에게 문의해주세요.
+              {i18n.t("pages:archive.emptyInfo")} <br />
+              {i18n.t("pages:archive.askAdmin")}
             </div>
           </div>
         </div>

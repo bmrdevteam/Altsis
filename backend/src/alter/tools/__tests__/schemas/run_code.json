@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "properties": {
+    "javascript": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12000,
+      "description": "console.log로 끝나는 코드"
+    }
+  },
+  "required": [
+    "javascript"
+  ],
+  "additionalProperties": false
+}

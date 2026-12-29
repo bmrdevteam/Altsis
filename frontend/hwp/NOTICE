@@ -1,0 +1,30 @@
+The Hangul (HWP, HWPX) viewer and editor in this folder is built from two projects.
+
+1. rhwp (https://github.com/edwardkim/rhwp), the document engine and the web editor
+   (rhwp-studio), Copyright (c) Edward Kim, MIT License. The full text is LICENSE-rhwp.txt in the
+   built folder (public/hwp-lib/<version>/); the libraries linked into the engine are listed in
+   THIRD-PARTY-LICENSES-rhwp.md beside it.
+
+2. ieumoffice (https://github.com/pblsketch/ieumoffice), apps/hwp, vendor/rhwp-core and
+   packages/hwp5-wasm: the patches on that engine and editor, the editor plugin, and the
+   corrections made when a file is saved. Apache License 2.0 (see LICENSE). ieumoffice carries this
+   notice:
+
+     GenOffice
+     Copyright 2026 Mainfunc, Inc.
+
+     This product includes software developed at Mainfunc, Inc.
+
+Changed for Altsis (build/):
+- the editor opens and saves through a handle on its window (build/src/plugin.mjs) instead of the
+  desktop shell; the save corrections run in the browser (build/shims stand in for Node);
+- the menu rows that need the desktop app (memos, contents, bibliography, macros, file history)
+  are left out, and so are the AI assistant and every web font address;
+- the colours and the font of the editor follow Altsis (build/src/altsis.css).
+
+The Hanja dictionary comes from libhangul (its licence is studio/hanja/LICENSE-libhangul-hanja.txt in
+the built folder). The fonts in fonts/ are under the SIL Open Font License 1.1: Noto Sans KR and Noto
+Serif KR (texts beside them), and RHWP Old Hangul, a subset of Source Han Serif made by rhwp,
+Copyright 2017-2024 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source' (the same licence text).
+
+본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.

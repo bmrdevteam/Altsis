@@ -1,0 +1,823 @@
+/* ─── Board list & detail shared styles ─── */
+
+/* 화면 바탕은 기본색 그대로 둔다 — 카드가 저마다 테두리를 가진다.
+ * (예전 회색 바탕은 기본 모양에서 값이 비어 보이지 않았는데, #2615에서
+ * --background-color-2가 모든 스타일에 뜻을 갖게 되자 실제로 깔려 탭 줄만 희게 떠 보였다) */
+.page {
+  background: transparent;
+}
+
+/* Page header: title + toolbar */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Segment toggle button group (탭/갤러리, 테이블/갤러리/블로그) */
+.segmentGroup {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.segmentBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  background: transparent;
+  color: var(--text-color-2);
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:not(:first-child) {
+    border-left: 1px solid var(--border-color);
+  }
+
+  &:hover:not(.segmentBtnActive) {
+    background: var(--background-color-2);
+  }
+
+  &.segmentBtnActive {
+    background: var(--accent-1);
+    color: #fff;
+  }
+}
+
+/* Icon button (settings gear, back arrow, toolbar icons) */
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  color: var(--text-color-2);
+  border-radius: 6px;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--background-color-2);
+  }
+}
+
+.iconBtnActive {
+  color: var(--accent-1);
+  background: var(--background-color-2);
+}
+
+.sortSelectWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sortSelectLabel {
+  font-size: 12px;
+  color: var(--text-color-2);
+  white-space: nowrap;
+}
+
+.sortSelect {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+    border-color: var(--accent-1);
+  }
+}
+
+.pinIconActive {
+  color: var(--status-error) !important;
+
+  svg {
+    fill: var(--status-error) !important;
+  }
+
+  &:hover {
+    color: var(--status-error) !important;
+    background: var(--status-error-bg);
+
+    svg {
+      fill: var(--status-error) !important;
+    }
+  }
+}
+
+/* Text + icon button (멤버 등) */
+.textBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+  background: transparent;
+  color: var(--text-color-2);
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--background-color-2);
+  }
+
+  &.textBtnActive {
+    background: var(--accent-1);
+    color: #fff;
+    border-color: var(--accent-1);
+  }
+}
+
+.boardListSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.boardListSection + .boardListSection {
+  margin-top: 16px;
+  padding-top: 4px;
+}
+
+.boardListSectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-color-2);
+  letter-spacing: 0.01em;
+}
+
+.boardListSectionHeaderPin {
+  color: var(--status-error);
+  display: inline-flex;
+  align-items: center;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.boardFormCardPinned {
+  border-width: 2px;
+}
+
+/* Color bar inside formCard-style board rows */
+.boardFormCard {
+  padding-left: 12px;
+  gap: 4px;
+}
+
+/* formCard 모바일 column보다 우선해 색 바·액션을 한 줄로 유지 */
+@media (max-width: 768px) {
+  .boardFormCard.boardFormCard {
+    flex-direction: row;
+    align-items: stretch;
+    padding: 14px 12px;
+  }
+}
+
+/** 색 바 + 제목 — 좁은 화면 column 레이아웃에서도 가로 유지 */
+.boardFormCardMain {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  flex: 1;
+}
+
+.boardItemColorBar {
+  width: 4px;
+  align-self: stretch;
+  border-radius: 2px;
+  flex-shrink: 0;
+  margin-right: 8px;
+  min-height: 40px;
+}
+
+.boardTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.todoBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background-color: var(--text-color-2, #5f6368);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.boardMetaDesc {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── Board list (legacy table view styles kept for gallery/other) ─── */
+.boardList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.boardItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  cursor: pointer;
+  background: var(--background-color-1);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--accent-1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  }
+}
+
+.boardItemLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.boardItemInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.boardNameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.boardColorDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.boardName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-1);
+  white-space: nowrap;
+}
+
+.badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.badgeUser {
+  background: var(--background-color-2);
+  color: var(--text-color-2);
+}
+
+.badgeFavorite {
+  color: var(--accent-1);
+  font-size: 12px;
+}
+
+.favoriteBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: 14px;
+  color: var(--text-color-2);
+  opacity: 0;
+  transition: all 0.15s ease;
+  line-height: 1;
+
+  .boardItem:hover & {
+    opacity: 1;
+  }
+
+  &:hover {
+    color: var(--accent-1);
+  }
+
+  &.favoriteBtnActive {
+    opacity: 1;
+    color: var(--accent-1);
+  }
+}
+
+.boardDescription {
+  font-size: 12px;
+  color: var(--text-color-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.boardItemRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-color-2);
+  flex-shrink: 0;
+  margin-left: 16px;
+}
+
+/* ─── Board detail header ─── */
+.detailHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.detailHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.detailTitleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detailDescription {
+  color: var(--text-color-2);
+  margin: 0;
+  font-size: 13px;
+}
+
+.syllabusLinkBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--background-color-2, var(--bg-color-2));
+  color: var(--text-color-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.detailHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.headerMenu {
+  position: relative;
+}
+
+.headerActionMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  background: var(--background-color);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 148px;
+  overflow: hidden;
+}
+
+.headerActionItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 14px;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text-color-1);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s;
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--text-color-2);
+  }
+
+  &:hover {
+    background: var(--background-color-2);
+  }
+
+  & + & {
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+.headerActionItemDanger {
+  color: var(--status-error);
+
+  svg {
+    fill: var(--status-error);
+  }
+
+  &:hover {
+    background: var(--status-error-bg, var(--background-color-2));
+  }
+}
+
+/* ─── Board detail toolbar ─── */
+.detailToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.viewModeLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-color-2);
+}
+
+.actionBtns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ─── Empty state ─── */
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-color-2);
+  font-size: 14px;
+}
+
+/* ─── Board list filter panel options ─── */
+.filterCheckRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-color-1);
+  cursor: pointer;
+  user-select: none;
+
+  input {
+    margin: 0;
+    accent-color: var(--accent-1);
+  }
+}
+
+.filterOptionGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filterOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-color-2);
+  cursor: pointer;
+  user-select: none;
+  background: var(--background-color);
+
+  input {
+    appearance: none;
+    width: 0;
+    height: 0;
+    margin: 0;
+    position: absolute;
+  }
+
+  &:has(input:checked) {
+    color: var(--accent-1);
+    border-color: var(--accent-1);
+    background: color-mix(in srgb, var(--accent-1) 8%, var(--background-color));
+    font-weight: 600;
+  }
+
+  &:hover {
+    border-color: var(--accent-1);
+  }
+}
+
+/* Activity: chips under search */
+.activityFilterBlock {
+  margin-bottom: 16px;
+
+  /* 기본 모양: 목록 본문(.formSectionBody)에 위 여백이 없어 검색칸이
+   * 머리 구분선에 붙는다. 필터 블록이 스스로 띄운다.
+   * (stacked는 본문이 아니라 따로 여백을 가진 도구 줄 안에 놓인다) */
+  &:not(.activityFilterBlockStacked) {
+    padding-top: 12px;
+  }
+
+  > div:first-of-type {
+    margin-bottom: 10px;
+  }
+}
+
+.filterChipBar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filterChipRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.filterChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--background-color);
+  color: var(--text-color-2);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    filter: brightness(0.97);
+  }
+}
+
+.filterChipIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.9;
+
+  svg {
+    display: block;
+    fill: currentColor;
+  }
+}
+
+.filterChipActive {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.filterChipToneAll {
+  background: color-mix(in srgb, var(--accent-1) 12%, var(--background-color));
+  color: var(--accent-1);
+}
+
+.filterChipToneApproval {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.filterChipToneOptional {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+.filterChipToneSubmitted {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.filterChipToneClosed {
+  background: color-mix(in srgb, #5b6b8c 20%, var(--background-color));
+  color: #3f4f6c;
+}
+
+.filterChipToneScheduled {
+  background: color-mix(in srgb, #0d9488 16%, var(--background-color));
+  color: #0f766e;
+}
+
+.filterChipTonePending {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+}
+
+.filterChipToneDraft {
+  background: color-mix(in srgb, #7c6a9a 18%, var(--background-color));
+  color: #5b4d75;
+}
+
+.filterChipToneDirect {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.filterChipReset {
+  margin-left: 2px;
+  padding: 5px 8px;
+  border: none;
+  background: transparent;
+  color: var(--accent-1);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ─── Modern style (beta): board detail header becomes a hero band ─── */
+:global(:root[data-style="modern"]) {
+  /* Cards carry their own border, so the page keeps the base color */
+  .page {
+    /* 보드 안의 카드는 모두 같은 바탕색을 쓴다. 목록 카드는 --canvas-color, 편집·응답·문서 카드는
+     * --card-bg(= 테마 배경색)를 써서, 배경이 흰색이 아닌 테마에서는 화면마다 카드 색이 달랐다. */
+    --card-bg: var(--canvas-color);
+  }
+
+  .detailHeader {
+    align-items: center;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    border-radius: 16px;
+    /* 보드 목록 카드처럼 보드 색 그라데이션(흰 글씨가 읽히도록 조금 어둡게) */
+    background: linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--board-color, var(--hero-bg)) 88%, #000),
+      color-mix(in srgb, var(--board-color, var(--hero-bg)) 50%, #000)
+    );
+    color: var(--hero-text);
+  }
+
+  .detailTitleWrap > div:first-child {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--hero-text);
+  }
+
+  .detailDescription {
+    color: var(--hero-subtext);
+    font-size: 14px;
+  }
+
+  .syllabusLinkBanner {
+    background: var(--hero-cell);
+    color: var(--hero-text);
+  }
+
+  /* 띠가 이미 보드 색이라 색 점은 뺀다 */
+  .detailHeader .boardColorDot {
+    display: none;
+  }
+
+  .detailHeader .iconBtn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--hero-cell);
+    color: var(--hero-text);
+
+    svg {
+      fill: var(--hero-text);
+    }
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+  }
+
+  .headerActionMenu {
+    color: var(--text-color-1);
+    border-radius: 10px;
+    box-shadow: var(--component-box-shadow);
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 검색·칩·정렬을 한 줄로 ───
+ * 검색 줄 구조가 다른 필터(활동 기록의 응답 보기)는 stacked로 빼서 위아래로 둔다. */
+:global(:root[data-style="modern"]) {
+  .activityFilterBlock:not(.activityFilterBlockStacked) {
+    /* 새 디자인은 목록 본문이 위 여백(14px)을 이미 가진다 */
+    padding-top: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+
+    /* 검색 줄(검색칸 + 정렬)을 풀어서 칩과 같은 줄에 놓는다 */
+    > div:first-of-type {
+      display: contents;
+    }
+
+    > div:first-of-type > :first-child {
+      order: 1;
+      flex: 0 1 300px;
+      min-width: 200px;
+    }
+
+    .filterChipRow {
+      order: 2;
+      flex: 1 1 auto;
+    }
+
+    .sortSelectWrap {
+      order: 3;
+      margin-left: auto;
+    }
+  }
+
+  /* 휴대폰: 한 줄에 다 들어가지 않으므로 검색칸은 한 줄을 다 쓰고,
+   * 칩과 정렬은 그 아래 줄에 둔다 (검색칸 오른쪽이 비어 보이지 않게). */
+  @media (max-width: 768px) {
+    .activityFilterBlock:not(.activityFilterBlockStacked)
+      > div:first-of-type
+      > :first-child {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .filterChipTodo {
+      display: none;
+    }
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 보드 카드 뱃지를 카드 색 띠(보드 색)와 맞춘다 ───
+ * --board-color는 Index.tsx의 카드에 둔다. 글자는 보드 색을 글자색 쪽으로
+ * 섞어 연한 바탕 위에서도 읽히게 한다. */
+:global(:root[data-style="modern"]) {
+  .boardFormCard .boardCardBadge {
+    background: color-mix(in srgb, var(--board-color) 14%, transparent);
+    color: color-mix(in srgb, var(--board-color) 65%, var(--accent-1));
+  }
+}

@@ -4,12 +4,17 @@
 import httpMocks from "node-mocks-http";
 import mongoose from "mongoose";
 
-jest.mock("@models/User");
+jest.mock("@models/User.js");
 import { User } from "@models/User.js";
-import * as users from "@controllers/users";
+import * as users from "@controllers/users.js";
 
-jest.mock("@models/School");
+jest.mock("@models/School.js");
 import { School } from "@models/School.js";
+
+// ALT 한도 확인용 아카데미 조회 (플랜 미설정 = 한도 없음)
+jest.mock("@models/Academy.js", () => ({
+  Academy: { findOne: () => Promise.resolve({ academyId: "abc" }) },
+}));
 
 const reqUser = {
   academyId: "abc",

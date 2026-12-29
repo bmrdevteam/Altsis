@@ -3,6 +3,7 @@
   "env": {
     "test": {
       "plugins": [
+        "./scripts/babelImportMeta.cjs",
         "@babel/plugin-transform-modules-commonjs",
         "@babel/plugin-transform-runtime"
       ]

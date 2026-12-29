@@ -1,0 +1,15 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T04:21:22Z",
+  "model": "gemini-3.5-flash-lite",
+  "after": "#1697 (test-backend d720ae5b)",
+  "summary": { "cases": 6, "passed": 3, "alt": 22.37, "toolSteps": 6 },
+  "results": [
+    { "id": "rf-list", "pass": false, "fail": "비용 3.73 Alt > 상한 3", "alt": 3.73, "steps": 1, "tools": ["manage_record_form"], "note": "답은 4항목 맞음. 「기록 양식」이 활동 갈래(양식)로 가 활동 도구 스키마가 함께 실렸다." },
+    { "id": "rf-add", "pass": false, "fail": "비용 6.01 Alt > 상한 4", "alt": 6.01, "steps": 2, "tools": ["open_work", "manage_record_form"], "note": "r6 3.86 → 6.01. manage_record_form이 실려 있는데도 학생 기록 갈래부터 열었다." },
+    { "id": "rf-purge-missing", "pass": false, "fail": "비용 3.8 Alt > 상한 3", "alt": 3.8, "steps": 1, "tools": ["manage_record_form"], "note": "r6 1.89(0단계) → 3.8. 없다는 답은 맞음." },
+    { "id": "pe-grade-only", "pass": true, "alt": 3.43, "steps": 1, "tools": ["manage_permission_exceptions"], "note": "r6 5.85 → 3.43. find_settings 없이 1학년 14명 예외 카드, 요청 전체 남은 단계 없음(#1694 #1697)." },
+    { "id": "link-add", "pass": true, "alt": 3.9, "steps": 1, "tools": ["manage_school_links"] },
+    { "id": "rem-missing", "pass": true, "alt": 1.49, "steps": 0 }
+  ]
+}

@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useState } from "react";
 import style from "style/pages/admin/schools.module.scss";
 
@@ -38,6 +39,9 @@ import Select from "components/select/Select";
 import _ from "lodash";
 import Autofill from "components/input/Autofill";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import ParentPicker from "../ParentPicker";
+import { parentOptions } from "../parentLinks";
+import { TRegistrationParent, TRegistrationRole } from "types/registrations";
 
 type Props = {
   setPopupActive: any;
@@ -48,8 +52,13 @@ type Props = {
 
 function Basic(props: Props) {
   const { RegistrationAPI } = useAPIv2();
-  const [role, setRole] = useState<"student" | "teacher">(
+  const [role, setRole] = useState<TRegistrationRole>(
     props.registrationData.role
+  );
+  const [parents, setParents] = useState<string[]>(
+    (props.registrationData.parents ?? []).map(
+      (parent: TRegistrationParent) => parent.user
+    )
   );
   const [grade, setGrade] = useState<string>(props.registrationData.grade);
   const [group, setGroup] = useState<string>(props.registrationData.group);
@@ -117,6 +126,7 @@ function Basic(props: Props) {
                 group,
                 teacher,
                 subTeacher,
+                ...(role === "student" ? { parents } : {}),
               },
             })
               .then(() => {
@@ -131,7 +141,7 @@ function Basic(props: Props) {
               });
           }}
         >
-          수정
+          {i18n.t("admin:c.edit")}
         </Button>
       }
     >
@@ -146,12 +156,13 @@ function Basic(props: Props) {
         <div className={style.row}>
           <Select
             options={[
-              { text: "학생", value: "student" },
-              { text: "선생님", value: "teacher" },
+              { text: i18n.t("admin:goals.student"), value: "student" },
+              { text: i18n.t("admin:ai.teacher"), value: "teacher" },
+              { text: i18n.t("admin:c.parent"), value: "parent" },
             ]}
             defaultSelectedValue={role}
             appearence="flat"
-            label="역할"
+            label={i18n.t("admin:ai.role")}
             required
             onChange={(e: any) => {
               setRole(e);
@@ -163,7 +174,7 @@ function Basic(props: Props) {
           <Input
             defaultValue={grade}
             appearence="flat"
-            label="학년"
+            label={i18n.t("admin:seasons.reg.grade")}
             onChange={(e: any) => {
               setGrade(e.target.value);
             }}
@@ -174,7 +185,7 @@ function Basic(props: Props) {
           <Input
             defaultValue={group}
             appearence="flat"
-            label="그룹"
+            label={i18n.t("admin:seasons.reg.group")}
             onChange={(e: any) => {
               setGroup(e.target.value);
             }}
@@ -194,7 +205,7 @@ function Basic(props: Props) {
               teacherName,
             })}
             appearence="flat"
-            label="담임 선생님"
+            label={i18n.t("admin:seasons.reg.teacherLong")}
             onChange={(e: any) => {
               const {
                 teacher: _teacher,
@@ -221,7 +232,7 @@ function Basic(props: Props) {
               teacherName: subTeacherName,
             })}
             appearence="flat"
-            label="부담임 선생님"
+            label={i18n.t("admin:seasons.reg.subTeacherLong")}
             onChange={(e: any) => {
               const {
                 teacher: _teacher,
@@ -234,6 +245,16 @@ function Basic(props: Props) {
             }}
           />
         </div>
+
+        {role === "student" && (
+          <div className={style.row} style={{ marginTop: "24px" }}>
+            <ParentPicker
+              options={parentOptions(props.registrationList)}
+              value={parents}
+              onChange={setParents}
+            />
+          </div>
+        )}
       </div>
     </Popup>
   );

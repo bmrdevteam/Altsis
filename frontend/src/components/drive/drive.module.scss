@@ -1,0 +1,1592 @@
+// 자료 드라이브. 색은 모든 화면 스타일에 있는 값만 쓴다(materialList.module.scss 머리말과 같은 까닭).
+$narrow: 768px;
+$line: 1px solid var(--border-default-color);
+
+@mixin focus {
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}
+
+@mixin plain-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  @include focus;
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ── 단추 ──
+.button,
+.buttonMain {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: $line;
+  border-radius: var(--radius-md);
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  @include focus;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--background-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.buttonMain {
+  border-color: var(--btn-color-1);
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+
+  &:hover:not(:disabled) {
+    background: var(--btn-color-1);
+    opacity: 0.85;
+  }
+}
+
+.iconButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+  @include focus;
+
+  svg {
+    fill: var(--accent-3);
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+}
+
+.linkButton {
+  @include plain-button;
+  padding: 8px 4px;
+  color: var(--primary-text-color);
+  font-size: 14px;
+  font-weight: 600;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.danger,
+.error {
+  color: var(--status-error);
+}
+
+.danger svg {
+  fill: currentColor;
+}
+
+.note {
+  margin: 8px 0;
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+// ── 틀 ──
+.screen {
+  display: flex;
+  min-height: calc(100vh - 170px);
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: 0 0 216px;
+  // 보드 이름이 길어도 넓어지지 않는다(긴 이름은 줄여 보인다)
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  align-self: stretch;
+  max-height: calc(100vh - 130px);
+  padding: 16px 16px 16px 0;
+  border-right: $line;
+}
+
+// 접으면 그림 단추만 남는다
+.navFolded {
+  flex-basis: 57px;
+
+  .navTop {
+    flex-direction: column;
+  }
+
+  .navCreate {
+    flex: none;
+    width: 40px;
+    padding: 0;
+  }
+
+  .navItem {
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.navTop {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.navCreate {
+  flex: 1;
+}
+
+.navGroup {
+  position: relative;
+
+  // 줄 전체가 눌리는 자리이고, 접는 단추는 그 오른쪽 끝에 얹는다
+  .iconButton {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+
+.navScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.navItem {
+  @include plain-button;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  color: var(--accent-1);
+  font-size: 14px;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--accent-2);
+  }
+
+  span {
+    @include ellipsis;
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+
+  &[aria-current] {
+    background: var(--primary-background-color);
+    color: var(--primary-text-color);
+    font-weight: 600;
+
+    svg {
+      fill: currentColor;
+    }
+  }
+}
+
+.navBoard {
+  min-height: 36px;
+  padding-left: 30px;
+
+  i {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+}
+
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  small {
+    color: var(--accent-3);
+    font-size: 12px;
+  }
+
+  .error {
+    color: var(--status-error);
+  }
+}
+
+.bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--component-hover-color);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--primary-color);
+  }
+}
+
+.barFull > span {
+  background: var(--status-error);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 0 24px 20px;
+}
+
+.boardTab {
+  padding-top: 16px;
+}
+
+.folder {
+  position: relative;
+  min-height: 420px;
+}
+
+// ── 머리줄 ──
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 40px;
+  margin-bottom: 14px;
+}
+
+.path {
+  display: flex;
+  flex: 1 1 200px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+
+  button {
+    @include plain-button;
+    max-width: 180px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    color: var(--accent-3);
+    font-size: 14px;
+    @include ellipsis;
+
+    &:hover {
+      background: var(--background-hover-color);
+      color: var(--accent-1);
+    }
+  }
+
+  span {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  i {
+    margin: 0 4px;
+    color: var(--accent-4);
+    font-style: normal;
+  }
+}
+
+.title {
+  max-width: 100%;
+  margin: 0;
+  color: var(--accent-1);
+  font-size: 18px;
+  font-weight: 700;
+  @include ellipsis;
+}
+
+.readers {
+  margin-left: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.headTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.selectedCount {
+  flex: 1;
+  color: var(--accent-1);
+  font-size: 15px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: $line;
+  border-radius: var(--radius-md);
+  background: var(--background-color);
+
+  &:focus-within {
+    border-color: var(--accent-1);
+  }
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--accent-3);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--accent-1);
+    font: inherit;
+    font-size: 14px;
+  }
+}
+
+.viewToggle {
+  display: inline-flex;
+  overflow: hidden;
+  border: $line;
+  border-radius: var(--radius-md);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    background: var(--background-color);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: -3px;
+    }
+
+    svg {
+      fill: var(--accent-3);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--btn-color-1);
+
+      &:focus-visible {
+        outline-color: var(--btn-text-color-1);
+      }
+
+      svg {
+        fill: var(--btn-text-color-1);
+      }
+    }
+  }
+}
+
+.sortSelect {
+  display: block;
+  min-height: 36px;
+  margin: 0 0 8px auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--background-color);
+  color: var(--accent-3);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  @include focus;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.chip {
+  max-width: 200px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: $line;
+  border-radius: 999px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  @include ellipsis;
+  @include focus;
+
+  &[aria-current],
+  &[aria-pressed="true"] {
+    border-color: var(--btn-color-1);
+    background: var(--btn-color-1);
+    color: var(--btn-text-color-1);
+  }
+}
+
+.chipEnd {
+  margin-left: auto;
+
+  &[aria-current] {
+    background: var(--primary-background-color);
+  }
+}
+
+// ── 목록 ──
+.body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.table {
+  overflow: hidden;
+  border: $line;
+  border-radius: 12px;
+}
+
+.list,
+.grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tableHead {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 8px 0 12px;
+  border-bottom: $line;
+  color: var(--accent-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sortButton {
+  @include plain-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.colName {
+  flex: 1;
+  min-width: 0;
+}
+
+.colBy {
+  width: 130px;
+}
+
+.colWhen {
+  width: 120px;
+}
+
+.colSize {
+  width: 90px;
+}
+
+.colMenu {
+  width: 40px;
+}
+
+.colLeft {
+  width: 110px;
+}
+
+.colActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 130px;
+}
+
+.colBy,
+.colWhen,
+.colSize,
+.colLeft {
+  flex-shrink: 0;
+  padding-right: 8px;
+  @include ellipsis;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 12px;
+  color: var(--accent-3);
+  font-size: 13px;
+
+  .list > & + & {
+    border-top: $line;
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+}
+
+.itemOn,
+.itemOn:hover {
+  background: var(--primary-background-color);
+}
+
+.itemOver {
+  box-shadow: inset 0 0 0 2px var(--primary-color);
+}
+
+.itemCheck {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0 12px 0 0;
+  accent-color: var(--primary-color);
+  cursor: pointer;
+}
+
+.itemMain {
+  @include plain-button;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 12px 8px 0;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.binItem .itemMain {
+  cursor: default;
+}
+
+.itemText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.itemName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-1);
+  font-size: 14px;
+  font-weight: 600;
+
+  > :first-child {
+    @include ellipsis;
+  }
+}
+
+.itemPlace,
+.itemSub {
+  color: var(--accent-3);
+  font-size: 12px;
+  @include ellipsis;
+}
+
+.list .itemSub {
+  display: none;
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.folderTone {
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+}
+
+.boardIcon {
+  color: var(--highlight-text);
+}
+
+.gridTitle {
+  margin: 0 0 8px;
+  color: var(--accent-3);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+
+  .item {
+    padding: 4px 4px 4px 12px;
+    border: $line;
+    border-radius: 12px;
+  }
+
+  .colBy,
+  .colWhen,
+  .colSize {
+    display: none;
+  }
+}
+
+// 그림 보기의 파일: 위에 작은 그림, 아래에 이름. 고르는 칸과 메뉴는 그 위에 얹는다.
+.grid .item:not(.itemFolder):has(.cover) {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+
+  .itemMain {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+
+  .itemText {
+    padding: 10px 44px 10px 12px;
+  }
+
+  .itemCheck {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    margin: 0;
+  }
+
+  .iconButton {
+    position: absolute;
+    right: 4px;
+    bottom: 8px;
+  }
+}
+
+// 고르는 칸이 미리보기를 가리지 않게, 마우스를 올렸을 때와 고르는 중에만 보인다
+@media (hover: hover) {
+  .grid .item:has(.cover):not(.itemSelecting, :hover, :focus-within) > .itemCheck {
+    opacity: 0;
+  }
+}
+
+.cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  border-bottom: $line;
+  background: var(--background-hover-color);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+  }
+}
+
+.coEditBadge {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.snippet {
+  color: var(--accent-3);
+  font-size: 13px;
+  @include ellipsis;
+}
+
+.itemText mark {
+  border-radius: 3px;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+}
+
+.more {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 12px;
+  border: $line;
+  border-radius: var(--radius-md);
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  @include focus;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 72px 16px;
+  color: var(--accent-3);
+  font-size: 14px;
+  text-align: center;
+
+  > svg {
+    fill: var(--accent-4);
+  }
+
+  strong {
+    color: var(--accent-1);
+    font-size: 16px;
+  }
+
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+.drop {
+  position: absolute;
+  inset: -4px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px dashed var(--primary-color);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary-background-color) 94%, transparent);
+  color: var(--primary-text-color);
+  font-size: 13px;
+  pointer-events: none;
+
+  svg {
+    fill: currentColor;
+  }
+
+  strong {
+    font-size: 17px;
+  }
+}
+
+.binNotice {
+  min-height: 18px;
+  margin: 0 0 8px;
+  color: var(--accent-2);
+  font-size: 13px;
+}
+
+// ── 정보 ──
+.info {
+  flex: 0 0 270px;
+  padding: 8px 16px 16px;
+  border: $line;
+  border-radius: 12px;
+  background: var(--background-color);
+}
+
+.infoHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -10px;
+  color: var(--accent-1);
+  font-size: 14px;
+}
+
+.info .cover {
+  overflow: hidden;
+  margin-top: 8px;
+  border: $line;
+  border-radius: var(--radius-md);
+}
+
+.infoName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 16px;
+  color: var(--accent-1);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.infoRows {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 20px;
+  font-size: 13px;
+
+  > div {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 8px;
+  }
+
+  dt {
+    color: var(--accent-3);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--accent-1);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.infoButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  > button {
+    flex: 1;
+    padding: 0 8px;
+  }
+}
+
+.coEdit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: $line;
+  border-radius: 12px;
+
+  > label {
+    flex-shrink: 0;
+  }
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    font-size: 14px;
+  }
+
+  small {
+    margin-top: 2px;
+    color: var(--accent-3);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+// ── 메뉴 ──
+.menu {
+  overflow-y: auto;
+  padding: 6px;
+  border: $line;
+  border-radius: 12px;
+  background: var(--background-color);
+  box-shadow: 0 8px 24px var(--overlay-bg);
+}
+
+.menuItem {
+  @include plain-button;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  color: var(--accent-1);
+  font-size: 14px;
+
+  svg {
+    fill: var(--accent-3);
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--background-hover-color);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &.danger {
+    color: var(--status-error);
+
+    svg {
+      fill: currentColor;
+    }
+  }
+}
+
+.menuStarts {
+  position: relative;
+  margin-top: 13px;
+
+  &::before {
+    position: absolute;
+    top: -7px;
+    right: 6px;
+    left: 6px;
+    border-top: $line;
+    content: "";
+  }
+}
+
+.sheetBack {
+  position: fixed;
+  inset: 0;
+  z-index: 2025;
+  background: var(--overlay-bg);
+}
+
+.sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 12px 8px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  background: var(--background-color);
+
+  .menuItem {
+    min-height: 48px;
+    font-size: 15px;
+  }
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 4px 6px;
+  padding: 8px 8px 14px;
+  border-bottom: $line;
+}
+
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--btn-color-1);
+  box-shadow: 0 6px 20px var(--overlay-bg);
+  cursor: pointer;
+  @include focus;
+
+  svg {
+    fill: var(--btn-text-color-1);
+  }
+}
+
+// ── 창 ──
+.dialog {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dialogSubject {
+  margin: 0 0 14px;
+  color: var(--accent-1);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dialogFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.footerStart {
+  margin-right: auto;
+}
+
+.input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: $line;
+  border-radius: var(--radius-md);
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  @include focus;
+
+  &[aria-invalid="true"] {
+    border-color: var(--status-error);
+  }
+}
+
+p.error {
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+}
+
+.choicesLong {
+  max-height: 46vh;
+  overflow: auto;
+}
+
+.sources {
+  display: grid;
+  gap: 10px;
+
+  button {
+    align-items: center;
+    background: none;
+    font: inherit;
+    text-align: left;
+  }
+
+  svg {
+    flex-shrink: 0;
+    fill: currentColor;
+  }
+}
+
+.choice {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border: $line;
+  border-radius: 10px;
+  color: var(--accent-1);
+  cursor: pointer;
+
+  input {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--primary-color);
+  }
+
+  span {
+    display: grid;
+    gap: 3px;
+    font-size: 14px;
+  }
+
+  small {
+    color: var(--accent-3);
+    font-size: 12px;
+  }
+}
+
+.choiceOn {
+  border-color: var(--primary-color);
+  background: var(--primary-background-color);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--accent-1);
+  font-size: 14px;
+}
+
+// ── 자료에서 첨부 ──
+.attachHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  .chips {
+    margin: 0;
+  }
+
+  .search {
+    width: 200px;
+  }
+}
+
+.attachList {
+  height: 360px;
+  max-height: 50vh;
+  overflow-y: auto;
+  border: $line;
+  border-radius: 10px;
+}
+
+.attachRow {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 6px 4px 6px 0;
+  cursor: pointer;
+
+  .itemCheck {
+    margin: 0;
+  }
+}
+
+.attachOff {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.attachEntry {
+  min-height: 50px;
+  padding-left: 30px;
+
+  > svg {
+    flex-shrink: 0;
+    fill: var(--accent-3);
+  }
+}
+
+.attachPath {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: $line;
+  color: var(--accent-1);
+  font-size: 14px;
+}
+
+.attachNote {
+  margin: 0;
+  padding: 32px 16px;
+  color: var(--accent-3);
+  font-size: 14px;
+  text-align: center;
+}
+
+.tree {
+  max-height: 46vh;
+  min-height: 200px;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  border: $line;
+  border-radius: 10px;
+
+  ul {
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    list-style: none;
+  }
+}
+
+.node {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-md);
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+}
+
+.nodeOn,
+.nodeOn:hover {
+  background: var(--primary-background-color);
+
+  .nodeName {
+    color: var(--primary-text-color);
+    font-weight: 600;
+  }
+}
+
+.nodeToggle {
+  @include plain-button;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 40px;
+
+  svg {
+    fill: var(--accent-3);
+  }
+
+  &:disabled {
+    visibility: hidden;
+  }
+}
+
+.nodeName {
+  @include plain-button;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding-right: 10px;
+  color: var(--accent-1);
+  font-size: 14px;
+
+  svg {
+    flex-shrink: 0;
+    fill: currentColor;
+  }
+
+  span {
+    flex: 1;
+    @include ellipsis;
+  }
+
+  small {
+    flex-shrink: 0;
+    font-size: 12px;
+  }
+
+  &:disabled {
+    color: var(--accent-4);
+    cursor: default;
+  }
+}
+
+// ── 알림·업로드 창 ──
+.noticeHost {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 2024;
+  transform: translateX(-50%);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: var(--accent-1);
+  color: var(--accent-6);
+  font-size: 14px;
+  white-space: nowrap;
+
+  button {
+    @include plain-button;
+    font-weight: 700;
+    text-decoration: underline;
+
+    &:focus-visible {
+      outline-color: currentColor;
+    }
+  }
+}
+
+.tray {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2023;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  border: $line;
+  border-radius: 14px;
+  background: var(--background-color);
+  box-shadow: 0 8px 28px var(--overlay-bg);
+}
+
+.trayHead {
+  display: flex;
+  align-items: center;
+  padding: 8px 8px 8px 16px;
+  color: var(--accent-1);
+  font-size: 14px;
+
+  strong {
+    flex: 1;
+  }
+}
+
+.trayList {
+  max-height: 280px;
+  margin: 0;
+  padding: 0 8px 10px 16px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.trayLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.trayText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    color: var(--accent-1);
+    font-size: 13px;
+    @include ellipsis;
+  }
+
+  small {
+    color: var(--accent-3);
+    font-size: 12px;
+  }
+
+  small.error {
+    color: var(--status-error);
+  }
+}
+
+.trayDone {
+  display: inline-flex;
+  justify-content: center;
+  width: 40px;
+
+  svg {
+    fill: var(--status-success);
+  }
+}
+
+// ── 휴대폰 ──
+@media (max-width: $narrow) {
+  .screen {
+    display: block;
+  }
+
+  .content {
+    padding: 0 0 96px;
+  }
+
+  .chips {
+    padding-top: 12px;
+    overflow-x: auto;
+  }
+
+  .chip {
+    flex-shrink: 0;
+    min-height: 40px;
+  }
+
+  .head {
+    margin-bottom: 8px;
+  }
+
+  .headTools {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .search {
+    flex: 1;
+    width: auto;
+  }
+
+  // 갈래 단추 곁이 좁으면 찌그러지지 않고 다음 줄로 내려간다
+  .attachHead .search {
+    flex: 1 1 200px;
+  }
+
+  .toolButton {
+    flex: 1;
+    padding: 0;
+
+    span {
+      display: none;
+    }
+  }
+
+  .table {
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+
+  .tableHead,
+  .colBy,
+  .colWhen,
+  .colSize {
+    display: none;
+  }
+
+  .list .itemSub {
+    display: block;
+  }
+
+  .item {
+    padding: 0;
+    -webkit-touch-callout: none;
+  }
+
+  // 휴대폰에서는 고르기 시작한 뒤에만(메뉴의 「선택」) 네모 칸을 보인다.
+  .item:not(.itemSelecting) > .itemCheck {
+    display: none;
+  }
+
+  .itemSelecting {
+    padding-left: 12px;
+  }
+
+  .colLeft {
+    width: 72px;
+    font-size: 12px;
+  }
+
+  .colActions {
+    width: auto;
+  }
+
+  .info {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2022;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 28px var(--overlay-bg);
+  }
+
+  .boardTab {
+    padding-bottom: 96px;
+  }
+
+  .tray {
+    right: 16px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+}

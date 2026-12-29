@@ -1,22 +1,30 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
+import { repeatRowIndex } from "editor/parser/tableRepeat";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
-import Select from "components/select/Select";
 import Tree, { TreeItem } from "components/tree/Tree";
-import { useEditor } from "editor/functions/editorContext";
-import React, { useEffect, useRef, useState } from "react";
+import { useEditorCompat } from "editor/functions/useEditorCompat";
+import {
+  FILTER_OPERATOR_OPTIONS,
+  getFilterFieldOptions,
+  operatorNeedsValue,
+  withCurrentFieldOption,
+} from "editor/functions/dataConnFilters";
+import useEditorStore from "editor/store/useEditorStore";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import style from "../../editor.module.scss";
-import useAPIv2 from "hooks/useAPIv2";
-import { TSchool } from "types/schools";
-import { zipSeasonsFormEvaluation } from "functions/docs";
-import _ from "lodash";
+import { useDataSourceCatalog } from "editor/functions/useDataSourceCatalog";
+import { dataLabelOf } from "editor/functions/issueFields";
+import type { TSubjectItemEmpty } from "editor/types/dataConnection";
+import IssueTreeItem from "./IssueTreeItem";
 
-type Props = {
-  callPageReload: () => void;
-};
+type Props = {};
+
+const cloneList = <T,>(list: T[] | undefined | null): T[] =>
+  Array.isArray(list) ? list.map((item) => ({ ...(item as any) })) : [];
 
 const DataConnPopup = (props: Props) => {
-  const { SchoolAPI, SeasonAPI } = useAPIv2();
 
   const {
     changeCurrentCell,
@@ -24,76 +32,155 @@ const DataConnPopup = (props: Props) => {
     changeCurrentBlockData,
     getCurrentBlock,
     getCurrentCellIndex,
-  } = useEditor();
+  } = useEditorCompat();
 
-  const [schools, setSchools] = useState<TSchool[]>([]);
-  const [archiveData, setArchiveData] = useState<any>();
-  const [evaluationData, setEvaluationData] = useState<any>();
+  const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
+  const selectedCellPosition = useEditorStore((s) => s.selectedCellPosition);
+  const setModalOpen = useEditorStore((s) => s.setModalOpen);
+
+  const { schools, archiveData, evaluationData } = useDataSourceCatalog();
 
   const textareaRef = useRef<HTMLDivElement>(null);
 
-  const existingIndex = getCurrentBlock()?.data?.dataRepeat?.index;
-  const currentRow = getCurrentCellIndex()?.row;
-  const tableRowCount = getCurrentBlock()?.data?.table?.length ?? 1;
-  const getValidIndex = () => {
-    if (typeof existingIndex === "number" && existingIndex < tableRowCount) {
-      return existingIndex;
-    }
-    if (typeof currentRow === "number" && currentRow < tableRowCount) {
-      return currentRow;
-    }
-    return 0;
-  };
-  const repeat = useRef<any>({
-    by: getCurrentBlock()?.data?.dataRepeat?.by ?? "",
-    index: getValidIndex(),
-    max: getCurrentBlock()?.data?.dataRepeat?.max ?? "",
-  });
-  const [filters, setFilters] = useState<any[]>(
-    getCurrentBlock()?.data?.dataFilter ?? []
-  );
-  const filtersRef = useRef<any[]>(getCurrentBlock()?.data?.dataFilter ?? []);
-  const [orFilters, setOrFilters] = useState<any[]>(
-    getCurrentBlock()?.data?.dataOrFilter ?? []
-  );
-  const orFiltersRef = useRef<any[]>(getCurrentBlock()?.data?.dataOrFilter ?? []);
-  const [cellFilters, setCellFilters] = useState<any[]>(
-    getCurrentBlock()?.data?.dataCellFilter ?? []
-  );
-  const cellFiltersRef = useRef<any[]>(getCurrentBlock()?.data?.dataCellFilter ?? []);
-  const [orders, setOrders] = useState<any[]>(
-    getCurrentBlock()?.data?.dataOrder ?? []
-  );
-  const ordersRef = useRef<any[]>(getCurrentBlock()?.data?.dataOrder ?? []);
+  const repeat = useRef<any>({ by: "", index: 0, max: "" });
+  const itemEmpty = useRef<TSubjectItemEmpty>("name");
+  const [repeatBy, setRepeatBy] = useState("");
+  const [filters, setFilters] = useState<any[]>([]);
+  const filtersRef = useRef<any[]>([]);
+  const [orFilters, setOrFilters] = useState<any[]>([]);
+  const orFiltersRef = useRef<any[]>([]);
+  const [cellFilters, setCellFilters] = useState<any[]>([]);
+  const cellFiltersRef = useRef<any[]>([]);
+  const [orders, setOrders] = useState<any[]>([]);
+  const ordersRef = useRef<any[]>([]);
+  const [formEpoch, setFormEpoch] = useState(0);
   const [tableBlockMenuPopup, setTableBlockMenuPopup] =
     useState<boolean>(false);
-  useEffect(() => {
-    SchoolAPI.RSchools().then(({ schools }) => {
-      schools.map((school) => {
-        const formArchive = school.formArchive.map((item) => {
-          const fields = _.filter(
-            item.fields,
-            (field) => field.type !== "file"
-          );
-          return { ...item, fields };
-        });
-        setArchiveData((prev: any) => ({
-          ...prev,
-          [school._id]: formArchive,
-        }));
 
-        SeasonAPI.RSeasons({ query: { school: school._id } }).then(
-          ({ seasons }) => {
-            setEvaluationData((prev: any) => ({
-              ...prev,
-              [school._id]: zipSeasonsFormEvaluation(seasons),
-            }));
-          }
-        );
-      });
-      setSchools(schools);
-    });
+  const filterFieldOptions = useMemo(
+    () =>
+      getFilterFieldOptions(repeatBy, schools, archiveData, evaluationData),
+    [repeatBy, schools, archiveData, evaluationData]
+  );
+
+  const repeatsSubjectItems = schools.some((s) => repeatBy === `${s.schoolId}//evaluation` && evaluationData?.[s._id]?.hasSubjectItems);
+
+  const syncFromCurrentBlock = useCallback(() => {
+    const block = useEditorStore.getState().getSelectedBlock() as any;
+    const { selectedCellPosition } = useEditorStore.getState();
+    const currentRow = selectedCellPosition?.row;
+    const tableRowCount = block?.data?.table?.length ?? 1;
+    // 문서가 실제로 반복하는 행을 보인다(#2479). 반복을 아직 정하지 않았으면 지금 셀의 행.
+    const fallback = typeof currentRow === "number" && currentRow < tableRowCount ? currentRow : 0;
+    const index = repeatRowIndex(block?.data?.dataRepeat, block?.data?.table) ?? fallback;
+
+    const nextFilters = cloneList(block?.data?.dataFilter);
+    const nextOrFilters = cloneList(block?.data?.dataOrFilter);
+    const nextCellFilters = cloneList(block?.data?.dataCellFilter);
+    const nextOrders = cloneList(block?.data?.dataOrder);
+
+    filtersRef.current = nextFilters;
+    orFiltersRef.current = nextOrFilters;
+    cellFiltersRef.current = nextCellFilters;
+    ordersRef.current = nextOrders;
+
+    setFilters(nextFilters);
+    setOrFilters(nextOrFilters);
+    setCellFilters(nextCellFilters);
+    setOrders(nextOrders);
+
+    const nextBy = block?.data?.dataRepeat?.by ?? "";
+    repeat.current = {
+      by: nextBy,
+      index,
+      max: block?.data?.dataRepeat?.max ?? "",
+    };
+    itemEmpty.current = block?.data?.subjectItemEmpty ?? "name";
+    setRepeatBy(nextBy);
+    setFormEpoch((v) => v + 1);
   }, []);
+
+  const updateFilterInRef = (
+    listRef: React.MutableRefObject<any[]>,
+    key: string,
+    patch: Record<string, any>
+  ) => {
+    const target = listRef.current.find((v) => String(v.key) === String(key));
+    if (target) Object.assign(target, patch);
+  };
+
+  const renderFieldSelect = (
+    current: string,
+    onChange: (next: string) => void,
+    emptyLabel = i18n.t("editor:data.pickField")
+  ) => {
+    const options = withCurrentFieldOption(filterFieldOptions, current);
+    return (
+      <select
+        value={current || ""}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={!repeatBy}
+        title={
+          repeatBy
+            ? i18n.t("editor:data.repeatFields")
+            : i18n.t("editor:data.pickRepeatFirst")
+        }
+      >
+        <option value="">
+          {repeatBy ? emptyLabel : i18n.t("editor:data.needRepeat")}
+        </option>
+        {options.map((label) => (
+          <option key={label} value={label}>
+            {label}
+          </option>
+        ))}
+      </select>
+    );
+  };
+
+  const renderOperatorSelect = (
+    current: string,
+    onChange: (next: string) => void
+  ) => (
+    <select
+      value={current || "==="}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {FILTER_OPERATOR_OPTIONS.map((op) => (
+        <option key={op.value} value={op.value}>
+          {i18n.t(op.label)}
+        </option>
+      ))}
+    </select>
+  );
+
+  const closePopup = useCallback(() => {
+    setTableBlockMenuPopup(false);
+    setModalOpen(false);
+  }, [setModalOpen]);
+
+  const openPopup = () => {
+    syncFromCurrentBlock();
+    setTableBlockMenuPopup(true);
+    setModalOpen(true);
+  };
+
+  useEffect(() => {
+    setModalOpen(tableBlockMenuPopup);
+  }, [tableBlockMenuPopup, setModalOpen]);
+
+  // Keep local state in sync with the selected block/cell while the popup is closed.
+  // While the popup is open, we don't want selection-driven updates to wipe the user's edits.
+  useEffect(() => {
+    if (tableBlockMenuPopup) return;
+    syncFromCurrentBlock();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to selection changes
+  }, [selectedBlockId, selectedCellPosition?.row, selectedCellPosition?.col]);
+
+  useEffect(() => {
+    return () => setModalOpen(false);
+  }, [setModalOpen]);
+
 
   function handleOnclick({
     location,
@@ -178,16 +265,20 @@ const DataConnPopup = (props: Props) => {
       <Button
         type="ghost"
         style={{ height: "32px", marginTop: "8px" }}
-        onClick={() => {
-          setTableBlockMenuPopup(true);
-        }}
+        onClick={openPopup}
       >
-        데이터 연결
+        {i18n.t("editor:data.connect")}
       </Button>
       {tableBlockMenuPopup && (
         <Popup
-          setState={setTableBlockMenuPopup}
-          title="데이터 연결"
+          setState={(open: boolean) => {
+            if (open) {
+              openPopup();
+            } else {
+              closePopup();
+            }
+          }}
+          title={i18n.t("editor:data.connect")}
           contentScroll
           closeBtn
           style={{ width: "800px" }}
@@ -237,25 +328,26 @@ const DataConnPopup = (props: Props) => {
                 });
                 changeCurrentBlockData({
                   dataRepeat: repeat.current,
+                  ...(repeatsSubjectItems ? { subjectItemEmpty: itemEmpty.current } : {}),
                   dataFilter: filtersRef.current,
                   dataOrFilter: orFiltersRef.current,
                   dataOrder: ordersRef.current,
                   dataCellFilter: cellFiltersRef.current,
                 });
 
-                props.callPageReload();
-                setTableBlockMenuPopup(false);
+                // Zustand auto-updates - no manual reload needed
+                closePopup();
               }}
               type="ghost"
             >
-              저장
+              {i18n.t("editor:c.save")}
             </Button>
           }
         >
           <div className={style.cell_data_conn_popup}>
             <div className={style.content}>
               <div className={style.select_data}>
-                <div className={style.title}>데이터 선택</div>
+                <div className={style.title}>{i18n.t("editor:data.pick")}</div>
                 <Tree>
                   {schools?.map((school: any) => {
                     return (
@@ -263,8 +355,9 @@ const DataConnPopup = (props: Props) => {
                         key={school.schoolId}
                         text={school.schoolName}
                         subItem={[
+                          <IssueTreeItem key={"issue"} school={school} onPick={handleOnclick} />,
                           <TreeItem
-                            text="아카이브"
+                            text={i18n.t("editor:data.archive")}
                             key={"archive"}
                             subItem={archiveData[school._id]?.map(
                               (archive: any) => {
@@ -323,33 +416,16 @@ const DataConnPopup = (props: Props) => {
                             )}
                           />,
                           <TreeItem
-                            text="평가"
+                            text={i18n.t("editor:data.evaluation")}
                             key={"evaluation-1"}
                             subItem={[
-                              <TreeItem
-                                key={"학년도"}
-                                text={"학년도"}
-                                onClick={() => {
-                                  handleOnclick({
-                                    location: `${
-                                      school.schoolId
-                                    }//evaluation//${"학년도"}`,
-                                    label: "학년도",
-                                  });
-                                }}
-                              />,
-                              <TreeItem
-                                key={"학년"}
-                                text={"학년"}
-                                onClick={() => {
-                                  handleOnclick({
-                                    location: `${
-                                      school.schoolId
-                                    }//evaluation//${"학년"}`,
-                                    label: "학년",
-                                  });
-                                }}
-                              />,
+                              ...["학년도", "학년"].map((label) => (
+                                <TreeItem
+                                  key={label}
+                                  text={label}
+                                  onClick={() => handleOnclick({ location: `${school.schoolId}//evaluation//${label}`, label })}
+                                />
+                              )),
                               <>
                                 {evaluationData && evaluationData?.[school._id]?.subjectLabels?.map(
                                   (subLabel: string) => (
@@ -454,7 +530,7 @@ const DataConnPopup = (props: Props) => {
               </div>
               <div className={style.divider}></div>
               <div style={{ flex: "1 1 0", overflow: "hidden" }}>
-                <div className={style.title}>데이터 옵션</div>
+                <div className={style.title}>{i18n.t("editor:data.options")}</div>
                 <div
                   style={{
                     borderRadius: "4px",
@@ -465,9 +541,10 @@ const DataConnPopup = (props: Props) => {
                   <div className={style.title}></div>
                   <div
                     contentEditable
+                    key={`data-text-${selectedBlockId}-${selectedCellPosition?.row ?? 0}-${selectedCellPosition?.col ?? 0}-${tableBlockMenuPopup}`}
                     ref={textareaRef}
                     suppressContentEditableWarning
-                    placeholder="데이터 입력"
+                    placeholder={i18n.t("editor:data.input")}
                     className={style.text}
                     onKeyDown={(e) => {
                       const selection = window.getSelection();
@@ -555,7 +632,6 @@ const DataConnPopup = (props: Props) => {
                       (dataTextElement: any, index: number) => {
                         if (typeof dataTextElement === "object") {
                           if (dataTextElement.tag === "DATA") {
-                            const arr = dataTextElement.location?.split("//");
                             return (
                               <data
                                 key={index}
@@ -563,7 +639,7 @@ const DataConnPopup = (props: Props) => {
                                 contentEditable={false}
                                 data-location={dataTextElement.location}
                               >
-                                {arr ? arr[arr.length - 1] : ""}
+                                {dataLabelOf(dataTextElement.location)}
                               </data>
                             );
                           }
@@ -579,19 +655,23 @@ const DataConnPopup = (props: Props) => {
                       }
                     )}
                   </div>
-                  <div>
+                  <div key={`data-conn-options-${formEpoch}`}>
                     <div className={style.item}>
-                      <label>테이블 반복 설정</label>
+                      <label>{i18n.t("editor:data.repeat")}</label>
                       <select
                         name=""
                         id=""
                         defaultValue={repeat.current.by}
                         onChange={(e) => {
-                          repeat.current.by = e.target.value;
+                          const nextBy = e.target.value;
+                          if (nextBy === repeat.current.by) return;
+                          repeat.current.by = nextBy;
+                          // 필드 드롭다운만 새 소스에 맞게 갱신. 기존 필터/정렬은 유지.
+                          setRepeatBy(nextBy);
                         }}
                       >
                         <option key={"none"} value="">
-                          없음
+                          {i18n.t("editor:c.none")}
                         </option>
                         {schools.map((s: any, i: number) => {
                           return archiveData[s._id]?.map(
@@ -614,14 +694,14 @@ const DataConnPopup = (props: Props) => {
                               key={`${s.schoolId}//evaluation`}
                               value={`${s.schoolId}//evaluation`}
                             >
-                              {`${s.schoolName}-평가`}
+                              {i18n.t("editor:data.evaluationOfTight", { school: s.schoolName })}
                             </option>
                           );
                         })}
                       </select>
                     </div>
                     <div className={style.item}>
-                      <label>테이블 반복 시작 행</label>
+                      <label>{i18n.t("editor:data.repeatStart")}</label>
 
                       <select
                         name=""
@@ -636,7 +716,7 @@ const DataConnPopup = (props: Props) => {
                             return (
                               <option key={index} value={index}>
                                 {getCurrentCellIndex().row === index
-                                  ? `${index + 1} - 현재 셀`
+                                  ? i18n.t("editor:data.currentCell", { n: index + 1 })
                                   : index + 1}
                               </option>
                             );
@@ -645,7 +725,7 @@ const DataConnPopup = (props: Props) => {
                       </select>
                     </div>
                     <div className={style.item}>
-                      <label>테이블 최대 행 갯수</label>
+                      <label>{i18n.t("editor:data.maxRows")}</label>
                       <input
                       type="range"
                       min="0"
@@ -655,7 +735,7 @@ const DataConnPopup = (props: Props) => {
                       style={{ width: "60%" }}
                       onChange={(e) => {
                           repeat.current.max = parseInt(e.target.value);
-                          props.callPageReload();
+                          // Zustand auto-updates - no manual reload needed
                           const TableMaxDisplay = document.getElementById("TableMaxDisplay");
                           if (TableMaxDisplay) {
                             TableMaxDisplay.innerText = repeat.current.max;
@@ -665,44 +745,50 @@ const DataConnPopup = (props: Props) => {
                       <label id="TableMaxDisplay" >{repeat.current.max ?? ""}</label>
 
                     </div>
+                    {repeatsSubjectItems && (
+                      <div className={style.item}>
+                        <label>{i18n.t("editor:data.itemEmpty")}</label>
+                        <select defaultValue={itemEmpty.current} onChange={(e) => (itemEmpty.current = e.target.value as TSubjectItemEmpty)}>
+                          <option value="name">{i18n.t("editor:data.itemEmptyName")}</option>
+                          <option value="blank">{i18n.t("editor:data.itemEmptyBlank")}</option>
+                        </select>
+                      </div>
+                    )}
                     <div className={style.filters}>
                       <label>
-                        AND 필터
+                        {i18n.t("editor:data.andFilter")}
                       </label>
-                      {filters.map((value, index) => {
+                      {filters.map((value) => {
                         return (
                           <div className={style.filter} key={value.key}>
-                            <input
-                              type="text"
-                              placeholder="필드"
-                              defaultValue={value.by}
-                              onChange={(e) => {
-                                filtersRef.current.find(
-                                  (v) => v.key === value.key
-                                ).by = e.target.value;
-                              }}
-                            />
-                            <select
-                              defaultValue={value.operator}
-                              onChange={(e) => {
-                                filtersRef.current.find(
-                                  (v) => v.key === value.key
-                                ).operator = e.target.value;
-                              }}
-                            >
-                              <option value="===">==</option>
-                              <option value="!==">!=</option>
-                            </select>
-                            <input
-                              type="text"
-                              placeholder="값"
-                              onChange={(e) => {
-                                filtersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).value = e.target.value;
-                              }}
-                              defaultValue={value.value}
-                            />
+                            {renderFieldSelect(value.by, (next) => {
+                              updateFilterInRef(filtersRef, value.key, {
+                                by: next,
+                              });
+                              setFilters(filtersRef.current.slice());
+                            })}
+                            {renderOperatorSelect(value.operator, (next) => {
+                              const patch: Record<string, any> = {
+                                operator: next,
+                              };
+                              if (!operatorNeedsValue(next)) {
+                                patch.value = "";
+                              }
+                              updateFilterInRef(filtersRef, value.key, patch);
+                              setFilters(filtersRef.current.slice());
+                            })}
+                            {operatorNeedsValue(value.operator) && (
+                              <input
+                                type="text"
+                                placeholder={i18n.t("editor:c.value")}
+                                defaultValue={value.value}
+                                onChange={(e) => {
+                                  updateFilterInRef(filtersRef, value.key, {
+                                    value: e.target.value,
+                                  });
+                                }}
+                              />
+                            )}
                             <span
                               className={style.icon}
                               onClick={() => {
@@ -732,53 +818,51 @@ const DataConnPopup = (props: Props) => {
                           setFilters(filtersRef.current.slice());
                         }}
                       >
-                        추가
+                        {i18n.t("editor:c.add")}
                       </div>
                     </div>
                     <div className={style.orfilters}>
                       <label>
-                        OR 필터
+                        {i18n.t("editor:data.orFilter")}
                       </label>
-                      {orFilters.map((value, index) => {
+                      {orFilters.map((value) => {
                         return (
                           <div className={style.orfilter} key={value.key}>
-                            <input
-                              type="text"
-                              placeholder="필드"
-                              defaultValue={value.by}
-                              onChange={(e) => {
-                                orFiltersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).by = e.target.value;
-                              }}
-                            />
-                            <select
-                              defaultValue={value.operator}
-                              onChange={(e) => {
-                                orFiltersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).operator = e.target.value;
-                              }}
-                            >
-                              <option value="===">==</option>
-                              <option value="!==">!=</option>
-                            </select>
-                            <input
-                              type="text"
-                              placeholder="값"
-                              onChange={(e) => {
-                                orFiltersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).value = e.target.value;
-                              }}
-                              defaultValue={value.value}
-                            />
+                            {renderFieldSelect(value.by, (next) => {
+                              updateFilterInRef(orFiltersRef, value.key, {
+                                by: next,
+                              });
+                              setOrFilters(orFiltersRef.current.slice());
+                            })}
+                            {renderOperatorSelect(value.operator, (next) => {
+                              const patch: Record<string, any> = {
+                                operator: next,
+                              };
+                              if (!operatorNeedsValue(next)) {
+                                patch.value = "";
+                              }
+                              updateFilterInRef(orFiltersRef, value.key, patch);
+                              setOrFilters(orFiltersRef.current.slice());
+                            })}
+                            {operatorNeedsValue(value.operator) && (
+                              <input
+                                type="text"
+                                placeholder={i18n.t("editor:c.value")}
+                                defaultValue={value.value}
+                                onChange={(e) => {
+                                  updateFilterInRef(orFiltersRef, value.key, {
+                                    value: e.target.value,
+                                  });
+                                }}
+                              />
+                            )}
                             <span
                               className={style.icon}
                               onClick={() => {
-                                orFiltersRef.current = orFiltersRef.current.filter(
-                                  (v) => String(v.key) !== String(value.key)
-                                );
+                                orFiltersRef.current =
+                                  orFiltersRef.current.filter(
+                                    (v) => String(v.key) !== String(value.key)
+                                  );
                                 setOrFilters(orFiltersRef.current.slice());
                               }}
                             >
@@ -802,63 +886,65 @@ const DataConnPopup = (props: Props) => {
                           setOrFilters(orFiltersRef.current.slice());
                         }}
                       >
-                        추가
+                        {i18n.t("editor:c.add")}
                       </div>
                     </div>
                     <div className={style.cellfilters}>
                       <label>
-                        CELL 필터
+                        {i18n.t("editor:data.cellFilter")}
                       </label>
-                      {cellFilters.map((value, index) => {
+                      {cellFilters.map((value) => {
                         return (
                           <div className={style.cellfilter} key={value.key}>
-                            <input
-                              type="text"
-                              placeholder="필드"
-                              defaultValue={value.by}
-                              onChange={(e) => {
-                                cellFiltersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).by = e.target.value;
-                              }}
-                            />
-                            <select
-                              defaultValue={value.operator}
-                              onChange={(e) => {
-                                cellFiltersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).operator = e.target.value;
-                              }}
-                            >
-                              <option value="===">==</option>
-                              <option value="!==">!=</option>
-                            </select>
-                            <input
-                              type="text"
-                              placeholder="값"
-                              onChange={(e) => {
-                                cellFiltersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).value = e.target.value;
-                              }}
-                              defaultValue={value.value}
-                            />
-                            <input
-                              type="text"
-                              placeholder="값"
-                              onChange={(e) => {
-                                cellFiltersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).cell = e.target.value;
-                              }}
-                              defaultValue={value.cell}
-                            />
+                            {renderFieldSelect(value.by, (next) => {
+                              updateFilterInRef(cellFiltersRef, value.key, {
+                                by: next,
+                              });
+                              setCellFilters(cellFiltersRef.current.slice());
+                            })}
+                            {renderOperatorSelect(value.operator, (next) => {
+                              const patch: Record<string, any> = {
+                                operator: next,
+                              };
+                              if (!operatorNeedsValue(next)) {
+                                patch.value = "";
+                              }
+                              updateFilterInRef(
+                                cellFiltersRef,
+                                value.key,
+                                patch
+                              );
+                              setCellFilters(cellFiltersRef.current.slice());
+                            })}
+                            {operatorNeedsValue(value.operator) && (
+                              <input
+                                type="text"
+                                placeholder={i18n.t("editor:c.value")}
+                                defaultValue={value.value}
+                                onChange={(e) => {
+                                  updateFilterInRef(
+                                    cellFiltersRef,
+                                    value.key,
+                                    {
+                                      value: e.target.value,
+                                    }
+                                  );
+                                }}
+                              />
+                            )}
+                            {renderFieldSelect(value.cell || "", (next) => {
+                              updateFilterInRef(cellFiltersRef, value.key, {
+                                cell: next,
+                              });
+                              setCellFilters(cellFiltersRef.current.slice());
+                            }, i18n.t("editor:data.fieldToClear"))}
                             <span
                               className={style.icon}
                               onClick={() => {
-                                cellFiltersRef.current = cellFiltersRef.current.filter(
-                                  (v) => String(v.key) !== String(value.key)
-                                );
+                                cellFiltersRef.current =
+                                  cellFiltersRef.current.filter(
+                                    (v) => String(v.key) !== String(value.key)
+                                  );
                                 setCellFilters(cellFiltersRef.current.slice());
                               }}
                             >
@@ -883,46 +969,42 @@ const DataConnPopup = (props: Props) => {
                           setCellFilters(cellFiltersRef.current.slice());
                         }}
                       >
-                        추가
+                        {i18n.t("editor:c.add")}
                       </div>
                     </div>
                     <label>
-                        정렬
+                        {i18n.t("editor:data.sort")}
                       </label>
                     <div className={style.orders}>
-                      {orders.map((value, index) => {
+                      {orders.map((value) => {
                         return (
                           <div className={style.order} key={value.key}>
+                            {renderFieldSelect(value.by, (next) => {
+                              updateFilterInRef(ordersRef, value.key, {
+                                by: next,
+                              });
+                              setOrders(ordersRef.current.slice());
+                            })}
                             <input
                               type="text"
-                              placeholder="필드"
-                              defaultValue={value.by}
-                              onChange={(e) => {
-                                ordersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).by = e.target.value;
-                              }}
-                            />
-                            <input
-                              type="text"
-                              placeholder="우선순위 '/'로 구분하여 입력"
+                              placeholder={i18n.t("editor:data.priority")}
                               defaultValue={value.priority}
                               onChange={(e) => {
-                                ordersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).priority = e.target.value;
+                                updateFilterInRef(ordersRef, value.key, {
+                                  priority: e.target.value,
+                                });
                               }}
                             />
                             <select
                               defaultValue={value.order}
                               onChange={(e) => {
-                                ordersRef.current.find(
-                                  (v) => String(v.key) === String(value.key)
-                                ).order = e.target.value;
+                                updateFilterInRef(ordersRef, value.key, {
+                                  order: e.target.value,
+                                });
                               }}
                             >
-                              <option value="asc">오름차순</option>
-                              <option value="desc">내림차순</option>
+                              <option value="asc">{i18n.t("editor:data.asc")}</option>
+                              <option value="desc">{i18n.t("editor:data.desc")}</option>
                             </select>
                             <span
                               className={style.icon}
@@ -953,7 +1035,7 @@ const DataConnPopup = (props: Props) => {
                           setOrders(ordersRef.current.slice());
                         }}
                       >
-                        추가
+                        {i18n.t("editor:c.add")}
                       </div>
                     </div>
                   </div>

@@ -1,0 +1,3096 @@
+@use "../../style/paperSurface" as paper;
+
+.markdown {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--accent-1);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+
+  :global(div),
+  :global(figure) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin-top: 1.4em;
+    margin-bottom: 0.5em;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  h1 {
+    font-size: 2em;
+    border-bottom: var(--border-default);
+    padding-bottom: 0.3em;
+  }
+
+  h2 {
+    font-size: 1.5em;
+    border-bottom: var(--border-default);
+    padding-bottom: 0.3em;
+  }
+
+  h3 {
+    font-size: 1.25em;
+  }
+
+  h4 {
+    font-size: 1.125em;
+  }
+
+  h5 {
+    font-size: 1em;
+  }
+
+  h6 {
+    font-size: 0.875em;
+  }
+
+  p {
+    margin-top: 0;
+    margin-bottom: 0.5em;
+
+    &:empty,
+    &:has(> br:only-child) {
+      min-height: 1.45em;
+    }
+  }
+
+  a {
+    color: var(--highlight-color);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  em {
+    font-style: italic;
+  }
+
+  del {
+    text-decoration: line-through;
+  }
+
+  ul,
+  ol {
+    margin-top: 0;
+    margin-bottom: 0.5em;
+    padding-left: 2em;
+  }
+
+  li {
+    margin-bottom: 2px;
+  }
+
+  blockquote {
+    margin: 0 0 0.5em;
+    padding: 0 1em;
+    color: var(--accent-3);
+    border-left: 4px solid var(--border-default-color);
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 85%;
+    padding: 0.2em 0.4em;
+    background-color: var(--background-hover-color);
+    border-radius: 6px;
+  }
+
+  pre {
+    margin-top: 0;
+    margin-bottom: 0.5em;
+    padding: 16px;
+    overflow: auto;
+    font-size: 85%;
+    line-height: 1.45;
+    background-color: var(--component-hover-color);
+    border-radius: 6px;
+
+    code {
+      padding: 0;
+      background-color: transparent;
+      border-radius: 0;
+    }
+  }
+
+  table {
+    /* 인라인·HTML 너비 유지. 넘치면 부모 overflow-x로 스크롤 */
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 0.75em;
+    border-collapse: collapse;
+    border-spacing: 0;
+
+    th,
+    td {
+      padding: 4px 8px;
+      border: var(--border-default);
+      vertical-align: top;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+
+      > p {
+        margin: 0;
+      }
+
+      > p + p {
+        margin-top: 0.35em;
+      }
+    }
+
+    th {
+      font-weight: 600;
+      background-color: var(--component-color);
+    }
+
+    tr:nth-child(2n) {
+      background-color: var(--background-color);
+    }
+  }
+
+  hr {
+    height: 0.25em;
+    margin: 24px 0;
+    padding: 0;
+    background-color: var(--border-default-color);
+    border: 0;
+  }
+
+  img {
+    max-width: 100%;
+    box-sizing: border-box;
+    border-radius: 4px;
+  }
+
+  // TipTap / GFM task list styles (뷰어)
+  :global(ul[data-type="taskList"]),
+  :global(ul.contains-task-list) {
+    list-style: none !important;
+    padding-left: 0 !important;
+    margin: 0 0 8px !important;
+
+    > li {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: flex-start !important;
+      gap: 0.5rem;
+      margin: 0 0 2px !important;
+
+      > label {
+        flex: 0 0 auto !important;
+        display: inline-flex !important;
+        align-items: center;
+        margin: 0.25em 0.5rem 0 0 !important;
+        user-select: none;
+        width: auto !important;
+
+        input[type="checkbox"] {
+          cursor: pointer;
+          accent-color: var(--primary-color);
+          margin: 0;
+        }
+      }
+
+      > input[type="checkbox"] {
+        flex: 0 0 auto;
+        margin: 0.25em 0.5rem 0 0;
+        cursor: pointer;
+        accent-color: var(--primary-color);
+      }
+
+      > div {
+        flex: 1 1 auto !important;
+        min-width: 0;
+
+        > p,
+        p {
+          margin: 0 !important;
+        }
+      }
+
+      > p {
+        margin: 0 !important;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+    }
+  }
+}
+
+.editor {
+  border: var(--border-default);
+  border-radius: 8px;
+  overflow: visible;
+
+  // 편집 면(위지윅·마크다운 입력·미리보기)은 테마와 관계없이 흰 바탕으로 고정한다.
+  // 툴바는 테마 색을 그대로 따른다.
+  .tiptapContent,
+  .splitTextarea,
+  .splitPreview {
+    @include paper.paper-surface-light;
+    background-color: var(--background-color);
+    color: var(--accent-1);
+  }
+
+  // ProseMirror NodeView task items (모듈 스코프 밖에서도 확실히 적용)
+  :global {
+    ul[data-type="taskList"] {
+      list-style: none !important;
+      padding-left: 0 !important;
+      margin: 0 0 8px !important;
+
+      > li {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: flex-start !important;
+        gap: 0.5rem;
+        margin: 0 0 2px !important;
+
+        > label {
+          flex: 0 0 auto !important;
+          display: inline-flex !important;
+          align-items: center;
+          margin: 0.25em 0.5rem 0 0 !important;
+          user-select: none;
+          width: auto !important;
+
+          input[type="checkbox"] {
+            cursor: pointer;
+            accent-color: var(--primary-color);
+            margin: 0;
+          }
+        }
+
+        > div {
+          flex: 1 1 auto !important;
+          min-width: 0;
+
+          p {
+            margin: 0 !important;
+          }
+        }
+      }
+    }
+  }
+}
+
+// 전체 화면: 편집기 DOM을 옮기지 않고 그 자리에서 펼친다(hooks/useEditorFullscreen.ts).
+// 메시지 창의 전체 화면처럼 상단바(56px) 아래를 가득 채운다. 상단바와 거기서 열리는 창(검색, 메시지, Alter)은
+// 그대로 쓴다. 상단바(1000)에서 내려오는 목록이 가려지지 않게 그보다 낮은 층에 둔다.
+.editorFullscreen {
+  position: fixed;
+  inset: 56px 0 0 0;
+  z-index: 990;
+  display: flex;
+  flex-direction: column;
+  border: none;
+  border-radius: 0;
+  background-color: var(--background-color);
+  overflow: hidden;
+}
+
+.editorFill {
+  display: flex;
+  flex-direction: column;
+}
+
+.editorFullscreen,
+.editorFill {
+  // 문서 줄과 서식 줄은 제자리에 두고 본문만 스크롤한다.
+  .tiptapContent,
+  .splitView {
+    flex: 1 1 0;
+    min-height: 0 !important; // 화면이 낮을 때 본문 최소 높이(minHeight)가 줄을 밀어내지 않게
+    height: auto;
+    overflow-y: auto;
+  }
+}
+
+// 쪽 보기(hooks/usePageView.ts): 편집 면을 종이(A4) 너비와 여백으로 보인다. 치수는 utils/pageSetup.ts가 정해 --page-*로 준다.
+// 글을 종이마다 나누는 일은 extensions/pageFlow.ts가 하고, 여기서는 종이와 종이 사이를 그린다.
+@media (min-width: 860px) {
+  .editor[data-page-view] .tiptapContent {
+    padding: 16px 0;
+    background-color: var(--component-color);
+
+    :global(.ProseMirror) {
+      box-sizing: border-box;
+      position: relative;
+      width: var(--page-width);
+      max-width: none;
+      min-height: var(--page-height);
+      margin: 0 auto;
+      padding: var(--page-top) var(--page-side);
+      border: var(--border-default);
+      background-color: var(--background-color);
+      &::before {
+        content: var(--page-header);
+        position: absolute;
+        top: calc(var(--page-top) / 2 - 0.7em);
+        right: var(--page-side);
+        left: var(--page-side);
+        overflow: hidden;
+        color: var(--accent-3);
+        font-size: 9pt;
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+
+  // 종이 높이마다 종이 사이의 틈을 바탕색으로 칠한다. 옆 테두리도 배경으로 그려야 틈에서 끊긴다.
+  .editor[data-page-flow] .tiptapContent :global(.ProseMirror) {
+    --edge: linear-gradient(var(--border-default-color), var(--border-default-color));
+
+    min-height: calc(var(--page-count) * (var(--page-height) + var(--page-gap)) - var(--page-gap));
+    border: none;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        var(--border-default-color) 0,
+        var(--border-default-color) 1px,
+        transparent 1px,
+        transparent calc(var(--page-height) - 1px),
+        var(--border-default-color) calc(var(--page-height) - 1px),
+        var(--border-default-color) var(--page-height),
+        var(--component-color) var(--page-height),
+        var(--component-color) calc(var(--page-height) + var(--page-gap))
+      ),
+      var(--edge), var(--edge);
+    background-position: 0 0, left top, right top;
+    background-repeat: no-repeat;
+    background-size: 100% 100%, 1px 100%, 1px 100%;
+  }
+
+  // 표에 걸친 틈이 표 바탕에 가리지 않게
+  .editor[data-page-flow] .tiptapContent :global(.ProseMirror) :is(table, tbody, tr[data-page-gap]) {
+    background: none;
+  }
+
+  .editor[data-page-flow]:not([data-page-measure]) [data-page-gap] {
+    display: block;
+    height: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .editor[data-page-flow]:not([data-page-measure]) [data-page-gap="row"] {
+    display: table-row;
+
+    td {
+      padding: 0;
+      border: none;
+      background: none;
+    }
+  }
+}
+
+// 쪽을 넘기는 빈 칸(extensions/pageFlow.ts). 쪽 보기 밖에서는 없는 것과 같다.
+[data-page-gap] {
+  display: none;
+}
+
+.draftBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background-color: var(--status-info-bg, #e0f2fe);
+  border-bottom: var(--border-default);
+  font-size: 13px;
+  color: var(--accent-1);
+}
+
+.draftBannerActions {
+  display: flex;
+  gap: 8px;
+
+  button {
+    padding: 4px 12px;
+    font-size: 12px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 500;
+
+    &:first-child {
+      background-color: var(--btn-color-1, #3b82f6);
+      color: var(--btn-text-color-1, #fff);
+    }
+
+    &:last-child {
+      background-color: transparent;
+      color: var(--accent-3);
+
+      &:hover {
+        color: var(--status-error, #ef4444);
+      }
+    }
+  }
+}
+
+
+.toolbarButtons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+// 쪽 보기는 종이 너비(210mm)가 들어갈 화면에서만 쓴다.
+.wideOnly {
+  @media (max-width: 859px) {
+    display: none;
+  }
+}
+
+.toolbarBtn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--accent-3);
+  transition: all 0.15s ease;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover {
+    background-color: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+
+  &:active {
+    background-color: var(--component-hover-color);
+  }
+}
+
+.toolbarBtnActive {
+  background-color: color-mix(in srgb, var(--primary-color) 14%, var(--background-color)) !important;
+  color: var(--primary-color) !important;
+}
+
+.toolbarBtnDisabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}
+
+.divider {
+  display: inline-block;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background-color: var(--border-default-color);
+}
+
+.colorBtnWrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.colorIndicator {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 3px;
+  border-radius: 1px;
+}
+
+.colorDropdown {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 8px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  min-width: 160px;
+}
+
+.colorGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.tableSizePopover {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 9999;
+  padding: 8px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.tableSizeGrid {
+  display: grid;
+  gap: 2px;
+}
+
+.tableSizeCell,
+.tableSizeCellOn {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--border-default-color);
+  border-radius: 2px;
+  background-color: var(--background-color);
+}
+
+.tableSizeCellOn {
+  background-color: var(--btn-color-1, #3b82f6);
+  border-color: var(--btn-color-1, #3b82f6);
+}
+
+.tableSizeLabel {
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--text-color-1);
+}
+
+.colorPickerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.colorPickerInput {
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-default-color);
+  border-radius: 4px;
+  cursor: pointer;
+  background: none;
+}
+
+.colorSwatch {
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.1s;
+  padding: 0;
+
+  &:hover {
+    transform: scale(1.15);
+  }
+}
+
+.colorSwatchActive {
+  border-color: var(--accent-1);
+  box-shadow: 0 0 0 1px var(--accent-1);
+}
+
+.colorRemoveBtn {
+  width: 100%;
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--accent-3);
+  background: none;
+  border: none;
+  border-top: 1px solid var(--border-default-color);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent-1);
+  }
+}
+
+.colorDropdownHint {
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-default-color);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--accent-3);
+}
+
+.toolbarPopupAnchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.slashList {
+  min-width: 180px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.slashItem {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--accent-1);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--background-hover-color);
+  }
+}
+
+.slashItemActive {
+  background-color: var(--background-hover-color);
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.slashEmpty {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.imageBubbleMenu {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 6px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-width: 420px;
+}
+
+.imageBubbleInput {
+  width: 120px;
+  padding: 4px 6px;
+  font-size: 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 4px;
+  background: var(--background-color);
+  color: var(--accent-1);
+}
+
+.linkBubbleBtnActive {
+  background-color: var(--background-hover-color);
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+:global(.image-caption) {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--accent-3);
+  text-align: inherit;
+  outline: none;
+  min-height: 1.2em;
+
+  &:empty::before {
+    content: attr(data-placeholder);
+    color: var(--accent-4, var(--accent-3));
+    opacity: 0.7;
+  }
+}
+
+@media print {
+  :global(.image-caption:empty) {
+    display: none;
+  }
+
+  :global(.image-caption:empty::before) {
+    content: none;
+  }
+}
+
+:global(.resizable-image-wrapper) {
+  display: block;
+  max-width: 100%;
+  width: fit-content;
+  position: relative;
+  box-sizing: border-box;
+
+  img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  &.align-left {
+    margin: 12px auto 12px 0;
+  }
+
+  &.align-right {
+    margin: 12px 0 12px auto;
+  }
+
+  &.align-center {
+    margin: 12px auto;
+  }
+}
+
+:global(.inline-checkbox-node) {
+  margin: 0 0.25em;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+:global(figure[data-align="center"]) {
+  display: block;
+  max-width: 100%;
+  width: fit-content;
+  text-align: center;
+  margin: 12px auto;
+}
+
+:global(figure[data-align="right"]) {
+  display: block;
+  max-width: 100%;
+  width: fit-content;
+  text-align: right;
+  margin: 12px 0 12px auto;
+}
+
+:global(figure[data-align="left"]) {
+  display: block;
+  max-width: 100%;
+  width: fit-content;
+  text-align: left;
+  margin: 12px auto 12px 0;
+}
+
+:global(figure figcaption) {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.splitView {
+  display: flex;
+  height: 100%;
+}
+
+.splitTextarea {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  font-family: "Consolas", "Monaco", monospace;
+  border: none;
+  resize: none;
+  outline: none;
+  background-color: var(--background-color);
+  color: var(--accent-1);
+  overflow: auto;
+
+  &::placeholder {
+    color: var(--accent-3);
+  }
+}
+
+// 이미지 리사이즈 핸들 (global - ProseMirror DOM 내부)
+:global(.image-resize-handle) {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  background-color: var(--btn-color-1, #3b82f6);
+  border-radius: 2px;
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+:global(.image-resizing) {
+  user-select: none;
+
+  .image-resize-handle {
+    opacity: 1 !important;
+  }
+}
+
+.tiptapContent {
+  :global(div:hover > .image-resize-handle) {
+    opacity: 0.7;
+  }
+}
+
+.dropOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(59, 130, 246, 0.08);
+  border: 2px dashed var(--btn-color-1, #3b82f6);
+  border-radius: 4px;
+  z-index: 10;
+  pointer-events: none;
+
+  span {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--btn-color-1, #3b82f6);
+    padding: 8px 16px;
+    background: var(--background-color);
+    border-radius: 8px;
+  }
+}
+
+.splitDivider {
+  width: 1px;
+  flex-shrink: 0;
+  background-color: var(--border-default-color);
+}
+
+.splitPreview {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  overflow: auto;
+  background-color: var(--background-color);
+}
+
+.preview {
+  padding: 16px;
+  background-color: var(--background-color);
+}
+
+// 테이블 BubbleMenu
+.tableBubbleMenu {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.bubbleMenuExpanded {
+  flex-wrap: wrap;
+  max-width: min(92vw, 520px);
+}
+
+.tableBubbleBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--accent-3);
+  padding: 0;
+
+  &:hover:not(:disabled) {
+    background-color: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.tableBubbleBtnActive {
+  background-color: var(--background-hover-color);
+  color: var(--primary-color);
+}
+
+.tableBubbleDivider {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background-color: var(--border-default-color);
+}
+
+.tableBorderDropdown {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 10px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  min-width: 220px;
+}
+
+.tableBorderSection {
+  margin-bottom: 10px;
+
+  &:last-of-type {
+    margin-bottom: 6px;
+  }
+}
+
+.tableBorderLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-3);
+  margin-bottom: 6px;
+}
+
+.tableBorderStyleRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tableBorderStyleBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-1);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background-color: var(--background-hover-color);
+  }
+}
+
+.tableBorderStyleBtnActive {
+  background-color: var(--background-hover-color);
+  font-weight: 600;
+}
+
+.tableBorderStylePreview {
+  display: block;
+  width: 36px;
+  height: 0;
+  border-bottom-color: var(--accent-1);
+  flex-shrink: 0;
+}
+
+.tableBorderWidthRow {
+  display: flex;
+  gap: 4px;
+}
+
+.tableBorderWidthBtn {
+  flex: 1;
+  padding: 6px 4px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-1);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--background-hover-color);
+  }
+}
+
+.tableBorderWidthBtnActive {
+  border-color: var(--primary-color, #3b82f6);
+  background-color: var(--background-hover-color);
+  font-weight: 600;
+}
+
+// 테이블 컬럼 리사이즈 핸들 (ProseMirror table plugin)
+:global(.column-resize-handle) {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background-color: var(--btn-color-1, #3b82f6);
+  pointer-events: none;
+}
+
+:global(.tableWrapper) {
+  position: relative;
+  overflow-x: auto;
+
+  &:hover::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    z-index: 2;
+    cursor: text;
+  }
+}
+
+:global(.resize-cursor) {
+  cursor: col-resize;
+}
+
+// ProseMirror CellSelection 하이라이트 (드래그 / Shift+클릭)
+// CSS modules가 .selectedCell을 해시하지 않도록 전부 :global
+:global(.ProseMirror td),
+:global(.ProseMirror th) {
+  position: relative;
+}
+
+:global(.ProseMirror td.selectedCell),
+:global(.ProseMirror th.selectedCell) {
+  background-color: rgba(59, 130, 246, 0.22) !important;
+}
+
+:global(.ProseMirror td.currentCell),
+:global(.ProseMirror th.currentCell) {
+  box-shadow: inset 0 0 0 1.5px rgba(59, 130, 246, 0.4);
+  background-color: rgba(59, 130, 246, 0.08);
+}
+
+:global(.ProseMirror td.selectedCell::after),
+:global(.ProseMirror th.selectedCell::after) {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: rgba(59, 130, 246, 0.12);
+  border: 2px solid rgba(59, 130, 246, 0.55);
+  box-sizing: border-box;
+}
+
+.placeholder {
+  color: var(--accent-3);
+  font-style: italic;
+}
+
+// 멘션 칩 (에디터 + 뷰어)
+:global(.mention-chip) {
+  padding: 2px 6px;
+  background-color: rgba(59, 130, 246, 0.1);
+  border-radius: 4px;
+  color: var(--btn-color-1, #3b82f6);
+  font-weight: 500;
+  cursor: default;
+}
+
+// 멘션 드롭다운
+.mentionList {
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  min-width: 200px;
+  max-width: 280px;
+}
+
+.mentionItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--accent-1);
+
+  &:hover {
+    background-color: var(--background-hover-color);
+  }
+}
+
+.mentionItemActive {
+  background-color: var(--background-hover-color);
+}
+
+.mentionAvatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--btn-color-1, #3b82f6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  span {
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+.mentionInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mentionName {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mentionId {
+  font-size: 11px;
+  color: var(--accent-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mentionEmpty {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--accent-3);
+  text-align: center;
+}
+
+.tiptapReadonly {
+  // 읽기 전용 뷰어(제출본·결재 문서 등)도 편집 면과 같이 흰 바탕으로 고정해
+  // 작성할 때 본 모습 그대로 보이게 한다.
+  @include paper.paper-surface-light;
+  background-color: var(--background-color);
+  color: var(--accent-1);
+
+  :global(.ProseMirror) {
+    min-height: 0;
+    caret-color: transparent;
+  }
+
+  :global(.column-resize-handle),
+  :global(.image-resize-handle) {
+    display: none !important;
+  }
+
+  :global(.ProseMirror td.selectedCell),
+  :global(.ProseMirror th.selectedCell) {
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  :global(.ProseMirror td.selectedCell::after),
+  :global(.ProseMirror th.selectedCell::after) {
+    display: none;
+  }
+}
+
+.tiptapContent {
+  background-color: var(--background-color);
+  overflow-x: auto;
+  max-width: 100%;
+
+  :global(.ProseMirror) {
+    padding: 16px;
+    min-height: inherit;
+    outline: none;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--accent-1);
+
+    > *:first-child {
+      margin-top: 0;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      margin-top: 1.4em;
+      margin-bottom: 0.5em;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    h1 {
+      font-size: 2em;
+      border-bottom: var(--border-default);
+      padding-bottom: 0.3em;
+    }
+
+    h2 {
+      font-size: 1.5em;
+      border-bottom: var(--border-default);
+      padding-bottom: 0.3em;
+    }
+
+    h3 {
+      font-size: 1.25em;
+    }
+
+    h4 {
+      font-size: 1.125em;
+    }
+
+    h5 {
+      font-size: 1em;
+    }
+
+    h6 {
+      font-size: 0.875em;
+    }
+
+    p {
+      margin-top: 0;
+      margin-bottom: 0.5em;
+
+      &:empty,
+      &:has(> br:only-child) {
+        min-height: 1.45em;
+      }
+    }
+
+    a {
+      color: var(--highlight-color);
+      text-decoration: none;
+      cursor: pointer;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    strong {
+      font-weight: 600;
+    }
+
+    em {
+      font-style: italic;
+    }
+
+    s {
+      text-decoration: line-through;
+    }
+
+    ul,
+    ol {
+      margin-top: 0;
+      margin-bottom: 0.5em;
+      padding-left: 2em;
+    }
+
+    li {
+      margin-bottom: 2px;
+    }
+
+    blockquote {
+      margin: 0 0 0.5em;
+      padding: 0 1em;
+      color: var(--accent-3);
+      border-left: 4px solid var(--border-default-color);
+    }
+
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 85%;
+      padding: 0.2em 0.4em;
+      background-color: var(--background-hover-color);
+      border-radius: 6px;
+    }
+
+    pre {
+      margin-top: 0;
+      margin-bottom: 0.5em;
+      padding: 16px;
+      overflow: auto;
+      font-size: 85%;
+      line-height: 1.45;
+      background-color: var(--component-hover-color);
+      border-radius: 6px;
+
+      code {
+        padding: 0;
+        background-color: transparent;
+        border-radius: 0;
+      }
+    }
+
+    table {
+      width: 100%;
+      margin-bottom: 0.75em;
+      border-collapse: collapse;
+      border-spacing: 0;
+
+      th,
+      td {
+        padding: 4px 8px;
+        border: var(--border-default);
+        vertical-align: top;
+
+        > p {
+          margin: 0;
+        }
+
+        > p + p {
+          margin-top: 0.35em;
+        }
+      }
+
+      th {
+        font-weight: 600;
+        background-color: var(--component-color);
+      }
+
+      tr:nth-child(2n) {
+        background-color: var(--background-color);
+      }
+    }
+
+    hr {
+      height: 0.25em;
+      margin: 24px 0;
+      padding: 0;
+      background-color: var(--border-default-color);
+      border: 0;
+    }
+
+    img {
+      max-width: 100%;
+      box-sizing: border-box;
+      border-radius: 4px;
+    }
+
+    // Task list — TipTap NodeView: li > label(+input) + div(content)
+    // data-type 유무와 관계없이 taskList 하위 li에 flex 적용
+    :global(ul[data-type="taskList"]) {
+      list-style: none !important;
+      padding-left: 0 !important;
+      margin: 0 0 8px !important;
+
+      > li {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: flex-start !important;
+        gap: 0.5rem;
+        margin: 0 0 2px !important;
+
+        > label {
+          flex: 0 0 auto !important;
+          display: inline-flex !important;
+          align-items: center;
+          margin: 0.25em 0.5rem 0 0 !important;
+          user-select: none;
+          width: auto !important;
+          max-width: none;
+
+          input[type="checkbox"] {
+            cursor: pointer;
+            accent-color: var(--primary-color);
+            margin: 0;
+          }
+        }
+
+        > div {
+          flex: 1 1 auto !important;
+          min-width: 0;
+          margin: 0 !important;
+
+          > p {
+            margin: 0 !important;
+          }
+
+          p {
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+          }
+        }
+      }
+    }
+
+    // YouTube embed wrapper
+    div[data-youtube-video] {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      margin-bottom: 16px;
+      border-radius: 8px;
+      overflow: hidden;
+      background-color: #000;
+
+      iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+    }
+
+    // Placeholder
+    p.is-editor-empty:first-child::before {
+      content: attr(data-placeholder);
+      float: left;
+      color: var(--accent-3);
+      pointer-events: none;
+      height: 0;
+    }
+  }
+}
+
+.youtubeWrapper {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%; // 16:9 aspect ratio
+  margin-bottom: 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: #000;
+
+  iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+}
+
+// HTML 앱 임베드 래퍼 (뷰어)
+.htmlEmbedWrapper {
+  position: relative;
+  width: 100%;
+  margin: 0 0 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: var(--border-default);
+
+  iframe {
+    display: block;
+    width: 100%;
+    min-height: 200px; // 에디터 CANVAS_MIN_HEIGHT와 동일
+    border: none;
+    background-color: #fff; // 캔버스 HTML은 브라우저 기본 흰 바탕을 가정
+  }
+}
+
+// 에디터 .embed-toolbar와 같은 높이·색의 머리줄
+.embedHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 6px 4px 12px;
+  background: var(--component-color);
+  border-bottom: 1px solid var(--border-default-color);
+}
+
+.embedHeaderTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.embedHeaderBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--accent-3);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+// 전체보기 오버레이 (CSS module에서 사용)
+.embedFullscreenOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  iframe {
+    width: 90vw;
+    height: 90vh;
+    border: none;
+    border-radius: 8px;
+    background-color: #fff;
+  }
+}
+
+.embedFullscreenClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #fff;
+  transition: background 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+// 임베드 다이얼로그
+.embedDialog {
+  padding: 16px;
+}
+
+.embedTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: var(--border-default);
+  padding-bottom: 8px;
+
+  button {
+    padding: 6px 16px;
+    font-size: 14px;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--accent-3);
+    transition: all 0.15s ease;
+
+    &:hover {
+      background-color: var(--background-hover-color);
+    }
+
+    &.active {
+      color: var(--accent-1);
+      font-weight: 500;
+      background-color: var(--background-hover-color);
+    }
+  }
+}
+
+.embedContent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.embedTextarea {
+  width: 100%;
+  min-height: 240px;
+  padding: 12px;
+  font-size: 13px;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  line-height: 1.5;
+  border: var(--border-default);
+  border-radius: 6px;
+  resize: vertical;
+  outline: none;
+  background-color: var(--background-color);
+  color: var(--accent-1);
+
+  &:focus {
+    border-color: var(--primary-color);
+  }
+
+  &::placeholder {
+    color: var(--accent-3);
+  }
+}
+
+.embedUrlInput {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  border: var(--border-default);
+  border-radius: 6px;
+  outline: none;
+  background-color: var(--background-color);
+  color: var(--accent-1);
+
+  &:focus {
+    border-color: var(--primary-color);
+  }
+
+  &::placeholder {
+    color: var(--accent-3);
+  }
+}
+
+.embedInfo {
+  display: flex;
+  justify-content: space-between;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.embedError {
+  color: var(--status-error) !important;
+}
+
+.embedErrorMsg {
+  font-size: 13px;
+  color: var(--status-error);
+  margin: 8px 0 0;
+}
+
+.embedHint {
+  font-size: 13px;
+  color: var(--accent-3);
+  margin: 0;
+}
+
+// ── 캔버스 인라인 코드 편집기 (CanvasEmbedView 안의 CanvasEditor) ──
+// 높이는 바깥 .canvas-inline-editor가 정하고(--embed-body-height), 코드는 그 안에서 스크롤한다.
+.canvasEditor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--background-color);
+}
+
+.canvasEditorHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px 8px 6px 6px;
+  border-bottom: 1px solid var(--border-default-color);
+  background: var(--background-color);
+}
+
+.canvasTitleInput {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-1);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+
+  &:focus {
+    background: var(--background-color);
+    border-color: var(--primary-color);
+  }
+
+  &::placeholder {
+    color: var(--accent-3);
+    font-weight: 400;
+  }
+}
+
+.canvasEditorDoneBtn {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--btn-text-color-1);
+  background-color: var(--btn-color-1);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.canvasEditorCode {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.canvasCodeMirror {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+
+  :global(.cm-editor) {
+    height: 100%;
+  }
+
+  :global(.cm-scroller) {
+    overflow: auto;
+  }
+}
+
+.canvasEditorFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: 26px;
+  padding: 3px 12px;
+  font-size: 11px;
+  color: var(--accent-3);
+  background: var(--component-color);
+  border-top: 1px solid var(--border-default-color);
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span:last-child {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.headingDropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 9999;
+  min-width: 120px;
+  padding: 4px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.headingDropdownItem {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--accent-1);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--background-hover-color);
+  }
+}
+
+.headingDropdownItemActive {
+  color: var(--primary-color);
+  font-weight: 600;
+  background-color: var(--background-hover-color);
+}
+
+.headingBadge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  color: inherit;
+}
+
+.toolbarLabelBtn {
+  width: auto;
+  min-width: 32px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.toolbarFontSizeBtn {
+  width: auto;
+  min-width: 44px;
+  padding: 0 6px;
+  gap: 3px;
+}
+
+.toolbarFontSizeValue {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.fontCustomRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 4px;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.fontCustomInput {
+  width: 56px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 4px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font-size: 12px;
+}
+
+.linkBubbleMenu {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-width: 360px;
+}
+
+.linkHoverPreview {
+  position: fixed;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  transform: translateX(-50%);
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-width: 360px;
+  pointer-events: auto;
+}
+
+.linkBubbleUrl {
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--accent-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linkBubbleBtn {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--accent-1);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--background-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.embedDialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+.embedDialogBtn {
+  padding: 8px 24px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--btn-text-color-1);
+  background-color: var(--btn-color-1);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.embedDialogBtnSecondary {
+  padding: 8px 24px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent-1);
+  background-color: transparent;
+  border: 1px solid var(--border-default-color);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 0.85;
+  }
+}
+
+// 이미지 삽입 다이얼로그
+.imageDropZone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 16px;
+  border: 2px dashed var(--border-default-color);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--accent-3);
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: var(--primary-color);
+    background-color: var(--background-hover-color);
+  }
+
+  svg {
+    fill: currentColor;
+    opacity: 0.5;
+  }
+
+  span {
+    font-size: 13px;
+  }
+}
+
+.imageDropZoneActive {
+  border-color: var(--primary-color);
+  background-color: var(--background-hover-color);
+}
+
+.imagePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: var(--border-default);
+  border-radius: 8px;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    max-height: 240px;
+    object-fit: contain;
+    background-color: var(--component-color);
+  }
+}
+
+.imagePreviewInfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--accent-3);
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  button {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--accent-1);
+    background: none;
+    border: 1px solid var(--border-default-color);
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--background-hover-color);
+    }
+  }
+}
+
+// === 에디터 노드뷰 전역 스타일 (TipTap vanilla DOM) ===
+:global {
+  .embed-shell {
+    width: 100%;
+    margin-bottom: 16px;
+  }
+
+  .embed-frame {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 200px; // CANVAS_MIN_HEIGHT
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+    overflow: hidden;
+
+    // 노드가 선택됐을 때 (클릭·화살표 키)
+    &.is-selected {
+      box-shadow: 0 0 0 2px var(--primary-color);
+    }
+
+    > iframe {
+      display: block;
+      width: 100%;
+      min-height: 200px; // CANVAS_MIN_HEIGHT
+      border: none;
+    }
+  }
+
+  .embed-head {
+    position: relative;
+    z-index: 3;
+    flex-shrink: 0;
+  }
+
+  .embed-toolbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 6px 4px 12px;
+    background: var(--component-color);
+    border-bottom: 1px solid var(--border-default-color);
+    font-size: 12px;
+  }
+
+  // ⋯ 옵션 메뉴 (높이·자동 실행·복제)
+  .embed-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 6px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 220px;
+    padding: 6px;
+    background: var(--component-color);
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+    box-shadow: 0 6px 20px var(--overlay-bg);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .embed-menu-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 6px 8px;
+    border-bottom: 1px solid var(--border-default-color);
+    margin-bottom: 2px;
+  }
+
+  .embed-menu-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-3);
+  }
+
+  .embed-menu-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .embed-menu-chips {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 6px;
+    background: var(--background-color);
+    border: 1px solid var(--border-default-color);
+  }
+
+  .embed-menu-chip {
+    min-width: 28px;
+    padding: 3px 6px;
+    font-size: 12px;
+    color: var(--accent-2);
+    background: none;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-hover-color);
+      color: var(--accent-1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+
+    &.active {
+      background: var(--primary-background-color);
+      color: var(--primary-text-color);
+      font-weight: 600;
+    }
+  }
+
+  .embed-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    font-size: 13px;
+    text-align: left;
+    color: var(--accent-1);
+    background: none;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-hover-color);
+    }
+
+    &:focus-visible,
+    &:focus-within {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    input[type="checkbox"] {
+      margin: 0;
+      accent-color: var(--primary-color);
+    }
+
+    svg {
+      flex-shrink: 0;
+      color: var(--accent-3);
+    }
+  }
+
+  .embed-menu-hint {
+    margin-top: 6px;
+    max-width: 240px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--accent-3);
+  }
+
+  .embed-menu-divider {
+    height: 1px;
+    margin: 4px 2px;
+    background: var(--border-default-color);
+  }
+
+  .embed-menu-item-danger {
+    color: var(--status-error);
+
+    svg {
+      color: inherit;
+    }
+
+    &:hover {
+      background: var(--status-error-bg);
+    }
+  }
+
+  // 미리보기 실행 오류 줄
+  .embed-error-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
+    font-size: 12px;
+    color: var(--status-error);
+    background: var(--status-error-bg);
+    border-bottom: 1px solid var(--status-error-border);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .embed-error-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  .embed-error-more {
+    flex-shrink: 0;
+    height: 22px;
+    padding: 0 8px;
+    font-size: 12px;
+    color: inherit;
+    background: none;
+    border: 1px solid var(--status-error-border);
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--status-error-border);
+    }
+  }
+
+  // 콘솔 출력 개수 표시 (툴바 콘솔 버튼 오른쪽 위)
+  .embed-toolbar-badge {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    color: var(--btn-text-color-1);
+    background: var(--accent-3);
+    border-radius: 8px;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+
+    &.is-error {
+      color: var(--background-color);
+      background: var(--status-error);
+    }
+  }
+
+  // 콘솔: 툴바 아래, 본문 위 (높이 손잡이·편집 격자와 겹치지 않게 머리 영역에 둔다)
+  .embed-console {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--border-default-color);
+    background: var(--background-color);
+  }
+
+  .embed-console-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px 3px 12px;
+    font-size: 11px;
+    color: var(--accent-3);
+    background: var(--component-color);
+    border-bottom: 1px solid var(--border-default-color);
+  }
+
+  .embed-console-title {
+    font-weight: 700;
+    color: var(--accent-1);
+  }
+
+  .embed-console-hint {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .embed-console-btn {
+    flex-shrink: 0;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 1;
+    color: var(--accent-2);
+    background: none;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--background-hover-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  .embed-console-list {
+    height: 140px;
+    overflow: auto;
+    resize: vertical;
+    min-height: 60px;
+    max-height: 60vh;
+    font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    // 앱 전역 글꼴 규칙(div, span)을 다시 덮는다
+    div,
+    span {
+      font-family: inherit;
+    }
+  }
+
+  .embed-console-empty {
+    padding: 10px 12px;
+    color: var(--accent-3);
+  }
+
+  .embed-console-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 2px 10px 2px 12px;
+    color: var(--accent-1);
+    border-bottom: 1px solid var(--background-hover-color);
+
+    &.is-info {
+      color: var(--status-info);
+    }
+
+    &.is-debug {
+      color: var(--accent-3);
+    }
+
+    &.is-network {
+      color: var(--status-info);
+      background: var(--status-info-bg);
+    }
+
+    &.is-warn {
+      color: var(--status-warning);
+      background: var(--status-warning-bg);
+    }
+
+    &.is-error {
+      color: var(--status-error);
+      background: var(--status-error-bg);
+    }
+  }
+
+  .embed-console-level {
+    flex-shrink: 0;
+    width: 3.2em;
+    font-size: 10px;
+    line-height: 18px;
+    opacity: 0.75;
+  }
+
+  .embed-console-text {
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .embed-console-count {
+    flex-shrink: 0;
+    min-width: 18px;
+    padding: 0 5px;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    color: var(--background-color);
+    background: var(--accent-3);
+    border-radius: 8px;
+  }
+
+  .embed-error-close {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+    color: inherit;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--status-error-border);
+    }
+  }
+
+  .embed-toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .embed-toolbar-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 8px;
+    font-size: 12px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--accent-3);
+    transition: all 0.15s ease;
+
+    &[hidden] {
+      display: none !important;
+    }
+
+    &:hover {
+      background: var(--background-hover-color);
+      color: var(--accent-1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+
+  }
+
+  // 캔버스 HTML은 브라우저 기본 흰 바탕을 가정한다 (뷰어 .htmlEmbedWrapper와 동일).
+  .embed-canvas-iframe {
+    background-color: #fff;
+  }
+
+  .embed-toolbar-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .embed-toolbar-actions {
+    margin-left: auto;
+  }
+
+  // 앱 전역 svg { fill } 규칙을 덮어 버튼 글자색(켜짐·대기 상태)을 아이콘이 따르게 한다.
+  .embed-toolbar-btn svg,
+  .embed-menu-item svg {
+    fill: currentColor;
+  }
+
+  .embed-toolbar-icon {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+
+    // 자동 실행이 꺼져 있고 아직 실행하지 않은 변경이 있음
+    &.has-pending {
+      color: var(--primary-color);
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--status-warning);
+      }
+    }
+
+    &.active,
+    &.is-on {
+      background: var(--background-hover-color);
+      color: var(--primary-color);
+      border-color: transparent;
+    }
+  }
+
+  .embed-height-input {
+    width: 60px;
+    padding: 2px 6px;
+    font-size: 12px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 4px;
+    outline: none;
+    background: var(--background-color);
+    color: var(--accent-1);
+    text-align: right;
+
+    &:focus {
+      border-color: var(--primary-color);
+    }
+
+    // 스피너 숨김
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    -moz-appearance: textfield;
+  }
+
+  .embed-toolbar-label {
+    font-size: 11px;
+    color: var(--accent-3);
+    margin-left: 2px;
+  }
+
+  .embed-resize-handle {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 10px;
+    cursor: ns-resize;
+    background: transparent;
+    transition: background 0.15s ease;
+    z-index: 2;
+    touch-action: none; // 터치 드래그가 페이지 스크롤로 새지 않게
+
+    // 손가락으로 잡기 쉽게
+    @media (pointer: coarse) {
+      height: 20px;
+
+      &::after {
+        opacity: 0.5 !important;
+      }
+    }
+
+    &:focus-visible,
+    &.is-dragging {
+      outline: none;
+      background: var(--background-hover-color);
+
+      &::after {
+        opacity: 1 !important;
+        background: var(--primary-color);
+      }
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--accent-3);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    &:hover {
+      background: var(--background-hover-color);
+
+      &::after {
+        opacity: 0.6;
+      }
+    }
+  }
+
+  // 편집 중: 머리줄 + [코드 | 미리보기].
+  // 본문 줄 높이를 --embed-body-height로 고정해 코드가 길어도 캔버스가 늘어나지 않고
+  // 코드 편집기 안에서 스크롤된다. (값은 CanvasEmbedView가 넣는다)
+  .embed-frame.embed-frame-editing {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto var(--embed-body-height, 500px);
+    align-items: stretch;
+
+    .embed-head {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+
+    .canvas-inline-editor {
+      grid-column: 1;
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+      border-right: 1px solid var(--border-default-color);
+    }
+
+    > iframe {
+      grid-column: 2;
+      grid-row: 2;
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+    }
+  }
+
+  .embed-frame.embed-frame-editing.embed-hide-preview {
+    grid-template-columns: minmax(0, 1fr);
+
+    .canvas-inline-editor {
+      border-right: none;
+    }
+  }
+
+  // 좁은 화면: 코드 위, 미리보기 아래 (각각 본문 높이)
+  @media (max-width: 800px) {
+    .embed-frame.embed-frame-editing:not(.embed-hide-preview) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto var(--embed-body-height, 500px) var(--embed-body-height, 500px);
+
+      .canvas-inline-editor {
+        grid-column: 1;
+        grid-row: 2;
+        border-right: none;
+        border-bottom: 1px solid var(--border-default-color);
+      }
+
+      > iframe {
+        grid-column: 1;
+        grid-row: 3;
+      }
+    }
+  }
+
+  .embed-editor-fullscreen-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(0, 0, 0, 0.55);
+    pointer-events: auto;
+  }
+
+  .embed-editor-fullscreen {
+    position: fixed !important;
+    inset: 16px !important;
+    z-index: 9999;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    display: flex;
+    flex-direction: column;
+    background: var(--background-color);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+    pointer-events: auto;
+
+    .canvas-inline-editor {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    iframe {
+      flex: 1 1 auto;
+      min-height: 0 !important;
+      max-height: none;
+      height: auto !important;
+    }
+
+    &.embed-frame-editing {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+
+      .canvas-inline-editor {
+        flex: unset;
+      }
+
+      iframe {
+        flex: unset;
+        max-height: none !important;
+      }
+    }
+
+    &.embed-frame-editing.embed-hide-preview,
+    &.embed-fs-show-editor:not(.embed-fs-show-preview) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    @media (max-width: 800px) {
+      &.embed-frame-editing:not(.embed-hide-preview) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+
+        .canvas-inline-editor {
+          border-right: none;
+          border-bottom: 1px solid var(--border-default-color);
+        }
+      }
+    }
+  }
+}
+
+/* 콜아웃 (뷰어: GitHub Alerts 문법 > [!NOTE] ) — 아이콘 + 본문 */
+:global(.md-callout) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border-left: 4px solid var(--status-info-border);
+  background-color: var(--status-info-bg);
+  color: var(--accent-1);
+
+  .md-callout-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--status-info);
+    line-height: 0;
+
+    svg {
+      display: block;
+    }
+  }
+
+  .md-callout-body {
+    flex: 1;
+    min-width: 0;
+
+    > p:first-child {
+      margin-top: 0;
+    }
+
+    > p:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+/* NOTE는 베이스(.md-callout) 색을 쓰고, 왼쪽 테두리만 강조 */
+:global(.md-callout-note) {
+  border-left-color: var(--status-info);
+}
+
+:global(.md-callout-tip) {
+  border-left-color: var(--status-success);
+  background-color: var(--status-success-bg);
+  .md-callout-icon {
+    color: var(--status-success);
+  }
+}
+
+:global(.md-callout-important) {
+  border-left-color: var(--primary-color);
+  background-color: var(--primary-background-color);
+  .md-callout-icon {
+    color: var(--primary-text-color);
+  }
+}
+
+:global(.md-callout-warning) {
+  border-left-color: var(--status-warning);
+  background-color: var(--status-warning-bg);
+  .md-callout-icon {
+    color: var(--status-warning);
+  }
+}
+
+:global(.md-callout-caution) {
+  border-left-color: var(--status-error);
+  background-color: var(--status-error-bg);
+  .md-callout-icon {
+    color: var(--status-error);
+  }
+}
+
+.shortcutsHelp {
+  position: fixed;
+  z-index: 10000;
+  min-width: 260px;
+  max-width: 320px;
+  padding: 10px 12px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.shortcutsHelpTitle {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-2);
+  margin-bottom: 8px;
+}
+
+.shortcutsHelpList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shortcutsHelpRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.shortcutsHelpKeys {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 11px;
+  padding: 2px 6px;
+  background-color: var(--background-hover-color);
+  border-radius: 4px;
+  color: var(--accent-1);
+  white-space: nowrap;
+}
+
+.shortcutsHelpDesc {
+  color: var(--accent-3);
+  flex-shrink: 0;
+}
+
+/* 새 디자인 스타일(베타): 편집기 본문은 카드 색(밝은 테마에서 흰색)으로 둔다.
+ * 따뜻한 테마처럼 페이지 바탕이 미색인 테마에서도 문서 종이가 희게 보이게,
+ * 편집기와 읽기 전용 보기(팝업 등) 안에서만 바탕색 변수를 카드 색으로 바꾼다. */
+:global(:root[data-style="modern"]) .editor,
+:global(:root[data-style="modern"]) .tiptapReadonly {
+  --background-color: var(--card-bg);
+}
+
+// 쪽 나누기·용지·목차·각주(extensions/pageNodes.ts·tableOfContents.ts·footnote.ts). 편집기·읽는 화면·인쇄 사본이 함께 쓴다.
+.tiptapContent,
+.markdown {
+  counter-reset: footnote;
+
+  [data-page-setup] {
+    display: none;
+  }
+
+  [data-page-break] {
+    height: 0;
+    margin: 18px 0;
+    border-top: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+  }
+
+  [data-page-break]:global(.ProseMirror-selectednode) {
+    outline: none;
+    border-top: 2px solid var(--primary-color);
+  }
+
+  [data-toc] {
+    margin: 12px 0;
+    padding: 12px 16px;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 8px;
+
+    &:empty {
+      display: none;
+    }
+
+    a {
+      display: block;
+      padding: 3px 0;
+      color: inherit;
+      line-height: 1.5;
+      text-decoration: none;
+      cursor: pointer;
+    }
+  }
+
+  sup[data-footnote] {
+    counter-increment: footnote;
+    padding: 0 1px;
+    color: var(--primary-color);
+    font-size: 0.72em;
+    line-height: 0;
+    cursor: pointer;
+
+    &::before {
+      content: counter(footnote) ")";
+    }
+  }
+
+  [data-footnotes] {
+    margin-top: 28px;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    font-size: 0.86em;
+    user-select: none;
+
+    ol {
+      margin: 0;
+      padding-left: 1.6em;
+      list-style: decimal;
+    }
+  }
+
+  @media print {
+    [data-page-break] {
+      margin: 0;
+      border: none;
+      break-after: page;
+    }
+
+    // 쪽 보기가 나누는 자리(pageBreaks.ts)와 같게
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      break-after: avoid;
+    }
+
+    tr {
+      break-inside: avoid;
+    }
+
+    [data-toc] {
+      padding: 0;
+      border: none;
+    }
+
+    sup[data-footnote] {
+      color: inherit;
+    }
+  }
+}

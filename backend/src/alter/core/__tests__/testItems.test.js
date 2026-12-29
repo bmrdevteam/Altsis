@@ -1,0 +1,45 @@
+import { askedLength, lengthMiss, spokenMinutes, spokenNote } from "../docLength.js";
+import { askedOptions, itemsOnPaper, optionMiss, testItemsNote } from "../testItems.js";
+
+describe("문항과 활동지의 짜임", () => {
+  const five = "1. 옳은 것은?\n① 가\n② 나\n③ 다\n④ 라\n⑤ 마";
+  const four = "2. 옳은 것은? ① 가 ② 나 ③ 다 ④ 라";
+  test("오지선다인데 보기가 넷인 문항을 찾는다", () => {
+    expect(askedOptions("오지선다 4개, 서술형 1개")).toBe(5);
+    expect(askedOptions("사지선다랑 오지선다 섞어서")).toBe(0);
+    expect(optionMiss("오지선다로 2문항", `${five}\n${four}`)).toContain("4개인 문항이 1개");
+    expect(optionMiss("오지선다로 2문항", `${five}\n정답 ②. ①·②·④는 경도에 대한 말`)).toBe("");
+    expect(optionMiss("문항 2개", four)).toBe("");
+  });
+  test("활동지에는 칸의 답을 앞에 적지 말라고, 문항에는 답이 하나인지 보라고 알린다", () => {
+    expect(testItemsNote("보충 활동지 만들어 줘")).toContain("x라 하면");
+    expect(testItemsNote("문항 5개 만들어 줘")).toContain("하나뿐");
+    expect(testItemsNote("문항 5개 만들어 줘")).toContain("고루 둡니다");
+    expect(testItemsNote("문항 1개. 1번: 맞는 것은? ① 가 ② 나 ③ 다 ④ 라")).not.toContain("고루 둡니다");
+    expect(testItemsNote("가정통신문 써 줘")).toBe("");
+  });
+});
+
+test("활동에 올린다는 말이 없는 문항은 문서로 쓴다", () => {
+  expect(itemsOnPaper("중1 사회 문항 5개 만들어 줘. 정답과 해설도")).toBe(true);
+  expect(itemsOnPaper("활동지에 넣을 문항 3개")).toBe(true);
+  expect(itemsOnPaper("퀴즈 활동 5문항 만들어 줘")).toBe(false);
+  expect(itemsOnPaper("보드에 문항 5개 올려 줘")).toBe(false);
+  expect(itemsOnPaper("안내문 써 줘")).toBe(false);
+});
+
+describe("말하는 시간으로 정한 분량", () => {
+  test("5분 동안 읽을 글은 1,500자쯤이다", () => {
+    const said = "이걸로 교사 회의에서 5분 동안 읽을 전달 글 써 줘";
+    expect(spokenMinutes(said)).toBe(5);
+    expect(spokenNote(said)).toContain("1,500자");
+    expect(spokenNote(said)).not.toContain("write_document");
+    expect(spokenNote(said, true)).toContain("write_document로 문서에");
+    expect(lengthMiss(said, "가".repeat(770))).toEqual({ asked: 1500, real: 770 });
+    expect(lengthMiss(said, "가".repeat(1400))).toBeNull();
+  });
+  test("수업 시간이나 회의 시간은 글의 분량이 아니다", () => {
+    expect(askedLength("도입 5분, 읽을 거리 10분으로 수업안 써 줘")).toBe(0);
+    expect(askedLength("45분 수업안 써 줘")).toBe(0);
+  });
+});

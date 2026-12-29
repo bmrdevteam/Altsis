@@ -254,5 +254,186 @@
         text-align: center;
       }
     }
+
+    .item.input.inputCompact {
+      /* 행 높이(자기평가 펼침 등)에 맞춰 textarea가 늘어나도록 */
+      height: 1px;
+      max-height: none;
+      max-width: 320px;
+      vertical-align: top;
+
+      textarea {
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+        min-width: 200px;
+        height: 100%;
+        min-height: 72px;
+        max-height: none;
+        overflow-y: auto;
+        resize: vertical;
+        line-height: 1.45;
+      }
+    }
+
+    .sticky {
+      z-index: 1;
+    }
+
+    .clampText {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+
+    .clampTextExpanded {
+      display: block;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .clampHint {
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-1);
+      line-height: 1.2;
+    }
+  }
+}
+
+/* 칸 너비를 끌어서 바꾸는 표. 너비는 colgroup이 정하므로 칸 안의 최소 너비를 두지 않는다. */
+.resizable {
+  table-layout: fixed;
+
+  .header .item_container {
+    padding: 0 8px;
+    white-space: normal;
+
+    &:not(:last-child):after {
+      content: none;
+    }
+  }
+
+  tbody .item {
+    max-width: none;
+    padding: 8px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  tbody .item.input {
+    padding: 8px;
+
+    textarea {
+      min-width: 0;
+      background: var(--background-color);
+      color: inherit;
+    }
+
+    input,
+    select {
+      height: 40px;
+      padding: 0 8px;
+      border: 1.5px solid var(--accent-4);
+      border-radius: 6px;
+      background: var(--background-color);
+      color: inherit;
+      font-size: 16px; /* 이보다 작으면 아이폰이 칸을 누를 때 화면을 키운다 */
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+  }
+
+  tbody .item.input.inputCompact {
+    max-width: none;
+
+    textarea {
+      min-width: 0;
+    }
+  }
+
+  .sticky {
+    position: sticky;
+    left: 0;
+    background: var(--background-color);
+    box-shadow: 1px 0 0 var(--accent-4);
+  }
+
+  .header .sticky {
+    z-index: 3;
+  }
+}
+
+/* 눈에는 가는 막대지만, 손가락으로 잡을 수 있게 둘레까지 받는다. 제 칸 안에 두어야 왼쪽에 남는 칸(.sticky)에 가려지지 않는다. */
+.grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 28px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+
+  svg {
+    display: none;
+    fill: currentColor;
+  }
+
+  &::before {
+    content: "";
+    width: 4px;
+    height: 22px;
+    border-radius: 2px;
+    background: var(--accent-4);
+  }
+
+  &:hover::before {
+    background: var(--accent-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -6px;
+  }
+
+  &[data-dragging] {
+    color: var(--background-color);
+
+    svg {
+      display: block;
+      position: relative;
+      flex-shrink: 0;
+      margin-right: -16px;
+      padding: 7px;
+      box-sizing: content-box;
+      border-radius: 50%;
+      background: var(--primary-color);
+    }
+
+    &::before {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 2px;
+      height: var(--table-height);
+      border-radius: 0;
+      background: var(--primary-color);
+    }
   }
 }

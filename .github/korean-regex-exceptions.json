@@ -1,0 +1,80 @@
+{
+  "files": {
+    "backend/src/alter/agent/finalChecks.js": {
+      "max": 2,
+      "reason": "모델 답이 다음 할 일을 제안하는지(OFFERS_NEXT)·되묻는지(ASKS_BACK) 보는 두 정규식을 services/alterAgentProtocol.js에서 옮겨 온 것이다(계획 6단계: 답 끝 되돌림을 alter/agent/ 목록 하나로). 사용자 말이 아니라 모델 출력 검사이고, 새로 더한 판정이 아니다(alterAgentProtocol.js 3 → 1)."
+    },
+    "backend/src/alter/core/weekendFacts.js": {
+      "max": 1,
+      "reason": "주말 낱말(주말·토요일·일요일)을 보는 정규식을 agent/outputCheck.js에서 옮겨 온 것이다(계획 6단계: 답 뒤 덧붙이기를 카드·도구 결과의 사실로). 새로 더한 판정이 아니고 outputCheck는 13개에서 10개로 줄었다."
+    },
+    "backend/src/alter/eval/live/qualityScore.js": {
+      "max": 4,
+      "reason": "측정 채점기가 모델 답 문장을 검사한다(카드 말을 빼고 끝난 일처럼 말했는지, #1538). 사용자 말 판정이 아니고 운영 경로에 없다."
+    },
+    "backend/src/alter/mcp/output.js": {
+      "max": 1,
+      "reason": "MCP로 나가는 결과에서 이 학교 학생 이름을 가리는 이름 값 정규화다(2026-12-19 커넥터 실측: 개인 일정 메모에 학생 이름이 나감). 두 글자 한글 이름이 다른 낱말 안(「이슬비」의 「이슬」)에서 가려지지 않게 앞뒤가 한글인지 보는 것 하나이고, 사용자 말의 뜻을 가르는 판정이 아니다."
+    },
+    "backend/src/alter/skills/work/skills.js": {
+      "max": 21,
+      "reason": "학교 AI 탭·Alter 라이브러리 갈래(school-ai)의 when 정규식이다. 새 판정이 아니라 학기 준비(admin-setup) when 정규식에 있던 AI 대안 여섯 개를 그대로 옮긴 것이다. 따로 두지 않으면 학교 AI 턴마다 학기 도구 스키마가 실려 비용 상한을 넘었다(newtools r9: 3.6~4.2 Alt). 2026-12-17 사용자가 「예외 넣기」를 고름."
+    },
+    "frontend/src/editor/chart/chartGeometry.ts": {
+      "max": 1,
+      "reason": "차트 글자 폭을 재려고 한글·한자 글자 범위([가-힯] 등)를 보는 정규식이다. 사용자 말을 판정하지 않는다(v20 차트 블록에서 들어옴)."
+    },
+    "backend/src/services/alterDocResponseFacts.js": {
+      "max": 3,
+      "reason": "기안문 칸 이름(표 항목·「(일시 입력)」)이 날짜·금액을 요구하는지와 요청 글에 금액 값이 있는지 보는 값 판정이다(2026-12-20 선생님 시험: 「병원비 기안문 만들어줘」가 묻지 않고 「(추후 기재)」 초안). 사용자 말의 뜻을 가르는 라우팅이 아니라 양식 칸 이름과 날짜·금액 값 정규화이고, 날짜 값은 core/koDates.js mentionedDates를 그대로 쓴다. 모델에 맡긴 판정이 출력 형식 규칙에 밀려 한 번도 묻지 않았기 때문에 코드 계약으로 옮겼다."
+    },
+    "backend/src/services/boardTransfer.js": {
+      "max": 1,
+      "reason": "보드 이름에서 주소 조각(slug)을 만드는 값 정규화다(영문·숫자·한글이 아닌 글자를 「-」로). controllers/boards.js의 보드 만들기·복제에 한 벌씩 있던 것을 보드 템플릿 적용·파일 올리기와 함께 쓰도록 freeBoardSlug 하나로 옮겼다(#2822). 사용자 말의 뜻을 가르는 판정이 아니고 새로 더한 것도 아니다(boards.js 2 → 0)."
+    },
+    "backend/src/services/docForm/body.js": {
+      "max": 1,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 채울 본문의 항목 번호(1.·가.·1))로 줄을 단락으로 나눈다."
+    },
+    "backend/src/services/docForm/fill.js": {
+      "max": 1,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 품목표 값에 모델이 붙인 번호 칸(번호·순번·연번)을 떼어 낸다."
+    },
+    "backend/src/services/docForm/official.js": {
+      "max": 2,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 모델이 쓴 기안문의 「끝.」·「금○○원(금…원)」 표기를 셈으로 바로잡는다."
+    },
+    "backend/src/services/docForm/sums.js": {
+      "max": 1,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 모델이 쓴 표의 금액 글자를 수로 읽어 곱셈·합계를 검산한다."
+    },
+    "backend/src/services/docForm/texts.js": {
+      "max": 5,
+      "reason": "응답 문서(기안문) 양식의 글자 꼴을 읽는 규칙이다(2026-12-26, services/docForm). 사용자 말의 뜻을 가르지 않고, 양식의 「20  년  월  일」·「시 분」·「원」 앞 공란·항목 번호·「부터」 뒤 날짜를 채울 자리로 읽는다."
+    },
+    "backend/src/alter/eval/live/worlds/proposalForm.js": {
+      "max": 14,
+      "reason": "측정과 시험이 쓰는 익명 품의서 양식 HTML이다(2026-12-26). 정규식이 아니라 태그의 닫는 빗금(</p>…</p>)이 정규식처럼 세어진 것이고, 운영 경로에 없다."
+    },
+    "backend/src/alter/core/unbackedLookup.js": {
+      "max": 1,
+      "reason": "모델 출력 검사다(2026-12-26 teacher 측정). 답이 저장했다고 말하는 문장을 찾을 때, 수 바로 뒤의 「18점으로 올렸습니다」는 값을 높인 말이라 뺀다. 사용자 말의 뜻을 가르지 않는다."
+    },
+    "backend/src/services/aiDrafts/skills/deck/pageDesign.js": {
+      "max": 1,
+      "reason": "발표 쪽의 글자 폭을 재려고 한글·한자 글자 범위를 보는 정규식이다(차트의 chartGeometry.ts와 같은 셈). 모델이 낸 쪽 디자인에서 글이 칸을 넘는지 보는 출력 검사이고, 사용자 말을 판정하지 않는다."
+    },
+    "backend/src/services/pictures/pixabay.js": {
+      "max": 1,
+      "reason": "그림 찾기에 보내는 언어 값(lang=ko|en)을 정하려고 찾을 낱말에 한글 글자가 있는지 본다. 사용자 말의 뜻을 가르지 않는다."
+    },
+    "frontend/src/utils/weekday.ts": {
+      "max": 2,
+      "reason": "시간표 양식의 첫 줄에 학교가 적은 요일(「월」·「월요일」·「(월)」)을 0~6으로 읽는 값 정규화다. 사용자 말의 뜻을 가르지 않는다. 읽는 곳마다 따로 견주던 것을 이 파일 하나로 모았다."
+    },
+    "backend/src/utils/weekday.js": {
+      "max": 2,
+      "reason": "시간표 양식의 첫 줄에 학교가 적은 요일(「월」·「월요일」·「(월)」)을 0~6으로 읽는 값 정규화다. 사용자 말의 뜻을 가르지 않는다. 읽는 곳마다 따로 견주던 것을 이 파일 하나로 모았다."
+    }
+  }
+}

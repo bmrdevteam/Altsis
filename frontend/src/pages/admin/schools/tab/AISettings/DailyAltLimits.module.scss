@@ -1,0 +1,89 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--accent-1);
+
+  th,
+  td {
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--border-default-color);
+    text-align: right;
+    font-weight: 400;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th:first-child {
+    text-align: left;
+  }
+
+  thead th {
+    font-size: 12px;
+    color: var(--accent-3);
+  }
+}
+
+.number {
+  width: 92px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 6px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font-size: 13px;
+  text-align: right;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.notice {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--status-warning) 45%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--status-warning) 10%, transparent);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--accent-1);
+}
+
+.subTitle {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--accent-1);
+}
+
+.actions {
+  margin-top: 16px;
+}

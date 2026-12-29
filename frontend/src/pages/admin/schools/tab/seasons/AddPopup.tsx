@@ -27,6 +27,8 @@
  *
  */
 
+import i18n from "i18n";
+import { periodBackwards, periodBackwardsMessage } from "utils/seasonPeriod";
 import React, { useEffect, useRef, useState } from "react";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
@@ -34,7 +36,6 @@ import Popup from "components/popup/Popup";
 import Table from "components/tableV2/Table";
 
 import style from "style/pages/admin/schools.module.scss";
-
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import _ from "lodash";
 import { TSeason, TSeasonWithRegistrations } from "types/seasons";
@@ -53,49 +54,46 @@ type Props = {
 const Season = (props: Props) => {
   const { SeasonAPI } = useAPIv2();
   const fileInput = useRef<HTMLInputElement | null>(null);
-  const [jsonData, setJsonData] = useState(null);
 
   /**
    * upload json data
    * @returns upload json data & create form
    */
   
-  const handleProfileUploadButtonClick = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleProfileUploadButtonClick = () => {
     if (fileInput.current) fileInput.current.click();
   };
 
-  const handleFileChange = (e:any) => {
+  const handleFileChange = (e: any) => {
     const file = e.target.files[0];
     if (file) {
-      // 파일이 선택되었을 때 처리
       const reader = new FileReader();
 
-      // 파일 읽기가 완료되었을 때
-      reader.onload = (e:any) => {
+      reader.onload = (ev: any) => {
         try {
-          // 파일 내용을 JSON으로 파싱
-          const data = JSON.parse(e.target.result);
-          setJsonData(data);
-          // 데이터 베이스에 저장하기
-          setSelectedSeasonToCopy(data);
+          const data = JSON.parse(ev.target.result);
+          // 파일에서 가져온 데이터는 uploadedSeasonData에 저장
+          setUploadedSeasonData(data);
+          // 표시용으로 year, term만 설정 (_id는 사용하지 않음)
+          setSelectedSeasonToCopy({
+            _id: "", // 빈 문자열로 설정 (copyFrom 대신 copyFromData 사용)
+            year: data.year || i18n.t("admin:seasons.add.imported"),
+            term: data.term || "",
+          });
           setIsLoadingSelectedSeasonToCopy(true);
           setSelectSeasonToCopyPopupActive(false);
           alert(SUCCESS_MESSAGE);
         } catch (err) {
           ALERT_ERROR(err);
-          setJsonData(null);
+          setUploadedSeasonData(null);
         }
       };
 
-      // 파일 읽기 오류 처리
       reader.onerror = (err) => {
         ALERT_ERROR(err);
-        setJsonData(null);
+        setUploadedSeasonData(null);
       };
 
-      // 파일 읽기 시작
       reader.readAsText(file);
     }
   };
@@ -114,28 +112,42 @@ const Season = (props: Props) => {
     year: string;
     term: string;
   }>();
+  const [uploadedSeasonData, setUploadedSeasonData] = useState<any>(null);
   const [isLoadingSelectedSeasonToCopy, setIsLoadingSelectedSeasonToCopy] =
     useState<boolean>(false);
 
   const [selectSeasonToCopyPopupActive, setSelectSeasonToCopyPopupActive] =
     useState<boolean>(false);
+  const [copyRecurringEvents, setCopyRecurringEvents] =
+    useState<boolean>(false);
+  const [copySchoolCalendar, setCopySchoolCalendar] =
+    useState<boolean>(false);
 
   const onClickAddHandler = async () => {
-    if (inputRef.current.year === "") {
-      return alert("학년도를 입력해주세요");
-    }
-    if (inputRef.current.term === "") {
-      return alert("학기를 입력해주세요");
-    }
+    if (inputRef.current.year === "") return alert(i18n.t("admin:seasons.add.yearRequired"));
+    if (inputRef.current.term === "") return alert(i18n.t("admin:seasons.add.termRequired"));
 
+    if (periodBackwards(inputRef.current.period)) return alert(periodBackwardsMessage());
     try {
+      // 파일에서 가져온 데이터가 있으면 copyFromData 사용, 아니면 copyFrom 사용
+      const useUploadedData = uploadedSeasonData && !selectedSeasonToCopy?._id;
+
       const { season } = await SeasonAPI.CSeason({
         data: {
           school: props.school,
           year: inputRef.current.year,
           term: inputRef.current.term,
           period: inputRef.current.period,
-          copyFrom: selectedSeasonToCopy?._id,
+          copyFromData: useUploadedData ? uploadedSeasonData : undefined,
+          copyFrom: !useUploadedData ? selectedSeasonToCopy?._id : undefined,
+          copyRecurringEvents:
+            !useUploadedData && selectedSeasonToCopy?._id
+              ? copyRecurringEvents
+              : undefined,
+          copySchoolCalendar:
+            !useUploadedData && selectedSeasonToCopy?._id
+              ? copySchoolCalendar
+              : undefined,
         },
       });
       alert(SUCCESS_MESSAGE);
@@ -173,14 +185,14 @@ const Season = (props: Props) => {
         setState={props.setPopupActive}
         style={{ maxWidth: "800px", width: "100%" }}
         closeBtn
-        title={"학기 추가"}
+        title={i18n.t("admin:seasons.add.title")}
         contentScroll
       >
         <div>
           <div style={{ display: "flex", gap: "12px", marginTop: "24px" }}>
             <Input
               appearence="flat"
-              label="학년도"
+              label={i18n.t("admin:seasons.year")}
               required={true}
               onChange={(e: any) => {
                 inputRef.current.year = e.target.value.trim();
@@ -191,7 +203,7 @@ const Season = (props: Props) => {
             <Input
               style={{ maxHeight: "30px" }}
               appearence="flat"
-              label="학기"
+              label={i18n.t("admin:seasons.term")}
               onChange={(e: any) => {
                 inputRef.current.term = e.target.value.trim();
               }}
@@ -201,7 +213,7 @@ const Season = (props: Props) => {
           <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
             <Input
               appearence="flat"
-              label="학기 시작"
+              label={i18n.t("admin:seasons.start")}
               type="date"
               onChange={(e: any) => {
                 inputRef.current.period.start = e.target.value;
@@ -209,7 +221,7 @@ const Season = (props: Props) => {
             />
             <Input
               appearence="flat"
-              label="학기 종료"
+              label={i18n.t("admin:seasons.add.end")}
               type="date"
               onChange={(e: any) => {
                 inputRef.current.period.end = e.target.value;
@@ -217,9 +229,9 @@ const Season = (props: Props) => {
             />
           </div>
           <div style={{ marginTop: "24px" }}>
-            <div className={style.label}>복사할 학기 선택</div>
+            <div className={style.label}>{i18n.t("admin:seasons.add.copyFrom")}</div>
             <div className={style.description}>
-              사용자 등록 정보, 교과목, 강의실, 양식, 권한이 복사됩니다.
+              {i18n.t("admin:seasons.add.copyDesc")}
             </div>
             <div style={{ display: "flex", gap: "24px" }}>
               {!isLoadingSelectedSeasonToCopy && (
@@ -228,7 +240,7 @@ const Season = (props: Props) => {
                   defaultValue={
                     selectedSeasonToCopy
                       ? `${selectedSeasonToCopy.year} ${selectedSeasonToCopy.term}`
-                      : "선택된 학기 없음"
+                      : i18n.t("admin:seasons.add.noneChosen")
                   }
                   disabled
                 />
@@ -244,9 +256,45 @@ const Season = (props: Props) => {
                   setSelectSeasonToCopyPopupActive(true);
                 }}
               >
-                학기 선택
+                {i18n.t("admin:seasons.add.choose")}
               </Button>
             </div>
+            {selectedSeasonToCopy?._id && (
+              <div style={{ display: "flex", gap: "24px", marginTop: "12px" }}>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "14px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={copyRecurringEvents}
+                    onChange={(e) => setCopyRecurringEvents(e.target.checked)}
+                  />
+                  {i18n.t("admin:seasons.add.copyRecurring")}
+                </label>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "14px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={copySchoolCalendar}
+                    onChange={(e) => setCopySchoolCalendar(e.target.checked)}
+                  />
+                  {i18n.t("admin:seasons.add.copyCalendar")}
+                </label>
+              </div>
+            )}
           </div>
           <Button
             type={"ghost"}
@@ -258,13 +306,13 @@ const Season = (props: Props) => {
               marginTop: "24px",
             }}
           >
-            생성
+            {i18n.t("admin:c.create")}
           </Button>
         </div>
       </Popup>
       {selectSeasonToCopyPopupActive && (
         <Popup
-          title="복사할 학기 선택"
+          title={i18n.t("admin:seasons.add.copyFrom")}
           setState={setSelectSeasonToCopyPopupActive}
           closeBtn
           contentScroll
@@ -278,11 +326,12 @@ const Season = (props: Props) => {
               }}
               onClick={() => {
                 setSelectedSeasonToCopy(undefined);
+                setUploadedSeasonData(null); // 업로드 데이터도 초기화
                 setIsLoadingSelectedSeasonToCopy(true);
                 setSelectSeasonToCopyPopupActive(false);
               }}
             >
-              선택하지 않고 진행하기
+              {i18n.t("admin:seasons.add.skip")}
             </Button>
           }
         >
@@ -299,10 +348,10 @@ const Season = (props: Props) => {
           marginBottom: "4px",
           width: "100%",
         }}
-          onClick={(e: any) => {
-            handleProfileUploadButtonClick(e);
+          onClick={() => {
+            handleProfileUploadButtonClick();
           }}>
-          파일 업로드
+          {i18n.t("admin:seasons.add.uploadFiles")}
         </button>
         <input
           type="file"
@@ -327,23 +376,24 @@ const Season = (props: Props) => {
                 textAlign: "center",
               },
               {
-                text: "학년도",
+                text: i18n.t("admin:seasons.year"),
                 key: "year",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "학기",
+                text: i18n.t("admin:seasons.term"),
                 key: "term",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "선택",
+                text: i18n.t("admin:c.select"),
                 key: "select",
                 type: "button",
                 onClick: (e: any) => {
                   setSelectedSeasonToCopy(e);
+                  setUploadedSeasonData(null); // 테이블에서 선택하면 업로드 데이터 초기화
                   setIsLoadingSelectedSeasonToCopy(true);
                   setSelectSeasonToCopyPopupActive(false);
                 },

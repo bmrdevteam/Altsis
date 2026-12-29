@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "delete",
+        "pin",
+        "unpin"
+      ],
+      "description": "delete 글 하나 지우기, pin 보드 목록 맨 위에 고정, unpin 고정 풀기"
+    },
+    "post": {
+      "description": "글 제목(일부) 또는 id. 비우면 지금 연 글",
+      "type": "string",
+      "maxLength": 120
+    },
+    "board": {
+      "description": "보드 이름. 비우면 지금 연 보드",
+      "type": "string",
+      "maxLength": 80
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "action",
+    "next_steps"
+  ],
+  "additionalProperties": false
+}

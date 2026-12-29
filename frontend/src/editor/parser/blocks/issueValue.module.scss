@@ -1,0 +1,37 @@
+/* 아직 발급하지 않은 문서의 번호·서명 자리. 종이에는 나오지 않는다. */
+.slot {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  line-height: 1.5;
+  opacity: 0.45;
+
+  @media print {
+    display: none;
+  }
+}
+
+.sign {
+  display: inline-block;
+  vertical-align: middle;
+
+  img {
+    display: block;
+    width: auto;
+    // 흰 바탕째 찍은 그림도 글자를 가리지 않는다.
+    mix-blend-mode: multiply;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* 좁은 칸에서 줄이 바뀌어도 서명은 앞 글자와 함께 넘어간다 */
+.keep {
+  white-space: nowrap;
+}
+
+/* 「학교장」 끝 글자에 조금 겹쳐 찍는다 */
+.overlap {
+  margin-left: -0.5em;
+}

@@ -1,0 +1,102 @@
+{
+  "type": "object",
+  "properties": {
+    "classTitle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "새 수업 이름"
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "교과목(학기 교과목 목록의 「교과 / 과목」 또는 과목 이름)"
+    },
+    "periods": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+      },
+      "description": "수업 시간 전체(예: [\"월 3교시\", \"수 4교시\"]). 학점은 칸 수로 정해짐"
+    },
+    "classroom": {
+      "description": "강의실 이름(학기 강의실 목록, 비우면 강의실 없음)",
+      "type": "string",
+      "maxLength": 40
+    },
+    "limit": {
+      "description": "수강정원(0은 제한 없음). 사용자가 말하지 않았으면 비움",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999
+    },
+    "teachers": {
+      "description": "담당 교사 이름. 비우면 나",
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "entries": {
+      "description": "강의계획서 칸 값(필수 칸은 채워야 개설됨)",
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "강의계획서 양식의 칸 이름"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 6000,
+            "description": "그 칸에 넣을 글. 고르는 칸은 선택지 이름"
+          }
+        },
+        "required": [
+          "field",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "classTitle",
+    "subject",
+    "periods",
+    "next_steps"
+  ],
+  "additionalProperties": false
+}

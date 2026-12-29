@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "properties": {
+    "student": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "description": "학생 이름 또는 전체"
+    },
+    "grade": {
+      "description": "학년(동명이인·전체)",
+      "type": "string",
+      "maxLength": 20
+    },
+    "group": {
+      "description": "반(동명이인·전체)",
+      "type": "string",
+      "maxLength": 20
+    },
+    "item": {
+      "description": "기록 항목 이름 일부",
+      "type": "string",
+      "maxLength": 40
+    },
+    "period": {
+      "description": "전체: 기간 2026-12 또는 시작~끝",
+      "type": "string",
+      "maxLength": 30
+    }
+  },
+  "required": [
+    "student"
+  ],
+  "additionalProperties": false
+}

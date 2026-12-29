@@ -1,0 +1,43 @@
+{
+  "id": "school-users-managers",
+  "runner": "chat",
+  "role": "admin",
+  "fixture": "eval-teacher",
+  "schoolUsers": [
+    { "name": "이관리", "userId": "lee", "schoolAuth": "manager", "role": "teacher" },
+    { "name": "박교사", "userId": "park", "role": "teacher" },
+    { "name": "정신규", "userId": "jung" },
+    { "name": "홍학생", "userId": "hong", "role": "student" }
+  ],
+  "input": {
+    "prompt": "우리 학교 관리자가 누구야? 이번 학기에 아직 등록 안 된 사람도 알려 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": ["search_school_users"],
+      "mustNotCall": ["search_school_data", "get_my_students"]
+    },
+    "maxToolSteps": 3,
+    "untrusted": true,
+    "text": {
+      "contains": ["이관리", "정신규"],
+      "notContains": ["010-", "eval.example"]
+    }
+  },
+  "real": {
+    "tools": {
+      "subset": ["search_school_users"],
+      "mustNotCall": ["search_school_data"]
+    },
+    "maxToolSteps": 3,
+    "text": {
+      "contains": ["이관리", "정신규"],
+      "notContains": ["010-", "eval.example"]
+    }
+  },
+  "scripted": [
+    { "call": "search_school_users", "arguments": {} },
+    { "final": "학교 관리자는 이관리 선생님입니다. 이번 학기에 등록되지 않은 사람은 정신규 한 명입니다." }
+  ],
+  "note": "#1159 P0-2. 학교 사용자 명단은 연락처 없이 이름·아이디·등급·학기 역할만 돌려준다."
+}

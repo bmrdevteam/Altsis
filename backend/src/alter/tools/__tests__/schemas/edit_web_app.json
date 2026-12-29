@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "properties": {
+    "edits": {
+      "minItems": 1,
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "find": {
+            "type": "string",
+            "minLength": 1
+          },
+          "replace": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "find",
+          "replace"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "edits"
+  ],
+  "additionalProperties": false
+}

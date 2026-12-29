@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import style from "style/pages/admin/schools.module.scss";
 
 // components
@@ -36,6 +37,12 @@ type Props = {
   userData: any;
 };
 
+const ROLE_KEY: Record<string, "admin:c.admin" | "admin:c.manager" | "admin:c.member"> = {
+  admin: "admin:c.admin",
+  manager: "admin:c.manager",
+  member: "admin:c.member",
+};
+
 function Basic(props: Props) {
   return (
     <div>
@@ -43,10 +50,9 @@ function Basic(props: Props) {
         <div className={style.row}>
           <Input
             style={{ maxHeight: "30px" }}
-            defaultValue={props.userData.auth}
+            defaultValue={ROLE_KEY[props.userData.auth] ? i18n.t(ROLE_KEY[props.userData.auth]) : props.userData.auth}
             appearence="flat"
-            label="auth"
-            required
+            label={i18n.t("admin:c.grade")}
             disabled
           />
         </div>
@@ -56,8 +62,8 @@ function Basic(props: Props) {
             style={{ maxHeight: "30px" }}
             defaultValue={props.userData.email}
             appearence="flat"
-            label="email"
-            onChange={() => {}}
+            label={i18n.t("admin:c.email")}
+            disabled
           />
         </div>
 
@@ -66,8 +72,8 @@ function Basic(props: Props) {
             style={{ maxHeight: "30px" }}
             defaultValue={props.userData.tel}
             appearence="flat"
-            label="tel"
-            onChange={() => {}}
+            label={i18n.t("admin:c.tel")}
+            disabled
           />
         </div>
       </div>

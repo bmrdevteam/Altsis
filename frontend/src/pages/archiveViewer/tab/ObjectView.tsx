@@ -1,291 +1,34 @@
-import { useAuth } from "contexts/authContext";
-import style from "style/pages/archive.module.scss";
-import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-
+import ArchiveObjectField from "pages/archive/ArchiveObjectField";
+import { ROW_KEY } from "pages/archive/useArchiveRecords";
+import useStableActions from "pages/archive/useStableActions";
 import Loading from "components/loading/Loading";
+import style from "style/pages/archive.module.scss";
+import useMyArchive, { MyArchiveProps } from "../useMyArchive";
 
-import _ from "lodash";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+/** 본인 기록과 자녀 기록의 단일 항목 */
+const ObjectView = (props: MyArchiveProps) => {
+  const { label, fields, records, editable, top } = useMyArchive(props, "object");
+  const act = useStableActions({ edit: records.edit, putFile: records.editNow, focus: () => undefined });
 
-type Props = {};
-
-const One = (props: Props) => {
-  const { ArchiveAPI, FileAPI } = useAPIv2();
-  const { pid } = useParams(); // archive label ex) 인적 사항
-  const navigate = useNavigate();
-
-  const { currentSchool, currentRegistration } = useAuth();
-
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [archiveId, setArchiveId] = useState<string>("");
-  const [archiveData, setArchiveData] = useState<any>({});
-
-  const [refresh, setRefresh] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (isLoading && currentRegistration && pid) {
-      ArchiveAPI.RArchiveByRegistration({
-        query: { registration: currentRegistration?._id, label: pid },
-      })
-        .then(({ archive }) => {
-          setArchiveId(archive._id);
-          setArchiveData(archive.data[pid]);
-        })
-        .then(() => {
-          setIsLoading(false);
-        })
-        .catch((err) => {
-          ALERT_ERROR(err);
-        });
-    }
-  }, [isLoading]);
-
-  useEffect(() => {
-    if (refresh) setRefresh(false);
-  }, [refresh]);
-
-  function formArchive() {
-    return (
-      currentSchool.formArchive?.filter((val: any) => {
-        return val.label === pid;
-      })[0] ?? { fields: [] }
-    );
-  }
-
-  const fieldInput = (label: string, index: number) => {
-    return (
-      <div className={style.field} key={index}>
-        <div className={style.label}>{label}</div>
-        <textarea
-          defaultValue={archiveData?.[label] || ""}
-          className={style.input}
-          rows={1}
-          disabled
-        />
-      </div>
-    );
-  };
-
-  const fieldFile = (label: string, index: number) => {
-    /* if file is uploaded */
-    if (archiveData?.[label]?.preSignedUrl) {
-      return (
-        <div className={style.field} key={index}>
-          <div className={style.label}>{label}</div>
-          <div
-            style={{
-              marginLeft: "24px",
-              marginRight: "24px",
-              display: "flex",
-              flex: "auto",
-            }}
-          >
-            <div
-              style={{
-                flex: "auto",
-                display: "flex",
-                alignItems: "center",
-                flexDirection: "column",
-                margin: "12px",
-              }}
-            >
-              <span
-                style={{
-                  color: "gray",
-                  textDecorationLine: "underline",
-                  cursor: "pointer",
-                }}
-                onClick={async () => {
-                  try {
-                    const { preSignedUrl } = await FileAPI.RSignedUrlArchive({
-                      query: {
-                        key: archiveData?.[label]?.key,
-                        archive: archiveId,
-                        label: pid ?? "",
-                        fieldLabel: label,
-                        fileName: archiveData?.[label]?.originalName,
-                      },
-                    });
-
-                    const anchor = document.createElement("a");
-                    anchor.href = preSignedUrl;
-                    anchor.download = archiveData?.originalName;
-
-                    anchor.click();
-                  } catch (err) {
-                    alert("Failed to download file; URL is expired");
-                  }
-                }}
-              >
-                {archiveData?.[label]?.originalName || "untitled"}
-              </span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-    /* if file is not uploaded */
-    return (
-      <div className={style.field} key={index}>
-        <div className={style.label}>{label}</div>
-        <div
-          style={{
-            marginLeft: "24px",
-            marginRight: "24px",
-            display: "flex",
-            flex: "auto",
-          }}
-        >
-          <div
-            style={{
-              flex: "auto",
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: "12px",
-              marginTop: "12px",
-              marginBottom: "12px",
-            }}
-          ></div>
-        </div>
-      </div>
-    );
-  };
-
-  const fieldFileImage = (label: string, index: number) => {
-    /* if image is uploaded */
-    if (archiveData?.[label]?.preSignedUrl) {
-      return (
-        <div className={style.field} key={index}>
-          <div className={style.label}>{label}</div>
-          <div
-            style={{
-              marginLeft: "24px",
-              marginRight: "24px",
-              display: "flex",
-              flex: "auto",
-            }}
-          >
-            <div
-              style={{
-                flex: "auto",
-                display: "flex",
-                alignItems: "center",
-                flexDirection: "column",
-                maxWidth: "240px",
-                margin: "12px",
-              }}
-            >
-              <img
-                src={archiveData?.[label]?.preSignedUrl}
-                onError={async (e) => {
-                  e.currentTarget.onerror = null;
-                  const { preSignedUrl, expiryDate } =
-                    await FileAPI.RSignedUrlArchive({
-                      query: {
-                        key: archiveData?.[label]?.key,
-                        archive: archiveId,
-                        label: pid ?? "",
-                        fieldLabel: label,
-                        fileName: archiveData?.[label]?.originalName,
-                      },
-                    });
-
-                  archiveData[label].preSignedUrl = preSignedUrl;
-                  archiveData[label].expiryDate = expiryDate;
-
-                  setRefresh(true);
-                }}
-                alt="profile"
-              />
-
-              <span
-                style={{
-                  color: "gray",
-                  textDecorationLine: "underline",
-                  cursor: "pointer",
-                }}
-                onClick={async () => {
-                  try {
-                    const { preSignedUrl } = await FileAPI.RSignedUrlArchive({
-                      query: {
-                        key: archiveData?.[label]?.key,
-                        archive: archiveId,
-                        label: pid ?? "",
-                        fieldLabel: label,
-                        fileName: archiveData?.[label]?.originalName,
-                      },
-                    });
-
-                    const anchor = document.createElement("a");
-                    anchor.href = preSignedUrl;
-                    anchor.download = archiveData[label]?.originalName;
-
-                    anchor.click();
-                  } catch (err) {
-                    alert("Failed to download file; URL is expired");
-                  }
-                }}
-              >
-                {archiveData[label]?.originalName || "untitled"}
-              </span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-    /* if image is not uploaded */
-    return (
-      <div className={style.field} key={index}>
-        <div className={style.label}>{label}</div>
-        <div
-          style={{
-            marginLeft: "24px",
-            marginRight: "24px",
-            display: "flex",
-            flex: "auto",
-          }}
-        >
-          <div
-            style={{
-              flex: "auto",
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: "12px",
-              marginTop: "12px",
-              marginBottom: "12px",
-            }}
-          ></div>
-        </div>
-      </div>
-    );
-  };
-
-  return !isLoading && !refresh ? (
+  return (
     <>
-      <div className={style.content} style={{ paddingBottom: "24px" }}>
-        <div style={{ marginTop: "24px" }}>
-          {formArchive().fields?.map((val: any, index: number) => {
-            if (
-              val.type === "input" ||
-              val.type === "input-number" ||
-              val.type === "select"
-            ) {
-              return fieldInput(val.label, index);
-            }
-            if (val.type === "file-image") {
-              return fieldFileImage(val.label, index);
-            }
-            if (val.type === "file") {
-              return fieldFile(val.label, index);
-            }
-          })}
+      {top}
+      {records.isLoading ? (
+        <Loading height={"calc(100vh - 55px)"} />
+      ) : (
+        <div className={style.content} style={{ paddingBottom: "24px" }}>
+          {records.rows.map((row) => (
+            <div key={row[ROW_KEY]}>
+              {fields.map((field) => (
+                <ArchiveObjectField key={field.label} label={label} field={field} row={row} editable={editable} act={act} />
+              ))}
+            </div>
+          ))}
         </div>
-      </div>
+      )}
+      {records.popups}
     </>
-  ) : (
-    <Loading height={"calc(100vh - 55px)"} />
   );
 };
 
-export default One;
+export default ObjectView;

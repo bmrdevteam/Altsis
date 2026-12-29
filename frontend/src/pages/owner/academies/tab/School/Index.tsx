@@ -27,8 +27,10 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import { copyClipBoard } from "functions/functions";
 
 // components
@@ -39,7 +41,7 @@ type Props = {};
 const School = (props: Props) => {
   const { AcademyAPI } = useAPIv2();
   const { pid: academyId = "" } = useParams<"pid">();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
 
   /* document list */
   const [documentList, setDocumentList] = useState<any>();
@@ -62,7 +64,7 @@ const School = (props: Props) => {
 
   return (
     <div>
-      <div style={{ marginTop: "24px" }}>
+      <div>
         <Table
           type="object-array"
           control
@@ -89,18 +91,21 @@ const School = (props: Props) => {
               width: "96px",
             },
             {
-              text: "학교 ID",
+              text: i18n.t("owner:col.schoolId"),
               key: "schoolId",
+              card: "sub",
               type: "text",
             },
             {
-              text: "학교 이름",
+              text: i18n.t("owner:col.schoolName"),
               key: "schoolName",
+              card: "title",
               type: "text",
             },
             {
-              text: "자세히",
+              text: i18n.t("owner:col.detail"),
               key: "detail",
+              card: "open",
               type: "button",
               onClick: (e: any) => {
                 navigate(e._id);

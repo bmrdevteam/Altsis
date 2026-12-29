@@ -1,0 +1,74 @@
+name: test-frontend-pipeline
+
+on:
+  push:
+    branches: [test-frontend]
+
+# 같은 서버로 가는 배포는 한 번에 하나만 돈다. 늦게 시작한 배포가 먼저 끝나 앞 커밋이 새 커밋을 덮던 것(#2490).
+# 도는 배포는 끊지 않고(반쯤 올라간 서버가 남지 않게), 기다리는 것 가운데 마지막 커밋만 돈다.
+concurrency:
+  group: test-frontend-deploy
+  cancel-in-progress: false
+
+jobs:
+  frontend-CI:
+    name: test-frontend-CI/CD
+    runs-on: ubuntu-22.04
+    env:
+      CLIENT_PORT: ${{secrets.CLIENT_PORT_DEV}}
+      CI: false
+
+    steps:
+      # 체크아웃
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          # 새 소식(frontend/scripts/news): 이 서버에 올라간 PR인지 커밋 기록으로 가른다
+          fetch-depth: 0
+
+      # 캐시 받아오기
+      - name: Cache node modules
+        uses: actions/cache@v3
+        with:
+          path: node_modules
+          key: ${{ runner.OS }}-test-build-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.OS }}-build-
+            ${{ runner.OS }}-
+
+      - name: Set .env File
+        run: |
+          cd frontend
+          echo "PORT=${{env.CLIENT_PORT}}" >> .env
+          echo "REACT_APP_SERVER_URL=${{secrets.SERVER_URL_TEST}}" >> .env
+          echo "REACT_APP_GOOGLE_CLIENT_ID=${{secrets.GOOGLE_CLIENT_ID}}" >> .env
+          echo "REACT_APP_GOOGLE_CALENDAR_API_KEY=${{secrets.REACT_APP_GOOGLE_CALENDAR_API_KEY}}" >> .env
+
+      - name: Install Dependencies and Build
+        env:
+          # 새 소식을 PR 설명에서 읽는 데만 쓴다
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd frontend
+          yarn
+          yarn build
+
+      - name: Deploy
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.S3_ACCESSKEYID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRETACCESSKEY }}
+          AWS_REGION: ${{ secrets.S3_REGION }}
+
+        run: |
+          cd frontend
+          put() {
+            aws s3 sync \
+            --acl public-read \
+            --cache-control private,max-age=0,must-revalidate \
+            "$@" \
+            ./build ${{secrets.S3_BUCKET_CLIENT_TEST}}
+          }
+          # 올리는 동안에도 화면이 열리게 차례를 지킨다: 스크립트를 먼저, 그것을 부르는 html을 다음에, 옛 파일 지우기는 끝에.
+          put --exclude "*.html" --exclude "*.json"
+          put --exclude "*" --include "*.html" --include "*.json"
+          put --delete

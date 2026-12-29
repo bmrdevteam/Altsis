@@ -27,20 +27,24 @@
  *
  */
 
+import i18n from "i18n";
+import { getGuestAcademy, setGuestAcademy, useGuestAcademy } from "i18n/guestAcademy";
+import { guestAcademyId } from "i18n/useGuestLocale";
 import { useEffect, useRef, useState } from "react";
 import style from "style/pages/login.module.scss";
 import Button from "components/button/Button";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCookies } from "react-cookie";
 import Svg from "../../assets/svg/Svg";
+import altsisLogo from "../../assets/img/altsis-logo.png";
 
 import axios from "axios";
 
 import Input from "components/input/Input";
+import Loading from "components/loading/Loading";
 
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { GoogleLoginBtn } from "hooks/useGoogleLogin";
-// import useFormValidation from "../hooks/useFormValidation";
 
 /**
  *
@@ -83,20 +87,18 @@ const Login = () => {
   const [errorMessage, setErrorMessage] = useState<string>("");
 
   /**
-   * to indicate when the data from the backend has mounted
-   */
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-
-  /**
-   * current selected academy - from the backend
-   */
-  const [academyId, setAcademyId] = useState<string>("");
-  const [academyName, setAcademyName] = useState<string>("");
-  /**
    * cookies hook
    * {@link https://www.npmjs.com/package/react-cookie}
    */
   const [cookies, setCookie, removeCookie] = useCookies(["academyId"]);
+
+  /**
+   * 로그인할 학원. 읽을 때까지 입력 칸을 그리지 않는다: 학원을 모르면 로그인할 수 없고,
+   * 학원을 읽으면 이름과 언어가 정해지며 화면이 새로 그려져 쓰던 글이 지워진다.
+   */
+  const wantedId = guestAcademyId(pid, cookies.academyId);
+  const guest = useGuestAcademy();
+  const academy = guest?.academyId === wantedId ? guest : null;
 
   /**
    * react-router navigation
@@ -112,54 +114,36 @@ const Login = () => {
   const loadAcademyData = async (academyId: string) => {
     AcademyAPI.RAcademy({ query: { academyId } })
       .then(({ academy }) => {
-        setAcademyId(academy.academyId);
-        setAcademyName(academy.academyName);
         setCookie("academyId", academy.academyId, {
           path: "/",
           expires: date,
         });
-        setIsLoading(false);
+        setGuestAcademy(academy);
       })
       .catch((err) => {
         ALERT_ERROR(err);
-        removeCookie("academyId");
+        if (err?.response?.status === 404) removeCookie("academyId"); // 서버에 닿지 않은 때는 아카데미 ID를 지키고, 없는 아카데미일 때만 지운다(#2667)
         navigate(`/login`, { replace: true });
       });
   };
 
+  // 로그인한 사람은 여기 오기 전에 라우터가 첫 화면으로 보낸다(AuthProvider가 이미 확인했다).
   useEffect(() => {
-    UserAPI.RMySelf()
-      .then(() => {
-        // if user is already logged in
-        navigate(`/`, { replace: true });
-      })
-      .catch((err) => {
-        setIsLoading(true);
-      });
-  }, []);
+    if (!wantedId) navigate(`/login`, { replace: true });
+    else if (getGuestAcademy()?.academyId !== wantedId) loadAcademyData(wantedId);
+  }, [wantedId]);
 
-  useEffect(() => {
-    if (isLoading) {
-      if (!pid || pid === "undefined" || pid === "0") {
-        if (cookies.academyId && cookies.academyId !== "0") {
-          loadAcademyData(cookies.academyId);
-        } else {
-          navigate(`/login`, { replace: true });
-        }
-      } else {
-        loadAcademyData(pid);
-      }
-    }
-  }, [isLoading]);
+  if (!academy) return <Loading height="100vh" />;
+  const { academyId, academyName } = academy;
 
   const onLoginSubmit = async () => {
     try {
       if (userIdRef.current.trim() === "") {
-        alert("아이디를 입력해주세요");
+        alert(i18n.t("common:login.idRequired"));
         return;
       }
       if (passwordRef.current.trim() === "") {
-        alert("비밀번호를 입력해주세요");
+        alert(i18n.t("common:login.passwordRequired"));
         return;
       }
       await UserAPI.LoginLocal({
@@ -184,10 +168,11 @@ const Login = () => {
     }
   };
 
-  return !isLoading ? (
+  return (
     <>
       <div className={style.section}>
         <div className={style.container}>
+          <div className={style.eyebrow}>Altsis</div>
           <div className={style.title}>{academyName}</div>
           <div
             style={{ display: "flex", gap: "12px", flexDirection: "column" }}
@@ -196,8 +181,9 @@ const Login = () => {
 
             <Input
               invalid={!userIdInputValid}
-              label="아이디"
-              placeholder="아이디 입력"
+              label={i18n.t("common:login.id")}
+              autoComplete="username"
+              placeholder={i18n.t("common:login.idPlaceholder")}
               onChange={(e: any) => {
                 userIdRef.current = e.target.value;
               }}
@@ -206,8 +192,9 @@ const Login = () => {
             />
             <Input
               invalid={!passwordInputValid}
-              label="비밀번호"
-              placeholder="비밀번호 입력"
+              label={i18n.t("common:login.password")}
+              autoComplete="current-password"
+              placeholder={i18n.t("common:login.passwordPlaceholder")}
               onChange={(e: any) => {
                 passwordRef.current = e.target.value;
               }}
@@ -224,9 +211,18 @@ const Login = () => {
               required
               style={{ borderRadius: "8px" }}
             />
+            <button
+              type="button"
+              className={style.text_link}
+              onClick={() => {
+                navigate(`/${academyId}/reset-password`);
+              }}
+            >
+              {i18n.t("common:login.findPassword")}
+            </button>
 
             <Button onClick={onLoginSubmit} style={{ borderRadius: "8px" }}>
-              로그인
+              {i18n.t("common:login.signIn")}
             </Button>
           </div>
           <div style={{ height: "8px" }}></div>
@@ -238,23 +234,39 @@ const Login = () => {
             }}
             style={{ borderRadius: "8px", height: "42px" }}
           >
-            다른 아카데미 선택
+            {i18n.t("common:login.otherAcademy")}
           </Button>
           <div style={{ height: "8px" }}></div>
           <GoogleLoginBtn academyId={academyId} />
         </div>
       <div className={style.container_logo}>
-        <div className={style.logo}
-          onClick={() => {
-            window.open("https://github.com/bmrdevteam/Altsis", "_blank");
-        }}>
-            <Svg type={"github"} width="40px" height="40px" text-align ="center" style={{textAlign : "center"}}/>
+        <div className={style.links}>
+          <button
+            type="button"
+            className={style.guide_link}
+            onClick={() => navigate("/guide")}
+            title={i18n.t("common:login.guide")}
+            aria-label={i18n.t("common:login.guide")}
+          >
+            <img src={altsisLogo} alt="" width={40} height={35} />
+          </button>
+          <div
+            className={style.logo}
+            onClick={() => {
+              window.open("https://github.com/bmrdevteam/Altsis", "_blank");
+            }}
+          >
+            <Svg
+              type={"github"}
+              width="40px"
+              height="40px"
+              style={{ textAlign: "center" }}
+            />
+          </div>
         </div>
       </div>
       </div>
     </>
-  ) : (
-    <div className={style.section}></div>
   );
 };
 

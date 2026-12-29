@@ -1,4 +1,5 @@
 import { createClient } from "redis";
+import { logger } from "../../log/logger.js";
 
 let isConnected = false;
 let client = undefined;
@@ -25,29 +26,11 @@ if (
 client.connect();
 
 client.on("error", function (err) {
-  console.error(err);
+  logger.error(err.message);
 });
 
 client.on("ready", async () => {
-  // clean up "io/notification/*" data (only in production)
-
-  if (process.env.NODE_ENV?.trim() === "production") {
-    const [keys1, keys2] = await Promise.all([
-      client.v4.hGetAll("io/notification/sid-user"),
-      client.v4.hGetAll("io/notification/user-sidList"),
-    ]);
-
-    await Promise.all([
-      Object.keys(keys1).forEach((key) =>
-        client.hDel("io/notification/sid-user", key)
-      ),
-      Object.keys(keys2).forEach((key) =>
-        client.hDel("io/notification/user-sidList", key)
-      ),
-    ]);
-  }
-
-  console.log("✅ Redis is connected");
+  logger.info("Redis is connected");
   isConnected = true;
 });
 

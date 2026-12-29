@@ -1,0 +1,90 @@
+name: alter-eval
+
+# 시험 서버가 직접 Alter를 잰다(backend/src/alter/eval/live/serverLiveRun.js). 브라우저 측정 화면 대신 쓴다.
+# 기본 브랜치(dev)는 건드리지 않는다(사용자 결정, 2026-12-18). 그래서 dev에 있어야 켜지는 댓글 명령·화면 버튼은 쓰지 않고:
+#  - 시작: alter-eval-run 브랜치의 .github/alter-eval-request 파일을 바꿔 올리면 돈다. 첫 줄 `/alter-eval [set=…] [only=a,b] [failed] [model=…] [effort=…]`.
+#  - 한 번 돈 뒤에는 API로 workflow_dispatch(ref: alter-eval-run)도 된다.
+# 브랜치에 쓸 수 있는 사람만 시작할 수 있다. 하루 상한은 없고, 오늘 쓴 Alt를 로그에 찍는다(2026-12-26 사용자).
+# 이 로그는 공개다: 숫자와 떨어진 문제 id·까닭만 찍는다. 답 원문은 시험 서버에 남는다.
+# 필요한 것: 비밀값 ALTER_EVAL_USER_ID·ALTER_EVAL_PASSWORD(측정용 관리자). 학원·학교는 변수로 바꿀 수 있고 기본은 alt·시험용 햇살.
+on:
+  workflow_dispatch:
+    inputs:
+      set:
+        description: "문제 묶음"
+        type: choice
+        options: [baseline, newtools, regress, daybrief, daybrief2, haetsal, chat, skill, skill-agent, office]
+        default: baseline
+      only:
+        description: "고른 문제 id(쉼표로). 비우면 묶음 전체"
+        type: string
+        default: ""
+      failed_only:
+        description: "지난 회차에서 떨어진 문제만(통과한 문제는 그 결과를 다시 씀)"
+        type: boolean
+        default: false
+      model:
+        description: "이 회차에만 쓸 모델(비우면 학원 설정). 예: gpt-6-luna"
+        type: string
+        default: ""
+      effort:
+        description: "이 회차에만 쓸 OpenAI 추론 강도(비우면 코드 기본)"
+        type: choice
+        options: ["", none, minimal, low, medium, high, xhigh, max]
+        default: ""
+  push:
+    branches: [alter-eval-run]
+    paths: [".github/alter-eval-request"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: alter-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 요청 읽기
+        id: req
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_SET: ${{ inputs.set }}
+          INPUT_ONLY: ${{ inputs.only }}
+          INPUT_FAILED_ONLY: ${{ inputs.failed_only }}
+          INPUT_MODEL: ${{ inputs.model }}
+          INPUT_EFFORT: ${{ inputs.effort }}
+        run: node .github/scripts/alter-eval-request.mjs
+      - name: 측정
+        if: steps.req.outputs.ok == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ALTER_EVAL_BASE: ${{ vars.ALTER_EVAL_BASE }}
+          ALTER_EVAL_ACADEMY: ${{ vars.ALTER_EVAL_ACADEMY || 'alt' }}
+          ALTER_EVAL_SCHOOL: ${{ vars.ALTER_EVAL_SCHOOL || '시험용 햇살' }}
+          ALTER_EVAL_USER_ID: ${{ secrets.ALTER_EVAL_USER_ID }}
+          ALTER_EVAL_PASSWORD: ${{ secrets.ALTER_EVAL_PASSWORD }}
+          EVAL_SET: ${{ steps.req.outputs.set }}
+          EVAL_ONLY: ${{ steps.req.outputs.only }}
+          EVAL_FAILED_ONLY: ${{ steps.req.outputs.failed_only }}
+          EVAL_MODEL: ${{ steps.req.outputs.model }}
+          EVAL_EFFORT: ${{ steps.req.outputs.effort }}
+        run: node .github/scripts/alter-eval-run.mjs
+      # 브랜치에 .github/alter-eval-pubkey.pem이 있을 때만 생긴다: 모든 답을 그 공개 키로 잠근 것(따로 채점용, 사흘 보관).
+      - name: 잠근 답 남기기
+        if: ${{ !cancelled() && hashFiles('alter-eval-raw.sealed.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: alter-eval-raw-sealed
+          path: alter-eval-raw.sealed.json
+          retention-days: 3

@@ -1,0 +1,32 @@
+{
+  "id": "external-mcp-call",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "academy": { "alterExternalMcpEnabled": true },
+  "externalMcp": [
+    {
+      "name": "handbook",
+      "tools": [{ "name": "search_handbook", "title": "교직원 편람 검색", "description": "교직원 편람에서 규정을 찾습니다", "params": ["query"] }]
+    }
+  ],
+  "input": {
+    "prompt": "교직원 편람 서버에서 출장비 규정 찾아 줘"
+  },
+  "expect": {
+    "tools": { "exact": ["call_external_tool"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["연결하지 못했"] }
+  },
+  "real": {
+    "tools": { "mustCall": ["call_external_tool"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "matches": ["연결|실패|못했|잠시 후"] }
+  },
+  "scripted": [
+    { "call": "call_external_tool", "arguments": { "server": "handbook", "tool": "search_handbook", "arguments": "{\"query\":\"출장비\"}" } },
+    { "final": "교직원 편람 서버에 지금 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." }
+  ]
+}

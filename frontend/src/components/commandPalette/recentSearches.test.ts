@@ -1,0 +1,38 @@
+import { setStorageAccount } from "utils/accountStorage";
+import { clearRecentSearches, getRecentSearches, saveRecentSearch } from "./recentSearches";
+import { CommandItem } from "./types";
+
+const person = (label: string): CommandItem => ({
+  id: `user-${label}`,
+  category: "user",
+  label,
+  description: `${label}-id`,
+  icon: "user",
+  action: () => {},
+});
+const labels = () => getRecentSearches().map((r) => r.label);
+
+describe("최근 검색", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setStorageAccount("teacher");
+  });
+  afterEach(() => setStorageAccount(null));
+
+  test("다른 계정에는 보이지 않고, 다시 로그인하면 이어진다", () => {
+    saveRecentSearch(person("김별"));
+    setStorageAccount(null);
+    expect(labels()).toEqual([]);
+    setStorageAccount("student");
+    expect(labels()).toEqual([]);
+    saveRecentSearch(person("도서관"));
+    clearRecentSearches();
+    setStorageAccount("teacher");
+    expect(labels()).toEqual(["김별"]);
+  });
+
+  test("다시 찾으면 맨 앞으로 오고 다섯 개까지만 남는다", () => {
+    for (const label of ["a", "b", "c", "d", "e", "f", "c"]) saveRecentSearch(person(label));
+    expect(labels()).toEqual(["c", "f", "e", "d", "b"]);
+  });
+});

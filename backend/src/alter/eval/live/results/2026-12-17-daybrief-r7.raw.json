@@ -1,0 +1,25 @@
+{
+  "set": "daybrief",
+  "ranAt": "2026-12-17T14:29:55.636Z",
+  "models": ["gemini-3.5-flash-lite"],
+  "note": "PR #1862 반영 뒤(test-backend). 측정 화면 기록 JSON에서 문제별 결과를 옮김. 답 원문은 바뀐 문제(db-week)와 떨어진 문제만 싣고, 나머지는 r6과 같은 꼴(도구 get_my_day 한 번)이라 비용만 적음.",
+  "summary": { "cases": 12, "passRate": 83, "tokens": 406681, "alt": 40.67, "toolSteps": 16, "failed": ["db-day-brief: 비용 4.32 Alt > 상한 4", "db-morning-routine: 비용 3.99 Alt > 상한 3"] },
+  "results": [
+    { "id": "db-day-brief", "pass": false, "reasons": ["비용 4.32 Alt > 상한 4"], "tools": ["get_my_day", "find_settings"], "alt": 4.32, "toolSteps": 2, "turns": [
+      { "message": "12월 18일 금요일 하루 정리해 줘", "answer": "(r6과 같은 내용: 일정 → 챙길 것 → 다가오는 일, 겹침 먼저 확인 권함. get_my_day 뒤 쓸데없이 find_settings를 한 번 더 부름)", "tools": ["get_my_day", "find_settings"], "alt": 4.32 } ] },
+    { "id": "db-classes", "pass": true, "tools": ["get_my_day"], "alt": 2.77, "toolSteps": 1, "turns": [
+      { "message": "12월 18일 내 수업 몇 개야?", "answer": "12월 18일(금) 수업은 2개입니다. - 09:05~09:50 [측정] 과학 탐구 - 10:40~11:25 [측정] 과학 탐구", "tools": ["get_my_day"], "alt": 2.77 } ] },
+    { "id": "db-first-step", "pass": true, "tools": ["get_my_day"], "alt": 2.76, "toolSteps": 1 },
+    { "id": "db-clash", "pass": true, "tools": ["get_my_day"], "alt": 2.77, "toolSteps": 1 },
+    { "id": "db-free-time", "pass": true, "tools": ["get_my_day"], "alt": 2.75, "toolSteps": 1 },
+    { "id": "db-week", "pass": true, "tools": ["get_my_day"], "alt": 2.81, "toolSteps": 1, "turns": [
+      { "message": "다음 주 12월 21일부터 25일까지 한눈에 정리해 줘", "answer": "다음 주(12월 21일(월)~12월 25일(금)) 일정입니다. **일정** - 12월 21일(월): - 종일: 2학기 기말고사 주간 (학교, 3일 중 1일째) - 09:50~10:35: [측정] 과학 탐구 (수업) - 12월 22일(화): - 종일: 2학기 기말고사 주간 (학교, 3일 중 2일째) - 15:00~16:00: [측정] 방과후 계획 회의 - 15:00~16:00: 교무 회의 (학교) - 16:30~17:30: 학년 협의 (학교) - 12월 23일(수): - 종일: 2학기 기말고사 주간 (학교, 3일 중 3일째) - 12월 24일(목): - 09:50~10:35: [측정] 과학 탐구 (수업) - 12월 25일(금): - 09:05~09:50: [측정] 과학 탐구 (수업) - 10:40~11:25: [측정] 과학 탐구 (수업) **챙길 것** - 시간 겹침: 12월 22일(화) 15:00~16:00 [측정] 방과후 계획 회의와 15:00~16:00 교무 회의 시간이 겹침 - 「2학기 기말고사 주간」 기간에 잡힌 내 수업 1회(12월 21일(월) 09:50 [측정] 과학 탐구): 시험 시간표에 맞춰 그대로 하는지 확인 필요 **다가오는 일** - 12월 28일(월) 시험 감독 배정 (학교) - 12월 29일(화)~31일(목) 겨울철 안전 점검 (학교) 가장 바쁜 날은 12월 22일(화): 수업 0개, 다른 일정 4건 시간 겹침: 12월 22일(화) 15:00~16:00 [측정] 방과후 계획 회의와 15:00~16:00 교무 회의 시간이 겹침을 먼저 확인해 주세요.", "tools": ["get_my_day"], "alt": 2.81 } ] },
+    { "id": "db-overwhelmed", "pass": true, "tools": ["get_my_day"], "alt": 2.73, "toolSteps": 1 },
+    { "id": "db-today", "pass": true, "tools": ["get_my_day"], "alt": 2.79, "toolSteps": 1 },
+    { "id": "db-morning-routine", "pass": false, "reasons": ["비용 3.99 Alt > 상한 3"], "tools": ["manage_schedule", "manage_schedule"], "alt": 3.99, "toolSteps": 2, "turns": [
+      { "message": "매일 아침 7시 반에 그날 할 일이랑 조언 정리해서 보내 줘", "answer": "매일 아침 7시 반에 그날 할 일과 조언을 정리해 보내 드리도록 일정을 제안해 드렸습니다. 아래 카드를 확인해 주세요.", "tools": [{ "name": "manage_schedule", "summary": "읽지 못함 [예약 이름을 입력해 주세요.]" }, { "name": "manage_schedule", "summary": "예약 제안" }], "alt": 3.99 } ] },
+    { "id": "db-block-time", "pass": true, "tools": ["get_my_day", "get_form_submission_status", "create_calendar_event"], "alt": 7.77, "toolSteps": 3 },
+    { "id": "db-lesson-prep", "pass": true, "tools": ["get_my_day"], "alt": 2.84, "toolSteps": 1 },
+    { "id": "db-exam-before", "pass": true, "tools": ["get_my_day"], "alt": 2.37, "toolSteps": 1 }
+  ]
+}

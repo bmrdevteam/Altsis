@@ -1,0 +1,272 @@
+/* 편집기의 메뉴와 단추 줄을 Altsis의 색과 글꼴로. 색은 여는 쪽이 준다(plugin.mjs의 theme). */
+/* 편집기의 스킨보다 앞서게 선택자를 하나 더 겹친다 */
+html[data-altsis]:root[data-theme-effective] {
+  --ui-bg: var(--altsis-soft);
+  --ui-bg-light: var(--altsis-soft);
+  --ui-surface: var(--altsis-ground);
+  --ui-surface-raised: var(--altsis-ground);
+  --ui-surface-muted: var(--altsis-soft);
+  --ui-border: var(--altsis-line);
+  --ui-border-light: var(--altsis-line);
+  --ui-border-subtle: var(--altsis-line);
+  --ui-text: var(--altsis-text);
+  --ui-text-on-accent: var(--altsis-ground);
+  --ui-text-secondary: var(--altsis-text);
+  --ui-text-muted: var(--altsis-quiet);
+  --ui-text-hint: var(--altsis-quiet);
+  --ui-hover: var(--altsis-hover);
+  --ui-hover-strong: var(--altsis-hover);
+  --ui-active: var(--altsis-hover);
+  --ui-selected: var(--altsis-picked);
+  --ui-accent-bg: var(--altsis-picked);
+  --ui-accent-bg-light: var(--altsis-picked);
+  --ui-menu-open: var(--altsis-main);
+  --ui-menu-open-border: transparent;
+  --ui-toolbar-bg-start: var(--altsis-ground);
+  --ui-toolbar-bg-end: var(--altsis-ground);
+  --doc-workspace: var(--altsis-soft);
+  --accent-primary: var(--altsis-main);
+  --accent-strong: var(--altsis-main);
+  --accent-light: var(--altsis-main);
+  --accent-hover: var(--altsis-main);
+  --accent-subtle: var(--altsis-main);
+  --focus-ring: var(--altsis-main);
+  --font-family-ui: Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+}
+
+/* 넓으면 메뉴 줄 오른쪽에 Altsis의 파일 도구가 얹힌다(components/hwp/hwp.module.scss) */
+@media (min-width: 1000px) {
+  html[data-altsis] #menu-bar {
+    height: 40px;
+  }
+}
+
+/* 휴대폰에서는 눈금자 없이 쪽을 넓게 보고, 아래 줄에는 쪽 번호와 배율만 둔다 */
+@media (max-width: 640px) {
+  html[data-altsis] :is(#ruler-corner, #h-ruler, #v-ruler, #sb-section, #sb-mode, #status-bar .stb-divider) {
+    display: none;
+  }
+  html[data-altsis] #editor-area {
+    grid-template: 0 minmax(0, 1fr) / 0 minmax(0, 1fr) auto auto;
+  }
+}
+
+/* 휴대폰의 메뉴: 화면보다 길면 안에서 밀고, 아래 메뉴는 옆이 아니라 그 자리에 펼친다 */
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  html[data-altsis] .menu-item.open > .menu-dropdown {
+    position: fixed;
+    top: 44px;
+    left: 8px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 52px);
+    overflow-y: auto;
+  }
+  html[data-altsis] .menu-title {
+    display: flex;
+    align-items: center;
+  }
+  html[data-altsis] .md-sub:not(.md-memo-sub) {
+    flex-wrap: wrap;
+  }
+  html[data-altsis] .md-sub-panel {
+    position: static;
+    flex: 1 0 100%;
+    min-width: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  /* 누른 단추에 붙어 열리는 목록이 오른쪽으로 넘치지 않게 */
+  html[data-altsis] :is(.shape-picker, .style-picker-list) {
+    right: 4px !important;
+    left: auto !important;
+    max-width: calc(100vw - 8px) !important;
+  }
+  html[data-altsis] .dialog-body {
+    overflow: auto;
+  }
+}
+
+#altsis-keys {
+  display: none;
+}
+
+/* 낮은 화면(화면 자판이 떴거나 휴대폰을 눕혔을 때): 편집기는 여기서 메뉴와 서식 줄을 감춘다.
+   대신 자주 쓰는 도구부터 한 줄로 이어 옆으로 밀게 하고, 메뉴는 그 줄의 첫 단추로 연다(phone.mjs). */
+@media (max-height: 500px) and (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  html[data-altsis] #studio-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 44px;
+    background: var(--ui-surface);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  html[data-altsis] #studio-header::-webkit-scrollbar {
+    display: none;
+  }
+  /* 줄이 짧아도(눕힌 화면) 문서와 가르는 선은 끝까지 */
+  html[data-altsis] #editor-area {
+    grid-template: 0 minmax(0, 1fr) / 0 minmax(0, 1fr) auto auto;
+    border-top: 1px solid var(--ui-border);
+  }
+  #altsis-keys {
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    display: flex;
+    flex: none;
+    height: 100%;
+    border-right: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+  }
+  #altsis-keys button {
+    width: 38px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ui-text);
+  }
+  #altsis-keys button:active,
+  #altsis-keys button[aria-expanded="true"] {
+    background: var(--ui-selected);
+  }
+  #altsis-keys svg {
+    display: block;
+    width: 20px;
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  html[data-altsis] #studio-header > :is(#menu-bar, #icon-toolbar, #style-bar) {
+    flex: none;
+    width: max-content;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+  }
+  html[data-altsis] #studio-header:not([data-menus]) > #menu-bar,
+  html[data-altsis] #studio-header[data-menus] > :is(#icon-toolbar, #style-bar),
+  html[data-altsis] :is(.menu-toolbox-toggle, #status-bar, #ruler-corner, #h-ruler, #v-ruler) {
+    display: none;
+  }
+  html[data-altsis] #studio-header[data-menus] > #menu-bar {
+    display: flex;
+    overflow: visible;
+  }
+
+  /* 서식 줄: 묶음을 풀어 쓰는 차례대로 */
+  html[data-altsis] #studio-header:not([data-menus]) > #style-bar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 6px;
+  }
+  html[data-altsis] #style-bar :is(.sb-ribbon-group, .sb-field-grid, .sb-command-track, .sb-command-band, .sb-command-group) {
+    display: contents;
+  }
+  html[data-altsis] #style-bar .sb-ribbon-label {
+    display: none;
+  }
+  html[data-altsis] #style-bar .sb-field {
+    order: 5;
+    flex: none;
+    width: max-content;
+    margin-left: 4px;
+  }
+  html[data-altsis] #style-bar .sb-field:has(:is(#style-name, #font-lang)) {
+    order: 6;
+  }
+  html[data-altsis] #style-bar .sb-field:has(#font-size) {
+    order: -1;
+    margin: 0 4px 0 0;
+  }
+  html[data-altsis] #style-bar :is(#charfx-dropdown, .sb-field:has(#linespacing-select)) {
+    order: 4;
+  }
+  html[data-altsis] #style-bar :is(#style-name, #font-lang) {
+    width: 84px;
+  }
+  html[data-altsis] #style-bar #font-size {
+    width: 45px;
+  }
+  html[data-altsis] #style-bar .sb-btn {
+    flex: none;
+    height: 36px;
+    min-width: 32px;
+  }
+  html[data-altsis] #style-bar :is(.sb-dropdown-menu, .sb-hl-palette) {
+    position: fixed;
+    top: 46px;
+    left: 8px;
+    max-height: calc(100dvh - 54px);
+    overflow-y: auto;
+  }
+  html[data-altsis] #style-bar .sb-overflow-host.open .sb-overflow-panel {
+    position: fixed;
+    top: 46px;
+    right: auto;
+    left: 8px;
+  }
+  html[data-altsis] .font-picker-menu {
+    top: 46px !important;
+    height: calc(100dvh - 54px);
+  }
+
+  /* 단추 줄: 이름 없이 그림만. 글자 모양과 표를 앞에, 부호와 격자를 뒤에 */
+  html[data-altsis] #studio-header:not([data-menus]) > #icon-toolbar {
+    display: flex;
+    order: 1;
+    padding: 0;
+    overflow: visible;
+  }
+  html[data-altsis] #icon-toolbar :is(.tb-label, .tb-sep, .tb-scroll-nav) {
+    display: none;
+  }
+  html[data-altsis] #icon-toolbar .tb-scroll-viewport {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+  html[data-altsis] #icon-toolbar .tb-group:not([hidden]) {
+    align-items: center;
+    padding: 0 4px;
+    border-left: 1px solid var(--ui-border-light);
+  }
+  html[data-altsis] #icon-toolbar .tb-btn {
+    min-width: 36px;
+    height: 36px;
+  }
+  html[data-altsis] #icon-toolbar .tb-group:has([data-cmd="table:create"]) {
+    order: -2;
+  }
+  html[data-altsis] #icon-toolbar .tb-group:has([data-cmd="format:char-shape"]) {
+    order: -1;
+  }
+  html[data-altsis] #icon-toolbar .tb-group:has([data-cmd="view:ctrl-mark"]) {
+    order: 1;
+  }
+  /* 머리말·각주를 고치는 동안의 단추는 맨 앞에 */
+  html[data-altsis] #icon-toolbar :is(.tb-headerfooter-group, .tb-mode-group) {
+    order: -3;
+  }
+  html[data-altsis] #icon-toolbar :is(.tb-headerfooter-group, .tb-mode-group) .tb-label {
+    display: inline;
+  }
+}
+
+/* 눕힌 휴대폰에서는 Altsis의 파일 도구가 도구 줄 오른쪽에 얹힌다(components/hwp/hwp.module.scss) */
+@media (min-width: 640px) and (max-height: 500px) and (pointer: coarse) {
+  html[data-altsis] #studio-root {
+    background: var(--ui-surface);
+  }
+  html[data-altsis] #studio-header {
+    margin-right: 230px;
+  }
+}

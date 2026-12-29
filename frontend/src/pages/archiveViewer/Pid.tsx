@@ -1,5 +1,7 @@
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/archive.module.scss";
 import { useEffect, useRef, useState } from "react";
 
@@ -12,8 +14,9 @@ type Props = {};
 const ArchiveField = (props: Props) => {
   const { pid } = useParams(); // archive label ex) 인적 사항
   const { currentSchool, currentRegistration, currentUser } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (currentRegistration && pid) {
@@ -23,35 +26,59 @@ const ArchiveField = (props: Props) => {
 
   useEffect(() => {
     if (isLoading) {
+      // 본인 기록(/myArchive)은 authStudent 권한만 보면 된다.
+      // 교사·매니저도 본인 기록을 채울 수 있으므로 role===student 제한을 두지 않는다.
+      const auth = formArchive().authStudent;
       if (
         !currentRegistration ||
-        currentRegistration?.role !== "student" ||
-        !formArchive().authStudent ||
-        formArchive().authStudent === "undefined"
+        !auth ||
+        auth === "undefined"
       ) {
-        alert("접근 권한이 없습니다.");
+        alert(i18n.t("pages:archive.access.denied"));
         navigate("/");
+        return;
       }
-      if (formArchive().authStudent === "view") {
+      if (auth === "view" || auth === "viewAndEdit") {
         setIsLoading(false);
       }
     }
   }, [isLoading]);
 
   function formArchive() {
+    let label = pid || "";
+    try {
+      label = decodeURIComponent(label);
+    } catch {
+      /* keep raw */
+    }
     return (
       currentSchool.formArchive?.filter((val: any) => {
-        return val.label === pid;
+        return val.label === label;
       })[0] ?? { authStudent: "undefined", fields: [] }
     );
+  }
+
+  const archive = formArchive();
+  let title = pid || "";
+  try {
+    title = decodeURIComponent(title);
+  } catch {
+    /* keep raw */
   }
 
   return !isLoading ? (
     <>
       <div className={style.section}>
-        <div className={style.title}>{pid}</div>
+        <div className={style.title_row}>
+          <div className={style.title}>{title}</div>
+          <div className={style.title_slot} ref={setToolbarSlot} />
+        </div>
 
-        {formArchive().dataType === "object" ? <ObjectView /> : <ArrayView />}
+        {archive.dataType === "object" ? (
+          <ObjectView key={pid} editable={archive.authStudent === "viewAndEdit"} toolbarSlot={toolbarSlot} />
+        ) : (
+          <ArrayView key={pid} editable={archive.authStudent === "viewAndEdit"} toolbarSlot={toolbarSlot} />
+        )}
       </div>
     </>
   ) : (

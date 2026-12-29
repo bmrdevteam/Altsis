@@ -1,0 +1,7 @@
+{
+  "note": "에디터 스타일 파일마다 바로 쓴 색(#hex, rgb(), hsl()) 수. 늘 수 없다. var(--이름, 대체값)의 대체값은 세지 않는다. 낮추기는 --update.",
+  "files": {
+    "frontend/src/components/markdown/markdown.module.scss": 32,
+    "frontend/src/editor/editor.module.scss": 28
+  }
+}

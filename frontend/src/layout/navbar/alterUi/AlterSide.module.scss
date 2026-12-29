@@ -1,0 +1,84 @@
+// 전체 화면 Alter의 오른쪽 칸
+.side {
+  display: flex;
+  flex: 0 0 260px;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--border-default-color);
+  background: var(--card-bg);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.open {
+  flex: 1 1 0;
+}
+
+.host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  .open > & {
+    flex: 1 1 auto;
+  }
+}
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--accent-1);
+
+  section {
+    padding: 14px 0;
+
+    + section {
+      border-top: 1px solid var(--tone-line);
+    }
+  }
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  ul > li {
+    display: flex;
+    gap: 8px;
+    padding: 4px 0;
+    overflow-wrap: anywhere;
+
+    > svg {
+      flex: none;
+      margin-top: 1px;
+      color: var(--tone-text);
+    }
+
+    > :last-child {
+      min-width: 0;
+    }
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

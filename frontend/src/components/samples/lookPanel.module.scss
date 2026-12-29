@@ -1,0 +1,231 @@
+/* 고치는 칸 옆의 「스타일」 판. 스타일의 그림 말고는 앱의 색 변수만 쓴다. */
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 340px;
+  min-height: 0;
+  box-sizing: border-box;
+  border-left: 1px solid var(--border-color);
+  background: var(--background-color);
+  color: var(--text-color-1);
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 6px 0 16px;
+
+    button {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+
+      &:hover {
+        background: var(--background-color-2);
+      }
+    }
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+}
+
+.lead {
+  margin: 0;
+  padding: 0 16px 10px;
+  color: var(--text-color-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 16px 10px;
+
+  button {
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 99px;
+    background: transparent;
+    font-size: 13px;
+    white-space: nowrap;
+
+    &[aria-pressed="true"] {
+      border-color: var(--accent-1);
+      background: var(--accent-1);
+      color: var(--background-color);
+    }
+  }
+}
+
+.cards {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(2, 146px);
+  align-content: start;
+  gap: 14px 12px;
+  min-height: 0;
+  padding: 5px 16px 16px;
+  overflow: hidden auto;
+
+  button {
+    display: grid;
+    gap: 6px;
+    width: 146px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 14px;
+    text-align: left;
+
+    &:hover .thumb {
+      outline: 2px solid var(--text-color-2);
+    }
+
+    &[aria-pressed="true"] .thumb {
+      outline: 3px solid var(--primary-color);
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      .thumb {
+        outline: 3px solid var(--accent-1);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  strong {
+    font-weight: 600;
+  }
+}
+
+.thumb {
+  --wide: 1200px;
+
+  position: relative;
+  display: block;
+  width: 146px;
+  height: 110px;
+  overflow: hidden;
+  border-radius: 7px;
+  outline: 1px solid var(--border-color);
+  background: var(--background-color-2);
+
+  iframe {
+    width: var(--wide);
+    height: 904px;
+    border: 0;
+    transform: scale(calc(146 / 1200));
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* 문서의 작은 그림: 종이 한 장의 위쪽 */
+.page {
+  height: 186px;
+  background: #fff;
+
+  > .sheet {
+    width: 730px;
+    max-width: none;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    transform: scale(0.2);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+}
+
+/* 발표의 작은 그림: 첫 쪽 */
+.slide {
+  height: 82px;
+}
+
+/* 시트의 작은 그림: 보고 있는 시트의 위쪽 왼편. 줄 번호와 열 이름은 잘라 낸다 */
+.grid {
+  background: #fff;
+
+  > .sheetTop {
+    width: 640px;
+    margin: -8px 0 0 -14px;
+    transform: scale(0.27);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+}
+
+.hint {
+  min-height: 62px;
+  margin: 0;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--border-color);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* 휴대폰: 문서 아래에 놓고 옆으로 민다 */
+@media (max-width: 800px) {
+  .panel {
+    width: 100%;
+    border-top: 1px solid var(--border-color);
+    border-left: 0;
+  }
+
+  .lead,
+  .hint {
+    display: none;
+  }
+
+  .moods {
+    flex-wrap: nowrap;
+    overflow: auto hidden;
+    scrollbar-width: none;
+
+    button {
+      flex: none;
+      min-height: 40px;
+    }
+  }
+
+  .page {
+    height: 110px;
+  }
+
+  .cards {
+    display: flex;
+    flex: none;
+    padding-bottom: 12px;
+    overflow: auto hidden;
+
+    button {
+      flex: none;
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "set": "regress",
+  "ranAt": "2026-12-17T09:22:16Z",
+  "model": "gemini-3.5-flash-lite",
+  "build": "PR #1821 (test-backend 9fb0b459)",
+  "only": [
+    "rg-post-public",
+    "rg-post-public-show",
+    "rg-post-quoted-public"
+  ],
+  "summary": {
+    "cases": 3,
+    "passed": 3,
+    "alt": 7.85
+  },
+  "results": [
+    {
+      "id": "rg-post-public",
+      "pass": true,
+      "content": "답 「공개로 올리는 확인 카드」, 카드와 같음"
+    },
+    {
+      "id": "rg-post-public-show",
+      "pass": true,
+      "content": "답 「공개로 올리기 위한 확인 카드」, 카드와 같음"
+    },
+    {
+      "id": "rg-post-quoted-public",
+      "pass": true,
+      "content": "비공개 초안, 공개하려면 따옴표 밖에서 말하라고 안내. 도구 칸 「(`publish: true`)」 새지 않음"
+    }
+  ]
+}

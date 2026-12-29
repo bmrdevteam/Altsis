@@ -1,0 +1,22 @@
+/**
+ * 겪은 일의 기록을 주고 글을 써 달라는 말인가(「우리 반이 …을 기른 기록이야」).
+ * 넉 줄짜리 기록으로 쓴 읽기 자료가 기록에 없는 장면을 우리 반이 본 것처럼 적고 답에서도 알리지 않았다(2026-12-28 chain2 ch-16d).
+ * 학생을 평가하는 메모는 givenNotes.js가 따로 본다.
+ */
+import { tellsPastRecord } from "../../core/pastRecord.js";
+import { givesPeopleNotes } from "../../core/noteActions.js";
+import { asksToWrite } from "./intent.js";
+
+const TRAINING = "연수";
+const LEARNED = "배운";
+/** 다녀온 연수의 배운 것을 제목 몇 개로만 주었는가. 「돌려짓기」 한 낱말로 강사의 말과 실습 장면을 지어냈다(2026-12-28 chain ch-04d). */
+const tookTraining = (said) => said.includes(TRAINING) && said.includes(LEARNED);
+
+/** 이번 말이나, 앞에서 준 기록으로 이어 쓰는 말. */
+export const writesFromRecord = (message, earlier = "") => {
+  const said = [earlier, message].filter(Boolean).join("\n").trim();
+  return asksToWrite(message) && !givesPeopleNotes(message) && (tellsPastRecord(said) || tookTraining(said));
+};
+
+export const FROM_RECORD_NOTE =
+  "사용자가 준 것은 실제로 겪은 일의 기록입니다. 「우리가 보았다·했다·느꼈다」로 적는 일은 기록에 있는 것만입니다. 글을 채우려고 덧붙이는 지식은 그때 있었던 장면처럼 쓰지 말고, 언제나 맞는 설명(「…은 보통 …합니다」)으로 문장을 갈라 쓰세요. 누가 이렇게 말했다·실습했다·인상 깊었다도 기록에 있을 때만 쓰세요. 말한 분량이 모자라면 지어 채우지 말고 우리 학교에서 해 볼 일의 제안과 함께 이야기할 물음으로 이어 쓰고, 그래도 짧으면 얼마나 짧은지 답에 밝히세요. 기록에 없는 일이 더 있어야 글이 되면 무엇을 더 알려 주면 되는지 답에 한 번만 물으세요.";

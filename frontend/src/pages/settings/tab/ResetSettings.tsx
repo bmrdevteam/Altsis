@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React from "react";
 import Button from "components/button/Button";
 import style from "style/pages/settings/settings.module.scss";
@@ -37,13 +38,13 @@ const ResetSettings = (props: Props) => {
   
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>설정</div>
+      <div className={style.container_title}>{i18n.t("settings:title")}</div>
 
       <div className={style.setting_item}>
         <div className={style.info}>
-          <label className={style.label}>모든 설정 초기화</label>
+          <label className={style.label}>{i18n.t("settings:reset.label")}</label>
           <span className={style.description}>
-            모든 설정을 초기로 되돌립니다 (유저 정보제외)
+            {i18n.t("settings:reset.help")}
           </span>
         </div>
         <div className={style.controls} style={{ alignItems: "center" }}>
@@ -57,7 +58,7 @@ const ResetSettings = (props: Props) => {
               fontWeight: 600,
             }}
           >
-            초기화
+            {i18n.t("settings:reset.button")}
           </Button>
         </div>
       </div>
