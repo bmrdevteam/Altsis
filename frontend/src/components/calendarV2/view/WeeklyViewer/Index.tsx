@@ -171,6 +171,7 @@ const Event = ({
   const height = end - start;
 
   const color = resolveEventColor(data, customCategoryColors);
+  const description = shownEventDescription(data);
 
   const widthPercent = 100 / totalColumns;
   const leftPercent = column * widthPercent;
@@ -197,9 +198,7 @@ const Event = ({
     >
       <div className={style.title}>{data.title ?? i18n.t("common:cal.untitled")}</div>
       {data.location && <div className={style.room}>{data.location}</div>}
-      {data.description && (
-        <div className={style.room}>{shownEventDescription(data)}</div>
-      )}
+      {description && <div className={style.room}>{description}</div>}
     </div>
   );
 };
