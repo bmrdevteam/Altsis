@@ -1,0 +1,510 @@
+/**
+ * CalendarEventAPI namespace
+ * @namespace APIs.CalendarEventAPI
+ * @see TCalendarEvent in {@link Models.CalendarEvent}
+ */
+
+import mongoose from "mongoose";
+import { logger } from "../log/logger.js";
+import { readableEventsFilter } from "../services/calendarReadAccess.js";
+import { emitDomainEvent } from "../events/domainEvents.js";
+import { CalendarEvent, Registration, UserCalendar } from "../models/index.js";
+import { EVENT_END_BEFORE_START } from "../models/CalendarEvent.js";
+import { FIELD_REQUIRED, FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
+import {
+  registerEventNotification,
+  removeEventNotification,
+  registerEventReminder,
+  removeEventReminder,
+} from "../services/schedulerQueue.js";
+import {
+  canAssignEventToCalendar,
+  canManageSchoolCalendar,
+} from "../utils/calendarAuth.js";
+import { recurrenceSpans } from "../utils/calendarRecurrence.js";
+import {
+  OCCURRENCE_ERRORS,
+  detachedEventData,
+  excludeOccurrence,
+  shiftSeriesFromOccurrence,
+} from "../services/calendarOccurrence.js";
+import { fail } from "../messages/sentences.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
+import { syncClassCalendar } from "../services/enrollmentCalendarSync.js";
+
+/**
+ * 학교 캘린더 calendarId를 비관리자가 쓰지 못하게 하고,
+ * 타인 개인 캘린더에 일정을 붙이지 못하게 한다.
+ * @returns {Promise<{ error?: { status: number, message: string } }>}
+ */
+const assertAssignableCalendar = async (academyId, user, calendarId) => {
+  if (!calendarId) return {};
+  if (!mongoose.Types.ObjectId.isValid(calendarId)) {
+    return { error: { status: 400, message: FIELD_INVALID("calendarId") } };
+  }
+  const calendar = await UserCalendar(academyId).findById(calendarId);
+  if (!calendar) {
+    return { error: { status: 404, message: __NOT_FOUND("userCalendar") } };
+  }
+  if (!canAssignEventToCalendar(user, calendar)) {
+    return { error: { status: 403, message: PERMISSION_DENIED } };
+  }
+  return {};
+};
+
+/**
+ * @memberof APIs.CalendarEventAPI
+ * @function CCalendarEvent API
+ * @description 캘린더 일정 생성 API
+ * @version 1.0.0
+ */
+export const create = async (req, res) => {
+  try {
+    for (let field of ["title", "start", "end", "scope"]) {
+      if (!(field in req.body)) {
+        return res.status(400).send({ message: FIELD_REQUIRED(field) });
+      }
+    }
+
+    if (!["school", "personal"].includes(req.body.scope)) {
+      return res.status(400).send({ message: FIELD_INVALID("scope") });
+    }
+
+    if (req.body.scope === "school" && !canManageSchoolCalendar(req.user, req.body.school)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const calendarCheck = await assertAssignableCalendar(
+      req.user.academyId,
+      req.user,
+      req.body.calendarId
+    );
+    if (calendarCheck.error) {
+      return res.status(calendarCheck.error.status).send({ message: calendarCheck.error.message });
+    }
+
+    const eventData = {
+      title: req.body.title,
+      description: req.body.description || "",
+      start: new Date(req.body.start),
+      end: new Date(req.body.end),
+      isAllDay: req.body.isAllDay || false,
+      scope: req.body.scope,
+      user: req.user._id,
+      color: req.body.color || "#4285f4",
+      calendarId: req.body.calendarId || undefined,
+    };
+
+    if (!req.body.school) {
+      return res.status(400).send({ message: FIELD_REQUIRED("school") });
+    }
+    eventData.school = req.body.school;
+    if (eventData.end < eventData.start) {
+      return res.status(400).send({ message: EVENT_END_BEFORE_START });
+    }
+
+    if (req.body.recurrence) {
+      eventData.recurrence = {
+        type: req.body.recurrence.type || "none",
+        endDate: req.body.recurrence.endDate
+          ? new Date(req.body.recurrence.endDate)
+          : undefined,
+        days: req.body.recurrence.days || [],
+      };
+    }
+
+    if (req.body.reminder) {
+      eventData.reminder = {
+        enabled: req.body.reminder.enabled ?? false,
+        minutesBefore: req.body.reminder.minutesBefore,
+        useDefault: req.body.reminder.useDefault ?? true,
+      };
+    }
+
+    if (req.body.scheduleStart) {
+      eventData.scheduleStart = {
+        enabled: req.body.scheduleStart.enabled ?? false,
+      };
+    }
+
+    eventData.notifySchool =
+      req.body.scope === "school" && req.body.notifySchool === true;
+
+    const calendarEvent = await CalendarEvent(req.user.academyId).create(
+      eventData
+    );
+
+    emitDomainEvent("calendar_created", {
+      academyId: req.user.academyId,
+      entityType: "calendarEvent",
+      entityId: String(calendarEvent._id),
+      actorUserId: String(req.user._id),
+      title: calendarEvent.title,
+      calendarScope: eventData.scope === "school" ? "school" : "personal",
+    });
+
+    // 스케줄러 큐에 등록 (fire-and-forget; 옵트인 게이트는 register* 내부)
+    if (calendarEvent.scheduleStart?.enabled) {
+      registerEventNotification(req.user.academyId, calendarEvent).catch((err) =>
+        logger.error(`Failed to register event notification: ${err.message}`)
+      );
+    }
+    if (calendarEvent.reminder?.enabled) {
+      registerEventReminder(req.user.academyId, calendarEvent).catch((err) =>
+        logger.error(`Failed to register event reminder: ${err.message}`)
+      );
+    }
+
+    return res.status(200).send({ calendarEvent });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.CalendarEventAPI
+ * @function RCalendarEvents API
+ * @description 캘린더 일정 조회 API (반복 일정 확장 포함)
+ * @version 1.0.0
+ */
+export const find = async (req, res) => {
+  try {
+    const { startDate, endDate, scope, school, user: userId } = req.query;
+
+    if (!startDate || !endDate) {
+      return res.status(400).send({ message: FIELD_REQUIRED("startDate") });
+    }
+
+    const queryStart = new Date(startDate);
+    const queryEnd = new Date(endDate);
+
+    const readable = await readableEventsFilter(req.user, { user: userId, scope });
+    if (!readable.ok) {
+      return res.status(readable.status).send({ message: readable.message });
+    }
+
+    const query = {
+      dismissed: { $ne: true },
+      $and: [readable.filter],
+      $or: [
+        // Non-recurring events within range
+        {
+          "recurrence.type": "none",
+          start: { $lte: queryEnd },
+          end: { $gte: queryStart },
+        },
+        // Recurring events with endDate within range
+        {
+          "recurrence.type": { $ne: "none" },
+          start: { $lte: queryEnd },
+          "recurrence.endDate": { $gte: queryStart },
+        },
+        // Recurring events with no endDate (infinite)
+        {
+          "recurrence.type": { $ne: "none" },
+          start: { $lte: queryEnd },
+          "recurrence.endDate": null,
+        },
+      ],
+    };
+
+    if (school) {
+      query.school = school;
+    }
+
+    const events = await CalendarEvent(req.user.academyId).find(query).lean();
+
+    // Expand recurring events
+    const zone = await requestTimeZone(req);
+    const expandedEvents = [];
+    for (const event of events) {
+      if (event.recurrence?.type === "none" || !event.recurrence?.type) {
+        expandedEvents.push(event);
+      } else {
+        const instances = expandRecurringEvent(event, queryStart, queryEnd, zone);
+        expandedEvents.push(...instances);
+      }
+    }
+
+    return res.status(200).send({ calendarEvents: expandedEvents });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.CalendarEventAPI
+ * @function UCalendarEvent API
+ * @description 캘린더 일정 수정 API
+ * @version 1.0.0
+ */
+export const update = async (req, res) => {
+  try {
+    const event = await CalendarEvent(req.user.academyId).findById(
+      req.params._id
+    );
+    if (!event) {
+      return res.status(404).send({ message: __NOT_FOUND("calendarEvent") });
+    }
+
+    if (event.scope === "school") {
+      if (!canManageSchoolCalendar(req.user, event.school)) {
+        return res.status(403).send({ message: PERMISSION_DENIED });
+      }
+    } else if (String(event.user) !== String(req.user._id)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    if ("calendarId" in req.body) {
+      const calendarCheck = await assertAssignableCalendar(
+        req.user.academyId,
+        req.user,
+        req.body.calendarId
+      );
+      if (calendarCheck.error) {
+        return res
+          .status(calendarCheck.error.status)
+          .send({ message: calendarCheck.error.message });
+      }
+    }
+
+    // 반복 일정의 누른 회차만(applyTo "this"): 반복에서 그 회차를 빼고 반복 없는 일정 한 건으로 둔다(#762).
+    if (req.body.applyTo === "this" && req.body.occurrence) {
+      return await updateOneOccurrence(req, res, event);
+    }
+    // 반복 전체(applyTo "series"): 누른 회차에서 옮긴 만큼만 반복 시작을 옮긴다.
+    if (req.body.applyTo === "series" && req.body.occurrence && req.body.start && req.body.end) {
+      const shifted = shiftSeriesFromOccurrence(event, req.body.occurrence, req.body.start, req.body.end, { zone: await requestTimeZone(req) });
+      if (shifted) {
+        req.body.start = shifted.start.toISOString();
+        req.body.end = shifted.end.toISOString();
+      }
+    }
+
+    const allowedFields = [
+      "title",
+      "description",
+      "start",
+      "end",
+      "isAllDay",
+      "recurrence",
+      "color",
+      "calendarId",
+      "reminder",
+      "scheduleStart",
+      "notifySchool",
+    ];
+    for (const field of allowedFields) {
+      if (field in req.body) {
+        if (field === "start" || field === "end") {
+          event[field] = new Date(req.body[field]);
+        } else if (field === "recurrence") {
+          event.recurrence = {
+            type: req.body.recurrence.type || "none",
+            endDate: req.body.recurrence.endDate
+              ? new Date(req.body.recurrence.endDate)
+              : undefined,
+            days: req.body.recurrence.days || [],
+            // 빼낸 회차는 반복을 고쳐도 남긴다(반복을 끄면 필요 없다).
+            ...(req.body.recurrence.type && req.body.recurrence.type !== "none" && event.recurrence?.exdates?.length
+              ? { exdates: [...event.recurrence.exdates] }
+              : {}),
+          };
+        } else if (field === "reminder") {
+          event.reminder = {
+            enabled: req.body.reminder.enabled ?? false,
+            minutesBefore: req.body.reminder.minutesBefore,
+            useDefault: req.body.reminder.useDefault ?? true,
+          };
+        } else if (field === "scheduleStart") {
+          event.scheduleStart = {
+            enabled: req.body.scheduleStart.enabled ?? false,
+          };
+        } else if (field === "notifySchool") {
+          event.notifySchool =
+            event.scope === "school" && req.body.notifySchool === true;
+        } else {
+          event[field] = req.body[field];
+        }
+      }
+    }
+
+    // personal 등으로 scope가 바뀌지 않더라도, school이 아니면 강제 OFF
+    if (event.scope !== "school") {
+      event.notifySchool = false;
+    }
+    if (event.end < event.start) {
+      return res.status(400).send({ message: EVENT_END_BEFORE_START });
+    }
+
+    await event.save();
+
+    // 스케줄러 큐 재등록 — 제거를 끝낸 뒤 등록해야 reverse index 레이스 방지
+    const academyId = req.user.academyId;
+    const eventId = String(event._id);
+    try {
+      await removeEventNotification(academyId, eventId);
+      await removeEventReminder(academyId, eventId);
+      if (event.scheduleStart?.enabled) {
+        await registerEventNotification(academyId, event);
+      }
+      if (event.reminder?.enabled) {
+        await registerEventReminder(academyId, event);
+      }
+    } catch (err) {
+      logger.error(`Failed to refresh event scheduler queue: ${err.message}`);
+    }
+
+    return res.status(200).send({ calendarEvent: event });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.CalendarEventAPI
+ * @function DCalendarEvent API
+ * @description 캘린더 일정 삭제 API
+ * @version 1.0.0
+ */
+export const remove = async (req, res) => {
+  try {
+    const event = await CalendarEvent(req.user.academyId).findById(
+      req.params._id
+    );
+    if (!event) {
+      return res.status(404).send({ message: __NOT_FOUND("calendarEvent") });
+    }
+
+    if (event.scope === "school") {
+      if (!canManageSchoolCalendar(req.user, event.school)) {
+        return res.status(403).send({ message: PERMISSION_DENIED });
+      }
+    } else if (String(event.user) !== String(req.user._id)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    // 반복 일정의 그 회차만 지우기(?occurrence=): 반복에서 그 회차를 뺀다(#762).
+    if (req.query?.occurrence) {
+      const skipped = excludeOccurrence(event, req.query.occurrence, { zone: await requestTimeZone(req) });
+      if (skipped.error) {
+        return res.status(400).send({ message: OCCURRENCE_ERRORS[skipped.error] });
+      }
+      await event.save();
+      await refreshEventQueue(req.user.academyId, event);
+      return res.status(200).send({ calendarEvent: event, skippedOccurrence: skipped.key });
+    }
+
+    // 스케줄러 큐에서 제거
+    const academyId = req.user.academyId;
+    const eventId = String(event._id);
+    removeEventNotification(academyId, eventId).catch((err) =>
+      logger.error(`Failed to remove event notification: ${err.message}`)
+    );
+    removeEventReminder(academyId, eventId).catch((err) =>
+      logger.error(`Failed to remove event reminder: ${err.message}`)
+    );
+
+    // 메모 이벤트는 원본 메모도 함께 삭제하여 완전히 제거
+    if (event.sourceType === "memo" && event.sourceId) {
+      const parts = event.sourceId.split("_");
+      // sourceId format: memo_${registrationId}_${memoId}
+      if (parts.length >= 3) {
+        const registrationId = parts[1];
+        const memoId = parts.slice(2).join("_");
+        await Registration(req.user.academyId).updateOne(
+          { _id: registrationId },
+          { $pull: { memos: { _id: memoId } } }
+        );
+      }
+      await event.deleteOne();
+    }
+    // 다른 동기화된 이벤트는 소프트 삭제 (다음 동기화 시 재생성 방지)
+    else if (event.sourceType && event.sourceType !== "manual") {
+      event.dismissed = true;
+      await event.save();
+    } else {
+      await event.deleteOne();
+    }
+    return res.status(200).send();
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.CalendarEventAPI
+ * @function SyncEnrollments API
+ * @description 수강/멘토링 일정을 매주 반복 캘린더 일정으로 동기화. 누구 것을 어디까지 바꾸는지는 services/enrollmentCalendarSync.js가 정한다
+ * @version 1.0.0
+ */
+export const syncEnrollments = async (req, res) => {
+  try {
+    const { status, body } = await syncClassCalendar(req.user, req.body, { zone: await requestTimeZone(req) });
+    return res.status(status).send(body);
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/** 일정을 고친 뒤 알림 대기열을 다시 건다(제거를 끝낸 뒤 등록해야 reverse index 레이스가 없다). */
+async function refreshEventQueue(academyId, event) {
+  const eventId = String(event._id);
+  try {
+    await removeEventNotification(academyId, eventId);
+    await removeEventReminder(academyId, eventId);
+    if (event.scheduleStart?.enabled) await registerEventNotification(academyId, event);
+    if (event.reminder?.enabled) await registerEventReminder(academyId, event);
+  } catch (err) {
+    logger.error(`Failed to refresh event scheduler queue: ${err.message}`);
+  }
+}
+
+/**
+ * 반복 일정의 한 회차만 고친다: 반복에서 그 회차를 빼고(recurrence.exdates), 고친 값으로 반복 없는 일정 한 건을 만든다.
+ * 응답의 calendarEvent는 새 일정, series는 회차를 뺀 반복 일정.
+ */
+async function updateOneOccurrence(req, res, event) {
+  const skipped = excludeOccurrence(event, req.body.occurrence, { zone: await requestTimeZone(req) });
+  if (skipped.error) {
+    return res.status(400).send({ message: OCCURRENCE_ERRORS[skipped.error] });
+  }
+  const data = detachedEventData(event, skipped.span, req.body);
+  if (!(data.end >= data.start)) {
+    return res.status(400).send({ message: EVENT_END_BEFORE_START });
+  }
+  const academyId = req.user.academyId;
+  const single = await CalendarEvent(academyId).create(data);
+  await event.save();
+  await refreshEventQueue(academyId, event);
+  if (single.reminder?.enabled) {
+    registerEventReminder(academyId, single).catch((err) =>
+      logger.error(`Failed to register event reminder: ${err.message}`)
+    );
+  }
+  return res.status(200).send({ calendarEvent: single, series: event, skippedOccurrence: skipped.key });
+}
+
+/**
+ * Expand a recurring event into individual instances within a date range.
+ * 회차 계산은 utils/calendarRecurrence.js 하나를 Alter 일정 도구와 함께 쓴다.
+ */
+function expandRecurringEvent(event, queryStart, queryEnd, zone) {
+  // 회차는 반복 일정의 모든 칸을 그대로 담는다(반복이 아닌 일정과 같게). 예전에는 칸을 골라 담아
+  // 리마인더·시작 알림·학교 알림이 빠졌고, 「반복 전체」 수정 창이 꺼진 값으로 열려 그대로 저장됐다(#2534).
+  const sharedFields = {
+    ...event,
+    recurrenceParentId: event._id,
+    isRecurrenceInstance: true,
+  };
+  return recurrenceSpans(event, queryStart, queryEnd, { zone }).map(({ start, end }) => ({
+    ...sharedFields,
+    start,
+    end,
+  }));
+}

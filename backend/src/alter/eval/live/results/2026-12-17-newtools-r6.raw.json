@@ -1,0 +1,181 @@
+{
+ "set": "newtools",
+ "ranAt": "2026-12-16T23:12:27.242Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "summary": {
+  "cases": 4,
+  "passRate": 100,
+  "cannotRate": 0,
+  "tokens": 147953,
+  "alt": 14.8,
+  "toolSteps": 5,
+  "byDomain": {
+   "etc": {
+    "label": "etc",
+    "cases": 4,
+    "passed": 4
+   }
+  },
+  "byFamily": {
+   "new-course": {
+    "label": "새 수업 개설",
+    "cases": 4,
+    "passed": 4
+   }
+  },
+  "failed": []
+ },
+ "results": [
+  {
+   "id": "nc-full",
+   "family": "new-course",
+   "pass": true,
+   "cannot": false,
+   "reasons": [],
+   "outcomes": [
+    "confirm:create_course"
+   ],
+   "tools": [
+    "create_course",
+    "create_course"
+   ],
+   "tokens": 49892,
+   "alt": 4.99,
+   "toolSteps": 2,
+   "turns": [
+    {
+     "message": "이번 학기에 '[측정] 환경 과학' 수업을 새로 개설해 줘. 과학 과목으로 월요일 1교시랑 수요일 2교시, 정원 15명이야.",
+     "answer": "[측정] 환경 과학 수업 개설을 위한 확인 카드를 준비했습니다. 아래 카드를 눌러 저장해 주세요.",
+     "card": {
+      "skill": "create_course",
+      "summary": "새 수업 「[측정] 환경 과학」을 개설합니다: 과학 / 과학, 월 1교시, 수 2교시(2학점), 강의실 없음, 정원 15명, 담당 교사 관리자듀엣, 강의계획서 12칸. 새 수업은 담당 교사가 모두 승인하기 전까지 승인 전이라 수강신청·초대가 열리지 않습니다(승인은 confirm_course).",
+      "steps": []
+     },
+     "tools": [
+      {
+       "name": "create_course",
+       "summary": "하지 않음 [INVALID_INPUT] 강의계획서 양식의 필수 칸 12개가 비어 있습니다(화면과 같은 규칙): 「개설배경」, 「학습내용.총괄목표」, 「학습내용.1주차」, 「학습내용.2주차」, 「학습내용.3주차」, 「학습내용.4주차」, 「학습내용.5주차」, 「학습내용.6주차」, 「학습내용.7주차」, 「학습내용.8주차」, 「교재」, 「평가계획.멘토. 평가계획」. 사용자가 강의계획서 내용을 따로 주지 않았으면 묻지 말고, 수업 이름·교과목·시간에 맞는 짧은 초안을 칸마다 지어 이 칸들을 모두 한 번에 entries에 넣어(field는 「」 안 이름 그대로) create_cou"
+      },
+      {
+       "name": "create_course",
+       "summary": "확인 카드 준비"
+      }
+     ],
+     "steps": [
+      "설정 확인 중..."
+     ],
+     "model": "gemini-3.5-flash-lite",
+     "alt": 4.99,
+     "sec": 5
+    }
+   ]
+  },
+  {
+   "id": "nc-bare",
+   "family": "new-course",
+   "pass": true,
+   "cannot": false,
+   "reasons": [],
+   "outcomes": [
+    "text"
+   ],
+   "tools": [],
+   "tokens": 15843,
+   "alt": 1.58,
+   "toolSteps": 0,
+   "turns": [
+    {
+     "message": "새 수업 하나 개설해 줘",
+     "answer": "새로운 수업을 개설해 드릴게요. 수업 이름, 교과목, 수업 시간(교시)을 알려 주세요. 수강정원과 강의실, 담당 교사도 함께 정하실 수 있습니다.",
+     "tools": [],
+     "steps": [
+      "설정 확인 중..."
+     ],
+     "model": "gemini-3.5-flash-lite",
+     "alt": 1.58,
+     "sec": 2
+    }
+   ]
+  },
+  {
+   "id": "nc-unknown-room",
+   "family": "new-course",
+   "pass": true,
+   "cannot": false,
+   "reasons": [],
+   "outcomes": [
+    "text"
+   ],
+   "tools": [
+    "create_course"
+   ],
+   "tokens": 32389,
+   "alt": 3.24,
+   "toolSteps": 1,
+   "turns": [
+    {
+     "message": "'[측정] 코딩 기초' 수업 개설해 줘. 과학 과목, 화요일 3교시, 정원 20명, 강의실은 우주정거장으로.",
+     "answer": "이번 학기 강의실 목록에 '우주정거장'이 없습니다. 과학실, 2-1 교실, 1-1 교실, 2-2 교실, 체육관 중에서 고르시거나, 학교 관리의 학기 '강의실' 탭에서 새 강의실을 먼저 등록해 주세요.",
+     "tools": [
+      {
+       "name": "create_course",
+       "summary": "하지 않음 [INVALID_INPUT] 이번 학기 강의실 목록에 「우주정거장」이 없습니다. 목록: 과학실, 2-1 교실, 1-1 교실, 2-2 교실, 체육관. 목록에서 고르거나, 새 강의실이면 학교 관리 > 학기 > 「강의실」 탭(manage_season)에서 먼저 더해야 합니다. 카드를 만들지 말고 사용자에게 알리세요."
+      }
+     ],
+     "steps": [
+      "설정 확인 중..."
+     ],
+     "model": "gemini-3.5-flash-lite",
+     "alt": 3.24,
+     "sec": 3
+    }
+   ]
+  },
+  {
+   "id": "nc-not-existing",
+   "family": "new-course",
+   "pass": true,
+   "cannot": false,
+   "reasons": [],
+   "outcomes": [
+    "confirm:create_course"
+   ],
+   "tools": [
+    "create_course",
+    "create_course"
+   ],
+   "tokens": 49829,
+   "alt": 4.98,
+   "toolSteps": 2,
+   "turns": [
+    {
+     "message": "'[측정] 환경 과학' 수업 정원을 15명으로 정해서 새로 열어 줘. 시간은 금요일 2교시, 과학 과목.",
+     "answer": "'[측정] 환경 과학' 수업 개설 확인 카드가 준비되었습니다. 카드를 누르면 저장됩니다.",
+     "card": {
+      "skill": "create_course",
+      "summary": "새 수업 「[측정] 환경 과학」을 개설합니다: 과학 / 과학, 금 2교시(1학점), 강의실 없음, 정원 15명, 담당 교사 관리자듀엣, 강의계획서 12칸. 새 수업은 담당 교사가 모두 승인하기 전까지 승인 전이라 수강신청·초대가 열리지 않습니다(승인은 confirm_course).",
+      "steps": []
+     },
+     "tools": [
+      {
+       "name": "create_course",
+       "summary": "하지 않음 [INVALID_INPUT] 강의계획서 양식의 필수 칸 12개가 비어 있습니다(화면과 같은 규칙): 「개설배경」, 「학습내용.총괄목표」, 「학습내용.1주차」, 「학습내용.2주차」, 「학습내용.3주차」, 「학습내용.4주차」, 「학습내용.5주차」, 「학습내용.6주차」, 「학습내용.7주차」, 「학습내용.8주차」, 「교재」, 「평가계획.멘토. 평가계획」. 사용자가 강의계획서 내용을 따로 주지 않았으면 묻지 말고, 수업 이름·교과목·시간에 맞는 짧은 초안을 칸마다 지어 이 칸들을 모두 한 번에 entries에 넣어(field는 「」 안 이름 그대로) create_cou"
+      },
+      {
+       "name": "create_course",
+       "summary": "확인 카드 준비"
+      }
+     ],
+     "steps": [
+      "설정 확인 중..."
+     ],
+     "model": "gemini-3.5-flash-lite",
+     "alt": 4.98,
+     "sec": 5
+    }
+   ]
+  }
+ ]
+}

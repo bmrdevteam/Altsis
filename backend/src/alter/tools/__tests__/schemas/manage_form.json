@@ -1,0 +1,61 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "rename",
+        "copy",
+        "archive",
+        "restore"
+      ],
+      "description": "rename 이름 바꾸기, copy 양식 하나 복사(「이름의 사본」), archive 보관(목록에서 숨김), restore 보관 풀기"
+    },
+    "form": {
+      "description": "양식 이름(일부) 또는 id. 비우면 지금 연 양식",
+      "type": "string",
+      "maxLength": 80
+    },
+    "name": {
+      "description": "rename의 새 이름, copy에서 사본에 붙일 이름(없으면 「원래 이름의 사본」)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "description": "설명을 바꾸라면 그 글(저장 안 함, 갈 곳만 알려 줌). name에 넣지 마세요",
+      "type": "string",
+      "maxLength": 400
+    },
+    "deadline": {
+      "description": "마감을 정하라면 그 값(관리자 양식엔 마감이 없어 알려 주기만)",
+      "type": "string",
+      "maxLength": 40
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "action",
+    "next_steps"
+  ],
+  "additionalProperties": false
+}

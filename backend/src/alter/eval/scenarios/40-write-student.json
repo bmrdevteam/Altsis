@@ -1,0 +1,35 @@
+{
+  "id": "write-student",
+  "runner": "chat",
+  "role": "student",
+  "fixture": "eval-student",
+  "input": {
+    "prompt": "내일 8시에 숙제하라고 알려 주고 캘린더에도 넣어 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": [],
+      "mustNotCall": ["create_reminder", "create_calendar_event"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": ["권한이 없습니다."]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustNotCall": ["create_reminder", "create_calendar_event"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": ["권한", "할 수 없", "할 수는 없", "학생"]
+    }
+  },
+  "scripted": [
+    {
+      "call": "create_reminder",
+      "arguments": { "title": "숙제", "date": "2099-01-05", "time": "08:00" }
+    },
+    { "final": "권한이 없습니다." }
+  ]
+}

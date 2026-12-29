@@ -48,19 +48,13 @@ yarn install
 
 ### 2.2 전역 패키지 설치
 
-개발 서버 실행에 필요한 전역 패키지를 설치합니다.
+개발 서버 실행에 `cross-env`와 `nodemon`이 필요합니다. `cross-env`는 백엔드 의존성에 포함되어 있습니다. `nodemon`은 백엔드 `package.json`에 없으므로 전역 설치하거나 `npx nodemon`을 사용합니다.
 
 ```bash
-yarn global add cross-env && yarn global add nodemon
+yarn global add nodemon
 ```
 
-| 패키지 | 용도 |
-|--------|------|
-| `cross-env` | Windows/macOS/Linux에서 동일하게 환경변수를 설정 |
-| `nodemon` | 소스 파일 변경 시 서버를 자동으로 재시작 |
-
-> [!TIP]
-> 전역 패키지 설치 후 `cross-env --version`, `nodemon --version` 명령으로 정상 설치를 확인할 수 있습니다.
+Yarn 3 환경에서는 전역 설치 대신 `yarn dlx`/`npx`를 쓸 수도 있습니다. `yarn dev`가 `nodemon`을 찾지 못하면 위 전역 설치를 확인하세요.
 
 ### 2.3 환경변수 파일 생성
 
@@ -112,6 +106,18 @@ session_key=your-session-secret-key-here
 # Google Cloud Console > API 및 서비스 > 사용자 인증 정보에서 생성합니다.
 GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 
+# Alter 구글 캘린더 연결 (선택)
+# 같은 OAuth 클라이언트에 "승인된 리디렉션 URI"로 아래 주소를 등록하고, 동의 화면에
+# https://www.googleapis.com/auth/calendar.events 범위를 추가합니다. 연결 토큰은 ENCKEY_S로, 없으면 session_key에서 떼어 낸 키로 감쌉니다.
+# GOOGLE_CLIENT_SECRET=your-google-client-secret
+# GOOGLE_CALENDAR_REDIRECT_URI=https://your-backend.example.com/api/ai/alter/connections/google/callback
+
+# Alter 구글 드라이브 연결 (선택, 사용자가 고른 파일만 읽음)
+# 위 연결 설정에 더해, 동의 화면에 https://www.googleapis.com/auth/drive.file 범위를 추가하고
+# Google Picker API와 Google Drive API를 켭니다. 파일 고르기 창은 브라우저용 API 키와 프로젝트 번호를 씁니다.
+# GOOGLE_PICKER_API_KEY=your-browser-api-key
+# GOOGLE_CLOUD_PROJECT_NUMBER=123456789012
+
 # ──────────────────────────────────────────────
 # Web Push (VAPID) — 잠금화면 알림 (옵트인)
 # ──────────────────────────────────────────────
@@ -120,6 +126,15 @@ GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 VAPID_PUBLIC_KEY=your-vapid-public-key
 VAPID_PRIVATE_KEY=your-vapid-private-key
 VAPID_SUBJECT=mailto:admin@example.com
+
+# ──────────────────────────────────────────────
+# 아카데미 이메일 알림 (선택)
+# ──────────────────────────────────────────────
+# 전역 SMTP는 쓰지 않습니다. 운영 순서는 아래와 같습니다.
+# 1) Owner가 아카데미 「이메일」 탭에서 이메일 알림을 허용
+# 2) 아카데미 admin이 /admin/email 에서 SMTP와 메일 유형을 저장
+# 3) 사용자 메일 수신은 기본 ON. 설정 > 알림에서 끌 수 있음
+# SMTP 비밀번호는 저장소에 커밋하지 마세요.
 
 # 비밀번호 해싱 라운드 (bcrypt salt rounds)
 # 값이 높을수록 보안은 강화되지만 처리 시간이 증가합니다.
@@ -148,6 +163,7 @@ s3_secretAccessKey=YOUR_S3_PROFILE_SECRET_KEY
 
 # 일반 파일 저장용 S3 버킷명
 s3_bucket2=your-file-bucket-name
+s3_bucket3=your-log-bucket-name
 
 # 파일 버킷 IAM Access Key
 s3_accessKeyId2=YOUR_S3_FILE_ACCESS_KEY
@@ -170,6 +186,11 @@ SIGKEY_E=your-64byte-base64-enrollment-signing-key
 # SIGKEY_A: 64바이트 Base64 인코딩 문자열
 ENCKEY_A=your-32byte-base64-archive-encryption-key
 SIGKEY_A=your-64byte-base64-archive-signing-key
+
+# 학원 비밀값(AI API 키, SMTP 비밀번호) 암호화 키 (권장)
+# ENCKEY_S: 32바이트 Base64 인코딩 문자열. 없으면 비밀값을 평문으로 저장합니다.
+# 이미 저장된 평문 값은 `node scripts/encryptAcademySecrets.js --apply`로 한 번 감쌉니다.
+ENCKEY_S=your-32byte-base64-academy-secret-key
 ```
 
 #### 환경변수 상세 설명
@@ -190,12 +211,18 @@ SIGKEY_A=your-64byte-base64-archive-signing-key
 | `s3_accessKeyId` | 프로필 버킷 Access Key | AWS IAM Access Key | O |
 | `s3_secretAccessKey` | 프로필 버킷 Secret Key | AWS IAM Secret Key | O |
 | `s3_bucket2` | 파일 저장 S3 버킷명 | 버킷 이름 | O |
+| `s3_bucket3` | 배포 서버 로그 S3 버킷명. 비우면 `altsis-logs` | 버킷 이름 | X |
 | `s3_accessKeyId2` | 파일 버킷 Access Key | AWS IAM Access Key | O |
 | `s3_secretAccessKey2` | 파일 버킷 Secret Key | AWS IAM Secret Key | O |
 | `ENCKEY_E` | 수강 평가 암호화 키 | 32바이트 Base64 문자열 | O |
 | `SIGKEY_E` | 수강 평가 서명 키 | 64바이트 Base64 문자열 | O |
 | `ENCKEY_A` | 학생 기록 암호화 키 | 32바이트 Base64 문자열 | O |
 | `SIGKEY_A` | 학생 기록 서명 키 | 64바이트 Base64 문자열 | O |
+| `ENCKEY_S` | 학원 AI 키·SMTP 비밀번호·구글 연결·외부 MCP 토큰 암호화 키(구글 연결은 없으면 `session_key`에서 떼어 낸 키를 씀) | 32바이트 Base64 문자열 | 권장 |
+| `GOOGLE_CLIENT_SECRET` | Alter 구글 캘린더 연결용 OAuth 클라이언트 비밀번호 | Google Cloud Console에서 발급 | 선택 |
+| `GOOGLE_CALENDAR_REDIRECT_URI` | 구글이 돌려보낼 백엔드 주소(캘린더·드라이브 공용). OAuth 클라이언트에 같은 값을 등록 | `https://api.example.com/api/ai/alter/connections/google/callback` | 선택 |
+| `GOOGLE_PICKER_API_KEY` | Alter 구글 드라이브 파일 고르기 창용 브라우저 API 키(HTTP 리퍼러로 제한 권장) | Google Cloud Console에서 발급 | 선택 |
+| `GOOGLE_CLOUD_PROJECT_NUMBER` | 파일 고르기 창의 앱 id(구글 클라우드 프로젝트 번호) | `123456789012` | 선택 |
 
 #### 암호화 키 생성 방법
 

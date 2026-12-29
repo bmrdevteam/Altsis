@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "school"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,146 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "행사·체험학습 참가 동의서",
+  "description": "참가 여부, 건강 정보, 비상 연락처를 받고 보호자가 서명합니다.",
+  "category": "survey",
+  "payload": {
+    "title": "행사·체험학습 참가 동의서",
+    "description": "참가 여부, 건강 정보, 비상 연락처를 받고 보호자가 서명합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "행사 안내",
+        "type": "content",
+        "required": false,
+        "content": "- **행사**: \n- **날짜와 시간**: \n- **장소**: \n- **비용**: \n- **준비물**: ",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "참가 여부",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "참가합니다",
+          "참가하지 않습니다"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "참가하지 않는 까닭",
+        "type": "textarea",
+        "required": true,
+        "order": 2,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "참가하지 않습니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f4",
+        "label": "앓는 병이나 먹는 약",
+        "type": "textarea",
+        "required": false,
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "참가합니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "못 먹는 음식",
+        "type": "text",
+        "required": false,
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "참가합니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "비상 연락처",
+        "type": "text",
+        "required": true,
+        "order": 5,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "참가합니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f7",
+        "label": "급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다",
+        "type": "checkbox",
+        "required": true,
+        "order": 6,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "참가합니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f8",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

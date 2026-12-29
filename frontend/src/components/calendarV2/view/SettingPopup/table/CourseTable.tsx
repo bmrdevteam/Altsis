@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Table, { TTableHeader } from "components/tableV2/Table";
 import { useEffect, useState } from "react";
 
@@ -65,7 +66,7 @@ const CourseTable = (props: Props) => {
 
       ...subjectLabelHeaderList,
       {
-        text: "수업명",
+        text: i18n.t("common:cal.course.title"),
         key: "classTitle",
         type: "text",
         textAlign: "center",
@@ -73,7 +74,7 @@ const CourseTable = (props: Props) => {
         width: "320px",
       },
       {
-        text: "시간",
+        text: i18n.t("common:cal.course.timeCol"),
         key: "timeText",
         type: "text",
         textAlign: "center",
@@ -81,7 +82,7 @@ const CourseTable = (props: Props) => {
         width: "120px",
       },
       {
-        text: "자세히",
+        text: i18n.t("common:cal.course.detail"),
         key: "detail",
         type: "button",
         onClick: (e: any) => {

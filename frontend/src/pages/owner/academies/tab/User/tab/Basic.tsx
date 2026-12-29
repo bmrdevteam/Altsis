@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import style from "style/pages/admin/schools.module.scss";
 import _ from "lodash";
 
@@ -45,7 +46,7 @@ function Basic(props: Props) {
         className={style.label}
         style={{ marginBottom: "0px", marginTop: "24px" }}
       >
-        소속 학교
+        {i18n.t("owner:user.schools")}
       </div>
       <div
         style={{
@@ -63,7 +64,7 @@ function Basic(props: Props) {
                   ),
                   "\n"
                 )
-              : "*가입된 학교 없음"
+              : i18n.t("owner:user.noSchool")
           }
           disabled
           rows={props.userData.schools?.length || 1}
@@ -74,7 +75,7 @@ function Basic(props: Props) {
       <div style={{ marginTop: "24px" }}>
         <Input
           appearence="flat"
-          label="등급"
+          label={i18n.t("owner:col.auth")}
           defaultValue={props.userData.auth}
           disabled
         />
@@ -83,7 +84,7 @@ function Basic(props: Props) {
       <div style={{ marginTop: "24px" }}>
         <Input
           appearence="flat"
-          label="이메일"
+          label={i18n.t("owner:col.email")}
           defaultValue={props.userData.email}
           disabled
         />

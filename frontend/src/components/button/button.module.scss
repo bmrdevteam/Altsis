@@ -5,12 +5,18 @@
     background-color: var(--btn-color-1);
     text-align: center;
     display: flex;
-    height: 42px;
-    padding: 0 6px;
+    height: 36px;
+    padding: 0 12px;
     justify-content: center;
     align-items: center;
+    border-radius: var(--radius-sm);
 
     font-size: 0.875rem;
+
+    /* :root의 word-break: break-word를 되돌린다. 그 값은 단추가 낱말 하나보다 좁아져도 된다고 알려,
+       표 칸·flex 줄에서 단추가 눌리며 영어 글자가 낱말 가운데서 갈라졌다(#2725). 이제 가장 긴 낱말만큼은 지킨다.
+       한글은 전처럼 글자 사이에서 줄이 바뀌고, 띄어 쓰는 글은 낱말 사이에서만 바뀐다. */
+    word-break: normal;
 
     //un selectable
     -webkit-touch-callout: none;
@@ -50,7 +56,7 @@
     border: var(--border-default);
     background-color: transparent;
     color: var(--accent-1);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     height: 32px;
 }
 
@@ -65,4 +71,18 @@
 .disabled {
     cursor: not-allowed;
     opacity: 0.5;
+}
+
+/* ─── 새 디자인 스타일(베타): 테두리 버튼을 카드처럼 ─── */
+:global(:root[data-style="modern"]) {
+    .ghost {
+        background-color: var(--card-bg);
+        font-weight: 500;
+        /* 여러 화면이 인라인으로 4px를 주고 있어 !important로 덮음 */
+        border-radius: var(--radius-sm) !important;
+    }
+
+    .ghost:hover {
+        background-color: var(--row-hover-bg);
+    }
 }

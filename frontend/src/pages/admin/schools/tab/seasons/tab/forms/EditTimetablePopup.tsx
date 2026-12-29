@@ -28,6 +28,7 @@
  */
 
 // components
+import i18n from "i18n";
 import Callout from "components/callout/Callout";
 import Popup from "components/popup/Popup";
 import Table from "components/tableV2/Table";
@@ -35,6 +36,7 @@ import Table from "components/tableV2/Table";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useEffect, useState } from "react";
 import { TSeason } from "types/seasons";
+import { timetableFormGaps } from "./timetableFormCheck";
 
 type Props = {
   _id: string;
@@ -59,10 +61,31 @@ const Index = (props: Props) => {
     return () => {};
   }, []);
 
+  /** 요일이나 시간을 읽을 수 없는 양식이면 고르기 전에 알린다. 고른 뒤 수업이 들어가면 바꿀 수 없다. */
+  const goAhead = async (id: string) => {
+    try {
+      const { form } = await FormAPI.RForm({ params: { _id: id } });
+      const { days, rows } = timetableFormGaps(form?.data);
+      if (!days.length && !rows.length) return true;
+      return window.confirm(
+        [
+          days.length ? i18n.t("admin:seasons.forms.gapDays", { list: days.join(", ") }) : "",
+          rows.length ? i18n.t("admin:seasons.forms.gapRows", { list: rows.join(", ") }) : "",
+          i18n.t("admin:seasons.forms.gapAsk"),
+        ]
+          .filter(Boolean)
+          .join("\n")
+      );
+    } catch (err) {
+      ALERT_ERROR(err);
+      return false;
+    }
+  };
+
   return (
     <Popup
       style={{ maxWidth: "600px", width: "100%" }}
-      title={`시간표 양식 선택`}
+      title={i18n.t("admin:seasons.forms.pickTimetable")}
       setState={props.setPopupActive}
       closeBtn
       contentScroll
@@ -70,9 +93,9 @@ const Index = (props: Props) => {
       <div style={{ marginBottom: "24px" }}>
         <Callout
           type="warning"
-          title="주의사항"
+          title={i18n.t("admin:seasons.forms.caution")}
           showIcon
-          description="학기에 양식을 등록한 후 원본 양식이 수정되는 경우 학기 양식에는 반영되지 않습니다. 학기 최초 활성화 이전에는 양식을 다시 선택할 수 있습니다."
+          description={i18n.t("admin:seasons.forms.timetableCaution")}
         />
       </div>
 
@@ -81,10 +104,11 @@ const Index = (props: Props) => {
         data={forms}
         header={[
           {
-            text: "선택",
+            text: i18n.t("admin:c.select"),
             key: "select",
             type: "button",
-            onClick: (e: any) => {
+            onClick: async (e: any) => {
+              if (!(await goAhead(e._id))) return;
               SeasonAPI.USeasonFormTimetable({
                 params: { _id: props._id },
                 data: { form: e._id },
@@ -107,10 +131,10 @@ const Index = (props: Props) => {
               round: true,
             },
           },
-          { text: "제목", key: "title", type: "text" },
+          { text: i18n.t("admin:c.title"), key: "title", type: "text" },
 
           {
-            text: "자세히",
+            text: i18n.t("admin:c.detail"),
             key: "select",
             type: "button",
             onClick: (e: any) => {

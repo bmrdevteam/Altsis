@@ -1,0 +1,72 @@
+/** 상단 검색: 설정·내 정보도 찾고, 글자를 고치는 동안 앞 검색어의 결과를 보이지 않는다. */
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import CommandPalette from "./CommandPalette";
+
+const mockNavigate = jest.fn();
+const mockSearchPosts = jest.fn();
+const mockAuth: any = {
+  currentUser: { _id: "me", userId: "s1", academyId: "a", auth: "member" },
+  currentSchool: { _id: "school", goalsEnabled: true },
+  currentRegistration: { role: "student", season: "season", school: "school" },
+  currentSeason: { registrations: [] },
+};
+jest.mock("contexts/authContext", () => ({ useAuth: () => mockAuth }));
+jest.mock("hooks/useAppNavigate", () => ({ useAppNavigate: () => mockNavigate }));
+jest.mock("hooks/useAPIv2", () => ({
+  __esModule: true,
+  default: () => ({
+    SyllabusAPI: {
+      RSyllabuses: async () => ({ syllabuses: [{ _id: "c1", classTitle: "English 회화", userName: "김선생", time: [] }] }),
+    },
+    PostAPI: { SearchPosts: mockSearchPosts },
+  }),
+}));
+
+const type = (value: string) => fireEvent.change(screen.getByPlaceholderText("검색..."), { target: { value } });
+const settle = () =>
+  act(async () => {
+    jest.advanceTimersByTime(400);
+  });
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockNavigate.mockReset();
+  mockSearchPosts.mockReset().mockResolvedValue({ posts: [] });
+  mockAuth.currentRegistration = { ...mockAuth.currentRegistration, role: "student" };
+  render(<CommandPalette onClose={jest.fn()} />);
+});
+afterEach(() => jest.useRealTimers());
+
+test("설정과 그 안의 칸, 내 정보를 찾아 연다. 학생에게 없는 Alter 칸은 나오지 않는다", () => {
+  expect(screen.getByText("내 정보")).toBeTruthy();
+  expect(screen.queryByText("설정 > 테마")).toBeNull();
+  type("설정");
+  expect(screen.getByText("설정 > 알림")).toBeTruthy();
+  expect(screen.queryByText("설정 > Alter")).toBeNull();
+  fireEvent.click(screen.getByText("설정 > 테마"));
+  expect(mockNavigate).toHaveBeenCalledWith("/settings?tab=theme");
+});
+
+test("영어 이름은 대소문자를 가리지 않고 찾고, 검색어를 고치면 앞 결과가 바로 사라진다", async () => {
+  type("english");
+  expect(screen.queryByText("검색 결과가 없습니다")).toBeNull();
+  await settle();
+  expect(screen.getByText("English 회화")).toBeTruthy();
+  type("없는 말");
+  expect(screen.queryByText("English 회화")).toBeNull();
+  expect(screen.getByText("검색 중...")).toBeTruthy();
+  await settle();
+  expect(screen.getByText("검색 결과가 없습니다")).toBeTruthy();
+});
+
+test("늦게 온 앞 검색어의 게시물은 버린다", async () => {
+  let answerFirst: (value: unknown) => void = () => {};
+  mockSearchPosts.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)));
+  type("첫째");
+  await settle();
+  type("둘째");
+  await settle();
+  await act(async () => answerFirst({ posts: [{ _id: "p1", title: "첫째 글", board: "b" }] }));
+  expect(screen.queryByText("첫째 글")).toBeNull();
+  expect(screen.getByText("검색 결과가 없습니다")).toBeTruthy();
+});

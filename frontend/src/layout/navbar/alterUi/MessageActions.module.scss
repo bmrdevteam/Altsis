@@ -1,0 +1,130 @@
+// 내 말에 붙는 기능 막대: 말 위 모서리에 걸쳐 떠서 글자리를 차지하지 않는다. 답의 단추 줄(.row)은 글 아래에 늘 보인다.
+.message {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+  min-width: 0;
+
+  // 휴대폰에서는 길게 누르면 브라우저가 글을 고르며 제 메뉴를 띄워 우리 시트와 겹친다.
+  // 「텍스트 선택」을 고르기 전에는 고르기를 막고, 고른 뒤(.off)에는 풀어 준다.
+  @media (hover: none) {
+    &:not(.off) {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+  }
+}
+
+.own {
+  align-self: flex-end;
+}
+
+.bar {
+  position: absolute;
+  top: -30px;
+  left: 6px;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--card-bg);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+
+  button {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--accent-1);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-hover-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: -2px;
+    }
+  }
+
+  @media (hover: none) {
+    top: -36px;
+
+    button {
+      width: 44px;
+      height: 38px;
+    }
+  }
+}
+
+.own .bar {
+  right: 6px;
+  left: auto;
+}
+
+.message[data-below] .bar {
+  top: calc(100% - 6px);
+}
+
+.message[data-shown] .bar,
+.bar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .message:hover .bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  margin: 0 0 6px -9px;
+  color: var(--accent-3);
+
+  button {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-hover-color);
+      color: var(--accent-1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: -2px;
+    }
+  }
+
+  @media (hover: none) {
+    button {
+      width: 44px;
+      height: 44px;
+    }
+  }
+}

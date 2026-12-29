@@ -11,6 +11,7 @@
  */
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
+import { verifyPassword } from "../utils/password.js";
 
 import { conn } from "../_database/mongodb/index.js";
 
@@ -23,6 +24,7 @@ import { validate } from "../utils/validate.js";
  * @prop {ObjectId} school - ObjectId of school
  * @prop {string} schoolId
  * @prop {string} schoolName
+ * @prop {"manager"|"member"} [schoolAuth] - 그 학교의 관리 여부. 없으면 레거시: 계정 auth===manager이면 관리자
  */
 
 /**
@@ -49,6 +51,9 @@ import { validate } from "../utils/validate.js";
  * @prop {string} academyId
  * @prop {string} academyName
  * @prop {string?} calendar - 개인 캘린더 공유 ID
+ * @prop {boolean} isActive=true - 계정 활성 여부. false면 로그인할 수 없고 활성 사용자(과금) 수에서 빠진다
+ * @prop {Date?} deactivatedAt - 마지막으로 비활성화한 시각
+ * @prop {boolean} isParent=false - 학부모 전용 계정. 허용 목록의 API만 쓴다(services/parentAccess.js). 학기 등록에 따라 맞춰진다
  *
  */
 const userSchema = mongoose.Schema(
@@ -67,6 +72,8 @@ const userSchema = mongoose.Schema(
       validate: (val) => validate("password", val),
       select: false, //alwasy exclude password in user document
     },
+    /** 비밀번호를 바꿀 때마다 1씩 오른다. 이전 값으로 연 세션은 끝난다(utils/authVersion.js). */
+    authVersion: { type: Number, default: 0 },
     auth: {
       type: String,
       enum: ["owner", "admin", "manager", "member"],
@@ -87,15 +94,22 @@ const userSchema = mongoose.Schema(
           school: mongoose.Types.ObjectId,
           schoolId: String,
           schoolName: String,
+          schoolAuth: {
+            type: String,
+            enum: ["manager", "member"],
+          },
         },
         { _id: false }
       ),
     ],
     profile: String,
+    isActive: { type: Boolean, default: true },
+    deactivatedAt: { type: Date, default: null },
+    isParent: { type: Boolean, default: false },
+    /** 화면 언어. 없으면 학원 기본 언어를 따른다 (utils/locale.js) */
+    locale: { type: String, enum: ["ko", "en"] },
     academyId: String,
     academyName: String,
-    calendar: String,
-
     // deprecated
     workspace: {
       type: mongoose.Schema(
@@ -136,14 +150,14 @@ userSchema.pre("save", function (next) {
   }
 });
 
-userSchema.methods.comparePassword = async function (plainPassword) {
-  var user = this;
-  try {
-    const isMatch = await bcrypt.compare(plainPassword, user.password);
-    return isMatch;
-  } catch (err) {
-    return err;
-  }
+/**
+ * 비밀번호 확인. 예외나 잘못된 입력은 모두 false다(utils/password.js의 verifyPassword).
+ * 예전에는 bcrypt 예외 객체를 그대로 돌려줘서, 호출하는 쪽이 이를 참으로 읽고
+ * 로그인을 통과시켰다.
+ * @returns {Promise<boolean>}
+ */
+userSchema.methods.comparePassword = function (plainPassword) {
+  return verifyPassword(plainPassword, this.password);
 };
 
 export const User = (dbName) => {

@@ -27,7 +27,10 @@
  *
  */
 
+import i18n from "i18n";
+import { TRegistrationRole } from "types/registrations";
 import { useState, useRef, useEffect } from "react";
+import { isSelectableUser } from "components/userActivation/userActivation";
 import _ from "lodash";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -44,7 +47,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import { TSeasonWithRegistrations } from "types/seasons";
 import Progress from "components/progress/Progress";
 import Callout from "components/callout/Callout";
-import { MESSAGE } from "hooks/_message";
+import { messageFromError } from "hooks/_message";
 
 type Props = {
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
@@ -53,7 +56,7 @@ type Props = {
 };
 
 type TRegistrationInfo = {
-  role: "student" | "teacher";
+  role: TRegistrationRole;
   grade?: string;
   group?: string;
   teacher?: string;
@@ -133,7 +136,7 @@ function Basic(props: Props) {
       } catch (err: any) {
         failedUserList.push({
           ...selectedUsers.current[i],
-          message: MESSAGE.get(err) ?? "알 수 없는 에러가 발생했습니다.",
+          message: messageFromError(err),
         });
       } finally {
         setRatio((i + 1) / selectedUsers.current.length);
@@ -148,8 +151,13 @@ function Basic(props: Props) {
   useEffect(() => {
     UserAPI.RUsers({ query: { sid: props.seasonData.school } }).then(
       ({ users }) => {
+        // 비활성(졸업·퇴직) 계정은 학기에 등록할 수 없으므로 후보에서 뺀다.
         setUserList(
-          _.differenceBy(users, props.seasonData.registrations, "userId")
+          _.differenceBy(
+            users.filter(isSelectableUser),
+            props.seasonData.registrations,
+            "userId"
+          )
         );
       }
     );
@@ -158,14 +166,14 @@ function Basic(props: Props) {
   return (
     <>
       <Popup
-        title="사용자 등록"
+        title={i18n.t("admin:seasons.reg.register")}
         setState={props.setPopupActive}
         style={{ maxWidth: "800px" }}
         closeBtn
         contentScroll
         footer={
           <Button type={"ghost"} onClick={registerHandler}>
-            + 학기에 유저 등록
+            {i18n.t("admin:seasons.reg.addToSeason")}
           </Button>
         }
       >
@@ -208,7 +216,7 @@ function Basic(props: Props) {
                     textAlign: "center",
                   },
                   {
-                    text: "이름",
+                    text: i18n.t("admin:c.name"),
                     key: "userName",
                     type: "text",
                     textAlign: "center",
@@ -231,11 +239,12 @@ function Basic(props: Props) {
             <div className={style.row}>
               <Select
                 options={[
-                  { text: "학생", value: "student" },
-                  { text: "선생님", value: "teacher" },
+                  { text: i18n.t("admin:goals.student"), value: "student" },
+                  { text: i18n.t("admin:ai.teacher"), value: "teacher" },
+                  { text: i18n.t("admin:c.parent"), value: "parent" },
                 ]}
                 appearence="flat"
-                label="역할"
+                label={i18n.t("admin:ai.role")}
                 required
                 onChange={(e: any) => {
                   infoRef.current.role = e;
@@ -246,7 +255,7 @@ function Basic(props: Props) {
             <div className={style.row} style={{ marginTop: "24px" }}>
               <Input
                 appearence="flat"
-                label="학년"
+                label={i18n.t("admin:seasons.reg.grade")}
                 onChange={(e: any) => {
                   infoRef.current.grade = e.target.value;
                 }}
@@ -256,7 +265,7 @@ function Basic(props: Props) {
             <div className={style.row} style={{ marginTop: "24px" }}>
               <Input
                 appearence="flat"
-                label="그룹"
+                label={i18n.t("admin:seasons.reg.group")}
                 onChange={(e: any) => {
                   infoRef.current.group = e.target.value;
                 }}
@@ -271,7 +280,7 @@ function Basic(props: Props) {
                 }}
                 options={teachers}
                 appearence="flat"
-                label="담임 선생님"
+                label={i18n.t("admin:seasons.reg.teacherLong")}
                 onChange={(e: any) => {
                   const {
                     teacher: _teacher,
@@ -292,7 +301,7 @@ function Basic(props: Props) {
                 }}
                 options={teachers}
                 appearence="flat"
-                label="부담임 선생님"
+                label={i18n.t("admin:seasons.reg.subTeacherLong")}
                 onChange={(e: any) => {
                   const {
                     teacher: _teacher,
@@ -312,7 +321,7 @@ function Basic(props: Props) {
         <Popup
           setState={() => {}}
           style={{ maxWidth: "640px", width: "100%" }}
-          title="사용자 일괄 등록"
+          title={i18n.t("admin:seasons.reg.bulkRegister")}
           contentScroll
         >
           <div className={style.popup}>
@@ -320,11 +329,13 @@ function Basic(props: Props) {
             {failedUserList.length > 0 && (
               <Callout
                 type="error"
-                style={{ whiteSpace: "pre" }}
-                title={"저장되지 않은 항목이 있습니다."}
-                description={failedUserList
-                  .map(({ userId, message }) => `${userId}: ${message}`)
-                  .join("\n")}
+                showIcon
+                title={i18n.t(failedUserList.length === 1 ? "admin:seasons.reg.unsavedNOne" : "admin:seasons.reg.unsavedNMany", { n: failedUserList.length })}
+                items={failedUserList.map((user) => ({
+                  key: user._id,
+                  label: user.userId,
+                  message: user.message,
+                }))}
               />
             )}
             {ratio === 1 && (
@@ -339,7 +350,7 @@ function Basic(props: Props) {
                     marginTop: "24px",
                   }}
                 >
-                  확인
+                  {i18n.t("admin:c.ok")}
                 </Button>
               </div>
             )}

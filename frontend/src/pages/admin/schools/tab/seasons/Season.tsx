@@ -27,7 +27,10 @@
  *
  */
 
-import Button from "components/button/Button";
+import { messageFromResponse } from "hooks/_message";
+import i18n from "i18n";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
 import Popup from "components/popup/Popup";
 import Tab from "components/tab/Tab";
 import Table from "components/tableV2/Table";
@@ -50,6 +53,7 @@ import useAPIv2 from "hooks/useAPIv2";
 
 // functions
 import { objectDownloadAsJson } from "functions/functions";
+import { seasonFileOf } from "utils/seasonFile";
 
 type Props = {
   school: string;
@@ -84,27 +88,18 @@ const Season = (props: Props) => {
           props.setSeasonList(seasons);
           setIsLoading(false);
         })
-        .catch((err) => alert(err.response.data.message));
+        .catch((err) => alert(messageFromResponse(err)));
     }
   }, [isLoading]);
 
   return (
     <div className={style.seasons_tab}>
-      <div style={{ height: "24px" }}></div>
-      <Button
-        type={"ghost"}
-        style={{
-          borderRadius: "4px",
-          height: "32px",
-          boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-        }}
-        onClick={() => {
-          setAddPopupActive(true);
-        }}
-      >
-        + 새로운 학기 추가
-      </Button>
-      <div style={{ marginTop: "24px" }}>
+      <PageActions>
+        <PanelButton kind="primary" onClick={() => setAddPopupActive(true)}>
+          {i18n.t("admin:forms.addBtn")}
+        </PanelButton>
+      </PageActions>
+      <div>
         <Table
           type="object-array"
           data={props.seasonList}
@@ -119,45 +114,51 @@ const Season = (props: Props) => {
               textAlign: "center",
             },
             {
-              text: "학년도",
+              text: i18n.t("admin:seasons.year"),
               key: "year",
+                card: "title",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "학기",
+              text: i18n.t("admin:seasons.term"),
               key: "term",
+                card: "sub",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "시작",
+              text: i18n.t("admin:seasons.startShort"),
               key: "period.start",
+                card: "sub",
               textAlign: "center",
               type: "text",
               width: "120px",
             },
             {
-              text: "끝",
+              text: i18n.t("admin:seasons.endShort"),
               key: "period.end",
+                card: "sub",
               type: "text",
               textAlign: "center",
               width: "120px",
             },
             {
-              text: "상태",
+              text: i18n.t("admin:ai.status"),
               key: "isActivated",
+                card: "badge",
               width: "120px",
               textAlign: "center",
               type: "status",
               status: {
-                false: { text: "비활성화됨", color: "red" },
-                true: { text: "활성화됨", color: "green" },
+                false: { text: i18n.t("admin:schools.feature.off"), color: "gray", usual: true },
+                true: { text: i18n.t("admin:schools.feature.on"), color: "green" },
               },
             },
             {
-              text: "자세히",
+              text: i18n.t("admin:c.detail"),
               key: "detail",
+                card: "open",
               type: "button",
               onClick: (e: any) => {
                 SeasonAPI.RSeason({ params: { _id: e._id } }).then(
@@ -166,7 +167,6 @@ const Season = (props: Props) => {
                     setEditPopupActive(true);
                   }
                 );
-                console.log(e);
               },
               width: "80px",
               textAlign: "center",
@@ -180,11 +180,12 @@ const Season = (props: Props) => {
             {
               type: "button",
               key: "json",
-              text: "다운로드",
+                card: "action",
+              text: i18n.t("admin:forms.download"),
               onClick: (e: any) => {
                 SeasonAPI.RSeason({ params: { _id: e._id } }).then(
                   ({ season }) => {
-                    objectDownloadAsJson(season);
+                    objectDownloadAsJson(seasonFileOf(season));
                   }
                 );
               },
@@ -217,42 +218,42 @@ const Season = (props: Props) => {
           title={`${seasonToEdit.year} ${seasonToEdit.term}`}
           setState={setEditPopupActive}
           style={{
-            // minHeight: "620px",
-            maxWidth: "800px",
+            maxWidth: "880px",
             width: "100%",
+            borderRadius: "12px",
           }}
           contentScroll
         >
           <Tab
             dontUsePaths
-            items={{
-              "기본 정보": (
+            items={[
+              { key: "basic", label: i18n.t("admin:users.edit.tabBasic"), element: (
                 <Basic
                   _id={seasonToEdit._id}
                   setPopupActive={setEditPopupActive}
                   setIsLoading={setIsLoading}
                 />
-              ),
-              사용자: (
+              ) },
+              { key: "users", label: i18n.t("admin:seasons.tab.users"), element: (
                 <Registrations
                   seasonData={seasonToEdit}
                   updateSeasonDataRegistrations={
                     updateSeasonToEditRegistrations
                   }
                 />
-              ),
-              교과목: <Subject _id={seasonToEdit._id} />,
-              강의실: <Classroom _id={seasonToEdit._id} />,
-              양식: <Form _id={seasonToEdit._id} />,
-              권한: <Permission _id={seasonToEdit._id} />,
-              삭제: (
+              ) },
+              { key: "subjects", label: i18n.t("admin:seasons.tab.subjects"), element: <Subject _id={seasonToEdit._id} /> },
+              { key: "classrooms", label: i18n.t("admin:seasons.tab.classrooms"), element: <Classroom _id={seasonToEdit._id} /> },
+              { key: "forms", label: i18n.t("admin:seasons.tab.forms"), element: <Form _id={seasonToEdit._id} /> },
+              { key: "permissions", label: i18n.t("admin:seasons.tab.permissions"), element: <Permission _id={seasonToEdit._id} /> },
+              { key: "remove", label: i18n.t("admin:c.delete"), element: (
                 <Remove
                   _id={seasonToEdit._id}
                   setIsLoading={setIsLoading}
                   setPopupActive={setEditPopupActive}
                 />
-              ),
-            }}
+              ) },
+            ]}
             align={"flex-start"}
           />
         </Popup>

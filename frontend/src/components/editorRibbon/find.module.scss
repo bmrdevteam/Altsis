@@ -1,0 +1,119 @@
+/* 찾기·바꾸기 창(FindBox). 색은 CSS 변수만 쓴다. */
+
+// 높이 0인 닻을 화면에 붙여, 긴 문서를 내려도 찾기 창이 따라온다.
+.anchor {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  height: 0;
+}
+
+.panel {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 264px;
+  max-width: calc(100% - 16px);
+  padding: 8px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow);
+  box-sizing: border-box;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 8px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--accent-1);
+    background-color: var(--background-color);
+    border: 1px solid var(--border-default-color);
+    border-radius: 6px;
+
+    &:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+  }
+}
+
+.count {
+  min-width: 36px;
+  font-size: 12px;
+  text-align: right;
+  color: var(--accent-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap; // 단추 이름이 길어(영어) 한 줄에 안 들어가면 창 밖으로 나가지 않고 다음 줄로 넘긴다(#2725)
+  justify-content: flex-end;
+  gap: 4px;
+
+  button {
+    height: 28px;
+    padding: 0 8px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--accent-2);
+    background: none;
+    border: 1px solid var(--border-default-color);
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover:not(:disabled) {
+      background-color: var(--background-hover-color);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+
+    &[data-main] {
+      color: var(--btn-text-color-1);
+      background-color: var(--btn-color-1);
+      border-color: var(--btn-color-1);
+    }
+
+    &[data-main]:hover:not(:disabled) {
+      background-color: var(--btn-color-1);
+      opacity: 0.9;
+    }
+
+    &[data-plain] {
+      border-color: transparent;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .actions button {
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .row input {
+    height: 36px;
+    font-size: 16px; // iOS가 입력할 때 화면을 키우지 않는 가장 작은 크기
+  }
+}

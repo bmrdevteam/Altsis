@@ -1,22 +1,26 @@
+import i18n from "i18n";
+import { Trans } from "react-i18next";
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import style from "style/pages/archive.module.scss";
-import React, { useRef, useEffect, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Popup from "components/popup/Popup";
 import Callout from "components/callout/Callout";
 import _ from "lodash";
 import { objectDownloadAsXlxs } from "functions/functions";
 import * as xlsx from "xlsx";
+import { EXCEL_ROW_COLUMN, ROW_ID } from "../archiveChanges";
+import { ArchiveFile, originSheet, readArchiveFile } from "../archiveExcelFile";
 
 const ExcelPopup = (props: {
   type: "array" | "object";
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
+  onApply: (file: ArchiveFile) => void;
   fields: any[];
   pid: string;
   archiveList: any[];
-  userNameStatus?: any;
-  setIsUpdating: React.Dispatch<React.SetStateAction<boolean>>;
-  archiveListRef: React.MutableRefObject<any>;
+  /** 내려받는 양식에 적을 지금 줄 */
+  rows: any[];
 }) => {
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<any>();
@@ -24,53 +28,20 @@ const ExcelPopup = (props: {
   // popup activation
   const [isAddPopupActive, setIsAddPopupActive] = useState<boolean>(false);
 
-  const [data, setData] = useState<any[]>([]);
+  const [file, setFile] = useState<ArchiveFile | null>(null);
+  const data = useMemo(() => {
+    const students = _.keyBy(props.archiveList, "_id");
+    return (file?.rows ?? []).flatMap((row) => (students[row._id] ? [{ ..._.pick(students[row._id], ["userName"]), ...row }] : []));
+  }, [file, props.archiveList]);
 
-  useEffect(() => {
-    if (selectedFile) {
-      parseFile(selectedFile);
+  const parseFile = async (chosen: File) => {
+    const read = readArchiveFile(xlsx.read(await chosen.arrayBuffer(), { type: "array" }), props.pid, props.fields);
+    if (typeof read === "string") {
+      alert(i18n.t(`pages:archive.excel.${read}`, { name: props.pid }));
+      return;
     }
-  }, [selectedFile]);
-
-  const parseFile = (file: any) => {
-    var reader = new FileReader();
-
-    reader.onload = function () {
-      const fileData = reader.result;
-      const wb = xlsx.read(fileData, { type: "binary" });
-      let rowObjList: any[] = xlsx.utils.sheet_to_json(
-        wb.Sheets[wb.SheetNames[0]]
-      );
-      const data: any[] = [];
-      for (let i = 1; i < rowObjList.length; i++) {
-        if ("#_id" in rowObjList[i]) {
-          const archive = _.find(
-            props.archiveList,
-            (a) => a._id === rowObjList[i]["#_id"]
-          );
-          if (archive) {
-            const item: { [key: string]: string } = {
-              _id: archive._id,
-              grade: archive.grade,
-              userName: archive.userName,
-              userId: archive.userId,
-              registration: archive.registration,
-            };
-            for (let field of props.fields) {
-              console.log(field);
-              if (field.type === "file" || field.type === "file-image") {
-                item[field.label] = archive[field.label];
-              } else {
-                item[field.label] = rowObjList[i][field.label];
-              }
-            }
-            data.push(item);
-          }
-        }
-      }
-      setData(data);
-    };
-    reader.readAsBinaryString(file);
+    setSelectedFile(chosen);
+    setFile(read);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -79,10 +50,10 @@ const ExcelPopup = (props: {
       e.target.files[0].type !==
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     ) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("pages:archive.badFileType"));
       return;
     }
-    setSelectedFile(e.target.files[0]);
+    await parseFile(e.target.files[0]);
   };
 
   const handleProfileUploadButtonClick = (
@@ -114,6 +85,7 @@ const ExcelPopup = (props: {
             "#학년",
             "#이름",
             "#ID",
+            ...(props.type === "array" ? [EXCEL_ROW_COLUMN] : []),
             ...props.fields
               .filter(
                 (field) => field.type !== "file" && field.type !== "file-image"
@@ -122,12 +94,13 @@ const ExcelPopup = (props: {
           ],
           data: [
             description,
-            ...props.archiveListRef.current.map((a: any) => {
+            ...props.rows.map((a: any) => {
               return {
                 "#_id": a._id,
                 "#학년": a.grade,
                 "#이름": a.userName,
                 "#ID": a.userId,
+                [EXCEL_ROW_COLUMN]: a[ROW_ID],
                 ...a,
               };
             }),
@@ -145,31 +118,21 @@ const ExcelPopup = (props: {
             };
           }),
         },
+        originSheet(props.pid, props.rows, _.uniq(props.archiveList.map((a) => a._id)), props.fields),
       ],
     });
   };
 
   const header = () => {
     const arr: any[] = [
-      props.type === "array"
-        ? {
-            text: "#이름",
-            whiteSpace: "pre",
-            key: "_id",
-            type: "status",
-            width: "124px",
-            textAlign: "center",
-            status: props.userNameStatus,
-            fontWeight: "600",
-          }
-        : {
-            text: "#이름",
-            whiteSpace: "pre",
-            key: "userName",
-            width: "124px",
-            textAlign: "center",
-            fontWeight: "600",
-          },
+      {
+        text: "#이름",
+        whiteSpace: "pre",
+        key: "userName",
+        width: "124px",
+        textAlign: "center",
+        fontWeight: "600",
+      },
     ];
     for (let field of props.fields.filter(
       (field) => field.type !== "file" && field.type !== "file-image"
@@ -183,27 +146,30 @@ const ExcelPopup = (props: {
     return arr;
   };
 
+  const hasFile = props.fields.some((field) => field.type === "file" || field.type === "file-image");
   const description = () => {
     if (props.type === "array") {
       return (
         <ol>
           <li>
-            <b>양식</b>을 다운받습니다.
+            <Trans i18n={i18n} ns="pages" i18nKey="archive.excel.help1" components={{ b: <b /> }} />
           </li>
-          <li>첫 번째 행은 양식 필드입니다.</li>
-          <li>두 번째 행은 양식 필드의 형식을 설명합니다.</li>
-          <li>수정 사항은 세 번째 행부터 적용됩니다.</li>
-          <li>행을 삭제하여 기록을 삭제할 수 있습니다.</li>
+          <li>{i18n.t("pages:archive.excel.help2")}</li>
+          <li>{i18n.t("pages:archive.excel.help3")}</li>
+          <li>{i18n.t("pages:archive.excel.help4")}</li>
+          <li>{i18n.t("pages:archive.excel.helpDeleteRow")}</li>
+          {hasFile && <li>{i18n.t("pages:archive.excel.helpNoFile")}</li>}
           <li>
-            행을 추가하여 기록을 추가할 수 있습니다.
+            {i18n.t("pages:archive.excel.helpLock")}
+          </li>
+          <li>
+            {i18n.t("pages:archive.excel.helpAddRow")}
             <ul>
               <li>
-                학생 식별키(#_id, #학년, #이름, #ID)를 함께 복사하여 기록을
-                추가해주세요.
+                {i18n.t("pages:archive.excel.helpCopyKey")}
               </li>
               <li>
-                첫 번째 시트에 학생의 식별키가 없는 경우 두 번째 시트에서
-                찾아주세요.
+                {i18n.t("pages:archive.excel.helpSecondSheet")}
               </li>
             </ul>
           </li>
@@ -213,13 +179,16 @@ const ExcelPopup = (props: {
     return (
       <ol>
         <li>
-          <b>양식</b>을 다운받습니다.
+          <Trans i18n={i18n} ns="pages" i18nKey="archive.excel.help1" components={{ b: <b /> }} />
         </li>
-        <li>첫 번째 행은 양식 필드입니다.</li>
-        <li>두 번째 행은 양식 필드의 형식을 설명합니다.</li>
-        <li>수정 사항은 세 번째 행부터 적용됩니다.</li>
-        <li>학생 식별키(#_id, #학년, #이름, #ID)는 수정할 수 없습니다.</li>
-        <li>파일 또는 사진 필드는 엑셀 파일로 수정할 수 없습니다.</li>
+        <li>{i18n.t("pages:archive.excel.help2")}</li>
+        <li>{i18n.t("pages:archive.excel.help3")}</li>
+        <li>{i18n.t("pages:archive.excel.help4")}</li>
+        <li>{i18n.t("pages:archive.excel.helpKeyFixed")}</li>
+        <li>{i18n.t("pages:archive.excel.helpNoFile")}</li>
+        <li>
+          {i18n.t("pages:archive.excel.helpLock")}
+        </li>
       </ol>
     );
   };
@@ -229,18 +198,16 @@ const ExcelPopup = (props: {
         setState={props.setPopupActive}
         style={{ maxWidth: "1000px", width: "100%" }}
         closeBtn
-        title="엑셀 파일로 수정"
+        title={i18n.t("pages:archive.editByExcel")}
         contentScroll
         footer={
           <Button
             type={"ghost"}
             onClick={() => {
-              if (!selectedFile) {
-                alert("파일을 선택해주세요.");
+              if (!file) {
+                alert(i18n.t("pages:archive.excel.pickFile"));
               } else {
-                props.archiveListRef.current = data;
-                props.setPopupActive(false);
-                props.setIsUpdating(true);
+                props.onApply(file);
               }
             }}
             style={{
@@ -249,7 +216,7 @@ const ExcelPopup = (props: {
               boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
             }}
           >
-            수정
+            {i18n.t("pages:archive.col.edit")}
           </Button>
         }
       >
@@ -257,7 +224,7 @@ const ExcelPopup = (props: {
           <Callout
             style={{ marginBottom: "24px" }}
             type={"info"}
-            title={"도움말"}
+            title={i18n.t("pages:archive.excel.help")}
             child={description()}
             showIcon
           />
@@ -274,7 +241,7 @@ const ExcelPopup = (props: {
               width: "120px",
             }}
           >
-            양식 다운로드
+            {i18n.t("pages:archive.excel.download")}
           </Button>
 
           <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
@@ -289,7 +256,7 @@ const ExcelPopup = (props: {
                 }}
                 onClick={handleProfileUploadButtonClick}
               >
-                {selectedFile ? "파일 변경" : "파일 선택"}
+                {selectedFile ? i18n.t("pages:archive.excel.fileChange") : i18n.t("pages:archive.excel.fileSelect")}
               </Button>
               <div
                 style={{
@@ -298,7 +265,7 @@ const ExcelPopup = (props: {
                   color: "gray",
                 }}
               >
-                {selectedFile ? selectedFile.name : "선택된 파일이 없습니다."}
+                {selectedFile ? selectedFile.name : i18n.t("pages:archive.excel.noFile")}
               </div>
 
               <input
@@ -319,14 +286,14 @@ const ExcelPopup = (props: {
       </Popup>
       {isAddPopupActive && (
         <Popup
-          title="생성"
+          title={i18n.t("pages:archive.excel.create")}
           closeBtn
           setState={setIsAddPopupActive}
           style={{ maxWidth: "1000px", width: "100%" }}
         >
           <div className={style.popup}>
             <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
-              아카데미 사용자를 학교에 등록할 수 있습니다.
+              {i18n.t("pages:archive.excel.registerInfo")}
             </div>
             <div style={{ marginTop: "24px" }}>
               <Table
@@ -349,7 +316,7 @@ const ExcelPopup = (props: {
                 marginTop: "24px",
               }}
             >
-              사용자 생성
+              {i18n.t("pages:archive.excel.createUser")}
             </Button>
           </div>
         </Popup>

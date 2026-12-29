@@ -29,6 +29,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 
 // components
@@ -36,6 +37,10 @@ import Popup from "components/popup/Popup";
 import Table from "components/tableV2/Table";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import {
+  courseTodosCacheKey,
+  invalidateCourseTodosCache,
+} from "../courseTodosCache";
 
 type Props = {
   setPopupActive: any;
@@ -45,10 +50,21 @@ type Props = {
 };
 
 const StatusPopup = (props: Props) => {
-  const { currentUser } = useAuth();
+  const { currentUser, currentSchool, currentRegistration, currentSeason } =
+    useAuth();
   const { SyllabusAPI } = useAPIv2();
 
   const [courseData, setCourseData] = useState<any>();
+
+  const invalidateTodos = () => {
+    const seasonId =
+      currentRegistration?.season || currentSeason?._id || undefined;
+    if (currentSchool?._id) {
+      invalidateCourseTodosCache(
+        courseTodosCacheKey(currentSchool._id, seasonId)
+      );
+    }
+  };
 
   async function getCourse(_id: string) {
     try {
@@ -70,7 +86,7 @@ const StatusPopup = (props: Props) => {
 
   return (
     courseData && (
-      <Popup setState={props.setPopupActive} title="승인 상태" closeBtn>
+      <Popup setState={props.setPopupActive} title={i18n.t("courses:c.confirmTitle")} closeBtn>
         <Table
           type="object-array"
           data={courseData?.teachers || []}
@@ -84,27 +100,27 @@ const StatusPopup = (props: Props) => {
             },
 
             {
-              text: "멘토 이름",
+              text: i18n.t("courses:c.teacherName"),
               key: "userName",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "멘토 ID",
+              text: i18n.t("courses:c.teacherId"),
               key: "userId",
               type: "text",
               textAlign: "center",
             },
 
             {
-              text: "상태",
+              text: i18n.t("courses:c.status"),
               key: "confirmed",
               width: "120px",
               textAlign: "center",
               type: "status",
               status: {
                 false: {
-                  text: "미승인",
+                  text: i18n.t("courses:c.notConfirmed"),
                   color: "red",
                   onClick: (e) => {
                     if (props.isMentor && e._id === currentUser._id) {
@@ -112,7 +128,8 @@ const StatusPopup = (props: Props) => {
                         params: { _id: props.course },
                       })
                         .then(() => {
-                          alert(SUCCESS_MESSAGE);
+                          alert(i18n.t("courses:c.done"));
+                          invalidateTodos();
                           if (props.setIsLoading) {
                             e.confirmed = true;
                             props.setIsLoading(true);
@@ -125,7 +142,7 @@ const StatusPopup = (props: Props) => {
                   },
                 },
                 true: {
-                  text: "승인됨",
+                  text: i18n.t("courses:c.confirmed"),
                   color: "green",
                   onClick: (e) => {
                     if (props.isMentor && e._id === currentUser._id) {
@@ -133,7 +150,8 @@ const StatusPopup = (props: Props) => {
                         params: { _id: props.course },
                       })
                         .then(() => {
-                          alert(SUCCESS_MESSAGE);
+                          alert(i18n.t("courses:c.done"));
+                          invalidateTodos();
                           e.confirmed = false;
                           if (props.setIsLoading) {
                             props.setIsLoading(true);

@@ -4,17 +4,25 @@
  * @see TNotification in {@link Models.Notification}
  */
 import { logger } from "../log/logger.js";
-import _ from "lodash";
-import { Notification } from "../models/index.js";
-import { client } from "../_database/redis/index.js";
-import { getIoNotification } from "../utils/webSocket.js";
+import { Notification, User } from "../models/index.js";
+import { getOrCreateNotificationSetting, notifyNotificationsChecked } from "../services/notifications.js";
+import {
+  getVapidPublicKey,
+  sendTestWebPush,
+} from "../services/webPush.js";
+import {
+  EMAIL_DEFAULTS_VERSION,
+  isUserEmailEnabled,
+  resolveRecipientEmail,
+  sendTestEmailToAddress,
+} from "../services/notificationEmail.js";
 
-import mongoose from "mongoose";
 import {
   FIELD_REQUIRED,
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.NotificationAPI
@@ -28,98 +36,6 @@ import {
  * | :----- | :--------------- | :-------------------------------- |
  * | 404    | NOTIFICATION_NOT_FOUND | if notification is not found  |
  */
-
-/**
- * @memberof APIs.NotificationAPI
- * @function CNotification API
- * @description 알림 생성 API
- * @version 2.0.0
- *
- * @param {Object} req
- *
- * @param {"POST"} req.method
- * @param {"/notifications"} req.url
- *
- * @param {Object} req.user
- *
- * @param {Object} req.body
- * @param {Object[]} req.body.toUserList
- * @param {string} req.body.toUserList[i].user - objectId of user
- * @param {string} req.body.toUserList[i].userId
- * @param {string} req.body.toUserList[i].userName
- * @param {string?} req.body.category
- * @param {string} req.body.title
- * @param {string} req.body.description
- *
- * @param {Object} res
- * @param {Object[]} res.notifications - created notifications
- *
- *
- */
-export const send = async (req, res) => {
-  try {
-    for (let field of ["toUserList", "title", "description"]) {
-      if (!(field in req.body)) {
-        return res.status(400).send({ message: FIELD_REQUIRED(field) });
-      }
-    }
-    for (let user of req.body.toUserList) {
-      for (let field of ["user", "userId", "userName"]) {
-        if (!(field in user)) {
-          return res.status(400).send({ message: FIELD_REQUIRED(field) });
-        }
-      }
-    }
-
-    // received notifications
-    const notifications = req.body.toUserList.map((user) => ({
-      type: "received",
-      user: user.user,
-      userId: user.userId,
-      userName: user.userName,
-      checked: false,
-      fromUser: req.user._id,
-      fromUserId: req.user.userId,
-      fromUserName: req.user.userName,
-      category: req.body.category,
-      title: req.body.title,
-      description: req.body.description,
-    }));
-
-    // sent notifications
-    notifications.push({
-      type: "sent",
-      user: req.user._id,
-      userId: req.user.userId,
-      userName: req.user.userName,
-      toUserList: req.body.toUserList,
-      category: req.body.category,
-      title: req.body.title,
-      description: req.body.description,
-    });
-
-    const newNotifications = await Notification(req.user.academyId).insertMany(
-      notifications
-    );
-
-    for (let notification of _.filter(newNotifications, { type: "received" })) {
-      const data = await client.v4.hGet(
-        "io/notification/user-sidList",
-        `${req.user.academyId}/${notification.userId}`
-      );
-      if (data) {
-        JSON.parse(data).sid?.forEach((sid) => {
-          getIoNotification().to(sid).emit("listen", "update notifications");
-        });
-      }
-    }
-
-    return res.status(200).send({ notifications: newNotifications });
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(500).send({ message: err.message });
-  }
-};
 
 /**
  * @memberof APIs.NotificationAPI
@@ -186,19 +102,18 @@ export const find = async (req, res) => {
     const query = {
       user: req.user._id,
       type: req.query.type,
+      notificationType: { $ne: "direct" },
     };
     if ("checked" in req.query) {
       query["checked"] = req.query.checked === "true";
     }
 
-    const notifications = await Notification(req.user.academyId)
-      .find(query)
-      .select("-description");
+    const notifications = await Notification(req.user.academyId).find(query);
 
     return res.status(200).send({ notifications });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -216,8 +131,6 @@ export const find = async (req, res) => {
  * @param {Object} req.user
  *
  * @param {Object} res
- *
- *
  */
 export const check = async (req, res) => {
   try {
@@ -232,13 +145,18 @@ export const check = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    notification.checked = true;
-    await notification.save();
-
+    // 휘발성 알림인 경우 삭제, 아니면 확인 표시
+    if (notification.autoDeleteOnCheck) {
+      await notification.deleteOne();
+    } else {
+      notification.checked = true;
+      await notification.save();
+    }
+    notifyNotificationsChecked(req.user);
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -256,8 +174,6 @@ export const check = async (req, res) => {
  * @param {Object} req.user
  *
  * @param {Object} res
- *
- *
  */
 export const remove = async (req, res) => {
   try {
@@ -271,11 +187,262 @@ export const remove = async (req, res) => {
     if (!notification.user._id.equals(req.user._id)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
-    await notification.remove();
+    await notification.deleteOne();
 
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.NotificationAPI
+ * @function UBulkCheckNotifications API
+ * @description 알림 일괄 확인 API
+ * @version 2.0.0
+ *
+ * @param {Object} req
+ *
+ * @param {"PUT"} req.method
+ * @param {"/notifications/bulk-check"} req.url
+ *
+ * @param {Object} req.user
+ *
+ * @param {Object} res
+ * @param {number} res.checkedCount - 확인된 알림 수
+ * @param {number} res.deletedCount - 삭제된 알림 수
+ *
+ */
+export const bulkCheck = async (req, res) => {
+  try {
+    // 휘발성 알림은 삭제
+    const deleteResult = await Notification(req.user.academyId).deleteMany({
+      user: req.user._id,
+      type: "received",
+      checked: false,
+      autoDeleteOnCheck: true,
+    });
+
+    // 비휘발성 알림은 확인 표시
+    const updateResult = await Notification(req.user.academyId).updateMany(
+      {
+        user: req.user._id,
+        type: "received",
+        checked: false,
+        autoDeleteOnCheck: { $ne: true },
+      },
+      { checked: true }
+    );
+    notifyNotificationsChecked(req.user);
+    return res.status(200).send({
+      deletedCount: deleteResult.deletedCount || 0,
+      checkedCount: updateResult.modifiedCount || 0,
+    });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.NotificationAPI
+ * @function RNotificationSettings API
+ * @description 알림 설정 조회 API
+ * @version 2.0.0
+ *
+ * @param {Object} req
+ *
+ * @param {"GET"} req.method
+ * @param {"/notifications/settings"} req.url
+ *
+ * @param {Object} req.user
+ *
+ * @param {Object} res
+ * @param {Object} res.settings - 알림 설정
+ *
+ */
+export const getSettings = async (req, res) => {
+  try {
+    const setting = await getOrCreateNotificationSetting(
+      req.user.academyId,
+      req.user
+    );
+
+    return res.status(200).send({ settings: setting.settings });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.NotificationAPI
+ * @function UNotificationSettings API
+ * @description 알림 설정 수정 API
+ * @version 2.0.0
+ *
+ * @param {Object} req
+ *
+ * @param {"PUT"} req.method
+ * @param {"/notifications/settings"} req.url
+ *
+ * @param {Object} req.body
+ * @param {boolean?} req.body.classInvitation
+ * @param {boolean?} req.body.classCancellation
+ * @param {boolean?} req.body.classApproval
+ * @param {boolean?} req.body.classApprovalCancel
+ * @param {boolean?} req.body.scheduleStart
+ * @param {boolean?} req.body.newPost
+ * @param {boolean?} req.body.chatMessage
+ *
+ * @param {Object} req.user
+ *
+ * @param {Object} res
+ * @param {Object} res.settings - 수정된 알림 설정
+ *
+ */
+export const updateSettings = async (req, res) => {
+  try {
+    const setting = await getOrCreateNotificationSetting(
+      req.user.academyId,
+      req.user
+    );
+
+    const validSettings = [
+      "classInvitation",
+      "classCancellation",
+      "classApproval",
+      "classApprovalCancel",
+      "scheduleStart",
+      "newPost",
+      "chatMessage",
+      "soundEnabled",
+      "reminder",
+      "boardInvitation",
+      "altFormApprovalRequest",
+      "altFormApprovalResult",
+      "formDeadline",
+      "eventReminderDefault",
+      "webPushEnabled",
+      "emailEnabled",
+    ];
+
+    for (let key of validSettings) {
+      if (!(key in req.body) || req.body[key] === undefined || req.body[key] === null) {
+        continue;
+      }
+      if (key === "eventReminderDefault") {
+        const minutes = Number(req.body[key]);
+        if (!Number.isFinite(minutes) || minutes < 0) {
+          return res.status(400).send({ message: "INVALID_EVENT_REMINDER_DEFAULT" });
+        }
+        setting.settings[key] = minutes;
+      } else if (typeof req.body[key] !== "boolean") {
+        return res.status(400).send({ message: "INVALID_SETTING_VALUE" });
+      } else {
+        setting.settings[key] = req.body[key];
+        if (key === "emailEnabled") {
+          setting.settings.emailDefaultsVersion = EMAIL_DEFAULTS_VERSION;
+        }
+      }
+    }
+
+    await setting.save();
+
+    return res.status(200).send({ settings: setting.settings });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.NotificationAPI
+ * @function RVapidPublicKey API
+ * @description Web Push VAPID 공개키 조회
+ */
+export const getVapidKey = async (req, res) => {
+  try {
+    const publicKey = getVapidPublicKey();
+    if (!publicKey) {
+      return res.status(503).send({ message: "WEB_PUSH_NOT_CONFIGURED" });
+    }
+    return res.status(200).send({ publicKey });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.NotificationAPI
+ * @function CTestPush API
+ * @description Web Push 테스트 발송 (현재 기기 구독으로 즉시 1건)
+ */
+export const testPush = async (req, res) => {
+  try {
+    const result = await sendTestWebPush(req.user.academyId, req.user);
+    return res.status(200).send(result);
+  } catch (err) {
+    const code = err.message;
+    if (
+      [
+        "WEB_PUSH_NOT_CONFIGURED",
+        "WEB_PUSH_DISABLED",
+        "NO_PUSH_SUBSCRIPTION",
+        "CLIENT_URL_MISSING",
+        "WEB_PUSH_SEND_FAILED",
+      ].includes(code)
+    ) {
+      const status = code === "WEB_PUSH_NOT_CONFIGURED" ? 503 : 400;
+      return res.status(status).send({ message: code });
+    }
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.NotificationAPI
+ * @function CTestEmail API
+ * @description 본인 주소로 이메일 알림 테스트 1통
+ */
+export const testEmail = async (req, res) => {
+  try {
+    const setting = await getOrCreateNotificationSetting(
+      req.user.academyId,
+      req.user
+    );
+    if (!isUserEmailEnabled(setting.settings)) {
+      return res.status(400).send({ message: "EMAIL_DISABLED" });
+    }
+
+    const user = await User(req.user.academyId)
+      .findById(req.user._id)
+      .select("email snsId locale")
+      .lean();
+    const to = resolveRecipientEmail(user || req.user);
+    if (!to) {
+      return res.status(400).send({ message: "EMAIL_ADDRESS_MISSING" });
+    }
+
+    await sendTestEmailToAddress(req.user.academyId, to, user || req.user);
+    return res.status(200).send({ sent: true });
+  } catch (err) {
+    const code = err.message;
+    if (
+      [
+        "EMAIL_NOTIFY_DISABLED",
+        "EMAIL_SMTP_NOT_CONFIGURED",
+        "EMAIL_ADDRESS_MISSING",
+        "ACADEMY_NOT_FOUND",
+      ].includes(code)
+    ) {
+      const status = code === "ACADEMY_NOT_FOUND" ? 404 : 400;
+      return res.status(status).send({ message: code });
+    }
+    logger.error(err.message);
+    return res.status(500).send({ message: "EMAIL_SEND_FAILED" });
   }
 };

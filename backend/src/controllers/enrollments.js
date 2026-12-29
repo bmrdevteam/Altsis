@@ -4,12 +4,23 @@
  * @see TEnrollment in {@link Models.Enrollment}
  */
 
-import { Enrollment, Syllabus, Registration } from "../models/index.js";
+import { Enrollment, Syllabus, Registration, CalendarEvent, Board, Season } from "../models/index.js";
+import { isSchoolManager } from "../utils/schoolManager.js";
 import { getIoEnrollment } from "../utils/webSocket.js";
 import { logger } from "../log/logger.js";
+import { sendAutoNotification } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
+import { isObjectIdString } from "../services/enrollmentAccess.js";
+import { editableEvaluationItems } from "../services/evaluationAccess.js";
+import { cleanEvaluationFiles } from "../services/evaluationFiles.js";
+import { listEnrollmentsFor, loadOpenEnrollmentSeason } from "../services/enrollmentQueries.js";
+import { syncBoardChatParticipants } from "../services/boardChat.js";
 import PQueue from "p-queue";
 import _ from "lodash";
+import { listStudentEvaluations } from "../services/studentEvaluations.js";
+import { hasSubject, loadEvaluationSiblings } from "../services/evaluationSiblings.js";
 import {
+  CREDIT_LIMIT_EXCEEDED,
   FIELD_INVALID,
   FIELD_IN_USE,
   FIELD_REQUIRED,
@@ -19,6 +30,7 @@ import {
   TIME_DUPLICATED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail, sentence } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.EnrollmentAPI
@@ -55,13 +67,11 @@ let taskActivated = 0;
 // active event handler
 queue.on("active", () => {
   taskActivated += 1;
-  // console.log(`Task #${taskActivated} is activated`);
 });
 
 // next event(task completed normally or with an error) handler
 queue.on("next", () => {
   taskCompleted += 1;
-  // console.log(`Task #${taskCompleted} is completed`);
 });
 
 // Add task to the queue.
@@ -94,6 +104,9 @@ const exec = async (req) => {
       throw err;
     }
 
+    // 2-1. 등록·수업·학기가 같은 학기·학교이고 그 학기가 열려 있는지(신청하는 사람과 상관없이 먼저 본다)
+    const season = await loadOpenEnrollmentSeason(req.user.academyId, syllabus, registration);
+
     // 3. 이미 신청한 수업인지 확인
     const exEnrollments = await _Enrollment.find({
       student: registration.user,
@@ -110,6 +123,16 @@ const exec = async (req) => {
       const err = new Error(STUDENTS_FULL);
       err.status = 409;
       throw err;
+    }
+
+    // 4-1. 최대 신청 학점 확인
+    if (season.maxCredit > 0) {
+      const currentPoints = _.sumBy(exEnrollments, (e) => e.point || 0);
+      if (currentPoints + (syllabus.point || 0) > season.maxCredit) {
+        const err = new Error(CREDIT_LIMIT_EXCEEDED);
+        err.status = 409;
+        throw err;
+      }
     }
 
     // 5. 수강신청 가능한 시간인가?
@@ -131,6 +154,7 @@ const exec = async (req) => {
     }
 
     // 7. 권한 검사
+    let isMentorInvitation = false;
 
     // 7-1. 사용자가 수강신청을 직접 하는 경우
     if (req.user._id.equals(registration.user)) {
@@ -141,7 +165,7 @@ const exec = async (req) => {
       }
     }
     // 7-2. 멘토가 수강생을 초대하는 경우
-    else if (_.find(syllabus.teachers, { _id: req.user._id }) || req.user.auth === "manager") {
+    else if (_.find(syllabus.teachers, { _id: req.user._id }) || isSchoolManager(req.user, syllabus.school)) {
       const teacherRegistration = await Registration(
         req.user.academyId
       ).findOne({ season: syllabus.season, user: req.user._id });
@@ -155,6 +179,7 @@ const exec = async (req) => {
         err.status = 403;
         throw err;
       }
+      isMentorInvitation = true;
     }
     // 7-3. 모두 아닌 경우
     else {
@@ -175,12 +200,15 @@ const exec = async (req) => {
     // 9. evaluation 동기화
     enrollment.evaluation = {};
     // 다른 시즌에 같은 수업이 있는 경우
-    const eYear = await _Enrollment.findOne({
-      school: enrollment.school,
-      year: enrollment.year,
-      student: enrollment.student,
-      subject: enrollment.subject,
-    });
+    const linked = hasSubject(enrollment.subject);
+    const eYear =
+      linked &&
+      (await _Enrollment.findOne({
+        school: enrollment.school,
+        year: enrollment.year,
+        student: enrollment.student,
+        subject: enrollment.subject,
+      }));
     if (eYear) {
       for (let obj of registration.formEvaluation) {
         if (obj.combineBy === "year") {
@@ -190,9 +218,8 @@ const exec = async (req) => {
       }
     }
     // 같은 시즌에 같은 수업이 있는 경우
-    const eTerm = _.find(exEnrollments, (e) =>
-      _.isEqual(enrollment.subject, e.subject)
-    );
+    const eTerm =
+      linked && _.find(exEnrollments, (e) => _.isEqual(enrollment.subject, e.subject));
     if (eTerm) {
       for (let obj of registration.formEvaluation) {
         enrollment.evaluation[obj.label] = eTerm.evaluation[obj.label] || "";
@@ -201,6 +228,63 @@ const exec = async (req) => {
     await enrollment.save();
     syllabus.count = syllabus.count + 1;
     await syllabus.save();
+
+    // 10. 수업 보드(altBoard) 멤버 동기화
+    if (syllabus.altBoard) {
+      try {
+        const board = await Board(req.user.academyId).findById(syllabus.altBoard);
+        if (board && board.isActive) {
+          const studentId = registration.user.toString();
+          if (!board.altBoardRole?.has(studentId)) {
+            board.altBoardRole = board.altBoardRole || new Map();
+            board.altBoardRole.set(studentId, "respondent");
+
+            const alreadyInMembers = board.members?.users?.some(
+              (u) => u.user?.toString() === studentId
+            );
+            if (!alreadyInMembers) {
+              board.members.users.push({
+                user: registration.user,
+                userId: registration.userId,
+                userName: registration.userName,
+              });
+            }
+            board.markModified("altBoardRole");
+            board.markModified("members");
+            await board.save();
+            await syncBoardChatParticipants(req.user.academyId, board);
+          }
+        }
+      } catch (boardErr) {
+        logger.warn(`Failed to sync altBoard member on enroll: ${boardErr.message}`);
+      }
+    }
+
+    // 11. 멘토 초대인 경우 알림 발송
+    if (isMentorInvitation) {
+      try {
+        await sendAutoNotification({
+          academyId: req.user.academyId,
+          toUserList: [
+            {
+              user: registration.user,
+              userId: registration.userId,
+              userName: registration.userName,
+            },
+          ],
+          notificationType: "classInvitation",
+          schoolId: syllabus.school,
+          ...notices.classInvited({ classTitle: syllabus.classTitle, userName: req.user.userName }),
+          relatedEntity: {
+            type: "enrollment",
+            id: enrollment._id,
+          },
+          fromUser: req.user,
+        });
+      } catch (notifErr) {
+        logger.warn(`Failed to send class invitation notification: ${notifErr.message}`);
+      }
+    }
   } catch (err) {
     throw err;
   }
@@ -248,14 +332,12 @@ export const enroll = async (req, res) => {
       if (!(field in req.body)) {
         return res.status(400).send({ message: FIELD_REQUIRED(field) });
       }
+      if (!isObjectIdString(req.body[field])) {
+        return res.status(400).send({ message: FIELD_INVALID(field) });
+      }
     }
 
     const taskIdx = ++taskRequested;
-    // console.log(
-    //   `Task ${taskIdx} is requested; Your waiting order is ${
-    //     taskIdx - taskCompleted
-    //   }`
-    // );
 
     // send waiting order to user with socket
     if ("socketId" in req.body && taskIdx - taskCompleted > 10) {
@@ -271,12 +353,15 @@ export const enroll = async (req, res) => {
     try {
       await queueEnroll(req, res);
     } catch (err) {
-      return res.status(err.status).send({ message: err.message });
+      // 이미 수강 중·정원 초과·시간 겹침 같은 까닭은 그대로 보낸다(화면이 MESSAGE로 옮기고, Alter도 까닭을 말한다).
+      // 전에는 모두 "서버 오류"로 보내 화면 초대 실패 목록이 "알 수 없는 에러"만 보였다(#781).
+      const status = Number(err.status) || 500;
+      return res.status(status).send(status < 500 && err.message ? { message: err.message } : sentence("serverError"));
     }
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -352,25 +437,12 @@ export const find = async (req, res) => {
       return res.status(200).send({ enrollment });
     }
 
-    const query = {};
-    if ("syllabus" in req.query) {
-      query["syllabus"] = req.query.syllabus;
-    }
-    if ("season" in req.query) {
-      query["season"] = req.query.season;
-    }
-    if ("student" in req.query) {
-      query["student"] = req.query.student;
-    }
-
-    const enrollments = await Enrollment(req.user.academyId)
-      .find(query)
-      .select("-evaluation");
-
-    return res.status(200).send({ enrollments });
+    // 목록: 읽을 범위는 services/enrollmentAccess 규칙으로 정한다(쿼리를 그대로 넘기지 않음).
+    const { status, body } = await listEnrollmentsFor(req.user, req.query);
+    return res.status(status).send(body);
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -407,7 +479,10 @@ export const findEvaluations = async (req, res) => {
         return res.status(404).send({ message: __NOT_FOUND("syllabus") });
       }
 
-      if (!_.find(syllabus.teachers, { _id: req.user._id }) && req.user.auth !== "manager") {
+      if (
+        !_.find(syllabus.teachers, { _id: req.user._id }) &&
+        !isSchoolManager(req.user, syllabus.school)
+      ) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }
       const enrollments = await Enrollment(req.user.academyId)
@@ -433,24 +508,13 @@ export const findEvaluations = async (req, res) => {
       });
     }
     if ("school" in req.query && "student" in req.query) {
-      if (
-        !(await Registration(req.user.academyId).findOne({
-          user: req.user._id,
-          role: "teacher",
-        }))
-      ) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-
-      const enrollments = await Enrollment(req.user.academyId)
-        .find({ school: req.query.school, student: req.query.student })
-        .select("-info");
-      return res.status(200).send({ enrollments });
+      const result = await listStudentEvaluations(req.user, req.query.school, req.query.student);
+      return res.status(result.status).send(result.body);
     }
     return res.status(403).send({ message: PERMISSION_DENIED });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -486,75 +550,39 @@ export const updateEvaluation = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("enrollment") });
     }
 
-    let byMentor = false;
-    let byStudent = false;
-    if (_.find(enrollment.teachers, { _id: req.user._id }) || req.user.auth === "manager") {
-      byMentor = true;
-    }
-    if (enrollment.student.equals(req.user._id)) {
-      byStudent = true;
-    }
-    if (!byMentor && !byStudent) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
+    const writer = await editableEvaluationItems(req.user, enrollment);
+    if (!writer.items) {
+      return res.status(writer.status).send({ message: writer.message });
     }
 
-    // 유저 권한 확인
-    const registration = await Registration(req.user.academyId).findOne({
-      season: enrollment.season,
-      user: req.user._id,
-    });
-    if (!registration) {
-      return res.status(404).send({ message: __NOT_FOUND("registration") });
+    // 쓸 수 있는 항목만 남긴다. 파일 항목은 이 학생의 평가 파일만 받는다.
+    const values = {};
+    for (const [label, value] of Object.entries(req.body.evaluation || {})) {
+      const item = writer.items.find((one) => one.label === label);
+      if (!item) continue;
+      values[label] =
+        item.type === "file"
+          ? cleanEvaluationFiles(value, { academyId: req.user.academyId, student: enrollment.student })
+          : value;
+      if (values[label] === null && item.type === "file") {
+        return res.status(400).send({ message: FIELD_INVALID("evaluation") });
+      }
     }
-    if (!registration.permissionEvaluationV2) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
 
-    const enrollmentsByTerm = await Enrollment(req.user.academyId)
-      .find({
-        _id: { $ne: enrollment._id },
-        season: enrollment.season,
-        student: enrollment.student,
-        subject: enrollment.subject,
-      })
-      .select("+evaluation");
+    const { enrollmentsByTerm, enrollmentsByYear } = await loadEvaluationSiblings(
+      req.user.academyId,
+      enrollment
+    );
 
-    const enrollmentsByYear = await Enrollment(req.user.academyId)
-      .find({
-        _id: { $ne: enrollment._id },
-        school: enrollment.school,
-        year: enrollment.year,
-        term: { $ne: enrollment.term },
-        student: enrollment.student,
-        subject: enrollment.subject,
-      })
-      .select("+evaluation");
-
-    for (let label in req.body.evaluation) {
-      const obj = _.find(registration.formEvaluation, { label });
-      if (
-        (byMentor && obj?.auth.edit["teacher"]) ||
-        (byStudent && obj?.auth.edit["student"])
-      ) {
-        enrollment.evaluation = {
-          ...enrollment.evaluation,
-          [label]: req.body.evaluation[label],
-        };
-        if (obj.combineBy === "term") {
-          for (let e of enrollmentsByTerm)
-            Object.assign(e.evaluation || {}, {
-              [label]: req.body.evaluation[label],
-            });
-        } else {
-          for (let e of enrollmentsByTerm)
-            Object.assign(e.evaluation || {}, {
-              [label]: req.body.evaluation[label],
-            });
-          for (let e of enrollmentsByYear)
-            Object.assign(e.evaluation || {}, {
-              [label]: req.body.evaluation[label],
-            });
-        }
+    for (const [label, value] of Object.entries(values)) {
+      const { combineBy } = writer.items.find((one) => one.label === label);
+      enrollment.evaluation = { ...enrollment.evaluation, [label]: value };
+      const together =
+        combineBy === "term"
+          ? enrollmentsByTerm
+          : [...enrollmentsByTerm, ...enrollmentsByYear];
+      for (const e of together) {
+        Object.assign(e.evaluation || {}, { [label]: value });
       }
     }
 
@@ -566,7 +594,7 @@ export const updateEvaluation = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -592,7 +620,7 @@ export const updateEvaluation = async (req, res) => {
 export const updateMemo = async (req, res) => {
   try {
     if (!("memo" in req.body)) {
-      return re.status(400).send({ message: FIELD_REQUIRED("memo") });
+      return res.status(400).send({ message: FIELD_REQUIRED("memo") });
     }
     const enrollment = await Enrollment(req.user.academyId).findById(
       req.params._id
@@ -609,7 +637,7 @@ export const updateMemo = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -648,7 +676,7 @@ export const hideFromCalendar = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -687,7 +715,7 @@ export const showOnCalendar = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -717,9 +745,13 @@ export const remove = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("enrollment") });
     }
 
+    const isMentorCancellation =
+      !enrollment.student.equals(req.user._id) &&
+      (_.find(enrollment.teachers, { _id: req.user._id }) || isSchoolManager(req.user, enrollment.school));
+
     if (
       !enrollment.student.equals(req.user._id) &&
-      !_.find(enrollment.teachers, { _id: req.user._id }) && req.user.auth !== "manager") {
+      !_.find(enrollment.teachers, { _id: req.user._id }) && !isSchoolManager(req.user, enrollment.school)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -734,14 +766,72 @@ export const remove = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
+    // 삭제 전 수업 정보 저장 (알림용)
+    const classTitle = enrollment.classTitle;
+    const studentInfo = {
+      user: enrollment.student,
+      userId: enrollment.studentId,
+      userName: enrollment.studentName,
+    };
+
     await enrollment.remove();
     await Syllabus(req.user.academyId).findByIdAndUpdate(enrollment.syllabus, {
       $inc: { count: -1 },
     });
 
+    // 관련 캘린더 이벤트 삭제
+    await CalendarEvent(req.user.academyId).deleteMany({
+      user: enrollment.student,
+      sourceType: "enrollment",
+      sourceId: { $regex: `^enrollment_${enrollment._id}_` },
+    });
+
+    // 수업 보드(altBoard) 멤버 제거
+    const syllabus = await Syllabus(req.user.academyId).findById(enrollment.syllabus);
+    if (syllabus?.altBoard) {
+      try {
+        const board = await Board(req.user.academyId).findById(syllabus.altBoard);
+        if (board && board.isActive) {
+          const studentId = enrollment.student.toString();
+          if (board.altBoardRole?.has(studentId)) {
+            board.altBoardRole.delete(studentId);
+            board.members.users = (board.members.users || []).filter(
+              (u) => u.user?.toString() !== studentId
+            );
+            board.markModified("altBoardRole");
+            board.markModified("members");
+            await board.save();
+            await syncBoardChatParticipants(req.user.academyId, board);
+          }
+        }
+      } catch (boardErr) {
+        logger.warn(`Failed to sync altBoard member on unenroll: ${boardErr.message}`);
+      }
+    }
+
+    // 멘토가 취소한 경우 학생에게 알림 발송
+    if (isMentorCancellation) {
+      try {
+        await sendAutoNotification({
+          academyId: req.user.academyId,
+          toUserList: [studentInfo],
+          notificationType: "classCancellation",
+          schoolId: enrollment.school,
+          ...notices.classInviteCancelled({ classTitle, userName: req.user.userName }),
+          relatedEntity: {
+            type: "syllabus",
+            id: enrollment.syllabus,
+          },
+          fromUser: req.user,
+        });
+      } catch (notifErr) {
+        logger.warn(`Failed to send class cancellation notification: ${notifErr.message}`);
+      }
+    }
+
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };

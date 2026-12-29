@@ -1,0 +1,240 @@
+/* 소유자의 「공개 템플릿」: 묶음마다 한 줄, 누르면 그 자리에서 펼쳐진다. 색은 묶음의 그림에만 쓴다.
+   치수는 위의 아카데미 목록(components/tableV2/tableCards.module.scss)과 같다:
+   간격 8·12, 글자 15(이름)·13(나머지), 줄 높이 60, 누르는 자리 40. */
+
+@use "../../../../style/templateTone" as tone;
+
+$line: 1px solid var(--border-default-color);
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.groups {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: $line;
+  border-radius: 12px;
+  background: var(--card-bg, var(--background-color));
+}
+
+.group {
+  @include tone.template-group;
+  color: var(--text-color-1);
+
+  & + & {
+    border-top: $line;
+  }
+}
+
+.groupHead {
+  margin: 0;
+  font: inherit;
+}
+
+.groupToggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--row-hover-bg, var(--background-hover-color));
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+
+  svg {
+    fill: var(--text-color-2);
+  }
+}
+
+.groupIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--tone-soft);
+
+  svg {
+    fill: var(--tone-ink);
+  }
+}
+
+.groupName {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.groupCount {
+  font-size: 13px;
+  color: var(--text-color-2);
+}
+
+/* 펼친 템플릿: 묶음의 이름과 같은 자리에서 시작한다. 넓은 화면에서는 두 줄로 */
+.items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+  margin: 0;
+  padding: 0 12px 8px 64px;
+  list-style: none;
+
+  @media (max-width: 768px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 8px 0;
+}
+
+/* 줄의 글을 누르면 내용이 열린다 */
+.itemText {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover .itemTitle {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+}
+
+.itemTitle,
+.itemMeta {
+  display: block;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.itemTitle {
+  font-size: 15px;
+}
+
+.itemMeta {
+  font-size: 13px;
+  color: var(--text-color-2);
+}
+
+.itemActions {
+  display: flex;
+  flex: none;
+  margin-right: -10px;
+}
+
+/* 「기본 템플릿」 창: 갈래마다 머리 한 줄과 이름들. 넓으면 두 줄로 선다 */
+.defaults {
+  ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 560px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  li,
+  li label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0 10px;
+    min-height: 48px;
+  }
+
+  li label {
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: center;
+    cursor: pointer;
+
+    input {
+      grid-row: 1 / span 2;
+    }
+  }
+
+  strong {
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+
+  li span {
+    color: var(--text-color-2);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent-1);
+  }
+}
+
+.defaultsHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin: 0;
+  border-bottom: $line;
+  font-size: 14px;
+  font-weight: 600;
+
+  > span {
+    color: var(--text-color-2);
+    font-size: 13px;
+    font-weight: 400;
+  }
+}

@@ -1,12 +1,22 @@
 {
   "rootDir": ".",
-  "testMatch": ["**/tests/APIs/userAPI/**"],
+  "testMatch": [
+    "**/tests/APIs/userAPI/**",
+    "**/tests/utils/**/*.test.js",
+    "**/tests/services/**/*.test.js",
+    "**/tests/notices/**/*.test.js",
+    "**/tests/messages/**/*.test.js",
+    "**/tests/archives/UArchive.test.js",
+    "**/src/alter/**/__tests__/**/*.test.js"
+  ],
   "testEnvironment": "node",
   "resetMocks": true,
   "clearMocks": true,
+  "testTimeout": 30000,
   "setupFiles": ["./env.js"],
   "moduleNameMapper": {
-    "@models/(.*)$": "<rootDir>/models/$1",
-    "@controllers/(.*)$": "<rootDir>/controllers/$1"
-  }
+    "@models/(.*)$": "<rootDir>/src/models/$1",
+    "@controllers/(.*)$": "<rootDir>/src/controllers/$1"
+  },
+  "workerIdleMemoryLimit": "1GB"
 }

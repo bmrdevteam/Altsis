@@ -1,5 +1,10 @@
+import i18n from "i18n";
 import Svg from "../../assets/svg/Svg";
+import { ACADEMY_PAGES, OWNER_PAGES } from "components/sideMenu/menuPages";
+import { linkHref } from "utils/schoolLinks";
 import { useAuth } from "contexts/authContext";
+import { isSchoolManager } from "utils/schoolManager";
+import { parentNavLinks } from "./parentNav";
 
 export interface INavLink {
   title: string;
@@ -8,90 +13,119 @@ export interface INavLink {
   icon: JSX.Element;
   subLink?: INavSubLink[];
   type?: "default" | "link";
+  matchPaths?: string[];
+  /** 할 일 있음 표시용 카운트 (0 이하면 숨김; UI는 점만 표시) */
+  badge?: number;
 }
 
-interface INavSubLink {
+export interface INavSubLink {
   title: string;
   name: string;
   path: string;
   icon: JSX.Element;
+  type?: "default" | "link";
 }
-export const SidebarData = (auth: string, role?: string): any => {
-  const { currentRegistration, currentSchool } = useAuth();
+
+/** 메뉴 이름을 찾는 함수. 보통은 화면 언어를 따르고, Alter에 보내는 화면 이름은 한국어로 고정해 넘긴다. */
+export type TNavTranslate = (key: string) => string;
+export const navT: TNavTranslate = (key) => i18n.t(key as "common:nav.guide");
+export const navTKo: TNavTranslate = (key) => i18n.getFixedT("ko")(key as "common:nav.guide");
+
+export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = navT): any => {
+  const { currentRegistration, currentSchool, currentUser } = useAuth();
+  const schoolMgr = isSchoolManager(currentUser, currentSchool?._id);
 
   if (auth === "owner") {
     return [
       {
         title: "owner",
-        name: "소유자",
-        path: "/owner/academies",
-        icon: <Svg type="school" />,
+        name: tr("common:nav.owner"),
+        path: OWNER_PAGES.academies.to,
+        icon: <Svg type={OWNER_PAGES.academies.icon} />,
+      },
+      {
+        title: "platform",
+        name: tr("common:nav.platform"),
+        path: OWNER_PAGES.platform.to,
+        icon: <Svg type={OWNER_PAGES.platform.icon} />,
+      },
+      {
+        title: "guide",
+        name: tr("common:nav.guide"),
+        path: "/guide",
+        icon: <Svg type="article" />,
+        matchPaths: ["guide"],
       },
     ];
   }
 
   const data = [];
 
-  if (currentRegistration) {
-    data.push(
-      ...[
+  // 일정·보드는 시즌(Registration) 없이도 노출 (보드 중심 학교)
+  data.push({
+    title: "schedule",
+    name: tr("common:nav.schedule"),
+    path: "/",
+    icon: <Svg type="eventCalendar" />,
+  });
+
+  // 학부모: 수업(학교가 연 경우)·자녀 기록·문서
+  if (currentRegistration?.role === "parent") {
+    data.push(...parentNavLinks(currentSchool, tr));
+  }
+
+  // 수업·기록·문서는 활성화된 시즌 등록이 있을 때만
+  if (currentRegistration && currentRegistration.role !== "parent") {
+    data.push({
+      title: "courses",
+      name: tr("common:nav.courses"),
+      path: "/courses",
+      icon: <Svg type="menuBook" />,
+      subLink: [
+        currentRegistration?.permissionSyllabusV2
+          ? {
+              title: "design",
+              name: tr("common:nav.courseDesign"),
+              path: "/courses/design",
+              icon: <Svg type="postAdd" />,
+            }
+          : undefined,
+        currentRegistration?.permissionEnrollmentV2
+          ? {
+              title: "enroll",
+              name: tr("common:nav.enroll"),
+              path: "/courses/enroll",
+              icon: <Svg type="search" />,
+            }
+          : undefined,
         {
-          title: "schedule",
-          name: "일정",
-          path: "/",
-          icon: <Svg type="calender" />,
+          title: "list",
+          name: tr("common:nav.courseList"),
+          path: "/courses/list",
+          icon: <Svg type="list" />,
         },
         {
-          title: "courses",
-          name: "수업",
-          path: "/courses",
-          icon: <Svg type="bookOpen" />,
-          subLink: [
-            currentRegistration?.permissionSyllabusV2
-              ? {
-                  title: "design",
-                  name: "수업 개설",
-                  path: "/courses/design",
-                  icon: <Svg type="write" />,
-                }
-              : undefined,
-            currentRegistration?.permissionEnrollmentV2
-              ? {
-                  title: "enroll",
-                  name: "수강 신청",
-                  path: "/courses/enroll",
-                  icon: <Svg type="search" />,
-                }
-              : undefined,
-              // currentRegistration?.permissionEnrollmentV2
-              // ? {
-              //   title: "enrollStatus",
-              //   name: "수강 현황",
-              //   path: "/courses/status",
-              //   icon: <Svg type="profileList" />,
-              // }
-              // : undefined,
-            {
-              title: "list",
-              name: "전체 목록",
-              path: "/courses/list",
-              icon: <Svg type="list" />,
-            },
-          ].filter((element: any, i: number) => element !== undefined),
+          title: "classrooms",
+          name: tr("common:nav.classrooms"),
+          path: "/courses/classrooms",
+          icon: <Svg type="meetingRoom" />,
         },
-      ]
-    );
+      ].filter((element: any) => element !== undefined),
+    });
     if (currentRegistration.role === "teacher") {
       if (currentSchool?.formArchive) {
+        const isManager = schoolMgr;
         const formArchive = currentSchool.formArchive?.filter(
-          (form: any) => form.authTeacher && form.authTeacher !== "undefined"
+          (form: any) =>
+            (form.authTeacher && form.authTeacher !== "undefined") ||
+            (isManager && form.authManager === "viewAndEdit")
         );
         if (formArchive?.length > 0) {
           data.push({
             title: "archive",
-            name: "기록",
+            name: tr("common:nav.records"),
             path: "/archive",
-            icon: <Svg type="edit" />,
+            icon: <Svg type="editNote" />,
             subLink: formArchive.map((val: any) => {
               return {
                 title: val.label,
@@ -103,12 +137,6 @@ export const SidebarData = (auth: string, role?: string): any => {
           });
         }
       }
-      data.push({
-        title: "docs",
-        name: "문서",
-        path: "/docs",
-        icon: <Svg type="docs" />,
-      });
     } else if (currentRegistration.role === "student") {
       const myFormArchive = currentSchool?.formArchive?.filter(
         (form: any) => form.authStudent && form.authStudent !== "undefined"
@@ -116,9 +144,9 @@ export const SidebarData = (auth: string, role?: string): any => {
       if (myFormArchive?.length > 0) {
         data.push({
           title: "myArchive",
-          name: "내 정보",
+          name: tr("common:nav.records"),
           path: "/myArchive",
-          icon: <Svg type="profile" />,
+          icon: <Svg type="editNote" />,
           subLink: myFormArchive.map((val: any) => {
             return {
               title: val.label,
@@ -129,87 +157,128 @@ export const SidebarData = (auth: string, role?: string): any => {
           }),
         });
       }
+      // 관리자이면서 학생인 경우, 관리자 권한이 있는 기록도 표시
+      if (schoolMgr && currentSchool?.formArchive) {
+        const managerFormArchive = currentSchool.formArchive?.filter(
+          (form: any) => form.authManager === "viewAndEdit"
+        );
+        if (managerFormArchive?.length > 0) {
+          data.push({
+            title: "archive",
+            name: tr("common:nav.records"),
+            path: "/archive",
+            icon: <Svg type="editNote" />,
+            subLink: managerFormArchive.map((val: any) => {
+              return {
+                title: val.label,
+                name: val.label,
+                path: `/archive/${val.label}`,
+                icon: <Svg type="file" />,
+              };
+            }),
+          });
+        }
+      }
     }
+    data.push({
+      title: "docs",
+      name: tr("common:nav.docs"),
+      path: "/docs",
+      icon: <Svg type="article" />,
+    });
   }
 
-  if (auth === "manager") {
+  if (
+    currentSchool?.boardEnabled !== false &&
+    currentSchool?.academyFeatures?.boardEnabled !== false
+  ) {
+    data.push({
+      title: "boards",
+      name: tr("common:nav.boards"),
+      path: "/boards",
+      icon: <Svg type="dashboard" />,
+      matchPaths: ["boards"],
+    });
+  }
+
+  if (schoolMgr && auth !== "admin") {
     data.push({
       title: "admin",
-      name: "관리자",
-      path: "/admin/schools/list",
-      icon: <Svg type="school" />,
+      name: tr("common:nav.manage"),
+      path: ACADEMY_PAGES.schools.to,
+      icon: <Svg type="adminSettings" />,
+      matchPaths: ["admin", "forms"],
       subLink: [
         {
           title: "forms",
-          name: "양식",
-          path: "/admin/forms",
-          icon: <Svg type="file" />,
+          name: tr("common:nav.forms"),
+          path: ACADEMY_PAGES.forms.to,
+          icon: <Svg type={ACADEMY_PAGES.forms.icon} />,
         },
       ],
     });
   } else if (auth === "admin") {
     data.push({
       title: "admin",
-      name: "아카데미 관리자",
-      path: "/admin/schools/list",
-      icon: <Svg type="school" />,
+      name: tr("common:nav.academyAdmin"),
+      path: ACADEMY_PAGES.schools.to,
+      icon: <Svg type="adminSettings" />,
+      matchPaths: ["admin", "forms"],
       subLink: [
         {
           title: "forms",
-          name: "양식",
-          path: "/admin/forms",
-          icon: <Svg type="file" />,
+          name: tr("common:nav.forms"),
+          path: ACADEMY_PAGES.forms.to,
+          icon: <Svg type={ACADEMY_PAGES.forms.icon} />,
         },
         {
           title: "users",
-          name: "사용자",
-          path: "/admin/users",
-          icon: <Svg type="user" />,
+          name: tr("common:nav.users"),
+          path: ACADEMY_PAGES.users.to,
+          icon: <Svg type={ACADEMY_PAGES.users.icon} />,
+        },
+        {
+          title: "plans",
+          name: tr("common:nav.plan"),
+          path: ACADEMY_PAGES.plans.to,
+          icon: <Svg type={ACADEMY_PAGES.plans.icon} />,
         },
         {
           title: "backup",
-          name: "백업 및 복구",
-          path: "/admin/backup",
-          icon: <Svg type="save" />,
+          name: tr("common:nav.backup"),
+          path: ACADEMY_PAGES.backup.to,
+          icon: <Svg type={ACADEMY_PAGES.backup.icon} />,
         },
+        ...(currentSchool?.academyFeatures?.emailNotifyEnabled
+          ? [
+              {
+                title: "email",
+                name: tr("common:nav.email"),
+                path: ACADEMY_PAGES.email.to,
+                icon: <Svg type={ACADEMY_PAGES.email.icon} />,
+              },
+            ]
+          : []),
       ],
     });
   }
 
-  if (currentSchool?.links) {
-    data.push(
-      ...currentSchool.links.map((link: { title: string; url: string }) => {
-        return {
-          type: "link",
+  if (currentSchool?.links && currentSchool.links.length > 0) {
+    data.push({
+      title: "links",
+      name: tr("common:nav.link"),
+      icon: <Svg type="openInNew" />,
+      subLink: currentSchool.links.map(
+        (link: { title: string; url: string }) => ({
           title: `link-${link.title}`,
           name: link.title,
-          path: link.url,
-          icon: <Svg type="linkExternal" />,
-        };
-      })
-    );
+          path: linkHref(link.url), // 앞머리 없는 주소도 바깥 주소로(#2564)
+          icon: <Svg type="openInNew" />,
+          type: "link" as const,
+        })
+      ),
+    });
   }
-
-  data.push({
-    title: "dev",
-    name: "실험실",
-    path: "/dev",
-    icon: <Svg type="flask" />,
-    subLink: [
-      {
-        title: "강의실",
-        name: "강의실",
-        path: "/dev/classrooms",
-        icon: <Svg type="door-open" />,
-      },
-      {
-        title: "일정",
-        name: "일정",
-        path: "/dev/schedule",
-        icon: <Svg type="calender" />,
-      },
-    ],
-  });
 
   return data;
 };

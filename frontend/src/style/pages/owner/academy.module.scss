@@ -56,3 +56,23 @@
     }
   }
 }
+
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+
+/* 학원의 이름표: 모서리가 둥근 네모(사람은 동그라미) */
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}

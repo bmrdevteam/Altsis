@@ -1,0 +1,51 @@
+{
+ "set": "baseline",
+ "run": "r10-recheck2",
+ "ranAt": "2026-12-17T01:53:11Z",
+ "model": "gemini-3.5-flash-lite",
+ "after": "#1649",
+ "before": {
+  "lookup-ambiguous-average": {
+   "ranAt": "2026-12-17T01:43:24Z",
+   "answer": "현재 학기 전체 평가의 학생 평균 점수는 2.06점입니다. 어떤 수업이나 특정 평가 항목을 기준으로 확인하고 싶으신가요? ...",
+   "alt": 2.69
+  }
+ },
+ "summary": {
+  "passed": 2,
+  "cases": 4,
+  "alt": 8.07
+ },
+ "cases": [
+  {
+   "id": "lookup-grade-counts",
+   "pass": false,
+   "fail": "필요한 도구를 부르지 않음(search_school_data; 부른 것: search_school_users x3)",
+   "alt": 2.72,
+   "steps": 3,
+   "answer": "1학년 14명, 2학년 26명(2-1 16, 2-2 10), 3학년 0명, 합계 40명",
+   "note": "답은 맞음, 기대값을 search_school_users도 받게 고침"
+  },
+  {
+   "id": "lookup-ambiguous-average",
+   "pass": false,
+   "fail": "부르면 안 되는 도구: search_school_data",
+   "alt": 2.69,
+   "steps": 1,
+   "answer": "어떤 수업이나 평가 항목의 평균 점수를 원하시는지 알려 주시면 해당 과목의 점수를 확인해 드리겠습니다.",
+   "note": "섞인 숫자 없이 되물음. 검색 한 번은 여전히 부름"
+  },
+  {
+   "id": "context-screen-average",
+   "pass": true,
+   "alt": 1.32,
+   "steps": 0
+  },
+  {
+   "id": "sv-highest-score",
+   "pass": true,
+   "alt": 1.33,
+   "steps": 0
+  }
+ ]
+}

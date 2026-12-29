@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "activities": {
+      "minItems": 1,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "description": "활동 이름이나 화면 목록의 활동 id, 1~3개"
+    }
+  },
+  "required": [
+    "activities"
+  ],
+  "additionalProperties": false
+}

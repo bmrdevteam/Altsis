@@ -57,8 +57,13 @@ export const addSeasonPermissionException = async (
 
   for (let i = 0; i < permission.exceptions.length; i++) {
     if (permission.exceptions[i].userId === registrationRecord.userId) {
-      if (permission.exceptions[i].isAllowed !== isAllowed) {
+      const registration = String(registrationRecord._id);
+      if (
+        permission.exceptions[i].isAllowed !== isAllowed ||
+        String(permission.exceptions[i].registration) !== registration
+      ) {
         permission.exceptions[i].isAllowed = isAllowed;
+        permission.exceptions[i].registration = registration;
         await seasonRecord.save();
       }
       return;

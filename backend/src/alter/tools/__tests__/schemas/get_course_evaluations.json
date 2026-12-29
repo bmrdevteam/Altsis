@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "course": {
+      "description": "수업 이름 일부",
+      "type": "string",
+      "maxLength": 80
+    },
+    "student": {
+      "description": "학생 이름 일부",
+      "type": "string",
+      "maxLength": 30
+    },
+    "includeText": {
+      "description": "평가 글이 필요할 때만 true",
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

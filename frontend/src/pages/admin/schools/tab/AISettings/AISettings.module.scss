@@ -1,0 +1,711 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--accent-1);
+}
+
+.loading {
+  padding: 32px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+.section {
+  padding: 16px 18px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  background: var(--background-color);
+}
+
+.sectionTitle {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+
+  .sectionTitle {
+    margin: 0;
+  }
+}
+
+.sectionHint {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--accent-3);
+}
+
+.exceptionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 8px;
+}
+
+.statusCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--component-color);
+  border: 1px solid var(--border-default-color);
+}
+
+.statusMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.statusLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-3);
+}
+
+.statusValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-3);
+}
+
+.statusOn {
+  color: var(--status-success);
+
+  .statusDot {
+    background: var(--status-success);
+  }
+}
+
+.statusOff {
+  color: var(--accent-3);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 140px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--accent-1);
+  background: var(--component-color);
+  box-sizing: border-box;
+
+  &:focus {
+    outline: none;
+    border-color: var(--accent-2);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: wait;
+  }
+}
+
+.input,
+.fieldTextarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--accent-1);
+  background: var(--component-color);
+  box-sizing: border-box;
+
+  &:focus {
+    outline: none;
+    border-color: var(--accent-2);
+  }
+}
+
+.fieldTextarea {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+
+.fieldBlock {
+  margin-bottom: 12px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.listPanel {
+  max-height: 260px;
+  overflow: auto;
+  margin-bottom: 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--component-color);
+}
+
+.listRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border-default-color);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.45;
+  transition: background-color 0.12s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: var(--background-color);
+  }
+}
+
+.listRowChecked {
+  background: var(--status-success-bg, var(--background-color));
+}
+
+.listCheck {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.listTitle {
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.listMeta {
+  color: var(--accent-3);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-1);
+  background: var(--component-color);
+  border: 1px solid var(--border-default-color);
+}
+
+.emptyNote {
+  margin: 0;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--accent-3);
+  background: var(--component-color);
+  border: 1px dashed var(--border-default-color);
+}
+
+.refForm {
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: var(--component-color);
+  border: 1px solid var(--border-default-color);
+}
+
+.refFormHeader {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-default-color);
+}
+
+.refFormTitle {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.refFormHint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--accent-3);
+}
+
+.fieldHint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--accent-3);
+}
+
+.kindToggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.kindToggleBtn {
+  padding: 6px 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 999px;
+  background: var(--background-color);
+  color: var(--accent-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease,
+    color 0.12s ease;
+
+  &:hover {
+    background: var(--component-hover-color, #ebebeb);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-2);
+    outline-offset: 2px;
+  }
+}
+
+.kindToggleBtnInstruction {
+  color: var(--status-info);
+  background: var(--status-info-bg);
+  border-color: var(--status-info-border);
+}
+
+.kindToggleBtnLearning {
+  color: var(--status-success);
+  background: var(--status-success-bg);
+  border-color: var(--status-success-border);
+}
+
+.skillChipGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skillChip {
+  padding: 5px 11px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 999px;
+  background: var(--background-color);
+  color: var(--accent-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease,
+    color 0.12s ease;
+
+  &:hover {
+    background: var(--component-hover-color, #ebebeb);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-2);
+    outline-offset: 2px;
+  }
+}
+
+.skillChipActive {
+  background: var(--accent-1);
+  color: var(--background-color);
+  border-color: var(--accent-1);
+
+  &:hover {
+    background: var(--accent-1);
+    opacity: 0.92;
+  }
+}
+
+.skillChipMuted {
+  cursor: default;
+  opacity: 0.75;
+  border-style: dashed;
+
+  &:hover {
+    background: var(--background-color);
+  }
+}
+
+.refFormActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default-color);
+}
+
+.refFormFileSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fileFormatHint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--accent-3);
+}
+
+.skillTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.skillTab {
+  border: 1px solid var(--border-default-color);
+  background: var(--component-color);
+  color: var(--accent-2);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+
+  &:hover {
+    background: var(--component-hover-color, #ebebeb);
+  }
+}
+
+.skillTabActive {
+  background: var(--accent-1);
+  color: var(--background-color);
+  border-color: var(--accent-1);
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.filterCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25em;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--background-color);
+  color: var(--accent-3);
+}
+
+.skillTabActive .filterCount {
+  background: rgba(255, 255, 255, 0.18);
+  color: inherit;
+}
+
+.libraryList {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.libraryCard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--component-color);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.libraryCard:hover {
+  background: var(--background-color);
+}
+
+.libraryCardActive {
+  border-color: var(--accent-2);
+  background: var(--status-info-bg, var(--background-color));
+}
+
+.libraryCardBody {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.libraryCardBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.kindBadge,
+.sourceBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.kindBadgeInstruction {
+  color: var(--status-info);
+  background: var(--status-info-bg);
+  border: 1px solid var(--status-info-border);
+}
+
+.kindBadgeLearning {
+  color: var(--status-success);
+  background: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
+}
+
+.sourceBadge {
+  color: var(--accent-2);
+  background: var(--background-color);
+  border: 1px solid var(--border-default-color);
+}
+
+.fileName {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--accent-3);
+}
+
+.libraryCardTitle {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--accent-1);
+  word-break: keep-all;
+}
+
+.librarySkillChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.librarySkillChips .chip {
+  margin-bottom: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--background-color);
+}
+
+.libraryCardActions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cardAction {
+  padding: 5px 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--component-hover-color, #ebebeb);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-2);
+    outline-offset: 2px;
+  }
+}
+
+.cardActionDanger {
+  color: var(--status-error);
+
+  &:hover:not(:disabled) {
+    background: var(--status-error-bg);
+    border-color: var(--status-error-border);
+  }
+}
+
+@media (max-width: 720px) {
+  .libraryCard {
+    flex-direction: column;
+  }
+
+  .libraryCardActions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.tagChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--background-secondary, #f1f3f4);
+  color: var(--accent-2);
+}
+
+.editPanel {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--status-success-bg, var(--component-color));
+  border: 1px solid var(--border-default-color);
+}
+
+.editPanelTitle {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.previewBox {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--background-color);
+  border: 1px dashed var(--border-default-color);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  color: var(--accent-1);
+  max-height: 280px;
+  overflow: auto;
+}
+
+.complianceSummary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+
+.complianceBody {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--accent-1);
+
+  ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  li + li {
+    margin-top: 6px;
+  }
+}
+
+.complianceFoot {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--accent-3);
+}
+
+.chevron {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--accent-3);
+  margin-top: 2px;
+}
+
+.link {
+  color: var(--accent-1);
+  text-decoration: underline;
+}
+
+/* 새 디자인 스타일(베타): 설정 상자를 흰 카드로 */
+:global(:root[data-style="modern"]) {
+  .section {
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+}

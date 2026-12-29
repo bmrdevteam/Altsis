@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 // hooks
@@ -37,7 +38,7 @@ import Table from "components/tableV2/Table";
 
 // tab elements
 import _ from "lodash";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 type Props = { season: string };
 
@@ -68,9 +69,7 @@ const Registration = (props: Props) => {
       .then((res) => {
         setDocumentList(res);
       })
-      .catch(() => {
-        alert("failed to load data");
-      });
+      .catch(ALERT_ERROR);
     return () => {};
   }, []);
 
@@ -102,13 +101,13 @@ const Registration = (props: Props) => {
             width: "96px",
           },
           {
-            text: "역할",
+            text: i18n.t("owner:col.role"),
             key: "role",
             textAlign: "center",
             type: "status",
             status: {
-              teacher: { text: "선생님", color: "blue" },
-              student: { text: "학생", color: "orange" },
+              teacher: { text: i18n.t("owner:role.teacher"), color: "blue" },
+              student: { text: i18n.t("owner:role.student"), color: "orange" },
             },
             width: "84px",
           },
@@ -120,7 +119,7 @@ const Registration = (props: Props) => {
             whiteSpace: "pre",
           },
           {
-            text: "이름",
+            text: i18n.t("owner:col.name"),
             key: "userName",
             type: "text",
             textAlign: "center",
@@ -128,27 +127,27 @@ const Registration = (props: Props) => {
           },
 
           {
-            text: "학년",
+            text: i18n.t("owner:col.grade"),
             key: "grade",
             type: "text",
             textAlign: "center",
             whiteSpace: "pre",
           },
           {
-            text: "그룹",
+            text: i18n.t("owner:col.group"),
             key: "group",
             type: "text",
             textAlign: "center",
           },
           {
-            text: "담임 선생님",
+            text: i18n.t("owner:season.homeroom"),
             key: "teacherTxt",
             type: "text",
             textAlign: "center",
             whiteSpace: "pre-wrap",
           },
           {
-            text: "부담임 선생님",
+            text: i18n.t("owner:season.subHomeroom"),
             key: "subTeacherTxt",
             type: "text",
             textAlign: "center",

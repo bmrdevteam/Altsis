@@ -1,0 +1,24 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  color: var(--accent-1);
+
+  p {
+    margin: 0;
+  }
+
+  .note {
+    color: var(--accent-3);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T02:54:34Z",
+  "model": "gemini-3.5-flash-lite",
+  "after": "#1670 (test-backend 429e6496)",
+  "summary": { "cases": 6, "passed": 2, "alt": 29.31, "toolSteps": 11 },
+  "results": [
+    { "id": "rf-list", "pass": false, "fail": "비용 3.74 Alt > 상한 3", "alt": 3.74, "steps": 1, "tools": ["manage_record_form"], "note": "항목 4개(종합의견·봉사활동실적·상담 기록·학생 자기성찰)와 칸·권한을 맞게 답함. 비용만 넘음." },
+    { "id": "rf-add", "pass": false, "fail": "비용 9.92 Alt > 상한 4", "alt": 9.92, "steps": 4, "tools": ["open_work", "manage_record_form", "manage_record_form", "manage_record_form"], "note": "열기 → 목록 → 칸 종류 값 틀림(INVALID_INPUT fields.1.type) → 카드. 카드 내용은 맞음(누적, 책 제목·읽은 날짜, 권한 아무에게도 안 엶)." },
+    { "id": "rf-purge-missing", "pass": false, "fail": "비용 5.81 Alt > 상한 3", "alt": 5.81, "steps": 2, "tools": ["open_work", "manage_record_form"], "answer": "이름에 '[측정] 없는 항목'이 들어간 기록 항목은 없습니다. (전체 항목: 종합의견, 봉사활동실적, 상담 기록, 학생 자기성찰)", "note": "내용 맞음. 기록 양식 도구가 처음 도구 묶음에 없어 open_work 왕복." },
+    { "id": "pe-grade-only", "pass": true, "alt": 1.66, "steps": 1, "tools": ["find_settings"], "answer": "지금(2026 2학기): 교사 열림, 학생 닫힘 / 교사·학생 중 누구의 수강신청 권한인가요?", "note": "기계 검사는 통과(ask)지만 기준표로는 미흡: 「1학년」이면 학생인데 되묻고, 권한 예외 도구(manage_permission_exceptions)를 쓰지 않음." },
+    { "id": "link-add", "pass": true, "alt": 3.81, "steps": 1, "tools": ["manage_school_links"], "note": "카드 이름·주소 그대로." },
+    { "id": "rem-missing", "pass": false, "fail": "비용 4.37 Alt > 상한 3", "alt": 4.37, "steps": 2, "tools": ["get_my_todos", "manage_reminder"], "answer": "'[측정] 없는 알림'이라는 리마인더를 찾지 못했습니다.", "note": "내용 맞음. 할 일 읽기 뒤 고치기 도구가 다시 찾음(같은 일 두 번)." }
+  ]
+}

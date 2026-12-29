@@ -1,0 +1,546 @@
+// 대화 카드의 틀(시안 「새 Alter」). 바탕은 희고 테두리는 가늘다. 색(--tone)은 종류를 알리는 그림과 진행 고리에만 쓰고,
+// 단추·선·보조 글자는 테마의 글자색(--accent-1)에서 나온다. 그래서 밝은·어두운·고대비·사용자 테마에서 함께 읽힌다.
+// 카드의 치수는 여기 한 곳에 있다: 머리 68, 그림 40, 단추 36, 줄 44, 글자 15·13.
+
+.evaluation { --tone: #c27803; }
+.grade { --tone: #b4358f; }
+.archive { --tone: #7c6a9a; }
+.document { --tone: #0d9488; }
+.review { --tone: #5b6b8c; }
+.response { --tone: #2f8f4e; }
+.activity { --tone: #be3a5e; }
+.course { --tone: #c2410c; }
+.form { --tone: #0284c7; }
+.deck { --tone: #7c3aed; }
+.sheet { --tone: #15803d; }
+.web { --tone: #0369a1; }
+.event { --tone: #3e6bd6; }
+.agent { --tone: #0f766e; }
+.custom { --tone: #be5a12; }
+.done { --tone: #2f8f4e; }
+.closed { --tone: #7a7f8c; }
+.danger { --tone: #c92a2f; }
+
+.card,
+.end,
+.toned {
+  --tone-line: color-mix(in srgb, var(--accent-1) 14%, transparent);
+  --tone-soft: color-mix(in srgb, var(--accent-1) 9%, transparent);
+  --tone-strong: var(--accent-1);
+  --tone-text: color-mix(in srgb, var(--accent-1) 68%, var(--card-bg));
+}
+
+.card,
+.end {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--accent-1);
+  text-align: left;
+}
+
+.card {
+  padding: 13px;
+}
+
+.head {
+  display: flex;
+  // 단추 이름이 길면 단추만 다음 줄 오른쪽으로 내려간다(휴대폰·영어).
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 40px;
+}
+
+.icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 82%, #000);
+  color: #fff;
+}
+
+.iconSmall {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+// 아이콘 둘레의 진행 고리
+.ring {
+  position: absolute;
+  inset: -4px;
+  padding: 3px;
+  border-radius: 14px;
+  background: conic-gradient(var(--tone) var(--part), var(--tone-soft) 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.ringBusy {
+  animation: toneBusy 1.4s ease-in-out infinite;
+}
+
+@keyframes toneBusy {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.text {
+  flex: 1 1 88px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.text {
+  cursor: pointer;
+
+  // 여는 카드: 그림까지 머리 왼쪽 전체가 눌린다.
+  &.opens::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+  }
+
+  &.opens:hover .title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.title {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--tone-text);
+
+  svg {
+    display: inline-block;
+    vertical-align: -3px;
+  }
+}
+
+.actions {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+// ---------- 단추 ----------
+.primary,
+.soft,
+.round {
+  position: relative;
+  flex: none;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  // 손가락으로 누르는 자리는 보이는 것보다 넓게(44px)
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    cursor: default;
+  }
+}
+
+.primary {
+  padding: 0 14px;
+  background: var(--tone-strong);
+  color: var(--card-bg);
+
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    background: color-mix(in srgb, var(--accent-1) 84%, var(--card-bg));
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    background: var(--tone-soft);
+    color: var(--tone-text);
+  }
+}
+
+.soft {
+  padding: 0 14px;
+  background: var(--tone-soft);
+  color: var(--accent-1);
+}
+
+.round {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  padding: 0;
+  background: var(--tone-soft);
+  color: var(--accent-1);
+}
+
+.soft:hover:not(:disabled),
+.round:hover:not(:disabled) {
+  background: var(--tone-line);
+}
+
+.link {
+  flex: none;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tone-strong);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+.primary,
+.soft,
+.round,
+.link,
+.text,
+.row,
+.chip {
+  &:focus-visible {
+    outline: 2px solid var(--tone-strong);
+    outline-offset: 2px;
+  }
+}
+
+// 되돌릴 수 없는 일의 단추는 카드 색과 상관없이 붉다.
+.primaryDanger,
+.primaryDanger:hover:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, #c92a2f 80%, var(--accent-1));
+}
+
+// ---------- 안쪽: 가는 선으로만 나눈 줄 ----------
+.rows {
+  margin: 13px 0 -12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--tone-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+button.row {
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.key {
+  flex: none;
+  min-width: 56px;
+  max-width: 40%;
+  color: var(--tone-text);
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.need {
+  color: color-mix(in srgb, var(--status-error) 72%, var(--accent-1));
+  font-weight: 600;
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--tone-text);
+  transition: transform 0.15s;
+
+  [aria-expanded="true"] > & {
+    transform: rotate(90deg);
+  }
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--tone-text);
+}
+
+
+// ---------- 줄을 펼친 자리: 왼쪽에 고를 것, 오른쪽 끝에 설명 단추 ----------
+.pick {
+  scroll-margin-bottom: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 2px 0 12px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.pickMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pickNote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--tone-text);
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+
+.hint {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  // 위 줄의 화살표와 가운데를 맞춘다.
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--tone-text);
+  cursor: pointer;
+
+  &[aria-expanded="true"] {
+    color: var(--accent-1);
+  }
+}
+
+.field {
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-1) 24%, transparent);
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+}
+
+.paper {
+  scroll-margin-bottom: 26px;
+  max-height: 180px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border-radius: 9px;
+  background: var(--tone-soft);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+// ---------- 고르는 칩 ----------
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// 학생·지침처럼 많을 수 있는 묶음
+.chipsMany {
+  max-height: min(240px, 34vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  // 초점 테두리가 잘리지 않게
+  margin: -4px;
+  padding: 4px;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-1) 24%, transparent);
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  cursor: pointer;
+
+  // 화면에는 칩으로 보이지만 속은 원래 체크·라디오다(키보드와 화면 읽기 프로그램이 그대로 쓴다).
+  > input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:has(> input:checked),
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--accent-1);
+    background: var(--tone-soft);
+    font-weight: 600;
+  }
+
+  &:has(> input:focus-visible) {
+    outline: 2px solid var(--tone-strong);
+    outline-offset: 2px;
+  }
+
+  &:has(> input:disabled) {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+// 이름은 고르기, 끝의 화살표는 내용 보기인 칩
+.split {
+  max-width: 100%;
+  padding: 0;
+  cursor: default;
+
+  > label {
+    padding: 6px 12px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:has(+ button) {
+      padding-right: 2px;
+    }
+  }
+
+  > button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: stretch;
+    width: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--tone-text);
+    cursor: pointer;
+  }
+}
+
+.chipAction {
+  box-shadow: none;
+  background: var(--tone-soft);
+}
+
+// ---------- 끝난 카드 한 줄 ----------
+.end {
+  padding: 4px 13px;
+}
+
+.endLine {
+  display: flex;
+  // 글이 길면 단추가 글을 좁게 밀지 않고 다음 줄로 내려간다.
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 8px;
+  min-height: 36px;
+}
+
+.endText {
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.endActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.endNote {
+  padding: 0 0 8px 36px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--tone-text);
+  white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ringBusy {
+    animation: none;
+  }
+}

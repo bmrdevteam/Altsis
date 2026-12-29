@@ -1,0 +1,162 @@
+/* AI 작업 요청: 칩, 요청 카드(보내기·답변 가져오기), 초안 아래 「AI로 고치기」. 색은 Alter 패널 변수만 쓴다. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default-color);
+  background: transparent;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+.chipOn {
+  border-color: var(--alter-brand-4);
+  background: var(--alter-brand-4);
+  color: var(--background-color);
+  font-weight: 600;
+}
+
+.fileOff {
+  text-decoration: line-through;
+  color: var(--accent-3);
+}
+
+.links {
+  display: flex;
+  gap: 20px;
+}
+
+.block {
+  margin-top: 12px;
+}
+
+.pasteBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.request {
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--accent-1);
+}
+
+.paste {
+  width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 14px;
+  background: var(--card-bg);
+  color: var(--accent-1);
+  resize: vertical;
+}
+
+.revise {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  padding: 0;
+  min-height: 36px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-2);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 맡길 일 고르기: 칩 위에 펼치는 목록(시안 5번). */
+.menu {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--background-color);
+  overflow: hidden;
+}
+
+.menuHead {
+  padding: 10px 14px 4px;
+  font-size: 12px;
+  color: var(--accent-1);
+  opacity: 0.7;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-top: 1px solid var(--border-default-color);
+  background: transparent;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+.menuHint {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* 입력 상자 안의 단추(StripMenu)와 거기서 열리는 목록 */
+.modeWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.modeMenu {
+  position: absolute;
+  // 단추가 화면 맨 아래에 있어 목록은 위로 열린다.
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  min-width: 140px;
+  box-shadow: 0 4px 16px var(--shadow-color, transparent);
+  max-width: min(320px, 50vw);
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+}
+
+.modeMenuEnd {
+  right: 0;
+  left: auto;
+}

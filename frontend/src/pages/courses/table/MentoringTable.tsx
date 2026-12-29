@@ -1,4 +1,11 @@
-import React, {useCallback, useEffect, useState} from "react";
+import i18n from "i18n";
+import { byteLength } from "utils/byteLength";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import style from "./table.module.scss";
 import _, { add, isArray, isBoolean, isNumber } from "lodash";
 import Svg from "assets/svg/Svg";
@@ -12,9 +19,11 @@ import {
 import useOutsideClick from "hooks/useOutsideClick";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import Button from "components/button/Button";
-import CoursePid from "pages/courses/tab/Mentoring/Index";
-
-type TTableItems =
+import NumberField from "components/numberField/NumberField";
+import useColumnWidths from "components/columnWidths/useColumnWidths";
+import ClampTextCell from "./ClampTextCell";
+import { columnSizeOf } from "./columnSizeOf";
+export type TTableItems =
   | "text"
   | "checkbox"
   | "toggle"
@@ -25,7 +34,8 @@ type TTableItems =
   | "input-number"
   | "select"
   | "date"
-  | "rowOrder";
+  | "rowOrder"
+  | "custom";
 export type TTableHeader = {
   text: string;
   type: TTableItems;
@@ -64,7 +74,17 @@ export type TTableHeader = {
   };
   option?: string[];
   onClick?: (value: any) => void;
+  /** text 셀: N줄로 접고 클릭 시 펼침 */
+  maxLines?: number;
+  /** input textarea 최소/최대 높이 (예: "64px") */
+  inputMinHeight?: string;
+  inputMaxHeight?: string;
+  /** custom 칸의 내용 */
+  render?: (row: any) => React.ReactNode;
+  /** 표를 옆으로 밀어도 왼쪽에 남는 칸 */
+  sticky?: boolean;
 };
+
 type Props = {
   type: "object-array" | "string-array";
   data: any[] | string[];
@@ -74,6 +94,8 @@ type Props = {
   onChange?: (value: any[]) => void;
   onBlur?: (value: any[]) => void;
   menus?: { onClick: () => void; label: string }[];
+  /** 있으면 머리글의 막대로 칸 너비를 바꾸고, 이 이름으로 기기에 기억한다 */
+  widthsKey?: string;
 };
 
 const Table = (props: Props) => {
@@ -110,6 +132,22 @@ const Table = (props: Props) => {
       }, {})
   );
   const moreOutSideClick = useOutsideClick();
+  const resizable = props.widthsKey !== undefined;
+  const { containerRef, tableRef, widths, total, gripProps } = useColumnWidths(
+    props.widthsKey,
+    props.header.map(columnSizeOf)
+  );
+  const [expandedTextKeys, setExpandedTextKeys] = useState<Set<string>>(
+    () => new Set()
+  );
+  const toggleTextExpand = (cellKey: string) => {
+    setExpandedTextKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(cellKey)) next.delete(cellKey);
+      else next.add(cellKey);
+      return next;
+    });
+  };
   const filteredData = useCallback(() => {
     let result = [];
 
@@ -237,8 +275,19 @@ const Table = (props: Props) => {
     }
   }
   return (
-    <div className={style.table_container}>
-      <table className={style.table}>
+    <div className={style.table_container} ref={containerRef}>
+      <table
+        ref={tableRef}
+        className={`${style.table} ${resizable ? style.resizable : ""}`}
+        style={resizable ? { width: `${total}px` } : undefined}
+      >
+        {resizable && (
+          <colgroup>
+            {widths.map((width, index) => (
+              <col key={index} style={{ width: `${width}px` }} />
+            ))}
+          </colgroup>
+        )}
         <thead className={style.header}>
           {props.control && (
             <>
@@ -248,7 +297,7 @@ const Table = (props: Props) => {
                     <input
                       className={style.search}
                       type="text"
-                      placeholder={`${tableData.searchParamName} 검색`}
+                      placeholder={i18n.t("courses:table.searchOf", { name: tableData.searchParamName })}
                       value={tableData.searchParam}
                       onChange={(e) => {
                         setTableData((prev) => ({
@@ -351,11 +400,11 @@ const Table = (props: Props) => {
                           }));
                         }}
                       >
-                        <option value="0">전체 보기</option>
-                        <option value="10">10개씩 보기</option>
-                        <option value="50">50개씩 보기</option>
-                        <option value="100">100개씩 보기</option>
-                        <option value="200">200개씩 보기</option>
+                        <option value="0">{i18n.t("courses:table.viewAll")}</option>
+                        <option value="10">{i18n.t("courses:table.view10")}</option>
+                        <option value="50">{i18n.t("courses:table.view50")}</option>
+                        <option value="100">{i18n.t("courses:table.view100")}</option>
+                        <option value="200">{i18n.t("courses:table.view200")}</option>
                       </select>
                     </div>
                     <div
@@ -394,7 +443,7 @@ const Table = (props: Props) => {
                                 );
                               }}
                             >
-                              CSV로 다운로드
+                              {i18n.t("courses:table.csv")}
                             </div>
                             <div
                               className={style.menu_item}
@@ -422,7 +471,7 @@ const Table = (props: Props) => {
                                 );
                               }}
                             >
-                              JSON으로 다운로드
+                              {i18n.t("courses:table.json")}
                             </div>
                           </div>
                         ) : (
@@ -523,11 +572,15 @@ const Table = (props: Props) => {
                     <th
                       style={{
                         textAlign: val.textAlign,
-                        minWidth: val.width,
-                        width: val.width,
-                        maxWidth: val.width,
+                        ...(resizable
+                          ? {}
+                          : {
+                              minWidth: val.width,
+                              width: val.width,
+                              maxWidth: val.width,
+                            }),
                       }}
-                      className={style.item_container}
+                      className={`${style.item_container} ${val.sticky ? style.sticky : ""}`}
                       key={index}
                       onClick={() => {
                         handleHeaderOnClick(val);
@@ -548,6 +601,15 @@ const Table = (props: Props) => {
                             )}
                         </span>
                       </div>
+                      {resizable && index < props.header.length - 1 && (
+                        <span
+                          className={style.grip}
+                          aria-label={i18n.t("courses:table.widthOf", { name: val.text })}
+                          {...gripProps(index)}
+                        >
+                          <Svg type="arrowsHorizontal" width="18px" height="18px" />
+                        </span>
+                      )}
                     </th>
                   );
               }
@@ -628,7 +690,6 @@ const Table = (props: Props) => {
                                 ...prev,
                                 [`${val.key}`]: e.target.value,
                               }));
-                              // console.log(addRowData[`${val.key}`]);
                             }}
                           >
                             <option value="" key={"none"}></option>
@@ -669,8 +730,7 @@ const Table = (props: Props) => {
                         {val.byteCalc && (
                           <div className={style.byte_calc}>
                             {
-                              encodeURIComponent(addRowData[`${val.key}`])
-                                .length
+                              byteLength(addRowData[`${val.key}`])
                             }{" "}
                             bytes
                           </div>
@@ -763,7 +823,7 @@ const Table = (props: Props) => {
                             padding: "4px",
                           }}
                         >
-                          {"추가"}
+                          {i18n.t("courses:table.add")}
                         </span>
                       </td>
                     );
@@ -797,8 +857,7 @@ const Table = (props: Props) => {
                         {val.byteCalc && (
                           <div className={style.byte_calc}>
                             {
-                              encodeURIComponent(addRowData[`${val.key}`])
-                                .length
+                              byteLength(addRowData[`${val.key}`])
                             }{" "}
                             bytes
                           </div>
@@ -953,27 +1012,24 @@ const Table = (props: Props) => {
                               textAlign: val.textAlign,
                               fontSize: val.fontSize,
                               fontWeight: val.fontWeight,
+                              verticalAlign: "top",
                             }}
-                            className={`${style.item} ${style.input}`}
+                            className={`${style.item} ${style.input} ${style.inputCompact}`}
                             key={index}
                           >
                             <textarea
-                              rows={1}
-                              onFocus={(e) => {
-                                e.currentTarget.style.height =
-                                  e.currentTarget.scrollHeight + "px";
-                                e.currentTarget.style.maxHeight = "250px";
-                                e.currentTarget.style.width = "100%"; // 최소 너비는 100%로 설정
-                                if (e.currentTarget.offsetWidth < 250) {
-                                  e.currentTarget.style.width = "250px"; // 최소 너비가 300px보다 작을 경우 300px로 조정
-                                }
-                              }}
-                              onBlur={(e) => {
+                              rows={3}
+                              onBlur={() => {
                                 callOnBlurFunc();
                               }}
                               style={{
                                 whiteSpace: val.whiteSpace,
                                 wordBreak: val.wordBreak,
+                                minHeight: val.inputMinHeight || "72px",
+                                // maxHeight를 헤더에서 준 경우에만 제한 (기본은 행 높이에 맞춤)
+                                ...(val.inputMaxHeight
+                                  ? { maxHeight: val.inputMaxHeight }
+                                  : {}),
                               }}
                               value={row[`${val.key}`]}
                               onChange={(e) => {
@@ -992,7 +1048,7 @@ const Table = (props: Props) => {
                             ></textarea>
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
+                                {byteLength(row[`${val.key}`])}{" "}
                                 bytes
                               </div>
                             )}
@@ -1011,33 +1067,27 @@ const Table = (props: Props) => {
                             className={`${style.item} ${style.input}`}
                             key={index}
                           >
-                            <input
-                              value={parseFloat(row[`${val.key}`]) || 0}
-                              type="number"
-                              onBlur={(e)=>{
-                                callOnBlurFunc();
-                                }
-                            }
-                              onChange={(e) => {
+                            <NumberField
+                              value={row[`${val.key}`]}
+                              ariaLabel={val.text}
+                              onBlur={() => callOnBlurFunc()}
+                              onChange={(value) => {
                                 const arr = [...tableData.data];
                                 const ii = tableData.data.findIndex(
                                   (r) => r.tableRowIndex === row.tableRowIndex
                                 );
-                                arr[ii][`${val.key}`] = parseFloat(
-                                  e.target.value
-                                );
+                                arr[ii][`${val.key}`] = value;
                                 arr[ii].isModified = true;
                                 setTableData((prev) => ({
                                   ...prev,
                                   data: arr,
                                 }));
                                 callOnChangeFunc();
-                              }
-                            }
+                              }}
                             />
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
+                                {byteLength(row[`${val.key}`])}{" "}
                                 bytes
                               </div>
                             )}
@@ -1122,7 +1172,7 @@ const Table = (props: Props) => {
                                 padding: "4px",
                               }}
                             >
-                              {"삭제"}
+                              {i18n.t("courses:c.delete")}
                             </span>
                           </td>
                         );
@@ -1218,30 +1268,71 @@ const Table = (props: Props) => {
                           </td>
                         );
 
-                      default:
+                      case "custom":
+                        return (
+                          <td
+                            className={`${style.item} ${val.sticky ? style.sticky : ""}`}
+                            style={{ textAlign: val.textAlign }}
+                            key={index}
+                          >
+                            {val.render?.(row)}
+                          </td>
+                        );
+                      default: {
+                        const cellText = row[`${val.key}`];
+                        const cellKey = `${row.tableRowIndex}-${val.key ?? index}`;
+                        const isExpanded = expandedTextKeys.has(cellKey);
+                        const useClamp =
+                          !!val.maxLines &&
+                          cellText != null &&
+                          String(cellText).trim() !== "";
+                        if (useClamp && val.maxLines) {
+                          return (
+                            <ClampTextCell
+                              key={index}
+                              text={cellText}
+                              maxLines={val.maxLines}
+                              isExpanded={isExpanded}
+                              onToggle={() => toggleTextExpand(cellKey)}
+                              fluid={resizable}
+                            />
+                          );
+                        }
                         return (
                           <td
                             style={{
                               whiteSpace: val.whiteSpace,
-                              wordBreak: val.wordBreak,
+                              wordBreak: val.wordBreak || "break-word",
                               textAlign: val.textAlign,
                               fontSize: val.fontSize,
                               fontWeight: val.fontWeight,
-                              cursor: val.cursor || 'default',
+                              cursor: val.cursor || (val.onClick ? "pointer" : "default"),
+                              ...(val.width && !resizable
+                                ? {
+                                    width: val.width,
+                                    minWidth: val.width,
+                                    maxWidth: val.width,
+                                  }
+                                : {}),
                             }}
                             className={style.item}
                             key={index}
-                            onClick={(_e) => { if(typeof(val.onClick) !== 'undefined') val.onClick(row) }}
+                            onClick={(_e) => {
+                              if (typeof val.onClick !== "undefined") {
+                                val.onClick(row);
+                              }
+                            }}
                           >
-                            {row[`${val.key}`]}
+                            {cellText}
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
+                                {byteLength(String(cellText ?? ""))}{" "}
                                 bytes
                               </div>
                             )}
                           </td>
                         );
+                      }
                     }
                   })}
                 </tr>

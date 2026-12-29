@@ -5,7 +5,12 @@
 import _ from "lodash";
 import { School, Registration, Archive } from "../models/index.js";
 import { archiveMulter } from "../_s3/archiveMulter.js";
-import { signUrl } from "../_s3/fileBucket.js";
+import { formMulter, isFormFileKey } from "../_s3/formMulter.js";
+import { signUrl, signUrlForView } from "../_s3/fileBucket.js";
+import { tryCommitUpload } from "../services/academyStorage.js";
+import { archiveSectionHasFileKey, isArchiveFileKey } from "../services/archiveFileKey.js";
+import { isSchoolManager } from "../utils/schoolManager.js";
+import { archiveTeacherAccess, managerCanUseArchive, parentCanViewArchive, studentCanViewArchive } from "../utils/archiveAccessLevels.js";
 import {
   FIELD_INVALID,
   FIELD_REQUIRED,
@@ -15,6 +20,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { logger } from "../log/logger.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.FileAPI
@@ -66,6 +72,11 @@ export const uploadArchive = async (req, res) => {
     }
 
     try {
+      if (
+        !(await tryCommitUpload(res, req.user.academyId, req.file))
+      ) {
+        return;
+      }
       const { preSignedUrl, expiryDate } = signUrl(
         req.tmp.key,
         req.file.originalname
@@ -81,7 +92,7 @@ export const uploadArchive = async (req, res) => {
       });
     } catch (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: err.message });
+      return fail(res, 500, "serverError");
     }
   });
 };
@@ -119,8 +130,8 @@ export const signArchive = async (req, res) => {
       }
     }
 
-    const keys = req.query.key.split("/");
-    if (keys[1] !== "archive") {
+    // 기록에 저장된 키라도 이 학원의 기록 파일만 연다(#2783)
+    if (!isArchiveFileKey(req.user.academyId, req.query.key)) {
       return res.status(400).send({ message: FIELD_INVALID("key") });
     }
 
@@ -133,10 +144,12 @@ export const signArchive = async (req, res) => {
     }
 
     if (
-      !(req.query.label in archive.data) ||
-      !(req.query.fieldLabel in archive.data[req.query.label]) ||
-      !("key" in archive.data[req.query.label][req.query.fieldLabel]) ||
-      archive.data[req.query.label][req.query.fieldLabel].key !== req.query.key
+      !archiveSectionHasFileKey(
+        archive.data,
+        req.query.label,
+        req.query.fieldLabel,
+        req.query.key
+      )
     ) {
       return res.status(404).send({ message: __NOT_FOUND("archive") });
     }
@@ -166,15 +179,29 @@ export const signArchive = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("formItemField") });
     }
 
-    const authStudent = formItem.authStudent ?? "undefined";
-    const authTeacher = formItem.authTeacher ?? "undefined";
+    /* 보기 권한 값의 뜻은 utils/archiveAccessLevels.js 한 곳에서 읽는다(교사 「보기만」 포함) */
+    const teacherScope = archiveTeacherAccess(formItem).scope;
 
-    if (archive.user.equals(req.user._id)) {
-      if (authStudent !== "view") {
+    /* manager with authManager permission can access */
+    if (isSchoolManager(req.user, archive.school) && managerCanUseArchive(formItem)) {
+      /* manager: allowed */
+    } else if (archive.user.equals(req.user._id)) {
+      /* student viewing own data */
+      if (!studentCanViewArchive(formItem)) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }
+    } else if (
+      parentCanViewArchive(formItem) &&
+      (await Registration(req.user.academyId).exists({
+        school: archive.school,
+        user: archive.user,
+        "parents.user": req.user._id,
+      }))
+    ) {
+      /* parent viewing child's data */
     } else {
-      if (authTeacher === "viewAndEditStudents") {
+      /* teacher viewing student data */
+      if (teacherScope === "all") {
         const registrationTeacher = await Registration(
           req.user.academyId
         ).findOne({
@@ -185,21 +212,12 @@ export const signArchive = async (req, res) => {
         if (!registrationTeacher) {
           return res.status(403).send({ message: PERMISSION_DENIED });
         }
-      } else if (authTeacher === "viewAndEditMyStudents") {
+      } else if (teacherScope === "mine") {
         const registrationStudent = await Registration(req.user.academyId)
           .findOne({
-            $or: [
-              {
-                school: archive.school,
-                user: archive.user,
-                teacher: req.user._id,
-              },
-              {
-                school: archive.school,
-                user: archive.user,
-                subTeacher: req.user._id,
-              },
-            ],
+            school: archive.school,
+            user: archive.user,
+            $or: [{ teacher: req.user._id }, { subTeacher: req.user._id }],
           })
           .lean();
         if (!registrationStudent) {
@@ -210,11 +228,10 @@ export const signArchive = async (req, res) => {
       }
     }
 
-    const { preSignedUrl, expiryDate } = signUrl(
-      req.query.key,
-      req.query.fileName,
-      60
-    );
+    /* view면 내려받지 않고 화면 안에서 여는 주소 */
+    const { preSignedUrl, expiryDate } = req.query.view
+      ? { preSignedUrl: signUrlForView(req.query.key, 60) }
+      : signUrl(req.query.key, req.query.fileName, 60);
 
     return res.status(200).send({
       preSignedUrl,
@@ -222,8 +239,61 @@ export const signArchive = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
+};
+
+/**
+ * @memberof APIs.FileAPI
+ * @function CUploadFileForm API
+ * @description 양식 첨부 파일 업로드 API
+ * @version 2.0.0
+ *
+ * @param {Object} req
+ * @param {"POST"} req.method
+ * @param {"/files/form"} req.url
+ * @param {Object} req.user
+ * @param {FormData} req.body
+ */
+export const uploadFormFile = async (req, res) => {
+  formMulter.single("file")(req, {}, async (err) => {
+    if (err) {
+      switch (err.code) {
+        case "LIMIT_FILE_SIZE":
+          return res.status(409).send({ message: LIMIT_FILE_SIZE });
+        case "INVALID_FILE_TYPE":
+          return res.status(409).send({ message: INVALID_FILE_TYPE });
+        default:
+          return res.status(500).send({ message: err.code });
+      }
+    }
+
+    try {
+      if (
+        !(await tryCommitUpload(res, req.user.academyId, req.file))
+      ) {
+        return;
+      }
+      const { preSignedUrl, expiryDate } = signUrl(
+        req.tmp.key,
+        req.file.originalname
+      );
+
+      return res.status(200).send({
+        originalName: req.file.originalname,
+        type: req.file.mimetype,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        key: req.tmp.key,
+        url: req.file.location,
+        preSignedUrl,
+        expiryDate,
+      });
+    } catch (err) {
+      logger.error(err.message);
+      return fail(res, 500, "serverError");
+    }
+  });
 };
 
 /**
@@ -240,6 +310,7 @@ export const signArchive = async (req, res) => {
  * @param {Object} req.query
  * @param {string} req.query.key - file key
  * @param {string} req.query.fileName- fileName
+ * @param {string} [req.query.view] - "true"이면 인라인 열람용 URL
  *
  * @param {Object} req.user
  *
@@ -256,17 +327,30 @@ export const signDocument = async (req, res) => {
       }
     }
 
-    if (
-      !(await Registration(req.user.academyId).findOne({
-        user: req.user._id,
-        role: "teacher",
-      }))
-    ) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
+    const key = String(req.query.key);
+    const academyPrefix = `${req.user.academyId}/`;
+    if (!key.startsWith(academyPrefix) || key.includes("..")) {
+      return res.status(400).send({ message: FIELD_INVALID("key") });
+    }
+
+    // 이 주소는 양식 첨부(forms/)만 내준다. 채팅·설문·웹앱·Alter·기록·백업 파일은 각자의 경로에서
+    // 권한을 확인한 뒤에만 연다. 막을 곳을 하나씩 적던 방식은 새 저장 경로가 생길 때마다 샜다.
+    if (!isFormFileKey(key)) {
+      return res.status(400).send({ message: FIELD_INVALID("key") });
+    }
+
+    const forView =
+      req.query.view === "true" ||
+      req.query.view === true ||
+      req.query.view === "1";
+
+    if (forView) {
+      const preSignedUrl = signUrlForView(key, 300);
+      return res.status(200).send({ preSignedUrl });
     }
 
     const { preSignedUrl, expiryDate } = signUrl(
-      req.query.key,
+      key,
       req.query.fileName,
       60
     );
@@ -277,7 +361,7 @@ export const signDocument = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -311,13 +395,20 @@ export const signBackup = async (req, res) => {
       }
     }
 
-    const keys = req.query.key.split("/");
-    if (keys[1] !== "backup") {
+    const key = String(req.query.key);
+    const keys = key.split("/");
+    if (keys[1] !== "backup" || key.includes("..")) {
       return res.status(400).send({ message: FIELD_INVALID("key") });
+    }
+    if (
+      req.user.auth !== "owner" &&
+      keys[0] !== String(req.user.academyId)
+    ) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
     const { preSignedUrl, expiryDate } = signUrl(
-      req.query.key,
+      key,
       req.query.fileName,
       60
     );
@@ -328,6 +419,6 @@ export const signBackup = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };

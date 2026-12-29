@@ -7,11 +7,24 @@
  * @typedef {import('../models/User.js').TUser} TUser
  * @typedef {import('../models/User.js').TUserSchool} TUserSchool
  */
+import { parentAccountOnCreate } from "../services/parentAccess.js";
 import { logger } from "../log/logger.js";
 import passport from "passport";
 import _ from "lodash";
-import { User, Registration, School } from "../models/index.js";
+import { Academy, User, Registration, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
+import { isCredentialString } from "../utils/password.js";
+import { passwordAccount } from "../services/passwordAccount.js";
+import { changePassword } from "../services/passwordChange.js";
+import { RESET_LINK_INVALID, confirmPasswordReset as confirmReset, requestPasswordReset as requestReset } from "../services/passwordReset.js";
+import { passwordResetStore } from "../services/passwordResetStore.js";
+import { resolveAcademySmtp, sendAccountEmail } from "../services/notificationEmail.js";
+import { getPlatformSettings } from "../services/platformSettings.js";
+import { keepSessionCurrent } from "../utils/authVersion.js";
+import { hasAcademyConnection } from "../_database/mongodb/index.js";
+import { resolveTargetAcademy } from "../utils/academyScope.js";
+import { userForViewer, userListScope, usersForViewer } from "../utils/userVisibility.js";
+import { closeSessionSockets } from "../utils/sessionSockets.js";
 import {
   CONNECTED_ALREADY,
   DISCONNECTED_ALREADY,
@@ -23,8 +36,17 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
-import { conn } from "../_database/mongodb/index.js";
 import { profileMulter } from "../_s3/profileMulter.js";
+import { withSchoolLogos } from "../services/schoolLogos.js";
+import { tryCommitUpload } from "../services/academyStorage.js";
+import { resolveSchoolAuth } from "../utils/schoolManager.js";
+import { assertAltSeats, sendPlanError } from "../services/entitlement.js";
+import {
+  normalizeUserIds,
+  setUsersActive,
+} from "../services/userActivation.js";
+import { fail } from "../messages/sentences.js";
+import { removePersonalData } from "../services/userRemoval.js";
 
 /**
  * @memberof APIs.UserAPI
@@ -54,7 +76,6 @@ import { profileMulter } from "../_s3/profileMulter.js";
  * @param {string} req.body.academyId
  * @param {string} req.body.userId
  * @param {string} req.body.password
- * @param {boolean?} req.body.persist - if true, auto login is set up
  *
  * @param {Object} res
  *
@@ -68,9 +89,14 @@ import { profileMulter } from "../_s3/profileMulter.js";
  *
  */
 export const loginLocal = async (req, res) => {
+  const body = req.body || {};
   for (let field of ["academyId", "userId", "password"]) {
-    if (!(field in req.body)) {
+    if (!(field in body)) {
       return res.status(400).send({ message: FIELD_REQUIRED(field) });
+    }
+    // null·숫자·객체는 쿼리 연산자나 bcrypt 오류로 이어지므로 문자열만 받는다.
+    if (!isCredentialString(body[field])) {
+      return res.status(400).send({ message: FIELD_INVALID(field) });
     }
   }
   passport.authenticate("local2", (authError, user, academyId) => {
@@ -80,14 +106,10 @@ export const loginLocal = async (req, res) => {
       }
       return req.login({ user, academyId }, (loginError) => {
         if (loginError) throw loginError;
-        /* set maxAge as 1 year if auto login is requested */
-        if (req.body.persist === true) {
-          req.session.cookie["maxAge"] = 365 * 24 * 60 * 60 * 1000; //1 year
-        }
         return res.status(200).send();
       });
     } catch (err) {
-      return res.status(500).send({ message: err.message });
+      return fail(res, 500, "serverError");
     }
   })(req, res);
 };
@@ -106,7 +128,6 @@ export const loginLocal = async (req, res) => {
  * @param {Object} req.body
  * @param {string} req.body.academyId
  * @param {string} req.body.credential
- * @param {boolean?} req.body.persist - if true, auto login is set up
  *
  * @param {Object} res
  *
@@ -132,14 +153,10 @@ export const loginGoogle = async (req, res) => {
       }
       return req.login({ user, academyId }, (loginError) => {
         if (loginError) throw loginError;
-        /* set maxAge as 1 year if auto login is requested */
-        if (req.body.persist === true) {
-          req.session.cookie["maxAge"] = 365 * 24 * 60 * 60 * 1000; //1 year
-        }
         return res.status(200).send();
       });
     } catch (err) {
-      return res.status(500).send({ message: err.message });
+      return fail(res, 500, "serverError");
     }
   })(req, res);
 };
@@ -161,10 +178,17 @@ export const loginGoogle = async (req, res) => {
  *
  */
 export const logout = async (req, res) => {
+  // 세션이 끝나면 그 세션으로 연 채팅·알림 소켓도 끊는다.
+  const sessionId = req.sessionID;
   req.logout((err) => {
-    if (err) return res.status(500).send({ message: err.message });
+    if (err) return fail(res, 500, "serverError");
 
     req.session.destroy();
+    try {
+      closeSessionSockets(sessionId);
+    } catch (socketErr) {
+      logger.warn(`logout socket close: ${socketErr.message}`);
+    }
     res.clearCookie("connect.sid");
     return res.status(200).send();
   });
@@ -220,6 +244,14 @@ export const create = async (req, res) => {
     if (req.body.auth !== "member" && req.body.auth !== "manager" && req.body.auth !== "admin") {
       return res.status(400).send({ message: FIELD_INVALID("auth") });
     }
+    /* 학부모 전용 계정은 만들 때부터 표시한다(services/parentAccess.js) */
+    const parentAccount = parentAccountOnCreate({
+      isParent: req.body.isParent,
+      auth: req.body.auth,
+    });
+    if (!parentAccount.ok) {
+      return res.status(400).send({ message: FIELD_INVALID("isParent") });
+    }
     for (let field of ["userId", "userName", "password"]) {
       if (!(field in req.body)) {
         return res.status(400).send({ message: FIELD_REQUIRED(field) });
@@ -241,17 +273,17 @@ export const create = async (req, res) => {
       return res.status(400).send({ message: FIELD_INVALID("snsId") });
     }
 
-    let academyId = req.user.academyId;
-    let academyName = req.user.academyName;
-
-    /* if owner requested, use academyId from body */
-    if (req.user.auth === "owner" && "academyId" in req.body) {
-      if (!conn[req.body.academyId]) {
-        return res.status(404).send({ message: __NOT_FOUND("academy") });
-      }
-      academyId = req.body.academyId;
-      academyName = req.body.academyId; // Owner doesn't have academyName, use academyId
+    /* 다른 아카데미에 만들기는 소유자만 (utils/academyScope.js) */
+    const target = resolveTargetAcademy(req.user, req.body.academyId, {
+      hasAcademyDb: hasAcademyConnection,
+    });
+    if (target.status) {
+      return res.status(target.status).send({ message: target.message });
     }
+    const academyId = target.academyId;
+    // Owner doesn't have academyName, use academyId
+    const academyName =
+      academyId === req.user.academyId ? req.user.academyName : academyId;
 
     /* check duplication */
     if (
@@ -274,6 +306,10 @@ export const create = async (req, res) => {
       return res.status(409).send({ message: FIELD_IN_USE("snsId.google") });
     }
 
+    /* ALT: 새 계정은 활성 사용자 1명을 늘린다 */
+    const academy = await Academy.findOne({ academyId });
+    await assertAltSeats(academyId, academy, { addCount: 1 });
+
     /* find schools */
     const schools = [];
     for (let _school of req.body.schools) {
@@ -285,6 +321,7 @@ export const create = async (req, res) => {
         school: schoolData._id,
         schoolId: schoolData.schoolId,
         schoolName: schoolData.schoolName,
+        schoolAuth: resolveSchoolAuth(_school.schoolAuth, req.body.auth),
       });
     }
 
@@ -300,12 +337,71 @@ export const create = async (req, res) => {
       snsId: req.body.snsId ?? {},
       academyId: academyId,
       academyName: academyName,
+      isParent: parentAccount.isParent,
     });
 
     return res.status(200).send({ user });
   } catch (err) {
+    if (sendPlanError(res, err)) return;
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.UserAPI
+ * @function UUsersActive API
+ * @description 사용자 계정 활성화·비활성화 (한 명 또는 여러 명).
+ * 비활성 계정은 로그인할 수 없고, 새 학기에 등록되지 않으며, ALT 활성 사용자 수에서 빠진다.
+ * 소유자 계정과 본인 계정은 바꾸지 않고 skipped로 돌려준다.
+ * @version 1.0.0
+ *
+ * @param {"PUT"} req.method
+ * @param {"/users/active"} req.url
+ * @param {Object} req.user - "owner"|"admin"
+ *
+ * @param {Object} req.body
+ * @param {string[]} req.body.userIds - User ObjectId 목록 (최대 1000)
+ * @param {boolean} req.body.isActive
+ * @param {string?} req.body.academyId - owner만
+ *
+ * @param {Object} res
+ * @param {string[]} res.updated - 상태가 바뀐 사용자
+ * @param {Array<{_id: string, reason: "OWNER"|"SELF"|"NOT_FOUND"}>} res.skipped
+ *
+ * @throws {}
+ * | status | message          | description                       |
+ * | :----- | :--------------- | :-------------------------------- |
+ * | 400    | USERIDS_INVALID | userIds가 비었거나 형식이 틀림  |
+ * | 400    | ISACTIVE_REQUIRED | isActive가 boolean이 아님  |
+ * | 403    | ACTIVE_USER_LIMIT | 재활성화하면 ALT 활성 사용자 한도를 넘음  |
+ */
+export const updateActive = async (req, res) => {
+  try {
+    if (typeof req.body.isActive !== "boolean") {
+      return res.status(400).send({ message: FIELD_REQUIRED("isActive") });
+    }
+    const userIds = normalizeUserIds(req.body.userIds);
+    if (!userIds) {
+      return res.status(400).send({ message: FIELD_INVALID("userIds") });
+    }
+
+    const target = resolveTargetAcademy(req.user, req.body.academyId, {
+      hasAcademyDb: hasAcademyConnection,
+    });
+    if (target.status) {
+      return res.status(target.status).send({ message: target.message });
+    }
+    const academyId = target.academyId;
+
+    const result = await setUsersActive(academyId, userIds, req.body.isActive, {
+      actorId: req.user._id,
+    });
+    return res.status(200).send(result);
+  } catch (err) {
+    if (sendPlanError(res, err)) return;
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -324,7 +420,7 @@ export const create = async (req, res) => {
  * @param {string?} req.query.sid - school ObjectId
  * @param {string?} req.query.academyId - if user is owner
  *
- * @param {Object} req.user - "owner"|"admin"|"manager"
+ * @param {Object} req.user - 전체 목록은 owner|admin, 학교 목록(sid)은 그 학교 소속. 받는 항목은 utils/userVisibility.js
  *
  * @param {Object} res
  * @param {TUser[]} res.users
@@ -333,32 +429,25 @@ export const create = async (req, res) => {
  */
 export const findUsers = async (req, res) => {
   try {
-    let academyId = req.user.academyId;
-
-    /* if owner || admin requested */
-    if ("academyId" in req.query) {
-      if (req.user.auth !== "owner" && req.user.auth !== "admin") {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-      if (!conn[req.query.academyId]) {
-        return res.status(404).send({ message: __NOT_FOUND("academy") });
-      }
-      academyId = req.query.academyId;
+    /* 다른 아카데미 사용자 목록은 소유자만 (utils/academyScope.js) */
+    const target = resolveTargetAcademy(req.user, req.query.academyId, {
+      hasAcademyDb: hasAcademyConnection,
+    });
+    if (target.status) {
+      return res.status(target.status).send({ message: target.message });
     }
+    const academyId = target.academyId;
 
-    /* find users by school objectId */
-    if ("sid" in req.query) {
-      const users = await User(academyId)
-        .find({ "schools.school": req.query.sid })
-        .lean();
-      return res.status(200).send({ users });
+    /* 누구의 목록을 열 수 있는지, 사람마다 어떤 항목을 보내는지는 utils/userVisibility.js 한 곳에서 정한다. */
+    const scope = userListScope(req.user, req.query.sid);
+    if (scope.status) {
+      return res.status(scope.status).send({ message: PERMISSION_DENIED });
     }
-    /* find all users */
-    const users = await User(academyId).find({}).lean();
-    return res.status(200).send({ users });
+    const users = await User(academyId).find(scope.query).lean();
+    return res.status(200).send({ users: usersForViewer(req.user, users, { schoolRef: req.query.sid }) });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -376,7 +465,7 @@ export const findUsers = async (req, res) => {
  * @param {Object} req.user
  *
  * @param {Object} res
- * @param {TUser} res.user
+ * @param {TUser} res.user - schools[].logo는 그 학교의 로고
  * @param {Object[]} res.registrations
  *
  */
@@ -390,12 +479,12 @@ export const current = async (req, res) => {
       .lean();
 
     return res.status(200).send({
-      user: user.toObject(),
+      user: await withSchoolLogos(user.academyId, userForViewer(user, user)),
       registrations,
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -413,7 +502,7 @@ export const current = async (req, res) => {
  * @param {Object} req.query
  * @param {string?} req.query.academyId - if user is owner
  *
- * @param {Object} req.user - "owner"|"admin"|"manager"
+ * @param {Object} req.user - 범위와 받는 항목은 utils/userVisibility.js(볼 수 없으면 404)
  *
  * @param {Object} res
  * @param {TUser} res.user
@@ -421,27 +510,24 @@ export const current = async (req, res) => {
  */
 export const findUser = async (req, res) => {
   try {
-    let academyId = req.user.academyId;
-
-    /* if owner requested */
-    if ("academyId" in req.query) {
-      if (req.user.auth !== "owner" && req.user.auth !== "admin") {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-      if (!conn[req.query.academyId]) {
-        return res.status(404).send({ message: __NOT_FOUND("academy") });
-      }
-      academyId = req.query.academyId;
+    /* 다른 아카데미 사용자 조회는 소유자만 (utils/academyScope.js) */
+    const target = resolveTargetAcademy(req.user, req.query.academyId, {
+      hasAcademyDb: hasAcademyConnection,
+    });
+    if (target.status) {
+      return res.status(target.status).send({ message: target.message });
     }
+    const academyId = target.academyId;
 
-    const user = await User(academyId).findById(req.params._id);
-    if (!user) {
-      return res.status(404).send({ message: __NOT_FOUND(user) });
+    /* 볼 수 없는 사람은 없는 것과 같이 답한다(있는지도 알리지 않는다). */
+    const visible = userForViewer(req.user, await User(academyId).findById(req.params._id).lean());
+    if (!visible) {
+      return res.status(404).send({ message: __NOT_FOUND("user") });
     }
-    return res.status(200).send({ user });
+    return res.status(200).send({ user: visible });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -474,7 +560,7 @@ export const findProfile = async (req, res) => {
     return res.status(200).send({ profile: user.profile });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -512,47 +598,21 @@ export const updateProfile = async (req, res) => {
       }
       const user = req.user;
 
+      if (
+        !(await tryCommitUpload(res, req.user.academyId, req.file))
+      ) {
+        return;
+      }
+
       // 프로필은 AWS Lambda로 자동으로 사이즈가 축소되어 /thumb/ 폴더에 저장된다
       user.profile = req.file.location.replace("/original/", "/thumb/");
       await user.save();
 
       return res.status(200).send({ profile: user.profile });
     } catch (err) {
-      return res.status(500).send({ message: err.message });
+      return fail(res, 500, "serverError");
     }
   });
-};
-
-/**
- * @memberof APIs.UserAPI
- * @function UUserCalendar API
- * @description 캘린더 변경 API
- * @version 2.0.0
- *
- * @param {Object} req
- *
- * @param {"PUT"} req.method
- * @param {"/users/calendar"} req.url
- *
- * @param {Object} req.user
- *
- * @param {Object} req.body
- * @param {string?} req.body.calendar
- *
- * @param {Object} res
- * @param {string} res.calendar - updated calendar
- *
- */
-export const updateCalendar = async (req, res) => {
-  try {
-    const user = req.user;
-    user.calendar = req.body.calendar;
-    await user.save();
-    return res.status(200).send({ calendar: user.calendar });
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(500).send({ message: err.message });
-  }
 };
 
 /**
@@ -570,37 +630,103 @@ export const updateCalendar = async (req, res) => {
  *
  * @param {Object} req.body
  * @param {string} req.body.password
+ * @param {string} [req.body.currentPassword] - 본인 계정이면 필요(services/passwordChange.js)
  *
  * @param {Object} res
  *
  */
 export const updatePassword = async (req, res) => {
   try {
-    if (!("password" in req.body)) {
-      return res.status(400).send({ message: FIELD_REQUIRED("password") });
+    const result = await changePassword({
+      actor: req.user,
+      targetId: req.params._id,
+      body: req.body,
+      ...passwordAccount(req.user.academyId),
+    });
+    if (!result.ok) {
+      return res.status(result.status).send({ message: result.message });
     }
-    if (!validate("password", req.body.password)) {
-      return res.status(400).send({ message: FIELD_INVALID("password") });
-    }
-
-    if (req.user._id.toString() !== req.params._id) {
-      if (req.user.auth !== "admin") {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-    }
-
-    const user = await User(req.user.academyId).findById(req.params._id);
-    if (!user) {
-      return res.status(404).send({ message: __NOT_FOUND("user") });
-    }
-
-    user.password = req.body.password;
-    await user.save();
-
+    // 다른 기기의 로그인은 끝나고, 바꾼 이 세션만 이어진다.
+    if (result.isSelf) keepSessionCurrent(req, result.user);
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
+  }
+};
+
+/** 그 아카데미가 쓸 메일 서버. 없으면 null */
+const findResetMailer = async (academyId) => {
+  const academy = await Academy.findOne({ academyId });
+  if (!academy) return null;
+  const { smtp } = resolveAcademySmtp(academy, await getPlatformSettings());
+  if (!smtp) return null;
+  // academy는 받는 사람의 언어를 정하는 데 쓴다(스위치 i18nEnabled·기본 언어).
+  const send = (mail) => sendAccountEmail(smtp, mail);
+  return { academyName: academy.academyName, academy, send };
+};
+
+/**
+ * @memberof APIs.UserAPI
+ * @function CPasswordResetRequest API
+ * @description 비밀번호 재설정 메일 요청 API. 계정이 있든 없든 같은 응답을 보낸다.
+ *
+ * @param {"POST"} req.method
+ * @param {"/users/password-reset"} req.url
+ * @param {string} req.body.academyId
+ * @param {string} req.body.userId
+ */
+export const requestPasswordReset = async (req, res) => {
+  const { academyId, userId } = req.body || {};
+  // 응답을 먼저 보낸다. 메일을 보내는 동안의 지연이나 실패로 아이디가 있는지 드러나지 않게 한다.
+  res.status(200).send();
+  try {
+    if (!isCredentialString(academyId) || !hasAcademyConnection(academyId)) return;
+    await requestReset({
+      academyId,
+      userId,
+      origin: process.env["URL"]?.trim() || null,
+      findUser: (id) =>
+        User(academyId).findOne({ userId: id }).select("_id userName email isActive locale").lean(),
+      findMailer: () => findResetMailer(academyId),
+      store: passwordResetStore,
+    });
+  } catch (err) {
+    logger.error(err.message);
+  }
+};
+
+/**
+ * @memberof APIs.UserAPI
+ * @function UPasswordResetConfirm API
+ * @description 재설정 링크의 토큰으로 새 비밀번호를 정하는 API
+ *
+ * @param {"PUT"} req.method
+ * @param {"/users/password-reset"} req.url
+ * @param {string} req.body.academyId
+ * @param {string} req.body.token
+ * @param {string} req.body.password
+ */
+export const confirmPasswordReset = async (req, res) => {
+  try {
+    const { academyId, token, password } = req.body || {};
+    if (!isCredentialString(academyId) || !hasAcademyConnection(academyId)) {
+      return res.status(400).send({ message: RESET_LINK_INVALID });
+    }
+    const result = await confirmReset({
+      academyId,
+      token,
+      password,
+      store: passwordResetStore,
+      ...passwordAccount(academyId),
+    });
+    if (!result.ok) {
+      return res.status(result.status).send({ message: result.message });
+    }
+    return res.status(200).send();
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -846,7 +972,7 @@ export const connectGoogleAuth = async (req, res) => {
     return res.status(200).send({ snsId: user.snsId });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -949,6 +1075,7 @@ export const registerSchool = async (req, res) => {
         school: newSchool._id,
         schoolId: newSchool.schoolId,
         schoolName: newSchool.schoolName,
+        schoolAuth: resolveSchoolAuth(req.body.schoolAuth, user.auth),
       },
     ];
     user.markModified("schools");
@@ -958,7 +1085,41 @@ export const registerSchool = async (req, res) => {
     return res.status(200).send({ schools: user.schools });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.UserAPI
+ * @function UUserSchool API
+ * @description 소속 학교 관리 여부(schoolAuth) 수정
+ */
+export const updateSchool = async (req, res) => {
+  try {
+    if (!("sid" in req.body)) {
+      return res.status(400).send({ message: FIELD_REQUIRED("sid") });
+    }
+    if (req.body.schoolAuth !== "manager" && req.body.schoolAuth !== "member") {
+      return res.status(400).send({ message: FIELD_INVALID("schoolAuth") });
+    }
+
+    const UserModel = User(req.user.academyId);
+    const user = await UserModel.findOneAndUpdate(
+      { _id: req.params._id, "schools.school": req.body.sid },
+      { $set: { "schools.$.schoolAuth": req.body.schoolAuth } },
+      { new: true }
+    );
+    if (!user) {
+      const exists = await UserModel.exists({ _id: req.params._id });
+      return res
+        .status(404)
+        .send({ message: __NOT_FOUND(exists ? "school" : "user") });
+    }
+
+    return res.status(200).send({ schools: user.schools });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1018,7 +1179,7 @@ export const deregisterSchool = async (req, res) => {
     return res.status(200).send({ schools: user.schools });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1050,10 +1211,12 @@ export const remove = async (req, res) => {
     if (!user) {
       return res.status(404).send({ message: __NOT_FOUND("user") });
     }
+    // 실패하면 계정도 남겨 다시 시도할 수 있게 한다.
+    await removePersonalData(req.user.academyId, user._id);
     await user.remove();
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };

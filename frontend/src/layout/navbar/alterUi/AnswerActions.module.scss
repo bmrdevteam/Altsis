@@ -1,0 +1,391 @@
+// Alter 답: 글과 알림, ⋯ 메뉴와 휴대폰 시트, 긴 답의 전체 보기. 기능 막대는 MessageActions.module.scss.
+// 색은 모두 테마 변수에서 온다.
+
+.answer {
+  align-self: flex-start;
+  max-width: 100%;
+  min-width: 0;
+}
+
+// 답 글: 상자 없이 대화 폭을 다 쓴다.
+.plain {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--accent-1);
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.time {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.ownText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.selectDone {
+  align-self: flex-start;
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent-1);
+  color: var(--card-bg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notice {
+  margin-top: 6px;
+  color: var(--status-success);
+  font-size: 12px;
+}
+
+.noticeError {
+  color: var(--status-error);
+}
+
+// ---------- 전체 보기의 머리
+.cardIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--background-hover-color);
+  color: var(--primary-color);
+}
+
+.cardText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardMeta {
+  overflow: hidden;
+  color: var(--accent-3);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// ---------- 길게 누르기 메뉴 ----------
+.menuLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+}
+
+.menuBackdrop {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: var(--overlay-bg);
+  cursor: default;
+}
+
+.menu {
+  position: fixed;
+  width: 240px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--background-color);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+}
+
+// 휴대폰: 화면 아래에서 올라오는 시트. 자주 쓰는 일은 위에 큰 단추로 나란히 둔다.
+.menuSheet {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  width: 100%;
+  padding: 4px 14px calc(14px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--card-bg);
+  animation: sheetUp 0.18s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  > * {
+    flex: 1 1 100%;
+  }
+
+  > .sheetHandle {
+    flex: none;
+    margin: 6px calc(50% - 20px) 12px;
+  }
+
+  > .menuTile {
+    flex: 1 1 0;
+    padding-bottom: 8px;
+  }
+
+  .menuTile .menuItem {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 66px;
+    padding: 0 4px;
+    border-radius: 16px;
+    background: var(--background-hover-color);
+    font-size: 13px;
+  }
+
+  .menuItem {
+    min-height: 50px;
+  }
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+    outline: none;
+  }
+}
+
+.menuItemDanger,
+.menuItemDanger .menuIcon {
+  color: var(--status-error);
+}
+
+.menuTitle {
+  padding: 8px 12px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent-3);
+}
+
+.menuDivider {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border-default-color);
+}
+
+// ---------- 전체 보기 시트 ----------
+.sheetLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 2040;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheetBackdrop {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: var(--overlay-bg);
+  cursor: pointer;
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  height: min(90vh, 100%);
+  height: min(90dvh, 100%);
+  border-radius: 20px 20px 0 0;
+  background: var(--background-color);
+  color: var(--accent-1);
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.2);
+  animation: sheetUp 0.2s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.sheetHandle {
+  flex: none;
+  width: 40px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 2px;
+  background: var(--border-default-color);
+}
+
+.sheetHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 4px 16px;
+}
+
+.sheetTitle {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.iconBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--accent-1);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+  }
+}
+
+.sheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  overscroll-behavior: contain;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.sheetTools {
+  flex: none;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-default-color);
+}
+
+// ---------- 시트 위쪽의 복사·받기 줄 ----------
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.barRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.barBtn {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--component-hover-color);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.barPrimary {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: var(--btn-text-color-1);
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--primary-color);
+    opacity: 0.9;
+  }
+}
+
+.error {
+  color: var(--status-error);
+  font-size: 12px;
+}

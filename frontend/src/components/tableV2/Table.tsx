@@ -1,6 +1,20 @@
-import React, {useCallback, useEffect, useState} from "react";
+import i18n from "i18n";
+import { rowForHandler } from "./rowForHandler";
+import React, {
+  DragEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import style from "./table.module.scss";
-import _, { add, isArray, isBoolean, isNumber } from "lodash";
+import { cellInkStyle } from "./cellInk";
+import { isArray, isBoolean, isNumber } from "lodash";
+import { sortRowsBy } from "./naturalSort";
+import { addRowIsBlank } from "./addRowIsBlank";
+import NumberField from "components/numberField/NumberField";
+import { renderSelectOptions, TSelectOption } from "./selectOptions";
 import Svg from "assets/svg/Svg";
 import {
   dateFormat,
@@ -10,8 +24,41 @@ import {
   unflattenObject,
 } from "functions/functions";
 import useOutsideClick from "hooks/useOutsideClick";
+import useNarrow from "hooks/useNarrow";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
-import Button from "components/button/Button";
+import TableCards, { hasCards, TCardSlot } from "./TableCards";
+
+/** 행 id 집합. 순서만 바뀐 경우는 같은 값이다. */
+function dataIdKey(rows: any[] | undefined): string {
+  if (!Array.isArray(rows)) return "";
+  return rows
+    .map((row) => String(row?._id ?? ""))
+    .sort()
+    .join("\0");
+}
+
+function flattenTableRow(val: any, index: number) {
+  const flat = flattenObject(val);
+  return {
+    ...flat,
+    ...(val?._id != null ? { _id: val._id } : {}),
+    tableRowIndex: index + 1,
+  };
+}
+
+function rowsFromProps(
+  data: any[] | string[] | undefined,
+  type: "object-array" | "string-array"
+) {
+  if (!Array.isArray(data)) return [];
+  if (type === "object-array") {
+    return data.map((val, index) => flattenTableRow(val, index));
+  }
+  return data.map((val, index) => ({
+    ...[val],
+    tableRowIndex: index + 1,
+  }));
+}
 
 type TTableItems =
   | "text"
@@ -30,7 +77,8 @@ export type TTableHeader = {
   type: TTableItems;
   key?: string;
   width?: string;
-  byteCalc?: boolean;
+  /** Column never gets narrower than this (e.g. so titles don't wrap one letter per line on phones); the table scrolls sideways instead. Ignored when `width` is set. */
+  minWidth?: string;
   whiteSpace?: "pre" | "pre-wrap" | "normal";
   wordBreak?: "normal" | "break-all" | "keep-all" | "break-word";
   textAlign?: "left" | "center" | "right";
@@ -52,6 +100,8 @@ export type TTableHeader = {
       color?: string;
       background?: string;
       onClick?: (value: any) => void;
+      /** 보통 상태. 카드 보기에는 적지 않아, 눈여겨볼 상태만 보인다 */
+      usual?: boolean;
     };
   };
   btnStyle?: {
@@ -61,19 +111,48 @@ export type TTableHeader = {
     padding?: string;
     border?: boolean;
   };
-  option?: string[];
+  /** Select options: plain strings, or `{ value, label }` when the stored value differs from the shown name */
+  option?: TSelectOption[];
+  /** Per-row select options; overrides `option` when provided */
+  optionFromRow?: (row: any) => TSelectOption[];
   onClick?: (value: any) => void;
   onBlur?: (value: any) => void;
+  render?: (value: any, row: any) => React.ReactNode;
+  /** 휴대폰의 카드 보기에서 놓일 자리(TableCards). "title"인 칸이 있는 표만 휴대폰에서 카드가 된다 */
+  card?: TCardSlot;
+  /** 이름 앞의 그림(카드 보기) */
+  lead?: (row: any) => React.ReactNode;
 };
 type Props = {
   type: "object-array" | "string-array";
   data: any[] | string[];
   header: TTableHeader[];
   control?: boolean;
+  /** When true with control, hides the built-in search input but keeps pager/page-size UI */
+  hideSearch?: boolean;
+  /**
+   * 외부(부모)에서 검색을 제어할 때 사용.
+   * 지정되면 테이블 내부 필터 대신 헤더에 이 검색창만 표시한다.
+   */
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
+  /** Extra controls (chips, buttons) shown after the search box */
+  controlExtra?: React.ReactNode;
+  /** 내장 검색창 앞에 돋보기 아이콘을 붙인다 */
+  searchIcon?: boolean;
+  /**
+   * 보이는 행이 없을 때 표 안에 띄울 안내.
+   * 검색어가 있으면 noResultTitle과 '검색 지우기' 버튼을 보여 준다.
+   */
+  emptyState?: {
+    title: string;
+    description?: string;
+    noResultTitle: (keyword: string) => string;
+  };
   defaultPageBy?: 0 | 10 | 50 | 100 | 200;
   onChange?: (value: any[]) => void;
   menus?: { onClick: () => void; label: string }[];
-  disableSorting?: boolean;
 };
 
 const Table = (props: Props) => {
@@ -110,88 +189,143 @@ const Table = (props: Props) => {
       }, {})
   );
   const moreOutSideClick = useOutsideClick();
+
+  const hasRowOrder = props.header.some((h) => h.type === "rowOrder");
+  const [dragFromIndex, setDragFromIndex] = useState<number | null>(null);
+  const [dragOverInsertAt, setDragOverInsertAt] = useState<number | null>(null);
+  const dragFromIndexRef = useRef<number | null>(null);
+
+  const nextData = useMemo(
+    () => rowsFromProps(props.data, props.type),
+    [props.data, props.type]
+  );
+  const nextKey = dataIdKey(nextData);
+  const [rowKey, setRowKey] = useState<string | null>(null);
+  const rowsChanged = rowKey !== nextKey;
+  if (rowsChanged) {
+    setRowKey(nextKey);
+    setTableData((prev) => {
+      const reset = rowKey !== null;
+      if (
+        prev.data === nextData &&
+        (!reset ||
+          (prev.orderBy === "" &&
+            prev.searchParam === "" &&
+            prev.order === "desc"))
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        data: nextData,
+        ...(reset
+          ? {
+              orderBy: "",
+              order: "desc" as const,
+              searchParam: "",
+              searchParamName: "",
+            }
+          : {}),
+      };
+    });
+    if (rowKey !== null) {
+      setTableSettings((prev) =>
+        prev.pageIndex === 1 ? prev : { ...prev, pageIndex: 1 }
+      );
+    }
+  }
+
+  const viewData = rowsChanged ? nextData : tableData.data;
+  const resetView = rowsChanged && rowKey !== null;
+  const viewOrderBy = resetView ? "" : tableData.orderBy;
+  const viewOrder = resetView ? "desc" : tableData.order;
+  const viewSearch =
+    props.onSearchChange || resetView ? "" : tableData.searchParam;
+  const viewPageIndex = resetView ? 1 : tableSettings.pageIndex;
+
   const filteredData = useCallback(() => {
+    // 부모가 검색을 갖고 있으면 표 안에서 한 번 더 거르지 않는다.
     let result = [];
 
-    if (!tableData.orderBy) {
-      result = tableData.data.filter((val) => {
-        const text = Object.values(val).join("");
-        return text.includes(tableData.searchParam);
+    if (!viewOrderBy) {
+      result = viewData.filter((val) => {
+        if (!viewSearch) return true;
+        // 화면에 없는 기록 줄 번호(_rowId)는 찾지 않는다. 숫자나 글자 하나만 쳐도 모든 줄이 걸린다.
+        const text = Object.values({ ...val, _rowId: "" }).join("");
+        return text.includes(viewSearch);
       });
+    } else if (!viewSearch) {
+      result = sortRowsBy(viewData, viewOrderBy);
     } else {
-      result = tableData.data.filter((val) => {
-        const param = val[tableData.orderBy];
+      result = viewData.filter((val) => {
+        const param = val[viewOrderBy];
         if (isBoolean(param)) {
-          return `${param}`.includes(tableData.searchParam);
+          return `${param}`.includes(viewSearch);
         }
         if (param) {
           if (isNumber(param)) {
-            return (
-              tableData.searchParam === "" ||
-              param === parseFloat(tableData.searchParam)
-            );
+            return viewSearch === "" || param === parseFloat(viewSearch);
           }
 
           return param
             .toString()
             .toLowerCase()
-            .includes(tableData.searchParam.toLowerCase());
+            .includes(viewSearch.toLowerCase());
         }
         return false;
       });
-      result = _.sortBy(result, tableData.orderBy);
+      result = sortRowsBy(result, viewOrderBy);
     }
 
-    if (tableData.order === "asc") result.reverse();
+    if (viewOrder === "asc") result = [...result].reverse();
 
     return result;
-  }, [tableData]);
+  }, [viewData, viewOrderBy, viewOrder, viewSearch]);
+
+  const visibleRowCount = filteredData().length;
+
+  const setSearchParam = (searchParam: string) => {
+    setTableData((prev) => ({ ...prev, searchParam }));
+    setTableSettings((prev) => ({ ...prev, pageIndex: 1 }));
+  };
+  const pageCount =
+    tableSettings.pageBy !== 0
+      ? Math.ceil(visibleRowCount / tableSettings.pageBy)
+      : 1;
 
   function slicedTableData() {
     if (tableSettings.pageBy !== 0) {
-      const pageStart = tableSettings.pageBy * (tableSettings.pageIndex - 1);
-      const pageEnd = tableSettings.pageBy * tableSettings.pageIndex;
+      const pageStart = tableSettings.pageBy * (viewPageIndex - 1);
+      const pageEnd = tableSettings.pageBy * viewPageIndex;
       return filteredData().slice(pageStart, pageEnd);
     }
     return filteredData();
   }
   useEffect(() => {
-    if (props.type === "object-array") {
-      setTableData((prev) => ({
-        ...prev,
-        data: 
-        Array.isArray(props.data)
-          ? props.data.map((val, index) => ({
-              ...flattenObject(val),
-              // tableRowId: generateRandomId(8),
-              tableRowIndex: index + 1,
-            }))
-          : [],
-      }));
-      setAddRowData(
-        props.header
-          .filter((val) => val.key)
-          .map((h) => {
-            if (h.key) return h.key;
-          })
-          .reduce((acc: any, value) => {
-            acc[`${value}`] = "";
-            return acc;
-          }, {})
+    setTableData((prev) => {
+      if (dataIdKey(prev.data) !== nextKey) return prev;
+      if (prev.data === nextData) return prev;
+      return { ...prev, data: nextData };
+    });
+  }, [nextData, nextKey]);
+  // 새 줄 칸은 열이 바뀔 때와 「추가」를 눌렀을 때만 비운다(#2548): 다른 줄을 고쳐 표 데이터가 바뀔 때마다 비워 쓰던 글이 지워졌다.
+  const headerKeys = props.header.map((h) => h.key || "").join("\u0000");
+  const emptyAddRow = () => Object.fromEntries(props.header.filter((h) => h.key).map((h) => [h.key, ""]));
+  useEffect(() => {
+    if (props.type === "object-array") setAddRowData(emptyAddRow());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headerKeys, props.type]);
+
+  useEffect(() => {
+    if (tableSettings.pageBy === 0) return;
+    const nextPage =
+      pageCount < 1 ? 1 : Math.min(tableSettings.pageIndex, pageCount);
+    if (tableSettings.pageIndex !== nextPage) {
+      setTableSettings((prev) =>
+        prev.pageIndex !== nextPage ? { ...prev, pageIndex: nextPage } : prev
       );
-    } else {
-      setTableData((prev) => ({
-        ...prev,
-        data: 
-        Array.isArray(props.data)
-          ? props.data.map((val, index) => ({
-              ...[val], // 객체 형태로 펼침
-              tableRowIndex: index + 1,
-            }))
-          : [],
-      }));
     }
-  }, [props.data]);
+  }, [pageCount, tableSettings.pageBy, tableSettings.pageIndex]);
   function callOnChangeFunc(data?: any) {
     if (props.onChange) {
       if (data) {
@@ -202,10 +336,109 @@ const Table = (props: Props) => {
     }
   }
 
-  function handleHeaderOnClick(val: TTableHeader) {
-    if (props.disableSorting) {
+  // 줄 고르기: 표의 칸과 카드 보기가 함께 쓴다. 보이는 줄은 표 데이터와 같은 객체다.
+  const checkRows = (rows: any[], to: boolean) => {
+    rows.forEach((row) => {
+      row.tableRowChecked = to;
+    });
+    setTableData((prev) => ({ ...prev, data: [...prev.data] }));
+    callOnChangeFunc();
+  };
+  const noneChecked = () => !tableData.data.some((row) => row.tableRowChecked);
+  const toggleAllRows = () => checkRows(filteredData(), noneChecked());
+  const toggleRow = (row: any) => checkRows([row], !row.tableRowChecked);
+
+  const narrow = useNarrow();
+  const asCards = narrow && hasCards(props.header);
+
+  const dndEnabled =
+    hasRowOrder &&
+    !tableData.searchParam &&
+    !tableData.orderBy;
+
+  const getInsertIndex = (e: DragEvent, index: number) => {
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const mid = rect.top + rect.height / 2;
+    return e.clientY < mid ? index : index + 1;
+  };
+
+  const reorderVisibleRows = (fromVisible: number, insertAt: number) => {
+    const visible = slicedTableData();
+    if (fromVisible < 0 || fromVisible >= visible.length) return;
+    let insert = Math.max(0, Math.min(insertAt, visible.length));
+    if (fromVisible === insert || fromVisible === insert - 1) return;
+
+    const nextVisible = [...visible];
+    const [item] = nextVisible.splice(fromVisible, 1);
+    if (fromVisible < insert) insert -= 1;
+    nextVisible.splice(insert, 0, item);
+
+    let newData: any[];
+    if (tableSettings.pageBy === 0) {
+      newData = nextVisible;
+    } else {
+      const pageStart =
+        tableSettings.pageBy * (tableSettings.pageIndex - 1);
+      const before = tableData.data.slice(0, pageStart);
+      const after = tableData.data.slice(pageStart + visible.length);
+      newData = [...before, ...nextVisible, ...after];
+    }
+
+    newData = newData.map((row, i) => ({
+      ...row,
+      tableRowIndex: i + 1,
+    }));
+
+    setTableData((prev) => ({ ...prev, data: newData }));
+    callOnChangeFunc(newData);
+  };
+
+  const handleRowDragStart = (e: DragEvent, index: number) => {
+    if (!dndEnabled) {
+      e.preventDefault();
       return;
     }
+    dragFromIndexRef.current = index;
+    setDragFromIndex(index);
+    setDragOverInsertAt(index);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(index));
+    const tr = (e.currentTarget as HTMLElement).closest("tr");
+    if (tr) {
+      e.dataTransfer.setDragImage(tr, 24, 16);
+    }
+  };
+
+  const handleRowDragOver = (e: DragEvent, index: number) => {
+    if (!dndEnabled || dragFromIndexRef.current === null) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const insertAt = getInsertIndex(e, index);
+    if (dragOverInsertAt !== insertAt) setDragOverInsertAt(insertAt);
+  };
+
+  const handleRowDrop = (e: DragEvent, index: number) => {
+    if (!dndEnabled) return;
+    e.preventDefault();
+    const raw = e.dataTransfer.getData("text/plain");
+    const from =
+      dragFromIndexRef.current ??
+      dragFromIndex ??
+      parseInt(raw, 10);
+    const insertAt = getInsertIndex(e, index);
+    if (!Number.isNaN(from)) reorderVisibleRows(from, insertAt);
+    dragFromIndexRef.current = null;
+    setDragFromIndex(null);
+    setDragOverInsertAt(null);
+  };
+
+  const handleRowDragEnd = () => {
+    dragFromIndexRef.current = null;
+    setDragFromIndex(null);
+    setDragOverInsertAt(null);
+  };
+
+  function handleHeaderOnClick(val: TTableHeader) {
     if (val.key !== undefined && val.key !== " ") {
       if (tableData.orderBy !== val.key) {
         setTableData((prev) => ({
@@ -231,31 +464,68 @@ const Table = (props: Props) => {
     }
   }
   return (
-    <div className={style.table_container}>
+    <div className={`${style.table_container} ${asCards ? style.as_cards : ""}`}>
       <table className={style.table}>
         <thead className={style.header}>
           {props.control && (
             <>
               <tr>
                 <td colSpan={props.header.length}>
-                  <div className={style.control}>
-                    <input
-                      className={style.search}
-                      type="text"
-                      placeholder={`${tableData.searchParamName} 검색`}
-                      value={tableData.searchParam}
-                      onChange={(e) => {
-                        setTableData((prev) => ({
-                          ...prev,
-                          searchParam: e.target.value,
-                        }));
-                        setTableSettings((prev) => ({
-                          ...prev,
-                          pageIndex: 1,
-                        }));
-                      }}
-                    />
-                    <div className={style.pager}>
+                  <div
+                    className={`${style.control}${
+                      props.hideSearch && !props.onSearchChange
+                        ? ` ${style.control_pager_only}`
+                        : ""
+                    }`}
+                  >
+                    {props.onSearchChange ? (
+                      <div className={style.search_wrap}>
+                        <span className={style.search_icon} aria-hidden>
+                          <Svg type="search" width="16px" height="16px" />
+                        </span>
+                        <input
+                          className={style.search_external}
+                          type="search"
+                          placeholder={
+                            props.searchPlaceholder ||
+                            i18n.t("common:ui.table.courseSearch")
+                          }
+                          value={props.searchValue ?? ""}
+                          onChange={(e) => {
+                            props.onSearchChange?.(e.target.value);
+                            setTableSettings((prev) => ({
+                              ...prev,
+                              pageIndex: 1,
+                            }));
+                          }}
+                          aria-label={i18n.t("common:ui.table.search")}
+                        />
+                      </div>
+                    ) : !props.hideSearch && props.searchIcon ? (
+                      <div className={style.search_wrap}>
+                        <span className={style.search_icon} aria-hidden>
+                          <Svg type="search" width="16px" height="16px" />
+                        </span>
+                        <input
+                          className={style.search_external}
+                          type="search"
+                          placeholder={i18n.t("common:ui.table.searchOf", { name: tableData.searchParamName })}
+                          value={tableData.searchParam}
+                          onChange={(e) => setSearchParam(e.target.value)}
+                          aria-label={i18n.t("common:ui.table.search")}
+                        />
+                      </div>
+                    ) : !props.hideSearch ? (
+                      <input
+                        className={style.search}
+                        type="text"
+                        placeholder={i18n.t("common:ui.table.searchOf", { name: tableData.searchParamName })}
+                        value={tableData.searchParam}
+                        onChange={(e) => setSearchParam(e.target.value)}
+                      />
+                    ) : null}
+                    {props.controlExtra}
+                    <div className={style.pager} hidden={asCards && pageCount <= 1}>
                       <span
                         className={style.arrow}
                         onClick={() => {
@@ -279,8 +549,7 @@ const Table = (props: Props) => {
                           if (
                             number > 0 &&
                             tableSettings.pageBy !== 0 &&
-                            number <
-                              tableData.data.length / tableSettings.pageBy
+                            number <= pageCount
                           ) {
                             setTableSettings((prev) => ({
                               ...prev,
@@ -289,8 +558,8 @@ const Table = (props: Props) => {
                           }
                           if (
                             tableSettings.pageBy !== 0 &&
-                            number >
-                              tableData.data.length / tableSettings.pageBy
+                            pageCount > 0 &&
+                            number > pageCount
                           ) {
                             setTableSettings((prev) => ({
                               ...prev,
@@ -314,18 +583,14 @@ const Table = (props: Props) => {
                           fontWeight: 500,
                         }}
                       >
-                        {tableSettings.pageBy !== 0
-                          ? Math.ceil(
-                              tableData.data.length / tableSettings.pageBy
-                            )
-                          : 1}
+                        {tableSettings.pageBy !== 0 ? pageCount : 1}
                       </span>
                       <span
                         className={style.arrow}
                         onClick={() => {
                           tableSettings.pageBy !== 0 &&
-                            tableSettings.pageIndex <
-                              tableData.data.length / tableSettings.pageBy &&
+                            pageCount > 0 &&
+                            tableSettings.pageIndex < pageCount &&
                             setTableSettings((prev) => ({
                               ...prev,
                               pageIndex: prev.pageIndex + 1,
@@ -345,11 +610,11 @@ const Table = (props: Props) => {
                           }));
                         }}
                       >
-                        <option value="0">전체 보기</option>
-                        <option value="10">10개씩 보기</option>
-                        <option value="50">50개씩 보기</option>
-                        <option value="100">100개씩 보기</option>
-                        <option value="200">200개씩 보기</option>
+                        <option value="0">{i18n.t("common:ui.table.viewAll")}</option>
+                        <option value="10">{i18n.t("common:ui.table.view10")}</option>
+                        <option value="50">{i18n.t("common:ui.table.view50")}</option>
+                        <option value="100">{i18n.t("common:ui.table.view100")}</option>
+                        <option value="200">{i18n.t("common:ui.table.view200")}</option>
                       </select>
                     </div>
                     <div
@@ -388,7 +653,7 @@ const Table = (props: Props) => {
                                 );
                               }}
                             >
-                              CSV로 다운로드
+                              {i18n.t("common:ui.table.csvDownload")}
                             </div>
                             <div
                               className={style.menu_item}
@@ -416,7 +681,7 @@ const Table = (props: Props) => {
                                 );
                               }}
                             >
-                              JSON으로 다운로드
+                              {i18n.t("common:ui.table.jsonDownload")}
                             </div>
                           </div>
                         ) : (
@@ -447,27 +712,14 @@ const Table = (props: Props) => {
               </tr>
             </>
           )}
-          <tr>
+          {!asCards && <tr>
             {props.header.map((val, index) => {
               switch (val.type) {
                 case "checkbox":
                   const allChecked =
                     filteredData().filter((c) => !c.tableRowChecked).length ===
                     0;
-                  const allEmpty =
-                    tableData.data.filter((c) => c.tableRowChecked).length ===
-                    0;
-                  const checkTo = (to: boolean) => {
-                    let arr: any[] = tableData.data;
-                    filteredData().forEach((e) => {
-                      arr[
-                        arr.findIndex(
-                          (obj) => obj.tableRowIndex === e.tableRowIndex
-                        )
-                      ].tableRowChecked = to;
-                    });
-                    return arr;
-                  };
+                  const allEmpty = noneChecked();
 
                   return (
                     <th
@@ -476,22 +728,9 @@ const Table = (props: Props) => {
                         minWidth: val.width,
                         maxWidth: val.width,
                       }}
-                      className={style.item_container}
+                      className={`${style.item_container} ${style.checkbox}`}
                       key={index}
-                      onClick={() => {
-                        if (allEmpty) {
-                          setTableData((prev) => {
-                            callOnChangeFunc(checkTo(true));
-                            return { ...prev, data: checkTo(true) };
-                          });
-                        } else {
-                          setTableData((prev) => {
-                            callOnChangeFunc(checkTo(false));
-                            return { ...prev, data: checkTo(false) };
-                          });
-                        }
-                        // callOnChangeFunc();
-                      }}
+                      onClick={toggleAllRows}
                     >
                       <span className={style.icon}>
                         {allChecked && filteredData().length !== 0 ? (
@@ -515,31 +754,22 @@ const Table = (props: Props) => {
                 default:
                   return (
                     <th
-                      style={{
-                        textAlign: val.textAlign,
-                        minWidth: val.width,
-                        width: val.width,
-                        maxWidth: val.width,
-                        cursor: props.disableSorting ? "default" : "pointer",
-                      }}
+                      // 최대 너비는 두지 않는다: 머리글은 줄을 바꾸지 않으므로, 정한 너비보다 긴 글(영어)이면 칸이 글에 맞춰 넓어지고 표가 옆으로 넘겨진다(#2725).
+                      style={{ textAlign: val.textAlign, minWidth: val.width ?? val.minWidth, width: val.width }}
                       className={style.item_container}
                       key={index}
-                      onClick={() => {
-                        handleHeaderOnClick(val);
-                      }}
+                      onClick={() => handleHeaderOnClick(val)}
                     >
                       <div className={style.item}>
                         <span className={style.icon}>
-                          {!props.disableSorting &&
-                            tableData.orderBy === val.key &&
+                          {tableData.orderBy === val.key &&
                             tableData.order === "asc" && (
                               <Svg type="chevronUp" />
                             )}
                         </span>
                         <span>{val.text}</span>
                         <span className={style.icon}>
-                          {!props.disableSorting &&
-                            tableData.orderBy === val.key &&
+                          {tableData.orderBy === val.key &&
                             tableData.order === "desc" && (
                               <Svg type="chevronDown" />
                             )}
@@ -549,17 +779,17 @@ const Table = (props: Props) => {
                   );
               }
             })}
-          </tr>
+          </tr>}
         </thead>
         <tbody>
           {props.header.filter((h) => h.type === "rowEdit").length > 0 && (
-            <tr key={"tableAddRow"}>
+            <tr key={"tableAddRow"} data-alter-add-row>
               {props.header.map((val, index) => {
                 switch (val.type) {
+                  case "rowOrder": return <td key={index} className={style.item} />; // 새 줄에는 순서가 없다(#2566: 쓴 값이 남았다)
                   case "checkbox":
                     return (
-                      <td
-                        style={{ textAlign: val.textAlign }}
+                      <td style={{ textAlign: val.textAlign }}
                         className={`${style.item} ${style.checkbox}`}
                         key={index}
                       >
@@ -598,8 +828,9 @@ const Table = (props: Props) => {
                         key={index}
                       >
                         <span
+                          className={style.cell_pill}
                           style={{
-                            color: val.btnStyle?.color,
+                            ...cellInkStyle(val.btnStyle?.color),
                             background: val.btnStyle?.background,
                             border: val.btnStyle?.border ? "1px solid" : "",
                             borderRadius: val.btnStyle?.round ? "4px" : "",
@@ -625,7 +856,6 @@ const Table = (props: Props) => {
                                 ...prev,
                                 [`${val.key}`]: e.target.value,
                               }));
-                              // console.log(addRowData[`${val.key}`]);
                             }}
                           >
                             <option value="" key={"none"}></option>
@@ -663,15 +893,6 @@ const Table = (props: Props) => {
                             }));
                           }}
                         />
-                        {val.byteCalc && (
-                          <div className={style.byte_calc}>
-                            {
-                              encodeURIComponent(addRowData[`${val.key}`])
-                                .length
-                            }{" "}
-                            bytes
-                          </div>
-                        )}
                       </td>
                     );
                   case "select":
@@ -696,14 +917,7 @@ const Table = (props: Props) => {
                             }));
                           }}
                         >
-                          <option key={`nothing`} value={""}></option>
-                          {val.option?.map((opt, index) => {
-                            return (
-                              <option key={`${opt}-${index}`} value={opt}>
-                                {opt}
-                              </option>
-                            );
-                          })}
+                          {renderSelectOptions(val.optionFromRow ? val.optionFromRow(addRowData) : val.option)}
                         </select>
                       </td>
                     );
@@ -719,6 +933,7 @@ const Table = (props: Props) => {
                         className={style.item}
                         key={index}
                         onClick={() => {
+                          if (addRowIsBlank(props.header, addRowData)) return; // 글 칸이 모두 비면 더하지 않는다(#2548 #2566)
                           let data: any = [];
                           if (tableData.data.length > 0) {
                             data = [
@@ -743,24 +958,21 @@ const Table = (props: Props) => {
                             ];
                           }
 
-                          setTableData((prev) => {
-                            return {
-                              ...prev,
-                              data: data,
-                            };
-                          });
+                          setTableData((prev) => ({ ...prev, data }));
+                          setAddRowData(emptyAddRow());
                           callOnChangeFunc(data);
                         }}
                       >
                         <span
+                          className={style.cell_pill}
                           style={{
-                            color: "blue",
+                            ...cellInkStyle("blue"),
                             border: "1px solid",
                             borderRadius: "4px",
                             padding: "4px",
                           }}
                         >
-                          {"추가"}
+                          {i18n.t("common:ui.table.add")}
                         </span>
                       </td>
                     );
@@ -791,15 +1003,6 @@ const Table = (props: Props) => {
                             }));
                           }}
                         ></textarea>
-                        {val.byteCalc && (
-                          <div className={style.byte_calc}>
-                            {
-                              encodeURIComponent(addRowData[`${val.key}`])
-                                .length
-                            }{" "}
-                            bytes
-                          </div>
-                        )}
                       </td>
                     );
                 }
@@ -808,9 +1011,33 @@ const Table = (props: Props) => {
           )}
           {props.data &&
             isArray(props.data) &&
+            !asCards &&
             slicedTableData().map((row, rowIndex) => {
               return (
-                <tr key={rowIndex}>
+                <tr
+                  key={
+                    row._id != null && row._id !== ""
+                      ? String(row._id)
+                      : (row.tableRowIndex ?? rowIndex)
+                  }
+                  className={[
+                    dragFromIndex === rowIndex ? style.rowDragging : "",
+                    dragOverInsertAt === rowIndex ? style.dropLineBefore : "",
+                    dragOverInsertAt === rowIndex + 1
+                      ? style.dropLineAfter
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onDragOver={
+                    dndEnabled
+                      ? (e) => handleRowDragOver(e, rowIndex)
+                      : undefined
+                  }
+                  onDrop={
+                    dndEnabled ? (e) => handleRowDrop(e, rowIndex) : undefined
+                  }
+                >
                   {props.header.map((val, index) => {
                     switch (val.type) {
                       case "checkbox":
@@ -819,19 +1046,7 @@ const Table = (props: Props) => {
                             style={{ textAlign: val.textAlign }}
                             className={`${style.item} ${style.checkbox}`}
                             key={index}
-                            onClick={() => {
-                              const arr = [...tableData.data];
-                              const ii = arr.findIndex(
-                                (r) => r.tableRowIndex === row.tableRowIndex
-                              );
-                              arr[ii].tableRowChecked =
-                                !arr[ii].tableRowChecked;
-                              setTableData((prev) => ({
-                                ...prev,
-                                data: arr,
-                              }));
-                              callOnChangeFunc();
-                            }}
+                            onClick={() => toggleRow(row)}
                           >
                             <span className={style.icon}>
                               {!row.tableRowChecked ? (
@@ -858,7 +1073,7 @@ const Table = (props: Props) => {
                             key={index}
                           >
                             <ToggleSwitch
-                              checked={row[`${val.key}`]}
+                              defaultChecked={row[`${val.key}`]}
                               onChange={(b) => {
                                 const arr = [...tableData.data];
                                 const ii = arr.findIndex(
@@ -886,12 +1101,13 @@ const Table = (props: Props) => {
                             className={style.item}
                             key={index}
                             onClick={() => {
-                              val.onClick && val.onClick(row);
+                              val.onClick && val.onClick(rowForHandler(row));
                             }}
                           >
                             <span
+                              className={style.cell_pill}
                               style={{
-                                color: val.btnStyle?.color,
+                                ...cellInkStyle(val.btnStyle?.color),
                                 background: val.btnStyle?.background,
                                 border: val.btnStyle?.border ? "1px solid" : "",
                                 borderRadius: val.btnStyle?.round ? "4px" : "",
@@ -913,8 +1129,9 @@ const Table = (props: Props) => {
                               val.key !== undefined &&
                               (val.status[`${row[val.key]}`] ? (
                                 <span
+                                  className={style.cell_pill}
                                   style={{
-                                    color: val.status[`${row[val.key]}`].color,
+                                    ...cellInkStyle(val.status[`${row[val.key]}`].color),
                                     border: "1px solid",
                                     padding: "4px",
                                     fontSize: val.fontSize,
@@ -931,7 +1148,7 @@ const Table = (props: Props) => {
                                       val.status[`${row[val.key]}`].onClick
                                     ) {
                                       val.status[`${row[val.key]}`].onClick?.(
-                                        row
+                                        rowForHandler(row)
                                       );
                                     }
 
@@ -996,12 +1213,6 @@ const Table = (props: Props) => {
                                 callOnChangeFunc();
                               }}
                             ></textarea>
-                            {val.byteCalc && (
-                              <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
-                                bytes
-                              </div>
-                            )}
                           </td>
                         );
                       case "input-number":
@@ -1017,17 +1228,15 @@ const Table = (props: Props) => {
                             className={`${style.item} ${style.input}`}
                             key={index}
                           >
-                            <input
-                              value={parseFloat(row[`${val.key}`]) || 0}
-                              type="number"
-                              onChange={(e) => {
+                            <NumberField
+                              value={row[`${val.key}`]}
+                              ariaLabel={val.text}
+                              onChange={(value) => {
                                 const arr = [...tableData.data];
                                 const ii = tableData.data.findIndex(
                                   (r) => r.tableRowIndex === row.tableRowIndex
                                 );
-                                arr[ii][`${val.key}`] = parseFloat(
-                                  e.target.value
-                                );
+                                arr[ii][`${val.key}`] = value;
                                 arr[ii].isModified = true;
                                 setTableData((prev) => ({
                                   ...prev,
@@ -1036,12 +1245,6 @@ const Table = (props: Props) => {
                                 callOnChangeFunc();
                               }}
                             />
-                            {val.byteCalc && (
-                              <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
-                                bytes
-                              </div>
-                            )}
                           </td>
                         );
                       case "select":
@@ -1073,14 +1276,7 @@ const Table = (props: Props) => {
                                 callOnChangeFunc();
                               }}
                             >
-                              <option key={`nothing`} value={""}></option>
-                              {val.option?.map((opt, index) => {
-                                return (
-                                  <option key={`${opt}-${index}`} value={opt}>
-                                    {opt}
-                                  </option>
-                                );
-                              })}
+                              {renderSelectOptions(val.optionFromRow ? val.optionFromRow(row) : val.option)}
                             </select>
                           </td>
                         );
@@ -1097,7 +1293,7 @@ const Table = (props: Props) => {
                             key={index}
                             onClick={() => {
                               // 팝업 띄우는 메세지 추가 25.01.06 devgoodway
-                              if (!window.confirm("정말 삭제하시겠습니까?")) {
+                              if (!window.confirm(i18n.t("common:ui.table.deleteConfirm"))) {
                                 return;
                               }
                               setTableData((prev) => {
@@ -1116,14 +1312,15 @@ const Table = (props: Props) => {
                             }}
                           >
                             <span
+                              className={style.cell_pill}
                               style={{
-                                color: "red",
+                                ...cellInkStyle("red"),
                                 border: "1px solid",
                                 borderRadius: "4px",
                                 padding: "4px",
                               }}
                             >
-                              {"삭제"}
+                              {i18n.t("common:ui.table.delete")}
                             </span>
                           </td>
                         );
@@ -1148,74 +1345,39 @@ const Table = (props: Props) => {
                         return (
                           <td
                             style={{
-                              textAlign: val.textAlign,
+                              textAlign: "center",
                               fontSize: val.fontSize,
                               fontWeight: val.fontWeight,
-                              cursor: "pointer",
+                              width: val.width || "52px",
+                              minWidth: val.width || "52px",
+                              maxWidth: val.width || "52px",
                             }}
                             className={style.item}
                             key={index}
                           >
-                            <span
-                              style={{
-                                color: "gray",
-                                border: "1px solid",
-                                borderRadius: "4px",
-                                padding: "4px",
-                                display: "flex",
-                              }}
+                            <button
+                              type="button"
+                              className={`${style.dragHandle} ${
+                                !dndEnabled ? style.dragHandleDisabled : ""
+                              }`}
+                              draggable={dndEnabled}
+                              title={
+                                dndEnabled
+                                  ? i18n.t("common:ui.table.drag")
+                                  : i18n.t("common:ui.table.dragDisabled")
+                              }
+                              aria-label={i18n.t("common:ui.table.drag")}
+                              onDragStart={(e) =>
+                                handleRowDragStart(e, rowIndex)
+                              }
+                              onDragEnd={handleRowDragEnd}
                             >
-                              <Button
-                                type="ghost"
-                                style={{ maxHeight: "16px" }}
-                                onClick={() => {
-                                  if (row.tableRowIndex === 1) {
-                                    return;
-                                  }
-                                  /* swap */
-                                  setTableData((prev) => {
-                                    const newData = [...prev.data];
-                                    const temp = newData[row.tableRowIndex - 1];
-                                    newData[row.tableRowIndex - 1] =
-                                      newData[row.tableRowIndex - 2];
-                                    newData[row.tableRowIndex - 2] = temp;
-                                    callOnChangeFunc(newData);
-                                    return {
-                                      ...prev,
-                                      data: newData,
-                                    };
-                                  });
-                                }}
-                              >
-                                ↑
-                              </Button>
-                              <Button
-                                style={{ maxHeight: "16px" }}
-                                type="ghost"
-                                onClick={() => {
-                                  if (
-                                    row.tableRowIndex === tableData.data.length
-                                  ) {
-                                    return;
-                                  }
-                                  /* swap */
-                                  setTableData((prev) => {
-                                    const newData = [...prev.data];
-                                    const temp = newData[row.tableRowIndex];
-                                    newData[row.tableRowIndex] =
-                                      newData[row.tableRowIndex - 1];
-                                    newData[row.tableRowIndex - 1] = temp;
-                                    callOnChangeFunc(newData);
-                                    return {
-                                      ...prev,
-                                      data: newData,
-                                    };
-                                  });
-                                }}
-                              >
-                                ↓
-                              </Button>
-                            </span>
+                              <Svg
+                                type="dragIndicator"
+                                width="20px"
+                                height="20px"
+                              />
+                            </button>
                           </td>
                         );
 
@@ -1232,15 +1394,9 @@ const Table = (props: Props) => {
                             }}
                             className={style.item}
                             key={index}
-                            onClick={(_e) => { if(typeof(val.onClick) !== 'undefined') val.onClick(row) }}
+                            onClick={(_e) => { if(typeof(val.onClick) !== 'undefined') val.onClick(rowForHandler(row)) }}
                           >
-                            {row[`${val.key}`]}
-                            {val.byteCalc && (
-                              <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
-                                bytes
-                              </div>
-                            )}
+                            {val.render ? val.render(row[`${val.key}`], row) : row[`${val.key}`]}
                           </td>
                         );
                     }
@@ -1248,8 +1404,52 @@ const Table = (props: Props) => {
                 </tr>
               );
             })}
+          {props.emptyState && visibleRowCount === 0 && (
+            <tr>
+              <td colSpan={props.header.length} className={style.empty_state}>
+                <span className={style.empty_state_icon} aria-hidden>
+                  <Svg
+                    type={viewSearch ? "search" : "description"}
+                    width="20px"
+                    height="20px"
+                  />
+                </span>
+                <strong className={style.empty_state_title}>
+                  {viewSearch
+                    ? props.emptyState.noResultTitle(viewSearch)
+                    : props.emptyState.title}
+                </strong>
+                <span className={style.empty_state_desc}>
+                  {viewSearch
+                    ? i18n.t("common:ui.table.tryOther")
+                    : props.emptyState.description}
+                </span>
+                {viewSearch && (
+                  <button
+                    type="button"
+                    className={style.empty_state_clear}
+                    onClick={() => setSearchParam("")}
+                  >
+                    {i18n.t("common:ui.table.clearSearch")}
+                  </button>
+                )}
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
+      {asCards && (
+        <TableCards
+          header={props.header}
+          rows={slicedTableData()}
+          sortable={pageCount > 1}
+          orderBy={tableData.orderBy}
+          order={tableData.order}
+          onSort={handleHeaderOnClick}
+          onCheck={toggleRow}
+          onCheckAll={toggleAllRows}
+        />
+      )}
     </div>
   );
 };

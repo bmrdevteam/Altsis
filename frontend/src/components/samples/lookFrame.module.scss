@@ -1,0 +1,37 @@
+/* 고치는 칸과 「스타일」 판 */
+.frame {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.trying {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 4;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 99px;
+  background: var(--accent-1);
+  color: var(--background-color);
+  font-size: 14px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .frame {
+    flex-direction: column;
+  }
+}

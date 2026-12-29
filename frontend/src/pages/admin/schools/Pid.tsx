@@ -27,32 +27,46 @@
  *
  */
 
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import style from "style/pages/admin/schools.module.scss";
+import i18n from "i18n";
+import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 
 // components
-import Tab from "components/tab/Tab";
-import Skeleton from "components/skeleton/Skeleton";
+import FeatureSwitches from "components/featureSwitches/FeatureSwitches";
+import { Tone } from "components/panel/Panel";
+import SideMenu, { SideMenuGroup, SideMenuItem, useOpenMenuItem } from "components/sideMenu/SideMenu";
+import SchoolMark from "components/schoolMark/SchoolMark";
 
 // tab elements
+import Dashboard from "./tab/Dashboard";
 import Season from "./tab/seasons/Season";
 import Archive from "./tab/archive/Index";
 import User from "./tab/users/User";
 import Links from "./tab/Links";
-import Calendars from "./tab/Calendars";
+import Logo from "./tab/Logo";
+import GoalForm from "./tab/GoalForm";
 import Remove from "./tab/Remove";
+import Notifications from "./tab/Notifications";
+import BoardManagement from "./tab/BoardManagement";
+import SchoolAISettings from "./tab/AISettings/Index";
 
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { TSchool } from "types/schools";
 import Loading from "components/loading/Loading";
 import { TSeason } from "types/seasons";
+import { isSchoolManager } from "utils/schoolManager";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
+import UserTextTrans from "i18n/UserTextTrans";
+import DriveUsage from "./tab/DriveUsage";
+import { SCHOOL_FEATURES_LEGACY, SCHOOL_TAB_HASH } from "./schoolTabs";
+import useSchoolFeatures, { SetSchool } from "./useSchoolFeatures";
 
 type Props = {};
 
 const CannotFindSchool = ({ schoolId }: { schoolId?: string }) => {
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   return (
     <div
       style={{
@@ -63,15 +77,15 @@ const CannotFindSchool = ({ schoolId }: { schoolId?: string }) => {
       }}
     >
       <div style={{ textAlign: "center" }}>
-        학교<strong>{schoolId}</strong>
-        를 찾을 수 없습니다 <br />
+        <UserTextTrans i18n={i18n} ns="admin" i18nKey="schools.notFound" values={{ schoolId: schoolId ?? "" }} components={{ b: <strong /> }} />
+        <br />
         <span
           style={{ cursor: "pointer" }}
           onClick={() => {
-            navigate("/academy/schools/add", { replace: true });
+            navigate("../schools/list", { replace: true }); // 학교 목록의 「+ 학교 추가」로(#2567)
           }}
         >
-          학교 추가하기
+          {i18n.t("admin:schools.addTitle")}
         </span>
       </div>
     </div>
@@ -82,7 +96,7 @@ const School = (props: Props) => {
   const { pid } = useParams<"pid">();
   const { SchoolAPI, SeasonAPI } = useAPIv2();
   const { currentUser, currentSchool } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [schoolData, setSchoolData] = useState<TSchool>();
@@ -91,12 +105,19 @@ const School = (props: Props) => {
 
   useEffect(() => {
     if (isLoading && pid) {
-      if (currentUser.auth === "manager" && currentSchool._id !== pid) {
-        return navigate("/admin/schools/" + currentSchool._id);
+      if (
+        currentUser.auth !== "admin" &&
+        !isSchoolManager(currentUser, pid)
+      ) {
+        return navigate(
+          isSchoolManager(currentUser, currentSchool?._id)
+            ? "/admin/schools/" + currentSchool._id
+            : "/"
+        );
       }
       SchoolAPI.RSchool({ params: { _id: pid } })
-        .then(({ school }) => {
-          setSchoolData(school);
+        .then(({ school, academyFeatures }) => {
+          setSchoolData({ ...school, academyFeatures });
           SeasonAPI.RSeasons({ query: { school: school._id } }).then(
             ({ seasons }) => {
               setSeasonList(seasons);
@@ -110,102 +131,147 @@ const School = (props: Props) => {
     }
   }, [isLoading, pid, currentSchool]);
 
+  // Alter가 학교 기능 켜고 끄기 카드를 반영하면(refresh "school") 학교 정보를 다시 읽는다(#1260).
+  useEffect(() => onAlterRefresh("school", () => {
+    if (!pid) return;
+    SchoolAPI.RSchool({ params: { _id: pid } })
+      .then(({ school, academyFeatures }) => setSchoolData({ ...school, academyFeatures }))
+      .catch(() => {});
+  }), [pid]);
+
+  // Alter가 확인 카드로 학기를 만들거나 바꾸면(refresh "season") 학기 목록을 다시 읽는다(#904).
+  const schoolId = schoolData?._id;
+  useEffect(() => {
+    if (!schoolId) return;
+    return onAlterRefresh("season", () => {
+      SeasonAPI.RSeasons({ query: { school: schoolId } })
+        .then(({ seasons }) => setSeasonList(seasons))
+        .catch(() => {});
+    });
+  }, [schoolId]);
+
+  // Alter가 기록 양식을 고치면(refresh "recordForm") 「기록」 탭을 새로 그려 목록과 휴지통을 다시 읽는다(#1159 P0-1).
+  const [recordFormKey, setRecordFormKey] = useState(0);
+  useEffect(() => onAlterRefresh("recordForm", () => setRecordFormKey((key) => key + 1)), []);
+
   if (!isSchool) {
     return <CannotFindSchool />;
   }
 
-  return !isLoading ? (
-    <>
-      <div className={style.section}>
-        <div
-          style={{
-            fontSize: "12px",
-            fontWeight: 500,
-            marginBottom: "18px",
-            display: "flex",
-            color: "var(--accent-1)",
-          }}
-        >
-          <div style={{ wordBreak: "keep-all" }} title="목록으로 이동">
-            <span>&nbsp;/&nbsp;</span>
-            <span
-              style={{ cursor: "pointer" }}
-              onClick={() => {
-                if (currentUser?.auth === "admin") {
-                  navigate("/admin/schools/list", { replace: true });
-                }
-              }}
-            >
-              {`학교 관리 / ${pid}`}
-            </span>
-          </div>
-        </div>
+  if (isLoading || !schoolData) return <Loading height={"calc(100vh - 55px)"} />;
 
-        <div className={style.title}>
-          {schoolData !== undefined ? (
-            `${schoolData.schoolName} (${schoolData.schoolId})`
-          ) : (
-            <Skeleton height="22px" width="20%" />
-          )}
-        </div>
-        {schoolData && (
-          <Tab
-            items={
-              currentUser?.auth === "admin"
-                ? {
-                    학기: (
-                      <Season
-                        school={schoolData._id}
-                        seasonList={seasonList}
-                        setSeasonList={setSeasonList}
-                      />
-                    ),
-                    기록: <Archive school={schoolData._id} />,
-                    사용자: <User schoolData={schoolData} />,
-                    "사이드바 링크": (
-                      <Links
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ),
-                    일정: (
-                      <Calendars
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ),
-                    삭제: <Remove schoolData={schoolData} />,
-                  }
-                : {
-                    학기: (
-                      <Season
-                        school={schoolData._id}
-                        seasonList={seasonList}
-                        setSeasonList={setSeasonList}
-                      />
-                    ),
-                    기록: <Archive school={schoolData._id} />,
-                    사용자: <User schoolData={schoolData} />,
-                    "사이드바 링크": (
-                      <Links
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ),
-                    일정: (
-                      <Calendars
-                        schoolData={schoolData}
-                        setSchoolData={setSchoolData}
-                      />
-                    ),
-                  }
-            }
-          />
-        )}
-      </div>
-    </>
-  ) : (
-    <Loading height={"calc(100vh - 55px)"} />
+  return (
+    <SchoolMenu
+      schoolData={schoolData}
+      setSchoolData={setSchoolData}
+      seasonList={seasonList}
+      setSeasonList={setSeasonList}
+      recordFormKey={recordFormKey}
+    />
+  );
+};
+
+type MenuProps = {
+  schoolData: TSchool;
+  setSchoolData: SetSchool;
+  seasonList: TSeason[];
+  setSeasonList: React.Dispatch<React.SetStateAction<TSeason[]>>;
+  recordFormKey: number;
+};
+
+const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, recordFormKey }: MenuProps) => {
+  const { currentUser } = useAuth();
+  const navigate = useAppNavigate();
+  const open = useOpenMenuItem();
+  const isAdmin = currentUser?.auth === "admin";
+  const activeSeason = seasonList.find((season) => season.isActivated);
+  const academy = schoolData.academyFeatures;
+  const boardsOpen = academy?.boardEnabled !== false;
+  const aiOpen = academy?.aiEnabled !== false;
+  const props = { schoolData, setSchoolData };
+
+  const { chat, board, ai, goals, share, parents } = useSchoolFeatures({
+    ...props,
+    onOpen: {
+      board: boardsOpen ? () => open(SCHOOL_TAB_HASH.boards) : undefined,
+      ai: aiOpen ? () => open(SCHOOL_TAB_HASH.ai) : undefined,
+      goals: () => open(SCHOOL_TAB_HASH.goals),
+    },
+  });
+  const switches = <FeatureSwitches features={[chat, board, ai, goals, share, parents]} />;
+
+  const item = (
+    key: keyof typeof SCHOOL_TAB_HASH,
+    icon: string,
+    tone: Tone,
+    element: React.ReactNode,
+    more?: Partial<SideMenuItem>
+  ): SideMenuItem => ({
+    key: SCHOOL_TAB_HASH[key],
+    label: i18n.t(`admin:schools.tab.${key}` as const),
+    icon,
+    tone,
+    element,
+    ...more,
+  });
+
+  const groups: SideMenuGroup[] = [
+    {
+      key: "school",
+      label: i18n.t("admin:schools.menu.school"),
+      items: [
+        item("seasons", "eventCalendar", "blue", (
+          <Season school={schoolData._id} seasonList={seasonList} setSeasonList={setSeasonList} />
+        ), { count: seasonList.length }),
+        item("records", "editNote", "green", <Archive key={recordFormKey} school={schoolData._id} />),
+        item("users", "users", "teal", <User schoolData={schoolData} />),
+        item("links", "link", "gray", <Links {...props} />),
+        item("logo", "image", "orange", <Logo {...props} />),
+      ],
+    },
+    {
+      key: "features",
+      label: i18n.t("admin:schools.menu.features"),
+      items: [
+        item("features", "checkCircle", "gray", switches, { legacy: SCHOOL_FEATURES_LEGACY }),
+        ...(boardsOpen ? [item("boards", "dashboard", "green", <BoardManagement {...props} />)] : []),
+        ...(aiOpen ? [item("ai", "sparkle", "violet", <SchoolAISettings {...props} seasonList={seasonList} />)] : []),
+        item("goals", "checklist", "orange", <GoalForm {...props} seasonList={seasonList} />),
+        item("notifications", "notification", "pink", <Notifications {...props} />),
+      ],
+      inline: {
+        covers: [SCHOOL_TAB_HASH.features, SCHOOL_TAB_HASH.boards, SCHOOL_TAB_HASH.ai, SCHOOL_TAB_HASH.goals],
+        element: switches,
+      },
+    },
+    {
+      key: "usage",
+      label: i18n.t("admin:schools.menu.usage"),
+      items: [
+        item("dashboard", "chart", "green", <Dashboard schoolId={schoolData._id} />),
+        // 학원이 자료 드라이브를 켰을 때만 있다
+        ...(academy?.driveEnabled ? [item("drive", "folder", "orange", <DriveUsage schoolId={schoolData._id} />)] : []),
+      ],
+    },
+    ...(isAdmin
+      ? [
+          {
+            key: "manage",
+            label: i18n.t("admin:schools.menu.manage"),
+            items: [item("remove", "trash", "red", <Remove schoolData={schoolData} />)],
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <SideMenu
+      mark={<SchoolMark school={schoolData} />}
+      title={schoolData.schoolName}
+      subtitle={activeSeason && `${activeSeason.year} ${activeSeason.term}`}
+      onHome={isAdmin ? () => navigate("/admin/schools/list") : undefined}
+      groups={groups}
+    />
   );
 };
 

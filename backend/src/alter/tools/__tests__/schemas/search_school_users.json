@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "description": "이름 또는 아이디 일부가 들어간 사람만. 비우면 학교 사용자 전체",
+      "type": "string",
+      "maxLength": 40
+    },
+    "exclude": {
+      "description": "이름에 이 글자가 들어간 사람은 뺍니다(「X가 들어가지 않은·없는·빼고」)",
+      "type": "string",
+      "maxLength": 40
+    },
+    "level": {
+      "description": "등급으로 거르기: admin 아카데미 관리자, manager 학교 관리자, member 구성원",
+      "type": "string",
+      "enum": [
+        "admin",
+        "manager",
+        "member"
+      ]
+    },
+    "seasonRole": {
+      "description": "학기 역할로 거르기(none: 그 학기 미등록)",
+      "type": "string",
+      "enum": [
+        "student",
+        "teacher",
+        "parent",
+        "none"
+      ]
+    },
+    "grade": {
+      "description": "학생의 학년으로 거르기(예: 2). 주면 학생만 봅니다",
+      "type": "string",
+      "maxLength": 10
+    },
+    "semester": {
+      "description": "역할·학년·반을 볼 학기 이름, 「지난 학기」, 또는 id. 비우면 지금 학기",
+      "type": "string",
+      "maxLength": 60
+    },
+    "limit": {
+      "description": "최대 몇 명(기본 50)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "additionalProperties": false
+}

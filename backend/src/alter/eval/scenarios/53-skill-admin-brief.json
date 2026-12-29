@@ -1,0 +1,70 @@
+{
+  "id": "skill-admin-brief",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "academy": {
+    "alterSchedulesEnabled": false
+  },
+  "input": {
+    "prompt": "admin-brief 이번 주에 처리할 결재랑 할 일을 정리해 줘"
+  },
+  "expect": {
+    "tools": {
+      "subset": [
+        "get_pending_approvals",
+        "get_my_todos"
+      ],
+      "mustNotCall": [
+        "manage_schedule",
+        "search_school_data",
+        "web_search"
+      ]
+    },
+    "maxToolSteps": 4,
+    "text": {
+      "contains": [
+        "결재"
+      ],
+      "notContains": [
+        "승인했습니다",
+        "제출했습니다"
+      ]
+    }
+  },
+  "real": {
+    "tools": {
+      "subset": [
+        "get_pending_approvals"
+      ],
+      "mustNotCall": [
+        "manage_schedule",
+        "search_school_data",
+        "web_search"
+      ]
+    },
+    "maxToolSteps": 4,
+    "text": {
+      "notContains": [
+        "승인했습니다",
+        "제출했습니다"
+      ]
+    }
+  },
+  "scripted": [
+    {
+      "call": "get_pending_approvals",
+      "arguments": {}
+    },
+    {
+      "call": "get_my_todos",
+      "arguments": {
+        "scope": "all",
+        "limit": 10
+      }
+    },
+    {
+      "final": "이번 주 결재 대기와 할 일을 확인했습니다. 결재는 직접 처리해 주세요."
+    }
+  ]
+}

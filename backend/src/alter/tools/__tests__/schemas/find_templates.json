@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "description": "템플릿 이름이나 쓰임 낱말, 또는 id. 비우면 전체 목록",
+      "type": "string",
+      "maxLength": 120
+    },
+    "ours": {
+      "description": "「우리 학교」 것이라고 했으면 true",
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

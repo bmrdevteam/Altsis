@@ -1,0 +1,252 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "근무 신청",
+  "description": "교직원의 휴가, 지각, 조퇴, 외출, 출장을 한곳에서 신청합니다.",
+  "category": "request",
+  "payload": {
+    "title": "근무 신청",
+    "description": "교직원의 휴가, 지각, 조퇴, 외출, 출장을 한곳에서 신청합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "종류",
+        "type": "select",
+        "required": true,
+        "options": [
+          "연가",
+          "반차(오전)",
+          "반차(오후)",
+          "병가",
+          "공가",
+          "경조 휴가",
+          "지각",
+          "조퇴",
+          "외출",
+          "출장"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "날짜",
+        "type": "multiDate",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "시작 시각",
+        "type": "time",
+        "required": true,
+        "order": 2,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "지각"
+            },
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "조퇴"
+            },
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "외출"
+            },
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "출장"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f4",
+        "label": "끝나는 시각",
+        "type": "time",
+        "required": true,
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "지각"
+            },
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "외출"
+            },
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "출장"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "출장지",
+        "type": "text",
+        "required": true,
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "출장"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "이동 방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "대중교통",
+          "학교 차",
+          "자기 차"
+        ],
+        "order": 5,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "출장"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f7",
+        "label": "여비(원)",
+        "type": "number",
+        "required": false,
+        "order": 6,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "출장"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f8",
+        "label": "사유",
+        "type": "textarea",
+        "required": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "수업과 업무 대신할 사람",
+        "type": "textarea",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "증빙 자료",
+        "type": "file",
+        "required": false,
+        "order": 9,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "병가"
+            },
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "공가"
+            },
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "경조 휴가"
+            },
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "출장"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f11",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부장",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "교감",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "회람",
+        "type": "circulation",
+        "required": false,
+        "circulation": {
+          "mode": "pick",
+          "users": []
+        },
+        "order": 11
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

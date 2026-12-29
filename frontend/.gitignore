@@ -12,6 +12,12 @@
 # production
 /build
 
+# generated Altsis guide snapshot
+/src/pages/guide/guideDocs.generated.ts
+# 새 소식 자료(scripts/news/syncNews.js)와 Altsis 첫 페이지 문서(altsis-site/build.js)
+/src/pages/altsis/news.generated.ts
+/public/altsis/
+
 # misc
 .DS_Store
 .env.local
@@ -22,3 +28,18 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+#
+
+.env
+# Alter 웹 앱 라이브러리 중 패키지에서 복사하는 것(scripts/syncAlterLibs.js)
+/public/alter-lib/*
+!/public/alter-lib/app@1/
+
+# PDF를 그리는 라이브러리(scripts/syncPdfLib.js)
+/public/pdf-lib/
+
+# generated deck engine bundle (deck/build.js)
+/src/components/deck/deckBundle.js
+/deck/.test-*
+# 한글 파일을 그리는 라이브러리(scripts/syncHwpLib.js)
+/public/hwp-lib/

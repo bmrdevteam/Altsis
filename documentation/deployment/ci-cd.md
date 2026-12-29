@@ -110,6 +110,10 @@ Repository Settings > Secrets and variables > Actions > New repository secret
 | `VAPID_PUBLIC_KEY` | Web Push VAPID 공개키 |
 | `VAPID_PRIVATE_KEY` | Web Push VAPID 비공개키 |
 | `VAPID_SUBJECT` | Web Push VAPID subject (`mailto:...`) |
+| `PIXABAY_API_KEY` | Pixabay 그림 찾기 키(없으면 그림 찾기가 꺼짐) |
+| `GOOGLE_CLIENT_SECRET` | 구글 캘린더·구글 드라이브 연결용 OAuth 클라이언트 비밀번호(시험 서버. 없으면 연결이 꺼짐) |
+| `GOOGLE_PICKER_API_KEY` | 구글 드라이브 파일 고르기 창의 브라우저 API 키(시험 서버. 없으면 드라이브 연결만 꺼짐) |
+| `GOOGLE_CLOUD_PROJECT_NUMBER` | 파일 고르기 창의 앱 id인 구글 클라우드 프로젝트 번호(시험 서버) |
 | `SLACK_WEBHOOK_URL` | Slack 알림 Webhook URL |
 
 **클라이언트 관련 Secrets:**

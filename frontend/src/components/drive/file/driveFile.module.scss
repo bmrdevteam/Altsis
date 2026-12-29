@@ -1,0 +1,503 @@
+// 화면 가득 연 파일. 층은 사이드바(2000)보다 위, 묻는 창(2025)보다 아래다.
+$narrow: 768px;
+$line: 1px solid var(--border-default-color);
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 2010;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-color);
+  color: var(--accent-1);
+}
+
+.head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 16px 0 8px;
+  border-bottom: $line;
+}
+
+.back {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+
+  svg {
+    fill: var(--accent-1);
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  h2 {
+    overflow: hidden;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// 제목 줄이 따로 있을 때(고치는 화면). 보드 문서를 쓰는 화면(docsSplit·composeFrame)과 같은 모양이다.
+.headTitled .status {
+  text-align: left;
+}
+
+.titleRow {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding: 10px 24px;
+
+  p {
+    margin: 0;
+    color: var(--status-error);
+    font-size: 13px;
+  }
+}
+
+.titleInput {
+  flex: 1;
+  min-width: 200px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+
+  &::placeholder {
+    color: var(--accent-4);
+  }
+}
+
+.badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badgeOld {
+  background: var(--accent-1);
+  color: var(--background-color);
+}
+
+.status {
+  flex: 1;
+  color: var(--accent-3);
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: $line;
+  border-radius: var(--radius-md);
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled),
+  &[aria-pressed="true"] {
+    background: var(--background-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.buttonMain,
+.buttonMain:hover:not(:disabled) {
+  border-color: var(--btn-color-1);
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.view {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 80px 24px;
+  color: var(--accent-3);
+  font-size: 14px;
+  text-align: center;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 24px;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  font-size: 13px;
+
+  svg {
+    flex-shrink: 0;
+    fill: currentColor;
+  }
+}
+
+.banner button {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.sourceView {
+  padding: 20px 24px;
+}
+
+.siteView {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  > * {
+    flex: 1;
+  }
+}
+
+.paper {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+}
+
+.plain {
+  margin: 0;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sourceEditor,
+.documentEditor,
+.textEditor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+
+  > * {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+.plainInput {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.8;
+  resize: none;
+}
+
+// ── 버전 기록 ──
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 300px;
+  padding: 12px 12px 4px;
+  border-left: $line;
+  background: var(--background-color);
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 8px;
+  }
+
+  ul {
+    flex: 1;
+    margin: 8px 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  > p {
+    padding: 0 8px;
+  }
+}
+
+.version {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-current] {
+    background: var(--background-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+}
+
+.initial {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.versionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--accent-3);
+  font-size: 12px;
+
+  strong {
+    color: var(--accent-1);
+    font-size: 14px;
+  }
+}
+
+.versionNow {
+  color: var(--primary-text-color);
+  font-weight: 600;
+}
+
+.versionLost {
+  color: var(--status-error);
+}
+
+// ── 묻는 창 ──
+.ask {
+  margin-bottom: 16px;
+}
+
+.lossList {
+  margin: 12px 0 16px;
+  padding: 4px 14px;
+  border: $line;
+  border-radius: 12px;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 14px;
+  }
+
+  li + li {
+    border-top: $line;
+  }
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--status-error);
+  }
+
+  span:last-child {
+    margin-left: auto;
+    color: var(--accent-3);
+  }
+}
+
+.leaveButtons {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  > :first-child {
+    margin-right: auto;
+  }
+}
+
+@media (max-width: $narrow) {
+  .head {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .name {
+    flex: 1;
+  }
+
+  // 옛 버전을 볼 때는 어느 버전인지가 잘리지 않게 단추를 다음 줄로 내린다.
+  .name:has(.badgeOld) {
+    flex: 1 0 calc(100% - 100px);
+
+    + .status + .actions {
+      order: 2;
+      margin-left: auto;
+    }
+  }
+
+  // 휴대폰에서는 저장했는지를 이름 아래 줄에 둔다.
+  .status {
+    order: 1;
+    flex: 1 0 100%;
+    padding-left: 48px;
+    text-align: left;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .headTitled .status {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    padding-left: 0;
+    text-overflow: ellipsis;
+
+    &:empty {
+      display: block;
+    }
+  }
+
+  .titleRow {
+    gap: 0 8px;
+    padding: 6px 12px;
+  }
+
+  .titleInput {
+    font-size: 22px;
+  }
+
+  .button:not(.buttonMain) {
+    padding: 0 10px;
+
+    span {
+      display: none;
+    }
+  }
+
+  .buttonMain svg {
+    display: none;
+  }
+
+  .sourceView {
+    padding: 12px;
+  }
+
+  .panel {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    width: auto;
+    max-height: 60%;
+    border-top: $line;
+    border-left: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 28px var(--overlay-bg);
+  }
+}

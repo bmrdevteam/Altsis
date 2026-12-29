@@ -1,0 +1,185 @@
+.meta_grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.meta_item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border: var(--border-default);
+  border-radius: 6px;
+  min-width: 60px;
+  overflow: hidden;
+
+  /* 칸 너비를 글에 맞춘다: 너비가 같은 칸에서는 영어 낱말이 가운데서 쪼개졌다 */
+  @media (max-width: 768px) {
+    flex: 1 0 auto;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+.meta_label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent-3);
+  letter-spacing: 0.02em;
+}
+
+.meta_value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  @media (max-width: 768px) {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+}
+
+// Status item
+.meta_item_status {
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background-color: var(--component-hover-color);
+  }
+}
+
+.status_badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 12px;
+  width: fit-content;
+
+  &::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+}
+
+.status_success {
+  color: var(--status-success);
+  background-color: var(--status-success-bg);
+
+  &::before {
+    background-color: var(--status-success);
+  }
+}
+
+.status_warning {
+  color: var(--status-warning);
+  background-color: var(--status-warning-bg);
+
+  &::before {
+    background-color: var(--status-warning);
+  }
+}
+
+.status_error {
+  color: var(--status-error);
+  background-color: var(--status-error-bg);
+
+  &::before {
+    background-color: var(--status-error);
+  }
+}
+
+@media print {
+  .meta_item {
+    border-radius: 0;
+  }
+
+  /* 승인 상태 배지는 화면용이다(#727). */
+  .meta_item_status {
+    display: none !important;
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 칸 대신 띠 안의 한 줄 정보 ─── */
+:global(:root[data-style="modern"]) {
+  .meta_grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 0;
+    margin-bottom: 0;
+  }
+
+  .meta_item {
+    flex: 0 1 auto;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 14px 0 0;
+    margin-right: 14px;
+    border: none;
+    border-right: 1px solid var(--hero-cell);
+    border-radius: 0;
+  }
+
+  .meta_item_status {
+    align-items: center;
+    padding-right: 0;
+    margin-right: 0;
+    border-right: none;
+
+    &:hover {
+      background: none;
+    }
+  }
+
+  .meta_label {
+    font-size: 12px;
+    color: var(--hero-subtext);
+  }
+
+  .meta_value {
+    font-size: 14px;
+    color: var(--hero-text);
+  }
+
+  .meta_item_status .meta_label {
+    display: none;
+  }
+
+  .status_badge {
+    padding: 3px 10px;
+    font-size: 12px;
+    color: var(--hero-text);
+    background: var(--hero-cell);
+
+    &::before {
+      background-color: currentColor;
+    }
+  }
+
+  .status_success::before {
+    background-color: #6ee7b7;
+  }
+
+  .status_warning::before {
+    background-color: #fcd34d;
+  }
+
+  .status_error::before {
+    background-color: #fca5a5;
+  }
+}

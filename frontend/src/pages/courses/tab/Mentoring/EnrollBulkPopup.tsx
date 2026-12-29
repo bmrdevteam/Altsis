@@ -29,6 +29,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useState, useRef } from "react";
 import { useAuth } from "contexts/authContext";
 
@@ -42,6 +43,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import { MESSAGE } from "hooks/_message";
 import Progress from "components/progress/Progress";
 import Callout from "components/callout/Callout";
+import { selectableUsers } from "components/userActivation/userActivation";
 type Props = {
   setPopupActive: any;
   courseData: any;
@@ -64,7 +66,7 @@ const EnrollBulkPopup = (props: Props) => {
 
   const onClickSubmitHandler = async () => {
     if (selectRef.current.length === 0) {
-      return alert("초대할 학생을 선택해주세요.");
+      return alert(i18n.t("courses:bulk.pickFirst"));
     }
 
     setProgressPopupActive(true);
@@ -84,7 +86,7 @@ const EnrollBulkPopup = (props: Props) => {
           userName: selectRef.current[i].userName,
           message:
             MESSAGE.get(err.response?.data?.message ?? "UNKNOWN") ??
-            "알 수 없는 에러가 발생했습니다.",
+            i18n.t("courses:bulk.unknownError"),
         });
       } finally {
         setRatio((i + 1) / selectRef.current.length);
@@ -98,16 +100,20 @@ const EnrollBulkPopup = (props: Props) => {
       <Popup
         setState={props.setPopupActive}
         closeBtn
-        title={"초대할 학생 선택"}
+        title={i18n.t("courses:bulk.pickTitle")}
         contentScroll
         footer={
           <Button type="ghost" onClick={onClickSubmitHandler}>
-            초대하기
+            {i18n.t("courses:bulk.invite")}
           </Button>
         }
       >
         <Table
-          data={currentSeason?.registrations || []}
+          data={selectableUsers(
+            // 수강 초대는 학생만(#2559): 교사·학부모까지 보였다
+            (currentSeason?.registrations || []).filter((reg: any) => reg.role === "student"),
+            (reg) => reg.user
+          )}
           type="object-array"
           control
           defaultPageBy={50}
@@ -124,23 +130,23 @@ const EnrollBulkPopup = (props: Props) => {
               width: "48px",
             },
             {
-              text: "역할",
+              text: i18n.t("courses:bulk.role"),
               key: "role",
               textAlign: "center",
               type: "status",
               status: {
-                teacher: { text: "선생님", color: "blue" },
-                student: { text: "학생", color: "orange" },
+                teacher: { text: i18n.t("courses:bulk.teacher"), color: "blue" },
+                student: { text: i18n.t("courses:bulk.student"), color: "orange" },
               },
             },
             {
-              text: "학년",
+              text: i18n.t("courses:c.grade"),
               key: "grade",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "이름",
+              text: i18n.t("courses:c.name"),
               key: "userName",
               type: "text",
               textAlign: "center",
@@ -152,19 +158,19 @@ const EnrollBulkPopup = (props: Props) => {
               textAlign: "center",
             },
             {
-              text: "그룹",
+              text: i18n.t("courses:bulk.group"),
               key: "group",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "선생님 ID",
+              text: i18n.t("courses:bulk.teacherId"),
               key: "teacherId",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "선생님 이름",
+              text: i18n.t("courses:bulk.teacherName"),
               key: "teacherName",
               type: "text",
               textAlign: "center",
@@ -177,7 +183,7 @@ const EnrollBulkPopup = (props: Props) => {
         <Popup
           setState={() => {}}
           style={{ maxWidth: "640px", width: "100%" }}
-          title="수강생 초대"
+          title={i18n.t("courses:bulk.progressTitle")}
           contentScroll
         >
           <div>
@@ -186,7 +192,7 @@ const EnrollBulkPopup = (props: Props) => {
               <Callout
                 type="error"
                 style={{ whiteSpace: "pre" }}
-                title={"초대 실패한 학생이 있습니다."}
+                title={i18n.t("courses:bulk.failed")}
                 description={failedList
                   .map(({ userName, message }) => `${userName}: ${message}`)
                   .join("\n")}
@@ -207,7 +213,7 @@ const EnrollBulkPopup = (props: Props) => {
                     marginTop: "24px",
                   }}
                 >
-                  확인
+                  {i18n.t("courses:c.ok")}
                 </Button>
               </div>
             )}

@@ -1,54 +1,97 @@
-import Tab from "components/tab/Tab";
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
-import useApi from "hooks/useApi";
-
+import { isSchoolManager } from "utils/schoolManager";
 import _ from "lodash";
-import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/archive.module.scss";
 import Table from "components/tableV2/Table";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
+import EnrollFilterBar from "pages/courses/EnrollFilterBar";
+import Svg from "assets/svg/Svg";
 
 import ArrayView from "./tab/ArrayView";
 import ObjectView from "./tab/ObjectView";
 import Loading from "components/loading/Loading";
 import { TSeasonRegistration } from "types/seasons";
+import { teacherArchiveAccess } from "types/schools";
+import { useArchiveListFilter } from "./useArchiveListFilter";
+import matchesStudentKeyword from "./matchesStudentKeyword";
+import { archiveAccess, ArchiveGoneNotice } from "./archiveAccess";
+import {
+  linkedRegistrationIds,
+  loadSelectedRegistrationIds,
+  saveSelectedRegistrationIds,
+} from "./selectedRegistrationsStorage";
 
-type Props = {};
-
-const ArchiveField = (props: Props) => {
+const ArchiveField = () => {
   const { pid: _pid } = useParams(); // archive label ex) 인적 사항
   const { currentUser, currentSchool, currentRegistration, currentSeason } =
     useAuth();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
+  const { search } = useLocation();
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [gone, setGone] = useState("");
   const [pid, setPid] = useState<string>();
 
-  const [, setRegistrationList] = useState<any[]>([]);
+  const [registrationList, setRegistrationList] = useState<any[]>([]);
   const [selectedRegistrationList, setSelectedRegistrationList] = useState<
     any[]
   >([]);
   const registrationListRef = useRef<any>([]);
 
   const [selectPopupAtcive, setSelectPopupActive] = useState<boolean>(false);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
+  const [popupKeyword, setPopupKeyword] = useState("");
+  const [selectedGrades, setSelectedGrades] = useState<Set<string>>(
+    () => new Set()
+  );
+
+  function formArchive() {
+    return (
+      currentSchool.formArchive?.filter((val: any) => {
+        return val.label === _pid;
+      })[0] ?? { authTeacher: "undefined", fields: [], dataType: "array" }
+    );
+  }
+
+  const archiveForm = formArchive();
+  const {
+    keyword,
+    setKeyword,
+    fieldLabels,
+    columnOptions,
+    effectiveVisibleColumns,
+    handleColumnToggle,
+    handleShowAll,
+    handleFilterReset,
+  } = useArchiveListFilter({
+    storageKey: `archive.${_pid ?? ""}`,
+    fields: archiveForm.fields,
+  });
 
   useEffect(() => {
     if (!isLoading && currentRegistration?.role && currentSeason?._id && _pid) {
       setIsLoading(true);
     }
-  }, [currentRegistration, currentSeason, _pid]);
+  }, [currentRegistration, currentSeason, _pid, search]);
 
   useEffect(() => {
     if (isLoading) {
-      if (
-        currentRegistration?.role !== "teacher" ||
-        !formArchive().authTeacher ||
-        formArchive().authTeacher === "undefined"
-      ) {
-        alert("접근 권한이 없습니다.");
-        navigate("/");
+      const isManager = isSchoolManager(currentUser, currentSchool?._id);
+      const hasManagerPermission =
+        formArchive().authManager === "viewAndEdit";
+      const isTeacher = currentRegistration?.role === "teacher";
+      const access = archiveAccess({ school: currentSchool, label: _pid, isManager, isTeacher });
+      setGone(access.kind === "trashed" ? access.message : "");
+      // 휴지통 양식은 화면에 머물며 알림(#1379), 그 밖에 못 여는 양식만 경고 뒤 나감
+      if (access.kind === "trashed") return setIsLoading(false);
+      if (access.kind !== "ok") {
+        alert(access.message);
+        return navigate("/");
       }
 
       let newRegistrationList: (TSeasonRegistration & {
@@ -56,26 +99,36 @@ const ArchiveField = (props: Props) => {
       })[] = [];
       let newSelectedRegistrationList: TSeasonRegistration[] = [];
 
-      if (formArchive().authTeacher === "viewAndEditStudents") {
-        /* 1. 모든 선생님이 수정할 수 있는 양식인 경우 */
+      // 교사 권한은 범위(모든 학생/담당 학생)로 본다. 「보기만」 권한도 같은 범위의 학생을 보여 준다.
+      const teacherScope = teacherArchiveAccess(formArchive().authTeacher).scope;
+      if ((isManager && hasManagerPermission) || teacherScope === "all") {
+        /* 1. 관리자 권한이 있거나 모든 학생 권한이 있는 양식인 경우 */
         newRegistrationList = currentSeason.registrations.filter(
           (reg) => reg.role === "student"
         );
-      } else if (formArchive().authTeacher === "viewAndEditMyStudents") {
-        /* 2. 선생님이 담당 학생만 수정할 수 있는 양식인 경우 */
+      } else if (teacherScope === "mine") {
+        /* 2. 선생님이 담당 학생만 볼 수 있는 양식인 경우 */
         newRegistrationList = currentSeason.registrations.filter(
           (reg) =>
             reg.role === "student" &&
             (reg?.teacher === currentUser._id ||
               reg?.subTeacher === currentUser._id)
         );
-      } else {
-        alert("잘못된 양식입니다.");
+      } else if (!(isManager && hasManagerPermission)) {
+        alert(i18n.t("pages:archive.badForm"));
         return navigate("/");
       }
 
+      const seasonId = String(currentSeason?._id ?? "");
+      const persistedIds = loadSelectedRegistrationIds(seasonId);
+      const idsToRestore = new Set<string>([
+        ...persistedIds,
+        ...linkedRegistrationIds(search),
+        ...selectedRegistrationList.map((r) => String(r._id)),
+      ]);
+
       for (let reg of newRegistrationList) {
-        if (_.find(selectedRegistrationList, { _id: reg._id })) {
+        if (idsToRestore.has(String(reg._id))) {
           reg.tableRowChecked = true;
           newSelectedRegistrationList.push(reg);
         }
@@ -85,92 +138,227 @@ const ArchiveField = (props: Props) => {
       setRegistrationList(newRegistrationList);
       registrationListRef.current = newRegistrationList;
       setSelectedRegistrationList(newSelectedRegistrationList);
+      saveSelectedRegistrationIds(
+        seasonId,
+        newSelectedRegistrationList.map((r) => String(r._id))
+      );
       setIsLoading(false);
     }
   }, [isLoading]);
 
+  const gradeOptions = useMemo(() => {
+    const grades = _.uniq(
+      registrationList.map((reg) => reg.grade).filter((g) => !!g)
+    ) as string[];
+    return grades.map((grade) => ({ key: grade, text: grade }));
+  }, [registrationList]);
+
+  const allGradeKeys = useMemo(
+    () => gradeOptions.map((c) => c.key),
+    [gradeOptions]
+  );
+
+  const effectiveSelectedGrades = useMemo(() => {
+    if (allGradeKeys.length === 0) return new Set<string>();
+    if (selectedGrades.size === 0) return new Set(allGradeKeys);
+    const next = new Set(
+      Array.from(selectedGrades).filter((k) => allGradeKeys.includes(k))
+    );
+    return next.size > 0 ? next : new Set(allGradeKeys);
+  }, [selectedGrades, allGradeKeys]);
+
+  const filteredRegistrations = useMemo(() => {
+    const q = popupKeyword.trim().toLowerCase();
+    const allGradesSelected =
+      allGradeKeys.length > 0 &&
+      allGradeKeys.every((k) => effectiveSelectedGrades.has(k));
+
+    return registrationListRef.current.filter((reg: any) => {
+      if (!allGradesSelected && !effectiveSelectedGrades.has(reg.grade)) {
+        return false;
+      }
+      return matchesStudentKeyword(reg, q);
+    });
+  }, [
+    popupKeyword,
+    effectiveSelectedGrades,
+    allGradeKeys,
+    registrationList,
+    selectPopupAtcive,
+  ]);
+
+  const openSelectPopup = () => {
+    setPopupKeyword("");
+    setSelectedGrades(new Set());
+    setSelectPopupActive(true);
+  };
+
+  const handleGradeToggle = (key: string) => {
+    setSelectedGrades((prev) => {
+      const base =
+        prev.size === 0 ? new Set(allGradeKeys) : new Set(prev);
+      if (base.has(key)) base.delete(key);
+      else base.add(key);
+      return base.size === 0 ? new Set(allGradeKeys) : base;
+    });
+  };
+
+  const handleShowAllGrades = () => {
+    setSelectedGrades(new Set(allGradeKeys));
+  };
+
+  const handlePopupFilterReset = () => {
+    setPopupKeyword("");
+    setSelectedGrades(new Set(allGradeKeys));
+  };
+
+  const syncChecksFromFiltered = (filteredRows: any[]) => {
+    const checkedById = new Map(
+      filteredRows.map((row) => [row._id, !!row.tableRowChecked])
+    );
+    registrationListRef.current = registrationListRef.current.map(
+      (reg: any) => {
+        if (!checkedById.has(reg._id)) return reg;
+        return { ...reg, tableRowChecked: checkedById.get(reg._id) };
+      }
+    );
+  };
+
+  const commitSelectedRegistrationList = (next: any[]) => {
+    setSelectedRegistrationList(next);
+    const seasonId = String(currentSeason?._id ?? "");
+    saveSelectedRegistrationIds(
+      seasonId,
+      next.map((r) => String(r._id))
+    );
+  };
+
+  const removeSelectedStudent = (idx: number) => {
+    const registration = selectedRegistrationList[idx];
+    if (!registration) return;
+    const next = selectedRegistrationList.filter((_, i) => i !== idx);
+    commitSelectedRegistrationList(next);
+    const reg = _.find(registrationListRef.current, {
+      _id: registration._id,
+    });
+    if (reg) reg.tableRowChecked = false;
+  };
+
   const selectedStudents = () => {
     if (selectedRegistrationList.length === 0) {
       return (
-        <div
-          className={style.category}
-          onClick={() => {
-            setSelectPopupActive(true);
-          }}
+        <button
+          type="button"
+          className={style.student_select_cta}
+          onClick={openSelectPopup}
         >
-          조회할 학생을 선택해주세요
-        </div>
+          <Svg type="userPlus" width="16px" height="16px" />
+          {i18n.t("pages:archive.pickStudents")}
+        </button>
       );
     }
     return (
       <>
-        <div
-          className={style.category}
-          onClick={() => setSelectPopupActive(true)}
+        <button
+          type="button"
+          className={style.student_summary_chip}
+          onClick={openSelectPopup}
         >
-          선택된 학생 수: {selectedRegistrationList.length}
-        </div>
+          {i18n.t(selectedRegistrationList.length === 1 ? "pages:archive.studentsChangeOne" : "pages:archive.studentsChangeMany", { n: selectedRegistrationList.length })}
+        </button>
         {selectedRegistrationList.map((registration: any, idx: number) => (
-          <div
-            className={style.category}
-            onClick={() => {
-              selectedRegistrationList.splice(idx, 1);
-              setSelectedRegistrationList([...selectedRegistrationList]);
-              const reg = _.find(registrationListRef.current, {
-                _id: registration._id,
-              });
-              if (reg) reg.tableRowChecked = false;
-            }}
-          >
+          <span className={style.student_name_chip} key={registration._id}>
             {registration.userName}
-          </div>
+            <button
+              type="button"
+              className={style.student_name_chip_remove}
+              aria-label={i18n.t("pages:archive.removeOf", { name: registration.userName })}
+              onClick={() => removeSelectedStudent(idx)}
+            >
+              <Svg type="x" width="12px" height="12px" />
+            </button>
+          </span>
         ))}
       </>
     );
   };
 
-  function formArchive() {
-    return (
-      currentSchool.formArchive?.filter((val: any) => {
-        return val.label === _pid;
-      })[0] ?? { authTeacher: "undefined", fields: [] }
-    );
-  }
+  const isObjectType = archiveForm.dataType === "object";
+  if (gone && !isLoading) return <ArchiveGoneNotice title={_pid} message={gone} />;
 
   return !isLoading ? (
     <>
       <div className={style.section}>
-        <div className={style.title}>{pid}</div>
+        <div className={style.title_row}>
+          <div className={style.title}>{pid}</div>
+          <div className={style.title_slot} ref={setToolbarSlot} />
+        </div>
 
-        <div className={style.categories_container}>
-          <div className={style.categories}>{selectedStudents()}</div>
+        <EnrollFilterBar
+          keyword={keyword}
+          columns={columnOptions}
+          visibleKeys={effectiveVisibleColumns}
+          onToggleColumn={handleColumnToggle}
+          onShowAll={handleShowAll}
+          onReset={handleFilterReset}
+          totalCount={selectedRegistrationList.length}
+          ariaLabel={i18n.t("pages:archive.listViewSettings")}
+        />
+
+        {isObjectType && (
+          <div className={style.search_wrap}>
+            <span className={style.search_icon} aria-hidden>
+              <Svg type="search" width="16px" height="16px" />
+            </span>
+            <input
+              className={style.search_external}
+              type="search"
+              placeholder={i18n.t("pages:archive.searchNameField")}
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              aria-label={i18n.t("pages:archive.search")}
+            />
+          </div>
+        )}
+
+        <div className={style.student_select_container}>
+          <div className={style.student_select_row}>{selectedStudents()}</div>
         </div>
 
         {!isLoading &&
           pid &&
-          (formArchive().dataType === "object" ? (
+          (isObjectType ? (
             <ObjectView
               pid={pid}
               registrationList={selectedRegistrationList}
-            ></ObjectView>
+              keyword={keyword}
+              visibleKeys={effectiveVisibleColumns}
+              fieldLabels={fieldLabels}
+              toolbarSlot={toolbarSlot}
+            />
           ) : (
             <ArrayView
               pid={pid}
               registrationList={selectedRegistrationList}
-            ></ArrayView>
+              keyword={keyword}
+              onSearchChange={setKeyword}
+              visibleKeys={effectiveVisibleColumns}
+              fieldLabels={fieldLabels}
+              toolbarSlot={toolbarSlot}
+            />
           ))}
       </div>
       {selectPopupAtcive && (
         <Popup
           setState={setSelectPopupActive}
-          title="학생 선택"
+          title={i18n.t("pages:archive.pickStudents")}
           closeBtn
           contentScroll
           footer={
             <Button
               type="ghost"
               onClick={() => {
-                setSelectedRegistrationList(
+                commitSelectedRegistrationList(
                   _.filter(registrationListRef.current, {
                     tableRowChecked: true,
                   })
@@ -178,16 +366,30 @@ const ArchiveField = (props: Props) => {
                 setSelectPopupActive(false);
               }}
             >
-              선택
+              {i18n.t("pages:archive.select")}
             </Button>
           }
         >
+          <EnrollFilterBar
+            keyword={popupKeyword}
+            columns={gradeOptions}
+            visibleKeys={effectiveSelectedGrades}
+            onToggleColumn={handleGradeToggle}
+            onShowAll={handleShowAllGrades}
+            onReset={handlePopupFilterReset}
+            totalCount={registrationList.length}
+            ariaLabel={i18n.t("pages:archive.gradeFilter")}
+          />
           <Table
-            data={registrationListRef.current}
+            data={filteredRegistrations}
             type="object-array"
             control
+            defaultPageBy={50}
+            searchValue={popupKeyword}
+            onSearchChange={setPopupKeyword}
+            searchPlaceholder={i18n.t("pages:archive.searchStudent")}
             onChange={(value: any[]) => {
-              registrationListRef.current = value;
+              syncChecksFromFiltered(value);
             }}
             header={[
               {
@@ -197,14 +399,14 @@ const ArchiveField = (props: Props) => {
                 width: "48px",
               },
               {
-                text: "학년",
+                text: i18n.t("pages:archive.col.grade"),
                 key: "grade",
                 type: "text",
                 textAlign: "center",
                 whiteSpace: "pre",
               },
               {
-                text: "이름",
+                text: i18n.t("pages:archive.col.name"),
                 key: "userName",
                 type: "text",
                 textAlign: "center",
@@ -219,19 +421,19 @@ const ArchiveField = (props: Props) => {
               },
 
               {
-                text: "그룹",
+                text: i18n.t("pages:archive.col.group"),
                 key: "group",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "담임 선생님",
+                text: i18n.t("pages:archive.col.teacher"),
                 key: "teacherName",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "부담임 선생님",
+                text: i18n.t("pages:archive.col.subTeacher"),
                 key: "subTeacherName",
                 type: "text",
                 textAlign: "center",

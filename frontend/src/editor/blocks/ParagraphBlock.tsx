@@ -1,40 +1,58 @@
-import React from "react";
+import i18n from "i18n";
+import React, { useCallback } from "react";
 import style from "../editor.module.scss";
-import { useEditor } from "../functions/editorContext";
+import useEditorStore from "../store/useEditorStore";
+import { ParagraphBlockData } from "../types";
+import RichTextField from "../richText/RichTextField";
 
-type Props = { index: number };
+type Props = { blockId: string; index: number };
 
 const ParagraphBlock = (props: Props) => {
-  const { getBlock, saveBlock } = useEditor();
+  const block = useEditorStore((s) => s.blocks[props.index]);
+  const mode = useEditorStore((s) => s.mode);
+  const externalRevision = useEditorStore((s) => s.externalRevision);
 
-  const block = getBlock(props.index);
+  const data = block?.data as ParagraphBlockData | undefined;
+
+  const handleChange = useCallback(
+    (html: string) => {
+      useEditorStore.setState((state) => {
+        const b = state.blocks[props.index];
+        if (b) {
+          (b.data as ParagraphBlockData).text = html;
+        }
+      });
+      useEditorStore.getState().markDirty();
+    },
+    [props.index]
+  );
+
+  const handleBlur = useCallback(() => {
+    useEditorStore.getState().saveSnapshot();
+  }, []);
+
+  if (!block) return null;
 
   return (
-    <div
-      style={{
-        fontSize: block.data?.fontSize,
-        textAlign: block.data?.textAlign,
-        fontWeight: block.data?.fontWeight,
-      }}
-      onInput={(e: any) => {
-        // console.log(e.target.textContent);
-        saveBlock({
-          block: {
-            id: block.id,
-            type: block.type,
-            data: { text: e.target.textContent },
-          },
-          update: false,
-        });
-      }}
-      placeholder="입력"
-      className={style.block}
-      contentEditable
-      suppressContentEditableWarning
-    >
-      {block.data?.text}
+    <div className={style.block} style={{ display: "flex", alignItems: "center" }}>
+      <RichTextField
+        html={data?.text || ""}
+        editable={mode === "edit"}
+        externalRevision={externalRevision}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        placeholder={i18n.t("editor:form.input")}
+        wrapperStyle={{
+          fontSize: data?.fontSize,
+          textAlign: data?.textAlign,
+          fontWeight: data?.fontWeight,
+          fontFamily: data?.fontFamily,
+          width: "100%",
+          outline: "none",
+        }}
+      />
     </div>
   );
 };
 
-export default ParagraphBlock;
+export default React.memo(ParagraphBlock);

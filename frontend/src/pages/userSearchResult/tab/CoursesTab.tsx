@@ -1,100 +1,40 @@
-import Select from "components/select/Select";
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 import EditorParser from "editor/EditorParser";
 
-import _ from "lodash";
-import { useEffect, useState } from "react";
-import useAPIv2 from "hooks/useAPIv2";
 import CourseTable from "pages/courses/table/CourseTable";
-import {useNavigate} from "react-router-dom";
-import ViewPopup from "pages/courses/view/ViewPopup";
+import EnrollFilterBar from "pages/courses/EnrollFilterBar";
+import { useCourseListFilter } from "pages/courses/useCourseListFilter";
+import { useAppNavigate } from "hooks/useAppNavigate";
+import style from "style/pages/enrollment.module.scss";
+
+export type TCoursesView =
+  | "timeTable"
+  | "enrollments"
+  | "myDesgins"
+  | "mentoring";
 
 type Props = {
   user: any;
+  view: TCoursesView;
+  enrolledCourseList: any[];
+  createdCourseList: any[];
+  mentoringCourseList: any[];
 };
 
 const CoursesTab = (props: Props) => {
-  const { user } = props;
-
-  const { SyllabusAPI } = useAPIv2();
-  const { currentRegistration } = useAuth();
-
-  const [selectedTab, setSelectedTab] = useState<any>("timeTable");
-
-  const [enrolledCourseList, setEnrolledCourseList] = useState<any[]>([]);
-  const [createdCourseList, setCreatedCourseList] = useState<any[]>([]);
-  const [mentoringCourseList, setMentoringCourseList] = useState<any[]>([]);
-
-  const updateCourses = async () => {
-    const [
-      { enrollments: enrolled, syllabuses: syllabusesEnrolled },
-      { syllabuses: created },
-      { syllabuses: mentoring },
-    ] = await Promise.all([
-      SyllabusAPI.RSyllabuses({
-        query: {
-          season: currentRegistration.season,
-          student: props.user._id,
-        },
-      }),
-      SyllabusAPI.RSyllabuses({
-        query: {
-          season: currentRegistration.season,
-          user: props.user._id,
-        },
-      }),
-      SyllabusAPI.RSyllabuses({
-        query: {
-          season: currentRegistration.season,
-          teacher: props.user._id,
-        },
-      }),
-    ]);
-    for (let syllabus of syllabusesEnrolled) {
-      const idx = _.findIndex(enrolled, { syllabus: syllabus._id });
-      if (idx !== -1) {
-        enrolled[idx].count = syllabus.count;
-        enrolled[idx]._id = syllabus._id;
-      }
-    }
-
-    setEnrolledCourseList(enrolled);
-    setCreatedCourseList(created);
-    setMentoringCourseList(mentoring);
-  };
-
-  // Get user enrollments in current season
-  useEffect(() => {
-    if (currentRegistration && user) {
-      updateCourses();
-    }
-  }, [currentRegistration, user]);
+  const { user, view, enrolledCourseList, createdCourseList, mentoringCourseList } =
+    props;
 
   return (
     <>
-      <Select
-        options={[
-          { text: "시간표", value: "timeTable" },
-          { text: "수강 현황", value: "enrollments" },
-          { text: "개설 수업", value: "myDesgins" },
-          { text: "담당 수업", value: "mentoring" },
-        ]}
-        onChange={setSelectedTab}
-        appearence={"flat"}
-        style={{ marginBottom: "12px" }}
-      />
-      <TimeTable
-        selected={selectedTab}
-        enrolledCourseList={enrolledCourseList}
-      />
-      <Enrollments
-        selected={selectedTab}
-        enrolledCourseList={enrolledCourseList}
-      />
-      <MyDesgins selected={selectedTab} createdCourseList={createdCourseList} />
+      <TimeTable selected={view} enrolledCourseList={enrolledCourseList} />
+      <Enrollments selected={view} enrolledCourseList={enrolledCourseList} />
+      <MyDesgins selected={view} createdCourseList={createdCourseList} />
       <Mentoring
-        selected={selectedTab}
+        selected={view}
         mentoringCourseList={mentoringCourseList}
+        user={user}
       />
     </>
   );
@@ -105,10 +45,7 @@ const TimeTable = (props: {
   enrolledCourseList: Array<any>;
 }) => {
   const { currentSeason } = useAuth();
-
-  const navigate = useNavigate();
-  const [viewPopupActive, setViewPopupActive] = useState<boolean>(false);
-  const [selectedCourseId, setSelectedCourseId] = useState<string | undefined>(undefined);
+  const navigate = useAppNavigate();
 
   function syllabusToTime(s: any) {
     let result = {};
@@ -123,7 +60,6 @@ const TimeTable = (props: {
         }
       }
     }
-
     return result;
   }
 
@@ -139,7 +75,6 @@ const TimeTable = (props: {
         }
       }
     }
-
     return result;
   }
 
@@ -148,21 +83,61 @@ const TimeTable = (props: {
   }
 
   return (
+    <EditorParser
+      type="timetable"
+      auth="view"
+      defaultTimetable={syllabusToTime(props.enrolledCourseList)}
+      idTimetable={syllabusIdByTime(props.enrolledCourseList)}
+      onClickCourse={(id: string) => {
+        navigate(`/courses/mentoring/${id}`);
+      }}
+      data={currentSeason?.formTimetable}
+    />
+  );
+};
+
+const CourseListWithFilter = (props: {
+  courseList: any[];
+  storageKey: string;
+  ariaLabel: string;
+}) => {
+  const { currentSeason } = useAuth();
+  const subjectLabels = currentSeason?.subjects?.label ?? [];
+  const {
+    keyword,
+    setKeyword,
+    columnOptions,
+    effectiveVisibleColumns,
+    handleColumnToggle,
+    handleShowAll,
+    handleFilterReset,
+    filterCourses,
+  } = useCourseListFilter({
+    storageKey: props.storageKey,
+    subjectLabels,
+  });
+
+  const displayed = filterCourses(props.courseList);
+
+  return (
     <>
-      <EditorParser
-        type="timetable"
-        auth="view"
-        defaultTimetable={syllabusToTime(props.enrolledCourseList)}
-        idTimetable={syllabusIdByTime(props.enrolledCourseList)}
-        onClickCourse={(id: string) => {
-          setSelectedCourseId(id);
-          setViewPopupActive(true);
-        }}
-        data={currentSeason?.formTimetable}
+      <EnrollFilterBar
+        keyword={keyword}
+        columns={columnOptions}
+        visibleKeys={effectiveVisibleColumns}
+        onToggleColumn={handleColumnToggle}
+        onShowAll={handleShowAll}
+        onReset={handleFilterReset}
+        totalCount={props.courseList.length}
+        ariaLabel={props.ariaLabel}
       />
-      {viewPopupActive && selectedCourseId && (
-        <ViewPopup course={selectedCourseId} setPopupActive={setViewPopupActive} />
-      )}
+      <CourseTable
+        data={displayed}
+        searchValue={keyword}
+        onSearchChange={setKeyword}
+        visibleKeys={effectiveVisibleColumns}
+        subjectLabels={subjectLabels}
+      />
     </>
   );
 };
@@ -171,94 +146,97 @@ const Enrollments = (props: {
   selected: string;
   enrolledCourseList: any[];
 }) => {
-  const { currentSeason } = useAuth();
-  const { currentRegistration } = useAuth();
+  const { currentSeason, currentRegistration } = useAuth();
 
   if (props.selected !== "enrollments") {
     return null;
   }
 
-  // 학점의 총합
-  let total = 0;
+  const totalCourses = props.enrolledCourseList.length;
+  const totalPoint = props.enrolledCourseList.reduce(
+    (acc, cur) => acc + (cur.point || 0),
+    0
+  );
+  const totalTimeSlots = props.enrolledCourseList.reduce(
+    (acc, cur) => acc + (cur.time?.length || 0),
+    0
+  );
 
-  props.enrolledCourseList.forEach((item) => {
-    total += item.point; 
-  });
+  const formEvaluation = currentSeason?.formEvaluation ?? [];
 
-  // 평가 현황
-  let evaluationCount:any =  {};
-  let evaluationKey:any =  {};
-  props.enrolledCourseList.forEach((item) => {
-    if (item.evaluation) {
-      Object.keys(item.evaluation).forEach((key) => {
-        if (item.evaluation[key] !== '') {
-          evaluationKey[key] = key;
-          evaluationCount[key] = (evaluationCount[key] || 0) + 1;
+  const evaluationCounts: { label: string; count: number }[] = [];
+  if (currentRegistration.role === "teacher") {
+    for (const field of formEvaluation) {
+      let count = 0;
+      for (const item of props.enrolledCourseList) {
+        if (item.evaluation?.[field.label]?.toString().trim()) {
+          count++;
         }
-      });
+      }
+      evaluationCounts.push({ label: field.label, count });
     }
-  });
+  }
 
-  let evaluation = "평가 현황";
-  Object.keys(evaluationCount).forEach((key)=>{
-    let emo = "";
-    if(evaluationCount[key] >= props.enrolledCourseList.length){
-      emo = "🟩";
-    }else{
-      emo = "🟥";
-    }
-    evaluation += " | " +  evaluationKey[key] + "[" + evaluationCount[key] + "/" + props.enrolledCourseList.length + "]" + emo;
-  })
+  const summaryItems: { label: string; value: string }[] = [
+    { label: i18n.t("pages:userSearchResult.sum.courses"), value: i18n.t(totalCourses === 1 ? "pages:userSearchResult.sum.coursesNOne" : "pages:userSearchResult.sum.coursesNMany", { n: totalCourses }) },
+    { label: i18n.t("pages:userSearchResult.sum.credits"), value: i18n.t(totalPoint === 1 ? "pages:userSearchResult.sum.creditsNOne" : "pages:userSearchResult.sum.creditsNMany", { n: totalPoint }) },
+    { label: i18n.t("pages:userSearchResult.sum.slots"), value: i18n.t(totalTimeSlots === 1 ? "pages:userSearchResult.sum.slotsNOne" : "pages:userSearchResult.sum.slotsNMany", { n: totalTimeSlots }) },
+    ...evaluationCounts.map((ec) => ({
+      label: ec.label,
+      value: `${ec.count}/${totalCourses}`,
+    })),
+  ];
 
   return (
     <>
-      <div style={{
-        fontSize: "14px",
-        fontWeight: "500",
-        marginTop:"10px",
-        marginBottom:"10px",
-        padding:"5px"
-        }}> 학점 현황 | {total}점</div>
-        {(currentRegistration.role === "teacher") && <div style={{
-          fontSize: "14px",
-          fontWeight: "500",
-          marginTop:"10px",
-          marginBottom:"10px",
-          padding:"5px"
-          }}> {evaluation}</div>}
-      <CourseTable
-        data={props.enrolledCourseList}
-        subjectLabels={currentSeason?.subjects?.label ?? []}
+      <div
+        className={`${style.summary_grid} ${style.summary_grid_fill}`}
+        style={{ marginBottom: "12px" }}
+      >
+        {summaryItems.map((item, i) => (
+          <div className={style.summary_item} key={i}>
+            <span className={style.summary_label}>{item.label}</span>
+            <span className={style.summary_value}>{item.value}</span>
+          </div>
+        ))}
+      </div>
+      <CourseListWithFilter
+        courseList={props.enrolledCourseList}
+        storageKey="userSearch.enrolled"
+        ariaLabel={i18n.t("pages:userSearchResult.viewEnrolled")}
       />
     </>
   );
 };
 
 const MyDesgins = (props: { selected: string; createdCourseList: any[] }) => {
-  const { currentSeason } = useAuth();
-
   if (props.selected !== "myDesgins") {
     return null;
   }
 
   return (
-    <CourseTable
-      data={props.createdCourseList}
-      subjectLabels={currentSeason?.subjects?.label ?? []}
+    <CourseListWithFilter
+      courseList={props.createdCourseList}
+      storageKey="userSearch.created"
+      ariaLabel={i18n.t("pages:userSearchResult.viewCreated")}
     />
   );
 };
 
-const Mentoring = (props: { selected: string; mentoringCourseList: any[] }) => {
-  const { currentSeason } = useAuth();
-
+const Mentoring = (props: {
+  selected: string;
+  mentoringCourseList: any[];
+  user: any;
+}) => {
   if (props.selected !== "mentoring") {
     return null;
   }
+
   return (
-    <CourseTable
-      data={props.mentoringCourseList}
-      subjectLabels={currentSeason?.subjects?.label ?? []}
+    <CourseListWithFilter
+      courseList={props.mentoringCourseList}
+      storageKey="userSearch.mentoring"
+      ariaLabel={i18n.t("pages:userSearchResult.viewMentoring")}
     />
   );
 };

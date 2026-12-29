@@ -1,0 +1,307 @@
+/* 관리 화면의 틀: 둥근 틀 하나에 줄을 쌓는다. 치수는 넷만 쓴다: 간격 8·12, 글자 15(이름)·13(나머지), 줄 높이 56, 아이콘 칸 36.
+   왼쪽 메뉴(components/sideMenu)와 켜고 끄는 줄(components/featureSwitches)이 함께 쓴다. */
+
+$line: 1px solid var(--border-default-color);
+
+.panel {
+  margin: 0 0 24px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 36px;
+  margin: 0 0 8px 2px;
+}
+
+.title {
+  margin: 0;
+  color: var(--accent-1);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.frame {
+  border: $line;
+  border-radius: 12px;
+  background: var(--card-bg, var(--background-color));
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 8px 16px;
+  color: var(--accent-1);
+
+  & + & {
+    border-top: $line;
+  }
+}
+
+.text {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  small {
+    display: block;
+    color: var(--accent-3);
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+
+.control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: 65%;
+}
+
+.value {
+  color: var(--accent-3);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin: 0 0 8px 2px;
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--status-warning-border);
+  border-radius: 12px;
+  background: var(--status-warning-bg);
+  color: var(--accent-1);
+  font-size: 15px;
+}
+
+/* 아이콘 칸: 기능마다 정해진 색을 옅게 깐다 */
+.icon {
+  --tone: var(--accent-3);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+
+  &.small {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+
+    svg {
+      width: 17px;
+      height: 17px;
+    }
+  }
+}
+
+.blue {
+  --tone: var(--status-info);
+}
+
+.green {
+  --tone: var(--status-success);
+}
+
+.orange {
+  --tone: var(--status-warning);
+}
+
+.red {
+  --tone: var(--status-error);
+}
+
+.violet {
+  --tone: var(--tone-violet);
+}
+
+.teal {
+  --tone: var(--tone-teal);
+}
+
+.pink {
+  --tone: var(--tone-pink);
+}
+
+/* 줄 끝의 「열기」(화살표) */
+span.open {
+  visibility: hidden;
+}
+
+.open {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -12px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover {
+    background: var(--row-hover-bg, var(--component-color));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+}
+
+.input,
+.select {
+  box-sizing: border-box;
+  width: 260px;
+  max-width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: $line;
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -1px;
+  }
+}
+
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--component-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--row-hover-bg, var(--component-color));
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+}
+
+.primary,
+.primary:hover:not(:disabled) {
+  background: var(--accent-1);
+  color: var(--canvas-color);
+}
+
+.danger,
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--status-error) 14%, transparent);
+  color: var(--status-error);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--component-color);
+
+  button {
+    min-height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--accent-3);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--background-color);
+      color: var(--accent-1);
+      box-shadow: 0 0 0 1px var(--border-default-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-1);
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .row {
+    padding: 8px 12px;
+  }
+
+  /* 칸이 있는 줄은 이름 아래로 내려 넓게 쓴다 */
+  .wide {
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+
+    .text {
+      flex-basis: 100%;
+    }
+
+    .control {
+      flex: 1 1 100%;
+      max-width: 100%;
+    }
+
+    .input,
+    .select {
+      width: 100%;
+    }
+  }
+}

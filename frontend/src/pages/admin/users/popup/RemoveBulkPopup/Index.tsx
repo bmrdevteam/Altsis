@@ -27,16 +27,17 @@
  *
  */
 
-import React, { useEffect, useState } from "react";
+import i18n from "i18n";
+import React, { useState } from "react";
 
 import style from "style/pages/admin/schools.module.scss";
 
 // components
+import { PanelButton } from "components/panel/Panel";
 import Popup from "components/popup/Popup";
 
 import useAPIv2 from "hooks/useAPIv2";
 
-import _ from "lodash";
 import { MESSAGE } from "hooks/_message";
 import Button from "components/button/Button";
 import Progress from "components/progress/Progress";
@@ -53,24 +54,14 @@ type Props = {
 function RemoveBulk(props: Props) {
   const { UserAPI } = useAPIv2();
 
-  const [ratio, setRatio] = useState<number>(0);
+  /** 지우는 중이면 끝난 만큼(0~1). 누르기 전에는 null */
+  const [ratio, setRatio] = useState<number | null>(null);
+  const hasAdmin = props.selectedUserList.some((user) => user.auth === "admin");
   const [failedUserList, setFailedUserList] = useState<
     { userId: string; message: string }[]
   >([]);
 
   const removeBulk = async () => {
-    if (props.selectedUserList.length === 0) {
-      alert("선택된 사용자가 없습니다.");
-      props.setPopupActive(false);
-      return;
-    }
-
-    if (_.find(props.selectedUserList, (user) => user.auth === "admin")) {
-      alert("관리자는 삭제할 수 없습니다.");
-      props.setPopupActive(false);
-      return;
-    }
-
     setRatio(0);
     const removedUIDList: string[] = [];
     const failedUserList: { userId: string; message: string }[] = [];
@@ -95,16 +86,43 @@ function RemoveBulk(props: Props) {
     setFailedUserList(failedUserList);
   };
 
-  useEffect(() => {
-    removeBulk();
-  }, []);
+  if (ratio === null) {
+    return (
+      <Popup
+        setState={props.setPopupActive}
+        style={{ maxWidth: "480px", width: "100%" }}
+        closeBtn
+        title={i18n.t("admin:users.remove.title")}
+        contentScroll
+        footer={
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+            <PanelButton onClick={() => props.setPopupActive(false)}>{i18n.t("admin:c.cancel")}</PanelButton>
+            <PanelButton kind="danger" disabled={hasAdmin} onClick={removeBulk}>
+              {i18n.t("admin:users.remove.run", { n: props.selectedUserList.length })}
+            </PanelButton>
+          </div>
+        }
+      >
+        <div className={style.popup}>
+          <p>{i18n.t(hasAdmin ? "admin:users.remove.noAdmin" : "admin:users.remove.ask")}</p>
+          <ul>
+            {props.selectedUserList.map((user) => (
+              <li key={user._id}>
+                {user.userName} ({user.userId})
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Popup>
+    );
+  }
 
   return (
     <Popup
       setState={props.setPopupActive}
       style={{ maxWidth: "480px", width: "100%" }}
       closeBtn
-      title="사용자 일괄 삭제"
+      title={i18n.t("admin:users.remove.title")}
       contentScroll
     >
       <div className={style.popup}>
@@ -113,7 +131,7 @@ function RemoveBulk(props: Props) {
           <Callout
             type="error"
             style={{ whiteSpace: "pre" }}
-            title={"삭제되지 않은 항목이 있습니다."}
+            title={i18n.t("admin:users.remove.failed")}
             description={failedUserList
               .map(({ userId, message }) => `${userId}: ${message}`)
               .join("\n")}
@@ -131,7 +149,7 @@ function RemoveBulk(props: Props) {
                 marginTop: "24px",
               }}
             >
-              확인
+              {i18n.t("admin:c.ok")}
             </Button>
           </div>
         )}

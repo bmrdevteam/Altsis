@@ -6,3 +6,4 @@ ecosystem.config.js
 /config
 /logs
 /docs
+/src/alter/logs

@@ -1,0 +1,232 @@
+/**
+ * 응답 작성의 단추 줄: 단추가 켜지고 꺼져도 자리가 바뀌지 않는다(#2651).
+ * 초안을 지우면 같은 자리에 「제출」이 와서, 빠르게 두 번 누르면 빈 응답이 제출됐다.
+ */
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import AltFormRenderer from "./AltFormRenderer";
+
+const mockSubmit = jest.fn();
+const mockSaveDraft = jest.fn();
+let mockForm: any;
+let mockRows: any[];
+let mockDesignStyle: string;
+
+jest.mock("contexts/authContext", () => {
+  const auth = {
+    currentUser: {
+      _id: "u1",
+      userId: "u1",
+      userName: "교사",
+      academyId: "a",
+      auth: "member",
+    },
+    currentSchool: { _id: "s", school: "s" },
+    currentRegistration: { role: "teacher" },
+  };
+  return { useAuth: () => auth };
+});
+jest.mock("contexts/themeContext", () => ({
+  useTheme: () => ({ designStyle: mockDesignStyle }),
+}));
+jest.mock("hooks/useRegisterAlterSnapshot", () => ({
+  __esModule: true,
+  default: () => undefined,
+}));
+jest.mock("hooks/useRegisterAlterFormResponse", () => ({
+  __esModule: true,
+  default: () => undefined,
+}));
+jest.mock("components/markdown", () => ({
+  DocumentView: () => null,
+  MarkdownEditor: () => null,
+  MarkdownWysiwygView: () => null,
+}));
+jest.mock("./FormAiChatField", () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock("hooks/useAPIv2", () => {
+  const api = {
+    AltFormAPI: { RAltForm: () => Promise.resolve({ form: mockForm }) },
+    AltSheetRowAPI: {
+      RAltSheetRowMy: () => Promise.resolve({ rows: mockRows }),
+      CAltSheetRow: (p: any) => mockSubmit(p),
+      CAltSheetRowDraft: (p: any) => mockSaveDraft(p),
+    },
+    ChatAPI: {},
+    FileAPI: {},
+    PostAPI: {},
+  };
+  return { __esModule: true, default: () => api, ALERT_ERROR: jest.fn() };
+});
+
+const board: any = {
+  _id: "b",
+  school: "s",
+  creator: "u1",
+  members: { groups: {}, users: [] },
+  writers: { groups: {}, users: [] },
+};
+const form = (settings = {}): any => ({
+  _id: "f1",
+  title: "독서 기록",
+  creator: "u1",
+  fields: [
+    { _id: "q1", label: "감상", type: "text", permission: "respondent" },
+  ],
+  settings: { allowResubmit: true, ...settings },
+});
+const row = (over = {}): any => ({
+  _id: "r1",
+  form: "f1",
+  data: { q1: "저장본" },
+  _updatedAt: "2026-12-23T00:00:00.000Z",
+  ...over,
+});
+
+const open = async (props = {}) => {
+  const router = createMemoryRouter([
+    {
+      path: "/",
+      element: (
+        <AltFormRenderer
+          board={board}
+          formId="f1"
+          onBack={jest.fn()}
+          {...props}
+        />
+      ),
+    },
+  ]);
+  render(<RouterProvider router={router} />);
+  await screen.findByRole("textbox");
+};
+const write = (value: string) =>
+  fireEvent.change(screen.getByRole("textbox"), { target: { value } });
+/** 넓은 화면의 단추 줄과 좁은 화면의 안내 카드 단추 줄 */
+const bars = { rail: ".formActionRail", banner: ".reviewBannerActions" };
+const buttons = (bar: string) =>
+  Array.from(document.querySelectorAll<HTMLButtonElement>(`${bar} button`));
+const words = (bar: string) =>
+  buttons(bar).map(
+    (b) => b.querySelector(".railActionLabel")?.textContent ?? b.textContent,
+  );
+/** 화면 같은 자리(순번)를 한 번 더 누른다. */
+const clickAt = async (bar: string, at: number) => {
+  await act(async () => {
+    buttons(bar)[at]?.click();
+  });
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  mockForm = form();
+  mockRows = [];
+  mockDesignStyle = "basic";
+  mockSubmit.mockReset().mockResolvedValue({ row: row({ isDraft: false }) });
+  mockSaveDraft.mockReset().mockResolvedValue({ row: row({ isDraft: true }) });
+  jest.spyOn(window, "alert").mockImplementation(() => {});
+  jest.spyOn(window, "confirm").mockReturnValue(true);
+});
+afterEach(() => jest.restoreAllMocks());
+
+describe.each(Object.entries(bars))("%s", (_name, bar) => {
+  test("「지우기 확인」 자리를 빠르게 더 눌러도 제출되지 않는다", async () => {
+    await open();
+    write("쓰던 글");
+    const at = words(bar).indexOf("새로 작성");
+    const fromEnd = words(bar).length - at; // 오른쪽에 붙는 줄은 뒤에서 센 자리가 같은 자리다
+    await clickAt(bar, at);
+    expect(words(bar)[at]).toBe("지우기 확인");
+    await clickAt(bar, at);
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    await clickAt(bar, at);
+    await clickAt(bar, words(bar).length - fromEnd);
+    expect(mockSubmit).not.toHaveBeenCalled();
+    expect(words(bar)[at]).toBe("새로 작성");
+  });
+
+  test("쓰기 시작하고 임시 저장해도 단추 수와 「제출」 자리가 같다", async () => {
+    await open();
+    const before = words(bar);
+    write("쓰던 글");
+    expect(words(bar)).toEqual(before);
+    const at = before.indexOf("임시 저장");
+    await clickAt(bar, at);
+    expect(mockSaveDraft).toHaveBeenCalledTimes(1);
+    const after = words(bar);
+    expect(after[at]).toBe("임시 저장");
+    expect(buttons(bar)[at]).toBeDisabled();
+    expect(after.length).toBe(before.length);
+    expect(after.indexOf("제출")).toBe(before.indexOf("제출"));
+    await clickAt(bar, at);
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  test("한 번만 내는 활동을 내면 「제출」 자리에 「삭제」가 오지 않는다", async () => {
+    await open();
+    write("쓰던 글");
+    const fromEnd = words(bar).length - words(bar).indexOf("제출");
+    await clickAt(bar, words(bar).indexOf("제출"));
+    expect(mockSubmit).toHaveBeenCalledTimes(1);
+    const after = words(bar);
+    expect(after).toContain("삭제");
+    expect(after[after.length - fromEnd]).toBe("제출");
+    expect(buttons(bar)[after.length - fromEnd]).toBeDisabled();
+  });
+});
+
+test("퀴즈 정답은 낸 뒤에 서버에서 다시 받아 보인다", async () => {
+  mockForm = form({ quizMode: true, quizSettings: { scoreReveal: "immediately", answerReveal: "immediately", showWrongMarks: true } });
+  mockSubmit.mockImplementation(async () => {
+    mockForm = { ...mockForm, fields: [{ ...mockForm.fields[0], correctAnswer: "맞는 답" }] };
+    return { row: row({ isDraft: false }) };
+  });
+  await open();
+  write("내 답");
+  expect(screen.queryByText("정답: 맞는 답")).toBeNull();
+  await clickAt(bars.rail, words(bars.rail).indexOf("제출"));
+  expect(await screen.findByText("정답: 맞는 답")).toBeInTheDocument();
+});
+
+describe("다 낸 활동을 쓰는 주소(mode=respond)로 연다", () => {
+  const submitted = () => row({ isDraft: false });
+
+  test.each([
+    ["고칠 수 없는 활동", { allowResubmit: false }],
+    ["고칠 수 있는 활동", { allowResubmit: true }],
+    ["목표만큼 낸 필수 복수 응답", { allowMultipleResponses: true, requiredMode: true, requiredResponseCount: 1 }],
+  ])("%s: 빈 양식이 아니라 낸 응답이 열린다", async (_name, settings) => {
+    mockForm = form(settings);
+    mockRows = [submitted()];
+    const onViewModeChange = jest.fn();
+    await open({ initialViewMode: "compose", onViewModeChange });
+    expect(screen.getByRole("textbox")).toHaveValue("저장본");
+    expect(screen.getByRole("textbox")).toBeDisabled();
+    expect(onViewModeChange).toHaveBeenLastCalledWith("review");
+  });
+
+  test.each([
+    ["더 낼 수 있는 활동", { allowMultipleResponses: true }],
+    ["내 응답을 보이지 않는 활동", { showOwnResponse: false }],
+  ])("%s: 전처럼 쓰는 화면이 열린다", async (_name, settings) => {
+    mockForm = form(settings);
+    mockRows = [submitted()];
+    await open({ initialViewMode: "compose" });
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByRole("textbox")).toBeEnabled();
+  });
+
+  test.each([
+    ["다 낸 활동", {}, false],
+    ["더 낼 수 있는 활동", { allowMultipleResponses: true }, true],
+  ])("%s: 왼쪽 목차의 「새 응답」은 더 낼 수 있을 때만 보인다", async (_name, settings, shown) => {
+    mockDesignStyle = "modern";
+    mockForm = form(settings);
+    mockRows = [submitted()];
+    await open({ initialViewMode: "review" });
+    const outline = screen.getByRole("navigation", { name: "응답 목차" });
+    expect(outline.textContent?.includes("새 응답")).toBe(shown);
+  });
+});

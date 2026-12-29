@@ -1,4 +1,5 @@
-import { isArray, isObject, find } from "lodash";
+import { isArray, isObject } from "lodash";
+import { screenParts } from "i18n/schoolTime";
 import * as xlsx from "xlsx";
 
 /**
@@ -49,17 +50,13 @@ export function validate(type: string, content: string) {
 }
 
 /**
- * Formats a given Date object as a string in the format 'YYYY-MM-DD HH:MM:SS'.
+ * Formats a given Date object as a string in the format 'YYYY-MM-DD HH:MM:SS' (화면 시각: i18n/schoolTime).
  *
  * @param {Date} date - The Date object to format.
  * @return {string} The formatted date string.
  */
 export function dateFormat(date: Date, opts?: "YYYY-MM-DD") {
-  let month = date.getMonth() + 1;
-  let day = date.getDate();
-  let hour = date.getHours();
-  let minute = date.getMinutes();
-  let second = date.getSeconds();
+  const { year, month, day, hour, minute, second } = screenParts(date);
 
   const mm = month >= 10 ? month : "0" + month; // Ensure two digits for month
   const dd = day >= 10 ? day : "0" + day; // Ensure two digits for day
@@ -68,10 +65,10 @@ export function dateFormat(date: Date, opts?: "YYYY-MM-DD") {
   const sec = second >= 10 ? second : "0" + second; // Ensure two digits for second
 
   if (opts === "YYYY-MM-DD") {
-    return date.getFullYear() + "-" + mm + "-" + dd;
+    return year + "-" + mm + "-" + dd;
   }
   return (
-    date.getFullYear() + "-" + mm + "-" + dd + " " + hh + ":" + min + ":" + sec
+    year + "-" + mm + "-" + dd + " " + hh + ":" + min + ":" + sec
   );
 }
 
@@ -112,11 +109,14 @@ export function objectDownloadAsCSV(data: any) {
     ),
   ].join("\r\n"); // join the header row and item rows with newline characters
 
-  const csvString = `data:text/csv;charset=utf-8,${encodeURI(csv)}`; // create a CSV string with proper MIME type
-  const link = document.createElement("a"); // create a link element
-  link.href = csvString; // set the link's href to the CSV string
-  link.download = "data.csv"; // set the download file name
-  link.click(); // trigger a click on the link to download the CSV file
+  // Excel(한글 Windows)은 BOM 없는 UTF-8 CSV를 CP949로 열어 한글이 깨진다.
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "data.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 /**
@@ -148,6 +148,8 @@ export function objectDownloadAsXlxs(props: {
     title?: string;
     header: string[];
     data: any[];
+    /** 엑셀에서 보이지 않게 둔다(다시 올릴 때 프로그램이 읽는 자료) */
+    hidden?: boolean;
   }[];
 }) {
   const wb = xlsx.utils.book_new();
@@ -164,6 +166,8 @@ export function objectDownloadAsXlxs(props: {
     );
     xlsx.utils.book_append_sheet(wb, ws, sheet.title ?? `sheet${i + 1}`);
   }
+
+  wb.Workbook = { Sheets: props.sheets.map((sheet) => ({ Hidden: sheet.hidden ? 1 : 0 })) };
 
   xlsx.writeFile(wb, props.title ? props.title + ".xlsx" : "data.xlsx");
 }
@@ -270,48 +274,3 @@ export async function copyClipBoard(text: string) {
   }
 }
 
-export function unzipPermission(
-  _permission: [string, string, boolean][],
-  registrations?: []
-) {
-  let teacher = false;
-  let student = false;
-  let exceptions: { userId: string; isAllowed: boolean }[] = [];
-
-  for (let i = 0; i < _permission.length; i++) {
-    if (_permission[i][0] === "role") {
-      if (_permission[i][1] === "teacher") {
-        teacher = _permission[i][2];
-      } else if (_permission[i][1] === "student") {
-        student = _permission[i][2];
-      }
-    } else {
-      exceptions.push({
-        userId: _permission[i][1],
-        isAllowed: _permission[i][2],
-        ...(find(registrations, { userId: _permission[i][1] }) ?? {
-          userName: "",
-          role: "",
-        }),
-      });
-    }
-  }
-
-  return { teacher, student, exceptions };
-}
-
-export function zipPermission(_permission: any) {
-  const permission = [];
-
-  for (let i = 0; i < _permission.exceptions.length; i++) {
-    permission.push([
-      "userId",
-      _permission.exceptions[i]["userId"],
-      _permission.exceptions[i]["isAllowed"],
-    ]);
-  }
-  permission.push(["role", "teacher", _permission?.teacher]);
-  permission.push(["role", "student", _permission?.student]);
-
-  return permission;
-}

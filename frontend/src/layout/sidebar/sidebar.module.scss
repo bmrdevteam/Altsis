@@ -19,16 +19,11 @@
     .nav_container {
         display: none !important;
     }
-
-    @page {
-        margin: 0;
-        page-break-after: always;
-    }
 }
 
 @media (max-width: 800px) {
     .nav_container {
-        position: absolute;
+        position: fixed;
         z-index: 2000;
         border: none !important;
         background-color: var(--background-color) !important;
@@ -42,6 +37,7 @@
 
     .nav_container.close {
         height: 56px;
+        overflow: hidden;
     }
 }
 
@@ -57,6 +53,7 @@
     width: 100%;
     overflow-y: hidden;
     height: 100vh;
+    height: 100dvh;
 
     .nav_logo {
         display: flex;
@@ -68,36 +65,14 @@
         word-break: keep-all;
 
         .icon {
-            min-width: 24px;
+            display: grid;
+            flex: none;
+            place-items: center;
+            width: 40px;
+            height: 40px;
             cursor: pointer;
-            margin: 0 8px;
             fill: var(--accent-1);
-
         }
-
-        .logo {
-            font-family: 'Pretendard';
-            font-weight: 500;
-            font-size: 15px;
-            letter-spacing: -0.25px;
-            flex: 1 1 0;
-            padding: 4px 8px;
-            cursor: pointer;
-            word-break: keep-all;
-            white-space: nowrap;
-            text-overflow: ellipsis;
-            overflow: hidden;
-        }
-
-        .caret {
-            cursor: pointer;
-            min-width: 16px;
-            width: 16px;
-            fill: var(--accent-1);
-            flex-basis: 16px;
-        }
-
-
     }
 
     .search_container {
@@ -173,6 +148,7 @@
                     display: flex;
                     justify-content: center;
                     align-items: center;
+                    position: relative;
 
                     svg {
 
@@ -180,6 +156,19 @@
                         fill: var(--accent-4)
                     }
 
+                }
+
+                /* 수업·보드 할 일 — 숫자 칩 대신 아이콘 코너 점 */
+                .nav_badge_dot {
+                    position: absolute;
+                    top: -2px;
+                    right: -2px;
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    background-color: var(--status-error, #ff4d4f);
+                    border: 1.5px solid var(--component-color);
+                    box-sizing: border-box;
                 }
 
                 .name {
@@ -191,6 +180,21 @@
                     font-size: 13px;
                     flex: 1 1 0;
                     color: var(--accent-4)
+                }
+
+                .chevron {
+                    display: flex;
+                    align-items: center;
+                    margin-right: 8px;
+                    transition: transform 0.2s ease;
+
+                    svg {
+                        fill: var(--accent-4);
+                    }
+
+                    &.chevron_open {
+                        transform: rotate(180deg);
+                    }
                 }
             }
 
@@ -277,21 +281,10 @@
                 .name {
                     color: var(--primary-text-color);
                 }
-            }
 
-
-            .sub_links {
-                max-height: 100vh;
-                display: block;
-                transition: max-height .5s linear;
-
-                .sub_link_container {
-                    height: auto;
-                    animation-name: sidebar_sub_link-openAnimation;
-                    opacity: 1;
-
+                .chevron svg {
+                    fill: var(--primary-text-color);
                 }
-
             }
 
             .sub_link.active {
@@ -307,6 +300,21 @@
                     color: var(--primary-text-color);
                 }
             }
+        }
+
+        // when expanded (sub-links visible)
+        .nav_link_container.expanded {
+            .sub_links {
+                max-height: 100vh;
+                display: block;
+                transition: max-height .5s linear;
+
+                .sub_link_container {
+                    height: auto;
+                    animation-name: sidebar_sub_link-openAnimation;
+                    opacity: 1;
+                }
+            }
 
             .sub_links::before {
                 content: '';
@@ -318,17 +326,13 @@
                 max-height: 100vh;
                 height: 82%;
                 top: 9%;
-
             }
 
             @for $i from 1 through 20 {
                 .sub_links .sub_link_container:nth-child(#{$i}n) {
                     animation-duration: #{$i * 0.7}s;
-
                 }
             }
-
-
         }
     }
 
@@ -344,6 +348,16 @@
             align-items: center;
 
             .profile_img {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+                border: none;
+                background: transparent;
+                cursor: pointer;
+                border-radius: 24px;
+                flex-shrink: 0;
+
                 img {
                     border-radius: 24px;
                     max-width: 40px;
@@ -351,9 +365,8 @@
                     max-height: 40px;
                     height: 40px;
                     object-fit: cover;
-                    cursor: pointer;
+                    pointer-events: none;
                 }
-
             }
 
             .profile_info {
@@ -372,19 +385,314 @@
                 }
             }
 
+            .settings,
             .logout {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                padding: 4px;
+                border: none;
+                background: transparent;
                 cursor: pointer;
+                border-radius: 6px;
 
                 svg {
-
                     fill: var(--accent-3);
                 }
 
+                &:hover svg {
+                    fill: var(--accent-1);
+                }
             }
         }
     }
 
+    .goals_widget {
+        margin: 4px 8px 8px;
+        padding: 0;
+        border-radius: 12px;
+        border: var(--border-default);
+        background: var(--background-color);
+        overflow: hidden;
+        flex-shrink: 0;
+    }
 
+    .goals_widget_header {
+        display: flex;
+        align-items: stretch;
+        border-bottom: var(--border-default);
+        background: var(--component-color);
+    }
+
+    .goals_widget_title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex: 1;
+        min-width: 0;
+        border: none;
+        background: transparent;
+        padding: 10px 8px 10px 12px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--accent-1);
+
+        &:hover {
+            background: var(--component-hover-color);
+        }
+    }
+
+    .goals_widget_title_left {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+
+        svg {
+            width: 14px;
+            height: 14px;
+            fill: var(--accent-3);
+            flex-shrink: 0;
+        }
+    }
+
+    .goals_widget_all {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-left: var(--border-default);
+        background: transparent;
+        padding: 0 10px;
+        cursor: pointer;
+        flex-shrink: 0;
+
+        svg {
+            width: 16px;
+            height: 16px;
+            fill: var(--accent-3);
+        }
+
+        &:hover {
+            background: var(--component-hover-color);
+
+            svg {
+                fill: var(--accent-1);
+            }
+        }
+    }
+
+    .goals_widget_count {
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        /* 진행 잔여 — info 파랑 (할 일 soft-error와 구분) */
+        color: var(--status-info, #1677ff);
+        background: var(--status-info-bg, #e6f4ff);
+        border: 1px solid var(--status-info-border, #91caff);
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+        box-sizing: border-box;
+    }
+
+    .goals_widget_count_muted {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent-3);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .goals_list {
+        display: flex;
+        flex-direction: column;
+        max-height: 280px;
+        overflow-y: auto;
+        padding: 4px 0;
+    }
+
+    .goals_empty {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 12px;
+    }
+
+    .goals_empty_text {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--accent-3);
+    }
+
+    .goals_empty_btn {
+        border: var(--border-default);
+        background: var(--component-color);
+        color: var(--accent-1);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+
+        &:hover {
+            background: var(--component-hover-color);
+        }
+    }
+
+    .goals_row {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        width: 100%;
+        border: none;
+        border-bottom: 1px solid transparent;
+        background: transparent;
+        padding: 8px 12px;
+        cursor: pointer;
+        color: var(--accent-1);
+        text-align: left;
+        transition: background 0.12s ease;
+
+        &:hover {
+            background: var(--background-hover-color);
+        }
+
+        &:last-child {
+            border-bottom: none;
+        }
+    }
+
+    .goals_row_main {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .goals_row_label_wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .goals_row_label {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--accent-3);
+        line-height: 1.3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+    }
+
+    .goals_row_badge {
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        color: #0958d9;
+        background: #e6f4ff;
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+        line-height: 1;
+    }
+
+    .goals_row_value {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        flex-shrink: 0;
+        color: var(--accent-1);
+    }
+
+    .goals_row_track {
+        display: block;
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--progress-track);
+        overflow: hidden;
+    }
+
+    .goals_row_fill {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--progress-default);
+        transition: width 0.25s ease;
+    }
+
+    /* 수업 계열 — 연한 파랑 */
+    .goals_kind_enrolled,
+    .goals_kind_created,
+    .goals_kind_mentoring {
+        .goals_row_fill {
+            background: #91caff;
+        }
+        .goals_row_badge {
+            color: #0958d9;
+            background: #e6f4ff;
+        }
+    }
+
+    /* 기록 — 연한 주황 */
+    .goals_kind_archive {
+        .goals_row_fill {
+            background: #ffc069;
+        }
+        .goals_row_badge {
+            color: #d46b08;
+            background: #fff7e6;
+        }
+    }
+
+    /* 보드 — 연한 초록 */
+    .goals_kind_board {
+        .goals_row_fill {
+            background: #95de64;
+        }
+        .goals_row_badge {
+            color: #389e0d;
+            background: #f6ffed;
+        }
+    }
+
+    .goals_kind_other {
+        .goals_row_fill {
+            background: #91caff;
+        }
+        .goals_row_badge {
+            color: #0958d9;
+            background: #e6f4ff;
+        }
+    }
+
+    .goals_collapsed {
+        display: none;
+    }
 }
 
 .nav_container.open {
@@ -398,18 +706,11 @@
     min-width: 56px;
     transition: max-width 0.3s;
 
+    /* 접으면 메뉴 단추 아래에 학교 로고 */
     .nav_logo {
-
-        display: flex;
-
-        .logo {
-            display: none;
-        }
-
-        .caret {
-
-            display: none;
-        }
+        flex-direction: column;
+        gap: 4px;
+        height: auto;
     }
 
     .search_container {
@@ -429,8 +730,6 @@
             .name {
                 display: none;
             }
-
-            .icon {}
         }
 
         .sub_links {
@@ -454,6 +753,23 @@
 
     }
 
+    .nav_link_container.active .sub_links,
+    .nav_link_container.expanded .sub_links {
+        display: none;
+        max-height: 0;
+        height: 0px;
+        opacity: 0;
+    }
+
+    .nav_link_container.active .sub_links::before,
+    .nav_link_container.expanded .sub_links::before {
+        display: none;
+    }
+
+    .nav_link_container .chevron {
+        display: none !important;
+    }
+
     .nav_link_container:hover .sub_links {
         position: absolute !important;
         padding: 8px 0;
@@ -474,12 +790,180 @@
 
 
     .nav_profile {
+        flex-direction: column;
+        gap: 8px;
+        margin: 8px 0;
+
         .profile_info {
             display: none;
         }
 
-        .logout {
+        .logout,
+        .settings {
             display: none;
+        }
+    }
+
+    .goals_widget {
+        display: none;
+    }
+
+    .goals_collapsed {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 4px 0 8px;
+        cursor: pointer;
+
+        .goals_collapsed_ring {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--background-color);
+            border: var(--border-default);
+            position: relative;
+            box-sizing: border-box;
+
+            svg {
+                position: relative;
+                width: 16px;
+                height: 16px;
+                fill: var(--accent-1);
+            }
+        }
+
+        .goals_collapsed_badge {
+            position: absolute;
+            top: -5px;
+            right: -6px;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            border-radius: 999px;
+            /* 진행 잔여 — info 파랑 */
+            background: var(--status-info-bg, #e6f4ff);
+            color: var(--status-info, #1677ff);
+            border: 1px solid var(--status-info-border, #91caff);
+            font-size: 9px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            box-sizing: border-box;
+        }
+    }
+}
+
+/* 새 디자인 스타일(베타): 사이드바 목표 위젯 */
+:global(:root[data-style="modern"]) {
+    .nav_container {
+        .goals_widget {
+            margin: 6px 8px 10px;
+            border-radius: var(--card-radius);
+            background: var(--card-bg);
+        }
+
+        .goals_widget_header {
+            border-bottom: none;
+            background: transparent;
+            padding: 4px 4px 0;
+        }
+
+        .goals_widget_title {
+            border-radius: 10px;
+            padding: 8px 8px 8px 10px;
+
+            &:hover {
+                background: var(--row-hover-bg, var(--component-hover-color));
+            }
+        }
+
+        .goals_widget_all {
+            border-left: none;
+            border-radius: 10px;
+            margin-left: 2px;
+
+            &:hover {
+                background: var(--row-hover-bg, var(--component-hover-color));
+
+                svg {
+                    fill: var(--primary-color);
+                }
+            }
+        }
+
+        .goals_widget_count {
+            border: none;
+            color: var(--primary-color);
+            background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+        }
+
+        .goals_list {
+            padding: 2px 6px 8px;
+            gap: 2px;
+        }
+
+        .goals_row {
+            border-radius: 10px;
+            padding: 7px 8px;
+
+            &:hover {
+                background: var(--row-hover-bg, var(--component-hover-color));
+            }
+        }
+
+        .goals_row_label {
+            font-size: 11.5px;
+        }
+
+        .goals_row_track {
+            height: 4px;
+        }
+
+        /* 종류별 색: 고정 색 대신 테마 상태 색을 써서 어두운 테마에서도 맞춘다. */
+        .goals_kind_enrolled,
+        .goals_kind_created,
+        .goals_kind_mentoring,
+        .goals_kind_other {
+            .goals_row_fill {
+                background: var(--primary-color);
+            }
+            .goals_row_badge {
+                color: var(--primary-color);
+                background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+            }
+        }
+
+        .goals_kind_archive {
+            .goals_row_fill {
+                background: var(--status-warning);
+            }
+            .goals_row_badge {
+                color: var(--status-warning);
+                background: var(--status-warning-bg);
+            }
+        }
+
+        .goals_kind_board {
+            .goals_row_fill {
+                background: var(--status-success);
+            }
+            .goals_row_badge {
+                color: var(--status-success);
+                background: var(--status-success-bg);
+            }
+        }
+
+        .goals_empty_btn {
+            border: none;
+            border-radius: 999px;
+            background: var(--btn-color-1);
+            color: var(--btn-text-color-1);
         }
     }
 }

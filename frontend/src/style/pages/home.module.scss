@@ -4,6 +4,7 @@
   
 .section {
 height: calc(100vh - 56px);
+height: calc(100dvh - 56px);
 padding: 24px;
 overflow-y: auto;
 color: var(--accent-1);
@@ -62,7 +63,7 @@ scrollbar-width: none;
                 border-radius: 10px;
                 left: 10px;
                 height: calc(100% - 24px);
-                background-color: rgb(70, 133, 222);
+                background-color: var(--schedule-indicator);
                 position: absolute;
 
             }

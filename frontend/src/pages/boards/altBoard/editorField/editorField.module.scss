@@ -1,0 +1,139 @@
+/* 활동 양식의 에디터 칸: 답하기·보기·템플릿 */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pane {
+  display: flex;
+  height: 460px;
+
+  /* 화면 자판이 뜨면 한 화면에 다 보이게 */
+  @media (max-height: 560px) {
+    &:has([data-hwp-editor]) {
+      height: clamp(140px, 100dvh - 120px, 460px);
+    }
+  }
+}
+
+.answer {
+  min-width: 0;
+  margin-bottom: 8px;
+}
+
+.notice {
+  padding: 24px 0;
+  color: var(--accent-3);
+  font-size: 13px;
+  text-align: center;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.editors {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--background-color-2);
+
+  button {
+    height: 30px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--accent-3);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &[aria-checked="true"] {
+      background: var(--background-color);
+      color: var(--text-color-1);
+    }
+  }
+}
+
+.templateHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  white-space: nowrap;
+  gap: 6px;
+  color: var(--accent-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.preview {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.popupPane {
+  height: 70vh;
+  height: 70dvh;
+  padding: 12px;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.fill {
+  display: flex;
+  height: 100%;
+}
+
+/* 창 제목 줄의 Alter 단추 */
+.alter {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+  }
+}
+
+/* 창 제목 줄의 「완료」: 32px 단추가 제목 줄을 키우지 않고 닫기(24px)와 가운데가 맞게 한다 */
+.done {
+  flex: none;
+  margin: -4px 12px -4px 0;
+}
+
+/* 홈페이지 답은 인쇄할 때 글로 나간다: 응답 인쇄는 칸을 옮겨 놓고 하는데, iframe은 옮기면 빈 채로 다시 열린다 */
+.printText {
+  display: none;
+}
+
+@media print {
+  .printText {
+    display: block;
+  }
+
+  .screenOnly {
+    display: none;
+  }
+}

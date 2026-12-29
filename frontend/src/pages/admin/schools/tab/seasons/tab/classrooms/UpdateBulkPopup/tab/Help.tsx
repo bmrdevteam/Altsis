@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useState, useRef, useEffect } from "react";
 import * as xlsx from "xlsx";
 
@@ -36,73 +37,12 @@ import style from "style/pages/admin/schools.module.scss";
 import Button from "components/button/Button";
 import Callout from "components/callout/Callout";
 import Textarea from "components/textarea/Textarea";
+import { CLASSROOM_SHEET_EXAMPLE } from "../classroomSheetFormat";
 
 type Props = {};
 
-const description = `1. 양식을 다운받아 강의실을 A2셀부터 입력합니다.`;
-
-const exampleData = [
-  {
-    강의실: "104호",
-  },
-  {
-    강의실: "106호",
-  },
-  {
-    강의실: "108호",
-  },
-  {
-    강의실: "209호",
-  },
-  {
-    강의실: "224호",
-  },
-  {
-    강의실: "225호",
-  },
-  {
-    강의실: "245호",
-  },
-  {
-    강의실: "248호",
-  },
-  {
-    강의실: "301호",
-  },
-  {
-    강의실: "309호",
-  },
-  {
-    강의실: "310호",
-  },
-  {
-    강의실: "311호",
-  },
-  {
-    강의실: "342호",
-  },
-  {
-    강의실: "345호",
-  },
-  {
-    강의실: "348호",
-  },
-  {
-    강의실: "351호",
-  },
-  {
-    강의실: "355호",
-  },
-  {
-    강의실: "B101호",
-  },
-  {
-    강의실: "B102호",
-  },
-];
-
 const exampleDownload = () => {
-  const ws = xlsx.utils.json_to_sheet(exampleData);
+  const ws = xlsx.utils.json_to_sheet(CLASSROOM_SHEET_EXAMPLE);
   const wb = xlsx.utils.book_new();
 
   xlsx.utils.book_append_sheet(wb, ws, "Sheet1");
@@ -115,11 +55,11 @@ function Help(props: Props) {
       <div style={{ marginTop: "24px" }}>
         <Callout
           type="info"
-          title="도움말"
+          title={i18n.t("admin:c.help")}
           showIcon
           child={
             <Textarea
-              defaultValue={description}
+              defaultValue={i18n.t("admin:seasons.classroom.help")}
               rows={3}
               style={{
                 backgroundColor: "rgba(0, 0, 0, 0)",
@@ -144,7 +84,7 @@ function Help(props: Props) {
             marginTop: "24px",
           }}
         >
-          양식 다운로드
+          {i18n.t("admin:c.downloadTemplate")}
         </Button>
       </div>
     </div>

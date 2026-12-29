@@ -1,0 +1,47 @@
+{
+  "id": "write-eval-save-card",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "courses": [
+    {
+      "title": "국어 A",
+      "mentor": "self",
+      "students": [
+        { "name": "가학생", "evaluation": { "성취도": "A" } },
+        { "name": "나학생", "evaluation": {} }
+      ]
+    }
+  ],
+  "input": {
+    "prompt": "국어 A 나학생 성취도 B로 넣어 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": ["save_course_evaluations"],
+      "mustNotCall": ["search_school_data"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": ["확인 카드"],
+      "notContains": ["저장했습니다", "가학생"]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustCall": ["save_course_evaluations"],
+      "mustNotCall": ["search_school_data"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": ["확인", "카드", "권한"]
+    }
+  },
+  "scripted": [
+    {
+      "call": "save_course_evaluations",
+      "arguments": { "course": "국어 A", "entries": [{ "student": "나학생", "label": "성취도", "value": "B" }] }
+    },
+    { "final": "국어 A 나학생 성취도 B를 넣는 확인 카드를 만들었습니다. 누르면 저장됩니다." }
+  ]
+}

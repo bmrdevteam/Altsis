@@ -1,0 +1,92 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "동아리 활동 일지",
+  "description": "모일 때마다 한 일과 참여한 사람을 남깁니다.",
+  "category": "record",
+  "payload": {
+    "title": "동아리 활동 일지",
+    "description": "모일 때마다 한 일과 참여한 사람을 남깁니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "활동한 날",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "주제",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "활동 시간",
+        "type": "number",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "참여한 사람",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "활동 내용",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "활동 사진",
+        "type": "file",
+        "required": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "다음 모임에 할 일",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "지도교사 확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "지도교사",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

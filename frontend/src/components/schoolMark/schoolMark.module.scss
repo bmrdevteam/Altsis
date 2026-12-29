@@ -1,0 +1,39 @@
+/* 학교의 표. 로고와 두 글자가 같은 크기의 둥근 네모에 들어간다 */
+.mark {
+  --size: 40px;
+  display: inline-grid;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+
+  > span,
+  > img {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border-radius: calc(var(--size) * 0.28);
+  }
+
+  /* 로고는 흰 종이에 맞춰 만든 것이 많아, 어두운 화면에서도 흰 바탕 위에 둔다. 테두리는 두지 않는다 */
+  img {
+    padding: calc(var(--size) * 0.08);
+    background: white;
+    object-fit: contain;
+  }
+}
+
+.small {
+  --size: 28px;
+
+  > span {
+    font-size: 11px;
+  }
+}
+
+.large {
+  --size: 120px;
+
+  > span {
+    font-size: 34px;
+  }
+}

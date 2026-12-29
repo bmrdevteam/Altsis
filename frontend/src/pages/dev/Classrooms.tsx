@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * @file Classroom view
  * @page 강의실 현황
@@ -30,6 +31,7 @@
  */
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
+import { useAppNavigate } from "hooks/useAppNavigate";
 
 // components
 import Select from "components/select/Select";
@@ -37,21 +39,16 @@ import EditorParser from "editor/EditorParser";
 
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
-import CourseView from "pages/courses/view/ViewPopup";
-
 import style from "style/pages/admin/schools.module.scss";
-import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 
 type Props = {};
 
 const Index = (props: Props) => {
   const { currentSeason } = useAuth();
   const { SyllabusAPI } = useAPIv2();
+  const navigate = useAppNavigate();
 
   const [syllabusList, setSyllabusList] = useState<any[]>([]);
-
-  const [coursePopupActive, setCoursePoupActive] = useState<boolean>(false);
-  const [selectedCourseId, setSelectedCourseId] = useState<string>("");
 
   const updateSyllabusList = async (classroom: string) => {
     if (!classroom || classroom === "") return setSyllabusList([]);
@@ -101,16 +98,27 @@ const Index = (props: Props) => {
     return result;
   }
 
+  // 새로고침·직접 주소로 열면 학기 정보를 읽기 전에 그려 흰 화면이 됐다(#813). 학기를 읽은 뒤 그린다.
+  if (!currentSeason) {
+    return (
+      <div className={style.section}>
+        <div className={style.title}>{i18n.t("pages:classrooms.title")}</div>
+        <div style={{ height: "12px" }}></div>
+        <div>{i18n.t("pages:classrooms.loadingSeason")}</div>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className={style.section}>
-        <div className={style.title}>강의실 현황</div>
+        <div className={style.title}>{i18n.t("pages:classrooms.title")}</div>
         <div style={{ height: "12px" }}></div>
         <Select
           appearence="flat"
           options={[
             { value: "", text: "" },
-            ...currentSeason?.classrooms.map((val: any) => {
+            ...(currentSeason?.classrooms || []).map((val: any) => {
               return { value: val, text: val };
             }),
           ]}
@@ -118,7 +126,7 @@ const Index = (props: Props) => {
             updateSyllabusList(classroom);
           }}
           defaultSelectedValue={""}
-          label="강의실 선택"
+          label={i18n.t("pages:classrooms.pick")}
           required
         />
         <div style={{ height: "24px" }}></div>
@@ -128,18 +136,11 @@ const Index = (props: Props) => {
           defaultTimetable={syllabusLabelByTime( syllabusList)}
           idTimetable={syllabusIdByTime(syllabusList)}
           onClickCourse={(id: string) => {
-            setSelectedCourseId(id);
-            setCoursePoupActive(true);
+            navigate(`/courses/mentoring/${id}`);
           }}
           data={currentSeason?.formTimetable}
         />
       </div>
-      {coursePopupActive && selectedCourseId !== "" && (
-        <CourseView
-          setPopupActive={setCoursePoupActive}
-          course={selectedCourseId}
-        />
-      )}
     </>
   );
 };

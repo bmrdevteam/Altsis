@@ -1,0 +1,91 @@
+{
+  "set": "daybrief2",
+  "ranAt": "2026-12-17T19:41:55.461Z",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "note": "PR #1903(다가오는 시험은 정리를 묻거나 시험을 물을 때만 꼭 말할 사실로) 반영 뒤(test-backend 1b92585e). 측정 화면 기록 JSON에서 옮김. 8/8, 21.19 Alt, 모두 도구 1단계·되돌림 없음. db2-reminder 4.32 → 2.79. 정리 답(tuesday·thursday·monday-exam)은 코드가 지은 본문 꼴 그대로.",
+  "summary": {
+    "cases": 8,
+    "passRate": 100,
+    "cannotRate": 0,
+    "tokens": 211901,
+    "alt": 21.19,
+    "toolSteps": 8,
+    "failed": []
+  },
+  "results": [
+    {
+      "id": "db2-tuesday",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.24,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-monday-exam",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.69,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-afternoon-free",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.71,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-before-consult",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.73,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-deadline",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.71,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-thursday",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.69,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-priority",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.62,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-reminder",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.79,
+      "toolSteps": 1
+    }
+  ]
+}

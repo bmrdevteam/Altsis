@@ -1,0 +1,404 @@
+/* 템플릿 고르기·저장 창(#2786)이 함께 쓰는 모양: 단추, 검색 칸, 줄, 꾸러미. 색은 CSS 변수만 쓴다.
+   고르기 창의 첫 화면과 미리 보기(#2813)는 page/page.module.scss, look.module.scss에 있다. */
+
+.search {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 14px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}
+
+/* 스크롤 상자는 넘치는 것을 자른다. 줄 끝 단추의 초점 테두리(바깥 4px까지)가 잘리지 않게 양옆에 그만큼 자리를 둔다(#2818) */
+.rows {
+  margin: 0 -4px;
+  padding: 0 4px;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.itemMeta {
+  font-size: 12px;
+  color: var(--text-color-2);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 8px;
+  color: var(--text-color-2);
+  font-size: 13px;
+}
+
+.saveBar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 이름은 읽을 만한 너비를 먼저 갖고, 자리가 모자라면 뒤의 글과 단추가 다음 줄로 내려간다.
+   이름만 줄어들게 두면 휴대폰에서 한 글자씩 세로로 쪼개졌다. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 13px;
+}
+
+.rowLabel {
+  flex: 1 1 min(11em, 100%);
+  min-width: 0;
+  color: var(--text-color-1);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.rowMeta {
+  flex: 0 1 auto;
+  color: var(--text-color-2);
+  font-size: 12px;
+}
+
+.primaryBtn,
+.textBtn,
+.outlineBtn,
+.scopeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+}
+
+.primaryBtn {
+  border: none;
+  background: var(--accent-1);
+  color: var(--canvas-color);
+}
+
+.textBtn {
+  border: none;
+  background: none;
+  color: var(--text-color-1);
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.dangerBtn {
+  color: var(--status-error);
+}
+
+/* 그림만 있는 단추(내려받기·삭제·닫기). 이름은 aria-label로 */
+.iconBtn {
+  width: 40px;
+  padding: 0;
+
+  &:hover:not(:disabled) {
+    background: var(--background-hover-color);
+  }
+}
+
+/* 결과 한 줄(FileResult): 요약 · 펼치기 · 닫기 */
+.resultHead {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0 0 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--status-success) 12%, var(--background-color));
+
+  > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.resultHeadFailed {
+  background: color-mix(in srgb, var(--status-error) 10%, var(--background-color));
+}
+
+.saveForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fieldLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color-2);
+}
+
+.scopeGroup {
+  display: flex;
+  gap: 8px;
+}
+
+.scopeBtn {
+  flex: 1 1 0;
+  border: 1px solid var(--border-color);
+  background: var(--background-color);
+  color: var(--text-color-1);
+}
+
+.scopeBtnOn {
+  border-color: var(--accent-1);
+  background: var(--accent-1);
+  color: var(--canvas-color);
+}
+
+/* 설명 칸: 여러 줄 */
+.textArea {
+  height: auto;
+  min-height: 64px;
+  padding: 9px 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+/* 수정 창(#2818): 저장 단추는 늘 보이고 칸들만 스크롤된다. 스크롤 상자가 칸의 초점 테두리를 자르지 않게 자리를 둔다 */
+.editFields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+
+  > * {
+    flex: none;
+  }
+}
+
+/* 꾸러미(#2791): 담긴 것을 갈래마다, 줄 끝에 들어갈 것·건너뛸 것.
+   스크롤 상자라 가장자리에 닿은 고르기 칸의 초점 테두리가 잘리지 않게 자리를 둔다(바깥 여백을 당겨 자리는 그대로) */
+.packPane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.packSeason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .fieldLabel {
+    flex: none;
+  }
+}
+
+.packSummary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color-1);
+}
+
+.packSummaryFailed,
+.packNoteFailed {
+  color: var(--status-error);
+}
+
+.packNoteAdd {
+  color: var(--accent-1);
+  font-weight: 600;
+}
+
+.packGroup {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0 12px;
+
+  .packSeason {
+    padding-bottom: 8px;
+  }
+}
+
+.packGroupHead,
+.packChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent-1);
+  }
+}
+
+/* 결과만 보여 주는 갈래 머리(#2798): 누르는 것이 아니다 */
+.packGroupStatic {
+  cursor: default;
+}
+
+/* 줄 끝의 단추들(#2798: 소유자의 「전체」 꾸러미 관리) */
+.rowActions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.packGroupName {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-color-1);
+}
+
+.packItems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .row:last-child {
+    border-bottom: none;
+  }
+
+  .row:first-child {
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+.packItemsOff {
+  opacity: 0.55;
+}
+
+.packChoice {
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.outlineBtn {
+  border: 1px solid var(--border-color);
+  background: var(--background-color);
+  color: var(--text-color-1);
+}
+
+/* 꾸러미 만들기 창: 저장 단추·이름·공유는 늘 보이고 고를 것만 스크롤된다 */
+.packForm {
+  max-height: calc(100vh - 220px);
+}
+
+/* 이름 검사(#2801): 나누기 전에 본문에서 찾은 사람 정보 */
+.nameCheck {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 220px;
+  padding: 8px 12px 0;
+  border: 1px solid var(--status-error);
+  border-radius: 8px;
+
+  .row:last-child {
+    border-bottom: none;
+  }
+}
+
+.nameCheckTitle {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--status-error);
+}
+
+.nameCheckExcerpt {
+  display: block;
+  font-size: 12px;
+  color: var(--text-color-2);
+}
+
+/* 꾸러미 맞추기(#2808): 종류(학기·학년·교과)마다 「꾸러미의 이름 → 이 학교의 이름」 */
+.packMatch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.packMatchGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.packMatchRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+/* 보드에 담을 것 고르기(#2822): 저장·내려받기 창 안에서 목록만 스크롤된다 */
+.boardPicks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 44vh;
+  overflow-y: auto;
+  margin: calc(-1 * var(--template-focus-room, 4px));
+  padding: var(--template-focus-room, 4px);
+}
+
+/* 보드 만들기 창 위쪽의 시작 단추들(#2822: 「템플릿」 「올리기」)과 보드 메뉴의 단추 줄 */
+.startBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 16px;
+}

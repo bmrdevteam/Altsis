@@ -14,8 +14,18 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* 단추와 탭의 이름은 낱말째 둔다. 위의 break-word는 낱말 하나보다 좁아져도 된다고 알려,
+   표 칸·flex 줄에서 눌리며 영어 글자가 「Rost/er」처럼 가운데서 갈라졌다(#2725).
+   한글은 전처럼 글자 사이에서 줄이 바뀐다. */
+button,
+[role="tab"] {
+  word-break: normal;
+}
+
 body {
   height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 /* smartphones, touchscreens */
@@ -23,7 +33,7 @@ body {
   body {
     min-height: 100vh;
     min-height: -webkit-fill-available;
-    overflow: auto;
+    overflow: hidden;
   }
 }
 
@@ -73,6 +83,7 @@ svg {
 .content {
   flex: 1 1 0;
   height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
   background-color: var(--background-color);
 
@@ -80,6 +91,7 @@ svg {
   /* IE and Edge */
   scrollbar-width: none;
   /* Firefox */
+
 }
 
 .content::-webkit-scrollbar {
@@ -87,14 +99,110 @@ svg {
 }
 
 @media print {
+  /*
+   * 인쇄물에는 고른 값만 글자로 남긴다(#727: 계획서 인쇄에 셀렉트 화살표 ▾가 찍히고 등급기준 값이 칸 폭에서 잘렸다).
+   */
+  select {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    padding-right: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    text-overflow: clip !important;
+  }
+
   .content {
     max-width: 100% !important;
-    height: auto;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   body {
     height: auto !important;
     margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  /*
+   * 기록 등: printArea()가 body.altsis-printing + [data-print-root]로
+   * 현재 화면 영역만 인쇄하도록 격리한다.
+   */
+  body.altsis-printing * {
+    visibility: hidden !important;
+  }
+
+  body.altsis-printing [data-print-root],
+  body.altsis-printing [data-print-root] * {
+    visibility: visible !important;
+  }
+
+  /* 숨긴 화면이 문서 높이를 남기지 않게 하고, absolute 루트만 쪽을 만든다 */
+  body.altsis-printing {
+    height: 0 !important;
+    overflow: visible !important;
+  }
+
+  /*
+   * visibility:hidden 만으로는 결재 목록의 sticky 표가 행마다 빈 쪽을 만든다.
+   * printArea()가 루트를 body 직계로 옮긴 뒤, 그 형제(앱 전체)는 자리에서 뺀다.
+   */
+  body.altsis-printing > *:not([data-print-root]) {
+    display: none !important;
+  }
+
+  body.altsis-printing [data-print-root] {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body.altsis-printing .altsis-no-print,
+  body.altsis-printing .altsis-no-print * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  body.altsis-printing [data-print-root] a {
+    text-decoration: none !important;
+    color: inherit !important;
+  }
+
+  body.altsis-printing [data-print-root] table {
+    break-inside: auto;
+  }
+
+  body.altsis-printing [data-print-root] tr,
+  body.altsis-printing [data-print-root] img,
+  body.altsis-printing [data-print-root] pre,
+  body.altsis-printing [data-print-root] blockquote {
+    break-inside: avoid;
+  }
+
+  body.altsis-printing [data-print-root] h1,
+  body.altsis-printing [data-print-root] h2,
+  body.altsis-printing [data-print-root] h3,
+  body.altsis-printing [data-print-root] h4 {
+    break-after: avoid;
+  }
+}
+
+// 스크롤바 숨김 유틸리티 클래스
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -114,4 +222,14 @@ svg {
 
 .btn:hover {
   background-color: var(--component-color);
+}
+
+/* 강의계획서 표의 필수 칸 표시(#2559, utils/syllabusRequired.ts). 비우고 저장하면 data-missing이 붙는다. */
+div[data-inputrequired="true"] {
+  box-shadow: inset 3px 0 0 var(--accent-3);
+}
+div[data-inputrequired="true"][data-missing="true"]:empty,
+div[data-inputrequired="true"][data-missing="true"][data-filecount="0"] {
+  outline: 2px solid var(--status-error);
+  outline-offset: -2px;
 }

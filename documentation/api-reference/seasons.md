@@ -1,6 +1,6 @@
 # 학기 API
 
-학기(Season)는 학교 내의 교육 기간 단위입니다. 학기에는 기간, 교과목, 강의실, 양식(시간표/강의계획서/평가), 권한 설정, AI 설정 등이 포함됩니다. 학기를 활성화해야 수업 개설 및 수강신청이 가능합니다.
+학기(Season)는 학교 내의 교육 기간 단위입니다. 학기에는 기간, 교과목, 강의실, 양식(시간표/강의계획서/평가), 권한 설정 등이 포함됩니다. 학기를 활성화해야 수업 개설 및 수강신청이 가능합니다.
 
 > **라우트 파일**: `backend/src/routes/seasons.js`
 > **컨트롤러 파일**: `backend/src/controllers/seasons.js`
@@ -334,6 +334,8 @@ PUT /api/seasons/:_id/form/syllabus
 PUT /api/seasons/:_id/form/evaluation
 ```
 
+이미 평가를 쓴 항목은 그대로 있어야 합니다. 그 항목을 바꾸거나 지우면 `409`입니다. 새 항목을 더하거나 아직 쓰지 않은 항목을 고치는 것은 됩니다.
+
 **권한**: `admin` 또는 `manager`
 
 #### 요청 본문
@@ -347,7 +349,7 @@ PUT /api/seasons/:_id/form/evaluation
 | 필드 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
 | `label` | `string` | - | 평가 항목명 (예: "멘토평가", "자기평가") |
-| `type` | `string` | `"input"` | 입력 타입 (`input`, `input-number`, `select`) |
+| `type` | `string` | `"input"` | 입력 타입 (`input`, `input-number`, `select`, `file`) |
 | `options` | `string[]` | `[]` | 선택지 (`type`이 `select`인 경우) |
 | `combineBy` | `string` | `"term"` | 평가 동기화 단위 (`"term"`: 학기별, `"year"`: 학년도별) |
 | `authOption` | `string` | `"editByTeacher"` | 권한 옵션 |
@@ -392,27 +394,7 @@ PUT /api/seasons/:_id/form/evaluation
 
 ## AI 설정
 
-학기별 AI 기능을 설정합니다.
-
-### AI 설정 수정
-
-```
-PUT /api/seasons/:_id/ai
-```
-
-**권한**: `admin` 또는 `manager`
-
-#### 요청 본문
-
-| 필드 | 타입 | 필수 | 설명 |
-|------|------|------|------|
-| `aiSettings` | `object` | O | AI 설정 객체 |
-| `aiSettings.enabled` | `boolean` | X | AI 활성화 여부 |
-| `aiSettings.permission` | `object` | X | AI 사용 권한 |
-| `aiSettings.permission.teacher` | `boolean` | X | 교사 AI 사용 허용 |
-| `aiSettings.permission.student` | `boolean` | X | 학생 AI 사용 허용 |
-| `aiSettings.guidelines` | `string` | X | AI 생성 시 기본 지침 |
-| `aiSettings.examples` | `object` | X | 양식 필드별 모범 답안 (`필드명 → 문장`) |
+AI 켜기/끄기와 역할 권한은 학교 단위입니다([학교 API](schools.md)). 학기에는 예전에 올린 참고자료만 남아 있습니다.
 
 ### AI 참고자료 업로드
 

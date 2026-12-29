@@ -25,17 +25,19 @@
  * NOTES
  *
  */
-import { useState } from "react";
-import { useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { CSSProperties, ReactNode } from "react";
+import { useTheme } from "contexts/themeContext";
 import style from "./tab.module.scss";
+import { TabItemsInput, normalizeTabItems } from "./tabItems";
+import useTabHash from "./useTabHash";
 
 /**
  * Tab Component
  *
  *
  * @param children children elements are placed in the middle of the tab header and content
- * @param items items are the tab elements {"tabName(displayed name)": element}
+ * @param items the tab elements: {"tabName(displayed name)": element}, or
+ *   [{ key, label, element, legacy }] to keep the address key apart from the displayed name (tabItems.ts)
  * @param align alignment of the header - defaults to center
  *
  * @returns Tab Component
@@ -68,36 +70,20 @@ import style from "./tab.module.scss";
  */
 const Tab = (props: {
   children?: JSX.Element[] | JSX.Element;
-  items: object;
+  items: TabItemsInput;
   align?: "flex-start" | "center" | "flex-end";
   dontUsePaths?: boolean;
+  defaultTab?: string;
+  badges?: Record<string, number>;
+  /** 배지가 무엇을 세는지(마우스를 올리면 보이고 화면 읽기 프로그램이 읽는다). 탭 이름과 다른 것을 셀 때 씀(#783). */
+  badgeTitles?: Record<string, string>;
+  onTabChange?: (tabKey: string) => void;
+  /** 탭 헤더 왼쪽에 붙는 콘텐츠 (예: 프로필) */
+  headerStart?: ReactNode;
 }) => {
-  /**
-   * import hooks
-   */
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const [activeKey, setActiveKey] = useState<string>();
-
-  /**
-   * if the location.hash is "" navigate to the first elemnt in the tab
-   */
-  useEffect(() => {
-    if (location.hash === "" && !props.dontUsePaths) {
-      navigate(`#${Object.keys(props.items)[0]}`);
-    }
-    if (props.dontUsePaths) {
-      setActiveKey(Object.keys(props.items)[0])
-    }
-  }, [location.hash, navigate, props.items, props.dontUsePaths]);
-
-  useEffect(() => {
-    if(!props.dontUsePaths){
-
-      setActiveKey(decodeURI(location.hash).replace("#", ""));
-    }
-  }, [location.hash]);
+  const { designStyle } = useTheme();
+  const items = normalizeTabItems(props.items);
+  const { shownKey, select } = useTabHash(items, props);
 
   /**
    * Tab Header
@@ -105,29 +91,55 @@ const Tab = (props: {
    * @returns Header element for the tab component
    */
   const Header = () => {
+    const hasHeaderStart = props.headerStart != null;
     return (
-      <div className={style.tab_menu_container}>
-        <div className={style.tab_menu} style={{ justifyContent: props.align }}>
+      <div
+        className={`${style.tab_menu_container} ${
+          hasHeaderStart ? style.tab_menu_container_with_start : ""
+        }`}
+        data-fill-hide=""
+      >
+        {hasHeaderStart && (
+          <div className={style.tab_header_start}>{props.headerStart}</div>
+        )}
+        <div
+          className={style.tab_menu}
+          style={
+            {
+              // CSS 변수로 넘겨 모바일 미디어쿼리에서 덮어쓸 수 있게 함
+              "--tab-menu-justify":
+                props.align ??
+                (hasHeaderStart
+                  ? "flex-end"
+                  : designStyle === "modern"
+                  ? "flex-start"
+                  : "center"),
+            } as CSSProperties
+          }
+        >
           {
             /**
              * run through the keys in the items prop
              */
-            Object.keys(props.items).map((value, index) => {
+            items.map(({ key: value, label }, index) => {
               return (
                 <div
                   key={index}
                   className={`${style.tab_menu_item} ${
-                    activeKey === value && style.active
+                    shownKey === value && style.active
                   }`}
-                  onClick={() => {
-
-                    
-                    setActiveKey(value);
-                    !props.dontUsePaths &&
-                      navigate(`#${value}`, { replace: true });
-                  }}
+                  onClick={() => select(value)}
                 >
-                  {value}
+                  {label}
+                  {props.badges?.[value] != null && props.badges[value] > 0 && (
+                    <span
+                      className={style.tab_badge}
+                      title={props.badgeTitles?.[value]}
+                      aria-label={props.badgeTitles?.[value]}
+                    >
+                      {props.badges[value] > 99 ? "99+" : props.badges[value]}
+                    </span>
+                  )}
                 </div>
               );
             })
@@ -141,18 +153,18 @@ const Tab = (props: {
   };
 
   return (
-    <>
+    <div className={style.tab}>
       <Header />
       {props.children}
-      <div>
+      <div className={style.tab_body}>
         {
           /**
            * display the corresponding item based on the location.hash
            */
-          props.items[activeKey as keyof typeof props.items]
+          items.find((item) => item.key === shownKey)?.element
         }
       </div>
-    </>
+    </div>
   );
 };
 

@@ -60,10 +60,10 @@ yarn test --prod
 백엔드 `yarn test` 명령은 다음과 같이 실행됩니다:
 
 ```
-jest -c ./jest.config.json --detectOpenHandles --forceExit
+jest -c ./jest.config.json --maxWorkers=2 --forceExit
 ```
 
-- `--detectOpenHandles`: 열려 있는 핸들(DB 연결 등) 감지
+- `--maxWorkers=2`: 워커 둘로 돌린다. 한 프로세스로 이어 돌리면(`--detectOpenHandles`·`--runInBand`) 묶음이 늘수록 힙이 쌓여 CI가 메모리 부족으로 죽는다(2026-12-24, 653묶음에서 4GB). 워커는 `jest.config.json`의 `workerIdleMemoryLimit`을 넘으면 새로 뜬다. 열린 핸들을 찾을 때만 손으로 `--detectOpenHandles`를 붙인다
 - `--forceExit`: 테스트 완료 후 강제 종료 (비동기 핸들 정리)
 
 ### 프론트엔드 테스트

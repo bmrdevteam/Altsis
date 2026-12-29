@@ -1,38 +1,104 @@
-
-
 .user_info {
-	display: flex;
-    align-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin: 0;
+  width: fit-content;
+  max-width: 100%;
+
+  .user_profile_img_container {
+    --length: 52px;
+    flex-shrink: 0;
+    width: var(--length);
+    height: var(--length);
+    max-width: var(--length);
+    max-height: var(--length);
+    overflow: hidden;
+    position: relative;
+    border-radius: 100%;
+    background: var(--background-hover-color, var(--component-color));
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  .user_text {
+    display: flex;
     flex-direction: column;
-    margin-top: 16px;
-	.user_profile_img_container {
-		--length: 100px;
-		max-width: var(--length);
-		width: var(--length);
-		max-height: var(--length);
-		height: var(--length);
-		overflow: hidden;
-		position: relative;
-		border-radius: 100%;
-		margin-bottom: 8px;
-		img {
-			width: 100%;
-			height: 100%;
-			object-fit: cover;
-		}
-	}
-	.user_school {
-		font-size: 12px;
-		color: var(--accent-3);
-	}
-	.user_role {
-		font-size: 12px;
-		color: var(--accent-3);
-		margin-bottom: 4px;
-	}
-	.user_name {
-		font-size: 14px;
-		font-weight: 700;
-		color: var(--accent-1);
-	}
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .user_name_row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .user_name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent-1);
+    line-height: 1.3;
+  }
+
+  .user_id {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--accent-4);
+    line-height: 1.3;
+  }
+
+  .user_meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .user_school,
+  .user_role {
+    font-size: 12px;
+    color: var(--accent-3);
+    line-height: 1.3;
+  }
+}
+
+/* 새 디자인 스타일(베타): 사용자 정보 (감싸는 테두리 없이) */
+:global(:root[data-style="modern"]) {
+  .user_info {
+    .user_profile_img_container {
+      --length: 48px;
+      box-shadow: 0 0 0 2px var(--card-bg),
+        0 0 0 4px color-mix(in srgb, var(--primary-color) 35%, transparent);
+    }
+
+    .user_name {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .user_meta {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .user_school,
+    .user_role {
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--component-color);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+  }
 }

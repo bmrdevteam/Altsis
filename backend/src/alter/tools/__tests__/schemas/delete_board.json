@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "properties": {
+    "board": {
+      "description": "보드 이름(비우면 연 보드)",
+      "type": "string",
+      "maxLength": 80
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "next_steps"
+  ]
+}

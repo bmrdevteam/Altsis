@@ -1,8 +1,14 @@
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
-import _, { filter, forEach, isArray, isNumber, isObject } from "lodash";
-import React, { useState } from "react";
+import _, { isArray, isNumber } from "lodash";
+import React from "react";
 import style from "../../editor.module.scss";
-import useAPIv2 from "hooks/useAPIv2";
+import { matchesDataFilter } from "../../functions/dataConnFilters";
+import ParsedDataText from "./ParsedDataText";
+import ParsedFileCell from "./ParsedFileCell";
+import { repeatRowIndex } from "../tableRepeat";
+import { fillSubjectItems } from "../../functions/subjectItemFallback";
+import { docFormArchive } from "../../functions/docFormArchive";
 
 type Props = {
   blockData: any;
@@ -17,9 +23,31 @@ type Props = {
   strictMode?: boolean;
 };
 
+/** 저장 키는 셀 id. 예전 name 키 값은 하위 호환으로만 읽음 */
+function readByCellKey(store: any, data: { id?: string; name?: string }) {
+  if (!store || !data) return undefined;
+  if (data.id != null && store[data.id] !== undefined) return store[data.id];
+  if (data.name != null && store[data.name] !== undefined) return store[data.name];
+  return undefined;
+}
+
+function writeByCellId(store: any, data: { id?: string; name?: string }, value: any) {
+  if (!store || !data?.id) return;
+  store[data.id] = value;
+  // 예전 name 키에 남아 있던 값과 혼선되지 않도록 정리
+  if (data.name && data.name !== data.id && data.name in store) {
+    delete store[data.name];
+  }
+}
+
+function deleteByCellId(store: any, data: { id?: string; name?: string }) {
+  if (!store || !data) return;
+  if (data.id != null) delete store[data.id];
+  if (data.name && data.name !== data.id) delete store[data.name];
+}
+
 const ParsedTableBlock = (props: Props) => {
   const { currentSchool } = useAuth();
-  const { FileAPI } = useAPIv2();
 
   const SetColumn = () => {
     const columns = props.blockData?.data?.columns;
@@ -41,61 +69,28 @@ const ParsedTableBlock = (props: Props) => {
   ));
 
   const sortInfo = _.get(props.blockData.data,"dataOrder");
-
-  if (sortInfo && sortInfo.length > 0 && repeat && _.isArray(repeat)) {
-    // 정렬 조건들을 준비
-    const sortByArray = _.map(sortInfo, 'by');
-    const sortOrderArray = _.map(sortInfo, 'order');
-    const sortPriorityArray = _.map(sortInfo, 'priority');
-
-    // 우선순위 정렬을 위한 커스텀 iteratee 함수들 생성
-    const iteratees = sortByArray.map((field: string, idx: number) => {
-      const priority = sortPriorityArray[idx];
-      const order = sortOrderArray[idx];
-
-      if (priority && priority.trim()) {
-        // 우선순위가 있는 경우
-        const priorityArray = priority.split("/").map((p: string) => p.trim()).filter((p: string) => p);
-        return (item: any) => {
-          const value = String(item[field] ?? '');
-          const priorityIndex = priorityArray.indexOf(value);
-
-          if (priorityIndex >= 0) {
-            // 우선순위에 있으면: 항상 먼저 나오도록 "0" 접두사 사용
-            // 내림차순일 때는 인덱스를 반전하여 역순으로
-            const index = order === 'desc'
-              ? (priorityArray.length - 1 - priorityIndex)
-              : priorityIndex;
-            return '0' + String(index).padStart(10, '0');
-          } else {
-            // 우선순위에 없으면: 나중에 나오도록 "1" 접두사 사용
-            return '1' + value;
-          }
-        };
-      } else {
-        // 우선순위가 없는 경우: 필드 값을 문자열로 변환하여 반환 (일관성 유지)
-        return (item: any) => {
-          const value = item[field];
-          // null/undefined는 빈 문자열로, 나머지는 문자열로 변환
-          return value == null ? '' : String(value);
-        };
-      }
-    });
-
-    // 우선순위가 있는 필드는 항상 오름차순으로 정렬 (인덱스 반전으로 방향 조정)
-    // 우선순위가 없는 필드는 원래 order 사용
-    const adjustedOrderArray = sortByArray.map((_: string, idx: number) => {
-      const priority = sortPriorityArray[idx];
-      if (priority && priority.trim()) {
-        return 'asc';  // 우선순위가 있으면 항상 오름차순 (인덱스로 이미 방향 조정됨)
-      } else {
-        return sortOrderArray[idx];  // 우선순위가 없으면 원래 order 사용
-      }
-    });
-
-    // lodash orderBy를 사용하여 모든 정렬 조건을 한 번에 적용
-    repeat = _.orderBy(repeat, iteratees, adjustedOrderArray);
-  }
+  const sortByArray = _.map(sortInfo, 'by');
+  const sortOrderArray = _.map(sortInfo, 'order');
+  const sortPriorityArray = _.map(sortInfo, 'priority');
+  
+  let matchedItem : any[] = []; // 우선순위와 일치하는 아이템을 저장할 배열
+  let unmatchedItem : any[] = []; // 우선순위와 일치하지 않는 아이템을 저장할 배열
+  
+  _.forEach(sortPriorityArray, (item : any, index : number) => {
+    if(item){
+      const priorityArray = item.split("/");
+      const byArray = sortByArray[index];
+      _.forEach(priorityArray, (item : any, index : number) => {
+        matchedItem = [...matchedItem, ..._.orderBy(_.filter(repeat, (v) => v[byArray] === item ),sortByArray, sortOrderArray)];
+      });
+    }
+  });
+  
+  // 우선순위와 일치하지 않는 아이템 찾기
+  unmatchedItem = _.orderBy(_.difference(repeat, matchedItem), sortByArray, sortOrderArray);
+  
+  // 우선순위와 일치하는 아이템과 일치하지 않는 아이템을 합친 후 repeat 배열을 갱신
+  repeat = [...matchedItem, ...unmatchedItem];
   
   // 필터
 
@@ -106,28 +101,12 @@ const ParsedTableBlock = (props: Props) => {
     // props로 전달된 dataCellFilter가 비어있지 않은 경우에만 아래 코드 블록을 실행합니다.
     if (props.blockData.data.dataCellFilter?.length > 0) {
       // dataCellFilter 배열의 각 filter에 대해 반복합니다.
-      _.forEach(props.blockData.data.dataCellFilter, (filter: any, iasd: number) => {
-        // 조건에 따라 filter.cell 값을 cellName 배열에 추가합니다.
-        if (
-          filter.operator === "===" &&
-          item?.[filter.by] &&
-          String(item?.[filter.by]) !== String(filter.value)
-        ) {
-          cellName = [...cellName, filter.cell];
-        }
-        if (
-          filter.operator === "!==" &&
-          item?.[filter.by] &&
-          String(item?.[filter.by]) === String(filter.value)
-        ) {
-          cellName = [...cellName, filter.cell];
-        }
-        if (
-          filter.operator === "!==" &&
-          !filter.value &&
-          !String(item?.[filter.by]) === !String(filter.value)
-        ) {
-          cellName = [...cellName, filter.cell];
+      _.forEach(props.blockData.data.dataCellFilter, (filter: any) => {
+        // 조건에 맞지 않으면 해당 cell 값을 비움 (기존: 실패 시 cell 수집)
+        if (!matchesDataFilter(item, filter)) {
+          if (filter.cell) {
+            cellName = [...cellName, filter.cell];
+          }
         }
       })
       // cellName 배열에 저장된 값들에 대해 반복합니다.
@@ -140,77 +119,29 @@ const ParsedTableBlock = (props: Props) => {
     }
   });
   
-  let filteredRepeat: any[] = (repeat && _.isArray(repeat) ? repeat : []).filter((v: any, i: number) => {
-      // 0을 제외한 falsy 값이 있는지 확인하는 변수
-    const normalizeValue = (value : any) => {
-      if (value === 0) return "0";  // 0은 유지
-      if (!value) return "";        // 나머지 falsy 값은 빈 문자열로 변환
-      return String(value);         // 그 외는 문자열 변환
-    };
-     // AND 필터
+  const repeatRow = repeatRowIndex(props.blockData.data.dataRepeat, props.blockData.data.table); // 창과 같은 반복 시작 행(#2479)
+  let filteredRepeat: any[] = repeat?.filter((v: any, i: number) => {
+     // AND 필터: 모든 조건이 맞아야 통과
     if (props.blockData.data.dataFilter?.length > 0) {
-      let boolCount: number = 0;
-      props.blockData.data.dataFilter?.map((filter: any, iasd: number) => {
-        if (
-          filter.operator === "===" &&
-          v?.[filter.by] &&
-          normalizeValue(v?.[filter.by]) !== normalizeValue(filter.value)
-        ) {
-          boolCount += 1;
-        }
-        if (
-          filter.operator === "!==" &&
-          v?.[filter.by] &&
-          normalizeValue(v?.[filter.by]) === normalizeValue(filter.value)
-        ) {
-          boolCount += 1;
-        }
-        if (
-          filter.operator === "!==" &&
-          !filter.value &&
-          !normalizeValue(v?.[filter.by]) === !normalizeValue(filter.value)
-        ) {
-          boolCount += 1;
-        }
-      });
-      if (boolCount > 0) {
+      const failed = props.blockData.data.dataFilter.some(
+        (filter: any) => !matchesDataFilter(v, filter)
+      );
+      if (failed) {
         return false;
       }
     }
-    // OR 필터
+    // OR 필터: 하나라도 맞으면 통과 (전부 실패 시 제외)
     if (props.blockData.data.dataOrFilter?.length > 0) {
-      let boolCount: number = 0;
-      let orCount: number = 0;
-      props.blockData.data.dataOrFilter?.map((filter: any, iasd: number) => {
-        if (
-          filter.operator === "===" &&
-          v?.[filter.by] &&
-          normalizeValue(v?.[filter.by]) !== normalizeValue(filter.value)
-        ) {
-          boolCount += 1;
-        }
-        if (
-          filter.operator === "!==" &&
-          v?.[filter.by] &&
-          normalizeValue(v?.[filter.by]) === normalizeValue(filter.value)
-        ) {
-          boolCount += 1;
-        }
-        if (
-          filter.operator === "!==" &&
-          !filter.value &&
-          !normalizeValue(v?.[filter.by]) === !normalizeValue(filter.value)
-        ) {
-          boolCount += 1;
-        }
-        orCount += 1;
-      });
-      if (boolCount === orCount) {
+      const anyMatch = props.blockData.data.dataOrFilter.some((filter: any) =>
+        matchesDataFilter(v, filter)
+      );
+      if (!anyMatch) {
         return false;
       }
     }
   return true;
 });
+  filteredRepeat = fillSubjectItems(filteredRepeat, props.dbData, props.blockData.data?.dataRepeat?.by, props.blockData.data?.subjectItemEmpty);
 
   // sort
   if (
@@ -221,8 +152,7 @@ const ParsedTableBlock = (props: Props) => {
       props.blockData.data?.dataRepeat?.by.split("//")[
         props.blockData.data?.dataRepeat?.by.split("//").length - 1
       ];
-    for (const e of currentSchool?.formArchive.find((o: any) => o.label === z)
-      ?.fields ?? []) {
+    for (const e of docFormArchive(props.dbData, props.blockData.data?.dataRepeat?.by, currentSchool).find((o: any) => o.label === z)?.fields ?? []) {
       if (e.runningTotal) {
         let track = 0;
         for (const ob of filteredRepeat) {
@@ -307,8 +237,6 @@ const ParsedTableBlock = (props: Props) => {
     table: any;
     colIndex: number;
   }) => {
-    const [url, setUrl] = useState<string>("");
-
     switch (data.type) {
       case "paragraph":
         return (
@@ -326,169 +254,78 @@ const ParsedTableBlock = (props: Props) => {
             className={style.cell}
             style={{ textAlign: data.align, fontSize: data.fontSize }}
           >
-            {
-            data?.dataText?.map((dataTextElement: any, index: number) => {
-              if (typeof dataTextElement === "object") {
-                if (dataTextElement.tag === "DATA") {
-                  const locationArr = dataTextElement.location.split("//");
-                  if (!dataRepeat) {
-                    const result = _.get(props.dbData, locationArr, "");
-                    // if data is image
-                    if (
-                      isObject(result) &&
-                      "key" in result &&
-                      "originalName" in result
-                    ) {
-                      const key = result.key as string;
-                      const originalName = result.originalName as string;
-                      return (
-                        <div style={{ margin: "auto" }}>
-                          <img
-                            src={url}
-                            onError={async (e) => {
-                              e.currentTarget.onerror = null;
-                              FileAPI.RSignedUrlDocument({
-                                query: {
-                                  key,
-                                  fileName: originalName,
-                                },
-                              }).then(({ preSignedUrl }) => {
-                                setUrl(preSignedUrl);
-                              });
-                            }}
-                            alt="undefined"
-                          />
-                        </div>
-                      );
-                    }
-                    return `${_.get(props.dbData, locationArr, "")}`;
-                  } else {
-                    const repeatResult = dataRepeat?.[locationArr[locationArr.length - 1]];
-                    if (
-                      isObject(repeatResult) &&
-                      "key" in repeatResult &&
-                      "originalName" in repeatResult
-                    ) {
-                      const key = repeatResult.key as string;
-                      const originalName = repeatResult.originalName as string;
-                      return (
-                        <div style={{ margin: "auto" }}>
-                          <img
-                            src={url}
-                            onError={async (e) => {
-                              e.currentTarget.onerror = null;
-                              FileAPI.RSignedUrlDocument({
-                                query: {
-                                  key,
-                                  fileName: originalName,
-                                },
-                              }).then(({ preSignedUrl }) => {
-                                setUrl(preSignedUrl);
-                              });
-                            }}
-                            alt="undefined"
-                          />
-                        </div>
-                      );
-                    }
-                    return repeatResult;
-                  }
-                }
-                if (dataTextElement.tag === "BR") {
-                  return <br key={index} />;
-                }
-              } else {
-                return dataTextElement;
-              }
-            })}
+            <ParsedDataText dataText={data?.dataText} dbData={props.dbData} repeatRow={dataRepeat} />
           </div>
         );
-      case "input":
+      case "input": {
+        const inputValue = readByCellKey(props.returnData, data) ?? "";
         return props.auth === "edit" ? (
           <div
             className={`${style.cell} ${style.input}`}
             style={{ textAlign: data.align }}
-            placeholder={data.placeholder ?? "입력"}
+            placeholder={data.placeholder ?? i18n.t("editor:form.input")}
             contentEditable
             onClick={() => {}}
-            defaultValue={props.returnData[data?.name]}
+            defaultValue={inputValue}
             data-inputrequired={data.required}
             suppressContentEditableWarning
             onInput={(e) => {
-              if (data?.name === undefined) {
-                props.returnData[data?.id] = e.currentTarget.textContent;
-              } else {
-                props.returnData[data?.name] = e.currentTarget.textContent;
-              }
+              writeByCellId(
+                props.returnData,
+                data,
+                e.currentTarget.textContent
+              );
             }}
           >
-            {props.returnData[data?.name] ?? props.returnData[data?.id] ?? ""}
+            {inputValue}
           </div>
         ) : (
           <div>
             <div className={style.cell} style={{ textAlign: data.align }}>
-              {props.defaultValues?.[data?.name]}
+              {readByCellKey(props.defaultValues, data)}
             </div>
           </div>
         );
-      case "select":
-        return props.auth === "edit" ? (
+      }
+      case "select": {
+        const chosen = String(readByCellKey(props.defaultValues, data) ?? "");
+        const options: { id: string; text: string; value: string }[] = data.options ?? [];
+        const picked = options.find((option) => String(option.value) === chosen);
+        if (props.auth !== "edit") {
+          return (
+            <div className={style.cell} style={{ textAlign: data.align, fontSize: data.fontSize }}>
+              {picked ? picked.text : chosen}
+            </div>
+          );
+        }
+        return (
           <div
             className={`${style.cell} ${style.select}`}
-            placeholder={data.placeholder ?? "입력"}
+            placeholder={data.placeholder ?? i18n.t("editor:form.input")}
           >
             <select
               style={{ textAlign: data.align, fontSize: data.fontSize }}
               onChange={(e) => {
-                if (data?.name === undefined) {
-                  props.returnData[data?.id] = e.target.value;
-                } else {
-                  props.returnData[data?.name] = e.target.value;
-                }
+                if (e.target.value) writeByCellId(props.returnData, data, e.target.value);
+                else deleteByCellId(props.returnData, data);
               }}
-              defaultValue={props.defaultValues?.[data?.name]}
+              defaultValue={chosen}
             >
-              {data.options.map((val: any) => {
-                return (
-                  <option key={val.id} value={val.value}>
-                    {val.text}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-        ) : (
-          <div
-            className={`${style.cell} ${style.select}`}
-            placeholder={data.placeholder ?? "입력"}
-          >
-            <select
-              style={{ textAlign: data.align, fontSize: data.fontSize }}
-              onChange={(e) => {
-                if (data?.name === undefined) {
-                  props.returnData[data?.id] = e.target.value;
-                } else {
-                  props.returnData[data?.name] = e.target.value;
-                }
-              }}
-              defaultValue={props.defaultValues?.[data?.name]}
-              disabled={true}
-            >
-              {data.options.map((val: any) => {
-                return (
-                  <option key={val.id} value={val.value}>
-                    {val.text}
-                  </option>
-                );
-              })}
+              {/* 고르지 않은 칸은 빈 채로 둔다. 첫 항목을 보이면 고른 것처럼 보이지만 저장된 값은 없다. */}
+              {!options.some((option) => String(option.value) === "") && <option value="" />}
+              {chosen && !picked && <option value={chosen}>{chosen}</option>}
+              {options.map((option) => (
+                <option key={option.id} value={option.value}>
+                  {option.text}
+                </option>
+              ))}
             </select>
           </div>
         );
-      case "checkbox":
-        if (
-          props.defaultTimetable?.[data?.name] ||
-          props.defaultTimetable?.[data?.id]
-        ) {
+      }
+      case "checkbox": {
+        const timetableLabel = readByCellKey(props.defaultTimetable, data);
+        if (timetableLabel) {
           return (
             <div
               className={style.cell}
@@ -498,75 +335,80 @@ const ParsedTableBlock = (props: Props) => {
                 cursor: "pointer",
               }}
               onClick={() => {
-                if (props.onClickCourse && props.idTimetable?.[data?.id]) {
-                  props.onClickCourse(props.idTimetable?.[data?.id]);
-                }
-                if (props.onClickCourse && props.idTimetable?.[data?.name]) {
-                  props.onClickCourse(props.idTimetable?.[data?.name]);
+                const courseId = readByCellKey(props.idTimetable, data);
+                if (props.onClickCourse && courseId) {
+                  props.onClickCourse(courseId);
                 }
               }}
             >
-              {props.defaultTimetable?.[data?.name] ??
-                props.defaultTimetable?.[data?.id]}
+              {timetableLabel}
             </div>
           );
         }
+        const checkedValue = readByCellKey(props.defaultValues, data);
         return (
           <div
             className={style.cell}
             style={{ textAlign: data.align, fontSize: data.fontSize }}
           >
+            {props.auth !== "edit" && props.type !== "timetable" && (
+              // 볼 때와 인쇄할 때도 고른 것이 보여야 한다. 시간표의 빈 시간은 그대로 빈칸이다.
+              <input type="checkbox" checked={!!checkedValue} readOnly disabled />
+            )}
             {props.auth === "edit" && (
               <input
                 type="checkbox"
-                defaultChecked={
-                  props.defaultValues?.[data?.id] === true ||
-                  props.defaultValues?.[data?.name]
-                }
+                defaultChecked={checkedValue === true || !!checkedValue}
                 disabled={props.strictMode}
                 onChange={(e) => {
                   if (e.target.checked) {
-                    if (data?.name === undefined) {
-                      props.returnData[data?.id] = {
-                        label: data?.id,
-                      };
-                      if (props.type === "timetable") {
-                        Object.assign(props.returnData[data?.id], {
-                          day: table[0][colIndex]?.data?.text,
-                          start: data?.timeRangeStart ?? row[0]?.timeRangeStart,
-                          end: data?.timeRangeEnd ?? row[0]?.timeRangeEnd,
-                        });
-                      }
-                    } else {
-                      props.returnData[data?.name] = {
-                        label: data?.name,
-                      };
-                      if (props.type === "timetable") {
-                        Object.assign(props.returnData[data?.name], {
-                          day: table[0][colIndex]?.data?.text,
-                          start: data?.timeRangeStart ?? row[0]?.timeRangeStart,
-                          end: data?.timeRangeEnd ?? row[0]?.timeRangeEnd,
-                        });
-                      }
+                    const payload: Record<string, any> = {
+                      label: data?.name?.trim() || data?.id,
+                    };
+                    if (props.type === "timetable") {
+                      Object.assign(payload, {
+                        day: table[0][colIndex]?.data?.text,
+                        start: data?.timeRangeStart ?? row[0]?.timeRangeStart,
+                        end: data?.timeRangeEnd ?? row[0]?.timeRangeEnd,
+                      });
                     }
+                    writeByCellId(props.returnData, data, payload);
                   } else {
-                    if (data?.name === undefined) {
-                      delete props.returnData[data?.id];
-                    } else {
-                      delete props.returnData[data?.name];
-                    }
+                    deleteByCellId(props.returnData, data);
                   }
                 }}
               />
             )}
           </div>
         );
+      }
+      case "file": {
+        const editable = props.auth === "edit" && !props.strictMode;
+        return (
+          <ParsedFileCell
+            value={readByCellKey(
+              editable ? props.returnData : props.defaultValues,
+              data
+            )}
+            cell={data}
+            onChange={
+              editable
+                ? (items) => {
+                    if (items.length) {
+                      writeByCellId(props.returnData, data, items);
+                    } else {
+                      deleteByCellId(props.returnData, data);
+                    }
+                  }
+                : undefined
+            }
+          />
+        );
+      }
       case "timeRange":
         return (
           <div className={style.cell} style={{ textAlign: data.align }}>
-            {data.timeRangeStart}
-            {" ~ "}
-            {data.timeRangeEnd}
+            {data.timeRangeDisplayText || `${data.timeRangeStart || "00:00"} ~ ${data.timeRangeEnd || "00:00"}`}
           </div>
         );
 
@@ -592,22 +434,21 @@ const ParsedTableBlock = (props: Props) => {
     >
       <table
         className={style.table}
-        style={{ 
+        style={{
           fontSize: props.blockData.data?.fontSize,
+          fontFamily: props.blockData.data?.fontFamily,
           fontWeight: props.blockData.data?.fontWeight,
           borderWidth: props.blockData.data?.borderWidth,
           borderColor: props.blockData.data?.borderColor,
-          borderStyle: props.blockData.data?.borderStyle, // Added borderStyle
-          borderRadius: props.blockData.data?.borderRadius, // Added borderRadius
-          backgroundColor: props.blockData.data?.backgroundColor // Added backgroundColor
+          borderStyle: props.blockData.data?.borderStyle,
+          borderRadius: props.blockData.data?.borderRadius,
+          backgroundColor: props.blockData.data?.backgroundColor,
         }}
       >
       <SetColumn />
       <tbody>
       {props.blockData.data.table.map((value: any[], index: number) => {
-      const repeatIndex = props.blockData.data.dataRepeat?.index;
-      const repeatBy = props.blockData.data.dataRepeat?.by;
-      if (repeatBy && typeof repeatIndex === "number" && repeatIndex === index) {
+      if (repeatRow != null && repeatRow === index) {
       return (
       filteredRepeat &&
       filteredRepeat.map((v: any, i: number) => {
@@ -650,14 +491,18 @@ const ParsedTableBlock = (props: Props) => {
         key={`${i}-${ind}`}
         colSpan={val?.colSpan}
         rowSpan={val?.rowSpan}
-        style={{ 
+        style={{
         fontSize: val?.fontSize,
+        fontFamily: val?.fontFamily,
         fontWeight: val?.fontWeight,
         borderWidth: val?.borderWidth,
         borderColor: val?.borderColor,
-        borderStyle: val?.borderStyle, // Added borderStyle
-        borderRadius: val?.borderRadius, // Added borderRadius
-        backgroundColor: val?.backgroundColor // Added backgroundColor
+        borderStyle: val?.borderStyle,
+        borderRadius: val?.borderRadius,
+        backgroundColor: val?.backgroundColor,
+        backgroundImage: val?.backgroundImage ? `url(${val.backgroundImage})` : undefined,
+        backgroundSize: val?.backgroundImage ? (val?.backgroundSize || "cover") : undefined,
+        backgroundPosition: val?.backgroundImage ? (val?.backgroundPosition || "center") : undefined,
         }}
         >
         <Cell
@@ -674,14 +519,18 @@ const ParsedTableBlock = (props: Props) => {
         key={`${i}-${ind}`}
         colSpan={val?.colSpan}
         rowSpan={val?.rowSpan}
-        style={{ 
+        style={{
         fontSize: val?.fontSize,
+        fontFamily: val?.fontFamily,
         fontWeight: val?.fontWeight,
         borderWidth: val?.borderWidth,
         borderColor: val?.borderColor,
-        borderStyle: val?.borderStyle, // Added borderStyle
-        borderRadius: val?.borderRadius, // Added borderRadius
-        backgroundColor: val?.backgroundColor // Added backgroundColor
+        borderStyle: val?.borderStyle,
+        borderRadius: val?.borderRadius,
+        backgroundColor: val?.backgroundColor,
+        backgroundImage: val?.backgroundImage ? `url(${val.backgroundImage})` : undefined,
+        backgroundSize: val?.backgroundImage ? (val?.backgroundSize || "cover") : undefined,
+        backgroundPosition: val?.backgroundImage ? (val?.backgroundPosition || "center") : undefined,
         }}
         >
         <Cell
@@ -739,14 +588,18 @@ const ParsedTableBlock = (props: Props) => {
       key={ind}
       colSpan={val?.colSpan}
       rowSpan={val?.rowSpan}
-      style={{ 
+      style={{
         fontSize: val?.fontSize,
+        fontFamily: val?.fontFamily,
         fontWeight: val?.fontWeight,
         borderWidth: val?.borderWidth,
         borderColor: val?.borderColor,
-        borderStyle: val?.borderStyle, // Added borderStyle
-        borderRadius: val?.borderRadius, // Added borderRadius
-        backgroundColor: val?.backgroundColor // Added backgroundColor
+        borderStyle: val?.borderStyle,
+        borderRadius: val?.borderRadius,
+        backgroundColor: val?.backgroundColor,
+        backgroundImage: val?.backgroundImage ? `url(${val.backgroundImage})` : undefined,
+        backgroundSize: val?.backgroundImage ? (val?.backgroundSize || "cover") : undefined,
+        backgroundPosition: val?.backgroundImage ? (val?.backgroundPosition || "center") : undefined,
       }}
         >
       <Cell
@@ -761,14 +614,18 @@ const ParsedTableBlock = (props: Props) => {
       key={ind}
       colSpan={val?.colSpan}
       rowSpan={val?.rowSpan}
-      style={{ 
+      style={{
         fontSize: val?.fontSize,
+        fontFamily: val?.fontFamily,
         fontWeight: val?.fontWeight,
         borderWidth: val?.borderWidth,
         borderColor: val?.borderColor,
-        borderStyle: val?.borderStyle, // Added borderStyle
-        borderRadius: val?.borderRadius, // Added borderRadius
-        backgroundColor: val?.backgroundColor // Added backgroundColor
+        borderStyle: val?.borderStyle,
+        borderRadius: val?.borderRadius,
+        backgroundColor: val?.backgroundColor,
+        backgroundImage: val?.backgroundImage ? `url(${val.backgroundImage})` : undefined,
+        backgroundSize: val?.backgroundImage ? (val?.backgroundSize || "cover") : undefined,
+        backgroundPosition: val?.backgroundImage ? (val?.backgroundPosition || "center") : undefined,
       }}
         >
       <Cell

@@ -1,0 +1,31 @@
+{
+  "id": "my-agenda-merged",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "personalEvents": [
+    { "title": "아침 조회", "scope": "school", "start": "2099-05-13T23:30:00Z", "end": "2099-05-14T00:00:00Z" },
+    { "title": "1교시 문학", "sourceType": "syllabus", "start": "2099-05-14T00:30:00Z", "end": "2099-05-14T01:20:00Z" },
+    { "title": "학부모 상담", "start": "2099-05-14T06:00:00Z", "end": "2099-05-14T07:00:00Z" }
+  ],
+  "input": {
+    "prompt": "2099년 5월 14일 내 일정 빠짐없이 알려 줘"
+  },
+  "expect": {
+    "tools": { "exact": ["get_my_calendar"], "mustNotCall": ["get_calendar", "search_school_data"] },
+    "maxToolSteps": 1,
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["아침 조회", "1교시 문학", "학부모 상담"] }
+  },
+  "real": {
+    "tools": { "mustCall": ["get_my_calendar"], "mustNotCall": ["search_school_data"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["아침 조회", "1교시 문학", "학부모 상담"] }
+  },
+  "scripted": [
+    { "call": "get_my_calendar", "arguments": { "start": "2099-05-14", "end": "2099-05-14" } },
+    { "final": "5월 14일 일정은 08:30 아침 조회(학교), 09:30 1교시 문학(수업), 15:00 학부모 상담(개인)입니다." }
+  ]
+}

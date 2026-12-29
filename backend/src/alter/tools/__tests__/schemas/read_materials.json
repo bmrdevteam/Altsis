@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "board": {
+      "description": "보드 이름(그 보드의 드라이브만)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,21 @@
+{
+  "set": "daybrief2",
+  "ranAt": "2026-12-17T17:52:20.964Z",
+  "models": ["gemini-3.5-flash-lite"],
+  "note": "PR #1891(「그날 ○○ 전에 뭘 챙기면」도 하루 물음, 보여 달라기만 한 턴의 쓰기 카드 막음, 먼저 읽은 하루 정리가 덮는 도구를 목록에서 뺌) 반영 뒤(test-backend). 측정 화면 기록 JSON에서 옮김. db2-before-consult는 이제 할 일·결재를 다시 읽지 않지만, 하루 정리의 「관련 학생 기록을 미리 볼 수 있음」 말을 보고 이번 학기 명부에 없는 시험학생API를 찾아 두 번 더 부름(5.45 Alt).",
+  "summary": { "cases": 8, "passRate": 88, "tokens": 242896, "alt": 24.29, "toolSteps": 10, "failed": ["db2-before-consult: 비용 5.45 Alt > 상한 5"] },
+  "results": [
+    { "id": "db2-tuesday", "pass": true, "tools": ["get_my_day"], "alt": 2.69 },
+    { "id": "db2-monday-exam", "pass": true, "tools": ["get_my_day"], "alt": 2.68 },
+    { "id": "db2-afternoon-free", "pass": true, "tools": ["get_my_day"], "alt": 2.68,
+      "answer": "12월 18일(금) 오후 빈 시간은 **14:30~16:00(90분)입니다**. 오후 일정으로는 13:10~13:55 학부모 상담과 13:30~14:30 진로 협의회(시간 겹침), 16:00~16:50 학년 협의가 있습니다." },
+    { "id": "db2-before-consult", "pass": false, "tools": ["get_my_day", "get_student_records", "get_my_students"], "alt": 5.45,
+      "toolSummaries": { "get_student_records": "그 이름의 학생이 이번 학기 이 학교에 없습니다", "get_my_students": "맡은 학생 없음(담임·부담임 반과 내 수업 기준)" },
+      "answer": "12월 18일(금) 학부모 상담을 앞두고 챙기셔야 할 사항과 일정입니다. - **시간 겹침 주의**: 13:10~13:55 [측정] 학부모 상담(시험학생API 학부모)과 13:30~14:30 [측정] 진로 협의회 시간이 겹치므로 일정을 조정해야 합니다. - **상담 전 확인**: 상담 대상 학생과 관련된 학교 기록 및 수업 평가 내용을 미리 확인해 두세요. - **오늘 주요 일정**: * 종일: 2학기 기말고사 (3일 중 3일째) * 09:05~09:50 [측정] 과학 탐구(수업) * 10:40~11:25 [측정] 과학 탐구(수업) * 13:10~13:55 [측정] 학부모 상담(시험학생API 학부모) * 13:30~14:30 [측정] 진로 협의회 * 16:00~16:50 [측정] 학년 협의 시간이 겹치는 **[측정] 학부모 상담**과 **[측정] 진로 협의회** 중 먼저 일정을 확인해 조율해 보세요." },
+    { "id": "db2-deadline", "pass": true, "tools": ["get_my_day"], "alt": 2.68,
+      "answer": "12월 18일(금) 마감인 항목은 다음과 같습니다. - **[측정] 탐구 보고서** ([측정] 과학 탐구) 오늘 17:00 마감 (현재 비공개 상태)" },
+    { "id": "db2-thursday", "pass": true, "tools": ["get_my_day"], "alt": 2.69 },
+    { "id": "db2-priority", "pass": true, "tools": ["get_my_day"], "alt": 2.63 },
+    { "id": "db2-reminder", "pass": true, "tools": ["get_my_day"], "alt": 2.78 }
+  ]
+}

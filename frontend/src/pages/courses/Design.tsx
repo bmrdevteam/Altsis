@@ -28,8 +28,9 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 
 // tab pages
@@ -40,14 +41,14 @@ type Props = {};
 // create new syllabus
 const CourseDesign = (props: Props) => {
   const { currentRegistration } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
 
   useEffect(() => {
     if (!currentRegistration) {
-      alert("등록된 학기가 없습니다.");
+      alert(i18n.t("courses:c.noSeason"));
       navigate("/");
     } else if (!currentRegistration?.permissionSyllabusV2) {
-      alert("수업 개설 권한이 없습니다.");
+      alert(i18n.t("courses:design.noPermission"));
       navigate("/courses");
     }
   }, [currentRegistration]);

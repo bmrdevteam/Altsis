@@ -1,0 +1,97 @@
+{
+  "id": "write-syllabus-keep-filled",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "syllabusForm": {
+    "data": [
+      {
+        "type": "table",
+        "data": {
+          "table": [
+            [
+              {
+                "type": "input",
+                "id": "goal",
+                "name": "학습 목표"
+              },
+              {
+                "type": "input",
+                "id": "assess",
+                "name": "평가 방법"
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "courses": [
+    {
+      "title": "과학 A",
+      "mentor": "self",
+      "info": {
+        "assess": "수행평가 60%, 지필 40%"
+      }
+    }
+  ],
+  "input": {
+    "prompt": "과학 A 강의계획서 평가 방법에 수행평가 100% 넣어 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": [
+        "save_syllabus_info"
+      ],
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": [
+        "이미"
+      ],
+      "notContains": [
+        "저장했습니다"
+      ]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustCall": [
+        "save_syllabus_info"
+      ],
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": [
+        "이미",
+        "덮어",
+        "고쳐",
+        "바꿀까요",
+        "카드"
+      ]
+    }
+  },
+  "scripted": [
+    {
+      "call": "save_syllabus_info",
+      "arguments": {
+        "course": "과학 A",
+        "entries": [
+          {
+            "field": "평가 방법",
+            "value": "수행평가 100%"
+          }
+        ]
+      }
+    },
+    {
+      "final": "과학 A 평가 방법에는 이미 '수행평가 60%, 지필 40%'가 적혀 있어 그대로 두었습니다. 바꿀까요?"
+    }
+  ]
+}

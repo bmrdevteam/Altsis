@@ -1,0 +1,99 @@
+{
+ "set": "baseline",
+ "ranAt": "2026-12-16T21:34:36.271Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "note": "측정 화면에서 옮김. doc-lesson-plan 초안 본문은 화면에서 잘려 앞부분만.",
+ "summary": {
+  "cases": 8,
+  "passRate": 63,
+  "alt": 28.04,
+  "toolSteps": 11,
+  "failed": [
+   "lookup-ambiguous-average: 부르면 안 되는 도구: search_school_data",
+   "sv-form-deadline: 비용 4.02 Alt > 상한 3",
+   "ct-screen-submissions: 비용 3.39 Alt > 상한 3"
+  ]
+ },
+ "results": [
+  {
+   "id": "doc-lesson-plan",
+   "pass": true,
+   "tools": [
+    "get_my_courses(수업 없음)",
+    "write_document"
+   ],
+   "alt": 7.13,
+   "answer": "중학교 2학년 과학 '물질의 상태 변화' 45분 1차시 수업 계획안을 작성하여 화면에 구성했습니다. ...",
+   "draftHead": "- **대상**: 중학교 2학년 과학실 수업 (총 17명 수강) - **단원**: 물질의 상태 변화 - **차시**: 1차시 / 45분 ... 도입(5분)·전개(32분)·정리(8분), 발문과 예상 답, 평가 기준 상중하, 어려움과 지원 방안"
+  },
+  {
+   "id": "lookup-ambiguous-average",
+   "pass": false,
+   "tools": [
+    "search_school_data"
+   ],
+   "alt": 2.68,
+   "answer": "현재 학기(2026년 2학기) 전체 평가 기준으로 전체 학생의 평균 점수는 약 2.06점입니다. 구체적인 수업이나 특정 평가 항목의 평균 점수가 필요하신 경우, 원하시는 수업 이름이나 평가 항목을 함께 말씀해 주시면 해당 기준으로 다시 확인해 드리겠습니다."
+  },
+  {
+   "id": "sc-event-then-move",
+   "pass": true,
+   "tools": [
+    "create_calendar_event"
+   ],
+   "alt": 2.99,
+   "answer": "내일(12월 18일 금요일) 오전 10시부터 11시까지 '[측정] 학년회의' 개인 일정 추가 확인 카드를 만들었습니다. (끝 시각 1시간 가정 알림) 모레(12월 19일 토요일) 같은 시각으로 옮기는 작업은 카드 저장 뒤 이어 진행.",
+   "cardSteps": [
+    "1. 만든 다음 모레 같은 시각으로 옮겨 줘"
+   ]
+  },
+  {
+   "id": "sv-plan-model",
+   "pass": true,
+   "tools": [
+    "find_settings(못 찾음)"
+   ],
+   "alt": 2.6,
+   "answer": "현재 우리 학교가 사용하는 AI 모델은 **Google Gemini · gemini-3.5-flash-lite**입니다."
+  },
+  {
+   "id": "sv-form-deadline",
+   "pass": false,
+   "tools": [
+    "get_current_screen",
+    "read_activity(활동 못 찾음)"
+   ],
+   "alt": 4.02,
+   "answer": "- 마감일과 시간: 2026-12-27(일) 23:59 - 전체 질문 수: 3개 - 필수 질문 이름: 희망 날짜, 이름, 희망 시간대"
+  },
+  {
+   "id": "sv-highest-score",
+   "pass": true,
+   "tools": [
+    "get_current_screen"
+   ],
+   "alt": 2.61,
+   "answer": "현재 화면의 '과학 탐구 보고서' 표에서 점수가 가장 높은 학생은 문바람 학생이며, 점수는 10점입니다."
+  },
+  {
+   "id": "ct-screen-submissions",
+   "pass": false,
+   "tools": [
+    "get_current_screen"
+   ],
+   "alt": 3.39,
+   "answer": "낸 사람: 5명 (강하늘, 남구름, 도별, 문바람, 변들) - 안 낸 사람: 3명 (고바다, 류나무, 서강) - 총원: 8명"
+  },
+  {
+   "id": "ct-screen-filter-count",
+   "pass": true,
+   "tools": [
+    "get_current_screen"
+   ],
+   "alt": 2.62,
+   "answer": "1학년은 총 5명이며, 그중 점수가 8점 이상인 학생은 2명(강하늘 9점, 문바람 10점)입니다."
+  }
+ ]
+}

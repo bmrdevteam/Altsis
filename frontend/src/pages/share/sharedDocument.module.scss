@@ -1,0 +1,187 @@
+/* 외부 공유로 여는 문서·파일 */
+$line: 1px solid var(--border-default-color);
+$narrow: 768px;
+
+.page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-color);
+  color: var(--accent-1);
+}
+
+.head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  min-height: 70px;
+  padding: 0 28px;
+  border-bottom: $line;
+
+  > img {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+  }
+
+  @media (max-width: $narrow) {
+    padding: 0 16px;
+  }
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+
+  small,
+  h1 {
+    display: block;
+    overflow: hidden;
+    margin: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    margin-bottom: 2px;
+    color: var(--accent-3);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  h1 {
+    font-size: 17px;
+    font-weight: 700;
+  }
+}
+
+.action {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--accent-1);
+  color: var(--background-color);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: $narrow) {
+    padding: 0 11px;
+
+    span {
+      display: none;
+    }
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.fill {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 60%;
+
+  > * {
+    flex: 1;
+  }
+}
+
+.pdf {
+  width: 100%;
+  border: 0;
+}
+
+.picture {
+  flex: none;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 24px;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+
+.notice {
+  padding: 48px 24px;
+  color: var(--accent-3);
+  text-align: center;
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 24px 48px;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: $line;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  svg {
+    flex-shrink: 0;
+    fill: currentColor;
+  }
+
+  strong {
+    overflow: hidden;
+    font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    flex: 1;
+    color: var(--accent-3);
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}

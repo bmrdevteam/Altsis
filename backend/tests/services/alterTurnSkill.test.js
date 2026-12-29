@@ -1,0 +1,135 @@
+import { codeOnlyTurn, filesOnlyTurn, filingAskTurn, isKnownTurnSkill, resolveTurnSkill } from "../../src/routes/alterTurnSkill.js";
+import { FILING_ASK_TAIL, materialAddsContent } from "../../src/alter/tools/lib/filingAsk.js";
+
+const ID = "64b000000000000000000001";
+
+describe("resolveTurnSkill", () => {
+  test("a custom skill turn runs and is stored as agent, whatever skill came with it", () => {
+    for (const rawSkill of ["chat", "syllabus-draft", "class-review", undefined]) {
+      expect(resolveTurnSkill({ rawSkill, rawCustomSkillId: ID })).toEqual({
+        skill: "agent",
+        chipSkill: "",
+        customSkillId: ID,
+        runAs: "agent",
+      });
+    }
+  });
+
+  test("a custom skill id that is not a 24-hex string is ignored", () => {
+    for (const bad of [{ $ne: null }, ["x"], "nope", 5, ""]) {
+      const got = resolveTurnSkill({ rawSkill: "chat", rawCustomSkillId: bad });
+      expect(got).toMatchObject({ skill: "chat", customSkillId: "", runAs: "chat" });
+    }
+  });
+
+  test("a school-work chip runs as agent but keeps its own name", () => {
+    expect(resolveTurnSkill({ rawSkill: "class-review" })).toEqual({
+      skill: "class-review",
+      chipSkill: "class-review",
+      customSkillId: "",
+      runAs: "agent",
+    });
+  });
+
+  test("응답 초안 칩은 화면에 넣을 재료가 없으면 에이전트가 사용자 말에서 내용을 옮기게 한다(재료 계약)", () => {
+    const fields = [{ fieldId: "doc", label: "기안문", type: "docResponse", template: "| 품명 | (작성) |" }];
+    const empty = { pageType: "form-response", fields, currentResponses: { doc: "| 품명 | (작성) |" } };
+    expect(resolveTurnSkill({ rawSkill: "form-response-draft", context: empty })).toMatchObject({ skill: "form-response-draft", runAs: "agent" });
+    // 첨부가 있거나 이미 쓴 칸이 있으면 실행기를 바로 부른다.
+    const withFile = { ...empty, attachments: [{ kind: "image", key: "alt/alter/r.png" }] };
+    expect(resolveTurnSkill({ rawSkill: "form-response-draft", context: withFile }).runAs).toBe("form-response-draft");
+    const written = { ...empty, currentResponses: { doc: "| 품명 | 복사 용지 |" } };
+    expect(resolveTurnSkill({ rawSkill: "form-response-draft", context: written }).runAs).toBe("form-response-draft");
+    // 바로 앞 답이 채울 칸 되묻기면 이번 말이 그 답이라 바로 만든다.
+    const history = [{ role: "assistant", content: "칸에 넣을 내용을 알려 주시면 바로 초안을 만들게요." }];
+    expect(resolveTurnSkill({ rawSkill: "form-response-draft", context: empty, history }).runAs).toBe("form-response-draft");
+  });
+
+  test("without a skill it falls back to chat when detection is off", () => {
+    expect(resolveTurnSkill({ autoDetectSkill: false, message: "평가 초안 작성해 줘" }).skill).toBe("chat");
+  });
+
+  test("chat with autoDetectSkill sent as true routes data and work questions (X01·X02)", () => {
+    expect(
+      resolveTurnSkill({ rawSkill: "chat", message: "12학년 학생 몇 명이야?", explicitDetect: true }).skill
+    ).toBe("search");
+    expect(resolveTurnSkill({ rawSkill: "chat", message: "오늘 할 일 알려줘", explicitDetect: true }).runAs).toBe(
+      "agent"
+    );
+  });
+
+  test("chat without an explicit autoDetectSkill stays chat", () => {
+    expect(resolveTurnSkill({ rawSkill: "chat", message: "12학년 학생 몇 명이야?" }).skill).toBe("chat");
+  });
+});
+
+describe("isKnownTurnSkill", () => {
+  test("knows catalog modes, the legacy name and school-work chips", () => {
+    for (const id of ["chat", "agent", "search", "syllabus-draft", "syllabus-review", "class-review"]) {
+      expect(isKnownTurnSkill(id)).toBe(true);
+    }
+  });
+
+  test("rejects anything else", () => {
+    for (const id of ["", "no-such-skill", "CHAT ", "__proto__", "constructor"]) {
+      expect(isKnownTurnSkill(id)).toBe(false);
+    }
+  });
+});
+
+describe("응답 초안 칩: 화면에도 말에도 재료가 없으면 모델 없이 묻는다(2026-12-21 sk-resp-thin)", () => {
+  const leave = {
+    pageType: "form-response",
+    formTitle: "교직원 휴가 신청",
+    fields: [
+      { fieldId: "f-date", type: "text", label: "휴가 기간" },
+      { fieldId: "f-why", type: "textarea", label: "사유" },
+    ],
+  };
+  const skill = "form-response-draft";
+
+  test("써 달라는 말만 있으면 채울 칸을 묻고 Alt 0", () => {
+    const out = filingAskTurn({ skill, message: "휴가 신청서 응답 써 줘", pageContext: leave });
+    expect(out.ask.question).toContain(FILING_ASK_TAIL);
+    expect(out.ask.facts).toContain("휴가 기간");
+    expect(out.tokenUsage).toBeNull();
+    expect(out.text).toBe(out.ask.question);
+    expect(codeOnlyTurn({ skill, runAs: "agent", message: "이 양식에 맞게 작성 가능한가요?", pageContext: leave })).not.toBeNull();
+  });
+
+  test("내용이 있으면 에이전트가 material로 옮긴다(null)", () => {
+    expect(filingAskTurn({ skill, message: "다음 주 가족 여행으로 휴가 신청서 써 줘", pageContext: leave })).toBeNull();
+    expect(filingAskTurn({ skill, message: "5월 3일부터 이틀 휴가", pageContext: leave })).toBeNull();
+  });
+
+  test("한 번만 묻고, 다른 화면·다른 스킬·AI 작업 요청은 보지 않는다", () => {
+    const history = [{ role: "assistant", content: `휴가 내용을 ${FILING_ASK_TAIL}` }];
+    expect(filingAskTurn({ skill, message: "견본으로 먼저 써 줘", pageContext: leave, history })).toBeNull();
+    expect(filingAskTurn({ skill, message: "휴가 신청서 응답 써 줘", pageContext: { ...leave, pageType: "board" } })).toBeNull();
+    expect(filingAskTurn({ skill: "document-draft", message: "응답 써 줘", pageContext: leave })).toBeNull();
+    expect(codeOnlyTurn({ skill, runAs: "agent", message: "휴가 신청서 응답 써 줘", pageContext: leave, aiTaskMode: { kind: "document" } })).toBeNull();
+  });
+
+  test("요청 말 낱말은 재료가 아니다", () => {
+    expect(materialAddsContent("휴가 신청서 응답 써 줘", leave)).toBe(false);
+    expect(materialAddsContent("이 양식에 맞게 기안 작성 가능한가요?", leave)).toBe(false);
+    expect(materialAddsContent("가족 행사로 휴가", leave)).toBe(true);
+  });
+});
+
+describe("붙인 파일을 넣기만 하는 턴", () => {
+  const photo = { kind: "image", name: "단체 사진.jpg", key: "a/alter/s/1.jpg" };
+  const page = { pageType: "form-response", filesOnly: true, attachments: [photo] };
+  test("모델 없이 대화에 남길 글만 준다", () => {
+    for (const skill of ["form-response-draft", "agent"]) {
+      expect(codeOnlyTurn({ skill, runAs: skill, message: "사진 넣어 줘", pageContext: page })).toMatchObject({
+        skill, text: "첨부한 파일을 양식의 파일 칸에 넣을게요.", said: [{ key: "say.turn.filesOnly" }], draft: null, tokenUsage: null,
+      });
+    }
+  });
+  test("화면이 정하지 않았거나 올라간 첨부가 없거나 AI 작업이면 보통 턴이다", () => {
+    expect(filesOnlyTurn({ skill: "agent", pageContext: { ...page, filesOnly: false } })).toBeNull();
+    expect(filesOnlyTurn({ skill: "agent", pageContext: { ...page, attachments: [{ kind: "image", name: "a" }] } })).toBeNull();
+    expect(codeOnlyTurn({ skill: "form-response-draft", runAs: "form-response-draft", message: "사진 넣어 줘", pageContext: page, aiTaskMode: { kind: "document" } })).toBeNull();
+  });
+});

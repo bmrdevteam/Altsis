@@ -1,4 +1,7 @@
+@use "chartPalette" as chart;
+
 :root {
+    @include chart.chart-palette-light;
 
     // primary color for the application
     --primary-color: rgb(49, 55, 117);
@@ -17,19 +20,13 @@
     --component-hover-color: rgb(225, 225, 225);
     --component-box-shadow: rgba(162, 162, 162, 0.15) 0px 8px 12px;
 
-    // black to white divided in 5 stops 
-    --accent-1: rgb(0, 0, 0);
+    // black to white divided in 6 stops
     --accent-1: rgb(0, 0, 0);
     --accent-2: rgb(51, 51, 51);
     --accent-3: rgb(102, 102, 102);
     --accent-4: rgb(153, 153, 153);
     --accent-5: rgb(204, 204, 204);
     --accent-6: rgb(255, 255, 255);
-
-    // @for $i from 0 to 255 {
-    //     --contrast-#{$i}: rgb(#{$i}, #{$i}, #{$i});
-    // }
-    // --contrast-225: rgb(225, 225, 225);
 
     // alert colors
     --alert-c1: rgb(255, 100, 100);
@@ -56,7 +53,7 @@
     --color-b6: rgb(225, 225, 255);
 
 
-    //border for the applicaion 
+    //border for the application
     --border-default: 1px solid rgb(230, 230, 230);
     --border-default-color: rgb(225, 225, 225);
 
@@ -64,21 +61,67 @@
     --btn-color-1: rgb(0, 0, 0);
     --btn-text-color-1: rgb(255, 255, 255);
 
+    // --- Semantic status colors ---
+    --status-success: #52c41a;
+    --status-success-bg: #f6ffed;
+    --status-success-border: #b7eb8f;
 
-    //
+    --status-info: #1677ff;
+    --status-info-bg: #e6f4ff;
+    --status-info-border: #91caff;
 
-    // -webkit-touch-callout: none;
-    // /* iOS Safari */
-    // -webkit-user-select: none;
-    // /* Safari */
-    // -khtml-user-select: none;
-    // /* Konqueror HTML */
-    // -moz-user-select: none;
-    // /* Old versions of Firefox */
-    // -ms-user-select: none;
-    // /* Internet Explorer/Edge */
-    // user-select: none;
-    // /* Non-prefixed version, currently */
+    --status-warning: #faad14;
+    --status-warning-bg: #fffbe6;
+    --status-warning-border: #ffe58f;
+
+    --status-error: #ff4d4f;
+    --status-error-bg: #fff2f0;
+    --status-error-border: #ffccc7;
+
+    // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
+    --tone-teal: #0e9f9f;
+    --tone-pink: #e0408e;
+    --tone-violet: #7c4dff;
+
+    // --- UI element colors ---
+    --highlight-color: #007affe0;
+    --highlight-text: rgb(255, 255, 255);
+    --current-time-color: #e53935;
+    --current-time-hover: rgba(0, 122, 255, 0.04);
+    --checkbox-checked: #0062c7;
+    --schedule-indicator: rgb(70, 133, 222);
+    --scrollbar-thumb: #babac0;
+    --toggle-inactive: #ccc;
+    --calendar-control-color: var(--primary-color);
+
+    // --- Chat colors ---
+    --chat-own-bg: #e8f5e9;
+    --chat-active-bg: #e8f0fe;
+    --chat-send-color: #1a73e8;
+
+    // --- Progress bar ---
+    --progress-default: #1677ff;
+    --progress-track: rgba(0, 0, 0, 0.06);
+
+    // --- Overlay ---
+    --overlay-bg: rgba(0, 0, 0, 0.3);
+
+    // 사진 크게 보기. 테마와 상관없이 늘 어두운 바탕이라 :root에만 둔다.
+    --photo-viewer-bg: rgba(0, 0, 0, 0.96);
+    --photo-viewer-text: rgb(255, 255, 255);
+    --photo-viewer-control: rgba(255, 255, 255, 0.14);
+    --photo-viewer-control-hover: rgba(255, 255, 255, 0.26);
+
+    // --- Event default bg ---
+    --event-default-bg: rgb(202, 222, 255);
+
+    // --- Placeholder text ---
+    --placeholder-color: rgb(171, 171, 171);
+
+    // --- Corner radius (shared by buttons, inputs, selects, tables, popups) ---
+    --radius-sm: 4px;
+    --radius-md: 8px;
+
     body,
     p,
     span,
@@ -91,7 +134,44 @@
 
 }
 
+// =============================================
+// PRINT: force light theme
+// =============================================
+@media print {
+    :root {
+        @include chart.chart-palette-light;
+        --primary-color: rgb(49, 55, 117);
+        --primary-text-color: rgb(49, 55, 117);
+        --primary-background-color: rgb(220, 222, 252);
+        --background-color: rgb(255, 255, 255);
+        --background-hover-color: rgb(245, 245, 245);
+        --canvas-color: rgb(255, 255, 255);
+        --component-color: rgb(245, 245, 245);
+        --component-hover-color: rgb(225, 225, 225);
+        --component-box-shadow: rgba(162, 162, 162, 0.15) 0px 8px 12px;
+        --accent-1: rgb(0, 0, 0);
+        --accent-2: rgb(51, 51, 51);
+        --accent-3: rgb(102, 102, 102);
+        --accent-4: rgb(153, 153, 153);
+        --accent-5: rgb(204, 204, 204);
+        --accent-6: rgb(255, 255, 255);
+        --alert-c1: rgb(255, 100, 100);
+        --border-default: 1px solid rgb(230, 230, 230);
+        --border-default-color: rgb(225, 225, 225);
+        --btn-color-1: rgb(0, 0, 0);
+        --btn-text-color-1: rgb(255, 255, 255);
+    }
+}
+
+// =============================================
+// DARK THEME
+// =============================================
 :root[data-theme="dark"] {
+    @include chart.chart-palette-dark;
+
+    --primary-color: rgb(140, 148, 220);
+    --primary-text-color: rgb(220, 226, 255);
+    --primary-background-color: rgb(40, 42, 70);
 
     --background-color: rgb(20, 20, 20);
     --background-hover-color: rgb(30, 30, 30);
@@ -101,8 +181,6 @@
     --component-hover-color: rgb(50, 50, 50);
 
     --component-box-shadow: none;
-
-
 
     --border-default: 1px solid rgb(45, 45, 45);
     --border-default-color: rgb(45, 45, 45);
@@ -114,11 +192,457 @@
     --accent-5: rgb(51, 51, 51);
     --accent-6: rgb(0, 0, 0);
 
+    --alert-c1: rgb(255, 120, 120);
 
+    --color-r1: rgb(255, 80, 80);
+    --color-r2: rgb(255, 100, 100);
+    --color-r3: rgb(200, 80, 80);
+    --color-r4: rgb(150, 60, 60);
+    --color-r5: rgb(100, 40, 40);
+    --color-r6: rgb(70, 30, 30);
 
-    --primary-text-color: rgb(220, 226, 255);
+    --color-g1: rgb(80, 220, 80);
+    --color-g2: rgb(100, 200, 100);
+    --color-g3: rgb(80, 160, 80);
+    --color-g4: rgb(60, 120, 60);
+    --color-g5: rgb(40, 80, 40);
+    --color-g6: rgb(30, 60, 30);
+
+    --color-b1: rgb(80, 80, 255);
+    --color-b2: rgb(100, 100, 255);
+    --color-b3: rgb(120, 120, 220);
+    --color-b4: rgb(90, 90, 170);
+    --color-b5: rgb(60, 60, 120);
+    --color-b6: rgb(40, 40, 80);
 
     --btn-color-1: rgb(100, 100, 100);
     --btn-text-color-1: rgb(255, 255, 255);
 
+    // --- Semantic status colors (dark) ---
+    --status-success: #73d13d;
+    --status-success-bg: rgba(82, 196, 26, 0.12);
+    --status-success-border: rgba(82, 196, 26, 0.3);
+
+    --status-info: #4096ff;
+    --status-info-bg: rgba(22, 119, 255, 0.12);
+    --status-info-border: rgba(22, 119, 255, 0.3);
+
+    --status-warning: #ffc53d;
+    --status-warning-bg: rgba(250, 173, 20, 0.12);
+    --status-warning-border: rgba(250, 173, 20, 0.3);
+
+    --status-error: #ff7875;
+    --status-error-bg: rgba(255, 77, 79, 0.12);
+    --status-error-border: rgba(255, 77, 79, 0.3);
+
+    // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
+    --tone-teal: #36cfc9;
+    --tone-pink: #ff85c0;
+    --tone-violet: #b69cff;
+
+    // --- UI element colors (dark) ---
+    --highlight-color: #0a84ff;
+    --highlight-text: rgb(255, 255, 255);
+    --current-time-color: #ff6b6b;
+    --current-time-hover: rgba(10, 132, 255, 0.08);
+    --checkbox-checked: #4096ff;
+    --schedule-indicator: rgb(80, 140, 230);
+    --scrollbar-thumb: rgb(80, 80, 80);
+    --toggle-inactive: rgb(70, 70, 70);
+    --calendar-control-color: rgb(140, 148, 220);
+
+    // --- Chat colors (dark) ---
+    --chat-own-bg: rgba(46, 125, 50, 0.2);
+    --chat-active-bg: rgba(66, 133, 244, 0.15);
+    --chat-send-color: #8ab4f8;
+
+    // --- Progress bar (dark) ---
+    --progress-default: #4096ff;
+    --progress-track: rgba(255, 255, 255, 0.08);
+
+    // --- Overlay (dark) ---
+    --overlay-bg: rgba(0, 0, 0, 0.5);
+
+    // --- Event default bg (dark) ---
+    --event-default-bg: rgba(80, 120, 200, 0.3);
+
+    // --- Placeholder text (dark) ---
+    --placeholder-color: rgb(100, 100, 100);
+}
+
+// =============================================
+// HIGH CONTRAST THEME
+// =============================================
+:root[data-theme="high-contrast"] {
+
+    --primary-color: rgb(0, 0, 160);
+    --primary-text-color: rgb(0, 0, 160);
+    --primary-background-color: rgb(200, 200, 255);
+
+    --background-color: rgb(255, 255, 255);
+    --background-hover-color: rgb(230, 230, 230);
+
+    --canvas-color: rgb(255, 255, 255);
+    --component-color: rgb(235, 235, 235);
+    --component-hover-color: rgb(200, 200, 200);
+    --component-box-shadow: rgba(0, 0, 0, 0.25) 0px 4px 8px;
+
+    --accent-1: rgb(0, 0, 0);
+    --accent-2: rgb(20, 20, 20);
+    --accent-3: rgb(60, 60, 60);
+    --accent-4: rgb(100, 100, 100);
+    --accent-5: rgb(180, 180, 180);
+    --accent-6: rgb(255, 255, 255);
+
+    --alert-c1: rgb(220, 0, 0);
+
+    --color-r1: rgb(200, 0, 0);
+    --color-r2: rgb(220, 40, 40);
+    --color-r3: rgb(180, 30, 30);
+    --color-r4: rgb(140, 20, 20);
+    --color-r5: rgb(255, 200, 200);
+    --color-r6: rgb(255, 230, 230);
+
+    --color-g1: rgb(0, 140, 0);
+    --color-g2: rgb(30, 160, 30);
+    --color-g3: rgb(20, 120, 20);
+    --color-g4: rgb(10, 90, 10);
+    --color-g5: rgb(200, 255, 200);
+    --color-g6: rgb(230, 255, 230);
+
+    --color-b1: rgb(0, 0, 200);
+    --color-b2: rgb(30, 30, 220);
+    --color-b3: rgb(20, 20, 180);
+    --color-b4: rgb(10, 10, 140);
+    --color-b5: rgb(200, 200, 255);
+    --color-b6: rgb(230, 230, 255);
+
+    --border-default: 2px solid rgb(0, 0, 0);
+    --border-default-color: rgb(0, 0, 0);
+
+    --btn-color-1: rgb(0, 0, 0);
+    --btn-text-color-1: rgb(255, 255, 255);
+
+    // --- Semantic status colors (high-contrast) ---
+    --status-success: #2e7d00;
+    --status-success-bg: #e8f5e9;
+    --status-success-border: #2e7d00;
+
+    --status-info: #0050b3;
+    --status-info-bg: #e3f2fd;
+    --status-info-border: #0050b3;
+
+    --status-warning: #e65100;
+    --status-warning-bg: #fff3e0;
+    --status-warning-border: #e65100;
+
+    --status-error: #c62828;
+    --status-error-bg: #ffebee;
+    --status-error-border: #c62828;
+
+    // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
+    --tone-teal: #00696b;
+    --tone-pink: #ad1457;
+    --tone-violet: #6a1b9a;
+
+    // --- UI element colors (high-contrast) ---
+    --highlight-color: #0050b3;
+    --highlight-text: rgb(255, 255, 255);
+    --current-time-color: #c62828;
+    --current-time-hover: rgba(0, 80, 179, 0.1);
+    --checkbox-checked: #0050b3;
+    --schedule-indicator: #0050b3;
+    --scrollbar-thumb: rgb(100, 100, 100);
+    --toggle-inactive: rgb(150, 150, 150);
+    --calendar-control-color: rgb(0, 0, 160);
+
+    // --- Chat colors (high-contrast) ---
+    --chat-own-bg: #c8e6c9;
+    --chat-active-bg: #bbdefb;
+    --chat-send-color: #0050b3;
+
+    --progress-default: #0050b3;
+    --progress-track: rgba(0, 0, 0, 0.12);
+
+    --overlay-bg: rgba(0, 0, 0, 0.5);
+    --event-default-bg: rgb(180, 200, 255);
+    --placeholder-color: rgb(100, 100, 100);
+}
+
+// =============================================
+// SEPIA THEME
+// =============================================
+:root[data-theme="sepia"] {
+
+    --primary-color: rgb(101, 67, 33);
+    --primary-text-color: rgb(101, 67, 33);
+    --primary-background-color: rgb(237, 224, 200);
+
+    --background-color: rgb(244, 236, 216);
+    --background-hover-color: rgb(235, 225, 200);
+
+    --canvas-color: rgb(249, 243, 230);
+    --component-color: rgb(235, 225, 200);
+    --component-hover-color: rgb(220, 208, 180);
+    --component-box-shadow: rgba(120, 100, 60, 0.12) 0px 8px 12px;
+
+    --accent-1: rgb(50, 35, 20);
+    --accent-2: rgb(80, 60, 40);
+    --accent-3: rgb(120, 100, 75);
+    --accent-4: rgb(160, 140, 110);
+    --accent-5: rgb(210, 195, 170);
+    --accent-6: rgb(249, 243, 230);
+
+    --alert-c1: rgb(200, 80, 60);
+
+    --color-r1: rgb(200, 60, 40);
+    --color-r2: rgb(210, 90, 70);
+    --color-r3: rgb(220, 120, 100);
+    --color-r4: rgb(230, 160, 145);
+    --color-r5: rgb(240, 200, 190);
+    --color-r6: rgb(245, 225, 218);
+
+    --color-g1: rgb(60, 140, 40);
+    --color-g2: rgb(80, 160, 60);
+    --color-g3: rgb(110, 175, 90);
+    --color-g4: rgb(150, 200, 130);
+    --color-g5: rgb(200, 225, 190);
+    --color-g6: rgb(225, 238, 215);
+
+    --color-b1: rgb(50, 80, 150);
+    --color-b2: rgb(70, 100, 170);
+    --color-b3: rgb(100, 125, 185);
+    --color-b4: rgb(140, 160, 200);
+    --color-b5: rgb(190, 200, 220);
+    --color-b6: rgb(220, 225, 235);
+
+    --border-default: 1px solid rgb(200, 185, 155);
+    --border-default-color: rgb(200, 185, 155);
+
+    --btn-color-1: rgb(80, 60, 35);
+    --btn-text-color-1: rgb(249, 243, 230);
+
+    // --- Semantic status colors (sepia) ---
+    --status-success: #5a8a1e;
+    --status-success-bg: rgba(90, 138, 30, 0.1);
+    --status-success-border: rgba(90, 138, 30, 0.3);
+
+    --status-info: #3b6fa0;
+    --status-info-bg: rgba(59, 111, 160, 0.1);
+    --status-info-border: rgba(59, 111, 160, 0.3);
+
+    --status-warning: #b8860b;
+    --status-warning-bg: rgba(184, 134, 11, 0.1);
+    --status-warning-border: rgba(184, 134, 11, 0.3);
+
+    --status-error: #b33a3a;
+    --status-error-bg: rgba(179, 58, 58, 0.1);
+    --status-error-border: rgba(179, 58, 58, 0.3);
+
+    // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
+    --tone-teal: #2f7f79;
+    --tone-pink: #a8487a;
+    --tone-violet: #6b4f9e;
+
+    // --- UI element colors (sepia) ---
+    --highlight-color: #7a5c3a;
+    --highlight-text: rgb(249, 243, 230);
+    --current-time-color: #b33a3a;
+    --current-time-hover: rgba(122, 92, 58, 0.06);
+    --checkbox-checked: #5a7a3a;
+    --schedule-indicator: #7a5c3a;
+    --scrollbar-thumb: rgb(180, 165, 135);
+    --toggle-inactive: rgb(200, 185, 155);
+    --calendar-control-color: rgb(101, 67, 33);
+
+    // --- Chat colors (sepia) ---
+    --chat-own-bg: rgba(90, 122, 58, 0.15);
+    --chat-active-bg: rgba(122, 92, 58, 0.12);
+    --chat-send-color: #7a5c3a;
+
+    --progress-default: #7a5c3a;
+    --progress-track: rgba(80, 60, 35, 0.08);
+
+    --overlay-bg: rgba(50, 35, 20, 0.3);
+    --event-default-bg: rgb(220, 208, 180);
+    --placeholder-color: rgb(160, 140, 110);
+}
+
+// =============================================
+// WARM NAVY THEME (beta) — design direction B
+// Warm off-white surfaces, hairline borders, navy accent, rounder corners.
+// =============================================
+:root[data-theme="warm"] {
+
+    --primary-color: #2e3480;
+    --primary-text-color: #2e3480;
+    --primary-background-color: #eceefb;
+
+    --background-color: #faf9f6;
+    --background-hover-color: #f2f0ea;
+
+    --canvas-color: #ffffff;
+    --theme-card-bg: #ffffff;
+    --component-color: #f2f0ea;
+    --component-hover-color: #e8e4db;
+    --component-box-shadow: rgba(40, 32, 20, 0.08) 0px 6px 20px;
+
+    --accent-1: #1d1b18;
+    --accent-2: #3a362f;
+    --accent-3: #6a645a;
+    --accent-4: #9a9488;
+    --accent-5: #d6d1c6;
+    --accent-6: #ffffff;
+
+    --alert-c1: #c2410c;
+
+    --color-r1: #b42318;
+    --color-r2: #c2410c;
+    --color-r3: #dc6a3c;
+    --color-r4: #eda383;
+    --color-r5: #f6c9b4;
+    --color-r6: #fdeee4;
+
+    --color-g1: #1f6b3f;
+    --color-g2: #2f7d4f;
+    --color-g3: #4f9a6c;
+    --color-g4: #8cc2a0;
+    --color-g5: #c3e1cd;
+    --color-g6: #e5f2ea;
+
+    --color-b1: #2e3480;
+    --color-b2: #3f469a;
+    --color-b3: #5f66b8;
+    --color-b4: #959bd6;
+    --color-b5: #c7cbf3;
+    --color-b6: #eceefb;
+
+    --border-default: 1px solid #e7e3da;
+    --border-default-color: #e7e3da;
+
+    --btn-color-1: #2e3480;
+    --btn-text-color-1: #ffffff;
+
+    // --- Semantic status colors (warm) ---
+    --status-success: #2f7d4f;
+    --status-success-bg: #e5f2ea;
+    --status-success-border: #b9dcc6;
+
+    --status-info: #2e3480;
+    --status-info-bg: #eceefb;
+    --status-info-border: #c7cbf3;
+
+    --status-warning: #b45309;
+    --status-warning-bg: #fdf3e1;
+    --status-warning-border: #f3d29b;
+
+    --status-error: #c2410c;
+    --status-error-bg: #fdeee4;
+    --status-error-border: #f6c4a8;
+
+    // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
+    --tone-teal: #0b7285;
+    --tone-pink: #b03a78;
+    --tone-violet: #6d4bb0;
+
+    // --- UI element colors (warm) ---
+    --highlight-color: #2e3480;
+    --highlight-text: #ffffff;
+    --current-time-color: #c2410c;
+    --current-time-hover: rgba(46, 52, 128, 0.05);
+    --checkbox-checked: #2e3480;
+    --schedule-indicator: #2e3480;
+    --scrollbar-thumb: #cfc9bd;
+    --toggle-inactive: #d6d1c6;
+    --calendar-control-color: #2e3480;
+
+    // --- Chat colors (warm) ---
+    --chat-own-bg: #e5f2ea;
+    --chat-active-bg: #eceefb;
+    --chat-send-color: #2e3480;
+
+    --progress-default: #2e3480;
+    --progress-track: #ece9e1;
+
+    --overlay-bg: rgba(29, 27, 24, 0.35);
+    --event-default-bg: #eceefb;
+    --placeholder-color: #9a9488;
+
+    // Hero band colors for the modern style (see [data-style="modern"] below)
+    --theme-hero-bg: #2e3480;
+    --theme-hero-subtext: #c7cbf3;
+}
+
+
+// 보드 화면이 쓰는 별칭은 모든 스타일에서 뜻이 있게 둔다(#2615: 「기본」 스타일에서 이 이름이 비어
+// 점수 칸·검색 칸 테두리가 없고 안내 글이 쓴 글과 같은 색이었다). 새 디자인도 같은 값을 쓴다.
+:root {
+    --text-color-1: var(--accent-1);
+    --text-color-2: var(--accent-3);
+    --border-color: var(--border-default-color);
+    --background-color-1: var(--background-color);
+    --background-color-2: var(--background-hover-color);
+    // 떠 있는 메뉴·카드의 바탕. 비어 있으면 투명해져 뒤의 글이 비쳐 보인다. 테마가 --theme-card-bg로 바꿀 수 있다(warm).
+    --card-bg: var(--theme-card-bg, var(--background-color));
+
+    // 메모지의 색조: 메모는 노랑, 알림이 있으면 파랑. 카드 바탕에 섞어 쓰므로 어두운 테마에서도 읽힌다.
+    --note-tone-memo: #f2c21a;
+    --note-tone-alarm: #4f74e8;
+
+    // 공개 템플릿의 묶음 색(#2818). 묶음마다 한 가지 색조이고, 화면은 이것을 바탕색·글자색에 섞어 쓴다
+    // (style/_templateTone.scss) — 그래서 밝은·어두운 테마와 사용자 테마에서 모두 읽힌다.
+    // 색조는 차트 기본 팔레트(테마마다 밝기를 맞춘 8색)에서 가져온다. 「기타」는 색 없이 보조 글자색이다.
+    --template-tone-request: var(--chart-default-1);
+    --template-tone-lesson: var(--chart-default-3);
+    --template-tone-record: var(--chart-default-5);
+    --template-tone-survey: var(--chart-default-2);
+    --template-tone-etc: var(--text-color-2);
+    --template-tone-timetable: var(--chart-default-6);
+    --template-tone-syllabus: var(--chart-default-8);
+    --template-tone-print: var(--chart-default-4);
+    --template-tone-pack: var(--chart-default-7);
+    --template-tone-boardPost: var(--chart-default-5);
+    --template-tone-board: var(--chart-default-1);
+}
+
+// =============================================
+// MODERN STYLE (beta) — design direction B, shape only
+// Independent of the color theme: set by data-style on :root
+// (themeContext). Works with every color theme; colors come from it.
+// =============================================
+:root[data-style="modern"] {
+    --radius-sm: 10px;
+    --radius-md: 10px;
+
+    // Tokens the board screens use that the color themes don't define.
+    --text-color-1: var(--accent-1);
+    --text-color-2: var(--accent-3);
+    --border-color: var(--border-default-color);
+    --background-color-2: var(--background-hover-color);
+
+    // Hero band (board / course header). A theme may set --theme-hero-*;
+    // otherwise the band is the theme's primary color darkened so white
+    // text stays readable on light primaries (e.g. the dark theme).
+    --hero-bg: var(
+        --theme-hero-bg,
+        color-mix(in srgb, var(--primary-color) 60%, #0b1220)
+    );
+    --hero-text: #ffffff;
+    --hero-subtext: var(
+        --theme-hero-subtext,
+        color-mix(in srgb, #ffffff 78%, var(--primary-color))
+    );
+    --hero-cell: rgba(255, 255, 255, 0.12);
+
+    --card-radius: 12px;
+    --table-header-bg: color-mix(in srgb, var(--primary-color) 4%, var(--card-bg));
+    --row-hover-bg: color-mix(in srgb, var(--primary-color) 5%, var(--card-bg));
+
+    // Chat bubbles: mine is a light tint of the primary color (quote/file
+    // contents inside keep the normal text color), theirs a light gray.
+    --chat-mine-bg: color-mix(in srgb, var(--primary-color) 14%, var(--card-bg));
+    --chat-theirs-bg: color-mix(in srgb, var(--accent-1) 6%, var(--card-bg));
+
+    // Code / SQL blocks (Alter): a faint tint of the text color on the card.
+    --code-bg: color-mix(in srgb, var(--accent-1) 4%, var(--card-bg));
 }

@@ -27,7 +27,12 @@
  *
  */
 
-import { useEffect, useState, useRef } from "react";
+import i18n from "i18n";
+import { avatarFallback } from "utils/avatarFallback";
+import AcademyMenu from "pages/admin/AcademyMenu";
+import { PanelButton } from "components/panel/Panel";
+import { PageActions } from "components/sideMenu/PageHead";
+import { useEffect, useState } from "react";
 
 // style
 import style from "style/pages/admin/schools.module.scss";
@@ -36,11 +41,9 @@ import style from "style/pages/admin/schools.module.scss";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 // components
-import NavigationLinks from "components/navigationLinks/NavigationLinks";
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
-import { useAuth } from "contexts/authContext";
-import Skeleton from "components/skeleton/Skeleton";
+import useCheckedRows from "components/tableV2/useCheckedRows";
 
 // popup/tab elements
 import EditPopup from "./popup/EditPopup/Index";
@@ -50,14 +53,20 @@ import SchoolBulkPopup from "./popup/SchoolBulkPopup/Index";
 import RemoveBulkPopup from "./popup/RemoveBulkPopup/Index";
 
 import _ from "lodash";
-import Svg from "assets/svg/Svg";
 import Popup from "components/popup/Popup";
+import UserActiveControls from "components/userActivation/UserActiveControls";
+import {
+  activeStatusColumn,
+  applyActiveState,
+  filterUsersByActive,
+  TActiveFilter,
+  withActiveStatus,
+} from "components/userActivation/userActivation";
 
 type Props = {};
 
 const Users = (props: Props) => {
   const { UserAPI } = useAPIv2();
-  const { currentUser } = useAuth();
 
   const [isLoading, setIsLoading] = useState(true);
 
@@ -75,52 +84,12 @@ const Users = (props: Props) => {
   const [removeBulkPopupActive, setRemoveBulkPopupActive] =
     useState<boolean>(false);
 
-  const userSelectRef = useRef<any[]>([]);
+  const { withChecks, onChange: onCheck, pickedOf, clear: clearChecks } = useCheckedRows();
+  const picked: any[] = pickedOf(userList);
+  const [activeFilter, setActiveFilter] = useState<TActiveFilter>("all");
 
   const addUserList = (users: any[]) => {
     setUserList([...userList, ...users]);
-  };
-
-  const handleInlineUpdate = async (row: any, field: "userName" | "email" | "tel") => {
-    try {
-      const userId = row._id;
-      const value = row[field] ?? "";
-      const originalUser = userList.find((u) => u._id === userId);
-
-      if (!originalUser || originalUser[field] === value) {
-        return;
-      }
-
-      if (field === "userName") {
-        await UserAPI.UUserName({
-          params: { uid: userId },
-          data: { userName: value },
-        });
-      } else if (field === "email") {
-        await UserAPI.UUserEmail({
-          params: { uid: userId },
-          data: { email: value !== "" ? value : undefined },
-        });
-      } else if (field === "tel") {
-        await UserAPI.UUserTel({
-          params: { uid: userId },
-          data: { tel: value !== "" ? value : undefined },
-        });
-      }
-
-      // Update local state
-      const updatedList = userList.map((u) => {
-        if (u._id === userId) {
-          return { ...u, [field]: value };
-        }
-        return u;
-      });
-      setUserList(updatedList);
-      alert(SUCCESS_MESSAGE);
-    } catch (err: any) {
-      ALERT_ERROR(err);
-      setIsLoading(true); // Reload to get correct data
-    }
   };
 
   const popUserList = (_ids: any[]) => {
@@ -131,87 +100,60 @@ const Users = (props: Props) => {
     );
   };
 
+  /** 표에서 고른 사람이 있어야 여는 창 */
+  const withSelected = (openPopup: (open: boolean) => void) => {
+    if (picked.length === 0) alert(i18n.t("admin:users.noneSelected"));
+    else openPopup(true);
+  };
+
   useEffect(() => {
     if (isLoading) {
       UserAPI.RUsers({})
         .then(({ users }) => {
           setUserList(users);
-          userSelectRef.current = [];
+          clearChecks();
           setIsLoading(false);
         })
-        .catch(() => {
-          alert("failed to load data");
-        });
+        .catch(ALERT_ERROR);
     }
     return () => {};
   }, [isLoading]);
 
   return (
     <>
-      <div className={style.section}>
-        <div className={style.title}>사용자</div>
-        <div className={style.description}>
-              {currentUser !== undefined ? (
-                `${currentUser.academyName} / ${currentUser.academyId}`
-              ) : (
-                <Skeleton height="22px" width="20%" />
-              )}
-            </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            margin: "24px 12px",
-          }}
-        >
-          <div style={{ display: "flex", gap: "12px" }}>
-            <Button
-              type="ghost"
-              onClick={() => {
-                setAddSelectPopupActive(true);
-              }}
-            >
-              <Svg type={"userPlus"} width="28px" height="28px" />
-            </Button>
-
-            <Button
-              type="ghost"
-              onClick={() => {
-                if (userSelectRef.current.length === 0) {
-                  alert("선택된 사용자가 없습니다.");
-                } else {
-                  setSchoolBulkPopupActive(true);
-                }
-              }}
-            >
-              <Svg type={"institution"} width="28px" height="28px" />
-            </Button>
-          </div>
-
-          <div style={{ display: "flex" }}>
-            <Button
-              type="ghost"
-              onClick={() => {
-                if (userSelectRef.current.length === 0) {
-                  alert("선택된 사용자가 없습니다.");
-                } else {
-                  setRemoveBulkPopupActive(true);
-                }
-              }}
-            >
-              <Svg type={"userMinus"} width="28px" height="28px" />
-            </Button>
-          </div>
-        </div>
+      <AcademyMenu current="users">
+        <PageActions>
+          <PanelButton kind="primary" onClick={() => setAddSelectPopupActive(true)}>
+            {i18n.t("admin:forms.addBtn")}
+          </PanelButton>
+          <PanelButton onClick={() => withSelected(setSchoolBulkPopupActive)}>{i18n.t("admin:users.schoolBtn")}</PanelButton>
+          <PanelButton kind="danger" onClick={() => withSelected(setRemoveBulkPopupActive)}>{i18n.t("admin:c.delete")}</PanelButton>
+        </PageActions>
+        {!isLoading && (
+          <UserActiveControls
+            users={userList}
+            filter={activeFilter}
+            onFilterChange={(next) => {
+              clearChecks();
+              setActiveFilter(next);
+            }}
+            getSelected={() => picked}
+            onUpdated={(updatedIds, isActive) =>
+              setUserList((prev) =>
+                applyActiveState(prev, updatedIds, isActive)
+              )
+            }
+          />
+        )}
 
         {!isLoading && (
           <Table
             type="object-array"
             control
             data={
-              userList.map((user: any) => {
+              withChecks(filterUsersByActive(userList, activeFilter)).map((user: any) => {
                 return {
-                  ...user,
+                  ...withActiveStatus(user),
                   schoolsText:
                     user.schools.length > 0
                       ? _.join(
@@ -220,14 +162,10 @@ const Users = (props: Props) => {
                         )
                       : "",
                 };
-              }) || []
+              })
             }
             defaultPageBy={50}
-            onChange={(value: any[]) => {
-              userSelectRef.current = _.filter(value, {
-                tableRowChecked: true,
-              });
-            }}
+            onChange={onCheck}
             header={[
               {
                 text: "",
@@ -236,58 +174,64 @@ const Users = (props: Props) => {
                 width: "48px",
               },
               {
-                text: "등급",
+                text: i18n.t("admin:c.grade"),
                 key: "auth",
+                card: "sub",
                 textAlign: "center",
                 type: "status",
                 fontSize: "12px",
                 fontWeight: "600",
                 status: {
-                  admin: { text: "관리자", color: "red" },
-                  manager: { text: "매니저", color: "violet" },
-                  member: { text: "멤버", color: "gray" },
+                  admin: { text: i18n.t("admin:c.admin"), color: "red" },
+                  manager: { text: i18n.t("admin:c.manager"), color: "purple" },
+                  member: { text: i18n.t("admin:c.member"), color: "gray" },
                 },
                 width: "100px",
               },
+              { ...activeStatusColumn(), card: "badge" },
               {
-                text: "이름",
+                text: i18n.t("admin:c.name"),
                 key: "userName",
-                type: "input",
-                textAlign: "center",
-                onBlur: (row: any) => handleInlineUpdate(row, "userName"),
-              },
-              {
-                text: "ID",
-                key: "userId",
+                card: "title",
+                lead: (row: any) => <img src={avatarFallback(row.userName, row._id)} alt="" width={40} height={40} />,
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "이메일",
+                text: "ID",
+                key: "userId",
+                card: "sub",
+                type: "text",
+                textAlign: "center",
+              },
+              {
+                text: i18n.t("admin:c.email"),
                 key: "email",
-                type: "input",
+                type: "text",
                 textAlign: "center",
-                onBlur: (row: any) => handleInlineUpdate(row, "email"),
               },
               {
-                text: "전화번호",
+                text: i18n.t("admin:c.tel"),
                 key: "tel",
-                type: "input",
+                type: "text",
                 textAlign: "center",
-                onBlur: (row: any) => handleInlineUpdate(row, "tel"),
               },
               {
-                text: "학교",
+                text: i18n.t("admin:c.school"),
                 key: "schoolsText",
                 textAlign: "center",
                 type: "text",
                 whiteSpace: "pre",
               },
               {
-                text: "자세히",
+                text: i18n.t("admin:c.detail"),
+                card: "open",
                 type: "button",
                 onClick: (e: any) => {
-                  setSelectedUser(userList[e.tableRowIndex - 1]);
+                  // 필터로 행 순서가 바뀌므로 _id로 찾는다.
+                  setSelectedUser(
+                    userList.find((user: any) => user._id === e._id) || {}
+                  );
                   setEditPopupActive(true);
                 },
 
@@ -303,7 +247,7 @@ const Users = (props: Props) => {
             ]}
           />
         )}
-      </div>
+      </AcademyMenu>
       {editPopupActive && selectedUser?._id && (
         <EditPopup
           user={selectedUser}
@@ -316,7 +260,7 @@ const Users = (props: Props) => {
           setState={setAddSelectPopupActive}
           style={{ maxWidth: "480px", width: "100%" }}
           closeBtn
-          title="사용자 생성"
+          title={i18n.t("admin:users.createTitle")}
           contentScroll
         >
           <div className={style.popup}>
@@ -333,7 +277,7 @@ const Users = (props: Props) => {
                 marginTop: "24px",
               }}
             >
-              + 단일 사용자 생성
+              {i18n.t("admin:users.createOne")}
             </Button>
             <Button
               type={"ghost"}
@@ -348,7 +292,7 @@ const Users = (props: Props) => {
                 marginTop: "24px",
               }}
             >
-              + 사용자 일괄 생성
+              {i18n.t("admin:users.createBulk")}
             </Button>
           </div>
         </Popup>
@@ -371,14 +315,14 @@ const Users = (props: Props) => {
       {schoolBulkPopup && (
         <SchoolBulkPopup
           setPopupActive={setSchoolBulkPopupActive}
-          selectedUserList={userSelectRef.current}
+          selectedUserList={picked}
           setIsLoading={setIsLoading}
         />
       )}
       {removeBulkPopupActive && (
         <RemoveBulkPopup
           setPopupActive={setRemoveBulkPopupActive}
-          selectedUserList={userSelectRef.current}
+          selectedUserList={picked}
           popUserList={popUserList}
         />
       )}

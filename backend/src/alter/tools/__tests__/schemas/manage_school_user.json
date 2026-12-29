@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string",
+      "enum": [
+        "manager",
+        "member"
+      ],
+      "description": "바꿀 학교 등급: manager 학교 관리자로 지정, member 구성원으로(학교 관리자 해제)"
+    },
+    "people": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "description": "이 학교 사용자의 이름 또는 아이디"
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "level",
+    "people",
+    "next_steps"
+  ],
+  "additionalProperties": false
+}

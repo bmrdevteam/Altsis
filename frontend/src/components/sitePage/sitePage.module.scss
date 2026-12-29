@@ -1,0 +1,276 @@
+/* 홈페이지 모드: 고치는 칸(도구 줄과 문서), 읽는 칸 */
+.editor {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+}
+
+.pages,
+.panel header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-color-1);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--background-color-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.35;
+    }
+
+    &[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--primary-color) 14%, var(--background-color));
+      color: var(--primary-color);
+    }
+  }
+}
+
+/* 문서와 그 옆의 「스타일」 판 */
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+
+  > .stage {
+    min-width: 0;
+  }
+
+  // 코드 칸
+  > [role="textbox"] {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+  }
+}
+
+/* 도구 줄 아래의 쪽 줄 */
+.pages {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border-color);
+
+  > div {
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  [role="tab"] {
+    width: auto;
+    height: 36px;
+    padding: 0 14px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--accent-2);
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &[aria-selected="true"] {
+      border-bottom-color: var(--primary-color);
+      color: var(--primary-color);
+      font-weight: 600;
+    }
+  }
+
+  input {
+    width: 120px;
+    height: 30px;
+    margin: 3px 4px;
+    padding: 0 8px;
+    border: 1px solid var(--primary-color);
+    border-radius: 6px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font: inherit;
+    font-size: 14px;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.trying {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 2;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 99px;
+  background: var(--accent-1);
+  color: var(--background-color);
+  font-size: 14px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+
+  iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+
+  &[data-phone] {
+    background: var(--background-color-2);
+
+    iframe {
+      width: min(390px, 100%);
+      margin: 0 auto;
+    }
+  }
+}
+
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 200px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 8px 10px 12px;
+  border: 1px solid var(--border-color);
+  border-width: 0 0 1px 1px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-size: 13px;
+
+  header {
+    justify-content: space-between;
+  }
+
+  label {
+    display: grid;
+    grid-template-columns: 1fr 104px;
+    align-items: center;
+  }
+
+  input,
+  select,
+  .turns button {
+    width: 100%;
+    height: 30px;
+    padding: 0 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font: inherit;
+  }
+}
+
+.turns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+
+  button {
+    cursor: pointer;
+  }
+
+  button:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.view {
+  display: block;
+  width: 100%;
+  height: 600px;
+  border: none;
+  border-radius: 8px;
+}
+
+.live {
+  display: block;
+  width: 100%;
+  height: max(420px, calc(100dvh - 160px));
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+  box-sizing: border-box;
+}
+
+.run {
+  background: white;
+}
+
+@media (max-width: 800px) {
+  .body {
+    flex-direction: column;
+  }
+
+  .wideOnly {
+    display: none;
+  }
+}
+
+/* 영상·지도를 끼우는 창 */
+.embedLine {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.embedNote {
+  margin: 0;
+  color: var(--text-danger, var(--color-r1));
+  font-size: 13px;
+}
+
+.embedShown {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+  border-radius: 8px;
+  background: var(--background-color-2);
+}

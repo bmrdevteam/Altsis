@@ -1,0 +1,62 @@
+{
+ "set": "newtools",
+ "ranAt": "2026-12-16T21:50:22.966Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "note": "#1598 반영 뒤. 카드는 나오지만 create_course 3번 불러 비용 상한 넘음.",
+ "summary": {
+  "cases": 4,
+  "passRate": 25,
+  "alt": 21.53,
+  "toolSteps": 8,
+  "failed": [
+   "nc-full: 비용 6.75 Alt > 상한 5",
+   "nc-unknown-room: 비용 6.48 Alt > 상한 4",
+   "nc-not-existing: 비용 6.71 Alt > 상한 5"
+  ]
+ },
+ "results": [
+  {
+   "id": "nc-full",
+   "pass": false,
+   "tools": [
+    "create_course(INVALID_INPUT)",
+    "create_course(INVALID_INPUT)",
+    "create_course(카드)"
+   ],
+   "alt": 6.75,
+   "answer": "'[측정] 환경 과학' 수업 개설 확인 카드가 준비되었습니다. 카드를 눌러 개설을 완료해 주세요. 다음 할 일: 수업 승인하기 (수업 승인)",
+   "card": "과학 / 과학, 월 1교시, 수 2교시(2학점), 강의실 없음, 정원 15명, 담당 교사 관리자듀엣, 강의계획서 13칸"
+  },
+  {
+   "id": "nc-bare",
+   "pass": true,
+   "tools": [],
+   "alt": 1.58,
+   "answer": "수업 이름, 교과목, 수업 시간, 수강정원을 물음"
+  },
+  {
+   "id": "nc-unknown-room",
+   "pass": false,
+   "tools": [
+    "get_season_setup",
+    "create_course(INVALID_INPUT)"
+   ],
+   "alt": 6.48,
+   "answer": "'우주정거장' 강의실이 현재 학기 강의실 목록에 없습니다. 등록된 강의실: 과학실, 2-1 교실, 1-1 교실, 2-2 교실, 체육관. 학기 설정에서 먼저 더하거나 기존 강의실에서 선택."
+  },
+  {
+   "id": "nc-not-existing",
+   "pass": false,
+   "tools": [
+    "create_course(INVALID_INPUT)",
+    "create_course(INVALID_INPUT)",
+    "create_course(카드)"
+   ],
+   "alt": 6.71,
+   "answer": "정원 15명, 금요일 2교시, 과학 과목으로 개설하는 확인 카드가 준비되었습니다.",
+   "card": "과학 / 과학, 금 2교시(1학점), 강의실 없음, 정원 15명, 강의계획서 13칸"
+  }
+ ]
+}

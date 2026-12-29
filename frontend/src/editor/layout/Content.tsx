@@ -1,32 +1,36 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Block from "../blocks/Block";
 import style from "../editor.module.scss";
-import { useEditor } from "../functions/editorContext";
-import useEditorStore from "../functions/useEditorStore";
-type Props = {
-  reloadHook: (
-    setCounterState: React.Dispatch<React.SetStateAction<any>>
-  ) => void;
-};
+import useEditorStore from "../store/useEditorStore";
+import BlockAddMenu from "./BlockAddMenu";
 
-const Content = (props: Props) => {
-  const { result, editorPageRef } = useEditor();
-  const { preview } = useEditorStore();
+const Content = () => {
+  const blocks = useEditorStore((s) => s.blocks);
+  const mode = useEditorStore((s) => s.mode);
+  const selectBlock = useEditorStore((s) => s.selectBlock);
 
-  const [counter, setCounter] = useState<number>(0);
-  props.reloadHook(setCounter);
+  const handleContentClick = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).id === "editorPage") {
+      selectBlock(null);
+    }
+  };
 
   return (
-    <div className={`${style.content_container} ${preview && style.preview}`}>
-      {/* {!reloadEditorData && ( */}
-      {/* <div>{counter}</div> */}
-
-      <div className={style.page} id={"editorPage"} ref={editorPageRef}>
-        {result().map((value, index: number) => {
-          return <Block key={index} index={index} />;
-        })}
+    <div
+      className={`${style.content_container} ${mode === "preview" ? style.preview : ""}`}
+    >
+      <div
+        className={style.page}
+        id={"editorPage"}
+        onClick={handleContentClick}
+      >
+        {blocks.map((block, index: number) => (
+          <Block key={block.id} blockId={block.id} index={index} />
+        ))}
+        {mode === "edit" && blocks.length === 0 && (
+          <BlockAddMenu insertIndex={0} variant="button" />
+        )}
       </div>
-      {/* )} */}
       <div className={style.page_background}>
         <div className={style.background}></div>
       </div>

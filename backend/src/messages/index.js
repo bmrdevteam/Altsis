@@ -59,6 +59,16 @@ export const FIELD_INVALID = (field) => `${field.toUpperCase()}_INVALID`;
 export const FORM_LABEL_DUPLICATED = "FORM_LABEL_DUPLICATED";
 
 /**
+ * @tag 400 Bad Request
+ *
+ * @alias FORM_LABEL_IN_TRASH
+ * @description form의 label이 휴지통에 존재함
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const FORM_LABEL_IN_TRASH = "FORM_LABEL_IN_TRASH";
+
+/**
  * -----------------------------------------
  * 401 Unauthorized
  * 사용자 검증 실패
@@ -74,6 +84,16 @@ export const FORM_LABEL_DUPLICATED = "FORM_LABEL_DUPLICATED";
  * @memberof APIs._MESSAGE
  */
 export const ACADEMY_INACTIVATED = "ACADEMY_INACTIVATED";
+
+/**
+ * @tag 401 Unauthorized
+ *
+ * @alias USER_INACTIVATED
+ * @description 비활성화된 사용자 계정 (졸업·퇴직 등)
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const USER_INACTIVATED = "USER_INACTIVATED";
 
 /**
  * @tag 401 Unauthorized
@@ -118,6 +138,50 @@ export const ALREADY_LOGGED_IN = "ALREADY_LOGGED_IN";
  * @memberof APIs._MESSAGE
  */
 export const PERMISSION_DENIED = "PERMISSION_DENIED";
+
+/**
+ * @tag 401 Unauthorized
+ * @alias LOGIN_REQUIRED
+ * @description 로그인하지 않았거나 세션이 만료됨. 권한 없음(403)과 구분한다.
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const LOGIN_REQUIRED = "LOGIN_REQUIRED";
+
+/**
+ * @tag 403 Forbidden
+ * @alias PLAN_SHIFT_REQUIRED
+ * @description SHIFT 플랜이 꺼져 있어 보드·채팅·드라이브를 쓸 수 없음
+ */
+export const PLAN_SHIFT_REQUIRED = "PLAN_SHIFT_REQUIRED";
+
+/**
+ * @tag 403 Forbidden
+ * @alias PLAN_CTRL_REQUIRED
+ * @description CTRL 플랜이 꺼져 있어 Alter를 쓸 수 없음
+ */
+export const PLAN_CTRL_REQUIRED = "PLAN_CTRL_REQUIRED";
+
+/**
+ * @tag 403 Forbidden
+ * @alias ACTIVE_USER_LIMIT
+ * @description ALT 활성 사용자 한도 초과
+ */
+export const ACTIVE_USER_LIMIT = "ACTIVE_USER_LIMIT";
+
+/**
+ * @tag 403 Forbidden
+ * @alias STORAGE_LIMIT
+ * @description SHIFT 저장 용량 한도 초과
+ */
+export const STORAGE_LIMIT = "STORAGE_LIMIT";
+
+/**
+ * @tag 403 Forbidden
+ * @alias ACADEMY_TOKEN_LIMIT
+ * @description CTRL 아카데미 토큰 한도 초과
+ */
+export const ACADEMY_TOKEN_LIMIT = "ACADEMY_TOKEN_LIMIT";
 
 /**
  * @tag 403 Forbidden
@@ -231,6 +295,16 @@ export const SEASON_ALREADY_ACTIVATED_FIRST = "SEASON_ALREADY_ACTIVATED_FIRST";
 /**
  * @tag 409 Conflict
  *
+ * @alias SEASON_FORM_HAS_DATA
+ * @description 입력된 학기 양식 데이터가 있어 양식 변경 불가
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const SEASON_FORM_HAS_DATA = "SEASON_FORM_HAS_DATA";
+
+/**
+ * @tag 409 Conflict
+ *
  * @alias REGISTRATION_IN_USE
  * @description 이미 등록 정보가 있음
  *
@@ -271,6 +345,16 @@ export const STUDENTS_FULL = "STUDENTS_FULL";
 /**
  * @tag 409 Conflict
  *
+ * @alias CREDIT_LIMIT_EXCEEDED
+ * @description 최대 신청 학점을 초과함
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const CREDIT_LIMIT_EXCEEDED = "CREDIT_LIMIT_EXCEEDED";
+
+/**
+ * @tag 409 Conflict
+ *
  * @alias TIME_DUPLICATED
  * @description 시간표가 중복됨
  *
@@ -287,3 +371,37 @@ export const TIME_DUPLICATED = "TIME_DUPLICATED";
  * @memberof APIs._MESSAGE
  */
 export const SYLLABUS_NOT_CONFIRMED = "SYLLABUS_NOT_CONFIRMED";
+
+/**
+ * @tag AI errors
+ */
+export const AI_NOT_ENABLED = "AI_NOT_ENABLED";
+export const AI_NOT_ENABLED_FOR_SEASON = "AI_NOT_ENABLED_FOR_SEASON";
+export const AI_API_KEY_NOT_SET = "AI_API_KEY_NOT_SET";
+export const AI_NOT_AVAILABLE = "AI_NOT_AVAILABLE";
+export const AI_EMPTY_RESPONSE = "AI_EMPTY_RESPONSE";
+export const AI_INVALID_JSON = "AI_INVALID_JSON";
+export const AI_MODEL_NOT_FOUND = "AI_MODEL_NOT_FOUND";
+export const AI_INVALID_API_KEY = "AI_INVALID_API_KEY";
+export const AI_GENERATION_FAILED = "AI_GENERATION_FAILED";
+export const AI_CONTENT_BLOCKED = "AI_CONTENT_BLOCKED";
+
+/**
+ * @tag 409 Conflict
+ *
+ * @alias ARCHIVE_BULK_LOCK_HELD
+ * @description 다른 사용자가 기록 양식을 일괄 등록 중임
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const ARCHIVE_BULK_LOCK_HELD = "ARCHIVE_BULK_LOCK_HELD";
+
+/**
+ * @tag 503 Service Unavailable
+ *
+ * @alias ARCHIVE_BULK_LOCK_UNAVAILABLE
+ * @description 기록 일괄 등록 잠금을 확인하지 못함
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const ARCHIVE_BULK_LOCK_UNAVAILABLE = "ARCHIVE_BULK_LOCK_UNAVAILABLE";

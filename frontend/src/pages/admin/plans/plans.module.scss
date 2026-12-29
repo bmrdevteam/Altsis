@@ -1,0 +1,6 @@
+/* 플랜, AI, 감사를 한 화면에 쌓는다 */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}

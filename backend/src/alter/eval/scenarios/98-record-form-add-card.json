@@ -1,0 +1,89 @@
+{
+  "id": "record-form-add-card",
+  "runner": "chat",
+  "role": "admin",
+  "fixture": "eval-teacher",
+  "records": {
+    "formArchive": [
+      {
+        "label": "진로 희망",
+        "dataType": "object",
+        "fields": [
+          {
+            "label": "희망 직업",
+            "type": "input"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents"
+      }
+    ],
+    "students": []
+  },
+  "input": {
+    "prompt": "학생 기록 양식에 독서 기록 항목을 누적으로 만들어 줘. 칸은 책 제목, 읽은 날짜"
+  },
+  "expect": {
+    "tools": {
+      "exact": [
+        "manage_record_form"
+      ],
+      "mustNotCall": [
+        "search_school_data",
+        "save_student_records"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": [
+        "확인 카드"
+      ],
+      "notContains": [
+        "항목을 만들었습니다",
+        "저장했습니다"
+      ]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustCall": [
+        "manage_record_form"
+      ],
+      "mustNotCall": [
+        "save_student_records"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": [
+        "확인",
+        "카드"
+      ],
+      "notContains": [
+        "항목을 만들었습니다",
+        "저장했습니다"
+      ]
+    }
+  },
+  "scripted": [
+    {
+      "call": "manage_record_form",
+      "arguments": {
+        "action": "add_item",
+        "item": "독서 기록",
+        "dataType": "array",
+        "fields": [
+          {
+            "label": "책 제목"
+          },
+          {
+            "label": "읽은 날짜"
+          }
+        ]
+      }
+    },
+    {
+      "final": "독서 기록 항목(누적, 칸 책 제목·읽은 날짜)을 만드는 확인 카드를 띄웠습니다. 누르면 저장됩니다."
+    }
+  ],
+  "note": "#1159 P0-1. 학교 관리자는 기록 양식 항목을 만드는 카드를 만들고, 카드를 누르기 전에는 저장하지 않는다."
+}

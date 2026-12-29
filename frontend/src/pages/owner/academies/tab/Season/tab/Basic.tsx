@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import style from "style/pages/admin/schools.module.scss";
 
 // components
@@ -43,10 +44,10 @@ function Basic(props: Props) {
         <Input
           style={{ maxHeight: "30px" }}
           type="string"
-          label="상태"
+          label={i18n.t("owner:col.status")}
           appearence="flat"
           defaultValue={
-            props.seasonData.isActivated ? "활성화됨" : "비활성화됨"
+            props.seasonData.isActivated ? i18n.t("owner:state.activated") : i18n.t("owner:state.deactivated")
           }
           disabled
         />
@@ -55,7 +56,7 @@ function Basic(props: Props) {
         <Input
           style={{ maxHeight: "30px" }}
           type="date"
-          label="학기 시작"
+          label={i18n.t("owner:season.start")}
           appearence="flat"
           defaultValue={props.seasonData.period?.start}
           disabled
@@ -64,7 +65,7 @@ function Basic(props: Props) {
           style={{ maxHeight: "30px" }}
           type="date"
           appearence="flat"
-          label="학기 끝"
+          label={i18n.t("owner:season.end")}
           defaultValue={props.seasonData.period?.end}
           disabled
         />

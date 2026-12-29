@@ -236,6 +236,13 @@ Room: {academyId}/{userId}
 | `typing` | Client -> Server | `{ roomId, userId, userName, isTyping }` | 입력 중 상태 전송 |
 | `user_typing` | Server -> Client | `{ roomId, userId, userName, isTyping }` | 입력 중 상태 수신 (해당 Room 브로드캐스트) |
 | `disconnect` | Client -> Server | - | 연결 해제 |
+| `archive_join` | Client -> Server | `{ school, label }` | 기록 항목을 함께 연 Room 참여(교사·관리자만). 응답 `{ ok }` |
+| `archive_cell` | Client -> Server | `{ archive, rowId, field }` 또는 `null` | 지금 고치는 칸의 자리. 글은 보내지 않음 |
+| `archive_leave` | Client -> Server | - | 기록 항목 Room 퇴장 |
+| `archive_people` | Server -> Client | `{ people: [{ userId, userName, cell }] }` | 함께 연 사람과 고치는 칸 |
+| `archive_saved` | Server -> Client | `{ archive, userId }` | 그 학생 기록이 저장됨. 화면이 자기 권한으로 다시 읽음 |
+
+기록 이벤트는 `backend/src/services/archivePresence.js`가 맡습니다. 상태는 소켓에만 있어 연결이 끊기면 사라집니다.
 
 ### Redis 연동
 

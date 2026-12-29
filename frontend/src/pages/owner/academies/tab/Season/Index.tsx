@@ -29,6 +29,8 @@
  *
  */
 
+import i18n from "i18n";
+import { ownerTab } from "pages/owner/academies/ownerTabs";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { copyClipBoard } from "functions/functions";
@@ -45,10 +47,11 @@ import Classroom from "./tab/Classroom";
 import Subjects from "./tab/Subject";
 // import Permission from "./tab/Permission"; deprecated
 import Form from "./tab/Form";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 // functions
 import { objectDownloadAsJson } from "functions/functions";
+import { seasonFileOf } from "utils/seasonFile";
 
 type Props = {};
 
@@ -87,9 +90,7 @@ const Season = (props: Props) => {
           setDocumentList(res);
         })
         .then(() => setIsLoading(false))
-        .catch(() => {
-          alert("failed to load data");
-        });
+        .catch(ALERT_ERROR);
     }
     return () => {};
   }, [isLoading]);
@@ -123,44 +124,48 @@ const Season = (props: Props) => {
           },
 
           {
-            text: "학년도",
+            text: i18n.t("owner:col.year"),
             key: "year",
+            card: "sub",
             type: "text",
           },
           {
-            text: "학기",
+            text: i18n.t("owner:col.term"),
             key: "term",
+            card: "title",
             type: "text",
           },
           {
-            text: "시작",
+            text: i18n.t("owner:col.start"),
             key: "period.start",
             textAlign: "center",
             type: "text",
             width: "120px",
           },
           {
-            text: "끝",
+            text: i18n.t("owner:col.end"),
             key: "period.end",
             type: "text",
             textAlign: "center",
             width: "120px",
           },
           {
-            text: "상태",
+            text: i18n.t("owner:col.status"),
             key: "isActivated",
+            card: "badge",
             width: "120px",
             type: "status",
             status: {
-              false: { text: "비활성화됨", color: "red" },
-              true: { text: "활성화됨", color: "green" },
+              false: { text: i18n.t("owner:state.deactivated"), color: "red", usual: true },
+              true: { text: i18n.t("owner:state.activated"), color: "green" },
             },
             textAlign: "center",
           },
 
           {
-            text: "자세히",
+            text: i18n.t("owner:col.detail"),
             key: "detail",
+            card: "open",
             type: "button",
             onClick: (e: any) => {
               getDocument(e._id).then((res) => {
@@ -180,10 +185,11 @@ const Season = (props: Props) => {
           {
             type: "button",
             key: "json",
-            text: "다운로드",
+            card: "action",
+            text: i18n.t("owner:col.download"),
             onClick: (e: any) => {
               getDocument(e._id).then((res) => {
-                objectDownloadAsJson(res);
+                objectDownloadAsJson(seasonFileOf(res));
               });
             },
             width: "100px",
@@ -210,13 +216,13 @@ const Season = (props: Props) => {
         >
           <Tab
             dontUsePaths
-            items={{
-              "기본 정보": <Basic seasonData={doc} />,
-              사용자: <User season={doc._id} />,
-              교과목: <Subjects seasonData={doc} />,
-              강의실: <Classroom seasonData={doc} />,
-              양식: <Form seasonData={doc} />,
-            }}
+            items={[
+              ownerTab("basic", <Basic seasonData={doc} />),
+              ownerTab("users", <User season={doc._id} />),
+              ownerTab("subjects", <Subjects seasonData={doc} />),
+              ownerTab("classrooms", <Classroom seasonData={doc} />),
+              ownerTab("forms", <Form seasonData={doc} />),
+            ]}
             align={"flex-start"}
           />
         </Popup>

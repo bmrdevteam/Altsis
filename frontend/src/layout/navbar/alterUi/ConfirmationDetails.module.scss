@@ -1,0 +1,98 @@
+// 확인 카드의 항목 표(#706). 바탕과 선은 카드의 색을 그대로 쓴다.
+.group {
+  margin-top: 13px;
+}
+
+.title {
+  padding-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.danger .title {
+  color: color-mix(in srgb, var(--status-error) 72%, var(--accent-1));
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.45;
+
+  tr {
+    border-top: 1px solid var(--tone-line);
+  }
+
+  th {
+    width: 1%;
+    max-width: 120px;
+    min-width: 56px;
+    padding: 10px 14px 10px 0;
+    color: var(--tone-text);
+    font-weight: 400;
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 0;
+    vertical-align: top;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.longLabel {
+  color: var(--tone-text);
+}
+
+.long {
+  max-height: 360px;
+  margin: 6px 0 2px;
+  padding: 10px 14px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--tone-soft);
+  white-space: normal;
+}
+
+.before {
+  color: var(--tone-text);
+}
+
+.after {
+  font-weight: 600;
+}
+
+.note {
+  display: block;
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--tone-text);
+  white-space: pre-line;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+  border-top: 1px solid var(--tone-line);
+  font-size: 14px;
+  color: var(--tone-text);
+
+  select {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--tone-soft);
+    color: var(--accent-1);
+    font: inherit;
+  }
+}

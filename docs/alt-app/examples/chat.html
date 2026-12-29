@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8" /><title>채팅</title></head>
+<body>
+  <ul id="log"></ul>
+  <input id="text" aria-label="메시지" />
+  <button id="send" type="button">보내기</button>
+  <script>
+    var log = document.getElementById("log");
+    function add(row) {
+      var item = document.createElement("li");
+      item.textContent = row.data.text || "";
+      log.appendChild(item);
+    }
+    altsis.from("messages").select().then(function (result) {
+      (result.records || []).forEach(add);
+    });
+    altsis.from("messages").on("insert", add);
+    document.getElementById("send").onclick = function () {
+      var input = document.getElementById("text");
+      altsis.from("messages").insert({ text: input.value });
+      input.value = "";
+    };
+  </script>
+</body>
+</html>

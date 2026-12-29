@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import style from "style/pages/admin/schools.module.scss";
 
 // components
@@ -87,59 +88,59 @@ function Registrations(props: Props) {
                 textAlign: "center",
               },
               {
-                text: "학년도",
+                text: i18n.t("admin:seasons.year"),
                 key: "year",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "학기",
+                text: i18n.t("admin:seasons.term"),
                 key: "term",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "역할",
+                text: i18n.t("admin:ai.role"),
                 key: "role",
                 type: "text",
                 textAlign: "center",
               },
 
               {
-                text: "학년",
+                text: i18n.t("admin:seasons.reg.grade"),
                 key: "grade",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "그룹",
+                text: i18n.t("admin:seasons.reg.group"),
                 key: "group",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "담임",
+                text: i18n.t("admin:seasons.reg.teacher"),
                 key: "teacherTxt",
                 type: "text",
                 textAlign: "center",
                 whiteSpace: "pre-wrap",
               },
               {
-                text: "부담임",
+                text: i18n.t("admin:seasons.reg.subTeacher"),
                 key: "subTeacherTxt",
                 type: "text",
                 textAlign: "center",
                 whiteSpace: "pre-wrap",
               },
               {
-                text: "상태",
+                text: i18n.t("admin:ai.status"),
                 key: "isActivated",
                 width: "120px",
                 textAlign: "center",
                 type: "status",
                 status: {
-                  false: { text: "비활성화됨", color: "red" },
-                  true: { text: "활성화됨", color: "green" },
+                  false: { text: i18n.t("admin:schools.feature.off"), color: "red" },
+                  true: { text: i18n.t("admin:schools.feature.on"), color: "green" },
                 },
               },
             ]}

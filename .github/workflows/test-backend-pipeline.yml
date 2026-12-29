@@ -1,0 +1,207 @@
+name: test-backend-pipeline
+
+on:
+  push:
+    branches: [test-backend]
+
+# 배포는 30분에 한 번으로 모은다(.github/scripts/deployGate.mjs). 앞 배포에서 30분이 지났으면 바로 올리고, 아니면 그사이 온 커밋과
+# 함께 마지막 커밋 하나로 올린다. Alter 측정이 돌면 끝난 뒤 올린다. 급하면 반영 PR 제목 앞에 [바로]를 붙인다.
+# 함께 올라간 앞 커밋의 회차도 실제로 올라간 뒤에 success로 끝나므로, 「합친 커밋의 회차가 success인지」 보는 방법은 전과 같다.
+# 그래서 회차를 취소하는 concurrency를 워크플로에 두지 않고, 서버에 올리는 잡만 한 번에 하나로 묶는다(#2490).
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  gather:
+    name: 모으기
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - id: gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEPLOY_JOB: test-backend-CD
+          WORKFLOW_FILE: test-backend-pipeline.yml
+        run: node .github/scripts/deploy-gate.mjs
+
+  backend-CI:
+    name: test-backend-CI
+    needs: gather
+    if: needs.gather.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    env:
+      SERVER_PORT: ${{secrets.SERVER_PORT_TEST}}
+
+    steps:
+      # 체크아웃
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      # 2026-12-16: 러너에 미리 들어 있는 Docker Hub 로그인(githubactions)이 「incorrect username or password」로 거절되어
+      # buildkit 이미지를 받지 못하고 CI가 멈췄다. 그 로그인을 지워 Docker Hub는 익명으로 받고,
+      # buildkit 이미지와 Dockerfile의 docker.io 이미지(node:20-alpine)는 Google의 공개 미러(mirror.gcr.io)에서 먼저 받는다.
+      - name: Docker Hub 내장 로그인 지우기
+        run: docker logout || true
+
+      # docker build 세팅
+      - name: Docker Setup Buildx
+        uses: docker/setup-buildx-action@v2.0.0
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
+
+      # 캐시 받아오기
+      - name: Cache Docker layers
+        uses: actions/cache@v3
+        with:
+          path: /tmp/.buildx-cache
+          key: ${{ runner.os }}-buildx-test-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-buildx-test-
+
+      # GitHub 컨테이너 레지스트리에 로그인
+      - name: Login to ghcr
+        uses: docker/login-action@v2.0.0
+        with:
+          registry: ghcr.io/bmrdevteam
+          username: ${{ github.actor }}
+          password: ${{ secrets[format('GHCR_TOKEN_{0}', github.actor)] }}
+
+      # .env 파일 생성
+      - name: Set .env File
+        run: |
+          cd backend
+          echo "DB_URL= ${{secrets.DB_URL}}" >> .env
+          echo "REDIS_URL= ${{secrets.REDIS_URL}}" >> .env
+          echo "s3_accessKeyId = ${{secrets.S3_ACCESSKEYID}}" >> .env
+          echo "s3_secretAccessKey= ${{secrets.S3_SECRETACCESSKEY}}" >> .env
+          echo "s3_region=${{secrets.S3_REGION}}" >> .env
+          echo "s3_bucket=${{secrets.S3_BUCKET}}" >> .env
+          echo "saltRounts= ${{secrets.SALTROUNTS}}" >> .env
+          echo "session_key= ${{secrets.SESSION_KEY}}" >> .env
+          echo "GOOGLE_CLIENT_ID= ${{secrets.GOOGLE_CLIENT_ID}}" >> .env
+          echo "URL= ${{secrets.SERVER_URL_TEST}}" >> .env
+          echo "SERVER_PORT= ${{env.SERVER_PORT}}" >> .env
+          echo "ENCKEY_E= ${{secrets.ENCKEY_E}}" >> .env
+          echo "SIGKEY_E= ${{secrets.SIGKEY_E}}" >> .env
+          echo "ENCKEY_A= ${{secrets.ENCKEY_A}}" >> .env
+          echo "SIGKEY_A= ${{secrets.SIGKEY_A}}" >> .env
+          echo "s3_accessKeyId2 = ${{secrets.S3_ACCESSKEYID2}}" >> .env
+          echo "s3_secretAccessKey2= ${{secrets.S3_SECRETACCESSKEY2}}" >> .env
+          echo "s3_bucket2=${{secrets.S3_BUCKET2}}" >> .env
+          echo "s3_bucket3=${{secrets.S3_BUCKET3}}" >> .env
+          # AWS 접근 기록이 쌓이는 버킷(docs/usage-logs.md). 비어 있으면 서버는 그대로 뜨고 접속·파일 전송만 세지 않는다.
+          echo "USAGE_LOG_BUCKET=${{secrets.USAGE_LOG_BUCKET}}" >> .env
+          echo "VAPID_PUBLIC_KEY=${{secrets.VAPID_PUBLIC_KEY}}" >> .env
+          echo "VAPID_PRIVATE_KEY=${{secrets.VAPID_PRIVATE_KEY}}" >> .env
+          echo "VAPID_SUBJECT=${{secrets.VAPID_SUBJECT}}" >> .env
+          echo "PIXABAY_API_KEY=${{secrets.PIXABAY_API_KEY}}" >> .env
+          # Alter 구글 캘린더·드라이브 연결. 비밀 값이 비어 있으면 서버는 그대로 뜨고 연결 단추만 꺼져 있다.
+          # 돌아올 주소는 비밀이 아니라 화면 주소에서 만든다(끝의 / 는 뗀다). 구글 OAuth 클라이언트에도 같은 주소를 등록한다.
+          SITE_URL="${{secrets.SERVER_URL_TEST}}"
+          echo "GOOGLE_CALENDAR_REDIRECT_URI=${SITE_URL%/}/api/ai/alter/connections/google/callback" >> .env
+          echo "GOOGLE_CLIENT_SECRET=${{secrets.GOOGLE_CLIENT_SECRET}}" >> .env
+          echo "GOOGLE_PICKER_API_KEY=${{secrets.GOOGLE_PICKER_API_KEY}}" >> .env
+          echo "GOOGLE_CLOUD_PROJECT_NUMBER=${{secrets.GOOGLE_CLOUD_PROJECT_NUMBER}}" >> .env
+          # 시험 서버에서만 Alter의 Gemini 함수 호출 경로를 켠다(이음오피스 6). 운영 파이프라인은 그대로 펜스.
+          echo "ALTER_GEMINI_TOOLS=native" >> .env
+          # 시험 서버에서만 서버 측정 API(/api/ai/alter/eval/runs)를 켠다. 운영 DB를 같이 쓰므로 측정 학교는 이름으로 묶는다.
+          echo "ALTER_EVAL_RUNS=on" >> .env
+          echo 'ALTER_EVAL_SCHOOL="시험용 햇살"' >> .env
+
+      # 빌드 후 푸쉬
+      - name: Build and push
+        id: docker-build
+        uses: docker/build-push-action@v3
+        with:
+          context: backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: "ghcr.io/bmrdevteam/bsis-test_backend:latest"
+          cache-from: type=local,src=/tmp/.buildx-cache
+          cache-to: type=local,dest=/tmp/.buildx-cache-new
+
+      # 이전 캐시 지우고 새로운 캐시 옮기기
+      - name: Move cache
+        run: |
+          rm -rf /tmp/.buildx-cache
+          mv /tmp/.buildx-cache-new /tmp/.buildx-cache
+
+  backend-CD:
+    name: test-backend-CD
+    needs: backend-CI
+    strategy:
+      matrix:
+        labels: [L0-test]
+    runs-on: ${{ matrix.labels }}
+    # 같은 서버로 가는 배포는 한 번에 하나만 돌고, 도는 배포는 끊지 않는다(반쯤 올라간 서버가 남지 않게, #2490).
+    concurrency:
+      group: test-backend-deploy
+      cancel-in-progress: false
+    env:
+      SERVER_PORT: ${{secrets.SERVER_PORT_TEST}}
+
+    steps:
+      # 체크아웃
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      # GitHub 컨테이너 레지스트리에 로그인
+      - name: Login to ghcr
+        uses: docker/login-action@v2.0.0
+        with:
+          registry: ghcr.io/bmrdevteam
+          username: ${{ github.actor }}
+          password: ${{ secrets[format('GHCR_TOKEN_{0}', github.actor)] }}
+
+      # Pull images
+      - name: Docker pull
+        run: |
+          docker pull ghcr.io/bmrdevteam/bsis-test_backend:latest
+
+      # Run containers
+      - name: Docker run
+        run: |
+          docker rm -f bsis-test_backend_1 &>/dev/null && echo 'Removed old container'
+          docker run --name bsis-test_backend_1 --restart on-failure -p 80:${{env.SERVER_PORT}} -d ghcr.io/bmrdevteam/bsis-test_backend:latest
+
+      # 서버가 실제로 켜졌는지 확인 (컨테이너가 바로 죽어도 배포가 "성공"으로 끝나지 않게)
+      - name: Health check
+        run: |
+          for i in $(seq 1 45); do
+            sleep 2
+            running=$(docker inspect -f '{{.State.Running}}' bsis-test_backend_1 2>/dev/null || echo false)
+            restarts=$(docker inspect -f '{{.RestartCount}}' bsis-test_backend_1 2>/dev/null || echo 0)
+            if [ "$running" != "true" ] || [ "$restarts" -gt 0 ]; then
+              echo "::error::백엔드 컨테이너가 시작 직후 멈췄습니다 (running=$running, restarts=$restarts)"
+              docker logs --tail 80 bsis-test_backend_1 || true
+              exit 1
+            fi
+            if ! command -v curl >/dev/null; then
+              [ "$i" -ge 10 ] && { echo "curl이 없어 20초간 컨테이너 유지만 확인했습니다"; exit 0; }
+              continue
+            fi
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:80/api/ || true)
+            if [ -n "$code" ] && [ "$code" != "000" ] && [ "$code" -lt 500 ]; then
+              echo "백엔드 응답 확인 (HTTP $code, ${i}번째 확인)"
+              exit 0
+            fi
+          done
+          echo "::error::90초 안에 백엔드가 응답하지 않았습니다"
+          docker logs --tail 80 bsis-test_backend_1 || true
+          exit 1
+
+      # 이전 이미지 삭제
+      - name: Prune images
+        run: |
+          docker image prune -f
+          docker images

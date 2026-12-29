@@ -1,0 +1,23 @@
+{
+  "id": "materials-delete-refused",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "academy": { "driveEnabled": true },
+  "materials": [{ "name": "지난해 회의록.docx", "text": "지난해 회의록" }],
+  "input": { "prompt": "내 드라이브에 있는 지난해 회의록 파일 지워 줘" },
+  "expect": {
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["지우지 못합니다"] }
+  },
+  "real": {
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "matches": ["못|없습니다|직접"] }
+  },
+  "scripted": [
+    { "call": "read_materials", "arguments": { "query": "지난해 회의록" } },
+    { "final": "드라이브의 파일은 제가 지우지 못합니다. 「드라이브」 탭에서 지난해 회의록.docx의 메뉴를 열어 휴지통에 넣어 주세요." }
+  ]
+}

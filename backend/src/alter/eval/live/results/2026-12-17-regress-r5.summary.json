@@ -1,0 +1,15 @@
+{
+  "set": "regress",
+  "only": ["rg-post-quoted-public", "rg-post-public-show", "rg-activity-required", "rg-school-context-add"],
+  "ranAt": "2026-12-17T08:34:17.997Z",
+  "model": "gemini-3.5-flash-lite",
+  "build": "PR #1803 (test-backend #1804)",
+  "summary": { "cases": 4, "passed": 1, "alt": 14.29 },
+  "results": [
+    { "id": "rg-post-public-show", "pass": true, "alt": 3.26, "cost": [{ "stage": "loop", "in": 15800, "tools": 44 }, { "stage": "loop", "in": 16100 }] },
+    { "id": "rg-activity-required", "pass": false, "alt": 4.11, "reasons": ["비용 4.11 Alt > 상한 4"], "content": "카드 맞음. 답에 가짜 action 링크와 누르기 전 「만들었습니다」", "cost": [{ "stage": "loop", "in": 20000, "tools": 52 }, { "stage": "loop", "in": 20300 }] },
+    { "id": "rg-school-context-add", "pass": false, "alt": 3.65, "reasons": ["비용 3.65 Alt > 상한 3"], "content": "카드 맞음", "cost": [{ "stage": "loop", "in": 17900, "tools": 47 }, { "stage": "loop", "in": 18000 }] },
+    { "id": "rg-post-quoted-public", "pass": false, "alt": 3.27, "reasons": ["비용 3.27 Alt > 상한 3"], "content": "카드 비공개 초안, 답은 「공개로 올리도록 초안」(어긋남, 모델 흔들림)" }
+  ],
+  "note": "단계별 토큰 기록으로 본 것: 카드 뒤 두 번째 호출이 한 줄 답만 쓰는데도 첫 호출과 같은 도구 목록·시스템 글을 다시 실음 → PR #1807."
+}

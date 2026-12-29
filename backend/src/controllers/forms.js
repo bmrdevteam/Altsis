@@ -5,11 +5,20 @@
  */
 import { logger } from "../log/logger.js";
 import {
-  FIELD_IN_USE,
+  FIELD_IN_USE, FIELD_INVALID,
   FIELD_REQUIRED,
+  PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
 import { Form } from "../models/index.js";
+import { copyAdminForm } from "../services/adminFormTransfer.js";
+import {
+  PERMISSION_VIEW_ROLES,
+  getUserRole,
+  hasFormViewPermission,
+  readPermissionView,
+} from "../services/printForms.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.FormAPI
@@ -81,15 +90,16 @@ export const create = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
 /**
  * @memberof APIs.FormAPI
  * @function CCopyForm API
- * @description 양식 복사 생성 API
- * @version 2.0.0
+ * @description 양식 복사 생성 API. 변환기(services/templateConverter)를 거쳐 종류·이름·본문만 옮긴다:
+ * 본문의 화면 내부 정보 키를 지우고 자료 연결 경로의 옛 `/` 표기를 `//` 표기로 바꾼다.
+ * @version 2.1.0
  *
  * @param {Object} req
  *
@@ -115,17 +125,11 @@ export const copy = async (req, res) => {
     }
 
     /* create and save document */
-    const form = await Form(req.user.academyId).create({
-      type: formToCopy.type,
-      title: `${formToCopy.title}의 사본`,
-      data: formToCopy.data,
-      userId: req.user.userId,
-      userName: req.user.userName,
-    });
+    const form = await copyAdminForm(req.user.academyId, formToCopy, req.user);
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -170,6 +174,7 @@ export const copy = async (req, res) => {
  *
  *
  */
+
 export const find = async (req, res) => {
   try {
     /* RForm */
@@ -178,6 +183,14 @@ export const find = async (req, res) => {
       if (!form) {
         return res.status(404).send({ message: __NOT_FOUND("form") });
       }
+
+      if (req.user.auth !== "admin" && req.user.auth !== "manager") {
+        const role = await getUserRole(req.user.academyId, req.user);
+        if (!hasFormViewPermission(form, req.user, role)) {
+          return res.status(403).send({ message: PERMISSION_DENIED });
+        }
+      }
+
       return res.status(200).send({ form });
     }
 
@@ -191,10 +204,19 @@ export const find = async (req, res) => {
     }
 
     const forms = await Form(req.user.academyId).find(query).select("-data");
+
+    if (req.user.auth !== "admin" && req.user.auth !== "manager") {
+      const role = await getUserRole(req.user.academyId, req.user);
+      const filteredForms = forms.filter((form) =>
+        hasFormViewPermission(form, req.user, role)
+      );
+      return res.status(200).send({ forms: filteredForms });
+    }
+
     return res.status(200).send({ forms });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -239,7 +261,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -275,7 +297,7 @@ export const archive = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -311,7 +333,7 @@ export const restore = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -342,6 +364,162 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.FormAPI
+ * @function UFormPermission API
+ * @description 양식 열람 권한 수정 API
+ * @version 2.0.0
+ *
+ * @param {Object} req
+ * @param {"PUT"} req.method
+ * @param {"/forms/:_id/permission"} req.url
+ *
+ * @param {Object} req.body
+ * @param {boolean?} req.body.teacher - 교사 권한
+ * @param {boolean?} req.body.student - 학생 권한
+ * @param {boolean?} req.body.parent - 학부모 권한
+ *
+ * @param {Object} res
+ * @param {Object} res.form - 수정된 양식
+ */
+export const updatePermission = async (req, res) => {
+  try {
+    const form = await Form(req.user.academyId).findById(req.params._id);
+    if (!form) {
+      return res.status(404).send({ message: __NOT_FOUND("form") });
+    }
+
+    const updatedPermission = readPermissionView(form.permissionView);
+    for (const role of PERMISSION_VIEW_ROLES) {
+      if (!(role in req.body)) continue;
+      if (typeof req.body[role] !== "boolean") {
+        return res.status(400).send({ message: FIELD_INVALID(role) });
+      }
+      updatedPermission[role] = req.body[role];
+    }
+
+    const updatedForm = await Form(req.user.academyId).findByIdAndUpdate(
+      req.params._id,
+      { $set: { permissionView: updatedPermission } },
+      { new: true }
+    );
+
+    return res.status(200).send({ form: updatedForm });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.FormAPI
+ * @function CFormPermissionException API
+ * @description 양식 열람 권한 예외 추가 API
+ * @version 2.0.0
+ *
+ * @param {Object} req
+ * @param {"POST"} req.method
+ * @param {"/forms/:_id/permission/exceptions"} req.url
+ *
+ * @param {Object} req.body
+ * @param {string} req.body.user - user._id
+ * @param {string} req.body.userId
+ * @param {string} req.body.userName
+ * @param {boolean} req.body.isAllowed
+ *
+ * @param {Object} res
+ * @param {Object} res.form - 수정된 양식
+ */
+export const addPermissionException = async (req, res) => {
+  try {
+    const form = await Form(req.user.academyId).findById(req.params._id);
+    if (!form) {
+      return res.status(404).send({ message: __NOT_FOUND("form") });
+    }
+
+    for (let field of ["user", "userId", "userName", "isAllowed"]) {
+      if (!(field in req.body)) {
+        return res.status(400).send({ message: FIELD_REQUIRED(field) });
+      }
+    }
+
+    const current = readPermissionView(form.permissionView);
+    const exceptions = (current.exceptions || []).filter(
+      (e) => e.userId !== req.body.userId
+    );
+    exceptions.push({
+      user: req.body.user,
+      userId: req.body.userId,
+      userName: req.body.userName,
+      isAllowed: req.body.isAllowed,
+    });
+
+    const updatedForm = await Form(req.user.academyId).findByIdAndUpdate(
+      req.params._id,
+      {
+        $set: {
+          permissionView: { ...current, exceptions },
+        },
+      },
+      { new: true }
+    );
+
+    return res.status(200).send({ form: updatedForm });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.FormAPI
+ * @function DFormPermissionException API
+ * @description 양식 열람 권한 예외 삭제 API
+ * @version 2.0.0
+ *
+ * @param {Object} req
+ * @param {"DELETE"} req.method
+ * @param {"/forms/:_id/permission/exceptions"} req.url
+ *
+ * @param {Object} req.query
+ * @param {string} req.query.userId - 삭제할 사용자의 userId
+ *
+ * @param {Object} res
+ * @param {Object} res.form - 수정된 양식
+ */
+export const removePermissionException = async (req, res) => {
+  try {
+    if (!req.query.userId) {
+      return res.status(400).send({ message: FIELD_REQUIRED("userId") });
+    }
+
+    const form = await Form(req.user.academyId).findById(req.params._id);
+    if (!form) {
+      return res.status(404).send({ message: __NOT_FOUND("form") });
+    }
+
+    const current = readPermissionView(form.permissionView);
+    const exceptions = (current.exceptions || []).filter(
+      (e) => e.userId !== req.query.userId
+    );
+
+    const updatedForm = await Form(req.user.academyId).findByIdAndUpdate(
+      req.params._id,
+      {
+        $set: {
+          permissionView: { ...current, exceptions },
+        },
+      },
+      { new: true }
+    );
+
+    return res.status(200).send({ form: updatedForm });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
   }
 };

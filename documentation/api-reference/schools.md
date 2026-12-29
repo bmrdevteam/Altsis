@@ -16,6 +16,10 @@
 | `GET` | `/api/schools/:_id?` | 학교 조회 (목록/상세) | `isLoggedIn` |
 | `PUT` | `/api/schools/:_id/formArchive` | 기록 양식 수정 | `admin`\|`manager` |
 | `PUT` | `/api/schools/:_id/links` | 링크 수정 | `admin`\|`manager` |
+| `GET` | `/api/schools/:_id/subjectItems` | 교과목 항목 조회 | `admin`\|`manager` |
+| `PUT` | `/api/schools/:_id/subjectItems` | 교과목 항목 수정 | `admin`\|`manager` |
+| `PUT` | `/api/schools/:_id/logo` | 로고 올리기 (`multipart/form-data`의 `img`, PNG·JPG·WebP, 2MB까지) | `admin`\|`manager` |
+| `DELETE` | `/api/schools/:_id/logo` | 로고 지우기 | `admin`\|`manager` |
 | `PUT` | `/api/schools/:_id/deletedFormArchive/:label/restore` | 삭제된 양식 복원 | `admin`\|`manager` |
 | `DELETE` | `/api/schools/:_id/deletedFormArchive/:label` | 삭제된 양식 영구 삭제 | `admin`\|`manager` |
 | `DELETE` | `/api/schools/:_id` | 학교 삭제 | `admin` |
@@ -290,6 +294,42 @@ PUT /api/schools/:_id/links
 
 ---
 
+## 교과목 항목
+
+교과목 이름에 붙이는 값(다국어 이름, 과목 코드 등)입니다. 학교에 한 벌이며 학기 교과목의 머리글(`column`)과 이름(`name`)으로 찾습니다.
+
+```
+GET /api/schools/:_id/subjectItems
+PUT /api/schools/:_id/subjectItems
+```
+
+**권한**: `admin` 또는 `manager`
+
+### 요청 본문 (PUT)
+
+바꿀 것만 보냅니다. 하나 이상 필요합니다.
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `labels` | `string[]` | X | 항목 이름 전체. 빠진 항목은 값까지 지웁니다. 20개까지, `/`는 쓸 수 없습니다 |
+| `rename` | `object` | X | `{ "from": "영어", "to": "English" }` |
+| `names` | `object[]` | X | 값을 바꿀 교과목. 보낸 교과목의 값 전체를 바꿉니다 |
+
+### 응답
+
+```json
+{
+  "subjectItems": {
+    "labels": ["영어"],
+    "names": [
+      { "column": "과목", "name": "미적분", "values": [{ "label": "영어", "value": "Calculus" }] }
+    ]
+  }
+}
+```
+
+---
+
 ## 삭제된 기록 양식 관리
 
 기록 양식을 삭제하면 휴지통(`deletedFormArchive`)으로 이동합니다. 휴지통에서 복원하거나 영구 삭제할 수 있습니다.
@@ -309,6 +349,8 @@ PUT /api/schools/:_id/deletedFormArchive/:label/restore
 | `_id` | `string` | 학교 ObjectId |
 | `label` | `string` | 복원할 양식의 라벨 |
 
+완전 삭제를 시작한 양식(`purgingAt`)은 `409 FORM_ARCHIVE_PURGING`으로 거절합니다.
+
 ### 삭제된 양식 영구 삭제
 
 ```
@@ -316,6 +358,8 @@ DELETE /api/schools/:_id/deletedFormArchive/:label
 ```
 
 **권한**: `admin` 또는 `manager`
+
+그 학교 모든 학생의 이 양식 값을 지운 뒤에 양식을 휴지통에서 뺍니다. 중간에 실패하면 양식이 휴지통에 남고, 다시 부르면 이어서 지웁니다. 올린 파일 자체는 저장소에 남습니다.
 
 #### 경로 파라미터
 

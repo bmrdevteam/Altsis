@@ -1,0 +1,131 @@
+/**
+ * Chat runner. Builds the agent input and calls runAlterAgent in chat mode.
+ * SSE delivery stays on the HTTP handler.
+ */
+
+import { screenDraftSkill, talkOf, withConversation } from "../../skills/screenDraft.js";
+import { guardAlterAgent } from "../../../services/alterAgent.js";
+import { runAlterAgent } from "../../agent/runAlterAgent.js";
+import { routeTurn } from "../../routing/routeTurn.js";
+import { dispatchTurn } from "../../skills/dispatch.js";
+import { draftAppliesHere } from "../../skills/catalog.js";
+import { polishDraft } from "../../agent/outputCheck.js";
+import { workProcedureNote } from "../../skills/registry.js";
+import { prepareGatedTurn } from "../skill/run.js";
+import { toRuntimeCustomSkill } from "../../skills/customSkill.js";
+import { loadCustomSkillForTurn } from "../../../services/alterCustomSkills.js";
+import { startShadowRoute } from "./shadowRoute.js";
+import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
+import { lastAssistantText } from "../../agent/historyText.js";
+import { withPlanUsage } from "../../agent/agentPlan.js";
+import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
+import { dropCard } from "../../tools/lib/openCardRevise.js";
+import { defaultComplete, planTurn } from "./planTurn.js";
+import { runPlanned } from "./planRetry.js";
+
+/** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
+const loadCustomSkill = async (args) => {
+  if (!args.customSkillId) return null;
+  const load = args.loadCustomSkill || loadCustomSkillForTurn;
+  const doc = await load({
+    academyId: args.academyId,
+    userId: args.user?._id,
+    schoolId: args.school?._id || args.season?.school,
+    id: args.customSkillId,
+  });
+  return toRuntimeCustomSkill(doc);
+};
+
+const idleResult = (text, extra = {}) => ({
+  text: text || EMPTY_ANSWER_FALLBACK,
+  links: [],
+  images: [],
+  proposals: [],
+  scheduleProposal: null,
+  toolNames: extra.toolNames || [],
+  toolSteps: extra.toolSteps || 0,
+  tokenUsage: extra.usage || null,
+  usage: extra.usage || null,
+  trace: [],
+  draft: extra.draft || null,
+  images: extra.images || [],
+  confirmation: extra.confirmation || null,
+  ask: extra.ask || null,
+});
+
+/** 규칙이 짐작한 스킬을 이 사람 역할이 못 쓸 때의 거절. 거절로 끝내지 않고 모델 고리로 간다. */
+const RULE_GUESS_DENIALS = new Set(["ROLE_DENIED", "STUDENT_DENIED", "SEASON_REQUIRED"]);
+
+export const runChatAgent = (args = {}) =>
+  guardAlterAgent(async () => {
+    const customSkill = await loadCustomSkill(args);
+    const turned = prepareGatedTurn({ ...args, mode: "chat", customSkill });
+    const message = turned.prepared.input.message;
+    // 모델 라우터 그림자 호출(#871): 켜진 학원에서만 응답과 따로 돌고, 결과는 감사 로그에만 남는다. 기다리지 않는다.
+    startShadowRoute({
+      prepared: turned.prepared,
+      chip: turned.skillGate.chip || (args.skillId ? { id: args.skillId } : null),
+      customSkill,
+      deps: args.shadowDeps,
+    });
+    // 화면 칩이나 사용자 정의 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
+    const matched = args.skillId || customSkill ? null : routeTurn({ message, chip: turned.skillGate.chip }).skill;
+    const ruled = matched ? screenDraftSkill({ skillId: matched }, turned.prepared.ctx?.pageContext, message).skillId : null;
+    // 지금 화면에 반영할 수 없는 초안(화면 밖 활동 초안)은 규칙으로 넘기지 않고 모델이 저장 도구로 하게 한다.
+    const intent = ruled && draftAppliesHere(ruled, turned.prepared.ctx?.pageContext) ? ruled : null;
+    const dispatched = intent
+      ? await dispatchTurn({
+          skillId: intent,
+          request: message,
+          skillGate: turned.skillGate,
+          // 바로 앞 답(되묻기에 답한 말인지 문맥 단계가 본다, tools/lib/filingAsk.js).
+          ctx: withConversation(intent, { ...turned.prepared.ctx, priorAnswer: lastAssistantText(turned.prepared.input?.history) }, talkOf(turned.prepared.input)),
+        })
+      : null;
+    // 어느 수업인지처럼 문맥을 못 찾았으면 규칙 답을 그대로 내보내지 않고 모델이 대화로 묻게 한다.
+    // 규칙이 짐작한 스킬이 이 사람 역할에 없으면(학생의 「결석계 써 줘」) 거절하지 않고 모델이 할 수 있는 길로 간다.
+    // 사용자가 고른 스킬이 아니라 규칙의 짐작이라, 짐작이 틀린 값을 사용자에게 거절로 보이면 안 된다.
+    // 문맥 단계가 코드로 되묻기를 정했으면(기안문 빠진 날짜·금액, #2291) 모델을 부르지 않고 그 카드로 끝낸다.
+    if (dispatched?.ask) return idleResult(dispatched.ask.question || dispatched.text, { ask: dispatched.ask });
+    if (dispatched && dispatched.reasonCode !== "NEED_CONTEXT" && !RULE_GUESS_DENIALS.has(dispatched.reasonCode)) {
+      return idleResult(dispatched.text, {
+        toolNames: dispatched.executed ? ["use_skill"] : [],
+        toolSteps: dispatched.executed ? 1 : 0,
+        // 스킬이 바로 만든 초안(활동·양식)도 대화 초안과 같은 마지막 손질(요일)을 거친다.
+        draft: dispatched.draft ? polishDraft(dispatched.draft) : dispatched.draft,
+        images: dispatched.images,
+        confirmation: dispatched.confirmation,
+        usage: dispatched.usage,
+      });
+    }
+    // 칩·사용자 스킬을 고르지 않은 교사 턴에는 학교 업무 절차를 함께 준다(칩을 에이전트로 합침).
+    const plain = !args.skillId && !customSkill && turned.skillGate?.actor?.student !== true;
+    // 초안 단계가 멈춘 이유(어느 수업인지 모름, 칸이 모두 채워짐 등)는 코드가 확인한 사실이다. 모델 고리로 넘길 때 버리면
+    // 모델이 같은 일을 처음부터 다시 짐작했다(2026-12-12 햇살중: 빈 칸 없는 강의계획서에 "덮어써도 될까요?").
+    const dispatchNote = dispatched?.reasonCode === "NEED_CONTEXT" && dispatched.text ? `초안 단계가 먼저 확인한 사실: ${dispatched.text}` : "";
+    const withNote = dispatchNote ? { ...turned.prepared, input: { ...turned.prepared.input, dispatchNote } } : turned.prepared;
+    const prepared = plain
+      ? {
+          ...withNote,
+          input: {
+            ...withNote.input,
+            guidelines: [withNote.input.guidelines, workProcedureNote()].filter(Boolean).join("\n\n"),
+          },
+        }
+      : withNote;
+    // 에이전트 계획 카드(agent/agentPlan.js): 일을 시키는 말은 계획 카드로 끝내고, 「진행」 턴은 카드의 도구만 싣는다.
+    const planned = plain ? await planTurn({ prepared, skillGate: turned.skillGate, complete: args.planComplete }) : null;
+    if (planned?.card) return { ...planned.card, model: String(prepared.provider?.model || "") };
+    const ready = planned?.prepared || prepared;
+    const run = (tools, first = true) => runAlterAgent({ ...ready, ...(first ? {} : { onEvent: undefined, ctx: secondTryCtx(ready.ctx) }), ...(tools ? { tools, spareTools: planned.spareTools } : {}), skillGate: turned.skillGate });
+    // 두 번 해 보고 나은 쪽을 고른다(pickBest.js). 시험 대본·바꿔 끼운 모델, 「진행」 턴, 앞 확인 카드를 고치는 턴이면 한 번만 한다.
+    const pick = plain && !planned?.go && triesTwice(ready) ? defaultComplete(ready.provider) : null;
+    const once = (first) => runPlanned((tools) => run(tools, first), planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
+    const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, drop: (lost) => dropCard(ready.ctx?.academyId, lost.confirmation?.id) }) : once(true));
+    // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
+    const result = withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss ? { planMiss: planned.miss } : {}) }, planned?.usage);
+    // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
+    return customSkill
+      ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }
+      : result;
+  });

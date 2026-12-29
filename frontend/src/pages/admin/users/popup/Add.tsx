@@ -27,20 +27,21 @@
  *
  */
 
+import { messageFromResponse } from "hooks/_message";
+import i18n from "i18n";
 import { useState, useEffect, useRef } from "react";
-
 import style from "style/pages/admin/schools.module.scss";
 
 // components
 import Button from "components/button/Button";
 import Input from "components/input/Input";
 import Select from "components/select/Select";
+import { AccountGrade, PARENT_GRADE, accountFromGrade } from "../parentAccount";
 import Popup from "components/popup/Popup";
 
 import _ from "lodash";
 import Table from "components/tableV2/Table";
 import Textarea from "components/textarea/Textarea";
-
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { validate } from "functions/functions";
 
@@ -61,10 +62,12 @@ type TUserSchool = {
   school: string;
   schoolId: string;
   schoolName: string;
+  schoolAuth?: "manager" | "member";
 };
 
 type TInput = {
   auth: "admin" | "member" | "manager";
+  isParent: boolean;
   userId: string;
   userName: string;
   password: string;
@@ -87,6 +90,7 @@ function Add(props: Props) {
   const [schools, setSchools] = useState<TUserSchool[]>([]);
   const inputRef = useRef<TInput>({
     auth: "member",
+    isParent: false,
     userId: "",
     userName: "",
     password: "",
@@ -105,7 +109,16 @@ function Add(props: Props) {
     );
     if (_.find(schools, (_school) => _school.school === _id)) return;
 
-    setSchools([...schools, { school: _id, schoolId, schoolName }]);
+    setSchools([
+      ...schools,
+      {
+        school: _id,
+        schoolId,
+        schoolName,
+        schoolAuth:
+          inputRef.current.auth === "manager" ? "manager" : "member",
+      },
+    ]);
   };
 
   const removeUserSchoolHandler = (sid: string) => {
@@ -140,41 +153,41 @@ function Add(props: Props) {
 
     // validate userId
     if (userId === "") {
-      return alert("ID를 입력해주세요");
+      return alert(i18n.t("admin:users.add.idRequired"));
     }
     if (!validate("userId", userId)) {
-      return alert("ID가 형식에 맞지 않습니다");
+      return alert(i18n.t("admin:users.add.idInvalid"));
     }
 
     // validate userName
     if (userName === "") {
-      return alert("이름를 입력해주세요");
+      return alert(i18n.t("admin:users.add.nameRequired"));
     }
     if (!validate("userName", userName)) {
-      return alert("이름이 형식에 맞지 않습니다");
+      return alert(i18n.t("admin:users.add.nameInvalid"));
     }
 
     // validate password
     if (password === "") {
-      return alert("비밀번호를 입력해주세요");
+      return alert(i18n.t("admin:users.add.passwordRequired"));
     }
     if (!validate("password", password)) {
-      return alert("비밀번호가 형식에 맞지 않습니다");
+      return alert(i18n.t("admin:users.add.passwordInvalid"));
     }
 
     // validate email
     if (email && !validate("email", email)) {
-      return alert("이메일이 형식에 맞지 않습니다");
+      return alert(i18n.t("admin:users.add.emailInvalid"));
     }
 
     // validate tel
     if (tel && !validate("tel", tel)) {
-      return alert("전화번호가 형식에 맞지 않습니다");
+      return alert(i18n.t("admin:users.add.telInvalid"));
     }
 
     // validate snsId
     if (snsId.google && !validate("email", snsId.google)) {
-      return alert("구글 로그인 이메일이 형식에 맞지 않습니다");
+      return alert(i18n.t("admin:users.add.googleInvalid"));
     }
 
     try {
@@ -188,6 +201,7 @@ function Add(props: Props) {
           tel,
           email,
           snsId,
+          ...(inputRef.current.isParent ? { isParent: true } : {}),
         },
       });
 
@@ -208,7 +222,7 @@ function Add(props: Props) {
           setSchoolList(schools);
         })
         .then(() => setIsLoadingSchools(false))
-        .catch((err: any) => alert(err.response.data.message));
+        .catch((err: any) => alert(messageFromResponse(err)));
     }
   }, [isLoadingSchools]);
 
@@ -217,14 +231,14 @@ function Add(props: Props) {
       setState={props.setPopupAcitve}
       style={{ maxWidth: "480px", width: "100%" }}
       closeBtn
-      title="사용자 단일 생성"
+      title={i18n.t("admin:users.add.title")}
       contentScroll
     >
       <div className={style.popup}>
         <div style={{ display: "flex", alignItems: "end", gap: "12px" }}>
           <Select
             appearence="flat"
-            label="소속 학교"
+            label={i18n.t("admin:c.schools")}
             options={[
               { text: "", value: "" },
               ...schoolList.map((_school) => {
@@ -243,13 +257,26 @@ function Add(props: Props) {
             }}
           />
           <Button type="ghost" onClick={addUserSchoolHandler}>
-            등록
+            {i18n.t("admin:c.register")}
           </Button>
         </div>
         <div style={{ marginTop: "12px" }}>
           <Table
             type="object-array"
-            data={schools}
+            data={schools.map((s) => ({
+              ...s,
+              isSchoolMgr: s.schoolAuth === "manager",
+            }))}
+            onChange={(rows: any[]) => {
+              setSchools(
+                rows.map((r) => ({
+                  school: r.school,
+                  schoolId: r.schoolId,
+                  schoolName: r.schoolName,
+                  schoolAuth: r.isSchoolMgr ? "manager" : "member",
+                }))
+              );
+            }}
             header={[
               {
                 text: "No",
@@ -259,7 +286,7 @@ function Add(props: Props) {
                 width: "20px",
               },
               {
-                text: "학교 이름",
+                text: i18n.t("admin:c.schoolName"),
                 key: "schoolName",
                 fontSize: "12px",
                 fontWeight: "600",
@@ -268,7 +295,7 @@ function Add(props: Props) {
                 type: "text",
               },
               {
-                text: "학교 ID",
+                text: i18n.t("admin:c.schoolId"),
                 key: "schoolId",
                 fontSize: "12px",
                 fontWeight: "600",
@@ -277,7 +304,14 @@ function Add(props: Props) {
                 type: "text",
               },
               {
-                text: "삭제",
+                text: i18n.t("admin:c.schoolAdmin"),
+                key: "isSchoolMgr",
+                type: "toggle",
+                textAlign: "center",
+                width: "120px",
+              },
+              {
+                text: i18n.t("admin:c.delete"),
                 key: "delete",
                 type: "button",
                 onClick: (e: any) => {
@@ -306,14 +340,19 @@ function Add(props: Props) {
         >
           <Select
             style={{ minHeight: "30px" }}
-            label="등급"
+            label={i18n.t("admin:c.grade")}
             required
             options={[
-              { text: "멤버", value: "member" },
-              { text: "매니저", value: "manager" },
-              { text: "관리자", value: "admin" },
+              { text: i18n.t("admin:c.member"), value: "member" },
+              { text: i18n.t("admin:c.parent"), value: PARENT_GRADE },
+              { text: i18n.t("admin:c.manager"), value: "manager" },
+              { text: i18n.t("admin:c.admin"), value: "admin" },
             ]}
-            setValue={(e: "admin" | "member" | "manager") => (inputRef.current.auth = e)}
+            setValue={(e: AccountGrade) => {
+              const account = accountFromGrade(e);
+              inputRef.current.auth = account.auth;
+              inputRef.current.isParent = account.isParent;
+            }}
             appearence={"flat"}
           />
           <Input
@@ -324,43 +363,43 @@ function Add(props: Props) {
             onChange={(e: any) => {
               inputRef.current.userId = e.target.value;
             }}
-            placeholder="알파벳, 숫자로 이루어진 길이 4~20의 문자열"
+            placeholder={i18n.t("admin:users.add.idHint")}
           />
           <Input
             appearence="flat"
-            label="이름"
+            label={i18n.t("admin:c.name")}
             required={true}
             onChange={(e: any) => {
               inputRef.current.userName = e.target.value;
             }}
-            placeholder="알파벳, 숫자, 한글로 이루어진 길이 2~20의 문자열"
+            placeholder={i18n.t("admin:users.add.nameHint")}
           />
           <Input
             appearence="flat"
-            label="비밀번호"
+            label={i18n.t("admin:c.password")}
             required={true}
             onChange={(e: any) => {
               inputRef.current.password = e.target.value;
             }}
-            placeholder="특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열"
+            placeholder={i18n.t("admin:users.add.passwordHint")}
           />
           <Input
             appearence="flat"
-            label="이메일"
+            label={i18n.t("admin:c.email")}
             onChange={(e: any) => {
               inputRef.current.email = e.target.value;
             }}
           />
           <Input
             appearence="flat"
-            label="구글 로그인 이메일"
+            label={i18n.t("admin:c.googleEmail")}
             onChange={(e: any) => {
               inputRef.current.snsId.google = e.target.value;
             }}
           />
           <Input
             appearence="flat"
-            label="전화번호"
+            label={i18n.t("admin:c.tel")}
             onChange={(e: any) => {
               inputRef.current.tel = e.target.value;
             }}
@@ -377,7 +416,7 @@ function Add(props: Props) {
             marginTop: "24px",
           }}
         >
-          생성
+          {i18n.t("admin:c.create")}
         </Button>
       </div>
     </Popup>

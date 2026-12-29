@@ -1,0 +1,20 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T00:30:07.056Z",
+  "models": ["gemini-3.5-flash-lite"],
+  "note": "PR #1631 반영 뒤(학교 AI 갈래 분리·화면 미리 읽기·설정 바로 카드). 측정 화면 결과 줄에서 옮긴 요약.",
+  "summary": { "cases": 9, "passed": 7, "tokens": 288067, "alt": 28.81, "toolSteps": 10 },
+  "byFamily": { "new-course": "3/4", "ai-library": "3/4", "school-ai": "1/1" },
+  "results": [
+    { "id": "nc-full", "pass": false, "reason": "비용 5.01 Alt > 상한 5", "alt": 5.01, "steps": 2, "tools": ["create_course(강의계획서 필수 12칸 비어 거절)", "create_course(카드)"] },
+    { "id": "nc-bare", "pass": true, "alt": 1.59, "steps": 0 },
+    { "id": "nc-unknown-room", "pass": true, "alt": 3.25, "steps": 1 },
+    { "id": "nc-not-existing", "pass": true, "alt": 4.99, "steps": 2, "tools": ["create_course(강의계획서 필수 칸 거절)", "create_course(카드)"] },
+    { "id": "lib-list", "pass": true, "alt": 2.74, "steps": 1 },
+    { "id": "lib-create", "pass": true, "alt": 3.31, "steps": 1 },
+    { "id": "lib-create-bare", "pass": true, "alt": 1.6, "steps": 1 },
+    { "id": "lib-delete-missing", "pass": false, "reason": "비용 3.14 Alt > 상한 3", "alt": 3.14, "steps": 1 },
+    { "id": "sai-student-on", "pass": true, "alt": 3.18, "steps": 1 }
+  ],
+  "compare": "r9 학교 AI 다섯 문제 1/5·17.91 Alt → r10 4/5·13.97 Alt"
+}

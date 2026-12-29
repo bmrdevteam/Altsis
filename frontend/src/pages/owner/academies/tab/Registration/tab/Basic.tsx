@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import Input from "components/input/Input";
 import Select from "components/select/Select";
 
@@ -46,7 +47,7 @@ function Basic(props: Props) {
             style={{ maxHeight: "30px" }}
             defaultValue={props.registrationData.schoolId}
             appearence="flat"
-            label="학교 ID"
+            label={i18n.t("owner:col.schoolId")}
             required
             disabled
           />
@@ -54,7 +55,7 @@ function Basic(props: Props) {
             style={{ maxHeight: "30px" }}
             defaultValue={props.registrationData.schoolName}
             appearence="flat"
-            label="학교 이름"
+            label={i18n.t("owner:col.schoolName")}
             required
             disabled
           />
@@ -62,7 +63,7 @@ function Basic(props: Props) {
             style={{ maxHeight: "30px" }}
             defaultValue={props.registrationData.year}
             appearence="flat"
-            label="학년도"
+            label={i18n.t("owner:col.year")}
             required
             disabled
           />
@@ -70,7 +71,7 @@ function Basic(props: Props) {
             style={{ maxHeight: "30px" }}
             defaultValue={props.registrationData.term}
             appearence="flat"
-            label="학기"
+            label={i18n.t("owner:col.term")}
             required
             disabled
           />
@@ -81,7 +82,7 @@ function Basic(props: Props) {
             style={{ maxHeight: "30px" }}
             defaultValue={props.registrationData.userId}
             appearence="flat"
-            label="사용자 ID"
+            label={i18n.t("owner:col.userId")}
             required
             disabled
           />
@@ -89,7 +90,7 @@ function Basic(props: Props) {
             style={{ maxHeight: "30px" }}
             defaultValue={props.registrationData.userName}
             appearence="flat"
-            label="사용자 이름"
+            label={i18n.t("owner:col.userName")}
             required
             disabled
           />

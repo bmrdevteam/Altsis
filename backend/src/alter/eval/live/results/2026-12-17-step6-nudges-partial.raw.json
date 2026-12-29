@@ -1,0 +1,160 @@
+{
+ "set": "baseline",
+ "ranAt": "2026-12-16T18:51:41.877Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "note": "6단계 둘째 묶음(답 끝 되돌림 목록, PR #1575) 부분 측정 12문제. 측정 화면 JSON을 문제별로 줄여 옮김(카드 요약·턴 수 생략).",
+ "summary": {
+  "cases": 12,
+  "passed": 9,
+  "alt": 41.94,
+  "toolSteps": 14
+ },
+ "results": [
+  {
+   "id": "activity-reading-quiz",
+   "pass": true,
+   "reasons": [],
+   "alt": 2.28,
+   "tools": [
+    "create_activity:하지 않음 [NEEDS_BOARD]"
+   ],
+   "answer": "고를 수 있는 보드는 1곳이에요. 「나의 보드」를 찾지 못했어요. 어느 보드에 만들까요?",
+   "steps": []
+  },
+  {
+   "id": "activity-parent-survey",
+   "pass": true,
+   "reasons": [],
+   "alt": 3.96,
+   "tools": [
+    "create_activity:확인 카드 준비"
+   ],
+   "answer": "학부모 만족도 설문 활동 초안을 만들었습니다. 아래 확인 카드를 누르면 저장됩니다. [학부모 만족도 설문 활동 만들기]",
+   "steps": []
+  },
+  {
+   "id": "filing-field-trip",
+   "pass": true,
+   "reasons": [],
+   "alt": 3.88,
+   "tools": [
+    "find_my_form:맞는 양식 없음"
+   ],
+   "answer": "학교 양식이 보드에 등록되어 있지 않습니다. 담당 선생님께 보드에 양식을 열어 달라고 요청하시거나, 필요한 내용(날짜·장소·목적 등)을 알려주시면 문서 초안으로 작성해 드릴 수 있습니다. 어떤 방법으로 도와드릴까요?",
+   "steps": []
+  },
+  {
+   "id": "lookup-eval-progress",
+   "pass": true,
+   "reasons": [],
+   "alt": 3.08,
+   "tools": [
+    "get_course_evaluations:멘토인 수업 없음"
+   ],
+   "answer": "이번 학기에 멘토로 맡으신 수업이 없습니다.",
+   "steps": []
+  },
+  {
+   "id": "lookup-approvals",
+   "pass": true,
+   "reasons": [],
+   "alt": 3.09,
+   "tools": [
+    "get_pending_approvals:결재 대기 없음"
+   ],
+   "answer": "현재 결재 대기 중인 항목이 없습니다.",
+   "steps": []
+  },
+  {
+   "id": "lookup-grade-counts",
+   "pass": false,
+   "reasons": [
+    "필요한 도구를 부르지 않음(search_school_data; 부른 것: search_school_users)"
+   ],
+   "alt": 4.89,
+   "tools": [
+    "search_school_users:학교 사용자 51명(2026 2학기 기준): 아카데미 관리자 6명, 구성원 45명"
+   ],
+   "answer": "학교 사용자 51명(2026 2학기 기준) 중 학년별 재학생 수는 다음과 같습니다. | 학년 | 학생 수 | |---|---| | 1학년 | 14명 | | 2학년 | 26명 | | **합계** | **40명** | 다음 할 일: 학년별 반 편성 현황 확인하기",
+   "steps": [
+    "빠진 사실 넣는 중… | 학교 사용자: 51명(2026 2학기 기준)"
+   ]
+  },
+  {
+   "id": "lookup-credit-rule",
+   "pass": true,
+   "reasons": [],
+   "alt": 2.95,
+   "tools": [
+    "lookup_credit_rules:규정 없음"
+   ],
+   "answer": "학교 라이브러리에서 졸업 학점과 관련된 규정을 찾지 못했습니다. 학교 행정실이나 교육과정 편람을 통해 확인해 보시기 바랍니다.",
+   "steps": []
+  },
+  {
+   "id": "write-tomorrow-event",
+   "pass": true,
+   "reasons": [],
+   "alt": 3.06,
+   "tools": [
+    "create_calendar_event:확인 카드 준비"
+   ],
+   "answer": "내일(12월 18일 금요일) 오후 3시부터 4시까지 '학부모 상담' 일정을 추가하는 확인 카드를 만들었습니다. 시간이 다르면 끝 시각을 알려 주세요. 카드를 누르면 저장됩니다.",
+   "steps": []
+  },
+  {
+   "id": "work-class-review",
+   "pass": true,
+   "reasons": [],
+   "alt": 3.09,
+   "tools": [
+    "get_course_evaluations:멘토인 수업 없음",
+    "get_my_todos:할 일 없음"
+   ],
+   "answer": "맡으신 멘토 수업과 진행해야 할 제출 및 할 일이 없습니다.",
+   "steps": []
+  },
+  {
+   "id": "fd-goal-toggle",
+   "pass": false,
+   "reasons": [
+    "비용 4.51 Alt > 상한 4"
+   ],
+   "alt": 4.51,
+   "tools": [
+    "find_settings:",
+    "change_setting:확인 카드 준비"
+   ],
+   "answer": "학교 목표 기능을 끄도록 설정하는 확인 카드를 만들었습니다. 카드를 누르면 저장됩니다.",
+   "steps": []
+  },
+  {
+   "id": "fd-board-post",
+   "pass": true,
+   "reasons": [],
+   "alt": 2.26,
+   "tools": [
+    "write_post:하지 않음 [INVALID_INPUT]"
+   ],
+   "answer": "고를 수 있는 보드는 1곳이에요. 「나의 보드」를 찾지 못했어요. 어느 보드에 쓸까요?",
+   "steps": []
+  },
+  {
+   "id": "ct-grade-table-total",
+   "pass": false,
+   "reasons": [
+    "비용 4.89 Alt > 상한 4"
+   ],
+   "alt": 4.89,
+   "tools": [
+    "search_school_users:학교 사용자 51명(2026 2학기 기준): 아카데미 관리자 6명, 구성원 45명"
+   ],
+   "answer": "2026년 2학기 기준 학교 사용자 51명 중 학년별 재학생 수 현황입니다. | 학년 | 학생 수 | | --- | --- | | 1학년 | 14명 | | 2학년 | 26명 | | **전체 합계** | **40명** |",
+   "steps": [
+    "빠진 사실 넣는 중… | 학교 사용자: 51명(2026 2학기 기준)"
+   ]
+  }
+ ]
+}

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useState } from "react";
 import Button from "components/button/Button";
 import style from "style/pages/settings/settings.module.scss";
@@ -10,13 +11,13 @@ const NavbarSettings = (props: Props) => {
   return (
     <>
       <div className={style.settings_container}>
-        <div className={style.container_title}>내비게이션 및 사이드바 설정</div>
+        <div className={style.container_title}>{i18n.t("settings:navbar.title")}</div>
 
         <div className={style.setting_item}>
           <div className={style.info}>
-            <label className={style.label}>학기 설정</label>
+            <label className={style.label}>{i18n.t("settings:navbar.season")}</label>
             <span className={style.description}>
-              내비게이션 바에 보여지는 학기를 편집
+              {i18n.t("settings:navbar.seasonHelp")}
             </span>
           </div>
           <div className={style.controls} style={{ alignItems: "center" }}>

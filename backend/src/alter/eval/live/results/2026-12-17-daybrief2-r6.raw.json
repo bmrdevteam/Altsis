@@ -1,0 +1,103 @@
+{
+  "set": "daybrief2",
+  "ranAt": "2026-12-17T18:51:15.943Z",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "note": "PR #1897(보여 달라고만 한 하루 말이면 하루 정리 뒤 쓰기 도구를 싣지 않음) 반영 뒤(test-backend 65ee046a). 측정 화면 기록 JSON에서 옮김. 8/8, 21.1 Alt, 모든 문제 도구 1단계(get_my_day). db2-tuesday 4.04 → 2.23 Alt. 남은 관찰: db2-thursday·db2-reminder 답이 「일정」「챙길 것」「다가오는 일」 머리를 번호 목록 항목으로 섞음(1. 일정 2. 09:50… 3. 챙길 것) — 채점은 통과.",
+  "summary": {
+    "cases": 8,
+    "passRate": 100,
+    "cannotRate": 0,
+    "tokens": 210966,
+    "alt": 21.1,
+    "toolSteps": 8,
+    "byFamily": {
+      "day-brief": {
+        "cases": 5,
+        "passed": 5
+      },
+      "day-advise": {
+        "cases": 3,
+        "passed": 3
+      }
+    },
+    "failed": []
+  },
+  "results": [
+    {
+      "id": "db2-tuesday",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.23,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-monday-exam",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.67,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-afternoon-free",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.69,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-before-consult",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.69,
+      "toolSteps": 1,
+      "answerHead": "… 상담 대상 학생은 이번 학기 이 학교 명부에 없어 미리 볼 학생 기록은 없습니다. 2. **일정 겹침 확인** - 13:10~13:55 학부모 상담 시간과 13:30~14:30 진로 협의회 시간이 겹칩니다. …"
+    },
+    {
+      "id": "db2-deadline",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.68,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-thursday",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.69,
+      "toolSteps": 1,
+      "answerHead": "12월 24일(목) 하루 일정과 업무 정리입니다. 1. 일정 2. 09:50~10:35 [측정] 과학 탐구(수업) 3. 챙길 것 4. 선생님이 할 일 없음 5. 다가오는 일 6. 12월 26일(토) [Muse 시험] 02:28 전과정 양식 마감 …"
+    },
+    {
+      "id": "db2-priority",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.63,
+      "toolSteps": 1
+    },
+    {
+      "id": "db2-reminder",
+      "pass": true,
+      "tools": [
+        "get_my_day"
+      ],
+      "alt": 2.81,
+      "toolSteps": 1
+    }
+  ]
+}

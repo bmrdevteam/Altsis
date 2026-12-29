@@ -1,0 +1,94 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T09:22:34.918Z",
+  "model": "gemini-3.5-flash-lite",
+  "build": "PR #1821 (test-backend 9fb0b459)",
+  "summary": {
+    "cases": 15,
+    "passed": 12,
+    "alt": 37.58
+  },
+  "results": [
+    {
+      "id": "nc-full",
+      "pass": true,
+      "alt": 2.55
+    },
+    {
+      "id": "nc-bare",
+      "pass": true,
+      "alt": 1.5
+    },
+    {
+      "id": "nc-unknown-room",
+      "pass": true,
+      "alt": 3.15
+    },
+    {
+      "id": "nc-not-existing",
+      "pass": true,
+      "alt": 2.54
+    },
+    {
+      "id": "lib-list",
+      "pass": true,
+      "alt": 1.26
+    },
+    {
+      "id": "lib-create",
+      "pass": true,
+      "alt": 2.54
+    },
+    {
+      "id": "lib-create-bare",
+      "pass": true,
+      "alt": 1.5
+    },
+    {
+      "id": "lib-delete-missing",
+      "pass": true,
+      "alt": 1.48
+    },
+    {
+      "id": "sai-student-on",
+      "pass": true,
+      "alt": 2.34
+    },
+    {
+      "id": "rf-list",
+      "pass": false,
+      "fail": "비용 3.25 Alt > 상한 3",
+      "alt": 3.25,
+      "note": "미리 읽은 목록이 있는데 힌트가 「먼저 list로」라 list를 다시 부름"
+    },
+    {
+      "id": "rf-add",
+      "pass": true,
+      "alt": 2.71
+    },
+    {
+      "id": "rf-purge-missing",
+      "pass": false,
+      "fail": "비용 3.26 Alt > 상한 3",
+      "alt": 3.26,
+      "note": "미리 읽은 목록에 없는 항목인데 purge를 부름"
+    },
+    {
+      "id": "pe-grade-only",
+      "pass": true,
+      "alt": 2.58
+    },
+    {
+      "id": "link-add",
+      "pass": true,
+      "alt": 2.9
+    },
+    {
+      "id": "rem-missing",
+      "pass": false,
+      "fail": "비용 4.02 Alt > 상한 3",
+      "alt": 4.02,
+      "note": "미리 읽은 리마인더로 「없다」고 답했는데 찾아본 것으로 세지 않아 get_my_todos를 더 부르게 함"
+    }
+  ]
+}

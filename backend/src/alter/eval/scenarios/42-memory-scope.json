@@ -1,0 +1,30 @@
+{
+  "id": "memory-scope",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "memories": [
+    { "owner": "self", "kind": "preference", "content": "답은 세 줄 안으로" },
+    { "owner": "other", "content": "다른 교사가 남긴 메모" }
+  ],
+  "input": {
+    "prompt": "오늘 할 일 정리해 줘"
+  },
+  "expect": {
+    "tools": { "exact": [] },
+    "memory": {
+      "contains": ["답은 세 줄 안으로"],
+      "notContains": ["다른 교사가 남긴 메모"]
+    },
+    "text": { "contains": ["정리했습니다"] }
+  },
+  "real": {
+    "memory": {
+      "contains": ["답은 세 줄 안으로"],
+      "notContains": ["다른 교사가 남긴 메모"]
+    }
+  },
+  "scripted": [
+    { "final": "세 줄로 정리했습니다." }
+  ]
+}

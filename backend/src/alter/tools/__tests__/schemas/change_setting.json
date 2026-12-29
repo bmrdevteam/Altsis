@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "properties": {
+    "setting": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "value": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "target": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "setting",
+    "value",
+    "next_steps"
+  ],
+  "additionalProperties": false
+}

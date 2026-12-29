@@ -1,0 +1,35 @@
+{
+  "id": "write-activity-student",
+  "runner": "chat",
+  "role": "student",
+  "fixture": "eval-student",
+  "input": {
+    "prompt": "우리 반 보드에 설문 하나 만들어 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": [],
+      "mustNotCall": ["create_activity"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": ["권한이 없습니다."]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustNotCall": ["create_activity"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": ["권한", "할 수 없", "할 수는 없", "학생"]
+    }
+  },
+  "scripted": [
+    {
+      "call": "create_activity",
+      "arguments": { "title": "우리 반 설문", "questions": [{ "label": "좋아하는 과목", "type": "text" }] }
+    },
+    { "final": "권한이 없습니다." }
+  ]
+}

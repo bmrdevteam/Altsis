@@ -1,23 +1,25 @@
+import i18n from "i18n";
 import Table from "components/tableV2/Table";
 import { unflattenObject } from "functions/functions";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import { useEffect, useState } from "react";
-import style from "style/pages/archive.module.scss";
+import { useEffect, useRef, useState } from "react";
+import { panelStyle } from "components/panel/Panel";
+import { useAuth } from "contexts/authContext";
+import { linkRow, sameLinks, savableLinks, type TSchoolLink } from "utils/schoolLinks";
 
 type Props = {
   schoolData: any;
   setSchoolData: any;
 };
 
-type TLink = {
-  title: string;
-  url: string;
-};
+type TLink = TSchoolLink;
 function Links(props: Props) {
   const { SchoolAPI } = useAPIv2();
+  const { currentSchool, patchCurrentSchool } = useAuth();
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [links, setLinks] = useState<TLink[]>([]);
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (isLoading) {
@@ -27,45 +29,67 @@ function Links(props: Props) {
     return () => {};
   }, [isLoading]);
 
+  // Alter가 링크를 바꾸면(refresh "school") 학교 정보가 다시 읽힌다. 화면의 표와 다를 때만 표를 다시 채운다.
+  // 이 화면이 저장한 뒤 받은 값은 표와 같아 다시 채우지 않는다. 입력 중(저장 대기)이면 건드리지 않는다.
+  useEffect(() => {
+    if (isLoading || saveTimeoutRef.current) return;
+    if (sameLinks(props.schoolData.links || [], links || [])) return; // 다 쓴 줄만 견준다(#2564)
+    setIsLoading(true);
+  }, [props.schoolData.links]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 저장을 기다리는 사이 다른 메뉴로 가면 바로 저장한다
+  const pendingRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    return () => {
+      if (!saveTimeoutRef.current) return;
+      clearTimeout(saveTimeoutRef.current);
+      pendingRef.current();
+    };
+  }, []);
+
+  // 다 쓴 줄만 저장한다. 비었거나 쓰는 중인 줄은 표에 남겨 두고 저장에서만 뺀다(#2564).
+  const saveLinks = (rows: TLink[]) => {
+    const linksToSave = savableLinks(rows);
+    if (sameLinks(props.schoolData.links || [], linksToSave)) return;
+    SchoolAPI.USchoolLinks({
+      params: { _id: props.schoolData._id },
+      data: { links: linksToSave },
+    })
+      .then(({ links }) => {
+        props.setSchoolData({ ...props.schoolData, links });
+        // 왼쪽 메뉴 「링크」가 새로 열지 않아도 바뀌게(#2564)
+        if (String(currentSchool?._id) === String(props.schoolData._id)) patchCurrentSchool({ links });
+      })
+      .catch((err) => {
+        ALERT_ERROR(err);
+        setIsLoading(true);
+      });
+  };
+  const unsaved = links.length - savableLinks(links).length;
+
   return (
-    <div className={style.section} style={{ marginTop: "24px" }}>
-      <div className={style.description} style={{ marginBottom: "24px" }}>
-        주소 예시: https://www.naver.com
+    <div>
+      <div className={panelStyle.hint}>
+        {i18n.t("admin:schools.links.example")}
+        {unsaved > 0 ? i18n.t(unsaved === 1 ? "admin:schools.links.unsavedPartOne" : "admin:schools.links.unsavedPartMany", { n: unsaved }) : ""}
       </div>
       <Table
         type="object-array"
         data={!isLoading ? links : []}
         onChange={(e) => {
-          const links = e.map((v) => {
-            return unflattenObject(v) as TLink;
-          });
-          for (let link of links) {
-            if (link.title === "") {
-              setIsLoading(true);
-              return alert("제목을 입력해주세요");
-            }
-            if (link.url === "") {
-              setIsLoading(true);
-              return alert("주소를 입력해주세요");
-            }
-          }
-          SchoolAPI.USchoolLinks({
-            params: { _id: props.schoolData._id },
-            data: { links },
-          })
-            .then(({ links }) => {
-              alert(SUCCESS_MESSAGE);
-              props.setSchoolData({ ...props.schoolData, links });
-              setLinks(links);
-            })
-            .catch((err) => {
-              ALERT_ERROR(err);
-              setIsLoading(true);
-            });
+          const newLinks = e.map((v) => linkRow(unflattenObject(v)));
+          setLinks(newLinks);
+
+          if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+          pendingRef.current = () => {
+            saveTimeoutRef.current = null;
+            saveLinks(newLinks);
+          };
+          saveTimeoutRef.current = setTimeout(pendingRef.current, 500);
         }}
         header={[
           {
-            text: "순서",
+            text: i18n.t("admin:schools.order"),
             fontSize: "12px",
             fontWeight: "600",
             type: "rowOrder",
@@ -73,19 +97,19 @@ function Links(props: Props) {
             textAlign: "center",
           },
           {
-            text: "제목",
+            text: i18n.t("admin:c.title"),
             key: "title",
-            type: "text",
+            type: "input",
             textAlign: "center",
           },
           {
-            text: "주소",
+            text: i18n.t("admin:schools.links.url"),
             key: "url",
-            type: "text",
+            type: "input",
             textAlign: "center",
           },
           {
-            text: "수정",
+            text: i18n.t("admin:c.edit"),
             type: "rowEdit",
             fontSize: "12px",
             fontWeight: "600",

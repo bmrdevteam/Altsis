@@ -1,0 +1,438 @@
+/* 시트 모드: 고치는 칸(엔진), 읽는 칸(표) */
+.editor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  box-sizing: border-box;
+}
+
+.pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 입혀 본 시트. 엔진의 칸 위에 덮는다 */
+.trial {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 8px;
+  overflow: auto;
+  background: var(--background-color);
+  pointer-events: none;
+}
+
+.host {
+  position: absolute;
+  inset: 0;
+  /* 엔진이 쌓는 층이 덮개 위로 나오지 않게 */
+  isolation: isolate;
+}
+
+.cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--accent-3);
+  font-size: 14px;
+  position: absolute;
+  inset: 0;
+  background: var(--background-color);
+}
+
+.retry,
+.more {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-color-2);
+  }
+}
+
+.more {
+  align-self: center;
+  margin-top: 10px;
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sheetTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+
+  button {
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--accent-3);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-color-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &[aria-selected="true"] {
+      background: color-mix(in srgb, var(--primary-color) 12%, var(--background-color));
+      color: var(--primary-color);
+    }
+  }
+}
+
+.page {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.printPage,
+.printName {
+  display: none;
+}
+
+.table {
+  border-collapse: collapse;
+  color: var(--text-color-1);
+  font-size: 13px;
+  table-layout: fixed;
+
+  th,
+  td {
+    height: 24px;
+    padding: 2px 6px;
+    border: 1px solid var(--border-color);
+    box-sizing: border-box;
+  }
+
+  th {
+    background: var(--background-color-2);
+    color: var(--accent-3);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  td {
+    overflow: hidden;
+    text-align: left;
+    white-space: pre;
+  }
+
+  td[data-holds] {
+    position: relative;
+    overflow: visible;
+
+    > img {
+      position: absolute;
+      z-index: 1;
+      max-width: none;
+    }
+  }
+
+  .chart {
+    position: absolute;
+    z-index: 1;
+    border: 1px solid var(--border-color);
+    background: var(--background-color);
+    box-sizing: border-box;
+  }
+
+  &[data-gridlines="false"] td {
+    border-color: transparent;
+  }
+}
+
+.table a,
+.sheetLink {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.sheetLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 메모가 있는 칸: 오른쪽 위의 세모를 누르거나 가리키면 글이 보인다 */
+.note {
+  button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    background: linear-gradient(to bottom left, var(--status-error) 0 4.5px, transparent 5px);
+    cursor: pointer;
+  }
+
+  > span {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 4px);
+    z-index: 2;
+    display: none;
+    width: max-content;
+    max-width: 220px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--background-color);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+    color: var(--text-color-1);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+    white-space: pre-wrap;
+  }
+
+  &:hover > span,
+  &:focus-within > span {
+    display: block;
+  }
+}
+
+.empty {
+  margin: 0;
+  padding: 24px;
+  color: var(--accent-3);
+  font-size: 14px;
+}
+
+@page sheet-landscape {
+  size: A4 landscape;
+}
+
+@media print {
+  /* 종이 방향은 flex 안의 것에는 먹지 않는다 */
+  .view {
+    display: block;
+  }
+
+  [data-paper="landscape"] {
+    page: sheet-landscape;
+  }
+
+  .sheetTabs,
+  .more {
+    display: none;
+  }
+
+  .page,
+  .printPage {
+    display: block;
+    overflow: visible;
+  }
+
+  .printName {
+    display: block;
+  }
+
+  .table {
+    width: 100% !important; /* 화면에서는 칸 너비의 합을 직접 적는다 */
+    color: black; /* 어두운 테마에서도 종이는 희다 */
+
+    &[data-fit] {
+      width: max-content !important;
+    }
+
+    &[data-lines="false"] td {
+      border-color: transparent;
+    }
+
+    td {
+      white-space: pre-wrap;
+    }
+
+    .chart {
+      background: white;
+      break-inside: avoid;
+      print-color-adjust: exact;
+    }
+
+    thead:not([data-repeat]),
+    th[scope="row"],
+    .rowHead,
+    .note {
+      display: none;
+    }
+  }
+}
+
+/* 엔진의 펼침 메뉴는 body 바로 아래에 그려진다. 시트를 연 창(popup.module.scss, 2026)보다 위에 둔다. */
+:global(.univer-z-\[1080\]),
+:global(.univer-z-\[1081\]),
+:global(.univer-popup) {
+  z-index: 2030 !important;
+}
+
+/* 차트를 만드는 창 */
+.chartRow {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 8px;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  [aria-invalid="true"] {
+    border-color: var(--status-error);
+  }
+}
+
+.preview {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-color-1);
+}
+
+/* 조건부 색을 거는 판 */
+.condition {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  select,
+  input {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font-family: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+}
+
+.conditionValues {
+  display: flex;
+  gap: 8px;
+}
+
+.conditionColors {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+
+  button {
+    height: 34px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &[aria-checked="true"] {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.conditionAdd {
+  height: 38px;
+  border: none;
+  border-radius: 8px;
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.conditionClear {
+  display: flex;
+  justify-content: space-between;
+
+  button {
+    padding: 6px 4px;
+    border: none;
+    background: transparent;
+    color: var(--accent-3);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text-color-1);
+    }
+  }
+}
+
+/* 입력 제한과 인쇄 모양의 판 */
+.formError {
+  margin: 0;
+  color: var(--status-error);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--text-color-1);
+  font-size: 14px;
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+  }
+}

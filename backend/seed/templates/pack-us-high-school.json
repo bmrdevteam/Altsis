@@ -1,0 +1,1706 @@
+{
+  "format": "altsis-template",
+  "kind": "pack",
+  "locale": "en",
+  "version": 1,
+  "title": "U.S. High School",
+  "description": "Transcript with the student records and evaluation items it reads",
+  "payload": {
+    "pack": "U.S. High School",
+    "language": "en",
+    "version": 1,
+    "formArchive": [
+      {
+        "label": "Student Information",
+        "dataType": "object",
+        "fields": [
+          {
+            "label": "Legal Name",
+            "type": "input"
+          },
+          {
+            "label": "Date of Birth",
+            "type": "input"
+          },
+          {
+            "label": "Student ID",
+            "type": "input"
+          },
+          {
+            "label": "Entry Date",
+            "type": "input"
+          },
+          {
+            "label": "Graduation Date",
+            "type": "input"
+          },
+          {
+            "label": "Diploma Type",
+            "type": "input"
+          }
+        ],
+        "authTeacher": "undefined",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "undefined"
+      },
+      {
+        "label": "Academic Summary",
+        "dataType": "object",
+        "fields": [
+          {
+            "label": "Unweighted GPA",
+            "type": "input"
+          },
+          {
+            "label": "Weighted GPA",
+            "type": "input"
+          },
+          {
+            "label": "Cumulative Credits",
+            "type": "input"
+          },
+          {
+            "label": "As of",
+            "type": "input"
+          }
+        ],
+        "authTeacher": "undefined",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "undefined"
+      },
+      {
+        "label": "Transfer Credits",
+        "dataType": "array",
+        "fields": [
+          {
+            "label": "School",
+            "type": "input"
+          },
+          {
+            "label": "School Year",
+            "type": "input"
+          },
+          {
+            "label": "Course",
+            "type": "input"
+          },
+          {
+            "label": "Final Grade",
+            "type": "input"
+          },
+          {
+            "label": "Credits",
+            "type": "input-number"
+          }
+        ],
+        "authTeacher": "undefined",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "undefined"
+      }
+    ],
+    "formEvaluation": [
+      {
+        "label": "Final Grade",
+        "type": "select",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "F",
+          "P",
+          "I",
+          "W"
+        ],
+        "combineBy": "term",
+        "authOption": "editByTeacherAndStudentCanView"
+      },
+      {
+        "label": "Course Level",
+        "type": "select",
+        "options": [
+          "Regular",
+          "Honors",
+          "AP",
+          "Dual Enrollment"
+        ],
+        "combineBy": "year",
+        "authOption": "editByTeacherAndStudentCanView"
+      }
+    ],
+    "forms": [
+      {
+        "type": "print",
+        "title": "High School Transcript",
+        "data": [
+          {
+            "id": "ust000000001",
+            "type": "paragraph",
+            "data": {
+              "text": "[School Name]",
+              "fontSize": "20px",
+              "fontWeight": 700,
+              "textAlign": "center"
+            }
+          },
+          {
+            "id": "ust000000002",
+            "type": "paragraph",
+            "data": {
+              "text": "[Street Address, City, State ZIP] · [Phone]",
+              "fontSize": "12px",
+              "textAlign": "center"
+            }
+          },
+          {
+            "id": "ust000000003",
+            "type": "paragraph",
+            "data": {
+              "text": "High School Transcript",
+              "fontSize": "16px",
+              "fontWeight": 600,
+              "textAlign": "center"
+            }
+          },
+          {
+            "id": "ust000000004",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2,
+                1,
+                2
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000004-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Legal Name"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000004-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Legal Name"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ust000000004-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Student ID"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000004-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Student ID"
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000004-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Date of Birth"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000004-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Date of Birth"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ust000000004-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Entry Date"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000004-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Entry Date"
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000004-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Graduation Date"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000004-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Graduation Date"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ust000000004-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Diploma Type"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000004-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Diploma Type"
+                      }
+                    ]
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "id": "ust000000005",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000005-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Unweighted GPA"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000005-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Weighted GPA"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000005-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Cumulative Credits"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000005-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "As of"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000005-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Academic Summary//Unweighted GPA"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000005-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Academic Summary//Weighted GPA"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000005-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Academic Summary//Cumulative Credits"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000005-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Academic Summary//As of"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "id": "ust000000006",
+            "type": "paragraph",
+            "data": {
+              "text": "Academic Record",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "ust000000007",
+            "type": "table",
+            "data": {
+              "columns": [
+                1.1,
+                0.8,
+                1.7,
+                2.8,
+                1.3,
+                0.8,
+                0.9,
+                0.8,
+                0.9
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000007-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "School Year"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "rowSpan": 2
+                  },
+                  {
+                    "id": "ust000000007-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Grade Level"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "rowSpan": 2
+                  },
+                  {
+                    "id": "ust000000007-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Subject"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "rowSpan": 2
+                  },
+                  {
+                    "id": "ust000000007-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Course"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "rowSpan": 2
+                  },
+                  {
+                    "id": "ust000000007-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Level"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "rowSpan": 2
+                  },
+                  {
+                    "id": "ust000000007-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Semester 1"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "colSpan": 2
+                  },
+                  {
+                    "id": "ust000000007-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "ust000000007-c00000000008",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Semester 2"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "colSpan": 2
+                  },
+                  {
+                    "id": "ust000000007-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000007-c00000000010",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "ust000000007-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "ust000000007-c00000000012",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "ust000000007-c00000000013",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "ust000000007-c00000000014",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "ust000000007-c00000000015",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Grade"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000007-c00000000016",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Credits"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000007-c00000000017",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Grade"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000007-c00000000018",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Credits"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000007-c00000000019",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년도"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000007-c00000000020",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000007-c00000000021",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Subject"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ust000000007-c00000000022",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Course"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ust000000007-c00000000023",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//연도별/Course Level"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000007-c00000000024",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Semester 1/Final Grade"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000007-c00000000025",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Semester 1/단위수"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000007-c00000000026",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Semester 2/Final Grade"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000007-c00000000027",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Semester 2/단위수"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "11px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 2,
+                "max": 0
+              },
+              "dataCellFilter": [
+                {
+                  "key": "ust000000007-e1",
+                  "by": "Semester 1/Final Grade",
+                  "operator": "notEmpty",
+                  "value": "",
+                  "cell": "Semester 1/단위수"
+                },
+                {
+                  "key": "ust000000007-e2",
+                  "by": "Semester 1/Final Grade",
+                  "operator": "!==",
+                  "value": "F",
+                  "cell": "Semester 1/단위수"
+                },
+                {
+                  "key": "ust000000007-e3",
+                  "by": "Semester 1/Final Grade",
+                  "operator": "!==",
+                  "value": "I",
+                  "cell": "Semester 1/단위수"
+                },
+                {
+                  "key": "ust000000007-e4",
+                  "by": "Semester 1/Final Grade",
+                  "operator": "!==",
+                  "value": "W",
+                  "cell": "Semester 1/단위수"
+                },
+                {
+                  "key": "ust000000007-e5",
+                  "by": "Semester 2/Final Grade",
+                  "operator": "notEmpty",
+                  "value": "",
+                  "cell": "Semester 2/단위수"
+                },
+                {
+                  "key": "ust000000007-e6",
+                  "by": "Semester 2/Final Grade",
+                  "operator": "!==",
+                  "value": "F",
+                  "cell": "Semester 2/단위수"
+                },
+                {
+                  "key": "ust000000007-e7",
+                  "by": "Semester 2/Final Grade",
+                  "operator": "!==",
+                  "value": "I",
+                  "cell": "Semester 2/단위수"
+                },
+                {
+                  "key": "ust000000007-e8",
+                  "by": "Semester 2/Final Grade",
+                  "operator": "!==",
+                  "value": "W",
+                  "cell": "Semester 2/단위수"
+                }
+              ],
+              "dataOrder": [
+                {
+                  "key": "ust000000007-s1",
+                  "by": "학년도",
+                  "priority": "",
+                  "order": "asc"
+                },
+                {
+                  "key": "ust000000007-s2",
+                  "by": "Subject",
+                  "priority": "",
+                  "order": "asc"
+                },
+                {
+                  "key": "ust000000007-s3",
+                  "by": "Course",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ust000000008",
+            "type": "table",
+            "data": {
+              "columns": [
+                3,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000008-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Semester 1 credits earned"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000008-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Semester 1/단위수[합산]"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "11px",
+              "width": 50,
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 0,
+                "max": 1
+              },
+              "dataFilter": [
+                {
+                  "key": "ust000000008-f1",
+                  "by": "Semester 1/단위수",
+                  "operator": "notEmpty",
+                  "value": ""
+                },
+                {
+                  "key": "ust000000008-f2",
+                  "by": "Semester 1/Final Grade",
+                  "operator": "notEmpty",
+                  "value": ""
+                },
+                {
+                  "key": "ust000000008-f3",
+                  "by": "Semester 1/Final Grade",
+                  "operator": "!==",
+                  "value": "F"
+                },
+                {
+                  "key": "ust000000008-f4",
+                  "by": "Semester 1/Final Grade",
+                  "operator": "!==",
+                  "value": "I"
+                },
+                {
+                  "key": "ust000000008-f5",
+                  "by": "Semester 1/Final Grade",
+                  "operator": "!==",
+                  "value": "W"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ust000000009",
+            "type": "table",
+            "data": {
+              "columns": [
+                3,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000009-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Semester 2 credits earned"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000009-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Semester 2/단위수[합산]"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "11px",
+              "width": 50,
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 0,
+                "max": 1
+              },
+              "dataFilter": [
+                {
+                  "key": "ust000000009-f1",
+                  "by": "Semester 2/단위수",
+                  "operator": "notEmpty",
+                  "value": ""
+                },
+                {
+                  "key": "ust000000009-f2",
+                  "by": "Semester 2/Final Grade",
+                  "operator": "notEmpty",
+                  "value": ""
+                },
+                {
+                  "key": "ust000000009-f3",
+                  "by": "Semester 2/Final Grade",
+                  "operator": "!==",
+                  "value": "F"
+                },
+                {
+                  "key": "ust000000009-f4",
+                  "by": "Semester 2/Final Grade",
+                  "operator": "!==",
+                  "value": "I"
+                },
+                {
+                  "key": "ust000000009-f5",
+                  "by": "Semester 2/Final Grade",
+                  "operator": "!==",
+                  "value": "W"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ust000000010",
+            "type": "paragraph",
+            "data": {
+              "text": "Transfer Credits",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "ust000000011",
+            "type": "table",
+            "data": {
+              "columns": [
+                2.5,
+                1,
+                2.5,
+                0.7,
+                0.7
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000011-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "School"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000011-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "School Year"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000011-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Course"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000011-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Grade"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000011-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Credits"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000011-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Transfer Credits//School"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ust000000011-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Transfer Credits//School Year"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000011-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Transfer Credits//Course"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ust000000011-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Transfer Credits//Final Grade"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000011-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Transfer Credits//Credits"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "11px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//Transfer Credits",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "ust000000011-s1",
+                  "by": "School Year",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ust000000012",
+            "type": "paragraph",
+            "data": {
+              "text": "Grading Scale",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "ust000000013",
+            "type": "table",
+            "data": {
+              "columns": [
+                0.8,
+                1.2,
+                1,
+                1,
+                1.8
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000013-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Grade"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000013-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Percent"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000013-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Regular"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000013-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Honors"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000013-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "AP / Dual Enrollment"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000013-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "A"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "90–100"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000008",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "4.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "4.5"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000010",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "5.0"
+                    },
+                    "align": "center"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000013-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "B"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000012",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "80–89"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000013",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "3.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000014",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "3.5"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000015",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "4.0"
+                    },
+                    "align": "center"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000013-c00000000016",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "C"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000017",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "70–79"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000018",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "2.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000019",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "2.5"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000020",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "3.0"
+                    },
+                    "align": "center"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000013-c00000000021",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "D"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000022",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "60–69"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000023",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "1.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000024",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "1.5"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000025",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "2.0"
+                    },
+                    "align": "center"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000013-c00000000026",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "F"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000027",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "0–59"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000028",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "0.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000029",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "0.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000013-c00000000030",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "0.0"
+                    },
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "11px",
+              "width": 55
+            }
+          },
+          {
+            "id": "ust000000014",
+            "type": "table",
+            "data": {
+              "columns": [
+                1.2,
+                2
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000014-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Symbol"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000014-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Meaning"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000014-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "P"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000014-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Pass, not in GPA"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000014-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "I"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000014-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Incomplete"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000014-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "W"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000014-c00000000008",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Withdrawn"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000014-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "AP"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000014-c00000000010",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Advanced Placement"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000014-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Dual Enrollment"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "ust000000014-c00000000012",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "College course for high school credit"
+                    }
+                  }
+                ]
+              ],
+              "fontSize": "11px",
+              "width": 45
+            }
+          },
+          {
+            "id": "ust000000015",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2,
+                1,
+                2
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000015-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Student"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000015-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Legal Name"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ust000000015-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Authorized Signature"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000015-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "\n\n"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000015-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Date"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000015-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "ust000000015-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Name and Title"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "ust000000015-c00000000008",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

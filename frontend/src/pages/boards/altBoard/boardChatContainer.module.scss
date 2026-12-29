@@ -1,0 +1,570 @@
+.container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+  min-height: 400px;
+  border: var(--border-default);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--background-color);
+}
+
+// Nav drawer (rooms + members)
+.nav_backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay-bg, rgba(0, 0, 0, 0.4));
+  display: flex;
+  justify-content: flex-end;
+  z-index: 50;
+}
+
+.nav_panel {
+  width: min(320px, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--background-color);
+  border-left: var(--border-default);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nav_panel_header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 4px;
+  flex-shrink: 0;
+}
+
+.nav_panel_title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.nav_close_btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &:hover {
+    background-color: var(--component-color);
+    color: var(--accent-1);
+  }
+}
+
+.sidebar_section {
+  padding: 12px 0;
+
+  &:not(:last-child) {
+    border-bottom: var(--border-default);
+  }
+}
+
+.sidebar_header {
+  padding: 0 12px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sidebar_header_row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 8px;
+
+  .sidebar_header {
+    padding-bottom: 8px;
+    flex: 1;
+  }
+}
+
+.sidebar_header_toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 8px;
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    color: var(--accent-1);
+  }
+}
+
+.sidebar_chevron {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.sidebar_subheader {
+  padding: 8px 12px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-3);
+}
+
+.sidebar_add_btn {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+
+  &:hover {
+    background-color: var(--component-color);
+    color: var(--accent-1);
+  }
+}
+
+.sidebar_avatar_topic {
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.sidebar_unread {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background-color: var(--status-error-bg, #fff2f0);
+  color: var(--status-error, #ff4d4f);
+  border: 1px solid var(--status-error-border, #ffccc7);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.sidebar_item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background-color: var(--background-hover-color, var(--component-color));
+  }
+
+  &.active {
+    background-color: var(--background-hover-color, var(--component-color));
+  }
+}
+
+.sidebar_avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-6);
+  background-color: var(--accent-4);
+  flex-shrink: 0;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.sidebar_name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.sidebar_role {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: var(--accent-5);
+  color: var(--accent-2);
+  flex-shrink: 0;
+}
+
+// Chat content area
+.chat_area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chat_placeholder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-3);
+  font-size: 14px;
+}
+
+.modal_backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg, rgba(0, 0, 0, 0.4));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* body로 옮겨 그린다(ChatPortal). 휴대폰 왼쪽 메뉴(2000)와 팝업(2024~2026)보다 위, Alter(2030)보다 아래 */
+  z-index: 2027;
+}
+
+.modal {
+  width: min(400px, calc(100vw - 32px));
+  background-color: var(--background-color, #ffffff);
+  border: 1px solid var(--border-default-color, rgba(0, 0, 0, 0.12));
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  isolation: isolate;
+}
+
+.modal_title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.modal_label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+
+.modal_input {
+  border: 1px solid var(--border-default-color, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  background-color: var(--background-color, #ffffff);
+  color: var(--accent-1);
+
+  &:focus {
+    outline: 2px solid var(--btn-color-1, #1976d2);
+    outline-offset: 1px;
+  }
+}
+
+.modal_actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.modal_btn_secondary,
+.modal_btn_primary {
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.modal_btn_secondary {
+  background-color: var(--background-hover-color, #f5f5f5);
+  color: var(--accent-1);
+}
+
+.modal_btn_primary {
+  background-color: var(--btn-color-1, #1976d2);
+  color: #fff;
+}
+
+.modal_hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--accent-3);
+  line-height: 1.4;
+}
+
+.member_picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.member_search {
+  border: 1px solid var(--border-default-color, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  background-color: var(--background-color, #ffffff);
+  color: var(--accent-1);
+
+  &:focus {
+    outline: 2px solid var(--btn-color-1, #1976d2);
+    outline-offset: 1px;
+  }
+}
+
+.member_picker_toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  .member_check_item {
+    padding: 0;
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.member_selected_count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-3);
+  flex-shrink: 0;
+}
+
+.member_checklist {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default-color, rgba(0, 0, 0, 0.12));
+  border-radius: 6px;
+  background: var(--background-color, #fff);
+  padding: 4px 0;
+}
+
+.member_checklist_empty {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--accent-3);
+  line-height: 1.4;
+}
+
+.member_check_item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-1);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color, #f5f5f5);
+  }
+
+  input {
+    margin: 0;
+  }
+}
+
+.member_row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--accent-1);
+}
+
+.member_row_action {
+  border: none;
+  background: transparent;
+  color: var(--status-error, #d32f2f);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .chat_area {
+    min-height: 0;
+  }
+
+  .nav_panel {
+    width: min(300px, 86vw);
+  }
+}
+
+// 모던 + 넓은 화면: 방·멤버 목록을 왼쪽 열로 고정
+.container_docked {
+  flex-direction: row;
+}
+
+.nav_docked {
+  width: 248px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: var(--border-default);
+  background-color: var(--background-color);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  .sidebar_section {
+    padding: 14px 0 10px;
+  }
+
+  .sidebar_item {
+    margin: 0 6px;
+    padding: 7px 8px;
+    border-radius: var(--radius-sm, 6px);
+
+    &.active {
+      background-color: var(--row-hover-bg, var(--component-color));
+    }
+  }
+
+  .sidebar_item.active .sidebar_name {
+    font-weight: 700;
+  }
+}
+
+// 고정 열의 "+ 팀방 만들기" 줄
+.sidebar_create_row {
+  display: block;
+  width: calc(100% - 12px);
+  margin: 4px 6px 0;
+  padding: 7px 8px;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--primary-color);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--row-hover-bg, var(--component-color));
+  }
+}
+
+// 채팅 탭 머리글: 상단바 메시지 창을 화면 전체로 여는 버튼
+.fullscreen_btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+
+  &:hover {
+    background-color: var(--component-color);
+    color: var(--accent-1);
+  }
+}
+
+/* 키보드가 올라와 보이는 높이가 낮을 때는 최소 높이를 풀어 입력창이 화면 밖으로 밀리지 않게 한다 */
+@media (max-height: 560px) {
+  .container {
+    min-height: 0;
+  }
+}
+
+// 넓은 화면에서 방·멤버 열을 접어 두었을 때 남는 얇은 띠
+.nav_rail {
+  width: 40px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 10px;
+  border-right: var(--border-default);
+  background-color: var(--background-color);
+}
+
+.nav_rail_btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+
+  &:hover {
+    background-color: var(--component-color);
+    color: var(--accent-1);
+  }
+}

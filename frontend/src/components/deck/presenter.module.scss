@@ -1,0 +1,70 @@
+/* 새 창에 뜨는 발표자 화면 */
+.presenter {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100vh;
+  padding: 16px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  box-sizing: border-box;
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    span:nth-child(2) {
+      flex: 1;
+      color: var(--accent-3);
+      font-size: 16px;
+    }
+
+    button {
+      height: 40px;
+      padding: 0 20px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--background-color);
+      color: var(--text-color-1);
+      font-family: inherit;
+      font-size: 15px;
+      cursor: pointer;
+
+      &:disabled {
+        cursor: default;
+        opacity: 0.4;
+      }
+    }
+  }
+}
+
+.pages {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+
+  > * {
+    flex: none;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  > p {
+    margin: 0;
+    color: var(--accent-3);
+  }
+}
+
+.notes {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 20px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}

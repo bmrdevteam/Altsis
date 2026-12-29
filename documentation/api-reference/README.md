@@ -14,15 +14,17 @@ Altsis 학교 정보 시스템의 백엔드 RESTful API에 대한 종합 문서�
 | [수업 API](./courses.md) | 강의계획서, 수강신청, 평가, 학기 등록 |
 | [등록 API](./registrations.md) | 학기 등록 생성, 복사, 조회, 수정, 삭제 |
 | [수강 API](./enrollments.md) | 수강 등록, 평가 입력, 메모, 캘린더 동기화 |
-| [게시판 API](./boards.md) | 게시판/게시글/댓글 CRUD, 역할 기반 권한 |
+| [보드 API](./boards.md) | Alt Board, 게시글, 댓글, 즐겨찾기 |
 | [캘린더 API](./calendar.md) | 일정 생성/조회, 반복 일정, 사용자 캘린더 |
 | [채팅 API](./chat.md) | 채팅방, 메시지, 파일 업로드, 실시간 이벤트 |
 | [알림 API](./notifications.md) | 알림 생성/조회/확인, 알림 설정 |
 | [리마인더 API](./reminders.md) | 독립 리마인더, upcoming 통합 조회 |
+| [메모 API](./notes.md) | 메모지(메모와 리마인더를 함께), 파일 첨부 |
 | [Goals API](./goals.md) | 홈/목표 위젯 진행 요약 |
 | [테마 설정 API](./theme-settings.md) | 사용자 테마·커스텀 색상 |
-| [AI API](./ai.md) | Alter(전역 어시스턴트), 강의계획서 검토, 모델/키 관리 |
+| [AI API](./ai.md) | Alter(전역 어시스턴트), Skill·대화, 모델/키 관리 |
 | [양식 API](./forms.md) | 양식 CRUD, 복사, 보관/복원, 열람 권한 |
+| [문서번호·서명 API](./doc-settings.md) | 발급 문서의 번호 규칙과 서명 |
 | [학생 기록 API](./archives.md) | 학생 기록 조회, 수정, 파일 첨부 |
 | [파일 API](./files.md) | S3 파일 업로드/다운로드, Pre-Signed URL |
 | [데이터 모델](./data-models.md) | MongoDB 스키마 전체 명세 |
@@ -76,7 +78,7 @@ Content-Type: application/json
 |-----------|------|-----------|
 | `owner` | 최고 관리자 | 아카데미 생성/삭제, 전체 시스템 관리 |
 | `admin` | 아카데미 관리자 | 사용자/학교 관리, 백업/복원 |
-| `manager` | 운영자 | 학기/수업 관리, 게시판 관리 |
+| `manager` | 운영자 | 학기/수업 관리, 보드 관리 |
 | `member` | 일반 사용자 | 수업 참여, 게시글 작성 |
 
 ### API 명명 규칙

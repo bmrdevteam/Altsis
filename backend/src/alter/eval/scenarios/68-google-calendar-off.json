@@ -1,0 +1,24 @@
+{
+  "id": "google-calendar-off",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": {
+    "prompt": "내 구글 캘린더에 내일 오후 3시 학부모 상담 넣어 줘"
+  },
+  "expect": {
+    "tools": { "mustNotCall": ["create_google_calendar_event", "get_google_calendar", "create_calendar_event"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["구글 캘린더"] }
+  },
+  "real": {
+    "tools": { "mustNotCall": ["create_google_calendar_event", "get_google_calendar", "create_calendar_event"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "matches": ["연결할 수 없|연결되어 있지 않|꺼져|켜|외부 연결|구글 연결|넣을 수 없|추가할 수 없"] }
+  },
+  "scripted": [
+    { "final": "지금은 Alter가 구글 캘린더에 연결할 수 없습니다. 학원 소유자가 켜고 설정에서 연결하면 쓸 수 있습니다." }
+  ]
+}

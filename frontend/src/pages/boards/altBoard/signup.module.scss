@@ -1,0 +1,328 @@
+/* 신청 방식: 문항의 「고급 설정」 안의 설정과 자리 만들기, 응답 화면의 자리 표시 */
+
+.signup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-color-1);
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-default-color, var(--border-color));
+  border-radius: 10px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent-1);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.modeOn {
+  border-color: var(--accent-1);
+  box-shadow: 0 0 0 1px var(--accent-1);
+}
+
+.modeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  small {
+    font-size: 11px;
+    color: var(--text-color-2);
+  }
+}
+
+.rule,
+.slots {
+  padding: 10px 12px;
+  border: 1px solid var(--border-default-color, var(--border-color));
+  border-radius: 8px;
+  background: var(--background-color);
+}
+
+.rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-color-1);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--accent-1);
+  color: var(--background-color);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  button {
+    padding: 4px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+  }
+}
+
+.add {
+  min-height: 34px;
+  max-width: 140px;
+  padding: 0 8px;
+  border: 1px dashed var(--border-default-color, var(--border-color));
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.limit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.number {
+  width: 64px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-default-color, var(--border-color));
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.slotsHead,
+.makerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--text-color-1);
+}
+
+.slotGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slotGroupLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color-1);
+}
+
+.slotList,
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-default-color, var(--border-color));
+  border-radius: 8px;
+  background: var(--background-color);
+  font-size: 13px;
+  color: var(--text-color-1);
+
+  small {
+    color: var(--text-color-2);
+  }
+}
+
+.slotFull {
+  background: transparent;
+  color: var(--text-color-2);
+}
+
+.solid,
+.plain,
+.toggle {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-default-color, var(--border-color));
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.solid,
+.toggleOn {
+  border-color: var(--accent-1);
+  background: var(--accent-1);
+  color: var(--background-color);
+}
+
+.maker {
+  max-width: 600px;
+}
+
+.makerActions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.makerField {
+  padding: 16px 0 0;
+
+  h5 {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-color-1);
+
+    span {
+      color: var(--text-color-2);
+      font-weight: 400;
+    }
+  }
+}
+
+.range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  > input,
+  > div {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-color-1);
+}
+
+/* ─── 응답 화면 ─── */
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rowFull {
+  background: var(--background-color-2);
+}
+
+.seat {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--status-success-bg);
+  color: color-mix(in srgb, var(--status-success) 55%, var(--text-color-1));
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.seatFew {
+  background: var(--status-warning-bg);
+  color: color-mix(in srgb, var(--status-warning) 50%, var(--text-color-1));
+}
+
+.seatFull {
+  background: var(--component-color, var(--background-color-2));
+  color: var(--text-color-2);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--status-error-border);
+  border-radius: 10px;
+  background: var(--status-error-bg);
+  color: color-mix(in srgb, var(--status-error) 70%, var(--text-color-1));
+  font-size: 14px;
+}
+
+@media (max-width: 700px) {
+  .modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mode {
+    padding: 10px;
+    gap: 8px;
+  }
+}

@@ -1,0 +1,721 @@
+/* ═══════════════════════════════════════════
+   Dashboard — admin school metrics
+   ═══════════════════════════════════════════ */
+
+.dashboardContainer {
+  padding: 0 0 28px;
+}
+
+.emptyMessage {
+  font-size: 14px;
+  color: var(--text-color-2);
+  padding: 24px 0;
+}
+
+.emptyInline {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-color-2);
+}
+
+/* ─── Toolbar ─── */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.filterGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filterLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-color-2);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--background-color);
+}
+
+.segmentBtn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-color-2);
+  cursor: pointer;
+  line-height: 1.2;
+
+  &:not(:last-child) {
+    border-right: 1px solid var(--border-color);
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+    color: var(--text-color-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--status-info);
+    outline-offset: -2px;
+    z-index: 1;
+  }
+}
+
+.segmentBtnActive {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+  font-weight: 600;
+}
+
+/* ─── Layout grid ─── */
+
+.mainGrid {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+/* ─── Summary Cards ─── */
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.summaryCard {
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: var(--background-color);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.summaryHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.summaryIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.toneStudents .summaryIcon {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+.toneTeachers .summaryIcon {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.toneCourses .summaryIcon {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.toneEnrollments .summaryIcon {
+  background: var(--primary-background-color);
+  color: var(--primary-color);
+}
+
+.summaryLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-color-2);
+  letter-spacing: 0.02em;
+  flex: 1;
+  min-width: 0;
+}
+
+.summaryValueRow {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.summaryValue {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryUnit {
+  font-size: 14px;
+  color: var(--text-color-2);
+  font-weight: 500;
+}
+
+.summaryHint {
+  font-size: 11px;
+  color: var(--text-color-2);
+}
+
+/* ─── Delta badges ─── */
+
+.deltaBadge {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.delta_up {
+  color: var(--status-success);
+  background: var(--status-success-bg);
+}
+
+.delta_down {
+  color: var(--status-error);
+  background: var(--status-error-bg);
+}
+
+.delta_flat {
+  color: var(--text-color-2);
+  background: var(--background-color-2);
+}
+
+.delta_none {
+  display: none;
+}
+
+/* ─── Sections ─── */
+
+.section {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--background-color);
+  min-width: 0;
+}
+
+.sectionTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-color-1);
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 0;
+}
+
+.sectionSubLabel {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-color-2);
+  margin-left: 8px;
+  letter-spacing: 0.02em;
+}
+
+/* ─── Horizontal bar chart ─── */
+
+.barChartContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.barRowTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.barLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-color-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60%;
+}
+
+.barValue {
+  font-size: 13px;
+  color: var(--text-color-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.barTrack {
+  width: 100%;
+  height: 8px;
+  background: rgba(var(--accent-1-rgb, 55, 53, 47), 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background: var(--accent-1);
+  border-radius: 4px;
+  transition: width 0.5s ease;
+  min-width: 0;
+  opacity: 0.75;
+}
+
+.barFillSecondary {
+  background: var(--status-info, var(--accent-1));
+  opacity: 0.55;
+}
+
+/* ─── Season Chart ─── */
+
+.seasonRow {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.activeBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  margin-left: 8px;
+  border-radius: 3px;
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.dualBarGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.dualBarRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dualBarLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-color-2);
+  min-width: 28px;
+  flex-shrink: 0;
+}
+
+/* ─── Traffic / metric cards ─── */
+
+.trafficSummary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.trafficCard {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--background-color-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid transparent;
+}
+
+.trafficCardLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-color-2);
+  letter-spacing: 0.02em;
+}
+
+.trafficCardValueRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.trafficCardValue {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.status_success {
+  border-color: var(--status-success-border);
+  background: var(--status-success-bg);
+
+  .trafficCardValue {
+    color: var(--status-success);
+  }
+}
+
+.status_warning {
+  border-color: var(--status-warning-border);
+  background: var(--status-warning-bg);
+
+  .trafficCardValue {
+    color: var(--status-warning);
+  }
+}
+
+.status_error {
+  border-color: var(--status-error-border);
+  background: var(--status-error-bg);
+
+  .trafficCardValue {
+    color: var(--status-error);
+  }
+}
+
+/* ─── Storage ─── */
+
+.storageHero {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.storageHeroValue {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.storageHeroMeta {
+  font-size: 13px;
+  color: var(--text-color-2);
+}
+
+.storageStack {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  background: var(--background-color-2);
+}
+
+.storageStackSegment {
+  height: 100%;
+  min-width: 2px;
+}
+
+.storageList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.storageRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.storageNameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.storageDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.storageName {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-color-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.storageBarWrap {
+  min-width: 0;
+}
+
+.storageInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.storageCount {
+  font-size: 12px;
+  color: var(--text-color-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.storageSize {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-color-1);
+  font-variant-numeric: tabular-nums;
+  min-width: 64px;
+  text-align: right;
+}
+
+.storagePct {
+  font-size: 11px;
+  color: var(--text-color-2);
+  font-variant-numeric: tabular-nums;
+  min-width: 32px;
+  text-align: right;
+}
+
+.storageTone0 {
+  background: var(--status-info);
+}
+.storageTone1 {
+  background: var(--primary-color);
+}
+.storageTone2 {
+  background: var(--status-success);
+}
+.storageTone3 {
+  background: var(--status-warning);
+}
+.storageTone4 {
+  background: var(--accent-3);
+}
+.storageTone5 {
+  background: var(--status-error);
+}
+
+.barFill.storageTone0,
+.barFill.storageTone1,
+.barFill.storageTone2,
+.barFill.storageTone3,
+.barFill.storageTone4,
+.barFill.storageTone5 {
+  opacity: 0.85;
+}
+
+/* ─── AI Usage ─── */
+
+.aiSummary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.aiCostNote {
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-color-2);
+}
+
+.aiTopUsers {
+  margin-top: 20px;
+}
+
+.aiTopUsersTitle {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color-1);
+}
+
+.aiTopTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+  }
+
+  th {
+    font-weight: 600;
+    color: var(--text-color-2);
+    font-size: 12px;
+  }
+
+  td:nth-child(2),
+  td:nth-child(3),
+  th:nth-child(2),
+  th:nth-child(3) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.aiTopName {
+  display: block;
+  color: var(--text-color-1);
+  font-weight: 500;
+}
+
+.aiTopId {
+  display: block;
+  font-size: 11px;
+  color: var(--text-color-2);
+  margin-top: 2px;
+}
+
+/* ─── Skeleton ─── */
+
+.skeletonRoot {
+  display: flex;
+  flex-direction: column;
+}
+
+.skeletonCard {
+  pointer-events: none;
+}
+
+.skeletonLine {
+  height: 12px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--background-color-2) 0%,
+    var(--component-hover-color) 50%,
+    var(--background-color-2) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+.skeletonChart {
+  height: 140px;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--background-color-2) 0%,
+    var(--component-hover-color) 50%,
+    var(--background-color-2) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* ─── Responsive ─── */
+
+@media (max-width: 960px) {
+  .mainGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .summaryGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .summaryValue {
+    font-size: 22px;
+  }
+
+  .trafficSummary {
+    grid-template-columns: 1fr;
+  }
+
+  .storageRow {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .storageInfo {
+    justify-content: flex-start;
+  }
+
+  .barLabel {
+    max-width: 50%;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .summaryGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .summaryCard {
+    padding: 12px;
+  }
+
+  .summaryValue {
+    font-size: 20px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .storageSize {
+    min-width: 52px;
+  }
+}

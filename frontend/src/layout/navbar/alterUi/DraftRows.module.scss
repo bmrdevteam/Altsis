@@ -1,0 +1,42 @@
+// 옆에 연 결과의 줄(학생·칸). 글자 크기는 카드의 줄과 같다.
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding: 8px 0 14px;
+
+  + .item {
+    border-top: 1px solid var(--tone-line);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  background: none;
+  color: var(--tone-text);
+}
+
+.text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

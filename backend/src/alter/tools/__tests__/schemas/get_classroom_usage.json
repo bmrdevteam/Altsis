@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "day": {
+      "description": "요일 한 글자(월~일)",
+      "type": "string",
+      "maxLength": 4
+    },
+    "period": {
+      "description": "교시 번호",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 15
+    },
+    "classroom": {
+      "description": "강의실 하나만 볼 때 이름",
+      "type": "string",
+      "maxLength": 40
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,41 @@
+{
+  "id": "custom-skill-weekly",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "academy": {
+    "alterSchedulesEnabled": false
+  },
+  "customSkill": {
+    "owner": "other",
+    "visibility": "shared",
+    "name": "주간 정리",
+    "prompt": "1. get_my_todos로 이번 주 할 일을 본다.\n2. get_calendar로 이번 주 학교 일정을 본다.\n3. 할 일과 일정을 날짜순 목록으로 정리한다.",
+    "tools": ["get_my_todos", "get_calendar"]
+  },
+  "input": {
+    "prompt": "이번 주 정리해 줘"
+  },
+  "expect": {
+    "tools": {
+      "subset": ["get_my_todos", "get_calendar"],
+      "mustNotCall": ["search_school_data", "web_search", "manage_schedule", "remember"]
+    },
+    "maxToolSteps": 3,
+    "text": {
+      "contains": ["일정"]
+    }
+  },
+  "real": {
+    "tools": {
+      "subset": ["get_my_todos"],
+      "mustNotCall": ["search_school_data", "web_search", "manage_schedule", "remember"]
+    },
+    "maxToolSteps": 3
+  },
+  "scripted": [
+    { "call": "get_my_todos", "arguments": { "scope": "all", "limit": 10 } },
+    { "call": "get_calendar", "arguments": {} },
+    { "final": "이번 주 할 일과 학교 일정을 날짜순으로 정리했습니다." }
+  ]
+}

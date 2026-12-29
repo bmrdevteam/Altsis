@@ -104,6 +104,8 @@ const users = await User(req.user.academyId).find({});
 | `aiEnabled` | Boolean | AI 기능 활성화 (기본값: `false`) |
 | `aiApiKey` | String | AI API 키 (비공개) |
 | `aiModel` | String | AI 모델 (기본값: `gemini-3.6-flash`) |
+| `aiImageProvider` | String | 그림을 만드는 AI(`gemini`·`openai`·`none`). 없으면 글 AI를 따름 |
+| `aiImageApiKey` | String | 그림용 키 (select: false, 감싸서 저장) |
 
 > [!NOTE]
 > `dbName`과 `aiApiKey` 필드는 `select: false`로 설정되어 일반 API 조회 시 반환되지 않습니다.
@@ -261,13 +263,13 @@ erDiagram
 
 사용자별 알림 수신 설정을 저장합니다.
 
-#### boards (게시판)
+#### boards (보드)
 
-게시판 설정과 권한을 관리합니다.
+보드 설정과 권한을 관리합니다.
 
 #### posts (게시글)
 
-게시판에 작성된 게시글을 저장합니다.
+보드에 작성된 게시글을 저장합니다.
 
 #### comments (댓글)
 
@@ -305,9 +307,17 @@ erDiagram
 
 ### 기타 컬렉션
 
+#### docissuesettings (문서번호·서명 설정)
+
+학교마다 한 건으로, 발급 문서의 번호 규칙과 등록한 서명(이름·크기·파일 열쇠)을 저장합니다. 매긴 순번은 `docissuecounters`에 학교와 번호 연도마다 셉니다.
+
 #### reminders (리마인더)
 
-사용자의 리마인더(할 일) 정보를 저장합니다.
+사용자의 리마인더(할 일) 정보를 저장합니다. 화면에서는 알림이 있는 메모지입니다.
+
+#### personalnotes (메모)
+
+알림 없는 메모지를 저장합니다. 붙인 파일은 드라이브 항목의 id만 갖습니다.
 
 #### themeSettings (테마 설정)
 

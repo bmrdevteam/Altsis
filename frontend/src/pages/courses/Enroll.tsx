@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { confirmCancelEnrollment } from "./confirmCancelEnrollment";
 /**
  * @file Course Enroll Page
  * @page 수강 신청 페이지
@@ -28,27 +30,28 @@
  *
  */
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 
 import style from "style/pages/enrollment.module.scss";
 
-// components
-import Divider from "components/divider/Divider";
-
 import _ from "lodash";
 
 import CourseTable from "./table/CourseTable";
+import EnrollFilterBar from "./EnrollFilterBar";
+import { useCourseListFilter } from "./useCourseListFilter";
 import Loading from "components/loading/Loading";
 import Popup from "components/popup/Popup";
 import Progress from "components/progress/Progress";
 import { Socket, io } from "socket.io-client";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import useRegisterAlterCourseList from "hooks/useRegisterAlterCourseList";
+import { ALTER_LABEL_ENROLL } from "./courseAlterText";
 
 type Props = {};
 
 const CourseEnroll = (props: Props) => {
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const { SyllabusAPI, EnrollmentAPI } = useAPIv2();
 
   const { currentSeason, currentUser, currentRegistration } = useAuth();
@@ -70,6 +73,24 @@ const CourseEnroll = (props: Props) => {
     useState<boolean>(false);
   const [isActiveSendingPopup, activateSendingPopup] = useState<boolean>(false);
   const [isActiveWaitingPopup, activateWaitingPopup] = useState<boolean>(false);
+
+  const subjectLabels = currentSeason?.subjects?.label ?? [];
+  const {
+    keyword,
+    setKeyword,
+    columnOptions,
+    effectiveVisibleColumns,
+    handleColumnToggle,
+    handleShowAll,
+    handleFilterReset,
+    onlyAvailable,
+    handleOnlyAvailableChange,
+    filterCourses,
+  } = useCourseListFilter({
+    storageKey: "enroll",
+    subjectLabels,
+    enableOnlyAvailable: true,
+  });
 
   async function getCourseList() {
     try {
@@ -112,6 +133,13 @@ const CourseEnroll = (props: Props) => {
     return syllabuses;
   }
 
+  const maxCredit = currentSeason?.maxCredit ?? 0;
+  const minCredit = currentSeason?.minCredit ?? 0;
+  const enrolledTotalPoint = enrolledCourseList.reduce(
+    (acc, cur) => acc + (Number(cur.point) || 0),
+    0
+  );
+
   const getUpdatedCourseList = () => {
     // 시간표 중복 확인
     const timeLabelsEnrolledCourseList = enrolledCourseList.flatMap(item =>
@@ -138,23 +166,31 @@ const CourseEnroll = (props: Props) => {
   
       // 정원이 다 찼는지 확인
       const isFull = item.limit > 0 ? item.count >= item.limit : false;
+
+      // 최대 신청 학점 초과 여부
+      const isCreditFull =
+        maxCredit > 0 &&
+        enrolledTotalPoint + (Number(item.point) || 0) > maxCredit;
   
       // 일치하는 enrollment 값 추가
       const enrollmentMatch = enrollmentIdEnrolledCourseList.find(
         enrolled => enrolled.classId === item._id
       );
   
-      let returnItem = isFull
-        ? { ...item, enrollType: "full" }
-        : { ...item, enrollType: "enroll" };
-  
-      returnItem = hasConflict
-        ? { ...item, enrollType: "duplication" }
-        : { ...item, enrollType: returnItem.enrollType };
-  
-      returnItem = isEnrolled
-        ? { ...item, enrollType: "enrolled" }
-        : { ...item, enrollType: returnItem.enrollType };
+      let returnItem = { ...item, enrollType: "enroll" };
+
+      if (isCreditFull) {
+        returnItem = { ...item, enrollType: "creditFull" };
+      }
+      if (isFull) {
+        returnItem = { ...item, enrollType: "full" };
+      }
+      if (hasConflict) {
+        returnItem = { ...item, enrollType: "duplication" };
+      }
+      if (isEnrolled) {
+        returnItem = { ...item, enrollType: "enrolled" };
+      }
   
       if (enrollmentMatch) {
         returnItem = { ...returnItem, enrollment: enrollmentMatch.enrollment };
@@ -166,10 +202,10 @@ const CourseEnroll = (props: Props) => {
 
   useEffect(() => {
     if (!currentRegistration) {
-      alert("등록된 학기가 없습니다.");
+      alert(i18n.t("courses:c.noSeason"));
       navigate("/");
     } else if (!currentRegistration?.permissionEnrollmentV2) {
-      alert("수강신청 권한이 없습니다.");
+      alert(i18n.t("courses:enroll.noPermission"));
       navigate("/courses");
     } else {
       setIsLoadingCourseList(true);
@@ -266,24 +302,110 @@ const CourseEnroll = (props: Props) => {
     return () => {};
   }, [isLoadingWaitingOrder, socket, taskIdx]);
 
+  const isOverMaxCredit = maxCredit > 0 && enrolledTotalPoint > maxCredit;
+  const creditSummaryItems: { label: string; value: string; warning?: boolean }[] =
+    [];
+  if (maxCredit > 0 || minCredit > 0) {
+    creditSummaryItems.push({
+      label: i18n.t("courses:enroll.creditApplied"),
+      value: `${enrolledTotalPoint}`,
+      warning: isOverMaxCredit,
+    });
+    if (maxCredit > 0) {
+      creditSummaryItems.push({
+        label: i18n.t("courses:enroll.creditMax"),
+        value: `${maxCredit}`,
+        warning: isOverMaxCredit,
+      });
+    }
+    if (minCredit > 0) {
+      creditSummaryItems.push({
+        label: i18n.t("courses:enroll.creditMin"),
+        value: `${minCredit}`,
+      });
+    }
+  }
+
+  const availableCount = updatedCourseList.filter(
+    (c) => c.enrollType === "enroll"
+  ).length;
+
+  const displayedCourseList = filterCourses(
+    updatedCourseList,
+    (course) => course.enrollType === "enroll"
+  );
+
+  const seasonLabel =
+    currentRegistration?.year && currentRegistration?.term
+      ? `${currentRegistration.year} ${currentRegistration.term}`
+      : "";
+
+  useRegisterAlterCourseList({
+    enabled: !isLoadingCourseList && !isLoadingUpdatedCourseList,
+    label: ALTER_LABEL_ENROLL,
+    seasonLabel,
+    getCourses: () => displayedCourseList,
+    getEnrolledIds: () =>
+      enrolledCourseList.map((c) => String(c._id || "")).filter(Boolean),
+  });
+
   return (
     <>
       <div className={style.section}>
-        <div className={style.title}>수강 신청</div>
+        <div className={style.title}>{i18n.t("courses:enroll.title")}</div>
+        {creditSummaryItems.length > 0 && (
+          <div style={{ marginBottom: "16px" }}>
+            <div className={style.summary_grid}>
+              {creditSummaryItems.map((item) => (
+                <div
+                  className={`${style.summary_item}${
+                    item.warning ? ` ${style.warning}` : ""
+                  }`}
+                  key={item.label}
+                >
+                  <span className={style.summary_label}>{item.label}</span>
+                  <span className={style.summary_value}>{item.value}</span>
+                </div>
+              ))}
+            </div>
+            {isOverMaxCredit && (
+              <div className={style.summary_warning}>
+                {i18n.t("courses:enroll.overMax", { max: maxCredit })}
+              </div>
+            )}
+          </div>
+        )}
+        <EnrollFilterBar
+          keyword={keyword}
+          columns={columnOptions}
+          visibleKeys={effectiveVisibleColumns}
+          onToggleColumn={handleColumnToggle}
+          onShowAll={handleShowAll}
+          onReset={handleFilterReset}
+          showOnlyAvailable
+          onlyAvailable={onlyAvailable}
+          onOnlyAvailableChange={handleOnlyAvailableChange}
+          availableCount={availableCount}
+          totalCount={updatedCourseList.length}
+          ariaLabel={i18n.t("courses:enroll.viewAria")}
+        />
         {!isLoadingCourseList ? (
           <CourseTable
-            data={updatedCourseList}
-            subjectLabels={currentSeason?.subjects?.label ?? []}
+            data={displayedCourseList}
+            searchValue={keyword}
+            onSearchChange={setKeyword}
+            visibleKeys={effectiveVisibleColumns}
+            subjectLabels={subjectLabels}
             preHeaderList={[
               {
-                text: "신청",
+                text: i18n.t("courses:enroll.apply"),
                 key: "enrollType",
                 width: "72px",
                 textAlign: "center",
                 type: "status",
                 status: {
                   enroll: {
-                    text: "신청",
+                    text: i18n.t("courses:enroll.apply"),
                     color: "green",
                     onClick: (e: any) => {
                       activateSendingPopup(true);
@@ -308,32 +430,37 @@ const CourseEnroll = (props: Props) => {
                     },
                   },
                   duplication: {
-                    text: "중복",
+                    text: i18n.t("courses:enroll.dup"),
                     color: "purple",
                     onClick: (e: any) => {
-                      alert("중복된 시간표가 있습니다.");
+                      alert(i18n.t("courses:enroll.dupAlert"));
                     },
                   },
                   enrolled: {
-                    text: "취소",
+                    text: i18n.t("courses:c.cancel"),
                     color: "red",
                     onClick: (e: any) => {
+                      if (!confirmCancelEnrollment(e.classTitle)) return;
                       EnrollmentAPI.DEnrollment({ params: { _id: e.enrollment } })
                         .then(() => {
-                          alert(SUCCESS_MESSAGE);
                           setIsLoadingCourseList(true);
                           setIsLoadingEnrolledCourseList(true);
                         })
-                        .catch((err) => {
-                          ALERT_ERROR(err);
-                        });
+                        .catch((err) => ALERT_ERROR(err));
                     },
                   },
                   full: {
-                    text: "마감",
+                    text: i18n.t("courses:enroll.full"),
                     color: "blue",
                     onClick: (e: any) => {
-                      alert("정원이 다 찼습니다.");
+                      alert(i18n.t("courses:enroll.fullAlert"));
+                    },
+                  },
+                  creditFull: {
+                    text: i18n.t("courses:enroll.creditOver"),
+                    color: "blue",
+                    onClick: () => {
+                      alert(i18n.t("courses:enroll.creditOverAlert"));
                     },
                   },
                 },
@@ -348,9 +475,9 @@ const CourseEnroll = (props: Props) => {
       {isActiveSendingPopup && !isActiveWaitingPopup && (
         <Popup setState={() => {}}>
           <div>
-            <Loading text="요청중" />
+            <Loading text={i18n.t("courses:enroll.sending")} />
             <div style={{ textAlign: "center", marginTop: "12px" }}>
-              요청을 보내는 중입니다
+              {i18n.t("courses:enroll.sendingDesc")}
             </div>
           </div>
         </Popup>
@@ -358,15 +485,14 @@ const CourseEnroll = (props: Props) => {
       {isActiveWaitingPopup && (
         <Popup setState={() => {}}>
           <div>
-            <p>수강신청 대기 중입니다.</p>
+            <p>{i18n.t("courses:enroll.waiting")}</p>
             <Progress
               value={waitingRatio ?? 0}
               style={{ margin: "12px 0px" }}
             />
             <p>
-              앞에 {waitingOrder ?? 0}명, 뒤에 {waitingBehind ?? 0}명의 대기자가
-              있습니다. <br />
-              재접속하시면 대기시간이 더 길어집니다.
+              {i18n.t("courses:enroll.waitCount", { ahead: waitingOrder ?? 0, behind: waitingBehind ?? 0 })} <br />
+              {i18n.t("courses:enroll.waitNote")}
             </p>
           </div>
         </Popup>

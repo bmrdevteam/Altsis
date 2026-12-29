@@ -65,7 +65,7 @@
     .input {
         outline: none;
         border: none;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         background-color: var(--component-color);
 
         display: flex;

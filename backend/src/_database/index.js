@@ -17,8 +17,4 @@ export const ready = async () => {
   });
 };
 
-export const closeDBConnections = async () => {
-  await Promise.all([closeMongoDB(), closeRedis()]);
-};
-
 export { redisClient };

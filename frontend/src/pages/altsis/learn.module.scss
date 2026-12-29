@@ -1,0 +1,382 @@
+.pick {
+  margin-top: 32px;
+}
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 28px;
+
+  progress {
+    flex: 1;
+    min-width: 140px;
+    max-width: 380px;
+    height: 10px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 10px;
+    background: var(--dim);
+    appearance: none;
+
+    &::-webkit-progress-bar {
+      background: var(--dim);
+    }
+
+    &::-webkit-progress-value {
+      border-radius: 10px;
+      background: var(--amber);
+      transition: width 0.5s;
+    }
+
+    &::-moz-progress-bar {
+      border-radius: 10px;
+      background: var(--amber);
+    }
+  }
+}
+
+.go {
+  padding: 13px 22px 11px;
+  border-bottom: 5px solid var(--amber-edge);
+  border-radius: 9px;
+  background: var(--amber);
+  color: var(--ink);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.course {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  padding-top: 44px;
+  scroll-margin-top: 0;
+}
+
+.toc {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+  font-size: var(--small);
+  scrollbar-width: thin;
+
+  details {
+    border-bottom: 1px solid var(--line);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 0;
+    font-size: 1rem;
+    font-weight: 740;
+    line-height: 1.4;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    > span {
+      padding: 5px 8px 6px;
+      border-radius: 6px;
+      font-size: 0.6875rem;
+    }
+  }
+
+  ol {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    position: relative;
+    display: block;
+    padding: 7px 12px 7px 30px;
+    border-radius: 6px;
+    color: var(--muted);
+    line-height: 1.45;
+    text-decoration: none;
+
+    &::before {
+      position: absolute;
+      top: 12px;
+      left: 9px;
+      width: 9px;
+      height: 9px;
+      border: 2px solid var(--pale);
+      border-radius: 3px;
+      content: "";
+    }
+
+    &:hover {
+      background: var(--band);
+      color: var(--ink);
+    }
+
+    &[aria-current] {
+      background: var(--band);
+      color: var(--brand);
+      font-weight: 720;
+    }
+  }
+
+  .toc_done::before {
+    border-color: var(--amber);
+    background: var(--amber);
+  }
+}
+
+.lesson {
+  display: grid;
+  gap: 26px;
+  min-width: 0;
+
+  h2 {
+    font-size: clamp(1.625rem, 1.2rem + 1.4cqw, 2.25rem);
+    font-weight: 800;
+  }
+
+  .goal {
+    margin: 10px 0 20px;
+    color: var(--muted);
+    font-family: var(--body);
+    font-size: 1.125rem;
+    letter-spacing: -0.02em;
+    line-height: 1.8;
+  }
+
+  figcaption {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: var(--small);
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px !important;
+  color: var(--muted);
+  font-size: var(--small);
+  font-weight: 620;
+
+  span + span + span::before {
+    margin-right: 8px;
+    content: "·";
+  }
+}
+
+.run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  align-items: start;
+}
+
+.run_read {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.run_only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.run_phone {
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+
+  .screen {
+    width: min(270px, 76%);
+    margin: 0 auto;
+    border: 8px solid var(--ink);
+    border-radius: 32px;
+  }
+}
+
+.screen {
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+}
+
+.steps,
+.steps_read {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+
+  li {
+    position: relative;
+    padding: 11px 12px 11px 48px;
+    border-radius: 8px;
+    font-weight: 560;
+    line-height: 1.45;
+    counter-increment: step;
+
+    &::before {
+      position: absolute;
+      top: 9px;
+      left: 11px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--brand);
+      color: white;
+      font-size: 0.8125rem;
+      font-weight: 760;
+      line-height: 26px;
+      text-align: center;
+      content: counter(step);
+    }
+  }
+}
+
+.steps li {
+  color: var(--muted);
+
+  &::before {
+    background: var(--band);
+    color: var(--muted);
+  }
+
+  &[aria-current] {
+    background: var(--band);
+    color: var(--ink);
+    font-weight: 700;
+
+    &::before {
+      background: var(--brand);
+      color: white;
+    }
+  }
+
+  &.step_done::before {
+    background: var(--amber);
+    color: var(--ink);
+    content: "✓";
+  }
+}
+
+.walk,
+.ends {
+  button {
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--band);
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 680;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--amber);
+      color: var(--ink);
+    }
+
+    &.primary {
+      background: var(--brand);
+      color: white;
+    }
+  }
+}
+
+.walk {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+
+  .primary {
+    flex: 1;
+  }
+}
+
+.check {
+  padding: 16px 20px;
+  border: 1.5px solid var(--brand);
+  border-radius: 8px;
+  font-weight: 600;
+  line-height: 1.6;
+
+  b {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--brand);
+    font-size: var(--small);
+    font-weight: 740;
+  }
+}
+
+.ends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-left: auto;
+  font-size: var(--small);
+
+  a {
+    color: var(--brand);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@container (max-width: 1040px) {
+  .run:not(.run_phone) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 760px) {
+  .course {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 28px 20px 0;
+  }
+
+  .toc {
+    position: static;
+    order: 1; // 휴대폰에서는 강의가 먼저, 목록은 그 아래
+    max-height: none;
+  }
+
+  .run_phone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ends button {
+    flex: 1;
+  }
+
+  .more {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}

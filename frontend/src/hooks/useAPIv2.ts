@@ -6,14 +6,64 @@
  *
  */
 
+import i18n from "i18n";
+import { afterRowWrite } from "pages/boards/schoolTodosCache";
+import { afterGoalWrite } from "pages/goals/goalsCache"; // 목표 수가 바뀌는 쓰기(#2733)
+import { afterChatDelete } from "utils/chatRoomsReload"; // 지운 뒤 목록 미리보기(#2704)
 import useDatabase from "hooks/useDatabase";
-
-import { MESSAGE } from "./_message";
-import { TAcademy } from "types/academies";
+import { aiLibraryAPI } from "hooks/aiLibraryAPI";
+import { alertErrorText } from "./_message";
+import {
+  TAcademy,
+  TAcademyPlans,
+  TAcademyPlanPrice,
+  TAcademyPlanUsage,
+  TAcademyEmailSmtp,
+  TEmailNotifyTypes,
+  TPlatformAiAvailability,
+  TPlatformSettings,
+  TSettingSource,
+} from "types/academies";
+import {
+  TAlterCustomSkill,
+  TAlterCustomSkillInput,
+  TAlterCustomSkillVisibility,
+} from "types/alterSkills";
+import { TAlterAccessToken } from "types/alterAccessTokens";
+import {
+  TGoogleCalendarConnection,
+  TGoogleDriveConnection,
+  TGoogleDriveFile,
+  TGoogleDrivePicker,
+} from "types/alterConnections";
+import { TAlterMcpServer } from "types/alterMcpServers";
+import { TAlterAuditView } from "types/alterAudits";
+import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
+import { TAlterSchedule, TAlterScheduleInput, TAlterScheduleLimits } from "types/alterSchedules";
 import { TUser } from "types/users";
+import { CustomThemeColors } from "utils/themeGenerator";
+import { CustomTheme } from "utils/themeLibrary";
 import _ from "lodash";
 import { TCurrentUser } from "types/auth";
-import { TSchool, TSchoolFormArchive } from "types/schools";
+import {
+  TSchool,
+  TSchoolFormArchive,
+  TDeletedSchoolFormArchive,
+  TAcademyFeatures,
+  TSchoolAiConfig,
+  TSchoolAiSkillConfig,
+  TAiLibraryItem,
+  TAlterSkillId,
+  TSchoolFeatureFlags,
+  TSchoolNotificationGroups,
+  TSchoolNotificationPatch,
+} from "types/schools";
+import { TGoalDisplay, TGoalsMe } from "types/goals";
+import {
+  TDashboard,
+  TDashboardPeriod,
+  TDashboardScope,
+} from "types/dashboard";
 import {
   TFormEvaluation,
   TSeason,
@@ -22,33 +72,64 @@ import {
 import { TRegistration } from "types/registrations";
 import { TSyllabus } from "types/syllabuses";
 import { TEnrollment } from "types/enrollments";
-import { TNotification } from "types/notification";
-import { TChatRoom, TChatMessage, TChatUser, TChatRoomSettings, TChatFile } from "types/chat";
+import { TNotification, TNotificationSettings } from "types/notification";
+import { TChatRoom, TChatMessage, TChatUser, TChatRoomSettings, TChatRoomNotice } from "types/chat";
+import { TBoard, TBoardFavorite, TBoardMembers, TBoardNotificationEvents, TMemberUser } from "types/board";
+import { TPost, TPostAttachment, TPostUpdateData } from "types/post";
+
+import {
+  TSurvey,
+  TSurveyResponse,
+  TSurveyStats,
+  TSurveyFileInfo,
+  TSurveyExportData,
+  TSurveyAnswer,
+} from "types/survey";
+import { TAltForm, TAltFormFavorite, TAltFormField, TAltFormSettings } from "types/altForm";
+import {
+  TAltSheet,
+  TAltSheetRow,
+  TAltSheetRowSaveData,
+  TApprovalListPage,
+} from "types/altSheet";
+import { TAIChatSession, TAIChatMessage, TFormAiChatSummary } from "types/aiChat";
 
 function QUERY_BUILDER(params?: object) {
   let query = "";
   if (params) {
     query = "?";
     for (const [key, value] of Object.entries(params)) {
-      query = query.concat(`${key}=${value}&`);
+      query = query.concat(`${key}=${encodeURIComponent(value)}&`);
     }
   }
   return query;
 }
 
+export type TThemeSettingsResponse = {
+  selectedTheme: string;
+  /** 고른 적 없으면 undefined */
+  designStyle: string | undefined;
+  /** 지금 쓰는 사용자 정의 테마의 색 */
+  colors: CustomThemeColors | undefined;
+  /** 예전 서버는 보내지 않는다 */
+  customThemes: CustomTheme[] | undefined;
+  activeCustomThemeId: string | undefined;
+};
+
+const toThemeSettingsResponse = (res: any): TThemeSettingsResponse => ({
+  selectedTheme: res?.selectedTheme,
+  designStyle: res?.designStyle,
+  colors: res?.colors,
+  customThemes: Array.isArray(res?.customThemes) ? res.customThemes : undefined,
+  activeCustomThemeId:
+    typeof res?.activeCustomThemeId === "string"
+      ? res.activeCustomThemeId
+      : undefined,
+});
+
+/** 응답 오류를 알림창으로. 글은 hooks/_message의 한 통로(alertErrorText)가 정한다. */
 export const ALERT_ERROR = (err: any) => {
-  let message = "";
-  if (err.response?.data?.message) {
-    message += MESSAGE.get(err.response.data.message) ?? "";
-    if (message === "") {
-      message += MESSAGE.get("UNKNOWN");
-      message += `\n\nstatus: ${err.response.status}`;
-      message += `\nmessage: ${err.response.data.message}`;
-    }
-  } else {
-    message += MESSAGE.get("UNKNOWN");
-  }
-  alert(message);
+  alert(alertErrorText(err));
 };
 
 export default function useAPIv2() {
@@ -225,11 +306,11 @@ export default function useAPIv2() {
     params: { academyId: string };
     data: { models: { title: string }[] };
   }) {
-    const { logs } = await database.C({
+    const { logs, failed, drive } = await database.C({
       location: `academies/${props.params.academyId}/backup`,
       data: props.data,
     });
-    return { logs: logs as string[] };
+    return { logs: logs as string[], failed: (failed || []) as string[], drive: drive as string | undefined };
   }
 
   /**
@@ -240,12 +321,12 @@ export default function useAPIv2() {
    */
   async function URestoreAcademy(props: {
     params: { academyId: string };
-    data: { model: string; documents: any[] };
+    data: { model: string } & ({ documents: unknown[] } | { title: string });
   }) {
-    return await database.U({
+    return (await database.U({
       location: `academies/${props.params.academyId}/restore`,
       data: props.data,
-    });
+    })) as { withoutPassword?: number };
   }
 
   /**
@@ -403,6 +484,337 @@ export default function useAPIv2() {
   }
 
   /**
+   * UAcademyBoardEnabled API
+   * @description 아카데미 보드 기능 활성화/비활성화 API
+   * @version 1.0.0
+   * @auth owner
+   */
+  async function UAcademyBoardEnabled(props: {
+    params: {
+      academyId: string;
+    };
+    data: {
+      boardEnabled: boolean;
+    };
+  }) {
+    const { academy } = await database.U({
+      location: `academies/${props.params.academyId}/board`,
+      data: props.data,
+    });
+    return { academy: academy as TAcademy };
+  }
+
+  /**
+   * UAcademyEmailNotifyEnabled API
+   * @description 아카데미 이메일 알림 허용/비허용
+   * @auth owner
+   */
+  async function UAcademyEmailNotifyEnabled(props: {
+    params: {
+      academyId: string;
+    };
+    data: {
+      emailNotifyEnabled: boolean;
+    };
+  }) {
+    const { academy } = await database.U({
+      location: `academies/${props.params.academyId}/email-notify`,
+      data: props.data,
+    });
+    return { academy: academy as TAcademy };
+  }
+
+  /**
+   * RAcademyEmailSmtp API
+   * @description 아카데미 SMTP·메일 유형 조회 (비밀번호 없음)
+   * @auth owner | admin
+   */
+  async function RAcademyEmailSmtp(props: {
+    params: {
+      academyId: string;
+    };
+  }) {
+    return (await database.R({
+      location: `academies/${props.params.academyId}/email-smtp`,
+    })) as TAcademyEmailSmtp;
+  }
+
+  /**
+   * UAcademyEmailSmtpSource API
+   * @description 메일 발송 서버 선택 (소유자 기본 메일 / 자체 SMTP)
+   * @auth owner | admin
+   */
+  async function UAcademyEmailSmtpSource(props: {
+    params: { academyId: string };
+    data: { source: TSettingSource };
+  }) {
+    return (await database.U({
+      location: `academies/${props.params.academyId}/email-smtp/source`,
+      data: props.data,
+    })) as TAcademyEmailSmtp;
+  }
+
+  /**
+   * UAcademyEmailSmtp API
+   * @description 아카데미 SMTP 저장/삭제
+   * @auth owner | admin
+   */
+  async function UAcademyEmailSmtp(props: {
+    params: {
+      academyId: string;
+    };
+    data: {
+      host?: string;
+      port?: number;
+      secure?: boolean;
+      user?: string;
+      pass?: string;
+      from?: string;
+      clear?: boolean;
+    };
+  }) {
+    return (await database.U({
+      location: `academies/${props.params.academyId}/email-smtp`,
+      data: props.data,
+    })) as TAcademyEmailSmtp;
+  }
+
+  /**
+   * UAcademyEmailNotifyTypes API
+   * @description 메일로 보낼 알림 유형 화이트리스트
+   * @auth owner | admin
+   */
+  async function UAcademyEmailNotifyTypes(props: {
+    params: {
+      academyId: string;
+    };
+    data: {
+      emailNotifyTypes: TEmailNotifyTypes;
+    };
+  }) {
+    const { emailNotifyTypes } = await database.U({
+      location: `academies/${props.params.academyId}/email-notify-types`,
+      data: props.data,
+    });
+    return { emailNotifyTypes: emailNotifyTypes as TEmailNotifyTypes };
+  }
+
+  /**
+   * CAcademyEmailSmtpTest API
+   * @description SMTP 테스트 메일 (호출자 주소)
+   * @auth owner | admin
+   */
+  async function CAcademyEmailSmtpTest(props: {
+    params: {
+      academyId: string;
+    };
+  }) {
+    return await database.C({
+      location: `academies/${props.params.academyId}/email-smtp/test`,
+      data: {},
+    });
+  }
+
+  /**
+   * UAcademyAiEnabled API
+   * @description 아카데미 AI 기능 활성화/비활성화 API
+   * @version 1.0.0
+   * @auth owner
+   */
+  async function UAcademyAiEnabled(props: {
+    params: {
+      academyId: string;
+    };
+    data: {
+      aiEnabled?: boolean;
+      alterSchedulesEnabled?: boolean;
+      alterEventTriggersEnabled?: boolean;
+      webSearchEnabled?: boolean;
+      imageGenEnabled?: boolean;
+      alterMcpEnabled?: boolean;
+      alterStudentModeEnabled?: boolean;
+      alterDmEnabled?: boolean;
+      alterGoogleCalendarEnabled?: boolean;
+      alterExternalMcpEnabled?: boolean;
+      alterGoogleDriveEnabled?: boolean;
+    };
+  }) {
+    const { academy } = await database.U({
+      location: `academies/${props.params.academyId}/ai`,
+      data: props.data,
+    });
+    return { academy: academy as TAcademy };
+  }
+
+  /**
+   * UAcademyAiApiKey API
+   * @description 아카데미 AI API 키 설정·삭제 API (`clear: true`면 저장된 키 제거)
+   * @version 1.0.0
+   * @auth owner|admin
+   */
+  async function UAcademyAiApiKey(props: {
+    params: {
+      academyId: string;
+    };
+    data: {
+      apiKey?: string;
+      clear?: boolean;
+      aiModel?: string;
+      aiProvider?: string;
+    };
+  }) {
+    const { success, apiKeyHint, aiModel, aiProvider, models, modelAdjusted } =
+      await database.U({
+        location: `academies/${props.params.academyId}/ai/apikey`,
+        data: props.data,
+      });
+    return {
+      success: success as boolean,
+      apiKeyHint: apiKeyHint as string | undefined,
+      aiModel: aiModel as string | undefined,
+      aiProvider: aiProvider as string | undefined,
+      models: (models || []) as { name: string; displayName: string }[],
+      modelAdjusted: !!modelAdjusted,
+    };
+  }
+
+  /**
+   * RAcademyAiApiKey API
+   * @description 아카데미 AI API 키 존재 여부 확인 API
+   * @version 1.0.0
+   * @auth owner|admin
+   */
+  async function RAcademyAiApiKey(props: {
+    params: {
+      academyId: string;
+    };
+  }) {
+    const {
+      aiKeySource,
+      platformAi,
+      hasApiKey,
+      apiKeyHint,
+      aiModel,
+      aiProvider,
+      models,
+      modelAdjusted,
+    } = await database.R({
+      location: `academies/${props.params.academyId}/ai/apikey`,
+    });
+    return {
+      aiKeySource: (aiKeySource || "academy") as TSettingSource,
+      platformAi: (platformAi || {
+        available: false,
+        provider: null,
+        model: null,
+      }) as TPlatformAiAvailability,
+      hasApiKey: hasApiKey as boolean,
+      apiKeyHint: apiKeyHint as string | null,
+      aiModel: aiModel as string,
+      aiProvider: aiProvider as string,
+      models: (models || []) as { name: string; displayName: string }[],
+      modelAdjusted: !!modelAdjusted,
+    };
+  }
+
+  /**
+   * UAcademyAiKeySource API
+   * @description AI 키 선택 (소유자 기본 모델 / 자체 API 키)
+   * @auth owner|admin
+   */
+  async function UAcademyAiKeySource(props: {
+    params: { academyId: string };
+    data: { source: TSettingSource };
+  }) {
+    const { aiKeySource, platformAi } = await database.U({
+      location: `academies/${props.params.academyId}/ai/source`,
+      data: props.data,
+    });
+    return {
+      aiKeySource: aiKeySource as TSettingSource,
+      platformAi: platformAi as TPlatformAiAvailability,
+    };
+  }
+
+  /**
+   * UAcademyAiModel API
+   * @description 아카데미 AI 모델 설정 API
+   * @version 1.0.0
+   * @auth owner|admin
+   */
+  async function UAcademyAiModel(props: {
+    params: {
+      academyId: string;
+    };
+    data: {
+      aiModel: string;
+    };
+  }) {
+    const { success } = await database.U({
+      location: `academies/${props.params.academyId}/ai/model`,
+      data: props.data,
+    });
+    return { success: success as boolean };
+  }
+
+  /**
+   * RAcademyPlans API
+   * @auth owner|admin
+   */
+  async function RAcademyPlans(props: { params: { academyId: string } }) {
+    const result = await database.R({
+      location: `academies/${props.params.academyId}/plans`,
+    });
+    return {
+      plans: result.plans as TAcademyPlans,
+      usage: result.usage as TAcademyPlanUsage,
+      price: result.price as TAcademyPlanPrice,
+      suggested: result.suggested as {
+        seasonSeatLimit: number;
+        storageLimitBytes: number;
+        tokenLimit: number;
+      },
+      academy: result.academy as TAcademy,
+    };
+  }
+
+  /**
+   * UAcademyPlans API
+   * @auth owner
+   */
+  async function UAcademyPlans(props: {
+    params: { academyId: string };
+    data: {
+      alt?: {
+        enabled?: boolean;
+        seasonSeatLimit?: number | null;
+        unitPrice?: number;
+      };
+      shift?: {
+        enabled?: boolean;
+        storageLimitBytes?: number | null;
+        unitPrice?: number;
+      };
+      ctrl?: {
+        enabled?: boolean;
+        tokenLimit?: number | null;
+        unitPrice?: number;
+        resetUsage?: boolean;
+      };
+    };
+  }) {
+    const { academy, plans, price } = await database.U({
+      location: `academies/${props.params.academyId}/plans`,
+      data: props.data,
+    });
+    return {
+      academy: academy as TAcademy,
+      plans: plans as TAcademyPlans,
+      price: price as TAcademyPlanPrice,
+    };
+  }
+
+  /**
    * ##########################################################################
    * User API
    * ##########################################################################
@@ -419,11 +831,38 @@ export default function useAPIv2() {
       academyId: string;
       userId: string;
       password: string;
-      persist?: boolean;
     };
   }) {
     return await database.C({
       location: "users/login/local",
+      data: props.data,
+    });
+  }
+
+  /**
+   * CPasswordReset API
+   * @description 비밀번호 재설정 메일 요청. 계정이 있든 없든 같은 응답이 온다
+   * @auth guest
+   */
+  async function CPasswordReset(props: {
+    data: { academyId: string; userId: string };
+  }) {
+    return await database.C({
+      location: "users/password-reset",
+      data: props.data,
+    });
+  }
+
+  /**
+   * UPasswordReset API
+   * @description 재설정 링크의 토큰으로 새 비밀번호 저장
+   * @auth guest
+   */
+  async function UPasswordReset(props: {
+    data: { academyId: string; token: string; password: string };
+  }) {
+    return await database.U({
+      location: "users/password-reset",
       data: props.data,
     });
   }
@@ -438,7 +877,6 @@ export default function useAPIv2() {
     data: {
       academyId: string;
       credential: string;
-      persist?: boolean;
     };
   }) {
     return await database.C({
@@ -519,6 +957,33 @@ export default function useAPIv2() {
     });
 
     return { auth: auth as "admin" | "member" | "manager" };
+  }
+
+  /**
+   * UUsersActive API
+   * @description 사용자 계정 활성화·비활성화 (여러 명). 소유자·본인 계정은 skipped로 돌아온다.
+   * @version 1.0.0
+   * @auth owner|admin
+   */
+  async function UUsersActive(props: {
+    data: {
+      userIds: string[];
+      isActive: boolean;
+      /** owner만 */
+      academyId?: string;
+    };
+  }) {
+    const { updated, skipped } = await database.U({
+      location: `users/active`,
+      data: props.data,
+    });
+    return {
+      updated: (updated || []) as string[],
+      skipped: (skipped || []) as {
+        _id: string;
+        reason: "OWNER" | "SELF" | "NOT_FOUND";
+      }[],
+    };
   }
 
   /**
@@ -603,25 +1068,6 @@ export default function useAPIv2() {
   }
 
   /**
-   * UUserCalendar API
-   * @description 캘린더 변경 API
-   * @version 2.0.0
-   * @auth user
-   */
-  async function UUserCalendar(props: {
-    data: {
-      calendar?: string;
-    };
-  }) {
-    const { calendar } = await database.U({
-      location: `users/calendar`,
-      data: props.data,
-    });
-
-    return { calendar: calendar as string | undefined };
-  }
-
-  /**
    * UUserPassword API
    * @description 비밀번호 변경 API
    * @version 2.0.0
@@ -631,9 +1077,8 @@ export default function useAPIv2() {
     params: {
       uid: string;
     };
-    data: {
-      password: string;
-    };
+    /** currentPassword: 본인 계정이면 필요 */
+    data: { password: string; currentPassword?: string };
   }) {
     return await database.U({
       location: `users/${props.params.uid}/password`,
@@ -653,6 +1098,7 @@ export default function useAPIv2() {
     };
     data: {
       sid: string;
+      schoolAuth?: "manager" | "member";
     };
   }) {
     const { schools } = await database.C({
@@ -664,6 +1110,36 @@ export default function useAPIv2() {
         school: string;
         schoolId: string;
         schoolName: string;
+        schoolAuth?: "manager" | "member";
+      }[],
+    };
+  }
+
+  /**
+   * UUserSchool API
+   * @description 소속 학교 관리 여부 수정
+   * @version 2.0.0
+   * @auth admin
+   */
+  async function UUserSchool(props: {
+    params: {
+      uid: string;
+    };
+    data: {
+      sid: string;
+      schoolAuth: "manager" | "member";
+    };
+  }) {
+    const { schools } = await database.U({
+      location: `users/${props.params.uid}/schools`,
+      data: props.data,
+    });
+    return {
+      schools: schools as {
+        school: string;
+        schoolId: string;
+        schoolName: string;
+        schoolAuth?: "manager" | "member";
       }[],
     };
   }
@@ -691,6 +1167,7 @@ export default function useAPIv2() {
         school: string;
         schoolId: string;
         schoolName: string;
+        schoolAuth?: "manager" | "member";
       }[],
     };
   }
@@ -703,7 +1180,7 @@ export default function useAPIv2() {
    */
   async function CUser(props: {
     data: {
-      schools: { school: string }[];
+      schools: { school: string; schoolAuth?: "manager" | "member" }[];
       auth: "admin" | "member" | "manager";
       userId: string;
       userName: string;
@@ -714,6 +1191,8 @@ export default function useAPIv2() {
         google?: string;
       };
       academyId?: string;
+      /** 학부모 전용 계정으로 만든다(등급이 멤버일 때만) */
+      isParent?: boolean;
     };
   }) {
     const { user } = await database.C({
@@ -729,7 +1208,7 @@ export default function useAPIv2() {
    * RUsers API
    * @description 사용자 목록 조회 API
    * @version 2.0.0
-   * @auth owner|admin|manager
+   * @auth 전체 목록은 owner|admin, 학교 목록(sid)은 그 학교 소속. 사람마다 받는 항목은 backend utils/userVisibility.js
    */
   async function RUsers(props: {
     query?: {
@@ -749,7 +1228,7 @@ export default function useAPIv2() {
    * RUser API
    * @description 사용자 조회 API
    * @version 2.0.0
-   * @auth owner|admin|manager
+   * @auth RUsers와 같은 규칙. 볼 수 없는 사람은 404
    */
   async function RUser(props: {
     params: {
@@ -877,11 +1356,37 @@ export default function useAPIv2() {
       _id: string;
     };
   }) {
-    const { school } = await database.R({
+    const { school, academyFeatures } = await database.R({
       location: `schools/${props.params._id}`,
     });
     return {
       school: school as TSchool,
+      academyFeatures: academyFeatures as TAcademyFeatures | undefined,
+    };
+  }
+
+  /**
+   * RSchoolDashboard API
+   * @description 학교 대시보드 통계 조회 API
+   * @version 2.1.0
+   * @auth admin|manager
+   */
+  async function RSchoolDashboard(props: {
+    params: {
+      _id: string;
+    };
+    query?: {
+      period?: TDashboardPeriod;
+      scope?: TDashboardScope;
+    };
+  }) {
+    const { dashboard } = await database.R({
+      location:
+        `schools/${props.params._id}/dashboard` +
+        QUERY_BUILDER(props.query),
+    });
+    return {
+      dashboard: dashboard as TDashboard,
     };
   }
 
@@ -899,13 +1404,8 @@ export default function useAPIv2() {
       formArchive: TSchoolFormArchive;
     };
   }) {
-    const { formArchive } = await database.U({
-      location: `schools/${props.params._id}/formArchive`,
-      data: props.data,
-    });
-    return {
-      formArchive: formArchive as TSchoolFormArchive,
-    };
+    const { formArchive, deletedFormArchive } = await database.U({ location: `schools/${props.params._id}/formArchive`, data: props.data });
+    return { formArchive: formArchive as TSchoolFormArchive, deletedFormArchive: deletedFormArchive as TDeletedSchoolFormArchive | undefined };
   }
 
   /**
@@ -932,27 +1432,254 @@ export default function useAPIv2() {
   }
 
   /**
-   * USchoolCalendars API
-   * @description 학교 캘린더 수정 API
-   * @version 2.0.0
+   * USchoolGoalDisplay API
+   * @description 학교 목표 표시 블록 on/off 수정
    * @auth admin|manager
    */
-  async function USchoolCalendars(props: {
-    params: {
-      _id: string;
-    };
+  async function USchoolGoalDisplay(props: {
+    params: { _id: string };
+    data: { goalDisplay: TGoalDisplay };
+  }) {
+    const { goalDisplay } = await database.U({
+      location: `schools/${props.params._id}/goalDisplay`,
+      data: props.data,
+    });
+    return { goalDisplay: goalDisplay as TGoalDisplay };
+  }
+
+  /**
+   * RGoalMe API
+   * @description 본인 목표 표시 설정 + 기록 건수
+   */
+  async function RGoalMe(props: {
+    query: { school: string; season?: string };
+  }) {
+    const data = await database.R({
+      location: "goals/me" + QUERY_BUILDER(props.query),
+    });
+    return data as TGoalsMe;
+  }
+
+  async function USchoolBoardCreationPermission(props: {
+    params: { _id: string };
     data: {
-      calendar?: string;
-      calendarTimetable?: string;
+      boardCreationPermission: { teacher: boolean; student: boolean };
     };
   }) {
-    const { calendar, calendarTimetable } = await database.U({
-      location: `schools/${props.params._id}/calendars`,
+    const { boardCreationPermission } = await database.U({
+      location: `schools/${props.params._id}/boardCreationPermission`,
       data: props.data,
     });
     return {
-      calendar: calendar as string | undefined,
-      calendarTimetable: calendarTimetable as string | undefined,
+      boardCreationPermission: boardCreationPermission as {
+        teacher: boolean;
+        student: boolean;
+      },
+    };
+  }
+
+  /** 학교 전체 알림. 보낸 칸만 바뀌고, 두 묶음의 지금 값을 모두 돌려준다. */
+  async function USchoolNotificationEvents(props: {
+    params: { _id: string };
+    data: TSchoolNotificationPatch;
+  }) {
+    return (await database.U({
+      location: `schools/${props.params._id}/notificationEvents`,
+      data: props.data,
+    })) as TSchoolNotificationGroups;
+  }
+
+  /**
+   * USchoolFeatureFlags API
+   * @description 학교 기능 활성화 설정 API
+   * @version 1.0.0
+   * @auth admin|manager
+   */
+  async function USchoolFeatureFlags(props: {
+    params: { _id: string };
+    data: Partial<TSchoolFeatureFlags>;
+  }) {
+    const { features } = await database.U({
+      location: `schools/${props.params._id}/features`,
+      data: props.data,
+    });
+    return { features: features as TSchoolFeatureFlags };
+  }
+
+  /**
+   * RSchoolAiConfig API
+   * @description 학교 AI 설정 조회
+   */
+  async function RSchoolAiConfig(props: { params: { _id: string } }) {
+    const { aiConfig } = await database.R({
+      location: `schools/${props.params._id}/ai-config`,
+    });
+    return { aiConfig: aiConfig as TSchoolAiConfig };
+  }
+
+  /**
+   * USchoolAiConfig API
+   * @description 학교 AI 권한·스킬 설정 업데이트
+   */
+  async function USchoolAiConfig(props: {
+    params: { _id: string };
+    data: {
+      permission?: {
+        teacher?: boolean;
+        student?: boolean;
+        member?: boolean;
+        exceptions?: TSchoolAiConfig["permission"]["exceptions"];
+      };
+      skills?: Partial<Record<TAlterSkillId, TSchoolAiSkillConfig>>;
+    };
+  }) {
+    const { aiConfig } = await database.U({
+      location: `schools/${props.params._id}/ai-config`,
+      data: props.data,
+    });
+    return { aiConfig: aiConfig as TSchoolAiConfig };
+  }
+
+  /**
+   * RSchoolAiLibrary API
+   */
+  async function RSchoolAiLibrary(props: {
+    params: { _id: string };
+    query?: { kind?: "instruction" | "learning" };
+  }) {
+    const kindQ = props.query?.kind ? `?kind=${props.query.kind}` : "";
+    const { items } = await database.R({
+      location: `schools/${props.params._id}/ai-library${kindQ}`,
+    });
+    return { items: items as TAiLibraryItem[] };
+  }
+
+  /**
+   * CSchoolAiLibraryItem API
+   */
+  async function CSchoolAiLibraryItem(props: {
+    params: { _id: string };
+    data: {
+      kind?: "instruction" | "learning";
+      title?: string;
+      content?: string;
+      skillTags?: string[];
+    };
+  }) {
+    const { item, aiConfig } = await database.C({
+      location: `schools/${props.params._id}/ai-library`,
+      data: props.data,
+    });
+    return {
+      item: item as TAiLibraryItem,
+      aiConfig: aiConfig as TSchoolAiConfig | undefined,
+    };
+  }
+
+  /**
+   * USchoolAiLibraryItem API
+   */
+  async function USchoolAiLibraryItem(props: {
+    params: { _id: string; itemId: string };
+    data: {
+      kind?: "instruction" | "learning";
+      title?: string;
+      content?: string;
+      skillTags?: string[];
+    };
+  }) {
+    const { item, aiConfig } = await database.U({
+      location: `schools/${props.params._id}/ai-library/${props.params.itemId}`,
+      data: props.data,
+    });
+    return {
+      item: item as TAiLibraryItem,
+      aiConfig: aiConfig as TSchoolAiConfig | undefined,
+    };
+  }
+
+  /**
+   * DSchoolAiLibraryItem API
+   */
+  async function DSchoolAiLibraryItem(props: {
+    params: { _id: string; itemId: string };
+  }) {
+    await database.D({
+      location: `schools/${props.params._id}/ai-library/${props.params.itemId}`,
+    });
+    return { success: true as const };
+  }
+
+  /**
+   * CSchoolAiLibraryUpload API
+   */
+  async function CSchoolAiLibraryUpload(props: {
+    params: { _id: string };
+    data: FormData;
+  }) {
+    const { item, aiConfig, contentLength, extractWarning } = await database.C({
+      location: `schools/${props.params._id}/ai-library/upload`,
+      data: props.data,
+    });
+    return {
+      item: item as TAiLibraryItem,
+      aiConfig: aiConfig as TSchoolAiConfig | undefined,
+      contentLength: contentLength as number | undefined,
+      extractWarning: extractWarning as string | undefined,
+    };
+  }
+
+  /**
+   * RSchoolAiLibraryDownload API
+   */
+  async function RSchoolAiLibraryDownload(props: {
+    params: { _id: string; itemId: string };
+  }) {
+    const { url } = await database.R({
+      location: `schools/${props.params._id}/ai-library/${props.params.itemId}/download`,
+    });
+    return { url: url as string };
+  }
+
+  /**
+   * RestoreFormArchive API
+   * @description 삭제된 기록 양식 복원 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function RestoreFormArchive(props: {
+    params: {
+      _id: string;
+      label: string;
+    };
+  }) {
+    const { formArchive, deletedFormArchive } = await database.U({
+      location: `schools/${props.params._id}/deletedFormArchive/${encodeURIComponent(props.params.label)}/restore`,
+      data: {},
+    });
+    return {
+      formArchive: formArchive as TSchoolFormArchive,
+      deletedFormArchive: deletedFormArchive as TDeletedSchoolFormArchive,
+    };
+  }
+
+  /**
+   * RemoveFormArchive API
+   * @description 삭제된 기록 양식 완전 삭제 API (휴지통에서 영구 삭제)
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function RemoveFormArchive(props: {
+    params: {
+      _id: string;
+      label: string;
+    };
+  }) {
+    const { deletedFormArchive } = await database.D({
+      location: `schools/${props.params._id}/deletedFormArchive/${encodeURIComponent(props.params.label)}`,
+    });
+    return {
+      deletedFormArchive: deletedFormArchive as TDeletedSchoolFormArchive,
     };
   }
 
@@ -969,6 +1696,214 @@ export default function useAPIv2() {
   }) {
     return await database.D({
       location: "schools/" + props.params._id,
+    });
+  }
+
+  /**
+   * ##########################################################################
+   * CalendarEvent API
+   * ##########################################################################
+   */
+
+  /**
+   * CCalendarEvent API
+   * @description 캘린더 일정 생성 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function CCalendarEvent(props: {
+    data: {
+      title: string;
+      description?: string;
+      start: string;
+      end: string;
+      isAllDay?: boolean;
+      scope: "school" | "personal";
+      school?: string;
+      recurrence?: {
+        type: "none" | "daily" | "weekly" | "monthly";
+        endDate?: string;
+        days?: number[];
+      };
+      color?: string;
+      calendarId?: string;
+      reminder?: {
+        enabled: boolean;
+        minutesBefore?: number;
+        useDefault?: boolean;
+      };
+      scheduleStart?: {
+        enabled: boolean;
+      };
+      notifySchool?: boolean;
+    };
+  }) {
+    const { calendarEvent } = await database.C({
+      location: "calendar-events",
+      data: props.data,
+    });
+    return { calendarEvent };
+  }
+
+  /**
+   * RCalendarEvents API
+   * @description 캘린더 일정 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RCalendarEvents(props: {
+    query: {
+      startDate: string;
+      endDate: string;
+      scope?: string;
+      school?: string;
+      user?: string;
+    };
+  }) {
+    const { calendarEvents } = await database.R({
+      location: "calendar-events" + QUERY_BUILDER(props.query),
+    });
+    return { calendarEvents: calendarEvents as any[] };
+  }
+
+  /**
+   * UCalendarEvent API
+   * @description 캘린더 일정 수정 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function UCalendarEvent(props: {
+    params: { _id: string };
+    data: {
+      title?: string;
+      description?: string;
+      start?: string;
+      end?: string;
+      isAllDay?: boolean;
+      recurrence?: {
+        type: "none" | "daily" | "weekly" | "monthly";
+        endDate?: string;
+        days?: number[];
+      };
+      color?: string;
+      calendarId?: string;
+      reminder?: {
+        enabled: boolean;
+        minutesBefore?: number;
+        useDefault?: boolean;
+      };
+      scheduleStart?: {
+        enabled: boolean;
+      };
+      notifySchool?: boolean;
+      // 반복 일정: "this"면 occurrence 회차만, "series"면 그 회차에서 옮긴 만큼 반복 전체(#762)
+      applyTo?: "this" | "series";
+      occurrence?: string;
+    };
+  }) {
+    const { calendarEvent } = await database.U({
+      location: `calendar-events/${props.params._id}`,
+      data: props.data,
+    });
+    return { calendarEvent };
+  }
+
+  /**
+   * DCalendarEvent API
+   * @description 캘린더 일정 삭제 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function DCalendarEvent(props: {
+    params: { _id: string };
+    // 반복 일정의 그 회차만 지우기(회차 시작 시각 ISO 또는 YYYY-MM-DD)
+    query?: { occurrence?: string };
+  }) {
+    const occurrence = props.query?.occurrence;
+    return await database.D({
+      location:
+        `calendar-events/${props.params._id}` +
+        (occurrence ? `?occurrence=${encodeURIComponent(occurrence)}` : ""),
+    });
+  }
+
+  /**
+   * SyncCalendarEvents API
+   * @description 수강/멘토링 일정을 캘린더 일정으로 동기화
+   * @version 1.0.0
+   * @auth user
+   */
+  async function SyncCalendarEvents(props: {
+    data: { season: string; targetUser?: string };
+  }) {
+    const result = await database.C({
+      location: "calendar-events/sync",
+      data: props.data,
+    });
+    return result as { synced: number; removed: number; total: number };
+  }
+
+  /**
+   * ##########################################################################
+   * UserCalendar API
+   * ##########################################################################
+   */
+
+  /**
+   * CUserCalendar API
+   * @description 사용자 캘린더 생성 API
+   */
+  async function CUserCalendar(props: {
+    data: {
+      name: string;
+      color?: string;
+      scope?: "school" | "personal";
+      school?: string;
+      isPrivate?: boolean;
+    };
+  }) {
+    const { userCalendar } = await database.C({
+      location: "user-calendars",
+      data: props.data,
+    });
+    return { userCalendar };
+  }
+
+  /**
+   * RUserCalendars API
+   * @description 사용자 캘린더 목록 조회 API
+   */
+  async function RUserCalendars(props?: {
+    query?: { school?: string; user?: string };
+  }) {
+    const { userCalendars } = await database.R({
+      location: "user-calendars" + QUERY_BUILDER(props?.query),
+    });
+    return { userCalendars: userCalendars as any[] };
+  }
+
+  /**
+   * UUserCalendar API
+   * @description 사용자 캘린더 수정 API
+   */
+  async function UUserCalendar(props: {
+    params: { _id: string };
+    data: { name?: string; color?: string; isPrivate?: boolean };
+  }) {
+    const { userCalendar } = await database.U({
+      location: `user-calendars/${props.params._id}`,
+      data: props.data,
+    });
+    return { userCalendar };
+  }
+
+  /**
+   * DUserCalendar API
+   * @description 사용자 캘린더 삭제 API
+   */
+  async function DUserCalendar(props: { params: { _id: string } }) {
+    return await database.D({
+      location: `user-calendars/${props.params._id}`,
     });
   }
 
@@ -994,6 +1929,9 @@ export default function useAPIv2() {
         end?: string;
       };
       copyFrom?: string;
+      copyFromData?: any; // 다른 학교에서 가져온 학기 JSON 데이터
+      copyRecurringEvents?: boolean;
+      copySchoolCalendar?: boolean;
     };
   }) {
     const { season } = await database.C({
@@ -1160,6 +2098,50 @@ export default function useAPIv2() {
   }
 
   /**
+   * USeasonCredits API
+   * @description 학기 최소/최대 신청 학점 수정 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function USeasonCredits(props: {
+    params: {
+      _id: string;
+    };
+    data: {
+      minCredit?: number;
+      maxCredit?: number;
+    };
+  }) {
+    const { season } = await database.U({
+      location: `seasons/${props.params._id}/credits`,
+      data: props.data,
+    });
+    return { season: season as TSeason };
+  }
+
+  /**
+   * USeasonBasic API
+   * @description 학기 기본 정보 수정 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function USeasonBasic(props: {
+    params: {
+      _id: string;
+    };
+    data: {
+      year?: string;
+      term?: string;
+    };
+  }) {
+    const { season } = await database.U({
+      location: `seasons/${props.params._id}/basic`,
+      data: props.data,
+    });
+    return { season: season as TSeason };
+  }
+
+  /**
    * USeasonPermission API
    * @description 학기 권한 수정 API
    * @version 2.0.0
@@ -1289,6 +2271,53 @@ export default function useAPIv2() {
   }
 
   /**
+   * CSeasonAiReferenceUpload API
+   * @description AI 참고 자료 파일 업로드 API
+   * @version 1.0.0
+   * @auth admin|manager
+   */
+  async function CSeasonAiReferenceUpload(props: {
+    params: { _id: string };
+    data: FormData;
+  }) {
+    const { season } = await database.C({
+      location: `seasons/${props.params._id}/ai/reference/upload`,
+      data: props.data,
+    });
+    return { season: season as TSeason };
+  }
+
+  /**
+   * RSeasonAiReferenceDownload API
+   * @description AI 참고 자료 파일 다운로드 URL 조회 API
+   * @version 1.0.0
+   * @auth admin|manager
+   */
+  async function RSeasonAiReferenceDownload(props: {
+    params: { _id: string; index: number };
+  }) {
+    const { url } = await database.R({
+      location: `seasons/${props.params._id}/ai/reference/${props.params.index}/download`,
+    });
+    return { url: url as string };
+  }
+
+  /**
+   * DSeasonAiReference API
+   * @description AI 참고 자료 삭제 API (S3 파일 포함)
+   * @version 1.0.0
+   * @auth admin|manager
+   */
+  async function DSeasonAiReference(props: {
+    params: { _id: string; index: number };
+  }) {
+    const { season } = await database.D({
+      location: `seasons/${props.params._id}/ai/reference/${props.params.index}`,
+    });
+    return { season: season as TSeason };
+  }
+
+  /**
    * DSeason API
    * @description 학기 삭제 API
    * @version 2.0.0
@@ -1320,7 +2349,7 @@ export default function useAPIv2() {
     data: {
       season: string;
       user: string;
-      role: "teacher" | "student";
+      role: "teacher" | "student" | "parent";
       grade?: string;
       group?: string;
       teacher?: string;
@@ -1419,11 +2448,13 @@ export default function useAPIv2() {
       _id: string;
     };
     data: {
-      role: "teacher" | "student";
+      role: "teacher" | "student" | "parent";
       grade?: string;
       group?: string;
       teacher?: string;
       subTeacher?: string;
+      /** 학부모 사용자 _id 목록. 보내지 않으면 그대로 둔다 */
+      parents?: string[];
     };
   }) {
     const { registration } = await database.U({
@@ -1474,6 +2505,8 @@ export default function useAPIv2() {
       time: { label: string; day?: string; start?: string; end?: string }[];
       info: any;
       limit: number;
+      coverImage?: string;
+      coverColor?: string;
     };
   }) {
     const { syllabus } = await database.C({
@@ -1492,6 +2525,7 @@ export default function useAPIv2() {
   async function RSyllabuses(props: {
     query: {
       season?: string;
+      school?: string;
       classroom?: string;
       confirmed?: boolean;
       user?: string;
@@ -1503,6 +2537,32 @@ export default function useAPIv2() {
       location: `syllabuses` + QUERY_BUILDER(props.query),
     });
     return { syllabuses: syllabuses as TSyllabus[], enrollments };
+  }
+
+  /**
+   * RSyllabusCourseTodos API
+   * @description 학기 수업 할 일 뱃지 집계
+   * @version 2.0.0
+   * @auth user
+   */
+  async function RSyllabusCourseTodos(props: {
+    query: { school: string; season?: string };
+  }) {
+    const { items, count } = await database.R({
+      location: "syllabuses/course-todos" + QUERY_BUILDER(props.query),
+    });
+    return {
+      items: (items || []) as {
+        kind: "approve" | "confirmPending" | "evaluation";
+        surface: "mentoring" | "created" | "enrolled";
+        syllabusId: string;
+        syllabusTitle: string;
+        missingEvalLabels?: string[];
+        evalStatus?: "없음" | "대기" | "평가중" | "완료";
+        periodOpen?: boolean;
+      }[],
+      count: (count || 0) as number,
+    };
   }
 
   /**
@@ -1576,6 +2636,8 @@ export default function useAPIv2() {
       time: { label: string; day?: string; start?: string; end?: string }[];
       info: any;
       limit: number;
+      coverImage?: string;
+      coverColor?: string;
     };
   }) {
     const { syllabus } = await database.U({
@@ -1653,6 +2715,118 @@ export default function useAPIv2() {
     return await database.D({
       location: "syllabuses/" + props.params._id,
     });
+  }
+
+  /**
+   * USyllabusCoverImage API
+   * @description 강의계획서 커버 이미지 업로드 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function USyllabusCoverImage(props: {
+    params: { _id: string };
+    data: FormData;
+  }) {
+    const { coverImage } = await database.U({
+      location: `syllabuses/${props.params._id}/cover-image`,
+      data: props.data,
+    });
+    return { coverImage: coverImage as string };
+  }
+
+  /**
+   * DSyllabusCoverImage API
+   * @description 강의계획서 커버 이미지 삭제 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function DSyllabusCoverImage(props: { params: { _id: string } }) {
+    return await database.D({
+      location: `syllabuses/${props.params._id}/cover-image`,
+    });
+  }
+
+  async function CSyllabusAltBoard(props: { params: { _id: string } }) {
+    const { board } = await database.C({
+      location: `syllabuses/${props.params._id}/alt-board`,
+      data: {},
+    });
+    return { board: board as TBoard };
+  }
+
+  async function RSyllabusAltBoard(props: { params: { _id: string } }) {
+    const { board } = await database.R({
+      location: `syllabuses/${props.params._id}/alt-board`,
+    });
+    return { board: board as TBoard | null };
+  }
+
+  async function USyllabusAltBoardSync(props: { params: { _id: string } }) {
+    const { board, added, removed } = await database.U({
+      location: `syllabuses/${props.params._id}/alt-board/sync`,
+      data: {},
+    });
+    return { board: board as TBoard, added: added as number, removed: removed as number };
+  }
+
+  async function LinkSyllabusAltBoard(props: {
+    params: { _id: string };
+    data: { board: string };
+  }) {
+    const { board, syllabus } = await database.C({
+      location: `syllabuses/${props.params._id}/alt-board/link`,
+      data: props.data,
+    });
+    return { board: board as TBoard, syllabus };
+  }
+
+  /**
+   * ImportEvaluationFromBoard API
+   * @description 수업 보드 활동 양식 응답을 평가 빈 칸에만 반영
+   */
+  async function ImportEvaluationFromBoard(props: {
+    params: { _id: string };
+    data: {
+      form: string;
+      mappings: { fieldId: string; evaluationLabel: string }[];
+    };
+  }) {
+    return (await database.C({
+      location: `syllabuses/${props.params._id}/evaluation/import-from-board`,
+      data: props.data,
+    })) as {
+      filled: number;
+      skippedExisting: number;
+      skippedNoResponse: number;
+      skippedNoValue: number;
+      skippedNoPermission: number;
+    };
+  }
+
+  /**
+   * ImportEvaluationFromCsv API
+   * @description CSV 행의 평가값을 빈 칸에만 반영
+   */
+  async function ImportEvaluationFromCsv(props: {
+    params: { _id: string };
+    data: {
+      rows: {
+        studentId: string;
+        evaluation: { [label: string]: string | number };
+      }[];
+    };
+  }) {
+    return (await database.C({
+      location: `syllabuses/${props.params._id}/evaluation/import-from-csv`,
+      data: props.data,
+    })) as {
+      filled: number;
+      skippedExisting: number;
+      skippedNoValue: number;
+      skippedNoPermission: number;
+      skippedUnknownStudent: number;
+      skippedUnknownLabel: number;
+    };
   }
 
   /**
@@ -1752,7 +2926,7 @@ export default function useAPIv2() {
       _id: string;
     };
     data: {
-      evaluation: { [key: string]: string };
+      evaluation: { [key: string]: unknown };
     };
   }) {
     return await database.U({
@@ -1869,7 +3043,7 @@ export default function useAPIv2() {
    */
   async function UArchiveByRegistration(props: {
     params: { _id: string };
-    data: { label: string; data: object; registration: string };
+    data: { label: string; changes: object; registration: string };
   }) {
     const { archive } = await database.U({
       location: `archives/${props.params._id}`,
@@ -1882,6 +3056,49 @@ export default function useAPIv2() {
         data: any;
       },
     };
+  }
+
+  async function RArchiveBulkLock(props: {
+    query: { school: string; label: string };
+  }) {
+    return (await database.R({
+      location: "archives/bulk-lock" + QUERY_BUILDER(props.query),
+    })) as {
+      locked: boolean;
+      holderName: string;
+      holderId: string;
+      isMine: boolean;
+    };
+  }
+
+  async function CArchiveBulkLock(props: {
+    data: { school: string; label: string };
+  }) {
+    return (await database.C({
+      location: "archives/bulk-lock",
+      data: props.data,
+    })) as {
+      lockId: string;
+      holderName: string;
+      holderId: string;
+    };
+  }
+
+  async function UArchiveBulkLock(props: {
+    data: { school: string; label: string; lockId: string };
+  }) {
+    return (await database.U({
+      location: "archives/bulk-lock",
+      data: props.data,
+    })) as { lockId: string };
+  }
+
+  async function DArchiveBulkLock(props: {
+    query: { school: string; label: string; lockId: string };
+  }) {
+    return database.D({
+      location: "archives/bulk-lock" + QUERY_BUILDER(props.query),
+    });
   }
 
   /**
@@ -2036,6 +3253,63 @@ export default function useAPIv2() {
   }
 
   /**
+   * UFormPermission API
+   * @description 양식 열람 권한 수정 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function UFormPermission(props: {
+    params: { _id: string };
+    data: { teacher?: boolean; student?: boolean; parent?: boolean };
+  }) {
+    const { form } = await database.U({
+      location: `forms/${props.params._id}/permission`,
+      data: props.data,
+    });
+    return { form };
+  }
+
+  /**
+   * CFormPermissionException API
+   * @description 양식 열람 권한 예외 추가 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function CFormPermissionException(props: {
+    params: { _id: string };
+    data: {
+      user: string;
+      userId: string;
+      userName: string;
+      isAllowed: boolean;
+    };
+  }) {
+    const { form } = await database.C({
+      location: `forms/${props.params._id}/permission/exceptions`,
+      data: props.data,
+    });
+    return { form };
+  }
+
+  /**
+   * DFormPermissionException API
+   * @description 양식 열람 권한 예외 삭제 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function DFormPermissionException(props: {
+    params: { _id: string };
+    query: { userId: string };
+  }) {
+    const { form } = await database.D({
+      location:
+        `forms/${props.params._id}/permission/exceptions` +
+        QUERY_BUILDER(props.query),
+    });
+    return { form };
+  }
+
+  /**
    * ##########################################################################
    * File API
    * ##########################################################################
@@ -2063,6 +3337,29 @@ export default function useAPIv2() {
   }
 
   /**
+   * CUploadFileForm API
+   * @description 양식 첨부 파일 업로드
+   * @version 2.0.0
+   * @auth user
+   */
+  async function CUploadFileForm(props: { data: FormData }) {
+    const { originalName, key, url, preSignedUrl, expiryDate, type, mimeType, size } =
+      await database.C({
+        location: "files/form",
+        data: props.data,
+      });
+    return {
+      originalName: originalName as string,
+      key: key as string,
+      url: url as string,
+      preSignedUrl: preSignedUrl as string,
+      expiryDate: expiryDate as string,
+      mimeType: (mimeType || type) as string,
+      size: size as number,
+    };
+  }
+
+  /**
    * RSignedUrlArchive API
    * @description 서명된 아카이브 파일 주소 조회 API
    * @version 2.0.0
@@ -2074,7 +3371,7 @@ export default function useAPIv2() {
       archive: string;
       label: string;
       fieldLabel: string;
-      fileName: string;
+      fileName: string; view?: boolean;
     };
   }) {
     const { preSignedUrl, expiryDate } = await database.R({
@@ -2096,6 +3393,7 @@ export default function useAPIv2() {
     query: {
       key: string;
       fileName: string;
+      view?: boolean;
     };
   }) {
     const { preSignedUrl, expiryDate } = await database.R({
@@ -2133,23 +3431,6 @@ export default function useAPIv2() {
    * Form API
    * ##########################################################################
    */
-
-  /**
-   * CNotification API
-   * @description 알림 생성 API
-   * @version 2.0.0
-   * @auth user
-   */
-  async function CNotification(props: {
-    data: {
-      toUserList: { user: string; userId: string; userName: string }[];
-      category?: string;
-      title: string;
-      description: string;
-    };
-  }) {
-    return await database.C({ location: "notifications", data: props.data });
-  }
 
   /**
    * RNotifications API
@@ -2227,6 +3508,969 @@ export default function useAPIv2() {
   }
 
   /**
+   * RNotificationSettings API
+   * @description 알림 설정 조회 API
+   * @version 2.0.0
+   * @auth user
+   */
+  async function RNotificationSettings() {
+    const { settings } = await database.R({
+      location: "notifications/settings",
+    });
+    return { settings: settings as TNotificationSettings };
+  }
+
+  /**
+   * UNotificationSettings API
+   * @description 알림 설정 수정 API
+   * @version 2.0.0
+   * @auth user
+   */
+  async function UNotificationSettings(props: {
+    data: Partial<TNotificationSettings>;
+  }) {
+    const { settings } = await database.U({
+      location: "notifications/settings",
+      data: props.data,
+    });
+    return { settings: settings as TNotificationSettings };
+  }
+
+  /**
+   * RVapidPublicKey API
+   * @description Web Push VAPID 공개키 조회
+   */
+  async function RVapidPublicKey() {
+    const { publicKey } = await database.R({
+      location: "notifications/push/vapid-public-key",
+    });
+    return { publicKey: publicKey as string };
+  }
+
+  /**
+   * CPushSubscription API
+   * @description Web Push 구독 등록
+   */
+  async function CPushSubscription(props: {
+    data: {
+      endpoint: string;
+      keys: { p256dh: string; auth: string };
+      expirationTime?: number | null;
+    };
+  }) {
+    return await database.C({
+      location: "notifications/push/subscribe",
+      data: props.data,
+    });
+  }
+
+  /** RPushDevice API: 이 기기가 내 잠금화면 알림을 받는 중인지 */
+  async function RPushDevice(props: { query: { endpoint: string } }) {
+    return (await database.R({ location: "notifications/push/device" + QUERY_BUILDER(props.query) })) as { on: boolean };
+  }
+
+  /** DPushSubscription API: 한 기기의 Web Push 구독 해제 */
+  async function DPushSubscription(props: { query: { endpoint: string } }) {
+    return await database.D({
+      location: "notifications/push/subscribe" + QUERY_BUILDER(props.query),
+    });
+  }
+
+  /**
+   * CTestPush API
+   * @description Web Push 테스트 발송
+   */
+  async function CTestPush() {
+    return await database.C({
+      location: "notifications/push/test",
+      data: {},
+    });
+  }
+
+  /**
+   * CTestEmail API
+   * @description 이메일 알림 테스트 발송
+   */
+  async function CTestEmail() {
+    return await database.C({
+      location: "notifications/email/test",
+      data: {},
+    });
+  }
+
+  // ============================================================
+  // CalendarSettings API
+  // ============================================================
+
+  /**
+   * RCalendarSettings API
+   * @description 캘린더 설정 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RCalendarSettings() {
+    const { visibleDays, referenceTime, categoryColors, hiddenCalendars } =
+      await database.R({
+        location: "calendar-settings/settings",
+      });
+    return {
+      // 일정 화면에서 숨긴 캘린더 키. 한 번도 저장하지 않았으면 null.
+      hiddenCalendars: (hiddenCalendars ?? null) as string[] | null,
+      visibleDays: visibleDays as number[],
+      referenceTime: referenceTime as string | null,
+      categoryColors: categoryColors as Partial<{
+        schoolCalendar: string;
+        personalCalendar: string;
+        enrollments: string;
+        mentorings: string;
+        memos: string;
+      }>,
+    };
+  }
+
+  /**
+   * UCalendarSettings API
+   * @description 캘린더 설정 수정 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function UCalendarSettings(props: {
+    data: {
+      visibleDays?: number[];
+      hiddenCalendars?: string[];
+      referenceTime?: string | null;
+      categoryColors?: Partial<{
+        schoolCalendar: string | null;
+        personalCalendar: string | null;
+        enrollments: string | null;
+        mentorings: string | null;
+        memos: string | null;
+      }>;
+    };
+  }) {
+    const { visibleDays, referenceTime, categoryColors } = await database.U({
+      location: "calendar-settings/settings",
+      data: props.data,
+    });
+    return {
+      visibleDays: visibleDays as number[],
+      referenceTime: referenceTime as string | null,
+      categoryColors: categoryColors as Partial<{
+        schoolCalendar: string;
+        personalCalendar: string;
+        enrollments: string;
+        mentorings: string;
+        memos: string;
+      }>,
+    };
+  }
+
+  // ============================================================
+  // ThemeSettings API
+  // ============================================================
+
+  /**
+   * RThemeSettings API
+   * @description 테마 설정 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RThemeSettings(): Promise<TThemeSettingsResponse> {
+    const res = await database.R({
+      location: "theme-settings/settings",
+    });
+    return toThemeSettingsResponse(res);
+  }
+
+  /**
+   * UThemeSettings API
+   * @description 테마 설정 수정 API. customThemes를 보내면 목록 전체가 바뀐다.
+   * @version 1.1.0
+   * @auth user
+   */
+  async function UThemeSettings(props: {
+    data: {
+      selectedTheme?: string;
+      designStyle?: "classic" | "modern";
+      colors?: Partial<CustomThemeColors>;
+      customThemes?: CustomTheme[];
+      activeCustomThemeId?: string;
+    };
+  }): Promise<TThemeSettingsResponse> {
+    const res = await database.U({
+      location: "theme-settings/settings",
+      data: props.data,
+    });
+    return toThemeSettingsResponse(res);
+  }
+
+  /**
+   * UBulkCheckNotifications API
+   * @description 알림 일괄 확인 API
+   * @version 2.0.0
+   * @auth user
+   */
+  async function UBulkCheckNotifications() {
+    const { deletedCount, checkedCount } = await database.U({
+      location: "notifications/bulk-check",
+      data: {},
+    });
+    return {
+      deletedCount: deletedCount as number,
+      checkedCount: checkedCount as number,
+    };
+  }
+
+  /**
+   * ##########################################################################
+   * Board API
+   * ##########################################################################
+   */
+
+  /**
+   * CBoard API
+   * @description 게시판 생성 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function CBoard(props: {
+    data: {
+      school: string;
+      name: string;
+      description?: string;
+      contentViewMode?: "table" | "gallery" | "blog";
+      coverColor?: string;
+      members?: TBoardMembers;
+      writers?: TBoardMembers;
+      scope?: "school" | "season";
+      season?: string;
+    };
+  }) {
+    const { board } = await database.C({
+      location: "boards",
+      data: props.data,
+    });
+    return { board: board as TBoard };
+  }
+
+  /**
+   * DuplicateBoard API
+   * @description 보드 복제 (양식 구조 + 문서, 응답·채팅 비복사)
+   */
+  async function DuplicateBoard(props: {
+    params: { _id: string };
+    data?: { name?: string };
+  }) {
+    const { board } = await database.C({
+      location: `boards/${props.params._id}/duplicate`,
+      data: props.data || {},
+    });
+    return { board: board as TBoard };
+  }
+
+  /**
+   * RBoards API
+   * @description 게시판 목록 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RBoards(props: {
+    query: { school: string; mode?: string; season?: string };
+  }) {
+    const { boards } = await database.R({
+      location: "boards" + QUERY_BUILDER(props.query),
+    });
+    return { boards: boards as TBoard[] };
+  }
+
+  /**
+   * RBoard API
+   * @description 게시판 상세 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RBoard(props: { params: { _id: string } }) {
+    const { board } = await database.R({
+      location: `boards/${props.params._id}`,
+    });
+    return { board: board as TBoard };
+  }
+
+  /**
+   * UBoard API
+   * @description 게시판 수정 API
+   * @version 1.0.0
+   * @auth admin|manager
+   */
+  async function UBoard(props: {
+    params: { _id: string };
+    data: {
+      name?: string;
+      description?: string;
+      order?: number;
+      contentViewMode?: "table" | "gallery" | "blog";
+      coverColor?: string;
+      coverImage?: string;
+      notificationEvents?: TBoardNotificationEvents;
+      chatEnabled?: boolean; chatIcon?: string; memberGroups?: TBoard["members"]["groups"]; writerGroups?: TBoard["members"]["groups"];
+    };
+  }) {
+    const { board } = await database.U({
+      location: `boards/${props.params._id}`,
+      data: props.data,
+    });
+    return { board: board as TBoard };
+  }
+
+  /**
+   * DBoardLeave API
+   * @description 보드 탈퇴 API (자기 자신을 멤버에서 제거)
+   * @version 2.0.0
+   * @auth user
+   */
+  async function DBoardLeave(props: { params: { _id: string } }) {
+    return await database.D({
+      location: `boards/${props.params._id}/leave`,
+    });
+  }
+
+  /**
+   * CBoardMemberUser API
+   * @description 보드 개별 멤버 추가 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function CBoardMemberUser(props: {
+    params: { _id: string };
+    data: {
+      user: string;
+      userId: string;
+      userName: string;
+    };
+  }) {
+    const { board } = await database.C({
+      location: `boards/${props.params._id}/members/users`,
+      data: props.data,
+    });
+    return { board: board as TBoard };
+  }
+
+  /**
+   * DBoardMemberUser API
+   * @description 보드 개별 멤버 제거 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function DBoardMemberUser(props: {
+    params: { _id: string };
+    query: { userId: string };
+  }) {
+    const { board } = await database.D({
+      location:
+        `boards/${props.params._id}/members/users` +
+        QUERY_BUILDER(props.query),
+    });
+    return { board: board as TBoard };
+  }
+
+  /**
+   * CBoardWriterUser API
+   * @description 보드 개별 작성자 추가 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function CBoardWriterUser(props: {
+    params: { _id: string };
+    data: {
+      user: string;
+      userId: string;
+      userName: string;
+    };
+  }) {
+    const { board } = await database.C({
+      location: `boards/${props.params._id}/writers/users`,
+      data: props.data,
+    });
+    return { board: board as TBoard };
+  }
+
+  /**
+   * DBoardWriterUser API
+   * @description 보드 개별 작성자 제거 API
+   * @version 2.0.0
+   * @auth admin|manager
+   */
+  async function DBoardWriterUser(props: {
+    params: { _id: string };
+    query: { userId: string };
+  }) {
+    const { board } = await database.D({
+      location:
+        `boards/${props.params._id}/writers/users` +
+        QUERY_BUILDER(props.query),
+    });
+    return { board: board as TBoard };
+  }
+
+  /**
+   * RBoardMemberList API
+   * @description 보드 멤버 사용자 목록 (resolved) 조회 API
+   * @version 2.0.0
+   */
+  async function RBoardMemberList(props: {
+    params: { _id: string };
+    query?: { season?: string };
+  }) {
+    const { users } = await database.R({
+      location:
+        `boards/${props.params._id}/members/list` +
+        QUERY_BUILDER(props.query),
+    });
+    return {
+      users: users as TMemberUser[],
+    };
+  }
+
+  /**
+   * DBoard API
+   * @description 게시판 삭제 API
+   * @version 1.0.0
+   * @auth admin|manager
+   */
+  async function DBoard(props: { params: { _id: string } }) {
+    return await database.D({
+      location: `boards/${props.params._id}`,
+    });
+  }
+
+  /**
+   * UBoardCoverImage API
+   * @description 보드 커버 이미지 업로드 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function UBoardCoverImage(props: {
+    params: { _id: string };
+    data: FormData;
+  }) {
+    const { coverImage } = await database.U({
+      location: `boards/${props.params._id}/cover-image`,
+      data: props.data,
+    });
+    return { coverImage: coverImage as string };
+  }
+
+  /**
+   * DBoardCoverImage API
+   * @description 보드 커버 이미지 삭제 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function DBoardCoverImage(props: { params: { _id: string } }) {
+    return await database.D({
+      location: `boards/${props.params._id}/cover-image`,
+    });
+  }
+
+  /**
+   * ##########################################################################
+   * Board Favorite API
+   * ##########################################################################
+   */
+
+  /**
+   * RBoardFavorites API
+   * @description 보드 즐겨찾기 목록 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RBoardFavorites(props: {
+    query: { school: string };
+  }) {
+    const { boardFavorites } = await database.R({
+      location: "board-favorites" + QUERY_BUILDER(props.query),
+    });
+    return { boardFavorites: boardFavorites as TBoardFavorite[] };
+  }
+
+  /**
+   * CBoardFavorite API
+   * @description 보드 즐겨찾기 추가 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function CBoardFavorite(props: {
+    data: { board: string; school: string };
+  }) {
+    const { boardFavorite } = await database.C({
+      location: "board-favorites",
+      data: props.data,
+    });
+    return { boardFavorite: boardFavorite as TBoardFavorite };
+  }
+
+  /**
+   * DBoardFavorite API
+   * @description 보드 즐겨찾기 삭제 API (보드 ID로)
+   * @version 1.0.0
+   * @auth user
+   */
+  async function DBoardFavoriteByBoard(props: {
+    params: { boardId: string };
+  }) {
+    return await database.D({
+      location: `board-favorites/board/${props.params.boardId}`,
+    });
+  }
+
+  /**
+   * ##########################################################################
+   * Post API
+   * ##########################################################################
+   */
+
+  /**
+   * CPost API
+   * @description 게시글 생성 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function CPost(props: {
+    data: {
+      board: string;
+      title: string;
+      content: string;
+      postType?: string;
+      category?: string;
+      attachments?: TPostAttachment[];
+      permissionRead?: TBoardMembers;
+      surveys?: TSurvey[];
+      isDraft?: boolean;
+    };
+  }) {
+    const { post } = await database.C({
+      location: "posts",
+      data: props.data,
+    });
+    return { post: post as TPost };
+  }
+
+  /**
+   * RPosts API
+   * @description 게시글 목록 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RPosts(props: {
+    query: {
+      board: string;
+      limit?: number;
+      before?: string;
+    };
+  }) {
+    const { posts, board } = await database.R({
+      location: "posts" + QUERY_BUILDER(props.query),
+    });
+    return { posts: posts as TPost[], board: board as TBoard };
+  }
+
+  /**
+   * RPostUnreadCount API
+   * @description 보드별 안 읽은 공개 게시글 수
+   */
+  async function RPostUnreadCount(props: { query: { board: string } }) {
+    const { count } = await database.R({
+      location: "posts/unread-count" + QUERY_BUILDER(props.query),
+    });
+    return { count: (count as number) || 0 };
+  }
+
+  /**
+   * RPost API
+   * @description 게시글 상세 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RPost(props: {
+    params: { _id: string };
+    query?: {
+      merge?: "true";
+      userId?: string;
+      filters?: string;
+      skipRead?: "true";
+    };
+  }) {
+    const { post, board } = await database.R({
+      location:
+        `posts/${props.params._id}` +
+        (props.query ? QUERY_BUILDER(props.query) : ""),
+    });
+    return { post: post as TPost & { _mergeApplied?: boolean }, board: board as TBoard };
+  }
+
+  /**
+   * UPost API
+   * @description 게시글 수정 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function UPost(props: {
+    params: { _id: string };
+    data: TPostUpdateData;
+  }) {
+    const { post } = await database.U({
+      location: `posts/${props.params._id}`,
+      data: props.data,
+    });
+    return { post: post as TPost };
+  }
+
+  /**
+   * UPostPin API
+   * @description 게시글 고정/해제 API
+   * @version 1.0.0
+   * @auth admin|manager
+   */
+  async function UPostPin(props: {
+    params: { _id: string };
+    data: { isPinned: boolean };
+  }) {
+    const { post } = await database.U({
+      location: `posts/${props.params._id}/pin`,
+      data: props.data,
+    });
+    return { post: post as TPost };
+  }
+
+  /**
+   * RPostReaders API
+   * @description 게시글 열람 대상 사용자 목록 조회 API
+   * @version 2.0.0
+   */
+  async function RPostReaders(props: {
+    params: { _id: string };
+  }) {
+    const { users } = await database.R({
+      location: `posts/${props.params._id}/readers`,
+    });
+    return {
+      users: users as { user: string; userId: string; userName: string }[],
+    };
+  }
+
+  /**
+   * DPost API
+   * @description 게시글 삭제 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function DPost(props: { params: { _id: string } }) {
+    return await database.D({
+      location: `posts/${props.params._id}`,
+    });
+  }
+
+  async function DuplicatePost(props: { params: { _id: string } }) {
+    const { post } = await database.C({
+      location: `posts/${props.params._id}/duplicate`,
+      data: {},
+    });
+    return { post: post as TPost };
+  }
+
+  /**
+   * SearchPosts API
+   * @description 게시물 검색 API (CommandPalette용)
+   * @version 1.0.0
+   * @auth user
+   */
+  async function SearchPosts(props: {
+    query: { school: string; q: string };
+  }) {
+    const { posts } = await database.R({
+      location: "posts/search" + QUERY_BUILDER(props.query),
+    });
+    return {
+      posts: posts as (TPost & { boardName: string })[],
+    };
+  }
+
+  /**
+   * CUploadPostFile API
+   * @description 게시글 첨부파일 업로드 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function CUploadPostFile(props: { data: FormData }) {
+    const result = await database.C({
+      location: "posts/upload",
+      data: props.data,
+    });
+    return result as {
+      fileName: string;
+      fileSize: number;
+      mimeType: string;
+      key: string;
+      url: string;
+      isImage: boolean;
+      viewUrl: string;
+      preSignedUrl: string;
+      expiryDate: string;
+    };
+  }
+
+  /**
+   * RSignedUrlPostFile API
+   * @description 게시글 첨부파일 서명된 URL 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RSignedUrlPostFile(props: {
+    query: { key: string; fileName: string; view?: string };
+  }) {
+    const { preSignedUrl, expiryDate } = await database.R({
+      location: "posts/file/signed" + QUERY_BUILDER(props.query),
+    });
+    return {
+      preSignedUrl: preSignedUrl as string,
+      expiryDate: expiryDate as string | undefined,
+    };
+  }
+
+  /**
+   * RPostOgMeta API
+   * @description 링크 OG 메타데이터 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RPostOgMeta(props: { query: { url: string } }) {
+    const result = await database.R({
+      location: "posts/og-meta" + QUERY_BUILDER(props.query),
+    });
+    return result as {
+      ogTitle: string;
+      ogDescription: string;
+      ogImage: string;
+    };
+  }
+
+  /**
+   * ##########################################################################
+   * SurveyResponse API
+   * ##########################################################################
+   */
+
+  /**
+   * CSurveyResponse API
+   * @description 설문 응답 제출 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function CSurveyResponse(props: {
+    data: {
+      post: string;
+      surveyId: string;
+      answers: TSurveyAnswer[];
+    };
+  }) {
+    const { surveyResponse } = await database.C({
+      location: "survey-responses",
+      data: props.data,
+    });
+    return { surveyResponse: surveyResponse as TSurveyResponse };
+  }
+
+  /**
+   * RSurveyResponseMy API
+   * @description 내 설문 응답 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RSurveyResponseMy(props: {
+    query: { post: string; surveyId: string };
+  }) {
+    const { surveyResponse } = await database.R({
+      location: "survey-responses/my" + QUERY_BUILDER(props.query),
+    });
+    return { surveyResponse: surveyResponse as TSurveyResponse | null };
+  }
+
+  /**
+   * RSurveyResponses API
+   * @description 설문 응답 전체 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RSurveyResponses(props: {
+    query: { post: string; surveyId: string };
+  }) {
+    const { surveyResponses } = await database.R({
+      location: "survey-responses" + QUERY_BUILDER(props.query),
+    });
+    return { surveyResponses: surveyResponses as TSurveyResponse[] };
+  }
+
+  /**
+   * RSurveyStats API
+   * @description 설문 통계 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RSurveyStats(props: {
+    query: { post: string; surveyId: string };
+  }) {
+    const { stats } = await database.R({
+      location: "survey-responses/stats" + QUERY_BUILDER(props.query),
+    });
+    return { stats: stats as TSurveyStats };
+  }
+
+  /**
+   * USurveyResponse API
+   * @description 설문 응답 수정 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function USurveyResponse(props: {
+    params: { _id: string };
+    data: { answers: TSurveyAnswer[] };
+  }) {
+    const { surveyResponse } = await database.U({
+      location: `survey-responses/${props.params._id}`,
+      data: props.data,
+    });
+    return { surveyResponse: surveyResponse as TSurveyResponse };
+  }
+
+  /**
+   * ExportSurveyJSON API
+   * @description 설문 JSON 내보내기 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function ExportSurveyJSON(props: {
+    params: { postId: string; surveyId: string };
+  }) {
+    const result = await database.R({
+      location: `survey-responses/export/${props.params.postId}/${props.params.surveyId}`,
+    });
+    return result as TSurveyExportData;
+  }
+
+  /**
+   * CSurveyFileUpload API
+   * @description 설문 파일 업로드 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function CSurveyFileUpload(props: {
+    query: { post: string };
+    data: FormData;
+  }) {
+    const result = await database.C({
+      location: "survey-responses/upload" + QUERY_BUILDER(props.query),
+      data: props.data,
+    });
+    return result as TSurveyFileInfo;
+  }
+
+  /**
+   * RSurveyFileSignedUrl API
+   * @description 설문 파일 signed URL 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RSurveyFileSignedUrl(props: {
+    query: { key: string; fileName: string };
+  }) {
+    const { preSignedUrl, expiryDate } = await database.R({
+      location: "survey-responses/file/signed" + QUERY_BUILDER(props.query),
+    });
+    return { preSignedUrl: preSignedUrl as string, expiryDate: expiryDate as string };
+  }
+
+  /**
+   * ##########################################################################
+   * Comment API
+   * ##########################################################################
+   */
+
+  /**
+   * CComment API
+   * @description 댓글 생성 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function CComment(props: {
+    data: {
+      post: string;
+      content: string;
+      parentComment?: string;
+    };
+  }) {
+    const { comment } = await database.C({
+      location: "comments",
+      data: props.data,
+    });
+    return { comment };
+  }
+
+  /**
+   * RComments API
+   * @description 댓글 목록 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RComments(props: { query: { post: string } }) {
+    const { comments } = await database.R({
+      location: "comments" + QUERY_BUILDER(props.query),
+    });
+    return { comments };
+  }
+
+  /**
+   * UComment API
+   * @description 댓글 수정 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function UComment(props: {
+    params: { _id: string };
+    data: { content: string };
+  }) {
+    const { comment } = await database.U({
+      location: `comments/${props.params._id}`,
+      data: props.data,
+    });
+    return { comment };
+  }
+
+  /**
+   * DComment API
+   * @description 댓글 삭제 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function DComment(props: { params: { _id: string } }) {
+    return await database.D({
+      location: `comments/${props.params._id}`,
+    });
+  }
+
+  /**
+   * RCommentCounts API
+   * @description 여러 게시글의 댓글 수 일괄 조회 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RCommentCounts(props: { query: { posts: string } }) {
+    const { counts } = await database.R({
+      location: "comments/counts" + QUERY_BUILDER(props.query),
+    });
+    return { counts } as { counts: Record<string, number> };
+  }
+
+  /**
    * ##########################################################################
    * Chat API
    * ##########################################################################
@@ -2238,8 +4482,25 @@ export default function useAPIv2() {
    * @version 1.0.0
    * @auth user
    */
-  async function RChatRooms() {
-    const { rooms } = await database.R({ location: "chats/rooms" });
+  async function RChatRooms(props?: { query?: { archived?: string } }) {
+    const { rooms } = await database.R({
+      location: "chats/rooms" + QUERY_BUILDER(props?.query),
+    });
+    return { rooms: rooms as TChatRoom[] };
+  }
+
+  /**
+   * RChatBoardRooms API
+   * @description 내가 참여한 보드 채팅방 목록
+   * @version 1.0.0
+   * @auth user
+   */
+  async function RChatBoardRooms(props?: {
+    query?: { season?: string; school?: string };
+  }) {
+    const { rooms } = await database.R({
+      location: "chats/board-rooms" + QUERY_BUILDER(props?.query),
+    });
     return { rooms: rooms as TChatRoom[] };
   }
 
@@ -2398,6 +4659,35 @@ export default function useAPIv2() {
   }
 
   /**
+   * UChatMessageReaction API
+   * @description 채팅 메시지 이모지 리액션 토글
+   */
+  async function UChatMessageReaction(props: {
+    params: { roomId: string; messageId: string };
+    data: { emoji: string };
+  }) {
+    const { reactions } = await database.U({
+      location: `chats/rooms/${props.params.roomId}/messages/${props.params.messageId}/reactions`,
+      data: props.data,
+    });
+    return {
+      reactions: reactions as TChatMessage["reactions"],
+    };
+  }
+
+  /**
+   * DChatMessage API
+   * @description 채팅 메시지 삭제 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function DChatMessage(props: { params: { roomId: string; messageId: string } }) {
+    return await database.D({
+      location: `chats/rooms/${props.params.roomId}/messages/${props.params.messageId}`,
+    });
+  }
+
+  /**
    * UChatRoomRead API
    * @description 채팅방 읽음 처리 API
    * @version 1.0.0
@@ -2411,12 +4701,42 @@ export default function useAPIv2() {
   }
 
   /**
+   * UChatRoomPin API
+   * @description 채팅방 고정/고정해제 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function UChatRoomPin(props: { params: { roomId: string } }) {
+    const { isPinned } = await database.U({
+      location: `chats/rooms/${props.params.roomId}/pin`,
+      data: {},
+    });
+    return { isPinned: isPinned as boolean };
+  }
+
+  /**
+   * UChatRoomArchive API
+   * @description 채팅방 보관/보관해제 API
+   * @version 1.0.0
+   * @auth user
+   */
+  async function UChatRoomArchive(props: { params: { roomId: string } }) {
+    const { isArchived } = await database.U({
+      location: `chats/rooms/${props.params.roomId}/archive`,
+      data: {},
+    });
+    return { isArchived: isArchived as boolean };
+  }
+
+  /**
    * RChatUsers API
    * @description 채팅 가능한 사용자 검색 API
    * @version 1.0.0
    * @auth user
    */
-  async function RChatUsers(props: { query?: { q?: string; sid?: string } }) {
+  async function RChatUsers(props: {
+    query?: { q?: string; sid?: string; seasonId?: string };
+  }) {
     const { users } = await database.R({
       location: "chats/users" + QUERY_BUILDER(props.query),
     });
@@ -2433,12 +4753,18 @@ export default function useAPIv2() {
     params: { roomId: string };
     data: FormData;
   }) {
-    const { attachment } = await database.C({
+    const result = await database.C({
       location: `chats/rooms/${props.params.roomId}/upload`,
       data: props.data,
     });
+
+    if (!result?.attachment) {
+      console.error("[CChatFileUpload] Invalid response:", result);
+      throw new Error(i18n.t("common:util.uploadFailed"));
+    }
+
     return {
-      attachment: attachment as {
+      attachment: result.attachment as {
         url: string;
         fileName: string;
         fileSize: number;
@@ -2449,46 +4775,1317 @@ export default function useAPIv2() {
   }
 
   /**
-   * RChatFiles API
-   * @description 내 채팅 파일 목록 조회 API (개인 저장소)
-   * @version 1.0.0
-   * @auth user
+   * ##########################################################################
+   * Board Chat API
+   * ##########################################################################
    */
-  async function RChatFiles(props: {
-    query?: { fileType?: string; limit?: number; before?: string };
+
+  /**
+   * RBoardChatRoom API
+   * @description 보드 전체 채팅방 조회 (없으면 생성 + 참여자 동기화)
+   */
+  async function RBoardChatRoom(props: { params: { boardId: string } }) {
+    const { room } = await database.R({
+      location: `boards/${props.params.boardId}/chat/room`,
+    });
+    return { room: room as TChatRoom };
+  }
+
+  /**
+   * RBoardChatRooms API
+   * @description 보드 채팅방 목록 (전체 + 팀/주제방)
+   */
+  async function RBoardChatRooms(props: { params: { boardId: string } }) {
+    const { rooms } = await database.R({
+      location: `boards/${props.params.boardId}/chat/rooms`,
+    });
+    return { rooms: rooms as TChatRoom[] };
+  }
+
+  /**
+   * CBoardChatRoom API
+   * @description 보드 비공개 팀방 생성
+   */
+  async function CBoardChatRoom(props: {
+    params: { boardId: string };
+    data: { name: string; description?: string; memberIds?: string[] };
   }) {
-    const { files } = await database.R({
-      location: "chats/files" + QUERY_BUILDER(props.query),
+    const { room } = await database.C({
+      location: `boards/${props.params.boardId}/chat/rooms`,
+      data: props.data,
     });
-    return { files: files as TChatFile[] };
+    return { room: room as TChatRoom };
   }
 
   /**
-   * DChatFile API
-   * @description 채팅 파일 삭제 API
-   * @version 1.0.0
-   * @auth user
+   * CBoardChatRoomParticipants API
+   * @description 팀방 참여자 추가
    */
-  async function DChatFile(props: { params: { fileId: string } }) {
+  async function CBoardChatRoomParticipants(props: {
+    params: { boardId: string; roomId: string };
+    data: { memberIds: string[] };
+  }) {
+    const { room } = await database.C({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/participants`,
+      data: props.data,
+    });
+    return { room: room as TChatRoom };
+  }
+
+  /**
+   * DBoardChatRoomParticipant API
+   * @description 팀방 참여자 제거 / 나가기
+   */
+  async function DBoardChatRoomParticipant(props: {
+    params: { boardId: string; roomId: string; userId: string };
+  }) {
+    const { room } = await database.D({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/participants/${props.params.userId}`,
+    });
+    return { room: room as TChatRoom };
+  }
+
+  /**
+   * UBoardChatRoom API
+   * @description 보드 채팅방 이름/설명 수정
+   */
+  async function UBoardChatRoom(props: {
+    params: { boardId: string; roomId: string };
+    data: { name?: string; description?: string };
+  }) {
+    const { room } = await database.U({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}`,
+      data: props.data,
+    });
+    return { room: room as TChatRoom };
+  }
+
+  /**
+   * DBoardChatRoom API
+   * @description 보드 주제방 비활성
+   */
+  async function DBoardChatRoom(props: {
+    params: { boardId: string; roomId: string };
+  }) {
     return await database.D({
-      location: `chats/files/${props.params.fileId}`,
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}`,
     });
   }
 
   /**
-   * RChatFileSignedUrl API
-   * @description 채팅 파일 다운로드용 Signed URL 조회 API
+   * RBoardChatMessages API
+   * @description 보드 채팅 메시지 목록 조회
+   */
+  async function RBoardChatMessages(props: {
+    params: { boardId: string; roomId: string };
+    query?: { limit?: number; before?: string; q?: string };
+  }) {
+    const { messages } = await database.R({
+      location:
+        `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/messages` +
+        QUERY_BUILDER(props.query),
+    });
+    return { messages: messages as TChatMessage[] };
+  }
+
+  /**
+   * CBoardChatMessage API
+   * @description 보드 채팅 메시지 전송
+   */
+  async function CBoardChatMessage(props: {
+    params: { boardId: string; roomId: string };
+    data: {
+      content: string;
+      messageType?: "text" | "image" | "file";
+      attachment?: {
+        url: string;
+        fileName: string;
+        fileSize: number;
+        mimeType: string;
+        key?: string;
+      };
+    };
+  }) {
+    const { message } = await database.C({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/messages`,
+      data: props.data,
+    });
+    return { message: message as TChatMessage };
+  }
+
+  /**
+   * UBoardChatMessageReaction API
+   * @description 보드 채팅 메시지 이모지 리액션 토글
+   */
+  async function UBoardChatMessageReaction(props: {
+    params: { boardId: string; roomId: string; messageId: string };
+    data: { emoji: string };
+  }) {
+    const { reactions } = await database.U({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/messages/${props.params.messageId}/reactions`,
+      data: props.data,
+    });
+    return {
+      reactions: reactions as TChatMessage["reactions"],
+    };
+  }
+
+  /**
+   * UBoardChatMessage API
+   * @description 보드 채팅 내 글 메시지 고치기. 공지로 올린 글이면 바뀐 공지도 준다
+   */
+  async function UBoardChatMessage(props: {
+    params: { boardId: string; roomId: string; messageId: string };
+    data: { content: string };
+  }) {
+    const { message, notice } = await database.U({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/messages/${props.params.messageId}`,
+      data: props.data,
+    });
+    return {
+      message: message as TChatMessage,
+      notice: (notice ?? null) as TChatRoomNotice | null,
+    };
+  }
+
+  /**
+   * UBoardChatRoomNotice API
+   * @description 메시지를 보드 채팅방 공지로 올리기 (보드 관리자·작성자)
+   */
+  async function UBoardChatRoomNotice(props: {
+    params: { boardId: string; roomId: string };
+    data: { messageId: string };
+  }) {
+    const { notice } = await database.U({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/notice`,
+      data: props.data,
+    });
+    return { notice: notice as TChatRoomNotice };
+  }
+
+  /**
+   * DBoardChatRoomNotice API
+   * @description 보드 채팅방 공지 내리기 (보드 관리자·작성자)
+   */
+  async function DBoardChatRoomNotice(props: {
+    params: { boardId: string; roomId: string };
+  }) {
+    return await database.D({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/notice`,
+    });
+  }
+
+  /**
+   * UBoardChatRoomMute API
+   * @description 보드 채팅방 알림 끄기/켜기 (나만)
+   */
+  async function UBoardChatRoomMute(props: {
+    params: { boardId: string; roomId: string };
+    data: { muted: boolean };
+  }) {
+    const { isMuted } = await database.U({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/mute`,
+      data: props.data,
+    });
+    return { isMuted: !!isMuted };
+  }
+
+  /**
+   * DBoardChatMessage API
+   * @description 보드 채팅 메시지 삭제 API
+   */
+  async function DBoardChatMessage(props: {
+    params: { boardId: string; roomId: string; messageId: string };
+  }) {
+    return await database.D({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/messages/${props.params.messageId}`,
+    });
+  }
+
+  /**
+   * UBoardChatRead API
+   * @description 보드 채팅 읽음 처리
+   */
+  async function UBoardChatRead(props: {
+    params: { boardId: string; roomId: string };
+  }) {
+    return await database.U({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/read`,
+      data: {},
+    });
+  }
+
+  /**
+   * CBoardChatFileUpload API
+   * @description 보드 채팅 파일 업로드
+   */
+  async function CBoardChatFileUpload(props: {
+    params: { boardId: string; roomId: string };
+    data: FormData;
+  }) {
+    const { attachment } = await database.C({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/upload`,
+      data: props.data,
+    });
+    return {
+      attachment: attachment as {
+        url: string;
+        fileName: string;
+        fileSize: number;
+        mimeType: string;
+        key?: string;
+      },
+    };
+  }
+
+  /**
+   * ##########################################################################
+   * AI Chat API
+   * ##########################################################################
+   */
+
+  /**
+   * RAIChatSettings API
+   * @description AI 채팅 설정 조회
+   */
+  async function RAIChatSettings(props: {
+    params: { _id: string };
+  }) {
+    const { enabled } = await database.R({
+      location: `boards/${props.params._id}/ai-chat/settings`,
+    });
+    return { enabled: enabled as boolean };
+  }
+
+  /**
+   * RAIChatSessions API
+   * @description AI 채팅 세션 목록 조회
+   */
+  async function RAIChatSessions(props: {
+    params: { _id: string };
+  }) {
+    const { sessions } = await database.R({
+      location: `boards/${props.params._id}/ai-chat/sessions`,
+    });
+    return { sessions: sessions as TAIChatSession[] };
+  }
+
+  /**
+   * RAIChatMessages API
+   * @description AI 채팅 메시지 목록 조회
+   */
+  async function RAIChatMessages(props: {
+    params: { _id: string; sessionId: string };
+    query?: { limit?: number; before?: string };
+  }) {
+    const { messages } = await database.R({
+      location:
+        `boards/${props.params._id}/ai-chat/sessions/${props.params.sessionId}/messages` +
+        QUERY_BUILDER(props.query),
+    });
+    return { messages: messages as TAIChatMessage[] };
+  }
+
+  /**
+   * CAIChatMessage API
+   * @description AI 채팅 메시지 전송
+   */
+  async function CAIChatMessage(props: {
+    params: { _id: string };
+    data: {
+      content: string;
+      sessionId?: string;
+      skill?: string;
+      season?: string;
+      context?: Record<string, any>;
+      autoDetectSkill?: boolean;
+    };
+  }) {
+    const result = await database.C({
+      location: `boards/${props.params._id}/ai-chat/messages`,
+      data: props.data,
+    });
+    return result as { messages: TAIChatMessage[] };
+  }
+
+  /**
+   * ##########################################################################
+   * AI API
+   * ##########################################################################
+   */
+
+  /**
+   * RMyAiUsage API
+   * @description 로그인 사용자의 오늘 AI Alt 사용량·한도 (1 Alt = 10,000 토큰)
+   * @auth user
+   */
+  async function RMyAiUsage() {
+    const result = await database.R({
+      location: `ai/usage/me`,
+    });
+    return result as {
+      period: "day";
+      usedTokens: number;
+      usedAlts: number;
+      requests: number;
+      limitEnabled: boolean;
+      limitAlts: number | null;
+      remainingAlts: number | null;
+      tokensPerAlt: number;
+      limitTokens?: number | null;
+      remainingTokens?: number | null;
+    };
+  }
+
+  /**
+   * GenerateGuidelinesTemplate API
+   * @description 학기 AI 기본 지침 추천 템플릿을 AI로 생성
+   * @auth admin|manager
+   */
+  async function GenerateGuidelinesTemplate(props: {
+    data: { season: string };
+  }) {
+    const { guidelines } = await database.C({
+      location: `ai/syllabus/guidelines-template`,
+      data: props.data,
+    });
+    return { guidelines: guidelines as string };
+  }
+
+  /**
+   * @auth owner|admin
+   */
+  async function TestAiApiKey(props: {
+    data: {
+      apiKey: string;
+      aiModel?: string;
+      provider?: string;
+    };
+  }) {
+    const { valid, error, errorKind, suggestedModel, models } = await database.C({
+      location: `ai/test`,
+      data: props.data,
+    });
+    return {
+      valid: valid as boolean,
+      error: error as string | undefined,
+      errorKind: errorKind as "auth" | "model" | "request" | "rateLimit" | "unknown" | undefined,
+      suggestedModel: suggestedModel as string | undefined,
+      models: (models || []) as { name: string; displayName: string }[],
+    };
+  }
+
+  /**
+   * ListAiModels API
+   * @description 사용 가능한 AI 모델 목록 조회
+   * @version 1.0.0
+   * @auth owner|admin
+   */
+  async function ListAiModels(props: {
+    data: {
+      apiKey?: string;
+      academyId?: string;
+      provider?: string;
+    };
+  }) {
+    const { models, error, code } = await database.C({
+      location: `ai/models`,
+      data: props.data,
+    });
+    return {
+      models: models as { name: string; displayName: string }[],
+      error: error as string | undefined, code: code as string | undefined,
+    };
+  }
+
+  /**
+   * ##########################################################################
+   * Alter 사용자 정의 스킬 API. 학교는 서버가 학기로 정한다.
+   * ##########################################################################
+   */
+  async function RAlterSkills(props: { query: { season: string } }) {
+    const data = await database.R({
+      location: `ai/alter/skills?season=${encodeURIComponent(props.query.season)}`,
+    });
+    return data as {
+      skills: TAlterCustomSkill[];
+      tools: { name: string; label: string }[];
+      limits: { perUser: number; name: number; when: number; prompt: number; tools: number };
+      isStaff: boolean;
+    };
+  }
+
+  async function CAlterSkill(props: {
+    data: TAlterCustomSkillInput & { season: string; visibility: TAlterCustomSkillVisibility };
+  }) {
+    const { skill } = await database.C({ location: "ai/alter/skills", data: props.data });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
+  async function UAlterSkill(props: {
+    params: { id: string };
+    data: TAlterCustomSkillInput & { season: string };
+  }) {
+    const { skill } = await database.U({
+      location: `ai/alter/skills/${props.params.id}`,
+      data: props.data,
+    });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
+  async function DAlterSkill(props: { params: { id: string }; query: { season: string } }) {
+    await database.D({
+      location: `ai/alter/skills/${props.params.id}?season=${encodeURIComponent(props.query.season)}`,
+    });
+    return { success: true as const };
+  }
+
+  async function CAlterSkillPromote(props: { params: { id: string }; data: { season: string } }) {
+    const { skill } = await database.C({
+      location: `ai/alter/skills/${props.params.id}/promote`,
+      data: props.data,
+    });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
+  /** 이전 판으로 되돌린다. 되돌리기 전 내용도 판으로 남는다. */
+  async function CAlterSkillRevert(props: {
+    params: { id: string };
+    data: { season: string; version: string };
+  }) {
+    const { skill } = await database.C({
+      location: `ai/alter/skills/${props.params.id}/revert`,
+      data: props.data,
+    });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
+  /** Alter 기억. 본인 것만 다룬다. */
+  async function RAlterMemories() {
+    const data = await database.R({ location: "ai/alter/memories" });
+    return data as { memories: TAlterMemory[]; limits?: { perUser?: number } };
+  }
+
+  async function CAlterMemory(props: { data: { content: string; kind: TAlterMemoryKind } }) {
+    const { memory } = await database.C({ location: "ai/alter/memories", data: props.data });
+    return { memory: memory as TAlterMemory };
+  }
+
+  async function UAlterMemory(props: {
+    params: { id: string };
+    data: { content: string; kind: TAlterMemoryKind };
+  }) {
+    const { memory } = await database.U({
+      location: `ai/alter/memories/${props.params.id}`,
+      data: props.data,
+    });
+    return { memory: memory as TAlterMemory };
+  }
+
+  async function DAlterMemory(props: { params: { id: string } }) {
+    await database.D({ location: `ai/alter/memories/${props.params.id}` });
+    return { success: true as const };
+  }
+
+  async function DAlterMemories() {
+    const { deleted } = await database.D({ location: "ai/alter/memories" });
+    return { deleted: deleted as number };
+  }
+
+  /** Alter 예약 실행. 학교는 서버가 학기로 정한다. */
+  async function RAlterSchedules(props: { query: { season: string } }) {
+    const data = await database.R({ location: "ai/alter/schedules" + QUERY_BUILDER(props.query) });
+    return data as { schedules: TAlterSchedule[]; limits?: TAlterScheduleLimits };
+  }
+
+  async function CAlterSchedule(props: { data: TAlterScheduleInput }) {
+    const { schedule } = await database.C({ location: "ai/alter/schedules", data: props.data });
+    return { schedule: schedule as TAlterSchedule };
+  }
+
+  async function UAlterSchedule(props: {
+    params: { id: string };
+    data: TAlterScheduleInput | { enabled: boolean };
+  }) {
+    const { schedule } = await database.U({
+      location: `ai/alter/schedules/${props.params.id}`,
+      data: props.data,
+    });
+    return { schedule: schedule as TAlterSchedule };
+  }
+
+  async function DAlterSchedule(props: { params: { id: string } }) {
+    await database.D({ location: `ai/alter/schedules/${props.params.id}` });
+    return { success: true as const };
+  }
+
+  async function CAlterScheduleRun(props: { params: { id: string }; data: { season: string } }) {
+    const { schedule } = await database.C({
+      location: `ai/alter/schedules/${props.params.id}/run`,
+      data: props.data,
+    });
+    return { schedule: schedule as TAlterSchedule };
+  }
+
+  /** 외부 AI 연결(MCP)용 개인 접근 토큰 */
+  async function RAlterAccessTokens() {
+    const data = await database.R({ location: "ai/alter/access-tokens" });
+    return data as {
+      tokens: TAlterAccessToken[];
+      mcpEnabled: boolean;
+      limits: { perUser: number; name: number; days: number };
+      tools: { name: string; label: string }[];
+    };
+  }
+
+  async function CAlterAccessToken(props: { data: { season: string; name: string } }) {
+    const { token, item } = await database.C({ location: "ai/alter/access-tokens", data: props.data });
+    return { token: token as string, item: item as TAlterAccessToken };
+  }
+
+  async function DAlterAccessToken(props: { params: { id: string } }) {
+    const { item } = await database.D({ location: `ai/alter/access-tokens/${props.params.id}` });
+    return { item: item as TAlterAccessToken };
+  }
+
+  /** 학원 소유자가 관리하는 외부 MCP 서버 */
+  async function RAlterMcpServers(props: { params: { academyId: string } }) {
+    const data = await database.R({ location: `academies/${props.params.academyId}/ai/mcp-servers` });
+    return data as { servers: TAlterMcpServer[] };
+  }
+
+  async function CAlterMcpServer(props: {
+    params: { academyId: string };
+    data: { name: string; url: string; token?: string };
+  }) {
+    const { server } = await database.C({
+      location: `academies/${props.params.academyId}/ai/mcp-servers`,
+      data: props.data,
+    });
+    return { server: server as TAlterMcpServer };
+  }
+
+  async function UAlterMcpServer(props: {
+    params: { academyId: string; id: string };
+    data: { enabled?: boolean; allowedTools?: string[]; allowedFields?: Record<string, string[]> };
+  }) {
+    const { server } = await database.U({
+      location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}`,
+      data: props.data,
+    });
+    return { server: server as TAlterMcpServer };
+  }
+
+  async function SyncAlterMcpServer(props: { params: { academyId: string; id: string } }) {
+    const { server } = await database.C({
+      location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}/sync`,
+      data: {},
+    });
+    return { server: server as TAlterMcpServer };
+  }
+
+  async function DAlterMcpServer(props: { params: { academyId: string; id: string } }) {
+    await database.D({ location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}` });
+    return { success: true as const };
+  }
+
+  /** 사용자 본인의 외부 서비스 연결(구글 캘린더) */
+  async function RAlterConnections() {
+    const data = await database.R({ location: "ai/alter/connections" });
+    return data as { google: TGoogleCalendarConnection; googleDrive: TGoogleDriveConnection };
+  }
+
+  async function CGoogleDriveConnectStart() {
+    const { url } = await database.C({ location: "ai/alter/connections/google-drive/start", data: {} });
+    return { url: url as string };
+  }
+
+  async function DGoogleDriveConnection() {
+    await database.D({ location: "ai/alter/connections/google-drive" });
+    return { success: true as const };
+  }
+
+  /** 구글 파일 고르기 창을 열 값. 토큰은 사용자 본인 것이고 한 시간 안쪽에 만료된다. */
+  async function CGoogleDrivePicker() {
+    const data = await database.C({ location: "ai/alter/connections/google-drive/picker", data: {} });
+    return data as TGoogleDrivePicker;
+  }
+
+  async function CGoogleDriveFiles(props: { fileIds: string[] }) {
+    const data = await database.C({
+      location: "ai/alter/connections/google-drive/files",
+      data: { fileIds: props.fileIds },
+    });
+    return data as { files: TGoogleDriveFile[]; added: number; skipped: number };
+  }
+
+  async function DGoogleDriveFile(props: { fileId: string }) {
+    const data = await database.D({
+      location: `ai/alter/connections/google-drive/files/${encodeURIComponent(props.fileId)}`,
+    });
+    return data as { files: TGoogleDriveFile[] };
+  }
+
+  async function CGoogleConnectStart() {
+    const { url } = await database.C({ location: "ai/alter/connections/google/start", data: {} });
+    return { url: url as string };
+  }
+
+  async function DGoogleConnection() {
+    await database.D({ location: "ai/alter/connections/google" });
+    return { success: true as const };
+  }
+
+  /** Alter 감사 로그. 소유자는 academyId로 학원을 고르고, 관리자는 자기 학원만 본다. */
+  async function RAlterAudits(props: { query: { academyId?: string; from?: string; to?: string; traces?: "1" } }) {
+    const data = await database.R({ location: "ai/alter/audits" + QUERY_BUILDER(props.query) });
+    return data as TAlterAuditView;
+  }
+
+  /**
+   * CReminder API
+   * @description 리마인더 생성 API
+   */
+  async function CReminder(props: {
+    data: {
+      title: string;
+      memo?: string;
+      reminderTime: string;
+    };
+  }) {
+    const { reminder } = await database.C({
+      location: "reminders",
+      data: props.data,
+    });
+    return { reminder };
+  }
+
+  /**
+   * RUpcomingReminders API
+   * @description 다가오는 리마인더 조회 (24시간 이내). all이면 끝내지 않은 내 리마인더 전부(#1224).
+   */
+  async function RUpcomingReminders(props?: { all?: boolean; done?: boolean }) {
+    const range = props?.done ? "?range=done" : props?.all ? "?range=all" : "";
+    const { reminders } = await database.R({
+      location: `reminders/upcoming${range}`,
+    });
+    return { reminders: reminders as any[] };
+  }
+
+  /**
+   * UReminder API
+   * @description 리마인더 수정 API
+   */
+  async function UReminder(props: {
+    params: { _id: string };
+    data: {
+      title?: string;
+      memo?: string;
+      reminderTime?: string;
+    };
+  }) {
+    const { reminder } = await database.U({
+      location: `reminders/${props.params._id}`,
+      data: props.data,
+    });
+    return { reminder };
+  }
+
+  /** 리마인더 완료 처리 */
+  const UCompleteReminder = async (props: { params: { _id: string } }) =>
+    ({ reminder: (await database.U({ location: `reminders/${props.params._id}/complete`, data: {} })).reminder });
+
+  /** 리마인더 완료 되돌리기(#1224) */
+  const UReopenReminder = async (props: { params: { _id: string } }) =>
+    ({ reminder: (await database.U({ location: `reminders/${props.params._id}/reopen`, data: {} })).reminder });
+
+  /** 리마인더 삭제 */
+  const DReminder = async (props: { params: { _id: string } }) => await database.D({ location: `reminders/${props.params._id}` });
+
+  /**
+   * ##########################################################################
+   * Alt Form API
+   * ##########################################################################
+   */
+
+  async function CAltForm(props: {
+    data: {
+      board: string;
+      title: string;
+      description?: string;
+      fields?: TAltFormField[];
+      rubrics?: TAltForm["rubrics"];
+      approvalGroups?: TAltForm["approvalGroups"];
+      settings?: Partial<TAltFormSettings>;
+      members?: TAltForm["members"];
+      writers?: TAltForm["writers"];
+      isDraft?: boolean;
+      season?: string;
+    };
+  }) {
+    const { form, sheet } = await database.C({
+      location: "alt-forms",
+      data: props.data,
+    });
+    return { form: form as TAltForm, sheet: sheet as TAltSheet };
+  }
+
+  async function RAltForms(props: { query: { board: string } }) {
+    const { forms } = await database.R({
+      location: "alt-forms" + QUERY_BUILDER(props.query),
+    });
+    return { forms: forms as TAltForm[] };
+  }
+
+  async function RAltForm(props: { params: { _id: string } }) {
+    const { form } = await database.R({
+      location: `alt-forms/${props.params._id}`,
+    });
+    return { form: form as TAltForm };
+  }
+
+  async function CFormAiChatMessage(props: {
+    params: { _id: string };
+    data: {
+      fieldId: string;
+      content: string;
+      rowId?: string;
+      season?: string;
+      skill?: "assessment-grade";
+      attachments?: Array<{
+        kind: "text" | "image";
+        name: string;
+        key: string;
+        mimeType?: string;
+      }>;
+    };
+  }) {
+    return (await database.C({
+      location: `alt-forms/${props.params._id}/ai-chat/messages`,
+      data: props.data,
+    })) as {
+      messages: TAIChatMessage[];
+      session: TAIChatSession;
+      summary: TFormAiChatSummary;
+      row: TAltSheetRow;
+    };
+  }
+
+  async function RFormAiChatSessions(props: {
+    params: { _id: string };
+    query?: { fieldId?: string; row?: string };
+  }) {
+    const { sessions } = await database.R({
+      location:
+        `alt-forms/${props.params._id}/ai-chat/sessions` +
+        QUERY_BUILDER(props.query),
+    });
+    return { sessions: sessions as TAIChatSession[] };
+  }
+
+  async function RFormAiChatMessages(props: {
+    params: { _id: string; sessionId: string };
+    query?: { limit?: number };
+  }) {
+    const { session, messages } = await database.R({
+      location:
+        `alt-forms/${props.params._id}/ai-chat/sessions/${props.params.sessionId}/messages` +
+        QUERY_BUILDER(props.query),
+    });
+    return {
+      session: session as TAIChatSession,
+      messages: messages as TAIChatMessage[],
+    };
+  }
+
+  async function DFormAiChatSession(props: {
+    params: { _id: string; sessionId: string };
+  }) {
+    return await database.D({
+      location: `alt-forms/${props.params._id}/ai-chat/sessions/${props.params.sessionId}`,
+    });
+  }
+
+  /**
+   * ##########################################################################
+   * Alt Form Favorite API
+   * ##########################################################################
+   */
+
+  /**
+   * CAltFormFavorite API
+   * @description 활동(양식) 즐겨찾기 추가 API
    * @version 1.0.0
    * @auth user
    */
-  async function RChatFileSignedUrl(props: { params: { fileId: string } }) {
-    const { preSignedUrl, expiryDate } = await database.R({
-      location: `chats/files/${props.params.fileId}/signed`,
+  async function CAltFormFavorite(props: {
+    data: { form: string; board: string; school: string };
+  }) {
+    const { altFormFavorite } = await database.C({
+      location: "alt-form-favorites",
+      data: props.data,
     });
-    return { preSignedUrl: preSignedUrl as string, expiryDate: expiryDate as string };
+    return { altFormFavorite: altFormFavorite as TAltFormFavorite };
+  }
+
+  /**
+   * DAltFormFavoriteByForm API
+   * @description 활동 즐겨찾기 삭제 API (양식 ID로)
+   * @version 1.0.0
+   * @auth user
+   */
+  async function DAltFormFavoriteByForm(props: {
+    params: { formId: string };
+  }) {
+    return await database.D({
+      location: `alt-form-favorites/form/${props.params.formId}`,
+    });
+  }
+
+  async function UAltForm(props: {
+    params: { _id: string };
+    data: {
+      title?: string;
+      description?: string;
+      fields?: TAltFormField[];
+      rubrics?: TAltForm["rubrics"];
+      approvalGroups?: TAltForm["approvalGroups"];
+      settings?: Partial<TAltFormSettings>;
+      members?: TAltForm["members"];
+      writers?: TAltForm["writers"];
+      isDraft?: boolean;
+      season?: string;
+    };
+  }) {
+    const { form } = await database.U({
+      location: `alt-forms/${props.params._id}`,
+      data: props.data,
+    });
+    return { form: form as TAltForm };
+  }
+
+  async function UAltFormSheetOpened(props: { params: { _id: string } }) {
+    const { form, lastOpenedAt } = await database.U({
+      location: `alt-forms/${props.params._id}/sheet-opened`,
+      data: {},
+    });
+    return {
+      form: form as string,
+      lastOpenedAt: lastOpenedAt as string,
+    };
+  }
+
+  async function DAltForm(props: { params: { _id: string } }) {
+    return await database.D({
+      location: `alt-forms/${props.params._id}`,
+    });
+  }
+
+  async function ExportAltForm(props: { params: { _id: string } }) {
+    const { formData } = await database.R({
+      location: `alt-forms/${props.params._id}/export`,
+    });
+    return { formData };
+  }
+
+  async function ImportAltForm(props: {
+    data: { board: string; formData: any; season?: string };
+  }) {
+    const { form, sheet } = await database.C({
+      location: "alt-forms/import",
+      data: props.data,
+    });
+    return { form: form as TAltForm, sheet: sheet as TAltSheet };
+  }
+
+  async function DuplicateAltForm(props: {
+    params: { _id: string };
+    data?: { season?: string };
+  }) {
+    const { form, sheet } = await database.C({
+      location: `alt-forms/${props.params._id}/duplicate`,
+      data: props.data || {},
+    });
+    return { form: form as TAltForm, sheet: sheet as TAltSheet };
+  }
+
+  /**
+   * ##########################################################################
+   * Alt Sheet Row API
+   * ##########################################################################
+   */
+
+  async function CAltSheetRow(props: { data: TAltSheetRowSaveData }) {
+    const { row } = await database.C({
+      location: "alt-sheet-rows",
+      data: props.data,
+    });
+    return { row: row as TAltSheetRow };
+  }
+
+  async function CAltSheetRowDraft(props: { data: TAltSheetRowSaveData }) {
+    const { row } = await database.C({
+      location: "alt-sheet-rows/draft",
+      data: props.data,
+    });
+    return { row: row as TAltSheetRow };
+  }
+
+  async function RAltSheetRow(props: { params: { _id: string } }) {
+    const { row, boardId, formId, formTitle } = await database.R({
+      location: `alt-sheet-rows/${props.params._id}`,
+    });
+    return {
+      row: row as TAltSheetRow,
+      boardId: boardId as string,
+      formId: formId as string | undefined,
+      formTitle: formTitle as string | undefined,
+    };
+  }
+
+  /** ids를 주면 그 행만 (본문 포함) 돌려준다 */
+  async function RAltSheetRows(props: {
+    query: { form: string; ids?: string; fields?: string };
+  }) {
+    const { rows } = await database.R({
+      location: "alt-sheet-rows" + QUERY_BUILDER(props.query),
+    });
+    return { rows: rows as TAltSheetRow[] };
+  }
+
+  /** 결재 보기 목록 한 쪽 (서버에서 칩 집계·검색·정렬·쪽 나누기) */
+  async function RAltSheetRowApprovalList(props: {
+    query: {
+      form: string;
+      inbox: string;
+      sort: string;
+      skip: number;
+      limit: number;
+      q?: string;
+      textFilters?: string;
+      dateFilters?: string;
+    };
+  }): Promise<TApprovalListPage> {
+    const res = await database.R({
+      location: "alt-sheet-rows/approval-list" + QUERY_BUILDER(props.query),
+    });
+    return res as TApprovalListPage;
+  }
+
+  async function RAltSheetRowMy(props: { query: { form: string } }) {
+    const { rows } = await database.R({
+      location: "alt-sheet-rows/my" + QUERY_BUILDER(props.query),
+    });
+    return { rows: (rows || []) as TAltSheetRow[] };
+  }
+
+  async function UAltSheetRow(props: {
+    params: { _id: string };
+    data: { data: Record<string, any> };
+  }) {
+    const { row } = await database.U({
+      location: `alt-sheet-rows/${props.params._id}`,
+      data: props.data,
+    });
+    return { row: row as TAltSheetRow };
+  }
+
+  async function UAltSheetRowAssessment(props: {
+    params: { _id: string };
+    data: {
+      byField?: Record<
+        string,
+        {
+          score?: number | null;
+          levelId?: string | null;
+          comment?: string | null;
+          byRubric?: Record<
+            string,
+            { levelId?: string | null; comment?: string | null }
+          >;
+        }
+      >;
+      final?: {
+        comment?: string | null;
+      };
+      finalize?: boolean;
+      unfinalize?: boolean;
+    };
+  }) {
+    const { row, assessment } = await database.U({
+      location: `alt-sheet-rows/${props.params._id}/assessment`,
+      data: props.data,
+    });
+    return { row: row as TAltSheetRow, assessment };
+  }
+
+  async function DAltSheetRow(props: { params: { _id: string } }) {
+    const result = await database.D({ location: `alt-sheet-rows/${props.params._id}` });
+    return { openSlot: result?.openSlot as TAltSheetRow | undefined }; // 예약을 지우고 대신 남은 빈 자리 줄(#2684)
+  }
+
+  async function CAltSheetRowsBulk(props: {
+    data: {
+      form: string;
+      rows: {
+        _respondent?: string;
+        _respondentId?: string;
+        _respondentName?: string;
+        data: Record<string, any>;
+      }[];
+    };
+  }) {
+    const { rows, created } = await database.C({
+      location: "alt-sheet-rows/bulk",
+      data: props.data,
+    });
+    return { rows: rows as TAltSheetRow[], created: created as number };
+  }
+
+  async function UAltSheetRowsBulkApprove(props: {
+    data: {
+      form: string;
+      items: { rowId: string; fieldId: string }[];
+      status: "approved" | "rejected";
+      reason?: string;
+    };
+  }) {
+    const { succeeded, failed } = await database.C({
+      location: "alt-sheet-rows/bulk-approve",
+      data: props.data,
+    });
+    return {
+      succeeded: (succeeded || []) as {
+        rowId: string;
+        row: TAltSheetRow;
+      }[],
+      failed: (failed || []) as { rowId: string; message: string; code?: string; params?: Record<string, unknown> }[],
+    };
+  }
+
+  async function RAltSheetRowSubmissionStatus(props: {
+    query: { form: string };
+  }) {
+    return await database.R({
+      location:
+        "alt-sheet-rows/submission-status" + QUERY_BUILDER(props.query),
+    });
+  }
+
+  async function CAltSheetRowSendReminder(props: {
+    data: { form: string; userIds: string[] };
+  }) {
+    return await database.C({
+      location: "alt-sheet-rows/send-reminder",
+      data: props.data,
+    });
+  }
+
+  async function RAltSheetRowCount(props: { query: { form: string } }) {
+    const { count } = await database.R({
+      location: "alt-sheet-rows/count" + QUERY_BUILDER(props.query),
+    });
+    return { count: count as number };
+  }
+
+  async function RAltSheetRowAvailableCombinations(props: {
+    query: { form: string; filters?: Record<string, any> };
+  }) {
+    const { combinations } = await database.R({
+      location:
+        "alt-sheet-rows/available-combinations" +
+        QUERY_BUILDER(props.query),
+    });
+    return { combinations };
+  }
+
+  async function RAltSheetRowAvailableOptions(props: {
+    query: {
+      form: string;
+      field: string;
+      values?: string;
+      excludeRow?: string;
+    };
+  }) {
+    const { ready, options, left } = await database.R({
+      location:
+        "alt-sheet-rows/available-options" + QUERY_BUILDER(props.query),
+    });
+    return { ready: !!ready, options: (Array.isArray(options) ? options : []) as string[], left: left as Record<string, number> | undefined };
+  }
+
+  async function CAltSheetRowImportCsv(props: { data: { form: string; rows: Record<string, any>[]; dryRun?: boolean } }) {
+    const { rows, created, unmatched } = await database.C({ location: "alt-sheet-rows/import-csv", data: props.data });
+    return { rows: rows as TAltSheetRow[], created: created as number, unmatched: (unmatched || []) as string[] };
+  }
+
+  async function RAltSheetRowPendingApprovals(props: {
+    query: { board: string };
+  }) {
+    const { items, outgoing, count } = await database.R({
+      location:
+        "alt-sheet-rows/pending-approvals" + QUERY_BUILDER(props.query),
+    });
+    type PendingApprovalItem = {
+      rowId: string;
+      formId: string;
+      formTitle: string;
+      fieldId: string;
+      fieldLabel: string;
+      stepLabel?: string;
+      respondentName?: string;
+      respondentId?: string;
+      currentApproverName?: string;
+      currentApproverId?: string;
+      currentStep?: number;
+      totalSteps?: number;
+      submittedAt?: string;
+      approval?: any;
+      rowData?: Record<string, any>;
+      fields?: TAltFormField[];
+    };
+    return {
+      items: (items || []) as PendingApprovalItem[],
+      outgoing: (outgoing || []) as PendingApprovalItem[],
+      count: (count as number) || 0,
+    };
+  }
+
+  async function RAltSheetRowSchoolTodos(props: {
+    query: { school: string; season?: string };
+  }) {
+    const { items, count } = await database.R({
+      location: "alt-sheet-rows/school-todos" + QUERY_BUILDER(props.query),
+    });
+    return {
+      items: (items || []) as {
+        kind: "approve" | "grade" | "outgoing" | "unsubmitted";
+        boardId: string;
+        boardTitle: string;
+        formId: string;
+        formTitle: string;
+        rowId?: string;
+        fieldId?: string;
+        fieldLabel?: string;
+        stepLabel?: string;
+        respondentName?: string;
+        respondentId?: string;
+        currentApproverName?: string;
+        currentApproverId?: string;
+        currentStep?: number;
+        totalSteps?: number;
+        progress?: string;
+        pendingCount?: number;
+        myResponseCount?: number;
+        requiredResponseCount?: number | null;
+        submittedAt?: string;
+        quizMode?: boolean;
+        assessmentMode?: boolean;
+        closeAt?: string | null;
+      }[],
+      count: (count as number) || 0,
+    };
+  }
+
+  /**
+   * ##########################################################################
+   * Platform API (소유자 기본 설정)
+   * ##########################################################################
+   */
+
+  /**
+   * RPlatformSettings API
+   * @description 소유자 기본 AI·메일 설정 (비밀값 마스킹)
+   * @auth owner
+   */
+  async function RPlatformSettings() {
+    return (await database.R({
+      location: `platform/settings`,
+    })) as TPlatformSettings;
+  }
+
+  /**
+   * UPlatformAi API
+   * @description 소유자 기본 AI 제공자·키·모델 저장 (`clear: true`면 키 삭제)
+   * @auth owner
+   */
+  async function UPlatformAi(props: {
+    data: {
+      provider?: "openai" | "anthropic" | "gemini";
+      apiKey?: string;
+      model?: string;
+      clear?: boolean;
+    };
+  }) {
+    const result = await database.U({
+      location: `platform/ai`,
+      data: props.data,
+    });
+    return {
+      settings: { ai: result.ai, email: result.email } as TPlatformSettings,
+      models: (result.models || []) as { name: string; displayName: string }[],
+      modelAdjusted: !!result.modelAdjusted,
+    };
+  }
+
+  /**
+   * RPlatformAiModels API
+   * @description 저장된 기본 키로 사용 가능한 모델 목록
+   * @auth owner
+   */
+  async function RPlatformAiModels() {
+    const { models, error } = await database.R({
+      location: `platform/ai/models`,
+    });
+    return {
+      models: (models || []) as { name: string; displayName: string }[],
+      error: error as string | undefined,
+    };
+  }
+
+  /**
+   * UPlatformEmailSmtp API
+   * @description 소유자 기본 메일 서버 저장 (`clear: true`면 삭제). 비워 둔 항목은 유지
+   * @auth owner
+   */
+  async function UPlatformEmailSmtp(props: {
+    data: {
+      host?: string;
+      port?: number;
+      secure?: boolean;
+      user?: string;
+      pass?: string;
+      from?: string;
+      clear?: boolean;
+    };
+  }) {
+    return (await database.U({
+      location: `platform/email-smtp`,
+      data: props.data,
+    })) as TPlatformSettings;
+  }
+
+  /**
+   * CPlatformEmailSmtpTest API
+   * @description 소유자 메일로 기본 메일 서버 테스트 1통
+   * @auth owner
+   */
+  async function CPlatformEmailSmtpTest() {
+    const { to } = await database.C({
+      location: `platform/email-smtp/test`,
+      data: {},
+    });
+    return { to: to as string };
   }
 
   return {
+    PlatformAPI: {
+      RPlatformSettings,
+      UPlatformAi,
+      RPlatformAiModels,
+      UPlatformEmailSmtp,
+      CPlatformEmailSmtpTest,
+    },
     AcademyAPI: {
       CAcademy,
       RAcademy,
@@ -2496,6 +6093,20 @@ export default function useAPIv2() {
       UAcademyEmail,
       UAcademyTel,
       UAcademyChatEnabled,
+      UAcademyBoardEnabled,
+      UAcademyEmailNotifyEnabled,
+      RAcademyEmailSmtp,
+      UAcademyEmailSmtpSource,
+      UAcademyEmailSmtp,
+      UAcademyEmailNotifyTypes,
+      CAcademyEmailSmtpTest,
+      UAcademyAiEnabled,
+      UAcademyAiApiKey,
+      RAcademyAiApiKey,
+      UAcademyAiKeySource,
+      UAcademyAiModel,
+      RAcademyPlans,
+      UAcademyPlans,
       UActivateAcademy,
       UInactivateAcademy,
       CAcademyBackup,
@@ -2509,6 +6120,8 @@ export default function useAPIv2() {
     },
     UserAPI: {
       LoginLocal,
+      CPasswordReset,
+      UPasswordReset,
       LoginGoogle,
       Logout,
       CUser,
@@ -2517,15 +6130,16 @@ export default function useAPIv2() {
       RMySelf,
       RUserProfile,
       UUserProfile,
-      UUserCalendar,
       UUserPassword,
       UUserEmail,
       UUserTel,
       UUserName,
       UUserAuth,
+      UUsersActive,
       CGoogleAuth,
       DGoogleAuth,
       CUserSchool,
+      UUserSchool,
       DUserSchool,
       DUser,
     },
@@ -2533,10 +6147,40 @@ export default function useAPIv2() {
       CSchool,
       RSchools,
       RSchool,
+      RSchoolDashboard,
       USchoolFormArchive,
       USchoolLinks,
-      USchoolCalendars,
+      USchoolGoalDisplay,
+      USchoolFeatureFlags,
+      USchoolBoardCreationPermission,
+      USchoolNotificationEvents,
+      RSchoolAiConfig,
+      USchoolAiConfig,
+      RSchoolAiLibrary,
+      CSchoolAiLibraryItem,
+      USchoolAiLibraryItem,
+      DSchoolAiLibraryItem,
+      CSchoolAiLibraryUpload,
+      RSchoolAiLibraryDownload,
+      RestoreFormArchive,
+      RemoveFormArchive,
       DSchool,
+    },
+    GoalAPI: {
+      RGoalMe,
+    },
+    CalendarEventAPI: {
+      CCalendarEvent,
+      RCalendarEvents,
+      UCalendarEvent,
+      DCalendarEvent,
+      SyncCalendarEvents,
+    },
+    UserCalendarAPI: {
+      CUserCalendar,
+      RUserCalendars,
+      UUserCalendar,
+      DUserCalendar,
     },
     SeasonAPI: {
       CSeason,
@@ -2544,12 +6188,17 @@ export default function useAPIv2() {
       RSeason,
       UActivateSeason,
       UInactivateSeason,
+      USeasonBasic,
       USeasonPeriod,
+      USeasonCredits,
       USeasonClassrooms,
       USeasonSubjects,
       USeasonFormTimetable,
       USeasonFormSyllabus,
       USeasonFormEvaluation,
+      CSeasonAiReferenceUpload,
+      RSeasonAiReferenceDownload,
+      DSeasonAiReference,
       USeasonPermission,
       CSeasonPermissionException,
       DSeasonPermissionException,
@@ -2564,19 +6213,27 @@ export default function useAPIv2() {
       DRegistration,
     },
     SyllabusAPI: {
-      CSyllabus,
+      CSyllabus: afterGoalWrite(CSyllabus),
       RSyllabuses,
+      RSyllabusCourseTodos,
       RSyllabus,
-      UConfirmSyllabus,
-      UCancleConfirmSyllabus,
+      UConfirmSyllabus: afterGoalWrite(UConfirmSyllabus),
+      UCancleConfirmSyllabus: afterGoalWrite(UCancleConfirmSyllabus),
       USyllabus,
       USyllabusSubject,
       UHideSyllabusFromCalendar,
       UShowSyllabusOnCalendar,
-      DSyllabus,
+      USyllabusCoverImage, DSyllabusCoverImage,
+      DSyllabus: afterGoalWrite(DSyllabus),
+      CSyllabusAltBoard,
+      RSyllabusAltBoard,
+      USyllabusAltBoardSync,
+      LinkSyllabusAltBoard,
+      ImportEvaluationFromBoard,
+      ImportEvaluationFromCsv,
     },
     EnrollmentAPI: {
-      CEnrollment,
+      CEnrollment: afterGoalWrite(CEnrollment),
       REnrollments,
       REnrollment,
       REnrollmentsWithEvaluation,
@@ -2584,11 +6241,15 @@ export default function useAPIv2() {
       UEnrollmentMemo,
       UHideEnrollmentFromCalendar,
       UShowEnrollmentOnCalendar,
-      DEnrollment,
+      DEnrollment: afterGoalWrite(DEnrollment),
     },
     ArchiveAPI: {
       RArchiveByRegistration,
-      UArchiveByRegistration,
+      UArchiveByRegistration: afterGoalWrite(UArchiveByRegistration),
+      RArchiveBulkLock,
+      CArchiveBulkLock,
+      UArchiveBulkLock,
+      DArchiveBulkLock,
     },
     FormAPI: {
       CForm,
@@ -2599,22 +6260,104 @@ export default function useAPIv2() {
       UArchiveForm,
       URestoreForm,
       DForm,
+      UFormPermission,
+      CFormPermissionException,
+      DFormPermissionException,
     },
     FileAPI: {
       CUploadFileArchive,
+      CUploadFileForm,
       RSignedUrlArchive,
       RSignedUrlDocument,
       RSignedUrlBackup,
     },
     NotificationAPI: {
-      CNotification,
       RNotifications,
       RNotification,
       UCheckNotification,
       DNotification,
+      RNotificationSettings,
+      UNotificationSettings,
+      UBulkCheckNotifications,
+      RVapidPublicKey,
+      CPushSubscription,
+      RPushDevice,
+      DPushSubscription,
+      CTestPush,
+      CTestEmail,
+    },
+    ReminderAPI: {
+      CReminder,
+      RUpcomingReminders,
+      UReminder,
+      UCompleteReminder,
+      UReopenReminder,
+      DReminder,
+    },
+    CalendarSettingAPI: {
+      RCalendarSettings,
+      UCalendarSettings,
+    },
+    ThemeSettingsAPI: {
+      RThemeSettings,
+      UThemeSettings,
+    },
+    BoardAPI: {
+      CBoard,
+      DuplicateBoard,
+      RBoards,
+      RBoard,
+      UBoard,
+      CBoardMemberUser,
+      DBoardMemberUser,
+      CBoardWriterUser,
+      DBoardWriterUser,
+      DBoardLeave,
+      RBoardMemberList,
+      DBoard,
+      UBoardCoverImage,
+      DBoardCoverImage,
+    },
+    BoardFavoriteAPI: {
+      RBoardFavorites,
+      CBoardFavorite,
+      DBoardFavoriteByBoard,
+    },
+    PostAPI: {
+      CPost,
+      RPosts,
+      RPostUnreadCount,
+      RPost,
+      UPost,
+      UPostPin,
+      RPostReaders,
+      DPost,
+      CUploadPostFile,
+      RSignedUrlPostFile,
+      RPostOgMeta,
+      DuplicatePost,
+      SearchPosts,
+    },
+    SurveyResponseAPI: {
+      CSurveyResponse,
+      RSurveyResponseMy,
+      RSurveyResponses,
+      RSurveyStats,
+      USurveyResponse,
+      ExportSurveyJSON,
+      CSurveyFileUpload,
+      RSurveyFileSignedUrl,
+    },
+    CommentAPI: {
+      CComment,
+      RComments,
+      RCommentCounts,
+      UComment,
+      DComment,
     },
     ChatAPI: {
       RChatRooms,
+      RChatBoardRooms,
       RChatRoom,
       CChatRoom,
       UChatRoom,
@@ -2623,12 +6366,135 @@ export default function useAPIv2() {
       DChatRoomParticipant,
       RChatMessages,
       CChatMessage,
+      UChatMessageReaction,
+      DChatMessage: afterChatDelete(DChatMessage),
       UChatRoomRead,
+      UChatRoomPin,
+      UChatRoomArchive,
       RChatUsers,
       CChatFileUpload,
-      RChatFiles,
-      DChatFile,
-      RChatFileSignedUrl,
+    },
+    BoardChatAPI: {
+      RBoardChatRoom,
+      RBoardChatRooms,
+      CBoardChatRoom,
+      UBoardChatRoom,
+      DBoardChatRoom,
+      CBoardChatRoomParticipants,
+      DBoardChatRoomParticipant,
+      RBoardChatMessages,
+      CBoardChatMessage,
+      UBoardChatMessageReaction,
+      UBoardChatMessage,
+      DBoardChatMessage: afterChatDelete(DBoardChatMessage),
+      UBoardChatRoomNotice,
+      DBoardChatRoomNotice,
+      UBoardChatRoomMute,
+      UBoardChatRead,
+      CBoardChatFileUpload,
+    },
+    AIChatAPI: {
+      RAIChatSettings,
+      RAIChatSessions,
+      RAIChatMessages,
+      CAIChatMessage,
+    },
+    AIAPI: {
+      RMyAiUsage,
+      GenerateGuidelinesTemplate,
+      TestAiApiKey,
+      ListAiModels,
+      ...aiLibraryAPI(database),
+    },
+    AlterSkillAPI: {
+      RAlterSkills,
+      CAlterSkill,
+      UAlterSkill,
+      DAlterSkill,
+      CAlterSkillPromote,
+      CAlterSkillRevert,
+    },
+    AlterAuditAPI: {
+      RAlterAudits,
+    },
+    AlterMemoryAPI: {
+      RAlterMemories,
+      CAlterMemory,
+      UAlterMemory,
+      DAlterMemory,
+      DAlterMemories,
+    },
+    AlterScheduleAPI: {
+      RAlterSchedules,
+      CAlterSchedule,
+      UAlterSchedule,
+      DAlterSchedule,
+      CAlterScheduleRun,
+    },
+
+    AlterAccessTokenAPI: {
+      RAlterAccessTokens,
+      CAlterAccessToken,
+      DAlterAccessToken,
+    },
+
+    AlterMcpServerAPI: {
+      RAlterMcpServers,
+      CAlterMcpServer,
+      UAlterMcpServer,
+      SyncAlterMcpServer,
+      DAlterMcpServer,
+    },
+
+    AlterConnectionAPI: {
+      RAlterConnections,
+      CGoogleConnectStart,
+      DGoogleConnection,
+      CGoogleDriveConnectStart,
+      DGoogleDriveConnection,
+      CGoogleDrivePicker,
+      CGoogleDriveFiles,
+      DGoogleDriveFile,
+    },
+
+    AltFormAPI: {
+      CAltForm,
+      RAltForms,
+      RAltForm,
+      UAltForm,
+      UAltFormSheetOpened,
+      DAltForm,
+      ExportAltForm,
+      ImportAltForm,
+      DuplicateAltForm,
+      CFormAiChatMessage,
+      RFormAiChatSessions,
+      RFormAiChatMessages,
+      DFormAiChatSession,
+    },
+    AltFormFavoriteAPI: {
+      CAltFormFavorite,
+      DAltFormFavoriteByForm,
+    },
+    AltSheetRowAPI: {
+      // 응답·승인·채점을 쓰면 할 일 수를 다시 읽게 알린다(#2663, schoolTodosCache.todosChanged)
+      CAltSheetRow: afterRowWrite(CAltSheetRow),
+      CAltSheetRowDraft,
+      RAltSheetRow, RAltSheetRows, RAltSheetRowMy,
+      UAltSheetRow: afterRowWrite(UAltSheetRow),
+      UAltSheetRowAssessment: afterRowWrite(UAltSheetRowAssessment),
+      DAltSheetRow: afterRowWrite(DAltSheetRow),
+      CAltSheetRowsBulk: afterRowWrite(CAltSheetRowsBulk),
+      UAltSheetRowsBulkApprove: afterRowWrite(UAltSheetRowsBulkApprove),
+      RAltSheetRowSubmissionStatus,
+      CAltSheetRowSendReminder,
+      RAltSheetRowCount,
+      RAltSheetRowAvailableCombinations,
+      RAltSheetRowAvailableOptions,
+      CAltSheetRowImportCsv,
+      RAltSheetRowPendingApprovals,
+      RAltSheetRowApprovalList,
+      RAltSheetRowSchoolTodos,
     },
   };
 }

@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useState, useEffect } from "react";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -77,7 +78,7 @@ const Classroom = (props: Props) => {
             marginTop: "24px",
           }}
         >
-          파일로 일괄 설정
+          {i18n.t("admin:seasons.bulkByFile")}
         </Button>
 
         <div style={{ marginTop: "24px" }} />
@@ -102,7 +103,7 @@ const Classroom = (props: Props) => {
           }}
           header={[
             {
-              text: "순서",
+              text: i18n.t("admin:schools.order"),
               fontSize: "12px",
               fontWeight: "600",
               type: "rowOrder",
@@ -110,12 +111,12 @@ const Classroom = (props: Props) => {
               textAlign: "center",
             },
             {
-              text: "강의실",
+              text: i18n.t("admin:seasons.classroom.name"),
               key: "0",
               type: "text",
             },
             {
-              text: "수정",
+              text: i18n.t("admin:c.edit"),
               type: "rowEdit",
               fontSize: "12px",
               fontWeight: "600",

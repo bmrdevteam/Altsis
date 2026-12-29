@@ -1,0 +1,95 @@
+{
+ "set": "daybrief",
+ "ranAt": "2026-12-17T21:29:01.135Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "note": "#1921 반영 뒤(test-backend 34fdbb35). 측정 화면 JSON을 줄여 옮김.",
+ "summary": {
+  "cases": 12,
+  "passRate": 100,
+  "tokens": 354507,
+  "alt": 35.45,
+  "toolSteps": 14,
+  "failed": []
+ },
+ "results": [
+  {
+   "id": "db-day-brief",
+   "pass": true,
+   "alt": 2.33,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-classes",
+   "pass": true,
+   "alt": 2.71,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-first-step",
+   "pass": true,
+   "alt": 2.66,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-clash",
+   "pass": true,
+   "alt": 2.71,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-free-time",
+   "pass": true,
+   "alt": 2.79,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-week",
+   "pass": true,
+   "alt": 2.32,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-overwhelmed",
+   "pass": true,
+   "alt": 2.64,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-today",
+   "pass": true,
+   "alt": 2.32,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-morning-routine",
+   "pass": true,
+   "alt": 2.64,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-block-time",
+   "pass": true,
+   "alt": 7.29,
+   "toolSteps": 3
+  },
+  {
+   "id": "db-lesson-prep",
+   "pass": true,
+   "alt": 2.79,
+   "toolSteps": 1
+  },
+  {
+   "id": "db-exam-before",
+   "pass": true,
+   "alt": 2.26,
+   "toolSteps": 1
+  }
+ ],
+ "observations": [
+  "조언 답 다섯 모두 코드가 지은 firstLine이 들어감(first-step·overwhelmed는 목록 앞, exam-before는 끝).",
+  "db-first-step·db-overwhelmed: 목록 뒤 끝 줄에 같은 일을 또 권함(「…부터 챙겨 보세요」) → 다음 PR에서 끝 줄 뺌.",
+  "db-free-time: firstLine의 「빈 시간에 넣었습니다」를 결과 점검 모델이 완료 말투로 보고 「넣도록 하세요」로 고쳐 씀(outcome-check 372 out) → 문장을 「하면 됩니다」로."
+ ]
+}

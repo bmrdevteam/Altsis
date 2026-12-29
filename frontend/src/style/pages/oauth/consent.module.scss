@@ -1,0 +1,100 @@
+// 외부 AI 앱 연결 동의(한 장짜리 화면)
+.page {
+  display: flex;
+  justify-content: center;
+  padding: 48px 16px;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.card {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 24px;
+  border: 1px solid var(--border-default-color, #e3e5e8);
+  border-radius: 12px;
+  background: var(--background-color, #fff);
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.app {
+  font-weight: 700;
+}
+
+.host {
+  font-size: 18px;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-secondary-color, #666);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.warn {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--warning-bg-color, #fff6e5);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger-color, #c62828);
+  font-size: 14px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--background-secondary-color, #f2f3f5);
+    font-size: 13px;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+
+  button {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border-default-color, #d0d3d8);
+    background: transparent;
+    font-size: 15px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  .allow {
+    border-color: transparent;
+    background: var(--accent-1, #1f6feb);
+    color: #fff;
+  }
+}

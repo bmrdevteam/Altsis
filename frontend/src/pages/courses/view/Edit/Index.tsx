@@ -27,23 +27,31 @@
  * @version 1.0
  *
  */
-import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import i18n from "i18n";
+import { useEffect, useRef, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
+import { isSchoolManager } from "utils/schoolManager";
 import style from "style/pages/courses/course.module.scss";
 
 import _ from "lodash";
 import Input from "components/input/Input";
 import Button from "components/button/Button";
 import EditorParser from "editor/EditorParser";
+import { requiredCellsFilled } from "utils/syllabusRequired";
 import Loading from "components/loading/Loading";
 import Callout from "components/callout/Callout";
-
 import MentoringTeacherPopup from "pages/courses/view/_components/MentoringTeacherPopup";
 import UpdatedEvaluationPopup from "pages/courses/view/_components/UpdatedEvaluationPopup";
 import ClassroomTimePopup from "pages/courses/view/_components/ClassroomTimePopup";
 import SubjectSelect from "pages/courses/view/_components/SubjectSelect";
+import CourseCoverImagePopup from "pages/courses/view/CourseCoverImagePopup";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import useRegisterAlterSyllabus from "hooks/useRegisterAlterSyllabus";
+import { courseDraftAlterFields, courseDraftAlterLabel } from "pages/courses/courseAlterText";
+import { COURSE_LIST_TAB, courseListPath } from "pages/courses/courseTabKeys";
+import { Trans } from "react-i18next";
 
 type Props = {};
 
@@ -55,12 +63,14 @@ const CoursePid = (props: Props) => {
 
   const { SyllabusAPI } = useAPIv2();
 
-  const navigate = useNavigate();
-  const { currentUser, currentSeason } = useAuth();
+  const navigate = useAppNavigate();
+  const { currentUser, currentSeason, currentSchool } = useAuth();
 
   const [courseData, setCourseData] = useState<any>();
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const courseMoreInfoRef = useRef<any>({});
+  const [infoRevision, setInfoRevision] = useState(0);
 
   const [courseSubject, setCourseSubject] = useState<string[]>([]);
   const [courseTitle, setCourseTitle] = useState<string>("");
@@ -74,11 +84,32 @@ const CoursePid = (props: Props) => {
   >([]);
   const [courseClassroom, setCourseClassroom] = useState<string>("");
   const [courseMoreInfo, setCourseMoreInfo] = useState<any>({});
+  courseMoreInfoRef.current = courseMoreInfo;
   const [courseLimit, setCourseLimit] = useState<string>("");
+
+  useRegisterAlterSyllabus({
+    label: courseDraftAlterLabel("edit", courseTitle),
+    subject: courseSubject,
+    classTitle: courseTitle,
+    getCurrentInfo: () => courseMoreInfoRef.current || {},
+    onApplyInfo: (next) => {
+      setCourseMoreInfo(next);
+      setInfoRevision((n) => n + 1);
+    },
+    getBasics: () => courseDraftAlterFields({ title: courseTitle, point: coursePoint, classroom: courseClassroom, time: courseTime, limit: courseLimit }),
+    formSyllabus: currentSeason?.formSyllabus,
+  });
 
   const [timeSelectPopupActive, setTimeSelectPopupActive] =
     useState<boolean>(false);
   const [mentorSelectPopupActive, setMentorSelectPopupActive] =
+    useState<boolean>(false);
+
+  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [coverImageUrl, setCoverImageUrl] = useState<string>("");
+  const [coverColor, setCoverColor] = useState<string>("");
+  const [coverImageRemoved, setCoverImageRemoved] = useState<boolean>(false);
+  const [coverImagePopupActive, setCoverImagePopupActive] =
     useState<boolean>(false);
 
   const [changes, setChanges] = useState<any[]>([]);
@@ -96,6 +127,9 @@ const CoursePid = (props: Props) => {
         time: courseTime,
         info: courseMoreInfo,
         limit: Number(courseLimit),
+        ...(coverImageUrl && { coverImage: coverImageUrl }),
+        ...(coverColor && { coverColor }),
+        ...(coverImageRemoved && !coverImageUrl && !coverImageFile && { coverImage: "" }),
       },
     });
     const res2 = strictMode
@@ -107,6 +141,23 @@ const CoursePid = (props: Props) => {
         })
       : undefined;
 
+    try {
+      if (coverImageFile) {
+        const formData = new FormData();
+        formData.append("img", coverImageFile);
+        await SyllabusAPI.USyllabusCoverImage({
+          params: { _id: courseData._id },
+          data: formData,
+        });
+      } else if (coverImageRemoved && courseData?.coverImage) {
+        await SyllabusAPI.DSyllabusCoverImage({
+          params: { _id: courseData._id },
+        });
+      }
+    } catch (imgErr) {
+      console.error("Cover image operation failed:", imgErr);
+    }
+
     return { res1, res2 };
   }
 
@@ -116,9 +167,10 @@ const CoursePid = (props: Props) => {
         .then(({ syllabus }) => {
           if (
             syllabus.user !== currentUser._id &&
-            !_.find(syllabus.teachers, { _id: currentUser._id }) && currentUser.auth !== "manager"
+            !_.find(syllabus.teachers, { _id: currentUser._id }) &&
+            !isSchoolManager(currentUser, syllabus.school || currentSchool?._id)
           ) {
-            navigate("/courses#개설%20수업", { replace: true });
+            navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
           }
           setCourseData(syllabus);
           setCourseSubject(syllabus.subject);
@@ -135,6 +187,14 @@ const CoursePid = (props: Props) => {
           );
           setCourseMoreInfo(syllabus.info || {});
           setCourseLimit(syllabus.limit.toString());
+          setCoverColor(syllabus.coverColor || "");
+          setCoverImageUrl(
+            syllabus.coverImage &&
+              !syllabus.coverImage.includes("/original/") &&
+              !syllabus.coverImage.includes("/thumb/")
+              ? syllabus.coverImage
+              : ""
+          );
         })
         .then(() => {
           setIsLoading(false);
@@ -147,31 +207,32 @@ const CoursePid = (props: Props) => {
     return () => {};
   }, [isLoading]);
 
-  useEffect(() => {
-    setCoursePoint(`${Object.keys(courseTime).length}`);
-    return () => {};
-  }, [courseTime]);
+  // 학점은 사람이 시간을 고를 때만 시간 수로 채운다(#2553): 저장된 학점을 읽어 올 때도 덮어 학점이 바뀌었다.
+  const pickTime: typeof setCourseTime = (next) => {
+    setCourseTime(next);
+    if (Array.isArray(next)) setCoursePoint(`${next.length}`);
+  };
 
   return !isLoading ? (
     <>
       <div className={style.section}>
         <div className={style.design_form}>
-          <div className={style.title}>강의계획서 수정</div>
+          <div className={style.title}>{i18n.t("courses:draft.editTitle")}</div>
           {strictMode && (
             <Callout
               style={{ marginBottom: "24px" }}
               type={"warning"}
-              title={"수강생이 있는 강의계획서의 수정하는 경우"}
+              title={i18n.t("courses:draft.warnTitle")}
               child={
                 <ol>
                   <li>
-                    <b>교과목</b>을 변경하면 평가 정보가 변경될 수 있습니다.
+                    <Trans i18n={i18n} ns="courses" i18nKey="draft.warnSubject" components={{ b: <b /> }} />
                   </li>
                   <li>
-                    <b>시간</b>을 변경할 수 없습니다.
+                    <Trans i18n={i18n} ns="courses" i18nKey="draft.warnTime" components={{ b: <b /> }} />
                   </li>
                   <li>
-                    <b>수강 정원</b>을 수강생 수보다 작게 변경할 수 없습니다.
+                    <Trans i18n={i18n} ns="courses" i18nKey="draft.warnLimit" components={{ b: <b /> }} />
                   </li>
                 </ol>
               }
@@ -189,7 +250,7 @@ const CoursePid = (props: Props) => {
           <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
             <Input
               appearence="flat"
-              label="수업명"
+              label={i18n.t("courses:meta.classTitle")}
               required={true}
               onChange={(e: any) => {
                 setCourseTitle(e.target.value);
@@ -197,6 +258,13 @@ const CoursePid = (props: Props) => {
               defaultValue={courseTitle}
             />
           </div>
+          <Button
+            style={{ flex: "1 1 0 ", marginTop: "24px" }}
+            type="ghost"
+            onClick={() => setCoverImagePopupActive(true)}
+          >
+            {i18n.t("courses:cover.title")}
+          </Button>
           <div
             style={{
               display: "flex",
@@ -207,7 +275,7 @@ const CoursePid = (props: Props) => {
           >
             <Input
               appearence="flat"
-              label="작성자"
+              label={i18n.t("courses:draft.author")}
               required={true}
               disabled
               defaultValue={`${courseUserName}(${courseUserId})`}
@@ -216,7 +284,7 @@ const CoursePid = (props: Props) => {
             <Input
               key={"mentor-" + JSON.stringify(courseMentorList)}
               appearence="flat"
-              label="멘토"
+              label={i18n.t("courses:meta.teacher")}
               required
               defaultValue={_.join(
                 courseMentorList.map(
@@ -232,7 +300,7 @@ const CoursePid = (props: Props) => {
                 setMentorSelectPopupActive(true);
               }}
             >
-              수정
+              {i18n.t("courses:c.edit")}
             </Button>
           </div>
           <Button
@@ -243,13 +311,13 @@ const CoursePid = (props: Props) => {
               setTimeSelectPopupActive(true);
             }}
           >
-            강의실 및 시간 선택
+            {i18n.t("courses:draft.pickRoomTime")}
           </Button>
           <div style={{ display: "flex", marginTop: "20px", gap: "24px" }}>
             <Input
               key={"classroom-" + courseClassroom}
               appearence="flat"
-              label="강의실"
+              label={i18n.t("courses:meta.classroom")}
               defaultValue={courseClassroom}
               required={true}
               disabled
@@ -263,7 +331,7 @@ const CoursePid = (props: Props) => {
                 )
               }
               appearence="flat"
-              label="시간"
+              label={i18n.t("courses:meta.time")}
               defaultValue={_.join(
                 courseTime.map((timeBlock) => timeBlock.label),
                 ", "
@@ -272,21 +340,20 @@ const CoursePid = (props: Props) => {
               disabled
             />
             <Input
-              key={`point-${coursePoint}`}
               type="number"
               appearence="flat"
-              label="학점"
+              label={i18n.t("courses:meta.point")}
               required={true}
               onChange={(e: any) => {
                 setCoursePoint(e.target.value);
               }}
-              defaultValue={`${coursePoint}`}
+              value={`${coursePoint}`}
             />
 
             <Input
               type="number"
               appearence="flat"
-              label="수강정원"
+              label={i18n.t("courses:meta.limit")}
               required={true}
               onChange={(e: any) => {
                 setCourseLimit(e.target.value);
@@ -295,8 +362,8 @@ const CoursePid = (props: Props) => {
             />
           </div>
 
-          <div style={{ display: "flex", marginTop: "24px" }}></div>
           <EditorParser
+            key={`syllabus-info-${infoRevision}`}
             type="syllabus"
             auth="edit"
             onChange={(data) => {
@@ -310,26 +377,23 @@ const CoursePid = (props: Props) => {
             style={{ marginTop: "24px" }}
             type="ghost"
             onClick={() => {
-              function isPositiveInteger(str: string) {
-                const num = Number(str);
-                return Number.isInteger(num) && num >= 0;
-              }
+              const isPositiveInteger = (str: string) => Number.isInteger(Number(str)) && Number(str) >= 0;
               if (!courseSubject || courseSubject.includes("")) {
-                alert("교과목을 입력해주세요.");
+                alert(i18n.t("courses:draft.needSubject"));
               } else if (!courseTitle || courseTitle === "") {
-                alert("제목을 입력해주세요.");
+                alert(i18n.t("courses:draft.needTitle"));
               } else if (courseMentorList.length === 0) {
-                alert("멘토를 선택해주세요.");
+                alert(i18n.t("courses:draft.needTeacher"));
               } else if (Object.keys(courseTime).length === 0) {
-                alert("시간을 선택해주세요.");
+                alert(i18n.t("courses:draft.needTime"));
               } else if (!isPositiveInteger(coursePoint)) {
-                alert("학점을 0 또는 양수로 입력해주세요.");
+                alert(i18n.t("courses:draft.badPoint"));
               } else if (!isPositiveInteger(courseLimit)) {
-                alert("수강정원을 0 또는 양수로 입력해주세요.");
-              } else
+                alert(i18n.t("courses:draft.badLimit"));
+              } else if (requiredCellsFilled()) // 강의계획서 필수 칸도 본다(#2559)
                 update()
                   .then(({ res1, res2 }) => {
-                    alert(SUCCESS_MESSAGE);
+                    alert(i18n.t("courses:draft.updated"));
                     if (!byMentor)
                       navigate(`/courses/created/${pid}`, { replace: true });
                     if (byMentor) {
@@ -348,7 +412,7 @@ const CoursePid = (props: Props) => {
                   });
             }}
           >
-            수정
+            {i18n.t("courses:c.edit")}
           </Button>
 
           <Button
@@ -361,11 +425,24 @@ const CoursePid = (props: Props) => {
                 navigate(`/courses/mentoring/${pid}`, { replace: true });
             }}
           >
-            취소
+            {i18n.t("courses:c.cancel")}
           </Button>
         </div>
       </div>
 
+      {coverImagePopupActive && (
+        <CourseCoverImagePopup
+          setPopupActive={setCoverImagePopupActive}
+          initialCoverImage={!coverImageRemoved ? courseData?.coverImage : undefined}
+          initialCoverColor={coverColor}
+          onApply={({ file, url, color, removed }) => {
+            setCoverImageFile(file);
+            setCoverImageUrl(url);
+            setCoverColor(color);
+            setCoverImageRemoved(removed);
+          }}
+        />
+      )}
       {timeSelectPopupActive && (
         <ClassroomTimePopup
           syllabus={pid}
@@ -373,7 +450,7 @@ const CoursePid = (props: Props) => {
           classroom={courseClassroom}
           setClassroom={setCourseClassroom}
           time={courseTime}
-          setTime={setCourseTime}
+          setTime={pickTime}
           strictMode={strictMode}
         />
       )}
@@ -396,7 +473,5 @@ const CoursePid = (props: Props) => {
     <Loading height={"calc(100vh - 55px)"} />
   );
 };
-
-const SUCCESS_MESSAGE = "수정되었습니다.";
 
 export default CoursePid;

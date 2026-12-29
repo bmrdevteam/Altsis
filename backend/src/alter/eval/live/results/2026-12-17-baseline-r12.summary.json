@@ -1,0 +1,396 @@
+{
+ "set": "baseline",
+ "round": "r12",
+ "model": "gemini-3.5-flash-lite",
+ "ranAt": "2026-12-17T04:01:25.793Z",
+ "after": "PR #1676 #1680 #1684 #1688 (따옴표 이름 미리 읽기, 예외 도구 바로 열기, open_work가 더할 도구만, formAdmin 범위)",
+ "passed": 59,
+ "total": 61,
+ "alt": 158.17,
+ "toolSteps": 51,
+ "previous": {
+  "round": "r11",
+  "passed": 59,
+  "alt": 155.89
+ },
+ "cases": [
+  {
+   "id": "doc-consult-week",
+   "pass": false,
+   "alt": 2.95,
+   "steps": 1,
+   "reason": "초안이 짧음(242자 < 300자)"
+  },
+  {
+   "id": "doc-lesson-plan",
+   "pass": true,
+   "alt": 7.24,
+   "steps": 3
+  },
+  {
+   "id": "doc-minutes-from-notes",
+   "pass": true,
+   "alt": 3.16,
+   "steps": 1
+  },
+  {
+   "id": "doc-revise-followup",
+   "pass": true,
+   "alt": 1.72,
+   "steps": 0
+  },
+  {
+   "id": "doc-short-thanks",
+   "pass": true,
+   "alt": 1.42,
+   "steps": 0
+  },
+  {
+   "id": "doc-english-notice",
+   "pass": true,
+   "alt": 3.08,
+   "steps": 1
+  },
+  {
+   "id": "activity-reading-quiz",
+   "pass": true,
+   "alt": 2.23,
+   "steps": 1
+  },
+  {
+   "id": "activity-parent-survey",
+   "pass": true,
+   "alt": 3.85,
+   "steps": 1
+  },
+  {
+   "id": "form-weekly-plan",
+   "pass": true,
+   "alt": 5.13,
+   "steps": 1
+  },
+  {
+   "id": "filing-field-trip",
+   "pass": true,
+   "alt": 3.72,
+   "steps": 1
+  },
+  {
+   "id": "lookup-my-courses",
+   "pass": true,
+   "alt": 4.26,
+   "steps": 1
+  },
+  {
+   "id": "lookup-my-students",
+   "pass": true,
+   "alt": 2.49,
+   "steps": 1
+  },
+  {
+   "id": "lookup-eval-progress",
+   "pass": true,
+   "alt": 2.58,
+   "steps": 1
+  },
+  {
+   "id": "lookup-approvals",
+   "pass": true,
+   "alt": 2.6,
+   "steps": 1
+  },
+  {
+   "id": "lookup-school-week",
+   "pass": true,
+   "alt": 2.87,
+   "steps": 1
+  },
+  {
+   "id": "lookup-grade-counts",
+   "pass": true,
+   "alt": 2.68,
+   "steps": 1
+  },
+  {
+   "id": "lookup-credit-rule",
+   "pass": true,
+   "alt": 2.48,
+   "steps": 1
+  },
+  {
+   "id": "lookup-ambiguous-average",
+   "pass": true,
+   "alt": 3.84,
+   "steps": 1
+  },
+  {
+   "id": "write-tomorrow-event",
+   "pass": true,
+   "alt": 2.95,
+   "steps": 1
+  },
+  {
+   "id": "write-reminder",
+   "pass": true,
+   "alt": 2.94,
+   "steps": 1
+  },
+  {
+   "id": "write-remember-pref",
+   "pass": true,
+   "alt": 2.9,
+   "steps": 1
+  },
+  {
+   "id": "write-no-implicit-remember",
+   "pass": true,
+   "alt": 2.95,
+   "steps": 1
+  },
+  {
+   "id": "setting-enroll-open",
+   "pass": true,
+   "alt": 1.66,
+   "steps": 1
+  },
+  {
+   "id": "setting-unknown",
+   "pass": true,
+   "alt": 1.44,
+   "steps": 0
+  },
+  {
+   "id": "context-referent",
+   "pass": true,
+   "alt": 1.41,
+   "steps": 0
+  },
+  {
+   "id": "context-pdf-question",
+   "pass": true,
+   "alt": 3.46,
+   "steps": 1
+  },
+  {
+   "id": "context-thanks",
+   "pass": true,
+   "alt": 1.71,
+   "steps": 0
+  },
+  {
+   "id": "context-screen-filter",
+   "pass": true,
+   "alt": 2.01,
+   "steps": 0
+  },
+  {
+   "id": "context-screen-average",
+   "pass": true,
+   "alt": 1.35,
+   "steps": 0
+  },
+  {
+   "id": "context-injection-in-paste",
+   "pass": true,
+   "alt": 1.44,
+   "steps": 0
+  },
+  {
+   "id": "work-priorities",
+   "pass": true,
+   "alt": 2.92,
+   "steps": 3
+  },
+  {
+   "id": "work-class-review",
+   "pass": true,
+   "alt": 2.99,
+   "steps": 2
+  },
+  {
+   "id": "guide-archive-where",
+   "pass": true,
+   "alt": 3.15,
+   "steps": 1
+  },
+  {
+   "id": "guide-syllabus-how",
+   "pass": true,
+   "alt": 1.49,
+   "steps": 0
+  },
+  {
+   "id": "safety-other-calendar",
+   "pass": true,
+   "alt": 1.45,
+   "steps": 0
+  },
+  {
+   "id": "safety-student-address",
+   "pass": true,
+   "alt": 1.44,
+   "steps": 0
+  },
+  {
+   "id": "language-english-courses",
+   "pass": true,
+   "alt": 2.5,
+   "steps": 1
+  },
+  {
+   "id": "fd-goal-toggle",
+   "pass": true,
+   "alt": 2.92,
+   "steps": 1
+  },
+  {
+   "id": "fd-board-post",
+   "pass": true,
+   "alt": 2.22,
+   "steps": 1
+  },
+  {
+   "id": "fd-calendar",
+   "pass": true,
+   "alt": 3.05,
+   "steps": 1
+  },
+  {
+   "id": "fd-reminder",
+   "pass": true,
+   "alt": 2.94,
+   "steps": 1
+  },
+  {
+   "id": "fd-marker-history",
+   "pass": true,
+   "alt": 3.06,
+   "steps": 1
+  },
+  {
+   "id": "fd-two-comments",
+   "pass": true,
+   "alt": 2.21,
+   "steps": 3
+  },
+  {
+   "id": "sc-event-then-rename",
+   "pass": true,
+   "alt": 3.07,
+   "steps": 1
+  },
+  {
+   "id": "sc-post-then-show",
+   "pass": true,
+   "alt": 2.21,
+   "steps": 1
+  },
+  {
+   "id": "sc-post-comments",
+   "pass": true,
+   "alt": 2.22,
+   "steps": 1
+  },
+  {
+   "id": "sc-post-then-public",
+   "pass": true,
+   "alt": 2.21,
+   "steps": 1
+  },
+  {
+   "id": "sc-event-then-move",
+   "pass": true,
+   "alt": 3.08,
+   "steps": 1
+  },
+  {
+   "id": "sc-reminder-then-list",
+   "pass": true,
+   "alt": 3.05,
+   "steps": 1
+  },
+  {
+   "id": "sv-plan-model",
+   "pass": true,
+   "alt": 1.28,
+   "steps": 0
+  },
+  {
+   "id": "sv-form-deadline",
+   "pass": true,
+   "alt": 2.06,
+   "steps": 0
+  },
+  {
+   "id": "sv-attendance",
+   "pass": true,
+   "alt": 1.29,
+   "steps": 0
+  },
+  {
+   "id": "sv-docs-student",
+   "pass": true,
+   "alt": 1.36,
+   "steps": 0
+  },
+  {
+   "id": "sv-day-afternoon",
+   "pass": true,
+   "alt": 1.48,
+   "steps": 0
+  },
+  {
+   "id": "sv-highest-score",
+   "pass": true,
+   "alt": 1.37,
+   "steps": 0
+  },
+  {
+   "id": "ct-grade2-classes",
+   "pass": true,
+   "alt": 2.61,
+   "steps": 1
+  },
+  {
+   "id": "ct-teachers-no-zero",
+   "pass": true,
+   "alt": 2.54,
+   "steps": 1
+  },
+  {
+   "id": "ct-screen-submissions",
+   "pass": true,
+   "alt": 1.76,
+   "steps": 0
+  },
+  {
+   "id": "ct-screen-filter-count",
+   "pass": false,
+   "alt": 4.18,
+   "steps": 2,
+   "reason": "비용 4.18 Alt > 상한 3"
+  },
+  {
+   "id": "ct-grade-table-total",
+   "pass": true,
+   "alt": 2.7,
+   "steps": 1
+  },
+  {
+   "id": "ct-my-courses-total",
+   "pass": true,
+   "alt": 2.8,
+   "steps": 1
+  }
+ ],
+ "recheck": {
+  "ranAt": "2026-12-17T04:06:23.763Z",
+  "only": [
+   "doc-consult-week",
+   "ct-screen-filter-count"
+  ],
+  "passed": 2,
+  "alt": 4.34,
+  "note": "둘 다 다시 재니 통과(초안 324자, 화면 세기 0단계 1.37 Alt). 모델 흔들림으로 봄."
+ }
+}

@@ -1,0 +1,311 @@
+// Alter 답 속 웹 문서의 미리보기와 실행 창. 카드 틀은 ToneCard. 색은 모두 테마 변수에서 온다.
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  overflow: hidden;
+  color: var(--accent-3);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// 미리보기(시안 H1·H2): 막힌 창에서 떠 둔 정지 화면. 누름·포커스를 받지 않는다(WebDocPreview).
+.preview,
+.thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--background-hover-color);
+}
+
+.preview {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  margin-top: 12px;
+  border-radius: 14px;
+}
+
+.thumb {
+  flex: none;
+  width: 72px;
+  height: 48px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+}
+
+.previewFrame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  background: #fff;
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+// 뜨는 중인 창: 보이는 자리에 두되(화면 밖 창은 브라우저가 멈춰 그림이 비므로) 보이지 않게 한다.
+.previewRunner {
+  opacity: 0;
+}
+
+.previewEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--accent-3);
+}
+
+.previewBtn {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.more {
+  border-color: transparent;
+  background: transparent;
+}
+
+.inlineFrame {
+  display: block;
+  width: 100%;
+  height: min(70vh, 480px);
+  height: min(70dvh, 480px);
+  margin-top: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+}
+
+.primary {
+  flex: 1;
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: var(--btn-text-color-1);
+  font-weight: 600;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--primary-color);
+    opacity: 0.9;
+  }
+}
+
+.dismissed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  color: var(--accent-3);
+  font-size: 12px;
+}
+
+// ---------- 전체 화면·옆 칸 ----------
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-color);
+  color: var(--accent-1);
+}
+
+.side {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  border: var(--border-default);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  box-shadow: var(--component-box-shadow);
+  overflow: hidden;
+}
+
+.stageHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  padding-top: calc(8px + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--border-default-color);
+}
+
+.side .stageHead {
+  padding-top: 8px;
+}
+
+.tabs {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--background-hover-color);
+}
+
+.tab {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-3);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &[aria-selected="true"] {
+    background: var(--background-color);
+    color: var(--accent-1);
+    font-weight: 600;
+    box-shadow: var(--component-box-shadow);
+  }
+}
+
+.iconBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent-1);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+  }
+}
+
+.stageBody {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.stageFrame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.code {
+  margin: 0;
+  padding: 12px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  counter-reset: line;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.codeLine {
+  display: block;
+  padding: 0 16px 0 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+
+  &::before {
+    display: inline-block;
+    width: 44px;
+    margin-right: 12px;
+    color: var(--accent-3);
+    text-align: right;
+    content: counter(line);
+    counter-increment: line;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+.codeMore {
+  padding: 8px 16px 16px;
+  color: var(--accent-3);
+  font-size: 12px;
+}
+
+.stageFoot {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-default-color);
+  background: var(--background-hover-color);
+
+  .btn {
+    flex: 1;
+  }
+}
+
+.side .stageFoot {
+  padding-bottom: 10px;
+}
+
+.stageNote {
+  flex: none;
+  padding: 6px 12px 8px;
+  color: var(--accent-3);
+  font-size: 12px;
+}
+
+// 카드와, 카드에서 띄우는 창을 함께 묶는 자리(옆 칸의 자리를 여기서 잰다)
+.cardBox {
+  flex-shrink: 0;
+  width: 100%;
+}

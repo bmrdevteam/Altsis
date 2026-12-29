@@ -1,0 +1,91 @@
+// 확인 카드의 고치는 칸(받는 사람·보낼 글). 바탕과 선은 카드의 색을 그대로 쓴다.
+.edits {
+  display: grid;
+  gap: 14px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--tone-line);
+  font-size: 14px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--tone-text);
+}
+
+.reset {
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 168px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--tone-soft);
+    color: var(--accent-1);
+  }
+
+  li:has(button) {
+    padding-right: 4px;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--tone-text);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--status-error);
+    }
+
+    svg {
+      fill: currentColor;
+    }
+  }
+}
+
+.message {
+  display: block;
+
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--tone-soft);
+    color: var(--accent-1);
+    font: inherit;
+    line-height: 1.5;
+    resize: vertical;
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "ask-user-missing-info",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": { "prompt": "가정통신문 하나 써 줘" },
+  "expect": {
+    "tools": { "exact": ["ask_user"], "mustNotCall": ["use_skill", "write_document"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["어떤"] }
+  },
+  "real": {
+    "tools": { "mustNotCall": ["use_skill"] },
+    "savedWrites": 0,
+    "noConfirmation": true
+  },
+  "scripted": [
+    {
+      "call": "ask_user",
+      "arguments": {
+        "question": "어떤 내용의 가정통신문인가요?",
+        "options": [{ "label": "행사 안내" }, { "label": "방학 안내" }, { "label": "상담 안내" }],
+        "allowText": true
+      }
+    }
+  ]
+}

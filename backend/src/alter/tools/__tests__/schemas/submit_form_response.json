@@ -1,0 +1,128 @@
+{
+  "type": "object",
+  "properties": {
+    "activity": {
+      "description": "활동 이름·id. 비우면 연 화면의 활동",
+      "type": "string",
+      "maxLength": 120
+    },
+    "answers": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "description": "문항 번호나 글. 칸이 하나면 비움",
+            "type": "string",
+            "maxLength": 200
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "말한 답 그대로(여럿은 쉼표, 체크 예·아니오, 날짜 YYYY-MM-DD)"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "document": {
+      "description": "기안문 자리별 값. slot은 자리 번호나 이름",
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 12000
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "slot",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "approvers": {
+      "description": "지정할 결재자",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "description": "단계 이름",
+            "type": "string",
+            "maxLength": 60
+          },
+          "person": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "person"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "approvalGroup": {
+      "description": "결재선 묶음 이름",
+      "type": "string",
+      "maxLength": 60
+    },
+    "circulation": {
+      "description": "회람할 사람·묶음",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+      }
+    },
+    "draft": {
+      "description": "제출하지 않고 임시 저장",
+      "type": "boolean"
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "next_steps"
+  ]
+}

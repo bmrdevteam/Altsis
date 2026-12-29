@@ -27,14 +27,16 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import style from "style/pages/courses/course.module.scss";
 
 // components
 import Popup from "components/popup/Popup";
 import Table from "components/tableV2/Table";
-import { useNavigate } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
+import { evaluationText } from "utils/evaluationText";
 import Button from "components/button/Button";
 
 type Props = {
@@ -53,7 +55,7 @@ type Props = {
 
 const Index = (props: Props) => {
   const { currentSeason } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const [changes, setChanges] = useState<any[]>([]);
   const [formEvaluationHeader, setFormEvaluationHeader] = useState<any[]>([]);
 
@@ -71,8 +73,8 @@ const Index = (props: Props) => {
         studentName: _change.studentName,
       };
       for (let i = 0; i < _change.labels.length; i++) {
-        before["evaluation." + _change.labels[i]] = _change.before[i];
-        after["evaluation." + _change.labels[i]] = _change.after[i];
+        before["evaluation." + _change.labels[i]] = evaluationText(_change.before[i]);
+        after["evaluation." + _change.labels[i]] = evaluationText(_change.after[i]);
       }
       changes.push(before);
       changes.push(after);
@@ -107,7 +109,7 @@ const Index = (props: Props) => {
         });
         props.setPopupActive(e);
       }}
-      title={"수정된 평가 항목"}
+      title={i18n.t("courses:updatedEval.title")}
       closeBtn
       contentScroll
       style={{ width: "900px" }}
@@ -121,7 +123,7 @@ const Index = (props: Props) => {
             props.setPopupActive(false);
           }}
         >
-          확인
+          {i18n.t("courses:c.ok")}
         </Button>
       }
     >
@@ -139,18 +141,18 @@ const Index = (props: Props) => {
               textAlign: "center",
             },
             {
-              text: "유형",
+              text: i18n.t("courses:updatedEval.type"),
               key: "type",
               fontSize: "12px",
               fontWeight: "600",
               type: "status",
               status: {
                 before: {
-                  text: "수정 전",
+                  text: i18n.t("courses:updatedEval.before"),
                   color: "#B33F00",
                 },
                 after: {
-                  text: "수정 후",
+                  text: i18n.t("courses:updatedEval.after"),
                   color: "#8657ff",
                 },
               },
@@ -158,7 +160,7 @@ const Index = (props: Props) => {
               textAlign: "center",
             },
             {
-              text: "이름",
+              text: i18n.t("courses:c.name"),
               key: "studentName",
               type: "text",
               textAlign: "center",

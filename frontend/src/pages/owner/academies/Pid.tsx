@@ -27,14 +27,20 @@
  *
  */
 
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { OwnerTabKey, ownerTab } from "./ownerTabs";
+import i18n from "i18n";
+import { Trans } from "react-i18next";
+import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
-import style from "style/pages/admin/schools.module.scss";
-
-// tab component
-import Tab from "components/tab/Tab";
+import FeatureSwitches from "components/featureSwitches/FeatureSwitches";
+import Loading from "components/loading/Loading";
+import { Tone } from "components/panel/Panel";
+import SideMenu, { SideMenuGroup, SideMenuItem, useOpenMenuItem } from "components/sideMenu/SideMenu";
+import AcademyMark from "./AcademyMark";
+import useAcademyFeatures from "./useAcademyFeatures";
 
 // tab elements
 import BasicInfo from "./tab/BasicInfo/Index";
@@ -42,15 +48,15 @@ import User from "./tab/User/Index";
 import School from "./tab/School/Index";
 import Backup from "./tab/Backup/Index";
 import Remove from "./tab/Remove/Index";
-import ChatSettings from "./tab/ChatSettings/Index";
-
-// import Setting from "./tab/Setting";
-import Skeleton from "components/skeleton/Skeleton";
+import BoardSettings from "./tab/BoardSettings/Index";
+import AISettings from "./tab/AISettings/Index";
+import AlterAudit from "./tab/AlterAudit/Index";
+import PlansTab from "./tab/Plans/Index";
 
 type Props = {};
 
 const CannotFindAcademy = ({ schoolId }: { schoolId?: string }) => {
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   return (
     <div
       style={{
@@ -61,15 +67,14 @@ const CannotFindAcademy = ({ schoolId }: { schoolId?: string }) => {
       }}
     >
       <div style={{ textAlign: "center" }}>
-        아카데미<strong>{schoolId}</strong>
-        를 찾을 수 없습니다 <br />
+        <Trans i18n={i18n} ns="owner" i18nKey="notFound.text" values={{ id: schoolId ?? "" }} components={{ b: <strong />, br: <br /> }} />
         <span
           style={{ cursor: "pointer" }}
           onClick={() => {
             navigate("/owner/academies", { replace: true });
           }}
         >
-          아카데미 목록으로 돌아가기
+          {i18n.t("owner:notFound.back")}
         </span>
       </div>
     </div>
@@ -103,49 +108,77 @@ const Academy = (props: Props) => {
     return <CannotFindAcademy />;
   }
 
-  return (
-    <>
-      <div className={style.section}>
-        <div style={{ display: "flex", gap: "24px" }}>
-          <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>
-              {academyData !== undefined ? (
-                `${academyData.academyName}(${academyData.academyId})`
-              ) : (
-                <Skeleton height="22px" width="20%" />
-              )}
-            </div>
-          </div>
-        </div>
+  if (isLoading || !academyData) return <Loading height={"calc(100vh - 55px)"} />;
+  return <AcademyMenu academyData={academyData} setAcademyData={setAcademyData} />;
+};
 
-        {!isLoading ? (
+/** 메뉴의 항목 하나. 이름과 예전 주소는 ownerTabs가 정한다 */
+const menuItem = (key: OwnerTabKey, icon: string, tone: Tone, element: React.ReactNode): SideMenuItem => ({
+  ...ownerTab(key, element),
+  icon,
+  tone,
+});
+
+const AcademyMenu = ({ academyData, setAcademyData }: { academyData: any; setAcademyData: React.Dispatch<any> }) => {
+  const navigate = useAppNavigate();
+  const open = useOpenMenuItem();
+  const props = { academyData, setAcademyData };
+  const { chat, board, drive, email, ai } = useAcademyFeatures({
+    ...props,
+    onOpen: { board: () => open("boards"), ai: () => open("ai") },
+  });
+  const switches = <FeatureSwitches features={[chat, board, drive, email, ai]} />;
+
+  const groups: SideMenuGroup[] = [
+    {
+      key: "school",
+      label: i18n.t("owner:menu.school"),
+      items: [
+        menuItem("schools", "school", "blue", <School />),
+        menuItem("users", "users", "teal", <User />),
+      ],
+    },
+    {
+      key: "features",
+      label: i18n.t("owner:menu.features"),
+      items: [
+        menuItem("features", "checkCircle", "gray", switches),
+        menuItem("boards", "dashboard", "green", <BoardSettings {...props} />),
+        menuItem("ai", "sparkle", "violet", (
           <>
-            <Tab
-              items={{
-                아카데미: (
-                  <BasicInfo
-                    academyData={academyData}
-                    setAcademyData={setAcademyData}
-                  />
-                ),
-                학교: <School />,
-                사용자: <User />,
-                채팅: (
-                  <ChatSettings
-                    academyData={academyData}
-                    setAcademyData={setAcademyData}
-                  />
-                ),
-                백업: <Backup />,
-                삭제: <Remove academyData={academyData} />,
-              }}
-            />
+            <FeatureSwitches features={[{ ...ai, onOpen: undefined }]} />
+            <AISettings {...props} showKeyEditor={false} showExternalMcp />
           </>
-        ) : (
-          <></>
-        )}
-      </div>
-    </>
+        )),
+      ],
+      inline: { covers: ["features", "boards", "ai"], element: switches },
+    },
+    {
+      key: "usage",
+      label: i18n.t("owner:menu.usage"),
+      items: [
+        menuItem("plans", "analyze", "green", <PlansTab {...props} />),
+        menuItem("alterAudit", "search", "gray", <AlterAudit academyId={academyData.academyId} isOwner />),
+      ],
+    },
+    {
+      key: "manage",
+      label: i18n.t("owner:menu.manage"),
+      items: [
+        menuItem("academy", "description", "gray", <BasicInfo {...props} />),
+        menuItem("backup", "save", "blue", <Backup />),
+        menuItem("remove", "trash", "red", <Remove academyData={academyData} />),
+      ],
+    },
+  ];
+
+  return (
+    <SideMenu
+      mark={<AcademyMark academy={academyData} />}
+      title={academyData.academyName}
+      onHome={() => navigate("/owner/academies")}
+      groups={groups}
+    />
   );
 };
 

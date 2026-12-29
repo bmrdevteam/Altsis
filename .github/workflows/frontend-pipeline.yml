@@ -4,6 +4,12 @@ on:
   push:
     branches: [frontend]
 
+# 같은 서버로 가는 배포는 한 번에 하나만 돈다. 늦게 시작한 배포가 먼저 끝나 앞 커밋이 새 커밋을 덮던 것(#2490).
+# 도는 배포는 끊지 않고(반쯤 올라간 서버가 남지 않게), 기다리는 것 가운데 마지막 커밋만 돈다.
+concurrency:
+  group: frontend-deploy
+  cancel-in-progress: false
+
 jobs:
   frontend-CI:
     name: frontend-CI/CD
@@ -16,6 +22,9 @@ jobs:
       # 체크아웃
       - name: Checkout
         uses: actions/checkout@v3
+        with:
+          # 새 소식(frontend/scripts/news): 이 서버에 올라간 PR인지 커밋 기록으로 가른다
+          fetch-depth: 0
 
       # 캐시 받아오기
       - name: Cache node modules
@@ -36,6 +45,9 @@ jobs:
           echo "REACT_APP_GOOGLE_CALENDAR_API_KEY=${{secrets.REACT_APP_GOOGLE_CALENDAR_API_KEY}}" >> .env
 
       - name: Install Dependencies and Build
+        env:
+          # 새 소식을 PR 설명에서 읽는 데만 쓴다
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           cd frontend
           yarn

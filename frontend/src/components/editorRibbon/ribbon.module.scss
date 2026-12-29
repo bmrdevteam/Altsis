@@ -1,0 +1,291 @@
+/* 네 모드의 도구 줄. 색은 CSS 변수만 쓴다. */
+.ribbon {
+  position: relative;
+  z-index: 4;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--background-color);
+  color: var(--text-color-1);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 8px;
+  background: var(--background-color-2);
+}
+
+.steps,
+.trail {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.trail {
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.tabs {
+  display: flex;
+  align-self: stretch;
+  margin-left: 6px;
+
+  button {
+    padding: 0 14px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--accent-2);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text-color-1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &[data-context] {
+      color: var(--primary-color);
+    }
+
+    &[aria-selected="true"] {
+      border-bottom-color: var(--primary-color);
+      background: var(--background-color);
+      color: var(--primary-color);
+    }
+  }
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 46px;
+  padding: 5px 8px;
+  box-sizing: border-box;
+
+  /* 펼친 창은 단추의 왼쪽에 맞춘다. 가운데에 맞추면 첫 단추의 창이 편집기 밖으로 잘린다 */
+  [data-editor-popup] {
+    left: 0;
+    transform: none;
+  }
+
+  /* 홈페이지·발표 도구의 고르는 칸 */
+  select {
+    height: 32px;
+    margin: 0 4px 0 0;
+    padding: 0 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+}
+
+/* 아이콘 단추. 도구 안의 이름 없는 단추(SiteButton 등)도 같은 모양이다 */
+.icon,
+.tools button:not([class]) {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-color-1);
+  cursor: pointer;
+}
+
+.named {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  /* 선으로 그린 그림(DocBarIcon)은 칠하지 않는다 */
+  svg[fill="none"] {
+    fill: none;
+  }
+}
+
+.icon,
+.named,
+.tools button:not([class]) {
+  &:hover:not(:disabled) {
+    background: var(--background-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  &[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--primary-color) 14%, var(--background-color));
+    color: var(--primary-color);
+  }
+}
+
+.line {
+  flex-shrink: 0;
+  width: 1px;
+  height: 20px;
+  margin: 0 5px;
+  background: var(--border-color);
+}
+
+/* 글자 크기처럼 단추 사이에 보이는 수 */
+.count {
+  min-width: 24px;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 이름과 지금 값이 함께 보이는 단추(「스타일 청람」) */
+.look {
+  composes: named;
+
+  &[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--primary-color) 14%, var(--background-color));
+  }
+}
+
+/* 색 동그라미 */
+.swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+}
+
+.palette {
+  position: absolute;
+  top: 38px;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  padding: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--background-color);
+  box-shadow: var(--component-box-shadow);
+}
+
+/* 값을 적는 판 */
+.panel {
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  box-shadow: 0 8px 24px var(--overlay-bg);
+}
+
+.note {
+  color: var(--accent-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.popup {
+  position: relative;
+  display: inline-flex;
+}
+
+.chooser {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color-2);
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ribbon[data-narrow] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 46px;
+  padding: 0 6px;
+
+  .tools {
+    flex: 1;
+    flex-wrap: nowrap;
+    min-width: 0;
+    padding: 5px 0;
+    overflow: auto hidden;
+    scrollbar-width: none;
+
+    > * {
+      flex-shrink: 0;
+    }
+
+    > select {
+      max-width: 110px;
+    }
+
+    /* 옆으로 미는 줄은 펼친 창을 자르므로 화면에 붙인다 */
+    [data-editor-popup] {
+      position: fixed;
+      top: auto;
+      left: 8px;
+      margin-top: 38px;
+      transform: none;
+    }
+  }
+
+  .trail .note {
+    display: none;
+  }
+
+  /* 도구가 놓일 자리를 남기려고 아이콘만 보인다. 이름은 화면 낭독기가 그대로 읽는다 */
+  .trail .named {
+    gap: 0;
+    padding: 0 7px;
+    font-size: 0;
+  }
+}

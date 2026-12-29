@@ -29,9 +29,13 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
+import { isSchoolManager } from "utils/schoolManager";
+import { printPage } from "utils/printArea";
 import style from "style/pages/courses/course.module.scss";
 
 import _ from "lodash";
@@ -42,68 +46,70 @@ import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import Popup from "components/popup/Popup";
 import Loading from "components/loading/Loading";
+import Svg from "assets/svg/Svg";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import CourseMetaInfo, { ConfirmedStatus } from "pages/courses/view/CourseMetaInfo";
+import CourseCoverImage, {
+  courseColorStyle,
+} from "pages/courses/view/CourseCoverImage";
+import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
+import { COURSE_LIST_TAB, courseListPath } from "pages/courses/courseTabKeys";
 
 type Props = {};
 
 const CoursePid = (props: Props) => {
   const { pid } = useParams<"pid">();
-  const { currentSeason, currentUser, currentRegistration } = useAuth();
+  const { currentSeason, currentUser, currentRegistration, currentSchool } =
+    useAuth();
   const { SyllabusAPI } = useAPIv2();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  // Alter가 확인 카드로 강의계획서 세부 항목을 저장하면(save_syllabus_info) 계획서를 다시 읽는다.
+  useEffect(() => onAlterRefresh("syllabus", () => setIsLoading(true)), []);
   const [syllabus, setSyllabus] = useState<any>();
+
+  useRegisterAlterSyllabusView({
+    enabled: !!syllabus && !isLoading,
+    course: syllabus,
+    formSyllabus: currentSeason?.formSyllabus,
+  });
 
   const [confirmStatusPopupActive, setConfirmStatusPopupActive] =
     useState<boolean>(false);
   const [confirmedStatus, setConfirmedStatus] =
-    useState<string>("notConfirmed");
+    useState<ConfirmedStatus>("notConfirmed");
 
-  const categories = () => {
-    return (
-      <>
-        {currentSeason?.subjects?.label && (
-          <div className={style.category}>
-            {_.join(currentSeason?.subjects.label, "/")}:{" "}
-            {_.join(syllabus.subject, "/")}
-          </div>
-        )}
-        <div className={style.category}>
-          강의실: {syllabus.classroom || "없음"}
-        </div>
-        <div className={style.category}>
-          시간:{" "}
-          {_.join(
-            syllabus?.time.map((timeBlock: any) => timeBlock.label),
-            ", "
-          )}
-        </div>
-        <div className={style.category}>학점: {syllabus.point}</div>
-        <div className={style.category}>수강정원: {syllabus.limit}</div>
-        <div className={style.category}>개설자: {syllabus.userName}</div>
-        <div className={style.category}>
-          멘토:{" "}
-          {_.join(
-            syllabus.teachers?.map((teacher: any) => teacher.userName),
-            ", "
-          )}
-        </div>
-        <div
-          className={style.category}
-          onClick={() => {
-            setConfirmStatusPopupActive(true);
-          }}
-        >
-          상태:{" "}
-          {confirmedStatus === "fullyConfirmed"
-            ? "승인됨"
-            : confirmedStatus === "notConfirmed"
-            ? "미승인"
-            : "승인중"}
-        </div>
-      </>
+  const metaItems = () => {
+    const items = [];
+    if (currentSeason?.subjects?.label) {
+      items.push({
+        label: _.join(currentSeason.subjects.label, "/"),
+        value: _.join(syllabus.subject, "/"),
+      });
+    }
+    items.push(
+      { label: i18n.t("courses:meta.classroom"), value: syllabus.classroom || i18n.t("courses:c.none") },
+      {
+        label: i18n.t("courses:meta.time"),
+        value: _.join(
+          syllabus?.time.map((timeBlock: any) => timeBlock.label),
+          ", "
+        ),
+      },
+      { label: i18n.t("courses:meta.point"), value: String(syllabus.point) },
+      { label: i18n.t("courses:meta.limit"), value: String(syllabus.limit) },
+      { label: i18n.t("courses:meta.owner"), value: syllabus.userName },
+      {
+        label: i18n.t("courses:meta.teacher"),
+        value: _.join(
+          syllabus.teachers?.map((teacher: any) => teacher.userName),
+          ", "
+        ),
+      }
     );
+    return items;
   };
 
   useEffect(() => {
@@ -113,13 +119,22 @@ const CoursePid = (props: Props) => {
           setSyllabus(syllabus);
 
           if (syllabus.season !== currentSeason._id) {
-            navigate("/courses#개설%20수업", { replace: true });
+            navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
+            return;
           }
-          if (_.find(syllabus.teachers, { _id: currentUser._id })) {
+          if (
+            _.find(syllabus.teachers, { _id: currentUser._id }) ||
+            isSchoolManager(
+              currentUser,
+              syllabus.school || currentSchool?._id
+            )
+          ) {
             navigate("/courses/mentoring/" + syllabus._id, { replace: true });
+            return;
           }
           if (syllabus.user !== currentUser._id) {
-            navigate("/courses#개설%20수업", { replace: true });
+            navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
+            return;
           }
 
           // is this syllabus fully confirmed?
@@ -160,24 +175,95 @@ const CoursePid = (props: Props) => {
             display: "flex",
             color: "var(--accent-1)",
             justifyContent: "space-between",
+            alignItems: "center",
           }}
         >
-          <div style={{ wordBreak: "keep-all" }} title="목록으로 이동">
+          <div style={{ wordBreak: "keep-all" }} title={i18n.t("courses:created.toList")}>
             <span>&nbsp;/&nbsp;</span>
             <span
               style={{ cursor: "pointer" }}
               onClick={() => {
-                navigate("/courses#개설%20수업", { replace: true });
+                navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
               }}
             >
-              {`개설한 수업 목록 / ${pid}`}
+              {i18n.t("courses:created.crumb", { pid })}
             </span>
+          </div>
+          <div className={style.no_print} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            {currentRegistration?.permissionSyllabusV2 && (
+              <>
+                <Button
+                  type={"ghost"}
+                  style={{
+                    borderRadius: "4px",
+                    height: "32px",
+                    boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
+                  }}
+                  onClick={() => {
+                    navigate(`/courses/edit/${pid}`, { replace: true });
+                  }}
+                  disabled={confirmedStatus !== "notConfirmed"}
+                >
+                  {i18n.t("courses:c.edit")}
+                </Button>
+                <Button
+                  type={"ghost"}
+                  style={{
+                    borderRadius: "4px",
+                    height: "32px",
+                    boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
+                  }}
+                  onClick={() => {
+                    if (window.confirm(i18n.t("courses:c.confirmDelete")) === true) {
+                      SyllabusAPI.DSyllabus({ params: { _id: syllabus._id } })
+                        .then(() => {
+                          alert(SUCCESS_MESSAGE);
+                          navigate(courseListPath(COURSE_LIST_TAB.created));
+                        })
+                        .catch((err) => {
+                          ALERT_ERROR(err);
+                        });
+                    } else {
+                      return false;
+                    }
+                  }}
+                >
+                  {i18n.t("courses:c.delete")}
+                </Button>
+              </>
+            )}
+            <div
+              className={`btn ${style.print_btn}`}
+              onClick={() => {
+                printPage(syllabus?.classTitle);
+              }}
+              title={i18n.t("courses:c.print")}
+            >
+              <Svg type={"print"} />
+            </div>
           </div>
         </div>
 
-        <div className={style.title}>{syllabus.classTitle}</div>
-        <div className={style.categories_container}>
-          <div className={style.categories}>{categories()}</div>
+        <div
+          className={style.course_header}
+          style={courseColorStyle(syllabus.coverColor, syllabus._id)}
+        >
+          <CourseCoverImage
+            coverImage={syllabus.coverImage}
+            coverColor={syllabus.coverColor}
+            classTitle={syllabus.classTitle}
+            syllabusId={syllabus._id}
+          />
+          <div className={style.course_header_info}>
+            <div className={style.title}>{syllabus.classTitle}</div>
+            <div className={style.meta_section}>
+              <CourseMetaInfo
+                items={metaItems()}
+                confirmedStatus={confirmedStatus}
+                onStatusClick={() => setConfirmStatusPopupActive(true)}
+              />
+            </div>
+          </div>
         </div>
         <Divider />
         <EditorParser
@@ -186,60 +272,11 @@ const CoursePid = (props: Props) => {
           defaultValues={syllabus.info}
           data={currentSeason?.formSyllabus}
         />
-        <div style={{ height: "24px" }}></div>
-        <Divider />
-
-        {currentRegistration?.permissionSyllabusV2 && (
-          <>
-            <Button
-              type={"ghost"}
-              style={{
-                borderRadius: "4px",
-                height: "32px",
-                boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-                marginTop: "12px",
-              }}
-              onClick={() => {
-                navigate(`/courses/edit/${pid}`, { replace: true });
-              }}
-              disabled={confirmedStatus !== "notConfirmed"}
-            >
-              수정
-            </Button>
-            <Button
-              type={"ghost"}
-              style={{
-                borderRadius: "4px",
-                height: "32px",
-                boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-                marginTop: "12px",
-              }}
-              onClick={() => {
-                if (window.confirm("정말 삭제하시겠습니까?") === true) {
-                  SyllabusAPI.DSyllabus({ params: { _id: syllabus._id } })
-                    .then(() => {
-                      alert(SUCCESS_MESSAGE);
-                      navigate("/courses#개설%20수업");
-                    })
-                    .catch((err) => {
-                      ALERT_ERROR(err);
-                    });
-                } else {
-                  return false;
-                }
-              }}
-            >
-              삭제
-            </Button>
-          </>
-        )}
-
-        <div style={{ height: "24px" }}></div>
       </div>
       {confirmStatusPopupActive && (
         <Popup
           setState={setConfirmStatusPopupActive}
-          title="승인 상태"
+          title={i18n.t("courses:c.confirmTitle")}
           closeBtn
         >
           <Table
@@ -254,27 +291,27 @@ const CoursePid = (props: Props) => {
                 textAlign: "center",
               },
               {
-                text: "멘토 ID",
+                text: i18n.t("courses:c.teacherId"),
                 key: "userId",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "멘토 이름",
+                text: i18n.t("courses:c.teacherName"),
                 key: "userName",
                 type: "text",
                 textAlign: "center",
               },
 
               {
-                text: "상태",
+                text: i18n.t("courses:c.status"),
                 key: "confirmed",
                 width: "120px",
                 textAlign: "center",
                 type: "status",
                 status: {
                   false: {
-                    text: "미승인",
+                    text: i18n.t("courses:c.notConfirmed"),
                     color: "red",
                     onClick: (e: any) => {
                       if (e._id === currentUser._id) {
@@ -292,13 +329,13 @@ const CoursePid = (props: Props) => {
                     },
                   },
                   true: {
-                    text: "승인됨",
+                    text: i18n.t("courses:c.confirmed"),
                     color: "green",
                     onClick: (e: any) => {
                       if (e._id === currentUser._id) {
                         if (syllabus?.count !== 0) {
                           alert(
-                            "수강신청한 학생이 있으면 승인을 취소할 수 없습니다."
+                            i18n.t("courses:c.cantCancelConfirm")
                           );
                         } else {
                           SyllabusAPI.UCancleConfirmSyllabus({

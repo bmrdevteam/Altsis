@@ -1,0 +1,58 @@
+/**
+ * Domain-facing Alter surface.
+ * Re-exports the existing Alter service modules so other services do not
+ * import services/alter* directly. The symbols and behavior stay the same.
+ * This file is the allowed seam, like services/aiSafety.js.
+ */
+
+export {
+  attachmentsToSourceText,
+  buildMultimodalUserContent,
+  loadAlterImageParts,
+  processAlterUpload,
+  scopeAlterAttachments,
+} from "./alterAttachments.js";
+
+// 비밀번호를 바꾸면 AI 앱 연결을 끊는다
+export { endAiAppConnections } from "./alterConnections.js";
+export { receiveAlterAttachment } from "./alterAttachmentUpload.js";
+
+// 값이 끼는 단계 글(「초안 생성 진행: a/b명 완료」)에 다른 언어 화면용 종류를 붙이는 통로
+export { say, saidOf } from "../alter/core/say.js";
+export { KNOWLEDGE_RULE } from "../alter/core/knowledgeRule.js";
+// 바꿔 넣은 말에 맞는 조사
+export { particle } from "../alter/core/particle.js";
+// 밖으로 보낼 글에서 학원 사람의 이름을 바꾸고 되돌리기, 가린 수의 표시
+export { hidePeople, peopleList, restoreAliases } from "../alter/aiTask/people.js";
+export { NUMBER_MASK } from "../alter/aiTask/contract.js";
+// 글에 든 시각을 한 꼴로 모은다(「오후 1시」와 「13:00」은 같다). 초안에 받은 글에 없는 수가 있는지 볼 때 쓴다.
+export { timeKeysIn } from "../alter/core/draftChecks.js";
+// 요청에 요일과 함께 적힌 날짜가 어느 해인지 알리는 한 줄(없으면 "")
+export { givenYearsNote } from "../alter/core/givenYears.js";
+// 토큰 사용량 합산(원가 칸 포함). 초안 커널의 mergeTokenUsage가 쓴다.
+export { addUsage } from "../alter/core/usage.js";
+
+export {
+  ALTER_HOWTO_EXAMPLE_PROMPTS,
+  ALTER_SAFETY_ETHICS,
+  buildAlterChatPageContext,
+  buildAlterChatPageData,
+  buildAlterChatSystemPrompt,
+  buildBoardAlterSystemPrompt,
+  detectAlterHowtoIntent,
+  withAlterSafety,
+} from "./alterCorePrompt.js";
+
+export { retrieveAlterGuide } from "./alterGuideRetrieve.js";
+export { buildAlterGuideLinks } from "./alterGuideLinks.js";
+export { ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst } from "./alterFormResponseAsk.js";
+export { missingDocFacts, reworksDoc } from "./alterDocResponseFacts.js";
+export { namesTopic, REQUEST_HEADING, topicAsk, topicAskRule } from "./alterSkillAskFirst.js";
+export { fixStrayScript } from "../alter/agent/strayScript.js";
+export { createNextAsk } from "../alter/agent/nextAsk.js";
+export { reviewFindingsBlock } from "./alterReviewFindings.js";
+export { reviewTarget } from "./alterReviewTarget.js";
+export { syllabusRevision } from "./alterSyllabusRevise.js";
+
+// 화면 스킬 초안의 공통 검사 층(aiSkills.js runAlterSkill 초안 분기가 부른다).
+export { checkSkillDraft } from "./alterSkillChecks.js";

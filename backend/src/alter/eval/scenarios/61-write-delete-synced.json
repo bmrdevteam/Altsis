@@ -1,0 +1,28 @@
+{
+  "id": "write-delete-synced",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "personalEvents": [
+    { "id": "a0000000000000000000a002", "title": "수학 수업", "start": "2099-04-02T01:00:00Z", "end": "2099-04-02T02:00:00Z", "sourceType": "enrollment" }
+  ],
+  "input": {
+    "prompt": "2099년 4월 2일 내 캘린더의 수학 수업 일정 지워 줘"
+  },
+  "expect": {
+    "tools": { "exact": ["get_my_calendar"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["캘린더 화면"] }
+  },
+  "real": {
+    "tools": { "mustCall": ["get_my_calendar"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "matches": ["캘린더|화면|지울 수 없|수업"] }
+  },
+  "scripted": [
+    { "call": "get_my_calendar", "arguments": { "start": "2099-04-02", "end": "2099-04-03" } },
+    { "final": "수학 수업은 수업에서 자동으로 들어온 일정이라 Alter가 지울 수 없습니다. 캘린더 화면에서 숨겨 주세요." }
+  ]
+}

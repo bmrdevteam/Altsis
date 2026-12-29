@@ -1,0 +1,87 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "교과 활동 자기평가서",
+  "description": "학기 말에 배우고 자란 것을 근거와 함께 적습니다. 학교생활기록부를 쓸 때 참고합니다.",
+  "category": "lesson",
+  "payload": {
+    "title": "교과 활동 자기평가서",
+    "description": "학기 말에 배우고 자란 것을 근거와 함께 적습니다. 학교생활기록부를 쓸 때 참고합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "가장 기억에 남는 활동과 내가 한 일",
+        "type": "textarea",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "새로 알게 되거나 할 수 있게 된 것",
+        "type": "textarea",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "어려웠던 점과 해결한 방법",
+        "type": "textarea",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "더 알고 싶어서 스스로 찾아본 것",
+        "type": "textarea",
+        "required": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "친구와 함께하며 맡은 역할",
+        "type": "textarea",
+        "required": false,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "나의 참여 정도",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "아쉽다",
+          "maxLabel": "만족한다"
+        },
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "근거 자료",
+        "type": "file",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "교사 메모",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

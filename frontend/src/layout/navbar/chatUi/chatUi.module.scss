@@ -1,0 +1,1175 @@
+/* Shared chat chrome for Navbar Chat + Alter */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1099;
+}
+
+.overlayExpanded {
+  inset: 56px 0 0 0;
+  background: color-mix(in srgb, var(--accent-1) 18%, transparent);
+  z-index: 1250;
+}
+
+.panel {
+  z-index: 1100;
+  box-shadow: var(--component-box-shadow);
+  /* 아이콘 위치가 달라도 뷰포트 오른쪽에 붙여 Alter와 동일하게 맞춤.
+     상단바에 딱 붙지 않도록 여유를 둔다. */
+  position: fixed;
+  right: 8px;
+  top: 64px;
+  /* 채팅과 Alter가 같은 크기를 쓴다. 너비는 Alter 옆 창이 쓰던 520px. */
+  width: min(520px, calc(100vw - 16px));
+  /* 내용이 적어도(새 대화 등) 창이 줄어들지 않게 높이를 정해 둔다. */
+  height: min(700px, calc(100vh - 80px));
+  /* 휴대폰 주소창·화면 키보드를 뺀 실제 보이는 높이(dvh). 100vh는 그 아래까지 잡아 입력창이 가려졌다. */
+  height: min(700px, calc(100dvh - 80px));
+  border-radius: 8px;
+  background-color: var(--background-color);
+  border: var(--border-default);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  // hidden은 눈에만 가려질 뿐 코드·초점으로는 구른다. 창 자체가 구르면 머리가 사라지고 입력창이 위로 올라가므로 아예 구르지 않게 한다.
+  @supports (overflow: clip) {
+    overflow: clip;
+  }
+}
+
+/* Alter 창은 팝업(z-index 2024~2026) 위에 둔다. 팝업을 연 채로 Alter에게 물을 수 있게(#965). */
+.panel.panelAboveDialogs {
+  z-index: 2030;
+}
+
+/* 그 바깥 누름 받이. 팝업 위에서 눌러도 Alter가 먼저 닫히게 창 바로 아래 층에 둔다. */
+.overlay.overlayAboveDialogs {
+  z-index: 2029;
+}
+
+.panelExpanded {
+  position: fixed;
+  top: 56px;
+  right: 0;
+  left: auto;
+  width: min(720px, 100vw);
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
+  max-height: none;
+  border-radius: 0;
+  border-right: none;
+  border-top: none;
+  border-bottom: none;
+  z-index: 1300;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: var(--border-default, 1px solid #e0e0e0);
+  background-color: var(--background-color);
+  flex-shrink: 0;
+}
+
+.titleArea {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.titleInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+  margin: 0;
+}
+
+.subtitle {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.iconBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-1);
+  line-height: 0;
+
+  &:hover {
+    background-color: var(--background-secondary, #f5f5f5);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  svg {
+    fill: var(--accent-1);
+  }
+}
+
+/* 크게 보기·전체 화면처럼 비슷한 버튼은 아이콘 옆에 짧은 글자를 붙여 구분한다 */
+.labeledBtn {
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+.btnLabel {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--accent-1);
+  white-space: nowrap;
+}
+
+/* 좁은 화면에서는 크게 보기만 남으므로 아이콘만 둔다 */
+@media (max-width: 719px) {
+  .labeledBtn {
+    padding: 6px;
+  }
+
+  .btnLabel {
+    display: none;
+  }
+}
+
+.listShell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.listItems {
+  position: relative; // 까닭은 Alter.module.scss의 .body
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  padding-bottom: 64px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.listFooter {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-top: var(--border-default, 1px solid #e0e0e0);
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  position: relative;
+  box-sizing: border-box;
+  color: var(--accent-1);
+
+  &:hover {
+    background-color: var(--background-secondary, #f5f5f5);
+
+    .listMenuBtn {
+      opacity: 1;
+    }
+  }
+}
+
+.listRowActive {
+  background-color: var(--chat-active-bg, #e8f0fe);
+
+  &:hover {
+    background-color: var(--chat-active-bg, #e8f0fe);
+  }
+}
+
+.listRowSelected {
+  background-color: color-mix(
+    in srgb,
+    var(--primary-color, #4a90d9) 10%,
+    var(--background-color)
+  );
+
+  &:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--primary-color, #4a90d9) 14%,
+      var(--background-color)
+    );
+  }
+}
+
+.listCheck {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--primary-color, #4a90d9);
+    cursor: pointer;
+  }
+}
+
+.listLeading {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.listInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.listHeaderRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.listTitle {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.listTitleInput {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--accent-1);
+  background: var(--background-color);
+  border: 1px solid var(--primary-color);
+  border-radius: 6px;
+  padding: 4px 8px;
+  outline: none;
+}
+
+.listCount {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--accent-3);
+}
+
+.listTime {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--accent-3);
+  white-space: nowrap;
+}
+
+.listPreview {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--accent-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listMenu {
+  position: relative;
+  flex-shrink: 0;
+  align-self: center;
+  z-index: 5;
+}
+
+.listMenuBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s, background-color 0.15s;
+
+  &:hover {
+    background-color: var(--background-tertiary, #ebebeb);
+  }
+}
+
+.listMenuDropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 140px;
+  background-color: var(--component-color, #ffffff);
+  border-radius: 8px;
+  box-shadow:
+    0 2px 6px 2px rgba(0, 0, 0, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+  z-index: 9999;
+  overflow: hidden;
+  padding: 4px 0;
+}
+
+.listMenuItem {
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 8px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent-1);
+  font-family: inherit;
+  text-align: left;
+
+  svg {
+    fill: var(--accent-2);
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background-color: var(--background-secondary, #f5f5f5);
+
+    svg {
+      fill: var(--accent-1);
+    }
+  }
+}
+
+.listMenuItemDanger {
+  color: var(--color-r3, #f44336);
+
+  svg {
+    fill: var(--color-r3, #f44336);
+  }
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.emptyStateText {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--accent-2);
+  margin: 0;
+}
+
+.emptyStateSub {
+  font-size: 13px;
+  color: var(--accent-3);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.bubble {
+  max-width: 100%;
+  width: fit-content;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-top: 10px;
+}
+
+.bubbleWide {
+  max-width: 100%;
+  align-self: stretch;
+  width: 100%;
+}
+
+.bubbleOwn {
+  align-self: flex-end;
+  background-color: var(--chat-own-bg, #e8f5e9);
+  color: var(--accent-1);
+}
+
+.bubbleOther {
+  align-self: flex-start;
+  background-color: var(--background-secondary, #f1f3f4);
+  color: var(--accent-1);
+}
+
+.bubbleDeleted {
+  opacity: 0.6;
+}
+
+.bubbleMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+
+.bubbleTime {
+  font-size: 10px;
+  color: var(--accent-3);
+  margin-top: 0;
+  text-align: right;
+  font-weight: 400;
+}
+
+.bubbleTimeRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 3px;
+  min-width: 0;
+}
+
+.bubbleTimeMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.unreadCount {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary-color, #4a90d9);
+  line-height: 1;
+}
+
+.inputContainer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  padding: 8px 12px;
+  border-top: var(--border-default, 1px solid #e0e0e0);
+  background-color: var(--background-color);
+  flex-shrink: 0;
+}
+
+.inputBar {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  background-color: var(--background-secondary, #f1f3f4);
+  border-radius: 24px;
+  padding: 4px;
+  transition: background-color 0.15s, box-shadow 0.15s;
+
+  &:focus-within {
+    background-color: var(--component-color, #ffffff);
+    box-shadow: 0 0 0 1px var(--accent-1);
+  }
+}
+
+// 두 줄 상자: 글이 윗줄을 다 쓰고, 단추는 아랫줄에 모인다.
+.withTools {
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px;
+
+  > .textarea {
+    flex: 1 0 100%;
+    padding: 4px 8px 2px;
+  }
+}
+
+.tools {
+  // 안의 단추들이 이 너비에 맞춰 줄어든다(AlterStrip.module.scss의 @container)
+  container-type: inline-size;
+  flex: 1;
+  min-width: 0;
+}
+
+.textarea {
+  flex: 1;
+  min-height: 32px;
+  max-height: 240px;
+  resize: none;
+  overflow-y: auto;
+  border: none;
+  outline: none;
+  padding: 6px 4px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  background: transparent;
+  color: var(--accent-1);
+  box-sizing: border-box;
+
+  &::placeholder {
+    color: var(--accent-3);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+  }
+}
+
+.sendButton {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-4, #9aa0a6);
+  transition: color 0.15s, background-color 0.15s;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--component-hover-color, #ebebeb);
+  }
+
+  &.active {
+    color: var(--chat-send-color, #1a73e8);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.inputHint {
+  flex: 1;
+  align-self: center;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--accent-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slotBtn {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-3);
+  transition: color 0.15s, background-color 0.15s;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--component-hover-color, #ebebeb);
+    color: var(--accent-1);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.actionMenuWrap {
+  position: relative;
+  flex-shrink: 0;
+  align-self: flex-end;
+}
+
+.composerMenu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  min-width: 160px;
+  background-color: var(--component-color, #ffffff);
+  border-radius: 8px;
+  box-shadow:
+    0 2px 6px 2px rgba(0, 0, 0, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+  z-index: 20;
+  overflow: hidden;
+  padding: 4px 0;
+}
+
+.composerMenuItem {
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 8px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  display: block;
+  color: var(--accent-1);
+  font-family: inherit;
+  text-align: left;
+
+  &:hover:not(:disabled) {
+    background-color: var(--background-secondary, #f5f5f5);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.loading {
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--accent-3);
+}
+
+.messageStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.messageStackOwn {
+  align-items: flex-end;
+}
+
+.messageActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: visible;
+  transition: opacity 0.15s;
+}
+
+.actionsVisible .messageActions,
+.messageExtras:hover .messageActions,
+.messageExtras:focus-within .messageActions,
+.messageActionsOpen {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 마우스를 올리면 말풍선 위에 뜨는 작은 도구 막대 (보드 채팅, 시안 A).
+ * 자리는 쓰는 쪽(말풍선 칸)이 position으로 정한다. 마우스 없는 기기에서는 길게 누르기 메뉴를 쓰므로 숨긴다. */
+.messageToolbar {
+  width: auto;
+  height: auto;
+  gap: 2px;
+  padding: 3px;
+  background: var(--component-color, #fff);
+  border: var(--border-default, 1px solid #e1e4ea);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  z-index: 3;
+}
+
+@media (hover: none) {
+  .messageToolbar {
+    display: none;
+  }
+}
+
+.toolbarBtn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-2);
+  font-size: 15px;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--background-secondary, #f1f3f6);
+    color: var(--accent-1);
+  }
+}
+
+.actionMenu {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  z-index: 2010;
+  display: block;
+  width: 180px;
+  height: auto;
+  min-height: 72px;
+  padding: 4px;
+  box-sizing: border-box;
+  background: var(--component-color, #fff);
+  border: var(--border-default, 1px solid #e0e0e0);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow, 0 2px 8px rgba(0, 0, 0, 0.08));
+}
+
+.actionMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-family: inherit;
+  color: var(--accent-1);
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  white-space: nowrap;
+  appearance: none;
+
+  /* 앱 아이콘(svg) 한 벌: 글자색을 따르고 조금 옅게 */
+  svg {
+    flex-shrink: 0;
+    fill: currentColor;
+    opacity: 0.7;
+  }
+
+  &:hover {
+    background-color: var(--background-secondary, #f5f5f5);
+  }
+}
+
+.actionMenuItemDanger {
+  color: var(--status-error, #f44336);
+}
+
+.actionMenuWarn {
+  margin: 0;
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--accent-1);
+  white-space: nowrap;
+}
+
+.actionBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-3);
+  font-size: 13px;
+  line-height: 1;
+  font-family: inherit;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover {
+    background-color: var(--background-secondary, #f5f5f5);
+  }
+}
+
+.actionBtnReact {
+  font-size: 14px;
+}
+
+.actionBtnDanger {
+  color: var(--status-error, #f44336);
+
+  &:hover {
+    color: var(--status-error, #f44336);
+  }
+}
+
+.presetRow {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  z-index: 2010;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  box-sizing: border-box;
+  background: var(--component-color, #fff);
+  border: var(--border-default, 1px solid #e0e0e0);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow, 0 2px 8px rgba(0, 0, 0, 0.08));
+}
+
+.presetEmoji {
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0;
+
+  &:hover {
+    background-color: var(--background-secondary, #f5f5f5);
+  }
+}
+
+.reactionBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+  max-width: 100%;
+}
+
+.reactionBarEnd {
+  justify-content: flex-end;
+}
+
+.reactionChip {
+  border: 1px solid var(--border-default-color, rgba(0, 0, 0, 0.12));
+  background: var(--background-color);
+  color: var(--accent-1);
+  border-radius: 12px;
+  padding: 1px 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &:hover {
+    background: var(--background-hover-color, var(--component-color));
+  }
+}
+
+.reactionChipMine {
+  border-color: var(--primary-color, #4a90d9);
+  background: color-mix(in srgb, var(--primary-color, #4a90d9) 12%, transparent);
+}
+
+.reactionAdd {
+  border: 1px dashed var(--border-default-color, rgba(0, 0, 0, 0.2));
+  background: transparent;
+  color: var(--accent-3);
+  border-radius: 12px;
+  padding: 1px 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emojiPickerPortal {
+  position: fixed;
+  z-index: 2000;
+}
+
+.emojiPickerFallback {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+/* 새 디자인 스타일(베타): 말풍선을 보드 채팅과 같은 모양으로.
+ * 상대 말은 옅은 회색, 내 말은 테마색을 옅게 깐다. */
+:global(:root[data-style="modern"]) {
+  .bubble {
+    margin-top: 4px;
+    padding: 9px 13px;
+    border-radius: 16px;
+    line-height: 1.5;
+    /* 베타 테마는 글자를 조금 키워 읽기 쉽게 한다 */
+    font-size: 15px;
+  }
+
+  .bubbleOwn {
+    background-color: var(--chat-mine-bg);
+  }
+
+  .bubbleOther {
+    background-color: var(--chat-theirs-bg);
+  }
+}
+
+/* 시간·읽음·메뉴를 말풍선 옆에 두는 줄 (metaOutside) */
+.bubbleLine {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 4px;
+
+  > .bubble {
+    margin-top: 0;
+  }
+
+  .bubbleTimeRow {
+    flex-direction: row-reverse;
+    flex-shrink: 0;
+    margin-top: 0;
+    padding-bottom: 3px;
+  }
+
+  .bubbleTimeMeta {
+    margin-left: 0;
+  }
+}
+
+/* 내 말: 시간이 말풍선 왼쪽에 붙는다 */
+.bubbleLineOwn {
+  flex-direction: row-reverse;
+
+  .bubbleTimeRow {
+    flex-direction: row;
+  }
+}
+
+// 모던 크게 보기는 목록과 대화를 나란히 두므로 더 넓게
+:global(:root[data-style="modern"]) .panelExpanded {
+  width: min(1040px, 100vw);
+}
+
+/* ─── 새 디자인 스타일(베타): Alter 패널 (.panelAssistant) ───
+ * ChatPanelShell tone="assistant"와 Alter 전체 화면 루트에만 붙는다.
+ * 상단 채팅 창은 바뀌지 않는다. 기존 스타일에서는 규칙이 없다. */
+:global(:root[data-style="modern"]) {
+  // Alter는 2단 목록이 없으므로 기존 폭(720px)을 유지한다
+  .panelExpanded.panelAssistant {
+    width: min(720px, 100vw);
+  }
+
+  .panelAssistant {
+    // 외곽 경계는 --border-default 그대로 (고대비 2px 유지)
+    background-color: var(--card-bg);
+
+    // 헤더: 굵은 구분선 대신 얇은 선
+    .header {
+      min-height: 52px;
+      box-sizing: border-box;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-default-color);
+      background-color: var(--card-bg);
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--accent-3);
+    }
+
+    .iconBtn {
+      border-radius: var(--radius-sm);
+
+      &:hover:not(:disabled) {
+        background-color: var(--background-hover-color);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 1px;
+      }
+    }
+
+    // 발신자 줄 (나 / Alter + 스킬 태그)
+    .bubbleMeta {
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-2);
+    }
+
+    // 초안·검토 결과를 담는 넓은 말풍선은 카드처럼
+    .bubbleWide {
+      border-radius: var(--card-radius);
+      padding: 12px 14px;
+    }
+
+    // 대화 목록 행
+    .listRow {
+      border-radius: var(--radius-md);
+
+      &:hover {
+        background-color: var(--row-hover-bg);
+      }
+    }
+
+    .listRowActive {
+      background-color: var(--chat-mine-bg);
+
+      &:hover {
+        background-color: var(--chat-mine-bg);
+      }
+    }
+
+    // 입력창: 알약 대신 둥근 사각 카드
+    .inputBar {
+      border: var(--border-default);
+      border-radius: var(--card-radius);
+      background-color: var(--card-bg);
+      transition: border-color 0.15s, box-shadow 0.15s;
+
+      &:focus-within {
+        background-color: var(--card-bg);
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px
+          color-mix(in srgb, var(--primary-color) 15%, transparent);
+      }
+    }
+
+    .sendButton,
+    .slotBtn {
+      border-radius: 50%;
+
+      &:hover:not(:disabled) {
+        background: var(--background-hover-color);
+      }
+    }
+
+    // 빈 상태: 아이콘 위아래 여백을 넓히고 글은 가운데 좁게
+    .emptyState {
+      gap: 8px;
+      padding: 40px 24px;
+    }
+
+    .emptyStateText {
+      max-width: 320px;
+      margin-top: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent-1);
+    }
+
+    .emptyStateSub {
+      max-width: 320px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--accent-3);
+    }
+  }
+}
+
+// 고대비 테마: Alter 머리글 아래 선도 2px로
+:global(:root[data-style="modern"][data-theme="high-contrast"]) .panelAssistant .header {
+  border-bottom: var(--border-default);
+}
+
+/* 메시지 창 전체 화면: 상단바 아래를 가득 채운다(보드 채팅을 크게 보기) */
+:global(:root) .panel.panelExpanded.panelFullscreen {
+  left: 0;
+  right: 0;
+  width: 100vw;
+}
+
+/* 좁은 화면에서는 크게 보기가 이미 화면 전체라 전체 화면 버튼을 숨긴다 */
+@media (max-width: 719px) {
+  .fullscreenBtn {
+    display: none;
+  }
+}

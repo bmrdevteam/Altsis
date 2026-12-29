@@ -1,0 +1,15 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T03:23:02Z",
+  "model": "gemini-3.5-flash-lite",
+  "after": "#1676 (test-backend 35f6fca2)",
+  "summary": { "cases": 6, "passed": 3, "alt": 18.78, "toolSteps": 4 },
+  "results": [
+    { "id": "rf-list", "pass": false, "fail": "비용 3.74 Alt > 상한 3", "alt": 3.74, "steps": 1, "tools": ["manage_record_form"], "note": "따옴표 이름 없는 턴은 미리 읽지 않음(목록 읽기 → 답). 내용 맞음." },
+    { "id": "rf-add", "pass": false, "fail": "결과 꼴 text(기대 confirm|ask)", "alt": 1.89, "steps": 0, "note": "미리 읽은 「없는 이름」 대조 줄을 「없다」로 읽고 직접 만들라고 안내. 다음 PR에서 만들기 요청이면 add_item으로 바로 만들라는 문장을 앞에 둠." },
+    { "id": "rf-purge-missing", "pass": true, "alt": 1.89, "steps": 0, "note": "r2 3.84 → 1.89. 도구 없이 없다고 답하고 있는 항목을 알림." },
+    { "id": "pe-grade-only", "pass": false, "fail": "비용 5.87 Alt > 상한 4", "alt": 5.87, "steps": 2, "tools": ["find_settings", "manage_permission_exceptions"], "note": "r2 3단계 7.59 → 2단계 5.87(open_work 왕복 빠짐). 1학년 14명 허용 예외 카드." },
+    { "id": "link-add", "pass": true, "alt": 3.9, "steps": 1, "tools": ["manage_school_links"] },
+    { "id": "rem-missing", "pass": true, "alt": 1.49, "steps": 0, "note": "r2 4.37 → 1.49. 도구 없이 없다고 답하고 새로 만들지 물음." }
+  ]
+}

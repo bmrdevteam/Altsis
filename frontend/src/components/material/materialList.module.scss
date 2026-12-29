@@ -1,0 +1,198 @@
+// 자료 목록(#2386). 틀은 보드 활동·문서 탭의 것(altBoard.module.scss)을 쓰고, 여기에는 이 목록에만 있는 것만 둔다.
+// 색은 모든 화면 스타일에 있는 값만 쓴다. --background-color-2, --border-color, --text-color-1·2는
+// 새 디자인(data-style="modern")에서만 정해져 있어, 다른 스타일에서는 배경·테두리가 비어 보인다.
+
+// 머리줄의 범위 고르기(이 보드 / 전체): 나란한 알약 두 개, 고른 쪽이 떠 보인다.
+.scope {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--background-hover-color);
+}
+
+.scopeOption {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-3);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}
+
+.scopeOptionOn {
+  background: var(--background-color);
+  color: var(--accent-1);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--border-default-color);
+}
+
+// 보드 메인의 자료 탭: 패널 테두리·머리줄 없이 탭 바로 아래에 놓인다.
+.main {
+  padding-top: 16px;
+}
+
+// 검색 칸 옆의 보드 고르기
+.boardSelect {
+  flex-shrink: 0;
+  max-width: 40%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}
+
+.rowTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 아이콘 칸의 색은 필터 칩과 같은 색 묶음(materialTones)이 정한다. 여기서는 아이콘이 그 글자색을 따르게만 한다.
+.lead svg {
+  fill: currentColor;
+}
+
+// 이미지 줄은 아이콘 자리에 그 그림을 보인다. 무엇인지 알아볼 수 있게 조금 크게 둔다.
+.leadThumbnail {
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+}
+
+.thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.leadLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+// 자료가 있는 곳. 줄에서 이름 다음으로 눈에 띄게 한다.
+.location {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--status-info);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--status-info);
+  }
+}
+
+.locationText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.locationLink {
+  cursor: pointer;
+
+  &:hover .locationText,
+  &:focus-visible .locationText {
+    text-decoration: underline;
+  }
+}
+
+.details {
+  overflow: hidden;
+  color: var(--accent-3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more {
+  display: block;
+  min-height: 36px;
+  margin: 12px auto 0;
+  padding: 0 18px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-3);
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--background-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+// 화면 읽기 프로그램에만 알리는 글
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// 받은 파일의 「내 자료에 저장」
+.save {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--accent-3);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}

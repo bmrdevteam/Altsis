@@ -27,21 +27,23 @@
  *
  */
 
+import { ownerTab } from "./ownerTabs";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/admin/schools.module.scss";
 // components
 import Tab from "components/tab/Tab";
 import Season from "./tab/Season/Index";
 import User from "./tab/User/Index";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 type Props = {};
 
 const School = (props: Props) => {
   const { AcademyAPI } = useAPIv2();
   const { pid: academyId = "" } = useParams<"pid">();
   const { school = "" } = useParams<"school">();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   /* document list */
@@ -65,9 +67,7 @@ const School = (props: Props) => {
           setSchoolData(res);
         })
         .then(() => setIsLoading(false))
-        .catch(() => {
-          alert("failed to load data");
-        });
+        .catch(ALERT_ERROR);
     }
 
     return () => {};
@@ -80,7 +80,7 @@ const School = (props: Props) => {
           <div style={{ flex: "1 1 0" }}>
             <div
               className={style.title}
-              onClick={() => navigate(`/owner/academies/${academyId}#학교`)}
+              onClick={() => navigate(`/owner/academies/${academyId}#schools`)}
             >
               {`${academyId} / ${schoolData?.schoolName}(${schoolData?.schoolId})`}
             </div>
@@ -90,10 +90,7 @@ const School = (props: Props) => {
         {!isLoading ? (
           <>
             <Tab
-              items={{
-                학기: <Season />,
-                사용자: <User />,
-              }}
+              items={[ownerTab("seasons", <Season />), ownerTab("users", <User />)]}
             />
           </>
         ) : (

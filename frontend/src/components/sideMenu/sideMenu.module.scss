@@ -1,0 +1,366 @@
+/* 관리 화면의 왼쪽 메뉴. PC는 메뉴와 내용이 나란히, 휴대폰은 메뉴 목록에서 하나를 눌러 들어간다.
+   치수는 components/panel과 같다. */
+
+.page {
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  color: var(--accent-1);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100%;
+}
+
+.side {
+  border-right: 1px solid var(--border-default-color);
+
+  /* 내용이 길어도 메뉴는 제자리에 */
+  > div {
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    max-height: calc(100vh - 56px);
+    padding: 16px 10px;
+    overflow-y: auto;
+  }
+}
+
+/* 맨 윗줄: 이름과 접는 단추 */
+.sideHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+
+  .home {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+}
+
+.sideTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 8px;
+  color: var(--accent-3);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fold {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+
+  > svg {
+    flex: none;
+    margin: 0 -6px 0 -8px;
+    fill: currentColor;
+  }
+}
+
+button.home {
+  cursor: pointer;
+}
+
+.homeName {
+  flex: 1;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+
+  small {
+    display: block;
+    color: var(--accent-3);
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 12px 10px 4px;
+  color: var(--accent-3);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+
+  .itemName {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &[aria-current="page"] {
+    background: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
+    color: var(--primary-text-color);
+    font-weight: 700;
+  }
+}
+
+.count {
+  color: var(--accent-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+button.home,
+.fold,
+.item,
+.menuRow,
+.back,
+.chip {
+  &:hover {
+    background-color: var(--row-hover-bg, var(--component-color));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+}
+
+/* 접은 메뉴: 아이콘만. 이름은 화면 읽기와 Alter가 읽도록 보이지만 않게 둔다 */
+.folded {
+  grid-template-columns: 57px minmax(0, 1fr);
+
+  .side > div {
+    padding: 16px 8px;
+  }
+
+  .sideHead {
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .home {
+    flex: none;
+    justify-content: center;
+    width: 40px;
+    padding: 2px 0;
+  }
+
+  .homeName,
+  .itemName,
+  .sideTitle,
+  .groupTitle,
+  .count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .item {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sideGroup + .sideGroup {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-default-color);
+  }
+}
+
+.content {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 24px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 40px;
+  margin-bottom: 16px;
+}
+
+.title {
+  margin: 0;
+  color: var(--accent-1);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.headCount {
+  margin: 0 8px 0 -8px;
+  color: var(--accent-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* 휴대폰: 메뉴로 돌아가는 단추. 제목까지 한 덩어리로 누른다 */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 0 0 0 -8px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  svg {
+    flex: none;
+    fill: currentColor;
+  }
+}
+
+.menuGroup {
+  margin-bottom: 20px;
+
+  .groupTitle {
+    padding: 0 2px 8px;
+  }
+}
+
+.menuFrame {
+  overflow: hidden;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  background: var(--card-bg, var(--background-color));
+
+  .menuRow + .menuRow {
+    border-top: 1px solid var(--border-default-color);
+  }
+}
+
+.menuRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  > svg {
+    flex: none;
+    fill: var(--accent-3);
+  }
+}
+
+.menuLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 휴대폰의 목록 화면: 딸린 화면을 목록 위에서 바로 연다 */
+.chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--card-bg, var(--background-color));
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .content {
+    padding: 16px 16px 48px;
+  }
+
+  .head {
+    margin-bottom: 12px;
+  }
+}

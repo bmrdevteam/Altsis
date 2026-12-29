@@ -29,8 +29,9 @@ cd Altsis
 ```bash
 cd backend
 yarn install
-yarn global add cross-env && yarn global add nodemon
 ```
+
+`nodemon`이 없으면 `yarn global add nodemon` 또는 `npx`로 실행합니다. `cross-env`는 백엔드 의존성에 있습니다.
 
 `backend/.env` 파일을 생성합니다.
 
@@ -53,6 +54,7 @@ ENCKEY_E=<32바이트-Base64-키>
 SIGKEY_E=<64바이트-Base64-키>
 ENCKEY_A=<32바이트-Base64-키>
 SIGKEY_A=<64바이트-Base64-키>
+ENCKEY_S=<32바이트-Base64-키>
 ```
 
 > [!TIP]
@@ -99,47 +101,14 @@ yarn start
 
 ---
 
-## 4단계: 아카데미 및 관리자 생성 (3분)
-
-### 4.1 MongoDB Atlas에서 아카데미 생성
-
-[MongoDB Atlas](https://cloud.mongodb.com/)에 접속하여 `root` 데이터베이스 > `academies` 컬렉션에 다음 Document를 삽입합니다.
-
-```json
-{
-  "academyId": "root",
-  "academyName": "root",
-  "dbName": "root",
-  "isActivated": true
-}
-```
-
-### 4.2 관리자 계정 생성
-
-MongoDB Insert는 Mongoose 훅을 거치지 않으므로, 먼저 bcrypt 해시를 만듭니다.
+## 4단계: 소유자 계정 만들기 (1분)
 
 ```bash
 cd backend
-node --input-type=module -e "import bcrypt from 'bcrypt'; console.log(await bcrypt.hash('여기에-비밀번호', 10))"
+yarn create-owner --id admin --name 관리자
 ```
 
-`root` 데이터베이스 > `users` 컬렉션에 다음 Document를 삽입합니다. `password`에는 출력된 해시를 넣습니다.
-
-```json
-{
-  "academyId": "root",
-  "academyName": "root",
-  "auth": "owner",
-  "userId": "admin",
-  "userName": "관리자",
-  "password": "$2b$10$......................................................"
-}
-```
-
-브라우저에서 아카데미 ID `root`로 입장한 뒤, `admin`과 해시 생성 시 사용한 비밀번호로 로그인합니다. 자세한 설명은 [초기 설정](initial-setup.md)을 참고하세요.
-
-> [!WARNING]
-> 인증 코드를 주석 처리하거나 비밀번호 검증을 우회하지 마세요.
+비밀번호를 두 번 입력하면 `root` 아카데미와 소유자 계정이 함께 만들어집니다. 브라우저에서 아카데미 ID `root`로 입장해 로그인하세요. 자세한 내용은 [초기 설정](initial-setup.md)에 있습니다.
 
 ---
 
@@ -154,5 +123,6 @@ node --input-type=module -e "import bcrypt from 'bcrypt'; console.log(await bcry
 
 ### 다음 단계
 
-- [관리자 가이드](../admin-guide/README.md)를 참고하여 학교와 사용자를 설정하세요.
+- [관리자 빠른 시작](../admin-guide/quick-start.md)으로 첫 학기까지 준비하세요.
+- 코드를 고칠 계획이면 [개발자 빠른 시작](../developer-guide/quick-start.md)을 보세요.
 - 각 단계의 상세한 설명이 필요하면 [설치 가이드](installation.md)와 [초기 설정](initial-setup.md)을 참고하세요.

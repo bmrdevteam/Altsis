@@ -1,0 +1,129 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "상담 기록",
+  "description": "상담한 내용과 다음에 할 일을 교사가 표에 바로 적습니다.",
+  "category": "record",
+  "payload": {
+    "title": "상담 기록",
+    "description": "상담한 내용과 다음에 할 일을 교사가 표에 바로 적습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "상담한 날",
+        "type": "date",
+        "required": true,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "학생",
+        "type": "text",
+        "required": true,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "함께한 사람",
+        "type": "select",
+        "required": false,
+        "options": [
+          "학생",
+          "보호자",
+          "학생과 보호자",
+          "동료 교사"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "상담 방법",
+        "type": "select",
+        "required": false,
+        "options": [
+          "만나서",
+          "전화",
+          "화상",
+          "글"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "영역",
+        "type": "multiSelect",
+        "required": false,
+        "options": [
+          "공부",
+          "진로·진학",
+          "친구 관계",
+          "학교생활",
+          "마음 건강",
+          "가정"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "나눈 이야기",
+        "type": "textarea",
+        "required": true,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "다음에 할 일",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "다음 상담",
+        "type": "date",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "도움 요청",
+        "type": "select",
+        "required": false,
+        "options": [
+          "필요 없음",
+          "상담 교사",
+          "보건 교사",
+          "외부 기관"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "directInputMode": true,
+      "showOwnResponse": false
+    },
+    "kind": "form"
+  }
+}

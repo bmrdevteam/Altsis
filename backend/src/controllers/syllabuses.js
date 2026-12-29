@@ -6,19 +6,61 @@
 import { logger } from "../log/logger.js";
 import {
   CLASSROOM_IN_USE,
+  CONNECTED_ALREADY,
   FIELD_REQUIRED,
+  INVALID_FILE_TYPE,
+  LIMIT_FILE_SIZE,
   PERMISSION_DENIED,
   SYLLABUS_CONFIRMED_ALREADY,
   SYLLABUS_COUNT_EXCEEDS_LIMIT,
   SYLLABUS_ENROLLED_ALREADY,
   __NOT_FOUND,
 } from "../messages/index.js";
-import { Registration, Syllabus, Enrollment } from "../models/index.js";
+import { courseMulter } from "../_s3/courseMulter.js";
+import { tryCommitUpload } from "../services/academyStorage.js";
+import {
+  Board,
+  Enrollment,
+  Registration,
+  School,
+  Season,
+  Syllabus,
+} from "../models/index.js";
+import { sendAutoNotification } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
+import { syncBoardChatParticipants } from "../services/boardChat.js";
+import { canManageBoard } from "../services/boards.js";
+import {
+  importEvaluationFromBoardForm,
+  importEvaluationFromCsv,
+} from "../services/evaluationImport.js";
+import { getCourseTodosForUser } from "../services/schoolCourseTodos.js";
+import { buildSyllabusListQuery } from "../utils/syllabusListQuery.js";
+import { listStudentCoursesFor } from "../services/enrollmentQueries.js";
+import { hasSubject } from "../services/evaluationSiblings.js";
+import { buildSyllabusTeachers } from "../utils/syllabusTeachers.js";
+import { isSchoolManager } from "../utils/schoolManager.js";
+import { deleteSyllabus } from "../services/syllabusDelete.js";
+import { resolveFormEvaluation } from "../utils/evaluationForm.js";
 import _ from "lodash";
+import { fail } from "../messages/sentences.js";
 
 const isFullyConfirmed = (syllabus) =>
   _.filter(syllabus.teachers, { confirmed: true }).length ===
   syllabus.teachers.length;
+
+const canWriteEvaluation = (registration, user, schoolRef) =>
+  !!registration?.permissionEvaluationV2 || isSchoolManager(user, schoolRef);
+
+const formEvaluationForRegistration = async (academyId, registration) => {
+  const own = registration?.formEvaluation;
+  if (Array.isArray(own) && own.length > 0) return own;
+  const season = await Season(academyId)
+    .findById(registration.season)
+    .select("formEvaluation")
+    .lean();
+  return resolveFormEvaluation(own, season?.formEvaluation);
+};
 
 const isClassroomAvailable = async (
   academyId,
@@ -82,6 +124,8 @@ const isClassroomAvailable = async (
  * @throws {}
  * | status | message          | description                       |
  * | :----- | :--------------- | :-------------------------------- |
+ * | 400    | TEACHERS_REQUIRED | if teachers is empty or not an array |
+ * | 400    | TEACHERS_INVALID | if a teacher lacks _id, userId or userName |
  * | 409    | CLASSROOM_IN_USE | if classroom is in use  |
  *
  *
@@ -102,6 +146,12 @@ export const create = async (req, res) => {
       if (!(field in req.body)) {
         return res.status(400).send({ message: FIELD_REQUIRED(field) });
       }
+    }
+
+    /* 새 강의계획서의 교사는 모두 승인 전으로 시작한다(요청의 confirmed는 받지 않는다). */
+    const teachersResult = buildSyllabusTeachers([], req.body.teachers);
+    if (!teachersResult.ok) {
+      return res.status(400).send({ message: teachersResult.message });
     }
 
     const user = req.user;
@@ -139,14 +189,54 @@ export const create = async (req, res) => {
       point: req.body.point,
       limit: req.body.limit,
       info: req.body.info,
-      teachers: req.body.teachers,
+      teachers: teachersResult.teachers,
       temp: req.body.temp,
+      ...(req.body.coverImage && { coverImage: req.body.coverImage }),
+      ...(req.body.coverColor && { coverColor: req.body.coverColor }),
     });
 
     return res.status(200).send({ syllabus });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.SyllabusAPI
+ * @function RSyllabusCourseTodos API
+ * @description 학기 수업 할 일 뱃지용 집계 (승인 / 개설 미승인 / 평가)
+ *
+ * @param {Object} req
+ * @param {"GET"} req.method
+ * @param {"/syllabuses/course-todos"} req.url
+ * @param {Object} req.query
+ * @param {string} req.query.school
+ * @param {string?} req.query.season
+ */
+export const findCourseTodos = async (req, res) => {
+  try {
+    if (!("school" in req.query)) {
+      return res.status(400).send({ message: FIELD_REQUIRED("school") });
+    }
+
+    const school = await School(req.user.academyId).findById(req.query.school);
+    if (!school) {
+      return res.status(404).send({ message: __NOT_FOUND("school") });
+    }
+
+    const seasonId = req.query.season || null;
+    const { items, count } = await getCourseTodosForUser(
+      req.user.academyId,
+      school,
+      req.user,
+      seasonId
+    );
+
+    return res.status(200).send({ items, count });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -163,6 +253,7 @@ export const create = async (req, res) => {
  *
  * @param {Object} req.query
  * @param {string?} req.query.season - ObjectId of season
+ * @param {string?} req.query.school - ObjectId of school
  * @param {string?} req.query.classroom
  * @param {string?} req.query.confirmed
  * @param {string?} req.query.user
@@ -206,46 +297,12 @@ export const find = async (req, res) => {
       return res.status(200).send({ syllabus });
     }
 
-    const query = {};
-
-    // find by season
-    if ("season" in req.query) {
-      query["season"] = req.query.season;
-    }
-
-    // find by classroom
-    if ("classroom" in req.query) {
-      query["classroom"] = req.query.classroom;
-    }
-
-    // find fully-confirmed syllabuses
-    if ("confirmed" in req.query) {
-      query["teachers.confirmed"] = { $ne: false };
-    }
-
-    // find by teacher
-    if ("teacher" in req.query) {
-      query["teachers._id"] = req.query.teacher;
-    }
-
-    // find by user
-    if ("user" in req.query) {
-      query["user"] = req.query.user;
-    }
+    const query = buildSyllabusListQuery(req.query);
 
     // find by student with enrollments
     if ("student" in req.query) {
-      const enrollments = await Enrollment(req.user.academyId)
-        .find({
-          season: req.query.season,
-          student: req.query.student,
-        })
-        .select(["-evaluation", "-info"]);
-
-      const syllabuses = await Syllabus(req.user.academyId)
-        .find({ _id: { $in: enrollments.map((e) => e.syllabus) } })
-        .select("-info");
-      return res.status(200).send({ syllabuses, enrollments });
+      const { status, body } = await listStudentCoursesFor(req.user, req.query);
+      return res.status(status).send(body);
     }
 
     const syllabuses = await Syllabus(req.user.academyId)
@@ -253,7 +310,10 @@ export const find = async (req, res) => {
       .select("-info");
     return res.status(200).send({ syllabuses });
   } catch (err) {
-    if (err) return res.status(500).send({ err: err.message });
+    if (err) {
+      logger.error(err.message);
+      return fail(res, 500, "serverError");
+    }
   }
 };
 
@@ -288,12 +348,70 @@ export const confirm = async (req, res) => {
       if (syllabus.teachers[i]._id.equals(req.user._id)) {
         syllabus.teachers[i].confirmed = true;
         await syllabus.save();
+
+        // 알림 수신자 목록 생성
+        const notificationRecipients = [];
+
+        // 다른 교사들 추가
+        const otherTeachers = syllabus.teachers.filter(
+          (t) => !t._id.equals(req.user._id)
+        );
+        notificationRecipients.push(
+          ...otherTeachers.map((t) => ({
+            user: t._id,
+            userId: t.userId,
+            userName: t.userName,
+          }))
+        );
+
+        // 수업 작성자가 교사 목록에 없고 승인자가 아닌 경우 추가
+        const isCreatorTeacher = syllabus.teachers.some((t) =>
+          t._id.equals(syllabus.user)
+        );
+        const isCreatorConfirmer = syllabus.user.equals(req.user._id);
+        if (!isCreatorTeacher && !isCreatorConfirmer) {
+          // 수업 작성자 정보 조회
+          const creatorRegistration = await Registration(
+            req.user.academyId
+          ).findOne({
+            season: syllabus.season,
+            user: syllabus.user,
+          });
+          if (creatorRegistration) {
+            notificationRecipients.push({
+              user: creatorRegistration.user,
+              userId: creatorRegistration.userId,
+              userName: creatorRegistration.userName,
+            });
+          }
+        }
+
+        // 알림 발송
+        if (notificationRecipients.length > 0) {
+          try {
+            await sendAutoNotification({
+              academyId: req.user.academyId,
+              toUserList: notificationRecipients,
+              notificationType: "classApproval",
+              schoolId: syllabus.school,
+              ...notices.classApproved({ classTitle: syllabus.classTitle, userName: req.user.userName }),
+              relatedEntity: { type: "syllabus", id: syllabus._id },
+              fromUser: req.user,
+            });
+          } catch (notifErr) {
+            logger.warn(`Failed to send class approval notification: ${notifErr.message}`);
+          }
+        }
+
         return res.status(200).send({ syllabus });
       }
     }
     return res.status(403).send({ message: PERMISSION_DENIED });
   } catch (err) {
-    if (err) return res.status(500).send({ err: err.message });
+    if (err) {
+      logger.error(err.message);
+      return fail(res, 500, "serverError");
+    }
   }
 };
 
@@ -334,12 +452,70 @@ export const cancelConfirm = async (req, res) => {
         }
         syllabus.teachers[i].confirmed = false;
         await syllabus.save();
+
+        // 알림 수신자 목록 생성
+        const notificationRecipients = [];
+
+        // 다른 교사들 추가
+        const otherTeachers = syllabus.teachers.filter(
+          (t) => !t._id.equals(req.user._id)
+        );
+        notificationRecipients.push(
+          ...otherTeachers.map((t) => ({
+            user: t._id,
+            userId: t.userId,
+            userName: t.userName,
+          }))
+        );
+
+        // 수업 작성자가 교사 목록에 없고 취소자가 아닌 경우 추가
+        const isCreatorTeacher = syllabus.teachers.some((t) =>
+          t._id.equals(syllabus.user)
+        );
+        const isCreatorCanceller = syllabus.user.equals(req.user._id);
+        if (!isCreatorTeacher && !isCreatorCanceller) {
+          // 수업 작성자 정보 조회
+          const creatorRegistration = await Registration(
+            req.user.academyId
+          ).findOne({
+            season: syllabus.season,
+            user: syllabus.user,
+          });
+          if (creatorRegistration) {
+            notificationRecipients.push({
+              user: creatorRegistration.user,
+              userId: creatorRegistration.userId,
+              userName: creatorRegistration.userName,
+            });
+          }
+        }
+
+        // 알림 발송
+        if (notificationRecipients.length > 0) {
+          try {
+            await sendAutoNotification({
+              academyId: req.user.academyId,
+              toUserList: notificationRecipients,
+              notificationType: "classApprovalCancel",
+              schoolId: syllabus.school,
+              ...notices.classApprovalCancelled({ classTitle: syllabus.classTitle, userName: req.user.userName }),
+              relatedEntity: { type: "syllabus", id: syllabus._id },
+              fromUser: req.user,
+            });
+          } catch (notifErr) {
+            logger.warn(`Failed to send class approval cancel notification: ${notifErr.message}`);
+          }
+        }
+
         return res.status(200).send({ syllabus });
       }
     }
     return res.status(403).send({ message: PERMISSION_DENIED });
   } catch (err) {
-    if (err) return res.status(500).send({ err: err.message });
+    if (err) {
+      logger.error(err.message);
+      return fail(res, 500, "serverError");
+    }
   }
 };
 
@@ -347,6 +523,7 @@ export const cancelConfirm = async (req, res) => {
  * @memberof APIs.SyllabusAPI
  * @function USyllabus API
  * @description 강의계획서 수정 API; 멘토가 이미 수강생이 있는 강의계획서를 수정하는 경우 시간은 변경되지 않는다. 교과목 변경은 USyllabusSubject API 별도 요청 필요.
+ * 교사 목록(teachers)은 누가 교사인지만 바꾼다. 남아 있는 교사의 승인(confirmed)과 캘린더 숨김 설정은 그대로 유지되고, 새로 추가된 교사만 승인 전으로 시작한다. 요청의 confirmed 값은 쓰지 않는다.
  * @version 2.0.0
  *
  * @param {Object} req
@@ -372,6 +549,8 @@ export const cancelConfirm = async (req, res) => {
  * @throws {}
  * | status | message          | description                       |
  * | :----- | :--------------- | :-------------------------------- |
+ * | 400    | TEACHERS_REQUIRED | if teachers is empty or not an array |
+ * | 400    | TEACHERS_INVALID | if a teacher lacks _id, userId or userName |
  * | 403    | SYLLABUS_CONFIRMED_ALREADY | if syllabus is fully confirmed |
  * | 403    | SYLLABUS_ENROLLED_ALREADY | if syllabus has at least one enrollment |
  * | 409    | SYLLABUS_COUNT_EXCEEDS_LIMIT | if number of enrollments exeeds limit |
@@ -415,6 +594,22 @@ export const updateV2 = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
+    /*
+     * 교사 목록: 요청에서는 누가 교사인지만 받고, 승인(confirmed)·캘린더 숨김은
+     * 저장된 같은 교사의 값을 이어받는다. 새로 추가된 교사만 승인 전으로 시작한다.
+     */
+    const teachersResult = buildSyllabusTeachers(
+      syllabus.teachers,
+      req.body.teachers
+    );
+    if (!teachersResult.ok) {
+      return res.status(400).send({ message: teachersResult.message });
+    }
+    const nextValues = {
+      ..._.pick(req.body, fields),
+      teachers: teachersResult.teachers,
+    };
+
     /* 별도 확인이 필요한 수정 사항 확인 */
     const isUpdated = {
       time: !(
@@ -428,6 +623,12 @@ export const updateV2 = async (req, res) => {
       subject: !_.isEqual(syllabus.subject, req.body.subject),
       limit: syllabus.limit !== req.body.limit,
     };
+
+    /* optional fields */
+    if ("coverImage" in req.body)
+      syllabus.coverImage = req.body.coverImage || undefined;
+    if ("coverColor" in req.body)
+      syllabus.coverColor = req.body.coverColor || undefined;
 
     /* 1. user가 syllabus 작성자이고 멘토가 아닌 경우 */
     if (
@@ -463,7 +664,7 @@ export const updateV2 = async (req, res) => {
 
       /* 수정 */
       for (let field of fields) {
-        syllabus[field] = req.body[field];
+        syllabus[field] = nextValues[field];
       }
       await syllabus.save();
 
@@ -471,7 +672,7 @@ export const updateV2 = async (req, res) => {
     }
 
     /* 2. user가 syllabus 멘토인 경우 */
-    if (_.find(syllabus.teachers, { _id: user._id }) || req.user.auth === "manager") {
+    if (_.find(syllabus.teachers, { _id: user._id }) || isSchoolManager(req.user, syllabus.school)) {
       /* 2-1. 수강생이 없는 경우 */
       if (syllabus.count === 0) {
         /* 강의실 중복 확인 */
@@ -489,7 +690,7 @@ export const updateV2 = async (req, res) => {
         }
         /* 수정 */
         for (let field of fields) {
-          syllabus[field] = req.body[field];
+          syllabus[field] = nextValues[field];
         }
         await syllabus.save();
 
@@ -530,7 +731,7 @@ export const updateV2 = async (req, res) => {
       /* 수정 (subject 제외) */
       for (let field of fields) {
         if (field === "subject") continue;
-        syllabus[field] = req.body[field];
+        syllabus[field] = nextValues[field];
       }
 
       await Promise.all(
@@ -550,7 +751,8 @@ export const updateV2 = async (req, res) => {
       message: PERMISSION_DENIED,
     });
   } catch (err) {
-    return res.status(err.status || 500).send({ message: err.message });
+    logger.error(err.message);
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -632,15 +834,17 @@ export const updateSubject = async (req, res) => {
         after: [],
       };
 
-      const exEnrollmentsByYear = await Enrollment(user.academyId)
-        .find({
-          _id: { $ne: enrollment._id },
-          school: enrollment.school,
-          year: enrollment.year,
-          student: enrollment.student,
-          subject: enrollment.subject,
-        })
-        .select("+evaluation");
+      const exEnrollmentsByYear = hasSubject(newSubject)
+        ? await Enrollment(user.academyId)
+            .find({
+              _id: { $ne: enrollment._id },
+              school: enrollment.school,
+              year: enrollment.year,
+              student: enrollment.student,
+              subject: enrollment.subject,
+            })
+            .select("+evaluation")
+        : [];
 
       const exEnrollmentsByTerm = _.filter(
         exEnrollmentsByYear,
@@ -739,7 +943,8 @@ export const updateSubject = async (req, res) => {
 
     return res.status(200).send({ syllabus, changes });
   } catch (err) {
-    return res.status(err.status || 500).send({ message: err.message });
+    logger.error(err.message);
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -782,7 +987,7 @@ export const hideFromCalendar = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -825,7 +1030,7 @@ export const showOnCalendar = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: err.message });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -853,10 +1058,7 @@ export const showOnCalendar = async (req, res) => {
 export const remove = async (req, res) => {
   try {
     const user = req.user;
-
-    const syllabus = await Syllabus(req.user.academyId).findById(
-      req.params._id
-    );
+    const syllabus = await Syllabus(req.user.academyId).findById(req.params._id);
     if (!syllabus) {
       return res.status(404).send({ message: __NOT_FOUND("syllabus") });
     }
@@ -885,17 +1087,17 @@ export const remove = async (req, res) => {
         });
       }
 
-      await syllabus.delete();
+      await deleteSyllabus(user.academyId, syllabus); // 수업 보드 연결도 푼다(#2755)
       return res.status(200).send({});
     }
 
     /* 2. user가 syllabus 멘토인 경우 */
-    if (_.find(syllabus.teachers, { _id: user._id }) || req.user.auth === "manager") {
+    if (_.find(syllabus.teachers, { _id: user._id }) || isSchoolManager(req.user, syllabus.school)) {
       await Enrollment(user.academyId).deleteMany({
         syllabus: syllabus._id,
       });
 
-      await syllabus.delete();
+      await deleteSyllabus(user.academyId, syllabus); // 수업 보드 연결도 푼다(#2755)
       return res.status(200).send({});
     }
 
@@ -903,6 +1105,635 @@ export const remove = async (req, res) => {
       message: PERMISSION_DENIED,
     });
   } catch (err) {
-    return res.status(err.status || 500).send({ message: err.message });
+    logger.error(err.message);
+    return fail(res, err.status || 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.SyllabusAPI
+ * @function USyllabusCoverImage API
+ * @description 강의계획서 커버 이미지 업로드 API
+ * @version 1.0.0
+ */
+export const updateCoverImage = async (req, res) => {
+  courseMulter.single("img")(req, {}, async (err) => {
+    try {
+      if (err) {
+        switch (err.code) {
+          case "LIMIT_FILE_SIZE":
+            return res.status(409).send({ message: LIMIT_FILE_SIZE });
+          case "INVALID_FILE_TYPE":
+            return res.status(409).send({ message: INVALID_FILE_TYPE });
+          default:
+            return res.status(500).send({ message: err.code });
+        }
+      }
+
+      if (
+        !(await tryCommitUpload(res, req.user.academyId, req.file))
+      ) {
+        return;
+      }
+
+      const syllabus = await Syllabus(req.user.academyId).findById(
+        req.params._id
+      );
+      if (!syllabus) {
+        return res.status(404).send({ message: __NOT_FOUND("syllabus") });
+      }
+
+      const isCreator = req.user._id.equals(syllabus.user);
+      const isMentor = _.find(syllabus.teachers, { _id: req.user._id });
+      const isManager = isSchoolManager(req.user, syllabus.school);
+      if (!isCreator && !isMentor && !isManager) {
+        return res.status(403).send({ message: PERMISSION_DENIED });
+      }
+
+      syllabus.coverImage = req.file.location.replace(
+        "/original/",
+        "/thumb/"
+      );
+      await syllabus.save();
+      return res.status(200).send({ coverImage: syllabus.coverImage });
+    } catch (err) {
+      logger.error(err.message);
+      return fail(res, 500, "serverError");
+    }
+  });
+};
+
+/**
+ * @memberof APIs.SyllabusAPI
+ * @function DSyllabusCoverImage API
+ * @description 강의계획서 커버 이미지 삭제 API
+ * @version 1.0.0
+ */
+export const deleteCoverImage = async (req, res) => {
+  try {
+    const syllabus = await Syllabus(req.user.academyId).findById(
+      req.params._id
+    );
+    if (!syllabus) {
+      return res.status(404).send({ message: __NOT_FOUND("syllabus") });
+    }
+
+    const isCreator = req.user._id.equals(syllabus.user);
+    const isMentor = _.find(syllabus.teachers, { _id: req.user._id });
+    const isManager = isSchoolManager(req.user, syllabus.school);
+    if (!isCreator && !isMentor && !isManager) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    syllabus.coverImage = undefined;
+    await syllabus.save();
+    return res.status(200).send({});
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.SyllabusAPI
+ * @function CSyllabusAltBoard API
+ * @description 수업 계획서에서 Alt Board 생성 API (교사가 명시적으로 요청)
+ * @version 1.0.0
+ */
+export const createAltBoard = async (req, res) => {
+  try {
+    const syllabus = await Syllabus(req.user.academyId).findById(
+      req.params._id
+    );
+    if (!syllabus) {
+      return res.status(404).send({ message: __NOT_FOUND("syllabus") });
+    }
+
+    // 교사/관리자만 생성 가능
+    const isCreator = req.user._id.equals(syllabus.user);
+    const isMentor = _.find(syllabus.teachers, { _id: req.user._id });
+    const isManager = isSchoolManager(req.user, syllabus.school);
+    if (!isCreator && !isMentor && !isManager) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    // 이미 생성된 경우
+    if (syllabus.altBoard) {
+      const existingBoard = await Board(req.user.academyId).findById(
+        syllabus.altBoard
+      );
+      if (existingBoard && existingBoard.isActive) {
+        return res.status(200).send({ board: existingBoard });
+      }
+    }
+
+    // slug 생성
+    const baseSlug = `alt-${syllabus.classTitle
+      .toLowerCase()
+      .replace(/[^a-z0-9가-힣]/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "") || `class-${Date.now()}`}`;
+
+    let slug = baseSlug;
+    let slugSuffix = 1;
+    while (
+      await Board(req.user.academyId).findOne({
+        school: syllabus.school,
+        slug,
+      })
+    ) {
+      slugSuffix++;
+      slug = `${baseSlug}-${slugSuffix}`;
+    }
+
+    // Alt Board 생성
+    const altBoardRole = new Map();
+    const memberUsers = [];
+    const writerUsers = [];
+
+    // 교사 → admin (멤버 + 작성자)
+    for (const teacher of syllabus.teachers) {
+      altBoardRole.set(teacher._id.toString(), "admin");
+      memberUsers.push({
+        user: teacher._id,
+        userId: teacher.userId,
+        userName: teacher.userName,
+      });
+      writerUsers.push({
+        user: teacher._id,
+        userId: teacher.userId,
+        userName: teacher.userName,
+      });
+    }
+    if (!altBoardRole.has(syllabus.user.toString())) {
+      altBoardRole.set(syllabus.user.toString(), "admin");
+    }
+
+    // 수강생 → respondent (멤버)
+    const enrollments = await Enrollment(req.user.academyId).find({
+      syllabus: syllabus._id,
+    });
+    for (const enrollment of enrollments) {
+      if (!altBoardRole.has(enrollment.student.toString())) {
+        altBoardRole.set(enrollment.student.toString(), "respondent");
+        memberUsers.push({
+          user: enrollment.student,
+          userId: enrollment.studentId,
+          userName: enrollment.studentName,
+        });
+      }
+    }
+
+    const board = await Board(req.user.academyId).create({
+      school: syllabus.school,
+      schoolId: syllabus.schoolId,
+      schoolName: syllabus.schoolName,
+      name: syllabus.classTitle,
+      slug,
+      creator: req.user._id,
+      creatorId: req.user.userId,
+      creatorName: req.user.userName,
+      boardMode: "alt",
+      boardType: "official",
+      syllabus: syllabus._id,
+      // 목록에서 시즌별 필터용 (scope는 school 유지 — 「시즌」칩과 구분)
+      season: syllabus.season,
+      seasonYear: syllabus.year,
+      seasonTerm: syllabus.term,
+      altBoardRole,
+      members: {
+        groups: { manager: false, teacher: false, student: false },
+        users: memberUsers,
+      },
+      writers: {
+        groups: { manager: false, teacher: false, student: false },
+        users: writerUsers,
+      },
+    });
+
+    // Syllabus에 참조 저장
+    syllabus.altBoard = board._id;
+    await syllabus.save();
+
+    return res.status(200).send({ board });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.SyllabusAPI
+ * @function RSyllabusAltBoard API
+ * @description 수업 계획서의 Alt Board 조회 API
+ * @version 1.0.0
+ */
+export const findAltBoard = async (req, res) => {
+  try {
+    const syllabus = await Syllabus(req.user.academyId).findById(
+      req.params._id
+    );
+    if (!syllabus) {
+      return res.status(404).send({ message: __NOT_FOUND("syllabus") });
+    }
+
+    if (!syllabus.altBoard) {
+      return res.status(200).send({ board: null });
+    }
+
+    const board = await Board(req.user.academyId).findById(syllabus.altBoard);
+    if (!board || !board.isActive) {
+      return res.status(200).send({ board: null });
+    }
+
+    return res.status(200).send({ board });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.SyllabusAPI
+ * @function USyllabusAltBoardSync API
+ * @description 수업 Alt Board의 멤버를 현재 수강생과 동기화하는 API
+ * @version 1.0.0
+ */
+export const syncAltBoard = async (req, res) => {
+  try {
+    const syllabus = await Syllabus(req.user.academyId).findById(
+      req.params._id
+    );
+    if (!syllabus) {
+      return res.status(404).send({ message: __NOT_FOUND("syllabus") });
+    }
+
+    if (!syllabus.altBoard) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    const board = await Board(req.user.academyId).findById(syllabus.altBoard);
+    if (!board || !board.isActive) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    // 권한 확인: 교사/관리자만 가능
+    const isCreator = req.user._id.equals(syllabus.user);
+    const isMentor = _.find(syllabus.teachers, { _id: req.user._id });
+    const isManager = isSchoolManager(req.user, syllabus.school);
+    if (!isCreator && !isMentor && !isManager) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    // 현재 수강생 조회
+    const enrollments = await Enrollment(req.user.academyId).find({
+      syllabus: syllabus._id,
+    });
+    const enrolledStudentIds = new Set(
+      enrollments.map((e) => e.student.toString())
+    );
+
+    // 교사 ID 집합 (동기화에서 제외)
+    const teacherIds = new Set(
+      syllabus.teachers.map((t) => t._id.toString())
+    );
+    teacherIds.add(syllabus.user.toString());
+
+    let added = 0;
+    let removed = 0;
+
+    // 1. 누락된 수강생 추가
+    for (const enrollment of enrollments) {
+      const studentId = enrollment.student.toString();
+      if (!board.altBoardRole?.has(studentId)) {
+        board.altBoardRole = board.altBoardRole || new Map();
+        board.altBoardRole.set(studentId, "respondent");
+
+        const alreadyInMembers = board.members?.users?.some(
+          (u) => u.user?.toString() === studentId
+        );
+        if (!alreadyInMembers) {
+          board.members.users.push({
+            user: enrollment.student,
+            userId: enrollment.studentId,
+            userName: enrollment.studentName,
+          });
+        }
+        added++;
+      }
+    }
+
+    // 2. 수강 취소된 학생 제거 (교사는 유지)
+    const currentRoleEntries = board.altBoardRole
+      ? [...board.altBoardRole.entries()]
+      : [];
+    for (const [userId, role] of currentRoleEntries) {
+      if (role === "respondent" && !enrolledStudentIds.has(userId) && !teacherIds.has(userId)) {
+        board.altBoardRole.delete(userId);
+        board.members.users = (board.members.users || []).filter(
+          (u) => u.user?.toString() !== userId
+        );
+        removed++;
+      }
+    }
+
+    if (added > 0 || removed > 0) {
+      board.markModified("altBoardRole");
+      board.markModified("members");
+      await board.save();
+      await syncBoardChatParticipants(req.user.academyId, board);
+    }
+
+    return res.status(200).send({ board, added, removed });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.SyllabusAPI
+ * @function LinkSyllabusAltBoard API
+ * @description 기존(미연결) 보드를 수업 Alt Board로 연결하고 멤버를 맞춘다.
+ */
+export const linkAltBoard = async (req, res) => {
+  try {
+    if (!req.body?.board) {
+      return res.status(400).send({ message: FIELD_REQUIRED("board") });
+    }
+
+    const syllabus = await Syllabus(req.user.academyId).findById(
+      req.params._id
+    );
+    if (!syllabus) {
+      return res.status(404).send({ message: __NOT_FOUND("syllabus") });
+    }
+
+    const userOid = req.user._id.toString();
+    const isCreator = syllabus.user?.toString?.() === userOid;
+    const isMentor = (syllabus.teachers || []).some(
+      (t) => t._id?.toString?.() === userOid
+    );
+    // 개설자·지도교사만 연결 가능 (관리자라도 담당 수업만)
+    if (!isCreator && !isMentor) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    if (syllabus.altBoard) {
+      const existing = await Board(req.user.academyId).findById(
+        syllabus.altBoard
+      );
+      if (existing && existing.isActive) {
+        return res.status(409).send({ message: CONNECTED_ALREADY("board") });
+      }
+    }
+
+    const board = await Board(req.user.academyId).findById(req.body.board);
+    if (!board || !board.isActive) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+    if (!canManageBoard(board, req.user)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+    const boardSchool = board.school?.toString?.() || String(board.school);
+    const syllabusSchool =
+      syllabus.school?.toString?.() || String(syllabus.school);
+    if (boardSchool !== syllabusSchool) {
+      return fail(res, 400, "boardCourseSchoolMismatch");
+    }
+    if (
+      board.syllabus &&
+      board.syllabus.toString() !== syllabus._id.toString()
+    ) {
+      return res.status(409).send({ message: CONNECTED_ALREADY("syllabus") });
+    }
+
+    const altBoardRole = new Map();
+    const memberUsers = [];
+    const writerUsers = [];
+
+    for (const teacher of syllabus.teachers || []) {
+      const tid = teacher._id?.toString?.();
+      if (!tid) continue;
+      altBoardRole.set(tid, "admin");
+      memberUsers.push({
+        user: teacher._id,
+        userId: teacher.userId,
+        userName: teacher.userName,
+      });
+      writerUsers.push({
+        user: teacher._id,
+        userId: teacher.userId,
+        userName: teacher.userName,
+      });
+    }
+    if (!altBoardRole.has(syllabus.user.toString())) {
+      altBoardRole.set(syllabus.user.toString(), "admin");
+      const ownerAlready = memberUsers.some(
+        (u) => u.user?.toString() === syllabus.user.toString()
+      );
+      if (!ownerAlready) {
+        memberUsers.push({
+          user: syllabus.user,
+          userId: syllabus.userId,
+          userName: syllabus.userName,
+        });
+        writerUsers.push({
+          user: syllabus.user,
+          userId: syllabus.userId,
+          userName: syllabus.userName,
+        });
+      }
+    }
+
+    // 연결 실행자도 admin으로 유지 (복제자 ≠ 수업 담당일 때)
+    if (!altBoardRole.has(userOid)) {
+      altBoardRole.set(userOid, "admin");
+      const alreadyMember = memberUsers.some(
+        (u) => u.user?.toString() === userOid
+      );
+      if (!alreadyMember) {
+        memberUsers.push({
+          user: req.user._id,
+          userId: req.user.userId,
+          userName: req.user.userName,
+        });
+        writerUsers.push({
+          user: req.user._id,
+          userId: req.user.userId,
+          userName: req.user.userName,
+        });
+      }
+    }
+
+    const enrollments = await Enrollment(req.user.academyId).find({
+      syllabus: syllabus._id,
+    });
+    for (const enrollment of enrollments) {
+      const sid = enrollment.student?.toString?.();
+      if (!sid || altBoardRole.has(sid)) continue;
+      altBoardRole.set(sid, "respondent");
+      memberUsers.push({
+        user: enrollment.student,
+        userId: enrollment.studentId,
+        userName: enrollment.studentName,
+      });
+    }
+
+    board.syllabus = syllabus._id;
+    board.season = syllabus.season;
+    board.seasonYear = syllabus.year;
+    board.seasonTerm = syllabus.term;
+    board.altBoardRole = altBoardRole;
+    board.members = {
+      groups: { manager: false, teacher: false, student: false },
+      users: memberUsers,
+    };
+    board.writers = {
+      groups: { manager: false, teacher: false, student: false },
+      users: writerUsers,
+    };
+    board.markModified("altBoardRole");
+    board.markModified("members");
+    board.markModified("writers");
+    await board.save();
+
+    syllabus.altBoard = board._id;
+    await syllabus.save();
+
+    try {
+      await syncBoardChatParticipants(req.user.academyId, board);
+    } catch (syncErr) {
+      logger.error(`linkAltBoard chat sync: ${syncErr.message}`);
+    }
+
+    return res.status(200).send({ board, syllabus });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.SyllabusAPI
+ * @function ImportEvaluationFromBoard API
+ * @description 수업 보드 활동 양식 응답을 평가 빈 칸에만 반영한다.
+ */
+export const importEvaluationFromBoard = async (req, res) => {
+  try {
+    if (!req.body?.form) {
+      return res.status(400).send({ message: FIELD_REQUIRED("form") });
+    }
+    if (!Array.isArray(req.body?.mappings) || req.body.mappings.length === 0) {
+      return res.status(400).send({ message: FIELD_REQUIRED("mappings") });
+    }
+
+    const syllabus = await Syllabus(req.user.academyId).findById(
+      req.params._id
+    );
+    if (!syllabus) {
+      return res.status(404).send({ message: __NOT_FOUND("syllabus") });
+    }
+    if (!syllabus.altBoard) {
+      return fail(res, 400, "courseBoardMissing");
+    }
+
+    const userOid = req.user._id.toString();
+    const isCreator = syllabus.user?.toString?.() === userOid;
+    const isMentor = (syllabus.teachers || []).some(
+      (t) => t._id?.toString?.() === userOid
+    );
+    const isManager = isSchoolManager(req.user, syllabus.school);
+    if (!isCreator && !isMentor && !isManager) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const registration = await Registration(req.user.academyId).findOne({
+      season: syllabus.season,
+      user: req.user._id,
+    });
+    if (!registration) {
+      return res.status(404).send({ message: __NOT_FOUND("registration") });
+    }
+    if (!canWriteEvaluation(registration, req.user, syllabus.school)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const result = await importEvaluationFromBoardForm(req.user.academyId, {
+      syllabus,
+      formId: req.body.form,
+      mappings: req.body.mappings,
+      formEvaluation: await formEvaluationForRegistration(
+        req.user.academyId,
+        registration
+      ),
+    });
+
+    return res.status(200).send(result);
+  } catch (err) {
+    if (err.status === 404) {
+      return res.status(404).send({ message: __NOT_FOUND("form") });
+    }
+    if (err.status === 400) {
+      const kind = { FORM_BOARD_MISMATCH: "formNotInCourseBoard", BOARD_REQUIRED: "courseBoardMissing" }[err.message];
+      return kind ? fail(res, 400, kind) : res.status(400).send({ message: err.message });
+    }
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.SyllabusAPI
+ * @function ImportEvaluationFromCsv API
+ * @description CSV 행의 평가값을 빈 칸에만 반영한다.
+ */
+export const importEvaluationFromCsvHandler = async (req, res) => {
+  try {
+    if (!Array.isArray(req.body?.rows) || req.body.rows.length === 0) {
+      return res.status(400).send({ message: FIELD_REQUIRED("rows") });
+    }
+
+    const syllabus = await Syllabus(req.user.academyId).findById(
+      req.params._id
+    );
+    if (!syllabus) {
+      return res.status(404).send({ message: __NOT_FOUND("syllabus") });
+    }
+
+    const userOid = req.user._id.toString();
+    const isCreator = syllabus.user?.toString?.() === userOid;
+    const isMentor = (syllabus.teachers || []).some(
+      (t) => t._id?.toString?.() === userOid
+    );
+    const isManager = isSchoolManager(req.user, syllabus.school);
+    if (!isCreator && !isMentor && !isManager) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const registration = await Registration(req.user.academyId).findOne({
+      season: syllabus.season,
+      user: req.user._id,
+    });
+    if (!registration) {
+      return res.status(404).send({ message: __NOT_FOUND("registration") });
+    }
+    if (!canWriteEvaluation(registration, req.user, syllabus.school)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const result = await importEvaluationFromCsv(req.user.academyId, {
+      syllabus,
+      rows: req.body.rows,
+      formEvaluation: await formEvaluationForRegistration(
+        req.user.academyId,
+        registration
+      ),
+    });
+
+    return res.status(200).send(result);
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
   }
 };

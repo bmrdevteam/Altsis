@@ -22,7 +22,8 @@
 | `PUT` | `/api/notifications/settings` | 알림 설정 수정 | `isLoggedIn` |
 | `GET` | `/api/notifications/push/vapid-public-key` | Web Push VAPID 공개키 | `isLoggedIn` |
 | `POST` | `/api/notifications/push/subscribe` | Web Push 구독 등록 | `isLoggedIn` |
-| `DELETE` | `/api/notifications/push/subscribe` | Web Push 구독 해제 | `isLoggedIn` |
+| `GET` | `/api/notifications/push/device?endpoint=` | 이 기기의 Web Push가 켜져 있는지(`{ on }`) | `isLoggedIn` |
+| `DELETE` | `/api/notifications/push/subscribe` | 이 기기의 Web Push 구독 해제. 본문에 `endpoint` 필수(없으면 400). 다른 기기의 구독은 그대로 둔다 | `isLoggedIn` |
 | `POST` | `/api/notifications/push/test` | Web Push 테스트 발송 | `isLoggedIn` |
 
 ---
@@ -479,6 +480,7 @@ PUT /api/notifications/settings
 | `scheduleStart` | 일정 시작 알림 |
 | `newPost` | 새 게시글 알림 |
 | `reminder` | 리마인더 알림 |
+| `formDeadline` | 활동 마감 전 미제출 알림, 제출 요청의 결과 |
 
 #### relatedEntity.type 값
 
@@ -489,6 +491,7 @@ PUT /api/notifications/settings
 | `calendarEvent` | 캘린더 이벤트 |
 | `post` | 게시글 |
 | `reminder` | 리마인더 |
+| `altForm` | 활동 |
 
 ### NotificationSetting
 
@@ -515,6 +518,7 @@ PUT /api/notifications/settings
 | `directMessage` | `boolean` | `true` | 직접 메시지 알림 |
 | `soundEnabled` | `boolean` | `true` | 알림음 활성화 |
 | `reminder` | `boolean` | `true` | 리마인더 알림 |
+| `formDeadline` | `boolean` | `true` | 활동 마감 알림 |
 | `eventReminderDefault` | `number` | `15` | 이벤트 리마인더 기본값 (분) |
 
 ---
@@ -532,6 +536,24 @@ PUT /api/notifications/settings
 ### 자동 알림 설정 필터링
 
 `sendAutoNotification` 서비스를 통해 발송되는 자동 알림은 수신자의 알림 설정을 확인하여, 해당 `notificationType`을 비활성화한 사용자에게는 알림이 발송되지 않습니다.
+
+### 학교 전체 알림 설정
+
+학교가 끈 알림은 개인 설정과 상관없이 발송되지 않습니다. `PUT /api/schools/:_id/notificationEvents`(학교 관리자)로 바꾸며, 보낸 칸만 바뀝니다.
+
+```json
+{
+  "notificationEvents": { "classInvitation": false },
+  "boardNotificationEvents": { "newPost": true }
+}
+```
+
+- `notificationEvents`(기본 `true`): `classInvitation`, `classCancellation`, `classApproval`, `classApprovalCancel`, `docApproval`(문서 발급 결재), `schoolEvent`(학교 일정의 학교 전체 알림), `formReminder`(미제출자에게 보내는 제출 요청), `formDeadline`(이것만 기본 `false`. 활동을 맡은 교사에게 가는 마감 전 미제출 알림과 제출 요청의 결과)
+- `boardNotificationEvents`(기본 `false`, 보드의 `notificationEvents`도 `true`여야 발송): `newPost`, `boardInvitation`, `altFormApprovalRequest`, `altFormApprovalResult`, `formDeadlineCalendar`
+
+`formDeadline`은 `services/formNotices.js`가 `scheduler:reminders` 큐에 활동마다 하나씩 넣고 `services/scheduler.js`가 울립니다. 마감 알림은 필수 활동만, 마감 전날 9시(그때가 지났으면 당일 9시)이고 울릴 때 미제출이 없으면 보내지 않습니다. 제출 요청의 결과는 보낸 뒤 5시간이 지난 첫 9시나 16시에 보낸 사람에게 한 번 갑니다.
+
+판단은 `services/schoolNotifications.js`에 모여 있습니다. 학교 설정을 따르는 알림을 새로 만들면 `schoolNotificationKeyOf`에 더하고 `sendAutoNotification`에 `schoolId`를 넘깁니다.
 
 ---
 

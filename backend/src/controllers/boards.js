@@ -1,0 +1,964 @@
+/**
+ * BoardAPI namespace
+ * @namespace APIs.BoardAPI
+ * @see TBoard in {@link Models.Board}
+ */
+import { logger } from "../log/logger.js";
+import _ from "lodash";
+import { normalizeBoardChatIcon } from "../services/boardChatIcon.js";
+import {
+  AltForm,
+  AltFormFavorite,
+  AltSheet,
+  AltSheetRow,
+  Board,
+  BoardFavorite,
+  CalendarEvent,
+  Enrollment,
+  Post,
+  School,
+  Season,
+  SurveyResponse,
+  Syllabus,
+} from "../models/index.js";
+import {
+  canManageBoard,
+  getBoardMembers,
+  getBoardWorkflowCandidates,
+  isSeasonScopedBoard,
+  hasActiveSeasonRegistration,
+  lookupAltBoardRole,
+  removeBoardPerson,
+  nextAltRoleOnAddWriter,
+  nextAltRoleOnRemoveWriter,
+} from "../services/boards.js";
+import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
+import { boardAccess } from "../services/boardAccess.js";
+import { isSchoolManager } from "../utils/schoolManager.js";
+import {
+  syncBoardChatParticipants,
+  deactivateBoardChatRoom,
+} from "../services/boardChat.js";
+
+import {
+  FIELD_REQUIRED, FIELD_INVALID,
+  FIELD_IN_USE,
+  PERMISSION_DENIED,
+  __NOT_FOUND,
+  LIMIT_FILE_SIZE,
+  INVALID_FILE_TYPE,
+} from "../messages/index.js";
+import { cloneAltFormToBoard } from "../services/altFormClone.js";
+import { listBoardsOnScreen } from "../services/boardList.js";
+import { boardMulter } from "../_s3/boardMulter.js";
+import { tryCommitUpload } from "../services/academyStorage.js";
+import { defaultNameFor } from "../services/creatorLocale.js";
+import { boardCreationAccess, createBoardFromValues, createBoardPost, freeBoardSlug, presetBoardColor } from "../services/boardTransfer.js";
+import { exportForTransfer, importFromTransfer } from "../services/templateConverter/index.js";
+import { BOARD_ROLE_GROUPS } from "../services/templateConverter/board.js";
+import { BOARD } from "../constants/templates.js";
+import { fail } from "../messages/sentences.js";
+import { trashSpace } from "../services/drive/trash.js";
+
+/**
+ * 수업 연결 보드에 syllabusMeta(수업명·수업 경로)를 붙인다.
+ * @param {string} academyId
+ * @param {Object|Object[]} boardsOrBoard - lean/plain board 또는 배열
+ * @param {Object} user - req.user
+ * @returns {Promise<Object|Object[]>}
+ */
+const attachSyllabusMeta = async (academyId, boardsOrBoard, user) => {
+  const isArray = Array.isArray(boardsOrBoard);
+  const boards = isArray ? boardsOrBoard : [boardsOrBoard];
+  if (boards.length === 0) return boardsOrBoard;
+
+  const syllabusIds = [
+    ...new Set(
+      boards
+        .map((b) => b?.syllabus?.toString?.() || b?.syllabus)
+        .filter(Boolean)
+        .map(String)
+    ),
+  ];
+  if (syllabusIds.length === 0) return boardsOrBoard;
+
+  const syllabuses = await Syllabus(academyId)
+    .find({ _id: { $in: syllabusIds } })
+    .select("classTitle teachers user season year term")
+    .lean();
+  const sylMap = new Map(syllabuses.map((s) => [s._id.toString(), s]));
+
+  const enrollments = await Enrollment(academyId)
+    .find({
+      student: user._id,
+      syllabus: { $in: syllabusIds },
+    })
+    .select("_id syllabus")
+    .lean();
+  const enrollBySyl = new Map(
+    enrollments.map((e) => [e.syllabus.toString(), e._id.toString()])
+  );
+
+  const userOid = user._id.toString();
+
+  const enriched = boards.map((board) => {
+    const obj =
+      board && typeof board.toObject === "function" ? board.toObject() : { ...board };
+    if (!obj.syllabus) return obj;
+
+    const sylId = obj.syllabus.toString();
+    const syl = sylMap.get(sylId);
+    const classTitle = syl?.classTitle || obj.name || "";
+    const isMentor =
+      !!syl &&
+      (syl.user?.toString() === userOid ||
+        (syl.teachers || []).some((t) => t._id?.toString() === userOid));
+
+    const isManager = isSchoolManager(user, obj.school || obj.schoolId || syl?.school);
+
+    let coursePath = null;
+    if (isMentor || isManager) {
+      coursePath = `/courses/mentoring/${sylId}`;
+    } else if (enrollBySyl.has(sylId)) {
+      coursePath = `/courses/enrolled/${enrollBySyl.get(sylId)}`;
+    }
+
+    obj.syllabusMeta = {
+      _id: sylId,
+      classTitle,
+      coursePath,
+      season: syl?.season?.toString?.() || null,
+      year: syl?.year || null,
+      term: syl?.term || null,
+    };
+    return obj;
+  });
+
+  return isArray ? enriched : enriched[0];
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function CBoard API
+ * @description 게시판 생성 API
+ * @version 2.0.0
+ *
+ * @param {Object} req
+ * @param {"POST"} req.method
+ * @param {"/boards"} req.url
+ *
+ * @param {Object} req.body
+ * @param {string} req.body.school - school._id
+ * @param {string} req.body.name - 게시판 이름
+ * @param {string?} req.body.description - 게시판 설명
+ * @param {Object?} req.body.members - 멤버 설정
+ * @param {Object?} req.body.writers - 작성자 설정
+ *
+ * @param {Object} res
+ * @param {Object} res.board - 생성된 게시판
+ */
+
+export const create = async (req, res) => {
+  try {
+    for (let field of ["school", "name"]) {
+      if (!(field in req.body)) {
+        return res.status(400).send({ message: FIELD_REQUIRED(field) });
+      }
+    }
+
+    const school = await School(req.user.academyId).findById(req.body.school);
+    if (!school) {
+      return res.status(404).send({ message: __NOT_FOUND("school") });
+    }
+
+    // 학교 관리자, 또는 학교가 보드 만들기를 허락한 역할만 만든다(보드 템플릿 적용·파일 올리기와 같은 규칙)
+    const { allowed, isManager: isAdminOrManager } = await boardCreationAccess(req.user.academyId, req.user, school);
+    if (!allowed) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const slug = await freeBoardSlug(req.user.academyId, school._id, req.body.name);
+
+    // boardType 결정: admin/manager → official, 그 외 → user
+    const boardType = isAdminOrManager ? "official" : "user";
+
+    const scope = req.body.scope === "season" ? "season" : "school";
+    let season = undefined;
+    let seasonYear = undefined;
+    let seasonTerm = undefined;
+
+    if (scope === "season") {
+      if (!req.body.season) {
+        return res.status(400).send({ message: FIELD_REQUIRED("season") });
+      }
+      const seasonDoc = await Season(req.user.academyId).findById(
+        req.body.season
+      );
+      if (!seasonDoc) {
+        return res.status(404).send({ message: __NOT_FOUND("season") });
+      }
+      if (seasonDoc.school.toString() !== school._id.toString()) {
+        return fail(res, 400, "seasonNotInSchool");
+      }
+      season = seasonDoc._id;
+      seasonYear = seasonDoc.year;
+      seasonTerm = seasonDoc.term;
+    }
+
+    const altBoardRole = new Map();
+    altBoardRole.set(req.user._id.toString(), "admin");
+
+    const board = await Board(req.user.academyId).create({
+      school: school._id,
+      schoolId: school.schoolId,
+      schoolName: school.schoolName,
+      scope,
+      ...(scope === "season"
+        ? { season, seasonYear, seasonTerm }
+        : {}),
+      name: req.body.name,
+      slug,
+      description: req.body.description || "",
+      creator: req.user._id,
+      creatorId: req.user.userId,
+      creatorName: req.user.userName,
+      boardMode: "alt",
+      boardType,
+      altBoardRole,
+      contentViewMode: req.body.contentViewMode || "table",
+      coverColor:
+        (typeof req.body.coverColor === "string" &&
+          req.body.coverColor.trim()) ||
+        presetBoardColor(req.body.name),
+    });
+
+    return res.status(200).send({ board });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function DuplicateBoard API
+ * @description 보드 복제 (설정 + 양식 구조 + 빈 시트 + 문서). 응답·채팅·수업 연결 비복사.
+ * body.copyForms / body.copyPosts가 false면 활동 / 문서를 옮기지 않는다(기본은 둘 다 옮김).
+ * 설정·활동·문서를 옮겨 적는 일은 변환기(services/templateConverter)의 「복제」 쓰임이 한다(#2822: 보드 템플릿·보드 파일과 같은 변환기).
+ * 같은 학원 안이라 학기 연결·커버 그림·문서의 첨부와 읽기 범위·활동의 사람 정보를 그대로 옮긴다.
+ */
+export const duplicate = async (req, res) => {
+  try {
+    const { academyId } = req.user;
+    const source = await Board(academyId).findById(req.params._id);
+    if (!source || !source.isActive) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+    if (!canManageBoard(source, req.user)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const name =
+      (typeof req.body?.name === "string" && req.body.name.trim()) ||
+      await defaultNameFor(req.user, "copy", { title: source.name });
+
+    const posts = req.body?.copyPosts !== false
+      ? await Post(academyId)
+          .find({ board: source._id, isActive: true })
+          .sort({ isPinned: -1, createdAt: 1 })
+          .lean()
+      : [];
+    // 활동은 아래에서 하나씩 옮긴다(웹앱 활동의 본문까지 옮기는 cloneAltFormToBoard가 같은 변환기를 쓴다).
+    const received = importFromTransfer(BOARD, exportForTransfer(BOARD, { board: source, posts }, "clone"), { academyId, trusted: true });
+
+    const board = await createBoardFromValues({
+      academyId,
+      user: req.user,
+      school: { _id: source.school, schoolId: source.schoolId, schoolName: source.schoolName },
+      values: received.board, // 복제본은 원래 범위를 따른다(#2652). 채팅 아이콘·커버 그림도 그대로(#2582 #2587)
+      name,
+      boardType: isSchoolManager(req.user, source.school) ? "official" : "user",
+    });
+
+    const forms = req.body?.copyForms !== false
+      ? await AltForm(academyId)
+          .find({ board: source._id, isActive: true })
+          .sort({ createdAt: 1 })
+      : [];
+    for (const form of forms) {
+      await cloneAltFormToBoard(academyId, form, board, req.user, {
+        keepTitle: true,
+        forceDraft: true,
+      });
+    }
+
+    // 복제본 문서는 양식과 같이 비공개로 시작
+    for (const post of received.posts) await createBoardPost(academyId, board, req.user, post);
+    if (received.posts.length > 0) {
+      board.postCount = received.posts.length;
+      await board.save();
+    }
+
+    return res.status(200).send({ board });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function RBoards/RBoard API
+ * @description 게시판 목록/상세 조회 API
+ * @version 2.0.0
+ */
+export const find = async (req, res) => {
+  try {
+    /* RBoard */
+    if (req.params._id) {
+      const board = await Board(req.user.academyId).findById(req.params._id);
+      if (!board) {
+        return res.status(404).send({ message: __NOT_FOUND("board") });
+      }
+
+      // 학기 보드 접근 + 멤버 확인 (글·댓글·채팅과 같은 판정, services/boardAccess.js)
+      const { canRead } = await boardAccess(req.user.academyId, board, req.user);
+      if (!canRead) {
+        return res.status(403).send({ message: PERMISSION_DENIED });
+      }
+
+      const boardWithMeta = await attachSyllabusMeta(
+        req.user.academyId,
+        board,
+        req.user
+      );
+      const workflowCandidates = await getBoardWorkflowCandidates(
+        req.user.academyId,
+        board,
+        isSeasonScopedBoard(board) ? board.season : null
+      );
+      const boardPayload =
+        boardWithMeta && typeof boardWithMeta.toObject === "function"
+          ? boardWithMeta.toObject()
+          : { ...boardWithMeta };
+      return res.status(200).send({
+        board: { ...boardPayload, ...workflowCandidates },
+      });
+    }
+
+    /* RBoards */
+    if (!("school" in req.query)) {
+      return res.status(400).send({ message: FIELD_REQUIRED("school") });
+    }
+
+    const school = await School(req.user.academyId).findById(req.query.school);
+    if (!school) {
+      return res.status(404).send({ message: __NOT_FOUND("school") });
+    }
+
+    const currentSeasonId = req.query.season || null;
+    const isManageMode = req.query.mode === "manage";
+
+    if (isManageMode && !canManageBoard({ creator: null }, req.user)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    // 목록 화면의 보드는 Alter와 같은 규칙(services/boardList.js). 관리 모드는 모든 시즌 보드 중 관리할 수 있는 것.
+    const accessibleBoards = isManageMode
+      ? (
+          await Board(req.user.academyId)
+            .find({
+              school: school._id,
+              isActive: true,
+              $or: [
+                { scope: "school" },
+                { scope: { $exists: false } },
+                { scope: null },
+                { scope: "season" },
+              ],
+            })
+            .sort({ isDefault: -1, boardType: 1, order: 1, createdAt: 1 })
+        ).filter((board) => canManageBoard(board, req.user))
+      : await listBoardsOnScreen({
+          academyId: req.user.academyId,
+          school,
+          user: req.user,
+          seasonId: currentSeasonId,
+        });
+
+    // 즐겨찾기 정보 조회
+    const favorites = await BoardFavorite(req.user.academyId).find({
+      user: req.user._id,
+      school: school._id,
+    });
+    const favoriteBoardIds = new Set(favorites.map((f) => f.board.toString()));
+
+    // isFavorited 플래그 추가
+    const boardsWithFavorites = accessibleBoards.map((board) => {
+      const boardObj = board.toObject();
+      boardObj.isFavorited = favoriteBoardIds.has(board._id.toString());
+      return boardObj;
+    });
+
+    const boardsWithMeta = await attachSyllabusMeta(
+      req.user.academyId,
+      boardsWithFavorites,
+      req.user
+    );
+
+    return res.status(200).send({ boards: boardsWithMeta });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/** 멤버·작성 권한의 역할 묶음(「선생님 전체」 등)을 켜고 끈다. 보낸 역할만 바꾼다. 하나라도 바뀌면 true. */
+const applyRoleGroups = (board, side, wanted) => {
+  let changed = false;
+  for (const role of BOARD_ROLE_GROUPS) {
+    if (typeof wanted?.[role] !== "boolean" || !!board[side]?.groups?.[role] === wanted[role]) continue;
+    board.set(`${side}.groups.${role}`, wanted[role]);
+    changed = true;
+  }
+  return changed;
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function UBoard API
+ * @description 게시판 수정 API
+ * @version 2.0.0
+ */
+export const update = async (req, res) => {
+  try {
+    const board = await Board(req.user.academyId).findById(req.params._id);
+    if (!board) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    // 관리 권한 확인 (admin/manager 또는 보드 생성자)
+    if (!canManageBoard(board, req.user)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    // 기본 게시판은 이름 변경 불가
+    if (board.isDefault && req.body.name && req.body.name !== board.name) {
+      return fail(res, 400, "defaultBoardNoRename");
+    }
+
+    if (req.body.name) board.name = req.body.name;
+    if ("description" in req.body) board.description = req.body.description;
+    if ("order" in req.body) board.order = req.body.order;
+    if (["table", "blog"].includes(req.body.contentViewMode)) board.contentViewMode = req.body.contentViewMode;
+    if ("coverColor" in req.body) board.coverColor = req.body.coverColor || undefined;
+    // 「URL 입력」 커버(#2587): 그림 주소는 coverImage에. http(s) 주소만 받는다.
+    if ("coverImage" in req.body) {
+      const url = String(req.body.coverImage || "").trim();
+      if (url && !/^https?:\/\/\S+$/i.test(url)) return res.status(400).send({ message: FIELD_INVALID("coverImage") });
+      board.coverImage = url || undefined;
+    }
+    if ("chatIcon" in req.body) board.chatIcon = normalizeBoardChatIcon(req.body.chatIcon);
+    if ("notificationEvents" in req.body) {
+      board.notificationEvents = req.body.notificationEvents;
+    }
+    if ("chatEnabled" in req.body) board.chatEnabled = !!req.body.chatEnabled;
+    const membersChanged = applyRoleGroups(board, "members", req.body.memberGroups);
+    applyRoleGroups(board, "writers", req.body.writerGroups);
+
+    await board.save();
+    if (membersChanged) {
+      await syncBoardChatParticipants(req.user.academyId, board).catch((err) => logger.error(`Board chat sync failed: ${err.message}`));
+    }
+
+    return res.status(200).send({ board });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function CBoardMemberUser API
+ * @description 보드 개별 멤버 추가 API
+ * @version 2.0.0
+ *
+ * @param {Object} req.body
+ * @param {string} req.body.user - user._id
+ * @param {string} req.body.userId
+ * @param {string} req.body.userName
+ */
+export const addMemberUser = async (req, res) => {
+  try {
+    const board = await Board(req.user.academyId).findById(req.params._id);
+    if (!board) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    if (!canManageBoard(board, req.user)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    for (let field of ["user", "userId", "userName"]) {
+      if (!(field in req.body)) {
+        return res.status(400).send({ message: FIELD_REQUIRED(field) });
+      }
+    }
+
+    if (isSeasonScopedBoard(board)) {
+      const registered = await hasActiveSeasonRegistration(
+        req.user.academyId,
+        board,
+        { _id: req.body.user }
+      );
+      if (!registered) {
+        return fail(res, 400, "inviteSeasonMembersOnly");
+      }
+    }
+
+    if (!board.members) {
+      board.members = { groups: { manager: true, teacher: true, student: true }, users: [] };
+    }
+
+    // 중복 체크
+    const isNew = !board.members.users.some((u) => u.userId === req.body.userId);
+    if (isNew) {
+      board.members.users.push({
+        user: req.body.user,
+        userId: req.body.userId,
+        userName: req.body.userName,
+      });
+    }
+
+    // altBoardRole 동기화 (이미 더 높은 역할이면 스킵)
+    if (!board.altBoardRole) board.altBoardRole = new Map();
+    const existingRole = board.altBoardRole.get(req.body.user.toString());
+    if (!existingRole || existingRole === "respondent") {
+      if (!existingRole) {
+        board.altBoardRole.set(req.body.user.toString(), "respondent");
+      }
+    }
+    board.markModified("altBoardRole");
+
+    board.markModified("members");
+    await board.save();
+
+    // 초대 알림 발송
+    if (isNew) {
+      try {
+        const notifEnabled = await isBoardNotificationEnabled(
+          req.user.academyId,
+          board.school,
+          board,
+          "boardInvitation"
+        );
+
+        if (notifEnabled) {
+          await sendAutoNotification({
+            academyId: req.user.academyId,
+            toUserList: [{
+              user: req.body.user,
+              userId: req.body.userId,
+              userName: req.body.userName,
+            }],
+            notificationType: "boardInvitation",
+            ...notices.boardInvited({ boardName: board.name, userName: req.user.userName }),
+            relatedEntity: { type: "board", id: board._id },
+            fromUser: req.user,
+          });
+        }
+      } catch (notifErr) {
+        logger.error(`Board invitation notification failed: ${notifErr.message}`);
+      }
+    }
+
+    // 보드 채팅방 참여자 동기화
+    try {
+      await syncBoardChatParticipants(req.user.academyId, board);
+    } catch (syncErr) {
+      logger.error(`Board chat sync failed: ${syncErr.message}`);
+    }
+
+    return res.status(200).send({ board });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function DBoardMemberUser API
+ * @description 보드 개별 멤버 제거 API
+ * @version 2.0.0
+ *
+ * @param {Object} req.query
+ * @param {string} req.query.userId - 제거할 사용자의 userId
+ */
+export const removeMemberUser = async (req, res) => {
+  try {
+    const board = await Board(req.user.academyId).findById(req.params._id);
+    if (!board) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    if (!canManageBoard(board, req.user)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    if (!req.query.userId) {
+      return res.status(400).send({ message: FIELD_REQUIRED("userId") });
+    }
+
+    removeBoardPerson(board, { userId: req.query.userId });
+    await board.save();
+
+    // 보드 채팅방 참여자 동기화
+    try {
+      await syncBoardChatParticipants(req.user.academyId, board);
+    } catch (syncErr) {
+      logger.error(`Board chat sync failed: ${syncErr.message}`);
+    }
+
+    return res.status(200).send({ board });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function CBoardWriterUser API
+ * @description 보드 개별 작성자 추가 API
+ * @version 2.0.0
+ */
+export const addWriterUser = async (req, res) => {
+  try {
+    const board = await Board(req.user.academyId).findById(req.params._id);
+    if (!board) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    if (!canManageBoard(board, req.user)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    for (let field of ["user", "userId", "userName"]) {
+      if (!(field in req.body)) {
+        return res.status(400).send({ message: FIELD_REQUIRED(field) });
+      }
+    }
+
+    if (isSeasonScopedBoard(board)) {
+      const registered = await hasActiveSeasonRegistration(
+        req.user.academyId,
+        board,
+        { _id: req.body.user }
+      );
+      if (!registered) {
+        return fail(res, 400, "inviteSeasonMembersOnly");
+      }
+    }
+
+    if (!board.writers) {
+      board.writers = { groups: { manager: true, teacher: true, student: false }, users: [] };
+    }
+
+    if (!board.writers.users.some((u) => u.userId === req.body.userId)) {
+      board.writers.users.push({
+        user: req.body.user,
+        userId: req.body.userId,
+        userName: req.body.userName,
+      });
+    }
+
+    // altBoardRole 승격 (admin이면 유지)
+    if (!board.altBoardRole) board.altBoardRole = new Map();
+    const writerOid = req.body.user.toString();
+    const existingRole = lookupAltBoardRole(board, writerOid);
+    board.altBoardRole.set(writerOid, nextAltRoleOnAddWriter(existingRole));
+    board.markModified("altBoardRole");
+
+    board.markModified("writers");
+    await board.save();
+
+    return res.status(200).send({ board });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function DBoardWriterUser API
+ * @description 보드 개별 작성자 제거 API
+ * @version 2.0.0
+ */
+export const removeWriterUser = async (req, res) => {
+  try {
+    const board = await Board(req.user.academyId).findById(req.params._id);
+    if (!board) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    if (!canManageBoard(board, req.user)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    if (!req.query.userId) {
+      return res.status(400).send({ message: FIELD_REQUIRED("userId") });
+    }
+
+    // 제거할 작성자의 user ObjectId 찾기
+    const removedWriter = board.writers?.users?.find(
+      (u) => u.userId === req.query.userId
+    );
+
+    if (board.writers?.users) {
+      board.writers.users = board.writers.users.filter(
+        (u) => u.userId !== req.query.userId
+      );
+      board.markModified("writers");
+    }
+
+    // altBoardRole: admin 유지, writer만 respondent로 강등, 비멤버면 삭제
+    if (removedWriter && board.altBoardRole) {
+      const writerOid = removedWriter.user.toString();
+      const isMember = board.members?.users?.some(
+        (u) => u.userId === req.query.userId
+      );
+      const existingRole = lookupAltBoardRole(board, writerOid);
+      const nextRole = nextAltRoleOnRemoveWriter(existingRole, !!isMember);
+      if (nextRole === null) {
+        board.altBoardRole.delete(writerOid);
+      } else {
+        board.altBoardRole.set(writerOid, nextRole);
+      }
+      board.markModified("altBoardRole");
+    }
+
+    await board.save();
+
+    return res.status(200).send({ board });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function LeaveBoardMember API
+ * @description 보드 탈퇴 API (자기 자신을 멤버에서 제거)
+ * @version 2.0.0
+ */
+export const leaveBoard = async (req, res) => {
+  try {
+    const board = await Board(req.user.academyId).findById(req.params._id);
+    if (!board) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    // 기본 보드에서는 탈퇴 불가
+    if (board.isDefault) {
+      return fail(res, 400, "defaultBoardNoLeave");
+    }
+
+    // 관리자 또는 보드 생성자는 탈퇴 불가
+    if (canManageBoard(board, req.user)) {
+      return fail(res, 400, "boardOwnerNoLeave");
+    }
+
+    removeBoardPerson(board, { user: req.user._id, userId: req.user.userId });
+    await board.save();
+
+    // 보드 채팅방 참여자 동기화
+    try {
+      await syncBoardChatParticipants(req.user.academyId, board);
+    } catch (syncErr) {
+      logger.error(`Board chat sync failed: ${syncErr.message}`);
+    }
+
+    return res.status(200).send({});
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function DBoard API
+ * @description 게시판 삭제 API (soft delete)
+ * @version 1.0.0
+ */
+export const remove = async (req, res) => {
+  try {
+    const board = await Board(req.user.academyId).findById(req.params._id);
+    if (!board) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    if (!canManageBoard(board, req.user)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    if (board.isDefault) {
+      return fail(res, 400, "defaultBoardNoDelete");
+    }
+
+    const academyId = req.user.academyId;
+    const boardId = board._id;
+
+    // 1. 게시글 관련 데이터 삭제
+    const posts = await Post(academyId).find({ board: boardId }).select("_id");
+    const postIds = posts.map((p) => p._id);
+    if (postIds.length > 0) {
+      await SurveyResponse(academyId).deleteMany({ post: { $in: postIds } });
+      await Post(academyId).deleteMany({ board: boardId });
+    }
+
+    // 2. Alt Board 관련 데이터 삭제
+    const altForms = await AltForm(academyId)
+      .find({ board: boardId })
+      .select("_id");
+    const altFormIds = altForms.map((f) => f._id);
+    if (altFormIds.length > 0) {
+      await AltSheetRow(academyId).deleteMany({ board: boardId });
+      await AltSheet(academyId).deleteMany({ board: boardId });
+      await AltForm(academyId).deleteMany({ board: boardId });
+      await CalendarEvent(academyId).deleteMany({
+        sourceType: "altForm",
+        sourceId: {
+          $regex: `^altForm-(${altFormIds.join("|")})`,
+        },
+      });
+    }
+
+    // 3. 보드 채팅방 비활성화
+    await deactivateBoardChatRoom(academyId, boardId);
+
+    // 4. 즐겨찾기 삭제
+    await BoardFavorite(academyId).deleteMany({ board: boardId });
+    await AltFormFavorite(academyId).deleteMany({ board: boardId });
+
+    // 5. Syllabus 참조 해제 (Alt Board인 경우)
+    if (board.syllabus) {
+      await Syllabus(academyId).updateOne(
+        { _id: board.syllabus },
+        { $unset: { altBoard: 1 } }
+      );
+    }
+
+    // 6. 보드 자료는 휴지통에 넣어 30일 뒤 지운다
+    await trashSpace(academyId, { type: "board", id: boardId });
+
+    // 7. 보드 삭제
+    await board.deleteOne();
+
+    return res.status(200).send();
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function RBoardMemberList API
+ * @description 보드 멤버 사용자 목록 (resolved) 조회 API
+ * @version 2.0.0
+ */
+export const findMemberList = async (req, res) => {
+  try {
+    const board = await Board(req.user.academyId).findById(req.params._id);
+    if (!board) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    const { canRead } = await boardAccess(req.user.academyId, board, req.user);
+    if (!canRead) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const users = await getBoardMembers(
+      req.user.academyId,
+      board,
+      isSeasonScopedBoard(board) ? board.season : req.query.season
+    );
+    return res.status(200).send({ users });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function UBoardCoverImage API
+ * @description 보드 커버 이미지 업로드 API
+ * @version 1.0.0
+ */
+export const updateCoverImage = async (req, res) => {
+  boardMulter.single("img")(req, {}, async (err) => {
+    try {
+      if (err) {
+        switch (err.code) {
+          case "LIMIT_FILE_SIZE":
+            return res.status(409).send({ message: LIMIT_FILE_SIZE });
+          case "INVALID_FILE_TYPE":
+            return res.status(409).send({ message: INVALID_FILE_TYPE });
+          default:
+            return res.status(500).send({ message: err.code });
+        }
+      }
+
+      if (
+        !(await tryCommitUpload(res, req.user.academyId, req.file))
+      ) {
+        return;
+      }
+
+      const board = await Board(req.user.academyId).findById(req.params._id);
+      if (!board) {
+        return res.status(404).send({ message: __NOT_FOUND("board") });
+      }
+
+      if (!canManageBoard(board, req.user)) {
+        return res.status(403).send({ message: PERMISSION_DENIED });
+      }
+
+      board.coverImage = req.file.location;
+      await board.save();
+      return res.status(200).send({ coverImage: board.coverImage });
+    } catch (err) {
+      logger.error(err.message);
+      return fail(res, 500, "serverError");
+    }
+  });
+};
+
+/**
+ * @memberof APIs.BoardAPI
+ * @function DBoardCoverImage API
+ * @description 보드 커버 이미지 삭제 API
+ * @version 1.0.0
+ */
+export const deleteCoverImage = async (req, res) => {
+  try {
+    const board = await Board(req.user.academyId).findById(req.params._id);
+    if (!board) return res.status(404).send({ message: __NOT_FOUND("board") });
+    if (!canManageBoard(board, req.user)) return res.status(403).send({ message: PERMISSION_DENIED });
+    board.coverImage = undefined;
+    await board.save();
+    return res.status(200).send({});
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};

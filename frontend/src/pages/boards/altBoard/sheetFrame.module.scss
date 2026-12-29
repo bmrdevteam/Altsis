@@ -1,0 +1,185 @@
+/*
+ * 활동 기록의 공통 틀. 모든 보기(표·문서·결재·요약…)가 같은 머리와 도구 줄을 쓰고 가운데 내용만 바뀐다.
+ * 넓은 화면에서는 상단바(56px) 아래를 가득 채우고, 제목 줄은 제자리에 두고 내용만 스크롤한다.
+ * 휴대폰에서는 보드 화면 안에 그대로 이어서 보인다.
+ */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.titleWrap {
+  display: flex;
+  flex: 1 1 160px;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  color: var(--text-color-1);
+  font-size: 17px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex-shrink: 0;
+  color: var(--text-color-2);
+  font-size: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-1) 8%, var(--background-color));
+  box-sizing: border-box;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-color-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-color-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--background-color);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    color: var(--text-color-1);
+  }
+}
+
+.toolbar:empty {
+  display: none;
+}
+
+.body {
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  .tabs {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .tab {
+    flex: 1 0 auto;
+  }
+}
+
+@media screen and (min-width: 801px) {
+  .frame {
+    /* 표가 화면 높이의 일부만 쓰지 않고 남은 칸을 채운다 (altBoard.module.scss .sheetTableWrap) */
+    --sheet-table-max-height: none;
+
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
+    /* 화면이 낮아 도구 줄과 내용이 다 들어가지 않을 때만 틀이 스크롤된다 */
+    overflow: hidden auto;
+  }
+
+  .header {
+    flex-shrink: 0;
+    padding: 10px 16px;
+  }
+
+  .toolbar {
+    /* 세부 필터 창이 이 줄 아래로 펼쳐지므로 넘치는 것을 자르지 않는다 */
+    flex-shrink: 0;
+    padding: 0 16px;
+  }
+
+  .body {
+    flex: 1 0 0;
+    min-height: 240px;
+    padding: 16px 24px 32px;
+    border-top: 1px solid var(--border-color);
+    box-sizing: border-box;
+    overflow: auto;
+  }
+
+  .frame .bodyTable {
+    display: flex;
+    padding: 0;
+    overflow: hidden;
+
+    > * {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+      border: none;
+      border-radius: 0;
+    }
+  }
+
+  .frame .bodyApproval {
+    padding: 12px 16px;
+
+    > * {
+      height: 100%;
+    }
+  }
+
+  /*
+   * 틀이 떠 있는 동안 바깥 화면(보드·수업)의 머리와 탭을 접는다.
+   * 바깥 화면은 스크롤 영역에 data-fill-page를, 접을 부분에 data-fill-hide를 적는다.
+   * :has를 모르는 옛 브라우저에서는 머리가 그대로 보일 뿐 쓰는 데 지장이 없다.
+   */
+  :global([data-fill-page]):has(.frame) {
+    padding: 0;
+    overflow: hidden;
+
+    :global([data-fill-hide]) {
+      display: none !important;
+    }
+
+    :has(.frame) {
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+  }
+}
