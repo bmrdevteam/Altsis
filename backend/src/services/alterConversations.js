@@ -660,7 +660,7 @@ export const appendAlterTurn = async ({
   seasonId,
   conversationId,
   userMessage,
-  assistantMessage,
+  assistantMessage, contentI18n,
   skill = "chat",
   pageType,
   contextLabel,
@@ -737,7 +737,7 @@ export const appendAlterTurn = async ({
     const aiDoc = await Message.create({
       conversation: conversation._id,
       role: "assistant",
-      content: String(assistantMessage || ""),
+      content: String(assistantMessage || ""), ...(cleanSayList(contentI18n) ? { contentI18n: cleanSayList(contentI18n) } : {}),
       skill,
       review: review || null,
       draft: draft || null,
