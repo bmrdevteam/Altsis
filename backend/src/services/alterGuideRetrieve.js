@@ -23,14 +23,14 @@ export const titleFromGuideMarkdown = (markdown, fallback = "Altsis 안내") => 
 /** 한국어 메뉴·기능어 → 문서 키 가산 */
 const KEY_HINTS = [
   { re: /문서\s*(메뉴|함|페이지|화면)|출력\s*양식|미리보기|인쇄/, keys: ["user-guide/docs.md"] },
-  { re: /보드|할\s*일|양식|홈페이지|웹사이트|사이트\s*게시/, keys: ["user-guide/boards.md"] },
+  { re: /보드|할\s*일|양식|홈페이지|웹사이트|사이트\s*게시/, keys: ["user-guide/boards.md", "user-guide/forms.md"] },
   { re: /결재|회람|승인\s*(요청|결과|선|보기)/, keys: ["user-guide/approval.md"] },
   { re: /기록|행동특성|생기부/, keys: ["user-guide/archive.md"] },
   { re: /평가|멘토/, keys: ["user-guide/evaluation.md"] },
   { re: /일정|캘린더/, keys: ["user-guide/calendar.md"] },
   { re: /목표/, keys: ["user-guide/goals.md"] },
   { re: /수업|강의계획|수강|개설/, keys: ["user-guide/courses.md"] },
-  { re: /채팅|Alter|알터|DM/, keys: ["user-guide/chat.md"] },
+  { re: /채팅|Alter|알터|DM/, keys: ["user-guide/chat.md", "user-guide/alter.md"] },
   { re: /알림|푸시|이메일\s*알림/, keys: ["user-guide/notifications.md"] },
   { re: /설정|테마/, keys: ["user-guide/settings.md"] },
   { re: /학기|시즌|쿼터/, keys: ["admin-guide/season-management.md"] },
@@ -170,6 +170,9 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
     return n;
   };
 
+  /** 조각 안의 제목 줄만 모은 글 */
+  const headingsOf = (text) => (String(text || "").match(/^#{1,6}\s+.+$/gm) || []).join("\n");
+
   /** @type {Map<string, string[]>} 권한별 안내 문서의 ## 절 목록(낱말 무게용) */
   const sectionCache = new Map();
 
@@ -248,6 +251,8 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
     const scored = [];
     for (const chunk of chunks) {
       let score = tokenScore(chunk.text, tokens, weights);
+      // 묻는 말이 소제목에 있는 조각이 그 일을 설명하는 자리다. 본문에 낱말만 스친 조각보다 먼저 준다
+      score += tokenScore(headingsOf(chunk.text), tokens, weights);
       score += tokenScore(`${chunk.title} ${chunk.key}`.toLowerCase(), tokens, weights) * 2;
       if (boostKeys.has(chunk.key)) score += 8;
       if (score <= 0) continue;
