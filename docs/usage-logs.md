@@ -9,6 +9,8 @@
 
 로그인한 사람의 요청과 MCP는 서버가 센다(`backend/src/services/usage/meter.js`). 아래를 하지 않아도 이 둘은 쌓인다.
 
+모은 것은 소유자의 「사용량」 화면에서 본다(`backend/src/services/usage/report.js`).
+
 ## 켜기
 
 순서대로 한다. 파일 버킷과 같은 리전(서울)에서 한다.
