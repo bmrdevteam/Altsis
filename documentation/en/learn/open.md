@@ -33,7 +33,7 @@ Create the first school in your academy. You can have several, such as a middle 
 - **Training**: 1
 
 1. Press “Add” <!-- sch-0 add -->
-2. Choose “New” <!-- sch-1 nw -->
+2. Choose “Start blank” <!-- sch-1 nw -->
 3. Enter a school ID in lowercase letters <!-- sch-2 sid -->
 4. Enter the school name <!-- sch-3 snm -->
 5. Press “Add” <!-- sch-4 ok -->
@@ -161,7 +161,7 @@ Register the places you teach in, and Altsis can stop two courses from using one
 
 <!-- screen sea-5: The “Classrooms” tab in the season window -->
 
-**Done when**: The classrooms show under “Courses › Classroom usage” in the left menu.
+**Done when**: The classrooms show under “Courses › Classrooms” in the left menu.
 
 **Good to know**
 
