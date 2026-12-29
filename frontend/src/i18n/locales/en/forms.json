@@ -1495,12 +1495,8 @@
     "copy": "Copy",
     "copied": "Copied",
     "copyFailed": "Couldn’t copy",
-    "paste": "Paste",
-    "app": {
-      "kakaopay": "Kakao Pay",
-      "toss": "Toss",
-      "other": "Another bank app"
-    },
+    "share": "Share",
+    "shareFailed": "Couldn’t share",
     "bank": {
       "004": "KB Kookmin Bank",
       "088": "Shinhan Bank",
