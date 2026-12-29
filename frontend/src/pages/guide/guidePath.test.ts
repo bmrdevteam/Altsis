@@ -1,6 +1,7 @@
 import { GUIDE_DOCS } from "./guideDocs.generated";
 import {
   allowedGuideSet,
+  captionGuideImages,
   defaultGuidePath,
   docKeyFromSearch,
   elementIdFromHash,
@@ -135,6 +136,17 @@ describe("rewriteGuideMarkdownLinks", () => {
     expect(out).toContain("[개요](#개요)");
     expect(out).toContain("[DM](#dm-11-채팅)");
   });
+
+  test("강의와 기능은 Altsis 페이지의 그 자리로 연다", () => {
+    const allowed = new Set(["user-guide/courses.md", "learn/class.md", "features/alt.md"]);
+    const out = rewriteGuideMarkdownLinks(
+      "[승인](../learn/class.md#approve) [기능](../features/alt.md)",
+      "user-guide/courses.md",
+      allowed,
+      "/ac1/sch1/guide"
+    );
+    expect(out).toBe("[승인](/ac1/sch1/guide/learn#approve) [기능](/ac1/sch1/guide/features)");
+  });
 });
 
 describe("parseGuideToc", () => {
@@ -253,4 +265,12 @@ describe("generated snapshot", () => {
 test("저장소 기준 상대 경로도 안내 키로 읽는다(#2634)", () => {
   const allowed = new Set(["user-guide/approval.md", "docs/alt-board-form-manual.md"]);
   expect(resolveGuideHref("docs/alt-board-form-manual.md", "../documentation/user-guide/approval.md#결재-보기", allowed)).toBe("user-guide/approval.md");
+});
+
+describe("captionGuideImages", () => {
+  test("안내 그림 아래에 설명을 붙이고 다른 그림은 그대로 둔다", () => {
+    expect(captionGuideImages("![메뉴](/guide-images/1-01-1.webp)\n\n![로고](/logo.png)")).toBe(
+      "![메뉴](/guide-images/1-01-1.webp)\n*메뉴*\n\n![로고](/logo.png)"
+    );
+  });
 });

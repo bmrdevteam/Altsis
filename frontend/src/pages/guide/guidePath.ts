@@ -184,7 +184,12 @@ export function rewriteGuideMarkdownLinks(
       if (!key) return full;
       const hashIndex = href.indexOf("#");
       const hash = hashIndex >= 0 ? href.slice(hashIndex) : "";
-      return `${prefix}[${text}](${guideHref(guideBase, key, hash)})`;
+      // 강의(learn)와 기능(features)은 문서가 아니라 Altsis 페이지의 그 자리에서 연다
+      const page = /^(learn|features)\//.exec(key);
+      const to = page
+        ? `${guideBase}/${page[1]}${hash}`
+        : guideHref(guideBase, key, hash);
+      return `${prefix}[${text}](${to})`;
     }
   );
 }
@@ -275,3 +280,10 @@ export function isGuideInternalHref(href: string, guideBase: string): boolean {
     );
   }
 }
+
+/** 안내 그림(`/guide-images/`)의 대체 글을 그림 아래 설명으로도 보여 준다. 그림 속 번호와 색의 뜻이 여기에 있다. */
+export const captionGuideImages = (markdown: string): string =>
+  markdown.replace(
+    /^(!\[([^\]\n]+)\]\(\/guide-images\/[^)\s]+\))$/gm,
+    (_all, image: string, alt: string) => `${image}\n*${alt}*`
+  );

@@ -8,14 +8,80 @@
 
 # Altsis 공식 문서
 
-**Altsis(Alternative School Information System)**는 대안학교에서 만든 대안교육을 위한 학교 정보 시스템입니다. 이 문서는 Altsis의 설치, 운영, 개발에 필요한 모든 정보를 체계적으로 정리한 공식 가이드입니다.
+Altsis는 대안학교에서 만든 학교 정보 시스템입니다. 수업과 평가, 학생 기록에서 보드와 결재까지 학교의 일을 한곳에서 합니다. 여기에는 화면을 쓰는 법과 학교를 준비하는 법, 서버를 설치하고 고치는 법이 있습니다.
+
+처음이라면 짧은 [따라 하기](learn/open.md)로 눌러 보며 익히고, 하고 싶은 일이 있다면 [메뉴 위치 빠른 안내](user-guide/where-to-find.md)에서 찾습니다.
+
+## 누가 어디부터 읽을까요
+
+| 나는 | 먼저 볼 곳 |
+|------|-----------|
+| 수업을 맡은 교사 | [화면 둘러보기](user-guide/README.md), [수업 관리](user-guide/courses.md), [평가](user-guide/evaluation.md) |
+| 학생 | [학생의 한 학기](user-guide/student.md) |
+| 학부모 | [학부모가 보는 화면](user-guide/parent.md) |
+| 학교를 준비하는 관리자 | [관리자 빠른 시작](admin-guide/quick-start.md) |
+| 서버를 설치하는 사람 | [시작하기](getting-started/README.md) |
+| 개발에 참여하는 사람 | [개발자 빠른 시작](developer-guide/quick-start.md) |
 
 ---
 
 ## 문서 구성
 
-### 1. [시작하기](getting-started/README.md)
-Altsis를 처음 접하는 사용자를 위한 가이드입니다.
+### 1. [사용자 가이드](user-guide/README.md)
+교사, 학생, 학부모가 날마다 쓰는 기능입니다.
+
+| 문서 | 설명 |
+|------|------|
+| [메뉴 위치 빠른 안내](user-guide/where-to-find.md) | 하고 싶은 일로 가는 길을 찾습니다. |
+| [일정](user-guide/calendar.md) | 수업 시간표, 학교 행사, 내 약속, 메모 |
+| [알림](user-guide/notifications.md) | 종과 잠금화면 알림, 알림이 오지 않을 때 |
+| [설정](user-guide/settings.md) | 내 정보, 비밀번호, 화면 언어, 테마 |
+| [목표](user-guide/goals.md) | 학점, 평가, 할 일이 얼마나 찼는지 보기 |
+| [수업](user-guide/courses.md) | 수업 개설, 수강 신청, 시간표, 강의실 현황 |
+| [출석부](user-guide/attendance.md) | 출석, 지각, 조퇴, 결석 적기 |
+| [평가](user-guide/evaluation.md) | 평가 쓰기, 엑셀 점수 넣기, 못 쓴 평가 찾기 |
+| [학생 기록](user-guide/archive.md) | 상담처럼 수업 밖의 배움을 남기고 되살리기 |
+| [문서](user-guide/docs.md) | 성적표와 증명서 보기, 발급, 신청 |
+| [보드](user-guide/boards.md) | 보드 만들기, 사람 부르기, 할 일 |
+| [활동](user-guide/forms.md) | 신청서, 설문, 퀴즈, 입금 요청 |
+| [글과 문서 쓰기](user-guide/writing.md) | 공지, 안내문, 시트, 발표, 한글 문서 |
+| [드라이브와 외부 공유](user-guide/drive.md) | 파일 올리기, 되찾기, 학교 밖으로 보내기 |
+| [결재](user-guide/approval.md) | 결재 올리기, 승인과 반려, 회람 |
+| [결재 한 장 안내](user-guide/approval-one-pager.md) | 결재하는 순서를 한 장으로 |
+| [채팅](user-guide/chat.md) | 보드 채팅, 1:1 채팅, 파일 보내기 |
+| [Alter에게 말 걸기](user-guide/alter.md) | 묻고, 찾고, 일을 맡기기 |
+| [스킬](user-guide/alter-skills.md) | 초안 받기, 자주 하는 부탁 저장하기 |
+| [예약 실행](user-guide/alter-schedule.md) | 정한 때에 Alter가 대신 살펴보기 |
+| [기억](user-guide/alter-memory.md) | 내 선호와 맥락을 적어 두기 |
+| [구글 연결](user-guide/alter-connections.md) | 구글 캘린더와 구글 드라이브 잇기 |
+| [다른 AI와 잇기](user-guide/alter-external-ai.md) | 밖의 AI 앱에서 Altsis 읽기 |
+| [메시지, 웹 검색, 그림](user-guide/alter-message-web-image.md) | 1:1 메시지 보내기, 웹에서 찾기, 그림 만들기 |
+| [학생 모드](user-guide/alter-student-mode.md) | 학생이 Alter로 할 수 있는 것과 없는 것 |
+| [학생의 한 학기](user-guide/student.md) | 수강 신청부터 결과를 볼 때까지 |
+| [학부모가 보는 화면](user-guide/parent.md) | 자녀의 성적표와 기록, 신청서 내기 |
+
+### 2. [관리자 가이드](admin-guide/README.md)
+학교를 열고, 양식을 만들고, 학기를 시작해 다음 학기로 넘기는 관리자의 일입니다.
+
+| 문서 | 설명 |
+|------|------|
+| [관리자 빠른 시작](admin-guide/quick-start.md) | 첫 학기를 여는 여섯 걸음, 만들고 나면 바꿀 수 없는 이름 |
+| [아카데미 관리](admin-guide/academy-management.md) | 아카데미 만들기, 플랜과 한도, 이메일 알림, 플랫폼 설정 |
+| [학교 관리](admin-guide/school-management.md) | 학교 만들기, 학교 관리자 정하기, 기능 켜고 끄기, 학교 알림, 로고와 링크 |
+| [사용자 관리](admin-guide/user-management.md) | 계정 만들기, 엑셀 일괄 등록, 학부모 연결, 비밀번호 초기화, 비활성화 |
+| [템플릿](admin-guide/templates.md) | 만들어 둔 양식과 양식 세트로 시작하기 |
+| [양식 관리](admin-guide/form-management.md) | 시간표와 강의계획서 양식, 평가 항목 |
+| [학생 기록 양식](admin-guide/record-forms.md) | 상담, 독서처럼 해가 바뀌어도 이어지는 기록의 항목과 권한 |
+| [출력 문서와 서명](admin-guide/print-forms.md) | 성적표와 증명서 양식, 문서번호, 학교 서명 |
+| [학기 관리](admin-guide/season-management.md) | 학기 만들기, 사람과 교과목과 강의실 넣기, 다음 학기로 넘기기 |
+| [권한 설정](admin-guide/permission-settings.md) | 수업 개설, 수강신청, 평가 권한을 열고 닫기 |
+| [결재선과 회람](admin-guide/approval-lines.md) | 누구의 승인을 받을지 정하기 |
+| [AI와 사용량](admin-guide/ai-settings.md) | Alter 켜기, 쓸 사람과 하루 한도, 학교의 기준과 약속 |
+| [백업과 복구](admin-guide/backup.md) | 학사 자료의 사본 만들기, 잘못 지웠을 때 |
+| [개인정보와 보안](admin-guide/privacy.md) | 누가 무엇을 보는지, 학교 밖으로 나가는 길, 사고가 났을 때 |
+
+### 3. [시작하기](getting-started/README.md)
+서버를 직접 설치하는 학교를 위한 글입니다. 설치하지 않은 학교라면 [관리자 빠른 시작](admin-guide/quick-start.md)부터 보세요.
 
 | 문서 | 설명 |
 |------|------|
@@ -24,7 +90,18 @@ Altsis를 처음 접하는 사용자를 위한 가이드입니다.
 | [초기 설정](getting-started/initial-setup.md) | 첫 소유자 계정 만들기(`yarn create-owner`)와 로그인 |
 | [빠른 시작](getting-started/quick-start.md) | 10분 안에 시스템을 구동하는 요약 가이드 |
 
-### 2. [시스템 아키텍처](architecture/README.md)
+### 4. [배포 및 운영](deployment/README.md)
+프로덕션 환경의 배포와 운영에 관한 가이드입니다.
+
+| 문서 | 설명 |
+|------|------|
+| [배포 아키텍처](deployment/architecture.md) | AWS 기반 배포 구성 |
+| [CI/CD 파이프라인](deployment/ci-cd.md) | GitHub Actions 자동 배포 |
+| [로깅 및 모니터링](deployment/logging.md) | 로그 수집, 저장, 분석 |
+| [백업 및 복원](deployment/backup.md) | 데이터 백업 및 복구 절차 |
+| [보안](deployment/security.md) | 보안 정책 및 모범 사례 |
+
+### 5. [시스템 아키텍처](architecture/README.md)
 시스템의 전체 구조와 설계 원리를 설명합니다.
 
 | 문서 | 설명 |
@@ -35,37 +112,7 @@ Altsis를 처음 접하는 사용자를 위한 가이드입니다.
 | [실시간 통신](architecture/realtime.md) | WebSocket 기반 실시간 기능 |
 | [파일 저장소](architecture/file-storage.md) | AWS S3 기반 파일 관리 체계 |
 
-### 3. [관리자 가이드](admin-guide/README.md)
-시스템 관리자를 위한 운영 가이드입니다.
-
-| 문서 | 설명 |
-|------|------|
-| [관리자 빠른 시작](admin-guide/quick-start.md) | 첫 학기를 여는 6단계 |
-| [아카데미 관리](admin-guide/academy-management.md) | 아카데미 생성, 설정, 플랜, 백업 |
-| [학교 관리](admin-guide/school-management.md) | 학교 생성, 기능(채팅·보드·AI·목표), 기록 양식 |
-| [사용자 관리](admin-guide/user-management.md) | 계정 생성, 등급, 학교별 학교 관리자 지정 |
-| [학기 관리](admin-guide/season-management.md) | 학기 생성, 복사, 활성화 |
-| [양식 관리](admin-guide/form-management.md) | 평가, 기록, 시간표, 출력 양식 |
-| [권한 설정](admin-guide/permission-settings.md) | 수업 개설, 수강신청, 평가, AI |
-
-### 4. [사용자 가이드](user-guide/README.md)
-교사와 학생을 위한 기능별 사용 가이드입니다.
-
-| 문서 | 설명 |
-|------|------|
-| [수업 관리](user-guide/courses.md) | 강의계획서, 수강신청, 전체 목록, 강의실 현황 |
-| [평가](user-guide/evaluation.md) | 평가 입력, 동기화, Alter 초안 |
-| [학생 기록](user-guide/archive.md) | 누적 기록, 단일 기록 관리 |
-| [문서](user-guide/docs.md) | 출력 양식 미리보기·인쇄 (사이드바 문서) |
-| [일정](user-guide/calendar.md) | 일정 홈, 이벤트, 캘린더 설정 |
-| [보드](user-guide/boards.md) | 할 일, 활동(양식), 문서, 채팅, 학교/시즌 보드 |
-| [결재](user-guide/approval.md) | 결재선, 결재·회람 그룹, 결재 보기, 일괄 인쇄, 푸시·이메일 알림. [한 장 안내](user-guide/approval-one-pager.md) |
-| [목표](user-guide/goals.md) | 사이드바 진행 요약, 목표 페이지 |
-| [채팅](user-guide/chat.md) | DM, 그룹채팅, 보드채팅, Alter(대화·초안·검색) |
-| [알림](user-guide/notifications.md) | 알림 수신, 잠금화면(Web Push), 설정 |
-| [설정](user-guide/settings.md) | 개인 설정, 테마, 보안 |
-
-### 5. [개발자 가이드](developer-guide/README.md)
+### 6. [개발자 가이드](developer-guide/README.md)
 Altsis 개발에 참여하고자 하는 개발자를 위한 가이드입니다.
 
 | 문서 | 설명 |
@@ -88,7 +135,7 @@ INDEX에 포함되지 않은 기능 설계·매뉴얼입니다. 구현 세부와
 | [예약 기능 설계](../docs/reservation-feature-design.md) | 예약 기능 설계 노트 |
 | [Alt Board 양식 매뉴얼](../docs/alt-board-form-manual.md) | Alt Board 양식 사용 매뉴얼 |
 
-### 6. [API 레퍼런스](api-reference/README.md)
+### 7. [API 레퍼런스](api-reference/README.md)
 백엔드 REST API의 상세 명세입니다.
 
 | 문서 | 설명 |
@@ -116,49 +163,13 @@ INDEX에 포함되지 않은 기능 설계·매뉴얼입니다. 구현 세부와
 | [파일 API](api-reference/files.md) | 파일 업로드, 다운로드, Pre-Signed URL |
 | [데이터 모델](api-reference/data-models.md) | MongoDB 스키마 정의 |
 
-### 7. [배포 및 운영](deployment/README.md)
-프로덕션 환경의 배포와 운영에 관한 가이드입니다.
-
-| 문서 | 설명 |
-|------|------|
-| [배포 아키텍처](deployment/architecture.md) | AWS 기반 배포 구성 |
-| [CI/CD 파이프라인](deployment/ci-cd.md) | GitHub Actions 자동 배포 |
-| [로깅 및 모니터링](deployment/logging.md) | 로그 수집, 저장, 분석 |
-| [백업 및 복원](deployment/backup.md) | 데이터 백업 및 복구 절차 |
-| [보안](deployment/security.md) | 보안 정책 및 모범 사례 |
-
----
-
-## 대상 독자
-
-| 독자 | 권장 문서 |
-|------|-----------|
-| 처음 설치하는 관리자 | 시작하기 → 관리자 가이드 |
-| 교사/학생 사용자 | 사용자 가이드 |
-| 시스템 관리자 | 관리자 가이드 → 배포 및 운영 |
-| 개발자 | 시스템 아키텍처 → 개발자 가이드 → API 레퍼런스 |
-| AEG 관리자 연수생 | 시작하기 → 관리자 가이드 → 사용자 가이드 |
-
----
-
-## 규칙
-
-이 문서에서는 다음과 같은 기호를 사용합니다.
-
-| 기호 | 의미 |
-|------|------|
-| ⚫ | 시스템 관리자(Owner) 권한 필요 |
-| 🔴 | 아카데미 관리자(Admin) 권한 필요 |
-| 🔵 | 학교 관리자(Manager) 권한 필요 |
-| ⚪ | 일반 사용자(Member) 사용 가능 |
-
 ---
 
 ## 버전 정보
 
-- **문서 버전**: 2.3
+- **문서 버전**: 3.0
 - **대상 시스템 버전**: Altsis v2.0
-- **최종 업데이트**: 2026년 9월 6일
+- **최종 업데이트**: 2026년 12월 29일
 - **라이선스**: MIT
 
 ---

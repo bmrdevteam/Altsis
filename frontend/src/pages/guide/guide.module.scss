@@ -191,6 +191,24 @@
     }
   }
 
+  // 책의 그림. 흰 종이에 그린 것이라 어두운 테마에서도 흰 바탕을 둔다
+  img[src^="/guide-images/"] {
+    display: block;
+    margin: 20px 0 0;
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+    background-color: #fff;
+
+    + em {
+      display: block;
+      margin: 8px 2px 24px;
+      color: var(--accent-2, var(--accent-1));
+      font-size: 14px;
+      font-style: normal;
+      line-height: 1.6;
+    }
+  }
+
   /*
    * 책의 표: 가로줄만 긋는다. 공용 마크다운 뷰어는 좁은 칸에서 한글을 글자 단위로 끊으므로(overflow-wrap: anywhere)
    * 여기서는 단어 단위로 줄을 바꾸고, 화면보다 넓은 표는 가로로 스크롤한다.
