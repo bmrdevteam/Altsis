@@ -10,6 +10,7 @@ const mockSubmit = jest.fn();
 const mockSaveDraft = jest.fn();
 let mockForm: any;
 let mockRows: any[];
+let mockDesignStyle: string;
 
 jest.mock("contexts/authContext", () => {
   const auth = {
@@ -26,7 +27,7 @@ jest.mock("contexts/authContext", () => {
   return { useAuth: () => auth };
 });
 jest.mock("contexts/themeContext", () => ({
-  useTheme: () => ({ designStyle: "basic" }),
+  useTheme: () => ({ designStyle: mockDesignStyle }),
 }));
 jest.mock("hooks/useRegisterAlterSnapshot", () => ({
   __esModule: true,
@@ -122,6 +123,7 @@ beforeEach(() => {
   localStorage.clear();
   mockForm = form();
   mockRows = [];
+  mockDesignStyle = "basic";
   mockSubmit.mockReset().mockResolvedValue({ row: row({ isDraft: false }) });
   mockSaveDraft.mockReset().mockResolvedValue({ row: row({ isDraft: true }) });
   jest.spyOn(window, "alert").mockImplementation(() => {});
@@ -214,5 +216,17 @@ describe("다 낸 활동을 쓰는 주소(mode=respond)로 연다", () => {
     await open({ initialViewMode: "compose" });
     expect(screen.getByRole("textbox")).toHaveValue("");
     expect(screen.getByRole("textbox")).toBeEnabled();
+  });
+
+  test.each([
+    ["다 낸 활동", {}, false],
+    ["더 낼 수 있는 활동", { allowMultipleResponses: true }, true],
+  ])("%s: 왼쪽 목차의 「새 응답」은 더 낼 수 있을 때만 보인다", async (_name, settings, shown) => {
+    mockDesignStyle = "modern";
+    mockForm = form(settings);
+    mockRows = [submitted()];
+    await open({ initialViewMode: "review" });
+    const outline = screen.getByRole("navigation", { name: "응답 목차" });
+    expect(outline.textContent?.includes("새 응답")).toBe(shown);
   });
 });
