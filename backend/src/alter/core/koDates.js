@@ -11,11 +11,11 @@
  */
 import { columnYear } from "./columnYear.js"; import { pastRecordYear } from "./pastRecord.js"; import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js"; import { distantYearBefore, yearInDoc, rangeEndYear } from "./distantYear.js";
 import { inFractionMath } from "./fractionMath.js";
-import { onDatedLine } from "./datedLine.js"; import { inDateColumn } from "./dateColumn.js";
+import { afterEvent, onDatedLine } from "./datedLine.js"; import { inDateColumn } from "./dateColumn.js";
 import { nearDates, yearByWeekday } from "./dateYear.js"; import { plannedYear } from "./plannedYear.js";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_MS = 24 * 60 * 60 * 1000;
-const NEAR_DAYS = 366;
+const NEAR_DAYS = 366, FAR_MS = 21 * DAY_MS; // 잘못 센 날짜는 한두 주 어긋난다. 더 멀면 오늘이 아니라 다른 일을 기준으로 센 것이다(ch-38a)
 
 export const kstToday = (now, zone = DEFAULT_TIME_ZONE) => { // 그 순간의 학교 날짜(UTC 0시 ms). zone이 없으면 서울(이름은 서울 고정이던 때의 것)
   const { year, month, day } = Number.isNaN(now.getTime()) ? {} : zonedParts(now, zone || DEFAULT_TIME_ZONE);
@@ -307,7 +307,7 @@ export const anchorRelativeDates = (text, { now = new Date(), zone = undefined, 
   );
   out = out.replace(week, (match, word, day, offset, whole) => {
     const key = match.replace(/\s/g, "");
-    if (seen.has(key) || DATE_FOLLOWS.test(whole.slice(offset + match.length)) || onDatedLine(whole, offset)) return match;
+    if (seen.has(key) || DATE_FOLLOWS.test(whole.slice(offset + match.length)) || onDatedLine(whole, offset) || afterEvent(whole, offset, offset + match.length)) return match;
     const weeks = WEEK_WORDS.find(([re]) => new RegExp(`^(?:${re.source})$`).test(word))[1];
     seen.add(key);
     added += 1;
@@ -481,7 +481,7 @@ export const fixRelativeDateMismatch = (text, now = new Date(), zone = undefined
     const want = new Date(t);
     const same = want.getUTCMonth() + 1 === Number(month) && want.getUTCDate() === Number(day);
     // 같은 날을 괄호와 뒤 날짜로 두 번 적었으면("월요일(12월 14일)인 12월 14일(월)") 괄호만 뺀다.
-    if (same && !paren) return match;
+    if ((same && !paren) || Math.abs(resolveDate({ year: 0, month: Number(month), day: Number(day) }, today) - t) > FAR_MS) return match;
     fixed += 1;
     // 괄호로 붙은 날짜는 뒤에 고친 날짜가 오므로 뺀다.
     return `${phrase}${joint}${koDay(t)}${dayParen ? `(${koWeekday(t)})` : ""}`;
