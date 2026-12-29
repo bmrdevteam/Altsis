@@ -29,6 +29,9 @@ describe("준 자료의 어긋남", () => {
     expect(tellClashes("「채점표」 시트를 만들었습니다.", [over])).toBe("「채점표」 시트를 만들었습니다.\n\n**확인해 주세요**: 유림의 참여 점수 6점이 만점 5점을 넘습니다.");
     const told = "유림의 참여 점수가 6점으로 만점 5점을 넘습니다. 그대로 넣었습니다.";
     expect(tellClashes(told, [over])).toBe(told);
+    const total = { one: "합계 771,700원", other: "버스 320,000", why: "항목을 더하면 761,700원인데 합계는 771,700원으로 적혀 있습니다." };
+    expect(tellClashes("사용 합계는 761,700원입니다.", [total])).toContain("확인해 주세요");
+    expect(tellClashes("적힌 771,700원은 틀려서 761,700원으로 고쳤습니다.", [total])).not.toContain("확인해 주세요");
     expect(tellClashes("Done.", [over], "en")).toContain("**Please check**");
     expect(tellClashes("", [over])).toBe("");
   });
