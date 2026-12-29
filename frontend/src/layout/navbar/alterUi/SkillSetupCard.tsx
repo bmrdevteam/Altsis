@@ -17,7 +17,8 @@ type LiveProps = {
   parts: string[];
   expanded: boolean;
   onToggle: () => void;
-  primaryLabel: string;
+  /** 시작 단추 이름. 없으면 단추 없이 입력란의 보내기로 시작한다 */
+  primaryLabel?: string;
   onStart: () => void;
   canStart: boolean;
   /** 시작할 수 없는 까닭. 머리의 보조 줄에 붉게 보이고, 누르면 설정이 펼쳐진다. */
@@ -104,9 +105,11 @@ const LiveSetupCard = ({ look, title, parts, expanded, onToggle, primaryLabel, o
               {i18n.t("alter:ui.cancel")}
             </button>
           ) : null}
-          <button type="button" className={card.primary} onClick={() => canStart && onStart()} aria-disabled={!canStart} aria-describedby={reason ? reasonId : undefined}>
-            {primaryLabel}
-          </button>
+          {primaryLabel ? (
+            <button type="button" className={card.primary} onClick={() => canStart && onStart()} aria-disabled={!canStart} aria-describedby={reason ? reasonId : undefined}>
+              {primaryLabel}
+            </button>
+          ) : null}
         </>
       }
     >

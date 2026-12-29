@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a8d33c406739b7cf -->
+<!-- guide-source-ko: sha256-cada8adb4602902a -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->
@@ -33,6 +33,7 @@ Ask in your own words, and it takes several steps in a row.
 **What it does**
 
 - It adds events and reminders, publishes posts, and makes documents and slides.
+- It finds a school form and fills in your request. You add files and signatures yourself.
 - It shows a card before it saves or sends anything.
 - You see the steps that are done and the one it is on, and you can stop it.
 - Ask it to remember something, and it does the same next time.
