@@ -1,4 +1,4 @@
-import { codeOnlyTurn, filingAskTurn, isKnownTurnSkill, resolveTurnSkill } from "../../src/routes/alterTurnSkill.js";
+import { codeOnlyTurn, filesOnlyTurn, filingAskTurn, isKnownTurnSkill, resolveTurnSkill } from "../../src/routes/alterTurnSkill.js";
 import { FILING_ASK_TAIL, materialAddsContent } from "../../src/alter/tools/lib/filingAsk.js";
 
 const ID = "64b000000000000000000001";
@@ -114,5 +114,22 @@ describe("응답 초안 칩: 화면에도 말에도 재료가 없으면 모델 �
     expect(materialAddsContent("휴가 신청서 응답 써 줘", leave)).toBe(false);
     expect(materialAddsContent("이 양식에 맞게 기안 작성 가능한가요?", leave)).toBe(false);
     expect(materialAddsContent("가족 행사로 휴가", leave)).toBe(true);
+  });
+});
+
+describe("붙인 파일을 넣기만 하는 턴", () => {
+  const photo = { kind: "image", name: "단체 사진.jpg", key: "a/alter/s/1.jpg" };
+  const page = { pageType: "form-response", filesOnly: true, attachments: [photo] };
+  test("모델 없이 대화에 남길 글만 준다", () => {
+    for (const skill of ["form-response-draft", "agent"]) {
+      expect(codeOnlyTurn({ skill, runAs: skill, message: "사진 넣어 줘", pageContext: page })).toMatchObject({
+        skill, text: "첨부한 파일을 양식의 파일 칸에 넣을게요.", said: [{ key: "say.turn.filesOnly" }], draft: null, tokenUsage: null,
+      });
+    }
+  });
+  test("화면이 정하지 않았거나 올라간 첨부가 없거나 AI 작업이면 보통 턴이다", () => {
+    expect(filesOnlyTurn({ skill: "agent", pageContext: { ...page, filesOnly: false } })).toBeNull();
+    expect(filesOnlyTurn({ skill: "agent", pageContext: { ...page, attachments: [{ kind: "image", name: "a" }] } })).toBeNull();
+    expect(codeOnlyTurn({ skill: "form-response-draft", runAs: "form-response-draft", message: "사진 넣어 줘", pageContext: page, aiTaskMode: { kind: "document" } })).toBeNull();
   });
 });

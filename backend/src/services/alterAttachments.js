@@ -1,5 +1,7 @@
 import { documentText, extensionOf } from "../utils/documentText.js";
-import { truncateText, PROMPT_LIMITS } from "./aiPromptPolicy.js";
+import { imageForModel } from "./alterModelImage.js";
+import { logger } from "../log/logger.js";
+import { AI_ERRORS, truncateText, PROMPT_LIMITS } from "./aiPromptPolicy.js";
 
 const MIN_PDF_CHARS = 40;
 
@@ -128,30 +130,32 @@ export const scopeAlterAttachments = (attachments, academyId) => {
   });
 };
 
-/** S3에서 Alter 이미지 첨부를 읽어 base64 parts용으로 변환 */
-export const loadAlterImageParts = async (attachments = []) => {
+const readObject = async (Key) => {
   const { fileBucket, fileS3 } = await import("../_s3/fileBucket.js");
+  return fileS3.getObject({ Bucket: fileBucket, Key }).promise();
+};
+
+/**
+ * Alter 이미지 첨부를 읽어 모델에 보낼 parts로 만든다. 모든 스킬·에이전트·활동 챗봇이 이 한 곳을 지난다.
+ * 저장된 원본은 그대로 두고, 모델에 보낼 것만 받는 크기로 줄인다(alterModelImage.js). 읽지 못한 사진은 뺀다.
+ */
+export const loadAlterImageParts = async (attachments = [], { getObject = readObject } = {}) => {
   const images = (attachments || []).filter(
     (a) => a?.kind === "image" && a?.key
   );
   const parts = [];
   for (const img of images.slice(0, 3)) {
     try {
-      const obj = await fileS3
-        .getObject({ Bucket: fileBucket, Key: String(img.key) })
-        .promise();
-      const buf = obj.Body;
-      const data = Buffer.isBuffer(buf)
-        ? buf.toString("base64")
-        : Buffer.from(buf).toString("base64");
+      const obj = await getObject(String(img.key));
+      const { data, mimeType } = await imageForModel(Buffer.from(obj.Body));
       parts.push({
         type: "image",
-        mimeType: String(img.mimeType || "image/jpeg"),
-        data,
+        mimeType,
+        data: data.toString("base64"),
         name: String(img.name || "image"),
       });
-    } catch {
-      // skip unreadable
+    } catch (err) {
+      logger.warn(`alter image skipped: ${String(err?.message || err).slice(0, 120)}`);
     }
   }
   return parts;
@@ -166,8 +170,13 @@ export const attachmentsToSourceText = (attachments = []) =>
 /**
  * 텍스트 프롬프트 + 이미지 parts로 multimodal user content 구성
  */
-export const buildMultimodalUserContent = async (textPrompt, attachments = []) => {
-  const imageParts = await loadAlterImageParts(attachments);
+export const buildMultimodalUserContent = async (textPrompt, attachments = [], deps) => {
+  const imageParts = await loadAlterImageParts(attachments, deps);
+  // 읽지 못한 사진을 말없이 빼면 모델이 못 본 사진을 본 것처럼 쓴다. 모델을 부르기 전에 알린다.
+  const given = (attachments || []).filter((a) => a?.kind === "image" && a?.key).slice(0, 3).length;
+  if (imageParts.length < given) {
+    throw Object.assign(new Error("첨부한 사진을 읽지 못했습니다. PNG나 JPG로 저장해 다시 첨부해 주세요."), { status: 400, code: AI_ERRORS.NEEDS_INPUT });
+  }
   const text = String(textPrompt || "").trim();
   if (imageParts.length === 0) return text;
   const parts = [];

@@ -61,6 +61,7 @@
     "quickjs-emscripten-core": "0.32.0",
     "redis": "^4.7.0",
     "s3-streamlogger-daily": "^0.6.0",
+    "sharp": "^0.35.6",
     "socket.io": "^4.8.0",
     "sql.js": "^1.14.2",
     "strftime": "^0.10.1",

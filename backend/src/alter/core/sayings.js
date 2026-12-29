@@ -111,6 +111,7 @@ export const SAYING_TABLE = {
   "say.result.commentEdited": { ko: "「{{title}}」의 댓글 하나를 고쳤습니다.", en: "Edited a comment on “{{title}}”." },
   "say.result.commentDeleted": { ko: "「{{title}}」의 댓글 하나를 지웠습니다.", en: "Deleted a comment on “{{title}}”." },
   // 도구가 만든 되묻기 카드(대상을 고르지 못했을 때). 무엇(보드·양식…)은 한국어 낱말이라 다른 언어 화면은 대표 문장을 쓴다.
+  "say.turn.filesOnly": { ko: "첨부한 파일을 양식의 파일 칸에 넣을게요.", en: "I'll put the attached files in the form's file field." },
   "say.ask.whichOne": { ko: "어느 것인지 골라 주세요.", en: "Which one do you mean?" },
   "say.ask.matches": { ko: "맞는 것이 {{n}}개입니다.", en: "Matches found: {{n}}" },
   // 생각 과정 단계 글
