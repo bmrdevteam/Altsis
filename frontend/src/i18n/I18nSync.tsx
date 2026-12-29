@@ -4,6 +4,7 @@ import { useAlterOptional } from "contexts/alterContext";
 import i18n from "./index";
 import { useGuestAcademy } from "./guestAcademy";
 import { resolveScreenLocale } from "./locale";
+import { saveLastLocale } from "./lastLocale";
 import { displayTimeZone, setSchoolTimeSetting } from "./schoolTime";
 
 const subscribe = (listener: () => void) => {
@@ -44,7 +45,8 @@ const I18nSync = ({ children }: { children?: ReactNode }) => {
   }, [pending, locale]);
   useEffect(() => {
     document.documentElement.lang = applied;
-  }, [applied]);
+    if (!pending) saveLastLocale(applied);
+  }, [applied, pending]);
 
   if (pending) return null;
   // 시간대를 저장한 학원은 시간대가 바뀔 때도 새로 그린다(계산해 둔 시각 글이 남지 않게). 저장하지 않은 학원은 전과 같다.
