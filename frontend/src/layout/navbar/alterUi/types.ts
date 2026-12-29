@@ -53,6 +53,8 @@ export type TAlterDocumentDraftResult = {
   numbers?: string[];
   /** 고친 웹 문서의 판(2부터). 서버 write_document가 앞 웹 문서를 고칠 때 붙인다. */
   version?: number;
+  /** 고친 문서의 앞 이름. 고치며 이름이 바뀌었을 때만 서버 write_document가 붙인다(값이 바뀐 제목). */
+  revises?: string;
   /** 같은 턴에 먼저 만든 문서들(서버 core/draftBundle.js). */
   earlier?: TAlterDocumentDraftResult[];
 };

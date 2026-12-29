@@ -309,7 +309,7 @@ export default defineTool({
       summary: `「${card.title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다.${was} 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${placed !== plain ? " 자리를 채울 값이 없는 칸은 「(기입 필요)」로 적고, 다 쓴 문장 끝의 「(추후 안내)」는 뺐습니다. 답에서 「(추후 안내)」로 두었다고 하지 마세요." : ""}${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
       ...(guide.length ? { guide: guide.join(" ") } : {}),
       display: readLine(`「${card.title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title: card.title, chars: content.length.toLocaleString("ko-KR") }),
-      draft: { kind: "document", ...card, docType: "general", writeMode },
+      draft: { kind: "document", ...card, docType: "general", writeMode, ...(edited && card.title !== ctx.priorDoc.title ? { revises: ctx.priorDoc.title } : {}) },
     };
   },
 });

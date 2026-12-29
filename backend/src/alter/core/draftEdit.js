@@ -126,6 +126,9 @@ const namedDoc = (docs, message) => {
 const IN_ANSWER = "답에";
 const THE_DOC = "문서";
 const OPEN_MIN = 250;
+const NOT_THIS = "말고";
+/** 「문서는 만들지 말고 채팅 답에 두 표를 보여 줘」인가. 답에 쓴 표를 문서 카드로 옮기면 안 된다(#2847 71·74·75묶음). */
+export const wantsInAnswer = (message) => [THE_DOC, NOT_THIS, IN_ANSWER].every((word) => String(message || "").includes(word));
 const answeredInText = (rows, doc, message) => {
   const said = String(message || "");
   if (!said || said.includes(THE_DOC) || doc.title.split(/[\s「」()·,]+/).some((word) => word.length >= 2 && said.includes(word))) return false;

@@ -94,7 +94,7 @@ test("고친 값이 문서 이름에 있으면 카드 이름도 바꾸고, 한 �
   const doc = { title: "토론 수업안 - 탄산음료를 팔지 말아야 한다", content: "# 토론 수업안\n\n- 논제: 탄산음료를 팔지 말아야 한다\n- 시간: 50분" };
   const ctx = ctxOf("논제를 교복으로 바꾸고 45분으로 줄여 줘", { priorDoc: doc });
   const first = await editDocument.handler(ctx, { edits: [{ find: "탄산음료를 팔지 말아야 한다", replace: "교복을 없애야 한다" }] });
-  expect(first.draft).toMatchObject({ title: "토론 수업안 - 교복을 없애야 한다", writeMode: "refine" });
+  expect(first.draft).toMatchObject({ title: "토론 수업안 - 교복을 없애야 한다", writeMode: "refine", revises: doc.title });
   const second = await editDocument.handler(ctx, { edits: [{ find: "50분", replace: "45분" }] });
   expect(second.draft).toMatchObject({ title: "토론 수업안 - 교복을 없애야 한다", writeMode: "refine" });
 });
