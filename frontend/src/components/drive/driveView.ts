@@ -26,17 +26,26 @@ export const sizeText = (bytes: number): string => {
   return `${Number(value.toFixed(digits))}${units[unit]}`;
 };
 
+const clockText = (date: Date): string => formatTimeWith(date, { hour: "2-digit", minute: "2-digit", hour12: false });
+
 /** 오늘이면 시각, 어제면 「어제」, 올해면 연도 없이. */
 export const whenText = (iso: string, now: Date = new Date()): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const day = screenDayKey(date);
   const today = todayKey(now);
-  const time = formatTimeWith(date, { hour: "2-digit", minute: "2-digit", hour12: false });
-  if (day === today) return i18n.t("boards:drive.today", { time });
+  if (day === today) return i18n.t("boards:drive.today", { time: clockText(date) });
   if (day === addDays(today, -1)) return i18n.t("boards:drive.yesterday");
   const sameYear = screenParts(date).year === screenParts(now).year;
   return formatDateWith(date, { ...(sameYear ? {} : { year: "numeric" }), month: "short", day: "numeric" });
+};
+
+/** 지난 날에도 시각을 붙인다. 같은 날 여러 번 저장한 버전을 가려 볼 때 쓴다. */
+export const momentText = (iso: string, now: Date = new Date()): string => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const when = whenText(iso, now);
+  return screenDayKey(date) === todayKey(now) ? when : `${when} ${clockText(date)}`;
 };
 
 export const spaceName = (space: Pick<TDriveSpace, "type" | "name">): string =>

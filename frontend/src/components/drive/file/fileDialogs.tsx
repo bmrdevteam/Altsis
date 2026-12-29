@@ -4,7 +4,7 @@ import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import Choice from "../Choice";
 import DriveDialog, { DialogButtons } from "../DriveDialog";
-import { whenText } from "../driveView";
+import { momentText } from "../driveView";
 import driveStyle from "../drive.module.scss";
 import { lostAmount, lostName, TLostPart } from "./lostParts";
 import style from "./driveFile.module.scss";
@@ -54,7 +54,7 @@ export const ConflictDialog = ({ conflict, onAnswer, onClose }: { conflict: TCon
       onClose={onClose}
       footer={<DialogButtons go={i18n.t(`boards:drive.conflict.${picked}Go`)} onGo={() => onAnswer(picked)} cancel={i18n.t("boards:drive.leave.stay")} onCancel={onClose} />}
     >
-      <p className={style.ask}>{i18n.t("boards:drive.conflict.desc", { when: whenText(conflict.at) })}</p>
+      <p className={style.ask}>{i18n.t("boards:drive.conflict.desc", { when: momentText(conflict.at) })}</p>
       <div className={driveStyle.choices} role="radiogroup" aria-label={i18n.t("boards:drive.conflict.choose")}>
         {CONFLICT_ANSWERS.map((answer) => (
           <Choice
@@ -98,7 +98,7 @@ export const DraftDialog = ({ savedAt, onResume, onDiscard, onClose }: { savedAt
     onClose={onClose}
     footer={<DialogButtons go={i18n.t("boards:drive.draft.resume")} onGo={onResume} cancel={i18n.t("boards:drive.draft.discard")} onCancel={onDiscard} />}
   >
-    <p>{i18n.t("boards:drive.draft.desc", { when: whenText(new Date(savedAt).toISOString()) })}</p>
+    <p>{i18n.t("boards:drive.draft.desc", { when: momentText(new Date(savedAt).toISOString()) })}</p>
   </DriveDialog>
 );
 

@@ -4,6 +4,7 @@ import {
   daysLeft,
   failureText,
   itemPath,
+  momentText,
   readPlace,
   readPrefs,
   sizeText,
@@ -29,6 +30,12 @@ describe("크기와 날짜", () => {
     [new Date(2026, 11, 20), "12월 20일"],
     [new Date(2025, 11, 20), "2025년 12월 20일"],
   ])("%s", (date, text) => expect(whenText(date.toISOString(), NOW)).toBe(text));
+
+  it.each([
+    [new Date(2026, 11, 26, 10, 24), "오늘 10:24"],
+    [new Date(2026, 11, 25, 9, 5), "어제 09:05"],
+    [new Date(2026, 11, 20, 14, 30), "12월 20일 14:30"],
+  ])("버전은 지난 날에도 시각까지: %s", (date, text) => expect(momentText(date.toISOString(), NOW)).toBe(text));
 
   it("폴더는 든 수를, 수를 모르면 아무것도 적지 않는다", () => {
     const folder = { kind: "folder", count: 0 } as TDriveItem;
