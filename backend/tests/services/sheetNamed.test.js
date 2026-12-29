@@ -9,7 +9,7 @@ const RAW = {
       name: "기록", title: "줄넘기 기록", sub: "", blank: 2,
       figures: [{ label: "반 평균", kind: "number", value: "=AVERAGE([평균])" }],
       columns: [
-        { label: "이름", kind: "text", total: "반 평균" }, { label: "1주", kind: "number", total: "average" }, { label: "2주", kind: "number", total: "=MAX([1주]:[2주])" },
+        { label: "이름", kind: "text", total: "반 평균", total2: "합계" }, { label: "1주", kind: "number", total: "average", total2: "sum" }, { label: "2주", kind: "number", total: "=MAX([1주]:[2주])" },
         { label: "합계", kind: "number", formula: "=SUM([@1주]:[@2주])" }, { label: "평균", kind: "number", formula: "=[@합계]/2" },
         { label: "순위", kind: "number", formula: "=RANK([@평균],[평균])" }, { label: "누적", kind: "number", formula: "=SUM([^합계])" },
       ],
@@ -24,7 +24,7 @@ test("열 이름으로 되돌린 시트를 다시 놓으면 처음과 같다", (
   expect(first.problems).toEqual([]);
   const named = namedPages(first.ops);
   expect(named[0].columns.find(({ label }) => label === "순위").formula).toContain("[@평균],[평균]");
-  expect(named[0].columns[0].total).toBe("반 평균");
+  expect(named[0].columns[0]).toMatchObject({ total: "반 평균", total2: "합계" });
   expect(named[0]).toMatchObject({ blank: 2, rows: [["가", 120, 118, "", "", "", ""], ["나", 97, 103, "", "", "", ""]] });
   expect(readSheetPages({ ...RAW, pages: named }, where).ops).toEqual(first.ops);
 });

@@ -155,7 +155,7 @@ const readerOf = (page) => {
     if (!known.has(key)) {
       known.set(key, { busy: true });
       const at = column - place.left;
-      const raw = row === place.last + 1 ? page.total?.[at] : row === place.head ? page.columns[at]?.label : page.rows[row - place.first]?.[at];
+      const raw = row > place.last ? [page.total, page.total2][row - place.last - 1]?.[at] : row === place.head ? page.columns[at]?.label : page.rows[row - place.first]?.[at];
       try {
         known.set(key, { value: isFormula(raw) ? evaluate(raw, cell) : raw === "" ? null : (raw ?? null) });
       } catch (error) {

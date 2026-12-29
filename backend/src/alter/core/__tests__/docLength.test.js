@@ -13,6 +13,10 @@ describe("답이 말한 문서 글자 수", () => {
     expect(statedLength({ text: "약 827자에서 약 401자로 줄였습니다.", content: short, prior })).toBe("약 1,395자에서 약 731자로 줄였습니다.");
     expect(statedLength({ text: "약 830자에서 약 732자로 줄였습니다.", content: short, prior })).toBe("약 1,395자에서 약 731자로 줄였습니다.");
   });
+  test("읽는 시간으로 셈한 분량은 글의 글자 수로 바꾸지 않는다(2026-12-29 ch-04d)", () => {
+    const text = "이번 글은 1,300자입니다. 5분 분량(1,500자)에는 조금 모자랍니다.";
+    expect(statedLength({ text, content: "가".repeat(1387), request: "교사 회의에서 5분 동안 읽을 전달 글 써 줘" })).toBe("이번 글은 1,387자입니다. 5분 분량(1,500자)에는 조금 모자랍니다.");
+  });
   test("요청한 분량, 앞 문서의 글자 수, 멀리 떨어진 수는 그대로 둔다", () => {
     const text = "300자 이내로 줄였습니다. 앞 글은 350자였고, 소개 문단은 120자입니다.";
     expect(statedLength({ text, content, request: "300자 이내로", prior: "가".repeat(350) })).toBe(text);

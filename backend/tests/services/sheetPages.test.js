@@ -49,6 +49,16 @@ test("열 이름으로 적은 수식을 견본의 자리에 맞는 주소로 바
   expect(page.total).toEqual(["합계", "=SUM(C$9:C$11)", "=SUM(D$9:D$11)", null]);
 });
 
+test("합계 줄 아래에 평균 줄을 하나 더 둘 수 있고, 하나뿐이면 합계 줄 자리에 놓는다(2026-12-29 ch-24b)", () => {
+  const page = (extra, first = { total2: "반 평균" }) =>
+    read([{ name: "기록", title: "기록", columns: [{ label: "이름", ...first }, { label: "1주", kind: "number", ...extra }], rows: [["가", 97], ["나", 64]] }]).ops[1].page;
+  expect(page({ total: "sum", total2: "average" })).toMatchObject({ total: ["합계", "=SUM(C$6:C$7)"], total2: ["반 평균", "=AVERAGE(C$6:C$7)"] });
+  const alone = page({ total2: "average" });
+  expect(alone.total).toEqual(["반 평균", "=AVERAGE(C$6:C$7)"]);
+  expect(alone.total2).toBeUndefined();
+  expect(page({ total: "sum" }).total2).toBeUndefined();
+});
+
 test("표 끝줄의 이름은 거기서 하는 셈을 따른다(2026-12-27: 평균만 있는 줄이 「합계」였다)", () => {
   const named = (...totals) => {
     const columns = [{ label: "모둠" }, ...totals.map((total, n) => ({ label: `빛 ${n}`, kind: "number", total }))];

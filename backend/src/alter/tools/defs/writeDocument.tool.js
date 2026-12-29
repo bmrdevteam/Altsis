@@ -33,7 +33,7 @@ import { scoreGaps } from "../../core/scoreBands.js";
 import { wrongTripCosts, wrongDeltas } from "../../core/askedCounts.js";
 import { wrongPaidHours } from "../../core/paidHours.js";
 import { wrongUnitSums } from "../../core/unitSums.js";
-import { missingAsked } from "../../core/askedParts.js";
+import { missingAsked, missingGiven } from "../../core/askedParts.js";
 import { blankSections, withLaterInPlace, withoutInlineAnswers, withoutLookupTalk, withoutOwnTitle } from "../../core/docCare.js";
 import { wrongWeekdayColumn } from "../../core/weekdayColumn.js";
 import { webPageFrom } from "../../core/webPage.js";
@@ -127,9 +127,15 @@ const blanksFirst = (ctx, content) => {
 
 /** 「시간표, 역할 분담, 안전 계획까지」로 늘어놓은 항목이 문서에 없으면 한 번 돌려보낸다(core/askedParts.js). */
 const partsFirst = (ctx, request, content) => {
-  const missing = ctx.turnFacts && !ctx.priorDoc && !ctx.turnFacts.partsAsked ? missingAsked(request, content) : [];
-  if (!missing.length) return null;
+  const fresh = ctx.turnFacts && !ctx.priorDoc && !ctx.turnFacts.partsAsked;
+  const missing = fresh ? missingAsked(request, content) : [];
+  const dropped = fresh ? missingGiven(request, content) : [];
+  if (!missing.length && !dropped.length) return null;
   ctx.turnFacts.partsAsked = true;
+  if (dropped.length) {
+    const note = `사용자가 준 글에 있던 줄이 문서에서 빠졌습니다: ${dropped.join(", ")}. 그 이름의 항목을 두고, 준 내용을 이번 값에 맞게 고쳐 담아 문서 전체로 다시 부르세요. 사용자가 빼라고 한 줄이면 같은 인자로 다시 부르세요.`;
+    return { summary: note, error: note, redo: true, display: "빈 항목을 채우는 중" };
+  }
   const note = `사용자가 넣어 달라고 한 항목이 문서에 보이지 않습니다: ${missing.join(", ")}. 그 이름의 제목을 두고 부탁한 상황(때·장소·인원)에 맞는 구체적인 내용으로 채워 문서 전체로 다시 부르세요. 다른 이름으로 이미 담았으면 제목을 사용자가 말한 이름으로 바꾸세요.`;
   return { summary: note, error: note, redo: true, display: "빈 항목을 채우는 중" };
 };
@@ -156,7 +162,7 @@ const optionsFirst = (ctx, request, content) => {
  * 견줄 것은 앞 턴의 문서다. 이번 턴에 막 줄인 글(docNow)과 견주면 오타만 고쳐 다시 내도 또 줄이라고 한다(2026-12-27 fix3160a: 896자 → 491자 → 239자).
  */
 const shorterFirst = (ctx, request, content) => {
-  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked && asksShorter(request) ? shortenMiss(ctx.priorDoc?.content, content, shortGoal(request)) : null;
+  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked && asksShorter(request) ? shortenMiss(ctx.priorDoc?.content, content, shortGoal(request, ctx.priorDoc?.content)) : null;
   if (!miss) return null;
   ctx.turnFacts.lengthAsked = true;
   const note = `전체를 줄여 달라는 말인데 앞 문서 ${miss.before}자가 ${miss.after}자로 ${miss.after > miss.before * 0.8 ? "거의 그대로입니다" : "덜 줄었습니다"}. 비슷한 줄은 합치고 어디에나 맞는 주의와 빈칸뿐인 표는 빼서 ${miss.want}자 안팎으로 다시 부르세요. 사용자가 정한 날짜·시각·값은 남깁니다. 한 부분만 줄여 달라는 말이면 같은 인자로 다시 부르세요.`;
