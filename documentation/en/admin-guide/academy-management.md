@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a3b97604986feca7 -->
+<!-- guide-source-ko: sha256-c020f5e524363bfd -->
 # Academy management
 
 The academy is the fence around your schools. The owner creates the academy and decides its features and limits, and academy admins create schools and accounts inside it. You cannot change the names later, so we start with choosing them.
@@ -90,6 +90,15 @@ What an academy uses is counted in three groups. Academy admins see the usage an
 | CTRL | How much Alter has been used this month with the owner default model | Alter stops until the 1st of next month. |
 
 When you deactivate people who graduated or left, they no longer count toward ALT. Turn off SHIFT and boards, chat, and the drive are all blocked. Turning SHIFT on does not turn the three on by itself. Turn on each one in “On and off”.
+
+### See the usage of every academy (owner)
+
+In **Owner › Usage** in the left menu, you see how much each academy used in a month. The screen is only for looking. You can choose this month or either of the two months before it.
+
+- **Limits**: Users, storage, file transfer, AI, and AI app calls stand in one row. A figure turns yellow when more than 80% of the limit is used, and red when it goes over. Where there is no limit, you see only the amount used. Press a name to open that academy's plan.
+- **Visits**: See whether the academy's address was opened by a person, an AI bot, or a search bot. Only bots that give their name can be told apart.
+
+“AI app calls” counts how many times outside AI apps such as Claude called Altsis. File transfer and visits show only after the people who run the server turn on access logs, and until then you see “-”. For users and storage there is only today's figure, so past months show “-”.
 
 ## AI settings
 
