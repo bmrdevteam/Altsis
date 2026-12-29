@@ -24,6 +24,9 @@ const input = z
 // 날짜 칸이 꼭 필요하면 모델이 「내일 오전 9시」를 지어 채웠다(#2851). 비울 수 있게 하고, 비었으면 묻는다.
 const ASK_DATE = "언제 알릴지 정해지지 않아 카드를 만들지 않았습니다. 날짜를 짐작하지 말고 ask_user로 언제 알릴지 물으세요(내일 아침·이번 금요일처럼 고를 수 있게).";
 
+/** 모델이 메모 칸에 제목을 그대로 되풀이하면 비운다: 「메모」 화면에 같은 글이 두 줄로 보였다. */
+const memoOf = ({ title, memo = "" }) => (memo.trim() === title.trim() ? "" : memo);
+
 const plan = ({ title, date, time, memo }, zone, now = new Date()) => {
   if (!date) return { error: "NEED_DATE", summary: ASK_DATE };
   const at = wallDateTime(date, time, zone);
@@ -31,7 +34,7 @@ const plan = ({ title, date, time, memo }, zone, now = new Date()) => {
   if (at.getTime() <= now.getTime()) {
     return { error: "INVALID_INPUT", summary: "이미 지난 시각에는 리마인더를 만들 수 없습니다." };
   }
-  return { title, reminderTime: at, memo: memo || "", label: wallLabel(at, zone) };
+  return { title, reminderTime: at, memo: memoOf({ title, memo }), label: wallLabel(at, zone) };
 };
 
 /**
@@ -76,10 +79,10 @@ const createReminder = defineTool({
   async propose(ctx, data) {
     const next = plan(data, ctx);
     if (next.error) return next;
-    const memo = String(data.memo || "").trim();
+    const memo = next.memo.trim();
     const twin = await sameTitleNote(ctx, next.title);
     return {
-      summary: `${next.label}에 「${next.title}」 리마인더를 추가합니다.${memoNote(data.memo)}${reminderNotes(ctx, data.time)}`,
+      summary: `${next.label}에 「${next.title}」 리마인더를 추가합니다.${memoNote(memo)}${reminderNotes(ctx, data.time)}`,
       // followUp은 모델에게만 간다(카드에는 사람 말인 twin.card를 싣는다).
       ...(twin ? { followUp: twin.model } : {}),
       // 카드의 표(#706).
