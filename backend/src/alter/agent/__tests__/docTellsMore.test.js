@@ -25,3 +25,9 @@ test("앞에서 낸 금액에 이름만 붙인 줄은 정해 넣은 내용이 �
   expect(told.join()).not.toContain("1,140,000");
   expect(told.join()).toContain("총무부");
 });
+
+test("표의 머리글과 이름만 적은 빈 줄은 정해 넣은 내용이 아니다(2026-12-29 ch-01c·08d)", async () => {
+  const content = "| 구분 | 담당 | 팀장 | 교감 | 교장 |\n|---|---|---|---|---|\n| 도우미 명단 확정 준비 | - | - |  |  |\n| 비용 집행 부서 | 총무부 결정 사항 | - | | |";
+  const generate = async ({ messages }) => ({ text: messages[0].content.includes("팀장") || messages[0].content.includes("도우미") ? "1=0" : "1=2" });
+  expect((await tellMade({ content, request: "회의록 써 줘", generate })).join()).toContain("총무부");
+});

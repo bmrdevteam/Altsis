@@ -24,12 +24,20 @@ const namesOther = (contract, text) => {
   return (text.includes(REPORT) || text.includes(PLAN_DOC)) && !text.includes(GUIDE) && !text.includes(LETTER);
 };
 
+const VERSIONS = "초안|수정";
+/** 제목이 보고서가 아니라 보고서의 양식·채점표·평가 계획이다(「탐구 보고서 수행평가 계획」). 검토가 여기에 「개선점·제언」 절을 지어 넣었다(2026-12-29 ch-22d·18d). */
+const aboutReports = (head) => {
+  const after = head.split(REPORT).at(-1).trim();
+  return head.includes(REPORT) && /^\p{L}/u.test(after) && !VERSIONS.split("|").some((word) => after.startsWith(word));
+};
+
 const isApproval = (text) => text.includes(PROPOSAL) || text.includes(DRAFTING);
 
 /** @param {{ id?: string, signed?: boolean, match: RegExp }} contract */
 export const fitsDocKind = (contract, { title = "", request = "" } = {}) => {
   const head = String(title || "");
   if (!head && namesOther(contract, String(request || ""))) return false;
+  if (contract.id === "report" && aboutReports(head)) return false;
   if (!contract.signed) return true;
   if (!head) return !isApproval(String(request || ""));
   if (isApproval(head)) return false;

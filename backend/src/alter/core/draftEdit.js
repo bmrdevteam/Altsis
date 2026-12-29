@@ -209,6 +209,16 @@ export const isDocEdit = (message, prior, title = "", content = "") => {
   return named || DOC_PART_RE.test(text);
 };
 
+/**
+ * 쓴 글이 앞 문서의 새 판인가(고칠 곳을 가리키지 않은 「한 장으로 줄여 줘」도 본다). 제목이 같거나, 고치라는 말에 같은 종류의 글을 앞 문서에서 옮겨 썼으면 그렇다.
+ * 새 판에는 종류별 항목을 채우지 않는다: 한 장으로 줄인 수업안에 검토가 네 절을 더했다(2026-12-29 ch-14b).
+ */
+export const revisesDoc = (message, prior, { title = "", content = "" } = {}) => {
+  if (!prior?.content || NEW_DOC_RE.test(String(message || ""))) return false;
+  if (squash(title) === squash(prior.title)) return true;
+  return contractFor({ title })?.id === contractFor({ title: prior.title })?.id && REVISE_RE.test(String(message || "")) && comesFrom(prior.content, String(content || ""));
+};
+
 /** 고쳐 달라는 말이 문서에 있는 낱말로 고칠 곳을 가리키는가(「지식 3문항을 빼고 적용 2문항을 늘려 줘」). 되돌림처럼 틀려도 한 번 더 묻는 데서 그치는 곳에만 쓴다. */
 const POINTS = 2;
 export const pointsIntoDoc = (message, prior) => {

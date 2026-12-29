@@ -171,3 +171,9 @@ test("묽히는 글인지는 앞 대화까지 보고, 거꾸로 적은 산의 �
   const { result } = await OUTCOME_STEP.run({ result: { text, steps: [] } }, { mode: "chat", writeTools: new Set(), reviewGenerate: async () => ({ text: "OK" }), input: { message: "순서 바로잡아 줘.", history } });
   expect(result.text).toBe("비커에 물을 먼저 담습니다. 진한 황산에 물을 붓지 않습니다.");
 });
+
+test("되묻는 턴도 이번에 다 쓴 문서를 함께 알린다(2026-12-29 ch-14d: 만든 수업안을 「아직 만들지 않았습니다」로 뒤집음)", () => {
+  const made = turnOutcome({ ask: { question: "다음은?" }, draft: { kind: "document", title: "버블 정렬 수업안" } });
+  expect(made).toMatchObject({ state: "asked", document: "버블 정렬 수업안", made: "문서" });
+  expect(turnOutcome({ ask: { question: "언제?" } })).not.toHaveProperty("document");
+});
