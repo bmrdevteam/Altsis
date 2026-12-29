@@ -5,7 +5,7 @@ import SiteView from "components/sitePage/SiteView";
 import { innerHref } from "./altsisPath";
 import { readFrontSite, TFrontSlot } from "./frontSite";
 import { NEWS } from "./news.generated";
-import { latestNews } from "./newsList";
+import { latestNews, newsIn } from "./newsList";
 import { fillNews } from "./siteNews";
 import shell from "./altsis.module.scss";
 
@@ -41,7 +41,7 @@ const FrontPage = ({ base, slot }: { base: string; slot: TFrontSlot }) => {
     [base, navigate],
   );
 
-  const filled = useMemo(() => html && fillNews(html, latestNews(NEWS, NEWS_COUNT)), [html]);
+  const filled = useMemo(() => html && fillNews(html, latestNews(newsIn(i18n.language, NEWS), NEWS_COUNT)), [html]);
   const title = i18n.t(slot === "home" ? "pages:altsis.home" : "pages:altsis.start.name");
   if (failed) {
     return (

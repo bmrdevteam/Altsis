@@ -9,7 +9,7 @@ const cells = every<HTMLTableCellElement>(".price th, .price td");
 let size = 0;
 
 const price = (key: string | undefined) => Number(every(`.price tr[data-key="${key}"] td`)[size]?.dataset.price || 0);
-/** 「월 30,000원」의 숫자만 바꾼다 */
+/** 「월 30,000원」·「₩30,000 a month」의 숫자만 바꾼다 */
 const write = (box: Element | null, amount: number) => {
   if (box) box.textContent = (box.textContent || "").replace(/[\d,]+/, amount.toLocaleString("ko-KR"));
 };

@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { useMemo } from "react";
 import { useLocation } from "react-router-dom";
+import { useGuestLocale } from "i18n/useGuestLocale";
 import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "pages/guide/guideDocs.generated";
 import { guideDocsFor } from "pages/guide/guideLocale";
 import { guideBaseFromPathname } from "pages/guide/guidePath";
@@ -29,6 +30,7 @@ const PageBody = ({ base, page }: { base: string; page?: TAltsisPage }) => {
 /** Altsis 페이지: 첫 페이지, 기능, 따라 하기, 새 소식, 도입. 로그인하기 전의 첫 화면(/)과 안내 자리(/guide)가 함께 쓴다 */
 const AltsisPages = () => {
   const { pathname } = useLocation();
+  useGuestLocale(); // 로그인 전: 지난번에 고른 학원의 언어
   const base = guideBaseFromPathname(pathname);
   // 모르는 이름은 첫 페이지로 연다
   const page = pageOfPath(pathname) ?? undefined;
