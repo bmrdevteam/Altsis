@@ -85,3 +85,23 @@ export function isAlterTab(tab: string | null | undefined): tab is AlterTab {
 
 /** 메뉴에서 「Alter」를 눌렀을 때 처음 여는 칸 */
 export const DEFAULT_ALTER_TAB: AlterTab = "memory";
+
+export type SettingsMenuKey = Exclude<SettingsTab, AlterTab> | "alter";
+
+/**
+ * 설정의 왼쪽 메뉴. 「alter」는 Alter 칸 묶음이다. 상단 검색도 이 목록으로 찾는다. 이름은 사전(settings:section.<key>)에서 찾는다.
+ * 계정 → Alter → 화면·기기 순으로 둔다. 계정에 딸린 것(로그인·등록된 학교·언어)은 모두 「사용자 정보」 안에 있다.
+ */
+export const SETTINGS_MENU: { key: SettingsMenuKey; icon: string }[] = [
+  { key: "user", icon: "profile" },
+  { key: "notification", icon: "notification" },
+  { key: "alter", icon: "sparkle" },
+  { key: "theme", icon: "grid" },
+  { key: "app", icon: "addToHome" },
+];
+
+/** 그 메뉴를 바로 여는 주소 */
+export function settingsMenuPath(key: SettingsMenuKey): string {
+  if (key === "user") return "/settings";
+  return `/settings?tab=${key === "alter" ? DEFAULT_ALTER_TAB : key}`;
+}

@@ -6,12 +6,13 @@ import Svg from "assets/svg/Svg";
 import style from "style/pages/settings/settings.module.scss";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import {
-  AlterTab,
   DEFAULT_ALTER_TAB,
   isAlterTab,
   isSettingsMenuVisible,
   isStudentOnly,
   resolveSettingsTab,
+  SETTINGS_MENU,
+  SettingsMenuKey,
   SettingsTab,
 } from "./settingsTab";
 
@@ -25,20 +26,6 @@ import MemorySettings from "./tab/MemorySettings";
 import SkillSettings from "./tab/SkillSettings";
 import McpSettings from "./tab/McpSettings";
 import ConnectionSettings from "./tab/ConnectionSettings";
-
-/**
- * 왼쪽 메뉴. 「alter」는 Alter 칸(기억·스킬·예약 실행·구글 연결·AI 앱 연결) 묶음이다.
- * 계정 → Alter → 화면·기기 순으로 둔다. 계정에 딸린 것(로그인·등록된 학교·언어)은 모두 「사용자 정보」 안에 있다. 이름은 사전(settings:section.<key>)에서 찾는다.
- */
-type MenuKey = Exclude<SettingsTab, AlterTab> | "alter";
-
-const sections: { key: MenuKey; icon: string }[] = [
-  { key: "user", icon: "profile" },
-  { key: "notification", icon: "notification" },
-  { key: "alter", icon: "sparkle" },
-  { key: "theme", icon: "grid" },
-  { key: "app", icon: "addToHome" },
-];
 
 const sectionComponents: Record<SettingsTab, JSX.Element> = {
   user: <UserSettings />,
@@ -61,11 +48,11 @@ const Settings = () => {
     isParent: currentUser?.isParent === true,
     isStudent: isStudentOnly(currentUser?.auth, currentRegistration?.role),
   };
-  const visibleSections = sections.filter((section) =>
+  const visibleSections = SETTINGS_MENU.filter((section) =>
     isSettingsMenuVisible(section.key, open)
   );
   const activeSection = resolveSettingsTab(searchParams.get("tab"), open);
-  const activeMenu: MenuKey = isAlterTab(activeSection)
+  const activeMenu: SettingsMenuKey = isAlterTab(activeSection)
     ? "alter"
     : activeSection;
 
@@ -83,7 +70,7 @@ const Settings = () => {
     setSearchParams({ tab: key }, { replace: true });
   };
 
-  const selectMenu = (key: MenuKey) => {
+  const selectMenu = (key: SettingsMenuKey) => {
     if (key !== "alter") {
       selectSection(key);
       return;

@@ -91,15 +91,20 @@ const SideMenu = ({ mark, title, subtitle, onHome, groups }: Props) => {
     <div className={style.home}>{name}</div>
   );
 
-  if (narrow) {
-    return (
-      <div className={style.page} ref={pageRef}>
-        <div className={style.content}>
-          {current ? (
-            <PageHead key={current.key} title={current.label} onBack={backToMenu} backLabel={t("sideMenu.back", { name: current.label })}>
-              {current.element}
-            </PageHead>
-          ) : (
+  return (
+    <div className={style.page} ref={pageRef}>
+      <MenuColumn label={title} head={home} groups={groups} current={shownKey} onSelect={select} narrow={narrow}>
+        {current ? (
+          <PageHead
+            key={current.key}
+            title={current.label}
+            onBack={narrow ? backToMenu : undefined}
+            backLabel={t("sideMenu.back", { name: current.label })}
+          >
+            {current.element}
+          </PageHead>
+        ) : (
+          narrow && (
             // 스위치가 함께 있는 본문이라 nav가 아니다. Alter는 nav 안을 메뉴로 보고 읽지 않는다(utils/alterScreenText)
             <section aria-label={title}>
               {home}
@@ -107,19 +112,7 @@ const SideMenu = ({ mark, title, subtitle, onHome, groups }: Props) => {
                 <MenuGroup key={group.key} group={group} onOpen={openItem} />
               ))}
             </section>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className={style.page} ref={pageRef}>
-      <MenuColumn label={title} head={home} groups={groups} current={shownKey} onSelect={select}>
-        {current && (
-          <PageHead key={current.key} title={current.label}>
-            {current.element}
-          </PageHead>
+          )
         )}
       </MenuColumn>
     </div>

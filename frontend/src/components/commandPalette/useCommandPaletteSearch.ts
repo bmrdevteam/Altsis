@@ -6,24 +6,33 @@ import useAPIv2 from "hooks/useAPIv2";
 import { SidebarData, INavLink } from "layout/sidebar/SidebarData";
 import { TSyllabus } from "types/syllabuses";
 import { TPost } from "types/post";
+import { isStudentOnly } from "pages/settings/settingsTab";
+import { personalPages } from "./personalPages";
 import { CommandItem, CommandGroup } from "./types";
 
 const MAX_RESULTS_PER_CATEGORY = 5;
+
+/** 영어 이름은 대소문자를 가리지 않고 찾는다. */
+const matches = (text: string | undefined, query: string): boolean =>
+  !!text && text.toLowerCase().includes(query.toLowerCase());
+
+/** 어느 검색어의 결과인지 함께 둔다. 글자를 더 치는 동안 앞 검색어의 결과가 보이거나 눌리지 않는다. */
+type Found<T> = { query: string; list: T[] };
 
 /** 역할 이름. 화면 언어를 따른다. */
 const roleName = (role: string): string =>
   role === "student" || role === "teacher" || role === "parents" || role === "admin" ? i18n.t(`common:ui.role.${role}`) : role;
 
-const useCommandPaletteSearch = (query: string) => {
-  const { currentUser, currentRegistration, currentSeason } = useAuth();
+const useCommandPaletteSearch = (rawQuery: string) => {
+  const query = rawQuery.trim();
+  const { currentUser, currentRegistration, currentSchool, currentSeason } = useAuth();
   const { SyllabusAPI, PostAPI } = useAPIv2();
   const navigate = useAppNavigate();
 
-  const [courseResults, setCourseResults] = useState<TSyllabus[]>([]);
-  const [postResults, setPostResults] = useState<
-    (TPost & { boardName: string })[]
-  >([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [courses, setCourses] = useState<Found<TSyllabus>>({ query: "", list: [] });
+  const [posts, setPosts] = useState<Found<TPost & { boardName: string }>>({ query: "", list: [] });
+  const searching = query.length >= 2;
+  const isLoading = searching && (courses.query !== query || posts.query !== query);
   const syllabusCache = useRef<TSyllabus[] | null>(null);
 
   // Page items from SidebarData (flattened)
@@ -70,6 +79,26 @@ const useCommandPaletteSearch = (query: string) => {
     });
   }, [currentUser, currentRegistration, navigate]);
 
+  // 내 정보·목표·설정
+  const personalItems = useMemo(() => {
+    if (!currentUser) return [];
+    return personalPages({
+      userId: currentUser._id,
+      goals: !!currentSchool?._id && currentSchool.goalsEnabled !== false,
+      isParent: currentUser.isParent === true,
+      isStudent: isStudentOnly(currentUser.auth, currentRegistration?.role),
+    }).map((page) => ({
+      searchOnly: page.searchOnly,
+      item: {
+        id: `page-${page.key}`,
+        category: "page" as const,
+        label: page.label,
+        icon: "search",
+        action: () => navigate(page.path),
+      },
+    }));
+  }, [currentUser, currentSchool, currentRegistration, navigate]);
+
   // User items from registrations
   const userItems = useMemo((): CommandItem[] => {
     if (!currentSeason?.registrations) return [];
@@ -91,14 +120,11 @@ const useCommandPaletteSearch = (query: string) => {
 
   // Course search (debounced API call + cache)
   useEffect(() => {
-    if (query.length < 2) {
-      setCourseResults([]);
-      return;
-    }
+    if (!searching) return;
+    let stale = false;
 
     const debounce = setTimeout(async () => {
       if (!syllabusCache.current && currentRegistration?.season) {
-        setIsLoading(true);
         try {
           const { syllabuses } = await SyllabusAPI.RSyllabuses({
             query: { season: currentRegistration.season },
@@ -107,51 +133,55 @@ const useCommandPaletteSearch = (query: string) => {
         } catch {
           syllabusCache.current = [];
         }
-        setIsLoading(false);
       }
-
-      if (syllabusCache.current) {
-        const filtered = syllabusCache.current.filter(
+      if (stale) return;
+      setCourses({
+        query,
+        list: (syllabusCache.current ?? []).filter(
           (s) =>
-            s.classTitle.includes(query) ||
-            s.userName.includes(query) ||
-            s.teachers?.some((t) => t.userName.includes(query))
-        );
-        setCourseResults(filtered);
-      }
+            matches(s.classTitle, query) ||
+            matches(s.userName, query) ||
+            s.teachers?.some((t) => matches(t.userName, query))
+        ),
+      });
     }, 300);
 
-    return () => clearTimeout(debounce);
-  }, [query, currentRegistration]);
+    return () => {
+      stale = true;
+      clearTimeout(debounce);
+    };
+  }, [query, searching, currentRegistration]);
 
   // Post search (debounced API call)
   useEffect(() => {
-    if (query.length < 2) {
-      setPostResults([]);
-      return;
-    }
+    if (!searching) return;
+    let stale = false;
 
     const debounce = setTimeout(async () => {
-      if (!currentRegistration?.school) return;
-
-      setIsLoading(true);
-      try {
-        const { posts } = await PostAPI.SearchPosts({
-          query: { school: currentRegistration.school, q: query },
-        });
-        setPostResults(posts);
-      } catch {
-        setPostResults([]);
+      let list: (TPost & { boardName: string })[] = [];
+      if (currentRegistration?.school) {
+        try {
+          const found = await PostAPI.SearchPosts({
+            query: { school: currentRegistration.school, q: query },
+          });
+          list = found.posts;
+        } catch {
+          // 게시물을 찾지 못해도 나머지 결과는 보인다
+        }
       }
-      setIsLoading(false);
+      if (!stale) setPosts({ query, list });
     }, 300);
 
-    return () => clearTimeout(debounce);
-  }, [query, currentRegistration]);
+    return () => {
+      stale = true;
+      clearTimeout(debounce);
+    };
+  }, [query, searching, currentRegistration]);
 
   // Build course CommandItems
   const courseItems = useMemo((): CommandItem[] => {
-    return courseResults.map((s) => {
+    if (courses.query !== query) return [];
+    return courses.list.map((s) => {
       const teacherNames = s.teachers
         ?.filter((t) => t.confirmed)
         .map((t) => t.userName)
@@ -170,11 +200,12 @@ const useCommandPaletteSearch = (query: string) => {
         action: () => navigate(`/courses/mentoring/${s._id}`),
       };
     });
-  }, [courseResults, navigate]);
+  }, [courses, query, navigate]);
 
   // Build post CommandItems
   const postItems = useMemo((): CommandItem[] => {
-    return postResults.map((post) => {
+    if (posts.query !== query) return [];
+    return posts.list.map((post) => {
       const parts = [post.boardName, post.authorName].filter(Boolean);
 
       return {
@@ -186,28 +217,31 @@ const useCommandPaletteSearch = (query: string) => {
         action: () => navigate(`/boards/${post.board}/post/${post._id}`),
       };
     });
-  }, [postResults, navigate]);
+  }, [posts, query, navigate]);
 
   // Filter and group results
   const results = useMemo((): CommandGroup[] => {
-    const trimmed = query.trim();
     const groups: CommandGroup[] = [];
 
-    if (!trimmed) {
+    if (!query) {
       // Empty query: show quick navigation (all pages)
-      if (pageItems.length > 0) {
+      const quickItems = [
+        ...pageItems,
+        ...personalItems.filter(({ searchOnly }) => !searchOnly).map(({ item }) => item),
+      ];
+      if (quickItems.length > 0) {
         groups.push({
           category: "page",
           label: i18n.t("common:ui.palette.quick"),
-          items: pageItems,
+          items: quickItems,
         });
       }
       return groups;
     }
 
     // Filter pages
-    const filteredPages = pageItems
-      .filter((item) => item.label.includes(trimmed))
+    const filteredPages = [...pageItems, ...personalItems.map(({ item }) => item)]
+      .filter((item) => matches(item.label, query))
       .slice(0, MAX_RESULTS_PER_CATEGORY);
 
     if (filteredPages.length > 0) {
@@ -222,8 +256,7 @@ const useCommandPaletteSearch = (query: string) => {
     const filteredUsers = userItems
       .filter(
         (item) =>
-          item.label.includes(trimmed) ||
-          (item.description && item.description.includes(trimmed))
+          matches(item.label, query) || matches(item.description, query)
       )
       .slice(0, MAX_RESULTS_PER_CATEGORY);
 
@@ -256,7 +289,7 @@ const useCommandPaletteSearch = (query: string) => {
     }
 
     return groups;
-  }, [query, pageItems, userItems, courseItems, postItems]);
+  }, [query, pageItems, personalItems, userItems, courseItems, postItems]);
 
   const flatResults = useMemo(
     () => results.flatMap((group) => group.items),
