@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import type { TAltFormField, TDepositAccount } from "types/altForm";
+import FormIcon from "../FormIcon";
 import { BANK_CODES, bankName, parseAmount } from "./depositAccount";
 import { addChoice, hasChoices, priceAt, removeChoice, withPrice } from "./depositChoices";
 import style from "./deposit.module.scss";
@@ -64,7 +65,7 @@ const DepositSettings = ({ field, onChange, onRename }: Props) => {
                   onChange={(e) => onChange(withPrice(field, index, parseAmount(e.target.value)))}
                 />
                 <button type="button" className={style.remove} onClick={() => onChange(removeChoice(field, index))} aria-label={t("builder.field.removeOptionAria", { n: index + 1 })}>
-                  <span className="material-symbols-outlined">close</span>
+                  <FormIcon name="close" size={18} />
                 </button>
               </div>
             ))

@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { useEffect, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import type { TFormImageAnswer } from "types/altForm";
+import FormIcon from "./FormIcon";
 import SketchPad, { type TSketchPadMode } from "./SketchPad";
 import { formatImageAnswer, isFormImageAnswer } from "./formSpecialAnswer";
 import style from "./sketchPad.module.scss";
@@ -168,9 +169,7 @@ export const FormImageAnswerField = ({
       className={style.startBtn}
       onClick={() => setEditing(true)}
     >
-      <span className="material-symbols-outlined" aria-hidden>
-        {isSignature ? "signature" : "draw"}
-      </span>
+      <FormIcon name={isSignature ? "signature" : "draw"} size={24} />
       {isSignature ? i18n.t("forms:image.sign") : i18n.t("forms:image.draw")}
     </button>
   );

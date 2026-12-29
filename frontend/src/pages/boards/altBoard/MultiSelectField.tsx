@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useMemo, useState } from "react";
+import FormIcon from "./FormIcon";
 import SeatBadge, { type TSeat } from "./SeatBadge";
 import style from "./altBoard.module.scss";
 import {
@@ -80,9 +81,7 @@ const MultiSelectField = ({
             aria-controls={`multiselect-list-${fieldId}`}
             onClick={() => setFolded((v) => !v)}
           >
-            <span className="material-symbols-outlined" aria-hidden>
-              {collapsed ? "expand_more" : "expand_less"}
-            </span>
+            <FormIcon name={collapsed ? "expand_more" : "expand_less"} size={24} />
             <span aria-live="polite">
               {i18n.t("forms:multi.checked", { n: checkedCount })}
               <span className={style.multiSelectHeaderTotal}>
