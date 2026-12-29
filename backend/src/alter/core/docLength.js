@@ -147,6 +147,13 @@ export const pageRows = (content) => String(content || "").split("\n").reduce((s
 /** 한 장으로 줄이려면 남길 몫. 이미 한 장 남짓이면 보통 줄이는 정도로 둔다. */
 const PAGE_LEAST = 0.3;
 export const pageGoal = (prior) => Math.min(SHORT_GOAL, Math.max(PAGE_LEAST, PAGE_ROWS / Math.max(1, pageRows(prior))));
+/** 한 장을 넘겨도 눈감는 몫. 어림이라 넉넉히 둔다. 여덟 판 가운데 다섯이 한 장 반쯤인데 「한 장 분량」이라고 했다(2026-12-29 ch-14b). */
+const PAGE_OVER = 1.25;
+/** 한 장으로 줄여 달라는데 넘치면 { pages, cut }(cut: 더 덜어 낼 줄 수), 아니면 null. */
+export const pageMiss = (content) => {
+  const rows = pageRows(content);
+  return rows > PAGE_ROWS * PAGE_OVER ? { pages: (rows / PAGE_ROWS).toFixed(1), cut: Math.round(rows - PAGE_ROWS) } : null;
+};
 const lineCount = (content) => String(content || "").split("\n").filter((line) => bareLength(line)).length;
 
 /** 앞 문서를 줄이는 턴(routing/rules/intoDoc.js asksShorter)의 앞 사실. 모델은 글자 수를 세지 못해 줄 수도 함께 말한다. 짧은 글이면 "". */
