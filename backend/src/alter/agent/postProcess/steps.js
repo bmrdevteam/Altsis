@@ -26,7 +26,6 @@ import { dropDraftEcho, polishAnswer, polishDraft, userAsSubject } from "../outp
 import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
 import { DAY_ANSWER_STEP } from "../dayBriefFill.js";
-import { matchAskedShape } from "../askedShape.js";
 import { matchGivenNotes } from "../givenNotesCheck.js";
 import { fixTableSums } from "../tableSumCheck.js";
 import { OUTCOME_STEP } from "../outcomeCheck.js";
@@ -117,10 +116,6 @@ export const POST_STEPS = [
       });
       result.draft = reviewed.draft;
       state.draftReview = reviewed.review;
-      if (result.draft?.kind === "document" && proseField(result.draft) === "content") {
-        const content = await matchAskedShape({ text: result.draft.content, message: input.message, before: saidText(input.history), generate: env.reviewGenerate });
-        if (content !== result.draft.content) result.draft = { ...result.draft, content };
-      }
       // 초안에 넣을 사실(문의처·신청 방법)이 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다.
       const askLine = askLineFor(state.draftReview, { reply: turnLanguage({ ctx: env.ctx, input }) });
       if (askLine && !String(result.text || "").includes(askLine)) result.text = appendLine(result.text, askLine);
@@ -159,8 +154,6 @@ export const POST_STEPS = [
       result.text = await ensureGivenMaterialReview({ answer: result.text, message, generate });
       // 적어 준 관찰 메모로 쓴 글(세특·종합의견)은 메모와 대조해, 바뀌거나 없던 일을 걷는다.
       result.text = await matchGivenNotes({ text: result.text, message, history: env.input.history, generate });
-      // 조회해 알려 주는 답이 아니라 이 답에 바로 써 준 글이면 부탁한 꼴을 센다.
-      if (!result.evidence?.length) result.text = await matchAskedShape({ text: result.text, message, before: saidText(env.input.history), generate });
       result.text = await fixTableSums({ text: result.text, generate });
       return state;
     },
