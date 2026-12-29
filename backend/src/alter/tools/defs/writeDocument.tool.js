@@ -166,7 +166,7 @@ const shorterFirst = (ctx, request, content) => {
   const over = ctx.priorDoc?.content && asksOnePage(request) ? pageMiss(content) : null;
   if (over) {
     ctx.turnFacts.lengthAsked = true;
-    const note = `한 장으로 줄여 달라는 말인데 이 글은 인쇄하면 ${over.pages}장쯤입니다. ${over.cut}줄쯤 더 덜어 다시 부르세요. 묶음마다 가장 중요한 것 두셋만 남기고, 표의 긴 칸은 짧은 구로 쓰세요. 사용자가 남기라고 한 것과 정한 날짜·시각·값은 그대로 둡니다.`;
+    const note = `한 장으로 줄여 달라는 말인데 이 글은 인쇄하면 ${over.pages}장쯤입니다. ${over.cut}줄만 더 덜어 다시 부르세요. 제목은 통째로 빼지 말고 그 아래를 한두 줄로 합치며, 표의 긴 칸은 짧은 구로 쓰세요. 사용자가 남기라고 한 부분은 한 항목도 빼지 않고, 정한 날짜·시각·값도 그대로 둡니다.`;
     return { summary: note, error: note, redo: true, display: "더 짧게 줄이는 중" };
   }
   const miss = asksShorter(request) ? shortenMiss(ctx.priorDoc?.content, content, shortGoal(request, ctx.priorDoc?.content)) : null;

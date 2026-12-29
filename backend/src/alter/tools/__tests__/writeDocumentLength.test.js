@@ -93,7 +93,7 @@ describe("write_document: 전체를 더 짧게(tc-doc-keep-values)", () => {
     const onePage = () => ({ ...turn("한 장으로 줄여 줘"), priorDoc: { title: "체험 준비", content: rows(130) } });
     const c = onePage();
     const first = await tool.handler(c, { title: "체험 준비", content: rows(35) });
-    expect(first).toMatchObject({ redo: true, error: expect.stringMatching(/인쇄하면 1\.\d장쯤입니다\. \d+줄쯤 더 덜어/) });
+    expect(first).toMatchObject({ redo: true, error: expect.stringMatching(/인쇄하면 1\.\d장쯤입니다\. \d+줄만 더 덜어/) });
     expect((await tool.handler(c, { title: "체험 준비", content: rows(35) })).draft).toBeTruthy();
     expect((await tool.handler(onePage(), { title: "체험 준비", content: rows(25) })).draft).toBeTruthy();
   });
