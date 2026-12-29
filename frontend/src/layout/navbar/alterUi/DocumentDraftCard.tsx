@@ -3,6 +3,7 @@ import i18n from "i18n";
 import SaveToDrive from "components/drive/SaveToDrive";
 import useDriveEnabled from "components/drive/useDriveEnabled";
 import ApplyDraftButton from "./ApplyDraftButton";
+import { answerPlainText } from "./answerExport";
 import { draftLook } from "./cardTone";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
@@ -36,6 +37,8 @@ const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
   if (web) return <WebDocCard doc={web} shareable />;
   const typeLabel = docTypeName(draft.docType);
   const content = draft.content || "";
+  // 편집기의 글자 수와 같게: 마크다운의 표 줄과 기호, 줄바꿈은 세지 않는다.
+  const characters = Array.from(answerPlainText(content).replace(/[\t\n]/g, "")).length;
   const shown = documentMarkdown(draft);
   const title = draft.title || i18n.t("alter:draft.documentDraft");
   return (
@@ -45,7 +48,7 @@ const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
       meta={[
         typeLabel || i18n.t("alter:ui.document"),
         ...(draft.look ? [i18n.t(`boards:sample.look.${draft.look}`)] : []),
-        i18n.t(content.length === 1 ? "alter:draft.charCountOne" : "alter:draft.charCountMany", { n: content.length.toLocaleString(intlLocale()) }),
+        i18n.t(characters === 1 ? "alter:draft.charCountOne" : "alter:draft.charCountMany", { n: characters.toLocaleString(intlLocale()) }),
         // 일반 문서는 Altsis 어디에도 저장되지 않는다. 받기로 보관한다는 것을 카드가 직접 보인다(#750).
         ...(canApply ? [] : [i18n.t(drive ? "alter:draft.notSavedDrive" : "alter:draft.notSaved")]),
       ]}
