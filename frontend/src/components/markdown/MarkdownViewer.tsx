@@ -8,10 +8,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import style from "./markdown.module.scss";
-import {
-  createGithubSlugger,
-  flattenHeadingText,
-} from "./headingSlug";
+import { rehypeHeadingIds } from "./headingSlug";
 import {
   buildCanvasSrcDoc,
   CANVAS_IFRAME_SANDBOX,
@@ -276,23 +273,6 @@ const baseComponents = {
   },
 };
 
-const HEADING_TAGS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
-
-const headingComponents = (slug: (value: string) => string) =>
-  Object.fromEntries(
-    HEADING_TAGS.map((Tag) => [
-      Tag,
-      ({ children, ...props }: any) => {
-        const id = props.id || slug(flattenHeadingText(children));
-        return (
-          <Tag {...props} id={id}>
-            {children}
-          </Tag>
-        );
-      },
-    ])
-  );
-
 export type Props = {
   content: string;
   className?: string;
@@ -329,7 +309,6 @@ const MarkdownViewer = ({
   const components = useMemo(
     () => ({
       ...baseComponents,
-      ...headingComponents(createGithubSlugger()),
       // html-app 블록을 iframe으로 바꾸지 않을 때는 코드 블록 그대로(pre 틀을 지키며) 보인다.
       ...(allowHtmlApp
         ? {}
@@ -348,14 +327,14 @@ const MarkdownViewer = ({
         );
       },
     }),
-    [sanitizedContent, allowHtmlApp]
+    [allowHtmlApp]
   );
 
   return (
     <div className={`${style.markdown} ${className || ""}`}>
       <ReactMarkdown
         remarkPlugins={[[remarkGfm, { singleTilde }], remarkMath]}
-        rehypePlugins={[rehypeRaw, rehypeKatex] as any}
+        rehypePlugins={[rehypeRaw, rehypeHeadingIds, rehypeKatex] as any}
         components={components}
       >
         {sanitizedContent}

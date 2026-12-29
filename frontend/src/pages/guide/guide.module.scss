@@ -195,7 +195,7 @@
   img[src^="/guide-images/"] {
     display: block;
     margin: 20px 0 0;
-    border: 1px solid var(--border-default-color);
+    border: 1px solid color-mix(in srgb, var(--accent-1) 14%, transparent);
     border-radius: 8px;
     background-color: #fff;
 
