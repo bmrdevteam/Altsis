@@ -18,7 +18,8 @@ import { syncBoardChatParticipants } from "../services/boardChat.js";
 import PQueue from "p-queue";
 import _ from "lodash";
 import { listStudentEvaluations } from "../services/studentEvaluations.js";
-import { hasSubject, loadEvaluationSiblings } from "../services/evaluationSiblings.js";
+import { hasSubject } from "../services/evaluationSiblings.js";
+import { EvaluationBusyError, saveEvaluationValues } from "../services/evaluationStore.js";
 import {
   CREDIT_LIMIT_EXCEEDED,
   FIELD_INVALID,
@@ -56,6 +57,10 @@ const isTimeOverlapped = (enrollments, syllabus) => {
     .value();
   return unavailableTimeLabels.length != 0;
 };
+
+/** 평가가 아닌 칸만 바꾼다. 문서를 저장하면 암호화된 평가까지 읽었을 때의 값으로 다시 쓴다. */
+const setEnrollmentField = (academyId, enrollment, fields) =>
+  Enrollment(academyId).updateOne({ _id: enrollment._id }, { $set: fields });
 
 // create a new queue, and pass how many you want to exec at once
 const queue = new PQueue({ concurrency: 1 });
@@ -569,30 +574,19 @@ export const updateEvaluation = async (req, res) => {
       }
     }
 
-    const { enrollmentsByTerm, enrollmentsByYear } = await loadEvaluationSiblings(
-      req.user.academyId,
-      enrollment
-    );
-
-    for (const [label, value] of Object.entries(values)) {
-      const { combineBy } = writer.items.find((one) => one.label === label);
-      enrollment.evaluation = { ...enrollment.evaluation, [label]: value };
-      const together =
-        combineBy === "term"
-          ? enrollmentsByTerm
-          : [...enrollmentsByTerm, ...enrollmentsByYear];
-      for (const e of together) {
-        Object.assign(e.evaluation || {}, { [label]: value });
-      }
-    }
-
-    /* save documents */
-    for (let e of [enrollment, ...enrollmentsByTerm, ...enrollmentsByYear]) {
-      await e.save();
+    const saved = await saveEvaluationValues({
+      academyId: req.user.academyId,
+      enrollment,
+      values,
+      items: writer.items,
+    });
+    if (!saved) {
+      return res.status(404).send({ message: __NOT_FOUND("enrollment") });
     }
 
     return res.status(200).send();
   } catch (err) {
+    if (err instanceof EvaluationBusyError) return res.status(503).send({ message: err.message });
     logger.error(err.message);
     return fail(res, 500, "serverError");
   }
@@ -632,8 +626,7 @@ export const updateMemo = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    enrollment.memo = req.body.memo;
-    await enrollment.save();
+    await setEnrollmentField(req.user.academyId, enrollment, { memo: req.body.memo });
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
@@ -671,8 +664,7 @@ export const hideFromCalendar = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    enrollment.isHiddenFromCalendar = true;
-    await enrollment.save();
+    await setEnrollmentField(req.user.academyId, enrollment, { isHiddenFromCalendar: true });
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
@@ -710,8 +702,7 @@ export const showOnCalendar = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    enrollment.isHiddenFromCalendar = false;
-    await enrollment.save();
+    await setEnrollmentField(req.user.academyId, enrollment, { isHiddenFromCalendar: false });
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);

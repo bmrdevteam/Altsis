@@ -10,7 +10,7 @@ const mock_syllabusFindById = jest.fn();
 const mock_syllabusFindOne = jest.fn();
 const mock_syllabusCreate = jest.fn();
 const mock_registrationFindOne = jest.fn();
-const mock_enrollmentFind = jest.fn();
+const mock_enrollmentUpdateMany = jest.fn();
 
 jest.mock("../../src/log/logger.js", () => ({
   logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
@@ -51,7 +51,7 @@ jest.mock("../../src/models/index.js", () => ({
     findOne: (...args) => mock_registrationFindOne(...args),
   }),
   Enrollment: () => ({
-    find: (...args) => mock_enrollmentFind(...args),
+    updateMany: (...args) => mock_enrollmentUpdateMany(...args),
   }),
 }));
 
@@ -89,6 +89,9 @@ const makeSyllabus = (overrides = {}) => ({
     },
   ],
   save: jest.fn().mockResolvedValue(undefined),
+  toObject() {
+    return { ...this };
+  },
   ...overrides,
 });
 
@@ -96,7 +99,6 @@ const runUpdate = async (user, syllabus, teachers) => {
   mock_syllabusFindById.mockResolvedValue(syllabus);
   mock_syllabusFindOne.mockResolvedValue(null);
   mock_registrationFindOne.mockResolvedValue({ permissionSyllabusV2: true });
-  mock_enrollmentFind.mockResolvedValue([]);
   const req = httpMocks.createRequest({
     method: "PUT",
     params: { _id: String(syllabus._id) },
@@ -129,8 +131,6 @@ describe("updateV2 teachers", () => {
   });
 
   test("enrolled course: enrollments get the preserved approvals too", async () => {
-    const enrollment = { save: jest.fn().mockResolvedValue(undefined) };
-    mock_enrollmentFind.mockResolvedValue([enrollment]);
     const syllabus = makeSyllabus({ count: 3 });
 
     mock_syllabusFindById.mockResolvedValue(syllabus);
@@ -146,7 +146,9 @@ describe("updateV2 teachers", () => {
     await updateV2(req, res);
 
     expect(res._getStatusCode()).toBe(200);
-    expect(enrollment.teachers.map((t) => t.confirmed)).toEqual([true, false]);
+    const [filter, update] = mock_enrollmentUpdateMany.mock.calls[0];
+    expect(filter).toEqual({ syllabus: syllabus._id });
+    expect(update.$set.teachers.map((t) => t.confirmed)).toEqual([true, false]);
   });
 
   test("a client cannot approve on another teacher's behalf", async () => {
