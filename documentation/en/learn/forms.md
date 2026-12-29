@@ -138,7 +138,7 @@ Make document forms that fill themselves with student details, evaluations, and 
 2. Add a table with cells for name and grade
 3. Choose a cell and press “Connect data”
 4. Choose the name and grade from the season registration
-5. Press “Save”, then pick a student in “Docs” on the left to check it
+5. Press “Save”, then pick a student in “Documents” on the left to check it
 
 <!-- screen out-1: A report card filled in with a student's details -->
 
@@ -167,7 +167,7 @@ Bring evaluations from many subjects and records from many years into one table.
 
 <!-- screen out-2: One row for each subject's evaluation -->
 
-**Done when**: Pick a student in “Docs” and you see one row for each subject they took.
+**Done when**: Pick a student in “Documents” and you see one row for each subject they took.
 
 **Good to know**
 

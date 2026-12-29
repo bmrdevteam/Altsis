@@ -64,7 +64,7 @@ Alter reads the board and writes the notice for you.
 1. Write what you want <!-- alter-0 ask -->
 2. Send it, and Alter reads the board and starts writing <!-- alter-1 -->
 3. Wait while Alter writes <!-- alter-2 -->
-4. Read it and press “Add” <!-- alter-3 put -->
+4. Read it and press “Apply” <!-- alter-3 put -->
 5. It is in your document. Edit it and save <!-- alter-4 -->
 
 **Done when**: The draft is in the document. If you do not like it, undo it in the editor.
@@ -72,7 +72,7 @@ Alter reads the board and writes the notice for you.
 **Good to know**
 
 - If you ask with “Document” chosen under “Skills”, a card first checks how to write it. Press “Write” to start.
-- Nothing changes until you press “Add”.
+- Nothing changes until you press “Apply”.
 - If it is not quite right, keep talking, for example “Make it shorter”.
 
 See also: [Alter chats and drafts](../features/ctrl.md#alter), [Chat guide](../user-guide/chat.md)

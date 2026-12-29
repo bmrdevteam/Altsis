@@ -63,7 +63,7 @@ Approve absence notes and requests in order.
 
 Lessons: [Approve documents online](../learn/share.md#approval)
 
-## Docs, sheets, slides, and homepages <!-- docs sheet -->
+## Docs, sheets, slides, and web pages <!-- docs sheet -->
 
 Work on files on the screen without downloading them.
 
@@ -76,7 +76,7 @@ Work on files on the screen without downloading them.
 - Sheets have formulas, charts, filters, and conditional colors, and download as Excel.
 - Slides have a presenter view with notes and download as PowerPoint.
 - Hangul files open just as they look and save in the same format.
-- Homepages can have several pages and a short address.
+- Web pages can have several pages and a short address.
 - Start from samples such as letters home, summary tables, and slides.
 
 **Good to know**

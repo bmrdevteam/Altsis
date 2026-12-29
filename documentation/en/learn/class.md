@@ -147,7 +147,7 @@ See also: [Student records](../features/alt.md#record), [Records guide](../user-
 Check the document filled in from evaluations and records, then issue it with a number and a signature.
 
 - **Who**: Teacher
-- **Where**: Docs
+- **Where**: Documents
 - **Training**: 20
 
 1. Choose a student <!-- out-0 p1 -->
@@ -162,7 +162,7 @@ Check the document filled in from evaluations and records, then issue it with a 
 - An issued document stays as it is, even if you change an evaluation later.
 - “Issue settings” decides whether students and parents see it and whether it needs approval.
 
-See also: [Issuing documents](../features/alt.md#print), [Docs guide](../user-guide/docs.md)
+See also: [Issuing documents](../features/alt.md#print), [Documents guide](../user-guide/docs.md)
 
 ## Schedule and notes <!-- calendar -->
 
