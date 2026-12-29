@@ -1,0 +1,83 @@
+.chart {
+  --bar: var(--status-info);
+}
+
+.ai {
+  --bar: var(--primary-color);
+}
+
+.shown {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.columns {
+  display: flex;
+  height: 140px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* 누르는 자리는 막대가 아니라 칸 전체 */
+.column {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  span {
+    width: 76%;
+    max-width: 36px;
+    border-radius: 4px 4px 0 0;
+    background: var(--bar);
+    opacity: 0.45;
+  }
+
+  &:hover span {
+    opacity: 0.75;
+  }
+
+  &[aria-pressed="true"] span {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+}
+
+.dates {
+  position: relative;
+  height: 22px;
+
+  span {
+    position: absolute;
+    top: 6px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--text-color-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 양 끝 날짜가 칸 밖으로 나가지 않게 */
+  span:first-child {
+    left: 0 !important;
+    transform: none;
+  }
+
+  span:last-child:not(:first-child) {
+    left: auto !important;
+    right: 0;
+    transform: none;
+  }
+}
