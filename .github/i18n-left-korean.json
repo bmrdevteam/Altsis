@@ -393,6 +393,28 @@
     },
     "템플릿 미리 보기의 예시(한국어 템플릿에 채우는 지어낸 답과, 자료의 칸을 찾는 이름)": {
       "frontend/src/components/samples/examples/": "*"
+    },
+    "안내 문서에서 칸을 찾는 이름(documentation/learn·features에 적힌 「누가:」·「가는 길:」. 화면에 보일 이름은 사전에 있다)": {
+      "frontend/src/pages/altsis/lessonDoc.ts": [
+        "모두",
+        "관리자",
+        "교사",
+        "학생",
+        "누가",
+        "가는 길",
+        "연수",
+        "되면 맞아요",
+        "알아 두기",
+        "더 보기"
+      ],
+      "frontend/src/pages/altsis/featureDoc.ts": [
+        "누가",
+        "가는 길",
+        "하는 일",
+        "알아 두기",
+        "따라 하기",
+        "더 보기"
+      ]
     }
   }
 }

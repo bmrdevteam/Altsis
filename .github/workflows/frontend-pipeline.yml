@@ -22,6 +22,9 @@ jobs:
       # 체크아웃
       - name: Checkout
         uses: actions/checkout@v3
+        with:
+          # 새 소식(frontend/scripts/news): 이 서버에 올라간 PR인지 커밋 기록으로 가른다
+          fetch-depth: 0
 
       # 캐시 받아오기
       - name: Cache node modules
@@ -42,6 +45,9 @@ jobs:
           echo "REACT_APP_GOOGLE_CALENDAR_API_KEY=${{secrets.REACT_APP_GOOGLE_CALENDAR_API_KEY}}" >> .env
 
       - name: Install Dependencies and Build
+        env:
+          # 새 소식을 PR 설명에서 읽는 데만 쓴다
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           cd frontend
           yarn

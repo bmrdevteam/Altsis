@@ -149,6 +149,8 @@ export const FIXED = {
   shareOnlyPublicSite: { params: undefined, ko: "공개한 홈페이지만 공유할 수 있습니다." },
   addressNameInvalid: { params: undefined, ko: "주소는 영문 소문자, 숫자, -로 2~40자까지 쓸 수 있습니다." },
   addressNameTaken: { params: undefined, ko: "이미 쓰고 있는 주소입니다." },
+  frontSlotUnknown: { ko: "그런 페이지가 없습니다." },
+  frontSiteClosed: { ko: "열리는 홈페이지의 짧은 주소를 넣어 주세요." },
   shareOnlyPublicDoc: { params: undefined, ko: "공개한 문서만 공유할 수 있습니다." },
   shareHasRecords: { params: undefined, ko: "기록을 불러오는 문서는 밖에 공유할 수 없습니다." },
   shareNeedsDownload: { params: undefined, ko: "화면에서 볼 수 없는 파일은 다운로드를 끌 수 없습니다." },

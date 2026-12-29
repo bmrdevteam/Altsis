@@ -932,6 +932,8 @@
     "SHARE_ONLY_PUBLIC_SITE": "Only a published web page can be shared.",
     "ADDRESS_NAME_INVALID": "Use 2 to 40 lowercase letters, numbers, or hyphens.",
     "ADDRESS_NAME_TAKEN": "This address is already in use.",
+    "FRONT_SLOT_UNKNOWN": "There is no such page.",
+    "FRONT_SITE_CLOSED": "Enter the short address of a web page that opens.",
     "SHARE_ONLY_PUBLIC_DOC": "Only a published document can be shared.",
     "SHARE_HAS_RECORDS": "A document that pulls in records can't be shared outside.",
     "SHARE_NEEDS_DOWNLOAD": "Downloads can't be turned off for a file that can't be viewed on screen.",

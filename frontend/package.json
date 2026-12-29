@@ -92,9 +92,9 @@
     },
     "scripts": {
         "sync-guide-docs": "node scripts/syncGuideDocs.js",
-        "prestart": "node scripts/syncGuideDocs.js && node scripts/syncAlterLibs.js && node scripts/syncPdfLib.js && node scripts/syncHwpLib.js && node deck/build.js",
-        "prebuild": "node scripts/syncGuideDocs.js && node scripts/syncAlterLibs.js && node scripts/syncPdfLib.js && node scripts/syncHwpLib.js && node deck/build.js",
-        "pretest": "node scripts/syncGuideDocs.js && node scripts/syncAlterLibs.js && node scripts/syncPdfLib.js && node scripts/syncHwpLib.js && node deck/build.js && node --test deck/test/deck.test.mjs deck/test/draft.test.mjs deck/test/edit.test.mjs deck/test/sample.test.mjs deck/test/wear.test.mjs deck/test/dressed.test.mjs deck/test/tools.test.mjs deck/test/typing.test.mjs",
+        "prestart": "node scripts/syncGuideDocs.js && node scripts/news/syncNews.js && node altsis-site/build.js && node scripts/syncAlterLibs.js && node scripts/syncPdfLib.js && node scripts/syncHwpLib.js && node deck/build.js",
+        "prebuild": "node scripts/syncGuideDocs.js && node scripts/news/syncNews.js && node altsis-site/build.js && node scripts/syncAlterLibs.js && node scripts/syncPdfLib.js && node scripts/syncHwpLib.js && node deck/build.js",
+        "pretest": "node scripts/syncGuideDocs.js && node scripts/news/syncNews.js && node altsis-site/build.js && node scripts/syncAlterLibs.js && node scripts/syncPdfLib.js && node scripts/syncHwpLib.js && node deck/build.js && node --test scripts/news/newsLines.test.mjs deck/test/deck.test.mjs deck/test/draft.test.mjs deck/test/edit.test.mjs deck/test/sample.test.mjs deck/test/wear.test.mjs deck/test/dressed.test.mjs deck/test/tools.test.mjs deck/test/typing.test.mjs",
         "start": "react-scripts start",
         "build": "react-scripts build",
         "test": "react-scripts test",

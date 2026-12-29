@@ -15,6 +15,8 @@ export default {
   shareOnlyPublicSite: { code: "SHARE_ONLY_PUBLIC_SITE", ko: () => "공개한 홈페이지만 공유할 수 있습니다." },
   addressNameInvalid: { code: "ADDRESS_NAME_INVALID", ko: () => "주소는 영문 소문자, 숫자, -로 2~40자까지 쓸 수 있습니다." },
   addressNameTaken: { code: "ADDRESS_NAME_TAKEN", ko: () => "이미 쓰고 있는 주소입니다." },
+  frontSlotUnknown: { code: "FRONT_SLOT_UNKNOWN", ko: () => "그런 페이지가 없습니다." },
+  frontSiteClosed: { code: "FRONT_SITE_CLOSED", ko: () => "열리는 홈페이지의 짧은 주소를 넣어 주세요." },
   shareOnlyPublicDoc: { code: "SHARE_ONLY_PUBLIC_DOC", ko: () => "공개한 문서만 공유할 수 있습니다." },
   shareHasRecords: { code: "SHARE_HAS_RECORDS", ko: () => "기록을 불러오는 문서는 밖에 공유할 수 없습니다." },
   shareNeedsDownload: { code: "SHARE_NEEDS_DOWNLOAD", ko: () => "화면에서 볼 수 없는 파일은 다운로드를 끌 수 없습니다." },
