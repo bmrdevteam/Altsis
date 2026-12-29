@@ -37,7 +37,7 @@ function fill(template, params) {
 export const cleanSay = (value, nested = false) => {
   if (Array.isArray(value?.parts)) {
     // 조각 목록(sayJoin). 조각은 한 겹이다(조각 안의 조각은 없다).
-    const parts = value.parts.filter((part) => !Array.isArray(part?.parts)).slice(0, PARTS_LIMIT).map(cleanSay).filter(Boolean);
+    const parts = value.parts.filter((part) => !Array.isArray(part?.parts)).slice(0, PARTS_LIMIT).map((one) => cleanSay(one)).filter(Boolean);
     const cut = parts.length < value.parts.length;
     return parts.length ? { parts, ...(value.more === true || cut ? { more: true } : {}) } : undefined;
   }
@@ -139,7 +139,7 @@ export const sayWith = (said, { more = false, check = "" } = {}) =>
 
 /** 화면에 내보낼 결과 종류 목록(줄마다 하나). 남는 것이 없으면 undefined. */
 export const cleanSayList = (list) => {
-  const out = (Array.isArray(list) ? list : []).slice(0, 8).map(cleanSay).filter(Boolean);
+  const out = (Array.isArray(list) ? list : []).slice(0, 8).map((one) => cleanSay(one)).filter(Boolean);
   return out.length ? out : undefined;
 };
 
