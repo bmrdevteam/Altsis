@@ -18,7 +18,9 @@ import { startShadowRoute } from "./shadowRoute.js";
 import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { lastAssistantText } from "../../agent/historyText.js";
 import { withPlanUsage } from "../../agent/agentPlan.js";
-import { planTurn } from "./planTurn.js";
+import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
+import { dropCard } from "../../tools/lib/openCardRevise.js";
+import { defaultComplete, planTurn } from "./planTurn.js";
 import { runPlanned } from "./planRetry.js";
 
 /** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
@@ -114,8 +116,12 @@ export const runChatAgent = (args = {}) =>
     // 에이전트 계획 카드(agent/agentPlan.js): 일을 시키는 말은 계획 카드로 끝내고, 「진행」 턴은 카드의 도구만 싣는다.
     const planned = plain ? await planTurn({ prepared, skillGate: turned.skillGate, complete: args.planComplete }) : null;
     if (planned?.card) return { ...planned.card, model: String(prepared.provider?.model || "") };
-    const run = (tools) => runAlterAgent({ ...(planned?.prepared || prepared), ...(tools ? { tools, spareTools: planned.spareTools } : {}), skillGate: turned.skillGate });
-    const ran = await runPlanned(run, planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
+    const ready = planned?.prepared || prepared;
+    const run = (tools, first = true) => runAlterAgent({ ...ready, ...(first ? {} : { onEvent: undefined, ctx: secondTryCtx(ready.ctx) }), ...(tools ? { tools, spareTools: planned.spareTools } : {}), skillGate: turned.skillGate });
+    // 두 번 해 보고 나은 쪽을 고른다(pickBest.js). 시험 대본·바꿔 끼운 모델, 「진행」 턴, 앞 확인 카드를 고치는 턴이면 한 번만 한다.
+    const pick = plain && !planned?.go && triesTwice(ready) ? defaultComplete(ready.provider) : null;
+    const once = (first) => runPlanned((tools) => run(tools, first), planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
+    const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, drop: (lost) => dropCard(ready.ctx?.academyId, lost.confirmation?.id) }) : once(true));
     // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
     const result = withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss ? { planMiss: planned.miss } : {}) }, planned?.usage);
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).

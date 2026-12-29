@@ -6,6 +6,7 @@ import { cardChanges, openCardOf, revisedAt } from "../../core/openCard.js";
 import { leftoverLine, leftoverValues, SAME_CARD } from "../../core/editTruth.js";
 import { asksAnotherOne } from "../../routing/rules/anotherOne.js";
 import { loadRecord, setPlan, spendRecord } from "../../skills/confirmationStore.js";
+import { closeTask } from "../../skills/taskStore.js";
 
 /** 새 카드에 담겼거나 새 카드가 대신하는 카드를 누를 수 없게 한다. plan: 남은 단계를 새 카드가 이어받으면 사본을 취소로 바꾸지 않는다. */
 export const retireCard = async (academyId, id, { planMoved = false } = {}) => {
@@ -14,6 +15,13 @@ export const retireCard = async (academyId, id, { planMoved = false } = {}) => {
   if (!record || record.consumed) return;
   const payload = planMoved ? { ...record.payload, plan: undefined } : record.payload;
   await spendRecord(academyId, { ...record, payload, consumed: true, status: "cancelled", replaced: true });
+};
+
+/** 보이지 않고 버리는 카드(runners/chat/pickBest.js). 「진행 중 작업」에 그 카드의 계획이 남지 않게 사본도 닫는다. */
+export const dropCard = async (academyId, id) => {
+  const plan = id ? (await loadRecord(academyId, id))?.payload?.plan : null;
+  await retireCard(academyId, id);
+  if (plan?.id) await closeTask(academyId, plan.id, "dropped");
 };
 
 /** 이 항목이 고친 앞 카드의 항목 번호. 하나 더 만들라는 말이거나 고친 것이 아니면 -1. */
