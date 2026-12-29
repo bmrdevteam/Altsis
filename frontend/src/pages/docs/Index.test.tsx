@@ -8,6 +8,8 @@ let mockRole = "teacher";
 let mockManager = false;
 let mockIssue: object | undefined;
 let mockLocalRegs: object[] = [];
+const FORMS = [{ _id: "f1", title: "대시보드" }, { _id: "f2", title: "성적표" }];
+let mockForms = FORMS;
 const mockTodo = jest.fn();
 const mockDocData = jest.fn();
 
@@ -26,7 +28,7 @@ jest.mock("hooks/useAPIv2", () => ({
   ALERT_ERROR: jest.fn(),
   default: () => ({
     FormAPI: {
-      RForms: async () => ({ forms: [{ _id: "f1", title: "대시보드" }, { _id: "f2", title: "성적표" }] }),
+      RForms: async () => ({ forms: mockForms }),
       RForm: async ({ params }: any) => ({ form: { _id: params._id, title: params._id, data: [], issue: mockIssue } }),
     },
   }),
@@ -67,6 +69,7 @@ beforeEach(() => {
   mockRole = "teacher";
   mockManager = false;
   mockIssue = undefined;
+  mockForms = FORMS;
   mockLocalRegs = [kid("r1", "김별"), kid("r2", "김솔")];
   mockTodo.mockReset().mockResolvedValue([]);
   mockDocData.mockReset().mockResolvedValue({ s: {} });
@@ -146,6 +149,15 @@ describe("문서 화면", () => {
     await show();
     expect(screen.getByText("발급본 목록")).toBeTruthy();
     expect(mockDocData).not.toHaveBeenCalled();
+  });
+
+  test("학생: 볼 양식이 없으면 빈 고르는 칸과 인쇄를 두지 않는다", async () => {
+    mockRole = "student";
+    mockForms = [];
+    await show();
+    expect(screen.getByText("조회 가능한 문서가 없습니다.")).toBeTruthy();
+    expect(screen.queryByTestId("forms")).toBeNull();
+    expect(screen.queryByRole("button", { name: "인쇄" })).toBeNull();
   });
 
   test("학부모: 첫 자녀로 열고 자녀 단추로 바꾼다", async () => {
