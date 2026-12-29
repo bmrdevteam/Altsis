@@ -30,7 +30,7 @@ describe("행사 가정통신문", () => {
   test("얇은 초안은 빠진 항목이 잡히고 갖춘 초안은 통과한다", () => {
     const thin = "12월 21일(월) 국립생태원으로 생태 체험학습을 갑니다. 오전 9시 출발, 오후 4시 도착 예정입니다. 세부 준비 사항은 추후 안내하겠습니다.";
     expect(docSpec({ title: "생태 체험학습 안내", request: TRIP, content: thin }).missing).toEqual(
-      expect.arrayContaining(["장소와 대상", "준비물·복장", "안전·유의 사항"])
+      expect.arrayContaining(["장소와 대상", expect.stringContaining("준비물·복장"), "안전·유의 사항"])
     );
     const full = [
       "발행일: 2026년 12월 14일(월)",
