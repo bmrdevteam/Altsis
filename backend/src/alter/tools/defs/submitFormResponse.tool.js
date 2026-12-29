@@ -131,7 +131,7 @@ const proposeFormal = async (ctx, given, hit, lead) => {
     summary: say(built.draft ? "say.summary.responseDraft" : "say.summary.responseSubmit", at).text,
     card: { fields: built.card, note: sayJoin(notes, " ") },
     target: sameResponse(hit, prior, built.card[0]?.value),
-    ...withFollowUp(sameCardNote(ctx, data) + formalAnswerNote(built, facts.candidates.approval, Boolean(shownInput(ctx)) || leftOpen(ctx))),
+    ...withFollowUp(sameCardNote(ctx, data) + formalAnswerNote(built, facts.candidates.approval, Boolean(shownInput(ctx)) || leftOpen(ctx), lineTalk(ctx))),
     guide: FORMAL_FIX,
     ...(built.draft ? { links: [screenLink(hit)] } : {}),
     input: { ...data, activity: idText(hit.form), ...(picks?.length ? { approvers: picks } : {}), ...(built.draft && (given.draft || !built.unpicked.length) ? { draft: true } : {}) }, // 결재자만 비어 임시 저장인 것은 적지 않는다: 결재자를 넣어 고치면 제출 카드가 된다
@@ -146,7 +146,11 @@ const EMPTIED = "비워";
 /** 「결재선은 따로 지정하지 않을게」(57묶음). */
 const NOT_PICKED = "지정하지않";
 /** 앞 턴에 한 말도 본다: 세 번째 턴에 다시 말하지 않자 후보를 또 늘어놓았다(41묶음). */
-const leftOpen = (ctx) => [ctx.userMessage ?? ctx.message, ctx.heard].join("\n").split(/[.,!?\n]/).some((part) => part.includes(LEFT_OPEN) || (part.includes(SIGN_LINE) && (part.includes(EMPTIED) || part.replace(/\s+/g, "").includes(NOT_PICKED))));
+const clausesOf = (...texts) => texts.join("\n").split(/[.,!?\n]/);
+const leftOpen = (ctx) => clausesOf(ctx.userMessage ?? ctx.message, ctx.heard).some((part) => part.includes(LEFT_OPEN) || (part.includes(SIGN_LINE) && (part.includes(EMPTIED) || part.replace(/\s+/g, "").includes(NOT_PICKED))));
+/** 사용자가 결재선을 두고 한 말 한 마디. 비워 두라는 뜻인지는 모델이 가른다(formalSheet.js leaveOrAsk). */
+const TALK_CHARS = 60;
+const lineTalk = (ctx) => (clausesOf(ctx.userMessage ?? ctx.message ?? "", ctx.userHeard ?? "").find((part) => part.includes(`${SIGN_LINE}선`) || part.includes(`${SIGN_LINE}자`)) || "").trim().slice(0, TALK_CHARS);
 
 const commitFormal = async (ctx, data, hit) => {
   const built = buildFormalResponse(hit.form, data, await formalFacts(ctx, hit));
