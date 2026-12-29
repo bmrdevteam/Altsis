@@ -87,12 +87,21 @@
   -webkit-box-orient: vertical;
 }
 
-.mention_suggest {
+/* 입력칸 바로 위에 겹쳐 띄우는 자리: 사람 목록과 고치는 중 띠가 함께 떠도 위아래로 쌓인다 (부모에 composer_wrap) */
+.above_input {
   position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  bottom: 100%;
   z-index: 5;
+
+  .edit_banner {
+    position: static;
+  }
+}
+
+.mention_suggest {
+  margin: 4px 8px;
   background: var(--background-color);
   border: var(--border-default);
   border-radius: 8px;

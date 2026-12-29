@@ -291,8 +291,10 @@ const BoardChatThreadPanel = ({
       </div>
       {parent && !parent.isDeleted ? (
         <div className={`${th.composer} ${ws.composer_wrap}`}>
-          {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
-          <BoardChatMentionSuggest list={mention.list} active={mention.active} onPick={mention.pick} />
+          <div className={ws.above_input}>
+            <BoardChatMentionSuggest list={mention.list} active={mention.active} onPick={mention.pick} />
+            {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
+          </div>
           <ChatInputBar
             bare
             autoFocus
