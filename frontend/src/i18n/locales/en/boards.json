@@ -1198,7 +1198,7 @@
     },
     "conflict": {
       "title": "{{name}} saved first",
-      "desc": "They saved at {{when}}. Your changes are not saved yet.",
+      "desc": "Their version was saved first ({{when}}). Your changes are not saved yet.",
       "choose": "What would you like to do?",
       "copy": "Save as a copy",
       "copyDesc": "Puts your changes in a new file in the same folder.",
@@ -1218,7 +1218,7 @@
     },
     "draft": {
       "title": "You have unsaved work",
-      "desc": "Changes from {{when}} are still on this device. Pick up where you left off?",
+      "desc": "Your last changes ({{when}}) are still on this device. Pick up where you left off?",
       "resume": "Resume editing",
       "discard": "Discard"
     },
@@ -1232,10 +1232,10 @@
       "current": "Current version",
       "original": "First version",
       "upload": "New file uploaded",
-      "restore": "Restored the version from {{when}}",
+      "restore": "Restored an earlier version ({{when}})",
       "lost": "Removed: {{what}}",
       "kept": "Keeps the latest 30 versions and the first one.",
-      "viewing": "Viewing the version from {{when}}",
+      "viewing": "Viewing an earlier version ({{when}})",
       "download": "Download this version",
       "restoreThis": "Restore this version"
     },

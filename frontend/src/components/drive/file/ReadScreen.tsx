@@ -5,7 +5,7 @@ import { ALERT_ERROR } from "hooks/useAPIv2";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem, TDriveVersion } from "types/drive";
 import { canEditHere, isTextOnly, TFileMode } from "../driveKinds";
-import { MY_SPACE, TOpenAs, whenText } from "../driveView";
+import { MY_SPACE, TOpenAs, momentText } from "../driveView";
 import useFileShare from "../useFileShare";
 import driveStyle from "../drive.module.scss";
 import AlterButton from "./AlterButton";
@@ -141,7 +141,7 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
       item={item}
       badge={
         isOld && old ? (
-          <span className={`${style.badge} ${style.badgeOld}`}>{i18n.t("boards:drive.versions.viewing", { when: whenText(old.savedAt) })}</span>
+          <span className={`${style.badge} ${style.badgeOld}`}>{i18n.t("boards:drive.versions.viewing", { when: momentText(old.savedAt) })}</span>
         ) : (
           item.coEdit && <span className={style.badge}>{i18n.t("boards:drive.coEdit.name")}</span>
         )
