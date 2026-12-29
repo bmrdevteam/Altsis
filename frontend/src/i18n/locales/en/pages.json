@@ -383,6 +383,64 @@
     "lockNotiOther": "Per-type delivery and lock screen notifications are turned on in Settings → Notifications. This screen only guides you; the switches are in Settings.",
     "openNotiSettings": "Turn on notifications in Settings"
   },
+  "altsis": {
+    "home": "Altsis: an alternative school information system for every school",
+    "menu": "Altsis pages",
+    "more": "More",
+    "docs": "Guide documents",
+    "example": "The schools, names, and content on these screens are examples.",
+    "failed": "Could not open the page. Please try again.",
+    "all": "All",
+    "byKey": "Choose by key",
+    "path": "Where to go",
+    "notes": "Good to know",
+    "who": {
+      "all": "Everyone",
+      "admin": "Admin",
+      "teacher": "Teacher",
+      "student": "Student"
+    },
+    "start": {
+      "name": "Get Altsis"
+    },
+    "features": {
+      "name": "Features",
+      "title": "See what it does,\none by one.",
+      "find": "Find a feature",
+      "index": "Features",
+      "demo": "{{name}} screen demo",
+      "none": "No matching feature. Try other words."
+    },
+    "learn": {
+      "name": "Lessons",
+      "title": "From first setup,\n{{n}} lessons in order.",
+      "intro": "To start quickly, do only chapters 1 and 3. You can then open your first season.",
+      "who": "Lessons for",
+      "toc": "Lessons",
+      "chapter": "{{n}}. {{title}}",
+      "number": "Lesson {{n}}",
+      "training": "Training session {{n}}",
+      "progress": "Lessons done",
+      "count": "{{n}} of {{all}}",
+      "start": "Start with lesson 1",
+      "goOn": "Continue",
+      "previous": "Previous",
+      "next": "Next",
+      "again": "Start over",
+      "check": "You are done when",
+      "markDone": "Mark as done",
+      "done": "Done",
+      "finish": "Done, next lesson"
+    },
+    "news": {
+      "name": "What's new",
+      "title": "What changed,\nday by day.",
+      "find": "Search news",
+      "detail": "Details",
+      "small": "Small fixes: {{n}}",
+      "none": "No matching news. Try other words."
+    }
+  },
   "guide": {
     "tocLabel": "Altsis guide contents",
     "title": "Altsis Guide",

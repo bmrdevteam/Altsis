@@ -9,9 +9,11 @@ import style from "./sitePage.module.scss";
 
 /** 문서 안에서 열지 않고 새 창으로 여는 주소 */
 const OUTSIDE = /^(?:https?|mailto|tel):/i;
+/** 앱의 주소. 여는 것은 받는 화면(onGo)이 정한다 */
+const INSIDE = /^\/[^/]/;
 
 /** 문서 안의 링크는 그 자리로, 다른 쪽이면 그 쪽을 펼쳐서 간다. 바깥 링크는 새 창으로. */
-const followLink = (event: MouseEvent, onTurn: () => void) => {
+const followLink = (event: MouseEvent, onTurn: () => void, onGo?: (href: string) => void) => {
   const anchor = (event.target as Element | null)?.closest?.("a");
   if (!anchor) return;
   event.preventDefault();
@@ -25,6 +27,7 @@ const followLink = (event: MouseEvent, onTurn: () => void) => {
     }
     if (target !== page) target?.scrollIntoView();
   } else if (OUTSIDE.test(href)) window.open(href, "_blank", "noopener");
+  else if (INSIDE.test(href)) onGo?.(href);
 };
 
 /** 홈페이지 문서만 인쇄한다. 앱의 인쇄(printArea)는 칸을 옮겨 놓고 하는데, iframe은 옮기면 처음부터 다시 열린다. */
@@ -36,17 +39,17 @@ export const printSite = (root: HTMLElement | null) => {
   else box?.contentWindow?.print();
 };
 
-type TSiteView = { html: string; /** 화면 낭독기가 읽는 이름 */ title?: string; fill?: boolean; /** 문서가 다 열렸다 */ onReady?: () => void };
+type TSiteView = { html: string; /** 화면 낭독기가 읽는 이름 */ title?: string; fill?: boolean; /** 문서가 다 열렸다 */ onReady?: () => void; /** 문서 안에서 앱의 주소(/로 시작)를 눌렀다. 없으면 열지 않는다 */ onGo?: (href: string) => void };
 
 /**
  * 홈페이지를 읽는 칸. 스크립트가 없으면 내용만큼 길어지고, 있으면 화면 높이의 칸에서 돈다 —
  * 화면에 맞추는 것(100vh·붙는 머리·보일 때 나타나는 칸)은 높이가 정해진 창에서만 제대로 움직인다.
  * fill이면 스크립트가 없어도 길어지지 않는다. 높이가 정해진 칸(화면 가득 연 파일)을 채우고 문서가 그 안에서 스크롤된다.
  */
-const SiteView = ({ html, title, fill = false, onReady }: TSiteView) =>
-  isLiveSite(html) ? <SiteLiveFrame html={html} title={title} className={style.live} onLoad={onReady} /> : <SiteStill html={html} title={title} fill={fill} onReady={onReady} />;
+const SiteView = ({ html, title, fill = false, onReady, onGo }: TSiteView) =>
+  isLiveSite(html) ? <SiteLiveFrame html={html} title={title} className={style.live} onLoad={onReady} onGo={onGo} /> : <SiteStill html={html} title={title} fill={fill} onReady={onReady} onGo={onGo} />;
 
-const SiteStill = ({ html, title, fill, onReady }: TSiteView) => {
+const SiteStill = ({ html, title, fill, onReady, onGo }: TSiteView) => {
   const { t } = useTranslation("editor");
   const frame = useRef<HTMLIFrameElement>(null);
   const source = useMemo(() => frameSite(html), [html]);
@@ -70,6 +73,8 @@ const SiteStill = ({ html, title, fill, onReady }: TSiteView) => {
   };
   const fitRef = useRef(fit);
   fitRef.current = fit;
+  const goRef = useRef(onGo);
+  goRef.current = onGo;
 
   useEffect(() => {
     const box = frame.current;
@@ -93,7 +98,7 @@ const SiteStill = ({ html, title, fill, onReady }: TSiteView) => {
       srcDoc={source}
       allowFullScreen
       onLoad={() => {
-        frame.current?.contentDocument?.addEventListener("click", (event) => followLink(event, turned));
+        frame.current?.contentDocument?.addEventListener("click", (event) => followLink(event, turned, (href) => goRef.current?.(href)));
         fit();
         onReady?.();
         // 글꼴이 늦게 바뀌면 줄 수가 달라진다
