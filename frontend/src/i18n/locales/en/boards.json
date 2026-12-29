@@ -1152,8 +1152,7 @@
       "saving": "Saving...",
       "savedAt": "Saved at {{time}}",
       "noView": "This format can't be viewed here. Download the file to open it.",
-      "unreadable": "This file can't be read. It may be password-protected or damaged.",
-      "alterPlace": "Drive — {{name}}"
+      "unreadable": "This file can't be read. It may be password-protected or damaged."
     },
     "coEdit": {
       "name": "Shared editing",

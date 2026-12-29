@@ -196,7 +196,7 @@ describe("Alter", () => {
   };
   it("고치는 화면에서는 초안을 편집기에 넣고, 저장은 사람이 한다", async () => {
     await show("edit");
-    expect(page()).toMatchObject({ pageType: "document", label: "드라이브 — 글.txt" });
+    expect(page()).toMatchObject({ pageType: "document", label: "드라이브 · 글.txt" });
     expect(page().getDocument?.()).toMatchObject({ title: "글", content: "처음 글" });
     await act(async () => void page().applyDocumentDraft?.({ title: "다른 제목", content: "Alter가 쓴 글" }));
     expect((body() as HTMLTextAreaElement).value).toBe("Alter가 쓴 글");
