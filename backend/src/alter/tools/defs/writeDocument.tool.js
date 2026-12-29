@@ -33,7 +33,7 @@ import { scoreGaps } from "../../core/scoreBands.js";
 import { wrongTripCosts, wrongDeltas } from "../../core/askedCounts.js";
 import { wrongPaidHours } from "../../core/paidHours.js";
 import { wrongUnitSums } from "../../core/unitSums.js";
-import { missingAsked } from "../../core/askedParts.js";
+import { missingAsked, missingGiven } from "../../core/askedParts.js";
 import { blankSections, withLaterInPlace, withoutInlineAnswers, withoutLookupTalk, withoutOwnTitle } from "../../core/docCare.js";
 import { wrongWeekdayColumn } from "../../core/weekdayColumn.js";
 import { webPageFrom } from "../../core/webPage.js";
@@ -127,9 +127,15 @@ const blanksFirst = (ctx, content) => {
 
 /** 「시간표, 역할 분담, 안전 계획까지」로 늘어놓은 항목이 문서에 없으면 한 번 돌려보낸다(core/askedParts.js). */
 const partsFirst = (ctx, request, content) => {
-  const missing = ctx.turnFacts && !ctx.priorDoc && !ctx.turnFacts.partsAsked ? missingAsked(request, content) : [];
-  if (!missing.length) return null;
+  const fresh = ctx.turnFacts && !ctx.priorDoc && !ctx.turnFacts.partsAsked;
+  const missing = fresh ? missingAsked(request, content) : [];
+  const dropped = fresh ? missingGiven(request, content) : [];
+  if (!missing.length && !dropped.length) return null;
   ctx.turnFacts.partsAsked = true;
+  if (dropped.length) {
+    const note = `사용자가 준 글에 있던 줄이 문서에서 빠졌습니다: ${dropped.join(", ")}. 그 이름의 항목을 두고, 준 내용을 이번 값에 맞게 고쳐 담아 문서 전체로 다시 부르세요. 사용자가 빼라고 한 줄이면 같은 인자로 다시 부르세요.`;
+    return { summary: note, error: note, redo: true, display: "빈 항목을 채우는 중" };
+  }
   const note = `사용자가 넣어 달라고 한 항목이 문서에 보이지 않습니다: ${missing.join(", ")}. 그 이름의 제목을 두고 부탁한 상황(때·장소·인원)에 맞는 구체적인 내용으로 채워 문서 전체로 다시 부르세요. 다른 이름으로 이미 담았으면 제목을 사용자가 말한 이름으로 바꾸세요.`;
   return { summary: note, error: note, redo: true, display: "빈 항목을 채우는 중" };
 };
