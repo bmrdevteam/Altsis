@@ -1,6 +1,6 @@
 import i18n from "i18n";
 import { MouseEvent, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { MarkdownViewer } from "components/markdown";
 import { useAuth } from "contexts/authContext";
 import { useHeadLink } from "pages/share/useHeadTag";
@@ -10,6 +10,7 @@ import {
   clipText,
   finalizeChatSnapshot,
 } from "utils/alterChatSnapshot";
+import GuideToc from "./GuideToc";
 import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "./guideDocs.generated";
 import { guideDocsFor } from "./guideLocale";
 import {
@@ -155,46 +156,7 @@ const Guide = () => {
         currentUser ? "" : style.guide_page_full
       }`}
     >
-      <nav className={style.toc} aria-label={i18n.t("pages:guide.tocLabel")}>
-        {/* 문서를 보다가 따라 하기·기능이 있는 Altsis 페이지로 돌아간다 */}
-        <Link className={style.toc_title} to={guideBase}>
-          {i18n.t("pages:guide.title")}
-        </Link>
-        <button
-          type="button"
-          className={`${style.toc_home} ${
-            docKey === "INDEX.md" ? style.toc_home_active : ""
-          }`}
-          onClick={() => goTo("INDEX.md")}
-        >
-          {i18n.t("pages:guide.index")}
-        </button>
-        {toc.map((section) => (
-          <div key={section.key} className={style.toc_section}>
-            <button
-              type="button"
-              className={`${style.toc_section_btn} ${
-                docKey === section.key ? style.toc_active : ""
-              }`}
-              onClick={() => goTo(section.key)}
-            >
-              {section.title}
-            </button>
-            {section.items.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                className={`${style.toc_item} ${
-                  docKey === item.key ? style.toc_active : ""
-                }`}
-                onClick={() => goTo(item.key)}
-              >
-                {item.title}
-              </button>
-            ))}
-          </div>
-        ))}
-      </nav>
+      <GuideToc base={guideBase} toc={toc} docKey={docKey} onPick={goTo} />
       <div ref={bodyRef} className={style.body} onClick={onBodyClick}>
         {docKey ? (
           <MarkdownViewer content={shown} className={style.doc} />
