@@ -7,7 +7,8 @@ import { shiftsPasted, yearShiftNote } from "../yearShift.js";
 test("받는 곳을 정해 주면 앞 문서에 남은 다른 이름의 「귀하」 줄도 고치게 한다(ch-05c)", () => {
   const doc = "수신  푸른내보건소장\n끝.\n\n푸른내건강증진센터장 귀하";
   expect(receiverNote("받는 곳은 푸른내보건소장이야.", doc)).toContain("「푸른내건강증진센터장 귀하」");
-  expect(receiverNote("받는 곳은 푸른내보건소장이야.", doc.replace("푸른내건강증진센터장", "푸른내보건소장"))).toBe("");
+  expect(receiverNote("받는 곳은 푸른내보건소장이야.", doc.replace("푸른내건강증진센터장", "푸른내보건소장"))).toContain("다시 묻지 마세요");
+  expect(receiverNote("받는 곳은 푸른내보건소장이야.")).toBe("");
   expect(receiverNote("인원만 고쳐 줘", doc)).toBe("");
   expect(receiverNote("받는 곳 푸른내보건소, 끝에는 푸른내건강증진센터장 귀하")).toContain("기관 하나만");
 });
