@@ -252,7 +252,7 @@ const useSkill = defineTool({
     if (skillId === "activity-draft" && keepsQuestions(runCtx.pageContext, result.draft)) {
       return { summary: TITLE_DESC_CARD, error: TITLE_DESC_CARD, redo: true, redoWith: "edit_activity", readOnly: true, ...(result.usage ? { usage: result.usage } : {}) };
     }
-    const done = sourceDraftDone(source, result, { alone: input.alone === true, language: ctx.turnLanguage });
+    const done = sourceDraftDone(source, result, { alone: input.alone === true, language: ctx.turnLanguage, message: ctx.userMessage ?? ctx.message });
     return {
       summary: `${result.text}${done.note}`,
       ...(done.endWith ? { endWith: done.endWith } : {}),

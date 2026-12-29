@@ -108,16 +108,18 @@ const madeNote = (source, draft) => {
   ].filter(Boolean).join(" ");
 };
 
+/** 「남은 돈은 답에도 적어 줘」면 정한 문장으로 끝내지 않고 모델이 답을 쓴다. 지출 합계만 적고 끝났다(2026-12-29 ch-24d). */
+const IN_ANSWER = "답에";
 /**
  * 초안이 나온 뒤 use_skill 결과에 더할 것.
  * @param {ReturnType<typeof sourceDraftTurn>} turn
  * @param {{ text: string, draft?: object|null }} result
- * @param {{ alone?: boolean, language?: string|null }} said alone: 이번 말의 일이 이 초안뿐(모델이 적음), language: 이번 말의 언어
+ * @param {{ alone?: boolean, language?: string|null }} said alone: 이번 말의 일이 이 초안뿐(모델이 적음), language: 이번 말의 언어, message: 이번 말
  * @returns {{ note: string, endWith?: string }} endWith: 모델을 다시 부르지 않고 턴을 끝낼 답(services/alterAgentProtocol.js)
  */
-export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, language = null } = {}) => {
+export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, language = null, message = "" } = {}) => {
   if (!turn?.source || !draft) return { note: "" };
-  const endWith = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(text?.includes("\n") ? "\n\n" : " ") : "";
+  const endWith = alone && !String(message).includes(IN_ANSWER) && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(text?.includes("\n") ? "\n\n" : " ") : "";
   return { note: turn.open ? "" : ` ${madeNote(turn.source, draft)}`, ...(endWith && { endWith }) };
 };
 

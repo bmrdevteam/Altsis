@@ -65,6 +65,7 @@ describe("초안이 나온 뒤", () => {
 
   test("일이 이 초안뿐인 한국어 말이면 그대로 끝낼 답을 준다", () => {
     expect(done("deck-draft", {}, { alone: true, language: "ko" }).endWith).toBe("만들었습니다. 넣을 보드를 골라 주세요.");
+    expect(done("sheet-draft", {}, { alone: true, language: "ko", message: "남은 돈은 답에도 적어 줘" }).endWith).toBeUndefined();
     expect(done("deck-draft", {}, { alone: true, language: "ko" }, { deckOpen: true })).toEqual({ note: "", endWith: "만들었습니다." });
     expect(done("deck-draft", {}, { alone: false, language: "ko" }).endWith).toBeUndefined();
     expect(done("deck-draft", {}, { alone: true, language: "en" }).endWith).toBeUndefined();
