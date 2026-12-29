@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { altsisFile } from "utils/altsisFile";
 import type { Film } from "./film";
 import { loadFilm } from "./screens";
 
@@ -7,7 +8,7 @@ export const useFilm = (): Film | null => {
   const [film, setFilm] = useState<Film | null>(null);
   useEffect(() => {
     let left = false;
-    loadFilm()
+    loadFilm(altsisFile("screens.json"))
       .then((loaded) => !left && setFilm(loaded))
       .catch((err) => console.error(err));
     return () => {

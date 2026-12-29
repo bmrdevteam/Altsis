@@ -20,6 +20,14 @@ test("틀의 보기(주석), 모르는 키, 빠진 칸은 소식이 아니다. �
   assert.equal(readPullNews("새 소식: Alt | 제목 | 설명 | https://example.com", 1)[0].to, "");
 });
 
+test("영어 줄은 순서로 짝을 지어 붙는다. 없으면 한국어만 남는다", () => {
+  const body = "새 소식: Alt | 하나 | 첫째.\nNews: One | The first.\n새 소식: Alt | 둘 | 둘째.\nNews: 빠진 칸\n새 소식: Alt | 셋 | 셋째.";
+  assert.deepEqual(readPullNews(body, 1).map(({ en }) => en), [{ title: "One", text: "The first." }, undefined, undefined]);
+  const docs = ["## 2026-12-29\n\n- Alt | 가 | 글 (#1)\n- Shift | 나 | 글 (#1)\n- Alt | 다 | 글 (#2)\n"];
+  const english = ["## 2026-12-29\n\n- Alt | A | Text (#1)\n- Shift | B | Text (#1)\n"];
+  assert.deepEqual(collectNews({ docs, english, pulls: [], shipped: null })[0].big.map(({ en }) => en?.title), ["A", "B", undefined]);
+});
+
 test("줄이 없는 기능 추가와 고침은 제목이 작은 고침이 된다", () => {
   assert.deepEqual(readSmallNews("fix(드라이브): 이름을 바꿔도 자리가 그대로 (#12)", 13), { pull: 13, key: "shift", title: "이름을 바꿔도 자리가 그대로" });
   assert.equal(readSmallNews("feat(alter): 다시 묻지 않기", 1).key, "ctrl");

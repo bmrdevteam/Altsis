@@ -2,10 +2,22 @@
 import { TKey } from "./guideKeys";
 import type { TKeyFilter } from "./parts";
 
-/** 크게 보이는 소식. to는 「learn#signup」처럼 갈 곳 */
-export type TNews = { pull: number; key: TKey; title: string; text: string; to: string };
+/** 크게 보이는 소식. to는 「learn#signup」처럼 갈 곳. en은 영어 화면의 글(적지 않은 소식에는 없다) */
+export type TNews = { pull: number; key: TKey; title: string; text: string; to: string; en?: { title: string; text: string } };
 export type TSmallNews = { pull: number; key: TKey; title: string };
 export type TNewsDay = { day: string; big: TNews[]; small: TSmallNews[] };
+
+const byNumber = ({ pull, key }: TSmallNews): TSmallNews => ({ pull, key, title: `#${pull}` });
+
+/** 화면 언어의 소식. PR 제목은 한국어라, 영어 화면에는 영어 글이 있는 소식만 크게 보이고 나머지는 PR 번호로 적는다 */
+export const newsIn = (locale: string, days: TNewsDay[]): TNewsDay[] => {
+  if (locale !== "en") return days;
+  return days.map(({ day, big, small }) => ({
+    day,
+    big: big.flatMap((item) => (item.en ? [{ ...item, ...item.en }] : [])),
+    small: [...big.filter(({ en }) => !en), ...small].map(byNumber),
+  }));
+};
 
 export const matchNews = (days: TNewsDay[], key: TKeyFilter, query: string): TNewsDay[] => {
   const word = query.toLowerCase();
