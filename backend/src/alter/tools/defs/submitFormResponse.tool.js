@@ -143,8 +143,10 @@ const LEFT_OPEN = "미지정";
 /** 「결재선은 비워 둬」(57·58묶음: 비워 두라고 했는데 후보 일곱 명을 늘어놓고 다시 물음). */
 const SIGN_LINE = "결재";
 const EMPTIED = "비워";
+/** 「결재선은 따로 지정하지 않을게」(57묶음). */
+const NOT_PICKED = "지정하지않";
 /** 앞 턴에 한 말도 본다: 세 번째 턴에 다시 말하지 않자 후보를 또 늘어놓았다(41묶음). */
-const leftOpen = (ctx) => [ctx.userMessage ?? ctx.message, ctx.heard].join("\n").split(/[.,!?\n]/).some((part) => part.includes(LEFT_OPEN) || (part.includes(SIGN_LINE) && part.includes(EMPTIED)));
+const leftOpen = (ctx) => [ctx.userMessage ?? ctx.message, ctx.heard].join("\n").split(/[.,!?\n]/).some((part) => part.includes(LEFT_OPEN) || (part.includes(SIGN_LINE) && (part.includes(EMPTIED) || part.replace(/\s+/g, "").includes(NOT_PICKED))));
 
 const commitFormal = async (ctx, data, hit) => {
   const built = buildFormalResponse(hit.form, data, await formalFacts(ctx, hit));

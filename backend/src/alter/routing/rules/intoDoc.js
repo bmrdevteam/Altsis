@@ -17,6 +17,7 @@ const toOnePage = (message) => {
   const [first] = String(message).match(SHORTER_RE)[0];
   return Number(first) === 1 || first === "한";
 };
+export const asksOnePage = (message) => asksShorter(message) && toOnePage(message);
 /**
  * 줄여 달라는 정도: 「절반으로 줄여 줘」는 0.5, 정하지 않았으면 0.6. 절반으로 줄이라는 말에 17%만 줄이고 「절반 정도로 줄였다」고 했다(2026-12-28 chain1 ch-02b).
  * 「한 장으로」면 앞 문서가 몇 장인지에 맞춘다(pageGoal). 세 장 가까운 수업안을 여섯에 넷만 남기고 「한 장으로 줄였다」고 했다(2026-12-29 ch-14b).
