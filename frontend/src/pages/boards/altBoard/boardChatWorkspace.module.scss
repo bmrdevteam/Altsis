@@ -115,7 +115,8 @@
   color: var(--accent-1);
   text-align: left;
 
-  &:hover {
+  &:hover,
+  &.mention_active {
     background: var(--background-hover-color, var(--component-color));
   }
 

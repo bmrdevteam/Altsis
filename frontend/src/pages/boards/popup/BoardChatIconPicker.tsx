@@ -50,7 +50,8 @@ const BoardChatIconPicker = ({ boardId, boardName, coverColor, coverImage, value
           type="button"
           role="radio"
           aria-checked={value === icon}
-          aria-label={i18n.t("boards:misc.icon.aria", { icon })}
+          aria-label={i18n.t(`boards:misc.icon.name.${icon}`)}
+          title={i18n.t(`boards:misc.icon.name.${icon}`)}
           className={`${style.option} ${value === icon ? style.selected : ""}`}
           onClick={() => onChange(icon)}
         >

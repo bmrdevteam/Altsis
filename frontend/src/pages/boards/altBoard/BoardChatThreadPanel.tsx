@@ -13,8 +13,9 @@ import { useBubbleLongPress } from "layout/navbar/chatUi/useBubbleLongPress";
 import Svg from "assets/svg/Svg";
 import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import BoardChatEditBanner from "./BoardChatEditBanner";
-import BoardChatMentionSuggest, { TMentionCandidate } from "./BoardChatMentionSuggest";
-import { activeMentionQuery, insertMention, mentionsName } from "./boardChatWorkspace";
+import BoardChatMentionSuggest from "./BoardChatMentionSuggest";
+import { TMentionCandidate, useMentionSuggest } from "./useMentionSuggest";
+import { mentionsName } from "./boardChatWorkspace";
 import { formatDate, formatTime } from "./boardChatFormat";
 import { useBoardChatEdit } from "./useBoardChatEdit";
 import { TThreadReplyEvent } from "./useBoardChatThreads";
@@ -254,7 +255,14 @@ const BoardChatThreadPanel = ({
     );
   };
 
-  const mentionQuery = activeMentionQuery(input);
+  const mention = useMentionSuggest({
+    text: input,
+    setText: setInput,
+    candidates: mentionCandidates,
+    afterPick: () => setFocusNonce((n) => n + 1),
+    onSend: handleSend,
+    baseKeyDown: edit.keyDownWhileEditing(handleSend),
+  });
 
   return (
     <aside className={th.panel} aria-label={t("chat.thread.title")} data-thread-panel>
@@ -284,23 +292,14 @@ const BoardChatThreadPanel = ({
       {parent && !parent.isDeleted ? (
         <div className={`${th.composer} ${ws.composer_wrap}`}>
           {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
-          {mentionQuery !== null && (
-            <BoardChatMentionSuggest
-              query={mentionQuery}
-              candidates={mentionCandidates}
-              onPick={(c) => {
-                setInput((prev) => insertMention(prev, c.userName));
-                setFocusNonce((n) => n + 1);
-              }}
-            />
-          )}
+          <BoardChatMentionSuggest list={mention.list} active={mention.active} onPick={mention.pick} />
           <ChatInputBar
             bare
             autoFocus
             value={input}
             onChange={setInput}
             onSend={handleSend}
-            onKeyDown={edit.keyDownWhileEditing(handleSend)}
+            onKeyDown={mention.onKeyDown}
             placeholder={edit.editing ? t("chat.editPlaceholder") : t("chat.thread.placeholder")}
             sendDisabled={busy /* 보내는 동안 입력칸은 그대로 둔다: 끄면 커서가 빠졌다(#2588) */ || !input.trim()}
             sendActive={!!input.trim()}

@@ -744,7 +744,20 @@
       "title": "채팅 아이콘",
       "hint": "메시지 목록에 보이는 아이콘이에요. 색은 보드 표지 색을 따라요.",
       "auto": "자동",
-      "aria": "{{icon}} 아이콘"
+      "name": {
+        "forum": "대화",
+        "chatBubble": "말풍선",
+        "school": "학교",
+        "users": "사람들",
+        "editNote": "글쓰기",
+        "pin": "고정 핀",
+        "eventCalendar": "달력",
+        "menuBook": "책",
+        "article": "문서",
+        "dashboard": "보드",
+        "meetingRoom": "교실",
+        "sparkle": "별"
+      }
     },
     "userList": {
       "title": "{{title}} ({{n}}명)",
