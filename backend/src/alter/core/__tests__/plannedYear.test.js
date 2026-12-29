@@ -27,6 +27,9 @@ describe("다음 해 계획의 날짜", () => {
     expect(addMissingWeekdays(table, now).text).toBe(table);
     expect(fixWrongWeekdays("# 2027학년도 학사 일정표\n12월 13일(월) 기말, 12/30(목) 방학식", now).fixed).toBe(0);
     expect(fixWrongWeekdays("겨울방학식은 12/30(목)입니다.", now, undefined, "2027학년도 학사 일정표 만들어 줘").fixed).toBe(0);
+    const told = "기말고사는 12/13~12/15, 방학식은 12월 30일입니다.";
+    expect(addMissingWeekdays(told, now, undefined, "2027학년도 학사 일정표 만들어 줘\n시험이 며칠이지?").text).toBe(told);
+    expect(addMissingWeekdays(told, now).text).toContain("12월 30일(수)");
     expect(fixWrongWeekdays("겨울방학식은 12/30(목)입니다.", now).text).toContain("12/30(수)");
   });
 });

@@ -28,6 +28,13 @@ test.each(["proposal", "proposalAway"])("%s: 낼 양식의 자리·결재선·�
   }
 });
 
+test("결재선을 두고 이미 말했으면 턴 앞 안내도 결재자를 물으라고 하지 않는다(#2847 69묶음)", async () => {
+  expect((await turn("proposal").seed()).note).toContain("지난 결재선도 없는 결재자");
+  const { note } = await turn("proposal", `${ASK} 결재선은 그대로 둬.`).seed();
+  expect(note).toContain("「결재선은 그대로 둬」라고 이미 말했습니다");
+  expect(note).not.toContain("지난 결재선도 없는 결재자");
+});
+
 test("고치는 말도 앞 기안의 양식으로 잇고, 다른 말·묻는 말은 읽지 않는다", async () => {
   const history = [{ role: "user", content: ASK }, { role: "assistant", content: "카드를 확인하세요." }];
   const fix = await turn("proposalAway", "비커는 8개로 줄여 줘.", history).seed();
