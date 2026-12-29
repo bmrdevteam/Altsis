@@ -227,6 +227,7 @@ export const allDetail = (doc) =>
       ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 12000), ...(t.draft.look ? { look: t.draft.look, doc: t.draft.doc } : {}) } } : {}),
       ...(t.error ? { error: t.error } : {}),
       ...(t.probe?.checks?.length ? { checks: t.probe.checks } : {}),
+      ...(t.changed?.length ? { changed: t.changed } : {}),
       ms: t.ms,
       alt: altOf(t.tokens),
     })),

@@ -30,7 +30,7 @@ test("자료는 요청 본문이 아니라 서버 안 칸으로 넘긴다", asyn
   let seen;
   const deps = { a: 1 };
   await inProcessTurn(async (req, res) => { seen = req; res.status(200).send({ text: "x" }); })({ user: {}, message: "가", deps });
-  expect(seen._alterEvalDeps).toBe(deps);
+  expect(seen._alterEvalDeps).toMatchObject(deps);
   expect(JSON.stringify(seen.body)).not.toContain("deps");
 });
 

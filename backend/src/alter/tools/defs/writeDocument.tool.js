@@ -316,6 +316,7 @@ export default defineTool({
     const card = edited ? revaluedTitle({ title, content }, ctx.priorDoc.content) : { title, content };
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
+    ctx.deps?.onStepChange?.({ step: "write_document", needsModel: false, before: { draft: String(rawArgs.content || "") }, after: { draft: content } }); // 측정에서만
     // 줄인 턴에는 앞 글자 수를 함께 알린다. 돌려보낸 첫 글의 글자 수를 마지막 글의 것으로 전했다(2026-12-27 teacher 20차).
     const was = ctx.priorDoc?.content && asksShorter(request) ? ` 앞 문서는 ${ctx.priorDoc.content.length.toLocaleString("ko-KR")}자였습니다. 글자 수는 이 두 값으로만 전하세요.` : "";
     return {
