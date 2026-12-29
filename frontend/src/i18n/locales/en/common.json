@@ -431,6 +431,8 @@
       "week": "Week",
       "month": "Month"
     },
+    "period": "({{start}} – {{end}})",
+    "periodDay": "{{month}}/{{day}}/{{year}}",
     "weekTitle": "{{ym}}, week {{n}}",
     "time": {
       "am": "AM",

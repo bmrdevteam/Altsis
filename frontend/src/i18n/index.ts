@@ -6,6 +6,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "./locale";
+import { readLastLocale } from "./lastLocale";
 
 import koAdmin from "./locales/ko/admin.json";
 import koAlter from "./locales/ko/alter.json";
@@ -39,7 +40,8 @@ export const resources = {
 
 i18n.use(initReactI18next).init({
   resources,
-  lng: DEFAULT_LOCALE,
+  // 사용자를 읽을 때까지 보이는 언어. 읽고 나면 I18nSync가 맞춘다.
+  lng: readLastLocale(),
   fallbackLng: DEFAULT_LOCALE,
   supportedLngs: [...SUPPORTED_LOCALES],
   ns: [...NAMESPACES],

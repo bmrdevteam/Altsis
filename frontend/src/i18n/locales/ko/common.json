@@ -431,6 +431,8 @@
       "week": "주",
       "month": "월"
     },
+    "period": "({{start}} ~ {{end}})",
+    "periodDay": "{{year}}.{{month}}.{{day}}",
     "weekTitle": "{{ym}} {{n}}주차",
     "time": {
       "am": "오전",
