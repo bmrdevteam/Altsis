@@ -12,6 +12,7 @@
 
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
+import { noteFileSchema } from "./noteFileSchema.js";
 
 /**
  * @memberof Models.Reminder
@@ -24,6 +25,7 @@ import { conn } from "../_database/mongodb/index.js";
  * @prop {string} title - 리마인더 제목
  * @prop {string} memo - 메모
  * @prop {Date} reminderTime - 알림 시각
+ * @prop {Object[]} files - 메모지에 붙인 파일(noteFileSchema)
  * @prop {boolean} completed - 완료 여부
  * @prop {boolean} notified - 알림 발송 여부
  */
@@ -34,6 +36,7 @@ const reminderSchema = mongoose.Schema(
     userName: { type: String, required: true },
     title: { type: String, required: true },
     memo: { type: String, default: "" },
+    files: { type: [noteFileSchema], default: undefined },
     reminderTime: { type: Date, required: true },
     completed: { type: Boolean, default: false },
     notified: { type: Boolean, default: false },

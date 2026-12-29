@@ -22,6 +22,7 @@ import { router as attendances } from "./attendances.js";
 import { router as enrollments } from "./enrollments.js";
 import { router as forms } from "./forms.js";
 import { router as goals } from "./goals.js";
+import { router as notes } from "./notes.js";
 import { router as notifications } from "./notifications.js";
 import { router as oauth } from "./oauth.js";
 import { router as platform } from "./platform.js";
@@ -176,6 +177,7 @@ export const routers = [
   { label: "platform", routes: platform },
   { label: "posts", routes: posts },
   { label: "reminders", routes: reminders },
+  { label: "notes", routes: notes },
   { label: "registrations", routes: registrations },
 
   { label: "schools", routes: schools },

@@ -51,9 +51,9 @@ export const createPersonalCalendarEvent = async ({
 
 /**
  * 등록 시점에는 알림을 보내지 않는다. 스케줄러가 리마인더 시각에 한 번 보낸다.
- * @param {{ academyId: string, user: object, title: string, reminderTime: Date, memo?: string }} input
+ * @param {{ academyId: string, user: object, title: string, reminderTime: Date, memo?: string, files?: object[] }} input
  */
-export const createPersonalReminder = async ({ academyId, user, title, reminderTime, memo = "" }) => {
+export const createPersonalReminder = async ({ academyId, user, title, reminderTime, memo = "", files }) => {
   const reminder = await Reminder(academyId).create({
     user: user._id,
     userId: user.userId,
@@ -61,6 +61,7 @@ export const createPersonalReminder = async ({ academyId, user, title, reminderT
     title,
     memo,
     reminderTime,
+    files,
   });
   registerStandaloneReminder(academyId, reminder).catch((err) =>
     logger.error(`Failed to register standalone reminder: ${err.message}`)
