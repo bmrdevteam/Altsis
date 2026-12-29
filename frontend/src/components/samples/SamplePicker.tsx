@@ -1,6 +1,6 @@
 /**
  * @file 견본 고르기 창: 왼쪽에서 내용을, 위에서 스타일을 고르면 오른쪽에 그대로 그려진다.
- * 「이 견본으로 시작」을 누르면 새 문서로 연다(저장은 사용자가 한다). 내용과 스타일은 따로 고른다.
+ * 「이 샘플로 시작」을 누르면 그린 것을 여는 곳에 넘긴다(보드는 저장하지 않은 새 문서로 열고, 드라이브는 파일로 만든다). 내용과 스타일은 따로 고른다.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,10 +24,13 @@ import { skinArt, SKIN_IDS, SKINS } from "./skins";
 import type { TSample, TSampleGroup } from "./types";
 import style from "./samples.module.scss";
 
+/** 고른 샘플로 시작하는 일. 끝날 때까지 창을 두고, 실패하면 알리고 다시 고르게 한다 */
+export type TSampleStart = (start: TDocStart) => void | Promise<void>;
+
 type Props = {
   /** 견본에 적을 학교 이름 */
   school?: string;
-  onStart: (start: TDocStart) => void;
+  onStart: TSampleStart;
   onClose: () => void;
 };
 
@@ -90,7 +93,7 @@ const SamplePicker = ({ school, onStart, onClose }: Props) => {
     if (!drawn || !ready) return;
     setStarting(true);
     try {
-      onStart(await sampleStart(drawn.made));
+      await onStart(await sampleStart(drawn.made));
     } catch (err) {
       ALERT_ERROR(err);
       setStarting(false);
@@ -98,7 +101,7 @@ const SamplePicker = ({ school, onStart, onClose }: Props) => {
   };
 
   return (
-    <Popup title={t("sample.title")} setState={onClose} closeBtn style={{ maxWidth: "1240px", width: "100%" }}>
+    <Popup title={t("sample.title")} setState={() => !starting && onClose()} closeBtn style={{ maxWidth: "1240px", width: "100%" }}>
       <div className={style.picker}>
         <div className={style.contents}>
           <div className={style.modes} role="group" aria-label={t("sample.modeLabel")}>

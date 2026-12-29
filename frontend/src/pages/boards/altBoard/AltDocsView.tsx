@@ -35,8 +35,8 @@ import DocsListFilterBar, {
 } from "./DocsListFilterBar";
 import DocsSidebar from "./DocsSidebar";
 import DocCardActions from "./DocCardActions";
-import DocSampleDialog from "./DocSampleDialog";
 import DocTemplateDialogs from "./DocTemplateDialogs";
+import SampleDialog from "components/samples/SampleDialog";
 import { templateSavedNotice } from "components/template/savedNotice";
 import { formatDate, formatPermissionRead } from "./docsFormat";
 import splitStyle from "./docsSplit.module.scss";
@@ -338,7 +338,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         onRefresh={() => loadPosts(true)}
         onSaved={(_, left) => alert(templateSavedNotice(left))}
       />
-      <DocSampleDialog
+      <SampleDialog
         open={samplePickerOpen}
         onClose={() => setSamplePickerOpen(false)}
         onStart={(start) => {

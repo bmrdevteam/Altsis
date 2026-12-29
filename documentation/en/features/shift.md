@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-1ee10c8917e9d9ff -->
+<!-- guide-source-ko: sha256-ae62c7118eb18ad2 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -97,6 +97,7 @@ Keep your own files and your boards' files in folders.
 
 - Only you see My drive. Even school admins cannot.
 - The people on a board share its board drive.
+- Make new files from samples such as letters home, summary tables, and slides.
 - Look through the last 30 versions and go back to one.
 - Pick files from Drive for posts, chats, and activities.
 - Search by file name and content.

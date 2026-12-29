@@ -74,6 +74,16 @@ test("그리지 못하면 알리고 시작을 막는다", async () => {
   expect(button("이 샘플로 시작").getAttribute("aria-disabled")).toBe("true");
 });
 
+test("시작하는 동안 다시 누르지 못하고, 실패하면 창이 남아 다시 누를 수 있다", async () => {
+  let fail = (_: Error) => {};
+  onStart.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+  await open();
+  await press("이 샘플로 시작");
+  expect(button("이 샘플로 시작").getAttribute("aria-disabled")).toBe("true");
+  await act(async () => fail(new Error("x")));
+  expect(button("이 샘플로 시작").getAttribute("aria-disabled")).not.toBe("true");
+});
+
 test("모든 견본과 스타일의 이름·설명이 두 사전에 있다", () => {
   const keys = [...SAMPLES.flatMap(({ id, group }) => [`name.${id}`, `hint.${id}`, `group.${group}`]), "mode.app", ...SKIN_IDS.flatMap((id) => [`look.${id}`, `lookHint.${id}`])];
   for (const lng of ["ko", "en"]) expect(keys.filter((key) => !i18n.exists(`boards:sample.${key}`, { lng, fallbackLng: [] }))).toEqual([]);
