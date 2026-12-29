@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c4b89bcb1eeb3990 -->
+<!-- guide-source-ko: sha256-84c8716a34633fe4 -->
 # Set up your school
 
 Fill an empty academy with a school, people, and a season.
