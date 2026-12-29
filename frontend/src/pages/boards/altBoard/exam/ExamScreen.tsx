@@ -33,12 +33,26 @@ type Props = {
 
 const stop = (e: SyntheticEvent) => e.preventDefault();
 
+const IntroBody = ({ field, onPreview }: { field: TAltFormField; onPreview: Props["onPreview"] }) => (
+  <>
+    <DocumentView content={field.content || ""} />
+    <FieldDocResources attachments={field.attachments} links={field.links} onPreview={onPreview} />
+  </>
+);
+
 const Intro = ({ field, onPreview }: { field: TAltFormField; onPreview: Props["onPreview"] }) => (
   <div className={style.intro}>
     {field.label?.trim() && <strong>{field.label}</strong>}
-    <DocumentView content={field.content || ""} />
-    <FieldDocResources attachments={field.attachments} links={field.links} onPreview={onPreview} />
+    <IntroBody field={field} onPreview={onPreview} />
   </div>
+);
+
+/** 앞 문항에서 보인 안내 글. 접어 두고 다시 읽을 때 편다 */
+const IntroAgain = ({ field, onPreview }: { field: TAltFormField; onPreview: Props["onPreview"] }) => (
+  <details className={`${style.intro} ${style.again}`}>
+    <summary>{field.label?.trim() || i18n.t("forms:exam.intro")}</summary>
+    <IntroBody field={field} onPreview={onPreview} />
+  </details>
 );
 
 /**
@@ -81,10 +95,11 @@ const ExamScreen = ({ form, settings, seed, fields, errors, left, busy, unsaved,
 
   const renderPage = (page: (typeof pages)[number], number: number) => (
     <section key={page.question._id} id={`exam-${page.question._id}`} className={style.question}>
+      {settings.oneByOne && page.above.map((field) => <IntroAgain key={field._id} field={field} onPreview={onPreview} />)}
       {page.intro.map((field) => (
         <Intro key={field._id} field={field} onPreview={onPreview} />
       ))}
-      <h3 className={style.label}>
+      <h3 className={style.label} id={`exam-label-${page.question._id}`}>
         <em>{number}</em>
         <span>
           {page.question.label}
@@ -94,8 +109,17 @@ const ExamScreen = ({ form, settings, seed, fields, errors, left, busy, unsaved,
           <small>{i18n.t(page.question.points === 1 ? "forms:renderer.quiz.pointsOne" : "forms:renderer.quiz.pointsMany", { n: page.question.points })}</small>
         )}
       </h3>
-      <div className={style.answer}>{renderField(page.question, busy)}</div>
+      <div className={style.answer} role="group" aria-labelledby={`exam-label-${page.question._id}`}>
+        {renderField(page.question, busy)}
+      </div>
       {errors[page.question._id] && <p className={style.error}>{errors[page.question._id]}</p>}
+      {page.after.length > 0 && (
+        <div className={style.after}>
+          {page.after.map((field) => (
+            <Intro key={field._id} field={field} onPreview={onPreview} />
+          ))}
+        </div>
+      )}
     </section>
   );
 

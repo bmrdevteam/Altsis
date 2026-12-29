@@ -116,6 +116,7 @@ test("시간이 끝나면 쓴 데까지 저절로 한 번 낸다", async () => {
   await settle();
   expect(mockApi.CQuizExamFinish).toHaveBeenCalledTimes(1);
   expect(mockApi.CQuizExamFinish.mock.calls[0][0].data.timeUp).toBe(true);
+  expect(screen.getByText("시간이 끝나 제출되었습니다")).toBeTruthy();
 });
 
 test("끊긴 동안 쓴 답은 저장 안 됨으로 알리고, 이어지면 다시 저장한다", async () => {
@@ -164,4 +165,14 @@ test("여럿 고르는 문항은 보기가 바로 보이고, 찾기·전체 선�
   expect(screen.getAllByRole("checkbox")).toHaveLength(3);
   expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+test("한 문항씩 풀 때 앞 문항의 읽을거리를 뒤 문항에서도 펴 볼 수 있다", async () => {
+  const passage = { _id: "p1", label: "읽을거리", type: "content", permission: "respondent", content: "글" };
+  mockApi.RQuizExam.mockResolvedValue({ ...active(), form: formOf([passage, ...FIELDS]) });
+  await open();
+  expect(screen.getByText("읽을거리").tagName).toBe("STRONG");
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  expect(screen.getByText("읽을거리").tagName).toBe("SUMMARY");
+  expect(screen.getByRole("group", { name: /공기가 드나드는 곳/ })).toBeTruthy();
 });

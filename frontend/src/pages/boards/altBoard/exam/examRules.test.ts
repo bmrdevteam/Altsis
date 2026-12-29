@@ -33,6 +33,17 @@ test("안내 글은 다음 문항의 쪽에 함께 나온다", () => {
   expect(pages.map((page) => [page.question._id, ids(page.intro)])).toEqual([["a", ["글"]], ["b", []]]);
 });
 
+test("안내 글은 다음 안내 글이 나올 때까지 뒤 문항에서도 다시 볼 수 있고, 맨 끝 글도 빠지지 않는다", () => {
+  const text = (id: string) => q(id, { type: "content" });
+  const pages = examPages([q("a"), text("글1"), text("글2"), q("b"), q("c"), text("글3"), q("d"), text("끝")]);
+  expect(pages.map((page) => [page.question._id, ids(page.intro), ids(page.above), ids(page.after)])).toEqual([
+    ["a", [], [], []],
+    ["b", ["글1", "글2"], [], []],
+    ["c", [], ["글1", "글2"], []],
+    ["d", ["글3"], [], ["끝"]],
+  ]);
+});
+
 test("남은 시간 글자", () => {
   expect([clockText(23 * 60000 + 41000), clockText(3723000), clockText(-5), clockText(400)]).toEqual(["23:41", "1:02:03", "00:00", "00:01"]);
 });
