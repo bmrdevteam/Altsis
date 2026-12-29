@@ -14,6 +14,14 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* 단추와 탭의 이름은 낱말째 둔다. 위의 break-word는 낱말 하나보다 좁아져도 된다고 알려,
+   표 칸·flex 줄에서 눌리며 영어 글자가 「Rost/er」처럼 가운데서 갈라졌다(#2725).
+   한글은 전처럼 글자 사이에서 줄이 바뀐다. */
+button,
+[role="tab"] {
+  word-break: normal;
+}
+
 body {
   height: 100vh;
   height: 100dvh;
