@@ -40,6 +40,8 @@ export const statedLength = ({ text, content, request = "", prior = "" }) => {
   if (real < MIN) return text;
   const others = new Set([...String(request).matchAll(COUNTED)].filter((m) => m[3] === CHARS).map((m) => plain(m[1])));
   if (prior) others.add(String(prior).length);
+  // 「5분 분량은 1,500자」라고 맞게 말한 수를 글의 수로 바꿔 「5분 분량(1,387자)에는 116자 모자랍니다」가 되었다(2026-12-29 ch-04d).
+  others.add(spokenMinutes(request) * PER_MINUTE);
   // 줄이는 턴에는 앞 문서를 꾸밈 부호 뺀 수로 알려 준다. 그 수로 말하면 카드와 같은 잣대(부호 넣은 수)로 바꾼다.
   // 새 문서의 수로 잘못 바꿔 「732자에서 732자로 줄였다」가 되었다(2026-12-27 fix3150a tc-doc-keep-values).
   const bared = [prior, prior && content].filter(Boolean).map((doc) => ({ bare: bareLength(doc), full: String(doc).length }));
