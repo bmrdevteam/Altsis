@@ -50,6 +50,10 @@ test.each([["한 줄", "한 줄", ""], ["제목\n둘째\n셋째", "제목", "둘
   expect(textOfReminder({ title, memo })).toBe(text);
 });
 
+test("메모 칸에 제목을 그대로 되풀이한 리마인더는 한 번만 보인다", () => {
+  expect(textOfReminder({ title: "시약 점검", memo: "시약 점검 " })).toBe("시약 점검");
+});
+
 describe("쓰고 보기", () => {
   test("알림이 없으면 메모, 있으면 리마인더가 되고 큐에 든다", async () => {
     const memo = await write({ text: "  열쇠는 서랍\r\n두 번째  " });

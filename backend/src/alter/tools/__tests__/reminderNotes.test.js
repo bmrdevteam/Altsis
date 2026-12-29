@@ -28,4 +28,12 @@ describe("리마인더 카드가 사용자 말과 다른 점을 밝힌다 (#719)
     expect(out.summary).toMatch(/리마인더를 추가합니다\./);
     expect(out.summary).toMatch(/리마인더로 넣습니다/);
   });
+
+  test("메모 칸에 제목을 그대로 되풀이했으면 카드에 메모를 적지 않는다", async () => {
+    const card = (memo) => createReminder.propose({ userMessage: "내일 9시에 시약 점검 알려 줘" }, { title: "시약 점검", date: "2099-01-05", time: "09:00", memo });
+    const labels = async (memo) => (await card(memo)).card.fields.map(({ label }) => label);
+    expect(await labels(" 시약 점검 ")).not.toContain("메모");
+    expect((await card("시약 점검")).summary).not.toMatch(/메모:/);
+    expect(await labels("2층 과학실")).toContain("메모");
+  });
 });

@@ -36,8 +36,8 @@ export class NoteError extends Error {
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
-/** 리마인더의 제목과 메모를 한 글로. 첫 줄이 제목이다. */
-export const textOfReminder = ({ title, memo }) => (memo ? `${title}\n${memo}` : title);
+/** 리마인더의 제목과 메모를 한 글로. 첫 줄이 제목이다. 메모가 제목과 같은 것(Alter가 두 칸을 같게 채운 것)은 한 번만 적는다. */
+export const textOfReminder = ({ title, memo }) => (memo && memo.trim() !== title.trim() ? `${title}\n${memo}` : title);
 /** 한 글을 리마인더의 제목과 메모로. textOfReminder를 되돌린다. */
 export const reminderOfText = (text) => {
   const at = text.indexOf("\n");
