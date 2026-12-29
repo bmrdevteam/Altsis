@@ -6,6 +6,7 @@ import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem, TDriveVersion } from "types/drive";
 import { canEditHere, isTextOnly, TFileMode } from "../driveKinds";
 import { MY_SPACE, TOpenAs, whenText } from "../driveView";
+import useFileShare from "../useFileShare";
 import driveStyle from "../drive.module.scss";
 import AlterButton from "./AlterButton";
 import { documentOfItem, keepsLook } from "./asDocument";
@@ -38,6 +39,7 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [asText, setAsText] = useState(false);
+  const { canShare, share, shareLayer } = useFileShare();
   const panel = as === "versions" && item.can.edit;
   const isOld = Boolean(old) && shown !== item.version;
 
@@ -99,6 +101,7 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
         <HeadButton icon="history" label={i18n.t("boards:drive.file.versions")} pressed={panel} onClick={() => onGo(item.id, panel ? "" : "versions")} />
       )}
       <HeadButton icon="download" label={i18n.t("boards:drive.menu.download")} onClick={download} disabled={busy} />
+      {canShare(item) && <HeadButton icon="globe" label={i18n.t("boards:drive.menu.share")} onClick={() => share(item)} />}
       {canEditHere(item) && <HeadButton main icon="edit" label={i18n.t("boards:drive.menu.edit")} onClick={onEdit} />}
       {(isTextOnly(item) || mode === "hwp") && viewText().trim() && (item.can.edit || hasMine) && (
         <HeadButton main={!canEditHere(item)} icon="menuBook" label={i18n.t(keepsLook(item) ? "boards:drive.textOnly.makeWord" : "boards:drive.textOnly.make")} onClick={makeDocument} disabled={busy} />
@@ -147,6 +150,7 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
       onBack={() => (isOld ? backToNow() : onGo(""))}
     >
       <div className={style.view}>{body()}</div>
+      {shareLayer}
       {panel && (
         <VersionsPanel
           id={item.id}

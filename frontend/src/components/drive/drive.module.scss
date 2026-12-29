@@ -939,6 +939,7 @@ $line: 1px solid var(--border-default-color);
 
 .infoButtons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 
   > button {
