@@ -17,6 +17,21 @@ describe("앞 값이 남은 곳", () => {
   });
 });
 
+describe("시각과 한 자리 수", () => {
+  test("도착 시각을 고치고 세부 운영에 앞 시각을 남기면 알린다", () => {
+    const prior = "- 정상 도착: 10:30\n3. 등산 (08:30~10:30)";
+    const next = prior.replace("도착: 10:30", "도착: 11:00");
+    expect(leftoverValues({ prior, next, request: "도착 시각은 걸리는 시간대로 고쳐 줘" })).toEqual([{ left: "10:30", now: "11:00" }]);
+    expect(leftoverValues({ prior, next: prior.replaceAll("10:30", "11:00"), request: "도착 시각을 고쳐 줘" })).toEqual([]);
+  });
+  test("모둠 수는 이번 말이 새 수를 줬을 때만 센다", () => {
+    const prior = "| 준비물 | 6모둠 합계 |\n6모둠으로 나눈다";
+    const next = prior.replace("6모둠으로", "7모둠으로");
+    expect(leftoverValues({ prior, next, request: "7모둠으로 늘었어" })).toEqual([{ left: "6모", now: "7모" }]);
+    expect(leftoverValues({ prior, next, request: "모둠을 하나 늘려 줘" })).toEqual([]);
+  });
+});
+
 describe("줄였다는 말", () => {
   test("글이 줄지 않았으면 두 글자 수를 말한다", () => {
     expect(notShorterLine({ prior: "가".repeat(671), content: "가".repeat(709) })).toContain("671자에서 709자");
