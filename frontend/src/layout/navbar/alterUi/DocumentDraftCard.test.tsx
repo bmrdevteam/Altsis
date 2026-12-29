@@ -45,6 +45,18 @@ describe("문서 초안 카드가 종류를 고른다(2026-12-18 스네이크 �
     expect(screen.getByRole("button", { name: "실행" })).toBeTruthy();
   });
 
+  it("글자 수는 보이는 글만 센다(표 줄과 마크다운 기호, 줄바꿈 제외)", () => {
+    render(
+      <DocumentDraftCard
+        draft={{ kind: "document", title: "주간 안내", content: "## 이번 주\n\n| 요일 | 일정 |\n| --- | --- |\n| 월 |  |", docType: "general" }}
+        applied={false}
+        canApply={false}
+        onApply={() => undefined}
+      />
+    );
+    expect(screen.getByText(/· 9자|^9자/)).toBeTruthy();
+  });
+
   it("글 문서는 그대로 문서 카드", () => {
     render(
       <DocumentDraftCard
