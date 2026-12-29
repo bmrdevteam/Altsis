@@ -11,7 +11,7 @@ type Props = { kind: TEmbedKind; onPick: (html: string) => void; onClose: () => 
 const EmbedDialog = ({ kind, onPick, onClose }: Props) => {
   const { t } = useTranslation("editor");
   const [typed, setTyped] = useState("");
-  // 치는 동안마다 지도를 다시 부르지 않게, 칸을 떠나거나 넣을 때 보인다
+  // 치는 동안마다 지도를 다시 부르지 않게 「미리보기」를 누를 때 보인다. 칸을 떠날 때 보이면 그 누름이 곧바로 「삽입」이 된다.
   const [shown, setShown] = useState<string | null>(null);
   const url = embedUrl(kind, typed);
   const name = t(`site.embed.${kind}`);
@@ -27,7 +27,7 @@ const EmbedDialog = ({ kind, onPick, onClose }: Props) => {
     <Popup title={name} setState={onClose} closeBtn style={{ maxWidth: "460px", width: "100%" }}>
       <form className={dialog.form} onSubmit={submit}>
         <div className={style.embedLine}>
-          <input aria-label={hint} placeholder={hint} value={typed} autoFocus onChange={(event) => setTyped(event.target.value)} onBlur={() => setShown(url)} />
+          <input aria-label={hint} placeholder={hint} value={typed} autoFocus onChange={(event) => setTyped(event.target.value)} />
           <div className={dialog.actions}>
             <button type="submit" data-main disabled={!url}>
               {t(shown && shown === url ? "c.insert" : "c.preview")}

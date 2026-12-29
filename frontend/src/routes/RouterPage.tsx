@@ -243,7 +243,7 @@ function RouterPage() {
               <Route path="users/add" element={<Schools />} />
               <Route path="schools/list" element={<Schools />} />
               <Route path="schools/:pid" element={<School />} />
-              <Route path="schools" element={<School />} />
+              <Route path="schools" element={<Navigate to="list" replace />} />
               <Route path="forms" element={<Forms />} />
               <Route path="forms/:pid" element={<Form />} />
             </Route>
@@ -343,14 +343,8 @@ function RouterPage() {
                     </RequireAuth>
                   }
                 ></Route>
-                <Route
-                  path="schools"
-                  element={
-                    <RequireAuth auth={["admin", "manager"]}>
-                      <School />
-                    </RequireAuth>
-                  }
-                ></Route>
+                {/* 어느 학교인지 없는 주소는 목록으로 */}
+                <Route path="schools" element={<Navigate to="list" replace />} />
 
                 <Route
                   path="forms"
