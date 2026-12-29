@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-86b02f2a87a61846 -->
+<!-- guide-source-ko: sha256-c800e24447901b28 -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -90,6 +90,8 @@ A person who runs out cannot use AI any more that day. It fills up again at midn
 Look in **Academy admin › Plan**. The “AI” card shows a bar with this month's usage and limit, and it tells you when you pass 80%. When the monthly limit runs out, everyone's Alter stops until the 1st of the next month. It would be hard to have it stop in the month you write final evaluations, so check a month ahead and ask the owner for more.
 
 Usage on your own API key does not count in this bar. It does count toward the daily limit. “Usage by model” shows how many times each model was used in a month, and for how many Alt.
+
+When a teacher gives Alter a task, Alter works out the answer twice and shows the better one. So the same task uses about twice as much as a single answer would. Take this into account when you set limits.
 
 Below that, the “Alter audit log” keeps who asked for what and when, and whether it was saved. It does not keep the questions, the answers, or student information. Use it to find out why something was changed by mistake. It is not a chart for comparing who uses AI the most.
 

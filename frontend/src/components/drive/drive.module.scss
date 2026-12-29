@@ -141,6 +141,8 @@ $line: 1px solid var(--border-default-color);
   top: 0;
   display: flex;
   flex: 0 0 216px;
+  // 보드 이름이 길어도 넓어지지 않는다(긴 이름은 줄여 보인다)
+  min-width: 0;
   flex-direction: column;
   gap: 14px;
   align-self: stretch;
