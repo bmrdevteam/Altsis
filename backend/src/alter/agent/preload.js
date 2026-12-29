@@ -15,6 +15,7 @@ import { loadFilingSeed } from "../tools/lib/filingSeed.js";
 import { loadMyAiUsageNote } from "../tools/lib/myAiUsage.js";
 import { loadOtherSchoolNote } from "../tools/lib/otherSchool.js";
 import { loadMoveBoards } from "../tools/lib/moveBoards.js";
+import { loadNoticeFacts } from "../tools/lib/noticeFacts.js";
 import { loadScreenNote } from "./screenPreread.js";
 import { loadToolPrereadParts } from "./toolPrereads.js";
 
@@ -27,7 +28,7 @@ const EMPTY_PROGRESS = { note: "", step: "", records: [] };
  */
 export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx = ctx }) => {
   const now = input.now instanceof Date ? input.now : new Date();
-  const [own, schoolNote, dateEventsNote, sender, progress, images, found, counts, aiUsageNote, otherSchoolNote, move, screenNote, toolParts] = await Promise.all([
+  const [own, schoolNote, dateEventsNote, sender, progress, images, found, counts, aiUsageNote, otherSchoolNote, move, screenNote, toolParts, notice] = await Promise.all([
     // 본인 기억. 호출자가 넘기면 그 값을 쓰고, 아니면 로그인 사용자의 기억을 읽는다.
     typeof input.memory === "string" ? input.memory : loadMemoryNote(ctx),
     // 학교 맥락(#878). 기억을 넘긴 호출자(평가·테스트)는 학교 맥락도 넘긴 값만 쓴다.
@@ -64,6 +65,8 @@ export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx 
     // 실린 도구가 선언한 턴 앞 자료(agent/toolPrereads.js). 학생 턴에는 쓰기 도구가 없다.
     // toolCtx는 도구가 받는 문맥(turnFacts 포함): 미리 읽기가 그 턴에 쓸 갈래를 바로 열 수 있다(turnFacts.openWork).
     student ? { facts: "", data: "" } : loadToolPrereadParts({ ctx: { ...toolCtx, priorDoc: priorDocFromHistory(input.history, input.message) }, message: input.message, tools }),
+    // 알림의 제안을 눌러 시작한 턴: 누른 글·일정을 미리 읽는다(tools/lib/noticeFacts.js).
+    student ? { facts: "", data: "" } : loadNoticeFacts(toolCtx, now),
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));
@@ -74,5 +77,5 @@ export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx 
   const memory = counts ? memoryStoresNote({ own, school: schoolNote, ...counts }) : joinSchoolNote(own, schoolNote);
   // 미리 센 옮길 보드 수도 답이 지킬 사실이다(#1261 30라운드). 보드 주소 사실과 함께 seed.mustSay로 넘긴다(core/counts).
   const seed = move.mustSay?.length ? { links: [], note: "", ...(found || {}), mustSay: [...(found?.mustSay || []), ...move.mustSay] } : found || null;
-  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed, aiUsageNote, otherSchoolNote, moveBoardsNote: move.note, screenNote, toolNotes: toolParts.facts, toolData: [toolParts.data, found?.data].filter(Boolean).join("\n\n") };
+  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed, aiUsageNote, otherSchoolNote, moveBoardsNote: move.note, screenNote, toolNotes: [notice.facts, toolParts.facts].filter(Boolean).join("\n\n"), toolData: [notice.data, toolParts.data, found?.data].filter(Boolean).join("\n\n") };
 };

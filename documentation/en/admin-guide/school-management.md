@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c5d9de69d9eaa554 -->
+<!-- guide-source-ko: sha256-d13b9be463136ec6 -->
 # School management
 
 Here you create a school inside the academy, choose the people who will look after it with you, and turn the school's features on and off. You do not need every feature on the first day of a new school. Turning one off does not delete any data, so start light, with two or three.
@@ -159,6 +159,7 @@ If you sent something for approval and the other person never knew, notification
 | Course | Course invitation, Course invitation canceled, Course approval, Course approval canceled | On | Sent when someone is invited or a syllabus is approved. |
 | Board | New post, Board invitation, Approval · Circulation, Approval result | Off | You also need to turn it on in that board's “Notifications”. |
 | Board | Submission request | On | Sent to people who have not handed in an activity. If it is off, you cannot send one. |
+| Board | Activity due | Off | Once on, it goes to the teacher in charge of an activity when it is almost due and someone has not submitted. |
 | Documents | Issuance approval | On | Approval requests and results for issuing documents. |
 | Schedule | School events | On | If it is off, even events set to notify the whole school reach only the person who made them. |
 

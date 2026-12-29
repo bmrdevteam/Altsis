@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-36a6cb1736ffd041 -->
+<!-- guide-source-ko: sha256-fc089347148c164a -->
 # Notifications
 
 News about courses, approvals, events, and boards gathers at the bell in the top bar. You can also get it on your phone's lock screen and by email. Everyone looks after different things, so each person chooses what to receive.
@@ -28,6 +28,19 @@ What you read on one device disappears from the others too. If you saw it on you
 
 Chat is different. New messages show as a number on the chat button, not at the bell.
 
+### Alter's buttons under a notification
+
+Under some notifications, teachers see a button for what Alter can do next. Pressing it does not send or save anything right away. You get a confirmation card, where you can change who receives it and what it says. It goes out only when you press “Send” or “Run”.
+
+| Notification | Button | What it does |
+|---|---|---|
+| Activity due | Remind 4 people yet to submit | Prepares a submission request for those who have not handed it in. |
+| Approval & circulation | Review and approve | Shows on a card what was submitted. |
+| A new post with a date in it | Add to calendar | Puts the date from the post into your calendar. |
+| A counseling event | See what to prepare | Gathers what to look at before you meet. |
+
+If everyone has submitted in the meantime, or you have already dealt with it, there is no button. You do not see the buttons if your school does not use Alter.
+
 ## Types of notifications and how they start
 
 Some notifications are on from the start. Others reach the bell only after your school turns them on. If one you expected did not come, look at this difference first.
@@ -41,6 +54,7 @@ Some notifications are on from the start. Others reach the bell only after your 
 | Approval & circulation, approval result | It is your turn to approve, or your own request has a result | The school and the board turn it on. |
 | Issuance approval | Someone asks you to approve issuing a document, or the result is in | On |
 | Response requested | You have not submitted an activity and an admin sent a reminder | On |
+| Activity due | It is the day before a required activity of yours is due and someone has not submitted, or a submission request you sent has a result | The school turns it on. |
 | Scheduled run | Alter finishes a job you left with it ([Scheduled runs](alter-schedule.md)) | On |
 
 Notifications from a board come only when both the school and the board have turned them on. Both are off at first. When new post notifications do not arrive, this is usually why. The person who runs the board turns them on in “Manage board” ([Boards](boards.md)).

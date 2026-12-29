@@ -333,7 +333,11 @@
       "template": "템플릿",
       "blanks": "빈칸",
       "fields": "문항",
-      "bookingSlots": "예약 자리"
+      "bookingSlots": "예약 자리",
+      "activity": "활동",
+      "due": "마감",
+      "submitter": "제출한 사람",
+      "approvalStep": "결재 단계"
     },
     "title": {
       "confirmCourse": "수업 승인",
@@ -358,7 +362,14 @@
       "INVALID": "진행, 반영, 취소 중 하나를 선택해 주세요."
     },
     "genericSummary": "아래 내용을 확인한 뒤 눌러 주세요.",
-    "koreanOnly": "이 변경의 자세한 내용은 한국어로만 제공됩니다."
+    "koreanOnly": "이 변경의 자세한 내용은 한국어로만 제공됩니다.",
+    "edit": {
+      "peopleOne": "받는 사람 {{n}}명",
+      "peopleMany": "받는 사람 {{n}}명",
+      "everyone": "모두",
+      "remove": "{{name}} 빼기",
+      "message": "보낼 글"
+    }
   },
   "draft": {
     "documentDraft": "문서 초안",
@@ -1491,7 +1502,10 @@
       "libraryPromote": "교사 공유 → 학교 공식",
       "bookingSlots": "때 {{times}}개 × {{seats}}자리, 모두 {{n}}자리(차면 닫힘)",
       "altsByRole": "관리자 {{manager}} · 교사 {{teacher}} · 학생 {{student}} Alt/일",
-      "eventDays": "{{title}}({{day}}~{{dayTo}})"
+      "eventDays": "{{title}}({{day}}~{{dayTo}})",
+      "moreInActivity": "{{n}}칸은 활동 화면에서 볼 수 있습니다",
+      "moreInActivityOne": "{{n}}칸은 활동 화면에서 볼 수 있습니다",
+      "moreInActivityMany": "{{n}}칸은 활동 화면에서 볼 수 있습니다"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
@@ -1750,7 +1764,8 @@
       "templatePeopleMissing": "템플릿에 있던 결재자·대상 중 {{n}}명은 지금 없는 계정이라 비워 둡니다.",
       "templateNoPeriod": "시작·마감이 없어 요일별 받기 설정은 꺼집니다.",
       "formalNumbers": "대화에 없던 숫자: {{list}}. 맞는지 확인하세요.",
-      "dayEventsTwo": "이 날 학교 일정: {{list}}, {{other}}."
+      "dayEventsTwo": "이 날 학교 일정: {{list}}, {{other}}.",
+      "remindMessage": "보낼 글: {{message}}"
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",

@@ -1,4 +1,5 @@
 import { expectCardSaid } from "./helpers/cardSaid.js";
+import { applyCardEdits } from "../../core/cardEdits.js";
 import { saidOf } from "../../core/say.js";
 import remindResponses from "../defs/remindResponses.tool.js";
 import { BOARD_WORK_FAMILIES } from "../../routing/rules/intent.js";
@@ -97,6 +98,28 @@ describe("응답 요청 알림: 안 낸 사람에게만", () => {
 
     const changed = ctx({ missing: kids.slice(0, 2), deps: { sheetRowControllers } });
     await expect(remindResponses.commit(changed, plan.input, { pin: plan.pin })).rejects.toThrow(/미제출 명단이 바뀌었습니다/);
+    expect(calls).toHaveLength(1);
+  });
+
+  test("카드에 받는 사람과 보낼 글을 고칠 칸이 있고, 고친 값이 그대로 나간다", async () => {
+    const people = kids.map((kid, i) => ({ ...kid, _id: String(i + 1).padStart(24, "a") }));
+    const due = { ...quiz, settings: { closeAt: "2099-12-30T08:00:00.000Z" } };
+    const calls = [];
+    const sheetRowControllers = { sendReminder: async (req, res) => (calls.push(req.body), res.status(200).send({ sent: req.body.userIds.length })) };
+    const base = ctx({ visible: [{ form: due, board }], missing: people, deps: { sheetRowControllers } });
+    const plan = await remindResponses.propose(base, { activity: "광합성 퀴즈" });
+    expect(plan.card.fields.map((field) => field.label)).toEqual(["활동", "보드", "마감"]);
+    expect(plan.edits.people.options.map((one) => one.label)).toEqual(["김하늘", "이바다", "박구름"]);
+    expect(plan.edits.message).toMatchObject({ value: "마감은 12월 30일 17:00입니다. 아직 내지 않았으면 제출해 주세요.", notice: { key: "form.reminder.due" } });
+
+    const record = { payload: { input: plan.input, pin: plan.pin, edits: plan.edits } };
+    const { record: edited } = applyCardEdits(record, { people: [people[1]._id], message: "내일까지 내 주세요" });
+    await remindResponses.commit(base, edited.payload.input, { pin: edited.payload.pin });
+    expect(calls).toEqual([{ form: "f1", userIds: ["lee02"], message: "내일까지 내 주세요" }]);
+
+    // 고른 사람이 그사이 냈으면 보내지 않는다
+    const later = ctx({ visible: [{ form: due, board }], missing: [people[0], people[2]], deps: { sheetRowControllers } });
+    await expect(remindResponses.commit(later, edited.payload.input, {})).rejects.toThrow(/이미 낸 사람/);
     expect(calls).toHaveLength(1);
   });
 

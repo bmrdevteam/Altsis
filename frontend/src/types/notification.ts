@@ -9,6 +9,7 @@ export type TNotificationType =
   | "boardInvitation"
   | "altFormApprovalRequest"
   | "altFormApprovalResult"
+  | "formDeadline"
   | "alterSchedule"
   | "alterTrigger";
 
@@ -77,6 +78,8 @@ export type TNotificationSettings = {
   boardInvitation?: boolean;
   altFormApprovalRequest?: boolean;
   altFormApprovalResult?: boolean;
+  /** 활동 마감과 제출 요청 결과(교사) */
+  formDeadline?: boolean;
   eventReminderDefault: number;
   /** 잠금화면 Web Push (기본 false, 옵트인) */
   webPushEnabled?: boolean;
