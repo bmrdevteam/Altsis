@@ -48,7 +48,7 @@ const EVENT_PARTS = [
     test: /(출발|모임|집합|depart|meet)[\s\S]{0,400}(점심|중식|활동|관람|체험|lunch|visit)[\s\S]{0,400}(도착|귀교|해산|마침|return|arrive)/i,
     when: EVENT_ASKED,
   },
-  { label: "준비물·복장", en: "what to bring and wear", test: /준비물|복장|지참|what\s+to\s+(bring|wear)/i, when: EVENT_ASKED },
+  { label: "준비물·복장(한 행사를 안내할 때만. 여러 일정을 함께 알리는 글이면 두지 않음)", en: "what to bring and wear", test: /준비물|복장|지참|what\s+to\s+(bring|wear)/i, when: EVENT_ASKED },
   { label: "안전·유의 사항", en: "safety notes", test: /안전|유의|주의|safety/i, when: EVENT_ASKED },
 ];
 
@@ -632,7 +632,7 @@ export const docNote = (message, now = new Date(), zone = undefined) => {
   // 발행일은 코드가 정한다: 쓰는 날(오늘). 주말이어도 옮기지 않는다(#728).
   if (contract.signed) lines.push(`발행일은 ${issueDateLabel(now, zone)}${particle(issueDateLabel(now, zone), "으로/로")} 씁니다.`);
   if (contract.parts.some((part) => part.when === EVENT_ASKED) && EVENT_ASKED.test(text)) {
-    lines.push("행사 안내는 보호자가 그날을 준비할 수 있게 씁니다. 사용자가 주지 않은 시각·비용·연락처는 지어내지 않습니다.");
+    lines.push("행사 안내는 보호자가 그날을 준비할 수 있게 씁니다. 사용자가 주지 않은 시각·비용·연락처는 지어내지 않습니다. 「별도 준비물은 없습니다」처럼 없다고 정하는 말도 지어낸 것입니다.");
   }
   // 기록 문서는 받은 메모를 옮기는 일이다. 저가 모델이 메모의 맡은 일(버스 예약) 하나를 할 일 표에서 빠뜨렸다(2026-12-12 실측).
   if (contract.record) {

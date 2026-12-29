@@ -31,3 +31,27 @@ test("굵은 이름표 안에 적은 어림수도 다시 센다(office33 of-noti
   expect(fixCharCounts(`**문자용 요약 (약 40자)**\n${sms}`)).toBe(`**문자용 요약 (약 ${Math.round(sms.length / 10) * 10}자)**\n${sms}`);
   expect(fixCharCounts(`**문자용 요약 (약 80자)**:\n${sms}`)).toContain("(약 80자)");
 });
+
+describe("이름표에 적은 어림수(chain ch-25a·ch-10d)", () => {
+  const one = "용수철 상수를 구하는 실험을 네 번 되풀이하며 오차를 줄여 감. ".repeat(3).trim();
+  test("가로줄로 끝을 그은 글은 문단을 모두 세고, 가로줄 뒤의 말은 세지 않는다", () => {
+    const body = `${one}\n\n${one}\n\n---\n\n더 알려 주시면 늘리겠습니다.`;
+    const real = Math.round((one.length * 2) / 10) * 10;
+    expect(fixCharCounts(`**세특 초안 (약 100자)**\n\n${body}`)).toBe(`**세특 초안 (약 ${real}자)**\n\n${body}`);
+    expect(fixCharCounts(`**세특 초안 (약 ${real}자)**\n\n${body}`)).toContain(`약 ${real}자`);
+  });
+  test("어디까지가 그 글인지 모르면 맞는 수는 두고 틀린 수는 뺀다", () => {
+    const body = `${one}\n\n${one}\n\n더 알려 주시면 늘리겠습니다.`;
+    const right = `**초안 (수정, 약 ${one.length * 2}자)**\n\n${body}`;
+    expect(fixCharCounts(right)).toBe(right);
+    expect(fixCharCounts(`**초안 (수정, 약 900자)**\n\n${body}`)).toBe(`**초안 (수정)**\n\n${body}`);
+    expect(fixCharCounts(`**초안 (약 900자)**\n\n${body}`)).toBe(`**초안**\n\n${body}`);
+  });
+  test("괄호 안에 다른 말이 있어도 읽는다", () => {
+    const real = Math.round(one.length / 10) * 10;
+    for (const word of ["공백 포함 ", "수정, "]) expect(fixCharCounts(`문자 (${word}약 400자):\n\n${one}`)).toBe(`문자 (${word}약 ${real}자):\n\n${one}`);
+    expect(fixCharCounts(`학부모께 보낼 문자입니다(약 400자).\n\n${one}`)).toBe(`학부모께 보낼 문자입니다(약 ${real}자).\n\n${one}`);
+    const bare = `문자 (공백 제외 약 60자):\n\n${one}`;
+    expect(fixCharCounts(bare)).toBe(bare);
+  });
+});
