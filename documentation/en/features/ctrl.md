@@ -12,7 +12,7 @@ Alter reads the screen you are on and writes a draft.
 
 - There are skills for courses, evaluations, records, docs, responses, activities, forms, slides, sheets, and homepages.
 - It uses your school's guidelines and references.
-- Drafts come as cards. Nothing goes on your screen until you press “Add”.
+- Drafts come as cards. Nothing goes on your screen until you press “Apply”.
 - You can undo it after you add it.
 - Ask how to do something, and it answers from the guide.
 

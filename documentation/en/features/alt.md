@@ -110,7 +110,7 @@ Lessons: [Keep student records](../learn/class.md#record), [Create student recor
 Report cards and certificates fill themselves with student details.
 
 - **Who**: Teachers, admins. Students and parents for documents you allow
-- **Where**: Docs
+- **Where**: Documents
 
 **What it does**
 
