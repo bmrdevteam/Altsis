@@ -32,9 +32,11 @@ const INLINE_LINES = 3;
 const INLINE_CHARS = 80;
 const SENTENCE_END_RE = /\n|(?<=[.!?])\s+/;
 const POINT = "점";
+/** 「가람: 1~4번 모두 맞음, 5번 (1) 25 (2) 22.5」처럼 「점」 없이 문항 번호와 수로만 적은 것(2026-12-29 tc-grade-after-doc). */
+const ITEM_NO = "번";
 /** 「가온: 1~4번 맞고 5번은 28점. 나래: …22점.」처럼 점수를 줄을 나누지 않고 문장으로 적어 준 말(2026-12-29 tc-score-cap: 활동 이름만 되물음). */
 const givesScores = (message) =>
-  String(message || "").split(SENTENCE_END_RE).filter((one) => one.includes(POINT) && (one.match(/\d+/g) || []).length >= 2 && !asksForWork(one) && !WRITE_ASK_RE.test(one)).length >= 2;
+  String(message || "").split(SENTENCE_END_RE).filter((one) => [POINT, ITEM_NO].some((word) => one.includes(word)) && (one.match(/\d+/g) || []).length >= 2 && !asksForWork(one) && !WRITE_ASK_RE.test(one)).length >= 2;
 
 /**
  * 일할 자료를 이번 말에 여러 줄로 붙여 준 말인가(점수표, 학생 글, 문항). 「채점해 줘」·「결과 정리해 줘」라도 바탕은 붙여 준 자료라,

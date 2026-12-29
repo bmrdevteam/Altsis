@@ -159,7 +159,7 @@ test("앞에서 메모를 여러 줄로 준 대화에서도 문서에 덧붙인 
   const history = [{ role: "user", content: "자율학습 안내문 써 줘\n날짜 4월 8일\n장소 도서관\n21시 정문 동행" }, { role: "assistant", content: "안내문을 만들었습니다." }];
   const draft = { kind: "document", title: "감독 교사 안내", content: "# 감독 교사 안내\n- 장소: 도서관\n- 교대 요청은 배정일 전날까지 교무실에 알립니다." };
   const text = "감독 교사 안내를 문서로 만들었습니다. 장소와 귀가 동행은 안내문에 있던 대로 적었고, 문서 카드에서 내려받을 수 있습니다.";
-  const reviewGenerate = async ({ messages }) => ({ text: messages[0].content.includes("[후보]") ? "OK\n[알릴 것] 1" : "OK" });
+  const reviewGenerate = async ({ messages }) => ({ text: messages[0].content.includes("[후보]") ? "1=2" : "OK" });
   const run = async (input) => (await OUTCOME_STEP.run({ result: { text, draft } }, { mode: "chat", writeTools: new Set(), reviewGenerate, input: { message: "감독 교사용으로도 써 줘.", history, ...input } })).result.text;
   expect(await run({})).toContain("제가 정해 넣은 내용입니다: 「교대 요청은 배정일 전날까지 교무실에 알립니다.」");
   expect(await run({ files: [{ text: "교대 규정" }] })).not.toContain("정해 넣은");
