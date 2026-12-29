@@ -333,7 +333,11 @@
       "template": "Template",
       "blanks": "Blanks",
       "fields": "Questions",
-      "bookingSlots": "Booking slots"
+      "bookingSlots": "Booking slots",
+      "activity": "Activity",
+      "due": "Due",
+      "submitter": "Submitted by",
+      "approvalStep": "Approval step"
     },
     "title": {
       "confirmCourse": "Approve course",
@@ -358,7 +362,14 @@
       "INVALID": "Choose Proceed, Apply, or Cancel."
     },
     "genericSummary": "Review this change, then confirm.",
-    "koreanOnly": "Details for this change are available in Korean only."
+    "koreanOnly": "Details for this change are available in Korean only.",
+    "edit": {
+      "peopleOne": "To {{n}} person",
+      "peopleMany": "To {{n}} people",
+      "everyone": "Everyone",
+      "remove": "Remove {{name}}",
+      "message": "Message"
+    }
   },
   "draft": {
     "documentDraft": "Document draft",
@@ -1491,7 +1502,10 @@
       "libraryPromote": "Teacher-shared → Official school item",
       "bookingSlots": "Times: {{times}} × seats: {{seats}}, {{n}} in total (closes when full)",
       "altsByRole": "Managers {{manager}} · Teachers {{teacher}} · Students {{student}} Alt/day",
-      "eventDays": "{{title}} ({{day}} – {{dayTo}})"
+      "eventDays": "{{title}} ({{day}} – {{dayTo}})",
+      "moreInActivity": "{{n}} more answers are on the activity page",
+      "moreInActivityOne": "{{n}} more answer is on the activity page",
+      "moreInActivityMany": "{{n}} more answers are on the activity page"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1750,7 +1764,8 @@
       "templatePeopleMissing": "People in the template (such as approvers) whose accounts no longer exist are left blank: {{n}}.",
       "templateNoPeriod": "With no start and due date, the per-weekday setting is turned off.",
       "formalNumbers": "Numbers not mentioned in the conversation: {{list}}. Check that they are right.",
-      "dayEventsTwo": "School events that day: {{list}}, {{other}}."
+      "dayEventsTwo": "School events that day: {{list}}, {{other}}.",
+      "remindMessage": "Message: {{message}}"
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",

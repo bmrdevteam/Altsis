@@ -74,6 +74,7 @@ export const SCHOOL_NOTIFICATION_SECTIONS: SchoolNotificationSection[] = [
         get label() { return i18n.t("common:schoolNoti.approvalResult"); },
       },
       { group: "notificationEvents", key: "formReminder", get label() { return i18n.t("common:schoolNoti.formReminder"); } },
+      { group: "notificationEvents", key: "formDeadline", get label() { return i18n.t("common:schoolNoti.formDeadline"); } },
     ],
   },
   {
@@ -115,6 +116,7 @@ export const isOffAtSchool = (
     case "classCancellation":
     case "classApproval":
     case "classApprovalCancel":
+    case "formDeadline":
       return school.notificationEvents?.[type] === false;
     case "newPost":
     case "boardInvitation":

@@ -21,6 +21,7 @@ export const SCHOOL_NOTIFICATION_KEYS = [
   "docApproval",
   "schoolEvent",
   "formReminder",
+  "formDeadline",
 ];
 
 export const BOARD_NOTIFICATION_KEYS = [
@@ -51,7 +52,7 @@ const APPROVAL_TYPES = new Set(["altFormApprovalRequest", "altFormApprovalResult
  * @returns {string|null}
  */
 export const schoolNotificationKeyOf = (notificationType, entityType) => {
-  if (CLASS_TYPES.has(notificationType)) return notificationType;
+  if (CLASS_TYPES.has(notificationType) || notificationType === "formDeadline") return notificationType;
   if (APPROVAL_TYPES.has(notificationType) && entityType === "docRequest") return "docApproval";
   if (notificationType === "reminder" && entityType === "altForm") return "formReminder";
   return null;

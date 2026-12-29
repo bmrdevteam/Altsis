@@ -1,6 +1,6 @@
 /**
  * 활동(AltForm) 마감일을 멤버별 개인 일정으로 맞춘다. 비공개·비활성 활동은 일정에서 뺀다.
- * 활동 화면(컨트롤러)과 Alter 설정 도구가 함께 쓴다.
+ * 활동 화면(컨트롤러)과 Alter 설정 도구가 함께 쓴다. 교사에게 가는 마감 알림의 시각도 여기서 함께 맞춘다.
  */
 
 import { CalendarEvent } from "../models/index.js";
@@ -8,12 +8,14 @@ import { resolveFormMemberUsers } from "./altForms.js";
 import { isBoardNotificationEnabled } from "./notifications.js";
 import { defaultName } from "../utils/defaultNames.js";
 import { localesOfUsers } from "./creatorLocale.js";
+import { syncFormDeadlineNotice } from "./formNotices.js";
 
 /**
  * Form 마감일 → CalendarEvent 동기화 (멤버별 개인 일정)
  */
 export async function syncFormCalendar(academyId, form, board, user) {
   const sourceIdPrefix = `altForm-${form._id}`;
+  await syncFormDeadlineNotice(academyId, form);
 
   // 기존 school-scope 이벤트 정리 (레거시)
   await CalendarEvent(academyId).deleteMany({

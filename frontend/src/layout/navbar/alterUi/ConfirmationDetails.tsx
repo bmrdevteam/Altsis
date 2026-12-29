@@ -4,6 +4,7 @@ import style from "./ConfirmationDetails.module.scss";
 import { AlterConfirmationCard, AlterConfirmationDetail } from "./confirmationCard";
 import { longCardText } from "./longCardText";
 import CardChoice from "./CardChoice";
+import CardEdits from "./CardEdits";
 import { confirmLabel, confirmNote, confirmTitle, confirmValue } from "./confirmLabels";
 import { WithOriginal } from "./OriginalText";
 
@@ -67,6 +68,7 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
       </div>
     ))}
     {card?.choice ? <CardChoice cardId={card.id} choice={card.choice} /> : null}
+    {card?.edits ? <CardEdits cardId={card.id} edits={card.edits} /> : null}
   </div>
 );
 

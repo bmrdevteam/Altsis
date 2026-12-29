@@ -51,6 +51,8 @@ import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
 import { AI_TASK_NAME, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
+import usePendingAsk from "./alterUi/usePendingAsk";
+import type { TAlterNotice } from "contexts/alterPending";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { resumeLabelShown, useConfirmationResume } from "./alterUi/useConfirmationResume";
 import { useAskConfirm } from "./alterUi/useAskConfirm";
@@ -239,6 +241,8 @@ const AlterPanel = ({ onClose }: Props) => {
     setHasBackgroundResult,
     pendingConversationId,
     clearPendingConversation,
+    pendingAsk,
+    clearPendingAsk,
   } = useAlter();
 
   // 학생 모드는 에이전트 대화만 쓴다(본인 일정·리마인더·사용법).
@@ -1530,7 +1534,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const restoreStartedRef = useRef(false);
   useEffect(() => {
-    if (pendingConversationId) {
+    if (pendingConversationId || pendingAsk) {
       restoreStartedRef.current = true;
       return;
     }
@@ -1573,7 +1577,7 @@ const AlterPanel = ({ onClose }: Props) => {
     })();
     // 패널을 처음 열 때 한 번만 복원한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentSchool?._id, currentUser?._id, isOpen, pendingConversationId]);
+  }, [currentSchool?._id, currentUser?._id, isOpen, pendingConversationId, pendingAsk]);
 
   const confirmSchedule = async (
     msgId: string,
@@ -1824,7 +1828,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const runSkill = async (
     skill: TAlterSkillId,
     userText: string,
-    opts: { resentAfterCut?: boolean; resumeCardId?: string; aiTask?: TAiTaskMode | null } = {}
+    opts: { resentAfterCut?: boolean; resumeCardId?: string; aiTask?: TAiTaskMode | null; notice?: TAlterNotice } = {}
   ): Promise<void> => {
     const taskMode = opts.aiTask !== undefined ? opts.aiTask : planAiTask.current || aiTaskMode;
     planAiTask.current = null;
@@ -2268,6 +2272,7 @@ const AlterPanel = ({ onClose }: Props) => {
           context: {
             ...buildContext(skill),
             ...(guidelinesOff(skill) ? { guidelinesOff: true } : {}),
+            ...(opts.notice ? { notice: opts.notice } : {}), // 누른 알림의 글·일정(서버가 미리 읽는다)
             attachments: pendingAttachments.map(
               ({ kind, name, text, key, mimeType }) => ({
                 kind,
@@ -2893,6 +2898,8 @@ const AlterPanel = ({ onClose }: Props) => {
 
 
   // 카드를 누른 뒤 남은 단계가 있으면 카드 id로 다음 턴을 보낸다(#866).
+  // 알림의 제안을 누르면 새 대화로 바로 부탁한다.
+  usePendingAsk({ ask: isOpen ? pendingAsk : null, clear: clearPendingAsk, startNew: () => startNewConversation("agent"), run: (ask) => void runSkill("agent", ask.text, { notice: ask.notice }) });
   const resumeAfterCard = useConfirmationResume((label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }));
   // 진행 중 작업 이어 하기(#877). 다른 대화의 작업이면 그 대화를 연 뒤 잇는다.
   const resumeTask = useTaskResume({ conversationId, isWorking, openConversation: (id) => openConversation(id), run: (label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }) });

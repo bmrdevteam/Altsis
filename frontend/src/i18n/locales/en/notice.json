@@ -112,7 +112,18 @@
   "form": {
     "reminder": {
       "title": "{{formTitle}} - Response requested",
-      "description": "You have a form you have not responded to yet."
+      "description": "You have a form you have not responded to yet.",
+      "due": "Due {{month}}/{{day}} at {{time}}. Submit it if you have not yet."
+    },
+    "deadline": {
+      "titleToday": "{{formTitle}} · Due today",
+      "titleTomorrow": "{{formTitle}} · Due tomorrow",
+      "description": "Not submitted yet: {{missing}} of {{total}}"
+    },
+    "followup": {
+      "title": "{{formTitle}} · Submission request result",
+      "description": "Submitted after your request: {{answered}} of {{asked}}",
+      "all": "Everyone you asked has submitted ({{asked}})."
     }
   },
   "doc": {

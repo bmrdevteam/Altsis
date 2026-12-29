@@ -340,6 +340,7 @@ const schoolSchema = mongoose.Schema(
       docApproval: { type: Boolean, default: true },
       schoolEvent: { type: Boolean, default: true },
       formReminder: { type: Boolean, default: true },
+      formDeadline: { type: Boolean, default: true },
     },
     goalDisplay: {
       type: goalDisplaySchema,

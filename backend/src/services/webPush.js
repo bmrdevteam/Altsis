@@ -39,6 +39,7 @@ export const WEB_PUSH_ELIGIBLE_TYPES = new Set([
   "boardInvitation",
   "altFormApprovalRequest",
   "altFormApprovalResult",
+  "formDeadline",
   "chatMessage",
   "alterSchedule",
   "alterTrigger",
