@@ -10,8 +10,10 @@ import { dropDraft, readDraft, storeDraft } from "./drafts";
 
 jest.mock("contexts/authContext", () => ({
   useAuth: () => ({ currentUser: { _id: "u1", userName: "이서연" } }),
-  useAuthMaybe: () => null,
+  useAuthMaybe: () => mockSharing,
 }));
+let mockSharing: object | null = null;
+jest.mock("components/share/ShareDialog", () => ({ __esModule: true, default: ({ id }: { id: string }) => <p>공유 창 {id}</p> }));
 jest.mock("components/markdown/MarkdownEditor", () => ({ value }: { value: string }) => <p>문서 편집기 {value}</p>);
 jest.mock("components/markdown/DocumentView", () => ({ content }: { content: string }) => <p>{content}</p>);
 jest.mock("components/markdown/extensions/externalEditReview", () => ({ announceExternalEdit: jest.fn() }));
@@ -67,6 +69,7 @@ const type = (value: string) => fireEvent.change(body(), { target: { value } });
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSharing = null;
   // jsdom의 Blob에는 없다
   Blob.prototype.arrayBuffer = async () => bytesOf("둘");
   window.alert = jest.fn();
@@ -118,6 +121,19 @@ describe("저장", () => {
     expect(screen.getByRole("dialog", { name: "저장하지 못했습니다" })).toBeTruthy();
     await click("계속 편집");
     expect((body() as HTMLTextAreaElement).value).toBe("둘");
+  });
+});
+
+describe("외부 공유", () => {
+  it("파일을 연 화면에서 공유 창을 연다", async () => {
+    mockSharing = { currentSchool: { _id: "s1", shareEnabled: true }, currentRegistration: { role: "teacher" }, currentUser: { auth: "member", schools: [] } };
+    await show();
+    await click("외부 공유");
+    expect(screen.getByText("공유 창 i1")).toBeTruthy();
+  });
+  it("열려 있지 않은 사람에게는 없다", async () => {
+    await show();
+    expect(screen.queryByRole("button", { name: "외부 공유" })).toBeNull();
   });
 });
 

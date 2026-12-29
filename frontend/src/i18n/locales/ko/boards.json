@@ -1245,6 +1245,7 @@
     }
   },
   "shareOut": {
+    "useAt": "{{school}}에서 사용",
     "address": "주소",
     "limit": "기한",
     "until": "{{day}}까지",

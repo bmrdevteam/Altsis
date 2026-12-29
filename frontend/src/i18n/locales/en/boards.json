@@ -1245,6 +1245,7 @@
     }
   },
   "shareOut": {
+    "useAt": "Use at {{school}}",
     "address": "Address",
     "limit": "Until",
     "until": "Until {{day}}",

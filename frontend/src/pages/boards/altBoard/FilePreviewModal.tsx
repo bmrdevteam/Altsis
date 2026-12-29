@@ -18,9 +18,11 @@ type Props = {
    * view면 브라우저에서 바로 여는 주소, 아니면 내려받는 주소.
    */
   signUrl?: (view: boolean) => Promise<string>;
+  /** 외부 공유 창을 연다. 공유할 수 있는 파일에만 준다 */
+  onShare?: () => void;
 };
 
-const FilePreviewModal = ({ file, onClose, signUrl }: Props) => {
+const FilePreviewModal = ({ file, onClose, signUrl, onShare }: Props) => {
   const { FileAPI } = useAPIv2();
 
   const resolveUrl = async (target: TFormFileRef, view: boolean) => {
@@ -112,6 +114,11 @@ const FilePreviewModal = ({ file, onClose, signUrl }: Props) => {
       style={{ maxWidth: kind === "download" ? "480px" : "960px", width: "100%" }}
       footer={
         <div className={style.footer}>
+          {onShare && (
+            <Button type="ghost" onClick={onShare}>
+              {i18n.t("boards:drive.menu.share")}
+            </Button>
+          )}
           <Button type="ghost" onClick={handleDownload}>
             {i18n.t("forms:misc.preview.download")}
           </Button>

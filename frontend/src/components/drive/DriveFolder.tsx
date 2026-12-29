@@ -293,6 +293,8 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
             onOpenAs={openFile}
             onChanged={changed}
             onDownload={(item) => actions.download([item])}
+            canShare={actions.canShare}
+            onShare={actions.share}
             onClose={() => go({ drive: space, folder }, { replace: true })}
           />
         )}
@@ -312,6 +314,7 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
       <FilePreviewModal
         file={preview ? { originalName: preview.name, key: preview.id, size: preview.size } : null}
         signUrl={preview ? (view) => DriveAPI.RSignedUrl(preview.id, view) : undefined}
+        onShare={preview && actions.canShare(preview) ? () => actions.share(preview) : undefined}
         onClose={() => setPreview(null)}
       />
       {actions.layer}
