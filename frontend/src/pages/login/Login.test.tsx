@@ -102,3 +102,10 @@ test("학원을 읽지 못하면 이유를 알리고 학원 고르기로 간다"
   expect(await screen.findByText("학원 고르기")).toBeInTheDocument();
   expect(mockAlertError).toHaveBeenCalledWith(missing);
 });
+
+test("비밀번호 관리자와 화면 낭독기가 아이디·비밀번호 칸을 알아본다", async () => {
+  mockAcademyAPI.RAcademy.mockResolvedValue({ academy: korean });
+  open();
+  expect(await screen.findByLabelText(/아이디/)).toHaveAttribute("autocomplete", "username");
+  expect(screen.getByLabelText(/비밀번호/)).toHaveAttribute("autocomplete", "current-password");
+});
