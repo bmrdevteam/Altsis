@@ -109,7 +109,7 @@ export const topHeight = (look: TLook) => (stripeOf(look) ? 10 : 14);
 export const stripeColor = (stripe: readonly string[], column: number, right: number) => stripe[Math.max(0, column - right + stripe.length - 1)];
 
 const drawPage = (page: TSheetPage, look: TLook, id: string): TBookSheet => {
-  const { columns, figures = [], rows, total } = page;
+  const { columns, figures = [], rows, total, total2 } = page;
   const place = placeOf(page);
   const paint = paintOf(look);
   const stripe = stripeOf(look);
@@ -149,11 +149,12 @@ const drawPage = (page: TSheetPage, look: TLook, id: string): TBookSheet => {
       put(row, LEFT + i, cellOf(line[i] ?? null, page.rowHead && !i ? paint.first : dressed(paint.body(r), kind), row, place)),
     );
   });
-  if (total) {
-    const row = place.last + 1;
+  [total, total2].forEach((line, at) => {
+    if (!line) return;
+    const row = place.last + 1 + at;
     rowData[row] = { h: 32 };
-    columns.forEach(({ kind }, i) => put(row, LEFT + i, cellOf(total[i] ?? null, dressed(paint.total, i ? kind : "center"), row, place)));
-  }
+    columns.forEach(({ kind }, i) => put(row, LEFT + i, cellOf(line[i] ?? null, dressed(paint.total, i ? kind : "center"), row, place)));
+  });
 
   return {
     ...newSheet(id, page.name, cells),
