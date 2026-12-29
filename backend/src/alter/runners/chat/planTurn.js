@@ -10,6 +10,7 @@
 import { asksTableOnly } from "../../core/tableAsk.js";
 import { depsForMode } from "../../agent/runAlterAgent.js";
 import {
+  OPEN_DOC_LINE,
   makePlan,
   planCardResult,
   planGoFrom,
@@ -34,6 +35,7 @@ import { givesInline, writesFromNotes } from "../../routing/rules/givenNotes.js"
 import { writesFiling } from "../../routing/rules/intent.js";
 import { holdsBack } from "../../routing/rules/writeAsk.js";
 import { templateSkill } from "../../skills/work/templateSkill.js";
+import { RESTYLE_PLAN_LINE, holdsRestylable } from "../../tools/lib/openDocument.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
 
 // 한국어 JSON은 글자마다 토큰이 들어 단계 다섯·사용자 말 옮김에 500이 모자라 JSON이 잘렸다(2026-12-21 측정: 계획없음(SCHEMA) 3번).
@@ -82,9 +84,10 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   // 앞 문서가 있으면 문서 고치기 도구도 계획에 싣는다. 없으면 날짜 하나를 바꾸는 데 문서 전체를 다시 썼다.
   const docOpen = Boolean(priorDocFromHistory(go ? go.before : input.history, go ? go.request : input.message));
   const baseDeps = { ...depsForMode("chat", ctx), docOpen, tableOnly: asksTableOnly(input.message) };
+  const restylable = holdsRestylable(ctx);
   const spareTools = () => plannableTools({ baseDeps, skillGate }); // 도구가 계획에 없는 도구로 돌려보내면 여기서 연다(agent/turnTools.js)
   if (go) {
-    const tools = planGoTools({ baseDeps, skillGate, names: go.tools, message: go.request });
+    const tools = planGoTools({ baseDeps, skillGate, names: go.tools, message: go.request, restylable });
     // 처음 요청을 새로 받은 것처럼: 메시지·사용자 말(ctx.message)을 처음 요청으로. 이번 턴은 첫 저장까지만 하고,
     // 그 뒤 단계는 계획이 정한 그대로 카드에 붙는다(모델이 적은 next_steps가 덮지 않음, tools/lib/afterSaveSteps.js).
     const split = planGoSplit(go.planned, tools);
@@ -103,12 +106,13 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   // 템플릿을 말하지 않은 요청의 계획이 템플릿 도구를 골라 「어느 보드에 만들까요?」로 끝났다(2026-12-26 forms 측정).
   const offTopic = templateSkill.when.test(input.message) ? [] : templateSkill.tools;
   const tools = plannableTools({ baseDeps, skillGate }).filter((tool) => !offTopic.includes(tool.name));
-  const { plan, usage, error } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call, languageNote: turnLanguageLine({ ctx, input }), docOpen, ...(!docOpen && openTable(input.history) ? { openLine: OPEN_TABLE_LINE } : {}) });
+  const openLine = [docOpen ? OPEN_DOC_LINE : openTable(input.history) ? OPEN_TABLE_LINE : "", restylable ? RESTYLE_PLAN_LINE : ""].filter(Boolean).join("\n\n");
+  const { plan, usage, error } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call, languageNote: turnLanguageLine({ ctx, input }), openLine });
   // 계획이 없으면 예전처럼 고리를 돈다. 까닭은 결과에 꼬리표로 남긴다(측정 살핌, runners/chat/run.js planMiss).
   // 바꾸라면서 바꾸지 말라는 요청(빈 계획, #2671): 이번 턴의 쓰기는 카드 전에 돌려보내 되묻게 한다(writeConfirm planConflict).
   // 계획할 저장이 없어 빈 것은 다르다: 준 일정을 새해 표로 바꿔 달라는 말이 여기 걸려 엉뚱한 설정을 되물었다(2026-12-28 시험판 ch-12d).
   if (!plan) return { ...(usage ? { usage } : {}), miss: error || "SCHEMA", ...(error === "NO_STEPS" && holdsBack(input.message) ? { prepared: { ...prepared, ctx: { ...ctx, planConflict: true } } } : {}) };
   if (planNeedsCard(plan, tools)) return { card: planCardResult(plan, usage), usage };
   // 묻지 않고 바로 하는 저장도 도구를 잘못 골랐으면 모든 도구로 한 번 더 한다(planRetry.js).
-  return { tools: planGoTools({ baseDeps, skillGate, names: planToolNames(plan), message: input.message }), spareTools, usage, go: plan.steps.some((step) => tools.find((tool) => tool.name === step.tool)?.readOnly === false) };
+  return { tools: planGoTools({ baseDeps, skillGate, names: planToolNames(plan), message: input.message, restylable }), spareTools, usage, go: plan.steps.some((step) => tools.find((tool) => tool.name === step.tool)?.readOnly === false) };
 };
