@@ -32,7 +32,7 @@ import { EARLIER_NOTES, NOTE_ENDING, noteActionLines, noteFill } from "../../cor
 import { sentencesAsked, spokenNote } from "../../core/docLength.js";
 import { filledNote, linesNote, receiverNote, stepsNote } from "../../core/editCare.js";
 import { paperNote, testItemsNote } from "../../core/testItems.js";
-import { charCountNote, longerNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
+import { charCountNote, longerNote, personalLetterNote, pointsNote, rubricNote } from "../../core/answerCare.js";
 import { earlierNotes, givesNotes } from "../../routing/rules/givenNotes.js";
 import { GRADE_HERE, gradesGiven } from "../../tools/lib/givenAskGuard.js";
 import { FROM_RECORD_NOTE, writesFromRecord } from "../../routing/rules/fromRecord.js";
@@ -190,6 +190,7 @@ export const TURN_NOTES = [
   { id: "score-bands", when: "점수를 등급으로 나누는 기준을 셋 넘게 적음", text: (t) => scoreBandsNote(t.message) },
   { id: "longer", when: "몇 자로 늘려 달라고 함", text: (t) => longerNote(t.message) },
   { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message, Boolean(t.priorDoc), docCountLine(t.priorDoc?.content)) },
+  { id: "points", when: "한 요소의 배점과 만점을 함께 바꾸라고 함", text: (t) => pointsNote(t.message) },
   { id: "rubric", when: "채점 기준을 쓰거나 고치라고 함(#2981)", text: (t) => rubricNote(t.message, t.priorDoc?.content) },
   {
     id: "open-table",

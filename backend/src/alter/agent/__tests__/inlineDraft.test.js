@@ -109,3 +109,14 @@ test("고치던 문서가 있으면 「한 줄만」이어도 카드를 거두�
   expect(inlineShortDraft(draft, ask)).toBe(draft.content);
   expect(inlineShortDraft(draft, ask, "# 안내\n\n긴 본문")).toBeNull();
 });
+
+describe("문서 말고 답에 달라는 말(#2847 74·75묶음)", () => {
+  const ask = "7명을 채점해 줘. 문서는 만들지 말고 채팅 답에 문항별 점수표와 총점표를 바로 보여 줘.";
+  const tables = `# 채점 결과\n## 문항별 점수표\n| 학생 | 1번 |\n|---|---|\n${"| 가 | 30 |\n".repeat(50)}\n## 총점표\n| 순위 | 합계 |\n|---|---|\n| 1 | 98 |`;
+  it("답에 쓴 표를 문서 카드로 옮기지 않고, 문서로 만들었으면 답으로 되돌린다", () => {
+    expect(answerAsDocument(tables, ask)).toBeNull();
+    expect(answerAsDocument(tables, "채점 결과 문서 만들어 줘")).not.toBeNull();
+    expect(inlineShortDraft({ kind: "document", title: "채점 결과", content: tables }, ask, "앞 형성평가")).toBe(tables);
+    expect(inlineShortDraft({ kind: "document", title: "채점 결과", content: tables }, "채점 결과 문서 만들어 줘")).toBeNull();
+  });
+});

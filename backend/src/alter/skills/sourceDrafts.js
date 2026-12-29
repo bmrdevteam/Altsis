@@ -61,8 +61,19 @@ export const sourceNote = (message, page) => {
 const priorNote = (prior) => {
   const made = Object.entries(SOURCES).filter(([, { kind }]) => prior[kind]);
   if (!made.length) return "";
-  return `이 대화에서 만든 초안: ${made.map(([id, { kind, name }]) => `${name} 「${String(prior[kind].title || "").slice(0, 60)}」(${id})`).join(", ")}. 이것을 바꾸거나 더하거나 줄이는 말이면 방법을 되묻지 말고 그 스킬을 basis talk로 바로 부르세요. 앞 초안은 서버가 스킬에 넘기니 request에는 이번에 바꿀 점을 사용자 말 그대로 적으면 됩니다. 아직 없는 결과나 값은 빈칸으로 둔 자리를 만들게 하세요. 답에는 스킬이 알려 준 바뀐 곳을 적으세요.`;
+  return `이 대화에서 만든 초안: ${made.map(([id, { kind, name }]) => `${name} 「${String(prior[kind].title || "").slice(0, 60)}」(${id})`).join(", ")}. 이것을 바꾸거나 더하거나 줄이는 말이면 방법을 되묻지 말고 그 스킬을 basis talk로 바로 부르세요. ${ONLY_IN_DRAFT} 앞 초안은 서버가 스킬에 넘기니 request에는 이번에 바꿀 점을 사용자 말 그대로 적으면 됩니다. 아직 없는 결과나 값은 빈칸으로 둔 자리를 만들게 하세요. 답에는 스킬이 알려 준 바뀐 곳을 적으세요.`;
 };
+/**
+ * 계획 단계에 주는 같은 사실(runners/chat/planTurn.js). 계획은 턴 안내를 읽지 않아, 발표에 「학부모 설명회는 5월 10일 저녁 7시로 추가해」를
+ * 캘린더 일정으로 나눠 되물었다(2026-12-29 재평가 N-5, 세 번 가운데 세 번).
+ */
+export const sourcePlanLine = (page) => {
+  const prior = priorSourcesOf(page);
+  const made = Object.entries(SOURCES).filter(([, { kind }]) => prior[kind]).map(([id, { name }]) => `${name}(use_skill ${id})`);
+  if (!made.length) return "";
+  return `이 대화에는 Alter가 만든 ${made.join("·")} 초안이 있습니다. ${ONLY_IN_DRAFT} 그런 말은 여러 개여도 use_skill 한 단계입니다.`;
+};
+const ONLY_IN_DRAFT = "날짜·시각·행사·내용을 바꾸거나 더하고 빼라는 말은 그 초안을 고치라는 말입니다. 캘린더·알림·보드에 넣으라고 따로 말했을 때만 그 일을 하세요.";
 const namedNote = (message) => {
   const said = Object.entries(SOURCES).filter(([, { name }]) => String(message || "").includes(name));
   if (!said.length) return "";

@@ -19,6 +19,7 @@ import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { designFact, keepMarks, marksFirst } from "../lib/openDesign.js";
 import { recountedTitle } from "../../core/titleCount.js";
+import { revaluedTitle } from "../../core/titleValue.js";
 import { splitNextAsk } from "../../core/nextAsk.js";
 import { changeLine, editCheck, isDocEdit, ownTitleOf, renamedFrom, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
@@ -121,7 +122,7 @@ const blanksFirst = (ctx, content) => {
   const blank = ctx.turnFacts && !ctx.turnFacts.blanksAsked ? blankSections(content) : [];
   if (!blank.length) return null;
   ctx.turnFacts.blanksAsked = true;
-  const note = `제목만 있고 내용이 비어 있는 항목이 있습니다: ${blank.join(", ")}. 사용자가 적어 달라고 한 항목이면 준 사실에 맞는 제안으로 채우고 「(제안)」이라고 밝히세요. 이미 한 일처럼 쓰지는 마세요. 부탁하지 않은 항목이면 제목째 빼세요. 빈칸 양식을 부탁받은 것이면 같은 인자로 다시 부르세요.`;
+  const note = `제목만 있고 내용이 비어 있는 항목이 있습니다: ${blank.join(", ")}. 사용자가 적어 달라고 한 항목이면 준 사실에 맞는 제안으로 채우고 「(제안)」이라고 밝히세요. 이미 한 일처럼 쓰지는 마세요. 학생 소감이나 교사의 말처럼 실제 사람이 한 말을 적는 자리는 지어내어 채우지 말고, 받아서 넣을 자리로 비워 둔 채 같은 인자로 다시 부르세요. 부탁하지 않은 항목이면 제목째 빼세요. 빈칸 양식을 부탁받은 것이면 같은 인자로 다시 부르세요.`;
   return { summary: note, error: note, redo: true, display: "빈 항목을 채우는 중" };
 };
 
@@ -195,6 +196,7 @@ const EDIT_AGAIN =
 const OWN_SLIP = "문서는 카드로 나갔으니 바로 답하면 됩니다. 방금 쓴 본문에 오타나 틀린 값이 있는 것을 스스로 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 한 번 더 부르세요.";
 
 /** 고칠 본문: 이번 턴에 이미 고쳤으면 그 본문, 아니면 앞 턴의 문서. */
+const sameName = (a, b) => Boolean(b) && String(a).replace(/\s+/g, "") === String(b).replace(/\s+/g, "");
 export const openDocOf = (ctx) => ctx?.turnFacts?.docNow || ctx?.priorDoc || null;
 
 /** 본문 없이 이름만 되풀이한 문서. 「placeholder」 한 낱말뿐인 카드가 진짜 보고서 앞에 하나 더 나갔다(2026-12-29 ch-07a). */
@@ -239,7 +241,8 @@ export default defineTool({
     const { content: said, marked } = keepMarks(ctx, splitNextAsk(rawArgs.content).text); // 디자인 번호([[3]])는 떼어 두고 끝에서 입힌다
     const unmarked = unmarkDoc({ title: rawArgs.title, content: said });
     const named = (ownTitleOf(unmarked, openDocOf(ctx)) || renamedFrom(unmarked, openDocOf(ctx), ctx.userMessage ?? ctx.message) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
-    const title = openDocOf(ctx) ? recountedTitle(named, { request: ctx.userMessage ?? ctx.message, content: unmarked.content, prior: openDocOf(ctx).content }) : named;
+    // 앞 수업안의 「2차시」로 새 활동지의 이름을 고치면 안 된다. 같은 이름으로 넘긴 고친 문서만 본다.
+    const title = sameName(named, openDocOf(ctx)?.title) ? recountedTitle(named, { request: ctx.userMessage ?? ctx.message, content: unmarked.content, prior: openDocOf(ctx).content }) : named;
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
     const undated = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed, [ctx.userMessage ?? ctx.message, ctx.heard, openDocOf(ctx)?.content].filter(Boolean).join("\n")));
@@ -298,15 +301,17 @@ export default defineTool({
     // 다시 부르게 하는 말은 한 턴에 한 번만. 고친 뒤에도 또 부르라고 하면 끝나지 않는다.
     if (!ctx.turnFacts?.slipTold) guide.push(OWN_SLIP);
     if (ctx.turnFacts) Object.assign(ctx.turnFacts, { slipTold: true, docNow: { title, content } });
+    // 내보내는 카드에만 옮긴다. 들고 있는 판(docNow)은 앞 이름 그대로라 이 턴에 이어 고쳐도 같은 문서로 알아본다.
+    const card = edited ? revaluedTitle({ title, content }, ctx.priorDoc.content) : { title, content };
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
     // 줄인 턴에는 앞 글자 수를 함께 알린다. 돌려보낸 첫 글의 글자 수를 마지막 글의 것으로 전했다(2026-12-27 teacher 20차).
     const was = ctx.priorDoc?.content && asksShorter(request) ? ` 앞 문서는 ${ctx.priorDoc.content.length.toLocaleString("ko-KR")}자였습니다. 글자 수는 이 두 값으로만 전하세요.` : "";
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다.${was} 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${placed !== plain ? " 자리를 채울 값이 없는 칸은 「(기입 필요)」로 적고, 다 쓴 문장 끝의 「(추후 안내)」는 뺐습니다. 답에서 「(추후 안내)」로 두었다고 하지 마세요." : ""}${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
+      summary: `「${card.title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다.${was} 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${placed !== plain ? " 자리를 채울 값이 없는 칸은 「(기입 필요)」로 적고, 다 쓴 문장 끝의 「(추후 안내)」는 뺐습니다. 답에서 「(추후 안내)」로 두었다고 하지 마세요." : ""}${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
       ...(guide.length ? { guide: guide.join(" ") } : {}),
-      display: readLine(`「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title, chars: content.length.toLocaleString("ko-KR") }),
-      draft: { kind: "document", title, content, docType: "general", writeMode },
+      display: readLine(`「${card.title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title: card.title, chars: content.length.toLocaleString("ko-KR") }),
+      draft: { kind: "document", ...card, docType: "general", writeMode, ...(edited && card.title !== ctx.priorDoc.title ? { revises: ctx.priorDoc.title } : {}) },
     };
   },
 });
