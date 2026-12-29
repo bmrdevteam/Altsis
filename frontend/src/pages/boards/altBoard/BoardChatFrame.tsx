@@ -1,24 +1,11 @@
 import { ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { findScrollParent } from "utils/scrollParent";
 import style from "./boardChatFrame.module.scss";
 
 /** 이보다 좁으면 채팅을 쓰기 어려우므로 페이지 스크롤을 허용한다. */
 const MIN_HEIGHT = 240;
 /** 주소창·키보드가 바뀌기 전 첫 그리기에 쓰는 값 (예전 고정 높이) */
 const FALLBACK_HEIGHT = "calc(100dvh - 200px)";
-
-const isScrollable = (el: HTMLElement) => {
-  const { overflowY } = window.getComputedStyle(el);
-  return overflowY === "auto" || overflowY === "scroll";
-};
-
-const findScrollParent = (el: HTMLElement): HTMLElement | null => {
-  let node = el.parentElement;
-  while (node && node !== document.body) {
-    if (isScrollable(node)) return node;
-    node = node.parentElement;
-  }
-  return null;
-};
 
 /**
  * 채팅 상자가 스크롤 영역 안에 남은 높이를 정확히 채울 높이(px).
