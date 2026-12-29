@@ -135,3 +135,28 @@ it("이름만 되풀이한 본문은 받지 않는다(ch-07a: placeholder 카드
   expect(out.draft).toBeUndefined();
   expect(out.error).toContain("본문(content)");
 });
+
+describe("write_document: 다 쓴 문서 뒤에 온 토막(ch-08d·31b·52a·55a)", () => {
+  const full = `# 회의록\n\n## 결정\n\n${"책 교환 행사를 열기로 했다. ".repeat(30)}`;
+  const turn = () => ({ userMessage: "회의록 써 줘", turnFacts: {}, user: { _id: "u1" } });
+
+  it("같은 이름의 토막은 다 쓴 카드를 덮지 않고, 다시 쓰라고도 하지 않는다", async () => {
+    for (const stub of ["placeholder", "위와 같음", "회의록"]) {
+      const c = turn();
+      const first = await tool.handler(c, { title: "회의록", content: full });
+      expect(first.draft).toBeTruthy();
+      const out = await tool.handler(c, { title: "회의록", content: stub });
+      expect(out.draft).toBeUndefined();
+      expect(out.error).toBeUndefined();
+      expect(c.turnFacts.docNow.content).toContain("책 교환 행사");
+    }
+  });
+  it("다른 이름의 짧은 문서와, 토막 뒤에 온 진짜 문서는 받는다", async () => {
+    const c = turn();
+    await tool.handler(c, { title: "회의록", content: full });
+    expect((await tool.handler(c, { title: "급식 당번 메모", content: "이번 주 급식 당번은 2모둠입니다." })).draft).toBeTruthy();
+    const late = turn();
+    expect((await tool.handler(late, { title: "회의록", content: "placeholder" })).error).toContain("본문(content)");
+    expect((await tool.handler(late, { title: "회의록", content: full })).draft).toBeTruthy();
+  });
+});
