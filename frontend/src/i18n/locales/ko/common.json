@@ -587,8 +587,7 @@
       "scopeDelete": "반복 일정입니다. 어디에 삭제를 적용할까요?",
       "series": "반복 전체",
       "thisOnly": "이 날짜만",
-      "confirmDelete": "이 일정을 삭제하시겠습니까?",
-      "roomLine": "강의실: {{room}}"
+      "confirmDelete": "이 일정을 삭제하시겠습니까?"
     }
   },
   "err": {

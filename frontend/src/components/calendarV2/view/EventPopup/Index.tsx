@@ -160,6 +160,7 @@ const Index = (props: Props) => {
   };
 
   const eventColor = resolveEventColor(props.event, props.customCategoryColors);
+  const description = shownEventDescription(props.event);
 
   return (
     <Popup
@@ -266,12 +267,12 @@ const Index = (props: Props) => {
             </div>
           )}
 
-          {props.event.description && (
+          {description && (
             <div className={style.row}>
               <Textarea
                 label={i18n.t("common:cal.form.desc")}
                 rows={3}
-                defaultValue={shownEventDescription(props.event)}
+                defaultValue={description}
                 disabled
               />
             </div>
