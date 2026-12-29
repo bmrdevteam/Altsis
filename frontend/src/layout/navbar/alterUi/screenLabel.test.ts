@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import { screenLabel } from "./screenLabel";
 import { conversationListTitle, listScreenTag } from "./conversationLabels";
-import { SCREEN_NAME_KEYS, screenNameKey } from "./screenNames";
+import { driveFileScreen, SCREEN_NAME_KEYS, screenNameKey } from "./screenNames";
 import { OTHER_CALENDAR_ALTER_LABEL } from "hooks/useRegisterAlterCalendar";
 import { FORM_LIST_ALTER_LABEL } from "pages/admin/forms/formTabs";
 import { COURSE_LIST_TAB } from "pages/courses/courseTabKeys";
@@ -106,6 +106,8 @@ it("영어 화면은 알려진 고정 이름만 바꾸고, 값이 낀 이름·�
     expect(screenLabel({ label: "우리 반 · 활동 · 단원 퀴즈" })).toBe("우리 반 · 활동 · 단원 퀴즈");
     expect(listScreenTag({ contextLabel: "시간표·수강 수업", title: "내 수업 알려 줘" })).toBe("Timetable · enrolled courses");
     expect(conversationListTitle({ contextLabel: "보드 · 우리 반 · 문서", title: "새 대화" })).toBe("Board · 우리 반 · Documents");
+    // 드라이브 파일: 대화에는 같은 글자로 남고, 목록은 화면 언어로 그린다
+    expect(conversationListTitle({ contextLabel: driveFileScreen("발표.pptx"), title: "새 대화" })).toBe("Drive · 발표.pptx");
     // 꼬리의 사람 수(채점 화면 「제목 · 2명」)도 화면 언어로 — 수는 단수·복수로
     expect(screenLabel({ label: "기말 평가 · 2명", pageType: "assessment-grade" })).toBe("기말 평가 · 2 people");
     expect(screenLabel({ label: "기말 평가 · 1명", pageType: "assessment-grade" })).toBe("기말 평가 · 1 person");

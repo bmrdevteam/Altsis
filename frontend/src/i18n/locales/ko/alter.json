@@ -71,6 +71,7 @@
     },
     "screenName": {
       "calendar": "캘린더",
+      "drive": "드라이브",
       "otherCalendar": "조회 대상 일정",
       "writeDocument": "문서 작성",
       "writeActivity": "활동 작성",
@@ -1489,7 +1490,8 @@
       "noLinkedItems": "연결 항목 없음",
       "libraryPromote": "교사 공유 → 학교 공식",
       "bookingSlots": "때 {{times}}개 × {{seats}}자리, 모두 {{n}}자리(차면 닫힘)",
-      "altsByRole": "관리자 {{manager}} · 교사 {{teacher}} · 학생 {{student}} Alt/일"
+      "altsByRole": "관리자 {{manager}} · 교사 {{teacher}} · 학생 {{student}} Alt/일",
+      "eventDays": "{{title}}({{day}}~{{dayTo}})"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
@@ -1748,7 +1750,8 @@
       "templatePeopleMissing": "템플릿에 있던 결재자·대상 중 {{n}}명은 지금 없는 계정이라 비워 둡니다.",
       "templateNoPeriod": "시작·마감이 없어 요일별 받기 설정은 꺼집니다.",
       "formalNumbers": "대화에 없던 숫자: {{list}}. 맞는지 확인하세요.",
-      "formalDropped": "이 묶음을 쓰면 양식의 고정 결재자가 빠집니다: {{list}}."
+      "formalDropped": "이 묶음을 쓰면 양식의 고정 결재자가 빠집니다: {{list}}.",
+      "dayEventsTwo": "이 날 학교 일정: {{list}}, {{other}}."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
