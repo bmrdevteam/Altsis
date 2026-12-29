@@ -211,6 +211,15 @@ export const issueDocument = async ({ academyId, form, studentReg, issuedBy, fro
 };
 
 /**
+ * 발급본을 지금 자료로 새 판으로 낸다. 앞 판에 손으로 쓴 입력 칸 값은 자료에 없으므로 앞 판에서 옮긴다.
+ *
+ * @param {object} args issueDocument의 값에서 from·filled를 뺀 것
+ * @param {object} args.issue 앞 판 DocIssue(render까지 읽은 문서)
+ */
+export const reissueDocument = ({ issue, ...rest }) =>
+  issueDocument({ ...rest, from: { kind: "direct" }, filled: issue.render?.filled });
+
+/**
  * 목록에 보낼 모양(본문 render 없이).
  * @param {object} issue
  * @param {{ changed?: boolean }} [extra]
