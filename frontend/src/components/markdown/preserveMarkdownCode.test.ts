@@ -113,6 +113,23 @@ describe("preprocessMarkdownForViewer", () => {
     expect(out).toContain("안내입니다");
   });
 
+  test("상자·태그가 함께 있는 글에서도 인용은 인용으로 남는다", () => {
+    const out = preprocessMarkdownForViewer(
+      "> **필요 권한**: Owner\n\n- > 목록 속 인용\n\n> [!TIP] 상자\n\n>> 겹친 인용\n\n<p\n>문단</p>\n\na > b"
+    );
+    expect(out).toContain("> **필요 권한**: Owner");
+    expect(out).toContain("- > 목록 속 인용");
+    expect(out).toContain(">> 겹친 인용");
+    expect(out).toContain("<p>문단</p>");
+    expect(out).toContain("a &gt; b");
+    expect(out).not.toContain("MDQUOTE");
+  });
+
+  test("상자 안의 코드는 인용 표시를 떼고 되돌린다", () => {
+    const out = preprocessMarkdownForViewer("> [!NOTE]\n> 예\n>\n> ```js\n> const a = 1;\n> ```\n\n뒤");
+    expect(out).toContain("```js\nconst a = 1;\n```");
+  });
+
   test("preserves html-app fences through sanitizer", () => {
     const src = "```html-app\n<div id='app'>ok</div>\n```";
     const out = preprocessMarkdownForViewer(src, { escapeRawHtml: true });

@@ -63,11 +63,29 @@ const calloutIconHtml = (type: CalloutType): string => {
   return `<span class="md-callout-icon" aria-label="${label}" title="${label}"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg></span>`;
 };
 
+/** 닫히지 않은 코드·주석·수식은 상자 밖의 글까지 삼키므로, 이런 본문은 글자 그대로 담는다. */
+const hasOpenBlock = (body: string): boolean =>
+  /```|~~~|<!--/.test(body) || body.split("$$").length % 2 === 0;
+
+const plainParagraphs = (body: string): string =>
+  body
+    .split(/\n{2,}/)
+    .map((para) => `<p>${escapeHtml(para).replace(/\n/g, "<br/>")}</p>`)
+    .join("");
+
+/** 본문의 강조·링크·목록도 밖의 글처럼 읽히게, 빈 줄로 띄워 마크다운으로 남긴다. 줄바꿈은 쓴 대로 보인다. */
+const calloutBody = (body: string): string => {
+  if (!body) return "<p></p>";
+  if (hasOpenBlock(body)) return plainParagraphs(body);
+  return `\n\n${body.replace(/([^\n])\n(?!\n)/g, "$1  \n")}\n\n`;
+};
+
 /**
- * `> [!TYPE]` 블록(한 줄 깨진 형태 포함) → HTML 콜아웃
+ * `> [!TYPE]` 블록(한 줄 깨진 형태 포함) → 콜아웃 상자.
+ * `preserved`는 preserveMarkdownCode가 빼 둔 코드다. 인용 표시(`>`)째로 빠져 있어, 상자에 드는 것은 표시를 뗀다.
  */
-export const preprocessCallouts = (md: string): string => {
-  let source = md
+export const preprocessCallouts = (md: string, preserved: string[] = []): string => {
+  const source = md
     .replace(
       /(^|\n)&gt;(\s*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\])/gi,
       "$1>$2"
@@ -97,16 +115,12 @@ export const preprocessCallouts = (md: string): string => {
       bodyParts.push(stripped[i].replace(/^\s*>\s*/, ""));
     }
     const body = bodyParts.join("\n").trim();
-    const bodyHtml = body
-      ? body
-          .split(/\n{2,}/)
-          .map(
-            (para) =>
-              `<p>${escapeHtml(para).replace(/\n/g, "<br/>")}</p>`
-          )
-          .join("")
-      : "<p></p>";
+    body.replace(/%%MDCODE(\d+)%%/g, (token, index: string) => {
+      const code = preserved[Number(index)];
+      if (code) preserved[Number(index)] = code.replace(/\n>[ \t]?/g, "\n");
+      return token;
+    });
 
-    return `${prefix}<div class="md-callout md-callout-${type.toLowerCase()}" data-callout="${type}">${calloutIconHtml(type)}<div class="md-callout-body">${bodyHtml}</div></div>`;
+    return `${prefix}<div class="md-callout md-callout-${type.toLowerCase()}" data-callout="${type}">${calloutIconHtml(type)}<div class="md-callout-body">${calloutBody(body)}</div></div>\n`;
   });
 };
