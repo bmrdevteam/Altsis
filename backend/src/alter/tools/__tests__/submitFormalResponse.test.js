@@ -114,7 +114,7 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
   });
 
   test("「결재선은 비워 둬」라고 했으면 누구로 할지 다시 묻지 않는다(#2847 57·58묶음)", async () => {
-    for (const turn of [say("품의서 써 줘. 결재선은 비워 둬."), say("앞치마는 빼 줘", { heard: "품의서 써 줘. 결재선은 비워 둬." })]) expect(JSON.stringify(await submitFormResponse.propose(turn, filled))).toContain("누구로 할지 다시 묻지 말고");
+    for (const turn of [say("품의서 써 줘. 결재선은 비워 둬."), say("품의서 써 줘. 결재선은 따로 지정하지 않을게."), say("앞치마는 빼 줘", { heard: "품의서 써 줘. 결재선은 비워 둬." })]) expect(JSON.stringify(await submitFormResponse.propose(turn, filled))).toContain("누구로 할지 다시 묻지 말고");
     expect(JSON.stringify(await submitFormResponse.propose(say("품의서 써 줘. 비고 칸은 비워 둬."), filled))).toContain("누구로 할지 한 번만 물으세요");
   });
 
