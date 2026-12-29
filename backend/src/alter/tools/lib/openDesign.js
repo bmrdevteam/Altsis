@@ -75,8 +75,14 @@ export const designFact = (ctx, content) =>
     ? " 원래 문서의 디자인(표·색·제목 꾸밈)은 코드가 그대로 입혔습니다. 사용자가 디자인을 빼 달라고 했으면 본문을 [[0]]으로 시작해 다시 부르세요."
     : "";
 
+/**
+ * 디자인까지 정해서 온 초안인가. 「문서」 스킬이 새 스타일을 입혔거나(doc), 열린 문서를 다듬으며 디자인을 뺀 글이다.
+ * 여기에 열린 문서의 옛 디자인을 다시 입히면 카드 이름만 새 스타일이고 색은 그대로였다(2026-12-29 화면 시험).
+ */
+const designSettled = (draft) => Boolean(draft.doc) || (draft.writeMode === "refine" && !draft.dressed);
+
 const dressDraft = (draft, { ctx, facts }) => {
-  if (draft?.kind !== "document" || draft.docType === "web" || typeof draft.content !== "string") return draft;
+  if (draft?.kind !== "document" || draft.docType === "web" || typeof draft.content !== "string" || designSettled(draft)) return draft;
   const { content, marks: own } = takeMarks(draft.content);
   const marks = new Map([...(facts?.docMarks ?? []), ...own]);
   const design = chooseDesign({ ctx, facts, content, marks });
