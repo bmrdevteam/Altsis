@@ -31,8 +31,8 @@ const CASES: Array<[TLocalNotice, string]> = [
   [notice("noPlaceHere"), "지금 화면에는 이 초안을 넣을 곳이 없어 반영하지 않았습니다. 초안을 만든 화면을 연 뒤 다시 눌러 주세요."],
   [notice("appliedSyllabus", { n: 1 }), "초안 1개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요."],
   [notice("appliedSyllabus", { n: 4 }), "초안 4개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요."],
-  [notice("appliedArchive", { n: 1 }), "초안 1칸을 기록에 반영했습니다. 확인 후 「변경 사항 저장」을 눌러 주세요."],
-  [notice("appliedArchive", { n: 12 }), "초안 12칸을 기록에 반영했습니다. 확인 후 「변경 사항 저장」을 눌러 주세요."],
+  [notice("appliedArchive", { n: 1 }), "초안 1칸을 기록에 반영했습니다. 확인 후 「저장」을 눌러 주세요."],
+  [notice("appliedArchive", { n: 12 }), "초안 12칸을 기록에 반영했습니다. 확인 후 「저장」을 눌러 주세요."],
   [notice("appliedDocument"), "문서 초안을 에디터에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요."],
   [notice("appliedActivity"), "활동 양식 초안을 에디터에 반영했습니다. 양식·설정을 확인·수정한 뒤 저장해 주세요."],
   [notice("appliedFormRefine"), "요청한 부분만 에디터에 반영했습니다. 확인한 뒤 저장해 주세요."],
@@ -130,8 +130,8 @@ describe("로컬 안내 말풍선: 화면과 기록을 나눈다", () => {
       noticeScreen([{ kind: item.kind, params: { ...item.params, board: "B", title: "T", name: "N", field: "F", reason: "R", labels: ["L", ""] } }])
     );
     plain.forEach((text) => expect(text).not.toMatch(/[가-힣「」]|\{\{/));
-    expect(noticeScreen([notice("appliedArchive", { n: 1 })])).toBe("Applied 1 draft field to the records. Review it, then press “Save changes”.");
-    expect(noticeScreen([notice("appliedArchive", { n: 3 })])).toBe("Applied 3 draft fields to the records. Review them, then press “Save changes”.");
+    expect(noticeScreen([notice("appliedArchive", { n: 1 })])).toBe("Applied 1 draft field to the records. Review it, then press “Save”.");
+    expect(noticeScreen([notice("appliedArchive", { n: 3 })])).toBe("Applied 3 draft fields to the records. Review them, then press “Save”.");
     expect(noticeScreen([notice("moving", { board: "", dest: "activity" })])).toBe("Opening the New activity screen in “Board” to fill in the draft.");
   });
 

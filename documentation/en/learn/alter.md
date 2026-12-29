@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-945a542f57e21f76 -->
+<!-- guide-source-ko: sha256-b46c0f199c3fc474 -->
 # Work with Alter
 
 Turn on AI, teach it your school's standards, and get drafts.
@@ -67,10 +67,11 @@ Alter reads the board and writes the notice for you.
 4. Read it and press “Add” <!-- alter-3 put -->
 5. It is in your document. Edit it and save <!-- alter-4 -->
 
-**Done when**: The draft is in the document and the card shows “Undo”.
+**Done when**: The draft is in the document. If you do not like it, undo it in the editor.
 
 **Good to know**
 
+- If you ask with “Document” chosen under “Skills”, a card first checks how to write it. Press “Write” to start.
 - Nothing changes until you press “Add”.
 - If it is not quite right, keep talking, for example “Make it shorter”.
 
@@ -94,7 +95,7 @@ Alter uses activity responses and your school's guidelines to draft a comment fo
 
 **Good to know**
 
-- Cells you already wrote are left alone.
+- “Fill empty fields only” is on, so cells you already wrote are left alone. Turn it off only to rewrite them.
 - For fixed values such as scores, a CSV file is more exact.
 - The teacher is responsible for an evaluation. Think of the student and edit every draft.
 
@@ -151,20 +152,20 @@ See also: [Agent](../features/ctrl.md#agent), [Alter skills](../user-guide/alter
 Ask about the courses, evaluations, and records you can access, and see tables and charts.
 
 - **Who**: Teacher
-- **Where**: Alter › Skills › Search
+- **Where**: Alter › Agent
 - **Training**: 30
 
-1. Choose “Search” from the skills
-2. Choose the current season or all active seasons
-3. Write, for example, “Grade 10 students with no reading record”
-4. Press “Find” to see a table
-5. Download it as CSV or PDF if you need it
+1. Choose “Agent” in the message box
+2. Write, for example, “Show a table of grade 10 students with no reading record this season”
+3. Alter looks up the data and answers
+4. If there is a table, press “Download as Excel” to keep it
 
-**Done when**: The number of rows found shows above the table.
+**Done when**: The answer shows a table with “Download as Excel”.
 
 **Good to know**
 
-- Anything you cannot see does not show up in a search either.
-- Archived seasons are not searched.
+- Anything you cannot see does not show up.
+- Name the season, grade, or course for a more exact answer.
+- “Chatbot” reads only the screen you are on. If a question needs school data, it asks whether to continue with the agent.
 
 See also: [Search](../features/ctrl.md#search), [Chat guide](../user-guide/chat.md)

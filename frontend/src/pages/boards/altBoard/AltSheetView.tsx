@@ -83,6 +83,8 @@ import SheetSummaryView from "./SheetSummaryView";
 import { isOpenSlot } from "./preRegOptions";
 import SheetApprovalListView from "./SheetApprovalListView";
 import SheetApprovalDocSection from "./SheetApprovalDocSection";
+import { confirmDecisionReason, TApprovalDecision } from "./ApprovalReasonField";
+import OrphanAnswers from "./OrphanAnswers";
 import SheetAssessmentSection from "./SheetAssessmentSection";
 import FieldAssessmentInline, {
   TGradeDraft,
@@ -1435,21 +1437,17 @@ const AltSheetView = ({
   const handleApproval = async (
     rowId: string,
     fieldId: string,
-    status: "approved" | "rejected" | "cancelled",
+    status: TApprovalDecision,
     reasonOverride?: string
   ) => {
     const inflightKey = `${rowId}_${fieldId}`;
     if (approvalInflight.current.has(inflightKey)) return false;
-    if (status === "cancelled") {
-      const confirmed = window.confirm(
-        t("sheet.approval.cancelConfirm")
-      );
-      if (!confirmed) return false;
-    }
+    if (status === "cancelled" && !window.confirm(t("sheet.approval.cancelConfirm"))) return false;
     const reason =
       status === "cancelled"
         ? ""
         : (reasonOverride ?? approvalReason[`${rowId}_${fieldId}`] ?? "");
+    if (!confirmDecisionReason(status, reason)) return false;
     approvalInflight.current.add(inflightKey);
     try {
       const { row } = await AltSheetRowAPI.UAltSheetRow({
@@ -2635,6 +2633,8 @@ const AltSheetView = ({
                 </div>
               );
             })}
+
+            <OrphanAnswers fields={selectedForm?.fields || []} data={currentDocRow.data} />
 
             {approvalFields.map((field) => (
               <SheetApprovalDocSection

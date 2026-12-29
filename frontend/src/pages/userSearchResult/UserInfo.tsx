@@ -1,18 +1,11 @@
 import i18n from "i18n";
 import { profileSrc } from "utils/avatarFallback";
+import { roleName } from "utils/roleName";
 import style from "style/pages/userSearchResult/userInfo.module.scss";
 
 type Props = {
   user: any;
 };
-
-const ROLE_KEYS = {
-  student: "pages:userSearchResult.role.student",
-  teacher: "pages:userSearchResult.role.teacher",
-  parents: "pages:userSearchResult.role.parents",
-  admin: "pages:userSearchResult.role.admin",
-} as const;
-const roleName = (role: string) => (role in ROLE_KEYS ? i18n.t(ROLE_KEYS[role as keyof typeof ROLE_KEYS]) : undefined);
 
 const UserInfo = (props: Props) => {
   const { user } = props;

@@ -306,11 +306,11 @@ export default function useAPIv2() {
     params: { academyId: string };
     data: { models: { title: string }[] };
   }) {
-    const { logs, drive } = await database.C({
+    const { logs, failed, drive } = await database.C({
       location: `academies/${props.params.academyId}/backup`,
       data: props.data,
     });
-    return { logs: logs as string[], drive: drive as string | undefined };
+    return { logs: logs as string[], failed: (failed || []) as string[], drive: drive as string | undefined };
   }
 
   /**
@@ -321,12 +321,12 @@ export default function useAPIv2() {
    */
   async function URestoreAcademy(props: {
     params: { academyId: string };
-    data: { model: string; documents: any[] };
+    data: { model: string } & ({ documents: unknown[] } | { title: string });
   }) {
-    return await database.U({
+    return (await database.U({
       location: `academies/${props.params.academyId}/restore`,
       data: props.data,
-    });
+    })) as { withoutPassword?: number };
   }
 
   /**
@@ -3564,16 +3564,15 @@ export default function useAPIv2() {
     });
   }
 
-  /**
-   * DPushSubscription API
-   * @description Web Push 구독 해제
-   */
-  async function DPushSubscription(props: {
-    query?: { endpoint?: string };
-  }) {
+  /** RPushDevice API: 이 기기가 내 잠금화면 알림을 받는 중인지 */
+  async function RPushDevice(props: { query: { endpoint: string } }) {
+    return (await database.R({ location: "notifications/push/device" + QUERY_BUILDER(props.query) })) as { on: boolean };
+  }
+
+  /** DPushSubscription API: 한 기기의 Web Push 구독 해제 */
+  async function DPushSubscription(props: { query: { endpoint: string } }) {
     return await database.D({
-      location:
-        "notifications/push/subscribe" + QUERY_BUILDER(props.query || {}),
+      location: "notifications/push/subscribe" + QUERY_BUILDER(props.query),
     });
   }
 
@@ -6282,6 +6281,7 @@ export default function useAPIv2() {
       UBulkCheckNotifications,
       RVapidPublicKey,
       CPushSubscription,
+      RPushDevice,
       DPushSubscription,
       CTestPush,
       CTestEmail,

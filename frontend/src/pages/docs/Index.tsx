@@ -25,27 +25,11 @@ import { addRecentUid, clearRecentUids, readRecentUids, recentOptions } from "./
 import RequestSheet from "./RequestSheet";
 import StudentPicker from "./StudentPicker";
 import { StudentOption, toStudentOption } from "./studentSearchOptions";
+import { getSelectedFormIds, saveSelectedFormIds } from "./selectedForms";
+import useKeptForms from "./useKeptForms";
 
 /** 탭 줄에 바로 고르게 두는 최근 학생 수 */
 const RECENT_CHIPS = 3;
-
-const getStorageKey = (schoolId: string) => `docsSelectedForms_${schoolId}`;
-
-const getSelectedFormIds = (schoolId: string): string[] => {
-  try {
-    const stored = window.localStorage.getItem(getStorageKey(schoolId));
-    if (stored) {
-      return JSON.parse(stored);
-    }
-  } catch {
-    return [];
-  }
-  return [];
-};
-
-const saveSelectedFormIds = (schoolId: string, ids: string[]) => {
-  window.localStorage.setItem(getStorageKey(schoolId), JSON.stringify(ids));
-};
 
 function Docs() {
   const { FormAPI } = useAPIv2();
@@ -77,11 +61,15 @@ function Docs() {
   const [requestOpen, setRequestOpen] = useState(false);
   const [issueSetupOpen, setIssueSetupOpen] = useState(false);
   const [numberOpen, setNumberOpen] = useState(false);
-  const filled = useRef<Record<string, string>>({});
+  const filled = useRef<Record<string, unknown>>({});
 
   const settings = useMemo(() => readIssueSettings(formData?.issue), [formData]);
   // 알림으로 결재에 바로 들어온 때에는 결재 수를 다 읽기 전에도 그 탭을 둔다.
-  const tabs = docTabsFor(staff, settings, approvalCount > 0 || tab === "appr");
+  /** 보관하거나 지운 양식: 발급본만 본다 */
+  const kept = formData?.kept === true;
+  const tabs: TDocTab[] = kept
+    ? staff && (approvalCount > 0 || tab === "appr") ? ["issued", "appr"] : ["issued"]
+    : docTabsFor(staff, settings, approvalCount > 0 || tab === "appr");
   const shownTab: TDocTab = tabs.includes(tab) ? tab : tabs[0];
 
   // 학기 등록 목록의 학생(예전 화면과 같은 출처). 새로 고침이나 주소로 들어오면 학기 자료가 화면보다 늦게 오므로 그릴 때마다 셈한다.
@@ -95,6 +83,7 @@ function Docs() {
   const selectedStudent = students.find((s) => s.uid === pickedUid) || (isParent ? students[0] : undefined);
   const rid = isStudent ? currentRegistration?._id || "" : selectedStudent?.rid || "";
   const selectedStudentLabel = selectedStudent?.summary || "";
+  const keptForms = useKeptForms(rid, printForms, !loading);
   const recent = useMemo(() => recentOptions(students, recentUids), [students, recentUids]);
 
   const pickStudent = (option: StudentOption) => {
@@ -158,13 +147,29 @@ function Docs() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownTab, formData?._id, rid, refreshKey]);
 
-  const displayForms =
+  const listedForms =
     selectedFormIds.length > 0 ? printForms.filter((f: any) => selectedFormIds.includes(f._id)) : printForms;
+  const displayForms = [...listedForms, ...keptForms];
 
-  const loadForm = (id: string) =>
-    FormAPI.RForm({ params: { _id: id } })
+  const loadForm = (id: string) => {
+    const keptForm = keptForms.find((f) => f._id === id);
+    if (keptForm) {
+      setFormData(keptForm);
+      return Promise.resolve();
+    }
+    return FormAPI.RForm({ params: { _id: id } })
       .then(({ form }) => setFormData(form))
       .catch(ALERT_ERROR);
+  };
+
+  // 학생이 바뀌어 보관한 양식의 발급본이 없으면 쓰는 양식으로 돌아오고, 쓰는 양식이 하나도 없으면 남은 발급본을 연다.
+  useEffect(() => {
+    if (loading) return;
+    const lost = kept && !keptForms.some((f) => f._id === formData._id);
+    if (lost && listedForms[0]) loadForm(listedForms[0]._id);
+    else if (lost || !formData) setFormData(keptForms[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, keptForms]);
 
   const handleSelectionChange = (ids: string[]) => {
     setSelectedFormIds(ids);
@@ -196,9 +201,9 @@ function Docs() {
   const canRequest = settings.request && !!rid && onPaper && !isParent;
   const canIssue = staff && settings.direct && !!rid && shownTab === "live";
   // 학교 관리자는 이 화면에서 발급 설정을 켜고 끄고 고친다(켠 뒤에도 단추가 남아야 다시 바꿀 수 있다, #2370).
-  const canSetUp = manager && !!formData?._id && onPaper;
+  const canSetUp = manager && !!formData?._id && !kept && onPaper;
   /** 볼 양식이 하나도 없다: 고르는 칸과 인쇄도 할 일이 없다 */
-  const noForms = !loading && printForms.length === 0;
+  const noForms = !loading && displayForms.length === 0;
   const canPrint = (staff || settings.print) && !noForms;
 
   const body = () => {
@@ -222,7 +227,7 @@ function Docs() {
           registration={rid}
           staff={staff}
           manager={manager}
-          canReissue={manager || settings.direct}
+          canReissue={!kept && (manager || settings.direct)}
           me={currentUser?.userId || ""}
           refreshKey={refreshKey}
           paperClassName={style.paper}
@@ -247,7 +252,7 @@ function Docs() {
   };
 
   // 발급본·결재는 왼쪽 목록·오른쪽 문서로 나눠 각자 스크롤한다. 그 밖에는 화면이 통째로 내려간다.
-  const split = shownTab === "appr" || (shownTab === "issued" && !!rid && !!formData?._id && printForms.length > 0);
+  const split = shownTab === "appr" || (shownTab === "issued" && !!rid && !!formData?._id && !noForms);
 
   return (
     <>
@@ -375,6 +380,7 @@ function Docs() {
           form={formData}
           settings={settings}
           registration={rid}
+          filled={staff ? { ...filled.current } : undefined}
           school={currentSchool.school}
           targetLabel={staff ? selectedStudentLabel : undefined}
           onClose={() => setRequestOpen(false)}

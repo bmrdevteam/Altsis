@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-84c8716a34633fe4 -->
+<!-- guide-source-ko: sha256-2bb2f0cc9091acaa -->
 # Set up your school
 
 Fill an empty academy with a school, people, and a season.
@@ -44,7 +44,7 @@ Create the first school in your academy. You can have several, such as a middle 
 **Good to know**
 
 - You cannot change the school ID or name later.
-- Choose “Start from a template” to begin with a school that already has a set of forms.
+- Choose “Template” to begin with a school that already has a set of forms.
 
 See also: [Templates](../features/shift.md#template), [School management](../admin-guide/school-management.md)
 

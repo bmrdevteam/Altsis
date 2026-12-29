@@ -163,6 +163,7 @@ s3_secretAccessKey=YOUR_S3_PROFILE_SECRET_KEY
 
 # 일반 파일 저장용 S3 버킷명
 s3_bucket2=your-file-bucket-name
+s3_bucket3=your-log-bucket-name
 
 # 파일 버킷 IAM Access Key
 s3_accessKeyId2=YOUR_S3_FILE_ACCESS_KEY
@@ -210,6 +211,7 @@ ENCKEY_S=your-32byte-base64-academy-secret-key
 | `s3_accessKeyId` | 프로필 버킷 Access Key | AWS IAM Access Key | O |
 | `s3_secretAccessKey` | 프로필 버킷 Secret Key | AWS IAM Secret Key | O |
 | `s3_bucket2` | 파일 저장 S3 버킷명 | 버킷 이름 | O |
+| `s3_bucket3` | 배포 서버 로그 S3 버킷명. 비우면 `altsis-logs` | 버킷 이름 | X |
 | `s3_accessKeyId2` | 파일 버킷 Access Key | AWS IAM Access Key | O |
 | `s3_secretAccessKey2` | 파일 버킷 Secret Key | AWS IAM Secret Key | O |
 | `ENCKEY_E` | 수강 평가 암호화 키 | 32바이트 Base64 문자열 | O |

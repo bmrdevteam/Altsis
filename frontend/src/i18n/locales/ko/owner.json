@@ -154,7 +154,7 @@
     "add": {
       "idRequired": "ID를 입력해주세요",
       "idInvalid": "ID가 형식에 맞지 않습니다",
-      "nameRequired": "이름를 입력해주세요",
+      "nameRequired": "이름을 입력해주세요",
       "nameInvalid": "이름이 형식에 맞지 않습니다",
       "passwordRequired": "비밀번호를 입력해주세요",
       "passwordInvalid": "비밀번호가 형식에 맞지 않습니다",
@@ -170,51 +170,6 @@
       "googleEmail": "구글 로그인 이메일"
     },
     "schools": "소속 학교"
-  },
-  "backup": {
-    "needArray": "JSON 배열 형식으로 업로드해주세요.\n\n___________________\nexample.json\n___________________\n[\n    {\n        _id: \"asdfasdfds\",\n        userId: \"user01\",\n    },\n    {\n        _id: \"qwerqwer\",\n        userId: \"user02\",\n    })\n]",
-    "model": {
-      "schools": "학교",
-      "users": "사용자",
-      "archives": "기록",
-      "seasons": "학기",
-      "registrations": "등록 정보",
-      "syllabuses": "강의계획서",
-      "enrollments": "수강 정보",
-      "forms": "양식",
-      "notifications": "알림"
-    },
-    "option": {
-      "schools": "schools(학교)",
-      "users": "users(사용자)",
-      "archives": "archives(기록)",
-      "seasons": "seasons(학기)",
-      "registrations": "registrations(등록 정보)",
-      "syllabuses": "syllabuses(강의계획서)",
-      "enrollments": "enrollments(수강 정보)",
-      "forms": "forms(양식)",
-      "notifications": "notifications(알림)"
-    },
-    "slow": "데이터 크기에 따라 시간이 오래 소요될 수 있습니다.",
-    "needJson": "JSON 파일을 업로드해주세요.",
-    "backup": "+ 백업",
-    "restore": "+ 복구",
-    "confirmDelete": "정말 삭제하시겠습니까?",
-    "backupTitle": "아카데미 데이터 백업",
-    "select": "선택",
-    "modelName": "모델명",
-    "note": "비고",
-    "creating": "생성중",
-    "restoreTitle": "아카데미 데이터 복구",
-    "needFile": "파일을 선택해주세요.",
-    "pickModel": "모델 선택",
-    "changeFile": "파일 변경",
-    "pickFile": "파일 선택",
-    "noFile": "선택된 파일이 없습니다.",
-    "restoring": "복구중",
-    "sizeKb": "크기(KB)",
-    "backupBtn": "백업",
-    "restoreBtn": "복구"
   },
   "plans": {
     "krw": "{{amount}}원",
@@ -353,15 +308,15 @@
       },
       "mcp": {
         "label": "외부 AI 연결 (MCP)",
-        "hint": "교사가 설정에서 만든 개인 접근 토큰으로 외부 AI 앱이 그 교사의 할 일, 학교 일정, 내 수업, 결재 대기, 학점 규정, 제품 안내를 읽습니다. 저장은 하지 않고 학생 기록·평가·명단은 내보내지 않습니다. 기본은 꺼져 있습니다.",
-        "confirmOn": "외부 AI 연결(MCP)을 켜시겠습니까? 교사가 만든 개인 접근 토큰으로 외부 AI 앱이 그 교사의 할 일·일정·수업·결재 대기·학점 규정을 읽을 수 있습니다. 학생 기록과 평가는 내보내지 않습니다.",
+        "hint": "교사가 연결한 외부 AI 앱이 그 교사의 할 일, 일정, 수업, 보드, 결재 대기를 읽고 보드 글·활동 초안을 만듭니다. 초안은 교사가 Altsis에서 확인을 눌러야 저장됩니다. 학생이 쓴 보드 글과 댓글은 이름만 가린 채 나가고, 학생 기록·평가·명단은 나가지 않습니다. 기본은 꺼져 있습니다.",
+        "confirmOn": "외부 AI 연결(MCP)을 켜시겠습니까? 교사가 연결한 외부 AI 앱이 그 교사의 할 일·일정·수업·보드·결재 대기를 읽고 보드 글·활동 초안을 만들 수 있습니다. 학생이 쓴 보드 글과 댓글은 이름만 가린 채 나갑니다. 학생 기록·평가·명단은 나가지 않습니다.",
         "confirmOff": "외부 AI 연결(MCP)을 끄시겠습니까? 이미 만든 토큰으로도 더 이상 조회할 수 없습니다."
       },
       "student": {
         "label": "학생 모드",
-        "hint": "학생 계정에도 Alter를 엽니다. 학교 AI 권한에서 학생을 허용한 곳에서만 보입니다. 학생은 본인 개인 일정·리마인더와 사용법 안내만 쓰고, 다른 사람 정보와 성적·평가·기록은 볼 수 없습니다. 기본은 꺼져 있습니다.",
+        "hint": "학생 계정에도 Alter를 엽니다. 학교 AI 권한에서 학생을 허용한 곳에서만 보입니다. 학생은 본인 개인 일정·리마인더와 사용법 안내만 쓰고, 다른 사람 정보와 성적·평가·기록은 볼 수 없습니다. 교사가 활동에 넣은 AI 챗봇은 이 설정과 상관없이 열립니다. 기본은 꺼져 있습니다.",
         "confirmOn": "학생 모드를 켜시겠습니까? 학교 AI 권한에서 학생을 허용한 곳의 학생이 Alter와 대화합니다. 학생 대화 내용은 AI 제공자에게 전달됩니다. 학생은 본인 개인 일정·리마인더와 사용법 안내만 쓰고, 다른 사람 정보와 성적·기록은 볼 수 없습니다.",
-        "confirmOff": "학생 모드를 끄시겠습니까? 학생 계정에서 Alter가 사라집니다."
+        "confirmOff": "학생 모드를 끄시겠습니까? 학생 계정에서 Alter가 사라집니다. 활동에 넣은 AI 챗봇은 그대로 열립니다."
       },
       "dm": {
         "label": "1:1 메시지",
@@ -448,7 +403,7 @@
       "consent": "만 14세 미만 학생이 AI 기능을 사용하는 경우, 개인정보보호법에 따라 법정대리인 동의를 받아야 합니다.",
       "zdr": "OpenAI를 사용하고 만 14세 미만 학생이 있는 경우, OpenAI 계정에서 Zero Data Retention(ZDR)을 신청해야 합니다.",
       "policy": "아카데미의 개인정보 처리방침에 사용하는 AI 제공자를 처리 위탁·국외 이전 항목으로 기재해야 합니다.",
-      "foot": "Altsis는 AI 사용 고지, 안전 시스템 프롬프트, 교사의 학생 AI 대화 모니터링 기능을 기본 제공하여 위 가이드라인의 안전조치 요건 이행을 지원합니다."
+      "foot": "Altsis는 AI 사용 고지, 안전 시스템 프롬프트, 활동 안 AI 챗봇 대화를 교사가 살피는 기능을 기본 제공하여 위 가이드라인의 안전조치 요건 이행을 지원합니다. Alter와 나눈 대화는 본인만 봅니다."
     },
     "providerKey": "{{provider}} API 키",
     "keyHintEnter": "{{provider}}에서 발급받은 API 키를 입력해주세요.",

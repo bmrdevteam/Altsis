@@ -41,6 +41,7 @@ import UserInfo from "./UserInfo";
 
 import style from "style/pages/userSearchResult/userSearchResult.module.scss";
 import useAPIv2 from "hooks/useAPIv2";
+import { parentCoursesOpen } from "utils/parentCourses";
 import { TRegistration } from "types/registrations";
 import useRegisterAlterUserSearch from "hooks/useRegisterAlterUserSearch";
 import { TabItem } from "components/tab/tabItems";
@@ -63,7 +64,7 @@ type TCourseLists = {
 };
 
 const UserSearchResult = (props: Props) => {
-  const { currentRegistration } = useAuth();
+  const { currentRegistration, currentSchool } = useAuth();
   const { UserAPI, RegistrationAPI, SyllabusAPI, EnrollmentAPI } = useAPIv2();
   const location = useLocation();
 
@@ -204,9 +205,6 @@ const UserSearchResult = (props: Props) => {
   const tabItems = useMemo(() => {
     if (!currentRegistration?.role || !user) return null;
 
-    const allowedRoles = ["admin", "teacher", "parents", "student"];
-    if (!allowedRoles.includes(currentRegistration.role)) return [];
-
     const courseProps = {
       user,
       enrolledCourseList: courseLists.enrolled,
@@ -228,8 +226,11 @@ const UserSearchResult = (props: Props) => {
 
     const items: TabItem[] = [
       tabItem(USER_SEARCH_TAB.schedule, <ScheduleTab user={user} />),
-      tabItem(USER_SEARCH_TAB.timetable, <CoursesTab {...courseProps} view="timeTable" />),
     ];
+    // 학교가 학부모에게 수업을 닫아 두었으면 자녀의 수업을 읽지 못하니 빈 시간표를 보이지 않는다.
+    if (currentRegistration.role !== "parent" || parentCoursesOpen(currentSchool)) {
+      items.push(tabItem(USER_SEARCH_TAB.timetable, <CoursesTab {...courseProps} view="timeTable" />));
+    }
 
     if (coursesLoaded) {
       if (courseLists.enrolled.length > 0) {
@@ -252,6 +253,7 @@ const UserSearchResult = (props: Props) => {
     return items;
   }, [
     currentRegistration?.role,
+    currentSchool,
     user,
     coursesLoaded,
     courseLists.enrolled,
