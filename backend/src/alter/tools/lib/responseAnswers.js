@@ -153,7 +153,8 @@ export const answerShown = (field, value) => {
 /** 이 답에서 보이는 칸들. 문서 자리·결재 칸도 같은 판정을 쓴다(lib/formalResponse.js). */
 export const visibleTo = (fields, data, { now, zone } = {}) => fields.filter((field) => isFieldVisible(field, data, { now, timeZone: zone }));
 
-const conditionText = (field, all) => {
+/** 답에 따라 보이는 칸이면 그 조건 한 마디. */
+export const conditionText = (field, all) => {
   const { enabled, conditions = [], logic } = field.displayCondition || {};
   if (!enabled || !conditions.length) return "";
   const each = conditions.map((one) => `「${label(all.find((other) => String(other._id) === String(one.fieldId)) || { label: one.fieldId })}」 ${one.operator} ${[].concat(one.value ?? "").join("·")}`.trim());

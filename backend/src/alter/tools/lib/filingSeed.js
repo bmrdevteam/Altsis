@@ -15,10 +15,14 @@ import { stated } from "../../core/counts.js";
 import { openCardTools } from "../../core/openCard.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { asksOnly, writesFiling } from "../../routing/rules/intent.js";
+import { asksToFile } from "../../routing/rules/filingAsk.js";
 import { writesOfficial } from "../../routing/rules/officialAsk.js";
 import { isFormalForm } from "./formalResponse.js";
 import { formalSheet, lineTalk, signerAsk } from "./formalSheet.js";
 import { officialDoc } from "./officialDoc.js";
+import { loadFilingPairs } from "./filingForms.js";
+import { namedForm } from "./formFinder.js";
+import { answerGuide, cannotSubmitFor } from "./responseAnswers.js";
 import { saidDatesNote } from "./saidDates.js";
 import { NO_FORM, isWeekdayForm, pickRespondForm, priorResponse } from "./respondTarget.js";
 
@@ -56,6 +60,39 @@ const formalSeed = async (ctx, activity, again) => {
   };
 };
 
+const FILLER = "submit_form_response";
+/** 칸이 여럿인 보통 신청서의 칸 목록. named면 양식 이름만 맞은 것이라 다른 일(응답 보기·고치기)일 수 있다. */
+const plainSeed = async (ctx, activity, { named = false } = {}) => {
+  const { hit } = await pickRespondForm(ctx, activity);
+  if (!hit?.check.allowed || cannotSubmitFor(hit.form, { weekday: isWeekdayForm(hit.form) })) return null;
+  if ((await priorResponse(ctx, hit.form)).kind === "done") return null;
+  ctx.turnFacts.formLookedUp = true;
+  return {
+    links: [],
+    mustSay: [],
+    note: [
+      `[낼 양식(코드가 턴 앞에 읽음)] ${named ? "사용자가 말한 이름과 같은 양식이 보드에 있습니다. 이 양식에 내용을 내 달라는 말이면 문서나 보드 글을 쓰지 말고 이 양식에 냅니다(응답을 보거나 양식을 고치는 일이면 이 안내는 무시). " : ""}양식 찾기·활동 읽기 없이 submit_form_response를 activity "${hit.form._id}"와 answers로 바로 부르세요. 사용자가 말한 값은 모두 맞는 칸에 넣고, 말하지 않은 필수 칸만 한 번에 묻습니다. 확인 카드가 저장 전 확인이라 올릴지 따로 묻지 않습니다.`,
+      saidDatesNote(ctx.userMessage ?? ctx.message),
+    ].filter(Boolean).join(" "),
+    data: dataBlock("filing_form", `「${hit.board.name}」 보드의 활동 「${hit.form.title}」\n${answerGuide(hit.form)}`, { notice: "", maxChars: SHEET_MAX }),
+  };
+};
+
+/**
+ * 기안·신청 낱말이 없어도 학교 양식의 이름을 말하며 써서 내 달라는 말. 낱말 목록으로는 「출장 복명서」·「고장 신고」를 몰라
+ * 보드 글이나 문서를 썼다(2026-12-30 requests 측정). 학교마다 양식 이름이 다르니 이름은 그 학교의 양식에서 찾는다.
+ */
+const namedSeed = async (ctx, text) => {
+  if (asksOnly(text) || !asksToFile(text)) return null;
+  const pairs = await loadFilingPairs(ctx).catch(() => []);
+  const pair = namedForm(pairs.filter((one) => one.check.allowed), text);
+  if (!pair) return null;
+  const id = String(pair.form._id);
+  const found = isFormalForm(pair.form) ? await formalSeed(ctx, id, "") : await plainSeed(ctx, id, { named: true });
+  const opened = found && (ctx.turnFacts.hasTool?.(FILLER) || (await ctx.turnFacts.openTool?.(ctx, FILLER).catch(() => null))?.ok);
+  return opened ? found : null;
+};
+
 /**
  * @param {{ ctx: object, message: string, history?: object[], tools: object[] }} args ctx는 도구 문맥(turnFacts 포함)
  * @returns {Promise<{ links: object[], mustSay: object[], note: string, data?: string } | null>}
@@ -66,8 +103,11 @@ export const loadFilingSeed = async ({ ctx, message, history, tools } = {}) => {
   if (!ctx?.turnFacts) return null;
   const page = ctx.pageContext || {};
   const before = writesFiling(text) ? "" : goingOn(text, history, openCardTools(ctx).includes("submit_form_response"));
-  if (!before && !writesFiling(text)) return writesOfficial(text) && has("write_document") ? { links: [], mustSay: [], ...(await officialDoc({ ...ctx, userMessage: text })) } : null;
-  const fills = Boolean(has("submit_form_response"));
+  if (!before && !writesFiling(text)) {
+    if (writesOfficial(text) && has("write_document")) return { links: [], mustSay: [], ...(await officialDoc({ ...ctx, userMessage: text })) };
+    return onFilingScreen(page) ? null : namedSeed(ctx, text);
+  }
+  const fills = Boolean(has(FILLER));
   if (onFilingScreen(page)) return fills && page.pageType === "activity" && page.formId ? formalSeed(ctx, String(page.formId), before) : null;
   const finder = has("find_my_form");
   if (!finder) return null;
@@ -76,7 +116,7 @@ export const loadFilingSeed = async ({ ctx, message, history, tools } = {}) => {
   const result = await finder.execute({ ...ctx, userMessage: asked }, { query: asked.slice(0, QUERY_MAX) });
   if (!result || result.error) return null;
   const rows = Array.isArray(result.forms) ? result.forms : [];
-  const filled = fills && rows.length === 1 && rows[0].id ? await formalSeed(ctx, rows[0].id, before).catch(() => null) : null;
+  const filled = fills && rows.length === 1 && rows[0].id ? await formalSeed(ctx, rows[0].id, before).then((formal) => formal || (before ? null : plainSeed(ctx, rows[0].id))).catch(() => null) : null;
   if (filled) return filled;
   if (before) return null;
   const forms = rows.map((row) => row.form).filter(Boolean);

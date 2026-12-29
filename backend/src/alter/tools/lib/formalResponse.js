@@ -16,7 +16,7 @@ import { officialBody, withoutUnknownColumns, wrongWeekdays } from "../../../ser
 import { settleSamples } from "../../../services/docForm/samples.js";
 import { checkedTotals, wrongSums } from "../../../services/docForm/sums.js";
 import { approvalValue, circulationValue, lineText, peopleGuide } from "./formalPeople.js";
-import { answerShown, answerValue, isSimpleField, respondentFields, visibleTo } from "./responseAnswers.js";
+import { answerShown, answerValue, conditionText, isSimpleField, respondentFields, visibleTo } from "./responseAnswers.js";
 
 const FORMAL = new Set(["docResponse", "approval", "circulation"]);
 const squash = (text) => String(text || "").replace(/\s+/g, "");
@@ -50,7 +50,7 @@ export const formalGuide = (form, candidates, last, rules = "") => {
   const fields = respondentFields(form);
   const lines = [];
   const simple = fields.filter(isSimpleField);
-  if (simple.length) lines.push(`답 칸(answers): ${simple.map((field) => `「${field.label}」${field.required ? "(필수)" : ""}${field.options?.length ? ` 보기 ${field.options.join("/")}` : ""}`).join(", ")}`);
+  if (simple.length) lines.push(`답 칸(answers): ${simple.map((field) => `「${field.label}」${field.required ? "(필수)" : ""}${field.options?.length ? ` 보기 ${field.options.join("/")}` : ""}${conditionText(field, form.fields)}`).join(", ")}`);
   for (const field of docsOf(form)) lines.push(`문서 「${field.label}」의 자리(document의 slot에 번호나 이름):\n${describeDocResponseSlotsForPrompt(templateOf(field)).list}`);
   lines.push(...peopleGuide(form, fields, candidates, last));
   const manual = manualOf(form);
