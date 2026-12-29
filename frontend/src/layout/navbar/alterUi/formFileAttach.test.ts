@@ -1,4 +1,4 @@
-import { planFormFileAttach } from "./formFileAttach";
+import { asksOnlyToAttach, isFilesOnlyTurn, planFormFileAttach, putFormFiles } from "./formFileAttach";
 
 const receipt = { kind: "image" as const, name: "영수증.jpg", key: "a/alter/s/1.jpg", mimeType: "image/jpeg" };
 const guide = { kind: "text" as const, name: "출장 안내.pdf", key: "a/alter/s/2.pdf" };
@@ -39,5 +39,63 @@ describe("응답 초안과 함께 첨부를 파일 칸에 넣기", () => {
     const fields = [{ fieldId: "f1", label: "영수증", type: "file" }];
     const notUploaded = { kind: "image" as const, name: "영수증.jpg" };
     expect(planFormFileAttach({ fields, attachments: [notUploaded] })).toEqual({ attach: [] });
+  });
+});
+
+describe("넣기만 해 달라는 말", () => {
+  const labels = ["첨부 파일"];
+  test.each([
+    "첨부한 사진을 첨부 파일에 넣어주세요", "이 사진 넣어 줘", "사진 첨부해줘", "영수증 파일 칸에 올려 주세요.", "첨부파일로 추가해 주세요!",
+    "Please attach this photo", "add the attached image to the attachments",
+  ])("%s → AI 없이 넣는다", (text) => expect(asksOnlyToAttach(text, labels)).toBe(true));
+
+  test.each([
+    "", "이 영수증으로 출장 결재 채워 줘", "사진 넣고 제목도 써 줘", "사진 내용을 넣어 줘", "사진에서 금액을 읽어 넣어 줘", "사진을 기안문에 넣어 줘",
+    "사진 넣지 마세요", "첨부한 사진 봐 줘", "첨부 파일", "사진 1장만 넣어 줘", "Describe this photo", "attached photo",
+  ])("%s → AI가 읽는다", (text) => expect(asksOnlyToAttach(text, labels)).toBe(false));
+
+  test("파일 칸의 이름을 말하면 그 칸이다", () => {
+    const fields = [{ fieldId: "f1", label: "활동 모습", type: "file" }, { fieldId: "f2", label: "동의서", type: "file" }];
+    expect(asksOnlyToAttach("동의서에 넣어 줘", ["활동 모습", "동의서"])).toBe(true);
+    expect(planFormFileAttach({ fields, attachments: [guide], userText: "동의서에 넣어 줘", only: true })).toMatchObject({ attach: [guide], fieldId: "f2" });
+  });
+});
+
+describe("초안 없이 파일만 넣기", () => {
+  const place = { api: "/api/ai", season: "s1" };
+  const fields = [{ fieldId: "doc", label: "기안문", type: "docResponse" }, { fieldId: "f1", label: "첨부 파일", type: "file" }];
+  const page = (formId = "form1", applied = 1) => ({
+    getFormResponse: () => ({ formId, formTitle: "", fields, responses: {} }),
+    applyFormResponseDraft: jest.fn(() => ({ applied, skipped: 0 })),
+  });
+  const ask = { formId: "form1", userText: "이 사진 넣어 줘", attachments: [receipt], only: true };
+  const answer = (ok: boolean, body: object) => {
+    global.fetch = jest.fn(async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
+  };
+
+  test("파일 칸이 있는 응답 화면에서만 AI를 건너뛴다", () => {
+    expect(isFilesOnlyTurn(page(), ask.userText, [receipt])).toBe(true);
+    expect(isFilesOnlyTurn(page(), ask.userText, [])).toBe(false);
+    expect(isFilesOnlyTurn(null, ask.userText, [receipt])).toBe(false);
+    expect(isFilesOnlyTurn({ ...page(), getFormResponse: () => ({ formId: "form1", formTitle: "", fields: fields.slice(0, 1), responses: {} }) }, ask.userText, [receipt])).toBe(false);
+  });
+
+  test("다른 칸은 그대로 두고 파일 칸에 덧붙인다", async () => {
+    answer(true, { key: "copy", originalName: "영수증.jpg" });
+    const open = page();
+    const { put, notes } = await putFormFiles(open, ask, place);
+    expect(put).toBe(1);
+    expect(notes).toEqual([{ kind: "attachPut", params: { n: 1, field: "첨부 파일" } }]);
+    expect(open.applyFormResponseDraft).toHaveBeenCalledWith({ byField: {}, fillEmptyOnly: true, files: { f1: [{ key: "copy", originalName: "영수증.jpg" }] } });
+  });
+
+  test("넣지 못하면 넣었다고 하지 않는다", async () => {
+    answer(false, { message: "찾지 못했습니다" });
+    await expect(putFormFiles(page(), ask, place)).resolves.toMatchObject({ put: 0, notes: [{ kind: "attachFailedReason" }] });
+    answer(true, { key: "copy" });
+    await expect(putFormFiles(page("form1", 0), ask, place)).resolves.toMatchObject({ put: 0, notes: [{ kind: "attachFailed" }] });
+    const other = page("form2");
+    await expect(putFormFiles(other, ask, place)).resolves.toMatchObject({ put: 0, notes: [{ kind: "attachFailed" }] });
+    expect(other.applyFormResponseDraft).not.toHaveBeenCalled();
   });
 });
