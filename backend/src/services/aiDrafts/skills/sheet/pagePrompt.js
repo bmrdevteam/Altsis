@@ -19,7 +19,7 @@ export const pagesPrompt = ({ request, source, guide, view, today, styled }) => 
 - name: 아래 탭에 보일 짧은 이름. title: 맨 위의 큰 제목. sub: 그 아래 한 줄(언제·누가·어떻게 적는지)
 - columns: 왼쪽부터 열. label은 서로 다르게 짧게. kind는 text(글), center(짧은 글·날짜·시각·표시), number(수), money(금액), percent(비율, 0.4가 40%로 보임)
   - formula: 그 열을 모든 줄에서 셈할 때의 수식. 적으면 rows의 그 칸은 ""로 둠
-  - total: 표 끝의 합계 줄에 놓을 것. sum·average·count·max·min 또는 수식. 합계가 뜻이 있는 열에만. 첫 열의 total에는 그 줄의 이름을 글로 적음("합계", "반 평균")
+  - total: 표 끝의 합계 줄에 놓을 것. sum·average·count·max·min 또는 수식. 합계가 뜻이 있는 열에만(장부는 수입과 지출을 서로 다른 열에 둠: 한 열에 섞으면 합계가 틀린 돈이 됨). 첫 열의 total에는 그 줄의 이름을 글로 적음("합계", "반 평균")
   - total2: 합계 줄 바로 아래에 한 줄 더 둘 때만(합계 줄과 평균 줄). 적는 법은 total과 같음. 이미 합계 줄이 있는데 평균 줄을 넣어 달라면 total은 그대로 두고 total2에 적음
 - rows: 아는 값을 줄마다 columns 차례대로. 모르는 칸은 ""
 - blank: 앞으로 적을 빈 줄의 수. 기록장·장부·신청 명단처럼 채워 갈 표면 10~30, 이미 다 찬 표면 0

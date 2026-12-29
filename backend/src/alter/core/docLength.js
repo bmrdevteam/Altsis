@@ -72,10 +72,12 @@ export const spokenMinutes = (request) => {
   const near = text.slice(said[0].index, said[0].index + said[0][0].length + SPOKEN_NEAR);
   return near.includes(READ_ALOUD) || near.includes(SPEAK) ? plain(said[0][1]) : 0;
 };
-export const spokenNote = (request) => {
+/** 답에 바로 쓴 판은 700~1,100자에 그치고 「약 1,400자」라고 했고, 문서로 쓴 판은 코드가 세어 1,100~1,500자였다(2026-12-29 ch-04d 마흔 판). */
+const IN_DOC = " 글은 답에 바로 쓰지 말고 write_document로 문서에 쓰세요(분량을 프로그램이 셉니다).";
+export const spokenNote = (request, canWrite = false) => {
   const minutes = spokenMinutes(request);
   return minutes
-    ? `${minutes}분 동안 소리 내어 읽는 글은 ${(minutes * PER_MINUTE).toLocaleString("ko-KR")}자쯤입니다(1분에 ${PER_MINUTE}자). 제목·번호·글머리표 없이 그대로 읽을 수 있는 문장으로 쓰세요. 받은 사실이 적으면 보거나 들은 것처럼 지어내지 말고, 받은 내용의 뜻과 까닭, 듣는 사람에게 부탁하거나 제안할 일을 풀어 씁니다. 답에는 실제 글이 몇 분쯤인지 사실대로 적습니다.`
+    ? `${minutes}분 동안 소리 내어 읽는 글은 ${(minutes * PER_MINUTE).toLocaleString("ko-KR")}자쯤입니다(1분에 ${PER_MINUTE}자). 제목·번호·글머리표 없이 그대로 읽을 수 있는 문장으로 쓰세요. 받은 사실이 적으면 보거나 들은 것처럼 지어내지 말고, 받은 내용의 뜻과 까닭, 듣는 사람에게 부탁하거나 제안할 일을 풀어 씁니다. 답에는 실제 글이 몇 분쯤인지 사실대로 적습니다.${canWrite ? IN_DOC : ""}`
     : "";
 };
 
