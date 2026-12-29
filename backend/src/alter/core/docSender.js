@@ -42,6 +42,19 @@ export const hostSchool = ({ said = "", title = "", content = "", schoolName = "
   return asked.some((after) => (after.includes(APPROVAL) || after.includes(PURCHASE)) && !goesThere(after)) ? name : "";
 };
 
+const SIGN_MARKS = " *_#>-|";
+const bareLine = (line) => [...line].filter((char) => !SIGN_MARKS.includes(char)).join("");
+/**
+ * 글 끝 줄이 사용자가 말한 다른 학교의 이름뿐이면 그 학교, 아니면 "". 「느티중학교」로 맺은 학생 안내문에 로그인한 학교
+ * 이름이 한 줄 더 붙어 보낸 곳이 둘이 됐다(2026-12-29 ch-06d).
+ */
+export const signedSchool = ({ said = "", content = "", schoolName = "" }) => {
+  const own = ownOf(schoolName).name;
+  const last = bareLine(String(content).trimEnd().split("\n").pop() || "");
+  const [one] = schoolsIn(last);
+  return own && one && one.name !== own && last === one.name + (one.signed ? HEAD : "") && String(said).includes(one.name) ? one.name : "";
+};
+
 const STEMS = Object.freeze({ [KINDS.primary]: "초등", [KINDS.middle]: "중학", [KINDS.high]: "고등" });
 const GRADE = /(?<!\p{L})(\p{L})\d/gu;
 /** 사용자가 말한 학교급(「초5」·「고등학교」). */

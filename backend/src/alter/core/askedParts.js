@@ -28,3 +28,15 @@ export const missingAsked = (request, content) => {
     .filter(({ words }) => !lines.some((line) => words.every((word) => line.includes(word)) || (HEADING.test(line) && line.includes(words[0]))))
     .map(({ item }) => item);
 };
+
+const LABELED = /^\s*[-*•]?\s*(\p{L}[\p{L} ·]{1,11}?)\s*[:：]\s*\S/u;
+const MIN_LABELS = 3;
+/**
+ * 「기간: … / 대상: … / 기대 효과: …」처럼 이름표를 단 글을 붙여 넣고 고쳐 달라고 했는데 문서에서 통째로 빠진 이름표.
+ * 지난해 계획서를 올해 것으로 바꾸며 「기대 효과」 줄을 말없이 뺀 판이 45판 가운데 25판이었다(2026-12-29 ch-13a).
+ */
+export const missingGiven = (request, content) => {
+  const labels = [...new Set(String(request || "").split("\n").map((line) => line.match(LABELED)?.[1].trim()).filter(Boolean))];
+  const doc = String(content || "").replace(/\s/g, "");
+  return labels.length < MIN_LABELS ? [] : labels.filter((label) => !doc.includes(label.slice(0, 2)));
+};
