@@ -1,4 +1,4 @@
-/alter-eval set=chain only=ch-48b,ch-49b,ch-50b,ch-51b,ch-52b,ch-53b,ch-54b,ch-55b
+/alter-eval set=chain only=ch-31b,ch-32b,ch-33b,ch-34b,ch-35b,ch-36b,ch-37b,ch-38b
 code=6a9dbdf34b1edcb1995b91364d89967b6c76cd15
-# 지시문 시험 gbc0r2p2 (2026-12-29T11:34:19Z)
-guide=
+# 지시문 시험 gbc5r1p0 (2026-12-29T11:34:28Z)
+guide=c5
