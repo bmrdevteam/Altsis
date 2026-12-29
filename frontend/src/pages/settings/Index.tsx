@@ -10,6 +10,7 @@ import {
   DEFAULT_ALTER_TAB,
   isAlterTab,
   isSettingsMenuVisible,
+  isStudentOnly,
   resolveSettingsTab,
   SettingsTab,
 } from "./settingsTab";
@@ -54,9 +55,12 @@ const sectionComponents: Record<SettingsTab, JSX.Element> = {
 const Settings = () => {
   const navigate = useAppNavigate();
   const { t } = useTranslation("settings");
-  const { currentUser } = useAuth();
+  const { currentUser, currentRegistration } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const open = { isParent: currentUser?.isParent === true };
+  const open = {
+    isParent: currentUser?.isParent === true,
+    isStudent: isStudentOnly(currentUser?.auth, currentRegistration?.role),
+  };
   const visibleSections = sections.filter((section) =>
     isSettingsMenuVisible(section.key, open)
   );
