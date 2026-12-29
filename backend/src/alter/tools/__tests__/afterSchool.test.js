@@ -2,6 +2,7 @@ import { expectCardSaid } from "./helpers/cardSaid.js";
 import { afterSchoolRedo, lastClassOn, dayShapeFromForm, pickTimeWord, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
 import createCalendarEvent from "../defs/createCalendarEvent.tool.js";
 import { dayEventsLine, clashNote } from "../lib/timeClash.js";
+import { saidOf } from "../../core/say.js";
 
 const courses = [
   { classTitle: "2학년 과학", time: [{ label: "수5", day: "수", start: "13:40", end: "14:25" }, { label: "월2", day: "월", start: "09:55", end: "10:40" }] },
@@ -139,6 +140,13 @@ describe("그날을 덮는 학교 행사는 종일 일정 카드에도 적는다
     expect(dayEventsLine([exam, meeting], "2026-12-16")).toBe(" 이 날 학교 일정: 2학기 기말고사(12월 16일~12월 18일).");
     expect(dayEventsLine([{ ...exam, recurrence: { type: "weekly" } }], "2026-12-16")).toBe("");
     expect(dayEventsLine([exam], "2026-12-19")).toBe("");
+  });
+
+  test("다른 언어 화면에는 행사 날짜를 값으로 넘긴다(영어 카드에 「12월 16일」이 섞였다)", () => {
+    const trip = { title: "체험학습", start: new Date(Date.UTC(2026, 11, 16)), end: new Date(Date.UTC(2026, 11, 16)), isAllDay: true };
+    const days = { key: "say.value.eventDays", params: { title: "2학기 기말고사", day: "2026-12-16", dayTo: "2026-12-18" } };
+    expect(saidOf(dayEventsLine([exam], "2026-12-16"))).toEqual({ key: "say.note.dayEvents", params: { listSay: days } });
+    expect(saidOf(dayEventsLine([trip, exam], "2026-12-16"))).toEqual({ key: "say.note.dayEventsTwo", params: { list: "체험학습", otherSay: days } });
   });
 
   test("종일 일정과 시각 일정 모두 그날 행사를 붙인다", async () => {
