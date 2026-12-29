@@ -1,6 +1,7 @@
 import { Editor } from "@tiptap/core";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
 import { protectDateLines } from "./dateLineMarkers";
+import { preprocessMarkdownForViewer } from "./preprocessMarkdownForViewer";
 import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 
 jest.mock("./canvas/CanvasCodeEditor", () => ({ __esModule: true, default: () => null }));
@@ -26,6 +27,12 @@ describe("줄 첫머리 날짜(#2935)", () => {
     expect(itemsOf(open("- 2027. 6. 18. 개최\n- 6. 21.(월) 정리").getHTML())).toEqual(["2027. 6. 18. 개최", "6. 21.(월) 정리"]);
     expect(itemsOf(open("1. 2. 3. 순서").getHTML()).length).toBeGreaterThan(1);
     expect(protectDateLines("1. 가\n2. 나\n10. 12명 참가")).toBe("1. 가\n2. 나\n10. 12명 참가");
+  });
+
+  test("보는 화면은 태그나 「<」가 함께 있어도 날짜를 지킨다", () => {
+    for (const before of ["글<br>", "> [!note] 알림\n> 둘\n", "3 < 5"])
+      for (const escapeRawHtml of [true, false]) expect(preprocessMarkdownForViewer(`${before}\n2027. 4. 5.(월)`, { escapeRawHtml })).toMatch(/2027&#46; 4\. 5\.\(월\)$/);
+    expect(preprocessMarkdownForViewer("글<br>\n`2027. 4. 5.`")).toContain("`2027. 4. 5.`");
   });
 
   test("코드 울타리 안은 바꾸지 않는다", () => {
