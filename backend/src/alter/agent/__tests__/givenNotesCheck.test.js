@@ -29,7 +29,7 @@ describe("적어 준 메모로 쓴 글을 메모와 대조하기", () => {
     };
     const out = await matchGivenNotes({ text, message, generate });
     expect(out.startsWith(text)).toBe(true);
-    expect(out.slice(text.length)).toMatch(/말씀에 없어 제가 정해 넣은 내용입니다: 「차분하게 자기 일을/);
+    expect(out.slice(text.length)).toMatch(/제가 미루어 쓴 평가가 들어 있습니다: 「차분하게 자기 일을/);
   });
   it("메모를 적어 주지 않은 말이면 모델을 부르지 않는다", async () => {
     const generate = jest.fn();

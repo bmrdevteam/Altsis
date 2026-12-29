@@ -100,5 +100,7 @@ export const withTold = (text, told, { where = "문서" } = {}) => {
   const left = told.filter((one) => !said.includes(squash(one)));
   if (!left.length) return text;
   const more = left.length > TELL_MAX ? `. 이런 곳이 ${where}에 ${left.length - TELL_MAX}곳 더 있으니 보내기 전에 훑어봐 주세요.` : "";
-  return `${text}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: ${left.slice(0, TELL_MAX).map((one) => `「${one}」`).join(", ")}${more}`;
+  // 기록 글의 줄에는 받은 일과 미루어 쓴 평가가 섞여 있어 「말씀에 없는 내용」이라 하면 틀린 말이 된다(rectt2).
+  const what = where === "문서" ? "말씀에 없어 제가 정해 넣은 내용입니다" : "적어 주신 일에서 제가 미루어 쓴 평가가 들어 있습니다";
+  return `${text}\n\n확인해 주세요. ${what}: ${left.slice(0, TELL_MAX).map((one) => `「${one}」`).join(", ")}${more}`;
 };
