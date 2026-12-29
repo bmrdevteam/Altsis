@@ -19,7 +19,6 @@
     "backend/src/alter/tools/lib/timeClash.js": 1,
     "backend/src/controllers/calendarEvents.js": 8,
     "backend/src/controllers/seasons.js": 15,
-    "backend/src/middleware/requestTracker.js": 1,
     "backend/src/migrations/postVisibilityPublic.js": 1,
     "backend/src/models/AlterSchedule.js": 1,
     "backend/src/routes/alterAnswerExportHandler.js": 2,
