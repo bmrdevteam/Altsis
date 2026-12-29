@@ -65,11 +65,11 @@ export const wantsPlan = ({ input = {}, ctx = {} } = {}) => {
 };
 
 /** 학원 모델로 계획 한 번. 시험용 대본·바꿔 끼운 모델(provider.generate)이면 계획하지 않는다(null). */
-const defaultComplete = (provider = {}) => {
+export const defaultComplete = (provider = {}) => {
   if (typeof provider.generate === "function" || provider.scriptedPlan || !provider.apiKey) return null;
   return async (req) => {
     const { llm } = await import("../../../services/alterLlm.js");
-    const out = await llm.plain({ provider: provider.id, apiKey: provider.apiKey, model: provider.model, ...req, temperature: 0, maxTokens: PLAN_MAX_TOKENS });
+    const out = await llm.plain({ provider: provider.id, apiKey: provider.apiKey, model: provider.model, temperature: 0, maxTokens: PLAN_MAX_TOKENS, ...req });
     if (out?.usage && typeof provider.onComplete === "function") provider.onComplete(out.usage);
     return out;
   };

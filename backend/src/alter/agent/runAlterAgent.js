@@ -71,7 +71,7 @@ const schedulesOn = (ctx) => !ctx.academy || ctx.academy.alterSchedulesEnabled =
 export const depsForMode = (mode, ctx = {}) => {
   // 이벤트 예약은 다른 사람이 보낸 글(메시지·제출)을 읽으므로, 그 글이 검색어로 밖에 나가지 않게 웹 검색을 주지 않는다.
   const webSearchEnabled = mode !== "event" && ctx.academy?.webSearchEnabled === true;
-  const imageFlag = ctx.academy?.imageGenEnabled === true;
+  const imageFlag = ctx.academy?.imageGenEnabled === true && !ctx.secondTry; // 견줄 둘째 시도(runners/chat/pickBest.js)는 그림을 만들지 않는다
   const imageGenEnabled = mode === "chat" && imageFlag;
   const shared = {
     webSearchEnabled,
