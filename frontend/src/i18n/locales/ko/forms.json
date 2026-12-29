@@ -1451,7 +1451,7 @@
     },
     "limit": "받는 수",
     "pickField": "문항 고르기",
-    "changeField": "바꾸기",
+    "join": "이 문항도 넣기",
     "dropField": "{{name}} 빼기"
   },
   "slots": {

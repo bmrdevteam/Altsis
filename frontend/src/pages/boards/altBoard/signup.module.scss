@@ -1,20 +1,15 @@
-/* 신청 방식: 만드는 화면의 카드와 자리 만들기, 응답 화면의 자리 표시 */
+/* 신청 방식: 문항의 「고급 설정」 안의 설정과 자리 만들기, 응답 화면의 자리 표시 */
 
-.card {
+.signup {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-bottom: 12px;
-  padding: 18px 20px;
-  border: 1px solid var(--border-default-color, var(--border-color));
-  border-radius: 12px;
-  background: var(--background-color);
+  gap: 8px;
 }
 
 .title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--text-color-1);
 }
 
@@ -27,10 +22,10 @@
 .mode {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  min-height: 60px;
-  padding: 10px 14px;
+  min-height: 50px;
+  padding: 6px 12px;
   border: 1px solid var(--border-default-color, var(--border-color));
   border-radius: 10px;
   background: var(--background-color);
@@ -47,11 +42,6 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
-
-  :global(.material-symbols-outlined) {
-    flex-shrink: 0;
-    font-size: 22px;
-  }
 }
 
 .modeOn {
@@ -66,21 +56,22 @@
   min-width: 0;
 
   strong {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
   }
 
   small {
-    font-size: 12px;
+    font-size: 11px;
     color: var(--text-color-2);
   }
 }
 
 .rule,
 .slots {
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--background-color-2);
+  padding: 10px 12px;
+  border: 1px solid var(--border-default-color, var(--border-color));
+  border-radius: 8px;
+  background: var(--background-color);
 }
 
 .rule {
@@ -325,10 +316,6 @@
 }
 
 @media (max-width: 700px) {
-  .card {
-    padding: 14px;
-  }
-
   .modes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;

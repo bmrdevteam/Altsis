@@ -95,8 +95,9 @@ import ApprovalCirculationPicker, {
   approvalCandidatesForForm,
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
+import FormIcon from "./FormIcon";
 import SettingsHint from "./SettingsHint";
-import SignupCard from "./SignupCard";
+import FieldSignup from "./FieldSignup";
 import { guardAfterTypeChange, signupBadgeOf, signupRuleOf } from "./signupRule";
 import {
   CONDITION_OPERATORS,
@@ -1254,31 +1255,22 @@ const AltFormBuilder = ({
 
   // ─── Render helpers ───
 
-  const MI = ({ icon, size = 20 }: { icon: string; size?: number }) => (
-    <span
-      className="material-symbols-outlined"
-      style={{ fontSize: size, lineHeight: 1 }}
-    >
-      {icon}
-    </span>
-  );
-
   const renderOptionIcon = (type: TAltFormFieldType) => {
     if (type === "radio")
       return (
         <span className={style.optionIcon}>
-          <MI icon="radio_button_unchecked" />
+          <FormIcon name="radio_button_unchecked" />
         </span>
       );
     if (type === "checkbox" || type === "multiSelect")
       return (
         <span className={style.optionIcon}>
-          <MI icon="check_box_outline_blank" />
+          <FormIcon name="check_box_outline_blank" />
         </span>
       );
     return (
       <span className={style.optionIcon}>
-        <MI icon="arrow_drop_down_circle" />
+        <FormIcon name="arrow_drop_down_circle" />
       </span>
     );
   };
@@ -2126,7 +2118,7 @@ const AltFormBuilder = ({
                       setSteps(steps.filter((_, i) => i !== si))
                     }
                   >
-                    <MI icon="close" size={16} />
+                    <FormIcon name="close" size={16} />
                   </button>
                 </div>
                 {step.approver?.userId ? (
@@ -2283,6 +2275,7 @@ const AltFormBuilder = ({
           {renderConditionEditor(fieldIndex)}
         </div>
 
+        <FieldSignup field={field} fields={fields} onChange={setFields} formId={currentFormId} isDirty={isDirty} onSave={() => handleSave("keep")} />
         {renderQuizSettings(fieldIndex)}
         {renderAssessmentFieldSettings(fieldIndex)}
       </div>
@@ -2310,7 +2303,7 @@ const AltFormBuilder = ({
             setActiveFieldId(null);
           }}
         >
-          <MI icon="drag_indicator" size={20} />
+          <FormIcon name="drag_indicator" size={20} />
         </span>
       </div>
 
@@ -2442,7 +2435,7 @@ const AltFormBuilder = ({
                   title={t("builder.field.removeOption")}
                   aria-label={t("builder.field.removeOptionAria", { n: oi + 1 })}
                 >
-                  <MI icon="close" size={18} />
+                  <FormIcon name="close" size={18} />
                 </button>
               </div>
             ))}
@@ -2539,14 +2532,14 @@ const AltFormBuilder = ({
             onClick={() => duplicateField(index)}
             title={t("builder.field.copy")}
           >
-            <MI icon="content_copy" size={20} />
+            <FormIcon name="content_copy" size={20} />
           </button>
           <button
             className={`${style.iconBtn} ${style.iconBtnDanger}`}
             onClick={() => removeField(index)}
             title={t("builder.action.delete")}
           >
-            <MI icon="delete" size={20} />
+            <FormIcon name="delete" size={20} />
           </button>
         </div>
       </div>
@@ -2565,7 +2558,7 @@ const AltFormBuilder = ({
         title={t("builder.add.default")}
         aria-label={t("builder.add.aria")}
       >
-        <MI icon="add" size={22} />
+        <FormIcon name="add" size={22} />
       </button>
       <div className={style.toolbarDivider} />
       <button
@@ -2575,7 +2568,7 @@ const AltFormBuilder = ({
         onClick={() => addFieldOfType("text")}
         title={t("fieldType.text")}
       >
-        <MI icon="short_text" size={22} />
+        <FormIcon name="short_text" size={22} />
       </button>
       <button
         type="button"
@@ -2584,7 +2577,7 @@ const AltFormBuilder = ({
         onClick={() => addFieldOfType("textarea")}
         title={t("fieldType.textarea")}
       >
-        <MI icon="notes" size={22} />
+        <FormIcon name="notes" size={22} />
       </button>
       <div className={style.toolbarDivider} />
       <button
@@ -2594,7 +2587,7 @@ const AltFormBuilder = ({
         onClick={() => addFieldOfType("radio")}
         title={t("fieldType.radio")}
       >
-        <MI icon="radio_button_checked" size={22} />
+        <FormIcon name="radio_button_checked" size={22} />
       </button>
       <button
         type="button"
@@ -2603,7 +2596,7 @@ const AltFormBuilder = ({
         onClick={() => addFieldOfType("multiSelect")}
         title={t("fieldType.multiSelect")}
       >
-        <MI icon="check_box" size={22} />
+        <FormIcon name="check_box" size={22} />
       </button>
       <button
         type="button"
@@ -2612,7 +2605,7 @@ const AltFormBuilder = ({
         onClick={() => addFieldOfType("select")}
         title={t("fieldType.select")}
       >
-        <MI icon="arrow_drop_down_circle" size={22} />
+        <FormIcon name="arrow_drop_down_circle" size={22} />
       </button>
       <div className={style.toolbarDivider} />
       <button
@@ -2622,7 +2615,7 @@ const AltFormBuilder = ({
         onClick={() => addFieldOfType("content")}
         title={t("fieldType.content")}
       >
-        <MI icon="article" size={22} />
+        <FormIcon name="article" size={22} />
       </button>
       <button
         type="button"
@@ -2631,7 +2624,7 @@ const AltFormBuilder = ({
         onClick={() => addFieldOfType("docResponse")}
         title={t("fieldType.docResponse")}
       >
-        <MI icon="edit_note" size={22} />
+        <FormIcon name="edit_note" size={22} />
       </button>
       {canAddAiChat && (
         <button
@@ -2641,7 +2634,7 @@ const AltFormBuilder = ({
           onClick={() => addFieldOfType("aiChat")}
           title={t("fieldType.aiChat")}
         >
-          <MI icon="smart_toy" size={22} />
+          <FormIcon name="smart_toy" size={22} />
         </button>
       )}
       <button
@@ -2652,7 +2645,7 @@ const AltFormBuilder = ({
         title={t("builder.canvas")}
         aria-label={t("builder.canvas")}
       >
-        <MI icon="code_blocks" size={22} />
+        <FormIcon name="code_blocks" size={22} />
       </button>
       <button
         type="button"
@@ -2661,7 +2654,7 @@ const AltFormBuilder = ({
         onClick={() => addFieldOfType("date")}
         title={t("fieldType.date")}
       >
-        <MI icon="calendar_today" size={22} />
+        <FormIcon name="calendar_today" size={22} />
       </button>
       <div className={style.toolbarDivider} />
       <button
@@ -2672,7 +2665,7 @@ const AltFormBuilder = ({
         title={t("fieldType.signature")}
         aria-label={t("fieldType.signature")}
       >
-        <MI icon="signature" size={22} />
+        <FormIcon name="signature" size={22} />
       </button>
       <button
         type="button"
@@ -2682,7 +2675,7 @@ const AltFormBuilder = ({
         title={t("fieldType.drawing")}
         aria-label={t("fieldType.drawing")}
       >
-        <MI icon="draw" size={22} />
+        <FormIcon name="draw" size={22} />
       </button>
       <button
         type="button"
@@ -2692,7 +2685,7 @@ const AltFormBuilder = ({
         title={t("builder.add.location")}
         aria-label={t("builder.add.location")}
       >
-        <MI icon="location_on" size={22} />
+        <FormIcon name="location_on" size={22} />
       </button>
       <button
         type="button"
@@ -2702,7 +2695,7 @@ const AltFormBuilder = ({
         title={t("deposit.label")}
         aria-label={t("deposit.label")}
       >
-        <MI icon={DEPOSIT_ICON} size={22} />
+        <FormIcon name={DEPOSIT_ICON} size={22} />
       </button>
     </div>
   );
@@ -3523,7 +3516,7 @@ const AltFormBuilder = ({
                                     setRubricDragOverIndex(null);
                                   }}
                                 >
-                                  <MI icon="drag_indicator" size={18} />
+                                  <FormIcon name="drag_indicator" size={18} />
                                 </button>
                                 {rubrics.length > 1 && (
                                   <button
@@ -3679,8 +3672,8 @@ const AltFormBuilder = ({
                                                   setLevelDragOver(null);
                                                 }}
                                               >
-                                                <MI
-                                                  icon="drag_indicator"
+                                                <FormIcon
+                                                  name="drag_indicator"
                                                   size={16}
                                                 />
                                               </button>
@@ -4113,7 +4106,6 @@ const AltFormBuilder = ({
         {builderTab === "form" && (
           <div className={style.formFieldsWithToolbar}>
             <div className={style.formFieldsList}>
-              <SignupCard fields={fields} onChange={setFields} formId={currentFormId} isDirty={isDirty} onSave={() => handleSave("keep")} />
               {fields.map((field, index) => {
                 const isActive = activeFieldId === field._id;
                 const signupBadge = signupBadgeOf(signupRule, field);
@@ -4162,7 +4154,7 @@ const AltFormBuilder = ({
                               onDragEnd={handleFieldDragEnd}
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <MI icon="drag_indicator" size={18} />
+                              <FormIcon name="drag_indicator" size={18} />
                             </span>
                             {isModernStyle ? (
                               <span className={style.fieldNumber}>
@@ -4173,8 +4165,8 @@ const AltFormBuilder = ({
                                 className={style.fieldCollapsedIcon}
                                 aria-hidden
                               >
-                                <MI
-                                  icon={fieldKindIcon(field)}
+                                <FormIcon
+                                  name={fieldKindIcon(field)}
                                   size={18}
                                 />
                               </span>
