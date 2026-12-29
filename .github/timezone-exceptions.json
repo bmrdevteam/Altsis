@@ -9,7 +9,7 @@
       "max": 1,
       "reason": "CTRL 토큰의 월 한도는 플랫폼(운영사) 단위의 과금 달이다. 학원마다 달이 바뀌는 순간이 다르면 정산이 갈라지므로 모든 학원을 서울 달로 센다."
     },
-    "backend/src/middleware/requestTracker.js": {
+    "backend/src/services/usage/meter.js": {
       "max": 1,
       "reason": "요청 통계(RequestStat)의 날짜 열쇠는 UTC 날짜다. 이미 쌓인 통계와 이어지는 저장 열쇠라 바꾸지 않는다(계획 결정 4)."
     },
