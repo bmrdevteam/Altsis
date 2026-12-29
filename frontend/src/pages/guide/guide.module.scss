@@ -270,23 +270,105 @@
   text-decoration: underline;
 }
 
+/* 휴대폰: 차례는 위쪽 한 줄로 접고, 펴면 글을 덮는다. 전환 너비는 GuideToc.tsx와 같다 */
 @media (max-width: 800px) {
   .guide_page {
+    position: relative;
     flex-direction: column;
-    height: auto;
-    min-height: calc(100vh - 56px);
-    overflow: visible;
   }
 
   .toc {
     width: 100%;
     min-width: 0;
     height: auto;
-    max-height: 40vh;
-    padding: 14px 12px 18px;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .toc_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 12px 0 16px;
+  }
+
+  .toc_title {
+    margin: 0;
+    padding: 6px 11px 5px;
+    border-bottom-width: 3px;
+    font-size: 14px;
+  }
+
+  .toc svg {
+    flex-shrink: 0;
+    fill: currentColor;
+  }
+
+  .toc .toc_toggle {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 6px;
+    width: auto;
+    height: 40px;
+    padding: 0 10px 0 14px;
+    border: 1px solid #3c6e6a;
+    border-radius: 8px;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &[aria-expanded="true"] {
+      background-color: var(--dim);
+    }
+  }
+
+  .toc_list {
+    position: absolute;
+    z-index: 2;
+    inset: 56px 0 0;
+    padding: 4px 12px 32px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--deep);
+  }
+
+  .toc .toc_home {
+    padding: 10px;
+    font-size: 15px;
+  }
+
+  .toc_section {
+    margin-top: 0;
+    padding: 4px 0;
+  }
+
+  .toc .toc_section_btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+    font-size: 16px;
+  }
+
+  .toc_items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: 6px;
+  }
+
+  .toc .toc_item {
+    min-height: 38px;
+    padding: 7px 8px 7px 16px;
+    font-size: 15px;
+    word-break: keep-all;
   }
 
   .body {
+    height: auto;
+    min-height: 0;
     padding: 24px 20px 56px;
   }
 

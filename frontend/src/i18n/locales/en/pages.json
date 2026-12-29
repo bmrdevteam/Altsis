@@ -447,6 +447,7 @@
   },
   "guide": {
     "tocLabel": "Altsis guide contents",
+    "toc": "Contents",
     "title": "Altsis Guide",
     "index": "All contents",
     "notFound": "Document not found.",
