@@ -31,6 +31,8 @@ describe("말하는 시간으로 정한 분량", () => {
     const said = "이걸로 교사 회의에서 5분 동안 읽을 전달 글 써 줘";
     expect(spokenMinutes(said)).toBe(5);
     expect(spokenNote(said)).toContain("1,500자");
+    expect(spokenNote(said)).not.toContain("write_document");
+    expect(spokenNote(said, true)).toContain("write_document로 문서에");
     expect(lengthMiss(said, "가".repeat(770))).toEqual({ asked: 1500, real: 770 });
     expect(lengthMiss(said, "가".repeat(1400))).toBeNull();
   });

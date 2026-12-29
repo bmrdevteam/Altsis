@@ -216,7 +216,15 @@ const offersCard = (flat) => flat.includes(OFFER) || (flat.includes(IF_YOU) && f
  * 써 달라는 말에 「출장 신청 기안을 작성했습니다」라고만 하고 글도 카드도 없는 짧은 답(2026-12-29 ch-04d·06d·06b). 답에 글을 써냈으면 길다.
  */
 const WROTE = "작성했습니다";
-const claimsWritten = (flat, text, asksNew) => asksNew && flat.includes(WROTE) && String(text).trim().length < WRITTEN_OUT && !TABLE_RE.test(String(text));
+/**
+ * 그보다 길어도 「문서」를 말하면서 제목 줄·구분선이 없으면 안내말뿐인 답이다: 「기안 문서를 작성했습니다」 뒤에 확인할 것 다섯 줄만
+ * 적은 334자를 글로 보고 넘겼다(2026-12-29 ch-02b 두 판).
+ */
+const NOTES_ONLY = 700;
+const DOC = "문서";
+const LAID_OUT_RE = /^\s*(#{1,6} |---|\*\*[^*]+\*\*\s*$)/m;
+const wroteNothing = (text) => text.length < WRITTEN_OUT || (text.length < NOTES_ONLY && text.includes(DOC) && !LAID_OUT_RE.test(text));
+const claimsWritten = (flat, text, asksNew) => asksNew && flat.includes(WROTE) && wroteNothing(String(text).trim()) && !TABLE_RE.test(String(text));
 export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = null, asksNew = false }) => {
   // 앞서 만든 문서가 대화에 있고 답이 무엇을 했다고 말하지 않으면, 그 카드의 버튼을 안내하는 말이다. 되돌리면 맞는 답을 두 번 쓴다
   // (2026-12-26 context-thanks·context-pdf-question: 「고마워!」에 5.5 Alt).

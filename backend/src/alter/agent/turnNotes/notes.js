@@ -157,7 +157,7 @@ export const TURN_NOTES = [
   { id: "table-only", when: "일정표·점검표 같은 표 문서만 부탁함(ch-12d)", applies: (t) => t.mode === "chat" && asksTableOnly(t.message), text: () => TABLE_ONLY },
   { id: "open-text", when: "문서 카드 없이 답에 바로 쓴 글을 고쳐 달라고 함(ch-19c·04b)", applies: (t) => t.mode === "chat" && !t.priorDoc, text: (t) => openTextNote({ message: t.message, history: t.input?.history, revises: mayEditDoc(t.message, true), openWork: Boolean(t.ctx.pageContext?.priorFormDraft || t.ctx.pageContext?.priorWebApp || openCardOf(t.ctx)) }) },
   { id: "rename-fits", when: "앞 문서의 이름·주제를 다른 것으로 바꿈", applies: (t) => t.message.includes(INTO) && mayEditDoc(t.message, t.priorDoc), text: () => RENAME_FITS },
-  { id: "spoken-length", when: "「5분 동안 읽을 글」처럼 말하는 시간으로 분량을 정함", text: (t) => spokenNote(t.message) },
+  { id: "spoken-length", when: "「5분 동안 읽을 글」처럼 말하는 시간으로 분량을 정함", text: (t) => spokenNote(t.message, t.mode === "chat" && hasTool(t, "write_document")) },
   { id: "test-items", when: "문항이나 활동지를 말함", applies: (t) => t.mode === "chat" && (asksToWrite(t.message) || mayEditDoc(t.message, t.priorDoc)), text: (t) => [t.ctx.pageContext?.boardId || t.ctx.pageContext?.formId ? "" : paperNote(t.message), testItemsNote(t.message)].filter(Boolean).join("\n") },
   { id: "asked-lines", when: "「세 줄로」·「두 문장씩」처럼 줄·문장 수를 정함", text: (t) => linesNote(t.message) },
   { id: "asked-steps", when: "「1, 2, 3 단계로」 바꾸라고 함", text: (t) => stepsNote(t.message) },
