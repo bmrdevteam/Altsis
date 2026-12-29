@@ -9,6 +9,16 @@ import { particle } from "../../aiAlterPublic.js";
 export const checkSection = (what, place) => `## 확인할 것
 check에는 ${what} 짧게 적으세요. 선생님이 카드에서 읽는 글이니 자리는 ${place} 부르고, 이 지시문에만 있는 칸·짜임·구역의 영어 이름은 쓰지 마세요. 요청을 어떻게 나눠 담았는지는 초안에 보이니 적지 않습니다. 없으면 []입니다.`;
 
+/**
+ * 받은 메모의 틀린 사실을 바로 써 놓고 알리지 않았다: 인슐린과 글루카곤이 뒤바뀐 메모로 발표를 만든 47번 가운데 답에서 말한 것이 6번이었다
+ * (2026-12-29 ch-17c). 확인할 것과 따로 받아 답에 그대로 적는다.
+ */
+export const FIXED_SECTION = `## 받은 것과 다르게 쓴 것
+요청·자료에 적힌 사실이나 값이 틀렸거나 서로 맞지 않아 다르게 썼으면 fixed에 하나씩 적으세요. 「메모에는 달이 스스로 빛난다고 적혀 있으나 햇빛을 반사하는 것이 맞아 고쳤습니다」처럼 받은 것과 쓴 것을 함께 말합니다. 요청의 사실과 값을 하나씩 확인한 뒤 적고, check에 되풀이하지 않습니다. 없으면 []입니다.`;
+const FIXED_HEAD = "받은 내용과 다르게 쓴 것이 있습니다. 확인해 주세요.";
+/** 답에 덧붙일 글. 없으면 "" */
+export const fixedText = (fixed) => (fixed.length ? `\n\n${FIXED_HEAD}\n${fixed.map((line) => `- ${line}`).join("\n")}` : "");
+
 const HANGUL = /\p{Script=Hangul}/u;
 /** 답의 칸 이름과 바로 붙은 조사 */
 const NAMED = /(?<![\w.@-])([a-z][A-Za-z]*)(?![\w@-])(\p{Script=Hangul}*)/gu;

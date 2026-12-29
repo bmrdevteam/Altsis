@@ -46,3 +46,20 @@ export const yearInDoc = ({ text, said, month, day, weekday = "" }, today) => {
   if (weekday) return dayIn(year) === weekday ? year : others.find((one) => dayIn(one) === weekday) || year;
   return !own && others.length && Date.UTC(year, month - 1, day) < today ? UNKNOWN : year;
 };
+
+const FROM = "부터";
+const SPANS = "~–";
+/**
+ * 「2027년 3월 10일부터 12월 15일까지」의 끝 날짜는 시작한 해(달이 앞서면 다음 해)다. 가까운 해로 보아 지난 12월의 요일(화)을 붙였다
+ * (2026-12-29 rg-text-after-doc 세 판 모두). 시작에 해가 없으면, 가까운 해로 본 끝이 시작보다 앞설 때만 시작을 따른다. 기간이 아니면 0.
+ */
+export const rangeEndYear = (whole, offset, { month, day }, today, resolve) => {
+  const before = String(whole || "").slice(Math.max(0, offset - 40), offset).trimEnd();
+  const head = before.endsWith(FROM) ? before.slice(0, -FROM.length) : SPANS.includes(before.slice(-1) || " ") ? before.slice(0, -1) : "";
+  const start = head.match(/(?:(?<!\d)(\d{4})\s?[^\d\s]\s?)?(?<!\d)(\d{1,2})\s?[^\d\s]\s?(\d{1,2})(?!\d)[^\d\n]{0,7}$/);
+  if (!start) return 0;
+  const [from, at] = [Number(start[2]), Number(start[3])];
+  const began = Number(start[1]) ? Date.UTC(Number(start[1]), from - 1, at) : resolve({ year: 0, month: from, day: at }, today);
+  if (began == null || (!start[1] && resolve({ year: 0, month, day }, today) >= began)) return 0;
+  return new Date(began).getUTCFullYear() + (month < from || (month === from && day < at) ? 1 : 0);
+};

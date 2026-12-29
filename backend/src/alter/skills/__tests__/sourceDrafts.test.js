@@ -1,7 +1,7 @@
 import useSkill from "../../tools/defs/useSkill.tool.js";
 import { registerDispatchExecutor, resetDispatchState, missingContext } from "../dispatch.js";
 import { getCapability } from "../catalog.js";
-import { ownShare, siteNotApp, sourceDraftDone, sourceDraftTurn, sourceNote } from "../sourceDrafts.js";
+import { ownShare, ownWords, siteNotApp, sourceDraftDone, sourceDraftTurn, sourceNote } from "../sourceDrafts.js";
 import { actorFromAlterCtx } from "../../policy/skillGate.js";
 
 const SOURCES = [
@@ -145,4 +145,10 @@ describe("한 말에 결과물이 둘", () => {
 test("시트의 맨 아래 줄도 담긴 것으로 알린다", () => {
   const ops = [{ op: "page", page: { title: "기록", columns: [{ label: "이름" }, { label: "1주" }], total: ["반 평균", "=AVERAGE(C$6:C$9)"] } }];
   expect(sourceDraftDone(sourceDraftTurn({ skillId: "sheet-draft" }, {}), { text: "만들었습니다.", draft: { ops } }).note).toContain("담긴 것: 이름, 1주, 맨 아래 「반 평균」 줄.");
+});
+
+test("스킬에 사용자가 보낸 말 그대로도 준다(ch-17c)", () => {
+  expect(ownWords("deck-draft", "메모야. 달은 스스로 빛난다", "달 발표 만들기")).toBe("[사용자가 보낸 말 그대로]\n메모야. 달은 스스로 빛난다");
+  expect(ownWords("deck-draft", "달 발표", "달 발표 만들기")).toBe("");
+  expect(ownWords("evaluation-draft", "세특 써 줘", "평가 글")).toBe("");
 });

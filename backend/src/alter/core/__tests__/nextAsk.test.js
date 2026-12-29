@@ -12,6 +12,7 @@ describe("답에서 추천 줄 떼기", () => {
     expect(splitBareAsk("안내문을 만들었습니다.\n\n이 안내문에 참여 신청 방법 항목을 추가해 줘\n\n문의처를 알려 주세요.")).toEqual({ text: "안내문을 만들었습니다.\n\n문의처를 알려 주세요.", ask: "이 안내문에 참여 신청 방법 항목을 추가해 줘" });
     const shown = "이렇게 말씀해 보세요:\n\n이 안내문을 반으로 정리해 줘";
     expect(splitBareAsk(shown)).toEqual({ text: shown, ask: "" });
+    expect(splitBareAsk("칸을 비워 두었습니다.\n\n다음 부탁: 준비물을 체크리스트로 정리해 줘")).toEqual({ text: "칸을 비워 두었습니다.", ask: "준비물을 체크리스트로 정리해 줘" });
   });
 
   it("여러 번 적으면 마지막 것만 쓰고 표시는 모두 뗀다", () => {

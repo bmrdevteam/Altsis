@@ -78,6 +78,16 @@ export const ownShare = (skillId, message) => {
   return `(지금 만들 것은 ${own.name}입니다. 이 말에 ${others.join("·")}도 만들라는 부탁이 있으면 그것은 따로 만듭니다. 그 몫은 여기에 담지 말고, 만들지 못했다고도 적지 마세요.)`;
 };
 
+const OWN_WORDS = 4000;
+/**
+ * 스킬에 함께 줄 사용자의 말 그대로. 모델이 메모의 틀린 사실을 고쳐 넘기면 스킬은 다르게 쓴 줄을 몰라 알리지 못했다(2026-12-29 ch-17c).
+ * 이미 들었거나 이 셋의 초안이 아니면 "".
+ */
+export const ownWords = (skillId, message, request) => {
+  const said = String(message || "").trim().slice(0, OWN_WORDS);
+  return !SOURCES[skillId] || !said || String(request).includes(said) ? "" : `[사용자가 보낸 말 그대로]\n${said}`;
+};
+
 /** 홈페이지라고 부른 것을 웹 앱 도구로 만들려 할 때 한 번 돌려보내는 말(tools/defs/makeWebApp.tool.js). 해당하지 않으면 "" */
 export const siteNotApp = (message) =>
   String(message || "").includes(SOURCES["site-draft"].name)
@@ -103,7 +113,7 @@ const madeNote = (source, draft) => {
  */
 export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, language = null } = {}) => {
   if (!turn?.source || !draft) return { note: "" };
-  const endWith = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(" ") : "";
+  const endWith = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(text?.includes("\n") ? "\n\n" : " ") : "";
   return { note: turn.open ? "" : ` ${madeNote(turn.source, draft)}`, ...(endWith && { endWith }) };
 };
 
