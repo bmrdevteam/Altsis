@@ -3,6 +3,7 @@ import { isOwner } from "../middleware/auth.js";
 import * as platform from "../controllers/platform.js";
 import * as front from "../controllers/platformFront.js";
 import { publicSiteLimiter } from "../middleware/publicLimiter.js";
+import { getUsage } from "../controllers/platformUsage.js";
 import { getPlatformImageAi, updatePlatformImageAi } from "../controllers/aiImageSetting.js";
 
 const router = express.Router();
@@ -12,6 +13,7 @@ const router = express.Router();
 //=================================
 
 router.get("/settings", isOwner, platform.getSettings);
+router.get("/usage", isOwner, getUsage);
 
 router.put("/ai", isOwner, platform.updateAi);
 router.get("/ai/models", isOwner, platform.listAiModels);
