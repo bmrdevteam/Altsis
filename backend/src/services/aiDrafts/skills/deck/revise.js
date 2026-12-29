@@ -28,7 +28,8 @@ ${prior.pages.map((page, at) => JSON.stringify(shownPage(page, at))).join("\n")}
 - 값이 바뀌면 그 값과 그 값으로 셈한 수가 나오는 쪽을 모두 찾아 set에 넣고, 셈을 다시 하세요. 말하지 않은 쪽과 글은 다듬지 마세요.
 - 아직 없는 결과나 값을 넣을 쪽을 부탁하면 그 쪽을 만들고 값은 「(선생님이 채움)」으로 두세요. 값을 지어내지 마세요.
 - title과 look은 바꿔 달라고 했을 때만 적고, 아니면 ""로 두세요.
-{"title":"","look":"","set":[{"n":3,"page":{"layout":"…","title":"…"}}],"add":[{"after":4,"page":{"layout":"…","title":"…"}}],"remove":[],"check":["…"]}`;
+- 맨 먼저 hits에 바뀌는 값마다 「앞 값 → 새 값: 나오는 쪽」을 적으세요. 쪽 제목·표·그래프·발표자 노트까지 모든 쪽을 훑고, 셈이 달라지는 쪽도 적습니다. hits에 적은 쪽은 모두 set에 있어야 합니다.
+{"hits":["앞 값 → 새 값: 2쪽 제목, 4쪽 표"],"title":"","look":"","set":[{"n":3,"page":{"layout":"…","title":"…"}}],"add":[{"after":4,"page":{"layout":"…","title":"…"}}],"remove":[],"check":["…"]}`;
 
 /** 모델이 고치는 꼴로 답했는가 */
 export const isRevision = (raw) => Boolean(raw) && !list(raw.pages).length && ["set", "add", "remove"].some((key) => list(raw[key]).length || (key === "set" && (raw.title || raw.look)));
