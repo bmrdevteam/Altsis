@@ -4,7 +4,7 @@ import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveVersion } from "types/drive";
-import { sizeText, whenText } from "../driveView";
+import { sizeText, momentText } from "../driveView";
 import driveStyle from "../drive.module.scss";
 import { lostOfCodes, lostText } from "./lostParts";
 import style from "./driveFile.module.scss";
@@ -20,7 +20,7 @@ type Props = {
 
 const howText = ({ how, original, restoredFrom }: TDriveVersion): string => {
   if (original) return i18n.t("boards:drive.versions.original");
-  if (how === "restore") return i18n.t("boards:drive.versions.restore", { when: whenText(restoredFrom ?? "") });
+  if (how === "restore") return i18n.t("boards:drive.versions.restore", { when: momentText(restoredFrom ?? "") });
   return how === "upload" ? i18n.t("boards:drive.versions.upload") : "";
 };
 
@@ -45,7 +45,7 @@ const VersionsPanel = ({ id, current, shown, onPick, onClose }: Props) => {
             {version.byName.slice(0, 1)}
           </span>
           <span className={style.versionText}>
-            <strong>{whenText(version.savedAt)}</strong>
+            <strong>{momentText(version.savedAt)}</strong>
             <span>{[version.byName, sizeText(version.size)].join(" · ")}</span>
             {version.current && <span className={style.versionNow}>{i18n.t("boards:drive.versions.current")}</span>}
             {howText(version) && <span>{howText(version)}</span>}
