@@ -73,7 +73,7 @@ const ConfirmCard = ({ card, shownText, summary, busy, error, errorOriginal, dis
           <OriginalText text={errorOriginal} />
         </div>
       ) : null}
-      {details.length || (state === "pending" && card.choice) ? (
+      {details.length || (state === "pending" && (card.choice || card.edits)) ? (
         <ConfirmationDetails details={details} shownText={shownText} card={card} />
       ) : state === "pending" && summary ? (
         <div className={tone.note}>{summary}</div>

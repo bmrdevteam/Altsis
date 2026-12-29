@@ -53,6 +53,34 @@ describe("결재 처리: 내 차례 결재를 승인·반려", () => {
     expect(loud.summary).toMatch(/3건을 승인합니다: 「현장체험 신청서」 담임 단계 홍길동01, 홍길동02, 홍길동03\. 제출한 사람에게 결과 알림이 가고/);
   });
 
+  test("한 건이면 낸 답을 카드 표로 보이고, 글로 못 보이는 칸은 수만 알린다. 읽지 못하면 요약 글만 보인다", async () => {
+    const form = {
+      fields: [
+        { _id: "q1", label: "행선지", type: "text" },
+        { _id: "q2", label: "가는 날", type: "multiSelect" },
+        { _id: "q3", label: "보호자 서명", type: "signature" },
+        { _id: "q4", label: "비고", type: "textarea" },
+        { _id: "fa", label: "담임 승인", type: "approval" },
+      ],
+    };
+    const data = { q1: "국립과학관", q2: ["화", "수"], q3: "data:image/png", q4: "", fa: { steps: [] } };
+    const read = ctx([item(1)], { deps: { loadForm: async () => form, sheetRowControllers: { findById: ok(() => ({ row: { data } })) } } });
+    const plan = await decideApprovals.propose(read, { decision: "approve", people: ["홍길동01"] });
+    expectCardSaid(plan, "decide_approvals");
+    expect(plan.card.fields.map(({ label, value }) => [label, value])).toEqual([
+      ["활동", "현장체험 신청서"],
+      ["제출한 사람", "홍길동01"],
+      ["결재 단계", "담임"],
+      ["행선지", "국립과학관"],
+      ["가는 날", "화, 수"],
+      ["그 밖", "1칸은 활동 화면에서 볼 수 있습니다"],
+    ]);
+    const denied = ctx([item(1)], { deps: { loadForm: async () => form, sheetRowControllers: { findById: async (req, res) => res.status(403).send({ message: "PERMISSION_DENIED" }) } } });
+    const plain = await decideApprovals.propose(denied, { decision: "approve", people: ["홍길동01"] });
+    expect(plain.card).toBeUndefined();
+    expect(plain.summary).toMatch(/^결재 1건을 승인합니다/);
+  });
+
   test("누구 것인지 없으면 묻게 하고, 반려는 사유가 있어야 하며, 없는 사람·활동은 남은 것을 알려 준다", async () => {
     const items = [item(1), item(2, { formId: "f2", formTitle: "방과후 신청" })];
     expect((await decideApprovals.propose(ctx(items), { decision: "approve" })).summary).toMatch(/사용자에게 물으세요/);

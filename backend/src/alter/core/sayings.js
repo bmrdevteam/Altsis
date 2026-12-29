@@ -175,6 +175,8 @@ export const SAYING_TABLE = {
   "say.summary.remind": { ko: "「{{title}}」({{board}})을(를) 아직 내지 않은 {{n}}명에게 응답 요청 알림을 보냅니다: {{names}}.", en: "Send a response reminder to {{n}} people who haven't submitted “{{title}}” ({{board}}): {{names}}.", enOne: "Send a response reminder to {{n}} person who hasn't submitted “{{title}}” ({{board}}): {{names}}." },
   "say.summary.remindPart": { ko: "「{{title}}」({{board}})을(를) 아직 내지 않은 {{n}}명 (안 낸 {{total}}명 중)에게 응답 요청 알림을 보냅니다: {{names}}.", en: "Send a response reminder to {{n}} of the {{total}} people who haven't submitted “{{title}}” ({{board}}): {{names}}." },
   "say.note.remindTitle": { ko: "알림 제목은 「{{title}} - 응답 요청」입니다.", en: "The notification is titled “{{title}} - Response request”." },
+  "say.note.remindMessage": { ko: "보낼 글: {{message}}", en: "Message: {{message}}" },
+  "say.value.moreInActivity": { ko: "{{n}}칸은 활동 화면에서 볼 수 있습니다", en: "{{n}} more answers are on the activity page", enOne: "{{n}} more answer is on the activity page" },
   "say.note.remindChannels": { ko: "앱 알림으로 가고, 학원 설정에 따라 푸시·메일로도 갈 수 있습니다. 알림을 끈 사람에게는 가지 않습니다.", en: "It goes as an in-app notification, and by push or email depending on academy settings. People who turned notifications off don't get it." },
   "say.summary.approvalsApprove": { ko: "결재 {{n}}건을 승인합니다: {{list}}.", en: "Approve {{n}} approval requests: {{list}}.", enOne: "Approve {{n}} approval request: {{list}}." },
   "say.summary.approvalsReject": { ko: "결재 {{n}}건을 반려합니다: {{list}}.", en: "Reject {{n}} approval requests: {{list}}.", enOne: "Reject {{n}} approval request: {{list}}." },

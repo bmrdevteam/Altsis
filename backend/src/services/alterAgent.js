@@ -19,6 +19,7 @@ import { hasDocMark } from "../alter/core/draftEdit.js";
 import { placeFields, schoolPlace } from "../alter/core/place.js";
 import { readOpenDesign } from "../alter/tools/lib/openDesign.js";
 import { openDocumentOf } from "../alter/tools/lib/openDocument.js";
+import { noticeRefOf } from "../alter/tools/lib/noticeFacts.js";
 import { schoolTimeZone } from "../utils/schoolTime.js";
 
 const PAGE_SOURCE_CHARS = 2000;
@@ -172,6 +173,7 @@ export const prepareAlterAgentCall = ({
       pageContext: page,
       ...(design ? { docDesign: design } : {}),
       openDocument: openDocumentOf(context),
+      notice: noticeRefOf(context.notice), // 누른 알림(턴 앞 사실은 agent/preload.js가 읽는다)
       ...(context.evalDeps ? { ...context.evalDeps.calendar, deps: context.evalDeps } : {}), // 측정의 가상 활동·일정(eval/live/worlds). 요청 본문의 같은 이름은 턴 처리기가 덮는다.
     },
     input: {

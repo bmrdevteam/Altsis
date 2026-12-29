@@ -41,7 +41,7 @@ export const registerWriteTool = (tool) => {
 export const writeToolOf = (name) => writeTools.get(name) || null;
 
 /** 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다. */
-const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items, details, i18n }) => {
+const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items, details, i18n, edits }) => {
   // 함께 담은 카드는 한 가지마다 한 장 몫의 글자 수를 쓴다. 겹침·학교 일정 같은 사실을 잘라 내지 않게.
   const summaryLimit = items ? batchLimit(items.length) : undefined;
   const academyId = ctx?.academyId;
@@ -60,6 +60,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
     ...(summaryLimit ? { summaryLimit } : {}),
     payload: {
       kind: "tool", ...(ctx?.cardChoice && !items ? { choice: ctx.cardChoice } : {}), // 사람이 카드에서 고르는 칸(core/cardChoice.js)
+      ...(edits && !items ? { edits } : {}), // 사람이 카드에서 고치는 칸(core/cardEdits.js)
       ...(items ? { items } : { input }),
       role,
       seasonId: placeRef(ctx),
@@ -201,7 +202,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       summary: plan.summary,
       input,
       pin: plan.pin,
-      ...(plan.card ? { details: [plan.card].flat() } : {}),
+      ...(plan.card ? { details: [plan.card].flat() } : {}), edits: plan.edits,
       ...(plan.i18n ? { i18n: plan.i18n } : {}),
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });

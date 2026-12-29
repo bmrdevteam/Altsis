@@ -19,6 +19,7 @@ import { quoteWith } from "../../core/particle.js";
 import { listParam, say, sayAs, sayDone, sayJoin } from "../../core/say.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
+import { approvalFields } from "../lib/approvalCard.js";
 import { callController } from "../lib/controllerCall.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { isResponseRef, refersTo, repeatedNames, responseRef } from "../lib/responseRef.js";
@@ -137,6 +138,19 @@ const notifyNote = async (ctx, groups) => {
   }
 };
 
+const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await import("../../../controllers/altSheetRows.js"));
+
+/** 한 건이면 낸 답을 카드에 보인다(lib/approvalCard.js). 읽지 못하면 요약 글만 보인다. */
+const oneFields = async (ctx, item) => {
+  try {
+    const api = await controllers(ctx);
+    return api.findById ? await approvalFields(ctx, item, api) : null;
+  } catch (err) {
+    logger.error(`alter decide_approvals card: ${err.message}`);
+    return null;
+  }
+};
+
 const plan = async (ctx, data) => {
   if (data.decision === "reject" && !data.reason) return { error: "반려 사유(reason)가 필요합니다. 사용자에게 사유를 물으세요." };
   const pending = await loadPending(ctx);
@@ -156,14 +170,15 @@ const plan = async (ctx, data) => {
     return `“${group.formTitle}”${steps.length === 1 ? ` (${parseAutoStepLabel(steps[0]) ? `#${parseAutoStepLabel(steps[0]).n}` : steps[0]})` : ""} ${listParam(group.items.slice(0, 8).map((item) => item.respondentName || "?"), group.items.length)}`;
   });
   const head = sayAs(`결재 ${chosen.items.length}건을 ${verb}합니다: ${lines.join(" / ")}.`, data.decision === "reject" ? "say.summary.approvalsReject" : "say.summary.approvalsApprove", { n: chosen.items.length, list: list.join(" / ") });
+  const note = await notifyNote(ctx, groups);
+  const fields = chosen.items.length === 1 ? await oneFields(ctx, chosen.items[0]) : null;
   return {
-    summary: sayJoin([head.text, reasonNote, await notifyNote(ctx, groups)]),
+    summary: sayJoin([head.text, reasonNote, note]),
     input: { ...data },
     pin: pinOf(chosen.items),
+    ...(fields ? { card: { fields, note: sayJoin([reasonNote, note]) } } : {}),
   };
 };
-
-const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await import("../../../controllers/altSheetRows.js"));
 
 const decideApprovals = defineTool({
   name: "decide_approvals", mcp: "off",
@@ -192,7 +207,7 @@ const decideApprovals = defineTool({
     if (!gate.ok) return { error: "FORBIDDEN", summary: gate.error.summary };
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
-    return { summary: result.summary, input: result.input, pin: result.pin };
+    return result;
   },
   async commit(ctx, data, { pin } = {}) {
     // 카드와 같은 방법으로 다시 고르고, 그사이 누가 먼저 처리했거나 새로 들어와 대상이 달라졌으면 멈춘다.

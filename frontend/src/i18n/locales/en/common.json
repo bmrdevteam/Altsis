@@ -63,7 +63,19 @@
     "tab": "Notifications",
     "confirmAll": "Mark all read",
     "none": "No new notifications",
-    "system": "System"
+    "system": "System",
+    "suggest": {
+      "remindOne": "Remind {{n}} person yet to submit",
+      "remindMany": "Remind {{n}} people yet to submit",
+      "approve": "Review and approve",
+      "addEvent": "Add to calendar",
+      "prep": "See what to prepare",
+      "sentOne": "Sent to {{n}} person",
+      "sentMany": "Sent to {{n}} people",
+      "askEvent": "Add the dates in the post “{{name}}” to my calendar",
+      "askPrep": "Tell me what to prepare before “{{name}}”",
+      "failed": "Could not start. Please try again."
+    }
   },
   "note": {
     "title": "Notes",
@@ -748,6 +760,7 @@
     "approvalRequest": "Approval · Circulation",
     "approvalResult": "Approval result",
     "formReminder": "Submission request",
+    "formDeadline": "Activity due",
     "docs": "Documents",
     "docApproval": "Issuance approval",
     "schedule": "Schedule",

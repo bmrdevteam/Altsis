@@ -114,7 +114,18 @@ export const NOTICE_LOCALES = {
     "form": {
       "reminder": {
         "title": "{{formTitle}} - 응답 요청",
-        "description": "아직 응답하지 않은 양식이 있습니다."
+        "description": "아직 응답하지 않은 양식이 있습니다.",
+        "due": "마감은 {{month}}월 {{day}}일 {{time}}입니다. 아직 내지 않았으면 제출해 주세요."
+      },
+      "deadline": {
+        "titleToday": "{{formTitle}} · 오늘 마감",
+        "titleTomorrow": "{{formTitle}} · 내일 마감",
+        "description": "{{total}}명 중 {{missing}}명이 아직 내지 않았습니다."
+      },
+      "followup": {
+        "title": "{{formTitle}} · 제출 요청 결과",
+        "description": "요청한 {{asked}}명 중 {{answered}}명이 냈습니다.",
+        "all": "요청한 {{asked}}명이 모두 냈습니다."
       }
     },
     "doc": {
@@ -259,7 +270,18 @@ export const NOTICE_LOCALES = {
     "form": {
       "reminder": {
         "title": "{{formTitle}} - Response requested",
-        "description": "You have a form you have not responded to yet."
+        "description": "You have a form you have not responded to yet.",
+        "due": "Due {{month}}/{{day}} at {{time}}. Submit it if you have not yet."
+      },
+      "deadline": {
+        "titleToday": "{{formTitle}} · Due today",
+        "titleTomorrow": "{{formTitle}} · Due tomorrow",
+        "description": "Not submitted yet: {{missing}} of {{total}}"
+      },
+      "followup": {
+        "title": "{{formTitle}} · Submission request result",
+        "description": "Submitted after your request: {{answered}} of {{asked}}",
+        "all": "Everyone you asked has submitted ({{asked}})."
       }
     },
     "doc": {

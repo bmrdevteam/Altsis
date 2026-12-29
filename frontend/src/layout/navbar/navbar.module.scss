@@ -165,6 +165,7 @@
       max-height: min(500px, calc(100vh - 80px));
       border-radius: 8px;
       background-color: var(--background-color);
+      color: var(--accent-1);
       border: var(--border-default);
       padding: 12px;
       font-size: 12px;
@@ -260,6 +261,11 @@
             align-items: flex-start;
             gap: 8px;
             width: 100%;
+          }
+
+          .suggestion {
+            display: flex;
+            margin-top: 8px;
           }
 
           .description {

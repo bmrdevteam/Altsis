@@ -21,6 +21,14 @@ describe("학교 전체 알림", () => {
     ).toBe(false);
   });
 
+  test("활동 마감은 학교가 켜야 온다", () => {
+    expect(isSchoolNotificationOn({}, itemOf("formDeadline"))).toBe(false);
+    expect(isOffAtSchool({}, "formDeadline")).toBe(true);
+    const on = { notificationEvents: { formDeadline: true } };
+    expect(isSchoolNotificationOn(on, itemOf("formDeadline"))).toBe(true);
+    expect(isOffAtSchool(on, "formDeadline")).toBe(false);
+  });
+
   test("학교가 끈 유형만 개인 설정에서 꺼짐으로 보인다", () => {
     expect(isOffAtSchool(undefined, "newPost")).toBe(false);
     expect(isOffAtSchool({}, "classApproval")).toBe(false);
