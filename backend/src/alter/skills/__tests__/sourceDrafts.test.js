@@ -1,7 +1,7 @@
 import useSkill from "../../tools/defs/useSkill.tool.js";
 import { registerDispatchExecutor, resetDispatchState, missingContext } from "../dispatch.js";
 import { getCapability } from "../catalog.js";
-import { ownShare, siteNotApp, sourceDraftDone, sourceDraftTurn, sourceNote } from "../sourceDrafts.js";
+import { ownShare, ownWords, siteNotApp, sourceDraftDone, sourceDraftTurn, sourceNote } from "../sourceDrafts.js";
 import { actorFromAlterCtx } from "../../policy/skillGate.js";
 
 const SOURCES = [
@@ -65,6 +65,7 @@ describe("초안이 나온 뒤", () => {
 
   test("일이 이 초안뿐인 한국어 말이면 그대로 끝낼 답을 준다", () => {
     expect(done("deck-draft", {}, { alone: true, language: "ko" }).endWith).toBe("만들었습니다. 넣을 보드를 골라 주세요.");
+    expect(done("sheet-draft", {}, { alone: true, language: "ko", message: "남은 돈은 답에도 적어 줘" }).endWith).toBeUndefined();
     expect(done("deck-draft", {}, { alone: true, language: "ko" }, { deckOpen: true })).toEqual({ note: "", endWith: "만들었습니다." });
     expect(done("deck-draft", {}, { alone: false, language: "ko" }).endWith).toBeUndefined();
     expect(done("deck-draft", {}, { alone: true, language: "en" }).endWith).toBeUndefined();
@@ -145,4 +146,12 @@ describe("한 말에 결과물이 둘", () => {
 test("시트의 맨 아래 줄도 담긴 것으로 알린다", () => {
   const ops = [{ op: "page", page: { title: "기록", columns: [{ label: "이름" }, { label: "1주" }], total: ["반 평균", "=AVERAGE(C$6:C$9)"] } }];
   expect(sourceDraftDone(sourceDraftTurn({ skillId: "sheet-draft" }, {}), { text: "만들었습니다.", draft: { ops } }).note).toContain("담긴 것: 이름, 1주, 맨 아래 「반 평균」 줄.");
+  ops[0].page.total2 = ["평균", "=AVERAGE(C$6:C$9)"];
+  expect(sourceDraftDone(sourceDraftTurn({ skillId: "sheet-draft" }, {}), { text: "만들었습니다.", draft: { ops } }).note).toContain("맨 아래 「반 평균」·「평균」 줄.");
+});
+
+test("스킬에 사용자가 보낸 말 그대로도 준다(ch-17c)", () => {
+  expect(ownWords("deck-draft", "메모야. 달은 스스로 빛난다", "달 발표 만들기")).toBe("[사용자가 보낸 말 그대로]\n메모야. 달은 스스로 빛난다");
+  expect(ownWords("deck-draft", "달 발표", "달 발표 만들기")).toBe("");
+  expect(ownWords("evaluation-draft", "세특 써 줘", "평가 글")).toBe("");
 });

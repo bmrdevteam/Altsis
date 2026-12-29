@@ -166,7 +166,7 @@ export const POST_STEPS = [
     run: (state, env) => {
       state.result.draft = mapDocs(state.result.draft, (draft) => {
         const polished = polishDraft(draft, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, request: env.input?.message, heard: saidText(env.input?.history) });
-        return proseField(polished) === "content" ? { ...polished, content: withAcidOrder(polished.content, env.input?.message) } : polished;
+        return proseField(polished) === "content" ? { ...polished, content: withAcidOrder(polished.content, [env.input?.message, saidText(env.input?.history)].join("\n")) } : polished;
       });
       return state;
     },
