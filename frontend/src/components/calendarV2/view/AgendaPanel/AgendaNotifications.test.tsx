@@ -11,6 +11,7 @@ jest.mock("hooks/useNotificationNavigation", () => ({
   default: () => jest.fn(),
   isNavigableNotification: () => true,
 }));
+jest.mock("hooks/useNoticeSuggestions", () => ({ __esModule: true, default: () => ({ suggestions: {}, start: jest.fn(), busyId: "" }) }));
 jest.mock("hooks/useAPIv2", () => ({
   __esModule: true,
   default: () => ({

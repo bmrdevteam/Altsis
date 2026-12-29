@@ -43,6 +43,7 @@ const DEFAULT_SETTINGS: TNotificationSettings = {
   boardInvitation: true,
   altFormApprovalRequest: true,
   altFormApprovalResult: true,
+  formDeadline: true,
   eventReminderDefault: 15,
   webPushEnabled: false,
   emailEnabled: true,

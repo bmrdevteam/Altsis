@@ -20,6 +20,8 @@ import { syncNotificationTray } from "utils/pushTray";
 import { shownNotification } from "utils/notificationText";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useNotificationSocket } from "./useNotificationSocket";
+import NoticeSuggestion from "components/noticeSuggestion/NoticeSuggestion";
+import useNoticeSuggestions from "hooks/useNoticeSuggestions";
 import useNotificationNavigation, {
   isNavigableNotification,
 } from "hooks/useNotificationNavigation";
@@ -54,6 +56,8 @@ const Notification = () => {
     useState(false);
 
   const [soundEnabled, setSoundEnabled] = useState(true);
+
+  const { suggestions, start: startSuggestion, busyId } = useNoticeSuggestions(notifications, notificationContentActive);
 
   // 탭 상태
   const [activeTab, setActiveTab] = useState<"notifications" | "notes">(
@@ -330,6 +334,17 @@ const Notification = () => {
                 <Svg type="check" width="14px" height="14px" />
               </div>
             </div>
+            {suggestions[notification._id] && (
+              <div className={style.suggestion}>
+                <NoticeSuggestion
+                  suggestion={suggestions[notification._id]}
+                  busy={busyId === notification._id}
+                  onStart={() => {
+                    void startSuggestion(notification, suggestions[notification._id]).then(() => setNotificationContentActive(false));
+                  }}
+                />
+              </div>
+            )}
             {isExpanded && (
               <div className={style.notificationDetail}>
                 {loadingDescription ? (

@@ -31,6 +31,8 @@ export type AlterConfirmationCard = {
   refresh?: string;
   /** 사람이 카드에서 고르는 칸(공개 범위 등). 확인을 누를 때 고른 보기를 보낸다(cardChoice.ts). */
   choice?: unknown;
+  /** 사람이 카드에서 고치는 칸(받는 사람·보낼 글). 확인을 누를 때 고친 값을 보낸다(cardEdits.ts). */
+  edits?: unknown;
   /** 이 카드가 고쳐서 대신하는 앞 카드의 id. 앞 카드는 서버에서 이미 닫혔다. */
   replaces?: string;
   /** 고친 새 카드로 바뀌어 닫힌 카드. status는 cancelled다. */
