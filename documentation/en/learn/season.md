@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-8e4435cb9429bc4e -->
+<!-- guide-source-ko: sha256-bc6211f9822d2e12 -->
 # Start your first season
 
 Connect forms and people to the season, then open permissions.

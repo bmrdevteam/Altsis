@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-9e7b28a9a2711a24 -->
+<!-- guide-source-ko: sha256-74ff458a44488655 -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->

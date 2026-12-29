@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-406f096cf1e111c4 -->
+<!-- guide-source-ko: sha256-260fe7b0adc85ba3 -->
 # School essentials
 
 ## Opening courses <!-- course syl -->
