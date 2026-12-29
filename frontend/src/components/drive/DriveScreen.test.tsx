@@ -14,6 +14,11 @@ jest.mock("contexts/authContext", () => ({
   useAuth: () => ({ currentSchool: { _id: "s1" }, currentSeason: { _id: "t1" }, currentUser: { _id: "u1", academyId: "a1" } }),
 }));
 jest.mock("pages/boards/altBoard/FilePreviewModal", () => ({ file }: { file: { originalName: string } | null }) => (file ? <p>미리보기 {file.originalName}</p> : null));
+let mockStart: object = {};
+jest.mock("components/samples/SamplePicker", () => ({
+  __esModule: true,
+  default: ({ onStart }: { onStart: (start: object) => Promise<void> }) => <button onClick={() => onStart(mockStart)}>이 샘플로 시작</button>,
+}));
 jest.mock("./file/DriveFile", () => ({ __esModule: true, default: () => null }));
 jest.mock("hooks/useDriveAPI", () => {
   const names = ["RSpaces", "RSpace", "RItems", "RItem", "RSearch", "RTrash", "RSignedUrl", "CFolder", "CSameNames", "CFile", "CVersion", "UName", "UMove", "CCopy", "UTrash", "URestore", "DItem", "RContent", "RText", "RVersions", "RThumbs", "UContent", "UThumb", "UCoEdit", "CRestore"];
@@ -251,6 +256,32 @@ describe("만들기와 열기", () => {
     const [to, made, options] = api.CFile.mock.calls[0];
     expect([to, made.name, made.size, options]).toEqual([{ space: "me", parent: "상담" }, "회의록.md", 0, { keepBoth: true }]);
     expect(readPlace(search)).toEqual({ drive: "me", folder: "상담", item: "", open: "새", as: "edit" });
+  });
+  it.each([
+    ["문서", { importedMarkdown: "# 안내", importedTitle: "현장체험학습 안내" }, "현장체험학습 안내.md"],
+    ["시트", { importedMode: "sheet", importedFile: new File(["x"], "성적 정리표.xlsx"), importedTitle: "성적 정리표" }, "성적 정리표.xlsx"],
+  ])("샘플(%s)로 시작하면 지금 폴더에 파일을 만들고 바로 고치는 화면으로 연다", async (_, start, name) => {
+    mockStart = start;
+    api.CFile.mockResolvedValue({ item: file("새", { name }) });
+    api.RItem.mockReturnValue(new Promise(() => {}));
+    await open("/boards?drive=b1&folder=상담#materials");
+    await click("새로 만들기");
+    await click("샘플", "menuitem");
+    await settle();
+    await click("이 샘플로 시작");
+    await settle();
+    const [to, made, options] = api.CFile.mock.calls[0];
+    expect([to, made.name, made.size > 0, options]).toEqual([{ space: "b1", parent: "상담" }, name, true, { keepBoth: true }]);
+    expect(readPlace(search)).toEqual({ drive: "b1", folder: "상담", item: "", open: "새", as: "edit" });
+    expect(screen.queryByRole("button", { name: "이 샘플로 시작" })).toBeNull();
+  });
+  it.each([["넓은 화면", false], ["휴대폰", true]])("%s의 메뉴에 샘플이 템플릿 위에 있다", async (_, narrow) => {
+    window.matchMedia = jest.fn(() => ({ matches: narrow, addEventListener: jest.fn(), removeEventListener: jest.fn(), addListener: jest.fn(), removeListener: jest.fn() })) as never;
+    await open();
+    await click("새로 만들기");
+    expect(screen.getAllByRole("menuitem").map(({ textContent }) => textContent)).toEqual([
+      "폴더", "문서", "시트", "발표", "한글", "홈페이지", "샘플", "템플릿", "파일 업로드", "폴더 업로드",
+    ]);
   });
   it("편집기가 여는 형식은 화면 가득, 나머지와 20MB가 넘는 것은 미리보기로 연다", async () => {
     api.RItem.mockReturnValue(new Promise(() => {}));
