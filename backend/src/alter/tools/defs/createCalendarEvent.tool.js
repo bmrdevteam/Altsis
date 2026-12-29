@@ -20,6 +20,7 @@ import { canWriteSchoolCalendar } from "../../policy/calendarAccess.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadSeasonEnd } from "../lib/remainingClasses.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
+import { comingYearNote, inComingYear } from "../lib/comingYear.js";
 import { planAlert, REMIND_CHOICES } from "../lib/eventAlerts.js";
 import { readCalendarEvent, sameInstant } from "../lib/savedRead.js";
 import { saidField, say, sayAs, sayField, sayJoin } from "../../core/say.js";
@@ -240,7 +241,8 @@ const createCalendarEvent = defineTool({
   // 일정 쓰기 도구는 일정 말이 나온 턴에만 싣는다(routing/rules/intent.js boardWorkFamilies의 schedule 갈래).
   include: (deps = {}) => !deps.tableOnly && wantsBoardWork(deps, "schedule"),
   async propose(ctx, input) {
-    let data = keepSchoolEventAsked(input, ctx.userMessage ?? ctx.message);
+    const dated = inComingYear(input, ctx);
+    let data = keepSchoolEventAsked(dated, ctx.userMessage ?? ctx.message);
     const first = plan(data, ctx);
     if (first.error) return first;
     if (data.schoolEvent && !canWriteSchoolCalendar(ctx.user, schoolIdOf(ctx))) {
@@ -284,10 +286,10 @@ const createCalendarEvent = defineTool({
       // 주석은 사실 조각을 이은 것이다(sayJoin — 글은 그대로, 조각의 종류는 다른 언어 화면이 그린다).
       note: sayJoin([defaultCalendarNote(data, calendar), after ? after.card : "", school ? SCHOOL_NOTE : "", duplicate, clash]).trim(),
     };
-    const notes = [after?.summary, repeated.note, guessedEnd(ctx, next, after, data)].filter(Boolean).join(" ");
+    const notes = [comingYearNote(input, dated), after?.summary, repeated.note, guessedEnd(ctx, next, after, data)].filter(Boolean).join(" ");
     // 코드가 채운 값(학교 시간표 시각, 반복 끝 날짜·첫 회차)이 있으면 카드와 저장이 그 값을 쓴다.
     // 요청에 없던 학교 일정을 뺐을 때도 그렇다. 빼지 않으면 카드는 「개인 일정」인데 모델 입력대로 학교 일정에 저장됐다(#866 재검증).
-    const changed = Boolean(after || data.repeat || input.schoolEvent !== data.schoolEvent);
+    const changed = Boolean(after || dated !== input || data.repeat || input.schoolEvent !== data.schoolEvent);
     // 주말 확인은 카드 글이 아니라 저장할 회차로 한다(반복 끝 날짜는 회차가 아니다).
     const weekendDays = weekendDaysOf({ start: next.start, end: next.end, recurrence: next.recurrence }, ctx);
     // 저장 뒤 차지할 시간(반복 일정은 첫 회차). 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
