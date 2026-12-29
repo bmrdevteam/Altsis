@@ -28,21 +28,20 @@ const NEAR = 0.8;
 
 export const ratioOf = ({ used, limit }: TAmount) => (used == null || !limit ? null : used / limit);
 
-/** 사용자는 자리를 맞춰 사므로 늘 가득에 가깝다. 넘었을 때만 알린다. */
-export const levelOf = (resource: TResource, amount: TAmount): TLevel => {
+export const levelOf = (amount: TAmount): TLevel => {
   const ratio = ratioOf(amount) ?? 0;
   if (ratio > 1) return "over";
-  return ratio >= NEAR && resource !== "seats" ? "near" : "ok";
+  return ratio >= NEAR ? "near" : "ok";
 };
 
 const LEVELS: TLevel[] = ["ok", "near", "over"];
 
 /** 아카데미의 상태는 가장 급한 칸을 따른다 */
 export const academyLevel = (academy: TUsageAcademy): TLevel =>
-  LEVELS[Math.max(...RESOURCES.map((resource) => LEVELS.indexOf(levelOf(resource, academy[resource]))))];
+  LEVELS[Math.max(...RESOURCES.map((resource) => LEVELS.indexOf(levelOf(academy[resource]))))];
 
 const highest = (academy: TUsageAcademy) =>
-  Math.max(...RESOURCES.filter((resource) => resource !== "seats").map((resource) => ratioOf(academy[resource]) ?? 0));
+  Math.max(...RESOURCES.map((resource) => ratioOf(academy[resource]) ?? 0));
 
 /** 상한에 가까운 아카데미부터 */
 export const byUrgency = (academies: TUsageAcademy[]) =>

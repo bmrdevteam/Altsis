@@ -18,7 +18,7 @@ const none: TAmount = { used: 0, limit: null };
 const academy = (academyId: string, academyName: string, more: Partial<TUsageAcademy> = {}): TUsageAcademy => ({
   academyId,
   academyName,
-  seats: { used: 184, limit: 200 },
+  seats: { used: 120, limit: 200 },
   storage: { used: 61 * GB, limit: 150 * GB },
   files: { used: null, limit: null },
   ai: { used: 10_000_000, limit: 100_000_000 },
@@ -44,12 +44,12 @@ beforeEach(() => {
 
 describe("상한에 가까운 정도", () => {
   test("80%부터 주의, 상한을 넘으면 넘음. 상한이 없거나 재지 않았으면 평소", () => {
-    expect([79, 80, 100, 101].map((used) => levelOf("ai", { used, limit: 100 }))).toEqual(["ok", "near", "near", "over"]);
-    expect([none, { used: null, limit: 10 }].map((amount) => levelOf("files", amount))).toEqual(["ok", "ok"]);
+    expect([79, 80, 100, 101].map((used) => levelOf({ used, limit: 100 }))).toEqual(["ok", "near", "near", "over"]);
+    expect([none, { used: null, limit: 10 }].map(levelOf)).toEqual(["ok", "ok"]);
   });
 
-  test("사용자는 자리를 넘었을 때만 알린다", () => {
-    expect([199, 201].map((used) => levelOf("seats", { used, limit: 200 }))).toEqual(["ok", "over"]);
+  test("사용자 수도 다른 것과 같이 80%부터 센다", () => {
+    expect([159, 160, 201].map((used) => academyLevel({ ...calm, seats: { used, limit: 200 } }))).toEqual(["ok", "near", "over"]);
   });
 
   test("급한 아카데미부터 놓는다", () => {
@@ -69,8 +69,8 @@ describe("상한 보기", () => {
     show();
     const rows = (await screen.findAllByRole("row")).slice(1);
     expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([ko("plans.total"), "다솜다솜학교", "나래나래학교", "가온가온학교"]);
-    expect(within(rows[0]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["552명", "122GB", "-", "2,000 Alt", "69.3만 번"]);
-    expect(within(rows[3]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["184 / 200명", "61 / 150GB", "-", "1,000 / 1만", "23.1만"]);
+    expect(within(rows[0]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["360명", "122GB", "-", "2,000 Alt", "69.3만 번"]);
+    expect(within(rows[3]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["120 / 200명", "61 / 150GB", "-", "1,000 / 1만", "23.1만"]);
     expect(within(rows[3]).getByLabelText(ko("usage.notMeasured"))).toBeTruthy();
   });
 

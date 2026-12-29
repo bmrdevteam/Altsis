@@ -15,7 +15,7 @@ const Amount = ({ resource, amount }: { resource: TResource; amount: TAmount }) 
   const { t } = useTranslation("owner");
   const { used, limit } = amountText(resource, amount);
   const ratio = ratioOf(amount);
-  const level = levelOf(resource, amount);
+  const level = levelOf(amount);
   return (
     <span className={`${style.amount} ${style[level]}`}>
       <span className={style.numbers}>
