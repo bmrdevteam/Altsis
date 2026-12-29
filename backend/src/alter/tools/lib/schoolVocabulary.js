@@ -42,7 +42,8 @@ const namePattern = (name) => {
 export const guideQueryForSchool = (query, season) => {
   let text = String(query || "");
   const vocab = schoolVocabulary(season);
-  const known = new Set();
+  // 숫자로 시작하는 말(2학년, 3반, 12월)은 기능 이름이 아니라 그 학교의 자료다.
+  const known = new Set(words(text).filter((word) => /^\d/.test(word)));
   // 긴 이름부터 바꾼다("수행평가 점수" 같은 항목이 "수행평가"보다 먼저).
   for (const name of [...vocab.evaluation].sort((a, b) => b.length - a.length)) {
     const re = namePattern(name);
