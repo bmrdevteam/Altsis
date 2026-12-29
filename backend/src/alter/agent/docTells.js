@@ -7,7 +7,7 @@
 const SYSTEM = `교사가 부탁한 문서를 AI가 썼다. 교사가 말하지 않았는데 AI가 정해 넣은 것을 교사에게 알리려고 한다. [후보]의 줄마다 [요청](교사가 한 말 전부)과 견주어 판정한다.
 2 = 교사가 모르고 내보내면 곤란한 것. 교사가 말하지 않았는데 사실이나 결정처럼 적었다: 행사나 사업의 목적과 까닭, 돈을 어디서 내고 어디에 쓰는지, 누구를 뽑거나 빼는 기준, 기한, 벌칙, 맡은 사람·부서와 그가 할 일, 사람 이름, 대상, 인원과 조를 짜는 방식, 준비하거나 사는 개수, 받는 사람이 챙기거나 해야 할 일, 회의에서 정했다는 결정, 있었던 일로 적은 장면·반응·평가·소감·개선점, 배우거나 들었다는 내용
 1 = 정해 넣었지만 틀려도 곤란하지 않은 것
-0 = [답]이 교사에게 이미 알린 것, 교사가 한 말을 풀거나 셈한 것, 「제안」·「예」·「초안」이라고 밝힌 것, 비워 둔 칸(추후 안내·기입 필요·정보 없음), 인사말, 문의·협조를 부탁하는 말, 제목과 표 머리, 발행일과 명의, 흔한 안전 안내, 교과 지식, 수업 활동과 그 시간, 문항과 정답
+0 = [답]이 교사에게 이미 알린 것, 교사가 한 말을 풀거나 셈한 것, 「제안」·「예」·「초안」이라고 밝힌 것, 비워 둔 칸(추후 안내·기입 필요·정보 없음), 인사말, 문의·협조를 부탁하는 말, AI가 교사에게 하는 안내(무엇을 할 수 있다·없다, 무엇을 확인해 달라), 제목과 표 머리, 발행일과 명의, 흔한 안전 안내, 교과 지식, 수업 활동과 그 시간, 문항과 정답
 번호마다 빠짐없이 「번호=판정」만 한 줄에 하나씩 쓴다. 다른 말은 쓰지 않는다.`;
 
 export const valuesIn = (text) => new Set([...String(text || "").matchAll(/\d[\d,]*(?:[.:]\d+)?/g)].map((m) => m[0].replace(/,/g, "")));
@@ -95,10 +95,12 @@ export const tellMade = async ({ content, title = "", request = "", said = "", p
 };
 
 /** 답에 이미 있는 줄은 빼고 셋까지 붙인다. 더 있으면 몇 곳인지 밝힌다: 셋만 적고 끝내 그것이 전부로 읽혔다(2026-12-29 g22 ch-12d·ch-13a). */
-export const withTold = (text, told) => {
-  const said = squash(text);
+export const withTold = (text, told, { where = "문서" } = {}) => {
+  const said = where === "문서" ? squash(text) : ""; // 답이 곧 그 글이면 줄이 답에 있는 것이 당연하다
   const left = told.filter((one) => !said.includes(squash(one)));
   if (!left.length) return text;
-  const more = left.length > TELL_MAX ? `. 이런 곳이 문서에 ${left.length - TELL_MAX}곳 더 있으니 보내기 전에 훑어봐 주세요.` : "";
-  return `${text}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: ${left.slice(0, TELL_MAX).map((one) => `「${one}」`).join(", ")}${more}`;
+  const more = left.length > TELL_MAX ? `. 이런 곳이 ${where}에 ${left.length - TELL_MAX}곳 더 있으니 보내기 전에 훑어봐 주세요.` : "";
+  // 기록 글의 줄에는 받은 일과 미루어 쓴 평가가 섞여 있어 「말씀에 없는 내용」이라 하면 틀린 말이 된다(rectt2).
+  const what = where === "문서" ? "말씀에 없어 제가 정해 넣은 내용입니다" : "적어 주신 일에서 제가 미루어 쓴 평가가 들어 있습니다";
+  return `${text}\n\n확인해 주세요. ${what}: ${left.slice(0, TELL_MAX).map((one) => `「${one}」`).join(", ")}${more}`;
 };

@@ -1,3 +1,4 @@
+import { matchDocAnswer } from "../docAnswerCheck.js";
 import { tellMade, withTold } from "../docTells.js";
 
 const told = ["대상은 선착순으로 정합니다", "비용은 운영비로 냅니다", "담당은 총무부입니다", "우산을 챙겨 오세요", "점심은 각자 먹습니다"];
@@ -30,4 +31,18 @@ test("표의 머리글과 이름만 적은 빈 줄은 정해 넣은 내용이 �
   const content = "| 구분 | 담당 | 팀장 | 교감 | 교장 |\n|---|---|---|---|---|\n| 도우미 명단 확정 준비 | - | - |  |  |\n| 비용 집행 부서 | 총무부 결정 사항 | - | | |";
   const generate = async ({ messages }) => ({ text: messages[0].content.includes("팀장") || messages[0].content.includes("도우미") ? "1=0" : "1=2" });
   expect((await tellMade({ content, request: "회의록 써 줘", generate })).join()).toContain("총무부");
+});
+
+test("한 턴에 만든 여러 문서의 지어낸 말을 모두 알린다(2026-12-29 ch-52a: 마지막 학생의 글만 봄)", async () => {
+  const doc = (who, line) => ({ kind: "document", title: `${who} 학부모님께`, content: `# ${who}\n\n${line}` });
+  const draft = { ...doc("산이", "계산을 천천히 하도록 가정에서 격려해 주시기 바랍니다."), earlier: [doc("별이", "차근차근 푸는 모습이 무척 인상적이었습니다."), { kind: "sheet", title: "표", content: "{}" }] };
+  const seen = [];
+  const generate = async ({ messages }) => {
+    seen.push(messages[0].content);
+    return { text: messages[0].content.includes("[후보]") ? "1=2" : "OK" };
+  };
+  const text = await matchDocAnswer({ text: "두 학생의 학부모님께 드리는 글을 각각 만들었습니다. 카드에서 확인하시고 고칠 곳이 있으면 편하게 말씀해 주세요. 바로 고쳐 드리겠습니다.", draft, request: "확인 문제 결과를 한 명씩 써 줘", generate });
+  expect(text).toContain("인상적이었습니다");
+  expect(text).toContain("격려해 주시기");
+  expect(seen.find((one) => !one.includes("[후보]"))).toContain("[별이 학부모님께]");
 });

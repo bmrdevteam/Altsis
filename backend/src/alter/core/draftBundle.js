@@ -6,7 +6,7 @@
  */
 export const EARLIER_MAX = 5;
 
-const isTextDoc = (draft) => draft?.kind === "document" && draft.docType !== "web" && typeof draft.content === "string" && !draft.content.trim().startsWith("<");
+export const isTextDoc = (draft) => draft?.kind === "document" && draft.docType !== "web" && typeof draft.content === "string" && !draft.content.trim().startsWith("<");
 const SOURCE_KINDS = new Set(["deck", "sheet", "site"]);
 const keeps = (draft) => isTextDoc(draft) || SOURCE_KINDS.has(draft?.kind);
 const sameTitle = (a, b) => a?.kind === b?.kind && String(a?.title || "").replace(/\s+/g, "") === String(b?.title || "").replace(/\s+/g, "");
@@ -30,3 +30,6 @@ export const mapDocs = (draft, fix) => {
   const fixed = fix(draft);
   return earlierDocs(draft).length ? { ...fixed, earlier: earlierDocs(draft).map((one) => (isTextDoc(one) ? fix(one) : one)) } : fixed;
 };
+
+/** 이번 턴에 만든 글 문서들(앞 문서부터). 발표·시트·홈페이지·웹 문서는 뺀다. */
+export const textDocs = (draft) => [...earlierDocs(draft), ...(draft ? [bare(draft)] : [])].filter(isTextDoc);
