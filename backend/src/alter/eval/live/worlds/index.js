@@ -5,6 +5,7 @@
  */
 import { materials } from "./materials.js";
 import { PEOPLE, proposalForm } from "./proposalForm.js";
+import { REQUEST_FORMS } from "./requestForms.js";
 import { workday } from "./workday.js";
 
 const WRITING_RULES = {
@@ -45,6 +46,27 @@ const proposal = ({ away = false } = {}) => {
   };
 };
 
+/** 칸이 여럿인 신청서 다섯이 있는 보드. 어느 양식인지는 말로만 안다. */
+const requests = () => {
+  const board = { _id: REQUEST_FORMS[0].board, name: "교무 신청 보드", isActive: true };
+  const people = Object.values(PEOPLE).filter((one) => one !== PEOPLE.me);
+  return {
+    context: { pageType: "calendar" },
+    deps: {
+      respondFormById: async (id) => REQUEST_FORMS.find((one) => one._id === String(id)) || null,
+      respondSchoolForms: async () => REQUEST_FORMS,
+      loadAccessibleAltBoardFormsContext: async () => ({ boards: [{ ...board, creator: "none" }], forms: REQUEST_FORMS, schoolRole: "teacher" }),
+      boardActivityPairs: async () => ({ visible: REQUEST_FORMS.map((one) => ({ form: one, board })) }),
+      respondBoard: async () => board,
+      respondRole: async () => "teacher",
+      respondMyRows: async () => [],
+      respondLastRow: async () => null,
+      respondCandidates: async () => ({ approval: people, circulation: people }),
+      writingRules: async () => WRITING_RULES,
+    },
+  };
+};
+
 /** 활동을 만들 보드가 하나 있는 화면. 활동 만들기 카드와 그 카드를 말로 고치기를 잰다(#2862, #2863). */
 const makeBoard = () => {
   const board = { _id: "b".repeat(24), name: "2학년 수학 나눔터", isActive: true };
@@ -57,7 +79,7 @@ const makeBoard = () => {
 /** 맡은 수업이 하나도 없는 학교 관리자. 측정 계정은 맡은 수업이 셋이라 이 관리자가 세특을 거절당하는 것을 재지 못했다(#708). */
 const bareManager = () => ({ context: { pageType: "calendar" }, deps: { evaluationMentor: "0".repeat(24) } });
 
-const WORLDS = { bareManager, makeBoard, materials, proposal, proposalAway: () => proposal({ away: true }), workday };
+const WORLDS = { bareManager, makeBoard, materials, proposal, requests, proposalAway: () => proposal({ away: true }), workday };
 export const worldOf = (name) => (Object.prototype.hasOwnProperty.call(WORLDS, String(name)) ? WORLDS[name]() : null);
 
 /** 문제의 「{{day}}」를 가상 일정의 실제 날짜로 채운다. 채울 말이 없는 문제는 그대로. */
