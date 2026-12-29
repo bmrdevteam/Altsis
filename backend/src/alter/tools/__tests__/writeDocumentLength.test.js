@@ -128,3 +128,10 @@ it("요일 칸이 달력과 어긋난 주간 계획표는 한 번 돌려보낸�
   expect(first.error).toContain("1/4: 일요일로 적혔는데 2027년 달력으로 월요일");
   expect((await tool.handler(c, { title: "계획", content })).draft).toBeTruthy();
 });
+
+it("이름만 되풀이한 본문은 받지 않는다(ch-07a: placeholder 카드)", async () => {
+  const c = { userMessage: "정산 보고서 써 줘", turnFacts: {}, user: { _id: "u1" } };
+  const out = await tool.handler(c, { title: "placeholder", content: "placeholder" });
+  expect(out.draft).toBeUndefined();
+  expect(out.error).toContain("본문(content)");
+});
