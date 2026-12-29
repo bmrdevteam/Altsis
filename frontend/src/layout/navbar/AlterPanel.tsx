@@ -61,7 +61,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askAnswerShown, askCardOf, askedBefore, listPreviewShown, splitAskQuestion, withoutAskHistory } from "./alterUi/askCard";
+import { askAnswerShown, askAnswerText, askCardOf, askedBefore, listPreviewShown, splitAskQuestion, withoutAskHistory } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -162,6 +162,7 @@ import {
   hasPrepResult,
   buildHistoryForSkill,
   setupCardTitle,
+  prepRequiresInput,
   setupGoName,
   buildSetupPayload,
   canStartPrep,
@@ -335,7 +336,9 @@ const AlterPanel = ({ onClose }: Props) => {
   const [appliedDraftIds, setAppliedDraftIds] = useState<Set<string>>(
     new Set()
   );
-  const [planText, setPlanText] = useState<string | null>(null); // 스킬 칩으로 보낸 말: 답으로 계획 카드를 띄우고 「진행」을 기다린다(시안 「스킬 계획」)
+  const [planText, setPlanText] = useState<string | null>(null); // 넘김 카드에서 스킬을 고르면 앞 질문이 여기 와서 설정 카드와 함께 기다린다
+  const [askPick, setAskPick] = useState<{ id: string; answer: string } | null>(null); // 되묻는 카드에서 고른 보기(아직 보내지 않음)
+  const prepText = [planText, draft].map((one) => one?.trim()).filter(Boolean).join("\n"); // 설정 카드와 함께 갈 말
   const [showPrep, setShowPrep] = useState(() => {
     const first = suggested[0] || "agent";
     return showsPrepDock(first);
@@ -436,7 +439,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [renameDraft, setRenameDraft] = useState("");
   const renameCancelledRef = useRef(false);
   const side = useSideHost();
-  const [prepCollapsed, setPrepCollapsed] = useState(false);
+  const [prepOpen, setPrepOpen] = useState<boolean | null>(null); // 설정 카드를 직접 펴거나 접었는지. 아니면 빈 대화에서만 펴 둔다
   const abortRef = useRef<AbortController | null>(null);
   const cancelledByUserRef = useRef(false);
   /** 도는 턴의 id. 「멈추기」가 서버의 이 턴을 멈춘다. */
@@ -700,7 +703,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setPickedCustomSkill("");
       const prep = showsPrepDock(next);
       setShowPrep(prep);
-      if (prep) setPrepCollapsed(false);
+      if (prep) setPrepOpen(null);
     },
     [
       leaveRunningConversation,
@@ -1364,7 +1367,7 @@ const AlterPanel = ({ onClose }: Props) => {
     setExpandedGuidelineId(null);
     const prep = showsPrepDock(next);
     setShowPrep(prep);
-    if (prep) setPrepCollapsed(false);
+    if (prep) setPrepOpen(null);
   };
 
   const canPickCustomSkill = canUseSchoolWorkChips(currentUser?.auth, currentRegistration?.role);
@@ -1515,7 +1518,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setPickedCustomSkill("");
       const prep = showsPrepDock(restored);
       setShowPrep(prep);
-      if (prep) setPrepCollapsed(false);
+      if (prep) setPrepOpen(null);
       rememberActiveConversation(id);
       return "opened";
     } catch (err: any) {
@@ -2411,7 +2414,7 @@ const AlterPanel = ({ onClose }: Props) => {
       await settleFiles();
       if (onScreen()) setJustAnswered(true);
       if (fromSetupCard) {
-        if (onScreen()) setPrepCollapsed(true);
+        if (onScreen()) setPrepOpen(false);
       } else if (isDraftPrepSkill(skill)) {
         if (onScreen()) setSelectedSkill("agent");
       }
@@ -2563,12 +2566,13 @@ const AlterPanel = ({ onClose }: Props) => {
   /** 되묻기 선택지에 답하면 그 답을 사용자 메시지로 보내 같은 대화를 이어 간다. */
   const answerAsk = (text: string, asked?: ChatMessage) => {
     if (isWorking || !text.trim()) return;
+    setAskPick(null);
     void runSkill(askingSkill(asked) || "agent", text.trim());
   };
 
   const startSuggested = () => {
     if (isWorking || attachUploading || usageLimitExceeded) return;
-    const askDraft = planText ?? draft; setPlanText(null); // 계획 카드의 「진행」이면 보낸 말로 한다
+    const askDraft = prepText; setPlanText(null); setDraft(""); // 입력란에 쓴 말과 카드의 설정이 한 번에 간다
     // 작성·점검 모드여도 묻기만 한 말(#776)과 활동 복사 말(#1423: 초안이 원본 제목을 바꿈)은 대화로 보낸다.
     const typed = askDraft.trim();
     if (typed && sourceAttachments.length === 0 && (asksInsteadOfDrafting(typed) || (selectedSkill === "activity-draft" && copiesActivity(typed)))) {
@@ -3904,7 +3908,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const startGate = {
     prepKind,
     writeMode: prepWriteMode,
-    hasInput: !!(planText ?? draft).trim() || sourceAttachments.length > 0, // 계획 카드가 기다리면 보낸 말이 입력이다
+    hasInput: !!prepText || sourceAttachments.length > 0,
     isWorking,
     attachUploading,
     usageLimitExceeded,
@@ -3912,7 +3916,9 @@ const AlterPanel = ({ onClose }: Props) => {
   const canStart = canStartPrep(startGate);
   /** 이 설정의 결과가 이미 있으면 입력창은 결과에 대한 질문(chat)만 보낸다. 다시 작성은 카드 버튼으로 */
   const prepHasResult = hasPrepResult(prepKind, messages);
+  const prepExpanded = prepOpen ?? (planText !== null || messages.length === 0);
   const composerNext = composerAction({ ...startGate, hasResult: prepHasResult });
+  const canSend = composerNext !== "none" || (!!askPick && askPick.id === messages[messages.length - 1]?.id && !isWorking && !attachUploading && !usageLimitExceeded);
   /** 빈 입력 칸의 추천 글. 보낼 수 없거나 첨부가 있으면 보이지 않는다. */
   const suggestion =
     isWorking || attachUploading || usageLimitExceeded || sourceAttachments.length > 0
@@ -3921,15 +3927,20 @@ const AlterPanel = ({ onClose }: Props) => {
   const starState = alterStarState({ isWorking: viewWorking, justAnswered });
   /** 입력창 보내기(단추·Enter) */
   const sendComposer = () => {
-    const text = draft.trim();
     const asked = messages[messages.length - 1];
+    // 카드에서 고른 보기가 있으면 쓴 말과 함께 그 답으로 간다
+    const picked = askPick && askPick.id === asked?.id ? askPick.answer : "";
+    const text = askAnswerText(picked ? [picked] : [], draft);
+    if (picked && !isWorking) {
+      setDraft("");
+      return answerAsk(text, asked);
+    }
     // 스킬이 방금 되물었으면 입력창에 쓴 말도 그 답이다. 묻기만 한 말은 평소대로 보낸다.
     if (text && !isWorking && askingSkill(asked) && !asksInsteadOfDrafting(text)) {
       setDraft("");
       answerAsk(text, asked);
-    } else if (composerNext === "startPrep") {
-      setPlanText(text || planText || ""); setDraft(""); setPrepCollapsed(false); // 보낸 뒤 답으로 계획 카드(시안)
-    } else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp();
+    } else if (composerNext === "startPrep") startSuggested();
+    else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp();
     else if (composerNext === "send") sendDraft();
   };
 
@@ -4652,7 +4663,9 @@ const AlterPanel = ({ onClose }: Props) => {
                 card={asked.card}
                 answered={messages.slice(at + 1).some((m) => m.role === "user")}
                 disabled={isWorking}
-                onAnswer={(text) => answerAsk(text, msg)} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} onSkill={(id) => { selectSkill(id as TAlterSkillId, false); setPlanText(askedBefore(messages, msg.id)); }} onChangePlace={() => { setDraft(`${askedBefore(messages, msg.id)} (자리: )`); setComposerFocusNonce((n) => n + 1); }} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom), 넘김 카드: 스킬 칩
+                typed={draft}
+                onPick={(answer) => setAskPick(answer ? { id: msg.id, answer } : null)}
+                onAnswer={(text) => { setDraft(""); answerAsk(text, msg); }} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} onSkill={(id) => { selectSkill(id as TAlterSkillId, false); setPlanText(askedBefore(messages, msg.id)); }} onChangePlace={() => { setDraft(`${askedBefore(messages, msg.id)} (자리: )`); setComposerFocusNonce((n) => n + 1); }} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom), 넘김 카드: 스킬 칩
               />
             ) : null}
             {msg.confirmation ? (
@@ -4680,17 +4693,17 @@ const AlterPanel = ({ onClose }: Props) => {
           );
         })}
 
-        {/* 스킬을 고르면 빈 대화에서는 바로, 대화 중에는 말을 보낸 뒤에 설정 카드가 뜬다. */}
-        {inPrep && prepKind && !isWorking && (planText !== null || messages.length === 0) && (<>
+        {/* 스킬을 고르면 설정 카드가 보내기 전에 보인다(대화 중에는 접힌 한 줄). 보내면 쓴 말과 카드의 설정이 함께 간다. */}
+        {inPrep && prepKind && !isWorking && (planText !== null || (!prepHasResult && !askingSkill(messages[messages.length - 1]))) && (<>
           {planText ? <OwnMessage text={planText} /> : null}
           <SkillSetupCard
             title={setupCardTitle(prepKind)}
             look={skillLook(selectedSkill)}
             parts={prepSummaryParts()}
             place={contextLabel}
-            expanded={!prepCollapsed}
-            onToggle={() => setPrepCollapsed((v) => !v)}
-            primaryLabel={setupGoName(prepKind)}
+            expanded={prepExpanded}
+            onToggle={() => setPrepOpen(!prepExpanded)}
+            primaryLabel={prepRequiresInput(prepKind, prepWriteMode) && planText === null ? undefined : setupGoName(prepKind)} // 쓸 말이 있어야 하는 일은 입력란의 보내기 하나로 시작한다
             onStart={startSuggested}
             canStart={canStart}
             blockReason={startBlockReason(startGate)}
@@ -4741,8 +4754,8 @@ const AlterPanel = ({ onClose }: Props) => {
           onChange={setDraft}
           onSend={sendComposer}
           disabled={attachUploading || usageLimitExceeded} // 답을 받는 동안은 막지 않는다: 막으면 커서가 빠져 추천 글을 넣지 못한다(#2705와 같게). 보내기는 composerNext가 막는다
-          sendDisabled={composerNext === "none"}
-          sendActive={composerNext !== "none"}
+          sendDisabled={!canSend}
+          sendActive={canSend}
           sendTitle={i18n.t("alter:ui.send")}
           leftSlot={attachButton}
           toolSlot={
