@@ -44,8 +44,13 @@ export function courseColorStyle(
   return { "--course-color": getCourseColor(coverColor, id) } as CSSProperties;
 }
 
-function getInitials(title: string): string {
-  return title.trim().substring(0, 2);
+/** 표지에 적을 두 글자. 앞에 붙인 「[1학년]」 같은 묶음 이름은 건너뛴다. */
+export function courseInitials(title: string): string {
+  const name = title.trim();
+  const bare = name.replace(/^(?:[[(【〔].*?[\])】〕]\s*)+/, "") || name;
+  return Array.from(bare.replace(/^[^\p{L}\p{N}]+/u, "") || bare)
+    .slice(0, 2)
+    .join("");
 }
 
 const CourseCoverImage = ({
@@ -75,7 +80,7 @@ const CourseCoverImage = ({
             style={{ backgroundColor: placeholderBg }}
           >
             <span className={style.cover_initials}>
-              {getInitials(classTitle)}
+              {courseInitials(classTitle)}
             </span>
           </div>
         ) : (
