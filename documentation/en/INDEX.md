@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-928c67047141df77 -->
+<!-- guide-source-ko: sha256-834120a08455afff -->
 <p align="center">
   <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis Logo" />
   <h1 align="center">Altsis Documentation</h1>
@@ -169,8 +169,8 @@ The detailed specification of the backend REST API.
 ## Version
 
 - **Documentation version**: 3.0
-- **For system version**: Altsis v2.0
-- **Last updated**: December 29, 2026
+- **For system version**: Altsis v3.0 (beta)
+- **Last updated**: December 30, 2026
 - **License**: MIT
 
 ---
