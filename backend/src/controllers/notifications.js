@@ -322,6 +322,7 @@ export const updateSettings = async (req, res) => {
       "boardInvitation",
       "altFormApprovalRequest",
       "altFormApprovalResult",
+      "formDeadline",
       "eventReminderDefault",
       "webPushEnabled",
       "emailEnabled",

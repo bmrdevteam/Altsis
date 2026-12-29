@@ -63,6 +63,8 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
 import { notices } from "../notices/catalog.js";
 import { isSchoolNotificationOn, SCHOOL_NOTIFICATION_OFF } from "../services/schoolNotifications.js";
+import { recordFormReminder } from "../services/formNotices.js";
+import { dueParts, reminderMessageOf } from "../utils/formNoticeTimes.js";
 import {
   sendApprovalActionNotifications,
   sendApprovalCancelNotifications,
@@ -1693,10 +1695,11 @@ export const sendReminder = async (req, res) => {
       toUserList,
       notificationType: "reminder",
       schoolId: board.school,
-      ...notices.formReminder({ formTitle: form.title }),
+      ...notices.formReminder({ formTitle: form.title, message: reminderMessageOf(req.body.message), due: dueParts(form.settings?.closeAt, new Date(), await requestTimeZone(req)) }),
       relatedEntity: { type: "altForm", id: form._id },
       fromUser: req.user,
     });
+    await recordFormReminder({ academyId: req.user.academyId, form, sender: req.user, toUserList });
 
     return res.status(200).send({ sent: toUserList.length });
   } catch (err) {

@@ -239,6 +239,7 @@ export const getOrCreateNotificationSetting = async (academyId, user) => {
         boardInvitation: true,
         altFormApprovalRequest: true,
         altFormApprovalResult: true,
+        formDeadline: true,
         eventReminderDefault: 15,
         webPushEnabled: false,
         emailEnabled: true,

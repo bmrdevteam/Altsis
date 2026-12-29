@@ -17,6 +17,7 @@ import {
 } from "../models/index.js";
 import { conn } from "../_database/mongodb/index.js";
 import { client } from "../_database/redis/index.js";
+import { dedupKeyOf, releaseClaim, tryClaimProcessed } from "./schedulerClaims.js";
 import { sendAutoNotification } from "./notifications.js";
 import { notices } from "../notices/catalog.js";
 import { logger } from "../log/logger.js";
@@ -28,6 +29,7 @@ import {
 } from "./schedulerQueue.js";
 import { createNonOverlappingRunner } from "./nonOverlapping.js";
 import { notifiesWholeSchool } from "./schoolNotifications.js";
+import { isFormNotice, sendFormNotice, syncFormNotices } from "./formNotices.js";
 
 let runAlterScheduleTick = () => Promise.resolve();
 
@@ -46,43 +48,6 @@ const kickAlterScheduleTick = createNonOverlappingRunner(
 
 const NOTIFICATIONS_KEY = "scheduler:notifications";
 const REMINDERS_KEY = "scheduler:reminders";
-const DEDUP_TTL = 24 * 60 * 60; // 24시간 (초)
-
-// ========== Redis 기반 중복 방지 (Stage 2) ==========
-
-/**
- * 원자적 처리 클레임 (SET NX).
- * @param {string} key
- * @returns {Promise<boolean|null>} true=클레임 성공, false=이미 처리됨, null=Redis 오류(큐 유지)
- */
-async function tryClaimProcessed(key) {
-  try {
-    const result = await client.v4.set(key, "1", {
-      NX: true,
-      EX: DEDUP_TTL,
-    });
-    return result === "OK";
-  } catch (err) {
-    logger.error(`Redis tryClaimProcessed failed: ${err.message}`);
-    return null;
-  }
-}
-
-/**
- * 이번에 울릴 한 번을 가리키는 키. 울리기로 한 시각을 넣는다: 시각을 고쳐 다시 잡은 알림은 다른 한 번이다.
- * 항목의 id만 쓰면 한 번 울린 뒤 24시간 안에 다시 잡은 알림이 중복으로 버려진다.
- */
-const dedupKeyOf = (kind, academyId, entityId, dueAt) =>
-  `scheduler:dedup:${kind}:${academyId}:${entityId}:${dueAt}`;
-
-/** 발송 실패 시 재시도를 위해 dedup 클레임을 해제한다. */
-async function releaseClaim(key) {
-  try {
-    await client.v4.del(key);
-  } catch (err) {
-    logger.error(`Redis releaseClaim failed: ${err.message}`);
-  }
-}
 
 /** cron 틱 중복 실행 방지 */
 let schedulerTickRunning = false;
@@ -271,6 +236,8 @@ export const processReminders = async () => {
           await processStandaloneReminder(academyId, reminderId, score, memberStr);
         } else if (type === "eventReminder") {
           await processEventReminder(academyId, eventId, score, memberStr);
+        } else if (isFormNotice(type)) {
+          await processFormNotice(member, score, memberStr);
         } else {
           await client.v4.zRem(REMINDERS_KEY, memberStr);
         }
@@ -428,6 +395,25 @@ async function processEventReminder(academyId, eventId, dueAt, memberStr) {
   }
 }
 
+/**
+ * 활동 마감·제출 요청 결과 알림 처리(formNotices.js)
+ */
+async function processFormNotice(member, dueAt, memberStr) {
+  const dedupKey = dedupKeyOf(member.type, member.academyId, member.id, dueAt);
+  const claimed = await tryClaimProcessed(dedupKey);
+  if (claimed === null) {
+    return; // Redis 오류 — 큐에 남겨 재시도
+  }
+
+  try {
+    if (claimed) await sendFormNotice(member, dueAt);
+    await client.v4.zRem(REMINDERS_KEY, memberStr);
+  } catch (err) {
+    await releaseClaim(dedupKey);
+    throw err;
+  }
+}
+
 // ========== 스케줄러 초기화 ==========
 
 /**
@@ -442,6 +428,7 @@ export const initializeScheduler = async () => {
   try {
     const academies = await Academy.find({ isActivated: true });
     await syncAllToRedis(academies);
+    await syncFormNotices(academies);
   } catch (err) {
     logger.error(`Scheduler initial sync failed: ${err.message}`);
   }

@@ -287,6 +287,7 @@ export const postAlterConfirmation = async (req, res) => {
       user: req.user,
       confirmationId: req.params.id, timeZone: await requestTimeZone(req),
       action, choice: typeof req.body?.choice === "string" ? req.body.choice.slice(0, 40) : undefined, // 카드에서 고른 보기(alter/core/cardChoice.js)
+      edits: req.body?.edits, // 카드에서 고친 칸(alter/core/cardEdits.js가 모양과 값을 본다)
     });
     if (!outcome.ok) {
       if (outcome.spent) {
