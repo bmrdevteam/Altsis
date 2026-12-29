@@ -6,6 +6,7 @@ import { Trans } from "react-i18next";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import { TFormEvaluation } from "types/seasons";
+import { decodeText } from "utils/decodeText";
 import {
   isTeacherTextField,
   resolveFormEvaluation,
@@ -119,7 +120,7 @@ const ImportEvaluationFromCsvPopup = ({
     });
   };
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -129,28 +130,19 @@ const ImportEvaluationFromCsvPopup = ({
     setParsedRows([]);
     setPreview(null);
 
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target?.result as string;
-      if (!text) {
-        setParseError(i18n.t("courses:imp.cantRead"));
-        return;
-      }
+    const text = await file.arrayBuffer().then(decodeText).catch(() => "");
+    if (!text) {
+      setParseError(i18n.t("courses:imp.cantRead"));
+      return;
+    }
 
-      const { rows, ignoredHeaders } = parseEvaluationCsv(
-        text,
-        editableLabelSet
-      );
-      if (rows.length === 0) {
-        setParseError(
-          i18n.t("courses:imp.noRows")
-        );
-        return;
-      }
-      setParsedRows(rows);
-      buildPreview(rows, ignoredHeaders);
-    };
-    reader.readAsText(file, "utf-8");
+    const { rows, ignoredHeaders } = parseEvaluationCsv(text, editableLabelSet);
+    if (rows.length === 0) {
+      setParseError(i18n.t("courses:imp.noRows"));
+      return;
+    }
+    setParsedRows(rows);
+    buildPreview(rows, ignoredHeaders);
   };
 
   const handleImport = async () => {
