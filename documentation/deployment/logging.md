@@ -103,7 +103,7 @@ backend/logs/
 
 ## 배포 환경 로깅 (prodLogger)
 
-프로덕션 환경에서는 S3 로그 버킷(`altsis-logs`)에 직접 로그를 스트리밍합니다.
+프로덕션 환경에서는 S3 로그 버킷(`s3_bucket3`, 비어 있으면 `altsis-logs`)에 직접 로그를 스트리밍합니다.
 
 ### S3 로그 버킷 구조
 
@@ -144,12 +144,12 @@ altsis-logs/
 
 | 항목 | 설정 |
 |------|------|
-| 버킷 | `altsis-logs` |
+| 버킷 | `s3_bucket3` 값. 비어 있으면 `altsis-logs` |
 | 폴더 | `raw` |
 | 회전 주기 | 매일 (`rotate_every: "day"`) |
 | 최대 파일 크기 | 2GB (`max_file_size: 2000000000`) |
 | 타임존 | KST (+09:00) |
-| 인증 | `s3_accessKeyId2` / `s3_secretAccessKey2` |
+| 접속 | 파일 버킷과 같은 `s3_accessKeyId2` / `s3_secretAccessKey2` / `s3_region`. `s3_endpoint2`를 넣으면 로그도 그 저장소에 쌓입니다 |
 
 ### 로그 아카이빙 (Lambda 스케줄러)
 

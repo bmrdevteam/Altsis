@@ -42,7 +42,7 @@ const projectTime = (blocks) =>
 
 const DAY_ORDER = ["월", "화", "수", "목", "금", "토", "일"];
 const dayIndex = (day) => {
-  const i = DAY_ORDER.indexOf(String(day || "").trim().slice(0, 1));
+  const i = DAY_ORDER.indexOf(blockDay({ day }));
   return i < 0 ? DAY_ORDER.length : i;
 };
 

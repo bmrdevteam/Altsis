@@ -28,6 +28,7 @@ import {
   isSeasonScopedBoard,
   hasActiveSeasonRegistration,
   lookupAltBoardRole,
+  removeBoardPerson,
   nextAltRoleOnAddWriter,
   nextAltRoleOnRemoveWriter,
 } from "../services/boards.js";
@@ -612,32 +613,7 @@ export const removeMemberUser = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("userId") });
     }
 
-    // 제거할 사용자의 user ObjectId 찾기
-    const removedUser = board.members?.users?.find(
-      (u) => u.userId === req.query.userId
-    );
-
-    if (board.members?.users) {
-      board.members.users = board.members.users.filter(
-        (u) => u.userId !== req.query.userId
-      );
-      board.markModified("members");
-    }
-
-    // 멤버에서 제거 시 작성자에서도 제거
-    if (board.writers?.users) {
-      board.writers.users = board.writers.users.filter(
-        (u) => u.userId !== req.query.userId
-      );
-      board.markModified("writers");
-    }
-
-    // altBoardRole에서도 제거
-    if (removedUser && board.altBoardRole) {
-      board.altBoardRole.delete(removedUser.user.toString());
-      board.markModified("altBoardRole");
-    }
-
+    removeBoardPerson(board, { userId: req.query.userId });
     await board.save();
 
     // 보드 채팅방 참여자 동기화
@@ -798,22 +774,7 @@ export const leaveBoard = async (req, res) => {
       return fail(res, 400, "boardOwnerNoLeave");
     }
 
-    // 멤버에서 제거
-    if (board.members?.users) {
-      board.members.users = board.members.users.filter(
-        (u) => u.userId !== req.user.userId
-      );
-      board.markModified("members");
-    }
-
-    // 작성자에서도 제거
-    if (board.writers?.users) {
-      board.writers.users = board.writers.users.filter(
-        (u) => u.userId !== req.user.userId
-      );
-      board.markModified("writers");
-    }
-
+    removeBoardPerson(board, { user: req.user._id, userId: req.user.userId });
     await board.save();
 
     // 보드 채팅방 참여자 동기화

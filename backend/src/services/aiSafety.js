@@ -4,5 +4,5 @@
  * 도메인 호출자는 이 경로를 유지한다. alter 안에서는 core를 직접 부른다.
  */
 
-export { maskSensitiveText, maskSensitiveObject } from "../alter/core/safety.js";
+export { SENSITIVE_PATTERNS, maskSensitiveText, maskSensitiveObject } from "../alter/core/safety.js";
 export { toPublicAlterError } from "../alter/core/errors.js";

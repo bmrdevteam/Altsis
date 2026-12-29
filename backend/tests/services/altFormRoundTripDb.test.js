@@ -108,26 +108,23 @@ const realDifferences = (before, after) => differences(before, after).filter((on
 
 /**
  * 내려받기가 빼는 사람 정보를 뺀 모양. 결재 단계의 이름·순서·방식과 회람의 방식, 결재 그룹의 이름·종류는 남는다.
- * 「지정」(fixed)이던 사람이 빠지면 다시 지정해야 제출할 수 있어 비공개(isDraft)로 실린다.
+ * 올린 활동은 늘 비공개(isDraft)로 시작하므로 파일도 비공개로 실린다.
  */
 const withoutPeople = (shape) => {
   const copy = plain(shape);
-  let removedFixed = false;
   const emptyReaders = (circulation) => {
     if (!circulation) return;
-    if (circulation.mode === "fixed" && circulation.users?.length) removedFixed = true;
     circulation.users = [];
   };
   for (const field of copy.fields || []) {
     for (const step of field.approvalLine?.steps || []) {
-      if (step.approver && step.mode === "fixed") removedFixed = true;
       delete step.approver;
     }
     emptyReaders(field.approvalLine?.circulation);
     emptyReaders(field.circulation);
   }
   for (const group of copy.approvalGroups || []) group.members = [];
-  copy.isDraft = copy.isDraft === true || removedFixed;
+  copy.isDraft = true;
   return copy;
 };
 
@@ -208,11 +205,11 @@ describe("올리기가 받지 않는 파일", () => {
 });
 
 describe("이미 받아 둔 파일(#2778 이전 모양)", () => {
-  test("칸 id·kind·isDraft가 없고 사람 정보가 든 파일도 전과 같이 올라간다", async () => {
+  test("칸 id·kind·isDraft가 없고 사람 정보가 든 파일도 비공개로 올라간다", async () => {
     const file = reservationForm(EVAL_ACADEMY);
     expect(Object.keys(file).sort()).toEqual(["approvalGroups", "description", "fields", "settings", "title"]);
     const { form } = await upload(file);
-    expect(form.isDraft).toBe(false);
+    expect(form.isDraft).toBe(true);
     expect(form.kind).toBe("form");
     expect(form.members).toBeUndefined();
     expect(form.fields.find((field) => field.type === "approval").approvalLine.steps[1].approver).toMatchObject({ userId: "sample-teacher-01", userName: "시험교사01" });
@@ -279,10 +276,10 @@ describe("변환기가 없앤 차이", () => {
     expect((await upload(file)).form.isDraft).toBe(true);
   });
 
-  test("제한이 없는 공개 활동은 공개로 올라간다", async () => {
+  test("공개 활동의 파일을 올려도 비공개로 시작한다(고치기 전에 구성원에게 알림이 가지 않게)", async () => {
     const file = await download((await createStored())._id);
     expect(file.isDraft).toBe(false);
-    expect((await upload(file)).form.isDraft).toBe(false);
+    expect((await upload(file)).form.isDraft).toBe(true);
   });
 
   test("결재자·회람 대상·결재 그룹 구성원의 계정과 이름이 파일에 실리지 않고, 단계의 이름과 방식은 남는다", async () => {

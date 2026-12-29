@@ -114,19 +114,22 @@ describe("새 비밀번호 정하기", () => {
     const store = over.store ?? memoryStore();
     if (!over.store) store.data.set(resetKey("acad", TOKEN), { value: "u1", ttl: RESET_TTL_SECONDS });
     const record = over.user ?? user();
+    const ended = [];
     return confirmPasswordReset({
       academyId: "acad",
       token: TOKEN,
       password: GOOD_PASSWORD,
       store,
       findUserWithPassword: async () => record,
+      endConnections: async (one) => ended.push(one._id),
       ...over.args,
-    }).then((result) => ({ result, record, store }));
+    }).then((result) => ({ result, record, store, ended }));
   };
 
   test("비밀번호를 바꾸고 인증 버전을 올리며 토큰을 없앤다", async () => {
-    const { result, record, store } = await confirm();
+    const { result, record, store, ended } = await confirm();
     expect(result).toEqual({ ok: true });
+    expect(ended).toEqual(["u1"]);
     expect(record.password).toBe(GOOD_PASSWORD);
     expect(record.authVersion).toBe(3);
     expect(record.saved).toBe(1);
@@ -138,6 +141,7 @@ describe("새 비밀번호 정하기", () => {
     const second = await confirm({ store: first.store });
     expect(second.result).toEqual({ ok: false, status: 400, message: RESET_LINK_INVALID });
     expect(second.record.saved).toBe(0);
+    expect(second.ended).toEqual([]);
   });
 
   test("다른 아카데미의 토큰으로는 바꾸지 못한다", async () => {

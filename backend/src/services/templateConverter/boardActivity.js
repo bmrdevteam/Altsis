@@ -10,6 +10,7 @@
 import crypto from "crypto";
 import { isFormFileKey } from "../../_s3/formMulter.js";
 import { sanitizeApprovalGroups } from "../../utils/approvalLine.js";
+import { FORM_MEMBER_GROUPS } from "../../utils/formAccess.js";
 import { depositOf, movePrices, withoutAccount } from "../depositAccount.js";
 import { optionIdsOf } from "../optionIds.js";
 import { withoutFileUrls } from "./fileUrls.js";
@@ -64,7 +65,6 @@ export const SETTING_KEYS = Object.freeze([
 /** 그 학교의 그 학기에 묶인 날짜: 열림·마감(설정)과 날짜 칸의 범위(검사 규칙). */
 const DATE_SETTING_KEYS = ["openAt", "closeAt"];
 const DATE_RANGE_KEYS = ["minDate", "maxDate"];
-const ACCESS_GROUPS = ["manager", "teacher", "student"];
 
 /**
  * 쓰임마다 싣는 것.
@@ -158,10 +158,10 @@ const exportField = (source, carries, notes) => {
 /** 멤버·작성 권한 목록에서 역할 묶음만 남긴다. 사람을 빼서 제한이 사라지면 알린다. */
 const exportAccess = (access, carries, notes) => {
   if (!isRecord(access)) return undefined;
-  const groups = Object.fromEntries(ACCESS_GROUPS.map((group) => [group, access.groups?.[group] === true]));
+  const groups = Object.fromEntries(FORM_MEMBER_GROUPS.map((group) => [group, access.groups?.[group] === true]));
   const users = Array.isArray(access.users) ? access.users : [];
   if (carries.people) return { groups, users: withoutInnerIds(users) };
-  const hasGroup = ACCESS_GROUPS.some((group) => groups[group]);
+  const hasGroup = FORM_MEMBER_GROUPS.some((group) => groups[group]);
   if (users.length > 0 && !hasGroup) notes.lostRestriction = true;
   return hasGroup ? { groups, users: [] } : undefined;
 };
@@ -268,7 +268,7 @@ const importRubrics = (rubrics) =>
 const importAccess = (access, { trusted }) => {
   if (!isRecord(access)) return undefined;
   return {
-    groups: Object.fromEntries(ACCESS_GROUPS.map((group) => [group, access.groups?.[group] === true])),
+    groups: Object.fromEntries(FORM_MEMBER_GROUPS.map((group) => [group, access.groups?.[group] === true])),
     // 파일에 적힌 사람은 받지 않는다(받는 학원의 계정인지 알 수 없다). 복제는 같은 학원이라 그대로 옮긴다.
     users: trusted && Array.isArray(access.users) ? access.users : [],
   };

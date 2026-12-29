@@ -21,6 +21,7 @@ import { openaiResponsesGenerate } from "./openaiResponses.js";
 import { openaiContentText, openaiToolCallsFromMessage, parseToolArguments } from "./openaiReply.js";
 export { openaiContentText, openaiToolCallsFromMessage };
 import { throwIfStopped, turnSignal } from "./turnStop.js"; // 사용자가 멈춘 턴은 모델을 더 부르지 않는다
+import { hideContacts } from "./aiPrivacy.js"; // 바깥으로 나가는 글의 연락처를 가리고 답에서 되돌린다
 import { standInReply } from "./modelStandIn.js"; // AI 작업 요청: 모델 대신 답하는 자리
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
@@ -1225,23 +1226,23 @@ export const generateText = async ({
       ? tools
       : undefined;
   const usedModel = resolveModel(resolvedProvider, model);
+  const { request, restore } = hideContacts({ systemInstruction, messages });
   const result = await getAdapter(resolvedProvider).generate({
     apiKey,
     model: usedModel,
-    systemInstruction,
-    messages,
+    ...request,
     temperature,
     maxTokens,
     tools: nativeTools,
     toolChoice: nativeTools ? toolChoice : undefined,
   });
-  return withResultCost(result, resolvedProvider, usedModel);
+  return withResultCost(restore(result), resolvedProvider, usedModel);
 };
 
 /**
  * 텍스트 생성 (streaming)
  * @param {Object} params - generateText와 동일
- * @param {(text: string) => void} onText - 청크 텍스트 콜백
+ * @param {(text: string) => void} onText - 청크 텍스트 콜백. 받은 만큼을 세는 데만 쓴다(가린 연락처는 끝난 뒤의 text에서만 되돌린다)
  * @returns {Promise<{text: string, tokenUsage: Object|null}>}
  */
 export const generateTextStream = async (
@@ -1265,18 +1266,18 @@ export const generateTextStream = async (
   }
   const resolvedProvider = resolveProvider(provider);
   const usedModel = resolveModel(resolvedProvider, model);
+  const { request, restore } = hideContacts({ systemInstruction, messages });
   const result = await getAdapter(resolvedProvider).generateStream(
     {
       apiKey,
       model: usedModel,
-      systemInstruction,
-      messages,
+      ...request,
       temperature,
       maxTokens,
     },
     onText
   );
-  return withResultCost(result, resolvedProvider, usedModel);
+  return withResultCost(restore(result), resolvedProvider, usedModel);
 };
 
 /**

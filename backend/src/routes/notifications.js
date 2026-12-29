@@ -3,6 +3,7 @@ const router = express.Router();
 import { isLoggedIn } from "../middleware/auth.js";
 
 import * as notifications from "../controllers/notifications.js";
+import * as pushDevices from "../controllers/pushDevices.js";
 
 // 알림 설정 (/:_id 라우트보다 먼저 선언)
 router.get("/settings", isLoggedIn, notifications.getSettings);
@@ -10,8 +11,9 @@ router.put("/settings", isLoggedIn, notifications.updateSettings);
 
 // Web Push
 router.get("/push/vapid-public-key", isLoggedIn, notifications.getVapidKey);
-router.post("/push/subscribe", isLoggedIn, notifications.subscribePush);
-router.delete("/push/subscribe", isLoggedIn, notifications.unsubscribePush);
+router.get("/push/device", isLoggedIn, pushDevices.findPushDevice);
+router.post("/push/subscribe", isLoggedIn, pushDevices.subscribePush);
+router.delete("/push/subscribe", isLoggedIn, pushDevices.unsubscribePush);
 router.post("/push/test", isLoggedIn, notifications.testPush);
 router.post("/email/test", isLoggedIn, notifications.testEmail);
 

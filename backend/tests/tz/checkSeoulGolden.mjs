@@ -46,7 +46,7 @@ for (const [index, key, byKey] of recurrence.on) same(pair(occurrenceOn(copy(eve
 
 for (const [periodStart, periodEnd, rawDay, start, end, expected] of read("services", "timetableEventTime.golden.json").blocks) {
   const weekday = rawDay === "__undefined__" ? undefined : rawDay;
-  same(pair(firstWeeklyBlockSpan({ periodStart: new Date(periodStart), periodEnd: new Date(periodEnd), weekday, start, end })), expected, `시간표 ${periodStart} ${rawDay} ${start}`);
+  same(pair(firstWeeklyBlockSpan({ periodStart: new Date(periodStart), periodEnd: new Date(periodEnd), weekday, start, end })), expected?.includes("Invalid") ? null : expected, `시간표 ${periodStart} ${rawDay} ${start}`);
 }
 
 const season = read("services", "seasonCalendarCopy.golden.json");

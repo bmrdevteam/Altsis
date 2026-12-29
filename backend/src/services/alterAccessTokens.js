@@ -100,6 +100,10 @@ export const revokeAccessToken = async ({ academyId, user, id, now = new Date() 
   return publicView(doc.toObject(), now);
 };
 
+/** 이 사람의 토큰을 모두 끈다(비밀번호를 바꿨을 때). */
+export const revokeAllAccessTokens = ({ academyId, user, now = new Date() }) =>
+  AlterAccessToken(academyId).updateMany({ user: user._id, revokedAt: null }, { $set: { revokedAt: now } });
+
 /**
  * Bearer 토큰으로 사람과 학기를 찾는다. 없거나 끈·만료된 토큰, 지웠거나 비활성인 계정은 null.
  * 권한은 여기서 보지 않는다. 부르는 쪽이 resolveMcpAccess로 매번 다시 본다.

@@ -231,4 +231,10 @@ export const FIXED = {
   docSignMissing: { params: {"label": "직인"}, ko: "「직인」 서명이 등록되어 있지 않습니다." },
   docSignMax: { params: {"n": 30}, ko: "서명은 30개까지 등록할 수 있습니다." },
   docSignInUse: { params: {"form": "재학증명서"}, ko: "「재학증명서」 양식에서 쓰고 있는 서명입니다. 양식에서 먼저 빼 주세요." },
+  backupRowInvalid: { params: {"n": 3}, ko: "백업 파일의 3번째 항목이 올바르지 않아 복구하지 않았습니다. 기존 데이터는 그대로입니다." },
+  backupRowDuplicated: { params: undefined, ko: "백업 파일에 겹치는 항목이 있어 복구하지 않았습니다. 기존 데이터는 그대로입니다." },
+  backupOwnerAccount: { params: undefined, ko: "지금 소유자가 아닌 계정이 백업 파일에 소유자로 적혀 있어 복구하지 않았습니다. 기존 데이터는 그대로입니다." },
+  backupEmpty: { params: undefined, ko: "백업 파일이 비어 있어 복구하지 않았습니다. 기존 데이터는 그대로입니다." },
+  backupOtherKind: { params: undefined, ko: "고른 데이터의 백업 파일이 아니어서 복구하지 않았습니다. 기존 데이터는 그대로입니다." },
+  backupFileMissing: { params: undefined, ko: "백업에서 그 파일을 찾지 못했습니다." },
 };

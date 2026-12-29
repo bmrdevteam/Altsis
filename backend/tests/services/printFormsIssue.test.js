@@ -74,9 +74,11 @@ describe("docIssue helpers", () => {
     expect(issueFileKey("acad", "iid", "acad/archive/abc", 0)).toBe("acad/docissue/iid/0");
   });
 
-  test("입력 칸 값은 문자열만, 위험한 키는 버린다", () => {
+  test("입력 칸 값은 화면이 내는 꼴만, 위험한 키는 버린다", () => {
     const filled = sanitizeFilled({ a: "1", b: 2, c: { x: 1 }, __proto__: "x", ["k".repeat(200)]: "y" });
     expect(filled).toEqual({ a: "1", b: "2" });
+    const photo = { key: "a/forms/p.png", originalName: "p.png", mimeType: "image/png" };
+    expect(sanitizeFilled({ check: { label: "동의", evil: 1 }, files: [{ ...photo, evil: 1 }, { key: 3 }], none: [] })).toEqual({ check: { label: "동의" }, files: [photo] });
     expect(sanitizeFilled(null)).toEqual({});
     expect(sanitizeFilled(["a"])).toEqual({});
   });

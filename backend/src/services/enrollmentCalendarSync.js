@@ -15,8 +15,8 @@ import { defaultNameForOwner } from "./creatorLocale.js";
 import { isObjectIdString } from "./enrollmentAccess.js";
 import { enrollmentListAccessFor } from "./enrollmentQueries.js";
 import { firstWeeklyBlockSpan } from "./timetableEventTime.js";
+import { blockWeekday } from "../utils/weekday.js";
 
-const DAY_MAP = { "일": 0, "월": 1, "화": 2, "수": 3, "목": 4, "금": 5, "토": 6 };
 /** 시간표에서 온 일정의 출처. 직접 만든 일정(manual)과 활동 마감(altForm)은 이 동기화가 건드리지 않는다. */
 const TIMETABLE_SOURCES = ["enrollment", "syllabus", "memo"];
 
@@ -89,13 +89,13 @@ const memoBlocks = async (academyId, ownerId, registration) => {
   }));
 };
 
-/** 재료를 학기 동안 매주 반복하는 개인 일정으로 바꾼다. 요일이 없거나 학기를 벗어나는 칸은 뺀다. */
+/** 재료를 학기 동안 매주 반복하는 개인 일정으로 바꾼다. 요일이나 시각이 없거나 학기를 벗어나는 칸은 뺀다. */
 const weeklyEvents = (blocks, { ownerId, registration, zone }) => {
   const periodStart = new Date(registration.period.start);
   const periodEnd = new Date(registration.period.end);
   return blocks.flatMap(({ block, event }) => {
     const span = firstWeeklyBlockSpan(
-      { periodStart, periodEnd, weekday: DAY_MAP[block.day], start: block.start, end: block.end },
+      { periodStart, periodEnd, weekday: blockWeekday(block), start: block.start, end: block.end },
       zone
     );
     if (!span) return [];
