@@ -1,4 +1,4 @@
-import { hostSchool, lacksSender, senderLine, signedSchool, withOfficialSender } from "../docSender.js";
+import { hostSchool, lacksSender, senderLine, signedSchool, unnamedSchool, withOfficialSender, withoutOwnSign } from "../docSender.js";
 
 const OWN = "시험용 햇살중학교";
 const LETTER = "수신  시청 공원과장\n제목  숲길 정비 협조 요청\n\n1. 아래와 같이 요청합니다.\n\n끝.";
@@ -50,5 +50,26 @@ describe("로그인한 계정의 정보로 적은 것", () => {
     expect(senderLine({ ...notice, said: "기숙사 안내문 고쳐 줘" })).toBe("");
     expect(senderLine({ ...notice, said: "중학교 기숙사 안내문 고쳐 줘" })).toBe("");
     expect(senderLine({ ...notice, said: "고등학교와 우리 햇살중학교가 같이 쓰는 기숙사 안내문" })).toBe("");
+  });
+});
+
+describe("다른 학교급의 글인데 학교 이름을 듣지 못했을 때(chain ch-11c)", () => {
+  const ask = "고등학교 기숙사 안내문이야. 신입생이 읽기 쉽게 고쳐 줘.";
+  const doc = "# 기숙사 안내\n\n본문\n\n2026년 12월 29일(화)";
+  const unnamed = (said, message = said) => unnamedSchool({ said, message, schoolName: OWN });
+  test("학교급만 말했을 때만 그렇다고 본다", () => {
+    expect(unnamed(ask)).toBe(true);
+    for (const said of ["기숙사 안내문 고쳐 줘", "고등학교 진학 설명회 안내문 써 줘", "초등학교 방문 안내문 써 줘", "푸른솔고등학교 기숙사 안내문이야"]) expect(unnamed(said)).toBe(false);
+    expect(unnamed(ask, "우리 학교 이름 넣어 줘")).toBe(false);
+  });
+  test("끝에 선 로그인한 학교 이름만 빼고, 앞 문서에 있던 서명은 둔다", () => {
+    for (const end of [OWN, `${OWN}장`, "**햇살중학교장**"]) expect(withoutOwnSign(`${doc}\n\n${end}\n`, { schoolName: OWN })).toBe(doc);
+    expect(withoutOwnSign(doc, { schoolName: OWN })).toBe(doc);
+    expect(withoutOwnSign(`${doc}\n${OWN}`, { schoolName: OWN, prior: `앞 글\n${OWN}` })).toBe(`${doc}\n${OWN}`);
+  });
+  test("뺀 것은 처음 한 번 알린다", () => {
+    const line = { content: doc, said: ask, message: ask, title: "기숙사 안내문", schoolName: OWN };
+    expect(senderLine(line)).toContain("적지 않았습니다");
+    expect(senderLine({ ...line, prior: doc })).toBe("");
   });
 });
