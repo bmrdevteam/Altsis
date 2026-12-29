@@ -5,7 +5,8 @@
  * 거치지 않아 이 대조가 따로 있다. 판단은 검토 모델이 하고, 코드는 고친 답이 원래 답에서 멀어지지 않았는지만 본다.
  */
 import { NOTE_ENDING, noteActionLines } from "../core/noteActions.js";
-import { earlierNotes, givesNotes } from "../routing/rules/givenNotes.js";
+import { asksForText, earlierNotes, givesNotes } from "../routing/rules/givenNotes.js";
+import { tellMade, withTold } from "./docTells.js";
 
 const SYSTEM = `너는 교사가 준 관찰 메모와, 그 메모로 쓴 글을 대조하는 검사기다. 글에서 메모와 다른 곳만 찾는다:
 - 메모의 행동·대상을 다른 것으로 바꿔 씀([메모의 동작]은 코드가 명사형을 푼 것이다. 줄마다 글의 동작이 그것과 같은 동작인지 본다. 비슷하지만 다른 동작이면 그것으로 고친다)
@@ -68,8 +69,7 @@ export const keepEarlier = ({ before, after, earlier }) =>
     })
     .join("\n");
 
-/** @returns {Promise<string>} 내보낼 답 */
-export const matchGivenNotes = async ({ text, message: said = "", history = [], generate }) => {
+const matched = async ({ text, message: said = "", history = [], generate }) => {
   const before = String(text || "").trim();
   const later = earlierNotes(said, history);
   const message = later && reworks(before, history) ? later : said;
@@ -91,4 +91,20 @@ export const matchGivenNotes = async ({ text, message: said = "", history = [], 
   } catch {
     return text;
   }
+};
+
+/**
+ * 메모와 맞춘 답에, 그래도 남은 받지 않은 평가·장면을 알리는 줄을 붙인다. 문서 카드로 낸 글은 알리는데(docAnswerCheck) 답에 바로 쓴
+ * 독서 기록은 「인물의 입장에서 생각을 정리하려는 태도가 드러남」을 말없이 사실로 적었다(2026-12-29 ch-51a). 학교 기록에 남는 글이다.
+ * @returns {Promise<string>} 내보낼 답
+ */
+export const matchGivenNotes = async ({ text, message = "", history, generate }) => {
+  const rows = Array.isArray(history) ? history : [];
+  const kept = await matched({ text, message, history: rows, generate });
+  const notes = givesNotes(message) || (earlierNotes(message, rows) && reworks(kept, rows));
+  const said = [...rows.filter((row) => row?.role === "user").map((row) => row.content), message].join("\n");
+  if (!notes || !asksForText(said) || String(kept || "").length < MIN_ANSWER || typeof generate !== "function") return kept;
+  const prior = String(rows.findLast((row) => row?.role === "assistant")?.content || "");
+  const told = await tellMade({ content: kept, request: message, said: said.slice(0, -message.length), prior, known: [said, prior].join("\n"), generate });
+  return withTold(kept, told, { where: "글" });
 };
