@@ -1,3 +1,3 @@
-/alter-eval set=regress only=rg-filing-can-ask,rg-filing-bare-ask,rg-filing-with-content
-code=4ac1e35b47af7e5099841b98641d4bdbf6cd8c27
-# 전체 다시 재기 rgf106_1 (2026-12-29T23:13:28Z)
+/alter-eval set=forms only=rq-trip,rq-trip-car,rq-room,rq-repair,rq-overtime,rq-report
+code=1f473f659e286afc5ff512b75596a1cf82ee640e
+# 전체 다시 재기 rqc4 (2026-12-29T23:13:37Z)
