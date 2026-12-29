@@ -1,3 +1,3 @@
-/alter-eval set=regress only=rg-steps-batched,rg-steps-three,rg-steps-board-three,rg-calendar-six
+/alter-eval set=chain only=ch-48b,ch-49b,ch-50b,ch-51b,ch-52b,ch-53b,ch-54b,ch-55b
 code=5f93f7b676860f50218c3e58c58c26d1b11738bb
-# 전체 다시 재기 pickcard1 (2026-12-29T15:43:29Z)
+# 전체 다시 재기 pickb1p2 (2026-12-29T15:43:45Z)
