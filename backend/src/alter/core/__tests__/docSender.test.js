@@ -63,7 +63,7 @@ describe("다른 학교급의 글인데 학교 이름을 듣지 못했을 때(ch
     expect(unnamed(ask, "우리 학교 이름 넣어 줘")).toBe(false);
   });
   test("끝에 선 로그인한 학교 이름만 빼고, 앞 문서에 있던 서명은 둔다", () => {
-    for (const end of [OWN, `${OWN}장`, "**햇살중학교장**"]) expect(withoutOwnSign(`${doc}\n\n${end}\n`, { schoolName: OWN })).toBe(doc);
+    for (const end of [OWN, `${OWN}장`, "**햇살중학교장**", `발신: ${OWN}장`, `${OWN}장 (직인 생략)`, `${OWN} 드림`]) expect(withoutOwnSign(`${doc}\n\n${end}\n`, { schoolName: OWN })).toBe(doc);
     expect(withoutOwnSign(doc, { schoolName: OWN })).toBe(doc);
     expect(withoutOwnSign(`${doc}\n${OWN}`, { schoolName: OWN, prior: `앞 글\n${OWN}` })).toBe(`${doc}\n${OWN}`);
   });
