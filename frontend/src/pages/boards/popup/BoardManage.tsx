@@ -20,6 +20,7 @@ import { isSchoolManager } from "utils/schoolManager";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 import BoardTransferBar from "./BoardTransferBar";
+import BoardRoleGroups, { TBoardRole } from "./BoardRoleGroups";
 import Popup from "components/popup/Popup";
 import Input from "components/input/Input";
 import Button from "components/button/Button";
@@ -266,6 +267,13 @@ const BoardManagePopup = ({
     }
   };
 
+  /** 역할 전체 묶음 빼기. 멤버에서 빼면 작성 권한에서도 뺀다. */
+  const removeRole = (role: TBoardRole, side: "members" | "writers") => {
+    const without = (prev: TBoardMembers) => ({ ...prev, groups: { ...prev.groups, [role]: false } });
+    if (side === "members") setMembers(without);
+    setWriters(without);
+  };
+
   /** 작성자 체크박스 토글 */
   const handleToggleWriter = (u: TMemberUser, checked: boolean) => {
     if (checked) {
@@ -363,6 +371,8 @@ const BoardManagePopup = ({
           chatEnabled,
           chatIcon,
           contentViewMode,
+          ...(!_.isEqual(members.groups, initialMembers.groups) && { memberGroups: members.groups }),
+          ...(!_.isEqual(writers.groups, initialWriters.groups) && { writerGroups: writers.groups }),
         },
       });
 
@@ -963,6 +973,7 @@ const BoardManagePopup = ({
           >
             {t("manage.membersNote")}
           </p>
+          {!board.isDefault && <BoardRoleGroups groups={members.groups} onRemove={(role) => removeRole(role, "members")} />}
 
           <input
             type="text"
@@ -1031,6 +1042,7 @@ const BoardManagePopup = ({
           >
             {t("manage.writersNote")}
           </p>
+          {!board.isDefault && <BoardRoleGroups groups={writers.groups} onRemove={(role) => removeRole(role, "writers")} />}
 
           {members.users.length > 0 ? (
             <>

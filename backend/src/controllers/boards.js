@@ -55,6 +55,7 @@ import { tryCommitUpload } from "../services/academyStorage.js";
 import { defaultNameFor } from "../services/creatorLocale.js";
 import { boardCreationAccess, createBoardFromValues, createBoardPost, freeBoardSlug, presetBoardColor } from "../services/boardTransfer.js";
 import { exportForTransfer, importFromTransfer } from "../services/templateConverter/index.js";
+import { BOARD_ROLE_GROUPS } from "../services/templateConverter/board.js";
 import { BOARD } from "../constants/templates.js";
 import { fail } from "../messages/sentences.js";
 import { trashSpace } from "../services/drive/trash.js";
@@ -412,6 +413,17 @@ export const find = async (req, res) => {
   }
 };
 
+/** 멤버·작성 권한의 역할 묶음(「선생님 전체」 등)을 켜고 끈다. 보낸 역할만 바꾼다. 하나라도 바뀌면 true. */
+const applyRoleGroups = (board, side, wanted) => {
+  let changed = false;
+  for (const role of BOARD_ROLE_GROUPS) {
+    if (typeof wanted?.[role] !== "boolean" || !!board[side]?.groups?.[role] === wanted[role]) continue;
+    board.set(`${side}.groups.${role}`, wanted[role]);
+    changed = true;
+  }
+  return changed;
+};
+
 /**
  * @memberof APIs.BoardAPI
  * @function UBoard API
@@ -451,8 +463,13 @@ export const update = async (req, res) => {
       board.notificationEvents = req.body.notificationEvents;
     }
     if ("chatEnabled" in req.body) board.chatEnabled = !!req.body.chatEnabled;
+    const membersChanged = applyRoleGroups(board, "members", req.body.memberGroups);
+    applyRoleGroups(board, "writers", req.body.writerGroups);
 
     await board.save();
+    if (membersChanged) {
+      await syncBoardChatParticipants(req.user.academyId, board).catch((err) => logger.error(`Board chat sync failed: ${err.message}`));
+    }
 
     return res.status(200).send({ board });
   } catch (err) {

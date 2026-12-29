@@ -95,12 +95,16 @@ export const getOrCreateBoardChatRoom = async (academyId, board) => {
   return room;
 };
 
+/** 역할 그룹으로 연 보드인지. 학기 등록이 바뀌면 멤버 추가·제거 없이도 구성원이 달라진다. */
+const opensByRole = (board) => ["manager", "teacher", "student", "parent"].some((role) => board.members?.groups?.[role] === true);
+
 /**
  * 보드 채팅방 목록: 전체 채팅 + 내가 참여 중인 팀방
- * 참여자 sync는 멤버 변경·동기화 API에서만 수행 (목록마다 sync하면 수업 보드에서 지연)
+ * 참여자 sync는 멤버 변경·동기화 API에서 한다 (목록마다 sync하면 수업 보드에서 지연). 역할 그룹으로 연 보드만 목록에서도 맞춘다.
  */
 export const listBoardChatRooms = async (academyId, board, userId) => {
   await getOrCreateBoardChatRoom(academyId, board);
+  if (opensByRole(board)) await syncBoardChatParticipants(academyId, board);
 
   const rooms = await ChatRoom(academyId)
     .find({
