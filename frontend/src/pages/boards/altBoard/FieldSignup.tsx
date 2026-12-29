@@ -9,6 +9,7 @@ import SignupSlots from "./SignupSlots";
 import {
   applySignupRule,
   isChoiceField,
+  isPickable,
   signupCandidates,
   signupRuleOf,
   SIGNUP_MODES,
@@ -20,6 +21,8 @@ import {
 import style from "./signup.module.scss";
 
 type Props = {
+  /** 고급 설정을 연 문항 */
+  field: TAltFormField;
   fields: TAltFormField[];
   onChange: (fields: TAltFormField[]) => void;
   /** 저장한 양식의 id. 새 양식이면 없다. */
@@ -37,8 +40,11 @@ const MODE_ICONS: Record<TSignupMode, FormIconName> = {
   slots: "schedule",
 };
 
-/** 활동 맨 위의 「신청 방식」. 문항마다 흩어져 있던 중복 검사를 활동 하나의 규칙으로 정한다. */
-const SignupCard = ({ fields, onChange, formId, isDirty, onSave }: Props) => {
+/**
+ * 문항의 「고급 설정」에 있는 「신청 방식」. 자리를 나누는 활동만 쓰므로 연 사람에게만 보인다.
+ * 규칙은 활동에 하나라, 규칙에 든 문항은 어디서 열어도 같은 것이 보이고 들지 않은 문항에는 넣는 단추만 보인다.
+ */
+const FieldSignup = ({ field, fields, onChange, formId, isDirty, onSave }: Props) => {
   const { t } = useTranslation("forms");
   const saved = signupRuleOf(fields);
   // 자리 예약에서 문항을 하나만 남기면 저장 값은 선착순과 같다. 고르는 동안에는 고른 방식을 그대로 보인다.
@@ -49,6 +55,8 @@ const SignupCard = ({ fields, onChange, formId, isDirty, onSave }: Props) => {
   const candidates = signupCandidates(fields, rule);
   const picked = fields.filter((field) => rule.fieldIds.includes(field._id));
 
+  const isIn = rule.fieldIds.includes(field._id);
+
   const write = (next: TSignupRule) => {
     setChosen(next.mode);
     onChange(applySignupRule(fields, next));
@@ -56,16 +64,32 @@ const SignupCard = ({ fields, onChange, formId, isDirty, onSave }: Props) => {
   const pickMode = (mode: TSignupMode) => {
     if (mode === rule.mode) return;
     memory.current[rule.mode] = rule;
-    write(switchSignupMode(fields, rule, mode, memory.current));
+    write(switchSignupMode(fields, rule, mode, field._id, memory.current));
   };
-  const pickField = (id: string) => write({ ...rule, fieldIds: rule.mode === "firstCome" ? [id] : [...rule.fieldIds, id] });
+  const addField = (id: string) => write({ ...rule, mode: rule.mode === "slots" ? "slots" : "reserve", fieldIds: [...rule.fieldIds, id] });
 
   const countWord = rule.mode === "firstCome" ? "people" : rule.mode === "reserve" ? "requests" : "seats";
   const lead = rule.mode === "firstCome" ? (picked.every(isChoiceField) ? "perOption" : "perValue") : rule.mode === "slots" ? "slots" : "reserve";
 
+  if (!isIn && !isPickable(field)) return null;
+  if (!isIn && rule.mode !== "none") {
+    return (
+      <section className={style.signup} aria-label={t("signup.title")}>
+        <h5 className={style.title}>{t("signup.title")}</h5>
+        <div className={style.rule}>
+          <strong>{t(`signup.mode.${rule.mode}`)}</strong>
+          <span>{picked.map(fieldDisplayLabel).join(" · ")}</span>
+          <button type="button" className={style.plain} onClick={() => addField(field._id)}>
+            {t("signup.join")}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section className={style.card} aria-label={t("signup.title")}>
-      <h4 className={style.title}>{t("signup.title")}</h4>
+    <section className={style.signup} aria-label={t("signup.title")}>
+      <h5 className={style.title}>{t("signup.title")}</h5>
       <div className={style.modes} role="radiogroup" aria-label={t("signup.title")}>
         {SIGNUP_MODES.map((mode) => (
           <button
@@ -74,7 +98,6 @@ const SignupCard = ({ fields, onChange, formId, isDirty, onSave }: Props) => {
             role="radio"
             aria-checked={rule.mode === mode}
             className={`${style.mode} ${rule.mode === mode ? style.modeOn : ""}`}
-            disabled={mode !== "none" && rule.mode === "none" && candidates.length === 0}
             onClick={() => pickMode(mode)}
           >
             <FormIcon name={MODE_ICONS[mode]} size={22} />
@@ -88,26 +111,27 @@ const SignupCard = ({ fields, onChange, formId, isDirty, onSave }: Props) => {
 
       {rule.mode !== "none" && (
         <div className={style.rule}>
-          {picked.map((field) => (
-            <span key={field._id} className={style.chip}>
-              {fieldDisplayLabel(field)}
-              {picked.length > 1 && (
-                <button
-                  type="button"
-                  aria-label={t("signup.dropField", { name: fieldDisplayLabel(field) })}
-                  onClick={() => write({ ...rule, fieldIds: rule.fieldIds.filter((id) => id !== field._id) })}
-                >
-                  ×
-                </button>
-              )}
-            </span>
-          ))}
-          {candidates.length > 0 && (
-            <select className={style.add} value="" aria-label={t("signup.pickField")} onChange={(e) => e.target.value && pickField(e.target.value)}>
-              <option value="">{rule.mode === "firstCome" ? t("signup.changeField") : "+"}</option>
-              {candidates.map((field) => (
-                <option key={field._id} value={field._id}>
-                  {fieldDisplayLabel(field)}
+          {rule.mode !== "firstCome" &&
+            picked.map((one) => (
+              <span key={one._id} className={style.chip}>
+                {fieldDisplayLabel(one)}
+                {picked.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={t("signup.dropField", { name: fieldDisplayLabel(one) })}
+                    onClick={() => write({ ...rule, fieldIds: rule.fieldIds.filter((id) => id !== one._id) })}
+                  >
+                    ×
+                  </button>
+                )}
+              </span>
+            ))}
+          {rule.mode !== "firstCome" && candidates.length > 0 && (
+            <select className={style.add} value="" aria-label={t("signup.pickField")} onChange={(e) => e.target.value && addField(e.target.value)}>
+              <option value="">+</option>
+              {candidates.map((one) => (
+                <option key={one._id} value={one._id}>
+                  {fieldDisplayLabel(one)}
                 </option>
               ))}
             </select>
@@ -146,4 +170,4 @@ const LimitInput = ({ value, label, onChange }: { value: number; label: string; 
   );
 };
 
-export default SignupCard;
+export default FieldSignup;
