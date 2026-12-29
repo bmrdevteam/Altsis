@@ -97,6 +97,33 @@ describe("게시글 보기 합치기: 예전 보기와 새 보기 비교", () =>
     view.unmount();
   });
 
+  test("콜아웃 상자 안의 링크·강조·목록은 두 보기 모두 밖의 글처럼 그리고, 뒤의 글을 삼키지 않는다", async () => {
+    const md = "> [!NOTE]\n> **권한**은 [가이드](https://example.com/guide)를 보세요.\n> 둘째 줄\n>\n> - 하나\n> - 둘\n\n뒤 **글**";
+    const legacy = renderLegacy(md);
+    const view = await renderNew(md);
+    const next = view.container.querySelector(".ProseMirror")!;
+    for (const el of [legacy.el, next]) {
+      const box = el.querySelector(".md-callout-body")!;
+      expect(box.querySelector("a[href='https://example.com/guide']")?.textContent).toBe("가이드");
+      expect(box.querySelectorAll("strong")).toHaveLength(1);
+      expect(box.querySelectorAll("li")).toHaveLength(2);
+      expect(box.querySelector("br")).not.toBeNull();
+      expect(el.querySelectorAll("strong")).toHaveLength(2);
+    }
+    view.unmount();
+  });
+
+  test("상자 안에 닫히지 않은 코드가 있어도 뒤의 글은 상자 밖에 남는다", async () => {
+    const md = "> [!NOTE] 시작\n> ```\n> x\n\n뒤 **글**";
+    const legacy = renderLegacy(md);
+    const view = await renderNew(md);
+    for (const el of [legacy.el, view.container.querySelector(".ProseMirror")!]) {
+      expect(el.querySelector(".md-callout strong")).toBeNull();
+      expect(el.querySelector("strong")?.textContent).toBe("글");
+    }
+    view.unmount();
+  });
+
   test("멘션은 칩으로, 맨 주소는 링크로 그린다", async () => {
     const md = "@[홍길동](user123) 선생님, https://example.com 참고해 주세요.";
     const view = await renderNew(md);

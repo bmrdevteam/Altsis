@@ -8,6 +8,7 @@ import i18n from "i18n";
 import { countKey } from "i18n/countKey";
 import { alterToolLabel } from "utils/alterToolLabel";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { isStudentOnly } from "../settingsTab";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
@@ -59,11 +60,9 @@ const SkillSettings = () => {
   const top = useRef<HTMLParagraphElement>(null); // 알림과 고치는 칸은 위에 있다. 아래에서 누른 사람을 그리로 데려간다(#2666)
   const showTop = () => top.current?.scrollIntoView?.({ block: "center" });
   // 학교 관리자처럼 교사 등록이 없어도 다룰 수 있는 경우가 있어, 학생만 화면에서 거르고 나머지는 서버가 정한다.
-  const isStudentOnly =
-    currentRegistration?.role === "student" &&
-    !["owner", "admin", "manager"].includes(String(currentUser?.auth || ""));
+  const isStudent = isStudentOnly(currentUser?.auth, currentRegistration?.role);
   const [denied, setDenied] = useState(false);
-  const allowed = !isStudentOnly && !denied;
+  const allowed = !isStudent && !denied;
 
   const apply = (data: Awaited<ReturnType<typeof AlterSkillAPI.RAlterSkills>>) => {
     setSkills(sortSkills(data.skills || []));
@@ -80,7 +79,7 @@ const SkillSettings = () => {
     reset();
     setError(""); setNotice("");
     setDenied(false);
-    if (isStudentOnly || !seasonId) return;
+    if (isStudent || !seasonId) return;
     let cancelled = false;
     AlterSkillAPI.RAlterSkills({ query: { season: seasonId } })
       .then((data) => {
@@ -95,7 +94,7 @@ const SkillSettings = () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isStudentOnly, seasonId]);
+  }, [isStudent, seasonId]);
 
   /** 새 오류를 띄울 때는 앞의 성공 안내를 지운다. 둘이 함께 보이면 무엇이 됐는지 헷갈린다. */
   const fail = (message: string) => {
