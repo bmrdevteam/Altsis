@@ -22,4 +22,11 @@ describe("다음 해 계획의 날짜", () => {
     expect(addMissingWeekdays("2027학년도 예비소집 1월 8일", now).text).toContain("1월 8일(금)");
     expect(fixWrongWeekdays("9월 1일(수) 회의", now).text).toContain("9월 1일(화)");
   });
+  test("다음 해 문서의 가까운 날짜에 올해 요일을 붙이거나, 다음 해에 맞게 적은 요일을 올해로 바꾸지 않는다(2026-12-29 ch-38a)", () => {
+    const table = "# 2027학년도 학사 일정표\n\n| 날짜 | 요일 | 행사 |\n|---|---|---|\n| 12/13~12/15 | 월~수 | 기말 |\n| 12월 30일 | 목 | 방학식 |";
+    expect(addMissingWeekdays(table, now).text).toBe(table);
+    expect(fixWrongWeekdays("# 2027학년도 학사 일정표\n12월 13일(월) 기말, 12/30(목) 방학식", now).fixed).toBe(0);
+    expect(fixWrongWeekdays("겨울방학식은 12/30(목)입니다.", now, undefined, "2027학년도 학사 일정표 만들어 줘").fixed).toBe(0);
+    expect(fixWrongWeekdays("겨울방학식은 12/30(목)입니다.", now).text).toContain("12/30(수)");
+  });
 });

@@ -159,6 +159,9 @@ export const isQuestionWithoutWriting = (message) => {
   return Boolean(text) && QUESTION_RE.test(text) && !asksToWrite(text);
 };
 
+/** 문장이 모두 물음인가. 쓰라는 낱말 목록에 없는 부탁(「나눠 줘」·「미뤄」)이 물음 옆에 있으면 묻기만 한 말이 아니다(2026-12-29 ch-38a·ch-40a). */
+export const onlyAsks = (message) => isQuestionWithoutWriting(message) && String(message).split(/(?<=[.!?？。])\s+|\n+/).filter((one) => one.trim()).every((one) => QUESTION_RE.test(one));
+
 /** 요청이 문서 종류를 말하는가(안내문·가정통신문·회의록 같은 문서로 만들어 달라는 뜻). */
 const DOC_KIND_RE =
   /(문서|안내문|안내\s*글|가정\s*통신|통신문|공지|회의록|협의록|계획안|계획서|지도안|보고서|신청서|공문|notice|letter|newsletter|report|minutes|lesson\s*plan|handout)/i;

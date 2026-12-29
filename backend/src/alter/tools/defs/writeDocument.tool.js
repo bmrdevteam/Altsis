@@ -10,7 +10,7 @@ import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
-import { isQuestionWithoutWriting, postsToBoard } from "../../routing/rules/intent.js";
+import { onlyAsks, postsToBoard } from "../../routing/rules/intent.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { requestLanguage, writtenIn } from "../../core/docContracts.js";
 import { loadDocTemplate } from "../lib/docTemplate.js";
@@ -43,9 +43,9 @@ import { wrongPoints, wrongSpokenSums, wrongSums } from "../../../services/docFo
 
 const TITLE_MAX = 120;
 
-/** 묻기만 한 말에는 문서를 다시 쓰지 않는다. 모델에게 질문에 답하라고 돌려준다. */
+/** 묻기만 한 말에는 문서를 다시 쓰지 않는다. 모델에게 질문에 답하라고 한 번만 돌려준다: 코드의 짐작이 틀렸으면 다시 부른 문서를 받는다. */
 const QUESTION_ONLY =
-  "사용자는 이번 말에서 글을 쓰거나 고쳐 달라고 하지 않고 묻기만 했습니다. 문서를 다시 쓰지 말고 질문에 답하세요. 받기·옮기기는 이미 있는 카드의 버튼(PDF 받기, 마크다운 받기, 이동해 채우기)으로 합니다.";
+  "사용자는 이번 말에서 글을 쓰거나 고쳐 달라고 하지 않고 묻기만 했습니다. 문서를 다시 쓰지 말고 질문에 답하세요. 받기·옮기기는 이미 있는 카드의 버튼(PDF 받기, 마크다운 받기, 이동해 채우기)으로 합니다. 이번 말에 문서를 바꿔 달라는 부탁이 분명히 있으면 같은 인자로 한 번 더 부르세요.";
 const CONTENT_MAX = 20000;
 // 앱·게임(실행하는 HTML 페이지)은 웹 앱 도구가 만든다(make_web_app·edit_web_app, core/webApp.js). 종류는 도구가 정한다.
 // 이 도구에 페이지가 오면 한 번 돌려보낸다. 2026-12-19 측정: 같은 「앱 만들어줘」가 본문 모양 짐작으로 앱·글 문서로 갈렸다.
@@ -223,8 +223,9 @@ export default defineTool({
   include: chatOnly,
   preread: loadDocTemplate,
   async handler(ctx = {}, rawArgs = {}) {
-    if (ctx.priorDraft && isQuestionWithoutWriting(ctx.userMessage ?? ctx.message ?? "")) {
-      return { summary: QUESTION_ONLY, display: "앞서 만든 문서를 그대로 둠", readOnly: true };
+    if (ctx.priorDraft && !ctx.turnFacts?.questionTold && onlyAsks(ctx.userMessage ?? ctx.message ?? "")) {
+      if (ctx.turnFacts) ctx.turnFacts.questionTold = true;
+      return { summary: QUESTION_ONLY, display: "앞서 만든 문서를 그대로 둠", readOnly: true, redo: true }; // error 없는 redo: 같은 인자로 다시 불러도 고리가 막지 않고, 다시 부르라고 재촉하지도 않는다
     }
     if (boardPostInstead(ctx, rawArgs)) {
       if (ctx.turnFacts) ctx.turnFacts.boardPostAsked = true;
