@@ -2347,6 +2347,9 @@
       "templatePost": "Created the private draft document “{{title}}” on the board “{{board}}”.",
       "templateBlanks": "Blanks left to fill in the document: {{n}}.",
       "templateActivity": "Created the private activity “{{title}}” on the board “{{board}}”."
+    },
+    "turn": {
+      "filesOnly": "I'll put the attached files in the form's file field."
     }
   },
   "original": {
