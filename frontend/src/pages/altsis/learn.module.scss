@@ -17,11 +17,11 @@
     overflow: hidden;
     border: 0;
     border-radius: 10px;
-    background: var(--band);
+    background: var(--dim);
     appearance: none;
 
     &::-webkit-progress-bar {
-      background: var(--band);
+      background: var(--dim);
     }
 
     &::-webkit-progress-value {
@@ -38,10 +38,11 @@
 }
 
 .go {
-  padding: 14px 22px;
-  border-radius: 14px;
-  background: var(--brand);
-  color: white;
+  padding: 13px 22px 11px;
+  border-bottom: 5px solid var(--amber-edge);
+  border-radius: 9px;
+  background: var(--amber);
+  color: var(--ink);
   font-weight: 650;
   line-height: 1.2;
   text-decoration: none;
@@ -100,7 +101,7 @@
     position: relative;
     display: block;
     padding: 7px 12px 7px 30px;
-    border-radius: 9px;
+    border-radius: 6px;
     color: var(--muted);
     line-height: 1.45;
     text-decoration: none;
@@ -111,8 +112,8 @@
       left: 9px;
       width: 9px;
       height: 9px;
-      border: 2px solid #b5cbc7;
-      border-radius: 50%;
+      border: 2px solid var(--pale);
+      border-radius: 3px;
       content: "";
     }
 
@@ -122,9 +123,8 @@
     }
 
     &[aria-current] {
-      background: white;
-      box-shadow: 0 0 0 1px var(--line);
-      color: var(--ink);
+      background: var(--band);
+      color: var(--brand);
       font-weight: 720;
     }
   }
@@ -139,22 +139,19 @@
   display: grid;
   gap: 26px;
   min-width: 0;
-  padding: clamp(18px, 2.6cqw, 34px);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: white;
 
   h2 {
-    font-family: var(--serif);
     font-size: clamp(1.625rem, 1.2rem + 1.4cqw, 2.25rem);
-    font-weight: 700;
+    font-weight: 800;
   }
 
   .goal {
     margin: 10px 0 20px;
     color: var(--muted);
-    font-size: var(--large);
-    line-height: 1.6;
+    font-family: var(--body);
+    font-size: 1.125rem;
+    letter-spacing: -0.02em;
+    line-height: 1.8;
   }
 
   figcaption {
@@ -201,15 +198,15 @@
   .screen {
     width: min(270px, 76%);
     margin: 0 auto;
-    border: 8px solid #0d1b1c;
+    border: 8px solid var(--ink);
     border-radius: 32px;
   }
 }
 
 .screen {
   overflow: hidden;
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px rgb(16 40 42 / 12%);
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
 }
 
 .steps,
@@ -224,7 +221,7 @@
   li {
     position: relative;
     padding: 11px 12px 11px 48px;
-    border-radius: 12px;
+    border-radius: 8px;
     font-weight: 560;
     line-height: 1.45;
     counter-increment: step;
@@ -235,7 +232,7 @@
       left: 11px;
       width: 26px;
       height: 26px;
-      border-radius: 50%;
+      border-radius: 6px;
       background: var(--brand);
       color: white;
       font-size: 0.8125rem;
@@ -256,7 +253,7 @@
   }
 
   &[aria-current] {
-    background: rgb(15 118 110 / 8%);
+    background: var(--band);
     color: var(--ink);
     font-weight: 700;
 
@@ -268,7 +265,7 @@
 
   &.step_done::before {
     background: var(--amber);
-    color: var(--brand-night);
+    color: var(--ink);
     content: "✓";
   }
 }
@@ -278,7 +275,7 @@
   button {
     padding: 12px 18px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 8px;
     background: var(--band);
     color: var(--ink);
     font-size: 1rem;
@@ -291,7 +288,7 @@
 
     &[aria-pressed="true"] {
       background: var(--amber);
-      color: var(--brand-night);
+      color: var(--ink);
     }
 
     &.primary {
@@ -313,8 +310,8 @@
 
 .check {
   padding: 16px 20px;
-  border-radius: 14px;
-  background: rgb(15 118 110 / 7%);
+  border: 1.5px solid var(--brand);
+  border-radius: 8px;
   font-weight: 600;
   line-height: 1.6;
 
@@ -361,14 +358,13 @@
   .course {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
-    padding: 28px 14px 0;
+    padding: 28px 20px 0;
   }
 
   .toc {
     position: static;
     order: 1; // 휴대폰에서는 강의가 먼저, 목록은 그 아래
     max-height: none;
-    padding: 0 8px;
   }
 
   .run_phone {

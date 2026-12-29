@@ -1,10 +1,9 @@
 /** 첫 페이지: Alt, Shift, Ctrl 순서로 화면을 보여 준다. 시연 자료는 만들 때 문서에 담는다(build.js). */
 import { newFilm, unpackScreens } from "../src/components/screenDemo/screens";
 import { startPlayer } from "../src/components/screenDemo/player";
-import { isPaused, joinStage } from "../src/components/screenDemo/stage";
+import { isPaused } from "../src/components/screenDemo/stage";
 import type { Film } from "../src/components/screenDemo/film";
 import screens from "altsis:screens";
-import { startRibbon } from "./ribbon";
 import { every, one, startSite } from "./site";
 
 const TOAST_MS = 2300;
@@ -54,7 +53,7 @@ const canvasIn = (box: Element) => {
 };
 
 /** 맨 위: 키 셋과 그 키의 시연들 */
-const startShowcase = (film: Film, light: (key: string) => void) => {
+const startShowcase = (film: Film) => {
   const keys = every<HTMLButtonElement>("#keys button");
   const bars = every(".format-bar");
   const caption = one("#cap");
@@ -82,7 +81,7 @@ const startShowcase = (film: Film, light: (key: string) => void) => {
     if (caption) caption.textContent = chip.dataset.caption || "";
     say = readSay(chip.dataset.say);
     toast.hide();
-    light(key);
+    one("#top")!.dataset.key = key; // 큰 자판에서 그 키가 켜진다
     player.play(chip.dataset.scene!);
   }
   const goKey = (key: string) => go(chips.findIndex((chip) => chip.parentElement!.dataset.key === key));
@@ -144,10 +143,8 @@ const startSteps = (film: Film, list: string, wide: string, phone?: string, toas
 
 const start = () => {
   startSite();
-  const ribbon = startRibbon(one<HTMLCanvasElement>("#ribbon")!, one<SVGElement>(".weave")!, one("#top")!);
-  joinStage(one<HTMLCanvasElement>("#ribbon")!, () => ribbon);
   const film = newFilm(unpackScreens(screens));
-  startShowcase(film, ribbon.light);
+  startShowcase(film);
   startSteps(film, "#f-alt", "#s-alt");
   startSteps(film, "#f-shift", "#s-shift", "#s-phone", ".t-pair");
   startSteps(film, "#f-ctrl", "#s-ctrl");

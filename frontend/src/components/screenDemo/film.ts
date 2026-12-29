@@ -13,6 +13,12 @@ const WHOLE: [number, number, number] = [576, 360, 1];
 /** 채팅에서 새 말이 올라오는 칸 */
 const TALK: Record<"wide" | "phone", TRect> = { wide: [336, 310, 812, 308], phone: [0, 272, 390, 508] };
 
+/** 좁은 칸의 아래쪽에서 누르는 곳을 얼마나 크게 보이는지. 휴대폰에서 글자가 읽히는 크기 */
+const LENS = 2.3;
+/** 손이 없는 장면에서 크게 보일 자리 */
+const LENS_REST: TPoint = [420, 440];
+const LENS_EDGE = "#0f766e";
+
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 const ease = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2);
 export const smooth = (from: number, to: number, v: number) => {
@@ -69,10 +75,12 @@ export const tap = (ctx: CanvasRenderingContext2D, [x, y]: TPoint, since: number
   ctx.globalAlpha = 1;
 };
 
+const isNarrow = (width: number, height: number, screen: TScreen) => width / height < screen.w / screen.h - 0.1;
+
 /** 좁고 긴 칸에서는 덜 다가가고 왼쪽을 보인다. 화면 밖은 보이지 않게 한다. */
 export const lookAt = (ctx: CanvasRenderingContext2D, width: number, height: number, screen: TScreen, camera: [number, number, number]): TView => {
   const fill = Math.max(width / screen.w, height / screen.h);
-  const narrow = width / height < screen.w / screen.h - 0.1;
+  const narrow = isNarrow(width, height, screen);
   const [cx, cy, near] = camera;
   const zoom = fill * (narrow ? 1 + (near - 1) * 0.4 : near);
   const [halfW, halfH] = [width / zoom / 2, height / zoom / 2];
@@ -201,9 +209,8 @@ export class Film {
     if (next && next[0] - time < 0.7) this.picture(next[1], scale);
   }
 
-  private pointer(ctx: CanvasRenderingContext2D, hand: THand[], time: number, zoom: number, phone: boolean) {
-    hand.forEach(([at, spot, press, screen]) => press && tap(ctx, this.spot(screen, spot), time - at, phone));
-    if (phone) return;
+  /** 지금 손이 있는 자리 */
+  private handAt(hand: THand[], time: number): TPoint {
     const i = nowIn(hand, time);
     const [start, end] = [hand[i], hand[i + 1]];
     const point = this.spot(start[3], start[1]);
@@ -214,8 +221,14 @@ export class Film {
       point[0] += (goal[0] - point[0]) * u;
       point[1] += (goal[1] - point[1]) * u - Math.sin(u * Math.PI) * 12;
     }
+    return point;
+  }
+
+  private pointer(ctx: CanvasRenderingContext2D, hand: THand[], time: number, zoom: number, phone: boolean) {
+    hand.forEach(([at, spot, press, screen]) => press && tap(ctx, this.spot(screen, spot), time - at, phone));
+    if (phone) return;
     const down = hand.some(([at, , press]) => press && time > at - 0.08 && time < at + 0.14);
-    arrow(ctx, point, (1.7 * (down ? 0.86 : 1)) / Math.sqrt(zoom));
+    arrow(ctx, this.handAt(hand, time), (1.7 * (down ? 0.86 : 1)) / Math.sqrt(zoom));
   }
 
   private camera(camera: TCamera[] | undefined, time: number): [number, number, number] {
@@ -229,19 +242,56 @@ export class Film {
     return [at(1), at(2), at(3)];
   }
 
+  private paint(ctx: CanvasRenderingContext2D, scene: TScene, time: number, scale: number, zoom: number, phone: boolean, still: boolean) {
+    this.show(ctx, scene, time, scale);
+    scene.boxes?.forEach(([from, to, where, name]) => {
+      if (time >= from && time <= to) ring(ctx, this.screens[where].r[name], "#1a73e8", -1);
+    });
+    if (!still && scene.hand) this.pointer(ctx, scene.hand, time, zoom, phone);
+  }
+
+  /** 좁고 긴 칸(휴대폰): 위에는 화면 전체를 자르지 않고, 아래에는 누르는 곳을 크게 보인다. */
+  private drawTall(ctx: CanvasRenderingContext2D, scene: TScene, time: number, width: number, height: number, screen: TScreen, still: boolean) {
+    const zoom = width / screen.w;
+    const top = screen.h * zoom;
+    const near = zoom * LENS;
+    const [halfW, halfH] = [width / near / 2, (height - top) / near / 2];
+    const [handX, handY] = scene.hand ? this.handAt(scene.hand, time) : LENS_REST;
+    const x = clamp(handX, halfW, screen.w - halfW);
+    const y = clamp(handY, halfH, screen.h - halfH);
+    const scale = this.scaleFor(width, height, screen);
+
+    ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
+    this.paint(ctx, scene, time, scale, 1, false, still);
+    ring(ctx, [x - halfW, y - halfH, 2 * halfW, 2 * halfH], LENS_EDGE, -2);
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    ctx.rect(0, top, width, height - top);
+    ctx.clip();
+    ctx.setTransform(near, 0, 0, near, width / 2 - x * near, (top + height) / 2 - y * near);
+    this.paint(ctx, scene, time, scale, LENS, false, still);
+    ctx.restore();
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = LENS_EDGE;
+    ctx.fillRect(0, top - 1, width, Math.max(2, zoom * 5));
+  }
+
   /** 장면의 한 순간. still이면 손을 그리지 않는다. */
   draw(ctx: CanvasRenderingContext2D, id: string, at: number, width: number, height: number, still = false) {
     const scene = SCENES[id];
     const time = at % scene.length;
     const screen = this.screens[scene.shows[0][1]];
     const phone = isPhone(screen);
-    const camera: [number, number, number] = phone ? [screen.w / 2, screen.h / 2, 1] : this.camera(scene.camera, time);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!phone && isNarrow(width, height, screen)) {
+      this.drawTall(ctx, scene, time, width, height, screen, still);
+      return;
+    }
+    const camera: [number, number, number] = phone ? [screen.w / 2, screen.h / 2, 1] : this.camera(scene.camera, time);
     lookAt(ctx, width, height, screen, camera);
-    this.show(ctx, scene, time, this.scaleFor(width, height, screen));
-    scene.boxes?.forEach(([from, to, where, name]) => {
-      if (time >= from && time <= to) ring(ctx, this.screens[where].r[name], "#1a73e8", -1);
-    });
-    if (!still && scene.hand) this.pointer(ctx, scene.hand, time, camera[2], phone);
+    this.paint(ctx, scene, time, this.scaleFor(width, height, screen), camera[2], phone, still);
   }
 }

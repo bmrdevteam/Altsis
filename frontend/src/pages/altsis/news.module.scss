@@ -77,11 +77,14 @@
 
   p {
     color: var(--muted);
-    line-height: 1.6;
+    font-family: var(--body) !important;
+    letter-spacing: -0.02em;
+    line-height: 1.75;
   }
 
   b {
     display: block;
+    font-family: "Pretendard Variable", Pretendard, sans-serif;
     color: var(--ink);
     font-weight: 720;
   }

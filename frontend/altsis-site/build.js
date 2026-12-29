@@ -15,7 +15,7 @@ const path = require("path");
 const OUT = path.join(__dirname, "../public/altsis");
 const FONTS = [
   "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css",
-  "https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap",
+  "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400&display=swap",
 ];
 /** 언어마다의 문서. dir은 원본과 만든 것의 자리 */
 const EDITIONS = [

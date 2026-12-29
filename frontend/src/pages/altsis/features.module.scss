@@ -21,7 +21,7 @@
   a {
     display: block;
     padding: 5px 10px;
-    border-radius: 8px;
+    border-radius: 6px;
     color: var(--muted);
     line-height: 1.45;
     text-decoration: none;
@@ -52,16 +52,15 @@
   margin-bottom: 14px;
 
   h2 {
-    font-family: var(--serif);
     font-size: 1.75rem;
-    font-weight: 700;
+    font-weight: 800;
     white-space: nowrap;
   }
 }
 
 .feature {
   padding: 32px 0 36px;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--ink);
   scroll-margin-top: 8px;
 
   h3 {
@@ -73,8 +72,10 @@
 .intro {
   margin-top: 6px !important;
   color: var(--muted);
-  font-size: var(--large);
-  line-height: 1.55;
+  font-family: var(--body) !important;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+  line-height: 1.8;
 }
 
 .where {
@@ -126,8 +127,8 @@
 
 .screen {
   overflow: hidden;
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px rgb(16 40 42 / 12%), 0 18px 40px -28px rgb(4 32 30 / 50%);
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
 }
 
 .lessons {
@@ -138,15 +139,15 @@
 
   a {
     padding: 6px 14px;
-    border-radius: 99px;
-    background: rgb(15 118 110 / 8%);
+    border: 1px solid var(--line);
+    border-radius: 6px;
     color: var(--brand);
     font-size: var(--small);
     font-weight: 660;
     text-decoration: none;
 
     &:hover {
-      background: rgb(15 118 110 / 15%);
+      background: var(--band);
     }
   }
 }
