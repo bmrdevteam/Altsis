@@ -33,7 +33,7 @@ type Props = {
 
 type TView = "roster" | "attendance" | "summary";
 
-const actionStyle = { display: "flex", gap: "4px", alignItems: "center" };
+const actionStyle = { display: "flex", gap: "4px", alignItems: "center", whiteSpace: "nowrap" } as const;
 
 const UsersTab = (props: Props) => {
   const { currentUser, currentRegistration } = useAuth();
@@ -59,8 +59,8 @@ const UsersTab = (props: Props) => {
 
   return (
     <div style={{ marginTop: "16px" }} className={"enrollments"}>
-      <div style={{ display: "flex", alignItems: "center", marginBottom: "12px", gap: "12px" }}>
-        <div className={courseStyle.title} style={{ marginBottom: "0", flex: "auto" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", marginBottom: "12px", gap: "12px" }}>
+        <div className={courseStyle.title} style={{ marginBottom: "0", flex: "auto", whiteSpace: "nowrap" }}>
           {i18n.t("courses:tab.users")}
         </div>
         {hasAttendance && (
@@ -97,7 +97,7 @@ const UsersTab = (props: Props) => {
           </div>
         )}
         {props.isMentor && !showAttendance && (
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", alignItems: "center" }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginLeft: "auto", gap: "12px", alignItems: "center" }}>
             {props.hasAltBoard && (
               <div
                 className={courseStyle.icon}
