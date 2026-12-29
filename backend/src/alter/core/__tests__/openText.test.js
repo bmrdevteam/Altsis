@@ -9,4 +9,5 @@ test("답에 바로 쓴 글을 고칠 때만 글 전체를 다시 쓰게 한다"
   expect(openTextNote({ ...turn, openWork: true })).toBe("");
   expect(openTextNote({ ...turn, message: "이걸로 활동지 만들어 줘. 답은 빼고" })).toBe("");
   expect(openTextNote({ ...turn, history: [{ role: "assistant", content: "네." }] })).toBe("");
+  expect(openTextNote({ ...turn, history: [...long, { role: "user", content: "순서 바로잡아 줘" }, { role: "assistant", content: "순서를 바로잡았습니다." }] })).toContain("글 전체");
 });

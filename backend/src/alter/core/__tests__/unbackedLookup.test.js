@@ -208,6 +208,10 @@ it("써 달라는 말에 글도 카드도 없이 「작성했습니다」라고�
   expect(unbackedCard({ ...turn, text, asksNew: false })).toEqual([]);
   expect(unbackedCard({ ...turn, text: `${text}\n${"가".repeat(300)}` })).toEqual([]);
   expect(unbackedCard({ ...turn, text: "장소를 몰라 아직 작성하지 않았습니다." })).toEqual([]);
+  // 300자를 넘어도 문서를 말하며 안내만 적은 답은 글이 아니다(ch-02b).
+  const notes = `기안 문서를 작성했습니다. 합계는 764,000원입니다.\n\n- ${"장소를 알려 주지 않으셔서 넣지 않았습니다. ".repeat(14)}`;
+  expect(unbackedCard({ ...turn, text: notes })[0].claims[0]).toBe("기안 문서를 작성했습니다.");
+  expect(unbackedCard({ ...turn, text: `${notes}\n\n**현장체험학습 실시 기안**\n\n1. 목적` })).toEqual([]);
 });
 
 it("드라이브에 새 파일로 저장해 달라는 말을 카드 없이 거절하면 문서 카드를 만들게 한다(#3443)", () => {
