@@ -129,6 +129,18 @@ describe("학생 기록에 남는 글", () => {
     expect(out.draft.skipped.map((r) => r.studentId)).toEqual(["s02", "s03"]);
   });
 
+  test("다시 쓰기에는 지금 쓰인 글을 근거로 주고, 빈칸만 채울 때는 주지 않는다", async () => {
+    const csv = "ID,이름,자기평가,멘토평가\ns01,학생01,,실험 과정을 차례대로 기록하고 오차의 원인을 스스로 찾음.";
+    fakeProvider.reply(reply(["s01"], "실험 과정을 차례대로 기록하고 오차의 원인을 스스로 찾음. 결과를 표로 정리함."));
+    const out = await run({ csv, fillEmptyOnly: false });
+    expect(fakeProvider.userText(0)).toContain("지금 쓰인 글(교사가 본 사실. 빠뜨리지 말 것):\n  - 멘토평가: 실험 과정을 차례대로 기록하고 오차의 원인을 스스로 찾음.");
+    expect(out.draft.rows).toHaveLength(1);
+    fakeProvider.reset();
+    fakeProvider.reply(reply(["s01"]));
+    await run();
+    expect(fakeProvider.userText(0)).not.toContain("지금 쓰인 글(");
+  });
+
   test("문체는 하나로: 이미 쓰인 글이 「~습니다」면 그대로, 없으면 명사형", async () => {
     fakeProvider.reply(reply(ids(3)));
     await run();

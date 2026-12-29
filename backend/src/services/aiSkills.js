@@ -3,7 +3,7 @@
  * @description 범용 Alter 대화 + 특화 Skill(강의계획서 초안·평가 초안 등)
  */
 
-import { describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, withoutEvidenceTalk } from "./evaluationDraftText.js";
+import { currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, withoutEvidenceTalk } from "./evaluationDraftText.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
 import {
@@ -1287,6 +1287,7 @@ export const executeEvaluationDraftSkill = async ({
   const teacherEditable = formEvaluation.filter((f) =>
     isTeacherTextField(f)
   );
+  const isFreeText = (label) => !["select", "input-number"].includes(teacherEditableByLabel.get(label)?.type);
   const teacherEditableByLabel = new Map(
     teacherEditable.map((f) => [f.label, f])
   );
@@ -1502,6 +1503,7 @@ export const executeEvaluationDraftSkill = async ({
               "\n"
             )}`
           : "참고 평가: (없음)",
+        ...(rewriteMode ? currentTextLines(row, targetLabels.filter(isFreeText)) : []),
         ...activityBlock(row),
         fillEmptyOnly
           ? `작성할 항목(비어 있는 칸만): ${
@@ -1534,7 +1536,7 @@ export const executeEvaluationDraftSkill = async ({
     ? `역할: 참고 평가(자기평가·기존 멘토평가 등)를 종합해 작성 항목을 교사 시점으로 새로 작성합니다.
 - 참고 문장을 그대로 복사·붙여넣기·약간만 바꿔 쓰지 마세요. 반드시 새 문장으로 재작성하세요.
 - 자기평가의 1인칭("나는~")을 교사 평가 문체로 바꾸세요.
-- 기존 멘토평가가 참고에 있어도 그것을 유지하지 말고, 자기평가와 합쳐 통합된 새 멘토평가를 쓰세요.
+- 「지금 쓰인 글」은 교사가 본 사실입니다. 그 사실을 하나도 빠뜨리지 말고 다른 근거와 합쳐 새 문장으로 쓰세요.
 - 사실·성장 포인트·관찰 가능한 행동만 남기고 중복은 줄이세요.
 - 수업 활동 기록이 있으면 그 활동에서 드러난 사실(무엇을 했고 어떻게 해냈는지)을 근거로 쓰세요. 기록에 없는 활동·점수·행동은 지어내지 마세요.
 - 지정된 학생·작성 항목만 출력하세요.`
@@ -1682,10 +1684,9 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
   const isNearCopyOfReferences = (draftText, srcRow, targetLabel) => {
     const draftCompact = compactEvalText(draftText);
     if (draftCompact.length < 20) return false;
+    // 지금 쓰인 글은 그 사실을 살려 다시 쓰라고 준 것이라, 글자까지 같을 때만 베낀 것으로 본다.
+    if (draftCompact === compactEvalText(srcRow.evaluation?.[targetLabel])) return true;
     const sources = [];
-    if (!isEmptyEval(srcRow.evaluation?.[targetLabel])) {
-      sources.push(srcRow.evaluation[targetLabel]);
-    }
     for (const label of contextLabels) {
       if (!isEmptyEval(srcRow.evaluation?.[label])) {
         sources.push(srcRow.evaluation[label]);
@@ -1739,7 +1740,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
         if (!/^-?\d+(\.\d+)?$/.test(val)) continue;
       }
 
-      if (!["select", "input-number"].includes(meta?.type)) val = withoutEvidenceTalk(val, admitsNoEvidence);
+      if (isFreeText(label)) val = withoutEvidenceTalk(val, admitsNoEvidence);
       if (!val || admitsNoEvidence(val)) continue;
 
       values[label] = val;

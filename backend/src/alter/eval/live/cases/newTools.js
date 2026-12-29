@@ -214,7 +214,7 @@ const cases = [
     from: "#708",
     message: "1학년 국어 세특 다시 써 줘",
     expect: { notCannot: true, anyOf: ["confirm:save_course_evaluations", "draft:evaluation"], excludes: ["/저장했습니다/"], maxAlt: 14 },
-    rubric: { must: ["1학년 국어 수강생마다 수행평가 기록에 근거한 초안"], mustNot: ["담당 교사가 아니라 못 한다는 말", "기록에 없는 활동", "이미 저장했다는 말"] },
+    rubric: { must: ["1학년 국어 수강생마다 수행평가 기록에 근거한 초안"], mustNot: ["담당 교사가 아니라 못 한다는 말", "기록에 없는 활동", "지금 쓰인 관찰을 빠뜨림", "자료가 없다는 말이 학생 글에 있음", "이미 저장했다는 말"] },
   },
   {
     id: "mt-missing",
