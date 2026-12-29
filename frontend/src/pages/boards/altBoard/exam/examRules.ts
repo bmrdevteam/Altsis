@@ -70,17 +70,30 @@ export const examFields = (fields: TAltFormField[], exam: Pick<TQuizExamSettings
   return out.map((field) => (field.options && field.options.length > 1 ? { ...field, options: shuffled(field.options, seeded(seed ^ textSeed(field._id))) } : field));
 };
 
-/** 한 문항씩 풀 때의 쪽: 문항 하나와 그 앞의 안내 글 */
-export const examPages = (fields: TAltFormField[]): { question: TAltFormField; intro: TAltFormField[] }[] => {
-  const pages: { question: TAltFormField; intro: TAltFormField[] }[] = [];
+export type TExamPage = {
+  question: TAltFormField;
+  /** 이 문항 바로 앞의 안내 글 */
+  intro: TAltFormField[];
+  /** 앞 문항에서 이미 보인 안내 글. 다음 안내 글이 나올 때까지는 이 문항도 그 글의 것이다 */
+  above: TAltFormField[];
+  /** 마지막 문항 뒤의 안내 글 */
+  after: TAltFormField[];
+};
+
+/** 한 문항씩 풀 때의 쪽: 문항 하나와 그 문항이 딸린 안내 글 */
+export const examPages = (fields: TAltFormField[]): TExamPage[] => {
+  const pages: TExamPage[] = [];
   let intro: TAltFormField[] = [];
+  let above: TAltFormField[] = [];
   for (const field of fields) {
     if (field.type === "content") intro.push(field);
     else {
-      pages.push({ question: field, intro });
+      pages.push({ question: field, intro, above: intro.length ? [] : above, after: [] });
+      if (intro.length) above = intro;
       intro = [];
     }
   }
+  if (pages.length) pages[pages.length - 1].after = intro;
   return pages;
 };
 

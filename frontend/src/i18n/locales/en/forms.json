@@ -1400,6 +1400,7 @@
     "numbers": "Question numbers",
     "number": "Question {{n}}",
     "numberDone": "Question {{n}}, answered",
+    "intro": "Instructions",
     "unsaved": "Not saved",
     "ask": {
       "title": "Submit?",
