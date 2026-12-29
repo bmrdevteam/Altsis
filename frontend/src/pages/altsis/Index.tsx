@@ -27,7 +27,7 @@ const PageBody = ({ base, page }: { base: string; page?: TAltsisPage }) => {
   }
 };
 
-/** Altsis 페이지: 첫 페이지, 기능, 따라 하기, 새 소식, 도입. 로그인하기 전의 첫 화면(/)과 안내 자리(/guide)가 함께 쓴다 */
+/** Altsis 페이지: 첫 페이지, 기능, 따라 하기, 새 소식, 도입. 안내 자리(/guide)에 있고, 로그인하지 않아도 열린다 */
 const AltsisPages = () => {
   const { pathname } = useLocation();
   useGuestLocale(); // 로그인 전: 지난번에 고른 학원의 언어

@@ -1,9 +1,10 @@
-/** Altsis 페이지: 맨 앞 주소와 안내 자리에서 열리고, 강좌·기능·새 소식을 찾아볼 수 있다. */
+/** Altsis 페이지: 안내 자리에서 열리고, 강좌·기능·새 소식을 찾아볼 수 있다. */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "i18n";
-import GuidePlace, { FrontDoor } from "./GuidePlace";
+import { LegacyRedirect } from "routes/redirects";
+import GuidePlace from "./GuidePlace";
 
 let mockUser: { academyId: string; auth: string } | null = null;
 jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: mockUser, currentSchool: mockUser && { school: "s1", schoolId: "hs" } }) }));
@@ -33,7 +34,7 @@ const open = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route index element={<FrontDoor />} />
+        <Route index element={<LegacyRedirect />} />
         <Route path="login" element={<p>아카데미 고르기</p>} />
         <Route path="guide" element={<GuidePlace />} />
         <Route path="guide/:page" element={<GuidePlace />} />
@@ -49,10 +50,10 @@ const where = () => screen.getByTestId("where").textContent;
 const page = (body: string, script = "") => `<html><head><title>t</title></head><body>${body}${script}</body></html>`;
 
 describe("첫 페이지", () => {
-  test("로그인 전 맨 앞 주소에서 앱에 든 문서를 보인다. 고른 홈페이지를 읽지 못해도 열린다", async () => {
+  test("로그인하기 전에도 안내 자리에서 앱에 든 문서를 보인다. 고른 홈페이지를 읽지 못해도 열린다", async () => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     get.mockImplementation((url: string) => (url.includes("/api/") ? Promise.reject(new Error("꺼짐")) : Promise.resolve({ status: 200, data: page("처음 것") })));
-    open("/");
+    open("/guide");
     expect((await screen.findByTitle(/^Altsis/)).getAttribute("srcdoc")).toContain("처음 것");
     expect(get).toHaveBeenCalledWith("/altsis/home.html", expect.anything());
     expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login");
@@ -76,6 +77,11 @@ describe("첫 페이지", () => {
     expect(where()).toBe("/bmr/hs/guide");
     say({ altsisSiteGo: "/guide/learn#signup" });
     expect(where()).toBe("/bmr/hs/guide/learn#signup");
+  });
+
+  test("맨 앞 주소는 안내를 거치지 않고 로그인으로 간다", () => {
+    open("/");
+    expect(where()).toBe("/login");
   });
 
   test("로그인한 사람은 제 학교로 간다", () => {
@@ -163,7 +169,7 @@ describe("영어 화면", () => {
   test("첫 페이지는 영어 문서를 받고, 영어 글이 있는 새 소식으로 채운다", async () => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     get.mockImplementation((url: string) => (url.includes("/api/") ? Promise.reject(new Error("꺼짐")) : Promise.resolve({ status: 200, data: page('<a data-altsis-news="1"><b data-news-title>x</b></a>') })));
-    open("/");
+    open("/guide");
     expect((await screen.findByTitle(/^Altsis/)).getAttribute("srcdoc")).toContain("Note wall");
     expect(get).toHaveBeenCalledWith("/altsis/en/home.html", expect.anything());
   });
