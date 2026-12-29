@@ -1,3 +1,4 @@
+import { longerNote } from "../answerCare.js";
 import { contractFor } from "../docContracts.js";
 import { receiverNote } from "../editCare.js";
 import { nextWeekSameNote } from "../nextWeekSame.js";
@@ -34,4 +35,10 @@ test("부탁한 문서로 종류를 고른다. 참가한 학부모나 평가 요
   expect(kind("수행평가 '종이 다리 만들기' 채점 기준표 만들어 줘. 설계 15, 보고서 15")).toBeUndefined();
   expect(kind("이 보고서로 학부모 안내문 써 줘")).toBe("parent-letter");
   expect(kind("학부모님께 보낼 가정통신문 써 줘. 보고서도 붙일 거야")).toBe("parent-letter");
+});
+
+test("몇 자로 늘려 달라면 앞 글보다 짧게 내지 않게 한다(ch-25c)", () => {
+  expect(longerNote("도래 글이 너무 짧네. 300자로 늘려 줘.")).toContain("앞 글보다 반드시 길게");
+  expect(longerNote("문항을 둘 늘려 줘")).toBe("");
+  expect(longerNote("300자로 줄여 줘")).toBe("");
 });

@@ -31,3 +31,14 @@ export const personalLetterNote = (message) =>
   String(message || "").replace(/\s+/g, "").includes(TO_SEND) && !String(message).includes(EVERY_PARENT)
     ? "사용자가 한 사람에게 직접 보내는 글입니다. 받는 이는 사용자가 부른 대로 부르고, 보내는 이는 사용자입니다. 사용자가 말하지 않았으면 학교장 이름으로 끝맺지 말고, 「담임 교사와 상담하세요」처럼 보내는 이를 남처럼 말하지 마세요."
     : "";
+
+const LONGER = "늘려";
+const CHARS = /\d\s*자/;
+/**
+ * 「300자로 늘려 줘」에 사실이 모자란다며 앞 글보다 짧은 두 문장을 내거나, 가정에 보낼 글에 「구체적인 생활 모습: (추후 확인)」을 남겼다
+ * (2026-12-29 ch-25c, 여러 판).
+ */
+export const longerNote = (message) =>
+  String(message || "").includes(LONGER) && CHARS.test(String(message))
+    ? "글을 늘리는 부탁입니다. 앞 글의 문장은 하나도 빼지 말고 문장을 더해, 앞 글보다 반드시 길게 내세요. 없던 일이나 장면은 짓지 않되, 이미 받은 사실이 읽는 사람에게 뜻하는 것, 격려, 앞으로 바라는 점은 더할 수 있습니다. 그래도 모자라면 거기까지 쓴 글을 내고, 말한 분량에 못 미친다는 것과 어떤 장면을 알려 주면 채울 수 있는지를 답에서 한 번 말하세요. 글 안에는 「(추후 확인)」 같은 표시를 남기지 않습니다."
+    : "";
