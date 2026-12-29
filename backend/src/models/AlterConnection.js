@@ -2,7 +2,7 @@
  * AlterConnection namespace
  * @namespace Models.AlterConnection
  * @description 사용자 본인의 외부 서비스 연결(구글 캘린더, 구글 드라이브). 한 사람에 서비스마다 하나.
- * 토큰은 ENCKEY_S로 감싸 저장하고(utils/secretBox.js), 키가 없으면 연결하지 않는다.
+ * 토큰은 감싸 저장하고(utils/connectionBox.js), 키가 없으면 연결하지 않는다.
  * 연결을 시작하면 state 해시만 두고, 구글이 돌려보낼 때 한 번 쓰고 지운다.
  */
 import mongoose from "mongoose";

@@ -108,7 +108,7 @@ GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 
 # Alter 구글 캘린더 연결 (선택)
 # 같은 OAuth 클라이언트에 "승인된 리디렉션 URI"로 아래 주소를 등록하고, 동의 화면에
-# https://www.googleapis.com/auth/calendar.events 범위를 추가합니다. ENCKEY_S도 있어야 연결합니다.
+# https://www.googleapis.com/auth/calendar.events 범위를 추가합니다. 연결 토큰은 ENCKEY_S로, 없으면 session_key에서 떼어 낸 키로 감쌉니다.
 # GOOGLE_CLIENT_SECRET=your-google-client-secret
 # GOOGLE_CALENDAR_REDIRECT_URI=https://your-backend.example.com/api/ai/alter/connections/google/callback
 
@@ -216,7 +216,7 @@ ENCKEY_S=your-32byte-base64-academy-secret-key
 | `SIGKEY_E` | 수강 평가 서명 키 | 64바이트 Base64 문자열 | O |
 | `ENCKEY_A` | 학생 기록 암호화 키 | 32바이트 Base64 문자열 | O |
 | `SIGKEY_A` | 학생 기록 서명 키 | 64바이트 Base64 문자열 | O |
-| `ENCKEY_S` | 학원 AI 키·SMTP 비밀번호·구글 연결·외부 MCP 토큰 암호화 키 | 32바이트 Base64 문자열 | 권장 |
+| `ENCKEY_S` | 학원 AI 키·SMTP 비밀번호·구글 연결·외부 MCP 토큰 암호화 키(구글 연결은 없으면 `session_key`에서 떼어 낸 키를 씀) | 32바이트 Base64 문자열 | 권장 |
 | `GOOGLE_CLIENT_SECRET` | Alter 구글 캘린더 연결용 OAuth 클라이언트 비밀번호 | Google Cloud Console에서 발급 | 선택 |
 | `GOOGLE_CALENDAR_REDIRECT_URI` | 구글이 돌려보낼 백엔드 주소(캘린더·드라이브 공용). OAuth 클라이언트에 같은 값을 등록 | `https://api.example.com/api/ai/alter/connections/google/callback` | 선택 |
 | `GOOGLE_PICKER_API_KEY` | Alter 구글 드라이브 파일 고르기 창용 브라우저 API 키(HTTP 리퍼러로 제한 권장) | Google Cloud Console에서 발급 | 선택 |
