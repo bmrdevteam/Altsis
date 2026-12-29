@@ -19,6 +19,7 @@ import { isCurrentApprover, normalizeApprovalValue } from "utils/approvalLine";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import { TApprovalLine } from "types/altForm";
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
+import ApprovalReasonField, { confirmDecisionReason } from "./ApprovalReasonField";
 import { fileAnswerLabel } from "./formDocLink";
 import FilePreviewModal from "./FilePreviewModal";
 import FormFileAnswerList from "./FormFileAnswerList";
@@ -252,6 +253,7 @@ const PendingApprovalsPanel = ({
 
   const handleAction = async (status: "approved" | "rejected") => {
     if (!active || activeKind !== "approve") return;
+    if (!confirmDecisionReason(status, reason)) return;
     setBusy(true);
     try {
       await AltSheetRowAPI.UAltSheetRow({
@@ -716,20 +718,7 @@ const PendingApprovalsPanel = ({
 
               {!isReadonly && (
                 <div className={style.approvalReasonSection}>
-                  <label
-                    className={style.approvalReasonLabel}
-                    htmlFor="approval-reason"
-                  >
-                    {t("approvalView.comment")}
-                  </label>
-                  <input
-                    id="approval-reason"
-                    className={style.approvalReasonInput}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    disabled={busy}
-                    placeholder={t("approvalView.commentPlaceholder")}
-                  />
+                  <ApprovalReasonField id="approval-reason" value={reason} onChange={setReason} disabled={busy} />
                 </div>
               )}
             </div>

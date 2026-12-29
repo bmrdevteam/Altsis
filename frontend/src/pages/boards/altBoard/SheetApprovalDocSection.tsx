@@ -13,6 +13,7 @@ import {
 } from "utils/approvalLine";
 import { NO_PRINT_CLASS } from "utils/printArea";
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
+import ApprovalReasonField from "./ApprovalReasonField";
 import ApprovalLineEditor, { ApprovalLineEditHistory } from "./ApprovalLineEditor";
 
 type Props = {
@@ -112,16 +113,7 @@ const SheetApprovalDocSection = ({
         <div
           className={`${style.approvalReasonSection} ${style.noPrint} ${NO_PRINT_CLASS}`}
         >
-          <label className={style.approvalReasonLabel} htmlFor={`approval-reason-${row._id}-${field._id}`}>
-            {t("approvalView.commentOptional")}
-          </label>
-          <input
-            id={`approval-reason-${row._id}-${field._id}`}
-            className={style.approvalReasonInput}
-            placeholder={t("approvalView.reasonPlaceholder")}
-            value={reason}
-            onChange={(e) => onReasonChange(e.target.value)}
-          />
+          <ApprovalReasonField id={`approval-reason-${row._id}-${field._id}`} value={reason} onChange={onReasonChange} />
           <div className={style.docSectionActions}>
             <Button type="ghost" onClick={onReject} disabled={actionsDisabled}>
               {t("approvalView.reject")}

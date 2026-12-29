@@ -287,8 +287,18 @@ const ParsedTableBlock = (props: Props) => {
           </div>
         );
       }
-      case "select":
-        return props.auth === "edit" ? (
+      case "select": {
+        const chosen = String(readByCellKey(props.defaultValues, data) ?? "");
+        const options: { id: string; text: string; value: string }[] = data.options ?? [];
+        const picked = options.find((option) => String(option.value) === chosen);
+        if (props.auth !== "edit") {
+          return (
+            <div className={style.cell} style={{ textAlign: data.align, fontSize: data.fontSize }}>
+              {picked ? picked.text : chosen}
+            </div>
+          );
+        }
+        return (
           <div
             className={`${style.cell} ${style.select}`}
             placeholder={data.placeholder ?? i18n.t("editor:form.input")}
@@ -296,42 +306,23 @@ const ParsedTableBlock = (props: Props) => {
             <select
               style={{ textAlign: data.align, fontSize: data.fontSize }}
               onChange={(e) => {
-                writeByCellId(props.returnData, data, e.target.value);
+                if (e.target.value) writeByCellId(props.returnData, data, e.target.value);
+                else deleteByCellId(props.returnData, data);
               }}
-              defaultValue={readByCellKey(props.defaultValues, data)}
+              defaultValue={chosen}
             >
-              {(data.options ?? []).map((val: any) => {
-                return (
-                  <option key={val.id} value={val.value}>
-                    {val.text}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-        ) : (
-          <div
-            className={`${style.cell} ${style.select}`}
-            placeholder={data.placeholder ?? i18n.t("editor:form.input")}
-          >
-            <select
-              style={{ textAlign: data.align, fontSize: data.fontSize }}
-              onChange={(e) => {
-                writeByCellId(props.returnData, data, e.target.value);
-              }}
-              defaultValue={readByCellKey(props.defaultValues, data)}
-              disabled={true}
-            >
-              {(data.options ?? []).map((val: any) => {
-                return (
-                  <option key={val.id} value={val.value}>
-                    {val.text}
-                  </option>
-                );
-              })}
+              {/* 고르지 않은 칸은 빈 채로 둔다. 첫 항목을 보이면 고른 것처럼 보이지만 저장된 값은 없다. */}
+              {!options.some((option) => String(option.value) === "") && <option value="" />}
+              {chosen && !picked && <option value={chosen}>{chosen}</option>}
+              {options.map((option) => (
+                <option key={option.id} value={option.value}>
+                  {option.text}
+                </option>
+              ))}
             </select>
           </div>
         );
+      }
       case "checkbox": {
         const timetableLabel = readByCellKey(props.defaultTimetable, data);
         if (timetableLabel) {
@@ -360,6 +351,10 @@ const ParsedTableBlock = (props: Props) => {
             className={style.cell}
             style={{ textAlign: data.align, fontSize: data.fontSize }}
           >
+            {props.auth !== "edit" && props.type !== "timetable" && (
+              // 볼 때와 인쇄할 때도 고른 것이 보여야 한다. 시간표의 빈 시간은 그대로 빈칸이다.
+              <input type="checkbox" checked={!!checkedValue} readOnly disabled />
+            )}
             {props.auth === "edit" && (
               <input
                 type="checkbox"

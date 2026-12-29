@@ -56,6 +56,7 @@ import {
   isEmptyEval,
 } from "../utils/evaluationCsv.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { FORM_MEMBER_GROUPS, FORM_WRITER_GROUPS } from "../utils/formAccess.js";
 import {
   isTeacherTextField,
   resolveFormEvaluation,
@@ -3708,7 +3709,6 @@ const resolveRubricIdRefs = (f, rubricIdByRef) => {
   return ids;
 };
 
-const ACTIVITY_ACCESS_GROUP_IDS = ["manager", "teacher", "student"];
 const ACTIVITY_DRAFT_MAX_LINKS = 10;
 const ACTIVITY_DRAFT_LINK_TITLE_CHARS = 80;
 
@@ -3750,13 +3750,13 @@ const emptyAccessGroups = () => ({
 });
 
 const hasAnyAccessGroup = (groups) =>
-  !!(groups && (groups.manager || groups.teacher || groups.student));
+  !!groups && FORM_MEMBER_GROUPS.some((id) => groups[id]);
 
 /**
- * "board" | { groups }. 사람 users는 버림.
- * @returns {"board"|{ groups: { manager: boolean, teacher: boolean, student: boolean } }|undefined}
+ * "board" | { groups }. 사람 users는 버림. parent는 대상에만 있고 켰을 때만 담는다.
+ * @returns {"board"|{ groups: { manager: boolean, teacher: boolean, student: boolean, parent?: true } }|undefined}
  */
-export const normalizeActivityDraftAccessSide = (raw) => {
+export const normalizeActivityDraftAccessSide = (raw, allowed = FORM_MEMBER_GROUPS) => {
   if (raw == null || raw === false) return undefined;
   if (raw === true || raw === "board") return "board";
   if (typeof raw === "string" && raw.trim().toLowerCase() === "board") {
@@ -3767,7 +3767,7 @@ export const normalizeActivityDraftAccessSide = (raw) => {
     const k = String(id || "")
       .trim()
       .toLowerCase();
-    if (ACTIVITY_ACCESS_GROUP_IDS.includes(k)) flags[k] = true;
+    if (allowed.includes(k)) flags[k] = true;
   };
   if (Array.isArray(raw)) {
     raw.forEach(applyId);
@@ -3775,13 +3775,9 @@ export const normalizeActivityDraftAccessSide = (raw) => {
     if (Array.isArray(raw.groups)) {
       raw.groups.forEach(applyId);
     } else if (raw.groups && typeof raw.groups === "object") {
-      for (const id of ACTIVITY_ACCESS_GROUP_IDS) {
-        flags[id] = !!raw.groups[id];
-      }
+      allowed.filter((id) => raw.groups[id]).forEach(applyId);
     } else {
-      for (const id of ACTIVITY_ACCESS_GROUP_IDS) {
-        flags[id] = !!raw[id];
-      }
+      allowed.filter((id) => raw[id]).forEach(applyId);
     }
   } else {
     return undefined;
@@ -3799,7 +3795,7 @@ export const normalizeActivityDraftAccess = (raw) => {
   }
   if (raw == null || typeof raw !== "object") return undefined;
   let members = normalizeActivityDraftAccessSide(raw.members);
-  let writers = normalizeActivityDraftAccessSide(raw.writers);
+  let writers = normalizeActivityDraftAccessSide(raw.writers, FORM_WRITER_GROUPS);
   if (
     members &&
     members !== "board" &&
@@ -3807,7 +3803,7 @@ export const normalizeActivityDraftAccess = (raw) => {
     writers !== "board"
   ) {
     const next = emptyAccessGroups();
-    for (const id of ACTIVITY_ACCESS_GROUP_IDS) {
+    for (const id of FORM_WRITER_GROUPS) {
       next[id] = !!(writers.groups[id] && members.groups[id]);
     }
     writers = hasAnyAccessGroup(next) ? { groups: next } : undefined;
@@ -4203,7 +4199,7 @@ text, textarea, number, date, multiDate, time, file, select, multiSelect, checkb
 - allowResubmit 와 allowMultipleResponses 는 동시에 true 가능. allowResubmit=true 이면 응답자가 제출한 건을 수정·삭제할 수 있음(복수 응답이면 건별).
 - permission: respondent(제출자 작성) | owner(관리자 필드). 관리자 전용 항목은 owner.
 - content/docResponse 에 links: [{ "url": "https://...", "title": "선택 제목" }] (http/https만, 최대 10). attachments(파일 키)는 출력하지 마세요 — 교사가 빌더에서 업로드합니다.
-- 양식 멤버·작성 권한은 settings가 아니라 루트 access. "board" 또는 { "groups": ["student"] } (manager|teacher|student). 사람 id/userId는 넣지 마세요. writers 그룹은 members 그룹의 부분집합. 생략 시 새 작성은 보드와 동일, 다듬기는 현재 값 유지.
+- 양식 멤버·작성 권한은 settings가 아니라 루트 access. "board" 또는 { "groups": ["student"] } (manager|teacher|student, members에는 parent도). 사람 id/userId는 넣지 마세요. writers 그룹은 members 그룹의 부분집합. 생략 시 새 작성은 보드와 동일, 다듬기는 현재 값 유지.
 - weekdaySchedule.daysOfWeek: 0=일 … 6=토 (월요일=1). startTime/endTime은 HH:mm (${zone}). endDayOffset은 출제일로부터 며칠 뒤 마감인지(0=당일, 최대 14).
 - 반복·매주·요일마다 제출 요청:
   · 필드로 회차/주차를 만들지 마세요(예: 「1주차」「제출 요일」 select/radio 금지).

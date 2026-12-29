@@ -10,6 +10,7 @@ import {
   canBypassSeasonRegistration,
   grantsSchoolAffiliationAccess,
 } from "../utils/boardSeasonScope.js";
+import { isAccessListCustom } from "../utils/formAccess.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sentence } from "../messages/sentences.js";
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
@@ -56,6 +57,27 @@ export const nextAltRoleOnRemoveWriter = (existingRole, remainsMember) => {
   if (!remainsMember) return null;
   if (existingRole === "admin") return "admin";
   return "respondent";
+};
+
+/**
+ * 사람 하나를 보드에서 뺀다: 멤버 명단, 작성자 명단, 보드 역할(altBoardRole)을 함께.
+ * 셋 가운데 하나라도 남으면 구성원으로 판정되므로(matchesBoardMembership) 빼는 일은 모두 이 함수로 한다. 저장은 부른 쪽이 한다.
+ * @param {Object} board - Board 문서
+ * @param {{ user?: unknown, userId: string }} person user: 사용자 _id. 모르면 명단에 적힌 것을 쓴다.
+ */
+export const removeBoardPerson = (board, { user, userId }) => {
+  const isPerson = (u) => u.userId === userId;
+  const listed = [...(board.members?.users || []), ...(board.writers?.users || [])].find(isPerson);
+  for (const list of ["members", "writers"]) {
+    if (!board[list]?.users) continue;
+    board[list].users = board[list].users.filter((u) => !isPerson(u));
+    board.markModified(list);
+  }
+  const oid = user ?? listed?.user;
+  if (oid && board.altBoardRole) {
+    board.altBoardRole.delete(String(oid));
+    board.markModified("altBoardRole");
+  }
 };
 
 const boardSchoolRef = (board) => board?.school || board?.schoolId;
@@ -575,12 +597,6 @@ export const getBoardMembers = async (academyId, board, seasonId) => {
   return users;
 };
 
-const isFormAccessCustom = (access) => {
-  if (!access) return false;
-  const g = access.groups || {};
-  return !!(g.manager || g.teacher || g.student || (access.users || []).length);
-};
-
 const pushUniqueApprover = (out, seen, user) => {
   if (!user?.userId || seen.has(user.userId)) return;
   seen.add(user.userId);
@@ -612,7 +628,7 @@ export const resolveFormApprovalCandidates = (form, board, members = []) => {
   const out = [];
   const seen = new Set();
 
-  if (isFormAccessCustom(form?.writers)) {
+  if (isAccessListCustom(form?.writers)) {
     for (const user of form.writers.users || []) {
       pushUniqueApprover(out, seen, user);
     }

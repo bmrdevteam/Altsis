@@ -171,51 +171,6 @@
     },
     "schools": "Schools"
   },
-  "backup": {
-    "needArray": "Upload a JSON array.\n\n___________________\nexample.json\n___________________\n[\n    {\n        _id: \"asdfasdfds\",\n        userId: \"user01\",\n    },\n    {\n        _id: \"qwerqwer\",\n        userId: \"user02\",\n    })\n]",
-    "model": {
-      "schools": "Schools",
-      "users": "Users",
-      "archives": "Records",
-      "seasons": "Seasons",
-      "registrations": "Registrations",
-      "syllabuses": "Syllabuses",
-      "enrollments": "Enrollments",
-      "forms": "Forms",
-      "notifications": "Notifications"
-    },
-    "option": {
-      "schools": "schools (Schools)",
-      "users": "users (Users)",
-      "archives": "archives (Records)",
-      "seasons": "seasons (Seasons)",
-      "registrations": "registrations (Registrations)",
-      "syllabuses": "syllabuses (Syllabuses)",
-      "enrollments": "enrollments (Enrollments)",
-      "forms": "forms (Forms)",
-      "notifications": "notifications (Notifications)"
-    },
-    "slow": "This can take a while depending on the data size.",
-    "needJson": "Upload a JSON file.",
-    "backup": "+ Backup",
-    "restore": "+ Restore",
-    "confirmDelete": "Really delete it?",
-    "backupTitle": "Back up academy data",
-    "select": "Select",
-    "modelName": "Model",
-    "note": "Note",
-    "creating": "Creating",
-    "restoreTitle": "Restore academy data",
-    "needFile": "Choose a file.",
-    "pickModel": "Choose model",
-    "changeFile": "Change file",
-    "pickFile": "Choose file",
-    "noFile": "No file selected.",
-    "restoring": "Restoring",
-    "sizeKb": "Size (KB)",
-    "backupBtn": "Back up",
-    "restoreBtn": "Restore"
-  },
   "plans": {
     "krw": "₩{{amount}}",
     "hint": {
@@ -353,15 +308,15 @@
       },
       "mcp": {
         "label": "External AI connection (MCP)",
-        "hint": "With a personal access token a teacher creates in settings, an external AI app reads that teacher's to-dos, school calendar, courses, pending approvals, credit rules and product guide. Nothing is saved, and student records, evaluations and rosters are not exported. Off by default.",
-        "confirmOn": "Turn on external AI connection (MCP)? With a personal access token a teacher creates, an external AI app can read that teacher's to-dos, calendar, courses, pending approvals and credit rules. Student records and evaluations are not exported.",
+        "hint": "An outside AI app a teacher connects reads that teacher's to-dos, calendar, courses, boards and pending approvals, and drafts board posts and activities. Drafts are saved only when the teacher confirms in Altsis. Board posts and comments written by students are sent with only the names hidden; student records, evaluations and rosters are not sent. Off by default.",
+        "confirmOn": "Turn on external AI connection (MCP)? An outside AI app a teacher connects can read that teacher's to-dos, calendar, courses, boards and pending approvals, and draft board posts and activities. Board posts and comments written by students are sent with only the names hidden. Student records, evaluations and rosters are not sent.",
         "confirmOff": "Turn off external AI connection (MCP)? Existing tokens can no longer read anything."
       },
       "student": {
         "label": "Student mode",
-        "hint": "Opens Alter to student accounts too. It appears only where students are allowed in the school AI permissions. Students use only their own personal calendar, reminders and how-to help, and cannot see other people's information, grades, evaluations or records. Off by default.",
+        "hint": "Opens Alter to student accounts too. It appears only where students are allowed in the school AI permissions. Students use only their own personal calendar, reminders and how-to help, and cannot see other people's information, grades, evaluations or records. AI chatbots that teachers place in activities open regardless of this setting. Off by default.",
         "confirmOn": "Turn on student mode? Students talk with Alter where students are allowed in the school AI permissions. Student conversations are sent to the AI provider. Students use only their own personal calendar, reminders and how-to help, and cannot see other people's information, grades or records.",
-        "confirmOff": "Turn off student mode? Alter disappears from student accounts."
+        "confirmOff": "Turn off student mode? Alter disappears from student accounts. AI chatbots placed in activities stay open."
       },
       "dm": {
         "label": "Direct messages",
@@ -448,7 +403,7 @@
       "consent": "If students under 14 use AI features, guardian consent is required under the Personal Information Protection Act.",
       "zdr": "If you use OpenAI and have students under 14, request Zero Data Retention (ZDR) on your OpenAI account.",
       "policy": "List the AI providers you use in the academy's privacy policy under outsourced processing and overseas transfer.",
-      "foot": "Altsis provides AI-use notices, a safety system prompt and teacher monitoring of student AI chats by default, to help meet the safety requirements in these guidelines."
+      "foot": "Altsis provides AI-use notices, a safety system prompt and teacher review of AI chatbot conversations inside activities by default, to help meet the safety requirements in these guidelines. Alter chats are visible only to the person who had them."
     },
     "providerKey": "{{provider}} API key",
     "keyHintEnter": "Enter the API key issued by {{provider}}.",

@@ -1,10 +1,11 @@
 import i18n from "i18n";
-import { TAltFormField } from "types/altForm";
+import { TAltFormField, TApprovalLineStepDef } from "types/altForm";
 import {
   getApprovalLineSteps,
   getCirculationConfig,
   uniqueApproverList,
 } from "utils/approvalLine";
+import { placeNewGroupSteps } from "utils/approvalGroupLine";
 
 export type TFormViewMode = "compose" | "drafts" | "review";
 
@@ -77,18 +78,15 @@ type ReuseField = Pick<
 
 const reuseApprovalValue = (raw: any, field: ReuseField) => {
   if (raw?.lineSource === "group" && Array.isArray(raw.steps)) {
-    const steps = raw.steps.map(
-      (
-        s: { label?: string; approver?: { user?: string; userId?: string; userName?: string } },
-        i: number
-      ) => ({
+    const picks = (raw.steps as Partial<TApprovalLineStepDef>[])
+      .filter((s) => s?.mode !== "fixed")
+      .map((s, i) => ({
         order: i,
         label: s?.label || i18n.t("forms:builder.approval.stepDefault", { n: i + 1 }),
         mode: "pick" as const,
         approver: s?.approver,
-        status: "waiting" as const,
-      })
-    );
+      }));
+    const steps = placeNewGroupSteps(getApprovalLineSteps(field), picks).map((s) => ({ ...s, status: "waiting" as const }));
     return {
       version: 2 as const,
       lineSource: "group" as const,

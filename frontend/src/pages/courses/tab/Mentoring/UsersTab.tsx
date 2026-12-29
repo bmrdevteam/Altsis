@@ -1,6 +1,6 @@
 /**
- * 수업 「사용자」 탭. [명단 | 출석부 | 모아보기] 전환을 둔다.
- * 교사(담당·학교 관리자)는 출석부와 모아보기(합계·내려받기)를, 수강생은 「내 출석」을 본다. 그 밖의 사람은 명단만 본다.
+ * 담당 화면의 「사용자」 탭. [명단 | 출석부 | 모아보기] 전환을 둔다.
+ * 교사(담당·학교 관리자)는 출석부와 모아보기(합계·내려받기)를, 그 밖의 사람은 명단만 본다. 수강생의 「내 출석」은 Enrolled/UsersTab에 있다.
  * 명단 표와 초대·초대 취소·수강생 동기화는 예전과 같다.
  */
 import i18n from "i18n";
@@ -11,8 +11,7 @@ import Svg from "assets/svg/Svg";
 import courseStyle from "style/pages/courses/course.module.scss";
 import AttendanceBoard from "./AttendanceBoard";
 import AttendanceSummary from "./AttendanceSummary";
-import MyAttendance from "./MyAttendance";
-import style from "./attendance.module.scss";
+import ViewSwitch from "../ViewSwitch";
 
 type Props = {
   syllabusId: string;
@@ -36,15 +35,10 @@ type TView = "roster" | "attendance" | "summary";
 const actionStyle = { display: "flex", gap: "4px", alignItems: "center", whiteSpace: "nowrap" } as const;
 
 const UsersTab = (props: Props) => {
-  const { currentUser, currentRegistration } = useAuth();
+  const { currentRegistration } = useAuth();
   const [view, setView] = useState<TView>("roster");
 
-  const isStudent =
-    !props.isMentor &&
-    !!currentUser?._id &&
-    props.rows.some((row) => String(row?.student) === String(currentUser._id));
-  const hasAttendance = props.isMentor || isStudent;
-  const showAttendance = hasAttendance && view !== "roster";
+  const showAttendance = props.isMentor && view !== "roster";
   const showSummary = props.isMentor && view === "summary";
 
   const onInvite = () => {
@@ -63,38 +57,16 @@ const UsersTab = (props: Props) => {
         <div className={courseStyle.title} style={{ marginBottom: "0", flex: "auto", whiteSpace: "nowrap" }}>
           {i18n.t("courses:tab.users")}
         </div>
-        {hasAttendance && (
-          <div className={style.switch} role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!showAttendance}
-              className={!showAttendance ? style.active : ""}
-              onClick={() => setView("roster")}
-            >
-              {i18n.t("courses:users.roster")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={showAttendance && !showSummary}
-              className={showAttendance && !showSummary ? style.active : ""}
-              onClick={() => setView("attendance")}
-            >
-              {props.isMentor ? i18n.t("courses:users.attendance") : i18n.t("courses:users.myAttendance")}
-            </button>
-            {props.isMentor && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={showSummary}
-                className={showSummary ? style.active : ""}
-                onClick={() => setView("summary")}
-              >
-                {i18n.t("courses:users.summary")}
-              </button>
-            )}
-          </div>
+        {props.isMentor && (
+          <ViewSwitch
+            views={[
+              { key: "roster", label: i18n.t("courses:users.roster") },
+              { key: "attendance", label: i18n.t("courses:users.attendance") },
+              { key: "summary", label: i18n.t("courses:users.summary") },
+            ]}
+            value={view}
+            onChange={setView}
+          />
         )}
         {props.isMentor && !showAttendance && (
           <div style={{ display: "flex", justifyContent: "flex-end", marginLeft: "auto", gap: "12px", alignItems: "center" }}>
@@ -133,16 +105,12 @@ const UsersTab = (props: Props) => {
           students={props.isLoading ? [] : props.rows}
         />
       )}
-      {showAttendance &&
-        !showSummary &&
-        (props.isMentor ? (
-          <AttendanceBoard
-            syllabusId={props.syllabusId}
-            students={props.isLoading ? [] : props.rows}
-          />
-        ) : (
-          <MyAttendance syllabusId={props.syllabusId} />
-        ))}
+      {showAttendance && !showSummary && (
+        <AttendanceBoard
+          syllabusId={props.syllabusId}
+          students={props.isLoading ? [] : props.rows}
+        />
+      )}
       {/* 출석부를 보는 동안에도 명단 표는 남겨 둔다. 고른 학생(초대 취소)이 그대로 있게 한다. */}
       <div style={{ display: showAttendance ? "none" : undefined }}>
         <MentoringTable

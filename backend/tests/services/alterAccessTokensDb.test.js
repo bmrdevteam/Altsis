@@ -11,6 +11,7 @@ import {
   listAccessTokens,
   parseAccessToken,
   revokeAccessToken,
+  revokeAllAccessTokens,
 } from "../../src/services/alterAccessTokens.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 
@@ -41,6 +42,14 @@ describe("access tokens", () => {
     expect(stored.tokenHash).toMatch(/^[a-f0-9]{64}$/);
     const listed = await listAccessTokens({ academyId, user: teacher });
     expect(JSON.stringify(listed)).not.toMatch(/tokenHash|altsis_mcp_/);
+  });
+
+  test("changing the password ends every token of that person, not of others", async () => {
+    const mine = [await make(), await make()];
+    const theirs = await make(other);
+    await revokeAllAccessTokens({ academyId, user: teacher });
+    for (const { token } of mine) expect(await authenticateAccessToken(token)).toBeNull();
+    expect(await authenticateAccessToken(theirs.token)).toBeTruthy();
   });
 
   test("a valid token finds its owner and season; revoked, expired, wrong or deleted do not", async () => {

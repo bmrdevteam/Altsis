@@ -202,7 +202,7 @@ export const authenticateOAuthAccess = async (raw, { now = new Date(), env = pro
   if (!doc.lastUsedAt || now - new Date(doc.lastUsedAt) > TOUCH_MS) {
     await Model.updateOne({ _id: doc._id }, { $set: { lastUsedAt: now } });
   }
-  return { academyId, user, seasonId: String(doc.season), tokenId: `oauth:${doc._id}`, via: "oauth" };
+  return { academyId, user, seasonId: String(doc.season), tokenId: `oauth:${doc._id}`, name: doc.clientName, via: "oauth" };
 };
 
 /** RFC 7009 폐기. 앱이 자기 토큰(접근·리프레시)을 끊는다. 모르는 토큰도 성공으로 답한다. */
@@ -240,3 +240,7 @@ export const disconnectOAuthApp = async ({ academyId, user, id, now = new Date()
   if (!doc) throw new AlterError("NOT_FOUND", 404, "연결을 찾을 수 없습니다.");
   return publicView(doc.toObject(), now);
 };
+
+/** 이 사람의 연결을 모두 끊는다(비밀번호를 바꿨을 때). 아직 교환하지 않은 코드도 함께 죽는다. */
+export const disconnectAllOAuthApps = ({ academyId, user, now = new Date() }) =>
+  AlterOAuthGrant(academyId).updateMany({ user: user._id, revokedAt: null }, { $set: { revokedAt: now, revokedBy: "password" } });

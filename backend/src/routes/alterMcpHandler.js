@@ -73,7 +73,7 @@ const unauthorized = (res, sent) =>
     .set("WWW-Authenticate", bearerChallenge({ invalid: sent }))
     .send({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "토큰이 없거나 만료되었습니다." } });
 
-/** 앞머리로 OAuth 접근 토큰과 개인 접근 토큰을 나눈다. 둘 다 { academyId, user, seasonId, tokenId }. */
+/** 앞머리로 OAuth 접근 토큰과 개인 접근 토큰을 나눈다. 둘 다 { academyId, user, seasonId, tokenId, name }. */
 export const authenticateBearer = (raw) =>
   String(raw || "").startsWith(OAUTH_PREFIX.access) ? authenticateOAuthAccess(raw) : authenticateAccessToken(raw);
 
@@ -125,6 +125,8 @@ export const createMcpHandler = (deps = {}) => {
       const raw = bearer(req);
       const auth = raw ? await authenticate(raw) : null;
       if (!auth) return unauthorized(res, Boolean(raw));
+      // 사용량은 requestTracker가 답을 보낸 뒤 센다. 한도로 거절해도 세도록 한도보다 먼저 남긴다.
+      req.mcpCaller = { academyId: auth.academyId, connection: String(auth.tokenId), user: auth.user._id, name: auth.name };
       if (!takeMcpSlot(`token:${auth.tokenId}`)) return tooMany(res, message?.id ?? null);
       const access = await resolveAccess(auth.academyId, auth.user, auth.seasonId);
       const loadContext = async () => {

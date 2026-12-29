@@ -23,8 +23,8 @@
 
 export const WRITE_TOOL_ACCESS = {
   change_setting: {
-    who: "본인 설정은 본인, 학기·학교 설정은 그 학교 관리자, 사용자 일일 Alt 한도는 아카데미 소유자·관리자·매니저",
-    direct: "lib/settingsCatalog.js resolveTarget·setting.apply (학교 설정은 isSchoolManager, Alt 한도는 isOwAdManager와 같은 canManageAiUsageLimits)",
+    who: "본인 설정은 본인, 학기·학교 설정은 그 학교 관리자, 사용자 일일 Alt 한도는 아카데미 소유자·관리자·학교 관리자",
+    direct: "lib/settingsCatalog.js resolveTarget·setting.apply (학교 설정은 isSchoolManager, Alt 한도는 화면과 같은 canManageAiUsageLimits)",
     checks: { "lib/settingsCatalog.js": ["isSchoolManager", "canManageAiUsageLimits"] },
   },
   comment_post: {

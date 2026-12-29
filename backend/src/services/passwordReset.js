@@ -5,7 +5,7 @@
  * - 요청 응답은 계정이 있든 없든 같다(아이디가 있는지 드러내지 않는다). 메일은 조건이 맞을 때만 나간다.
  * - 링크의 토큰은 한 번만 쓸 수 있고 30분 뒤 만료된다. 저장소에는 토큰의 해시만 둔다.
  * - 같은 계정에는 1분에 한 통만 보낸다.
- * - 새 비밀번호를 정하면 인증 버전을 올려 열려 있던 로그인을 모두 끊는다(utils/authVersion.js).
+ * - 새 비밀번호를 정하면 인증 버전을 올려 열려 있던 로그인을 모두 끊고(utils/authVersion.js), AI 앱 연결도 모두 끊는다.
  * - 비활성 계정과 이메일이 없는 계정에는 보내지 않는다. 구글 로그인만 쓰던 계정은 이 링크로 비밀번호를 처음 정할 수 있다.
  *
  * DB·Redis·메일은 주입받는다(시험이 그것들 없이 돈다). 컨트롤러(users.requestPasswordReset·confirmPasswordReset)가 부른다.
@@ -115,10 +115,11 @@ const refuse = (status, message) => ({ ok: false, status, message });
  *   academyId: string, token: unknown, password: unknown,
  *   store: { take: (key: string) => Promise<string|null> },
  *   findUserWithPassword: (userObjectId: string) => Promise<any>,
+ *   endConnections: (user: any) => Promise<unknown>,
  * }} input
  * @returns {Promise<{ ok: true } | { ok: false, status: number, message: string }>}
  */
-export async function confirmPasswordReset({ academyId, token, password, store, findUserWithPassword }) {
+export async function confirmPasswordReset({ academyId, token, password, store, findUserWithPassword, endConnections }) {
   if (password === undefined) return refuse(400, FIELD_REQUIRED("password"));
   // 비밀번호 형식부터 본다. 형식이 틀렸을 때 토큰을 써 버리면 링크를 다시 받아야 한다.
   if (!validate("password", password)) return refuse(400, FIELD_INVALID("password"));
@@ -130,6 +131,7 @@ export async function confirmPasswordReset({ academyId, token, password, store, 
   const user = await findUserWithPassword(userObjectId);
   if (!user || user.isActive === false) return refuse(400, RESET_LINK_INVALID);
 
+  await endConnections(user);
   user.password = password;
   bumpAuthVersion(user);
   await user.save();

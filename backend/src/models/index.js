@@ -61,6 +61,7 @@ import { SurveyResponse } from "../models/SurveyResponse.js";
 import { Syllabus } from "../models/Syllabus.js";
 import { Template } from "../models/Template.js";
 import { ThemeSetting } from "../models/ThemeSetting.js";
+import { UsageStat } from "../models/UsageStat.js";
 import { User } from "../models/User.js";
 import { UserCalendar } from "../models/UserCalendar.js";
 export {
@@ -122,6 +123,7 @@ export {
   Syllabus,
   Template,
   ThemeSetting,
+  UsageStat,
   User,
   UserCalendar,
 };

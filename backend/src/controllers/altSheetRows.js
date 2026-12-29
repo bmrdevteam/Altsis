@@ -1211,7 +1211,7 @@ export const update = async (req, res) => {
             value.reason
           );
           if (!result.ok) {
-            return res.status(403).send(bodyOf(result));
+            return res.status(result.status || 403).send(bodyOf(result));
           }
           row.data.set(key, result.value);
           notifications.push({

@@ -7,6 +7,8 @@ import { SidebarData, INavLink } from "layout/sidebar/SidebarData";
 import { TSyllabus } from "types/syllabuses";
 import { TPost } from "types/post";
 import { isStudentOnly } from "pages/settings/settingsTab";
+import { goalsSidebarMode } from "pages/goals/goalSidebarVisibility";
+import { roleName } from "utils/roleName";
 import { personalPages } from "./personalPages";
 import { CommandItem, CommandGroup } from "./types";
 
@@ -18,10 +20,6 @@ const matches = (text: string | undefined, query: string): boolean =>
 
 /** 어느 검색어의 결과인지 함께 둔다. 글자를 더 치는 동안 앞 검색어의 결과가 보이거나 눌리지 않는다. */
 type Found<T> = { query: string; list: T[] };
-
-/** 역할 이름. 화면 언어를 따른다. */
-const roleName = (role: string): string =>
-  role === "student" || role === "teacher" || role === "parents" || role === "admin" ? i18n.t(`common:ui.role.${role}`) : role;
 
 const useCommandPaletteSearch = (rawQuery: string) => {
   const query = rawQuery.trim();
@@ -84,7 +82,7 @@ const useCommandPaletteSearch = (rawQuery: string) => {
     if (!currentUser) return [];
     return personalPages({
       userId: currentUser._id,
-      goals: !!currentSchool?._id && currentSchool.goalsEnabled !== false,
+      goals: goalsSidebarMode({ schoolId: currentSchool?._id, goalsEnabled: currentSchool?.goalsEnabled, user: currentUser }) === "active",
       isParent: currentUser.isParent === true,
       isStudent: isStudentOnly(currentUser.auth, currentRegistration?.role),
     }).map((page) => ({

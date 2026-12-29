@@ -209,7 +209,6 @@ export const SAYING_TABLE = {
   "say.note.formalDraft": { ko: "제출하지 않습니다. 응답 화면에서 마저 채워 제출하세요.", en: "This doesn't submit it. Finish and submit it on the response screen." },
   "say.note.formalLeft": { ko: "비워 둔 자리: {{list}}.", en: "Left blank: {{list}}." },
   "say.note.formalNumbers": { ko: "대화에 없던 숫자: {{list}}. 맞는지 확인하세요.", en: "Numbers not mentioned in the conversation: {{list}}. Check that they are right." },
-  "say.note.formalDropped": { ko: "이 묶음을 쓰면 양식의 고정 결재자가 빠집니다: {{list}}.", en: "This group leaves out the form's fixed approvers: {{list}}." },
   "say.note.formalManual": { ko: "응답 화면에서 직접 넣을 칸: {{list}}.", en: "Add these yourself on the response screen: {{list}}." },
   "say.part.answers": { ko: "{{list}}.", en: "{{list}}." },
   "say.note.responseSeen": { ko: "내면 활동 담당자가 응답을 봅니다.", en: "Once submitted, the activity owner can see the response." },

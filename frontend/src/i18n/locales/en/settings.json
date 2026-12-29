@@ -25,7 +25,7 @@
     "skills": "Write down frequent tasks as procedures",
     "routine": "Have Alter check things at set times",
     "connections": "Connect my Google Calendar and Drive to Alter",
-    "mcp": "Let outside AI apps read my Altsis work"
+    "mcp": "Let outside AI apps read my Altsis work and make drafts"
   },
   "alter": {
     "lead": "Choose what Alter, the AI assistant in Altsis, remembers, how it works, and what it connects to.",
@@ -135,7 +135,7 @@
     "copied": "Copied.",
     "copyFailed": "Could not copy. Please select and copy it yourself.",
     "teachersOnly": "Only teachers and school admins can connect AI apps.",
-    "intro": "Lets outside AI apps such as Claude read your Altsis work over MCP. A token reads only with its creator's permissions and the current season, and never saves or submits. Student records, grades, and rosters are not sent, but text you wrote yourself, such as event, board, and form titles, is sent as is. Treat tokens like passwords and turn them off when unused.",
+    "intro": "Outside AI apps such as Claude read your Altsis work with your permissions and the current season. Board posts and activities are only drafted, and are saved when you confirm in Altsis. Board posts and comments written by students are also sent, with only the names hidden. Student records, evaluations and rosters are not sent. Treat tokens like passwords and turn them off when unused.",
     "disabled": "Outside AI connections are off for this academy. The academy owner can turn them on in AI settings.",
     "newToken": "New token",
     "createdTitle": "Token “{{name}}”",
@@ -146,7 +146,7 @@
     "byToken": "Connect with a token",
     "endpoint": "MCP server URL (Streamable HTTP)",
     "header": "Send the header <code>Authorization: Bearer TOKEN</code> with each request.",
-    "tools": "Read tools",
+    "tools": "Tools it uses",
     "name": "Name",
     "namePlaceholder": "Claude on my laptop",
     "create": "Create token",
@@ -340,7 +340,7 @@
     "importTooLong": "Some fields are over the length limit and must be shortened before saving.",
     "staffOnly": "Only teachers and school admins can create Alter skills.",
     "pickSeason": "Pick a season above to see that school's skills.",
-    "intro": "Write down frequent tasks as procedures and run them from “My skills” above the Alter input. Skills use only the read tools you choose and never save or submit. Shared skills are available to teachers at this school, and school admins can make them official school skills. Do not include contact info.",
+    "intro": "Write down frequent tasks as procedures and run them from “Skills” in the Alter input. Skills use only the read tools you choose and never save or submit. Shared skills are available to teachers at this school, and school admins can make them official school skills. Do not include contact info.",
     "editTitle": "Edit skill",
     "newTitle": "New skill",
     "name": "Name",
@@ -491,9 +491,9 @@
     "push": {
       "denied": "Browser notification permission was denied. Please allow it in the site settings.",
       "unsupported": "This browser does not support lock-screen notifications. On iOS, add the app to your Home Screen first.",
-      "notConfiguredDetail": "Web Push is not set up on the server yet. Check the test-backend deployment and VAPID secrets.",
+      "notConfiguredDetail": "Lock-screen notifications are not available on this server. Please contact the operator.",
       "testSent": "Test notification sent. Check your lock screen or notification center shortly. It's easier to see with the app in the background.",
-      "notConfigured": "Web Push is not set up on the server yet.",
+      "notConfigured": "Lock-screen notifications are not available on this server. Please contact the operator.",
       "turnOnFirst": "Turn on lock-screen notifications first.",
       "noSubscription": "This device has no push subscription. Turn lock-screen notifications off and on again."
     },
@@ -519,7 +519,7 @@
     "reminderTimeHelp": "Sets the default reminder time for calendar events",
     "lockScreenSection": "Lock screen (Web Push)",
     "lockScreen": "Lock-screen notifications",
-    "lockScreenHelp": "When on, the notification types allowed above also appear on your lock screen, same as in the app.",
+    "lockScreenHelp": "Also shows the notifications turned on above on this device’s lock screen. Turn it on for each device.",
     "lockScreenUnsupported": " (Not supported in this browser, or on iOS the app must be added to the Home Screen.)",
     "testPush": "Test notification",
     "testPushHelp": "Check right away whether lock-screen notifications reach this device.",

@@ -289,8 +289,8 @@ describe("copyRowDataForReuse", () => {
       },
       {
         order: 1,
-        label: "교장",
-        mode: "pick",
+        label: "교감",
+        mode: "fixed",
         approver: jo,
         status: "waiting",
       },

@@ -14,7 +14,7 @@ import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, CalendarEvent } from "../models/index.js";
 import { AltApp } from "../models/AltApp.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
-import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount, conditionClock } from "../services/altForms.js";
+import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount, conditionClock } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { receiveBoardActivity } from "../services/boardActivityTransfer.js";
 import { exportForTransfer } from "../services/templateConverter/index.js";
@@ -24,6 +24,7 @@ import { removeAltForm } from "../services/altFormRemoval.js";
 import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { isOnBoardActivityList } from "../services/boardActivityList.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
+import { normalizeFormMembers, normalizeFormWriters } from "../utils/formAccess.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { boardAccess } from "../services/boardAccess.js";
@@ -334,8 +335,8 @@ export const create = async (req, res) => {
       rubrics: Array.isArray(req.body.rubrics) ? req.body.rubrics : [],
       approvalGroups: sanitizeApprovalGroups(req.body.approvalGroups),
       settings: createSettings,
-      members: normalizeFormAccess(req.body.members),
-      writers: normalizeFormAccess(req.body.writers),
+      members: normalizeFormMembers(req.body.members),
+      writers: normalizeFormWriters(req.body.writers),
       // 기본 비공개. 명시적으로 isDraft:false 일 때만 공개 생성
       isDraft: "isDraft" in req.body ? !!req.body.isDraft : true,
     });
@@ -509,19 +510,6 @@ export const update = async (req, res) => {
     const answersBefore = answerKeyBefore(form);
     let optionRenames;
 
-    // 삭제된 필드 추적 (data에서 해당 키 제거용)
-    const deletedFieldIds = [];
-    if (req.body.fields) {
-      const newFieldIds = new Set(
-        req.body.fields.filter((f) => f._id).map((f) => f._id.toString())
-      );
-      for (const oldField of form.fields) {
-        if (!newFieldIds.has(oldField._id.toString())) {
-          deletedFieldIds.push(oldField._id.toString());
-        }
-      }
-    }
-
     if ("title" in req.body) form.title = req.body.title;
     if ("description" in req.body) form.description = req.body.description;
     if ("fields" in req.body) {
@@ -582,11 +570,11 @@ export const update = async (req, res) => {
       form.isDraft = !!req.body.isDraft;
     }
     if ("members" in req.body) {
-      form.members = normalizeFormAccess(req.body.members);
+      form.members = normalizeFormMembers(req.body.members);
       form.markModified("members");
     }
     if ("writers" in req.body) {
-      form.writers = normalizeFormAccess(req.body.writers);
+      form.writers = normalizeFormWriters(req.body.writers);
       form.markModified("writers");
     }
 
@@ -601,14 +589,7 @@ export const update = async (req, res) => {
       );
     }
 
-    // 삭제된 필드의 데이터를 SheetRow에서 제거
-    if (deletedFieldIds.length > 0) {
-      const unsetObj = Object.fromEntries(deletedFieldIds.map((fieldId) => [`data.${fieldId}`, ""]));
-      await AltSheetRow(req.user.academyId).updateMany(
-        { form: form._id },
-        { $unset: unsetObj }
-      );
-    }
+    // 문항을 지워도 이미 받은 답(row.data)은 지우지 않는다. 응답 화면이 「이전 응답」으로 보인다(화면의 OrphanAnswers).
 
     // 공개면 동기화, 비공개면 일정 제거
     syncFormCalendar(req.user.academyId, form, board, req.user).catch((err) =>
