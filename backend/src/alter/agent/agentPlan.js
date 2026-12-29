@@ -326,10 +326,10 @@ export const planStepsAfterCard = (later, planned = later) =>
   });
 
 /** 계획 호출 비용을 실행 결과에 더한다(측정과 사용량이 한 턴으로 센다). */
-export const withPlanUsage = (result, usage) => {
+export const withPlanUsage = (result, usage, stage = "plan") => {
   if (!usage || !result) return result;
   const total = addUsage(result.tokenUsage || result.usage || null, usage);
-  return { ...result, tokenUsage: total, usage: total, cost: [...(Array.isArray(result.cost) ? result.cost : []), { stage: "plan", ...planCostRow(usage) }] };
+  return { ...result, tokenUsage: total, usage: total, cost: [...(Array.isArray(result.cost) ? result.cost : []), { stage, ...planCostRow(usage) }] };
 };
 
 const planCostRow = (usage) => ({
