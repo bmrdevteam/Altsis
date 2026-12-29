@@ -121,7 +121,7 @@ const blanksFirst = (ctx, content) => {
   const blank = ctx.turnFacts && !ctx.turnFacts.blanksAsked ? blankSections(content) : [];
   if (!blank.length) return null;
   ctx.turnFacts.blanksAsked = true;
-  const note = `제목만 있고 내용이 비어 있는 항목이 있습니다: ${blank.join(", ")}. 사용자가 적어 달라고 한 항목이면 준 사실에 맞는 제안으로 채우고 「(제안)」이라고 밝히세요. 이미 한 일처럼 쓰지는 마세요. 부탁하지 않은 항목이면 제목째 빼세요. 빈칸 양식을 부탁받은 것이면 같은 인자로 다시 부르세요.`;
+  const note = `제목만 있고 내용이 비어 있는 항목이 있습니다: ${blank.join(", ")}. 사용자가 적어 달라고 한 항목이면 준 사실에 맞는 제안으로 채우고 「(제안)」이라고 밝히세요. 이미 한 일처럼 쓰지는 마세요. 학생 소감이나 교사의 말처럼 실제 사람이 한 말을 적는 자리는 지어내어 채우지 말고, 받아서 넣을 자리로 비워 둔 채 같은 인자로 다시 부르세요. 부탁하지 않은 항목이면 제목째 빼세요. 빈칸 양식을 부탁받은 것이면 같은 인자로 다시 부르세요.`;
   return { summary: note, error: note, redo: true, display: "빈 항목을 채우는 중" };
 };
 
