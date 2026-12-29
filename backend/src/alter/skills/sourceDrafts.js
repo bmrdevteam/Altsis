@@ -103,7 +103,7 @@ const madeNote = (source, draft) => {
  */
 export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, language = null } = {}) => {
   if (!turn?.source || !draft) return { note: "" };
-  const endWith = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(" ") : "";
+  const endWith = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(text?.includes("\n") ? "\n\n" : " ") : "";
   return { note: turn.open ? "" : ` ${madeNote(turn.source, draft)}`, ...(endWith && { endWith }) };
 };
 

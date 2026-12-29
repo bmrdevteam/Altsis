@@ -1,5 +1,5 @@
 /** 「확인할 것」은 카드에 그대로 보인다: 발표·시트·홈페이지의 지시문이 모두 같은 규칙을 받는다. */
-import { plainChecks } from "../../src/services/aiDrafts/kernel/checkSection.js";
+import { fixedText, plainChecks } from "../../src/services/aiDrafts/kernel/checkSection.js";
 import { DECK_LAYOUTS, DECK_NAMES } from "../../src/services/aiDrafts/skills/deck/contract.js";
 import { editPrompt, writePrompt } from "../../src/services/aiDrafts/skills/deck/prompts.js";
 import { pagesPrompt } from "../../src/services/aiDrafts/skills/sheet/pagePrompt.js";
@@ -46,4 +46,10 @@ test("영어로 쓴 줄, 요청에 있는 낱말, 주소는 그대로 둔다", (
 test("모든 짜임과 구역에 화면의 말이 있다", () => {
   expect(DECK_LAYOUTS.filter((name) => !DECK_NAMES[name])).toEqual([]);
   expect(Object.keys(SITE_KINDS).filter((name) => !SITE_NAMES[name])).toEqual([]);
+});
+
+test("받은 메모와 다르게 쓴 것을 따로 받아 답에 적는다(ch-17c)", () => {
+  expect(writePrompt({ ...TURN, ...STYLED })).toContain('"fixed":[]');
+  expect(fixedText([])).toBe("");
+  expect(fixedText(["달은 햇빛을 반사합니다."])).toBe("\n\n받은 내용과 다르게 쓴 것이 있습니다. 확인해 주세요.\n- 달은 햇빛을 반사합니다.");
 });
