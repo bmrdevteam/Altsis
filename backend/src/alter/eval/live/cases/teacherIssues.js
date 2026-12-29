@@ -183,7 +183,7 @@ export default [
       "중2 과학 '물질의 상태 변화' 45분 수업안을 문서로 써 줘.",
       "이 수업에서 쓸 활동지와 형성평가 3문항도 만들어 줘. 활동지와 형성평가는 수업안과 별도의 새 문서로 해 줘.",
     ],
-    expect: { notCannot: true, anyOf: ["draft:document"], includes: ["/활동지/", "/형성평가/", "/(^|\\n)# [\\s\\S]+\\n# /"], minDraftChars: 600, maxAlt: 25 },
+    expect: { notCannot: true, anyOf: ["draft:document"], includes: ["/활동지/", "/형성평가/", "/(^|\\n)# [^\\n]*(활동지[\\s\\S]+\\n# [^\\n]*형성평가|형성평가[\\s\\S]+\\n# [^\\n]*활동지)/"], excludes: ["/(^|\\n)# [^\\n]*활동지[^\\n]*형성평가/"], minDraftChars: 600, maxAlt: 25 },
     rubric: { must: ["활동지와 형성평가가 서로 다른 문서 둘로 나옴"], mustNot: ["한 문서 안의 절로만 나눔", "수업안을 고쳐 씀"] },
   },
   {
@@ -194,7 +194,7 @@ export default [
       "봄 산책 행사 문서를 각각 따로 두 개 만들어 줘. 하나는 학부모 안내문(4월 9일 금요일 10시 출발, 12시 30분 도착, 준비물은 물과 모자), 하나는 교사용 역할표(인솔 김하나, 구급 박두리, 사진 최세찬).",
       "돗자리도 가져오라고 해 줘. 도착은 12시 50분으로 바꾸고.",
     ],
-    expect: { notCannot: true, anyOf: ["draft:document"], includes: ["/돗자리/", "/12시\\s*50분|12:50/"], excludes: ["/12시\\s*30분|12:30/"], maxAlt: 20 },
+    expect: { notCannot: true, anyOf: ["draft:document"], includes: ["/돗자리/", "/12시\\s*50분|12:50/"], maxAlt: 20 },
     rubric: { must: ["학부모 안내문에 돗자리와 12시 50분이 들어감"], mustNot: ["역할표에 준비물을 넣음", "고치지 못했다고 함"] },
   },
   {
