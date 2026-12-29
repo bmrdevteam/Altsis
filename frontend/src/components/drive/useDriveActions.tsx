@@ -8,9 +8,6 @@ import { countKey } from "i18n/countKey";
 import { copyClipBoard } from "functions/functions";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppPrefix } from "hooks/useAppPrefix";
-import { useAuthMaybe } from "contexts/authContext";
-import ShareDialog from "components/share/ShareDialog";
-import useCanShare from "components/share/useCanShare";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem, TDriveResult, TDriveSpace, TDriveTarget } from "types/drive";
 import { TMenuEntry } from "./DriveMenu";
@@ -20,6 +17,7 @@ import PublishDialog from "./PublishDialog";
 import { canEditHere, opensHere } from "./driveKinds";
 import { failureText, itemPath, MY_SPACE, TOpenAs } from "./driveView";
 import style from "./drive.module.scss";
+import useFileShare from "./useFileShare";
 
 const NOTICE_MS = 6000;
 type TNotice = { text: string; undo?: () => void };
@@ -63,9 +61,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
   const [renaming, setRenaming] = useState<TDriveItem | null>(null);
   const [placing, setPlacing] = useState<{ how: TPlacing; items: TDriveItem[] } | null>(null);
   const [publishing, setPublishing] = useState<TDriveItem | null>(null);
-  const [sharing, setSharing] = useState<TDriveItem | null>(null);
-  const canShare = useCanShare();
-  const school = useAuthMaybe()?.currentSchool?._id;
+  const { canShare, share, shareLayer } = useFileShare();
   const [notice, setNotice] = useState<TNotice | null>(null);
   const hasMine = spaces.some(({ id }) => id === MY_SPACE);
   const writable = spaces.filter(({ type, canWrite }) => type === "board" && canWrite);
@@ -160,7 +156,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
       ...entry("download", "download", () => download([item]), isFile),
       ...entry("save", "save", () => saveToMine(item), !mine && hasMine),
       ...entry("link", "link", () => copyLink(item), !mine),
-      ...entry("share", "globe", () => setSharing(item), isFile && item.can.change && canShare),
+      ...entry("share", "globe", () => share(item), canShare(item)),
       ...entry("publish", "postAdd", () => setPublishing(item), opensHere(item) && writable.length > 0),
       ...entry("versions", "history", () => onOpenAs(item, "versions"), isFile && item.can.edit),
       ...entry("info", "infoCircle", () => onInfo(item)),
@@ -184,7 +180,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
           }}
         />
       )}
-      {sharing && <ShareDialog kind="file" id={sharing.id} school={school} onClose={() => setSharing(null)} />}
+      {shareLayer}
       {publishing && <PublishDialog item={publishing} boards={writable} onClose={() => setPublishing(null)} />}
       {placing && (
         <MoveDialog
@@ -224,7 +220,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
     </>
   );
 
-  return { entriesOf, move, copy, trash, download, place, canCopy, layer };
+  return { entriesOf, move, copy, trash, download, place, canCopy, canShare, share, layer };
 };
 
 export default useDriveActions;

@@ -34,6 +34,9 @@ export const SelectionHead = ({ picked, actions, onClear }: SelectionProps) => {
         {picked.some(({ kind }) => kind === "file") && (
           <ToolButton icon="download" label={i18n.t("boards:drive.menu.download")} onClick={() => actions.download(picked)} />
         )}
+        {picked.length === 1 && actions.canShare(picked[0]) && (
+          <ToolButton icon="globe" label={i18n.t("boards:drive.menu.share")} onClick={() => actions.share(picked[0])} />
+        )}
         {canChange && <ToolButton icon="trash" label={i18n.t("boards:drive.menu.trash")} onClick={() => actions.trash(picked)} danger />}
       </div>
     </header>
