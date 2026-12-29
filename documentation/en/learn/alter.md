@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-b054a50e60d1649f -->
+<!-- guide-source-ko: sha256-945a542f57e21f76 -->
 # Work with Alter
 
 Turn on AI, teach it your school's standards, and get drafts.

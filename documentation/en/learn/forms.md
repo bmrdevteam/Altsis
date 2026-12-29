@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-fed5e104058b6bfa -->
+<!-- guide-source-ko: sha256-40af729052ab653f -->
 # Make your school's forms
 
 Shape timetables, syllabuses, evaluations, records, and printed documents the way your school does them.

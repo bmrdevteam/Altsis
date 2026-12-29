@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-e598ac5818ba1253 -->
+<!-- guide-source-ko: sha256-d31a2d6b4b732462 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
