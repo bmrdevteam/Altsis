@@ -19,6 +19,7 @@ Altsis 학교 정보 시스템의 백엔드 RESTful API에 대한 종합 문서�
 | [채팅 API](./chat.md) | 채팅방, 메시지, 파일 업로드, 실시간 이벤트 |
 | [알림 API](./notifications.md) | 알림 생성/조회/확인, 알림 설정 |
 | [리마인더 API](./reminders.md) | 독립 리마인더, upcoming 통합 조회 |
+| [메모 API](./notes.md) | 메모지(메모와 리마인더를 함께), 파일 첨부 |
 | [Goals API](./goals.md) | 홈/목표 위젯 진행 요약 |
 | [테마 설정 API](./theme-settings.md) | 사용자 테마·커스텀 색상 |
 | [AI API](./ai.md) | Alter(전역 어시스턴트), Skill·대화, 모델/키 관리 |

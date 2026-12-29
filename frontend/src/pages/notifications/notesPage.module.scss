@@ -1,0 +1,56 @@
+.page {
+  padding: 24px;
+
+  /* 넓은 화면에서는 메모지를 조금 크게 */
+  > ul {
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 44%), 1fr));
+    gap: 12px;
+  }
+
+  > form {
+    max-width: 480px;
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 16px;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.title {
+  margin: 0 auto 0 0;
+  color: var(--accent-1);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.done {
+  padding: 5px 9px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--accent-3);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-pressed="true"] {
+    background: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

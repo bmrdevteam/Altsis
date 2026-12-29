@@ -37,6 +37,7 @@ Altsis API는 REST 아키텍처 스타일을 따르며, 다음 원칙을 준수�
 | `/api/comments` | 댓글 |
 | `/api/notifications` | 알림 |
 | `/api/reminders` | 리마인더 → [reminders.md](./reminders.md) |
+| `/api/notes` | 메모지 → [notes.md](./notes.md) |
 | `/api/goals` | 목표/진행 요약 → [goals.md](./goals.md) |
 | `/api/calendar-events` | 캘린더 일정 |
 | `/api/user-calendars` | 사용자 캘린더 |

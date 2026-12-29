@@ -108,6 +108,7 @@ INDEX에 포함되지 않은 기능 설계·매뉴얼입니다. 구현 세부와
 | [채팅 API](api-reference/chat.md) | DM, 그룹채팅, 보드채팅 |
 | [알림 API](api-reference/notifications.md) | 알림 및 알림 설정 |
 | [리마인더 API](api-reference/reminders.md) | 독립 리마인더, upcoming 통합 조회 |
+| [메모 API](api-reference/notes.md) | 메모지(메모와 리마인더를 함께), 파일 첨부 |
 | [Goals API](api-reference/goals.md) | 홈/목표 위젯 진행 요약 |
 | [테마 설정 API](api-reference/theme-settings.md) | 사용자 테마·커스텀 색상 |
 | [AI API](api-reference/ai.md) | Alter(전역 어시스턴트), Skill·대화, 모델/키 관리 |

@@ -116,6 +116,7 @@ const SECTION_METHODS = Object.freeze({
   // 일정·알림(리마인더)은 자기 것만 다룬다. 남의 일정 조회는 controllers/calendarEvents.find가 자녀로 좁힌다.
   "calendar-events": ANY,
   reminders: ANY,
+  notes: ANY,
   "calendar-settings": ANY,
   "user-calendars": ANY,
   notifications: ANY,
