@@ -78,6 +78,13 @@ export const NOTICE_SENTENCES = Object.freeze({
 
   "form.reminder.title": sentence(["formTitle"], (p) => `${p.formTitle} - 응답 요청`),
   "form.reminder.description": fixed("아직 응답하지 않은 양식이 있습니다."),
+  "form.reminder.due": sentence(["month", "day", "time"], (p) => `마감은 ${p.month}월 ${p.day}일 ${p.time}입니다. 아직 내지 않았으면 제출해 주세요.`),
+  "form.deadline.titleToday": sentence(["formTitle"], (p) => `${p.formTitle} · 오늘 마감`),
+  "form.deadline.titleTomorrow": sentence(["formTitle"], (p) => `${p.formTitle} · 내일 마감`),
+  "form.deadline.description": sentence(["total", "missing"], (p) => `${p.total}명 중 ${p.missing}명이 아직 내지 않았습니다.`),
+  "form.followup.title": sentence(["formTitle"], (p) => `${p.formTitle} · 제출 요청 결과`),
+  "form.followup.description": sentence(["asked", "answered"], (p) => `요청한 ${p.asked}명 중 ${p.answered}명이 냈습니다.`),
+  "form.followup.all": sentence(["asked"], (p) => `요청한 ${p.asked}명이 모두 냈습니다.`),
   "doc.request.title": sentence(["userName", "formTitle"], (p) => `${p.userName} ${p.formTitle} 발급 결재 요청`.trim()),
   "doc.request.titleNoName": sentence(["formTitle"], (p) => ` ${p.formTitle} 발급 결재 요청`.trim()),
   "schedule.start.title": sentence(["title"], (p) => `[일정 시작] ${p.title}`),
@@ -176,8 +183,27 @@ export const notices = Object.freeze({
     fields({ category: approvalCat(), title: approvalTitleSay(form, rowData, "stepCancelled", stepLabel), description: stepSay("approval.desc.returned", stepLabel) }),
   approvalRequestWithdrawn: ({ form, rowData, nextLabel }) =>
     fields({ category: approvalCat(), title: approvalTitleSay(form, rowData, "requestWithdrawn"), description: stepSay("approval.desc.withdrawn", nextLabel) }),
-  formReminder: ({ formTitle }) =>
-    fields({ category: say("cat.board"), title: say("form.reminder.title", { formTitle }), description: say("form.reminder.description") }),
+  /** 제출 요청. message는 보내는 교사가 쓴 글이라 키가 없다. due({ month, day, time })는 남은 마감(utils/formNoticeTimes.js dueParts). */
+  formReminder: ({ formTitle, message, due }) =>
+    fields({
+      category: say("cat.board"),
+      title: say("form.reminder.title", { formTitle }),
+      description: message ? asIs(message) : due ? say("form.reminder.due", due) : say("form.reminder.description"),
+    }),
+  /** 교사에게: 마감이 다가온 활동에 아직 안 낸 사람이 있다(services/formNotices.js). */
+  formDeadline: ({ formTitle, today, total, missing }) =>
+    fields({
+      category: say("cat.board"),
+      title: say(today ? "form.deadline.titleToday" : "form.deadline.titleTomorrow", { formTitle }),
+      description: say("form.deadline.description", { total, missing }),
+    }),
+  /** 제출 요청을 보낸 교사에게: 요청한 사람 가운데 몇 명이 냈는지. */
+  formFollowup: ({ formTitle, asked, answered }) =>
+    fields({
+      category: say("cat.board"),
+      title: say("form.followup.title", { formTitle }),
+      description: answered < asked ? say("form.followup.description", { asked, answered }) : say("form.followup.all", { asked }),
+    }),
 
   /** 문서 발급 신청: 결재 요청. 용도는 신청자의 글이다. */
   docApprovalRequested: ({ targetName, formTitle, purpose }) =>
