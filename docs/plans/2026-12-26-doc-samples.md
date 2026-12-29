@@ -22,7 +22,7 @@ DB에 저장하는 템플릿(#2822)과는 다르다. 템플릿은 사람들이 �
 | `drawSample.ts` | 고른 짝을 그리고(`drawSample`) 새 문서로 넘긴다(`sampleStart` → `TDocStart`) |
 | `SamplePicker.tsx` | 고르는 창. 미리 보기는 실제 읽기 화면(`MarkdownWysiwygView`·`SourceView`)이다 |
 
-창은 열 때만 읽는다(`DocSampleDialog.tsx`의 `lazy`). 「이 샘플로 시작」은 파일로 문서 만들기와 같은 길(`startFrom`)로 쓰기 화면을 연다.
+창은 열 때만 읽는다(`SampleDialog.tsx`의 `lazy`). 보드 문서에서 「이 샘플로 시작」은 파일로 문서 만들기와 같은 길(`startFrom`)로 쓰기 화면을 연다. 드라이브의 「새로 만들기」도 같은 창을 열고, 고른 샘플을 지금 폴더의 파일로 만들어 편집 화면을 연다(`useDriveCreate.tsx`).
 
 - **내용 더하기**: `contents/`에 하나 적고 `types.ts`의 `TSampleId`에 이름표를, 사전 `boards:sample.name`·`hint`에 이름을 더한다. 여섯 스타일에 저절로 입혀진다.
 - **스타일 더하기**: `looks.ts`에 하나 적는다. 새 짜임(`frame`)이면 `render/`의 표마다 한 줄씩 필요하고, 빠지면 형 검사가 알린다.
