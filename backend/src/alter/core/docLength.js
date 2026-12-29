@@ -153,7 +153,7 @@ const lineCount = (content) => String(content || "").split("\n").filter((line) =
 export const shortenNote = (prior, goal = SHORT_GOAL) => {
   const size = bareLength(prior);
   if (size < SHORT_PRIOR_MIN) return "";
-  return `지금 문서는 ${lineCount(prior)}줄, ${size}자입니다. 전체를 줄이는 말이면 ${Math.round(lineCount(prior) * goal)}줄, ${Math.round(size * goal)}자 안팎으로 쓰세요. 꼴만 표로 바꾸지 말고 비슷한 줄은 합치고, 어디에나 맞는 주의와 빈칸뿐인 표, 앞에 이미 적은 말은 빼되 사용자가 정한 날짜·시각·값은 남기세요.`;
+  return `지금 문서는 ${lineCount(prior)}줄, ${size}자입니다. 전체를 줄이는 말이면 ${Math.round(lineCount(prior) * goal)}줄, ${Math.round(size * goal)}자 안팎으로 쓰세요. 꼴만 표로 바꾸지 말고 비슷한 줄은 합치고, 어디에나 맞는 주의와 빈칸뿐인 표, 앞에 이미 적은 말은 빼되 사용자가 정한 날짜·시각·값과 앞에서 바꿔 달라고 한 꼴(표·순서)은 남기세요.`;
 };
 
 /** 줄여 달라는데 거의 그대로면 { before, after }, 아니면 null. */
