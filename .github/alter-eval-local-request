@@ -1,3 +1,3 @@
-/alter-eval set=chain-check only=ch-11b,ch-11d,ch-12a,ch-12c,ch-13b,ch-13d,ch-14a,ch-14c,ch-15b,ch-15d
+/alter-eval set=chain-check only=ch-21b,ch-21d,ch-22a,ch-22c,ch-23b,ch-23d,ch-24a,ch-24c,ch-25b,ch-25d
 code=5bf2994bf7e387b5e7fb3ca4db814fbd903bdfee
-# 전체 다시 재기 chk1p2 (2026-12-29T05:17:05Z)
+# 전체 다시 재기 chk1p4 (2026-12-29T05:17:14Z)
