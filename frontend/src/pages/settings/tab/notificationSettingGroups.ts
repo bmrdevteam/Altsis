@@ -14,6 +14,7 @@ export type SettingKey =
   | "boardInvitation"
   | "altFormApprovalRequest"
   | "altFormApprovalResult"
+  | "formDeadline"
   | "chatMessage";
 
 export type SettingItem = { key: SettingKey };
@@ -31,6 +32,6 @@ export const TYPE_GROUPS = [
   group("class", ["classInvitation", "classCancellation", "classApproval", "classApprovalCancel"]),
   group("schedule", ["scheduleStart", "reminder"]),
   group("board", ["newPost", "boardInvitation"]),
-  group("altForm", ["altFormApprovalRequest", "altFormApprovalResult"]),
+  group("altForm", ["altFormApprovalRequest", "altFormApprovalResult", "formDeadline"]),
   group("chat", ["chatMessage"]),
 ];

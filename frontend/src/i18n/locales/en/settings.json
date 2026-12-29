@@ -470,6 +470,10 @@
         "label": "Approval result",
         "description": "Notify me when a request is approved or rejected"
       },
+      "formDeadline": {
+        "label": "Activity due",
+        "description": "Get notified when an activity is almost due and someone has not submitted, and when a submission request has a result"
+      },
       "chatMessage": {
         "label": "Chat message",
         "description": "Get a lock-screen notification for new chat messages (lock-screen notifications must be on)"

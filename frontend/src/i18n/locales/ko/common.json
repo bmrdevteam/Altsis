@@ -63,7 +63,19 @@
     "tab": "알림",
     "confirmAll": "일괄 확인",
     "none": "새 알림이 없습니다",
-    "system": "시스템"
+    "system": "시스템",
+    "suggest": {
+      "remindOne": "미제출 {{n}}명에게 알림",
+      "remindMany": "미제출 {{n}}명에게 알림",
+      "approve": "살펴보고 승인",
+      "addEvent": "일정에 넣기",
+      "prep": "준비할 것 보기",
+      "sentOne": "{{n}}명에게 보냈어요",
+      "sentMany": "{{n}}명에게 보냈어요",
+      "askEvent": "「{{name}}」 글에 나온 일정을 내 캘린더에 넣어 줘",
+      "askPrep": "「{{name}}」 전에 준비할 것을 알려 줘",
+      "failed": "시작하지 못했습니다. 다시 시도해 주세요."
+    }
   },
   "note": {
     "title": "메모",
@@ -748,6 +760,7 @@
     "approvalRequest": "승인·회람",
     "approvalResult": "승인 결과",
     "formReminder": "제출 요청",
+    "formDeadline": "활동 마감",
     "docs": "문서",
     "docApproval": "발급 결재",
     "schedule": "일정",
