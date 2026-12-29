@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-260fe7b0adc85ba3 -->
+<!-- guide-source-ko: sha256-02590861f61260bf -->
 # School essentials
 
 ## Opening courses <!-- course syl -->
@@ -78,7 +78,7 @@ Evaluate each student with the items your school set.
 
 **Good to know**
 
-- “Save” turns red on rows you changed. Press it to keep them.
+- A cell saves itself when you leave it. If a red “Save” stays on a row, press it.
 - If two people edit the same cell, the value saved last stays.
 
 Lessons: [Write evaluations](../learn/class.md#evaluate), [Fill in many evaluations at once](../learn/class.md#bulkeval), [Choose what to evaluate](../learn/forms.md#evalform), [Get draft evaluation comments](../learn/alter.md#evaldraft)
@@ -200,7 +200,6 @@ Do not miss invitations, approvals, events, or new posts.
 
 - Choose which kinds you receive.
 - Show them on the lock screen of your phone and computer. This is off at first.
-- Send a message to many people and get replies.
 
 **Good to know**
 
