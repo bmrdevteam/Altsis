@@ -24,6 +24,12 @@ describe("문서를 다시 쓰지 않고 고쳤다고 한 답(#2979)", () => {
     const claims = unwrittenEditClaims({ text: "3차시부터 밀었습니다. 문서의 차시 표에 날짜를 반영했고, 안내 문장도 적어 두었습니다.", message: ask, prior });
     expect(claims).toEqual(["문서의 차시 표에 날짜를 반영했고, 안내 문장도 적어 두었습니다."]);
   });
+  it("문장 앞쪽의 부정은 까닭일 뿐이라 고쳤다는 말로 본다(chain ch-07c)", () => {
+    const ask = "참가자 소감도 한 문단 넣어 줘. 조사는 안 했어.";
+    const said = "소감 조사를 하지 않았으므로 그 사정을 밝히는 문단을 2절 뒤에 넣었습니다.";
+    expect(unwrittenEditClaims({ text: said, message: ask, prior })).toEqual([said]);
+    for (const denied of ["자료가 없어 그 문단은 넣지 않았습니다.", "소감이 없어 넣지 못했습니다.", "바꿀 곳이 없었습니다."]) expect(unwrittenEditClaims({ text: denied, message: ask, prior })).toEqual([]);
+  });
   it("되묻거나, 못 했다고 하거나, 앞 문서가 없거나, 고치라는 말이 아니면 두어 둔다", () => {
     expect(unwrittenEditClaims({ text: "표를 어디에 넣을까요? 두 곳을 찾았습니다.", message, prior })).toEqual([]);
     expect(unwrittenEditClaims({ text: "문서를 아직 고치지 못했습니다. 그런 부분이 없습니다. 표는 이미 있습니다.", message, prior })).toEqual([]);
