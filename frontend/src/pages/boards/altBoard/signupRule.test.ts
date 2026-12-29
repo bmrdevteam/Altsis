@@ -52,15 +52,16 @@ describe("규칙 적기", () => {
 describe("방식 바꾸기", () => {
   const fields = [f("grade", "select"), f("d", "multiDate"), f("r", "radio"), f("memo", "textarea"), f("ok", "approval", undefined, { permission: "owner" })];
   const none = signupRuleOf(fields);
-  test("처음 고르면 맞는 문항을 묶어 둔다", () => {
-    expect(switchSignupMode(fields, none, "firstCome").fieldIds).toEqual(["grade"]);
-    expect(switchSignupMode(fields, none, "reserve").fieldIds).toEqual(["d", "grade"]);
+  test("처음 고르면 설정을 연 문항과, 갈래가 다른 문항을 묶어 둔다", () => {
+    expect(switchSignupMode(fields, none, "firstCome", "r").fieldIds).toEqual(["r"]);
+    expect(switchSignupMode(fields, none, "reserve", "r").fieldIds).toEqual(["r", "d"]);
+    expect(switchSignupMode(fields, none, "reserve", "d").fieldIds).toEqual(["d", "grade"]);
   });
-  test("자리 예약에서 선착순으로 가면 첫 문항만 남는다", () => {
-    expect(switchSignupMode(fields, { mode: "reserve", fieldIds: ["d", "r"], limit: 2 }, "firstCome")).toEqual({ mode: "firstCome", fieldIds: ["d"], limit: 2 });
+  test("자리 예약에서 선착순으로 가면 설정을 연 문항만 남는다", () => {
+    expect(switchSignupMode(fields, { mode: "reserve", fieldIds: ["d", "r"], limit: 2 }, "firstCome", "r")).toEqual({ mode: "firstCome", fieldIds: ["r"], limit: 2 });
   });
   test("자리 예약과 정한 자리 사이에서는 묶음이 그대로다", () => {
-    expect(switchSignupMode(fields, { mode: "reserve", fieldIds: ["d", "r"], limit: 2 }, "slots").fieldIds).toEqual(["d", "r"]);
+    expect(switchSignupMode(fields, { mode: "reserve", fieldIds: ["d", "r"], limit: 2 }, "slots", "d").fieldIds).toEqual(["d", "r"]);
   });
   test("장문과 관리자 문항은 묶을 수 없다", () => {
     expect(signupCandidates(fields, none).map((field) => field._id)).toEqual(["grade", "d", "r"]);

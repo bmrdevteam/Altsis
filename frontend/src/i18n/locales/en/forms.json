@@ -1451,7 +1451,7 @@
     },
     "limit": "Number accepted",
     "pickField": "Choose a question",
-    "changeField": "Change",
+    "join": "Add this question",
     "dropField": "Remove {{name}}"
   },
   "slots": {
