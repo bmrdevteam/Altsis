@@ -27,9 +27,10 @@ import { markChatRoomOpen } from "utils/activeChatRoom";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "layout/navbar/chatUi/useSocketReconnect";
 import BoardChatSearchPanel from "./BoardChatSearchPanel";
-import BoardChatMentionSuggest, { TMentionCandidate } from "./BoardChatMentionSuggest";
+import BoardChatMentionSuggest from "./BoardChatMentionSuggest";
+import { TMentionCandidate, useMentionSuggest } from "./useMentionSuggest";
 import { useBoardChatScroll } from "./useBoardChatScroll";
-import { activeMentionQuery, firstUnreadMessageId, insertMention } from "./boardChatWorkspace";
+import { firstUnreadMessageId } from "./boardChatWorkspace";
 import ws from "./boardChatWorkspace.module.scss";
 import BoardChatNoticeBar from "./BoardChatNoticeBar";
 import BoardChatEditBanner from "./BoardChatEditBanner";
@@ -411,7 +412,6 @@ const BoardChatTab = ({
     return flashMessage(target._id);
   };
 
-  const mentionQuery = activeMentionQuery(newMessage);
   const mentionPool: TMentionCandidate[] = isGeneral ? boardMembers : room?.participants || [];
   const mentionCandidates = mentionPool.filter((m) => m.user !== currentUser?._id);
 
@@ -492,6 +492,15 @@ const BoardChatTab = ({
       lastTypingRef.current = Date.now();
     }
   };
+
+  const mention = useMentionSuggest({
+    text: newMessage,
+    setText: setNewMessage,
+    candidates: mentionCandidates,
+    afterPick: () => setInputFocusNonce((n) => n + 1),
+    onSend: handleSend,
+    baseKeyDown: edit.keyDownWhileEditing(handleSend),
+  });
 
   // File download
   const handleFileDownload = (message: TChatMessage) => {
@@ -673,17 +682,10 @@ const BoardChatTab = ({
 
       {/* Input */}
       <div className={`${style.input_area} ${ws.composer_wrap}`}>
-        {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
-        {mentionQuery !== null && (
-          <BoardChatMentionSuggest
-            query={mentionQuery}
-            candidates={mentionCandidates}
-            onPick={(c) => {
-              setNewMessage((prev) => insertMention(prev, c.userName));
-              setInputFocusNonce((n) => n + 1);
-            }}
-          />
-        )}
+        <div className={ws.above_input}>
+          <BoardChatMentionSuggest list={mention.list} active={mention.active} onPick={mention.pick} />
+          {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
+        </div>
         <input
           ref={attach.fileInputRef}
           type="file"
@@ -698,7 +700,7 @@ const BoardChatTab = ({
           onChange={handleInputChange}
           onSend={handleSend}
           onPaste={attach.onPaste}
-          onKeyDown={edit.keyDownWhileEditing(handleSend)}
+          onKeyDown={mention.onKeyDown}
           placeholder={edit.editing ? t("chat.editPlaceholder") : t("chat.placeholder")}
           sendDisabled={busy /* 보내는 동안 입력칸은 그대로 둔다: 끄면 커서가 빠졌다(#2588) */ || (!newMessage.trim() && !attach.pendingFile)}
           sendActive={!!(newMessage.trim() || attach.pendingFile)}

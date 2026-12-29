@@ -44,7 +44,7 @@ describe("chatMessageExtras", () => {
     );
     expect(prefix.startsWith("> 홍길동[")).toBe(true);
     expect(prefix.endsWith("] : 안녕\n\n")).toBe(true);
-    expect(formatQuoteTime("2026-08-19T05:35:00.000Z").length).toBeGreaterThan(0);
+    expect(formatQuoteTime("2026-08-19T05:35:00.000Z")).toMatch(/^\d{2}:\d{2}$/); // 오전·오후 글자가 저장되면 영어 화면에도 그대로 보인다
     expect(formatQuoteTime("not-a-date")).toBe("");
   });
 

@@ -171,7 +171,7 @@ describe.each(BROWSER_ZONES)("저장하지 않은 학원 — 브라우저 %s에�
 
       expect(formatAlterListTime(iso)).toBe(legacy.listTime(iso));
       expect(formatBubbleTime(iso)).toBe(legacy.time(iso, HM));
-      expect(formatQuoteTime(iso)).toBe(at.toLocaleTimeString("ko-KR", HM));
+      expect(formatQuoteTime(iso)).toBe(at.toLocaleTimeString("en-GB", HM));
       expect(chatTime(iso)).toBe(legacy.time(iso, HM));
       expect(chatDate(iso)).toBe(legacy.date(iso, DATE_OPTIONS[3]));
       expect(materialDate(iso, false, now)).toBe(legacy.material(iso, false, now));
@@ -246,7 +246,7 @@ describe.each(BROWSER_ZONES)("시간대를 저장한 학원 — 브라우저 %s"
       expect(formatTimeWith(iso, HM)).toBe(at.toLocaleTimeString(intlLocale(), inZone(HM)));
       expect(formatDateWith(iso)).toBe(at.toLocaleDateString(intlLocale(), inZone({})));
       expect(formatBubbleTime(iso)).toBe(at.toLocaleTimeString(intlLocale(), inZone(HM)));
-      expect(formatQuoteTime(iso)).toBe(at.toLocaleTimeString("ko-KR", inZone(HM)));
+      expect(formatQuoteTime(iso)).toBe(at.toLocaleTimeString("en-GB", inZone(HM)));
       expect(chatTime(iso)).toBe(at.toLocaleTimeString(intlLocale(), inZone(HM)));
       expect(formatAuditClock(iso)).toBe(at.toLocaleTimeString(intlLocale(), inZone(HM)));
       // 옵션에 준 시간대(UTC 날짜 열쇠)는 학교 시간대로 덮지 않는다
