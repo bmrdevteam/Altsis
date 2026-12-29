@@ -79,6 +79,11 @@ jobs:
         with:
           ref: ${{ steps.req.outputs.code }}
           path: code
+      - name: 지시문 후보 끼우기
+        if: steps.req.outputs.ok == 'true'
+        run: |
+          guide=$(sed -n 's/^guide=//p' .github/alter-eval-local-request | head -1)
+          [ -z "$guide" ] || node .github/scripts/alterEvalGuide.mjs "$guide" code
       - name: 가상 학교 만들고 서버 켜기
         if: steps.req.outputs.ok == 'true'
         working-directory: code/backend
