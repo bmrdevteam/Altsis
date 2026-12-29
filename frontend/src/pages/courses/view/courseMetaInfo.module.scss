@@ -3,11 +3,6 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 4px;
-
-  @media (max-width: 768px) {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  }
 }
 
 .meta_item {
@@ -19,6 +14,13 @@
   border-radius: 6px;
   min-width: 60px;
   overflow: hidden;
+
+  /* 칸 너비를 글에 맞춘다: 너비가 같은 칸에서는 영어 낱말이 가운데서 쪼개졌다 */
+  @media (max-width: 768px) {
+    flex: 1 0 auto;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
 }
 
 .meta_label {
@@ -121,6 +123,7 @@
   }
 
   .meta_item {
+    flex: 0 1 auto;
     flex-direction: row;
     align-items: baseline;
     gap: 6px;
@@ -178,11 +181,5 @@
 
   .status_error::before {
     background-color: #fca5a5;
-  }
-
-  @media (max-width: 768px) {
-    .meta_grid {
-      display: flex;
-    }
   }
 }

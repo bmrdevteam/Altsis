@@ -290,9 +290,9 @@
 
 .row {
   display: grid;
-  /* 출결 칸은 단추 수로 너비를 정한다: auto면 줄마다(머리 줄은 글자 「출결」만) 너비가 달라 머리와 칸이 어긋났다(#2559) */
+  /* 출결 칸은 단추 수로 너비를 정한다(54px: 영어 단추 넷이 들어가는 평균 너비): auto면 줄마다(머리 줄은 글자 「출결」만) 너비가 달라 머리와 칸이 어긋났다(#2559) */
   grid-template-columns: 40px 56px minmax(80px, 1fr) minmax(80px, 1fr)
-    calc(var(--attendance-options, 4) * 48px + (var(--attendance-options, 4) - 1) * 4px) minmax(180px, 1.4fr);
+    calc(var(--attendance-options, 4) * 54px + (var(--attendance-options, 4) - 1) * 4px) minmax(180px, 1.4fr);
   grid-template-areas: "index grade name loginId seg note";
   align-items: center;
   gap: 4px 12px;
@@ -332,7 +332,10 @@
   gap: 4px;
 
   button {
-    width: 48px;
+    /* 가장 긴 낱말에 맞춘다: 너비를 못 박으면 영어 낱말이 가운데서 쪼개졌다 */
+    box-sizing: border-box;
+    width: min-content;
+    min-width: 48px;
     height: 36px;
     border: 1px solid var(--border-default-color);
     border-radius: 8px;
@@ -340,7 +343,8 @@
     color: var(--accent-3);
     font: inherit;
     font-size: 13px;
-    padding: 0;
+    line-height: 1.2;
+    padding: 0 5px;
     cursor: pointer;
 
     &:disabled {
@@ -525,7 +529,7 @@
   }
 
   .seg button {
-    width: 44px;
+    min-width: 44px;
     height: 40px;
   }
 
