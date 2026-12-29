@@ -14,7 +14,7 @@ beforeAll(startEvalMongo);
 afterAll(stopEvalMongo);
 
 test("한 기기를 끄면 그 기기만 꺼지고, 마지막 기기를 끄면 계정 설정도 꺼진다", async () => {
-  await NotificationSetting(EVAL_ACADEMY).create({ user: user._id, userId: user.userId, settings: { webPushEnabled: true } });
+  await NotificationSetting(EVAL_ACADEMY).create({ user: user._id, userId: user.userId, userName: "김하늘", settings: { webPushEnabled: true } });
   await upsertPushSubscription(EVAL_ACADEMY, user, { endpoint: PHONE, keys });
   await upsertPushSubscription(EVAL_ACADEMY, user, { endpoint: LAPTOP, keys });
 
