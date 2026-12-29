@@ -121,7 +121,7 @@ export const runChatAgent = (args = {}) =>
     // 두 번 해 보고 나은 쪽을 고른다(pickBest.js). 시험 대본·바꿔 끼운 모델, 「진행」 턴, 앞 확인 카드를 고치는 턴이면 한 번만 한다.
     const pick = plain && !planned?.go && triesTwice(ready) ? defaultComplete(ready.provider) : null;
     const once = (first) => runPlanned((tools) => run(tools, first), planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
-    const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, drop: (lost) => dropCard(ready.ctx?.academyId, lost.confirmation?.id) }) : once(true));
+    const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, watch: ready.ctx?.deps?.onStepChange, drop: (lost) => dropCard(ready.ctx?.academyId, lost.confirmation?.id) }) : once(true));
     // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
     const result = withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss ? { planMiss: planned.miss } : {}) }, planned?.usage);
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).

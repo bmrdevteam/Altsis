@@ -1,4 +1,4 @@
-import { runBest, secondTryCtx, shown, triesTwice } from "../pickBest.js";
+import { applyFixes, runBest, secondTryCtx, shown, triesTwice } from "../pickBest.js";
 import { depsForMode } from "../../../agent/runAlterAgent.js";
 import { dropCard } from "../../../tools/lib/openCardRevise.js";
 import { issueCard, loadRecord, resetConfirmationStore } from "../../../skills/confirmationStore.js";
@@ -72,5 +72,16 @@ describe("두 번 해 보고 나은 쪽 고르기", () => {
     expect(await loadRecord("a", card.id)).toMatchObject({ consumed: true, status: "cancelled" });
     expect(await listOpenTasks("a", "u")).toEqual([]);
     resetConfirmationStore();
+  });
+  it("고르는 모델이 적은 고칠 곳을 고른 쪽의 답과 문서에만, 한 번 나오는 곳만 바꾼다", async () => {
+    const doc = (content, extra = {}) => ({ kind: "document", title: "알림", content, ...extra });
+    const reply = "가: 합계가 틀림\n<fix><old>합계 90</old><new>합계 100</new></fix>\n<fix><old>점</old><new>x</new></fix>\n선택: 나";
+    const { out } = best([() => turn("합계 90"), () => turn("합계 90입니다. 40점, 60점", { draft: doc("합계 90", { earlier: [doc("앞 합계 90")] }) })], reply);
+    expect(await out).toMatchObject({ text: "합계 100입니다. 40점, 60점", draft: { content: "합계 100", earlier: [{ content: "앞 합계 100" }] } });
+  });
+  it("고칠 곳이 너무 길면 쓰지 않고, 카드는 그대로 둔다", async () => {
+    const long = `<fix><old>하나</old><new>${"가".repeat(1300)}</new></fix>\n선택: 가`;
+    expect((await best([() => turn("하나"), () => turn("둘")], long).out).text).toBe("하나");
+    expect(applyFixes({ text: "a", confirmation: { summary: "a" } }, [{ from: "a", to: "b" }])).toEqual({ text: "b", draft: undefined, confirmation: { summary: "a" } });
   });
 });
