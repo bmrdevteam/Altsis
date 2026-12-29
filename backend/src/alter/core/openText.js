@@ -14,6 +14,7 @@ const NEW_WORK = "이걸로";
  */
 export const openTextNote = ({ message, history, revises, openWork }) => {
   if (!revises || openWork || String(message || "").includes(NEW_WORK)) return "";
-  const last = (Array.isArray(history) ? history : []).filter((row) => row?.role === "assistant").pop();
-  return String(last?.content || "").trim().length >= MIN_BODY ? OPEN_TEXT : "";
+  // 바로 앞 답이 짧아도 그 앞에 쓴 글을 고치는 말일 수 있다(ch-19c: 순서만 다시 적은 231자 뒤에 글이 사라졌다).
+  const last = (Array.isArray(history) ? history : []).filter((row) => row?.role === "assistant").slice(-2);
+  return last.some((row) => String(row.content || "").trim().length >= MIN_BODY) ? OPEN_TEXT : "";
 };
