@@ -76,3 +76,10 @@ test("모델이 0번으로 쓴 글, 꾸밈 없는 앞 문서를 고친 글, 문�
 test("답에 섞인 번호를 뗀다", () => {
   expect(wearDesign({ text: "[[6]] 표를 채웠습니다.", draft: null }, { ctx: turn(), facts: {} })).toEqual({ text: "표를 채웠습니다.", draft: null });
 });
+
+test("스킬이 새 스타일을 입혔거나 디자인을 뺀 초안에는 열린 문서의 디자인을 다시 입히지 않는다", () => {
+  const { content } = keepMarks(turn(), WRITTEN);
+  const restyled = { kind: "document", writeMode: "refine", content, look: "apricot", doc: { title: "물길", blocks: [] } };
+  const plain = { kind: "document", writeMode: "refine", content };
+  [restyled, plain].forEach((draft) => expect(wearDesign({ text: "", draft }, { ctx: turn(), facts: {} }).draft).toEqual(draft));
+});
