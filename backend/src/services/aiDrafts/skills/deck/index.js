@@ -13,7 +13,7 @@ import {
   assertVisionIfNeeded, DOC_LOOKS, findLook, hasImageAttachments, IMAGE_HINT, mapProviderError, mergeContextSourceText, mergeTokenUsage,
   resolveDeckGuidelines, runEvaluationGeneration, SKILL_IDS,
 } from "../../kernel/index.js";
-import { plainChecks } from "../../kernel/checkSection.js";
+import { fixedText, plainChecks } from "../../kernel/checkSection.js";
 import { registerDraftSkill } from "../../registry.js";
 import { DECK_MODES, DECK_NAMES, newTexts, readDeck, strangeNumbers } from "./contract.js";
 import { editTexts, readEdits } from "./edits.js";
@@ -203,13 +203,14 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
       return { ...base, tokenUsage, text: missed.join("\n"), draft: null };
     }
     record(true);
+    const fixed = plainChecks(deck.fixed || [], DECK_NAMES, `${request}\n${source}`);
     return {
       ...base, tokenUsage,
-      text: view ? "발표를 고쳤습니다." : deck.changed ? revisedText(deck) : `「${deck.title}」 발표 ${pages.length}쪽을 만들었습니다.`,
+      text: view ? "발표를 고쳤습니다." : deck.changed ? revisedText(deck) : `「${deck.title}」 발표 ${pages.length}쪽을 만들었습니다.${fixedText(fixed)}`,
       draft: {
         kind: "deck", mode, title: deck.title, look: deck.look, ...(dress && { dress }), ...(redress && { restyle: true }), pages,
         ...(view && { edits: { key: view.key, ops }, skipped: [...deck.problems, ...missed] }),
-        checks: plainChecks(deck.checks, DECK_NAMES, `${request}\n${source}`),
+        checks: plainChecks([...fixed, ...deck.checks], DECK_NAMES, `${request}\n${source}`),
         // 견줄 자료가 있을 때만 거기 없는 수를 짚는다. 사진 안의 수는 읽을 수 없어 짚지 않는다.
         numbers: (source || view || prior) && !hasImageAttachments(context) ? strangeNumbers([...editTexts(ops || []), ...newTexts(pages)], `${request}\n${source}\n${view ? viewWords(view) : ""}${prior ? priorWords(prior) : ""}`) : [],
         pictures: pictures.filter((picture) => picture?.user !== undefined).map(({ id, user: by, page }) => ({ id, by, page })),

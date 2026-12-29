@@ -106,7 +106,7 @@ export const readDeck = (raw) => {
   const pages = readPages(raw?.pages);
   if (!pages.length) return null;
   const title = text(raw?.title, DECK_LIMITS.title) || pages[0].title;
-  return { title, look: readLook(raw?.look, seedOf(title)), dress: typeof raw?.look === "string" ? raw.look : "", style: text(raw?.style), pages, checks: readChecks(raw?.check) };
+  return { title, look: readLook(raw?.look, seedOf(title)), dress: typeof raw?.look === "string" ? raw.look : "", style: text(raw?.style), pages, fixed: readChecks(raw?.fixed), checks: readChecks(raw?.check) };
 };
 
 /** 쪽에 보여야 하는 글. 「자유」로 그린 쪽에 빠진 글이 없는지 볼 때 쓴다. */

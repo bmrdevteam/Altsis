@@ -14,7 +14,11 @@ const sheetHolds = (ops = []) => {
   return pages.length > 1 ? pages : columnsIn(ops);
 };
 /** 맨 아래 줄의 이름. 넣은 줄을 알려 주지 않자 「반 평균 줄이 들어갔다는 확인이 없습니다」라고 답했다(2026-12-28 시험판 ch-24b). */
-const totalsIn = (ops = []) => ops.flatMap(({ page }) => (typeof page?.total?.[0] === "string" ? [{ title: `맨 아래 「${page.total[0]}」 줄` }] : []));
+const totalsIn = (ops = []) =>
+  ops.flatMap(({ page }) => {
+    const rows = [page?.total, page?.total2].map((row) => row?.[0]).filter((name) => typeof name === "string");
+    return rows.length ? [{ title: `맨 아래 ${rows.map((name) => `「${name}」`).join("·")} 줄` }] : [];
+  });
 const columnsIn = (ops) =>
   ops.find(({ op }) => op === "page")?.page.columns.map(({ label }) => ({ title: label })) ?? ops.find(({ op }) => op === "set")?.rows?.[0]?.map((title) => ({ title }));
 /** looks: 화면이 스타일을 말하지 않았을 때(다른 화면에서 만들어 새 글로 옮길 때)의 값. holds: 새 초안에 실제로 담긴 것의 이름(쪽 제목·머리 칸·구역 제목) */
@@ -78,6 +82,16 @@ export const ownShare = (skillId, message) => {
   return `(지금 만들 것은 ${own.name}입니다. 이 말에 ${others.join("·")}도 만들라는 부탁이 있으면 그것은 따로 만듭니다. 그 몫은 여기에 담지 말고, 만들지 못했다고도 적지 마세요.)`;
 };
 
+const OWN_WORDS = 4000;
+/**
+ * 스킬에 함께 줄 사용자의 말 그대로. 모델이 메모의 틀린 사실을 고쳐 넘기면 스킬은 다르게 쓴 줄을 몰라 알리지 못했다(2026-12-29 ch-17c).
+ * 이미 들었거나 이 셋의 초안이 아니면 "".
+ */
+export const ownWords = (skillId, message, request) => {
+  const said = String(message || "").trim().slice(0, OWN_WORDS);
+  return !SOURCES[skillId] || !said || String(request).includes(said) ? "" : `[사용자가 보낸 말 그대로]\n${said}`;
+};
+
 /** 홈페이지라고 부른 것을 웹 앱 도구로 만들려 할 때 한 번 돌려보내는 말(tools/defs/makeWebApp.tool.js). 해당하지 않으면 "" */
 export const siteNotApp = (message) =>
   String(message || "").includes(SOURCES["site-draft"].name)
@@ -94,16 +108,18 @@ const madeNote = (source, draft) => {
   ].filter(Boolean).join(" ");
 };
 
+/** 「남은 돈은 답에도 적어 줘」면 정한 문장으로 끝내지 않고 모델이 답을 쓴다. 지출 합계만 적고 끝났다(2026-12-29 ch-24d). */
+const IN_ANSWER = "답에";
 /**
  * 초안이 나온 뒤 use_skill 결과에 더할 것.
  * @param {ReturnType<typeof sourceDraftTurn>} turn
  * @param {{ text: string, draft?: object|null }} result
- * @param {{ alone?: boolean, language?: string|null }} said alone: 이번 말의 일이 이 초안뿐(모델이 적음), language: 이번 말의 언어
+ * @param {{ alone?: boolean, language?: string|null }} said alone: 이번 말의 일이 이 초안뿐(모델이 적음), language: 이번 말의 언어, message: 이번 말
  * @returns {{ note: string, endWith?: string }} endWith: 모델을 다시 부르지 않고 턴을 끝낼 답(services/alterAgentProtocol.js)
  */
-export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, language = null } = {}) => {
+export const sourceDraftDone = (turn, { text, draft } = {}, { alone = false, language = null, message = "" } = {}) => {
   if (!turn?.source || !draft) return { note: "" };
-  const endWith = alone && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(" ") : "";
+  const endWith = alone && !String(message).includes(IN_ANSWER) && language === "ko" ? [text, turn.open ? "" : "넣을 보드를 골라 주세요."].filter(Boolean).join(text?.includes("\n") ? "\n\n" : " ") : "";
   return { note: turn.open ? "" : ` ${madeNote(turn.source, draft)}`, ...(endWith && { endWith }) };
 };
 

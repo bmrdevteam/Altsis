@@ -119,6 +119,19 @@ const namedDoc = (docs, message) => {
   const own = (doc) => words(doc).filter((w) => docs.every((other) => other === doc || !words(other).includes(w)));
   return docs.find((doc) => own(doc).some((w) => String(message || "").includes(w))) || docs[0];
 };
+/**
+ * 문서 뒤에 「문서는 새로 만들지 말고 이 답에 바로 써 줘」로 받은 글이 열려 있는가. 그러면 이어지는 「날짜도 넣어서 다시 써 줘」는 그 글을 고치는 말이다.
+ * 앞의 규정 문서를 고치고 「가정통신문에는 이미 들어가 있습니다」라고 답했다(2026-12-29 #2847 59묶음). 문서를 가리키는 말이면 문서다.
+ */
+const IN_ANSWER = "답에";
+const THE_DOC = "문서";
+const OPEN_MIN = 250;
+const answeredInText = (rows, doc, message) => {
+  const said = String(message || "");
+  if (!said || said.includes(THE_DOC) || doc.title.split(/[\s「」()·,]+/).some((word) => word.length >= 2 && said.includes(word))) return false;
+  const at = rows.findIndex((row) => row?.role === "user" && String(row.content || "").includes(IN_ANSWER));
+  return at >= 0 && rows.slice(at).some((row) => row?.role === "assistant" && String(row.content || "").trim().length >= OPEN_MIN);
+};
 export const priorDocFromHistory = (history, message = "") => {
   if (!Array.isArray(history)) return null;
   for (let i = history.length - 1; i >= 0; i -= 1) {
@@ -130,6 +143,7 @@ export const priorDocFromHistory = (history, message = "") => {
     if (docs[0].web) return null;
     const doc = namedDoc(docs.filter((one) => one.content && !one.web), message);
     if (!doc) continue;
+    if (answeredInText(history.slice(i + 1), doc, message)) return null;
     return { title: doc.title, content: doc.content };
   }
   return null;

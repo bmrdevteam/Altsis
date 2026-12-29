@@ -15,7 +15,7 @@ import { quoteWith } from "../../core/particle.js";
 import { makersLine } from "../../core/makers.js";
 import { withOpenDocument } from "../lib/openDocument.js";
 import { USE_SKILL_IDS } from "../../skills/dispatchSkills.js";
-import { DRAFT_BASES, ownShare, sourceDraftDone, sourceDraftTurn } from "../../skills/sourceDrafts.js";
+import { DRAFT_BASES, ownShare, ownWords, sourceDraftDone, sourceDraftTurn } from "../../skills/sourceDrafts.js";
 
 /**
  * use_skill의 skillId는 고를 수 있는 id(USE_SKILL_IDS)만 받는다.
@@ -240,8 +240,7 @@ const useSkill = defineTool({
     // 채점 응답 고르기는 dispatch 문맥 단계가 한다(gradingTarget.js resolveGradingContext, 규칙 분기와 같은 길).
     const material = String(input.material || "").trim();
     if (material && !request.includes(material)) request = `${request}\n(넣을 내용: ${material})`;
-    const share = source ? ownShare(skillId, ctx.userMessage ?? ctx.message) : "";
-    if (share) request = `${request}\n${share}`;
+    request = [request, ownWords(skillId, ctx.userMessage ?? ctx.message, request), source ? ownShare(skillId, ctx.userMessage ?? ctx.message) : ""].filter(Boolean).join("\n");
     const result = await dispatchTurn({
       skillId,
       request,
@@ -253,7 +252,7 @@ const useSkill = defineTool({
     if (skillId === "activity-draft" && keepsQuestions(runCtx.pageContext, result.draft)) {
       return { summary: TITLE_DESC_CARD, error: TITLE_DESC_CARD, redo: true, redoWith: "edit_activity", readOnly: true, ...(result.usage ? { usage: result.usage } : {}) };
     }
-    const done = sourceDraftDone(source, result, { alone: input.alone === true, language: ctx.turnLanguage });
+    const done = sourceDraftDone(source, result, { alone: input.alone === true, language: ctx.turnLanguage, message: ctx.userMessage ?? ctx.message });
     return {
       summary: `${result.text}${done.note}`,
       ...(done.endWith ? { endWith: done.endWith } : {}),

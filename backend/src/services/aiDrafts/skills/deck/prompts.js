@@ -1,6 +1,6 @@
 /** 발표 초안의 지시문. 글 쓰기(또는 있는 쪽 고치기) 한 번, 「자유」면 새 쪽마다 디자인 한 번. */
 import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
-import { checkSection } from "../../kernel/checkSection.js";
+import { checkSection, FIXED_SECTION } from "../../kernel/checkSection.js";
 import { DOC_LOOKS, looksText } from "../../kernel/sampleLooks.js";
 import { DECK_LIMITS } from "./contract.js";
 
@@ -57,6 +57,8 @@ ${free ? 'style에는 모든 쪽이 함께 따를 디자인을 두 문장으로 
 ${together ? DESIGN_TOGETHER : ""}
 ${checkSection("선생님이 쓰기 전에 확인해야 할 것(자료끼리 다른 값, 자료가 없어 일반 지식으로 쓴 사실)을", "쪽 번호나 쪽 제목으로")}
 
+${FIXED_SECTION}
+
 ## ${REQUEST_HEADING}
 ${request || "(없음)"}
 
@@ -64,7 +66,7 @@ ${request || "(없음)"}
 ${source || "(없음)"}
 
 ## 출력 (JSON 하나만)
-{"title":"발표 제목","look":${styled ? '"스타일 id"' : '{"bg":"#ffffff","ink":"#…","deep":"#…","on":"#…","soft":"#…","accent":"#…"}'},${free ? '"style":"…",' : ""}"pages":[{"layout":"cover","title":"…","sub":"…"${styled ? ',"kicker":"…"' : ""}${withPictures && !styled ? ',"picture":"…"' : ""}${together ? ',"design":{…}' : ""}},{"layout":"points","title":"…","items":[{"h":"…","t":"…"}]}],"check":["…"]}`;
+{"title":"발표 제목","look":${styled ? '"스타일 id"' : '{"bg":"#ffffff","ink":"#…","deep":"#…","on":"#…","soft":"#…","accent":"#…"}'},${free ? '"style":"…",' : ""}"pages":[{"layout":"cover","title":"…","sub":"…"${styled ? ',"kicker":"…"' : ""}${withPictures && !styled ? ',"picture":"…"' : ""}${together ? ',"design":{…}' : ""}},{"layout":"points","title":"…","items":[{"h":"…","t":"…"}]}],"fixed":[],"check":["…"]}`;
 
 const ELEMENTS = `- 도형: {"type":"shape","shape":"rect|roundRect|ellipse|triangle|rightArrow|chevron|diamond|parallelogram|hexagon|donut|line|lineArrow","x":0,"y":0,"w":100,"h":100,"fill":"#…","stroke":{"color":"#…","widthPt":2},"rotationDeg":0}
 - 글: {"type":"text","x":72,"y":60,"w":800,"h":90,"valign":"top|middle|bottom","paragraphs":[{"align":"left|center|right","lineSpacingPct":115,"spaceAfterPt":8,"runs":[{"text":"…","sizePt":36,"bold":true,"color":"#…"}]}]}
