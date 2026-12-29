@@ -196,6 +196,7 @@ const EDIT_AGAIN =
 const OWN_SLIP = "문서는 카드로 나갔으니 바로 답하면 됩니다. 방금 쓴 본문에 오타나 틀린 값이 있는 것을 스스로 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 한 번 더 부르세요.";
 
 /** 고칠 본문: 이번 턴에 이미 고쳤으면 그 본문, 아니면 앞 턴의 문서. */
+const sameName = (a, b) => Boolean(b) && String(a).replace(/\s+/g, "") === String(b).replace(/\s+/g, "");
 export const openDocOf = (ctx) => ctx?.turnFacts?.docNow || ctx?.priorDoc || null;
 
 /** 본문 없이 이름만 되풀이한 문서. 「placeholder」 한 낱말뿐인 카드가 진짜 보고서 앞에 하나 더 나갔다(2026-12-29 ch-07a). */
@@ -240,7 +241,8 @@ export default defineTool({
     const { content: said, marked } = keepMarks(ctx, splitNextAsk(rawArgs.content).text); // 디자인 번호([[3]])는 떼어 두고 끝에서 입힌다
     const unmarked = unmarkDoc({ title: rawArgs.title, content: said });
     const named = (ownTitleOf(unmarked, openDocOf(ctx)) || renamedFrom(unmarked, openDocOf(ctx), ctx.userMessage ?? ctx.message) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
-    const title = openDocOf(ctx) ? recountedTitle(named, { request: ctx.userMessage ?? ctx.message, content: unmarked.content, prior: openDocOf(ctx).content }) : named;
+    // 앞 수업안의 「2차시」로 새 활동지의 이름을 고치면 안 된다. 같은 이름으로 넘긴 고친 문서만 본다.
+    const title = sameName(named, openDocOf(ctx)?.title) ? recountedTitle(named, { request: ctx.userMessage ?? ctx.message, content: unmarked.content, prior: openDocOf(ctx).content }) : named;
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
     const undated = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed, [ctx.userMessage ?? ctx.message, ctx.heard, openDocOf(ctx)?.content].filter(Boolean).join("\n")));
