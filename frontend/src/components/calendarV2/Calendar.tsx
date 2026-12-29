@@ -87,8 +87,11 @@ const syncHiddenCalendars = (
 const formatPeriod = (period?: { start?: string; end?: string }): string => {
   if (!period?.start || !period?.end) return "";
   // 학기 기간은 날짜다(Date에 담긴 날짜).
-  const fmt = (d: string) => allDayKey(d).split("-").map(Number).join(".");
-  return `(${fmt(period.start)} ~ ${fmt(period.end)})`;
+  const fmt = (d: string) => {
+    const [year, month, day] = allDayKey(d).split("-").map(Number);
+    return i18n.t("common:cal.periodDay", { year, month, day });
+  };
+  return i18n.t("common:cal.period", { start: fmt(period.start), end: fmt(period.end) });
 };
 
 const getHeaderLabels = (
