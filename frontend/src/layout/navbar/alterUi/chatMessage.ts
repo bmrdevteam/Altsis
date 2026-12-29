@@ -62,8 +62,8 @@ export type ChatMessage = {
   contentSay?: { key?: unknown; params?: unknown; more?: unknown; check?: unknown }[];
   /** 이번에 스트림으로 받은 단계 줄의 화면용 정보(도구 id·상태). 화면에만 있고 저장하지 않는다(stepView.ts). */
   stepViews?: TThinkingStep[];
-  /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. */
-  failure?: { skill: TAlterSkillId; text: string; userMsgId: string; stopped?: boolean };
+  /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. files: 함께 보낸 첨부(없으면 사진이 빠진 채 다시 갔다). */
+  failure?: { skill: TAlterSkillId; text: string; userMsgId: string; files?: TAlterAttachment[]; stopped?: boolean };
 };
 
 /** 서버에 저장된 메시지 한 줄. 대화를 열 때와 끊긴 턴의 답을 찾을 때 같은 모양으로 바꾼다. */

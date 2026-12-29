@@ -295,7 +295,7 @@ const runTurn = async (req, res) => {
           seasonId,
           conversationId,
           userMessage: req._alterUserMessageSaved ? null : req._alterResume?.label || message,
-          assistantMessage: result.text || "",
+          assistantMessage: result.text || "", contentI18n: result.said, // 글의 종류와 값(다른 언어 화면용)
           skill,
           pageType: context.pageType,
           contextLabel: context.classTitle || context.label,

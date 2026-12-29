@@ -12,6 +12,7 @@ import { asksForAgent } from "../services/alterChatBoundary.js";
 import { givesNotes } from "../alter/routing/rules/givenNotes.js";
 import { asksForWork } from "../alter/routing/rules/asksForWork.js";
 import { asksToWrite } from "../alter/routing/rules/intent.js";
+import { say } from "../alter/core/say.js";
 import { DISPATCH_SKILLS } from "../alter/skills/dispatchSkills.js";
 
 /** 예전 이름. 화면이 아직 보낼 수 있다. */
@@ -122,9 +123,20 @@ export const filingAskTurn = ({ skill, message = "", pageContext = {}, history =
   return gap ? { skill, text: gap.ask.question, review: null, draft: null, tokenUsage: null, links: [], confirmation: null, ask: gap.ask } : null;
 };
 
-/** 모델 없이 끝나는 턴: 응답 초안 되묻기, 챗봇의 「에이전트로」 넘김. 둘 다 아니면 null. */
+/**
+ * 붙인 파일을 양식의 파일 칸에 넣기만 하는 턴(Alt 0). 넣는 일은 열린 양식을 아는 화면이 한다(프런트 alterUi/formFileAttach.ts).
+ * 서버는 말과 첨부를 대화에 남기기만 한다: 화면이 복사를 부탁할 때 그 기록으로 내 첨부인지 본다(services/alterAttachmentToForm.js).
+ */
+export const filesOnlyTurn = ({ skill, pageContext = {} } = {}) => {
+  const files = Array.isArray(pageContext?.attachments) ? pageContext.attachments : [];
+  if (pageContext?.filesOnly !== true || !files.some((one) => one?.key)) return null;
+  const { text, i18n } = say("say.turn.filesOnly");
+  return { skill, text, said: [i18n], review: null, draft: null, tokenUsage: null, links: [], confirmation: null };
+};
+
+/** 모델 없이 끝나는 턴: 파일만 넣기, 응답 초안 되묻기, 챗봇의 「에이전트로」 넘김. 모두 아니면 null. */
 export const codeOnlyTurn = ({ skill, history = [], ...rest } = {}) =>
-  (rest.aiTaskMode ? null : filingAskTurn({ skill, message: rest.message, pageContext: rest.pageContext, history })) || chatHandoff(rest);
+  (rest.aiTaskMode ? null : filesOnlyTurn({ skill, pageContext: rest.pageContext }) || filingAskTurn({ skill, message: rest.message, pageContext: rest.pageContext, history })) || chatHandoff(rest);
 
 /** 챗봇이 답 대신 넘김 표시를 적었으면 그 턴을 「에이전트로」 단추로 바꾼다. 다른 턴은 그대로. */
 export const chatAnswer = (runAs, result, { message = "", pageContext = null } = {}) =>
