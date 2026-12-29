@@ -115,10 +115,10 @@ describe("tableContainsNestedTable", () => {
 });
 
 describe("StyledTable node view", () => {
-  test("조회에서도 colgroup을 쓰도록 TableView를 등록한다", () => {
+  test("조회에서도 colgroup을 쓰도록 표 뷰를 등록한다", () => {
     const src = readFileSync(join(__dirname, "tableMarkdown.ts"), "utf8");
     expect(src).toContain("addNodeView");
-    expect(src).toContain("new TableView");
+    expect(src).toContain("new EditorTableView");
   });
 });
 

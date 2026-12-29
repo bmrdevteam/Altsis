@@ -3,8 +3,9 @@ import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { GapCursor } from "@tiptap/pm/gapcursor";
-import { Table, TableView } from "@tiptap/extension-table";
+import { Table } from "@tiptap/extension-table";
 import { currentTableCellHighlight } from "./currentTableCellHighlight";
+import { EditorTableView } from "./EditorTableView";
 import { markLiteralDollarsInHtml } from "./mathDom";
 import { gapBeforeEnclosingTable, isTableGap } from "./insertEditorTable";
 import {
@@ -223,11 +224,11 @@ export const StyledTable = Table.extend({
     ];
   },
   /**
-   * columnResizing은 editable일 때만 TableView를 붙인다.
+   * columnResizing은 editable일 때만 표 뷰를 붙인다.
    * 조회(editable:false)에서도 colgroup·tableWrapper가 같아야
    * 편집 화면과 표 너비가 맞는다.
    */
   addNodeView() {
-    return ({ node }) => new TableView(node, this.options.cellMinWidth);
+    return ({ node }) => new EditorTableView(node, this.options.cellMinWidth);
   },
 });
