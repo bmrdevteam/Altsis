@@ -1,5 +1,6 @@
 import { clipShown, OPEN_DOC_LINE, planMiss, planSystem, PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, withoutPrep, planToolNames, withPlanUsage } from "../agentPlan.js";
 import { planTurn, wantsPlan } from "../../runners/chat/planTurn.js";
+import { RESTYLE_PLAN_LINE } from "../../tools/lib/openDocument.js";
 import { assistantHistory } from "../../eval/live/historyLine.js";
 
 const tools = [
@@ -180,6 +181,24 @@ describe("계획 단계(planTurn)", () => {
     await planTurn({ prepared: prepared(message), complete });
     expect(seen[1]).not.toContain(OPEN_DOC_LINE);
     expect(seen[1]).not.toContain("- edit_document");
+  });
+
+  test("스타일을 바꿀 수 있는 문서가 열려 있으면 계획에 알리고, 계획이 고르지 않아도 스킬을 싣는다", async () => {
+    const seen = [];
+    const complete = async ({ system }) => {
+      seen.push(system);
+      return { text: '{"steps":[{"purpose":"스타일 바꾸기","tool":"write_document","quote":"스타일만 파스텔로 바꿔 줘"}],"reads":[]}' };
+    };
+    const turn = (content) => {
+      const base = prepared("글은 그대로 두고 스타일만 파스텔로 바꿔 줘");
+      return { ...base, ctx: { ...ctx, pageContext: { pageType: "document", boardId: "b1" }, openDocument: { title: "주간 안내", content } } };
+    };
+    const open = await planTurn({ prepared: turn("# 이번 주"), complete });
+    const closed = await planTurn({ prepared: turn("![사진](a.png)"), complete });
+    expect(seen[0]).toContain(RESTYLE_PLAN_LINE);
+    expect(seen[1]).not.toContain(RESTYLE_PLAN_LINE);
+    expect(open.tools.map(({ name }) => name)).toEqual(expect.arrayContaining(["write_document", "use_skill"]));
+    expect(closed.tools.map(({ name }) => name)).not.toContain("use_skill");
   });
 
   test("「진행」 턴은 카드의 도구와 기본 도구만 싣고 처음 요청을 실행한다(쓸 수 없는 이름은 버림)", async () => {
