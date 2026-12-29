@@ -53,6 +53,13 @@
   }
 }
 
+// PR 번호만 적는 영어 화면
+.day .numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
 .big {
   gap: 16px;
 

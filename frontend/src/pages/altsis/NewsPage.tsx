@@ -1,10 +1,10 @@
 import i18n from "i18n";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatLongDay } from "i18n/format";
 import { newsHref } from "./altsisPath";
 import { NEWS } from "./news.generated";
-import { matchNews, TNewsDay } from "./newsList";
+import { matchNews, newsIn, TNewsDay } from "./newsList";
 import { KeyCap, KeyFinder, PageHead, TKeyFilter } from "./parts";
 import shell from "./altsis.module.scss";
 import style from "./news.module.scss";
@@ -35,7 +35,7 @@ const NewsDay = ({ base, day, open }: { base: string; day: TNewsDay; open: boole
       {day.small.length > 0 && (
         <details open={open || undefined}>
           <summary>{i18n.t("pages:altsis.news.small", { n: day.small.length })}</summary>
-          <ul>
+          <ul className={i18n.language === "en" ? style.numbers : undefined}>
             {day.small.map(({ pull, title }) => (
               <li key={pull}>
                 <a href={`${PULL}${pull}`} target="_blank" rel="noopener noreferrer">
@@ -54,7 +54,8 @@ const NewsDay = ({ base, day, open }: { base: string; day: TNewsDay; open: boole
 const NewsPage = ({ base }: { base: string }) => {
   const [filter, setFilter] = useState<TKeyFilter>("");
   const [query, setQuery] = useState("");
-  const days = matchNews(NEWS, filter, query.trim());
+  const news = useMemo(() => newsIn(i18n.language, NEWS), []);
+  const days = matchNews(news, filter, query.trim());
   return (
     <>
       <PageHead name={i18n.t("pages:altsis.news.name")} title={i18n.t("pages:altsis.news.title")}>

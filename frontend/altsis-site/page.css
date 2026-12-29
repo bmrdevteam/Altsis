@@ -1093,14 +1093,6 @@ a:focus-visible {
   .demo {
     aspect-ratio: 1/1;
   }
-  .weave {
-    width: 72vw;
-    right: -20vw;
-    top: 14px;
-  }
-  .hero {
-    padding-top: 262px;
-  }
   .t-hero {
     right: 8px;
     top: -22px;
@@ -1839,11 +1831,15 @@ a:focus-visible {
 }
 
 @media (max-width: 860px) {
-  .weave {
-    top: 64px;
-  }
+  /* 고리는 글 위에 혼자 있다. 고리의 아래 끝은 칸의 0.87배쯤이고, 움직이는 만큼 더 띄운다(ribbon.ts) */
   .hero {
-    padding-top: 262px;
+    --ring: min(66vw, 300px);
+    padding-top: calc(64px + var(--ring) * .92);
+  }
+  .weave {
+    width: var(--ring);
+    top: 44px;
+    right: calc(var(--ring) * -.06);
   }
   html {
     scroll-padding-top: 104px;

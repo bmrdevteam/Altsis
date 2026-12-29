@@ -2,10 +2,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import i18n from "i18n";
 import GuidePlace, { FrontDoor } from "./GuidePlace";
 
 let mockUser: { academyId: string; auth: string } | null = null;
 jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: mockUser, currentSchool: mockUser && { school: "s1", schoolId: "hs" } }) }));
+const mockGuestLocale = jest.fn();
+jest.mock("i18n/useGuestLocale", () => ({ useGuestLocale: () => mockGuestLocale() }));
 jest.mock("utils/lastContext", () => ({ homeSchoolId: () => "hs" }));
 jest.mock("pages/oauth/pendingConsent", () => ({ pendingConsentPath: () => "", pendingDraftPath: () => "" }));
 jest.mock("pages/guide/Index", () => ({ __esModule: true, default: () => <p>안내 문서 화면</p> }));
@@ -144,4 +147,24 @@ test("새 소식: 날짜마다 보이고, 찾으면 작은 고침도 펼친다",
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "메모 벽" } });
   expect(screen.getByText("메모 벽")).toBeInTheDocument();
   await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1));
+});
+
+describe("영어 화면", () => {
+  const HANGUL = /[ㄱ-ㅎ가-힣]/;
+  beforeEach(async () => void (await i18n.changeLanguage("en")));
+  afterEach(async () => void (await act(async () => void (await i18n.changeLanguage("ko")))));
+
+  test.each(["/guide/features", "/guide/learn", "/guide/learn#evaldraft", "/guide/news"])("%s에 한글이 없다", (path) => {
+    const { container } = open(path);
+    expect(container.innerHTML.length).toBeGreaterThan(1000);
+    expect(container.innerHTML).not.toMatch(HANGUL);
+  });
+
+  test("첫 페이지는 영어 문서를 받고, 영어 글이 있는 새 소식으로 채운다", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    get.mockImplementation((url: string) => (url.includes("/api/") ? Promise.reject(new Error("꺼짐")) : Promise.resolve({ status: 200, data: page('<a data-altsis-news="1"><b data-news-title>x</b></a>') })));
+    open("/");
+    expect((await screen.findByTitle(/^Altsis/)).getAttribute("srcdoc")).toContain("Note wall");
+    expect(get).toHaveBeenCalledWith("/altsis/en/home.html", expect.anything());
+  });
 });
