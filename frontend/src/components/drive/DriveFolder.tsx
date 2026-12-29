@@ -83,13 +83,16 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
     setQ("");
   }, [space, folder]);
 
+  // 검색어가 바뀐 때만. 열자마자 돌면 그사이 고른 것이 풀린다.
   useEffect(() => {
+    const next = text.trim();
+    if (next === q) return undefined;
     const timer = window.setTimeout(() => {
-      setQ(text.trim());
+      setQ(next);
       setSelected(NONE);
     }, SEARCH_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [text]);
+  }, [text, q]);
 
   const changePrefs = (next: Partial<TDrivePrefs>) => {
     const merged = { ...prefs, ...next };
