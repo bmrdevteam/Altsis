@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import { isPicture } from "components/drive/file/imageThumb";
-import { FILE_LIMIT_BYTES, MY_SPACE, reasonText, sizeText } from "components/drive/driveView";
+import { FILE_LIMIT_BYTES, sizeText } from "components/drive/driveView";
 import useDriveEnabled from "components/drive/useDriveEnabled";
 import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
@@ -11,6 +11,7 @@ import { TDriveItem } from "types/drive";
 import { TNote, TNoteInput } from "types/note";
 import NoteFiles from "./NoteFiles";
 import { alarmInstant, alarmOf, firstAlarm, TAlarm } from "./noteTime";
+import { confirmRemove } from "./noteRemove";
 import { dropNoteFiles, uploadNoteFiles } from "./noteUpload";
 import style from "./notes.module.scss";
 
@@ -18,9 +19,13 @@ import style from "./notes.module.scss";
 const TEXT_MAX = 2000;
 const FILES_MAX = 10;
 
+/** 새 메모지를 무엇부터 시작하나: 글, 알림을 켠 채, 파일 고르기 */
+export type TNoteStart = "text" | "alarm" | "file";
+
 type Props = {
   /** 없으면 새로 쓴다 */
   note: TNote | null;
+  start?: TNoteStart;
   pictureOf: (item: TDriveItem) => string | undefined;
   /** 실패하면 던진다. 쓰던 것은 남는다 */
   onSave: (input: TNoteInput) => Promise<void>;
@@ -28,12 +33,12 @@ type Props = {
   onClose: () => void;
 };
 
-const NoteForm = ({ note, pictureOf, onSave, onRemove, onClose }: Props) => {
+const NoteForm = ({ note, start = "text", pictureOf, onSave, onRemove, onClose }: Props) => {
   const { currentUser } = useAuth();
   const canAttach = useDriveEnabled() && !currentUser?.isParent;
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(note?.text ?? "");
-  const [alarm, setAlarm] = useState<TAlarm | null>(note?.at ? alarmOf(note.at) : null);
+  const [alarm, setAlarm] = useState<TAlarm | null>(note?.at ? alarmOf(note.at) : start === "alarm" ? firstAlarm() : null);
   const [kept, setKept] = useState<TDriveItem[]>(note?.files ?? []);
   const [picked, setPicked] = useState<File[]>([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -42,6 +47,11 @@ const NoteForm = ({ note, pictureOf, onSave, onRemove, onClose }: Props) => {
 
   const previews = useMemo(() => new Map(picked.filter(({ name }) => isPicture(name)).map((file) => [file, URL.createObjectURL(file)])), [picked]);
   useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
+
+  useEffect(() => {
+    if (start === "file") input.current?.click();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const hasContent = Boolean(text.trim()) || kept.length + picked.length > 0;
   const canSave = hasContent && !isSaving && (!alarm || Boolean(alarm.date && alarm.time));
@@ -67,7 +77,7 @@ const NoteForm = ({ note, pictureOf, onSave, onRemove, onClose }: Props) => {
   };
 
   const remove = () => {
-    if (!window.confirm(i18n.t(kept.length ? "common:note.removeWithFiles" : "common:note.removeConfirm"))) return;
+    if (!confirmRemove(kept)) return;
     dropNoteFiles(Array.from(uploaded.current));
     onRemove?.();
   };
