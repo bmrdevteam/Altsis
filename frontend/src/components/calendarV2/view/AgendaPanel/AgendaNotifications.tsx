@@ -49,6 +49,8 @@ const AgendaNotifications = () => {
   const { NotificationAPI } = useAPIv2();
   const navigateFromNotification = useNotificationNavigation();
   const [items, setItems] = useState<TNotificationReceived[]>([]);
+  /** 다 불러오기 전에는 「새 알림이 없어요」라고 말하지 않는다 */
+  const [isLoaded, setIsLoaded] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
   const loadRef = useRef(async () => {});
@@ -65,6 +67,7 @@ const AgendaNotifications = () => {
             new Date(notificationCreatedAt(a)).getTime()
         )
       );
+      setIsLoaded(true);
     } catch {
       // 종 메뉴가 같은 목록을 불러오며 오류를 알리므로 여기서는 조용히 둔다
     }
@@ -128,7 +131,7 @@ const AgendaNotifications = () => {
         )}
       </div>
       {items.length === 0 ? (
-        <div className={style.empty}>{i18n.t("common:cal.noti.empty")}</div>
+        isLoaded && <div className={style.empty}>{i18n.t("common:cal.noti.empty")}</div>
       ) : (
         <ul className={style.list}>
           {visible.map((notification) => {
