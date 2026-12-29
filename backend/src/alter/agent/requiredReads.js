@@ -14,7 +14,7 @@ import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
 import { boundaryFor } from "../core/boundaries.js";
 import { particle } from "../core/particle.js";
 import { quotedNames } from "../core/quotedName.js";
-import { givesInline } from "../routing/rules/givenNotes.js";
+import { givesInline, givesAnswers } from "../routing/rules/givenNotes.js";
 import { asksToFindOnWeb } from "../routing/rules/webAsk.js";
 import { viewsDayOnly } from "../routing/rules/writeAsk.js";
 
@@ -154,7 +154,7 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   // school: 학교에 낸 답을 읽는 규칙. 점수표·학생 글을 이번 말에 붙여 주었으면 바탕은 그 자료다.
   const inline = givesInline(text), said = { given: given || inline };
   const rules = RULES.filter((rule) => loaded.has(rule.tool) && rule.test(text, said)).filter(
-    (rule) => !(evaluationFirst && rule.tool === "grade_responses") && !(rule.school && inline)
+    (rule) => !(evaluationFirst && rule.tool === "grade_responses") && !(rule.school && (inline || (rule.tool === "grade_responses" && givesAnswers(text))))
   );
   const reads = [
     ...termReads.map((read) => (evaluationFirst ? { ...read, before: ["grade_responses"] } : read)),
