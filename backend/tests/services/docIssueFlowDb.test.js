@@ -23,7 +23,7 @@ import {
   User,
 } from "../../src/models/index.js";
 import { assembleDocData, docViewerFacts } from "../../src/services/docData.js";
-import { issueDocument } from "../../src/services/docIssue.js";
+import { issueDocument, reissueDocument } from "../../src/services/docIssue.js";
 import { nextNumbers, setNextSeq } from "../../src/services/docNumber.js";
 import { removeSign } from "../../src/services/docSigns.js";
 import {
@@ -186,6 +186,13 @@ describe("신청과 결재선", () => {
     expect(next.render.filled).toEqual({ c1: "메모" });
     const all = await DocIssue(academyId).find({ form: ctx.form._id }).select("-_ct -_ac").sort({ edition: 1 }).lean();
     expect(all.map((i) => i.status)).toEqual(["replaced", "issued"]);
+  });
+
+  test("다시 발급한 새 판에는 앞 판에 손으로 쓴 값이 남는다", async () => {
+    const before = await DocIssue(academyId).findOne({ form: ctx.form._id, status: "issued" });
+    const next = await reissueDocument({ issue: before, academyId, form: ctx.form, studentReg: ctx.studentReg, issuedBy: person(ctx.boss) });
+    expect(next.edition).toBe(before.edition + 1);
+    expect(next.render.filled).toEqual({ c1: "메모" });
   });
 
   test("반려는 사유가 있어야 한다", async () => {
