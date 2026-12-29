@@ -246,74 +246,6 @@
   letter-spacing: 0.02em;
 }
 
-/* ─── Column chart ─── */
-
-.columnChart {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 160px;
-  padding-top: 8px;
-}
-
-.columnItem {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-}
-
-.columnValue {
-  font-size: 10px;
-  color: var(--text-color-2);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  min-height: 12px;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-
-.columnTrack {
-  width: 100%;
-  max-width: 36px;
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 0;
-}
-
-.columnFill {
-  width: 100%;
-  background: var(--status-info);
-  border-radius: 4px 4px 2px 2px;
-  min-height: 0;
-  transition: height 0.45s ease;
-  opacity: 0.85;
-
-  &:hover {
-    opacity: 1;
-  }
-}
-
-.columnFillAi {
-  background: var(--primary-color);
-  opacity: 0.75;
-}
-
-.columnLabel {
-  font-size: 11px;
-  color: var(--text-color-2);
-  font-variant-numeric: tabular-nums;
-}
-
 /* ─── Horizontal bar chart ─── */
 
 .barChartContainer {
@@ -761,10 +693,6 @@
   .barLabel {
     max-width: 50%;
     font-size: 12px;
-  }
-
-  .columnChart {
-    height: 140px;
   }
 }
 

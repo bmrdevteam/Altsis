@@ -6,6 +6,8 @@ import { migrateExistingPostsToPublic } from "./migrations/postVisibilityPublic.
 import { migrateSeasonAiToSchool } from "./migrations/migrateSeasonAiToSchool.js";
 import { migrateTemplatePublishRequests } from "./migrations/templatePublishRequests.js";
 import { startDriveCleanup } from "./services/drive/cleanup.js";
+import { startUsageLogJob } from "./services/usage/logJob.js";
+import { startUsageMeter } from "./services/usage/meter.js";
 import { logger } from "./log/logger.js";
 import { installProcessGuards } from "./utils/processGuards.js";
 
@@ -26,6 +28,8 @@ const startServer = async () => {
   setAlterScheduleTick(() => processDueAlterSchedules());
   await initializeScheduler();
   startDriveCleanup();
+  startUsageMeter();
+  startUsageLogJob();
   // 기존 문서 공개 상태 복구 (1회)
   migrateExistingPostsToPublic().catch((err) =>
     logger.error(`Post visibility migration error: ${err.message}`)

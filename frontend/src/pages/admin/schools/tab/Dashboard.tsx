@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { storageCategoryLabel } from "utils/storageCategoryLabel";
 import { useEffect, useState } from "react";
+import DailyColumns from "./DailyColumns";
 import style from "./dashboard.module.scss";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import Svg from "assets/svg/Svg";
@@ -349,7 +350,6 @@ const TrafficSection = ({
             totalRequests
         )
       : 0;
-  const maxRequests = Math.max(...stats.map((d) => d.requests), 1);
   const rtStatus = responseTimeStatus(avgResponseTime);
 
   return (
@@ -396,35 +396,14 @@ const TrafficSection = ({
       </div>
 
       {stats.length > 0 ? (
-        <div
-          className={style.columnChart}
-          role="img"
-          aria-label={i18n.t("admin:dashboard.apiDailyAria", { n: period })}
-        >
-          {stats.map((stat) => {
-            const heightPct = Math.max(
-              (stat.requests / maxRequests) * 100,
-              stat.requests > 0 ? 4 : 0
-            );
-            return (
-              <div key={stat.date} className={style.columnItem}>
-                <div className={style.columnValue}>
-                  {stat.requests > 0 ? formatNumber(stat.requests) : ""}
-                </div>
-                <div className={style.columnTrack}>
-                  <div
-                    className={style.columnFill}
-                    style={{ height: `${heightPct}%` }}
-                    title={i18n.t("admin:dashboard.apiBarTitle", { date: formatDate(stat.date), requests: formatNumber(stat.requests), users: stat.uniqueUsers })}
-                  />
-                </div>
-                <span className={style.columnLabel}>
-                  {formatDate(stat.date)}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        <DailyColumns
+          label={i18n.t("admin:dashboard.apiDailyAria", { n: period })}
+          days={stats.map((stat) => ({
+            date: stat.date,
+            value: stat.requests,
+            text: i18n.t("admin:dashboard.apiBarTitle", { date: formatDate(stat.date), requests: formatNumber(stat.requests), users: stat.uniqueUsers }),
+          }))}
+        />
       ) : (
         <p className={style.emptyInline}>{i18n.t("admin:dashboard.noTraffic")}</p>
       )}
@@ -544,10 +523,6 @@ const AIUsageSection = ({
   const periodTokens = aiUsage.daily.reduce((s, d) => s + d.altTokens, 0);
   const periodAlts = aiUsage.totalAlts ?? tokensToAlts(periodTokens, tokensPerAlt);
   const periodRequests = aiUsage.daily.reduce((s, d) => s + d.requests, 0);
-  const dailyAlts = aiUsage.daily.map((d) =>
-    tokensToAlts(d.altTokens, tokensPerAlt)
-  );
-  const maxAlts = Math.max(...dailyAlts, 1);
   const totalAlts = tokensToAlts(aiUsage.total.altTokens, tokensPerAlt);
   const topUsers = aiUsage.topUsers || [];
   const byFeature = (aiUsage.byFeature || []).filter((f) => f.requests > 0);
@@ -594,36 +569,18 @@ const AIUsageSection = ({
         {i18n.t("admin:dashboard.altNote", { n: formatNumber(tokensPerAlt) })}
       </p>
       {aiUsage.daily.some((d) => d.totalTokens > 0) ? (
-        <div
-          className={style.columnChart}
-          role="img"
-          aria-label={i18n.t("admin:dashboard.aiDailyAria", { n: period })}
-        >
-          {aiUsage.daily.map((day, i) => {
-            const alts = dailyAlts[i];
-            const heightPct = Math.max(
-              (alts / maxAlts) * 100,
-              alts > 0 ? 4 : 0
-            );
-            return (
-              <div key={day.date} className={style.columnItem}>
-                <div className={style.columnValue}>
-                  {alts > 0 ? formatAlt(alts) : ""}
-                </div>
-                <div className={style.columnTrack}>
-                  <div
-                    className={`${style.columnFill} ${style.columnFillAi}`}
-                    style={{ height: `${heightPct}%` }}
-                    title={i18n.t("admin:dashboard.aiBarTitle", { date: formatDate(day.date), alts: formatAlt(alts), requests: day.requests })}
-                  />
-                </div>
-                <span className={style.columnLabel}>
-                  {formatDate(day.date)}
-                </span>
-              </div>
-            );
+        <DailyColumns
+          tone="ai"
+          label={i18n.t("admin:dashboard.aiDailyAria", { n: period })}
+          days={aiUsage.daily.map((day) => {
+            const alts = tokensToAlts(day.altTokens, tokensPerAlt);
+            return {
+              date: day.date,
+              value: alts,
+              text: i18n.t("admin:dashboard.aiBarTitle", { date: formatDate(day.date), alts: formatAlt(alts), requests: day.requests }),
+            };
           })}
-        </div>
+        />
       ) : (
         <p className={style.emptyInline}>{i18n.t("admin:dashboard.noAi")}</p>
       )}
