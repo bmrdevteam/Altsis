@@ -1,14 +1,13 @@
-/** 메모지 판: 머리(부른 자리가 그린다), 쓰는 칸, 메모지들. 일정 패널·종 메뉴·전체 화면이 함께 쓴다. */
+/** 메모지 판: 머리(부른 자리가 그린다), 쓰는 칸, 메모지들. 일정 패널과 종 메뉴가 쓴다. 메모 화면은 NoteWall. */
 import { ReactNode, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import i18n from "i18n";
-import { DriveAPI } from "hooks/useDriveAPI";
-import FilePreviewModal from "pages/boards/altBoard/FilePreviewModal";
 import { TDriveItem } from "types/drive";
 import { TNote } from "types/note";
 import NoteCard from "./NoteCard";
 import NoteForm from "./NoteForm";
+import NotePreview from "./NotePreview";
 import NoteRow from "./NoteRow";
+import { confirmRemove } from "./noteRemove";
 import useNotes from "./useNotes";
 import useNoteThumbs from "./useNoteThumbs";
 import style from "./notes.module.scss";
@@ -51,10 +50,6 @@ const NoteBoard = ({ source, isDone = false, rows, head, onWriting }: Props) => 
   const rest = (notes ?? NO_NOTES).filter((note) => !edited || keyOf(note) !== keyOf(edited));
   const close = () => setWriting(null);
 
-  const removeDone = (note: TNote) => {
-    if (window.confirm(i18n.t(note.files.length ? "common:note.removeWithFiles" : "common:note.removeConfirm"))) void remove(note);
-  };
-
   return (
     <>
       {head(() => setWriting((now) => now ?? "new"))}
@@ -95,20 +90,12 @@ const NoteBoard = ({ source, isDone = false, rows, head, onWriting }: Props) => 
               onEdit={isWriting ? undefined : () => setWriting(note)}
               onComplete={() => void complete(note)}
               onReopen={() => void reopen(note)}
-              onRemove={() => removeDone(note)}
+              onRemove={() => confirmRemove(note.files) && void remove(note)}
             />
           ))}
         </ul>
       )}
-      {opened &&
-        createPortal(
-          <FilePreviewModal
-            file={{ originalName: opened.name, key: opened.id, size: opened.size }}
-            signUrl={(view) => DriveAPI.RSignedUrl(opened.id, view)}
-            onClose={() => setOpened(null)}
-          />,
-          document.body,
-        )}
+      {opened && <NotePreview item={opened} onClose={() => setOpened(null)} />}
     </>
   );
 };
