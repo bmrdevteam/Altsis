@@ -199,14 +199,16 @@ function Docs() {
   const canIssue = staff && settings.direct && !!rid && shownTab === "live";
   // 학교 관리자는 이 화면에서 발급 설정을 켜고 끄고 고친다(켠 뒤에도 단추가 남아야 다시 바꿀 수 있다, #2370).
   const canSetUp = manager && !!formData?._id && onPaper;
-  const canPrint = staff || settings.print;
+  /** 볼 양식이 하나도 없다: 고르는 칸과 인쇄도 할 일이 없다 */
+  const noForms = !loading && printForms.length === 0;
+  const canPrint = (staff || settings.print) && !noForms;
 
   const body = () => {
     if (loading) return <Loading height={"calc(100vh - 55px)"} />;
     if (shownTab === "appr") {
       return <ApprovalList school={currentSchool.school} paperClassName={style.paper} onCount={setApprovalCount} />;
     }
-    if (printForms.length === 0) return <div className={docStyle.empty}>{i18n.t("pages:docs.noDocs")}</div>;
+    if (noForms) return <div className={docStyle.empty}>{i18n.t("pages:docs.noDocs")}</div>;
     // 학생을 고르기 전에는 고른 양식을 빈 채로 보인다.
     if (!rid) {
       return (
@@ -284,14 +286,16 @@ function Docs() {
                   ))}
                 </div>
               )}
-              <div className={style.formPick} role="group" aria-label={i18n.t("pages:docs.form")}>
-                <Select
-                  style={{ borderRadius: "8px" }}
-                  selectedValue={formData?._id}
-                  options={displayForms.map((val: any) => ({ text: val.title, value: val._id }))}
-                  onChange={(val: string) => loadForm(val)}
-                />
-              </div>
+              {!noForms && (
+                <div className={style.formPick} role="group" aria-label={i18n.t("pages:docs.form")}>
+                  <Select
+                    style={{ borderRadius: "8px" }}
+                    selectedValue={formData?._id}
+                    options={displayForms.map((val: any) => ({ text: val.title, value: val._id }))}
+                    onChange={(val: string) => loadForm(val)}
+                  />
+                </div>
+              )}
               <div className={style.actions}>
                 {canPrint && (
                   <button type="button" className={style.actBtn} disabled={!rid} onClick={() => window.print()}>
