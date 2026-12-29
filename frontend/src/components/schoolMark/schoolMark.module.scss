@@ -14,10 +14,9 @@
     border-radius: calc(var(--size) * 0.28);
   }
 
-  /* 로고는 흰 종이에 맞춰 만든 것이 많아, 어두운 화면에서도 흰 바탕 위에 둔다 */
+  /* 로고는 흰 종이에 맞춰 만든 것이 많아, 어두운 화면에서도 흰 바탕 위에 둔다. 테두리는 두지 않는다 */
   img {
     padding: calc(var(--size) * 0.08);
-    border: 1px solid var(--border-default-color);
     background: white;
     object-fit: contain;
   }
