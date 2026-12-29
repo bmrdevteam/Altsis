@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-d31a2d6b4b732462 -->
+<!-- guide-source-ko: sha256-1ee10c8917e9d9ff -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -110,7 +110,7 @@ Lessons: [Edit docs, sheets, and slides](../learn/share.md#docs), [Send a file o
 
 ## Chat <!-- chat chat -->
 
-Talk one to one, in groups, and on boards.
+Talk on boards and one to one.
 
 - **Who**: Everyone
 - **Where**: Chat
@@ -124,7 +124,7 @@ Talk one to one, in groups, and on boards.
 
 **Good to know**
 
-- After you leave a group chat, you do not get new messages from it.
+- Outside a board, you talk with one person at a time. Rooms for several people are made in a board.
 
 Lessons: [Chat on a board](../learn/share.md#chat)
 
