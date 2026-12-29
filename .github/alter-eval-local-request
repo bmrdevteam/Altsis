@@ -1,3 +1,3 @@
-/alter-eval set=forms only=tf-line-leave,tf-line-turns,tf-line-keep,tf-line-later
-code=b8965883536756936bc2e6ff8eec726d625e250e
-# 전체 다시 재기 line9p3 (2026-12-29T07:50:47Z)
+/alter-eval set=chain only=ch-01a,ch-01c,ch-02b,ch-02d,ch-03a,ch-03c,ch-04b,ch-04d,ch-05a,ch-05c
+code=1ed44b6b728337e6fb7c490bd69036faa2f0f03b
+# 전체 다시 재기 item36p0 (2026-12-29T07:59:30Z)
