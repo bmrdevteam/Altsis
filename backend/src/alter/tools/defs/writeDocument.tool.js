@@ -200,7 +200,16 @@ const sameName = (a, b) => Boolean(b) && String(a).replace(/\s+/g, "") === Strin
 export const openDocOf = (ctx) => ctx?.turnFacts?.docNow || ctx?.priorDoc || null;
 
 /** 본문 없이 이름만 되풀이한 문서. 「placeholder」 한 낱말뿐인 카드가 진짜 보고서 앞에 하나 더 나갔다(2026-12-29 ch-07a). */
-const isBlankDoc = (title, content) => !content || content.replace(/^#+\s*/, "").trim() === title.trim();
+const isBlankDoc = (title, content) => !content || /^placeholder$/i.test(content.trim()) || content.replace(/^#+\s*/, "").trim() === title.trim();
+
+/**
+ * 이번 턴에 다 쓴 문서와 같은 이름으로 한 줄짜리 토막이 또 왔는가. 그대로 받으면 같은 제목이라 다 쓴 문서를 덮는다
+ * (core/draftBundle.js): 「첫 번째 카드가 실제 회의록」이라고 답하는데 화면에는 「placeholder」만 남았다(네 번: ch-08d·31b·52a·55a).
+ */
+const STUB_SHARE = 0.1;
+const isStubAfter = (doc, title, content) =>
+  sameName(title, doc?.title) && !content.trim().includes("\n") && content.length < doc.content.length * STUB_SHARE;
+const ALREADY_OUT = "이 문서는 앞의 호출에서 이미 다 써서 카드로 나갔고, 방금 보낸 토막은 버렸습니다. 다시 부르지 말고 나간 문서를 바탕으로 답하세요. 카드는 하나뿐입니다.";
 
 export default defineTool({
   name: "write_document", mcp: "off",
@@ -252,6 +261,8 @@ export default defineTool({
     const content = withWrittenDay(cared, { said: ctx.userMessage ?? ctx.message, prior: openDocOf(ctx)?.content, now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
+    const out = ctx.turnFacts?.docNow;
+    if (out && (isStubAfter(out, title, content) || (sameName(title, out.title) && isBlankDoc(title, content)))) return { summary: ALREADY_OUT, display: "앞서 만든 문서를 그대로 둠", readOnly: true };
     if (!title || isBlankDoc(title, content)) {
       // 무엇이 비었고 어떤 칸이 왔는지 밝힌다. 모델이 맞게 다시 부르고, 측정 기록으로 까닭도 알 수 있다.
       const why = `문서 ${[title ? "" : "이름(title)", isBlankDoc(title, content) ? "본문(content)" : ""].filter(Boolean).join("과 ")} 칸이 비었습니다. 받은 칸: ${Object.keys(rawArgs).join(", ").slice(0, 80) || "없음"}. title과 content를 한 번에 넘기세요.`;

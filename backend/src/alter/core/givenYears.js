@@ -131,11 +131,11 @@ export const quotedWrongDays = (request, now = new Date(), zone = undefined) =>
  * proven이면 요일로 해가 확실한 날짜만 고친다(답 글).
  * @returns {{ text: string, changed: number }}
  */
-export const restateGivenYears = (text, request, now = new Date(), zone = undefined, { proven = false, heard = "" } = {}) => {
+export const restateGivenYears = (text, request, now = new Date(), zone = undefined, { proven = false, heard = "", told = heard } = {}) => {
   const today = kstToday(now, zone);
   const years = (proven ? provenYears : givenYears)(request, today);
   // 앞 턴에 준 장부·기록의 날짜도 지난 해다(「이걸로 학부모 안내도 써 줘」).
-  for (const key of recordedDays(heard)) if (!years.has(key)) years.set(key, lastYearOf({ month: Number(key.split("-")[0]), day: Number(key.split("-")[1]) }, today));
+  for (const key of recordedDays(told)) if (!years.has(key)) years.set(key, lastYearOf({ month: Number(key.split("-")[0]), day: Number(key.split("-")[1]) }, today));
   let changed = 0;
   let out = String(text || "");
   if (!years.size) return { text: out, changed };
