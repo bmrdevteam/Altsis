@@ -121,7 +121,6 @@ const proposeFormal = async (ctx, given, hit, lead) => {
     say(built.draft ? "say.note.formalDraft" : built.line.length ? "say.note.formalSubmit" : "say.note.responseSeen").text,
     prior.kind === "replace" && !built.draft ? say("say.note.responseReplace").text : "",
     built.left.length ? say("say.note.formalLeft", { list: built.left.slice(0, 12).join(", ") }).text : "",
-    built.dropped.length ? say("say.note.formalDropped", { list: built.dropped.join(", ") }).text : "",
     unsaid.length ? say("say.note.formalNumbers", { list: unsaid.slice(0, 10).join(", ") }).text : "",
     built.manual.length ? say("say.note.formalManual", { list: built.manual.join(", ") }).text : "",
   ].filter(Boolean);

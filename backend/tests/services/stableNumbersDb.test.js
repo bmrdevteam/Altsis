@@ -68,6 +68,13 @@ describe("보기 번호", () => {
     expect((await rowsOf(form)).map((row) => row.data.p)).toEqual(["2교시", "3교시"]);
   });
 
+  test("문항을 지워도 이미 낸 답은 응답에 남는다", async () => {
+    const form = await makeForm([capital, why]);
+    await submit(form, { city: "서울특별시", why: "좋아서" });
+    await save(form, [form.fields[0]]);
+    expect((await rowsOf(form))[0].data).toMatchObject({ city: "서울특별시", why: "좋아서" });
+  });
+
   test("번호가 없는 옛 양식과 번호를 모르는 화면도 그대로 저장된다", async () => {
     const form = await makeForm([capital, why]);
     await AltForm(EVAL_ACADEMY).collection.updateOne({ _id: new mongoose.Types.ObjectId(form._id) }, { $unset: { "fields.0.optionIds": "", "fields.1.displayCondition.conditions.0.optionId": "" } });

@@ -4,7 +4,7 @@
  *
  * GET  /doc-requests/candidates?school          결재·회람자로 고를 수 있는 사람
  * GET  /doc-requests?view=mine|todo|registration 내 신청 / 내가 결재할 신청 / 학생 한 명의 신청(교직원)
- * POST /doc-requests                            신청 { form, registration, purpose, approval }
+ * POST /doc-requests                            신청 { form, registration, purpose, approval, filled }
  * PUT  /doc-requests/:_id/approval              승인·반려 { status, reason } → 마지막 승인이면 발급
  * PUT  /doc-requests/:_id/cancel                신청자가 결재 시작 전 취소
  * POST /doc-requests/:_id/issue                 발급이 실패한 신청을 다시 발급(학교 관리자)
@@ -116,6 +116,8 @@ export const create = async (req, res) => {
       role: isStaff(facts) ? (facts.manager ? "manager" : "teacher") : "student",
       purpose: req.body.purpose,
       approval: req.body.approval,
+      // 입력 칸은 교직원 화면에서만 열린다. 학생이 보낸 값은 문서에 넣지 않는다.
+      filled: isStaff(facts) ? req.body.filled : undefined,
     });
     if (!result.ok) return res.status(result.status).send(bodyOf(result));
     return res.status(200).send({ request: requestSummary(result.request) });

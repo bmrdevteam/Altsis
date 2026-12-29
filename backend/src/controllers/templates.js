@@ -279,7 +279,6 @@ export const apply = async (req, res) => {
         zone: await requestTimeZone(req),
         seasonId: body.season,
         title: title || template.title,
-        forceDraft: true,
         period: { openAt: body.openAt, closeAt: body.closeAt },
       });
       await store.countTemplateUse(template._id);

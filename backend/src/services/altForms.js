@@ -25,8 +25,10 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { sentence } from "../messages/sentences.js";
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import { quizReveal } from "./quizReveal.js";
+import { isAccessListCustom } from "../utils/formAccess.js";
 
 export {
+  isAccessListCustom,
   isWeekdayScheduleEnabled,
   getOccurrenceWindow,
   getOpenOccurrences,
@@ -104,37 +106,6 @@ const idsEqual = (a, b) => {
   if (a == null || b == null) return false;
   if (typeof a.equals === "function") return a.equals(b);
   return String(a) === String(b);
-};
-
-/**
- * groups 또는 users가 있으면 보드 상속이 아니라 이 양식만 지정.
- * @param {Object|undefined|null} access
- * @returns {boolean}
- */
-export const isAccessListCustom = (access) => {
-  if (!access) return false;
-  const g = access.groups || {};
-  const users = access.users || [];
-  return !!(g.manager || g.teacher || g.student || users.length > 0);
-};
-
-/** 저장용. 커스텀이 아니면 undefined (보드 inherit) */
-export const normalizeFormAccess = (access) => {
-  if (!isAccessListCustom(access)) return undefined;
-  return {
-    groups: {
-      manager: !!access.groups?.manager,
-      teacher: !!access.groups?.teacher,
-      student: !!access.groups?.student,
-    },
-    users: (access.users || [])
-      .filter((u) => u && (u.user || u.userId))
-      .map((u) => ({
-        user: u.user,
-        userId: u.userId,
-        userName: u.userName,
-      })),
-  };
 };
 
 /**

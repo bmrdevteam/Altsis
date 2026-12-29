@@ -13,12 +13,13 @@ const storedUser = (overrides = {}) => ({
   ...overrides,
 });
 
-const run = ({ by = actor(), target = ME, body, user = storedUser(), verify } = {}) =>
+const run = ({ by = actor(), target = ME, body, user = storedUser(), verify, endConnections = jest.fn() } = {}) =>
   changePassword({
     actor: by,
     targetId: target,
     body,
     findUserWithPassword: jest.fn().mockResolvedValue(user),
+    endConnections,
     verify: verify || jest.fn().mockResolvedValue(true),
   });
 
@@ -32,6 +33,15 @@ describe("비밀번호 바꾸기", () => {
     expect(user.authVersion).toBe(1);
     expect(user.save).toHaveBeenCalled();
     expect(user.password).toBeUndefined();
+  });
+
+  test("바꾸면 AI 앱 연결을 끊고, 거절되면 끊지 않는다", async () => {
+    const user = storedUser();
+    const endConnections = jest.fn();
+    await run({ body: { password: "New!pass12" }, user, endConnections });
+    expect(endConnections).not.toHaveBeenCalled();
+    await run({ body: { password: "New!pass12", currentPassword: "Old!pass12" }, user, endConnections });
+    expect(endConnections).toHaveBeenCalledWith(user);
   });
 
   test("본인: 현재 비밀번호가 없으면 400 CURRENTPASSWORD_REQUIRED, 저장하지 않는다", async () => {

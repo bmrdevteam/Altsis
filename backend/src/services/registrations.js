@@ -1,4 +1,4 @@
-import { Registration, User } from "../models/index.js";
+import { Registration, Season, User } from "../models/index.js";
 import { parentAccountFromRoles, toParentEntries } from "./parentAccess.js";
 import {
   SeasonService,
@@ -6,6 +6,38 @@ import {
   hasPermission,
   removePermissionExcepted,
 } from "./seasons.js";
+
+/**
+ * 등록 하나가 가질 수업 개설·수강신청·평가 권한. 학기의 역할별 값과 사람별 예외에서 나온다.
+ * 등록을 새로 만들거나 역할을 바꾸는 곳은 모두 이 함수를 쓴다. 빠뜨리면 교사인데 아무 권한이 없거나,
+ * 학생이 되었는데 교사 권한이 남는다. 학부모는 어떤 권한도 받지 않는다.
+ */
+export const registrationPermissions = (seasonRecord, userId, role) => {
+  const can = (type) => role !== "parent" && Boolean(hasPermission(type, seasonRecord, userId, role));
+  return {
+    permissionSyllabusV2: can("syllabus"),
+    permissionEnrollmentV2: can("enrollment"),
+    permissionEvaluationV2: can("evaluation"),
+  };
+};
+
+const COPIED = ["school", "schoolId", "schoolName", "user", "userId", "userName", "role", "grade", "group", "teacher", "teacherId", "teacherName", "subTeacher", "subTeacherId", "subTeacherName", "parents"];
+
+/** 다른 학기의 등록을 season에 옮길 값. 사람과 담임은 그대로, 권한과 학기 정보는 받는 학기의 것이다. */
+export const registrationCopyFor = (season, reg) => ({
+  ...Object.fromEntries(COPIED.map((key) => [key, reg[key]])),
+  ...registrationPermissions(season, reg.userId, reg.role),
+  ...season.getSubdocument(),
+});
+
+/** 등록의 역할을 바꾼다(저장은 부르는 쪽). 역할이 정말 바뀌면 권한도 그 학기 설정에서 다시 정한다. */
+export const changeRegistrationRole = async (academyId, registration, role) => {
+  if (registration.role !== role) {
+    const season = await Season(academyId).findById(registration.season);
+    if (season) Object.assign(registration, registrationPermissions(season, registration.userId, role));
+  }
+  registration.role = role;
+};
 
 export class RegistrationService {
   constructor(academyId) {
@@ -34,25 +66,6 @@ export class RegistrationService {
       return { registration: registrationRecord };
     }
 
-    const permissionSyllabusV2 = hasPermission(
-      "syllabus",
-      seasonRecord,
-      userRecord.userId,
-      role
-    );
-    const permissionEnrollmentV2 = hasPermission(
-      "enrollment",
-      seasonRecord,
-      userRecord.userId,
-      role
-    );
-    const permissionEvaluationV2 = hasPermission(
-      "evaluation",
-      seasonRecord,
-      userRecord.userId,
-      role
-    );
-
     const registrationRecord = await Registration(this.academyId).create({
       ...getSeasonSubRecord(seasonRecord),
       user: userRecord._id,
@@ -68,9 +81,7 @@ export class RegistrationService {
       grade,
       group,
       parents: role === "student" ? parents : [],
-      permissionSyllabusV2,
-      permissionEnrollmentV2,
-      permissionEvaluationV2,
+      ...registrationPermissions(seasonRecord, userRecord.userId, role),
     });
 
     return { registration: registrationRecord };

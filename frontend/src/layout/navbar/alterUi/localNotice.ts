@@ -62,7 +62,7 @@ const NOTICES = {
     key: (p) => byCount("appliedSyllabus", p.n),
   },
   appliedArchive: {
-    ko: (p) => `초안 ${p.n}칸을 기록에 반영했습니다. 확인 후 「변경 사항 저장」을 눌러 주세요.`,
+    ko: (p) => `초안 ${p.n}칸을 기록에 반영했습니다. 확인 후 「저장」을 눌러 주세요.`,
     key: (p) => byCount("appliedArchive", p.n),
   },
   appliedDocument: { ko: () => "문서 초안을 에디터에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요." },

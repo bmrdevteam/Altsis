@@ -9,6 +9,7 @@ import { registerClient, readClient } from "../../src/services/alterOAuthClients
 import { OAUTH_LIMITS, hashSecret } from "../../src/services/alterOAuthCore.js";
 import {
   authenticateOAuthAccess,
+  disconnectAllOAuthApps,
   disconnectOAuthApp,
   exchangeAuthorizationCode,
   issueAuthorizationCode,
@@ -196,6 +197,16 @@ describe("connected apps", () => {
     expect(await authenticateOAuthAccess(tokens.access_token)).toBeTruthy();
     expect(await revokeByToken({ token: tokens.refresh_token, client })).toBe(true);
     expect(await authenticateOAuthAccess(tokens.access_token)).toBeNull();
+  });
+
+  test("changing the password ends every connection and unused code of that person, not of others", async () => {
+    const mine = await connect();
+    const pending = await issue(teacher, { clientName: "코드만 받은 앱" });
+    const theirs = await exchange((await issue(other, { clientName: "다른 사람" })).code);
+    await disconnectAllOAuthApps({ academyId, user: teacher });
+    expect(await authenticateOAuthAccess(mine.access_token)).toBeNull();
+    await expect(exchange(pending.code)).rejects.toBeTruthy();
+    expect(await authenticateOAuthAccess(theirs.access_token)).toBeTruthy();
   });
 
   test("at most the per-user limit of live connections", async () => {

@@ -2,7 +2,8 @@ import i18n from "i18n";
 import { useState } from "react";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { TSchoolFormArchiveField } from "types/schools";
-import { applyExcelObjects, diffObject, diffRows, matchExcelRows } from "./archiveChanges";
+import { diffObject, diffRows } from "./archiveChanges";
+import { ArchiveFile, mergeArchiveFile } from "./archiveExcelFile";
 import { overLimits } from "./archiveLimits";
 import ExcelPopup from "./tab/ExcelPopup";
 import { useArchiveExcelBulkLock } from "./useArchiveBulkLock";
@@ -55,13 +56,14 @@ export default function useArchiveExcel({ school, label, kind, fields, records }
     void lock.onPopupClosed();
   };
 
-  const apply = (excelRows: ArchiveRow[]) => {
-    const { base } = records.current();
-    const rows = (kind === "array" ? matchExcelRows : applyExcelObjects)(excelRows, base, fields);
-    const problem = overLimitText(rows, base, kind, fields);
+  const apply = (file: ArchiveFile) => {
+    const merged = mergeArchiveFile(kind, file, records.current().base, fields);
+    const studentOf = new Map(records.students.map((student) => [student._id, student]));
+    const rows = merged.rows.map((row) => ({ ...row, ...studentOf.get(row._id) }));
+    const problem = overLimitText(rows, merged.base, kind, fields);
     if (problem) return alert(problem);
     lock.holdForSave();
-    records.replaceRows(rows);
+    records.replaceSheet({ rows, base: merged.base });
     setOpen(false);
     void records.save("excel").finally(() => void lock.finishSave());
   };

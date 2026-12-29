@@ -14,6 +14,7 @@ import _ from "lodash";
 import { Academy, User, Registration, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
 import { isCredentialString } from "../utils/password.js";
+import { passwordAccount } from "../services/passwordAccount.js";
 import { changePassword } from "../services/passwordChange.js";
 import { RESET_LINK_INVALID, confirmPasswordReset as confirmReset, requestPasswordReset as requestReset } from "../services/passwordReset.js";
 import { passwordResetStore } from "../services/passwordResetStore.js";
@@ -640,8 +641,7 @@ export const updatePassword = async (req, res) => {
       actor: req.user,
       targetId: req.params._id,
       body: req.body,
-      findUserWithPassword: (id) =>
-        User(req.user.academyId).findById(id).select("+password"),
+      ...passwordAccount(req.user.academyId),
     });
     if (!result.ok) {
       return res.status(result.status).send({ message: result.message });
@@ -718,7 +718,7 @@ export const confirmPasswordReset = async (req, res) => {
       token,
       password,
       store: passwordResetStore,
-      findUserWithPassword: (id) => User(academyId).findById(id).select("+password"),
+      ...passwordAccount(academyId),
     });
     if (!result.ok) {
       return res.status(result.status).send({ message: result.message });

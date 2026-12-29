@@ -31,7 +31,8 @@
     "role": {
       "manager": "Admin",
       "teacher": "Teacher",
-      "student": "Student"
+      "student": "Student",
+      "parent": "Parent"
     },
     "section": {
       "period": "Period",
@@ -97,7 +98,7 @@
       "weekdayTimeOrder": "Weekly schedule: the end time must be after the start time.",
       "deleteNeedsUnpublish": "Unpublish a published form before deleting it.",
       "thisField": "this field",
-      "fieldDeleteConfirm": "If you delete “{{label}}”, its answers in existing responses may no longer show in the form. Delete it?",
+      "fieldDeleteConfirm": "Delete “{{label}}”? Answers already received are kept and shown under “Earlier answers” in each response.",
       "rubricImportFailed": "Could not import the rubric.",
       "fileTooLarge": "{{name}}: files must be 20MB or smaller."
     },
@@ -311,7 +312,7 @@
       "levelPoints": " ({{points}} pts)",
       "levelPointsOne": " ({{points}} pt)",
       "levelPointsMany": " ({{points}} pts)",
-      "approvalHint": "When a submitter loads a group, the approval line takes that group's step names and people. Only editors and admins can be approvers. Circulation groups hold people without steps.",
+      "approvalHint": "When a submitter loads a group, the pick steps take that group's step names and people. Fixed approvers stay. Only editors and admins can be approvers. Circulation groups hold people without steps.",
       "accessHint": "Same as the board unless set. Members can submit and get to-dos; editors see all records. Only the form's author and board admins can edit the builder.",
       "members": "Members",
       "membersHint": "When on, pick who among the board members submits this form.",
@@ -523,7 +524,7 @@
     },
     "orphan": {
       "title": "Earlier answers",
-      "hint": "Submitted content for items removed or changed in the form. It remains in the sheet.",
+      "hint": "Answers to items that were deleted from the form.",
       "deleted": "Deleted item"
     }
   },
@@ -780,7 +781,6 @@
     "bulkAria": "Bulk approval",
     "selected": "{{n}} selected",
     "approvable": " · {{n}} can be approved",
-    "bulkReason": "Comment (required to reject)",
     "bulkReasonAria": "Bulk approval comment",
     "bulkReject": "Reject all",
     "bulkApprove": "Approve all",
@@ -824,12 +824,9 @@
     "waitingStep": "Waiting: {{step}}",
     "mineProgress": "Approval progress of a response you submitted.",
     "currentApprover": "Current approver: {{name}}",
-    "comment": "Comment",
-    "commentPlaceholder": "Enter a comment",
+    "comment": "Comment (required to reject)",
     "line": "Approval line",
     "skipped": "Approval skipped",
-    "commentOptional": "Comment (optional)",
-    "reasonPlaceholder": "Reason for approving or rejecting",
     "cancelHint": "Canceling the last approval returns the approval to that step.",
     "cancelApproval": "Cancel approval",
     "editor": {

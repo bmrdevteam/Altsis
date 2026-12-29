@@ -341,9 +341,9 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const [evalTargetLabels, setEvalTargetLabels] = useState<string[]>([]);
   const [evalContextLabels, setEvalContextLabels] = useState<string[]>([]);
-  // 기본: 자기평가·기존 멘토평가를 종합해 멘토평가를 덮어쓰는 흐름
-  const [evalFillEmptyOnly, setEvalFillEmptyOnly] = useState(false);
-  const [gradeFillEmptyOnly, setGradeFillEmptyOnly] = useState(false);
+  // 초안은 빈 칸부터 채운다. 이미 쓴 평가·채점·기록을 바꾸려면 「빈 칸만 채우기」를 끈다.
+  const [evalFillEmptyOnly, setEvalFillEmptyOnly] = useState(true);
+  const [gradeFillEmptyOnly, setGradeFillEmptyOnly] = useState(true);
   const [gradeScope, setGradeScope] = useState<"empty" | "all">("empty");
   const [gradeSelectedRowIds, setGradeSelectedRowIds] = useState<string[]>([]);
   const [searchSeasonScope, setSearchSeasonScope] =
@@ -357,8 +357,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [archiveContextLabels, setArchiveContextLabels] = useState<string[]>(
     []
   );
-  // 기본은 선택 학생 전체에 작성(덮어쓰기 가능). 빈 칸만은 옵션.
-  const [archiveFillEmptyOnly, setArchiveFillEmptyOnly] = useState(false);
+  const [archiveFillEmptyOnly, setArchiveFillEmptyOnly] = useState(true);
   const [archiveScope, setArchiveScope] = useState<"empty" | "all">("all");
   const [archiveWriteMode, setArchiveWriteMode] = useState<
     "perStudent" | "sameText"
@@ -561,12 +560,12 @@ const AlterPanel = ({ onClose }: Props) => {
   const resetPrepDefaultsForPage = useCallback(() => {
     setEvalTargetLabels(defaultTargetLabels);
     setEvalContextLabels(allEvalLabels);
-    setEvalFillEmptyOnly(false);
+    setEvalFillEmptyOnly(true);
     setEvalScope("all");
     setEvalSelectedStudentIds([]);
     setArchiveTargetLabels(defaultArchiveTargetLabels);
     setArchiveContextLabels(defaultArchiveContextLabels);
-    setArchiveFillEmptyOnly(false);
+    setArchiveFillEmptyOnly(true);
     setArchiveScope("all");
     setArchiveWriteMode("perStudent");
     setArchiveSelectedStudentIds([]);
@@ -618,7 +617,7 @@ const AlterPanel = ({ onClose }: Props) => {
         : "create"
     );
     setFormSelectedGuidelineIds([]);
-    setGradeFillEmptyOnly(false);
+    setGradeFillEmptyOnly(true);
   }, [
     allEvalLabels,
     defaultArchiveContextLabels,

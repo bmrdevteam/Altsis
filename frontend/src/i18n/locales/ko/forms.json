@@ -31,7 +31,8 @@
     "role": {
       "manager": "관리자",
       "teacher": "교사",
-      "student": "학생"
+      "student": "학생",
+      "parent": "학부모"
     },
     "section": {
       "period": "기간",
@@ -97,7 +98,7 @@
       "weekdayTimeOrder": "요일마다: 종료 시각은 시작 시각보다 뒤여야 합니다.",
       "deleteNeedsUnpublish": "공개 중인 양식은 비공개로 전환한 뒤 삭제할 수 있습니다.",
       "thisField": "이 필드",
-      "fieldDeleteConfirm": "「{{label}}」을(를) 삭제하면 기존 응답에서 해당 답이 양식에 표시되지 않을 수 있습니다. 삭제할까요?",
+      "fieldDeleteConfirm": "「{{label}}」을(를) 삭제할까요? 이미 받은 답은 지워지지 않고 응답 문서의 「이전 응답」에 남습니다.",
       "rubricImportFailed": "루브릭을 가져오지 못했습니다.",
       "fileTooLarge": "{{name}}: 파일 크기는 20MB 이하여야 합니다."
     },
@@ -311,7 +312,7 @@
       "levelPoints": " ({{points}}점)",
       "levelPointsOne": " ({{points}}점)",
       "levelPointsMany": " ({{points}}점)",
-      "approvalHint": "제출자가 그룹을 불러오면 결재선이 그 단계 이름·사람으로 바뀝니다. 승인 칸에는 작성자·관리자만 들어갑니다. 회람 그룹은 단계 없이 사람만 둡니다.",
+      "approvalHint": "제출자가 그룹을 불러오면 지정 단계가 그 단계 이름·사람으로 바뀝니다. 고정 승인자는 그대로 남습니다. 승인 칸에는 작성자·관리자만 들어갑니다. 회람 그룹은 단계 없이 사람만 둡니다.",
       "accessHint": "지정하지 않으면 보드와 같습니다. 멤버는 제출·할 일, 작성 권한은 기록 전체입니다. 빌더 수정은 양식 작성자·보드 관리자만 가능합니다.",
       "members": "멤버",
       "membersHint": "켜면 보드 멤버 중에서 이 양식을 제출할 사람을 고릅니다.",
@@ -523,7 +524,7 @@
     },
     "orphan": {
       "title": "이전 응답",
-      "hint": "양식에서 삭제·변경된 항목의 제출 내용입니다. 시트에는 그대로 남아 있습니다.",
+      "hint": "양식에서 삭제한 항목에 받은 답입니다.",
       "deleted": "삭제된 항목"
     }
   },
@@ -780,7 +781,6 @@
     "bulkAria": "일괄 결재",
     "selected": "{{n}}건 선택",
     "approvable": " · 승인 가능 {{n}}건",
-    "bulkReason": "의견 (반려 시 필수)",
     "bulkReasonAria": "일괄 결재 의견",
     "bulkReject": "일괄 반려",
     "bulkApprove": "일괄 승인",
@@ -824,12 +824,9 @@
     "waitingStep": "{{step}} 대기",
     "mineProgress": "내가 제출한 응답의 승인 진행 상황입니다.",
     "currentApprover": "현재 승인자: {{name}}",
-    "comment": "의견",
-    "commentPlaceholder": "의견을 입력하세요",
+    "comment": "의견 (반려 시 필수)",
     "line": "결재선",
     "skipped": "결재 생략",
-    "commentOptional": "의견 (선택)",
-    "reasonPlaceholder": "승인·반려 사유",
     "cancelHint": "직전 승인을 취소하면 결재가 그 단계로 돌아갑니다.",
     "cancelApproval": "승인취소",
     "editor": {

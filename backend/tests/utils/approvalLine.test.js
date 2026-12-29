@@ -274,12 +274,15 @@ describe("approvalLine submit", () => {
     ]);
   });
 
-  test("group line replaces form fixed steps and keeps labels", () => {
+  test("group line replaces pick steps, keeps labels and the fixed approver", () => {
     const field = {
       label: "승인",
       required: true,
       approvalLine: {
-        steps: [{ order: 0, label: "교감", mode: "fixed", approver }],
+        steps: [
+          { order: 0, label: "담임", mode: "pick" },
+          { order: 1, label: "교감", mode: "fixed", approver },
+        ],
       },
     };
     const submitted = {
@@ -288,6 +291,7 @@ describe("approvalLine submit", () => {
       steps: [
         { mode: "pick", label: "부장", approver },
         { mode: "pick", label: "교장", approver: approverB },
+        { mode: "fixed", label: "위조", approver: approverB },
       ],
     };
     const options = {
@@ -296,12 +300,21 @@ describe("approvalLine submit", () => {
     };
     expect(validateApprovalSubmit(field, submitted, options)).toBeNull();
     const built = buildApprovalOnSubmit(field, submitted, options);
-    expect(built.steps).toHaveLength(2);
-    expect(built.steps[0].label).toBe("부장");
-    expect(built.steps[0].mode).toBe("pick");
-    expect(built.steps[0].approver).toEqual(approver);
-    expect(built.steps[1].label).toBe("교장");
-    expect(built.steps[1].approver).toEqual(approverB);
+    // 그룹에도 있는 고정 승인자는 고정 단계에서 한 번만 결재한다.
+    expect(built.steps.map((s) => [s.order, s.label, s.mode, s.approver.userId, s.status])).toEqual([
+      [0, "교장", "pick", approverB.userId, "pending"],
+      [1, "교감", "fixed", approver.userId, "waiting"],
+    ]);
+  });
+
+  test("an emptied group line still goes to the fixed approver", () => {
+    const options = { hasApprovalGroups: true, candidateIds: new Set(["kim"]) };
+    const optional = { ...fixedField, required: false };
+    const submitted = { lineSource: "group", version: 2, steps: [{ mode: "pick", label: "부장" }] };
+    expect(validateApprovalSubmit(optional, submitted, options)).toBeNull();
+    const built = buildApprovalOnSubmit(optional, submitted, options);
+    expect(built.overallStatus).toBe("pending");
+    expect(built.approver).toEqual(approver);
   });
 
   test("group line is ignored when the form has no groups", () => {
@@ -819,6 +832,14 @@ describe("applyApprovalCancel", () => {
       ok: false,
       message: "승인 데이터가 없습니다.",
     });
+  });
+
+  test("rejecting needs a reason on every path, approving does not", () => {
+    const pending = { ...midLine, currentStep: 0, steps: [step("담임", approver, "pending"), step("교감", approverB, "pending")] };
+    const field = {};
+    expect(applyApprovalAction(pending, field, "jo", "rejected", "  ")).toMatchObject({ ok: false, status: 400, message: "반려 사유를 적어 주세요." });
+    expect(applyApprovalAction(pending, field, "jo", "rejected", "날짜를 고쳐 주세요").value.overallStatus).toBe("rejected");
+    expect(applyApprovalAction(pending, field, "jo", "approved", "").ok).toBe(true);
   });
 
   test("a later approval keeps the cancel history", () => {

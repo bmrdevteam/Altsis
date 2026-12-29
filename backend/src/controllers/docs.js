@@ -62,7 +62,7 @@ const requestPreview = async (req, res) => {
   ]);
   if (!assembled || !form) return res.status(404).send({ message: __NOT_FOUND("form") });
   // 결재자가 양식 열람 권한이 없어도 결재할 문서는 볼 수 있게 양식도 함께 보낸다.
-  return res.status(200).send({ dbData: await draftData(req, assembled), form: { title: form.title, data: form.data || [] } });
+  return res.status(200).send({ dbData: await draftData(req, assembled), form: { title: form.title, data: form.data || [] }, filled: request.filled || {} });
 };
 
 /**

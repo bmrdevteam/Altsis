@@ -4,14 +4,26 @@ import { TUser } from "types/users";
 import { isSchoolManager } from "utils/schoolManager";
 
 export const emptyFormAccess = (): TBoardMembers => ({
-  groups: { manager: false, teacher: false, student: false },
+  groups: { manager: false, teacher: false, student: false, parent: false },
   users: [],
+});
+
+/** 활동의 대상으로 고를 수 있는 역할 묶음(서버 utils/formAccess.js와 같다) */
+export const FORM_MEMBER_GROUPS = ["manager", "teacher", "student", "parent"] as const;
+export type TFormGroup = (typeof FORM_MEMBER_GROUPS)[number];
+/** 작성 권한은 모든 응답을 보므로 학부모 전체에게는 열지 않는다. */
+export const FORM_WRITER_GROUPS: readonly TFormGroup[] = ["manager", "teacher", "student"];
+
+/** 대상에 든 묶음 안에서만 작성 권한을 남긴다. */
+export const writerGroupsWithin = (writers: TBoardMembers["groups"], members: TBoardMembers["groups"]) => ({
+  manager: writers.manager && members.manager,
+  teacher: writers.teacher && members.teacher,
+  student: writers.student && members.student,
 });
 
 export const isAccessListCustom = (access?: TBoardMembers | null): boolean => {
   if (!access) return false;
-  const g = access.groups || { manager: false, teacher: false, student: false };
-  return !!(g.manager || g.teacher || g.student || (access.users || []).length);
+  return FORM_MEMBER_GROUPS.some((group) => access.groups?.[group]) || (access.users || []).length > 0;
 };
 
 export const userMatchesAccessList = (
@@ -156,7 +168,10 @@ const isBoardMemberAsUser = (
   if (isSchoolManager(user, board.school || board.schoolId) && members.groups?.manager) return true;
   if (schoolRole === "teacher" && members.groups?.teacher) return true;
   if (schoolRole === "student" && members.groups?.student) return true;
+  if (schoolRole === "parent" && members.groups?.parent) return true;
+  // 역할을 모를 때만 학교 소속으로 본다. 역할이 있으면 위의 묶음만 따른다(서버 services/boards.js와 같다).
   if (
+    !schoolRole &&
     !isSeasonScopedBoard(board) &&
     isUserAssignedToSchool(user, board.schoolId) &&
     (members.groups?.teacher || members.groups?.student)

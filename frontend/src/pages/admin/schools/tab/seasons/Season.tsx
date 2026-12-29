@@ -53,6 +53,7 @@ import useAPIv2 from "hooks/useAPIv2";
 
 // functions
 import { objectDownloadAsJson } from "functions/functions";
+import { seasonFileOf } from "utils/seasonFile";
 
 type Props = {
   school: string;
@@ -184,7 +185,7 @@ const Season = (props: Props) => {
               onClick: (e: any) => {
                 SeasonAPI.RSeason({ params: { _id: e._id } }).then(
                   ({ season }) => {
-                    objectDownloadAsJson(season);
+                    objectDownloadAsJson(seasonFileOf(season));
                   }
                 );
               },

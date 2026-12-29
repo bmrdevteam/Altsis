@@ -1,5 +1,7 @@
 import { sentence } from "../messages/sentences.js";
 import { lineIssue } from "./approvalLineIssue.js";
+import { MAX_GROUP_MEMBERS, placeGroupSteps } from "./approvalGroup.js";
+export { MAX_APPROVAL_GROUPS, MAX_GROUP_MEMBERS, formHasApprovalGroups, sanitizeApprovalGroups } from "./approvalGroup.js";
 /**
  * Approval line (결재선) helpers — shared semantics for Alt Form approval fields.
  * Row value v2 shape + legacy v1 { approver, status, reason } normalization.
@@ -341,57 +343,6 @@ export function buildApprovalAccessOr(form, userId) {
   return conditions;
 }
 
-export const MAX_APPROVAL_GROUPS = 20;
-export const MAX_GROUP_MEMBERS = 50;
-
-export function formHasApprovalGroups(form) {
-  return Array.isArray(form?.approvalGroups) && form.approvalGroups.length > 0;
-}
-
-export function sanitizeApprovalGroups(raw) {
-  if (!Array.isArray(raw)) return [];
-  const out = [];
-  const seenIds = new Set();
-  for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    if (out.length >= MAX_APPROVAL_GROUPS) break;
-    let id = String(item.id || "").trim();
-    if (!id || seenIds.has(id)) {
-      id = `ag_${out.length}_${Date.now()}`;
-    }
-    seenIds.add(id);
-    const kind =
-      item.kind === "approver" || item.kind === "circulation"
-        ? item.kind
-        : "both";
-    const members = [];
-    const seenUsers = new Set();
-    const rawMembers = Array.isArray(item.members) ? item.members : [];
-    for (const m of rawMembers) {
-      if (members.length >= MAX_GROUP_MEMBERS) break;
-      const user = m?.user || m;
-      const userId = user?.userId ? String(user.userId) : "";
-      if (!userId || seenUsers.has(userId)) continue;
-      seenUsers.add(userId);
-      members.push({
-        label: String(m?.label || "").trim().slice(0, 200),
-        user: {
-          user: String(user.user || ""),
-          userId,
-          userName: String(user.userName || userId),
-        },
-      });
-    }
-    out.push({
-      id,
-      title: String(item.title || "").trim().slice(0, 200) || "그룹",
-      kind,
-      members,
-    });
-  }
-  return out;
-}
-
 export function isGroupSourcedLine(submitted, options = {}) {
   return (
     submitted?.lineSource === "group" && options.hasApprovalGroups === true
@@ -427,10 +378,10 @@ function finalizeBuiltSteps(steps, circulation) {
   };
 }
 
-function buildGroupSourcedSteps(submitted, options = {}) {
-  const raw = Array.isArray(submitted?.steps) ? submitted.steps : [];
+function buildGroupSourcedSteps(field, submitted, options = {}) {
+  // 고정 단계는 보내온 값을 믿지 않고 양식의 것을 쓴다(placeGroupSteps).
+  const raw = (Array.isArray(submitted?.steps) ? submitted.steps : []).filter((s) => s?.mode !== "fixed");
   if (raw.length > MAX_GROUP_MEMBERS) return { error: "too_many" };
-  if (raw.some((s) => s?.mode === "fixed")) return { error: "not_pick" };
   const candidates = options.approvalCandidates || options.candidateIds;
   const steps = [];
   for (let i = 0; i < raw.length; i += 1) {
@@ -450,14 +401,15 @@ function buildGroupSourcedSteps(submitted, options = {}) {
       actedAt: undefined,
     });
   }
-  return { steps: steps.filter((s) => s.approver?.userId) };
+  const picked = steps.filter((s) => s.approver?.userId);
+  return { steps: placeGroupSteps(getApprovalLineSteps(field), picked).filter((s) => s.approver?.userId).map((s) => ({ ...s, status: "waiting" })) };
 }
 
 /**
  * Build initial v2 approval value at submit time.
  * Empty pick steps are omitted. If nobody remains, the line is auto-approved.
- * Group-sourced lines (`lineSource: "group"`) replace the form line when the
- * form has approvalGroups.
+ * Group-sourced lines (`lineSource: "group"`) replace the form's pick steps when the
+ * form has approvalGroups. Fixed steps always stay.
  * @param {object} field
  * @param {any} submitted - client payload (v1 or partial v2)
  * @param {{
@@ -474,7 +426,7 @@ export function buildApprovalOnSubmit(field, submitted, options = {}) {
     options.circulationCandidates
   );
   if (isGroupSourcedLine(submitted, options)) {
-    const built = buildGroupSourcedSteps(submitted, options);
+    const built = buildGroupSourcedSteps(field, submitted, options);
     if (built.error) {
       return finalizeBuiltSteps([], circulation);
     }
@@ -505,6 +457,9 @@ export function buildApprovalOnSubmit(field, submitted, options = {}) {
   return finalizeBuiltSteps(steps, circulation);
 }
 
+const hasEmptyFixedStep = (field) =>
+  getApprovalLineSteps(field).some((s) => s.mode === "fixed" && !s.approver?.userId);
+
 /**
  * Validate submit payload. Fixed steps must have a form approver.
  * Empty pick steps are skipped; a required field needs at least one remaining approver.
@@ -533,8 +488,11 @@ export function validateApprovalSubmit(field, submitted, options = {}) {
   }
 
   if (isGroupSourcedLine(submitted, options)) {
-    const builtGroup = buildGroupSourcedSteps(submitted, options);
-    if (builtGroup.error === "too_many" || builtGroup.error === "not_pick") {
+    if (hasEmptyFixedStep(field)) {
+      return lineIssue(field, "approvalField", "FixedApproverMissing");
+    }
+    const builtGroup = buildGroupSourcedSteps(field, submitted, options);
+    if (builtGroup.error === "too_many") {
       return lineIssue(field, "approvalField", "LineUnverified");
     }
     if (builtGroup.error === "not_candidate") {
@@ -549,13 +507,13 @@ export function validateApprovalSubmit(field, submitted, options = {}) {
     return null;
   }
 
+  if (hasEmptyFixedStep(field)) {
+    return lineIssue(field, "approvalField", "FixedApproverMissing");
+  }
   const lineSteps = getApprovalLineSteps(field);
   const candidates = options.approvalCandidates || options.candidateIds;
   for (let i = 0; i < lineSteps.length; i += 1) {
     const s = lineSteps[i];
-    if (s.mode === "fixed" && !s.approver?.userId) {
-      return lineIssue(field, "approvalField", "FixedApproverMissing");
-    }
     if (s.mode === "pick") {
       const picked = pickApproverFromSubmit(s, i, lineSteps, submitted);
       if (picked?.userId && !resolveCandidate(picked, candidates)) {
@@ -714,7 +672,9 @@ export function isApprovalLocked(row, fields) {
 
 /**
  * Apply approve/reject for current user.
- * @returns {{ ok: true, value: object, nextApprover?: object, finished: boolean } | { ok: false, message: string }}
+ * 반려에는 사유가 있어야 한다. 화면마다 따로 확인하면 어긋나므로 여기 한 곳에서 거절한다.
+ * @returns {{ ok: true, value: object, nextApprover?: object, finished: boolean } | { ok: false, status?: number, message: string }}
+ *   status: 권한(403)이 아닌 까닭으로 거절할 때의 응답 코드
  */
 export function applyApprovalAction(value, field, userId, status, reason) {
   const v = normalizeApprovalValue(value, field);
@@ -730,6 +690,9 @@ export function applyApprovalAction(value, field, userId, status, reason) {
   }
   if (status !== "approved" && status !== "rejected") {
     return { ok: false, ...sentence("invalidApprovalStatus") };
+  }
+  if (status === "rejected" && !String(reason || "").trim()) {
+    return { ok: false, status: 400, ...sentence("rejectReasonNeeded") };
   }
 
   const now = new Date().toISOString();

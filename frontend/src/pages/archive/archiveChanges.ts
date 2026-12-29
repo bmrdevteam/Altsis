@@ -137,7 +137,8 @@ export const takeIncomingRows = (loaded: Cells[], base: Cells[], now: Cells[], f
     const merged = before && current ? takeIncoming(row, before, current, fields) : { row, base: row };
     // 내가 지웠고 저장이 아직인 줄은 다시 보이지 않는다.
     if (!before || current) next.rows.push(merged.row);
-    next.base.push(merged.base);
+    // 지우기 전에 본 값을 둔다. 그새 다른 사람이 고친 줄이면 저장할 때 묻는다.
+    next.base.push(before && !current ? before : merged.base);
   }
   for (const row of now) {
     if (loadedBy[row[ROW_ID]]) continue;
