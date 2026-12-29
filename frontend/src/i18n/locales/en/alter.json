@@ -16,8 +16,8 @@
     "siteNotPut": "Couldn't add this to the homepage. Close the code or run view, then press “Add to homepage”.",
     "appliedSyllabusOne": "Applied {{n}} draft item to the syllabus. Review and edit it, then save.",
     "appliedSyllabusMany": "Applied {{n}} draft items to the syllabus. Review and edit them, then save.",
-    "appliedArchiveOne": "Applied {{n}} draft field to the records. Review it, then press “Save changes”.",
-    "appliedArchiveMany": "Applied {{n}} draft fields to the records. Review them, then press “Save changes”.",
+    "appliedArchiveOne": "Applied {{n}} draft field to the records. Review it, then press “Save”.",
+    "appliedArchiveMany": "Applied {{n}} draft fields to the records. Review them, then press “Save”.",
     "appliedDocument": "Applied the document draft to the editor. Review and edit it, then save.",
     "appliedActivity": "Applied the activity form draft to the editor. Review and edit the form and settings, then save.",
     "appliedFormRefine": "Applied only the requested part to the editor. Review it, then save.",
@@ -605,7 +605,7 @@
     "archiveGuideEmpty": "No guidelines to choose. Add “Records” guidelines in the Alter library. The default criteria will be used.",
     "archiveScopeHint": "With “Fill empty fields only” on, fields that already have content are skipped. A table that looks empty may still be excluded if it has saved values.",
     "emptyStudentsOnly": "Unwritten students only",
-    "archiveNote": "Choose guidelines, items, and students, then press “Write”. After applying to the preview, save to the database with “Save changes”.",
+    "archiveNote": "Choose guidelines, items, and students, then press “Write”. After applying the preview, press “Save”.",
     "defaultBatch": "Default {{n}}",
     "allMax": "All (max {{max}})",
     "maxStudentsSplit": "Choose up to {{max}} at a time to draft. You can run it several times in parts.",
@@ -1750,7 +1750,6 @@
       "templatePeopleMissing": "People in the template (such as approvers) whose accounts no longer exist are left blank: {{n}}.",
       "templateNoPeriod": "With no start and due date, the per-weekday setting is turned off.",
       "formalNumbers": "Numbers not mentioned in the conversation: {{list}}. Check that they are right.",
-      "formalDropped": "This group leaves out the form's fixed approvers: {{list}}.",
       "dayEventsTwo": "School events that day: {{list}}, {{other}}."
     },
     "summary": {

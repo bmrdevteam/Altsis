@@ -3,18 +3,19 @@ import { Trans } from "react-i18next";
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import style from "style/pages/archive.module.scss";
-import React, { useRef, useEffect, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Popup from "components/popup/Popup";
 import Callout from "components/callout/Callout";
 import _ from "lodash";
 import { objectDownloadAsXlxs } from "functions/functions";
 import * as xlsx from "xlsx";
 import { EXCEL_ROW_COLUMN, ROW_ID } from "../archiveChanges";
+import { ArchiveFile, originSheet, readArchiveFile } from "../archiveExcelFile";
 
 const ExcelPopup = (props: {
   type: "array" | "object";
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
-  onApply: (rows: any[]) => void;
+  onApply: (file: ArchiveFile) => void;
   fields: any[];
   pid: string;
   archiveList: any[];
@@ -27,53 +28,20 @@ const ExcelPopup = (props: {
   // popup activation
   const [isAddPopupActive, setIsAddPopupActive] = useState<boolean>(false);
 
-  const [data, setData] = useState<any[]>([]);
+  const [file, setFile] = useState<ArchiveFile | null>(null);
+  const data = useMemo(() => {
+    const students = _.keyBy(props.archiveList, "_id");
+    return (file?.rows ?? []).flatMap((row) => (students[row._id] ? [{ ..._.pick(students[row._id], ["userName"]), ...row }] : []));
+  }, [file, props.archiveList]);
 
-  useEffect(() => {
-    if (selectedFile) {
-      parseFile(selectedFile);
+  const parseFile = async (chosen: File) => {
+    const read = readArchiveFile(xlsx.read(await chosen.arrayBuffer(), { type: "array" }), props.pid, props.fields);
+    if (typeof read === "string") {
+      alert(i18n.t(`pages:archive.excel.${read}`, { name: props.pid }));
+      return;
     }
-  }, [selectedFile]);
-
-  const parseFile = (file: any) => {
-    var reader = new FileReader();
-
-    reader.onload = function () {
-      const fileData = reader.result;
-      const wb = xlsx.read(fileData, { type: "binary" });
-      let rowObjList: any[] = xlsx.utils.sheet_to_json(
-        wb.Sheets[wb.SheetNames[0]]
-      );
-      const data: any[] = [];
-      for (let i = 1; i < rowObjList.length; i++) {
-        if ("#_id" in rowObjList[i]) {
-          const archive = _.find(
-            props.archiveList,
-            (a) => a._id === rowObjList[i]["#_id"]
-          );
-          if (archive) {
-            const item: { [key: string]: string } = {
-              _id: archive._id,
-              grade: archive.grade,
-              userName: archive.userName,
-              userId: archive.userId,
-              registration: archive.registration,
-              [ROW_ID]: rowObjList[i][EXCEL_ROW_COLUMN],
-            };
-            for (let field of props.fields) {
-              if (field.type === "file" || field.type === "file-image") {
-                item[field.label] = archive[field.label];
-              } else {
-                item[field.label] = rowObjList[i][field.label];
-              }
-            }
-            data.push(item);
-          }
-        }
-      }
-      setData(data);
-    };
-    reader.readAsBinaryString(file);
+    setSelectedFile(chosen);
+    setFile(read);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -85,7 +53,7 @@ const ExcelPopup = (props: {
       alert(i18n.t("pages:archive.badFileType"));
       return;
     }
-    setSelectedFile(e.target.files[0]);
+    await parseFile(e.target.files[0]);
   };
 
   const handleProfileUploadButtonClick = (
@@ -150,6 +118,7 @@ const ExcelPopup = (props: {
             };
           }),
         },
+        originSheet(props.pid, props.rows, _.uniq(props.archiveList.map((a) => a._id)), props.fields),
       ],
     });
   };
@@ -235,10 +204,10 @@ const ExcelPopup = (props: {
           <Button
             type={"ghost"}
             onClick={() => {
-              if (!selectedFile) {
+              if (!file) {
                 alert(i18n.t("pages:archive.excel.pickFile"));
               } else {
-                props.onApply(data);
+                props.onApply(file);
               }
             }}
             style={{

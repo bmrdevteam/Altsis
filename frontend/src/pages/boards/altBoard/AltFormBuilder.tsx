@@ -18,7 +18,7 @@ import i18n from "i18n";
 import UserTextTrans from "i18n/UserTextTrans";
 import { weekdayLabel } from "i18n/format";
 import style from "./altBoard.module.scss";
-import { TBoard, TMemberUser } from "types/board";
+import { TBoard, TBoardMembers, TMemberUser } from "types/board";
 import {
   TAltForm,
   TAltFormField,
@@ -49,8 +49,12 @@ import useScrollSpy from "hooks/useScrollSpy";
 import { sanitizeHttpUrl } from "./formDocLink";
 import {
   emptyFormAccess,
+  FORM_MEMBER_GROUPS,
+  FORM_WRITER_GROUPS,
   isAccessListCustom,
   selectedIdsFromAccess,
+  TFormGroup,
+  writerGroupsWithin,
 } from "./formAccess";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { settingsShown, useFormSource } from "./formSource";
@@ -117,21 +121,21 @@ import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
 import ConditionOptionSelect from "./ConditionOptionSelect";
 import DateWindowEditor from "./DateWindowEditor";
 
-const ACCESS_GROUP_IDS = ["manager", "teacher", "student"] as const;
-
 const AccessGroupChips = ({
+  ids,
   value,
   onToggle,
   allowed,
 }: {
-  value: { manager: boolean; teacher: boolean; student: boolean };
-  onToggle: (id: "manager" | "teacher" | "student") => void;
-  allowed?: { manager: boolean; teacher: boolean; student: boolean };
+  ids: readonly TFormGroup[];
+  value: TBoardMembers["groups"];
+  onToggle: (id: TFormGroup) => void;
+  allowed?: TBoardMembers["groups"];
 }) => (
   <div className={style.formAccessGroups} role="group" aria-label={i18n.t("forms:builder.settings.role")}>
-    {ACCESS_GROUP_IDS.map((id) => {
-      const enabled = allowed ? allowed[id] : true;
-      const selected = enabled && value[id];
+    {ids.map((id) => {
+      const enabled = !allowed || !!allowed[id];
+      const selected = enabled && !!value[id];
       return (
         <button
           key={id}
@@ -814,13 +818,7 @@ const AltFormBuilder = ({
           : emptyFormAccess(),
         writers: restrictWriters
           ? {
-              groups: restrictMembers
-                ? {
-                    manager: writerGroups.manager && memberGroups.manager,
-                    teacher: writerGroups.teacher && memberGroups.teacher,
-                    student: writerGroups.student && memberGroups.student,
-                  }
-                : writerGroups,
+              groups: restrictMembers ? writerGroupsWithin(writerGroups, memberGroups) : writerGroups,
               users: boardMembers.filter((m) => {
                 const id = String(m.user);
                 if (!writerIds.includes(id)) return false;
@@ -3941,6 +3939,7 @@ const AltFormBuilder = ({
                       <div className={style.formAccessField}>
                         <span className={style.formAccessSubLabel}>{t("builder.settings.role")}</span>
                         <AccessGroupChips
+                          ids={FORM_MEMBER_GROUPS}
                           value={memberGroups}
                           onToggle={(id) =>
                             setMemberGroups((prev) => ({
@@ -3987,6 +3986,7 @@ const AltFormBuilder = ({
                       <div className={style.formAccessField}>
                         <span className={style.formAccessSubLabel}>{t("builder.settings.role")}</span>
                         <AccessGroupChips
+                          ids={FORM_WRITER_GROUPS}
                           value={writerGroups}
                           allowed={restrictMembers ? memberGroups : undefined}
                           onToggle={(id) =>

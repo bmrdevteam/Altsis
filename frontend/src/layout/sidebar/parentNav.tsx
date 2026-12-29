@@ -5,6 +5,7 @@
 import i18n from "i18n";
 import Svg from "../../assets/svg/Svg";
 import { TSchool } from "types/schools";
+import { parentCoursesOpen } from "utils/parentCourses";
 import type { INavLink } from "./SidebarData";
 
 /** 학부모가 볼 수 있는 기록 양식 이름 */
@@ -20,7 +21,7 @@ export const parentNavLinks = (
   tr: (key: string) => string = (key) => i18n.t(key as "common:nav.guide")
 ): INavLink[] => {
   const links: INavLink[] = [];
-  if (school?.parentAccess?.courses !== false) {
+  if (parentCoursesOpen(school)) {
     links.push({
       title: "courses",
       name: tr("common:nav.courses"),

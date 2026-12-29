@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-74ff458a44488655 -->
+<!-- guide-source-ko: sha256-230a32a81371fb26 -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->
@@ -89,12 +89,12 @@ Lessons: [Teach it your standards](../learn/alter.md#library), [Turn on Alter](.
 Ask about school data and see the answer in a table.
 
 - **Who**: Teachers, admins
-- **Where**: Alter › Skills › Search
+- **Where**: Alter › Agent
 
 **What it does**
 
 - It looks through courses, enrollments, evaluations, records, events, and board posts.
-- See tables and totals, and download them as CSV.
+- See tables and totals, and download them as Excel.
 
 **Good to know**
 

@@ -148,6 +148,8 @@ export function objectDownloadAsXlxs(props: {
     title?: string;
     header: string[];
     data: any[];
+    /** 엑셀에서 보이지 않게 둔다(다시 올릴 때 프로그램이 읽는 자료) */
+    hidden?: boolean;
   }[];
 }) {
   const wb = xlsx.utils.book_new();
@@ -164,6 +166,8 @@ export function objectDownloadAsXlxs(props: {
     );
     xlsx.utils.book_append_sheet(wb, ws, sheet.title ?? `sheet${i + 1}`);
   }
+
+  wb.Workbook = { Sheets: props.sheets.map((sheet) => ({ Hidden: sheet.hidden ? 1 : 0 })) };
 
   xlsx.writeFile(wb, props.title ? props.title + ".xlsx" : "data.xlsx");
 }

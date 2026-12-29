@@ -3,7 +3,8 @@ import Select from "components/select/Select";
 import style from "style/pages/docs/docs.module.scss";
 
 type Props = {
-  forms: { _id: string; title: string }[];
+  /** kept: 보관하거나 지운 양식(발급본만 본다) */
+  forms: { _id: string; title: string; kept?: boolean }[];
   selected?: string;
   onSelect: (id: string) => void;
 };
@@ -15,7 +16,7 @@ export default function DocFormPick({ forms, selected, onSelect }: Props) {
       <Select
         style={{ borderRadius: "8px" }}
         selectedValue={selected}
-        options={forms.map((form) => ({ text: form.title, value: form._id }))}
+        options={forms.map((form) => ({ text: form.kept ? i18n.t("pages:docs.keptForm", { title: form.title }) : form.title, value: form._id }))}
         onChange={(id: string) => onSelect(id)}
       />
     </div>

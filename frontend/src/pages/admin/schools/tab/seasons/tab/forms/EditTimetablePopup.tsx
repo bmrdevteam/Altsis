@@ -36,6 +36,7 @@ import Table from "components/tableV2/Table";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useEffect, useState } from "react";
 import { TSeason } from "types/seasons";
+import { timetableFormGaps } from "./timetableFormCheck";
 
 type Props = {
   _id: string;
@@ -59,6 +60,27 @@ const Index = (props: Props) => {
 
     return () => {};
   }, []);
+
+  /** 요일이나 시간을 읽을 수 없는 양식이면 고르기 전에 알린다. 고른 뒤 수업이 들어가면 바꿀 수 없다. */
+  const goAhead = async (id: string) => {
+    try {
+      const { form } = await FormAPI.RForm({ params: { _id: id } });
+      const { days, rows } = timetableFormGaps(form?.data);
+      if (!days.length && !rows.length) return true;
+      return window.confirm(
+        [
+          days.length ? i18n.t("admin:seasons.forms.gapDays", { list: days.join(", ") }) : "",
+          rows.length ? i18n.t("admin:seasons.forms.gapRows", { list: rows.join(", ") }) : "",
+          i18n.t("admin:seasons.forms.gapAsk"),
+        ]
+          .filter(Boolean)
+          .join("\n")
+      );
+    } catch (err) {
+      ALERT_ERROR(err);
+      return false;
+    }
+  };
 
   return (
     <Popup
@@ -85,7 +107,8 @@ const Index = (props: Props) => {
             text: i18n.t("admin:c.select"),
             key: "select",
             type: "button",
-            onClick: (e: any) => {
+            onClick: async (e: any) => {
+              if (!(await goAhead(e._id))) return;
               SeasonAPI.USeasonFormTimetable({
                 params: { _id: props._id },
                 data: { form: e._id },

@@ -21,6 +21,13 @@ export function isWebPushSupported(): boolean {
   );
 }
 
+/** 이 기기의 푸시 등록. 등록한 적이 없으면 null (ready는 등록이 없으면 끝나지 않아 쓰지 않는다) */
+const currentSubscription = async (): Promise<PushSubscription | null> => {
+  if (!isWebPushSupported()) return null;
+  const registration = await navigator.serviceWorker.getRegistration();
+  return (await registration?.pushManager.getSubscription()) ?? null;
+};
+
 export function useWebPush() {
   const { NotificationAPI } = useAPIv2();
 
@@ -87,34 +94,22 @@ export function useWebPush() {
     return true;
   }, [NotificationAPI, ensureServiceWorker]);
 
+  /** 이 기기에서만 끈다. 다른 기기의 등록은 그대로 두고, 남은 기기가 없으면 서버가 계정의 스위치도 끈다. */
   const disableWebPush = useCallback(async () => {
-    if ("serviceWorker" in navigator) {
-      const registration = await navigator.serviceWorker.ready.catch(() => null);
-      const subscription = await registration?.pushManager
-        .getSubscription()
-        .catch(() => null);
-      if (subscription) {
-        const endpoint = subscription.endpoint;
-        await subscription.unsubscribe().catch(() => {
-          // best-effort
-        });
-        await NotificationAPI.DPushSubscription({
-          query: { endpoint },
-        }).catch(() => {
-          // best-effort
-        });
-      } else {
-        await NotificationAPI.DPushSubscription({}).catch(() => {
-          // best-effort
-        });
-      }
-    }
-
-    await NotificationAPI.UNotificationSettings({
-      data: { webPushEnabled: false },
+    const subscription = await currentSubscription();
+    if (!subscription) return;
+    await NotificationAPI.DPushSubscription({ query: { endpoint: subscription.endpoint } });
+    await subscription.unsubscribe().catch(() => {
+      // best-effort: 서버의 등록은 이미 지웠다
     });
+  }, [NotificationAPI]);
 
-    return true;
+  /** 이 기기가 지금 로그인한 사람의 잠금화면 알림을 받는 중인지 */
+  const readDeviceOn = useCallback(async () => {
+    const subscription = await currentSubscription();
+    if (!subscription) return false;
+    const { on } = await NotificationAPI.RPushDevice({ query: { endpoint: subscription.endpoint } });
+    return on;
   }, [NotificationAPI]);
 
   const sendTestPush = useCallback(async () => {
@@ -125,6 +120,7 @@ export function useWebPush() {
     isWebPushSupported: isWebPushSupported(),
     enableWebPush,
     disableWebPush,
+    readDeviceOn,
     ensureServiceWorker,
     sendTestPush,
   };
