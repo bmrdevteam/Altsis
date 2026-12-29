@@ -1,41 +1,28 @@
 import i18n from "i18n";
 import { avatarFallback, profileSrc } from "utils/avatarFallback";
+import type { TMentionCandidate } from "./useMentionSuggest";
 import style from "./boardChatWorkspace.module.scss";
 
-export type TMentionCandidate = {
-  user: string;
-  userId: string;
-  userName: string;
-  profile?: string;
-};
-
 type Props = {
-  query: string;
-  candidates: TMentionCandidate[];
+  list: TMentionCandidate[];
+  /** 지금 고를 줄 (Enter를 누르면 들어갈 사람) */
+  active: number;
   onPick: (candidate: TMentionCandidate) => void;
 };
 
 /** 입력 중 "@"를 치면 입력창 위에 뜨는 사람 목록 */
-const BoardChatMentionSuggest = ({ query, candidates, onPick }: Props) => {
-  const q = query.toLowerCase();
-  const list = candidates
-    .filter(
-      (c) =>
-        !q ||
-        c.userName.toLowerCase().includes(q) ||
-        c.userId.toLowerCase().includes(q)
-    )
-    .slice(0, 6);
+const BoardChatMentionSuggest = ({ list, active, onPick }: Props) => {
   if (list.length === 0) return null;
   return (
     <div className={style.mention_suggest} role="listbox" aria-label={i18n.t("boards:chat.mentionAria")}>
-      {list.map((c) => (
+      {list.map((c, i) => (
         <button
           key={c.user}
           type="button"
           role="option"
-          aria-selected={false}
-          className={style.mention_option}
+          aria-selected={i === active}
+          tabIndex={-1}
+          className={`${style.mention_option} ${i === active ? style.mention_active : ""}`}
           // 입력창 포커스를 빼앗지 않게 mousedown에서 고른다
           onMouseDown={(e) => {
             e.preventDefault();

@@ -744,7 +744,20 @@
       "title": "Chat icon",
       "hint": "The icon shown in the message list. Its color follows the board cover.",
       "auto": "Auto",
-      "aria": "{{icon}} icon"
+      "name": {
+        "forum": "Conversation",
+        "chatBubble": "Speech bubble",
+        "school": "School",
+        "users": "People",
+        "editNote": "Writing",
+        "pin": "Pin",
+        "eventCalendar": "Calendar",
+        "menuBook": "Book",
+        "article": "Document",
+        "dashboard": "Board",
+        "meetingRoom": "Classroom",
+        "sparkle": "Sparkle"
+      }
     },
     "userList": {
       "title": "{{title}} ({{n}})",

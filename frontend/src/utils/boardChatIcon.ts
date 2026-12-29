@@ -22,8 +22,9 @@ export type TBoardChatIcon = (typeof BOARD_CHAT_ICONS)[number];
 export const isBoardChatIcon = (value: unknown): value is TBoardChatIcon =>
   typeof value === "string" && (BOARD_CHAT_ICONS as readonly string[]).includes(value);
 
-/** 보드 이름 첫 글자 (빈 이름이면 "#") */
+/** 보드 이름의 첫 글자나 숫자 ("[3반] 공지"는 "3"). 글자가 없으면 맨 앞 기호, 빈 이름이면 "#" */
 export const boardInitial = (name?: string | null) => {
-  const first = Array.from((name || "").trim())[0];
+  const chars = Array.from((name || "").trim());
+  const first = chars.find((char) => /[\p{L}\p{N}]/u.test(char)) || chars[0];
   return first ? first.toUpperCase() : "#";
 };

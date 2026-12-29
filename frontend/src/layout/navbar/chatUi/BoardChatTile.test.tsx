@@ -7,6 +7,11 @@ describe("BoardChatTile", () => {
     expect(screen.getByTestId("board-chat-tile")).toHaveTextContent("수");
   });
 
+  it.each([["[3반] 공지", "3"], ["「수학」 탐구", "수"], ["🎉", "🎉"], ["", "#"]])("이름 %s은 %s로 보인다", (name, shown) => {
+    render(<BoardChatTile boardId="b1" boardName={name} />);
+    expect(screen.getByTestId("board-chat-tile")).toHaveTextContent(shown);
+  });
+
   it("표지 이미지가 있으면 이미지를 쓴다", () => {
     render(<BoardChatTile boardId="b1" boardName="수학" coverImage="https://x/c.png" />);
     const tile = screen.getByTestId("board-chat-tile");
