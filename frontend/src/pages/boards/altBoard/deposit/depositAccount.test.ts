@@ -1,25 +1,21 @@
 import type { TAltFormField } from "types/altForm";
-import { amountText, BANK_CODES, bankName, depositPatch, fieldKindLabel, isDepositField, parseAmount, payApps } from "./depositAccount";
+import i18n from "i18n";
+import { accountLine, amountText, BANK_CODES, bankName, depositPatch, fieldKindLabel, isDepositField, parseAmount, shareText } from "./depositAccount";
 
 const value = { bank: "004", account: "000-0000-0000", holder: "예시학교", amount: 12000 };
 const field = (extra: Partial<TAltFormField>) => ({ _id: "f", label: "", type: "content", ...extra } as TAltFormField);
 
-test("앱 주소에 은행, 숫자만 남긴 계좌, 금액을 채운다", () => {
-  expect(payApps(value)).toEqual([
-    { id: "kakaopay", url: "kakaopay://money/to/bank?bank_code=004&bank_account_number=00000000000&amount=12000" },
-    { id: "toss", url: `supertoss://send?bank=${encodeURIComponent("국민")}&accountNo=00000000000&amount=12000` },
-  ]);
+test("복사할 계좌에는 화면 언어와 상관없이 한국어 은행 이름이 붙는다", async () => {
+  expect(accountLine(value)).toBe("국민은행 000-0000-0000");
+  expect(accountLine({ ...value, bank: "" })).toBe("000-0000-0000");
+  await i18n.changeLanguage("en");
+  expect(accountLine(value)).toBe("국민은행 000-0000-0000");
+  await i18n.changeLanguage("ko");
 });
 
-test("금액이 없으면 싣지 않고, 토스 이름을 모르는 은행은 토스를 뺀다", () => {
-  expect(payApps({ ...value, amount: undefined, bank: "039" })).toEqual([
-    { id: "kakaopay", url: "kakaopay://money/to/bank?bank_code=039&bank_account_number=00000000000" },
-  ]);
-});
-
-test("은행이나 계좌가 비면 열 앱이 없다", () => {
-  expect(payApps({ ...value, bank: "" })).toEqual([]);
-  expect(payApps({ ...value, account: "-" })).toEqual([]);
+test("공유할 글에는 있는 것만 적는다", () => {
+  expect(shareText("버스비", value)).toBe("버스비 12,000원\n국민은행 000-0000-0000\n예시학교");
+  expect(shareText(" ", { ...value, amount: undefined, holder: "" })).toBe("국민은행 000-0000-0000");
 });
 
 test("은행마다 이름이 있고 겹치지 않는다", () => {
