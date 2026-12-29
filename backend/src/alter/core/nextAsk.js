@@ -31,6 +31,9 @@ export const splitNextAsk = (raw) => {
 };
 
 const ASKING = " 줘";
+/** 표시 대신 붙인 꼬리표(「다음 부탁: 준비물을 체크리스트로 정리해 줘」, 2026-12-29 ch-09c·06b·04d). */
+const LABEL = "다음 부탁:";
+const unlabeled = (part) => (part.trim().startsWith(LABEL) ? part.trim().slice(LABEL.length) : part).trim();
 /**
  * 표시 없이 홀로 선 추천 줄(「이 안내문에 참여 신청 방법 항목을 추가해 줘」가 답 한가운데 남았다, 2026-12-29 ch-10d·22d).
  * 앞줄이 「이렇게 말씀해 보세요:」로 이끄는 예시와, 답의 첫 줄은 그대로 둔다.
@@ -38,10 +41,10 @@ const ASKING = " 줘";
 export const splitBareAsk = (raw) => {
   const parts = String(raw || "").split(/\n{2,}/);
   const at = parts.findIndex((part, i) => {
-    const line = part.trim().replace(/\.$/, "");
+    const line = unlabeled(part).replace(/\.$/, "");
     return i > 0 && line.length <= NEXT_ASK_MAX && !/[\n「」"“:|]|^[-*#>\d]/.test(line) && line.slice(-ASKING.length) === ASKING && !parts[i - 1].trim().endsWith(":");
   });
-  return at < 0 ? { text: String(raw || ""), ask: "" } : { text: parts.filter((_, i) => i !== at).join("\n\n").trimEnd(), ask: parts[at].trim() };
+  return at < 0 ? { text: String(raw || ""), ask: "" } : { text: parts.filter((_, i) => i !== at).join("\n\n").trimEnd(), ask: unlabeled(parts[at]) };
 };
 
 /** 견줄 때 보지 않는 글자: 띄어쓰기와 문장부호·따옴표. */

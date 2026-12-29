@@ -164,3 +164,10 @@ test("앞에서 메모를 여러 줄로 준 대화에서도 문서에 덧붙인 
   expect(await run({})).toContain("제가 정해 넣은 내용입니다: 「교대 요청은 배정일 전날까지 교무실에 알립니다.」");
   expect(await run({ files: [{ text: "교대 규정" }] })).not.toContain("정해 넣은");
 });
+
+test("묽히는 글인지는 앞 대화까지 보고, 거꾸로 적은 산의 순서를 바로잡는다(ch-19c)", async () => {
+  const history = [{ role: "user", content: "실험 안내로 정리해 줘." }, { role: "assistant", content: "묽은 황산 만들기 순서입니다." }];
+  const text = "비커에 물을 먼저 담습니다. 물에 진한 황산을 붓지 않습니다.";
+  const { result } = await OUTCOME_STEP.run({ result: { text, steps: [] } }, { mode: "chat", writeTools: new Set(), reviewGenerate: async () => ({ text: "OK" }), input: { message: "순서 바로잡아 줘.", history } });
+  expect(result.text).toBe("비커에 물을 먼저 담습니다. 진한 황산에 물을 붓지 않습니다.");
+});
