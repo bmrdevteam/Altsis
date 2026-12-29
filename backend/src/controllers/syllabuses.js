@@ -1290,7 +1290,6 @@ export const createAltBoard = async (req, res) => {
       schoolName: syllabus.schoolName,
       name: syllabus.classTitle,
       slug,
-      description: `${syllabus.classTitle} Alt Board`,
       creator: req.user._id,
       creatorId: req.user.userId,
       creatorName: req.user.userName,
