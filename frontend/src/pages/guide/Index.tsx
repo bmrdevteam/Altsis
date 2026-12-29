@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { MouseEvent, useLayoutEffect, useMemo, useRef } from "react";
+import { MouseEvent, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { MarkdownViewer } from "components/markdown";
 import { useAuth } from "contexts/authContext";
@@ -14,6 +14,7 @@ import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "./guideDocs.generated";
 import { guideDocsFor } from "./guideLocale";
 import {
   allowedGuideSet,
+  captionGuideImages,
   defaultGuidePath,
   docKeyFromSearch,
   guideBaseFromPathname,
@@ -65,6 +66,9 @@ const Guide = () => {
     );
   }, [docs, docKey, guideBase]);
 
+  // 화면에 그릴 글. Alter에게 주는 글(위 markdown)에는 그림 설명을 되풀이하지 않는다
+  const shown = useMemo(() => captionGuideImages(markdown), [markdown]);
+
   const pageTitle = useMemo(
     () => guideDocTitle(docs[docKey || ""] || "", "Altsis 안내"),
     [docs, docKey]
@@ -108,6 +112,22 @@ const Guide = () => {
       return;
     }
     if (!location.hash) root.scrollTop = 0;
+  }, [location.hash, markdown]);
+
+  // 위쪽 그림이 늦게 뜨면 소제목이 밀려난다. 사용자가 움직이기 전까지는 그림이 뜰 때마다 그 자리로 다시 맞춘다
+  useEffect(() => {
+    const root = bodyRef.current;
+    if (!root || !location.hash) return;
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"];
+    const settle = () =>
+      queryByHashId(root, location.hash)?.scrollIntoView({ block: "start" });
+    const stop = () => {
+      root.removeEventListener("load", settle, true);
+      events.forEach((name) => window.removeEventListener(name, stop));
+    };
+    root.addEventListener("load", settle, true);
+    events.forEach((name) => window.addEventListener(name, stop));
+    return stop;
   }, [location.hash, markdown]);
 
   const onBodyClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -177,7 +197,7 @@ const Guide = () => {
       </nav>
       <div ref={bodyRef} className={style.body} onClick={onBodyClick}>
         {docKey ? (
-          <MarkdownViewer content={markdown} className={style.doc} />
+          <MarkdownViewer content={shown} className={style.doc} />
         ) : (
           <div className={style.missing}>
             <p>{i18n.t("pages:guide.notFound")}</p>
