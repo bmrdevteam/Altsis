@@ -150,7 +150,9 @@ const clausesOf = (...texts) => texts.join("\n").split(/[.,!?\n]/);
 const leftOpen = (ctx) => clausesOf(ctx.userMessage ?? ctx.message, ctx.heard).some((part) => part.includes(LEFT_OPEN) || (part.includes(SIGN_LINE) && (part.includes(EMPTIED) || part.replace(/\s+/g, "").includes(NOT_PICKED))));
 /** 사용자가 결재선을 두고 한 말 한 마디. 비워 두라는 뜻인지는 모델이 가른다(formalSheet.js leaveOrAsk). */
 const TALK_CHARS = 60;
-const lineTalk = (ctx) => (clausesOf(ctx.userMessage ?? ctx.message ?? "", ctx.userHeard ?? "").find((part) => part.includes(`${SIGN_LINE}선`) || part.includes(`${SIGN_LINE}자`)) || "").trim().slice(0, TALK_CHARS);
+const LINE_NAME = "결재선";
+const SIGNER_NAME = "결재자";
+const lineTalk = (ctx) => (clausesOf(ctx.userMessage ?? ctx.message ?? "", ctx.userHeard ?? "").find((part) => part.includes(LINE_NAME) || part.includes(SIGNER_NAME)) || "").trim().slice(0, TALK_CHARS);
 
 const commitFormal = async (ctx, data, hit) => {
   const built = buildFormalResponse(hit.form, data, await formalFacts(ctx, hit));
