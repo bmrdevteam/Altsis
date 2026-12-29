@@ -1,6 +1,6 @@
 import i18n from "i18n";
 import { MouseEvent, useLayoutEffect, useMemo, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { MarkdownViewer } from "components/markdown";
 import { useAuth } from "contexts/authContext";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
@@ -131,7 +131,10 @@ const Guide = () => {
       }`}
     >
       <nav className={style.toc} aria-label={i18n.t("pages:guide.tocLabel")}>
-        <span className={style.toc_title}>{i18n.t("pages:guide.title")}</span>
+        {/* 문서를 보다가 따라 하기·기능이 있는 Altsis 페이지로 돌아간다 */}
+        <Link className={style.toc_title} to={guideBase}>
+          {i18n.t("pages:guide.title")}
+        </Link>
         <button
           type="button"
           className={`${style.toc_home} ${

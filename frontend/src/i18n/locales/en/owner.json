@@ -763,7 +763,16 @@
     },
     "loadFailed": "Could not load settings. Try again later.",
     "checking": "Checking…",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "front": {
+      "title": "Altsis pages",
+      "home": "Front page",
+      "start": "Get Altsis",
+      "placeholder": "Short web page address",
+      "closed": "This address does not open now, so the default page is shown.",
+      "files": "Download the defaults",
+      "hint": "Open the file as a web page on a board, edit it, then enter its short address from external sharing above."
+    }
   },
   "starter": {
     "title": "Starter forms",

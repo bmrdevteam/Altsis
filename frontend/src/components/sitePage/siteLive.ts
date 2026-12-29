@@ -9,6 +9,8 @@ import { linkEmbeds } from "./siteEmbed";
 /** allow-same-origin을 넣지 않는다. 폼은 제출 이벤트가 와야 해서 열고, 보내는 것은 규칙(form-action)이 막는다. */
 export const LIVE_SANDBOX = "allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox";
 export const PRINT_MESSAGE = "altsis-site-print";
+/** 문서 안에서 앱의 주소(/로 시작)를 눌렀다고 앱에 알리는 글의 이름. 듣는 화면(첫 페이지)이 정해 둔 자리만 연다. */
+export const SITE_GO = "altsisSiteGo";
 
 const SCRIPT_URL = /^\s*javascript:/i;
 
@@ -20,7 +22,7 @@ export const isLiveSite = (html: string): boolean =>
  * 떼어 놓은 iframe에서 달라지는 것을 메운다.
  * - 저장소(localStorage·sessionStorage)는 읽기만 해도 오류라, 보는 동안만 기억하는 것으로 바꾼다.
  * - 문서 안 링크(#)는 앱의 주소로 풀려 앱이 열리므로 직접 옮기고, 바깥 링크는 새 창으로 연다.
- *   쪽이 여럿이면 그 자리가 든 쪽을 펼친다(sitePages.ts와 같은 표시).
+ *   쪽이 여럿이면 그 자리가 든 쪽을 펼친다(sitePages.ts와 같은 표시). 앱의 주소(/로 시작)는 앱에 알리기만 한다.
  */
 const HELPER = `<script>(() => {
   const memory = () => {
@@ -53,7 +55,7 @@ const HELPER = `<script>(() => {
         if (page) document.querySelectorAll("main[data-page]").forEach((one) => one.toggleAttribute("data-here", one === page));
         if (target && target === page) scrollTo({ top: 0 });
         else target?.scrollIntoView();
-      }
+      } else if (/^\\/[^/]/.test(href)) parent.postMessage({ ${SITE_GO}: href }, "*");
     }
   });
   addEventListener("message", (event) => {

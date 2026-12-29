@@ -83,7 +83,7 @@ import ArchiveViwerField from "pages/archiveViewer/Pid";
 import ChildArchive from "pages/archiveViewer/ChildArchive";
 import Docs from "pages/docs/Index";
 import AlterLibrary from "pages/alterLibrary/Index";
-import Guide from "pages/guide/Index";
+import GuidePlace, { FrontDoor } from "pages/altsis/GuidePlace";
 import StylePreview from "pages/stylePreview/StylePreview";
 import AcademySite from "pages/share/AcademySite";
 import SharedDocument from "pages/share/SharedDocument";
@@ -142,6 +142,7 @@ function RouterPage() {
             {/* ----------------------------------------------------- */}
 
             {/* basic routes (no prefix) */}
+            <Route index element={<FrontDoor />} />
             <Route
               path="login"
               element={
@@ -167,8 +168,10 @@ function RouterPage() {
             <Route path="apps/p/:token" element={<PublicAltApp />} />
             <Route path="share/:token" element={<SharedSite />} />
             <Route path="share/:academyId/:secret" element={<SharedDocument />} />
-            <Route path="guide" element={<Guide />} />
-            <Route path="guide/*" element={<Guide />} />
+            <Route path="guide" element={<GuidePlace />} />
+            {/* 「guide/*」만 두면 /guide/learn이 아래 :academyId/:schoolId의 첫 화면으로 읽힌다 */}
+            <Route path="guide/:page" element={<GuidePlace />} />
+            <Route path="guide/*" element={<GuidePlace />} />
             <Route path="style" element={<StylePreview />} />
             <Route path="oauth/consent" element={<OAuthConsent />} />
             <Route path="alter/open/:id" element={<OpenAlterDraft />} />
@@ -653,7 +656,7 @@ function RouterPage() {
                 path="guide"
                 element={
                   <RequireAuth>
-                    <Guide />
+                    <GuidePlace />
                   </RequireAuth>
                 }
               />
@@ -661,7 +664,7 @@ function RouterPage() {
                 path="guide/*"
                 element={
                   <RequireAuth>
-                    <Guide />
+                    <GuidePlace />
                   </RequireAuth>
                 }
               />

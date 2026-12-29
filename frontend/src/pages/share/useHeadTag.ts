@@ -15,3 +15,5 @@ const useHeadTag = (tag: "meta" | "link", key: string, value: string | null) => 
 /** 주소를 받은 사람만 보게, 검색에는 나오지 않게 한다 */
 export const useHidden = (hidden: boolean) => useHeadTag("meta", "robots", hidden ? "noindex, nofollow" : null);
 export const useCanonical = (url: string | null) => useHeadTag("link", "canonical", url);
+/** 그 화면에서만 쓰는 스타일시트 */
+export const useHeadLink = (rel: string, url: string | null) => useHeadTag("link", rel, url);
