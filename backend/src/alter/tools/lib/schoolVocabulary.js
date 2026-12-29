@@ -7,6 +7,7 @@
  * 학기 설정에 학교 이름이 다 있다: 평가 양식 항목 이름은 평가 기능이고, 교과·과목 이름은 기능이 아니라 자료다.
  */
 import { givesNotes } from "../../routing/rules/givenNotes.js";
+import { isGradeWord } from "../../routing/rules/gradeWord.js";
 import { quoteWith } from "../../core/particle.js";
 import { withoutQuotedExcept } from "../../core/quotedName.js";
 import { searchWords } from "../../core/searchTerms.js";
@@ -42,7 +43,8 @@ const namePattern = (name) => {
 export const guideQueryForSchool = (query, season) => {
   let text = String(query || "");
   const vocab = schoolVocabulary(season);
-  const known = new Set();
+  // 학년은 학기 설정에 없어도 늘 학교 자료다.
+  const known = new Set(words(text).filter(isGradeWord));
   // 긴 이름부터 바꾼다("수행평가 점수" 같은 항목이 "수행평가"보다 먼저).
   for (const name of [...vocab.evaluation].sort((a, b) => b.length - a.length)) {
     const re = namePattern(name);

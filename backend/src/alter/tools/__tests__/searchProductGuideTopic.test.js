@@ -18,6 +18,8 @@ describe("안내 검색은 묻는 기능의 안내를 찾는다", () => {
     ["비밀번호 바꾸기", "manager", "설정"],
     ["다크 모드", "member", "설정"],
     ["결재선 설정", "member", "결재"],
+    ["출석 확인 알려 줘", "member", "출석부"],
+    ["드라이브에서 지운 파일", "member", "드라이브와 외부 공유"],
   ])("%s (%s) → %s", async (query, auth, title) => {
     const result = await ask(query, auth);
     expect(result.summary).not.toBe("이 기능을 다룬 안내 없음");
@@ -28,6 +30,6 @@ describe("안내 검색은 묻는 기능의 안내를 찾는다", () => {
 
   test("안내가 다루지 않는 기능은 다룬 안내가 없다고 한다", async () => {
     expect((await ask("화상회의 하는 법")).summary).toBe("이 기능을 다룬 안내 없음");
-    expect((await ask("출석 확인 알려 줘")).summary).toBe("이 기능을 다룬 안내 없음");
+    expect((await ask("급식 식단 알려 줘")).summary).toBe("이 기능을 다룬 안내 없음");
   });
 });

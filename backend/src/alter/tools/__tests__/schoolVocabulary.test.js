@@ -20,6 +20,7 @@ test("평가 항목 이름은 안내의 말 '평가'로 바꾸고 교과 이름�
   const out = guideQueryForSchool("2학년 과학 수행평가 점수 한꺼번에 입력", season);
   expect(out.query).toBe("2학년 과학 평가 점수 한꺼번에 입력");
   expect(out.known.has("과학")).toBe(true);
+  expect(out.known.has("2학년")).toBe(true);
   expect(guideQueryForSchool("세부능력 및 특기사항 어디서 써", season).query).toBe("평가 어디서 써");
   expect(guideQueryForSchool("세특 어디서 써", season).query).toBe("평가 어디서 써");
   // 그 학교 양식에 없는 줄임말은 바꾸지 않는다.
