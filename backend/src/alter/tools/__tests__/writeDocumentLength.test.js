@@ -89,6 +89,14 @@ describe("write_document: 전체를 더 짧게(tc-doc-keep-values)", () => {
     expect(shorter).not.toContain("되살려");
     expect(await ask("날짜를 14일로 바꿔 줘")).toContain("되살려");
   });
+  it("한 장으로 줄여 달라는데 한 장 반이면 넘친 만큼을 알려 한 번 돌려보낸다(ch-14b)", async () => {
+    const onePage = () => ({ ...turn("한 장으로 줄여 줘"), priorDoc: { title: "체험 준비", content: rows(130) } });
+    const c = onePage();
+    const first = await tool.handler(c, { title: "체험 준비", content: rows(35) });
+    expect(first).toMatchObject({ redo: true, error: expect.stringMatching(/인쇄하면 1\.\d장쯤입니다\. \d+줄만 더 덜어/) });
+    expect((await tool.handler(c, { title: "체험 준비", content: rows(35) })).draft).toBeTruthy();
+    expect((await tool.handler(onePage(), { title: "체험 준비", content: rows(25) })).draft).toBeTruthy();
+  });
   it("정말 줄였거나, 문체나 값만 줄이라는 말이면 바로 받는다", async () => {
     expect((await tool.handler(turn("더 짧게 줄여 줘"), { title: "체험 준비", content: rows(24) })).draft).toBeTruthy();
     expect((await tool.handler(turn("문장은 짧게 바꿔 줘"), { title: "체험 준비", content: rows(38) })).draft).toBeTruthy();

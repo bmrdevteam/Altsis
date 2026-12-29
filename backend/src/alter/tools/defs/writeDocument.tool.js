@@ -23,9 +23,9 @@ import { splitNextAsk } from "../../core/nextAsk.js";
 import { changeLine, editCheck, isDocEdit, ownTitleOf, renamedFrom, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
 import { optionMiss } from "../../core/testItems.js";
-import { lengthLine, lengthMiss, shortenMiss } from "../../core/docLength.js";
+import { lengthLine, lengthMiss, pageMiss, shortenMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
-import { asksIntoDoc, asksShorter, shortGoal } from "../../routing/rules/intoDoc.js";
+import { asksIntoDoc, asksOnePage, asksShorter, shortGoal } from "../../routing/rules/intoDoc.js";
 import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import { dateNotes, pastPlanDays } from "../../core/weekendFacts.js";
 import { withWrittenDay } from "../../core/writtenDay.js";
@@ -162,7 +162,14 @@ const optionsFirst = (ctx, request, content) => {
  * 견줄 것은 앞 턴의 문서다. 이번 턴에 막 줄인 글(docNow)과 견주면 오타만 고쳐 다시 내도 또 줄이라고 한다(2026-12-27 fix3160a: 896자 → 491자 → 239자).
  */
 const shorterFirst = (ctx, request, content) => {
-  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked && asksShorter(request) ? shortenMiss(ctx.priorDoc?.content, content, shortGoal(request, ctx.priorDoc?.content)) : null;
+  if (!ctx.turnFacts || ctx.turnFacts.lengthAsked) return null;
+  const over = ctx.priorDoc?.content && asksOnePage(request) ? pageMiss(content) : null;
+  if (over) {
+    ctx.turnFacts.lengthAsked = true;
+    const note = `한 장으로 줄여 달라는 말인데 이 글은 인쇄하면 ${over.pages}장쯤입니다. ${over.cut}줄만 더 덜어 다시 부르세요. 제목은 통째로 빼지 말고 그 아래를 한두 줄로 합치며, 표의 긴 칸은 짧은 구로 쓰세요. 사용자가 남기라고 한 부분은 한 항목도 빼지 않고, 정한 날짜·시각·값도 그대로 둡니다.`;
+    return { summary: note, error: note, redo: true, display: "더 짧게 줄이는 중" };
+  }
+  const miss = asksShorter(request) ? shortenMiss(ctx.priorDoc?.content, content, shortGoal(request, ctx.priorDoc?.content)) : null;
   if (!miss) return null;
   ctx.turnFacts.lengthAsked = true;
   const note = `전체를 줄여 달라는 말인데 앞 문서 ${miss.before}자가 ${miss.after}자로 ${miss.after > miss.before * 0.8 ? "거의 그대로입니다" : "덜 줄었습니다"}. 비슷한 줄은 합치고 어디에나 맞는 주의와 빈칸뿐인 표는 빼서 ${miss.want}자 안팎으로 다시 부르세요. 사용자가 정한 날짜·시각·값은 남깁니다. 한 부분만 줄여 달라는 말이면 같은 인자로 다시 부르세요.`;
