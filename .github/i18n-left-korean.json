@@ -83,6 +83,15 @@
         "목",
         "금",
         "토"
+      ],
+      "frontend/src/utils/weekday.ts": [
+        "일",
+        "월",
+        "화",
+        "수",
+        "목",
+        "금",
+        "토"
       ]
     },
     "개발자 화면·견본·미리보기용 가짜 값": {
@@ -103,7 +112,9 @@
     "1차 전환(#2687)에서 값·판별 낱말·저장되는 기본 값으로 제외한 파일(사전을 쓰지 않는다. 이번에 하나하나 다시 보지는 않았다)": {
       "frontend/src/components/markdown/exportBlocks.ts": "*",
       "frontend/src/components/markdown/extensions/imageCaption.ts": "*",
-      "frontend/src/components/tab/useTabHash.ts": ["채팅"],
+      "frontend/src/components/tab/useTabHash.ts": [
+        "채팅"
+      ],
       "frontend/src/contexts/themeContext.tsx": "*",
       "frontend/src/editor/Editor.tsx": "*",
       "frontend/src/editor/functions/dataConnFilters.ts": "*",
@@ -335,6 +346,10 @@
         "제출일",
         "[이미지]",
         "[첨부데이터]"
+      ],
+      "frontend/src/pages/archive/archiveExcelFile.ts": [
+        "원본",
+        "#항목"
       ]
     },
     "옛 주소 해시로 쓰인 탭 이름(계속 열려야 한다)": {

@@ -1,3 +1,4 @@
+import { WEEKDAY_LETTERS, blockWeekday } from "utils/weekday";
 import { dayKey } from "i18n/schoolTime";
 import { instantClock } from "./calendarTime";
 import { DateItem, DayList, TDay } from "./dateItem";
@@ -431,7 +432,9 @@ export class Calendar {
 
     for (let course of courses) {
       for (let idx = 0; idx < course.time.length; idx++) {
-        map.get(course.time[idx].day)?.push({
+        const weekday = blockWeekday(course.time[idx]);
+        if (weekday === null) continue;
+        map.get(WEEKDAY_LETTERS[weekday])?.push({
           id: `${course._id}`,
           sequence: idx + 1,
           title: course.classTitle,

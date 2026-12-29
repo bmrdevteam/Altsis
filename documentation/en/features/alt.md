@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-02590861f61260bf -->
+<!-- guide-source-ko: sha256-a2bea375a923189f -->
 # School essentials
 
 ## Opening courses <!-- course syl -->
@@ -199,7 +199,7 @@ Do not miss invitations, approvals, events, or new posts.
 **What it does**
 
 - Choose which kinds you receive.
-- Show them on the lock screen of your phone and computer. This is off at first.
+- Show them on the lock screen of your phone and computer. This is off at first, and you turn it on for each device.
 
 **Good to know**
 

@@ -5,8 +5,9 @@ import _ from "lodash";
 import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
 import { logger } from "../log/logger.js";
 import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED } from "../messages/index.js";
-import { fail } from "../messages/sentences.js";
+import { bodyOf, fail, sentenceError } from "../messages/sentences.js";
 import { academyModel, backupQuery } from "../services/academyModels.js";
+import { restoreModel } from "../services/academyRestore.js";
 import { loadSchoolTimeZone } from "../services/academyTimeZone.js";
 import { removeDriveBackup, startDriveBackup } from "../services/drive/backup.js";
 import { DriveError } from "../services/drive/limits.js";
@@ -40,6 +41,7 @@ import { backupStamp } from "../utils/zonedStamp.js";
  *
  * @param {Object} res
  * @param {string[]} res.logs
+ * @param {string[]} res.failed - 담지 못한 종류. 화면이 이름을 알린다
  * @param {string} [res.drive] - 「drive」(자료 파일)를 골랐을 때만. "started"면 뒤에서 복사하고(진행: GET /academies/:academyId/backup/files), 아니면 오류 코드
  *
  */
@@ -58,6 +60,7 @@ export const createBackup = async (req, res) => {
       }
     }
     const logs = [];
+    const failed = [];
     const title = backupStamp(Date.now(), await loadSchoolTimeZone(req.params.academyId));
     logs.push(`┌ [Backup] ${req.params.academyId}/backup/${title}`);
     logs.push(`├ requested by ${req.user.userId}(${req.params.academyId})`);
@@ -71,7 +74,10 @@ export const createBackup = async (req, res) => {
         const cursor = backupQuery(model.title, req.params.academyId)
           ?.batchSize(1000)
           .cursor();
-        if (!cursor) continue;
+        if (!cursor) {
+          if (model.title !== "drive") failed.push(model.title);
+          continue;
+        }
 
         const docs = [];
         let idx = 1;
@@ -106,6 +112,7 @@ export const createBackup = async (req, res) => {
         );
       } catch (err) {
         logs.push(`│└ backup ${model.title} is failed: ${err.message}`);
+        failed.push(model.title);
       }
     }
     const endTime = new Date().getTime();
@@ -124,7 +131,7 @@ export const createBackup = async (req, res) => {
       })
       .promise();
 
-    if (!req.body.models.some((model) => model.title === "drive")) return res.status(200).send({ logs });
+    if (!req.body.models.some((model) => model.title === "drive")) return res.status(200).send({ logs, failed });
     // 위에서 고른 데이터는 이미 백업했다. 자료를 시작하지 못한 것은 오류 코드로 알린다.
     const drive = await startDriveBackup(req.params.academyId, title).then(
       () => "started",
@@ -133,17 +140,34 @@ export const createBackup = async (req, res) => {
         throw err;
       }
     );
-    return res.status(200).send({ logs, drive });
+    return res.status(200).send({ logs, failed, drive });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
   }
 };
 
+/** 백업의 이름은 폴더 하나의 이름이다. 다른 학원이나 다른 폴더를 가리키지 못하게 한다. */
+const BACKUP_TITLE = /^[\w:-]+(\.[\w:-]+)*$/;
+
+/** 서버에 있는 백업에서 한 종류의 문서들을 읽는다. */
+const readBackupFile = async (academyId, title, model) => {
+  if (typeof title !== "string" || !BACKUP_TITLE.test(title)) throw sentenceError("backupFileMissing", undefined, { status: 400 });
+  const file = await fileS3
+    .getObject({ Bucket: fileBucket, Key: `${academyId}/backup/${title}/${model}.json` })
+    .promise()
+    .catch((err) => {
+      if (["NoSuchKey", "NotFound"].includes(err.code)) throw sentenceError("backupFileMissing", undefined, { status: 400 });
+      throw err;
+    });
+  return JSON.parse(file.Body.toString("utf8"));
+};
+
 /**
  * @memberof APIs.AcademyAPI
  * @function URestoreAcademy API
- * @description 아카데미 복구 API; 특정 모델의 아카데미 도큐먼트를 모두 교체한다
+ * @description 아카데미 복구 API; 특정 모델의 아카데미 도큐먼트를 모두 교체한다.
+ * 파일 전체를 확인한 뒤에만 교체하므로 실패하면 기존 데이터가 남는다. 소유자 계정과 비밀번호는 지금 것을 지킨다(services/academyRestore.js)
  * @version 2.0.0
  *
  * @param {Object} req
@@ -158,9 +182,11 @@ export const createBackup = async (req, res) => {
  *
  * @param {Object} req.body
  * @param {string} req.body.model - ex) "users", "schools", ...
- * @param {Object[]} req.body.documents
+ * @param {Object[]} [req.body.documents] - 올린 파일의 내용
+ * @param {string} [req.body.title] - 서버에 있는 백업의 이름. 적으면 documents 대신 그 백업의 파일을 서버가 읽는다(요청 본문의 크기 한도와 상관없다)
  *
  * @param {Object} res
+ * @param {number} res.withoutPassword - 비밀번호 없이 되살아난 계정 수(복구 전에는 없던 계정)
  *
  */
 export const restoreBackup = async (req, res) => {
@@ -169,34 +195,22 @@ export const restoreBackup = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    for (let field of ["model", "documents"]) {
-      if (!(field in req.body)) {
-        return res.status(400).send({ message: FIELD_REQUIRED(field) });
-      }
-    }
-    if (!Array.isArray(req.body.documents)) {
-      return res.status(400).send({ message: FIELD_INVALID("documents") });
-    }
-
-    const RestoreModel = academyModel(req.body.model, req.params.academyId);
-    if (!RestoreModel) {
+    const { model, title } = req.body;
+    if (!model) return res.status(400).send({ message: FIELD_REQUIRED("model") });
+    if (!academyModel(model, req.params.academyId)) {
       return res.status(400).send({ message: FIELD_INVALID("model") });
     }
 
-    await RestoreModel.deleteMany({});
-    if (req.body.model === "archives" || req.body.model === "enrollments") {
-      await Promise.all(
-        req.body.documents.map((_doc) => {
-          const doc = new RestoreModel(_doc);
-          return doc.save();
-        })
-      );
-    } else {
-      await RestoreModel.insertMany(req.body.documents);
+    const documents = title === undefined ? req.body.documents : await readBackupFile(req.params.academyId, title, model);
+    if (documents === undefined) return res.status(400).send({ message: FIELD_REQUIRED("documents") });
+    if (!Array.isArray(documents)) {
+      return res.status(400).send({ message: FIELD_INVALID("documents") });
     }
 
-    return res.status(200).send({});
+    const { withoutPassword } = await restoreModel(model, req.params.academyId, documents);
+    return res.status(200).send({ withoutPassword });
   } catch (err) {
+    if (err.status === 400) return res.status(400).send(bodyOf(err));
     logger.error(err.message);
     return fail(res, 500, "serverError");
   }

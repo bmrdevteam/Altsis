@@ -35,6 +35,7 @@ import {
 } from "./goalSidebarPrefs";
 import {
   canManageSchoolGoals,
+  isGoalsFeatureEnabled,
   schoolGoalsSettingsPath,
 } from "./goalSidebarVisibility";
 import style from "./goals.module.scss";
@@ -60,6 +61,7 @@ const GoalsDashboard = () => {
   const seasonId =
     currentRegistration?.season || currentSeason?._id || undefined;
   const isTeacher = currentRegistration?.role === "teacher";
+  const goalsOn = isGoalsFeatureEnabled(currentSchool?.goalsEnabled, currentUser);
 
   const [me, setMe] = useState<TGoalsMe | null>(null);
   const [enrolledList, setEnrolledList] = useState<any[]>([]);
@@ -86,7 +88,7 @@ const GoalsDashboard = () => {
   useEffect(() => {
     if (
       !currentSchool?._id ||
-      currentSchool.goalsEnabled === false ||
+      !goalsOn ||
       !currentUser?._id ||
       !seasonId
     ) {
@@ -190,7 +192,7 @@ const GoalsDashboard = () => {
     };
   }, [
     currentSchool?._id,
-    currentSchool?.goalsEnabled,
+    goalsOn,
     currentUser?._id,
     seasonId,
     isTeacher,
@@ -315,7 +317,7 @@ const GoalsDashboard = () => {
     });
   };
 
-  if (currentSchool?.goalsEnabled === false) {
+  if (currentSchool && !goalsOn) {
     const showSettings =
       canManageSchoolGoals(currentUser?.auth, currentUser, currentSchool._id) &&
       !!currentSchool._id;
@@ -325,7 +327,7 @@ const GoalsDashboard = () => {
           <h1 className={style.title}>{i18n.t("pages:goals.title")}</h1>
         </div>
         <div className={style.empty}>
-          {i18n.t("pages:goals.disabled")}
+          {i18n.t(currentUser?.isParent ? "pages:goals.notForParents" : "pages:goals.disabled")}
           {showSettings && (
             <button
               type="button"

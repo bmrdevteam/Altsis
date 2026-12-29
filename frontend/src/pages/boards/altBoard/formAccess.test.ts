@@ -5,6 +5,7 @@ import {
   getMyAltBoardRole,
   isFormRespondent,
   userMatchesAccessList,
+  writerGroupsWithin,
 } from "./formAccess";
 
 const studentOnlyForm = {
@@ -115,6 +116,17 @@ describe("getMyAltBoardRole", () => {
     expect(getMyAltBoardRole(baseBoard, studentUser, "student")).toBe(
       "respondent"
     );
+  });
+
+  test("a parent board lets parents respond, and only parents", () => {
+    const parentBoard = { ...baseBoard, members: { groups: { manager: true, teacher: false, student: false, parent: true }, users: [] } };
+    expect(getMyAltBoardRole(parentBoard, studentUser, "parent")).toBe("respondent");
+    expect(getMyAltBoardRole(parentBoard, studentUser, "student")).toBeNull();
+  });
+
+  test("writer groups stay inside the audience and never include parents", () => {
+    const audience = { manager: false, teacher: true, student: false, parent: true };
+    expect(writerGroupsWithin({ manager: true, teacher: true, student: true }, audience)).toEqual({ manager: false, teacher: true, student: false });
   });
 
   test("rule A school affiliation without season role is respondent", () => {

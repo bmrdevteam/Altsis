@@ -96,9 +96,9 @@ describe("기안문·결재 양식에 채워 내기", () => {
     expect(saved[1][0]).toBe("draft");
   });
 
-  test("결재선 묶음을 고르면 묶음의 순서와 이름으로 결재선이 바뀐다", async () => {
+  test("결재선 묶음을 고르면 묶음의 순서와 이름으로 지정 자리가 바뀐다", async () => {
     const out = await submitFormResponse.propose(ctx(), { ...filled, approvalGroup: "고등 교무부" });
-    expect(out.card.fields.find((field) => field.label === "결재선").value).toBe("부장 이바다 → 교감 정나무");
+    expect(out.card.fields.find((field) => field.label === "결재선").value).toBe("부장 이바다 → 교감 정나무 → 교육지원실장 최실장 → 교장 박교장");
   });
 });
 
@@ -174,10 +174,9 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
     expect(out.input.approvalGroup).toBeUndefined();
   });
 
-  test("묶음 이름을 말하면 그 묶음을 쓰고 빠지는 고정 결재자를 알린다", async () => {
+  test("묶음 이름을 말하면 지정 자리만 그 묶음으로 바꾸고 고정 결재자는 남긴다", async () => {
     const out = await submitFormResponse.propose(say("결재선은 고등 교무부 묶음으로"), { ...filled, approvalGroup: "고등 교무부" });
-    expect(lineOf(out)).toBe("부장 이바다 → 교감 정나무");
-    expect(out.card.note).toContain("고정 결재자가 빠집니다: 교육지원실장 최실장, 교장 박교장");
+    expect(lineOf(out)).toBe("부장 이바다 → 교감 정나무 → 교육지원실장 최실장 → 교장 박교장");
   });
 
   test("문서의 교감 자리에만 새 이름을 써도 결재선이 함께 바뀐다", async () => {
@@ -200,7 +199,7 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
     const asked = say("결재선은 고등 교무부 묶음으로 하고 고등(회람) 묶음에 회람해 줘");
     for (const given of [{ approvers: line }, { approvers: line, approvalGroup: "고등 교무부" }]) {
       const out = await submitFormResponse.propose(asked, { ...filled, ...given, circulation: ["고등(회람)"] });
-      expect([out.error, lineOf(out), out.input.approvalGroup]).toEqual([undefined, "부장 이바다 → 교감 정나무", "고등 교무부"]);
+      expect([out.error, lineOf(out), out.input.approvalGroup]).toEqual([undefined, "부장 이바다 → 교감 정나무 → 교육지원실장 최실장 → 교장 박교장", "고등 교무부"]);
     }
   });
 
@@ -218,11 +217,10 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
     expect(first.followUp).toContain("바로 제출");
   });
 
-  test("카드에 실제로 든 결재선과 빠진 고정 결재자, 뺀 열을 모델에게 알린다", async () => {
+  test("카드에 실제로 든 결재선과 뺀 열을 모델에게 알린다", async () => {
     const table = "| 품명 | 규격 | 금액 |\n|---|---|---|\n| 비커 | 정보 없음 | 45,000원 |";
     const out = await submitFormResponse.propose(say("결재선은 고등 교무부 묶음으로 해 줘"), { ...filled, document: [filled.document[0], { slot: "본문", value: table }], approvalGroup: "고등 교무부" });
-    expect(out.followUp).toContain("결재선 전부: 「부장 이바다 → 교감 정나무」");
-    expect(out.followUp).toMatch(/고정 결재자.*박교장.*빠졌/);
+    expect(out.followUp).toContain("결재선 전부: 「부장 이바다 → 교감 정나무 → 교육지원실장 최실장 → 교장 박교장」");
     expect(out.followUp).toContain("표 열(규격)은 자동으로 빠져");
     expect(JSON.stringify(out.card)).not.toContain("정보 없음");
   });

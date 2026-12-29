@@ -1,6 +1,5 @@
 import {
   isAccessListCustom,
-  normalizeFormAccess,
   isFormMember,
   canViewAllRows,
   canModifyForm,
@@ -8,6 +7,7 @@ import {
   isFormRespondent,
   getAltBoardRole,
 } from "../../src/services/altForms.js";
+import { normalizeFormMembers, normalizeFormWriters } from "../../src/utils/formAccess.js";
 
 const oid = (id) => ({
   equals: (other) => String(other) === id,
@@ -102,7 +102,16 @@ describe("altForm access lists", () => {
     expect(isAccessListCustom(undefined)).toBe(false);
     expect(isAccessListCustom(null)).toBe(false);
     expect(isAccessListCustom(emptyAccess())).toBe(false);
-    expect(normalizeFormAccess(emptyAccess())).toBeUndefined();
+    expect(normalizeFormMembers(emptyAccess())).toBeUndefined();
+    expect(normalizeFormWriters(emptyAccess())).toBeUndefined();
+  });
+
+  test("parents can be the audience of an activity but never its writers", () => {
+    const parents = { groups: { parent: true }, users: [] };
+    expect(isAccessListCustom(parents)).toBe(true);
+    expect(normalizeFormMembers(parents)).toEqual({ groups: { manager: false, teacher: false, student: false, parent: true }, users: [] });
+    expect(normalizeFormWriters(parents)).toBeUndefined();
+    expect(normalizeFormWriters({ groups: { teacher: true, parent: true }, users: [] }).groups).toEqual({ manager: false, teacher: true, student: false });
   });
 
   test("groups or users make the list custom", () => {

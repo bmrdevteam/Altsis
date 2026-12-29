@@ -69,6 +69,7 @@ import ImportEvaluationFromCsvPopup from "./ImportEvaluationFromCsvPopup";
 import useDriveEnabled from "components/drive/useDriveEnabled";
 import { courseBoardTabs } from "../courseBoardTabs";
 import { ownEnrollmentPath } from "pages/courses/ownEnrollmentPath";
+import { canReadRoster } from "pages/courses/rosterAccess";
 import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
 import { courseEvaluationAlterLabel, courseUserAlterItem, courseUsersAlterLabel, courseUsersAlterSummary } from "pages/courses/courseAlterText";
 import { BOARD_TAB } from "utils/boardTabs";
@@ -138,6 +139,7 @@ const CoursePid = (props: Props) => {
   );
 
   const [isMentor, setIsMentor] = useState<boolean>(false);
+  const rosterReadable = canReadRoster(isMentor, currentRegistration?.role);
 
   const [statusPopupActive, setStatusPopupActive] = useState<boolean>(false);
   const [ratio, setRatio] = useState<number>(0);
@@ -664,6 +666,7 @@ const CoursePid = (props: Props) => {
 
   useEffect(() => {
     if (!isEnrollmentsLoading || !pid) return;
+    if (!rosterReadable) return setIsEnrollmentsLoading(false);
     const requestedPid = pid;
     let cancelled = false;
     const fetchEnrollments = isMentor
@@ -701,7 +704,7 @@ const CoursePid = (props: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [isEnrollmentsLoading, pid, isMentor]);
+  }, [isEnrollmentsLoading, pid, isMentor, rosterReadable]);
 
   // Alter가 확인 카드로 강의계획서 세부 항목을 저장하면(save_syllabus_info) 계획서를 다시 읽는다.
   useEffect(() => onAlterRefresh("syllabus", () => setIsLoadingSyllabus(true)), []);
@@ -1013,7 +1016,7 @@ const CoursePid = (props: Props) => {
                           ),
                         ]
                       : []),
-                  courseTab(COURSE_TAB.users,
+                  ...(rosterReadable ? [courseTab(COURSE_TAB.users,
                     <UsersTab
                       syllabusId={pid ?? ""} classTitle={syllabus?.classTitle ?? ""}
                       isMentor={isMentor}
@@ -1034,7 +1037,7 @@ const CoursePid = (props: Props) => {
                       onInvite={() => setEnrollBulkPopupActive(true)}
                       onRemove={onClickRemoveHandler}
                     />
-                  ),
+                  )] : []),
                   ...(isMentor
                     ? [
                         courseTab(COURSE_TAB.evaluation,

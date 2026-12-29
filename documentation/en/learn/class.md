@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-6d1058a0e90e17e1 -->
+<!-- guide-source-ko: sha256-89d5da4814a22b4d -->
 # From courses to report cards
 
 Open courses, take enrollments, evaluate, and issue documents.
@@ -127,8 +127,8 @@ Collect attendance, counseling, and activities for each student.
 - **Where**: Records
 - **Training**: 20
 
-1. Choose the tab you need in “Records”
-2. Choose students. Your choice stays when you change tabs
+1. Choose the item you need under “Records” in the left menu
+2. Choose students. Your choice stays when you change items
 3. Fill in the new row at the top and press “Add”
 4. If you made a mistake, undo it from “History”
 

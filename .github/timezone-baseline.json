@@ -9,7 +9,6 @@
     "backend/src/alter/tools/lib/myClasses.js": 1,
     "backend/src/alter/tools/lib/personalEventPlan.js": 2,
     "backend/src/alter/tools/lib/timeClash.js": 1,
-    "backend/src/middleware/requestTracker.js": 1,
     "backend/src/migrations/postVisibilityPublic.js": 1,
     "backend/src/services/attendanceRules.js": 2,
     "backend/src/services/entitlement.js": 1,

@@ -78,6 +78,8 @@
       "create": "Create",
       "registerInfo": "You can register academy users to the school.",
       "createUser": "Create user",
+      "noOrigin": "Upload only a file downloaded with “Download template” in this window. An older file cannot tell which records were added later.",
+      "otherItem": "This file was not downloaded from “{{name}}”.",
       "tooLongOne": "{{n}} cell is over the limit. Nothing was saved.",
       "tooLongMany": "{{n}} cells are over the limit. Nothing was saved."
     },
@@ -118,6 +120,7 @@
     "noResult": "No records match ‘{{keyword}}’"
   },
   "docs": {
+    "keptForm": "{{title}} (archived)",
     "issuedAlert": "Issued.",
     "noApprovals": "No requests to approve.",
     "grade": "Grade {{grade}}",
@@ -200,6 +203,7 @@
     },
     "title": "Goals",
     "disabled": "Goals are turned off for this school.",
+    "notForParents": "Goals are for students and teachers.",
     "enableInSettings": "Turn back on in school settings",
     "noSeason": "No registered season.",
     "eyebrow": "School goals",
@@ -443,6 +447,7 @@
   },
   "guide": {
     "tocLabel": "Altsis guide contents",
+    "toc": "Contents",
     "title": "Altsis Guide",
     "index": "All contents",
     "notFound": "Document not found.",
@@ -455,12 +460,6 @@
   "userSearchResult": {
     "loading": "Loading…",
     "notFound": "User not found.",
-    "role": {
-      "student": "Student",
-      "teacher": "Teacher",
-      "parents": "Parent",
-      "admin": "Admin"
-    },
     "studentOf": "Student of teacher {{name}}",
     "sum": {
       "courses": "Courses",

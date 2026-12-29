@@ -215,9 +215,9 @@ export const resolveTarget = async (setting, ctx, targetText) => {
     return { target: { kind: "school", id: String(school._id), label: String(school.schoolName || "이 학교"), school } };
   }
   if (setting.target === "academy") {
-    // 아카데미 하나에 하나뿐인 설정(사용자 일일 Alt 한도). 화면 라우트 isOwAdManager와 같은 등급만.
+    // 아카데미 하나에 하나뿐인 설정(사용자 일일 Alt 한도). 화면(controllers/academyAiUsageLimits.js)과 같은 사람만.
     if (!canManageAiUsageLimits(ctx.user, ctx.academyId)) {
-      return { error: "이 설정은 아카데미 소유자·관리자·매니저만 바꿀 수 있습니다.", forbidden: true };
+      return { error: "이 설정은 아카데미 소유자·관리자·학교 관리자만 바꿀 수 있습니다.", forbidden: true };
     }
     const academy = ctx.academyId ? await Academy.findOne({ academyId: ctx.academyId }) : null;
     if (!academy) return { error: "아카데미를 찾지 못했습니다." };

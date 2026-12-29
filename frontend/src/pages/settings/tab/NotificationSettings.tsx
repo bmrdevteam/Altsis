@@ -54,11 +54,13 @@ const NotificationSettings = () => {
   const isModernStyle = useTheme().designStyle === "modern";
   // 새 디자인에서는 묶음마다 카드로 나누므로 묶음 사이 구분선을 그리지 않는다.
   const sectionDivider = isModernStyle ? null : <Divider />;
-  const { enableWebPush, disableWebPush, sendTestPush } = useWebPush();
+  const { enableWebPush, disableWebPush, readDeviceOn, sendTestPush } = useWebPush();
 
   const [settings, setSettings] =
     useState<TNotificationSettings>(DEFAULT_SETTINGS);
   const [isLoading, setIsLoading] = useState(true);
+  /** 잠금화면 알림은 기기마다 켠다. 계정의 webPushEnabled가 아니라 이 기기의 등록을 보인다. */
+  const [deviceOn, setDeviceOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [testBusy, setTestBusy] = useState(false);
   const [emailTestBusy, setEmailTestBusy] = useState(false);
@@ -68,9 +70,10 @@ const NotificationSettings = () => {
 
   useEffect(() => {
     if (isLoading) {
-      NotificationAPI.RNotificationSettings()
-        .then(({ settings: next }) => {
+      Promise.all([NotificationAPI.RNotificationSettings(), readDeviceOn().catch(() => false)])
+        .then(([{ settings: next }, on]) => {
           setSettings({ ...DEFAULT_SETTINGS, ...next });
+          setDeviceOn(on);
           setIsLoading(false);
         })
         .catch((err) => {
@@ -101,10 +104,10 @@ const NotificationSettings = () => {
     try {
       if (checked) {
         await enableWebPush();
-        setSettings((prev) => ({ ...prev, webPushEnabled: true }));
+        setDeviceOn(true);
       } else {
         await disableWebPush();
-        setSettings((prev) => ({ ...prev, webPushEnabled: false }));
+        setDeviceOn(false);
       }
     } catch (err: any) {
       const code = err?.message || err?.response?.data?.message;
@@ -293,14 +296,14 @@ const NotificationSettings = () => {
             </div>
             <div className={style.controls}>
               <ToggleSwitch
-                key={`webPush-${settings.webPushEnabled}`}
-                defaultChecked={Boolean(settings.webPushEnabled)}
+                checked={deviceOn}
+                ariaLabel={i18n.t("settings:notification.lockScreen")}
                 disabled={pushBusy || !pushSupported}
                 onChange={handleWebPushToggle}
               />
             </div>
           </div>
-          {settings.webPushEnabled && pushSupported && (
+          {deviceOn && pushSupported && (
             <>
               <Divider />
               <div className={style.setting_item}>

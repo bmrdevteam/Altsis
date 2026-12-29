@@ -54,6 +54,8 @@ export type TActivityAccessGroups = {
   manager: boolean;
   teacher: boolean;
   student: boolean;
+  /** 대상(members)에만 쓴다. 작성 권한에는 학부모 묶음이 없다. */
+  parent?: boolean;
 };
 
 export type TActivityDraftAccessSide =
@@ -138,11 +140,8 @@ export const defaultActivitySettings = (): TActivityBuilderSettings => ({
   showOwnResponse: true,
 });
 
-const ACCESS_GROUP_IDS: Array<keyof TActivityAccessGroups> = [
-  "manager",
-  "teacher",
-  "student",
-];
+const MEMBER_GROUP_IDS: Array<keyof TActivityAccessGroups> = ["manager", "teacher", "student", "parent"];
+const WRITER_GROUP_IDS: Array<keyof TActivityAccessGroups> = ["manager", "teacher", "student"];
 const MAX_DRAFT_LINKS = 10;
 const DRAFT_LINK_TITLE_CHARS = 80;
 
@@ -153,10 +152,11 @@ const emptyAccessGroups = (): TActivityAccessGroups => ({
 });
 
 const hasAnyAccessGroup = (groups?: TActivityAccessGroups | null) =>
-  !!(groups && (groups.manager || groups.teacher || groups.student));
+  !!groups && MEMBER_GROUP_IDS.some((id) => groups[id]);
 
 export const normalizeActivityDraftAccessSide = (
-  raw: unknown
+  raw: unknown,
+  allowed = MEMBER_GROUP_IDS
 ): TActivityDraftAccessSide | undefined => {
   if (raw == null || raw === false) return undefined;
   if (raw === true || raw === "board") return "board";
@@ -165,10 +165,8 @@ export const normalizeActivityDraftAccessSide = (
   }
   const flags = emptyAccessGroups();
   const applyId = (id: unknown) => {
-    const k = String(id || "").trim().toLowerCase();
-    if (k === "manager" || k === "teacher" || k === "student") {
-      flags[k] = true;
-    }
+    const group = allowed.find((item) => item === String(id || "").trim().toLowerCase());
+    if (group) flags[group] = true;
   };
   if (Array.isArray(raw)) {
     raw.forEach(applyId);
@@ -178,9 +176,9 @@ export const normalizeActivityDraftAccessSide = (
       obj.groups.forEach(applyId);
     } else if (obj.groups && typeof obj.groups === "object") {
       const g = obj.groups as Record<string, unknown>;
-      for (const id of ACCESS_GROUP_IDS) flags[id] = !!g[id];
+      allowed.filter((id) => g[id]).forEach(applyId);
     } else {
-      for (const id of ACCESS_GROUP_IDS) flags[id] = !!obj[id];
+      allowed.filter((id) => obj[id]).forEach(applyId);
     }
   } else {
     return undefined;
@@ -198,7 +196,7 @@ export const normalizeActivityDraftAccess = (
   if (raw == null || typeof raw !== "object") return undefined;
   const obj = raw as Record<string, unknown>;
   let members = normalizeActivityDraftAccessSide(obj.members);
-  let writers = normalizeActivityDraftAccessSide(obj.writers);
+  let writers = normalizeActivityDraftAccessSide(obj.writers, WRITER_GROUP_IDS);
   if (
     members &&
     members !== "board" &&
@@ -206,7 +204,7 @@ export const normalizeActivityDraftAccess = (
     writers !== "board"
   ) {
     const next = emptyAccessGroups();
-    for (const id of ACCESS_GROUP_IDS) {
+    for (const id of WRITER_GROUP_IDS) {
       next[id] = !!(writers.groups[id] && members.groups[id]);
     }
     writers = hasAnyAccessGroup(next) ? { groups: next } : undefined;
@@ -581,12 +579,13 @@ export const toActivitySettingsSnapshot = (
 });
 
 export const ACTIVITY_ACCESS_GROUP_LABELS: Record<
-  keyof TActivityAccessGroups,
+  keyof Required<TActivityAccessGroups>,
   string
 > = {
   manager: "관리자",
   teacher: "교사",
   student: "학생",
+  parent: "학부모",
 };
 
 export const toActivityAccessSnapshot = (
@@ -603,7 +602,7 @@ export const formatActivityAccessGroups = (
   side?: TActivityDraftAccessSide
 ): string | null => {
   if (!side || side === "board") return null;
-  const labels = ACCESS_GROUP_IDS.filter((id) => side.groups[id]).map(
+  const labels = MEMBER_GROUP_IDS.filter((id) => side.groups[id]).map(
     (id) => ACTIVITY_ACCESS_GROUP_LABELS[id]
   );
   return labels.length ? labels.join("·") : null;

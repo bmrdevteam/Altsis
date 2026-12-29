@@ -22,7 +22,8 @@
 | `PUT` | `/api/notifications/settings` | 알림 설정 수정 | `isLoggedIn` |
 | `GET` | `/api/notifications/push/vapid-public-key` | Web Push VAPID 공개키 | `isLoggedIn` |
 | `POST` | `/api/notifications/push/subscribe` | Web Push 구독 등록 | `isLoggedIn` |
-| `DELETE` | `/api/notifications/push/subscribe` | Web Push 구독 해제 | `isLoggedIn` |
+| `GET` | `/api/notifications/push/device?endpoint=` | 이 기기의 Web Push가 켜져 있는지(`{ on }`) | `isLoggedIn` |
+| `DELETE` | `/api/notifications/push/subscribe` | 이 기기의 Web Push 구독 해제. 본문에 `endpoint` 필수(없으면 400). 다른 기기의 구독은 그대로 둔다 | `isLoggedIn` |
 | `POST` | `/api/notifications/push/test` | Web Push 테스트 발송 | `isLoggedIn` |
 
 ---

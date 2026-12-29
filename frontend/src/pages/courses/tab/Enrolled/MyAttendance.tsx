@@ -15,7 +15,7 @@ import {
   formatSessionLabel,
   summarizeAttendance,
 } from "utils/attendance";
-import style from "./attendance.module.scss";
+import style from "../Mentoring/attendance.module.scss";
 
 type Props = {
   syllabusId: string;

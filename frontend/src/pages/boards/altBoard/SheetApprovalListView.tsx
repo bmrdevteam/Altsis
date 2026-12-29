@@ -4,6 +4,7 @@ import i18n from "i18n";
 import { messageFromBody } from "hooks/_message";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import { formatDateTimeWithWeekday } from "i18n/format";
+import { confirmDecisionReason } from "./ApprovalReasonField";
 import { FormImageAnswerView } from "./FormImageAnswer";
 import { FormLocationAnswerView } from "./FormLocationAnswer";
 import style from "./altBoard.module.scss";
@@ -288,10 +289,7 @@ const SheetApprovalView = ({
 
   const handleSingleDecide = async (status: "approved" | "rejected") => {
     if (busy || !activeItem || !activeItem.isMyTurn) return;
-    if (status === "rejected" && !popupReason.trim()) {
-      window.alert(t("approvalView.reasonRequired"));
-      return;
-    }
+    if (!confirmDecisionReason(status, popupReason)) return;
     setBusy(true);
     try {
       const ok = await onDecide(
@@ -312,10 +310,7 @@ const SheetApprovalView = ({
 
   const handleBulk = async (status: "approved" | "rejected") => {
     if (busy || selectedApprovableItems.length === 0) return;
-    if (status === "rejected" && !bulkReason.trim()) {
-      window.alert(t("approvalView.reasonRequired"));
-      return;
-    }
+    if (!confirmDecisionReason(status, bulkReason)) return;
     if (
       !window.confirm(
         t(`approvalView.bulkConfirm.${status}${selectedApprovableItems.length === 1 ? "One" : "Many"}`, { n: selectedApprovableItems.length })
@@ -518,7 +513,7 @@ const SheetApprovalView = ({
               <>
                 <input
                   className={style.approvalReasonInput}
-                  placeholder={t("approvalView.bulkReason")}
+                  placeholder={t("approvalView.comment")}
                   value={bulkReason}
                   onChange={(e) => setBulkReason(e.target.value)}
                   disabled={busy}

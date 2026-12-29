@@ -6,6 +6,7 @@
  */
 import { findPerson } from "../../../services/formResponsePeople.js";
 import { getApprovalLineSteps, getCirculationConfig } from "../../../utils/approvalLine.js";
+import { placeGroupSteps } from "../../../utils/approvalGroup.js";
 
 const squash = (text) => String(text || "").replace(/[\s「」]/g, "");
 export const nameOf = (one) => String(one?.userName || one?.userId || "").trim();
@@ -46,10 +47,9 @@ export const approvalValue = (form, field, { approvers = [], group = "" }, candi
     const people = hit.members.map((member) => ({ label: member.label, approver: findPerson(candidates, changed.get(member) || member.user) }));
     const lost = hit.members.filter((_, i) => !people[i].approver).map((member) => nameOf(member.user));
     if (lost.length) return { error: `묶음 「${hit.title}」의 ${lost.join(", ")}님은 지금 결재 후보가 아니라 이 묶음을 쓸 수 없습니다. approvalGroup과 approvers 없이 다시 부르면 결재자를 비운 임시 저장 카드가 나오니, 카드와 함께 결재자를 물으세요.` };
-    const steps = people.map((one, order) => ({ order, label: one.label || `${order + 1}차 승인`, mode: "pick", approver: one.approver, status: "waiting" }));
-    // 묶음은 양식의 결재선을 통째로 대신한다(화면과 같다). 양식에 고정된 결재자가 빠지면 카드에 알린다.
-    const dropped = getApprovalLineSteps(field).filter((step) => step.mode === "fixed" && !steps.some((one) => String(one.approver?.userId) === String(step.approver?.userId)));
-    return { value: wrap(steps, "group"), steps, missing: [], dropped };
+    const picked = people.map((one, i) => ({ label: one.label || `${i + 1}차 승인`, mode: "pick", approver: one.approver }));
+    const steps = placeGroupSteps(getApprovalLineSteps(field), picked).map((step) => ({ ...step, status: "waiting" }));
+    return { value: wrap(steps, "group"), steps, missing: [] };
   }
   const line = getApprovalLineSteps(field);
   const picks = line.filter((step) => step.mode === "pick");

@@ -11,6 +11,11 @@ describe("isGoalsFeatureEnabled", () => {
     expect(isGoalsFeatureEnabled(true)).toBe(true);
     expect(isGoalsFeatureEnabled(false)).toBe(false);
   });
+
+  test("never for a parent account, in the menu or on the page", () => {
+    expect(isGoalsFeatureEnabled(true, { isParent: true })).toBe(false);
+    expect(goalsSidebarMode({ schoolId: "s1", goalsEnabled: true, user: { isParent: true } })).toBe("hidden");
+  });
 });
 
 describe("canManageSchoolGoals", () => {

@@ -35,7 +35,7 @@ export default function useDocIssueAPI() {
   /** 결재할 신청의 미리 보기: 발급될 모양(양식 항목 모두)과 양식 */
   async function RDocRequestPreview(request: string) {
     const data = await database.R({ location: `docs/data${query({ request })}` });
-    return { dbData: data.dbData, form: data.form as { title: string; data: any[] } };
+    return { dbData: data.dbData, form: data.form as { title: string; data: any[] }, filled: (data.filled || {}) as Record<string, unknown> };
   }
 
   async function RDocIssues(params: { registration: string; form?: string }) {
@@ -56,7 +56,7 @@ export default function useDocIssueAPI() {
   }
 
   /** 바로 발급 */
-  async function CDocIssues(data: { form: string; registrations: string[]; filled?: Record<string, string> }) {
+  async function CDocIssues(data: { form: string; registrations: string[]; filled?: Record<string, unknown> }) {
     const { issues } = await database.C({ location: "doc-issues", data });
     return (issues || []) as TDocIssue[];
   }
@@ -84,6 +84,7 @@ export default function useDocIssueAPI() {
   async function CDocRequest(data: {
     form: string;
     registration: string;
+    filled?: Record<string, unknown>;
     purpose: string;
     approval: TDocRequestApprovalInput;
   }) {

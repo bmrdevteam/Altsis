@@ -5,6 +5,7 @@ import {
   getApprovalCirculation,
   getApprovalComposeRows,
   getCirculationConfig,
+  getEffectiveApprovalLineSteps,
   getRequiredApprovalError,
   canCancelLastApproval,
   isCurrentApprover,
@@ -98,14 +99,20 @@ describe("getRequiredApprovalError", () => {
     ).toBeNull();
   });
 
-  test("group-sourced line ignores form fixed and requires a pick", () => {
-    const field = {
+  test("group-sourced line replaces picks, keeps the fixed step, and needs one approver", () => {
+    const withFixed = {
       approvalLine: {
         steps: [
-          { order: 0, label: "교감", mode: "fixed" as const, approver },
+          { order: 0, label: "담임", mode: "pick" as const },
+          { order: 1, label: "교감", mode: "fixed" as const, approver },
         ],
       },
     };
+    const emptied = { lineSource: "group", version: 2, steps: [{ mode: "pick" as const, label: "부장" }] };
+    expect(getEffectiveApprovalLineSteps(withFixed, emptied).map((s) => [s.label, s.mode])).toEqual([["부장", "pick"], ["교감", "fixed"]]);
+    expect(getRequiredApprovalError(withFixed, emptied)).toBeNull();
+
+    const field = { approvalLine: { steps: [{ order: 0, label: "1차", mode: "pick" as const }] } };
     expect(
       getRequiredApprovalError(field, {
         lineSource: "group",

@@ -23,7 +23,7 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
   const api = useDocIssueAPI();
   const [requests, setRequests] = useState<TDocRequest[] | null>(null);
   const [openId, setOpenId] = useState("");
-  const [preview, setPreview] = useState<{ dbData: any; form: any } | null>(null);
+  const [preview, setPreview] = useState<{ dbData: any; form: any; filled: Record<string, unknown> } | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -168,7 +168,7 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
             <div className={style.detailBody}>
               {preview ? (
                 <div className={paperClassName}>
-                  <EditorParser auth="view" data={preview.form} dbData={preview.dbData} type="archive" />
+                  <EditorParser auth="view" data={preview.form} dbData={preview.dbData} defaultValues={preview.filled} type="archive" />
                 </div>
               ) : (
                 <Loading height="200px" />
