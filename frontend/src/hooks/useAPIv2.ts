@@ -3813,7 +3813,7 @@ export default function useAPIv2() {
       coverColor?: string;
       coverImage?: string;
       notificationEvents?: TBoardNotificationEvents;
-      chatEnabled?: boolean; chatIcon?: string;
+      chatEnabled?: boolean; chatIcon?: string; memberGroups?: TBoard["members"]["groups"]; writerGroups?: TBoard["members"]["groups"];
     };
   }) {
     const { board } = await database.U({
