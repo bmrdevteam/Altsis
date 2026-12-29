@@ -32,6 +32,8 @@ describe("에이전트 계획 카드(agentPlan)", () => {
     const event = { purpose: "일정 만들기", tool: "create_calendar_event" };
     expect(planNeedsCard({ steps: [event], reads: [] }, tools)).toBe(false);
     expect(planNeedsCard({ steps: [event, { purpose: "일정 보기", tool: "get_calendar" }], reads: [] }, tools)).toBe(true);
+    // 일정 여섯 개는 확인 카드 한 장에 담긴다. 계획(다섯 단계까지)을 거치면 여섯째가 빠졌다(2026-12-29 rg-calendar-six).
+    expect(planNeedsCard({ steps: [event, event, event], reads: [] }, tools)).toBe(false);
     expect(planNeedsCard({ steps: [{ tool: "get_calendar" }, { tool: "write_document" }], reads: [] }, tools)).toBe(false);
   });
 
