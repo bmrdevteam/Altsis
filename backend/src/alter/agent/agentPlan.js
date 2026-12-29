@@ -195,10 +195,11 @@ export const OPEN_DOC_LINE =
 
 /**
  * 계획 호출 한 번. complete(req) → { text, usage }.
+ * openLine: 지금 열려 있거나 앞에서 만든 것의 사실(planTurn.js가 모은다).
  * languageNote: 이번 턴의 언어 한 줄(영어 턴에만 있다, agent/turnLanguage.js). 한국어 턴의 계획 프롬프트는 그대로다.
  * @returns {Promise<{ plan: object|null, usage: object|null, error: string|null }>}
  */
-export const makePlan = async ({ message, history, pageContext, tools, complete, timeoutMs = PLAN_TIMEOUT_MS, languageNote = "", docOpen = false, openLine = docOpen ? OPEN_DOC_LINE : "" }) => {
+export const makePlan = async ({ message, history, pageContext, tools, complete, timeoutMs = PLAN_TIMEOUT_MS, languageNote = "", openLine = "" }) => {
   let timer;
   const timeout = new Promise((resolve) => {
     timer = setTimeout(() => resolve({ timedOut: true }), timeoutMs);
@@ -292,11 +293,12 @@ export const planGoNote = ({ now, later }) => {
  * 「진행」 턴의 고정 도구 목록: 계획 도구 가운데 이번 턴에 이 사람이 쓸 수 있는 것 + 기본 도구. 권한 검사는 고리가 다시 한다.
  * message가 발표·시트·홈페이지를 이름으로 부르면 계획이 고르지 않았어도 그것을 만드는 use_skill을 싣는다: 계획이 웹 앱 도구를
  * 골라 HTML을 다 쓴 뒤에야 돌려보내졌다(2026-12-27 시험 서버, 홈페이지와 일정을 함께 부탁).
+ * restylable: 편집 화면에 스타일을 바꿀 수 있는 문서가 열려 있으면 계획과 상관없이 그 일을 하는 use_skill을 싣는다(tools/lib/openDocument.js).
  */
-export const planGoTools = ({ baseDeps, skillGate, names, message = "" }) => {
+export const planGoTools = ({ baseDeps, skillGate, names, message = "", restylable = false }) => {
   const allowed = new Set(plannableTools({ baseDeps, skillGate }).map((tool) => tool.name));
   const keep = new Set([...names.filter((name) => allowed.has(name)), ...PLAN_CORE_TOOLS]);
-  if (allowed.has(useSkillTool.name) && sourceNote(message)) keep.add(useSkillTool.name);
+  if (allowed.has(useSkillTool.name) && (restylable || sourceNote(message))) keep.add(useSkillTool.name);
   const deps = planToolDeps(baseDeps);
   const all = createAgentTools(deps);
   // 결과물 도구(makes)는 서로 돌려보낸다(글 문서 ↔ 웹 문서). 계획이 하나만 골라도 나머지를 싣는다(#2147).

@@ -981,10 +981,24 @@ FormArchiveItem과 동일한 구조에 `deletedAt`(휴지통에 넣은 때)과 `
 | `title` | `String` | O | - | 리마인더 제목 |
 | `memo` | `String` | X | `""` | 메모 |
 | `reminderTime` | `Date` | O | - | 알림 시각 |
+| `files` | `Object[]` | X | - | 붙인 파일 `{ item, folder }`. 내 드라이브 항목과 붙일 때의 폴더 |
 | `completed` | `Boolean` | X | `false` | 완료 여부 |
 | `notified` | `Boolean` | X | `false` | 알림 발송 여부 |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 |
+
+### PersonalNote (메모)
+
+알림 없는 메모지입니다. 알림을 켜면 `Reminder`로 옮깁니다(`services/personalNotes.js`).
+
+> **파일**: `backend/src/models/PersonalNote.js`
+
+| 필드 | 타입 | 필수 | 기본값 | 설명 |
+|------|------|------|--------|------|
+| `user` | `ObjectId` | O | - | 사용자 `_id` |
+| `text` | `String` | X | `""` | 글(2000자까지). 파일만 있으면 비어 있음 |
+| `files` | `Object[]` | X | `[]` | `Reminder.files`와 같음 |
+| `completed` | `Boolean` | X | `false` | 끝냈는지 |
 
 ---
 

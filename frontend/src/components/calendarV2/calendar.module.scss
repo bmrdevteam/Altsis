@@ -2,13 +2,9 @@
  * 캘린더의 좁고 넓음은 뷰포트가 아니라 캘린더가 실제로 받은 너비로 정한다(@container).
  * Alter 옆 패널이 붙으면 같은 1440px 화면에서도 본문이 좁아져, 뷰포트 기준 규칙으로는
  * 오른쪽 일정 패널이 남아 달력이 120px로 줄고 제목이 한 글자씩 세로로 쌓였다.
- * - calendarLayout: 달력 + 오른쪽 오늘·다가오는 일정 패널을 감싼 영역
  * - calendarBox: 달력 카드(머리 줄 배치)
+ * 오른쪽 패널을 옆에 둘지는 useAgendaPanel.ts가 같은 까닭으로 달력과 패널을 감싼 영역의 너비로 정한다.
  */
-.layout {
-  container: calendarLayout / inline-size;
-}
-
 .calender_container {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -184,16 +180,19 @@
     > aside {
       flex: 0 0 300px;
     }
+  }
 
-    /*
-     * 달력 600px + 패널 300px이 안 들어가면 패널을 숨기고 달력이 남은 너비를 다 쓴다(전에는 뷰포트 1200px 기준).
-     * 이 요소가 컨테이너(calendarLayout) 자신이라 자기 열 나누기는 질의로 못 바꾼다(질의는 조상에만 걸림).
-     * 그래서 격자 대신 flex로 두고 자식인 패널만 숨긴다. 격자였을 때는 휴대폰에서 300px 빈 열이 남아 달력이 40px로 줄었다.
-     */
-    @container calendarLayout (max-width: 920px) {
-      > aside {
-        display: none;
-      }
+  /*
+   * 달력 600px + 패널 300px이 안 들어가는 너비(useAgendaPanel.ts의 BESIDE_WIDTH).
+   * 「패널」을 누르면 머리 줄은 두고 달력 자리에 패널을 편다.
+   */
+  .agendaInPlace {
+    .viewer_container {
+      display: none;
+    }
+
+    > aside {
+      margin-top: 14px;
     }
   }
 
@@ -280,8 +279,7 @@
 }
 
 /* ─── 새 디자인 스타일(베타): 오른쪽 패널 열고 닫기 ───
- * 패널을 숨기면 달력이 꽉 차고, 단추에 안 읽은 알림 수를 단다.
- * 패널이 원래 안 보이는 좁은 화면에서는 단추도 숨긴다. */
+ * 패널을 숨기면 달력이 꽉 차고, 단추에 안 읽은 알림 수를 단다. */
 :global(:root[data-style="modern"]) {
   .calender_container .calender .top .controls {
     .agendaToggle {
@@ -299,10 +297,6 @@
 
       &[aria-pressed="true"] {
         background: var(--background-hover-color);
-      }
-
-      @container calendarLayout (max-width: 920px) {
-        display: none;
       }
     }
 

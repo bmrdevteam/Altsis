@@ -26,7 +26,7 @@ import EventFormPopup, {
 import useRegisterAlterCalendar, { OTHER_CALENDAR_ALTER_LABEL } from "hooks/useRegisterAlterCalendar";
 import { useTheme } from "contexts/themeContext";
 import AgendaPanel from "./view/AgendaPanel/Index";
-import useUnreadNotificationCount from "hooks/useUnreadNotificationCount";
+import useAgendaPanel from "./useAgendaPanel";
 import { Agenda, buildAgenda } from "./calendarAgenda";
 import { allDayKey, daysApart, dayStartAfter, dayStartInstant, queryRange, textWeekday, todayKey, visibleRange, wallInstant } from "./calendarTime";
 
@@ -273,29 +273,14 @@ const saveCalendarSettings = (settings: {
   );
 };
 
-/** 오른쪽 패널을 숨겼는지 (브라우저에 기억) */
-const AGENDA_HIDDEN_KEY = "altsis.schedulePanelHidden";
-
 const Calender = (props: Props) => {
   const { currentRegistration, currentSchool, currentUser, currentSeason } = useAuth();
   const { CalendarEventAPI, CalendarSettingAPI } = useAPIv2();
   const isModernStyle = useTheme().designStyle === "modern";
   // 새 디자인: 내 일정 화면에만 오른쪽 "오늘·다가오는 일정" 패널
   const showAgenda = isModernStyle && !props.readOnly && !props.userId;
-  const [isAgendaHidden, setIsAgendaHidden] = useState(
-    () => window.localStorage.getItem(AGENDA_HIDDEN_KEY) === "1"
-  );
-  const agendaVisible = showAgenda && !isAgendaHidden;
-  // 패널을 숨기면 여는 단추에 안 읽은 알림 수를 단다
-  const hiddenUnreadCount = useUnreadNotificationCount(
-    showAgenda && isAgendaHidden
-  );
-  const toggleAgenda = () => {
-    setIsAgendaHidden((hidden) => {
-      window.localStorage.setItem(AGENDA_HIDDEN_KEY, hidden ? "0" : "1");
-      return !hidden;
-    });
-  };
+  const { layoutRef, isNarrow, isOpen: isAgendaOpen, unreadCount, toggle: toggleAgenda, showCalendar } = useAgendaPanel(showAgenda);
+  const agendaVisible = showAgenda && isAgendaOpen;
   const [agenda, setAgenda] = useState<Agenda>();
   const [hasSynced, setHasSynced] = useState(false);
 
@@ -678,6 +663,7 @@ const Calender = (props: Props) => {
     mode: Mode;
   }) => {
     if (!dateItem) return;
+    showCalendar();
     setIsMounted(false);
 
     let _date: DateItem = dateItem;
@@ -880,6 +866,7 @@ const Calender = (props: Props) => {
 
   /** Show the week / month / day that contains `date`. */
   const goToDate = (date: Date) => {
+    showCalendar();
     const target = new DateItem({ date });
     let _date = target;
     if (mode === "week") {
@@ -902,7 +889,10 @@ const Calender = (props: Props) => {
 
   return (
     <>
-      <div className={`${style.layout} ${agendaVisible ? style.agendaLayout : ""}`}>
+      <div
+        ref={layoutRef}
+        className={agendaVisible ? (isNarrow ? style.agendaInPlace : style.agendaLayout) : ""}
+      >
         <div
           className={style.calender_container}
           style={{ maxWidth: mode === "month" ? "100%" : "100%" }}
@@ -962,7 +952,10 @@ const Calender = (props: Props) => {
                         type="button"
                         className={mode === option.value ? style.active : ""}
                         aria-pressed={mode === option.value}
-                        onClick={() => setMode(option.value)}
+                        onClick={() => {
+                          showCalendar();
+                          setMode(option.value);
+                        }}
                       >
                         {option.text}
                       </button>
@@ -998,21 +991,21 @@ const Calender = (props: Props) => {
                     type="button"
                     className={`${style.svgBtn} ${style.agendaToggle}`}
                     onClick={toggleAgenda}
-                    aria-pressed={!isAgendaHidden}
+                    aria-pressed={isAgendaOpen}
                     title={
-                      isAgendaHidden
-                        ? i18n.t("common:cal.panelOpen")
-                        : i18n.t("common:cal.panelClose")
+                      isAgendaOpen
+                        ? i18n.t("common:cal.panelClose")
+                        : i18n.t("common:cal.panelOpen")
                     }
                   >
                     <Svg type="splitView" width="20px" height="20px" />
                     <span>{i18n.t("common:cal.panel")}</span>
-                    {isAgendaHidden && hiddenUnreadCount > 0 && (
+                    {unreadCount > 0 && (
                       <span
                         className={style.agendaToggleBadge}
-                        aria-label={i18n.t(hiddenUnreadCount === 1 ? "common:cal.unreadAriaOne" : "common:cal.unreadAriaMany", { n: hiddenUnreadCount })}
+                        aria-label={i18n.t(unreadCount === 1 ? "common:cal.unreadAriaOne" : "common:cal.unreadAriaMany", { n: unreadCount })}
                       >
-                        {hiddenUnreadCount > 99 ? "99+" : hiddenUnreadCount}
+                        {unreadCount > 99 ? "99+" : unreadCount}
                       </span>
                     )}
                   </button>

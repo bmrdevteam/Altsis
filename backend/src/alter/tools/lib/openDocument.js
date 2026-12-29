@@ -18,8 +18,18 @@ export const withOpenDocument = (skillId, ctx) =>
     ? { ...ctx, pageContext: { ...ctx.pageContext, writeMode: "refine", docBase: null, currentTitle: ctx.openDocument.title, currentContent: ctx.openDocument.content } }
     : ctx;
 
-/** 편집 화면에 스타일을 바꿀 수 있는 글이 열린 턴의 안내(agent/turnNotes/notes.js) */
+/** 편집 화면에 스타일을 바꿀 수 있는 글이 열려 있는가 */
+export const holdsRestylable = (ctx) => Boolean(ctx?.openDocument && canRestyle(ctx.docDesign?.outline ?? ctx.openDocument.content));
+
+/**
+ * 계획 호출에 주는 사실(agent/agentPlan.js). 계획은 사용자 말만 읽어, 스타일을 바꾸라는 말에 글쓰기 도구만 골랐다. 그 턴에는 스킬이
+ * 없어 「스타일은 제가 바꿀 수 없습니다」로 끝났다(2026-12-29 화면 시험, 두 번 모두).
+ */
+export const RESTYLE_PLAN_LINE =
+  "편집 화면에 문서가 열려 있습니다. 그 문서의 스타일·디자인·색·분위기를 다른 것으로 바꾸라는 말은 use_skill 한 단계입니다. 스타일을 유지하면서 글을 쓰거나 고치라는 말은 여기에 들지 않습니다.";
+
+/** 스타일을 바꿀 수 있는 글이 열린 턴의 안내(agent/turnNotes/notes.js). [[번호]] 안내(openDesign.js) 뒤에 실린다. */
 export const restyleNote = (ctx) =>
-  ctx?.openDocument && canRestyle(ctx.docDesign?.outline ?? ctx.openDocument.content)
-    ? "편집 화면에 문서가 열려 있습니다. 글은 두고 스타일·디자인·색·분위기만 바꾸라는 말이면 화면 쓰는 법으로 답하지 말고 use_skill skillId document-draft를 부르세요(request에 사용자 말 그대로). 열린 글은 서버가 넘깁니다. 스타일 이름을 모르는 말(「파스텔」)도 어울리는 것을 스킬이 고릅니다."
+  holdsRestylable(ctx)
+    ? "편집 화면에 문서가 열려 있고, 그 문서의 스타일도 바꿀 수 있습니다([[번호]] 안내는 글을 쓸 때의 것입니다). 글은 두고 스타일·디자인·색·분위기만 바꾸라는 말이면 못 한다거나 화면 쓰는 법으로 답하지 말고 use_skill skillId document-draft를 부르세요(request에 사용자 말 그대로). 열린 글은 서버가 넘깁니다. 스타일 이름을 모르는 말(「파스텔」)도 어울리는 것을 스킬이 고릅니다."
     : "";
