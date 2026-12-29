@@ -1,0 +1,174 @@
+.page {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+  padding-top: 48px;
+}
+
+.index {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+  font-size: var(--small);
+  scrollbar-width: thin;
+
+  > div + div {
+    margin-top: 20px;
+  }
+
+  a {
+    display: block;
+    padding: 5px 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    line-height: 1.45;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--band);
+      color: var(--ink);
+    }
+  }
+
+  span {
+    margin-bottom: 8px;
+  }
+}
+
+.list {
+  min-width: 0;
+
+  > section + section {
+    margin-top: 64px;
+  }
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 1.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+.feature {
+  padding: 32px 0 36px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 8px;
+
+  h3 {
+    font-size: 1.5rem;
+    font-weight: 780;
+  }
+}
+
+.intro {
+  margin-top: 6px !important;
+  color: var(--muted);
+  font-size: var(--large);
+  line-height: 1.55;
+}
+
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 16px;
+
+  > span {
+    color: var(--muted);
+    font-size: var(--small);
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin: 22px 0;
+}
+
+.does {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    padding-left: 26px;
+    line-height: 1.6;
+
+    &::before {
+      position: absolute;
+      top: 0.5em;
+      left: 3px;
+      width: 12px;
+      height: 6px;
+      border-bottom: 2.5px solid var(--brand);
+      border-left: 2.5px solid var(--brand);
+      transform: rotate(-45deg);
+      content: "";
+    }
+  }
+}
+
+.screen {
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgb(16 40 42 / 12%), 0 18px 40px -28px rgb(4 32 30 / 50%);
+}
+
+.lessons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px !important;
+
+  a {
+    padding: 6px 14px;
+    border-radius: 99px;
+    background: rgb(15 118 110 / 8%);
+    color: var(--brand);
+    font-size: var(--small);
+    font-weight: 660;
+    text-decoration: none;
+
+    &:hover {
+      background: rgb(15 118 110 / 15%);
+    }
+  }
+}
+
+@container (max-width: 860px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .columns .screen {
+    order: -1;
+  }
+}
+
+@container (max-width: 760px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 28px;
+  }
+
+  .index {
+    display: none; // 휴대폰에서는 키로 고르고 찾는다
+  }
+}

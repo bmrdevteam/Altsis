@@ -1,0 +1,147 @@
+/** Altsis 페이지: 맨 앞 주소와 안내 자리에서 열리고, 강좌·기능·새 소식을 찾아볼 수 있다. */
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import axios from "axios";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import GuidePlace, { FrontDoor } from "./GuidePlace";
+
+let mockUser: { academyId: string; auth: string } | null = null;
+jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: mockUser, currentSchool: mockUser && { school: "s1", schoolId: "hs" } }) }));
+jest.mock("utils/lastContext", () => ({ homeSchoolId: () => "hs" }));
+jest.mock("pages/oauth/pendingConsent", () => ({ pendingConsentPath: () => "", pendingDraftPath: () => "" }));
+jest.mock("pages/guide/Index", () => ({ __esModule: true, default: () => <p>안내 문서 화면</p> }));
+jest.mock("components/screenDemo/useFilm", () => ({ useFilm: () => null }));
+jest.mock("axios");
+const get = axios.get as jest.Mock;
+
+beforeAll(() => {
+  window.ResizeObserver = window.ResizeObserver ?? (class { observe() {} disconnect() {} unobserve() {} } as never);
+});
+beforeEach(() => {
+  mockUser = null;
+  localStorage.clear();
+  get.mockReset();
+});
+
+const Where = () => {
+  const { pathname, search, hash } = useLocation();
+  return <output data-testid="where">{pathname + search + hash}</output>;
+};
+const open = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route index element={<FrontDoor />} />
+        <Route path="login" element={<p>아카데미 고르기</p>} />
+        <Route path="guide" element={<GuidePlace />} />
+        <Route path="guide/:page" element={<GuidePlace />} />
+        <Route path=":academyId/:schoolId">
+          <Route index element={<p>학교 첫 화면</p>} />
+        </Route>
+        <Route path=":academyId/:schoolId/guide/*" element={<GuidePlace />} />
+      </Routes>
+      <Where />
+    </MemoryRouter>,
+  );
+const where = () => screen.getByTestId("where").textContent;
+const page = (body: string, script = "") => `<html><head><title>t</title></head><body>${body}${script}</body></html>`;
+
+describe("첫 페이지", () => {
+  test("로그인 전 맨 앞 주소에서 앱에 든 문서를 보인다. 고른 홈페이지를 읽지 못해도 열린다", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    get.mockImplementation((url: string) => (url.includes("/api/") ? Promise.reject(new Error("꺼짐")) : Promise.resolve({ status: 200, data: page("처음 것") })));
+    open("/");
+    expect((await screen.findByTitle(/^Altsis/)).getAttribute("srcdoc")).toContain("처음 것");
+    expect(get).toHaveBeenCalledWith("/altsis/home.html", expect.anything());
+    expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login");
+  });
+
+  test("소유자가 고른 홈페이지가 있으면 그것을 보인다", async () => {
+    get.mockResolvedValue({ status: 200, data: page("고친 것") });
+    open("/guide/start");
+    expect((await screen.findByTitle("도입")).getAttribute("srcdoc")).toContain("고친 것");
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get.mock.calls[0][0]).toMatch(/\/api\/platform\/front\/start$/);
+  });
+
+  test("문서 안의 링크는 그 틀에서 온 것만, 정해 둔 자리로만 연다", async () => {
+    get.mockResolvedValue({ status: 200, data: page("글", "<script>1</script>") });
+    open("/bmr/hs/guide");
+    const frame = (await screen.findByTitle(/^Altsis/)) as HTMLIFrameElement;
+    const say = (data: unknown, source: unknown = frame.contentWindow) => act(() => void window.dispatchEvent(new MessageEvent("message", { data, source: source as Window })));
+    say({ altsisSiteGo: "/guide/news" }, window);
+    say({ altsisSiteGo: "/owner/platform" });
+    expect(where()).toBe("/bmr/hs/guide");
+    say({ altsisSiteGo: "/guide/learn#signup" });
+    expect(where()).toBe("/bmr/hs/guide/learn#signup");
+  });
+
+  test("로그인한 사람은 제 학교로 간다", () => {
+    mockUser = { academyId: "bmr", auth: "member" };
+    open("/");
+    expect(screen.getByText("학교 첫 화면")).toBeInTheDocument();
+  });
+});
+
+test("문서를 가리키는 주소는 전처럼 안내 문서를 연다", () => {
+  open("/guide?doc=user-guide");
+  expect(screen.getByText("안내 문서 화면")).toBeInTheDocument();
+});
+
+test("위쪽 메뉴의 「안내 문서」는 전부터 있던 문서를 연다", () => {
+  open("/bmr/hs/guide/news");
+  fireEvent.click(screen.getByRole("link", { name: "안내 문서" }));
+  expect(where()).toBe("/bmr/hs/guide?doc=");
+  expect(screen.getByText("안내 문서 화면")).toBeInTheDocument();
+});
+
+describe("따라 하기", () => {
+  test("첫 강의부터 보이고, 마치면 다음 강의로 가며 진도가 남는다", () => {
+    const { unmount } = open("/guide/learn");
+    expect(screen.getByRole("heading", { level: 2, name: "네 가지 역할 알기" })).toBeInTheDocument();
+    expect(screen.getByText("0 / 41강")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "마치고 다음 강의" }));
+    expect(where()).toBe("/guide/learn#school");
+    expect(screen.getByRole("heading", { level: 2, name: "학교 만들기" })).toBeInTheDocument();
+    unmount();
+    open("/guide/learn");
+    expect(screen.getByText("1 / 41강")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "이어서 배우기" })).toHaveAttribute("href", "/guide/learn#school");
+  });
+
+  test("사람을 고르면 그 사람의 강의만 센다. 주소로 연 다른 사람의 강의는 모두를 보인다", () => {
+    open("/guide/learn");
+    fireEvent.click(screen.getByRole("button", { name: "학생" }));
+    const toc = screen.getByRole("navigation", { name: "강의 목록" });
+    expect(within(toc).queryByText("학교 만들기")).toBeNull();
+    fireEvent.click(within(toc).getByText("수강 신청하기"));
+    expect(screen.getByRole("heading", { level: 2, name: "수강 신청하기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "학생" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("자세한 글은 기능과 안내 문서로 이어진다", () => {
+    open("/bmr/hs/guide/learn#syllabus");
+    expect(screen.getByRole("link", { name: "수업 개설" })).toHaveAttribute("href", "/bmr/hs/guide/features#course");
+    expect(screen.getByRole("link", { name: "수업 관리" }).getAttribute("href")).toMatch(/^\/bmr\/hs\/guide\?doc=user-guide/);
+  });
+});
+
+test("기능: 키로 고르고 말로 찾는다", async () => {
+  open("/guide/features");
+  expect(screen.getAllByRole("article").length).toBe(29);
+  fireEvent.click(screen.getByRole("button", { name: "Shift" }));
+  const shift = screen.getAllByRole("article").length;
+  expect(shift).toBeLessThan(29);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "입금 계좌" } });
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "없는말없는말" } });
+  expect(screen.getByText(/찾는 기능이 없습니다/)).toBeInTheDocument();
+});
+
+test("새 소식: 날짜마다 보이고, 찾으면 작은 고침도 펼친다", async () => {
+  const { container } = open("/guide/news");
+  expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent(/^\d{4}년 \d+월 \d+일$/);
+  expect(container.querySelector("details[open]")).toBeNull();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "메모 벽" } });
+  expect(screen.getByText("메모 벽")).toBeInTheDocument();
+  await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1));
+});

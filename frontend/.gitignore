@@ -14,6 +14,9 @@
 
 # generated Altsis guide snapshot
 /src/pages/guide/guideDocs.generated.ts
+# 새 소식 자료(scripts/news/syncNews.js)와 Altsis 첫 페이지 문서(altsis-site/build.js)
+/src/pages/altsis/news.generated.ts
+/public/altsis/
 
 # misc
 .DS_Store

@@ -3,6 +3,7 @@
  *
  * 소유자가 모든 아카데미에 기본으로 제공하는 AI 모델과 메일 서버를 등록한다.
  * - 기본 AI: 자체 키가 없는 아카데미가 이 키로 Alter를 쓴다. 사용량은 아카데미별 CTRL 월 토큰 한도로 관리한다.
+ * - Altsis 페이지: 첫 페이지와 도입에 보일 홈페이지를 고른다(PlatformFrontSection).
  * - 기본 메일: 자체 SMTP가 없는 아카데미의 알림 메일을 이 서버로 보낸다(보낸 사람 이름은 아카데미 이름).
  */
 import i18n from "i18n";
@@ -13,6 +14,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TPlatformSettings } from "types/academies";
 import OwnerMenu from "pages/owner/OwnerMenu";
 import PlatformAiSection from "./PlatformAiSection";
+import PlatformFrontSection from "./PlatformFrontSection";
 
 const PlatformEmailSection = ({
   settings,
@@ -160,6 +162,7 @@ const PlatformSettings = () => {
         <>
           <PlatformAiSection settings={settings} onSaved={setSettings} />
           <PlatformEmailSection settings={settings} onSaved={setSettings} />
+          <PlatformFrontSection />
         </>
       )}
     </OwnerMenu>

@@ -235,9 +235,9 @@ jobs:
       - name: Test (시트 엔진)
         if: ${{ matrix.part == '검사' }}
         run: node --import ./scripts/tsLoader.mjs --test scripts/sheetEngine.test.mjs
-      # 안내 문서 묶음은 커밋하지 않고 만들어 쓴다.
+      # 안내 문서 묶음과 새 소식, 첫 페이지 문서는 커밋하지 않고 만들어 쓴다.
       - name: Generate guide docs
-        run: node scripts/syncGuideDocs.js
+        run: node scripts/syncGuideDocs.js && node scripts/news/syncNews.js && node altsis-site/build.js
       - name: Type check
         if: ${{ matrix.part == '검사' }}
         run: npx tsc --noEmit

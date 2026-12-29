@@ -1,0 +1,14 @@
+.canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1152 / 720;
+  background: white; // 시연 화면은 밝은 테마의 화면이다
+}
+
+.phone {
+  aspect-ratio: 390 / 780;
+}
+
+.touch {
+  cursor: pointer;
+}
