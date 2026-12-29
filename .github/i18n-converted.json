@@ -73,7 +73,7 @@
     "frontend/src/pages/boards/views/BoardGalleryView.tsx",
     "frontend/src/pages/boards/altBoard/SlotMaker.tsx",
     "frontend/src/pages/boards/altBoard/SlotValuePicker.tsx",
-    "frontend/src/pages/boards/altBoard/SignupCard.tsx",
+    "frontend/src/pages/boards/altBoard/FieldSignup.tsx",
     "frontend/src/pages/boards/altBoard/SignupSlots.tsx",
     "frontend/src/pages/boards/altBoard/SignupChoice.tsx",
     "frontend/src/pages/boards/altBoard/SeatBadge.tsx",

@@ -17,7 +17,7 @@ const DATE_TYPES: TAltFormFieldType[] = ["date", "multiDate"];
 const PICKABLE_TYPES: TAltFormFieldType[] = [...CHOICE_TYPES, ...DATE_TYPES, "time", "text", "number"];
 
 const isGuarded = (field: TAltFormField) => !!field.duplicateCheck?.enabled;
-const isPickable = (field: TAltFormField) => PICKABLE_TYPES.includes(field.type) && field.permission !== "owner" && !field.deposit;
+export const isPickable = (field: TAltFormField) => PICKABLE_TYPES.includes(field.type) && field.permission !== "owner" && !field.deposit;
 export const isChoiceField = (field: TAltFormField) => CHOICE_TYPES.includes(field.type);
 
 export const signupRuleOf = (fields: TAltFormField[]): TSignupRule => {
@@ -43,15 +43,16 @@ export const applySignupRule = (fields: TAltFormField[], rule: TSignupRule): TAl
   });
 };
 
-/** 방식을 고를 때 먼저 묶어 둘 문항. 이미 묶인 문항이 있으면 이어서 쓴다. */
-const firstPicks = (fields: TAltFormField[], mode: TSignupMode): string[] => {
-  const open = fields.filter(isPickable);
-  const choice = open.find(isChoiceField);
-  const day = open.find((field) => DATE_TYPES.includes(field.type));
-  if (mode === "firstCome") return [choice ?? day ?? open[0]].flatMap((field) => (field ? [field._id] : []));
-  const time = open.find((field) => field.type === "time");
-  const picks = [day, time, choice].flatMap((field) => (field ? [field._id] : []));
-  return picks.length ? picks : open.slice(0, 1).map((field) => field._id);
+const kindOf = (field: TAltFormField) =>
+  isChoiceField(field) ? "choice" : DATE_TYPES.includes(field.type) ? "day" : field.type === "time" ? "time" : "other";
+
+/** 자리 예약·정한 자리를 처음 고를 때 묶어 둘 문항: 설정을 연 문항과, 그 문항과 다른 갈래(날짜·시각·선택)의 첫 문항 */
+const firstPicks = (fields: TAltFormField[], openedId: string): string[] => {
+  const opened = fields.find((field) => field._id === openedId);
+  const others = (["day", "time", "choice"] as const)
+    .filter((kind) => !opened || kind !== kindOf(opened))
+    .flatMap((kind) => fields.find((field) => isPickable(field) && kindOf(field) === kind) ?? []);
+  return [openedId, ...others.map((field) => field._id)];
 };
 
 /** 방식마다 떠나기 전의 규칙 */
@@ -59,18 +60,22 @@ export type TSignupMemory = Partial<Record<TSignupMode, TSignupRule>>;
 
 /**
  * 방식을 바꾼 규칙. 이 화면에서 쓰던 방식으로 돌아오면(memory) 그때 묶은 문항과 수를 되살린다.
- * 처음 고르는 방식이면 지금 묶인 문항을 이어서 쓰고, 선착순은 문항 하나만 보므로 첫 문항만 남긴다.
+ * 처음 고르는 방식이면 지금 묶인 문항을 이어서 쓰고, 선착순은 문항 하나만 보므로 설정을 연 문항(openedId)만 남긴다.
  */
-export const switchSignupMode = (fields: TAltFormField[], rule: TSignupRule, mode: TSignupMode, memory: TSignupMemory = {}): TSignupRule => {
+export const switchSignupMode = (
+  fields: TAltFormField[],
+  rule: TSignupRule,
+  mode: TSignupMode,
+  openedId: string,
+  memory: TSignupMemory = {}
+): TSignupRule => {
   if (mode === "none") return { mode, fieldIds: [], limit: rule.limit };
   const before = memory[mode];
   const still = fields.filter((field) => before?.fieldIds.includes(field._id)).map((field) => field._id);
   if (before && still.length) return { ...before, fieldIds: still };
-  const kept = mode === "firstCome" ? rule.fieldIds.slice(0, 1) : rule.fieldIds;
-  // 선착순에서 자리 예약으로: 하나만 묶여 있으면 함께 볼 문항을 더 넣어 준다
-  const more = kept.length > 1 || mode === "firstCome" ? [] : firstPicks(fields, mode);
-  const ids = kept.length ? [...kept, ...more] : firstPicks(fields, mode);
-  return { mode, fieldIds: Array.from(new Set(ids)), limit: rule.limit };
+  if (mode === "firstCome") return { mode, fieldIds: [openedId], limit: rule.limit };
+  // 하나만 묶여 있으면 함께 볼 문항을 더 넣어 준다
+  return { mode, fieldIds: rule.fieldIds.length > 1 ? rule.fieldIds : firstPicks(fields, openedId), limit: rule.limit };
 };
 
 /** 더 묶을 수 있는 문항 */

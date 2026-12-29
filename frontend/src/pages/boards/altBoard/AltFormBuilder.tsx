@@ -96,7 +96,7 @@ import ApprovalCirculationPicker, {
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
 import SettingsHint from "./SettingsHint";
-import SignupCard from "./SignupCard";
+import FieldSignup from "./FieldSignup";
 import { guardAfterTypeChange, signupBadgeOf, signupRuleOf } from "./signupRule";
 import {
   CONDITION_OPERATORS,
@@ -2283,6 +2283,7 @@ const AltFormBuilder = ({
           {renderConditionEditor(fieldIndex)}
         </div>
 
+        <FieldSignup field={field} fields={fields} onChange={setFields} formId={currentFormId} isDirty={isDirty} onSave={() => handleSave("keep")} />
         {renderQuizSettings(fieldIndex)}
         {renderAssessmentFieldSettings(fieldIndex)}
       </div>
@@ -4113,7 +4114,6 @@ const AltFormBuilder = ({
         {builderTab === "form" && (
           <div className={style.formFieldsWithToolbar}>
             <div className={style.formFieldsList}>
-              <SignupCard fields={fields} onChange={setFields} formId={currentFormId} isDirty={isDirty} onSave={() => handleSave("keep")} />
               {fields.map((field, index) => {
                 const isActive = activeFieldId === field._id;
                 const signupBadge = signupBadgeOf(signupRule, field);
