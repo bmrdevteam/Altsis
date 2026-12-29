@@ -6,17 +6,26 @@
  * 그래서 화면에서 손으로 내는 것과 같은 값(칸 id → 값)을 코드가 만들고, 확인 카드를 누르면 화면과 같은
  * 응답 저장 컨트롤러로 낸다. 값의 꼴은 화면(AltFormRenderer)이 저장하는 꼴과 같다:
  * 글·서술은 글자, 숫자는 수, 날짜 YYYY-MM-DD, 시각 HH:MM, 객관식·드롭다운은 보기 하나, 여럿 고르기는 보기 배열,
- * 체크는 참·거짓. 그 밖의 칸(파일·서명·그림·위치·결재·회람·사용자 고르기 등)과 조건부로 보이는 칸이 있는 활동,
- * 요일마다 내는 활동은(기안문·결재가 있는 활동은 formalResponse.js가 맡는다) Alter가 대신 내지 않고 응답 화면으로 보낸다(화면이 고르는 값을 Alter가 흉내 내지 않게).
+ * 체크는 참·거짓, 날짜 여러 개는 날짜 배열, 별점·척도는 수, 링크는 { url }, 사람은 { user, userId, userName }.
+ * 답에 따라 보이는 칸은 서버와 같은 판정(services/fieldCondition.js)으로 가려, 지금 답에서 보이는 칸만 채우고 필수를 본다.
+ * 파일·서명·그림·위치처럼 화면에서만 넣는 칸이 꼭 채울 칸이면 나머지를 채워 임시 저장한다: 전에는 그런 칸이 하나만 있어도
+ * (비워도 되는 칸이라도) 활동 전체를 거절하고 화면 링크만 줬다(2026-12-30).
  */
 
 import { amountWords } from "../../../utils/hangulAmount.js";
 import { quoteWith } from "../../core/particle.js";
 import { findQuestion, TYPE_LABEL } from "./activityEdit.js";
 import { isFormQuestion } from "../../../utils/formQuestions.js";
+import { dateRuleError } from "../../../utils/dateRule.js";
+import { isFieldVisible } from "../../../services/fieldCondition.js";
+import { findPerson } from "../../../services/formResponsePeople.js";
+import { isNullText } from "./modelText.js";
 
 /** Alter가 대신 채워 낼 수 있는 칸. */
-const SIMPLE = new Set(["text", "textarea", "number", "date", "time", "select", "radio", "multiSelect", "checkbox"]);
+const SIMPLE = new Set(["text", "textarea", "number", "date", "time", "select", "radio", "multiSelect", "checkbox", "multiDate", "rating", "scale", "link", "userSelect"]);
+/** 응답자가 넣는 값이 없는 칸(선착순 수 보이기). */
+const NO_INPUT = new Set(["counter"]);
+const DEFAULT_TOP = 5;
 const CHOICE = new Set(["select", "radio"]);
 const YES = ["예", "네", "응", "yes", "y", "true", "체크", "o", "동의", "1"];
 const NO = ["아니오", "아니요", "아니", "no", "n", "false", "x", "0", "체크안함", "미동의"];
@@ -31,7 +40,7 @@ const empty = (value) =>
 
 /** 응답하는 사람이 채우는 칸(안내 글 빼고). */
 export const respondentFields = (form) =>
-  (form?.fields || []).map(plain).filter((field) => field.permission === "respondent" && isFormQuestion(field));
+  (form?.fields || []).map(plain).filter((field) => field.permission === "respondent" && isFormQuestion(field) && !NO_INPUT.has(field.type));
 
 /**
  * Alter가 대신 낼 수 없는 까닭. 낼 수 있으면 "".
@@ -42,13 +51,7 @@ export const cannotSubmitFor = (form, { weekday = false } = {}) => {
   if (weekday) return "요일마다 회차를 골라 내는 활동이라";
   const fields = respondentFields(form);
   if (!fields.length) return "응답하는 사람이 채울 칸이 없는 활동이라";
-  const odd = fields.filter((field) => !SIMPLE.has(field.type));
-  if (odd.length) {
-    const kinds = [...new Set(odd.map((field) => TYPE_LABEL[field.type] || field.type))].slice(0, 4).join("·");
-    return `${kinds} 칸(${odd.map((field) => `「${label(field)}」`).slice(0, 3).join(", ")})이 있어`;
-  }
-  if (fields.some((field) => field.displayCondition?.enabled)) return "답에 따라 보이는 칸이 바뀌는 활동이라";
-  if (fields.some((field) => field.type === "date" && field.validation?.availableFrom)) return "고를 수 있는 날짜가 시각에 따라 바뀌는 칸이 있어";
+  if (!fields.some(isSimpleField)) return `${[...new Set(fields.map((field) => TYPE_LABEL[field.type] || field.type))].slice(0, 4).join("·")} 칸(${fields.map((field) => `「${label(field)}」`).slice(0, 3).join(", ")})뿐이라`;
   return "";
 };
 
@@ -70,19 +73,19 @@ const listOf = (raw) =>
     .map((one) => String(one).trim())
     .filter(Boolean);
 
-const dateOk = (field, text) => {
-  const v = field.validation || {};
-  if (v.minDate && text < v.minDate) return `${quoteWith(label(field), "은/는")} ${v.minDate} 이후 날짜여야 합니다.`;
-  if (v.maxDate && text > v.maxDate) return `${quoteWith(label(field), "은/는")} ${v.maxDate} 이전 날짜여야 합니다.`;
-  if (Array.isArray(v.allowedDays) && v.allowedDays.length < 7) {
-    const day = new Date(`${text}T00:00:00Z`).getUTCDay();
-    if (!v.allowedDays.includes(day)) return `${quoteWith(label(field), "은/는")} 그 요일을 고를 수 없습니다.`;
-  }
-  return "";
+const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+const topOf = (field) => (field.type === "rating" ? Number(field.validation?.maxStars) || DEFAULT_TOP : Number(field.validation?.max ?? DEFAULT_TOP));
+
+const numberValue = (field, text, min, max) => {
+  const value = typeof text === "number" ? text : Number(String(text ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(value) || String(text ?? "").trim() === "") return { error: `「${label(field)}」에는 숫자를 넣어야 합니다.` };
+  if (min !== undefined && min !== null && value < Number(min)) return { error: `${quoteWith(label(field), "은/는")} ${min} 이상이어야 합니다.` };
+  if (max !== undefined && max !== null && value > Number(max)) return { error: `${quoteWith(label(field), "은/는")} ${max} 이하여야 합니다.` };
+  return { value };
 };
 
 /** 칸 하나의 답을 저장할 값으로. */
-export const answerValue = (field, raw) => {
+export const answerValue = (field, raw, { people = [], now, zone } = {}) => {
   const text = typeof raw === "string" ? raw.trim() : raw;
   switch (field.type) {
     case "text":
@@ -92,19 +95,25 @@ export const answerValue = (field, raw) => {
       if (max > 0 && value.length > max) return { error: `${quoteWith(label(field), "은/는")} ${max}자까지입니다(지금 ${value.length}자).` };
       return { value };
     }
-    case "number": {
-      const value = typeof text === "number" ? text : Number(String(text ?? "").replace(/,/g, ""));
-      if (!Number.isFinite(value)) return { error: `「${label(field)}」에는 숫자를 넣어야 합니다.` };
-      const { min, max } = field.validation || {};
-      if (min !== undefined && min !== null && value < Number(min)) return { error: `${quoteWith(label(field), "은/는")} ${min} 이상이어야 합니다.` };
-      if (max !== undefined && max !== null && value > Number(max)) return { error: `${quoteWith(label(field), "은/는")} ${max} 이하여야 합니다.` };
-      return { value };
+    case "number":
+      return numberValue(field, text, field.validation?.min, field.validation?.max);
+    case "rating":
+    case "scale": {
+      const made = numberValue(field, text, field.type === "rating" ? 1 : field.validation?.min ?? 1, topOf(field));
+      return made.error || Number.isInteger(made.value) ? made : { error: `「${label(field)}」에는 정수를 넣어야 합니다.` };
     }
-    case "date": {
-      const value = String(text ?? "");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { error: `「${label(field)}」 날짜는 YYYY-MM-DD 꼴로 넣으세요.` };
-      const bad = dateOk(field, value);
-      return bad ? { error: bad } : { value };
+    case "date":
+    case "multiDate": {
+      const days = field.type === "date" ? [String(text ?? "")] : [...new Set(listOf(text))].sort();
+      if (!days.every((day) => DAY_TEXT.test(day))) return { error: `「${label(field)}」 날짜는 YYYY-MM-DD 꼴로 넣으세요${field.type === "date" ? "" : "(여럿은 쉼표)"}.` };
+      const bad = dateRuleError(field, days, now, zone);
+      return bad ? { error: bad.message } : { value: field.type === "date" ? days[0] : days };
+    }
+    case "link":
+      return /^https?:\/\/\S+$/.test(String(text ?? "")) ? { value: { url: String(text) } } : { error: `「${label(field)}」에는 http로 시작하는 주소를 넣으세요.` };
+    case "userSelect": {
+      const person = findPerson(people, String(text ?? ""));
+      return person ? { value: person } : { error: `「${label(field)}」에 넣을 ${quoteWith(String(text ?? "").slice(0, 30), "을/를")} 보드 구성원에서 한 사람으로 찾지 못했습니다.` };
     }
     case "time": {
       const m = String(text ?? "").match(/^(\d{1,2}):(\d{2})$/);
@@ -137,7 +146,29 @@ export const answerValue = (field, raw) => {
 export const answerShown = (field, value) => {
   if (field.type === "checkbox") return value ? "체크함" : "체크 안 함";
   if (Array.isArray(value)) return value.join(", ");
+  if (value && typeof value === "object") return String(value.userName || value.url || "");
   return String(value).replace(/\s+/g, " ").slice(0, 80);
+};
+
+/** 이 답에서 보이는 칸들. 문서 자리·결재 칸도 같은 판정을 쓴다(lib/formalResponse.js). */
+export const visibleTo = (fields, data, { now, zone } = {}) => fields.filter((field) => isFieldVisible(field, data, { now, timeZone: zone }));
+
+const conditionText = (field, all) => {
+  const { enabled, conditions = [], logic } = field.displayCondition || {};
+  if (!enabled || !conditions.length) return "";
+  const each = conditions.map((one) => `「${label(all.find((other) => String(other._id) === String(one.fieldId)) || { label: one.fieldId })}」 ${one.operator} ${[].concat(one.value ?? "").join("·")}`.trim());
+  return ` [${each.join(logic === "or" ? " 또는 " : " 그리고 ")}일 때만 보임]`;
+};
+/** 답 칸 목록(값 없이 불렀을 때·칸을 못 찾았을 때 모델에게 준다). */
+export const answerGuide = (form) => {
+  const all = (form?.fields || []).map(plain);
+  return respondentFields(form)
+    .map((field) => {
+      const no = all.findIndex((each) => String(each._id) === String(field._id)) + 1;
+      const options = field.options?.length ? ` 보기 ${field.options.join(" / ")}` : field.type === "scale" || field.type === "rating" ? ` 1~${topOf(field)}` : "";
+      return `${no}. 「${label(field)}」 ${TYPE_LABEL[field.type] || field.type}${options}${field.required ? " (필수)" : ""}${isSimpleField(field) ? "" : " — 응답 화면에서만 넣음"}${conditionText(field, all)}`;
+    })
+    .join("\n");
 };
 
 /**
@@ -145,13 +176,14 @@ export const answerShown = (field, value) => {
  * 응답 칸이 하나뿐이면 문항을 비워도 그 칸으로 본다.
  * @param {object} form AltForm
  * @param {Array<{ question?: number|string, answer: unknown }>} answers
- * @returns {{ error?: string, data?: object, lines?: string[] }}
+ * @param {{ people?: object[], now?: Date, zone?: string, draft?: boolean }} [opts] people: 사람 칸의 후보, draft: 임시 저장(필수가 비어도 됨)
+ * @returns {{ error?: string, data?: object, lines?: string[], shown?: object[], hidden?: string[], manual?: string[], left?: string[], draft?: boolean }}
+ *   hidden: 지금 답에서는 보이지 않아 뺀 칸, manual: 화면에서 넣을 칸, draft: 화면에서만 넣는 필수 칸이 있어 임시 저장으로 낸다
  */
-export const buildResponseData = (form, answers = []) => {
+export const buildResponseData = (form, answers = [], { people, now, zone, draft = false } = {}) => {
   const all = (form?.fields || []).map(plain);
   const fillable = respondentFields(form);
-  const data = {};
-  const lines = [];
+  const given = {};
   for (const one of answers) {
     let field = null;
     if (one?.question === undefined || one?.question === null || one?.question === "") {
@@ -163,19 +195,29 @@ export const buildResponseData = (form, answers = []) => {
       field = all[hit.index];
       if (!fillable.some((each) => each._id === field._id)) return { error: `${quoteWith(label(field), "은/는")} 응답하는 사람이 채우는 칸이 아닙니다.` };
     }
-    if (field._id in data) return { error: `「${label(field)}」의 답이 두 번 들어왔습니다.` };
-    const made = answerValue(field, one?.answer);
+    if (field._id in given) return { error: `「${label(field)}」의 답이 두 번 들어왔습니다.` };
+    if (empty(one?.answer) || isNullText(one.answer)) continue; // 모르는 칸을 빈 글로 넘긴 것은 비워 두겠다는 뜻이다
+    const made = answerValue(field, one.answer, { people, now, zone });
     if (made.error) return { error: made.error };
-    if (empty(made.value)) continue;
-    data[field._id] = made.value;
-    lines.push(`${all.findIndex((each) => each._id === field._id) + 1}. ${label(field)}: ${answerShown(field, made.value)}`);
+    if (!empty(made.value)) given[field._id] = made.value;
   }
-  const missing = fillable.filter((field) => field.required && field.type !== "checkbox" && empty(data[field._id]));
-  if (missing.length) {
+  const visible = visibleTo(fillable, given, { now, zone });
+  const answered = visible.filter((field) => field._id in given);
+  const missing = visible.filter((field) => isSimpleField(field) && field.required && field.type !== "checkbox" && empty(given[field._id]));
+  if (missing.length && !draft) {
     return {
-      error: `꼭 채울 칸의 답이 없습니다: ${missing.map((field) => `「${label(field)}」`).join(", ")}. 사용자에게 그 답을 물은 뒤 다시 부르세요.`,
+      error: `꼭 채울 칸의 답이 없습니다: ${missing.map((field) => `「${label(field)}」${field.options?.length ? `(보기 ${field.options.join(" / ")})` : ""}`).join(", ")}. 사용자가 한 말에 있으면 넣어 다시 부르고, 없으면 그 답을 한 번에 물은 뒤 다시 부르세요.`,
     };
   }
-  if (!lines.length) return { error: "낼 답이 없습니다. answers에 문항과 답을 넣어 다시 부르세요." };
-  return { data, lines };
+  if (!answered.length) return { error: "낼 답이 없습니다. answers에 문항과 답을 넣어 다시 부르세요." };
+  const manual = visible.filter((field) => !isSimpleField(field));
+  return {
+    data: Object.fromEntries(answered.map((field) => [field._id, given[field._id]])),
+    lines: answered.map((field) => `${all.findIndex((each) => each._id === field._id) + 1}. ${label(field)}: ${answerShown(field, given[field._id])}`),
+    shown: answered.map((field) => ({ label: String(field.label || ""), value: answerShown(field, given[field._id]) })),
+    hidden: fillable.filter((field) => field._id in given && !visible.includes(field)).map(label),
+    left: missing.map(label),
+    manual: manual.map(label),
+    draft: draft || manual.some((field) => field.required),
+  };
 };

@@ -20,7 +20,7 @@ import { isFormalForm } from "./formalResponse.js";
 import { formalSheet, lineTalk, signerAsk } from "./formalSheet.js";
 import { officialDoc } from "./officialDoc.js";
 import { saidDatesNote } from "./saidDates.js";
-import { NO_FORM, needsScreen, pickRespondForm, priorResponse } from "./respondTarget.js";
+import { NO_FORM, isWeekdayForm, pickRespondForm, priorResponse } from "./respondTarget.js";
 
 const QUERY_MAX = 120;
 const SHEET_MAX = 9000;
@@ -38,7 +38,7 @@ const goingOn = (text, history, onCard) => {
 /** 그 활동이 지금 채워 낼 수 있는 기안 양식이면 자리와 결재선. 아니면 null. */
 const formalSeed = async (ctx, activity, again) => {
   const { hit } = await pickRespondForm(ctx, activity);
-  if (!hit?.check.allowed || !isFormalForm(hit.form) || needsScreen(hit.form)) return null;
+  if (!hit?.check.allowed || !isFormalForm(hit.form) || isWeekdayForm(hit.form)) return null;
   if ((await priorResponse(ctx, hit.form)).kind === "done") return null;
   const sheet = await formalSheet(ctx, hit);
   ctx.turnFacts.filingForm = String(hit.form._id);

@@ -27,6 +27,12 @@ export const TYPE_LABEL = {
   scale: "척도",
   file: "파일",
   link: "링크",
+  multiDate: "날짜 여러 개",
+  userSelect: "사람",
+  signature: "서명",
+  drawing: "그림",
+  location: "위치",
+  aiChat: "AI 대화",
   content: "안내 글",
 };
 
