@@ -69,7 +69,7 @@ Open only the permissions you need now, then activate the season.
 **Good to know**
 
 - Open course opening at the start of the season, then enrollment, then evaluation at the end. Changes apply right away.
-- In “Settings” you can make an exception for one person, such as opening enrollment for a student who transfers in late.
+- Press “Set” to make an exception for one person, such as opening enrollment for a student who transfers in late.
 
 See also: [Permissions and roles](../features/alt.md#permission), [Permission settings](../admin-guide/permission-settings.md)
 

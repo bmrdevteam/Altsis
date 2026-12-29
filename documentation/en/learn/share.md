@@ -142,9 +142,9 @@ Edit files on the screen without downloading them.
 
 - Bring in Word, Excel, PowerPoint, and Hangul files, edit them, and download them in the same format.
 - Go back to earlier content in “Version history”. The last 30 versions are kept.
-- Use a homepage to publish a page about your school.
+- Use a web page to publish a page about your school.
 
-See also: [Docs, sheets, slides, and homepages](../features/shift.md#docs), [Boards guide](../user-guide/boards.md)
+See also: [Docs, sheets, slides, and web pages](../features/shift.md#docs), [Boards guide](../user-guide/boards.md)
 
 ## Send a file outside the school <!-- external -->
 
