@@ -123,22 +123,7 @@ const Http404 = (props: Props) => {
   const { designStyle } = useTheme();
   if (designStyle === "modern") return <NotFoundModern />;
   return (
-    <div
-      className="page_container"
-      style={{
-        flex: "1 1 0",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        height: "100vh",
-        flexDirection: "column",
-        position: "fixed",
-        width: "100vw",
-        left: 0,
-        background: "var(--background-color)",
-        fontSize: "16px",
-      }}
-    >
+    <div className={style.legacy}>
       <strong
         style={{ fontSize: "32px", marginBottom: "4px" }}
         onClick={() => {}}

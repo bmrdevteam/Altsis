@@ -17,6 +17,7 @@ import FileFrame from "./FileFrame";
 import ReadScreen from "./ReadScreen";
 import useEditStart, { acceptLoss } from "./useEditStart";
 import useFileContent from "./useFileContent";
+import style from "./driveFile.module.scss";
 
 type Props = {
   id: string;
@@ -125,7 +126,11 @@ const DriveFile = ({ id, onGo, ...props }: Props) => {
       {first ? (
         <DriveEmpty icon="file" title={i18n.t("boards:drive.noAccess")} desc={i18n.t("boards:drive.noAccessDesc")} />
       ) : (
-        <p role="status">{i18n.t("boards:drive.loading")}</p>
+        <div className={style.view}>
+          <p className={style.center} role="status">
+            {i18n.t("boards:drive.loading")}
+          </p>
+        </div>
       )}
     </FileFrame>
   );
