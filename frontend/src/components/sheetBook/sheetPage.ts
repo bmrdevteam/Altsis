@@ -15,6 +15,8 @@ export type TDraftSheetPage = {
   columns: Omit<TSheetColumn, "width">[];
   rows: (TBookValue | null)[][];
   total?: (TBookValue | null)[];
+  /** 합계 줄 아래 한 줄 더(반 평균) */
+  total2?: (TBookValue | null)[];
   rowHead?: boolean;
 };
 
@@ -33,9 +35,9 @@ const linesOf = (value: unknown) => String(value ?? "").split("\n");
 const isFormula = (value: unknown) => typeof value === "string" && value.startsWith("=");
 const widthOf = (value: unknown) => (isFormula(value) ? WIDTH.date : Math.max(...linesOf(value).map(lengthOf)) + PAD);
 
-const widthsOf = ({ columns, rows, total = [], title, sub }: TDraftSheetPage): number[] => {
+const widthsOf = ({ columns, rows, total = [], total2 = [], title, sub }: TDraftSheetPage): number[] => {
   const wanted = columns.map(({ label }, c) =>
-    Math.round(Math.min(WIDTH.max, Math.max(WIDTH.min, widthOf(label), widthOf(total[c]), ...rows.map((row) => widthOf(row[c]))))),
+    Math.round(Math.min(WIDTH.max, Math.max(WIDTH.min, widthOf(label), widthOf(total[c]), widthOf(total2[c]), ...rows.map((row) => widthOf(row[c]))))),
   );
   const sum = wanted.reduce((all, width) => all + width, 0);
   const least = Math.max(FEWEST, lengthOf(title) * TITLE_SCALE + PAD, lengthOf(sub) + PAD * 2);
@@ -54,7 +56,7 @@ const cellOf = (value: TBookValue | null | undefined): TSheetCell => {
 };
 
 export const drawDraftPage = (page: TDraftSheetPage, look: TLook): TBookSheet => {
-  const { columns, rows, total, figures } = page;
+  const { columns, rows, total, total2, figures } = page;
   const widths = widthsOf(page);
   const content: TSheetPage = {
     name: page.name,
@@ -65,6 +67,7 @@ export const drawDraftPage = (page: TDraftSheetPage, look: TLook): TBookSheet =>
     rows: rows.map((row) => row.map(cellOf)),
     figures: figures?.map((figure) => ({ ...figure, value: cellOf(figure.value) })),
     total: total?.map(cellOf),
+    total2: total2?.map(cellOf),
   };
   const { sheetOrder, sheets } = drawSheet({ pages: [content] }, look);
   const sheet = sheets[sheetOrder[0]];

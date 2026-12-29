@@ -63,6 +63,8 @@ export type TSheetPage = {
   columns: TSheetColumn[];
   rows: TSheetCell[][];
   total?: TSheetCell[];
+  /** 합계 줄 아래 한 줄 더(반 평균) */
+  total2?: TSheetCell[];
   /** 첫 칸을 줄 이름처럼 칠한다 */
   rowHead?: boolean;
   /** 줄 높이 */
