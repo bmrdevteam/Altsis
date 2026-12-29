@@ -83,7 +83,7 @@ import ArchiveViwerField from "pages/archiveViewer/Pid";
 import ChildArchive from "pages/archiveViewer/ChildArchive";
 import Docs from "pages/docs/Index";
 import AlterLibrary from "pages/alterLibrary/Index";
-import GuidePlace, { FrontDoor } from "pages/altsis/GuidePlace";
+import GuidePlace from "pages/altsis/GuidePlace";
 import StylePreview from "pages/stylePreview/StylePreview";
 import AcademySite from "pages/share/AcademySite";
 import SharedDocument from "pages/share/SharedDocument";
@@ -142,7 +142,8 @@ function RouterPage() {
             {/* ----------------------------------------------------- */}
 
             {/* basic routes (no prefix) */}
-            <Route index element={<FrontDoor />} />
+            {/* 맨 앞 주소: 로그인했으면 제 학교로, 아니면 로그인으로. Altsis 소개와 안내는 /guide에 있다 */}
+            <Route index element={<LegacyRedirect />} />
             <Route
               path="login"
               element={
