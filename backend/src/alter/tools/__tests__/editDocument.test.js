@@ -32,6 +32,22 @@ describe("edit_document", () => {
       expect((await editDocument.handler(ctx, { edits: again })).draft.content).toBe(want);
     }
   });
+  test("바꿀 글이 이 대화의 다른 문서에 있으면 그 문서를 고친다(ch-38a)", async () => {
+    const others = [{ title: "1학기 일정", content: "# 1학기 일정\n\n- 체육대회 5.20" }];
+    const ctx = ctxOf("체육대회를 한 주 뒤로 미뤄 줘. 버스도 기차로", { priorDoc: { ...priorDoc, others } });
+    const out = await editDocument.handler(ctx, { edits: [{ find: "체육대회 5.20", replace: "체육대회 5.27" }] });
+    expect(out.draft).toMatchObject({ title: "1학기 일정", content: "# 1학기 일정\n\n- 체육대회 5.27" });
+    const back = await editDocument.handler(ctx, { edits: [{ find: "이동: 버스", replace: "이동: 기차" }] });
+    expect(back.draft).toMatchObject({ title: priorDoc.title, content: priorDoc.content.replace("버스", "기차") });
+    const more = await editDocument.handler(ctx, { edits: [{ find: "5.27", replace: "5.27(목)" }] });
+    expect(more.draft.content).toContain("체육대회 5.27(목)");
+  });
+  test("방금 넣은 고침을 다시 보내도 같은 글이 든 다른 문서를 고치지 않는다", async () => {
+    const ctx = ctxOf("이동을 기차로 바꿔 줘", { priorDoc: { ...priorDoc, others: [{ title: "안내문", content: "# 안내문\n\n- 이동: 버스" }] } });
+    const same = { edits: [{ find: "이동: 버스", replace: "이동: 기차" }] };
+    await editDocument.handler(ctx, same);
+    expect((await editDocument.handler(ctx, same)).draft?.title).not.toBe("안내문");
+  });
   test("빈칸 수만 다르게 옮긴 곳은 찾아 바꾼다", async () => {
     const out = await editDocument.handler(ctxOf("이동을 기차로 바꿔 줘"), { edits: [{ find: "  - 이동:  버스\n", replace: "  - 이동: 기차\n" }] });
     expect(out.draft.content).toBe(priorDoc.content.replace("버스", "기차"));
