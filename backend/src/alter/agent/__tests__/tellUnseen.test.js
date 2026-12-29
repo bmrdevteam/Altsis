@@ -46,3 +46,18 @@ describe("돌려보낸 도구와 함께 쓴 표", () => {
     expect(after(true, false).settle(POINTER, turn)).toBe(POINTER);
   });
 });
+
+test("점검이 되돌린 뒤 도구가 일을 마치면 먼저 쓴 답을 사용자가 못 봤다고 한 번 알린다(ch-07a·13a)", () => {
+  const checks = createFinalChecks([{ id: "read", check: () => ({ tag: "_read", payload: { note: "문서를 고치세요" } }) }]);
+  const turn = { called: new Set() };
+  const run = (failed) => {
+    const messages = [{ role: "tool", content: "결과" }];
+    checks.unseen(messages, "", [{ name: "edit_document", failed }], turn);
+    return messages[0].content;
+  };
+  expect(run(false)).toBe("결과");
+  checks.next("고쳤습니다.", turn);
+  expect(run(true)).toBe("결과");
+  expect(run(false)).toContain("점검 전에 쓴 답은 사용자에게 보이지 않았습니다");
+  expect(run(false)).toBe("결과");
+});
