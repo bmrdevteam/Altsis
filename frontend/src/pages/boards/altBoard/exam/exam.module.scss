@@ -157,6 +157,23 @@
   }
 }
 
+.again {
+  padding: 12px 18px;
+
+  > summary {
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &[open] > summary {
+    margin-bottom: 8px;
+  }
+}
+
+.after {
+  margin-top: 24px;
+}
+
 .label {
   display: flex;
   align-items: flex-start;

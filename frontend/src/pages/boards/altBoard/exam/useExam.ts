@@ -91,11 +91,11 @@ export default function useExam({ form, answers, onOpen, onDone, answersToSubmit
     }
   };
 
-  const done = () => {
+  const done = (by?: TMyExam["submittedBy"]) => {
     if (closed.current) return;
     closed.current = true;
     accountLocal.removeItem(keepName);
-    setExam((now) => (now ? { ...now, stage: "done" } : now));
+    setExam((now) => (now ? { ...now, stage: "done", submittedBy: by } : now));
     latest.current.onDone();
   };
 
@@ -146,9 +146,9 @@ export default function useExam({ form, answers, onOpen, onDone, answersToSubmit
     try {
       const data = await latest.current.answersToSubmit();
       await QuizExamAPI.CQuizExamFinish({ params: { form: formId }, data: { data, timeUp } });
-      done();
+      done(timeUp ? "time" : "person");
     } catch (err) {
-      if (isOver(err)) done();
+      if (isOver(err)) done(timeUp ? "time" : undefined);
       else if (timeUp) window.setTimeout(() => finish(true), RETRY_MS);
       else ALERT_ERROR(err);
     } finally {
@@ -186,7 +186,7 @@ export default function useExam({ form, answers, onOpen, onDone, answersToSubmit
         .then(({ exam: next }) => {
           if (!next) return;
           clockGap.current = new Date(next.now).getTime() - Date.now();
-          if (next.stage === "done" && !finishing.current) done();
+          if (next.stage === "done" && !finishing.current) done(next.submittedBy);
           else setExam((now) => (now && now.endsAt !== next.endsAt ? { ...now, endsAt: next.endsAt } : now));
         })
         .catch(() => undefined); // 끊긴 동안은 지금 아는 시각으로 간다

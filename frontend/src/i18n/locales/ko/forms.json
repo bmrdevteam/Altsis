@@ -1400,6 +1400,7 @@
     "numbers": "문항 번호",
     "number": "{{n}}번",
     "numberDone": "{{n}}번, 답함",
+    "intro": "안내",
     "unsaved": "저장 안 됨",
     "ask": {
       "title": "제출할까요?",
