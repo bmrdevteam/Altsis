@@ -6,10 +6,11 @@ import { Tone } from "components/panel/Panel";
 
 export type MenuPage = { icon: string; tone: Tone; to: string };
 
-export type OwnerPageKey = "academies" | "templates" | "platform";
+export type OwnerPageKey = "academies" | "usage" | "templates" | "platform";
 
 export const OWNER_PAGES: Record<OwnerPageKey, MenuPage> = {
   academies: { icon: "school", tone: "blue", to: "/owner/academies" },
+  usage: { icon: "analyze", tone: "green", to: "/owner/usage" },
   templates: { icon: "article", tone: "orange", to: "/owner/templates" },
   platform: { icon: "gear", tone: "gray", to: "/owner/platform" },
 };

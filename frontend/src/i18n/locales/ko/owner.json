@@ -763,5 +763,50 @@
     "email": "이메일 알림",
     "ai": "AI",
     "needShift": "플랜의 SHIFT가 꺼져 있습니다."
+  },
+  "usage": {
+    "title": "사용량",
+    "academy": "아카데미",
+    "view": {
+      "limits": "상한",
+      "visits": "접속"
+    },
+    "filter": {
+      "label": "상한으로 거르기",
+      "all": "전체",
+      "near": "80% 넘음",
+      "over": "상한 넘음"
+    },
+    "resource": {
+      "seats": "사용자",
+      "storage": "저장",
+      "files": "파일 전송",
+      "ai": "AI",
+      "mcp": "AI 앱 연결"
+    },
+    "unit": {
+      "ai": "{{n}} Alt",
+      "mcp": "{{n}} 번"
+    },
+    "visitor": {
+      "person": "사람",
+      "ai": "AI 봇",
+      "search": "검색 봇",
+      "other": "그 밖"
+    },
+    "bots": {
+      "title": "많이 온 봇",
+      "training": "AI 학습",
+      "aiSearch": "AI 검색",
+      "asked": "사람이 시킴",
+      "search": "검색 엔진"
+    },
+    "notMeasured": "재지 않음",
+    "unknownAddress": "주소로 모름",
+    "noAcademy": "해당하는 아카데미가 없습니다.",
+    "visitsOff": "접속 기록이 꺼져 있습니다.",
+    "noVisits": "이 달의 접속 기록이 없습니다.",
+    "failed": "사용량을 불러오지 못했습니다.",
+    "failedSome": "불러오지 못한 아카데미: {{names}}"
   }
 }
