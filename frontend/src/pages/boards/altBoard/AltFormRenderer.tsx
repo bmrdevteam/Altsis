@@ -495,6 +495,9 @@ const AltFormRenderer = ({
 
   const canShowSubmitted =
     form?.settings.showOwnResponse !== false && submittedRows.length > 0;
+  /** 다 내서 새로 쓸 것이 없고 낸 응답만 보는 활동. 빈 양식을 열면 낼 수 없거나, 고칠 수 있는 활동에서는 낸 응답을 덮어썼다. 시험은 끝난 화면을 스스로 보인다. */
+  const nothingLeftToWrite =
+    !!form && canShowSubmitted && !examOf(form) && isResponseQuotaUsed(form, submittedRows.length);
 
   const readLocalNewData = () => {
     if (!currentUser?._id || !form) return {};
@@ -551,9 +554,7 @@ const AltFormRenderer = ({
   const switchViewMode = (mode: TFormViewMode) => {
     if (!form) return;
     if (mode === "compose" || mode === "drafts") {
-      // 다 낸 활동은 쓰는 주소(mode=respond)로 와도 낸 응답을 연다. 빈 양식을 열면 낼 수 없거나, 고칠 수 있는
-      // 활동에서는 낸 응답을 덮어썼다. 시험은 끝난 화면을 스스로 보인다.
-      if (canShowSubmitted && !examOf(form) && isResponseQuotaUsed(form, submittedRows.length)) openReview(0);
+      if (nothingLeftToWrite) openReview(0); // 쓰는 주소(mode=respond)로 와도 낸 응답을 연다
       else startCompose();
       return;
     }
@@ -2750,6 +2751,7 @@ const AltFormRenderer = ({
   }
   inProgressItems.forEach((item, i) => {
     const active = isComposeMode && reviewIndex === i;
+    if (item.kind === "local" && nothingLeftToWrite && !active) return;
     outlineWriting.push({
       key: item.kind === "local" ? "local" : `draft-${item.row._id ?? i}`,
       label:
