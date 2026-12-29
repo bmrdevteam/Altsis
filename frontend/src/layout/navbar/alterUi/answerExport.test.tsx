@@ -104,8 +104,13 @@ describe("말풍선에 그릴지, 카드로 접을지", () => {
     expect(answerLayout("네, 내일 3교시예요.").mode).toBe("inline");
     expect(answerLayout(TABLE_ANSWER).mode).toBe("inline");
   });
-  it("표가 둘이면 카드로 접고 첫 문단을 남긴다", () => {
-    const layout = answerLayout(`두 반 점수를 정리했어요. 아래를 보세요.\n\n${TABLE_ANSWER}\n\n${TABLE_ANSWER}`);
+  it("표가 둘이어도 짧으면 그대로 보인다(부탁받은 채점표가 카드에 숨지 않게)", () => {
+    const rows = ["장예린", "하은서", "임도현", "안서준", "송지우", "홍시우"].map((name) => `| ${name} | 80 | 18 | 상 | 기준과 근거를 두 가지 모두 바르게 썼습니다 |`).join("\n");
+    const table = `| 이름 | 객관식 | 서술형 | 등급 | 까닭 |\n|---|---:|---:|---|---|\n${rows}`;
+    expect(answerLayout(`**채점 결과 (6명)**\n\n${table}\n\n${table}`).mode).toBe("inline");
+  });
+  it("표가 둘이고 길면 카드로 접고 첫 문단을 남긴다", () => {
+    const layout = answerLayout(`두 반 점수를 정리했어요. 아래를 보세요.\n\n${TABLE_ANSWER}\n\n${TABLE_ANSWER}\n\n${"반마다 고르게 올랐어요. ".repeat(80)}`);
     expect(layout.mode).toBe("card");
     expect(layout.lead).toBe("두 반 점수를 정리했어요. 아래를 보세요.");
     expect(layout.title).toBe("답 전체");
