@@ -10,7 +10,16 @@ const need = { required: true };
 const when = (fieldId, value) => ({ enabled: true, logic: "and", conditions: [{ fieldId, operator: "equals", value }] });
 const form = (key, title, fields) => ({ _id: key.repeat(24), board: BOARD, title, kind: "form", isActive: true, isDraft: false, settings: { allowMultipleResponses: true }, fields, approvalGroups: [] });
 
-const REPORT = `<h2 style="text-align: center">출장 복명서</h2><table><tbody><tr><td>출장자</td><td></td><td>소속</td><td></td></tr><tr><td>출장 기간</td><td colspan="3"></td></tr><tr><td>출장지</td><td colspan="3"></td></tr><tr><td>출장 목적</td><td colspan="3"></td></tr><tr><td>주요 내용</td><td colspan="3"></td></tr><tr><td>학교에 적용할 점</td><td colspan="3"></td></tr></tbody></table><p>쓴 돈</p><table><tbody><tr><th>구분</th><th>금액</th><th>비고</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table><p>위와 같이 복명합니다.</p>`;
+const cells = (labels, width) => `<tr>${labels.map((label) => `<td>${label}</td><td${width ? ` colspan="${width}"` : ""}></td>`).join("")}</tr>`;
+const wide = ["출장 기간", "출장지", "출장 목적", "주요 내용", "학교에 적용할 점"].map((label) => cells([label], 3));
+const blank = `<tr>${"<td></td>".repeat(3)}</tr>`;
+const REPORT = [
+  `<h2 style="text-align: center">${"출장 복명서"}</h2>`,
+  `<table><tbody>${cells(["출장자", "소속"])}${wide.join("")}</tbody></table>`,
+  `<p>${"쓴 돈"}</p>`,
+  `<table><tbody><tr>${["구분", "금액", "비고"].map((name) => `<th>${name}</th>`).join("")}</tr>${blank}${blank}</tbody></table>`,
+  `<p>${"위와 같이 복명합니다."}</p>`,
+].join("");
 
 export const REQUEST_FORMS = [
   form("1", "출장 신청서", [
