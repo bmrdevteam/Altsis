@@ -3,6 +3,7 @@ import { MouseEvent, useLayoutEffect, useMemo, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { MarkdownViewer } from "components/markdown";
 import { useAuth } from "contexts/authContext";
+import { useHeadLink } from "pages/share/useHeadTag";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import {
   ALTER_CHAT_SNAPSHOT_LIMITS,
@@ -25,6 +26,9 @@ import {
 } from "./guidePath";
 import style from "./guide.module.scss";
 
+/** 본문 글꼴. Altsis 페이지(pages/altsis)와 같다 */
+const BODY_FONT = "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400&display=swap";
+
 const ALLOWED = allowedGuideSet(GUIDE_DOCS);
 
 const Guide = () => {
@@ -32,6 +36,7 @@ const Guide = () => {
   const location = useLocation();
   const bodyRef = useRef<HTMLDivElement>(null);
   const { currentUser } = useAuth();
+  useHeadLink("stylesheet", BODY_FONT);
   // 화면 언어의 문서(그 언어판이 없는 문서는 한국어). 언어가 바뀌면 화면 전체가 새로 마운트된다(i18n/I18nSync.tsx).
   const docs = useMemo(
     () => guideDocsFor(i18n.language, GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE),
