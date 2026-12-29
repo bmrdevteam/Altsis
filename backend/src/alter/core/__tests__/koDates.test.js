@@ -185,6 +185,18 @@ describe("올해가 아닌 날짜에 해 붙이기(2026-12-11 6차 측정: 회�
     expect(yearOnOtherYearDates("2027. 1. 30.(토)", NOW).added).toBe(0);
   });
 
+  test("앞에서 같은 해를 밝혔으면 또 붙이지 않는다(2026-12-29 ch-36a: 한 주 점검표 머리글이 늘어남)", () => {
+    const week = "점검 주: 2027년 5월 3일(월) ~ 5월 7일(금)\n| 항목 | 5/3(월) | 5/4(화) |";
+    expect(yearOnOtherYearDates(week, NOW)).toEqual({ text: week, added: 0 });
+    expect(yearOnOtherYearDates("2026년 12월 9일(수) 회의. 졸업식 1월 30일(토)", NOW).text).toContain("2027년 1월 30일(토)");
+  });
+
+  test("표의 옆 칸이 요일이면 날짜 칸에 요일을 붙이지 않는다(2026-12-29 ch-35a 당번표)", () => {
+    const table = "| 날짜 | 요일 | 당번 |\n|---|---|---|\n| 12/14 | 월 | 가람 |\n| 화 | 12/15 | 누리 |";
+    expect(addMissingWeekdays(table, NOW)).toEqual({ text: table, added: 0 });
+    expect(addMissingWeekdays("| 날짜 | 당번 |\n|---|---|\n| 12/14 | 가람 |", NOW).text).toContain("12/14(월)");
+  });
+
   test("붙인 날짜도 요일을 다시 맞출 수 있다", () => {
     const { text } = yearOnOtherYearDates("1/30(토)", NOW);
     expect(fixWrongWeekdays(text, NOW)).toEqual({ text, fixed: 0 });

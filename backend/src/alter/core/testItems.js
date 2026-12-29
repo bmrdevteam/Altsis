@@ -3,6 +3,8 @@
  * 채점에서 판마다 되풀이된 잘못이다(2026-12-29 chain 여섯 판): 오지선다를 부탁했는데 보기가 넷이고, 「바르게 나타낸 것은?」에 맞는 보기가 둘이고,
  * 「미지수 정하기」 칸 바로 앞에 「큰 수를 x라 하면」이라고 답을 적었다.
  */
+import { keepChoicesNote } from "./givenChoices.js";
+
 const CIRCLED = "①②③④⑤⑥⑦⑧⑨";
 const PICK = "지선다";
 const SAID = Object.freeze({ 삼: 3, 사: 4, 오: 5, 3: 3, 4: 4, 5: 5 });
@@ -41,7 +43,8 @@ const ITEM = "문항";
 const CHOICE_ITEM = "객관식";
 const SHEETS = Object.freeze({ work: "활동지", study: "학습지" });
 const ONE_KEY =
-  "객관식은 문항마다 발문만 보고 맞는 보기가 하나뿐이어야 합니다. 정답이 아닌 보기를 하나씩 발문에 대어 보고, 그것도 맞는 말이면 발문에 조건을 더하거나(「우리나라의 위치를」) 보기를 바꾸세요. 발문이나 다른 문항이 답을 알려 주지 않게 하고, 정답 번호는 고루 둡니다.";
+  "객관식은 문항마다 발문만 보고 맞는 보기가 하나뿐이어야 합니다. 정답이 아닌 보기를 하나씩 발문에 대어 보고, 그것도 맞는 말이면 발문에 조건을 더하거나(「우리나라의 위치를」) 보기를 바꾸세요. 발문이나 다른 문항이 답을 알려 주지 않게 하세요.";
+const SPREAD_KEYS = "정답 번호는 고루 둡니다.";
 const OPEN_BLANK =
   "학생이 채울 칸의 답을 그 칸이나 바로 앞 줄에 적지 마세요. 「미지수 정하기」 칸이면 「큰 수를 x라 하면」이라고 정해 주지 말고 「무엇을 x로 둘까요? ____」처럼 묻기만 합니다. 예시가 필요하면 문제와 다른 보기로 하나만 듭니다.";
 
@@ -62,5 +65,5 @@ export const paperNote = (message) => (itemsOnPaper(message) ? PAPER : "");
 export const testItemsNote = (message) => {
   const text = String(message || "");
   const items = askedOptions(text) > 0 || text.includes(CHOICE_ITEM) || text.includes(ITEM);
-  return [items ? ONE_KEY : "", Object.values(SHEETS).some((word) => text.includes(word)) ? OPEN_BLANK : ""].filter(Boolean).join("\n");
+  return [items ? `${ONE_KEY} ${keepChoicesNote(text) || SPREAD_KEYS}` : "", Object.values(SHEETS).some((word) => text.includes(word)) ? OPEN_BLANK : ""].filter(Boolean).join("\n");
 };

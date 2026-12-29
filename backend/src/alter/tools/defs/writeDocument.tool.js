@@ -24,6 +24,7 @@ import { splitNextAsk } from "../../core/nextAsk.js";
 import { changeLine, editCheck, isDocEdit, ownTitleOf, renamedFrom, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
 import { optionMiss } from "../../core/testItems.js";
+import { movedChoicesNote } from "../../core/givenChoices.js";
 import { lengthLine, lengthMiss, pageMiss, shortenMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
 import { asksIntoDoc, asksOnePage, asksShorter, shortGoal } from "../../routing/rules/intoDoc.js";
@@ -150,9 +151,9 @@ const lengthFirst = (ctx, request, content) => {
   return { summary: note, error: note, redo: true, display: "분량을 맞추는 중" };
 };
 
-/** 오지선다를 부탁했는데 보기 수가 다르면 한 번 돌려보낸다(core/testItems.js). */
+/** 오지선다를 부탁했는데 보기 수가 다르거나, 사용자가 적어 준 보기의 번호나 글을 바꿨으면 한 번 돌려보낸다(core/testItems.js, core/givenChoices.js). */
 const optionsFirst = (ctx, request, content) => {
-  const note = ctx.turnFacts && !ctx.turnFacts.optionsAsked ? optionMiss(request, content) : "";
+  const note = ctx.turnFacts && !ctx.turnFacts.optionsAsked ? optionMiss(request, content) || movedChoicesNote(request, content) : "";
   if (!note) return null;
   ctx.turnFacts.optionsAsked = true;
   return { summary: note, error: note, redo: true, display: "보기 수를 맞추는 중" };

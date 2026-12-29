@@ -53,6 +53,14 @@ const candidatesIn = (content, earlier) => {
     })
     .slice(0, CANDIDATES);
 };
+const MONEY = 5; // 만 원 자리부터
+const LABEL_WORDS = 3;
+/** 앞에서 낸 금액에 이름만 붙인 줄. 비교표로 이미 알린 값을 「제가 정해 넣은 내용: 4. 계약 금액: 연 금1,140,000원(금일백일십사만원)」이라 했다(2026-12-29 ch-34a). */
+const knownAmount = (one, values) => {
+  const plain = one.replace(/^\d{1,2}[.)]\s*/, "");
+  const amounts = [...valuesIn(plain)];
+  return amounts.some((value) => value.length >= MONEY) && amounts.every((value) => values.has(value)) && (plain.match(/\p{L}{2,}/gu) || []).length <= LABEL_WORDS;
+};
 const VERDICT = /(\d{1,2})\s*[=:.]\s*([012])/g;
 /** 판정 2를 받은 후보 가운데 사용자가 이미 말한 것을 뺀 것. */
 const chosen = ({ reply, candidates, known, earlier }) => {
@@ -60,7 +68,7 @@ const chosen = ({ reply, candidates, known, earlier }) => {
   const values = valuesIn(known);
   const wanted = new Set([...String(reply || "").matchAll(VERDICT)].filter((m) => m[2] === "2").map((m) => Number(m[1])));
   return candidates
-    .filter((one, at) => wanted.has(at + 1) && squash(one).length >= TELL_MIN && !seen.includes(squash(one)) && !saidDeadline(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier));
+    .filter((one, at) => wanted.has(at + 1) && squash(one).length >= TELL_MIN && !seen.includes(squash(one)) && !saidDeadline(one, values) && !knownAmount(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier));
 };
 
 /** @returns {Promise<string[]>} 답에서 알릴 줄. 후보가 없으면 모델을 부르지 않고, 오류면 알리지 않는다. */

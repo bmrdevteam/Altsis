@@ -17,6 +17,11 @@ describe("적어 준 메모로 쓴 글을 메모와 대조하기", () => {
       expect(await matchGivenNotes({ text, message, generate })).toBe(text);
     }
   });
+  it("문장 수를 정해 준 글에서는 문장을 걷지 않는다(2026-12-29 ch-51a)", async () => {
+    const cut = text.replace(" 차분하게 자기 일을 하는 학생임.", "");
+    expect(await matchGivenNotes({ text, message, generate: reply(cut) })).toBe(cut);
+    expect(await matchGivenNotes({ text, message: `한 명에 두 문장으로. ${message}`, generate: reply(cut) })).toBe(text);
+  });
   it("메모를 적어 주지 않은 말이면 모델을 부르지 않는다", async () => {
     const generate = jest.fn();
     expect(await matchGivenNotes({ text, message: "내일 일정 알려 줘", generate })).toBe(text);
