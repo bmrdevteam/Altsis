@@ -26,8 +26,6 @@ const SyllabusBoardCreatePanel = ({ isCreating, onCreate }: Props) => {
         }}
       >
         {i18n.t("courses:boardPanel.none")}
-        <br />
-        {i18n.t("courses:boardPanel.hint")}
       </p>
       <Button type="ghost" onClick={onCreate} disabled={isCreating}>
         {isCreating ? i18n.t("courses:boardPanel.creating") : i18n.t("courses:boardPanel.create")}
