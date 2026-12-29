@@ -106,7 +106,7 @@ const knownFor = ({ input } = {}, result) => ({
 /** 로그인한 학교·이름이 부탁한 학교의 문서에 들어갔거나, 밖으로 보내는 공문에 보내는 학교가 없으면 답 끝에 한 줄로 알린다(core/docSender.js). */
 const withSenderLine = ({ text, draft }, { input, ctx, schoolName }, prior) => {
   const said = [saidText(input?.history), input?.message].join("\n");
-  const line = writtenIn(text, "ko") ? senderLine({ content: draft.content, prior, said, answer: text, schoolName, userName: ctx?.user?.userName }) : "";
+  const line = writtenIn(text, "ko") ? senderLine({ content: draft.content, prior, said, answer: text, schoolName, userName: ctx?.user?.userName, title: draft.title, message: input?.message }) : "";
   return line ? `${text}\n\n${line}` : text;
 };
 
