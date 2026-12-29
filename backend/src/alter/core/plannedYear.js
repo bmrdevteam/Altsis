@@ -19,14 +19,30 @@ const comingYears = (text, thisYear) =>
     .filter(([, year, next]) => Number(year) > thisYear && (next.startsWith(YEAR) || next === SCHOOL_YEAR || !/\p{L}/u.test(next)))
     .map(([, year]) => Number(year));
 
+/** 글의 첫 줄(제목). */
+const titleOf = (text) => String(text || "").trimStart().split("\n", 1)[0];
+/**
+ * 제목이 다음 해를 말하는 문서의, 지금과 가까운 날짜. 12월에 쓴 「2027학년도 학사 일정표」의 12/30을 올해로 보아 요일 칸은 (목)인데
+ * 날짜에는 올해 요일 「(수)」를 붙이고, 맞게 적은 「12월 13일(월)」은 「(일)」로 바꿨다(2026-12-29 ch-38a 두 판).
+ * 올해 준비 날짜일 수도 있어 요일이 없으면 모른다고 하고, 적힌 요일은 글이나 사용자가 말한 다음 해와 맞을 때만 그 해로 본다.
+ */
+const nearInComing = ({ text, said, month, day, weekday }, near, thisYear) => {
+  const years = [...new Set(weekday ? [...comingYears(text, thisYear), ...comingYears(said, thisYear)] : comingYears(titleOf(text), thisYear))];
+  if (years.length !== 1 || new Date(near).getUTCFullYear() === years[0]) return 0;
+  if (!weekday) return UNKNOWN;
+  const dayIn = (time) => DAYS[new Date(time).getUTCDay()];
+  return dayIn(near) !== weekday && dayIn(Date.UTC(years[0], month - 1, day)) === weekday ? years[0] : 0;
+};
+
 /**
  * 한참 지난 날짜로 풀리는 달·날이고 글이 다음 해를 말하면 그 해, 아니면 0.
  * 적힌 요일(weekday)이 가까운 해와 맞으면 지난 일을 적은 것이라 0이다. 요일이 없는데 글에 올해와 다음 해가 섞였으면 모른다(UNKNOWN).
  */
 export const plannedYear = ({ text, said, month, day, weekday = "" }, today) => {
   const [near] = nearDates({ month, day }, today);
-  if (near == null || today - near <= LONG_PAST_DAYS * DAY_MS) return 0;
   const thisYear = new Date(today).getUTCFullYear();
+  if (near == null) return 0;
+  if (today - near <= LONG_PAST_DAYS * DAY_MS) return nearInComing({ text, said, month, day, weekday }, near, thisYear);
   const years = [...new Set([...comingYears(text, thisYear), ...comingYears(said, thisYear)])];
   if (years.length !== 1) return 0;
   const [year] = years;
