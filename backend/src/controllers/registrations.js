@@ -17,6 +17,8 @@ import { Types } from "mongoose";
 
 import {
   RegistrationService,
+  changeRegistrationRole,
+  registrationCopyFor,
   resolveParentEntries,
   syncParentAccountFlag,
 } from "../services/registrations.js";
@@ -242,27 +244,7 @@ export const copyFromSeason = async (req, res) => {
     const registerationPasted = await Registration(
       req.user.academyId
     ).insertMany(
-      registrationsCopied.map((reg) => {
-        return {
-          school: reg.school,
-          schoolId: reg.schoolId,
-          schoolName: reg.schoolName,
-          user: reg.user,
-          userId: reg.userId,
-          userName: reg.userName,
-          role: reg.role,
-          grade: reg.grade,
-          group: reg.group,
-          teacher: reg.teacher,
-          teacherId: reg.teacherId,
-          teacherName: reg.teacherName,
-          subTeacher: reg.subTeacher,
-          subTeacherId: reg.subTeacherId,
-          subTeacherName: reg.subTeacherName,
-          parents: reg.parents,
-          ...season.getSubdocument(),
-        };
-      })
+      registrationsCopied.map((reg) => registrationCopyFor(season, reg))
     );
     return res.status(200).send({ registerations: registerationPasted });
   } catch (err) {
@@ -405,7 +387,7 @@ export const update = async (req, res) => {
     if (!registration) {
       return res.status(404).send({ message: __NOT_FOUND("registration") });
     }
-    registration.role = req.body.role;
+    await changeRegistrationRole(admin.academyId, registration, req.body.role);
     registration.grade = req.body.grade;
     registration.group = req.body.group;
     registration.teacher = teacher?._id;

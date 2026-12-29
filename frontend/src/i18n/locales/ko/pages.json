@@ -78,6 +78,8 @@
       "create": "생성",
       "registerInfo": "아카데미 사용자를 학교에 등록할 수 있습니다.",
       "createUser": "사용자 생성",
+      "noOrigin": "이 창의 「양식 다운로드」로 새로 받은 파일만 올릴 수 있습니다. 예전 파일은 그 뒤에 쓴 기록을 알 수 없습니다.",
+      "otherItem": "「{{name}}」에서 내려받은 파일이 아닙니다.",
       "tooLongOne": "{{n}}칸의 글이 너무 깁니다. 저장하지 않았습니다.",
       "tooLongMany": "{{n}}칸의 글이 너무 깁니다. 저장하지 않았습니다."
     },
@@ -118,6 +120,7 @@
     "noResult": "‘{{keyword}}’에 맞는 기록이 없어요"
   },
   "docs": {
+    "keptForm": "{{title}} (보관)",
     "issuedAlert": "발급했습니다.",
     "noApprovals": "결재할 신청이 없습니다.",
     "grade": "{{grade}}학년",
@@ -200,6 +203,7 @@
     },
     "title": "목표",
     "disabled": "이 학교에서는 목표 기능을 사용하지 않습니다.",
+    "notForParents": "목표는 학생과 교사가 쓰는 기능입니다.",
     "enableInSettings": "학교 설정에서 다시 켜기",
     "noSeason": "등록된 학기가 없습니다.",
     "eyebrow": "학교 목표",
@@ -455,12 +459,6 @@
   "userSearchResult": {
     "loading": "불러오는 중…",
     "notFound": "해당 사용자를 찾지 못했습니다.",
-    "role": {
-      "student": "학생",
-      "teacher": "교사",
-      "parents": "학부모",
-      "admin": "관리자"
-    },
     "studentOf": "교사 {{name}} 담당 학생",
     "sum": {
       "courses": "수강 과목",

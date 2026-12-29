@@ -22,10 +22,26 @@ const FILLED_MAX_KEYS = 300;
 const FILLED_MAX_VALUE = 4000;
 const FILLED_MAX_KEY = 120;
 
+const shortText = (value) => String(value).slice(0, FILLED_MAX_VALUE);
+const FILLED_FILES = 20;
+
+/** 입력 칸 하나의 값: 글(선택 포함), 체크박스({ label }), 파일 칸(파일 목록). 그 밖의 꼴은 undefined. */
+const filledValue = (value) => {
+  if (typeof value === "string" || typeof value === "number") return shortText(value);
+  if (Array.isArray(value)) {
+    const files = value
+      .filter((file) => typeof file?.key === "string" && typeof file?.originalName === "string")
+      .slice(0, FILLED_FILES)
+      .map(({ key, originalName, mimeType }) => ({ key: shortText(key), originalName: shortText(originalName), ...(typeof mimeType === "string" ? { mimeType: shortText(mimeType) } : {}) }));
+    return files.length ? files : undefined;
+  }
+  return typeof value?.label === "string" ? { label: shortText(value.label) } : undefined;
+};
+
 /**
- * 발급할 때 화면의 입력 칸(양식의 입력 블록)에 적은 값. 문자열만, 크기를 제한해 받는다.
+ * 발급할 때 화면의 입력 칸(양식의 입력 블록과 표의 칸)에 적은 값. 화면이 내는 꼴만, 크기를 제한해 받는다.
  * @param {unknown} raw
- * @returns {Record<string, string>}
+ * @returns {Record<string, string | { label: string } | object[]>}
  */
 export const sanitizeFilled = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
@@ -33,8 +49,8 @@ export const sanitizeFilled = (raw) => {
   for (const [key, value] of Object.entries(raw).slice(0, FILLED_MAX_KEYS)) {
     if (typeof key !== "string" || !key || key.length > FILLED_MAX_KEY) continue;
     if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
-    if (typeof value !== "string" && typeof value !== "number") continue;
-    out[key] = String(value).slice(0, FILLED_MAX_VALUE);
+    const clean = filledValue(value);
+    if (clean !== undefined) out[key] = clean;
   }
   return out;
 };

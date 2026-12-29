@@ -376,6 +376,7 @@ const altFormSchema = mongoose.Schema(
           manager: { type: Boolean, default: false },
           teacher: { type: Boolean, default: false },
           student: { type: Boolean, default: false },
+          parent: { type: Boolean, default: false },
         },
         users: {
           type: [

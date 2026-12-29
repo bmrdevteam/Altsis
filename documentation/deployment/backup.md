@@ -53,9 +53,9 @@ Altsis는 두 가지 백업 메커니즘을 제공합니다.
 | `archives` | `archives.json` | 학생 기록 (암호화됨) |
 | `forms` | `forms.json` | 양식 정보 |
 | `notifications` | `notifications.json` | 알림 |
-| `chatRooms` | `chatRooms.json` | 채팅방 |
-| `chatMessages` | `chatMessages.json` | 채팅 메시지 |
 | `drive` | 아래 「드라이브 파일」 | 드라이브의 폴더·파일·버전 |
+
+채팅은 백업에 담지 않습니다. 1:1 대화는 참여한 사람만 볼 수 있는 글이기 때문입니다.
 
 ### 드라이브 파일
 
@@ -101,9 +101,7 @@ s3://{파일 버킷}/{academyId}/
     { "title": "enrollments" },
     { "title": "archives" },
     { "title": "forms" },
-    { "title": "notifications" },
-    { "title": "chatRooms" },
-    { "title": "chatMessages" }
+    { "title": "notifications" }
   ]
 }
 ```
@@ -147,8 +145,6 @@ s3://{파일 버킷}/
         │   ├── archives.json
         │   ├── forms.json
         │   ├── notifications.json
-        │   ├── chatRooms.json
-        │   ├── chatMessages.json
         │   └── log.txt               ← 백업 실행 로그
         │
         ├── 2026-02-10_14:20:30.456/
@@ -237,11 +233,12 @@ s3://{파일 버킷}/
   │
   ├─ 백업 파일 선택 (모델 + JSON 데이터)
   │
-  ├─ 기존 데이터 삭제 (deleteMany)
-  │
-  ├─ 새 데이터 삽입
+  ├─ 임시 컬렉션에 새 데이터 삽입 (하나라도 실패하면 임시 컬렉션만 지우고 끝냄)
   │   ├─ archives, enrollments → 개별 save (암호화 처리)
+  │   ├─ users → 지금 있는 계정의 비밀번호와 소유자 계정을 옮겨 옴
   │   └─ 그 외 모델 → insertMany (일괄 삽입)
+  │
+  ├─ 임시 컬렉션의 이름을 바꿔 한 번에 교체 (renameCollection + dropTarget)
   │
   └─ 완료
 ```
@@ -267,7 +264,7 @@ s3://{파일 버킷}/
 > [!CAUTION]
 > **복원 시 주의사항**
 >
-> 복원 작업은 해당 모델의 **기존 데이터를 모두 삭제**한 후 백업 데이터로 교체합니다. 이 작업은 되돌릴 수 없으므로 다음 사항을 반드시 확인하세요.
+> 복원 작업은 해당 모델의 **기존 데이터를 모두** 백업 데이터로 교체합니다. 교체한 뒤에는 되돌릴 수 없으므로 다음 사항을 반드시 확인하세요.
 >
 > 1. 복원하려는 백업이 올바른 시점의 데이터인지 확인
 > 2. 현재 데이터의 백업을 먼저 수행
@@ -306,9 +303,7 @@ s3://{파일 버킷}/
    ├─ syllabuses.json → 강의계획서 복원
    ├─ enrollments.json → 수강/평가 복원
    ├─ archives.json → 학생 기록 복원
-   ├─ notifications.json → 알림 복원
-   ├─ chatRooms.json → 채팅방 복원
-   └─ chatMessages.json → 채팅 메시지 복원
+   └─ notifications.json → 알림 복원
    ↓
 5. 데이터 정합성 확인
    ↓

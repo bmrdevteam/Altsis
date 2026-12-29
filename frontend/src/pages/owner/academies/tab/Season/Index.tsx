@@ -51,6 +51,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 // functions
 import { objectDownloadAsJson } from "functions/functions";
+import { seasonFileOf } from "utils/seasonFile";
 
 type Props = {};
 
@@ -188,7 +189,7 @@ const Season = (props: Props) => {
             text: i18n.t("owner:col.download"),
             onClick: (e: any) => {
               getDocument(e._id).then((res) => {
-                objectDownloadAsJson(res);
+                objectDownloadAsJson(seasonFileOf(res));
               });
             },
             width: "100px",

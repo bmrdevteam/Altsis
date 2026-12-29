@@ -46,6 +46,13 @@ describe("normalizeActivityDraftAccess", () => {
     expect(formatActivityAccessGroups(groups?.members)).toBe("교사·학생");
   });
 
+  test("parents can be members but not writers", () => {
+    expect(normalizeActivityDraftAccess({ members: ["teacher", "parent"], writers: ["teacher", "parent"] })).toEqual({
+      members: { groups: { manager: false, teacher: true, student: false, parent: true } },
+      writers: { groups: { manager: false, teacher: true, student: false } },
+    });
+  });
+
   test("omits empty access", () => {
     expect(normalizeActivityDraftAccess(undefined)).toBeUndefined();
     expect(

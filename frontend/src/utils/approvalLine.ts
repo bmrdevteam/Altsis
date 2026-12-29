@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { TAltFormField } from "types/altForm";
+import { placeGroupSteps } from "./approvalGroupLine";
 
 export type TApprovalStepMode = "fixed" | "pick";
 
@@ -96,12 +97,15 @@ export function getEffectiveApprovalLineSteps(
   value?: { lineSource?: string; steps?: Array<Partial<TApprovalLineStepDef>> }
 ): TApprovalLineStepDef[] {
   if (value?.lineSource === "group" && Array.isArray(value.steps)) {
-    return value.steps.map((s, i) => ({
-      order: typeof s?.order === "number" ? s.order : i,
-      label: s?.label || `${i + 1}차 승인`,
-      mode: "pick" as TApprovalStepMode,
-      approver: s?.approver,
-    }));
+    const picks = value.steps
+      .filter((s) => s?.mode !== "fixed")
+      .map((s, i) => ({
+        order: i,
+        label: s?.label || `${i + 1}차 승인`,
+        mode: "pick" as TApprovalStepMode,
+        approver: s?.approver,
+      }));
+    return placeGroupSteps(getApprovalLineSteps(field), picks);
   }
   return getApprovalLineSteps(field);
 }
@@ -459,13 +463,7 @@ export function getRequiredApprovalError(
   field: Pick<TAltFormField, "approvalLine">,
   value: any
 ): string | null {
-  if (value?.lineSource === "group" && Array.isArray(value.steps)) {
-    const filledPick = value.steps.some(
-      (s: { approver?: { userId?: string } }) => !!s?.approver?.userId
-    );
-    return filledPick ? null : i18n.t("common:util.pickApprover");
-  }
-  const line = getApprovalLineSteps(field);
+  const line = getEffectiveApprovalLineSteps(field, value);
   const pickCount = line.filter((s) => s.mode === "pick").length;
   if (pickCount === 0) return null;
 

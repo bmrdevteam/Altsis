@@ -241,7 +241,7 @@ describe("요청", () => {
     expect((await call(removeBackup, admin(), { title })).status).toBe(200);
     expect([keysIn("backup"), keysIn("backup-files/lists")]).toEqual([[], []]);
     // 자료를 고르지 않은 백업은 전과 같다
-    expect((await call(createBackup, admin(), { models: [{ title: "users" }] })).body).toEqual({ logs: expect.any(Array) });
+    expect((await call(createBackup, admin(), { models: [{ title: "users" }] })).body).toEqual({ logs: expect.any(Array), failed: [] });
   });
 
   test("파일 이름은 주지 않는다", async () => {

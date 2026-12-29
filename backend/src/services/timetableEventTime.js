@@ -6,10 +6,10 @@ import { DEFAULT_TIME_ZONE, addDays, dateOnlyKey, wallPartsToUtc, weekdayOf } fr
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 「HH:mm」의 숫자. 분이 없으면 틀린 시각이다(예전 setHours와 같게 Invalid Date가 된다). */
+/** 「HH:mm」의 숫자. 시각이 아니면(시간을 비워 둔 칸) null. */
 const clockOf = (time) => {
-  const [hour, minute] = time.split(":").map(Number);
-  return { hour, minute: minute ?? NaN };
+  const found = /^\s*(\d{1,2}):(\d{1,2})/.exec(typeof time === "string" ? time : "");
+  return found ? { hour: Number(found[1]), minute: Number(found[2]) } : null;
 };
 
 /**
@@ -18,16 +18,19 @@ const clockOf = (time) => {
  * @param {{ periodStart: Date, periodEnd: Date, weekday: number|null|undefined, start: string, end: string }} block
  *   weekday는 0(일)~6(토), start·end는 「HH:mm」
  * @param {string} [zone] 학교 시간대
- * @returns {{ start: Date, end: Date } | null} 요일이 없거나 첫 회차가 기간 끝보다 늦으면 null
+ * @returns {{ start: Date, end: Date } | null} 요일이나 시각이 없거나 첫 회차가 기간 끝보다 늦으면 null
  */
 export const firstWeeklyBlockSpan = ({ periodStart, periodEnd, weekday, start, end }, zone = DEFAULT_TIME_ZONE) => {
   if (weekday === undefined || weekday === null) return null;
+  const from = clockOf(start);
+  const to = clockOf(end);
+  if (!from || !to) return null;
   const startKey = dateOnlyKey(periodStart, zone);
   const diff = (weekday - weekdayOf(startKey) + 7) % 7;
   if (periodStart.getTime() + diff * DAY_MS > periodEnd.getTime()) return null;
   const [year, month, day] = addDays(startKey, diff).split("-").map(Number);
   return {
-    start: wallPartsToUtc({ year, month, day, ...clockOf(start) }, zone),
-    end: wallPartsToUtc({ year, month, day, ...clockOf(end) }, zone),
+    start: wallPartsToUtc({ year, month, day, ...from }, zone),
+    end: wallPartsToUtc({ year, month, day, ...to }, zone),
   };
 };

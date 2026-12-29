@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f93bff438eae33d9 -->
+<!-- guide-source-ko: sha256-5d6795e6dcb3f36b -->
 # Work together on boards
 
 Sign-ups, exams, approvals, documents, and chat, all on one board.
@@ -8,21 +8,22 @@ Sign-ups, exams, approvals, documents, and chat, all on one board.
 Open a space for a course, a department, or a club to share.
 
 - **Who**: Teacher
-- **Where**: Boards › Add
+- **Where**: Boards › +
 - **Training**: 22
 
-1. Create a new board in “Boards”
-2. Choose the whole school or only this season
-3. Invite members and choose who manages, writes, and responds
-4. You get tabs for activities, docs, chat, and drive
+1. Press “+” in the list of boards and choose “Start blank”
+2. Write a name, choose “All seasons” or “This season only”, and press “Create”
+3. Open the board, choose “Manage board” from “⋮”, and check the people under “Members”
+4. Check the people who write posts and make activities under “Editors” too, and save
 
 <!-- screen boards: The list of boards -->
 
-**Done when**: The new board is in your list, and the people you invited get a notification.
+**Done when**: The new board is in your list, and in the lists of the people you added.
 
 **Good to know**
 
 - You cannot change the scope after you create the board.
+- Chat is off at first. Turn it on in “Manage board”.
 - Students join a course board by themselves. The activities, docs, and chat tabs in a course are that board.
 - A school that has not started a season can still use boards and the schedule.
 

@@ -43,12 +43,14 @@ import {
   getApprovalCirculation,
   getApprovalComposeRows,
   getEffectiveApprovalLineSteps,
+  getApprovalLineSteps,
   getCirculationConfig,
   getRequiredApprovalError,
   isApprovalLocked,
   normalizeApprovalValue,
   TApprovalApprover,
 } from "utils/approvalLine";
+import { placeNewGroupSteps } from "utils/approvalGroupLine";
 import {
   approvalPicks,
   buildApprovalFromPicks,
@@ -68,6 +70,7 @@ import FieldRubricPanel, {
 } from "./FieldRubricPanel";
 import AssessmentResultBanner from "./AssessmentResultBanner";
 import FilePreviewModal from "./FilePreviewModal";
+import OrphanAnswers from "./OrphanAnswers";
 import ApprovalCirculationPicker, {
   ApprovalUserSearchInput,
   CirculationUserChips,
@@ -592,44 +595,8 @@ const AltFormRenderer = ({
     setData(applyFieldDefaults(form.fields, row.data || {}));
   };
 
-  /** 양식에서 삭제된 필드의 제출값 (스키마에 없는 data 키) */
-  const orphanResponses = useMemo(() => {
-    const rowForOrphans =
-      isReviewMode || isServerDraftSlot ? activeRow : myRow;
-    if (
-      (!isSubmitted && !isReviewMode && !isServerDraftSlot) ||
-      !rowForOrphans?.data ||
-      !form
-    )
-      return [];
-    const fieldIds = new Set(form.fields.map((f) => f._id));
-    return Object.entries(rowForOrphans.data).filter(([key, val]) => {
-      if (!key || key.startsWith("_")) return false;
-      if (fieldIds.has(key)) return false;
-      if (val === undefined || val === null || val === "") return false;
-      return true;
-    });
-  }, [isSubmitted, isReviewMode, isServerDraftSlot, activeRow, myRow, form]);
-
-  const formatOrphanValue = (val: any): string => {
-    if (typeof val === "string") return val;
-    if (typeof val === "number" || typeof val === "boolean") return String(val);
-    if (Array.isArray(val)) {
-      return val
-        .map((v) => (typeof v === "object" ? JSON.stringify(v) : String(v)))
-        .join(", ");
-    }
-    if (typeof val === "object") {
-      if (val.url) return String(val.url);
-      if (val.userName) return String(val.userName);
-      try {
-        return JSON.stringify(val, null, 2);
-      } catch {
-        return String(val);
-      }
-    }
-    return String(val);
-  };
+  /** 「이전 응답」을 보일 응답. 새로 쓰는 중이면 없다. */
+  const orphanRow = isReviewMode || isServerDraftSlot ? activeRow : isSubmitted ? myRow : null;
 
   const isClosed =
     form?.settings.closeAt && new Date(form.settings.closeAt) < new Date();
@@ -2043,7 +2010,7 @@ const AltFormRenderer = ({
           setValue(
             field._id,
             buildGroupApprovalValue(
-              result.steps,
+              placeNewGroupSteps(getApprovalLineSteps(field), result.steps),
               useNestedCirculation ? currentCirculation : []
             )
           );
@@ -3352,26 +3319,7 @@ const AltFormRenderer = ({
         </>
       )}
 
-      {/* 양식에서 삭제된 필드의 기존 응답 */}
-      {orphanResponses.length > 0 && (
-        <div className={style.orphanResponses}>
-          <div className={style.orphanResponsesTitle}>{t("renderer.orphan.title")}</div>
-          <p className={style.orphanResponsesHint}>
-            {t("renderer.orphan.hint")}
-          </p>
-          {orphanResponses.map(([key, val]) => (
-            <div key={key} className={style.questionItem}>
-              <div className={style.questionLabel}>
-                <span className={style.questionLabelText}>{t("renderer.orphan.deleted")}</span>
-                <span className={style.orphanKey}>{key.slice(0, 8)}…</span>
-              </div>
-              <div className={style.orphanValue}>
-                {formatOrphanValue(val)}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {form && <OrphanAnswers fields={form.fields} data={orphanRow?.data} />}
 
       </div>
       <ResponseActionRail actions={railActions} />

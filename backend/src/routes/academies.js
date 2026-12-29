@@ -1,6 +1,6 @@
 import express from "express";
 const router = express.Router();
-import { isOwner, isOwAdmin, isOwAdManager } from "../middleware/auth.js";
+import { isLoggedIn, isOwner, isOwAdmin } from "../middleware/auth.js";
 import * as academies from "../controllers/academies.js";
 import * as aiUsageLimits from "../controllers/academyAiUsageLimits.js";
 import * as aiImageSetting from "../controllers/aiImageSetting.js";
@@ -83,10 +83,11 @@ router.put("/:academyId/ai/model", isOwAdmin, academies.updateAiModel);
 router.get("/:academyId/ai/image", isOwAdmin, aiImageSetting.getAcademyImageAi);
 router.put("/:academyId/ai/image", isOwAdmin, aiImageSetting.updateAcademyImageAi);
 router.get("/:academyId/ai/model-usage", isOwAdmin, getAiModelUsage);
-router.get("/:academyId/ai/usage-limits", isOwAdManager, aiUsageLimits.getAiUsageLimits);
+/* 누가 한도를 보고 바꾸는지는 컨트롤러가 본다(services/aiUsageLimits.js canManageAiUsageLimits). */
+router.get("/:academyId/ai/usage-limits", isLoggedIn, aiUsageLimits.getAiUsageLimits);
 router.put(
   "/:academyId/ai/usage-limits",
-  isOwAdManager,
+  isLoggedIn,
   aiUsageLimits.updateAiUsageLimits
 );
 /* Alter 외부 MCP 서버: 학교 밖 서비스에 Alter 요청이 나가므로 소유자만 관리한다. */

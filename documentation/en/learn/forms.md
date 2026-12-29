@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-40af729052ab653f -->
+<!-- guide-source-ko: sha256-807803dc2cb2ce1f -->
 # Make your school's forms
 
 Shape timetables, syllabuses, evaluations, records, and printed documents the way your school does them.
@@ -8,17 +8,17 @@ Shape timetables, syllabuses, evaluations, records, and printed documents the wa
 Pick a form another school uses and adjust it, instead of starting from nothing.
 
 - **Who**: Admin
-- **Where**: Manage › Forms › Add › Start from a template
+- **Where**: Manage › Forms › Add › Template
 - **Training**: 5
 
 1. Press “Add” in “Manage › Forms”
-2. Choose “Start from a template”
+2. Choose “Template”
 3. Look through the previews for one close to your school's
-4. Apply the template, then change its name and cells to fit
+4. Press “Apply”, open the new form from the list, and change its name and cells to fit
 
 <!-- screen form-6: A form that has been changed and saved -->
 
-**Done when**: The new form is in the list and opens in the editor.
+**Done when**: The new form is in the list. Press its title to open it in the editor.
 
 **Good to know**
 
@@ -37,7 +37,7 @@ Draw the days and periods just as your school runs them.
 
 1. Create a new timetable form from “Add”
 2. Put a table in the editor and enter the days and periods
-3. Turn the cells for courses into “Time cell” and enter start and end times
+3. Turn the first cell of each row into a “Time range cell” with start and end times, and the cells for courses into “Checkbox cell”
 4. Press “Save”
 
 <!-- screen syl-1: Teachers choose from this timetable when they open a course -->
@@ -46,6 +46,7 @@ Draw the days and periods just as your school runs them.
 
 **Good to know**
 
+- Enter the days in the first row. Korean day names and “Mon” both work. Courses in cells with no day or time do not appear in attendance or on the calendar.
 - You cannot change the season's timetable form once it holds timetable data. Settle it before you activate the season.
 
 See also: [Form editor](../features/alt.md#form), [Form management](../admin-guide/form-management.md)

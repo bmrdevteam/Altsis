@@ -12,6 +12,7 @@ const FORMS = [{ _id: "f1", title: "대시보드" }, { _id: "f2", title: "성적
 let mockForms = FORMS;
 const mockTodo = jest.fn();
 const mockDocData = jest.fn();
+const mockIssues = jest.fn();
 
 jest.mock("contexts/authContext", () => ({
   useAuth: () => ({
@@ -35,7 +36,7 @@ jest.mock("hooks/useAPIv2", () => ({
 }));
 jest.mock("hooks/useDocIssueAPI", () => ({
   __esModule: true,
-  default: () => ({ RDocRequests: mockTodo, RDocData: mockDocData }),
+  default: () => ({ RDocRequests: mockTodo, RDocData: mockDocData, RDocIssues: mockIssues }),
 }));
 jest.mock("editor/EditorParser", () => ({
   __esModule: true,
@@ -44,7 +45,13 @@ jest.mock("editor/EditorParser", () => ({
 jest.mock("components/loading/Loading", () => ({ __esModule: true, default: () => <div>불러오는 중</div> }));
 jest.mock("components/select/Select", () => ({
   __esModule: true,
-  default: ({ options }: any) => <div data-testid="forms">{options.map((o: any) => o.text).join(",")}</div>,
+  default: ({ options, onChange }: any) => (
+    <div data-testid="forms">
+      {options.map((o: any) => (
+        <i key={o.value} onClick={() => onChange(o.value)}>{`${o.text},`}</i>
+      ))}
+    </div>
+  ),
 }));
 jest.mock("pages/admin/forms/FormIssuePopup", () => ({ __esModule: true, default: () => <div>발급 설정 창</div> }));
 jest.mock("./DocNumberPopup", () => ({ __esModule: true, default: () => <div>번호와 서명 창</div> }));
@@ -79,6 +86,7 @@ beforeEach(() => {
   mockLocalRegs = [kid("r1", "김별"), kid("r2", "김솔")];
   mockTodo.mockReset().mockResolvedValue([]);
   mockDocData.mockReset().mockResolvedValue({ s: {} });
+  mockIssues.mockReset().mockResolvedValue([]);
 });
 
 describe("문서 화면", () => {
@@ -111,6 +119,22 @@ describe("문서 화면", () => {
     await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r9" }));
     season([kid("r8", "김별")]);
     await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f1:빈 양식"));
+  });
+
+  test("보관한 양식도 이 학생의 발급본이 있으면 고를 수 있고, 발급본만 보인다", async () => {
+    mockManager = true;
+    mockIssue = { direct: true, request: true };
+    mockIssues.mockImplementation(async ({ registration }: any) => (registration === "r2" ? [{ form: "old", formTitle: "옛 성적표" }, { form: "f1", formTitle: "대시보드" }] : []));
+    accountLocal.setItem("docsStudentPickerRecent_bmrhs", JSON.stringify([{ uid: "u-r2" }, { uid: "u-r1" }]));
+    const season = await show();
+    fireEvent.click(screen.getByText("김솔"));
+    fireEvent.click(await screen.findByText("옛 성적표 (보관),"));
+    await waitFor(() => expect(screen.getByText("발급본 목록")).toBeTruthy());
+    expect(names()).not.toContain("발급");
+    expect(names()).not.toContain("발급 신청");
+    season([{ ...kid("r9", "김솔"), user: "u-r2" }]);
+    await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f1:자료"));
+    expect(screen.queryByText(/보관/)).toBeNull();
   });
 
   test("발급 설정은 학교 관리자의 톱니 메뉴에만 있다", async () => {
@@ -158,7 +182,7 @@ describe("문서 화면", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(names()).toEqual(["인쇄"]);
     // 예전에 추려 둔 목록이 남아 있어도 풀 단추가 없으므로 모두 보인다.
-    expect(screen.getByTestId("forms").textContent).toBe("대시보드,성적표");
+    expect(screen.getByTestId("forms").textContent).toBe("대시보드,성적표,");
   });
 
   test("학생: 둘 다 열린 양식이면 탭이 생기고, 인쇄를 끈 양식이면 인쇄가 없다", async () => {

@@ -94,7 +94,7 @@ describe("보드 활동: 받기", () => {
 
   test("파일에 적힌 멤버의 사람은 받지 않는다", () => {
     const values = importFromTransfer("boardActivity", { title: "t", fields: [], members: { groups: { teacher: true }, users: [{ userId: "someone" }] } }, { academyId: ACADEMY });
-    expect(values.members).toEqual({ groups: { manager: false, teacher: true, student: false }, users: [] });
+    expect(values.members).toEqual({ groups: { manager: false, teacher: true, student: false, parent: false }, users: [] });
   });
 
   test("모르는 종류와 쓰임은 거절한다", () => {

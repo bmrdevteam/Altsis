@@ -277,7 +277,10 @@ export default function useArchiveRecords({ pid, kind, fields, registrationList 
     void save();
   };
 
-  /** 줄을 통째로 바꾼다(엑셀, Alter 초안). 저장은 따로 부른다. */
+  /** 화면의 값과 견줄 값을 함께 바꾼다(엑셀 파일을 합친 결과). 저장은 따로 부른다. */
+  const replaceSheet = (next: Sheet) => put({ rows: next.rows.map(keyed), base: next.base.map(keyed) });
+
+  /** 줄을 통째로 바꾼다(Alter 초안). 저장은 따로 부른다. */
   const replaceRows = (rows: ArchiveRow[]) => put({ ...live.current.sheet, rows: rows.map(keyed) });
 
   const popups = (
@@ -303,6 +306,7 @@ export default function useArchiveRecords({ pid, kind, fields, registrationList 
     add,
     remove,
     replaceRows,
+    replaceSheet,
     refreshOne,
     undo,
     /** 그리는 때와 상관없이 지금 값 */

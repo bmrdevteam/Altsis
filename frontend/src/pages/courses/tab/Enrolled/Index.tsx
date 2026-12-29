@@ -65,9 +65,13 @@ import CourseMetaInfo, { ConfirmedStatus } from "pages/courses/view/CourseMetaIn
 import CourseCoverImage, {
   courseColorStyle,
 } from "pages/courses/view/CourseCoverImage";
+import UsersTab from "./UsersTab";
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 
 type Props = {};
+
+/** 명단을 읽는 동안. 그릴 때마다 새 배열을 주면 표가 매번 다시 그린다. */
+const NO_ROWS: any[] = [];
 
 const CourseEnrollment = (props: Props) => {
   const { pid } = useParams<"pid">();
@@ -402,42 +406,7 @@ const CourseEnrollment = (props: Props) => {
             ...(boardFeatureEnabled && altBoard
               ? courseBoardTabs(altBoard, isChatEnabled, driveEnabled)
               : []),
-            courseTab(COURSE_TAB.users,
-              <div style={{ marginTop: "16px" }}>
-                <div className={style.title} style={{ marginBottom: "12px" }}>{i18n.t("courses:tab.users")}</div>
-                <Table
-                  type="object-array"
-                  data={enrollments || []}
-                  header={[
-                    {
-                      text: "No",
-                      type: "text",
-                      key: "tableRowIndex",
-                      width: "48px",
-                      textAlign: "center",
-                    },
-                    {
-                      text: i18n.t("courses:c.grade"),
-                      key: "studentGrade",
-                      type: "text",
-                      textAlign: "center",
-                    },
-                    {
-                      text: "ID",
-                      key: "studentId",
-                      type: "text",
-                      textAlign: "center",
-                    },
-                    {
-                      text: i18n.t("courses:c.name"),
-                      key: "studentName",
-                      type: "text",
-                      textAlign: "center",
-                    },
-                  ]}
-                />
-              </div>
-            ),
+            courseTab(COURSE_TAB.users, <UsersTab syllabusId={enrollmentData?.syllabus ?? ""} rows={enrollments ?? NO_ROWS} />),
             courseTab(COURSE_TAB.evaluation,
               <>
                 <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>{i18n.t("courses:tab.evaluation")}</div>

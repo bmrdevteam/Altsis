@@ -14,13 +14,15 @@ type Props = {
   form: { _id: string; title: string };
   settings: TIssueSettings;
   registration: string;
+  /** 문서의 입력 칸에 적은 값(교직원). 결재자가 미리 보고, 발급본에 그대로 담긴다. */
+  filled?: Record<string, unknown>;
   school: string;
   targetLabel?: string;
   onClose: () => void;
   onSent: () => void;
 };
 
-const RequestSheet = ({ form, settings, registration, school, targetLabel, onClose, onSent }: Props) => {
+const RequestSheet = ({ form, settings, registration, filled, school, targetLabel, onClose, onSent }: Props) => {
   const api = useDocIssueAPI();
   const steps = settings.approvalLine.steps;
   const pickCirculation = settings.approvalLine.circulation.mode === "pick";
@@ -45,6 +47,7 @@ const RequestSheet = ({ form, settings, registration, school, targetLabel, onClo
       await api.CDocRequest({
         form: form._id,
         registration,
+        filled,
         purpose: purpose.trim(),
         approval: {
           steps: steps.map((s, i) => (s.mode === "fixed" ? { mode: "fixed" } : { mode: "pick", approver: picked[i] })),

@@ -258,6 +258,16 @@ describe("normalizeActivityDraft", () => {
       groups: { manager: false, teacher: true, student: false },
     });
 
+    const parents = normalizeActivityDraft({
+      title: "P",
+      fields: [{ label: "q", type: "text" }],
+      access: { members: { groups: { teacher: true, parent: true } }, writers: { groups: ["teacher", "parent"] } },
+    });
+    expect(parents.access).toEqual({
+      members: { groups: { manager: false, teacher: true, student: false, parent: true } },
+      writers: { groups: { manager: false, teacher: true, student: false } },
+    });
+
     const omitted = normalizeActivityDraft({
       title: "C",
       fields: [{ label: "q", type: "text" }],

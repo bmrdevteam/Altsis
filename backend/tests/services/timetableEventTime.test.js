@@ -13,6 +13,12 @@ const span = (block, zone) => {
   return out ? [isoOf(out.start), isoOf(out.end)] : null;
 };
 
+test("시간을 비워 둔 칸은 없다", () => {
+  const block = { periodStart: "2026-03-02", periodEnd: "2026-07-17", weekday: 3 };
+  expect(span(block)).toBeNull();
+  expect(span({ ...block, start: "09:00", end: null })).toBeNull();
+});
+
 describe.each(SERVER_ZONES)("서버 시간대 %s", (serverZone) => {
   useServerZone(serverZone);
 
@@ -20,8 +26,10 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", (serverZone) => {
     expect(golden.blocks.length).toBeGreaterThan(200);
     for (const [periodStart, periodEnd, rawDay, start, end, expected] of golden.blocks) {
       const block = { periodStart, periodEnd, weekday: rawDay === "__undefined__" ? undefined : rawDay, start, end };
-      expect([periodStart, rawDay, start, end, span(block)]).toEqual([periodStart, rawDay, start, end, expected]);
-      expect(span(block, "Asia/Seoul")).toEqual(expected);
+      // 시각이 아닌 칸은 예전에는 틀린 시각(Invalid Date)이 되어 동기화 전체가 멈췄다. 이제 그 칸만 빠진다.
+      const want = expected?.includes("Invalid") ? null : expected;
+      expect([periodStart, rawDay, start, end, span(block)]).toEqual([periodStart, rawDay, start, end, want]);
+      expect(span(block, "Asia/Seoul")).toEqual(want);
     }
   });
 
