@@ -54,14 +54,13 @@ const candidatesIn = (content, earlier) => {
     .slice(0, CANDIDATES);
 };
 const VERDICT = /(\d{1,2})\s*[=:.]\s*([012])/g;
-/** 판정 2를 받은 후보 가운데, 사용자가 이미 말한 것을 빼고 셋까지. */
+/** 판정 2를 받은 후보 가운데 사용자가 이미 말한 것을 뺀 것. */
 const chosen = ({ reply, candidates, known, earlier }) => {
   const seen = squash(known);
   const values = valuesIn(known);
   const wanted = new Set([...String(reply || "").matchAll(VERDICT)].filter((m) => m[2] === "2").map((m) => Number(m[1])));
   return candidates
-    .filter((one, at) => wanted.has(at + 1) && squash(one).length >= TELL_MIN && !seen.includes(squash(one)) && !saidDeadline(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier))
-    .slice(0, TELL_MAX);
+    .filter((one, at) => wanted.has(at + 1) && squash(one).length >= TELL_MIN && !seen.includes(squash(one)) && !saidDeadline(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier));
 };
 
 /** @returns {Promise<string[]>} 답에서 알릴 줄. 후보가 없으면 모델을 부르지 않고, 오류면 알리지 않는다. */
@@ -80,9 +79,11 @@ export const tellMade = async ({ content, title = "", request = "", said = "", p
   }
 };
 
-/** 답에 이미 있는 줄은 빼고 붙인다. */
+/** 답에 이미 있는 줄은 빼고 셋까지 붙인다. 더 있으면 몇 곳인지 밝힌다: 셋만 적고 끝내 그것이 전부로 읽혔다(2026-12-29 g22 ch-12d·ch-13a). */
 export const withTold = (text, told) => {
   const said = squash(text);
   const left = told.filter((one) => !said.includes(squash(one)));
-  return left.length ? `${text}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: ${left.map((one) => `「${one}」`).join(", ")}` : text;
+  if (!left.length) return text;
+  const more = left.length > TELL_MAX ? `. 이런 곳이 문서에 ${left.length - TELL_MAX}곳 더 있으니 보내기 전에 훑어봐 주세요.` : "";
+  return `${text}\n\n확인해 주세요. 말씀에 없어 제가 정해 넣은 내용입니다: ${left.slice(0, TELL_MAX).map((one) => `「${one}」`).join(", ")}${more}`;
 };

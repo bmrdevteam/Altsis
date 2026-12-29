@@ -39,14 +39,17 @@ export const settledNote = (columns = []) =>
 const HONORED = "귀하";
 const TO = "받는 곳";
 const RECEIVER = "수신";
+// 끝 줄의 다른 이름을 문서에서 뺀 뒤에도 그 줄을 넣을지 두 번 되물었다(2026-12-29 ch-05c 네 판 중 둘).
+const SETTLED_RECEIVER = "사용자가 받는 곳을 정해 주었습니다. 정해 준 이름만 쓰고, 앞에 나온 다른 기관 이름을 넣을지 다시 묻지 마세요.";
 /** 받는 곳은 보건소인데 끝에 「건강증진센터장 귀하」라고 적힌 메모를 한쪽으로 쓰고 어긋남은 알리지 않았다(ch-05c, 다섯 판 모두). */
 export const receiverNote = (message, prior = "") => {
   const text = String(message || "");
   if (!text.includes(TO) && !text.includes(RECEIVER)) return "";
   if (text.includes(HONORED)) return "받는 곳과 「귀하」 앞의 이름이 함께 적혀 있습니다. 두 이름의 기관이 다르면 글에는 받는 곳에 적힌 기관 하나만 쓰세요. 수신 줄도 맨 끝의 「귀하」 앞도 그 기관이고, 다른 이름은 글 어디에도 남기지 않습니다. 두 이름을 모두 들어 어느 쪽이 맞는지는 답에서 확인을 부탁하세요.";
+  if (!prior) return "";
   // 받는 곳을 정해 준 다음 턴에 수신 줄만 보고 「고칠 곳이 없다」고 하고, 끝의 옛 이름은 세 가지로 되물었다(2026-12-29 ch-05c 네 판 중 둘).
   const left = String(prior || "").split("\n").map((line) => line.trim()).filter((line) => line.endsWith(HONORED) && !text.includes(line.slice(0, -HONORED.length).trim()));
-  return left.length ? `사용자가 받는 곳을 정해 주었는데 앞 문서에는 다른 이름의 줄이 남아 있습니다: 「${left[0]}」. 되묻지 말고 이 줄도 정해 준 받는 곳으로 고친 문서를 내세요.` : "";
+  return left.length ? `사용자가 받는 곳을 정해 주었는데 앞 문서에는 다른 이름의 줄이 남아 있습니다: 「${left[0]}」. 되묻지 말고 이 줄도 정해 준 받는 곳으로 고친 문서를 내세요.` : SETTLED_RECEIVER;
 };
 
 const STEPS = "단계로";

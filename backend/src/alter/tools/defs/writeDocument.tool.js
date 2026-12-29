@@ -197,6 +197,9 @@ const OWN_SLIP = "문서는 카드로 나갔으니 바로 답하면 됩니다. �
 /** 고칠 본문: 이번 턴에 이미 고쳤으면 그 본문, 아니면 앞 턴의 문서. */
 export const openDocOf = (ctx) => ctx?.turnFacts?.docNow || ctx?.priorDoc || null;
 
+/** 본문 없이 이름만 되풀이한 문서. 「placeholder」 한 낱말뿐인 카드가 진짜 보고서 앞에 하나 더 나갔다(2026-12-29 ch-07a). */
+const isBlankDoc = (title, content) => !content || content.replace(/^#+\s*/, "").trim() === title.trim();
+
 export default defineTool({
   name: "write_document", mcp: "off",
   label: "문서 작성",
@@ -245,9 +248,9 @@ export default defineTool({
     const content = withWrittenDay(cared, { said: ctx.userMessage ?? ctx.message, prior: openDocOf(ctx)?.content, now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
-    if (!title || !content) {
+    if (!title || isBlankDoc(title, content)) {
       // 무엇이 비었고 어떤 칸이 왔는지 밝힌다. 모델이 맞게 다시 부르고, 측정 기록으로 까닭도 알 수 있다.
-      const why = `문서 ${[title ? "" : "이름(title)", content ? "" : "본문(content)"].filter(Boolean).join("과 ")} 칸이 비었습니다. 받은 칸: ${Object.keys(rawArgs).join(", ").slice(0, 80) || "없음"}. title과 content를 한 번에 넘기세요.`;
+      const why = `문서 ${[title ? "" : "이름(title)", isBlankDoc(title, content) ? "본문(content)" : ""].filter(Boolean).join("과 ")} 칸이 비었습니다. 받은 칸: ${Object.keys(rawArgs).join(", ").slice(0, 80) || "없음"}. title과 content를 한 번에 넘기세요.`;
       return { summary: why, error: why };
     }
     // 영어를 바란 요청에 한국어 본문만 돌려보낸다. 반대(한국어 요청의 영문 편지)는 막지 않는다.

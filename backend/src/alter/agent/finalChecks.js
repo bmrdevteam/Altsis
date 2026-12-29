@@ -232,8 +232,14 @@ const UNSEEN_BESIDE_TOOL =
 /** 도구가 거절된 줄 모르고 함께 쓴 「카드를 다시 만들었습니다」를 답에서 「정정합니다」로 시작했다(#2967). 보이지 않은 말은 바로잡을 것이 없다. */
 const CARD_WORD = "카드";
 const UNSEEN_CLAIM = "도구를 부르며 함께 쓴 위 말은 사용자에게 보이지 않았습니다. 「정정합니다」·「앞에서 말했지만」으로 시작하지 말고, 도구 결과대로 지금 된 일만 처음 말하듯 쓰세요.";
-export const tellUnseen = (messages, text) => {
+/**
+ * 점검이 되돌린 답 뒤에 도구를 불러 일을 마치면, 되돌릴 때 준 말이 멀어져 자기 초안을 앞 답으로 보고 「지난 답에서는 고쳐진 것처럼
+ * 말씀드렸는데 실제로는 바뀌지 않았습니다」로 시작했다(2026-12-29 ch-07a·13a·11c·09a).
+ */
+const RETURNED_CLAIM = "점검 전에 쓴 답은 사용자에게 보이지 않았습니다. 그 답이 틀렸다거나 그때는 하지 않았다고 말하지 말고, 이번에 된 일만 처음 말하듯 쓰세요.";
+export const tellUnseen = (messages, text, returned = false) => {
   const last = messages[messages.length - 1];
+  if (returned && last?.role === "tool") last.content = `${last.content}\n${checkBlock("unseen_text", { draft: RETURNED_CLAIM })}`;
   const long = String(text || "").trim().length >= LONG_BESIDE_TOOL;
   if (last?.role !== "tool" || (!long && !String(text || "").includes(CARD_WORD) && !doneWriteClaims(text).length)) return;
   last.content = `${last.content}\n${checkBlock("unseen_text", { draft: long ? UNSEEN_BESIDE_TOOL : UNSEEN_CLAIM })}`;
@@ -257,6 +263,7 @@ const withUnseen = (hit) => (hit && !hit.base && hit.payload && typeof hit.paylo
 /** 한 턴의 되돌림 상태. 같은 되돌림은 한 번만 건다. */
 export function createFinalChecks(checks = FINAL_CHECKS) {
   const used = new Set();
+  let sentBack = false; // 되돌린 답이 있고 아직 도구가 일을 마치지 않았다
   let body = null; // 저장 이야기 한 문장 때문에 되돌린 처음 답
   return {
     used,
@@ -267,6 +274,7 @@ export function createFinalChecks(checks = FINAL_CHECKS) {
         const hit = one.check(String(text || ""), turn);
         if (hit) {
           used.add(one.id);
+          sentBack = true;
           if (hit.body) body = hit.body;
           return { id: one.id, ...withUnseen(hit) };
         }
@@ -278,8 +286,9 @@ export function createFinalChecks(checks = FINAL_CHECKS) {
      * 부른 턴이 「점수 표는 위에 있습니다」로만 끝났다(2026-12-29 tc-grade-after-doc 네 판 중 셋).
      */
     unseen(messages, text, results, turn) {
-      tellUnseen(messages, text);
       const fresh = results.some((one) => !one.failed);
+      tellUnseen(messages, text, fresh && sentBack);
+      if (fresh) sentBack = false;
       if (body?.beside && fresh) body = null; // 그 뒤에 무엇을 읽었으면 먼저 쓴 표가 낡았을 수 있다
       if (!body && results.length && !fresh && tablesIn(text).length) body = { text, claims: [], called: turn.called?.size || 0, beside: true };
     },
