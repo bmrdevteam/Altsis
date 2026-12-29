@@ -9,6 +9,7 @@ import {
   osmViewUrl,
   roundCoord,
 } from "./formSpecialAnswer";
+import FormIcon from "./FormIcon";
 import style from "./formLocation.module.scss";
 
 /** 값이 없을 때 처음 보여 줄 곳 (대한민국 전체) */
@@ -218,9 +219,7 @@ export const FormLocationAnswerField = ({
           onClick={useMyLocation}
           disabled={locating}
         >
-          <span className="material-symbols-outlined" aria-hidden>
-            my_location
-          </span>
+          <FormIcon name="my_location" size={18} />
           {locating ? i18n.t("forms:location.locating") : i18n.t("forms:location.current")}
         </button>
         {answer && (

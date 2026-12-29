@@ -27,10 +27,6 @@
   font-size: 13px;
   cursor: pointer;
 
-  :global(.material-symbols-outlined) {
-    font-size: 18px;
-  }
-
   &:hover:not(:disabled) {
     background: var(--background-color-2);
   }
