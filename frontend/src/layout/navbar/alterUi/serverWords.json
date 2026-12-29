@@ -72,7 +72,11 @@
     "문항": "fields",
     "결재선": "approvalLine",
     "회람": "circulation",
-    "예약 자리": "bookingSlots"
+    "예약 자리": "bookingSlots",
+    "활동": "activity",
+    "마감": "due",
+    "제출한 사람": "submitter",
+    "결재 단계": "approvalStep"
   },
   "confirmTitle": {
     "수업 승인": "confirmCourse",

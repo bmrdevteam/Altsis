@@ -5,6 +5,7 @@
 
 import { createHash, randomBytes } from "crypto";
 import { choiceNote, publicChoice } from "./cardChoice.js";
+import { publicEdits } from "./cardEdits.js";
 import { cleanSayMap, saidOf } from "./say.js";
 import { clipWords } from "./text.js";
 
@@ -161,5 +162,7 @@ export const publicConfirmation = (record, { title = "", summary = "", summaryLi
     ...(said ? { i18n: said } : {}),
     // 사람이 카드에서 고르는 칸(core/cardChoice.js). 넣을 값은 기록에만 두고 이름만 보낸다.
     ...(publicChoice(record.payload?.choice) ? { choice: publicChoice(record.payload.choice) } : {}),
+    // 사람이 카드에서 고치는 칸(core/cardEdits.js): 받는 사람 빼기·보낼 글.
+    ...(publicEdits(record.payload?.edits) ? { edits: publicEdits(record.payload.edits) } : {}),
   };
 };

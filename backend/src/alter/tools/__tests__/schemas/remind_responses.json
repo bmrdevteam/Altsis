@@ -17,6 +17,11 @@
         "maxLength": 40
       }
     },
+    "message": {
+      "description": "사용자가 정한 알림 글",
+      "type": "string",
+      "maxLength": 200
+    },
     "next_steps": {
       "type": "array",
       "maxItems": 8,

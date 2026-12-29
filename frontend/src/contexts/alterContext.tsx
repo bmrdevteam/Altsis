@@ -22,6 +22,7 @@ import type {
 import type { TActivityDraftAccess } from "utils/activityDraft";
 import type { TFormDraftOp } from "utils/formDraftApply";
 import type { TAlterSourcePage } from "./alterSourcePage";
+import usePendingOpen, { type TAlterAsk } from "./alterPending";
 import usePageContexts, { TOpenSource, TOpenSourceHandle } from "./openSource";
 
 export type { TAlterChatSnapshot, TAlterChatSnapshotItem };
@@ -318,6 +319,10 @@ type AlterContextValue = {
   pendingConversationId: string | null;
   openAlterConversation: (conversationId: string) => void;
   clearPendingConversation: () => void;
+  /** 새 대화를 열고 바로 부탁한다(알림의 제안) */
+  pendingAsk: TAlterAsk | null;
+  askAlter: (ask: TAlterAsk) => void;
+  clearPendingAsk: () => void;
   toggleFullscreen: () => void;
   setIsWorking: (v: boolean) => void;
   setHasBackgroundResult: (v: boolean) => void;
@@ -339,9 +344,11 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
   const [isWorking, setIsWorking] = useState(false);
   const [hasBackgroundResult, setHasBackgroundResult] = useState(false);
   const { pageContext, registerPageContext, registerOpenSource } = usePageContexts();
-  const [pendingConversationId, setPendingConversationId] = useState<
-    string | null
-  >(null);
+  const openPanel = useCallback(() => {
+    setHasBackgroundResult(false);
+    setIsOpen(true);
+  }, []);
+  const pending = usePendingOpen(openPanel);
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -358,19 +365,9 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
     () => setIsFullscreen((v) => !v),
     []
   );
-  const openAlterConversation = useCallback((conversationId: string) => {
-    const id = String(conversationId || "").trim();
-    if (!id) return;
-    setPendingConversationId(id);
-    setHasBackgroundResult(false);
-    setIsOpen(true);
-  }, []);
-  const clearPendingConversation = useCallback(
-    () => setPendingConversationId(null),
-    []
-  );
   const value = useMemo(
     () => ({
+      ...pending,
       isOpen,
       isFullscreen,
       isWorking,
@@ -378,9 +375,6 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
       close,
       toggle,
       toggleFullscreen,
-      pendingConversationId,
-      openAlterConversation,
-      clearPendingConversation,
       setIsWorking,
       setHasBackgroundResult,
       pageContext,
@@ -395,9 +389,7 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
       close,
       toggle,
       toggleFullscreen,
-      pendingConversationId,
-      openAlterConversation,
-      clearPendingConversation,
+      pending,
       pageContext,
       registerPageContext,
       registerOpenSource,

@@ -9,6 +9,7 @@ import * as aiLibrary from "../controllers/aiLibrary.js";
 import * as pictures from "./pictureHandlers.js";
 import * as alterMemory from "./alterMemoryHandlers.js";
 import * as alterTask from "./alterTaskHandlers.js";
+import * as alterNotice from "./alterNoticeHandlers.js";
 import * as alterSchoolMemory from "./alterSchoolMemoryHandlers.js";
 import * as alterSharedApp from "./alterSharedAppHandlers.js";
 import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
@@ -139,6 +140,9 @@ router.post("/alter/schedules/:id/run", isLoggedIn, alterSchedule.runNow);
 // Alter unified turn (skill router)
 router.post("/alter/confirmations/:id", isLoggedIn, alterChat.postAlterConfirmation);
 // Alter 진행 중 작업(#877): 본인 것만. 이어 하기는 POST /alter 본문 resume로 한다.
+// 알림의 제안: 고르기와 시작(모델을 부르지 않는다)
+router.get("/alter/notice-suggestions", isLoggedIn, alterNotice.list);
+router.post("/alter/notice-suggestions/:id", isLoggedIn, alterNotice.start);
 router.get("/alter/tasks", isLoggedIn, alterTask.list);
 router.post("/alter/tasks/:id/cancel", isLoggedIn, alterTask.cancel);
 // Alter 기억: 본인 것만

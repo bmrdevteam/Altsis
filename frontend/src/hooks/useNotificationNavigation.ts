@@ -2,6 +2,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import useAPIv2 from "hooks/useAPIv2";
 import { useAlter } from "contexts/alterContext";
 import { TNotificationReceived } from "types/notification";
+import { BOARD_TAB } from "utils/boardTabs";
 import { altSheetRowNotificationPath } from "layout/navbar/altSheetRowNotificationPath";
 
 const NAVIGABLE_TYPES = [
@@ -28,7 +29,7 @@ export const isNavigableNotification = (
 /** 알림의 관련 화면으로 이동한다 (종 메뉴·일정 패널 공용). */
 const useNotificationNavigation = () => {
   const navigate = useAppNavigate();
-  const { PostAPI, EnrollmentAPI, AltSheetRowAPI } = useAPIv2();
+  const { PostAPI, EnrollmentAPI, AltSheetRowAPI, AltFormAPI } = useAPIv2();
   const { openAlterConversation } = useAlter();
 
   const navigateFromNotification = async (
@@ -70,6 +71,14 @@ const useNotificationNavigation = () => {
       navigate("/");
     } else if (notification.relatedEntity?.type === "board") {
       navigate(`/boards/${notification.relatedEntity.id}`);
+    } else if (notification.notificationType === "formDeadline" && notification.relatedEntity?.type === "altForm") {
+      // 교사에게 온 마감·제출 요청 결과: 그 활동의 응답 화면(제출 현황)을 연다.
+      try {
+        const { form } = await AltFormAPI.RAltForm({ params: { _id: notification.relatedEntity.id } });
+        navigate(`/boards/${form.board}?sheet=${form._id}#${BOARD_TAB.activities}`);
+      } catch {
+        navigate("/boards");
+      }
     } else if (notification.relatedEntity?.type === "altForm") {
       navigate("/boards");
     } else if (

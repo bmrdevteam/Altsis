@@ -170,9 +170,19 @@
   gap: 4px;
 }
 
+.noteBody {
+  flex: 1;
+  min-width: 0;
+}
+
+// 제안 단추는 알림 글의 왼쪽 줄에 맞춘다(아이콘 30px + 사이 12px + 안쪽 4px)
+.noteSuggestion {
+  padding: 0 4px 11px 46px;
+}
+
 .noteMain {
   display: flex;
-  flex: 1;
+  width: 100%;
   gap: 12px;
   align-items: flex-start;
   min-width: 0;

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-230a32a81371fb26 -->
+<!-- guide-source-ko: sha256-a8d33c406739b7cf -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->
@@ -12,7 +12,7 @@ Alter reads the screen you are on and writes a draft.
 
 - There are skills for courses, evaluations, records, docs, responses, activities, forms, slides, sheets, and homepages.
 - It uses your school's guidelines and references.
-- Drafts come as cards. Nothing goes on your screen until you press “Add”.
+- Drafts come as cards. Nothing goes on your screen until you press “Apply”.
 - You can undo it after you add it.
 - Ask how to do something, and it answers from the guide.
 
@@ -36,6 +36,7 @@ Ask in your own words, and it takes several steps in a row.
 - It shows a card before it saves or sends anything.
 - You see the steps that are done and the one it is on, and you can stop it.
 - Ask it to remember something, and it does the same next time.
+- Under notifications for deadlines, approvals, and new posts, it offers the next step as a button.
 
 **Good to know**
 

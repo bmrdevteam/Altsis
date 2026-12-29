@@ -1,0 +1,168 @@
+<!-- guide-source-ko: sha256-c536ae3794dcc0ac -->
+# Alter skills
+
+Sometimes you know what you want to say, but the first sentence will not come. A skill writes a first draft that fits the screen you have open: a notice, a syllabus, an evaluation, an activity, or slides. You do the choosing, the cutting, and the adding. If you keep asking for the same thing, save it as “My skill”.
+
+- **Who**: Teachers and school admins
+- **Where**: Open the screen where you write or evaluate, then press the star button at the top
+- **First**: Put your school's writing standards in the library, and drafts come out much closer to what you want ([Put your school's standards in the library](#put-your-schools-standards-in-the-library))
+
+## The skills and where to use them
+
+A skill teaches Alter one job in advance: what to ask, what to read, and what shape the writing should take. The right skill is chosen for you by the screen you have open. There is nothing to memorize or hunt for.
+
+| Skill | On this screen | What you get |
+|---|---|---|
+| Document | Writing a post on a board | Notices, guides, minutes, learning material |
+| Document review | Writing a post or viewing an issued document | What is missing and what to fix |
+| Course | Writing a syllabus | Several items of the syllabus |
+| Evaluation, Records | The “Evaluation” tab of a course, student records | Different sentences for each student |
+| Activity | Creating an activity on a board | Questions, choices, and settings |
+| Response | Answering an activity or drafting a request for approval | Text for each field |
+| Grading | Viewing responses to an assessment activity | Draft scores and comments |
+| Slides, Sheet, Homepage | With that type open in the editor | Slides, tables and formulas, a web page |
+| Form | An admin making a form | Timetables, syllabuses, printed forms ([Form management](../admin-guide/form-management.md)) |
+
+To switch to another skill or turn it off, press the skill's name in the message box. Press the skill that is on once more to turn it off and go back to ordinary conversation.
+
+## Draft notices and documents
+
+Start with a new post open on a board. The document skill is already chosen.
+
+1. Press the star button. Write what the post is about and who it is for, then send it.
+2. On the “Document draft” card, check the document type and the guidelines. If one is not right, press that line and change it.
+3. Press “Write”. While Alter writes, the card shows what it is reading.
+4. Press the draft card and read the whole text.
+5. Press “Apply” to put it in the editor. Edit it, then publish it yourself.
+
+![The settings card that appears under your message](/guide-images/en/1-17-1.webp)
+
+“Guidelines” are the writing standards your school has set. If they are already linked, Alter follows them even if you do not choose any. If you forget to say what the text is about, Alter does not make something up. It asks you. Write your answer on the card, and it goes on writing. On a phone, press the draft card and the text fills the screen.
+
+![Press the draft card (left) to open the whole text (right)](/guide-images/en/1-17-2.webp)
+
+If you do not like it, there is no need to start over. Keep talking: “Shorter”, or “Make only the first paragraph softer”. Under “⋯” on the card you will find “Copy content”, “Download as PDF”, and “Discard this draft”.
+
+### Save after you press Apply
+
+“Apply” does not save. It only fills in the screen. The button you press next depends on the skill.
+
+| Skill | When you press “Apply” | Next |
+|---|---|---|
+| Document, Activity | The screen you were writing on changes to the draft. | Edit it, then publish. |
+| Course | The syllabus items are filled in. | Edit them, then save. |
+| Evaluation | The cells of the table are filled in. | “Save” on each row |
+| Records | The record cells are filled in. | “Save” at the top |
+| Response | The fields of the activity are filled in. | Press “Submit” yourself |
+
+Slides, sheets, and web pages are a little different. The draft goes straight into the one you have open. It is not saved yet, so press “Undo” on the card and it is as if nothing happened. For a document, press undo in the editor.
+
+## How to ask Alter well
+
+The same skill can be just right one day and miss the point the next. The difference is usually in the request. Tell it who will read the text, what has to be in it, and how long it should be.
+
+| Instead of this | Try this |
+|---|---|
+| Write a notice | A winter camp notice for parents. Dates, what to bring, how to sign up. Half a page |
+| Make a survey | A survey about school lunch. Five questions: four to choose from and one to write |
+| Fix it up | The second paragraph is stiff. Make it sound like an invitation and leave the rest alone |
+| Make slides | Ten slides from the attached report. For grade 10, one sentence on each slide |
+
+Three things are enough to remember. First, if you have material, attach it. Last year's notice or your meeting notes leave Alter with less to invent. Second, say what to leave out. “Leave the date blank” keeps a wrong date from slipping in. Third, do not try to get it all right at once. It is quicker to get something short and fix one thing at a time.
+
+> [!WARNING]
+> **Beware of what sounds right**
+> A draft can include numbers or names that are not in your material. If the card shows “To check”, look at that first. Compare every date, time, amount, and name one by one before you apply the draft.
+
+## Draft evaluations and records
+
+Evaluations and records follow the same order with a skill as without one. Ask with the course's “Evaluation” tab or the student records open, read, apply, edit, and save. The full steps are in [Evaluation](evaluation.md). Here, one line of the settings card deserves a closer look: “Students”.
+
+- At first, only up to eight students are chosen. You can raise it to thirty at a time.
+- “Fill empty fields only” is on from the start, so cells you already wrote stay as they are. Turn it off, and Alter writes them anew with your text as a reference. Those cells change when you apply the draft.
+
+As you read, picture the student's face. If a sentence would fit anyone, it is not that student's sentence.
+
+### Document review
+
+You can also hand over something you have finished. “Document review” does not write anything new. It holds the text up against your school's guidelines and points out what is missing and what could be fixed. Whether to fix it is up to you.
+
+## Put your school's standards in the library
+
+If a draft is well written but does not sound like your school, put your school's standards in Alter's library and let it read them.
+
+1. In the Alter window, press the arrow that goes to the list, then press “Library”.
+2. Press “New item” and choose a type. If you have a file, use “Upload” to add it directly.
+3. Enter a title and content, and choose where to use it under “Skills”.
+4. Press “Create” and ask for a draft. See where it falls short, and refine the standard.
+
+![Creating a new guideline in the library](/guide-images/en/1-17-3.webp)
+
+| Type | What goes in | Who |
+|---|---|---|
+| Guideline | Writing standards: number of sentences, how sentences end, words to avoid, a good example | School admins |
+| Reference | Material to draw on: curriculum, school rules, past notices | School admins and teachers |
+
+A teacher keeps a reference to themselves as “Mine”, or shares it with colleagues as “Shared”. An admin can make a good one official for the school. Once an item is school official, the skills chosen under “Skills” follow it right away. Each file can be up to 10MB, and Alter reads PDF, Hangul, Word, Excel, and PowerPoint. A scanned file with no readable letters is marked “No text”.
+
+A longer guideline is not a better one. Three or four clear lines and one good example do more than a long explanation.
+
+## Make your own skill
+
+If you ask for the same thing every week, give it a name and save it. You do this in **Settings › Alter › Skills**.
+
+1. In **Settings › Alter › Skills**, enter a name under “New skill”.
+2. Under “Procedure”, write what to do, in order. Also write what the result should look like.
+3. Choose the tools the procedure needs, up to six.
+4. Set the visibility and press “Save”.
+
+![Making your own skill under “Skills” in Settings](/guide-images/en/1-17-4.webp)
+
+To use it, choose its name from “Skills” in the message box and say only “For this week”. Above the answer you will see “My skill · Weekly wrap-up”.
+
+![Your own skills come at the end of the “Skills” list](/guide-images/en/1-17-5.webp)
+
+Your own skill only finds things and sums them up. It does not add events or publish posts. You can choose only tools that read, such as your to-dos, school events, your courses, your students, evaluation status, student records, pending approvals, and submission status. While a skill is chosen, Alter uses only the tools you picked for it. To ask for something else, turn the skill off.
+
+Each person can make up to 20. A name can have up to 40 characters, and a procedure up to 2,000. A skill that contains a phone number, an email address, or a resident registration number is not saved.
+
+### Share your skill
+
+You choose the visibility when you make it.
+
+| Visibility | Who uses it | Who edits it |
+|---|---|---|
+| Only me | The person who made it | The person who made it |
+| Shared with school teachers | Teachers at this school | The person who made it and school admins |
+| School official | Teachers at this school | School admins |
+
+A school admin can press “Make official” on a shared skill. If you change your mind after an edit, go back to one of the “earlier versions” in the list. Up to ten are kept.
+
+### Export and import skills
+
+To share with another school, press “Export” and hand over the file. The other person presses “Import from file”. Nothing is saved yet. Only the “New skill” form is filled in, so read the procedure to the end before you save. If any wording looks odd, it is listed under “Wording to check”. Tools your school cannot use are left out, and you are told how many.
+
+## Common questions
+
+### The skill I want is not in the list.
+
+The screen for that job is not open. Slide drafts appear after you open slides in the editor, and evaluation drafts appear in the “Evaluation” tab of a course. If moving to another screen is a bother, you can ask “Agent”: “Draft a letter to parents”. You choose the board for it on the card.
+
+### Will a draft write over what I have already written?
+
+If you call a skill in a post that already has text, it starts with “Refine existing text”. If you choose to write a new one and press “Apply”, the whole text changes. Do not be alarmed. Press undo in the editor.
+
+### I want to keep the text in Drive.
+
+If you got a document draft somewhere other than the editor, you can save it to My drive from the card ([Drive and sharing outside](drive.md)). If your school does not use Drive, download it as a PDF from “⋯”.
+
+### Can it make pictures too?
+
+For slides, it can find public photos and place them. Drawing new pictures works only where the academy has turned it on ([Image generation](alter-message-web-image.md#image-generation)).
+
+## See also
+
+- [Get a draft notice](../learn/alter.md#draft), [Get draft evaluation comments](../learn/alter.md#evaldraft), [Make your own skill](../learn/alter.md#skill): lessons you follow step by step
+- [Talk to Alter](alter.md): asking, adding events, and finding past conversations
+- [Scheduled runs](alter-schedule.md): summaries at set times, without being asked
+- [AI and usage](../admin-guide/ai-settings.md): how a school links its material to skills

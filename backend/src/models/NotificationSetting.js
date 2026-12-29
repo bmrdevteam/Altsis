@@ -29,6 +29,7 @@ import { conn } from "../_database/mongodb/index.js";
  * @prop {number} emailDefaultsVersion - 메일 기본값 버전. 없으면 레거시(구 기본 OFF)로 보고 발송은 ON
  * @prop {boolean} altFormApprovalRequest - Alt 폼 승인·회람 알림
  * @prop {boolean} altFormApprovalResult - Alt 폼 승인 결과 알림
+ * @prop {boolean} formDeadline - 활동 마감과 제출 요청 결과 알림(교사)
  */
 const settingsSchema = mongoose.Schema(
   {
@@ -44,6 +45,7 @@ const settingsSchema = mongoose.Schema(
     boardInvitation: { type: Boolean, default: true },
     altFormApprovalRequest: { type: Boolean, default: true },
     altFormApprovalResult: { type: Boolean, default: true },
+    formDeadline: { type: Boolean, default: true },
     eventReminderDefault: { type: Number, default: 15 },
     webPushEnabled: { type: Boolean, default: false },
     emailEnabled: { type: Boolean, default: true },
@@ -65,6 +67,7 @@ const settingsDefault = {
   boardInvitation: true,
   altFormApprovalRequest: true,
   altFormApprovalResult: true,
+  formDeadline: true,
   eventReminderDefault: 15,
   webPushEnabled: false,
   emailEnabled: true,

@@ -13,6 +13,7 @@ import { redeemWrite } from "../tools/writeConfirm.js";
 import { recheckWrite } from "../tools/writeRecheck.js";
 import { getCapability } from "./catalog.js";
 import { applyCardChoice } from "../core/cardChoice.js";
+import { applyCardEdits } from "../core/cardEdits.js";
 import {
   actorIdOf,
   issueCard,
@@ -306,13 +307,15 @@ export const redeemDispatch = async ({
   user,
   confirmationId,
   action,
-  choice, timeZone,
+  choice, edits, timeZone,
 } = {}) => {
   // 이미 쓴 카드의 저장을 다시 읽어 본다(#879). 저장하지 않는다.
   if (action === "recheck") return recheckWrite({ academyId, actorId, user, confirmationId });
   const record = await loadRecord(academyId, confirmationId);
   // 카드에서 고른 칸(공개 범위 등, core/cardChoice.js). 카드를 쓰기 전에 보기와 맞춰 본다.
-  const chosen = action === "proceed" ? applyCardChoice(record, choice) : { record };
+  const picked = action === "proceed" ? applyCardChoice(record, choice) : { record };
+  // 카드에서 고친 칸(받는 사람·보낼 글, core/cardEdits.js).
+  const chosen = action === "proceed" && !picked.error ? applyCardEdits(picked.record, edits) : picked;
   if (chosen.error) return chosen.error;
   const redeemed = redeemConfirmation(record, { actorId, action });
   if (!redeemed.ok) return redeemed;

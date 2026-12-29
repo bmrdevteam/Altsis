@@ -63,6 +63,8 @@ export type TSchoolNotificationEvents = {
   schoolEvent: boolean;
   /** 활동을 안 낸 사람에게 보내는 것 */
   formReminder: boolean;
+  /** 활동 마감과 제출 요청 결과를 교사에게 */
+  formDeadline: boolean;
 };
 
 /** 학교 전체 알림 두 묶음(저장 응답) */

@@ -17,6 +17,8 @@ import {
   onNotificationsChanged,
 } from "utils/notificationEvents";
 import { shownNotification } from "utils/notificationText";
+import NoticeSuggestion from "components/noticeSuggestion/NoticeSuggestion";
+import useNoticeSuggestions from "hooks/useNoticeSuggestions";
 import style from "./style.module.scss";
 
 const EVENT_SOURCE = "agendaPanel";
@@ -34,10 +36,11 @@ const ICONS: Partial<Record<TNotificationType, string>> = {
   boardInvitation: "users",
   altFormApprovalRequest: "editNote",
   altFormApprovalResult: "checkCircle",
+  formDeadline: "time",
 };
 
 const toneClass = (type?: TNotificationType) => {
-  if (type === "altFormApprovalRequest") return style.noteIconAlert;
+  if (type === "altFormApprovalRequest" || type === "formDeadline") return style.noteIconAlert;
   if (type === "altFormApprovalResult" || type === "classApproval")
     return style.noteIconDone;
   return "";
@@ -52,6 +55,8 @@ const AgendaNotifications = () => {
   /** 다 불러오기 전에는 「새 알림이 없어요」라고 말하지 않는다 */
   const [isLoaded, setIsLoaded] = useState(false);
   const [showAll, setShowAll] = useState(false);
+
+  const { suggestions, start, busyId } = useNoticeSuggestions(items);
 
   const loadRef = useRef(async () => {});
   loadRef.current = async () => {
@@ -174,18 +179,29 @@ const AgendaNotifications = () => {
             );
             return (
               <li key={notification._id} className={style.noteRow}>
-                {navigable ? (
-                  <button
-                    type="button"
-                    className={style.noteMain}
-                    onClick={() => openNotification(notification)}
-                    title={i18n.t("common:cal.noti.go")}
-                  >
-                    {body}
-                  </button>
-                ) : (
-                  <div className={style.noteMain}>{body}</div>
-                )}
+                <div className={style.noteBody}>
+                  {navigable ? (
+                    <button
+                      type="button"
+                      className={style.noteMain}
+                      onClick={() => openNotification(notification)}
+                      title={i18n.t("common:cal.noti.go")}
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    <div className={style.noteMain}>{body}</div>
+                  )}
+                  {suggestions[notification._id] && (
+                    <div className={style.noteSuggestion}>
+                      <NoticeSuggestion
+                        suggestion={suggestions[notification._id]}
+                        busy={busyId === notification._id}
+                        onStart={() => void start(notification, suggestions[notification._id])}
+                      />
+                    </div>
+                  )}
+                </div>
                 <button
                   type="button"
                   className={style.noteCheck}
