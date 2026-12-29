@@ -15,7 +15,7 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { evalDraftPath, stashEvalDraft } from "utils/alterPendingEvalDraft";
-import { TAlterSkillId, TFormFileItem, useAlter } from "contexts/alterContext";
+import { TAlterSkillId, useAlter } from "contexts/alterContext";
 import {
   ConversationOpenResult,
   conversationPicks,
@@ -178,7 +178,7 @@ import {
 } from "./alterUi";
 import { formSaveErrorNotice } from "./alterUi/formSaveError";
 import { pastResponsesContext, pastResponsesShown, usePastResponses } from "./alterUi/usePastResponses";
-import { planFormFileAttach } from "./alterUi/formFileAttach";
+import { asksToAttach, copyFormFiles, isFilesOnlyTurn, planFormFileAttach, putFormFiles } from "./alterUi/formFileAttach";
 import { DraftCardActionsContext, type TDraftCardActions } from "./alterUi/draftCardActions";
 import { applyPolicyForDraft } from "./alterUi/draftUi";
 import type { TSearchSeasonScope } from "./alterUi/types";
@@ -375,6 +375,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const sitePrep = useSitePrep();
   const docLook = useLookPrep();
   const sourcePreps = { "deck-draft": deckPrep, "sheet-draft": sheetPrep, "site-draft": sitePrep };
+  const pageRef = useRef(pageContext); // 답을 기다리는 동안 바뀐 화면을 본다
+  pageRef.current = pageContext;
   const pageSkill = skillOfPage(pageContext);
   /** 「문서」로 고칠 글: 아직 넣지 않은 초안이나 편집기의 글 */
   const documentNow = () => (docWriteMode === "refine" ? documentDraftBase(messages, appliedDraftIds) : null) || pageContext?.getDocument?.() || { title: "", content: "" };
@@ -1824,8 +1826,9 @@ const AlterPanel = ({ onClose }: Props) => {
   const runSkill = async (
     skill: TAlterSkillId,
     userText: string,
-    opts: { resentAfterCut?: boolean; resumeCardId?: string; aiTask?: TAiTaskMode | null } = {}
+    opts: { resentAfterCut?: boolean; resumeCardId?: string; aiTask?: TAiTaskMode | null; files?: TAlterAttachment[] } = {}
   ): Promise<void> => {
+    const files = opts.files || sourceAttachments; // 다시 시도는 처음 보낸 첨부를 그대로 쓴다
     const taskMode = opts.aiTask !== undefined ? opts.aiTask : planAiTask.current || aiTaskMode;
     planAiTask.current = null;
     if (modeSkill(taskMode) && skill !== modeSkill(taskMode)) return runSkill(modeSkill(taskMode) as TAlterSkillId, userText, { ...opts, aiTask: taskMode }); // 맡긴 일의 화면 문맥을 싣는다
@@ -1847,7 +1850,7 @@ const AlterPanel = ({ onClose }: Props) => {
         blockSend(i18n.t("alter:block.syllabusPage"));
         return;
       }
-      if (!userText.trim() && sourceAttachments.length === 0) {
+      if (!userText.trim() && files.length === 0) {
         blockSend(i18n.t("alter:send.needInput"));
         return;
       }
@@ -1865,7 +1868,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (
         docWriteMode === "create" &&
         !userText.trim() &&
-        sourceAttachments.length === 0
+        files.length === 0
       ) {
         blockSend(i18n.t("alter:send.needInput"));
         return;
@@ -1874,7 +1877,7 @@ const AlterPanel = ({ onClose }: Props) => {
         docWriteMode === "refine" &&
         !(current.content || "").trim() &&
         !userText.trim() &&
-        sourceAttachments.length === 0
+        files.length === 0
       ) {
         blockSend(
           i18n.t("alter:block.noBodyToRefine")
@@ -1885,7 +1888,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (isSourceSkill(skill)) {
       if (!sourcePut(pageContext, skill)) return blockSend(i18n.t(`alter:block.${({ "deck-draft": "deckPage", "sheet-draft": "sheetPage", "site-draft": "sitePage" } as const)[skill]}`));
-      if (!userText.trim() && sourceAttachments.length === 0) return blockSend(i18n.t("alter:send.needInput"));
+      if (!userText.trim() && files.length === 0) return blockSend(i18n.t("alter:send.needInput"));
     }
 
     if (skill === "document-review") {
@@ -1901,7 +1904,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (
         !(reviewDoc.content || "").trim() &&
         !pastesDocument(userText) &&
-        sourceAttachments.length === 0
+        files.length === 0
       ) {
         blockSend(
           pageType === "docs"
@@ -1925,7 +1928,7 @@ const AlterPanel = ({ onClose }: Props) => {
         blockSend(i18n.t("alter:prep.noResponseFields"));
         return;
       }
-      const hasAttach = sourceAttachments.some((a) => !a.uploading);
+      const hasAttach = files.some((a) => !a.uploading);
       if (
         formResponseWriteMode === "create" &&
         !userText.trim() &&
@@ -1976,7 +1979,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (
         activityWriteMode === "create" &&
         !userText.trim() &&
-        sourceAttachments.length === 0
+        files.length === 0
       ) {
         blockSend(i18n.t("alter:send.needInput"));
         return;
@@ -1986,7 +1989,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !(current.title || "").trim() &&
         !(current.fields || []).length &&
         !userText.trim() &&
-        sourceAttachments.length === 0
+        files.length === 0
       ) {
         blockSend(
           i18n.t("alter:send.noFormToRefine")
@@ -2003,7 +2006,7 @@ const AlterPanel = ({ onClose }: Props) => {
         hasEditorApply: !!pageContext?.applyFormDraft,
         writeMode: formWriteMode,
         hasText: !!userText.trim(),
-        hasAttachments: sourceAttachments.length > 0,
+        hasAttachments: files.length > 0,
         hasBlocks: !!(current?.blocks || []).length,
       });
       if (blocked) {
@@ -2084,14 +2087,26 @@ const AlterPanel = ({ onClose }: Props) => {
       }
     }
 
-    if (attachUploading || sourceAttachments.some((a) => a.uploading)) {
+    if (attachUploading || files.some((a) => a.uploading)) {
       blockSend(i18n.t("alter:block.uploading"));
       return;
     }
 
-    const pendingAttachments = sourceAttachments.filter(
+    const pendingAttachments = files.filter(
       (a) => !a.uploading && (a.kind === "text" ? !!a.text : !!a.key)
     );
+
+    // 붙인 파일을 넣기만 해 달라는 말은 AI를 부르지 않는다(formFileAttach.ts). 대화에는 여느 턴처럼 남는다.
+    const filesOnly = !taskMode && !opts.resumeCardId && isFilesOnlyTurn(pageContext, userText, pendingAttachments);
+    const formId = pageContext?.getFormResponse?.()?.formId;
+    const putFiles = () => putFormFiles(pageRef.current, { formId, userText, attachments: pendingAttachments, only: filesOnly }, { api: alterApiBase(), season: alterPlace });
+    const filesBubble = (notes: TLocalNotice[]): ChatMessage => ({ id: `a-files-${Date.now()}`, role: "assistant", ...noticeBubble(...notes), skill, createdAt: new Date().toISOString() });
+    /** 서버가 턴을 남긴 뒤 파일을 넣고, 그 자리에 결과를 적는다. */
+    const settleFiles = async () => {
+      if (!filesOnly) return;
+      const { notes } = await putFiles();
+      showMessages((prev) => [...(prev[prev.length - 1]?.draft ? prev : prev.slice(0, -1)), filesBubble(notes)]);
+    };
 
     // 설정 카드에서 시작했으면 카드는 작업 중에만 숨기고, 끝나면 접힌 채 다시 보인다
     const fromSetupCard = showPrep && showsPrepDock(skill);
@@ -2170,7 +2185,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (a.previewUrl) messagePreviewUrlsRef.current.push(a.previewUrl);
     });
     // 말풍선에 바로 올린 뒤 입력창 첨부는 비움 (URL은 말풍선용이므로 revoke 하지 않음)
-    setSourceAttachments([]);
+    if (!opts.files) setSourceAttachments([]);
 
     const history = buildHistoryForSkill([...messages, userMsg], skill);
 
@@ -2190,7 +2205,7 @@ const AlterPanel = ({ onClose }: Props) => {
     // 서버가 진행 이벤트를 계속 보내는 동안은 끊지 않는다 (무응답 시간 기준)
     // 응답 스킬+이미지/첨부는 비전·긴 기안문 생성이라 여유를 둔다
     const inactivityTimeoutMs =
-      skill === "form-response-draft" && sourceAttachments.length > 0
+      skill === "form-response-draft" && files.length > 0
         ? 150_000
         : skill === "search" ||
             skill === "agent" ||
@@ -2229,7 +2244,7 @@ const AlterPanel = ({ onClose }: Props) => {
           content: i18n.t("alter:panel.stopped"),
           skill,
           createdAt: new Date().toISOString(),
-          failure: { skill, text: userText, userMsgId: userMsg.id, stopped: true },
+          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments, stopped: true },
         },
       ]);
 
@@ -2268,6 +2283,7 @@ const AlterPanel = ({ onClose }: Props) => {
           context: {
             ...buildContext(skill),
             ...(guidelinesOff(skill) ? { guidelinesOff: true } : {}),
+            ...(filesOnly ? { filesOnly: true } : {}),
             attachments: pendingAttachments.map(
               ({ kind, name, text, key, mimeType }) => ({
                 kind,
@@ -2387,6 +2403,7 @@ const AlterPanel = ({ onClose }: Props) => {
         ]));
         if (!isOpenRef.current) setHasBackgroundResult(true);
       }
+      await settleFiles();
       if (onScreen()) setJustAnswered(true);
       if (fromSetupCard) {
         if (onScreen()) setPrepCollapsed(true);
@@ -2444,6 +2461,7 @@ const AlterPanel = ({ onClose }: Props) => {
         }
         if (recovered.row) {
           showMessages((prev) => [...prev, storedRowToMessage(recovered.row as unknown as StoredAlterRow)]);
+          await settleFiles();
           if (!isOpenRef.current) setHasBackgroundResult(true);
           if (isDraftPrepSkill(skill)) {
             if (onScreen()) setSelectedSkill("agent");
@@ -2452,6 +2470,12 @@ const AlterPanel = ({ onClose }: Props) => {
           refreshMyUsage();
           return;
         }
+      }
+      // 파일도 넣어 달라고 했으면 AI가 실패해도 파일은 넣는다. 넣기만 할 일이었으면 그것으로 끝난다.
+      const saved = asksToAttach(userText) || filesOnly ? await putFiles() : null;
+      if (saved?.put) {
+        showMessages((prev) => [...prev, filesBubble(saved.notes)]);
+        if (filesOnly) return;
       }
       // 실패는 대화창 말풍선으로 남긴다. 위쪽 오류 줄은 스크롤에 가려 보이지 않았다.
       showMessages((prev) => [
@@ -2466,7 +2490,7 @@ const AlterPanel = ({ onClose }: Props) => {
           }),
           skill,
           createdAt: new Date().toISOString(),
-          failure: { skill, text: userText, userMsgId: userMsg.id },
+          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments },
         },
       ]);
     } finally {
@@ -2476,7 +2500,7 @@ const AlterPanel = ({ onClose }: Props) => {
       cancelledByUserRef.current = false;
       if (resendAfterCut) {
         // 떠나 있으면 보관함을 그대로 두어 다시 보낸 턴도 그 대화에 쌓이게 한다.
-        window.setTimeout(() => void runSkill(skill, userText, { resentAfterCut: true }), 0);
+        window.setTimeout(() => void runSkill(skill, userText, { resentAfterCut: true, files: pendingAttachments }), 0);
       } else {
         finishRun(runConversationId);
       }
@@ -2526,9 +2550,9 @@ const AlterPanel = ({ onClose }: Props) => {
   /** 실패 말풍선의 「다시 시도」: 실패한 질문과 실패 말풍선을 지우고 같은 모드로 다시 보낸다. */
   const retryFailed = (msg: ChatMessage) => {
     if (!msg.failure || isWorking) return;
-    const { skill: retrySkill, text, userMsgId } = msg.failure;
+    const { skill: retrySkill, text, userMsgId, files } = msg.failure;
     setMessages((prev) => prev.filter((m) => m.id !== msg.id && m.id !== userMsgId));
-    void runSkill(retrySkill, text);
+    void runSkill(retrySkill, text, { files });
   };
 
   /** 되묻기 선택지에 답하면 그 답을 사용자 메시지로 보내 같은 대화를 이어 간다. */
@@ -3257,42 +3281,16 @@ const AlterPanel = ({ onClose }: Props) => {
     if (isFormResponseDraft(draftResult)) {
       if (!pageContext?.applyFormResponseDraft) return failApply(NO_PLACE_HERE);
       // 같은 요청에 첨부한 영수증·증빙은 양식의 파일 칸에도 넣는다(Alter 첨부를 양식 첨부로 복사).
-      const fileNotes: TLocalNotice[] = [];
-      const files: Record<string, TFormFileItem[]> = {};
       const draftIndex = messages.findIndex((m) => m.id === msgId);
       const askMsg = [...messages.slice(0, Math.max(0, draftIndex))]
         .reverse()
         .find((m) => m.role === "user");
       const filePlan = planFormFileAttach({
         fields: pageContext.getFormResponse?.()?.fields || [],
-        attachments: (askMsg?.attachments || []).filter(
-          (a) => !a.uploading && !!a.key
-        ) as { kind: "text" | "image"; name: string; key?: string }[],
+        attachments: (askMsg?.attachments || []).filter((a) => !a.uploading && !!a.key),
         userText: askMsg?.content,
       });
-      if ("notice" in filePlan && filePlan.notice) fileNotes.push(filePlan.notice);
-      if ("fieldId" in filePlan && alterPlace) {
-        for (const att of filePlan.attach) {
-          try {
-            const res = await fetch(`${alterApiBase()}/alter/attachment/form-file`, {
-              method: "POST",
-              credentials: "include",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ season: alterPlace, key: att.key, name: att.name }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data?.key) {
-              fileNotes.push(data?.message ? notice("attachFailedReason", { name: att.name, reason: data.message, code: data.code }) : notice("attachFailedRetry", { name: att.name }));
-              continue;
-            }
-            (files[filePlan.fieldId] = files[filePlan.fieldId] || []).push(data as TFormFileItem);
-          } catch {
-            fileNotes.push(notice("attachFailed", { name: att.name }));
-          }
-        }
-        const put = files[filePlan.fieldId]?.length || 0;
-        if (put) fileNotes.unshift(notice("attachPut", { n: put, field: filePlan.fieldLabel }));
-      }
+      const { files, notes: fileNotes } = await copyFormFiles(filePlan, { api: alterApiBase(), season: alterPlace || "" });
       const result = pageContext.applyFormResponseDraft({
         byField: draftResult.byField || {},
         fillEmptyOnly:
