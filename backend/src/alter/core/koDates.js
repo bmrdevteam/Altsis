@@ -172,13 +172,13 @@ export const recordDates = (text, now = new Date(), zone = undefined) => {
 
 const SAME_MONTH_NEXT = /(?<!\d)(\d{1,2})([^\d\n(]{0,2}\()(\p{L})((?:\p{L}{2})?\)[^\d\n(]{1,4})(\d{1,2})([^\d\n(]{0,2}\()(\p{L})(?=(?:\p{L}{2})?\))/gu;
 /** 틀린 요일을 고친다. 고친 곳 수도 돌려준다. */
-export const fixWrongWeekdays = (text, now = new Date(), zone = undefined, said = "") => {
+export const fixWrongWeekdays = (text, now = new Date(), zone = undefined, said = "", told = said) => {
   let out = String(text || "");
   let fixed = 0;
   const today = kstToday(now, zone);
   for (const { re, parts } of WITH_DAY) {
     out = out.replace(re, (...m) => {
-      const p = parts(m), t = resolveDate({ ...p, year: p.year || rangeEndYear(m[m.length - 1], m[m.length - 2], p, today, resolveDate) || columnYear(m[m.length - 1], m[m.length - 2]) || yearInDoc({ text, said, ...p, weekday: m[6] }, today) || yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) || pastRecordYear(said, p, today) || plannedYear({ text, said, ...p, weekday: m[6] }, today) || distantYearBefore(m[m.length - 1], m[m.length - 2], today) }, today); // 먼 해를 말하는 글이면 그 해의 요일로 본다
+      const p = parts(m), t = resolveDate({ ...p, year: p.year || rangeEndYear(m[m.length - 1], m[m.length - 2], p, today, resolveDate) || columnYear(m[m.length - 1], m[m.length - 2]) || yearInDoc({ text, said, ...p, weekday: m[6] }, today) || yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) || pastRecordYear(told, p, today) || plannedYear({ text, said, ...p, weekday: m[6] }, today) || distantYearBefore(m[m.length - 1], m[m.length - 2], today) }, today); // 먼 해를 말하는 글이면 그 해의 요일로 본다
       if (t == null) return m[0];
       const right = koWeekday(t);
       if (right === m[6]) return m[0];
@@ -238,7 +238,7 @@ export const weekdayBeside = (whole, start, end) =>
   DAY_AFTER.test(whole.slice(end)) || DAY_BEFORE.test(whole.slice(Math.max(0, start - 12), start));
 
 /** 요일 없는 날짜에 요일을 붙인다. */
-export const addMissingWeekdays = (text, now = new Date(), zone = undefined, said = "") => {
+export const addMissingWeekdays = (text, now = new Date(), zone = undefined, said = "", told = said) => {
   let out = String(text || "");
   let added = 0;
   const today = kstToday(now, zone);
@@ -249,7 +249,7 @@ export const addMissingWeekdays = (text, now = new Date(), zone = undefined, sai
       // 앞말 보기. [1] 되풀이 말(매년·매월)이나 음력 날짜면 붙이지 않는다. 그 밖의 맞음은 세는 말이다: 해 없는 M/D(counts)가 그 뒤에 오면 날짜가 아니라 몇 가운데 몇이다(「답 2/2」「제출 12/15」「answered 3/3」 #2754). 뒤에 날짜 말이 오면 날짜다(「제출 12/20까지」).
       const lead = /(매(?:년|월|해)|음력)\s*$|(?:답|제출|응답|출석|채점|완료|참여|진행|\b(?:answers?|answered|submitted|responses?|responded|graded|done|completed?))\s*[:：]?\s*$/i.exec(whole.slice(Math.max(0, offset - 14), offset));
       const isDated = !!dated?.(m, whole);
-      if (lead?.[1] || (!parts(m).year && (distantYearBefore(whole, offset, today) || pastRecordYear(said, parts(m), today))) || (!isDated && (skip?.(m) || (lead && counts)))) return m[0];
+      if (lead?.[1] || (!parts(m).year && (distantYearBefore(whole, offset, today) || pastRecordYear(told, parts(m), today))) || (!isDated && (skip?.(m) || (lead && counts)))) return m[0];
       if (weekdayBeside(whole, offset, offset + m[0].length) || (counts && inFractionMath(whole, offset, offset + m[0].length))) return m[0];
       const p = parts(m), t = resolveDate({ ...p, year: p.year || rangeEndYear(whole, offset, p, today, resolveDate) || yearInDoc({ text, said, ...p }, today) || yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) || plannedYear({ text, said, ...p }, today) }, today);
       const far = isDated || datedText?.(whole) ? datedNear : near;
@@ -263,12 +263,12 @@ export const addMissingWeekdays = (text, now = new Date(), zone = undefined, sai
 
 /**
  * @param {string} text
- * @param {{ now?: Date, insertMissing?: boolean }} [options]
+ * @param {{ now?: Date, insertMissing?: boolean, said?: string, told?: string }} [options] told: 사용자가 한 말만(겪은 일의 기록인지 본다)
  */
-export const groundWeekdays = (text, { now = new Date(), zone = undefined, insertMissing = false, said = "" } = {}) => {
-  const wrong = fixWrongWeekdays(text, now, zone, said);
+export const groundWeekdays = (text, { now = new Date(), zone = undefined, insertMissing = false, said = "", told = said } = {}) => {
+  const wrong = fixWrongWeekdays(text, now, zone, said, told);
   if (!insertMissing) return { text: wrong.text, fixed: wrong.fixed, added: 0 };
-  const missing = addMissingWeekdays(wrong.text, now, zone, said);
+  const missing = addMissingWeekdays(wrong.text, now, zone, said, told);
   return { text: missing.text, fixed: wrong.fixed, added: missing.added };
 };
 

@@ -76,8 +76,8 @@ export const plainWords = (text, labels = new Map()) => {
 // forDoc은 나중에 읽히는 문서라는 뜻이다. 사용자가 「오늘·내일」 같은 말을 하지 않았는데 문서에 나온 「오늘」은
 // 읽는 사람의 날(수업 날·앱을 연 날)이라, 문서를 쓴 날짜를 붙이면 틀린다(학생 안내 문구 「오늘(12월 27일) 토론의 목표」).
 const SAYS_DAY = new RegExp(`${Object.keys(DAY_WORDS).join("|")}|\\b(?:today|tomorrow|yesterday)\\b`, "i");
-const groundDates = (text, now, forDoc, relative = true, zone = undefined, said = "") => {
-  const grounded = plainWeekday(groundWeekdays(fixRelativeDateMismatch(text, now, zone).text, { now, zone, insertMissing: true, said }).text);
+const groundDates = (text, now, forDoc, relative = true, zone = undefined, said = "", told = said) => {
+  const grounded = plainWeekday(groundWeekdays(fixRelativeDateMismatch(text, now, zone).text, { now, zone, insertMissing: true, said, told }).text);
   if (!relative) return grounded;
   const dayWords = forDoc && SAYS_DAY.test(said);
   const ko = anchorRelativeDates(grounded, { now, zone, dayWords }).text;
@@ -104,9 +104,13 @@ export const keepingNames = (text, names, fix) => {
   return fix(masked).replace(/\uE000(\d+)\uE001/g, (_m, i) => used[Number(i)] ?? "");
 };
 
-/** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
-export const polishAnswer = (text, { now = new Date(), zone = undefined, labels, keep = [], request = "", heard = "" } = {}) =>
-  chatMarkdown(dropRepeatedParagraphs(keepingNames(amountWords(rightRounding(plainWords(text, labels))), [...keep, ...quotedWrongDays(request, now, zone)], (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true, heard }).text, now, false, true, zone, `${request}\n${heard}`))));
+/**
+ * 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다.
+ * heard는 앞에서 오간 글(해를 찾는다), told는 그 가운데 사용자가 한 말만이다. Alter가 만든 점검표의 「…을 …한 기록」을 사용자가 겪은 일로 읽어,
+ * 다음 해 「5월 5일(수)」이 답에서만 지난해 요일 「(화)」가 됐다(2026-12-29 ch-36a 여덟 판).
+ */
+export const polishAnswer = (text, { now = new Date(), zone = undefined, labels, keep = [], request = "", heard = "", told = heard } = {}) =>
+  chatMarkdown(dropRepeatedParagraphs(keepingNames(amountWords(rightRounding(plainWords(text, labels))), [...keep, ...quotedWrongDays(request, now, zone)], (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true, heard, told }).text, now, false, true, zone, `${request}\n${heard}`, `${request}\n${told}`))));
 
 const echoKey = (text) => String(text || "").replace(/[\s.,!?·…'"“”‘’()「」*_`~:;-]/g, "").toLowerCase();
 const MIN_ECHO = 12;

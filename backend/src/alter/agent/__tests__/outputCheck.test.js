@@ -218,3 +218,14 @@ test("다시 적은 본문은 짧은 줄과 소제목까지 한 덩어리로 지
   const answer = "안내문을 만들었습니다.\n\n**고2 화학 실험 안내**\n\n**1. 준비물**\n- 진한 황산 10mL, 비커, 유리 막대, 물 90mL\n- 폐액통\n\n---\n\n**2. 실험 순서**\n1. 보안경을 착용한다.\n2. 비커에 물 90mL를 먼저 담는다.\n3. 진한 황산을 조금씩 천천히 부으면서 젓는다.\n\n응급실 번호는 실험 전에 채워 주세요.";
   expect(dropDraftEcho(answer, doc)).toBe("안내문을 만들었습니다.\n\n응급실 번호는 실험 전에 채워 주세요.");
 });
+
+test("Alter가 만든 점검표의 말을 사용자가 겪은 일로 읽어 요일을 지난해로 바꾸지 않는다(ch-36a)", () => {
+  const now = new Date("2026-12-29T10:00:00Z");
+  const request = "한 장이 한 주 치가 되게 해 줘. 처음 쓰는 주가 2027년 5월 3일(월)부터고 5일은 어린이날이라 막아 줘.";
+  const told = "급식실 안전 점검표 만들어 줘";
+  const heard = `${told}\n조치가 필요한 상황을 확인한 기록을 남깁니다.`;
+  expect(polishAnswer("5월 5일(수)은 어린이날이라 막았습니다.", { now, request, heard })).toContain("5월 5일(화)"); // 가르지 않으면 이렇게 된다
+  expect(polishAnswer("5월 5일(수)은 어린이날이라 막았습니다.", { now, request, heard, told })).toContain("5월 5일(수)");
+  // 사용자가 겪은 일의 기록이라고 말했으면 전처럼 지난해다
+  expect(polishAnswer("4월 12일(월)에 알을 보았습니다.", { now, request: "고마워", heard, told: "우리 반이 나비를 기른 기록이야. 4월 12일 알을 봄" })).toContain("4월 12일(일)");
+});
