@@ -109,6 +109,12 @@ describe("말풍선에 그릴지, 카드로 접을지", () => {
     const table = `| 이름 | 객관식 | 서술형 | 등급 | 까닭 |\n|---|---:|---:|---|---|\n${rows}`;
     expect(answerLayout(`**채점 결과 (6명)**\n\n${table}\n\n${table}`).mode).toBe("inline");
   });
+  it("제목 줄이 붙고 칸 글이 길어도 부탁받은 채점표는 그대로 보인다", () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => `| ${i + 1} | 학생${i} | 25 | 25 | 0 | 18 | 68 | 정답 근거를 바르게 들었으나 두 번째 조건의 까닭이 빠졌습니다 |`).join("\n");
+    const table = (n: number) => `| 순위 | 학생 | 1번 | 2번 | 3번 | 4번 | 합계 | 까닭 |\n|---|---|---:|---:|---:|---:|---:|---|\n${rows(n)}`;
+    expect(answerLayout(`## 채점 결과\n\n${table(7)}\n\n${table(7)}\n\n4번은 초안입니다.`).mode).toBe("inline");
+    expect(answerLayout(`## 채점 결과\n\n${table(45)}`).mode).toBe("card");
+  });
   it("표가 둘이고 길면 카드로 접고 첫 문단을 남긴다", () => {
     const layout = answerLayout(`두 반 점수를 정리했어요. 아래를 보세요.\n\n${TABLE_ANSWER}\n\n${TABLE_ANSWER}\n\n${"반마다 고르게 올랐어요. ".repeat(80)}`);
     expect(layout.mode).toBe("card");
