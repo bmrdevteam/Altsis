@@ -1,0 +1,52 @@
+/** 다 낸 활동에는 「응답 작성」을 두지 않고 「내 응답 보기」만 둔다. 더 낼 수 있으면 둘 다 둔다. */
+import { act, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import AltFormList from "./AltFormList";
+
+jest.mock("contexts/authContext", () => ({
+  useAuth: () => ({
+    currentUser: { _id: "u1", academyId: "a", auth: "member" },
+    currentSchool: { _id: "s", school: "s" },
+    currentRegistration: { role: "student", season: "season1" },
+  }),
+}));
+jest.mock("contexts/themeContext", () => ({ useTheme: () => ({ designStyle: "modern", theme: "light" }) }));
+jest.mock("hooks/useAPIv2", () => {
+  const domain = () => new Proxy({}, { get: () => () => Promise.resolve({ rows: [], forms: [], count: 0, approvals: [] }) });
+  const api = new Proxy({}, { get: () => domain() });
+  return { __esModule: true, default: () => api, ALERT_ERROR: jest.fn() };
+});
+jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "" }));
+jest.mock("./PendingApprovalsPanel", () => {
+  const { useEffect } = jest.requireActual("react");
+  return {
+    __esModule: true,
+    default: ({ onSettled }: { onSettled?: () => void }) => {
+      useEffect(() => onSettled?.(), [onSettled]);
+      return null;
+    },
+  };
+});
+
+const board: any = { _id: "b1", name: "보드", school: "s", members: [{ user: "u1", role: "member" }] };
+const show = async (settings: object, mine: object) => {
+  const form: any = { _id: "f1", title: "체험학습비", creator: "u2", isDraft: false, fields: [], settings, ...mine };
+  render(
+    <MemoryRouter>
+      <AltFormList board={board} forms={[form]} isLoading={false} myRole="respondent" canManage={false} canModifyForm={() => false} onFormClick={jest.fn()} onRespondForm={jest.fn()} onViewMyResponses={jest.fn()} onViewDrafts={jest.fn()} onCreateForm={jest.fn()} onRefresh={jest.fn()} />
+    </MemoryRouter>,
+  );
+  await act(async () => { await Promise.resolve(); });
+  return { write: !!screen.queryByTitle("응답 작성"), mine: !!screen.queryByTitle("내 응답 보기"), writing: !!screen.queryByText("작성 중") };
+};
+const submitted = { mySubmitted: true, myResponseCount: 1, myDraftCount: 1 };
+
+test.each([
+  ["아직 내지 않았으면 쓰는 단추만", {}, {}, { write: true, mine: false, writing: false }],
+  ["한 번만 내는 활동을 냈으면 내 응답만", {}, submitted, { write: false, mine: true, writing: false }],
+  ["여러 번 낼 수 있으면 둘 다", { allowMultipleResponses: true }, submitted, { write: true, mine: true, writing: true }],
+  ["목표만큼 냈으면 내 응답만", { allowMultipleResponses: true, requiredMode: true, requiredResponseCount: 1 }, submitted, { write: false, mine: true, writing: false }],
+  ["내 응답을 보이지 않는 활동은 전처럼 쓰는 단추", { showOwnResponse: false }, submitted, { write: true, mine: false, writing: true }],
+])("%s", async (_name, settings, mine, expected) => {
+  expect(await show(settings, mine)).toEqual(expected);
+});

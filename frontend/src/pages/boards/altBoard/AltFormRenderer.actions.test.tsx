@@ -99,7 +99,7 @@ const open = async (props = {}) => {
     },
   ]);
   render(<RouterProvider router={router} />);
-  await screen.findByRole("toolbar");
+  await screen.findByRole("textbox");
 };
 const write = (value: string) =>
   fireEvent.change(screen.getByRole("textbox"), { target: { value } });
@@ -186,4 +186,33 @@ test("퀴즈 정답은 낸 뒤에 서버에서 다시 받아 보인다", async (
   expect(screen.queryByText("정답: 맞는 답")).toBeNull();
   await clickAt(bars.rail, words(bars.rail).indexOf("제출"));
   expect(await screen.findByText("정답: 맞는 답")).toBeInTheDocument();
+});
+
+describe("다 낸 활동을 쓰는 주소(mode=respond)로 연다", () => {
+  const submitted = () => row({ isDraft: false });
+
+  test.each([
+    ["고칠 수 없는 활동", { allowResubmit: false }],
+    ["고칠 수 있는 활동", { allowResubmit: true }],
+    ["목표만큼 낸 필수 복수 응답", { allowMultipleResponses: true, requiredMode: true, requiredResponseCount: 1 }],
+  ])("%s: 빈 양식이 아니라 낸 응답이 열린다", async (_name, settings) => {
+    mockForm = form(settings);
+    mockRows = [submitted()];
+    const onViewModeChange = jest.fn();
+    await open({ initialViewMode: "compose", onViewModeChange });
+    expect(screen.getByRole("textbox")).toHaveValue("저장본");
+    expect(screen.getByRole("textbox")).toBeDisabled();
+    expect(onViewModeChange).toHaveBeenLastCalledWith("review");
+  });
+
+  test.each([
+    ["더 낼 수 있는 활동", { allowMultipleResponses: true }],
+    ["내 응답을 보이지 않는 활동", { showOwnResponse: false }],
+  ])("%s: 전처럼 쓰는 화면이 열린다", async (_name, settings) => {
+    mockForm = form(settings);
+    mockRows = [submitted()];
+    await open({ initialViewMode: "compose" });
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByRole("textbox")).toBeEnabled();
+  });
 });
