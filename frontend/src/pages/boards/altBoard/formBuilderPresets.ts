@@ -10,6 +10,7 @@ import {
   TDisplayConditionOperator,
   TFormRubric,
 } from "types/altForm";
+import type { FormIconName } from "./formIcons";
 
 /** 새 디자인 목차의 설정 칸 (설정 탭의 section 순서와 같음) */
 export const SETTINGS_SECTIONS = [
@@ -31,7 +32,7 @@ export const fieldDisplayLabel = (field: TAltFormField) =>
       : "forms:builder.unnamed.field"
   );
 
-export const FIELD_TYPE_ICONS: Record<TAltFormFieldType, string> = {
+export const FIELD_TYPE_ICONS: Record<TAltFormFieldType, FormIconName> = {
   text: "short_text",
   textarea: "notes",
   number: "pin",

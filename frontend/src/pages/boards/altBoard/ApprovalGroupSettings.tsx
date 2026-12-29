@@ -16,6 +16,7 @@ import ApprovalCirculationPicker, {
   ApprovalUserSearchInput,
   CirculationUserChips,
 } from "./ApprovalCirculationPicker";
+import FormIcon from "./FormIcon";
 
 type Props = {
   groups: TApprovalPersonGroup[];
@@ -55,15 +56,6 @@ const groupSummary = (group: TApprovalPersonGroup) => {
   }
   return i18n.t(group.members.length === 1 ? "forms:approvalGroup.summaryStepsOne" : "forms:approvalGroup.summaryStepsMany", { kind: kindLabel(group.kind), n: group.members.length });
 };
-
-const MI = ({ icon, size = 18 }: { icon: string; size?: number }) => (
-  <span
-    className="material-symbols-outlined"
-    style={{ fontSize: size, lineHeight: 1 }}
-  >
-    {icon}
-  </span>
-);
 
 const ApprovalGroupSettings = ({
   groups,
@@ -161,7 +153,7 @@ const ApprovalGroupSettings = ({
                       setGroupOver(null);
                     }}
                   >
-                    <MI icon="drag_indicator" size={18} />
+                    <FormIcon name="drag_indicator" size={18} />
                   </button>
                   {groups.length > 1 && (
                     <button
@@ -372,7 +364,7 @@ const ApprovalGroupSettings = ({
                                         setMemberOver(null);
                                       }}
                                     >
-                                      <MI icon="drag_indicator" size={16} />
+                                      <FormIcon name="drag_indicator" size={16} />
                                     </button>
                                   </td>
                                   <td className={style.settingsApprovalStepCell}>

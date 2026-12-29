@@ -3,6 +3,7 @@ import { intlLocale } from "i18n/format";
 import type { TAltFormField, TDepositAccount } from "types/altForm";
 import { shownTypeOf } from "../editorField/fieldEditor";
 import { FIELD_TYPE_ICONS } from "../formBuilderPresets";
+import type { FormIconName } from "../formIcons";
 import { depositFieldLabel, fieldTypeLabel } from "../formFieldLabel";
 
 /**
@@ -14,12 +15,12 @@ export const isDepositField = (field: Pick<TAltFormField, "deposit">): boolean =
 /** 받는 금액의 상한(원). 서버와 같다 */
 const MAX_AMOUNT = 100_000_000;
 
-export const DEPOSIT_ICON = "account_balance";
+export const DEPOSIT_ICON: FormIconName = "account_balance";
 
 /** 양식 편집 화면에 보일 칸 종류의 이름과 아이콘 */
 export const fieldKindLabel = (field: TAltFormField): string =>
   isDepositField(field) ? depositFieldLabel() : fieldTypeLabel(shownTypeOf(field));
-export const fieldKindIcon = (field: TAltFormField): string =>
+export const fieldKindIcon = (field: TAltFormField): FormIconName =>
   isDepositField(field) ? DEPOSIT_ICON : FIELD_TYPE_ICONS[shownTypeOf(field)];
 
 /** 칸을 「입금 계좌」로 만드는 값 */
