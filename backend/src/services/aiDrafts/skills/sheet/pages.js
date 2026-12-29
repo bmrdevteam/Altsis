@@ -13,10 +13,12 @@ const NUMERIC = new Set(["number", "percent", "money"]);
 const TOTALS = { sum: "SUM", average: "AVERAGE", count: "COUNTA", max: "MAX", min: "MIN" };
 /** 이름 없는 합계 줄의 이름. 셈이 모두 같을 때만 그 셈의 이름이다 */
 const TOTAL_NAMES = { SUM: "합계", AVERAGE: "평균", COUNTA: "개수", MAX: "최댓값", MIN: "최솟값" };
-const totalName = (columns) => {
-  const used = new Set(columns.map(({ total }) => total).filter(Boolean).map((total) => Object.keys(TOTAL_NAMES).find((name) => String(total).startsWith(`=${name}(`))));
+const totalName = (formulas) => {
+  const used = new Set(formulas.filter(Boolean).map((total) => Object.keys(TOTAL_NAMES).find((name) => String(total).startsWith(`=${name}(`))));
   return used.size === 1 ? TOTAL_NAMES[[...used][0]] ?? "전체" : "전체";
 };
+/** 열이 적은 끝줄의 셈. 두 번째 줄(total2)도 같다 */
+const readTotal = (total, label) => (Object.hasOwn(TOTALS, total) ? `=${TOTALS[total]}([${label}])` : typeof total === "string" ? total.trim().slice(0, 200) : null);
 const NUMBER = /^-?\d[\d,]*(?:\.\d+)?$/;
 
 /** 수 칸에 글로 적은 수(「1,200」「40%」)는 수로 */
@@ -33,11 +35,12 @@ const readColumns = (raw) => {
   const seen = new Set();
   return list(raw)
     .slice(0, PAGE_LIMITS.columns)
-    .map((column) => ({
-      label: line(column?.label ?? column, PAGE_LIMITS.label).replace(/[[\]]/g, ""),
+    .map((column) => [column, line(column?.label ?? column, PAGE_LIMITS.label).replace(/[[\]]/g, "")])
+    .map(([column, label]) => ({
+      label,
       kind: KINDS.has(column?.kind) ? column.kind : "text",
       formula: isFormula(column?.formula) ? column.formula.trim() : null,
-      total: Object.hasOwn(TOTALS, column?.total) ? `=${TOTALS[column.total]}([${column.label}])` : typeof column?.total === "string" ? column.total.trim().slice(0, 200) : null,
+      totals: [readTotal(column?.total, label), readTotal(column?.total2, label)],
     }))
     .filter(({ label }) => label && !seen.has(label) && seen.add(label));
 };
@@ -80,14 +83,22 @@ const placePage = (page, tables, problems) => {
     if (problem) return problems.push(`「${name}」 ${what} ${value} : ${problem}`) && null;
     return open ? calmFormula(formula, upTo, at.row) : formula;
   };
-  const totals = columns.map(({ label, total }, c) => (total ? put(total, `${label} 합계`, { cellRow: place.last + 1, column: place.left + c }) : null));
-  const unnamed = totals.findIndex((value) => value !== null) > 0 && totals[0] === null;
+  // 셈이 있는 끝줄만 위에서부터 놓는다. 「반 평균 줄도 넣어 줘」에 합계 줄이 평균 줄로 바뀌었다(2026-12-29 ch-24b)
+  const [total, total2] = [0, 1]
+    .map((at) => columns.map(({ totals }) => totals[at]))
+    .filter((written, at) => written.some(at ? isFormula : Boolean))
+    .map((written, at) => {
+      const placed = written.map((value, c) => (value ? put(value, `${columns[c].label} 합계`, { cellRow: place.last + 1 + at, column: place.left + c }) : null));
+      return placed[0] === null && placed.some((value) => value !== null) ? [totalName(written), ...placed.slice(1)] : placed;
+    })
+    .filter((placed) => placed.some((value) => value !== null));
   return {
     name, title, sub,
     ...(figures.length && { figures: figures.map(({ value, ...figure }) => ({ ...figure, value: put(value, `요약 「${figure.label}」`, { cellRow: place.head - 2, column: place.left }) })) }),
     columns: columns.map(({ label, kind }) => ({ label, kind })),
     rows: rows.map((row, r) => blanksAsZero(row.map((value, c) => put(value ?? columns[c].formula, columns[c].label, { row: place.first + r, column: place.left + c })), { row: place.first + r, left: place.left })),
-    ...(totals.some((value) => value !== null) && { total: unnamed ? [totalName(columns), ...totals.slice(1)] : totals }),
+    ...(total && { total }),
+    ...(total2 && { total2 }),
     ...(rowHead && { rowHead }),
   };
 };

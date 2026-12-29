@@ -10,7 +10,7 @@ export const SHEET_PLACES = Object.freeze(["here", "new"]);
 /** 칸의 이름을 선생님에게 말할 때(kernel/checkSection.js) */
 export const SHEET_NAMES = Object.freeze({
   name: "시트 이름", title: "제목", sub: "작은 제목", columns: "열", rows: "줄", figures: "요약 칸", label: "머리글", formula: "수식",
-  total: "합계 줄", blank: "빈 줄", rowHead: "첫 열", look: "스타일", pages: "시트", sheet: "시트", format: "서식",
+  total: "합계 줄", total2: "둘째 합계 줄", blank: "빈 줄", rowHead: "첫 열", look: "스타일", pages: "시트", sheet: "시트", format: "서식",
 });
 export const SHEET_LIMITS = Object.freeze({ ops: 60, cells: 6000, text: 2000, title: 120, name: 31, checks: 6, insert: 200 });
 

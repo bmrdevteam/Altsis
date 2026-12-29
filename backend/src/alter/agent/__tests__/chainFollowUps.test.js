@@ -38,6 +38,11 @@ test("절반으로 줄이라는 말은 절반을 잣대로 본다", () => {
   for (const said of ["예산을 반으로 줄여 줘", "인원은 절반으로 줄이고 다시 써 줘"]) expect(asksShorter(said)).toBe(false);
   expect(shortGoal("절반으로 줄여 줘")).toBe(0.5);
   expect(shortGoal("짧게 줄여 줘")).toBe(0.6);
+  // 「한 장으로」는 앞 문서가 몇 장인지에 맞춘다(2026-12-29 ch-14b).
+  const threePages = Array.from({ length: 130 }, (_, i) => `- 활동 ${i}`).join("\n");
+  expect(shortGoal("한 장으로 줄여 줘", threePages)).toBeCloseTo(48 / 130);
+  expect(shortGoal("한 장에 들어가게 줄여 줘", "- 짧은 글")).toBe(0.6);
+  expect(shortGoal("두 장으로 줄여 줘", threePages)).toBe(0.6);
   const [long, some, half] = [1000, 750, 550].map((n) => "가".repeat(n));
   expect(shortenMiss(long, some, 0.5)).toEqual({ before: 1000, after: 750, want: 500 });
   expect(shortenMiss(long, some)).toBeNull();

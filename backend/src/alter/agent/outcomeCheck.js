@@ -159,7 +159,7 @@ export const OUTCOME_STEP = {
       if (result.draft?.kind === "document") {
         result.text = withSenderLine(result, env, about.prior);
         result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
-        const same = asksShorter(about.request) ? notShorterLine({ prior: about.prior, content: result.draft.content, goal: shortGoal(about.request) }) : "";
+        const same = asksShorter(about.request) ? notShorterLine({ prior: about.prior, content: result.draft.content, goal: shortGoal(about.request, about.prior) }) : "";
         if (same) result.text = `${result.text}\n\n${same}`;
       }
     }

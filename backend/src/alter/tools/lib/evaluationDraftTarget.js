@@ -11,7 +11,7 @@
 import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
 import { quoteWith } from "../../core/particle.js";
 import { readsSchoolCourses } from "./courseReach.js";
-import { buildEvaluationCsv } from "../../../utils/evaluationCsv.js";
+import { buildEvaluationCsv, isEmptyEval } from "../../../utils/evaluationCsv.js";
 import {
   isStudentViewField,
   isTeacherEditableField,
@@ -193,6 +193,11 @@ export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId
     evaluation: doc.evaluation && typeof doc.evaluation === "object" ? doc.evaluation : {},
   }));
   const targetLabels = pickTargetLabels(teacherLabels, text);
+  // 다 쓴 칸을 부탁받으면 어느 수업인지도, 다음에 무엇을 말하면 되는지도 없이 「빈 칸이 있는 학생이 없습니다」로 끝났다(ev-other-course).
+  if (!wantsRewrite(text) && rows.every((row) => targetLabels.every((label) => !isEmptyEval(row.evaluation[label])))) {
+    const cells = targetLabels.join(", ");
+    return { summary: `「${syllabus.classTitle}」 수강생 ${rows.length}명의 평가(${cells})는 이미 모두 쓰여 있어 바꾸지 않았습니다. 새로 쓰려면 「${syllabus.classTitle} ${cells} 다시 써 줘」라고 말해 주세요. 초안을 먼저 보여 드리고, 저장은 확인하신 뒤에만 합니다.` };
+  }
   return {
     pageContext: {
       pageType: "evaluation",
