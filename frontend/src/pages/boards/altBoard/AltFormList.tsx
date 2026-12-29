@@ -565,17 +565,17 @@ const AltFormList = ({
     const period = getActivityPeriodKind(form);
     const isDirect = !!form.settings.directInputMode;
     const canEditForm = canModifyForm(form);
-    const showRespond =
-      !form.isDraft && !isDirect && form.myRespondent !== false;
     const hasDrafts =
       (form.myDraftCount ?? 0) > 0 ||
       !!(currentUser?._id && hasLocalComposeDraft(currentUser._id, form._id));
     const hasSubmitted =
       !!form.mySubmitted && form.settings.showOwnResponse !== false;
     const showMyResponses = !isDirect && form.settings.showOwnResponse !== false && (hasSubmitted || (form.myResponseCount ?? 0) > 0) && !!onViewMyResponses; // 목표 횟수 전에도 낸 응답은 본다(#2632)
+    // 다 낸 활동에는 쓰는 단추와 「작성 중」을 두지 않는다. 낸 응답은 「내 응답 보기」에서 보고 고친다.
+    const isDone = showMyResponses && hasSubmitted && !(form.settings.allowMultipleResponses && getRequiredResponseCount(form) == null);
+    const showRespond = !form.isDraft && !isDirect && form.myRespondent !== false && !isDone;
     const showSheet = !!onOpenSheet;
     const showManageMenu = canManage;
-
     const statusVisual = getActivityStatusVisual(form);
     const pinned = pinnedIds.has(form._id);
 
@@ -613,7 +613,7 @@ const AltFormList = ({
                 </span>
               )}
               {renderSubmitBadge(form)}
-              {hasDrafts && period === "open" && !isDirect && (
+              {hasDrafts && !isDone && period === "open" && !isDirect && (
                 onViewDrafts ? (
                   <button
                     type="button"

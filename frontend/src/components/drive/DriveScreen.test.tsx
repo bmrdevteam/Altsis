@@ -115,6 +115,26 @@ describe("외부 공유", () => {
   });
 });
 
+describe("고르기", () => {
+  it("열자마자 고른 것이 잠시 뒤에 풀리지 않는다", async () => {
+    jest.useFakeTimers();
+    try {
+      const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+      render(
+        <MemoryRouter initialEntries={["/boards#materials"]}>
+          <DriveScreen received={() => null} />
+        </MemoryRouter>,
+      );
+      await wait(0);
+      await click("예산.xlsx 선택", "checkbox");
+      await wait(1000);
+      expect(screen.getByRole("checkbox", { name: "예산.xlsx 선택" })).toBeChecked();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe("휴지통", () => {
   it("내 자료는 묻지 않고 넣고, 실행 취소로 되돌린다", async () => {
     await open();
