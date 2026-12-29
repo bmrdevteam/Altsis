@@ -106,9 +106,38 @@ describe("② 프롬프트 계약", () => {
     expect(prompt).toContain("학생ID|||항목라벨|||초안내용");
     expect(prompt).toContain("  - 자기평가: s01 자기평가: 발표 준비를 꼼꼼히 했고 실험 결과를 표로 정리했다");
     expect(prompt).toContain("  - 퀴즈 「광합성」 9/10점");
-    expect(prompt).toContain("수업 활동 기록: (낸 활동 없음)");
+    // 활동이 없다고 적어 주면 「활동 기록이 확인되지 않아」가 학생 글에 옮겨졌다(2026-12-29 측정).
+    expect(prompt.match(/수업 활동 기록\(/g)).toHaveLength(1);
+    expect(prompt).not.toContain("낸 활동 없음");
     expect(fakeProvider.calls[0].systemInstruction).toContain("Never copy reference sentences verbatim.");
     expect(out.text).toContain("이 수업 보드 활동 1개의 결과를 근거로 읽었습니다.");
+  });
+});
+
+describe("학생 기록에 남는 글", () => {
+  test("자료 사정을 말하는 문장만 빼고, 기록이 있는 학생을 기록이 비었다고 알리지 않는다", async () => {
+    fakeProvider.reply([
+      draftLine("s01", "실험 결과를 표로 정리해 설명함. 수업 활동 기록은 확인되지 않아 추가 관찰이 필요함."),
+      draftLine("s02", "수업 활동 기록이 남아 있지 않아 과정은 확인하기 어려움."),
+      "END",
+    ].join("\n"));
+    const out = await run();
+    expect(out.draft.rows.map((r) => r.values.멘토평가)).toEqual(["실험 결과를 표로 정리해 설명함."]);
+    // s02는 버린 글, s03은 모델이 줄을 빠뜨린 학생
+    expect(out.text).toContain("학생02, 학생03 학생은 있는 기록만으로 쓸 만한 글이 나오지 않아 비워 두었습니다.");
+    expect(out.text).not.toContain("비어 있");
+    expect(out.draft.skipped.map((r) => r.studentId)).toEqual(["s02", "s03"]);
+  });
+
+  test("문체는 하나로: 이미 쓰인 글이 「~습니다」면 그대로, 없으면 명사형", async () => {
+    fakeProvider.reply(reply(ids(3)));
+    await run();
+    expect(fakeProvider.userText(0)).toContain("「~함」「~임」");
+    fakeProvider.reset();
+    fakeProvider.reply(reply(["s02"]));
+    await run({ csv: "ID,이름,자기평가,멘토평가\ns01,학생01,자기 글,실험 결과를 표로 정리해 친구들에게 설명했습니다.\ns02,학생02,자기 글이 있다," });
+    expect(fakeProvider.userText(0)).toContain("모든 문장을 「~했습니다」「~입니다」로 끝냄");
+    expect(fakeProvider.userText(0)).not.toContain("「~함」「~임」");
   });
 });
 
