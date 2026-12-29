@@ -23,6 +23,7 @@ import { chatAttachmentInput, viewableChatAttachment } from "../services/chatAtt
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { deliverChatMessage } from "../services/directMessages.js";
 import { boardChatLook } from "../services/boardChatIcon.js";
+import { boardAccessJudge } from "../services/boardAccess.js";
 import {
   emitChatEvent,
   serializeReactions,
@@ -260,9 +261,14 @@ export const findBoardRooms = async (req, res) => {
     }
     const boards = await Board(req.user.academyId)
       .find(boardQuery)
-      .select("_id name chatEnabled syllabus scope season school coverColor coverImage chatIcon")
+      .select(
+        "_id name chatEnabled syllabus scope season school coverColor coverImage chatIcon schoolId creator altBoardRole isDefault members permissionRead"
+      )
       .lean();
-    const boardById = Object.fromEntries(boards.map((b) => [String(b._id), b]));
+    // 참여자로 남아 있어도 지금 그 보드를 볼 수 없으면 방도 보이지 않는다(보드 화면과 같은 판정).
+    const judge = boardAccessJudge(req.user.academyId, req.user);
+    const readable = await Promise.all(boards.map(async (b) => ((await judge(b)).canRead ? b : null)));
+    const boardById = Object.fromEntries(readable.filter(Boolean).map((b) => [String(b._id), b]));
 
     const syllabusIds = [
       ...new Set(
