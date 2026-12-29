@@ -66,6 +66,7 @@ import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 import { saidText } from "../historyText.js";
 import { sourceNote } from "../../skills/sourceDrafts.js";
 import { openDesignNote } from "../../tools/lib/openDesign.js";
+import { restyleNote } from "../../tools/lib/openDocument.js";
 
 const isStudent = (t) => t.skillGate?.actor?.student === true;
 /** 문서를 쓰거나 앞 문서를 고치는 턴인가. 「신청 방법만 1, 2, 3 단계로」·「우리 학교 이름은 빼고」는 방법이나 학교 정보를 묻는 말이 아니다. */
@@ -131,6 +132,7 @@ export const TURN_NOTES = [
     text: (t) => selfInDocNote(t.message, t.ctx.user, Boolean(t.turnDocNote), t.skillGate?.actor?.role),
   },
   { id: "open-design", when: "꾸민 문서를 편집 화면에 열어 둠", applies: (t) => hasTool(t, "write_document"), text: (t) => openDesignNote(t.ctx) },
+  { id: "restyle", when: "문서를 편집 화면에 열어 둠", applies: (t) => t.mode === "chat" && !isStudent(t) && hasTool(t, "use_skill"), text: (t) => restyleNote(t.ctx) },
   { id: "edit", when: "앞서 만든 문서를 고쳐 달라는 말", text: (t) => editNote(t.message, t.priorDoc) },
   { id: "doc-file", when: "앞서 만든 문서를 PDF 같은 파일로 받을 수 있는지 물음", text: (t) => docFileNote(t.message, t.priorDoc) },
   // 교사가 학교 평가 항목 이름(수행평가·세특)으로 물으면 수업 평가를 가리킨다는 사실.
