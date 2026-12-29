@@ -17,7 +17,6 @@ import { ensureGeneralAdvice, ensureGivenMaterialReview, ensureRecommendation } 
 import { dropGuideSourceLabel } from "../../core/answerFormat.js";
 import { notePastedInstruction } from "../../core/pastedInstructions.js";
 import { askLineFor, reviewDraft } from "../reviewDraft.js";
-import { reviewEdit } from "../editReview.js";
 import { fixStrayScript } from "../strayScript.js";
 import { turnLanguage } from "../turnLanguage.js";
 import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer, withoutDocMark } from "../inlineDraft.js";
@@ -93,7 +92,6 @@ export const POST_STEPS = [
     run: async (state, env) => {
       const { result } = state;
       const { input, now, onEvent, turnFacts } = env;
-      const prior = priorDocFromHistory(input.history, input.message)?.content || "";
       const reviewed = await reviewDraft({
         draft: result.draft,
         request: input.message,
@@ -111,7 +109,7 @@ export const POST_STEPS = [
           settled: { history: input.history, files: input.files },
           // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
           edit: turnFacts.docEdit || null,
-          prior,
+          prior: priorDocFromHistory(input.history, input.message)?.content || "",
           told: result.text,
           lived: writesFromRecord(input.message, saidText(input.history)),
         },
@@ -119,15 +117,8 @@ export const POST_STEPS = [
       result.draft = reviewed.draft;
       state.draftReview = reviewed.review;
       // 초안에 넣을 사실(문의처·신청 방법)이 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다.
-      const reply = turnLanguage({ ctx: env.ctx, input });
-      const askLine = askLineFor(state.draftReview, { reply });
+      const askLine = askLineFor(state.draftReview, { reply: turnLanguage({ ctx: env.ctx, input }) });
       if (askLine && !String(result.text || "").includes(askLine)) result.text = appendLine(result.text, askLine);
-      // 앞 문서를 고친 초안은 바뀌지 않은 줄이 새 내용과 어긋나지 않는지 본다(editReview.js).
-      const matched = turnFacts.docEdit && result.draft.kind === "document" ? await reviewEdit({ prior, content: result.draft.content, request: input.message, generate: env.reviewGenerate, english: reply === "en" }) : null;
-      if (matched) {
-        result.draft = { ...result.draft, content: matched.content };
-        if (matched.line) result.text = appendLine(result.text, matched.line);
-      }
       return state;
     },
   },
