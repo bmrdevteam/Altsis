@@ -1,0 +1,26 @@
+name: alter-eval-judge
+
+# 이미 받은 답(가상 학교 자료뿐) 두 벌 가운데 기본 모델이 나은 쪽을 고르는지 잰다. 로그에는 고른 글자만 찍는다.
+on:
+  push:
+    branches: [alter-eval-run]
+    paths: [".github/alter-eval-judge/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - env:
+          KEY: ${{ secrets.ALTER_EVAL_AI_KEY }}
+          MODEL: ${{ vars.ALTER_EVAL_AI_MODEL || 'claude-haiku-5-5' }}
+        run: node .github/scripts/alterEvalJudge.mjs
