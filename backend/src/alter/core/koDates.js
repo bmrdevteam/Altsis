@@ -9,7 +9,7 @@
  * - calendarLines는 모델이 셈하지 않고 찾아 쓰도록 이번 주·다음 주 날짜를 늘어놓는다.
  * 해가 없으면 지금(한국 시간)과 가장 가까운 해로 본다. 「오늘」은 학교 시간대의 날짜다: 부르는 쪽이 zone(없으면 서울)을 넘긴다.
  */
-import { columnYear } from "./columnYear.js"; import { pastRecordYear } from "./pastRecord.js"; import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js"; import { distantYearBefore, yearInDoc } from "./distantYear.js";
+import { columnYear } from "./columnYear.js"; import { pastRecordYear } from "./pastRecord.js"; import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js"; import { distantYearBefore, yearInDoc, rangeEndYear } from "./distantYear.js";
 import { inFractionMath } from "./fractionMath.js";
 import { onDatedLine } from "./datedLine.js"; import { inDateColumn } from "./dateColumn.js";
 import { nearDates, yearByWeekday } from "./dateYear.js"; import { plannedYear } from "./plannedYear.js";
@@ -178,7 +178,7 @@ export const fixWrongWeekdays = (text, now = new Date(), zone = undefined, said 
   const today = kstToday(now, zone);
   for (const { re, parts } of WITH_DAY) {
     out = out.replace(re, (...m) => {
-      const p = parts(m), t = resolveDate({ ...p, year: p.year || columnYear(m[m.length - 1], m[m.length - 2]) || yearInDoc({ text, said, ...p, weekday: m[6] }, today) || yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) || pastRecordYear(said, p, today) || plannedYear({ text, said, ...p, weekday: m[6] }, today) || distantYearBefore(m[m.length - 1], m[m.length - 2], today) }, today); // 먼 해를 말하는 글이면 그 해의 요일로 본다
+      const p = parts(m), t = resolveDate({ ...p, year: p.year || rangeEndYear(m[m.length - 1], m[m.length - 2], p, today, resolveDate) || columnYear(m[m.length - 1], m[m.length - 2]) || yearInDoc({ text, said, ...p, weekday: m[6] }, today) || yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) || pastRecordYear(said, p, today) || plannedYear({ text, said, ...p, weekday: m[6] }, today) || distantYearBefore(m[m.length - 1], m[m.length - 2], today) }, today); // 먼 해를 말하는 글이면 그 해의 요일로 본다
       if (t == null) return m[0];
       const right = koWeekday(t);
       if (right === m[6]) return m[0];
@@ -251,7 +251,7 @@ export const addMissingWeekdays = (text, now = new Date(), zone = undefined, sai
       const isDated = !!dated?.(m, whole);
       if (lead?.[1] || (!parts(m).year && (distantYearBefore(whole, offset, today) || pastRecordYear(said, parts(m), today))) || (!isDated && (skip?.(m) || (lead && counts)))) return m[0];
       if (weekdayBeside(whole, offset, offset + m[0].length) || (counts && inFractionMath(whole, offset, offset + m[0].length))) return m[0];
-      const p = parts(m), t = resolveDate({ ...p, year: p.year || yearInDoc({ text, said, ...p }, today) || yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) || plannedYear({ text, said, ...p }, today) }, today);
+      const p = parts(m), t = resolveDate({ ...p, year: p.year || rangeEndYear(whole, offset, p, today, resolveDate) || yearInDoc({ text, said, ...p }, today) || yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) || plannedYear({ text, said, ...p }, today) }, today);
       const far = isDated || datedText?.(whole) ? datedNear : near;
       if (t == null || Math.abs(t - today) > far * DAY_MS) return m[0];
       added += 1;
