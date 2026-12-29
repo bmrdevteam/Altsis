@@ -8,7 +8,7 @@
  * env: { input, ctx, skillGate, mode, reviewGenerate, onEvent, now, schoolName, labels, writeTools, turnFacts, writeTurn }
  */
 import { earlierDocs, mapDocs } from "../../core/draftBundle.js";
-import { priorDocFromHistory } from "../../core/draftEdit.js";
+import { priorDocFromHistory, revisesDoc } from "../../core/draftEdit.js";
 import { recordSkillAudit } from "../../skills/auditPort.js";
 import { seoulNowLabel } from "../../../services/alterAgentProtocol.js";
 import { calendarLines, issueDateLabel } from "../../core/koDates.js";
@@ -46,6 +46,12 @@ const OUTCOME_AUDIT = {
 
 const noCard = (result) => !result.draft && !result.ask && !result.confirmation;
 const appendLine = (text, line) => `${String(text || "").trim()}\n\n${line}`.trim();
+
+/** 사용자가 말한 다른 학교의 문서면 그 학교 이름, 아니면 "". */
+const schoolOf = ({ said, doc, schoolName }) =>
+  givenSchool(said, schoolName) ||
+  hostSchool({ said, title: doc.title, content: String(doc.content || ""), schoolName }) ||
+  signedSchool({ said, content: String(doc.content || ""), schoolName });
 
 /** @type {{ name: string, needsModel: boolean, applies?: Function, run: Function }[]} */
 export const POST_STEPS = [
@@ -92,6 +98,7 @@ export const POST_STEPS = [
     run: async (state, env) => {
       const { result } = state;
       const { input, now, onEvent, turnFacts } = env;
+      const prior = priorDocFromHistory(input.history, input.message, result.draft?.title);
       const reviewed = await reviewDraft({
         draft: result.draft,
         request: input.message,
@@ -99,7 +106,8 @@ export const POST_STEPS = [
         emit: typeof onEvent === "function" ? onEvent : undefined,
         facts: {
           today: `${seoulNowLabel(now, zoneOf(env.ctx))}\n${calendarLines(now, { zone: zoneOf(env.ctx) })}`,
-          schoolName: env.schoolName,
+          // 사용자가 말한 학교가 있으면 그 학교다. 로그인한 학교 이름이 빠졌다고 넘겨, 말한 학교의 발신을 바꿨다(2026-12-29 ch-06d).
+          schoolName: schoolOf({ said: [input.message, saidText(input.history)].join("\n"), doc: result.draft, schoolName: env.schoolName }) || env.schoolName,
           // 안내문의 발행일(쓰는 날). 모델이 셈하지 않게 코드가 정한다.
           issueDate: issueDateLabel(now, zoneOf(env.ctx)),
           classRecords: turnFacts.classRecords,
@@ -109,7 +117,8 @@ export const POST_STEPS = [
           settled: { history: input.history, files: input.files },
           // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
           edit: turnFacts.docEdit || null,
-          prior: priorDocFromHistory(input.history, input.message, result.draft?.title)?.content || "",
+          prior: prior?.content || "",
+          revised: revisesDoc(input.message, prior, result.draft),
           told: result.text,
           lived: writesFromRecord(input.message, saidText(input.history)),
         },
@@ -191,7 +200,7 @@ export const POST_STEPS = [
         });
         // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
         const said = [input.message, saidText(input.history)].join("\n");
-        const other = givenSchool(said, schoolName) || hostSchool({ said, title: doc.title, content: named, schoolName }) || signedSchool({ said, content: named, schoolName });
+        const other = schoolOf({ said, doc: { title: doc.title, content: named }, schoolName });
         const prior = priorDocFromHistory(input.history, input.message, doc.title)?.content;
         const unnamed = !other && unnamedSchool({ said, message: input.message, schoolName });
         const signed = unnamed

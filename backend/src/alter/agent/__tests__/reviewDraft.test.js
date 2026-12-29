@@ -1,4 +1,7 @@
+import { jest } from "@jest/globals";
 import { askLineFor, languageChanged, parseReview, reviewDraft, reviewTarget } from "../reviewDraft.js";
+import { docSpec } from "../../core/docContracts.js";
+import { revisesDoc } from "../../core/draftEdit.js";
 import { runAlterAgent } from "../runAlterAgent.js";
 
 const BODY =
@@ -528,5 +531,32 @@ describe("바꿀 곳만 고친 문서의 검토(2026-12-26 fix76)", () => {
     });
     expect(result.draftReview).toMatchObject({ checked: "static" });
     expect(systems.some((text) => text.includes("검토자"))).toBe(false);
+  });
+});
+
+describe("빠진 항목을 채울 문서인가(2026-12-29 초안 검토가 바꾼 줄 58건)", () => {
+  const missingOf = (title, content, request = "써 줘") => docSpec({ title, content, request }).missing;
+  test("보고서의 양식·채점표·평가 계획은 보고서가 아니다", () => {
+    for (const title of ["고3 탐구 보고서 수행평가 계획", "모둠 보고서 양식", "탐구 보고서 채점표"]) expect(missingOf(title, "내용")).toEqual([]);
+    for (const title of ["캠프 결과 보고서", "캠프 결과 보고서 초안", "결과 보고서(2027)"]) expect(missingOf(title, "내용").join()).toContain("개선점");
+  });
+  test("「2027. 6. 16.」도 일정이고, 여러 차시 계획에는 한 차시의 단계를 요구하지 않는다", () => {
+    expect(missingOf("나눔장터 운영 계획", "2027. 6. 16.(수) 운동장")).not.toContain("일정");
+    const stages = "도입·전개·정리 단계와 시간";
+    expect(missingOf("기후 단원 수업안", "| 1차시 | 열대 |\n| 2차시 | 건조 |")).not.toContain(stages);
+    expect(missingOf("기후 수업안", "열대 기후")).toContain(stages);
+  });
+  test("앞 문서의 새 판이면 항목을 채우라고 하지 않는다", async () => {
+    const content = `# 홈질 수업안\n${"준비물은 바늘, 실, 천입니다. ".repeat(8)}`;
+    const generate = jest.fn(async () => ({ text: '{"fixes":0}' }));
+    const draft = { kind: "document", title: "홈질 수업안", content };
+    await reviewDraft({ draft, request: "한 장으로 줄여 줘", generate, facts: { revised: true } });
+    await reviewDraft({ draft, request: "수업안 써 줘", generate, facts: {} });
+    const [first, second] = generate.mock.calls.map(([call]) => call.messages[0].content);
+    expect(first).not.toMatch(/<missing>|<knowledge\/>/);
+    expect(second).toContain("<missing>");
+    const prior = { title: "초5 실과 수업안", content };
+    expect(revisesDoc("한 장으로 줄여 줘", prior, { title: "초등 5학년 실과 수업안", content })).toBe(true);
+    expect(revisesDoc("학생 안내문으로도 만들어 줘", prior, { title: "학생 안내문", content })).toBe(false);
   });
 });
