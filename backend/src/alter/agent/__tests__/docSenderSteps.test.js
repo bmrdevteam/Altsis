@@ -20,10 +20,10 @@ describe("보내는 학교를 넣고 알리는 단계", () => {
     expect(draft.content).toBe("걷기 대회를 엽니다.\n\n푸른솔고등학교장");
     expect(text).not.toContain("로그인한 계정");
   });
-  test("학교급이 다른 안내문은 지금 학교로 두고 답에서 알린다", async () => {
+  test("학교급이 다른 안내문은 로그인한 학교로 맺지 않고 답에서 알린다", async () => {
     const { draft, text } = await run(envOf("고등학교 기숙사 안내문 써 줘"), "기숙사 안내문", "취침은 23:00입니다.");
-    expect(draft.content).toContain(schoolName);
-    expect(text).toContain("보내는 학교 「시험용 햇살중학교」");
+    expect(draft.content).not.toContain(schoolName);
+    expect(text).toContain("보내는 학교 이름은 말씀이 없어");
   });
   test("우리 학교 안내문에는 덧붙이는 말이 없다", async () => {
     const { text } = await run(envOf("기숙사 안내문 써 줘"), "기숙사 안내문", "취침은 23:00입니다.");

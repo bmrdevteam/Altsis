@@ -31,7 +31,7 @@ import { fixTableSums } from "../tableSumCheck.js";
 import { OUTCOME_STEP } from "../outcomeCheck.js";
 import { emptyAnswerText } from "../../core/emptyAnswer.js";
 import { givenSchool, underGivenSchool } from "../../core/givenSchool.js";
-import { hostSchool, signedSchool, withOfficialSender } from "../../core/docSender.js";
+import { hostSchool, signedSchool, unnamedSchool, withOfficialSender, withoutOwnSign } from "../../core/docSender.js";
 import { withAcidOrder } from "../../routing/rules/acidOrder.js";
 import { writesFromRecord } from "../../routing/rules/fromRecord.js";
 import { quotedNames } from "../../core/quotedName.js";
@@ -192,8 +192,12 @@ export const POST_STEPS = [
         // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
         const said = [input.message, saidText(input.history)].join("\n");
         const other = givenSchool(said, schoolName) || hostSchool({ said, title: doc.title, content: named, schoolName }) || signedSchool({ said, content: named, schoolName });
-        const signed = withSender({ text: underGivenSchool(named, schoolName, other), title: doc.title, request: input.message, schoolName: other || schoolName });
-        const sent = withOfficialSender(signed, { schoolName: other || schoolName, said, prior: priorDocFromHistory(input.history, input.message)?.content, known: Boolean(other) });
+        const prior = priorDocFromHistory(input.history, input.message)?.content;
+        const unnamed = !other && unnamedSchool({ said, message: input.message, schoolName });
+        const signed = unnamed
+          ? withoutOwnSign(named, { schoolName, prior })
+          : withSender({ text: underGivenSchool(named, schoolName, other), title: doc.title, request: input.message, schoolName: other || schoolName });
+        const sent = withOfficialSender(signed, { schoolName: other || schoolName, said, prior, known: Boolean(other) });
         const content = other ? sent : pinSchoolName(sent, schoolName);
         const title = typeof doc.title === "string" && !other ? pinSchoolName(doc.title, schoolName) : doc.title;
         return content !== doc.content || title !== doc.title ? { ...doc, content, title } : doc;

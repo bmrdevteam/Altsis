@@ -36,3 +36,8 @@ test("「앞서 고쳤다고 말씀드렸지만」도 앞에 그런 말이 없�
   expect(withoutInventedSlip(booked, seen)).toBe(booked);
   expect(withoutRetake("Hidden line check: none needed.\n\n시간표를 만들었습니다.")).toBe("시간표를 만들었습니다.");
 });
+
+test("「만들어졌다고 말씀드렸지만 실제로는 카드가 없었습니다」도 앞에 그런 말이 없으면 뺀다(ch-18d)", () => {
+  const seen = "운영안을 문서로 만들었습니다.\n들샘고용으로 4주로 줄여 줘";
+  expect(withoutInventedSlip("앞서 문서가 만들어졌다고 말씀드렸지만 실제로는 카드가 없었습니다. 지금 운영안을 만들었습니다.", seen)).toBe("지금 운영안을 만들었습니다.");
+});

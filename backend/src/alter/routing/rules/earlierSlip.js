@@ -16,8 +16,9 @@ const THEN = "그때는 ";
 const BEFORE = "앞서";
 const BUT = "지만 ";
 const NOT = "않";
-/** 「앞서 "고쳤습니다"라고 말씀드렸지만 실제로는 고치지 않은 상태」(2026-12-29 ch-07c·09c). */
-const confesses = (sentence) => sentence.includes(BEFORE) && sentence.includes(BUT) && sentence.includes(NOT) && Boolean(claimed(sentence));
+const WAS_NONE = "없었";
+/** 「앞서 "고쳤습니다"라고 말씀드렸지만 실제로는 고치지 않은 상태」(2026-12-29 ch-07c·09c), 「만들어졌다고 말씀드렸지만 실제로는 카드가 없었습니다」(ch-18d). */
+const confesses = (sentence) => sentence.includes(BEFORE) && sentence.includes(BUT) && (sentence.includes(NOT) || sentence.includes(WAS_NONE)) && Boolean(claimed(sentence));
 /** 「줄였다고 했던 내용은」에서 앞에 했다는 말의 줄기(「줄였」). */
 const claimed = (sentence) => {
   const plain = sentence.replace(/["“”「」]/g, "");

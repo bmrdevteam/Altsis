@@ -4,6 +4,7 @@
  * (2026-12-28 chain2 ch-06d·ch-11c), 밖으로 보내는 공문에는 보내는 학교가 빠진 채 알리지 않았다(ch-05a·ch-05c, tc-draft-letter 22번 가운데 17번).
  * 어느 학교의 문서인지 드러나면 그 학교로 쓰고, 드러나지 않으면 바꾸지 않고 답에서 한 줄로 알린다.
  */
+import { contractFor } from "./docContracts.js";
 import { KINDS, calledOurs, schoolsIn } from "./givenSchool.js";
 
 const HEAD = "장";
@@ -74,6 +75,31 @@ export const doubtsSchool = ({ said = "", schoolName = "" }) => {
   return Boolean(kind) && kinds.length > 0 && !kinds.includes(kind);
 };
 
+/** 다른 학교급에 가거나 그쪽과 하는 일. 우리 학교가 내는 글이다(「고등학교 진학 설명회 안내문」). */
+const WITH_THEM = Object.freeze([VISIT, TOUR, ENTRY, EXCHANGE, "진학", "원서", "전형", "입시", "설명회"]);
+const SCHOOL = "학교";
+const FROM_US = "드림";
+/**
+ * 다른 학교급의 글인데 학교 이름은 듣지 못했는가. 「고등학교 기숙사 안내문이야」에 로그인한 중학교 이름으로 맺은 글이 여섯 판 가운데 다섯 판 나갔다(2026-12-29 ch-11c).
+ * 이번 말(message)이 학교를 말하면(「우리 학교 이름 넣어 줘」) 사용자가 정하는 것이라 아니라고 본다.
+ */
+export const unnamedSchool = ({ said = "", message = "", schoolName = "" }) => {
+  const text = String(said);
+  const kinds = Object.values(KINDS);
+  const names = kinds.reduce((rest, kind) => rest.split(kind).join(""), String(message));
+  return doubtsSchool({ said: text, schoolName }) && !namesIn(text, ownOf(schoolName).name).length && !names.includes(SCHOOL) && !calledOurs(text) && !WITH_THEM.some((word) => text.includes(word));
+};
+
+/** 글 끝에 혼자 선 로그인한 학교 이름을 뺀다. 앞 문서에도 있던 서명은 사용자가 받아들인 것이라 둔다. */
+export const withoutOwnSign = (content, { schoolName = "", prior = "" }) => {
+  const { full, name } = ownOf(schoolName);
+  const lines = String(content).trimEnd().split("\n");
+  // 「발신: …학교장」·「…학교장 (직인 생략)」·「…학교 드림」도 서명이다.
+  const last = bareLine(lines[lines.length - 1]).split(":").pop().split("(")[0];
+  const own = [full, name].flatMap((one) => [bareLine(one), `${bareLine(one)}${HEAD}`]).flatMap((one) => [one, `${one}${FROM_US}`]);
+  return name && !String(prior).includes(name) && own.includes(last) ? lines.slice(0, -1).join("\n").trimEnd() : String(content);
+};
+
 /** 다른 기관에 보내는 공문의 받는 곳. 공문이 아니거나 학교 안·학부모께 가는 글이면 "". */
 const receiverOf = (content) => {
   const top = String(content || "").split("\n").slice(0, TOP_LINES).map((line) => line.replace(/[\s*#:|]/g, ""));
@@ -96,12 +122,13 @@ export const withOfficialSender = (content, { schoolName = "", said = "", prior 
 
 const SENDER = "보내는 학교";
 /** 답 끝에 붙일 한 줄. 이번에 새로 들어간 것만, 답이 이미 말하지 않았을 때만. 없으면 "". */
-export const senderLine = ({ content = "", prior = "", said = "", answer = "", schoolName = "", userName = "" }) => {
+export const senderLine = ({ content = "", prior = "", said = "", answer = "", schoolName = "", userName = "", title = "", message = "" }) => {
   if (!doubtsSchool({ said, schoolName })) return "";
   const { full, name } = ownOf(schoolName);
   const person = String(userName || "").trim();
   const fresh = (word) => word.length > 1 && content.includes(word) && !prior.includes(word) && !said.includes(word) && !answer.includes(word);
   const filled = [fresh(name) && `${SENDER} 「${full}」`, fresh(person) && `이름 「${person}」`].filter(Boolean);
   if (filled.length) return `로그인한 계정의 정보로 적은 것이 있습니다: ${filled.join(", ")}. 다른 학교나 다른 분의 문서면 알려 주세요.`;
-  return !prior && !answer.includes(SENDER) && lacksSender(content, schoolName) ? `${SENDER} 이름은 말씀이 없어 문서에 적지 않았습니다. 알려 주시면 넣어 드릴게요.` : "";
+  const unsigned = !content.includes(name) && unnamedSchool({ said, message, schoolName }) && contractFor({ title, request: message })?.signed;
+  return !prior && !answer.includes(SENDER) && (unsigned || lacksSender(content, schoolName)) ? `${SENDER} 이름은 말씀이 없어 문서에 적지 않았습니다. 알려 주시면 넣어 드릴게요.` : "";
 };
