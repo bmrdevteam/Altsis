@@ -12,6 +12,7 @@ import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { SCHOOL_REACH_NOTE, readsSchoolCourses } from "../lib/courseReach.js";
+import { coursesReader, pickCourseInReach, schoolCoursesText } from "../lib/evaluationDraftTarget.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { count, factLine, stated, withMustSay } from "../../core/counts.js";
 
@@ -27,6 +28,18 @@ export const nextStepLine = (found = {}) =>
 const empty = (summary) => ({ summary, courses: [], students: [] });
 /** 주어가 없는 「멘토인 수업 없음」만 받은 모델이 「제가 멘토로 맡은 수업이 없어서」라고 Alter 일처럼 답했다(2026-12-26 base62). */
 const noneMentored = () => ({ ...empty("사용자가 멘토로 맡은 수업이 이번 학기에 없습니다."), display: "멘토인 수업 없음" });
+
+/**
+ * 맡은 수업이 없는 학교 관리자가 이름 없이 불렀을 때. 화면에서는 학교 수업 전체의 평가를 쓸 수 있는데 「멘토인 수업이 없다」만 받은
+ * 모델이 세특 초안을 네 번 모두 거절했다(#708). 이번 말에 수업 이름이 있으면 그 이름, 없으면 고를 이름들.
+ */
+const schoolPick = async (ctx, { schoolId, seasonId }) => {
+  const loadSchool = ctx.loadSchoolCourses || (() => coursesReader({ academyId: ctx.academyId, schoolId, seasonId })());
+  const all = await loadSchool();
+  if (!all.length) return { names: [] };
+  const picked = await pickCourseInReach({ own: [], loadSchool: async () => all, text: ctx.userMessage ?? ctx.message ?? "" });
+  return { course: picked.course?.classTitle, names: (picked.ambiguous || all).map((row) => row.classTitle) };
+};
 
 /** 한 수업의 남은 입력. 교사 몫과 학생 몫(by:학생)을 나눠 센다. */
 const courseLeft = (course) => {
@@ -203,7 +216,11 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
     });
     if (!found?.courses?.length) {
       const where = readsSchoolCourses(ctx.user, schoolId) ? "내 수업과 이 학교 전체 수업 모두에" : "내가 교사인 수업에";
-      if (!found?.courseQuery) return noneMentored();
+      if (!found?.courseQuery) {
+        const pick = readsSchoolCourses(ctx.user, schoolId) ? await schoolPick(ctx, { schoolId, seasonId }) : { names: [] };
+        if (pick.course) return evaluationsResult(ctx, { ...rawArgs, course: pick.course }, seen);
+        return pick.names.length ? { ...empty(schoolCoursesText(pick.names)), display: "멘토인 수업 없음" } : noneMentored();
+      }
       return empty(readLine(`그 이름의 수업이 ${where} 없습니다.`, readsSchoolCourses(ctx.user, schoolId) ? "read.evalNoCourseSchool" : "read.evalNoCourse"));
     }
     seen.reach = found.reach;
