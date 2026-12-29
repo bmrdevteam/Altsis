@@ -40,3 +40,24 @@ export const openTableNote = (history, message = "") => {
 /** 계획 호출에 주는 사실(agent/agentPlan.js). */
 export const OPEN_TABLE_LINE =
   "앞 답에는 Alter가 정리한 표가 있습니다. 날짜·수·항목을 바꾸라는 말은 그 표의 값을 바꾸라는 말이지 캘린더나 활동에 저장된 것을 고치라는 말이 아닙니다. 그 표로 문서를 써 달라고 하면 문서 쓰기 한 단계입니다. 일정·활동·글로 저장하라고 따로 말했을 때만 그 단계를 더하세요.";
+
+const INTO_TABLE = "표로";
+const TITLE = /^(?:#{1,6}\s|\*\*[^*]+\*\*:?$)/;
+const nameOf = (text) => String(text).replace(/[^\p{L}]/gu, "");
+/**
+ * 「할 일만 담당·기한 표로 바꿔 줘」인데 앞 문서의 그 항목이 이미 표면 알리는 한 줄. 모르고 고치려다 「할 일」 열을 없애고 담당 칸에 섞어 적었다
+ * (2026-12-29 ch-08b, 여섯 판 가운데 한 판꼴).
+ */
+export const alreadyTableNote = (message, content) => {
+  const said = nameOf(message);
+  if (!said.includes(INTO_TABLE)) return "";
+  let title = "";
+  for (const line of String(content || "").split("\n").map((one) => one.trim())) {
+    if (TITLE.test(line)) title = nameOf(line);
+    else if (line.startsWith("|") && title) {
+      if (title.length > 1 && said.includes(title)) return `앞 문서에서 이 항목은 이미 표입니다(열: ${cellsOf(line).filter(Boolean).join(" · ").slice(0, 80)}). 열을 빼거나 한 칸에 합치지 마세요. 표 밖에 남은 같은 내용이 있으면 표에 모으고, 없으면 문서를 다시 만들지 말고 이미 표라 그대로 두었다고 답한 뒤 바꾸고 싶은 열이 있으면 알려 달라고 하세요.`;
+      title = "";
+    }
+  }
+  return "";
+};
