@@ -109,7 +109,7 @@ export const POST_STEPS = [
           settled: { history: input.history, files: input.files },
           // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
           edit: turnFacts.docEdit || null,
-          prior: priorDocFromHistory(input.history, input.message)?.content || "",
+          prior: priorDocFromHistory(input.history, input.message, result.draft?.title)?.content || "",
           told: result.text,
           lived: writesFromRecord(input.message, saidText(input.history)),
         },
@@ -192,7 +192,7 @@ export const POST_STEPS = [
         // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
         const said = [input.message, saidText(input.history)].join("\n");
         const other = givenSchool(said, schoolName) || hostSchool({ said, title: doc.title, content: named, schoolName }) || signedSchool({ said, content: named, schoolName });
-        const prior = priorDocFromHistory(input.history, input.message)?.content;
+        const prior = priorDocFromHistory(input.history, input.message, doc.title)?.content;
         const unnamed = !other && unnamedSchool({ said, message: input.message, schoolName });
         const signed = unnamed
           ? withoutOwnSign(named, { schoolName, prior })

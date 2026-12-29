@@ -132,7 +132,21 @@ const answeredInText = (rows, doc, message) => {
   const at = rows.findIndex((row) => row?.role === "user" && String(row.content || "").includes(IN_ANSWER));
   return at >= 0 && rows.slice(at).some((row) => row?.role === "assistant" && String(row.content || "").trim().length >= OPEN_MIN);
 };
-export const priorDocFromHistory = (history, message = "") => {
+/** 이 대화의 다른 글 문서들. 같은 제목은 가장 나중 판만, 최근 것부터. */
+const otherDocs = (history, doc) => {
+  const seen = new Set([squash(doc.title)]);
+  return history
+    .filter((row) => row?.role === "assistant")
+    .toReversed()
+    .flatMap((row) => docsIn(String(row.content || "")))
+    .filter((one) => one.content && !one.web && !seen.has(squash(one.title)) && seen.add(squash(one.title)));
+};
+/**
+ * @param {string} [title] 이 제목의 문서가 대화에 있으면 그것을 고른다(만든 초안의 앞 판을 찾을 때).
+ * @returns {{ title: string, content: string, others?: { title: string, content: string }[] } | null}
+ *   others: 대화의 다른 문서. 말이 어느 문서인지 가리키지 않아도 고칠 글이 든 문서를 찾는다(tools/defs/editDocument.tool.js).
+ */
+export const priorDocFromHistory = (history, message = "", title = "") => {
   if (!Array.isArray(history)) return null;
   for (let i = history.length - 1; i >= 0; i -= 1) {
     const row = history[i];
@@ -144,7 +158,9 @@ export const priorDocFromHistory = (history, message = "") => {
     const doc = namedDoc(docs.filter((one) => one.content && !one.web), message);
     if (!doc) continue;
     if (answeredInText(history.slice(i + 1), doc, message)) return null;
-    return { title: doc.title, content: doc.content };
+    const others = otherDocs(history, doc).map((one) => ({ title: one.title, content: one.content }));
+    const same = title && squash(title) !== squash(doc.title) && others.find((one) => squash(one.title) === squash(title));
+    return same || { title: doc.title, content: doc.content, ...(others.length ? { others } : {}) };
   }
   return null;
 };
@@ -153,7 +169,9 @@ const squash = (text) => String(text || "").replace(/\s+/g, "");
 
 // 고치라는 말. "다시 써 줘"는 새로 쓰라는 뜻일 수 있어 넣지 않는다.
 const REVISE_RE = /(고쳐|고치|바로잡|바꿔|바꾸|줄여|줄이|늘려|늘리|다듬|추가|넣어|넣고|빼|수정|옮겨|합쳐|나눠|붙여|구체적으로|더\s*자세)/;
-const NEW_DOC_RE = /(새로\s*(?:써|만들|작성)|새\s*문서|하나\s*더|따로\s*(?:써|만들)|다른\s*문서|처음부터)/;
+// 「1학기랑 2학기 문서를 따로 나눠 줘」도 새 문서 여럿을 부탁한 말이다. 고치기로 읽어 같은 제목으로 넘기라고 시키는 바람에 한 문서 안의 표 둘이 됐다(ch-38a).
+const NEW_DOC_RE = /(새로\s*(?:써|만들|작성)|새\s*문서|하나\s*더|따로\s*(?:써|만들)|다른\s*문서|처음부터|문서(?:를|로)?\s*(?:각각\s*)?(?:따로|둘로|두\s*개로)|(?:별도의?|따로)\s*문서로)/;
+export const asksNewDoc = (message) => NEW_DOC_RE.test(String(message || ""));
 // 글 분량을 줄이라는 말. 시간을 줄이라는 "10분으로 줄이고"는 아니다.
 const SHORTEN_RE = /(짧게|간단히|간단하게|요약|분량|줄글|한\s*(?:장|쪽)으로|핵심만)/;
 const DROP_RE = /(빼|삭제|지워|없애)/;

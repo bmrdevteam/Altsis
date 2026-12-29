@@ -30,7 +30,7 @@ test("손질은 앞 문서에도 한다", () => {
 
 test("다음 턴은 말이 가리킨 문서를 고친다", () => {
   const history = [{ role: "assistant", content: `만들었습니다.\n\n[작성한 문서「체험 회신서」. 버튼]\n체험 회신서 본문\n\n[작성한 문서「체험 가정통신문」. 버튼]\n체험 가정통신문 본문` }];
-  expect(priorDocFromHistory(history, "가정통신문에 준비물 넣어 줘")).toEqual({ title: "체험 가정통신문", content: "체험 가정통신문 본문" });
+  expect(priorDocFromHistory(history, "가정통신문에 준비물 넣어 줘")).toMatchObject({ title: "체험 가정통신문", content: "체험 가정통신문 본문" });
   expect(priorDocFromHistory(history, "표를 줄여 줘").title).toBe("체험 회신서");
 });
 

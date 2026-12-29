@@ -19,6 +19,22 @@ const newLines = ({ find, replace }) => {
   return replace.split("\n").filter((line) => !had.has(line.trim())).join("\n");
 };
 
+/**
+ * 바꿀 글이 하나도 없는 문서 대신, 바꿀 글이 모두 든 이 대화의 다른 문서. 없으면 null.
+ * 한 턴에 1학기·2학기 문서를 둘 만든 뒤 1학기 것을 고치라는 말에, 도구는 마지막 문서(2학기)에서만 찾아 세 번 모두 실패했다
+ * (2026-12-29 ch-38a, #2847 66묶음 「바꿀 글을 문서에서 찾지 못함」).
+ */
+const missesAll = (doc, edits, done) => editPass(doc.content, edits, done).problems.length === edits.length;
+const holdsAll = (doc, edits) => editPass(doc.content, edits).problems.length === 0;
+const meantDoc = ({ priorDoc: prior, turnFacts: facts = {} }, open, edits) => {
+  // 방금 넣은 고침을 한 번 더 보낸 것이면 같은 글이 든 다른 문서로 옮겨 가지 않는다.
+  if (!edits.length || edits.every((one) => one.replace && open.content.includes(one.replace)) || !missesAll(open, edits, facts.editsDone)) return null;
+  return [prior, ...(prior?.others || [])]
+    .filter((one) => one && one.title !== open.title)
+    .map((one) => ({ title: one.title, content: facts.docsNow?.[one.title] ?? one.content })) // 이 턴에 이미 고친 문서는 고친 판에서 잇는다
+    .find((one) => holdsAll(one, edits)) || null;
+};
+
 const NO_DOC = "이 대화에는 고칠 문서가 없습니다. 새 문서면 write_document로 쓰세요.";
 /** write_document의 되돌림은 전체를 다시 쓰라고 한다. 여기서는 고친 본문을 들고 있으니 틀린 줄만 받는다(두 말이 함께 나가면 서로 어긋난다). */
 const WHOLE_AGAIN = "문서 전체로 다시 부르세요";
@@ -48,10 +64,14 @@ export default defineTool({
   ],
   // 이 대화에 글 문서가 있을 때만 싣는다(runAlterAgent deps.docOpen).
   include: (deps = {}) => chatOnly(deps) && deps.docOpen === true,
-  async handler(ctx = {}, rawArgs = {}) {
-    const doc = openDocOf(ctx);
-    if (!doc) return { summary: NO_DOC, error: NO_DOC, redo: true, redoWith: "write_document" };
+  async handler(given = {}, rawArgs = {}) {
+    const open = openDocOf(given);
+    if (!open) return { summary: NO_DOC, error: NO_DOC, redo: true, redoWith: "write_document" };
     const edits = Array.isArray(rawArgs.edits) ? rawArgs.edits : [];
+    const meant = meantDoc(given, open, edits);
+    if (meant && given.turnFacts) Object.assign(given.turnFacts, { docNow: null, editsDone: [], editTail: "", editRetried: false });
+    const doc = meant || open;
+    const ctx = meant ? { ...given, priorDoc: meant } : given;
     const tail = String(rawArgs.append || "").trim();
     if (!edits.length && !tail) return { summary: NOTHING, error: NOTHING, redo: true, display: "바꿀 곳을 다시 찾는 중" };
     const facts = ctx.turnFacts || {};
@@ -67,7 +87,7 @@ export default defineTool({
     const content = end && !passed.text.trimEnd().endsWith(end) ? `${passed.text.trimEnd()}\n\n${end}` : passed.text;
     const out = await writeDocument.handler(ctx, { title: doc.title, content });
     if (!out?.redo) {
-      Object.assign(facts, { editsDone: [], editTail: "" });
+      Object.assign(facts, { editsDone: [], editTail: "", docsNow: { ...facts.docsNow, [doc.title]: facts.docNow?.content ?? content } });
       const counted = charCountNote(ctx.userMessage ?? ctx.message) ? addedCountLine([...edits.map(newLines), end]) : "";
       return counted ? { ...out, summary: `${out.summary} ${counted}` } : out;
     }
