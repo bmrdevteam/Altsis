@@ -22,6 +22,7 @@ import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
 import { leftOutNote, namesLeftOutOfTable } from "../core/givenItems.js";
 import { tripCostsNote, wrongTripCosts } from "../core/askedCounts.js";
 import { unitSumsNote, wrongUnitSums } from "../core/unitSums.js";
+import { tablesIn } from "../core/tableSums.js";
 import { givesMaterial } from "../core/givenMaterial.js";
 import { particle } from "../core/particle.js";
 import { escapeDataJson } from "../core/untrusted.js";
@@ -271,6 +272,16 @@ export function createFinalChecks(checks = FINAL_CHECKS) {
         }
       }
       return null;
+    },
+    /**
+     * 도구를 부르며 함께 쓴 글. 그 도구가 모두 돌려보내졌으면 새로 안 것이 없으니 함께 쓴 표는 그대로 답이다. 채점 표를 쓰며 채점 도구를
+     * 부른 턴이 「점수 표는 위에 있습니다」로만 끝났다(2026-12-29 tc-grade-after-doc 네 판 중 셋).
+     */
+    unseen(messages, text, results, turn) {
+      tellUnseen(messages, text);
+      const fresh = results.some((one) => !one.failed);
+      if (body?.beside && fresh) body = null; // 그 뒤에 무엇을 읽었으면 먼저 쓴 표가 낡았을 수 있다
+      if (!body && results.length && !fresh && tablesIn(text).length) body = { text, claims: [], called: turn.called?.size || 0, beside: true };
     },
     /** 내보낼 글. 되돌린 뒤 도구를 부르지 않고 본문만 잃었으면 처음 답을 쓴다(core/keptAnswer.js). */
     settle: (text, turn) => (body && !quiet(turn) && (body.called ?? turn.called?.size ?? 0) === (turn.called?.size || 0) ? keepBody(body.text, text, body.claims) : text),

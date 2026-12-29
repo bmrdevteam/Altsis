@@ -6,7 +6,8 @@
  * 대화 기록에서 앞 답 뒤에 붙는 카드 결과 줄(「[확인 카드: 사용자가 눌러 반영함]」)을 따라 쓴 것은 늘 뺀다(dropCardTags).
  */
 import { dropCardTags } from "./pendingCard.js";
-import { REQUEST_CHARS, matchDocAnswer } from "./docAnswerCheck.js";
+import { matchDocAnswer } from "./docAnswerCheck.js";
+import { REQUEST_CHARS } from "./docTells.js";
 import { fixTableSums } from "./tableSumCheck.js";
 import { writtenIn } from "./turnLanguage.js";
 import { saidText } from "./historyText.js";

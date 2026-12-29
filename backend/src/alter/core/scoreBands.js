@@ -8,7 +8,7 @@ const POINT = "점";
 /** 적은 점수 말고는 주지 않는다고 밝힌 표(「표에 적힌 점수만 줍니다」)는 비어 보여도 맞는 표다. */
 const ONLY_THESE = "점수만";
 const MIN_LEVELS = 3;
-const BAND = /^(\d{1,3})(?:\s*(\p{L})?\s*[~∼–-]\s*(\d{1,3}))?\s*(\p{L})(?!\p{L})/u;
+const BAND = /^(\d{1,3}(?:\.\d{1,2})?)(?:\s*(\p{L})?\s*[~∼–-]\s*(\d{1,3}(?:\.\d{1,2})?))?\s*(\p{L})(?!\p{L})/u;
 
 /** 칸 첫머리의 점수 구간. 없으면 null. */
 const bandOf = (cell) => {
@@ -19,11 +19,16 @@ const bandOf = (cell) => {
 };
 const show = ({ low, high }) => (low === high ? `${low}` : `${low}~${high}`);
 
+/** 점수를 매기는 단위. 0.25점까지 나누는 기준표는 1점과 0점 사이도 비면 안 된다(#3223 60묶음: 「5.00~8.75 / 1.00~4.75 / 0」). */
+const STEPS = [1, 0.5, 0.25, 0.1];
+const stepOf = (bands) => STEPS.find((step) => bands.every(({ low, high }) => [low, high].every((n) => Number.isInteger(round(n / step))))) || 0.05;
+const round = (n) => Math.round(n * 1000) / 1000;
+
 /** 높은 단계부터 적은 구간들에서 어느 단계에도 없는 점수와 두 단계에 든 점수. */
-const faults = (bands) =>
+const faults = (bands, step = stepOf(bands)) =>
   bands.slice(1).flatMap((band, i) => {
     const above = bands[i];
-    if (above.low - band.high > 1) return [`${show({ low: band.high + 1, high: above.low - 1 })}점이 어느 단계에도 없음`];
+    if (round(above.low - band.high) > step) return [`${show({ low: round(band.high + step), high: round(above.low - step) })}점이 어느 단계에도 없음`];
     return above.low <= band.high ? [`${show({ low: above.low, high: band.high })}점이 두 단계에 있음`] : [];
   });
 

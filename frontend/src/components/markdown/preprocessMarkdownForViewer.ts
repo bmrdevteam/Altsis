@@ -94,7 +94,7 @@ export const preprocessMarkdownForViewer = (
     next = escapeHtmlTags(next);
   }
 
-  const withCallouts = preprocessCallouts(protectDateLines(next));
+  const withCallouts = preprocessCallouts(next);
 
   const styleHook = (node: Element, data: UponSanitizeAttributeHookEvent) => {
     if (data.attrName !== "style") return;
@@ -136,5 +136,6 @@ export const preprocessMarkdownForViewer = (
     DOMPurify.removeHook("afterSanitizeAttributes", iframeHook);
   }
 
-  return restoreMarkdownCode(sanitized, preserved);
+  // 태그가 하나라도 있으면 sanitizer가 글자 엔티티를 되돌리므로, 날짜 줄은 그 뒤에 지킨다(#3225).
+  return restoreMarkdownCode(protectDateLines(sanitized), preserved);
 };
