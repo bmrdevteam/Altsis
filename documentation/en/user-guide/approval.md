@@ -88,7 +88,7 @@ When more than ten requests have piled up, it is faster to look at them in a lis
 
 ![“Approval” in “Records”. Rows with a red line on the left are waiting for you](/guide-images/en/1-14-6.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Views | Switch to “Sheet” to see a table, or “Document” to see one at a time. |
 | ② | Filters | Show only what is waiting for you, in progress, finished, or submitted by you. |

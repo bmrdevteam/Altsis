@@ -13,11 +13,11 @@ This is for an academy admin. Open **Academy admin › Schools** and press “Ad
 
 ![Press “Add” and you get two ways to start](/guide-images/en/2-02-3.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Add | The number beside it is how many schools you have now. |
 | ② | Start blank | Creates an empty school with only a name. You fill in the forms one by one. |
-| ③ | Template | Choose a form set, and you get a school that already has student records, evaluations, a timetable, and a syllabus. |
+| ③ | Template | Choose a pack of forms, and you get a school that already has student records, evaluations, a timetable, and a syllabus. |
 
 If this is your first time, we suggest a template. Changing something that exists is easier than facing an empty table ([Templates](templates.md)). This is how you create an empty school.
 
@@ -60,7 +60,7 @@ Press “Details” in the list of schools and that school's settings screen ope
 
 ![The school's settings screen. The menu is on the left, with “Logo” and “Links” open on the right](/guide-images/en/2-02-6.webp)
 
-| Number | Name | What is inside |
+| No. | Name | What is inside |
 |---|---|---|
 | ① | School | Seasons ([Season management](season-management.md)), student record items ([Student record forms](record-forms.md)), the list of people in this school, links, and the logo |
 | ② | Features | On and off, boards, AI, goals, notifications |
@@ -105,7 +105,7 @@ In **Manage › On and off**, a school admin has six switches. Each one changes 
 
 ![“On and off” as a school admin sees it](/guide-images/en/2-12-2.webp)
 
-| Number | Name | When you turn it off |
+| No. | Name | When you turn it off |
 |---|---|---|
 | ① | Chat | The speech bubble at the top and the “Chat” tab of every board go away. |
 | ② | Boards | “Boards” in the left menu and the board tabs in courses go away. Activities and approvals stop too. |

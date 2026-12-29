@@ -23,7 +23,7 @@ Open the “Chat” tab of a board. Type and press Enter to send. Shift+Enter st
 
 ![The general chat of the “Winter camp” board](/guide-images/en/1-15-2.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | General chat | The room that every member of the board is in. |
 | ② | Create team room | Only board managers and editors see this. |

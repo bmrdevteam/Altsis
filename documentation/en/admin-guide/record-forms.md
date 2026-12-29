@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-1bd027fde0f48c5a -->
+<!-- guide-source-ko: sha256-22b69f1bb07f21b0 -->
 # Student record forms
 
 Your school decides what to keep for each student, such as counseling, volunteering, reading, and personal details, and which fields each record has. This document covers the admin's part: making the places to write. For how teachers write records, see [Student records](../user-guide/archive.md).
@@ -126,7 +126,7 @@ If you have records in Excel, such as last year's list of volunteering, bring th
 1. Open the item under **Records** in the left menu, and choose every student you want to bring in with “Choose students”.
 2. Press “Excel”, then “Download template”.
 3. Make a copy of the file you received and keep it. You will need it if you have to go back.
-4. In the other file, fill in from the third row and save it. Do not close the window.
+4. In the file you received, fill in from the third row and save it. Do not close the window.
 5. Choose that file in “Choose file”. What was read appears in the table below.
 6. Look through the table and press “Edit”. It is saved right away.
 

@@ -15,7 +15,7 @@ Open the “Docs” tab on a board, and all of its posts are in one list. The co
 
 ![The “Docs” tab of a board. The buttons on the right show only on documents you wrote](/guide-images/en/1-12-1.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Search and filters | Find a post by its title or author, or show only unread posts, notices, or unpublished posts. |
 | ② | New document | Choose a type and start writing. Only people who can write see it. |
@@ -70,7 +70,7 @@ A new post on a board starts unpublished. Until you publish it, not even an admi
 
 ![Writing a document, with “Insert” open](/guide-images/en/1-12-3.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Status and readers | Shows whether the post is unpublished, and lets you decide who reads it. |
 | ② | Save and Publish | “Save” keeps it unpublished. “Publish” shows it to your readers. |

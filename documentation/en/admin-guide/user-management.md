@@ -22,7 +22,7 @@ The most common surprise is this: you made the account, but the student does not
 
 One Excel file takes care of the first two steps. [Season management](season-management.md) covers season registration in detail.
 
-An account does not hold a grade or a class, because those change every year. Write names for a class or a club under “Group” when you register people in the season. For what account levels such as member, manager, and admin mean, see the [Admin guide](README.md#school-admins-and-account-grades).
+An account does not hold a grade or a class, because those change every year. Write names for a class or a club under “Group” when you register people in the season. For what account levels such as member, manager, and admin mean, see the [Admin guide](README.md#school-admins-and-account-levels).
 
 ## Fill in the Excel template
 
@@ -112,7 +112,7 @@ Phone numbers change. Names have typos. People move between schools. You take ca
 
 ![“Users” in the academy admin menu](/guide-images/en/2-03-4.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Add, Set school, Delete | For the last two, choose people in the table first. |
 | ② | All, Active, Inactive | Shows accounts in use and accounts on hold separately. |

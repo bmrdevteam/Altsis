@@ -17,7 +17,7 @@ Read from the top, and you have the order for opening a school. If you are looki
 | [Academy management](academy-management.md) | Creating an academy, plans and limits, email notifications, platform settings | Owner, academy admins |
 | [School management](school-management.md) | Creating a school, choosing school admins, turning features on and off, school notifications, logo and links | Academy admins, school admins |
 | [User management](user-management.md) | Creating accounts, bulk registration with Excel, connecting parents, resetting passwords, deactivating | Academy admins |
-| [Templates](templates.md) | Starting from ready-made forms and form sets | Academy admins, school admins |
+| [Templates](templates.md) | Starting from ready-made forms and packs | Academy admins, school admins |
 | [Form management](form-management.md) | Timetable and syllabus forms, evaluation items | School admins |
 | [Student record forms](record-forms.md) | Items and permissions for records that carry on from year to year, such as counseling and reading | School admins |
 | [Print forms, document numbers, and signatures](print-forms.md) | Report card and certificate forms, document numbers, the school signature | School admins |
@@ -60,15 +60,15 @@ If your school did not install its own server, you will rarely meet the owner. Y
 
 The owner is not the highest person. The work is different. The owner's screen has no schedule, no courses, and no boards.
 
-## School admins and account grades
+## School admins and account levels
 
-School admin is not an account grade. You set it with the “Admin of this school” switch, which every school has. One person can be a school admin in the high school and an ordinary member in the middle school.
+School admin is not an account level. You set it with the “Admin of this school” switch, which every school has. One person can be a school admin in the high school and an ordinary member in the middle school.
 
 ![One person can hold a different key in each school](/guide-images/en/2-01-4.webp)
 
 Turn on the switch and “Manage” appears in that person's left menu. Press it and the settings of the current school open right away, with no list in between. The steps are in [Choose a school admin](school-management.md#add-people-to-a-school-and-choose-a-school-admin).
 
-Accounts have a grade of their own. On screen it is called “Grade”, but it has nothing to do with a school year. Most new accounts are “Member”. Teachers and students are both members.
+Every account has a level of its own. On screen it is called “Grade”, but it has nothing to do with a school year. Most new accounts are “Member”. Teachers and students are both members.
 
 | Grade | What it means | For whom |
 |---|---|---|

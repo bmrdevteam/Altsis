@@ -28,7 +28,7 @@ The first thing you see when you sign in is the schedule. On a phone, press the 
 
 ![The parent menu, opened on a phone](/guide-images/en/1-21-2.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Schedule | Shows school events. You can also write events and notes of your own. |
 | ② | Courses | Shows the courses open this season and their syllabuses. |

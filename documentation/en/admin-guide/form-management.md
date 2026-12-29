@@ -25,7 +25,7 @@ This is what you can do in the form list.
 
 ![The Forms screen after you press “Add”](/guide-images/en/2-05-1.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Add | Makes a new form, or brings one in from a template or a file. |
 | ② | Type | “Archived” holds the forms you have put away. |
@@ -92,7 +92,7 @@ Leave out the subject, course name, teacher, classroom, time, credits, and capac
 
 ![Editing a syllabus form](/guide-images/en/2-05-4.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Title | Press it to change it. |
 | ② | Preview | Shows the form without the editing lines and buttons. Press it again to go back. |
@@ -199,7 +199,7 @@ The evaluation form is at the bottom of the tab **school screen › Seasons › 
 
 ![The evaluation form, at the bottom of the season's “Forms” tab](/guide-images/en/2-06-1.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | New item row | Enter a name, choose the rest, and press “Add”. |
 | ② | Type | One of text, number, select, or file. |

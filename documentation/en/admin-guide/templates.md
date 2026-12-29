@@ -28,7 +28,7 @@ Choose something on the left of the template window, and the finished form is dr
 
 ![The “Templates” window. Open it from the form list and forms come first](/guide-images/en/2-04-1.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Type | Switches between activities, documents, boards, forms, and packs. |
 | ② | Shelf | “Browse” holds what is open to everyone, “Academy” what your own people share, and “My templates” what you made. |

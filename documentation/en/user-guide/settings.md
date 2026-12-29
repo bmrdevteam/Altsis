@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-0fa7fc47c00fbc05 -->
+<!-- guide-source-ko: sha256-2e20368a83573eb3 -->
 # Settings
 
 Make Altsis yours: your photo and contact details, your password, the display language, and the colors on the screen. What you change here applies only to your own account. Features for the whole school are turned on and off in [School management](../admin-guide/school-management.md).
@@ -47,7 +47,7 @@ You cannot change your name or ID here. Ask an academy admin. The list of your s
 
 A password has 8 to 26 characters, with at least one special character. If you have only signed in with Google and have no password, leave the current password empty.
 
-When you change it, every other device is signed out. If you lost your phone, or forgot to sign out of a shared computer, change your password first. The sign-in ends without your having to go back there.
+When you change it, every other device is signed out, and the AI apps you connected are disconnected. If you lost your phone, or forgot to sign out of a shared computer, change your password first. The sign-in ends without your having to go back there.
 
 ### See your Google sign-in
 

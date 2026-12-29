@@ -70,7 +70,7 @@ The work of an admin: opening a school, making forms, starting a season, and mov
 | [Academy management](admin-guide/academy-management.md) | Creating an academy, plans and limits, email notifications, platform settings |
 | [School management](admin-guide/school-management.md) | Creating a school, choosing school admins, turning features on and off, school notifications, logo and links |
 | [User management](admin-guide/user-management.md) | Creating accounts, adding many at once with Excel, connecting parents, resetting passwords, deactivating |
-| [Templates](admin-guide/templates.md) | Starting from ready-made forms and form sets |
+| [Templates](admin-guide/templates.md) | Starting from ready-made forms and packs |
 | [Form management](admin-guide/form-management.md) | Timetable and syllabus forms, evaluation items |
 | [Student record forms](admin-guide/record-forms.md) | Items and permissions for records that carry on from year to year, such as counseling and reading |
 | [Print forms, document numbers, and signatures](admin-guide/print-forms.md) | Report card and certificate forms, document numbers, the school signature |

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-1cb037143dfc9129 -->
+<!-- guide-source-ko: sha256-815a36c71d9e63e0 -->
 # Season management
 
 A season is one term of the school year, the place where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.
@@ -83,7 +83,7 @@ When you have linked everyone, press “To clean up” above the table. It gathe
 
 > [!NOTE]
 > **If you chose the wrong role**
-> If you added a teacher as “Student” by mistake and change them to “Teacher” with “Edit”, they keep a student's permissions. While you are still preparing, it is cleaner to “Delete” that row and register them again. Only the season registration is deleted. The account stays.
+> If you added a teacher as “Student” by mistake, press “Edit” in that row and change the role to “Teacher”. The permissions change to a teacher's along with it. If the person should not be there at all, “Delete” the row. Only the season registration is deleted. The account stays.
 
 ## Build the subject list
 

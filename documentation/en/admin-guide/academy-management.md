@@ -40,11 +40,11 @@ A school with its own server signs in as the owner and creates it. How to make t
 
 ![The “Create academy” window the owner opens](/guide-images/en/2-02-2.webp)
 
-| Number | Name | What it does |
+| No. | Name | What it does |
 |---|---|---|
 | ① | Academy ID and academy name | Copy what you chose above. |
 | ② | Admin ID and admin name | The account of the first academy admin is created at the same time. The ID is 4 to 20 English letters and digits. |
-| ③ | Starter forms | To start empty, choose “Empty academy”. To start with forms, choose a form set ([Templates](templates.md)). |
+| ③ | Starter forms | To start empty, choose “Empty academy”. To start with forms, choose a pack of forms ([Templates](templates.md)). |
 | ④ | Create | Creates the academy and opens the result window. |
 
 The result window shows the admin's password. Altsis made it up, so this is the only place you can see it.
