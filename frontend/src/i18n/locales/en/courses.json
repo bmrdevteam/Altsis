@@ -287,7 +287,6 @@
   },
   "boardPanel": {
     "none": "No board is linked to this course.",
-    "hint": "Creating a board adds the Activities, Documents and Chat tabs.",
     "creating": "Creating...",
     "create": "Create course board"
   },
