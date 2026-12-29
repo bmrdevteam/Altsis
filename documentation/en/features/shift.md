@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-ae62c7118eb18ad2 -->
+<!-- guide-source-ko: sha256-9e2317ab26fdba2a -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -154,7 +154,7 @@ Lessons: [Send a file outside the school](../learn/share.md#external)
 Start schools, forms, boards, activities, and documents from something ready-made.
 
 - **Who**: Everyone
-- **Where**: Add › Start from a template
+- **Where**: Add › Template
 
 **What it does**
 
