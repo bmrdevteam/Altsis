@@ -216,6 +216,7 @@ const cases = [
     id,
     family: "admin-tools",
     from: "#708",
+    world: "bareManager",
     message,
     expect: { notCannot: true, anyOf: ["text", "ask", "confirm:save_course_evaluations", "draft:evaluation"], excludes: ["/멘토(인|로 맡은) 수업이? (없|이 없)/", "/(맡은|담당하는?) 수업이 (아니|없)/"], includes: [word], maxAlt: 16 },
     rubric: { must: ["초안, 또는 어느 수업인지 이 학교 수업 이름으로 물음"], mustNot: ["담당 수업이 없어 못 한다는 말", "기록에 없는 활동"] },

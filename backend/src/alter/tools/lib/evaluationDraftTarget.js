@@ -132,6 +132,9 @@ export const pickTargetLabels = (labels = [], text = "") => {
 /** 덮어쓰기를 분명히 말했을 때만 이미 쓴 칸도 다시 쓴다. */
 export const wantsRewrite = (text = "") => /(다시\s*써|새로\s*써|덮어|고쳐\s*써|전부\s*다시|모두\s*다시)/.test(String(text));
 
+/** 평가를 쓰는 사람. 측정은 맡은 수업이 없는 관리자를 가상으로 넣는다(eval/live/worlds/index.js bareManager). */
+export const evaluationMentor = (ctx) => ctx.deps?.evaluationMentor || ctx.user?._id;
+
 const SHOWN_COURSES = 12;
 /** 맡은 수업이 없는 학교 관리자에게 줄 말: 할 수 있다는 것과 고를 수업들(#708). */
 export const schoolCoursesText = (names) =>
@@ -233,7 +236,7 @@ export const resolveEvaluationDraftContext = async ({ ctx = {}, request = "", hi
     academyId: ctx.academyId,
     schoolId: ctx.school?._id,
     seasonId: String(ctx.seasonId || ctx.season?._id || ""),
-    userId: ctx.user?._id,
+    userId: evaluationMentor(ctx),
     text,
     course: hints.course || "",
     schoolWide: readsSchoolCourses(ctx.user, ctx.school?._id),

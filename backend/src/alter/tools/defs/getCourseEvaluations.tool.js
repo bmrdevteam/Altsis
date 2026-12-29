@@ -12,7 +12,7 @@ import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { SCHOOL_REACH_NOTE, readsSchoolCourses } from "../lib/courseReach.js";
-import { coursesReader, pickCourseInReach, schoolCoursesText } from "../lib/evaluationDraftTarget.js";
+import { coursesReader, evaluationMentor, pickCourseInReach, schoolCoursesText } from "../lib/evaluationDraftTarget.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { count, factLine, stated, withMustSay } from "../../core/counts.js";
 
@@ -200,7 +200,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
   if (!gate.ok) return { ...gate.error, courses: [], students: [] };
   const schoolId = ctx.school?._id;
   const seasonId = String(ctx.seasonId || ctx.season?._id || "");
-  const userId = ctx.user?._id;
+  const userId = evaluationMentor(ctx);
   if (!ctx.academyId || !schoolId || !seasonId || !userId) return noneMentored();
   try {
     const load = ctx.loadCourseEvaluations || loadCourseEvaluations;
