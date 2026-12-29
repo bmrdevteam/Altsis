@@ -3,8 +3,8 @@ jest.mock("../../src/_s3/fileBucket.js", () => require("../helpers/driveWorld.js
 jest.mock("../../src/_database/redis/index.js", () => require("../helpers/driveWorld.js").mockRedis());
 jest.mock("../../src/models/Academy.js", () => require("../helpers/driveWorld.js").mockAcademy());
 jest.mock("../../src/services/schedulerQueue.js", () => ({
-  registerStandaloneReminder: jest.fn(async () => {}),
-  removeStandaloneReminder: jest.fn(async () => {}),
+  registerStandaloneReminder: jest.fn(),
+  removeStandaloneReminder: jest.fn(),
 }));
 
 import mongoose from "mongoose";
@@ -39,7 +39,9 @@ const upload = async (name) => world.upload(me(), name, { parent: (await folderO
 const isLive = async (id) => (await models.DriveItem(world.HOME).findById(id).lean())?.live === true;
 
 beforeEach(async () => {
-  jest.clearAllMocks();
+  // 설정(resetMocks)이 시험마다 구현을 지우므로 여기서 준다.
+  registerStandaloneReminder.mockResolvedValue();
+  removeStandaloneReminder.mockResolvedValue();
   await Promise.all([reminders().deleteMany({}), memos().deleteMany({})]);
 });
 
