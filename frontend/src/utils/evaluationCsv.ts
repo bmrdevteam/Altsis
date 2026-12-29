@@ -60,6 +60,20 @@ export const parseCsvLine = (line: string): string[] => {
   return result;
 };
 
+/** 글을 줄로 나눈다. 따옴표 안의 줄바꿈은 칸의 글이므로 나누지 않는다(여러 줄로 쓴 평가가 쪼개졌다). */
+export const splitCsvLines = (text: string): string[] => {
+  const pieces = text.split(/\r?\n/);
+  const lines: string[] = [];
+  let open = false;
+  for (const piece of pieces) {
+    if (open) lines[lines.length - 1] += `\n${piece}`;
+    else lines.push(piece);
+    if ((piece.match(/"/g) || []).length % 2) open = !open;
+  }
+  // 짝이 없는 따옴표가 있으면 뒤의 줄을 모두 삼키므로 줄바꿈대로 나눈다
+  return (open ? pieces : lines).filter((line) => line.trim());
+};
+
 export const escapeCsvCell = (v: unknown) => {
   const s = v == null ? "" : String(v);
   if (/[",\r\n]/.test(s)) {
@@ -76,10 +90,7 @@ export const parseEvaluationCsv = (
   ignoredHeaders: string[];
   evalHeaders: string[];
 } => {
-  const lines = String(text || "")
-    .replace(/^\uFEFF/, "")
-    .split(/\r?\n/)
-    .filter((l) => l.trim());
+  const lines = splitCsvLines(String(text || "").replace(/^\uFEFF/, ""));
   if (lines.length < 2) {
     return { rows: [], ignoredHeaders: [], evalHeaders: [] };
   }
