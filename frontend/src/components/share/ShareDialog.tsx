@@ -4,12 +4,14 @@ import i18n from "i18n";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import { useAuthMaybe } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { ShareAPI, TShare, TShareKind } from "hooks/useShareAPI";
 import { formatDayWith } from "i18n/format";
 import { addDays, todayKey } from "i18n/schoolTime";
 // 홈페이지의 공유 창과 같은 모양을 쓴다
 import frame from "pages/boards/postMode/postMode.module.scss";
+import SchoolSwitch from "./SchoolSwitch";
 import style from "./share.module.scss";
 
 type Props = { kind: TShareKind; id: string; /** 내 드라이브의 파일이 어느 학교의 것으로 보일지 */ school?: string; onClose: () => void };
@@ -70,6 +72,8 @@ const UntilField = ({ until, onChange }: { until: string | null; onChange: (unti
 
 const ShareDialog = ({ kind, id, school, onClose }: Props) => {
   const target = useMemo(() => ({ kind, id, school }), [kind, id, school]);
+  const here = useAuthMaybe()?.currentSchool;
+  const isOff = Boolean(here) && here?.shareEnabled !== true;
   // 아직 읽는 중이면 null
   const [share, setShare] = useState<TShare | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,6 +82,7 @@ const ShareDialog = ({ kind, id, school, onClose }: Props) => {
   const url = link ? `${window.location.origin}/share/${link.path}` : "";
 
   useEffect(() => {
+    if (isOff) return undefined;
     let live = true;
     ShareAPI.RShare(target)
       .then((next) => live && setShare(next))
@@ -90,7 +95,7 @@ const ShareDialog = ({ kind, id, school, onClose }: Props) => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 여는 쪽이 그릴 때마다 새 onClose를 준다
-  }, [target]);
+  }, [target, isOff]);
 
   const change = useCallback(async (work: () => Promise<TShare>) => {
     setBusy(true);
@@ -116,7 +121,8 @@ const ShareDialog = ({ kind, id, school, onClose }: Props) => {
   const title = i18n.t("editor:share.title");
   return (
     <Popup title={title} setState={onClose} closeBtn style={{ maxWidth: "440px", width: "100%" }}>
-      <div className={frame.choices} role="dialog" aria-label={title} aria-busy={!share || busy}>
+      <div className={frame.choices} role="dialog" aria-label={title} aria-busy={(!share && !isOff) || busy}>
+        {isOff && <SchoolSwitch />}
         {share && !link && (
           <Button disabled={busy} onClick={() => change(() => ShareAPI.UShare(target))}>
             {i18n.t("editor:share.open")}

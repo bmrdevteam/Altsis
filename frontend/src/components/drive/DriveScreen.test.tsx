@@ -7,8 +7,10 @@ import { readPlace } from "./driveView";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let mockSharing: object | null = null;
+jest.mock("components/share/ShareDialog", () => ({ __esModule: true, default: ({ id }: { id: string }) => <p>공유 창 {id}</p> }));
 jest.mock("contexts/authContext", () => ({
-  useAuthMaybe: () => null,
+  useAuthMaybe: () => mockSharing,
   useAuth: () => ({ currentSchool: { _id: "s1" }, currentSeason: { _id: "t1" }, currentUser: { _id: "u1", academyId: "a1" } }),
 }));
 jest.mock("pages/boards/altBoard/FilePreviewModal", () => ({ file }: { file: { originalName: string } | null }) => (file ? <p>미리보기 {file.originalName}</p> : null));
@@ -55,6 +57,7 @@ const menuOf = async (name: string) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSharing = null;
   localStorage.clear();
   window.alert = jest.fn();
   window.confirm = jest.fn(() => true);
@@ -87,6 +90,28 @@ describe("메뉴는 할 수 있는 일만 보인다", () => {
     expect(screen.queryByRole("button", { name: "내 드라이브" })).toBeNull();
     await click("공지", "button", 1);
     expect(await menuOf("안내.xlsx")).toEqual(["열기", "선택", "다운로드", "링크 복사", "정보"]);
+  });
+});
+
+describe("외부 공유", () => {
+  beforeEach(() => {
+    mockSharing = { currentSchool: { _id: "s1", shareEnabled: true }, currentRegistration: { role: "teacher" }, currentUser: { auth: "member", schools: [] } };
+  });
+  it("파일의 메뉴와 하나만 고른 파일에서 연다. 폴더와 여러 개는 없다", async () => {
+    await open();
+    expect(await menuOf("예산.xlsx")).toContain("외부 공유");
+    await click("외부 공유", "menuitem");
+    expect(screen.getByText("공유 창 예산")).toBeTruthy();
+    expect(await menuOf("상담")).not.toContain("외부 공유");
+    await click("예산.xlsx 선택", "checkbox");
+    expect(screen.getByRole("button", { name: "외부 공유" })).toBeTruthy();
+    await click("명단.xlsx 선택", "checkbox");
+    expect(screen.queryByRole("button", { name: "외부 공유" })).toBeNull();
+  });
+  it("바꿀 수 없는 파일에는 없다", async () => {
+    api.RItems.mockResolvedValue(inside(READ, [file("안내", { space: "b2", can: { change: false, edit: false } })]));
+    await open("/boards?drive=b2#materials");
+    expect(await menuOf("안내.xlsx")).not.toContain("외부 공유");
   });
 });
 
