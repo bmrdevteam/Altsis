@@ -145,6 +145,8 @@ describe("한 말에 결과물이 둘", () => {
 test("시트의 맨 아래 줄도 담긴 것으로 알린다", () => {
   const ops = [{ op: "page", page: { title: "기록", columns: [{ label: "이름" }, { label: "1주" }], total: ["반 평균", "=AVERAGE(C$6:C$9)"] } }];
   expect(sourceDraftDone(sourceDraftTurn({ skillId: "sheet-draft" }, {}), { text: "만들었습니다.", draft: { ops } }).note).toContain("담긴 것: 이름, 1주, 맨 아래 「반 평균」 줄.");
+  ops[0].page.total2 = ["평균", "=AVERAGE(C$6:C$9)"];
+  expect(sourceDraftDone(sourceDraftTurn({ skillId: "sheet-draft" }, {}), { text: "만들었습니다.", draft: { ops } }).note).toContain("맨 아래 「반 평균」·「평균」 줄.");
 });
 
 test("스킬에 사용자가 보낸 말 그대로도 준다(ch-17c)", () => {
