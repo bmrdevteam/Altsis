@@ -22,12 +22,14 @@ type Props = {
   onOpen: (item: TDriveItem) => void;
   onOpenAs: (item: TDriveItem, as: TOpenAs) => void;
   onDownload: (item: TDriveItem) => void;
+  canShare: (item: TDriveItem) => boolean;
+  onShare: (item: TDriveItem) => void;
   onChanged: () => void;
   onClose: () => void;
 };
 type TInfo = { space: TDriveSpace; path: TDriveStep[]; item: TDriveItemDetail };
 
-const DriveInfo = ({ id, version, detail, onOpen, onOpenAs, onDownload, onChanged, onClose }: Props) => {
+const DriveInfo = ({ id, version, detail, onOpen, onOpenAs, onDownload, canShare, onShare, onChanged, onClose }: Props) => {
   const [info, setInfo] = useState<TInfo | null>(null);
   const [gone, setGone] = useState(false);
 
@@ -131,6 +133,11 @@ const DriveInfo = ({ id, version, detail, onOpen, onOpenAs, onDownload, onChange
             {info.item.kind === "file" && (
               <button type="button" className={style.button} onClick={() => onDownload(info.item)}>
                 {i18n.t("boards:drive.menu.download")}
+              </button>
+            )}
+            {canShare(info.item) && (
+              <button type="button" className={style.button} onClick={() => onShare(info.item)}>
+                {i18n.t("boards:drive.menu.share")}
               </button>
             )}
           </div>

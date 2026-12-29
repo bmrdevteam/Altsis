@@ -9,6 +9,13 @@
   box-sizing: border-box;
 }
 
+// 기존 스타일의 404. 화면 전체를 덮으면 옆 메뉴가 가려져 눌리지 않는다.
+.legacy {
+  composes: page;
+  flex-direction: column;
+  font-size: 16px;
+}
+
 .body {
   width: min(520px, 100%);
   display: flex;
