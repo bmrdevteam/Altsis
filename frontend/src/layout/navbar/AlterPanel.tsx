@@ -4706,7 +4706,7 @@ const AlterPanel = ({ onClose }: Props) => {
             primaryLabel={prepRequiresInput(prepKind, prepWriteMode) && planText === null ? undefined : setupGoName(prepKind)} // 쓸 말이 있어야 하는 일은 입력란의 보내기 하나로 시작한다
             onStart={startSuggested}
             canStart={canStart}
-            blockReason={startBlockReason(startGate)}
+            blockReason={draft.trim() || planText !== null ? startBlockReason(startGate) : null} // 아직 쓰지 않은 것은 잘못이 아니다
             onAskInstead={() => selectSkill("chat")}
             onAiTask={prepAiTask ? () => { planAiTask.current = prepAiTask; startSuggested(); planAiTask.current = null; } : undefined}
           >

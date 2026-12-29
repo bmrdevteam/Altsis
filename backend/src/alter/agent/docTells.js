@@ -94,13 +94,18 @@ export const tellMade = async ({ content, title = "", request = "", said = "", p
   }
 };
 
+/** 「발신: 햇살중학교 김교사」의 값. 답이 「발신은 햇살중학교 김교사로 했습니다」라고 했으면 이미 알린 것이다(2026-12-30 #3223 84묶음). */
+const LABELED = /^[^:]{1,12}:\s*(.{4,})$/;
+const alreadySaid = (one, said) => said.includes(squash(one)) || said.includes(squash(one.match(LABELED)?.[1] || one));
+
 /** 답에 이미 있는 줄은 빼고 셋까지 붙인다. 더 있으면 몇 곳인지 밝힌다: 셋만 적고 끝내 그것이 전부로 읽혔다(2026-12-29 g22 ch-12d·ch-13a). */
+const bare = (one) => one.line || one;
 export const withTold = (text, told, { where = "문서" } = {}) => {
   const said = where === "문서" ? squash(text) : ""; // 답이 곧 그 글이면 줄이 답에 있는 것이 당연하다
-  const left = told.filter((one) => !said.includes(squash(one)));
+  const left = told.filter((one) => !alreadySaid(bare(one), said));
   if (!left.length) return text;
   const more = left.length > TELL_MAX ? `. 이런 곳이 ${where}에 ${left.length - TELL_MAX}곳 더 있으니 보내기 전에 훑어봐 주세요.` : "";
   // 기록 글의 줄에는 받은 일과 미루어 쓴 평가가 섞여 있어 「말씀에 없는 내용」이라 하면 틀린 말이 된다(rectt2).
   const what = where === "문서" ? "말씀에 없어 제가 정해 넣은 내용입니다" : "적어 주신 일에서 제가 미루어 쓴 평가가 들어 있습니다";
-  return `${text}\n\n확인해 주세요. ${what}: ${left.slice(0, TELL_MAX).map((one) => `「${one}」`).join(", ")}${more}`;
+  return `${text}\n\n확인해 주세요. ${what}: ${left.slice(0, TELL_MAX).map((one) => (one.doc ? `《${one.doc}》 「${one.line}」` : `「${one}」`)).join(", ")}${more}`;
 };

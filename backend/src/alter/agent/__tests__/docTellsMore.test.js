@@ -14,6 +14,9 @@ describe("정해 넣은 내용을 알리는 줄", () => {
     expect(out).toContain("문서에 2곳 더 있으니");
     expect(out).not.toContain("우산을");
   });
+  test("이름표만 다르고 답이 이미 말한 줄은 다시 적지 않는다(#3223 84묶음)", () => {
+    expect(withTold("발신은 햇살중학교 김교사로 했습니다.", ["발신: 햇살중학교 김교사"])).toBe("발신은 햇살중학교 김교사로 했습니다.");
+  });
   test("답이 이미 말한 줄은 세지 않는다", () => {
     expect(withTold("우산을 챙겨 오세요. 점심은 각자 먹습니다.", told)).not.toContain("곳 더");
   });
@@ -42,6 +45,7 @@ test("한 턴에 만든 여러 문서의 지어낸 말을 모두 알린다(2026-
     return { text: messages[0].content.includes("[후보]") ? "1=2" : "OK" };
   };
   const text = await matchDocAnswer({ text: "두 학생의 학부모님께 드리는 글을 각각 만들었습니다. 카드에서 확인하시고 고칠 곳이 있으면 편하게 말씀해 주세요. 바로 고쳐 드리겠습니다.", draft, request: "확인 문제 결과를 한 명씩 써 줘", generate });
+  expect(text).toContain("《별이 학부모님께》 「");
   expect(text).toContain("인상적이었습니다");
   expect(text).toContain("격려해 주시기");
   expect(seen.find((one) => !one.includes("[후보]"))).toContain("[별이 학부모님께]");
