@@ -39,39 +39,7 @@ export const depositPatch = (): Partial<TAltFormField> => ({
   deposit: { bank: "", account: "", holder: "" },
 });
 
-/**
- * 은행 코드와 토스 이름. 키는 금융기관 코드이고 카카오페이가 이 코드를 받는다(카카오페이 계좌송금 앱링크 가이드 v1.0).
- * 값은 토스 송금 주소에 넣는 은행 이름이다. 토스는 모르는 이름이면 오류를 내므로 Android 기기에서
- * 은행이 채워진다고 알려진 이름만 두고, 알려지지 않은 은행은 null로 두어 토스를 보이지 않는다.
- */
-const BANKS: Record<string, string | null> = {
-  "004": "국민",
-  "088": "신한",
-  "020": "우리",
-  "081": "하나",
-  "011": "농협",
-  "003": "기업",
-  "090": "카카오뱅크",
-  "092": "토스뱅크",
-  "089": "케이뱅크",
-  "045": "새마을",
-  "048": "신협",
-  "071": "우체국",
-  "007": "수협",
-  "023": "SC제일",
-  "031": "대구",
-  "032": "부산",
-  "039": null,
-  "034": null,
-  "037": null,
-  "035": null,
-  "027": null,
-  "002": null,
-  "064": null,
-  "050": null,
-};
-
-/** 많이 쓰는 순서. 객체의 키로 두면 숫자처럼 생긴 코드가 앞으로 나올 수 있어 따로 적는다. */
+/** 금융기관 코드. 많이 쓰는 순서이고, 이름은 사전(forms:deposit.bank)에 있다. */
 export const BANK_CODES = [
   "004", "088", "020", "081", "011", "003", "090", "092", "089", "045", "048", "071",
   "007", "023", "031", "032", "039", "034", "037", "035", "027", "002", "064", "050",
@@ -91,25 +59,13 @@ export const parseAmount = (text: string): number | undefined => {
   return number ? Math.min(Number(number), MAX_AMOUNT) : undefined;
 };
 
-/** 계좌번호를 숫자만 남긴 것. 앱에 넘길 때 쓴다. */
-const digits = (account: string) => account.replace(/[^0-9]/g, "");
-
-export type TPayApp = { id: "kakaopay" | "toss"; url: string };
-
 /**
- * 계좌와 금액을 채워 여는 앱 주소.
- * - 카카오페이: 공식 가이드의 형식(kakaopay://money/to/bank).
- * - 토스: 공식 문서가 없는 형식이라 언제든 바뀔 수 있다. 열리지 않아도 계좌는 이미 복사돼 있다.
+ * 복사하고 공유할 계좌: 은행 이름과 계좌번호. 복사한 계좌를 알아보는 은행 앱이 은행까지 읽을 수 있게 한다.
+ * 은행 앱이 읽는 글이라 화면이 영어여도 은행 이름은 한국어로 적는다.
  */
-export const payApps = ({ bank, account, amount }: TDepositAccount): TPayApp[] => {
-  const number = digits(account);
-  if (!bank || !number) return [];
-  const query = (values: Record<string, string>) =>
-    Object.entries(values).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
-  const won: Record<string, string> = amount ? { amount: String(amount) } : {};
-  const toss = BANKS[bank];
-  return [
-    { id: "kakaopay", url: `kakaopay://money/to/bank?${query({ bank_code: bank, bank_account_number: number, ...won })}` },
-    ...(toss ? [{ id: "toss" as const, url: `supertoss://send?${query({ bank: toss, accountNo: number, ...won })}` }] : []),
-  ];
-};
+export const accountLine = ({ bank, account }: TDepositAccount): string =>
+  [bank && i18n.t(`forms:deposit.bank.${bank}` as "forms:deposit.bank.004", { lng: "ko" }), account].filter(Boolean).join(" ");
+
+/** 공유할 글: 무엇의 얼마, 계좌, 예금주 */
+export const shareText = (label: string, value: TDepositAccount): string =>
+  [[label.trim(), value.amount ? amountText(value.amount) : ""].filter(Boolean).join(" "), accountLine(value), value.holder].filter(Boolean).join("\n");

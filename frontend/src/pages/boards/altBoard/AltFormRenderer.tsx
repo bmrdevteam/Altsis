@@ -3195,7 +3195,7 @@ const AltFormRenderer = ({
                   </div>
                 )}
                 {field.deposit ? (
-                  <DepositCard value={field.deposit} />
+                  <DepositCard label={field.label} value={field.deposit} />
                 ) : (
                   <div className={style.contentFieldBody}>
                     <DocumentView content={field.content || ""} />

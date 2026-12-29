@@ -68,7 +68,7 @@ test("하나를 골라야 계좌를 누를 수 있고, 낼 돈이 없으면 누�
   expect(card()).toBeDisabled();
   fireEvent.click(screen.getByRole("radio", { name: /점심/ }));
   expect(card()).toBeEnabled();
-  expect(card()).toHaveTextContent("8,000원");
+  expect(screen.getByText("8,000원", { selector: "strong" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("radio", { name: /따로 가기/ }));
   expect(card()).toBeDisabled();
 });
@@ -77,7 +77,7 @@ test("여러 개를 고르면 더한 금액이 보이고 보기 순서로 저장
   render(<Answer field={priced("multiSelect")} start={[]} />);
   fireEvent.click(screen.getByRole("checkbox", { name: /점심/ }));
   fireEvent.click(screen.getByRole("checkbox", { name: /버스/ }));
-  expect(card()).toHaveTextContent("20,000원");
+  expect(screen.getByText("20,000원", { selector: "strong" })).toBeInTheDocument();
   expect(screen.getByText('["버스","점심"]')).toBeInTheDocument();
 });
 
