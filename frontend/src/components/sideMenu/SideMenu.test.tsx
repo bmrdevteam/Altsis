@@ -1,8 +1,10 @@
 /** 왼쪽 메뉴: PC는 첫 항목이 열리고, 휴대폰은 목록에서 들어갔다가 뒤로 가기로 돌아온다. 옛 탭 주소도 열린다. */
+import { cloneElement, useState } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { PageActions } from "./PageHead";
 import { readScreenSnapshot } from "utils/alterScreenText";
+import LinkMenu, { LinkMenuItem } from "./LinkMenu";
 import SideMenu, { SideMenuGroup } from "./SideMenu";
 
 jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: { academyId: "a" } }) }));
@@ -136,4 +138,30 @@ describe("휴대폰", () => {
     expect(hashOf(router)).toBe("");
     expect(screen.getByText("inline switches")).toBeTruthy();
   });
+});
+
+test.each([
+  ["SideMenu", <SideMenu title="Haessal" groups={[{ key: "g", label: "g", items: [{ key: "a", label: "A", icon: "users", tone: "teal", element: <input aria-label="memo" /> }] }]} />],
+  [
+    "LinkMenu",
+    <LinkMenu label="Admin" current="a" items={["a", "b"].map((key) => ({ key, label: key, to: `/${key}`, icon: "users", tone: "teal" }) as LinkMenuItem)}>
+      <input aria-label="memo" />
+    </LinkMenu>,
+  ],
+])("%s: 기기를 돌려 너비가 바뀌어도 쓰던 글이 남는다", (_name, menu) => {
+  mockNarrow = false;
+  // 라우터 화면은 바뀐 것이 있어야 다시 그린다. 그릴 때마다 새로 주려고 함수로 감싼다
+  let redraw = () => {};
+  const Screen = () => {
+    const [, set] = useState(0);
+    redraw = () => set((n) => n + 1);
+    return cloneElement(menu);
+  };
+  render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <Screen /> }], { initialEntries: ["/x#a"] })} />);
+  fireEvent.change(screen.getByLabelText("memo"), { target: { value: "쓰던 글" } });
+  for (const narrow of [true, false]) {
+    mockNarrow = narrow;
+    act(() => redraw());
+    expect((screen.getByLabelText("memo") as HTMLInputElement).value).toBe("쓰던 글");
+  }
 });

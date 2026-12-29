@@ -30,31 +30,7 @@ const LinkMenu = ({ label, items, current, children }: Props) => {
   const shown = items.find((item) => item.key === current) ?? home;
   const isHome = shown.key === home.key;
 
-  if (narrow || rest.length === 0) {
-    return (
-      <div className={style.page}>
-        <div className={style.content}>
-          <PageHead
-            title={shown.label}
-            onBack={isHome ? undefined : () => navigate(home.to)}
-            backLabel={t("sideMenu.back", { name: shown.label })}
-          >
-            {isHome && rest.length > 0 && (
-              <nav className={style.chips} aria-label={label} data-alter-skip="">
-                {rest.map((item) => (
-                  <button key={item.key} type="button" className={style.chip} onClick={() => navigate(item.to)}>
-                    <PanelIcon small type={item.icon} tone={item.tone} />
-                    {item.label}
-                  </button>
-                ))}
-              </nav>
-            )}
-            {children}
-          </PageHead>
-        </div>
-      </div>
-    );
-  }
+  const alone = narrow || rest.length === 0;
 
   return (
     <div className={style.page}>
@@ -64,8 +40,25 @@ const LinkMenu = ({ label, items, current, children }: Props) => {
         groups={[{ key: "all", items }]}
         current={shown.key}
         onSelect={(key) => navigate((items.find((item) => item.key === key) ?? home).to)}
+        narrow={alone}
       >
-        <PageHead title={shown.label}>{children}</PageHead>
+        <PageHead
+          title={shown.label}
+          onBack={alone && !isHome ? () => navigate(home.to) : undefined}
+          backLabel={t("sideMenu.back", { name: shown.label })}
+        >
+          {alone && isHome && rest.length > 0 && (
+            <nav className={style.chips} aria-label={label} data-alter-skip="">
+              {rest.map((item) => (
+                <button key={item.key} type="button" className={style.chip} onClick={() => navigate(item.to)}>
+                  <PanelIcon small type={item.icon} tone={item.tone} />
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+          )}
+          {children}
+        </PageHead>
       </MenuColumn>
     </div>
   );
