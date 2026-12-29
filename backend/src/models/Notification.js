@@ -146,6 +146,7 @@ const notificationSchema = mongoose.Schema(
         "boardInvitation",
         "altFormApprovalRequest",
         "altFormApprovalResult",
+        "formDeadline",
         "alterSchedule",
         "alterTrigger",
       ],

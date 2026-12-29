@@ -77,6 +77,18 @@ describe("보낼 때", () => {
     expect(inserted.map((doc) => doc.userId)).toEqual(["kim", "kim"]);
   });
 
+  test("활동 마감은 학교가 켜야 간다", async () => {
+    const due = { notificationType: "formDeadline", relatedEntity: { type: "altForm", id: "f1" } };
+    setSchool({});
+    await invite(due);
+    setSchool({ notificationEvents: { classInvitation: true } });
+    await invite(due);
+    expect(inserted).toHaveLength(0);
+    setSchool({ notificationEvents: { formDeadline: true } });
+    await invite(due);
+    expect(inserted.map((doc) => doc.userId)).toEqual(["kim", "lee"]);
+  });
+
   test("문서 발급 결재는 보드 결재와 다른 칸을 본다", async () => {
     setSchool({ notificationEvents: { docApproval: false } });
     const approval = { notificationType: "altFormApprovalRequest" };

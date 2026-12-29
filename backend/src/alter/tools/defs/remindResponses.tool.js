@@ -24,14 +24,19 @@ import { gateTeacher } from "../lib/readGate.js";
 import { draftOnly, missingRespondents, pickSubmissionMatches, readableFormPairs } from "../lib/submissionStatus.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 import { formChoiceOf, formChoiceText } from "../lib/formChoice.js";
+import { notices } from "../../../notices/catalog.js";
+import { dueParts, REMINDER_MESSAGE_CHARS } from "../../../utils/formNoticeTimes.js";
+import { wallLabel } from "../lib/wallTime.js";
 import { targetAsk } from "../lib/targets.js";
 
 const MAX = 200;
+const OID = /^[a-f0-9]{24}$/i;
 
 const input = z
   .object({
     activity: z.string().trim().min(1).max(120).optional().describe("양식(활동) 또는 보드 이름. 비우면 지금 연 활동"),
     people: z.array(z.string().trim().min(1).max(40)).max(MAX).optional().describe("일부에게만 보낼 때 사람 이름. 비우면 안 낸 사람 모두"),
+    message: z.string().trim().max(REMINDER_MESSAGE_CHARS).optional().describe("사용자가 정한 알림 글"),
   })
   .strict();
 
@@ -86,6 +91,13 @@ const pickPeople = (missing, people) => {
   const chosen = [];
   for (const query of people) {
     const text = String(query).trim();
+    // 카드에서 고른 사람(core/cardEdits.js)은 id로 온다. 이름처럼 비슷한 사람을 찾지 않는다.
+    if (OID.test(text)) {
+      const one = missing.find((person) => person._id === text);
+      if (!one) return { error: "고른 사람 중에 이미 낸 사람이 있습니다." };
+      if (!chosen.includes(one)) chosen.push(one);
+      continue;
+    }
     const exact = missing.filter((person) => person.userName === text || person.userId === text);
     const hits = exact.length ? exact : missing.filter((person) => squash(person.userName).includes(squash(text)));
     if (!hits.length) {
@@ -113,6 +125,26 @@ const plan = async (ctx, data) => {
   return { pair: found.pair, people: chosen.people, missing };
 };
 
+/** 카드의 표와 고칠 칸: 받는 사람은 카드에서 빼고, 글은 카드에서 고친다(core/cardEdits.js). */
+const cardOf = (ctx, { pair, people }, message) => {
+  const { form, board } = pair;
+  const due = dueParts(form.settings?.closeAt, ctx.now || new Date(), ctx.timeZone);
+  const basic = notices.formReminder({ formTitle: form.title, due });
+  return {
+    card: {
+      fields: [
+        { label: "활동", value: String(form.title || "") },
+        { label: "보드", value: String(board?.name || "") },
+        ...(due ? [{ label: "마감", value: wallLabel(new Date(form.settings.closeAt), ctx), i18n: { value: { key: "say.value.at", params: { at: new Date(form.settings.closeAt).toISOString() } } } }] : []),
+      ],
+    },
+    edits: {
+      people: { field: "people", options: people.map((person) => ({ key: person._id, label: person.userName || person.userId })) },
+      message: { field: "message", value: message || basic.description, max: REMINDER_MESSAGE_CHARS, ...(message ? {} : { notice: basic.i18n.description }) },
+    },
+  };
+};
+
 const SCHOOL_OFF = "학교에서 제출 요청 알림을 꺼 두어 보낼 수 없습니다. 학교 관리자가 학교 관리의 「알림」에서 켤 수 있습니다.";
 
 /** 학교가 이 알림을 꺼 두었는지. 카드를 만들 때와 누를 때 모두 본다. */
@@ -127,7 +159,7 @@ const remindResponses = defineTool({
   name: "remind_responses", mcp: "off",
   label: "응답 요청 알림",
   activity: "응답 요청 알림 준비하는 중",
-  description: "양식(활동)을 아직 내지 않은 사람에게 응답 요청 알림을 보냅니다. 대상은 제출 현황의 미제출 명단에서 코드가 고릅니다. 확인 카드를 누르면 보냅니다.",
+  description: "양식(활동)을 아직 내지 않은 사람에게 응답 요청 알림을 보냅니다. 대상은 제출 현황의 미제출 명단에서 코드가 고릅니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -167,7 +199,8 @@ const remindResponses = defineTool({
       { title, board: String(pair.board?.name || "").slice(0, 40), n: people.length, ...(part ? { total: missing.length } : {}), names: listParam(people.slice(0, 10).map((person) => person.userName || "?"), people.length) }
     );
     return {
-      summary: sayJoin([head.text, say("say.note.remindTitle", { title: String(pair.form.title).slice(0, 60) }).text, say("say.note.remindChannels").text], " "),
+      summary: sayJoin([head.text, say("say.note.remindTitle", { title: String(pair.form.title).slice(0, 60) }).text, ...(data.message ? [say("say.note.remindMessage", { message: data.message }).text] : []), say("say.note.remindChannels").text], " "),
+      ...cardOf(ctx, result, data.message),
       // 카드와 보내기가 같은 양식을 고르도록 양식 id를 싣는다(같은 이름이 여럿이어도 바뀌지 않게).
       input: { ...data, activity: idText(pair.form._id) },
       pin: pinOf(idText(pair.form._id), people),
@@ -188,7 +221,7 @@ const remindResponses = defineTool({
     const api = await controllers(ctx);
     const body = await callController(api.sendReminder, {
       user: ctx.user,
-      body: { form: formId, userIds: result.people.map((person) => person.userId) },
+      body: { form: formId, userIds: result.people.map((person) => person.userId), ...(data.message ? { message: data.message } : {}) },
       label: "응답 요청 알림",
       forbidden: "이 양식의 미제출자에게 알림을 보낼 권한이 없습니다.",
     });

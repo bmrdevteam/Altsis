@@ -51,6 +51,7 @@ import { Post } from "../models/Post.js";
 import { PostRead } from "../models/PostRead.js";
 import { QuizAttempt } from "../models/QuizAttempt.js";
 import { PersonalNote } from "../models/PersonalNote.js";
+import { FormReminder } from "../models/FormReminder.js";
 import { Reminder } from "../models/Reminder.js";
 import { Registration } from "../models/Registration.js";
 
@@ -113,6 +114,7 @@ export {
   PostRead,
   QuizAttempt,
   PersonalNote,
+  FormReminder,
   Reminder,
   Registration,
 
