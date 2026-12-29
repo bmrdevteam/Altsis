@@ -177,7 +177,7 @@ export const notices = Object.freeze({
   approvalRequestWithdrawn: ({ form, rowData, nextLabel }) =>
     fields({ category: approvalCat(), title: approvalTitleSay(form, rowData, "requestWithdrawn"), description: stepSay("approval.desc.withdrawn", nextLabel) }),
   formReminder: ({ formTitle }) =>
-    fields({ category: asIs("Alt Board"), title: say("form.reminder.title", { formTitle }), description: say("form.reminder.description") }),
+    fields({ category: say("cat.board"), title: say("form.reminder.title", { formTitle }), description: say("form.reminder.description") }),
 
   /** 문서 발급 신청: 결재 요청. 용도는 신청자의 글이다. */
   docApprovalRequested: ({ targetName, formTitle, purpose }) =>
