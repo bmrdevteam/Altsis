@@ -34,11 +34,15 @@ const optionTokens = (value) => {
   return [String(value)];
 };
 
-/** 진행 칸: boolean 체크박스는 문항 1칸, multiSelect는 선택지 1칸 */
+/** 보기를 다 채우는 것이 목표가 아닌 문항: 낼 것만 고르는 입금 계좌, 자리를 고르는 신청 */
+const picksSome = (field) => !!field.deposit || !!field.duplicateCheck?.enabled;
+
+/** 진행 칸: boolean 체크박스는 문항 1칸, multiSelect는 선택지 1칸. 퀴즈의 보기는 답이라 세지 않는다 */
 const checkboxProgressUnits = (form) => {
   const units = [];
+  if (form?.settings?.quizMode) return units;
   for (const field of form?.fields || []) {
-    if (!isRespondentChoiceField(field)) continue;
+    if (!isRespondentChoiceField(field) || picksSome(field)) continue;
     if (field.type === "multiSelect") {
       const options = (field.options || []).map(String).filter(Boolean);
       for (const option of options) {

@@ -611,6 +611,23 @@ describe("countRequiredFormProgress", () => {
     });
   });
 
+  test("퀴즈의 보기·입금 계좌·자리 신청은 다 채울 목록이 아니라 세지 않는다", () => {
+    const pick = { _id: "a", type: "multiSelect", options: ["1", "2", "3"] };
+    const formsOf = (fields, settings = {}) =>
+      listRequiredFormProgress({
+        boards: [board],
+        forms: [{ _id: "f", board: "board1", title: "활동", settings, fields }],
+        myRows: [{ form: "f", _submittedAt: "2026-05-01T00:00:00.000Z", data: { a: ["1"] } }],
+        user,
+        now,
+      }).forms;
+    expect(formsOf([pick])).toMatchObject([{ submitted: 1, required: 3 }]);
+    expect(formsOf([pick], { quizMode: true })).toEqual([]);
+    expect(formsOf([{ ...pick, deposit: { bank: "011", prices: [] } }])).toEqual([]);
+    expect(formsOf([{ ...pick, duplicateCheck: { enabled: true } }])).toEqual([]);
+    expect(formsOf([pick], { quizMode: true, requiredMode: true })).toMatchObject([{ submitted: 1, required: 1 }]);
+  });
+
   test("multiple multiSelect fields sum options; owner multiSelect is excluded", () => {
     const forms = [
       {
