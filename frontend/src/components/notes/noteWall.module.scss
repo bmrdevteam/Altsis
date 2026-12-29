@@ -1,0 +1,180 @@
+/* 메모 벽. 메모지의 모양은 notes.module.scss의 것을 쓰고, 여기서는 자리와 크기만 정한다. */
+
+.wall {
+  min-width: 0;
+
+  li {
+    min-width: 0;
+    list-style: none;
+  }
+
+  form {
+    padding: 12px;
+  }
+
+  li form {
+    margin: 0;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 12px;
+  margin-bottom: 18px;
+}
+
+.title {
+  flex: 1 1 0;
+  margin: 0;
+  color: var(--accent-1);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* 고르는 줄은 제목 옆, 쓰는 칸은 그 아래 가운데 */
+.top {
+  order: 1;
+  width: 100%;
+
+  > .bar,
+  > form {
+    max-width: 620px;
+    margin: 0 auto;
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 10px;
+  border: var(--border-default);
+  border-radius: 11px;
+  background: var(--card-bg);
+}
+
+.write {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  color: var(--accent-3);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: text;
+}
+
+.bar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.views {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--background-hover-color);
+
+  button {
+    min-height: 30px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 7px;
+    background: none;
+    color: var(--accent-3);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--card-bg);
+      color: var(--accent-1);
+      font-weight: 700;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+}
+
+.columns {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  > ul {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  > ul > li + li {
+    margin-top: 12px;
+  }
+
+  /* 메모지: 글자와 그림을 조금 크게, 그림은 글 위에 */
+  > ul > li {
+    min-height: 0;
+    padding: 12px 13px 10px;
+    font-size: 14px;
+
+    > ul:has(img) {
+      order: -1;
+    }
+
+    img {
+      height: 130px;
+    }
+
+    form img {
+      height: 62px;
+    }
+  }
+
+  > ul > li:has(form) {
+    padding: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .title {
+    flex-basis: 100%;
+  }
+
+  .head {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .views {
+    order: 2;
+    width: 100%;
+
+    button {
+      flex: 1 1 auto;
+      padding: 0 6px;
+    }
+  }
+
+  .columns {
+    gap: 9px;
+
+    > ul > li + li {
+      margin-top: 9px;
+    }
+
+    > ul > li img {
+      height: 92px;
+    }
+  }
+}

@@ -7,6 +7,8 @@ import NoteFiles from "./NoteFiles";
 import { alarmLabel } from "./noteTime";
 import style from "./notes.module.scss";
 
+const TITLE_MAX = 40;
+
 type Props = {
   note: TNote;
   pictureOf: (item: TDriveItem) => string | undefined;
@@ -21,16 +23,22 @@ type Props = {
 const NoteCard = ({ note, pictureOf, onOpenFile, onEdit, onComplete, onReopen, onRemove }: Props) => {
   const name = note.text.split("\n")[0] || note.files[0]?.name || "";
   const when = note.at ? alarmLabel(note.at) : null;
+  // 짧은 첫 줄은 제목으로 본다. 길게 이어 쓴 글은 통째로 굵어지지 않게 둔다.
+  const whole = note.text || name;
+  const [first, ...rest] = whole.split("\n");
+  const text = first.length > TITLE_MAX ? whole : [<b key="title">{first}</b>, ...(rest.length ? [`\n${rest.join("\n")}`] : [])];
+  const shownFiles = note.files.map((item) => ({ key: item.id, name: item.name, picture: pictureOf(item), onOpen: () => onOpenFile(item) }));
   return (
     <li className={`${style.note} ${note.at ? style.alarmed : ""}`}>
       {note.completed ? (
-        <div className={style.text}>{note.text}</div>
+        <div className={style.text}>{text}</div>
       ) : (
         <button type="button" className={style.open} onClick={onEdit} disabled={!onEdit} title={i18n.t("common:note.edit")}>
-          <span className={style.text}>{note.text || name}</span>
+          <span className={style.text}>{text}</span>
         </button>
       )}
-      <NoteFiles files={note.files.map((item) => ({ key: item.id, name: item.name, picture: pictureOf(item), onOpen: () => onOpenFile(item) }))} />
+      <NoteFiles files={shownFiles.filter(({ picture }) => picture)} />
+      <NoteFiles files={shownFiles.filter(({ picture }) => !picture)} />
       <div className={style.foot}>
         {when && <span className={`${style.when} ${when.late && !note.completed ? style.late : ""}`}>{when.text}</span>}
         {note.completed ? (
