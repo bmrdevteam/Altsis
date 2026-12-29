@@ -6,14 +6,14 @@
  *   리다이렉트에는 실리지 않으므로, 누가 연결을 시작했는지는 state와 시작한 브라우저의 쿠키 값으로 안다.
  * - 서비스마다 연결이 따로다(동의 범위, 학원 스위치, 토큰). 콜백 주소는 하나를 같이 쓰고,
  *   어느 서비스인지는 state로 찾은 연결이 안다.
- * - 토큰: ENCKEY_S로 감싸 저장한다. 키가 없으면 연결하지 않는다(사용자 토큰을 평문으로 두지 않는다).
+ * - 토큰: 감싸 저장한다(키는 utils/connectionBox.js). 키가 없으면 연결하지 않는다(사용자 토큰을 평문으로 두지 않는다).
  * - 서버 설정: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALENDAR_REDIRECT_URI.
  */
 import crypto from "crypto";
 import { AlterError } from "../alter/core/errors.js";
 import { conn } from "../_database/mongodb/index.js";
 import { Academy, AlterConnection, Registration } from "../models/index.js";
-import { openSecret, sealSecret, secretKey } from "../utils/secretBox.js";
+import { connectionKey, openConnectionSecret, sealConnectionSecret } from "../utils/connectionBox.js";
 
 /** 서비스별 설정. scope는 연결에 꼭 있어야 하는 범위다. */
 export const GOOGLE_PROVIDERS = Object.freeze({
@@ -65,7 +65,7 @@ const requireConfig = (spec, deps) => {
   if (!config) {
     throw googleFail("GOOGLE_NOT_CONFIGURED", 503, `이 서버에는 ${spec.label} 연결 설정이 없습니다. 운영자에게 문의해 주세요.`);
   }
-  if (!(deps.key === undefined ? secretKey() : deps.key)) {
+  if (!(deps.key === undefined ? connectionKey() : deps.key)) {
     throw googleFail(
       "GOOGLE_NOT_CONFIGURED",
       503,
@@ -121,7 +121,7 @@ const publicView = (provider, doc) =>
 export const getGoogleStatus = async ({ academyId, user, provider, extraConfigured = true }, deps = {}) => {
   providerOf(provider);
   const enabled = await loadGoogleFlag(academyId, provider, deps);
-  const configured = Boolean(googleOAuthConfig() && secretKey() && extraConfigured);
+  const configured = Boolean(googleOAuthConfig() && connectionKey() && extraConfigured);
   const doc = await AlterConnection(academyId).findOne({ user: user._id, provider }).lean();
   return { enabled, configured: deps.configured ?? configured, ...publicView(provider, doc), doc };
 };
@@ -277,9 +277,9 @@ export const finishGoogleConnect = async ({ state, code, error, browserNonce, br
   const sameAccount = Boolean(identity.sub) && identity.sub === pending.googleSub;
   let refreshToken = "";
   if (tokens.refresh_token) {
-    refreshToken = sealSecret(tokens.refresh_token);
+    refreshToken = sealConnectionSecret(tokens.refresh_token);
     // 예전 연결의 토큰은 더 쓰지 않으므로 거둔다(같은 계정이면 구글이 이미 새 것으로 바꿨다).
-    const old = openSecret(pending.refreshToken || "");
+    const old = openConnectionSecret(pending.refreshToken || "");
     if (old && old !== tokens.refresh_token && !sameAccount) {
       await revokeUnlessShared(deps, { ...revokeOpts, googleSub: pending.googleSub, token: old });
     }
@@ -297,7 +297,7 @@ export const finishGoogleConnect = async ({ state, code, error, browserNonce, br
     accountEmail: identity.email,
     scopes: granted,
     refreshToken,
-    accessToken: sealSecret(tokens.access_token),
+    accessToken: sealConnectionSecret(tokens.access_token),
     accessTokenExpiresAt: new Date(now.getTime() + Number(tokens.expires_in || 0) * 1000),
     connectedAt: now,
   };
@@ -315,7 +315,7 @@ export const disconnectGoogle = async ({ academyId, user, provider }, deps = {})
     .select("+refreshToken")
     .lean();
   if (!doc) return { connected: false };
-  const token = openSecret(doc.refreshToken || "");
+  const token = openConnectionSecret(doc.refreshToken || "");
   // 취소가 실패해도 우리 쪽 토큰은 지운다. 사용자는 구글 계정 설정에서도 끊을 수 있다.
   await revokeUnlessShared(deps, { academyId, userId: user._id, provider, googleSub: doc.googleSub, token });
   await AlterConnection(academyId).deleteOne({ _id: doc._id });
@@ -346,7 +346,7 @@ export const googleAccessToken = async ({ academyId, user, provider, expectedSub
       "확인 카드를 만든 뒤 구글 계정 연결이 바뀌어 넣지 않았습니다. 다시 요청해 주세요."
     );
   }
-  const current = openSecret(doc.accessToken || "");
+  const current = openConnectionSecret(doc.accessToken || "");
   if (
     current &&
     doc.accessTokenExpiresAt &&
@@ -354,7 +354,7 @@ export const googleAccessToken = async ({ academyId, user, provider, expectedSub
   ) {
     return { token: current, id: doc._id, doc, expiresAt: new Date(doc.accessTokenExpiresAt) };
   }
-  const refresh = openSecret(doc.refreshToken || "");
+  const refresh = openConnectionSecret(doc.refreshToken || "");
   if (!refresh) throw googleNotConnected(provider);
   const config = requireConfig(spec, deps);
   const renewed = await postForm(deps, TOKEN_URL, {
@@ -378,7 +378,7 @@ export const googleAccessToken = async ({ academyId, user, provider, expectedSub
   const expiresAt = new Date(now.getTime() + Number(renewed.data.expires_in || 0) * 1000);
   await AlterConnection(academyId).updateOne(
     { _id: doc._id },
-    { $set: { accessToken: sealSecret(renewed.data.access_token), accessTokenExpiresAt: expiresAt } }
+    { $set: { accessToken: sealConnectionSecret(renewed.data.access_token), accessTokenExpiresAt: expiresAt } }
   );
   return { token: renewed.data.access_token, id: doc._id, doc, expiresAt };
 };
