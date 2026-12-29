@@ -587,8 +587,7 @@
       "scopeDelete": "This event repeats. What should be deleted?",
       "series": "Whole series",
       "thisOnly": "This date only",
-      "confirmDelete": "Delete this event?",
-      "roomLine": "Classroom: {{room}}"
+      "confirmDelete": "Delete this event?"
     }
   },
   "err": {
