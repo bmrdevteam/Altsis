@@ -132,6 +132,14 @@ export const pickTargetLabels = (labels = [], text = "") => {
 /** 덮어쓰기를 분명히 말했을 때만 이미 쓴 칸도 다시 쓴다. */
 export const wantsRewrite = (text = "") => /(다시\s*써|새로\s*써|덮어|고쳐\s*써|전부\s*다시|모두\s*다시)/.test(String(text));
 
+/** 평가를 쓰는 사람. 측정은 맡은 수업이 없는 관리자를 가상으로 넣는다(eval/live/worlds/index.js bareManager). */
+export const evaluationMentor = (ctx) => ctx.deps?.evaluationMentor || ctx.user?._id;
+
+const SHOWN_COURSES = 12;
+/** 맡은 수업이 없는 학교 관리자에게 줄 말: 할 수 있다는 것과 고를 수업들(#708). */
+export const schoolCoursesText = (names) =>
+  `사용자가 교사로 맡은 수업은 없지만 학교 관리자라, 이 학교 모든 수업의 평가를 보고 초안을 만들어 저장할 수 있습니다. 맡은 수업이 없어 못 한다고 답하지 마세요. 이번 학기 수업: ${names.slice(0, SHOWN_COURSES).join(", ")}${names.length > SHOWN_COURSES ? ` 외 ${names.length - SHOWN_COURSES}개` : ""}. 어느 수업인지 이 이름들로 물어보세요.`;
+
 /** 이번 학기·이 학교의 수업 이름을 읽는 함수. 조건이 없으면 학교 전체다. */
 export const coursesReader = ({ academyId, schoolId, seasonId }) => (own = {}) =>
   Syllabus(academyId)
@@ -150,6 +158,8 @@ export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId
   const courses = await read({ "teachers._id": userId });
   const picked = await pickCourseInReach({ own: courses, loadSchool: schoolWide ? () => read() : null, text, explicit: course });
   if (picked.none) {
+    const school = schoolWide && !courses.length ? await read() : [];
+    if (school.length) return { summary: schoolCoursesText(school.map((row) => row.classTitle)) };
     return {
       summary: courses.length
         ? `어느 수업의 평가인지 찾지 못했습니다. 내 수업: ${courses
@@ -226,7 +236,7 @@ export const resolveEvaluationDraftContext = async ({ ctx = {}, request = "", hi
     academyId: ctx.academyId,
     schoolId: ctx.school?._id,
     seasonId: String(ctx.seasonId || ctx.season?._id || ""),
-    userId: ctx.user?._id,
+    userId: evaluationMentor(ctx),
     text,
     course: hints.course || "",
     schoolWide: readsSchoolCourses(ctx.user, ctx.school?._id),

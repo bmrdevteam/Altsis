@@ -48,6 +48,14 @@ export const givesInline = (message) => {
   return (lines.length >= INLINE_LINES && lines.join("").length >= INLINE_CHARS) || givesScores(message);
 };
 
+/**
+ * 채점할 답을 이번 말에 준 말인가. 「가람: ③, ①, …. 나래: ③, ②, …」처럼 한 줄에 이어 적은 답은 givesInline이 보지 못해, 답에 다 쓴 점수표를
+ * 되돌리고 보드 활동을 찾게 한 뒤 「활동 이름을 알려 주세요」로 끝냈다(2026-12-29 tc-tables-in-answer, 여섯 판 가운데 셋).
+ */
+const ANSWER_OF = /(?:^|[.\n)]|\s)\p{L}{1,8}\s*[:：]\s*\S/gu;
+const MIN_ANSWERS = 3;
+export const givesAnswers = (message) => givesInline(message) || (String(message || "").match(ANSWER_OF) || []).length >= MIN_ANSWERS;
+
 const LATER_HEAD = "[나중에 한 말]";
 /**
  * 앞에서 메모를 적어 주고 이번에는 그 글을 고치는 말만 한 대화의 메모: 처음 준 메모와 그 뒤 사용자의 말을 차례로 잇는다. 이번 말에 메모가

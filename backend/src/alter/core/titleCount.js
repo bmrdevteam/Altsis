@@ -2,7 +2,8 @@
  * 문서 이름에 든 수를 고친 본문에 맞춘다. No domain imports.
  * 「7차시로 줄여 줘」에 본문은 7차시인데 문서 이름은 앞 턴의 「… 수업안 (8차시)」로 남았다(2026-12-28 chain ch-15a, 이름에 차시가 든 세 번 모두).
  */
-const COUNTED = /(?<!\d)(\d{1,3})\s*(\p{L}{2,4})/gu;
+// 「1~2차시」의 2는 총수가 아니라 범위의 끝이다(「(1~2차시)」가 「(1~1차시)」로 나감, #2847 74묶음).
+const COUNTED = /(?<!\d|\d\s*[~∼–-]\s*)(\d{1,3})\s*(\p{L}{2,4})/gu;
 
 /** 글에서 그 단위 앞에 적힌 수들. */
 const countsOf = (text, unit) => new Set([...String(text || "").matchAll(COUNTED)].filter(([, , word]) => word.startsWith(unit)).map(([, count]) => Number(count)));

@@ -1,4 +1,4 @@
-import { longerNote } from "../answerCare.js";
+import { longerNote, pointsNote } from "../answerCare.js";
 import { contractFor } from "../docContracts.js";
 import { receiverNote } from "../editCare.js";
 import { nextWeekSameNote } from "../nextWeekSame.js";
@@ -42,4 +42,9 @@ test("몇 자로 늘려 달라면 앞 글보다 짧게 내지 않게 한다(ch-2
   expect(longerNote("도래 글이 너무 짧네. 300자로 늘려 줘.")).toContain("앞 글보다 반드시 길게");
   expect(longerNote("문항을 둘 늘려 줘")).toBe("");
   expect(longerNote("300자로 줄여 줘")).toBe("");
+});
+
+test("배점과 만점을 함께 바꾸라는 말에만 나머지 배점을 두라고 알린다(ch-46a)", () => {
+  expect(pointsNote("까닭 배점을 6점으로 올려 줘. 만점도 거기 맞춰서.")).toContain("나머지 배점은 앞 그대로");
+  expect(pointsNote("10점 만점으로 채점해 줘")).toBe("");
 });

@@ -1,4 +1,5 @@
 import editDocument from "../defs/editDocument.tool.js";
+import writeDocument from "../defs/writeDocument.tool.js";
 
 const priorDoc = { title: "현장학습 계획안", content: "# 현장학습 계획안\n\n- 일시: 1월 중순\n- 이동: 버스\n\n## 준비물\n\n- 필기구" };
 const ctxOf = (userMessage, extra = {}) => ({ priorDoc, userMessage, turnFacts: {}, now: "2026-12-27T00:00:00Z", ...extra });
@@ -88,4 +89,20 @@ describe("edit_document", () => {
     expect(editDocument.include({ mode: "chat", docOpen: true })).toBe(true);
     expect(editDocument.include({ mode: "chat" })).toBe(false);
   });
+});
+
+test("고친 값이 문서 이름에 있으면 카드 이름도 바꾸고, 한 턴에 두 번 고쳐도 같은 문서로 잇는다(ch-49a)", async () => {
+  const doc = { title: "토론 수업안 - 탄산음료를 팔지 말아야 한다", content: "# 토론 수업안\n\n- 논제: 탄산음료를 팔지 말아야 한다\n- 시간: 50분" };
+  const ctx = ctxOf("논제를 교복으로 바꾸고 45분으로 줄여 줘", { priorDoc: doc });
+  const first = await editDocument.handler(ctx, { edits: [{ find: "탄산음료를 팔지 말아야 한다", replace: "교복을 없애야 한다" }] });
+  expect(first.draft).toMatchObject({ title: "토론 수업안 - 교복을 없애야 한다", writeMode: "refine", revises: doc.title });
+  const second = await editDocument.handler(ctx, { edits: [{ find: "50분", replace: "45분" }] });
+  expect(second.draft).toMatchObject({ title: "토론 수업안 - 교복을 없애야 한다", writeMode: "refine" });
+});
+
+test("새 문서의 이름은 앞 문서의 차시 수로 고치지 않는다", async () => {
+  const plan = { title: "글 쓰기 수업안 (2차시)", content: "# 글 쓰기 수업안\n\n- 차시: 2차시\n- 과목: 국어" };
+  const ctx = ctxOf("2차시 활동지를 새 문서로 만들어 줘", { priorDoc: plan });
+  const out = await writeDocument.handler(ctx, { title: "2차시 활동지", content: "# 활동지\n\n- 차시: 1차시와 이어지는 활동\n\n## 활동 1\n\n설명 방법 세 가지를 쓰시오." });
+  expect(out.draft.title).toBe("2차시 활동지");
 });
