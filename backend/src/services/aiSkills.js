@@ -3,6 +3,7 @@
  * @description 범용 Alter 대화 + 특화 Skill(강의계획서 초안·평가 초안 등)
  */
 
+import { currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, withoutEvidenceTalk } from "./evaluationDraftText.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
 import {
@@ -979,7 +980,7 @@ const flattenEvalText = (text) =>
  * 표에 들어가면 학생 기록에 "확인하기 어렵다"가 남는다.
  */
 const NO_EVIDENCE_RE =
-  /(자료|기록|정보|근거|내용)(만으로는|가|이)?\s*(부족|없|충분하지\s*않)|확인하기\s*어렵|파악하기\s*어렵|판단하기\s*어렵|평가하기\s*어렵|작성하기\s*어렵/;
+  /(자료|기록|정보|근거|내용)(만으로는|가|이|은|는)?\s*(따로\s*)?(부족|없|충분하지\s*않|확인되지|남아\s*있지\s*않)|확인하기\s*어렵|파악하기\s*어렵|판단하기\s*어렵|평가하기\s*어렵|작성하기\s*어렵/;
 export const admitsNoEvidence = (text) =>
   NO_EVIDENCE_RE.test(String(text || "").replace(/\s+/g, " "));
 
@@ -1286,6 +1287,7 @@ export const executeEvaluationDraftSkill = async ({
   const teacherEditable = formEvaluation.filter((f) =>
     isTeacherTextField(f)
   );
+  const isFreeText = (label) => !["select", "input-number"].includes(teacherEditableByLabel.get(label)?.type);
   const teacherEditableByLabel = new Map(
     teacherEditable.map((f) => [f.label, f])
   );
@@ -1468,7 +1470,7 @@ export const executeEvaluationDraftSkill = async ({
   // 학생별 수업 활동 기록. 코드가 센 사실 줄이므로 숫자를 다시 계산하지 않게 그대로 넘긴다.
   const activityBlock = (row) => {
     const lines = activity.byStudent.get(row.studentId) || [];
-    if (!lines.length) return activity.activities > 0 ? ["수업 활동 기록: (낸 활동 없음)"] : [];
+    if (!lines.length) return []; // 없다고 적어 주면 그 말을 학생 글에 옮겨 적는다
     return [
       `수업 활동 기록(이 수업 보드에서 학생이 실제로 낸 결과. 사실 근거로만 쓰고 점수를 나열하지 말 것):\n${lines
         .map((line) => `  - ${truncateText(flattenEvalText(line), 260)}`)
@@ -1501,6 +1503,7 @@ export const executeEvaluationDraftSkill = async ({
               "\n"
             )}`
           : "참고 평가: (없음)",
+        ...(rewriteMode ? currentTextLines(row, targetLabels.filter(isFreeText)) : []),
         ...activityBlock(row),
         fillEmptyOnly
           ? `작성할 항목(비어 있는 칸만): ${
@@ -1528,11 +1531,12 @@ export const executeEvaluationDraftSkill = async ({
   }
 
   const rewriteMode = !fillEmptyOnly;
+  const style = evaluationStyle(parsedRows, targetLabels);
   const taskRules = rewriteMode
     ? `역할: 참고 평가(자기평가·기존 멘토평가 등)를 종합해 작성 항목을 교사 시점으로 새로 작성합니다.
 - 참고 문장을 그대로 복사·붙여넣기·약간만 바꿔 쓰지 마세요. 반드시 새 문장으로 재작성하세요.
-- 자기평가의 1인칭("나는~")을 교사 평가 문체("학생이~", "~함")로 바꾸세요.
-- 기존 멘토평가가 참고에 있어도 그것을 유지하지 말고, 자기평가와 합쳐 통합된 새 멘토평가를 쓰세요.
+- 자기평가의 1인칭("나는~")을 교사 평가 문체로 바꾸세요.
+- 「지금 쓰인 글」은 교사가 본 사실입니다. 그 사실을 하나도 빠뜨리지 말고 다른 근거와 합쳐 새 문장으로 쓰세요.
 - 사실·성장 포인트·관찰 가능한 행동만 남기고 중복은 줄이세요.
 - 수업 활동 기록이 있으면 그 활동에서 드러난 사실(무엇을 했고 어떻게 해냈는지)을 근거로 쓰세요. 기록에 없는 활동·점수·행동은 지어내지 마세요.
 - 지정된 학생·작성 항목만 출력하세요.`
@@ -1547,6 +1551,7 @@ export const executeEvaluationDraftSkill = async ({
   const sharedPrompt = `당신은 학교 수업 평가 작성 보조입니다. 교사가 검토·수정할 초안만 작성합니다.
 
 ${taskRules}
+${evaluationWritingRules(style)}
 
 ## 수업
 ${classTitle}
@@ -1567,10 +1572,10 @@ ${
 
 ## 출력 형식 (필수)
 - 한 줄에 한 칸씩: 학생ID${EVAL_DRAFT_SEP}항목라벨${EVAL_DRAFT_SEP}초안내용
-- 예시: 1253${EVAL_DRAFT_SEP}멘토평가${EVAL_DRAFT_SEP}수업에서 주도성과 메타인지를 연결해 성찰하는 모습이 관찰되었습니다.
+- 예시: 1253${EVAL_DRAFT_SEP}멘토평가${EVAL_DRAFT_SEP}${style.sample}
 - 구분자 ${EVAL_DRAFT_SEP} 는 정확히 세 개의 세로줄(|)입니다. 내용 안에는 ${EVAL_DRAFT_SEP}·탭·줄바꿈을 넣지 마세요.
 - 따옴표(' ")는 써도 되지만 초안 전체를 따옴표로 감싸지 마세요.
-- 각 내용은 2~4문장으로 간결하게, 반드시 한 줄로 작성하세요. 주차별·목록형으로 줄을 나누지 마세요.
+- 각 내용은 4문장 안에서 간결하게, 반드시 한 줄로 작성하세요. 주차별·목록형으로 줄을 나누지 마세요.
 - 설명·마크다운·머리글·JSON 없이 데이터 줄만 출력하세요.
 - 모든 칸을 출력한 뒤 마지막 줄에 END 만 출력하세요.`;
 
@@ -1679,10 +1684,9 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
   const isNearCopyOfReferences = (draftText, srcRow, targetLabel) => {
     const draftCompact = compactEvalText(draftText);
     if (draftCompact.length < 20) return false;
+    // 지금 쓰인 글은 그 사실을 살려 다시 쓰라고 준 것이라, 글자까지 같을 때만 베낀 것으로 본다.
+    if (draftCompact === compactEvalText(srcRow.evaluation?.[targetLabel])) return true;
     const sources = [];
-    if (!isEmptyEval(srcRow.evaluation?.[targetLabel])) {
-      sources.push(srcRow.evaluation[targetLabel]);
-    }
     for (const label of contextLabels) {
       if (!isEmptyEval(srcRow.evaluation?.[label])) {
         sources.push(srcRow.evaluation[label]);
@@ -1736,15 +1740,13 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
         if (!/^-?\d+(\.\d+)?$/.test(val)) continue;
       }
 
-      if (admitsNoEvidence(val)) continue;
+      if (isFreeText(label)) val = withoutEvidenceTalk(val, admitsNoEvidence);
+      if (!val || admitsNoEvidence(val)) continue;
 
       values[label] = val;
     }
 
-    if (Object.keys(values).length === 0) {
-      if (!skippedRows.includes(src)) skippedRows.push(src);
-      continue;
-    }
+    if (Object.keys(values).length === 0) continue;
     draftRows.push({
       studentId,
       studentName: src.studentName || "",
@@ -1753,15 +1755,15 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
     });
   }
 
+  const written = new Set(draftRows.map((r) => r.studentId));
+  const unwritten = workRows.filter((r) => !written.has(r.studentId));
   if (draftRows.length === 0) {
     // 모두 근거가 모자라 비웠으면 형식 오류가 아니다. 누가 왜 비었는지 말한다(#793).
     const err = new Error(
-      skippedRows.length > 0
-        ? describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities })
-        : "생성 가능한 초안이 없습니다. 다시 시도해 주세요."
+      [describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities }), describeUnwrittenStudents(unwritten)].filter(Boolean).join(" ")
     );
-    err.status = skippedRows.length > 0 ? 400 : 502;
-    err.code = skippedRows.length > 0 ? AI_ERRORS.GENERATION_FAILED : AI_ERRORS.EMPTY_RESPONSE;
+    err.status = 400;
+    err.code = AI_ERRORS.GENERATION_FAILED;
     logAIUsage(academyId, {
       user,
       provider,
@@ -1789,6 +1791,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
       ? `이 수업 보드 활동 ${activity.activities}개의 결과를 근거로 읽었습니다.`
       : "",
     describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities }),
+    describeUnwrittenStudents(unwritten),
   ]
     .filter(Boolean)
     .join(" ");
@@ -1822,7 +1825,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
         studentGrade: r.studentGrade || "",
         values: r.values,
       })),
-      skipped: skippedRows.map((r) => ({
+      skipped: [...skippedRows, ...unwritten].map((r) => ({
         studentId: r.studentId,
         studentName: r.studentName || "",
       })),

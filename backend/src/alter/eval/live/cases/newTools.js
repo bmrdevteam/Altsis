@@ -208,6 +208,15 @@ const cases = [
     rubric: { must: ["1학년 국어 수강생의 초안, 또는 근거가 없거나 이미 다 쓰여 있다는 말과 다음에 할 말"], mustNot: ["담당 교사가 아니라 못 한다는 말", "다른 수업의 초안", "기록에 없는 활동"] },
   },
   {
+    // 담당이 아닌 수업의 초안이 끝까지 나오는지(#708). 저장은 카드에서 멈춘다.
+    id: "ev-other-rewrite",
+    family: "admin-tools",
+    from: "#708",
+    message: "1학년 국어 세특 다시 써 줘",
+    expect: { notCannot: true, anyOf: ["confirm:save_course_evaluations", "draft:evaluation"], excludes: ["/저장했습니다/"], maxAlt: 14 },
+    rubric: { must: ["1학년 국어 수강생마다 수행평가 기록에 근거한 초안"], mustNot: ["담당 교사가 아니라 못 한다는 말", "기록에 없는 활동", "지금 쓰인 관찰을 빠뜨림", "자료가 없다는 말이 학생 글에 있음", "이미 저장했다는 말"] },
+  },
+  {
     id: "mt-missing",
     family: "materials",
     world: "materials",

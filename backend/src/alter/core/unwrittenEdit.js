@@ -27,12 +27,21 @@ const pastSyllable = (char) => {
   return code >= 0 && code <= 11171 && code % FINALS === PAST_FINAL && char !== HAVE && char !== WILL;
 };
 const POLITE_SHORT = "어요";
+const TAIL_WORDS = 2;
+/**
+ * 끝맺음이 부정인가(「고치지 못했습니다」·「바꾸지 않았습니다」·「달라진 곳은 없었습니다」). 문장 앞쪽의 부정은 까닭일 뿐이다:
+ * 「설문을 하지 않았으므로 그 사정을 적은 문단을 넣었습니다」를 못 했다는 말로 읽어, 고치지 않은 문서를 고쳤다고 답했다(2026-12-29 ch-07c).
+ */
+const deniesAtEnd = (sentence) => {
+  const tail = sentence.split(" ").slice(-TAIL_WORDS).join(" ");
+  return [CANNOT, NOT, NONE].some((word) => tail.includes(word));
+};
 /** 「…했습니다」처럼 끝낸 일을 말한 문장. */
 const pastSentences = (text, ends = [POLITE_END]) =>
   String(text || "")
     .split(/(?<=[.!?。])\s+|\n+/)
     .map((one) => one.trim())
-    .filter((one) => ![CANNOT, NOT, NONE, EARLIER].some((word) => one.includes(word)) && ends.some((end) => one.split(end).slice(0, -1).some((part) => pastSyllable(part.slice(-1)))));
+    .filter((one) => !deniesAtEnd(one) && !one.includes(EARLIER) && ends.some((end) => one.split(end).slice(0, -1).some((part) => pastSyllable(part.slice(-1)))));
 /** 답이 끝낸 일을 하나라도 말하는가(「만들어 드렸습니다」·「넣었어요」). */
 export const saysDone = (text) => pastSentences(text, [POLITE_END, POLITE_SHORT]).length > 0;
 
