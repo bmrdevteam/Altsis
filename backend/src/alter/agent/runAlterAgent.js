@@ -12,6 +12,8 @@ import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAc
 import { buildTurnTools, createWorkOpener, newTurnFacts, spareToolOpener } from "./turnTools.js";
 import { requiredReads } from "./requiredReads.js";
 import { preloadTurn } from "./preload.js";
+import { givenClashNote } from "./givenClash.js";
+import { sideModelFor } from "./sideModel.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
 import { FINAL_TEXT_STEP, POST_STEPS, runSteps } from "./postProcess/index.js";
 import { createTurnProbe, createTurnTracer } from "./turnTrace.js";
@@ -216,6 +218,10 @@ export const runAlterAgent = async ({
     }
   };
 
+  const sideModel = sideModelFor({ provider, plain: (req) => llm.plain(req), count: (usage) => { modelCalls += 1; if (usage) cost.add(usage); }, mask: (text) => maskSensitiveText(text).text, maxTokens: limits.maxTokens ?? provider.maxTokens });
+  // 준 자료의 어긋남은 미리 읽기와 나란히 찾는다(기다림이 덜 늘게).
+  const givenClash = resolvedMode === "chat" ? givenClashNote({ message: input.message, generate: ctx.deps?.sideModel || sideModel }) : "";
+
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등. 미리 읽기도 쓴다.
   const turnFacts = newTurnFacts(runnable, opener && allowListedTool(opener, skillGate) ? { openWork: opener.openFamily, openTool: opener.openTool } : typeof spareTools === "function" ? { openTool: spareToolOpener(runnable, spareTools) } : {});
   // 미리 읽기(agent/preload.js). 기억·날짜 행사·보낸 사람·진도·사진을 한꺼번에 읽는다.
@@ -256,7 +262,7 @@ export const runAlterAgent = async ({
     priorDoc,
     turnDocNote,
     now: input.now instanceof Date ? input.now : new Date(), timeZone: zoneOf(ctx),
-    dateEventsNote, senderNote, progressNote: progress.note, boardAddressNote: seed?.note || "",
+    dateEventsNote, givenClashNote: await givenClash, senderNote, progressNote: progress.note, boardAddressNote: seed?.note || "",
     aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", toolNotes: preloaded.toolNotes || "", toolData: preloaded.toolData || "", nextAskNote: nextAsk.note, // 미리 읽은 사실(#1380 #1381 #1261)
   });
   traceNotes(turnNotes.applied);
@@ -306,26 +312,7 @@ export const runAlterAgent = async ({
   }).then(probe.loopDone), { needsModel: true });
 
   // 초안 자체 검토는 에이전트 프롬프트 없이 검토 지시만으로 부르고(펜스 방식은 시스템 프롬프트를 다시 그린다), 비용은 이 턴에 더한다.
-  const reviewGenerate =
-    typeof provider.generate === "function"
-      ? generate
-      : !provider.adapter && !provider.scriptedPlan && provider.apiKey
-        ? async (turn) => {
-            modelCalls += 1;
-            const out = await llm.plain({
-              provider: provider.id,
-              apiKey: provider.apiKey,
-              model: provider.model,
-              system: turn.systemInstruction,
-              messages: turn.messages,
-              temperature: 0.2,
-              maxTokens: limits.maxTokens ?? provider.maxTokens,
-            });
-            if (!out) return null;
-            cost.add(out.usage);
-            return { text: maskSensitiveText(out.text).text };
-          }
-        : null;
+  const reviewGenerate = typeof provider.generate === "function" ? generate : sideModel;
   const now = input.now instanceof Date ? input.now : new Date();
   const env = {
     input,
