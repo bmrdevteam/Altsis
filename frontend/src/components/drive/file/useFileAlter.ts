@@ -3,18 +3,17 @@
  * 문서·글과 시트·발표·홈페이지 모두 글쓰기 화면과 같은 길(useRegisterAlterDocument·useSourceAlter)을 쓴다.
  */
 import { RefObject, useCallback, useMemo } from "react";
-import i18n from "i18n";
 import { isSourceMode } from "components/editorModes/editorModes";
 import { SOURCES } from "components/editorModes/sources";
 import useRegisterAlterDocument, { documentFields } from "hooks/useRegisterAlterDocument";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import useSourceAlter from "hooks/useSourceAlter";
+import { driveFileScreen } from "layout/navbar/alterUi/screenNames";
 import { ALTER_CHAT_SNAPSHOT_LIMITS, clipText, finalizeChatSnapshot } from "utils/alterChatSnapshot";
 import type { TFileMode } from "../driveKinds";
 import type { TContent } from "./fileContent";
 import type { TFileHandle } from "./FileEditor";
 
-const labelOf = (name: string) => i18n.t("boards:drive.file.alterPlace", { name });
 /** 파일 이름은 초안이 바꾸지 않는다 */
 const keepName = () => {};
 
@@ -24,7 +23,7 @@ export const textOfContent = (mode: TFileMode, content: TContent): string =>
 type EditArgs = { name: string; mode: TFileMode; editor: RefObject<TFileHandle>; edits: { readonly current: number } };
 
 export const useEditAlter = ({ name, mode, editor, edits }: EditArgs) => {
-  const label = labelOf(name);
+  const label = driveFileScreen(name);
   const title = name.replace(/\.[^.]+$/, "");
   const source = isSourceMode(mode) ? mode : null;
   useRegisterAlterDocument({
@@ -54,7 +53,7 @@ export const useEditAlter = ({ name, mode, editor, edits }: EditArgs) => {
 
 /** 보기만 하는 파일은 글만 읽는다. */
 export const useViewAlter = (name: string, text: () => string) => {
-  const label = labelOf(name);
+  const label = driveFileScreen(name);
   useRegisterAlterSnapshot({
     pageType: "docs",
     label,

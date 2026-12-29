@@ -56,7 +56,7 @@ export const screenNameKey = (
     : null;
 
 /** 값이 낀 이름의 머리말(첫 조각) → `alter:local.screenName.` 키. 화면이 이름 앞에 붙이는 고정 낱말이다. */
-const HEAD_KEYS = { 보드: "board", "보드 글": "boardPost", 강의계획서: "syllabus", "수업 개설": "addCourse", "수업 수정": "editCourse" } as const;
+const HEAD_KEYS = { 드라이브: "drive", 보드: "board", "보드 글": "boardPost", 강의계획서: "syllabus", "수업 개설": "addCourse", "수업 수정": "editCourse" } as const;
 /** 값이 낀 이름의 꼬리말(마지막 조각) → `alter:local.screenTail.` 키. 화면이 이름 뒤에 붙이는 탭·종류 낱말이다. */
 const TAIL_KEYS = { 문서: "docs", 활동: "activity", "응답 보기": "responses", 사용자: "users", 평가: "evaluation" } as const;
 const SEP = " · ";
@@ -79,3 +79,5 @@ export const screenNamePieces = (label: string, pageType?: string): TScreenNameP
   return pieces.some((piece) => !("text" in piece)) ? pieces : null;
 };
 export const SCREEN_NAME_SEP = SEP;
+/** 드라이브에서 연 파일의 화면 이름. 대화에 저장되는 값이라 화면 언어와 무관하게 같은 글자다. */
+export const driveFileScreen = (name: string) => `드라이브${SEP}${name}`;

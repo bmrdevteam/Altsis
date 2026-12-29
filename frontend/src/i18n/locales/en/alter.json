@@ -71,6 +71,7 @@
     },
     "screenName": {
       "calendar": "Calendar",
+      "drive": "Drive",
       "otherCalendar": "Viewed user's schedule",
       "writeDocument": "Write document",
       "writeActivity": "Write activity",
@@ -1489,7 +1490,8 @@
       "noLinkedItems": "No linked items",
       "libraryPromote": "Teacher-shared → Official school item",
       "bookingSlots": "Times: {{times}} × seats: {{seats}}, {{n}} in total (closes when full)",
-      "altsByRole": "Managers {{manager}} · Teachers {{teacher}} · Students {{student}} Alt/day"
+      "altsByRole": "Managers {{manager}} · Teachers {{teacher}} · Students {{student}} Alt/day",
+      "eventDays": "{{title}} ({{day}} – {{dayTo}})"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1748,7 +1750,8 @@
       "templatePeopleMissing": "People in the template (such as approvers) whose accounts no longer exist are left blank: {{n}}.",
       "templateNoPeriod": "With no start and due date, the per-weekday setting is turned off.",
       "formalNumbers": "Numbers not mentioned in the conversation: {{list}}. Check that they are right.",
-      "formalDropped": "This group leaves out the form's fixed approvers: {{list}}."
+      "formalDropped": "This group leaves out the form's fixed approvers: {{list}}.",
+      "dayEventsTwo": "School events that day: {{list}}, {{other}}."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
