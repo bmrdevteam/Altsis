@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef } from "react";
 import style from "./style.module.scss";
 
 import { todayKey } from "../../calendarTime";
+import { findScrollParent } from "utils/scrollParent";
 
 import {
   DateItem,
@@ -42,14 +43,10 @@ const MonthlyView = (props: Props) => {
   });
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  // 주 보기에서 내려가 있던 달력 상자를 맨 위로 (바깥 화면은 움직이지 않는다)
   useEffect(() => {
-    scrollRef?.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-      inline: "end",
-    });
-
-    return () => {};
+    if (!scrollRef.current) return;
+    findScrollParent(scrollRef.current)?.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   const dateKeys = Array.from(props.eventMap?.keys() ?? []);

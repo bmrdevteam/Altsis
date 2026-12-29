@@ -11,6 +11,7 @@ import {
 } from "components/calendarV2/calendarData";
 import { generateRandomId } from "functions/functions";
 import { hoursIntoDay, todayKey } from "../../calendarTime";
+import { centerInScrollParent } from "utils/scrollParent";
 
 interface OverlapGroup {
   events: EventItem[];
@@ -306,13 +307,7 @@ function WeeklyView(props: Props) {
         const indicator = calendarRef.current?.querySelector(
           `.${style.current_time}`
         );
-        if (indicator) {
-          (indicator as HTMLElement).scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-            inline: "nearest",
-          });
-        }
+        if (indicator) centerInScrollParent(indicator as HTMLElement);
       }
     }, 100);
     return () => clearTimeout(timer);
