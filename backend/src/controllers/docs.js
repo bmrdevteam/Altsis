@@ -16,7 +16,7 @@ import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from ".
 import { signUrlForView } from "../_s3/fileBucket.js";
 import { assembleDocData, docViewerFacts, readDocSourceAt } from "../services/docData.js";
 import { draftIssueInfo } from "../services/docIssueInfo.js";
-import { issueDocument, issueSummary } from "../services/docIssue.js";
+import { issueDocument, issueSummary, reissueDocument } from "../services/docIssue.js";
 import { canViewForm, issueSettings, studentCanViewLive } from "../services/printForms.js";
 import {
   factsForTarget,
@@ -241,7 +241,7 @@ export const createIssues = async (req, res) => {
 /** @memberof APIs.DocsAPI @function CDocReissue API — 같은 학생·양식의 새 판. */
 export const reissue = async (req, res) => {
   try {
-    const loaded = await loadIssueWithAccess(req, res);
+    const loaded = await loadIssueWithAccess(req, res, { full: true });
     if (!loaded) return undefined;
     const { issue, facts } = loaded;
     const { academyId } = req.user;
@@ -249,13 +249,13 @@ export const reissue = async (req, res) => {
     if (!form || form.archived) return res.status(404).send({ message: __NOT_FOUND("form") });
     const allowed = facts.manager || (facts.teacher && issueSettings(form).direct);
     if (!allowed || !facts.studentReg) return res.status(403).send({ message: PERMISSION_DENIED });
-    const next = await issueDocument({
+    const next = await reissueDocument({
+      issue,
       zone: await requestTimeZone(req),
       academyId,
       form,
       studentReg: facts.studentReg,
       issuedBy: req.user,
-      from: { kind: "direct" },
     });
     return res.status(200).send({ issue: issueSummary(next) });
   } catch (err) {
