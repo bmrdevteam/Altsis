@@ -218,6 +218,46 @@ describe("AlterPanel 되묻기 카드", () => {
   });
 });
 
+describe("AlterPanel 되묻는 카드와 입력란", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  const turn = async (ask: Record<string, unknown>) => {
+    const { fetch } = renderAlterPanel();
+    await flush();
+    fetch.queue("POST", "/alter", [() => sseResponse(sse("done", { message: "골라 주세요.", ask })), () => sseResponse(sse("done", { message: "알겠습니다." }))]);
+    await sendMessage("명단 보여 줘");
+    return fetch;
+  };
+  const click = async (name: string | RegExp) => {
+    const button = await screen.findByRole("button", { name });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+  };
+  test("입력란에 말을 쓰고 카드 단추를 누르면 함께 가고 입력란이 빈다", async () => {
+    const fetch = await turn({ question: "어느 반인가요?", options: [{ label: "1반" }, { label: "2반" }] });
+    await screen.findByRole("button", { name: "1반" });
+    fireEvent.change(composer(), { target: { value: "번호순으로" } });
+    await click("1반");
+    expect(await screen.findByText("알겠습니다.")).toBeInTheDocument();
+    expect(turnRequests(fetch)[1].body.message).toBe("1반 — 번호순으로");
+    expect(composer()).toHaveValue("");
+  });
+  test("여럿을 고르고 입력란에서 보내면 고른 것과 쓴 말이 함께 간다", async () => {
+    const fetch = await turn({ question: "어느 반인가요?", multiple: true, options: [{ label: "1반" }, { label: "2반" }, { label: "3반" }] });
+    await click("1반");
+    await click("3반");
+    fireEvent.change(composer(), { target: { value: "번호순으로" } });
+    await act(async () => {
+      fireEvent.keyDown(composer(), { key: "Enter", keyCode: 13 });
+    });
+    expect(await screen.findByText("알겠습니다.")).toBeInTheDocument();
+    expect(turnRequests(fetch)[1].body.message).toBe("1반, 3반 — 번호순으로");
+  });
+});
+
 describe("AlterPanel 발표 스킬", () => {
   // 앞 시험이 기억한 대화를 다시 열지 않고 새 대화로 시작한다
   beforeEach(() => {
@@ -235,7 +275,7 @@ describe("AlterPanel 발표 스킬", () => {
   };
   const sent = (fetch: ReturnType<typeof renderAlterPanel>["fetch"]) => turnRequests(fetch).map(({ body }) => [body.skill, body.message]);
 
-  test("한글을 조합하다 Enter를 눌러도 쓴 말 전체가 계획 카드로 간다", async () => {
+  test("한글을 조합하다 Enter를 눌러도 쓴 말 전체가 바로 스킬로 간다. 설정 카드를 한 번 더 누르지 않는다", async () => {
     const release = guardImeEnter();
     const { fetch } = renderAlterPanel({ pageContext: deckPage() });
     await flush();
@@ -245,8 +285,10 @@ describe("AlterPanel 발표 스킬", () => {
     // 크롬이 알리는 차례: 조합 중 Enter → 조합 끝 → Enter
     fireEvent.keyDown(box, { key: "Enter", keyCode: 229, isComposing: true });
     fireEvent.compositionEnd(box, { data: "료" });
-    fireEvent.keyDown(box, { key: "Enter", keyCode: 13 });
-    await press("만들기");
+    expect(sent(fetch)).toEqual([]);
+    await act(async () => {
+      fireEvent.keyDown(box, { key: "Enter", keyCode: 13 });
+    });
     expect(sent(fetch)).toEqual([["deck-draft", "광합성 발표 자료"]]);
     release();
   });
@@ -257,7 +299,6 @@ describe("AlterPanel 발표 스킬", () => {
       await flush();
       fetch.queue("POST", "/alter", [asks, () => sseResponse(sse("done", { message: "만들었습니다.", skill: "deck-draft" }))]);
       await sendMessage("발표 하나 만들어 줘");
-      await press("만들기");
       if (answer === "card") await press("견본으로 먼저 써 줘");
       else {
         fireEvent.change(composer(), { target: { value: "중학교 3학년" } });
