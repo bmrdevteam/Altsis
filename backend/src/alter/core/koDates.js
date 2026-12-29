@@ -12,7 +12,7 @@
 import { columnYear } from "./columnYear.js"; import { pastRecordYear } from "./pastRecord.js"; import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js"; import { distantYearBefore, yearInDoc, rangeEndYear } from "./distantYear.js";
 import { inFractionMath } from "./fractionMath.js";
 import { afterEvent, onDatedLine } from "./datedLine.js"; import { inDateColumn } from "./dateColumn.js";
-import { nearDates, yearByWeekday } from "./dateYear.js"; import { plannedYear } from "./plannedYear.js";
+import { nearDates, yearByWeekday } from "./dateYear.js"; import { plannedYear, yearSaidBefore } from "./plannedYear.js";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEAR_DAYS = 366, FAR_MS = 21 * DAY_MS; // 잘못 센 날짜는 한두 주 어긋난다. 더 멀면 오늘이 아니라 다른 일을 기준으로 센 것이다(ch-38a)
@@ -112,7 +112,7 @@ export const yearOnOtherYearDates = (text, now = new Date(), zone = undefined, s
       const t = resolveDate({ ...p, year: yearByWeekday(said, p, today, { forms: WITH_DAY, resolve: resolveDate }) || pastRecordYear(said, p, today) }, today);
       if (t == null) return m[0];
       const year = new Date(t).getUTCFullYear();
-      if (year === thisYear) return m[0];
+      if (year === thisYear || year === yearSaidBefore(whole, offset)) return m[0];
       added += 1;
       const rest = m[0].slice(m[1].length);
       return form === "ko" ? `${year}년 ${m[1].trim()}${rest}` : `${year}. ${p.month}. ${p.day}.${rest}`;
@@ -229,9 +229,9 @@ export const SHORT_NO_DAY = {
 
 // 괄호 없이 쓴 요일도 요일이다: "12/7 월~12/13 일", "12/12, 토", "월요일 12/7". 이런 곳에 (월)을 또 붙이면
 // "12/7(월) 월~"처럼 요일이 두 번 나온다(2026-12-11 4차 측정). 날짜 앞뒤에 요일이 있으면 붙이지 않는다.
-// 뒤: 요일 글자 다음에 한글이 오면 다른 낱말이다("12/15 수업", "12월 9일 월말").
-const DAY_AFTER = /^\s*[,·]?\s*\(?\s*[일월화수목금토](?:요일|\)|(?![가-힣]))/;
-const DAY_BEFORE = /(?:[일월화수목금토]요일|\(\s*[일월화수목금토]\s*\))\s*,?\s*$/;
+// 뒤: 요일 글자 다음에 한글이 오면 다른 낱말이다("12/15 수업", "12월 9일 월말"). 표의 옆 칸이 요일이어도 요일이다(「| 3/2 | 화 |」, 2026-12-29 ch-35a).
+const DAY_AFTER = /^\s*[,·|]?\s*\(?\s*[일월화수목금토](?:요일|\)|(?![가-힣]))/;
+const DAY_BEFORE = /(?:[일월화수목금토]요일|[(|]\s*[일월화수목금토]\s*[)|])\s*,?\s*$/;
 
 /** 날짜(start~end) 바로 앞이나 뒤에 요일이 이미 쓰여 있는가. */
 export const weekdayBeside = (whole, start, end) =>
