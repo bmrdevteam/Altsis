@@ -91,14 +91,20 @@ export const SCHOOL_NOTIFICATION_SECTIONS: SchoolNotificationSection[] = [
   },
 ];
 
-/** 보드 알림은 기본 꺼짐, 나머지는 기본 켜짐. */
+/** 나머지 알림 가운데 학교가 켜야 가는 것. 서버 services/schoolNotifications.js의 OFF_BY_DEFAULT와 같다. */
+const OFF_BY_DEFAULT: ReadonlySet<keyof TSchoolNotificationEvents> = new Set(["formDeadline"] as const);
+
+const eventOn = (school: SchoolValues | undefined, key: keyof TSchoolNotificationEvents): boolean =>
+  school?.notificationEvents?.[key] ?? !OFF_BY_DEFAULT.has(key);
+
+/** 보드 알림은 기본 꺼짐, 나머지는 기본 켜짐(OFF_BY_DEFAULT는 꺼짐). */
 export const isSchoolNotificationOn = (
   school: SchoolValues | undefined,
   item: SchoolNotificationItem,
 ): boolean =>
   item.group === "boardNotificationEvents"
     ? school?.boardNotificationEvents?.[item.key] === true
-    : school?.notificationEvents?.[item.key] !== false;
+    : eventOn(school, item.key);
 
 /**
  * 개인 설정의 이 유형을 학교가 꺼 두었는지. 켜도 받을 수 없는 스위치를 화면에서 알려 준다.
@@ -117,13 +123,13 @@ export const isOffAtSchool = (
     case "classApproval":
     case "classApprovalCancel":
     case "formDeadline":
-      return school.notificationEvents?.[type] === false;
+      return !eventOn(school, type);
     case "newPost":
     case "boardInvitation":
       return boardOff(type);
     case "altFormApprovalRequest":
     case "altFormApprovalResult":
-      return boardOff(type) && school.notificationEvents?.docApproval === false;
+      return boardOff(type) && !eventOn(school, "docApproval");
     default:
       return false;
   }

@@ -7,7 +7,7 @@
  *
  * 저장하는 곳은 School 안의 두 칸이다.
  * - boardNotificationEvents: 보드가 보내는 알림. 기본 꺼짐이고 보드 설정도 켜져야 간다(notifications.js isBoardNotificationEnabled).
- * - notificationEvents: 나머지. 기본 켜짐이라 값이 없는 학교는 지금처럼 알림이 간다.
+ * - notificationEvents: 나머지. 기본 켜짐이라 값이 없는 학교는 지금처럼 알림이 간다. 학교가 켜야 가는 것은 OFF_BY_DEFAULT에 적는다.
  */
 import { logger } from "../log/logger.js";
 import { School } from "../models/index.js";
@@ -23,6 +23,9 @@ export const SCHOOL_NOTIFICATION_KEYS = [
   "formReminder",
   "formDeadline",
 ];
+
+/** notificationEvents 가운데 학교가 켜야 가는 것. 화면의 utils/schoolNotifications.ts와 같다. */
+const OFF_BY_DEFAULT = new Set(["formDeadline"]);
 
 export const BOARD_NOTIFICATION_KEYS = [
   "newPost",
@@ -59,7 +62,7 @@ export const schoolNotificationKeyOf = (notificationType, entityType) => {
 };
 
 /**
- * 학교가 이 알림을 켜 두었는지. 값이 없으면 켜짐.
+ * 학교가 이 알림을 켜 두었는지. 값이 없으면 켜짐(OFF_BY_DEFAULT는 꺼짐).
  * @param {string} academyId
  * @param {*} schoolId school._id
  * @param {string} key SCHOOL_NOTIFICATION_KEYS 중 하나
@@ -68,13 +71,13 @@ export const schoolNotificationKeyOf = (notificationType, entityType) => {
 export const isSchoolNotificationOn = async (academyId, schoolId, key) => {
   if (!schoolId) {
     logger.warn(`school notification "${key}" sent without a school`);
-    return true;
+    return !OFF_BY_DEFAULT.has(key);
   }
   const school = await School(academyId)
     .findById(schoolId)
     .select("notificationEvents")
     .lean();
-  return school?.notificationEvents?.[key] !== false;
+  return school?.notificationEvents?.[key] ?? !OFF_BY_DEFAULT.has(key);
 };
 
 /** 이 일정의 알림이 학교 사람 모두에게 가는지. 학교가 「학교 일정」을 끄면 일정을 만든 사람만 받는다. */

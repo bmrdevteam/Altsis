@@ -548,7 +548,7 @@ PUT /api/notifications/settings
 }
 ```
 
-- `notificationEvents`(기본 `true`): `classInvitation`, `classCancellation`, `classApproval`, `classApprovalCancel`, `docApproval`(문서 발급 결재), `schoolEvent`(학교 일정의 학교 전체 알림), `formReminder`(미제출자에게 보내는 제출 요청), `formDeadline`(활동을 맡은 교사에게 가는 마감 전 미제출 알림과 제출 요청의 결과)
+- `notificationEvents`(기본 `true`): `classInvitation`, `classCancellation`, `classApproval`, `classApprovalCancel`, `docApproval`(문서 발급 결재), `schoolEvent`(학교 일정의 학교 전체 알림), `formReminder`(미제출자에게 보내는 제출 요청), `formDeadline`(이것만 기본 `false`. 활동을 맡은 교사에게 가는 마감 전 미제출 알림과 제출 요청의 결과)
 - `boardNotificationEvents`(기본 `false`, 보드의 `notificationEvents`도 `true`여야 발송): `newPost`, `boardInvitation`, `altFormApprovalRequest`, `altFormApprovalResult`, `formDeadlineCalendar`
 
 `formDeadline`은 `services/formNotices.js`가 `scheduler:reminders` 큐에 활동마다 하나씩 넣고 `services/scheduler.js`가 울립니다. 마감 알림은 필수 활동만, 마감 전날 9시(그때가 지났으면 당일 9시)이고 울릴 때 미제출이 없으면 보내지 않습니다. 제출 요청의 결과는 보낸 뒤 5시간이 지난 첫 9시나 16시에 보낸 사람에게 한 번 갑니다.
