@@ -113,6 +113,11 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
     expect(lineOf(await submitFormResponse.propose(say("부장과 교감은 미지정으로 둬", { heard: "부장은 이바다, 교감은 정나무로 해 줘", userHeard: "부장은 이바다, 교감은 정나무로 해 줘" }), filled))).toContain("부장 (미지정) → 교감/연구소장 (미지정)");
   });
 
+  test("「결재선은 비워 둬」라고 했으면 누구로 할지 다시 묻지 않는다(#2847 57·58묶음)", async () => {
+    for (const turn of [say("품의서 써 줘. 결재선은 비워 둬."), say("앞치마는 빼 줘", { heard: "품의서 써 줘. 결재선은 비워 둬." })]) expect(JSON.stringify(await submitFormResponse.propose(turn, filled))).toContain("누구로 할지 다시 묻지 말고");
+    expect(JSON.stringify(await submitFormResponse.propose(say("품의서 써 줘. 비고 칸은 비워 둬."), filled))).toContain("누구로 할지 한 번만 물으세요");
+  });
+
   test("이름이 앞에 온 말과 Alter의 앞 답을 뒤바꿔 읽지 않는다(forms21 tf-purchase-fix에서 정나무가 부장이 됐다)", async () => {
     const both = "부장 이바다 → 교감/연구소장 정나무";
     for (const text of ["이바다 부장, 정나무 교감으로 기안 올려 줘", "이바다 부장 → 정나무 교감"]) expect(lineOf(await submitFormResponse.propose(say(text), filled))).toContain(both);

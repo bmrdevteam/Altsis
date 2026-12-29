@@ -155,3 +155,13 @@ describe("받은 글로 다 한 일은 카드 이야기 한 문장 때문에 잃
     expect(hit.payload.note).toContain("「전체를 줄이고 표로 정리해 줘」");
   });
 });
+
+test("표의 머리글만 쓰고 끝난 답은 한 번 돌려보낸다(#2847 54·58묶음)", () => {
+  const empty = FINAL_CHECKS.find((one) => one.id === "empty");
+  const head = "| 학생 | 5번 | 총점 |\n|---|---|---|";
+  expect(empty.check(head, {})).toMatchObject({ tag: "_empty", finalOnly: true });
+  expect(empty.check(`다시 계산했습니다.\n\n${head}\n`, {})).not.toBeNull();
+  expect(empty.check(`${head}\n| 가람 | 36 | 96 |`, {})).toBeNull();
+  expect(empty.check("위와 같습니다.\n\n---", {})).toBeNull();
+  expect(empty.check(head, { draft: {} })).toBeNull();
+});

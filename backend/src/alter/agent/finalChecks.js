@@ -11,7 +11,7 @@
  * 도구 결과·카드가 먼저 싣고(턴 앞 사실, 도구 요약), 여기서는 그래도 빠진 경우만 잡는다.
  */
 import { shownAs } from "../core/sayLine.js";
-import { EMPTY_ANSWER_NOTE } from "../core/emptyAnswer.js";
+import { EMPTY_ANSWER_NOTE, TABLE_HEAD_NOTE, endsAtTableHead } from "../core/emptyAnswer.js";
 import { keepBody } from "../core/keptAnswer.js";
 import { driveSaveUnmet } from "../core/driveSave.js";
 import { cutOffCall, doneWriteClaims, unbackedCard, unbackedLookup, unbackedWrite } from "../core/unbackedLookup.js";
@@ -134,7 +134,10 @@ export const FINAL_CHECKS = [
   {
     // 빈 답은 한 번 돌려보내 까닭과 다음 행동을 쓰게 한다(#1247, core/emptyAnswer.js).
     id: "empty",
-    check: (text, turn) => (!text.trim() && !quiet(turn) ? { tag: "_empty", payload: { note: EMPTY_ANSWER_NOTE }, finalOnly: true } : null),
+    check: (text, turn) => {
+      const note = !text.trim() ? EMPTY_ANSWER_NOTE : endsAtTableHead(text) ? TABLE_HEAD_NOTE : "";
+      return note && !quiet(turn) ? { tag: "_empty", payload: { note }, finalOnly: true } : null;
+    },
   },
   {
     // 먼저 읽어야 할 도구를 안 불렀거나(턴 앞 사실의 mustRead), 찾지 않고 없다고 했거나(#1189),

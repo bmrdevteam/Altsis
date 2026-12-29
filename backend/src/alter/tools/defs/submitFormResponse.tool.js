@@ -140,8 +140,11 @@ const proposeFormal = async (ctx, given, hit, lead) => {
 
 /** 「결재자는 미지정으로 둬」(#2847 38묶음: 그래도 세 번 이어 물음). */
 const LEFT_OPEN = "미지정";
+/** 「결재선은 비워 둬」(57·58묶음: 비워 두라고 했는데 후보 일곱 명을 늘어놓고 다시 물음). */
+const SIGN_LINE = "결재";
+const EMPTIED = "비워";
 /** 앞 턴에 한 말도 본다: 세 번째 턴에 다시 말하지 않자 후보를 또 늘어놓았다(41묶음). */
-const leftOpen = (ctx) => [ctx.userMessage ?? ctx.message, ctx.heard].join("\n").includes(LEFT_OPEN);
+const leftOpen = (ctx) => [ctx.userMessage ?? ctx.message, ctx.heard].join("\n").split(/[.,!?\n]/).some((part) => part.includes(LEFT_OPEN) || (part.includes(SIGN_LINE) && part.includes(EMPTIED)));
 
 const commitFormal = async (ctx, data, hit) => {
   const built = buildFormalResponse(hit.form, data, await formalFacts(ctx, hit));
