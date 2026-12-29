@@ -25,29 +25,18 @@ import {
   getCourseTodosCached,
 } from "pages/courses/courseTodosCache";
 import GoalsSidebarWidget from "./GoalsSidebarWidget";
+import useSidebarOpen from "./useSidebarOpen";
 
 type Props = {};
 
 const Sidebar = (props: Props) => {
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+  const { open: sidebarOpen, toggle, uncover } = useSidebarOpen();
   const { currentUser, currentRegistration, currentSchool, currentSeason } =
     useAuth();
   const { AltSheetRowAPI, SyllabusAPI } = useAPIv2();
   const [boardsTodoCount, setBoardsTodoCount] = useState(0);
   const [coursesTodoCount, setCoursesTodoCount] = useState(0);
-
-  useEffect(() => {
-    setSidebarOpen(window.localStorage.getItem("AppSidebarStatus") === "open");
-  }, []);
-
-  useEffect(() => {
-    if (sidebarOpen) {
-      window.localStorage.setItem("AppSidebarStatus", "open");
-    } else {
-      window.localStorage.setItem("AppSidebarStatus", "close");
-    }
-  }, [sidebarOpen]);
 
   const currentSeasonId =
     currentRegistration?.season || currentSeason?._id || undefined;
@@ -114,24 +103,11 @@ const Sidebar = (props: Props) => {
   const onGuide = location.pathname === "/guide" || location.pathname.startsWith("/guide/") || location.pathname.split("/")[3] === "guide";
   return (
     <Nav open={sidebarOpen}>
-      <NavLogo
-        open={sidebarOpen}
-        onClick={() => {
-          setSidebarOpen((prev: boolean) => {
-            return !prev;
-          });
-        }}
-      />
+      <NavLogo open={sidebarOpen} onClick={toggle} />
 
       <div className={style.nav_links}>
         {/* <Search /> */}
-        <div
-          onClick={() => {
-            if (window.innerWidth < 800) {
-              setSidebarOpen(false);
-            }
-          }}
-        >
+        <div onClick={uncover}>
           {SidebarData(currentUser?.auth, currentRegistration?.role).map(
             (data: INavLink, index: number) => {
               return (
@@ -196,21 +172,8 @@ const Sidebar = (props: Props) => {
           )}
         </div>
       </div>
-      <GoalsSidebarWidget
-        open={sidebarOpen}
-        onNavigate={() => {
-          if (window.innerWidth < 800) {
-            setSidebarOpen(false);
-          }
-        }}
-      />
-      <NavProfile
-        onNavigate={() => {
-          if (window.innerWidth < 800) {
-            setSidebarOpen(false);
-          }
-        }}
-      />
+      <GoalsSidebarWidget open={sidebarOpen} onNavigate={uncover} />
+      <NavProfile onNavigate={uncover} />
     </Nav>
   );
 };
