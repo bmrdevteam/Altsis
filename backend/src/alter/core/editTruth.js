@@ -21,17 +21,40 @@ const valuesOf = (text) => {
   return found;
 };
 
+/** 시각(10:30)은 글자가 뒤따르지 않아 위 셈에 들지 않는다. 도착을 11:00으로 고치고 「등산 (08:30~10:30)」이 남았다(2026-12-29 ch-09a·ch-09c). */
+const CLOCK = /(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/g;
+const clocksOf = (text) => {
+  const found = new Map();
+  for (const [said, hour, minute] of String(text || "").matchAll(CLOCK)) {
+    const key = `${Number(hour)}:${minute}`;
+    found.set(key, { said, unit: ":", count: (found.get(key)?.count || 0) + 1 });
+  }
+  return found;
+};
+/** 한 자리 수(「6모둠」)는 흔해서, 이번 말이 같은 단위의 새 값을 준 것만 센다(2026-12-29 ch-19a). */
+const SMALL = /(?<![\d,.:])(\d)\s*(\p{L})/gu;
+const smallOf = (text) => {
+  const found = new Map();
+  for (const [, number, unit] of String(text || "").matchAll(SMALL)) {
+    if (SHARED_UNITS.has(unit)) continue;
+    const key = `${number} ${unit}`;
+    found.set(key, { said: `${number}${unit}`, unit, count: (found.get(key)?.count || 0) + 1 });
+  }
+  return found;
+};
+
 const BIG = 1000;
 const isBig = (one) => Number(one.said.replace(/\D/g, "")) >= BIG;
 /** 새 값으로 일부만 바꾸고 남겨 둔 앞 값. 앞 값의 수가 줄었고, 이번 말에 나온 같은 단위의 새 값이 새로 들어갔을 때만 센다. */
-export const leftoverValues = ({ prior, next, request }) => {
-  const [before, after, said] = [prior, next, request].map(valuesOf);
+const leftBy = (read, { prior, next, request }, unasked) => {
+  const [before, after, said] = [prior, next, request].map(read);
   // 큰 금액은 사용자가 말하지 않은 셈한 값이어도 본다: 잔액 표는 32,000원인데 아래 문장은 「잔액 43,000원」이었다(2026-12-28 chain1 ch-07a).
-  const fresh = [...after].filter(([key, one]) => !before.has(key) && (said.has(key) || isBig(one)));
+  const fresh = [...after].filter(([key, one]) => !before.has(key) && (said.has(key) || unasked(one)));
   return [...before]
     .filter(([key, one]) => !said.has(key) && after.has(key) && after.get(key).count < one.count)
     .flatMap(([, one]) => fresh.filter(([, now]) => now.unit === one.unit).slice(0, 1).map(([, now]) => ({ left: one.said, now: now.said })));
 };
+export const leftoverValues = (texts) => [...leftBy(valuesOf, texts, isBig), ...leftBy(clocksOf, texts, () => true), ...leftBy(smallOf, texts, () => false)];
 export const leftoverLine = (rows) =>
   rows.length ? `바꾼 값이 한곳에만 들어가고 앞 값이 남아 있습니다: ${rows.map((row) => `「${row.left}」(새 값 「${row.now}」)`).join(", ")}. 같은 것을 말하는 자리면 모두 새 값으로 고치세요.` : "";
 
