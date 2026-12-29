@@ -12,6 +12,7 @@ import Owner from "../pages/owner/Index";
 import Academies from "../pages/owner/academies/Index";
 import Academy from "../pages/owner/academies/Pid";
 import AcademySchool from "../pages/owner/academies/School";
+import OwnerUsage from "../pages/owner/usage/Index";
 import OwnerTemplates from "../pages/owner/templates/Index";
 import PlatformSettings from "../pages/owner/platform/Index";
 
@@ -201,6 +202,14 @@ function RouterPage() {
                 element={
                   <RequireAuth auth={["owner"]}>
                     <Academy />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="usage"
+                element={
+                  <RequireAuth auth={["owner"]}>
+                    <OwnerUsage />
                   </RequireAuth>
                 }
               ></Route>
