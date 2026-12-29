@@ -39,12 +39,14 @@ const stripInline = (line: string) =>
 const TABLE_DELIM_ALL = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/gm;
 const HEADING_LINE = /^#{1,6}\s+\S/m;
 /**
- * 결과 카드로 접는 기준. 제목이 있는 긴 답이나 아주 긴 답, 표가 여럿이면서 긴 답. 글자는 표의 칸 줄과 기호를 뺀, 눈에 보이는 것만 센다.
+ * 결과 카드로 접는 기준. 제목이 있는 긴 답이나 아주 긴 답, 표가 여럿이면서 긴 답. 글자는 표 밖의 줄글만 센다.
  * 표가 둘이면 길이와 상관없이 접어, 6명 채점표를 부탁한 교사에게 글도 표도 없이 카드 하나만 보였다(2026-12-29 #2847 59·60·63묶음).
+ * 표 안의 글자까지 세자, 7명 채점표에 제목 한 줄이 붙은 날에만 다시 카드로 접혔다(같은 날 77묶음). 표는 한눈에 훑으므로 줄이 아주 많을 때만 접는다.
  */
 const CARD_WITH_HEADING_CHARS = 700;
 const CARD_WITH_TABLES_CHARS = 900;
 const CARD_CHARS = 1400;
+const CARD_TABLE_ROWS = 40;
 const LEAD_MAX_CHARS = 240;
 
 export type TAnswerLayout = {
@@ -59,7 +61,10 @@ export type TAnswerLayout = {
 /** 코드 블록을 빼고 본 글(표·제목 세기에 쓴다). */
 const withoutFences = (text: string) => text.replace(/(```|~~~)[\s\S]*?\1/g, "");
 
-const visibleLength = (text: string) => text.replace(TABLE_DELIM_ALL, "").replace(/[|*#`]/g, "").replace(/\s+/g, " ").trim().length;
+const HTML_TABLE = /<table\b[\s\S]*?<\/table>/gi;
+const PIPE_ROW = /^\s*\|.*\|\s*$/gm;
+const tableRows = (text: string) => (text.match(PIPE_ROW) || []).length + (text.match(/<tr\b/gi) || []).length;
+const proseLength = (text: string) => text.replace(HTML_TABLE, "").replace(PIPE_ROW, "").replace(TABLE_DELIM_ALL, "").replace(/[|*#`]/g, "").replace(/\s+/g, " ").trim().length;
 
 /** 첫 문단: 제목·표·목록·코드가 오기 전의 첫 글 묶음. 너무 길면 요약이 아니므로 비운다. */
 const leadParagraph = (text: string) => {
@@ -79,10 +84,10 @@ export const answerLayout = (content: string, isHtmlDocument = false): TAnswerLa
   const text = String(content || "");
   const plain = withoutFences(text);
   const tableCount = (plain.match(TABLE_DELIM_ALL) || []).length + (plain.match(/<table\b/gi) || []).length;
-  const length = visibleLength(text);
+  const length = proseLength(text);
   const hasHeading = HEADING_LINE.test(plain);
   const card =
-    isHtmlDocument || length >= CARD_CHARS || (hasHeading && length >= CARD_WITH_HEADING_CHARS) || (tableCount >= 2 && length >= CARD_WITH_TABLES_CHARS);
+    isHtmlDocument || length >= CARD_CHARS || tableRows(plain) >= CARD_TABLE_ROWS || (hasHeading && length >= CARD_WITH_HEADING_CHARS) || (tableCount >= 2 && length >= CARD_WITH_TABLES_CHARS);
   const lead = card && !isHtmlDocument ? leadParagraph(text) : "";
   const found = answerTitle(text);
   // 제목 없는 답은 첫 줄이 곧 제목이다. 그 줄을 이미 말풍선에 남겼으면 카드에는 같은 글을 되풀이하지 않는다.
