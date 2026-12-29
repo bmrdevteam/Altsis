@@ -1,3 +1,3 @@
-/alter-eval set=regress only=rg-calendar-six
-code=89cd3afd25e18c0ab8666eafe7ae96ca1b4c015e
-# 전체 다시 재기 cal6n4 (2026-12-29T12:51:48Z)
+/alter-eval set=chain only=ch-48b,ch-49b,ch-50b,ch-51b,ch-52b,ch-53b,ch-54b,ch-55b
+code=6a9dbdf34b1edcb1995b91364d89967b6c76cd15
+# 전체 다시 재기 old2b6p2 (2026-12-29T12:55:20Z)
