@@ -22,7 +22,7 @@ const escapeAttr = (text: string) =>
 export const prepareReadonlyMarkdown = (content: string): string => {
   const repaired = repairCanvasMarkdown(content || "");
   const { withPlaceholders, preserved } = preserveMarkdownCode(repaired);
-  const next = preprocessCallouts(withPlaceholders).replace(
+  const next = preprocessCallouts(withPlaceholders, preserved).replace(
     MENTION_RE,
     (_m, name: string, id: string) =>
       `<span data-type="mention" data-id="${escapeAttr(id)}" data-label="${escapeAttr(
