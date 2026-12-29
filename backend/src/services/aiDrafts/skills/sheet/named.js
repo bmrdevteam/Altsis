@@ -57,8 +57,8 @@ export const namedPages = (ops) => {
       name: page.name, title: page.title, sub: page.sub,
       ...(page.figures?.length && { figures: page.figures.map((figure) => ({ ...figure, value: name(figure.value, page.name) })) }),
       columns: page.columns.map(({ label, kind }, c) => {
-        const total = name(page.total?.[c], page.name);
-        return { label, kind, ...(shared[c] && { formula: shared[c] }), ...(total && { total }) };
+        const [total, total2] = [page.total, page.total2].map((row) => name(row?.[c], page.name));
+        return { label, kind, ...(shared[c] && { formula: shared[c] }), ...(total && { total }), ...(total2 && { total2 }) };
       }),
       rows: cells.slice(0, filled),
       blank: cells.length - filled,

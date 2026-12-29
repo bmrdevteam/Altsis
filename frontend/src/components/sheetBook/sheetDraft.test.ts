@@ -121,6 +121,13 @@ test("견본 스타일의 쪽을 표의 자리에 그리고, 긴 글의 줄은 �
   expect(widths.get(2)).toBeLessThanOrEqual(400);
 });
 
+test("합계 줄 아래 둘째 줄(반 평균)도 같은 모양으로 그린다", async () => {
+  const { desk, get } = deskWith();
+  await runSheetOps(desk, [{ op: "page", page: { ...PAGE, total2: ["반 평균", null, "=AVERAGE(D$6:D$7)"] } }], LOOKS.ink);
+  expect([get(7, 1)?.v, get(8, 1)?.v, get(8, 3)?.f]).toEqual(["합계", "반 평균", "=AVERAGE(D$6:D$7)"]);
+  expect(get(8, 3)?.s).toEqual(get(7, 3)?.s);
+});
+
 test("스타일을 입은 시트의 새 표는 그 스타일의 머리 줄을 쓴다", async () => {
   const { desk, get } = deskWith();
   await runSheetOps(desk, [{ op: "set", at: "B2", look: "table", rows: [["항목"], ["공책"]] }], LOOKS.indigo);
