@@ -42,6 +42,7 @@ export const SAYING_TABLE = {
   "say.value.atRange": { ko: "{{at}} ~ {{to}}", en: "{{at}} – {{to}}" },
   "say.value.schoolEventOnce": { ko: "학교 일정, 이 회차만", en: "School event, this occurrence only" },
   "say.value.personalEventOnce": { ko: "개인 일정, 이 회차만", en: "Personal event, this occurrence only" },
+  "say.value.eventDays": { ko: "{{title}}({{day}}~{{dayTo}})", en: "{{title}} ({{day}} – {{dayTo}})" },
   "say.value.emptied": { ko: "(비움)", en: "(cleared)" },
   "say.value.none": { ko: "(없음)", en: "(none)" },
   // 확인 카드 주석(표 아래 사실 문단)의 조각. 겹침·되돌릴 수 없음처럼 누르기 전에 봐야 할 사실이다.
@@ -50,6 +51,7 @@ export const SAYING_TABLE = {
   "say.note.clashMore": { ko: "이 시간과 겹치는 일정: {{list}} 외 {{n}}건.", en: "Overlaps with: {{list}} and {{n}} more." },
   "say.note.similar": { ko: "이 가운데 「{{title}}」은(는) 이름이 비슷해 같은 일정일 수 있습니다. 같은 일정이면 새로 넣지 말고 그 일정의 시각을 고치면 됩니다.", en: "Of these, “{{title}}” has a similar name and may be the same event. If it is, edit that event's time instead of adding a new one." },
   "say.note.dayEvents": { ko: "이 날 학교 일정: {{list}}.", en: "School events that day: {{list}}." },
+  "say.note.dayEventsTwo": { ko: "이 날 학교 일정: {{list}}, {{other}}.", en: "School events that day: {{list}}, {{other}}." },
   "say.note.batchClash": { ko: "이 카드에 함께 담긴 일정과 시간이 겹칩니다: {{list}}.", en: "Overlaps with events in this same card: {{list}}." },
   "say.note.batchClashMore": { ko: "이 카드에 함께 담긴 일정과 시간이 겹칩니다: {{list}} 외 {{n}}건.", en: "Overlaps with events in this same card: {{list}} and {{n}} more." },
   "say.note.schoolEvent": { ko: "학교 일정이라 이 학교 사람 모두의 캘린더에 보입니다. 학교 전체 알림은 보내지 않습니다.", en: "As a school event, it appears on everyone's calendar at this school. No school-wide notification is sent." },

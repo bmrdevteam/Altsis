@@ -87,19 +87,22 @@ const dayOf = (e, at) => ({
 export const dayEventsLine = (events = [], day = "", shown = [], at = undefined) => {
   if (!day) return "";
   const skip = new Set(shown);
-  const phrases = [
-    ...new Set(
-      (events || [])
-        .filter((e) => e && !skip.has(e) && (!e.recurrence?.type || e.recurrence.type === "none"))
-        .filter((e) => {
-          const { from, to } = dayOf(e, at);
-          return from && from <= day && to >= day && (e.isAllDay === true || from !== to);
-        })
-        .map((e) => eventPhrase(e, at).slice(0, 40))
-        .filter(Boolean)
-    ),
-  ].slice(0, 2);
-  return phrases.length ? sayAs(` 이 날 학교 일정: ${phrases.join(", ")}.`, "say.note.dayEvents", { list: phrases.join(", ") }).text : "";
+  const byPhrase = new Map();
+  for (const e of events || []) {
+    if (!e || skip.has(e) || (e.recurrence?.type && e.recurrence.type !== "none")) continue;
+    const { from, to } = dayOf(e, at);
+    if (!from || from > day || to < day || (e.isAllDay !== true && from === to)) continue;
+    const phrase = eventPhrase(e, at).slice(0, 40);
+    if (!phrase || byPhrase.has(phrase)) continue;
+    const title = String(e.title).trim().slice(0, 60);
+    // 여러 날 행사는 날짜를 값으로 넘겨 화면이 그 언어로 적는다(글자로 넘기면 영어 카드에 「12월 16일」이 섞인다).
+    byPhrase.set(phrase, from === to ? title : { key: "say.value.eventDays", params: { title, day: from, dayTo: to } });
+  }
+  const shownEvents = [...byPhrase].slice(0, 2);
+  if (!shownEvents.length) return "";
+  const list = shownEvents.map(([phrase]) => phrase).join(", ");
+  const params = Object.assign({}, ...shownEvents.map(([, value], i) => ({ [`${i ? "other" : "list"}${typeof value === "string" ? "" : "Say"}`]: value })));
+  return sayAs(` 이 날 학교 일정: ${list}.`, shownEvents.length > 1 ? "say.note.dayEventsTwo" : "say.note.dayEvents", params).text;
 };
 
 /**
