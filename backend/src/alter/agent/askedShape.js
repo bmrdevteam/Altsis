@@ -68,6 +68,7 @@ export const matchAskedShape = async ({ text, message, before = "", generate }) 
   } catch {
     return text;
   }
+  if (process.env.NODE_ENV !== "production") console.log(`[askedShape] ${JSON.stringify({ said: said.slice(0, 80), unmet: unmetIn(data, `${earlier}\n${said}`), edits: data?.edits })}`);
   if (!unmetIn(data, `${earlier}\n${said}`).length) return text;
   const known = new Set(numbersIn([body, said, earlier].join("\n")));
   const edits = list(data.edits).filter((one) => typeof one?.find === "string" && one.find.trim() && typeof one.replace === "string" && one.find !== one.replace && !bringsNumber(one, known));
