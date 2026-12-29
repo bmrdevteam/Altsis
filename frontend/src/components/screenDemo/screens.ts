@@ -1,5 +1,5 @@
 /**
- * 시연 화면 자료(public/altsis/screens.json, 원본은 altsis-site/screens.json)를 읽는다.
+ * 시연 화면 자료(public/altsis/screens.json, 원본은 altsis-site/screens.json. 영어판은 그 옆의 en/)를 읽는다.
  * 같은 줄과 아이콘이 여러 화면에 되풀이되어, 자료에는 한 번만 담고 번호로 가리킨다.
  */
 import { Film, TScreens } from "./film";
@@ -32,16 +32,20 @@ export const newFilm = (screens: TScreens) => {
   return film;
 };
 
-let loading: Promise<Film> | null = null;
+/** 언어마다 자료가 다르므로 주소로 가른다 */
+const loading = new Map<string, Promise<Film>>();
 
-export const loadFilm = (): Promise<Film> => {
-  loading ??= (async () => {
-    const answer = await fetch(`${process.env.PUBLIC_URL || ""}/altsis/screens.json`);
-    if (!answer.ok) throw new Error(`screens.json ${answer.status}`);
+export const loadFilm = (address: string): Promise<Film> => {
+  const before = loading.get(address);
+  if (before) return before;
+  const film = (async () => {
+    const answer = await fetch(address);
+    if (!answer.ok) throw new Error(`${address} ${answer.status}`);
     return newFilm(unpackScreens((await answer.json()) as TScreenPack));
   })().catch((err) => {
-    loading = null;
+    loading.delete(address);
     throw err;
   });
-  return loading;
+  loading.set(address, film);
+  return film;
 };

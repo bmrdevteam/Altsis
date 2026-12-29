@@ -1,6 +1,6 @@
 /** 첫 페이지와 도입 문서(altsis-site/): 모양이 빠진 것, 없는 장면, 열리지 않는 링크, 빈칸이 없는지 본다. */
 import { existsSync, readFileSync } from "fs";
-import { join } from "path";
+import { dirname, join } from "path";
 import { SCENES } from "components/screenDemo/scenes";
 import { GUIDE_DOCS } from "pages/guide/guideDocs.generated";
 import { innerHref } from "./altsisPath";
@@ -14,12 +14,12 @@ const lessons = lessonsFor(readChapters(GUIDE_DOCS), "all").map(({ id }) => id);
 const features = readFeatures(GUIDE_DOCS).flatMap((group) => group.features.map(({ id }) => id));
 const all = (html: string, attribute: string) => Array.from(html.matchAll(new RegExp(`\\s${attribute}="([^"]*)"`, "g")), ([, value]) => value);
 
-test.each(["home.html", "start.html"])("%s", (name) => {
+test.each(["home.html", "start.html", "en/home.html", "en/start.html"])("%s", (name) => {
   const html = read(name);
   const classes = new Set(all(html, "class").flatMap((value) => value.split(" ")));
   expect(Array.from(classes).filter((one) => !new RegExp(`\\.${one}(?![\\w-])`).test(css))).toEqual([]);
   [...all(html, "data-scene"), ...all(html, "data-phone")].forEach((scene) => expect(Object.keys(SCENES)).toContain(scene));
-  all(html, "src").forEach((src) => expect(existsSync(join(SITE, src))).toBe(true));
+  all(html, "src").forEach((src) => expect(existsSync(join(SITE, dirname(name), src))).toBe(true));
   all(html, "href").forEach((href) => {
     if (href.startsWith("#")) return expect(all(html, "id")).toContain(href.slice(1));
     if (href.startsWith("https://")) return expect(href).toMatch(/^https:\/\/github\.com\/bmrdevteam\/altsis/);
@@ -28,4 +28,15 @@ test.each(["home.html", "start.html"])("%s", (name) => {
     if (id) expect(page.endsWith("learn") ? lessons : features).toContain(id);
   });
   expect(html).not.toMatch(/\[[^\]]*입력[^\]]*\]/);
+});
+
+/** 글만 빼고 남긴 뼈대: 표시, 장면, 링크, 알림이 뜨는 시각 */
+const bones = (html: string) =>
+  Array.from(html.matchAll(/<[^>]+>/g), ([tag]) =>
+    tag.replace(/\s(?:aria-label|alt|data-caption|data-play|data-pause)="[^"]*"/g, "").replace(/data-say="([^"]*)"/, (_, say) => `data-say="${say.match(/(?:^|; )[\d.]+/g)}"`),
+  );
+test.each(["home.html", "start.html"])("영어판 %s: 한국어판과 뼈대가 같고 한글이 없다", (name) => {
+  const english = read(`en/${name}`);
+  expect(english).not.toMatch(/[ㄱ-ㅎ가-힣]/);
+  expect(bones(english)).toEqual(bones(read(name)));
 });
