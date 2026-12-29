@@ -1,4 +1,4 @@
-/alter-eval set=chain only=ch-39a,ch-40a,ch-41a,ch-42a,ch-43a,ch-44a,ch-45a,ch-46a,ch-47a
+/alter-eval set=chain only=ch-31a,ch-32a,ch-33a,ch-34a,ch-35a,ch-36a,ch-37a,ch-38a
 code=6a9dbdf34b1edcb1995b91364d89967b6c76cd15
-# 지시문 시험 gac0r1p1 (2026-12-29T10:57:32Z)
-guide=
+# 지시문 시험 gac1r1p0 (2026-12-29T10:57:42Z)
+guide=c1
