@@ -25,6 +25,17 @@ const lineAt = (whole, at) => {
   return whole.slice(whole.lastIndexOf("\n", at - 1) + 1, end < 0 ? whole.length : end);
 };
 
+const PAIR = /(?<![\d./])(\d{1,2})\/(\d{1,2})(?![\d/])/g;
+const MONTHS = 12;
+/**
+ * 같은 글에 뒤 수가 같으면서 달이 될 수 없는 짝이 있으면 점수다. 「전체 15/20 … 전체 20/20 … 전체 12/20」의 셋째가
+ * 「12/20(일)」이 되어 나갔다(2026-12-29 ch-52a).
+ */
+const sharesTotal = (whole, start, end) => {
+  const total = Number(whole.slice(start, end).split("/")[1]);
+  return [...whole.matchAll(PAIR)].some(([, one, all]) => Number(all) === total && (Number(one) > MONTHS || Number(one) === 0));
+};
+
 /** whole의 start~end에 있는 M/D가 셈 속의 분수인가. */
 export const inFractionMath = (whole, start, end) =>
-  afterRatioWord(whole, start) || MATH_BEFORE.test(whole.slice(Math.max(0, start - 4), start)) || MATH_AFTER.test(whole.slice(end, end + 6)) || FRACTION_MATH.test(lineAt(whole, start));
+  afterRatioWord(whole, start) || sharesTotal(whole, start, end) || MATH_BEFORE.test(whole.slice(Math.max(0, start - 4), start)) || MATH_AFTER.test(whole.slice(end, end + 6)) || FRACTION_MATH.test(lineAt(whole, start));

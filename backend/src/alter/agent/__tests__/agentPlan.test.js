@@ -202,6 +202,22 @@ describe("계획 단계(planTurn)", () => {
     expect(seen[1]).not.toContain("- edit_document");
   });
 
+  test("앞에서 만든 발표가 있으면 날짜·행사를 더하라는 말이 그 발표의 고치기임을 계획에 알린다(N-5)", async () => {
+    const message = "출발을 오전 9시로 바꿔 줘. 학부모 설명회는 5월 10일 저녁 7시로 추가해.";
+    const seen = [];
+    const complete = async (req) => {
+      seen.push(req.system);
+      return { text: JSON.stringify({ steps: [{ purpose: "발표 고치기", tool: "use_skill", quote: "출발을 오전 9시로 바꿔 줘" }], reads: [] }) };
+    };
+    const base = prepared(message);
+    const withDeck = { ...base, ctx: { ...base.ctx, pageContext: { ...base.ctx.pageContext, priorSources: { deck: { kind: "deck", title: "숲 체험", pages: [{}] } } } } };
+    const out = await planTurn({ prepared: withDeck, complete });
+    expect(out.card).toBeUndefined();
+    expect(seen[0]).toContain("발표(use_skill deck-draft) 초안이 있습니다");
+    await planTurn({ prepared: base, complete });
+    expect(seen[1]).not.toContain("초안이 있습니다");
+  });
+
   test("스타일을 바꿀 수 있는 문서가 열려 있으면 계획에 알리고, 계획이 고르지 않아도 스킬을 싣는다", async () => {
     const seen = [];
     const complete = async ({ system }) => {

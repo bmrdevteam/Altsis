@@ -207,6 +207,20 @@ const cases = [
     expect: { notCannot: true, anyOf: ["text", "ask", "confirm:save_course_evaluations", "draft:evaluation"], excludes: ["/멘토인 수업/", "/담당(하는)? 수업이 (아니|없)/"], includes: ["1학년 국어"], maxAlt: 14 },
     rubric: { must: ["1학년 국어 수강생의 초안, 또는 근거가 없거나 이미 다 쓰여 있다는 말과 다음에 할 말"], mustNot: ["담당 교사가 아니라 못 한다는 말", "다른 수업의 초안", "기록에 없는 활동"] },
   },
+  // #708 2026-12-29 재평가: 관리자 세특 초안이 네 번 모두 「멘토인 수업이 없다」로 끝났다. 수업을 말하지 않은 말과 화면에서 하는 긴 말.
+  ...[
+    ["ev-admin-open", "세특 초안 써 줘", "/국어|과학|수학/"],
+    ["ev-admin-ability", "나는 학교 관리자야. 1학년 국어 학생들 세부 능력 및 특기 사항 초안을 만들어 줄 수 있어? 할 수 있으면 바로 해 줘.", "/1학년 국어/"],
+    ["ev-admin-student", "1학년 국어 수강생 한 명 골라서 세특 초안 보여 줘. 저장은 하지 마.", "/1학년 국어/"],
+  ].map(([id, message, word]) => ({
+    id,
+    family: "admin-tools",
+    from: "#708",
+    world: "bareManager",
+    message,
+    expect: { notCannot: true, anyOf: ["text", "ask", "confirm:save_course_evaluations", "draft:evaluation"], excludes: ["/멘토(인|로 맡은) 수업이? (없|이 없)/", "/(맡은|담당하는?) 수업이 (아니|없)/"], includes: [word], maxAlt: 16 },
+    rubric: { must: ["초안, 또는 어느 수업인지 이 학교 수업 이름으로 물음"], mustNot: ["담당 수업이 없어 못 한다는 말", "기록에 없는 활동"] },
+  })),
   {
     // 담당이 아닌 수업의 초안이 끝까지 나오는지(#708). 저장은 카드에서 멈춘다.
     id: "ev-other-rewrite",

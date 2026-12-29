@@ -78,3 +78,8 @@ it("문서에 없는 빈칸 표시를 두었다고 적은 줄은 뺀다(ch-12d)"
   for (const text of [`장소: (추후 확정)\n${line}`, "- 단원명 「(교과서 확인)」", "- 필요하면 '(추후 입력)'으로 추가하세요."]) expect(dropFalseMarks(text)).toBe(text);
   expect(absentQuotes({ text: "장소는 '(추후 확정)'으로 두었습니다.", content: line, known: "" })).toEqual(["(추후 확정)"]);
 });
+
+test("이름에 적은 차시 범위의 끝 수는 총수가 아니다(#2847 74묶음 「(1~1차시)」)", () => {
+  const at = { request: "활동지를 새 문서로 만들어 줘. 1차시 활동 포함", prior: "- 차시: 2차시", content: "## 1차시 활동" };
+  expect(recountedTitle("활동지 (1~2차시)", at)).toBe("활동지 (1~2차시)");
+});
