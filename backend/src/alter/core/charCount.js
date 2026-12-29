@@ -76,25 +76,48 @@ const statedAfter = (text, label) => {
   return found;
 };
 
-const ABOUT = "(약 ";
+const ABOUT_WORD = "약 ";
 const ABOUT_END = "자)";
 /** 이름표 줄 끝의 꾸밈: 「**문자용 요약 (약 85자)**」를 놓쳤다(2026-12-28 office33 of-notice-pack, 실제 113자). */
 const LINE_END = /[\s*:]+$/;
-/** 「**이름** (약 250자)」 줄 바로 아래 한 문단의 어림수. 열에 하나 넘게 다르면 다시 센 수로 바꾼다(2026-12-26 teacher tc-record-thin). */
+/** 이름표 아래 글이 끝나는 줄: 가로줄, 제목, 다음 이름표. */
+const NEXT_PART = /^\s*(?:-{3,}\s*$|#|\*\*)/;
+const roughly = (real, said) => Math.abs(real - said) <= real * 0.1;
+/**
+ * 이름표 아래 글을 센 수. 말한 수가 맞거나 셀 수 없으면 0, 어디까지가 그 글인지 모르면 null.
+ * 세 문단 234자를 「약 130자」라 했는데 첫 문단만 견주어 지나쳤다(2026-12-29 ch-25a). 끝이 그어지지 않은 여러 문단에는 덧붙인 말이 섞일 수 있다.
+ */
+const sizeBelow = (lines, said) => {
+  const start = lines.findIndex((line) => line.trim());
+  const rest = start < 0 ? [] : lines.slice(start);
+  const stop = rest.findIndex((line) => NEXT_PART.test(line));
+  const body = (stop < 0 ? rest : rest.slice(0, stop)).filter((line) => line.trim());
+  if (!body.length || SKIP.test(body[0]) || MARKER.test(body[0])) return 0;
+  let sum = 0;
+  const sums = body.map((line) => (sum += size(bare(line), true)));
+  if (sum < 30) return 0;
+  if (stop >= 0 || body.length === 1) return roughly(sum, said) ? 0 : sum;
+  return sums.some((one) => roughly(one, said)) ? 0 : null;
+};
+const dropAbout = (line, open, at, end) => {
+  const word = line.slice(open + 1, at).trim();
+  return word.endsWith(",") ? `${line.slice(0, open + 1)}${word.slice(0, -1)}${line.slice(end + 1)}` : `${line.slice(0, open).trimEnd()}${line.slice(end + ABOUT_END.length)}`;
+};
+/** 「**이름** (약 250자)」·「(공백 포함 약 95자):」·「(수정, 약 110자)」 줄 아래 글의 어림수. 열에 하나 넘게 다르면 다시 센 수로 바꾸고, 셀 자리를 모르면 그 수를 뺀다(2026-12-26 teacher tc-record-thin). */
 const fixAbout = (text) => {
   const lines = text.split("\n");
   return lines.map((line, i) => {
-    const at = line.indexOf(ABOUT);
+    const open = line.lastIndexOf("(");
+    const at = line.indexOf(ABOUT_WORD, open);
     const end = line.indexOf(ABOUT_END, at);
-    const said = Number(line.slice(at + ABOUT.length, end));
-    const body = lines[i + 1]?.trim() ? lines[i + 1] : lines[i + 2] || "";
-    if (at < 0 || end < 0 || !line.replace(LINE_END, "").endsWith(ABOUT_END) || !said || SKIP.test(body) || MARKER.test(body)) return line;
-    const real = size(bare(body), true);
-    return real < 30 || Math.abs(real - said) <= real * 0.1 ? line : `${line.slice(0, at + ABOUT.length)}${Math.round(real / 10) * 10}${line.slice(end)}`;
+    const said = Number(line.slice(at + ABOUT_WORD.length, end).replace(/,/g, ""));
+    if (open < 0 || at < 0 || end < 0 || line.slice(open, at).includes(NO_SPACE) || !line.replace(LINE_END, "").endsWith(ABOUT_END) || !said) return line;
+    const real = sizeBelow(lines.slice(i + 1), said);
+    if (real === 0) return line;
+    return real === null ? dropAbout(line, open, at, end) : `${line.slice(0, at + ABOUT_WORD.length)}${Math.round(real / 10) * 10}${line.slice(end)}`;
   }).join("\n");
 };
 
-const ABOUT_WORD = "약 ";
 const SHORT_BY = 0.92;
 /**
  * 답 첫머리에 「(공백 포함 약 400자)」라고 하고 그 아래 글이 다 합쳐도 그보다 적으면(실제 225자) 센 수로 바꾼다(2026-12-28 chain1 ch-25a).
