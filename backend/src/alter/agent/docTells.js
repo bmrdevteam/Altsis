@@ -41,11 +41,18 @@ const rewords = (one, earlier) => {
  */
 const CANDIDATES = 16;
 const NEW_SHARE = 0.6;
+const FILLED = /[\p{L}\p{N}]/u;
+/** 표의 머리글이나, 이름 칸 말고는 빈 줄(「명단 확정 | - | -」). 정해 넣은 내용이 없다. */
+const emptyRow = (line, next) => {
+  if (!line.trim().startsWith("|")) return false;
+  const [, ...rest] = line.split("|").map((cell) => cell.trim()).filter(Boolean);
+  return !rest.some((cell) => FILLED.test(cell)) || /^\s*\|[\s|:-]+$/.test(next || "");
+};
 const candidatesIn = (content, earlier) => {
   const seen = squash(earlier);
   return String(content)
     .split("\n")
-    .filter((line) => !line.trimStart().startsWith("#"))
+    .filter((line, at, lines) => !line.trimStart().startsWith("#") && !emptyRow(line, lines[at + 1]))
     .flatMap((line) => line.replace(/^[\s>\-*|]+|[\s|]+$/g, "").replace(/\*\*/g, "").split(/(?<=\p{L}\.)\s+/u))
     .filter((one) => {
       const words = one.match(/\p{L}{2,}/gu) || [];
