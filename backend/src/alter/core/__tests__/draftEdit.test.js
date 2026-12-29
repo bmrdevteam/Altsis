@@ -1,4 +1,4 @@
-import { changeLine, editCheck, hedgeSentences, isDocEdit, priorDocFromHistory } from "../draftEdit.js";
+import { changeLine, editCheck, asksNewDoc, hedgeSentences, isDocEdit, priorDocFromHistory } from "../draftEdit.js";
 import { lessonTimingGap } from "../docContracts.js";
 
 const plan = ({ intro = 5, b1 = 8, b2 = 10, b3 = 15, close = 7, extra = "" } = {}) =>
@@ -146,4 +146,27 @@ test("문서 뒤에 답에 바로 쓴 글이 열려 있으면 이어지는 고�
   expect(priorDocFromHistory(history, "규정에 제2조를 넣어 줘")?.title).toBe("학생자치회 규정");
   expect(priorDocFromHistory(history, "앞 문서에도 넣어 줘")?.title).toBe("학생자치회 규정");
   expect(priorDocFromHistory([history[0], doc, { role: "user", content: "누가 회장이야?" }, letter], "날짜도 넣어 줘")?.title).toBe("학생자치회 규정");
+});
+
+test("대화의 다른 문서도 가장 나중 판으로 함께 준다", () => {
+  const doc = (title, body) => `[작성한 문서「${title}」]\n# ${title}\n${body}`;
+  const history = [
+    { role: "assistant", content: `됐습니다.\n\n${doc("수업안", "첫 판")}` },
+    { role: "assistant", content: `고쳤습니다.\n\n${doc("수업안", "둘째 판")}` },
+    { role: "assistant", content: `둘을 만들었습니다.\n\n${doc("형성평가", "5문항")}\n\n${doc("활동지", "빈칸")}` },
+  ];
+  const prior = priorDocFromHistory(history, "3번을 바꿔 줘");
+  expect(prior.title).toBe("형성평가");
+  expect(prior.others.map((one) => one.title)).toEqual(["활동지", "수업안"]);
+  expect(prior.others[1].content).toContain("둘째 판");
+  expect(priorDocFromHistory(history, "3번을 바꿔 줘", "활동지")).toMatchObject({ title: "활동지" });
+});
+
+test("문서를 나눠 달라는 말은 앞 문서 고치기가 아니다(ch-38a, #2847 67묶음)", () => {
+  const prior = { title: "학사 일정표", content: "# 학사 일정표\n## 1학기\n## 2학기" };
+  for (const text of ["1학기랑 2학기 문서를 따로 나눠 줘. 시험은 맨 위로 모으고.", "활동지와 형성평가는 별도의 새 문서로 해 줘", "문서를 둘로 나눠 줘"]) {
+    expect(asksNewDoc(text)).toBe(true);
+    expect(isDocEdit(text, prior)).toBe(false);
+  }
+  for (const text of ["문서에 학년을 따로 적어 줘", "전개를 둘로 나눠 줘", "문서에서 표를 두 개로 나눠 줘"]) expect(asksNewDoc(text)).toBe(false);
 });

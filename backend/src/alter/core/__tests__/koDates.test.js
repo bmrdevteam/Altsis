@@ -68,6 +68,17 @@ describe("상대 날짜에 실제 날짜 붙이기(2026-12-11 실측: 문자 안
     );
   });
 
+  test("앞에 말한 일의 다음 주는 오늘로 세지 않는다(ch-38a)", () => {
+    for (const text of [
+      "중간고사가 10월 14일(목)에 끝나고, 그 다음 주 금요일입니다.",
+      "시험이 끝난 다음 주 금요일이 맞습니다.",
+      "중간고사가 10/14(목)에 끝나므로 다음 주 금요일은 **10/22(금)입니다**.",
+      "끝난 다음 주 금요일이 10월 22일(금)입니다.",
+      "중간고사가 10월 14일에 끝나므로 다음 주 금요일은 10월 22일(금)입니다.",
+    ]) expect(anchorRelativeDates(fixRelativeDateMismatch(text, FRI).text, { now: FRI }).text).toBe(text);
+    expect(anchorRelativeDates("시험은 10월 14일에 끝납니다. 다음 주 금요일까지 내 주세요.", { now: FRI }).text).toContain("다음 주 금요일(12월 18일)까지");
+  });
+
   test("이미 날짜가 붙었거나 반복 표현이면 그대로 둔다", () => {
     expect(anchorRelativeDates("다음 주 금요일(12/18) 행사", { now: FRI }).text).toBe("다음 주 금요일(12/18) 행사");
     expect(anchorRelativeDates("다음 주 금요일 12월 18일 행사", { now: FRI }).text).toBe("다음 주 금요일 12월 18일 행사");

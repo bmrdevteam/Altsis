@@ -61,7 +61,7 @@ import { openTextNote } from "../../core/openText.js";
 import { driveSaveNote } from "../../core/driveSave.js";
 import { TABLE_ONLY, asksTableOnly } from "../../core/tableAsk.js";
 import { openCardOf } from "../../core/openCard.js";
-import { mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
+import { asksNewDoc, mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
 import { WEB_APP_NOW } from "../../core/webApp.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 import { saidText } from "../historyText.js";
@@ -83,6 +83,10 @@ const EDIT_NOW =
 const RENAME_FITS =
   "한 줄(회차·항목)의 이름이나 주제를 바꾸라는 말이면 그 줄에 딸린 활동·준비물·설명도 새 이름에 맞게 함께 고칩니다. 「나머지는 그대로」는 다른 줄을 두라는 말입니다. 다른 줄이 새 이름과 어긋나게 되면(같은 작품을 이어 만드는 다음 회차) 고치지 말고 어느 줄이 어떻게 어긋나는지 답에서 알리세요.";
 const INTO = "로 바";
+
+/** 「활동지와 형성평가는 별도의 새 문서로」가 한 문서로 합쳐 나오고(#2847 67·68묶음), 「1학기랑 2학기 문서를 따로 나눠 줘」가 한 문서 안의 표 둘이 됐다(ch-38a). */
+const DOCS_APART =
+  "문서를 따로 만들어 달라는 말이면 문서마다 write_document를 한 번씩 부르세요. 나눠 달라고 한 것이 둘이면 제목이 다른 카드 둘이 나와야 하고, 한 문서 안에 제목이나 표로만 나누면 안 됩니다. 문서마다 그것만 따로 써도 되게 제목과 필요한 안내를 갖춥니다. 앞서 만든 다른 문서는 그대로 둡니다.";
 
 export const TURN_NOTES = [
   {
@@ -158,6 +162,7 @@ export const TURN_NOTES = [
   { id: "edit-now", when: "앞 문서를 고쳐 달라고 함(방법만 되묻고 끝난 턴, ch-08b·21c)", applies: (t) => mayEditDoc(t.message, t.priorDoc), text: () => EDIT_NOW },
   { id: "table-only", when: "일정표·점검표 같은 표 문서만 부탁함(ch-12d)", applies: (t) => t.mode === "chat" && asksTableOnly(t.message), text: () => TABLE_ONLY },
   { id: "open-text", when: "문서 카드 없이 답에 바로 쓴 글을 고쳐 달라고 함(ch-19c·04b)", applies: (t) => t.mode === "chat" && !t.priorDoc, text: (t) => openTextNote({ message: t.message, history: t.input?.history, revises: mayEditDoc(t.message, true), openWork: Boolean(t.ctx.pageContext?.priorFormDraft || t.ctx.pageContext?.priorWebApp || openCardOf(t.ctx)) }) },
+  { id: "docs-apart", when: "새 문서나 따로 된 문서를 부탁함(ch-38a, #2847 67묶음)", applies: (t) => t.mode === "chat" && asksNewDoc(t.message), text: () => DOCS_APART },
   { id: "rename-fits", when: "앞 문서의 이름·주제를 다른 것으로 바꿈", applies: (t) => t.message.includes(INTO) && mayEditDoc(t.message, t.priorDoc), text: () => RENAME_FITS },
   { id: "spoken-length", when: "「5분 동안 읽을 글」처럼 말하는 시간으로 분량을 정함", text: (t) => spokenNote(t.message, t.mode === "chat" && hasTool(t, "write_document")) },
   { id: "test-items", when: "문항이나 활동지를 말함", applies: (t) => t.mode === "chat" && (asksToWrite(t.message) || mayEditDoc(t.message, t.priorDoc)), text: (t) => [t.ctx.pageContext?.boardId || t.ctx.pageContext?.formId ? "" : paperNote(t.message), testItemsNote(t.message)].filter(Boolean).join("\n") },
