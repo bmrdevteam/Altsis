@@ -9,12 +9,28 @@ const PLAN = "계획";
 const ASSESSMENT = "평가";
 const GUIDE = "안내";
 
+const REPORT = "보고서";
+const PLAN_DOC = "계획서";
+const LETTER = "통신";
+const TASK_ASSESSMENT = "수행평가";
+
+/**
+ * 부탁한 문서가 아니라 글에 나온 낱말로 종류를 골랐다. 「학부모 17명 참가 … 정산 보고서 써 줘」에 가정통신문 안내가, 「보고서 15점」이 든
+ * 수행평가 채점 기준에 보고서 안내가 붙었다(2026-12-29 연습 ch-07a·22b·22d). 제목이 없을 때만 본다.
+ */
+const namesOther = (contract, text) => {
+  if (contract.id === "report") return text.includes(TASK_ASSESSMENT);
+  if (contract.id !== "parent-letter") return false;
+  return (text.includes(REPORT) || text.includes(PLAN_DOC)) && !text.includes(GUIDE) && !text.includes(LETTER);
+};
+
 const isApproval = (text) => text.includes(PROPOSAL) || text.includes(DRAFTING);
 
-/** @param {{ signed?: boolean, match: RegExp }} contract */
+/** @param {{ id?: string, signed?: boolean, match: RegExp }} contract */
 export const fitsDocKind = (contract, { title = "", request = "" } = {}) => {
-  if (!contract.signed) return true;
   const head = String(title || "");
+  if (!head && namesOther(contract, String(request || ""))) return false;
+  if (!contract.signed) return true;
   if (!head) return !isApproval(String(request || ""));
   if (isApproval(head)) return false;
   return contract.match.test(head) || head.includes(GUIDE) || !(head.includes(PLAN) || head.includes(ASSESSMENT));
