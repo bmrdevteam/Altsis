@@ -18,7 +18,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { respondPath } from "../lib/formFinder.js";
 import { buildFormalResponse, isFormalForm } from "../lib/formalResponse.js";
-import { FORMAL_FIX, formalAnswerNote, sameCardNote, formalFacts, formalSheet, rulesFor } from "../lib/formalSheet.js";
+import { FORMAL_FIX, clausesOf, formalAnswerNote, lineTalk, sameCardNote, formalFacts, formalSheet, rulesFor } from "../lib/formalSheet.js";
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
 import { withFollowUp } from "../lib/publishAsk.js";
 import { settlePeople } from "../lib/formalSaid.js";
@@ -146,14 +146,7 @@ const EMPTIED = "비워";
 /** 「결재선은 따로 지정하지 않을게」(57묶음). */
 const NOT_PICKED = "지정하지않";
 /** 앞 턴에 한 말도 본다: 세 번째 턴에 다시 말하지 않자 후보를 또 늘어놓았다(41묶음). */
-const clausesOf = (...texts) => texts.join("\n").split(/[.,!?\n]/);
 const leftOpen = (ctx) => clausesOf(ctx.userMessage ?? ctx.message, ctx.heard).some((part) => part.includes(LEFT_OPEN) || (part.includes(SIGN_LINE) && (part.includes(EMPTIED) || part.replace(/\s+/g, "").includes(NOT_PICKED))));
-/** 사용자가 결재선을 두고 한 말 한 마디. 비워 두라는 뜻인지는 모델이 가른다(formalSheet.js leaveOrAsk). */
-const TALK_CHARS = 60;
-const LINE_NAME = "결재선";
-const SIGNER_NAME = "결재자";
-const lineTalk = (ctx) => (clausesOf(ctx.userMessage ?? ctx.message ?? "", ctx.userHeard ?? "").find((part) => part.includes(LINE_NAME) || part.includes(SIGNER_NAME)) || "").trim().slice(0, TALK_CHARS);
-
 const commitFormal = async (ctx, data, hit) => {
   const built = buildFormalResponse(hit.form, data, await formalFacts(ctx, hit));
   if (built.error) throw new AlterError("INVALID_INPUT", 400, built.error);

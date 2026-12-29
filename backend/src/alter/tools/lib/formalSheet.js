@@ -35,6 +35,20 @@ export const sameCardNote = (ctx, input) => {
 export const FORMAL_FIX =
   "넘긴 내용이 학교 작성 규칙이나 요청과 어긋나면(빠진 첫 줄 문구, 이 문서에 맞지 않는 회람) 사용자에게 고칠지 묻지 말고 제목은 그대로 둔 채 고쳐서 이 도구를 한 번 더 부르세요. 앞 카드가 바뀝니다. 맞으면 다시 부르지 마세요. 다시 부른 일이나 고친 과정은 답에 적지 마세요.";
 
+export const clausesOf = (...texts) => texts.join("\n").split(/[.,!?\n]/);
+/** 사용자가 결재선을 두고 한 말 한 마디. 비워 두라는 뜻인지는 모델이 가른다(leaveOrAsk). */
+const TALK_CHARS = 60;
+const LINE_NAME = "결재선";
+const SIGNER_NAME = "결재자";
+export const lineTalk = (ctx) => (clausesOf(ctx.userMessage ?? ctx.message ?? "", ctx.userHeard ?? "").find((part) => part.includes(LINE_NAME) || part.includes(SIGNER_NAME)) || "").trim().slice(0, TALK_CHARS);
+/**
+ * 결재자를 모를 때 할 일(턴 앞 안내). 결재선을 두고 한 말이 있는데도 「모르는 결재자는 물으세요」를 앞에 실어, 카드 뒤에 묻지 말라고 해도 24턴 가운데 9번 돌려 물었다(69묶음, line9).
+ */
+export const signerAsk = (talk) =>
+  talk
+    ? `결재선은 사용자가 「${talk}」라고 이미 말했습니다. 그대로 두라거나 정하지 않겠다는 말이면 approvers 없이 부르고, 답에서도 결재자를 묻거나 이름을 권하지 마세요. 꼭 필요한데 모르는 사실만 한 번에 물으세요.`
+    : "말하지 않았고 지난 결재선도 없는 결재자, 꼭 필요한데 모르는 사실만 한 번에 물으세요.";
+
 /**
  * 결재선을 두고 한 말의 꼴은 끝이 없다(「비워 둬」·「따로 지정하지 않을게」·「그냥 두세요」, #2847 57·58·61묶음). 말마다 규칙을 더하지 않고 그 말을 옮겨 뜻으로 가르게 한다.
  * 묻는 안내를 조건과 함께 붙여 두었더니 세 턴 내내 다시 물었다(64묶음). 결재선 말을 했으면 묻는 안내는 싣지 않는다.
