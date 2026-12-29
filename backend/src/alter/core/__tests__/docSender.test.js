@@ -1,4 +1,4 @@
-import { hostSchool, lacksSender, senderLine, withOfficialSender } from "../docSender.js";
+import { hostSchool, lacksSender, senderLine, signedSchool, withOfficialSender } from "../docSender.js";
 
 const OWN = "시험용 햇살중학교";
 const LETTER = "수신  시청 공원과장\n제목  숲길 정비 협조 요청\n\n1. 아래와 같이 요청합니다.\n\n끝.";
@@ -13,6 +13,12 @@ describe("어느 학교의 문서인가", () => {
     expect(host("푸른솔고등학교 걷기 대회 내부결재 써 줘", { content: "장소: 푸른솔고등학교 운동장" })).toBe("");
     expect(host("푸른솔고등학교 걷기 대회 안내문 써 줘")).toBe("");
     expect(host("햇살중학교와 하는 푸른솔고등학교 걷기 대회 내부결재 써 줘")).toBe("");
+  });
+  test("말한 학교 이름으로 이미 맺은 글은 그 학교 것이다(chain ch-06d)", () => {
+    const signed = (end, said = "푸른솔고등학교 걷기 대회 안내문 써 줘") => signedSchool({ said, content: `# 안내\n\n본문\n\n${end}\n`, schoolName: OWN });
+    for (const end of ["푸른솔고등학교", "**푸른솔고등학교장**"]) expect(signed(end)).toBe("푸른솔고등학교");
+    for (const end of ["푸른솔고등학교장 귀하", "문의: 푸른솔고등학교", OWN, "끝."]) expect(signed(end)).toBe("");
+    expect(signed("푸른솔고등학교", "걷기 대회 안내문 써 줘")).toBe("");
   });
 });
 
