@@ -19,6 +19,7 @@ import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { designFact, keepMarks, marksFirst } from "../lib/openDesign.js";
 import { recountedTitle } from "../../core/titleCount.js";
+import { revaluedTitle } from "../../core/titleValue.js";
 import { splitNextAsk } from "../../core/nextAsk.js";
 import { changeLine, editCheck, isDocEdit, ownTitleOf, renamedFrom, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
@@ -298,15 +299,17 @@ export default defineTool({
     // 다시 부르게 하는 말은 한 턴에 한 번만. 고친 뒤에도 또 부르라고 하면 끝나지 않는다.
     if (!ctx.turnFacts?.slipTold) guide.push(OWN_SLIP);
     if (ctx.turnFacts) Object.assign(ctx.turnFacts, { slipTold: true, docNow: { title, content } });
+    // 내보내는 카드에만 옮긴다. 들고 있는 판(docNow)은 앞 이름 그대로라 이 턴에 이어 고쳐도 같은 문서로 알아본다.
+    const card = edited ? revaluedTitle({ title, content }, ctx.priorDoc.content) : { title, content };
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
     // 줄인 턴에는 앞 글자 수를 함께 알린다. 돌려보낸 첫 글의 글자 수를 마지막 글의 것으로 전했다(2026-12-27 teacher 20차).
     const was = ctx.priorDoc?.content && asksShorter(request) ? ` 앞 문서는 ${ctx.priorDoc.content.length.toLocaleString("ko-KR")}자였습니다. 글자 수는 이 두 값으로만 전하세요.` : "";
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다.${was} 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${placed !== plain ? " 자리를 채울 값이 없는 칸은 「(기입 필요)」로 적고, 다 쓴 문장 끝의 「(추후 안내)」는 뺐습니다. 답에서 「(추후 안내)」로 두었다고 하지 마세요." : ""}${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
+      summary: `「${card.title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다.${was} 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${placed !== plain ? " 자리를 채울 값이 없는 칸은 「(기입 필요)」로 적고, 다 쓴 문장 끝의 「(추후 안내)」는 뺐습니다. 답에서 「(추후 안내)」로 두었다고 하지 마세요." : ""}${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${designFact(ctx, content)}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
       ...(guide.length ? { guide: guide.join(" ") } : {}),
-      display: readLine(`「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title, chars: content.length.toLocaleString("ko-KR") }),
-      draft: { kind: "document", title, content, docType: "general", writeMode },
+      display: readLine(`「${card.title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title: card.title, chars: content.length.toLocaleString("ko-KR") }),
+      draft: { kind: "document", ...card, docType: "general", writeMode },
     };
   },
 });
