@@ -30,10 +30,7 @@ describe("달력 문구 (한국어는 전과 같은 글자)", () => {
     expect(i18n.t("common:cal.course.status", { v: i18n.t("common:cal.course.confirming") })).toBe("상태: 승인중");
     expect(i18n.t("common:cal.form.defaultReminder", { n: 10 })).toBe("기본 설정 (10분 전)");
     expect(i18n.t("common:cal.form.schoolCal", { name: "행사" })).toBe("[학교] 행사");
-    expect(i18n.t("common:cal.rem.before", { n: 30 })).toBe("일정 30분 전");
-    expect(i18n.t("common:cal.rem.startsAt", { time: "오후 1:00" }) + i18n.t("common:cal.rem.recurring")).toBe(
-      "오후 1:00 시작 · 반복"
-    );
+    expect(i18n.t("common:note.eventBefore", { n: 30 })).toBe("30분 전 알림");
     expect(i18n.t("common:cal.pop.scopeDelete")).toBe("반복 일정입니다. 어디에 삭제를 적용할까요?");
     expect(i18n.t("common:cal.agenda.today", { date: todayLabel(DAY) })).toBe("오늘 · 12월 23일 수요일");
   });

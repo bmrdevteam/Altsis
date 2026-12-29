@@ -104,7 +104,7 @@ const createReminder = defineTool({
       reminderTime: next.reminderTime,
       memo: next.memo,
     });
-    const where = reminderNotes(ctx, data.time) ? " 캘린더의 리마인더 목록과 알림 화면에서 볼 수 있습니다." : "";
+    const where = reminderNotes(ctx, data.time) ? " 일정 화면의 「메모」에서 볼 수 있습니다." : "";
     const id = String(reminder?._id || "");
     return { summary: `${next.label}에 「${next.title}」 리마인더를 추가했습니다.${where}`, ...(id ? { saved: { kind: "reminder", id } } : {}) };
   },

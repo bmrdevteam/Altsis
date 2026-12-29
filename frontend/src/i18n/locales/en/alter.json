@@ -1566,7 +1566,7 @@
       "startAfterSchool": "The start time is when {{label}} begins in the school timetable.",
       "startAfterRegular": "The start time is right after {{label}} (ends {{end}}) in the school timetable.",
       "timeFromTimetable": "The time is {{label}} ({{start}}–{{end}}) from the school timetable.",
-      "reminderAsTodo": "Altsis has no separate to-do list, so this is added as a reminder. You can see it and mark it done in the calendar's reminder list and on the notifications screen (the board “To do” list gathers items from forms, approvals and grading automatically).",
+      "reminderAsTodo": "Altsis has no separate to-do list, so this is added as a reminder. You can see it and mark it done in “Notes” on the schedule screen (the board “To do” list gathers items from forms, approvals and grading automatically).",
       "reminderTimeChosen": "You didn't give a time, so one was chosen ({{time}}). Tell me if you'd like a different time.",
       "postDeleteDraft": "It's a private draft, so it's deleted right away.",
       "postDeletePublic": "It's published, so it's first made private and then deleted, as on screen (members can no longer see it).",

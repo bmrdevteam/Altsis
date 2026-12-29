@@ -14,7 +14,6 @@ import Svg from "assets/svg/Svg";
 
 import audioURL from "assets/audio/notification-a.mp3";
 import { TNotificationReceived } from "types/notification";
-import { TUpcomingReminder, TReminder, TEventReminder } from "types/reminder";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { updateNotificationAppBadge } from "utils/appBadge";
 import { syncNotificationTray } from "utils/pushTray";
@@ -24,27 +23,23 @@ import { useNotificationSocket } from "./useNotificationSocket";
 import useNotificationNavigation, {
   isNavigableNotification,
 } from "hooks/useNotificationNavigation";
-import {
-  formatEventTime,
-  formatNotificationAge,
-  formatTimeUntil,
-  reminderInstant,
-  todayInputValue,
-} from "utils/notificationFormat";
+import { formatNotificationAge } from "utils/notificationFormat";
 import {
   emitNotificationsChanged,
   emitRemindersChanged,
   onNotificationsChanged,
-  onRemindersChanged,
 } from "utils/notificationEvents";
+import NoteBoard from "components/notes/NoteBoard";
+import NoteWriteButton from "components/notes/NoteWriteButton";
+import EventReminders from "./EventReminders";
 
-/** 알림·리마인더가 바뀐 것을 일정 패널과 주고받을 때 쓰는 이름 */
+/** 알림이 바뀐 것을 일정 패널·메모지와 주고받을 때 쓰는 이름 */
 const EVENT_SOURCE = "navbar";
 
 const Notification = () => {
   const { currentUser } = useAuth();
   const isModernStyle = useTheme().designStyle === "modern";
-  const { NotificationAPI, ReminderAPI } = useAPIv2();
+  const { NotificationAPI } = useAPIv2();
   const navigateFromNotification = useNotificationNavigation();
 
   const navigate = useAppNavigate();
@@ -61,20 +56,12 @@ const Notification = () => {
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   // 탭 상태
-  const [activeTab, setActiveTab] = useState<"notifications" | "reminders">(
+  const [activeTab, setActiveTab] = useState<"notifications" | "notes">(
     "notifications"
   );
 
-  // 리마인더 상태
-  const [upcomingReminders, setUpcomingReminders] = useState<
-    TUpcomingReminder[]
-  >([]);
-  const [isReminderFormOpen, setIsReminderFormOpen] = useState(false);
-  const [reminderTitle, setReminderTitle] = useState("");
-  const [reminderMemo, setReminderMemo] = useState("");
-  const [reminderDate, setReminderDate] = useState("");
-  const [reminderTime, setReminderTime] = useState("");
-  const [isCreatingReminder, setIsCreatingReminder] = useState(false);
+  /** 메모지를 쓰는 중이면 창을 닫거나 탭을 옮겨도 쓰던 것을 남긴다(가리기만 한다). */
+  const [isWritingNote, setIsWritingNote] = useState(false);
 
   // 알림 상세 보기 상태
   const [expandedNotificationId, setExpandedNotificationId] = useState<
@@ -93,7 +80,9 @@ const Notification = () => {
   function handleMousedown(e: MouseEvent) {
     if (
       notificationDivRef.current &&
-      !notificationDivRef.current.contains(e.target as Node)
+      !notificationDivRef.current.contains(e.target as Node) &&
+      // 메모지에 붙인 파일의 미리 보기는 이 창 밖에 그려진다
+      !(e.target as Element).closest?.("[data-editor-popup]")
     ) {
       setNotificationContentActive(false);
     }
@@ -116,21 +105,9 @@ const Notification = () => {
     }
   };
 
-  const loadReminders = async () => {
-    try {
-      const { reminders } = await ReminderAPI.RUpcomingReminders();
-      setUpcomingReminders((reminders ?? []) as TUpcomingReminder[]);
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
   // socket 이벤트 핸들러에서 항상 최신 함수를 호출하기 위한 ref
   const updateNotificationsRef = useRef(updateNotifications);
   updateNotificationsRef.current = updateNotifications;
-
-  const loadRemindersRef = useRef(loadReminders);
-  loadRemindersRef.current = loadReminders;
 
   useEffect(() => {
     if (currentUser?._id) {
@@ -148,7 +125,6 @@ const Notification = () => {
 
   const refreshAll = () => {
     updateNotificationsRef.current();
-    loadRemindersRef.current();
     emitNotificationsChanged(EVENT_SOURCE);
     emitRemindersChanged(EVENT_SOURCE);
   };
@@ -174,22 +150,14 @@ const Notification = () => {
   // 앱으로 돌아오면 자는 동안 놓친 알림을 다시 불러온다
   useResumeRefresh(() => {
     updateNotificationsRef.current();
-    loadRemindersRef.current();
+    emitRemindersChanged(EVENT_SOURCE);
   });
 
-  // 일정 패널에서 읽음·완료·추가하면 여기도 다시 불러온다
-  useEffect(() => {
-    const offNotifications = onNotificationsChanged(EVENT_SOURCE, () =>
-      updateNotificationsRef.current()
-    );
-    const offReminders = onRemindersChanged(EVENT_SOURCE, () =>
-      loadRemindersRef.current()
-    );
-    return () => {
-      offNotifications();
-      offReminders();
-    };
-  }, []);
+  // 일정 패널에서 읽으면 여기도 다시 불러온다
+  useEffect(
+    () => onNotificationsChanged(EVENT_SOURCE, () => updateNotificationsRef.current()),
+    []
+  );
 
   useEffect(() => {
     document.addEventListener("mousedown", handleMousedown);
@@ -200,13 +168,7 @@ const Notification = () => {
 
   // 드롭다운 열릴 때 또는 탭 전환 시 데이터 로드
   useEffect(() => {
-    if (notificationContentActive) {
-      if (activeTab === "notifications") {
-        updateNotifications();
-      } else if (activeTab === "reminders") {
-        loadReminders();
-      }
-    }
+    if (notificationContentActive && activeTab === "notifications") updateNotifications();
   }, [notificationContentActive, activeTab]);
 
   const markNotificationChecked = async (notificationId: string) => {
@@ -317,77 +279,6 @@ const Notification = () => {
     }
   };
 
-  const handleCompleteReminder = async (
-    e: React.MouseEvent,
-    reminderId: string
-  ) => {
-    e.stopPropagation();
-    try {
-      await ReminderAPI.UCompleteReminder({ params: { _id: reminderId } });
-      setUpcomingReminders((prev) =>
-        prev.filter(
-          (r) => !(r.type === "standalone" && (r.data as TReminder)._id === reminderId)
-        )
-      );
-      emitRemindersChanged(EVENT_SOURCE);
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  const handleDeleteReminder = async (
-    e: React.MouseEvent,
-    reminderId: string
-  ) => {
-    e.stopPropagation();
-    try {
-      await ReminderAPI.DReminder({ params: { _id: reminderId } });
-      setUpcomingReminders((prev) =>
-        prev.filter(
-          (r) => !(r.type === "standalone" && (r.data as TReminder)._id === reminderId)
-        )
-      );
-      emitRemindersChanged(EVENT_SOURCE);
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  const handleCreateReminder = async () => {
-    if (
-      isCreatingReminder ||
-      !reminderTitle.trim() ||
-      !reminderDate ||
-      !reminderTime
-    ) {
-      return;
-    }
-
-    setIsCreatingReminder(true);
-    try {
-      await ReminderAPI.CReminder({
-        data: {
-          title: reminderTitle,
-          memo: reminderMemo,
-          reminderTime: reminderInstant(reminderDate, reminderTime).toISOString(),
-        },
-      });
-      // 폼 초기화
-      setReminderTitle("");
-      setReminderMemo("");
-      setReminderDate("");
-      setReminderTime("");
-      setIsReminderFormOpen(false);
-      // 리마인더 목록 갱신
-      loadReminders();
-      emitRemindersChanged(EVENT_SOURCE);
-    } catch (err) {
-      ALERT_ERROR(err);
-    } finally {
-      setIsCreatingReminder(false);
-    }
-  };
-
   const notificationItems = () => {
     return notifications.map(
       (notification: TNotificationReceived, idx: number) => {
@@ -467,141 +358,6 @@ const Notification = () => {
     );
   };
 
-  const reminderItems = () => {
-    if (upcomingReminders.length === 0) {
-      return (
-        <div className={style.emptyState}>{i18n.t("common:notif.noReminders")}</div>
-      );
-    }
-
-    return upcomingReminders.map((reminder, idx) => {
-      if (reminder.type === "standalone") {
-        const data = reminder.data as TReminder;
-        return (
-          <div key={`reminder-standalone-${idx}`} className={style.reminderItem}>
-            <div className={style.reminderContent}>
-              <div className={style.reminderTitle}>{data.title}</div>
-              {data.memo && (
-                <div className={style.reminderMemo}>{data.memo}</div>
-              )}
-              <div className={style.reminderTime}>
-                {formatTimeUntil(data.reminderTime)}
-              </div>
-            </div>
-            <div className={style.reminderActions}>
-              <div
-                onClick={(e) => handleCompleteReminder(e, data._id)}
-                title={i18n.t("common:notif.done")}
-                className={style.reminderActionBtn}
-              >
-                <Svg type="check" width="14px" height="14px" />
-              </div>
-              <div
-                onClick={(e) => handleDeleteReminder(e, data._id)}
-                title={i18n.t("common:notif.delete")}
-                className={style.reminderActionBtn}
-              >
-                <Svg type="x" width="14px" height="14px" />
-              </div>
-            </div>
-          </div>
-        );
-      } else {
-        const data = reminder.data as TEventReminder;
-        return (
-          <div
-            key={`reminder-event-${idx}`}
-            className={style.reminderItem}
-            onClick={() => {
-              setNotificationContentActive(false);
-              navigate("/");
-            }}
-          >
-            <div className={style.reminderContent}>
-              <div className={style.reminderTitle}>
-                {data.color && (
-                  <span
-                    className={style.reminderColorDot}
-                    style={{ backgroundColor: data.color }}
-                  />
-                )}
-                {data.title}
-              </div>
-              <div className={style.reminderMemo}>
-                {i18n.t("common:notif.startsAt", { time: formatEventTime(data.eventStart) })}{data.isRecurring && i18n.t("common:notif.recurring")}
-              </div>
-              <div className={style.reminderTime}>
-                {formatTimeUntil(data.reminderTime)}
-              </div>
-            </div>
-          </div>
-        );
-      }
-    });
-  };
-
-  const reminderForm = () => {
-    if (!isReminderFormOpen) return null;
-
-    const todayStr = todayInputValue();
-
-    return (
-      <div className={style.reminderForm}>
-        <input
-          className={style.reminderInput}
-          type="text"
-          placeholder={i18n.t("common:notif.title")}
-          value={reminderTitle}
-          onChange={(e) => setReminderTitle(e.target.value)}
-        />
-        <textarea
-          className={style.reminderTextarea}
-          placeholder={i18n.t("common:notif.memo")}
-          rows={2}
-          value={reminderMemo}
-          onChange={(e) => setReminderMemo(e.target.value)}
-        />
-        <div className={style.reminderDateTime}>
-          <input
-            className={style.reminderInput}
-            type="date"
-            value={reminderDate || todayStr}
-            onChange={(e) => setReminderDate(e.target.value)}
-          />
-          <input
-            className={style.reminderInput}
-            type="time"
-            value={reminderTime}
-            onChange={(e) => setReminderTime(e.target.value)}
-          />
-        </div>
-        <div className={style.reminderFormActions}>
-          <button
-            className={style.reminderBtn}
-            onClick={() => {
-              setIsReminderFormOpen(false);
-              setReminderTitle("");
-              setReminderMemo("");
-              setReminderDate("");
-              setReminderTime("");
-            }}
-          >
-            {i18n.t("common:notif.cancel")}
-          </button>
-          <button
-            className={`${style.reminderBtn} ${style.reminderBtnPrimary}`}
-            onClick={handleCreateReminder}
-            disabled={
-              isCreatingReminder || !reminderTitle.trim() || !reminderTime
-            }
-          >
-            {isCreatingReminder ? i18n.t("common:notif.saving") : i18n.t("common:notif.save")}
-          </button>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className={style.notification} ref={notificationDivRef}>
       <div
@@ -614,8 +370,8 @@ const Notification = () => {
         <Svg type="notification" width="20px" height="20px" />
       </div>
 
-      {notificationContentActive && (
-        <div className={style.contents}>
+      {(notificationContentActive || isWritingNote) && (
+        <div className={style.contents} style={notificationContentActive ? undefined : { display: "none" }}>
           {/* 탭 헤더 */}
           <div className={style.tabs}>
             <div
@@ -629,13 +385,11 @@ const Notification = () => {
             </div>
             <div
               className={`${style.tab} ${
-                activeTab === "reminders" ? style.activeTab : ""
+                activeTab === "notes" ? style.activeTab : ""
               }`}
-              onClick={() => setActiveTab("reminders")}
+              onClick={() => setActiveTab("notes")}
             >
-              {i18n.t("common:notif.reminders")}
-              {upcomingReminders.length > 0 &&
-                ` (${upcomingReminders.length})`}
+              {i18n.t("common:note.title")}
             </div>
           </div>
 
@@ -672,25 +426,37 @@ const Notification = () => {
             </>
           )}
 
-          {/* 리마인더 탭 */}
-          {activeTab === "reminders" && (
-            <>
-              <div className={style.item_box}>
-                {reminderItems()}
-                {reminderForm()}
-                {!isReminderFormOpen && (
-                  <div
-                    className={style.addReminderBtn}
-                    onClick={() => {
-                      setReminderDate(todayInputValue());
-                      setIsReminderFormOpen(true);
-                    }}
-                  >
-                    {i18n.t("common:notif.newReminder")}
-                  </div>
+          {/* 메모 탭 */}
+          {(activeTab === "notes" || isWritingNote) && (
+            <div className={style.item_box} style={activeTab === "notes" ? undefined : { display: "none" }}>
+              <NoteBoard
+                source="noteMenu"
+                onWriting={setIsWritingNote}
+                head={(write) => (
+                  <>
+                    <div className={style.noteActions}>
+                      <button
+                        type="button"
+                        className={style.noteAll}
+                        onClick={() => {
+                          setNotificationContentActive(false);
+                          navigate("/notifications");
+                        }}
+                      >
+                        {i18n.t("common:note.all")}
+                      </button>
+                      <NoteWriteButton onClick={write} />
+                    </div>
+                    <EventReminders
+                      onOpen={() => {
+                        setNotificationContentActive(false);
+                        navigate("/");
+                      }}
+                    />
+                  </>
                 )}
-              </div>
-            </>
+              />
+            </div>
           )}
         </div>
       )}
