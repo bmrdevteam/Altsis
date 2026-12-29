@@ -292,6 +292,51 @@ describe("AlterPanel 응답 초안 반영(#868)", () => {
     );
   });
 
+  /** 파일 칸이 있는 응답 화면에 사진 한 장을 붙인 채로 연다. */
+  const withPhoto = async () => {
+    const pageContext = {
+      ...formPage({ applied: 1 }),
+      getFormResponse: () => ({ fields: [{ fieldId: "title", label: "제목", type: "input" }, { fieldId: "files", label: "첨부 파일", type: "file" }], responses: {} }),
+    };
+    const { fetch, container } = renderAlterPanel({ pageContext });
+    await flush();
+    fetch.on("POST", "/alter/attachment", () => jsonResponse({ attachment: { kind: "image", name: "사진.jpg", key: "img-1", mimeType: "image/jpeg" } }));
+    fetch.on("POST", "/alter/attachment/form-file", ({ body }) => jsonResponse({ key: "copy-1", originalName: body.name }));
+    const input = container.querySelector('input[type="file"][accept^="image/"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [new File(["jpg"], "사진.jpg", { type: "image/jpeg" })] } });
+    });
+    await screen.findByRole("button", { name: "사진.jpg 제거" });
+    const turns = () => fetch.calls.filter((c) => c.method === "POST" && c.path === "/alter");
+    return { pageContext, fetch, turns };
+  };
+  const files = { files: [expect.objectContaining({ key: "copy-1" })] };
+
+  test("넣기만 해 달라는 사진은 초안 없이 바로 넣는다", async () => {
+    const { pageContext, fetch, turns } = await withPhoto();
+    fetch.on("POST", "/alter", () => sseResponse(sse("done", { message: "첨부한 파일을 양식의 파일 칸에 넣을게요.", conversationId: "c1" })));
+    await sendMessage("첨부한 사진을 첨부 파일에 넣어주세요");
+    expect(await screen.findByText("첨부 1개를 「첨부 파일」 칸에 넣었습니다.")).toBeInTheDocument();
+    expect(screen.queryByText(/넣을게요/)).not.toBeInTheDocument();
+    expect(turns()[0].body.context.filesOnly).toBe(true);
+    expect(pageContext.applyFormResponseDraft).toHaveBeenCalledWith({ byField: {}, fillEmptyOnly: true, files });
+  });
+
+  test("글도 함께 부탁했는데 AI가 실패하면 사진은 넣고, 다시 시도는 사진을 함께 보낸다", async () => {
+    const { pageContext, fetch, turns } = await withPhoto();
+    fetch.on("POST", "/alter", () => sseResponse(sse("error", { code: "AI_REQUEST_REJECTED", message: "AI 모델이 이 요청을 받지 않았습니다.", conversationId: "c1" })));
+    await sendMessage("사진 넣고 제목도 써 줘");
+    expect(await screen.findByText("첨부 1개를 「첨부 파일」 칸에 넣었습니다.")).toBeInTheDocument();
+    expect(turns()[0].body.context.filesOnly).toBeUndefined();
+    expect(pageContext.applyFormResponseDraft).toHaveBeenCalledWith({ byField: {}, fillEmptyOnly: true, files });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "다시 시도" }));
+    });
+    await flush();
+    expect(turns()).toHaveLength(2);
+    expect(turns()[1].body.context.attachments).toEqual([expect.objectContaining({ key: "img-1" })]);
+  });
+
   test("바뀐 칸이 없으면 반영했다고 하지 않고 까닭을 보인다", async () => {
     const pageContext = formPage({ applied: 0, skipped: 2 });
     const { fetch } = renderAlterPanel({ pageContext });

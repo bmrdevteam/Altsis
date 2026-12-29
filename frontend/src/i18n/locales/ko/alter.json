@@ -2332,6 +2332,9 @@
       "templatePost": "「{{board}}」 보드에 문서 「{{title}}」을(를) 비공개 초안으로 만들었습니다.",
       "templateBlanks": "빈칸 {{n}}개는 문서에서 채워 주세요.",
       "templateActivity": "「{{board}}」 보드에 활동 「{{title}}」을(를) 비공개로 만들었습니다."
+    },
+    "turn": {
+      "filesOnly": "첨부한 파일을 양식의 파일 칸에 넣을게요."
     }
   },
   "original": {
