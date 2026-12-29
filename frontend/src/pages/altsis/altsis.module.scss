@@ -1,22 +1,26 @@
 /**
  * Altsis 페이지(안내 자리)의 틀과 함께 쓰는 조각.
  * 로그인하지 않은 사람도 보는 소개 페이지라 앱의 테마를 따르지 않고 제 색을 쓴다. 첫 페이지 문서(altsis-site/page.css)와 같은 색이다.
+ * 안내서(책)처럼: 짙은 머리는 장을 여는 쪽, 흰 바탕은 본문이고 설명 글은 본문 글꼴(--body)로 쓴다.
  * 좁고 넓음은 창이 아니라 실제로 받은 너비로 정한다(로그인하면 왼쪽에 앱의 메뉴가 있다).
  */
 .shell {
   --brand: #0f766e;
-  --brand-deep: #0b4a47;
-  --brand-night: #06302e;
-  --ink: #10282a;
-  --muted: #55696a;
+  --brand-deep: #10302f;
+  --dim: #174846;
+  --edge: #0a2322;
+  --pale: #8fc4bd;
+  --ink: #1a1c1c;
+  --muted: #4f5655;
   --amber: #ffb020;
-  --paper: #f3f7f6;
-  --band: #e2ecea;
-  --line: #d6e3e1;
-  --serif: "Gowun Batang", "Noto Serif KR", serif;
+  --amber-edge: #c98a12;
+  --paper: white;
+  --band: #eef5f3;
+  --line: #c9cfce;
+  --body: "Noto Serif KR", serif;
   --small: 0.875rem;
   --large: 1.25rem;
-  --side: max(24px, calc(50% - 590px));
+  --side: max(24px, calc(50% - 540px));
 
   display: flex;
   flex-direction: column;
@@ -65,15 +69,18 @@
   }
 
   [data-key="alt"] {
-    --key: #2fb3a6;
+    --key: var(--amber);
+    --key-text: var(--ink);
   }
 
   [data-key="shift"] {
-    --key: #ffb020;
+    --key: var(--brand);
+    --key-text: white;
   }
 
   [data-key="ctrl"] {
-    --key: #ff7d5c;
+    --key: var(--dim);
+    --key-text: white;
   }
 }
 
@@ -104,12 +111,13 @@
 .mark {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-bottom: 3px solid var(--amber-edge);
+  border-radius: 7px;
   background: var(--amber);
-  color: var(--brand-night);
+  color: var(--ink);
   font-size: 15px;
   font-weight: 850;
-  line-height: 30px;
+  line-height: 28px;
   text-align: center;
 }
 
@@ -140,7 +148,7 @@
 .login {
   flex: none;
   padding: 9px 16px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--brand);
   color: white;
   font-size: var(--small);
@@ -149,7 +157,6 @@
   text-decoration: none;
 }
 
-// 첫 페이지의 짙은 첫 화면과 이어지게
 // 첫 페이지의 맨 위 구역과 이어지는 색
 .shell_home .bar {
   color: white;
@@ -200,14 +207,16 @@
   }
 }
 
+// 장을 여는 쪽
 .head {
-  padding: clamp(48px, 7cqw, 92px) var(--side) 0;
+  padding: clamp(40px, 6cqw, 76px) var(--side) clamp(36px, 4cqw, 52px);
+  background: var(--brand-deep);
+  color: white;
 
   h1 {
     max-width: 14em;
-    font-family: var(--serif);
-    font-size: clamp(2.125rem, 1.4rem + 3.4cqw, 3.75rem);
-    font-weight: 700;
+    font-size: clamp(2rem, 1.4rem + 2.8cqw, 3.5rem);
+    font-weight: 800;
     letter-spacing: -0.05em;
     line-height: 1.18;
     white-space: pre-line;
@@ -215,30 +224,20 @@
 }
 
 .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px !important;
-  color: var(--brand);
+  margin-bottom: 14px !important;
+  color: var(--amber);
   font-size: var(--small);
   font-weight: 720;
-  letter-spacing: 0.06em;
-
-  &::before {
-    width: 22px;
-    height: 2.5px;
-    border-radius: 2px;
-    background: var(--amber);
-    content: "";
-  }
 }
 
 .head_intro {
   max-width: 34em;
   margin-top: 18px !important;
-  color: var(--muted);
-  font-size: var(--large);
-  line-height: 1.6;
+  color: #d3e6e3;
+  font-family: var(--body) !important;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+  line-height: 1.85;
 }
 
 .tools {
@@ -252,24 +251,23 @@
 .choices {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--band);
+  gap: 8px;
 
   button {
-    padding: 9px 18px;
+    padding: 9px 16px 8px;
     border: 0;
-    border-radius: 11px;
-    background: none;
-    color: var(--muted);
+    border-bottom: 4px solid var(--edge);
+    border-radius: 8px;
+    background: var(--dim);
+    color: #d3e6e3;
     font-size: var(--small);
     font-weight: 680;
+    line-height: 1.4;
 
     &[aria-pressed="true"] {
-      background: white;
+      border-bottom-color: var(--amber-edge);
+      background: var(--amber);
       color: var(--ink);
-      box-shadow: 0 1px 3px rgb(16 40 42 / 15%);
     }
   }
 }
@@ -279,8 +277,8 @@
   min-width: 200px;
   max-width: 380px;
   padding: 12px 18px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 0;
+  border-radius: 8px;
   background: white;
   color: var(--ink);
   font-size: 1rem;
@@ -288,11 +286,11 @@
 
 .key {
   display: inline-block;
-  padding: 7px 11px 8px;
-  border-radius: 8px;
+  padding: 6px 9px 5px;
+  border-bottom: 3px solid rgb(0 0 0 / 19%);
+  border-radius: 6px;
   background: var(--key);
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 18%);
-  color: var(--brand-night);
+  color: var(--key-text);
   font-size: 0.8125rem;
   font-weight: 780;
   line-height: 1;
@@ -300,9 +298,9 @@
 }
 
 .key_big {
-  padding: 13px 20px 16px;
-  border-radius: 13px;
-  box-shadow: inset 0 -5px 0 rgb(0 0 0 / 18%);
+  padding: 13px 18px 11px;
+  border-bottom-width: 5px;
+  border-radius: 11px;
   font-size: 1.25rem;
 }
 
@@ -319,8 +317,8 @@
   li {
     padding: 5px 12px;
     border: 1px solid var(--line);
-    border-radius: 9px;
-    background: var(--paper);
+    border-radius: 6px;
+    background: white;
 
     + li::before {
       margin: 0 8px 0 -4px;
@@ -330,11 +328,16 @@
   }
 }
 
+// 책의 「알아 두기」 상자
 .notes {
+  padding: 18px 22px 20px;
+  border-radius: 8px;
+  background: var(--band);
+
   > b {
     display: block;
     margin-bottom: 8px;
-    color: #9a5b00;
+    color: var(--brand);
     font-size: var(--small);
     font-weight: 740;
   }
@@ -349,17 +352,19 @@
 
   li {
     position: relative;
-    padding-left: 18px;
-    line-height: 1.65;
+    padding-left: 16px;
+    font-family: var(--body);
+    font-size: 1rem;
+    letter-spacing: -0.02em;
+    line-height: 1.75;
 
     &::before {
       position: absolute;
-      top: 0.72em;
-      left: 2px;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--amber);
+      top: 0.78em;
+      left: 1px;
+      width: 5px;
+      height: 5px;
+      background: var(--brand);
       content: "";
     }
   }

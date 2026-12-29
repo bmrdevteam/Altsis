@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a3904eafa43781f7 -->
+<!-- guide-source-ko: sha256-6d1058a0e90e17e1 -->
 # From courses to report cards
 
 Open courses, take enrollments, evaluate, and issue documents.
@@ -82,10 +82,10 @@ Enter the level, score, and comments right in each student's row.
 1. Enter A in the level cell <!-- evt-0 e00 -->
 2. Enter the score <!-- evt-1 e01 -->
 3. Write a comment <!-- evt-2 e02 -->
-4. Press the red “Save” <!-- evt-3 s0 -->
-5. It is saved <!-- evt-4 -->
+4. Press a cell of the next student <!-- evt-3 e10 -->
+5. The row you wrote is saved for you <!-- evt-4 -->
 
-**Done when**: No red “Save” is left. Everything is saved.
+**Done when**: No red “Save” is left, so everything is saved. Press any that remain.
 
 **Good to know**
 

@@ -9,7 +9,7 @@ import style from "./altsis.module.scss";
 /** 화면 글꼴과 시연 화면의 글꼴. 쓰는 글자만 나눠 받는다 */
 const FONTS = [
   "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css",
-  "https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap",
+  "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400&display=swap",
 ];
 const GITHUB = "https://github.com/bmrdevteam/altsis";
 

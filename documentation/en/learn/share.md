@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-b6e5c0ca5a7b162b -->
+<!-- guide-source-ko: sha256-f93bff438eae33d9 -->
 # Work together on boards
 
 Sign-ups, exams, approvals, documents, and chat, all on one board.
@@ -185,7 +185,7 @@ Share notices and talk without leaving the board.
 **Good to know**
 
 - Everyone on the board sees the general chat. There are also team rooms for invited people and 1:1 chats.
-- For 1:1 and group chats outside a board, use the chat icon at the top.
+- For 1:1 chats outside a board, use the chat icon at the top.
 - Press and hold a message to reply or add an emoji.
 
 See also: [Chat](../features/shift.md#chat), [Chat guide](../user-guide/chat.md)
