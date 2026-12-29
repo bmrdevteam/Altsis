@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-618b3fd6c34616eb -->
+<!-- guide-source-ko: sha256-a3904eafa43781f7 -->
 # From courses to report cards
 
 Open courses, take enrollments, evaluate, and issue documents.
