@@ -305,6 +305,13 @@
     "userBoard": " (user board)",
     "members": "Members",
     "membersNote": "Invite the people who can access this board.",
+    "everyone": {
+      "manager": "All admins",
+      "teacher": "All teachers",
+      "student": "All students",
+      "parent": "All parents"
+    },
+    "removeEveryone": "Remove {{name}}",
     "memberSearch": "Search name, ID, role, grade, group",
     "selectedCount": "{{n}} selected",
     "noMembers": "No members selected.",

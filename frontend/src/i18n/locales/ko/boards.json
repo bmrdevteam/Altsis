@@ -305,6 +305,13 @@
     "userBoard": " (사용자 보드)",
     "members": "멤버",
     "membersNote": "이 보드에 접근할 수 있는 사람을 초대합니다.",
+    "everyone": {
+      "manager": "관리자 전체",
+      "teacher": "교사 전체",
+      "student": "학생 전체",
+      "parent": "학부모 전체"
+    },
+    "removeEveryone": "{{name}} 빼기",
     "memberSearch": "이름·아이디·역할·학년·그룹 검색",
     "selectedCount": "{{n}}명 선택됨",
     "noMembers": "선택된 멤버가 없습니다.",
