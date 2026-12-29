@@ -1,79 +1,88 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Popup from "components/popup/Popup";
 import type { TDepositAccount } from "types/altForm";
-import { isTouchDevice } from "utils/touchInput";
-import { amountText, bankName, payApps } from "./depositAccount";
+import FormIcon from "../FormIcon";
+import { accountLine, amountText, bankName, shareText } from "./depositAccount";
 import style from "./deposit.module.scss";
 
-const COPIED_MS = 2000;
+const NOTICE_MS = 2000;
 
 type Props = {
+  /** 문항 이름. 공유하는 글의 첫머리가 된다. */
+  label: string;
   value: TDepositAccount;
   /** 아직 낼 금액이 정해지지 않아 누를 수 없음 */
   idle?: boolean;
 };
 
-/** 받는 계좌. 누르면 복사하고, 휴대폰이면 이어서 송금 앱을 고르게 한다. */
-const DepositCard = ({ value, idle = false }: Props) => {
+const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
+/** 공유 창을 그냥 닫은 것 */
+const isCancel = (err: unknown) => err instanceof Error && err.name === "AbortError";
+
+/** 받는 계좌. 누르면 복사하고, 「공유」는 기기의 공유 창을 연다. 화면을 떠나지 않아 쓰던 응답이 남는다. */
+const DepositCard = ({ label, value, idle = false }: Props) => {
   const { t } = useTranslation("forms");
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
-  const [picking, setPicking] = useState(false);
-  const apps = payApps(value);
+  const [notice, setNotice] = useState<"copied" | "copyFailed" | "shareFailed" | null>(null);
 
   useEffect(() => {
-    if (!copied || picking) return undefined;
-    const timer = setTimeout(() => setCopied(null), COPIED_MS);
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(timer);
-  }, [copied, picking]);
+  }, [notice]);
 
   if (!value.account) return null;
 
-  const press = async () => {
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(value.account);
-      setCopied("yes");
+      await navigator.clipboard.writeText(accountLine(value));
+      setNotice("copied");
     } catch (err) {
       console.error("deposit account copy failed", err);
-      setCopied("failed");
+      setNotice("copyFailed");
     }
-    if (isTouchDevice() && apps.length > 0) setPicking(true);
   };
 
-  const message = copied && t(copied === "yes" ? "deposit.copied" : "deposit.copyFailed");
+  const share = async () => {
+    try {
+      await navigator.share({ text: shareText(label, value) });
+    } catch (err) {
+      if (isCancel(err)) return;
+      console.error("deposit account share failed", err);
+      setNotice("shareFailed");
+    }
+  };
+
+  const actions = !idle && (
+    <div className={style.actions}>
+      <button type="button" className={style.action} onClick={copy}>
+        {notice !== "copied" && <FormIcon name="content_copy" size={16} />}
+        <span role="status">{notice ? t(`deposit.${notice}`) : t("deposit.copy")}</span>
+      </button>
+      {canShare() && (
+        <button type="button" className={style.action} onClick={share}>
+          <FormIcon name="ios_share" size={16} />
+          {t("deposit.share")}
+        </button>
+      )}
+    </div>
+  );
 
   return (
-    <>
-      <button type="button" className={style.card} onClick={press} disabled={idle}>
-        {value.amount ? <strong className={style.amount}>{amountText(value.amount)}</strong> : null}
-        <span className={style.line}>
-          <span className={style.account}>
-            {bankName(value.bank)} {value.account}
-          </span>
-          {!idle && (
-            <span className={style.state} role="status">
-              {message || t("deposit.copy")}
-            </span>
-          )}
+    <div className={style.card} data-idle={idle || undefined}>
+      {value.amount ? (
+        <div className={style.top}>
+          <strong className={style.amount}>{amountText(value.amount)}</strong>
+          {actions}
+        </div>
+      ) : null}
+      <button type="button" className={style.account} onClick={copy} disabled={idle}>
+        <span className={style.number}>
+          {bankName(value.bank)} {value.account}
         </span>
         {value.holder && <span className={style.holder}>{value.holder}</span>}
       </button>
-      {picking && (
-        <Popup title={message || t("deposit.label")} setState={setPicking} closeBtn style={{ maxWidth: "360px", width: "100%" }}>
-          <div className={style.apps}>
-            {apps.map((app) => (
-              <a key={app.id} className={style.app} href={app.url} onClick={() => setPicking(false)}>
-                {t(`deposit.app.${app.id}`)}
-              </a>
-            ))}
-            <button type="button" className={style.app} onClick={() => setPicking(false)}>
-              {t("deposit.app.other")}
-              <span className={style.paste}>{t("deposit.paste")}</span>
-            </button>
-          </div>
-        </Popup>
-      )}
-    </>
+      {!value.amount && actions}
+    </div>
   );
 };
 

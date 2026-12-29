@@ -41,7 +41,7 @@ const DepositChoice = ({ field, value, disabled, onChange }: Props) => {
           </label>
         );
       })}
-      {field.deposit && <DepositCard value={{ ...field.deposit, amount: total }} idle={!picked.length || total === 0} />}
+      {field.deposit && <DepositCard label={field.label} value={{ ...field.deposit, amount: total }} idle={!picked.length || total === 0} />}
     </div>
   );
 };
