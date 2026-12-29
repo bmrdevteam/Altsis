@@ -82,6 +82,13 @@ export const getRequiredResponseCount = (
   return Math.floor(n);
 };
 
+/** 낼 수 있는 만큼 다 냈는가: 한 번만 내는 활동은 한 번, 필수로 여러 번 내는 활동은 목표 횟수. */
+export const isResponseQuotaUsed = (form: TAltForm, submittedCount: number): boolean => {
+  if (!form.settings?.allowMultipleResponses) return submittedCount > 0;
+  const target = getRequiredResponseCount(form);
+  return target != null && submittedCount >= target;
+};
+
 const getActivityStatusKey = (form: TAltForm): TActivityStatusKey => {
   if (form.isDraft) return "draft";
   if (form.settings.directInputMode) return "direct";

@@ -35,6 +35,7 @@ import { answerKeyText } from "./quizAnswerKey";
 import QuizScoreBanner, { QuizFieldScore, quizResultOpen } from "./QuizScoreBanner";
 import ExamScreen from "./exam/ExamScreen";
 import ExamStart from "./exam/ExamStart";
+import { examOf } from "./exam/examRules";
 import useExam from "./exam/useExam";
 import { isFieldVisible } from "./fieldVisible";
 import {
@@ -53,7 +54,7 @@ import {
   buildApprovalFromPicks,
   nestedCirculationUsers,
 } from "utils/formResponsePeople";
-import { getRequiredResponseCount } from "./activityStatusVisual";
+import { getRequiredResponseCount, isResponseQuotaUsed } from "./activityStatusVisual";
 import {
   formatOccurrenceStatusLabel,
   getOpenOccurrences,
@@ -330,13 +331,7 @@ const AltFormRenderer = ({
               )
             )
           : 0;
-        const target = getRequiredResponseCount(loadedForm);
-        const quotaReached =
-          target != null && submitted.length >= target;
-        const cannotWrite =
-          (loadedForm.settings.allowMultipleResponses && quotaReached) ||
-          (!loadedForm.settings.allowMultipleResponses &&
-            submitted.length > 0);
+        const cannotWrite = isResponseQuotaUsed(loadedForm, submitted.length);
 
         if (initialReuseData) {
           setEditingSubmitted(false);
@@ -556,7 +551,10 @@ const AltFormRenderer = ({
   const switchViewMode = (mode: TFormViewMode) => {
     if (!form) return;
     if (mode === "compose" || mode === "drafts") {
-      startCompose();
+      // 다 낸 활동은 쓰는 주소(mode=respond)로 와도 낸 응답을 연다. 빈 양식을 열면 낼 수 없거나, 고칠 수 있는
+      // 활동에서는 낸 응답을 덮어썼다. 시험은 끝난 화면을 스스로 보인다.
+      if (canShowSubmitted && !examOf(form) && isResponseQuotaUsed(form, submittedRows.length)) openReview(0);
+      else startCompose();
       return;
     }
     if (mode === viewMode) return;
