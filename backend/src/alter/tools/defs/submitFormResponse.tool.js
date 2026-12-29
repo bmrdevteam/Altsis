@@ -5,7 +5,7 @@
  * 지원하지 않는다」고만 답했고, 활동이 비공개라 못 내는 것인지도 말하지 못했다. 값의 꼴·검사는
  * tools/lib/responseAnswers.js, 활동 고르기와 낼 수 있는지는 tools/lib/respondTarget.js가 한다.
  * 기안문(양식 문서)·결재선이 있는 활동은 값 없이 부르면 채울 자리와 결재선을 알려 주고, 값을 받으면 양식에 채워
- * 카드로 낸다(lib/formalResponse.js). 그 밖의 파일·서명 같은 칸이 있는 활동은 응답 화면 바로가기를 준다.
+ * 카드로 낸다(lib/formalResponse.js). 파일·서명처럼 화면에서만 넣는 필수 칸이 있으면 나머지를 채워 임시 저장한다.
  */
 
 import { openTitle, sayJoin, say, sayParts } from "../../core/say.js";
@@ -19,16 +19,17 @@ import { callController } from "../lib/controllerCall.js";
 import { respondPath } from "../lib/formFinder.js";
 import { buildFormalResponse, isFormalForm } from "../lib/formalResponse.js";
 import { FORMAL_FIX, clausesOf, formalAnswerNote, lineTalk, sameCardNote, formalFacts, formalSheet, rulesFor } from "../lib/formalSheet.js";
-import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
+import { answerGuide, buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
 import { withFollowUp } from "../lib/publishAsk.js";
 import { settlePeople } from "../lib/formalSaid.js";
 import { draftDayLine, saidDatesFirst, withDraftDay } from "../lib/saidDates.js";
-import { closedReason, isWeekdayForm, lastApprovalLine, needsScreen, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
+import { closedReason, isWeekdayForm, lastApprovalLine, pickRespondForm, priorResponse, respondCandidates } from "../lib/respondTarget.js";
 import { shownWork, workedOut } from "../../../services/docForm/sums.js";
 import { numbersIn, unsaidNumbers } from "../lib/templateDoc.js";
 import { timeKeysIn } from "../../core/draftChecks.js";
 import { readSheetRow } from "../lib/savedRead.js";
 import { isNullText } from "../lib/modelText.js";
+import { zoneOf } from "../../core/time.js";
 
 const answer = z.string().max(4000);
 
@@ -40,7 +41,7 @@ const input = z
         z
           .object({
             question: z.string().trim().max(200).optional().describe("문항 번호나 글. 칸이 하나면 비움"),
-            answer: answer.describe("말한 답 그대로(여럿은 쉼표, 체크 예·아니오, 날짜 YYYY-MM-DD)"),
+            answer: answer.describe("말한 답 그대로(여럿은 쉼표, 체크 예·아니오, 날짜 YYYY-MM-DD, 사람은 이름)"),
           })
           .strict()
       )
@@ -85,8 +86,8 @@ const shownInput = (ctx) => openCardOf(ctx)?.items.find((one) => one.toolName ==
 const sameResponse = (hit, prior, first) => `response:${idText(hit.form)}${prior.kind === "more" ? `|${String(first || "").split(" ").join("")}` : ""}`;
 
 const proposeFormal = async (ctx, given, hit, lead) => {
-  if (needsScreen(hit.form)) {
-    return { read: true, summary: `${lead}: 답에 따라 칸이 바뀌거나 회차를 고르는 활동이라 응답 화면에서 채웁니다. 바로가기를 주세요.`, links: [screenLink(hit)] };
+  if (isWeekdayForm(hit.form)) {
+    return { read: true, summary: `${lead}: 요일마다 회차를 고르는 활동이라 응답 화면에서 채웁니다. 바로가기를 주세요.`, links: [screenLink(hit)] };
   }
   const prior = await priorResponse(ctx, hit.form);
   if (prior.kind === "done") return fail(`${lead}: 이미 응답을 냈고 이 활동은 다시 내기(재제출)를 받지 않습니다.`);
@@ -169,12 +170,44 @@ const commitFormal = async (ctx, data, hit) => {
   };
 };
 
+/** 답이 이보다 많으면 카드에 칸마다 한 줄로 보인다. */
+const FEW_LINES = 2;
+const simpleFacts = async (ctx, hit, data) => ({
+  people: (await respondCandidates(ctx, hit)).circulation,
+  now: ctx.now instanceof Date ? ctx.now : new Date(),
+  zone: zoneOf(ctx),
+  draft: data.draft === true,
+});
+
+const simpleCard = ({ hit, prior, built, data }) => {
+  const at = { board: hit.board.name, title: hit.form.title };
+  const notes = [
+    say(built.draft ? "say.note.formalDraft" : "say.note.responseSeen").text,
+    prior.kind === "replace" && !built.draft ? say("say.note.responseReplace").text : "",
+    built.left.length ? say("say.note.formalLeft", { list: built.left.join(", ") }).text : "",
+    built.manual.length ? say("say.note.formalManual", { list: built.manual.join(", ") }).text : "",
+  ].filter(Boolean);
+  const told = [
+    built.hidden.length ? `지금 답에서는 보이지 않는 칸이라 뺀 값: ${built.hidden.join(", ")}. 사용자가 말한 값이면 답에서 알리세요.` : "",
+    built.manual.length ? `${built.manual.join(", ")} 칸은 응답 화면에서만 넣을 수 있습니다. 답에서 한 번 알리세요.` : "",
+    built.draft ? "누르면 임시 저장만 되고 제출되지 않습니다. 화면에서 남은 칸을 채워 제출해야 한다고 적으세요." : "누르면 바로 제출됩니다.",
+  ].filter(Boolean).join(" ");
+  return {
+    summary: say(built.draft ? "say.summary.responseDraft" : "say.summary.responseSubmit", at).text,
+    card: { fields: built.shown, note: sayJoin(notes, " ") },
+    target: sameResponse(hit, prior, built.lines[0]),
+    ...withFollowUp(told),
+    ...(built.draft ? { links: [screenLink(hit)] } : {}),
+    input: { activity: idText(hit.form), answers: data.answers, ...(data.draft ? { draft: true } : {}) },
+  };
+};
+
 export default defineTool({
   name: "submit_form_response", mcp: "off",
   label: "응답 내기",
   activity: "응답 내는 중",
   description:
-    "보드 활동(퀴즈·설문·신청·기안·품의)에 내 응답을 확인 카드로 냅니다(낸 응답 고치기도). 기안문·결재 양식은 activity만 넣어 먼저 부르면 채울 자리와 결재선을 줍니다. 낼 수 없으면(비공개·마감) 까닭을 줍니다.",
+    "보드 활동(퀴즈·설문·신청·기안·품의)에 내 응답을 확인 카드로 냅니다(낸 응답 고치기도). 칸을 모르면 activity만 넣어 부르면 채울 칸과 결재선을 줍니다. 낼 수 없으면(비공개·마감) 까닭을 줍니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
@@ -206,7 +239,6 @@ export default defineTool({
       return { ...fail(`${lead}: ${closedReason(hit.check)} 이 계정은 작성자라 공개로 바꿀 수 있습니다.`), offer };
     }
     if (isFormalForm(hit.form)) return proposeFormal(ctx, data, hit, lead);
-    if (!data.answers?.length) return fail(`${lead}: answers에 답을 넣어 다시 부르세요.`);
     const why = cannotSubmitFor(hit.form, { weekday: isWeekdayForm(hit.form) });
     if (why) {
       return {
@@ -217,8 +249,10 @@ export default defineTool({
     }
     const prior = await priorResponse(ctx, hit.form);
     if (prior.kind === "done") return fail(`${lead}: 이미 응답을 냈고 이 활동은 다시 내기(재제출)를 받지 않습니다.`);
-    const built = buildResponseData(hit.form, data.answers);
-    if (built.error) return fail(`${lead}: ${built.error}`);
+    if (!data.answers?.length) return { read: true, summary: `${lead}: 채울 칸입니다. 사용자가 말한 값을 answers에 넣어 submit_form_response를 다시 부르면 확인 카드로 냅니다. 말하지 않은 필수 칸만 한 번에 물으세요.\n${answerGuide(hit.form)}`, links: [screenLink(hit)] };
+    const built = buildResponseData(hit.form, data.answers, await simpleFacts(ctx, hit, data));
+    if (built.error) return fail(`${lead}: ${built.error}\n칸 목록:\n${answerGuide(hit.form)}`);
+    if (built.lines.length > FEW_LINES || built.draft || built.manual.length || built.hidden.length) return simpleCard({ hit, prior, built, data });
     const replace = prior.kind === "replace" ? " 이미 낸 내 응답을 이 답으로 바꿉니다." : "";
     return {
       // 글자는 전과 같다. 조각마다 종류를 붙인다(답 줄은 사용자 글이라 값으로). 고른 까닭(note)이 붙으면 원문도 펼쳐 볼 수 있다.
@@ -239,19 +273,19 @@ export default defineTool({
     const { hit } = picked;
     if (!hit.check.allowed) throw new AlterError("FORBIDDEN", 403, closedReason(hit.check));
     if (isFormalForm(hit.form)) return commitFormal(ctx, data, hit);
-    const built = buildResponseData(hit.form, data.answers);
+    const built = buildResponseData(hit.form, data.answers, await simpleFacts(ctx, hit, data));
     if (built.error) throw new AlterError("INVALID_INPUT", 400, built.error);
     const api = await controllers(ctx);
-    const made = await callController(api.create, {
+    const made = await callController(built.draft ? api.saveDraft : api.create, {
       user: ctx.user,
       body: { form: idText(hit.form), data: built.data },
-      label: "응답 제출",
+      label: built.draft ? "임시 저장" : "응답 제출",
       forbidden: "이 활동에 응답을 낼 권한이 없습니다.",
     });
     const id = idText(made?.row);
     return {
-      summary: `「${hit.form.title}」에 내 응답을 냈습니다: ${built.lines.join(" / ")}.`,
-      links: [{ ...screenLink(hit), title: openTitle(hit.form.title), continues: undefined }],
+      summary: built.draft ? say("say.done.responseDraft", { title: hit.form.title }).text : `「${hit.form.title}」에 내 응답을 냈습니다: ${built.lines.join(" / ")}.`,
+      links: [{ ...screenLink(hit), ...(built.draft ? {} : { title: openTitle(hit.form.title), continues: undefined }) }],
       refresh: "boards",
       ...(id ? { expect: { id, data: built.data } } : {}),
     };

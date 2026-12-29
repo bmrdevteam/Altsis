@@ -15,12 +15,18 @@ export const sentencesAbout = (text, topic) => {
  */
 const NOTICE_OBJECT_RE = /(통신문|안내문|안내장|초대장|홈페이지)\s*(을|를|도)?\s*(하나|한\s*장|초안|새로)?\s*(을|를)?\s*(써|쓰|작성|만들|부탁|준비)/;
 
-/** "조퇴 기안 써 줘"·「이 양식에 응답을 제출해 줘」(#1195)처럼 이미 있는 양식에 낼 글을 쓰는 요청이다. 새 양식을 만들라는 말은 아니다. */
-export const isFilingRequest = (message) => {
+/** 무언가를 써서 내 달라는 말인가. 새 양식을 만들라는 말은 아니다. 무엇을 내는지는 보지 않는다(학교 양식 이름은 tools/lib/filingSeed.js가 맞춘다). */
+export const asksToFile = (message) => {
   const text = String(message || "");
   if (/(양식|서식|활동|설문|퀴즈|보드|게시판)\s*(을|를)?\s*(새로\s*)?(만들|설계|디자인)/.test(text)) return false;
+  return /(작성|써|쓰|올려|제출|만들|부탁|준비|(기안|품의)(?:\s*해|[^.!?\n]*문서로\s*정리)|내\s*(려|고|야|줘|주))/.test(text);
+};
+
+/** "조퇴 기안 써 줘"·「이 양식에 응답을 제출해 줘」(#1195)처럼 이미 있는 양식에 낼 글을 쓰는 요청이다. */
+export const isFilingRequest = (message) => {
+  const text = String(message || "");
   if (NOTICE_OBJECT_RE.test(text) && !/(기안|품의|결재)/.test(text)) return false;
-  return FILING_TOPIC_RE.test(text) && /(작성|써|쓰|올려|제출|만들|부탁|준비|(기안|품의)(?:\s*해|[^.!?\n]*문서로\s*정리)|내\s*(려|고|야|줘|주))/.test(text);
+  return FILING_TOPIC_RE.test(text) && asksToFile(text);
 };
 
 /**

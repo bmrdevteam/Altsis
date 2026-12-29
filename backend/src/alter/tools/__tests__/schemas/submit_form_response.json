@@ -20,7 +20,7 @@
           "answer": {
             "type": "string",
             "maxLength": 4000,
-            "description": "말한 답 그대로(여럿은 쉼표, 체크 예·아니오, 날짜 YYYY-MM-DD)"
+            "description": "말한 답 그대로(여럿은 쉼표, 체크 예·아니오, 날짜 YYYY-MM-DD, 사람은 이름)"
           }
         },
         "required": [

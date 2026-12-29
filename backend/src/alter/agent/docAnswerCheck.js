@@ -33,9 +33,12 @@ const acceptable = ({ before, after, content, request }) => {
 };
 
 /** 문서마다 하나씩 번갈아 세운 줄: 답에 적는 셋이 첫 문서 것만으로 차지 않게. */
-const inTurns = (lists) => {
+const inTurns = (lists, docs) => {
   const longest = Math.max(0, ...lists.map((list) => list.length));
-  return [...new Set(Array.from({ length: longest }, (_, at) => lists.map((list) => list[at])).flat().filter(Boolean))];
+  const rows = Array.from({ length: longest }, (_, at) => lists.map((list, i) => list[at] && { line: list[at], doc: docs[i]?.title || "" })).flat().filter(Boolean);
+  const first = rows.filter((row, at) => rows.findIndex((one) => one.line === row.line) === at);
+  // 문서가 여럿이면 어느 문서의 줄인지 적는다. 세 학생의 글에서 문장만 따 와 어느 글을 고칠지 알 수 없었다(2026-12-30 #3223 84묶음).
+  return first.map((row) => (docs.length > 1 && row.doc && lists.filter((list) => list.includes(row.line)).length === 1 ? row : row.line));
 };
 
 /** @returns {Promise<string>} 내보낼 답 */
@@ -66,5 +69,5 @@ export const matchDocAnswer = async ({ text, draft, request = "", said = "", pri
   } catch {
     kept = text;
   }
-  return withTold(kept, inTurns(await askTells));
+  return withTold(kept, inTurns(await askTells, docs));
 };

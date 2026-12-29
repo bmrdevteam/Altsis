@@ -18,6 +18,8 @@ import { FILING_WORD_RE, isFamilyForm } from "../../routing/rules/filingWords.js
 import { isFilingRequest } from "../../routing/rules/intent.js";
 import { adminFormElsewhere, adminFormNoResponses } from "../lib/adminForms.js";
 import { hasApproval, loadFilingPairs } from "../lib/filingForms.js";
+import { answerGuide as fieldList, cannotSubmitFor } from "../lib/responseAnswers.js";
+import { isWeekdayForm } from "../lib/respondTarget.js";
 import { isStudentCtx } from "../lib/readGate.js";
 import { recordFormElsewhere } from "../lib/recordFormFind.js";
 import { say } from "../../core/say.js";
@@ -39,6 +41,14 @@ const pickFor = (all, query, said, student) => {
   if (any.length) return { kind: any.length === 1 ? "one" : "many", pairs: any, any: true };
   // 결재 칸이 없는 활동은 제목이 기안·품의일 때만 본다: 「실시 계획」이 학생 과제 「모둠 자료 조사 계획서」와 맞아 문서를 쓰지 않고 되물었다.
   return pickFilingForms(student ? pairs : pairs.filter((pair) => FILING_WORD_RE.test(pair.form?.title || "")), query, { byTitle: true });
+};
+
+const FILLER = "submit_form_response";
+/** 이번 턴에 내기 도구를 쓸 수 있는가. 없으면 연다. */
+const openFiller = async (ctx) => {
+  const facts = ctx.turnFacts;
+  if (facts.hasTool?.(FILLER)) return true;
+  return typeof facts.openTool === "function" && Boolean((await facts.openTool(ctx, FILLER).catch(() => null))?.ok);
 };
 
 export default defineTool({
@@ -115,7 +125,7 @@ export default defineTool({
           board: clip(pair.board.name, 80),
           created: pair.form.createdAt ? wallStamp(pair.form.createdAt, false, ctx) : undefined, // 만든 시각: 「최신순」에 쓴다(#1873 74R)
           approval: hasApproval(pair.form) ? true : undefined,
-          id: isFormalForm(pair.form) && pair.check.allowed ? idText(pair.form) : undefined, // submit_form_response의 activity
+          id: pair.check.allowed && !cannotSubmitFor(pair.form, { weekday: isWeekdayForm(pair.form) }) ? idText(pair.form) : undefined, // submit_form_response의 activity
           closed: pair.check.allowed ? undefined : pair.check.message,
         })
       );
@@ -130,6 +140,9 @@ export default defineTool({
         }))
         .filter((link) => isSafeAppPath(link.path))
         .slice(0, 3);
+      // 업무 갈래에 「신청」이 없어 내기 도구가 빠진 턴에서 「대신 낼 수 없다」고 답했다(2026-12-30 requests 측정). 낼 양식을 찾았으면 도구를 연다.
+      const fills = picked.kind === "one" && forms[0].id && ctx.turnFacts && (await openFiller(ctx));
+      const plainForm = fills && !isFormalForm(picked.pairs[0].form);
       const summary =
         picked.kind === "one"
           ? `「${forms[0].form}」(${forms[0].board}) 양식입니다. ${
@@ -137,14 +150,16 @@ export default defineTool({
             }${
               forms[0].closed
                 ? `지금은 낼 수 없습니다: ${forms[0].closed}`
-                : "아래 바로가기로 열어 내용을 채우고 제출하면 됩니다."
+                : plainForm ? "" : "아래 바로가기로 열어 내용을 채우고 제출하면 됩니다."
             }`
           : `맞는 양식이 ${forms.length}개입니다.`;
       const answerGuide =
         picked.kind === "one"
           ? forms[0].closed
             ? undefined
-            : forms[0].id && ctx.turnFacts
+            : plainForm
+              ? `이 양식에 내 달라는 말이면 화면에서 쓰라고 하지 말고 submit_form_response를 activity "${forms[0].id}"와 answers로 부르세요: 확인 카드로 냅니다. 말하지 않은 필수 칸만 한 번에 물으세요. 채울 칸:\n${fieldList(picked.pairs[0].form)}`
+            : fills
               ? `내용을 채워 내려면 submit_form_response를 activity "${forms[0].id}"로 부르세요(값 없이 부르면 채울 자리를 줍니다).`
               : "그 화면 Alter 입력란에 지금 요청이 채워져 있어 바로 응답 초안을 써 드립니다."
           : "어느 것인지 고르게 하세요.";

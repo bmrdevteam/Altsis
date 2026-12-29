@@ -12,6 +12,8 @@ export const formalFacts = async (ctx, hit) => ({
   candidates: await respondCandidates(ctx, hit),
   writer: ctx.user.userName || ctx.user.userId,
   today: dayKey(ctx.now instanceof Date ? ctx.now : new Date(), zoneOf(ctx)),
+  now: ctx.now instanceof Date ? ctx.now : new Date(),
+  zone: zoneOf(ctx),
 });
 
 export const rulesFor = (ctx) =>

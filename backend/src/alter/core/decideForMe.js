@@ -6,6 +6,8 @@
  * 하나를 골라 진행하고 무엇을 골랐는지 답에 적는다. 쓰기는 그래도 확인 카드를 거치므로 사용자가 마지막에 본다.
  */
 
+import { pickedWith } from "./cardAnswer.js";
+
 /** 카드 버튼 글자(화면 frontend askCard.ts와 같음). */
 export const DECIDE_FOR_ME_LABEL = "알아서 정해 줘";
 /** 버튼을 누르면 보내는 말(화면과 같음). */
@@ -15,6 +17,7 @@ const DECIDE_RE = /^(그냥\s*)?(알아서|아무거나|네가|니가|너가)\s*
 
 /** 이번 말이 앞 질문을 맡기는 말인가. 긴 문장 속 "알아서"는 아니다. */
 export const decidesForMe = (message) => {
+  if (pickedWith(message, DECIDE_FOR_ME_TEXT) !== null) return true;
   const text = String(message || "").trim();
   return text.length > 0 && text.length <= 20 && DECIDE_RE.test(text);
 };
