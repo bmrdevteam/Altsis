@@ -63,11 +63,11 @@ function Docs() {
   const [printForms, setPrintForms] = useState<any[]>([]);
   const [liveData, setLiveData] = useState<any>();
   const [liveLoading, setLiveLoading] = useState(false);
-  const [students, setStudents] = useState<StudentOption[]>([]);
   const [recentUids, setRecentUids] = useState<string[]>(() => readRecentUids(currentSchool.schoolId));
   const [selectorPopupActive, setSelectorPopupActive] = useState<boolean>(false);
   const [selectedFormIds, setSelectedFormIds] = useState<string[]>([]);
-  const [rid, setRid] = useState<string>(isStudent ? currentRegistration?._id || "" : "");
+  /** 고른 학생(사람). 등록은 학기마다 다르므로 등록 대신 사람을 들고, 지금 학기의 등록은 아래에서 찾는다. */
+  const [pickedUid, setPickedUid] = useState("");
   const [tab, setTab] = useState<TDocTab>(() => {
     const wanted = (location.state as { docTab?: TDocTab } | null)?.docTab;
     return wanted || "live";
@@ -84,12 +84,21 @@ function Docs() {
   const tabs = docTabsFor(staff, settings, approvalCount > 0 || tab === "appr");
   const shownTab: TDocTab = tabs.includes(tab) ? tab : tabs[0];
 
-  const selectedStudent = students.find((s) => s.rid === rid);
+  // 학기 등록 목록의 학생(예전 화면과 같은 출처). 새로 고침이나 주소로 들어오면 학기 자료가 화면보다 늦게 오므로 그릴 때마다 셈한다.
+  const seasonRegistrations = currentSeason?.registrations;
+  const students = useMemo(() => {
+    // 학기 등록 꼴이 TRegistration보다 짧아 그대로 넘긴다.
+    const registrations: any[] = isStudent ? [] : (seasonRegistrations || []).filter((reg: any) => reg.role === "student");
+    return _.sortBy(registrations, ["grade", "userName"]).map((reg) => toStudentOption(reg));
+  }, [isStudent, seasonRegistrations]);
+  // 학부모는 첫 자녀의 문서로 연다. 자녀가 여럿이면 위의 단추로 바꾼다.
+  const selectedStudent = students.find((s) => s.uid === pickedUid) || (isParent ? students[0] : undefined);
+  const rid = isStudent ? currentRegistration?._id || "" : selectedStudent?.rid || "";
   const selectedStudentLabel = selectedStudent?.summary || "";
   const recent = useMemo(() => recentOptions(students, recentUids), [students, recentUids]);
 
   const pickStudent = (option: StudentOption) => {
-    setRid(option.rid);
+    setPickedUid(option.uid);
     setRecentUids((uids) => addRecentUid(currentSchool.schoolId, uids, option.uid));
   };
 
@@ -105,17 +114,6 @@ function Docs() {
   });
 
   useEffect(() => {
-    // 학기 등록 목록의 학생(예전 화면과 같은 출처). 학기 등록 꼴이 TRegistration보다 짧아 그대로 넘긴다.
-    const registrations: any[] = isStudent
-      ? []
-      : (currentSeason?.registrations || []).filter((reg: any) => reg.role === "student");
-    const nextStudents = _.sortBy(registrations, ["grade", "userName"]).map((reg) =>
-      toStudentOption(reg)
-    );
-    setStudents(nextStudents);
-    // 학부모는 첫 자녀의 문서로 연다. 자녀가 여럿이면 위의 단추로 바꾼다.
-    if (isParent && nextStudents.length > 0) setRid(nextStudents[0].rid);
-
     FormAPI.RForms({ query: { type: "print", archived: false } })
       .then(async ({ forms }) => {
         setPrintForms(forms);
@@ -266,7 +264,7 @@ function Docs() {
                     recent={recent}
                     selected={selectedStudent}
                     onSelect={pickStudent}
-                    onClear={() => setRid("")}
+                    onClear={() => setPickedUid("")}
                     onClearRecent={() => setRecentUids(clearRecentUids(currentSchool.schoolId))}
                   />
                 </div>
@@ -279,7 +277,7 @@ function Docs() {
                       type="button"
                       className={style.actBtn}
                       aria-pressed={child.rid === rid}
-                      onClick={() => setRid(child.rid)}
+                      onClick={() => setPickedUid(child.uid)}
                     >
                       {child.label}
                     </button>

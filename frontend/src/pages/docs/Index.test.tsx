@@ -7,7 +7,7 @@ import Docs from "./Index";
 let mockRole = "teacher";
 let mockManager = false;
 let mockIssue: object | undefined;
-let mockLocalRegs: object[] = [];
+let mockLocalRegs: object[] | undefined = [];
 const FORMS = [{ _id: "f1", title: "대시보드" }, { _id: "f2", title: "성적표" }];
 let mockForms = FORMS;
 const mockTodo = jest.fn();
@@ -16,7 +16,7 @@ const mockDocData = jest.fn();
 jest.mock("contexts/authContext", () => ({
   useAuth: () => ({
     currentSchool: { school: "s", schoolId: "bmrhs" },
-    currentSeason: { registrations: mockLocalRegs },
+    currentSeason: mockLocalRegs && { registrations: mockLocalRegs },
     currentRegistration: { _id: "me", role: mockRole },
     currentUser: { userId: "u" },
   }),
@@ -53,13 +53,19 @@ jest.mock("./IssueList", () => ({ __esModule: true, default: () => <div>발급�
 jest.mock("./RequestSheet", () => ({ __esModule: true, default: () => null }));
 
 const kid = (id: string, userName: string) => ({ _id: id, user: `u-${id}`, userId: id, userName, role: "student", grade: "1학년" });
+const page = (state?: object) => (
+  <MemoryRouter initialEntries={[{ pathname: "/docs", state }]}>
+    <Docs />
+  </MemoryRouter>
+);
 const show = async (state?: object) => {
-  render(
-    <MemoryRouter initialEntries={[{ pathname: "/docs", state }]}>
-      <Docs />
-    </MemoryRouter>
-  );
+  const { rerender } = render(page(state));
   await waitFor(() => expect(screen.queryByText("불러오는 중")).toBeNull());
+  /** 학기 자료가 바뀐 뒤 다시 그린다 */
+  return (regs: object[]) => {
+    mockLocalRegs = regs;
+    rerender(page(state));
+  };
 };
 const names = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") || b.textContent);
 
@@ -85,6 +91,26 @@ describe("문서 화면", () => {
     fireEvent.click(screen.getByText("김솔"));
     await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f1:자료"));
     expect(mockDocData).toHaveBeenCalledWith({ form: "f1", registration: "r2" });
+  });
+
+  test("학기 자료가 화면보다 늦게 와도 학생을 찾는다", async () => {
+    mockLocalRegs = undefined;
+    const season = await show();
+    season([kid("r1", "김별")]);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "김별" } });
+    fireEvent.click(await screen.findByRole("option", { name: /김별/ }));
+    await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r1" }));
+  });
+
+  test("학기를 바꾸면 같은 학생의 그 학기 등록으로 바뀐다", async () => {
+    accountLocal.setItem("docsStudentPickerRecent_bmrhs", JSON.stringify([{ uid: "u-r2" }]));
+    const season = await show();
+    fireEvent.click(screen.getByText("김솔"));
+    await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r2" }));
+    season([{ ...kid("r9", "김솔"), user: "u-r2" }]);
+    await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r9" }));
+    season([kid("r8", "김별")]);
+    await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f1:빈 양식"));
   });
 
   test("발급 설정은 학교 관리자의 톱니 메뉴에만 있다", async () => {
@@ -166,6 +192,14 @@ describe("문서 화면", () => {
     await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r1" }));
     fireEvent.click(screen.getByRole("button", { name: "김솔" }));
     await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r2" }));
+  });
+
+  test("학부모: 학기 자료가 늦게 와도 첫 자녀로 연다", async () => {
+    mockRole = "parent";
+    mockLocalRegs = undefined;
+    const season = await show();
+    season([kid("r1", "김별")]);
+    await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r1" }));
   });
 
   test("학부모: 자녀가 한 명이면 자녀 단추가 없다", async () => {
