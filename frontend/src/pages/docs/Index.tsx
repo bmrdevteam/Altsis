@@ -1,7 +1,6 @@
 import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import Loading from "components/loading/Loading";
-import Select from "components/select/Select";
 import { useAuth } from "contexts/authContext";
 import EditorParser from "editor/EditorParser";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -16,6 +15,7 @@ import { isSchoolManager } from "utils/schoolManager";
 import ApprovalList from "./ApprovalList";
 import FormIssuePopup from "pages/admin/forms/FormIssuePopup";
 import DocNumberPopup from "./DocNumberPopup";
+import DocFormPick from "./DocFormPick";
 import DocFormSelector from "./DocFormSelector";
 import { docTabsFor, TDocTab } from "./docTabs";
 import DocsSettingsMenu from "./DocsSettingsMenu";
@@ -286,16 +286,7 @@ function Docs() {
                   ))}
                 </div>
               )}
-              {!noForms && (
-                <div className={style.formPick} role="group" aria-label={i18n.t("pages:docs.form")}>
-                  <Select
-                    style={{ borderRadius: "8px" }}
-                    selectedValue={formData?._id}
-                    options={displayForms.map((val: any) => ({ text: val.title, value: val._id }))}
-                    onChange={(val: string) => loadForm(val)}
-                  />
-                </div>
-              )}
+              {!noForms && <DocFormPick forms={displayForms} selected={formData?._id} onSelect={loadForm} />}
               <div className={style.actions}>
                 {canPrint && (
                   <button type="button" className={style.actBtn} disabled={!rid} onClick={() => window.print()}>

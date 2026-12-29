@@ -95,7 +95,9 @@ describe("내 자료", () => {
     const missing = String(world.oid());
     for (const name of ["manager", "creator", "admin", "other", "parent"]) {
       const as = world.as(world.people[name]);
-      expect(await as("GET", `/items/${mine.id}`)).toEqual(await as("GET", `/items/${missing}`));
+      // 머리글에는 보낸 시각(초)이 있어 두 답이 초를 넘기면 다르다. 받는 사람이 구별할 수 있는 상태와 본문을 견준다.
+      const [hidden, none] = [await as("GET", `/items/${mine.id}`), await as("GET", `/items/${missing}`)];
+      expect([hidden.status, hidden.text]).toEqual([none.status, none.text]);
       expect((await as("GET", `/items/${mine.id}/signed`)).status).toBe(404);
       expect((await as("GET", `/items?space=${world.people.writer._id}`)).status).toBe(404);
       const { body } = await as("GET", `/search?school=${world.school._id}&q=일기`);
