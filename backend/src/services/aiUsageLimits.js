@@ -12,11 +12,14 @@ import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
 export const ALT_LIMIT_ROLES = Object.freeze(["manager", "teacher", "student"]);
 const MAX_USER_LIMITS = 500;
 
-/** 한도를 바꿀 수 있는 등급(라우트 isOwAdManager와 같다). admin·manager는 자기 아카데미만. */
+/**
+ * 한도를 바꿀 수 있는 사람: 소유자, 자기 아카데미의 관리자, 어느 학교든 학교 관리자(레거시 manager 포함).
+ * 이 값은 학교 관리의 AI 탭에 있어 그 탭을 여는 사람과 같아야 한다. 예전에는 계정 등급(auth)만 보아,
+ * 학교 역할로 관리자가 된 사람은 탭이 열리는데 한도만 권한 없음이 되었다.
+ */
 export const canManageAiUsageLimits = (user, academyId) => {
-  const auth = String(user?.auth || "");
-  if (auth === "owner") return true;
-  if (auth !== "admin" && auth !== "manager") return false;
+  if (user?.auth === "owner") return true;
+  if (user?.auth !== "manager" && !hasAnySchoolManagerRole(user)) return false;
   return String(user?.academyId || "") === String(academyId || "");
 };
 

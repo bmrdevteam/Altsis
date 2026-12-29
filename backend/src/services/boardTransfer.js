@@ -200,7 +200,7 @@ export const receiveBoard = async ({ user, school, isManager, portable, name, zo
   });
   try {
     for (const activity of portable.activities || []) {
-      await receiveBoardActivity({ academyId, board, user, portable: activity, zone, seasonId, forceDraft: true, period: {} });
+      await receiveBoardActivity({ academyId, board, user, portable: activity, zone, seasonId, period: {} });
     }
     for (const post of received.posts) await createBoardPost(academyId, board, user, post);
   } catch (err) {

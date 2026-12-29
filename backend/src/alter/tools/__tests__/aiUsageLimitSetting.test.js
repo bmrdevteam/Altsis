@@ -109,7 +109,7 @@ describe("사용자 일일 Alt 한도를 Alter가 찾고 바꾼다(#966)", () =>
     for (const ctx of [ctxFor("member"), ctxFor("manager", "other")]) {
       const card = await withAcademy(academy, () => changeSetting.propose(ctx, data));
       expect(card.error).toBe("FORBIDDEN");
-      await expect(withAcademy(academy, () => changeSetting.commit(ctx, data, {}))).rejects.toThrow(/소유자·관리자·매니저/);
+      await expect(withAcademy(academy, () => changeSetting.commit(ctx, data, {}))).rejects.toThrow(/소유자·관리자·학교 관리자/);
     }
     expect(academy.saved).toBe(0);
   });
@@ -129,6 +129,10 @@ describe("사용자 일일 Alt 한도를 Alter가 찾고 바꾼다(#966)", () =>
     expect(canManageAiUsageLimits({ auth: "admin", academyId: "acad" }, "acad")).toBe(true);
     expect(canManageAiUsageLimits({ auth: "manager", academyId: "x" }, "acad")).toBe(false);
     expect(canManageAiUsageLimits({ auth: "member", academyId: "acad" }, "acad")).toBe(false);
+    // 계정은 일반 사용자여도 학교에서 관리자로 정한 사람은 이 값이 있는 AI 탭을 연다.
+    const schoolManager = { auth: "member", academyId: "acad", schools: [{ schoolId: "s", schoolAuth: "manager" }] };
+    expect(canManageAiUsageLimits(schoolManager, "acad")).toBe(true);
+    expect(canManageAiUsageLimits(schoolManager, "other")).toBe(false);
     expect(normalizeAiUsageLimits({ enabled: true, dailyUserAlts: 0 }).error).toBeTruthy();
     expect(normalizeAiUsageLimits({ enabled: true, monthlyUserTokens: 120000 }).value.dailyUserAlts).toBe(12);
     const controller = readFileSync(join(process.cwd(), "src/controllers/academyAiUsageLimits.js"), "utf8");

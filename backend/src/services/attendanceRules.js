@@ -9,6 +9,7 @@
  */
 
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { blockWeekday } from "../utils/weekday.js";
 import { FIELD_INVALID, FIELD_REQUIRED } from "../messages/index.js";
 
 export const ATTENDANCE_STATUSES = ["present", "late", "early", "absent"];
@@ -20,8 +21,6 @@ const MAX_SESSIONS = 400;
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-const WEEKDAYS = { 일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6 };
 
 const deny = (status, message) => ({ ok: false, status, message });
 
@@ -37,7 +36,7 @@ export const isDateString = (value) => {
 
 /**
  * 시간표 칸(syllabus.time)에서 수업 요일(0=일 … 6=토)을 뽑는다.
- * day가 없으면 label 첫 글자("월3"의 "월")를 본다.
+ * 요일을 읽는 규칙은 utils/weekday.js.
  *
  * @param {{ day?: string, label?: string }[] | undefined} time
  * @returns {number[]} 오름차순, 중복 없음
@@ -45,8 +44,8 @@ export const isDateString = (value) => {
 export const classWeekdays = (time) => {
   const days = new Set();
   for (const block of Array.isArray(time) ? time : []) {
-    const key = block?.day || (typeof block?.label === "string" ? block.label.charAt(0) : "");
-    if (key in WEEKDAYS) days.add(WEEKDAYS[key]);
+    const weekday = blockWeekday(block);
+    if (weekday !== null) days.add(weekday);
   }
   return [...days].sort((a, b) => a - b);
 };

@@ -3,12 +3,12 @@
  * 항목을 옮겨 적는 일은 변환기(services/templateConverter)가 하고, 이 파일은 받은 값을 검사해 활동과 빈 기록 시트를 만든다.
  */
 import { AltForm, AltSheet } from "../models/index.js";
-import { applyWeekdayScheduleNormalize, syncWeekdayRequiredCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE, normalizeFormAccess } from "./altForms.js";
+import { applyWeekdayScheduleNormalize, syncWeekdayRequiredCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE } from "./altForms.js";
+import { normalizeFormMembers, normalizeFormWriters } from "../utils/formAccess.js";
 import { assertNewAiChatFieldsAllowed } from "./formAiChat.js";
 import { defaultNameFor } from "./creatorLocale.js";
 import { importFromTransfer } from "./templateConverter/index.js";
 import { BOARD_ACTIVITY } from "../constants/templates.js";
-import { emitDomainEvent } from "../events/domainEvents.js";
 import { FIELD_INVALID } from "../messages/index.js";
 import { bodyOf } from "../messages/sentences.js";
 
@@ -54,8 +54,8 @@ export const createBoardActivity = async (academyId, board, user, values) => {
     rubrics: values.rubrics,
     approvalGroups: values.approvalGroups,
     isDraft: values.isDraft === true,
-    members: normalizeFormAccess(values.members),
-    writers: normalizeFormAccess(values.writers),
+    members: normalizeFormMembers(values.members),
+    writers: normalizeFormWriters(values.writers),
     settings: values.settings,
   });
   const sheet = await AltSheet(academyId).create({ form: form._id, board: form.board, school: form.school, name: form.title });
@@ -67,6 +67,7 @@ export const createBoardActivity = async (academyId, board, user, values) => {
 /**
  * 옮길 모양(내려받기 파일 또는 템플릿 본문)으로 새 활동을 만든다.
  * 권한(보드에 활동을 만들 수 있는지)은 부른 쪽이 먼저 본다.
+ * 받은 활동은 늘 비공개로 만든다. 파일에 「공개」로 적혀 있어도 받은 사람이 확인하고 공개한다.
  *
  * @param {object} input
  * @param {string} input.academyId
@@ -76,13 +77,12 @@ export const createBoardActivity = async (academyId, board, user, values) => {
  * @param {string} input.zone 학교 시간대(요일마다 설정의 회차 수를 센다)
  * @param {string} [input.seasonId] AI 대화 칸을 쓸 수 있는지 볼 학기
  * @param {string} [input.title] 이름을 따로 줄 때
- * @param {boolean} [input.forceDraft] 비공개로 만든다(템플릿 적용)
  * @param {{ openAt?: unknown, closeAt?: unknown }} [input.period] 템플릿 적용일 때: 받는 쪽이 넣는 열림·마감(템플릿에는 날짜가 없다).
  *   둘 다 있어야 요일마다 설정이 켜진다. 없으면 요일마다 설정 없이 만든다
  * @returns {Promise<{ form: object, sheet: object }>}
  * @throws 거절(err.status, err.body)
  */
-export const receiveBoardActivity = async ({ academyId, board, user, portable, zone, seasonId, title, forceDraft = false, period }) => {
+export const receiveBoardActivity = async ({ academyId, board, user, portable, zone, seasonId, title, period }) => {
   let values;
   try {
     values = importFromTransfer(BOARD_ACTIVITY, portable, { academyId });
@@ -113,21 +113,8 @@ export const receiveBoardActivity = async ({ academyId, board, user, portable, z
     ...values,
     settings,
     title: (asked && asked.length <= 120 ? asked : "") || values.title || (await defaultNameFor(user, "importedForm")),
-    isDraft: forceDraft || values.isDraft,
+    isDraft: true,
   });
 
-  if (!form.isDraft) {
-    emitDomainEvent("form_posted", {
-      academyId,
-      entityType: "altForm",
-      entityId: String(form._id),
-      actorUserId: String(user._id),
-      formName: form.title,
-      boardName: board.name,
-      kind: "post",
-      boardId: String(form.board || ""),
-      formId: String(form._id),
-    });
-  }
   return { form, sheet };
 };

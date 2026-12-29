@@ -34,6 +34,7 @@ const personSchema = mongoose.Schema(
  * @prop {Object} requester - { user, userId, userName, role }
  * @prop {Object} target - { registration, user, userId, userName, grade }
  * @prop {string} purpose - 용도
+ * @prop {Object} filled - 신청한 교직원이 문서의 입력 칸에 적은 값. 발급하거나 끝나면 지운다(발급본에 암호화되어 남는다)
  * @prop {Object} approval - v2 결재 값 { steps, currentStep, overallStatus, currentApproverUserId, circulation }
  * @prop {"pending"|"rejected"|"issued"|"cancelled"|"failed"} status
  * @prop {ObjectId} issue - DocIssue._id (발급된 뒤)
@@ -57,6 +58,7 @@ const docRequestSchema = mongoose.Schema(
       grade: String,
     },
     purpose: { type: String, default: "" },
+    filled: Object,
     approval: { type: Object, required: true },
     status: {
       type: String,

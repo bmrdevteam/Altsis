@@ -27,7 +27,7 @@
 | `GET` | `/api/academies/:academyId/ai/model-usage?month=YYYY-MM` | 한 달 모델별 요청·토큰·배수·Alt(한국 시간, 비면 이번 달). 금액 없음 | `owner`\|`admin` |
 | `POST` | `/api/academies/:academyId/backup` | 백업 생성 | `owner`\|`admin`\|`manager` |
 | `GET` | `/api/academies/:academyId/backup` | 백업 목록/상세 조회 | `owner`\|`admin`\|`manager` |
-| `PUT` | `/api/academies/:academyId/restore` | 백업 복원 | `owner`\|`admin`\|`manager` |
+| `PUT` | `/api/academies/:academyId/restore` | 백업 복원 | `owner`\|`admin` |
 | `DELETE` | `/api/academies/:academyId/backup` | 백업 삭제 | `owner`\|`admin`\|`manager` |
 | `GET` | `/api/academies/:academyId/backup/files` | 드라이브 파일 백업의 진행과 크기 | `owner`\|`admin` |
 | `POST` | `/api/academies/:academyId/backup/files/restore` | 백업에서 사라진 파일만 복구 | `owner`\|`admin` |
@@ -382,7 +382,7 @@ PUT /api/academies/:academyId/ai/model
 GET /api/academies/:academyId/ai/usage-limits
 ```
 
-**권한**: `owner`, `admin`, `manager` (`admin`/`manager`는 본인 아카데미만)
+**권한**: `owner`, 본인 아카데미의 `admin`과 학교 관리자
 
 응답: `{ limits: { enabled, dailyUserAlts, roles, users }, counts: { manager, teacher, student }, monthlyLimitAlts, altRate }`. `counts`는 역할별 인원, `monthlyLimitAlts`는 소유자 기본 키를 쓸 때의 월 한도(없으면 `null`), `altRate`는 지금 모델의 Alt 배수입니다.
 
@@ -392,7 +392,7 @@ GET /api/academies/:academyId/ai/usage-limits
 PUT /api/academies/:academyId/ai/usage-limits
 ```
 
-**권한**: `owner`, `admin`, `manager` (`admin`/`manager`는 본인 아카데미만)
+**권한**: `owner`, 본인 아카데미의 `admin`과 학교 관리자
 
 #### 요청 본문
 
@@ -422,7 +422,7 @@ POST /api/academies/:academyId/backup
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | `models` | `object[]` | O | 백업할 모델 목록 |
-| `models[].title` | `string` | O | 모델명 (`users`, `schools`, `seasons`, `registrations`, `syllabuses`, `enrollments`, `forms`, `notifications`, `archives`, `chatRooms`, `chatMessages`) |
+| `models[].title` | `string` | O | 모델명 (`users`, `schools`, `seasons`, `registrations`, `syllabuses`, `enrollments`, `forms`, `notifications`, `archives`, `drive`) |
 
 #### 요청 예시
 
@@ -521,16 +521,27 @@ GET /api/academies/:academyId/backup?title={백업제목}
 PUT /api/academies/:academyId/restore
 ```
 
-**권한**: `owner`, `admin` 또는 `manager`
+**권한**: `owner` 또는 `admin`
 
-> **주의**: 복원 시 해당 모델의 기존 데이터가 모두 삭제된 후 백업 데이터로 대체됩니다.
+> **주의**: 복원하면 해당 모델의 기존 데이터가 모두 백업 데이터로 대체됩니다. 파일 전체를 확인한 뒤에만 바꾸므로, 실패하면 기존 데이터가 그대로 남습니다.
+
+`users`는 지금 있는 계정의 비밀번호와 소유자 계정을 그대로 둡니다. 소유자가 아닌 계정을 `auth: "owner"`로 적은 파일은 거절합니다.
 
 #### 요청 본문
 
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | `model` | `string` | O | 복원할 모델명 |
-| `documents` | `object[]` | O | 복원할 도큐먼트 배열 |
+| `documents` | `object[]` | | 올린 파일의 도큐먼트 배열. `title`이 없으면 필수. 요청 본문은 10MB까지 |
+| `title` | `string` | | 서버에 있는 백업의 이름. 적으면 그 백업의 `{model}.json`을 서버가 읽어 크기와 상관없이 복원 |
+
+#### 응답
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `withoutPassword` | `number` | 비밀번호 없이 되살아난 계정 수(복원 전에 없던 계정) |
+
+파일이 잘못되면 `400`과 `BACKUP_ROW_INVALID`(`params.n`: 몇 번째 항목), `BACKUP_ROW_DUPLICATED`, `BACKUP_OWNER_ACCOUNT`, `BACKUP_EMPTY`(빈 파일), `BACKUP_OTHER_KIND`(다른 종류의 파일), `BACKUP_FILE_MISSING`(서버의 백업에 그 파일이 없음) 중 하나를 `code`로 보냅니다.
 
 ### 백업 삭제
 

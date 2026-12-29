@@ -13,6 +13,8 @@ export {
   scopeAlterAttachments,
 } from "./alterAttachments.js";
 
+// 비밀번호를 바꾸면 AI 앱 연결을 끊는다
+export { endAiAppConnections } from "./alterConnections.js";
 export { receiveAlterAttachment } from "./alterAttachmentUpload.js";
 
 // 값이 끼는 단계 글(「초안 생성 진행: a/b명 완료」)에 다른 언어 화면용 종류를 붙이는 통로

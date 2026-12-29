@@ -16,7 +16,7 @@ import {
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { candidateMap } from "./workflowCandidates.js";
 import { issueApprovalField } from "./printForms.js";
-import { assertIssuable, issueDocument } from "./docIssue.js";
+import { assertIssuable, issueDocument, sanitizeFilled } from "./docIssue.js";
 import { sendAutoNotification } from "./notifications.js";
 import { notices } from "../notices/catalog.js";
 import { sentence, bodyOf } from "../messages/sentences.js";
@@ -117,7 +117,7 @@ const notifyResult = (academyId, request, fromUser, reason) => {
  * 신청을 만든다. 권한(신청 켜짐·양식 열람·대상 학생)은 컨트롤러가 먼저 본다.
  * @returns {Promise<{ ok: true, request: object } | { ok: false, status: number, message: string }>}
  */
-export const submitDocRequest = async ({ academyId, form, studentReg, user, role, purpose, approval }) => {
+export const submitDocRequest = async ({ academyId, form, studentReg, user, role, purpose, approval, filled }) => {
   const field = issueApprovalField(form);
   const candidates = await loadDocApprovalCandidates(academyId, studentReg.school);
   const options = { approvalCandidates: candidates, circulationCandidates: candidates };
@@ -141,6 +141,7 @@ export const submitDocRequest = async ({ academyId, form, studentReg, user, role
       grade: studentReg.grade != null ? String(studentReg.grade) : undefined,
     },
     purpose: String(purpose || "").trim().slice(0, PURPOSE_MAX),
+    filled: sanitizeFilled(filled),
     approval: value,
     status: "pending",
   });
@@ -172,10 +173,11 @@ export const issueApprovedRequest = async ({ academyId, request, form, studentRe
       studentReg,
       issuedBy,
       from: { kind: "request", request: request._id },
+      filled: request.filled,
     });
     await DocRequest(academyId).updateOne(
       { _id: request._id },
-      { $set: { status: "issued", issue: issue._id } }
+      { $set: { status: "issued", issue: issue._id }, $unset: { filled: 1 } }
     );
     request.status = "issued";
     request.issue = issue._id;
@@ -197,9 +199,6 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
   if (request.status !== "pending") {
     return { ok: false, status: 409, ...sentence("requestAlreadyHandled") };
   }
-  if (status === "rejected" && !String(reason || "").trim()) {
-    return { ok: false, status: 400, ...sentence("rejectReasonNeeded") };
-  }
   const field = issueApprovalField(form);
   const result = applyApprovalAction(
     request.approval,
@@ -208,7 +207,7 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
     status,
     String(reason || "").trim().slice(0, 500)
   );
-  if (!result.ok) return { ok: false, status: 403, ...bodyOf(result) };
+  if (!result.ok) return { ok: false, status: result.status || 403, ...bodyOf(result) };
   if (result.finished && result.value.overallStatus === "approved") {
     const blocked = await issueBlockedBy({ academyId, form, studentReg });
     if (blocked) return blocked;
@@ -222,7 +221,7 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
       "approval.currentStep": request.approval.currentStep,
       "approval.currentApproverUserId": user.userId,
     },
-    { $set: { approval: result.value, status: nextStatus } },
+    { $set: { approval: result.value, status: nextStatus }, ...(nextStatus === "rejected" ? { $unset: { filled: 1 } } : {}) },
     { new: true }
   );
   if (!updated) return { ok: false, status: 409, ...sentence("handledElsewhere") };
@@ -249,7 +248,7 @@ export const cancelDocRequest = async ({ academyId, request, user }) => {
   }
   const updated = await DocRequest(academyId).findOneAndUpdate(
     { _id: request._id, status: "pending", updatedAt: request.updatedAt },
-    { $set: { status: "cancelled", cancelledBy: personOf(user) } },
+    { $set: { status: "cancelled", cancelledBy: personOf(user) }, $unset: { filled: 1 } },
     { new: true }
   );
   if (!updated) return { ok: false, status: 409, ...sentence("handledElsewhere") };

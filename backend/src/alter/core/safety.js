@@ -1,7 +1,8 @@
 import { MAX_TOOL_RESULT_CHARS } from "./limits.js";
 import { dataBlock, neutralizeFences } from "./untrusted.js";
 
-const PATTERNS = [
+/** 가리는 값의 꼴. 바깥 AI로 나갈 때(services/aiPrivacy.js)도 같은 목록을 쓴다. */
+export const SENSITIVE_PATTERNS = [
   {
     name: "rrn",
     regex: /\b\d{6}[-\s]?\d{7}\b/g,
@@ -23,7 +24,7 @@ const PATTERNS = [
 export const maskSensitiveText = (input) => {
   let text = String(input || "");
   const hits = [];
-  for (const { name, regex, replacement } of PATTERNS) {
+  for (const { name, regex, replacement } of SENSITIVE_PATTERNS) {
     const re = new RegExp(regex.source, regex.flags);
     if (re.test(text)) {
       hits.push(name);

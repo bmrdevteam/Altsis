@@ -8,8 +8,6 @@ import { Notification, User } from "../models/index.js";
 import { getOrCreateNotificationSetting, notifyNotificationsChecked } from "../services/notifications.js";
 import {
   getVapidPublicKey,
-  upsertPushSubscription,
-  removePushSubscription,
   sendTestWebPush,
 } from "../services/webPush.js";
 import {
@@ -370,66 +368,6 @@ export const getVapidKey = async (req, res) => {
       return res.status(503).send({ message: "WEB_PUSH_NOT_CONFIGURED" });
     }
     return res.status(200).send({ publicKey });
-  } catch (err) {
-    logger.error(err.message);
-    return fail(res, 500, "serverError");
-  }
-};
-
-/**
- * @memberof APIs.NotificationAPI
- * @function CPushSubscription API
- * @description Web Push 구독 등록
- */
-export const subscribePush = async (req, res) => {
-  try {
-    if (!req.body?.endpoint || !req.body?.keys) {
-      return res.status(400).send({ message: FIELD_REQUIRED("subscription") });
-    }
-    if (
-      typeof req.body.endpoint !== "string" ||
-      typeof req.body.keys?.p256dh !== "string" ||
-      typeof req.body.keys?.auth !== "string"
-    ) {
-      return res.status(400).send({ message: "INVALID_SUBSCRIPTION" });
-    }
-
-    await upsertPushSubscription(
-      req.user.academyId,
-      req.user,
-      {
-        endpoint: req.body.endpoint,
-        keys: req.body.keys,
-        expirationTime: req.body.expirationTime ?? null,
-      },
-      typeof req.headers["user-agent"] === "string"
-        ? req.headers["user-agent"].slice(0, 512)
-        : ""
-    );
-
-    return res.status(200).send({ success: true });
-  } catch (err) {
-    if (err.message === "INVALID_SUBSCRIPTION") {
-      return res.status(400).send({ message: "INVALID_SUBSCRIPTION" });
-    }
-    logger.error(err.message);
-    return fail(res, 500, "serverError");
-  }
-};
-
-/**
- * @memberof APIs.NotificationAPI
- * @function DPushSubscription API
- * @description Web Push 구독 해제
- */
-export const unsubscribePush = async (req, res) => {
-  try {
-    await removePushSubscription(
-      req.user.academyId,
-      req.user,
-      req.query?.endpoint || req.body?.endpoint
-    );
-    return res.status(200).send({ success: true });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

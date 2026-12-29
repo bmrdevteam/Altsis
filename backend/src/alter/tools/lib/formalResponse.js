@@ -133,7 +133,6 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
   const missing = [...simple.missing];
   const unpicked = []; // 누구로 할지 듣지 못한 결재 단계
   const line = [];
-  const dropped = [];
   let circulation = [];
   const unknownCirculation = [];
   for (const field of fields) {
@@ -142,7 +141,6 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
       if (made.error) return { error: made.error };
       data[field._id] = made.value;
       line.push(...made.steps);
-      dropped.push(...(made.dropped || []));
       unpicked.push(...made.missing);
     } else if (field.type === "circulation") {
       const made = circulationValue(form, field, said.circulation, candidates.circulation);
@@ -177,5 +175,5 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
   const draft = Boolean(said.draft) || unpicked.length > 0 || manual.some((field) => field.required) || (saysAttachment(docs) && manual.some((field) => field.type === "file"));
   if (missing.length && !said.draft) return { error: `꼭 채울 자리가 비었습니다: ${quoted(missing)}. 아는 값이면 넣어 다시 부르고, 모르면 사용자에게 한 번에 물으세요(먼저 저장만 원하면 draft: true).` };
   if (!card.length) return { error: "넣을 값이 없습니다." };
-  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...unpicked.map((label) => `결재 ${label}`), ...left], unpicked, manual: manual.map((field) => field.label), draft, line, circulation, unknownCirculation, trimmed: docs.flatMap((doc) => doc.trimmed), dropped: dropped.map((step) => `${step.label} ${step.approver?.userName || ""}`.trim()) };
+  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...unpicked.map((label) => `결재 ${label}`), ...left], unpicked, manual: manual.map((field) => field.label), draft, line, circulation, unknownCirculation, trimmed: docs.flatMap((doc) => doc.trimmed) };
 };
