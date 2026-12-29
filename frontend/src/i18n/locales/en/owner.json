@@ -763,5 +763,50 @@
     "email": "Email notifications",
     "ai": "AI",
     "needShift": "SHIFT is off in the plan."
+  },
+  "usage": {
+    "title": "Usage",
+    "academy": "Academy",
+    "view": {
+      "limits": "Limits",
+      "visits": "Visits"
+    },
+    "filter": {
+      "label": "Filter by limit",
+      "all": "All",
+      "near": "Over 80%",
+      "over": "Over limit"
+    },
+    "resource": {
+      "seats": "Users",
+      "storage": "Storage",
+      "files": "File transfer",
+      "ai": "AI",
+      "mcp": "AI app calls"
+    },
+    "unit": {
+      "ai": "{{n}} Alt",
+      "mcp": "{{n}} calls"
+    },
+    "visitor": {
+      "person": "People",
+      "ai": "AI bots",
+      "search": "Search bots",
+      "other": "Other"
+    },
+    "bots": {
+      "title": "Top bots",
+      "training": "AI training",
+      "aiSearch": "AI search",
+      "asked": "Sent by a person",
+      "search": "Search engine"
+    },
+    "notMeasured": "Not measured",
+    "unknownAddress": "No academy in address",
+    "noAcademy": "No matching academies.",
+    "visitsOff": "Visit logs are off.",
+    "noVisits": "No visits recorded this month.",
+    "failed": "Could not load usage.",
+    "failedSome": "Could not load: {{names}}"
   }
 }

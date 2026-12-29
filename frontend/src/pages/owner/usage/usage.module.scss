@@ -1,0 +1,299 @@
+$line: 1px solid var(--border-default-color);
+
+.filter {
+  margin-bottom: 12px;
+}
+
+.empty {
+  margin: 12px 0;
+  color: var(--accent-3);
+  font-size: 15px;
+}
+
+.frame {
+  margin-bottom: 24px;
+  border: $line;
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--accent-1);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 10px 8px;
+    text-align: left;
+    white-space: nowrap;
+
+    &:first-child {
+      padding-left: 16px;
+    }
+
+    &:last-child {
+      padding-right: 16px;
+    }
+  }
+
+  thead {
+    background: var(--component-color);
+
+    th {
+      color: var(--accent-3);
+      font-size: 13px;
+      font-weight: 500;
+    }
+  }
+
+  tbody tr {
+    height: 64px;
+    border-top: $line;
+  }
+}
+
+.total td {
+  font-weight: 700;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+
+button.name {
+  min-height: 44px;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.amount {
+  --level: var(--status-success);
+  --level-text: var(--accent-1);
+
+  display: block;
+  min-width: 96px;
+  max-width: 160px;
+}
+
+.near {
+  --level: var(--status-warning);
+}
+
+.over {
+  --level: var(--status-error);
+  --level-text: var(--status-error);
+}
+
+.numbers {
+  color: var(--accent-3);
+  font-size: 14px;
+
+  b {
+    color: var(--level-text);
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+.track {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--component-color);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--level, var(--visitor));
+  }
+}
+
+/* 색은 사람·AI 봇·검색 봇·그 밖을 가른다. 표와 막대가 함께 쓴다. */
+.person {
+  --visitor: var(--chart-default-7);
+}
+
+.ai {
+  --visitor: var(--chart-default-2);
+}
+
+.search {
+  --visitor: var(--chart-default-3);
+}
+
+.other {
+  --visitor: var(--chart-gray-1);
+}
+
+.dot::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--visitor);
+}
+
+.shares {
+  display: flex;
+  gap: 2px;
+  min-width: 120px;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+
+  span {
+    min-width: 2px;
+    background: var(--visitor);
+  }
+}
+
+.bots {
+  margin: 0;
+  padding: 8px 16px;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 240px) minmax(0, 1fr) 72px;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+  }
+
+  .track {
+    margin: 0;
+  }
+}
+
+.botName {
+  color: var(--accent-1);
+  font-size: 15px;
+
+  small {
+    margin-left: 8px;
+    color: var(--accent-3);
+    font-size: 13px;
+  }
+}
+
+.botCount {
+  color: var(--accent-3);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cards {
+  margin: 0 0 24px;
+  padding: 0;
+  border: $line;
+  border-radius: 12px;
+  list-style: none;
+
+  li {
+    padding: 12px 16px 16px;
+
+    & + li {
+      border-top: $line;
+    }
+  }
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+}
+
+button.cardHead {
+  cursor: pointer;
+}
+
+.cardName {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.meters,
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+
+  dt {
+    color: var(--accent-3);
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .amount {
+    max-width: none;
+  }
+}
+
+.legend {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin-top: 8px;
+
+  > div {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  dd {
+    color: var(--accent-1);
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 768px) {
+  .bots li {
+    grid-template-columns: minmax(0, 1fr) 30% 56px;
+    min-height: 52px;
+  }
+
+  .botName small {
+    display: block;
+    margin: 0;
+  }
+}
