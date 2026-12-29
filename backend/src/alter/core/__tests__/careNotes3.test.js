@@ -1,3 +1,4 @@
+import { contractFor } from "../docContracts.js";
 import { receiverNote } from "../editCare.js";
 import { nextWeekSameNote } from "../nextWeekSame.js";
 import { shiftsPasted, yearShiftNote } from "../yearShift.js";
@@ -25,4 +26,12 @@ test("붙여 준 지난해 글을 올해 것으로 바꿀 때 없던 절을 만�
   expect(shiftsPasted("작년 계획서를 올해 것으로 바꿔 줘")).toBe(false);
   expect(yearShiftNote("작년 계획서를 올해 것으로 바꿔 줘")).not.toContain("원본에 있는 항목만");
   expect(yearShiftNote("계획서 써 줘")).toBe("");
+});
+
+test("부탁한 문서로 종류를 고른다. 참가한 학부모나 평가 요소인 보고서로 고르지 않는다(ch-07a·22b)", () => {
+  const kind = (request) => contractFor({ request })?.id;
+  expect(kind("목공 교실 결과·정산 보고서 써 줘. 중학생 41명과 학부모 17명 참가")).toBe("report");
+  expect(kind("수행평가 '종이 다리 만들기' 채점 기준표 만들어 줘. 설계 15, 보고서 15")).toBeUndefined();
+  expect(kind("이 보고서로 학부모 안내문 써 줘")).toBe("parent-letter");
+  expect(kind("학부모님께 보낼 가정통신문 써 줘. 보고서도 붙일 거야")).toBe("parent-letter");
 });
