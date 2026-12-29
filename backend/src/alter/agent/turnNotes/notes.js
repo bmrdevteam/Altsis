@@ -25,13 +25,14 @@ import { adviceNote, generalHowToNote, givenMaterialNote } from "../../core/advi
 import { worksOnGiven } from "../../core/givenMaterial.js";
 import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { choiceRoundsNote } from "../../core/choiceRounds.js";
-import { yearShiftNote } from "../../core/yearShift.js";
+import { nextWeekSameNote } from "../../core/nextWeekSame.js";
+import { shiftsPasted, yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreBandsNote, scoreCapNote, scoreScaleNote } from "../../core/gradeFacts.js";
 import { EARLIER_NOTES, NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
 import { sentencesAsked, spokenNote } from "../../core/docLength.js";
 import { filledNote, linesNote, receiverNote, stepsNote } from "../../core/editCare.js";
 import { paperNote, testItemsNote } from "../../core/testItems.js";
-import { charCountNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
+import { charCountNote, longerNote, personalLetterNote, rubricNote } from "../../core/answerCare.js";
 import { earlierNotes, givesNotes } from "../../routing/rules/givenNotes.js";
 import { GRADE_HERE, gradesGiven } from "../../tools/lib/givenAskGuard.js";
 import { FROM_RECORD_NOTE, writesFromRecord } from "../../routing/rules/fromRecord.js";
@@ -125,7 +126,7 @@ export const TURN_NOTES = [
     applies: (t) => t.mode === "chat",
     text: (t) => workFlowNote(t.deps.work, t.message, t.runnable, t.ctx.pageContext, { writesDoc: writesDoc(t) }),
   },
-  { id: "doc", when: "문서(회의록·가정통신문 등)를 쓰는 턴", text: (t) => t.turnDocNote },
+  { id: "doc", when: "문서(회의록·가정통신문 등)를 쓰는 턴", applies: (t) => !shiftsPasted(t.message), text: (t) => t.turnDocNote },
   {
     id: "self-in-doc",
     when: "문서를 쓰는 턴에서 사용자가 자신을 '나'로 적음",
@@ -162,7 +163,8 @@ export const TURN_NOTES = [
   { id: "asked-lines", when: "「세 줄로」·「두 문장씩」처럼 줄·문장 수를 정함", text: (t) => linesNote(t.message) },
   { id: "asked-steps", when: "「1, 2, 3 단계로」 바꾸라고 함", text: (t) => stepsNote(t.message) },
   { id: "filled-blank", when: "앞 문서에서 비워 둔 값을 알려 줌", applies: (t) => Boolean(t.priorDoc), text: (t) => filledNote(t.message, t.priorDoc.content) },
-  { id: "two-receivers", when: "받는 곳과 「귀하」 앞 이름을 함께 적음", text: (t) => receiverNote(t.message) },
+  { id: "two-receivers", when: "받는 곳과 「귀하」 앞 이름을 함께 적음", text: (t) => receiverNote(t.message, t.priorDoc?.content) },
+  { id: "next-week-same", when: "「그다음 주 같은 요일」로 미룬다고 함", applies: (t) => Boolean(t.priorDoc), text: (t) => nextWeekSameNote(t.message, t.priorDoc.content) },
   { id: "web-app-now", when: "이 대화에서 만든 웹 앱이 있음", applies: (t) => Boolean(t.ctx.pageContext?.priorWebApp?.html), text: () => WEB_APP_NOW },
   { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },
   { id: "table-sides", when: "표의 위·옆에 무엇을 둘지 말함", text: (t) => tableSidesNote({ message: t.message, doc: t.priorDoc?.content }) },
@@ -180,6 +182,7 @@ export const TURN_NOTES = [
   { id: "drive-save", when: "드라이브에 새 파일로 저장해 달라고 함(#3443)", applies: (t) => t.mode === "chat" && hasTool(t, "read_materials"), text: (t) => driveSaveNote(t.message) },
   { id: "score-cap", when: "문항의 점수를 몇 점으로 바꾸라고 함", text: (t) => scoreCapNote(t.message) },
   { id: "score-bands", when: "점수를 등급으로 나누는 기준을 셋 넘게 적음", text: (t) => scoreBandsNote(t.message) },
+  { id: "longer", when: "몇 자로 늘려 달라고 함", text: (t) => longerNote(t.message) },
   { id: "char-count", when: "글자 수를 세어 달라고 함(#2980)", text: (t) => charCountNote(t.message, Boolean(t.priorDoc), docCountLine(t.priorDoc?.content)) },
   { id: "rubric", when: "채점 기준을 쓰거나 고치라고 함(#2981)", text: (t) => rubricNote(t.message, t.priorDoc?.content) },
   {

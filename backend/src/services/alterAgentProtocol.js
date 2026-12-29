@@ -16,7 +16,7 @@ import { DEFAULT_TIME_ZONE, inZoneWords, zoneOf } from "../alter/core/time.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js"; import { createTogether } from "../alter/core/togetherCalls.js";
 import { createFactLedger } from "../alter/core/factLedger.js";
 import { offerOf } from "../alter/core/offerCard.js";
-import { answeredBeside, checkBlock, createFinalChecks, joinOffer, mustReadNote, tellUnseen } from "../alter/agent/finalChecks.js"; import { withToolGuide } from "../alter/agent/toolGuide.js";
+import { answeredBeside, checkBlock, createFinalChecks, joinOffer, mustReadNote } from "../alter/agent/finalChecks.js"; import { withToolGuide } from "../alter/agent/toolGuide.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
 import { liveToolSet } from "./alterLiveTools.js";
@@ -816,7 +816,7 @@ export const runAgentLoop = async ({
         turnWrapped.push(wrapped);
         messages.push({ role: "tool", toolCallId: call.id, name: call.name, content: wrapped });
       }
-      noteTurn(turnNames, turnWrapped, turnUsage, turnAudits, turnDiagnostics); tellUnseen(messages, turn.text);
+      noteTurn(turnNames, turnWrapped, turnUsage, turnAudits, turnDiagnostics); finalChecks.unseen(messages, turn.text, turnResults, turnState());
       if (askCard || (madeText && toolSteps === 1)) return askedDone();
       if (guard.afterTurn(turnResults)) break;
       if (toolSteps >= limit) break;
