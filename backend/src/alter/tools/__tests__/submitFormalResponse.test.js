@@ -119,6 +119,7 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
     const left = JSON.stringify(await submitFormResponse.propose(say("품의서 써 줘. 결재선은 그냥 두세요."), filled));
     expect(left).toContain("「결재선은 그냥 두세요」라고 이미 말했습니다");
     expect(left).toContain("누구로 할지 묻지 말고");
+    expect(left).not.toContain("한 번만 물으세요"); // 묻지 말라면서 묻는 안내를 함께 주지 않는다(64묶음)
     expect(JSON.stringify(await submitFormResponse.propose(say("품의서 써 줘."), filled))).not.toContain("이미 말했습니다");
   });
 
