@@ -54,4 +54,13 @@ describe("이름표에 적은 어림수(chain ch-25a·ch-10d)", () => {
     const bare = `문자 (공백 제외 약 60자):\n\n${one}`;
     expect(fixCharCounts(bare)).toBe(bare);
   });
+  test("글 아래에 적은 「이 글은 약 N자」가 위의 글보다 크면 센 수와 읽는 시간으로 다시 쓴다", () => {
+    const talk = Array.from({ length: 6 }, () => "텃밭 흙을 재어 보니 산도가 자리마다 달랐습니다. 심기 전에 여러 곳을 떠서 재어 보면 좋겠습니다.").join("\n\n");
+    const n = Math.round(talk.replace(/\n\n/g, "").length / 10) * 10;
+    const answer = (told) => `회의에서 읽을 글입니다.\n\n${talk}\n\n---\n\n${told}`;
+    expect(fixCharCounts(answer("이 글은 약 1,100자로, 천천히 읽으면 4분 안팎입니다. 5분에는 못 미칩니다."))).toBe(answer(`이 글은 약 ${n}자로, 소리 내어 읽으면 1분쯤 걸립니다. 5분에는 못 미칩니다.`));
+    expect(fixCharCounts(answer("현재 글은 약 900자입니다."))).toBe(answer(`현재 글은 약 ${n}자입니다.`));
+    const right = answer(`이 글은 약 ${n}자입니다.`);
+    expect(fixCharCounts(right)).toBe(right);
+  });
 });

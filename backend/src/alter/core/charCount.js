@@ -132,10 +132,39 @@ const fixLead = (text) => {
   return `${text.slice(0, stated[0].at)}${Math.round(total / 10) * 10}${text.slice(stated[0].at + stated[0].said.length)}`;
 };
 
+const TOPIC = "은 ";
+const READ_ALOUD = "읽으면";
+const CHARS_PER_MINUTE = 300;
+/** 읽는 시간: 반 분 단위. */
+const readingTime = (chars) => {
+  const halves = Math.max(1, Math.round((chars / CHARS_PER_MINUTE) * 2));
+  return `${halves > 1 ? `${Math.floor(halves / 2)}분` : ""}${halves % 2 ? `${halves > 1 ? " " : ""}30초` : ""}`;
+};
+/**
+ * 답에 쓴 글 아래의 「이 글은 약 1,100자로, 소리 내어 읽으면 4분 안팎입니다」(실제 690자). 저장된 답에서 셋 중 둘이 부풀려져 있었다
+ * (2026-12-29 ch-04d·25a). 위의 글을 모두 더해도 모자랄 때만 그 문장을 센 수로 다시 쓴다. 첫 줄은 글을 건네는 말이면 뺀다.
+ */
+const fixBelow = (text) => {
+  const lines = text.split("\n");
+  return lines.map((line, i) => {
+    const at = line.indexOf(ABOUT_WORD);
+    const m = line.slice(at + ABOUT_WORD.length).match(/^(\d[\d,]*)\s*(\S)/);
+    if (at < TOPIC.length || at > REACH || !m || m[2] !== CHARS || !line.slice(0, at).endsWith(TOPIC)) return line;
+    const above = lines.slice(0, i).filter((one) => one.trim() && !NEXT_PART.test(one)).map((one) => size(bare(one), true));
+    const total = above.reduce((sum, one) => sum + one, 0);
+    if (above.length < 2 || total < 60 || Number(m[1].replace(/,/g, "")) <= total * 1.1) return line;
+    const real = above[0] < 90 ? total - above[0] : total;
+    const end = line.search(/[.](?:\s|\)|$)/);
+    if (end < at) return line;
+    const read = line.slice(at, end).includes(READ_ALOUD) ? `로, 소리 내어 ${READ_ALOUD} ${readingTime(real)}쯤 걸립니다` : "입니다";
+    return `${line.slice(0, at + ABOUT_WORD.length)}${(Math.round(real / 10) * 10).toLocaleString("en-US")}${CHARS}${read}${line.slice(end)}`;
+  }).join("\n");
+};
+
 /** @param {string} text 고칠 글 @param {string[]} sources 센 글이 들었을 수 있는 글들(기본은 그 글) @returns {string} */
 export const fixCharCounts = (text, sources = [text]) => {
   let out = fixAbout(String(text || ""));
-  if (sources.filter((one) => String(one || "").trim()).length < 2) out = fixLead(out);
+  if (sources.filter((one) => String(one || "").trim()).length < 2) out = fixBelow(fixLead(out));
   if (!out.includes(WITH_SPACE) && !out.includes(NO_SPACE)) return out;
   const blocks = sources.flatMap(blocksIn);
   const list = onlyList(out);
