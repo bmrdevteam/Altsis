@@ -3,25 +3,24 @@ import { issueDateLabel, meetingDateLabel } from "./koDates.js";
 import { particle } from "./particle.js";
 import { sentenceLanguage } from "./answerLanguage.js";
 import { fitsDocKind } from "./docKind.js";
+import { lessonsIn } from "./lessonSpan.js";
 
 /**
  * 문서 종류별 계약.
  * 초안 뒤 결정적 검사(무엇이 빠졌는지)와 초안 검토(빠진 것만 콕 집어 채우게)가 같은 계약을 쓴다.
  * 에이전트 프롬프트에 종류별 규칙을 한 줄씩 덧붙이지 않고 여기서 늘린다(저가 모델은 규칙이 늘수록 덜 지킨다).
  * 검사는 느슨한 낱말 찾기다. 빠졌다고 나오면 검토에 넘길 뿐 초안을 막지 않는다.
- */
-
-/**
+ *
  * 항목은 두 가지다. 요청·자료로 채울 수 있는 구조 항목과, 사용자만 아는 사실이 있어야 하는 항목(fact).
  * 사실 항목은 검토자가 '(추후 안내)' 같은 자리표시로 채우지 않고 사용자에게 묻는다(2026-12-11 실측: 문의처·학교장 성명 자리표시).
- * when이 있으면 요청이 그 일을 말할 때만 본다(조기 하교 안내에 '신청 방법'은 필요 없다).
+ * when이 있으면 요청이 그 일을 말할 때만 본다(조기 하교 안내에 '신청 방법'은 필요 없다). single은 한 차시 문서에서만 본다.
  * @typedef {{ label: string, en?: string, test: RegExp, fact?: boolean, when?: RegExp }} ContractPart
  * record가 있으면 기록으로 남는 문서다. 날짜를 해까지 한 꼴로 적는다(core/koDates.recordDates).
  * knowledge가 있으면 교과 지식이 들어가야 하는 문서다(개념·예시·발문을 일반론으로 두지 않는다).
  * @typedef {{ id: string, name: string, match: RegExp, parts: ContractPart[], signed?: boolean, reusable?: boolean, record?: boolean, knowledge?: boolean }} DocContract
  */
 
-const DATE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}\/\d{1,2}|추후\s*안내|미정/;
+const DATE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{4}\s*[-./]\s*\d{1,2}\s*[-./]\s*\d{1,2}|\d{1,2}\/\d{1,2}|추후\s*안내|미정/;
 /** 영어 날짜도 일시로 본다(Friday, December 18 / Dec 18). */
 const DATE_ANY = new RegExp(
   `${DATE.source}|\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+\\d{1,2}\\b|\\b(mon|tues|wednes|thurs|fri|satur|sun)day\\b`,
@@ -119,7 +118,7 @@ export const DOC_CONTRACTS = [
       { label: "학습 목표", test: /목표|objective/i },
       { label: "준비물·자료", test: /준비|자료|material/i },
       // 세 단계 이름이 모두 있어야 한다. 하나만 보던 탓에 '전개' 없이 활동 이름만 늘어선 계획안이 통과했다(2026-12-11 실측).
-      { label: "도입·전개·정리 단계와 시간", test: /도입[\s\S]*전개[\s\S]*정리|warm[- ]?up[\s\S]*wrap[- ]?up/i },
+      { label: "도입·전개·정리 단계와 시간", single: true, test: /도입[\s\S]*전개[\s\S]*정리|warm[- ]?up[\s\S]*wrap[- ]?up/i },
       // '형성 평가' 한 낱말만으로 통과해 평가 기준 수준이 실행마다 빠졌다(2026-12-11 7차 측정). 기준을 본다.
       { label: "평가 방법과 기준", test: /기준|성취\s*수준|루브릭|criteria|rubric/i },
       // 6차에 있던 '예상되는 어려움과 지원'·안전 절이 7차에 빠졌다. 계약에 두어 검토가 빠짐을 짚게 한다.
@@ -542,7 +541,7 @@ export const docSpec = ({ contract, title = "", request = "", content = "", scho
   const text = String(content || "");
   const ask = String(request || "");
   const label = (part) => (language === "en" && part.en ? part.en : part.label);
-  const due = chosen.parts.filter((part) => !part.when || part.when.test(ask) || part.when.test(String(title || "")));
+  const due = chosen.parts.filter((part) => !(part.single && lessonsIn(text).size > 1) && (!part.when || part.when.test(ask) || part.when.test(String(title || ""))));
   const absent = due.filter((part) => !part.test.test(text));
   const missing = absent.filter((part) => !part.fact).map(label);
   const school = String(schoolName || "").trim();

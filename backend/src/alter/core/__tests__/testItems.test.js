@@ -14,6 +14,8 @@ describe("문항과 활동지의 짜임", () => {
   test("활동지에는 칸의 답을 앞에 적지 말라고, 문항에는 답이 하나인지 보라고 알린다", () => {
     expect(testItemsNote("보충 활동지 만들어 줘")).toContain("x라 하면");
     expect(testItemsNote("문항 5개 만들어 줘")).toContain("하나뿐");
+    expect(testItemsNote("문항 5개 만들어 줘")).toContain("고루 둡니다");
+    expect(testItemsNote("문항 1개. 1번: 맞는 것은? ① 가 ② 나 ③ 다 ④ 라")).not.toContain("고루 둡니다");
     expect(testItemsNote("가정통신문 써 줘")).toBe("");
   });
 });

@@ -22,6 +22,16 @@ const SHOWN = Object.freeze({ document: "문서", deck: "발표", sheet: "시트
 export const OUTCOME_STATES = Object.freeze(["pending", "asked", "drafted", "unsaved", "read"]);
 
 /**
+ * 이번 턴에 다 써서 보인 글. 한 턴에 여럿을 만들었으면 모두 적는다(core/draftBundle.js). 되묻는 턴에도 준다: 수업안을 만들고 다음 일을 물은
+ * 답의 「만들었습니다」를 대조가 「아직 만들지 않았습니다」로 뒤집었다(2026-12-29 ch-14d).
+ */
+const madeDocs = (draft) => {
+  const shown = SHOWN[draft?.kind] ? [...earlierDocs(draft), draft].filter((one) => String(one?.title || "").trim()) : [];
+  if (!shown.length) return {};
+  return { document: shown.map((one) => String(one.title).trim()).join("」, 「"), made: [...new Set(shown.map((one) => SHOWN[one.kind]).filter(Boolean))].join("·") };
+};
+
+/**
  * @param {{ after?: string[], steps?: object[], confirmation?: object|null, ask?: object|null, draft?: object|null, writeTools?: Set<string> }} turn
  * after: 카드에 붙어 누른 뒤 서버가 이어 할 일(사용자 말).
  * document: 카드와 함께 이번 턴에 다 쓴 문서·발표·시트·홈페이지의 이름, made: 그것이 무엇인지. 이것이 없으면 검사기가 이미 고친 문서를
@@ -34,13 +44,9 @@ export const turnOutcome = ({ after = [], steps = [], confirmation = null, ask =
     // 카드 내용(요약)도 싣는다: 답이 카드와 다른 값(카드는 비공개 초안인데 답은 공개)을 말하는지 대조한다(#1757 50R).
     const said = String(confirmation.summary || "").trim().slice(0, 400);
     const card = [String(confirmation.title || "").trim(), said].filter(Boolean).join(" — ");
-    // 한 턴에 여럿을 만들었으면 모두 적는다(core/draftBundle.js).
-    const shown = SHOWN[draft?.kind] ? [...earlierDocs(draft), draft].filter((one) => String(one?.title || "").trim()) : [];
-    const made = [...new Set(shown.map((one) => SHOWN[one.kind]).filter(Boolean))].join("·");
-    const document = shown.map((one) => String(one.title).trim()).join("」, 「");
-    return { state: "pending", writes, ...(card ? { card } : {}), ...(document ? { document, made } : {}), ...(after.length ? { after } : {}) };
+    return { state: "pending", writes, ...(card ? { card } : {}), ...madeDocs(draft), ...(after.length ? { after } : {}) };
   }
-  if (ask) return { state: "asked", writes };
+  if (ask) return { state: "asked", writes, ...madeDocs(draft) };
   if (draft) return { state: "drafted", writes };
   if (writes.length) return { state: "unsaved", writes };
   return { state: "read", writes };

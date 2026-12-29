@@ -24,6 +24,7 @@ import { splitNextAsk } from "../../core/nextAsk.js";
 import { changeLine, editCheck, isDocEdit, ownTitleOf, renamedFrom, titleFor, unmarkDoc } from "../../core/draftEdit.js";
 import { wrongKeys } from "../../core/keyValues.js";
 import { optionMiss } from "../../core/testItems.js";
+import { movedChoicesNote } from "../../core/givenChoices.js";
 import { lengthLine, lengthMiss, pageMiss, shortenMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
 import { asksIntoDoc, asksOnePage, asksShorter, shortGoal } from "../../routing/rules/intoDoc.js";
@@ -150,9 +151,9 @@ const lengthFirst = (ctx, request, content) => {
   return { summary: note, error: note, redo: true, display: "분량을 맞추는 중" };
 };
 
-/** 오지선다를 부탁했는데 보기 수가 다르면 한 번 돌려보낸다(core/testItems.js). */
+/** 오지선다를 부탁했는데 보기 수가 다르거나, 사용자가 적어 준 보기의 번호나 글을 바꿨으면 한 번 돌려보낸다(core/testItems.js, core/givenChoices.js). */
 const optionsFirst = (ctx, request, content) => {
-  const note = ctx.turnFacts && !ctx.turnFacts.optionsAsked ? optionMiss(request, content) : "";
+  const note = ctx.turnFacts && !ctx.turnFacts.optionsAsked ? optionMiss(request, content) || movedChoicesNote(request, content) : "";
   if (!note) return null;
   ctx.turnFacts.optionsAsked = true;
   return { summary: note, error: note, redo: true, display: "보기 수를 맞추는 중" };
@@ -316,6 +317,7 @@ export default defineTool({
     const card = edited ? revaluedTitle({ title, content }, ctx.priorDoc.content) : { title, content };
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
+    ctx.deps?.onStepChange?.({ step: "write_document", needsModel: false, before: { draft: String(rawArgs.content || "") }, after: { draft: content } }); // 측정에서만
     // 줄인 턴에는 앞 글자 수를 함께 알린다. 돌려보낸 첫 글의 글자 수를 마지막 글의 것으로 전했다(2026-12-27 teacher 20차).
     const was = ctx.priorDoc?.content && asksShorter(request) ? ` 앞 문서는 ${ctx.priorDoc.content.length.toLocaleString("ko-KR")}자였습니다. 글자 수는 이 두 값으로만 전하세요.` : "";
     return {

@@ -41,17 +41,32 @@ const rewords = (one, earlier) => {
  */
 const CANDIDATES = 16;
 const NEW_SHARE = 0.6;
+const FILLED = /[\p{L}\p{N}]/u;
+/** 표의 머리글이나, 이름 칸 말고는 빈 줄(「명단 확정 | - | -」). 정해 넣은 내용이 없다. */
+const emptyRow = (line, next) => {
+  if (!line.trim().startsWith("|")) return false;
+  const [, ...rest] = line.split("|").map((cell) => cell.trim()).filter(Boolean);
+  return !rest.some((cell) => FILLED.test(cell)) || /^\s*\|[\s|:-]+$/.test(next || "");
+};
 const candidatesIn = (content, earlier) => {
   const seen = squash(earlier);
   return String(content)
     .split("\n")
-    .filter((line) => !line.trimStart().startsWith("#"))
+    .filter((line, at, lines) => !line.trimStart().startsWith("#") && !emptyRow(line, lines[at + 1]))
     .flatMap((line) => line.replace(/^[\s>\-*|]+|[\s|]+$/g, "").replace(/\*\*/g, "").split(/(?<=\p{L}\.)\s+/u))
     .filter((one) => {
       const words = one.match(/\p{L}{2,}/gu) || [];
       return words.length > 2 && one.length <= TELL_CHARS && words.filter((word) => seen.includes(word.slice(0, 2))).length < words.length * NEW_SHARE;
     })
     .slice(0, CANDIDATES);
+};
+const MONEY = 5; // 만 원 자리부터
+const LABEL_WORDS = 3;
+/** 앞에서 낸 금액에 이름만 붙인 줄. 비교표로 이미 알린 값을 「제가 정해 넣은 내용: 4. 계약 금액: 연 금1,140,000원(금일백일십사만원)」이라 했다(2026-12-29 ch-34a). */
+const knownAmount = (one, values) => {
+  const plain = one.replace(/^\d{1,2}[.)]\s*/, "");
+  const amounts = [...valuesIn(plain)];
+  return amounts.some((value) => value.length >= MONEY) && amounts.every((value) => values.has(value)) && (plain.match(/\p{L}{2,}/gu) || []).length <= LABEL_WORDS;
 };
 const VERDICT = /(\d{1,2})\s*[=:.]\s*([012])/g;
 /** 판정 2를 받은 후보 가운데 사용자가 이미 말한 것을 뺀 것. */
@@ -60,7 +75,7 @@ const chosen = ({ reply, candidates, known, earlier }) => {
   const values = valuesIn(known);
   const wanted = new Set([...String(reply || "").matchAll(VERDICT)].filter((m) => m[2] === "2").map((m) => Number(m[1])));
   return candidates
-    .filter((one, at) => wanted.has(at + 1) && squash(one).length >= TELL_MIN && !seen.includes(squash(one)) && !saidDeadline(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier));
+    .filter((one, at) => wanted.has(at + 1) && squash(one).length >= TELL_MIN && !seen.includes(squash(one)) && !saidDeadline(one, values) && !knownAmount(one, values) && !onlyRestates(one, seen, values) && !rewords(one, earlier));
 };
 
 /** @returns {Promise<string[]>} 답에서 알릴 줄. 후보가 없으면 모델을 부르지 않고, 오류면 알리지 않는다. */

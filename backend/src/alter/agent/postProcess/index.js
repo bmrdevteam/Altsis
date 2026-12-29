@@ -50,18 +50,25 @@ export const createStageTrace = (modelCalls = () => 0, { onError } = {}) => {
   return { stages, run, skip, active: () => running[running.length - 1] || "" };
 };
 
+/** 사용자에게 가는 글: 마지막 글이 정해졌으면 그것, 아니면 답과 초안. */
+const writtenOf = ({ text, result }) => ({ answer: String(text || result?.text || ""), draft: String(result?.draft?.content || "") });
+
 /**
  * 단계 목록을 차례로 돌린다. 각 단계는 (state, env) => state.
+ * 측정에서는 단계가 답과 초안을 어떻게 바꿨는지 알린다(ctx.deps.onStepChange, eval/live/stepChanges.js). 실제 턴에는 그 칸이 없다.
  * @param {{ name: string, needsModel: boolean, applies?: Function, run: Function }[]} steps
  */
 export const runSteps = async (steps, state, env, trace) => {
   let current = state;
+  const watch = env.ctx?.deps?.onStepChange;
   for (const step of steps) {
     if (step.applies && !step.applies(current, env)) {
       trace.skip(step.name, { needsModel: step.needsModel });
       continue;
     }
+    const before = watch && writtenOf(current);
     current = await trace.run(step.name, () => step.run(current, env), { needsModel: step.needsModel });
+    if (watch) watch({ step: step.name, needsModel: Boolean(step.needsModel), before, after: writtenOf(current) });
   }
   return current;
 };
