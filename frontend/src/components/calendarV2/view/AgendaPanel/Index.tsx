@@ -6,8 +6,8 @@ import {
   todayLabel,
   weekdayLabel,
 } from "../../calendarAgenda";
+import AgendaNotes from "./AgendaNotes";
 import AgendaNotifications from "./AgendaNotifications";
-import AgendaReminders from "./AgendaReminders";
 import style from "./style.module.scss";
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
 };
 
 /** Side panel of the schedule page in the new design style:
- * today, unread notifications, reminders, then upcoming events. */
+ * today, notes, unread notifications, then upcoming events. */
 const AgendaPanel = ({ agenda, onSelectDate }: Props) => {
   return (
     <aside
@@ -33,8 +33,8 @@ const AgendaPanel = ({ agenda, onSelectDate }: Props) => {
         </div>
       </section>
 
+      <AgendaNotes />
       <AgendaNotifications />
-      <AgendaReminders onSelectDate={onSelectDate} />
 
       <section className={style.card}>
         <h2 className={style.cardTitle}>{i18n.t("common:cal.agenda.upcoming")}</h2>

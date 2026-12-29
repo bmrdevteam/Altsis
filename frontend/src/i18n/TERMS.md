@@ -90,7 +90,8 @@
 | 일정 | Event | 메뉴 이름만 Schedule |
 | 캘린더 | Calendar | |
 | 알림 | Notification | 목록·설정 이름은 Notifications. 알림 창의 제목은 Notice |
-| 리마인더 | Reminder | |
+| 리마인더 | Reminder | 화면에서는 알림이 있는 메모 |
+| 메모 | Note | 일정 패널·종·메모 화면의 메모지 |
 | 목표 | Goal | 채울 수치는 Target |
 | 초대 | Invitation | 동사는 Invite |
 

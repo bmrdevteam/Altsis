@@ -359,196 +359,70 @@
           font-weight: 400;
           font-size: 13px;
         }
+      }
 
-        .reminderItem {
-          padding: 10px 4px;
-          display: flex;
-          align-items: flex-start;
-          gap: 8px;
-          border-bottom: var(--border-default);
+      /* ─── 「메모」 탭 ─── */
+      .noteActions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 4px;
+        padding-bottom: 6px;
+
+        .noteAll {
+          padding: 4px 6px;
+          border: none;
+          border-radius: 6px;
+          background: none;
+          color: var(--accent-3);
+          font: inherit;
           cursor: pointer;
 
           &:hover {
-            background-color: var(--component-hover-color);
-          }
-
-          .reminderContent {
-            flex: 1 1 0;
-            min-width: 0;
-
-            .reminderTitle {
-              display: flex;
-              align-items: center;
-              gap: 4px;
-              font-size: 12px;
-              font-weight: 600;
-              line-height: 18px;
-              color: var(--accent-1);
-              word-break: keep-all;
-              overflow: hidden;
-              text-overflow: ellipsis;
-              white-space: nowrap;
-
-              .reminderColorDot {
-                display: inline-block;
-                width: 8px;
-                height: 8px;
-                border-radius: 50%;
-                flex-shrink: 0;
-              }
-            }
-
-            .reminderMemo {
-              font-size: 11px;
-              color: var(--accent-3);
-              font-weight: 400;
-              line-height: 16px;
-              overflow: hidden;
-              text-overflow: ellipsis;
-              white-space: nowrap;
-            }
-
-            .reminderTime {
-              font-size: 11px;
-              color: var(--accent-1);
-              font-weight: 500;
-              line-height: 16px;
-              margin-top: 2px;
-            }
-          }
-
-          .reminderActions {
-            display: flex;
-            gap: 2px;
-            align-items: center;
-            flex-shrink: 0;
-
-            .reminderActionBtn {
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              padding: 4px;
-              cursor: pointer;
-              border-radius: 4px;
-
-              svg {
-                fill: var(--accent-3);
-              }
-
-              &:hover {
-                background-color: var(--component-hover-color);
-
-                svg {
-                  fill: var(--accent-1);
-                }
-              }
-            }
+            background: var(--component-hover-color);
           }
         }
+      }
 
-        .addReminderBtn {
-          padding: 12px;
-          text-align: center;
-          cursor: pointer;
-          color: var(--accent-1);
-          font-size: 12px;
-          font-weight: 500;
-          border: 1px dashed var(--accent-3);
-          border-radius: 4px;
-          margin: 8px 4px;
+      .eventReminder {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        width: 100%;
+        margin-bottom: 4px;
+        padding: 7px 4px;
+        border: none;
+        border-radius: 6px;
+        background: none;
+        color: var(--accent-1);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
 
-          &:hover {
-            background-color: var(--component-hover-color);
-            border-color: var(--accent-1);
-          }
+        &:hover {
+          background: var(--component-hover-color);
         }
 
-        .reminderForm {
-          padding: 8px;
-          background-color: var(--component-color);
-          border-radius: 4px;
-          margin: 8px 4px;
+        .eventDot {
+          flex-shrink: 0;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: var(--primary-color);
+        }
 
-          .reminderInput {
-            width: 100%;
-            padding: 6px 8px;
-            font-size: 12px;
-            border: var(--border-default);
-            border-radius: 4px;
-            background-color: var(--background-color);
-            color: var(--accent-1);
-            outline: none;
-            box-sizing: border-box;
+        .eventTitle {
+          flex: 1 1 0;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
 
-            &:focus {
-              border-color: var(--accent-1);
-            }
-          }
-
-          .reminderTextarea {
-            width: 100%;
-            padding: 6px 8px;
-            font-size: 12px;
-            border: var(--border-default);
-            border-radius: 4px;
-            background-color: var(--background-color);
-            color: var(--accent-1);
-            outline: none;
-            resize: vertical;
-            margin-top: 6px;
-            font-family: inherit;
-            box-sizing: border-box;
-
-            &:focus {
-              border-color: var(--accent-1);
-            }
-          }
-
-          .reminderDateTime {
-            display: flex;
-            gap: 6px;
-            margin-top: 6px;
-
-            .reminderInput {
-              flex: 1;
-            }
-          }
-
-          .reminderFormActions {
-            display: flex;
-            gap: 6px;
-            justify-content: flex-end;
-            margin-top: 8px;
-
-            .reminderBtn {
-              padding: 4px 12px;
-              font-size: 12px;
-              border: var(--border-default);
-              border-radius: 4px;
-              background-color: var(--background-color);
-              color: var(--accent-2);
-              cursor: pointer;
-
-              &:hover {
-                background-color: var(--component-hover-color);
-              }
-
-              &.reminderBtnPrimary {
-                background-color: var(--accent-1);
-                color: var(--accent-6);
-                border-color: var(--accent-1);
-
-                &:hover {
-                  opacity: 0.9;
-                }
-
-                &:disabled {
-                  opacity: 0.5;
-                  cursor: not-allowed;
-                }
-              }
-            }
-          }
+        .eventWhen {
+          flex-shrink: 0;
+          color: var(--accent-3);
+          font-weight: 400;
         }
       }
 
@@ -596,24 +470,6 @@
       border-radius: 999px;
       background: color-mix(in srgb, var(--primary-color) 12%, var(--card-bg));
       font-size: 11px;
-      line-height: 18px;
-      color: var(--primary-color);
-    }
-  }
-
-  .item_box .reminderItem {
-    border-radius: var(--radius-sm);
-
-    &:hover {
-      background: var(--row-hover-bg);
-    }
-
-    .reminderContent .reminderTime {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 0 8px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--primary-color) 10%, var(--card-bg));
       line-height: 18px;
       color: var(--primary-color);
     }
