@@ -182,6 +182,7 @@ const Login = () => {
             <Input
               invalid={!userIdInputValid}
               label={i18n.t("common:login.id")}
+              autoComplete="username"
               placeholder={i18n.t("common:login.idPlaceholder")}
               onChange={(e: any) => {
                 userIdRef.current = e.target.value;
@@ -192,6 +193,7 @@ const Login = () => {
             <Input
               invalid={!passwordInputValid}
               label={i18n.t("common:login.password")}
+              autoComplete="current-password"
               placeholder={i18n.t("common:login.passwordPlaceholder")}
               onChange={(e: any) => {
                 passwordRef.current = e.target.value;

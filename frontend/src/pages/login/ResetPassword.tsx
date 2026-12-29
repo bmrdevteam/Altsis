@@ -81,6 +81,7 @@ const ResetPassword = () => {
             <>
               <Input
                 label={i18n.t("common:login.password")}
+                autoComplete="new-password"
                 type="password"
                 required
                 onChange={(e: any) => {
@@ -90,6 +91,7 @@ const ResetPassword = () => {
               />
               <Input
                 label={i18n.t("common:login.again")}
+                autoComplete="new-password"
                 type="password"
                 required
                 onChange={(e: any) => {
@@ -109,6 +111,7 @@ const ResetPassword = () => {
             <>
               <Input
                 label={i18n.t("common:login.id")}
+                autoComplete="username"
                 required
                 onChange={(e: any) => {
                   userIdRef.current = e.target.value;
