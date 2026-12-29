@@ -4,6 +4,7 @@
  * 고친 턴은 앞 문서도 준다: 고친 뒤의 문서만 보고 「보기를 뺐습니다」를 「이미 3지선다라 바꾸지 않았습니다」로 뒤집었다(#2847 11묶음).
  * 판단은 검토 모델이 하고, 코드는 고친 답이 원래 답에서 멀어지거나 근거 없는 값을 늘리지 않았는지만 본다.
  */
+import { textDocs } from "../core/draftBundle.js";
 import { hasSelfTalk } from "../core/selfTalk.js";
 import { absentQuotes } from "../core/editTruth.js";
 import { REQUEST_CHARS, tellMade, valuesIn, withTold } from "./docTells.js";
@@ -31,13 +32,24 @@ const acceptable = ({ before, after, content, request }) => {
   return [...valuesIn(after)].every((value) => known.has(value));
 };
 
+/** 문서마다 하나씩 번갈아 세운 줄: 답에 적는 셋이 첫 문서 것만으로 차지 않게. */
+const inTurns = (lists) => {
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  return [...new Set(Array.from({ length: longest }, (_, at) => lists.map((list) => list[at])).flat().filter(Boolean))];
+};
+
 /** @returns {Promise<string>} 내보낼 답 */
 export const matchDocAnswer = async ({ text, draft, request = "", said = "", prior = "", known = "", tells = true, generate }) => {
   const before = String(text || "").trim();
-  const content = draft?.kind === "document" ? String(draft.content || "") : "";
+  // 학생마다 한 장씩 만든 턴은 모두 본다. 마지막 글만 보아, 앞 두 학생의 글에 지어낸 「차분히 해내는 모습」을 알리지 않았다(2026-12-29 ch-52a).
+  const docs = textDocs(draft);
+  const all = docs.length > 1 ? docs.map((doc) => `[${doc.title || ""}]\n${doc.content}`).join("\n\n") : "";
+  const content = draft?.kind === "document" ? (all && all.length <= DOC_CHARS ? all : String(draft.content || "")) : "";
   if (before.length < MIN_ANSWER || !content || content.length > DOC_CHARS || typeof generate !== "function") return text;
   const absent = absentQuotes({ text: before, content, known: [request, prior, known, draft.title].join("\n") });
-  const askTells = tells ? tellMade({ content, title: draft.title, request, said, prior, known: [request, prior, known].join("\n"), answer: before, generate }) : [];
+  const askTells = tells
+    ? Promise.all((docs.length > 1 ? docs : [draft]).map((doc) => tellMade({ content: String(doc.content), title: doc.title, request, said, prior, known: [request, prior, known].join("\n"), answer: before, generate })))
+    : [];
   let kept = text;
   try {
     const turn = await generate({
@@ -54,5 +66,5 @@ export const matchDocAnswer = async ({ text, draft, request = "", said = "", pri
   } catch {
     kept = text;
   }
-  return withTold(kept, await askTells);
+  return withTold(kept, inTurns(await askTells));
 };

@@ -12,6 +12,7 @@ import { activeGoogleAccount, insertGoogleCalendarEvent } from "../../../service
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
+import { inComingYear } from "../lib/comingYear.js";
 import { planGoogleEvent } from "../lib/googleEvents.js";
 import { DATE_RE, MEMO_MAX, memoNote, TIME_RE } from "../lib/wallTime.js";
 
@@ -63,7 +64,8 @@ const createGoogleCalendarEvent = defineTool({
     "구글 캘린더에 넣어 달라고 할 때만 create_google_calendar_event, 그냥 '일정 추가'는 create_calendar_event(Altsis). 확인 카드만 만드니 넣었다고 말하지 마세요.",
   ],
   include: (deps = {}) => deps.alterGoogleCalendarEnabled === true && chatOnly(deps) && wantsBoardWork(deps, "schedule"),
-  async propose(ctx, data) {
+  async propose(ctx, input) {
+    const data = inComingYear(input, ctx);
     const next = planGoogleEvent(data, ctx);
     if (next.error) return next;
     const account = await activeGoogleAccount({ academyId: ctx.academyId, user: ctx.user });
@@ -73,7 +75,7 @@ const createGoogleCalendarEvent = defineTool({
       return { error: "INVALID_INPUT", summary: "내용이 길어 확인 카드에 다 보이지 않습니다. 메모를 줄여 주세요." };
     }
     // 카드에 적은 계정에만 넣는다(그사이 다른 계정으로 다시 연결했으면 넣지 않는다).
-    return { summary, pin: account.googleSub };
+    return { summary, pin: account.googleSub, ...(data !== input ? { input: data } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {
     const next = planGoogleEvent(data, ctx);

@@ -180,10 +180,12 @@ export const planMiss = (text, names) => {
 /**
  * 저장이 든 여러 단계 일만 카드로 확인받는다. 한 단계짜리 저장은 그 저장의 확인 카드가 곧 확인이라 앞에 하나를 더 두면 같은 것을
  * 두 번 묻고, 읽기·글쓰기만 있는 일은 되돌릴 것이 없다(2026-12-26 teacher 측정: 표 정리·활동 하나 만들기에도 「이렇게 할까요?」).
+ * 같은 저장을 여러 번 하는 일도 확인 카드 한 장에 모두 담긴다. 계획은 다섯 단계까지라 여섯 일정의 마지막이 말없이 빠졌고, 「진행」 뒤에는
+ * 일정마다 카드가 따로 나왔다(2026-12-29 rg-calendar-six 열 번 중 세 번).
  */
 export const planNeedsCard = (plan, tools) => {
   const writes = new Set(tools.filter(savesByCard).map((tool) => tool.name));
-  return plan.steps.length > 1 && plan.steps.some((step) => writes.has(step.tool));
+  return new Set(plan.steps.map((step) => step.tool)).size > 1 && plan.steps.some((step) => writes.has(step.tool));
 };
 
 /**

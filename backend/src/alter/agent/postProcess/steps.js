@@ -7,7 +7,7 @@
  *
  * env: { input, ctx, skillGate, mode, reviewGenerate, onEvent, now, schoolName, labels, writeTools, turnFacts, writeTurn }
  */
-import { earlierDocs, mapDocs } from "../../core/draftBundle.js";
+import { earlierDocs, isTextDoc, mapDocs } from "../../core/draftBundle.js";
 import { priorDocFromHistory, revisesDoc } from "../../core/draftEdit.js";
 import { recordSkillAudit } from "../../skills/auditPort.js";
 import { seoulNowLabel } from "../../../services/alterAgentProtocol.js";
@@ -98,31 +98,39 @@ export const POST_STEPS = [
     run: async (state, env) => {
       const { result } = state;
       const { input, now, onEvent, turnFacts } = env;
-      const prior = priorDocFromHistory(input.history, input.message, result.draft?.title);
-      const reviewed = await reviewDraft({
-        draft: result.draft,
-        request: input.message,
-        generate: env.reviewGenerate,
-        emit: typeof onEvent === "function" ? onEvent : undefined,
-        facts: {
-          today: `${seoulNowLabel(now, zoneOf(env.ctx))}\n${calendarLines(now, { zone: zoneOf(env.ctx) })}`,
-          // 사용자가 말한 학교가 있으면 그 학교다. 로그인한 학교 이름이 빠졌다고 넘겨, 말한 학교의 발신을 바꿨다(2026-12-29 ch-06d).
-          schoolName: schoolOf({ said: [input.message, saidText(input.history)].join("\n"), doc: result.draft, schoolName: env.schoolName }) || env.schoolName,
-          // 안내문의 발행일(쓰는 날). 모델이 셈하지 않게 코드가 정한다.
-          issueDate: issueDateLabel(now, zoneOf(env.ctx)),
-          classRecords: turnFacts.classRecords,
-          // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
-          evidence: result.evidence || [],
-          // 앞 대화와 첨부 파일. 앞에서 정한 날짜·시각을 근거 없는 값으로 지우지 않게(#2852).
-          settled: { history: input.history, files: input.files },
-          // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
-          edit: turnFacts.docEdit || null,
-          prior: prior?.content || "",
-          revised: revisesDoc(input.message, prior, result.draft),
-          told: result.text,
-          lived: writesFromRecord(input.message, saidText(input.history)),
-        },
-      });
+      const reviewOf = (draft, emit) => {
+        const prior = priorDocFromHistory(input.history, input.message, draft?.title);
+        return reviewDraft({
+          draft,
+          request: input.message,
+          generate: env.reviewGenerate,
+          emit,
+          facts: {
+            today: `${seoulNowLabel(now, zoneOf(env.ctx))}\n${calendarLines(now, { zone: zoneOf(env.ctx) })}`,
+            // 사용자가 말한 학교가 있으면 그 학교다. 로그인한 학교 이름이 빠졌다고 넘겨, 말한 학교의 발신을 바꿨다(2026-12-29 ch-06d).
+            schoolName: schoolOf({ said: [input.message, saidText(input.history)].join("\n"), doc: draft, schoolName: env.schoolName }) || env.schoolName,
+            // 안내문의 발행일(쓰는 날). 모델이 셈하지 않게 코드가 정한다.
+            issueDate: issueDateLabel(now, zoneOf(env.ctx)),
+            classRecords: turnFacts.classRecords,
+            // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
+            evidence: result.evidence || [],
+            // 앞 대화와 첨부 파일. 앞에서 정한 날짜·시각을 근거 없는 값으로 지우지 않게(#2852).
+            settled: { history: input.history, files: input.files },
+            // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
+            edit: (draft === result.draft && turnFacts.docEdit) || null,
+            prior: prior?.content || "",
+            revised: revisesDoc(input.message, prior, draft),
+            told: result.text,
+            lived: writesFromRecord(input.message, saidText(input.history)),
+          },
+        });
+      };
+      // 한 턴에 만든 앞 문서도 같은 검토를 받는다: 세 학생의 글 가운데 마지막 글만 고쳐져 서명과 지어낸 말이 저마다 달랐다(2026-12-29 ch-52a).
+      const [reviewed, ...others] = await Promise.all([
+        reviewOf(result.draft, typeof onEvent === "function" ? onEvent : undefined),
+        ...earlierDocs(result.draft).map((doc) => (isTextDoc(doc) ? reviewOf(doc) : { draft: doc })),
+      ]);
+      if (others.length) reviewed.draft = { ...reviewed.draft, earlier: others.map((one) => one.draft) };
       result.draft = reviewed.draft;
       state.draftReview = reviewed.review;
       // 초안에 넣을 사실(문의처·신청 방법)이 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다.
