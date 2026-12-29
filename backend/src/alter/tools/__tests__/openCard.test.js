@@ -106,6 +106,16 @@ describe("누르지 않은 확인 카드 고치기", () => {
     expect(out.summary).toContain("앞 카드에 함께 있던 1가지는 이 카드에 없어");
   });
 
+  it("여럿 가운데 하나를 빼면 앞 카드를 닫고 빠진 것을 알린다(#3223 83묶음)", async () => {
+    const one = await firstCard();
+    const openCard = { ...one, items: [...one.items, { toolName: "test_make_quiz", input: { title: "독서 골든벨", questions: [{ text: "주인공은?" }] } }] };
+    const out = await proposeWrite(tool, turn("독서 골든벨은 빼 줘", { openCard }), quiz);
+    expect(out.confirmation.replaces).toBe(one.id);
+    expect((await loadRecord("acad", one.id)).consumed).toBe(true);
+    expect(out.summary).toContain("「독서 골든벨」");
+    expect(out.guide || "").not.toContain("글자까지 같습니다");
+  });
+
   it("고쳐 달라는데 카드가 그대로면, 또는 앞 값이 남았으면 모델에게 알린다(#2847 30묶음)", async () => {
     const openCard = await firstCard();
     const same = await proposeWrite(tool, turn("1장으로 줄여 줘", { openCard }), quiz);

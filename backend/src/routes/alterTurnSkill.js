@@ -2,6 +2,7 @@
  * Alter 턴의 스킬 판정. 화면 칩과 사용자 정의 스킬은 에이전트 경로로 돈다.
  * HTTP 처리 없이 값만 정해 단위 테스트로 본다.
  */
+import { pickedWith, withMore } from "../alter/core/cardAnswer.js";
 import { chipSkillId, getSkill } from "../alter/skills/registry.js";
 import { SKILL_CATALOG, SKILL_IDS, detectSkillFromMessage } from "../services/aiSkills.js";
 import { filingMaterialGap, filingNeedsJudge } from "../alter/tools/lib/filingAsk.js";
@@ -153,12 +154,13 @@ const ASKING_SKILLS = new Set([SKILL_IDS.FORM_RESPONSE_DRAFT, SKILL_IDS.DOCUMENT
  */
 export const turnMessage = (runAs, message = "", history = []) => {
   const text = String(message || "").trim();
-  if (text === HANDOFF_LABEL && lastAssistantText(history).includes(HANDOFF_QUESTION)) {
+  const more = pickedWith(text, HANDOFF_LABEL);
+  if (more !== null && lastAssistantText(history).includes(HANDOFF_QUESTION)) {
     const rows = Array.isArray(history) ? history : [];
     const at = rows.map((row) => row?.role).lastIndexOf("assistant");
     const before = rows.slice(0, Math.max(0, at)).filter((row) => row?.role === "user" && String(row.content || "").trim());
     const asked = before.length ? String(before[before.length - 1].content).trim() : "";
-    if (asked && asked !== HANDOFF_LABEL) return asked;
+    if (asked && pickedWith(asked, HANDOFF_LABEL) === null) return withMore(asked, more);
   }
   return ASKING_SKILLS.has(runAs) ? answeredMessage(message, history) : message;
 };

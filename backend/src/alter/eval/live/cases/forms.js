@@ -4,6 +4,8 @@
  * 카드의 본문·결재선·안내를 읽어 채점한다(world가 있는 문제만). 양식의 골격·견본 이름은 코드가 지키므로 단위 시험이 보고,
  * 여기서는 모델이 하는 일(내용, 규칙 지키기, 결재자, 빠진 것 묻기)을 본다. 이름·금액은 지어낸 것이다.
  */
+import { requestCases } from "./requests.js";
+
 const CARD = ["confirm:submit_form_response"];
 const world = "proposal";
 const away = "proposalAway"; // 그 활동을 열지 않은 화면
@@ -170,5 +172,5 @@ const cases = [
   },
 ];
 
-const forms = { about: "학교 품의서 양식에 채워 결재선까지 갖춘 확인 카드를 낸다. 활동·결재 후보·작성 규칙은 가상(worlds). 카드는 누르지 않는다.", cases };
+const forms = { about: "학교 품의서 양식에 채워 결재선까지 갖춘 확인 카드를 낸다. 활동·결재 후보·작성 규칙은 가상(worlds). 카드는 누르지 않는다.", cases: [...cases, ...requestCases] };
 export default forms;

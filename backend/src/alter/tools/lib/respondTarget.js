@@ -22,6 +22,7 @@ import { quotedNames } from "../../core/quotedName.js";
 const ID_RE = /^[a-f0-9]{24}$/i;
 const NOT_MEMBER = "이 양식의 멤버가 아닙니다.";
 const NAME_SCAN = 300;
+const PEOPLE_TYPES = new Set(["approval", "circulation", "userSelect"]);
 const NO_PEOPLE = { approval: [], circulation: [] };
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text ?? "").replace(/[\s「」『』"']/g, "").toLowerCase();
@@ -121,7 +122,7 @@ export const priorResponse = async (ctx, form) => {
 /** 결재·회람 후보(화면과 서버 제출이 쓰는 같은 후보). */
 export const respondCandidates = async (ctx, { form, board }) => {
   if (ctx.deps?.respondCandidates) return ctx.deps.respondCandidates(form, board);
-  if (!(form.fields || []).some((field) => field.type === "approval" || field.type === "circulation")) return NO_PEOPLE;
+  if (!(form.fields || []).some((field) => PEOPLE_TYPES.has(field.type))) return NO_PEOPLE;
   const maps = await loadWorkflowCandidateMaps(ctx.academyId, form, board);
   return { approval: [...maps.approvalCandidates.values()], circulation: [...maps.circulationCandidates.values()] };
 };
@@ -143,9 +144,6 @@ export const lastApprovalLine = async (ctx, form) => {
 };
 
 export const isWeekdayForm = (form) => isWeekdayScheduleEnabled(form);
-/** 회차를 고르거나 답에 따라 칸이 바뀌어 응답 화면에서만 채울 수 있는 활동인가. */
-export const needsScreen = (form) => isWeekdayForm(form) || (form.fields || []).some((field) => field.displayCondition?.enabled);
-
 /** 비공개 등 낼 수 없을 때의 까닭 글(사용자에게 정확히 말할 것). */
 export const closedReason = (check) => {
   if (check.message === "비공개 양식입니다.") {

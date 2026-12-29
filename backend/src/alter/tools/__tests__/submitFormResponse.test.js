@@ -78,17 +78,44 @@ describe("활동에 내 응답 내기 (#1362)", () => {
     expect(out.summary).toContain("다시 내기(재제출)를 받지 않습니다");
   });
 
-  test("파일 칸이 있는 활동은 내지 않고 응답 화면 바로가기를 준다", async () => {
-    const withFile = form({
+  const withFile = (required) =>
+    form({
       fields: [
         { _id: "q1", label: "소감", type: "text", permission: "respondent" },
-        { _id: "q2", label: "사진", type: "file", permission: "respondent" },
+        { _id: "q2", label: "사진", type: "file", permission: "respondent", required },
       ],
     });
-    const out = await submitFormResponse.propose(ctx(withFile), { answers: [{ question: "1", answer: "좋음" }] });
-    expect(out.read).toBe(true);
-    expect(out.summary).toContain("파일 칸");
+  test("비워도 되는 파일 칸은 남기고 내며, 화면에서 넣을 칸을 알린다", async () => {
+    const out = await submitFormResponse.propose(ctx(withFile(false)), { answers: [{ question: "1", answer: "좋음" }] });
+    expect(out).toMatchObject({ card: { fields: [{ label: "소감", value: "좋음" }] }, input: { activity: FORM_ID } });
+    expect(out.input.draft).toBeUndefined();
+    expect(out.summary).toContain("내 응답을 냅니다");
+    expect(JSON.stringify(out.card.note)).toContain("사진");
+  });
+  test("꼭 채울 파일 칸이 있으면 나머지를 채워 임시 저장한다", async () => {
+    const saved = [];
+    const save = (kind) => async (req, res) => {
+      saved.push([kind, req.body.data]);
+      return res.status(200).send({ row: { _id: "r1" } });
+    };
+    const theCtx = ctx(withFile(true), { deps: { sheetRowControllers: { create: save("create"), saveDraft: save("draft") } } });
+    const out = await submitFormResponse.propose(theCtx, { answers: [{ question: "소감", answer: "좋음" }] });
+    expect(out.summary).toContain("임시 저장합니다");
     expect(out.links[0].path).toContain(`form=${FORM_ID}&mode=respond`);
+    expect((await submitFormResponse.commit(theCtx, out.input)).summary).toContain("아직 제출되지 않았습니다");
+    expect(saved).toEqual([["draft", { q1: "좋음" }]]);
+  });
+  test("답 없이 부르면 칸·보기·필수·보이는 조건을 준다", async () => {
+    const trip = form({
+      fields: [
+        { _id: "way", label: "교통수단", type: "radio", permission: "respondent", options: ["대중교통", "자가용"], required: true },
+        { _id: "why", label: "자가용 까닭", type: "text", permission: "respondent", required: true, displayCondition: { enabled: true, conditions: [{ fieldId: "way", operator: "equals", value: "자가용" }] } },
+      ],
+    });
+    const out = await submitFormResponse.propose(ctx(trip), {});
+    expect(out.read).toBe(true);
+    expect(out.summary).toContain("1. 「교통수단」 객관식 보기 대중교통 / 자가용 (필수)");
+    expect(out.summary).toContain("「교통수단」 equals 자가용일 때만 보임");
   });
 
   test("구성원이 아닌 활동은 이름도 알리지 않는다", async () => {
@@ -137,10 +164,35 @@ describe("응답 값 만들기", () => {
     expect(buildResponseData(quiz, [{ answer: "1학년" }]).error).toContain("question에 번호나 문항 글");
   });
 
-  test("조건부로 보이는 칸·요일마다 내는 활동은 대신 내지 않는다", () => {
-    const conditional = form({ fields: [{ _id: "q", label: "x", type: "text", permission: "respondent", displayCondition: { enabled: true } }] });
-    expect(cannotSubmitFor(conditional)).toContain("보이는 칸이 바뀌는");
+  const when = (value) => ({ enabled: true, conditions: [{ fieldId: "way", operator: "equals", value }] });
+  const trip = form({
+    fields: [
+      { _id: "way", label: "교통수단", type: "radio", permission: "respondent", options: ["대중교통", "자가용"], required: true },
+      { _id: "why", label: "자가용 까닭", type: "text", permission: "respondent", required: true, displayCondition: when("자가용") },
+      { _id: "days", label: "날짜", type: "multiDate", permission: "respondent", validation: { allowedDays: [1, 2, 3, 4, 5] } },
+      { _id: "with", label: "동행", type: "userSelect", permission: "respondent" },
+      { _id: "rush", label: "급한 정도", type: "scale", permission: "respondent", validation: { min: 1, max: 5 } },
+      { _id: "page", label: "자료", type: "link", permission: "respondent" },
+      { _id: "sign", label: "서명", type: "signature", permission: "respondent", required: true, displayCondition: when("자가용") },
+    ],
+  });
+  const people = [{ user: "o1", userId: "lee", userName: "이바다" }];
+  test("답에 따라 보이는 칸만 채우고, 보이는 칸의 필수만 본다", () => {
+    expect(buildResponseData(trip, [{ question: "교통수단", answer: "대중교통" }, { question: "자가용 까닭", answer: "짐" }])).toMatchObject({ data: { way: "대중교통" }, hidden: ["자가용 까닭"], draft: false });
+    expect(buildResponseData(trip, [{ question: "교통수단", answer: "자가용" }]).error).toContain("「자가용 까닭」");
+    expect(buildResponseData(trip, [{ question: "교통수단", answer: "자가용" }, { question: "2", answer: "짐이 많음" }])).toMatchObject({ manual: ["서명"], draft: true });
+  });
+  test("날짜 여러 개·사람·척도·링크를 화면이 저장하는 꼴로 바꾸고, 틀린 값은 되묻는다", () => {
+    const fill = (question, answer) => buildResponseData(trip, [{ question: "교통수단", answer: "대중교통" }, { question, answer }], { people });
+    expect(fill("날짜", "2027-03-11, 2027-03-10").data.days).toEqual(["2027-03-10", "2027-03-11"]);
+    expect(fill("동행", "이바다 선생님").data.with).toEqual(people[0]);
+    expect(fill("급한 정도", "4").data.rush).toBe(4);
+    expect(fill("자료", "https://a.b/c").data.page).toEqual({ url: "https://a.b/c" });
+    for (const [question, answer] of [["날짜", "2027-03-13"], ["동행", "없는이"], ["급한 정도", "6"], ["자료", "주소"]]) expect(fill(question, answer).error).toBeTruthy();
+  });
+  test("요일마다 내는 활동과 채울 칸이 모두 화면 칸인 활동은 대신 내지 않는다", () => {
     expect(cannotSubmitFor(form(), { weekday: true })).toContain("요일마다");
+    expect(cannotSubmitFor(form({ fields: [{ _id: "s", label: "확인", type: "signature", permission: "respondent" }] }))).toContain("서명 칸");
     expect(cannotSubmitFor(form())).toBe("");
   });
 });
