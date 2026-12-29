@@ -27,7 +27,7 @@
 |------|:------:|------|
 | 사용자 정보 | 프로필 | 프로필 사진, 연락처, 로그인(Google·비밀번호), 등록된 학교, 언어 |
 | 알림 | 알림 | 알림 유형별 설정 |
-| Alter | 반짝이 | AI 도우미 설정. 안에서 칸으로 나뉩니다: [기억](alter-memory.md) · [스킬](alter-skills.md) · [예약 실행](alter-schedule.md) · [구글 연결](alter-connections.md) · [AI 앱 연결](alter-external-ai.md) |
+| Alter | 반짝이 | AI 도우미 설정(선생님과 학교 관리자에게 보입니다). 안에서 칸으로 나뉩니다: [기억](alter-memory.md) · [스킬](alter-skills.md) · [예약 실행](alter-schedule.md) · [구글 연결](alter-connections.md) · [AI 앱 연결](alter-external-ai.md) |
 | 테마 | 그리드 | 화면 테마 설정 |
 | 앱 설치 | 홈 화면 | 홈 화면에 앱 추가 |
 | Altsis 안내 | 문서 | 이 사용자·관리자 가이드 (`/guide`) |
