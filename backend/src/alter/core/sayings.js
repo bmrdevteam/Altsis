@@ -68,7 +68,7 @@ export const SAYING_TABLE = {
   "say.note.startAfterSchool": { ko: "시작 시각은 학교 시간표의 {{label}} 시작입니다.", en: "The start time is when {{label}} begins in the school timetable." },
   "say.note.startAfterRegular": { ko: "시작 시각은 학교 시간표의 {{label}}({{end}} 끝) 다음입니다.", en: "The start time is right after {{label}} (ends {{end}}) in the school timetable." },
   "say.note.timeFromTimetable": { ko: "시각은 학교 시간표의 {{label}}({{start}}~{{end}})입니다.", en: "The time is {{label}} ({{start}}–{{end}}) from the school timetable." },
-  "say.note.reminderAsTodo": { ko: "Altsis에는 따로 적는 할 일 목록이 없어 리마인더로 넣습니다. 캘린더의 리마인더 목록과 알림 화면에서 보고 완료 표시할 수 있습니다(보드 「할 일」은 양식·결재·채점에서 저절로 모이는 목록입니다).", en: "Altsis has no separate to-do list, so this is added as a reminder. You can see it and mark it done in the calendar's reminder list and on the notifications screen (the board “To do” list gathers items from forms, approvals and grading automatically)." },
+  "say.note.reminderAsTodo": { ko: "Altsis에는 따로 적는 할 일 목록이 없어 리마인더로 넣습니다. 일정 화면의 「메모」에서 보고 완료 표시할 수 있습니다(보드 「할 일」은 양식·결재·채점에서 저절로 모이는 목록입니다).", en: "Altsis has no separate to-do list, so this is added as a reminder. You can see it and mark it done in “Notes” on the schedule screen (the board “To do” list gathers items from forms, approvals and grading automatically)." },
   "say.note.reminderTimeChosen": { ko: "알림 시각을 말하지 않아 따로 정했습니다({{time}}). 다른 시각이 좋으면 알려 주세요.", en: "You didn't give a time, so one was chosen ({{time}}). Tell me if you'd like a different time." },
   // 확인 카드 요약의 틀 문장(표가 없는 카드에 보인다). 조사가 갈리는 문장은 sayAs로 종류만 붙인다 — 아래는 대표 문장.
   "say.summary.postDelete": { ko: "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.", en: "Delete “{{title}}” from the “{{board}}” board." },

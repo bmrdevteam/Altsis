@@ -84,6 +84,7 @@ backend/src/
 │   ├── posts.js              # 게시글
 │   ├── registrations.js      # 학기 등록
 │   ├── reminders.js          # 리마인더
+│   ├── notes.js              # 메모지
 │   ├── schools.js            # 학교 관리
 │   ├── seasons.js            # 학기 관리
 │   ├── surveyResponses.js    # 설문 응답
@@ -114,6 +115,7 @@ backend/src/
 │   ├── posts.js              # /api/posts
 │   ├── registrations.js      # /api/registrations
 │   ├── reminders.js          # /api/reminders
+│   ├── notes.js              # /api/notes
 │   ├── schools.js            # /api/schools
 │   ├── seasons.js            # /api/seasons
 │   ├── surveyResponses.js    # /api/survey-responses
@@ -148,6 +150,7 @@ backend/src/
 │   ├── Post.js               # 게시글
 │   ├── Registration.js       # 학기 등록
 │   ├── Reminder.js           # 리마인더
+│   ├── PersonalNote.js       # 알림 없는 메모지
 │   ├── RequestStat.js        # API 요청 통계
 │   ├── School.js             # 학교
 │   ├── Season.js             # 학기

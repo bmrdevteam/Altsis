@@ -7,6 +7,7 @@
 import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
 import { Reminder } from "../models/index.js";
+import { trashNoteFiles } from "./noteFiles.js";
 import { registerStandaloneReminder, removeStandaloneReminder } from "./schedulerQueue.js";
 
 export const OPEN_REMINDER_LIMIT = 100;
@@ -61,7 +62,7 @@ const dequeue = (academyId, reminder) =>
   removeStandaloneReminder(academyId, String(reminder._id)).catch((err) => logger.error(`Failed to remove reminder from queue: ${err.message}`));
 
 /**
- * 고치기. patch: { title?, memo?, reminderTime? }. 시각이 바뀌면 다시 알리도록 notified를 풀고 큐에 다시 넣는다.
+ * 고치기. patch: { title?, memo?, reminderTime?, files? }. 시각이 바뀌면 다시 알리도록 notified를 풀고 큐에 다시 넣는다.
  * @returns {Promise<object|null>} 고친 리마인더, 없으면 null
  */
 export const updatePersonalReminder = async ({ academyId, user, id, patch = {} }) => {
@@ -69,6 +70,7 @@ export const updatePersonalReminder = async ({ academyId, user, id, patch = {} }
   if (!reminder) return null;
   if (patch.title !== undefined) reminder.title = patch.title;
   if (patch.memo !== undefined) reminder.memo = patch.memo;
+  if (patch.files !== undefined) reminder.files = patch.files;
   const moved = patch.reminderTime !== undefined;
   if (moved) {
     reminder.reminderTime = new Date(patch.reminderTime);
@@ -101,11 +103,15 @@ export const reopenPersonalReminder = async ({ academyId, user, id, now = new Da
   return reminder;
 };
 
-/** 지우기. @returns {Promise<boolean>} 지웠으면 true */
-export const deletePersonalReminder = async ({ academyId, user, id }) => {
+/**
+ * 지우기. 메모지에 붙여 올린 파일도 휴지통에 넣는다(keepFiles면 두고 간다: 알림만 끄고 메모로 남길 때).
+ * @returns {Promise<boolean>} 지웠으면 true
+ */
+export const deletePersonalReminder = async ({ academyId, user, id, keepFiles = false }) => {
   const reminder = await findOwnReminder(academyId, user, id);
   if (!reminder) return false;
   dequeue(academyId, reminder);
   await reminder.deleteOne();
+  if (!keepFiles) await trashNoteFiles({ academyId, user }, reminder.files);
   return true;
 };
