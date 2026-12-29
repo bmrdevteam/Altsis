@@ -25,7 +25,8 @@ import { adviceNote, generalHowToNote, givenMaterialNote } from "../../core/advi
 import { worksOnGiven } from "../../core/givenMaterial.js";
 import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { choiceRoundsNote } from "../../core/choiceRounds.js";
-import { yearShiftNote } from "../../core/yearShift.js";
+import { nextWeekSameNote } from "../../core/nextWeekSame.js";
+import { shiftsPasted, yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreBandsNote, scoreCapNote, scoreScaleNote } from "../../core/gradeFacts.js";
 import { EARLIER_NOTES, NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
 import { sentencesAsked, spokenNote } from "../../core/docLength.js";
@@ -125,7 +126,7 @@ export const TURN_NOTES = [
     applies: (t) => t.mode === "chat",
     text: (t) => workFlowNote(t.deps.work, t.message, t.runnable, t.ctx.pageContext, { writesDoc: writesDoc(t) }),
   },
-  { id: "doc", when: "문서(회의록·가정통신문 등)를 쓰는 턴", text: (t) => t.turnDocNote },
+  { id: "doc", when: "문서(회의록·가정통신문 등)를 쓰는 턴", applies: (t) => !shiftsPasted(t.message), text: (t) => t.turnDocNote },
   {
     id: "self-in-doc",
     when: "문서를 쓰는 턴에서 사용자가 자신을 '나'로 적음",
@@ -162,7 +163,8 @@ export const TURN_NOTES = [
   { id: "asked-lines", when: "「세 줄로」·「두 문장씩」처럼 줄·문장 수를 정함", text: (t) => linesNote(t.message) },
   { id: "asked-steps", when: "「1, 2, 3 단계로」 바꾸라고 함", text: (t) => stepsNote(t.message) },
   { id: "filled-blank", when: "앞 문서에서 비워 둔 값을 알려 줌", applies: (t) => Boolean(t.priorDoc), text: (t) => filledNote(t.message, t.priorDoc.content) },
-  { id: "two-receivers", when: "받는 곳과 「귀하」 앞 이름을 함께 적음", text: (t) => receiverNote(t.message) },
+  { id: "two-receivers", when: "받는 곳과 「귀하」 앞 이름을 함께 적음", text: (t) => receiverNote(t.message, t.priorDoc?.content) },
+  { id: "next-week-same", when: "「그다음 주 같은 요일」로 미룬다고 함", applies: (t) => Boolean(t.priorDoc), text: (t) => nextWeekSameNote(t.message, t.priorDoc.content) },
   { id: "web-app-now", when: "이 대화에서 만든 웹 앱이 있음", applies: (t) => Boolean(t.ctx.pageContext?.priorWebApp?.html), text: () => WEB_APP_NOW },
   { id: "doc-slips", when: "고칠 앞 문서의 인원 합·시간당 값이 맞지 않음", applies: (t) => Boolean(t.priorDoc), text: (t) => docSlipsNote(t.message, t.priorDoc.content) },
   { id: "table-sides", when: "표의 위·옆에 무엇을 둘지 말함", text: (t) => tableSidesNote({ message: t.message, doc: t.priorDoc?.content }) },
