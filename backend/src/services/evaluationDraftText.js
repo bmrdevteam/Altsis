@@ -6,6 +6,8 @@
  *  - 비운 까닭: 기록이 있는데 글이 안 나온 학생을 「기록이 비어 있다」고 알리지 않는다.
  */
 
+import { namesTopic } from "./aiAlterPublic.js";
+
 const NAMES_MAX = 5;
 const CURRENT_MAX = 1500;
 const STYLES = {
@@ -30,6 +32,7 @@ export const evaluationWritingRules = (style) =>
     "- 이 글은 학생 기록에 그대로 남습니다. 기록이 있는지 없는지, 무엇을 확인하지 못했는지, 교사가 더 볼 것은 쓰지 마세요.",
     "- 등급·점수는 글에 적지 말고 무엇을 할 줄 아는지로 푸세요.",
     "- 근거가 적은 학생은 한 문장이어도 됩니다. 근거에 없는 태도·참여·노력으로 길이를 채우지 마세요.",
+    "- 근거에 적힌 행동까지만 쓰세요. 했다고 적히지 않은 「정리함」「설명함」「분석함」「도움을 줌」을 뒤에 이어 붙이지 마세요.",
     "- 등급·점수나 제출했다는 것 말고 쓸 사실이 없는 학생은 초안 자리에 「근거 없음」이라고만 적으세요. 교사 요청에 그 학생의 사실이 있으면 그것으로 쓰세요.",
   ].join("\n");
 
@@ -68,19 +71,26 @@ export const recordSample = (kind) => {
   return `## 견본 (다른 학생의 것. 짜임만 보고 사실과 표현은 옮기지 말 것)\n- 메모: ${notes}\n- 글: ${text}\n메모의 장면마다 무엇이 드러났는지를 이어 말하고, 메모에 없는 장면·까닭·결과는 넣지 않습니다. 문체는 위 규칙을 따릅니다.`;
 };
 
-/** 요청 글이 이 학생의 이름을 들었는가. 「[시험]」 같은 꼬리표를 뗀 이름으로도 본다. 더 긴 이름의 앞부분이면 아니다. */
+/** 부르는 이름: 「[시험] 가온」의 앞 꼬리표를 뗀다. 선생님은 꼬리표 없이 「가온만」이라고 적는다. */
+export const calledName = (row) => String(row?.studentName || "").replace(/^\s*\[[^\]]*\]\s*/, "").trim();
+
+/** 요청 글이 이 학생의 이름을 들었는가. 더 긴 이름의 앞부분이면 아니다. */
 export const saysAbout = (message, row) => {
-  const name = String(row?.studentName || "").replace(/^\s*\[[^\]]*\]\s*/, "").trim();
+  const name = calledName(row);
   const at = name.length < 2 ? -1 : String(message || "").indexOf(name);
   return at >= 0 && !/[0-9A-Za-z]/.test(String(message)[at + name.length] || "");
 };
+
+/** 「초안 써 줘」 말고 다른 내용이 부탁에 있는가. */
+const ASK_WORDS = "세특 세부능력 특기사항 행동특성 종합의견 생활기록부 생기부 기록 평가 초안 문구 학생 학생들 우리 반 모두 전체 전원 각각 한명씩 빈칸 새로 다시";
+export const tellsMore = (message, labels = []) => namesTopic(message, `${ASK_WORDS} ${labels.join(" ")}`);
 
 /** 쓸 근거가 하나도 없을 때의 답: 오류로 끝내지 않고, 칸을 채우거나 본 것을 바로 적는 두 길을 알린다. */
 export const askForNotes = (rows = [], labels = []) => {
   const names = rows.map((row) => String(row?.studentName || row?.studentId || "").trim()).filter(Boolean);
   const rest = names.length > NAMES_MAX ? ` 외 ${names.length - NAMES_MAX}명` : "";
   const where = labels.length ? `${labels.join(", ")} 칸을 채우거나, ` : "";
-  return `${names.slice(0, NAMES_MAX).join(", ")}${rest} 학생은 근거로 삼을 기록이 없어 초안을 쓰지 않았습니다. ${where}본 것을 여기에 바로 적어 주시면 그 내용으로 씁니다. 예: 「${names[0]} 학생은 실험이 잘못된 까닭을 찾아 다시 했어」`;
+  return `${names.slice(0, NAMES_MAX).join(", ")}${rest} 학생은 근거로 삼을 기록이 없어 초안을 쓰지 않았습니다. ${where}본 것을 여기에 바로 적어 주시면 그 내용으로 씁니다. 예: 「${calledName(rows[0]) || names[0]} 학생은 먼저 손을 들어 의견을 냈어」`;
 };
 
 /** 근거가 없어 멈춘 초안(needsNotes)은 오류가 아니라 답으로 돌려준다. 그 밖의 오류는 그대로 던진다. */

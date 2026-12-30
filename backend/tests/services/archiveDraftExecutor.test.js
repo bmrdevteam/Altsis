@@ -120,6 +120,19 @@ describe("③ 근거·잘못된 입력·응답·오류", () => {
     expect(none).toMatchObject({ draft: null, text: expect.stringContaining("관찰 메모 칸을 채우거나, 본 것을 여기에 바로 적어 주시면") });
   });
 
+  test("앞 꼬리표를 뗀 이름으로 불러도 그 학생만 쓰고, 나머지를 비웠다고 알리지 않는다", async () => {
+    fakeProvider.reply(reply(["s02"]));
+    const rows = rowsOf(ids(3)).map((row) => ({ ...row, studentName: `[시험] ${row.studentName}` }));
+    const out = await run({ message: "학생02만 써 줘", rows });
+    expect(out.text).toBe("1명 · 상담 요약 기록 초안을 만들었습니다.");
+  });
+
+  test("메모가 비어도 부탁에 함께 한 일을 적었으면 막지 않고 쓴다", async () => {
+    fakeProvider.reply(reply(ids(2)));
+    const out = await run({ message: "우리 반 모두 텃밭에서 감자를 키웠어. 써 줘", rows: rowsOf(ids(2), () => "") });
+    expect(out.draft.rows).toHaveLength(2);
+  });
+
   test("「근거 없음」이라고 답한 학생은 비우고 알린다", async () => {
     fakeProvider.reply([line("s01"), line("s02", "근거 없음"), "END"].join("\n"));
     const out = await run({ list: ids(2) });

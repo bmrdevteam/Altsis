@@ -4,7 +4,7 @@
  */
 
 import { archivePrompt } from "./archiveDraftText.js";
-import { answeringGaps, askForNotes, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, withoutEvidenceTalk } from "./evaluationDraftText.js";
+import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, tellsMore, withoutEvidenceTalk } from "./evaluationDraftText.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
 import {
@@ -1206,7 +1206,7 @@ export const namedStudentsOnly = (message, rows) => {
   if (!narrows.test(text)) return [];
   const spans = [];
   for (const row of rows) {
-    const name = String(row?.studentName || "").trim();
+    const name = calledName(row);
     if (name.length < 2) continue;
     let at = text.indexOf(name);
     while (at >= 0) {
@@ -1406,10 +1406,11 @@ export const executeEvaluationDraftSkill = async ({
     ...(fillEmptyOnly ? [] : targetLabels),
   ];
   const skippedRows = [];
+  const told = tellsMore(message, targetLabels); // 「모두 텃밭을 가꿨어」처럼 부탁에 내용이 있으면 쓸 것이 있는지 모델이 본다(없으면 「근거 없음」)
   if (contextLabels.length > 0 || activity.activities > 0) {
     const withEvidence = [];
     for (const r of workRows) {
-      if (hasActivity(r) || saysAbout(message, r) || evidenceLabels.some((label) => !isEmptyEval(r.evaluation?.[label]))) {
+      if (told || hasActivity(r) || saysAbout(message, r) || evidenceLabels.some((label) => !isEmptyEval(r.evaluation?.[label]))) {
         withEvidence.push(r);
       } else {
         skippedRows.push(r);
@@ -2040,7 +2041,8 @@ export const executeArchiveDraftSkill = async ({
   workRows = workRows.slice(0, maxStudents);
 
   // 근거 관문(평가 초안과 같음): 참고 기록도 요청에 적은 말도 없는 학생은 쓰지 않고 알린다. 전에는 빈 칭찬을 지어 썼다.
-  const hasNotes = (r) => saysAbout(message, r) || contextLabels.some((label) => !isEmptyEval(r.values?.[label]));
+  const told = tellsMore(message, [...targetLabels, archiveLabel]);
+  const hasNotes = (r) => told || saysAbout(message, r) || contextLabels.some((label) => !isEmptyEval(r.values?.[label]));
   const skippedRows = writeMode === "perStudent" ? workRows.filter((r) => !hasNotes(r)) : [];
   if (skippedRows.length && skippedRows.length === workRows.length) {
     const memoLabels = contextLabels.filter((label) => !targetLabels.includes(label));
