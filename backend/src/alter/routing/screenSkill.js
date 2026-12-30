@@ -25,5 +25,5 @@ export const screenSkillFor = ({ message = "", pageContext = null, fullAnswers =
   // 다른 일도 함께 시킨 말(개설하고 안내문 보내기)은 화면 하나로 끝나지 않는다. 지금 화면이 여는 갈래(캘린더의 일정)는 말이 아니라 보지 않는다.
   if (routeTurn({ message: text }).families.some((family) => !skill.opens.families.includes(family))) return null;
   const more = restOf(text, new RegExp(skill.opens.when, "u"));
-  return { skill: skill.id, pageType: skill.screens[0], path: skill.opens.path, permission: skill.opens.permission, words: skill.opens.words, ask: more ? String(message).trim() : "", students: skill.permission?.studentAllowed === true };
+  return { skill: skill.id, pageType: skill.screens[0], path: skill.opens.path, permission: skill.opens.permission, words: skill.opens.words, ask: more ? String(message).trim() : "", students: skill.studentAllowed === true };
 };
