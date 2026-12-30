@@ -1,3 +1,3 @@
-/alter-eval set=regress only=rg-attach-missing
-code=2520ec57da110a764b74e0d6a923d652c675ba38
-# 첨부 빠짐 (2026-12-30T00:39:14Z)
+/alter-eval set=regress only=rg-eval-draft-edit
+code=173289ccbfd6b82174a429b590096b8ecccdf51b
+# 평가 초안 이어 고치기 (2026-12-30T01:09:24Z)
