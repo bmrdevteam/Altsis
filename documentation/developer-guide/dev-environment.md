@@ -22,7 +22,7 @@
 
 | 도구 | 최소 버전 | 설치 방법 |
 | --- | --- | --- |
-| **Node.js** | 20.x LTS | [nodejs.org](https://nodejs.org/) 또는 `nvm install 20` |
+| **Node.js** | 24.x LTS | [nodejs.org](https://nodejs.org/) 또는 `nvm install 24` |
 | **Yarn** | 1.22.x (classic) | `corepack enable` 후 저장소가 지정한 버전 사용. 설치는 `yarn install --frozen-lockfile` |
 | **Git** | 2.x 이상 | [git-scm.com](https://git-scm.com/) |
 | **MongoDB** | 6.x 이상 | Atlas 또는 [mongodb.com](https://www.mongodb.com/try/download/community) |
