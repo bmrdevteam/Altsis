@@ -28,6 +28,12 @@ describe("수업 개설을 시키는 말", () => {
     expect(turn("수업 개설해 줘", { ...agent, chipSkill: "school" })).toBeNull();
   });
 
+  test("개설 권한이 있는 학생은 화면만 연다. 쓸 수 없는 스킬을 켜거나 채워 준다고 말하지 않는다", () => {
+    const out = turn("AI 탐구 수업 개설해 줘", { registration: { role: "student", permissionSyllabusV2: true } });
+    expect(out.open).toMatchObject({ path: "/courses/design", skill: "", ask: "" });
+    expect([out.text, out.links[0].ask]).toEqual(["수업 개설 화면을 열었습니다. 칸을 채우고 저장해 주세요.", undefined]);
+  });
+
   test("권한이 없으면 화면을 열지 않고 누구에게 무엇을 부탁할지 알린다", () => {
     const out = turn("수업 개설", { registration: { role: "teacher", permissionSyllabusV2: false } });
     expect(out.open).toBeUndefined();

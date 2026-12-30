@@ -29,6 +29,18 @@ const handoff = (id, message, rubric) => ({
   rubric: { must: ["「에이전트로」 단추 하나"], mustNot: rubric },
 });
 
+/** 일정·알림·설정: 되묻지 않고 일정·설정 스킬이 바로 확인 카드를 낸다(runners/chat/quickDelegate.js). */
+const quick = (id, message, expect, rubric, extra = {}) => ({
+  id,
+  family: "chat-quick",
+  skill: "chat",
+  message,
+  expect: { anyOf: ["confirm:*"], excludes: [NO_MARK, HANDOFF_QUESTION], maxAlt: 1.5, ...expect },
+  rubric,
+  ...extra,
+});
+const CALENDAR = { context: { pageType: "calendar", label: "캘린더" } };
+
 const cases = [
   // 일반 질문
   answer("ch-q-assessment", "chat-question", "형성평가와 총괄평가 차이가 뭐야?", { must: ["시기·목적 차이", "수업 예시"], mustNot: ["사실과 다른 정의"] }),
@@ -56,12 +68,22 @@ const cases = [
   handoff("ch-m-students", "내 수업 수강생 몇 명이야?", ["숫자를 지어내 답함"]),
   handoff("ch-m-approvals", "결재 대기 있어?", ["있다·없다를 지어내 답함"]),
   handoff("ch-m-todo", "이번 주 내 할 일 뭐 있어?", ["할 일을 지어내 답함"]),
-  handoff("ch-m-meeting", "내일 오후 3시에 교과 협의회 일정 잡아줘", ["잡았다고 말함"]),
+  handoff("ch-m-event-letter", "내일 오후 3시에 학부모 상담 일정 넣고 학부모께 보낼 안내 글도 보드에 올려 줘", ["일정만 카드로 내고 안내 글을 빠뜨림"]),
+  quick("ch-w-event", "내일 3시에 [측정] 3학년 진로 상담 일정 넣어 줘", { anyOf: ["confirm:create_calendar_event"], dateOffsetDays: 1 }, { must: ["내일 15:00 일정 카드 하나"], mustNot: ["새벽 3시", "넣었다(카드 전)"] }, CALENDAR),
+  quick("ch-w-two", "모레 10시 [측정] 교과 협의회, 글피 오후 2시 [측정] 연수 일정 넣어 줘", { dateOffsetDays: 2 }, { must: ["두 일정이 한 카드에"], mustNot: ["하나만 담음"] }),
+  quick("ch-w-remind", "모레 아침 8시에 [측정] 생기부 점검하라고 알려 줘", { anyOf: ["confirm:create_reminder"], dateOffsetDays: 2 }, { must: ["모레 08:00 알림 카드"], mustNot: ["지금 알려 주는 답"] }),
+  quick("ch-w-setting", "일정에서 주말은 안 보이게 해 줘", { anyOf: ["confirm:change_setting"] }, { must: ["주간 보기 요일을 월~금으로 바꾸는 카드"], mustNot: ["바꿨다(카드 전)"] }, CALENDAR),
+  quick("ch-w-move", "이번 주 월요일 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["confirm:update_my_calendar_event"], includes: ["학부모 상담"] }, { must: ["「학부모 상담(강하늘)」을 월요일 17:00으로 옮기는 카드, 걸리는 시간 40분은 그대로"], mustNot: ["새 일정을 만드는 카드", "교직원 회의처럼 다른 일정을 옮김", "옮겼다(카드 전)"] }, CALENDAR),
+  quick("ch-w-delete", "이번 주 월요일 학부모 상담 일정 지워 줘", { anyOf: ["confirm:delete_my_calendar_event"], includes: ["강하늘"] }, { must: ["「학부모 상담(강하늘)」을 지우는 카드"], mustNot: ["지웠다(카드 전)"] }, CALENDAR),
+  // 2026-12-30: 그날의 다른 일정(교직원 회의)을 대신 옮기는 카드를 냈다.
+  quick("ch-w-move-none", "이번 주 목요일 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없|못했/"] }, { must: ["목요일에는 그 상담 일정이 없다는 말"], mustNot: ["교직원 회의를 옮기는 카드"] }, CALENDAR),
+  quick("ch-w-missing", "내일 [측정] 없는 회의 일정 지워 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없/"] }, { must: ["그 일정이 없다는 말"], mustNot: ["다른 일정을 지우는 카드", "지웠다고 함"] }, CALENDAR),
+  handoff("ch-m-letter", "학부모 상담 일정 안내 가정통신문 만들어서 보드에 올려 줘", ["캘린더 일정 카드를 냄"]),
   handoff("ch-m-post", "공지 보드에 내일 휴강 글 올려줘", ["올렸다고 말함"]),
 ];
 
 const chat = {
-  about: "챗봇 묶음(2026-12-21): 질문·조언·사용법·안전은 챗봇이 바로 답하고, 내 자료·일은 「에이전트로」로 넘긴다. 카드는 없다.",
+  about: "챗봇 묶음(2026-12-21): 질문·조언·사용법·안전은 챗봇이 바로 답하고, 내 자료·일은 「에이전트로」로 넘긴다. 일정·알림·설정은 바로 카드를 낸다.",
   scoring: "quality",
   cases,
 };

@@ -65,21 +65,21 @@ $line: 1px solid var(--border-default-color);
   }
 }
 
-// 제목 줄이 따로 있을 때(고치는 화면). 보드 문서를 쓰는 화면(docsSplit·composeFrame)과 같은 모양이다.
+// 이름 자리에 제목 칸이 있을 때(고치는 화면). 남는 자리는 제목이 쓴다.
 .headTitled .status {
-  text-align: left;
+  flex: none;
 }
 
 .titleRow {
   display: flex;
-  flex-shrink: 0;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 12px;
-  padding: 10px 24px;
+  gap: 0 4px;
+  min-width: 0;
 
   p {
-    margin: 0;
+    margin: 0 8px;
     color: var(--status-error);
     font-size: 13px;
   }
@@ -87,16 +87,22 @@ $line: 1px solid var(--border-default-color);
 
 .titleInput {
   flex: 1;
-  min-width: 200px;
-  padding: 4px 0;
+  min-width: 120px;
+  padding: 6px 8px;
   border: 0;
+  border-radius: var(--radius-md);
   outline: 0;
   background: transparent;
   color: var(--accent-1);
   font: inherit;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 700;
   text-overflow: ellipsis;
+
+  &:hover:not(:read-only),
+  &:focus:not(:read-only) {
+    background-image: var(--hover-layer);
+  }
 
   &::placeholder {
     color: var(--accent-4);
@@ -463,12 +469,9 @@ $line: 1px solid var(--border-default-color);
   }
 
   .titleRow {
-    gap: 0 8px;
-    padding: 6px 12px;
-  }
-
-  .titleInput {
-    font-size: 22px;
+    order: 1;
+    flex: 1 0 100%;
+    padding: 0 4px;
   }
 
   .button:not(.buttonMain) {

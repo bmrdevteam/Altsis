@@ -4,11 +4,12 @@
  */
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
+import { addUsage } from "../alter/core/usage.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { eachDocument } from "./alterTurnDocs.js";
-import { chatAnswer, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
+import { chatAnswer, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, quickFirst, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { turnReply } from "./alterTurnReply.js";
 import { finishResume } from "../alter/skills/planResume.js";
@@ -206,6 +207,32 @@ const runTurn = async (req, res) => {
       userId: req.user._id,
       role: req.user.auth,
     });
+    const turnArgs = {
+      academyId: req.user.academyId,
+      user: req.user,
+      skill: runAs,
+      skillId: chipSkill || undefined,
+      customSkillId: customSkillId || undefined,
+      seasonId,
+      context: {
+        ...context,
+        attachments: storedAttachments,
+        ...(carriedAttachments?.length ? { carriedAttachments } : {}),
+        turnFiles,
+        ...(carriedImages?.length ? { carriedImages } : {}),
+        priorFormDraft: priorFormDraft || undefined,
+        evalDeps: req._alterEvalDeps || undefined, priorWebApp: priorWebApp || undefined, priorDressed: priorDressed || undefined, priorSources: priorSources || undefined, openCard: openCard || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
+        borrowedAsks, // 이 대화의 추천 글(alter/core/nextAsk.js). 화면이 보낸 값은 늘 덮는다
+        // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
+        resumeTurn: req._alterResume?.writeTurn,
+        // 이 턴이 저장되는 대화(#1306). 확인 카드·작업 사본이 이 id를 지녀야 대화를 지울 때 함께 닫힌다.
+        conversationId: conversationId || "",
+      },
+      message: turnMessage(runAs, message, history), // 「에이전트로」를 누른 턴은 앞 질문, 되묻기에 답한 응답 초안은 처음 요청과 합친 말
+      history,
+      onEvent: sendEvent,
+    };
+    const quick = refusal ? {} : await quickFirst(runAlterSkill, { runAs, aiTaskMode, message, history, openCard }, turnArgs); // 챗봇의 일정·설정 말은 묻지 않고 바로 확인 카드
     const result = refusal
       ? {
           skill,
@@ -216,33 +243,10 @@ const runTurn = async (req, res) => {
           links: [],
           confirmation: null, ...(refusal.handoff ? { ask: handoffAsk(screenSkillOffer({ message, pageContext: context, routeSkill: refusal.offerSkill, refusedBy: skill })) } : {}), // 점검 칩에 쓰기 말: 이 화면 칩(응답 등)과 「에이전트로」(#2385)
         }
-      : codeOnlyTurn({ skill, chipSkill, customSkillId, registration: access?.registration, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
+      : quick.result || codeOnlyTurn({ skill, chipSkill, customSkillId, registration: access?.registration, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
-        chatAnswer(runAs, await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })({
-          academyId: req.user.academyId,
-          user: req.user,
-          skill: runAs,
-          skillId: chipSkill || undefined,
-          customSkillId: customSkillId || undefined,
-          seasonId,
-          context: {
-            ...context,
-            attachments: storedAttachments,
-            ...(carriedAttachments?.length ? { carriedAttachments } : {}),
-            turnFiles,
-            ...(carriedImages?.length ? { carriedImages } : {}),
-            priorFormDraft: priorFormDraft || undefined,
-            evalDeps: req._alterEvalDeps || undefined, priorWebApp: priorWebApp || undefined, priorDressed: priorDressed || undefined, priorSources: priorSources || undefined, openCard: openCard || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
-            borrowedAsks, // 이 대화의 추천 글(alter/core/nextAsk.js). 화면이 보낸 값은 늘 덮는다
-            // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
-            resumeTurn: req._alterResume?.writeTurn,
-            // 이 턴이 저장되는 대화(#1306). 확인 카드·작업 사본이 이 id를 지녀야 대화를 지울 때 함께 닫힌다.
-            conversationId: conversationId || "",
-          },
-          message: turnMessage(runAs, message, history), // 「에이전트로」를 누른 턴은 앞 질문, 되묻기에 답한 응답 초안은 처음 요청과 합친 말
-          history,
-          onEvent: sendEvent,
-        }), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
+        chatAnswer(runAs, await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })(turnArgs), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
+    if (quick.spent) result.tokenUsage = addUsage(result.tokenUsage, quick.spent);
     throwIfStopped(); // 멈춘 턴의 답과 확인 카드는 남기지 않는다
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
     if (req._alterResume) {

@@ -1,6 +1,6 @@
 import i18n from "i18n";
 import { weekdayLabel } from "i18n/format";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Popup from "components/popup/Popup";
 import Input from "components/input/Input";
 import Textarea from "components/textarea/Textarea";
@@ -10,6 +10,7 @@ import ColorPicker from "components/colorPicker/ColorPicker";
 import style from "./style.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
+import useLeaveGuard from "hooks/useLeaveGuard";
 import { canManageSchoolCalendar } from "components/calendarV2/calendarAuth";
 import { moveStart, endAfterStartTimeMove, endsBeforeStart } from "./eventFormDates";
 import useCalendarChoices from "./useCalendarChoices";
@@ -121,6 +122,11 @@ const Index = (props: Props) => {
   const [notifySchool, setNotifySchool] = useState(
     props.defaultValues?.notifySchool ?? false
   );
+
+  // 쓰던 일정이 있으면 다른 화면으로 가기 전에 묻는다. 저장하면 창이 닫혀 묻지 않는다.
+  const written = JSON.stringify([title, description, startDate, startTime, endDate, endTime, isAllDay, recurrenceType, recurrenceEndDate, daysOfWeek]);
+  const opened = useRef(written);
+  useLeaveGuard(() => written !== opened.current);
 
   const { userCalendars, options: calendarOptions } = useCalendarChoices({
     schoolId: currentSchool?._id,
