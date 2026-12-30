@@ -131,10 +131,10 @@ const InlineToolbar = () => {
   };
 
   const btnHover = (e: React.MouseEvent<HTMLButtonElement>) => {
-    (e.target as HTMLElement).style.backgroundColor = "var(--component-color)";
+    e.currentTarget.style.backgroundImage = "var(--hover-layer)";
   };
   const btnLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
-    (e.target as HTMLElement).style.backgroundColor = "transparent";
+    e.currentTarget.style.backgroundImage = "";
   };
 
   return (

@@ -69,7 +69,7 @@ scrollbar-width: none;
             }
 
             .item:hover {
-                background-color: var(--background-hover-color);
+                background-image: var(--row-hover-layer);
             }
 
             .item {

@@ -271,7 +271,7 @@
 
     &:hover {
       opacity: 1;
-      background: var(--component-hover-color);
+      background-image: var(--hover-layer);
     }
   }
 }

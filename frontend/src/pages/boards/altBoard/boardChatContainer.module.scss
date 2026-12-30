@@ -62,7 +62,7 @@
   flex-shrink: 0;
 
   &:hover {
-    background-color: var(--component-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 }
@@ -145,7 +145,7 @@
   margin-bottom: 8px;
 
   &:hover {
-    background-color: var(--component-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 }
@@ -181,7 +181,7 @@
   transition: background-color 0.15s;
 
   &:hover {
-    background-color: var(--background-hover-color, var(--component-color));
+    background-image: var(--row-hover-layer);
   }
 
   &.active {
@@ -408,7 +408,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--background-hover-color, #f5f5f5);
+    background-image: var(--row-hover-layer);
   }
 
   input {
@@ -506,7 +506,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--row-hover-bg, var(--component-color));
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -526,7 +526,7 @@
   padding: 0;
 
   &:hover {
-    background-color: var(--component-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 }
@@ -564,7 +564,7 @@
   padding: 0;
 
   &:hover {
-    background-color: var(--component-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 }

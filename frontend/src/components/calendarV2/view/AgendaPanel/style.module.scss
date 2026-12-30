@@ -70,7 +70,7 @@
   font-family: inherit;
 
   &:hover {
-    background: var(--row-hover-bg, var(--background-hover-color));
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -159,7 +159,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--row-hover-bg, var(--background-hover-color));
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 }
@@ -199,7 +199,7 @@ button.noteMain {
   cursor: pointer;
 
   &:hover {
-    background: var(--row-hover-bg, var(--background-hover-color));
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -268,7 +268,7 @@ button.noteMain {
   border-radius: 8px;
 
   &:hover {
-    background: var(--row-hover-bg, var(--background-hover-color));
+    background-image: var(--hover-layer);
     color: var(--status-success);
   }
 }

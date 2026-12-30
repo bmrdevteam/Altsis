@@ -145,7 +145,7 @@
 .named,
 .tools button:not([class]) {
   &:hover:not(:disabled) {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {

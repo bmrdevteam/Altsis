@@ -70,7 +70,7 @@
     cursor: pointer;
 
     &:hover {
-      background-color: var(--component-hover-color);
+      background-image: var(--hover-layer);
     }
 
     svg {
@@ -123,7 +123,7 @@
         cursor: pointer;
 
         &:hover {
-          background: var(--component-hover-color);
+          background-image: var(--hover-layer);
         }
 
         svg {
@@ -218,7 +218,7 @@
           border-radius: 4px;
 
           &:hover {
-            background-color: var(--component-hover-color);
+            background-image: var(--hover-layer);
           }
 
           svg {
@@ -249,7 +249,7 @@
           cursor: pointer;
 
           &:hover {
-            background-color: var(--component-hover-color);
+            background-image: var(--row-hover-layer);
           }
 
           &.itemExpanded {
@@ -385,7 +385,7 @@
           cursor: pointer;
 
           &:hover {
-            background: var(--component-hover-color);
+            background-image: var(--hover-layer);
           }
         }
       }
@@ -406,7 +406,7 @@
         cursor: pointer;
 
         &:hover {
-          background: var(--component-hover-color);
+          background-image: var(--row-hover-layer);
         }
 
         .eventDot {
@@ -466,7 +466,7 @@
 
     &:hover,
     &.itemExpanded {
-      background: var(--row-hover-bg);
+      background-image: var(--row-hover-layer);
     }
 
     .description .type {

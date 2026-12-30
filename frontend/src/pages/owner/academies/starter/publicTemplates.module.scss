@@ -53,7 +53,7 @@ $line: 1px solid var(--border-default-color);
 
   @media (hover: hover) {
     &:hover {
-      background: var(--row-hover-bg, var(--background-hover-color));
+      background-image: var(--row-hover-layer);
     }
   }
 

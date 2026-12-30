@@ -40,7 +40,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -154,7 +154,7 @@ $line: 1px solid var(--border-default-color);
 
   &:hover:not(:disabled),
   &[aria-pressed="true"] {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -324,7 +324,7 @@ $line: 1px solid var(--border-default-color);
 
   &:hover,
   &[aria-current] {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 
   &:focus-visible {

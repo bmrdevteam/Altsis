@@ -45,7 +45,7 @@
         }
 
         .dayDate:hover {
-          background-color: var(--component-hover-color);
+          background-image: var(--hover-layer);
         }
 
         .dayDate.today {
@@ -253,7 +253,7 @@
           }
 
           .block:hover {
-            background-color: var(--current-time-hover);
+            background-image: var(--row-hover-layer);
           }
         }
       }

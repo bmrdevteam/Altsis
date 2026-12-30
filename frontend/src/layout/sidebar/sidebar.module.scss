@@ -199,7 +199,7 @@
             }
 
             .nav_link:hover {
-                background-color: var(--component-hover-color);
+                background-image: var(--hover-layer);
             }
 
             .sub_links {
@@ -215,7 +215,7 @@
                 height: 0;
 
                 .sub_link:hover {
-                    background-color: var(--component-hover-color);
+                    background-image: var(--hover-layer);
                 }
 
 
@@ -442,7 +442,7 @@
         color: var(--accent-1);
 
         &:hover {
-            background: var(--component-hover-color);
+            background-image: var(--hover-layer);
         }
     }
 
@@ -478,7 +478,7 @@
         }
 
         &:hover {
-            background: var(--component-hover-color);
+            background-image: var(--hover-layer);
 
             svg {
                 fill: var(--accent-1);
@@ -547,7 +547,7 @@
         text-align: center;
 
         &:hover {
-            background: var(--component-hover-color);
+            background-image: var(--hover-layer);
         }
     }
 
@@ -566,7 +566,7 @@
         transition: background 0.12s ease;
 
         &:hover {
-            background: var(--background-hover-color);
+            background-image: var(--row-hover-layer);
         }
 
         &:last-child {
@@ -879,7 +879,7 @@
             padding: 8px 8px 8px 10px;
 
             &:hover {
-                background: var(--row-hover-bg, var(--component-hover-color));
+                background-image: var(--hover-layer);
             }
         }
 
@@ -889,7 +889,7 @@
             margin-left: 2px;
 
             &:hover {
-                background: var(--row-hover-bg, var(--component-hover-color));
+                background-image: var(--hover-layer);
 
                 svg {
                     fill: var(--primary-color);
@@ -913,7 +913,7 @@
             padding: 7px 8px;
 
             &:hover {
-                background: var(--row-hover-bg, var(--component-hover-color));
+                background-image: var(--row-hover-layer);
             }
         }
 

@@ -28,7 +28,7 @@
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {

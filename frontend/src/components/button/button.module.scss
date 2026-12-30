@@ -36,6 +36,16 @@
 }
 
 
+/* 채운 단추. 테두리 단추(.ghost)와 글자 단추(.hover)는 아래에서 따로 정한다. */
+.btn:not(.hover, .ghost, .disabled):hover {
+    background-image: var(--solid-hover-layer);
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
 .round {
     border-radius: 40px;
 }
@@ -46,9 +56,8 @@
 
 }
 
-.hover:hover {
-    background-color: var(--background-hover-color);
-
+.hover:not(.disabled):hover {
+    background-image: var(--hover-layer);
 }
 
 
@@ -60,8 +69,8 @@
     height: 32px;
 }
 
-.ghost:hover {
-    background-color: var(--background-hover-color);
+.ghost:not(.disabled):hover {
+    background-image: var(--hover-layer);
 }
 
 .smooth {
@@ -73,6 +82,10 @@
     opacity: 0.5;
 }
 
+.ghost.disabled {
+    border-style: dashed;
+}
+
 /* ─── 새 디자인 스타일(베타): 테두리 버튼을 카드처럼 ─── */
 :global(:root[data-style="modern"]) {
     .ghost {
@@ -80,9 +93,5 @@
         font-weight: 500;
         /* 여러 화면이 인라인으로 4px를 주고 있어 !important로 덮음 */
         border-radius: var(--radius-sm) !important;
-    }
-
-    .ghost:hover {
-        background-color: var(--row-hover-bg);
     }
 }

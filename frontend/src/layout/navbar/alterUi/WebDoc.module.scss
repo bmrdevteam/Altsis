@@ -111,7 +111,7 @@
 
   &:hover,
   &:focus-visible {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -224,7 +224,7 @@
 
   &:hover,
   &:focus-visible {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 

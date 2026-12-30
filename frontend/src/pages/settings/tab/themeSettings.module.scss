@@ -434,7 +434,7 @@
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {
@@ -564,7 +564,7 @@
     cursor: pointer;
 
     &:hover {
-      background: var(--background-hover-color);
+      background-image: var(--hover-layer);
     }
   }
 

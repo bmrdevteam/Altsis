@@ -157,7 +157,7 @@
 .small:hover,
 .icon:hover,
 .tool:hover {
-  background: color-mix(in srgb, var(--accent-1) 8%, transparent);
+  background-image: var(--hover-layer);
 }
 
 /* ─── 한 줄씩(일정 패널) ─── */
@@ -451,7 +451,7 @@ button.fileOpen {
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 

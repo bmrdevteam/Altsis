@@ -46,7 +46,7 @@
   }
 
   &:hover:not(.segmentBtnActive) {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   &.segmentBtnActive {
@@ -69,7 +69,7 @@
   transition: all 0.15s ease;
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -141,7 +141,7 @@
   transition: all 0.15s ease;
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   &.textBtnActive {
@@ -456,7 +456,7 @@
   }
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   & + & {

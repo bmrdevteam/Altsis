@@ -30,7 +30,7 @@
   border-radius: 6px;
 
   &:hover {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -1058,7 +1058,7 @@
   transition: background-color 0.15s;
 
   &:hover:not(:disabled) {
-    background: var(--component-hover-color, #ebebeb);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {
@@ -1334,7 +1334,7 @@
     }
 
     tr:hover td {
-      background: var(--row-hover-bg);
+      background-image: var(--row-hover-layer);
     }
   }
 
@@ -1398,7 +1398,7 @@
 
     &:hover {
       border-color: var(--primary-color);
-      background: var(--row-hover-bg);
+      background-image: var(--hover-layer);
     }
   }
 
