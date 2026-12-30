@@ -183,7 +183,8 @@ import {
 import { getDraftSkill, registerDraftSkill, runDraftSkill, toSkillTurnResult } from "./aiDrafts/registry.js";
 import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
-import { CHECK_FORMAT, knownFacts, takeCheck } from "./aiDrafts/skills/document/told.js";
+import { nothingToEdit, readUpTo } from "./aiDrafts/skills/document/longEdit.js";
+import { knownFacts, takeCheck, withCheck } from "./aiDrafts/skills/document/told.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
 import { activityExemplarNote, draftShape, exemplarNote, proposalBodyNote, say, syllabusExemplarNote, wantedBasis } from "./aiAlterPublic.js";
@@ -2549,7 +2550,7 @@ export const executeDocumentDraftSkill = async ({
 
   const currentTitle = String(context.currentTitle || "").trim();
   const kept = keepDesign(context, writeMode); // 열린 문서에 디자인이 있으면 번호 붙은 글로 보내고 답에 다시 입힌다
-  const currentContent = truncateText(kept.current, PROMPT_LIMITS.DOCUMENT_DRAFT_CURRENT_CHARS || 10000);
+  const currentContent = kept.current;
   const sourceText = mergeContextSourceText(
     context,
     "",
@@ -2664,13 +2665,7 @@ ${IMAGE_HINT}
 ${currentContent || "(없음)"}
 
 ## 출력 형식 (필수)
-<<<TITLE>>>
-문서 제목 (한 줄)
-<<<CONTENT>>>
-마크다운 본문 전체
-${known && CHECK_FORMAT}<<<END>>>
-- 설명·머리말·JSON 없이 위 형식만 출력하세요.
-- CONTENT 안에는 <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> 마커를 넣지 마세요.${kept.rule}${styledRule(kept.styling, writeMode)}${topicAskRule(context, askTurn)}`;
+${known ? withCheck(kept.format) : kept.format}${kept.rule}${styledRule(kept.styling, writeMode)}${topicAskRule(context, askTurn)}`;
 
   emit("step", {
     message:
@@ -2689,6 +2684,7 @@ ${known && CHECK_FORMAT}<<<END>>>
       messages: [{ role: "user", content: userContent }],
       onEvent: emit,
       progressLabel: writeMode === "refine" ? "문서 다듬는 중" : "문서 초안 작성 중",
+      brief: { rules: taskRules, guidelines, request: userHint, sourceText }, // 긴 문서를 나눠 고칠 때 부분마다 싣는 것
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
@@ -2697,19 +2693,17 @@ ${known && CHECK_FORMAT}<<<END>>>
     const { text: written, check, more } = takeCheck(generated.text);
     const styled = readStyled(written, ...(generated.restyled ? [RESTYLING, "create"] : [kept.styling, writeMode]), `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}${generated.restyled ? `\n${currentContent}` : ""}`);
     if (generated.restyled && styled) styled.skipped = [...styled.skipped, ...lostLines(currentContent, `${styled.title}\n${styled.doc.kicker}\n${styled.content}`)];
-    const parsed = styled || parseDocumentDraftResponse(written);
+    const joined = generated.document; // 긴 문서: 바뀐 곳만 받아 원문에 이은 것
+    if (joined && !joined.changed) throw nothingToEdit();
+    const parsed = joined || styled || parseDocumentDraftResponse(written);
     let title = truncateText(
       maskSensitiveText(parsed.title || "").text,
       PROMPT_LIMITS.DOCUMENT_DRAFT_TITLE_CHARS || 120
     ).trim();
-    let content = truncateText(
-      maskSensitiveText(parsed.content || "").text,
-      PROMPT_LIMITS.DOCUMENT_DRAFT_CONTENT_CHARS || 14000
-    ).trim();
-    // 파서·마스킹 후에도 생 HTML이면 html-app으로 재정규화
-    const clean = normalizeDocumentDraftContent(content);
-    const worn = styled ? { content: clean } : kept.wear(clean); // 새 스타일을 입힌 답에 열린 문서의 옛 디자인을 다시 입히지 않는다
-    content = worn.content;
+    // 파서·마스킹 후에도 생 HTML이면 html-app으로 재정규화. 이은 문서의 고치지 않은 곳은 원문이라 손대지 않는다
+    const clean = joined ? joined.content : normalizeDocumentDraftContent(maskSensitiveText(parsed.content || "").text.trim());
+    const worn = styled ? { content: clean } : kept.wear(clean, joined); // 새 스타일을 입힌 답에 열린 문서의 옛 디자인을 다시 입히지 않는다
+    const { content } = worn;
     if (!content) {
       const err = new Error("생성 가능한 문서 초안이 없습니다. 다시 시도해 주세요.");
       err.status = 502;
@@ -2729,7 +2723,7 @@ ${known && CHECK_FORMAT}<<<END>>>
 
     const summary =
       writeMode === "refine"
-        ? `「${title}」 문서를 다듬었습니다.`
+        ? `「${title}」 문서를 다듬었습니다.${joined?.readChars ? ` ${readUpTo(joined.readChars)} 그 뒤는 그대로 두었습니다.` : ""}`
         : `「${title}」 ${docTypeLabel} 초안을 만들었습니다.`;
 
     logAIUsage(academyId, {
@@ -2813,10 +2807,7 @@ export const executeDocumentReviewSkill = async ({
     message,
   });
   const documentTitle = target.title;
-  const documentText = truncateText(
-    target.text,
-    PROMPT_LIMITS.DOCUMENT_REVIEW_CONTENT_CHARS || 40000
-  );
+  const documentText = truncateText(target.text, PROMPT_LIMITS.DOCUMENT_READ_CHARS);
   const sourceText = mergeContextSourceText(
     context,
     "",
@@ -3012,7 +3003,8 @@ ${documentText || "(본문 없음 — 첨부·이미지만 참고)"}${reviewFind
       })),
     };
 
-    const text = formatReviewAsChatText(safeReview);
+    const cut = documentText !== target.text;
+    const text = `${formatReviewAsChatText(safeReview)}${cut ? `\n\n${readUpTo(PROMPT_LIMITS.DOCUMENT_READ_CHARS)} 그 뒤는 점검하지 못했습니다.` : ""}`;
 
     logAIUsage(academyId, {
       user,
