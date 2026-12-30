@@ -85,6 +85,7 @@ describe("확인 카드 상태(#1098)", () => {
   test("취소·승인·기한 지남·대기 중", async () => {
     const { confirmationState } = await import("../../../services/alterConfirmations.js");
     expect(confirmationState({ status: "cancelled" }, now)).toBe("cancelled");
+    expect(confirmationState({ status: "cancelled", closedBy: "revised" }, now)).toBe("revised");
     expect(confirmationState({ consumed: true, status: "pending" }, now)).toBe("consumed");
     expect(confirmationState({ status: "pending", expiresAt: "2026-12-14T12:00:00Z" }, now)).toBe("expired");
     expect(confirmationState({ status: "pending", expiresAt: "2026-12-14T14:00:00Z" }, now)).toBe("pending");

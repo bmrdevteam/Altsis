@@ -8,13 +8,13 @@ import { asksAnotherOne } from "../../routing/rules/anotherOne.js";
 import { loadRecord, setPlan, spendRecord } from "../../skills/confirmationStore.js";
 import { closeTask } from "../../skills/taskStore.js";
 
-/** 새 카드에 담겼거나 새 카드가 대신하는 카드를 누를 수 없게 한다. plan: 남은 단계를 새 카드가 이어받으면 사본을 취소로 바꾸지 않는다. */
-export const retireCard = async (academyId, id, { planMoved = false } = {}) => {
+/** 새 카드에 담겼거나 새 카드가 대신하는 카드를 누를 수 없게 한다. closedBy: 사용자가 본 카드를 고친 것이면 revised, 보이기 전에 버린 것이면 dropped(관리자가 읽는 확인 기록에서 뺀다). plan: 남은 단계를 새 카드가 이어받으면 사본을 취소로 바꾸지 않는다. */
+export const retireCard = async (academyId, id, { planMoved = false, closedBy = "dropped" } = {}) => {
   if (!id) return;
   const record = await loadRecord(academyId, id);
   if (!record || record.consumed) return;
   const payload = planMoved ? { ...record.payload, plan: undefined } : record.payload;
-  await spendRecord(academyId, { ...record, payload, consumed: true, status: "cancelled", replaced: true });
+  await spendRecord(academyId, { ...record, payload, consumed: true, status: "cancelled", replaced: true, closedBy });
 };
 
 /** 보이지 않고 버리는 카드(runners/chat/pickBest.js). 「진행 중 작업」에 그 카드의 계획이 남지 않게 사본도 닫는다. */
@@ -51,7 +51,7 @@ export const closeRevised = async (ctx, items, cardId) => {
   if (card.cancelled) return { note: diff, guide }; // 이미 닫힌 카드
   if (left.length && !reissued(card, hits)) return { note: `${diff} 앞 카드에 함께 있던 ${left.length}가지는 이 카드에 없어 앞 카드도 그대로 있습니다. 함께 저장할 일이면 그 도구도 이번에 부르세요.`, guide };
   const planMoved = Boolean(card.plan && !ctx.writeTurn?.plan);
-  await retireCard(ctx.academyId, card.id, { planMoved });
+  await retireCard(ctx.academyId, card.id, { planMoved, closedBy: "revised" });
   if (planMoved) await setPlan(ctx.academyId, cardId, card.plan);
   const out = left.length ? ` 앞 카드에 있던 ${left.length}가지(${left.map((one) => `「${nameOf(one)}」`).join(", ")})는 이 카드에 없습니다. 사용자가 빼 달라고 한 것이 아니면 그 일도 같은 도구로 이번에 부르세요.` : "";
   return { replaces: card.id, note: `${diff} 앞 확인 카드는 이 카드로 바뀌어 닫혔습니다.${out}`, guide };

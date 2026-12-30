@@ -82,7 +82,7 @@ export const confirmationMongoPort = {
         consumed: { $ne: true },
         status: { $nin: ["consumed", "cancelled"] },
       },
-      { $set: { consumed: true, status: record.status } }
+      { $set: { consumed: true, status: record.status, ...(record.closedBy ? { closedBy: record.closedBy } : {}) } }
     );
     return result.modifiedCount === 1;
   },
@@ -90,7 +90,7 @@ export const confirmationMongoPort = {
 
 /** 확인 카드 상태(#1098). 쓰이지 않았고 기한이 지나지 않았으면 대기. */
 export const confirmationState = (doc, now = new Date()) => {
-  if (doc?.status === "cancelled") return "cancelled";
+  if (doc?.status === "cancelled") return doc.closedBy === "revised" ? "revised" : "cancelled";
   if (doc?.consumed === true || doc?.status === "consumed") return "consumed";
   if (doc?.expiresAt && new Date(doc.expiresAt).getTime() <= now.getTime()) return "expired";
   return "pending";
@@ -98,14 +98,15 @@ export const confirmationState = (doc, now = new Date()) => {
 
 /**
  * 학원 관리자가 Alter로 보는 확인 요청 기록(#1098). 기간 안에 만든 카드와, 지금 대기 중인 카드 수.
+ * 사용자에게 보이지 않고 버린 카드(답을 두 번 만들어 고를 때, 한 턴에서 합칠 때)는 싣지 않는다: 누른 적 없는 「취소」로 셌다.
  * 요청 원문(request)과 저장할 값(payload)은 싣지 않는다. 화면 감사 로그처럼 이름·시각·작업·상태만.
  */
 export const viewAlterConfirmations = async ({ academyId, from, to, now = new Date(), limit = 40 }) => {
   const model = AlterConfirmation(academyId);
-  const fields = "user skillId stage status consumed expiresAt createdAt";
+  const fields = "user skillId stage status closedBy consumed expiresAt createdAt";
   const openFilter = { consumed: { $ne: true }, status: { $nin: ["consumed", "cancelled"] }, $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] };
   const [docs, open, pendingTotal] = await Promise.all([
-    model.find({ createdAt: { $gte: from, $lte: to } }).select(fields).sort({ createdAt: -1 }).limit(500).lean(),
+    model.find({ createdAt: { $gte: from, $lte: to }, closedBy: { $ne: "dropped" } }).select(fields).sort({ createdAt: -1 }).limit(500).lean(),
     model.find(openFilter).select(fields).sort({ createdAt: -1 }).limit(limit).lean(),
     model.countDocuments(openFilter),
   ]);
