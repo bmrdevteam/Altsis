@@ -48,6 +48,8 @@ const formalSeed = async (ctx, activity, again) => {
   ctx.turnFacts.filingForm = String(hit.form._id);
   ctx.turnFacts.formLookedUp = true;
   return {
+    activity: String(hit.form._id),
+    ...(again ? { revises: true } : {}),
     links: [],
     mustSay: [],
     note: [
@@ -68,6 +70,7 @@ const plainSeed = async (ctx, activity, { named = false } = {}) => {
   if ((await priorResponse(ctx, hit.form)).kind === "done") return null;
   ctx.turnFacts.formLookedUp = true;
   return {
+    activity: String(hit.form._id),
     links: [],
     mustSay: [],
     note: [
@@ -78,12 +81,16 @@ const plainSeed = async (ctx, activity, { named = false } = {}) => {
   };
 };
 
+/** 누르지 않은 카드의 활동. 그 카드를 고치는 말에는 양식 이름이 없다(「까닭은 상자가 많아서야」). */
+export const cardFilingSeed = async (ctx, activity) => (await formalSeed(ctx, activity, "card")) || plainSeed(ctx, activity);
+
 /**
  * 기안·신청 낱말이 없어도 학교 양식의 이름을 말하며 써서 내 달라는 말. 낱말 목록으로는 「출장 복명서」·「고장 신고」를 몰라
  * 보드 글이나 문서를 썼다(2026-12-30 requests 측정). 학교마다 양식 이름이 다르니 이름은 그 학교의 양식에서 찾는다.
  */
+const APPLY = "신청해"; // 「시청각실 사용 신청해 줘」
 const namedSeed = async (ctx, text) => {
-  if (asksOnly(text) || !asksToFile(text)) return null;
+  if (asksOnly(text) || !(asksToFile(text) || text.includes(APPLY))) return null;
   const pairs = await loadFilingPairs(ctx).catch(() => []);
   const pair = namedForm(pairs.filter((one) => one.check.allowed), text);
   if (!pair) return null;
@@ -95,7 +102,7 @@ const namedSeed = async (ctx, text) => {
 
 /**
  * @param {{ ctx: object, message: string, history?: object[], tools: object[] }} args ctx는 도구 문맥(turnFacts 포함)
- * @returns {Promise<{ links: object[], mustSay: object[], note: string, data?: string } | null>}
+ * @returns {Promise<{ links: object[], mustSay: object[], note: string, data?: string, activity?: string, revises?: boolean } | null>} activity: 바로 채워 낼 수 있는 활동 id(runners/chat/filingDelegate.js가 본다)
  */
 export const loadFilingSeed = async ({ ctx, message, history, tools } = {}) => {
   const text = String(message || "");
