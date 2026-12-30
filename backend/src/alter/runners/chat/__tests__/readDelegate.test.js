@@ -50,6 +50,8 @@ test("읽지 않고 답하거나 넘기면 에이전트가 하고, 도구가 되
   const go = (replies, run) => answerFromReads({ prepared, reads, run, complete: says(...replies).complete });
   expect((await go(["<<<ANSWER>>>\n다 됐습니다."])).why).toBe("no-read");
   expect((await go(["<<<PASS>>>"])).why).toBe("pass");
+  expect((await go(["표지 없는 답", "여전히 없음"])).why).toBe("unread");
+  expect((await go(["표지 없는 답", '<<<READ>>>\n[{"tool":"get_my_todos"}]', "<<<ANSWER>>>\n남은 일은 없습니다."], async () => ({ summary: "없음" }))).text).toBe("남은 일은 없습니다.");
   const ask = { question: "어느 활동인가요?" };
   expect(await go(['<<<READ>>>\n[{"tool":"read_form_responses"}]'], async () => ({ ask }))).toMatchObject({ text: "어느 활동인가요?", ask });
   const many = '<<<READ>>>\n[{"tool":"read_form_responses"},{"tool":"get_my_todos"}]';
