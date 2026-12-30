@@ -133,6 +133,9 @@ const Index = (props: Props) => {
       ? canManageSchoolCalendar(currentUser, currentSchool?._id)
       : isOwner);
 
+  // 활동 마감은 활동에서 고친다. 여기서 고치면 활동을 저장할 때 되돌아간다.
+  const canEdit = canModify && props.event.sourceType !== "altForm";
+
   // 직접 만든 반복 일정의 한 회차. 수정·삭제 때 '이 날짜만'과 '반복 전체'를 고른다(#762).
   const isOccurrence =
     props.event.isRecurrenceInstance === true &&
@@ -309,17 +312,19 @@ const Index = (props: Props) => {
               marginTop: "4px",
             }}
           >
-            <Button
-              type="ghost"
-              onClick={() => {
-                if (!props.onEdit) return;
-                // 반복 회차는 '이 날짜만'과 '반복 전체' 중 고른다(#762).
-                if (isOccurrence) setPendingScope("edit");
-                else props.onEdit(props.event);
-              }}
-            >
-              {i18n.t("common:cal.edit")}
-            </Button>
+            {canEdit && (
+              <Button
+                type="ghost"
+                onClick={() => {
+                  if (!props.onEdit) return;
+                  // 반복 회차는 '이 날짜만'과 '반복 전체' 중 고른다(#762).
+                  if (isOccurrence) setPendingScope("edit");
+                  else props.onEdit(props.event);
+                }}
+              >
+                {i18n.t("common:cal.edit")}
+              </Button>
+            )}
             <Button
               type="ghost"
               onClick={() => {

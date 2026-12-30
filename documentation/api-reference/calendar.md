@@ -140,7 +140,7 @@ POST /api/calendar-events
 
 ## 일정 목록 조회
 
-지정된 날짜 범위 내의 일정을 조회합니다. 반복 일정은 자동으로 개별 인스턴스로 확장됩니다. `scope`를 지정하지 않으면 개인 일정과 학교 일정을 모두 조회합니다. 다른 사용자의 `user`를 지정하면 그 사용자의 `isPrivate` 사용자 캘린더에 속한 일정은 제외됩니다.
+지정된 날짜 범위 내의 일정을 조회합니다. 반복 일정은 자동으로 개별 인스턴스로 확장됩니다. `scope`를 지정하지 않으면 개인 일정과 학교 일정을 모두 조회합니다. 개인 일정은 `scope`와 상관없이 늘 한 사람(`user`, 미지정 시 본인)의 것만 돌려줍니다. 다른 사용자의 `user`를 지정하면 그 사용자의 `isPrivate` 사용자 캘린더(지운 캘린더 포함)에 속한 일정과 시간표 메모에서 온 일정(`sourceType: "memo"`)은 제외됩니다. 학부모 전용 계정은 본인과 자녀만 지정할 수 있습니다. 판정은 `services/calendarReadAccess.js`에 있습니다.
 
 ```
 GET /api/calendar-events
@@ -221,7 +221,7 @@ GET /api/calendar-events?startDate=2024-03-01T00:00:00.000Z&endDate=2024-03-31T2
 
 ## 일정 수정
 
-기존 캘린더 일정을 수정합니다. 개인 일정은 소유자만, 학교 일정은 `owner`, `admin` 또는 `manager`만 수정할 수 있습니다. 학교 캘린더 `calendarId`로 바꾸려면 같은 권한이 필요합니다.
+기존 캘린더 일정을 수정합니다. 개인 일정은 소유자만, 학교 일정은 `owner`, `admin` 또는 `manager`만 수정할 수 있습니다. 학교 일정이나 학교 캘린더로 옮기려면 같은 권한이 필요합니다. 학교 일정을 개인 일정으로 옮기면 옮긴 사람의 일정이 됩니다. 어디에 놓을지는 `services/eventPlacement.js`가 정합니다.
 
 ```
 PUT /api/calendar-events/:_id
@@ -249,7 +249,8 @@ PUT /api/calendar-events/:_id
 | `recurrence.endDate` | `string` (ISO 8601) | X | 반복 종료일 |
 | `recurrence.days` | `number[]` | X | 반복 요일 (0-6) |
 | `color` | `string` | X | 일정 색상 |
-| `calendarId` | `ObjectId` | X | 소속 사용자 캘린더 ID |
+| `scope` | `string` | X | `"school"` \| `"personal"`. `calendarId`를 함께 보내면 그 캘린더의 범위를 따릅니다 |
+| `calendarId` | `ObjectId` \| `null` | X | 소속 사용자 캘린더 ID. `null`이면 기본 캘린더로 옮깁니다. 보내지 않으면 그대로 둡니다 |
 | `reminder` | `object` | X | 알림 설정 |
 | `reminder.enabled` | `boolean` | X | 알림 활성화 여부 |
 | `reminder.minutesBefore` | `number` | X | 알림 시간 (분 단위) |
@@ -296,7 +297,8 @@ PUT /api/calendar-events/:_id
 
 | 상태 코드 | 메시지 | 설명 |
 |-----------|--------|------|
-| `403` | `PERMISSION_DENIED` | 수정 권한 없음 |
+| `400` | `FIELD_INVALID(scope)`, `FIELD_INVALID(calendarId)` | 형식이 틀리거나, 수업·메모·활동 마감에서 온 일정을 학교 일정으로 옮김 |
+| `403` | `PERMISSION_DENIED` | 수정 권한이나 옮길 곳의 권한 없음 |
 | `404` | `calendarEvent_NOT_FOUND` | 일정을 찾을 수 없음 |
 
 ---
@@ -371,7 +373,7 @@ POST /api/calendar-events/sync
 
 1. 등록(registration)의 기간(period) 정보 조회
 2. 수강/강의/메모의 시간 정보를 기반으로 매주 반복 일정 데이터 생성
-3. `sourceId`를 키로 upsert 실행 (enrollment/syllabus는 `$set`, memo는 `$setOnInsert`)
+3. `sourceId`로 저장된 일정과 견줘 없는 것은 만들고, 시간표와 달라진 enrollment/syllabus 일정은 고침 (memo는 고치지 않음)
 4. 더 이상 유효하지 않은 고아 이벤트 삭제
 5. 동일 `sourceId`의 중복 이벤트 정리 (최신 1건만 유지)
 
@@ -384,6 +386,7 @@ POST /api/calendar-events/sync
 ```json
 {
   "synced": 5,
+  "updated": 1,
   "removed": 2,
   "total": 8
 }
@@ -392,6 +395,7 @@ POST /api/calendar-events/sync
 | 필드 | 타입 | 설명 |
 |------|------|------|
 | `synced` | `number` | 새로 생성된 일정 수 |
+| `updated` | `number` | 시간표에 맞춰 고친 일정 수 |
 | `removed` | `number` | 삭제된 고아/중복 일정 수 |
 | `total` | `number` | 동기화 대상 전체 일정 수 |
 
@@ -589,7 +593,7 @@ PUT /api/user-calendars/:_id
 
 ## 사용자 캘린더 삭제
 
-사용자 캘린더를 삭제합니다. 기본 캘린더(`isDefault: true`)는 삭제할 수 없습니다.
+사용자 캘린더를 삭제합니다. 기본 캘린더(`isDefault: true`)는 삭제할 수 없습니다. 안의 일정은 지우지 않습니다. 공개 캘린더의 일정은 기본 캘린더로 돌아가고, `isPrivate` 캘린더의 일정은 계속 본인만 봅니다.
 
 ```
 DELETE /api/user-calendars/:_id

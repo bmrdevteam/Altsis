@@ -1726,7 +1726,7 @@ export default function useAPIv2() {
         days?: number[];
       };
       color?: string;
-      calendarId?: string;
+      calendarId?: string | null;
       reminder?: {
         enabled: boolean;
         minutesBefore?: number;
@@ -1775,8 +1775,7 @@ export default function useAPIv2() {
   async function UCalendarEvent(props: {
     params: { _id: string };
     data: {
-      title?: string;
-      description?: string;
+      title?: string; description?: string; scope?: "school" | "personal";
       start?: string;
       end?: string;
       isAllDay?: boolean;
@@ -1786,7 +1785,7 @@ export default function useAPIv2() {
         days?: number[];
       };
       color?: string;
-      calendarId?: string;
+      calendarId?: string | null; // null이면 기본 캘린더로 옮긴다
       reminder?: {
         enabled: boolean;
         minutesBefore?: number;
@@ -1840,7 +1839,7 @@ export default function useAPIv2() {
       location: "calendar-events/sync",
       data: props.data,
     });
-    return result as { synced: number; removed: number; total: number };
+    return result as { synced: number; updated: number; removed: number; total: number };
   }
 
   /**
