@@ -160,13 +160,14 @@ const readJudge = (text) => {
     const out = judged.safeParse(
       JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)),
     );
-    if (!out.success || out.data.needs_lookup) return { yes: false };
+    if (!out.success) return { yes: false, why: "judge-unread" };
+    if (out.data.needs_lookup) return { yes: false, why: "judge-lookup" };
     if (out.data.only_new_document) return { yes: true };
     const { documents, activity } = out.data;
     const parts = partsOf(documents, activity ? 1 : 2);
     return parts.length ? { yes: true, parts, ...(activity ? { activity } : {}) } : { yes: false };
   } catch {
-    return { yes: false }; // 못 읽으면 맡기지 않는다: 예전처럼 에이전트가 한다.
+    return { yes: false, why: "judge-unread" }; // 못 읽으면 맡기지 않는다: 예전처럼 에이전트가 한다.
   }
 };
 
@@ -190,10 +191,10 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
       }),
       late,
     ]);
-    const { yes, parts, activity } = readJudge(out?.text);
+    const { yes, parts, activity, why } = readJudge(out?.text);
     const usage = out?.usage || null;
     const shaped = parts ? await partsShape(prepared.ctx, parts) : "";
-    if (!yes || shaped) return { yes: false, usage, miss: `doc:${shaped || "judge"}` };
+    if (!yes || shaped) return { yes: false, usage, miss: `doc:${shaped || why || "judge"}` };
     return { yes, usage, ...(parts ? { parts } : {}), ...(activity ? { activity } : {}) };
   } catch {
     return { yes: false, usage: null }; // 오류는 공급자 쪽이 기록한다. 이 턴은 에이전트가 한다.

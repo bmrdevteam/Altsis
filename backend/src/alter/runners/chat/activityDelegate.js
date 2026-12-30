@@ -75,7 +75,8 @@ export const readMade = (text) => {
     const at = marks.findIndex((mark) => mark[1] === name);
     return at < 0 ? "" : body.slice(marks[at].index + marks[at][0].length, marks[at + 1]?.index).trim();
   };
-  if (marks[0]?.[1] !== "MAKE") return { act: "pass" };
+  // 넘긴 것과 답을 못 읽은 것을 가른다. 둘 다 "pass"로 남아, 왜 맡지 못했는지 알 수 없었다(2026-12-30 측정 acA1).
+  if (marks[0]?.[1] !== "MAKE") return { act: marks[0]?.[1] === "PASS" ? "pass" : "unread" };
   const raw = part("JSON");
   try {
     return { act: "make", say: part("SAY"), spec: JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)) };
@@ -140,7 +141,7 @@ export const makeActivity = async ({ prepared, skillGate, complete, prior = null
     const reply = await complete({ system: SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
     const { act, say, spec } = readMade(reply?.text);
-    if (act === "pass") return { usage, why: "pass" };
+    if (act !== "make") return { usage, why: act };
     const parsed = createActivity.input.safeParse(spec || undefined);
     const made = parsed.success ? await createActivity.handler(at, parsed.data) : { summary: spec ? parsed.error.issues.map((one) => `${one.path.join(".")}: ${one.message}`).join("\n") : "JSON을 읽지 못했습니다." };
     if (made?.confirmation) {

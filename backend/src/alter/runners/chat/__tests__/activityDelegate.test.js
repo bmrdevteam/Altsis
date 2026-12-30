@@ -18,7 +18,7 @@ const ASK = "방과후학교 1기 끝나서 학생 만족도 설문 만들어 �
 
 test("답을 표지마다 읽는다", () => {
   expect(readMade(reply(SURVEY))).toEqual({ act: "make", say: "만족도를 묻는 설문입니다.", spec: SURVEY });
-  expect([readMade("<<<PASS>>>").act, readMade("그냥 쓴 글").act, readMade("<<<MAKE>>>\n<<<JSON>>>\n{깨짐").spec]).toEqual(["pass", "pass", null]);
+  expect([readMade("<<<PASS>>>").act, readMade("그냥 쓴 글").act, readMade("<<<MAKE>>>\n<<<JSON>>>\n{깨짐").spec]).toEqual(["pass", "unread", null]);
 });
 
 test("말만 주고 한 번에 받아 비공개 활동 카드를 낸다", async () => {
