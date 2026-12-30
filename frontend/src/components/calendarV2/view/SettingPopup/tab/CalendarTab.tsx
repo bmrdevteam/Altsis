@@ -106,8 +106,9 @@ const CalendarTab = (props: Props) => {
     } catch {}
   };
 
-  const toggleVisibility = (key: string) => {
-    const newVis = { ...visibility, [key]: !visibility[key] };
+  const toggleVisibility = (key: string) => applyVisibility({ ...visibility, [key]: !visibility[key] });
+
+  const applyVisibility = (newVis: TVisibility) => {
     setVisibility(newVis);
     saveVisibility(newVis);
     props.onVisibilityChange?.();
@@ -217,6 +218,9 @@ const CalendarTab = (props: Props) => {
     if (!window.confirm(i18n.t("common:cal.set.confirmDelete"))) return;
     try {
       await UserCalendarAPI.DUserCalendar({ params: { _id: id } });
+      // 숨긴 채 지우면 안의 일정을 다시 켤 네모가 없어지므로 숨김을 푼다
+      const { [`custom_${id}`]: _removed, ...rest } = visibility;
+      applyVisibility(rest as TVisibility);
       loadCalendars();
     } catch (err) {
       ALERT_ERROR(err);

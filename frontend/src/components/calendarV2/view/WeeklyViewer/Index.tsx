@@ -420,10 +420,7 @@ function WeeklyView(props: Props) {
               const color = resolveEventColor(span.event, props.customCategoryColors);
               const totalCols = eventMapKeys!.length;
               const colsInSpan = span.endCol - span.startCol + 1;
-              const isContinued = span.event.sequence > 1;
-              const isContinuing =
-                span.event.sequence + colsInSpan - 1 <
-                (span.event.duration ?? 1);
+              const { isContinued, isContinuing } = span;
 
               return (
                 <div

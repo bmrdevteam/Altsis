@@ -4,11 +4,10 @@
  * @see TCalendarEvent in {@link Models.CalendarEvent}
  */
 
-import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
 import { readableEventsFilter } from "../services/calendarReadAccess.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
-import { CalendarEvent, Registration, UserCalendar } from "../models/index.js";
+import { CalendarEvent, Registration } from "../models/index.js";
 import { EVENT_END_BEFORE_START } from "../models/CalendarEvent.js";
 import { FIELD_REQUIRED, FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import {
@@ -17,10 +16,8 @@ import {
   registerEventReminder,
   removeEventReminder,
 } from "../services/schedulerQueue.js";
-import {
-  canAssignEventToCalendar,
-  canManageSchoolCalendar,
-} from "../utils/calendarAuth.js";
+import { canManageSchoolCalendar } from "../utils/calendarAuth.js";
+import { assignableCalendar, resolvePlacement } from "../services/eventPlacement.js";
 import { recurrenceSpans } from "../utils/calendarRecurrence.js";
 import {
   OCCURRENCE_ERRORS,
@@ -31,26 +28,6 @@ import {
 import { fail } from "../messages/sentences.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import { syncClassCalendar } from "../services/enrollmentCalendarSync.js";
-
-/**
- * 학교 캘린더 calendarId를 비관리자가 쓰지 못하게 하고,
- * 타인 개인 캘린더에 일정을 붙이지 못하게 한다.
- * @returns {Promise<{ error?: { status: number, message: string } }>}
- */
-const assertAssignableCalendar = async (academyId, user, calendarId) => {
-  if (!calendarId) return {};
-  if (!mongoose.Types.ObjectId.isValid(calendarId)) {
-    return { error: { status: 400, message: FIELD_INVALID("calendarId") } };
-  }
-  const calendar = await UserCalendar(academyId).findById(calendarId);
-  if (!calendar) {
-    return { error: { status: 404, message: __NOT_FOUND("userCalendar") } };
-  }
-  if (!canAssignEventToCalendar(user, calendar)) {
-    return { error: { status: 403, message: PERMISSION_DENIED } };
-  }
-  return {};
-};
 
 /**
  * @memberof APIs.CalendarEventAPI
@@ -74,13 +51,9 @@ export const create = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const calendarCheck = await assertAssignableCalendar(
-      req.user.academyId,
-      req.user,
-      req.body.calendarId
-    );
-    if (calendarCheck.error) {
-      return res.status(calendarCheck.error.status).send({ message: calendarCheck.error.message });
+    const calendarCheck = await assignableCalendar(req.user, req.body.calendarId);
+    if (!calendarCheck.ok) {
+      return res.status(calendarCheck.status).send({ message: calendarCheck.message });
     }
 
     const eventData = {
@@ -210,7 +183,8 @@ export const find = async (req, res) => {
     };
 
     if (school) {
-      query.school = school;
+      // 활동 마감은 학교를 적지 않고 만들던 때가 있어, 학교가 빈 것도 함께 읽는다
+      query.$and.push({ $or: [{ school }, { school: null, sourceType: "altForm" }] });
     }
 
     const events = await CalendarEvent(req.user.academyId).find(query).lean();
@@ -257,22 +231,14 @@ export const update = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    if ("calendarId" in req.body) {
-      const calendarCheck = await assertAssignableCalendar(
-        req.user.academyId,
-        req.user,
-        req.body.calendarId
-      );
-      if (calendarCheck.error) {
-        return res
-          .status(calendarCheck.error.status)
-          .send({ message: calendarCheck.error.message });
-      }
+    const moved = await resolvePlacement(req.user, event, req.body);
+    if (!moved.ok) {
+      return res.status(moved.status).send({ message: moved.message });
     }
 
     // 반복 일정의 누른 회차만(applyTo "this"): 반복에서 그 회차를 빼고 반복 없는 일정 한 건으로 둔다(#762).
     if (req.body.applyTo === "this" && req.body.occurrence) {
-      return await updateOneOccurrence(req, res, event);
+      return await updateOneOccurrence(req, res, event, moved.placement);
     }
     // 반복 전체(applyTo "series"): 누른 회차에서 옮긴 만큼만 반복 시작을 옮긴다.
     if (req.body.applyTo === "series" && req.body.occurrence && req.body.start && req.body.end) {
@@ -291,11 +257,14 @@ export const update = async (req, res) => {
       "isAllDay",
       "recurrence",
       "color",
-      "calendarId",
       "reminder",
       "scheduleStart",
       "notifySchool",
     ];
+    const { scope, calendarId, user } = moved.placement;
+    event.scope = scope;
+    event.calendarId = calendarId; // undefined면 칸을 비운다(기본 캘린더)
+    event.user = user;
     for (const field of allowedFields) {
       if (field in req.body) {
         if (field === "start" || field === "end") {
@@ -331,7 +300,7 @@ export const update = async (req, res) => {
       }
     }
 
-    // personal 등으로 scope가 바뀌지 않더라도, school이 아니면 강제 OFF
+    // 학교 일정이 아니면 학교 전체 알림은 늘 끈다
     if (event.scope !== "school") {
       event.notifySchool = false;
     }
@@ -469,12 +438,12 @@ async function refreshEventQueue(academyId, event) {
  * 반복 일정의 한 회차만 고친다: 반복에서 그 회차를 빼고(recurrence.exdates), 고친 값으로 반복 없는 일정 한 건을 만든다.
  * 응답의 calendarEvent는 새 일정, series는 회차를 뺀 반복 일정.
  */
-async function updateOneOccurrence(req, res, event) {
+async function updateOneOccurrence(req, res, event, placement) {
   const skipped = excludeOccurrence(event, req.body.occurrence, { zone: await requestTimeZone(req) });
   if (skipped.error) {
     return res.status(400).send({ message: OCCURRENCE_ERRORS[skipped.error] });
   }
-  const data = detachedEventData(event, skipped.span, req.body);
+  const data = detachedEventData(event, skipped.span, req.body, placement);
   if (!(data.end >= data.start)) {
     return res.status(400).send({ message: EVENT_END_BEFORE_START });
   }

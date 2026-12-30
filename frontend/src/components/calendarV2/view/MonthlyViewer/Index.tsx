@@ -149,11 +149,8 @@ const MonthlyView = (props: Props) => {
               {/* Spanning events overlay */}
               {spans.map((span, spanIdx) => {
                 const color = resolveEventColor(span.event, props.customCategoryColors);
-                const isContinued = span.event.sequence > 1;
+                const { isContinued, isContinuing } = span;
                 const colsInSpan = span.endCol - span.startCol + 1;
-                const isContinuing =
-                  span.event.sequence + colsInSpan - 1 <
-                  (span.event.duration ?? 1);
 
                 return (
                   <div
