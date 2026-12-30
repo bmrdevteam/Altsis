@@ -27,10 +27,14 @@ test.each([
   expect(delegableKind(turn(message))).toBe(kind);
 });
 
+test("활동만 만들라는 말은 문서 스킬이 맡지 않는다. 문서도 함께인지는 판단하는 호출이 본다", async () => {
+  expect(delegableKind(turn("일차함수 퀴즈 활동 만들어 줘"))).toBe("any");
+  expect((await delegatesDoc({ prepared: turn("일차함수 퀴즈 활동 만들어 줘"), complete: async () => ({ text: JSON.stringify({ only_new_document: false, documents: [], activity: "일차함수 퀴즈", needs_lookup: false }) }) })).yes).toBe(false);
+});
+
 test.each([
   ["낼 양식을 확인하지 못한 품의", turn("과학실 물품 구입 품의서 써 줘")],
   ["신청", turn("현장체험학습 신청서 써 줘. 4월 16일 금요일")],
-  ["활동", turn("일차함수 퀴즈 활동 만들어 줘")],
   ["영어로 쓸 글", turn("가정통신문을 영어로 써 줘. 4월 16일 휴업")],
   ["템플릿을 말함", turn("보고서 템플릿으로 써 줘")],
   ["묻는 말", turn("결과 보고서에는 뭐가 들어가?")],
