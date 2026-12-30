@@ -236,10 +236,10 @@ export const blanksIn = (content) =>
         )
         .map((name) =>
           name
-            .split(":")[0]
+            .split(/:(?!\d\d)/)[0] // 「09:55 수업 진행 여부」의 쌍점은 시각이다
             .split("*")
             .join("")
-            .replace(/^[-#\s]+/, "")
+            .replace(/^(?:[-#\s]|\[ \]|\d+\.\s)+/, "")
             .trim(),
         )
         .filter((name) => name && name.length <= 20),

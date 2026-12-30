@@ -46,7 +46,7 @@ const loadCustomSkill = async (args) => {
 
 const idleResult = (text, extra = {}) => ({
   text: text || EMPTY_ANSWER_FALLBACK,
-  links: [],
+  links: extra.links || [],
   images: [],
   proposals: [],
   scheduleProposal: null,
@@ -141,7 +141,7 @@ export const runChatAgent = (args = {}) =>
     // 수업 평가와 활동 응답을 읽어 답하는 말은 읽기 스킬이 한다(readDelegate.js).
     // 점검해 달라는 말을 규칙이 평가 초안으로 읽었다가 문맥이 없어 내려온 것도 여기서 맡는다.
     const reader = small || (plain && matched === "evaluation-draft" ? args.planComplete || defaultComplete(prepared.provider) : null);
-    const reads = reader && !open && !filing && !grading && !handed.yes && !activity && !data ? await findReads({ prepared, skillGate: turned.skillGate }) : null;
+    const reads = reader && !open && !filing && !grading && !handed.yes && !activity && !data ? await findReads({ prepared, skillGate: turned.skillGate, doc: String(handed.miss || "").startsWith("doc:judge-lookup") }) : null;
     const makesCard = Boolean(filing || activity || grading || data || reads);
     const byDocSkill = async (work) => {
       prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[reads ? "readingRecords" : data ? "calculating" : grading ? "checkingGrading" : filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
