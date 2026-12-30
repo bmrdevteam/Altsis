@@ -112,31 +112,48 @@ const weeklyEvents = (blocks, { ownerId, registration, zone }) => {
   });
 };
 
+const sameValue = (a, b) => String(a ?? "") === String(b ?? "");
+const sameTime = (a, b) => new Date(a ?? NaN).getTime() === new Date(b ?? NaN).getTime();
+const TEXT_FIELDS = ["title", "description", "color", "isAllDay", "scope", "school", "syllabusId"];
+
+/** 캘린더에 있는 일정이 시간표에서 새로 만든 값과 같은지 */
+const matchesTimetable = (saved, event) =>
+  TEXT_FIELDS.every((field) => sameValue(saved[field], event[field])) &&
+  sameTime(saved.start, event.start) &&
+  sameTime(saved.end, event.end) &&
+  saved.recurrence?.type === event.recurrence.type &&
+  sameTime(saved.recurrence?.endDate, event.recurrence.endDate) &&
+  !saved.recurrence?.exdates?.length;
+
+/** 주인의 캘린더에 이미 있는 것과 견줘, 새로 만들 일정과 시간표와 달라진 일정을 가린다. */
+const compareWithSaved = async (academyId, ownerId, events) => {
+  const saved = await CalendarEvent(academyId)
+    .find({ user: ownerId, sourceId: { $in: events.map((event) => event.sourceId) } })
+    .select([...TEXT_FIELDS, "sourceId", "start", "end", "recurrence"].join(" "))
+    .lean();
+  const savedOf = new Map();
+  for (const one of saved) savedOf.set(one.sourceId, [...(savedOf.get(one.sourceId) ?? []), one]);
+  return {
+    missing: events.filter((event) => !savedOf.has(event.sourceId)),
+    changed: events.filter((event) => savedOf.get(event.sourceId)?.some((one) => !matchesTimetable(one, event))),
+  };
+};
+
 /**
- * 출처(sourceId)가 같은 일정이 없으면 만든다. 이미 있으면 overwrite가 고른 것만 새 값으로 고친다.
+ * 출처(sourceId)가 같은 일정이 없으면 만들고, 있으면 새 값으로 고친다(overwrite를 끄면 그대로 둔다).
  * @returns {Promise<number>} 새로 만든 수
  */
-const upsertBySource = async (academyId, events, overwrite) => {
+const upsertBySource = async (academyId, events, { overwrite }) => {
   if (events.length === 0) return 0;
   const ops = events.map((event) => ({
     updateOne: {
       filter: { user: event.user, sourceType: event.sourceType, sourceId: event.sourceId },
-      update: overwrite(event) ? { $set: event } : { $setOnInsert: event },
+      update: overwrite ? { $set: event } : { $setOnInsert: event },
       upsert: true,
     },
   }));
   const result = await CalendarEvent(academyId).bulkWrite(ops, { ordered: false });
   return result.upsertedCount;
-};
-
-/** 캘린더에 아직 없는 일정만 고른다(주인이 지운 것도 있는 것으로 센다). */
-const missingEvents = async (academyId, ownerId, events) => {
-  const existing = await CalendarEvent(academyId)
-    .find({ user: ownerId, sourceId: { $in: events.map((event) => event.sourceId) } })
-    .select("sourceId")
-    .lean();
-  const known = new Set(existing.map((event) => event.sourceId));
-  return events.filter((event) => !known.has(event.sourceId));
 };
 
 /** 내 캘린더에서 지금 시간표에 없는 일정과 겹친 일정을 지운다. 본인이 부른 동기화에서만 쓴다. */
@@ -204,13 +221,13 @@ export const syncClassCalendar = async (viewer, { season, targetUser } = {}, { z
   ];
   const events = weeklyEvents(blocks, { ownerId, registration, zone });
 
-  if (!own) {
-    const missing = await missingEvents(academyId, ownerId, events);
-    const synced = await upsertBySource(academyId, missing, () => false);
-    return { status: 200, body: { synced, removed: 0, total: events.length } };
-  }
+  const { missing, changed } = await compareWithSaved(academyId, ownerId, events);
+  const synced = await upsertBySource(academyId, missing, { overwrite: false });
+  if (!own) return { status: 200, body: { synced, updated: 0, removed: 0, total: events.length } };
+
   // 메모에서 온 일정은 주인이 캘린더에서 고친 값을 둔다
-  const synced = await upsertBySource(academyId, events, (event) => event.sourceType !== "memo");
+  const outdated = changed.filter((event) => event.sourceType !== "memo");
+  await upsertBySource(academyId, outdated, { overwrite: true });
   const removed = await removeOwnLeftovers(academyId, ownerId, events.map((event) => event.sourceId));
-  return { status: 200, body: { synced, removed, total: events.length } };
+  return { status: 200, body: { synced, updated: outdated.length, removed, total: events.length } };
 };

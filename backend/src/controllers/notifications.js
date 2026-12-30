@@ -22,6 +22,7 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { refreshDefaultReminders } from "../services/schedulerQueue.js";
 import { fail } from "../messages/sentences.js";
 
 /**
@@ -328,6 +329,7 @@ export const updateSettings = async (req, res) => {
       "emailEnabled",
     ];
 
+    const reminderDefaultBefore = setting.settings.eventReminderDefault;
     for (let key of validSettings) {
       if (!(key in req.body) || req.body[key] === undefined || req.body[key] === null) {
         continue;
@@ -349,6 +351,9 @@ export const updateSettings = async (req, res) => {
     }
 
     await setting.save();
+    if (setting.settings.eventReminderDefault !== reminderDefaultBefore) {
+      refreshDefaultReminders(req.user.academyId, req.user._id); // 오류는 안에서 기록한다
+    }
 
     return res.status(200).send({ settings: setting.settings });
   } catch (err) {

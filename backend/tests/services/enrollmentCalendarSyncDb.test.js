@@ -129,12 +129,35 @@ test("내 캘린더는 시간표와 똑같이 맞춘다", async () => {
   ]);
   const { status, body } = await sync(student, { season: String(thisSeason) });
   expect(status).toBe(200);
-  expect(body).toEqual({ synced: 2, removed: 2, total: 4 });
+  expect(body).toEqual({ synced: 2, updated: 2, removed: 2, total: 4 });
   expect(await titlesOf(student)).toEqual(["나만 볼 메모", "미술", "수학", "수학", "직접 만든 일정"]);
   expect(await titlesOf(classmate)).toEqual(["친구의 수업"]);
 
   const again = await sync(student, { season: String(thisSeason), targetUser: String(student._id) });
-  expect(again.body).toEqual({ synced: 0, removed: 0, total: 4 });
+  expect(again.body).toEqual({ synced: 0, updated: 0, removed: 0, total: 4 });
+});
+
+test("수업 시간이나 강의실이 바뀌면 고친 수를 알려 준다(화면이 다시 읽는다)", async () => {
+  const season = String(thisSeason);
+  await sync(student, { season });
+  await Enrollment(academyId).updateOne({ _id: art }, { $set: { classroom: "미술실", time: [{ ...TUESDAY, start: "14:00", end: "15:00" }] } });
+  try {
+    expect((await sync(student, { season })).body).toEqual({ synced: 0, updated: 1, removed: 0, total: 4 });
+    const moved = (await eventsOf(student)).find((one) => one.title === "미술");
+    expect(moved.start.toISOString()).toBe("2026-08-18T05:00:00.000Z");
+    expect(moved.description).toBe("강의실: 미술실");
+    expect((await sync(student, { season })).body.updated).toBe(0);
+  } finally {
+    await Enrollment(academyId).updateOne({ _id: art }, { $set: { time: [TUESDAY] }, $unset: { classroom: "" } });
+  }
+});
+
+test("내가 캘린더에서 고친 메모는 다시 맞춰도 그대로다", async () => {
+  const season = String(thisSeason);
+  await sync(student, { season });
+  await CalendarEvent(academyId).updateOne({ user: student._id, sourceType: "memo" }, { $set: { title: "고친 메모" } });
+  expect((await sync(student, { season })).body.updated).toBe(0);
+  expect(await titlesOf(student)).toContain("고친 메모");
 });
 
 test("수업 일정은 학기 동안 매주 반복하고, 담당 수업도 들어간다", async () => {
@@ -152,14 +175,14 @@ test("다른 사람이 어느 학기로 불러도 이미 있는 일정은 고치
   for (const viewer of [classmate, teacher, manager, parent]) {
     const { status, body } = await sync(viewer, ofOther(student));
     expect(status).toBe(200);
-    expect(body).toEqual({ synced: 0, removed: 0, total: 3 });
+    expect(body).toEqual({ synced: 0, updated: 0, removed: 0, total: 3 });
   }
   expect(await allEvents()).toBe(before);
 
   // 지난 학기를 보던 사람이 열어도 이번 학기 일정이 그대로 있다
   const mine = new Set((await eventsOf(student)).map((one) => String(one._id)));
   const { body } = await sync(classmate, ofOther(student, lastSeason));
-  expect(body).toEqual({ synced: 1, removed: 0, total: 1 });
+  expect(body).toEqual({ synced: 1, updated: 0, removed: 0, total: 1 });
   const after = (await eventsOf(student)).filter((one) => !mine.has(String(one._id)));
   expect(after.map((one) => one.title)).toEqual(["지난 수학"]);
   const kept = JSON.parse(await allEvents()).filter((one) => one.title !== "지난 수학");
@@ -169,7 +192,7 @@ test("다른 사람이 어느 학기로 불러도 이미 있는 일정은 고치
 test("캘린더를 연 적 없는 사람은 빠진 수업만 채운다. 메모는 본인만 만든다", async () => {
   const { status, body } = await sync(classmate, ofOther(student));
   expect(status).toBe(200);
-  expect(body).toEqual({ synced: 3, removed: 0, total: 3 });
+  expect(body).toEqual({ synced: 3, updated: 0, removed: 0, total: 3 });
   expect(await titlesOf(student)).toEqual(["미술", "수학", "수학"]);
   await sync(student, { season: String(thisSeason) });
   expect(await titlesOf(student)).toEqual(["나만 볼 메모", "미술", "수학", "수학"]);

@@ -48,6 +48,8 @@ describe("반복 일정의 한 회차(#762)", () => {
     expect(data.title).toBe("주간 회의");
     expect(data.color).toBe("#123456");
     expect(data.start.toISOString()).toBe("2026-12-23T01:00:00.000Z");
+    // 이 회차만 다른 캘린더로 옮길 수 있다
+    expect(detachedEventData(event, span, {}, { scope: "school", calendarId: "c1", user: "u1" })).toMatchObject({ scope: "school", calendarId: "c1" });
     const kept = detachedEventData(event, span, { title: "회의(장소 변경)" });
     expect(kept.start.toISOString()).toBe("2026-12-23T00:00:00.000Z");
   });
