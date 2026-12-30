@@ -46,7 +46,7 @@ const loadCustomSkill = async (args) => {
 
 const idleResult = (text, extra = {}) => ({
   text: text || EMPTY_ANSWER_FALLBACK,
-  links: [],
+  links: extra.links || [],
   images: [],
   proposals: [],
   scheduleProposal: null,

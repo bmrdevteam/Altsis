@@ -56,6 +56,18 @@ test("읽지 않고 답하거나 넘기면 에이전트가 하고, 도구가 되
   expect((await go([many, "<<<ANSWER>>>\n남은 일은 없습니다."], async () => ({ ask, summary: "같은 이름이 둘" }))).text).toBe("남은 일은 없습니다.");
 });
 
+test("결재와 보드 글도 맡고, 드라이브는 학원에서 켰을 때만 맡는다", async () => {
+  expect(await findReads({ prepared: turn("내가 결재해야 할 거 있어?") })).not.toBeNull();
+  expect(await findReads({ prepared: turn("보드 글 써 줘") })).toBeNull();
+  expect(await findReads({ prepared: turn("드라이브에 있는 계획에서 버스비 알려 줘") })).toBeNull();
+  const prepared = turn("드라이브에 있는 계획에서 버스비 알려 줘", { ctx: { deps: { ...deps, driveEnabled: true } } });
+  const reads = await findReads({ prepared });
+  const run = async () => ({ summary: "버스비 770,000원", links: [{ kind: "page", title: "계획 열기", path: "/x" }] });
+  const { seen, complete } = says('<<<READ>>>\n[{"tool":"read_materials","args":{"query":"계획"}}]', "<<<ANSWER>>>\n770,000원입니다.");
+  expect((await answerFromReads({ prepared, reads, run, complete })).links).toHaveLength(1);
+  expect(seen[1].messages[2].content).not.toContain("계획 열기");
+});
+
 test("답에 샌 도구 이름을 지운다", () => {
   const tools = [{ name: "get_my_courses", label: "내 수업" }];
   expect(withoutToolNames("담당 수업 목록(get_my_courses)에 없어 `get_my_courses`를 봤습니다", tools)).toBe("담당 수업 목록에 없어 「내 수업」 조회를 봤습니다");
