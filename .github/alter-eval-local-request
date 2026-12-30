@@ -1,3 +1,3 @@
-/alter-eval set=office
-code=1b5a01492a2f6893e05b4d5f98221984873373b1
-# 셈 스킬 2, 실무 전체 (2026-12-30T16:13:00Z)
+/alter-eval set=office only=of-file-doc,of-file-sheet,of-meeting-slot,of-budget,of-score-followup
+code=8ebbd9084a94f3be28b41ba8ef8d7a3486aa984c
+# 셈 스킬 3 (2026-12-30T16:30:55Z)
