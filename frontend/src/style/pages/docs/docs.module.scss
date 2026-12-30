@@ -138,7 +138,7 @@
     transition: background-color 0.1s ease;
 
     &:hover {
-        background-color: var(--component-hover-color);
+        background-image: var(--hover-layer);
     }
 }
 
@@ -301,7 +301,7 @@
     }
 
     &:hover:not(:disabled) {
-        background: var(--background-hover-color);
+        background-image: var(--hover-layer);
     }
 
     &:disabled {
@@ -372,7 +372,7 @@
 
         &:hover,
         &:focus-visible {
-            background: var(--background-hover-color);
+            background-image: var(--hover-layer);
         }
     }
 }
@@ -474,7 +474,7 @@
         cursor: pointer;
 
         &:hover {
-            background: var(--background-hover-color);
+            background-image: var(--hover-layer);
         }
 
         &:focus-visible {

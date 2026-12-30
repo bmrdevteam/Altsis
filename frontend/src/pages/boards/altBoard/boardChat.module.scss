@@ -45,7 +45,7 @@
   padding: 0;
 
   &:hover {
-    background-color: var(--component-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 
@@ -85,7 +85,7 @@
   flex-shrink: 0;
 
   &:hover {
-    background: var(--background-hover-color, var(--component-color));
+    background-image: var(--hover-layer);
   }
 }
 
@@ -241,7 +241,7 @@
 
   &:hover {
     color: var(--status-error, #f44336);
-    background-color: var(--component-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -336,7 +336,7 @@
   border-radius: 4px;
 
   &:hover {
-    background-color: var(--component-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -427,7 +427,7 @@
       color: var(--accent-1);
 
       &:hover:not(:disabled) {
-        background-color: var(--component-color);
+        background-image: var(--hover-layer);
       }
 
       &:disabled {

@@ -54,7 +54,7 @@ button.quiet {
 
   &:hover:not(:disabled),
   &[aria-expanded="true"] {
-    background: color-mix(in srgb, var(--accent-1) 9%, transparent);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -106,7 +106,7 @@ button.on {
   border-top: 0;
 
   &:hover {
-    background: color-mix(in srgb, var(--accent-1) 7%, transparent);
+    background-image: var(--row-hover-layer);
   }
 
   &[aria-checked="true"] {

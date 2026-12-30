@@ -87,7 +87,7 @@ button.main {
 
   @media (hover: hover) {
     &:hover {
-      background: var(--row-hover-bg, var(--background-hover-color));
+      background-image: var(--row-hover-layer);
     }
   }
 }

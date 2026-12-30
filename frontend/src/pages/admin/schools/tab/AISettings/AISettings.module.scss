@@ -197,7 +197,7 @@
   }
 
   &:hover {
-    background: var(--background-color);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -297,7 +297,7 @@
     color 0.12s ease;
 
   &:hover {
-    background: var(--component-hover-color, #ebebeb);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -338,7 +338,7 @@
     color 0.12s ease;
 
   &:hover {
-    background: var(--component-hover-color, #ebebeb);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -413,7 +413,7 @@
   font-family: inherit;
 
   &:hover {
-    background: var(--component-hover-color, #ebebeb);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -472,7 +472,7 @@
 }
 
 .libraryCard:hover {
-  background: var(--background-color);
+  background-image: var(--row-hover-layer);
 }
 
 .libraryCardActive {
@@ -576,7 +576,7 @@
   transition: background-color 0.12s ease, border-color 0.12s ease;
 
   &:hover:not(:disabled) {
-    background: var(--component-hover-color, #ebebeb);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {

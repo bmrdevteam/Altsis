@@ -49,7 +49,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--component-hover-color);
+    background-image: var(--row-hover-layer);
   }
 }
 

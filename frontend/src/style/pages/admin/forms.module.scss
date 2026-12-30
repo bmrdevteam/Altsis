@@ -58,7 +58,7 @@
         gap: 24px;
 
         .item:hover {
-            background-color: var(--background-hover-color)
+            background-image: var(--row-hover-layer)
         }
 
         .item {
@@ -151,7 +151,7 @@
 
                         .menu_item:hover {
 
-                            background-color: var(--background-hover-color);
+                            background-image: var(--hover-layer);
 
                         }
                     }
@@ -257,7 +257,7 @@
                 transition: background-color 0.15s ease;
 
                 &:hover {
-                    background: var(--component-hover-color);
+                    background-image: var(--hover-layer);
                 }
             }
 
@@ -287,7 +287,7 @@
                 box-shadow 0.15s ease;
 
             &:hover {
-                background: var(--card-bg);
+                background-image: var(--row-hover-layer);
                 transform: translateY(-2px);
                 box-shadow: var(--component-box-shadow);
             }
@@ -328,7 +328,7 @@
             }
 
             &:hover {
-                background: var(--component-color);
+                background-image: var(--row-hover-layer);
                 transform: none;
                 box-shadow: none;
 

@@ -319,7 +319,7 @@
   &:hover {
     opacity: 1;
     color: var(--text-color-1);
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -344,7 +344,7 @@
   &:hover {
     opacity: 1;
     color: var(--text-color-1);
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -369,7 +369,7 @@
 
   &:hover {
     color: var(--accent-1);
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -424,7 +424,7 @@
   &:hover {
     border-color: var(--accent-1);
     color: var(--accent-1);
-    background: rgba(var(--accent-1-rgb, 55, 53, 47), 0.03);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -459,7 +459,7 @@
 
   &:hover {
     color: var(--accent-1);
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -799,7 +799,7 @@
   transition: background 0.15s, border-color 0.15s;
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--row-hover-layer);
     border-color: rgba(var(--accent-1-rgb, 55, 53, 47), 0.3);
   }
 
@@ -883,7 +883,7 @@
   transition: background 0.15s;
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   span {
@@ -1204,7 +1204,7 @@
   transition: background 0.15s;
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1456,7 +1456,7 @@
 
   &:hover {
     color: var(--text-color-1);
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1484,7 +1484,7 @@
   }
 
   &:hover {
-    background: var(--background-color-1);
+    background-image: var(--hover-layer);
     color: var(--text-color-1);
   }
 }
@@ -1540,7 +1540,7 @@
   &:hover {
     border-color: var(--accent-1);
     color: var(--accent-1);
-    background: var(--background-color-2);
+    background-image: var(--row-hover-layer);
   }
 
   &:disabled {
@@ -1587,7 +1587,7 @@
   transition: background 0.1s;
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 
@@ -1664,7 +1664,7 @@
 
   &:hover {
     color: var(--text-color-1);
-    background: var(--background-color-1);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1688,7 +1688,7 @@
 
   &:hover {
     border-color: var(--accent-1);
-    background: rgba(var(--accent-1-rgb, 55, 53, 47), 0.03);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -1734,7 +1734,7 @@
   transition: background 0.15s;
 
   &:hover {
-    background: var(--background-color-1);
+    background-image: var(--hover-layer);
   }
 }
 

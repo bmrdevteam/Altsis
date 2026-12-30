@@ -156,7 +156,7 @@ $line: 1px solid var(--border-default-color);
 
     &:hover,
     &[aria-pressed="true"] {
-      background: var(--component-color);
+      background-image: var(--hover-layer);
     }
 
     &[aria-pressed="true"] {
@@ -273,7 +273,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   &:hover {
-    background: var(--component-color);
+    background-image: var(--hover-layer);
   }
 }
 
