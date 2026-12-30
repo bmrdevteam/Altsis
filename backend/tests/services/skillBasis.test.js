@@ -44,7 +44,7 @@ test("붙인 파일은 평가·기록·채점 지시문의 한 칸이 되고, �
   const given = attachedFiles({ sourceText: "가온: 토론을 이끌었다. 010-1234-5678" }, { use: "record", modelName: "gpt-4o" });
   expect(given.given).toBe(true);
   expect(given.section).toContain("토론을 이끌었다");
-  expect(given.section).not.toContain("1234-5678");
+  expect(given.section).toContain("010-1234-5678"); // 가리는 일은 모델을 부르는 한 곳이 한다(aiPrivacy.js, 나간 글은 draftContacts.test.js가 본다)
   expect(attachedFiles({ sourceText: "기준" }, { use: "grade", modelName: "gpt-4o" }).section).toContain("학생의 답으로 보지 않습니다");
 });
 
