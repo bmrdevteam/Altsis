@@ -12,6 +12,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { canManageSchoolCalendar } from "components/calendarV2/calendarAuth";
 import { moveStart, endAfterStartTimeMove, endsBeforeStart } from "./eventFormDates";
+import useCalendarChoices from "./useCalendarChoices";
 import { textWeekday, todayKey } from "../../calendarTime";
 
 type Props = {
@@ -54,7 +55,7 @@ export type EventFormData = {
 
 const Index = (props: Props) => {
   const { currentUser, currentSchool } = useAuth();
-  const { UserCalendarAPI, NotificationAPI } = useAPIv2();
+  const { NotificationAPI } = useAPIv2();
   const canManageSchool = canManageSchoolCalendar(
     currentUser,
     currentSchool?._id
@@ -121,20 +122,13 @@ const Index = (props: Props) => {
     props.defaultValues?.notifySchool ?? false
   );
 
-  const [userCalendars, setUserCalendars] = useState<any[]>([]);
-  const [isCalendarGone, setIsCalendarGone] = useState(false);
+  const { userCalendars, options: calendarOptions } = useCalendarChoices({
+    schoolId: currentSchool?._id,
+    canManageSchool,
+    savedCalendarId: props.defaultValues?.calendarId,
+  });
 
   useEffect(() => {
-    UserCalendarAPI.RUserCalendars({
-      query: { school: currentSchool?._id },
-    })
-      .then(({ userCalendars }) => {
-        setUserCalendars(userCalendars);
-        const saved = props.defaultValues?.calendarId;
-        setIsCalendarGone(!!saved && !userCalendars.some((c: any) => c._id === saved));
-      })
-      .catch(() => {});
-
     // 기본 리마인더 설정 로드
     NotificationAPI.RNotificationSettings()
       .then(({ settings }) => {
@@ -169,32 +163,6 @@ const Index = (props: Props) => {
     }
   }, [recurrenceType]);
 
-  const calendarOptions = () => {
-    const options: { text: string; value: string }[] = [
-      { text: i18n.t("common:cal.source.personalCalendar"), value: "__personal" },
-    ];
-    if (canManageSchool) {
-      options.push({ text: i18n.t("common:cal.source.schoolCalendar"), value: "__school" });
-    }
-    const schoolCalendars = canManageSchool
-      ? userCalendars.filter((c) => c.scope === "school")
-      : [];
-    const personalCalendars = userCalendars.filter(
-      (c) => c.scope === "personal"
-    );
-    for (const cal of schoolCalendars) {
-      options.push({ text: i18n.t("common:cal.form.schoolCal", { name: cal.name }), value: cal._id });
-    }
-    for (const cal of personalCalendars) {
-      options.push({ text: cal.name, value: cal._id });
-    }
-    // 지운 「본인만 보기」 캘린더에 있던 일정: 다른 캘린더로 옮기기 전에는 본인만 본다
-    if (isCalendarGone && props.defaultValues?.calendarId) {
-      options.push({ text: i18n.t("common:cal.set.onlyMe"), value: props.defaultValues.calendarId });
-    }
-    return options;
-  };
-
   const selectedCalendar = calendarId || (scope === "school" ? "__school" : "__personal");
 
   const handleCalendarChange = (val: string) => {
@@ -205,6 +173,12 @@ const Index = (props: Props) => {
     } else if (val === "__school") {
       setScope("school");
       setCalendarId("");
+    } else if (val === props.defaultValues?.calendarId) {
+      // 처음 있던 캘린더로 되돌림(지운 캘린더는 목록에 없다)
+      setScope(props.defaultValues.scope);
+      setCalendarId(val);
+      setColor(props.defaultValues.color);
+      if (props.defaultValues.scope !== "school") setNotifySchool(false);
     } else {
       const cal = userCalendars.find((c) => c._id === val);
       if (cal) {
@@ -328,7 +302,7 @@ const Index = (props: Props) => {
           <div style={{ flex: 1 }}>
             <Select
               label={i18n.t("common:cal.form.calendar")}
-              options={calendarOptions()}
+              options={calendarOptions}
               selectedValue={selectedCalendar}
               onChange={(e: any) => handleCalendarChange(e)}
             />
