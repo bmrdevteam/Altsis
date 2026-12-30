@@ -68,6 +68,18 @@ export const docResponseReadingText = (html) =>
     .filter(Boolean)
     .join("\n");
 
+const isUpload = (value) => Boolean(value && typeof value === "object" && (value.url || value.key || value.originalName));
+
+/** 채점할 답 하나를 읽을 글로. 손대지 않은 문서 양식은 쓰지 않은 것이고, 파일만 낸 답은 모델이 읽지 못한다. */
+export const readAnswer = (field, value, max) => {
+  const parts = (Array.isArray(value) ? value : [value]).filter((one) => one !== undefined && one !== null && one !== "");
+  if (parts.length && parts.every(isUpload)) return { text: "", unread: true, clipped: false };
+  const said = parts.map((one) => (typeof one === "object" ? JSON.stringify(one) : String(one))).join(", ");
+  const reads = field.type === "docResponse" ? docResponseReadingText(said) : said.trim();
+  const text = field.type === "docResponse" && reads === docResponseReadingText(field.content || "") ? "" : reads;
+  return { text: text.slice(0, max), unread: false, clipped: text.length > max };
+};
+
 const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, max)}…`);
 
 /**

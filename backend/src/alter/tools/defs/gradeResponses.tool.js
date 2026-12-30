@@ -146,7 +146,7 @@ const plan = async (ctx, data) => {
   if (!data.grades?.length) {
     const read = sheetLines({ fields, rows, students: data.students || [] });
     const who = data.students?.length ? "고른 학생" : "채점이 남은 학생";
-    const more = read.total > read.shown ? ` 앞 ${read.shown}명만 보입니다. 나머지는 students에 이름을 넣어 다시 읽으세요.` : "";
+    const more = read.total > read.shown ? ` 앞 ${read.shown}명만 보입니다. 나머지(${read.rest.join(", ")})는 students에 이름을 넣어 다시 읽고, 읽은 학생만 채점하세요.` : "";
     return {
       read: true,
       summary: [
@@ -157,7 +157,7 @@ const plan = async (ctx, data) => {
         ...read.lines,
         ...[directiveReadNote(directiveAnswers({ fields, rows: read.rows }))].filter(Boolean),
         "채점하려면 grades에 학생·문항 번호·점수(루브릭이면 수준)·코멘트를 넣어 다시 부르세요. 같은 학생의 응답이 여럿이면 사용자가 말한 응답의 번호를 response에 넣습니다. 확정은 교사가 화면에서 합니다.",
-        "코멘트·종합 코멘트는 확정하면 학생이 그대로 봅니다: 학생에게 하는 말만 쓰고(확정해 달라는 말·요청 대상 설명 같은 교사에게 할 말은 대화 답에), 활동 문항과 같은 언어로 씁니다.",
+        "코멘트·종합 코멘트는 확정하면 학생이 그대로 봅니다: 학생에게 하는 말만 쓰고(확정해 달라는 말·요청 대상 설명 같은 교사에게 할 말은 대화 답에), 활동 문항과 같은 언어로 씁니다. 학생이 쓴 말을 짚어 왜 그 점수인지, 그리고 다음에 할 일 하나를 한 문장씩 쓰고 「보완이 필요합니다」처럼 어디인지 모를 말은 쓰지 않습니다. 점수가 애매했던 곳은 대화 답에서 선생님께 알리세요.",
       ].join("\n"),
     };
   }

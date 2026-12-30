@@ -7,6 +7,7 @@
  */
 
 import { gradeQuizRow } from "../../../services/altForms.js";
+import { readAnswer } from "../../../services/docResponseText.js";
 import { clipWords } from "../../core/text.js";
 import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
 import { repeatedNames, responseRef } from "./responseRef.js";
@@ -20,6 +21,11 @@ const TEXT = new Set(["text", "textarea", "link", "docResponse"]);
 const WHEN = new Set(["date", "time"]);
 const KO_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const SKIP = new Set(["content", "aiChat", "approval", "circulation"]);
+
+// 서술 답에 쓰는 글자 수. 답이 적으면 하나를 길게, 많으면 짧게 보인다(도구 결과 한도 core/limits.js 안에서).
+const TEXT_CHARS = 10_000;
+const TEXT_MIN = 160;
+const TEXT_MAX = 6_000;
 
 const plain = (field) => (field && typeof field.toObject === "function" ? field.toObject() : { ...field });
 const idOf = (field) => String(field?._id ?? "");
@@ -78,6 +84,10 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
   // 같은 사람의 응답이 여럿이면 이름 옆에 응답 번호를 붙여, 응답 하나를 채점·결재할 때 그 번호로 고르게 한다(#2753).
   const twice = repeatedNames(rows);
   const nameOf = (row) => `${clipWords(row?._respondentName || "이름 없음", 20)}${twice.has(row?._respondentName) ? `(응답 ${responseRef(row)})` : ""}`;
+  const texts = fields.filter(({ field }) => TEXT.has(field.type) || !field.type);
+  const textCount = texts.reduce((sum, { field }) => sum + Math.min(cap, data.filter((one) => !empty(one[idOf(field)])).length), 0);
+  const each = Math.min(TEXT_MAX, Math.max(TEXT_MIN, Math.floor(TEXT_CHARS / Math.max(1, textCount))));
+  let cut = false;
   const lines = [];
   const quizFields = all.filter(
     (field) => field.permission !== "owner" && field.correctAnswer !== undefined && field.correctAnswer !== null && Number(field.points) > 0
@@ -112,11 +122,16 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
     }
     if (TEXT.has(field.type) || WHEN.has(field.type) || !field.type) {
       const shown = [];
-      const show = field.type === "date" ? dateAnswerText : answerText;
+      const show = (value) => {
+        if (field.type === "docResponse") return readAnswer(field, value, Infinity).text || "(양식 그대로, 쓴 내용 없음)";
+        return field.type === "date" ? dateAnswerText(value) : answerText(value);
+      };
       rows.forEach((row, index) => {
         const value = data[index][id];
         if (empty(value) || shown.length >= cap) return;
-        shown.push(`   - ${nameOf(row)}: ${clipWords(show(value).replace(/\s+/g, " "), 160)}`);
+        const text = show(value).replace(/\s+/g, " ");
+        cut = cut || text.trim().length > each;
+        shown.push(`   - ${nameOf(row)}: ${clipWords(text, each)}`);
       });
       const more = answered.length > shown.length ? `\n   (나머지 ${answered.length - shown.length}개는 생략, 이 문항만 question에 넣어 다시 부르면 더 봅니다)` : "";
       lines.push(`${head}${shown.length ? `\n${shown.join("\n")}` : ""}${more}`);
@@ -139,6 +154,7 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
         (hardest ? ` · 가장 많이 틀린 문항 ${hardest.number}번(맞힌 사람 ${hardest.right}/${rows.length})` : "")
     );
   }
+  if (cut) lines.push(`「…」로 끝난 답은 뒤가 더 있습니다. 보이는 데까지만 말하고, 뒤를 없다고 하지 마세요.${fields.length > 1 ? " 그 문항만 question에 넣어 다시 부르면 더 봅니다." : ""}`);
   if (twice.size) lines.push("같은 사람의 응답이 여럿입니다. 그중 하나만 채점·결재하려면 이름 대신 응답 번호(r…)를 넘기세요(grade_responses response, decide_approvals people).");
   return { respondents: rows.length, people, lines, questions: fields.length, ...(quiz ? { quiz } : {}) };
 };

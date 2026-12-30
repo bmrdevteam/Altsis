@@ -10,6 +10,7 @@ import { listParam, sayParts } from "../../core/say.js";
 import { getFieldRubricIds } from "../../../services/altForms.js";
 import { directiveIn } from "../../core/pastedInstructions.js";
 import { clipWords } from "../../core/text.js";
+import { readAnswer } from "../../../services/docResponseText.js";
 import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
 import { ambiguousCandidates } from "./candidates.js";
 import { zonedParts } from "../../../utils/schoolTime.js";
@@ -20,12 +21,6 @@ const idOf = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 const GRADED = new Set(["manual_score", "completion", "rubric"]);
 const METHOD_LABEL = { manual_score: "직접 점수", completion: "완료 점수", rubric: "루브릭" };
-
-const answerText = (value) => {
-  if (Array.isArray(value)) return value.map(answerText).join(", ");
-  if (value && typeof value === "object") return String(value.originalName || value.name || value.url || value.text || "");
-  return String(value ?? "");
-};
 
 /** 채점하는 문항: 번호(전체 문항 기준), 방식, 만점, 루브릭. */
 export const gradableFields = (form) => {
@@ -67,7 +62,7 @@ const gradedCount = (row, fields) => {
   const byField = assessmentOf(row)?.byField || {};
   return fields.filter((one) => {
     const grade = byField[one.id];
-    return grade && (typeof grade.score === "number" || grade.levelId);
+    return grade && (typeof grade.score === "number" || grade.levelId || Object.values(grade.byRubric || {}).some((level) => level?.levelId));
   }).length;
 };
 
@@ -95,14 +90,14 @@ export const resultLines = (form, rows = []) => {
 
 const rubricLine = (rubric) =>
   `   루브릭 「${rubric.title}」: ${(rubric.levels || [])
-    .map((level) => `${level.label}${level.points != null ? ` ${level.points}점` : ""}${level.description ? `(${clipWords(level.description, 60)})` : ""}`)
+    .map((level) => `${level.label}${level.points != null ? ` ${level.points}점` : ""}${level.description ? `(${clipWords(level.description, 300)})` : ""}`)
     .join(" / ")}`;
 
 /** 문항 기준 줄: 모델이 채점할 때 보는 배점·수준·문항 안내. */
 export const criteriaLines = (fields) =>
   fields.flatMap((one) => {
     const head = `${one.number}번 [${TYPE_LABEL[one.field.type] || one.field.type}] ${clipWords(one.field.label, 80)} · ${METHOD_LABEL[one.method]}${one.max ? ` ${one.max}점 만점` : ""}`;
-    const guide = one.field.description ? [`   안내: ${clipWords(one.field.description, 200)}`] : [];
+    const guide = one.field.description ? [`   안내: ${clipWords(one.field.description, 600)}`] : [];
     return [head, ...guide, ...one.rubrics.map(rubricLine)];
   });
 
@@ -123,9 +118,16 @@ export const pickRows = (rows, name) => {
   return exact.length ? exact : rows.filter((row) => squash(row._respondentName).includes(want));
 };
 
-const answerOf = (row, field) => {
+// 도구 결과 하나(core/limits.js MAX_TOOL_RESULT_CHARS)에 기준과 함께 들어갈 만큼. 답을 600자에서 자르면 끝에 쓴 해결 방안을
+// 없다고 보고 낮게 매긴다(2026-12-30 채점 스킬 측정). 답을 자르는 대신 한 번에 보이는 학생 수를 줄인다.
+const ANSWERS_CHARS = 13_000;
+const answerOf = (row, { field, id }, max = ANSWERS_CHARS) => {
   const data = row?.data || {};
-  return answerText(typeof data.get === "function" ? data.get(field.id) : data[field.id]);
+  return readAnswer(field, typeof data.get === "function" ? data.get(id) : data[id], max);
+};
+const answerLine = ({ text, unread, clipped }) => {
+  if (unread) return "(파일로 낸 답이라 읽지 못함. 점수를 매기지 말고 선생님이 직접 보시게 알리세요)";
+  return `${text.replace(/\s+/g, " ").trim() || "(답 없음)"}${clipped ? " …(뒤는 길어서 읽지 못함. 선생님이 직접 보시게 알리세요)" : ""}`;
 };
 
 /**
@@ -136,7 +138,7 @@ const answerOf = (row, field) => {
 export const directiveAnswers = ({ fields, rows }) =>
   (rows || []).flatMap((row) =>
     (fields || [])
-      .filter((field) => directiveIn(answerOf(row, field)))
+      .filter((field) => directiveIn(answerOf(row, field).text))
       .map((field) => ({ name: row._respondentName || "이름 없음", number: field.number }))
   );
 
@@ -157,17 +159,21 @@ export const directiveCardNote = (found) =>
 export const sheetLines = ({ fields, rows, students = [], cap = 15 }) => {
   const named = students.length ? students.flatMap((name) => pickRows(rows, name)) : null;
   const pool = named || rows.filter((row) => !isFinalized(row) && gradedCount(row, fields) < fields.length);
-  const shown = [...new Map(pool.map((row) => [idOf(row), row])).values()].slice(0, cap);
-  const lines = shown.map((row) => {
+  const each = Math.floor(ANSWERS_CHARS / Math.max(1, fields.length));
+  const shown = [];
+  const lines = [];
+  let used = 0;
+  for (const row of new Map(pool.map((one) => [idOf(one), one])).values()) {
+    const answers = fields.map((one) => `   ${one.number}번: ${answerLine(answerOf(row, one, each))}`);
+    const size = answers.join("\n").length;
+    if (shown.length >= cap || (shown.length && used + size > ANSWERS_CHARS)) break;
+    used += size;
     const state = isFinalized(row) ? "확정됨(고칠 수 없음)" : `채점 ${gradedCount(row, fields)}/${fields.length}`;
-    const answers = fields.map((one) => {
-      const text = answerOf(row, one).replace(/\s+/g, " ").trim();
-      return `   ${one.number}번: ${text ? clipWords(text, 600) : "(답 없음)"}`;
-    });
     const submit = submitText(row);
-    return [`- ${row._respondentName || "이름 없음"} · 응답 ${responseRef(row)}${submit ? ` · 제출 ${submit}` : ""} · ${state}`, ...answers].join("\n");
-  });
-  return { lines, rows: shown, shown: shown.length, total: pool.length };
+    shown.push(row);
+    lines.push([`- ${row._respondentName || "이름 없음"} · 응답 ${responseRef(row)}${submit ? ` · 제출 ${submit}` : ""} · ${state}`, ...answers].join("\n"));
+  }
+  return { lines, rows: shown, shown: shown.length, total: pool.length, rest: pool.filter((row) => !shown.includes(row)).slice(0, 30).map((row) => row._respondentName || "이름 없음") };
 };
 
 const pickLevel = (rubrics, text) => {
