@@ -89,7 +89,7 @@ AEG(Altsis Educator Group)가 운영하는 서버에 아카데미를 만들어 �
 
 ### 직접 설치하기
 
-Node.js 20, Yarn 1.22, MongoDB, Redis가 필요합니다. 내려받으면 `dev` 브랜치의 3.0 시험판이 열립니다.
+Node.js 24, Yarn 1.22, MongoDB, Redis가 필요합니다. 내려받으면 `dev` 브랜치의 3.0 시험판이 열립니다.
 
 ```bash
 git clone https://github.com/bmrdevteam/Altsis.git

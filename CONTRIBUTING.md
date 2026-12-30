@@ -87,7 +87,7 @@ Public API를 변경하거나 큰 구현을 바꾸려 할 때 [이슈](https://g
 
 ## 기여 선행 조건
 
-- Node.js 20 LTS
+- Node.js 24 LTS
 - Yarn 1.22 (classic)
 - Git 사용에 익숙할 것
 
