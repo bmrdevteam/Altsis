@@ -181,7 +181,7 @@ import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
-import { exemplarNote, say } from "./aiAlterPublic.js";
+import { activityExemplarNote, exemplarNote, say } from "./aiAlterPublic.js";
 import { ACTIVITY_FORM_TYPES, activityShape } from "./activityShape.js";
 import { loadBoardMaterial, materialSection } from "./skillMaterials.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
@@ -208,7 +208,7 @@ const LEARNING_ACTIVITY_TYPES = new Set(["general", "assessment", "interactive"]
 /** 요청 말로 활동 형태를 짐작한다. 모르면 null(일반 활동). */
 export const inferActivityFormType = (request) => {
   const text = String(request || "");
-  if (/(설문|조사|만족도|의견\s*수렴)/.test(text)) return "survey";
+  if (/(설문|조사(?![해하한])|만족도|의견\s*수렴)/.test(text)) return "survey"; // 「조사해서 쓰는 보고서」는 설문이 아니다
   if (/(신청|접수|참가\s*(자\s*)?모집|예약)/.test(text)) return "application";
   if (/(체크리스트|점검표|확인\s*목록)/.test(text)) return "checklist";
   if (/(퀴즈|쪽지\s*시험|문제\s*풀이|확인\s*문제)/.test(text)) return "quiz";
@@ -222,7 +222,7 @@ export const activityFullnessRules = (formType) => {
     "- 교사가 구성·항목·분량을 말했으면 그대로 따르세요. 아래 기준보다 먼저입니다. 물을 것을 하나씩 말했으면 그 문항만 만들고, 말하지 않은 문항(참여 의향·만족도 등)을 더하지 마세요.",
     "- 교사가 고치지 않고 바로 쓸 수 있는 완성본을 만드세요. 제목만 있는 빈 칸 양식은 실패입니다.",
     "- 항목 라벨은 응답자가 무엇을 써야 하는지 알 수 있게 구체적으로 쓰세요. 선택형은 실제로 고를 만한 보기를 넣으세요.",
-    '- 교사 요청에 없는 날짜·장소·수량 같은 사실은 지어내지 말고 "(선생님이 채움)"으로 두세요.',
+    `- 교사 요청에 없는 날짜·장소·수량 같은 사실은 지어내지 말고 ${activityExemplarNote(formType) ? "그 항목이나 줄을 두지 마세요" : '"(선생님이 채움)"으로 두세요'}.`,
     `- ${KNOWLEDGE_RULE}`,
   ];
   if (!LEARNING_ACTIVITY_TYPES.has(String(formType || "general"))) {
@@ -2505,7 +2505,7 @@ export const parseDocumentDraftResponse = (text) => {
     /<<<TITLE>>>\s*([\s\S]*?)\s*<<<CONTENT>>>/i
   );
   const contentMatch = raw.match(
-    /<<<CONTENT>>>\s*([\s\S]*?)\s*(?:<<<END>>>|$)/i
+    /<<<CONTENT>>>\s*([\s\S]*?)\s*(?:<<<END>>>|<\/(?:CONTENT|END)>\s*$|$)/i
   );
   if (titleMatch || contentMatch) {
     return {
@@ -4254,7 +4254,7 @@ ${kstNow} (오늘 — 「오늘부터」「이번 주」 등 상대 기간은 �
 ## 필드·설정 스키마
 ${fieldCatalog}
 
-${writeMode === "refine" ? "" : activityFullnessRules(formType)}
+${writeMode === "refine" ? "" : activityFullnessRules(formType) + activityExemplarNote(formType)}
 
 ## 교사 요청
 ${userHint || "(없음)"}

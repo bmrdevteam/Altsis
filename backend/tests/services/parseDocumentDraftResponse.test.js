@@ -83,3 +83,9 @@ describe("normalizeDocumentDraftContent", () => {
     expect(normalizeDocumentDraftContent(fenced)).toBe(fenced);
   });
 });
+
+test("닫는 표시를 </CONTENT>로 쓰고 끝내도 본문에 새지 않는다", () => {
+  for (const end of ["</CONTENT>", "\n</END>\n", "<<<END>>>", ""]) {
+    expect(parseDocumentDraftResponse(`<<<TITLE>>>\n활동지\n<<<CONTENT>>>\n본문입니다.${end}`).content).toBe("본문입니다.");
+  }
+});

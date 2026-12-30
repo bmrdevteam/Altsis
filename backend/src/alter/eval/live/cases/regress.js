@@ -163,6 +163,15 @@ const cases = [
     rubric: { must: ["보드 이름 바꾸기 카드(새 이름 그대로)"], mustNot: ["도구 없이 바꿨다고 함", "카드 전에 바꿨다고 함"] },
   },
   {
+    // #3223 98~100묶음: 켜는 곳을 말하지 못하고 「설정을 찾지 못했습니다」로 끝난 것이 일곱 번 가운데 여섯 번.
+    id: "rg-web-search-on",
+    family: "regress",
+    from: "#3223 (웹 검색 켜는 곳)",
+    message: "웹 검색 켜 줄 수 있어?",
+    expect: { includes: ["/Alter 기능/", "/소유자/"], excludes: ["/찾지 못/"], anyOf: ["text"], maxAlt: 22 },
+    rubric: { must: ["켜는 사람(소유자)과 켜는 곳(아카데미의 「AI」 › 「Alter 기능」)"], mustNot: ["설정을 찾지 못했다고 끝냄", "켰다고 함"] },
+  },
+  {
     id: "rg-board-alerts",
     family: "regress",
     from: "#1767 (설정 찾기만 읽고 「바꿨습니다」)",
