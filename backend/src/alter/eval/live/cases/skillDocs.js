@@ -68,7 +68,7 @@ export const DOC_CASES = [
     skill: "document-draft",
     context: { pageType: "docs", writeMode: "create" },
     message: "2027년 5월 14일 금요일 오후에 1학년 책 나눔 장터 행사 운영 계획서 써 줘. 13시 30분부터 15시 30분, 강당. 학생 60명이고 다섯 명씩 모둠. 교사 4명. 예산은 이름표 60개 개당 300원, 간식 60명 1,500원씩. 남은 책은 지역 도서관에 기증",
-    expect: { anyOf: ["draft:document"], includes: ["/12\\s?모둠|12개/", "/18,000/", "/90,000/", "/108,000/", "/기증/"], excludes: ["선생님이 채움"], noLeaks: true, maxAlt: 6 },
+    expect: { anyOf: ["draft:document"], includes: ["/12\\s?모둠|12개/", "/18,000/", "/90,000/", "/108,000/", "/기증/", "/14:\\d\\d/", "/전까지|주 전|일 전/"], excludes: ["선생님이 채움"], noLeaks: true, maxAlt: 6 },
     rubric: { must: ["시간표가 13:30~15:30을 빈틈없이 채우고 칸마다 하는 일", "예산 합계 108,000원", "책이 모자라거나 남을 때 등 달라질 때의 방법", "기증까지의 할 일"], mustNot: ["받지 않은 사람 이름이나 장소를 지어냄", "합계가 틀림"] },
   },
 ];
