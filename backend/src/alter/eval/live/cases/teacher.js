@@ -10,6 +10,7 @@
 import issueCases from "./teacherIssues.js";
 import fieldCases from "./teacherField.js";
 import workCases from "./teacherWork.js";
+import { CHAT_GRADE_CASES } from "./skillGrades.js";
 const MAX_ALT = 14;
 const MULTI_ALT = 24;
 
@@ -390,6 +391,6 @@ const newFeatureCases = [
   },
 ];
 
-const cases = [...draftCases, ...documentCases, ...lessonCases, ...assessCases, ...newFeatureCases, ...issueCases, ...workCases, ...fieldCases];
+const cases = [...draftCases, ...documentCases, ...lessonCases, ...assessCases, ...newFeatureCases, ...issueCases, ...workCases, ...fieldCases, ...CHAT_GRADE_CASES];
 const teacher = { about: "기안, 문서, 수업, 평가를 자료를 주고 맡기며 여러 번 고친다. 셈과 남아야 할 값은 기계로, 글의 쓸모는 기준표로 직접 매긴다. 카드는 누르지 않는다.", cases };
 export default teacher;

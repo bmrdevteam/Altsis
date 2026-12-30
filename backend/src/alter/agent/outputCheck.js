@@ -24,6 +24,7 @@ import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 import { chatMarkdown, fixCjkEmphasis } from "../core/answerFormat.js";
 import { amountWords } from "../../utils/hangulAmount.js";
+import { spaceItems } from "../core/itemLines.js";
 import { evenTableRules } from "../core/tableRule.js";
 import { rightRounding } from "../core/roundingWords.js";
 import { proseField } from "../core/webPage.js";
@@ -204,7 +205,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
         withActionTable(recordDates(grounded, now, zone).text)
       : yearOnOtherYearDates(grounded, now, zone, request).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
-  const shown = endOnce(clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(dropFalseMarks(text))))).replace(BLANK_RUN, "\n\n")));
+  const shown = endOnce(clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(draft.kind === "activity" ? dropFalseMarks(text) : spaceItems(dropFalseMarks(text)))))).replace(BLANK_RUN, "\n\n")));
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
 };
 
