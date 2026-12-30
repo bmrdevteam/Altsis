@@ -1357,7 +1357,8 @@
       "calculating": "Working through the numbers...",
       "readingRecords": "Reading your class records...",
       "writingApp": "Writing the web app...",
-      "writingRecord": "Writing the student records from your notes..."
+      "writingRecord": "Writing the student records from your notes...",
+      "writingAnswer": "Writing the answer..."
     },
     "summary": {
       "cardReady": "confirmation card ready",

@@ -23,7 +23,7 @@ import { dropCard } from "../../tools/lib/openCardRevise.js";
 import { findApp, writeApp } from "./appDelegate.js";
 import { ACTIVITY_MISS, APP_MISS, delegatesDoc, editableDoc, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
 import { findActivity, makeActivity, withActivity } from "./activityDelegate.js";
-import { findData, workOnData } from "./dataDelegate.js";
+import { findData, findTalk, workOnData } from "./dataDelegate.js";
 import { findFiling, writeFiling } from "./filingDelegate.js";
 import { findGrading, gradeNow } from "./gradeDelegate.js";
 import { addUsage } from "../../core/usage.js";
@@ -67,6 +67,9 @@ const idleResult = (text, extra = {}) => ({
 
 /** 규칙이 짐작한 스킬을 이 사람 역할이 못 쓸 때의 거절. 거절로 끝내지 않고 모델 고리로 간다. */
 const RULE_GUESS_DENIALS = new Set(["ROLE_DENIED", "STUDENT_DENIED", "SEASON_REQUIRED"]);
+
+/** 스킬이 제 일이 아니라고 넘긴 까닭들. 이 뒤에만 말로 답하는 스킬에 한 번 묻는다. */
+const TALK_AFTER = new Set(["doc:pass", "doc:judge", "doc:judge-other", "doc:brief"]);
 
 export const runChatAgent = (args = {}) =>
   guardAlterAgent(async () => {
@@ -149,13 +152,13 @@ export const runChatAgent = (args = {}) =>
     const reader = small || (plain && matched === "evaluation-draft" ? args.planComplete || defaultComplete(prepared.provider) : null);
     const reads = reader && !open && !filing && !grading && !record && !handed.yes && !app && !activity && !data ? await findReads({ prepared, skillGate: turned.skillGate, doc: String(handed.miss || "").startsWith("doc:judge-lookup") }) : null;
     const makesCard = Boolean(filing || activity || grading || record || data || reads);
-    const byDocSkill = async (work) => {
-      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[app ? "writingApp" : reads ? "readingRecords" : data ? "calculating" : grading ? "checkingGrading" : record ? "writingRecord" : filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
+    const byDocSkill = async (work, talk = false) => {
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[talk ? "writingAnswer" : app ? "writingApp" : reads ? "readingRecords" : data ? "calculating" : grading ? "checkingGrading" : record ? "writingRecord" : filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
       let miss = "";
       const spent = []; // 초안 없이 끝난 시도가 쓴 양. 에이전트가 이어서 해도 이 턴의 비용이다.
       const write = async () => {
         const out = await work();
-        if (!out?.draft && !(makesCard && out?.text)) {
+        if (!out?.draft && !((makesCard || talk) && out?.text)) {
           spent.push(out?.usage);
           miss = out?.why || "no-draft";
           throw new Error("document skill made no draft");
@@ -170,6 +173,13 @@ export const runChatAgent = (args = {}) =>
       const common = { prepared, skillGate: turned.skillGate, complete: reader };
       const { made, usage, miss } = await byDocSkill(() => (app ? writeApp({ ...common, app }) : reads ? answerFromReads({ ...common, reads }) : data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : record ? writeRecord({ ...common, record }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
       if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : made, handed.usage, "handoff");
+      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
+    }
+    // 아무 스킬도 맡지 않은 말 가운데 준 말만으로 답이 되는 것(답장·피드백·질문·앞 답을 두고 묻는 말). 스킬이 하다 만 일과 찾아 읽어야 하는 일은 에이전트가 한다.
+    const talk = small && !data && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate }) : null;
+    if (talk) {
+      const { made, usage, miss } = await byDocSkill(() => workOnData({ prepared, skillGate: turned.skillGate, complete: small, data: talk }), true);
+      if (made) return withPlanUsage(made, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }
     // 에이전트 계획 카드(agent/agentPlan.js): 일을 시키는 말은 계획 카드로 끝내고, 「진행」 턴은 카드의 도구만 싣는다.

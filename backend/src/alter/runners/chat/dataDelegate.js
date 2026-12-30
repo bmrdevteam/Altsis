@@ -5,15 +5,18 @@
  * - 셈과 긴 파일에서 찾기는 run_code가 한다. 모델은 코드를 쓰고, 찍힌 값만으로 답한다.
  * - 답에 적은 수가 준 자료에도 계산 결과에도 없으면 다시 쓰게 한다.
  * - 문서도 부탁했으면 셈한 값을 넘겨 문서 스킬이 쓴다(docDelegate.js writePart).
+ * - 답장·피드백·토론 질문·자리 배치처럼 준 말만으로 답이 되는 일도 다른 스킬이 맡지 않으면 여기서 한다(findTalk).
  * 학교 기록을 찾거나 저장·전송이 있는 일은 모델이 넘기고 에이전트가 한다.
  */
-import { heardText, saidText } from "../../agent/historyText.js";
+import { heardText, lastAssistantText, saidText } from "../../agent/historyText.js";
 import { requestLanguage } from "../../core/docContracts.js";
 import { openCardOf } from "../../core/openCard.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { addUsage } from "../../core/usage.js";
 import { allowListedTool } from "../../policy/skillGate.js";
+import { asksToWrite, isQuestionOrComplaint } from "../../routing/rules/intent.js";
+import { routeTurn } from "../../routing/routeTurn.js";
 import runCode from "../../tools/defs/runCode.tool.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { partsShape, writePart } from "./docDelegate.js";
@@ -53,9 +56,21 @@ const SYSTEM = `당신은 교사가 준 자료(첨부 파일, 말에 적은 표�
 - 수는 찍힌 값이나 준 자료의 값만 씁니다. 반올림했으면 자리를 맞추고 한 번 밝힙니다. 나누어떨어지는 값도 자리를 맞춥니다. 고칠 곳의 개수는 「4군데」처럼 숫자로 적습니다. 부탁하지 않은 비율·통계 칸은 넣지 않습니다.
 - 교사가 준 조건이 자료와 맞지 않거나, 빠진 값을 어떻게 셈했는지(미제출을 0점으로 등), 값이 특히 낮거나 높은 까닭이 자료에 보이면 짚습니다. 자료에 없는 까닭은 짐작하지 말고, 짐작하지 않는다는 말도 적지 않습니다.
 - 규정을 근거로 답하면 조항 번호와 그 말을 함께 적습니다.
+- 셈을 여러 번 했어도 마지막 결과만 적습니다. 이번에 셈하면서 바로잡은 과정은 말하지 않습니다.
 - 앞 답의 값이 바뀌었으면 무엇이 얼마에서 얼마로 바뀌었는지 적습니다.
 - 나누기·배정은 결과 하나와 조건마다 지켰는지를 적습니다. 가능한 가짓수나 어떻게 찾았는지는 적지 않습니다.
 - 코드·파일 처리·이 표지 이야기, 인사, 끝의 되묻기는 쓰지 않습니다.`;
+
+/** 셈할 자료가 없어도 준 말과 교과 지식만으로 대화에 답하는 일. 에이전트가 하면 한 번에 5~19 Alt였다(2026-12-30 fs1 td-*). */
+const TALK = `
+
+[이번 부탁]
+이번에는 셈할 자료가 없는 부탁도 맡습니다: 학부모나 학생에게 보낼 답장과 문구, 학생 글에 줄 피드백, 토론 질문이나 수업 아이디어, 자리·모둠 나누기, 앞 답을 더 짧게·부드럽게 고치기, 앞 대화의 내용이나 만든 문서를 두고 묻는 말. 준 말과 앞 대화, 교과 지식으로 쓸 수 있으면 셈 없이 바로 ANSWER로 답하고, 셈이나 조건 확인이 필요하면 CODE부터 씁니다.
+PASS에는 이것도 듭니다: 지금 학교의 수업·학생·일정·할 일·보드·양식을 보아야 하는 말, Altsis를 쓰는 법, 인터넷에서 찾을 것, 앞에 만든 문서나 카드를 실제로 고치라는 말, 앞 답이 권하거나 물은 것에 「네」·「그렇게 해」처럼 대답해 일을 시키는 말, 바로 할 일을 고르지 못할 만큼 뜻이 여럿인 말. 앞 문서를 두고 의견이나 방법만 물으면 PASS가 아니라 답합니다.
+- 보낼 글은 그대로 복사해 쓸 수 있게 글만 씁니다. 교사가 말하지 않은 약속·사과·사실·다음 할 일을 글에 넣지 않습니다. 상대가 속상해하면 그 마음을 먼저 받아 주고, 상대를 탓하지 않습니다. 고쳐 달라는 말이면 고친 글 전체만 다시 씁니다.
+- 학생 글의 피드백은 글 속의 말을 따옴표로 짚고, 고칠 점은 부탁한 개수만 적되 어떻게 고치는지 한 문장으로 보입니다. 그 학생이 읽을 말로 쓰고, 학생이 쓰지 않은 것을 칭찬하지 않습니다.
+- 작품과 사실은 확실히 아는 장면만 씁니다. 토론 질문은 그 장면을 짚고, 줄거리를 확인하는 물음은 넣지 않습니다.
+- 줄일 곳을 물으면 얼마나 넘는지부터 적고, 줄이는 방법마다 얼마가 줄어 합계가 얼마가 되는지 셈해 보입니다. 안전에 드는 돈은 먼저 줄이지 않습니다.`;
 
 /** 줄마다 쉼표나 탭이 비슷하게 있으면 표다. */
 const isTable = (text) => {
@@ -85,6 +100,26 @@ export const findData = ({ prepared, skillGate }) => {
   if (files.length || numbersIn(message).length >= NUMBERS_NOW || linesIn(message) >= LINES_GIVEN) return { files };
   const follows = message.length <= FOLLOW_CHARS && numbersIn(message).length > 0 && numbersIn(saidText(input.history)).length >= NUMBERS_BEFORE;
   return follows ? { files } : null;
+};
+
+/** 날짜·교실이 나오기만 해도 잡히는 갈래. 다른 갈래로 읽힌 말은 그 일을 하는 스킬이나 에이전트가 한다. */
+const PLAIN_FAMILIES = ["schedule", "classroom", "board"];
+/**
+ * 다른 스킬이 맡지 않은 말 가운데 준 말만으로 대화에 답할 만한 것. 모델을 부르지 않는다. 할 수 없는 일이면 모델이 PASS로 넘긴다.
+ * @returns {{ files: [], talk: true } | null}
+ */
+export const findTalk = ({ prepared, skillGate }) => {
+  const { ctx = {}, input = {} } = prepared;
+  const message = String(input.message || "").trim();
+  if (!message || input.files?.length || input.attachments?.length || input.carriedAttachments?.length) return null;
+  if (input.writeTurn || ctx.docDesign || ctx.decideForMe || openCardOf(ctx) || holdsRestylable(ctx) || String(ctx.pageContext?.pageType || "") === "document") return null;
+  if (requestLanguage(message) !== "ko" || !allowListedTool(runCode, skillGate)) return null;
+  const { families } = routeTurn({ message, history: input.history });
+  if (!families.every((family) => PLAIN_FAMILIES.includes(family))) return null;
+  if (asksToWrite(message)) return { files: [], talk: true };
+  const before = lastAssistantText(input.history).trimEnd();
+  if (before.endsWith("?")) return null; // 앞 물음에 답한 말은 묻던 쪽이 잇는다
+  return !families.length && (before || !isQuestionOrComplaint(message)) ? { files: [], talk: true } : null;
 };
 
 const HEAD = /<<<(CODE|ANSWER|PASS)>>>[ \t]*\n?/;
@@ -152,7 +187,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
   let checked = false;
   let reread = false;
   for (let turn = 0; turn < TURNS; turn += 1) {
-    const reply = await complete({ system: SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
+    const reply = await complete({ system: data.talk ? SYSTEM + TALK : SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
     const { act, code, say, doc } = readData(reply?.text);
     const back = (content) => messages.push({ role: "assistant", content: String(reply.text) }, { role: "user", content });
