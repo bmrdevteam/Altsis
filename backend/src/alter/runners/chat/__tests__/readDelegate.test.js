@@ -70,9 +70,10 @@ test("결재와 보드 글도 맡고, 드라이브는 학원에서 켰을 때만
   expect(seen[1].messages[2].content).not.toContain("계획 열기");
 });
 
-test("갈래를 모르는 「보여 줘」도 먼저 보고, 학생 명단은 학교 관리자일 때만 읽을 것에 넣는다", async () => {
+test("갈래를 모르는 「보여 줘」도 먼저 보고, 학생 명단은 학교 관리자일 때만 읽는다", async () => {
   const message = "학년별 재학생 수를 표로 보여 줘";
-  const teacher = await findReads({ prepared: turn(message) });
+  expect(await findReads({ prepared: turn(message) })).toBeNull();
+  const teacher = await findReads({ prepared: turn("과학 보드에서 댓글 달린 글 보여 줘") });
   expect(teacher.tools.map((tool) => tool.name)).not.toContain("search_school_users");
   const owner = await findReads({ prepared: turn(message, { ctx: { user: { auth: "admin" }, school: { _id: "s1" } } }) });
   expect(owner.tools.map((tool) => tool.name)).toContain("search_school_users");

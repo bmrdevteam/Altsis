@@ -97,8 +97,10 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   const message = String(input.message || "").trim();
   if (input.writeTurn || input.files?.length || input.attachments?.length || input.carriedAttachments?.length) return null;
   if (ctx.docDesign || openCardOf(ctx) || holdsRestylable(ctx) || asksAboutScreen(message)) return null;
-  if (requestLanguage(message) !== "ko" || (!doc && asksToAct(message)) || asksToGrade(message)) return null;
+  if (requestLanguage(message) !== "ko" || asksToGrade(message)) return null;
   const { families, flags } = routeTurn({ message, history: input.history, pageContext: ctx.pageContext });
+  // 바꾸라는 말 목록은 저장을 막지 않으려고 넓다. 「파일 열어서 알려 줘」「댓글 달린 글 보여 줘」까지 걸려, 보여 달라는 말이면 스킬이 보고 가른다.
+  if (!doc && !flags.showSaved && asksToAct(message)) return null;
   if (!doc && !families.every((one) => BESIDE.includes(one))) return null;
   if (!doc && asksToWrite(message) && !flags.showSaved && families.some((one) => WRITTEN.includes(one))) return null; // 세특이나 안내문을 쓰는 일
   const deps = depsForMode("chat", ctx);
@@ -106,8 +108,9 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   if (!tools.includes(getCourseEvaluations) || !tools.includes(readFormResponses)) return null;
   if (families.includes("drive") && !tools.includes(readMaterials)) return null;
   const pairs = await activityPairs(ctx);
-  // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없어도 보여 달라는 말이면 읽기 스킬이 먼저 보고, 읽을 수 없는 것이면 넘긴다.
-  if (!doc && !flags.showSaved && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
+  // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없는 말은 학생 명단을 읽을 수 있는 관리자일 때만 본다. 「블룸의 분류 알려 줘」 같은 지식 물음도 갈래가 없다.
+  const shown = flags.showSaved && (families.length > 0 || tools.includes(searchSchoolUsers));
+  if (!doc && !shown && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
   return { tools, doc, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
 };
 
