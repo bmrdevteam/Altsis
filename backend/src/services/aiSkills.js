@@ -4,6 +4,7 @@
  */
 
 import { archivePrompt } from "./archiveDraftText.js";
+import { labelLike } from "./draftLabels.js";
 import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, tellsMore, withoutEvidenceTalk } from "./evaluationDraftText.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
@@ -1029,12 +1030,6 @@ const normalizeDraftValue = (text) => {
   return value;
 };
 
-/** 라벨 비교용: 띄어쓰기·꾸밈 글자를 빼고 비교한다(「세부능력 및 특기사항」 = 「세부 능력 및 특기 사항」). */
-const squashDraftKey = (text) =>
-  String(text || "")
-    .replace(/[\s*_`"'「」『』[\]()<>:：]/g, "")
-    .toLowerCase();
-
 /** 줄 앞 목록 표시(-, *, •, 1.)와 표의 양끝 세로줄을 떼어 낸다. */
 const stripDraftLinePrefix = (line) =>
   String(line || "")
@@ -1049,7 +1044,6 @@ const stripDraftLinePrefix = (line) =>
  * 저가 모델이 라벨 띄어쓰기를 바꿔 쓰면 묶음 전체를 못 읽고 「AI 응답 형식이 올바르지 않습니다」로 끝났다).
  */
 const matchDraftRecordStart = (line, validIds, validLabels) => {
-  const labelByKey = new Map([...validLabels].map((label) => [squashDraftKey(label), label]));
   const cleanId = (text) =>
     String(text || "")
       .trim()
@@ -1073,7 +1067,7 @@ const matchDraftRecordStart = (line, validIds, validLabels) => {
   for (const attempt of attempts) {
     if (attempt.parts.length < 3) continue;
     const studentId = cleanId(attempt.parts[0]);
-    const label = labelByKey.get(squashDraftKey(attempt.parts[1]));
+    const label = labelLike(attempt.parts[1], validLabels);
     if (!validIds.has(studentId) || !label) continue;
     return {
       studentId,
@@ -1106,6 +1100,7 @@ export const parseEvaluationDraftResponse = (text, { validIds, validLabels }) =>
   const entries = [];
   let current = null;
   let recognized = 0;
+  let unread = 0;
 
   for (const line of dataLines) {
     if (line === "END") continue;
@@ -1114,6 +1109,13 @@ export const parseEvaluationDraftResponse = (text, { validIds, validLabels }) =>
       recognized += 1;
       if (current?.value) entries.push(current);
       current = start;
+      continue;
+    }
+    // 구분자가 둘 이상인 줄은 못 알아봤어도 다른 레코드다. 앞 학생의 글에 붙이지 않는다.
+    if (line.split(EVAL_DRAFT_SEP).length > 2) {
+      if (current?.value) entries.push(current);
+      current = null;
+      unread += 1;
       continue;
     }
     // 레코드 시작이 아니면 직전 초안의 이어지는 문장으로 취급
@@ -1146,6 +1148,7 @@ export const parseEvaluationDraftResponse = (text, { validIds, validLabels }) =>
       values,
     })),
     recognized,
+    ...(unread ? { unread } : {}),
   };
 };
 
@@ -1157,7 +1160,7 @@ const draftRetryNote = (chunkRows, targetLabels) => {
   const id = chunkRows[0]?.studentId || "학생ID";
   const label = targetLabels[0] || "항목";
   return [
-    "앞 응답은 정해진 형식이 아니라서 한 줄도 읽지 못했습니다. 설명·표·마크다운 없이 데이터 줄만 다시 출력하세요.",
+    "앞 응답에 정해진 형식이 아니라서 읽지 못한 줄이 있습니다. 설명·표·마크다운 없이 데이터 줄만 다시 출력하세요.",
     `한 줄 형식: 학생ID${EVAL_DRAFT_SEP}항목라벨${EVAL_DRAFT_SEP}초안내용 (예: ${id}${EVAL_DRAFT_SEP}${label}${EVAL_DRAFT_SEP}…)`,
     `학생ID는 이 중에서 그대로: ${chunkRows.map((r) => r.studentId).join(", ")}`,
     `항목라벨은 이 중에서 글자 그대로: ${targetLabels.join(", ")}`,
@@ -1167,13 +1170,13 @@ const draftRetryNote = (chunkRows, targetLabels) => {
 };
 
 /**
- * 한 묶음 생성 → 읽기. 한 줄도 못 알아보면(형식이 어긋남) 무엇이 틀렸는지 적어 한 번만 다시 부른다.
+ * 한 묶음 생성 → 읽기. 못 알아본 줄이 있으면(형식이 어긋남) 무엇이 틀렸는지 적어 한 번만 다시 부른다.
  * 한 묶음이 어긋났다고 묶음 전체를, 나아가 초안 전체를 버리지 않게 한다(#793).
  */
 export const generateDraftChunk = async ({ generate, messages, parseOpts, chunkLabel, emit, retryNote }) => {
   const first = await generate(messages, "");
   const parsed = parseEvaluationDraftResponse(first.text || "", parseOpts);
-  if (parsed.recognized > 0 || !String(first.text || "").trim()) {
+  if ((parsed.recognized > 0 && !parsed.unread) || !String(first.text || "").trim()) {
     return { ...parsed, tokenUsage: first.tokenUsage };
   }
   logger.warn(
@@ -1189,7 +1192,12 @@ export const generateDraftChunk = async ({ generate, messages, parseOpts, chunkL
     " (다시 쓰기)"
   );
   const again = parseEvaluationDraftResponse(second.text || "", parseOpts);
-  return { ...again, tokenUsage: mergeTokenUsage(first.tokenUsage, second.tokenUsage) };
+  const known = new Set(parsed.rows.map((row) => row.studentId)); // 처음에 읽은 학생의 글은 그대로 둔다
+  return {
+    rows: [...parsed.rows, ...again.rows.filter((row) => !known.has(row.studentId))],
+    recognized: parsed.recognized + again.recognized,
+    tokenUsage: mergeTokenUsage(first.tokenUsage, second.tokenUsage),
+  };
 };
 
 const resolveEvaluationFieldMeta = (formEvaluation, label) =>
