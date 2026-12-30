@@ -373,7 +373,7 @@
   }
 
   &:hover {
-    background: var(--component-hover-color);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -414,7 +414,7 @@
   }
 
   &:hover:not(:disabled) {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 

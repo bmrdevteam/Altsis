@@ -123,7 +123,7 @@
   }
 
   &:hover::before {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -218,7 +218,7 @@
   }
 
   &:hover::before {
-    background: var(--background-hover-color, var(--background-color-2));
+    background-image: var(--row-hover-layer);
   }
 
   &:hover {
@@ -476,7 +476,7 @@
   }
 
   &:hover:not(:disabled) {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
 
     svg {
@@ -521,7 +521,7 @@
 
   &:hover:not(:disabled) {
     color: var(--status-error);
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
 
     svg {
       fill: var(--status-error);
@@ -614,7 +614,7 @@
   }
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   & + & {
@@ -695,7 +695,7 @@
   }
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
 
     svg {
@@ -1053,7 +1053,7 @@
 
   &:hover {
     color: var(--accent-1);
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1265,7 +1265,7 @@
   }
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1372,7 +1372,7 @@
 
   &:hover {
     color: var(--text-color-1);
-    background: var(--background-color);
+    background-image: var(--hover-layer);
   }
 
   &:active {
@@ -1394,7 +1394,7 @@
 
   &:hover {
     color: var(--text-color-1);
-    background: var(--background-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1442,7 +1442,7 @@
 
   &:hover {
     color: var(--text-color-1);
-    background: var(--background-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1825,7 +1825,7 @@
 
   &:hover {
     opacity: 0.85;
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   &:active {
@@ -2099,7 +2099,7 @@
   }
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -2167,7 +2167,7 @@
   transition: background 0.15s, color 0.15s;
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
     color: var(--text-color-1);
   }
 }
@@ -2222,7 +2222,7 @@
   transition: background 0.15s, color 0.15s;
 
   &:hover:not(:disabled) {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
     color: var(--text-color-1);
   }
 
@@ -2236,7 +2236,7 @@
   color: var(--text-color-1);
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
     color: var(--text-color-1);
   }
 }
@@ -2306,7 +2306,7 @@
     border-color: var(--accent-1);
     border-style: solid;
     color: var(--accent-1);
-    background: var(--background-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -2426,7 +2426,7 @@
   transition: background 0.15s, color 0.15s;
 
   &:hover:not(:disabled) {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
     color: var(--text-color-1);
   }
 
@@ -2764,7 +2764,7 @@
 
   &:hover {
     border-color: var(--accent-1);
-    background: rgba(var(--accent-1-rgb, 66, 133, 244), 0.04);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -2863,7 +2863,7 @@
     outline: none;
     border-color: var(--accent-1);
     color: var(--accent-1);
-    background: color-mix(in srgb, var(--accent-1) 6%, var(--background-color));
+    background-image: var(--hover-layer);
   }
 }
 
@@ -3027,7 +3027,7 @@
   transition: background 0.15s, border-color 0.15s;
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--row-hover-layer);
     border-color: rgba(var(--accent-1-rgb, 55, 53, 47), 0.3);
   }
 
@@ -3335,7 +3335,7 @@
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {
@@ -3513,7 +3513,7 @@
   }
 
   &:not(:disabled):hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -3639,7 +3639,7 @@
   }
 
   tbody tr:hover td {
-    background-color: var(--background-hover-color, var(--background-color-2));
+    background-image: var(--row-hover-layer);
   }
 
   td:focus-within {
@@ -3733,7 +3733,7 @@ tbody tr:nth-child(even) .rowNumCell {
 }
 
 tbody tr:hover .rowNumCell {
-  background-color: var(--background-hover-color, var(--background-color-2));
+  background-image: var(--row-hover-layer);
 }
 
 thead .rowNumCell {
@@ -3785,7 +3785,7 @@ tbody tr:nth-child(even) .actionCell {
 }
 
 tbody tr:hover .actionCell {
-  background-color: var(--background-hover-color, var(--background-color-2));
+  background-image: var(--row-hover-layer);
 }
 
 .cellTextarea {
@@ -3800,7 +3800,7 @@ tbody tr:hover .actionCell {
   cursor: pointer;
 
   &:hover {
-    background: rgba(var(--accent-1-rgb, 55, 53, 47), 0.04);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -4018,7 +4018,7 @@ tbody tr:hover .actionCell {
 }
 
 .scaleOption:not(.scaleOptionDisabled):hover .scaleNum {
-  background: var(--background-color-2);
+  background-image: var(--hover-layer);
   border-color: var(--accent-3);
   color: var(--text-color-1);
 }
@@ -4217,7 +4217,7 @@ tbody tr:hover .actionCell {
   transition: background 0.1s;
 
   &:hover {
-    background: var(--background-color-2);
+    background-image: var(--hover-layer);
   }
 
   & + & {
@@ -5510,7 +5510,7 @@ tbody tr:hover .actionCell {
   }
 
   &:hover:not(:disabled) {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {
@@ -5567,7 +5567,7 @@ tbody tr:hover .actionCell {
   line-height: 1.3;
 
   &:hover {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
     border-color: var(--text-color-3);
   }
 }
@@ -6116,7 +6116,7 @@ tbody tr:hover .actionCell {
   cursor: pointer;
 
   &:hover {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
     border-color: var(--text-color-3);
   }
 }
@@ -6663,7 +6663,7 @@ tbody tr:hover .actionCell {
   text-align: left;
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &[aria-expanded="true"] {
@@ -6742,7 +6742,7 @@ tbody tr:hover .actionCell {
   cursor: pointer;
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -6942,7 +6942,7 @@ tbody tr:hover .actionCell {
   }
 
   &:hover:not(:disabled) {
-    background: var(--background-secondary, #f5f5f5);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -7218,7 +7218,7 @@ tbody tr:hover .actionCell {
   cursor: pointer;
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 
   &:focus-visible {
@@ -7485,7 +7485,7 @@ tbody tr:hover .actionCell {
     background: var(--card-bg);
 
     &:hover {
-      background: var(--row-hover-bg);
+      background-image: var(--hover-layer);
     }
   }
 
@@ -7556,7 +7556,7 @@ tbody tr:hover .actionCell {
     cursor: pointer;
 
     &:hover {
-      background: var(--row-hover-bg);
+      background-image: var(--row-hover-layer);
       color: var(--text-color-1);
     }
   }
@@ -7593,7 +7593,7 @@ tbody tr:hover .actionCell {
     cursor: pointer;
 
     &:hover {
-      background: var(--row-hover-bg);
+      background-image: var(--row-hover-layer);
     }
   }
 
@@ -7847,7 +7847,7 @@ tbody tr:hover .actionCell {
     cursor: pointer;
 
     &:hover {
-      background: var(--row-hover-bg);
+      background-image: var(--hover-layer);
       color: var(--text-color-1);
     }
   }
@@ -8018,7 +8018,7 @@ tbody tr:hover .actionCell {
     color: var(--accent-2);
 
     &:hover {
-      background: var(--row-hover-bg);
+      background-image: var(--hover-layer);
     }
   }
 
@@ -8064,7 +8064,7 @@ tbody tr:hover .actionCell {
     gap: 6px;
     border: var(--border-default);
     border-radius: 10px;
-    background: var(--card-bg);
+    background-color: var(--card-bg);
     color: var(--accent-1);
   }
 

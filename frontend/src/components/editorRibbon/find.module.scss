@@ -76,7 +76,7 @@
     white-space: nowrap;
 
     &:hover:not(:disabled) {
-      background-color: var(--background-hover-color);
+      background-image: var(--hover-layer);
     }
 
     &:disabled {

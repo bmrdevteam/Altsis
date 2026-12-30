@@ -92,7 +92,7 @@
             }
 
             .icon:hover {
-                background-color: var(--background-hover-color);
+                background-image: var(--hover-layer);
             }
 
             .control {
@@ -125,7 +125,7 @@
                 }
 
                 .item:hover {
-                    background-color: var(--background-hover-color);
+                    background-image: var(--row-hover-layer);
                 }
 
 
@@ -278,7 +278,7 @@
         }
 
         .table_header_item:hover {
-            background-color: var(--component-hover-color);
+            background-image: var(--row-hover-layer);
         }
 
         .table_header_item:not(:last-child):after {
@@ -405,7 +405,7 @@
         }
 
         .table_item:hover {
-            background-color: var(--background-hover-color)
+            background-image: var(--row-hover-layer)
         }
 
         // .table_item~.edit {

@@ -46,7 +46,7 @@
   }
 
   &:hover:not(:disabled) {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &[aria-pressed="true"] {

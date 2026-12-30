@@ -1,0 +1,29 @@
+// 마우스를 올렸을 때(호버)와 누르고 있을 때의 색. 앱의 모든 호버는 이 토큰만 쓴다.
+//
+// 바탕색을 다른 회색으로 바꾸지 않고, 원래 바탕 위에 글자색을 옅게 한 겹 덮는다.
+// 그래서 흰 바탕·회색 칸·색 머리 띠 어디에 있어도, 어떤 테마(사용자 테마 포함)여도 늘 같은 만큼 차이가 난다.
+//
+//   &:hover { background-image: var(--hover-layer); }      단추·메뉴 항목
+//   &:hover { background-image: var(--row-hover-layer); }  표 줄·목록 줄·카드처럼 넓은 자리
+//
+// --background-hover-color·--component-color 같은 회색은 「놓인 바탕」의 색이다. 호버에 쓰면 회색 칸 위에서
+// 바탕과 같아져 사라지므로 쓰지 않는다(style/hoverLayers.test.ts가 막는다).
+//
+// --accent-1을 덮어쓰는 자리(종이 바탕 등)는 이 믹스인도 함께 넣어야 새 글자색을 따라간다.
+@mixin hover-layers($hover: 12%, $row: 8%, $press: 22%) {
+    --hover-bg: color-mix(in srgb, var(--accent-1) #{$hover}, transparent);
+    --row-hover-tint: color-mix(in srgb, var(--accent-1) #{$row}, transparent);
+    --press-bg: color-mix(in srgb, var(--accent-1) #{$press}, transparent);
+    // 채운 단추는 바탕이 글자색만큼 진하므로 단추 글자색을 덮는다.
+    --solid-hover-bg: color-mix(in srgb, var(--btn-text-color-1) 22%, transparent);
+
+    --hover-layer: linear-gradient(var(--hover-bg), var(--hover-bg));
+    --row-hover-layer: linear-gradient(var(--row-hover-tint), var(--row-hover-tint));
+    --press-layer: linear-gradient(var(--press-bg), var(--press-bg));
+    --solid-hover-layer: linear-gradient(var(--solid-hover-bg), var(--solid-hover-bg));
+}
+
+// 손가락 화면은 누른 뒤에도 :hover가 남는다. 남는 색은 옅게 두고, 누르는 동안의 색으로 알린다.
+@mixin hover-layers-touch {
+    @include hover-layers($hover: 4%, $row: 4%);
+}

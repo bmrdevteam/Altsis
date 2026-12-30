@@ -62,7 +62,7 @@
   transition: background 0.15s ease;
 
   &:hover {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
 
     .sectionLinkHint {
       color: var(--primary-color);
@@ -246,7 +246,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 

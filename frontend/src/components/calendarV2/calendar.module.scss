@@ -100,7 +100,7 @@
           }
 
           .subBtn:hover {
-            background-color: var(--component-hover-color);
+            background-image: var(--hover-layer);
           }
         }
 
@@ -136,7 +136,7 @@
           border-radius: 4px;
         }
         .selector:hover {
-          background-color: var(--component-hover-color);
+          background-image: var(--hover-layer);
         }
       }
     }
@@ -292,7 +292,7 @@
       font-family: inherit;
 
       &:hover {
-        background: var(--background-hover-color);
+        background-image: var(--hover-layer);
       }
 
       &[aria-pressed="true"] {

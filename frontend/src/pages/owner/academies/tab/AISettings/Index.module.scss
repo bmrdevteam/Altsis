@@ -52,7 +52,7 @@
   }
 
   &:hover:not(:disabled) {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 

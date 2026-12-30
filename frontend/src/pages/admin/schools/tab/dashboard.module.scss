@@ -64,7 +64,7 @@
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
     color: var(--text-color-1);
   }
 

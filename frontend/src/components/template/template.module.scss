@@ -132,7 +132,7 @@
   padding: 0;
 
   &:hover:not(:disabled) {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 

@@ -66,7 +66,7 @@
   }
 
   &:hover:not(:disabled) {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {
@@ -105,7 +105,7 @@
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 }
@@ -412,7 +412,7 @@
   &:hover,
   &:focus-visible {
     outline: 0;
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -673,7 +673,7 @@
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 }
 

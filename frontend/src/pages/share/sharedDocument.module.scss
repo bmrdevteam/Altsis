@@ -177,7 +177,7 @@ $narrow: 768px;
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 
   &:focus-visible {

@@ -27,7 +27,7 @@
     text-decoration: none;
 
     &:hover {
-      background: var(--band);
+      background: var(--band-hover);
       color: var(--ink);
     }
   }
@@ -147,7 +147,7 @@
     text-decoration: none;
 
     &:hover {
-      background: var(--band);
+      background: var(--band-hover);
     }
   }
 }

@@ -63,7 +63,7 @@
         }
 
         .option:hover {
-            background-color: var(--component-hover-color);
+            background-image: var(--hover-layer);
         }
     }
 }
@@ -140,7 +140,7 @@
 
         .option:hover {
 
-            background-color: var(--component-hover-color);
+            background-image: var(--hover-layer);
 
         }
     }

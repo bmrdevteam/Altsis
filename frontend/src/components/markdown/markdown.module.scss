@@ -481,7 +481,7 @@
   }
 
   &:hover {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 
@@ -679,7 +679,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -935,7 +935,7 @@
   padding: 0;
 
   &:hover:not(:disabled) {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 
@@ -1008,7 +1008,7 @@
   text-align: left;
 
   &:hover {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1041,7 +1041,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1151,7 +1151,7 @@
   color: var(--accent-1);
 
   &:hover {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -1572,7 +1572,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 
@@ -1654,7 +1654,7 @@
     transition: all 0.15s ease;
 
     &:hover {
-      background-color: var(--background-hover-color);
+      background-image: var(--hover-layer);
     }
 
     &.active {
@@ -1771,7 +1771,7 @@
   transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 
   &:focus {
@@ -1886,7 +1886,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -2002,7 +2002,7 @@
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {
@@ -2072,7 +2072,7 @@
 
   &:hover {
     border-color: var(--primary-color);
-    background-color: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 
   svg {
@@ -2131,7 +2131,7 @@
     cursor: pointer;
 
     &:hover {
-      background-color: var(--background-hover-color);
+      background-image: var(--hover-layer);
     }
   }
 }
@@ -2246,7 +2246,7 @@
     cursor: pointer;
 
     &:hover {
-      background: var(--background-hover-color);
+      background-image: var(--hover-layer);
       color: var(--accent-1);
     }
 
@@ -2277,7 +2277,7 @@
     cursor: pointer;
 
     &:hover {
-      background: var(--background-hover-color);
+      background-image: var(--hover-layer);
     }
 
     &:focus-visible,
@@ -2434,7 +2434,7 @@
     cursor: pointer;
 
     &:hover:not(:disabled) {
-      background: var(--background-hover-color);
+      background-image: var(--hover-layer);
     }
 
     &:focus-visible {
@@ -2576,7 +2576,7 @@
     }
 
     &:hover {
-      background: var(--background-hover-color);
+      background-image: var(--hover-layer);
       color: var(--accent-1);
     }
 
@@ -2720,7 +2720,7 @@
     }
 
     &:hover {
-      background: var(--background-hover-color);
+      background-image: var(--hover-layer);
 
       &::after {
         opacity: 0.6;
