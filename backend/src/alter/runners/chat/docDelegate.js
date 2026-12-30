@@ -14,12 +14,15 @@ import { docKindName, docKindOf, readerNoteOf } from "../../core/docSkeletons.js
 import { mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
 import { addUsage } from "../../core/usage.js";
 import { openCardOf } from "../../core/openCard.js";
-import { isFilingRequest } from "../../routing/rules/filingAsk.js";
+import { isFilingRequest, writesFiling } from "../../routing/rules/filingAsk.js";
+import { writesOfficial } from "../../routing/rules/officialAsk.js";
 import { asksToChange, asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { talkOf, withConversation } from "../../skills/screenDraft.js";
+import findMyForm from "../../tools/defs/findMyForm.tool.js";
 import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
+import { officialGuide } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { checkedDoc, editPriorDoc } from "./docEdit.js";
 
@@ -43,8 +46,24 @@ only_new_document: 시킨 일이 「${kind}」 한 편을 처음부터 새로 �
 false인 것: 문서가 아닌 것(설문·활동·일정·알림·신청·표만·배정·계산·채점·답장·발표·홈페이지)을 만들기, 결과물이 둘 이상, 이미 쓴 글이나 다른 문서를 고치기·바꾸기·옮기기·합치기·요약·점검, 문서의 일부만 쓰기, 저장·전송·게시까지 시킨 말, 묻기만 하는 말.
 needs_lookup: 말에 적힌 내용만으로 쓸 수 없고 비서가 다른 곳(드라이브·보드·학생이나 수업 기록·일정·앞에 만든 것·인터넷)을 찾아 읽어야 하면 true. 교사가 자료를 말에 적어 주었거나, 교과 지식으로 쓰면 되면 false.`;
 
-/** 품의는 낼 결재 양식을 먼저 찾아야 해서 맡기지 않는다(tools/lib/filingSeed.js). */
-const PROPOSAL = "proposal";
+/** 결재받는 글. 낼 양식이 학교에 있으면 거기에 내는 일이라 에이전트가 하고, 없다고 코드가 확인했을 때만 문서로 맡긴다. */
+const FILED = ["proposal", "approval"];
+const NO_FORM_SAID = "이 기안에 맞는 결재 양식이 보드에 없어 문서로 썼습니다. 저장하거나 결재를 올리지는 않았습니다.";
+const QUERY_MAX = 120;
+const FILING_SCREENS = ["form-response", "activity"];
+
+/** 턴 앞 찾기(tools/lib/filingSeed.js)와 같은 판정으로 낼 양식이 없는지 본다. 찾지 못했거나 여럿이면 false. */
+const hasNoForm = async (ctx, message) => {
+  if (FILING_SCREENS.includes(ctx.pageContext?.pageType)) return false; // 연 양식을 두고 하는 말일 수 있다
+  const turnFacts = {};
+  await findMyForm.handler({ ...ctx, message, userMessage: message, turnFacts }, { query: message.slice(0, QUERY_MAX) }).catch(() => null);
+  return turnFacts.noFilingForm === true;
+};
+/** 학교에 이미 있는 꼴(낼 양식, 저장된 템플릿)이 먼저인 글이면 그 까닭. 아니면 "". */
+const ownShape = async ({ input, ctx }, kind) => {
+  if (FILED.includes(kind) && !(await hasNoForm(ctx, input.message))) return "form";
+  return kind !== ANY_DOC && (await hasSchoolTemplate(ctx, kind)) ? "template" : "";
+};
 
 /** 종류 이름을 말하지 않은 글(「다친 일을 경위서로」). 판단하는 호출에는 이 이름으로 적는다. */
 const ANY_DOC = "any";
@@ -69,9 +88,11 @@ const plainDocTurn = ({ input = {}, ctx = {} }, message) =>
 export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
   if (!asksToWrite(message) || !plainDocTurn({ input, ctx }, message) || priorDocFromHistory(input.history, message)) return "";
-  if (isBriefRequest(message) || isFilingRequest(message)) return "";
+  if (isBriefRequest(message)) return "";
   const kind = docKindOf(message);
-  if (kind) return kind === PROPOSAL ? "" : kind;
+  // 조퇴·결석계 같은 신청은 문서로 써도 낼 수 없으니 기안·품의만 맡긴다.
+  if (isFilingRequest(message) && !(FILED.includes(kind) && writesFiling(message))) return "";
+  if (kind) return kind;
   // 종류를 모르는 말은 활동·설정 같은 다른 업무로 읽히지 않을 때만 판단에 넘긴다.
   const { families } = routeTurn({ message, history: input.history, pageContext: ctx.pageContext });
   return families.every((family) => WORDS_ONLY.includes(family)) ? ANY_DOC : "";
@@ -104,8 +125,8 @@ const readJudge = (text) => {
 export const delegatesDoc = async ({ prepared, complete } = {}) => {
   const kind = typeof complete === "function" ? delegableKind(prepared) : "";
   // 학교에 저장된 같은 종류의 템플릿이 있으면 그 꼴이 먼저다. 그것을 읽고 입히는 일은 에이전트의 write_document가 한다.
-  if (!kind || (kind !== ANY_DOC && (await hasSchoolTemplate(prepared.ctx, kind))))
-    return { yes: false, usage: null, ...(kind ? { miss: "doc:template" } : {}) };
+  const own = kind && (await ownShape(prepared, kind));
+  if (!kind || own) return { yes: false, usage: null, ...(own ? { miss: `doc:${own}` } : {}) };
   let timer;
   const late = new Promise((resolve) => {
     timer = setTimeout(() => resolve(null), TIMEOUT_MS);
@@ -170,8 +191,11 @@ export const writeDelegated = async ({
   dispatch = dispatchTurn,
   complete = null,
 }) => {
-  const reader = readerNoteOf(prepared.input.message); // 보호자·한국어가 서툰 사람에게 보낼 글이면 쓰는 법
-  const talk = [talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
+  const { message } = prepared.input;
+  const reader = readerNoteOf(message); // 보호자·한국어가 서툰 사람에게 보낼 글이면 쓰는 법
+  const filed = FILED.includes(docKindOf(message));
+  const official = filed || writesOfficial(message) ? await officialGuide({ ...prepared.ctx, message, userMessage: message }) : "";
+  const talk = [official, talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
   const ctx = withConversation(SKILL, prepared.ctx, talk);
   try {
     const out = await dispatch({
@@ -182,9 +206,9 @@ export const writeDelegated = async ({
     });
     if (!out?.draft?.content) return null;
     // 에이전트의 문서가 거치는 셈·요일·배점 확인을 스킬이 쓴 글도 거친다.
-    const { draft, usage } = complete ? await checkedDoc({ prepared, draft: out.draft, complete }) : { draft: out.draft, usage: null };
+    const { draft, usage } = complete ? await checkedDoc({ prepared, draft: out.draft, complete, facts: { formLookedUp: filed } }) : { draft: out.draft, usage: null };
     return {
-      text: answerOf({ ...out, draft }),
+      text: [answerOf({ ...out, draft }), filed && NO_FORM_SAID].filter(Boolean).join("\n\n"),
       draft: polishDraft(draft),
       usage: addUsage(out.usage, usage),
     };
@@ -201,7 +225,8 @@ export const workOnPriorDoc = async ({ prepared, doc, complete, skillGate, dispa
   const made = await editPriorDoc({ prepared, doc, complete });
   if (made.act !== "new") return made;
   const kind = docKindOf(prepared.input.message);
-  if (kind === PROPOSAL || (kind && (await hasSchoolTemplate(prepared.ctx, kind)))) return { usage: made.usage, why: "template" };
+  const own = kind && (await ownShape(prepared, kind));
+  if (own) return { usage: made.usage, why: own };
   const written = await writeDelegated({ prepared, skillGate, complete, ...(dispatch ? { dispatch } : {}) });
   return written ? { ...written, usage: addUsage(written.usage, made.usage) } : { usage: made.usage, why: "no-new-draft" };
 };
