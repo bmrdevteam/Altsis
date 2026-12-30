@@ -27,6 +27,8 @@ describe("초안 충실도 (2026-12-10: 활동·문서가 제목만 있는 빈 �
     expect(inferActivityFormType("학부모 만족도 설문 만들어 줘")).toBe("survey");
     expect(inferActivityFormType("체험학습 참가 신청서 활동 만들어 줘")).toBe("application");
     expect(inferActivityFormType("분수 확인 문제 퀴즈 만들어 줘")).toBe("quiz");
+    expect(inferActivityFormType("상태 변화 객관식 문제 4개 내 줘")).toBe("quiz");
+    expect(inferActivityFormType("급식 만족도 설문을 객관식으로 만들어 줘")).toBe("survey");
     expect(inferActivityFormType("발표 수행평가 활동 만들어 줘")).toBe("assessment");
     expect(inferActivityFormType("지역 문제를 조사해서 쓰는 보고서 수행평가 만들어 줘")).toBe("assessment");
     expect(inferActivityFormType("희망 과목 수요 조사 만들어 줘")).toBe("survey");

@@ -212,7 +212,7 @@ export const inferActivityFormType = (request) => {
   if (/(설문|조사(?![해하한])|만족도|의견\s*수렴)/.test(text)) return "survey"; // 「조사해서 쓰는 보고서」는 설문이 아니다
   if (/(신청|접수|참가\s*(자\s*)?모집|예약)/.test(text)) return "application";
   if (/(체크리스트|점검표|확인\s*목록)/.test(text)) return "checklist";
-  if (/(퀴즈|쪽지\s*시험|문제\s*풀이|확인\s*문제)/.test(text)) return "quiz";
+  if (/(퀴즈|쪽지\s*시험|문제\s*풀이|확인\s*문제|객관식)/.test(text)) return "quiz";
   if (/(평가|루브릭|수행\s*평가)/.test(text)) return "assessment";
   return null;
 };
