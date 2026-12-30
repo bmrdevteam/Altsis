@@ -1,5 +1,5 @@
 /**
- * 설정 카드의 「바탕」: 초안 스킬이 쓰기 전에 스스로 읽는 자료. 이름의 영어는 core/panelWords.js의 setupWord에 있다. No domain imports.
+ * 설정 카드의 「바탕」: 초안 스킬이 쓰기 전에 스스로 읽는 자료. 이름의 영어는 core/setupWords.js에 있다. No domain imports.
  *
  * 카드는 켜 둔 것의 id를 context.basis로 보낸다. 카드를 거치지 않은 요청(에이전트, 옛 화면)에는 basis가 없고, 그때는 before의 것만 읽는다.
  * 그래야 카드가 없는 길의 결과가 전과 같다.
