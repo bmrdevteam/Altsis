@@ -10,6 +10,10 @@ export type TFormDraftOp = {
   patch?: Record<string, unknown>;
   dataText?: unknown[];
   block?: EditorBlock;
+  /** dressBlock: 블록(표의 바깥 테두리, 문단)의 모양 */
+  data?: Record<string, unknown>;
+  /** dressBlock: 같은 모양을 입힐 칸들의 [행, 열] */
+  cells?: { style: Record<string, unknown>; at: number[][] }[];
 };
 
 export type TFormDraftApplyInput = {
@@ -28,6 +32,23 @@ const newCell = (blockId: string): CellData => ({
 });
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+
+/** 스타일을 입힐 때 바꿀 수 있는 것(서버 services/formDraftCells.js의 DRESS_KEYS와 같다) */
+export const DRESS_KEYS: readonly string[] = ["backgroundColor", "borderWidth", "borderColor", "borderStyle", "fontFamily", "fontSize", "fontWeight", "align", "textAlign"];
+const styleOnly = (style: Record<string, unknown> | undefined) =>
+  Object.fromEntries(Object.entries(style || {}).filter(([key]) => DRESS_KEYS.includes(key)));
+
+/** 스타일 입히기. 모양만 바꾸고 글·자료 칸의 내용은 받지 않는다. */
+const dressBlock = (block: EditorBlock, op: TFormDraftOp) => {
+  block.data = { ...(block.data as object), ...styleOnly(op.data) };
+  const { table } = block.data as TableBlockData;
+  for (const { style, at } of op.cells || []) {
+    for (const [row, col] of at || []) {
+      const cell = table?.[row]?.[col];
+      if (cell) Object.assign(cell, styleOnly(style));
+    }
+  }
+};
 
 const findBlock = (blocks: EditorBlock[], blockId: string) =>
   blocks.find((b) => b.id === blockId);
@@ -76,6 +97,12 @@ export const applyFormDraftToBlocks = (
     const blockId = String(op.blockId || "");
     const block = findBlock(blocks, blockId);
     if (!block) continue;
+
+    if (op.op === "dressBlock") {
+      dressBlock(block, op);
+      changed = true;
+      continue;
+    }
 
     if (op.op === "removeBlock") {
       if (block.type === "image") continue;

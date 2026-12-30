@@ -1,0 +1,50 @@
+{
+  "id": "award",
+  "name": "상장과 수료증",
+  "why": [
+    "번호, 제목, 받는 학생, 까닭, 날짜, 학교장의 차례만 있고 다른 칸이 없어 상장답게 비어 보인다.",
+    "제목이 가장 크고 학교장, 이름, 본문이 그다음이라 멀리서도 무슨 상을 누가 받는지 보인다.",
+    "본문이 한 일과 상을 주는 까닭을 두 문장 안에서 말하고 과장하지 않는다.",
+    "학생 이름과 날짜, 직인은 연결된 자료라 한 번 만든 양식으로 여러 학생에게 줄 수 있다.",
+    "칸의 줄은 모두 없애고 표의 바깥 테두리만 두 줄로 둘러, 양옆에 빈 열을 두어 글이 테두리에 붙지 않는다."
+  ],
+  "also": [
+    "수료증이면 제목을 「수　료　증」으로 바꾸고, 이름 아래에 과정 이름과 기간, 이수 시간을 한 줄씩 더하고, 본문은 「위 학생은 위 과정을 성실히 마쳤기에 이 증서를 줍니다.」처럼 씁니다. 기간과 시간은 받은 것만 씁니다.",
+    "이름을 연결할 자료가 이 학교에 없으면 그 자리를 손으로 적을 빈칸(「이름 ____________」)으로 둡니다. 받는 사람이 여럿인 모둠상이면 이름 줄에 모둠 이름을 적습니다."
+  ],
+  "example": {
+    "title": "모범상 상장",
+    "blocks": [
+      { "id": "b1", "type": "table", "data": {
+        "columns": [0.7, 8, 0.7],
+        "table": [
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"type": "data", "dataText": ["번호 ", {"tag": "DATA", "location": "학교ID//issue//no"}], "fontSize": "14px", "align": "left", "borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"text": "상　장", "fontSize": "36px", "fontWeight": 700, "align": "center", "borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"text": "모범상", "fontSize": "20px", "fontWeight": 600, "align": "center", "borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적사항//학년"}, "학년 ", {"tag": "DATA", "location": "학교ID//archive//인적사항//반"}, "반"], "fontSize": "18px", "align": "right", "borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"type": "data", "dataText": ["이름 ", {"tag": "DATA", "location": "학교ID//archive//인적사항//이름"}], "fontSize": "22px", "fontWeight": 600, "align": "right", "borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"text": "위 학생은 학급의 궂은일을 스스로 맡아 한 해 동안 빠짐없이 해냈고, 어려움을 겪는 친구 곁을 지켜 함께 지내는 교실을 만들었습니다. 이에 고마운 마음을 담아 이 상장을 줍니다.", "fontSize": "20px", "align": "left", "borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//issue//date"}], "fontSize": "18px", "align": "center", "borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"type": "data", "dataText": ["○○학교장", {"tag": "DATA", "location": "학교ID//issue//sign//직인"}], "fontSize": "26px", "fontWeight": 700, "align": "center", "borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}],
+          [{"borderStyle": "none"}, {"borderStyle": "none"}, {"borderStyle": "none"}]
+        ],
+        "borderWidth": 6,
+        "borderStyle": "double",
+        "borderColor": "#333333"
+      } }
+    ]
+  }
+}
