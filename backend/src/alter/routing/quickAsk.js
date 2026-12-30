@@ -1,0 +1,50 @@
+/**
+ * 그 자리에서 확인 카드 한 장으로 끝나는 말인가: 일정 넣기·바꾸기·지우기, 알림, 설정 바꾸기. 모델을 부르지 않는다.
+ *
+ * 챗봇은 이런 말에 「에이전트로 이어서 할까요?」를 물었다. 맞으면 묻지 않고 runners/chat/quickDelegate.js가 카드를 낸다.
+ * 여기서는 넓게 받고 뜻은 스킬이 가른다. 문서·활동을 만드는 말, 다른 화면에서 하는 일, 강의실 예약처럼 제 도구가 있는 일은 받지 않는다.
+ */
+import { docKindOf } from "../core/docSkeletons.js";
+import { withoutQuoted } from "../core/quotedName.js";
+import { asksToAct } from "../tools/lib/externalGuard.js";
+import { matchSettings } from "../tools/lib/settingsCatalog.js";
+import { asksOnly, isQuestionOrComplaint } from "./rules/intent.js";
+import { taskRequest } from "./rules/taskRequest.js";
+import { routeTurn } from "./routeTurn.js";
+import { screenSkillFor } from "./screenSkill.js";
+
+/** 붙여 준 자료나 여러 가지를 시킨 긴 말은 받지 않는다. */
+const MAX_CHARS = 240;
+const EVENT = "일정";
+const CALENDAR = "캘린더";
+const NOTIFY = "알려";
+const ALERT = "알림";
+const REMINDER = "리마인더";
+const MAKE = "만들";
+const SCHEDULE = "schedule";
+/** 「8시에 출석 확인하라고 알려 줘」는 묻는 말이 아니라 알림을 만드는 말이다. */
+export const REMIND = "라고 알려";
+/** 이 갈래의 일은 그 도구가 따로 있다. */
+const OWN_TOOLS = ["classroom", "approval"];
+
+/** 「학부모 상담 일정」의 「학부모」, 「행사 계획 회의」의 「계획」으로도 잡히는 문서 종류. 문서 이름을 말한 것인지는 스킬이 가른다. */
+const LOOSE_KINDS = ["parent-letter", "event-plan"];
+/** 회의록·기안문처럼 문서 이름을 말했는가. */
+export const namesDocument = (message) => !["", ...LOOSE_KINDS].includes(docKindOf(message));
+
+/** 캘린더나 알림이라고 짚어 말했는가. 방금 만든 발표·문서에 넣으라는 말과 가른다. */
+export const namesCalendar = (message) => [CALENDAR, NOTIFY, ALERT, REMINDER].some((word) => message.includes(word));
+
+/** @returns {{ message: string, calendar: boolean, settings: boolean } | null} message: 되묻기에 답한 말이면 처음 부탁과 합친 말 */
+export const quickAsk = ({ message: said = "", history = [], pageContext = null } = {}) => {
+  const message = taskRequest(said, history);
+  if (!message || message.length > MAX_CHARS || (asksOnly(message) && !message.includes(REMIND)) || screenSkillFor({ message, pageContext })) return null;
+  const { families } = routeTurn({ message });
+  if (families.some((one) => OWN_TOOLS.includes(one)) || namesDocument(message)) return null;
+  const acts = asksToAct(message);
+  const alert = [NOTIFY, ALERT, REMINDER].some((word) => message.includes(word));
+  const onlySchedule = families.length === 1 && families[0] === SCHEDULE;
+  const calendar = (alert && families.includes(SCHEDULE)) || (acts && (alert || onlySchedule || message.includes(EVENT) || message.includes(CALENDAR)));
+  const settings = !message.includes(MAKE) && !isQuestionOrComplaint(message) && matchSettings(withoutQuoted(message)).length > 0;
+  return calendar || settings ? { message, calendar, settings } : null;
+};

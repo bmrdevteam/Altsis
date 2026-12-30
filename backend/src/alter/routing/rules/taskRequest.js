@@ -3,11 +3,12 @@
  * 바로 앞 Alter 말이 되묻기였으면 그 앞 사용자 요청과 이번 답을 함께 본다(#787: 보드를 고른 뒤 누른 카드가
  * "저장한 글을 보여 줘"를 잊음). 되묻기가 여러 번 이어지면 처음 요청까지 거슬러 간다.
  */
+import { QUICK_ASK_TAIL } from "../../core/handoffWords.js";
 import { FILING_ASK_TAIL } from "../../tools/lib/filingAsk.js";
 
 const ASKED_RE = /\[보인 보기\]/;
 // 응답 초안이 빠진 사실을 물은 답(alterFormResponseAsk.js)도 되묻기다. 그 답만 온 턴이 처음 요청을 잊지 않게.
-const askedBefore = (content) => ASKED_RE.test(content) || content.includes(FILING_ASK_TAIL);
+const askedBefore = (content) => ASKED_RE.test(content) || content.includes(FILING_ASK_TAIL) || content.includes(QUICK_ASK_TAIL);
 const MAX_HOPS = 4;
 
 export const taskRequest = (message, history) => {
