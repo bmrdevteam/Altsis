@@ -268,7 +268,7 @@ const writeOne = async ({
   const official = filed || writesOfficial(message) ? await officialGuide({ ...prepared.ctx, message, userMessage: message }) : "";
   const given = part ? part.note || partNote(part, prepared.input.message) : delegableKind(prepared) === GIVEN ? GIVEN_NOTE : "";
   const card = openCardOf(prepared.ctx);
-  const planned = card ? `[앞에서 만든 기안(아직 저장하지 않은 카드). 계획과 예산은 여기 값을 씁니다]\n${card.items.map((one) => dataBlock("prior_card", JSON.stringify(one.input).slice(0, CARD_CHARS))).join("\n")}` : "";
+  const planned = card ? `[이번 글의 자료: 행사 전에 만든 기안]\n이 기안을 다시 쓰는 것이 아닙니다. 이번에 쓸 것은 교사가 지금 부탁한 결과 보고서이고, 계획했던 때·곳·인원·예산은 여기 값을 써서 실제 결과와 견줍니다.\n${card.items.map((one) => dataBlock("prior_card", JSON.stringify(one.input).slice(0, CARD_CHARS))).join("\n")}` : "";
   const talk = [official, given, planned, talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
   const ctx = withConversation(SKILL, prepared.ctx, talk);
   try {

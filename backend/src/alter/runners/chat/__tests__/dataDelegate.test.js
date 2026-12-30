@@ -63,6 +63,8 @@ test("수를 견줄 때 쉼표·반올림·작은 수는 봐준다", () => {
   expect(readData("설명부터 씁니다").act).toBe("unread");
   expect(readData("먼저 찾아봅니다.\n<<<CODE>>>\nconsole.log(1)")).toEqual({ act: "code", code: "console.log(1)" });
   expect(readData("<<<ANSWER>>>\n합계 10원\n<<<DOC>>> 구입 요청서\n</br>")).toEqual({ act: "answer", say: "합계 10원", doc: "구입 요청서" });
+  expect(readData("<<<ANSWER>>>\n<<<DOC>>> 구입 요청서")).toEqual({ act: "answer", say: "", doc: "구입 요청서" });
+  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<CODE>>>\nconst FILES = [];\n</br>").say).toBe("합계 10원");
   expect(readData("<<<ANSWER>>>\n합계 10원\n<<<CODE>>>가 아닌 셈 답입니다.").say).toBe("합계 10원");
 });
 

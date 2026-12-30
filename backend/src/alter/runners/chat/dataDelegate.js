@@ -21,10 +21,11 @@ import { replyWhy } from "./replyWhy.js";
 const MAX_TOKENS = 6000;
 const TURNS = 6;
 const TALK_CHARS = 8000;
-const OUTPUT_CHARS = 12_000;
-/** 표는 앞부분만 보아도 코드를 쓸 수 있고, 글은 읽어야 답할 수 있다. */
+const OUTPUT_CHARS = 6000;
+/** 이보다 긴 파일은 앞부분만 보이고 코드로 찾는다. 호출마다 다시 실려, 못 다 읽을 글을 길게 실으면 값만 든다(of-file-doc 14 Alt). */
+const WHOLE_CHARS = 12_000;
 const TABLE_SHOWN = 3000;
-const TEXT_SHOWN = 12_000;
+const TEXT_SHOWN = 2000;
 /** 셈할 자료를 적어 주었다고 볼 수의 개수. 이번 말과, 이어지는 말이면 앞에서 한 말. */
 const NUMBERS_NOW = 5;
 const NUMBERS_BEFORE = 5;
@@ -39,7 +40,7 @@ const SYSTEM = `당신은 교사가 준 자료(첨부 파일, 말에 적은 표�
 <<<ANSWER>>> 필요한 값을 모두 받았을 때. 다음 줄부터 교사에게 보일 답을 마크다운으로 씁니다.
 <<<PASS>>> 준 자료만으로 할 수 없는 일. 이 줄만 쓰고 끝냅니다. 학교 기록·수업·보드·일정을 찾아야 하는 일, 저장·전송·게시·일정 등록, 활동·시트·발표·홈페이지·그림 만들기, 평가 글(세특)이나 상담 글 쓰기, 학생 답안 채점, 문서만 새로 쓰거나 고치는 일이 여기에 듭니다.
 
-교사가 「문서」·「보고서」나 어디에 낼 글이라고 말했을 때만 ANSWER의 맨 끝에 <<<DOC>>> 문서 이름을 한 줄 적습니다(「학년 협의회 성적 분석」처럼). 셈·분석·정리·표·예산표·목록만 부탁했으면 답이 결과이니 적지 않습니다. 문서 본문은 쓰지 않습니다. 다른 사람이 이 답의 값으로 쓰니 ANSWER에 필요한 값을 다 적고, 문서에 무엇이 들어가는지는 말하지 않습니다. 학부모에게 보낼 짧은 문자나 안내 문구는 문서가 아니라 답 안에 씁니다.
+교사가 「문서」·「보고서」나 어디에 낼 글이라고 말했을 때만 ANSWER의 맨 끝에 <<<DOC>>> 문서 이름을 한 줄 적습니다(「학년 협의회 성적 분석」처럼). 앞 답의 값을 문서로만 내 달라는 말이면 ANSWER 아래에 DOC 줄만 적습니다. 셈·분석·정리·표·예산표·목록만 부탁했으면 답이 결과이니 DOC 줄을 적지 않습니다. 문서 본문은 쓰지 않습니다. 다른 사람이 이 답의 값으로 쓰니 ANSWER에 필요한 값을 다 적고, 문서에 무엇이 들어가는지는 말하지 않습니다. 학부모에게 보낼 짧은 문자나 안내 문구는 문서가 아니라 답 안에 씁니다.
 
 답을 쓰는 법
 - 물은 것의 답을 첫 문장에 씁니다. 여러 사람이나 항목이면 표로 보입니다. 부탁한 것을 하나도 빠뜨리지 않습니다.
@@ -56,7 +57,7 @@ const isTable = (text) => {
 };
 
 const fileBlock = (file, at) => {
-  const shown = isTable(file.text) ? TABLE_SHOWN : TEXT_SHOWN;
+  const shown = isTable(file.text) ? TABLE_SHOWN : file.text.length > WHOLE_CHARS ? TEXT_SHOWN : WHOLE_CHARS;
   const cut = file.text.length > shown;
   const size = `전체 ${file.text.length}자, ${file.text.split("\n").length}줄`;
   return `FILES[${at}] 「${file.name}」(${size})${cut ? ` 가운데 앞 ${shown}자입니다. 나머지는 코드로 읽거나 찾습니다. 앞부분만 보고 답하지 않습니다.` : "입니다."}\n${dataBlock("attached_file", file.text.slice(0, shown))}`;
@@ -81,7 +82,8 @@ export const findData = ({ prepared, skillGate }) => {
 
 const HEAD = /<<<(CODE|ANSWER|PASS)>>>[ \t]*\n?/;
 const DOC = /<<<DOC>>>[ \t]*([^\n]*)/;
-const MARK = "<<<";
+/** 답 뒤에 다른 표지나 닫는 태그를 덧붙이면 거기서 끝난 것으로 본다. */
+const TAIL = /<<<[\s\S]*$|(?:\s*<\/?[a-z]+\s*\/?>)+\s*$/;
 const FENCE = /^```[a-z]*\n|\n```\s*$/g;
 export const readData = (text) => {
   const raw = String(text || "");
@@ -91,7 +93,7 @@ export const readData = (text) => {
   const body = raw.slice(head.index + head[0].length).trim();
   if (act === "CODE") return { act: "code", code: body.replace(FENCE, "").trim() };
   if (act === "PASS") return { act: "pass" };
-  return { act: "answer", say: body.split(DOC)[0].split("\n").filter((line) => !line.includes(MARK)).join("\n").trim(), doc: (body.match(DOC)?.[1] || "").replace(/[「」<>]/g, "").trim() };
+  return { act: "answer", say: body.replace(TAIL, "").trim(), doc: (body.match(DOC)?.[1] || "").replace(/[「」<>]/g, "").trim() };
 };
 
 /** 표의 차례나 「3반」처럼 세는 말은 보지 않는다. */
@@ -110,7 +112,7 @@ ${said}
 「${name}」 한 편을 씁니다. 아래 값은 코드로 셈해 확인한 것이니 그대로 쓰고, 다시 셈하거나 없는 값을 더하지 않습니다. 교사가 말한 분량을 지킵니다.
 
 [셈한 결과]
-${say}`;
+${say || "앞 대화의 답에 있는 값을 씁니다."}`;
 
 /**
  * @returns {Promise<{ text: string, draft?: object, usage: object|null } | { usage: object|null, why: string }>} text가 없으면 에이전트가 한다
@@ -142,7 +144,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
       back("첫 줄에 <<<CODE>>>, <<<ANSWER>>>, <<<PASS>>> 가운데 하나가 없습니다. 표지부터 다시 쓰세요.");
       continue;
     }
-    if (act !== "answer" || !say) return { usage, why: replyWhy(act === "answer" ? "empty" : act, reply) };
+    if (act !== "answer" || !(say || doc)) return { usage, why: replyWhy(act === "answer" ? "empty" : act, reply) };
     const stray = checked ? [] : strayNumbers(say, [opening, ...data.files.map((file) => file.text), ...outputs].join("\n"));
     if (stray.length) {
       checked = true;
@@ -154,7 +156,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
     const own = await partsShape(ctx, [doc]);
     if (own) return { usage, why: own };
     const made = await write({ prepared, skillGate, complete, part: { name: doc, note: docNote(doc, input.message, say) } });
-    return made ? { ...base, text: `${say}\n\n${made.text}`, draft: made.draft, usage: addUsage(usage, made.usage) } : { usage, why: "no-new-draft" };
+    return made ? { ...base, text: [say, made.text].filter(Boolean).join("\n\n"), draft: made.draft, usage: addUsage(usage, made.usage) } : { usage, why: "no-new-draft" };
   }
   return { usage, why: "no-answer" };
 };
