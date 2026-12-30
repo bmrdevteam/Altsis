@@ -1,4 +1,4 @@
-import { asksOnlyToAttach, isFilesOnlyTurn, planFormFileAttach, putFormFiles } from "./formFileAttach";
+import { asksOnlyToAttach, earlierFiles, formFileNames, isFilesOnlyTurn, planFormFileAttach, putFormFiles, requestFiles } from "./formFileAttach";
 
 const receipt = { kind: "image" as const, name: "영수증.jpg", key: "a/alter/s/1.jpg", mimeType: "image/jpeg" };
 const guide = { kind: "text" as const, name: "출장 안내.pdf", key: "a/alter/s/2.pdf" };
@@ -97,5 +97,33 @@ describe("초안 없이 파일만 넣기", () => {
     const other = page("form2");
     await expect(putFormFiles(other, ask, place)).resolves.toMatchObject({ put: 0, notes: [{ kind: "attachFailed" }] });
     expect(other.applyFormResponseDraft).not.toHaveBeenCalled();
+  });
+});
+
+describe("앞에서 올린 파일", () => {
+  const user = (content: string, attachments?: typeof guide[]) => ({ role: "user", content, attachments });
+  const said = (draft?: object) => ({ role: "assistant", content: "네", draft });
+
+  test("마지막으로 올린 파일을 찾고, 칸에 이미 있으면 넣지 않는다", () => {
+    const files = earlierFiles([user("기안 써 줘", [guide]), said({}), user("첨부는 안들어 갔어요")]);
+    expect(files).toEqual([guide]);
+    const page = (currentValue?: unknown) => ({ getFormResponse: () => ({ formId: "f", formTitle: "", fields: [{ fieldId: "f1", label: "첨부 파일", type: "file", currentValue }], responses: {} }), applyFormResponseDraft: jest.fn() });
+    expect(isFilesOnlyTurn(page(), "첨부 파일 넣어 줘", files, true)).toBe(true);
+    expect(formFileNames(page(), files)).toEqual([guide.name]);
+    expect(isFilesOnlyTurn(page([{ originalName: guide.name }]), "첨부 파일 넣어 줘", files, true)).toBe(false);
+    expect(formFileNames(page([{ originalName: guide.name }]), files)).toEqual([]);
+    expect(formFileNames(null, files)).toEqual([]);
+  });
+
+  test("되묻기에 답해 나온 초안도 처음에 올린 파일을 쓴다", () => {
+    const rows = [user("이 내용으로 기안을 작성하고 첨부해 줘", [guide]), said(), user("그대로 해 줘"), said({})];
+    const asked = requestFiles(rows, 3);
+    expect(planFormFileAttach({ fields: [{ fieldId: "f1", label: "첨부 파일", type: "file" }], ...asked }).attach).toEqual([guide]);
+  });
+
+  test("앞 초안이 이미 있으면 첨부를 다시 말했을 때만 쓴다", () => {
+    const rows = (text: string) => [user("기안을 쓰고 첨부해 줘", [guide]), said({}), user(text), said({})];
+    expect(requestFiles(rows("제목만 바꿔 줘"), 3).attachments).toEqual([]);
+    expect(requestFiles(rows("제목을 바꾸고 첨부도 넣어 줘"), 3).attachments).toEqual([guide]);
   });
 });

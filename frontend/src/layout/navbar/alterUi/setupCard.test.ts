@@ -402,6 +402,8 @@ describe("composerAction — 입력창 보내기(버튼·Enter)", () => {
     expect(followUpSkill("sheet")).toBe("sheet-draft");
     expect(followUpSkill("document")).toBe("document-draft");
     expect(followUpSkill("deck")).toBe("deck-draft");
+    // 응답 초안 뒤의 「첨부는 안들어 갔어요」는 도구가 있는 에이전트가 받는다
+    expect(followUpSkill("form-response")).toBe("agent");
   });
 
   it("결과 뒤에도 작업 중·사용량 초과면 보내지 않는다", () => {

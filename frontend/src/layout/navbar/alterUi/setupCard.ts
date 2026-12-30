@@ -158,7 +158,11 @@ export const canStartPrep = ({
  */
 export type ComposerAction = "none" | "send" | "startPrep" | "askChat" | "refineResult";
 
-const REFINES_RESULT: Record<string, "document-draft" | "sheet-draft" | "deck-draft" | "site-draft" | undefined> = { document: "document-draft", sheet: "sheet-draft", deck: "deck-draft", site: "site-draft" };
+/**
+ * 응답 초안 뒤의 말은 에이전트가 받는다. 챗봇에는 도구가 없어 「첨부는 안들어 갔어요」·「금액만 고쳐 줘」에 직접 하라고 답했다(2026-12-30).
+ * 묻기만 한 말도 있어 응답 스킬로 바로 보내지 않는다.
+ */
+const REFINES_RESULT: Record<string, "document-draft" | "sheet-draft" | "deck-draft" | "site-draft" | "agent" | undefined> = { "form-response": "agent", document: "document-draft", sheet: "sheet-draft", deck: "deck-draft", site: "site-draft" };
 /** 결과 뒤에 이어 쓴 말을 받을 스킬. 그 결과를 고치는 길이 없으면 챗봇이다. */
 export const followUpSkill = (prepKind: StartGateInput["prepKind"]) => REFINES_RESULT[prepKind || ""] || "chat";
 
