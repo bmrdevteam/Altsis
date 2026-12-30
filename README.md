@@ -1,769 +1,162 @@
 <p align="center">
- <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" align="center" alt="GitHub Readme Stats" />
- <h1 align="center">Altsis</h1>
- <p align="center">모든 학교를 위한 대안적인 학교 정보 시스템</p>
+  <img width="100" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis 로고" />
 </p>
-  <p align="center">
-    <a href="https://github.com/bmrdevteam/Altsis/blob/62cbf4be719fe13160df48a08d495215c9cac272/LICENSE">
-      <img alt="Tests Passing" src="https://img.shields.io/badge/license-MIT-blue.svg?style=" />
-    </a>
-    <a href="https://github.com/bmrdevteam/Altsis">
-      <img alt="count" src="https://img.shields.io/github/languages/top/bmrdevteam/Altsis?color=gold"/>
-    </a>
-    <a href="https://github.com/bmrdevteam/Altsis">
-      <img alt="count" src="https://img.shields.io/github/languages/count/bmrdevteam/Altsis?color=gold"/>
-    </a>
-    </a>
-    <a href="https://github.com/bmrdevteam/Altsis/graphs/contributors">
-      <img alt="GitHub Contributors" src="https://img.shields.io/github/contributors/bmrdevteam/Altsis?color=violet" />
-    </a>
-    <a href="https://github.com/bmrdevteam/Altsis/issues">
-      <img alt="Issues" src="https://img.shields.io/github/issues/bmrdevteam/Altsis?color=violet" />
-    </a>
-    <a href="https://github.com/bmrdevteam/Altsis/pulls">
-      <img alt="GitHub pull requests" src="https://img.shields.io/github/issues-pr/bmrdevteam/Altsis?color=violet" />
-    </a>
-    <a href="https://github.com/bmrdevteam/Altsis">
-      <img alt="commit-activity" src="https://img.shields.io/github/commit-activity/t/bmrdevteam/Altsis?style=&logo=&logoColor=&color=0088ff&label=commits" />
-    </a>
-    <a href="https://github.com/bmrdevteam/Altsis">
-      <img alt="commits-since" src="https://img.shields.io/github/commits-since/bmrdevteam/Altsis/latest?color=0088ff" />
-    </a>
-    <br />
-    
-# 목차 <!-- omit in toc -->
 
-- [:smile: 안녕하세요!](#안녕하세요-)
-    - [역사](#역사)
-    - [특징](#특징)
-- [:computer: 설치해 봅시다!](#설치해-봅시다)
-    - [Clone](#clone)
-    - [Backend](#backend)
-    - [Frontend](#frontend)
-    - [초기 설정](#초기-설정)
-- [:keyboard: 어떻게 사용하나요?](#어떻게-사용하나요)
-    - [관리자 기능](#관리자-기능)
-    - [사용자 기능](#사용자-기능)
-- [:bulb: 개발을 위한 정보!](#개발을-위한-정보)
-    - [서버](#서버)
-    - [데이터베이스](#데이터베이스)
-    - [파일 저장소](#파일-저장소)
-    - [배포](#배포)
-    - [API](#api)
-    - [LOGGING](#logging)
-- [:open_hands: 직접 설치하기 어려운 경우](#직접-설치하기-어려운-경우)
-- [:books: 문서들은 어디에?](#문서들은-어디에)
-- [:heart: 기여하는 방법](#기여하는-방법)
+<h1 align="center">Altsis</h1>
 
-# 안녕하세요! <!-- omit in toc -->
+<p align="center">모든 학교를 위한 대안적인 학교 정보 시스템</p>
 
-> [!IMPORTANT]
-> 안녕하세요!
-> **Altsis(Alternative School Information System)는** 모든 학교를 위한 대안적인 학교 정보 시스템입니다!
+<p align="center">
+  <a href="https://github.com/bmrdevteam/Altsis/releases"><img alt="릴리즈" src="https://img.shields.io/github/v/release/bmrdevteam/Altsis?color=0088ff&label=release" /></a>
+  <a href="./LICENSE"><img alt="MIT 라이선스" src="https://img.shields.io/badge/license-MIT-blue.svg" /></a>
+  <a href="https://github.com/bmrdevteam/Altsis/graphs/contributors"><img alt="기여한 사람" src="https://img.shields.io/github/contributors/bmrdevteam/Altsis?color=violet" /></a>
+  <a href="https://github.com/bmrdevteam/Altsis/issues"><img alt="이슈" src="https://img.shields.io/github/issues/bmrdevteam/Altsis?color=violet" /></a>
+</p>
 
-> [!TIP]
-> <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" align="center" alt="GitHub Readme Stats" />
-> - **Alt** : 대안적이고 수준높은 교육을 지향하는 **교육적인 시스템**
-> - **Function Key** : 다양한 기능으로 커스텀 할 수 있는 **맞춤형 시스템**
-> - **Keyboard** : 정보를 체계적으로 다룰 수 있는 **전문적인 시스템**
+<p align="center">
+  <a href="#무엇을-할-수-있나요">기능</a> ·
+  <a href="#어떤-버전을-쓸까요">버전</a> ·
+  <a href="#시작하기">시작하기</a> ·
+  <a href="./documentation/INDEX.md">문서</a> ·
+  <a href="./documentation/en/INDEX.md">English</a> ·
+  <a href="#함께-만들기">함께 만들기</a>
+</p>
 
-## 역사
+---
 
-> [!IMPORTANT]\
-> 2016년 별무리 고등학교 맞춤형 교육 과정을 운영하기 위해 개발한 BLMS를 2022년 같은 학교 교사와 졸업생이 힘을 모아 다양한 학교의 정보를 체계적으로 설계하여 관리 할 수 있는 Altsis를 개발하였습니다. 지금은 AEG를 운영하여 대안적인 학교 관리 시스템이 필요한 많은 학교들에게 보급하기 위해 힘쓰고 있습니다!
+교육과정은 학교마다 다릅니다. 그런데 시스템은 왜 모두 같아야 할까요?
 
-> [!NOTE]
-> - 2016 [별무리학교](http://bmrschool.net) 수강 신청을 위한 맞춤형 학습 관리 시스템 [BLMS](https://github.com/devgoodway/BLMS_OSV) 개발 [@devgoodway](https://github.com/devgoodway)
-> - 2022 BLMS를 발전시킨 [ALTSIS](https://github.com/bmrdevteam/Altsis) 개발 [@devgoodway](https://github.com/devgoodway) [@jessie129j](https://github.com/jessie129j) [@seedlessapple](https://github.com/seedlessapple) and [@O-ye](https://github.com/Yeonwu)
-> - 2023 [ALTSIS](https://github.com/bmrdevteam/Altsis) 오픈 소스 프로젝트 시작 [@devgoodway](https://github.com/devgoodway)
-> - 2024 [AEG](https://github.com/bmrdevteam/Altsis/blob/dev/AEG_README.md) Altsis Educator Group 시작 [@devgoodway](https://github.com/devgoodway)
+**Altsis(Alternative School Information System)** 는 대안학교에서 만든 오픈소스 학교 정보 시스템입니다. 수업과 평가, 학생 기록에서 보드와 결재까지 학교의 일을 한곳에서 합니다. 시간표, 강의계획서, 성적표 같은 양식과 권한은 학교가 직접 정합니다.
 
-## 특징
-> [!IMPORTANT]
-> - 대안학교에서 만든 대안교육을 위한 **대안적인 학교 정보 시스템**
-> - 다양한 학교와 교육과정에 적용 할 수 있는 **유연하고 독창적인 시스템**
-> - 미래 지향적인 교육철학을 실현하는 **교육적인 시스템**
+## 무엇을 할 수 있나요
 
-> [!NOTE]
-> - :school: **아카데미 시스템** : 단 하나의 아카데미에서 복수의 학교 단위 교육 과정 운영 가능
-> - :computer: **맞춤형 시스템** : 시스템 설정과 에디터를 이용해 필요에 맞는 맞춤형 시스템 구성 가능 
-> - :student: **학생 중심 시스템** : 학생이 수업 개설 및 평가 등에도 참여 할 수 있는 학생 중심 시스템
-> - :motorway: **통합 시스템** : 수업, 평가, 기록, 출력, **일정**, **보드**(활동·문서·채팅), **목표**, Alter(AI)를 한 시스템에서 관리
->
-> 설치·운영·기능별 최신 설명은 [`documentation/INDEX.md`](./documentation/INDEX.md)와 앱 **안내**(`/guide`)를 보세요. 아래 사용법은 개요이며, 메뉴 이름은 앱과 맞춰 공식 가이드가 우선입니다.
+이름은 키보드의 Alt 키에서 왔습니다. 기능도 세 개의 키로 나눕니다.
 
-# 설치해 봅시다!
+### Alt: 학교의 기본
 
-> [!IMPORTANT]
-> 배포 환경
-> + :floppy_disk: **Server** : MongoDB, Redis, AWS Ec2, AWS S3를 이용해 서버 구성
-> + :arrow_backward: **Backend** : express를 이용한 REST-ful API
-> + :arrow_forward: **Frontend** : React를 이용한 Node.js 시스템
+수업을 열면 성적표까지 이어집니다. 한 번 쓴 내용이 다음 일로 넘어갑니다.
 
-## Clone
-``` nodejs
+<img src="./.github/readme/alt.webp" alt="수강 신청 화면" width="720" />
+
+- **수업:** 강의계획서로 수업을 열고, 학생이 남은 자리를 보며 수강을 신청합니다.
+- **평가와 기록:** 평가를 쓰고 출석을 적습니다. 상담처럼 수업 밖의 배움도 남깁니다.
+- **문서:** 성적표와 증명서에 문서번호와 학교 서명을 찍어 발급합니다.
+- **맞춤 설계:** 한 아카데미에 여러 학교를 두고, 학교마다 양식을 직접 그립니다.
+
+### Shift: 함께 쓰기
+
+신청, 파일, 이야기가 보드 하나에 모입니다. 학기를 열지 않고 보드만 쓸 수도 있습니다.
+
+<img src="./.github/readme/shift.webp" alt="보드의 활동 화면" width="720" />
+
+- **활동:** 신청서, 설문, 퀴즈, 결재를 받아 표로 봅니다.
+- **드라이브:** 문서, 시트, 발표, 한글 파일을 화면에서 고치고 폴더로 정리합니다.
+- **채팅과 일정:** 보드에서 이야기하고, 일정 옆에 메모와 할 일을 적습니다.
+- **학부모 계정:** 학부모가 자녀의 정보와 보드를 봅니다.
+
+### Ctrl: AI 비서 Alter
+
+Alter가 초안을 쓰고, 선생님이 정합니다.
+
+<img src="./.github/readme/ctrl.webp" alt="Alter가 평가 문장의 초안을 쓴 화면" width="720" />
+
+- **초안:** 안내문과 평가 문장을 학교의 글쓰기 기준에 맞춰 씁니다. 확인을 누르기 전에는 저장하지 않습니다.
+- **말로 시키기:** 일정, 알림, 문서 만들기를 말로 부탁합니다.
+- **권한:** 내가 볼 수 있는 것만 봅니다. AI를 켜고 한도를 정하는 일은 학교가 합니다.
+
+화면 속 학교와 이름은 예시입니다. 기능마다 쓰는 법은 [사용자 가이드](./documentation/user-guide/README.md)와 [관리자 가이드](./documentation/admin-guide/README.md)에 있습니다.
+
+## 어떤 버전을 쓸까요
+
+| 버전 | 브랜치 | 누구에게 |
+|------|--------|----------|
+| [v1.10.0](https://github.com/bmrdevteam/Altsis/releases/tag/v1.10.0) | [`production`](https://github.com/bmrdevteam/Altsis/tree/production) | 지금 [altsis.org](https://altsis.org)에서 운영하는 버전입니다. |
+| [v3.0.0-beta.1](https://github.com/bmrdevteam/Altsis/releases/tag/v3.0.0-beta.1) | [`dev`](https://github.com/bmrdevteam/Altsis/tree/dev) | 다음 버전을 미리 보는 시험판입니다. 아직 운영에는 쓰지 마세요. |
+
+이 글과 [`documentation/`](./documentation/INDEX.md)은 3.0 시험판을 설명합니다. 드라이브, 학부모 계정, Alter처럼 v1.10.0에 없는 기능이 있습니다. 버전마다 달라진 점은 [릴리즈](https://github.com/bmrdevteam/Altsis/releases)에 있습니다.
+
+버전 번호는 이렇게 올립니다.
+
+- **1.10.1:** 운영 중인 버전에서 급한 문제를 고쳤을 때
+- **3.0.0-beta.2:** 다음 시험판을 낼 때
+- **3.0.0:** 3.0을 운영에 올리는 날
+
+## 시작하기
+
+### 설치하지 않고 쓰기
+
+AEG(Altsis Educator Group)가 운영하는 서버에 아카데미를 만들어 쓰는 방법입니다. 신청 방법은 [AEG 안내](./AEG_README.md)에 있습니다.
+
+### 직접 설치하기
+
+Node.js 20, Yarn 1.22, MongoDB, Redis가 필요합니다. 내려받으면 `dev` 브랜치의 3.0 시험판이 열립니다.
+
+```bash
 git clone https://github.com/bmrdevteam/Altsis.git
+cd Altsis
+(cd backend && yarn install)
+(cd frontend && yarn install)
 ```
 
-## Backend
-1. `프로젝트 디렉토리 > backend`로 이동합니다.
-``` nodejs
-cd Altsis\backend
-```
-
-2. 의존성 패키지를 설치합니다. 
-``` nodejs
-yarn
-```
-> [!TIP]
-> OS 환경에 맞게 [yarn](https://yarnpkg.com)을 설치해 둡시다!
-
-3. cross-env, nodemon을 전역으로 설치합니다.
-``` nodejs
-yarn global add cross-env
-yarn global add nodemon
-```
-
-4. `.env` 파일을 생성하고, 필요한 환경 변수 값을 설정합니다.
-
-`Altsis>backend>.env`
-```.env
-# CORS 설정을 위한 Frontend URL : 예시
-URL='http://localhost:3030'
-
-# Backend 서버를 실행할 PORT : 예시
-SERVER_PORT=8080
-
-# MongoDB 클러스터 연결 URI
-DB_URL='mongodb+srv://*********:****************@******.*******.mongodb.net'
-
-# Redis 연결 URI
-REDIS_URL='redis://default:********************************@redis-*****.****.****************.ec2.cloud.redislabs.com:*****'
-
-# Session 저장에 사용할 암호키 (mongoose-encryption)
-session_key='********************************************'
-
-# Google Login에 사용되는 client ID (Google Cloud)
-GOOGLE_CLIENT_ID='*********************************************.apps.googleusercontent.com'
-
-# AWS S3 지역 정보 : 예시
-s3_region='ap-northeast-2'
-
-# S3에 프로필 사진을 저장하기 위한 환경 변수
-# AWS S3 버킷명 : 예시
-s3_bucket='altsis-profile'
-
-# AWS S3 업로드 권한을 가진 IAM의 keyId
-s3_accessKeyId='********************'
-
-# AWS S3 업로드 권한을 가진 IAM의 secretAccessKey
-s3_secretAccessKey='****************************************'
-
-# S3에 파일을 저장하기 위한 환경 변수
-# AWS S3 업로드 권한을 가진 IAM의 keyId : 예시
-s3_bucket2='altsis-files'
-
-# AWS S3 업로드 권한을 가진 IAM의 keyId
-s3_accessKeyId2='********************'
-
-# AWS S3 업로드 권한을 가진 IAM의 secretAccessKey
-s3_secretAccessKey2='****************************************'
-
-# 수강 정보의 평가 정보를 암호화하기 위한 환경 변수 (mongoose-encryption)
-# 공개키(32비트)
-ENCKEY_E=********************************************
-
-# 암호키(64비트)
-SIGKEY_E=****************************************************************************************
-
-# 학생 기록 정보를 암호화하기 위한 환경 변수 (mongoose-encryption)
-# 공개키(32비트)
-ENCKEY_A=********************************************
-
-# 암호키(64비트)
-SIGKEY_A=****************************************************************************************
-
-# 비밀번호 해싱을 위한 설정값 (passport) : 예시
-saltRounds=10
-```
-> [!TIP]
-> - URL은 REST-API를 호출하는 Frontend 서버의 URL입니다.
-> - 환경 변수를 저장하기 위해 MongoDB, Redis, Google Cloud, AWS S3에 환경 설정 및 해당 값을 호출 할 준비를 합니다!
-> - mongoose-encryption를 이용해 세션 및 암호키를 생성하도록 합니다.
-
-5. 서버를 실행합니다.
-``` nodejs
-yarn dev
-```
-
-## frontend
-1. 의존성 패키지를 설치합니다. 
-``` nodejs
-yarn
-```
-
-2. `.env` 파일을 생성하고, 필요한 환경 변수 값을 설정합니다.
-
-`altsis>frontend>.env`
-```.env
-# Google Login에 사용되는 client ID (Google Cloud)
-REACT_APP_GOOGLE_CLIENT_ID='*********************************************.apps.googleusercontent.com'
-
-# Frontend 서버 URL : Backend PORT - 예시
-REACT_APP_SERVER_URL='http://localhost:8080'
-
-# Frontend 서버 PORT - 예시
-PORT=3030
-```
-> [!TIP]
-> - Google Cloud Client ID는 Backend 설정과 동일합니다.
-
-3. 서버를 실행합니다.
-``` nodejs
-yarn start
-```
-
-## 초기 설정
-`root` 아카데미와 첫 소유자 계정은 스크립트로 만듭니다. DB에 문서를 직접 넣거나 비밀번호 검사 코드를 주석 처리할 필요가 없습니다.
+`backend/.env`와 `frontend/.env`를 [개발자 빠른 시작](./documentation/developer-guide/quick-start.md#3-환경변수)대로 만든 뒤, 첫 소유자 계정을 만듭니다.
 
 ```bash
 cd backend
 yarn create-owner --id admin --name 관리자
 ```
 
-비밀번호(8~26자, 특수문자 `!@#$%^&*()` 포함)를 두 번 입력한 뒤, 클라이언트의 아카데미 입장 화면에 `root`를 넣고 로그인합니다. 비밀번호를 잊으면 `yarn create-owner --id admin --reset-password`로 바꿉니다.
+터미널 두 개를 `Altsis` 폴더에서 열어 하나씩 실행합니다.
 
-> [!TIP]
-> 처음이라면 빠른 시작 문서를 따라가세요.
-> - [개발자 빠른 시작](./documentation/developer-guide/quick-start.md) — 로컬 실행부터 첫 PR까지
-> - [관리자 빠른 시작](./documentation/admin-guide/quick-start.md) — 아카데미 생성부터 첫 학기 활성화까지
-> - [초기 설정](./documentation/getting-started/initial-setup.md) — 소유자 계정 자세히
+```bash
+cd backend && yarn dev
+```
 
-# 어떻게 사용하나요?
-> [!IMPORTANT]
-> 시스템을 운영하기 위한 관리자 기능과 데이터를 활용하는 사용자 기능이 있습니다. 단계별 화면 이름은 [사용자 가이드](./documentation/user-guide/README.md)·[관리자 가이드](./documentation/admin-guide/README.md)가 현재 앱과 같습니다.
+```bash
+cd frontend && yarn start
+```
 
-## 관리자 기능
+브라우저에서 `http://localhost:3030`을 열고 아카데미 이름에 `root`를 넣어 로그인합니다. 학교 서버에 올리는 방법은 [배포 및 운영](./documentation/deployment/README.md)을 보세요.
 
-> [!IMPORTANT]
-> :gear: 관리자 : ⚫ 시스템 관리자(owner), 🔴 아카데미 관리자(admin), 🔵 학교 관리자(manager)
+## 어디부터 읽을까요
 
-## 아카데미
-### 아카데미 생성 ⚫
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CAcademy](https://github.com/bmrdevteam/school-information-system/assets/19641212/eb46c17a-74cb-40a7-b353-4e2d3c49edea)
->  
-> </details>
+| 나는 | 먼저 볼 곳 |
+|------|-----------|
+| 처음 써 보는 사람 | [따라 하기](./documentation/learn/open.md) |
+| 수업을 맡은 교사 | [화면 둘러보기](./documentation/user-guide/README.md) |
+| 학생 | [학생의 한 학기](./documentation/user-guide/student.md) |
+| 학부모 | [학부모가 보는 화면](./documentation/user-guide/parent.md) |
+| 학교를 준비하는 관리자 | [관리자 빠른 시작](./documentation/admin-guide/quick-start.md) |
+| 서버를 설치하는 사람 | [설치 가이드](./documentation/getting-started/installation.md) |
+| 개발에 참여하는 사람 | [개발자 빠른 시작](./documentation/developer-guide/quick-start.md) |
 
-### 백업 ⚫🔴
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> https://github.com/bmrdevteam/school-information-system/assets/19641212/10ed8af1-3797-4524-9df9-ca0326532ead
->  
-> </details>
+## 어떻게 만들었나요
 
-## 학교
-### 학교 생성 🔴
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CSchool](https://github.com/bmrdevteam/school-information-system/assets/19641212/45c09a4c-f6fc-4f1c-8872-8e5061f0f964)
->  
-> </details>
+| 자리 | 쓰는 것 | 자세히 |
+|------|---------|--------|
+| 화면 | React, TypeScript | [프론트엔드](./documentation/developer-guide/frontend.md) |
+| 서버 | Node.js, Express | [백엔드](./documentation/developer-guide/backend.md) |
+| 데이터 | MongoDB, Redis | [데이터베이스](./documentation/architecture/database.md) |
+| 파일 | AWS S3 | [파일 저장소](./documentation/architecture/file-storage.md) |
+| 배포 | GitHub Actions, Docker, AWS | [CI/CD](./documentation/deployment/ci-cd.md) |
 
-### 사용자 계정 생성 🔴
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CUsers](https://github.com/bmrdevteam/school-information-system/assets/19641212/5159672d-5c41-4b56-878f-9d6b00416a6e)
->  
-> </details>
+아카데미마다 데이터베이스를 따로 둡니다. API는 [API 레퍼런스](./documentation/api-reference/README.md)에 있습니다.
 
-### 사용자 학교에 등록 🔴
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CUserSchool](https://github.com/bmrdevteam/school-information-system/assets/19641212/c9950fcc-178d-4d76-a935-13b66d41718e)
->  
-> </details>
+## 걸어온 길
 
-## 학기
-### 학기 생성 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CSeason](https://github.com/bmrdevteam/school-information-system/assets/19641212/4c1e65ef-2c6d-4868-b107-922d88fcfa27)
->  
-> </details>
+- **2016:** [별무리학교](http://bmrschool.net) 수강 신청을 위한 학습 관리 시스템 [BLMS](https://github.com/devgoodway/BLMS_OSV)를 만들었습니다. [@devgoodway](https://github.com/devgoodway)
+- **2022:** 교사와 졸업생이 함께 BLMS를 발전시켜 Altsis를 만들었습니다. [@devgoodway](https://github.com/devgoodway) [@jessie129j](https://github.com/jessie129j) [@seedlessapple](https://github.com/seedlessapple) [@O-ye](https://github.com/Yeonwu)
+- **2023:** Altsis를 오픈소스로 공개했습니다.
+- **2024:** 다른 학교에 보급하는 교육자 모임 [AEG](./AEG_README.md)를 시작했습니다.
+- **2026:** AI 비서 Alter를 더하고, 3.0 시험판을 공개했습니다.
 
-### 학기 복사하여 생성 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CCopySeason](https://github.com/bmrdevteam/school-information-system/assets/19641212/74abc4ee-f23c-4638-b759-4f267dcabca1)
->  
-> </details>
+## 함께 만들기
 
-### 학기에 사용자 등록 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CRegistration](https://github.com/bmrdevteam/school-information-system/assets/19641212/8acb70bf-e71f-492c-af83-96bd71ea153e)
->  
-> </details>
+고칠 점이나 바라는 기능은 [이슈](https://github.com/bmrdevteam/Altsis/issues)에, 묻고 싶은 것은 [토론](https://github.com/bmrdevteam/Altsis/discussions)에 남겨 주세요. 코드를 고쳤다면 `dev` 브랜치로 풀 리퀘스트를 보냅니다.
 
-### 학기 교과목 설정 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![USeasonSubject](https://github.com/bmrdevteam/school-information-system/assets/19641212/bd4e9529-6599-4b6f-990a-47ccfaa9645f)
->  
-> </details>
+- [기여 가이드](./CONTRIBUTING.md)
+- [행동 강령](./CODE_OF_CONDUCT.md)
+- [보안 정책](./SECURITY.md)
 
-### 학기 강의실 설정 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![USeasonClassrooms](https://github.com/bmrdevteam/school-information-system/assets/19641212/74806d0f-a085-4552-9b05-52a57cd58866)
->  
-> </details>
+## 라이선스
 
-## 양식
-### 평가 양식 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![UFormEvaluation](https://github.com/bmrdevteam/school-information-system/assets/19641212/2606d9c6-2545-49cc-9686-8455a8af6056)
->  
-> </details>
-
-### 기록 양식 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![USchoolFormArchive](https://github.com/bmrdevteam/school-information-system/assets/19641212/1752d599-6321-4d67-963c-c3bcf0d601e5)
->  
-> </details>
-
-### 시간표 양식 (에디터⚠️) 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![UFormTimetable](https://github.com/bmrdevteam/school-information-system/assets/19641212/6fb3ae8d-a5c3-4d7d-a8ea-9a363fbce7ef)
->  
-> </details>
-
-### 강의계획서 양식 (에디터⚠️) 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![UFormSylabus](https://github.com/bmrdevteam/school-information-system/assets/19641212/8590ef3c-6d99-44e9-9480-d1f7855152b3)
->  
-> </details>
-
-### 출력 양식 (에디터⚠️)🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CFormPrint](https://github.com/bmrdevteam/school-information-system/assets/19641212/9709fe06-8ada-4a34-85ca-4bfbdd6e22b1)
->  
-> </details>
-
-## 권한
-### 학기 권한 설정 🔵
-> [!NOTE]
-> 1. 수업 개설 권한 
-> 2. 수강신청 권한
-> 3. 평가 권한
-
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![USeasonPermission](https://github.com/bmrdevteam/school-information-system/assets/19641212/12786622-07bd-445d-a18f-a8d5e994bd1c)
->  
-> </details>
-
-### 학기 활성화/비활성화 🔵
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![UActivateSeason](https://github.com/bmrdevteam/school-information-system/assets/19641212/f31f4561-49aa-4c4f-b882-732a3da6d1a3)
->  
-> </details>
-
-## 사용자 기능
-> [!IMPORTANT]
-> :smile: 사용자 : 학생(student), 교사(teacher)
->
-> 사이드바: **일정**, **수업**(개설·수강 신청·전체 목록·강의실 현황), **기록**, **문서**, **보드**, (관리자) **관리**. 상단: 검색, 학기, 알림, 채팅, **Alter**.
-
-## 수업
-### 강의계획서 생성 ⚪
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CSyllabus](https://github.com/bmrdevteam/school-information-system/assets/19641212/82c1e603-ccc0-4272-a9b8-44cc67a3ecf9)
->  
-> </details>
-
-### 수강 신청 ⚪
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CEnrollment](https://github.com/bmrdevteam/school-information-system/assets/19641212/0a46bc38-e72c-46cf-ac60-3a8eaae85b06)
->
-> ⭐ 수강신청이 몰리는 경우 아래와 같이 수강신청 대기창이 활성화된다.
->
-> https://github.com/bmrdevteam/school-information-system/assets/19641212/7d8e473f-40dd-4935-9076-a136c227bf94
-> </details>
-
-### 수업 초대 ⚪
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CEnrollmentByMentor](https://github.com/bmrdevteam/school-information-system/assets/19641212/4e4c8f5a-7b98-4bfe-91ac-1b5f0a9e8fe4)
->  
-> </details>
-
-### 평가 ⚪
-> [!IMPORTANT]
->❗ 기본적으로 교과목이 같은 수업은 한 학기 내에서 평가 정보가 동기화되고, 평가 단위가 '학년도'인 평가 항목은 한 학년도 내에서 평가 정보가 동기화된다.
-
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> - 평가
-> ![CEvaluation](https://github.com/bmrdevteam/school-information-system/assets/19641212/cdf858d6-8e6a-462e-8afa-4cde7d7486b5)
-> 
-> - 평가 동기화
-> ![CEvaluation2](https://github.com/bmrdevteam/school-information-system/assets/19641212/39a4fc73-96a9-4d9b-975a-6d83251f661c)
-> 
-> </details>
-
-
-## 기록
-### 누적 기록 입력 ⚪
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![UArchive1](https://github.com/bmrdevteam/school-information-system/assets/19641212/26c4cf0e-6a3e-4b16-947e-c2110d13f377)
->  
-> </details>
-
-
-### 단일 기록 입력 ⚪
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![UArchive2](https://github.com/bmrdevteam/school-information-system/assets/19641212/330a8e86-d0ad-4024-ba1e-f75b2dce440d)
->  
-> </details>
-
-## 문서
-### 문서 조회 ⚪
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![RDocument](https://github.com/bmrdevteam/school-information-system/assets/19641212/3c896f56-7a55-49b4-ba1c-93ee5db03eeb)
->  
-> </details>
-
-## 편의 기능
-### 일정 ⚪
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> https://github.com/bmrdevteam/school-information-system/assets/19641212/1006af77-a1d3-422a-9362-26da06421450
->  
-> </details>
-
-### 보드 ⚪
-활동(양식·퀴즈·평가 모드), 문서, 채팅, 전역 할 일. 학기 없이 학교 보드만 쓸 수 있습니다. → [보드 가이드](./documentation/user-guide/boards.md)
-
-### 사용자 검색 ⚪
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![UserSearch](https://github.com/bmrdevteam/school-information-system/assets/19641212/bbcd381b-4c3b-40bc-b00b-9100e412979a)
->  
-> </details>
-
-### 알림 ⚪
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![CNotification](https://github.com/bmrdevteam/school-information-system/assets/19641212/e6232191-9b7b-4955-b361-1ad51aa3ac8f)
->  
-> </details>
-
-# 개발을 위한 정보!
-## 서버
-> **Node.js**
-
-### 서버 구조
-> [!IMPORTANT]
-> 프로젝트는 다음과 같은 구조로 이루어져 있습니다.
->
-> - 라우트(Route): HTTP 요청을 라우팅합니다.
-> - 컨트롤러 (Controller): 라우팅된 요청을 처리합니다. 데이터베이스와 상호작용하며 필요한 데이터 처리를 수행합니다.
-> - 모델 (Model): 데이터베이스에 저장될 데이터 스키마를 설정합니
-
-## 데이터베이스
-> [!NOTE]
-> - **MongoDB Cloud**: 메인 DB입니다.
->   - 학교 데이터는 관계가 많아서 sql이 적합할 수 있지만 서비스의 가장 큰 특징인 커스터마이징 기능을 살리기 위해서는 객체 형태로 저장할 수 있는 MongoDB가 적합하다고 판단했습니다. 
-> - **Redis Cloud**: 일시적이고 빠르게 가져와야 하는 데이터를 저장합니다.
->   - 로그인 세션 저장
->   - 알림 수신 시 실시간 알림을 위한 소켓 정보 저장
->   - 수강신청 시 실시간 대기번호 전송을 위한 소켓 정보 저장
-
-### 데이터베이스 구조
-> [!IMPORTANT]
-> - MongoDB 클러스터 내에 두 종류의 데이터베이스가 있습니다.
->   - 루트 DB(`root`): 아카데미 도큐먼트와 소유자 권한을 가진 사용자 도큐먼트가 저장된다.
->   - 아카데미 DB(`{academyId}-db`): 가입된 아카데미별로 도큐먼트가 저장된다. ex) `knu-db`
-> - 각 데이터베이스에는 동일한 구조의 컬렉션이 생성됩니다.
-
-> [!NOTE]
-> **루트 DB**
-> 
-> - academies: 가입된 아카데미 
-> - users: 아카데미를 생성/관리할 수 있는 소유자 계정 
-
-> [!NOTE]
-> **아카데미 DB**
-> 
-> - users: 관리자 계정을 포함한 아카데미 사용자 계정
-> - schools: 학교 정보
->   - 학교 별로 기록 양식을 설정할 수 있습니다.
-> - seasons: 학교에 생성된 학기 정보
->   - 학기 별로 권한과 양식을 설정할 수 있습니다.
->   - 권한: 수업 개설/수강신청/평가 권한
->   - 양식: 강의실, 교과목, 강의계획서 양식, 평가 양식
-> - registrations: 학기 등록 정보
->   - user A, school B, season C가 있을 때 user A를 school B에 등록한 후에 season C에 학생 또는 선생으로 등록할 수 있습니다. 
-> - syllabus: 강의계획서
-> - enrollment: 수강 정보
->   - user A, syllabus B가 있을 때 user A가 B 수업에 수강신청을 하면 enrollment C가 생성됩니다.
->   - 수강 정보에는 평가 정보(evaluation)가 포함되고, 평가 정보는 암호화되어 저장됩니다.
-> - archive: 기록 정보
->   - 학교 사용자에 대한 기록 정보를 저장합니다
->   - 암호화되어 저장됩니다
-> - forms: 양식
->   - 학교 별로 강의계획서, 시간표, 문서 등의 양식을 생성하고 정의합니다
-> - notification: 알림
->   - 수업의 멘토인 선생님은 수강생들에게 알림을 전송할 수 있습니다
-
-### 01 MongoDB Atlas | 메인 DB
-> [!NOTE]
-> **There are two types of DB**; Root DB and academy DB
-> - Root DB(`root-db`)
->     - 아카데미 도큐먼트와 사용자(소유자) 도큐먼트가 저장된다.
-> - Academy DB(`{academyId}-db`)
->     - 아카데미 관련 도큐먼트가 저장된다.
->         - 학교, 사용자(관리자, 매니저, 멤버), 학기, …
-
-### 데이터 모델 설계
-> [!NOTE]
-> - https://bmrdevteam.github.io/altsis-docs/api/Models.html
-> - `backend>models` 폴더 내의 각 모델 파일에서 jsdoc으로 문서를 정의한다
-> - `npm run jsdoc` 실행 시 `backend>docs`에 html 파일이 생성됨 -> 이를 개발 문서 업로드 레포에 업로드한다
-
-### 02 Redis Cloud | 캐시 DB
-> [!NOTE]
-> - 로그인 세션 저장
-> - 알림 수신 시 실시간 알림을 위한 소켓 정보 저장
-> - 수강신청 시 실시간 대기번호 전송을 위한 소켓 정보 저장
-
-### 03 AWS S3 | 파일 저장소
-> [!NOTE]
-> - 프로필 사진 
-> - 기록 파일 
-> - 아카데미 백업 파일
-> - 로그 
-
-## 파일 저장소
-> [!NOTE]
-> - **AWS S3**
->   - 프로필 사진 버킷
->     - `/original/` 경로에 프로필 사진 업로드되면 AWS Lambda가 트리거되어 사진을 리사이징하고 `/thumb/` 경로에 저장됩니다.
->   - 아카데미 파일 버킷
->     - 학생 기록(archive) 파일 저장 
->     - 백업 파일 저장
->   - 로깅 버킷
->     - `/raw/` 경로에 배포 환경 로그가 실시간으로 저장됩니다.
->     -  정각이 되면 AWS Lambda가 트리거되어 전날의 로그를 `/yyyy-mm-dd/` 경로로 옮깁니다.
-
-## 배포
-### 배포 환경
-> [!NOTE]
-> - **AWS S3**: 클라이언트가 빌드되어 배포됩니다.
-> - **AWS CloudFront**: 클라이언트에 도메인 주소를 적용해고 https 통신을 적용하기 위해 사용합니다. 
->   - 캐싱으로 속도 향상에 이점을 줄 수 있지만 현재는 변경사항을 바로 적용하기 위해 적용하지 않았습니다.
-> - **AWS EC2, Docker**: EC2 인스턴스에 Docker로 서버 컨테이너가 실행됩니다.
-> - **ALB**: https 통신을 적용하기 위해 사용합니다. 
->   - Auto Scaling도 고려했으나 적용하지 않았습니다.
-
-## 배포 설계 | AWS
-### 클라이언트 배포
-> [!NOTE]
-> - AWS S3
-> - AWS CloudFront
-> - AWS Route53
-> - AWS Certificate Manager(ACM)
-    - https 통신을 위한 SSL 인증서 발급
-
-### 서버 배포
-> [!NOTE]
-> - AWS EC2
-> - AWS ALB(Application Load Balancer)
->     - https 통신을 위해 적용함
-> - AWS Route53
->     - 서브도메인으로 서버 주소 할당
-
-## CI/CD | Gihub Actions
-### 배포용 Access Token을 발급받고 Github secret에 등록 방법
-> [!NOTE]
-> 1. Personal Access Token 생성:
->   - GitHub 계정으로 로그인합니다.
->   - 오른쪽 상단의 프로필 사진을 클릭하고, "Settings"로 이동합니다.
->   - 왼쪽 메뉴에서 "Developer settings" 아래의 "Personal access tokens"을 선택합니다.
->   - "Generate token"을 클릭하고 필요한 권한을 선택합니다.
->   - 배포에 필요한 권한을 선택해야 하며, worlflow, write:packages, delete:packages를 선택합니다.
->   - 토큰을 생성하고 안전한 장소에 복사합니다.
-> 2. GitHub Secrets에 등록:
->   - 레포지토리로 이동하여 "Settings"를 클릭합니다.
->   - 왼쪽 메뉴에서 "Secrets"를 선택하고, "New repository secret"을 클릭하여 새로운 시크릿을 추가합니다.
->   - 시크릿 이름(GHCR_TOKEN_아이디)을 지정하고, 앞서 생성한 Personal Access Token 값을 입력합니다.
-
-### 클라이언트 배포 자동화
-> [!NOTE]
-> - See `.github > workflows > frontend-pipeline.yml`
-> - frontend 브랜치에 push가 일어나면 배포가 시작됨
-> - CI/CD
->     1. Github container registry에서 캐시 받아옴
->     2. Github secrets에 저장된 값으로 .env파일 생성
->     3. 모듈 설치 후 빌드
->     4. 빌드 파일 s3 클라이언트 배포용 버켓에 업로드
->     5. 슬랙 알림
-
-### 서버 배포 자동화
-> [!NOTE]
-> - See `.github > workflows > backend-pipeline.yml`
-> - backend 브랜치에 push가 일어나면 배포가 시작됨
-> - CI
->     1. GitHub 컨테이너 레지스트리에 로그인
->     2. Github secrets에 저장된 값으로 .env파일 생성
->     3. `bakcend>Dockerfile`로 Docker image 빌드하고 Github container registry에 push
->     4. 슬랙 알림
-> - CD
->     1. action runner로 등록된 ec2에서 실행됨
->     2. Github container registry에 로그인 후 Docker image pull
->     3. Docker container 실행
->         - `--restart on-failure` 옵션으로 서버가 다운됐을 때 자동으로 재실행되도록 설정
->     4. 슬랙 알림
-
-## API
-### API 문서
-> [!NOTE]
-> - https://bmrdevteam.github.io/altsis-docs/api/APIs.html
-> - `backend>controllers` 폴더 내의 각 컨트롤러 파일에서 jsdoc으로 문서를 정의한다
-> - `npm run jsdoc` 실행 시 `backend>docs`에 html 파일이 생성됨 -> 이를 개발 문서 업로드 레포에 업로드한다
-
-### 클라이언트에서 API 호출하는 방법
-> [!NOTE]
-> - `frontend>...>hooks>useAPIv2` 훅으로 API를 정의하고 호출할 수 있다
-> - `useAPIv2`에서 사용하는 API 이름과 API 문서에서의 API 이름은 동일하다
-
-### API 버그 해결 예시
-> [!NOTE]
-> 1. 학기 생성 기능에 버그 발견
-> 2. 클라이언트에서 학기 생성에 어떤 API를 사용하는지 확인한다 ex) CSeason API
-> 3. API 문서에서 CSeason API를 찾고 요청을 제대로 보냈는지 확인
-> 4. 요청을 제대로 보냈다면 backend 폴더에서 "CSeason"을 검색하여 해당 API 코드 확인
-> 5. 응답에 에러 메시지가 있다면 해당 에러 메시지를 보내는 부분을 찾아 원인 파악
-> 6. 버그 수정 후 배포
-
-## LOGGING
-### 로깅 관련 모듈
-> [!NOTE]
-> `winston`, `winston-daily-rotate-file`, `morgan`, `s3-streamlogger-daily`
-
-### 로컬 환경에서의 로깅
-> [!NOTE]
-> - `backend>logs` 폴더에 로그 파일 생성됨
-
-### 배포 환경에서의 로깅
-> [!NOTE]
-> - AWS S3의 로그 버킷에 로그 파일 생성됨
-> - `raw` 폴더에 실시간 로그 기록됨
->     - 실시간 로그 파일 이름은 서버가 실행된 시간으로, 실제 서버가 기록되는 시간과는 무관하다
-> - 매일 자정에 AWS Lambda 스케줄러가 실행되어 전날 로그를 `archived` 폴더로 옮긴다
->     - ex) 2023년 1월 10일에 기록된 로그는 2023년 1월 11일 자정에 `archived/2023-01-10` 폴더로 옮겨진다
- 
-### 로그 구성
-> [!NOTE]
-> 요청 시각, http, http 버전, ip 주소, user.academyId, user._id, method(POST, GET, ...), url, req.body, res.status, response time(ms), referrer, user agent
-
-# 직접 설치하기 어려운 경우
-> [!IMPORTANT]
-> Altsis는 오픈 소스 프로젝트이기 때문에 사용자가 직접 서버에 설치하여 이용 할 수 있습니다. 하지만 직접 설치하기 어려운 경우 이미 서버를 이용하고 있는 관리자에게 요청하여 아카데미를 발급받아 이용 할 수도 있습니다. 아래는 아카데미 서버를 제공하는 단체의 안내입니다.
-
-> [!TIP]
-> - AEG(Altsis Educator Group)는 별무리학교에서 운영하는 Altsis 서버(https://altsis.org) 를 임대하여 학교(또는 단체)에서 제공하는 역할을 합니다. 자세한 사항은 [AEG](https://github.com/bmrdevteam/Altsis/blob/dev/AEG_README.md) 문서를 확안하세요.
-
-# 문서들은 어디에?
-> [!IMPORTANT]
-> 공식 문서는 저장소의 [`documentation/INDEX.md`](./documentation/INDEX.md)에서 시작합니다. 설치·운영·개발·API 레퍼런스가 여기에 정리되어 있습니다.
-
-> [!TIP]
-> 관련 문서 바로가기:
-> * [공식 문서 인덱스](./documentation/INDEX.md) — 시작하기, 아키텍처, 관리자/사용자 가이드, 개발자 가이드, API, 배포
-> * [기여 가이드 (CONTRIBUTING)](./CONTRIBUTING.md)
-> * [행동 강령 (CODE_OF_CONDUCT)](./CODE_OF_CONDUCT.md)
-> * [보안 정책 (SECURITY)](./SECURITY.md)
-> * [AEG 안내](./AEG_README.md)
-> * [라이선스 (LICENSE)](./LICENSE)
->
-> 당신의 참여로 [Altsis](https://github.com/bmrdevteam/Altsis)의 시스템 문서를 발전시킬 수 있습니다.
-
-# 기여하는 방법!
-> [!IMPORTANT]
-> 이 프로젝트의 주요 목적은 Altsis의 주요 기능을 더욱 발전 시키고 많은 사람들이 더욱 쉽게 사용하도록 하기 위함입니다. Altsis는 Github를 통해서 개발하게 되는데 이는 오류를 수정하고 코드를 발전시키기 위해 좋은 도구가 됩니다. 반드시 아래 문서를 자세히 읽고 프로젝트에 동참해주세요.
-
-## [Code of Conduct](./CODE_OF_CONDUCT.md)
-> [!TIP]
-> [Code of Conduct](./CODE_OF_CONDUCT.md)는 우리 프로젝트에 참여할 때 지켜야 할 약속과 태도를 기술하고 있습니다.
-
-## 라이센스
-> Altsis is [MIT licensed](./LICENSE).
+[MIT](./LICENSE)
