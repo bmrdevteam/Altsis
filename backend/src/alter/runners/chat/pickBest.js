@@ -29,12 +29,17 @@ const SECOND = "선택: 나";
 
 const plainText = (value) => (typeof value === "string" ? value : JSON.stringify(value));
 const docText = (doc) => `[문서] ${doc.title || ""}\n${plainText(doc.content ?? doc)}`;
+/** 카드에 보이는 칸들. 요약에는 「어디에 냅니다」만 있어, 기안 본문을 보지 못하고 골랐다. */
+const cardRows = ({ details }) => {
+  const rows = (details || []).flatMap((group) => group.fields || []).map((field) => `${field.label}: ${field.value}`);
+  return rows.length ? `\n${rows.join("\n")}` : "";
+};
 /** 한 벌을 사용자에게 보이는 그대로 적는다: 답, 문서, 카드, 물음. */
 export const shown = (result = {}) =>
   [
     `[답]\n${result.text || "(없음)"}`,
     ...[...earlierDocs(result.draft), ...(result.draft ? [{ ...result.draft, earlier: undefined }] : [])].map(docText),
-    result.confirmation ? `[확인 카드]\n${plainText(result.confirmation.summary ?? result.confirmation)}` : "",
+    result.confirmation ? `[확인 카드]\n${plainText(result.confirmation.summary ?? result.confirmation)}${cardRows(result.confirmation)}` : "",
     result.ask ? `[물음]\n${plainText(result.ask)}` : "",
   ]
     .filter(Boolean)

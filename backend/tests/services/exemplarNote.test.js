@@ -51,7 +51,9 @@ test("견본의 이름은 받은 적이 없을 때만 샌 것이다", () => {
   expect(exemplarLeaks("장소: 도서관")).toEqual([]);
 });
 
-test("결재 양식에는 물건을 사는 글일 때만 본문만 보인다", () => {
+test("결재 양식에는 품의·행사 결재·공문의 견본을 본문만 보인다", () => {
+  expect(proposalBodyNote("과학관에 견학을 신청하는 공문 기안해 줘")).toContain("귀 도서관에 전시하고자");
+  expect(proposalBodyNote("체육대회 실시 계획 내부결재 기안문 써 줘")).toContain("(내부결재 기안문)");
   const note = proposalBodyNote("비커 구입 기안 채워 줘");
   expect(note).toContain("소요 예산");
   expect(note).not.toContain("blocks");

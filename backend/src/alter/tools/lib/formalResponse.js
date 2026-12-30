@@ -105,7 +105,10 @@ const simpleValues = (form, answers, docs, facts) => {
       if (data[field._id] === undefined && doc.values[i] && field.type === "text") data[field._id] = doc.values[i];
       else if (data[field._id] !== undefined && !doc.values[i]) doc.values[i] = String(data[field._id]);
     }
-    if (data[field._id] !== undefined) shown.push({ label: field.label, value: shownValue(field, data[field._id]) });
+    if (data[field._id] !== undefined) {
+      const value = shownValue(field, data[field._id]);
+      shown.push({ label: field.label, value, ...(isLong(value) ? { long: true } : {}) });
+    }
   }
   return { data, shown, missing: fields.filter((field) => field.required && field.type !== "checkbox" && (data[field._id] === undefined || data[field._id] === "")).map((field) => field.label) };
 };
@@ -183,8 +186,10 @@ export const buildFormalResponse = (whole, said, { candidates, writer, today, no
   const manual = manualOf(form);
   // 붙임이 있다고 쓴 문서를 파일 없이 올리면 반려된다. 파일은 화면에서만 붙일 수 있으니 저장까지만 한다.
   // 결재자를 모르면 되묻기 전에 쓴 기안부터 보인다(#2883: 결재선만 네 번 되묻고 기안서가 나오지 않았다). 빈 단계로는 제출하지 않는다.
-  const draft = Boolean(said.draft) || unpicked.length > 0 || manual.some((field) => field.required) || (saysAttachment(docs) && manual.some((field) => field.type === "file"));
+  const attached = saysAttachment(docs);
+  const byHand = manual.filter((field) => field.required || (attached && field.type === "file")).map((field) => field.label); // 화면에서 넣어야 낼 수 있는 칸
+  const draft = Boolean(said.draft) || unpicked.length > 0 || byHand.length > 0;
   if (missing.length && !said.draft) return { error: `꼭 채울 자리가 비었습니다: ${quoted(missing)}. 아는 값이면 넣어 다시 부르고, 모르면 사용자에게 한 번에 물으세요(먼저 저장만 원하면 draft: true).` };
   if (!card.length) return { error: "넣을 값이 없습니다." };
-  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...unpicked.map((label) => `결재 ${label}`), ...left], unpicked, manual: manual.map((field) => field.label), draft, line, circulation, unknownCirculation, trimmed: docs.flatMap((doc) => doc.trimmed) };
+  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...unpicked.map((label) => `결재 ${label}`), ...left], blank: missing, unpicked, manual: manual.map((field) => field.label), byHand, draft, line, circulation, unknownCirculation, trimmed: docs.flatMap((doc) => doc.trimmed) };
 };

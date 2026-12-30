@@ -22,6 +22,7 @@ import { FORMAL_FIX, clausesOf, formalAnswerNote, lineTalk, sameCardNote, formal
 import { answerGuide, buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
 import { withFollowUp } from "../lib/publishAsk.js";
 import { settlePeople } from "../lib/formalSaid.js";
+import { nameOf } from "../lib/formalPeople.js";
 import { draftDayLine, saidDatesFirst, withDraftDay } from "../lib/saidDates.js";
 import { closedReason, isWeekdayForm, lastApprovalLine, pickRespondForm, priorResponse, respondCandidates } from "../lib/respondTarget.js";
 import { newNumbers } from "../lib/newNumbers.js";
@@ -83,6 +84,13 @@ const shownInput = (ctx) => openCardOf(ctx)?.items.find((one) => one.toolName ==
  */
 const sameResponse = (hit, prior, first) => `response:${idText(hit.form)}${prior.kind === "more" ? `|${String(first || "").split(" ").join("")}` : ""}`;
 
+/** 만든 카드가 누르면 무엇이 되는지. 채워 내기 스킬(runners/chat/filingDelegate.js)이 답의 끝 문장을 이것으로 적는다. */
+const noteCard = (ctx, built = {}, candidates = []) => {
+  if (!ctx.turnFacts) return;
+  const fixed = (built.line || []).filter((step) => step.mode === "fixed").map((step) => nameOf(step.approver)); // 이미 정해진 사람은 고를 후보가 아니다
+  ctx.turnFacts.filedCard = { draft: Boolean(built.draft), blank: built.blank || built.left || [], unpicked: built.unpicked || [], files: built.byHand || [], first: built.line?.find((step) => step.approver)?.approver?.userName || "", candidates: candidates.map(nameOf).filter((name) => !fixed.includes(name)) };
+};
+
 const proposeFormal = async (ctx, given, hit, lead) => {
   if (isWeekdayForm(hit.form)) {
     return { read: true, summary: `${lead}: 요일마다 회차를 고르는 활동이라 응답 화면에서 채웁니다. 바로가기를 주세요.`, links: [screenLink(hit)] };
@@ -113,6 +121,7 @@ const proposeFormal = async (ctx, given, hit, lead) => {
   const rules = data.document?.length ? await rulesFor(ctx) : null;
   const known = [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard, rules?.text, facts.today.split("-").join(" "), ...built.totals].join("\n");
   const unsaid = newNumbers(built.given, known);
+  noteCard(ctx, built, facts.candidates.approval);
   const at = { board: hit.board.name, title: hit.form.title };
   const notes = [
     say(built.draft ? "say.note.formalDraft" : built.line.length ? "say.note.formalSubmit" : "say.note.responseSeen").text,
@@ -248,6 +257,7 @@ export default defineTool({
     if (!data.answers?.length) return { read: true, summary: `${lead}: 채울 칸입니다. 사용자가 말한 값을 answers에 넣어 submit_form_response를 다시 부르면 확인 카드로 냅니다. 말하지 않은 필수 칸만 한 번에 물으세요.\n${answerGuide(hit.form)}`, links: [screenLink(hit)] };
     const built = buildResponseData(hit.form, data.answers, await simpleFacts(ctx, hit, data));
     if (built.error) return fail(`${lead}: ${built.error}\n칸 목록:\n${answerGuide(hit.form)}`);
+    noteCard(ctx, built);
     if (built.lines.length > FEW_LINES || built.draft || built.manual.length || built.hidden.length) return simpleCard({ hit, prior, built, data });
     const replace = prior.kind === "replace" ? " 이미 낸 내 응답을 이 답으로 바꿉니다." : "";
     return {

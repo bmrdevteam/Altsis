@@ -130,6 +130,15 @@ export const pickTargetLabels = (labels = [], text = "") => {
   });
 };
 
+/**
+ * 부탁한 항목이 모두 쓰여 있으면 그 항목들, 빈 칸이 있으면 []. 어느 항목인지 말하지 않았거나 이 양식에 없는 이름이면 교사 입력 항목 전체로 본다.
+ * 없는 이름(「멘토평가」)이면 견줄 항목이 없어 「17명 모두 이미 작성됨」이라고 거짓으로 답했다(2026-12-30 피클 107묶음).
+ */
+export const fullyWritten = (rows, named, teacherLabels) => {
+  const labels = named.length ? named : teacherLabels;
+  return rows.every((row) => labels.every((label) => !isEmptyEval(row.evaluation[label]))) ? labels : [];
+};
+
 /** 덮어쓰기를 분명히 말했을 때만 이미 쓴 칸도 다시 쓴다. */
 export const wantsRewrite = (text = "") => /(다시\s*써|새로\s*써|덮어|고쳐\s*써|전부\s*다시|모두\s*다시)/.test(String(text));
 
@@ -205,8 +214,9 @@ export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId
   }));
   const targetLabels = pickTargetLabels(teacherLabels, text);
   // 다 쓴 칸을 부탁받으면 어느 수업인지도, 다음에 무엇을 말하면 되는지도 없이 「빈 칸이 있는 학생이 없습니다」로 끝났다(ev-other-course).
-  if (!wantsRewrite(text) && rows.every((row) => targetLabels.every((label) => !isEmptyEval(row.evaluation[label])))) {
-    const cells = targetLabels.join(", ");
+  const written = wantsRewrite(text) ? [] : fullyWritten(rows, targetLabels, teacherLabels);
+  if (written.length) {
+    const cells = written.join(", ");
     return { summary: `「${syllabus.classTitle}」 수강생 ${rows.length}명의 평가(${cells})는 이미 모두 쓰여 있어 바꾸지 않았습니다. 새로 쓰려면 「${syllabus.classTitle} ${cells} 다시 써 줘」라고 말해 주세요. 초안을 먼저 보여 드리고, 저장은 확인하신 뒤에만 합니다.` };
   }
   return {
