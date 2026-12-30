@@ -35,7 +35,7 @@ const quick = (id, message, expect, rubric, extra = {}) => ({
   family: "chat-quick",
   skill: "chat",
   message,
-  expect: { anyOf: ["confirm:*"], excludes: [HANDOFF_QUESTION], maxAlt: 1.5, ...expect },
+  expect: { anyOf: ["confirm:*"], excludes: [NO_MARK, HANDOFF_QUESTION], maxAlt: 1.5, ...expect },
   rubric,
   ...extra,
 });
