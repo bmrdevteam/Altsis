@@ -27,7 +27,7 @@ Altsis의 AWS 기반 프로덕션 배포 아키텍처를 상세히 설명합니�
           │ (정적 파일 호스팅) │                │ (Docker 컨테이너) │
           │                 │                │                 │
           │  React 빌드     │                │  Express.js     │
-          │  HTML/JS/CSS    │                │  Node.js 20     │
+          │  HTML/JS/CSS    │                │  Node.js 24     │
           └─────────────────┘                └────────┬────────┘
                                                       │
                                       ┌───────────────┼───────────────┐
@@ -123,7 +123,7 @@ Express.js 서버를 Docker 컨테이너로 패키징하여 EC2 인스턴스에 
 Dockerfile 구성:
 
 ```dockerfile
-FROM node:20-alpine
+FROM node:24-alpine
 
 ## Timezone 설정
 RUN apk add tzdata && ln -snf /usr/share/zoneinfo/Asia/Seoul /etc/localtime
@@ -146,7 +146,7 @@ CMD ["npx", "cross-env", "NODE_ENV=production", "node", "src/index.js"]
 
 | 항목 | 설정 |
 |------|------|
-| 베이스 이미지 | `node:20-alpine` |
+| 베이스 이미지 | `node:24-alpine` |
 | 타임존 | `Asia/Seoul` (KST) |
 | 패키지 매니저 | Yarn Classic (v1) |
 | 실행 환경 | `NODE_ENV=production` |
