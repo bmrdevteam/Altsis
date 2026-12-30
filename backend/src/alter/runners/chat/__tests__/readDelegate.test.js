@@ -48,7 +48,7 @@ test("읽지 않고 답하거나 넘기면 에이전트가 하고, 도구가 되
   const prepared = turn("내 수업 평가 현황 알려 줘");
   const reads = await findReads({ prepared });
   const go = (replies, run) => answerFromReads({ prepared, reads, run, complete: says(...replies).complete });
-  expect((await go(["<<<ANSWER>>>\n다 됐습니다."])).why).toBe("no-read");
+  expect((await go(["<<<ANSWER>>>\n다 됐습니다.", "<<<ANSWER>>>\n다 됐습니다."])).why).toBe("no-read"); // 한 번은 읽고 답하라고 돌려보낸다
   expect((await go(["<<<PASS>>>"])).why).toBe("pass");
   expect((await go(["표지 없는 답", "여전히 없음"])).why).toBe("unread");
   expect((await go(["표지 없는 답", '<<<READ>>>\n[{"tool":"get_my_todos"}]', "<<<ANSWER>>>\n남은 일은 없습니다."], async () => ({ summary: "없음" }))).text).toBe("남은 일은 없습니다.");
