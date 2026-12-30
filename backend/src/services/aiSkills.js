@@ -181,7 +181,7 @@ import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
-import { say } from "./aiAlterPublic.js";
+import { exemplarNote, say } from "./aiAlterPublic.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
   SKILL_IDS,
@@ -2649,6 +2649,8 @@ ${boardName || "(미지정)"}
 
 ## 에디터 문법 가이드
 ${editorCatalog}
+
+${writeMode === "create" ? exemplarNote(userHint) : ""}
 
 ## 교사 요청
 ${userHint || "(없음)"}

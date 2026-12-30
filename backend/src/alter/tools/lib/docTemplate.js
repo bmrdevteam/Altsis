@@ -1,5 +1,6 @@
 /**
  * 문서를 새로 써 달라는 말이면 쓸 틀을 턴 앞에 찾아 준다: 학교(나만·아카데미)에 저장된 같은 종류의 문서 템플릿, 없으면 기본 틀(잴 때 나아진 종류만).
+ * 가정통신문·보고서·수업안은 기본 틀 대신 잘 쓴 견본 한 편을 준다(core/exemplars.js).
  * 틀이 있으면 모델은 꼴을 정하지 않고 채우기만 한다(core/docSkeletons.js). write_document의 preread다.
  * 다른 학원이 「전체」로 나눈 템플릿은 우리 학교 꼴이 아니라 여기서 고르지 않는다(이름을 말하면 find_templates로 쓴다).
  */
@@ -8,6 +9,7 @@ import { findVisibleTemplate } from "../../../services/templates.js";
 import { isBriefRequest } from "../../core/docContracts.js";
 import { keepChoicesNote } from "../../core/givenChoices.js";
 import { docKindName, docKindOf, readerNoteOf, skeletonOf } from "../../core/docSkeletons.js";
+import { exemplarNote } from "../../core/exemplars.js";
 import { asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
 import { designOf, MARK_RULE } from "./openDesign.js";
 import { docOf } from "./templateDoc.js";
@@ -17,6 +19,8 @@ import { docResponseReadingText } from "../../../services/docResponseText.js";
 const TEXT_MAX = 1100;
 /** 꾸민 템플릿은 덩어리마다 번호가 있어 잘라 싣지 않는다. 이보다 길면 글만 앞부분을 싣는다. */
 const DESIGNED_MAX = 5000;
+/** 견본은 중간에 자르면 본받을 것이 사라지므로 통째로 싣는다. */
+const EXEMPLAR_MAX = 8000;
 const TEMPLATE = "템플릿";
 
 const RULE =
@@ -67,6 +71,8 @@ const loadKindTemplate = async (ctx, message) => {
       data: `템플릿 「${saved.title}」의 틀:\n${content}`,
     };
   }
+  const exemplar = exemplarNote(text);
+  if (exemplar) return { facts: withKindNote(kind, exemplar, text), factsMax: EXEMPLAR_MAX };
   const skeleton = skeletonOf(kind);
   return withKindNote(kind, skeleton ? `이번 문서(${docKindName(kind)})는 아래 틀로 씁니다. ${RULE}\n${skeleton}` : "", text);
 };

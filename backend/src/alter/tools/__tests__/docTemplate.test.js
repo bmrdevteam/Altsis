@@ -31,9 +31,10 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
     expect(note).toContain("## 6. 미제출과 규칙을 어긴 글의 처리");
     expect(note.length).toBeLessThan(1600);
     for (const said of ["회의록으로 정리해 줘", "활동지 만들어 줘"]) expect(await loadDocTemplate(ctx(), said)).toBe("");
-    const lesson = await loadDocTemplate(ctx(), "다음 차시 수업안 짜 줘");
-    expect(lesson).not.toContain("틀로 씁니다");
-    expect(lesson).toContain("모둠 수에 한 모둠의 시간을 곱한");
+    const { facts, factsMax } = await loadDocTemplate(ctx(), "다음 차시 수업안 짜 줘");
+    expect(facts).toContain("<견본>");
+    expect(facts).toContain("모둠 수에 한 모둠의 시간을 곱한");
+    expect(facts.length).toBeLessThan(factsMax);
   });
 
   it("시험 문항은 정답 번호를 섞으라고 하고, 앞 시험지를 고치는 턴에도 말한다", async () => {
