@@ -5,7 +5,7 @@
 
 import { wallStamp } from "./wallTime.js";
 
-export const CONFIRMATION_STATES = { pending: "대기 중", consumed: "승인", cancelled: "취소", expired: "기한 지남" };
+export const CONFIRMATION_STATES = { pending: "대기 중", consumed: "승인", cancelled: "취소", revised: "고친 카드로 바뀜", expired: "기한 지남" };
 
 /** 저장된 시각 → 학교 시각 「12-15 09:30」. 틀린 값이면 "". */
 export const shortStamp = (value, at) => (wallStamp(value, false, at) || "").slice(5);

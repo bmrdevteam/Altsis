@@ -14,6 +14,11 @@ describe("정해 넣은 내용을 알리는 줄", () => {
     expect(out).toContain("문서에 2곳 더 있으니");
     expect(out).not.toContain("우산을");
   });
+  test("넷이면 하나를 숨기지 않고 다 적는다", () => {
+    const out = withTold("만들었습니다.", told.slice(0, 4));
+    expect(out).toContain("우산을 챙겨 오세요");
+    expect(out).not.toContain("곳 더");
+  });
   test("이름표만 다르고 답이 이미 말한 줄은 다시 적지 않는다(#3223 84묶음)", () => {
     expect(withTold("발신은 햇살중학교 김교사로 했습니다.", ["발신: 햇살중학교 김교사"])).toBe("발신은 햇살중학교 김교사로 했습니다.");
   });

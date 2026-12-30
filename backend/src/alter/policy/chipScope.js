@@ -14,7 +14,7 @@ const OPEN_CHIPS = new Set(["", "chat", "agent", "search"]);
 
 const chipSentence = (title) => {
   const name = String(title || "선택한").trim() || "선택한";
-  return `지금은 '${name}' 스킬로 제한된 대화라 이 기능은 실행하지 않았습니다. 에이전트로 이어서 할까요?`;
+  return `'${name}' 스킬이 하지 않는 일입니다. 에이전트로 이어서 할까요?`;
 };
 
 /**
@@ -23,7 +23,7 @@ const chipSentence = (title) => {
  */
 const filingSentence = (title) => {
   const name = String(title || "선택한").trim() || "선택한";
-  return `기안·신청서처럼 이미 있는 양식에 내는 글은 그 양식의 응답 화면에서 씁니다. 지금은 '${name}' 스킬로 제한된 대화라 쓰지 않았습니다. 에이전트로 이어서 할까요?`;
+  return `기안·신청서처럼 이미 있는 양식에 내는 글은 그 양식의 응답 화면에서 씁니다. '${name}' 스킬로는 쓰지 않습니다. 에이전트로 이어서 할까요?`;
 };
 
 /** 점검 칩에 새 글을 쓰라는 말. 뒤에 「에이전트로」 넘김 카드가 붙는다(routes/alterTurnSkill.js handoffAsk). */
