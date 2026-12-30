@@ -9,7 +9,7 @@ const says = (...replies) => {
   return { seen, complete: async (req) => { seen.push(req); return { text: replies[seen.length - 1], usage: { inputTokens: 1, outputTokens: 1 } }; } };
 };
 
-test.each(["이번 학기 내 수업 시간이랑 강의실 정리해 줘", "이번 학기 내 수업마다 수강생이 몇 명인지 알려 줘", "내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
+test.each(["내일 일정 중에 겹치는 거 있어?", "이번 학기 내 수업 시간이랑 강의실 정리해 줘", "이번 학기 내 수업마다 수강생이 몇 명인지 알려 줘", "내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
   expect((await findReads({ prepared: turn(message) })).names).toEqual(["국어 / 문제 해결 보고서"]);
 });
 
@@ -17,7 +17,7 @@ test.each([
   ["쓰는 일", turn("과학 세특 써 줘")],
   ["보내는 일", turn("안 낸 학생들한테 알림 보내 줘")],
   ["채점", turn("퀴즈 채점해 줘")],
-  ["다른 이야기", turn("오늘 급식 뭐야?")],
+  ["다른 이야기", turn("블룸의 교육목표 분류 알려 줘")],
   ["첨부", turn("이 퀴즈 결과 알려 줘", { input: { files: [{ name: "a.csv", text: "1" }] } })],
   ["「진행」 턴", turn("내 수업 평가 현황 알려 줘", { input: { writeTurn: true } })],
 ])("맡지 않는다: %s", async (_name, prepared) => {
@@ -68,6 +68,16 @@ test("결재와 보드 글도 맡고, 드라이브는 학원에서 켰을 때만
   const { seen, complete } = says('<<<READ>>>\n[{"tool":"read_materials","args":{"query":"계획"}}]', "<<<ANSWER>>>\n770,000원입니다.");
   expect((await answerFromReads({ prepared, reads, run, complete })).links).toHaveLength(1);
   expect(seen[1].messages[2].content).not.toContain("계획 열기");
+});
+
+test("갈래를 모르는 「보여 줘」도 먼저 보고, 학생 명단은 학교 관리자일 때만 읽는다", async () => {
+  const message = "학년별 재학생 수를 표로 보여 줘";
+  expect(await findReads({ prepared: turn(message) })).toBeNull();
+  const teacher = await findReads({ prepared: turn("과학 보드에서 댓글 달린 글 보여 줘") });
+  expect(teacher.tools.map((tool) => tool.name)).not.toContain("search_school_users");
+  expect(await findReads({ prepared: turn("모레 아침 8시에 출석 확인하라고 알려 줘") })).toBeNull();
+  const owner = await findReads({ prepared: turn(message, { ctx: { user: { auth: "admin" }, school: { _id: "s1" } } }) });
+  expect(owner.tools.map((tool) => tool.name)).toContain("search_school_users");
 });
 
 test("답에 샌 도구 이름을 지운다", () => {

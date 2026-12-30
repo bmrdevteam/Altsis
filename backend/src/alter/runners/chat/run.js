@@ -21,7 +21,7 @@ import { withPlanUsage } from "../../agent/agentPlan.js";
 import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
 import { dropCard } from "../../tools/lib/openCardRevise.js";
 import { findApp, writeApp } from "./appDelegate.js";
-import { APP_MISS, delegatesDoc, editableDoc, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
+import { ACTIVITY_MISS, APP_MISS, delegatesDoc, editableDoc, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
 import { findActivity, makeActivity, withActivity } from "./activityDelegate.js";
 import { findData, workOnData } from "./dataDelegate.js";
 import { findFiling, writeFiling } from "./filingDelegate.js";
@@ -138,7 +138,7 @@ export const runChatAgent = (args = {}) =>
     const handed = open || filing || grading || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small }); // 문서와 활동을 함께 부탁한 말인지 먼저 본다
     // 새 웹 앱을 만들거나 이 대화의 앱을 고치는 말은 앱 스킬이 HTML을 쓴다(appDelegate.js).
     const app = small && !open && !filing && !grading && !handed.yes ? findApp({ prepared, skillGate: turned.skillGate, made: handed.miss === APP_MISS }) : null;
-    const activity = small && !open && !filing && !grading && !handed.yes && !app ? findActivity({ prepared, skillGate: turned.skillGate }) : null;
+    const activity = small && !open && !filing && !grading && !handed.yes && !app ? findActivity({ prepared, skillGate: turned.skillGate, made: handed.miss === ACTIVITY_MISS }) : null;
     // 첨부한 파일이나 적어 준 수로 셈해 답하는 일은 셈 스킬이 한다(dataDelegate.js).
     const data = small && !open && !filing && !grading && !handed.yes && !app && !activity ? findData({ prepared, skillGate: turned.skillGate }) : null;
     // 수업 평가와 활동 응답을 읽어 답하는 말은 읽기 스킬이 한다(readDelegate.js).

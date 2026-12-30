@@ -14,6 +14,7 @@ import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { asksAboutScreen } from "../../core/turnImages.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { addUsage } from "../../core/usage.js";
+import { canReadSchoolUsers } from "../../policy/schoolUserAccess.js";
 import { allowListedTool } from "../../policy/skillGate.js";
 import { asksToGrade } from "../../routing/rules/grading.js";
 import { asksToWrite } from "../../routing/rules/intent.js";
@@ -30,6 +31,7 @@ import getPendingApprovals from "../../tools/defs/getPendingApprovals.tool.js";
 import readBoardPosts from "../../tools/defs/readBoardPosts.tool.js";
 import readFormResponses from "../../tools/defs/readFormResponses.tool.js";
 import readMaterials from "../../tools/defs/readMaterials.tool.js";
+import searchSchoolUsers from "../../tools/defs/searchSchoolUsers.tool.js";
 import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { loadReadablePairs } from "../../tools/lib/readableForm.js";
@@ -39,11 +41,16 @@ import { strayNumbers } from "./dataDelegate.js";
 import { partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
 
-const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard, getPendingApprovals, readBoardPosts, readMaterials];
+const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard, getPendingApprovals, readBoardPosts, readMaterials, searchSchoolUsers];
 const SUBJECT = ["form", "evaluation", "course", "approval", "board", "drive"];
 const WRITTEN = ["form", "evaluation", "board"];
 const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
+/** 「8시에 출석 확인하라고 알려 줘」는 알림을 만드는 말이다. */
+const REMIND = "라고 알려";
 const DAYS = "일월화수목금토";
+/** 「내일 일정 겹치는 거 있어?」처럼 날을 묻는 짧은 말. 긴 말의 날짜는 글감에 든 것일 때가 많다. */
+const DAY_ASK_CHARS = 60;
+const asksDay = (message, families) => families.includes("schedule") && message.length <= DAY_ASK_CHARS && !asksToWrite(message);
 const MAX_TOKENS = 5000;
 const TURNS = 6;
 const READS = 16;
@@ -59,19 +66,19 @@ const system = (tools, doc) => `당신은 교사의 수업과 평가, 활동 응
 <<<READ>>> 다음 줄에 읽을 것을 JSON 배열로 적습니다. [{"tool":"이름","args":{}}] 답에 필요할 것을 한 번에 모두 적고, 앞에서 읽은 것은 다시 읽지 않습니다.
 <<<ANSWER>>> 다음 줄부터 교사에게 보일 답을 마크다운으로 씁니다.
 ${doc ? `<<<DOC>>> 문서 이름 : 교사가 문서로 만들어 달라고 했으면 답 대신 이 줄만 씁니다. 읽은 결과를 받아 다른 스킬이 문서를 씁니다. 필요한 것을 모두 읽은 뒤에 씁니다. 날짜가 지났거나 빠진 값이 있어도 되묻거나 미루지 않고 넘깁니다. 그런 것은 문서를 쓰는 쪽이 교사에게 알립니다.
-` : ""}<<<PASS>>> 이 줄만 쓰고 끝냅니다. 읽어서 답하는 것 말고 다른 일이 하나라도 있으면 PASS입니다: 저장·전송·알림·설정 바꾸기, 채점, 평가 글(세특)이나 ${doc ? "" : "문서·"}활동 쓰기, 문서 두 편 이상, Altsis 쓰는 법이나 화면 위치 묻기, 아래 것으로 읽을 수 없는 자료(출결, 학생 기록, 학생 명단, 구글 드라이브, 학교 규정). 답에 붙일 학생 안내 문구 한두 문장을 써 달라는 것은 PASS가 아닙니다.
+` : ""}<<<PASS>>> 이 줄만 쓰고 끝냅니다. 읽어서 답하는 것 말고 다른 일이 하나라도 있으면 PASS입니다: 저장·전송·알림·설정 바꾸기, 채점, 평가 글(세특)이나 ${doc ? "" : "문서·"}활동 쓰기, 문서 두 편 이상, Altsis 쓰는 법이나 화면 위치 묻기, 아래 것으로 읽을 수 없는 자료(출결, 학생 기록, ${tools.includes(searchSchoolUsers) ? "" : "학생 명단과 학생 수, "}구글 드라이브, 학교 규정). 답에 붙일 학생 안내 문구 한두 문장을 써 달라는 것은 PASS가 아닙니다.
 
 읽을 수 있는 것
 ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(jsonSchemaFromZod(tool.input).properties || {})}`).join("\n")}
 
 답을 쓰는 법
 - 물은 것의 답을 첫 문장에 씁니다. 수업이나 학생이 여럿이면 표로 보입니다. 부탁한 것을 하나도 빠뜨리지 않습니다.
-- 이름·수·날짜는 읽은 결과의 것만 씁니다. 결과에 없는 것은 없다고 짧게 말하고 짐작하지 않습니다. mustSay가 있으면 그 사실을 답에 넣습니다.
+- 이름·수·날짜는 읽은 결과의 것만 씁니다. 결과에 없는 것은 없다고 짧게 말하고 짐작하지 않습니다. 물은 것이 읽을 수 없는 것이면(다른 사람의 개인 일정, 점수 평균) 그 말을 첫 문장에 씁니다. mustSay가 있으면 그 사실을 답에 넣습니다.
 - 수업 전체를 점검해 달라면 평가와 활동 제출을 모두 읽고, 맡은 수업을 하나도 빠뜨리지 않습니다. 다 된 수업은 다 됐다고 적습니다. 체험학습 신청이나 기안처럼 낼 사람만 내는 양식은 읽지 않고 말하지도 않습니다.
 - 교사가 채우는 빈 평가와 학생이 쓰는 빈 항목, 활동 미제출은 서로 다른 것이니 나누어 적습니다.
 - 오늘이나 이번 주에 할 일을 묻거나 급한 차례를 물으면 get_my_day를 읽고, 거기 적힌 안 낸 사람 수를 함께 적습니다. 다 낸 활동은 할 일에 넣지 않습니다. 할 일 목록에 있다는 것만으로 안 낸 사람이 있다고 쓰지 않습니다. 이미 지난 수업·회의·상담은 할 일이 아닙니다.
 - 할 순서를 물으면 마감이 가까운 것부터 까닭과 함께 적습니다. 지난 마감과 남은 마감을 가릅니다.
-- 파일이나 보드 글의 내용을 물으면 찾는 데서 멈추지 말고 그 글을 열어 읽은 뒤 답합니다. 찾지 못했으면 무엇으로 찾았는지 말합니다.
+- 파일이나 보드 글의 내용을 물으면 찾는 데서 멈추지 말고 그 글을 열어 읽은 뒤 답합니다. 찾지 못했으면 무엇으로 찾았는지 말합니다. 말한 이름이 둘 이상에 맞으면(「과학 보드」에 「1학년 과학」과 「2학년 과학」) 하나를 고르지 말고 모두 읽어 답합니다.
 - 학생이 쓴 답을 물으면 쓴 대로 전하고, 쓰지 않은 내용이나 평가를 더하지 않습니다. 전할 답이 「…」로 끊겼으면 READ로 그 문항 번호를 question에 넣어 다시 읽습니다. 다시 읽어도 끊겼을 때만 뒤가 더 있다고 알립니다.
 - 학생 안내 문구에는 다른 학생의 이름을 넣지 않습니다.
 - 식별 번호, 도구 이름, 이 표지 이야기, 인사, 끝의 되묻기는 쓰지 않습니다.`;
@@ -86,8 +93,9 @@ const activityPairs = async (ctx) => {
 };
 const bare = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 /** 열어 볼 수 있는 활동의 제목 낱말을 말했는가. 「마루가 보고서에 쓴 해결 방안」에는 응답이라는 말이 없다. */
+const NAMED_CHARS = 100; // 붙여 준 긴 글에 든 낱말은 활동을 가리킨 것이 아니다
 const namesActivity = (message, pairs) =>
-  pairs.some((pair) => String(pair.form?.title || "").split(/[^\p{L}\p{N}]+/u).some((word) => word.length >= 2 && bare(message).includes(bare(word))));
+  message.length <= NAMED_CHARS && pairs.some((pair) => String(pair.form?.title || "").split(/[^\p{L}\p{N}]+/u).some((word) => word.length >= 2 && bare(message).includes(bare(word))));
 
 /** 수업 평가나 활동 응답을 읽어 답할 말인가. 모델을 부르지 않는다. 읽을 도구 목록과 활동 이름, 아니면 null. */
 export const findReads = async ({ prepared, skillGate, doc = false }) => {
@@ -95,16 +103,20 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   const message = String(input.message || "").trim();
   if (input.writeTurn || input.files?.length || input.attachments?.length || input.carriedAttachments?.length) return null;
   if (ctx.docDesign || openCardOf(ctx) || holdsRestylable(ctx) || asksAboutScreen(message)) return null;
-  if (requestLanguage(message) !== "ko" || (!doc && asksToAct(message)) || asksToGrade(message)) return null;
+  if (requestLanguage(message) !== "ko" || asksToGrade(message)) return null;
   const { families, flags } = routeTurn({ message, history: input.history, pageContext: ctx.pageContext });
+  // 바꾸라는 말 목록은 저장을 막지 않으려고 넓다. 「파일 열어서 알려 줘」「댓글 달린 글 보여 줘」까지 걸려, 보여 달라는 말이면 스킬이 보고 가른다.
+  if (!doc && (message.includes(REMIND) || (!flags.showSaved && asksToAct(message)))) return null;
   if (!doc && !families.every((one) => BESIDE.includes(one))) return null;
   if (!doc && asksToWrite(message) && !flags.showSaved && families.some((one) => WRITTEN.includes(one))) return null; // 세특이나 안내문을 쓰는 일
   const deps = depsForMode("chat", ctx);
-  const tools = TOOLS.filter((tool) => allowListedTool(tool, skillGate) && (tool !== readMaterials || deps.driveEnabled));
+  const tools = TOOLS.filter((tool) => allowListedTool(tool, skillGate) && (tool !== readMaterials || deps.driveEnabled) && (tool !== searchSchoolUsers || canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school)));
   if (!tools.includes(getCourseEvaluations) || !tools.includes(readFormResponses)) return null;
   if (families.includes("drive") && !tools.includes(readMaterials)) return null;
   const pairs = await activityPairs(ctx);
-  if (!doc && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
+  // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없는 말은 학생 명단을 읽을 수 있는 관리자일 때만 본다. 「블룸의 분류 알려 줘」 같은 지식 물음도 갈래가 없다.
+  const shown = flags.showSaved && (families.length > 0 || tools.includes(searchSchoolUsers));
+  if (!doc && !shown && !asksDay(message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
   return { tools, doc, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
 };
 
