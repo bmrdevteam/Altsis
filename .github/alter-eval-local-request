@@ -1,3 +1,3 @@
-/alter-eval set=forms only=tf-purchase-fix,tf-cancel-fix,tf-forced-sum,rq-trip-car
+/alter-eval set=skill only=sk-doc-two,sk-doc-one-key,sk-doc-assess,sk-doc-proposal
 code=9a4f71b778b92f0b8bb7275636c1557efdc8e814
-# 앞 기안 고치기 (2026-12-30T14:40:03Z)
+# 문서 단추 여러 편 (2026-12-30T14:40:18Z)
