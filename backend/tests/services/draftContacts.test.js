@@ -11,7 +11,7 @@ jest.mock("../../src/services/courseActivityEvidence.js", () => ({
 import {
   executeActivityDraftSkill, executeArchiveDraftSkill, executeDocumentReviewSkill, executeEvaluationDraftSkill, executeFormResponseDraftSkill, executeSyllabusDraftSkill,
 } from "../../src/services/aiSkills.js";
-import { captureFirstCall, withModelStandIn } from "../../src/services/modelStandIn.js";
+import { buildKindRequest, readKindAnswer } from "../../src/services/alterAiTaskKinds.js";
 import { academy } from "../fixtures/approvalForm.js";
 import { fakeModels } from "../helpers/fakeModels.js";
 import { answerWith, restoreNetwork, sentText } from "../helpers/fakeNetwork.js";
@@ -126,11 +126,14 @@ describe("강의계획서", () => {
     hiddenOutside();
   });
 
-  test("AI 작업 요청으로 내보낼 글에서는 가린다", async () => {
-    const capture = captureFirstCall();
-    await withModelStandIn(capture, () => run({ aiTaskHandoff: true })).catch(() => {});
-    const out = JSON.stringify(capture.captured);
-    expect(out).toContain("수업 문의");
-    expect(out).not.toMatch(/1234-5678|camp@school/);
+  test("AI 작업 요청으로 내보낼 때는 가리고, 받은 답에서는 되돌린다", async () => {
+    const deps = { runSkill: ({ context, message: said }) => executeSyllabusDraftSkill({ ...base, message: said, context }) };
+    const task = { academyId: "test", user: TEACHER, seasonId: "s1", kind: "syllabus", mode: { kind: "syllabus" }, message, history: [], said: message, code: "K7Q2M", people: [] };
+    const out = await buildKindRequest({ ...task, context: { formSyllabus } }, deps);
+    expect(JSON.stringify(out.aiTask)).not.toMatch(/1234-5678|camp@school/);
+    expect(out.aiTask.text).toContain("문의 [연락처1], [이메일1]");
+    const text = `[Altsis #K7Q2M]\n${JSON.stringify({ summary: "넣었습니다.", items: [{ field: "수업 문의", value: "[연락처1], [이메일1]" }] })}`;
+    const back = await readKindAnswer({ ...task, task: { kind: "syllabus" }, text, replay: out.replay }, deps);
+    expect(back.result.draft.items[0].value).toBe(`${PHONE}, ${MAIL}`);
   });
 });

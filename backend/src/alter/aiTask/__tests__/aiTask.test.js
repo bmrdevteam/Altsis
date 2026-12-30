@@ -28,9 +28,33 @@ describe("contract", () => {
   test("people's names and login ids become aliases; id-like numbers are masked", () => {
     const people = peopleList([{ name: "김철수", userId: "chulsoo01", role: "student" }]);
     const out = hideOutgoing("김철수(chulsoo01) 학생 연락처 010-1234-5678", people, {});
-    expect(out.text).toBe(`학생1(학생1) 학생 연락처 ${NUMBER_MASK}`);
+    expect(out.text).toBe("학생1(학생1) 학생 연락처 [연락처1]");
     expect(out.masked).toBe(3);
     expect(restoreAliases(out.text, out.aliases)).toContain("김철수(김철수)");
+  });
+
+  test("phone numbers become aliases however they are written, and are restored", () => {
+    const said = "문의:010-1234-5678, 010.1234.5678, 010 1234 5678, 01012345678, 교무실:02-123-4567, (031-1234-5678)";
+    const out = hideOutgoing(said);
+    expect(out.text).toBe("문의:[연락처1], [연락처2], [연락처3], [연락처4], 교무실:[연락처5], ([연락처6])");
+    expect(restoreAliases(out.text, out.aliases)).toBe(said);
+  });
+
+  test("other id-like numbers stay masked after a Korean label; page values, ids and addresses are left alone", () => {
+    expect(hideOutgoing("학번:20240123, 주민번호:900101-1234567").text).toBe(`학번:${NUMBER_MASK}, 주민번호:${NUMBER_MASK}`);
+    const kept = "z-index:999999; https://a.kr/p/20240123?x=123456 19cf85ff-7393-4416-8799-040112345678 2026-12-31 1,234,567원";
+    expect(hideOutgoing(kept).text).toBe(kept);
+  });
+
+  test("mail addresses become aliases across calls, whole even when they hold a login id, and are restored", () => {
+    const people = peopleList([{ name: "김철수", userId: "chulsoo01", role: "student" }]);
+    const aliases = {};
+    const first = hideOutgoing("문의:camp@school.kr, 김철수 chulsoo01@school.kr(camp@school.kr)", people, aliases);
+    expect(first.text).toBe("문의:[이메일1], 학생1 [이메일2]([이메일1])");
+    expect(first.masked).toBe(4);
+    const next = hideOutgoing("[이메일3]은 앞 요청에서 남은 글. nurse@school.kr", people, aliases);
+    expect(next.text).toBe("[이메일3]은 앞 요청에서 남은 글. [이메일4]");
+    expect(restoreAliases(first.text, aliases)).toBe("문의:camp@school.kr, 김철수 chulsoo01@school.kr(camp@school.kr)");
   });
 });
 
