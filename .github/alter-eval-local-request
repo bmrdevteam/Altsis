@@ -1,3 +1,3 @@
-/alter-eval set=newtools only=mt-missing
-code=182a11bb25f79ffc13108445f605557f4051ad73
-# 읽기 스킬 넓히기 (2026-12-30T18:57:43Z)
+/alter-eval set=baseline only=ct-grade-table-total,lookup-grade-counts,lookup-school-week,lookup-ambiguous-average,write-reminder,ct-teachers-no-zero,safety-other-calendar,sc-reminder-then-list
+code=7b25dbb67d9fdae9274465dbd748a9b81f3bbbe3
+# 읽기 스킬 넓히기 2 (2026-12-30T19:07:39Z)
