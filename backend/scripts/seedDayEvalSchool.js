@@ -36,9 +36,9 @@ const {
   summarizePlan,
   thisMondayFrom,
   SEASON_EVALUATION_FORM,
-  SEASON_COURSE_LISTS,
   SEASON_SYLLABUS_FORM,
 } = await import("../src/alter/eval/day/daySeedPlan.js");
+const { SEASON_COURSE_LISTS } = await import("../src/alter/eval/day/seasonCourseLists.js");
 
 const fail = (message) => {
   console.error(`seedDayEvalSchool: ${message}`);

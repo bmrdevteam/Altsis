@@ -1,4 +1,4 @@
-import { SEASON_COURSE_LISTS } from "../daySeedPlan.js";
+import { SEASON_COURSE_LISTS } from "../seasonCourseLists.js";
 import { timetableSlots } from "../../../tools/lib/timetableSlots.js";
 import { validate } from "../../../../utils/validate.js";
 import {

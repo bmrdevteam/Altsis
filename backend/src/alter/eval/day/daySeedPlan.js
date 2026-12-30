@@ -12,7 +12,7 @@
 import { DAY_WORLD, PERIODS, resolveDay } from "./dayWorld.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
+export const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
 /** 실행일(KST)이 속한 주의 월요일. 오늘이 월요일이면 오늘. */
 export const thisMondayFrom = (now = Date.now()) => {
@@ -102,7 +102,7 @@ const evaluationOf = (course, studentKey, index) => {
   };
 };
 
-const ROOMS = {
+export const ROOMS = {
   sci2: "과학실",
   sci1: "과학실",
   proj2: "2-1 교실",
@@ -111,7 +111,7 @@ const ROOMS = {
   math2b: "2-2 교실",
   pe2: "체육관",
 };
-const SUBJECTS = {
+export const SUBJECTS = {
   sci2: ["과학"],
   sci1: ["과학"],
   proj2: ["창의적 체험활동"],
@@ -419,28 +419,4 @@ export const summarizePlan = (plan) => {
     calendar: plan.calendar.length,
     messages: plan.messages.length,
   };
-};
-
-const textCell = (text) => ({ type: "paragraph", data: { text } });
-/** 수업을 개설하려면 학기에 있어야 하는 목록: 교과목, 강의실, 시간표 양식(월~금, 1~7교시). 없으면 Alter도 화면도 수업을 열 수 없다. */
-export const SEASON_COURSE_LISTS = {
-  subjects: { label: ["교과"], data: [...new Map(Object.values(SUBJECTS).map((row) => [row.join("/"), row])).values()] },
-  classrooms: [...new Set(Object.values(ROOMS))],
-  formTimetable: {
-    title: "시험용 시간표",
-    data: [
-      {
-        type: "table",
-        data: {
-          table: [
-            [textCell(""), ...WEEKDAYS.slice(0, 5).map(textCell)],
-            ...Object.entries(PERIODS).map(([period, [start, end]]) => [
-              { ...textCell(`${period}교시`), timeRangeStart: start, timeRangeEnd: end },
-              ...WEEKDAYS.slice(0, 5).map((day) => ({ type: "checkbox", id: `${day}${period}`, name: `${day}${period}` })),
-            ]),
-          ],
-        },
-      },
-    ],
-  },
 };
