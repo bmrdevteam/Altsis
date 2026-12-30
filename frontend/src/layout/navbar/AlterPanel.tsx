@@ -93,6 +93,7 @@ import { documentMarkdown, styledBase } from "./alterUi/styledDocument";
 import useHandoff from "./alterUi/useHandoff";
 import useOpenScreen from "./alterUi/useOpenScreen";
 import useWayBack from "./alterUi/useWayBack";
+import useRunningCard from "./alterUi/useRunningCard";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
@@ -2976,6 +2977,16 @@ const AlterPanel = ({ onClose }: Props) => {
   const resumeAfterCard = useConfirmationResume((label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }));
   // 진행 중 작업 이어 하기(#877). 다른 대화의 작업이면 그 대화를 연 뒤 잇는다.
   const resumeTask = useTaskResume({ conversationId, isWorking, openConversation: (id) => openConversation(id), run: (label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }) });
+  const shownConversationRef = useRef(conversationId);
+  shownConversationRef.current = conversationId;
+  // 다시 연 대화의 카드를 서버가 아직 하는 중이면 끝날 때 결과를 보인다.
+  useRunningCard({
+    on: isOpen && !isWorking, conversationId, messages, busyIds: busyConfirmIds,
+    onDone: (card) => {
+      if (card.refresh) notifyAlterRefresh(card.refresh);
+      if (conversationId) void openConversation(conversationId, undefined, { quiet: true });
+    },
+  });
   const answerConfirmation = async (
     msgId: string,
     card: NonNullable<ChatMessage["confirmation"]>,
@@ -3036,6 +3047,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (done) {
           // 응답은 끊겼어도 저장은 됐다. 열린 화면(보드 글 목록 등)도 새 값을 다시 읽게 한다.
           if (done.refresh) notifyAlterRefresh(done.refresh);
+          if (shownConversationRef.current !== conversationId) return true; // 기다리는 동안 다른 대화로 옮겼으면 끌고 오지 않는다
           await openConversation(conversationId, undefined, { quiet: true });
           return true;
         }

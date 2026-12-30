@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-ed98abd19b0db116 -->
+<!-- guide-source-ko: sha256-a5bbf5c3ed8d2e3e -->
 # Alter direct messages, web search, and image generation
 
 Alter can send a message for you, look things up outside the school, and draw a picture. All three are off at first, and each academy turns them on one by one.
@@ -43,9 +43,9 @@ Event schedules do not search the web ([Scheduled runs](alter-schedule.md)).
 
 When a notice needs a picture, describe it to Alter.
 
-1. Write to the agent, “Draw a snowy mountain for the winter camp notice”.
+1. Write to Alter, “Draw a snowy mountain for the winter camp notice”.
 2. On the card, read what it will draw and press “Run”.
-3. The picture appears in the conversation. Press it to see it larger.
+3. The picture appears in the conversation after a minute or two. Press it to see it larger. You can close the window while you wait.
 
 Each person can make up to ten pictures a day. Alter does not make the faces of real students or other real people. Scheduled runs do not make pictures either.
 

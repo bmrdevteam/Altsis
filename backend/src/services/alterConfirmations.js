@@ -123,19 +123,28 @@ export const viewAlterConfirmations = async ({ academyId, from, to, now = new Da
   return { records: docs.slice(0, limit).map(shape), total: docs.length, all: docs.map(shape), pending: open.map(shape), pendingTotal };
 };
 
+/** 누른 카드의 일이 이 시간 안이면 아직 하는 중으로 본다. 그림(모델마다 120초)과 초안이 끝나고도 남는다. */
+export const CARD_RUN_MS = 6 * 60 * 1000;
+
 /**
  * 대화 기록의 카드가 아직 「대기」인데 실제 카드는 이미 쓰였으면 「쓰임」으로 보인다. 카드 결과는 일이 끝나야
  * 메시지에 적혀, 그 사이 새로고침하면 누를 수 있는 카드가 되살아나 다시 누르게 됐다(#1159 35R).
+ * 쓰였지만 결과가 메시지에 없는 카드에는 unfinished를 붙인다: running(하는 중), unknown(끝내 결과가 적히지 않음).
+ * 이 구분이 없어 화면이 그리는 중인 그림 카드를 끝난 것으로 읽고 「진행할까요?」만 남긴 채 멈췄다(2026-12-31).
  */
-export const withSpentCards = async (academyId, rows = []) => {
+export const withSpentCards = async (academyId, rows = [], now = Date.now()) => {
   const pending = rows.filter((row) => row?.confirmation?.id && !["consumed", "cancelled"].includes(row.confirmation.status));
   if (!pending.length) return rows;
   const spent = await AlterConfirmation(academyId)
     .find({ confirmationId: { $in: pending.map((row) => String(row.confirmation.id)) }, $or: [{ consumed: true }, { status: { $in: ["consumed", "cancelled"] } }] })
-    .select("confirmationId status")
+    .select("confirmationId status updatedAt")
     .lean();
-  const byId = new Map(spent.map((doc) => [String(doc.confirmationId), doc.status === "cancelled" ? "cancelled" : "consumed"]));
+  const stateOf = (doc) =>
+    doc.status === "cancelled"
+      ? { status: "cancelled" }
+      : { status: "consumed", unfinished: now - new Date(doc.updatedAt || 0).getTime() < CARD_RUN_MS ? "running" : "unknown" };
+  const byId = new Map(spent.map((doc) => [String(doc.confirmationId), stateOf(doc)]));
   return rows.map((row) =>
-    byId.has(String(row?.confirmation?.id)) ? { ...row, confirmation: { ...row.confirmation, status: byId.get(String(row.confirmation.id)) } } : row
+    byId.has(String(row?.confirmation?.id)) ? { ...row, confirmation: { ...row.confirmation, ...byId.get(String(row.confirmation.id)) } } : row
   );
 };

@@ -27,6 +27,18 @@ describe("withSpentCards", () => {
     expect(out.map((row) => row.confirmation?.status)).toEqual(["consumed", "cancelled", "pending", undefined]);
   });
 
+  test("쓰였지만 결과가 없는 카드는 하는 중, 오래되면 모름으로 가른다", async () => {
+    const now = Date.parse("2026-12-31T00:10:00Z");
+    mockFind.mockReturnValue(lean([
+      { confirmationId: "a", status: "consumed", updatedAt: new Date("2026-12-31T00:09:00Z") },
+      { confirmationId: "b", status: "consumed", updatedAt: new Date("2026-12-31T00:00:00Z") },
+      { confirmationId: "c", status: "cancelled", updatedAt: new Date("2026-12-31T00:09:00Z") },
+    ]));
+    const rows = ["a", "b", "c", "d"].map((id) => ({ confirmation: { id, status: "pending" } }));
+    const out = await withSpentCards("x", rows, now);
+    expect(out.map((row) => row.confirmation.unfinished)).toEqual(["running", "unknown", undefined, undefined]);
+  });
+
   test("대기 카드가 없으면 DB에 묻지 않는다", async () => {
     const rows = [{ confirmation: { id: "a", status: "consumed" } }, {}];
     expect(await withSpentCards("x", rows)).toBe(rows);
