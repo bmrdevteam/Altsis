@@ -34,12 +34,13 @@ export const safeStepLine = (text) => {
 /**
  * 하지 못하고 돌아온 결과의 화면 문구. 읽기 도구가 못 찾은 것을 "하지 않음"이라 쓰면 사용자는 Alter가
  * 확인을 건너뛴 줄 안다(2026-12-12 햇살중 실측: "제출 현황: 하지 않음"). 읽기는 찾지 못함·읽지 못함,
- * 쓰기·카드는 하지 않음이다.
+ * 쓰기·카드는 하지 않음이다. 문서·앱처럼 만들어 건네는 도구(makes)는 저장하지 않아 readOnly지만 읽는 일이 아니다: 「문서 작성: 읽지 못함」으로
+ * 보였다(#3225, 59묶음). 돌려보내 다시 쓰게 한 것(redo)은 다시 쓰는 중이다.
  */
+const readsOnly = (tool) => tool?.readOnly === true && !tool.makes && tool.kind !== "draft" && tool.meta?.kind !== "draft";
 const NOT_FOUND_RE = /(찾을\s*수\s*없|찾지\s*못|없는\s*(활동|양식|보드|수업|글))/;
 const failedText = (data, tool) => {
-  const reads = tool?.readOnly === true && tool?.kind !== "draft";
-  if (!reads) return "하지 않음";
+  if (!readsOnly(tool)) return tool?.makes && data.redo ? "다시 쓰는 중" : "하지 않음";
   return data.code === "NOT_FOUND" || NOT_FOUND_RE.test(String(data.error)) ? "찾지 못함" : "읽지 못함";
 };
 
@@ -68,7 +69,7 @@ export const stepText = (data, tool = null) => {
 export const runningText = (tool) => {
   const label = String(tool?.label || "").trim() || "요청";
   if (typeof tool?.activity === "string" && tool.activity.trim()) return tool.activity.trim();
-  return tool?.readOnly === true && tool?.kind !== "draft" ? `${label} 확인 중` : `${label} 준비 중`;
+  return readsOnly(tool) ? `${label} 확인 중` : `${label} 준비 중`;
 };
 
 /**

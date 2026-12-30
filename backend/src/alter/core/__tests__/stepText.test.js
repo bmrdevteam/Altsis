@@ -29,6 +29,11 @@ describe("stepText (2026-12-11 측정: 생각 과정에 내부 문구 노출 7�
     expect(stepText({ error: "제출 현황을 불러오지 못했습니다." }, read)).toBe("읽지 못함");
     expect(stepText({ error: "양식을 찾을 수 없습니다." }, { readOnly: false })).toBe("하지 않음");
     expect(stepText({ error: "NOT_ASKED" })).toBe("하지 않음");
+    // 만들어 건네는 도구는 저장하지 않을 뿐 읽는 일이 아니다(59묶음 「문서 작성: 읽지 못함」)
+    const maker = { readOnly: true, makes: "문서", label: "문서 작성" };
+    expect(stepText({ error: "본문이 비었습니다." }, maker)).toBe("하지 않음");
+    expect(stepText({ error: "빠진 곳", redo: true }, maker)).toBe("다시 쓰는 중");
+    expect(runningText(maker)).toBe("문서 작성 준비 중");
   });
 
   test("결과가 없거나 이상하면 빈 문구", () => {
