@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-docs-first-edit,tc-docs-one-edit
-code=359e7f9a25d201885edb2693b570953e7bbc5e6c
-# 문서 둘 고치기 (2026-12-30T21:13:43Z)
+/alter-eval set=teacher only=td-accident-report,td-counsel-log,td-lesson-hours,td-essay-feedback,td-essay-grade,td-quotes,td-complaint-reply,td-seats,td-absent-learning,td-questions,td-speech,td-minutes-share,td-adapt-text,td-year-plan,td-budget-cut,td-club-poster
+code=9b6fa5b26733f9c9fafaa8a8f2cd46356b2000ec
+# 날마다의 업무 (2026-12-30T21:18:22Z)
