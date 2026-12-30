@@ -1,3 +1,3 @@
-/alter-eval set=skill only=sk-doc-report,sk-doc-letter,sk-doc-lesson,sk-act-problems
+/alter-eval set=skill-agent only=sk-doc-report-ag,sk-doc-letter-ag,sk-doc-lesson-ag
 code=1a18d3e237b036cd7f40102c96ac8a436b86c8f6
-# 스킬: 견본과 형태 고침 (2026-12-30T07:36:35Z)
+# 같은 부탁을 에이전트에게 (2026-12-30T07:36:50Z)
