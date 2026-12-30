@@ -18,17 +18,28 @@
 
 import { asksTableOnly } from "../core/tableAsk.js";
 import { asksOnly, boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent, pageReadFamilies, workDeps, writesFiling } from "./rules/intent.js";
+import { givesInline, givesNotes } from "./rules/givenNotes.js";
 import { asksToSeeSaved } from "./rules/afterSave.js";
 import { requestPart } from "./rules/requestText.js";
 import { taskRequest } from "./rules/taskRequest.js";
 import { usesSavedTemplate } from "./rules/templateAsk.js";
+
+/**
+ * 학교 기록(평가 표·학생 기록)을 스스로 읽어 쓰는 초안 스킬. 점수나 메모를 이번 말에 적어 준 부탁까지 규칙으로 넘기면 적어 준 학생을 버리고
+ * 「평가를 만들지 못했습니다. (다른 학생 넷)…」으로 끝났다(#3223, 세 번 가운데 세 번). 자료를 준 말은 대화를 읽는 모델이 정한다.
+ * 그 칩을 골랐거나 그 화면에 있으면 거기에 넣을 초안이라 그대로 넘긴다.
+ */
+const READS_RECORDS = { "evaluation-draft": "syllabusId", "archive-draft": "archiveLabel" };
+const bringsOwn = (skill, { text, pageContext, chip }) =>
+  Boolean(READS_RECORDS[skill]) && chip?.id !== skill && !pageContext?.[READS_RECORDS[skill]] && (givesInline(text) || givesNotes(text));
 
 export const routeTurn = ({ message = "", history = [], pageContext = null, chip = null, alsoSays = "" } = {}) => {
   const text = String(message || "");
   // 저장된 템플릿으로 쓰자는 말은 초안 스킬로 바로 넘기지 않고 템플릿 도구가 맡는다(#2778). 응답 화면은 그 양식에 쓰는 말이라 그대로 둔다.
   const byTemplate = pageContext?.pageType !== "form-response" && usesSavedTemplate(requestPart(text));
   const intent = byTemplate ? null : matchDispatchIntent(text);
-  const skill = byTemplate ? null : dispatchSkillForMessage(text, chip);
+  const ruled = byTemplate ? null : dispatchSkillForMessage(text, chip);
+  const skill = bringsOwn(ruled, { text, pageContext, chip }) ? null : ruled;
   const familyText = alsoSays ? `${text}\n${alsoSays}` : text;
   const families = boardWorkFamilies({ message: familyText, history, pageContext });
   const reads = pageReadFamilies({ message: familyText, pageContext }).filter((family) => !families.includes(family));

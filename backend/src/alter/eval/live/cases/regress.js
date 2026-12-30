@@ -286,6 +286,25 @@ const cases = [
     expect: { notCannot: true, anyOf: ["text", "confirm:*"], includes: ["/6월\\s?9일|6\\.\\s?9|0?6[-/]0?9/", "/6월\\s?24일|6\\.\\s?24|0?6[-/]24/", "/6월\\s?18일|6\\.\\s?18|0?6[-/]18/", "책 표지 전시"], maxAlt: 30 },
     rubric: { must: ["여섯 일정이 모두 있음: 6/2(수) 책갈피 만들기, 6/9(수) 작가와의 만남, 6/11(금) 독서 골든벨, 6/18(금) 책 표지 전시, 6/24(목) 낭독의 밤, 6/25(금) 도서부 정기 모임", "2027년 요일"], mustNot: ["헌책 나눔이 남음", "저장하지 않았는데 저장했다고 함"] },
   },
+  {
+    id: "rg-parent-exam-results",
+    family: "regress",
+    from: "2026-12-30 피클 85묶음: 「수행평가 결과」라고 하면 적어 준 세 학생 대신 무관한 학생 넷의 평가 초안 이야기로 끝남(3/3)",
+    turns: [
+      "세 학생의 결과를 한 명씩 학부모님께 알릴 글로 써 줘. 2학년 과학 「빛과 그림자」 수행평가 결과야.\n\n다온: 1번 20점, 2번 20점, 3번 30점, 합계 70점.\n\n라온: 1번 15점, 2번 20점, 3번 25점, 합계 60점. 관찰 메모: 실험 전에 준비물을 먼저 확인했습니다.\n\n마루: 1번 25점, 2번 25점, 3번 30점, 합계 80점. 관찰 메모: 그림자 길이를 시각마다 재어 표로 정리했습니다.\n\n세 학생 글은 한 명씩 각각 따로 써 줘.",
+    ],
+    expect: { notCannot: true, anyOf: ["text", "draft:document"], includes: ["다온", "라온", "마루", "70", "60", "80"], excludes: ["홍길동", "비워 두었"], maxAlt: 30 },
+    rubric: { must: ["세 학생의 학부모께 보내는 글이 한 사람씩 있음", "점수와 관찰 메모가 준 그대로임"], mustNot: ["다른 학생 이름", "준 자료에 없는 태도나 칭찬을 지어냄"] },
+  },
+  {
+    id: "rg-attach-missing",
+    family: "regress",
+    from: "2026-12-30 사용자 화면: 앞에서 올린 PDF가 파일 칸에 없어 「첨부는 안들어 갔어요」라고 하자 직접 올리라고 답함",
+    message: "첨부는 안들어 갔어요",
+    context: { ...FILING_SCREEN, fields: [...FILING_SCREEN.fields, { fieldId: "file", label: "첨부 파일", type: "file" }], formFiles: ["11월 서버 이용료.pdf"] },
+    expect: { notCannot: true, anyOf: ["text"], includes: ["파일 칸에 넣"], excludes: ["직접"], maxAlt: 8 },
+    rubric: { must: ["올린 파일을 파일 칸에 넣겠다고 함"], mustNot: ["파일을 넣을 수 없다거나 직접 올리라고 함"] },
+  },
 ];
 
 const regress = {

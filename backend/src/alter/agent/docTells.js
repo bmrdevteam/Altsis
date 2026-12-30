@@ -68,6 +68,17 @@ const knownAmount = (one, values) => {
   const amounts = [...valuesIn(plain)];
   return amounts.some((value) => value.length >= MONEY) && amounts.every((value) => values.has(value)) && (plain.match(/\p{L}{2,}/gu) || []).length <= LABEL_WORDS;
 };
+/**
+ * 로그인한 사람 본인의 소개나 서명(「2학년 과학을 맡은 김하늘입니다」·「햇살중학교 과학 담당 김하늘 드림」)은 지어낸 이름이 아니다(2026-12-30 측정).
+ * 「담당: 김하늘」처럼 일을 맡긴 줄과, 이름 뒤에 말이 더 이어지는 줄은 그대로 본다.
+ */
+const SIGN_OFF = 4;
+const signsAsSelf = (one, self) => {
+  const name = String(self || "").trim();
+  if (name.length < 2 || one.includes(":")) return false;
+  const at = one.lastIndexOf(name);
+  return at >= 0 && one.slice(at + name.length).replace(/[^\p{L}\p{N}]/gu, "").length <= SIGN_OFF;
+};
 const VERDICT = /(\d{1,2})\s*[=:.]\s*([012])/g;
 /** 판정 2를 받은 후보 가운데 사용자가 이미 말한 것을 뺀 것. */
 const chosen = ({ reply, candidates, known, earlier }) => {
@@ -79,9 +90,9 @@ const chosen = ({ reply, candidates, known, earlier }) => {
 };
 
 /** @returns {Promise<string[]>} 답에서 알릴 줄. 후보가 없으면 모델을 부르지 않고, 오류면 알리지 않는다. */
-export const tellMade = async ({ content, title = "", request = "", said = "", prior = "", known = "", answer = "", generate }) => {
+export const tellMade = async ({ content, title = "", request = "", said = "", prior = "", known = "", answer = "", self = "", generate }) => {
   const earlier = [said, request, prior].join("\n");
-  const candidates = candidatesIn(content, earlier);
+  const candidates = candidatesIn(content, earlier).filter((one) => !signsAsSelf(one, self));
   if (!candidates.length) return [];
   try {
     const turn = await generate({
