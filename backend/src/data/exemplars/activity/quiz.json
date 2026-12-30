@@ -1,0 +1,93 @@
+{
+  "id": "quiz",
+  "name": "퀴즈",
+  "why": [
+    "틀린 보기마다 학생이 실제로 하는 실수가 들어 있어, 무엇을 골랐는지만 보아도 어디서 막혔는지 안다(1번의 −3은 부호, 6은 y절편과 헷갈림).",
+    "쉬운 계산에서 상황을 식으로 옮기기, 여러 성질을 함께 판단하기로 올라간다.",
+    "문항 하나에 묻는 것이 하나이고, 필요한 조건은 그 문항 안에 다 있다.",
+    "보기의 길이와 꼴이 비슷하고 정답 자리가 흩어져 있어 모양으로 맞힐 수 없다."
+  ],
+  "madeUp": [
+    "양초"
+  ],
+  "draft": {
+    "title": "일차함수의 그래프 확인 문제",
+    "description": "기울기와 절편을 찾고, 상황을 식으로 옮길 수 있는지 확인합니다. 다섯 문항, 100점입니다. 다 풀면 점수가 바로 보입니다.",
+    "fields": [
+      {
+        "label": "1. 일차함수 y = −2x + 6의 그래프가 x축과 만나는 점의 x좌표는?",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "−3",
+          "3",
+          "6",
+          "−2"
+        ],
+        "correctAnswer": "3",
+        "points": 20
+      },
+      {
+        "label": "2. 두 점 (1, 2)와 (3, 8)을 지나는 직선의 기울기는?",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "1/3",
+          "2",
+          "6",
+          "3"
+        ],
+        "correctAnswer": "3",
+        "points": 20
+      },
+      {
+        "label": "3. 길이가 20cm인 양초에 불을 붙이면 한 시간에 4cm씩 짧아집니다. x시간 뒤에 남은 길이를 y cm라고 할 때, x와 y의 관계를 나타낸 식은?",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "y = 20 − 4x",
+          "y = 20 + 4x",
+          "y = 4 − 20x",
+          "y = 4x"
+        ],
+        "correctAnswer": "y = 20 − 4x",
+        "points": 20
+      },
+      {
+        "label": "4. 길이가 24cm인 양초가 한 시간에 3cm씩 짧아집니다. 불을 붙이고 몇 시간 뒤에 남은 길이가 9cm가 되나요? 숫자만 쓰세요.",
+        "type": "number",
+        "required": true,
+        "correctAnswer": 5,
+        "points": 20
+      },
+      {
+        "label": "5. 일차함수 y = 2x − 4의 그래프에 대한 설명으로 옳은 것을 모두 고르세요.",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "오른쪽 위로 향하는 직선이다.",
+          "y축과 점 (0, 4)에서 만난다.",
+          "x축과 점 (2, 0)에서 만난다.",
+          "제2사분면을 지난다.",
+          "y = 2x + 1의 그래프와 평행하다."
+        ],
+        "correctAnswer": [
+          "오른쪽 위로 향하는 직선이다.",
+          "x축과 점 (2, 0)에서 만난다.",
+          "y = 2x + 1의 그래프와 평행하다."
+        ],
+        "points": 20
+      }
+    ],
+    "settings": {
+      "quizMode": true,
+      "quizSettings": {
+        "scoreReveal": "immediately",
+        "answerReveal": "afterDeadline",
+        "showWrongMarks": true
+      },
+      "allowResubmit": false
+    },
+    "rubrics": []
+  }
+}
