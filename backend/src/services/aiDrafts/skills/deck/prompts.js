@@ -31,9 +31,10 @@ const styleText = ({ picked }) =>
 const picturedText = (styled) => (styled ? "ask·list·big" : "cover·ask·list·big·end");
 
 /**
- * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean, styled: { picked: object|null }|null }} turn
+ * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean, styled: { picked: object|null }|null, shape?: string }} turn
+ * shape: 고른 형태의 짜임 견본(alter/core/shapeExemplars.js). 고르지 않았으면 ""
  */
-export const writePrompt = ({ request, source, guide, mood, withPictures, free, together, styled }) => `당신은 교사의 수업 발표를 만듭니다. 요청과 자료로 쪽마다 들어갈 글을 쓰고 알맞은 짜임을 고릅니다. 글자 크기와 자리는 프로그램이 정합니다.
+export const writePrompt = ({ request, source, guide, mood, withPictures, free, together, styled, shape = "" }) => `당신은 교사의 수업 발표를 만듭니다. 요청과 자료로 쪽마다 들어갈 글을 쓰고 알맞은 짜임을 고릅니다. 글자 크기와 자리는 프로그램이 정합니다.
 
 ## 규칙
 - ${KNOWLEDGE_RULE}
@@ -45,7 +46,7 @@ export const writePrompt = ({ request, source, guide, mood, withPictures, free, 
 - 요청과 같은 언어로 쓰세요.
 ${guide}
 
-${layoutsText(styled)}
+${layoutsText(styled)}${shape}
 
 ## ${styled ? "스타일" : "색"}
 ${styled ? styleText(styled) : `${LOOK_WORDS} 과목과 느낌에 맞게 고르세요.`}

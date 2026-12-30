@@ -85,13 +85,15 @@ export type TSlidePage =
   | { kind: "end"; title: string; text: string; foot: string };
 export type TDeckContent = { pages: TSlidePage[] };
 
+/** 사진 자리에 찾아 넣는 그림. picture는 서버가 찾은 번호, find는 찾은 낱말(대체 글로 쓴다). 견본과 찾지 못한 자리에는 없다 */
+export type TSitePhoto = { find?: string; picture?: string };
 export type TSiteBlock =
   | { kind: "hero"; kicker: string; title: string; text: string; go?: string; more?: string }
   | { kind: "figures"; items: { value: string; label: string }[] }
   | { kind: "cards"; kicker: string; title: string; items: TItem[] }
-  | { kind: "story"; kicker: string; title: string; text: string[]; photo: string; flip?: boolean }
+  | ({ kind: "story"; kicker: string; title: string; text: string[]; photo: string; flip?: boolean } & TSitePhoto)
   | { kind: "steps"; kicker: string; title: string; items: { when: string; title: string; text: string }[] }
-  | { kind: "gallery"; kicker: string; title: string; items: TItem[] }
+  | { kind: "gallery"; kicker: string; title: string; items: (TItem & TSitePhoto)[] }
   | { kind: "faq"; kicker: string; title: string; items: { q: string; a: string }[] }
   | { kind: "facts"; kicker: string; title: string; rows: [label: string, value: string][] }
   | { kind: "quote"; text: string; by: string }

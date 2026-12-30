@@ -26,6 +26,9 @@ export { KNOWLEDGE_RULE } from "../alter/core/knowledgeRule.js";
 export { activityExemplarNote } from "../alter/core/activityExemplars.js";
 export { syllabusExemplarNote } from "../alter/core/syllabusExemplar.js";
 export { exemplarNote, proposalBodyNote } from "../alter/core/exemplars.js";
+// 설정 카드에서 고른 형태와 그 짜임 견본(고르지 않았으면 "")
+export { draftShape } from "../alter/core/draftShapes.js";
+export { shapeNote } from "../alter/core/shapeExemplars.js";
 // 바꿔 넣은 말에 맞는 조사
 export { particle } from "../alter/core/particle.js";
 // 밖으로 보낼 글에서 학원 사람의 이름을 바꾸고 되돌리기, 가린 수의 표시

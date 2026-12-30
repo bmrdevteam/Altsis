@@ -6,7 +6,7 @@ import { AI_ERRORS, repairAndParseJson, truncateText } from "../../../aiPromptPo
 import { resolveModel, resolveProvider } from "../../../aiProvider.js";
 import { logAIUsage } from "../../../aiUsage.js";
 import {
-  buildMultimodalUserContent, hidePeople, namesTopic, peopleList, restoreAliases, say, topicAsk, topicAskRule,
+  buildMultimodalUserContent, draftShape, hidePeople, namesTopic, peopleList, restoreAliases, say, shapeNote, topicAsk, topicAskRule,
 } from "../../../aiAlterPublic.js";
 import { loadSchoolTimeZone } from "../../../academyTimeZone.js";
 import { dayKey } from "../../../../utils/schoolTime.js";
@@ -58,6 +58,8 @@ export const executeSheetDraftSkill = async ({ academyId, user, academy, season,
   const picked = findLook(DOC_LOOKS, sheetLook);
   const styled = typeof sheetLook === "string" && sheetLook !== "plain" && (fresh || view.wears || picked) ? { picked, wears: view.wears } : null;
   const inPages = fresh && !!styled;
+  // 고른 형태의 짜임은 새로 만들 때만 보인다
+  const shape = fresh && !context.priorSheet ? draftShape("sheet", context.shape) : null;
   const attachments = Array.isArray(context.attachments) ? context.attachments : [];
   if (!request && !source && !hasImageAttachments(context)) {
     throw fail("시트에 할 일을 적거나 자료를 붙여 주세요.", AI_ERRORS.NEEDS_INPUT, 400);
@@ -87,8 +89,8 @@ export const executeSheetDraftSkill = async ({ academyId, user, academy, season,
     const people = context.aiTaskHandoff ? [] : await (deps.people || schoolPeople)(academyId);
     const aliases = {};
     const hide = (text) => hidePeople(text, people, aliases).text;
-    const askTurn = { what: "시트", hasTopic: namesTopic(request, KIND_WORDS), writeMode: isBlankView(view) ? "create" : "refine", sourceText: source, attachments };
-    const turn = { request: hide(request), source: hide(source), view: hide(viewText(view)), guide, today, styled };
+    const askTurn = { what: "시트", hasTopic: namesTopic(request, KIND_WORDS), shape: shape?.name, writeMode: isBlankView(view) ? "create" : "refine", sourceText: source, attachments };
+    const turn = { request: hide(request), source: hide(source), view: hide(viewText(view)), guide, today, styled, shape: shapeNote("sheet", shape?.id) };
     const prompt = `${inPages ? pagesPrompt(turn) : sheetPrompt({ ...turn, blank: isBlankView(view), place })}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: "AI가 시트를 쓰고 있습니다..." });
