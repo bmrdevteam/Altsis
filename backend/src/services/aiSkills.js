@@ -5108,6 +5108,13 @@ export const normalizeAssessmentGradeDraft = (form, raw) => {
   return { byField, final };
 };
 
+/** 채점이 읽는 것. 측정은 가상 활동을 함수로만 넣는다(evalDeps, 요청 본문으로는 넣을 수 없다). */
+const gradingRecords = (academyId) => ({
+  form: (id) => AltForm(academyId).findById(id).lean(),
+  board: (id) => Board(academyId).findById(id),
+  rows: (ids) => AltSheetRow(academyId).find({ _id: { $in: ids }, isActive: true }).lean(),
+});
+
 /**
  * assessment-grade Skill 실행 — 선택한 응답(최대 N건) 채점 초안
  */
@@ -5142,7 +5149,8 @@ export const executeAssessmentGradeSkill = async ({
     throw err;
   }
 
-  const form = await AltForm(academyId).findById(formId).lean();
+  const records = context.evalDeps?.gradingRecords?.({ user }) || gradingRecords(academyId);
+  const form = await records.form(formId);
   if (!form || !form.isActive) {
     const err = new Error(__NOT_FOUND("form"));
     err.status = 404;
@@ -5156,7 +5164,7 @@ export const executeAssessmentGradeSkill = async ({
     throw err;
   }
 
-  const board = await Board(academyId).findById(form.board);
+  const board = await records.board(form.board);
   if (!board) {
     const err = new Error(__NOT_FOUND("board"));
     err.status = 404;
@@ -5175,9 +5183,7 @@ export const executeAssessmentGradeSkill = async ({
     throw err;
   }
 
-  const foundRows = await AltSheetRow(academyId)
-    .find({ _id: { $in: requestedIds }, isActive: true })
-    .lean();
+  const foundRows = await records.rows(requestedIds);
   const byId = new Map(foundRows.map((r) => [String(r._id), r]));
 
   const workRows = [];

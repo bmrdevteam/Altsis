@@ -14,6 +14,7 @@
 import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
 import { ACTIVITY_CASES, DOC_CASES } from "./skillDocs.js";
 import { LOOK_CASES } from "./skillLooks.js";
+import { GRADE_CASES } from "./skillGrades.js";
 import { RECORD_CASES } from "./skillRecords.js";
 import { RESPONSE_CASES } from "./skillResponses.js";
 import { SOURCE_CASES } from "./skillSources.js";
@@ -45,6 +46,7 @@ const cases = [
 
   // ── 학생 기록(평가·기록) ────────────────────────────────
   ...RECORD_CASES,
+  ...GRADE_CASES,
 
   // ── 문서 ─────────────────────────────────────────────────────────
   {
