@@ -65,8 +65,8 @@ const RULE = `본받을 것은 짜임, 자세한 정도, 말투입니다. 견본
 export const exemplarNote = (request) => {
   const kind = exemplarKind(request);
   if (!kind) return "";
-  const { name, why } = EXEMPLARS[kind];
-  return `이번 문서와 같은 종류의 잘 쓴 견본(${name})입니다. ${RULE}\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${exemplarText(kind)}\n</견본>`;
+  const { name, why, plan } = EXEMPLARS[kind]; // plan: 계획서처럼 받지 않은 것도 짜 줘야 하는 종류의 말
+  return `이번 문서와 같은 종류의 잘 쓴 견본(${name})입니다. ${RULE}${plan ? `\n다만 ${plan}` : ""}\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${exemplarText(kind)}\n</견본>`;
 };
 
 const MADE_UP = [
