@@ -991,7 +991,10 @@
         "formal": "Formal",
         "warm": "Warm",
         "bold": "Bold",
-        "lively": "Lively"
+        "lively": "Lively",
+        "mystic": "Mystical",
+        "handmade": "Handmade",
+        "retro": "Retro"
       }
     },
     "pages": "Pages",

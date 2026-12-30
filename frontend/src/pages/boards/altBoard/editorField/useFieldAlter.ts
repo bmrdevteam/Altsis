@@ -37,7 +37,7 @@ const useFieldAlter = ({ mode, editor, label, box }: Params) => {
           },
         },
       };
-    if (mode === "site") return { skill: "site-draft", page: siteAlter(() => editor.current) };
+    if (mode === "site") return { skill: "site-draft", page: siteAlter(() => editor.current, RPicture) };
     return {
       skill: "sheet-draft",
       page: {

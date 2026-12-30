@@ -3,17 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckController, TSlide } from "components/deck/deckBundle";
 import type { TDeckEngine } from "components/deck/useDeck";
+import { DECK_LOOK_IDS, DECK_LOOKS, deckHintKey, TDeckLookId } from "./deckLooks";
 import LookPanel from "./LookPanel";
-import { LOOK_IDS, LOOKS, TLookId } from "./looks";
 import { dressDeck } from "./render/deckDress";
 import style from "./lookPanel.module.scss";
 
 type Props = {
   engine: TDeckEngine;
   deck: DeckController;
-  worn: TLookId;
+  worn: TDeckLookId;
   /** 화면에 입혀 본 스타일. 벗으면 null */
-  onTry: (id: TLookId | null) => void;
+  onTry: (id: TDeckLookId | null) => void;
   onClose: () => void;
 };
 
@@ -23,17 +23,17 @@ const PAUSE = 120;
 
 const DeckLookPanel = ({ engine: { DeckThumb }, deck, worn, onTry, onClose }: Props) => {
   const { t } = useTranslation("editor");
-  const [thumbs, setThumbs] = useState<Partial<Record<TLookId, TSlide>>>({});
+  const [thumbs, setThumbs] = useState<Partial<Record<TDeckLookId, TSlide>>>({});
   const waiting = useRef<number>();
-  const dress = (id: TLookId) => dressDeck(deck.worn(), LOOKS[worn], LOOKS[id]);
+  const dress = (id: TDeckLookId) => dressDeck(deck.worn(), DECK_LOOKS[worn], DECK_LOOKS[id]);
 
   // 판을 열 때의 첫 쪽을 스타일마다 그린다
   useEffect(() => {
     let stopped = false;
     const pages = deck.worn();
     const draw = async () => {
-      for (const id of LOOK_IDS) {
-        const slide = id === worn ? deck.getState().slides[0] : await deck.fitted(dressDeck(pages, LOOKS[worn], LOOKS[id]));
+      for (const id of DECK_LOOK_IDS) {
+        const slide = id === worn ? deck.getState().slides[0] : await deck.fitted(dressDeck(pages, DECK_LOOKS[worn], DECK_LOOKS[id]));
         if (stopped) return;
         setThumbs((drawn) => ({ ...drawn, [id]: slide }));
       }
@@ -53,7 +53,7 @@ const DeckLookPanel = ({ engine: { DeckThumb }, deck, worn, onTry, onClose }: Pr
     onTry(null);
     alert(t("site.look.failed"));
   };
-  const tryOn = (id: TLookId | null) => {
+  const tryOn = (id: TDeckLookId | null) => {
     window.clearTimeout(waiting.current);
     deck.takeOff();
     onTry(null);
@@ -64,7 +64,7 @@ const DeckLookPanel = ({ engine: { DeckThumb }, deck, worn, onTry, onClose }: Pr
       deck.wear(pages, true).catch(fail);
     }, PAUSE);
   };
-  const pick = (id: TLookId) => {
+  const pick = (id: TDeckLookId) => {
     window.clearTimeout(waiting.current);
     deck
       .wear(dress(id))
@@ -74,7 +74,8 @@ const DeckLookPanel = ({ engine: { DeckThumb }, deck, worn, onTry, onClose }: Pr
 
   return (
     <LookPanel
-      ids={LOOK_IDS}
+      ids={DECK_LOOK_IDS}
+      hintKey={deckHintKey}
       worn={worn}
       thumb={(id) => (
         <span className={`${style.thumb} ${style.slide}`} aria-hidden>

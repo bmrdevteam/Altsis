@@ -5,19 +5,8 @@ import { TGuidelineItem } from "./types";
 
 const alterApiBase = () => `${process.env.REACT_APP_SERVER_URL}/api/ai`;
 
-const GUIDELINE_PICKER_SKILLS: TAlterSkillId[] = [
-  "syllabus-draft",
-  "evaluation-draft",
-  "archive-draft",
-  "document-draft",
-  "document-review",
-  "form-response-draft",
-  "activity-draft",
-  "form-draft",
-];
-
-/** 스킬마다 고른 것을 두는 칸 */
-const KEY_OF: Partial<Record<TAlterSkillId, keyof GuidelineMap>> = {
+/** 스킬마다 고른 것을 두는 칸. 여기에 있는 스킬만 지침을 고른다. */
+const KEY_OF: Partial<Record<TAlterSkillId, TGuideKey>> = {
   "syllabus-draft": "syllabus",
   "evaluation-draft": "evaluation",
   "archive-draft": "archive",
@@ -26,55 +15,19 @@ const KEY_OF: Partial<Record<TAlterSkillId, keyof GuidelineMap>> = {
   "form-response-draft": "formResponse",
   "activity-draft": "activity",
   "form-draft": "form",
+  "deck-draft": "deck",
+  "sheet-draft": "sheet",
+  "site-draft": "site",
+  "assessment-grade": "grade",
 };
 
-type GuidelineMap = Record<
-  | "syllabus"
-  | "evaluation"
-  | "archive"
-  | "document"
-  | "documentReview"
-  | "formResponse"
-  | "activity"
-  | "form",
-  TGuidelineItem[]
->;
+const KEYS = ["syllabus", "evaluation", "archive", "document", "documentReview", "formResponse", "activity", "form", "deck", "sheet", "site", "grade"] as const;
+type TGuideKey = (typeof KEYS)[number];
+type GuidelineMap = Record<TGuideKey, TGuidelineItem[]>;
+type SelectedMap = Record<TGuideKey | "documentReviewLearning", string[]>;
 
-type SelectedMap = Record<
-  | "syllabus"
-  | "evaluation"
-  | "archive"
-  | "document"
-  | "documentReview"
-  | "documentReviewLearning"
-  | "formResponse"
-  | "activity"
-  | "form",
-  string[]
->;
-
-const emptyItems = (): GuidelineMap => ({
-  syllabus: [],
-  evaluation: [],
-  archive: [],
-  document: [],
-  documentReview: [],
-  formResponse: [],
-  activity: [],
-  form: [],
-});
-
-const emptySelected = (): SelectedMap => ({
-  syllabus: [],
-  evaluation: [],
-  archive: [],
-  document: [],
-  documentReview: [],
-  documentReviewLearning: [],
-  formResponse: [],
-  activity: [],
-  form: [],
-});
+const emptyItems = () => Object.fromEntries(KEYS.map((key) => [key, []])) as unknown as GuidelineMap;
+const emptySelected = () => Object.fromEntries([...KEYS, "documentReviewLearning"].map((key) => [key, []])) as unknown as SelectedMap;
 
 const mapItems = (raw: unknown): TGuidelineItem[] => {
   if (!Array.isArray(raw)) return [];
@@ -136,7 +89,8 @@ const useAlterGuidelineLibrary = ({
 
   useEffect(() => {
     if (!isOpen || !seasonId) return;
-    if (!GUIDELINE_PICKER_SKILLS.includes(selectedSkill)) return;
+    const key = KEY_OF[selectedSkill];
+    if (!key) return;
 
     let cancelled = false;
     (async () => {
@@ -159,23 +113,12 @@ const useAlterGuidelineLibrary = ({
           ? data.defaultGuidelineItemIds.map(String)
           : filtered.map((it) => it._id);
 
-        const apply = (key: keyof GuidelineMap & keyof SelectedMap) => {
-          setItems((prev) => ({ ...prev, [key]: filtered }));
-          setSelected((prev) => ({
-            ...prev,
-            [key]: pickIds(prev[key], filtered, defaults, chosenIn.current[key] === seasonId),
-          }));
-        };
-
-        if (selectedSkill === "syllabus-draft") apply("syllabus");
-        else if (selectedSkill === "evaluation-draft") apply("evaluation");
-        else if (selectedSkill === "archive-draft") apply("archive");
-        else if (selectedSkill === "document-draft") apply("document");
-        else if (selectedSkill === "form-response-draft") apply("formResponse");
-        else if (selectedSkill === "activity-draft") apply("activity");
-        else if (selectedSkill === "form-draft") apply("form");
-        else if (selectedSkill === "document-review") {
-          apply("documentReview");
+        setItems((prev) => ({ ...prev, [key]: filtered }));
+        setSelected((prev) => ({
+          ...prev,
+          [key]: pickIds(prev[key], filtered, defaults, chosenIn.current[key] === seasonId),
+        }));
+        if (key === "documentReview") {
           const learning = mapItems(data.learningItems).map((it) => ({
             ...it,
             title: it.title || i18n.t("alter:guide.learning"),
@@ -196,24 +139,10 @@ const useAlterGuidelineLibrary = ({
         }
       } catch {
         if (cancelled) return;
-        if (selectedSkill === "syllabus-draft") {
-          setItems((p) => ({ ...p, syllabus: [] }));
-        } else if (selectedSkill === "evaluation-draft") {
-          setItems((p) => ({ ...p, evaluation: [] }));
-        } else if (selectedSkill === "archive-draft") {
-          setItems((p) => ({ ...p, archive: [] }));
-        } else if (selectedSkill === "document-draft") {
-          setItems((p) => ({ ...p, document: [] }));
-        } else if (selectedSkill === "document-review") {
-          setItems((p) => ({ ...p, documentReview: [] }));
+        setItems((prev) => ({ ...prev, [key]: [] }));
+        if (key === "documentReview") {
           setDocReviewLearningItems([]);
-          setSelected((p) => ({ ...p, documentReviewLearning: [] }));
-        } else if (selectedSkill === "form-response-draft") {
-          setItems((p) => ({ ...p, formResponse: [] }));
-        } else if (selectedSkill === "activity-draft") {
-          setItems((p) => ({ ...p, activity: [] }));
-        } else if (selectedSkill === "form-draft") {
-          setItems((p) => ({ ...p, form: [] }));
+          setSelected((prev) => ({ ...prev, documentReviewLearning: [] }));
         }
       } finally {
         if (!cancelled) setSkillSettingsLoading(false);
@@ -231,44 +160,42 @@ const useAlterGuidelineLibrary = ({
     return !!key && chosenIn.current[key] === seasonId && items[key].length > 0 && selected[key].length === 0;
   };
 
+  const toggle = (key: keyof SelectedMap) => (id: string) => setSelectedKey(key, selected[key].includes(id) ? selected[key].filter((one) => one !== id) : [...selected[key], id]);
+  const shownKey = KEY_OF[selectedSkill];
+
   return {
+    /** 지금 스킬의 지침과 고르는 법 */
+    guides: { items: shownKey ? items[shownKey] : [], picked: shownKey ? selected[shownKey] : [], toggle: shownKey ? toggle(shownKey) : () => undefined },
+    /** 문서 점검이 참고할 학습정보 */
+    learning: { items: docReviewLearningItems, picked: selected.documentReviewLearning, toggle: toggle("documentReviewLearning") },
     guidelinesOff,
     skillSettingsLoading,
     expandedGuidelineId,
     setExpandedGuidelineId,
-    syllabusGuidelineItems: items.syllabus,
     syllabusSelectedGuidelineIds: selected.syllabus,
     setSyllabusSelectedGuidelineIds: (next: string[]) =>
       setSelectedKey("syllabus", next),
-    evalGuidelineItems: items.evaluation,
     evalSelectedGuidelineIds: selected.evaluation,
     setEvalSelectedGuidelineIds: (next: string[]) =>
       setSelectedKey("evaluation", next),
-    archiveGuidelineItems: items.archive,
     archiveSelectedGuidelineIds: selected.archive,
     setArchiveSelectedGuidelineIds: (next: string[]) =>
       setSelectedKey("archive", next),
-    docGuidelineItems: items.document,
     docSelectedGuidelineIds: selected.document,
     setDocSelectedGuidelineIds: (next: string[]) =>
       setSelectedKey("document", next),
-    docReviewGuidelineItems: items.documentReview,
     docReviewSelectedGuidelineIds: selected.documentReview,
     setDocReviewSelectedGuidelineIds: (next: string[]) =>
       setSelectedKey("documentReview", next),
-    docReviewLearningItems,
     docReviewSelectedLearningIds: selected.documentReviewLearning,
     setDocReviewSelectedLearningIds: (next: string[]) =>
       setSelectedKey("documentReviewLearning", next),
-    formResponseGuidelineItems: items.formResponse,
     formResponseSelectedGuidelineIds: selected.formResponse,
     setFormResponseSelectedGuidelineIds: (next: string[]) =>
       setSelectedKey("formResponse", next),
-    activityGuidelineItems: items.activity,
     activitySelectedGuidelineIds: selected.activity,
     setActivitySelectedGuidelineIds: (next: string[]) =>
       setSelectedKey("activity", next),
-    formGuidelineItems: items.form,
     formSelectedGuidelineIds: selected.form,
     setFormSelectedGuidelineIds: (next: string[]) =>
       setSelectedKey("form", next),

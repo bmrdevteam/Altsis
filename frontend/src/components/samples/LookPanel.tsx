@@ -2,22 +2,28 @@
 import { ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import SiteButton from "components/sitePage/SiteButton";
+import type { deckHintKey } from "./deckLooks";
 import type { TStyleId } from "./drawSample";
-import { MOODS, moodsOf, TMood } from "./moods";
+import { moodsIn, moodsOf, TMood } from "./moods";
 import style from "./lookPanel.module.scss";
+
+/** 스타일의 한 줄 설명. 발표에만 있는 스타일은 발표에 맞춘 설명이 따로 있다 */
+export type TLookHintKey = `sample.lookHint.${TStyleId}` | ReturnType<typeof deckHintKey>;
 
 type Props<T extends TStyleId> = {
   ids: readonly T[];
   /** 지금 입은 스타일 */
   worn: T | null;
   thumb: (id: T) => ReactNode;
+  /** 사전(boards)에서 한 줄 설명을 찾는 열쇠 */
+  hintKey?: (id: T) => TLookHintKey;
   /** 화면에만 입혀 본다. null이면 벗는다 */
   onTry: (id: T | null) => void;
   onPick: (id: T) => void;
   onClose: () => void;
 };
 
-const LookPanel = <T extends TStyleId>({ ids, worn, thumb, onTry, onPick, onClose }: Props<T>) => {
+const LookPanel = <T extends TStyleId>({ ids, worn, thumb, hintKey = (id) => `sample.lookHint.${id as TStyleId}`, onTry, onPick, onClose }: Props<T>) => {
   const { t } = useTranslation("editor");
   const { t: nameOf } = useTranslation("boards");
   const [mood, setMood] = useState<TMood>();
@@ -43,7 +49,7 @@ const LookPanel = <T extends TStyleId>({ ids, worn, thumb, onTry, onPick, onClos
       </header>
       <p className={style.lead}>{t("site.look.lead")}</p>
       <div className={style.moods} role="group" aria-label={t("site.look.moodLabel")}>
-        {[undefined, ...MOODS].map((each) => (
+        {[undefined, ...moodsIn(ids)].map((each) => (
           <button key={each ?? "all"} type="button" aria-pressed={mood === each} onClick={() => setMood(each)}>
             {t(`site.look.moods.${each ?? "all"}`)}
           </button>
@@ -67,7 +73,7 @@ const LookPanel = <T extends TStyleId>({ ids, worn, thumb, onTry, onPick, onClos
             </button>
           ))}
       </div>
-      <p className={style.hint}>{told ? nameOf(`sample.lookHint.${told}`) : ""}</p>
+      <p className={style.hint}>{told ? nameOf(hintKey(told)) : ""}</p>
     </aside>
   );
 };
