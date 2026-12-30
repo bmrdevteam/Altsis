@@ -6,7 +6,7 @@ import { activityFullnessRules, normalizeActivityDraft } from "../../src/service
 
 const draftOf = (type) => JSON.parse(/<견본>\n([\s\S]*)\n<\/견본>/.exec(activityExemplarNote(type))[1]);
 const sum = (values) => values.reduce((all, one) => all + one, 0);
-const TYPES = ["quiz", "survey", "assessment", "general"];
+const TYPES = ["quiz", "survey", "assessment", "general", "application"];
 
 test.each(TYPES)("%s: 서버가 받는 초안으로 읽혀도 칸이 그대로다", (type) => {
   const draft = draftOf(type);
@@ -35,13 +35,20 @@ test("수행평가: 안내의 배점이 채점 기준의 최고점이고, 합이
 });
 
 test("견본이 있는 형태는 빈 칸을 남기라고 하지 않고, 없는 형태는 전과 같다", () => {
-  TYPES.forEach((type) => expect(activityFullnessRules(type)).not.toContain("선생님이 채움"));
-  expect(activityExemplarNote("application")).toBe("");
-  expect(activityFullnessRules("application")).toContain("선생님이 채움");
+  TYPES.filter((type) => type !== "application").forEach((type) => expect(activityFullnessRules(type)).not.toContain("선생님이 채움"));
+  expect(activityExemplarNote("checklist")).toBe("");
+  expect(activityFullnessRules("checklist")).toContain("선생님이 채움");
+});
+
+test("신청: 때·곳·인원·마감이 표에 있고, 이름·학번을 묻지 않으며, 안 받은 것은 교사가 채울 자리로 둔다", () => {
+  const { fields } = draftOf("application");
+  ["때", "곳", "인원", "신청 마감"].forEach((row) => expect(fields[0].content).toContain(`| ${row} |`));
+  fields.forEach(({ label }) => expect(label).not.toMatch(/이름|학번|연락처/));
+  [activityExemplarNote("application"), activityFullnessRules("application")].forEach((text) => expect(text).toContain("선생님이 채움"));
 });
 
 test("에이전트의 활동 도구도 만들라는 말에 같은 견본을 보이고, 그 견본은 도구가 받는 꼴이다", async () => {
-  for (const [said, kind] of [["일차함수 퀴즈 다섯 문항 만들어 줘", "quiz"], ["급식 설문 만들어 줘", "survey"]]) {
+  for (const [said, kind] of [["일차함수 퀴즈 다섯 문항 만들어 줘", "quiz"], ["급식 설문 만들어 줘", "survey"], ["독서 캠프 신청 활동 만들어 줘", "application"]]) {
     const { facts, factsMax } = await createActivity.preread({}, said);
     expect(factsMax).toBeLessThan(3500);
     const spec = JSON.parse(/<견본>\n([\s\S]*)\n<\/견본>/.exec(facts)[1]);
@@ -49,5 +56,5 @@ test("에이전트의 활동 도구도 만들라는 말에 같은 견본을 보�
     expect(createActivity.input.parse(spec).questions).toHaveLength(spec.questions.length);
     expect(specIssue(spec)).toBe("");
   }
-  for (const said of ["설문 응답률 알려 줘", "이번 주 일정 알려 줘", "독서 신청 활동 만들어 줘"]) expect(await createActivity.preread({}, said)).toBe("");
+  for (const said of ["설문 응답률 알려 줘", "이번 주 일정 알려 줘", "신청한 학생 알려 줘"]) expect(await createActivity.preread({}, said)).toBe("");
 });

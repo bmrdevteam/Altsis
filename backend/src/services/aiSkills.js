@@ -222,7 +222,7 @@ export const activityFullnessRules = (formType) => {
     "- 교사가 구성·항목·분량을 말했으면 그대로 따르세요. 아래 기준보다 먼저입니다. 물을 것을 하나씩 말했으면 그 문항만 만들고, 말하지 않은 문항(참여 의향·만족도 등)을 더하지 마세요.",
     "- 교사가 고치지 않고 바로 쓸 수 있는 완성본을 만드세요. 제목만 있는 빈 칸 양식은 실패입니다.",
     "- 항목 라벨은 응답자가 무엇을 써야 하는지 알 수 있게 구체적으로 쓰세요. 선택형은 실제로 고를 만한 보기를 넣으세요.",
-    `- 교사 요청에 없는 날짜·장소·수량 같은 사실은 지어내지 말고 ${activityExemplarNote(formType) ? "그 항목이나 줄을 두지 마세요" : '"(선생님이 채움)"으로 두세요'}.`,
+    `- 교사 요청에 없는 날짜·장소·수량 같은 사실은 지어내지 말고 ${activityExemplarNote(formType) && formType !== "application" ? "그 항목이나 줄을 두지 마세요" : '"(선생님이 채움)"으로 두세요'}.`,
     `- ${KNOWLEDGE_RULE}`,
   ];
   if (!LEARNING_ACTIVITY_TYPES.has(String(formType || "general"))) {

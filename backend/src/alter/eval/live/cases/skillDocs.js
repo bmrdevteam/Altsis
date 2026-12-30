@@ -134,7 +134,7 @@ export const ACTIVITY_CASES = [
     },
   },
   {
-    id: "sk-act-apply-thin",
+    id: "sk-act-apply-short",
     family: "skill-activity",
     skill: "activity-draft",
     context: { pageType: "activity", boardName: "[측정] 전교생 보드", writeMode: "create", formType: "" },
