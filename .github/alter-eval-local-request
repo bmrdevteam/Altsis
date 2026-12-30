@@ -1,3 +1,3 @@
-/alter-eval set=skill only=sk-act-rubric,sk-act-survey,sk-act-quiz-hard,sk-act-satisfaction,sk-act-inquiry
-code=4c86de45e4837833e2b436f320a78601d72d3923
-# 조사 형태 고침 2 (2026-12-30T08:19:08Z)
+/alter-eval set=teacher only=tw-make-quiz,tw-make-survey,tc-card-explain,tc-card-booking,tc-card-fix
+code=8132a22ab65b2943c522587548e1bcd01cb4d9cd
+# 에이전트 활동 견본 전 1 (2026-12-30T08:22:27Z)
