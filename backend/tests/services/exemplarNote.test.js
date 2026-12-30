@@ -14,6 +14,8 @@ test.each([
   ["어머니께 보낼 문자 써 줘", ""],
   ["회의록 정리해 줘", "minutes"],
   ["중2 사회 활동지 만들어 줘", "worksheet"],
+  ["교내 체육대회 운영 계획서 만들어 줘", "event-plan"],
+  ["대안학교 중등 강의계획서 만들어 줘", ""],
   ["이번 주 일정 알려 줘", ""],
 ])("%s → %s", (said, kind) => {
   expect(exemplarKind(said)).toBe(kind);

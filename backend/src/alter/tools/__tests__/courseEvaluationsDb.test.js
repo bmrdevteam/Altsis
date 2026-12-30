@@ -298,10 +298,24 @@ describe("평가 초안의 수업 범위(#708)", () => {
   it("맡은 수업이 없는 관리자가 수업 이름을 빼고 불러도 할 수 없다고 하지 않는다", async () => {
     const seen = await run({ ...ctxFor(manager), userMessage: "수학 B 성취도 초안 써 줘" });
     expect(seen.courses.map((row) => row.classTitle)).toEqual(["수학 B"]);
-    for (const summary of [(await run({ ...ctxFor(manager), userMessage: "세특 초안 써 줘" })).summary, (await draft(manager, "세특 초안 써 줘")).stop]) {
+    for (const summary of [JSON.stringify(await run({ ...ctxFor(manager), userMessage: "세특 초안 써 줘" })), (await draft(manager, "세특 초안 써 줘")).stop]) {
       expect(summary).toContain("학교 관리자라, 이 학교 모든 수업의 평가를 보고 초안을 만들어");
       expect(summary).toContain("수학 B");
       expect(summary).not.toContain("다른학교 국어");
     }
+  });
+
+  it("맡은 수업이 없는 관리자가 수업 이름 없이 물으면 수강생이 있는 학교 수업의 현황을 준다", async () => {
+    const seen = await run({ ...ctxFor(manager), userMessage: "맡은 수업들의 평가 입력 현황을 보고 보완할 점을 제안해 줘" });
+    const titles = seen.courses.map((row) => row.classTitle);
+    expect(titles).toEqual(expect.arrayContaining(["국어 A", "수학 B"]));
+    expect(titles).not.toContain("다른학교 국어");
+    expect(seen.courses.every((row) => row.enrolled > 0)).toBe(true);
+    expect(seen.summary).toContain("볼 수 없다고 답하지 말고");
+    expect(String(seen.display)).toMatch(/^학교 수업 \d+개/);
+    const [first] = (await Enrollment(EVAL_ACADEMY).find({ classTitle: "수학 B" }).select("studentName").lean()).map((row) => row.studentName);
+    const one = await run({ ...ctxFor(manager), userMessage: `${first} 학생을 어떻게 도우면 좋을까` }, { student: first });
+    expect(one.courses.map((row) => row.classTitle)).toContain("수학 B");
+    expect(String(one.display)).toContain("학생이 듣는 학교 수업");
   });
 });

@@ -5,6 +5,7 @@
  *   aggregateMentoringEvaluationCounts): 담당 탭(GET /syllabuses?season&teacher=나)의 수업마다
  *   GET /enrollments/evaluation?syllabus= 를 읽어, 학기 평가 양식(GET /seasons/:id formEvaluation)의 항목별로
  *   값이 있는(value?.toString().trim()) 학생 수를 모두 더한다. 도구를 수업 이름 없이 부른 결과(수업별 items)를 더하면 이와 같아야 한다.
+ *   담당 수업이 없는 학교 관리자에게는 학교 전체 수업을 보이므로 한 수업의 평가 표들을 더한 것과 견준다(schoolSummary).
  * - 한 수업의 평가 표: GET /enrollments/evaluation?syllabus= 는 그 수업 교사와 학교 관리자만 연다(그 밖에는 403).
  *   도구를 그 수업 이름으로 부르면 같은 사람에게만 열리고, 학생마다 빈 항목이 화면 값과 같아야 한다.
  * 지금 다른 곳은 knownGaps.js에 적힌 것만 허용한다.
@@ -71,6 +72,26 @@ const screenSummary = async (person) => {
   return { titles: list.map((course) => course.classTitle).sort(), counts: countsOf(labels, enrollments) };
 };
 
+/**
+ * 담당 수업이 없는 학교 관리자: 담당 화면은 비지만 도구는 학교 수업 가운데 수강생이 있는 것을 모두 보인다(2026-12-30 피클 101묶음).
+ * 그 수업들은 이 사람에게 평가 표가 열리는 수업이어야 하고, 입력 수도 그 표를 더한 것과 같아야 한다.
+ */
+const schoolSummary = async (person) => {
+  const user = PEOPLE[person];
+  const labels = await screenForm(user);
+  const titles = [];
+  const enrollments = [];
+  for (const title of COURSES) {
+    const out = await screenEvaluations(user, courses[title]._id);
+    expect(out.status).toBe(200);
+    if (!out.body.enrollments.length) continue;
+    titles.push(title);
+    enrollments.push(...out.body.enrollments);
+  }
+  return { titles: titles.sort(), counts: countsOf(labels, enrollments) };
+};
+const MANAGERS = ["academyAdmin", "schoolManager"];
+
 const toolSummary = (out) => {
   const sums = {};
   for (const course of out.courses || []) {
@@ -101,7 +122,8 @@ afterAll(async () => {
 describe.each(PERSONAS)("get_course_evaluations ↔ 담당 수업 평가 요약 (%s)", (person) => {
   test("수업과 항목별 입력 수가 화면 요약과 같다(알려진 차이만 허용)", async () => {
     const mine = toolSummary(await tool.execute(toolCtx(person), {}));
-    const screen = await screenSummary(person);
+    const own = await screenSummary(person);
+    const screen = !own.titles.length && MANAGERS.includes(person) ? await schoolSummary(person) : own;
     expect(mine.titles).toEqual(screen.titles);
     expect(mine.counts).toEqual(without(screen.counts, gapsFor("get_course_evaluations", person, "screen")));
   });

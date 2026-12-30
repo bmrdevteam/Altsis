@@ -39,6 +39,17 @@ export const findCoursesInReach = async ({ find, base, own, title = null, school
   return school.length ? { rows: school, reach: "school" } : { rows: mine, reach: "mine" };
 };
 
+/** 맡은 수업이 없는 관리자에게 한 번에 보일 학교 수업 수. */
+const SCHOOL_EVALS_MAX = 20;
+
+/** 이 학교 이번 학기 수업 가운데 수강생이 있는 것(이름 순). empty: 수강생이 없어 뺀 수, more: 상한에 걸려 뺀 수. */
+export const coursesWithStudents = async ({ academyId, schoolId, seasonId }) => {
+  const all = await Syllabus(academyId).find({ season: seasonId, school: schoolId }).select("classTitle").sort({ classTitle: 1, _id: 1 }).lean();
+  const taken = new Set((await Enrollment(academyId).distinct("syllabus", { syllabus: { $in: all.map((row) => row._id) } })).map(String));
+  const rows = all.filter((row) => taken.has(String(row._id)));
+  return { rows: rows.slice(0, SCHOOL_EVALS_MAX), reach: "school", empty: all.length - rows.length, more: Math.max(0, rows.length - SCHOOL_EVALS_MAX) };
+};
+
 /** get_my_courses가 읽는 수업 줄과 수업마다 수강생 수. school이면 이 학교 이번 학기 전체 수업(전체 수업 목록과 같음). */
 export const loadCourseRows = async ({ academyId, schoolId, seasonId, userId, limit, school = false }) => {
   const rows = await Syllabus(academyId)
