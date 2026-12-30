@@ -10,10 +10,10 @@ export const DECK_LAYOUTS = Object.freeze(["cover", "ask", "list", "points", "st
 export const DECK_NAMES = Object.freeze({
   cover: "표지", ask: "물음", list: "글머리", points: "개념", steps: "순서", compare: "비교", table: "표", big: "큰 글", end: "마무리",
   title: "제목", sub: "작은 제목", kicker: "제목 위의 말", foot: "맨 아래 줄", items: "항목", sides: "양쪽 칸", rows: "표의 줄", num: "큰 수",
-  picture: "그림", look: "스타일", style: "디자인", design: "디자인", layout: "짜임", pages: "쪽",
+  notes: "발표자 메모", picture: "그림", look: "스타일", style: "디자인", design: "디자인", layout: "짜임", pages: "쪽",
 });
 export const DECK_MODES = Object.freeze(["layout", "free"]);
-export const DECK_LIMITS = Object.freeze({ pages: 20, defaultPages: 10, checks: 8, title: 120, line: 400 });
+export const DECK_LIMITS = Object.freeze({ pages: 20, defaultPages: 10, checks: 8, title: 120, line: 400, notes: 2000 });
 
 /** 짜임마다 한 쪽에 놓는 항목 수 */
 const ROOM = { points: 4, steps: 5, list: 6, end: 6 };
@@ -89,9 +89,12 @@ const readPage = (raw) => {
 /** 색을 고르지 못했을 때 정해 둔 색 가운데 하나를 고르는 수. 같은 제목이면 늘 같다. */
 const seedOf = (value) => [...value].reduce((sum, char) => sum + char.codePointAt(0), 0);
 
-/** 쪽 하나로 남았을 때만 그 쪽의 디자인을 함께 둔다. 나뉜 쪽의 글과는 맞지 않는다. */
+const readNotes = (raw) => String(raw ?? "").split("\n").map((line) => text(line, DECK_LIMITS.notes)).filter(Boolean).join("\n").slice(0, DECK_LIMITS.notes);
+
+/** 쪽 하나로 남았을 때만 그 쪽의 디자인을 함께 둔다. 나뉜 쪽의 글과는 맞지 않는다. 발표자 메모는 첫 쪽에 둔다. */
 const readWithDesign = (raw) => {
-  const pages = readPage(raw);
+  const notes = readNotes(raw?.notes);
+  const pages = readPage(raw).map((page, at) => ({ ...page, ...(notes && at === 0 && { notes }) }));
   return pages.length === 1 && raw?.design ? [{ ...pages[0], design: raw.design }] : pages;
 };
 
@@ -128,4 +131,4 @@ export const strangeNumbers = (written, source) => {
   });
 };
 /** 새로 쓴 쪽들의 글 */
-export const newTexts = (pages) => pages.map((page) => ({ title: page.title, texts: pageTexts(page) }));
+export const newTexts = (pages) => pages.map((page) => ({ title: page.title, texts: [...pageTexts(page), page.notes || ""] }));

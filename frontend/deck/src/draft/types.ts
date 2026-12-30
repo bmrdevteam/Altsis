@@ -28,6 +28,8 @@ export type TDraftPage = {
   sides?: { h: string; items: TDraftItem[] }[];
   /** 첫 줄이 머리 */
   rows?: string[][];
+  /** 발표자 메모. 쪽에는 보이지 않는다 */
+  notes?: string;
   /** 찾은 그림의 번호 */
   picture?: string;
   /** 「자유」에서 AI가 그린 쪽 사양. 그대로 놓을 수 없으면 layout으로 만든다. */
@@ -66,7 +68,8 @@ export type TDeckViewItem = {
   fill?: string;
   rows?: string[][];
 };
-export type TDeckViewPage = { id: string; bg?: string; items: TDeckViewItem[] };
+/** notes는 적어 둔 발표자 메모 */
+export type TDeckViewPage = { id: string; bg?: string; notes?: string; items: TDeckViewItem[] };
 export type TDeckView = {
   /** 이 발표를 연 번호. 다시 열면 요소의 번호가 달라지므로, 다른 번호로 온 고침은 하지 않는다. */
   key: string;
@@ -88,6 +91,8 @@ export type TDeckEdit =
   /** 그림을 바꾼다. item이 없으면 box 자리에 새로 놓는다. */
   | { op: "picture"; page: string; item?: string; box?: [number, number, number, number]; picture: string }
   | { op: "background"; page: string; color: string }
+  /** 그 쪽의 발표자 메모를 통째로 */
+  | { op: "notes"; page: string; lines: string[] }
   /** 쪽을 새로 만든 쪽(초안 pages의 번호들)으로 바꾼다 */
   | { op: "redo"; page: string; pages: number[] }
   /** after 뒤에 넣거나 옮긴다. null이면 맨 앞 */

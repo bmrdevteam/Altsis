@@ -1,4 +1,5 @@
 import { copySlide, openPptx } from "@genoffice/pptx-engine";
+import type { Op } from "@genoffice/pptx-ops";
 import { buildRenderSlide, type RenderSlide, type RenderNode } from "@genoffice/pptx-render";
 import { auditSlideFindings } from "ieum/packages/pipelines/src/slides/layout-audit.ts";
 import { buildPagePptx, parsePageSpecObject, type PageSpec } from "ieum/packages/pipelines/src/slides/page-spec.ts";
@@ -61,6 +62,16 @@ const buildLayout = async (page: TDraftPage, at: number, way: TWay): Promise<TBu
   const parts: TBundle[] = [];
   for (const part of eased) parts.push(...(await buildLayout(part, at + parts.length, way)));
   return parts;
+};
+
+/** 붙인 쪽들에 발표자 메모를 적는 일. 나뉜 쪽이면 첫 쪽에 적는다. first는 첫 쪽이 놓인 자리 */
+export const notesOps = (parts: { notes?: string; count: number }[], first: number): Op[] => {
+  let slide = first;
+  return parts.flatMap(({ notes, count }): Op[] => {
+    const at = slide;
+    slide += count;
+    return notes && count ? [{ op: "setNotes", target: { slide: at }, text: notes }] : [];
+  });
 };
 
 export type TBuiltDraft = {

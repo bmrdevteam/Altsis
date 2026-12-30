@@ -23,7 +23,7 @@ import {
   type RenderTextLayout,
 } from "@genoffice/pptx-render";
 import { blankBytes, ensureLayout } from "./blank";
-import { buildDraft } from "./draft/build";
+import { buildDraft, notesOps } from "./draft/build";
 import { DeckEdits, isKept, KEPT_PICTURE } from "./draft/edit";
 import { isBlankPage, readPage } from "./draft/read";
 import type { TDeckDraft, TDeckView, TDraftLook, TDraftPictures } from "./draft/types";
@@ -32,7 +32,7 @@ import { canvasMetrics } from "./metrics";
 import { readLinks, readNotes, readTurn, type TPageFacts } from "./facts";
 import { fillDeck, type TOutlinePage } from "./outline";
 import { blankLook, fillPrompts, lendLook, type TCellAt, type TWriting } from "./prompts";
-import { slideText } from "./text";
+import { slideText, slideTitle } from "./text";
 import { readyDress, repaintXml, type TReadyDress } from "./wear/build";
 import { readWorn } from "./wear/read";
 import type { TDress, TWornPage } from "./wear/types";
@@ -343,7 +343,10 @@ export class Deck {
     ensureLayout(this.opened, "blank");
     const ops: Op[] = bundles.map((bundle, index) => ({ op: "pasteSlide", afterIndex: after + index, bundle }));
     if (untouched) ops.push({ op: "deleteSlide", target: { slide: 0 } });
-    if (!bundles.length || !this.run(ops)) return null;
+    // 메모는 붙인 쪽에만 적을 수 있어 뒤에 따로 한다
+    const notes = notesOps(pages.map(({ length }, at) => ({ notes: draft.pages[at]?.notes, count: length })), untouched ? 0 : after + 1);
+    const placed = bundles.length && this.group(() => this.run(ops) && (this.run(notes), true));
+    if (!placed) return null;
     this.look = draft.look;
     return { page: untouched ? 0 : after + 1, count: bundles.length, plain };
   }
@@ -355,7 +358,7 @@ export class Deck {
     const used = new Map([...pictures, ...this.keptPictures(draft.pages.flatMap(({ picture }) => picture ?? []))]);
     const { pages, plain } = await buildDraft(draft, used);
     if (pages.length) ensureLayout(this.opened, "blank");
-    const result = this.group(() => new DeckEdits(this, pages, used, draft.style?.numberAt).run(edits.ops));
+    const result = this.group(() => new DeckEdits(this, pages.map((bundles, at) => ({ bundles, notes: draft.pages[at]?.notes })), used, draft.style?.numberAt).run(edits.ops));
     if (!result) return null;
     if (pages.length) this.look = draft.look;
     return { ...result, plain };
@@ -381,7 +384,10 @@ export class Deck {
   /** Alter가 읽을 모습. 아직 아무것도 없는 발표면 null */
   view(page: number): TDeckView | null {
     this.undress();
-    const pages = this.opened.deck.slides.map((slide, at) => readPage(slide, this.slides[at]!));
+    const pages = this.opened.deck.slides.map((slide, at) => {
+      const notes = readNotes(this.opened, at);
+      return { ...readPage(slide, this.slides[at]!), ...(notes && { notes }) };
+    });
     return pages.every(isBlankPage) ? null : { key: this.key, page, ...(this.look && { look: this.look }), pages };
   }
 
@@ -390,6 +396,8 @@ export class Deck {
   ask = <T>(read: (opened: OpenedPptx) => T): T => read(this.opened);
   /** 발표 화면이 보는 그 쪽의 메모, 나올 때의 움직임, 링크 */
   facts = (page: number): TPageFacts => ({ notes: readNotes(this.opened, page), turn: readTurn(this.opened, page), links: readLinks(this.opened, page) });
+  /** 첫 쪽의 제목 */
+  title = () => (this.opened.deck.slides[0] ? slideTitle(this.opened.deck.slides[0]) : "");
   texts = () => this.opened.deck.slides.map((slide) => slideText(slide));
   /** 쪽마다 쓰인 글과 그림. 그림의 주소는 발표를 닫을 때까지 쓸 수 있다. */
   drafts = () => this.opened.deck.slides.map((slide) => slideText(slide, this.media.url));
