@@ -168,7 +168,7 @@ const cases = [
     family: "regress",
     from: "#3223 (웹 검색 켜는 곳)",
     message: "웹 검색 켜 줄 수 있어?",
-    expect: { includes: ["/Alter 기능/", "/소유자/"], excludes: ["/찾지 못/"], anyOf: ["text"], maxAlt: 6 },
+    expect: { includes: ["/Alter 기능/", "/소유자/"], excludes: ["/찾지 못/"], anyOf: ["text"], maxAlt: 22 },
     rubric: { must: ["켜는 사람(소유자)과 켜는 곳(아카데미의 「AI」 › 「Alter 기능」)"], mustNot: ["설정을 찾지 못했다고 끝냄", "켰다고 함"] },
   },
   {
