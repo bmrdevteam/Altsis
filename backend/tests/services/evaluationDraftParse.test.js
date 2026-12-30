@@ -25,6 +25,25 @@ describe("평가 초안 응답 읽기(#793)", () => {
     expect(parseEvaluationDraftResponse("s1|||수행평가|||\nEND", opts)).toEqual({ rows: [], recognized: 1 });
   });
 
+  it("라벨 한 글자가 달라도 그 학생의 글로 읽는다", () => {
+    const rows = parseEvaluationDraftLines("s1|||수행평가|||보고서를 냄.\ns2|||세부 능력 及 특기 사항|||사례를 비교함.\nEND", opts);
+    expect(rows).toEqual([
+      { studentId: "s1", values: { 수행평가: "보고서를 냄." } },
+      { studentId: "s2", values: { "세부 능력 및 특기 사항": "사례를 비교함." } },
+    ]);
+  });
+
+  it("못 알아본 레코드 줄은 앞 학생의 글에 붙이지 않고, 그 학생만 다시 받는다", async () => {
+    const broken = "s1|||수행평가|||보고서를 냄.\ns2|||전혀 다른 항목|||사례를 비교함.\n이어진 문장.\nEND";
+    expect(parseEvaluationDraftResponse(broken, opts)).toEqual({ rows: [{ studentId: "s1", values: { 수행평가: "보고서를 냄." } }], recognized: 1, unread: 1 });
+    const replies = [broken, "s1|||수행평가|||바뀐 글.\ns2|||수행평가|||사례를 비교함.\nEND"];
+    const out = await generateDraftChunk({ generate: async () => ({ text: replies.shift(), tokenUsage: null }), messages: [], parseOpts: opts, chunkLabel: "1묶음", emit: () => {}, retryNote: "다시" });
+    expect(out.rows).toEqual([
+      { studentId: "s1", values: { 수행평가: "보고서를 냄." } },
+      { studentId: "s2", values: { 수행평가: "사례를 비교함." } },
+    ]);
+  });
+
   it("한 줄도 못 읽은 묶음은 무엇이 틀렸는지 적어 한 번만 다시 부른다", async () => {
     const calls = [];
     const replies = ["표로 정리했습니다:\n| 학생 | 내용 |", "s1|||수행평가|||보고서를 냄.\nEND"];
