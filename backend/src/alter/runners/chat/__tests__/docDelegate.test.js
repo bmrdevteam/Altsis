@@ -244,6 +244,7 @@ describe("문서를 여러 편 부탁한 말", () => {
     expect(await ask(["학부모 안내문"])).toEqual({ yes: true, usage: null });
     expect(await ask(["학부모 안내문", "교사용 역할표"], true)).toMatchObject({ yes: false, miss: "doc:judge-other" });
     expect((await ask(["가", "나", "다", "라"])).yes).toBe(false);
+    expect(await ask([], false, { activity: "인권과 헌법 퀴즈" })).toMatchObject({ yes: false, miss: "doc:judge-activity" });
     const app = (documents) => ask(documents, false, { web_app: true });
     expect(await app([])).toMatchObject({ yes: false, miss: "doc:judge-app" });
     expect(await app(["학부모 안내문"])).toMatchObject({ yes: false, miss: "doc:judge-other" });

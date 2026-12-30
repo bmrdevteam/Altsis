@@ -105,11 +105,13 @@ export const strayNumbers = (say, sources) => {
   return [...new Set(numbersIn(say))].filter((value) => !(Number.isInteger(value) && value <= SMALL) && !known.has(value) && !(value % 1 && near(value)) && !(Number.isInteger(value) && [...known].some((one) => one % 1 && Math.round(one) === value)));
 };
 
+/** 문서를 따로 냈으면 그 내용을 대화에 되풀이하지 않는다. 물음에 답한 짧은 말만 남긴다. */
+const SAY_WITH_DOC = 300;
 const docNote = (name, said, say) => `[교사가 한 말]
 ${said}
 
 [이번에 쓸 문서]
-「${name}」 한 편을 씁니다. 아래 값은 코드로 셈해 확인한 것이니 그대로 쓰고, 다시 셈하거나 없는 값을 더하지 않습니다. 교사가 말한 분량을 지킵니다.
+「${name}」 한 편을 씁니다. 아래 값은 코드로 셈해 확인한 것이니 그대로 쓰고, 다시 셈하거나 없는 값을 더하지 않습니다. 교사는 이 결과를 보지 못하니 교사에게 할 말에서 셈한 결과를 가리키지 않습니다. 교사가 말한 분량을 지킵니다.
 
 [셈한 결과]
 ${say || "앞 대화의 답에 있는 값을 씁니다."}`;
@@ -156,7 +158,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
     const own = await partsShape(ctx, [doc]);
     if (own) return { usage, why: own };
     const made = await write({ prepared, skillGate, complete, part: { name: doc, note: docNote(doc, input.message, say) } });
-    return made ? { ...base, text: [say, made.text].filter(Boolean).join("\n\n"), draft: made.draft, usage: addUsage(usage, made.usage) } : { usage, why: "no-new-draft" };
+    return made ? { ...base, text: [say.length <= SAY_WITH_DOC ? say : "", made.text].filter(Boolean).join("\n\n"), draft: made.draft, usage: addUsage(usage, made.usage) } : { usage, why: "no-new-draft" };
   }
   return { usage, why: "no-answer" };
 };
