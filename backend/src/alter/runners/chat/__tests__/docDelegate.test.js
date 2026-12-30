@@ -178,3 +178,47 @@ describe("기안·품의", () => {
     expect(letter.text).not.toContain("결재 양식");
   });
 });
+
+describe("붙여 준 글로 하는 일", () => {
+  const NOTICE = '\n"본교는 1월 15일(금) 15시 30분부터 17시까지 시청각실에서 신입생 예비소집을 실시하오니 보호자께서는 취학통지서를 지참하시어 참석하여 주시기 바랍니다. 불참 시 1월 13일까지 연락 바랍니다."';
+  const PLAN = "\n중1 과학 부피와 질량\n도입 5분: 나무와 쇠 들어 보기\n설명 15분: 부피와 질량의 뜻, 단위, 눈금실린더 읽는 법\n모둠 활동 15분: 돌멩이 세 개 재서 표에 적기\n정리 10분";
+
+  test.each([
+    ["합치기", `두 부서가 낸 안내를 한 장으로 합쳐 줘.${NOTICE}`],
+    ["쉬운 말과 영어", `이 안내를 쉬운 한국어로 바꾸고, 영어로도 써 줘.${NOTICE}`],
+    ["활동이라는 말이 든 수업안 줄이기", `45분 수업을 30분으로 줄여야 해. 모둠 활동은 살려 줘.${PLAN}`],
+  ])("%s", (_name, message) => {
+    expect(delegableKind(turn(message))).toBe("given");
+  });
+
+  test("붙인 글이 짧거나 없으면 전과 같다", () => {
+    expect(delegableKind(turn("두 부서가 낸 안내를 한 장으로 합쳐 줘."))).toBe("");
+    expect(delegableKind(turn("이 안내를 영어로 써 줘.\n1월 15일 예비소집"))).toBe("");
+  });
+
+  test("판단은 붙여 준 글을 두고 묻고, 쓸 때 바탕을 지키는 법을 싣는다", async () => {
+    const prepared = turn(`이 안내를 합쳐 줘.${NOTICE}`);
+    const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+    let asked = "";
+    const out = await delegatesDoc({
+      prepared,
+      complete: async ({ system }) => {
+        asked = system;
+        return says(true, false)();
+      },
+    });
+    expect(out.yes).toBe(true);
+    expect(asked).toContain("붙여 준 글");
+    let source = "";
+    await writeDelegated({
+      prepared,
+      skillGate: {},
+      dispatch: async ({ ctx }) => {
+        source = ctx.pageContext.sourceText;
+        return { text: "만들었습니다.", draft: { kind: "document", title: "안내", content: "본문" } };
+      },
+    });
+    expect(source).toContain("[붙여 준 글로 쓰는 법]");
+    templates.mockRestore();
+  });
+});
