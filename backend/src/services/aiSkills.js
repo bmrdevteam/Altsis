@@ -162,6 +162,7 @@ import {
   assertVisionIfNeeded,
   defaultSkillGuide,
   hasImageAttachments,
+  hideStrangeContacts,
   listSkills,
   mapProviderError,
   mergeContextSourceText,
@@ -2643,6 +2644,8 @@ ${sharedRules}`
 ${sharedRules}`;
 
   const known = writeMode === "create" ? await knownFacts({ academyId, school }) : "";
+  // 교사가 준 글. 여기에 있던 연락처는 초안에도 그대로 두고, 없던 연락처만 가린다
+  const given = [userHint, sourceText, guidelines, currentTitle, context.currentContent].filter(Boolean).join("\n");
   const askTurn = { what: "문서", writeMode, sourceText, attachments };
   const prompt = `당신은 학교 보드 문서 작성 보조입니다. 교사가 에디터에서 바로 검토·수정할 마크다운 초안만 작성합니다.
 
@@ -2695,7 +2698,7 @@ ${known ? withCheck(kept.format) : kept.format}${kept.rule}${styledRule(kept.sty
       messages: [{ role: "user", content: userContent }],
       onEvent: emit,
       progressLabel: writeMode === "refine" ? "문서 다듬는 중" : "문서 초안 작성 중",
-      brief: { rules: taskRules, guidelines, request: userHint, sourceText }, // 긴 문서를 나눠 고칠 때 부분마다 싣는 것
+      brief: { rules: taskRules, guidelines, request: userHint, sourceText, known: given }, // 긴 문서를 나눠 고칠 때 부분마다 싣는 것
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
@@ -2708,11 +2711,11 @@ ${known ? withCheck(kept.format) : kept.format}${kept.rule}${styledRule(kept.sty
     if (joined && !joined.changed) throw nothingToEdit();
     const parsed = joined || styled || parseDocumentDraftResponse(written);
     let title = truncateText(
-      maskSensitiveText(parsed.title || "").text,
+      hideStrangeContacts(parsed.title || "", given),
       PROMPT_LIMITS.DOCUMENT_DRAFT_TITLE_CHARS || 120
     ).trim();
     // 파서·마스킹 후에도 생 HTML이면 html-app으로 재정규화. 이은 문서의 고치지 않은 곳은 원문이라 손대지 않는다
-    const clean = joined ? joined.content : normalizeDocumentDraftContent(maskSensitiveText(parsed.content || "").text.trim());
+    const clean = joined ? joined.content : normalizeDocumentDraftContent(hideStrangeContacts(parsed.content || "", given).trim());
     const worn = styled ? { content: clean } : kept.wear(clean, joined); // 새 스타일을 입힌 답에 열린 문서의 옛 디자인을 다시 입히지 않는다
     const { content } = worn;
     if (!content) {
@@ -2751,7 +2754,7 @@ ${known ? withCheck(kept.format) : kept.format}${kept.rule}${styledRule(kept.sty
       provider,
       modelName,
       tokenUsage,
-      text: check ? `${summary}\n\n${maskSensitiveText(check).text}` : summary,
+      text: check ? `${summary}\n\n${hideStrangeContacts(check, given)}` : summary,
       more: writeMode === "create" ? [...more, ...(styled?.more || [])] : [], // 따로 부탁한 나머지 문서(routes/alterTurnDocs.js)
       draft: {
         kind: "document",
