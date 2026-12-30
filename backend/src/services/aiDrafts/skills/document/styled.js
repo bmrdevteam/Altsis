@@ -5,6 +5,7 @@
 import { AI_ERRORS, repairAndParseJson } from "../../../aiPromptPolicy.js";
 import { DOC_LOOKS, findLook, hideStrangeContacts, looksText, many, pair, readBlocks, shape, strangeNumbers, text } from "../../kernel/index.js";
 import { styledText } from "./styledText.js";
+import { moreNames } from "./told.js";
 
 const MAX_BLOCKS = 24;
 const STARTS_JSON = /^\s*(?:```(?:json)?\s*)?\{/;
@@ -58,7 +59,7 @@ const choiceOf = (context, writeMode) => {
   return picked ?? (context?.docLook === "auto" ? "auto" : null);
 };
 
-const FORMAT = `{"look":"스타일 id","title":"제목","kicker":"문서의 갈래(예: 가정통신문)","meta":["받는 이, 날짜, 담당처럼 짧은 사실. 모르면 비움"],"blocks":[…]}
+const FORMAT = `{"look":"스타일 id","title":"제목","kicker":"문서의 갈래(예: 가정통신문)","meta":["받는 이, 날짜, 담당처럼 짧은 사실. 모르면 비움"],"blocks":[…],"more":["교사가 따로 써 달라고 한 나머지 새 문서의 이름. 한 편이면 빼세요"]}
 칸(blocks의 하나)은 아래 아홉 가지뿐입니다. 글 안에는 **굵게**만 쓸 수 있고 색, 태그, 그 밖의 마크다운은 쓰지 않습니다.
 - {"kind":"text","text":"문단"} 인사와 알리는 말
 - {"kind":"heading","text":"소제목"}
@@ -110,5 +111,5 @@ export const readStyled = (answer, context, writeMode, known) => {
   }
   const doc = hideStrangeContacts(read, source);
   const styled = choice === "auto" ? findLook(DOC_LOOKS, raw.look)?.id ?? baseOf(context)?.look ?? DOC_LOOKS[0].id : choice;
-  return { title: doc.title, content: styledText(doc), look: styled, doc, skipped: problems, numbers: strangeNumbers(doc, source) };
+  return { title: doc.title, content: styledText(doc), look: styled, doc, skipped: problems, numbers: strangeNumbers(doc, source), more: moreNames(raw?.more) };
 };

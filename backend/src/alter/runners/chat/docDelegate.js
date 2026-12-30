@@ -12,7 +12,7 @@ import { z } from "zod";
 import { polishDraft } from "../../agent/outputCheck.js";
 import { isBriefRequest, requestLanguage } from "../../core/docContracts.js";
 import { docKindName, docKindOf, readerNoteOf } from "../../core/docSkeletons.js";
-import { withEarlier } from "../../core/draftBundle.js";
+import { partNote, withEarlier } from "../../core/draftBundle.js";
 import { mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
 import { addUsage } from "../../core/usage.js";
@@ -243,13 +243,6 @@ const answerOf = ({ text, draft }) => {
     ? `${text}\n\n알려 주신 내용에 없어 비워 둔 칸이 있습니다: ${blanks.join(", ")}. 값을 알려 주시면 채워 드립니다.`
     : text;
 };
-
-/** 여러 가지를 부탁한 말에서 이번에 쓸 한 편. others에는 함께 만드는 활동도 든다. */
-const partNote = ({ name, others }, said) => `[교사가 한 말]
-${said}
-
-[이번에 쓸 문서]
-교사는 여러 가지를 부탁했습니다. 이번에는 「${name}」 한 편만 씁니다. ${others.map((one) => `「${one}」`).join(", ")}은(는) 따로 쓰고 있으니 그 내용을 여기 넣거나 빠졌다고 말하지 않습니다. 날짜·시각·장소·수·이름은 교사가 한 말과 앞 대화에 있는 그대로 적어 다른 문서와 어긋나지 않게 하고, 거기 없는 값은 정하지 않습니다.`;
 
 /** 문서 스킬로 한 번 쓴다. 초안이 나오지 않았으면 null(부른 쪽이 에이전트로 한다). */
 const writeOne = async ({
