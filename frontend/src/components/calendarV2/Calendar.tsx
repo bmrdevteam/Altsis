@@ -28,7 +28,9 @@ import { useTheme } from "contexts/themeContext";
 import AgendaPanel from "./view/AgendaPanel/Index";
 import useAgendaPanel from "./useAgendaPanel";
 import { Agenda, buildAgenda } from "./calendarAgenda";
-import { allDayKey, daysApart, dayStartAfter, dayStartInstant, queryRange, textWeekday, todayKey, visibleRange, wallInstant } from "./calendarTime";
+import { allDayKey, daysApart, dayStartAfter, dayStartInstant, queryRange, textWeekday, todayKey, visibleRange } from "./calendarTime";
+import { anchorDay, loadViewMode, periodStart, saveViewMode, shiftPeriod } from "./calendarNav";
+import { occurrencePayload, wholeEventPayload } from "./eventPayload";
 
 type Props = {
   userId?: string;
@@ -287,7 +289,7 @@ const Calender = (props: Props) => {
   const [agenda, setAgenda] = useState<Agenda>();
   const [hasSynced, setHasSynced] = useState(false);
 
-  const [mode, setMode] = useState<Mode>("week");
+  const [mode, setMode] = useState<Mode>(loadViewMode);
 
   // Calendar settings (visibleDays, referenceTime, categoryColors)
   const [calendarSettings, setCalendarSettings] = useState(getCalendarSettings());
@@ -297,15 +299,19 @@ const Calender = (props: Props) => {
   const [isMounted, setIsMounted] = useState(true);
 
   const today = new DateItem({});
-  const [dateItem, setDateItem] = useState<DateItem>(today);
+  // 보이는 기간의 첫날. 보던 날(focusRef)과 보기에서 정해진다.
+  const [dateItem, setDateItem] = useState<DateItem>(() => periodStart(today, mode));
+  const focusRef = useRef<DateItem>(today);
 
   // Cache for avoiding redundant fetches
   const rawEventsRef = useRef<any[]>([]);
   const cachedRangeRef = useRef<{ start: string; end: string } | null>(null);
+  // 기간을 넘길 때마다 하나씩 는다. 늦게 온 앞 기간의 답이 지금 기간을 덮지 않게 한다
+  const latestLoadRef = useRef(0);
 
-  // Track current view state for background sync callback
-  const currentDateRef = useRef<DateItem>(today);
-  const currentModeRef = useRef<Mode>("week");
+  // 지금 보이거나 읽고 있는 기간. 뒤에서 다시 읽을 때 쓴다
+  const currentDateRef = useRef<DateItem>(dateItem);
+  const currentModeRef = useRef<Mode>(mode);
 
   const [isEventPopupActive, setIsEventPopupActive] = useState<boolean>(false);
   const [event, setEvent] = useState<EventItem>();
@@ -397,6 +403,7 @@ const Calender = (props: Props) => {
     const range = getQueryRange(targetDate, viewMode);
     const startDate = range.start.toISOString();
     const endDate = range.end.toISOString();
+    const load = latestLoadRef.current;
 
     const { calendarEvents } = await CalendarEventAPI.RCalendarEvents({
       query: {
@@ -407,6 +414,7 @@ const Calender = (props: Props) => {
       },
     });
 
+    if (load !== latestLoadRef.current) return;
     rawEventsRef.current = calendarEvents;
     cachedRangeRef.current = { start: startDate, end: endDate };
 
@@ -416,7 +424,6 @@ const Calender = (props: Props) => {
       endDate
     );
     setCalendar(calendar);
-    return calendarEvents;
   };
 
   const updateCalendar = async (
@@ -425,6 +432,9 @@ const Calender = (props: Props) => {
     forceRefetch: boolean = false
   ) => {
     setIsLoading(true);
+    currentDateRef.current = targetDate;
+    currentModeRef.current = viewMode;
+    const load = ++latestLoadRef.current;
 
     const range = getQueryRange(targetDate, viewMode);
     const startDate = range.start.toISOString();
@@ -457,6 +467,7 @@ const Calender = (props: Props) => {
       ALERT_ERROR(err);
     }
 
+    if (load !== latestLoadRef.current) return; // 그사이 다른 기간으로 넘겼다. 나머지는 그쪽이 한다
     setIsLoading(false);
 
     // Background sync: update enrollment/syllabus/memo events without blocking UI
@@ -470,7 +481,7 @@ const Calender = (props: Props) => {
       })
         .then(async (res) => {
           // Re-fetch only if sync actually changed something
-          if (res.synced > 0 || res.removed > 0) {
+          if (res.synced > 0 || res.updated > 0 || res.removed > 0) {
             try {
               // Use refs to get current view state (not stale closure)
               await fetchAndBuildCalendar(
@@ -490,87 +501,19 @@ const Calender = (props: Props) => {
 
   const handleEventFormSave = async (formData: EventFormData) => {
     try {
-      const startDateTime = formData.isAllDay
-        ? new Date(formData.startDate).toISOString()
-        : wallInstant(formData.startDate, formData.startTime).toISOString();
-      const endDateTime = formData.isAllDay
-        ? new Date(formData.endDate).toISOString()
-        : wallInstant(formData.endDate, formData.endTime).toISOString();
-
-      if (eventFormMode === "edit" && editingEventId && editingOccurrence?.applyTo === "this") {
-        // 반복 일정의 이 날짜만: 서버가 그 회차를 반복에서 빼고 일정 한 건으로 둔다(#762).
-        await CalendarEventAPI.UCalendarEvent({
-          params: { _id: editingEventId },
-          data: {
-            applyTo: "this",
-            occurrence: editingOccurrence.occurrence,
-            title: formData.title,
-            description: formData.description,
-            start: startDateTime,
-            end: endDateTime,
-            isAllDay: formData.isAllDay,
-            color: formData.color,
-            calendarId: formData.calendarId,
-            reminder: formData.reminder,
-          },
+      if (eventFormMode !== "edit" || !editingEventId) {
+        await CalendarEventAPI.CCalendarEvent({
+          data: { ...wholeEventPayload(formData), school: currentSchool?._id },
         });
-      } else if (eventFormMode === "edit" && editingEventId) {
+      } else if (editingOccurrence?.applyTo === "this") {
         await CalendarEventAPI.UCalendarEvent({
           params: { _id: editingEventId },
-          data: {
-            ...(editingOccurrence
-              ? { applyTo: "series" as const, occurrence: editingOccurrence.occurrence }
-              : {}),
-            title: formData.title,
-            description: formData.description,
-            start: startDateTime,
-            end: endDateTime,
-            isAllDay: formData.isAllDay,
-            recurrence: {
-              type: formData.recurrenceType,
-              endDate:
-                formData.recurrenceType !== "none" && formData.recurrenceEndDate
-                  ? new Date(formData.recurrenceEndDate).toISOString()
-                  : undefined,
-              days:
-                formData.recurrenceType === "weekly"
-                  ? formData.daysOfWeek
-                  : undefined,
-            },
-            color: formData.color,
-            calendarId: formData.calendarId,
-            reminder: formData.reminder,
-            scheduleStart: formData.scheduleStart,
-            notifySchool: formData.notifySchool,
-          },
+          data: occurrencePayload(formData, editingOccurrence.occurrence),
         });
       } else {
-        await CalendarEventAPI.CCalendarEvent({
-          data: {
-            title: formData.title,
-            description: formData.description,
-            start: startDateTime,
-            end: endDateTime,
-            isAllDay: formData.isAllDay,
-            scope: formData.scope,
-            school: currentSchool?._id,
-            recurrence: {
-              type: formData.recurrenceType,
-              endDate:
-                formData.recurrenceType !== "none" && formData.recurrenceEndDate
-                  ? new Date(formData.recurrenceEndDate).toISOString()
-                  : undefined,
-              days:
-                formData.recurrenceType === "weekly"
-                  ? formData.daysOfWeek
-                  : undefined,
-            },
-            color: formData.color,
-            calendarId: formData.calendarId,
-            reminder: formData.reminder,
-            scheduleStart: formData.scheduleStart,
-            notifySchool: formData.notifySchool,
-          },
+        await CalendarEventAPI.UCalendarEvent({
+          params: { _id: editingEventId },
+          data: { ...editingOccurrence, ...wholeEventPayload(formData) },
         });
       }
 
@@ -661,83 +604,37 @@ const Calender = (props: Props) => {
     setIsEventFormPopupActive(true);
   };
 
-  const onClickNavHandler = (navProps: {
-    cmd: "left" | "right" | "center";
-    mode: Mode;
-  }) => {
-    if (!dateItem) return;
+  /** 그날이 든 기간을 보인다. 자료를 읽은 뒤에 넘긴다. */
+  const showDay = (day: DateItem) => {
     showCalendar();
-    setIsMounted(false);
-
-    let _date: DateItem = dateItem;
-
-    if (navProps.mode === "month") {
-      if (navProps.cmd === "center") {
-        _date = new DateItem({
-          fields: {
-            yyyy: today.yyyy,
-            mm: today.mm,
-            dd: 1,
-          },
-        });
-      } else if (navProps.cmd === "left") {
-        _date = new DateItem({
-          fields: {
-            yyyy: dateItem.yyyy,
-            mm: dateItem.mm - 1,
-            dd: 1,
-          },
-        });
-      } else {
-        _date = new DateItem({
-          fields: {
-            yyyy: dateItem.yyyy,
-            mm: dateItem.mm + 1,
-            dd: 1,
-          },
-        });
-      }
-    } else if (navProps.mode === "week") {
-      if (navProps.cmd === "center") {
-        _date = new DateItem({
-          fields: {
-            yyyy: today.yyyy,
-            mm: today.mm,
-            dd: today.dd - today.weekday(),
-          },
-        });
-      } else if (navProps.cmd === "left") {
-        _date = dateItem.getDateItemBefore(7);
-      } else {
-        _date = dateItem.getDateItemAfter(7);
-      }
-    } else if (navProps.mode === "day") {
-      if (navProps.cmd === "center") {
-        _date = today;
-      } else if (navProps.cmd === "left") {
-        _date = dateItem.getDateItemBefore(1);
-      } else {
-        _date = dateItem.getDateItemAfter(1);
-      }
-    }
-
-    // Check if navigation needs a refetch (outside cached range)
-    updateCalendar(_date, navProps.mode).then(() => {
+    focusRef.current = day;
+    const target = periodStart(day, mode);
+    updateCalendar(target, mode).then(() => {
       setIsMounted(false);
       setTimeout(() => {
         setIsMounted(true);
-        setDateItem(_date);
+        if (focusRef.current === day) setDateItem(target);
       }, 50);
     });
   };
 
-  // Keep refs in sync with state for background sync callback
-  useEffect(() => {
-    currentDateRef.current = dateItem;
-  }, [dateItem]);
-  useEffect(() => {
-    currentModeRef.current = mode;
-  }, [mode]);
+  const onClickNavHandler = (cmd: "left" | "right" | "center") => {
+    setIsMounted(false);
+    showDay(cmd === "center" ? today : shiftPeriod(currentDateRef.current, mode, cmd === "left" ? -1 : 1));
+  };
+
+  /** 일·주·월을 바꾼다. 보던 때를 지키고, 그 기간의 자료가 없으면 읽는다. */
+  const changeMode = (next: Mode) => {
+    showCalendar();
+    if (next === mode) return;
+    const day = anchorDay(focusRef.current, mode, today);
+    focusRef.current = day;
+    const target = periodStart(day, next);
+    saveViewMode(next);
+    setMode(next);
+    setDateItem(target);
+    updateCalendar(target, next);
+  };
 
   // 표시/숨김이 바뀌면 이미 읽은 일정을 다시 거른다(읽은 것이 없으면 다시 읽는다).
   const reapplyVisibilityRef = useRef<() => void>(() => {});
@@ -760,17 +657,7 @@ const Calender = (props: Props) => {
     );
 
   useEffect(() => {
-    const _mode = window.localStorage.getItem("calendarMode");
-    let initialMode: Mode = "week";
-    if (_mode && (_mode === "day" || _mode === "week" || _mode === "month")) {
-      setMode(_mode);
-      initialMode = _mode;
-    } else {
-      window.localStorage.setItem("calendarMode", "week");
-    }
-
-    currentModeRef.current = initialMode;
-    updateCalendar(dateItem, initialMode);
+    updateCalendar(dateItem, mode);
 
     // Load calendar settings from backend
     CalendarSettingAPI.RCalendarSettings()
@@ -823,24 +710,6 @@ const Calender = (props: Props) => {
     []
   );
 
-  useEffect(() => {
-    if (mode === "day") {
-      if (dateItem.mm === today.mm) {
-        setDateItem(today);
-      }
-    } else if (mode === "week") {
-      setDateItem(today.getDateItemBefore(today.weekday()));
-    } else if (mode === "month") {
-      setDateItem(
-        new DateItem({
-          fields: { yyyy: today.yyyy, mm: today.mm, dd: 1 },
-        })
-      );
-    }
-
-    return () => {};
-  }, [mode]);
-
   // The panel always looks at today and the next two weeks, whatever date
   // the grid shows; it refreshes whenever the grid is rebuilt.
   useEffect(() => {
@@ -866,27 +735,6 @@ const Calender = (props: Props) => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agendaVisible, calendar, currentSchool?._id]);
-
-  /** Show the week / month / day that contains `date`. */
-  const goToDate = (date: Date) => {
-    showCalendar();
-    const target = new DateItem({ date });
-    let _date = target;
-    if (mode === "week") {
-      _date = target.getDateItemBefore(target.weekday());
-    } else if (mode === "month") {
-      _date = new DateItem({
-        fields: { yyyy: target.yyyy, mm: target.mm, dd: 1 },
-      });
-    }
-    updateCalendar(_date, mode).then(() => {
-      setIsMounted(false);
-      setTimeout(() => {
-        setIsMounted(true);
-        setDateItem(_date);
-      }, 50);
-    });
-  };
 
   const headerLabels = getHeaderLabels(dateItem, mode, currentRegistration, currentSeason);
 
@@ -928,21 +776,21 @@ const Calender = (props: Props) => {
                 <div className={style.btn}>
                   <div
                     className={style.subBtn}
-                    onClick={() => onClickNavHandler({ cmd: "left", mode })}
+                    onClick={() => onClickNavHandler("left")}
                   >
                     <Svg type={"chevronLeft"} />
                   </div>
 
                   <div
                     className={style.subBtn}
-                    onClick={() => onClickNavHandler({ cmd: "center", mode })}
+                    onClick={() => onClickNavHandler("center")}
                   >
                     {i18n.t("common:cal.today")}
                   </div>
 
                   <div
                     className={style.subBtn}
-                    onClick={() => onClickNavHandler({ cmd: "right", mode })}
+                    onClick={() => onClickNavHandler("right")}
                   >
                     <Svg type={"chevronRight"} />
                   </div>
@@ -955,10 +803,7 @@ const Calender = (props: Props) => {
                         type="button"
                         className={mode === option.value ? style.active : ""}
                         aria-pressed={mode === option.value}
-                        onClick={() => {
-                          showCalendar();
-                          setMode(option.value);
-                        }}
+                        onClick={() => changeMode(option.value)}
                       >
                         {option.text}
                       </button>
@@ -968,9 +813,7 @@ const Calender = (props: Props) => {
                   <div className={style.selector}>
                     <Select
                       options={modeOptions()}
-                      onChange={(val: Mode) => {
-                        setMode(val);
-                      }}
+                      onChange={changeMode}
                       defaultSelectedValue={mode}
                     />
                   </div>
@@ -1036,7 +879,7 @@ const Calender = (props: Props) => {
           </div>
         </div>
         {agendaVisible && agenda && (
-          <AgendaPanel agenda={agenda} onSelectDate={goToDate} />
+          <AgendaPanel agenda={agenda} onSelectDate={(date: Date) => showDay(new DateItem({ date }))} />
         )}
       </div>
       {isEventPopupActive && event && (

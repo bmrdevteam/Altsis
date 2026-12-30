@@ -4,7 +4,7 @@
  */
 import mongoose from "mongoose";
 import { find as findEvents } from "../../src/controllers/calendarEvents.js";
-import { find as findCalendars } from "../../src/controllers/userCalendars.js";
+import { find as findCalendars, remove as removeCalendar } from "../../src/controllers/userCalendars.js";
 import { CalendarEvent, Registration, UserCalendar } from "../../src/models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 
@@ -22,13 +22,13 @@ const manager = person({ auth: "manager", schools: [{ school, schoolAuth: "manag
 
 const RANGE = { startDate: "2026-12-01T00:00:00.000Z", endDate: "2026-12-31T00:00:00.000Z" };
 
-const call = async (controller, user, query) => {
+const call = async (controller, user, query, params = {}) => {
   const out = {};
   const res = {
     status: (code) => ((out.status = code), res),
     send: (body) => ((out.body = body), res),
   };
-  await controller({ user, query }, res);
+  await controller({ user, query, params }, res);
   return out;
 };
 const titles = async (user, query = {}) => {
@@ -137,4 +137,44 @@ test("캘린더 목록도 같은 판정을 쓴다", async () => {
   expect(await names(parent, { user })).toEqual(["공개"]);
   expect((await call(findCalendars, parent, { user: String(stranger._id) })).status).toBe(403);
   expect((await call(findCalendars, me, { user: "x" })).status).toBe(400);
+});
+
+describe("사용자 캘린더를 지우면", () => {
+  const owner = person();
+  const user = String(owner._id);
+  const calendarWithEvent = async (name, isPrivate) => {
+    const calendar = await UserCalendar(academyId).create({ user: owner._id, name, isPrivate });
+    await CalendarEvent(academyId).create({
+      title: name,
+      user: owner._id,
+      school,
+      scope: "personal",
+      calendarId: calendar._id,
+      start: new Date("2026-12-10T01:00:00.000Z"),
+      end: new Date("2026-12-10T02:00:00.000Z"),
+    });
+    return calendar;
+  };
+
+  test("「본인만 보기」 캘린더의 일정은 계속 본인만 보고, 공개 캘린더의 일정은 계속 보인다", async () => {
+    const calendars = [await calendarWithEvent("상담", true), await calendarWithEvent("동아리", false)];
+    expect(await titles(me, { scope: "personal", user })).toEqual(["동아리"]);
+    for (const { _id } of calendars) {
+      expect((await call(removeCalendar, owner, {}, { _id })).status).toBe(200);
+    }
+    expect(await titles(owner, { scope: "personal" })).toEqual(["동아리", "상담"]);
+    expect(await titles(me, { scope: "personal", user })).toEqual(["동아리"]);
+  });
+});
+
+test("지금 학교를 골라도 학교를 적지 않은 활동 마감은 나온다", async () => {
+  const member = person();
+  const at = new Date("2026-12-10T01:00:00.000Z");
+  const saved = { user: member._id, scope: "personal", start: at, end: at };
+  await CalendarEvent(academyId).create([
+    { ...saved, title: "예전 마감", sourceType: "altForm", sourceId: "altForm-1-1", isAllDay: true },
+    { ...saved, title: "다른 학교 마감", school: oid(), sourceType: "altForm", sourceId: "altForm-2-1", isAllDay: true },
+    { ...saved, title: "다른 학교 일정", school: oid() },
+  ]);
+  expect(await titles(member, { scope: "personal", school: String(school) })).toEqual(["예전 마감"]);
 });

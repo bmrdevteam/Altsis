@@ -1,5 +1,5 @@
 import { WEEKDAY_LETTERS, blockWeekday } from "utils/weekday";
-import { dayKey } from "i18n/schoolTime";
+import { addDays, dayKey } from "i18n/schoolTime";
 import { instantClock } from "./calendarTime";
 import { DateItem, DayList, TDay } from "./dateItem";
 
@@ -84,7 +84,7 @@ export class EventItem {
   occurrenceStart?: string;
 
   // source tracking for synced events
-  sourceType?: "manual" | "enrollment" | "syllabus" | "memo";
+  sourceType?: "manual" | "enrollment" | "syllabus" | "memo" | "altForm";
   sourceId?: string;
   syllabusId?: string;
   calendarId?: string;
@@ -107,18 +107,30 @@ export class EventItem {
 }
 
 export interface SpanningEvent {
+  /** 띠가 시작하는 칸의 일정 */
   event: EventItem;
   startCol: number;
   endCol: number;
   lane: number;
+  /** 이 줄보다 앞에서 시작한 일정(왼쪽이 이어짐) */
+  isContinued: boolean;
+  /** 이 줄 뒤로도 이어지는 일정(오른쪽이 이어짐) */
+  isContinuing: boolean;
 }
 
+/**
+ * 한 줄(주 보기의 한 주, 월 보기의 한 줄)에 그릴 여러 날 일정의 띠.
+ * 일정의 첫날이 아니라 이 줄에서 처음 보이는 날부터 그린다. 첫날에서만 그리면 앞 주에 시작한 일정과
+ * 숨긴 요일에 시작한 일정이 통째로 사라진다.
+ * @param dateKeys 보이는 날짜(차례대로, 숨긴 요일은 빠져 있을 수 있다)
+ */
 export function computeSpanningEvents(
   dateKeys: string[],
   eventMap: Map<string, EventItem[]>,
   filterFn?: (event: EventItem) => boolean
 ): { spans: SpanningEvent[]; maxLanes: number } {
   const spans: SpanningEvent[] = [];
+  const drawn = new Set<string>();
 
   for (let col = 0; col < dateKeys.length; col++) {
     const dateText = dateKeys[col];
@@ -127,12 +139,24 @@ export function computeSpanningEvents(
     for (const event of events) {
       if (filterFn && !filterFn(event)) continue;
       if (!event.duration || event.duration <= 1) continue;
-      if (event.sequence !== 1) continue; // only process span starts
 
-      const remainingDays = event.duration - event.sequence + 1;
-      const endCol = Math.min(col + remainingDays - 1, dateKeys.length - 1);
+      const firstDay = addDays(dateText, 1 - event.sequence) ?? dateText;
+      const lastDay = addDays(firstDay, event.duration - 1) ?? dateText;
+      const spanKey = `${event.id}|${firstDay}`;
+      if (drawn.has(spanKey)) continue;
+      drawn.add(spanKey);
 
-      spans.push({ event, startCol: col, endCol, lane: 0 });
+      let endCol = col;
+      while (endCol + 1 < dateKeys.length && dateKeys[endCol + 1] <= lastDay) endCol++;
+
+      spans.push({
+        event,
+        startCol: col,
+        endCol,
+        lane: 0,
+        isContinued: event.sequence > 1,
+        isContinuing: dateKeys[endCol] < lastDay,
+      });
     }
   }
 

@@ -44,6 +44,80 @@ export function getNextRecurringInstance(event, fromTime, zone) {
 
 const NEXT_HORIZON_MS = 400 * 24 * 60 * 60 * 1000;
 
+// ========== 일정 리마인더의 시각 ==========
+
+const FALLBACK_REMINDER_MINUTES = 15;
+
+/**
+ * 이 일정의 리마인더를 몇 분 전에 울릴지. 「기본 설정」이면 일정 주인의 알림 설정을 여기서 읽는다.
+ * 부르는 쪽이 넘기게 하면 빠뜨린 곳이 15분으로 등록된다.
+ * @param {string} academyId
+ * @param {Object} event - CalendarEvent document
+ * @returns {Promise<number>}
+ */
+async function eventReminderMinutes(academyId, event) {
+  if (!event.reminder.useDefault) return event.reminder.minutesBefore || FALLBACK_REMINDER_MINUTES;
+  const setting = await NotificationSetting(academyId).findOne({ user: event.user }).select("settings.eventReminderDefault").lean();
+  return setting?.settings?.eventReminderDefault || FALLBACK_REMINDER_MINUTES;
+}
+
+/**
+ * 울리는 순간(dueAt)부터 일정 시작까지 남은 분. 알림 글에 쓴다.
+ * 설정은 등록한 뒤에 바뀔 수 있어, 설정값이 아니라 실제로 남은 시간을 센다.
+ * @param {Object} event - CalendarEvent document
+ * @param {number} dueAt - 큐에 적힌 시각(ms)
+ * @param {string} [zone] - 학교 시간대(없으면 서울)
+ * @returns {number}
+ */
+export function minutesUntilStart(event, dueAt, zone) {
+  const start = getNextRecurringInstance(event, new Date(dueAt), zone) ?? new Date(event.start);
+  return Math.max(0, Math.round((start.getTime() - dueAt) / 60000));
+}
+
+/** 앞으로 울릴 수 있는, 직접 만든 시간 일정의 조건. 반복 없는 것과 반복하는 것으로 나눈다. */
+const upcomingManualEvents = (now) => ({
+  single: {
+    sourceType: { $in: ["manual", null] },
+    isAllDay: false,
+    $or: [
+      { "recurrence.type": "none" },
+      { "recurrence.type": { $exists: false } },
+      { recurrence: { $exists: false } },
+    ],
+    start: { $gt: now },
+  },
+  recurring: {
+    sourceType: { $in: ["manual", null] },
+    isAllDay: false,
+    "recurrence.type": { $in: ["daily", "weekly", "monthly"] },
+    $or: [
+      { "recurrence.endDate": { $gte: now } },
+      { "recurrence.endDate": { $exists: false } },
+      { "recurrence.endDate": null },
+    ],
+  },
+});
+
+/**
+ * 「기본 리마인더 시간」을 바꾸면 그 설정을 따르는 일정을 새 시각으로 다시 건다.
+ * 같은 회차의 큐 항목은 글이 같아 시각만 바뀐다. 새 시각이 이미 지났으면 전에 건 시각에 울린다.
+ * @param {string} academyId
+ * @param {unknown} userId
+ */
+export async function refreshDefaultReminders(academyId, userId) {
+  try {
+    const { single, recurring } = upcomingManualEvents(new Date());
+    const events = await CalendarEvent(academyId)
+      .find({ user: userId, "reminder.enabled": true, "reminder.useDefault": true, $and: [{ $or: [single, recurring] }] })
+      .lean();
+    if (events.length === 0) return;
+    const zone = await loadSchoolTimeZone(academyId);
+    for (const event of events) await registerEventReminder(academyId, event, { zone });
+  } catch (err) {
+    logger.error(`refreshDefaultReminders failed: ${err.message}`);
+  }
+}
+
 // ========== Internal Helpers ==========
 
 /**
@@ -169,18 +243,15 @@ export async function removeEventNotification(academyId, eventId) {
  * 이벤트 기반 리마인더를 Sorted Set에 등록
  * @param {string} academyId
  * @param {Object} event - CalendarEvent document
- * @param {number} [defaultMinutes=15] - 기본 리마인더 시간 (분)
  * @param {{ zone?: string }} [options] zone: 학교 시간대(주지 않으면 반복 일정일 때 학원에서 읽는다)
  */
-export async function registerEventReminder(academyId, event, defaultMinutes = 15, { zone } = {}) {
+export async function registerEventReminder(academyId, event, { zone } = {}) {
   try {
     if (!event || event.isAllDay) return;
     if (!event.reminder?.enabled) return;
     if (event.sourceType && event.sourceType !== "manual") return;
 
-    const minutesBefore = event.reminder.useDefault
-      ? defaultMinutes
-      : event.reminder.minutesBefore || 15;
+    const minutesBefore = await eventReminderMinutes(academyId, event);
 
     const now = new Date();
     const recurrenceType = event.recurrence?.type;
@@ -339,59 +410,17 @@ export async function syncAllToRedis(academies) {
     const zone = schoolTimeZone({ academy });
 
     try {
-      // 1. 미래 비반복 수동 이벤트
-      const futureEvents = await CalendarEvent(academyId)
-        .find({
-          sourceType: { $in: ["manual", null] },
-          isAllDay: false,
-          $or: [
-            { "recurrence.type": "none" },
-            { "recurrence.type": { $exists: false } },
-            { recurrence: { $exists: false } },
-          ],
-          start: { $gt: now },
-        })
-        .lean();
+      // 1. 직접 만든 앞으로의 일정(반복 없는 것, 반복하는 것)
+      const { single, recurring } = upcomingManualEvents(now);
+      const upcomingEvents = await CalendarEvent(academyId).find({ $or: [single, recurring] }).lean();
 
-      for (const event of futureEvents) {
+      for (const event of upcomingEvents) {
         await registerEventNotification(academyId, event, { zone });
-        if (event.reminder?.enabled) {
-          const setting = await NotificationSetting(academyId).findOne({
-            user: event.user,
-          });
-          const defaultMin = setting?.settings?.eventReminderDefault || 15;
-          await registerEventReminder(academyId, event, defaultMin, { zone });
-        }
+        await registerEventReminder(academyId, event, { zone });
         eventCount++;
       }
 
-      // 2. 활성 반복 수동 이벤트
-      const recurringEvents = await CalendarEvent(academyId)
-        .find({
-          sourceType: { $in: ["manual", null] },
-          isAllDay: false,
-          "recurrence.type": { $in: ["daily", "weekly", "monthly"] },
-          $or: [
-            { "recurrence.endDate": { $gte: now } },
-            { "recurrence.endDate": { $exists: false } },
-            { "recurrence.endDate": null },
-          ],
-        })
-        .lean();
-
-      for (const event of recurringEvents) {
-        await registerEventNotification(academyId, event, { zone });
-        if (event.reminder?.enabled) {
-          const setting = await NotificationSetting(academyId).findOne({
-            user: event.user,
-          });
-          const defaultMin = setting?.settings?.eventReminderDefault || 15;
-          await registerEventReminder(academyId, event, defaultMin, { zone });
-        }
-        eventCount++;
-      }
-
-      // 3. 미처리 독립 리마인더
+      // 2. 미처리 독립 리마인더
       const pendingReminders = await Reminder(academyId)
         .find({
           completed: false,

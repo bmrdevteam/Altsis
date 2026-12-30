@@ -122,6 +122,7 @@ const Index = (props: Props) => {
   );
 
   const [userCalendars, setUserCalendars] = useState<any[]>([]);
+  const [isCalendarGone, setIsCalendarGone] = useState(false);
 
   useEffect(() => {
     UserCalendarAPI.RUserCalendars({
@@ -129,6 +130,8 @@ const Index = (props: Props) => {
     })
       .then(({ userCalendars }) => {
         setUserCalendars(userCalendars);
+        const saved = props.defaultValues?.calendarId;
+        setIsCalendarGone(!!saved && !userCalendars.some((c: any) => c._id === saved));
       })
       .catch(() => {});
 
@@ -184,6 +187,10 @@ const Index = (props: Props) => {
     }
     for (const cal of personalCalendars) {
       options.push({ text: cal.name, value: cal._id });
+    }
+    // 지운 「본인만 보기」 캘린더에 있던 일정: 다른 캘린더로 옮기기 전에는 본인만 본다
+    if (isCalendarGone && props.defaultValues?.calendarId) {
+      options.push({ text: i18n.t("common:cal.set.onlyMe"), value: props.defaultValues.calendarId });
     }
     return options;
   };
@@ -322,7 +329,7 @@ const Index = (props: Props) => {
             <Select
               label={i18n.t("common:cal.form.calendar")}
               options={calendarOptions()}
-              defaultSelectedValue={selectedCalendar}
+              selectedValue={selectedCalendar}
               onChange={(e: any) => handleCalendarChange(e)}
             />
           </div>

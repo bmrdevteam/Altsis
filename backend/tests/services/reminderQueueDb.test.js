@@ -3,7 +3,7 @@
  * 가짜 Redis는 진짜처럼 명령을 보낸 차례대로 처리하고 답은 나중에 준다.
  */
 import mongoose from "mongoose";
-import { CalendarEvent, Reminder, User } from "../../src/models/index.js";
+import { CalendarEvent, NotificationSetting, Reminder, User } from "../../src/models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 import {
   completePersonalReminder,
@@ -11,12 +11,13 @@ import {
   reopenPersonalReminder,
   updatePersonalReminder,
 } from "../../src/services/personalReminders.js";
-import { registerEventReminder, registerStandaloneReminder, removeEventReminder } from "../../src/services/schedulerQueue.js";
+import { refreshDefaultReminders, registerEventReminder, registerStandaloneReminder, removeEventReminder } from "../../src/services/schedulerQueue.js";
 import { processReminders } from "../../src/services/scheduler.js";
 
 const mockQueue = new Map();
 const mockKeys = new Map();
 const mockSent = [];
+const mockTexts = [];
 jest.mock("../../src/_database/redis/index.js", () => {
   const later = (value) => new Promise((done) => setTimeout(() => done(value), 1));
   const setOf = (key) => mockKeys.get(key) || mockKeys.set(key, new Set()).get(key);
@@ -42,7 +43,10 @@ jest.mock("../../src/_database/redis/index.js", () => {
   };
 });
 jest.mock("../../src/services/notifications.js", () => ({
-  sendAutoNotification: async ({ relatedEntity }) => void mockSent.push(String(relatedEntity.id)),
+  sendAutoNotification: async ({ relatedEntity, title }) => {
+    mockSent.push(String(relatedEntity.id));
+    mockTexts.push(JSON.stringify(title));
+  },
 }));
 
 const academyId = EVAL_ACADEMY;
@@ -79,6 +83,7 @@ beforeEach(() => {
   mockQueue.clear();
   mockKeys.clear();
   mockSent.length = 0;
+  mockTexts.length = 0;
 });
 afterAll(stopEvalMongo);
 
@@ -144,4 +149,49 @@ test("한 번 울린 일정 알림도 일정 시각을 고치면 다시 울린�
   await registerEventReminder(academyId, event);
   await ring();
   expect(mockSent).toHaveLength(2);
+});
+
+describe("「기본 설정」을 따르는 일정 리마인더", () => {
+  const setDefault = (minutes) =>
+    NotificationSetting(academyId).collection.updateOne(
+      { user: user._id },
+      { $set: { userId: user.userId, "settings.eventReminderDefault": minutes } },
+      { upsert: true }
+    );
+  const eventIn = (minutes) =>
+    CalendarEvent(academyId).create({
+      title: "면담", user: user._id, school: new mongoose.Types.ObjectId(), scope: "personal",
+      start: inMinutes(minutes), end: inMinutes(minutes + 30),
+      reminder: { enabled: true, useDefault: true },
+    });
+  const beforeStart = (event, minutes) => event.start.getTime() - minutes * MINUTE;
+
+  beforeEach(() => CalendarEvent(academyId).deleteMany({}));
+  afterAll(() => NotificationSetting(academyId).deleteMany({}));
+
+  test("부르는 쪽이 알려 주지 않아도 일정 주인이 정한 시간에 건다", async () => {
+    await setDefault(60);
+    const event = await eventIn(180);
+    await registerEventReminder(academyId, event);
+    expect(queued()).toEqual([beforeStart(event, 60)]);
+  });
+
+  test("기본 시간을 바꾸면 이미 건 것도 새 시간으로 옮긴다", async () => {
+    await setDefault(15);
+    const event = await eventIn(180);
+    await registerEventReminder(academyId, event);
+    await setDefault(30);
+    await refreshDefaultReminders(academyId, user._id);
+    expect(queued()).toEqual([beforeStart(event, 30)]);
+  });
+
+  test("알림 글은 설정값이 아니라 실제로 남은 시간을 적는다", async () => {
+    await setDefault(15);
+    await registerEventReminder(academyId, await eventIn(20));
+    await setDefault(60);
+    await ring(); // 시작 20분 전에 울린다
+    expect(mockTexts).toHaveLength(1);
+    expect(mockTexts[0]).toMatch(/20/);
+    expect(mockTexts[0]).not.toMatch(/60/);
+  });
 });
