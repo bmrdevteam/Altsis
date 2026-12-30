@@ -1,3 +1,3 @@
-/alter-eval set=regress only=rg-tetris-a,rg-snake-page,rg-webapp-follow-a,rg-webapp-save-a,rg-webapp-today-a,rg-webapp-manual-a
-code=1b03cb06be293306ef4a3e82bfb6052dca45ad2b
-# 앱 스킬: 게임·이어 고치기 (2026-12-30T17:30:20Z)
+/alter-eval set=regress only=rg-tetris-a,rg-tetris-b,rg-tetris-c,rg-snake-page,rg-webapp-dark-a,rg-webapp-color-a,rg-webapp-manual-a,rg-webapp-manual-b
+code=1a61fd845b56c07b87bb85ebd216b8cc31491c63
+# 앱 스킬: 열어 보기 (2026-12-30T17:54:44Z)
