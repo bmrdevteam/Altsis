@@ -127,6 +127,10 @@ describe("붙인 파일을 넣기만 하는 턴", () => {
       });
     }
   });
+  test("앞에서 올린 파일이면 이번 말에 첨부가 없어도 된다", () => {
+    expect(filesOnlyTurn({ skill: "agent", pageContext: { ...page, attachments: [], filesEarlier: true } })).toMatchObject({ draft: null });
+    expect(filesOnlyTurn({ skill: "agent", pageContext: { ...page, attachments: [] } })).toBeNull();
+  });
   test("화면이 정하지 않았거나 올라간 첨부가 없거나 AI 작업이면 보통 턴이다", () => {
     expect(filesOnlyTurn({ skill: "agent", pageContext: { ...page, filesOnly: false } })).toBeNull();
     expect(filesOnlyTurn({ skill: "agent", pageContext: { ...page, attachments: [{ kind: "image", name: "a" }] } })).toBeNull();

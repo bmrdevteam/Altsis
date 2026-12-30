@@ -7,6 +7,10 @@
  *
  * 「첨부한 사진을 첨부 파일에 넣어 주세요」처럼 넣기만 하는 말은 AI가 할 일이 없다. 예전에는 초안이 다 써져야 파일도
  * 들어가서, AI가 요청을 거절하면 사진까지 빠졌다(2026-12-30). 이런 말은 asksOnlyToAttach로 가려 모델 없이 넣는다.
+ *
+ * 파일은 바로 그 말에 붙어 있지 않아도 된다. 파일을 올리고 되묻기에 답한 뒤 나온 초안과, 「첨부는 안 들어갔어요」처럼 나중에 한 말은
+ * 앞에서 올린 파일을 찾아 넣는다(requestFiles·earlierFiles). 전에는 그 말의 첨부만 보아 AI가 직접 올리라고 답했다(2026-12-30).
+ * 「안 들어갔어요」처럼 돌려 한 말은 낱말로 가르지 않는다. AI가 뜻을 읽고 use_skill의 files로 알리면 화면이 넣는다(answer의 formFiles).
  */
 
 import { notice, noticeHistory, type TLocalNotice } from "./localNotice";
@@ -80,6 +84,8 @@ export const planFormFileAttach = (params: {
   userText?: string;
   /** 넣기만 해 달라고 한 말. 문서도 넣고, 이름이 같은 파일이 있어도 넣는다(붙여 넣은 화면 사진은 이름이 모두 같다). */
   only?: boolean;
+  /** 이번 말이 아니라 앞에서 올린 파일. 이미 칸에 있으면 다시 넣지 않는다. */
+  earlier?: boolean;
 }): TFormFilePlan => {
   const asked = params.only || asksToAttach(params.userText);
   const candidates = (params.attachments || []).filter(
@@ -104,7 +110,7 @@ export const planFormFileAttach = (params: {
     target = pick[0];
   }
   const already = new Set(fileItems(target.currentValue).map((item) => item.originalName));
-  const attach = params.only ? candidates : candidates.filter((a) => !already.has(a.name));
+  const attach = params.only && !params.earlier ? candidates : candidates.filter((a) => !already.has(a.name));
   if (!attach.length) return { attach: [] };
   return { attach, fieldId: target.fieldId, fieldLabel: target.label || "파일" };
 };
@@ -137,15 +143,43 @@ export const copyFormFiles = async (plan: TFormFilePlan, place: { api: string; s
   return { files, notes };
 };
 
+type TSaid = { role: string; content?: string; draft?: unknown; attachments?: Array<TTurnAttachment & { uploading?: boolean }> };
+const sentFiles = (row?: TSaid): TTurnAttachment[] => (row?.role === "user" ? (row.attachments || []).filter((a) => !a.uploading && !!a.key) : []);
+
+/** 이 대화에서 마지막으로 올린 파일. */
+export const earlierFiles = (messages: TSaid[]): TTurnAttachment[] => sentFiles([...messages].reverse().find((row) => sentFiles(row).length > 0));
+
+/**
+ * 이 초안을 부탁한 말과 그때 올린 파일. 파일을 올린 뒤 되묻기에 답해 나온 초안이면 파일을 올린 말까지 거슬러 간다.
+ * 그 사이에 다른 초안이 있었으면 지난 부탁의 파일이라, 이번 말이 첨부를 말했을 때만 쓴다.
+ */
+export const requestFiles = (messages: TSaid[], draftIndex: number): { attachments: TTurnAttachment[]; userText: string } => {
+  const before = messages.slice(0, Math.max(0, draftIndex));
+  const isUser = before.map((row) => row.role === "user");
+  const askAt = isUser.lastIndexOf(true);
+  const ask = before[askAt]?.content || "";
+  const fileAt = before.map((row) => sentFiles(row).length > 0).lastIndexOf(true);
+  if (fileAt < 0) return { attachments: [], userText: ask };
+  const between = before.slice(fileAt);
+  if (fileAt !== askAt && between.some((row) => !!row.draft) && !asksToAttach(ask)) return { attachments: [], userText: ask };
+  return { attachments: sentFiles(before[fileAt]), userText: between.filter((row) => row.role === "user").map((row) => row.content || "").join("\n") };
+};
+
 type TFormPage = Pick<TAlterPageContext, "getFormResponse" | "applyFormResponseDraft"> | null | undefined;
 const fieldsOf = (page: TFormPage): TFormFileField[] => (page?.applyFormResponseDraft && page.getFormResponse?.()?.fields) || [];
 
-/** 지금 연 응답 화면에서 AI 없이 파일만 넣으면 되는 요청인가. 넣을 칸이 없으면 아니다. */
-export const isFilesOnlyTurn = (page: TFormPage, userText: string, attachments: TTurnAttachment[]): boolean => {
+/** 대화에 올린 파일 가운데 이 화면의 파일 칸에 넣을 수 있는 것의 이름. AI에게 알려, 파일을 넣어 달라는 말에 직접 올리라고 답하지 않게 한다. */
+export const formFileNames = (page: TFormPage, files: TTurnAttachment[]): string[] => {
+  const plan = planFormFileAttach({ fields: fieldsOf(page), attachments: files, only: true, earlier: true });
+  return "fieldId" in plan ? plan.attach.map((one) => one.name) : [];
+};
+
+/** 지금 연 응답 화면에서 AI 없이 파일만 넣으면 되는 요청인가. 넣을 칸이 없으면 아니다. earlier: 앞에서 올린 파일(칸에 이미 있으면 뺀다). */
+export const isFilesOnlyTurn = (page: TFormPage, userText: string, attachments: TTurnAttachment[], earlier = false): boolean => {
   const fields = fieldsOf(page);
   const labels = fields.filter((f) => f.type === "file").map((f) => f.label || "");
   if (!asksOnlyToAttach(userText, labels)) return false;
-  const plan = planFormFileAttach({ fields, attachments, userText, only: true });
+  const plan = planFormFileAttach({ fields, attachments, userText, only: true, earlier });
   return "fieldId" in plan || !!plan.notice;
 };
 
@@ -155,7 +189,7 @@ export const isFilesOnlyTurn = (page: TFormPage, userText: string, attachments: 
  */
 export const putFormFiles = async (
   page: TFormPage,
-  ask: { formId?: string; userText: string; attachments: TTurnAttachment[]; only?: boolean },
+  ask: { formId?: string; userText: string; attachments: TTurnAttachment[]; only?: boolean; earlier?: boolean },
   place: { api: string; season: string }
 ): Promise<{ put: number; notes: TLocalNotice[] }> => {
   const failed = () => ({ put: 0, notes: ask.attachments.map((a) => notice("attachFailed", { name: a.name })) });

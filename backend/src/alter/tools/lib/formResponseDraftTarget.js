@@ -12,6 +12,7 @@
  */
 
 import { carriedImagesApply } from "../../core/turnImages.js";
+import { say } from "../../core/say.js";
 import { filingFormsLine } from "./filingForms.js";
 import { FILING_ASK_TAIL, FILING_NEEDS_MATERIAL, filingMaterialGap, filingNeedsJudge, filingSlotNames, materialAddsContent } from "./filingAsk.js";
 import { pageFactsAsk } from "../../../services/alterDocResponseFacts.js";
@@ -84,18 +85,39 @@ export const resolveFormResponseDraftWithForms = async (args = {}) => {
   return { stop: OFF_SCREEN_FILING + (await filingFormsLine(args.ctx)) };
 };
 
+/** 대화에 올린 파일 가운데 이 응답의 파일 칸에 넣을 수 있는 것(화면이 알린다, 화면 formFileAttach.ts formFileNames). */
+const formFilesOf = (page) => (page?.pageType === "form-response" && Array.isArray(page.formFiles) ? page.formFiles : []).map((one) => String(one || "").slice(0, 80)).filter(Boolean).slice(0, 3);
+
+/**
+ * 모델이 파일을 넣어 달라는 말로 읽었으면(use_skill files) 화면에 넣으라고 알린다. 파일만 넣는 일이면 초안 없이 턴을 끝낸다.
+ * 「첨부는 안 들어갔어요」에 앞에서 올린 파일을 두고 직접 올리라고 답했다(2026-12-30).
+ * @returns {null | { summary: string, endWith: string, readOnly: true }}
+ */
+export const putFormFilesTurn = (ctx = {}, input = {}) => {
+  if (input.skillId !== "form-response-draft" || input.files !== true || !formFilesOf(ctx.pageContext).length) return null;
+  if (ctx.turnFacts) ctx.turnFacts.formFiles = true;
+  if (String(input.material || "").trim()) return null;
+  const { text } = say("say.turn.filesOnly");
+  return { summary: text, endWith: text, readOnly: true };
+};
+
 /**
  * 응답 작성 화면의 에이전트 턴 안내(#868 재검증). 응답 초안 모드에서는 「결재자와 회람은 ○○ 선생님으로 지정해 줘」를
  * 해냈지만, 에이전트 모드에서는 같은 말에 「지정할 수 있는 도구가 없다」고 답했다. 그 말에 기안·작성 같은 낱말이 없어
  * 규칙이 응답 초안으로 넘기지 않았고, use_skill 설명에도 결재자·회람이 없었다. 화면이 응답 화면이고 칸이 왔으면
  * 그 응답의 칸을 채우거나 바꾸는 일은 응답 초안이라는 사실을 말로 주지 않고 화면으로 준다.
  */
+const filesNote = (names) =>
+  names.length
+    ? ` 이 대화에 올린 파일(${names.join(", ")})은 아직 이 응답의 파일 칸에 없습니다. 넣어 달라거나 첨부가 빠졌다는 말이면 use_skill에 files true를 주세요. 그러면 화면이 넣습니다. 파일을 넣을 수 없다거나 직접 올리라고 답하지 마세요.`
+    : "";
 export const formResponseScreenNote = (pageContext) => {
   const page = pageContext && typeof pageContext === "object" ? pageContext : {};
   if (page.pageType !== "form-response" || !hasFields(page)) return "";
   const title = String(page.formTitle || page.title || page.label || "").trim().slice(0, 60);
   return (
     `지금 화면은 양식${title ? ` 「${title}」` : ""}의 응답 작성 화면입니다. 이 응답의 칸(제목·본문·결재자·회람·첨부 등)을 채우거나 바꾸라는 요청은 ` +
-    "use_skill skillId form-response-draft(request에 사용자 말 그대로, material에 사용자가 준 내용만)로 화면에 넣을 응답 초안을 만드세요. 넣을 내용이 없으면 material을 비우면 채울 칸을 코드가 묻습니다. 꼭 들어가야 하는데 사용자 말에 없는 사실(날짜·금액·대상 등)은 지어내지 말고 missing에 적으세요. 할 도구가 없다고 답하지 마세요. 제출은 선생님이 화면에서 합니다."
+    "use_skill skillId form-response-draft(request에 사용자 말 그대로, material에 사용자가 준 내용만)로 화면에 넣을 응답 초안을 만드세요. 넣을 내용이 없으면 material을 비우면 채울 칸을 코드가 묻습니다. 꼭 들어가야 하는데 사용자 말에 없는 사실(날짜·금액·대상 등)은 지어내지 말고 missing에 적으세요. 할 도구가 없다고 답하지 마세요. 제출은 선생님이 화면에서 합니다." +
+    filesNote(formFilesOf(page))
   );
 };

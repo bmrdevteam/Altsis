@@ -130,7 +130,8 @@ export const filingAskTurn = ({ skill, message = "", pageContext = {}, history =
  */
 export const filesOnlyTurn = ({ skill, pageContext = {} } = {}) => {
   const files = Array.isArray(pageContext?.attachments) ? pageContext.attachments : [];
-  if (pageContext?.filesOnly !== true || !files.some((one) => one?.key)) return null;
+  // filesEarlier: 이번 말이 아니라 이 대화의 앞에서 올린 파일을 넣는다(「첨부는 안 들어갔어요」).
+  if (pageContext?.filesOnly !== true || !(pageContext.filesEarlier === true || files.some((one) => one?.key))) return null;
   const { text, i18n } = say("say.turn.filesOnly");
   return { skill, text, said: [i18n], review: null, draft: null, tokenUsage: null, links: [], confirmation: null };
 };

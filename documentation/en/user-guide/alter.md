@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-84da29cbee98f487 -->
+<!-- guide-source-ko: sha256-22a2ab85caf1edd0 -->
 # Talk to Alter
 
 Alter is the AI assistant inside Altsis. Speak to it the way you would speak to a colleague at the next desk. It reads the screen you are on and the information you can see, then answers. When you ask it to do something, it shows you a card before anything is saved.
@@ -67,7 +67,7 @@ Alter reads only part of a long list. Under the name you see how much it read, f
 
 If something is not on the screen, attach it. Press “+” and choose “Photo” or “File”. You can attach 3 at a time, up to 10MB each. Alter reads PDF, Hangul, Word, Excel, and PowerPoint files, and photos. You can also paste a copied picture straight into the message box.
 
-On a screen where you write a response, attach a photo and say “Put this photo in the attachment field”. The original goes straight into the form's file field, and it uses no Alt.
+On a screen where you write a response, attach a photo and say “Put this photo in the attachment field”. The original goes straight into the form's file field, and it uses no Alt. If a file you uploaded earlier was left out, just say “The attachment is missing” and it goes in.
 
 ## Add events and reminders with a confirmation card
 
