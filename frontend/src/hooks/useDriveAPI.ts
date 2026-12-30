@@ -168,8 +168,9 @@ export const DriveAPI = {
   UCoEdit: (id: string, coEdit: boolean) =>
     call<{ item: TDriveItem }>("PATCH", `/items/${id}`, { data: { coEdit } }).then(({ item }) => item),
 
-  UName: (id: string, name: string) =>
-    call<{ item: TDriveItem }>("PATCH", `/items/${id}`, { data: { name } }),
+  /** keepBoth면 같은 이름이 있을 때 「(2)」를 붙인다 */
+  UName: (id: string, name: string, { keepBoth }: { keepBoth?: boolean } = {}) =>
+    call<{ item: TDriveItem }>("PATCH", `/items/${id}`, { data: { name, keepBoth } }),
   UMove: each("move"),
   CCopy: each("copy"),
   UTrash: each("trash"),

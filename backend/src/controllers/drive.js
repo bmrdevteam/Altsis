@@ -241,11 +241,12 @@ export const addVersion = answer(async (ctx, req) => shown(ctx, await uploadVers
 
 /** @memberof APIs.DriveAPI
  * @function UDriveItem API
- * @description 이름 바꾸기 { name }, 또는 「함께 편집」 켜고 끄기 { coEdit: boolean } */
+ * @description 이름 바꾸기 { name, keepBoth?: boolean }(겹치면 「(2)」를 붙인다. 없으면 409), 또는 「함께 편집」 켜고 끄기 { coEdit: boolean } */
 export const update = answer(async (ctx, req) => {
   const { id } = req.params;
   const coEdit = req.body?.coEdit;
-  return shown(ctx, await (typeof coEdit === "boolean" ? setCoEdit(ctx, id, coEdit) : renameItem(ctx, id, texts(req.body).name)));
+  if (typeof coEdit === "boolean") return shown(ctx, await setCoEdit(ctx, id, coEdit));
+  return shown(ctx, await renameItem(ctx, id, texts(req.body).name, { keepBoth: req.body?.keepBoth === true }));
 });
 
 /** @memberof APIs.DriveAPI

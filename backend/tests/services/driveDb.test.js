@@ -183,6 +183,7 @@ describe("폴더와 이동", () => {
     await world.upload(me(), "b.txt");
     expect((await call("PATCH", `/items/${file.id}`, { name: "새 이름" })).body.item.name).toBe("새 이름.txt");
     expect((await call("PATCH", `/items/${file.id}`, { name: "B" })).body.message).toBe("DRIVE_NAME_TAKEN");
+    expect((await call("PATCH", `/items/${file.id}`, { name: "b", keepBoth: true })).body.item.name).toBe("b (2).txt");
     expect((await call("PATCH", `/items/${file.id}`, { name: "새 이름.TXT" })).status).toBe(200);
   });
 });

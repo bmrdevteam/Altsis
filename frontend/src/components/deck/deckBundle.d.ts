@@ -36,6 +36,8 @@ export type TDraftPage = {
   items?: TDraftItem[];
   sides?: { h: string; items: TDraftItem[] }[];
   rows?: string[][];
+  /** 발표자 메모 */
+  notes?: string;
   picture?: string;
   spec?: unknown;
   /** 앱이 그린 쪽(견본). 자리를 다시 보지 않고 그린 대로 놓는다 */
@@ -45,7 +47,7 @@ export type TDraftPage = {
 export type TDeckView = { key: string; page: number; pages: { id: string }[]; /** 입고 있는 견본 스타일 */ wears?: string };
 /** 있는 쪽을 고치는 일 하나. n은 화면에 보일 쪽 번호, to는 옮길 곳 앞의 쪽(0이면 맨 앞) */
 export type TDeckEdit = {
-  op: "text" | "rows" | "style" | "box" | "remove" | "picture" | "background" | "redo" | "insert" | "move" | "delete";
+  op: "text" | "rows" | "style" | "box" | "remove" | "picture" | "background" | "notes" | "redo" | "insert" | "move" | "delete";
   n: number;
   to?: number;
   lines?: string[];
@@ -136,6 +138,8 @@ export class Deck {
   static open(bytes: ArrayBuffer | Uint8Array): Promise<Deck>;
   static outline(pages: TOutlinePage[]): Promise<Deck>;
   readonly slides: readonly TSlide[];
+  /** 첫 쪽의 제목. 없으면 빈 글 */
+  title(): string;
   texts(): string[];
   /** 발표 화면이 보는 그 쪽의 메모·움직임·링크 */
   facts(page: number): TPageFacts;

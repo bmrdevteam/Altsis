@@ -18,10 +18,15 @@ const DeckPages = ({ engine, state, deck }: Props) => {
   const [dragged, setDragged] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const { slides, page } = state;
+  /** 목록에서 글쇠로 옮기거나 지웠다. 다음 글쇠도 받게 초점이 지금 쪽을 따라간다. */
+  const byKey = useRef(false);
 
   useEffect(() => {
-    scrollInList(list.current, list.current?.children[page]);
-  }, [page]);
+    const row = list.current?.children[page];
+    scrollInList(list.current, row);
+    if (byKey.current) row?.querySelector("button")?.focus({ preventScroll: true });
+    byKey.current = false;
+  }, [page, slides]);
 
   const drop = () => {
     if (dragged !== null && over !== null) deck.movePage(dragged, over);
@@ -62,11 +67,13 @@ const DeckPages = ({ engine, state, deck }: Props) => {
             aria-label={String(index + 1)}
             onClick={() => deck.goTo(index)}
             onKeyDown={(event) => {
-              if (event.key === "Delete") deck.removePage(index);
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                deck.goTo(Math.max(0, Math.min(slides.length - 1, index + (event.key === "ArrowDown" ? 1 : -1))));
-              }
+              const to = { ArrowDown: index + 1, ArrowUp: index - 1 }[event.key];
+              if (to === undefined && event.key !== "Delete") return;
+              event.preventDefault();
+              if (to === undefined ? slides.length < 2 : !slides[to]) return;
+              byKey.current = true;
+              if (to === undefined) deck.removePage(index);
+              else deck.goTo(to);
             }}
           >
             <DeckThumb slide={slide} width={THUMB_WIDTH} />
