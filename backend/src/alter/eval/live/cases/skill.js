@@ -1,8 +1,8 @@
 /**
  * 스킬 묶음(2026-12-21, 계획 5단계 「스킬 측정 세트」). 화면의 초안 스킬을 칩으로 바로 부른다(에이전트를 거치지 않음).
  * 스킬마다 넉넉한 요청 2, 재료가 모자란 요청 1(지어내지 않고 묻는지), 다듬기 1. 기준표(rubric)는 측정 전에 적었다.
- * 화면 문맥은 실제 화면이 보내는 꼴(useRegisterAlter*.ts)에 지어낸 값을 넣었다. 학교 자료(수업·기록 양식·채점 활동)가
- * 있어야 하는 스킬(평가·기록·채점)은 이 묶음에 아직 없다: 시험 학교 자료를 읽어 문맥을 짓는 길을 따로 만든다.
+ * 화면 문맥은 실제 화면이 보내는 꼴(useRegisterAlter*.ts)에 지어낸 값을 넣었다. 평가·기록 스킬이 읽는
+ * 수업과 기록 양식은 가상 자료다(worlds/records.js). 채점은 활동이 있어야 해서 아직 없다.
  *
  * 같은 문제를 에이전트로 보내 견주는 묶음은 skill-agent다(아래 viaAgent). 칩 길이 에이전트와 같거나 나으면서 비용이 절반
  * 아래인지가 끝 기준이다(계획 문서 「단계와 측정」).
@@ -14,6 +14,7 @@
 import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
 import { ACTIVITY_CASES, DOC_CASES } from "./skillDocs.js";
 import { LOOK_CASES } from "./skillLooks.js";
+import { RECORD_CASES } from "./skillRecords.js";
 import { RESPONSE_CASES } from "./skillResponses.js";
 import { SOURCE_CASES } from "./skillSources.js";
 
@@ -41,6 +42,9 @@ const draft = (kind) => [`draft:${kind}`];
 const cases = [
   // ── 응답(기안·신청서) ──────────────────────────────────────────────
   ...RESPONSE_CASES,
+
+  // ── 학생 기록(평가·기록) ────────────────────────────────
+  ...RECORD_CASES,
 
   // ── 문서 ─────────────────────────────────────────────────────────
   {

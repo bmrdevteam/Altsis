@@ -1248,7 +1248,8 @@ export const executeEvaluationDraftSkill = async ({
     throw err;
   }
 
-  const syllabus = await Syllabus(academyId).findById(syllabusId).lean();
+  // evalDeps는 측정이 서버 안에서만 넣는 가상 자료다. 함수로만 받아 요청 본문(JSON)으로는 넣을 수 없다.
+  const syllabus = (await context.evalDeps?.draftSyllabus?.({ season, user })) || (await Syllabus(academyId).findById(syllabusId).lean());
   if (!syllabus) {
     const err = new Error(__NOT_FOUND("syllabus"));
     err.status = 404;
@@ -1907,7 +1908,7 @@ export const executeArchiveDraftSkill = async ({
     throw err;
   }
 
-  const formItem = (school?.formArchive || []).find(
+  const formItem = (context.evalDeps?.draftArchiveForms?.() || school?.formArchive || []).find(
     (fa) => fa && fa.label === archiveLabel
   );
   if (!formItem) {
