@@ -24,6 +24,7 @@ import {
   directiveReadNote,
   gradableFields,
   gradeSaved,
+  isFinalized,
   sheetLines,
 } from "../lib/gradeSheet.js";
 import { loadReadablePairs, pickReadableForm } from "../lib/readableForm.js";
@@ -137,6 +138,38 @@ const loadSheet = async (ctx, activity) => {
   const rows = await loadRows(ctx, form);
   if (!rows.length) return { error: `${where}에 아직 제출된 응답이 없습니다.` };
   return { form, board, where, fields, rows, note: chosen.note || "" };
+};
+
+const bare = (name) => String(name || "").replace(/\[[^\]]*\]/g, "").replace(/\s+/g, "");
+const READ_MAX = 15; // 읽기 하나에 보이는 학생 수(lib/gradeSheet.js sheetLines)
+
+/**
+ * 채점해 달라는 말의 활동과 학생을 코드가 고르고 기준과 답까지 읽는다. 채점 스킬(runners/chat/gradeDelegate.js)이 모델을 부르기 전에 쓴다.
+ * 활동은 앞 카드의 것, 말에 든 이름, 연 화면, 하나뿐인 평가 활동 차례로 본다. 어느 것인지 모르면 null(에이전트가 묻는다).
+ * @param {{ message: string, heard?: string, activity?: string, again?: boolean, guess?: boolean }} said again: 이미 채점한 학생도 다시 본다. guess: 이름이 없어도 하나뿐인 평가 활동이면 고른다
+ * @returns {Promise<{ activity: string, sheet: string, rest: string[] } | null>}
+ */
+export const gradeTargets = async (ctx, { message, heard = "", activity = "", again = false, guess = true }) => {
+  const { visible = [] } = await loadReadablePairs(ctx);
+  const gradable = visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
+  const named = (text) => gradable.filter((pair) => bare(pair.form.title).length >= 2 && bare(text).includes(bare(pair.form.title)));
+  const byId = (id) => gradable.filter((pair) => id && idText(pair.form) === id);
+  const pick = [byId(activity), named(message), byId(idText(ctx.pageContext?.formId)), named(heard), guess ? gradable : []].find((some) => some.length === 1);
+  if (!pick || (named(message).length > 1 && !byId(activity).length)) return null;
+  const sheet = await loadSheet(ctx, idText(pick[0].form));
+  if (sheet.error) return null;
+  const { form, where, fields, rows } = sheet;
+  const called = rows.filter((row) => bare(row._respondentName).length >= 2 && bare(message).includes(bare(row._respondentName)));
+  const open = rows.filter((row) => !isFinalized(row));
+  const students = (called.length ? called : again ? open : []).map((row) => row._respondentName);
+  const read = sheetLines({ fields, rows, students, cap: READ_MAX });
+  if (!read.lines.length) return null;
+  const warn = directiveReadNote(directiveAnswers({ fields, rows: read.rows }));
+  return {
+    activity: idText(form),
+    sheet: [`${where} 채점 기준(제출 ${rows.length}명):`, ...criteriaLines(fields), "학생의 답:", ...read.lines, warn].filter(Boolean).join("\n"),
+    rest: read.rest,
+  };
 };
 
 const plan = async (ctx, data) => {

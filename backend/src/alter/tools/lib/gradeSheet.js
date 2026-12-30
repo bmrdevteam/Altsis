@@ -164,7 +164,10 @@ export const sheetLines = ({ fields, rows, students = [], cap = 15 }) => {
   const lines = [];
   let used = 0;
   for (const row of new Map(pool.map((one) => [idOf(one), one])).values()) {
-    const answers = fields.map((one) => `   ${one.number}번: ${answerLine(answerOf(row, one, each))}`);
+    const read = (max) => fields.map((one) => `   ${one.number}번: ${answerLine(answerOf(row, one, max))}`);
+    // 한 문항만 길면 그 답을 끝까지 보인다. 한 학생의 답을 다 합쳐도 넘칠 때만 문항마다 고르게 자른다.
+    const whole = read(ANSWERS_CHARS);
+    const answers = whole.join("\n").length > ANSWERS_CHARS ? read(each) : whole;
     const size = answers.join("\n").length;
     if (shown.length >= cap || (shown.length && used + size > ANSWERS_CHARS)) break;
     used += size;
