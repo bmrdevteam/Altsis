@@ -48,8 +48,30 @@ export const draftBodyForHistory = (draft: unknown): string => {
   return [draft, ...(Array.isArray(earlier) ? earlier : [])].map(oneDraftLine).filter(Boolean).join("\n\n");
 };
 
+type TRow = { studentId?: string; studentName?: string; values?: Record<string, string> };
+
+/**
+ * 학생별 평가·기록 초안. 카드에만 있고 기록에는 요약뿐이라 「박도윤 것만 짧게」에 고칠 글이 없었다(2026-12-30).
+ * 저장 도구에 옮겨 적을 수 있게 학생·칸 이름을 그대로 둔다.
+ */
+const studentDraftLine = (draft: { kind?: string; classTitle?: string; archiveLabel?: string; rows?: unknown }): string => {
+  const rows = (Array.isArray(draft.rows) ? draft.rows : []) as TRow[];
+  const body = rows
+    .map((row) => {
+      const cells = Object.entries(row?.values || {}).filter(([, value]) => String(value || "").trim());
+      return cells.length ? [`## ${row.studentName || row.studentId || ""}`, ...cells.map(([label, value]) => `- ${label}: ${String(value).trim()}`)].join("\n") : "";
+    })
+    .filter(Boolean)
+    .join("\n");
+  if (!body) return "";
+  const what = draft.kind === "archive" ? "기록" : "평가";
+  const name = draft.classTitle ? `「${draft.classTitle}」` : "";
+  return `[작성한 ${what} 초안${name}. 아직 저장하지 않은 학생별 글. 이 대괄호 줄은 화면 기록이라 답에 쓰지 않음, 고치라는 말이면 말한 학생·칸의 글만 고쳐 저장 도구의 확인 카드로 내고 나머지 학생은 그대로 둠]\n${body}`;
+};
+
 const oneDraftLine = (draft: unknown): string => {
   if (!draft || typeof draft !== "object") return "";
+  if (["evaluation", "archive"].includes(String((draft as { kind?: string }).kind))) return studentDraftLine(draft);
   const d = draft as { kind?: string; title?: string; content?: unknown; description?: unknown };
   const body =
     d.kind === "document" && typeof d.content === "string"

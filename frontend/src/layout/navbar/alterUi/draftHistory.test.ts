@@ -15,6 +15,15 @@ describe("다음 턴 기록에 넣는 초안 줄", () => {
     expect(line).not.toContain("마크다운");
   });
 
+  test("평가·기록 초안은 학생마다 칸의 글을 적는다(「박도윤 것만 짧게」)", () => {
+    const rows = [{ studentId: "1", studentName: "김가은", values: { 세특: "가설을 세움", 비고: " " } }, { studentId: "2", studentName: "박도윤", values: {} }];
+    const line = draftBodyForHistory({ kind: "evaluation", classTitle: "통합과학", rows });
+    expect(line).toContain("[작성한 평가 초안「통합과학」. 아직 저장하지 않은");
+    expect(line.endsWith("\n## 김가은\n- 세특: 가설을 세움")).toBe(true);
+    expect(draftBodyForHistory({ kind: "archive", rows })).toContain("[작성한 기록 초안. ");
+    expect(draftBodyForHistory({ kind: "archive", rows: [] })).toBe("");
+  });
+
   test("본문이 없거나 다른 초안이면 빈 줄", () => {
     expect(draftBodyForHistory({ kind: "document", title: "x", content: " " })).toBe("");
     expect(draftBodyForHistory({ kind: "form", title: "x" })).toBe("");
