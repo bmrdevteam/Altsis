@@ -50,9 +50,11 @@ needs_lookup: 말에 적힌 내용만으로 쓸 수 없고 비서가 다른 곳(
 const FILED = ["proposal", "approval"];
 const NO_FORM_SAID = "이 기안에 맞는 결재 양식이 보드에 없어 문서로 썼습니다. 저장하거나 결재를 올리지는 않았습니다.";
 const QUERY_MAX = 120;
+const FILING_SCREENS = ["form-response", "activity"];
 
 /** 턴 앞 찾기(tools/lib/filingSeed.js)와 같은 판정으로 낼 양식이 없는지 본다. 찾지 못했거나 여럿이면 false. */
 const hasNoForm = async (ctx, message) => {
+  if (FILING_SCREENS.includes(ctx.pageContext?.pageType)) return false; // 연 양식을 두고 하는 말일 수 있다
   const turnFacts = {};
   await findMyForm.handler({ ...ctx, message, userMessage: message, turnFacts }, { query: message.slice(0, QUERY_MAX) }).catch(() => null);
   return turnFacts.noFilingForm === true;

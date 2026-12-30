@@ -117,7 +117,9 @@ export const runChatAgent = (args = {}) =>
         }
       : withNote;
     // 새 문서 한 편만 쓰면 끝나는 말은 문서 스킬에 맡긴다(docDelegate.js). 스킬도 두 번 써서 나은 쪽을 고르고, 초안이 안 나오면 아래에서 에이전트가 한다.
-    const small = plain && !matched ? args.planComplete || defaultComplete(prepared.provider) : null;
+    // 기안은 규칙이 응답 초안으로 읽지만 응답 화면이 아니면 위에서 끝나지 않고 내려온다. 낼 양식이 없으면 여기서 맡긴다.
+    const free = !matched || matched === "form-response-draft";
+    const small = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
     const open = small ? editableDoc(prepared) : null;
     const byDocSkill = async (work) => {
       prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[open ? "refiningDocument" : "writingDocument"].ko });
