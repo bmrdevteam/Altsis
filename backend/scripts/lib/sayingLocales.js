@@ -6,6 +6,7 @@
  */
 import fs from "fs";
 import path from "path";
+import { ACTIVITY_GROUPS, DRAFT_SHAPES } from "../../src/alter/core/draftShapes.js";
 import { PANEL_WORD_ROOTS, PANEL_WORDS } from "../../src/alter/core/panelWords.js";
 import { SAYING_TABLE } from "../../src/alter/core/sayings.js";
 import { SAYING_ROOTS, sayingDictionary } from "../../src/alter/core/sayingTable.js";
@@ -69,6 +70,18 @@ export const syncedLocaleText = (text, locale, table = SAYING_TABLE, words = PAN
   return `${JSON.stringify(tree, null, 2)}\n`;
 };
 
+/** 설정 카드가 고르게 할 형태의 목록(core/draftShapes.js). 이름마다 낱말 표에 영어가 있어야 한다. */
+const shapeLists = ({ setupWord }) => {
+  const known = new Set(Object.values(setupWord).map(({ ko }) => ko));
+  const word = (name) => {
+    if (!known.has(name)) throw new Error(`형태의 이름이 낱말 표(setupWord)에 없습니다: ${name}`);
+    return name;
+  };
+  return Object.fromEntries(
+    Object.entries(DRAFT_SHAPES).map(([kind, list]) => [kind, list.map(({ id, name, group }) => ({ id, name: word(name), ...(group && { group: word(ACTIVITY_GROUPS[group]) }) }))]),
+  );
+};
+
 /** 지금 대응표 글(JSON) → 낱말 표를 반영한 대응표 글(서버 글 → 사전 키). 표가 맡는 묶음만 바뀐다. */
 export const syncedWordsText = (text, words = PANEL_WORDS) => {
   const tree = JSON.parse(text);
@@ -79,8 +92,12 @@ export const syncedWordsText = (text, words = PANEL_WORDS) => {
     for (const [name, key] of keyOf) next[name] = key;
     tree[group] = next;
   }
+  if (words.setupWord) tree.shapes = shapeLists(words);
   // 목록 안의 작은 묶음(setupCount)은 한 줄로 적는다(손으로 쓴 꼴 그대로).
-  const inline = (value) => (Array.isArray(value) ? value.map((one) => (isBranch(one) ? `\u0000${JSON.stringify(one)}` : one)) : value);
+  const inline = (value) => {
+    if (Array.isArray(value)) return value.map((one) => (isBranch(one) ? `\u0000${JSON.stringify(one)}` : one));
+    return isBranch(value) ? Object.fromEntries(Object.entries(value).map(([name, one]) => [name, inline(one)])) : value;
+  };
   const body = JSON.stringify(Object.fromEntries(Object.entries(tree).map(([name, value]) => [name, inline(value)])), null, 2);
   return `${body.replace(/"\\u0000((?:[^"\\]|\\.)*)"/g, (_, json) => JSON.stringify(JSON.parse(JSON.parse(`"${json}"`))).replace(/^\{/, "{ ").replace(/\}$/, " }").replace(/":/g, '": ').replace(/,"/g, ', "'))}\n`;
 };
