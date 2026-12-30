@@ -152,7 +152,7 @@ export const runChatAgent = (args = {}) =>
       const common = { prepared, skillGate: turned.skillGate, complete: small };
       const { made, usage, miss } = await byDocSkill(() => (filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
       if (made) return withPlanUsage(made, handed.usage, "handoff");
-      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss: `${handed.miss} // ${miss}` });
+      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }
     // 에이전트 계획 카드(agent/agentPlan.js): 일을 시키는 말은 계획 카드로 끝내고, 「진행」 턴은 카드의 도구만 싣는다.
     const planned = plain ? await planTurn({ prepared, skillGate: turned.skillGate, complete: args.planComplete }) : null;
