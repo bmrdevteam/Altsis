@@ -91,6 +91,7 @@ import { PREP_KIND_SKILL } from "./alterUi/setupCard";
 import useLookPrep from "./alterUi/useLookPrep";
 import { documentMarkdown, styledBase } from "./alterUi/styledDocument";
 import useHandoff from "./alterUi/useHandoff";
+import useOpenScreen from "./alterUi/useOpenScreen";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
@@ -1298,6 +1299,7 @@ const AlterPanel = ({ onClose }: Props) => {
         classTitle: pageContext?.classTitle || "",
         currentInfo: pageContext?.getCurrentInfo?.() || {},
         priorItems: lastSyllabusItems(messages),
+        newCourse: pageContext?.getNewCourse?.(),
         formSyllabus: pageContext?.formSyllabus || currentSeason?.formSyllabus,
         guidelineItemIds: syllabusSelectedGuidelineIds,
         sourceText: attachmentText,
@@ -2390,7 +2392,7 @@ const AlterPanel = ({ onClose }: Props) => {
             images: result.images,
             scheduleProposal: result.scheduleProposal,
             confirmation: result.confirmation || null,
-            ask: askCardOf(result.ask), aiTask: aiTaskOf(result.aiTask),
+            ask: askCardOf(result.ask), open: result.open || null, aiTask: aiTaskOf(result.aiTask),
             customSkill: customSkillLabel(result.customSkill),
             schoolContext: result.schoolContext === true, outcome: result.outcome || null, nextAsk: result.nextAsk,
             createdAt: new Date().toISOString(),
@@ -2430,7 +2432,7 @@ const AlterPanel = ({ onClose }: Props) => {
             images: data.images,
             scheduleProposal: data.scheduleProposal || null,
             confirmation: data.confirmation || null,
-            ask: askCardOf(data.ask), aiTask: aiTaskOf(data.aiTask),
+            ask: askCardOf(data.ask), open: data.open || null, aiTask: aiTaskOf(data.aiTask),
             customSkill: customSkillLabel(data.customSkill),
             schoolContext: data.schoolContext === true, outcome: data.outcome || null, nextAsk: data.nextAsk,
             createdAt: new Date().toISOString(),
@@ -2598,6 +2600,14 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   useHandoff({ last: messages[messages.length - 1], isWorking, run: answerAsk });
+  useOpenScreen({
+    last: messages[messages.length - 1],
+    isWorking,
+    pageType: pageContext?.pageType,
+    // Alter가 옮긴 것이니 화면이 바뀌어도 이 대화를 이어 간다.
+    go: (path) => { keepConversationUntilRef.current = Date.now() + 30_000; navigate(path); },
+    arrive: ({ skill, ask }) => { selectSkill(skill as TAlterSkillId, false); setPlanText(ask || null); setComposerFocusNonce((n) => n + 1); },
+  });
 
   const startSuggested = () => {
     if (isWorking || attachUploading || usageLimitExceeded) return;
@@ -3242,7 +3252,7 @@ const AlterPanel = ({ onClose }: Props) => {
       for (const item of draftResult.items || []) {
         if (item?.field && item?.value) values[item.field] = item.value;
       }
-      const result = pageContext.applyInfoDraft(values);
+      const result = pageContext.applyInfoDraft(values, draftResult.courseTime);
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
       if (result.applied === 0) {
         setError(i18n.t("alter:apply.nothing"));

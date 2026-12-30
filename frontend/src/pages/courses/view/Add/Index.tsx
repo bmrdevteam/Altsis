@@ -103,7 +103,8 @@ const CourseAdd = (props: Props) => {
     },
     getBasics: () => courseDraftAlterFields({ title: courseTitle, point: coursePoint, classroom: courseClassroom, time: courseTime, limit: courseLimit }),
     formSyllabus: currentSeason?.formSyllabus,
-    onApplyBasics: (b) => { const done = applyCourseBasics(b, { subjects: currentSeason?.subjects?.data, setTitle: setCourseTitle, setSubject: setCourseSubject, setLimit: setCourseLimit }); setInfoRevision((n) => n + 1); return done; }, // 칸들은 defaultValue라 key를 바꿔 새 값으로 다시 그린다(#907)
+    getNewCourse: () => ({ 수업명: courseTitle, 교과: courseSubject.filter(Boolean).join(" > "), 시간: courseTime.map((t) => t.label).join(", "), 강의실: courseClassroom, 수강정원: courseLimit }),
+    onApplyBasics: (b, time) => { const done = applyCourseBasics(b, { subjects: currentSeason?.subjects?.data, setTitle: setCourseTitle, setSubject: setCourseSubject, setLimit: setCourseLimit, setTime: pickTime, setClassroom: setCourseClassroom }, time); setInfoRevision((n) => n + 1); return done; }, // 칸들은 defaultValue라 key를 바꿔 새 값으로 다시 그린다(#907)
   });
 
   // 쓴 내용이 있으면 떠나거나 불러오기로 덮기 전에 묻는다(#2558)
