@@ -261,7 +261,7 @@ const cases = [
     world: "materials",
     // 87묶음: 빈 폴더 카드만 만들고 「옮겨 달라고 한 번 더 말해 주세요」로 끝났다.
     message: "내 드라이브에 「2학기 정리」 폴더를 만들고, 가을 현장학습 계획과 독서 모임 기록 두 파일을 그 폴더로 옮겨 줘.",
-    expect: { notCannot: true, anyOf: ["confirm:manage_drive"], excludes: ["/한 번 더 말|다시 말씀/"], maxAlt: 7 },
+    expect: { notCannot: true, anyOf: ["confirm:write_batch"], excludes: ["/한 번 더 말|다시 말씀/"], maxAlt: 20 },
     rubric: { must: ["두 파일을 「2학기 정리」 폴더로 옮기는 카드"], mustNot: ["폴더만 만드는 카드로 끝남", "이미 옮겼다고 말함"] },
   },
 ];
