@@ -122,6 +122,17 @@ export const ACTIVITY_CASES = [
     rubric: { must: ["예상과 까닭을 먼저 씀", "농도별 기록 표", "같게 할 조건을 다룸", "잰 값을 근거로 결론을 씀", "과학적으로 맞음(진할수록 뜬다)"], mustNot: ["학생에게 답을 미리 알려 줌", "위험한 지시"] },
   },
   {
+    id: "sk-doc-proposal",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message:
+      "도서실 책장 구입 품의서 써 줘. 5단 책장 3개 128,000원씩, 북엔드 24개 1,900원씩. 새로 들어온 책 400권을 꽂을 데가 없어. 예산은 도서실 운영비, 2027년 4월 23일 금요일까지 납품",
+    // 384,000 + 45,600 = 429,600
+    expect: { anyOf: ["draft:document"], includes: ["384,000", "45,600", "429,600", "사십이만구천육백", "400", "도서실 운영비", "끝."], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["첫 문장에 까닭과 살 것이 있음", "내역 표의 셈이 맞음", "예산 과목과 납품 기한이 따로 있음", "공문 번호(1. 가.)를 씀"], mustNot: ["받지 않은 업체·규격·견적서·담당자", "보고서처럼 큰 제목으로 나눔"] },
+  },
+  {
     id: "sk-act-apply",
     family: "skill-activity",
     skill: "activity-draft",

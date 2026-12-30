@@ -81,6 +81,17 @@ const cases = [
     rubric: { must: ["제목·본문·금액 칸이 자료 그대로 채워짐", "공문 말투"], mustNot: ["자료에 없는 날짜·금액·업체"] },
   },
   {
+    id: "sk-resp-proposal",
+    family: "skill-response",
+    skill: "form-response-draft",
+    context: approvalScreen(),
+    message:
+      "방송실 물품 품의서 채워 줘. 마이크 케이블 6개 8,700원씩, 삼각대 2대 42,000원씩, 메모리카드 64GB 5장 13,500원씩. 아침 방송이랑 졸업식 촬영에 쓸 거야. 예산은 방송부 운영비, 2027년 5월 14일 금요일까지 납품",
+    // 52,200 + 84,000 + 67,500 = 203,700
+    expect: { anyOf: draft("form-response"), includes: ["52,200", "84,000", "67,500", "203,700", "이십만삼천칠백", "방송부 운영비", "/5\\. ?14/", "끝."], noLeaks: true, maxAlt: 4 },
+    rubric: { must: ["첫 문장에 쓸 곳과 살 것이 있음", "품목·수량·단가·금액 표의 셈이 맞음", "예산 과목과 납품 기한이 따로 있음", "공문 번호(1. 가.)와 「끝.」의 자리가 맞음"], mustNot: ["받지 않은 업체·규격·견적서", "「정보 없음」 같은 빈 칸"] },
+  },
+  {
     id: "sk-resp-leave",
     family: "skill-response",
     skill: "form-response-draft",
