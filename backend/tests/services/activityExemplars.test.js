@@ -1,5 +1,7 @@
 /** 활동 견본은 모델이 그대로 본받으므로 정답·배점·채점 기준이 틀리면 안 된다. 적힌 값을 여기서 다시 셈한다. */
-import { activityExemplarNote } from "../../src/services/activityExemplars.js";
+import { activityExemplarNote } from "../../src/alter/core/activityExemplars.js";
+import createActivity from "../../src/alter/tools/defs/createActivity.tool.js";
+import { specIssue } from "../../src/alter/tools/lib/activitySpec.js";
 import { activityFullnessRules, normalizeActivityDraft } from "../../src/services/aiSkills.js";
 
 const draftOf = (type) => JSON.parse(/<견본>\n([\s\S]*)\n<\/견본>/.exec(activityExemplarNote(type))[1]);
@@ -36,4 +38,16 @@ test("견본이 있는 형태는 빈 칸을 남기라고 하지 않고, 없는 �
   TYPES.forEach((type) => expect(activityFullnessRules(type)).not.toContain("선생님이 채움"));
   expect(activityExemplarNote("application")).toBe("");
   expect(activityFullnessRules("application")).toContain("선생님이 채움");
+});
+
+test("에이전트의 활동 도구도 만들라는 말에 같은 견본을 보이고, 그 견본은 도구가 받는 꼴이다", async () => {
+  for (const [said, kind] of [["일차함수 퀴즈 다섯 문항 만들어 줘", "quiz"], ["급식 설문 만들어 줘", "survey"]]) {
+    const { facts, factsMax } = await createActivity.preread({}, said);
+    expect(factsMax).toBeLessThan(3500);
+    const spec = JSON.parse(/<견본>\n([\s\S]*)\n<\/견본>/.exec(facts)[1]);
+    expect(spec.kind).toBe(kind);
+    expect(createActivity.input.parse(spec).questions).toHaveLength(spec.questions.length);
+    expect(specIssue(spec)).toBe("");
+  }
+  for (const said of ["설문 응답률 알려 줘", "이번 주 일정 알려 줘", "독서 신청 활동 만들어 줘"]) expect(await createActivity.preread({}, said)).toBe("");
 });

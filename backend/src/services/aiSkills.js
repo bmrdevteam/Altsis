@@ -181,8 +181,7 @@ import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
-import { exemplarNote, say } from "./aiAlterPublic.js";
-import { activityExemplarNote } from "./activityExemplars.js";
+import { activityExemplarNote, exemplarNote, say } from "./aiAlterPublic.js";
 import { ACTIVITY_FORM_TYPES, activityShape } from "./activityShape.js";
 import { loadBoardMaterial, materialSection } from "./skillMaterials.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */

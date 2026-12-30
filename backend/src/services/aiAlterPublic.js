@@ -21,6 +21,7 @@ export { receiveAlterAttachment } from "./alterAttachmentUpload.js";
 export { say, saidOf } from "../alter/core/say.js";
 export { KNOWLEDGE_RULE } from "../alter/core/knowledgeRule.js";
 // 같은 종류의 잘 쓴 견본 한 편과 본받는 법(없으면 "")
+export { activityExemplarNote } from "../alter/core/activityExemplars.js";
 export { exemplarNote } from "../alter/core/exemplars.js";
 // 바꿔 넣은 말에 맞는 조사
 export { particle } from "../alter/core/particle.js";
