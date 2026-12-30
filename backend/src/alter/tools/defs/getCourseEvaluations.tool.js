@@ -331,7 +331,7 @@ export default defineTool({
     if (seen.reach !== "school") return out;
     const said = saidOf(out.display); // 「내 수업」 줄의 종류를 「학교 수업」 줄의 종류로
     const lead = seen.wholeSchool ? wholeSchoolLine(seen.emptyCourses) : `${SCHOOL_REACH_NOTE} `;
-    if (out.display && !String(out.display).includes("내 수업")) return { ...out, summary: `${lead}${out.summary}` };
+    if (said?.key === "read.evalByStudentSchool") return { ...out, summary: `${lead}${out.summary}` };
     return { ...out, summary: `${lead}${out.summary}`, ...(out.display ? { display: said?.key === "read.evalNone" ? readLine(String(out.display).replace("내 수업", "학교 수업"), "read.evalSchoolNone", said.params) : said?.parts ? shownParts(String(out.display).replace("내 수업", "학교 수업"), schoolEvalPieces(said.parts)) : String(out.display).replace("내 수업", "학교 수업") } : {}) };
   },
 });
