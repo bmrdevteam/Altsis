@@ -16,6 +16,9 @@ test("첨부 표나 말에 적은 수가 있으면 맡고, 이어지는 말은 �
   expect(findData({ prepared: turn(`반 평균 내 줘\n${TABLE}`) })).toEqual({ files: [] });
   const history = [{ role: "user", content: `반 평균 내 줘\n${TABLE}\n마루,2,70\n바론,1,66` }, { role: "assistant", content: "1반 78.7점" }];
   expect(findData({ prepared: turn("다솜이 80점으로 늦게 냈어. 다시 알려 줘", { input: { history } }) })).toEqual({ files: [] });
+  const RULES = "- 가온과 나린은 같은 모둠\n- 다온과 라온은 다른 모둠\n- 모둠장은 가온, 다온\n- 마루는 다온네";
+  expect(findData({ prepared: turn(`모둠 나눠 줘\n${RULES}`) })).toEqual({ files: [] }); // 수가 없어도 조건을 줄마다 적어 주었다
+  expect(findData({ prepared: turn("모둠 나눠 줘\n가온과 나린은 같은 모둠") })).toBeNull();
   expect(findData({ prepared: turn("고마워", { input: { history } }) })).toBeNull();
 });
 
