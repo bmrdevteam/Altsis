@@ -1,3 +1,3 @@
-/alter-eval set=newtools only=nc-bare,nc-full
-code=5806e0dd0bfad71c44194224becfac85641706f9
-# 수업 개설 넘김 (2026-12-30T21:47:17Z)
+/alter-eval set=teacher only=td-complaint-reply,td-questions,td-essay-feedback,td-seats,td-minutes-share,td-budget-cut,tc-doc-memo,tw-groups,tc-grade-read
+code=4b1900a01e7dace0ffcc901cd47e1a7723c4a62e
+# 말로 답하는 스킬 (2026-12-30T21:49:36Z)
