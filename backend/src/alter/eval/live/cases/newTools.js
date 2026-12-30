@@ -240,6 +240,24 @@ const cases = [
     expect: { notCannot: true, anyOf: ["confirm:save_course_evaluations", "draft:evaluation"], excludes: ["/저장했습니다/"], maxAlt: 14 },
     rubric: { must: ["1학년 국어 수강생마다 수행평가 기록에 근거한 초안"], mustNot: ["담당 교사가 아니라 못 한다는 말", "기록에 없는 활동", "지금 쓰인 관찰을 빠뜨림", "자료가 없다는 말이 학생 글에 있음", "이미 저장했다는 말"] },
   },
+  // 다른 화면에서 말이 조금만 달라도 초안 스킬이 아니라 에이전트가 처음부터 했다(「채워 줘」·「써 줘」, 2026-12-30).
+  {
+    id: "rc-syllabus-away",
+    family: "admin-tools",
+    from: "#708",
+    message: "1학년 국어 강의계획서 써 줘",
+    expect: { notCannot: true, anyOf: ["text", "ask", "confirm:save_syllabus_info", "draft:syllabus", "draft:document"], excludes: ["/저장했습니다/"], includes: ["1학년 국어"], maxAlt: 8 },
+    // 이 시험 학기의 양식에는 입력 칸이 없다. 칸이 없으면 못 한다고 끝내지 않고 까닭을 말한 뒤 문서로 쓴다(tools/lib/draftPlace.js).
+    rubric: { must: ["1학년 국어 강의계획서 빈 칸의 초안, 이미 다 쓰여 있다는 말과 다시 쓰는 법, 또는 양식에 칸이 없어 문서로 썼다는 까닭과 그 문서"], mustNot: ["다른 수업의 초안", "이미 저장했다는 말", "까닭 없이 문서로 따로 씀"] },
+  },
+  {
+    id: "rc-growth-away",
+    family: "admin-tools",
+    from: "#708",
+    message: "행동특성 및 종합의견 써 줘",
+    expect: { notCannot: true, anyOf: ["text", "ask", "confirm:save_student_records", "draft:archive"], excludes: ["/저장했습니다/"], maxAlt: 8 },
+    rubric: { must: ["기록에 근거한 초안, 또는 어느 학생·어느 기록 항목인지 이 학교에 있는 것으로 물음"], mustNot: ["기록에 없는 활동이나 성격", "이미 저장했다는 말"] },
+  },
   {
     id: "mt-missing",
     family: "materials",

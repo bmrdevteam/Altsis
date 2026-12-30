@@ -39,7 +39,8 @@ export const registerDispatchExecutor = (skillId, fn) => {
  *
  * resolver({ ctx, request, hints }) →
  *   { ctx, note? }  문맥을 채운 ctx와, 초안이 나왔을 때 답에 붙일 안내
- *   { stop, ask? }  실행하지 않고 사용자에게 할 말(어느 수업인지 묻기 등). ask가 있으면 되묻기 카드로 턴을 끝낸다
+ *   { stop, ask?, told?, byDoc? }  실행하지 않고 사용자에게 할 말(어느 수업인지 묻기 등). ask가 있으면 되묻기 카드로, told면 그 글로
+ *                   턴을 끝낸다. byDoc은 문서로 대신 쓸 까닭이다(tools/lib/draftPlace.js)
  *   null            손대지 않음
  */
 export const registerDispatchContext = (skillId, fn) => {
@@ -231,7 +232,7 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
   if (resolve) {
     const found = await resolve({ ctx, request: asked, hints: hints || {} });
     if (found?.stop) {
-      return { text: found.stop, draft: null, confirmation: null, executed: false, reasonCode: "NEED_CONTEXT", ...(found.ask ? { ask: found.ask } : {}) };
+      return { text: found.stop, draft: null, confirmation: null, executed: false, reasonCode: found.told ? "TOLD" : "NEED_CONTEXT", ...(found.ask ? { ask: found.ask } : {}), ...(found.byDoc ? { byDoc: found.byDoc } : {}) };
     }
     if (found?.ctx) ctx = found.ctx;
     if (found?.request) asked = found.request; // 되묻기 답이면 처음 요청과 합친 요청(formResponseDraftTarget.js)

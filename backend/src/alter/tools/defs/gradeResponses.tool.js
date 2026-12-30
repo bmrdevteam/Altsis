@@ -23,7 +23,9 @@ import {
   directiveCardNote,
   directiveReadNote,
   gradableFields,
+  gradeCard,
   gradeSaved,
+  isFinalized,
   sheetLines,
 } from "../lib/gradeSheet.js";
 import { loadReadablePairs, pickReadableForm } from "../lib/readableForm.js";
@@ -139,6 +141,38 @@ const loadSheet = async (ctx, activity) => {
   return { form, board, where, fields, rows, note: chosen.note || "" };
 };
 
+const bare = (name) => String(name || "").replace(/\[[^\]]*\]/g, "").replace(/\s+/g, "");
+const READ_MAX = 15; // 읽기 하나에 보이는 학생 수(lib/gradeSheet.js sheetLines)
+
+/**
+ * 채점해 달라는 말의 활동과 학생을 코드가 고르고 기준과 답까지 읽는다. 채점 스킬(runners/chat/gradeDelegate.js)이 모델을 부르기 전에 쓴다.
+ * 활동은 앞 카드의 것, 말에 든 이름, 연 화면, 하나뿐인 평가 활동 차례로 본다. 어느 것인지 모르면 null(에이전트가 묻는다).
+ * @param {{ message: string, heard?: string, activity?: string, again?: boolean, guess?: boolean }} said again: 이미 채점한 학생도 다시 본다. guess: 이름이 없어도 하나뿐인 평가 활동이면 고른다
+ * @returns {Promise<{ activity: string, sheet: string, rest: string[] } | null>}
+ */
+export const gradeTargets = async (ctx, { message, heard = "", activity = "", again = false, guess = true }) => {
+  const { visible = [] } = await loadReadablePairs(ctx);
+  const gradable = visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
+  const named = (text) => gradable.filter((pair) => bare(pair.form.title).length >= 2 && bare(text).includes(bare(pair.form.title)));
+  const byId = (id) => gradable.filter((pair) => id && idText(pair.form) === id);
+  const pick = [byId(activity), named(message), byId(idText(ctx.pageContext?.formId)), named(heard), guess ? gradable : []].find((some) => some.length === 1);
+  if (!pick || (named(message).length > 1 && !byId(activity).length)) return null;
+  const sheet = await loadSheet(ctx, idText(pick[0].form));
+  if (sheet.error) return null;
+  const { form, where, fields, rows } = sheet;
+  const called = rows.filter((row) => bare(row._respondentName).length >= 2 && bare(message).includes(bare(row._respondentName)));
+  const open = rows.filter((row) => !isFinalized(row));
+  const students = (called.length ? called : again ? open : []).map((row) => row._respondentName);
+  const read = sheetLines({ fields, rows, students, cap: READ_MAX });
+  if (!read.lines.length) return null;
+  const warn = directiveReadNote(directiveAnswers({ fields, rows: read.rows }));
+  return {
+    activity: idText(form),
+    sheet: [`${where} 채점 기준(제출 ${rows.length}명):`, ...criteriaLines(fields), "학생의 답:", ...read.lines, warn].filter(Boolean).join("\n"),
+    rest: read.rest,
+  };
+};
+
 const plan = async (ctx, data) => {
   const sheet = await loadSheet(ctx, data.activity);
   if (sheet.error) return { error: sheet.error, ...(sheet.offer ? { offer: sheet.offer } : {}) };
@@ -171,6 +205,7 @@ const plan = async (ctx, data) => {
     summary: sayParts(`${warn ? `${warn}\n` : ""}${where} 응답 ${people}명을 채점합니다(초안, 확정은 하지 않음):\n${lines.join("\n")}`, [...(warn ? saidPieces(warn) : []), ["say.summary.gradeDraft", { board: sheet.board?.name || "보드", title: form.title, n: people }], ...built.patches.flatMap((patch) => [["say.grade.student", { name: patch.name }], ...patch.lines.flatMap(saidPieces)])]),
     input: { ...data, activity: idText(form), students: undefined },
     patches: built.patches,
+    card: gradeCard(built.patches, fields),
   };
 };
 
@@ -216,7 +251,7 @@ export default defineTool({
     const result = await plan(ctx, data);
     if (result.read) return { read: true, summary: result.summary };
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.offer ? { offer: result.offer } : {}) };
-    return { summary: result.summary, input: result.input };
+    return { summary: result.summary, input: result.input, card: result.card };
   },
   async commit(ctx, data) {
     // 카드를 만든 뒤 누가 확정했거나 응답이 바뀌었으면 지금 응답으로 다시 맞춰 본다.
