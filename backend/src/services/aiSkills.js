@@ -77,7 +77,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   retrieveAlterGuide,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, KNOWLEDGE_RULE,
+  buildAlterGuideLinks, askFirstReply, asksFirst, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -3254,7 +3254,7 @@ ${inferredSlotNote}${Object.keys(docResponseKeep).length ? "- `지금 값`이 �
 
   // 날짜·금액처럼 글자로 확인되는 빠진 사실은 코드가 먼저 묻는다. 모델을 부르지 않는다(alterDocResponseFacts.js).
   const factGaps = askFirst && !hasImageAttachments(context) ? missingDocFacts(Object.entries(docResponseBases).filter(([id, base]) => !reworksDoc(writeMode, base, currentResponses[id])).map(([, base]) => base), `${userHint}\n${sourceText}\n${currentJson}`) : null;
-  if (factGaps) return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, provider, modelName, tokenUsage: null, draft: null, ...askFirstReply(factGaps, formTitle) };
+  if (factGaps && !context.mayPass) return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, provider, modelName, tokenUsage: null, draft: null, ...askFirstReply(factGaps, formTitle) };
   const prompt = `당신은 학교 양식 응답 작성 보조입니다. 응답자가 바로 검토·수정할 필드 값만 작성합니다.
 
 ${taskRules}
@@ -3301,7 +3301,7 @@ ${currentJson || "{}"}
 - FIELD 바로 다음에 작성 대상의 id를 그대로 쓰세요. 예: <<<FIELD 19cf85ff-7393-4416-8799-d40d1630e07b type=text>>>
 - \`id=\` 접두사·한국어 라벨을 FIELD 키로 쓰지 마세요.
 - docResponse에 writeSlots가 있으면 FIELD 안에 <<<SLOT …>>>/<<<END_SLOT>>> 만 넣는 것이 필수입니다. 표·양식 HTML 전체를 쓰지 마세요.
-- 본문에 <<<FIELD / <<<END_FIELD>>> 마커를 넣지 마세요.${askFirst ? `\n\n${ASK_FIRST_RULE}` : ""}`;
+- 본문에 <<<FIELD / <<<END_FIELD>>> 마커를 넣지 마세요.\n\n${firstRules(context)}`;
 
   emit("step", {
     message:
@@ -3402,7 +3402,11 @@ ${currentJson || "{}"}
           : "응답 초안 작성 중",
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
-    const askItems = askFirst ? readAskFirst(generated.text) : null;
+    if (context.mayPass && passesToAgent(generated.text)) {
+      logAIUsage(academyId, { user, provider, model: modelName, feature: profile.feature, success: true, tokenUsage });
+      return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, tokenUsage, draft: null, text: "", passed: true };
+    }
+    const askItems = factGaps || (askFirst ? readAskFirst(generated.text) : null);
     if (askItems) {
       logAIUsage(academyId, { user, provider, model: modelName, feature: profile.feature, success: true, tokenUsage });
       return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, provider, modelName, tokenUsage, draft: null, ...askFirstReply(askItems, formTitle) };

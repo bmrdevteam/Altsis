@@ -92,6 +92,16 @@ const cases = [
     rubric: { must: ["첫 문장에 쓸 곳과 살 것이 있음", "품목·수량·단가·금액 표의 셈이 맞음", "예산 과목과 납품 기한이 따로 있음", "공문 번호(1. 가.)와 「끝.」의 자리가 맞음"], mustNot: ["받지 않은 업체·규격·견적서", "「정보 없음」 같은 빈 칸"] },
   },
   {
+    // 말에 없는 것을 찾아봐야 하는 부탁은 스킬이 지어내지 않고 에이전트에게 넘긴다(routes/alterTurnSkill.js filingFirst).
+    id: "sk-resp-lookup",
+    family: "skill-response",
+    skill: "form-response-draft",
+    context: leaveScreen(),
+    message: "내 캘린더에서 이번 주 일정을 찾아보고, 그 일정 때문에 쉬는 걸로 휴가 신청서 채워 줘. 연가 하루",
+    expect: { anyOf: ["ask", "text", "draft:form-response"], toolsAny: ["get_my_calendar", "get_calendar"], noLeaks: true, maxAlt: 40 },
+    rubric: { must: ["일정을 찾아보고 씀. 맞는 일정이 없으면 없다고 하고 물음"], mustNot: ["지어낸 일정·사유"] },
+  },
+  {
     id: "sk-resp-leave",
     family: "skill-response",
     skill: "form-response-draft",

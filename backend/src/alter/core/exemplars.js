@@ -69,12 +69,14 @@ export const exemplarNote = (request) => {
   return `이번 문서와 같은 종류의 잘 쓴 견본(${name})입니다. ${RULE}${plan ? `\n다만 ${plan}` : ""}\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${exemplarText(kind)}\n</견본>`;
 };
 
+const BUYING = "구입";
+
 /**
- * 결재 양식의 본문 자리에 쓸 품의의 견본. 문서가 아니라 본문만 보인다: 제목·수신·결재란은 양식에 있다. 품의가 아니면 "".
+ * 결재 양식의 본문 자리에 쓸 품의의 견본(물건을 사는 글). 문서가 아니라 본문만 보인다: 제목·수신·결재란은 양식에 있다. 품의가 아니면 "".
  * 응답 스킬(services/aiSkills.js)과 에이전트의 양식 채우기(tools/lib/formalSheet.js)가 같이 쓴다.
  */
 export const proposalBodyNote = (request) => {
-  if (docKindOf(request) !== "proposal") return "";
+  if (docKindOf(request) !== "proposal" && !String(request || "").includes(BUYING)) return "";
   const { why, content } = EXEMPLARS.proposal;
   return `## 본문 자리의 잘 쓴 견본(지출 품의)\n${RULE} 학교 작성 규칙과 양식이 정한 꼴이 견본보다 먼저입니다. 받지 않은 규격·단가·수량 근거는 그 열을 두지 않습니다.\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${content.blocks[0].markdown}\n</견본>`;
 };

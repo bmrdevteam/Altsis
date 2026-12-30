@@ -12,6 +12,8 @@ import { asksToWrite, namesDocumentKind } from "../routing/rules/intent.js";
 
 const OPEN_CHIPS = new Set(["", "chat", "agent", "search"]);
 
+const DOCUMENT_CHIP = "document-draft";
+
 const chipSentence = (title) => {
   const name = String(title || "선택한").trim() || "선택한";
   return `'${name}' 스킬이 하지 않는 일입니다. 에이전트로 이어서 할까요?`;
@@ -56,6 +58,8 @@ export const lockedChipRefusal = async ({
   // 웹 검색·그림처럼 칩이 할 수 없는 일만 막는다.
   // 채점은 어느 글쓰기 칩의 일도 아니다. 「이 응답 채점해 줘」는 「응답」이 들어 있어 응답 쓰기로 갔다(#2753 재시험).
   if (!filing && intent !== "assessment-grade" && capability.covers && new RegExp(capability.covers).test(text) && !asksPublicWeb(text) && intent !== "generate_image") return null;
+  // 문서 칩으로 품의서를 쓰라는 말은 문서로 쓴다. 문서는 양식의 칸을 바꾸지 않아 막을 까닭(#829)이 없는데 거절만 하고 한 글자도 쓰지 않았다(2026-12-30 sk-doc-proposal).
+  if (filing && id === DOCUMENT_CHIP) return null;
   let blocked = "";
   if (asksPublicWeb(text)) blocked = "web_search";
   else if (intent === "generate_image") blocked = "generate_image";
