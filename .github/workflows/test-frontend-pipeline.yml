@@ -23,6 +23,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
 
+      # 정하지 않으면 러너에 깔린 Node.js로 빌드되어, 검사와 다른 버전으로 만든 화면이 올라간다.
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
       # 캐시 받아오기
       - name: Cache node modules
         uses: actions/cache@v3
