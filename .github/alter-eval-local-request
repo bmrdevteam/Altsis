@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-new-web-quiz,tc-new-bundle,tc-card-fix
-code=1a61fd845b56c07b87bb85ebd216b8cc31491c63
-# 앱 스킬: 퀴즈와 문서 묶음 (2026-12-30T17:55:09Z)
+/alter-eval set=regress only=rg-tetris-a,rg-tetris-b,rg-snake-page,rg-webapp-manual-a
+code=b27aae64ae09a22e406b3441ed985e9d68cedb70
+# 앱 스킬: 게임 배치 (2026-12-30T18:11:59Z)
