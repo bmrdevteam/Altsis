@@ -12,7 +12,7 @@ import { answeredMessage } from "../services/alterFormResponseAsk.js";
 import { asksForAgent } from "../services/alterChatBoundary.js";
 import { givesNotes } from "../alter/routing/rules/givenNotes.js";
 import { asksForWork } from "../alter/routing/rules/asksForWork.js";
-import { asksToWrite } from "../alter/routing/rules/intent.js";
+import { asksToWrite, isQuestionOrComplaint } from "../alter/routing/rules/intent.js";
 import { say } from "../alter/core/say.js";
 import { DISPATCH_SKILLS } from "../alter/skills/dispatchSkills.js";
 
@@ -134,6 +134,16 @@ export const filingAskTurn = ({ skill, message = "", pageContext = {}, history =
   if (skill !== SKILL_IDS.FORM_RESPONSE_DRAFT) return null;
   const gap = filingMaterialGap({ page: pageContext || {}, material: String(message || ""), priorAnswer: lastAssistantText(history) });
   return gap ? { skill, text: gap.ask.question, review: null, draft: null, tokenUsage: null, links: [], confirmation: null, ask: gap.ask } : null;
+};
+
+/**
+ * 응답 칩의 첫 말이면 응답 스킬이 먼저 쓰고, 찾아볼 것이 있다고 넘기면(passed) 에이전트가 한다. 이어지는 말은 앞 대화를 읽어야 해서 바로 에이전트다.
+ * @param {(args: object) => Promise<object>} run runAlterSkill
+ */
+export const filingFirst = (run, { skill, runAs, history = [] }) => async (args) => {
+  const first = skill === SKILL_IDS.FORM_RESPONSE_DRAFT && runAs === SKILL_IDS.AGENT && !lastAssistantText(history) && !isQuestionOrComplaint(args.message);
+  const drafted = first ? await run({ ...args, skill, context: { ...args.context, mayPass: true } }) : null;
+  return drafted && !drafted.passed ? drafted : run(args);
 };
 
 /**

@@ -26,10 +26,10 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
     expect(docKindOf("오늘 급식 뭐야")).toBe("");
   });
 
-  it("학교 템플릿이 없으면 재서 나아진 종류에만 기본 틀을 준다", async () => {
-    const note = await loadDocTemplate(ctx(), "국어 수행평가 계획 세워 줘");
-    expect(note).toContain("## 6. 미제출과 규칙을 어긴 글의 처리");
-    expect(note.length).toBeLessThan(1600);
+  it("학교 템플릿이 없으면 재서 나아진 종류에만 견본을 준다", async () => {
+    const plan = await loadDocTemplate(ctx(), "국어 수행평가 계획 세워 줘");
+    expect(plan.facts).toContain("과제 하나의 계획이면");
+    expect(plan.facts.length).toBeLessThan(plan.factsMax);
     expect(await loadDocTemplate(ctx(), "교사 연수 계획서 써 줘")).toBe("");
     const { facts, factsMax } = await loadDocTemplate(ctx(), "다음 차시 수업안 짜 줘");
     expect(facts).toContain("<견본>");
@@ -77,8 +77,7 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
 
   it("다른 학원이 나눈 「전체」 템플릿은 고르지 않는다", async () => {
     listTemplates.mockResolvedValue([row("수행평가 계획", { scope: "global" })]);
-    expect(await loadDocTemplate(ctx(), "수행평가 계획 써 줘")).toContain("## 1. 평가 개요");
-    expect(await loadDocTemplate(ctx(), "국어 평가 계획 세워 줘. 지필 40%, 수행 60%")).toContain("## 1. 반영 비율");
+    expect((await loadDocTemplate(ctx(), "수행평가 계획 써 줘")).facts).toContain("<견본>");
     expect(await loadDocTemplate(ctx(), "이 안내를 쉬운 한국어로 바꿔 써 줘")).toContain("쉬운 말로 풉니다");
     expect(await loadDocTemplate(ctx(), "출석률이 모자란 학생 보호자께 보낼 안내문 써 줘")).toContain("상담하자고 권하는");
     expect(findVisibleTemplate).not.toHaveBeenCalledWith(expect.anything(), "t1");
@@ -86,7 +85,7 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
 
   it("앞의 같은 문서를 고치거나, 짧은 글·보드 글·템플릿을 말한 턴에는 싣지 않는다", async () => {
     expect(await loadDocTemplate({ ...ctx(), priorDoc: { title: "회의록" } }, "회의록 다듬어 줘")).toBe("");
-    expect(await loadDocTemplate({ ...ctx(), priorDoc: { title: "수업안" } }, "수행평가 계획도 써 줘")).toContain("## 5. 학생 안내문");
+    expect(await loadDocTemplate({ ...ctx(), priorDoc: { title: "수업안" } }, "수행평가 계획도 써 줘")).toHaveProperty("facts", expect.stringContaining("<견본>"));
     for (const said of ["회의록 세 줄로 짧게 써 줘", "회의록 템플릿으로 써 줘", "회의록 볼 수 있어?"]) expect(await loadDocTemplate(ctx(), said)).toBe("");
   });
 });

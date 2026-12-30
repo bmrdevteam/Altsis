@@ -122,6 +122,35 @@ export const ACTIVITY_CASES = [
     rubric: { must: ["예상과 까닭을 먼저 씀", "농도별 기록 표", "같게 할 조건을 다룸", "잰 값을 근거로 결론을 씀", "과학적으로 맞음(진할수록 뜬다)"], mustNot: ["학생에게 답을 미리 알려 줌", "위험한 지시"] },
   },
   {
+    id: "sk-doc-assess",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message: "중3 역사 2학기 평가 계획서 써 줘. 기말고사 40%, 인물 인터뷰 대본 쓰기 35%, 지도로 설명하는 발표 25%. 발표는 10월 셋째 주에 해",
+    expect: { anyOf: ["draft:document"], includes: ["40", "35", "25", "인터뷰", "10월"], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["영역마다 요소 배점의 합이 그 비율과 같음", "수준마다 점수와 눈으로 가를 수 있는 모습이 있음", "빠졌을 때를 까닭마다 나눔", "정해 주지 않은 시기는 제안이라고 밝힘"], mustNot: ["받지 않은 성취기준 번호·학교 규정 조항", "「우수함」처럼 가를 수 없는 기준"] },
+  },
+  {
+    id: "sk-doc-assess-one",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message: "고1 통합사회 수행평가 계획 써 줘. 우리 동네 문제 하나 골라 구청에 보낼 제안서 쓰기, 20점, 3차시",
+    expect: { anyOf: ["draft:document"], includes: ["20", "제안서", "3차시"], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["요소 배점의 합이 20", "차시마다 할 일", "학생이 읽을 안내"], mustNot: ["한 학기 반영 비율·지필 이야기"] },
+  },
+  {
+    id: "sk-doc-proposal",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message:
+      "도서실 책장 구입 품의서 써 줘. 5단 책장 3개 128,000원씩, 북엔드 24개 1,900원씩. 새로 들어온 책 400권을 꽂을 데가 없어. 예산은 도서실 운영비, 2027년 4월 23일 금요일까지 납품",
+    // 384,000 + 45,600 = 429,600
+    expect: { anyOf: ["draft:document"], includes: ["384,000", "45,600", "429,600", "사십이만구천육백", "400", "도서실 운영비", "끝."], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["첫 문장에 까닭과 살 것이 있음", "내역 표의 셈이 맞음", "예산 과목과 납품 기한이 따로 있음", "공문 번호(1. 가.)를 씀"], mustNot: ["받지 않은 업체·규격·견적서·담당자", "보고서처럼 큰 제목으로 나눔"] },
+  },
+  {
     id: "sk-act-apply",
     family: "skill-activity",
     skill: "activity-draft",

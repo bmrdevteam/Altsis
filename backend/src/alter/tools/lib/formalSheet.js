@@ -2,6 +2,7 @@
 import { loadWritingRules, writingRulesText } from "../../../services/schoolWritingRules.js";
 import { dayKey, zoneOf } from "../../core/time.js";
 import { lineText, nameOf } from "./formalPeople.js";
+import { proposalBodyNote } from "../../core/exemplars.js";
 import { formalGuide } from "./formalResponse.js";
 import { lastApprovalLine, respondCandidates } from "./respondTarget.js";
 
@@ -21,7 +22,7 @@ export const rulesFor = (ctx) =>
 
 export const formalSheet = async (ctx, hit, facts) => {
   const [known, last, rules] = await Promise.all([facts || formalFacts(ctx, hit), lastApprovalLine(ctx, hit.form), rulesFor(ctx)]);
-  return formalGuide(hit.form, known.candidates, last, writingRulesText(rules));
+  return formalGuide(hit.form, known.candidates, last, [writingRulesText(rules), proposalBodyNote(ctx.userMessage ?? ctx.message ?? "")].filter(Boolean).join("\n"));
 };
 
 /** 같은 턴에 같은 값으로 다시 부른 카드. 고칠 것이 없는데 되풀이하다 고리가 멈췄다(2026-12-26 forms tf-outside). */

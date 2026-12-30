@@ -13,6 +13,7 @@ import {
   mergeTokenUsage, resolveSiteGuidelines, runEvaluationGeneration, SITE_LOOKS, SKILL_IDS, strangeNumbers,
 } from "../../kernel/index.js";
 import { plainChecks } from "../../kernel/checkSection.js";
+import { readableAnswer } from "../../kernel/readableAnswer.js";
 import { registerDraftSkill } from "../../registry.js";
 import { readSiteDraft, SITE_NAMES } from "./contract.js";
 import { repairPrompt, SITE_SYSTEM, sitePrompt } from "./prompts.js";
@@ -63,10 +64,11 @@ export const executeSiteDraftSkill = async ({ academyId, user, academy, season, 
     const prompt = `${sitePrompt({ request, source, guide, view: seen, foreign: context.siteForeign === true, picked, today, schoolName: school?.schoolName || "" })}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: view ? "AI가 홈페이지를 고치고 있습니다..." : "AI가 홈페이지를 쓰고 있습니다..." });
-    const written = await generate(prompt);
+    const first = await generate(prompt);
     const base = { skill: SKILL_IDS.SITE_DRAFT, provider, modelName };
-    const asked = topicAsk(context, askTurn, { text: written, ...base, tokenUsage });
+    const asked = topicAsk(context, askTurn, { text: first, ...base, tokenUsage });
     if (asked) return asked;
+    const written = await readableAnswer(first, () => generate(prompt), context.aiTaskHandoff);
 
     const read = (text) => readSiteDraft(repairAndParseJson(text), view);
     let draft = read(written);
