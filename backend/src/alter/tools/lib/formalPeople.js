@@ -109,7 +109,7 @@ export const peopleGuide = (form, fields, { approval, circulation }, last) => {
       if (groups.length) lines.push(`결재선 묶음(approvalGroup): ${groups.map(groupText).join(" · ")}`);
       if (last?.length) lines.push(`지난번 내 결재선: ${lineText(last)}`);
       lines.push(`결재 후보: ${approval.slice(0, 80).map((one) => `${nameOf(one)}(${one.userId})`).join(", ") || "없음"}`);
-    } else if (getCirculationConfig(field).mode === "pick") {
+    } else if (field.type === "circulation" && getCirculationConfig(field).mode === "pick") {
       const groups = groupsOf(form, "circulation");
       lines.push(`회람 「${field.label}」: 사용자가 말했거나 학교 규칙이 이 문서의 회람자를 정했을 때 circulation에 이름이나 묶음${groups.length ? `. 묶음: ${groups.map(groupText).join(" · ")}` : ""}${circulation.length ? "" : " (후보 없음)"}`);
     }

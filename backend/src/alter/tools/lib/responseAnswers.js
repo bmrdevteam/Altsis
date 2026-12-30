@@ -219,6 +219,7 @@ export const buildResponseData = (form, answers = [], { people, now, zone, draft
     hidden: fillable.filter((field) => field._id in given && !visible.includes(field)).map(label),
     left: missing.map(label),
     manual: manual.map(label),
+    byHand: manual.filter((field) => field.required).map(label), // 화면에서 넣어야 낼 수 있는 칸
     draft: draft || manual.some((field) => field.required),
   };
 };

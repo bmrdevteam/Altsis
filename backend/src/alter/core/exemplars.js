@@ -71,14 +71,27 @@ export const exemplarNote = (request) => {
 
 const BUYING = "구입";
 
+/** 결재 양식의 본문에 쓰는 글의 종류. 품의·행사 결재·밖으로 보내는 공문. */
+const FILED_KINDS = ["proposal", "approval", "official-letter"];
+const LETTER = "공문";
+const filedKind = (request) => {
+  const said = docKindOf(request);
+  // 「공문 기안해 줘」는 기안이라는 말이 먼저 걸리지만 쓰는 글은 밖으로 보내는 공문이다
+  const kind = said === "approval" && String(request).includes(LETTER) ? "official-letter" : said;
+  if (FILED_KINDS.includes(kind)) return kind;
+  return String(request || "").includes(BUYING) ? "proposal" : "";
+};
+
 /**
- * 결재 양식의 본문 자리에 쓸 품의의 견본(물건을 사는 글). 문서가 아니라 본문만 보인다: 제목·수신·결재란은 양식에 있다. 품의가 아니면 "".
- * 응답 스킬(services/aiSkills.js)과 에이전트의 양식 채우기(tools/lib/formalSheet.js)가 같이 쓴다.
+ * 결재 양식의 본문 자리에 쓸 글의 견본. 문서가 아니라 본문만 보인다: 제목·수신·결재란은 양식에 있다. 결재 글이 아니면 "".
+ * 응답 스킬(services/aiSkills.js)과 양식 채우기(tools/lib/formalSheet.js)가 같이 쓴다.
  */
 export const proposalBodyNote = (request) => {
-  if (docKindOf(request) !== "proposal" && !String(request || "").includes(BUYING)) return "";
-  const { why, content } = EXEMPLARS.proposal;
-  return `## 본문 자리의 잘 쓴 견본(지출 품의)\n${RULE} 학교 작성 규칙과 양식이 정한 꼴이 견본보다 먼저입니다. 받지 않은 규격·단가·수량 근거는 그 열을 두지 않습니다.\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${content.blocks[0].markdown}\n</견본>`;
+  const kind = filedKind(request);
+  if (!kind) return "";
+  const { name, why, content } = EXEMPLARS[kind];
+  const body = content.blocks.map((block) => DRAW[block.kind](block)).join("\n\n");
+  return `## 본문 자리의 잘 쓴 견본(${name})\n${RULE} 학교 작성 규칙과 양식이 정한 꼴이 견본보다 먼저입니다. 받지 않은 규격·단가·수량 근거는 그 열을 두지 않습니다. 양식에 이미 있는 것(수신, 기관장 이름)은 본문에 되풀이하지 않습니다.\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${body}\n</견본>`;
 };
 
 const MADE_UP = [

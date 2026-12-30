@@ -3,6 +3,7 @@
  */
 import {
   matchCourse,
+  fullyWritten,
   pickTargetLabels,
   resolveEvaluationDraftContext,
   wantsRewrite, pickCourseInReach } from "../lib/evaluationDraftTarget.js";
@@ -135,4 +136,12 @@ describe("학교 관리자가 쓸 수업(#708)", () => {
   test("관리자가 아니면 학교 전체를 보지 않는다", async () => {
     expect(await pickCourseInReach({ own: [], text })).toEqual({ none: true });
   });
+});
+
+test("양식에 없는 항목 이름이면 빈 칸이 있는데 다 썼다고 하지 않는다", () => {
+  const labels = ["수행평가", "세부 능력 및 특기 사항"];
+  const rows = [{ evaluation: { 수행평가: "90", "세부 능력 및 특기 사항": "" } }, { evaluation: { 수행평가: "80", "세부 능력 및 특기 사항": "탐구함" } }];
+  expect(fullyWritten(rows, [], labels)).toEqual([]);
+  expect(fullyWritten(rows, ["수행평가"], labels)).toEqual(["수행평가"]);
+  expect(fullyWritten([rows[1]], [], labels)).toEqual(labels);
 });
