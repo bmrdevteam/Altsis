@@ -175,7 +175,7 @@ export const buildFormalResponse = (whole, said, { candidates, writer, today, no
       else if (slot.kind !== "person" && slot.kind !== "day") left.push(name);
     });
     for (const one of settled.put) card.push({ label: one.name, value: one.value });
-    left.push(...settled.left.map((name) => `${name}(견본 이름 그대로)`));
+    left.push(...settled.left.map((name) => `${name} 이름(양식에 적힌 이름 그대로)`));
   }
   if (line.length) card.push({ label: "결재선", value: lineText(line) });
   if (circulation.length) card.push({ label: "회람", value: circulation.map((one) => one.userName).join(", ") });

@@ -102,7 +102,7 @@ import {
 } from "./formDraft.js";
 import { SHORT_CELL_HINT } from "./formDraftCells.js";
 import { activityDraftProblems, activityRepairRequest, QUIZ_CHECKS_RULE, quizAnswerNote, quizChecksNote, withQuizPoints } from "./activityDraftCheck.js";
-import { fieldIdOf, getFieldRubricIds, gradePrompt, gradeSummary, readRow } from "./assessmentGradeText.js";
+import { fieldIdOf, getFieldRubricIds, gradePrompt, gradeSummary, readRow, settleDraft } from "./assessmentGradeText.js";
 import { describePeopleForPrompt, isPeopleField, PEOPLE_TYPE_RULES, peopleOnlyFields, pickedSomeFields, settlePeopleDrafts } from "./formResponsePeople.js";
 import { formalWritingRules, settleFormalDraft } from "./formalDraft.js";
 import { describeRefineSlots, docResponseGapsNote, docResponseRefinePlan, keepCurrentSlotValues, readDocResponseSlotValues, unfilledDocResponseSlots } from "./docResponseRefine.js";
@@ -5262,10 +5262,10 @@ export const executeAssessmentGradeSkill = async ({
       return { ok: false, tokenUsage: generated.tokenUsage, row };
     }
     const draft = normalizeAssessmentGradeDraft(form, parsed);
-    for (const one of read.unread) delete draft.byField[fieldIdOf(one.field)]; // 읽지 못한 답에 점수를 매기지 않는다
     if (!Object.keys(draft.byField).length && draft.final?.comment == null) {
       return { ok: false, tokenUsage: generated.tokenUsage, row };
     }
+    draft.byField = settleDraft(form, read, draft.byField);
     return {
       ok: true,
       tokenUsage: generated.tokenUsage,

@@ -131,6 +131,15 @@ describe("학생의 답 읽기(2026-12-30: 4,000자 뒤의 해결 방안을 「�
     expect(fakeProvider.userText(0)).not.toContain("보고서.hwp");
   });
 
+  test("쓰지 않은 답을 모델이 매기지 않으면 가장 낮은 수준과 0점으로 둔다", async () => {
+    rows[0].data = { "f-essay": "", "f-short": "" };
+    fakeProvider.reply('<<<JSON>>>\n{"byField":{"f-essay":{"comment":"먼저 적어 보세요."}},"final":{"comment":"시작해 보세요."}}\n<<<END>>>');
+    const out = await run();
+    expect(out.draft.byField["f-essay"].byRubric.r1.levelId).toBe("lv-b");
+    expect(out.draft.byField["f-short"].score).toBe(0);
+    expect(out.text).toContain("2/8점입니다.");
+  });
+
   test("선생님께 할 말은 코멘트가 아니라 답에 보인다", async () => {
     fakeProvider.reply(grade().replace('"final"', '"forTeacher":"근거가 우수와 보통 사이입니다.","final"'));
     const out = await run();

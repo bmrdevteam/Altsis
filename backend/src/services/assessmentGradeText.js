@@ -113,6 +113,28 @@ ${request || "(따로 없음: 기준대로 채점)"}
 ${OUTPUT}`;
 };
 
+/** 읽지 못한 답의 점수는 빼고, 쓰지 않은 답인데 모델이 매기지 않은 곳은 가장 낮은 수준·0점으로 둔다. */
+export const settleDraft = (form, read, byField) => {
+  const settled = { ...byField };
+  for (const { field, text, unread } of read.answers) {
+    const id = fieldIdOf(field);
+    if (unread) delete settled[id];
+    if (unread || text) continue;
+    const given = settled[id] || {};
+    if (field.gradingMethod !== "rubric") {
+      settled[id] = { ...given, score: given.score ?? 0 };
+      continue;
+    }
+    const byRubric = { ...given.byRubric };
+    for (const rubric of rubricsOf(form, field)) {
+      const lowest = [...(rubric.levels || [])].sort((a, b) => (Number(a.points) || 0) - (Number(b.points) || 0))[0];
+      if (lowest && !byRubric[rubric.id]?.levelId) byRubric[rubric.id] = { ...byRubric[rubric.id], levelId: String(lowest.id) };
+    }
+    settled[id] = { ...given, byRubric };
+  }
+  return settled;
+};
+
 /** 초안의 점수 합과 만점. 기준표 항목은 수준의 점수를 더한다. */
 const totalOf = (form, fields, byField) => {
   const best = (rubric) => Math.max(0, ...(rubric.levels || []).map((level) => Number(level.points) || 0));
