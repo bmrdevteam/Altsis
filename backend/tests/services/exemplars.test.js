@@ -30,7 +30,7 @@ test.each(ALL)("%s: 이름, 좋은 까닭, 지어낸 이름이 있고 표의 칸
 
 test.each(ALL)("%s: 날짜와 요일이 맞다", (id, one) => {
   const found = [...JSON.stringify(one.content).matchAll(/(\d{1,2})(?:\. |월 )(\d{1,2})(?:\.|일)\((.)\)/g)];
-  if (id !== "worksheet") expect(found.length).toBeGreaterThan(0);
+  if (!["worksheet", "exam"].includes(id)) expect(found.length).toBeGreaterThan(0);
   found.forEach(([text, month, day, weekday]) => {
     expect([text, "일월화수목금토"[new Date(Date.UTC(2026, month - 1, day)).getUTCDay()]]).toEqual([text, weekday]);
   });
@@ -111,4 +111,38 @@ test("행사 계획의 예산은 셈과 합계가 맞고, 재료와 통의 수�
   const tubs = Number(/^(\d+)개/.exec(rows.find(([name]) => name === "나눔 통")[1])[1]);
   expect(sum(kilos)).toBe(tubs * 3);
   expect(fs.readFileSync(path.join(DIR, "event-plan.json"), "utf8")).toContain(`${total.toLocaleString("en-US")}원을 쓰는 것`);
+});
+
+test("단원 평가지는 점수의 합이 100이고, 정답이 표의 수로 다시 셈한 값과 같다", () => {
+  const { blocks } = byId.exam.content;
+  const asked = blocks.filter(({ kind, text }) => kind === "text" && text.startsWith("**") && !text.startsWith("**[")).map(({ text }) => text);
+  expect(asked).toHaveLength(9);
+  const full = asked.map((text) => Number(/\((\d+)점\)|_ \((\d+)점\)$/.exec(text.replace(/ {2}_+ (?=\()/, " "))[1]));
+  expect(sum(full)).toBe(100);
+  const [mass, volume] = tableWith("exam", "물체").map((row) => row.slice(1).map(Number));
+  const density = mass.map((one, at) => one / volume[at]);
+  const soluble = tableWith("exam", "온도(℃)").map((row) => row.slice(1).map(Number));
+  const key = Object.fromEntries(tableWith("exam", "정답").map((row) => [row[0], row]));
+  const said = (no) => asked[no - 1].split("\n")["①②③④⑤".indexOf(key[no][2]) + 1].slice(2);
+  expect(said(1)).toBe(density.map((one, at) => (one < 1 ? "가나다라"[at] : "")).filter(Boolean).join(", "));
+  expect(density[0]).toBeCloseTo(density[2]);
+  expect(said(2)).toContain("가와 다, 밀도가 같기");
+  expect(said(4)).toBe(`${soluble[1][2] - soluble[1][0]} g`);
+  expect(key[6][2]).toBe(`(1) ${68 - 50} cm³ (2) ${45 / 18} g/cm³`);
+  expect(key[7][2]).toBe(`${soluble[1][2] / 2} g`);
+  const marks = tableWith("exam", "이렇게 썼으면");
+  const of = (no) => sum(marks.filter(([one]) => one.startsWith(no)).map((row) => num(row[2])));
+  expect([of("8-(1)"), of("8-(2)"), of("9-(1)"), of("9-(2)")]).toEqual([10, 8, 8, 10]);
+  expect(JSON.stringify(marks)).toContain(`${60 - soluble[1][0]} g이라고`);
+  expect(new Set([1, 2, 3, 4, 5].map((no) => key[no][2])).size).toBe(5);
+});
+
+test("수행평가 안내는 요소 배점의 합이 전체 점수이고, 수준마다 점수가 내려간다", () => {
+  const rows = tableWith("task", "보는 것");
+  expect(sum(rows.map((row) => num(row[0])))).toBe(20);
+  rows.forEach((row) => {
+    const points = row.slice(1).map((one) => parseInt(one.slice(2), 10));
+    expect(points[0]).toBe(num(row[0]));
+    expect(points[0] > points[1] && points[1] > points[2]).toBe(true);
+  });
 });
