@@ -138,8 +138,6 @@ export const PROMPT_LIMITS = {
   FORM_DRAFT_SOURCE_CHARS: 12000,
   /** 관리자 양식 초안: 교사 요청 문구 최대 글자 */
   FORM_DRAFT_USER_HINT_CHARS: 2000,
-  /** 채점 초안: 응답/루브릭 컨텍스트 최대 글자 */
-  ASSESSMENT_GRADE_CONTEXT_CHARS: 14000,
   /** 채점 초안: 교사 요청 문구 최대 글자 */
   ASSESSMENT_GRADE_USER_HINT_CHARS: 2000,
   /** 채점 초안: 필드 코멘트 최대 글자 */
