@@ -40,6 +40,7 @@ import { jsonSchemaFromZod } from "../../tools/schema.js";
 import { strayNumbers } from "./dataDelegate.js";
 import { partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
+import { turnFactsFor } from "./turnFacts.js";
 
 const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard, getPendingApprovals, readBoardPosts, readMaterials, searchSchoolUsers];
 const SUBJECT = ["form", "evaluation", "course", "approval", "board", "drive"];
@@ -149,7 +150,7 @@ const docNote = (name, said, results) => `[교사가 한 말]
 ${said}
 
 [이번에 쓸 문서]
-「${name}」 한 편을 씁니다. 교사가 부탁한 꼴과 차례를 지킵니다. 이름·수·날짜·시각은 아래 읽은 결과의 것만 쓰고, 없는 것은 없다고 적거나 뺍니다. 날짜마다 적으라고 했으면 그날에 실제로 있는 일정과 마감을 그날 칸에 둡니다. 지난 마감과 남은 마감을 가릅니다. 자료의 날짜가 이미 지났어도 자료대로 문서를 쓰고, 지난 날짜라는 것은 교사에게 할 말의 첫 문장에서 알립니다. 식별 번호와 도구 이름은 쓰지 않습니다.
+「${name}」 한 편을 씁니다. 교사가 부탁한 꼴과 차례를 지킵니다. 이름·수·날짜·시각은 아래 읽은 결과의 것만 쓰고, 없는 것은 없다고 적거나 뺍니다. 날짜마다 적으라고 했으면 그날에 실제로 있는 일정과 마감을 그날 칸에 둡니다. 지난 마감과 남은 마감을 가릅니다. 할 일 목록에 있어도 모두가 낸 활동은 적지 않고, 이미 지난 일은 할 일로 적지 않습니다. 읽은 결과에 없는 값을 채우라는 칸이나 열은 만들지 않습니다. 자료의 날짜가 이미 지났어도 자료대로 문서를 쓰고, 지난 날짜라는 것은 교사에게 할 말의 첫 문장에서 알립니다. 식별 번호와 도구 이름은 쓰지 않습니다.
 
 [읽은 결과]
 ${results.join("\n\n").slice(0, NOTE_CHARS)}`;
@@ -167,6 +168,7 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
   const opening = [
     `오늘: ${today} (${DAYS[weekdayOf(today)]})`,
     talk && dataBlock("earlier_talk", talk),
+    turnFactsFor(prepared),
     names.length ? dataBlock("activities", names.join("\n")) : "",
     `교사의 말:\n${input.message}`,
   ].filter(Boolean).join("\n\n");
@@ -177,6 +179,7 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
   let usage = null;
   let checked = false;
   let reread = false;
+  let sent = false;
   for (let turn = 0; turn < TURNS; turn += 1) {
     const reply = await complete({ system: system(reads.tools, reads.doc), messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
@@ -206,6 +209,11 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
       if (own) return { usage, why: own };
       const made = await write({ prepared, skillGate, complete, part: { name: doc, note: docNote(doc, input.message, results) } });
       return made ? { text: made.text, draft: made.draft, usage: addUsage(usage, made.usage), toolNames: used, readStudentData: facts.studentData === true } : { usage, why: "no-new-draft" };
+    }
+    if (act === "answer" && !results.length && !sent) {
+      sent = true; // 「뭐부터 해야 할지 모르겠어」에 아무것도 읽지 않고 답해 버려지고, 에이전트가 처음부터 다시 했다(fn1 of-vague-goal)
+      back("아직 읽은 것이 없습니다. 학교 자료의 어떤 것이 답에 쓰이는지 정해 <<<READ>>>로 읽고, 읽을 것이 없는 일이면 <<<PASS>>>만 쓰세요.");
+      continue;
     }
     if (act !== "answer" || !say || !results.length) return { usage, why: replyWhy(act === "answer" ? "no-read" : act, reply) };
     const stray = checked ? [] : strayNumbers(say, [opening, ...results].join("\n"));

@@ -11,12 +11,14 @@ import { heardText, saidText } from "../../agent/historyText.js";
 import { requestLanguage } from "../../core/docContracts.js";
 import { openCardOf } from "../../core/openCard.js";
 import { dataBlock } from "../../core/untrusted.js";
+import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { addUsage } from "../../core/usage.js";
 import { allowListedTool } from "../../policy/skillGate.js";
 import runCode from "../../tools/defs/runCode.tool.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
+import { turnFactsFor } from "./turnFacts.js";
 
 const MAX_TOKENS = 6000;
 const TURNS = 6;
@@ -24,6 +26,7 @@ const TALK_CHARS = 8000;
 const OUTPUT_CHARS = 6000;
 /** 이보다 긴 파일은 앞부분만 보이고 코드로 찾는다. 호출마다 다시 실려, 못 다 읽을 글을 길게 실으면 값만 든다(of-file-doc 14 Alt). */
 const WHOLE_CHARS = 12_000;
+const DAYS = "일월화수목금토";
 const TABLE_SHOWN = 3000;
 const TEXT_SHOWN = 2000;
 /** 셈할 자료를 적어 주었다고 볼 수의 개수. 이번 말과, 이어지는 말이면 앞에서 한 말. */
@@ -47,7 +50,7 @@ const SYSTEM = `당신은 교사가 준 자료(첨부 파일, 말에 적은 표�
 
 답을 쓰는 법
 - 물은 것의 답을 첫 문장에 씁니다. 여러 사람이나 항목이면 표로 보입니다. 부탁한 것을 하나도 빠뜨리지 않습니다.
-- 수는 찍힌 값이나 준 자료의 값만 씁니다. 반올림했으면 자리를 맞추고 한 번 밝힙니다. 나누어떨어지는 값도 자리를 맞춥니다.
+- 수는 찍힌 값이나 준 자료의 값만 씁니다. 반올림했으면 자리를 맞추고 한 번 밝힙니다. 나누어떨어지는 값도 자리를 맞춥니다. 「네 군데」처럼 개수를 말하면 아래 표나 목록의 줄 수와 같아야 합니다. 부탁하지 않은 비율·통계 칸은 넣지 않습니다.
 - 교사가 준 조건이 자료와 맞지 않거나, 빠진 값을 어떻게 셈했는지(미제출을 0점으로 등), 값이 특히 낮거나 높은 까닭이 자료에 보이면 짚습니다. 자료에 없는 까닭은 짐작하지 말고, 짐작하지 않는다는 말도 적지 않습니다.
 - 규정을 근거로 답하면 조항 번호와 그 말을 함께 적습니다.
 - 앞 답의 값이 바뀌었으면 무엇이 얼마에서 얼마로 바뀌었는지 적습니다.
@@ -127,7 +130,8 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
   const { ctx, input } = prepared;
   const at = { ...ctx, message: input.message, userMessage: input.message, files: data.files };
   const talk = heardText(input.history).slice(-TALK_CHARS);
-  const opening = [talk ? `<앞 대화>\n${talk}\n</앞 대화>` : "", ...data.files.map(fileBlock), `교사의 말:\n${input.message}`].filter(Boolean).join("\n\n");
+  const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
+  const opening = [talk ? `<앞 대화>\n${talk}\n</앞 대화>` : "", ...data.files.map(fileBlock), `오늘: ${today} (${DAYS[weekdayOf(today)]})`, turnFactsFor(prepared), `교사의 말:\n${input.message}`].filter(Boolean).join("\n\n");
   const messages = [{ role: "user", content: opening }];
   const outputs = [];
   let usage = null;
