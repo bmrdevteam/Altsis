@@ -29,6 +29,7 @@ import { findGrading, gradeNow } from "./gradeDelegate.js";
 import { addUsage } from "../../core/usage.js";
 import { PANEL_WORDS } from "../../core/panelWords.js";
 import { defaultComplete, planTurn } from "./planTurn.js";
+import { findRecord, writeRecord } from "./recordDelegate.js";
 import { answerFromReads, findReads } from "./readDelegate.js";
 import { runPlanned } from "./planRetry.js";
 
@@ -131,23 +132,25 @@ export const runChatAgent = (args = {}) =>
     const small = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
     // 채점은 무엇을 채점할지 코드가 먼저 정하고 채점 스킬이 점수를 매긴다(gradeDelegate.js).
     const grading = small ? await findGrading({ prepared, skillGate: turned.skillGate }) : null;
-    const open = small && !grading ? editableDoc(prepared) : null;
+    // 적어 준 관찰 메모로 세특·종합의견을 쓰는 일은 기록 스킬이 한다(recordDelegate.js).
+    const record = small && !grading ? findRecord({ prepared }) : null;
+    const open = small && !grading && !record ? editableDoc(prepared) : null;
     // 낼 양식이 정해진 기안·신청서는 채워 내기 스킬이 칸을 쓰고 확인 카드까지 낸다(filingDelegate.js).
-    const filing = small && !open && !grading ? await findFiling({ prepared, skillGate: turned.skillGate }) : null;
+    const filing = small && !open && !grading && !record ? await findFiling({ prepared, skillGate: turned.skillGate }) : null;
     // 활동 하나를 만들라는 말은 활동 스킬이 문항을 쓰고 확인 카드까지 낸다(activityDelegate.js).
-    const handed = open || filing || grading || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small }); // 문서와 활동을 함께 부탁한 말인지 먼저 본다
+    const handed = open || filing || grading || record || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small }); // 문서와 활동을 함께 부탁한 말인지 먼저 본다
     // 새 웹 앱을 만들거나 이 대화의 앱을 고치는 말은 앱 스킬이 HTML을 쓴다(appDelegate.js).
-    const app = small && !open && !filing && !grading && !handed.yes ? findApp({ prepared, skillGate: turned.skillGate, made: handed.miss === APP_MISS }) : null;
-    const activity = small && !open && !filing && !grading && !handed.yes && !app ? findActivity({ prepared, skillGate: turned.skillGate, made: handed.miss === ACTIVITY_MISS }) : null;
+    const app = small && !open && !filing && !grading && !record && !handed.yes ? findApp({ prepared, skillGate: turned.skillGate, made: handed.miss === APP_MISS }) : null;
+    const activity = small && !open && !filing && !grading && !record && !handed.yes && !app ? findActivity({ prepared, skillGate: turned.skillGate, made: handed.miss === ACTIVITY_MISS }) : null;
     // 첨부한 파일이나 적어 준 수로 셈해 답하는 일은 셈 스킬이 한다(dataDelegate.js).
-    const data = small && !open && !filing && !grading && !handed.yes && !app && !activity ? findData({ prepared, skillGate: turned.skillGate }) : null;
+    const data = small && !open && !filing && !grading && !record && !handed.yes && !app && !activity ? findData({ prepared, skillGate: turned.skillGate }) : null;
     // 수업 평가와 활동 응답을 읽어 답하는 말은 읽기 스킬이 한다(readDelegate.js).
     // 점검해 달라는 말을 규칙이 평가 초안으로 읽었다가 문맥이 없어 내려온 것도 여기서 맡는다.
     const reader = small || (plain && matched === "evaluation-draft" ? args.planComplete || defaultComplete(prepared.provider) : null);
-    const reads = reader && !open && !filing && !grading && !handed.yes && !app && !activity && !data ? await findReads({ prepared, skillGate: turned.skillGate, doc: String(handed.miss || "").startsWith("doc:judge-lookup") }) : null;
-    const makesCard = Boolean(filing || activity || grading || data || reads);
+    const reads = reader && !open && !filing && !grading && !record && !handed.yes && !app && !activity && !data ? await findReads({ prepared, skillGate: turned.skillGate, doc: String(handed.miss || "").startsWith("doc:judge-lookup") }) : null;
+    const makesCard = Boolean(filing || activity || grading || record || data || reads);
     const byDocSkill = async (work) => {
-      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[app ? "writingApp" : reads ? "readingRecords" : data ? "calculating" : grading ? "checkingGrading" : filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[app ? "writingApp" : reads ? "readingRecords" : data ? "calculating" : grading ? "checkingGrading" : record ? "writingRecord" : filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
       let miss = "";
       const spent = []; // 초안 없이 끝난 시도가 쓴 양. 에이전트가 이어서 해도 이 턴의 비용이다.
       const write = async () => {
@@ -165,7 +168,7 @@ export const runChatAgent = (args = {}) =>
     };
     if (open || app || makesCard || handed.yes) {
       const common = { prepared, skillGate: turned.skillGate, complete: reader };
-      const { made, usage, miss } = await byDocSkill(() => (app ? writeApp({ ...common, app }) : reads ? answerFromReads({ ...common, reads }) : data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
+      const { made, usage, miss } = await byDocSkill(() => (app ? writeApp({ ...common, app }) : reads ? answerFromReads({ ...common, reads }) : data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : record ? writeRecord({ ...common, record }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
       if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : made, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }
