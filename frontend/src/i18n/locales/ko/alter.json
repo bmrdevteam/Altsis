@@ -2611,7 +2611,10 @@
     "materialsFolder": "{{place}}: {{n}}개",
     "material": "드라이브 파일 「{{name}}」",
     "materialCut": "드라이브 파일 「{{name}}」 (앞부분만)",
-    "materialsNear": "드라이브에서 「{{q}}」와 비슷한 파일 {{n}}개"
+    "materialsNear": "드라이브에서 「{{q}}」와 비슷한 파일 {{n}}개",
+    "evalByStudentSchool": "「{{student}}」 학생이 듣는 학교 수업 {{n}}개의 평가 현황",
+    "evalByStudentSchoolOne": "「{{student}}」 학생이 듣는 학교 수업 {{n}}개의 평가 현황",
+    "evalByStudentSchoolMany": "「{{student}}」 학생이 듣는 학교 수업 {{n}}개의 평가 현황"
   },
   "think": {
     "draftChunks": "AI가 초안을 작성하고 있습니다... ({{done}}/{{total}})",
