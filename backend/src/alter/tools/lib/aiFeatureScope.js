@@ -6,6 +6,7 @@
 
 import { particle } from "../../core/particle.js";
 
+const MODEL = "AI 모델";
 /** 플랜 화면 'AI 기능'의 스위치 이름(frontend alterFeatures.ts)과 모델 선택. */
 const FEATURE_NAMES = [
   "예약 실행",
@@ -19,7 +20,7 @@ const FEATURE_NAMES = [
   "구글 드라이브",
   "웹 검색",
   "이미지 생성",
-  "AI 모델",
+  MODEL,
 ];
 
 /** 학교 AI 전체를 바꾸는 설정. */
@@ -43,9 +44,33 @@ export const namedAiFeatures = (ctx = {}) => {
 /** 이 설정이 이번 말에서 기능 스위치 대신 잘못 잡힌 학교 AI 전체 설정인가. */
 export const wrongWholeAi = (setting, ctx) => Boolean(setting && WHOLE_AI_SETTINGS.has(setting.id) && namedAiFeatures(ctx).length);
 
-/** 도구 결과에 싣는 사실 한 줄. */
-export const aiFeatureLine = (ctx) => {
-  const named = namedAiFeatures(ctx);
-  const names = named.map((n) => `'${n}'`).join(", ");
-  return `${names}${particle(named[named.length - 1] || "", "은/는")} 학원 Alter 기능 스위치라 Alter가 바꿀 수 없습니다. 아카데미 관리자 > 플랜 화면의 'AI 기능'에서 직접 바꿉니다. 학교 AI 기능은 학교 전체에서 Alter를 끄는 다른 설정이므로 이 요청에 쓰지 않습니다.`;
+/** 기능 이름과 학원 문서의 칸. 지금 켜졌는지 함께 말한다. */
+const FIELD_OF = {
+  "이벤트 예약": "alterEventTriggersEnabled",
+  "외부 MCP": "alterExternalMcpEnabled",
+  "학생 모드": "alterStudentModeEnabled",
+  "1:1 메시지": "alterDmEnabled",
+  "구글 캘린더": "alterGoogleCalendarEnabled",
+  "구글 드라이브": "alterGoogleDriveEnabled",
+  "웹 검색": "webSearchEnabled",
+  "이미지 생성": "imageGenEnabled",
 };
+const stateOf = (academy, name) => (academy && FIELD_OF[name] ? `(지금 ${academy[FIELD_OF[name]] === true ? "켜짐" : "꺼짐"})` : "");
+
+/**
+ * 도구 결과에 싣는 사실 한 줄. 켜는 곳은 관리 안내서(admin-guide/ai-settings.md 「Alter 기능 더 켜기」)와 같은 이름이다.
+ * #3223 98~100묶음: 「웹 검색 켜 줄 수 있어?」에 켜는 곳을 말하지 못하고 「설정을 찾지 못했다」로 끝난 것이 일곱 번 가운데 여섯 번.
+ */
+export const aiFeatureLine = (ctx) => {
+  const said = namedAiFeatures(ctx);
+  if (!said.length) return "";
+  const named = said.filter((name) => name !== MODEL);
+  const switches = named.length
+    ? `${named.map((n) => `'${n}'${stateOf(ctx.academy, n)}`).join(", ")}${particle(named[named.length - 1], "은/는")} 학원 Alter 기능 스위치라 Alter가 바꿀 수 없습니다. 학원 소유자가 아카데미의 「AI」에 있는 「Alter 기능」에서 켜고 끕니다. 답에 지금 상태와 이 위치를 그대로 말합니다. `
+    : "";
+  const model = said.includes(MODEL) ? "AI 모델은 아카데미 관리자의 「플랜」에서 고르고, Alter는 바꾸지 않습니다. " : "";
+  return `${switches}${model}학교 AI 기능은 학교 전체에서 Alter를 끄는 다른 설정이므로 이 요청에 쓰지 않습니다.`;
+};
+
+/** 스위치를 말했는가(AI 모델은 스위치가 아니라 고르는 값이고, 지금 값은 aiModelLine이 말한다). */
+export const namesAiSwitch = (ctx) => namedAiFeatures(ctx).some((name) => name !== MODEL);

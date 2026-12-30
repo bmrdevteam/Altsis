@@ -11,7 +11,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { boardScoped, boardTwinLine, boardTwinOf, matchSettings, resolveTarget, SETTINGS } from "../lib/settingsCatalog.js";
 import { boundaryFor, insteadText } from "../../core/boundaries.js";
 import { syllabusFieldNotSetting } from "../lib/pageRecordGuard.js";
-import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
+import { aiFeatureLine, namesAiSwitch, wrongWholeAi } from "../lib/aiFeatureScope.js";
 import { screenValueNote } from "../lib/screenValues.js";
 import { aiModelLine } from "../lib/aiModelLine.js";
 import { memoryPlace } from "../lib/memoryStores.js";
@@ -95,6 +95,7 @@ export default defineTool({
     const found = matched.filter((s) => !(onBoard && boardTwinOf(s.id)) && !wrongWholeAi(s, ctx));
     if (!found.length && twinLines.length) return { summary: twinLines.join(" "), settings: [], ...toBoard };
     if (!found.length) {
+      if (namesAiSwitch(ctx)) return { summary: aiFeatureLine(ctx), settings: [] };
       // 설정이 아니어도 읽을 수 있는 값(학원 AI 모델, 지금 화면에 보이는 값)은 함께 준다(#1356: 「확인 기능 없음」).
       const asked = `${args.query} ${ctx.userMessage || ""}`;
       const place = memoryPlace(asked);
