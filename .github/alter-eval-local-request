@@ -1,3 +1,3 @@
-/alter-eval set=newtools only=nc-bare,nc-full,nc-not-existing,nc-unknown-room
-code=3f18fdf838b3e3ed675f560f865b80d5c9376415
-# 수업 개설 2 (2026-12-30T21:50:56Z)
+/alter-eval set=teacher only=td-complaint-reply,td-questions,td-minutes-share,td-budget-cut,td-accident-report,td-year-plan,td-speech,tc-docs-one-edit
+code=0045ba96eecc8693fe3c9adec7d3ef29a9a688c2
+# 말로 답하는 스킬 2 (2026-12-30T21:56:48Z)
