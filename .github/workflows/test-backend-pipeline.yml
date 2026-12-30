@@ -46,7 +46,7 @@ jobs:
 
       # 2026-12-16: 러너에 미리 들어 있는 Docker Hub 로그인(githubactions)이 「incorrect username or password」로 거절되어
       # buildkit 이미지를 받지 못하고 CI가 멈췄다. 그 로그인을 지워 Docker Hub는 익명으로 받고,
-      # buildkit 이미지와 Dockerfile의 docker.io 이미지(node:20-alpine)는 Google의 공개 미러(mirror.gcr.io)에서 먼저 받는다.
+      # buildkit 이미지와 Dockerfile의 docker.io 이미지(node:24-alpine)는 Google의 공개 미러(mirror.gcr.io)에서 먼저 받는다.
       - name: Docker Hub 내장 로그인 지우기
         run: docker logout || true
 

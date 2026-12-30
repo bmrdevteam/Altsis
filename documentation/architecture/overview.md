@@ -41,7 +41,7 @@ Altsis(Alternative School Information System)의 프로젝트 역사, 기술 스
 
 | 기술 | 용도 | 비고 |
 |------|------|------|
-| **Node.js 20 LTS** | 런타임 | JavaScript 서버 실행 환경 |
+| **Node.js 24 LTS** | 런타임 | JavaScript 서버 실행 환경 |
 | **Express.js** | 웹 프레임워크 | REST API 서버 |
 | **Mongoose** | ODM | MongoDB 객체 모델링 |
 | **Passport.js** | 인증 | Local 전략 + Google OAuth 2.0 |

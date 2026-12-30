@@ -43,7 +43,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
       # 앞 검사가 실패해도 뒤 단계(래칫·설치·시험·평가)는 돈다(if: !cancelled()). 잡은 여전히 실패로 끝나지만,
       # 크기 검사 하나가 막혀 시험이 여러 날 돌지 않고 낡은 시험이 쌓이던 일(2026-12-17, 계획 6단계)을 막는다.
       # 큰 파일 성장 방지(#864): 기준선 파일은 늘 수 없고, 400줄 넘는 새 파일은 근거 있는 예외와 사람 리뷰가 있어야 한다.
@@ -66,6 +66,13 @@ jobs:
         run: |
           node --test .github/scripts/packageManager.test.mjs
           node .github/scripts/check-package-manager.mjs
+      # Node.js 버전 하나: .nvmrc와 Dockerfile·워크플로·안내 문서가 같은지, 보안 지원이 끝나 가는지.
+      - name: Node.js 버전 하나
+        if: ${{ !cancelled() && matrix.part == 1 }}
+        working-directory: .
+        run: |
+          node --test .github/scripts/nodeVersion.test.mjs
+          node .github/scripts/check-node-version.mjs
       # 말 판정 정규식이 routing/rules 밖에서 다시 생기지 않게 센다(#870·#872, #1122에서 생긴 afterSaveSteps 같은 일).
       - name: 한국어 정규식 래칫
         if: ${{ !cancelled() }}
@@ -181,7 +188,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: yarn
           cache-dependency-path: frontend/yarn.lock
       - name: Install
