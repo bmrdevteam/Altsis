@@ -77,13 +77,13 @@ const CONTACTS = [
   { label: "연락처", regex: patternOf("phone") },
   { label: "연락처", regex: /(?<![\w./%=+-])\d{2,4}-\d{3,4}-\d{4}(?![\w/%+-]|\.\w)/g },
 ];
-/** 글에 이미 적힌 연락처 별칭. 「」 안의 것은 안내 줄(request.js NAME_LINE)이 든 예라 세지 않는다. */
-const CONTACT_ALIAS = /(?<!「)\[(?:이메일|연락처)\d+\]/g;
+/** 글에 이미 적힌 「[이름번호]」 꼴. 새 별칭이 이것과 겹치지 않게 한다. 「」 안의 것은 안내 줄(request.js NAME_LINE)이 든 예라 세지 않는다. */
+const ALIAS_LIKE = /(?<!「)\[[^\][\s]{1,8}\d\]/g;
 
 /** 메일 주소와 전화번호를 별칭(「[이메일1]」·「[연락처1]」)으로. 답을 받으면 이름과 같은 표로 되돌린다. */
 const hideContacts = (text, aliases) => {
   const raw = String(text ?? "");
-  const used = new Set([...Object.values(aliases), ...(raw.match(CONTACT_ALIAS) || [])]);
+  const used = new Set([...Object.values(aliases), ...(raw.match(ALIAS_LIKE) || [])]);
   let masked = 0;
   const aliasOf = (value, label) => {
     masked += 1;
