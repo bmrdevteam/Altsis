@@ -16,13 +16,26 @@ Altsis에 대한 모든 개발 작업은 GitHub([bmrdevteam/Altsis](https://gith
 
 Altsis는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다. 중요한 버그 수정은 수 버전으로, 핵심적이지 않은 변화나 새로운 기능은 부 버전으로, 호환성이 유지되지 않는 변경은 주 버전으로 배포합니다.
 
-모든 중요한 변화는 [releases](https://github.com/bmrdevteam/Altsis/releases)에 기록되어 있습니다.
+지금은 이렇게 번호를 붙입니다.
+
+- **1.10.1:** 운영 중인 버전에서 급한 문제를 고쳤을 때
+- **3.0.0-beta.2:** 다음 시험판을 낼 때
+- **3.0.0:** 3.0을 운영에 올리는 날
+
+모든 중요한 변화는 [releases](https://github.com/bmrdevteam/Altsis/releases)에 기록되어 있습니다. 운영 중인 버전에는 **Latest**, 시험판에는 **Pre-release** 표시가 붙습니다.
 
 ## 브랜치 구성
 
-모든 변화는 [dev 브랜치](https://github.com/bmrdevteam/Altsis/tree/dev)로 제출해 주세요. 개발이나 다가오는 배포를 위해 따로 브랜치를 관리하지는 않습니다.
+| 브랜치 | 담고 있는 것 |
+|--------|--------------|
+| [`dev`](https://github.com/bmrdevteam/Altsis/tree/dev) | 다음 버전입니다. 지금은 3.0 시험판이며, 모든 새 작업은 여기에서 시작합니다. |
+| [`production`](https://github.com/bmrdevteam/Altsis/tree/production) | 지금 운영하는 버전입니다. 급한 문제를 고칠 때만 바꿉니다. |
 
-dev에 반영된 코드는 가장 최근의 안정된 배포와 반드시 호환돼야 합니다. 추가 기능을 포함할 수 있지만, 호환되지 않는 변화는 포함되면 안 됩니다. 언제든 dev의 가장 최근 커밋으로부터 새로운 부 버전을 배포할 수 있어야 합니다.
+새 기능과 버그 수정은 `dev`로 제출해 주세요. dev는 운영 버전과 많이 다르므로, 운영 서버에는 시험판을 거쳐 정식 버전이 된 뒤에 올립니다.
+
+운영 중인 버전에서 급히 고쳐야 할 문제는 `production`에서 새 브랜치를 만들어 `production`으로 제출합니다. 같은 문제가 `dev`에도 있다면 `dev`에도 함께 고쳐 주세요. 그래야 다음 버전에서 다시 나타나지 않습니다.
+
+`frontend`와 `backend`는 올리는 순간 운영 서버 배포가 시작되는 이름입니다. 작업 브랜치에 이 이름을 쓰지 마세요. 자세한 내용은 [CI/CD](./documentation/deployment/ci-cd.md)에 있습니다.
 
 ## 버그
 
@@ -75,7 +88,7 @@ Public API를 변경하거나 큰 구현을 바꾸려 할 때 [이슈](https://g
 ## 기여 선행 조건
 
 - Node.js 20 LTS
-- Yarn 3.x (프로젝트에 맞는 버전)
+- Yarn 1.22 (classic)
 - Git 사용에 익숙할 것
 
 ## 스타일 가이드
