@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-doc-pick,tc-draft-result,tc-new-grade-file
-code=8ebbd9084a94f3be28b41ba8ef8d7a3486aa984c
-# 셈 스킬 3 (2026-12-30T16:31:04Z)
+/alter-eval set=office only=of-class-status-real,of-vague-goal,of-week-plan-real,of-school-stats-real,of-record-notes
+code=a1441952cde69f2ed32fd068742bf5467eda56d2
+# 읽기 스킬 실무 (2026-12-30T16:48:37Z)
