@@ -2,6 +2,7 @@ import { fillSubjectItems } from "editor/functions/subjectItemFallback";
 import { parseIssueLocation } from "editor/functions/issueFields";
 import _ from "lodash";
 import { matchesDataFilter } from "editor/functions/dataConnFilters";
+import { sortDataRows } from "editor/functions/sortDataRows";
 
 export type TDocsReviewSnapshot = {
   title: string;
@@ -77,39 +78,7 @@ const pushFieldName = (fieldNames: string[], name: string) => {
 
 /** ParsedTableBlock 과 동일하게 repeat 행을 정렬·필터·max 처리 */
 const shapeRepeatRows = (tableData: any, rawRows: unknown): any[] => {
-  let repeat = _.cloneDeep(
-    Array.isArray(rawRows) ? rawRows : []
-  ) as Record<string, any>[];
-
-  const sortInfo = tableData?.dataOrder;
-  if (Array.isArray(sortInfo) && sortInfo.length > 0 && repeat.length > 0) {
-    const sortByArray = _.map(sortInfo, "by");
-    const sortOrderArray = _.map(sortInfo, "order");
-    const sortPriorityArray = _.map(sortInfo, "priority");
-
-    let matchedItem: any[] = [];
-    _.forEach(sortPriorityArray, (item: any, index: number) => {
-      if (!item) return;
-      const priorityArray = String(item).split("/");
-      const byArray = sortByArray[index];
-      _.forEach(priorityArray, (priorityVal: any) => {
-        matchedItem = [
-          ...matchedItem,
-          ..._.orderBy(
-            _.filter(repeat, (v) => v?.[byArray] === priorityVal),
-            sortByArray,
-            sortOrderArray as any
-          ),
-        ];
-      });
-    });
-    const unmatchedItem = _.orderBy(
-      _.difference(repeat, matchedItem),
-      sortByArray,
-      sortOrderArray as any
-    );
-    repeat = [...matchedItem, ...unmatchedItem];
-  }
+  const repeat = sortDataRows(_.cloneDeep(rawRows), tableData?.dataOrder);
 
   if (Array.isArray(tableData?.dataCellFilter) && tableData.dataCellFilter.length > 0) {
     for (const item of repeat) {
