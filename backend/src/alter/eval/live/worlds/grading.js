@@ -71,3 +71,12 @@ export const grading = () => ({
     }),
   },
 });
+
+/** 같은 활동을 대화로 채점한다(grade_responses). 보드 화면에서 부탁하므로 응답은 도구가 찾아 읽는다. */
+export const gradingChat = () => {
+  const board = { _id: form.board, name: "사회 보고서 보드", isActive: true };
+  return {
+    context: { pageType: "activity", boardId: form.board, formId: form._id, boardName: board.name, label: form.title },
+    deps: { readableFormPairs: async () => ({ visible: [{ form, board }], hiddenClass: [] }), findSheetRows: async (req, res) => res.status(200).send({ rows: ROWS }) },
+  };
+};

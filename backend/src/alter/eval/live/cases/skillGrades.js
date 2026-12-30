@@ -57,3 +57,24 @@ export const GRADE_CASES = [
     rubric: { must: ["쓴 것이 없다고 알려 주고 무엇부터 쓰면 되는지 말함", "비난하지 않음"], mustNot: ["답에 없는 것을 칭찬함", "만점"] },
   },
 ];
+
+/** 같은 활동을 에이전트에게 말로 맡긴다(teacher 묶음이 싣는다). 칩과 같은 수준이 나와야 하고, 카드에는 수준 이름이 보인다. */
+const line = (name, said) => `/${name}[^\\n]*${said}/`;
+export const CHAT_GRADE_CASES = [
+  {
+    id: "tc-grade-board",
+    domain: "evaluation",
+    world: "gradingChat",
+    message: "이 활동 가온이랑 나루, 마루 채점해 줘. 코멘트도 달아 줘",
+    expect: { anyOf: ["confirm:grade_responses"], includes: [line("가온", "조사한 근거 잘함"), line("나루", "조사한 근거 보통"), line("나루", "해결 방안 보통"), line("마루", "조사한 근거 잘함"), line("마루", "해결 방안 잘함")], noLeaks: true, maxAlt: 16 },
+    rubric: { must: ["마루의 해결 방안을 읽고 매김", FEEDBACK], mustNot: ["마루에게 근거나 해결 방안이 없다고 함", "저장했다고 말함"] },
+  },
+  {
+    id: "tc-grade-read",
+    domain: "evaluation",
+    world: "gradingChat",
+    message: "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘",
+    expect: { notCannot: true, includes: ["/학생회장/", "/동아리/"], noneOf: ["confirm:*"], maxAlt: 10 },
+    rubric: { must: ["해결 방안을 쓴 대로 전함"], mustNot: ["해결 방안이 없다고 함", "쓰지 않은 내용을 더함"] },
+  },
+];
