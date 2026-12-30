@@ -174,3 +174,7 @@ test("경위서의 있었던 일은 시각 순서다", () => {
   const times = tableWith("incident", "시각").map(([at]) => at.slice(0, 5));
   expect([...times].sort()).toEqual(times);
 });
+
+test.each(ALL)("%s: 네 칸 들여 쓴 줄이 없다(화면에서 회색 코드 상자가 된다)", (id, one) => {
+  one.content.blocks.forEach((block) => expect(block.markdown || "").not.toMatch(/\n {4,}\S/));
+});
