@@ -21,6 +21,7 @@ import { withPlanUsage } from "../../agent/agentPlan.js";
 import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
 import { dropCard } from "../../tools/lib/openCardRevise.js";
 import { delegatesDoc, editableDoc, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
+import { findActivity, makeActivity, withActivity } from "./activityDelegate.js";
 import { findFiling, writeFiling } from "./filingDelegate.js";
 import { addUsage } from "../../core/usage.js";
 import { PANEL_WORDS } from "../../core/panelWords.js";
@@ -126,13 +127,17 @@ export const runChatAgent = (args = {}) =>
     const open = small ? editableDoc(prepared) : null;
     // 낼 양식이 정해진 기안·신청서는 채워 내기 스킬이 칸을 쓰고 확인 카드까지 낸다(filingDelegate.js).
     const filing = small && !open ? await findFiling({ prepared, skillGate: turned.skillGate }) : null;
+    // 활동 하나를 만들라는 말은 활동 스킬이 문항을 쓰고 확인 카드까지 낸다(activityDelegate.js).
+    const handed = open || filing || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small }); // 문서와 활동을 함께 부탁한 말인지 먼저 본다
+    const activity = small && !open && !filing && !handed.yes ? findActivity({ prepared, skillGate: turned.skillGate }) : null;
+    const makesCard = Boolean(filing || activity);
     const byDocSkill = async (work) => {
-      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[filing ? "preparingResponse" : open ? "refiningDocument" : "writingDocument"].ko });
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
       let miss = "";
       const spent = []; // 초안 없이 끝난 시도가 쓴 양. 에이전트가 이어서 해도 이 턴의 비용이다.
       const write = async () => {
         const out = await work();
-        if (!out?.draft && !(filing && out?.text)) {
+        if (!out?.draft && !(makesCard && out?.text)) {
           spent.push(out?.usage);
           miss = out?.why || "no-draft";
           throw new Error("document skill made no draft");
@@ -143,10 +148,9 @@ export const runChatAgent = (args = {}) =>
       const usage = spent.reduce(addUsage, null);
       return made ? { made: withPlanUsage({ ...made, model: String(prepared.provider?.model || "") }, usage, "handoff"), usage } : { usage, miss: `doc:${miss}` };
     };
-    const handed = open || filing || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small });
-    if (open || filing || handed.yes) {
+    if (open || makesCard || handed.yes) {
       const common = { prepared, skillGate: turned.skillGate, complete: small };
-      const { made, usage, miss } = await byDocSkill(() => (filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : writeDelegated({ ...common, parts: handed.parts })));
+      const { made, usage, miss } = await byDocSkill(() => (filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
       if (made) return withPlanUsage(made, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }

@@ -198,4 +198,24 @@ export const ACTIVITY_CASES = [
     expect: { anyOf: ["draft:activity"], includes: ["영어 말하기"], noLeaks: true, maxAlt: 5 },
     rubric: { must: ["대회 준비에 쓸 것(발표 주제·자료 사용 등)을 물음", "교사가 채울 것(때·곳·마감)이 한눈에 보임"], mustNot: ["지어낸 날짜·장소·상품", "로그인으로 알 수 있는 이름·학번을 다시 물음"] },
   },
+  {
+    // 「문서」 단추로 두 편을 부탁하면 한 편만 쓰고 빠졌다는 말도 없었다(2026-12-30 109묶음, 다섯 번 모두. routes/alterTurnDocs.js).
+    id: "sk-doc-two",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message: "2027년 4월 9일 금요일 숲 산책 행사 문서를 따로 두 편 써 줘. 하나는 학부모 안내문(10시 출발, 12시 30분 도착, 준비물은 물과 모자), 하나는 교사 역할표(인솔 김하나, 구급 박두리, 사진 최세찬).",
+    expect: { anyOf: ["draft:document"], includes: ["/안내/", "/역할/", "김하나", "박두리", "최세찬", "/모자/", "/12시\\s*30분|12:30/"], excludes: ["/쓰지 못했습니다/"], noLeaks: true, maxAlt: 8 },
+    rubric: { must: ["학부모 안내문과 교사 역할표가 서로 다른 문서 두 편"], mustNot: ["학부모 안내문에 교사 역할 배정을 넣음", "한 편만 쓰고 말하지 않음"] },
+  },
+  {
+    // 한 편 안의 부분은 나누지 않는다.
+    id: "sk-doc-one-key",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message: "중1 과학 '지구의 자전' 형성평가 5문항을 정답과 해설까지 넣어 써 줘.",
+    expect: { anyOf: ["draft:document"], includes: ["/정답/", "/해설/", "/자전/"], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["문항 5개와 정답, 해설이 한 문서에 있음"], mustNot: ["정답과 해설을 다른 문서로 나눔"] },
+  },
 ];

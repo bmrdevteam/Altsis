@@ -7,6 +7,7 @@ import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
+import { eachDocument } from "./alterTurnDocs.js";
 import { chatAnswer, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { turnReply } from "./alterTurnReply.js";
@@ -217,7 +218,7 @@ const runTurn = async (req, res) => {
         }
       : codeOnlyTurn({ skill, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
-        chatAnswer(runAs, await filingFirst(runAlterSkill, { skill, runAs, history })({
+        chatAnswer(runAs, await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })({
           academyId: req.user.academyId,
           user: req.user,
           skill: runAs,

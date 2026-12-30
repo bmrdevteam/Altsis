@@ -72,3 +72,17 @@ describe("anthropicThinking", () => {
     expect((await call([{ role: "user", content: "셈해 줘" }])).toolCalls).toHaveLength(1);
   });
 });
+
+test("모델이 답하지 않은 까닭을 거절과 한도로 가려 돌려준다", async () => {
+  const realFetch = global.fetch;
+  const ask = async (body) => {
+    global.fetch = async () => reply({ content: [], usage: { input_tokens: 1, output_tokens: 1 }, ...body });
+    return generateText({ provider: "anthropic", apiKey: "k", model: MODEL, messages: [{ role: "user", content: "퀴즈" }], maxTokens: 8000 });
+  };
+  try {
+    expect(await ask({ stop_reason: "refusal", stop_details: { category: "reasoning_extraction" } })).toMatchObject({ text: "", finish: "refusal", refusal: "reasoning_extraction" });
+    expect((await ask({ stop_reason: "max_tokens" })).finish).toBe("length");
+  } finally {
+    global.fetch = realFetch;
+  }
+});

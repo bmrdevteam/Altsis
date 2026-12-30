@@ -33,3 +33,10 @@ export const mapDocs = (draft, fix) => {
 
 /** 이번 턴에 만든 글 문서들(앞 문서부터). 발표·시트·홈페이지·웹 문서는 뺀다. */
 export const textDocs = (draft) => [...earlierDocs(draft), ...(draft ? [bare(draft)] : [])].filter(isTextDoc);
+
+/** 여러 가지를 부탁한 말에서 이번에 쓸 한 편. others에는 함께 만드는 활동도 든다. */
+export const partNote = ({ name, others }, said) => `[교사가 한 말]
+${said}
+
+[이번에 쓸 문서]
+교사는 여러 가지를 부탁했습니다. 이번에는 「${name}」 한 편만 씁니다. ${others.map((one) => `「${one}」`).join(", ")}은(는) 따로 쓰고 있으니 그 내용을 여기 넣거나 빠졌다고 말하지 않습니다. 날짜·시각·장소·수·이름은 교사가 한 말과 앞 대화에 있는 그대로 적어 다른 문서와 어긋나지 않게 하고, 거기 없는 값은 정하지 않습니다.`;

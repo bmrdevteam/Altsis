@@ -247,7 +247,7 @@ describe("낼 양식이 없는 기안", () => {
       },
       generate: async () => ({ text: "확인했습니다.", toolCalls: [], usage: usage(1) }),
     });
-    expect(asked[0]).toContain("「내부결재 기안문」 한 편");
+    expect(asked[0]).toContain("「내부결재 기안문」");
     spies.forEach((one) => one.mockRestore());
   });
 });
