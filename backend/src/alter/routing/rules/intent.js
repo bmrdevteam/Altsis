@@ -42,7 +42,7 @@ export const isDataChartRequest = (message) => {
 
 const imageIntent = (text) =>
   /(그림|차트|일러스트|이미지)/.test(text) &&
-  /(만들|그려|생성)/.test(text) &&
+  /(만들|그려(?![져졌진])|생성)/.test(text) &&
   !WRITING_RE.test(text) &&
   !isDataChartRequest(text);
 

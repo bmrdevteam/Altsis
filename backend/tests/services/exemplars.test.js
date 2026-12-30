@@ -1,0 +1,62 @@
+/** 견본은 Alter가 본받는 글이라 수와 날짜가 틀리면 안 된다. 적힌 값을 여기서 다시 셈한다. */
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DIR = path.join(HERE, "../../src/data/exemplars");
+const ALL = fs
+  .readdirSync(DIR)
+  .filter((name) => name.endsWith(".json"))
+  .map((name) => [name.replace(".json", ""), JSON.parse(fs.readFileSync(path.join(DIR, name), "utf8"))]);
+const byId = Object.fromEntries(ALL);
+const tableWith = (id, head) => byId[id].content.blocks.find((block) => block.kind === "table" && block.head.includes(head)).rows;
+const num = (text) => Number(text.replace(/\D/g, ""));
+const sum = (values) => values.reduce((all, one) => all + one, 0);
+
+test.each(ALL)("%s: 이름, 좋은 까닭, 지어낸 이름이 있고 표의 칸 수가 맞다", (id, one) => {
+  expect(one.id).toBe(id);
+  expect(one.why.length).toBeGreaterThan(2);
+  const text = JSON.stringify(one.content);
+  one.madeUp.forEach((name) => expect(text).toContain(name));
+  one.content.blocks
+    .filter(({ kind }) => kind === "table")
+    .forEach(({ head, rows, widths }) => {
+      expect(widths).toHaveLength(head.length);
+      rows.forEach((row) => expect(row).toHaveLength(head.length));
+    });
+});
+
+test.each(ALL)("%s: 날짜와 요일이 맞다", (id, one) => {
+  const found = [...JSON.stringify(one.content).matchAll(/(\d{1,2})(?:\. |월 )(\d{1,2})(?:\.|일)\((.)\)/g)];
+  expect(found.length).toBeGreaterThan(0);
+  found.forEach(([text, month, day, weekday]) => {
+    expect([text, "일월화수목금토"[new Date(Date.UTC(2026, month - 1, day)).getUTCDay()]]).toEqual([text, weekday]);
+  });
+});
+
+test("보고서의 예산은 항목을 더하면 합계이고, 예산에서 집행을 빼면 잔액이다", () => {
+  const rows = tableWith("report", "잔액(원)").map((row) => row.slice(2).map(num));
+  const total = rows.pop();
+  expect([0, 1, 2].map((col) => sum(rows.map((row) => row[col])))).toEqual(total);
+  [...rows, total].forEach(([plan, spent, left]) => expect(plan - spent).toBe(left));
+});
+
+test("설문의 응답 수는 모두 44명이고 긍정 응답의 비율이 맞다", () => {
+  tableWith("report", "긍정 응답").forEach((row) => {
+    const counts = row.slice(1, 5).map(num);
+    const good = counts[0] + counts[1];
+    expect(sum(counts)).toBe(44);
+    expect(row[5]).toContain(`${good}명 (${((good / 44) * 100).toFixed(1)}%)`);
+  });
+});
+
+test("수업안의 조사 자료는 지점마다 60마리이고, 단계의 시간을 더하면 45분이다", () => {
+  const rows = tableWith("lesson-plan", "생물");
+  const animals = rows.slice(0, 7);
+  [1, 2, 3].forEach((col) => {
+    expect(sum(animals.map((row) => num(row[col])))).toBe(num(rows[7][col]));
+    expect(animals.filter((row) => num(row[col]) > 0)).toHaveLength(num(rows[8][col]));
+  });
+  expect(sum(tableWith("lesson-plan", "단계").map(([step]) => Number(/(\d+)분/.exec(step)[1])))).toBe(45);
+});

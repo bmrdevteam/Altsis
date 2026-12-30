@@ -1,0 +1,84 @@
+/**
+ * 잘 쓴 견본(src/data/exemplars/*.json)을 문서를 새로 쓰는 모델에게 한 편 보여 준다. No domain imports.
+ * 에이전트의 write_document(tools/lib/docTemplate.js)와 문서 스킬(services/aiSkills.js)이 같은 견본을 쓴다.
+ * 학교에 저장된 같은 종류의 템플릿이 있으면 그것이 먼저다. 갈래와 견본의 기준: docs/plans/2026-12-30-school-document-dictionary.md
+ */
+import { readFileSync } from "node:fs";
+import { docKindOf, readerNoteOf } from "./docSkeletons.js";
+
+const KINDS = ["report", "parent-letter", "lesson-plan"];
+const read = (kind) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../data/exemplars/${kind}.json`, import.meta.url),
+      "utf8",
+    ),
+  );
+const EXEMPLARS = Object.freeze(
+  Object.fromEntries(KINDS.map((kind) => [kind, read(kind)])),
+);
+
+const cell = (text) => String(text).split("\n").join("<br>");
+const row = (cells) => `| ${cells.map(cell).join(" | ")} |`;
+const grid = (head, rows) =>
+  [row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
+const pairs = (title, rows) =>
+  [title, "| --- | --- |", ...rows.map(row)].join("\n");
+const DRAW = {
+  text: ({ text }) => text,
+  heading: ({ text }) => `## ${text}`,
+  facts: ({ rows }) => pairs("| 항목 | 내용 |", rows),
+  table: ({ head, rows }) => grid(head, rows),
+  list: ({ items }) => items.map((item) => `- ${item}`).join("\n"),
+  note: ({ title, lines }) =>
+    [`**${title}**`, ...lines.map((line) => `- ${line}`)].join("\n"),
+  cards: ({ items }) =>
+    items.map(({ title, text }) => `- **${title}**: ${text}`).join("\n"),
+  slip: ({ title, lead, rows, ask }) =>
+    [`---\n## ${title}`, pairs("| 항목 | 적는 곳 |", rows), lead, ask].join(
+      "\n\n",
+    ),
+  sign: ({ date, from }) => `${date}\n\n**${from}**`,
+  raw: ({ markdown }) => markdown,
+};
+
+/** 견본을 모델이 쓰는 것과 같은 마크다운으로. */
+export const exemplarText = (kind) => {
+  const { title, meta, blocks } = EXEMPLARS[kind].content;
+  return [
+    `제목: ${title}`,
+    meta.join(" · "),
+    ...blocks.map((block) => DRAW[block.kind](block)),
+  ].join("\n\n");
+};
+
+/** 이 부탁에 보여 줄 견본의 종류. 없으면 "". 한 보호자에게 보내는 글은 가정통신문과 꼴이 달라 뺀다. */
+export const exemplarKind = (request) => {
+  const kind = docKindOf(request);
+  return EXEMPLARS[kind] && !readerNoteOf(request) ? kind : "";
+};
+
+const RULE = `본받을 것은 짜임, 자세한 정도, 말투입니다. 견본의 학교·사람·장소·날짜·수·활동은 이번 일과 상관없으니 한 가지도 옮기지 않습니다.
+사용자가 꼴이나 항목, 분량을 정했으면 그것이 먼저입니다. 견본에 있는 항목이라도 이번에 받은 사실이 없으면(설문, 예산, 원인, 담당, 기한, 회신서 등) 지어내지 말고 그 항목을 두지 않습니다. 「(선생님이 채움)」 같은 빈 줄로도 남기지 않습니다. 받은 사실은 빠짐없이 쓰되, 맨 앞 요약 말고는 같은 내용을 두 번 적지 않습니다.`;
+
+/** 견본 한 편과 본받는 법. 맞는 견본이 없으면 "". */
+export const exemplarNote = (request) => {
+  const kind = exemplarKind(request);
+  if (!kind) return "";
+  const { name, why } = EXEMPLARS[kind];
+  return `이번 문서와 같은 종류의 잘 쓴 견본(${name})입니다. ${RULE}\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${exemplarText(kind)}\n</견본>`;
+};
+
+const MADE_UP = [
+  ...new Set(Object.values(EXEMPLARS).flatMap(({ madeUp }) => madeUp)),
+];
+
+/** 견본의 지어낸 이름이 결과에 새어 나왔는가. 사용자가 말한 이름이면 새어 나온 것이 아니다. */
+export const exemplarLeaks = (text, given = "") =>
+  MADE_UP.filter(
+    (name) =>
+      String(text || "").includes(name) && !String(given || "").includes(name),
+  ).map(
+    (name) =>
+      `「${name}」 견본에 있던 이름이고 받은 적이 없음. 빼거나 받은 값으로 바꿈`,
+  );
