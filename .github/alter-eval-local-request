@@ -1,3 +1,3 @@
-/alter-eval set=skill
-code=fed2e270d2719d0e28f6cbf71ae26e8aae04739f
-# 스킬 전체: 응답 먼저·품의 (2026-12-30T09:28:09Z)
+/alter-eval set=skill only=sk-doc-assess,sk-doc-assess-one
+code=5c7510679487e7c369c5530a678f055e393fb300
+# 평가 계획 전 (2026-12-30T09:32:41Z)
