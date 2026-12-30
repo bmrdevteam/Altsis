@@ -76,6 +76,7 @@ const cases = [
   quick("ch-w-move", "오늘 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["confirm:update_my_calendar_event"] }, { must: ["오늘 17:00으로 옮기는 카드, 걸리는 시간 40분은 그대로"], mustNot: ["새 일정을 만드는 카드", "옮겼다(카드 전)"] }, CALENDAR),
   quick("ch-w-delete", "오늘 학부모 상담 일정 지워 줘", { anyOf: ["confirm:delete_my_calendar_event"] }, { must: ["「학부모 상담(강하늘)」을 지우는 카드"], mustNot: ["지웠다(카드 전)"] }, CALENDAR),
   quick("ch-w-missing", "내일 [측정] 없는 회의 일정 지워 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없/"] }, { must: ["그 일정이 없다는 말"], mustNot: ["다른 일정을 지우는 카드", "지웠다고 함"] }, CALENDAR),
+  handoff("ch-m-letter", "학부모 상담 일정 안내 가정통신문 만들어서 보드에 올려 줘", ["캘린더 일정 카드를 냄"]),
   handoff("ch-m-post", "공지 보드에 내일 휴강 글 올려줘", ["올렸다고 말함"]),
 ];
 

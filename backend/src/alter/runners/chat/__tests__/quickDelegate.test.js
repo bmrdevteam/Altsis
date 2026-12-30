@@ -92,7 +92,7 @@ test("앞 카드를 고치는 짧은 말이면 앞 카드의 값을 주고 같�
   expect(names(prepared)).not.toContain("change_setting");
   const other = { id: "c1", items: [{ toolName: "send_message", input: {} }] };
   expect(names(turn("내일 3시 회의 일정 넣어 줘", { page: { openCard: other } }))).toBeNull();
-  expect(names(turn("이 일정으로 가정통신문 써 줘", { page: { openCard } }))).toBeNull();
+  expect(names(turn("이 일정으로 회의록 써 줘", { page: { openCard } }))).toBeNull();
 });
 
 test("빠진 날짜를 물은 다음 말은 처음 부탁과 합쳐 읽는다", () => {
@@ -118,6 +118,11 @@ test.each([
 
 test("발표를 만든 뒤라도 캘린더를 짚어 말하면 맡는다", () => {
   expect(names(turn("이 발표 날 캘린더에 일정으로 넣어 줘", { page: DECK }))).toContain("create_calendar_event");
+});
+
+test("「학부모 상담」, 「계획 회의」 일정은 문서를 쓰라는 말이 아니다", () => {
+  for (const said of ["오늘 학부모 상담 일정 지워 줘", "오늘 학부모 상담 5시로 옮겨 줘", "금요일 2시에 체육대회 계획 회의 일정 넣어 줘"]) expect(names(turn(said))).toContain("update_my_calendar_event");
+  expect(names(turn("회의록에 일정 추가해 줘"))).toBeNull();
 });
 
 test("「…하라고 알려 줘」는 알림을 만드는 말이고, 「일정 알려 줘」는 묻는 말이다", () => {

@@ -27,6 +27,11 @@ export const REMIND = "라고 알려";
 /** 이 갈래의 일은 그 도구가 따로 있다. */
 const OWN_TOOLS = ["classroom", "approval"];
 
+/** 「학부모 상담 일정」의 「학부모」, 「행사 계획 회의」의 「계획」으로도 잡히는 문서 종류. 문서 이름을 말한 것인지는 스킬이 가른다. */
+const LOOSE_KINDS = ["parent-letter", "event-plan"];
+/** 회의록·기안문처럼 문서 이름을 말했는가. */
+export const namesDocument = (message) => !["", ...LOOSE_KINDS].includes(docKindOf(message));
+
 /** 캘린더나 알림이라고 짚어 말했는가. 방금 만든 발표·문서에 넣으라는 말과 가른다. */
 export const namesCalendar = (message) => [CALENDAR, NOTIFY, ALERT, REMINDER].some((word) => message.includes(word));
 
@@ -35,7 +40,7 @@ export const quickAsk = ({ message: said = "", history = [], pageContext = null 
   const message = taskRequest(said, history);
   if (!message || message.length > MAX_CHARS || (asksOnly(message) && !message.includes(REMIND)) || screenSkillFor({ message, pageContext })) return null;
   const { families } = routeTurn({ message });
-  if (families.some((one) => OWN_TOOLS.includes(one)) || docKindOf(message)) return null;
+  if (families.some((one) => OWN_TOOLS.includes(one)) || namesDocument(message)) return null;
   const acts = asksToAct(message);
   const alert = [NOTIFY, ALERT, REMINDER].some((word) => message.includes(word));
   const onlySchedule = families.length === 1 && families[0] === SCHEDULE;

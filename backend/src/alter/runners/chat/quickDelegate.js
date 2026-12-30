@@ -8,7 +8,6 @@
 import { heardText, lastAssistantText, saidText } from "../../agent/historyText.js";
 import { newTurnFacts } from "../../agent/turnTools.js";
 import { requestLanguage } from "../../core/docContracts.js";
-import { docKindOf } from "../../core/docSkeletons.js";
 import { hasDocMark } from "../../core/draftEdit.js";
 import { openCardOf } from "../../core/openCard.js";
 import { priorSourcesOf } from "../../core/priorSources.js";
@@ -20,7 +19,7 @@ import { allowListedTool } from "../../policy/skillGate.js";
 import { HANDOFF_QUESTION, QUICK_ASK_TAIL } from "../../core/handoffWords.js";
 import { planGoFrom } from "../../agent/planReply.js";
 import { quoteWith } from "../../core/particle.js";
-import { namesCalendar, quickAsk } from "../../routing/quickAsk.js";
+import { namesCalendar, namesDocument, quickAsk } from "../../routing/quickAsk.js";
 import { asksOnly } from "../../routing/rules/intent.js";
 import askUser from "../../tools/defs/askUser.tool.js";
 import changeSetting from "../../tools/defs/changeSetting.tool.js";
@@ -63,6 +62,7 @@ ${finds ? `<<<FIND>>> 고치거나 지울 일정을 찾을 때. 다음 줄에 {"
 <<<NEED>>> 일정을 넣을 날짜, 알림 시각, 무슨 일인지를 말하지 않아 카드를 만들 수 없을 때만. 다음 줄에 빠진 것만 이름으로(「날짜」, 「날짜와 시각」).
 <<<TELL>>> 찾은 결과에 그 일정이 없거나 이미 그렇게 되어 있을 때만. 다음 줄에 그 사실을 한두 문장.
 <<<PASS>>> 이 줄만 쓰고 끝냅니다. 아래에 드는 말입니다.
+- 문서를 쓰거나 고치라는 말(「상담 일정 안내 가정통신문 만들어 줘」, 「행사 일정표 만들어 줘」).
 - 다른 일을 함께 시킨 말(문서·활동 만들기, 메시지나 공지 보내기, 강의실 예약, 승인).
 - 저장한 뒤에 이어서 할 일이 있는 말(「만든 다음 목록 보여 줘」, 「저장되면 제목 바꿔 줘」).
 - 빈 시간이나 알맞은 날을 찾아서 정해 달라는 말, 다른 사람의 일정을 보거나 맞추라는 말.
@@ -130,7 +130,7 @@ export const findQuick = ({ prepared, skillGate }) => {
   const tools = WRITES.filter((tool) => allowListedTool(tool, skillGate));
   const held = heldCard(ctx);
   if (openCardOf(ctx) && !held) return null;
-  if (held) return asksOnly(said) || said.length > HELD_CHARS || docKindOf(said) || !tools.some((tool) => tool.name === held.toolName) ? null : { message: said, tools: tools.filter((tool) => (tool === changeSetting) === (held.toolName === changeSetting.name)), held };
+  if (held) return asksOnly(said) || said.length > HELD_CHARS || namesDocument(said) || !tools.some((tool) => tool.name === held.toolName) ? null : { message: said, tools: tools.filter((tool) => (tool === changeSetting) === (held.toolName === changeSetting.name)), held };
   const asked = quickAsk({ message: said, history: input.history, pageContext: page });
   if (!asked || ((EDITORS.includes(page.pageType) || madeDraft(page, input.history)) && !namesCalendar(asked.message))) return null;
   const mine = tools.filter((tool) => (tool === changeSetting ? asked.settings : asked.calendar));
