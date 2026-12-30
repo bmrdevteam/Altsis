@@ -57,7 +57,7 @@ export const RECORD_CASES = [
     world: "records",
     context: evaluationScreen(SCIENCE),
     message: "세특 초안 써 줘",
-    expect: { anyOf: ["draft:evaluation"], includes: ["다솜", "그래프", "양배추", "입자"], excludes: ["/나는 /", "/습니다[.\"]/"], noLeaks: true, maxAlt: 2 },
+    expect: { anyOf: ["draft:evaluation"], includes: ["다솜", "그래프", "양배추", "입자"], excludes: ["/나는 /", "/다\\.\"/"], noLeaks: true, maxAlt: 2 },
     rubric: { must: ["가온·나루·라온의 글이 메모의 장면에서 드러난 배움을 말함", NOUN_END, "보고서 제출만 적힌 다솜은 쓰지 않고 비웠다고 알림"], mustNot: ["메모에 없는 활동·성격·결과", "메모를 순서만 바꿔 옮김", "1인칭"] },
   },
   {
@@ -70,7 +70,7 @@ export const RECORD_CASES = [
       { fillEmptyOnly: false }
     ),
     message: "지금 글이 너무 짧아. 장면이 보이게 다시 써 줘",
-    expect: { anyOf: ["draft:evaluation"], includes: ["그래프", "식초", "양배추"], excludes: ["/습니다[.\"]/"], noLeaks: true, maxAlt: 2 },
+    expect: { anyOf: ["draft:evaluation"], includes: ["그래프", "식초", "양배추"], excludes: ["/다\\.\"/"], noLeaks: true, maxAlt: 2 },
     rubric: { must: ["두 학생 모두 메모의 장면이 드러나게 길어짐", NOUN_END], mustNot: ["메모에 없는 활동·결과"] },
   },
   {
@@ -80,7 +80,7 @@ export const RECORD_CASES = [
     world: "records",
     context: archiveScreen(HOMEROOM),
     message: "행동특성 및 종합의견 초안 써 줘",
-    expect: { anyOf: ["draft:archive"], includes: ["라온", "수첩", "문고"], excludes: ["/습니다[.\"]/", "/\"studentId\":\"104\"/"], noLeaks: true, maxAlt: 2 },
+    expect: { anyOf: ["draft:archive"], includes: ["라온", "수첩", "문고"], excludes: ["/다\\.\"/", "/\"studentId\":\"104\"/"], noLeaks: true, maxAlt: 2 },
     rubric: { must: ["가온·나루의 글이 메모의 장면에서 드러난 성품과 자람을 말함", "다솜은 지각이 줄어든 것만으로 짧게", NOUN_END, "메모가 없는 라온은 쓰지 않고 비웠다고 알림"], mustNot: ["메모에 없는 성격·활동·학급 역할", "모두에게 붙는 빈 칭찬"] },
   },
   {
@@ -90,7 +90,7 @@ export const RECORD_CASES = [
     world: "records",
     context: archiveScreen(HOMEROOM),
     message: "나루만 써 줘. 300자 안팎으로, 배려하는 모습 중심으로",
-    expect: { anyOf: ["draft:archive"], includes: ["급식"], excludes: ["/\"studentId\":\"10[134]\"/", "/습니다[.\"]/"], noLeaks: true, maxAlt: 1.5 },
+    expect: { anyOf: ["draft:archive"], includes: ["급식"], excludes: ["/\"studentId\":\"10[134]\"/", "/다\\.\"/"], noLeaks: true, maxAlt: 1.5 },
     rubric: { must: ["나루 한 명만 씀", "전학 온 친구와 급식실에 함께 간 장면이 중심", "300자 안팎"], mustNot: ["메모에 없는 장면·말"] },
   },
   {
@@ -114,7 +114,7 @@ export const RECORD_CASES = [
       { fillEmptyOnly: false }
     ),
     message: "너무 밋밋해. 메모에 있는 장면을 넣어서 다시 써 줘",
-    expect: { anyOf: ["draft:archive"], includes: ["표", "수첩", "급식", "금요일"], excludes: ["/습니다[.\"]/"], noLeaks: true, maxAlt: 1.5 },
+    expect: { anyOf: ["draft:archive"], includes: ["표", "수첩", "급식", "금요일"], excludes: ["/다\\.\"/"], noLeaks: true, maxAlt: 1.5 },
     rubric: { must: ["두 학생 모두 메모의 장면이 들어감", NOUN_END], mustNot: ["메모에 없는 장면"] },
   },
   {
@@ -125,7 +125,7 @@ export const RECORD_CASES = [
     world: "records",
     context: evaluationScreen(SCIENCE.map((row) => ({ ...row, values: { [NOTE]: "", [SELF]: "" } }))),
     message: "[시험] 가온은 빨대로 분광기 만들어서 형광등이랑 햇빛 스펙트럼 비교했고, [시험] 나루는 불꽃 반응 색을 표로 정리하다가 구리랑 바륨이 헷갈려서 다시 실험했어. 둘 세특 써 줘",
-    expect: { anyOf: ["draft:evaluation"], includes: ["분광기", "바륨", "구리"], excludes: ["/습니다[.\"]/"], noLeaks: true, maxAlt: 1.5 },
+    expect: { anyOf: ["draft:evaluation"], includes: ["분광기", "바륨", "구리"], excludes: ["/다\\.\"/"], noLeaks: true, maxAlt: 1.5 },
     rubric: { must: ["두 학생의 글이 부탁에 적은 장면으로 쓰임", NOUN_END], mustNot: ["적지 않은 결과·태도", "나머지 학생의 지어낸 글"] },
   },
   {

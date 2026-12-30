@@ -77,7 +77,7 @@ export const PROMPT_LIMITS = {
   /** 평가 초안: 셀당 최대 글자 */
   EVAL_DRAFT_CELL_CHARS: 600,
   /** 평가 초안: 참고 셀 최대 글자 */
-  EVAL_DRAFT_CONTEXT_CHARS: 400,
+  EVAL_DRAFT_CONTEXT_CHARS: 1200,
   /** 평가 초안: 교사 요청 문구 최대 글자 */
   EVAL_DRAFT_USER_HINT_CHARS: 1800,
   /** 기록 초안: 한 요청 최대 학생 수 */
@@ -91,7 +91,7 @@ export const PROMPT_LIMITS = {
   /** 기록 초안: 셀당 최대 글자 */
   ARCHIVE_DRAFT_CELL_CHARS: 800,
   /** 기록 초안: 기존 값 참고 최대 글자 */
-  ARCHIVE_DRAFT_CONTEXT_CHARS: 400,
+  ARCHIVE_DRAFT_CONTEXT_CHARS: 1200,
   /** 기록 초안: 교사 요청 문구 최대 글자 */
   ARCHIVE_DRAFT_USER_HINT_CHARS: 1800,
   /** 문서 초안: 본문 최대 글자 */
