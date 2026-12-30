@@ -192,3 +192,9 @@ test("경위서의 있었던 일은 시각 순서다", () => {
 test.each(ALL)("%s: 네 칸 들여 쓴 줄이 없다(화면에서 회색 코드 상자가 된다)", (id, one) => {
   one.content.blocks.forEach((block) => expect(block.markdown || "").not.toMatch(/\n {4,}\S/));
 });
+
+test("프로젝트 계획은 차시가 8개이고, 차시마다 하는 일의 시간을 더하면 45분이다", () => {
+  const lessons = tableWith("project-plan", "남는 것").filter(([name]) => name.includes("차시"));
+  expect(lessons.map(([name]) => num(name.split("\n")[0]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  lessons.forEach(([name, , work]) => expect([name, sum([...work.matchAll(/(\d+)분/g)].map((hit) => Number(hit[1])))]).toEqual([name, 45]));
+});
