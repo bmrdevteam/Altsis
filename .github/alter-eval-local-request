@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-w-event,ch-w-two,ch-w-remind,ch-w-setting,ch-w-missing,ch-m-event-letter,ch-m-schedule
+/alter-eval set=baseline only=fd-calendar,fd-reminder,sc-event-then-rename,fd-marker-history
 code=149b94e13f7d191b7eda8ceff01f9d7f17c480e6
-# 일정·설정 스킬 챗봇 (2026-12-30T22:38:01Z)
+# 일정 스킬 에이전트 (2026-12-30T22:38:31Z)
