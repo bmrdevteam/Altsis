@@ -1,0 +1,91 @@
+{
+  "id": "record",
+  "name": "생활기록부",
+  "why": [
+    "인적·학적사항, 출결, 창의적 체험활동, 교과, 행동특성의 차례가 학교생활기록부의 차례와 같아 찾는 곳이 바로 보인다.",
+    "한 벌인 기록(이름, 학적)은 되풀이 없이, 해마다 쌓이는 기록은 되풀이 표로 두어 학년이 늘어도 양식을 고치지 않는다.",
+    "출결의 질병·미인정·기타를 한 칸에 빗금으로 묶어 열 칸을 넘지 않는다.",
+    "글이 긴 기록(특기사항, 세부능력, 종합의견)은 학년이나 과목 칸을 좁게 하고 나머지를 모두 주어 읽기 좋다.",
+    "성적 표와 세부능력 표를 나누어, 표가 길어져 다음 장으로 넘어가도 어느 과목의 글인지 알 수 있다."
+  ],
+  "also": [
+    "교과 표는 학기마다 하나씩 둡니다. 2학기 자료가 있으면 같은 표를 한 벌 더 두고 칸 이름의 학기만 바꿉니다.",
+    "수상, 자격증, 봉사, 독서도 이 학교에 기록이 있으면 같은 꼴의 표로 더하고 번호를 이어 갑니다. 주민등록번호와 주소는 요청이 있을 때만 둡니다."
+  ],
+  "example": {
+    "title": "학교생활기록부",
+    "blocks": [
+      {"id": "b1", "type": "paragraph", "data": {"text": "학교생활기록부", "fontSize": "24px", "fontWeight": 700, "textAlign": "center"}},
+      {"id": "b2", "type": "paragraph", "data": {"text": "1. 인적·학적사항", "fontSize": "15px", "fontWeight": 700}},
+      { "id": "b3", "type": "table", "data": {
+        "columns": [1, 2, 1, 2],
+        "table": [
+          ["## 이름", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적·학적사항//성명"}], "align": "center"}, "## 생년월일", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적·학적사항//생년월일"}], "align": "center"}],
+          ["## 성별", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적·학적사항//성별"}], "align": "center"}, "## 졸업대장번호", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적·학적사항//졸업대장번호"}], "align": "center"}],
+          ["## 학적사항", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적·학적사항//학적사항"}]}, "## 특기사항", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적·학적사항//특기사항"}]}]
+        ]
+      } },
+      { "id": "b4", "type": "table", "data": {
+        "columns": [1, 1, 1, 2],
+        "table": [
+          ["# 학년", "# 반", "# 번호", "# 담임 성명"],
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//학년·반·번호//학년"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//학년·반·번호//반"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//학년·반·번호//번호"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//학년·반·번호//담임성명"}], "align": "center"}]
+        ],
+        "dataRepeat": {"by": "학교ID//archive//학년·반·번호", "index": 1, "max": 3},
+        "dataOrder": [{"by": "학년", "order": "asc"}]
+      } },
+      {"id": "b5", "type": "paragraph", "data": {"text": "2. 출결상황", "fontSize": "15px", "fontWeight": 700}},
+      { "id": "b6", "type": "table", "data": {
+        "columns": [0.6, 0.9, 1.3, 1.3, 1.3, 1.3, 2.6],
+        "table": [
+          ["# 학년", "# 수업일수", "# 결석일수", "# 지각", "# 조퇴", "# 결과", "# 특기사항"],
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결상황//학년"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결상황//수업일수"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결상황//결석일수(질병)"}, " / ", {"tag": "DATA", "location": "학교ID//archive//출결상황//결석일수(미인정)"}, " / ", {"tag": "DATA", "location": "학교ID//archive//출결상황//결석일수(기타)"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결상황//지각(질병)"}, " / ", {"tag": "DATA", "location": "학교ID//archive//출결상황//지각(미인정)"}, " / ", {"tag": "DATA", "location": "학교ID//archive//출결상황//지각(기타)"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결상황//조퇴(질병)"}, " / ", {"tag": "DATA", "location": "학교ID//archive//출결상황//조퇴(미인정)"}, " / ", {"tag": "DATA", "location": "학교ID//archive//출결상황//조퇴(기타)"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결상황//결과(질병)"}, " / ", {"tag": "DATA", "location": "학교ID//archive//출결상황//결과(미인정)"}, " / ", {"tag": "DATA", "location": "학교ID//archive//출결상황//결과(기타)"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결상황//특기사항"}]}]
+        ],
+        "dataRepeat": {"by": "학교ID//archive//출결상황", "index": 1, "max": 3},
+        "dataOrder": [{"by": "학년", "order": "asc"}]
+      } },
+      {"id": "b7", "type": "paragraph", "data": {"text": "결석일수, 지각, 조퇴, 결과는 질병 / 미인정 / 기타의 차례로 적습니다."}},
+      {"id": "b8", "type": "paragraph", "data": {"text": "3. 창의적 체험활동상황", "fontSize": "15px", "fontWeight": 700}},
+      { "id": "b9", "type": "table", "data": {
+        "columns": [0.6, 1.3, 0.7, 6],
+        "table": [
+          ["# 학년", "# 영역", "# 시간", "# 특기사항"],
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//창의적 체험활동상황//학년"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//창의적 체험활동상황//영역"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//창의적 체험활동상황//시간"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//창의적 체험활동상황//특기사항"}]}]
+        ],
+        "dataRepeat": {"by": "학교ID//archive//창의적 체험활동상황", "index": 1, "max": 20},
+        "dataOrder": [{"by": "학년", "order": "asc"}]
+      } },
+      {"id": "b10", "type": "paragraph", "data": {"text": "4. 교과학습발달상황(1학기)", "fontSize": "15px", "fontWeight": 700}},
+      { "id": "b11", "type": "table", "data": {
+        "columns": [0.6, 1.4, 1.8, 0.7, 1.5, 0.8, 1],
+        "table": [
+          ["# 학년", "# 교과", "# 과목", "# 학점", "# 원점수/과목평균", "# 성취도", "# 수강자수"],
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//학년"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//교과"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//과목"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//1학기/단위수"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//1학기/원점수"}, "/", {"tag": "DATA", "location": "학교ID//evaluation//1학기/과목평균"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//1학기/성취도"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//1학기/수강자수"}], "align": "center"}]
+        ],
+        "dataRepeat": {"by": "학교ID//evaluation", "index": 1, "max": 60},
+        "dataFilter": [{"by": "1학기/단위수", "operator": "notEmpty", "value": ""}],
+        "dataOrder": [{"by": "학년", "order": "asc"}]
+      } },
+      { "id": "b12", "type": "table", "data": {
+        "columns": [1.6, 7],
+        "table": [
+          ["# 과목", "# 세부능력 및 특기사항"],
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//과목"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//1학기/세부능력 및 특기사항"}]}]
+        ],
+        "dataRepeat": {"by": "학교ID//evaluation", "index": 1, "max": 60},
+        "dataFilter": [{"by": "1학기/세부능력 및 특기사항", "operator": "notEmpty", "value": ""}],
+        "dataOrder": [{"by": "학년", "order": "asc"}]
+      } },
+      {"id": "b13", "type": "paragraph", "data": {"text": "5. 행동특성 및 종합의견", "fontSize": "15px", "fontWeight": 700}},
+      { "id": "b14", "type": "table", "data": {
+        "columns": [0.6, 8],
+        "table": [
+          ["# 학년", "# 행동특성 및 종합의견"],
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//행동특성 및 종합의견//학년"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//행동특성 및 종합의견//행동특성 및 종합의견"}]}]
+        ],
+        "dataRepeat": {"by": "학교ID//archive//행동특성 및 종합의견", "index": 1, "max": 3},
+        "dataOrder": [{"by": "학년", "order": "asc"}]
+      } }
+    ]
+  }
+}

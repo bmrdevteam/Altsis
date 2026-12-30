@@ -38,7 +38,8 @@ const PRIOR_CHARS = 8000;
 
 /** 앞에서 만든 시트·홈페이지. 발표는 바꿀 쪽만 받는 길이 따로 있다(services/aiDrafts/skills/deck/revise.js). */
 const priorText = ({ name }, prior) => {
-  const body = JSON.stringify(prior.ops ?? prior.site);
+  // 그림 번호는 뺀다. 찾을 낱말(find)을 그대로 옮기면 같은 그림이 다시 놓인다
+  const body = JSON.stringify(prior.ops ?? prior.site, (key, value) => (key === "picture" ? undefined : value));
   if (body.length > PRIOR_CHARS) return "";
   return `[이 대화에서 앞서 만든 ${name} 「${prior.title || ""}」]\n${body}\n요청이 이 ${name}의 일부를 바꾸거나 더하라는 말이면, 말한 곳과 그 값으로 셈한 곳만 바꾸고 나머지 구성·항목·값·수식은 글자까지 그대로 두어 전체를 다시 적으세요. 빠뜨린 항목이 없어야 합니다. 다른 것을 새로 만들라는 말이면 이 내용은 쓰지 마세요.`;
 };
@@ -155,7 +156,8 @@ export const sourceDraftTurn = ({ skillId, basis } = {}, page, heard = "") => {
   const talk = basis === "talk" || prior ? String(heard || "").trim().slice(-room) : "";
   const texts = [here.sourceText, made, talk && `[앞 대화]\n${talk}`].filter(Boolean);
   return {
-    page: { ...here, ...(texts.length && { sourceText: texts.join("\n\n") }), ...(prior && source.kind === "deck" && { priorDeck: prior }), ...(priorSheet && { priorSheet }) },
+    // 앞 초안을 고칠 때는 고른 형태의 짜임으로 다시 짜지 않는다
+    page: { ...here, ...(prior && here.shape && { shape: "" }), ...(texts.length && { sourceText: texts.join("\n\n") }), ...(prior && source.kind === "deck" && { priorDeck: prior }), ...(priorSheet && { priorSheet }) },
     source,
     open,
   };

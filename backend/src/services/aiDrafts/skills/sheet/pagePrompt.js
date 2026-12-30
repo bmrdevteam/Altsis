@@ -11,9 +11,10 @@ const styleText = ({ picked, wears }) => {
 };
 
 /**
- * @param {{ request: string, source: string, guide: string, view: string, today: string, styled: { picked: object|null, wears: object|null } }} turn
+ * @param {{ request: string, source: string, guide: string, view: string, today: string, styled: { picked: object|null, wears: object|null }, shape?: string }} turn
+ * shape: 고른 형태의 짜임 견본(alter/core/shapeExemplars.js). 고르지 않았으면 ""
  */
-export const pagesPrompt = ({ request, source, guide, view, today, styled }) => `당신은 교사의 시트를 새로 만듭니다. 제목·요약 칸·열·줄을 적으면 프로그램이 자리와 모양을 잡아 그대로 만듭니다. 셈은 시트가 합니다.
+export const pagesPrompt = ({ request, source, guide, view, today, styled, shape = "" }) => `당신은 교사의 시트를 새로 만듭니다. 제목·요약 칸·열·줄을 적으면 프로그램이 자리와 모양을 잡아 그대로 만듭니다. 셈은 시트가 합니다.
 
 ## 시트 하나(page)
 - name: 아래 탭에 보일 짧은 이름. title: 맨 위의 큰 제목. sub: 그 아래 한 줄(언제·누가·어떻게 적는지)
@@ -46,7 +47,7 @@ total·total2와 figures에서는 [열]만 쓸 수 있습니다. 합계 줄은 [
 - ${KNOWLEDGE_RULE}
 - 요청과 같은 언어로 쓰세요.
 - 시트를 만드는 요청이 아니라 물음이면 pages를 []로 두고 say에 답을 적으세요.
-${guide}
+${guide}${shape}
 
 ## 스타일
 ${styleText(styled)}

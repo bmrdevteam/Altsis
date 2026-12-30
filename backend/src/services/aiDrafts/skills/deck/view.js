@@ -1,6 +1,6 @@
 /** 화면이 보낸 열린 발표를 모델이 읽을 글로. 쪽과 요소는 1부터 센 번호로 가리킨다(화면의 frontend/deck/src/draft/read.ts). */
 import { maskSensitiveText } from "../../../aiSafety.js";
-import { DOC_LOOKS, findLook } from "../../kernel/sampleLooks.js";
+import { DECK_LOOKS, findLook } from "../../kernel/sampleLooks.js";
 import { hexColor, usableLook } from "./look.js";
 
 /** text는 모델에 보내는 글자 수, detailed는 이보다 짧으면 모든 쪽을 자세히 보내는 글자 수 */
@@ -41,7 +41,7 @@ export const readDeckView = (raw) => {
   }));
   if (!raw?.key || !pages.length) return null;
   const page = Math.min(Math.max(0, Math.trunc(Number(raw.page) || 0)), pages.length - 1);
-  return { key: String(raw.key).slice(0, LIMITS.id), page, look: usableLook(raw.look), wears: findLook(DOC_LOOKS, raw.wears), pages };
+  return { key: String(raw.key).slice(0, LIMITS.id), page, look: usableLook(raw.look), wears: findLook(DECK_LOOKS, raw.wears), pages };
 };
 
 const words = ({ lines, rows }) => (lines && JSON.stringify(lines.map(masked))) || (rows && JSON.stringify(rows.map((row) => row.map(masked))));

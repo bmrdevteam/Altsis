@@ -1,0 +1,71 @@
+{
+  "id": "log",
+  "name": "꾸준히 기록",
+  "why": [
+    "날마다 2분이면 끝난다. 문항이 넷이고 긴 글은 하나뿐이다.",
+    "수로 적는 것과 글로 적는 것이 하나씩 있어, 한 달 뒤에 흐름과 까닭을 함께 본다.",
+    "못 한 날에도 낼 것이 있다. 그래서 빠진 날의 까닭이 남는다.",
+    "몇 주차인지 고르는 문항이 없다. 날짜는 낸 때로 알 수 있다.",
+    "기간과 요일은 설정으로 정했다."
+  ],
+  "madeUp": [
+    "10분"
+  ],
+  "draft": {
+    "title": "아침 10분 책 읽기 기록",
+    "description": "4주 동안 수업이 있는 날마다 아침에 읽은 것을 짧게 남깁니다. 한 번에 2분쯤 걸립니다.",
+    "fields": [
+      {
+        "label": "이렇게 써요",
+        "type": "content",
+        "content": "아침 읽기가 끝나면 바로 씁니다. 못 읽은 날에도 1번만 고르고 내세요. **많이 읽는 것보다 빠지지 않고 남기는 것**이 이번 목표입니다.\n\n4주가 끝나면 내 기록을 모아 보며, 언제 잘 읽혔는지 함께 찾아봅니다."
+      },
+      {
+        "label": "1. 오늘 아침에 읽었나요?",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "10분 넘게 읽었다",
+          "조금 읽었다",
+          "못 읽었다"
+        ]
+      },
+      {
+        "label": "2. 몇 쪽부터 몇 쪽까지 읽었나요?",
+        "type": "text",
+        "required": false
+      },
+      {
+        "label": "3. 오늘 읽은 것에서 떠오른 생각이나 궁금한 것을 한 문장으로 쓰세요. 못 읽었으면 까닭을 쓰세요.",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "label": "4. 내일은 어디까지 읽을까요?",
+        "type": "text",
+        "required": false
+      }
+    ],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "requiredMode": true,
+      "openAt": "2026-03-09T08:30",
+      "closeAt": "2026-04-03T23:59",
+      "weekdaySchedule": {
+        "enabled": true,
+        "daysOfWeek": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "startTime": "08:30",
+        "endTime": "23:59",
+        "endDayOffset": 0
+      }
+    },
+    "rubrics": []
+  }
+}
