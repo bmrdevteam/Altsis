@@ -337,7 +337,11 @@
       "activity": "Activity",
       "due": "Due",
       "submitter": "Submitted by",
-      "approvalStep": "Approval step"
+      "approvalStep": "Approval step",
+      "file": "File",
+      "folder": "Folder",
+      "newFolder": "New folder",
+      "moveTo": "Move to"
     },
     "title": {
       "confirmCourse": "Approve course",
@@ -1765,7 +1769,13 @@
       "templateNoPeriod": "With no start and due date, the per-weekday setting is turned off.",
       "formalNumbers": "Numbers not mentioned in the conversation: {{list}}. Check that they are right.",
       "dayEventsTwo": "School events that day: {{list}}, {{other}}.",
-      "remindMessage": "Message: {{message}}"
+      "remindMessage": "Message: {{message}}",
+      "driveNewFolder": "The folder “{{folder}}” doesn't exist yet, so it is created too.",
+      "driveBoardShared": "Anyone who can see the board “{{board}}” can see this drive.",
+      "driveTwin": "A file with this name exists, so a number is added to the new file's name.",
+      "driveMoveCross": "Moving to another drive makes a copy there and sends the original to the trash.",
+      "driveTrashFolder": "Everything in the folder goes to the trash too.",
+      "driveTrashKept": "You can restore it from the Drive trash within 30 days."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1902,7 +1912,12 @@
       },
       "responseDraft": "Save my response to the activity “{{title}}” on the “{{board}}” board as a draft.",
       "templatePost": "Create the private draft document “{{title}}” on the “{{board}}” board from the template “{{template}}”.",
-      "templateActivity": "Create the private activity “{{title}}” on the “{{board}}” board from the template “{{template}}”."
+      "templateActivity": "Create the private activity “{{title}}” on the “{{board}}” board from the template “{{template}}”.",
+      "driveSave": "Save “{{name}}” as a new file in “{{place}}” (characters: {{n}}).",
+      "driveFolder": "Create the folder “{{name}}” in “{{place}}”.",
+      "driveRename": "Rename “{{before}}” to “{{after}}” in Drive.",
+      "driveMove": "Move “{{name}}” to “{{place}}”.",
+      "driveTrash": "Move “{{name}}” to the Drive trash."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -2085,7 +2100,8 @@
         "instruction": "Guideline",
         "learning": "Reference"
       },
-      "filledSlots": "Filled blanks"
+      "filledSlots": "Filled blanks",
+      "myDrive": "My Drive"
     },
     "part": {
       "newTitle": "Title → “{{value}}”.",
@@ -2346,7 +2362,12 @@
       "responseDraft": "Saved the response to “{{title}}” as a draft. It isn't submitted yet; finish it on the response screen.",
       "templatePost": "Created the private draft document “{{title}}” on the board “{{board}}”.",
       "templateBlanks": "Blanks left to fill in the document: {{n}}.",
-      "templateActivity": "Created the private activity “{{title}}” on the board “{{board}}”."
+      "templateActivity": "Created the private activity “{{title}}” on the board “{{board}}”.",
+      "driveSaved": "Saved “{{name}}” to Drive.",
+      "driveFolderMade": "Created the folder “{{name}}” in Drive.",
+      "driveRenamed": "Renamed the Drive item to “{{name}}”.",
+      "driveMoved": "Moved “{{name}}”.",
+      "driveTrashed": "Moved “{{name}}” to the Drive trash. You can restore it within 30 days."
     },
     "turn": {
       "filesOnly": "I'll put the attached files in the form's file field."

@@ -517,6 +517,7 @@
       "call_external_tool": "External tool",
       "get_google_drive_file": "My Google Drive",
       "read_materials": "Read Drive",
+      "manage_drive": "Organize Drive",
       "create_activity": "Create activity",
       "edit_activity": "Edit activity",
       "manage_board": "Manage board",

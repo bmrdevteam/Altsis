@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-69fe9b9f61636eed -->
+<!-- guide-source-ko: sha256-84da29cbee98f487 -->
 # Talk to Alter
 
 Alter is the AI assistant inside Altsis. Speak to it the way you would speak to a colleague at the next desk. It reads the screen you are on and the information you can see, then answers. When you ask it to do something, it shows you a card before anything is saved.
@@ -93,6 +93,7 @@ There is a lot you can ask for in this way.
 | A note with a reminder | Remind me at 8 tomorrow morning to bring the field trip list |
 | A post on a board | Write a post on the Winter camp board about what to bring |
 | Nudge people who have not responded | Remind the students who have not sent in the sign-up form |
+| Save to Drive | Save this document to the March folder in Drive |
 | File a request | File a business trip request for Thursday: library training, 9 to 4 |
 
 For more on repeating events and reminders before an event, see [Alter memory, events, and reminders](alter-memory.md).

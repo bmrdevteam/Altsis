@@ -337,7 +337,11 @@
       "activity": "활동",
       "due": "마감",
       "submitter": "제출한 사람",
-      "approvalStep": "결재 단계"
+      "approvalStep": "결재 단계",
+      "file": "파일",
+      "folder": "폴더",
+      "newFolder": "새 폴더",
+      "moveTo": "옮길 곳"
     },
     "title": {
       "confirmCourse": "수업 승인",
@@ -1765,7 +1769,13 @@
       "templateNoPeriod": "시작·마감이 없어 요일별 받기 설정은 꺼집니다.",
       "formalNumbers": "대화에 없던 숫자: {{list}}. 맞는지 확인하세요.",
       "dayEventsTwo": "이 날 학교 일정: {{list}}, {{other}}.",
-      "remindMessage": "보낼 글: {{message}}"
+      "remindMessage": "보낼 글: {{message}}",
+      "driveNewFolder": "「{{folder}}」 폴더가 없어 함께 만듭니다.",
+      "driveBoardShared": "「{{board}}」 보드를 볼 수 있는 사람은 누구나 이 드라이브를 봅니다.",
+      "driveTwin": "같은 이름의 파일이 있어 새 파일 이름 뒤에 번호가 붙습니다.",
+      "driveMoveCross": "다른 드라이브로 옮기면 그곳에 사본이 생기고 원본은 휴지통으로 갑니다.",
+      "driveTrashFolder": "폴더 안에 든 것도 함께 휴지통으로 갑니다.",
+      "driveTrashKept": "30일 안에는 드라이브의 휴지통에서 되돌릴 수 있습니다."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1902,7 +1912,12 @@
       },
       "responseDraft": "「{{board}}」 보드의 활동 「{{title}}」 응답을 임시 저장합니다.",
       "templatePost": "「{{board}}」 보드에 템플릿 「{{template}}」(으)로 새 문서 「{{title}}」을(를) 비공개 초안으로 만듭니다.",
-      "templateActivity": "「{{board}}」 보드에 템플릿 「{{template}}」(으)로 새 활동 「{{title}}」을(를) 비공개로 만듭니다."
+      "templateActivity": "「{{board}}」 보드에 템플릿 「{{template}}」(으)로 새 활동 「{{title}}」을(를) 비공개로 만듭니다.",
+      "driveSave": "「{{place}}」에 「{{name}}」을(를) 새 파일로 저장합니다({{n}}자).",
+      "driveFolder": "「{{place}}」에 「{{name}}」 폴더를 만듭니다.",
+      "driveRename": "드라이브의 「{{before}}」 이름을 「{{after}}」(으)로 바꿉니다.",
+      "driveMove": "「{{name}}」을(를) 「{{place}}」(으)로 옮깁니다.",
+      "driveTrash": "「{{name}}」을(를) 드라이브 휴지통으로 보냅니다."
     },
     "link": {
       "open": "「{{name}}」 열기",
@@ -2085,7 +2100,8 @@
         "instruction": "지침",
         "learning": "학습정보"
       },
-      "filledSlots": "채운 칸"
+      "filledSlots": "채운 칸",
+      "myDrive": "내 드라이브"
     },
     "part": {
       "newTitle": "제목을 「{{value}}」(으)로",
@@ -2346,7 +2362,12 @@
       "responseDraft": "「{{title}}」 응답을 임시 저장했습니다. 아직 제출되지 않았습니다. 응답 화면에서 이어서 채워 제출하세요.",
       "templatePost": "「{{board}}」 보드에 문서 「{{title}}」을(를) 비공개 초안으로 만들었습니다.",
       "templateBlanks": "빈칸 {{n}}개는 문서에서 채워 주세요.",
-      "templateActivity": "「{{board}}」 보드에 활동 「{{title}}」을(를) 비공개로 만들었습니다."
+      "templateActivity": "「{{board}}」 보드에 활동 「{{title}}」을(를) 비공개로 만들었습니다.",
+      "driveSaved": "「{{name}}」을(를) 드라이브에 저장했습니다.",
+      "driveFolderMade": "드라이브에 「{{name}}」 폴더를 만들었습니다.",
+      "driveRenamed": "드라이브 파일의 이름을 「{{name}}」(으)로 바꿨습니다.",
+      "driveMoved": "「{{name}}」을(를) 옮겼습니다.",
+      "driveTrashed": "「{{name}}」을(를) 드라이브 휴지통으로 보냈습니다. 30일 안에는 되돌릴 수 있습니다."
     },
     "turn": {
       "filesOnly": "첨부한 파일을 양식의 파일 칸에 넣을게요."
