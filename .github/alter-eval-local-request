@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-card-booking,tc-card-fix,tc-new-bundle
-code=a04a11c78f45793fb341613089256e06e9d29624
-# 활동 스킬: 풀이 칸 없앰 (2026-12-30T14:15:35Z)
+/alter-eval set=teacher only=tc-new-bundle,tc-card-booking,tc-card-fix,tc-card-change,tc-docs-apart,tc-doc-minutes,tx-minutes-reversed,tc-draft-lecturer,tc-lesson-levels,tx-trip-report,tc-draft-letter,tx-notice-chain,tc-lesson-project,tc-lesson-next
+code=58556d4471882250cb67d0ffc4d06d15093c195e
+# 판단 호출 새로 씀 (2026-12-30T14:20:20Z)
