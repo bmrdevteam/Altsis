@@ -9,7 +9,7 @@ const says = (...replies) => {
   return { seen, complete: async (req) => { seen.push(req); return { text: replies[seen.length - 1], usage: { inputTokens: 1, outputTokens: 1 } }; } };
 };
 
-test.each(["이번 학기 내 수업마다 수강생이 몇 명인지 알려 줘", "내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
+test.each(["이번 학기 내 수업 시간이랑 강의실 정리해 줘", "이번 학기 내 수업마다 수강생이 몇 명인지 알려 줘", "내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
   expect((await findReads({ prepared: turn(message) })).names).toEqual(["국어 / 문제 해결 보고서"]);
 });
 
@@ -59,6 +59,19 @@ test("읽지 않고 답하거나 넘기면 에이전트가 하고, 도구가 되
 test("답에 샌 도구 이름을 지운다", () => {
   const tools = [{ name: "get_my_courses", label: "내 수업" }];
   expect(withoutToolNames("담당 수업 목록(get_my_courses)에 없어 `get_my_courses`를 봤습니다", tools)).toBe("담당 수업 목록에 없어 「내 수업」 조회를 봤습니다");
+});
+
+test("기록을 읽어 쓰는 문서는 읽은 결과를 문서 스킬에 넘긴다", async () => {
+  const prepared = turn("내 수업이랑 할 일을 보고 다음 주 업무 계획을 문서로 만들어 줘");
+  expect(await findReads({ prepared })).toBeNull();
+  const reads = await findReads({ prepared, doc: true });
+  const wrote = [];
+  const write = async ({ part }) => { wrote.push(part); return { text: "문서를 만들었습니다.", draft: { kind: "document", content: "# 계획" }, usage: null }; };
+  const run = async () => ({ summary: "월 3교시 2학년 과학" });
+  const out = await answerFromReads({ prepared, reads, run, write, complete: says('<<<READ>>>\n[{"tool":"get_my_courses"}]', "<<<DOC>>> 「다음 주 업무 계획」").complete });
+  expect(out).toMatchObject({ text: "문서를 만들었습니다.", draft: { content: "# 계획" }, toolNames: ["get_my_courses"] });
+  expect(wrote[0].name).toBe("다음 주 업무 계획");
+  expect(wrote[0].note).toContain("월 3교시 2학년 과학");
 });
 
 test("표지를 읽는다", () => {
