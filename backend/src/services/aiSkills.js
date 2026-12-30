@@ -2621,9 +2621,10 @@ export const executeDocumentDraftSkill = async ({
   · script/style 포함 가능. 바깥에 생 HTML을 그대로 두지 마세요.
 이미지·멘션·유튜브(\`![youtube](...)\` / \`![embed](...)\`)는 넣지 마세요. 필요하면 「(여기에 이미지)」처럼 자리만 남기세요.`;
 
+  const exemplar = writeMode === "create" ? exemplarNote(userHint) : ""; // 이 종류의 잘 쓴 견본(alter/core/exemplars.js)
   const sharedRules = `- ${KNOWLEDGE_RULE}
 - 근거 없는 사실·개인정보·민감정보는 넣지 마세요. 요청에 없는 발행일·학교장·문의처 줄을 붙이거나 되묻는 말을 덧붙이지 마세요(#2551).
-- 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다.${leadingTagNote(userHint)}`;
+- 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 ${exemplar ? "그 항목이나 줄을 두지 마세요(빈 칸으로도 남기지 않습니다)" : "그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다"}.${leadingTagNote(userHint)}`;
   const taskRules =
     writeMode === "refine"
       ? `역할: 기존 문서를 요청대로 고친 완성본 마크다운을 만듭니다.
@@ -2652,7 +2653,7 @@ ${boardName || "(미지정)"}
 ## 에디터 문법 가이드
 ${editorCatalog}
 
-${writeMode === "create" ? exemplarNote(userHint) : ""}
+${exemplar}
 
 ## 교사 요청
 ${userHint || "(없음)"}

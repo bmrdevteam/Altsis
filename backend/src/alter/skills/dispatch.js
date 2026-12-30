@@ -11,7 +11,7 @@ import { asUsage } from "../core/usage.js";
 import { planDispatch } from "../policy/dispatchPlan.js";
 import { redeemWrite } from "../tools/writeConfirm.js";
 import { recheckWrite } from "../tools/writeRecheck.js";
-import { getCapability } from "./catalog.js";
+import { draftAppliesHere, getCapability } from "./catalog.js";
 import { applyCardChoice } from "../core/cardChoice.js";
 import { applyCardEdits } from "../core/cardEdits.js";
 import {
@@ -147,7 +147,7 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
   const summary = applicable ? `${base}${note}${saved?.line || ""}` : base;
   const card = saved?.confirmation
     ? saved.confirmation
-    : applicable && capability.confirmation !== "none"
+    : applicable && capability.confirmation !== "none" && draftAppliesHere(capability.id, ctx?.pageContext) // 넣을 화면이 아니면 「반영」 카드를 내지 않는다
     ? await issue({
         academyId,
         ctx,

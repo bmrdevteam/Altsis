@@ -44,6 +44,9 @@ const schoolTemplate = async (ctx, kind) => {
   return rows.length ? findVisibleTemplate(ctx.user, String(rows[0]._id)) : null;
 };
 
+/** 이 종류의 학교 템플릿이 있는가. 못 읽었으면 있다고 보아 문서 스킬에 맡기지 않는다(runners/chat/docDelegate.js). */
+export const hasSchoolTemplate = async (ctx, kind) => Boolean(await schoolTemplate(ctx, kind).catch(() => true));
+
 const loadKindTemplate = async (ctx, message) => {
   const text = String(message || "");
   // 템플릿을 말한 턴은 find_templates가 한다. 보드 글은 write_post가 쓴다.
