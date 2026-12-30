@@ -27,7 +27,12 @@ export { activityExemplarNote } from "../alter/core/activityExemplars.js";
 export { syllabusExemplarNote } from "../alter/core/syllabusExemplar.js";
 export { exemplarNote, proposalBodyNote } from "../alter/core/exemplars.js";
 // 설정 카드에서 고른 형태와 그 짜임 견본(고르지 않았으면 "")
-export { DRAFT_SHAPES, draftShape, shapeNames } from "../alter/core/draftShapes.js";
+export { ACTIVITY_MUST, DRAFT_SHAPES, draftShape, shapeNames } from "../alter/core/draftShapes.js";
+// 설정 카드의 「바탕」: 스킬마다 읽을 수 있는 자료와, 학교 일정 읽기
+export { BASIS_NAMES, basisOf, wantedBasis } from "../alter/core/draftBasis.js";
+export { stripMarkdown } from "../alter/core/text.js";
+export { listSchoolCalendarEvents } from "../alter/tools/lib/schoolCalendar.js";
+export { eventPhrase } from "../alter/tools/lib/dateEvents.js";
 export { shapeNote } from "../alter/core/shapeExemplars.js";
 export { formExemplarNote, formShapeType } from "../alter/core/formExemplars.js";
 // 바꿔 넣은 말에 맞는 조사

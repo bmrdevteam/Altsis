@@ -84,7 +84,10 @@ import useSourceAutoPut from "./alterUi/useSourceAutoPut";
 import useOpenSourceSkill, { agentKeepsOut } from "./alterUi/useOpenSourceSkill";
 import useDeckPrep from "./alterUi/useDeckPrep";
 import useSheetPrep from "./alterUi/useSheetPrep";
+import useSetupPicks from "./alterUi/useSetupPicks";
 import useSitePrep from "./alterUi/useSitePrep";
+import { isBlankPage } from "./alterUi/shapes";
+import { PREP_KIND_SKILL } from "./alterUi/setupCard";
 import useLookPrep from "./alterUi/useLookPrep";
 import { documentMarkdown, styledBase } from "./alterUi/styledDocument";
 import useHandoff from "./alterUi/useHandoff";
@@ -153,8 +156,6 @@ import {
   reviewsDocument,
   asksInsteadOfDrafting, copiesActivity, nextAskOf, screenIds,
   buildPrepSummaryParts,
-  docTypeLabel,
-  activityFormTypeLabel,
   adminFormTypeLabel,
   useAlterGuidelineLibrary,
   AlterGuideLinks,
@@ -379,7 +380,6 @@ const AlterPanel = ({ onClose }: Props) => {
   const [docWriteMode, setDocWriteMode] = useState<"create" | "refine">("create");
   // 쓰는 방식은 이 값 하나: 넣지 않은 문서 초안이 새로 오면 「다듬기」로 바꾸고, 사람이 바꾸면 그대로 따른다(#2551: 카드는 「새로 작성」, 보낸 것은 다듬기였다).
   const pendingDocDraftId = documentDraftBase(messages, appliedDraftIds)?.id || ""; useEffect(() => { if (pendingDocDraftId) setDocWriteMode("refine"); }, [pendingDocDraftId]);
-  const [docType, setDocType] = useState(""); // 빈 값: 고르지 않음. 서버가 요청에서 정한다
   const deckPrep = useDeckPrep(showPrep && selectedSkill === "deck-draft");
   const sheetPrep = useSheetPrep();
   const sitePrep = useSitePrep();
@@ -403,11 +403,23 @@ const AlterPanel = ({ onClose }: Props) => {
   const [activityWriteMode, setActivityWriteMode] = useState<
     "create" | "refine"
   >("create");
-  const [activityFormType, setActivityFormType] = useState("");
 
   const [formWriteMode, setFormWriteMode] = useState<"create" | "refine">(
     "create"
   );
+
+  const prepKind = prepKindFromSkill(showPrep, selectedSkill);
+  const messageCount = messages.length; // 초안을 넣은 뒤에는 빈 화면이 아니다
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const blankPage = useMemo(() => isBlankPage(prepKind, pageContext), [prepKind, pageContext, messageCount]);
+  const writeModeOf: Partial<Record<string, "create" | "refine">> = { document: docWriteMode, activity: activityWriteMode, form: formWriteMode };
+  const picks = useSetupPicks({
+    prepKind,
+    page: pageContext,
+    season: alterPlace,
+    fresh: writeModeOf[prepKind || ""] !== "refine" && (blankPage || (prepKind === "sheet" && sheetPrep.place === "new")),
+  });
+  const { reset: resetPicks } = picks;
 
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversationTitle, setConversationTitle] = useState("새 대화");
@@ -480,35 +492,28 @@ const AlterPanel = ({ onClose }: Props) => {
   }, [attachMenuOpen]);
 
   const {
+    guides,
+    learning,
     guidelinesOff,
     skillSettingsLoading,
     expandedGuidelineId,
     setExpandedGuidelineId,
-    syllabusGuidelineItems,
     syllabusSelectedGuidelineIds,
     setSyllabusSelectedGuidelineIds,
-    evalGuidelineItems,
     evalSelectedGuidelineIds,
     setEvalSelectedGuidelineIds,
-    archiveGuidelineItems,
     archiveSelectedGuidelineIds,
     setArchiveSelectedGuidelineIds,
-    docGuidelineItems,
     docSelectedGuidelineIds,
     setDocSelectedGuidelineIds,
-    docReviewGuidelineItems,
     docReviewSelectedGuidelineIds,
     setDocReviewSelectedGuidelineIds,
-    docReviewLearningItems,
     docReviewSelectedLearningIds,
     setDocReviewSelectedLearningIds,
-    formResponseGuidelineItems,
     formResponseSelectedGuidelineIds,
     setFormResponseSelectedGuidelineIds,
-    activityGuidelineItems,
     activitySelectedGuidelineIds,
     setActivitySelectedGuidelineIds,
-    formGuidelineItems,
     formSelectedGuidelineIds,
     setFormSelectedGuidelineIds,
   } = useAlterGuidelineLibrary({
@@ -586,7 +591,7 @@ const AlterPanel = ({ onClose }: Props) => {
     setSyllabusSelectedGuidelineIds([]);
     const hasContent = !!(pageContext?.getDocument?.()?.content || "").trim();
     setDocWriteMode(hasContent ? "refine" : "create");
-    setDocType("");
+    resetPicks();
     setDocSelectedGuidelineIds([]);
     setDocReviewSelectedGuidelineIds([]);
     setDocReviewSelectedLearningIds([]);
@@ -609,7 +614,6 @@ const AlterPanel = ({ onClose }: Props) => {
     setFormResponseTargetFieldIds([]);
     setFormResponseSelectedGuidelineIds([]);
     setActivityWriteMode(pageContext?.getActivity?.()?.fields?.some((field) => field.label) ? "refine" : "create");
-    setActivityFormType("");
     setActivitySelectedGuidelineIds([]);
     const formSnapAdmin = pageContext?.getForm?.();
     const hasFormBlocks = (formSnapAdmin?.blocks || []).some((b) => {
@@ -636,6 +640,7 @@ const AlterPanel = ({ onClose }: Props) => {
     defaultArchiveTargetLabels,
     defaultTargetLabels,
     pageContext,
+    resetPicks,
   ]);
 
   const rememberActiveConversation = useCallback(
@@ -1170,7 +1175,7 @@ const AlterPanel = ({ onClose }: Props) => {
         boardId: pageContext?.boardId || "",
         boardName: pageContext?.boardName || "",
         writeMode: docWriteMode,
-        docType,
+        docType: picks.shape?.id || "",
         guidelineItemIds: docSelectedGuidelineIds,
         currentTitle: current.title || "",
         currentContent: current.content || "",
@@ -1226,7 +1231,7 @@ const AlterPanel = ({ onClose }: Props) => {
         boardId: pageContext?.boardId || "",
         boardName: pageContext?.boardName || "",
         writeMode: activityWriteMode,
-        formType: activityFormType,
+        formType: picks.shape?.id || "",
         guidelineItemIds: activitySelectedGuidelineIds,
         currentTitle: current.title || "",
         currentDescription: current.description || "",
@@ -2308,6 +2313,7 @@ const AlterPanel = ({ onClose }: Props) => {
           context: {
             ...buildContext(skill),
             ...(guidelinesOff(skill) ? { guidelinesOff: true } : {}),
+            ...(prepKind && PREP_KIND_SKILL[prepKind] === skill ? { ...picks.context, guidelineItemIds: guides.picked } : {}),
             ...(opts.notice ? { notice: opts.notice } : {}), // 누른 알림의 글·일정(서버가 미리 읽는다)
             ...(filesOnly ? { filesOnly: true, filesEarlier: earlier } : {}),
             formFiles: formFileNames(pageContext, formFiles),
@@ -3744,7 +3750,6 @@ const AlterPanel = ({ onClose }: Props) => {
     inSyllabusPrep || inEvalPrep || inArchivePrep || inDocPrep || inSourcePrep || inDocReviewPrep ||
     inFormResponsePrep || inActivityPrep || inFormPrep || inGradePrep || inSearchPrep;
 
-  const prepKind = prepKindFromSkill(showPrep, selectedSkill);
   // 계획 카드의 「AI 작업 요청」으로 맡길 일(1b). 학생은 맡기지 않는다.
   const prepAiTask = currentRegistration?.role === "student" ? null : planAiTaskMode(prepKind, { refine: (prepKind === "document" ? docWriteMode : activityWriteMode) === "refine", screen: reviseFromScreen(pageContext), formType: pageContext?.getForm?.()?.formType });
 
@@ -3811,7 +3816,7 @@ const AlterPanel = ({ onClose }: Props) => {
     archiveFillEmptyOnly,
     archiveWriteMode,
     docWriteMode,
-    docTypeLabel: docTypeLabel(docType),
+    shapeLabel: picks.said.shape,
     ownParts: isSourceSkill(selectedSkill) ? sourcePreps[selectedSkill].parts : shownDocLook ? [docLook.said] : [],
     formResponseFieldCount:
       formResponseTargetFieldIds.length > 0
@@ -3819,7 +3824,6 @@ const AlterPanel = ({ onClose }: Props) => {
         : formResponseWritableFields.length,
     formResponseFillEmptyOnly, formResponseWriteMode, formResponseFields: formResponseWritableFields,
     formResponsePastCount: pastResponsesShown(pastResponses),
-    activityFormTypeLabel: activityFormTypeLabel(activityFormType),
     activityWriteMode,
     formWriteMode,
     formTypeLabel: adminFormTypeLabel(
@@ -3839,13 +3843,14 @@ const AlterPanel = ({ onClose }: Props) => {
   });
 
 
+  const common = { shape: picks.said.shape, basis: picks.said.basis, guidelineIds: guides.picked };
   /** 설정 카드 기록용 현재 설정. 학생은 개수만 넣는다(이름·id 없음). */
   const setupSnapshot = (): SetupSnapshot => {
     switch (prepKind) {
       case "search":
         return { searchSeasonScope };
       case "syllabus":
-        return { guidelineIds: syllabusSelectedGuidelineIds };
+        return { ...common };
       case "evaluation":
         return {
           targetLabels:
@@ -3854,7 +3859,7 @@ const AlterPanel = ({ onClose }: Props) => {
           scope: evalScope,
           fillEmptyOnly: evalFillEmptyOnly,
           studentCount: evalSelectedIds.length,
-          guidelineIds: evalSelectedGuidelineIds,
+          ...common,
         };
       case "archive":
         return {
@@ -3875,16 +3880,15 @@ const AlterPanel = ({ onClose }: Props) => {
       case "document":
         return {
           writeMode: docWriteMode,
-          docTypeLabel: docTypeLabel(docType),
           look: shownDocLook ? docLook.said : undefined,
-          guidelineIds: docSelectedGuidelineIds,
+          ...common,
         };
       case "deck":
-        return { deck: deckPrep.said, look: deckPrep.saidLook };
+        return { ...common, deck: deckPrep.said, look: deckPrep.saidLook };
       case "sheet":
-        return { sheetPlace: sheetPrep.said, look: sheetPrep.look.said };
+        return { ...common, sheetPlace: sheetPrep.said, look: sheetPrep.look.said };
       case "site":
-        return { look: sitePrep.look.said };
+        return { ...common, look: sitePrep.look.said };
       case "document-review":
         return {
           guidelineIds: docReviewSelectedGuidelineIds,
@@ -3903,8 +3907,8 @@ const AlterPanel = ({ onClose }: Props) => {
       case "activity":
         return {
           writeMode: activityWriteMode,
-          formTypeLabel: activityFormTypeLabel(activityFormType),
-          guidelineIds: activitySelectedGuidelineIds,
+          mustHave: picks.said.must,
+          ...common,
         };
       case "form":
         return {
@@ -3912,13 +3916,15 @@ const AlterPanel = ({ onClose }: Props) => {
           formTypeLabel: adminFormTypeLabel(
             pageContext?.getForm?.()?.formType || ""
           ),
-          guidelineIds: formSelectedGuidelineIds,
+          look: picks.formLook.said,
+          ...common,
         };
       case "assessment-grade":
         return {
           scope: gradeScope,
           fillEmptyOnly: gradeFillEmptyOnly,
           studentCount: gradeSelectedIds.length,
+          guidelineIds: guides.picked,
         };
       default:
         return {};
@@ -3965,6 +3971,9 @@ const AlterPanel = ({ onClose }: Props) => {
     else if (composerNext === "send") sendDraft();
   };
 
+  const attachDisabled =
+    isWorking || attachUploading || sourceAttachments.length >= 3;
+
   const prepDock = (
     <SkillPrepDock
       prepKind={prepKind}
@@ -3973,6 +3982,10 @@ const AlterPanel = ({ onClose }: Props) => {
       expandedGuidelineId={expandedGuidelineId}
       setExpandedGuidelineId={setExpandedGuidelineId}
       toggleLabel={toggleLabel}
+      picks={picks}
+      files={{ list: sourceAttachments, add: () => fileInputRef.current?.click(), remove: removeAttachment, disabled: attachDisabled }}
+      guides={guides}
+      learning={learning}
       teacherEditableFields={teacherEditableFields}
       allEvalLabels={allEvalLabels}
       evalTargetLabels={evalTargetLabels}
@@ -3989,9 +4002,6 @@ const AlterPanel = ({ onClose }: Props) => {
       selectDefaultStudentBatch={selectDefaultStudentBatch}
       selectAllCandidateStudents={selectAllCandidateStudents}
       clearEvalStudents={() => setEvalSelectedStudentIds([])}
-      evalGuidelineItems={evalGuidelineItems}
-      evalSelectedGuidelineIds={evalSelectedGuidelineIds}
-      setEvalSelectedGuidelineIds={setEvalSelectedGuidelineIds}
       archiveInputFields={archiveInputFields}
       archiveReferenceFields={archiveReferenceFields}
       archiveWriteMode={archiveWriteMode}
@@ -4004,35 +4014,18 @@ const AlterPanel = ({ onClose }: Props) => {
       setArchiveScope={setArchiveScope}
       archiveFillEmptyOnly={archiveFillEmptyOnly}
       setArchiveFillEmptyOnly={setArchiveFillEmptyOnly}
-      archiveGuidelineItems={archiveGuidelineItems}
-      archiveSelectedGuidelineIds={archiveSelectedGuidelineIds}
-      setArchiveSelectedGuidelineIds={setArchiveSelectedGuidelineIds}
       archiveCandidateStudents={archiveCandidateStudents}
       archiveSelectedIds={archiveSelectedIds}
       toggleArchiveStudentId={toggleArchiveStudentId}
       selectDefaultArchiveStudentBatch={selectDefaultArchiveStudentBatch}
       selectAllArchiveCandidateStudents={selectAllArchiveCandidateStudents}
       clearArchiveStudents={() => setArchiveSelectedStudentIds([])}
-      syllabusGuidelineItems={syllabusGuidelineItems}
-      syllabusSelectedGuidelineIds={syllabusSelectedGuidelineIds}
-      setSyllabusSelectedGuidelineIds={setSyllabusSelectedGuidelineIds}
       docWriteMode={docWriteMode}
       setDocWriteMode={setDocWriteMode}
-      docType={docType}
-      setDocType={setDocType}
       deck={deckPrep}
       sheet={sheetPrep}
       siteLook={sitePrep.look}
       docLook={shownDocLook}
-      docGuidelineItems={docGuidelineItems}
-      docSelectedGuidelineIds={docSelectedGuidelineIds}
-      setDocSelectedGuidelineIds={setDocSelectedGuidelineIds}
-      docReviewGuidelineItems={docReviewGuidelineItems}
-      docReviewSelectedGuidelineIds={docReviewSelectedGuidelineIds}
-      setDocReviewSelectedGuidelineIds={setDocReviewSelectedGuidelineIds}
-      docReviewLearningItems={docReviewLearningItems}
-      docReviewSelectedLearningIds={docReviewSelectedLearningIds}
-      setDocReviewSelectedLearningIds={setDocReviewSelectedLearningIds}
       formResponseWritableFields={formResponseWritableFields}
       formResponseWriteMode={formResponseWriteMode}
       setFormResponseWriteMode={setFormResponseWriteMode}
@@ -4041,24 +4034,10 @@ const AlterPanel = ({ onClose }: Props) => {
       pastResponses={pastResponses}
       formResponseTargetFieldIds={formResponseTargetFieldIds}
       setFormResponseTargetFieldIds={setFormResponseTargetFieldIds}
-      formResponseGuidelineItems={formResponseGuidelineItems}
-      formResponseSelectedGuidelineIds={formResponseSelectedGuidelineIds}
-      setFormResponseSelectedGuidelineIds={setFormResponseSelectedGuidelineIds}
       activityWriteMode={activityWriteMode}
       setActivityWriteMode={setActivityWriteMode}
-      activityFormType={activityFormType}
-      setActivityFormType={setActivityFormType}
-      activityGuidelineItems={activityGuidelineItems}
-      activitySelectedGuidelineIds={activitySelectedGuidelineIds}
-      setActivitySelectedGuidelineIds={setActivitySelectedGuidelineIds}
       formWriteMode={formWriteMode}
       setFormWriteMode={setFormWriteMode}
-      formTypeLabel={adminFormTypeLabel(
-        pageContext?.getForm?.()?.formType || ""
-      )}
-      formGuidelineItems={formGuidelineItems}
-      formSelectedGuidelineIds={formSelectedGuidelineIds}
-      setFormSelectedGuidelineIds={setFormSelectedGuidelineIds}
       gradeFillEmptyOnly={gradeFillEmptyOnly}
       setGradeFillEmptyOnly={setGradeFillEmptyOnly}
       gradeScope={gradeScope}
@@ -4073,9 +4052,6 @@ const AlterPanel = ({ onClose }: Props) => {
       setSearchSeasonScope={setSearchSeasonScope}
     />
   );
-
-  const attachDisabled =
-    isWorking || attachUploading || sourceAttachments.length >= 3;
 
   const driveAttach = useDriveAttach({ max: 3 - sourceAttachments.length, accepts: isAlterFileName, onFiles: (files) => void handleAttachFiles(files) });
 

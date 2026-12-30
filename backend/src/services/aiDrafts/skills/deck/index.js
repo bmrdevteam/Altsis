@@ -14,6 +14,7 @@ import {
 } from "../../kernel/index.js";
 import { fixedText, plainChecks } from "../../kernel/checkSection.js";
 import { readableAnswer } from "../../kernel/readableAnswer.js";
+import { loadSkillBasis } from "../../../skillBasis.js";
 import { registerDraftSkill } from "../../registry.js";
 import { DECK_MODES, DECK_NAMES, newTexts, readDeck, strangeNumbers } from "./contract.js";
 import { editTexts, readEdits } from "./edits.js";
@@ -157,7 +158,9 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
 
   try {
     const askTurn = { what: "발표", hasTopic: namesTopic(request, KIND_WORDS), places: mood ? ["느낌"] : [], shape: shape?.name, writeMode: view || prior ? "refine" : "create", sourceText: source, attachments };
-    const turn = { request, source, guide, mood, withPictures, free, together: free && handoff, styled, shape: shapeNote("deck", shape?.id) };
+    // 고른 바탕 자료는 새로 쓸 때만 본다
+    const basis = view || prior ? "" : await (deps.basis || loadSkillBasis)({ skill: SKILL_IDS.DECK_DRAFT, academyId, academy, user, season, school, context });
+    const turn = { request, source: `${source}${basis}`.trim(), guide, mood, withPictures, free, together: free && handoff, styled, shape: shapeNote("deck", shape?.id) };
     const promptFor = (shown) => `${view ? editPrompt({ ...turn, view: shown.text, partial: shown.brief.size + shown.unread.size > 0, look: view.look, wears: view.wears }) : writePrompt(turn)}${prior ? reviseText(prior) : ""}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: view || prior ? "AI가 발표를 고치고 있습니다..." : "AI가 발표를 쓰고 있습니다..." });
@@ -206,7 +209,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
         ...(view && { edits: { key: view.key, ops }, skipped: [...deck.problems, ...missed] }),
         checks: plainChecks([...fixed, ...deck.checks], DECK_NAMES, `${request}\n${source}`),
         // 견줄 자료가 있을 때만 거기 없는 수를 짚는다. 사진 안의 수는 읽을 수 없어 짚지 않는다.
-        numbers: (source || view || prior) && !hasImageAttachments(context) ? strangeNumbers([...editTexts(ops || []), ...newTexts(pages)], `${request}\n${source}\n${view ? viewWords(view) : ""}${prior ? priorWords(prior) : ""}`) : [],
+        numbers: (source || basis || view || prior) && !hasImageAttachments(context) ? strangeNumbers([...editTexts(ops || []), ...newTexts(pages)], `${request}\n${source}\n${basis}\n${view ? viewWords(view) : ""}${prior ? priorWords(prior) : ""}`) : [],
         pictures: pictureCredits(pictures),
       },
     };

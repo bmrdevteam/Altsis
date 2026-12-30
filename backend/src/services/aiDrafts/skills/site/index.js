@@ -15,6 +15,7 @@ import {
 } from "../../kernel/index.js";
 import { plainChecks } from "../../kernel/checkSection.js";
 import { readableAnswer } from "../../kernel/readableAnswer.js";
+import { loadSkillBasis } from "../../../skillBasis.js";
 import { registerDraftSkill } from "../../registry.js";
 import { readSiteDraft, SITE_NAMES } from "./contract.js";
 import { placePhotos, withoutFinds } from "./photos.js";
@@ -66,7 +67,9 @@ export const executeSiteDraftSkill = async ({ academyId, user, academy, season, 
 
   try {
     const askTurn = { what: "홈페이지", hasTopic: namesTopic(request, KIND_WORDS), shape: shape?.name, writeMode: view ? "refine" : "create", sourceText: source, attachments };
-    const turn = { request, source, guide, view: seen, foreign: context.siteForeign === true, picked, today, schoolName: school?.schoolName || "", withPictures, shape: shapeNote("site", shape?.id) };
+    // 고른 바탕 자료는 새로 쓸 때만 본다
+    const basis = view ? "" : await (deps.basis || loadSkillBasis)({ skill: SKILL_IDS.SITE_DRAFT, academyId, academy, user, season, school, context });
+    const turn = { request, source: `${source}${basis}`.trim(), guide, view: seen, foreign: context.siteForeign === true, picked, today, schoolName: school?.schoolName || "", withPictures, shape: shapeNote("site", shape?.id) };
     const prompt = `${sitePrompt(turn)}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: view ? "AI가 홈페이지를 고치고 있습니다..." : "AI가 홈페이지를 쓰고 있습니다..." });
@@ -83,7 +86,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
       if ((again.site || again.ops.length) && again.problems.length < draft.problems.length) draft = again;
     }
 
-    const known = `${request}\n${source}\n${guide}\n${seen}\n${today}\n${school?.schoolName || ""}`;
+    const known = `${request}\n${source}\n${basis}\n${guide}\n${seen}\n${today}\n${school?.schoolName || ""}`;
     const safe = hideStrangeContacts({ site: draft.site, ops: draft.ops }, known);
     const { site, ops } = withoutFinds(safe);
     const asks = picked ?? findLook(SITE_LOOKS, draft.look);

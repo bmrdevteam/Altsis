@@ -5,11 +5,8 @@
 import { readFileSync } from "node:fs";
 import { DRAFT_SHAPES, draftShape } from "./draftShapes.js";
 
-/** 형태가 맞는 양식 종류. 적지 않은 형태는 출력 양식이다. */
-const TYPES = Object.freeze({ timetable: "timetable", syllabus: "syllabus" });
-
 /** 그 형태로 만들 수 있는 양식 종류(timetable·syllabus·print). 모르는 형태면 "" */
-export const formShapeType = (id) => (draftShape("form", id) ? (Object.hasOwn(TYPES, id) ? TYPES[id] : "print") : "");
+export const formShapeType = (id) => draftShape("form", id)?.type ?? "";
 
 const read = (id) => JSON.parse(readFileSync(new URL(`../../data/exemplars/shapes/form/${id}.json`, import.meta.url), "utf8"));
 const EXEMPLARS = Object.freeze(Object.fromEntries(DRAFT_SHAPES.form.map(({ id }) => [id, read(id)])));

@@ -186,10 +186,12 @@ import { keepDesign } from "./aiDrafts/skills/document/design.js";
 import { CHECK_FORMAT, knownFacts, takeCheck } from "./aiDrafts/skills/document/told.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
-import { activityExemplarNote, draftShape, exemplarNote, proposalBodyNote, say, syllabusExemplarNote } from "./aiAlterPublic.js";
+import { activityExemplarNote, draftShape, exemplarNote, proposalBodyNote, say, syllabusExemplarNote, wantedBasis } from "./aiAlterPublic.js";
 import { activityShape, activityShapeGuide, LEARNING_ACTIVITY_TYPES, saidActivityShape } from "./activityShape.js";
 import { ACTIVITY_LINK_RULE, describeActivityLinks, linkActivityFields } from "./activityLinks.js";
 import { loadBoardMaterial, materialSection } from "./skillMaterials.js";
+import { attachedFiles } from "./draftFiles.js";
+import { loadSkillBasis } from "./skillBasis.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
   SKILL_IDS,
@@ -628,7 +630,7 @@ export const executeSyllabusDraftSkill = async ({
   const baseRef = baseCourseDraft({ base, formSyllabus: context?.formSyllabus }).reference;
   const draftContext = {
     ...(context || {}),
-    sourceText: [sourceText, baseRef].filter(Boolean).join("\n\n"),
+    sourceText: [sourceText, baseRef, await loadSkillBasis({ skill: SKILL_IDS.SYLLABUS_DRAFT, academyId, academy, user, season, school, context })].filter(Boolean).join("\n\n"),
     ...(requestedTitle ? { classTitle: requestedTitle } : {}),
     weekCount,
     revisionBlock: revision?.block || "",
@@ -1394,10 +1396,11 @@ export const executeEvaluationDraftSkill = async ({
 
   // 그 수업 보드에서 학생이 실제로 낸 활동 결과(퀴즈 점수·평가 점수·교사 코멘트·서술 답)를 근거로 읽는다.
   // 평가 표의 다른 칸만 보면, 교사가 옮겨 적지 않은 활동은 초안에 닿지 않았다(services/courseActivityEvidence.js).
-  emit("step", { message: "수업 활동 결과 확인 중..." });
   let activity = { byStudent: new Map(), activities: 0 };
+  const readsResults = wantedBasis(SKILL_IDS.EVALUATION_DRAFT, context.basis).includes("results");
+  if (readsResults) emit("step", { message: "수업 활동 결과 확인 중..." });
   try {
-    activity = await loadCourseActivityEvidence({
+    if (readsResults) activity = await loadCourseActivityEvidence({
       academyId,
       syllabusId: String(syllabus._id),
       studentIds: workRows.map((r) => r.studentId),
@@ -1416,7 +1419,8 @@ export const executeEvaluationDraftSkill = async ({
     ...(fillEmptyOnly ? [] : targetLabels),
   ];
   const skippedRows = [];
-  const told = tellsMore(message, targetLabels); // 「모두 텃밭을 가꿨어」처럼 부탁에 내용이 있으면 쓸 것이 있는지 모델이 본다(없으면 「근거 없음」)
+  const files = attachedFiles(context, { use: "record", modelName: resolveModel(resolveProvider(academy.aiProvider), academy.aiModel) });
+  const told = files.given || tellsMore(message, targetLabels); // 「모두 텃밭을 가꿨어」처럼 부탁에 내용이 있으면 쓸 것이 있는지 모델이 본다(없으면 「근거 없음」)
   if (contextLabels.length > 0 || activity.activities > 0) {
     const withEvidence = [];
     for (const r of workRows) {
@@ -1578,7 +1582,7 @@ ${
   (rewriteMode
     ? "참고 평가를 종합해 교사 시점 초안을 새로 작성해 주세요."
     : "빈 칸에 간결한 초안을 작성해 주세요.")
-}
+}${files.section}
 
 ## 출력 형식 (필수)
 - 한 줄에 한 칸씩: 학생ID${EVAL_DRAFT_SEP}항목라벨${EVAL_DRAFT_SEP}초안내용
@@ -1622,7 +1626,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
           onEvent: emit,
           progressLabel: suffix ? `평가 초안 작성 중 (${idx + 1}/${chunks.length}묶음${suffix})` : say("think.label.evalChunk", { done: idx + 1, total: chunks.length }).text,
         }),
-      messages: [{ role: "user", content: prompt }],
+      messages: [{ role: "user", content: await files.content(prompt) }],
       parseOpts: { validIds, validLabels },
       chunkLabel: `${idx + 1}묶음`,
       emit,
@@ -2051,7 +2055,8 @@ export const executeArchiveDraftSkill = async ({
   workRows = workRows.slice(0, maxStudents);
 
   // 근거 관문(평가 초안과 같음): 참고 기록도 요청에 적은 말도 없는 학생은 쓰지 않고 알린다. 전에는 빈 칭찬을 지어 썼다.
-  const told = tellsMore(message, [...targetLabels, archiveLabel]);
+  const files = attachedFiles(context, { use: "record", modelName: resolveModel(resolveProvider(academy.aiProvider), academy.aiModel) });
+  const told = files.given || tellsMore(message, [...targetLabels, archiveLabel]);
   const hasNotes = (r) => told || saysAbout(message, r) || contextLabels.some((label) => !isEmptyEval(r.values?.[label]));
   const skippedRows = writeMode === "perStudent" ? workRows.filter((r) => !hasNotes(r)) : [];
   if (skippedRows.length && skippedRows.length === workRows.length) {
@@ -2147,7 +2152,7 @@ ${contextLabels.join(", ") || "(없음)"}
 ${userHint || "선택 학생 전원에게 쓸 동일한 기록 문구를 작성해 주세요."}
 
 ## 참고(개인 특성이 드러나지 않게 일반화)
-${sampleNotes || "(없음)"}
+${sampleNotes || "(없음)"}${files.section}
 
 ## 출력 형식 (필수)
 - 한 줄에 한 칸: 항목라벨${EVAL_DRAFT_SEP}초안내용
@@ -2162,7 +2167,7 @@ ${sampleNotes || "(없음)"}
         modelName,
         profile,
         systemInstruction: `You are Alter, a school archive drafting assistant. Write ONE shared draft phrase per field for all selected students. Output label${EVAL_DRAFT_SEP}draft lines then END.`,
-        messages: [{ role: "user", content: prompt }],
+        messages: [{ role: "user", content: await files.content(prompt) }],
         onEvent: emit,
         progressLabel: "공통 기록 문구 작성 중",
       });
@@ -2211,7 +2216,7 @@ ${sampleNotes || "(없음)"}
     }
 
     const sharedPrompt = archivePrompt({
-      archiveLabel, schemaLines, contextLabels, fillEmptyOnly, request: userHint, sep: EVAL_DRAFT_SEP,
+      archiveLabel, schemaLines, contextLabels, fillEmptyOnly, request: userHint, files: files.section, sep: EVAL_DRAFT_SEP,
       guidelines: guidelines || defaultSkillGuide(SKILL_IDS.ARCHIVE_DRAFT),
       style: evaluationStyle(rawRows.map((r) => ({ evaluation: r?.values })), targetLabels),
     });
@@ -2269,7 +2274,7 @@ ${studentBlocks}
             onEvent: emit,
             progressLabel: suffix ? `기록 초안 작성 중 (${idx + 1}/${chunks.length}묶음${suffix})` : say("think.label.recordChunk", { done: idx + 1, total: chunks.length }).text,
           }),
-        messages: [{ role: "user", content: prompt }],
+        messages: [{ role: "user", content: await files.content(prompt) }],
         parseOpts: { validIds, validLabels },
         chunkLabel: `${idx + 1}묶음`,
         emit,
@@ -2539,7 +2544,7 @@ export const executeDocumentDraftSkill = async ({
   const picked = draftShape("document", context.docType); // 고르지 않았으면 요청에서 정한다
   const docType = picked?.id || "";
   const docTypeLabel = picked?.name || "문서";
-  const material = writeMode === "create" ? await loadBoardMaterial({ academyId, user, boardId: context.boardId }) : "";
+  const material = writeMode === "create" ? await loadBoardMaterial({ academyId, user, boardId: context.boardId, wanted: wantedBasis(SKILL_IDS.DOCUMENT_DRAFT, context.basis) }) : "";
   const boardName = String(context.boardName || context.label || "").trim();
 
   const currentTitle = String(context.currentTitle || "").trim();
@@ -4110,7 +4115,7 @@ export const executeActivityDraftSkill = async ({
   // 채팅에서 온 요청은 형태가 비어 있다. 요청 말로 짐작해 설문·신청에 수업 안내를 넣지 않게 한다.
   const shape = activityShape(context.formType, saidActivityShape(message) || inferActivityFormType(message));
   const { formType, label: formTypeLabel } = shape;
-  const material = writeMode === "create" ? await loadBoardMaterial({ academyId, user, boardId: context.boardId }) : "";
+  const material = writeMode === "create" ? await loadBoardMaterial({ academyId, user, boardId: context.boardId, wanted: wantedBasis(SKILL_IDS.ACTIVITY_DRAFT, context.basis) }) : "";
   const boardName = String(context.boardName || context.label || "").trim();
 
   const currentSnapshot = truncateText(
@@ -5250,6 +5255,7 @@ export const executeAssessmentGradeSkill = async ({
   const modelName = resolveModel(provider, academy.aiModel);
   let tokenUsage = null;
   const fillEmptyOnly = context.fillEmptyOnly !== false;
+  const files = attachedFiles(context, { use: "grade", modelName });
 
   const gradeOneRow = async (row, index) => {
     const rowId = String(row._id);
@@ -5257,7 +5263,7 @@ export const executeAssessmentGradeSkill = async ({
     const currentDraft = pickCurrentDraftForRow(context, rowId, assessment);
     // 채점 근거(항목·답)는 DB만 쓴다. 화면이 보낸 글을 채점하지 않는다.
     const read = readRow(gradeFields, row.data);
-    const prompt = gradePrompt({ form, fields: gradeFields, guidelines, request: userHint, name: row._respondentName, read, currentDraft });
+    const prompt = gradePrompt({ form, fields: gradeFields, guidelines, request: userHint, files: files.section, name: row._respondentName, read, currentDraft });
 
     const generated = await runEvaluationGeneration({
       provider,
@@ -5265,7 +5271,7 @@ export const executeAssessmentGradeSkill = async ({
       modelName,
       profile,
       systemInstruction: `You are Alter, a school assessment grading assistant. Output only <<<JSON>>> / <<<END>>> with valid grading draft JSON. Use only provided rubric level ids. Do not finalize.`,
-      messages: [{ role: "user", content: prompt }],
+      messages: [{ role: "user", content: await files.content(prompt) }],
       onEvent: emit,
       progressLabel: say("think.label.grade", { done: index + 1, total: workRows.length }).text,
     });

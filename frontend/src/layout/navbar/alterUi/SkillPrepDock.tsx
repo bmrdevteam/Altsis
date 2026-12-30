@@ -1,25 +1,29 @@
 import i18n from "i18n";
-import DeckPrep from "./DeckPrep";
-import type { TDeckPrep } from "./useDeckPrep";
-import SheetPrep, { type TSheetPrep } from "./SheetPrep"; import LookPrep from "./LookPrep"; import type { TLookPrep } from "./useLookPrep"; import { SITE_STYLES } from "components/samples/drawSample"; import { LOOK_IDS } from "components/samples/looks";
-import { activityFormTypes, documentDocTypes } from "./draftLabels";
-import { Dispatch, SetStateAction } from "react";
-import { TAlterFormResponseField, TAlterPageContext } from "contexts/alterContext";
-import { TFormEvaluation } from "types/seasons";
-import { TSchoolFormArchiveField } from "types/schools";
-import {
-  PrepKind,
-} from "./draftUi";
-import GuidelinePicker from "./GuidelinePicker";
+import type { Dispatch, SetStateAction } from "react";
+import { SITE_STYLES } from "components/samples/drawSample";
+import { LOOK_IDS } from "components/samples/looks";
+import type { TAlterFormResponseField, TAlterPageContext } from "contexts/alterContext";
+import type { TFormEvaluation } from "types/seasons";
+import type { TSchoolFormArchiveField } from "types/schools";
+import { deckMore } from "./DeckPrep";
+import type { PrepKind } from "./draftUi";
+import { lookMore } from "./LookPrep";
 import PrepChoices, { type TPrepChoice } from "./PrepChoices";
-import PrepSection, { pickedText } from "./PrepSection";
+import { BasisRow, GuidePicker, guideNames, GuidesRow, ManyOf, MoreRow, mustHaveMore, OneOf, oneOf, ShapeRow, type TBasisFiles, type TGuides, type TMore, type TOption } from "./PrepRows";
+import PrepSection from "./PrepSection";
 import PrepStudents, { type TPrepStudent } from "./PrepStudents";
+import { sheetMore } from "./SheetPrep";
+import type { TSearchSeasonScope } from "./types";
+import type { TDeckPrep } from "./useDeckPrep";
+import type { TLookPrep } from "./useLookPrep";
 import { pastResponsesLabel, type TPastResponses } from "./usePastResponses";
-import { TGuidelineItem, TSearchSeasonScope } from "./types";
-import card from "./ToneCard.module.scss";
+import type { TSetupPicks } from "./useSetupPicks";
+import type { TSheetPrep } from "./useSheetPrep";
 
 export const EVAL_DRAFT_MAX = 30;
 export const EVAL_DRAFT_DEFAULT_BATCH = 8;
+
+type TWriteMode = "create" | "refine";
 
 export type SkillPrepDockProps = {
   prepKind: PrepKind;
@@ -27,11 +31,13 @@ export type SkillPrepDockProps = {
   pageContext: TAlterPageContext | null;
   expandedGuidelineId: string | null;
   setExpandedGuidelineId: Dispatch<SetStateAction<string | null>>;
-  toggleLabel: (
-    label: string,
-    list: string[],
-    setList: (next: string[]) => void
-  ) => void;
+  toggleLabel: (label: string, list: string[], setList: (next: string[]) => void) => void;
+
+  // 스킬이 함께 쓰는 것: 형태·바탕·꼭 넣을 것, 입력창의 첨부, 지침
+  picks: TSetupPicks;
+  files: TBasisFiles;
+  guides: TGuides;
+  learning: TGuides;
 
   // evaluation
   teacherEditableFields: TFormEvaluation;
@@ -50,9 +56,6 @@ export type SkillPrepDockProps = {
   selectDefaultStudentBatch: () => void;
   selectAllCandidateStudents: () => void;
   clearEvalStudents: () => void;
-  evalGuidelineItems: TGuidelineItem[];
-  evalSelectedGuidelineIds: string[];
-  setEvalSelectedGuidelineIds: (next: string[]) => void;
 
   // archive
   archiveInputFields: TSchoolFormArchiveField[];
@@ -67,9 +70,6 @@ export type SkillPrepDockProps = {
   setArchiveScope: (v: "empty" | "all") => void;
   archiveFillEmptyOnly: boolean;
   setArchiveFillEmptyOnly: (v: boolean) => void;
-  archiveGuidelineItems: TGuidelineItem[];
-  archiveSelectedGuidelineIds: string[];
-  setArchiveSelectedGuidelineIds: (next: string[]) => void;
   archiveCandidateStudents: TPrepStudent[];
   archiveSelectedIds: string[];
   toggleArchiveStudentId: (id: string) => void;
@@ -77,60 +77,32 @@ export type SkillPrepDockProps = {
   selectAllArchiveCandidateStudents: () => void;
   clearArchiveStudents: () => void;
 
-  // syllabus
-  syllabusGuidelineItems: TGuidelineItem[];
-  syllabusSelectedGuidelineIds: string[];
-  setSyllabusSelectedGuidelineIds: (next: string[]) => void;
-
   // document
-  docWriteMode: "create" | "refine";
-  setDocWriteMode: (v: "create" | "refine") => void;
-  docType: string;
-  setDocType: (v: string) => void;
-  docGuidelineItems: TGuidelineItem[];
-  docSelectedGuidelineIds: string[];
-  setDocSelectedGuidelineIds: (next: string[]) => void;
+  docWriteMode: TWriteMode;
+  setDocWriteMode: (v: TWriteMode) => void;
 
-  // deck
+  // deck, sheet, site
   deck: TDeckPrep;
-  sheet: TSheetPrep; siteLook: TLookPrep; docLook: TLookPrep | null; // 스타일을 입힐 수 없는 턴이면 null
-  // document-review
-  docReviewGuidelineItems: TGuidelineItem[];
-  docReviewSelectedGuidelineIds: string[];
-  setDocReviewSelectedGuidelineIds: (next: string[]) => void;
-  docReviewLearningItems: TGuidelineItem[];
-  docReviewSelectedLearningIds: string[];
-  setDocReviewSelectedLearningIds: (next: string[]) => void;
-
+  sheet: TSheetPrep;
+  siteLook: TLookPrep;
+  docLook: TLookPrep | null; // 스타일을 입힐 수 없는 턴이면 null
   // form-response
   formResponseWritableFields: TAlterFormResponseField[];
-  formResponseWriteMode: "create" | "refine";
-  setFormResponseWriteMode: (v: "create" | "refine") => void;
+  formResponseWriteMode: TWriteMode;
+  setFormResponseWriteMode: (v: TWriteMode) => void;
   formResponseFillEmptyOnly: boolean;
   setFormResponseFillEmptyOnly: (v: boolean) => void;
   pastResponses?: TPastResponses; // 내가 전에 낸 응답 참고(지난 응답 N건)
   formResponseTargetFieldIds: string[];
   setFormResponseTargetFieldIds: (next: string[]) => void;
-  formResponseGuidelineItems: TGuidelineItem[];
-  formResponseSelectedGuidelineIds: string[];
-  setFormResponseSelectedGuidelineIds: (next: string[]) => void;
 
   // activity
-  activityWriteMode: "create" | "refine";
-  setActivityWriteMode: (v: "create" | "refine") => void;
-  activityFormType: string;
-  setActivityFormType: (v: string) => void;
-  activityGuidelineItems: TGuidelineItem[];
-  activitySelectedGuidelineIds: string[];
-  setActivitySelectedGuidelineIds: (next: string[]) => void;
+  activityWriteMode: TWriteMode;
+  setActivityWriteMode: (v: TWriteMode) => void;
 
   // form (admin)
-  formWriteMode: "create" | "refine";
-  setFormWriteMode: (v: "create" | "refine") => void;
-  formTypeLabel: string;
-  formGuidelineItems: TGuidelineItem[];
-  formSelectedGuidelineIds: string[];
-  setFormSelectedGuidelineIds: (next: string[]) => void;
+  formWriteMode: TWriteMode;
+  setFormWriteMode: (v: TWriteMode) => void;
 
   // grade
   gradeFillEmptyOnly: boolean;
@@ -148,22 +120,6 @@ export type SkillPrepDockProps = {
   searchSeasonScope: TSearchSeasonScope;
   setSearchSeasonScope: (v: TSearchSeasonScope) => void;
 };
-
-type TOption = { id: string; label: string };
-
-/** 하나만 고르는 줄 */
-const OneOf = ({ label, hint, name, options, value, onChange }: { label: string; hint?: string; name: string; options: TOption[]; value: string; onChange: (id: string) => void }) => (
-  <PrepSection label={label} hint={hint} value={options.find((o) => o.id === value)?.label}>
-    <PrepChoices name={name} items={options.map((o) => ({ key: o.id, label: o.label, on: o.id === value, pick: () => onChange(o.id) }))} />
-  </PrepSection>
-);
-
-/** 여럿을 고르는 줄. 고를 것이 없으면 그 까닭을 적는다. */
-const ManyOf = ({ label, hint, items, emptyText, required }: { label: string; hint?: string; items: TPrepChoice[]; emptyText: string; required?: boolean }) => (
-  <PrepSection label={label} hint={hint} required={required && items.length > 0} value={pickedText(items.filter((item) => item.on).map((item) => item.short || item.label))}>
-    {items.length ? <PrepChoices items={items} /> : <p className={card.pickNote}>{emptyText}</p>}
-  </PrepSection>
-);
 
 /** 학생을 고르는 줄 안의 범위: 어느 학생까지 보일지(하나)와 빈 칸만 채우기(켜고 끔) */
 type TScope = { name: string; hint: string; options: TOption[]; value: string; onChange: (id: string) => void; fill: TPrepChoice };
@@ -194,28 +150,20 @@ const StudentsRow = ({ label, hint, scope, ...pick }: StudentsProps) => {
   );
 };
 
-/** 스킬마다의 설정 줄. 펼친 설정 카드(SkillSetupCard)의 안쪽이다. */
+/** 스킬마다의 설정 줄. 펼친 설정 카드(SkillSetupCard)의 안쪽이다. 차례는 어디서나 같다: 대상, 바탕, 지침, 더 보기. */
 const SkillPrepDock = (p: SkillPrepDockProps) => {
-  const { prepKind } = p;
+  const { prepKind, picks, files } = p;
+  const guideState = { loading: p.skillSettingsLoading, opened: p.expandedGuidelineId, onOpen: (key: string) => p.setExpandedGuidelineId((cur) => (cur === key ? null : key)) };
+  const guides = <GuidesRow {...p.guides} {...guideState} />;
+  const basis = (more: Pick<Parameters<typeof BasisRow>[0], "hint" | "more" | "always" | "named" | "children"> = {}) => <BasisRow picks={picks} files={files} {...more} />;
 
-  /** 지침(또는 학습정보)을 고르는 줄 */
-  const guides = (hint: string, emptyText: string, items: TGuidelineItem[], picked: string[], setPicked: (next: string[]) => void, more: { label?: string; keyPrefix?: string; loadingText?: string } = {}) => (
-    <PrepSection label={more.label || i18n.t("alter:prep.guidelines")} hint={hint} value={pickedText(items.filter((item) => picked.includes(item._id)).map((item) => item.title))}>
-      <GuidelinePicker
-        items={items}
-        selectedIds={picked}
-        expandedId={p.expandedGuidelineId}
-        loading={p.skillSettingsLoading}
-        loadingText={more.loadingText}
-        expandKeyPrefix={more.keyPrefix}
-        emptyText={emptyText}
-        onToggleChecked={(id) => p.toggleLabel(id, picked, setPicked)}
-        onToggleExpanded={(key) => p.setExpandedGuidelineId((cur) => (cur === key ? null : key))}
-      />
-    </PrepSection>
-  );
   const fieldName = (field: { label: string; type?: string }) => (field.type && field.type !== "input" ? `${field.label} (${field.type})` : field.label);
-  const writeNew = { id: "create", label: i18n.t("alter:prep.writeNew") };
+  /** 「작성」: 새로 쓰거나 있는 것을 고친다 */
+  const writing = (name: string, value: TWriteMode, onChange: (mode: TWriteMode) => void, refine = i18n.t("alter:prep.refine")): TMore => {
+    const options = [{ id: "create", label: i18n.t("alter:prep.writeNew") }, { id: "refine", label: refine }];
+    return { label: i18n.t("alter:prep.writeMode"), said: value === "refine" ? refine : "", body: oneOf(name, options, value, (id) => onChange(id as TWriteMode)) };
+  };
+  const webPictures = (on: boolean, pick: () => void): TPrepChoice => ({ key: "pictures", label: i18n.t("alter:prep.webPictures"), on, pick });
 
   switch (prepKind) {
     case "search":
@@ -236,29 +184,70 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
     case "document":
       return (
         <>
-          <OneOf label={i18n.t("alter:prep.writeMode")} hint={i18n.t("alter:prep.docNote")} name="docWriteMode" value={p.docWriteMode} onChange={(id) => p.setDocWriteMode(id as "create" | "refine")} options={[writeNew, { id: "refine", label: i18n.t("alter:prep.refineText") }]} />
-          <OneOf label={i18n.t("alter:prep.docShape")} hint={i18n.t("alter:prep.docShapeHint")} name="docType" value={p.docType} onChange={p.setDocType} options={documentDocTypes()} />
-          {p.docLook ? <LookPrep look={p.docLook} styles={LOOK_IDS} without="none" /> : null}
-          {guides(i18n.t("alter:prep.docGuideHint"), i18n.t("alter:prep.docGuideEmpty"), p.docGuidelineItems, p.docSelectedGuidelineIds, p.setDocSelectedGuidelineIds)}
+          {picks.fresh ? <ShapeRow kind={prepKind} picks={picks} /> : null}
+          {basis()}
+          {guides}
+          <MoreRow items={[p.docLook && lookMore({ look: p.docLook, styles: LOOK_IDS, without: "none" }), writing("docWriteMode", p.docWriteMode, p.setDocWriteMode)]} />
         </>
       );
 
     case "deck":
-      return <DeckPrep deck={p.deck} />;
+      return (
+        <>
+          {picks.fresh ? <ShapeRow kind={prepKind} picks={picks} /> : null}
+          {basis({ more: p.deck.canFind ? [webPictures(p.deck.pictures, () => p.deck.setPictures(!p.deck.pictures))] : [] })}
+          {guides}
+          <MoreRow items={deckMore(p.deck)} />
+        </>
+      );
+
     case "sheet":
-      return <SheetPrep sheet={p.sheet} />;
+      return (
+        <>
+          {picks.fresh ? <ShapeRow kind={prepKind} picks={picks} /> : null}
+          {basis()}
+          {guides}
+          <MoreRow items={sheetMore(p.sheet)} />
+        </>
+      );
+
     case "site":
-      return <LookPrep look={p.siteLook} styles={SITE_STYLES} />;
+      return (
+        <>
+          {picks.fresh ? <ShapeRow kind={prepKind} picks={picks} /> : null}
+          {basis({ more: picks.canFind ? [webPictures(picks.sitePictures, () => picks.setSitePictures(!picks.sitePictures))] : [] })}
+          {guides}
+          <MoreRow items={[lookMore({ look: p.siteLook, styles: SITE_STYLES })]} />
+        </>
+      );
+
+    case "form": {
+      const openType = p.pageContext?.pageType === "form-editor" ? p.pageContext.getForm?.()?.formType : undefined;
+      return (
+        <>
+          {picks.fresh ? <ShapeRow kind={prepKind} picks={picks} type={openType} /> : null}
+          {basis({ always: [i18n.t("alter:prep.schoolData")] })}
+          {guides}
+          <MoreRow items={[lookMore({ look: picks.formLook, styles: LOOK_IDS, without: "plain" }), writing("formWriteMode", p.formWriteMode, p.setFormWriteMode, i18n.t("alter:prep.partOnly"))]} />
+        </>
+      );
+    }
+
+    case "activity":
+      return (
+        <>
+          <ShapeRow kind={prepKind} picks={picks} />
+          {basis()}
+          {guides}
+          <MoreRow items={[picks.fresh && mustHaveMore(picks), writing("activityWriteMode", p.activityWriteMode, p.setActivityWriteMode)]} />
+        </>
+      );
 
     case "document-review":
       return (
         <>
-          {guides(i18n.t("alter:prep.reviewGuideHint"), i18n.t("alter:prep.reviewGuideEmpty"), p.docReviewGuidelineItems, p.docReviewSelectedGuidelineIds, p.setDocReviewSelectedGuidelineIds, { label: i18n.t("alter:prep.reviewGuidelines") })}
-          {guides(i18n.t("alter:prep.learningHint"), i18n.t("alter:prep.learningEmpty"), p.docReviewLearningItems, p.docReviewSelectedLearningIds, p.setDocReviewSelectedLearningIds, {
-            label: i18n.t("alter:guide.learning"),
-            keyPrefix: "learning-",
-            loadingText: i18n.t("alter:prep.learningLoading"),
-          })}
+          {basis({ named: guideNames(p.learning), children: p.learning.items.length ? <GuidePicker {...p.learning} {...guideState} prefix="learning-" /> : null })}
+          {guides}
         </>
       );
 
@@ -271,46 +260,26 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
         p.setFormResponseTargetFieldIds(next.length === all.length ? [] : next);
       };
       const past = p.pastResponses;
-      const applied: TPrepChoice[] = [
-        { label: i18n.t("alter:prep.emptyOnly"), on: p.formResponseFillEmptyOnly, pick: () => p.setFormResponseFillEmptyOnly(!p.formResponseFillEmptyOnly) },
-        ...(past && past.count > 0 ? [{ key: "past", label: pastResponsesLabel(past.count), on: past.use, pick: () => past.setUse(!past.use) }] : []),
-      ];
       return (
         <>
-          <OneOf label={i18n.t("alter:prep.writeMode")} hint={i18n.t("alter:prep.responseModeHint")} name="formResponseWriteMode" value={p.formResponseWriteMode} onChange={(id) => p.setFormResponseWriteMode(id as "create" | "refine")} options={[writeNew, { id: "refine", label: i18n.t("alter:prep.fillOrRefine") }]} />
           <ManyOf
-            label={i18n.t("alter:prep.targets")}
+            label={i18n.t("alter:prep.cells")}
             hint={i18n.t("alter:prep.responseTargetsHint")}
             emptyText={i18n.t("alter:prep.noResponseFields")}
+            also={p.formResponseFillEmptyOnly ? i18n.t("alter:prep.emptyOnly") : ""}
             items={p.formResponseWritableFields.map((field) => ({ key: field.fieldId, label: field.label || field.fieldId, on: chosen.includes(field.fieldId), pick: () => toggle(field.fieldId) }))}
-          />
-          <ManyOf label={i18n.t("alter:prep.applyMode")} items={applied} emptyText="" />
-          {guides(i18n.t("alter:prep.responseGuideHint"), i18n.t("alter:prep.responseGuideEmpty"), p.formResponseGuidelineItems, p.formResponseSelectedGuidelineIds, p.setFormResponseSelectedGuidelineIds)}
+          >
+            <PrepChoices items={[{ label: i18n.t("alter:prep.emptyOnly"), on: p.formResponseFillEmptyOnly, pick: () => p.setFormResponseFillEmptyOnly(!p.formResponseFillEmptyOnly) }]} />
+          </ManyOf>
+          {basis({ more: past && past.count > 0 ? [{ key: "past", label: pastResponsesLabel(past.count), on: past.use, pick: () => past.setUse(!past.use) }] : [] })}
+          {guides}
+          <MoreRow items={[writing("formResponseWriteMode", p.formResponseWriteMode, p.setFormResponseWriteMode)]} />
         </>
       );
     }
 
-    case "activity":
-      return (
-        <>
-          <OneOf label={i18n.t("alter:prep.writeMode")} hint={i18n.t("alter:prep.activityNote")} name="activityWriteMode" value={p.activityWriteMode} onChange={(id) => p.setActivityWriteMode(id as "create" | "refine")} options={[writeNew, { id: "refine", label: i18n.t("alter:prep.refineForm") }]} />
-          <OneOf label={i18n.t("alter:prep.activityShape")} hint={i18n.t("alter:prep.activityShapeHint")} name="activityFormType" value={p.activityFormType} onChange={p.setActivityFormType} options={activityFormTypes()} />
-          {guides(i18n.t("alter:prep.activityGuideHint"), i18n.t("alter:prep.activityGuideEmpty"), p.activityGuidelineItems, p.activitySelectedGuidelineIds, p.setActivitySelectedGuidelineIds)}
-        </>
-      );
-
-    case "form":
-      return (
-        <>
-          <OneOf label={i18n.t("alter:prep.writeMode")} hint={i18n.t(p.pageContext?.applyFormDraft ? "alter:prep.formNoteEditor" : "alter:prep.formNoteNew")} name="formWriteMode" value={p.formWriteMode} onChange={(id) => p.setFormWriteMode(id as "create" | "refine")} options={[writeNew, { id: "refine", label: i18n.t("alter:prep.partOnly") }]} />
-          <PrepSection label={i18n.t("alter:prep.formType")} hint={i18n.t("alter:prep.formTypeHint")} value={p.formTypeLabel || i18n.t("alter:aiTask.kind.form")}>
-            {null}
-          </PrepSection>
-          {guides(i18n.t("alter:prep.formGuideHint"), i18n.t("alter:prep.formGuideEmpty"), p.formGuidelineItems, p.formSelectedGuidelineIds, p.setFormSelectedGuidelineIds)}
-        </>
-      );
-
-    case "assessment-grade":
+    case "assessment-grade": {
+      const rubrics = new Set((p.pageContext?.getAssessmentGradeContext?.()?.fields || []).flatMap((field) => field.rubrics.map(({ id }) => id))).size;
       return (
         <>
           <StudentsRow
@@ -335,11 +304,19 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             onSelectAll={p.selectAllGradeCandidateStudents}
             onClear={p.clearGradeStudents}
           />
+          {basis({ always: rubrics ? [i18n.t(rubrics === 1 ? "alter:prep.rubricOne" : "alter:prep.rubricMany", { n: rubrics })] : [] })}
+          {guides}
         </>
       );
+    }
 
     case "syllabus":
-      return guides(i18n.t("alter:prep.syllabusGuideHint"), i18n.t("alter:prep.syllabusGuideEmpty"), p.syllabusGuidelineItems, p.syllabusSelectedGuidelineIds, p.setSyllabusSelectedGuidelineIds);
+      return (
+        <>
+          {basis()}
+          {guides}
+        </>
+      );
 
     case "evaluation":
       return (
@@ -372,13 +349,11 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             onSelectAll={p.selectAllCandidateStudents}
             onClear={p.clearEvalStudents}
           />
-          <ManyOf
-            label={i18n.t("alter:prep.references")}
-            hint={i18n.t("alter:prep.evalRefHint")}
-            emptyText={i18n.t("alter:prep.noReferences")}
-            items={p.allEvalLabels.map((label) => ({ key: label, short: label, label: p.evalTargetLabels.includes(label) ? `${label}${i18n.t("alter:prep.targetExisting")}` : label, on: p.evalContextLabels.includes(label), pick: () => p.toggleLabel(label, p.evalContextLabels, p.setEvalContextLabels) }))}
-          />
-          {guides(i18n.t("alter:prep.evalGuideHint"), i18n.t("alter:prep.evalGuideEmpty"), p.evalGuidelineItems, p.evalSelectedGuidelineIds, p.setEvalSelectedGuidelineIds)}
+          {basis({
+            hint: i18n.t("alter:prep.evalRefHint"),
+            more: p.allEvalLabels.map((label) => ({ key: label, short: label, label: p.evalTargetLabels.includes(label) ? `${label}${i18n.t("alter:prep.targetExisting")}` : label, on: p.evalContextLabels.includes(label), pick: () => p.toggleLabel(label, p.evalContextLabels, p.setEvalContextLabels) })),
+          })}
+          {guides}
         </>
       );
 
@@ -416,24 +391,18 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             onSelectAll={p.selectAllArchiveCandidateStudents}
             onClear={p.clearArchiveStudents}
           />
-          <OneOf
-            label={i18n.t("alter:prep.writeMode")}
-            hint={i18n.t("alter:prep.archiveNote")}
-            name="archiveWriteMode"
-            value={p.archiveWriteMode}
-            onChange={(id) => p.setArchiveWriteMode(id as "perStudent" | "sameText")}
-            options={[
-              { id: "perStudent", label: i18n.t("alter:prep.perStudent") },
-              { id: "sameText", label: i18n.t("alter:prep.sameText") },
-            ]}
+          {basis({
+            hint: i18n.t("alter:prep.archiveRefHint"),
+            more: p.archiveReferenceFields.map((field) => ({ key: field.label, label: fieldName(field), on: p.archiveContextLabels.includes(field.label), pick: () => p.toggleLabel(field.label, p.archiveContextLabels, p.setArchiveContextLabels) })),
+          })}
+          {guides}
+          <MoreRow
+            items={[{
+              label: i18n.t("alter:prep.wording"),
+              said: p.archiveWriteMode === "sameText" ? i18n.t("alter:prep.sameText") : "",
+              body: oneOf("archiveWriteMode", [{ id: "perStudent", label: i18n.t("alter:prep.perStudent") }, { id: "sameText", label: i18n.t("alter:prep.sameText") }], p.archiveWriteMode, (id) => p.setArchiveWriteMode(id as "perStudent" | "sameText")),
+            }]}
           />
-          <ManyOf
-            label={i18n.t("alter:prep.references")}
-            hint={i18n.t("alter:prep.archiveRefHint")}
-            emptyText={i18n.t("alter:prep.noReferences")}
-            items={p.archiveReferenceFields.map((field) => ({ key: field.label, label: fieldName(field), on: p.archiveContextLabels.includes(field.label), pick: () => p.toggleLabel(field.label, p.archiveContextLabels, p.setArchiveContextLabels) }))}
-          />
-          {guides(i18n.t("alter:prep.archiveGuideHint"), i18n.t("alter:prep.archiveGuideEmpty"), p.archiveGuidelineItems, p.archiveSelectedGuidelineIds, p.setArchiveSelectedGuidelineIds)}
         </>
       );
 

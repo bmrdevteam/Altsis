@@ -6,7 +6,8 @@
  */
 import fs from "fs";
 import path from "path";
-import { ACTIVITY_GROUPS, DRAFT_SHAPES } from "../../src/alter/core/draftShapes.js";
+import { ACTIVITY_GROUPS, ACTIVITY_MUST, DRAFT_SHAPES } from "../../src/alter/core/draftShapes.js";
+import { BASIS_KINDS } from "../../src/alter/core/draftBasis.js";
 import { PANEL_WORD_ROOTS, PANEL_WORDS } from "../../src/alter/core/panelWords.js";
 import { SAYING_TABLE } from "../../src/alter/core/sayings.js";
 import { SAYING_ROOTS, sayingDictionary } from "../../src/alter/core/sayingTable.js";
@@ -77,8 +78,9 @@ const shapeLists = ({ setupWord }) => {
     if (!known.has(name)) throw new Error(`형태의 이름이 낱말 표(setupWord)에 없습니다: ${name}`);
     return name;
   };
+  Object.values(BASIS_KINDS).forEach(({ name }) => word(name));
   return Object.fromEntries(
-    Object.entries(DRAFT_SHAPES).map(([kind, list]) => [kind, list.map(({ id, name, group }) => ({ id, name: word(name), ...(group && { group: word(ACTIVITY_GROUPS[group]) }) }))]),
+    Object.entries({ ...DRAFT_SHAPES, must: ACTIVITY_MUST }).map(([kind, list]) => [kind, list.map(({ id, name, group, type }) => ({ id, name: word(name), ...(type && { type }), ...(group && { group: word(ACTIVITY_GROUPS[group]) }) }))]),
   );
 };
 

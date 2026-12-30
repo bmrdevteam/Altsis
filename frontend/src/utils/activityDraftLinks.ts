@@ -27,3 +27,33 @@ export const renameFieldLinks = <T extends TLinked>(field: T, renamed: ReadonlyM
   const conditions = displayCondition.conditions.map((one) => ({ ...one, fieldId: renamed.get(one.fieldId) ?? one.fieldId }));
   return { ...field, displayCondition: { ...displayCondition, conditions } };
 };
+
+export const sameLabel = (label: unknown) =>
+  String(label || "").replace(/\s+/g, "").replace(/[*:：]$/, "").toLowerCase();
+
+/**
+ * 초안 문항이 지금 문항과 이름·형식이 같으면 지금 문항의 id를 이어 쓴다(#765).
+ * 새 id를 붙이면 저장할 때 그 문항이 지워진 것으로 보여 이미 받은 응답이 문항과 끊긴다.
+ */
+export const keepActivityFieldIds = <T extends { _id: string; label?: string; type?: string }>(
+  current: { _id?: string; label?: string; type?: string }[],
+  next: T[]
+): T[] => {
+  const used = new Set<string>();
+  const renamed = new Map<string, string>();
+  const kept = next.map((field) => {
+    const match = (current || []).find(
+      (f) =>
+        f?._id &&
+        !used.has(String(f._id)) &&
+        f.type === field.type &&
+        sameLabel(f.label) &&
+        sameLabel(f.label) === sameLabel(field.label)
+    );
+    if (!match?._id) return field;
+    used.add(String(match._id));
+    renamed.set(String(field._id), String(match._id));
+    return { ...field, _id: String(match._id) };
+  });
+  return kept.map((field) => renameFieldLinks(field, renamed));
+};

@@ -35,11 +35,15 @@ type Props = {
   value?: string;
   /** 비어 있으면 시작할 수 없는 줄. 비었을 때 붉게 「고르기」라 적고 펼쳐 둔다. */
   required?: boolean;
+  /** 결과를 크게 바꾸는 줄 */
+  strong?: boolean;
+  /** 덜 바꾸는 줄 */
+  quiet?: boolean;
   children: ReactNode;
 };
 
 /** 설정 한 줄: 이름과 지금 값만 보이고, 누르면 그 자리에서 고르는 칩이 열린다. 글씨·간격은 이 틀(card.pick)이 정한다. */
-const PrepSection = ({ label, hint, value = "", required, children }: Props) => {
+const PrepSection = ({ label, hint, value = "", required, strong, quiet, children }: Props) => {
   const row = useContext(OpenRow);
   const id = useId();
   const [told, setTold] = useState(false);
@@ -47,7 +51,7 @@ const PrepSection = ({ label, hint, value = "", required, children }: Props) => 
   const open = !row || row.open === id || (missing && row.open === null);
   return (
     <div>
-      <button type="button" className={card.row} aria-expanded={open} aria-controls={id} onClick={(event) => {
+      <button type="button" className={[card.row, strong && card.strong, quiet && card.quiet].filter(Boolean).join(" ")} aria-expanded={open} aria-controls={id} onClick={(event) => {
           row?.setOpen(open ? "" : id);
           if (!open) showOpened(event, id);
         }}>

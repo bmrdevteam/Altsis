@@ -61,14 +61,30 @@ export const DRAFT_SHAPES = Object.freeze({
     { id: "project", name: "수업과 프로젝트" },
   ]),
   form: shapes([
-    { id: "timetable", name: "시간표" },
-    { id: "syllabus", name: "강의계획서" },
-    { id: "grades", name: "성적표" },
-    { id: "record", name: "생활기록부" },
-    { id: "award", name: "상장과 수료증" },
-    { id: "certificate", name: "증명서" },
+    // type: 이 형태로 만들 수 있는 양식 종류. 열린 양식의 종류가 다르면 고를 수 없다
+    { id: "timetable", name: "시간표", type: "timetable" },
+    { id: "syllabus", name: "강의계획서", type: "syllabus" },
+    { id: "grades", name: "성적표", type: "print" },
+    { id: "record", name: "생활기록부", type: "print" },
+    { id: "award", name: "상장과 수료증", type: "print" },
+    { id: "certificate", name: "증명서", type: "print" },
   ]),
 });
+
+/** 활동에 「꼭 넣을 것」. 지시문에 실리는 말은 services/activityShape.js에 있다. */
+export const ACTIVITY_MUST = shapes([
+  { id: "file", name: "파일" },
+  { id: "link", name: "링크" },
+  { id: "drawing", name: "손그림" },
+  { id: "location", name: "위치" },
+  { id: "signature", name: "서명" },
+  { id: "aiChat", name: "AI 챗봇" },
+  { id: "userSelect", name: "사용자 선택" },
+  { id: "weekday", name: "요일마다" },
+  { id: "share", name: "결과 공유" },
+  { id: "seats", name: "선착순·예약" },
+  { id: "showWhen", name: "조건부 표시" },
+]);
 
 /** 고른 형태. 모르는 값이면 null */
 export const draftShape = (kind, id) => DRAFT_SHAPES[kind]?.find((one) => one.id === id) ?? null;

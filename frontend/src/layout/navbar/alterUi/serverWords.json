@@ -361,7 +361,26 @@
     "성적표": "shapeReportCard",
     "생활기록부": "shapeRecord",
     "상장과 수료증": "shapeAward",
-    "증명서": "shapeCertificate"
+    "증명서": "shapeCertificate",
+    "수업 계획": "basisPlan",
+    "최근 활동": "basisPast",
+    "학생 명단": "basisRoster",
+    "보드 글": "basisPosts",
+    "학기 일정": "basisCalendar",
+    "활동 결과": "basisResults",
+    "웹 그림": "basisPictures",
+    "꼭 넣을 것": "must",
+    "파일": "mustFile",
+    "링크": "mustLink",
+    "손그림": "mustDrawing",
+    "위치": "mustLocation",
+    "서명": "mustSignature",
+    "AI 챗봇": "mustAiChat",
+    "사용자 선택": "mustUserSelect",
+    "요일마다": "mustWeekday",
+    "결과 공유": "mustShare",
+    "선착순·예약": "mustSeats",
+    "조건부 표시": "mustShowWhen"
   },
   "shapes": {
     "document": [
@@ -414,12 +433,25 @@
       { "id": "project", "name": "수업과 프로젝트" }
     ],
     "form": [
-      { "id": "timetable", "name": "시간표" },
-      { "id": "syllabus", "name": "강의계획서" },
-      { "id": "grades", "name": "성적표" },
-      { "id": "record", "name": "생활기록부" },
-      { "id": "award", "name": "상장과 수료증" },
-      { "id": "certificate", "name": "증명서" }
+      { "id": "timetable", "name": "시간표", "type": "timetable" },
+      { "id": "syllabus", "name": "강의계획서", "type": "syllabus" },
+      { "id": "grades", "name": "성적표", "type": "print" },
+      { "id": "record", "name": "생활기록부", "type": "print" },
+      { "id": "award", "name": "상장과 수료증", "type": "print" },
+      { "id": "certificate", "name": "증명서", "type": "print" }
+    ],
+    "must": [
+      { "id": "file", "name": "파일" },
+      { "id": "link", "name": "링크" },
+      { "id": "drawing", "name": "손그림" },
+      { "id": "location", "name": "위치" },
+      { "id": "signature", "name": "서명" },
+      { "id": "aiChat", "name": "AI 챗봇" },
+      { "id": "userSelect", "name": "사용자 선택" },
+      { "id": "weekday", "name": "요일마다" },
+      { "id": "share", "name": "결과 공유" },
+      { "id": "seats", "name": "선착순·예약" },
+      { "id": "showWhen", "name": "조건부 표시" }
     ]
   }
 }

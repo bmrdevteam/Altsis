@@ -16,6 +16,7 @@ import {
 } from "../../kernel/index.js";
 import { plainChecks } from "../../kernel/checkSection.js";
 import { readableAnswer } from "../../kernel/readableAnswer.js";
+import { loadSkillBasis } from "../../../skillBasis.js";
 import { registerDraftSkill } from "../../registry.js";
 import { figureValues } from "./calc.js";
 import { readSheetDraft, SHEET_LIMITS, SHEET_NAMES, SHEET_PLACES, unknownNumbers } from "./contract.js";
@@ -84,13 +85,14 @@ export const executeSheetDraftSkill = async ({ academyId, user, academy, season,
     logAIUsage(academyId, { user, provider, model: modelName, feature: PROFILE.feature, success, errorCode, tokenUsage });
 
   try {
-    const known = `${request}\n${source}\n${viewText(view)}`;
+    const basis = await (deps.basis || loadSkillBasis)({ skill: SKILL_IDS.SHEET_DRAFT, academyId, academy, user, season, school, context });
+    const known = `${request}\n${source}\n${basis}\n${viewText(view)}`;
     // 시트에는 명렬표가 많다. 이름은 바꿔 보내고 답에서 되돌린다(다른 AI 앱에 맡길 때는 그 길이 가린다).
     const people = context.aiTaskHandoff ? [] : await (deps.people || schoolPeople)(academyId);
     const aliases = {};
     const hide = (text) => hidePeople(text, people, aliases).text;
     const askTurn = { what: "시트", hasTopic: namesTopic(request, KIND_WORDS), shape: shape?.name, writeMode: isBlankView(view) ? "create" : "refine", sourceText: source, attachments };
-    const turn = { request: hide(request), source: hide(source), view: hide(viewText(view)), guide, today, styled, shape: shapeNote("sheet", shape?.id) };
+    const turn = { request: hide(request), source: hide(`${source}${basis}`.trim()), view: hide(viewText(view)), guide, today, styled, shape: shapeNote("sheet", shape?.id) };
     const prompt = `${inPages ? pagesPrompt(turn) : sheetPrompt({ ...turn, blank: isBlankView(view), place })}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: "AI가 시트를 쓰고 있습니다..." });
