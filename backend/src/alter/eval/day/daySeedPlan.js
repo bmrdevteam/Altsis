@@ -12,7 +12,7 @@
 import { DAY_WORLD, PERIODS, resolveDay } from "./dayWorld.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
+export const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
 /** 실행일(KST)이 속한 주의 월요일. 오늘이 월요일이면 오늘. */
 export const thisMondayFrom = (now = Date.now()) => {
@@ -102,7 +102,7 @@ const evaluationOf = (course, studentKey, index) => {
   };
 };
 
-const ROOMS = {
+export const ROOMS = {
   sci2: "과학실",
   sci1: "과학실",
   proj2: "2-1 교실",
@@ -111,7 +111,7 @@ const ROOMS = {
   math2b: "2-2 교실",
   pe2: "체육관",
 };
-const SUBJECTS = {
+export const SUBJECTS = {
   sci2: ["과학"],
   sci1: ["과학"],
   proj2: ["창의적 체험활동"],

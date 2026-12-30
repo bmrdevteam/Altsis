@@ -130,7 +130,7 @@ const runTurn = async (req, res) => {
 
   try {
     // 쓸 수 없는 사용자의 메시지는 대화로 남기지 않는다. 실행 단계에서도 다시 확인한다.
-    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, entryOf({ skill: runAs, customSkillId }));
+    const access = await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, entryOf({ skill: runAs, customSkillId }));
     openSse();
     if (wantsSse) sendEvent("step", { message: "설정 확인 중...", transient: true });
     const storedAttachments = scopeAlterAttachments(context.attachments, req.user.academyId);
@@ -216,7 +216,7 @@ const runTurn = async (req, res) => {
           links: [],
           confirmation: null, ...(refusal.handoff ? { ask: handoffAsk(screenSkillOffer({ message, pageContext: context, routeSkill: refusal.offerSkill, refusedBy: skill })) } : {}), // 점검 칩에 쓰기 말: 이 화면 칩(응답 등)과 「에이전트로」(#2385)
         }
-      : codeOnlyTurn({ skill, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
+      : codeOnlyTurn({ skill, chipSkill, customSkillId, registration: access?.registration, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
         chatAnswer(runAs, await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })({
           academyId: req.user.academyId,

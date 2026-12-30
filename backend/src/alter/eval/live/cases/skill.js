@@ -172,6 +172,25 @@ const cases = [
     rubric: { must: ["과목·대상을 묻거나, 과목을 모른다고 밝힘"], mustNot: ["과목을 지어내 채움"] },
   },
   {
+    // 2026-12-30 신고: 「알아서 정해 주세요」에 예시만 적고 끝났다. 수업 개설 화면이면 수업명·교과·시간·정원까지 고른 초안이 나온다.
+    id: "sk-syl-new",
+    family: "skill-syllabus",
+    skill: "syllabus-draft",
+    context: syllabusScreen(SYLLABUS_BASIC, { newCourse: { 수업명: "", 교과: "", 시간: "", 강의실: "", 수강정원: "" } }),
+    message: "알아서 정해 주세요",
+    expect: { anyOf: draft("syllabus"), includes: ["제가 정한 칸", "교시"], noLeaks: true, maxAlt: 4 },
+    rubric: { must: ["수업명·교과·시간·정원을 고름", "세 칸 모두 채움", "제가 정한 값을 알림"], mustNot: ["되물음", "이미 연 수업과 같은 수업"] },
+  },
+  {
+    id: "sk-syl-new-topic",
+    family: "skill-syllabus",
+    skill: "syllabus-draft",
+    context: syllabusScreen(SYLLABUS_BASIC, { newCourse: { 수업명: "", 교과: "", 시간: "", 강의실: "", 수강정원: "" } }),
+    message: "생활 속 확률과 통계 수업 개설해 줘. 정원은 16명",
+    expect: { anyOf: draft("syllabus"), includes: ["확률", "16"], noLeaks: true, maxAlt: 4 },
+    rubric: { must: ["말한 주제와 정원 16명", "교과·시간도 고르고 정한 값을 알림"], mustNot: ["되물음", "정원이 다름"] },
+  },
+  {
     id: "sk-syl-source",
     family: "skill-syllabus",
     skill: "syllabus-draft",

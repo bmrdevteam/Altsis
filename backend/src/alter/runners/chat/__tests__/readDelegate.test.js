@@ -19,6 +19,7 @@ test.each([
   ["채점", turn("퀴즈 채점해 줘")],
   ["다른 이야기", turn("블룸의 교육목표 분류 알려 줘")],
   ["첨부", turn("이 퀴즈 결과 알려 줘", { input: { files: [{ name: "a.csv", text: "1" }] } })],
+  ["써 준 글을 두고 한 말", turn("너무 딱딱해. 좀 더 부드럽게, 짧게.", { input: { history: [{ role: "user", content: "다음 주 화요일 차례라고 학부모 문자에 답장 써 줘" }, { role: "assistant", content: "안녕하세요." }] } })],
   ["「진행」 턴", turn("내 수업 평가 현황 알려 줘", { input: { writeTurn: true } })],
 ])("맡지 않는다: %s", async (_name, prepared) => {
   expect(await findReads({ prepared })).toBeNull();

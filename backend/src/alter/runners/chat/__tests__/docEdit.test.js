@@ -106,12 +106,48 @@ test("스킬이 새로 쓴 글도 셈을 확인하고 틀린 줄만 고친다", 
 test.each([
   ["고치는 말", turn("도착을 12시 50분으로 바꿔 줘"), true],
   ["묻는 말", turn("도착이 몇 시야?"), false],
+  ["고치라는 동사 없이 문서를 두고 한 말", turn("너무 딱딱해. 좀 더 부드럽게, 짧게."), true],
+  ["다른 일을 묻는 말", turn("내일 뭐 있어"), false],
   ["보드에 올리는 말", turn("이 내용으로 공지 보드에 글 올려 줘"), false],
   ["첨부가 있음", turn("이 파일대로 고쳐 줘", { input: { attachments: [{ name: "a" }] } }), false],
   ["붙이라는 말", turn("준비물 뒤에 비상 연락처 칸을 붙여 줘"), true],
-  ["한 답에 문서가 둘", turn("돗자리도 넣어 줘", { input: { history: [...history.slice(0, 1), { role: "assistant", content: `${history[1].content}\n[작성한 문서「역할표」]\n# 역할표` }] } }), false],
+  ["한 답에 문서가 둘이면 함께 고친다", turn("돗자리도 넣어 줘", { input: { history: [...history.slice(0, 1), { role: "assistant", content: `${history[1].content}\n[작성한 문서「역할표」]\n# 역할표` }] } }), true],
   ["앞 문서가 없음", turn("도착을 바꿔 줘", { input: { history: [] } }), false],
   ["문서 편집 화면", turn("도착을 바꿔 줘", { ctx: { pageContext: { pageType: "document" } } }), false],
 ])("%s", (_name, prepared, yes) => {
   expect(Boolean(editableDoc(prepared))).toBe(yes);
+});
+
+describe("한 답에 만든 문서 둘을 두고 한 말", () => {
+  const TABLE = "# 역할표\n\n- 도착: 12시 30분\n- 인솔: 가온";
+  const both = turn("돗자리도 가져오라고 해 줘. 도착은 12시 50분으로 바꾸고.", { input: { history: [history[0], { role: "assistant", content: `${history[1].content}\n\n[작성한 문서「역할표」]\n${TABLE}` }] } });
+  const NOTICE = edit([["- 도착: 12시 30분", "- 도착: 12시 50분"], ["물, 모자", "물, 모자, 돗자리"]], "돗자리를 더하고 도착을 12시 50분으로 바꿨습니다.");
+  const go = (notice, table) => {
+    const seen = [];
+    const complete = async (req) => {
+      const first = req.messages[0].content;
+      seen.push(first);
+      return { text: first.includes("다른 문서: 「역할표」") ? notice : table, usage: { totalTokens: 1 } };
+    };
+    return { seen, out: () => workOnPriorDoc({ prepared: both, doc: editableDoc(both), complete }) };
+  };
+
+  test("문서마다 제 몫을 고쳐 한 답에 묶는다", async () => {
+    const { seen, out } = go(NOTICE, edit([["- 도착: 12시 30분", "- 도착: 12시 50분"]], "도착을 12시 50분으로 바꿨습니다."));
+    const made = await out();
+    expect(seen).toHaveLength(2);
+    const docs = [made.draft, ...made.draft.earlier];
+    expect(docs.map((one) => one.title).sort()).toEqual(["봄 산책 안내", "역할표"].sort());
+    expect(docs.every((one) => one.content.includes("12시 50분"))).toBe(true);
+    expect(docs.find((one) => one.title === "역할표").content).not.toContain("돗자리");
+    expect(made.text).toContain("**역할표**");
+  });
+
+  test("바꿀 것이 없는 문서는 두고, 하나라도 실패하거나 모두 넘기면 에이전트가 한다", async () => {
+    const one = await go(NOTICE, "<<<PASS>>>").out();
+    expect(one.draft.title).toBe("봄 산책 안내");
+    expect(one.draft.earlier).toBeUndefined();
+    expect((await go(NOTICE, "<<<NEW>>>").out()).draft).toBeUndefined();
+    expect((await go("<<<PASS>>>", "<<<PASS>>>").out()).draft).toBeUndefined();
+  });
 });

@@ -17,6 +17,7 @@ import { openTitle, say, sayField, sayJoin, sayWord } from "../../core/say.js";
 import { peopleValue } from "../lib/courseCard.js";
 import { createHash } from "crypto";
 import { z } from "zod";
+import { decidesForMe } from "../../core/decideForMe.js";
 import { AlterError } from "../../core/errors.js";
 import { asksOnly } from "../../routing/rules/intent.js";
 import { particle, quoteWith } from "../../core/particle.js";
@@ -136,6 +137,22 @@ const missingNote = (missing) =>
   "사용자가 강의계획서 내용을 따로 주지 않았으면 묻지 말고, 수업 이름·교과목·시간에 맞는 짧은 초안을 칸마다 지어 이 칸들을 모두 한 번에 entries에 넣어(field는 「」 안 이름 그대로) create_course를 바로 다시 부르세요(앞서 넣은 칸도 다시 넣음). " +
   "고르는 칸은 괄호 안 선택지 가운데 하나만. 지은 값은 카드에 칸마다 보이고 개설 뒤에도 고칠 수 있습니다. 사용자가 직접 쓰겠다고 했을 때만 물으세요.";
 
+/** 「알아서 정해 주세요」인데 정원을 넘기지 않았을 때의 값. 카드에 보이고 누르기 전에 바꿀 수 있다. */
+const LIMIT_FOR_ME = 20;
+
+/** 맡긴 말일 때의 사실: 되묻지 않고 고를 수 있게 교과목과 내 빈 교시를 준다. 예시만 적고 「이대로 개설할까요?」로 끝났다(2026-12-30 신고). */
+const decideNeeds = async (ctx, subjects) => {
+  const { season, courses = [], mine } = await loadContext(ctx);
+  if (!season) return "";
+  const me = idText(mine?.user);
+  const busy = new Set(courses.filter((course) => (course.teachers || []).some((one) => idText(one) === me)).flatMap((course) => (course.time || []).map((block) => block.label)));
+  const free = timetableSlots(season.formTimetable?.data || []).filter((slot) => !busy.has(slot.label));
+  return (
+    `[새 수업 개설: 사용자가 값을 맡김] 묻거나 예시만 적지 말고, 앞 말에 나온 값은 지키고 나머지는 골라 이번 턴에 create_course를 부릅니다. 교과목은 이 목록에서: ${listText(subjects, 12)}. ` +
+    `수업 시간은 사용자의 빈 교시에서(말이 없으면 서로 다른 요일 두 칸): ${slotText(free.slice(0, 40))}. 정원은 말이 없으면 ${LIMIT_FOR_ME}. 값은 확인 카드에서 보고 바꿉니다.`
+  );
+};
+
 /**
  * 턴 앞 사실: 이번 학기 강의계획서 양식의 필수 칸(defineTool preread, agent/toolPrereads.js).
  * 필수 칸을 첫 호출 결과로만 알리면 거절 뒤 한 번 더 부른다(측정 nc-full 5.01 Alt, 단계 2). 묻기만 하는 말이면 읽지 않는다.
@@ -151,7 +168,7 @@ const prereadSyllabus = async (ctx, message) => {
   if (!season) return "";
   const subjects = (Array.isArray(season.subjects?.data) ? season.subjects.data : []).map((row) => (Array.isArray(row) ? row.filter(Boolean).join(" / ") : String(row || ""))).filter(Boolean);
   // newtools r12 nc-bare(「새 수업 하나 개설해 줘」): 교과목을 지어 부름 → 거절 → 검색 → 정원 거절 → 묻기, 4단계 6.95 Alt.
-  const needs =
+  const needs = (decidesForMe(message) && subjects.length && (await decideNeeds(ctx, subjects))) ||
     `[새 수업 개설에 꼭 필요한 값] 수업 이름, 교과목(이번 학기 목록: ${subjects.length ? listText(subjects, 12) : "비어 있음"}), 수업 시간, 수강정원(limit, 0은 제한 없음). ` +
     "새 수업을 개설하라는 말에 이 중 빠진 값이 있으면 지어내거나 찾아보지 말고 create_course를 부르기 전에 빠진 값을 한 번에 묻습니다.";
   const required = syllabusSaveFields(season.formSyllabus).filter((field) => field.required);
@@ -174,7 +191,8 @@ const syllabusCard = (changes) =>
       }
     : null;
 
-const plan = async (ctx, data) => {
+const plan = async (ctx, given) => {
+  const data = given.limit === undefined && ctx.decideForMe ? { ...given, limit: LIMIT_FOR_ME } : given;
   const loaded = await loadContext(ctx);
   if (loaded.error) return { error: loaded.error };
   const { season, mine, courses } = loaded;
@@ -267,7 +285,7 @@ export default defineTool({
   label: "수업 개설",
   activity: "새 수업을 준비하는 중",
   description:
-    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고(빠지면 지어내지 말고 물으세요), 강의실·담당 교사(비우면 나)는 선택입니다. 교과목·교시·강의실·같은 이름 수업은 도구가 맞춰 봅니다(먼저 찾지 말고 바로 부르세요). 강의계획서 필수 칸(턴 앞 사실의 「」 이름)은 내용을 안 주었으면 초안을 지어 첫 호출 entries에 넣습니다. 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
+    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고(빠지면 묻고, 맡겼으면 골라 부르세요), 강의실·담당 교사(비우면 나)는 선택입니다. 교과목·교시·강의실·같은 이름 수업은 도구가 맞춰 봅니다(먼저 찾지 말고 바로 부르세요). 강의계획서 필수 칸(턴 앞 사실의 「」 이름)은 내용을 안 주었으면 초안을 지어 첫 호출 entries에 넣습니다. 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
