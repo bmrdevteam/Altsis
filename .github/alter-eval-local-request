@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-doc-merge,tw-easy-notice,tc-doc-rule-short,tx-lesson-cut,tx-parent-message
-code=a60e82c921696980a815232af8d1d1405c03b918
-# 붙여 준 글 맡기기 (2026-12-30T12:20:46Z)
+/alter-eval set=teacher only=tc-docs-first-edit,tc-docs-apart
+code=bc9b1e5eaad2a309f5ae926f6a11087a08ad7484
+# 여러 편 맡기기 (2026-12-30T12:22:44Z)
