@@ -1,3 +1,3 @@
-/alter-eval set=newtools only=rc-syllabus-away,rc-growth-away,ev-admin-open,ev-other-course,ev-admin-student,ev-other-rewrite,ev-admin-ability
-code=53c9530938f66cc0277c1b4a288610f0ac092965
-# 초안 자리 (2026-12-30T15:20:53Z)
+/alter-eval set=teacher only=tc-doc-two,tc-test-over-cap,tc-test-rubric,tc-draft-turns,tc-test-partial,tc-test-items,tw-support-plan,tc-tables-in-answer,tc-new-web-quiz,tc-test-pair,tc-doc-pick,tc-new-grade-file,tc-lesson-two,tx-short-day,tc-draft-result,tc-doc-update-old
+code=567476f8578254cc80969c02b8f6c6fda95db2c4
+# 아직 비싼 교사 업무 (2026-12-30T15:29:26Z)
