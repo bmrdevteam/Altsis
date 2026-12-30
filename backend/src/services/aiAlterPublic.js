@@ -27,7 +27,7 @@ export { activityExemplarNote } from "../alter/core/activityExemplars.js";
 export { syllabusExemplarNote } from "../alter/core/syllabusExemplar.js";
 export { exemplarNote, proposalBodyNote } from "../alter/core/exemplars.js";
 // 설정 카드에서 고른 형태와 그 짜임 견본(고르지 않았으면 "")
-export { draftShape } from "../alter/core/draftShapes.js";
+export { DRAFT_SHAPES, draftShape, shapeNames } from "../alter/core/draftShapes.js";
 export { shapeNote } from "../alter/core/shapeExemplars.js";
 export { formExemplarNote, formShapeType } from "../alter/core/formExemplars.js";
 // 바꿔 넣은 말에 맞는 조사

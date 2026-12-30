@@ -1,4 +1,5 @@
 import { screenDatetimeLocal, screenTextToInstant } from "i18n/schoolTime";
+import { readFieldLinks, renameFieldLinks } from "./activityDraftLinks";
 import {
   TAltFormField,
   TAltFormFieldType,
@@ -503,7 +504,7 @@ export const normalizeActivityDraftBundle = (draft: {
     }
 
     base.order = fields.length;
-    fields.push(base);
+    fields.push({ ...base, ...readFieldLinks(raw, fields) });
   }
 
   if (settings.assessmentMode && rubrics.length > 0) {
@@ -634,7 +635,8 @@ export const keepActivityFieldIds = <T extends { _id: string; label?: string; ty
   next: T[]
 ): T[] => {
   const used = new Set<string>();
-  return next.map((field) => {
+  const renamed = new Map<string, string>();
+  const kept = next.map((field) => {
     const match = (current || []).find(
       (f) =>
         f?._id &&
@@ -645,6 +647,8 @@ export const keepActivityFieldIds = <T extends { _id: string; label?: string; ty
     );
     if (!match?._id) return field;
     used.add(String(match._id));
+    renamed.set(String(field._id), String(match._id));
     return { ...field, _id: String(match._id) };
   });
+  return kept.map((field) => renameFieldLinks(field, renamed));
 };
