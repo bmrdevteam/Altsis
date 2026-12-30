@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5c447991161c42d9 -->
+<!-- guide-source-ko: sha256-f8132410be649290 -->
 # Drive and sharing outside
 
 Drive is where files stay beside the work, not with a person. Camp files go on the camp board, and your own preparation goes in your own drive. When something has to leave the school, you send a link instead of the file.
@@ -87,7 +87,7 @@ If the window closed before you saved, press “Edit” again on the same device
 
 ### Make a new file
 
-Under “New”, choose a document, sheet, slides, Hangul document, or web page and give it a name. The file is made in the folder you are in, and it opens ready to edit. Choose “Samples” to start from an example such as a letter to families, a summary table, or slides ([Samples and styles](writing.md#samples-and-styles)). Choose “Template” to start from the content of a board document template you saved.
+Under “New”, choose a document, sheet, slides, Hangul document, or web page. The file is made in the folder you are in, and it opens ready to edit. To name it, press the title at the top. If you leave without doing anything, the empty file goes to the trash. For a folder, you enter the name first. Choose “Samples” to start from an example such as a letter to families, a summary table, or slides ([Samples and styles](writing.md#samples-and-styles)). Choose “Template” to start from the content of a board document template you saved.
 
 ## Shared editing and version history
 

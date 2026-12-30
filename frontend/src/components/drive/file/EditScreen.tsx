@@ -16,6 +16,7 @@ import { ConflictDialog, FailedDialog, LeaveDialog, TConflictAnswer } from "./fi
 import FileFrame, { HeadButton } from "./FileFrame";
 import FileTitle, { TTitleHandle } from "./FileTitle";
 import { acceptLoss, TEditStart } from "./useEditStart";
+import { isUntouched } from "./untouched";
 import { useEditAlter } from "./useFileAlter";
 import useFileSave from "./useFileSave";
 import style from "./driveFile.module.scss";
@@ -103,7 +104,7 @@ const EditScreen = ({ item, mode, start, onSaved, onRename, onChanged, onGo }: P
   return (
     <FileFrame
       item={item}
-      title={<FileTitle ref={title} item={item} onRename={onRename} />}
+      title={<FileTitle ref={title} item={item} unnamed={isUntouched(item.id)} onRename={onRename} />}
       badge={item.coEdit && <span className={style.badge}>{i18n.t("boards:drive.coEdit.name")}</span>}
       status={status}
       onBack={() => leave(() => onGo(""))}

@@ -5,6 +5,7 @@ import { DriveAPI } from "hooks/useDriveAPI";
 import DriveFile from "./DriveFile";
 import { openHwp } from "components/hwp/hwpPages";
 import { dropDraft, readDraft, storeDraft } from "./drafts";
+import { isUntouched, markUntouched, touch } from "./untouched";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -137,6 +138,47 @@ describe("외부 공유", () => {
   });
 });
 
+describe("막 만든 빈 파일", () => {
+  beforeEach(() => markUntouched("i1"));
+  afterEach(() => void touch("i1"));
+  const titleBox = () => screen.getByRole("textbox", { name: "제목" }) as HTMLInputElement;
+  it("열었다가 그대로 나가면 손대지 않은 것이다. 제목 칸을 누르면 이름이 통째로 골라진다", async () => {
+    const view = await show("edit");
+    act(() => titleBox().focus());
+    expect([titleBox().selectionStart, titleBox().selectionEnd]).toEqual([0, 1]);
+    view.unmount();
+    expect(isUntouched("i1")).toBe(true);
+  });
+  it("제목을 바꾸면 손댄 것이다", async () => {
+    api.UName.mockResolvedValue({ item: item({ name: "새 이름.txt" }) });
+    const view = await show("edit");
+    fireEvent.change(titleBox(), { target: { value: "새 이름" } });
+    view.unmount();
+    expect(isUntouched("i1")).toBe(false);
+  });
+  it("저장하거나, 저장하지 않은 글이 이 기기에 남으면 손댄 것이다", async () => {
+    await show("edit");
+    type("둘");
+    await click("저장");
+    expect(isUntouched("i1")).toBe(false);
+    cleanup();
+    markUntouched("i1");
+    const view = await show("edit");
+    type("셋");
+    view.unmount();
+    expect(isUntouched("i1")).toBe(false);
+  });
+  it("쓴 것을 버리고 나가면 빈 파일 그대로다", async () => {
+    const view = await show("edit");
+    type("둘");
+    await click("뒤로");
+    await answer("저장하지 않기");
+    expect(go).toHaveBeenCalledWith("", "");
+    view.unmount();
+    expect(isUntouched("i1")).toBe(true);
+  });
+});
+
 describe("제목", () => {
   const titleBox = () => screen.getByRole("textbox", { name: "제목" }) as HTMLInputElement;
   const retitle = async (value: string) => {
@@ -157,6 +199,13 @@ describe("제목", () => {
     await click("저장");
     expect(api.UContent.mock.calls[0][2].base).toBe("v1");
     expect(titleBox().value).toBe("새 이름");
+  });
+  it("치던 제목을 둔 채 뒤로 가기로 나가도 바뀐다", async () => {
+    api.UName.mockResolvedValue({ item: item({ name: "새 이름.txt" }) });
+    const view = await show("edit");
+    fireEvent.change(titleBox(), { target: { value: "새 이름" } });
+    view.unmount();
+    expect(api.UName.mock.calls).toEqual([["i1", "새 이름.txt"]]);
   });
   it("Ctrl+S는 치던 제목도 바꾼다", async () => {
     api.UName.mockResolvedValue({ item: item({ name: "새 이름.txt" }) });
