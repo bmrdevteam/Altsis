@@ -137,3 +137,50 @@ test("파일을 올리면 그 항목만 바로 저장하고, 쓰던 점수는 �
   expect(scores(container)[1].value).toBe("70");
   expect(screen.getByText("사진.pdf")).toBeInTheDocument();
 });
+
+const notes = (view: HTMLElement) => Array.from(view.querySelectorAll("textarea"));
+const write = async (input: HTMLElement, value: string) => {
+  fireEvent.change(input, { target: { value } });
+  await act(async () => {
+    fireEvent.blur(input);
+  });
+};
+const sent = () => mockSave.mock.calls.map(([{ data }]) => data.evaluation);
+
+describe("고친 항목만 저장한다", () => {
+  beforeEach(() => {
+    mockEnrollments[1].evaluation = { 멘토평가: "처음 글", 점수: 10 };
+  });
+
+  test("다른 교사가 그새 고쳤을 수 있는 안 고친 항목은 보내지 않는다", async () => {
+    const { container } = await open();
+    await write(scores(container)[1], "85");
+    expect(mockSave.mock.calls).toEqual([[{ params: { _id: "e2" }, data: { evaluation: { 점수: 85 } } }]]);
+  });
+
+  test("이미 저장한 항목은 다음 저장에서 다시 보내지 않고, 지운 항목은 빈 값으로 보낸다", async () => {
+    const { container } = await open();
+    await write(scores(container)[1], "85");
+    await write(notes(container)[1], "");
+    expect(sent()).toEqual([{ 점수: 85 }, { 멘토평가: "" }]);
+  });
+
+  test("저장이 실패한 항목은 다음 저장에서 함께 보낸다", async () => {
+    mockSave.mockRejectedValueOnce(new Error("끊김"));
+    const { container } = await open();
+    await write(scores(container)[1], "85");
+    await write(notes(container)[1], "새 글");
+    expect(sent()).toEqual([{ 점수: 85 }, { 멘토평가: "새 글", 점수: 85 }]);
+  });
+
+  test("저장하는 사이 처음 값으로 되돌리면 되돌린 값도 저장한다", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    mockSave.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const { container } = await open();
+    await write(notes(container)[1], "고친 글");
+    await write(notes(container)[1], "처음 글");
+    expect(sent()).toEqual([{ 멘토평가: "고친 글" }]);
+    await act(async () => finish({}));
+    await waitFor(() => expect(sent()).toEqual([{ 멘토평가: "고친 글" }, { 멘토평가: "처음 글" }]));
+  });
+});
