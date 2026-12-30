@@ -329,6 +329,8 @@ const SkillDraftResult = ({
 
   if (draft && isSyllabusDraft(draft)) {
     const filled = (draft.items || []).filter((it) => it.value);
+    // 개설 칸(수업명·교과·시간·정원)도 넣기 전에 보인다.
+    const opened = Object.entries(draft.basics || {}).filter(([, value]) => value);
     const current = pageContext?.getCurrentInfo?.() || {};
     const skip = filled.filter((item) => String(current[item.field] ?? "").trim() !== "").length;
     return (
@@ -342,7 +344,7 @@ const SkillDraftResult = ({
         rows={filled.map((item) => ({ id: item.field, name: item.field, text: item.value, rich: looksLikeRichDraftText(item.value) }))}
         source={
           <pre>
-            {[...Object.entries(draft.basics || {}).map(([k, v]) => `${i18n.t("alter:result.openField", { name: k })}\n${v}`), ...filled.map((it) => `${it.field}\n${it.value}`)].join("\n\n")}
+            {[...opened.map(([k, v]) => `${i18n.t("alter:result.openField", { name: k })}\n${v}`), ...filled.map((it) => `${it.field}\n${it.value}`)].join("\n\n")}
           </pre>
         }
         actions={
@@ -355,7 +357,7 @@ const SkillDraftResult = ({
         }
       >
         <FieldBlocks
-          entries={filled.map((item) => ({
+          entries={[...opened.map(([field, value]) => ({ field, value })), ...filled].map((item) => ({
             key: `${msgId}-${item.field}`,
             label: item.field,
             value: item.value,

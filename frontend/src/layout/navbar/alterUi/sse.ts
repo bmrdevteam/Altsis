@@ -7,6 +7,8 @@ import { messageStepView, toolStepView } from "./stepView";
 export { friendlyAlterError };
 
 export type AlterSseDone = {
+  /** 옮겨 갈 화면과 거기서 켤 스킬(서버 openScreenTurn) */
+  open?: import("./chatMessage").TOpenScreen | null;
   /** 고른 사용자 정의 스킬로 만든 답이면 그 스킬 id와 이름 */
   customSkill?: { id: string; name: string } | null;
   /** 학교 맥락을 실은 답(#878) */

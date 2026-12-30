@@ -114,6 +114,9 @@ export const SAYING_TABLE = {
   "say.result.commentDeleted": { ko: "「{{title}}」의 댓글 하나를 지웠습니다.", en: "Deleted a comment on “{{title}}”." },
   // 도구가 만든 되묻기 카드(대상을 고르지 못했을 때). 무엇(보드·양식…)은 한국어 낱말이라 다른 언어 화면은 대표 문장을 쓴다.
   "say.turn.filesOnly": { ko: "첨부한 파일을 양식의 파일 칸에 넣을게요.", en: "I'll put the attached files in the form's file field." },
+  "say.turn.openCourse": { ko: "수업 개설 화면을 열었습니다. 어떤 수업인지 적어 주시면 수업명·교과목·시간·정원과 강의계획서를 채웁니다. 「알아서 정해 주세요」라고 하셔도 됩니다.", en: "I opened the “Open a course” screen. Tell me what the course is about and I'll fill in the title, subject, times, capacity, and syllabus. You can also just say “Decide for me”." },
+  "say.turn.openCourseAsk": { ko: "수업 개설 화면을 열었습니다. 아래 카드의 「쓰기」를 누르면 말씀하신 내용으로 수업명·교과목·시간·정원과 강의계획서를 채웁니다.", en: "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said." },
+  "say.turn.openCourseDenied": { ko: "이번 학기 수업 개설 권한이 없어 수업을 개설할 수 없습니다. 학교 관리자에게 학기 설정의 강의계획서 권한을 열어 달라고 요청해 주세요. 권한이 열리면 바로 이어서 도와드리겠습니다.", en: "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there." },
   "say.ask.whichOne": { ko: "어느 것인지 골라 주세요.", en: "Which one do you mean?" },
   "say.ask.matches": { ko: "맞는 것이 {{n}}개입니다.", en: "Matches found: {{n}}" },
   // 생각 과정 단계 글
@@ -139,6 +142,7 @@ export const SAYING_TABLE = {
   "say.display.noScreen": { ko: "화면 정보 없음", en: "No screen info" },
   // 저장 뒤·찾은 뒤의 바로가기 칩 이름(이름은 사용자 글)
   "say.link.open": { ko: "「{{name}}」 열기", en: "Open “{{name}}”" },
+  "say.link.openCourse": { ko: "수업 개설 화면 열기", en: "Open the “Open a course” screen" },
   "say.link.openPlain": { ko: "열기", en: "Open" },
   "say.link.openSyllabus": { ko: "「{{name}}」 강의계획서 열기", en: "Open syllabus for “{{name}}”" },
   "say.link.openEvaluation": { ko: "「{{name}}」 평가 열기", en: "Open evaluations for “{{name}}”" },

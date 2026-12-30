@@ -242,8 +242,12 @@ export type TAlterPageContext = TAlterSourcePage & {
   getCurrentInfo?: () => Record<string, any>;
   formSyllabus?: any;
   applyFieldSuggestion?: (fieldLabel: string, suggestion: string) => void;
+  /** 새 수업을 여는 화면의 지금 개설 칸 값. 다른 화면은 undefined */
+  getNewCourse?: () => Record<string, string> | undefined;
+  /** courseTime: 새 수업 초안이 고른 시간표 칸 */
   applyInfoDraft?: (
-    values: Record<string, string>
+    values: Record<string, string>,
+    courseTime?: { label: string; day: string; start: string; end: string }[]
   ) => { applied: number; skipped: number };
   syllabusId?: string;
   formEvaluation?: TFormEvaluation;

@@ -25,3 +25,14 @@ describe("#907 초안의 수업 개설 칸 넣기", () => {
     expect(s.setLimit).not.toHaveBeenCalled();
   });
 });
+
+test("새 수업 초안의 시간은 시간표 칸으로, 강의실은 이름으로 넣는다", () => {
+  const setTime = jest.fn();
+  const setClassroom = jest.fn();
+  const time = [{ label: "월4", day: "월", start: "12:00", end: "12:50" }];
+  const base = { setTitle: jest.fn(), setSubject: jest.fn(), setLimit: jest.fn() };
+  expect(applyCourseBasics({ 시간: "월 4교시", 학점: "1", 강의실: "과학실" }, { ...base, setTime, setClassroom }, time)).toEqual({ applied: 2, skipped: 0 });
+  expect(setTime).toHaveBeenCalledWith(time);
+  expect(setClassroom).toHaveBeenCalledWith("과학실");
+  expect(applyCourseBasics({ 시간: "월 4교시" }, base, [])).toEqual({ applied: 0, skipped: 1 });
+});

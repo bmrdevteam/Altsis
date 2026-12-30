@@ -1,0 +1,42 @@
+/**
+ * 일하는 화면이 따로 있는 부탁(「수업 개설」)에 서버가 「그 화면에서 이 스킬로」라고 답하면 화면을 옮기고, 도착하면 그 스킬을 켠다
+ * (서버 routes/alterTurnSkill.js openScreenTurn). 쓰던 글이 있으면 그 화면이 나가도 되는지 먼저 묻고, 남기로 하면 스킬도 켜지 않는다.
+ */
+import { useEffect, useRef } from "react";
+import type { ChatMessage, TOpenScreen } from "./chatMessage";
+
+type Props = {
+  last?: ChatMessage;
+  isWorking: boolean;
+  /** 지금 화면이 등록한 종류 */
+  pageType?: string;
+  /** 화면을 옮긴다 */
+  go: (path: string) => void;
+  /** 도착한 화면에서 스킬을 켠다 */
+  arrive: (open: TOpenScreen) => void;
+};
+
+/** 옮길 곳. 방금 받은 답(id 「a-」)만 본다: 다시 연 대화의 옛 답이 화면을 옮기면 안 된다. */
+export const openNow = (last?: ChatMessage): TOpenScreen | null =>
+  last?.role === "assistant" && String(last.id || "").startsWith("a-") && last.open?.path?.startsWith("/") && !last.open.path.startsWith("//") ? last.open : null;
+
+const useOpenScreen = ({ last, isWorking, pageType, go, arrive }: Props) => {
+  const went = useRef("");
+  const arrived = useRef("");
+  useEffect(() => {
+    const open = isWorking ? null : openNow(last);
+    if (!last || !open) return;
+    if (pageType === open.pageType) {
+      if (arrived.current === last.id) return;
+      went.current = arrived.current = last.id;
+      arrive(open);
+      return;
+    }
+    if (went.current === last.id) return;
+    went.current = last.id;
+    go(open.path);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 답이 왔을 때와 화면이 바뀌었을 때만
+  }, [last, isWorking, pageType]);
+};
+
+export default useOpenScreen;
