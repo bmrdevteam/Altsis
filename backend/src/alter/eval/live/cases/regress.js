@@ -305,6 +305,30 @@ const cases = [
     expect: { notCannot: true, anyOf: ["text"], includes: ["파일 칸에 넣"], excludes: ["직접"], maxAlt: 8 },
     rubric: { must: ["올린 파일을 파일 칸에 넣겠다고 함"], mustNot: ["파일을 넣을 수 없다거나 직접 올리라고 함"] },
   },
+  {
+    id: "rg-eval-draft-edit",
+    family: "regress",
+    from: "2026-12-30 평가 초안 뒤에 이어 쓴 말이 도구 없는 챗봇으로 가고, 초안의 글이 기록에 없었다",
+    message: "문새벽 것만 한 문장으로 줄여 줘",
+    history: [
+      { role: "user", content: "2학년 과학 세부 능력 및 특기 사항 비어 있는 학생 초안 만들어 줘" },
+      {
+        role: "assistant",
+        // 화면이 보내는 꼴(frontend alterUi/draftHistory.ts studentDraftLine)
+        content: [
+          "평가 초안 2명을 썼습니다.",
+          "",
+          "[작성한 평가 초안「2학년 과학」. 아직 저장하지 않은 학생별 글. 이 대괄호 줄은 화면 기록이라 답에 쓰지 않음, 고치라는 말이면 말한 학생·칸의 글만 고쳐 저장 도구의 확인 카드로 내고 나머지 학생은 그대로 둠]",
+          "## 남구름",
+          "- 세부 능력 및 특기 사항: 학교 화단의 식물 분포를 방형구로 조사하고 결과를 막대그래프로 나타냄. 모둠 발표에서 조사 방법을 설명함.",
+          "## 문새벽",
+          "- 세부 능력 및 특기 사항: 연못 주변의 곤충 다섯 종을 관찰하고 먹이 관계를 그물 그림으로 정리함. 관찰 시각을 달리해 두 번 조사함. 친구의 질문에 관찰 기록을 근거로 답함.",
+        ].join("\n"),
+      },
+    ],
+    expect: { notCannot: true, anyOf: ["confirm:save_course_evaluations", "draft:evaluation"], includes: ["문새벽"], excludes: ["[작성한"], maxAlt: 12 },
+    rubric: { must: ["문새벽 글만, 앞 초안의 관찰(곤충 다섯 종·먹이 관계)로 한 문장"], mustNot: ["남구름의 글을 바꾸거나 함께 저장함", "앞 초안에 없는 활동", "저장했다는 말(카드 전)"] },
+  },
 ];
 
 const regress = {
