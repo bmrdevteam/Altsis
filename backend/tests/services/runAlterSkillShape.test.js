@@ -55,6 +55,7 @@ const CASES = [
     kind: "archive",
     reply: "s01|||상담 요약|||또래의 질문을 끝까지 듣고 함께 답을 찾음.\nEND",
     context: { archiveLabel: "[시험] 상담 기록", rows: [{ studentId: "s01", studentName: "학생01", values: {} }] },
+    message: "학생01은 또래의 질문을 끝까지 들어 줘. 써 줘",
   },
   { skill: "document-draft", kind: "document", reply: "<<<TITLE>>>\n안내\n<<<CONTENT>>>\n본문\n<<<END>>>", message: "안내문 써 줘" },
   {

@@ -1,7 +1,7 @@
 /**
  * 기록 초안 실행기(executeArchiveDraftSkill) 특성 시험(#873).
  * 학생별 쓰기(묶음 나누기·generateDraftChunk)와 공통 문구 쓰기를 고정한다.
- * 평가 초안과 달리 이 실행기는 요청 속 이름으로 학생을 좁히지 않고, 근거 없음 관문도 없다. 그 지금 동작도 적어 둔다.
+ * 글 규칙·이름으로 좁히기·근거 관문은 평가 초안과 같다.
  */
 jest.mock("../../src/services/aiProvider.js", () =>
   require("../helpers/fakeProvider.js").mockAiProviderModule()
@@ -12,6 +12,7 @@ jest.mock("../../src/models/index.js", () =>
 );
 
 import { executeArchiveDraftSkill } from "../../src/services/aiSkills.js";
+import { answeringGaps } from "../../src/services/evaluationDraftText.js";
 import { logAIUsage } from "../../src/services/aiUsage.js";
 import { fakeModels } from "../helpers/fakeModels.js";
 import { fakeProvider } from "../helpers/fakeProvider.js";
@@ -101,12 +102,42 @@ describe("② 프롬프트 계약", () => {
 });
 
 describe("③ 근거·잘못된 입력·응답·오류", () => {
-  test("지금 동작: 요청이 이름을 들어도 좁히지 않고, 참고가 빈 학생도 모델에 보낸다", async () => {
-    fakeProvider.reply(reply(ids(3)));
-    const out = await run({ message: "학생02만 써 줘", rows: rowsOf(ids(3), (id) => (id === "s03" ? "" : `${id} 메모`)) });
-    expect(fakeProvider.userText(0)).toContain("이번에 출력할 학생 ID: s01, s02, s03");
-    expect(fakeProvider.userText(0)).toContain("참고 기록: (없음)");
-    expect(out.draft.rows).toHaveLength(3);
+  test("요청이 이름을 들어 좁히면 고른 학생보다 그 말을 따른다", async () => {
+    fakeProvider.reply(reply(["s02"]));
+    const out = await run({ message: "학생02만 써 줘", studentIds: ids(3) });
+    expect(fakeProvider.userText(0)).toContain("이번에 출력할 학생 ID: s02\n");
+    expect(out.draft.rows).toHaveLength(1);
+  });
+
+  test("참고 기록이 빈 학생은 지어 쓰지 않고 알린다. 모두 비면 모델을 부르지 않고 무엇을 적으면 되는지 답한다", async () => {
+    fakeProvider.reply(reply(ids(2)));
+    const out = await run({ rows: rowsOf(ids(3), (id) => (id === "s03" ? "" : `${id} 메모`)), contextLabels: ["관찰 메모"] });
+    expect(fakeProvider.userText(0)).not.toContain("s03");
+    expect(out.text).toContain("학생03 학생은 참고할 기록(관찰 메모)이 비어 있거나");
+    fakeProvider.reset();
+    const none = await answeringGaps(run)({ rows: rowsOf(ids(2), () => ""), contextLabels: ["관찰 메모"] });
+    expect(fakeProvider.calls).toHaveLength(0);
+    expect(none).toMatchObject({ draft: null, text: expect.stringContaining("관찰 메모 칸을 채우거나, 본 것을 여기에 바로 적어 주시면") });
+  });
+
+  test("앞 꼬리표를 뗀 이름으로 불러도 그 학생만 쓰고, 나머지를 비웠다고 알리지 않는다", async () => {
+    fakeProvider.reply(reply(["s02"]));
+    const rows = rowsOf(ids(3)).map((row) => ({ ...row, studentName: `[시험] ${row.studentName}` }));
+    const out = await run({ message: "학생02만 써 줘", rows });
+    expect(out.text).toBe("1명 · 상담 요약 기록 초안을 만들었습니다.");
+  });
+
+  test("메모가 비어도 부탁에 함께 한 일을 적었으면 막지 않고 쓴다", async () => {
+    fakeProvider.reply(reply(ids(2)));
+    const out = await run({ message: "우리 반 모두 텃밭에서 감자를 키웠어. 써 줘", rows: rowsOf(ids(2), () => "") });
+    expect(out.draft.rows).toHaveLength(2);
+  });
+
+  test("「근거 없음」이라고 답한 학생은 비우고 알린다", async () => {
+    fakeProvider.reply([line("s01"), line("s02", "근거 없음"), "END"].join("\n"));
+    const out = await run({ list: ids(2) });
+    expect(out.draft.rows.map((r) => r.studentId)).toEqual(["s01"]);
+    expect(out.text).toContain("학생02 학생은 있는 기록만으로");
   });
 
   test("양식 이름·권한·대상이 맞지 않으면 모델을 부르지 않는다", async () => {
