@@ -29,6 +29,7 @@ import BoardChatEditBanner from "./BoardChatEditBanner";
 import ws from "./boardChatWorkspace.module.scss";
 import { useBubbleLongPress } from "layout/navbar/chatUi/useBubbleLongPress";
 import { useDirectChatEdit } from "layout/navbar/chatUi/useDirectChatEdit";
+import { openChatAttachment } from "utils/chatAttachmentLink";
 
 type Partner = {
   user: string;
@@ -472,11 +473,7 @@ const BoardDMPanel = ({
     e.target.value = "";
   };
 
-  const handleFileDownload = (message: TChatMessage) => {
-    if (message.attachment?.url) {
-      window.open(message.attachment.url, "_blank");
-    }
-  };
+  const handleFileDownload = (message: TChatMessage) => openChatAttachment(message.attachment?.url);
 
   const formatFileSize = (bytes: number): string => {
     if (bytes < 1024) return bytes + " B";

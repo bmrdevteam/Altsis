@@ -51,6 +51,7 @@ import {
 } from "./chatUi/useChatExtras";
 import style from "./chat.module.scss";
 import { avatarFallback, profileSrc } from "utils/avatarFallback";
+import { openChatAttachment } from "utils/chatAttachmentLink";
 
 const formatFileSize = (bytes: number): string => {
   if (bytes < 1024) return bytes + " B";
@@ -448,10 +449,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     setPreviewFile(null);
   };
 
-  const handleFileDownload = async (msg: TChatMessage) => {
-    if (!msg.attachment?.url) return;
-    window.open(msg.attachment.url, "_blank");
-  };
+  const handleFileDownload = (msg: TChatMessage) => openChatAttachment(msg.attachment?.url);
 
   const handleDeleteMessage = async (messageId: string) => {
     if (!room) return;
