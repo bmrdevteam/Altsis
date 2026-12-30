@@ -17,7 +17,7 @@ export const turnReply = (result, conversationId) => ({
   })),
   scheduleProposal: result.scheduleProposal || null,
   confirmation: result.confirmation || null, ...(result.aiTask ? { aiTask: result.aiTask } : {}), // AI 작업 요청 카드
-  customSkill: result.customSkill || null,
+  customSkill: result.customSkill || null, ...(result.formFiles ? { formFiles: true } : {}), // 대화에 올린 파일을 응답의 파일 칸에 넣으라는 말(화면이 넣는다)
   ...(result.schoolContext ? { schoolContext: true } : {}),
   // 턴 결과 상태(계획 2단계, core/turnOutcome.js). 화면이 답 아래에 「아직 저장하지 않았어요」 줄을 그린다.
   ...(result.outcome?.state ? { outcome: { state: result.outcome.state, ...(result.outcome.card ? { card: result.outcome.card } : {}) } } : {}),

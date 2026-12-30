@@ -103,3 +103,25 @@ describe("묻기만 하는 일정 말은 일정 쓰기 도구를 싣지 않는�
     expect(deps.work).toContain("schedule");
   });
 });
+
+describe("점수·메모를 적어 준 글 부탁은 평가 표를 읽는 스킬로 바로 넘기지 않는다(#3223)", () => {
+  const given = [
+    "세 학생의 결과를 한 명씩 학부모님께 알릴 글로 써 줘. 2학년 과학 「에너지 전환」 수행평가 결과야.",
+    "초은: 1번 20점, 2번 20점, 3번 30점, 합계 70점.",
+    "우진: 1번 15점, 2번 20점, 3번 25점, 합계 60점. 관찰 메모: 실험 중 안전 수칙을 먼저 확인했습니다.",
+    "지우: 1번 25점, 2번 25점, 3번 30점, 합계 80점. 관찰 메모: 풍력 발전기 모형을 직접 설계했습니다.",
+  ].join("\n\n");
+  test.each([given, given.replace("수행평가 결과", "세특에 쓸 평가 결과"), given.replaceAll("\n\n", " ")])("모델이 정한다: %#", (message) => {
+    expect(routeTurn({ message }).skill).toBeNull();
+  });
+  test("시험 이름 「수행평가」만 나온 부탁도 모델이 정하고, 평가 글 부탁은 전처럼 바로 넘긴다", () => {
+    expect(routeTurn({ message: "수행평가를 못 본 학생 학부모님께 알릴 글 써 줘" }).skill).toBeNull();
+    expect(routeTurn({ message: "2학년 과학 세특 비어 있는 학생 초안 만들어 줘" }).skill).toBe("evaluation-draft");
+    expect(routeTurn({ message: "멘토평가 써 줘" }).skill).toBe("evaluation-draft");
+  });
+  test("평가 화면이나 평가 칩에서는 적어 준 자료로도 그 스킬이 쓴다", () => {
+    const message = given.replace("수행평가 결과", "세특 초안");
+    expect(routeTurn({ message, pageContext: { pageType: "evaluation", syllabusId: "s1" } }).skill).toBe("evaluation-draft");
+    expect(routeTurn({ message, chip: { id: "evaluation-draft" } }).skill).toBe("evaluation-draft");
+  });
+});

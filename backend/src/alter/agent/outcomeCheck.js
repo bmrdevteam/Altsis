@@ -157,7 +157,7 @@ export const OUTCOME_STEP = {
     result.text = checked.text;
     if (env.mode === "chat" && (outcome.state === "drafted" || (outcome.state === "pending" && outcome.document))) {
       const about = { request: env.input?.message, prior: priorVersion(env) };
-      result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, said: saidText(env.input?.history), ...knownFor(env, result), generate: env.reviewGenerate });
+      result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, said: saidText(env.input?.history), ...knownFor(env, result), self: env.ctx?.user?.userName, generate: env.reviewGenerate });
       if (result.draft?.kind === "document") {
         result.text = withSenderLine(result, env, about.prior);
         result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
