@@ -39,12 +39,16 @@ only_new_document: 시킨 일이 「${kind}」 한 편을 처음부터 새로 �
 false인 것: 문서가 아닌 것(설문·활동·일정·알림·신청·표·문자·답장·발표·홈페이지)을 만들기, 결과물이 둘 이상, 이미 쓴 글이나 다른 문서를 고치기·바꾸기·옮기기·합치기·요약·점검, 문서의 일부만 쓰기, 저장·전송·게시까지 시킨 말, 묻는 말.
 needs_lookup: 말에 적힌 내용만으로 쓸 수 없고 비서가 다른 곳(드라이브·보드·학생이나 수업 기록·일정·앞에 만든 것·인터넷)을 찾아 읽어야 하면 true. 교사가 자료를 말에 적어 주었거나, 교과 지식으로 쓰면 되면 false.`;
 
+/** 품의는 낼 결재 양식을 먼저 찾아야 해서 맡기지 않는다(tools/lib/filingSeed.js). */
+const PROPOSAL = "proposal";
+
 /** 모델을 부르지 않고 가를 수 있는 것. 맡길 수 있는 종류 이름, 아니면 "". */
 export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
   const kind = exemplarKind(message);
   if (
     !kind ||
+    kind === PROPOSAL ||
     !asksToWrite(message) ||
     postsToBoard(message) ||
     isBriefRequest(message) ||

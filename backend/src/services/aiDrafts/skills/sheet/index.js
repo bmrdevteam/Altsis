@@ -15,6 +15,7 @@ import {
   resolveSheetGuidelines, runEvaluationGeneration, SKILL_IDS,
 } from "../../kernel/index.js";
 import { plainChecks } from "../../kernel/checkSection.js";
+import { readableAnswer } from "../../kernel/readableAnswer.js";
 import { registerDraftSkill } from "../../registry.js";
 import { figureValues } from "./calc.js";
 import { readSheetDraft, SHEET_LIMITS, SHEET_NAMES, SHEET_PLACES, unknownNumbers } from "./contract.js";
@@ -30,6 +31,9 @@ const KIND_WORDS = "시트 엑셀 스프레드시트 표로 표를 도표 하나
 const LIMITS = { source: 12000, request: 2000 };
 
 const fail = (message, code, status) => Object.assign(new Error(message), { code, status });
+
+/** 시트에 할 일이나 답할 말, 갈아입힐 스타일이 든 답인가 */
+const holdsSheet = (answer) => answer?.pages?.length || answer?.ops?.length || answer?.say || (answer?.ops && answer.look);
 
 /** 모델에 보내기 전에 가릴 이 학원 사람들 */
 const schoolPeople = async (academyId) => {
@@ -88,10 +92,12 @@ export const executeSheetDraftSkill = async ({ academyId, user, academy, season,
     const prompt = `${inPages ? pagesPrompt(turn) : sheetPrompt({ ...turn, blank: isBlankView(view), place })}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: "AI가 시트를 쓰고 있습니다..." });
-    const written = await generate(await buildMultimodalUserContent(prompt, attachments));
+    const content = await buildMultimodalUserContent(prompt, attachments);
+    const first = await generate(content);
     const base = { skill: SKILL_IDS.SHEET_DRAFT, provider, modelName };
-    const asked = topicAsk(context, askTurn, { text: written, ...base, tokenUsage });
+    const asked = topicAsk(context, askTurn, { text: first, ...base, tokenUsage });
     if (asked) return asked;
+    const written = await readableAnswer(first, () => generate(content), context.aiTaskHandoff, holdsSheet);
 
     const names = view.sheets.map(({ name }) => name).filter((name) => place === "new" || name !== view.active);
     const read = (text) => {

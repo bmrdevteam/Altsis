@@ -134,10 +134,13 @@ export const spanLabel = (item) => {
  * 한 주를 물었으면 답 첫 줄에 어느 기간으로 봤는지 적게 하는 지시(#901 재시험: 기간은 맞았지만
  * 첫 줄이 「이번 주 일정입니다.」뿐이라 어느 주인지 알 수 없었다). 일요일 바꿈(shifted)은 따로 알린다.
  */
-const WEEK_WORD_RE = /이번\s?주|다음\s?주|금주|차주/;
+const WEEK_WORD_RE = /이번\s?주|다음\s?주|금주|차주/g;
 
 export const weekLeadNote = ({ message, days, shifted, period, turnFacts }) => {
-  const word = days >= 5 ? String(message || "").match(WEEK_WORD_RE)?.[0] : "";
+  // 두 주를 물은 말은 어느 조회가 어느 주인지 말만으로 짝지을 수 없다. 뒤에 본 다음 주의 기간이 「이번 주」 뒤에 붙었다(102묶음 S5a).
+  const words = (days >= 5 && String(message || "").match(WEEK_WORD_RE)) || [];
+  const seen = turnFacts?.weekLead;
+  const word = words.length === 1 && (!seen || seen.period === period) ? words[0] : "";
   if (word && turnFacts) turnFacts.weekLead = { word, period }; // 모델이 지시를 빼먹으면 후처리가 넣는다(agent/weekLead.js).
   if (!word || shifted) return "";
   return `답 첫 줄은 「${word.replace(/(이번|다음)\s?주/, "$1 주")}(${period}) 일정입니다」처럼 이 기간을 넣어 시작하세요. `;

@@ -25,6 +25,7 @@ describe("locked chip", () => {
     ["form-draft", "채점 칸이 있는 양식 만들어 줘", undefined],
     ["assessment-grade", "이 응답 채점해 줘", undefined],
     ["document-draft", "설명 방법 활동지 만들어 줘", undefined],
+    ["document-draft", "책장 구입 품의서 써 줘", undefined],
   ])("채점은 채점 칩만 맡고, 다른 칩에서는 에이전트로 넘긴다: %s 「%s」", async (skillId, message, blocked) => {
     const refused = await lockedChipRefusal({ skillId, message });
     expect(refused?.blocked).toBe(blocked);

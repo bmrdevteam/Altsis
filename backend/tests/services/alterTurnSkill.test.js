@@ -1,4 +1,4 @@
-import { codeOnlyTurn, filesOnlyTurn, filingAskTurn, isKnownTurnSkill, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { codeOnlyTurn, filingFirst, filesOnlyTurn, filingAskTurn, isKnownTurnSkill, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
 import { FILING_ASK_TAIL, materialAddsContent } from "../../src/alter/tools/lib/filingAsk.js";
 
 const ID = "64b000000000000000000001";
@@ -74,6 +74,30 @@ describe("isKnownTurnSkill", () => {
     for (const id of ["", "no-such-skill", "CHAT ", "__proto__", "constructor"]) {
       expect(isKnownTurnSkill(id)).toBe(false);
     }
+  });
+});
+
+describe("응답 칩의 첫 말은 응답 스킬이 먼저 쓴다(2026-12-30 sk-resp-proposal: 에이전트를 거쳐 14 Alt)", () => {
+  const turn = { skill: "form-response-draft", runAs: "agent" };
+  const args = { skill: "agent", message: "케이블 6개 8,700원씩 품의서 채워 줘", context: {} };
+  const ran = async (reply, about = turn, said = args) => {
+    const run = jest.fn(async ({ skill }) => (skill === "agent" ? { by: "agent" } : reply));
+    return { out: await filingFirst(run, about)(said), skills: run.mock.calls.map(([one]) => one.skill), mayPass: run.mock.calls[0][0].context.mayPass };
+  };
+
+  test("스킬이 쓰거나 물으면 거기서 끝난다", async () => {
+    expect(await ran({ draft: {} })).toEqual({ out: { draft: {} }, skills: ["form-response-draft"], mayPass: true });
+  });
+
+  test("찾아볼 것이 있다고 넘기면 에이전트가 한다", async () => {
+    expect(await ran({ passed: true })).toEqual({ out: { by: "agent" }, skills: ["form-response-draft", "agent"], mayPass: true });
+  });
+
+  test("이어지는 말·묻는 말·다른 칩은 바로 에이전트다", async () => {
+    const history = [{ role: "assistant", content: "초안을 만들었어요." }];
+    expect((await ran(null, { ...turn, history })).skills).toEqual(["agent"]);
+    expect((await ran(null, turn, { ...args, message: "케이블 6개면 결재가 며칠 걸려?" })).skills).toEqual(["agent"]);
+    expect((await ran(null, { skill: "class-review", runAs: "agent" })).skills).toEqual(["agent"]);
   });
 });
 
