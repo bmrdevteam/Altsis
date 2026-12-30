@@ -42,7 +42,7 @@ const inTurns = (lists, docs) => {
 };
 
 /** @returns {Promise<string>} 내보낼 답 */
-export const matchDocAnswer = async ({ text, draft, request = "", said = "", prior = "", known = "", tells = true, generate }) => {
+export const matchDocAnswer = async ({ text, draft, request = "", said = "", prior = "", known = "", tells = true, self = "", generate }) => {
   const before = String(text || "").trim();
   // 학생마다 한 장씩 만든 턴은 모두 본다. 마지막 글만 보아, 앞 두 학생의 글에 지어낸 「차분히 해내는 모습」을 알리지 않았다(2026-12-29 ch-52a).
   const docs = textDocs(draft);
@@ -51,7 +51,7 @@ export const matchDocAnswer = async ({ text, draft, request = "", said = "", pri
   if (before.length < MIN_ANSWER || !content || content.length > DOC_CHARS || typeof generate !== "function") return text;
   const absent = absentQuotes({ text: before, content, known: [request, prior, known, draft.title].join("\n") });
   const askTells = tells
-    ? Promise.all((docs.length > 1 ? docs : [draft]).map((doc) => tellMade({ content: String(doc.content), title: doc.title, request, said, prior, known: [request, prior, known].join("\n"), answer: before, generate })))
+    ? Promise.all((docs.length > 1 ? docs : [draft]).map((doc) => tellMade({ content: String(doc.content), title: doc.title, request, said, prior, known: [request, prior, known].join("\n"), answer: before, self, generate })))
     : [];
   let kept = text;
   try {
