@@ -107,12 +107,11 @@ export const longEdit = (source, design) => {
       tokenUsage = mergeTokenUsage(tokenUsage, answer.tokenUsage);
       return answer;
     };
-    const known = `${source}\n${brief.request}\n${brief.sourceText}`;
     const done = (edits, text, more = {}) => ({
       text, tokenUsage,
       document: {
         title: titleIn(text),
-        content: joinPieces(whole, new Map([...edits].map(([id, { text: now, after }]) => [id, { ...(now !== undefined && { text: hideStrangeContacts(now, known) }), ...(after && { after: after.map((one) => hideStrangeContacts(one, known)) }) }]))),
+        content: joinPieces(whole, new Map([...edits].map(([id, edit]) => [id, hideStrangeContacts(edit, brief.known)]))),
         changed: edits.size, ...more,
       },
     });
