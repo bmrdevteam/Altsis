@@ -1,0 +1,33 @@
+/**
+ * 「문서」 스킬이 글을 쓸 때 아는 것(학교 이름, 오늘)과, 다 쓰고 교사에게 하는 말.
+ *
+ * 전에는 학교 이름을 몰라 협조 공문의 보내는 곳을 「(선생님이 채움)」으로 비웠고, 영수증 둘의 금액이 같아도 「초안을 만들었습니다」로 끝나
+ * 교사가 확인할 것을 알 수 없었다(2026-12-30 deB3 tc-draft-letter·tw-settle).
+ */
+import { dayKey, weekdayOf } from "../../../../utils/schoolTime.js";
+import { loadSchoolTimeZone } from "../../../academyTimeZone.js";
+
+const DAYS = "일월화수목금토";
+const CHECK = "<<<CHECK>>>";
+const END = "<<<END>>>";
+const NOTHING = "없음";
+
+/** 새로 쓰는 글에 싣는 사실. */
+export const knownFacts = async ({ academyId, school, now = new Date() }) => {
+  const today = dayKey(now, await loadSchoolTimeZone(academyId));
+  const name = String(school?.schoolName || "").trim();
+  return `\n## 이미 아는 것\n- 오늘: ${today} (${DAYS[weekdayOf(today)]})${name ? `\n- 우리 학교: ${name}` : ""}\n학교 이름이 들어갈 자리는 이 이름으로 채우고 비우지 마세요. 해를 말하지 않은 앞날은 오늘 뒤의 가장 가까운 날로 읽습니다. 요청에 없으면 오늘 날짜나 작성자 줄을 따로 붙이지 않습니다.\n`;
+};
+
+/** 출력 형식의 끝에 붙는 칸. */
+export const CHECK_FORMAT = `${CHECK}
+교사에게 할 말. 받은 값끼리 어긋나거나 겹치는 것, 정해야 하는데 받지 못한 것, 교사가 말하지 않아 새로 정해 넣은 것을 세 문장까지. 할 말이 없으면 「${NOTHING}」. 문서를 만들었다는 말이나 문서 내용의 요약은 쓰지 않습니다.
+`;
+
+/** 답에서 교사에게 할 말을 떼어 낸다. */
+export const takeCheck = (text) => {
+  const [body, rest] = String(text || "").split(CHECK);
+  if (rest === undefined) return { text: body, check: "" };
+  const check = rest.split(END)[0].trim();
+  return { text: `${body}${END}`, check: check.startsWith(NOTHING) ? "" : check };
+};

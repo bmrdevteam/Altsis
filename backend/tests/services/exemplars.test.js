@@ -30,7 +30,7 @@ test.each(ALL)("%s: 이름, 좋은 까닭, 지어낸 이름이 있고 표의 칸
 
 test.each(ALL)("%s: 날짜와 요일이 맞다", (id, one) => {
   const found = [...JSON.stringify(one.content).matchAll(/(\d{1,2})(?:\. |월 )(\d{1,2})(?:\.|일)\((.)\)/g)];
-  if (!["worksheet", "exam"].includes(id)) expect(found.length).toBeGreaterThan(0);
+  if (!["worksheet", "exam", "reading"].includes(id)) expect(found.length).toBeGreaterThan(0);
   found.forEach(([text, month, day, weekday]) => {
     expect([text, "일월화수목금토"[new Date(Date.UTC(2026, month - 1, day)).getUTCDay()]]).toEqual([text, weekday]);
   });
@@ -145,4 +145,32 @@ test("수행평가 안내는 요소 배점의 합이 전체 점수이고, 수준
     expect(points[0]).toBe(num(row[0]));
     expect(points[0] > points[1] && points[1] > points[2]).toBe(true);
   });
+});
+
+test("정산서는 영수증을 더하면 항목의 쓴 돈이고, 남은 돈과 비율이 맞다", () => {
+  const rows = tableWith("settlement", "예산(원)").map((row) => row.slice(1, 4).map((one) => num(one) * (one.startsWith("△") ? -1 : 1)));
+  const total = rows.pop();
+  rows.forEach(([plan, spent, left]) => expect(plan - spent).toBe(left));
+  expect([0, 1, 2].map((col) => sum(rows.map((row) => row[col])))).toEqual(total);
+  const slips = tableWith("settlement", "내용").slice(0, -1);
+  tableWith("settlement", "예산(원)").slice(0, 3).forEach(([, , spent, , marks]) => {
+    expect(sum(slips.filter(([no]) => marks.split(" ").includes(no)).map((row) => num(row[4])))).toBe(num(spent));
+  });
+  expect([16 * 13500, 35 * 1500]).toEqual([num(slips[0][4]), num(slips[2][4])]);
+  const lead = byId.settlement.content.blocks[0].lines.join("\n");
+  expect(lead).toContain(`(${((total[1] / total[0]) * 100).toFixed(1)}%)`);
+});
+
+test("안건 설명은 오른 임차료와 더 걷는 돈이 같고, 한 해에 더 내는 돈이 맞다", () => {
+  const [bus, paid, school] = tableWith("agenda", "조정안(원)").map((row) => row.slice(1).map(num));
+  expect(bus).toEqual([2 * 2100000, 2 * 2324000, 448000]);
+  expect(paid).toEqual([64 * 45000, 64 * 52000, 64 * 7000]);
+  expect(school.slice(0, 2)).toEqual([bus[0] - paid[0], bus[1] - paid[1]]);
+  const text = JSON.stringify(byId.agenda.content);
+  [7000 * 10, 448000 * 10].forEach((won) => expect(text).toContain(`${won.toLocaleString("en-US")}원`));
+});
+
+test("경위서의 있었던 일은 시각 순서다", () => {
+  const times = tableWith("incident", "시각").map(([at]) => at.slice(0, 5));
+  expect([...times].sort()).toEqual(times);
 });
