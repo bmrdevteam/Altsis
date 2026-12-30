@@ -15,3 +15,8 @@ describe("문서 칩: 평가 계획은 문서다", () => {
     expect(isCourseEvaluationDraft("평가 계획에 맞춰 세특 초안 써 줘")).toBe(true);
   });
 });
+
+test("문서 칩으로 부탁한 형성평가 문항은 평가 글이 아니라 문서다", async () => {
+  for (const message of ["중1 과학 '지구의 자전' 형성평가 5문항을 정답과 해설까지 넣어 써 줘.", "단원평가 문제지 초안 써 줘"]) expect(await lockedChipRefusal({ skillId: "document-draft", message })).toBeNull();
+  expect((await lockedChipRefusal({ skillId: "document-draft", message: "세특 초안 써 줘" })).blocked).toBe("evaluation-draft");
+});

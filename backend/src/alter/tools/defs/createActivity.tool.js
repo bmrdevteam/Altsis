@@ -145,6 +145,7 @@ const createActivity = defineTool({
     // 공개는 모델이 아니라 사용자 말이 정한다: 이 활동에 대한 말이 공개하라고 할 때만(#1485). 카드가 그것을 적는다.
     const publish = asksToPublishNew(wordsAbout(request, data.title, "공개"), ctx);
     // 글은 그대로다. 다른 언어 화면용 조각: 틀 문장만 싣고 문항 수·기간·첫 문항(표에 있다)은 싣지 않아 원문을 펼쳐 볼 수 있게 둔다(null).
+    if (ctx.turnFacts) ctx.turnFacts.activityCard = { board: boardLabel(picked.board), publish }; // 활동 스킬이 끝말을 카드와 같게 쓴다(runners/chat/activityDelegate.js)
     const summary = sayParts(courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish, at: ctx }) + requiredNote(named, data), [
       picked.board.course && ["say.note.courseBoardCreated", { board: boardLabel(picked.board), n: Number(picked.board.students) || 0 }],
       [publish ? "say.summary.activityCreatePublic" : "say.summary.activityCreateDraft", { board: boardLabel(picked.board), kindSay: `say.word.kind.${data.kind || "general"}`, title: body.title }],

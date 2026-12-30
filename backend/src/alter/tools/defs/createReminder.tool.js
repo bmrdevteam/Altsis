@@ -27,7 +27,7 @@ const ASK_DATE = "언제 알릴지 정해지지 않아 카드를 만들지 않�
 /** 모델이 메모 칸에 제목을 그대로 되풀이하면 비운다: 「메모」 화면에 같은 글이 두 줄로 보였다. */
 const memoOf = ({ title, memo = "" }) => (memo.trim() === title.trim() ? "" : memo);
 
-const plan = ({ title, date, time, memo }, zone, now = new Date()) => {
+const plan = ({ title, date, time, memo }, zone, now = zone?.now ? new Date(zone.now) : new Date()) => {
   if (!date) return { error: "NEED_DATE", summary: ASK_DATE };
   const at = wallDateTime(date, time, zone);
   if (!at) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };

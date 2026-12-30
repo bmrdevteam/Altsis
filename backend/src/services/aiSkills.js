@@ -2698,7 +2698,7 @@ ${known && CHECK_FORMAT}<<<END>>>
 
     const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.DOCUMENT_DRAFT, provider, modelName, tokenUsage });
     if (asked) return asked;
-    const { text: written, check } = takeCheck(generated.text);
+    const { text: written, check, more } = takeCheck(generated.text);
     const styled = readStyled(written, ...(generated.restyled ? [RESTYLING, "create"] : [kept.styling, writeMode]), `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}${generated.restyled ? `\n${currentContent}` : ""}`);
     if (generated.restyled && styled) styled.skipped = [...styled.skipped, ...lostLines(currentContent, `${styled.title}\n${styled.doc.kicker}\n${styled.content}`)];
     const parsed = styled || parseDocumentDraftResponse(written);
@@ -2751,6 +2751,7 @@ ${known && CHECK_FORMAT}<<<END>>>
       modelName,
       tokenUsage,
       text: check ? `${summary}\n\n${maskSensitiveText(check).text}` : summary,
+      more: writeMode === "create" ? [...more, ...(styled?.more || [])] : [], // 따로 부탁한 나머지 문서(routes/alterTurnDocs.js)
       draft: {
         kind: "document",
         writeMode,

@@ -32,6 +32,8 @@ test("답을 표지마다 읽는다. 첫 줄이 다르면 맡지 않는다", () 
   expect([act, say, leavesLine]).toEqual(["file", "비커 10개를 45,000원에 사는 기안입니다.", true]);
   expect(input).toEqual({ document: [{ slot: "제목", value: "과학 실험 재료 구입" }, { slot: "본문", value: BODY }], circulation: ["고등(회람)", "한마루"] });
   expect(readFiling("<<<ASK>>>\n언제인가요?")).toEqual({ act: "ask", say: "언제인가요?" });
+  expect(readFiling(reply().replace("<<<FILE>>>\n", "")).input).toEqual(readFiling(reply()).input); // 첫 표지를 빼먹은 답도 읽는다
+  expect(readFiling("<<<PASS>>>\n<<<SLOT 제목>>>\n없음").act).toBe("pass");
   expect([readFiling("<<<PASS>>>").act, readFiling("그냥 쓴 글").act, readFiling("").act]).toEqual(["pass", "pass", "pass"]);
 });
 
