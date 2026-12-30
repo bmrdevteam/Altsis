@@ -2,7 +2,7 @@
  * AI가 쓴 칸(블록)을 정한 모양으로 읽는다. 문서 스타일과 홈페이지가 함께 쓴다.
  * 모양은 표(KINDS)로 적고, 그리는 것은 화면이 한다. 모르는 칸과 값은 버리므로 AI가 쓴 태그나 색이 화면에 닿지 않는다.
  */
-import { maskSensitiveText } from "../../aiSafety.js";
+import { SENSITIVE_PATTERNS } from "../../aiSafety.js";
 import { NUMBER_MASK, timeKeysIn } from "../../aiAlterPublic.js";
 
 const MARKS = [NUMBER_MASK, "[개인정보]", "[연락처]", "[이메일]"];
@@ -63,10 +63,16 @@ export const mapTexts = (value, change, keep = new Set()) => {
   return value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, keep.has(key) ? inner : mapTexts(inner, change, keep)])) : value;
 };
 
-const EDGES = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
-/** 받은 글에 없는 전화번호와 메일은 가린다. 학교가 준 연락처는 뒤에 쉼표나 괄호가 붙어도 그대로 둔다. */
+const digitsOf = (value) => value.replace(/\D/g, "");
+/** 적는 법만 다른 전화번호(01012345678과 010-1234-5678)는 같은 번호다 */
+const isKnown = (value, known) => known.includes(value) || (!value.includes("@") && known.replace(/(?<=\d)[-. ](?=\d)/g, "").includes(digitsOf(value)));
+
+/**
+ * 받은 글에 없는 전화번호와 메일은 가린다(모델이 지어낸 것). 받은 글에 있던 것은 그대로 둔다.
+ * 바깥 AI로 나갈 때 가리고 답에서 되돌리는 일은 aiPrivacy.js가 따로 한다. 여기는 되돌린 뒤의 글을 본다.
+ */
 export const hideStrangeContacts = (value, known) =>
-  mapTexts(value, (said) => said.split(/(\s+)/).map((word) => (known.includes(word.replace(EDGES, "")) ? word : maskSensitiveText(word).text)).join(""));
+  mapTexts(value, (said) => SENSITIVE_PATTERNS.reduce((out, { regex, replacement }) => out.replace(regex, (found) => (isKnown(found, known) ? found : replacement)), said));
 
 /** 가려서 보낸 값이 답에 들었는가. 이 글이 들어가면 원래 값이 지워진다. */
 export const hasHidden = (value) => textsOf(value).some((said) => MARKS.some((mark) => said.includes(mark)));
