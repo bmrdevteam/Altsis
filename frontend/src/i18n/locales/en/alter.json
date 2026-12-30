@@ -2611,7 +2611,10 @@
     "materialsFolder": "{{place}}: {{n}}",
     "material": "Drive file “{{name}}”",
     "materialCut": "Drive file “{{name}}” (first part only)",
-    "materialsNear": "Drive files close to “{{q}}”: {{n}}"
+    "materialsNear": "Drive files close to “{{q}}”: {{n}}",
+    "evalByStudentSchool": "Evaluation status of {{n}} school courses taken by “{{student}}”",
+    "evalByStudentSchoolOne": "Evaluation status of {{n}} school course taken by “{{student}}”",
+    "evalByStudentSchoolMany": "Evaluation status of {{n}} school courses taken by “{{student}}”"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",
