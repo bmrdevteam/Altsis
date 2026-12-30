@@ -80,3 +80,6 @@ export const gradingChat = () => {
     deps: { readableFormPairs: async () => ({ visible: [{ form, board }], hiddenClass: [] }), findSheetRows: async (req, res) => res.status(200).send({ rows: ROWS }) },
   };
 };
+
+/** 보드 화면을 열지 않고 다른 화면에서 채점을 부탁한다. */
+export const gradingAway = () => ({ ...gradingChat(), context: {} });

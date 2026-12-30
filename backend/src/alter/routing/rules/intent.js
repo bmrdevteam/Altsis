@@ -51,7 +51,7 @@ const imageIntent = (text) =>
 const COURSE_EVAL_RE = /((?<!(수행|형성|단원|지필)\s*|평가\s*계획.*)평가(?!\s*(계획|방법|기준|비율|요소|일정)|.*평가\s*계획)|세특|세부\s*능력|특기\s*사항)/s;
 export const isCourseEvaluationDraft = (message) => {
   const text = String(message || "");
-  return COURSE_EVAL_RE.test(text) && /(초안|작성|써\s*(줘|주))/.test(text) && !/채점/.test(text);
+  return COURSE_EVAL_RE.test(text) && /(초안|작성|채워|써\s*(줘|주))/.test(text) && !/채점/.test(text);
 };
 
 // 학생이 낸 활동 결과를 근거로 수업 평가 글을 쓰라는 말. "활동 결과로 세특 초안 써 줘"가 "활동"+"초안"이라
@@ -83,9 +83,9 @@ const draftIntent = (text) => {
   if (/활동(?!지)/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
     return "activity-draft";
   }
-  if (/강의계획서/.test(text) && /(초안|작성)/.test(text)) return "syllabus-draft";
+  if (/강의계획서/.test(text) && /(초안|작성|채워|계획서\S?\s*[좀다]?\s*써\s*(줘|주))/.test(text)) return "syllabus-draft";
   if (isCourseEvaluationDraft(text)) return "evaluation-draft";
-  if (/기록/.test(text) && /(초안|작성)/.test(text)) return "archive-draft";
+  if (/(기록|행특|종합\s*의견)/.test(text) && /(초안|작성|(학생\s*기록|행특|의견)\S?\s*[좀다]?\s*(채워|써\s*(줘|주)))/.test(text)) return "archive-draft";
   if (BOARD_POST_RE.test(text) || /\bhtml\b/i.test(text)) return null; // HTML 문서는 에이전트의 웹 앱 도구(#2147 74R)
   if (/(공지|회의록|매뉴얼)/.test(text) && /(초안|작성|써)/.test(text)) return "document-draft";
   if (/문서/.test(text) && /(점검|검토|리뷰)(?!\s*(?:표|칸|란|목록|항목))/.test(text)) return "document-review"; // 「점검표 넣어 문서로」는 넣을 것의 이름이다(#2910)
