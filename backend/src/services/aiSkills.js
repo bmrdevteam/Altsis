@@ -181,6 +181,7 @@ import {
 import { getDraftSkill, registerDraftSkill, runDraftSkill, toSkillTurnResult } from "./aiDrafts/registry.js";
 import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
+import { CHECK_FORMAT, knownFacts, takeCheck } from "./aiDrafts/skills/document/told.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
 import { activityExemplarNote, exemplarNote, proposalBodyNote, say, syllabusExemplarNote } from "./aiAlterPublic.js";
@@ -2613,7 +2614,7 @@ export const executeDocumentDraftSkill = async ({
   const exemplar = writeMode === "create" ? exemplarNote(userHint) : ""; // 이 종류의 잘 쓴 견본(alter/core/exemplars.js)
   const sharedRules = `- ${KNOWLEDGE_RULE}
 - 근거 없는 사실·개인정보·민감정보는 넣지 마세요. 요청에 없는 발행일·학교장·문의처 줄을 붙이거나 되묻는 말을 덧붙이지 마세요(#2551).
-- 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 ${exemplar ? "그 항목이나 줄을 두지 마세요(빈 칸으로도 남기지 않습니다)" : "그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다"}.${leadingTagNote(userHint)}`;
+- 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 ${exemplar ? "그 항목이나 줄을 두지 마세요(빈 칸으로도 남기지 않습니다)" : "그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다. 다만 읽는 사람에게 꼭 있어야 하는 값만 그렇게 두고, 없어도 되는 칸은 만들지 않습니다. 방법·할 일·순서처럼 교사가 보고 고칠 수 있는 것은 비우지 말고 요청에 맞게 제안하고 「(제안)」이라고 적습니다"}.${leadingTagNote(userHint)}`;
   const taskRules =
     writeMode === "refine"
       ? `역할: 기존 문서를 요청대로 고친 완성본 마크다운을 만듭니다.
@@ -2625,6 +2626,7 @@ ${sharedRules}`
 - 주어진 내용으로 채울 수 없는 소제목은 만들지 마세요(「기타」만 있고 비어 있는 칸 등). 회의록은 정한 것을 「결정」으로 드러내고 할 일은 담당·기한과 함께 적으세요.
 ${sharedRules}`;
 
+  const known = writeMode === "create" ? await knownFacts({ academyId, school }) : "";
   const askTurn = { what: "문서", writeMode, sourceText, attachments };
   const prompt = `당신은 학교 보드 문서 작성 보조입니다. 교사가 에디터에서 바로 검토·수정할 마크다운 초안만 작성합니다.
 
@@ -2638,7 +2640,7 @@ ${docType ? docTypeLabel : "(요청에서 정함)"}
 
 ## 보드
 ${boardName || "(미지정)"}
-
+${known}
 ## 에디터 문법 가이드
 ${editorCatalog}
 
@@ -2662,7 +2664,7 @@ ${currentContent || "(없음)"}
 문서 제목 (한 줄)
 <<<CONTENT>>>
 마크다운 본문 전체
-<<<END>>>
+${known && CHECK_FORMAT}<<<END>>>
 - 설명·머리말·JSON 없이 위 형식만 출력하세요.
 - CONTENT 안에는 <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> 마커를 넣지 마세요.${kept.rule}${styledRule(kept.styling, writeMode)}${topicAskRule(context, askTurn)}`;
 
@@ -2688,9 +2690,10 @@ ${currentContent || "(없음)"}
 
     const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.DOCUMENT_DRAFT, provider, modelName, tokenUsage });
     if (asked) return asked;
-    const styled = readStyled(generated.text || "", ...(generated.restyled ? [RESTYLING, "create"] : [kept.styling, writeMode]), `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}${generated.restyled ? `\n${currentContent}` : ""}`);
+    const { text: written, check } = takeCheck(generated.text);
+    const styled = readStyled(written, ...(generated.restyled ? [RESTYLING, "create"] : [kept.styling, writeMode]), `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}${generated.restyled ? `\n${currentContent}` : ""}`);
     if (generated.restyled && styled) styled.skipped = [...styled.skipped, ...lostLines(currentContent, `${styled.title}\n${styled.doc.kicker}\n${styled.content}`)];
-    const parsed = styled || parseDocumentDraftResponse(generated.text || "");
+    const parsed = styled || parseDocumentDraftResponse(written);
     let title = truncateText(
       maskSensitiveText(parsed.title || "").text,
       PROMPT_LIMITS.DOCUMENT_DRAFT_TITLE_CHARS || 120
@@ -2739,7 +2742,7 @@ ${currentContent || "(없음)"}
       provider,
       modelName,
       tokenUsage,
-      text: summary,
+      text: check ? `${summary}\n\n${maskSensitiveText(check).text}` : summary,
       draft: {
         kind: "document",
         writeMode,

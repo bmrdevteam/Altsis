@@ -105,7 +105,7 @@ export default defineTool({
         const why = form.isDraft ? " 비공개 활동이라 학생에게 아직 보이지 않습니다. 공개는 사용자가 원할 때 change_setting(activity.visibility)으로 합니다." : "";
         return { summary: readParts(`${lead}${where}에 아직 제출된 응답이 없습니다.${why}${status}${gradingNote(form)}`, `${where}에 아직 제출된 응답이 없습니다`, [["read.responsesNone", whereOf], form.isDraft ? ["read.draftMark"] : ""]), respondents: 0 };
       }
-      const digest = digestResponses({ form, rows, question: rawArgs.question });
+      const digest = digestResponses({ form, rows, question: rawArgs.question, said: ctx.userMessage ?? ctx.message ?? "" });
       if (digest.error) return fail(digest.error);
       const count = digest.people === rows.length ? `${rows.length}명` : `${rows.length}개(${digest.people}명)`;
       return {

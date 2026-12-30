@@ -64,11 +64,17 @@ function answerText(value) {
   return String(value ?? "");
 }
 
+/** 말에 이 이름(성을 뺀 이름도)이 나오는가. 「[시험] 마루」처럼 앞에 붙은 표시는 뗀다. */
+const namedIn = (said, name) => {
+  const own = String(name || "").split("]").at(-1).trim();
+  return own.length >= 2 && (String(said).includes(own) || (own.length === 3 && String(said).includes(own.slice(1))));
+};
+
 /**
  * @param {{ form: object, rows: Array<{ data?: object, _respondentName?: string }>, question?: number|string, textCap?: number }} args
  * @returns {{ error?: string, respondents: number, lines: string[], questions: number, quiz?: object }}
  */
-export const digestResponses = ({ form, rows = [], question, textCap } = {}) => {
+export const digestResponses = ({ form, rows = [], question, textCap, said = "" } = {}) => {
   const all = (form?.fields || []).map(plain);
   let fields = all.map((field, index) => ({ field, number: index + 1 })).filter(({ field }) => !SKIP.has(field.type));
   if (question !== undefined && question !== null && question !== "") {
@@ -85,8 +91,14 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
   const twice = repeatedNames(rows);
   const nameOf = (row) => `${clipWords(row?._respondentName || "이름 없음", 20)}${twice.has(row?._respondentName) ? `(응답 ${responseRef(row)})` : ""}`;
   const texts = fields.filter(({ field }) => TEXT.has(field.type) || !field.type);
-  const textCount = texts.reduce((sum, { field }) => sum + Math.min(cap, data.filter((one) => !empty(one[idOf(field)])).length), 0);
-  const each = Math.min(TEXT_MAX, Math.max(TEXT_MIN, Math.floor(TEXT_CHARS / Math.max(1, textCount))));
+  // 사용자가 이름을 부른 학생이 있으면 그 학생의 답에 자리를 몰아 준다. 다섯 명 가운데 한 명을 물었는데 모두 똑같이 나눠,
+  // 그 학생이 뒤에 쓴 해결 방안이 잘렸다(2026-12-30 tc-grade-read).
+  const called = rows.map((row) => namedIn(said, row?._respondentName));
+  const some = called.some(Boolean) && !called.every(Boolean);
+  const wide = (index) => !some || called[index];
+  const countOf = (pick) => texts.reduce((sum, { field }) => sum + Math.min(cap, data.filter((one, index) => pick(index) && !empty(one[idOf(field)])).length), 0);
+  const spare = TEXT_CHARS - (some ? countOf((index) => !wide(index)) * TEXT_MIN : 0);
+  const each = Math.min(TEXT_MAX, Math.max(TEXT_MIN, Math.floor(spare / Math.max(1, countOf(wide)))));
   let cut = false;
   const lines = [];
   const quizFields = all.filter(
@@ -130,8 +142,9 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
         const value = data[index][id];
         if (empty(value) || shown.length >= cap) return;
         const text = show(value).replace(/\s+/g, " ");
-        cut = cut || text.trim().length > each;
-        shown.push(`   - ${nameOf(row)}: ${clipWords(text, each)}`);
+        const room = wide(index) ? each : TEXT_MIN;
+        cut = cut || text.trim().length > room;
+        shown.push(`   - ${nameOf(row)}: ${clipWords(text, room)}`);
       });
       const more = answered.length > shown.length ? `\n   (나머지 ${answered.length - shown.length}개는 생략, 이 문항만 question에 넣어 다시 부르면 더 봅니다)` : "";
       lines.push(`${head}${shown.length ? `\n${shown.join("\n")}` : ""}${more}`);

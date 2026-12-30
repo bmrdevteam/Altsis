@@ -88,13 +88,18 @@ describe("③ 잘못된 입력·응답·오류", () => {
     expect(fakeProvider.calls).toHaveLength(0);
   });
 
-  test("본문이 빈 응답은 502 EMPTY_RESPONSE, 실패 사용량을 남긴다", async () => {
+  test("본문이 빈 응답은 한 번 다시 받고, 또 비면 502 EMPTY_RESPONSE, 실패 사용량을 남긴다", async () => {
+    fakeProvider.reply(reply("제목만", ""), usage(3));
     fakeProvider.reply(reply("제목만", ""), usage(3));
     await expect(run()).rejects.toMatchObject({ status: 502, code: "AI_EMPTY_RESPONSE" });
-    expect(logAIUsage).toHaveBeenCalledWith(
-      "test",
-      expect.objectContaining({ success: false, errorCode: "AI_EMPTY_RESPONSE", tokenUsage: usage(3) })
-    );
+    expect(logAIUsage).toHaveBeenCalledWith("test", expect.objectContaining({ success: false, errorCode: "AI_EMPTY_RESPONSE" }));
+    expect(logAIUsage.mock.calls.at(-1)[1].tokenUsage.totalTokens).toBe(usage(3).totalTokens * 2);
+  });
+
+  test("다시 받은 본문이 있으면 그것을 쓴다", async () => {
+    fakeProvider.reply(reply("제목만", ""), usage(3));
+    fakeProvider.reply(reply("평가지", "1번 문제"), usage(4));
+    expect((await run()).draft.content).toBe("1번 문제");
   });
 
   test("제공자 오류는 오류 코드를 붙여 그대로 던진다", async () => {
