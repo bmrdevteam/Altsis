@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-record-oneline,tc-record-thin
-code=f413085df1611906b0097ded02f3ca4d0fef45af
-# 기록 스킬 교사 (2026-12-30T20:45:28Z)
+/alter-eval set=office only=of-notice-pack,of-review-notice,of-vague-goal,of-event-plan,of-record-notes
+code=75b53d7108212497e3f6b9dac0f3f96c7e2ef0db
+# 빠진 본문·표지·순서 (2026-12-30T20:56:39Z)
