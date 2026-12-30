@@ -9,7 +9,7 @@ const says = (...replies) => {
   return { seen, complete: async (req) => { seen.push(req); return { text: replies[seen.length - 1], usage: { inputTokens: 1, outputTokens: 1 } }; } };
 };
 
-test.each(["내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
+test.each(["이번 학기 내 수업마다 수강생이 몇 명인지 알려 줘", "내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
   expect((await findReads({ prepared: turn(message) })).names).toEqual(["국어 / 문제 해결 보고서"]);
 });
 
@@ -52,6 +52,8 @@ test("읽지 않고 답하거나 넘기면 에이전트가 하고, 도구가 되
   expect((await go(["<<<PASS>>>"])).why).toBe("pass");
   const ask = { question: "어느 활동인가요?" };
   expect(await go(['<<<READ>>>\n[{"tool":"read_form_responses"}]'], async () => ({ ask }))).toMatchObject({ text: "어느 활동인가요?", ask });
+  const many = '<<<READ>>>\n[{"tool":"read_form_responses"},{"tool":"get_my_todos"}]';
+  expect((await go([many, "<<<ANSWER>>>\n남은 일은 없습니다."], async () => ({ ask, summary: "같은 이름이 둘" }))).text).toBe("남은 일은 없습니다.");
 });
 
 test("표지를 읽는다", () => {
@@ -59,4 +61,5 @@ test("표지를 읽는다", () => {
   expect(readReads("<<<READ>>>\n읽을 것 없음").act).toBe("unread");
   expect(readReads('<<<READ>>>\n[{"tool":"get_my_todos"}]\n<<<ANSWER>>>\n아직').calls).toEqual([{ tool: "get_my_todos" }]);
   expect(readReads("<<<ANSWER>>>\n답\n<<<READ>>>")).toEqual({ act: "answer", say: "답" });
+  expect(readReads("<<<ANSWER>>>\n답\n</br>").say).toBe("답");
 });
