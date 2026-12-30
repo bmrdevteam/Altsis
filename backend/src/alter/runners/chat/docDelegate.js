@@ -28,7 +28,7 @@ import findMyForm from "../../tools/defs/findMyForm.tool.js";
 import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
 import { officialGuide } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
-import { checkedDoc, editPriorDoc } from "./docEdit.js";
+import { checkedDoc, editBundle, editPriorDoc } from "./docEdit.js";
 import { replyWhy } from "./replyWhy.js";
 import { turnFactsFor } from "./turnFacts.js";
 
@@ -157,8 +157,9 @@ export const editableDoc = ({ input = {}, ctx = {} } = {}) => {
   if (!plainDocTurn({ input, ctx }, message) || !inKorean(message) || filesPaper(message)) return null;
   const doc = priorDocFromHistory(input.history, message);
   if (!asksToChange(message) && !mayEditDoc(message, doc)) return null;
-  // 한 답에 문서를 여럿 만든 뒤의 말은 둘 다 고치라는 말일 수 있다. 여러 문서를 고치는 것은 에이전트가 한다.
-  return doc?.content && !doc.bundled && !doc.content.trimStart().startsWith(DESIGNED) ? doc : null;
+  // 한 답에 문서를 여럿 만든 뒤의 말은 둘 다 고치라는 말일 수 있다. 문서마다 제 몫을 고친다(docEdit.js editBundle).
+  const docs = doc?.content ? [doc, ...(doc.beside || [])] : [];
+  return docs.length && docs.length <= PARTS_MAX && !(doc.bundled && docs.length === 1) && !docs.some((one) => one.content.trimStart().startsWith(DESIGNED)) ? doc : null;
 };
 
 /** 따로 쓸 문서 이름들. 두 편에서 세 편일 때만(활동이 함께면 한 편도), 아니면 빈 배열. */
@@ -347,6 +348,7 @@ export const writeDelegated = async ({ parts, activity, ...args }) => {
  * @returns {Promise<{ text: string, draft: object, usage: object|null } | { usage: object|null }>} draft가 없으면 에이전트가 한다
  */
 export const workOnPriorDoc = async ({ prepared, doc, complete, skillGate, dispatch }) => {
+  if (doc.beside?.length) return editBundle({ prepared, doc, complete });
   const made = await editPriorDoc({ prepared, doc, complete });
   if (made.act !== "new") return made;
   const kind = docKindOf(prepared.input.message);

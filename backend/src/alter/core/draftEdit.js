@@ -147,7 +147,7 @@ const otherDocs = (history, doc) => {
 /**
  * @param {string} [title] 이 제목의 문서가 대화에 있으면 그것을 고른다(만든 초안의 앞 판을 찾을 때).
  * @returns {{ title: string, content: string, others?: { title: string, content: string }[], bundled?: boolean } | null}
- *   bundled: 한 답에 문서 여럿을 만들었는가.
+ *   bundled: 한 답에 문서 여럿을 만들었는가. beside: 그 답의 다른 글 문서들.
  *   others: 대화의 다른 문서. 말이 어느 문서인지 가리키지 않아도 고칠 글이 든 문서를 찾는다(tools/defs/editDocument.tool.js).
  */
 export const priorDocFromHistory = (history, message = "", title = "") => {
@@ -159,12 +159,13 @@ export const priorDocFromHistory = (history, message = "", title = "") => {
     const docs = docsIn(text);
     if (!docs.length) continue;
     if (docs[0].web) return null;
-    const doc = namedDoc(docs.filter((one) => one.content && !one.web), message);
+    const texts = docs.filter((one) => one.content && !one.web);
+    const doc = namedDoc(texts, message);
     if (!doc) continue;
     if (answeredInText(history.slice(i + 1), doc, message)) return null;
     const others = otherDocs(history, doc).map((one) => ({ title: one.title, content: one.content }));
     const same = title && squash(title) !== squash(doc.title) && others.find((one) => squash(one.title) === squash(title));
-    return same || { title: doc.title, content: doc.content, ...(others.length ? { others } : {}), ...(docs.length > 1 ? { bundled: true } : {}) };
+    return same || { title: doc.title, content: doc.content, ...(others.length ? { others } : {}), ...(docs.length > 1 ? { bundled: true, beside: texts.filter((one) => one !== doc).map((one) => ({ title: one.title, content: one.content })) } : {}) };
   }
   return null;
 };

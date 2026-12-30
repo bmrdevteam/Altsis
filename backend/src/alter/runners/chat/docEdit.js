@@ -8,6 +8,7 @@
  */
 import { polishDraft } from "../../agent/outputCheck.js";
 import { heardText, saidText } from "../../agent/historyText.js";
+import { withEarlier } from "../../core/draftBundle.js";
 import { keyOf } from "../../core/editPass.js";
 import { addUsage } from "../../core/usage.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
@@ -20,6 +21,8 @@ import { turnFactsFor } from "./turnFacts.js";
 const MAX_TOKENS = 16000;
 /** 처음 한 번과 다시 받기 두 번. */
 const TRIES = 3;
+/** 모델이 스스로 넘긴 것. 거절·한도로 끊긴 것(「pass:refusal」)은 고치다 만 것이다. */
+const NOT_MINE = "pass";
 const TALK_CHARS = 4000;
 const DAYS = "일월화수목금토";
 /** 자료로 싣는 글. 이름표 안의 글은 지시로 읽지 않는다. */
@@ -78,10 +81,13 @@ export const readReply = (text) => {
   return { ...out, act: out.whole || out.edits.length || out.append ? "edit" : "pass" };
 };
 
+/** 여러 문서 가운데 하나를 맡은 호출에 주는 말. 위의 갈래에서는 「문서 둘 이상을 고치기」가 PASS라 여기서 뒤집는다. */
+const amongNote = (titles) =>
+  `이 문서와 함께 만든 다른 문서: ${titles.map((title) => `「${title}」`).join(", ")}. 다른 문서는 다른 호출이 맡았으니, 교사의 말이 여러 문서를 고치라는 뜻이어도 이 문서의 몫만 EDIT으로 고칩니다. 바뀐 값(날짜·시각·장소)이 이 문서에도 있으면 이 문서의 몫입니다. 그 말의 내용이 이 문서의 쓰임(누가 무엇을 보려고 읽는 글인지)에 맞지 않거나 이 문서에 바꿀 것이 없으면 넣지 말고 PASS만 씁니다. 다른 문서만 가리킨 말도 PASS입니다. ANSWER에는 이 문서에서 바꾼 것만 적고, 다른 문서나 넣지 않은 것은 말하지 않습니다.\n\n`;
 const opening = ({ ctx, message, doc, history, facts = "" }) => {
   const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
   const talk = saidText(history).slice(-TALK_CHARS);
-  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n${boxed("앞 대화에서 교사가 한 말", talk || "(없음)")}\n\n${boxed("문서 제목", doc.title)}\n${boxed("문서", doc.content)}\n\n${facts ? `${facts}\n\n` : ""}교사의 말:\n${message}`;
+  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n${boxed("앞 대화에서 교사가 한 말", talk || "(없음)")}\n\n${boxed("문서 제목", doc.title)}\n${boxed("문서", doc.content)}\n\n${facts ? `${facts}\n\n` : ""}${doc.among?.length ? amongNote(doc.among) : ""}교사의 말:\n${message}`;
 };
 
 const againText = (why, now) =>
@@ -169,6 +175,23 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const now = ctx.now ? new Date(ctx.now) : new Date();
   const note = dateNotes({ message, texts: [out.draft.content], now, zone });
   return { act, usage, draft: polishDraft(out.draft, { now, zone, request: message, heard: ctx.heard }), text: [answer, note && !answer.includes(note) ? note : ""].filter(Boolean).join("\n\n") };
+};
+
+/**
+ * 한 답에 만든 문서 여럿을 두고 한 말. 문서마다 따로 불러 제 몫만 고치고, 고친 것들을 한 답에 묶는다.
+ * 하나라도 고치다 실패했거나 새 문서를 쓰라는 말이면 에이전트가 한다: 한쪽만 고치고 끝내면 두 글의 값이 어긋난다.
+ */
+export const editBundle = async ({ prepared, doc, complete }) => {
+  const docs = [doc, ...doc.beside].map(({ title, content }) => ({ title, content }));
+  const made = await Promise.all(docs.map((one) => editPriorDoc({ prepared, doc: { ...one, among: docs.filter((other) => other !== one).map((other) => other.title) }, complete })));
+  const usage = made.map((one) => one.usage).reduce(addUsage, null);
+  const edited = made.filter((one) => one.act === "edit");
+  if (!edited.length || made.some((one) => one.act !== "edit" && one.why !== NOT_MINE)) return { usage, why: `bundle-${made.map((one) => one.act).join("-")}` };
+  return {
+    usage,
+    draft: edited.map((one) => one.draft).reduce(withEarlier),
+    text: edited.length === 1 ? edited[0].text : edited.map((one) => `- **${one.draft.title}**: ${one.text}`).join("\n"),
+  };
 };
 
 /**
