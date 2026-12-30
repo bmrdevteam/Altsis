@@ -9,7 +9,7 @@ const says = (...replies) => {
   return { seen, complete: async (req) => { seen.push(req); return { text: replies[seen.length - 1], usage: { inputTokens: 1, outputTokens: 1 } }; } };
 };
 
-test.each(["이번 학기 내 수업 시간이랑 강의실 정리해 줘", "이번 학기 내 수업마다 수강생이 몇 명인지 알려 줘", "내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
+test.each(["내일 일정 중에 겹치는 거 있어?", "이번 학기 내 수업 시간이랑 강의실 정리해 줘", "이번 학기 내 수업마다 수강생이 몇 명인지 알려 줘", "내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
   expect((await findReads({ prepared: turn(message) })).names).toEqual(["국어 / 문제 해결 보고서"]);
 });
 
@@ -17,7 +17,7 @@ test.each([
   ["쓰는 일", turn("과학 세특 써 줘")],
   ["보내는 일", turn("안 낸 학생들한테 알림 보내 줘")],
   ["채점", turn("퀴즈 채점해 줘")],
-  ["다른 이야기", turn("오늘 급식 뭐야?")],
+  ["다른 이야기", turn("블룸의 교육목표 분류 알려 줘")],
   ["첨부", turn("이 퀴즈 결과 알려 줘", { input: { files: [{ name: "a.csv", text: "1" }] } })],
   ["「진행」 턴", turn("내 수업 평가 현황 알려 줘", { input: { writeTurn: true } })],
 ])("맡지 않는다: %s", async (_name, prepared) => {

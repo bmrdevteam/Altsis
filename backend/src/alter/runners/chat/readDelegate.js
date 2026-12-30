@@ -48,6 +48,9 @@ const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
 /** 「8시에 출석 확인하라고 알려 줘」는 알림을 만드는 말이다. */
 const REMIND = "라고 알려";
 const DAYS = "일월화수목금토";
+/** 「내일 일정 겹치는 거 있어?」처럼 날을 묻는 짧은 말. 긴 말의 날짜는 글감에 든 것일 때가 많다. */
+const DAY_ASK_CHARS = 60;
+const asksDay = (message, families) => families.includes("schedule") && message.length <= DAY_ASK_CHARS && !asksToWrite(message);
 const MAX_TOKENS = 5000;
 const TURNS = 6;
 const READS = 16;
@@ -70,7 +73,7 @@ ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(
 
 답을 쓰는 법
 - 물은 것의 답을 첫 문장에 씁니다. 수업이나 학생이 여럿이면 표로 보입니다. 부탁한 것을 하나도 빠뜨리지 않습니다.
-- 이름·수·날짜는 읽은 결과의 것만 씁니다. 결과에 없는 것은 없다고 짧게 말하고 짐작하지 않습니다. mustSay가 있으면 그 사실을 답에 넣습니다.
+- 이름·수·날짜는 읽은 결과의 것만 씁니다. 결과에 없는 것은 없다고 짧게 말하고 짐작하지 않습니다. 물은 것이 읽을 수 없는 것이면(다른 사람의 개인 일정, 점수 평균) 그 말을 첫 문장에 씁니다. mustSay가 있으면 그 사실을 답에 넣습니다.
 - 수업 전체를 점검해 달라면 평가와 활동 제출을 모두 읽고, 맡은 수업을 하나도 빠뜨리지 않습니다. 다 된 수업은 다 됐다고 적습니다. 체험학습 신청이나 기안처럼 낼 사람만 내는 양식은 읽지 않고 말하지도 않습니다.
 - 교사가 채우는 빈 평가와 학생이 쓰는 빈 항목, 활동 미제출은 서로 다른 것이니 나누어 적습니다.
 - 오늘이나 이번 주에 할 일을 묻거나 급한 차례를 물으면 get_my_day를 읽고, 거기 적힌 안 낸 사람 수를 함께 적습니다. 다 낸 활동은 할 일에 넣지 않습니다. 할 일 목록에 있다는 것만으로 안 낸 사람이 있다고 쓰지 않습니다. 이미 지난 수업·회의·상담은 할 일이 아닙니다.
@@ -112,7 +115,7 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   const pairs = await activityPairs(ctx);
   // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없는 말은 학생 명단을 읽을 수 있는 관리자일 때만 본다. 「블룸의 분류 알려 줘」 같은 지식 물음도 갈래가 없다.
   const shown = flags.showSaved && (families.length > 0 || tools.includes(searchSchoolUsers));
-  if (!doc && !shown && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
+  if (!doc && !shown && !asksDay(message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
   return { tools, doc, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
 };
 
