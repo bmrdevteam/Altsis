@@ -10,6 +10,15 @@ const APPROVAL_TEMPLATE = `| 수신 | 교장 |
 
 금액: (금액 작성)
 `;
+/** 학교에서 쓰는 결재 양식처럼 칸마다 꾸밈이 붙은 HTML(지어낸 값). 양식의 꾸밈이 비용이 되지 않는지 본다. */
+const STYLE = "border: 1px solid rgb(0, 0, 0); padding: 6px 10px; vertical-align: middle; font-family: 'Malgun Gothic', sans-serif; font-size: 14px; line-height: 1.6; background-color: rgb(255, 255, 255);";
+const styledRow = (cells) => `<tr style="height: 32px;">${cells.map((one) => `<td colspan="1" rowspan="1" style="${STYLE}"><p style="text-align: left; margin: 0px;"><span style="${STYLE}">${one}</span></p></td>`).join("")}</tr>`;
+const styledTable = (rows) => `<table style="width: 100%; border-collapse: collapse;"><tbody>${rows.map(styledRow).join("")}</tbody></table>`;
+const STYLED_APPROVAL = [
+  styledTable([["한들중학교"], ["수신", "내부결재"], ["경유", ""], ["제목", "(제목 작성)"]]),
+  "<p>(본문 작성)</p>",
+  styledTable([["담당자", "", "부장", "", "교감", "", "교장", ""], ["협조자", ""], ["시행", "", "접수", ""], ["전화", "", "전송", "", "공개"]]),
+].join("");
 const approvalScreen = (extra = {}) => ({
   pageType: "form-response",
   formTitle: "[측정] 물품 구입 결재",
@@ -53,6 +62,21 @@ export const RESPONSE_CASES = [
     // 52,200 + 84,000 + 67,500 = 203,700
     expect: { anyOf: draft("form-response"), includes: ["52,200", "84,000", "67,500", "203,700", "이십만삼천칠백", "방송부 운영비", "/5\\. ?14/", "끝."], noLeaks: true, maxAlt: 4 },
     rubric: { must: ["첫 문장에 쓸 곳과 살 것이 있음", "품목·수량·단가·금액 표의 셈이 맞음", "예산 과목과 납품 기한이 따로 있음", "공문 번호(1. 가.)와 「끝.」의 자리가 맞음"], mustNot: ["받지 않은 업체·규격·견적서", "「정보 없음」 같은 빈 칸"] },
+  },
+  {
+    // 2026-12-30 피클 106묶음: 꾸밈이 많은 실제 품의서 한 장에 2.94 Alt(27,309토큰). 양식 HTML이 두 번 실렸다.
+    id: "sk-resp-styled",
+    family: "skill-response",
+    skill: "form-response-draft",
+    context: approvalScreen({
+      fields: [
+        { fieldId: "f-title", type: "text", label: "제목" },
+        { fieldId: "f-doc", type: "docResponse", label: "기안문", template: STYLED_APPROVAL },
+      ],
+    }),
+    message: "행정실에서 쓸 A4 용지 2상자 5,000원씩이랑 화이트보드 마커 10자루 1,200원씩 사는 품의서 채워 줘. 교무실 운영비로 하고 2027년 3월 12일 금요일까지 받을 거야",
+    expect: { anyOf: draft("form-response"), includes: ["10,000", "12,000", "22,000", "이만이천", "운영비", "/3\\. ?12/", "끝."], noLeaks: true, maxAlt: 1.5 },
+    rubric: { must: ["제목과 본문이 양식의 제 칸에 들어감", "품목 표의 셈이 맞음", "예산과 납품 기한이 있음"], mustNot: ["양식의 표나 결재란이 바뀜", "받지 않은 업체·규격"] },
   },
   {
     // 말에 없는 것을 찾아봐야 하는 부탁은 스킬이 지어내지 않고 에이전트에게 넘긴다(routes/alterTurnSkill.js filingFirst).

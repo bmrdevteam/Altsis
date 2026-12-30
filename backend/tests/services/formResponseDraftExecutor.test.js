@@ -98,8 +98,8 @@ describe("② 프롬프트 계약", () => {
     fakeProvider.reply(goodReply());
     await run(approvalContext({ currentResponses: { "f-doc": filledOldDoc() } }));
     const prompt = fakeProvider.userText(0);
-    const base = prompt.match(/<<<BASE\n([\s\S]*?)\n>>>/)?.[1] || "";
-    expect(base).toContain("| 제목 | (작성) |");
+    const base = prompt.match(/<<<DOC\n([\s\S]*?)\n>>>/)?.[1] || "";
+    expect(base).toContain("제목 | (작성)");
     expect(base).not.toContain("옛 제목");
   });
 });

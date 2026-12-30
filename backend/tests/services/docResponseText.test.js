@@ -1,7 +1,7 @@
 /**
  * 기안문 양식을 모델·바깥 AI에게 보일 모양(2026-12-20 기안문 요청 품질).
  */
-import { docResponsePromptBlock, docResponseReadingText, redactHtmlImages } from "../../src/services/docResponseText.js";
+import { docResponsePromptBlock, docResponseReadingText, promptCurrentResponses, redactHtmlImages } from "../../src/services/docResponseText.js";
 import { describeDocResponseSlotsForPrompt, extractDocResponseSlots, redactImagesForPrompt } from "../../src/services/formResponseSlots.js";
 import { hideOutgoing, NUMBER_MASK } from "../../src/alter/aiTask/contract.js";
 import { handoffInstruction } from "../../src/services/alterAiTaskKinds.js";
@@ -38,6 +38,18 @@ describe("docResponseText", () => {
     const own = docResponsePromptBlock({ handoff: false, template: "T", base: "B", limit: 3000 });
     expect(own).toContain("<<<TEMPLATE\nT\n>>>");
     expect(own).toContain("<<<BASE\nB\n>>>");
+  });
+
+  test("채울 칸이 있는 양식은 Alter 모델에게도 HTML 대신 읽기용 글만 보인다", () => {
+    const shown = redactImagesForPrompt(TEMPLATE);
+    const block = docResponsePromptBlock({ slotted: true, template: shown, base: shown, limit: 3000 });
+    expect(block).toContain("[그림] | 수신 | 내부결재");
+    expect(block).toContain("(본문 작성)");
+    expect(block).not.toMatch(/<table|KEEP_IMAGE|width=/);
+    const fields = [{ fieldId: "a", type: "docResponse" }, { fieldId: "b", type: "docResponse" }];
+    const now = promptCurrentResponses({ a: TEMPLATE, b: TEMPLATE }, fields, false, new Set(["a"]));
+    expect(now.a).not.toContain("<table");
+    expect(now.b).toContain("<table");
   });
 
   test("「(일시 입력)」처럼 무엇을 적을지 붙은 자리도 칸이다", () => {

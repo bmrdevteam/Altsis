@@ -38,6 +38,10 @@ const NAMED = Object.freeze([
   { kind: "agenda", word: "안건", also: "자료", not: "회의록" },
   { kind: "reading", word: "읽기자료", also: "" },
   { kind: "official-letter", word: "공문", also: "", not: "공문서" },
+  // 「프로젝트 수업 결과 보고서」·「프로젝트 수업 안내」는 아니다.
+  { kind: "project-plan", word: "프로젝트", also: "차시", not: "보고서" },
+  { kind: "project-plan", word: "프로젝트수업", also: "짜", not: "보고서" },
+  { kind: "project-plan", word: "프로젝트수업", also: "계획", not: "보고서" },
   // 「품의는 590,000원이었어. 결과 보고서 써 줘」는 보고서다.
   { kind: "proposal", word: "품의", also: "", not: "보고서" },
 ]);
@@ -57,6 +61,8 @@ const KIND_NAME = Object.freeze({
   settlement: "정산서",
   agenda: "안건 설명 자료",
   reading: "읽기 자료",
+  "project-plan": "프로젝트 수업 계획",
+  notice: "안내문",
 });
 
 /** 이 글(요청이나 템플릿 이름)이 가리키는 문서 종류. 모르면 "". */

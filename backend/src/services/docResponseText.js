@@ -35,11 +35,13 @@ export const redactImages = (text) => {
 /**
  * 「현재 응답 JSON」에 실을 값. 기안문 값은 그림을 가리고, 바깥 AI에게는 위 읽기용 문서로 대신해 싣지 않는다
  * (기안문 HTML과 base64 로고가 그대로 실려 요청이 수만 자가 되던 것).
+ * @param {Set<string>} [slotted] 칸(SLOT)만 채우는 문서 칸의 id. HTML 대신 읽기용 글로 싣는다
  */
-export const promptCurrentResponses = (current = {}, fields = [], handoff = false) => {
+export const promptCurrentResponses = (current = {}, fields = [], handoff = false, slotted = new Set()) => {
   const docIds = new Set(fields.filter((f) => String(f?.type || "") === "docResponse").map((f) => String(f.fieldId)));
+  const shown = (id, value) => (slotted.has(id) ? docResponseReadingText(value) : redactImages(value));
   return Object.fromEntries(
-    Object.entries(current || {}).map(([id, value]) => [id, docIds.has(id) && typeof value === "string" ? (handoff ? "(위 문서 참고)" : redactImages(value)) : value])
+    Object.entries(current || {}).map(([id, value]) => [id, docIds.has(id) && typeof value === "string" ? (handoff ? "(위 문서 참고)" : shown(id, value)) : value])
   );
 };
 
@@ -60,7 +62,8 @@ export const withoutTableTags = (html, rowStart = "") => {
 
 /** 기안문을 읽기용 글로: 그림은 [그림], 칸은 「 | 」, 줄·문단은 줄바꿈. 채울 자리 표시((작성) 등)는 그대로 남는다. */
 export const docResponseReadingText = (html) =>
-  withoutTableTags(html)
+  // 가린 그림 자리(<<KEEP_IMAGE_1>>)의 「>」에서 <img> 태그가 끝난 것으로 읽혀 뒤의 style이 글로 샜다.
+  withoutTableTags(String(html || "").replace(/<<KEEP_IMAGE_\d+>>/g, ""))
     .replace(/&(nbsp|lt|gt|quot|#39|amp);/g, (m) => ENTITIES[m])
     .split("\n")
     .map((line) => line.replace(/[ \t]+/g, " "))
@@ -83,10 +86,12 @@ export const readAnswer = (field, value, max) => {
 const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, max)}…`);
 
 /**
- * 작성 대상 필드 한 칸(docResponse)의 양식 부분. Alter 모델은 원본·바탕(그림 가림)을, 바깥 AI(handoff)는 읽기용 글만 본다.
- * @param {{ handoff?: boolean, template: string, base: string, limit: number }} p template·base는 그림을 가린 것
+ * 작성 대상 필드 한 칸(docResponse)의 양식 부분. 채울 칸이 있으면(slotted) 모델은 칸에 넣을 글만 내고 서버가 원본에 넣으므로
+ * 읽기용 글만 본다. 바깥 AI(handoff)도 같다. 칸을 찾지 못한 양식만 골격을 지켜 다시 써야 해 원본·바탕(그림 가림)을 싣는다.
+ * 2026-12-30 피클 106묶음: 품의서 한 장에 27,309토큰. 같은 양식 HTML이 원본·바탕으로 두 번 실렸다(20,299자, 읽기용 글로는 480자).
+ * @param {{ handoff?: boolean, slotted?: boolean, template: string, base: string, limit: number }} p template·base는 그림을 가린 것
  */
-export const docResponsePromptBlock = ({ handoff = false, template, base, limit }) =>
-  handoff
+export const docResponsePromptBlock = ({ handoff = false, slotted = false, template, base, limit }) =>
+  handoff || slotted
     ? `  문서(읽기용, 채울 칸은 아래 writeSlots)=\n<<<DOC\n${clip(docResponseReadingText(base || template), limit) || "(없음)"}\n>>>`
     : `  template=\n<<<TEMPLATE\n${clip(template, limit) || "(없음)"}\n>>>\n  baseDocument=\n<<<BASE\n${clip(base, limit) || "(없음)"}\n>>>`;

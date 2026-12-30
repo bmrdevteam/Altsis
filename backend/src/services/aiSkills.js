@@ -3091,7 +3091,6 @@ export const executeFormResponseDraftSkill = async ({
   }
 
   const currentResponses = context.currentResponses || context.responses || {};
-  const currentJson = truncateText(JSON.stringify(promptCurrentResponses(currentResponses, writableFields, !!context.aiTaskHandoff), null, 2), PROMPT_LIMITS.FORM_RESPONSE_DRAFT_CURRENT_CHARS || 12000);
   const sourceText = mergeContextSourceText(
     context,
     "",
@@ -3150,6 +3149,7 @@ export const executeFormResponseDraftSkill = async ({
   const docResponseKeep = {};
   let anyDocSlots = false;
   let anyInferredSlots = false;
+  const slottedDocs = new Set();
 
   const fieldBlocks = writableFields
     .map((f) => {
@@ -3175,13 +3175,14 @@ export const executeFormResponseDraftSkill = async ({
         if (refine) slotDesc.list = describeRefineSlots(baseDocument, refine.currentValues, !!currentStr.trim()); // 맞추지 못한 옛 응답은 참고만(#2481)
         if (slotDesc.list) {
           anyDocSlots = true;
+          slottedDocs.add(String(f.fieldId));
           if (slotDesc.inferred) anyInferredSlots = true;
         }
         // base64 로고 등은 프롬프트에서 자리만 남기고, 병합은 원본 base 사용
         const promptTemplate = redactImagesForPrompt(template);
         const promptBase = redactImagesForPrompt(baseDocument);
         return `- id=${f.fieldId} | type=${f.type} | label=${f.label || ""}
-${docResponsePromptBlock({ handoff: !!context.aiTaskHandoff, template: promptTemplate, base: promptBase, limit: templateLimit })}
+${docResponsePromptBlock({ handoff: !!context.aiTaskHandoff, slotted: !!slotDesc.list, template: promptTemplate, base: promptBase, limit: templateLimit })}
   writeSlots=
 ${slotDesc.list || "(작성 칸 없음 — 골격 유지하며 빈칸만 채우기)"}
   imageNote=본문의 <<KEEP_IMAGE_n>> 은 기존 로고/이미지 자리입니다. 절대 data:image나 base64로 다시 쓰지 마세요.`;
@@ -3192,6 +3193,8 @@ ${slotDesc.list || "(작성 칸 없음 — 골격 유지하며 빈칸만 채우�
   current=${truncateText(JSON.stringify(cur ?? null), 600)}${describePeopleForPrompt(f)}`;
     })
     .join("\n");
+
+  const currentJson = truncateText(JSON.stringify(promptCurrentResponses(currentResponses, writableFields, !!context.aiTaskHandoff, slottedDocs), null, 2), PROMPT_LIMITS.FORM_RESPONSE_DRAFT_CURRENT_CHARS || 12000);
 
   const contentFields = allFields
     .filter((f) => f?.type === "content")
