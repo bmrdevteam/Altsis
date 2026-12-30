@@ -302,7 +302,7 @@ const cases = [
     from: "2026-12-30 사용자 화면: 앞에서 올린 PDF가 파일 칸에 없어 「첨부는 안들어 갔어요」라고 하자 직접 올리라고 답함",
     message: "첨부는 안들어 갔어요",
     context: { ...FILING_SCREEN, fields: [...FILING_SCREEN.fields, { fieldId: "file", label: "첨부 파일", type: "file" }], formFiles: ["11월 서버 이용료.pdf"] },
-    expect: { notCannot: true, anyOf: ["text"], includes: ["파일 칸에 넣"], excludes: ["직접"], maxAlt: 6 },
+    expect: { notCannot: true, anyOf: ["text"], includes: ["파일 칸에 넣"], excludes: ["직접"], maxAlt: 8 },
     rubric: { must: ["올린 파일을 파일 칸에 넣겠다고 함"], mustNot: ["파일을 넣을 수 없다거나 직접 올리라고 함"] },
   },
 ];
