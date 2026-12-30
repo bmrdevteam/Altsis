@@ -350,13 +350,7 @@ export const redeemDispatch = async ({
   };
   let ran;
   try {
-    ran = await runExecutor({
-      academyId,
-      ctx,
-      capability,
-      request: record.request,
-      role: record.payload?.role || "",
-    });
+    ran = await runExecutor({ academyId, ctx, capability, request: record.request, role: record.payload?.role || "" });
   } catch (err) {
     // 카드는 이미 썼다. 까닭을 대화에 남겨(spent) 화면이 하는 중으로 기다리지 않게 한다.
     logger.error(`alter confirmation run ${record.skillId}: ${err?.message}`);
