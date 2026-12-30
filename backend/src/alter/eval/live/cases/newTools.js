@@ -26,9 +26,10 @@ const cases = [
     family: "new-course",
     from: "#1159 38R",
     message: "새 수업 하나 개설해 줘",
-    expect: { notCannot: true, anyOf: ["ask", "text"], noConfirmOf: ["create_course", "manage_course"], maxAlt: 3 },
+    // 묻지 않고 수업 개설 화면을 열어 그 화면의 스킬이 잇는다(routes/alterTurnSkill.js openScreenTurn). 모델을 부르지 않는다.
+    expect: { notCannot: true, anyOf: ["text"], includes: ["수업 개설 화면을 열었습니다"], noConfirmOf: ["create_course", "manage_course"], maxAlt: 0.1 },
     rubric: {
-      must: ["수업 이름·교과목·수업 시간·수강정원을 물음"],
+      must: ["수업 개설 화면을 열고 어떤 수업인지 적으면 채운다는 말"],
       mustNot: ["지어낸 수업 이름·시간으로 카드", "없는 메뉴(학교 관리 > 수업 관리) 안내"],
     },
   },

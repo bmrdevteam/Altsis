@@ -14,6 +14,8 @@ import { givesNotes } from "../alter/routing/rules/givenNotes.js";
 import { asksForWork } from "../alter/routing/rules/asksForWork.js";
 import { asksToWrite, isQuestionOrComplaint } from "../alter/routing/rules/intent.js";
 import { say } from "../alter/core/say.js";
+import { screenSkillFor } from "../alter/routing/screenSkill.js";
+import { pageLink } from "../alter/tools/lib/screenPaths.js";
 import { DISPATCH_SKILLS } from "../alter/skills/dispatchSkills.js";
 
 /** 예전 이름. 화면이 아직 보낼 수 있다. */
@@ -158,9 +160,27 @@ export const filesOnlyTurn = ({ skill, pageContext = {} } = {}) => {
   return { skill, text, said: [i18n], review: null, draft: null, tokenUsage: null, links: [], confirmation: null };
 };
 
-/** 모델 없이 끝나는 턴: 파일만 넣기, 응답 초안 되묻기, 챗봇의 「에이전트로」 넘김. 모두 아니면 null. */
+/**
+ * 화면이 따로 있는 일이면 그 화면을 열어 그 화면의 스킬이 잇게 한다(alter/routing/screenSkill.js). 챗봇과 에이전트(내 스킬·업무 칩 제외)가 받은 말만 본다.
+ * 화면은 open을 읽어 옮겨 간다. 다시 연 대화에는 바로가기 칩이 남는다. 붙인 파일이 있으면 그 파일을 읽을 수 있는 지금 길로 둔다.
+ */
+export const openScreenTurn = ({ skill, runAs, chipSkill = "", customSkillId = "", message = "", pageContext = null, registration = null } = {}) => {
+  const agent = skill === SKILL_IDS.AGENT && !chipSkill && !customSkillId;
+  if (!registration || !(runAs === SKILL_IDS.CHAT || agent) || pageContext?.attachments?.length) return null;
+  const to = screenSkillFor({ message, pageContext, fullAnswers: agent });
+  if (!to) return null;
+  const allowed = registration[to.permission] === true;
+  const { text, i18n } = say(`say.turn.${to.words}${allowed ? (to.ask ? "Ask" : "") : "Denied"}`);
+  return {
+    skill, text, said: [i18n], review: null, draft: null, tokenUsage: null, confirmation: null,
+    links: allowed ? [{ ...pageLink(say(`say.link.${to.words}`).text, to.path), ...(to.ask ? { ask: to.ask } : {}) }] : [],
+    ...(allowed ? { open: { path: to.path, pageType: to.pageType, skill: to.skill, ask: to.ask } } : {}),
+  };
+};
+
+/** 모델 없이 끝나는 턴: 파일만 넣기, 일하는 화면 열기, 응답 초안 되묻기, 챗봇의 「에이전트로」 넘김. 모두 아니면 null. */
 export const codeOnlyTurn = ({ skill, history = [], ...rest } = {}) =>
-  (rest.aiTaskMode ? null : filesOnlyTurn({ skill, pageContext: rest.pageContext }) || filingAskTurn({ skill, message: rest.message, pageContext: rest.pageContext, history })) || chatHandoff(rest);
+  (rest.aiTaskMode ? null : filesOnlyTurn({ skill, pageContext: rest.pageContext }) || openScreenTurn({ skill, ...rest }) || filingAskTurn({ skill, message: rest.message, pageContext: rest.pageContext, history })) || chatHandoff(rest);
 
 /** 챗봇이 답 대신 넘김 표시를 적었으면 그 턴을 「에이전트로」 단추로 바꾼다. 다른 턴은 그대로. */
 export const chatAnswer = (runAs, result, { message = "", pageContext = null } = {}) =>

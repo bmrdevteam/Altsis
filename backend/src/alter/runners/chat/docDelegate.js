@@ -20,7 +20,7 @@ import { dataBlock } from "../../core/untrusted.js";
 import { openCardOf } from "../../core/openCard.js";
 import { isFilingRequest, writesFiling } from "../../routing/rules/filingAsk.js";
 import { writesOfficial } from "../../routing/rules/officialAsk.js";
-import { asksToChange, asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
+import { asksToChange, asksToWrite, isQuestionOrComplaint, postsToBoard } from "../../routing/rules/intent.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { talkOf, withConversation } from "../../skills/screenDraft.js";
@@ -28,7 +28,7 @@ import findMyForm from "../../tools/defs/findMyForm.tool.js";
 import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
 import { officialGuide } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
-import { checkedDoc, editPriorDoc } from "./docEdit.js";
+import { checkedDoc, editBundle, editPriorDoc } from "./docEdit.js";
 import { replyWhy } from "./replyWhy.js";
 import { turnFactsFor } from "./turnFacts.js";
 
@@ -58,8 +58,8 @@ const system = (
 documents: 처음부터 새로 써 달라는 글의 이름을 「학부모 안내문」처럼 짧게 하나씩. 이 말에서 찾은 것은 「${kind}」입니다. 적어 준 메모·숫자·영수증으로 쓰거나 정리하는 글도, 문서로 만들라고 한 명단·점검표·시간표도 셉니다. 한 글 안에 넣을 표·항목·부분(「할 일은 표로」, 앞으로의 계획, 정답과 해설, 채점 기준표)은 따로 적지 않습니다. 없으면 빈 배열.
 activity: 보드에서 응답을 받을 신청·설문·퀴즈를 하나 만들라고 했으면 그 이름을 「공개수업 참가 신청」처럼. 「퀴즈 만들어 줘」라고만 했으면 정답과 해설을 붙여 달라고 해도 글이 아니라 활동입니다. 시험지·문제지·활동지·문서·인쇄라고 말했을 때만 글입니다. 수업 안에서 하는 모둠 활동은 아닙니다. 없으면 "".
 web_app: 눌러서 쓰는 앱·게임·계산기·타이머나 「웹 퀴즈」 같은 실행하는 화면(HTML)을 새로 만들라고 했으면 true. 소개하는 홈페이지, 보드에서 응답을 받는 퀴즈는 아닙니다.
-other: 위의 글과 활동과 앱 말고 다른 일도 시켰으면 true. 「발표를 3쪽으로」 같은 발표 자료는 글이 아니라 여기에 듭니다. 둘째 활동, 일정·알림·배정·채점·답장·시트·홈페이지 만들기, 글 없이 표나 계산만, 이미 쓴 글이나 다른 문서를 고치기·바꾸기·옮기기·합치기·요약·점검, 문서의 일부만 쓰기, 저장·전송·게시, 묻기만 하는 말이 여기에 듭니다. 글을 쓰면서 셈하거나 확인할 점을 알려 달라는 말은 false.
-needs_lookup: 말에 적힌 내용만으로 쓸 수 없고 비서가 다른 곳(드라이브·보드·학생이나 수업 기록·일정·앞에 만든 것·인터넷)을 찾아 읽어야 하면 true. 교사가 자료를 말에 적어 주었거나, 교과 지식으로 쓰면 되면 false.`;
+other: 위의 글과 활동과 앱 말고 다른 일도 시켰으면 true. 「발표를 3쪽으로」 같은 발표 자료는 글이 아니라 여기에 듭니다. 둘째 활동, 일정·알림·배정·채점·답장·시트·홈페이지 만들기, 글 없이 표나 계산만, 이미 쓴 글이나 다른 문서를 고치기·바꾸기·옮기기·합치기·요약·점검, 문서의 일부만 쓰기, 저장·전송·게시, 묻기만 하는 말, 받은 문자나 메시지에 보낼 답장이 여기에 듭니다. 글을 쓰면서 셈하거나 확인할 점을 알려 달라는 말은 false.
+needs_lookup: 말에 적힌 내용만으로 쓸 수 없고 비서가 다른 곳(드라이브·보드·학생이나 수업 기록·일정·앞에 만든 것·인터넷)을 찾아 읽어야 하면 true. 교사가 자료를 말에 적어 주었거나, 교과 지식으로 쓰면 되면 false. 교과서에 나오는 소설·시·사건은 이미 아는 것이니 작품 이름만 말했어도 false.`;
 
 /** 교사가 말에 붙여 준 글을 합치거나 줄이거나 쉬운 말로 바꾸는 일. 학교 자료를 찾지 않고 붙여 준 글만으로 끝난다. */
 export const GIVEN = "given";
@@ -151,14 +151,20 @@ export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
 
 const CARD_CHARS = 6000;
 const DESIGNED = "<";
+/** 바로 앞에 만든 문서를 두고 한 짧은 말(「너무 딱딱해. 좀 더 부드럽게, 짧게.」). 고치라는 동사가 없어 에이전트로 가서 13 Alt가 들었다. */
+const REMARK_CHARS = 60;
+const remarksOnDoc = (history, message) =>
+  message.length <= REMARK_CHARS && !isQuestionOrComplaint(message) && !routeTurn({ message }).families.length && Boolean(priorDocFromHistory((history || []).filter((row) => row?.role === "assistant").slice(-1), message));
+
 /** 이번 말이 앞 문서를 두고 한 일이면 그 문서. 무엇을 하라는 말인지는 docEdit.js의 호출이 가린다. */
 export const editableDoc = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
   if (!plainDocTurn({ input, ctx }, message) || !inKorean(message) || filesPaper(message)) return null;
   const doc = priorDocFromHistory(input.history, message);
-  if (!asksToChange(message) && !mayEditDoc(message, doc)) return null;
-  // 한 답에 문서를 여럿 만든 뒤의 말은 둘 다 고치라는 말일 수 있다. 여러 문서를 고치는 것은 에이전트가 한다.
-  return doc?.content && !doc.bundled && !doc.content.trimStart().startsWith(DESIGNED) ? doc : null;
+  if (!asksToChange(message) && !mayEditDoc(message, doc) && !remarksOnDoc(input.history, message)) return null;
+  // 한 답에 문서를 여럿 만든 뒤의 말은 둘 다 고치라는 말일 수 있다. 문서마다 제 몫을 고친다(docEdit.js editBundle).
+  const docs = doc?.content ? [doc, ...(doc.beside || [])] : [];
+  return docs.length && docs.length <= PARTS_MAX && !(doc.bundled && docs.length === 1) && !docs.some((one) => one.content.trimStart().startsWith(DESIGNED)) ? doc : null;
 };
 
 /** 따로 쓸 문서 이름들. 두 편에서 세 편일 때만(활동이 함께면 한 편도), 아니면 빈 배열. */
@@ -347,6 +353,7 @@ export const writeDelegated = async ({ parts, activity, ...args }) => {
  * @returns {Promise<{ text: string, draft: object, usage: object|null } | { usage: object|null }>} draft가 없으면 에이전트가 한다
  */
 export const workOnPriorDoc = async ({ prepared, doc, complete, skillGate, dispatch }) => {
+  if (doc.beside?.length) return editBundle({ prepared, doc, complete });
   const made = await editPriorDoc({ prepared, doc, complete });
   if (made.act !== "new") return made;
   const kind = docKindOf(prepared.input.message);
