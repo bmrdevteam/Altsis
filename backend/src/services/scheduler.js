@@ -11,7 +11,6 @@ import cron from "node-cron";
 import {
   Academy,
   CalendarEvent,
-  NotificationSetting,
   Reminder,
   User,
 } from "../models/index.js";
@@ -22,7 +21,9 @@ import { sendAutoNotification } from "./notifications.js";
 import { notices } from "../notices/catalog.js";
 import { logger } from "../log/logger.js";
 import { isScheduleStartEnabled } from "./calendarEventNotify.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import {
+  minutesUntilStart,
   registerEventNotification,
   registerEventReminder,
   syncAllToRedis,
@@ -351,25 +352,18 @@ async function processEventReminder(academyId, eventId, dueAt, memberStr) {
       return;
     }
 
-    // 리마인더 시간 계산
-    const setting = await NotificationSetting(academyId).findOne({
-      user: event.user,
-    });
-    const minutesBefore = event.reminder.useDefault
-      ? setting?.settings?.eventReminderDefault || 15
-      : event.reminder.minutesBefore || 15;
-
     const toUserList = await buildRecipientList(academyId, event);
     if (!toUserList) {
       await client.v4.zRem(REMINDERS_KEY, memberStr);
       return;
     }
 
+    const zone = await loadSchoolTimeZone(academyId);
     await sendAutoNotification({
       academyId,
       toUserList,
       notificationType: "reminder",
-      ...notices.eventReminder({ minutes: minutesBefore, title: event.title, description: event.description }),
+      ...notices.eventReminder({ minutes: minutesUntilStart(event, dueAt, zone), title: event.title, description: event.description }),
       relatedEntity: {
         type: "calendarEvent",
         id: event._id,
@@ -380,8 +374,7 @@ async function processEventReminder(academyId, eventId, dueAt, memberStr) {
 
     // 반복 일정이면 다음 인스턴스의 리마인더 등록
     if (event.recurrence?.type && event.recurrence.type !== "none") {
-      const defaultMin = setting?.settings?.eventReminderDefault || 15;
-      await registerEventReminder(academyId, event, defaultMin);
+      await registerEventReminder(academyId, event, { zone });
     }
 
     logger.info(

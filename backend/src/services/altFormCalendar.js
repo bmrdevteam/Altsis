@@ -72,6 +72,7 @@ export async function syncFormCalendar(academyId, form, board, user) {
             end: closeAt,
             isAllDay: true,
             scope: "personal",
+            school: board.school, // 일정 화면은 지금 학교의 일정만 읽는다
             user: member.user,
             sourceType: "altForm",
             sourceId,

@@ -26,27 +26,22 @@ export const canAssignEventToCalendar = (user, calendar) => {
 };
 
 /**
- * 타인 일정 조회 시 비공개 사용자 캘린더에 속한 일정을 제외하는 조건.
- * 본인 조회이거나 비공개 캘린더가 없으면 null.
+ * 타인 일정 조회 시 보여도 되는 일정만 고르는 조건: 기본 캘린더의 일정과, 공개된 사용자 캘린더의 일정.
+ * 비공개 캘린더를 빼는 꼴로 쓰면 지워진 비공개 캘린더의 일정이 남에게 보인다.
+ * 본인 조회이면 null.
  *
- * @param {{ viewerId: string, targetUserId: string, privateCalendarIds?: unknown[] }} args
+ * @param {{ viewerId: string, targetUserId: string, openCalendarIds?: unknown[] }} args
  * @returns {object | null}
  */
 export const personalEventVisibilityFilter = ({
   viewerId,
   targetUserId,
-  privateCalendarIds,
+  openCalendarIds = [],
 }) => {
   if (!viewerId || !targetUserId) return null;
   if (String(viewerId) === String(targetUserId)) return null;
-  if (!privateCalendarIds?.length) return null;
-  return {
-    $or: [
-      { calendarId: { $exists: false } },
-      { calendarId: null },
-      { calendarId: { $nin: privateCalendarIds } },
-    ],
-  };
+  // null은 칸이 없는 일정에도 맞는다
+  return { $or: [{ calendarId: null }, { calendarId: { $in: openCalendarIds } }] };
 };
 
 /**

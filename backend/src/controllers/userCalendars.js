@@ -16,6 +16,7 @@ import {
   personalCalendarListFilter,
 } from "../utils/calendarAuth.js";
 import { resolveCalendarOwner } from "../services/calendarReadAccess.js";
+import { releaseCalendarEvents } from "../services/eventPlacement.js";
 import { fail } from "../messages/sentences.js";
 
 /**
@@ -138,7 +139,7 @@ export const update = async (req, res) => {
 /**
  * @memberof APIs.UserCalendarAPI
  * @function DUserCalendar API
- * @description 사용자 캘린더 삭제 API
+ * @description 사용자 캘린더 삭제 API. 안의 일정은 지우지 않는다(services/eventPlacement.js releaseCalendarEvents)
  */
 export const remove = async (req, res) => {
   try {
@@ -164,6 +165,7 @@ export const remove = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
+    await releaseCalendarEvents(req.user.academyId, calendar);
     await calendar.deleteOne();
     return res.status(200).send();
   } catch (err) {

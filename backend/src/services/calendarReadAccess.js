@@ -8,13 +8,13 @@
  * 범위:
  *  - 학교 일정: 로그인한 사람 모두.
  *  - 내 개인 일정: 늘 전부.
- *  - 다른 사람의 개인 일정: 한 번에 한 사람 것만. 「본인만 보기」 캘린더의 일정과 시간표 메모에서 온 일정은 뺀다
+ *  - 다른 사람의 개인 일정: 한 번에 한 사람 것만. 「본인만 보기」 캘린더(지운 것도)의 일정과 시간표 메모에서 온 일정은 뺀다
  *    (메모를 본인만 읽는 것은 registrationAccess·listEnrollmentsFor와 같다).
  *  - 학부모 전용 계정: 자기 것과 자녀 것만(#2363).
  */
 import { Registration, UserCalendar } from "../models/index.js";
 import { FIELD_INVALID, PERMISSION_DENIED } from "../messages/index.js";
-import { personalEventVisibilityFilter } from "../utils/calendarAuth.js";
+import { personalCalendarListFilter, personalEventVisibilityFilter } from "../utils/calendarAuth.js";
 import { isObjectIdString } from "./enrollmentAccess.js";
 import { isParentAccount } from "./parentAccess.js";
 
@@ -44,17 +44,17 @@ export const resolveCalendarOwner = async (viewer, requested) => {
 const personalEvents = async (viewer, ownerId) => {
   const own = { scope: "personal", user: ownerId };
   if (ownerId === String(viewer._id)) return own;
-  const privateCalendars = await UserCalendar(viewer.academyId)
-    .find({ user: ownerId, scope: "personal", isPrivate: true })
+  const people = { viewerId: String(viewer._id), targetUserId: ownerId };
+  const openCalendars = await UserCalendar(viewer.academyId)
+    .find(personalCalendarListFilter(people))
     .select("_id")
     .lean();
   return {
     ...own,
     sourceType: { $ne: "memo" },
     ...personalEventVisibilityFilter({
-      viewerId: viewer._id,
-      targetUserId: ownerId,
-      privateCalendarIds: privateCalendars.map((calendar) => calendar._id),
+      ...people,
+      openCalendarIds: openCalendars.map((calendar) => calendar._id),
     }),
   };
 };

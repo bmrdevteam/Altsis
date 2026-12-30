@@ -77,41 +77,33 @@ describe("canAssignEventToCalendar", () => {
 describe("personalEventVisibilityFilter", () => {
   const viewerId = "viewer1";
   const otherId = "other1";
-  const privateIds = ["cal1", "cal2"];
+  const openIds = ["cal1", "cal2"];
 
   test("본인 조회이면 필터가 없다", () => {
     expect(
       personalEventVisibilityFilter({
         viewerId,
         targetUserId: viewerId,
-        privateCalendarIds: privateIds,
+        openCalendarIds: openIds,
       })
     ).toBeNull();
   });
 
-  test("타인 조회이고 비공개 캘린더가 없으면 필터가 없다", () => {
-    expect(
-      personalEventVisibilityFilter({
-        viewerId,
-        targetUserId: otherId,
-        privateCalendarIds: [],
-      })
-    ).toBeNull();
+  test("타인 조회이고 공개 캘린더가 없으면 기본 캘린더의 일정만", () => {
+    expect(personalEventVisibilityFilter({ viewerId, targetUserId: otherId })).toEqual({
+      $or: [{ calendarId: null }, { calendarId: { $in: [] } }],
+    });
   });
 
-  test("타인 조회이면 비공개 캘린더 ID를 제외한다", () => {
+  test("타인 조회이면 공개된 캘린더의 일정만 고른다(지워진 캘린더의 일정은 빠진다)", () => {
     expect(
       personalEventVisibilityFilter({
         viewerId,
         targetUserId: otherId,
-        privateCalendarIds: privateIds,
+        openCalendarIds: openIds,
       })
     ).toEqual({
-      $or: [
-        { calendarId: { $exists: false } },
-        { calendarId: null },
-        { calendarId: { $nin: privateIds } },
-      ],
+      $or: [{ calendarId: null }, { calendarId: { $in: openIds } }],
     });
   });
 });
