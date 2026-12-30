@@ -93,8 +93,8 @@ const heldCard = (ctx) => {
   return card && !card.plan && card.items.length === 1 && card.items[0].toolName === MAKER ? card.items[0].input : null;
 };
 
-/** 활동 하나를 만들거나 앞 카드의 활동을 고치는 말인가. 모델을 부르지 않는다. 맡길 수 없으면 null. */
-export const findActivity = ({ prepared, skillGate }) => {
+/** 활동 하나를 만들거나 앞 카드의 활동을 고치는 말인가. 모델을 부르지 않는다. 맡길 수 없으면 null. made: 앞의 판단이 활동 하나를 만드는 말이라고 했다. */
+export const findActivity = ({ prepared, skillGate, made = false }) => {
   const { ctx = {}, input = {} } = prepared;
   const message = String(input.message || "").trim();
   if (input.writeTurn || input.attachments?.length || input.carriedAttachments?.length || ctx.docDesign) return null;
@@ -103,6 +103,7 @@ export const findActivity = ({ prepared, skillGate }) => {
   if (openCardOf(ctx)) return prior && !asksOnly(message) ? { prior } : null;
   if (!asksToWrite(message) || isFilingRequest(message) || paperNote(message) || message.includes(WEB)) return null;
   if (docKindOf(message) === WORKSHEET || delegableKind(prepared) === GIVEN) return null; // 활동지, 붙여 준 글을 다루는 일
+  if (made) return { prior: null };
   const { families } = routeTurn({ message, history: [], pageContext: { pageType: ctx.pageContext?.pageType } });
   return families.includes("form") && families.every((family) => FAMILIES.includes(family)) ? { prior: null } : null;
 };
