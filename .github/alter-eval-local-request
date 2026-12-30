@@ -1,3 +1,3 @@
-/alter-eval set=skill only=sk-doc-report,sk-doc-letter,sk-doc-lesson
-code=1eb590aec075c847fb9dd7782668657a301d96f3
-# 문서 스킬 견본 있음 (2026-12-30T07:31:56Z)
+/alter-eval set=skill only=sk-doc-report,sk-doc-letter,sk-doc-lesson,sk-act-problems
+code=1a18d3e237b036cd7f40102c96ac8a436b86c8f6
+# 스킬: 견본과 형태 고침 (2026-12-30T07:36:35Z)
