@@ -19,11 +19,12 @@ import { kindOf, kindsOf } from "../../core/sayLine.js";
 import { defineTool } from "../defineTool.js";
 import { boardLabel, loadManageableBoards, missingBoardAsk, pickBoardFor } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
+import { newNumbers } from "../lib/newNumbers.js";
 import { savedPostText } from "../lib/postText.js";
 import { chooseBoardAsk } from "../lib/saidBoard.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { editPath, pageLink, postPath } from "../lib/screenPaths.js";
-import { contentStamp, docOf, fillDoc, mayHaveMoreSlots, slotProblem, slotsOf, unsaidNumbers, verifyFilledPost } from "../lib/templateDoc.js";
+import { contentStamp, docOf, fillDoc, mayHaveMoreSlots, slotProblem, slotsOf, verifyFilledPost } from "../lib/templateDoc.js";
 import { canFillKind, kindName, resolveTemplate, templateRow, templateScreen } from "../lib/templateFind.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
@@ -117,7 +118,7 @@ const planPost = (ctx, { template, board, title, values }) => {
   const valueOf = new Map((values || []).map((one) => [one.slot, one.value]));
   const filled = slots.filter((slot) => valueOf.has(slot.index + 1)).map((slot) => ({ label: slotName(slot), value: valueOf.get(slot.index + 1) }));
   const blank = slots.filter((slot) => !valueOf.has(slot.index + 1));
-  const numbers = unsaidNumbers(values, [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard].join("\n"));
+  const numbers = newNumbers((values || []).map((one) => one.value), [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard].join("\n"));
   const notes = [
     say("say.note.templateDraft").text,
     say(slots.length ? "say.note.templateSkeleton" : "say.note.templateNoSlots").text,

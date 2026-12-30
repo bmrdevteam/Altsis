@@ -118,6 +118,7 @@ export const PANEL_WORDS = {
     notRead: { ko: "읽지 못함", en: "couldn't read" },
     checked: { ko: "확인함", en: "checked" },
     alreadyChecked: { ko: "이미 확인함", en: "already checked" },
+    rewriting: { ko: "다시 쓰는 중", en: "rewriting" },
     recheckingFormat: { ko: "형식을 다시 확인하는 중", en: "rechecking the format" },
     noSuchTool: { ko: "없는 도구입니다.", en: "No such tool." },
     toolFailed: { ko: "도구를 실행하지 못했습니다.", en: "Couldn't run the tool." },

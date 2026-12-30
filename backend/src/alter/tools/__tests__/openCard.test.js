@@ -77,7 +77,7 @@ describe("누르지 않은 확인 카드 고치기", () => {
     const openCard = await firstCard();
     const out = await proposeWrite(tool, turn("1번 보기에서 6은 빼 줘", { openCard }), without6);
     expect(out.confirmation.replaces).toBe(openCard.id);
-    expect(await loadRecord("acad", openCard.id)).toMatchObject({ consumed: true, status: "cancelled" });
+    expect(await loadRecord("acad", openCard.id)).toMatchObject({ consumed: true, status: "cancelled", closedBy: "revised" });
     expect(out.summary).toContain("questions[1].options[4]: 6 → (없음)");
   });
 
