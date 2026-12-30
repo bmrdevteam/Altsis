@@ -9,7 +9,7 @@ import style from "./driveFile.module.scss";
 
 type Props = {
   item: Pick<TDriveItem, "name" | "kind" | "fileType"> | null;
-  /** 고치는 화면의 제목 줄. 있으면 맨 윗줄에는 이름을 적지 않는다 */
+  /** 고치는 화면의 제목 칸. 있으면 이름 자리에 대신 놓는다 */
   title?: ReactNode;
   /** 이름 옆의 표시(함께 편집, 옛 버전) */
   badge?: ReactNode;
@@ -39,6 +39,7 @@ const FileFrame = ({ item, title, badge, status, actions, onBack, children }: Pr
         <button ref={back} type="button" className={style.back} aria-label={i18n.t("boards:drive.file.back")} onClick={onBack}>
           <Svg type="chevronLeft" width="22px" height="22px" />
         </button>
+        {title}
         {title && badge}
         {item && !title && (
           <>
@@ -54,7 +55,6 @@ const FileFrame = ({ item, title, badge, status, actions, onBack, children }: Pr
         </span>
         <div className={style.actions}>{actions}</div>
       </header>
-      {title}
       <div className={style.body}>{children}</div>
     </section>,
     document.body,
