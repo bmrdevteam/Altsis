@@ -662,12 +662,11 @@ export const executeSyllabusDraftSkill = async ({
           : "AI가 강의계획서 초안을 작성하고 있습니다...",
     });
 
-    const written = buildSyllabusDraftPrompt(
+    const prompt = buildSyllabusDraftPrompt(
       { ...draftContext, draftChunkIndex: i, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "" },
       draftPromptPack,
       chunkFields
     );
-    const prompt = context?.aiTaskHandoff ? maskSensitiveText(written).text : written; // AI 작업 요청은 aiPrivacy.js를 지나지 않고 나간다
 
     try {
       const { draft: chunkDraft, asked, tokenUsage: chunkUsage } =
