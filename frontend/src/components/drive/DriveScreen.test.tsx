@@ -4,6 +4,7 @@ import { DriveAPI } from "hooks/useDriveAPI";
 import { DRAG_TYPE } from "./DriveList";
 import DriveScreen from "./DriveScreen";
 import { readPlace } from "./driveView";
+import { touch } from "./file/untouched";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,7 +20,20 @@ jest.mock("components/samples/SamplePicker", () => ({
   __esModule: true,
   default: ({ onStart }: { onStart: (start: object) => Promise<void> }) => <button onClick={() => onStart(mockStart)}>이 샘플로 시작</button>,
 }));
-jest.mock("./file/DriveFile", () => ({ __esModule: true, default: () => null }));
+jest.mock("./file/DriveFile", () => ({
+  __esModule: true,
+  default: ({ id, onGo }: { id: string; onGo: (id: string, as?: string) => void }) => (
+    <>
+      <button onClick={() => onGo("")}>닫기</button>
+      <button onClick={() => onGo(id, "versions")}>버전 보기</button>
+    </>
+  ),
+}));
+// 시트·발표·한글의 빈 파일은 무거운 라이브러리가 만든다. 여기서는 이름과 자리만 본다.
+jest.mock("./file/fileContent", () => ({
+  ...jest.requireActual("./file/fileContent"),
+  blankFile: async ({ ext }: { ext: string }, title: string) => new File([], `${title}.${ext}`),
+}));
 jest.mock("hooks/useDriveAPI", () => {
   const names = ["RSpaces", "RSpace", "RItems", "RItem", "RSearch", "RTrash", "RSignedUrl", "CFolder", "CSameNames", "CFile", "CVersion", "UName", "UMove", "CCopy", "UTrash", "URestore", "DItem", "RContent", "RText", "RVersions", "RThumbs", "UContent", "UThumb", "UCoEdit", "CRestore"];
   return { DriveAPI: Object.fromEntries(names.map((name) => [name, jest.fn()])) };
@@ -244,18 +258,66 @@ describe("폴더째 업로드", () => {
 });
 
 describe("만들기와 열기", () => {
-  it("새 문서는 이름을 받아 지금 폴더에 만들고 바로 고치는 화면으로 연다", async () => {
-    api.CFile.mockResolvedValue({ item: file("새", { ext: "md", name: "회의록.md" }) });
-    api.RItem.mockReturnValue(new Promise(() => {}));
+  const onPhone = (narrow: boolean) => {
+    window.matchMedia = jest.fn(() => ({ matches: narrow, addEventListener: jest.fn(), removeEventListener: jest.fn(), addListener: jest.fn(), removeListener: jest.fn() })) as never;
+  };
+  const makeNew = async (kind: string) => {
+    api.CFile.mockResolvedValue({ item: file("새") });
     await open("/boards?drive=me&folder=상담#materials");
     await click("새로 만들기");
-    await click("문서", "menuitem");
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "회의록" } });
-    await click("만들기");
+    await click(kind, "menuitem");
+    await waitFor(() => expect(readPlace(search).open).toBe("새"));
     await settle();
+  };
+  it.each([
+    ["넓은 화면", "문서", "새 문서.md"], ["넓은 화면", "시트", "새 시트.xlsx"], ["넓은 화면", "발표", "새 발표.pptx"],
+    ["넓은 화면", "한글", "새 한글 문서.hwpx"], ["넓은 화면", "홈페이지", "새 홈페이지.html"],
+    ["휴대폰", "문서", "새 문서.md"], ["휴대폰", "발표", "새 발표.pptx"],
+  ])("%s에서 새 %s는 이름을 묻지 않고 지금 폴더에 만들어 바로 고치는 화면으로 연다", async (where, kind, name) => {
+    onPhone(where === "휴대폰");
+    await makeNew(kind);
     const [to, made, options] = api.CFile.mock.calls[0];
-    expect([to, made.name, made.size, options]).toEqual([{ space: "me", parent: "상담" }, "회의록.md", 0, { keepBoth: true }]);
+    expect([to, made.name, options]).toEqual([{ space: "me", parent: "상담" }, name, { keepBoth: true }]);
     expect(readPlace(search)).toEqual({ drive: "me", folder: "상담", item: "", open: "새", as: "edit" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // 다음 시험에 남지 않게 손댄 것으로 둔다
+    touch("새");
+  });
+  it("폴더는 이름을 받아 만든다", async () => {
+    api.CFolder.mockResolvedValue(folder("새 폴더"));
+    await open();
+    await click("새로 만들기");
+    await click("폴더", "menuitem");
+    fireEvent.change(screen.getByRole("textbox", { name: "이름" }), { target: { value: "2학기" } });
+    await click("만들기");
+    expect(api.CFolder).toHaveBeenCalledWith({ space: "me", parent: null }, "2학기");
+  });
+  it("만들지 못하면 까닭을 알리고 있던 목록으로 돌아온다", async () => {
+    api.CFile.mockRejectedValue({ response: { data: { message: "DRIVE_USER_LIMIT" } } });
+    await open();
+    await click("새로 만들기");
+    await click("문서", "menuitem");
+    await waitFor(() => expect(window.alert).toHaveBeenCalledTimes(1));
+    expect(readPlace(search).open).toBe("");
+    expect(screen.getByRole("button", { name: "새로 만들기" })).toBeTruthy();
+  });
+  it("막 만든 빈 파일을 그대로 닫으면 휴지통에 넣고, 되돌릴 수 있다", async () => {
+    await makeNew("문서");
+    await click("닫기");
+    await settle();
+    expect(api.UTrash).toHaveBeenCalledWith(["새"]);
+    expect(screen.getByText("1개를 휴지통에 넣었습니다")).toBeTruthy();
+    await click("실행 취소");
+    expect(api.URestore).toHaveBeenCalledWith(["새"]);
+  });
+  it.each([["손을 댄 새 파일", async () => void touch("새")], ["버전 기록까지 본 새 파일", () => click("버전 보기")]])("%s은 닫아도 남는다", async (_, act1) => {
+    await makeNew("문서");
+    await act1();
+    await settle();
+    await click("닫기");
+    await settle();
+    expect(readPlace(search).open).toBe("");
+    expect(api.UTrash).not.toHaveBeenCalled();
   });
   it.each([
     ["문서", { importedMarkdown: "# 안내", importedTitle: "현장체험학습 안내" }, "현장체험학습 안내.md"],
@@ -276,7 +338,7 @@ describe("만들기와 열기", () => {
     expect(screen.queryByRole("button", { name: "이 샘플로 시작" })).toBeNull();
   });
   it.each([["넓은 화면", false], ["휴대폰", true]])("%s의 메뉴에 샘플이 템플릿 위에 있다", async (_, narrow) => {
-    window.matchMedia = jest.fn(() => ({ matches: narrow, addEventListener: jest.fn(), removeEventListener: jest.fn(), addListener: jest.fn(), removeListener: jest.fn() })) as never;
+    onPhone(narrow);
     await open();
     await click("새로 만들기");
     expect(screen.getAllByRole("menuitem").map(({ textContent }) => textContent)).toEqual([
