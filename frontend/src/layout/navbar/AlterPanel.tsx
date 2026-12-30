@@ -87,6 +87,7 @@ import useSheetPrep from "./alterUi/useSheetPrep";
 import useSitePrep from "./alterUi/useSitePrep";
 import useLookPrep from "./alterUi/useLookPrep";
 import { documentMarkdown, styledBase } from "./alterUi/styledDocument";
+import useHandoff from "./alterUi/useHandoff";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
@@ -316,6 +317,8 @@ const AlterPanel = ({ onClose }: Props) => {
   // 「AI 작업 요청」: 켠 채로 보내는 말 한 번은 서버가 요청문으로 바꾼다.
   const [aiTaskMode, setAiTaskMode] = useState<TAiTaskMode | null>(null);
   const planAiTask = useRef<TAiTaskMode | null>(null); // 계획 카드의 「AI 작업 요청」: 이번 한 번만 이 일로 보낸다(1b)
+  /** 쓴 말 없이 설정 카드만으로 시작한 턴(아래 기본 부탁 글은 사용자의 말이 아니다). runSkill이 읽고 비운다. */
+  const cardOnly = useRef(false);
   const [steps, setSteps] = useState<TThinkingStep[]>([]); // 한 단계는 한 줄(thinkingSteps.foldStep)
   /** 답변 직후 잠깐 별 로고를 「답변」 상태로 보여 준다 */
   const [justAnswered, setJustAnswered] = useState(false);
@@ -1838,6 +1841,7 @@ const AlterPanel = ({ onClose }: Props) => {
     const files = opts.files || sourceAttachments; // 다시 시도는 처음 보낸 첨부를 그대로 쓴다
     const taskMode = opts.aiTask !== undefined ? opts.aiTask : planAiTask.current || aiTaskMode;
     planAiTask.current = null;
+    const onlyCard = cardOnly.current; cardOnly.current = false;
     if (modeSkill(taskMode) && skill !== modeSkill(taskMode)) return runSkill(modeSkill(taskMode) as TAlterSkillId, userText, { ...opts, aiTask: taskMode }); // 맡긴 일의 화면 문맥을 싣는다
     if (!alterPlace) {
       blockSend(i18n.t("alter:block.noSeason"));
@@ -1852,9 +1856,12 @@ const AlterPanel = ({ onClose }: Props) => {
       return;
     }
 
+    /** 고른 스킬이 지금 화면·고른 학생으로는 쓸 수 없을 때. 사용자가 쓴 말이 있으면 막지 않고 에이전트가 받는다. */
+    const stepAside = (why: string) => (onlyCard || taskMode || !userText.trim() ? blockSend(why) : void runSkill("agent", userText, opts));
+
     if (skill === "syllabus-draft") {
       if (pageContext?.pageType !== "syllabus-edit") {
-        blockSend(i18n.t("alter:block.syllabusPage"));
+        stepAside(i18n.t("alter:block.syllabusPage"));
         return;
       }
       if (!userText.trim() && files.length === 0) {
@@ -1865,7 +1872,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (skill === "document-draft") {
       if (pageContext?.pageType !== "document") {
-        blockSend(i18n.t("alter:block.documentPage"));
+        stepAside(i18n.t("alter:block.documentPage"));
         return;
       }
       const current = pageContext?.getDocument?.() || {
@@ -1894,14 +1901,14 @@ const AlterPanel = ({ onClose }: Props) => {
     }
 
     if (isSourceSkill(skill)) {
-      if (!sourcePut(pageContext, skill)) return blockSend(i18n.t(`alter:block.${({ "deck-draft": "deckPage", "sheet-draft": "sheetPage", "site-draft": "sitePage" } as const)[skill]}`));
+      if (!sourcePut(pageContext, skill)) return stepAside(i18n.t(`alter:block.${({ "deck-draft": "deckPage", "sheet-draft": "sheetPage", "site-draft": "sitePage" } as const)[skill]}`));
       if (!userText.trim() && files.length === 0) return blockSend(i18n.t("alter:send.needInput"));
     }
 
     if (skill === "document-review") {
       const pageType = pageContext?.pageType;
       if (!reviewsDocument(pageType)) {
-        blockSend(i18n.t("alter:block.reviewPage"));
+        stepAside(i18n.t("alter:block.reviewPage"));
         return;
       }
       const reviewDoc =
@@ -1913,7 +1920,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !pastesDocument(userText) &&
         files.length === 0
       ) {
-        blockSend(
+        stepAside(
           pageType === "docs"
             ? i18n.t("alter:block.noDocToReview")
             : i18n.t("alter:block.noDocBody")
@@ -1935,7 +1942,7 @@ const AlterPanel = ({ onClose }: Props) => {
     // 파일만 넣는 일은 글로 쓸 칸이 없어도 된다(파일 칸만 있는 양식).
     if (skill === "form-response-draft" && !filesOnly) {
       if (pageContext?.pageType !== "form-response") {
-        blockSend(i18n.t("alter:block.responsePage"));
+        stepAside(i18n.t("alter:block.responsePage"));
         return;
       }
       const current = pageContext?.getFormResponse?.();
@@ -1943,7 +1950,7 @@ const AlterPanel = ({ onClose }: Props) => {
         FORM_RESPONSE_WRITABLE_TYPES.has(String(f.type))
       );
       if (writable.length === 0) {
-        blockSend(i18n.t("alter:prep.noResponseFields"));
+        stepAside(i18n.t("alter:prep.noResponseFields"));
         return;
       }
       const hasAttach = files.some((a) => !a.uploading);
@@ -1974,7 +1981,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !hasTpl &&
         !userText.trim()
       ) {
-        blockSend(
+        stepAside(
           i18n.t("alter:block.noResponseToRefine")
         );
         return;
@@ -1983,7 +1990,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (skill === "activity-draft") {
       if (pageContext?.pageType !== "activity") {
-        blockSend(i18n.t("alter:block.activityPage"));
+        stepAside(i18n.t("alter:block.activityPage"));
         return;
       }
       const current = pageContext?.getActivity?.() || {
@@ -2009,7 +2016,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim() &&
         files.length === 0
       ) {
-        blockSend(
+        stepAside(
           i18n.t("alter:send.noFormToRefine")
         );
         return;
@@ -2028,44 +2035,44 @@ const AlterPanel = ({ onClose }: Props) => {
         hasBlocks: !!(current?.blocks || []).length,
       });
       if (blocked) {
-        blockSend(blocked);
+        stepAside(blocked);
         return;
       }
     }
 
     if (skill === "assessment-grade") {
       if (pageContext?.pageType !== "assessment-grade") {
-        blockSend(i18n.t("alter:block.gradePage"));
+        stepAside(i18n.t("alter:block.gradePage"));
         return;
       }
       const gradeCtx = pageContext?.getAssessmentGradeContext?.();
       if (!gradeCtx?.formId) {
-        blockSend(i18n.t("alter:block.openGradeForm"));
+        stepAside(i18n.t("alter:block.openGradeForm"));
         return;
       }
       if (gradeSelectedIds.length === 0) {
-        blockSend(i18n.t("alter:block.pickResponse"));
+        stepAside(i18n.t("alter:block.pickResponse"));
         return;
       }
       if (!(gradeCtx.fields || []).length) {
-        blockSend(i18n.t("alter:block.noGradeItems"));
+        stepAside(i18n.t("alter:block.noGradeItems"));
         return;
       }
     }
 
     if (skill === "evaluation-draft") {
       if (pageContext?.pageType !== "evaluation") {
-        blockSend(i18n.t("alter:block.evalPage"));
+        stepAside(i18n.t("alter:block.evalPage"));
         return;
       }
       const targets =
         evalTargetLabels.length > 0 ? evalTargetLabels : defaultTargetLabels;
       if (targets.length === 0) {
-        blockSend(i18n.t("alter:block.pickEvalItems"));
+        stepAside(i18n.t("alter:block.pickEvalItems"));
         return;
       }
       if (evalCandidateStudents.length === 0) {
-        blockSend(
+        stepAside(
           evalScope === "empty"
             ? i18n.t("alter:prep.noEmptyStudents")
             : i18n.t("alter:block.noStudents")
@@ -2073,14 +2080,14 @@ const AlterPanel = ({ onClose }: Props) => {
         return;
       }
       if (evalSelectedIds.length === 0) {
-        blockSend(i18n.t("alter:block.pickStudents"));
+        stepAside(i18n.t("alter:block.pickStudents"));
         return;
       }
     }
 
     if (skill === "archive-draft") {
       if (pageContext?.pageType !== "archive") {
-        blockSend(i18n.t("alter:block.archivePage"));
+        stepAside(i18n.t("alter:block.archivePage"));
         return;
       }
       const targets =
@@ -2088,11 +2095,11 @@ const AlterPanel = ({ onClose }: Props) => {
           ? archiveTargetLabels
           : defaultArchiveTargetLabels;
       if (targets.length === 0) {
-        blockSend(i18n.t("alter:block.pickArchiveItems"));
+        stepAside(i18n.t("alter:block.pickArchiveItems"));
         return;
       }
       if (archiveCandidateStudents.length === 0) {
-        blockSend(
+        stepAside(
           archiveScope === "empty"
             ? i18n.t("alter:prep.noEmptyStudents")
             : i18n.t("alter:block.noStudents")
@@ -2100,7 +2107,7 @@ const AlterPanel = ({ onClose }: Props) => {
         return;
       }
       if (archiveSelectedIds.length === 0) {
-        blockSend(i18n.t("alter:block.pickStudents"));
+        stepAside(i18n.t("alter:block.pickStudents"));
         return;
       }
     }
@@ -2584,6 +2591,8 @@ const AlterPanel = ({ onClose }: Props) => {
     void runSkill(askingSkill(asked) || "agent", text.trim());
   };
 
+  useHandoff({ last: messages[messages.length - 1], isWorking, run: answerAsk });
+
   const startSuggested = () => {
     if (isWorking || attachUploading || usageLimitExceeded) return;
     const askDraft = prepText; setPlanText(null); setDraft(""); // 입력란에 쓴 말과 카드의 설정이 한 번에 간다
@@ -2601,6 +2610,7 @@ const AlterPanel = ({ onClose }: Props) => {
       void runSkill("search", text);
       return;
     }
+    cardOnly.current = !typed;
     if (
       selectedSkill === "evaluation-draft" ||
       (showPrep && pageContext?.pageType === "evaluation")
