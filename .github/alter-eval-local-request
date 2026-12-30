@@ -1,3 +1,3 @@
-/alter-eval set=baseline only=fd-reminder
-code=c83be6e8f1fd92a68adab274fe84073b279b459e
-# 알림 에이전트 (2026-12-30T22:52:27Z)
+/alter-eval set=chat only=ch-w-move,ch-w-delete
+code=41029a24bf3b4d0e0fadb71a4ab76edbf5c92d36
+# 옮기기 지우기 (2026-12-30T23:00:19Z)
