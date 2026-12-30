@@ -34,6 +34,12 @@ export const withoutCutCall = (data) => {
   return data?.stop_reason === "max_tokens" && content.at(-1)?.type === "tool_use" ? content.slice(0, -1) : content;
 };
 
+/** 다 쓰지 못하고 끝난 까닭. 한도면 "length", 모델이 답하지 않았으면 "refusal"과 그 갈래(본문은 빈 글로 온다). */
+export const anthropicFinish = (data) => {
+  if (data?.stop_reason === "max_tokens") return { finish: "length" };
+  return data?.stop_reason === "refusal" ? { finish: "refusal", refusal: String(data.stop_details?.category || "") } : {};
+};
+
 /** Haiku보다 큰 모델은 느려서 긴 문서·웹 앱 한 번이 기본 대기 시간(90초)을 넘긴다. Haiku는 기본값. */
 export const anthropicTimeoutMs = (model) => (/^claude-(?:fable|mythos|opus|sonnet)-/i.test(String(model || "")) ? 240_000 : undefined);
 

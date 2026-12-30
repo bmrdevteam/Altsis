@@ -66,7 +66,7 @@ export const createLlm = ({ complete, renderFenceSystem, geminiTools = () => "" 
         temperature: req.temperature,
         maxTokens: req.maxTokens,
       });
-      return { text: String(out?.text || ""), usage: out?.tokenUsage || out?.usage || null };
+      return { text: String(out?.text || ""), usage: out?.tokenUsage || out?.usage || null, ...(out?.finish ? { finish: [out.finish, out.refusal].filter(Boolean).join("-") } : {}) };
     },
     async generate(req = {}) {
       const adapter = req.adapter || resolve(req);

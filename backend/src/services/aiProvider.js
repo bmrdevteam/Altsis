@@ -15,7 +15,7 @@
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
 import { withCallCost } from "../utils/aiCost.js";
 import { withAnthropicCache } from "./anthropicCache.js";
-import { anthropicBetaHeaders, anthropicBodyWithoutThinking, anthropicOutputCap, anthropicThinks, anthropicTimeoutMs, packThinking, thinkingOf, withAnthropicThinking, withoutCutCall } from "./anthropicThinking.js";
+import { anthropicBetaHeaders, anthropicBodyWithoutThinking, anthropicFinish, anthropicOutputCap, anthropicThinks, anthropicTimeoutMs, packThinking, thinkingOf, withAnthropicThinking, withoutCutCall } from "./anthropicThinking.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
 import { openaiResponsesGenerate } from "./openaiResponses.js";
 import { openaiContentText, openaiToolCallsFromMessage, parseToolArguments } from "./openaiReply.js";
@@ -825,7 +825,7 @@ const anthropicGenerate = async ({
     text,
     toolCalls: anthropicToolCallsFromContent(withoutCutCall(data)).map((call, i) => (i === 0 && thought ? { ...call, signature: thought } : call)),
     tokenUsage: anthropicUsage(data.usage),
-    ...(data.stop_reason === "max_tokens" ? { finish: "length" } : {}),
+    ...anthropicFinish(data),
   };
 };
 

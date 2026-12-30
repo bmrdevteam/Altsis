@@ -141,7 +141,7 @@ export const makeActivity = async ({ prepared, skillGate, complete, prior = null
     const reply = await complete({ system: SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
     const { act, say, spec } = readMade(reply?.text);
-    if (act !== "make") return { usage, why: `${act}[${String(reply?.text).length}]${String(reply?.text).slice(0, 500)} … ${String(reply?.text).slice(-200)}`.replace(/\s+/g, " ") };
+    if (act !== "make") return { usage, why: [act, reply?.finish].filter(Boolean).join(":") + `[out ${JSON.stringify(reply?.usage)}]` };
     const parsed = createActivity.input.safeParse(spec || undefined);
     const made = parsed.success ? await createActivity.handler(at, parsed.data) : { summary: spec ? parsed.error.issues.map((one) => `${one.path.join(".")}: ${one.message}`).join("\n") : "JSON을 읽지 못했습니다." };
     if (made?.confirmation) {
