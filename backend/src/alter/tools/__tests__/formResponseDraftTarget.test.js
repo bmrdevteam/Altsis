@@ -79,6 +79,7 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     const withFile = { ...page, formFiles: ["안내.pdf"] };
     expect(formResponseScreenNote(withFile)).toContain("안내.pdf");
     expect(formResponseScreenNote(page)).not.toContain("files true");
+    expect(formResponseScreenNote({ ...withFile, fields: [] })).toContain("files true");
     const call = (pageContext, more) => {
       const turnFacts = {};
       return [putFormFilesTurn({ pageContext, turnFacts }, { skillId: "form-response-draft", material: "", files: true, ...more }), turnFacts.formFiles === true];
