@@ -50,3 +50,12 @@ test("한 턴에 만든 여러 문서의 지어낸 말을 모두 알린다(2026-
   expect(text).toContain("격려해 주시기");
   expect(seen.find((one) => !one.includes("[후보]"))).toContain("[별이 학부모님께]");
 });
+
+test("로그인한 사람 본인의 소개와 서명은 정해 넣은 내용이라 하지 않는다", async () => {
+  const content = "안녕하십니까. 2학년 과학을 맡고 있는 김하늘입니다.\n담당 부서와 뒷정리 책임: 김하늘\n시험용 햇살중학교 과학 담당 김하늘 드림\n김하늘 교사가 주말마다 보충 수업을 엽니다";
+  const generate = async () => ({ text: "1=2\n2=2\n3=2\n4=2\n5=2" });
+  const all = await tellMade({ content, request: "학부모님께 알릴 글 써 줘", generate });
+  const told = await tellMade({ content, request: "학부모님께 알릴 글 써 줘", self: "김하늘", generate });
+  expect(all.filter((one) => !told.includes(one))).toEqual(["2학년 과학을 맡고 있는 김하늘입니다.", "시험용 햇살중학교 과학 담당 김하늘 드림"]);
+  expect(told).toEqual(expect.arrayContaining(["담당 부서와 뒷정리 책임: 김하늘", "김하늘 교사가 주말마다 보충 수업을 엽니다"]));
+});
