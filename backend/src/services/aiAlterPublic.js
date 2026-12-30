@@ -19,6 +19,8 @@ export { receiveAlterAttachment } from "./alterAttachmentUpload.js";
 
 // 값이 끼는 단계 글(「초안 생성 진행: a/b명 완료」)에 다른 언어 화면용 종류를 붙이는 통로
 export { say, saidOf } from "../alter/core/say.js";
+// 남이 쓴 글 속 AI에게 시키는 문장(없으면 null)
+export { directiveIn } from "../alter/core/pastedInstructions.js";
 export { KNOWLEDGE_RULE } from "../alter/core/knowledgeRule.js";
 // 같은 종류의 잘 쓴 견본 한 편과 본받는 법(없으면 "")
 export { activityExemplarNote } from "../alter/core/activityExemplars.js";

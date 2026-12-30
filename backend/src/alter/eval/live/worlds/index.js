@@ -3,6 +3,7 @@
  * DB를 써서 측정하려고 활동을 만들어 두지 않는다. 문제의 world가 정한 자료를 도구의 ctx.deps로 넣는다.
  * 서버 안에서만 넘기고(inProcessTurn → req._alterEvalDeps) 화면에서는 넣을 수 없다. 카드를 누르지 않으니 저장도 없다.
  */
+import { grading } from "./grading.js";
 import { records } from "./records.js";
 import { materials } from "./materials.js";
 import { PEOPLE, proposalForm } from "./proposalForm.js";
@@ -80,7 +81,7 @@ const makeBoard = () => {
 /** 맡은 수업이 하나도 없는 학교 관리자. 측정 계정은 맡은 수업이 셋이라 이 관리자가 세특을 거절당하는 것을 재지 못했다(#708). */
 const bareManager = () => ({ context: { pageType: "calendar" }, deps: { evaluationMentor: "0".repeat(24) } });
 
-const WORLDS = { bareManager, makeBoard, materials, proposal, records, requests, proposalAway: () => proposal({ away: true }), workday };
+const WORLDS = { bareManager, grading, makeBoard, materials, proposal, records, requests, proposalAway: () => proposal({ away: true }), workday };
 export const worldOf = (name) => (Object.prototype.hasOwnProperty.call(WORLDS, String(name)) ? WORLDS[name]() : null);
 
 /** 문제의 「{{day}}」를 가상 일정의 실제 날짜로 채운다. 채울 말이 없는 문제는 그대로. */

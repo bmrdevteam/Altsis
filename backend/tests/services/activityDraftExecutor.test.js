@@ -134,6 +134,16 @@ describe("퀴즈 정답(2026-12-26 스킬 측정: 정답 없는 퀴즈)", () => 
   const quiz = (answers) => wrap({ title: "상태 변화 퀴즈", fields: answers.map((correctAnswer, i) => ({ label: `${i + 1}번`, type: "radio", options: ["융해", "응고"], ...(correctAnswer ? { correctAnswer } : {}) })), settings: { quizMode: true } });
   const ask = () => run({ formType: "quiz" }, "상태 변화 퀴즈 2문항 만들어 줘");
 
+  test("문항마다 잡을 실수를 먼저 정하게 하고, 저장되는 문항이 아니라 답에서 보인다", async () => {
+    const fields = ["얼음이 녹는 동안 온도가 계속 오른다고 여기는지", "김을 수증기로 여기는지"].map((checks, i) => ({ checks, label: `${i + 1}번`, type: "radio", options: ["가", "나"], correctAnswer: "가" }));
+    fakeProvider.reply(wrap({ title: "상태 변화 퀴즈", fields, settings: { quizMode: true } }));
+    const out = await ask();
+    expect(fakeProvider.userText(0)).toContain('label보다 먼저 "checks"');
+    expect(out.text).toContain("문항마다 살피는 것\n- 1번: 얼음이 녹는 동안 온도가 계속 오른다고 여기는지\n- 2번: 김을 수증기로 여기는지");
+    expect(JSON.stringify(out.draft)).not.toContain("여기는지");
+  });
+
+
   test("정답과 배점을 적으라고 하고, 배점이 없으면 1점으로 둔다", async () => {
     fakeProvider.reply(quiz(["융해", "응고"]));
     const out = await ask();
