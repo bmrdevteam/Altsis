@@ -1,3 +1,3 @@
-/alter-eval set=office only=of-file-doc,of-review-notice,of-score-followup,of-lesson-chain,of-unit-plan,of-class-status-real,of-budget,of-score-analysis
-code=567476f8578254cc80969c02b8f6c6fda95db2c4
-# 아직 비싼 사무 (2026-12-30T15:29:42Z)
+/alter-eval set=office only=of-file-doc,of-file-sheet,of-score-analysis,of-score-followup,of-budget,of-consult-schedule,of-class-status-real
+code=80bfa4ef0e60509038dd35b619b3a9636cd8feb6
+# 셈 스킬 (2026-12-30T16:02:15Z)
