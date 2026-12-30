@@ -22,6 +22,7 @@ import getCourseEvaluations from "../../tools/defs/getCourseEvaluations.tool.js"
 import getFormSubmissionStatus from "../../tools/defs/getFormSubmissionStatus.tool.js";
 import getMyCalendar from "../../tools/defs/getMyCalendar.tool.js";
 import getMyCourses from "../../tools/defs/getMyCourses.tool.js";
+import getMyDay from "../../tools/defs/getMyDay.tool.js";
 import getMyTodos from "../../tools/defs/getMyTodos.tool.js";
 import getSchoolDashboard from "../../tools/defs/getSchoolDashboard.tool.js";
 import readFormResponses from "../../tools/defs/readFormResponses.tool.js";
@@ -34,7 +35,7 @@ import { strayNumbers } from "./dataDelegate.js";
 import { partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
 
-const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getCalendar, getSchoolDashboard];
+const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard];
 const SUBJECT = ["form", "evaluation", "course"];
 const WRITTEN = ["form", "evaluation"];
 const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
@@ -63,6 +64,7 @@ ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(
 - 이름·수·날짜는 읽은 결과의 것만 씁니다. 결과에 없는 것은 없다고 짧게 말하고 짐작하지 않습니다. mustSay가 있으면 그 사실을 답에 넣습니다.
 - 수업 전체를 점검해 달라면 평가와 활동 제출을 모두 읽고, 맡은 수업을 하나도 빠뜨리지 않습니다. 다 된 수업은 다 됐다고 적습니다. 체험학습 신청이나 기안처럼 낼 사람만 내는 양식은 읽지 않고 말하지도 않습니다.
 - 교사가 채우는 빈 평가와 학생이 쓰는 빈 항목, 활동 미제출은 서로 다른 것이니 나누어 적습니다.
+- 오늘이나 이번 주에 할 일을 묻거나 급한 차례를 물으면 get_my_day를 읽고, 거기 적힌 안 낸 사람 수를 함께 적습니다. 다 낸 활동은 할 일에 넣지 않습니다. 할 일 목록에 있다는 것만으로 안 낸 사람이 있다고 쓰지 않습니다.
 - 할 순서를 물으면 마감이 가까운 것부터 까닭과 함께 적습니다. 지난 마감과 남은 마감을 가릅니다.
 - 학생이 쓴 답을 물으면 쓴 대로 전하고, 쓰지 않은 내용이나 평가를 더하지 않습니다. 전할 답이 「…」로 끊겼으면 READ로 그 문항 번호를 question에 넣어 다시 읽습니다. 다시 읽어도 끊겼을 때만 뒤가 더 있다고 알립니다.
 - 학생 안내 문구에는 다른 학생의 이름을 넣지 않습니다.
