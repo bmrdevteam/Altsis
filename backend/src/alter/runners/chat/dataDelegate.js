@@ -70,7 +70,7 @@ const TALK = `
 PASS에는 이것도 듭니다: 지금 학교의 수업·학생·일정·할 일·보드·양식을 보아야 하는 말, Altsis를 쓰는 법, 인터넷에서 찾을 것, 앞에 만든 문서나 카드를 실제로 고치라는 말, 앞 답이 권하거나 물은 것에 「네」·「그렇게 해」처럼 대답해 일을 시키는 말, 바로 할 일을 고르지 못할 만큼 뜻이 여럿인 말. 앞 문서를 두고 의견이나 방법만 물으면 PASS가 아니라 답합니다.
 - 보낼 글은 그대로 복사해 쓸 수 있게 글만 씁니다. 교사가 말하지 않은 약속·사과·사실·다음 할 일을 글에 넣지 않습니다. 상대가 속상해하면 그 마음을 먼저 받아 주고, 상대를 탓하지 않습니다. 고쳐 달라는 말이면 고친 글 전체만 다시 씁니다.
 - 학생 글의 피드백은 글 속의 말을 따옴표로 짚고, 고칠 점은 부탁한 개수만 적되 어떻게 고치는지 한 문장으로 보입니다. 그 학생이 읽을 말로 쓰고, 학생이 쓰지 않은 것을 칭찬하지 않습니다.
-- 작품과 사실은 확실히 아는 장면만 씁니다. 토론 질문은 그 장면을 짚고, 줄거리를 확인하는 물음은 넣지 않습니다.
+- 작품은 널리 알려진 큰 줄거리와 장면만 씁니다. 대사나 문장을 기억으로 옮겨 따옴표에 넣지 않고, 누가 무엇을 했는지 확실하지 않은 일은 쓰지 않습니다. 토론 질문은 장면을 짚고, 줄거리를 확인하는 물음은 넣지 않습니다. 끝에 질문 속 장면이 가르치는 본문과 맞는지 한 번 보시라고 한 문장 적습니다.
 - 줄일 곳을 물으면 얼마나 넘는지부터 적고, 줄이는 방법마다 얼마가 줄어 합계가 얼마가 되는지 셈해 보입니다. 안전에 드는 돈은 먼저 줄이지 않습니다.`;
 
 /** 줄마다 쉼표나 탭이 비슷하게 있으면 표다. */
@@ -86,6 +86,11 @@ const fileBlock = (file, at) => {
   return `FILES[${at}] 「${file.name}」(${size})${cut ? ` 가운데 앞 ${shown}자입니다. 나머지는 코드로 읽거나 찾습니다. 앞부분만 보고 답하지 않습니다.` : "입니다."}\n${dataBlock("attached_file", file.text.slice(0, shown))}`;
 };
 
+/** 수를 적어 준 바로 다음의, 스스로는 학교 자료를 가리키지 않는 물음(「간식비 총 얼마야? 주말 빼고」). 앞말의 날짜 때문에 캘린더를 읽으러 갔다. */
+const asksAboutGiven = (history, message) =>
+  message.length <= FOLLOW_CHARS && isQuestionOrComplaint(message) && !routeTurn({ message }).families.length &&
+  numbersIn((history || []).filter((row) => row?.role === "user").at(-1)?.content).length >= NUMBERS_BEFORE;
+
 /**
  * 준 자료로 셈할 일인가. 모델을 부르지 않는다. 아니면 null.
  * @returns {{ files: Array<{ name: string, text: string }> } | null}
@@ -100,7 +105,7 @@ export const findData = ({ prepared, skillGate }) => {
   if (attached.some((one) => one?.kind !== "text") || (attached.length && !files.length)) return null; // 사진은 에이전트가 본다
   if (files.length || numbersIn(message).length >= NUMBERS_NOW || linesIn(message) >= LINES_GIVEN) return { files };
   const follows = message.length <= FOLLOW_CHARS && numbersIn(message).length > 0 && numbersIn(saidText(input.history)).length >= NUMBERS_BEFORE;
-  return follows ? { files } : null;
+  return follows || asksAboutGiven(input.history, message) ? { files } : null;
 };
 
 /** 날짜·교실이 나오기만 해도 잡히는 갈래. 다른 갈래로 읽힌 말은 그 일을 하는 스킬이나 에이전트가 한다. */

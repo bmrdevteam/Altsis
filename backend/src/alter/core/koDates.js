@@ -9,7 +9,7 @@
  * - calendarLines는 모델이 셈하지 않고 찾아 쓰도록 이번 주·다음 주 날짜를 늘어놓는다.
  * 해가 없으면 지금(한국 시간)과 가장 가까운 해로 본다. 「오늘」은 학교 시간대의 날짜다: 부르는 쪽이 zone(없으면 서울)을 넘긴다.
  */
-import { columnYear } from "./columnYear.js"; import { pastRecordYear } from "./pastRecord.js"; import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js"; import { distantYearBefore, yearInDoc, rangeEndYear } from "./distantYear.js";
+import { dueAhead } from "./dueWeekday.js"; import { columnYear } from "./columnYear.js"; import { pastRecordYear } from "./pastRecord.js"; import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js"; import { distantYearBefore, yearInDoc, rangeEndYear } from "./distantYear.js";
 import { inFractionMath } from "./fractionMath.js";
 import { afterEvent, onDatedLine } from "./datedLine.js"; import { inDateColumn } from "./dateColumn.js";
 import { nearDates, yearByWeekday } from "./dateYear.js"; import { plannedYear, yearSaidBefore } from "./plannedYear.js";
@@ -443,7 +443,7 @@ export const relativeDatePhrases = (text, now = new Date(), zone = undefined) =>
     const t = resolveDate({ year: 0, month: Number(m[2]), day: Number(m[3]) }, today);
     if (t == null) continue;
     seen.add(phrase);
-    out.push({ phrase, t });
+    out.push(dueAhead(text, { phrase, t }, today));
   }
   return out.slice(0, 4);
 };

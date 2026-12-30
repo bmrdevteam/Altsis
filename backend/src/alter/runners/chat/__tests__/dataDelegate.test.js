@@ -20,6 +20,10 @@ test("첨부 표나 말에 적은 수가 있으면 맡고, 이어지는 말은 �
   expect(findData({ prepared: turn(`모둠 나눠 줘\n${RULES}`) })).toEqual({ files: [] }); // 수가 없어도 조건을 줄마다 적어 주었다
   expect(findData({ prepared: turn("모둠 나눠 줘\n가온과 나린은 같은 모둠") })).toBeNull();
   expect(findData({ prepared: turn("고마워", { input: { history } }) })).toBeNull();
+  const asked = (message) => findData({ prepared: turn(message, { input: { history } }) });
+  expect(asked("2반 평균은 얼마야?")).toEqual({ files: [] }); // 수 없이 앞 자료를 물어도 맡는다
+  expect(asked("간식비 총 얼마야? 주말 빼고.")).toEqual({ files: [] });
+  expect(asked("내일 회의 몇 시야?")).toBeNull();
 });
 
 test.each([
