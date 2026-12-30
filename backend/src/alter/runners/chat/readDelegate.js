@@ -93,7 +93,7 @@ const activityPairs = async (ctx) => {
 };
 const bare = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 /** 열어 볼 수 있는 활동의 제목 낱말을 말했는가. 「마루가 보고서에 쓴 해결 방안」에는 응답이라는 말이 없다. */
-const NAMED_CHARS = 200; // 붙여 준 긴 글에 든 낱말은 활동을 가리킨 것이 아니다
+const NAMED_CHARS = 100; // 붙여 준 긴 글에 든 낱말은 활동을 가리킨 것이 아니다
 const namesActivity = (message, pairs) =>
   message.length <= NAMED_CHARS && pairs.some((pair) => String(pair.form?.title || "").split(/[^\p{L}\p{N}]+/u).some((word) => word.length >= 2 && bare(message).includes(bare(word))));
 
