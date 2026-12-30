@@ -1,11 +1,11 @@
-<!-- guide-source-ko: sha256-6948d07a381eab11 -->
+<!-- guide-source-ko: sha256-32778f4cdbb30940 -->
 # Scheduled runs
 
 Every Monday morning you ask the same things: papers due this week, meetings, approvals that have piled up. Put it on a schedule instead. With scheduled runs, Alter looks things over and sums them up by itself, at a set time or when something happens. The result comes as a notification and stays in your Alter conversations.
 
 - **Who**: Teachers and school admins. Students do not use it
 - **Where**: Settings › Alter › Scheduled runs
-- **First**: Scheduled runs are off at first. The academy turns them on ([AI and usage](../admin-guide/ai-settings.md))
+- **First**: Scheduled runs are off at first. The owner turns them on under “Alter features”, in the academy's “AI” ([AI and usage](../admin-guide/ai-settings.md))
 
 ## Schedule by time
 
