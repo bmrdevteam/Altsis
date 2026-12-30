@@ -197,6 +197,8 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
   }
 };
 
+/** 「출발: 오전 10시 (장소: (선생님이 채움))」에서 비운 것은 괄호 안 이름이다. */
+const INNER_NAME = /[(（]\s*([^()（）:]{1,20}):\s*$/;
 /** 「(선생님이 채움)」으로 남은 칸의 이름. 표의 첫 칸이나 「이름:」의 앞말. */
 export const blanksIn = (content) =>
   [
@@ -206,6 +208,7 @@ export const blanksIn = (content) =>
         .filter((line) => line.includes(BLANK))
         .map(
           (line) =>
+            line.split(BLANK)[0].match(INNER_NAME)?.[1] ||
             line
               .split(BLANK)[0]
               .split("|")
