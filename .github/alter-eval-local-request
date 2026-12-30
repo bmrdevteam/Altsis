@@ -1,3 +1,3 @@
-/alter-eval set=skill only=sk-act-apply,sk-act-apply-thin
+/alter-eval set=skill only=sk-syl-basic,sk-syl-source,sk-syl-weeks
 code=91224a386f390c70a72d8c64de8d78f7356bd0a6
-# 신청 활동 전 (2026-12-30T09:02:08Z)
+# 강의계획서 새 견본 1 (2026-12-30T09:02:27Z)
