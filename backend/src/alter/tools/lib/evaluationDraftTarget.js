@@ -11,6 +11,7 @@
 import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
 import { quoteWith } from "../../core/particle.js";
 import { readsSchoolCourses } from "./courseReach.js";
+import { placeStop } from "./draftPlace.js";
 import { buildEvaluationCsv, isEmptyEval } from "../../../utils/evaluationCsv.js";
 import {
   isStudentViewField,
@@ -169,7 +170,7 @@ export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId
   const picked = await pickCourseInReach({ own: courses, loadSchool: schoolWide ? () => read() : null, text, explicit: course });
   if (picked.none) {
     const school = schoolWide && !courses.length ? await read() : [];
-    if (school.length) return { summary: schoolCoursesText(school.map((row) => row.classTitle)) };
+    if (school.length) return { summary: schoolCoursesText(school.map((row) => row.classTitle)), names: school.map((row) => row.classTitle) };
     return {
       summary: courses.length
         ? `어느 수업의 평가인지 찾지 못했습니다. 내 수업: ${courses
@@ -177,6 +178,7 @@ export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId
             .map((row) => row.classTitle)
             .join(", ")}. 어느 수업인지 물어보세요.`
         : "이번 학기에 내가 멘토인 수업이 없어 평가 초안을 만들 수 없습니다.",
+      names: courses.map((row) => row.classTitle),
     };
   }
   if (picked.ambiguous) {
@@ -185,6 +187,7 @@ export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId
         .slice(0, 8)
         .map((row) => row.classTitle)
         .join(", ")}. 어느 수업인지 물어보세요.`,
+      names: picked.ambiguous.map((row) => row.classTitle),
     };
   }
   const syllabus = picked.course;
@@ -217,7 +220,8 @@ export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId
   const written = wantsRewrite(text) ? [] : fullyWritten(rows, targetLabels, teacherLabels);
   if (written.length) {
     const cells = written.join(", ");
-    return { summary: `「${syllabus.classTitle}」 수강생 ${rows.length}명의 평가(${cells})는 이미 모두 쓰여 있어 바꾸지 않았습니다. 새로 쓰려면 「${syllabus.classTitle} ${cells} 다시 써 줘」라고 말해 주세요. 초안을 먼저 보여 드리고, 저장은 확인하신 뒤에만 합니다.` };
+    const tell = `「${syllabus.classTitle}」 수강생 ${rows.length}명의 평가(${cells})는 이미 모두 쓰여 있어 바꾸지 않았습니다. 새로 쓰려면 「${syllabus.classTitle} ${cells} 다시 써 줘」라고 말해 주세요. 초안을 먼저 보여 드리고, 저장은 확인하신 뒤에만 합니다.`;
+    return { summary: tell, tell };
   }
   return {
     pageContext: {
@@ -252,7 +256,7 @@ export const resolveEvaluationDraftContext = async ({ ctx = {}, request = "", hi
     course: hints.course || "",
     schoolWide: readsSchoolCourses(ctx.user, ctx.school?._id),
   });
-  if (!loaded?.pageContext) return { stop: loaded?.summary || "어느 수업의 평가인지 찾지 못했습니다. 어느 수업인지 물어보세요." };
+  if (!loaded?.pageContext) return placeStop(loaded, { ctx, text, question: "read.ask.placeEvaluation", otherwise: "어느 수업의 평가인지 찾지 못했습니다. 어느 수업인지 물어보세요." });
   const title = loaded.pageContext.classTitle;
   return {
     ctx: { ...ctx, pageContext: { ...(ctx.pageContext || {}), ...loaded.pageContext } },

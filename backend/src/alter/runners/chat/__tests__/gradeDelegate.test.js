@@ -1,5 +1,5 @@
 /** 채점해 달라는 말은 에이전트가 돌기 전에 채점할 것을 정하고, 짧은 호출 한 번이 점수를 매긴다. */
-import { findGrading, gradeNow, readGrades } from "../gradeDelegate.js";
+import { findGrading, gradeNow, mergeGrades, readGrades } from "../gradeDelegate.js";
 import { gradeAnswer, gradeIssue, hasGradeTable } from "../gradeTable.js";
 import { worldOf } from "../../../eval/live/worlds/index.js";
 
@@ -84,4 +84,35 @@ test.each([
   ["다른 언어", turn("Grade these")],
 ])("맡지 않는다: %s", async (_name, prepared) => {
   expect(await findGrading({ prepared })).toBeNull();
+});
+
+test("앞 카드를 고치면 말한 줄만 바뀌고 다른 학생의 점수는 그대로 남는다", async () => {
+  const prior = { grades: [
+    { student: "가온", question: 1, level: "조사한 근거:잘함" },
+    { student: "나루", question: 1, level: "조사한 근거:보통" },
+    { student: "나루", question: 1, level: "해결 방안:보통", comment: "앞 코멘트" },
+    { student: "라온", question: 2, score: 0 },
+  ] };
+  const next = [{ student: "나루", question: 1, level: "조사한 근거:노력 요함", comment: "새 코멘트" }];
+  expect(mergeGrades(prior.grades, next, ["라온"])).toEqual([prior.grades[0], { ...prior.grades[2], comment: undefined }, next[0]]);
+  expect(mergeGrades(undefined, next)).toEqual(next);
+});
+
+test("카드는 학생마다 한 칸에 점수와 코멘트를 모두 보이고 합계를 셈한다", async () => {
+  const prepared = turn("가온이랑 나루 채점해 줘");
+  const grading = await findGrading({ prepared });
+  const note = "까닭을 두 가지 썼어요. ".repeat(12).trim();
+  const all = (student) => [
+    { student, question: 1, level: "조사한 근거:보통" },
+    { student, question: 1, level: "해결 방안:잘함", comment: note },
+    { student, question: 2, score: 3 },
+    { student, question: 3, score: 2 },
+  ];
+  const { confirmation } = await gradeNow({ prepared, grading, complete: says(reply({ grades: [...all("[시험] 가온"), ...all("[시험] 나루").slice(0, 3)] })).complete });
+  const [gaon, naru] = confirmation.details[0].fields;
+  expect(gaon.label).toBe("[시험] 가온");
+  expect(gaon.value).toContain("**18/22점**");
+  expect(gaon.value).toContain(note);
+  expect(naru.value).toContain("조사한 근거 보통(5점)");
+  expect(naru.value).not.toContain("/22점"); // 채점하지 않은 문항이 있으면 합계를 적지 않는다
 });

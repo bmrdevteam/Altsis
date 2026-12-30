@@ -194,6 +194,24 @@ const pickLevel = (rubrics, text) => {
   return { rubric, level };
 };
 
+const COMMENT = "코멘트";
+const GROUP = 12; // 카드 한 덩이의 항목 수와 덩이 수(core/confirmation.js cardDetails)
+const GROUPS = 3;
+/**
+ * 확인 카드에 학생마다 한 칸씩 점수와 코멘트를 모두 보인다. 요약 글은 300자에서 잘려, 여러 명을 채점하면 첫 학생의 점수만 보고
+ * 저장해야 했다(2026-12-30 tc-grade-board). 모든 문항을 채점했으면 합계도 셈해 보인다.
+ */
+export const gradeCard = (patches, fields) => {
+  const parts = fields.flatMap((one) => (one.method === "rubric" ? one.rubrics.map((rubric) => rubric.id) : [one.id]));
+  const max = fields.reduce((sum, one) => sum + one.max, 0);
+  const cells = patches.map((patch) => {
+    const whole = max && parts.every((id) => patch.points.has(id));
+    const total = whole ? [`**${Math.round(parts.reduce((sum, id) => sum + patch.points.get(id), 0) * 100) / 100}/${max}점**`, ""] : [];
+    return { label: patch.name, value: [...total, ...patch.shown].join("\n"), long: true };
+  });
+  return Array.from({ length: Math.min(GROUPS, Math.ceil(cells.length / GROUP)) }, (_, at) => ({ fields: cells.slice(at * GROUP, (at + 1) * GROUP) }));
+};
+
 /**
  * 모델이 준 채점을 응답별 패치로 바꾼다.
  * @param {{ fields: object[], rows: object[], grades: Array<{ student: string, question?: number|string, score?: number, level?: string, comment?: string }> }} args
@@ -221,13 +239,14 @@ export const buildPatches = ({ fields, rows, grades }) => {
     // 같은 사람의 응답이 여럿이면 카드에서 어느 응답인지 보이게 제출 시각을 붙인다(#2753).
     const twice = rows.filter((one) => one._respondentName === row._respondentName).length > 1;
     const label = `${row._respondentName || "이름 없음"}${twice ? `(${submitText(row) ? `제출 ${submitText(row)}` : responseRef(row)})` : ""}`;
-    if (!byRow.has(key)) byRow.set(key, { row, name: label, person: row._respondentName || "", byField: {}, lines: [] });
+    if (!byRow.has(key)) byRow.set(key, { row, name: label, person: row._respondentName || "", byField: {}, lines: [], shown: [], points: new Map() });
     const patch = byRow.get(key);
     const hasQuestion = grade.question !== undefined && grade.question !== null && grade.question !== "";
     if (!hasQuestion) {
       if (grade.score !== undefined || grade.level) return { error: "점수·수준은 어느 문항인지 question에 번호를 넣어 주세요.", patches: [] };
       if (!grade.comment) continue;
       patch.final = { comment: grade.comment };
+      patch.shown.push(`- 종합: ${grade.comment}`);
       patch.lines.push(sayParts(`종합 코멘트 "${clipWords(grade.comment, 60)}"`, [["say.grade.overall", { text: clipWords(grade.comment, 60) }]]));
       continue;
     }
@@ -242,6 +261,7 @@ export const buildPatches = ({ fields, rows, grades }) => {
       if (grade.level) {
         const picked = pickLevel(one.rubrics, grade.level);
         if (picked.error) return { error: `${one.number}번: ${picked.error}`, patches: [] };
+        patch.points.set(picked.rubric.id, Number(picked.level.points) || 0);
         update.byRubric = { ...(patch.byField[one.id]?.byRubric || {}), [picked.rubric.id]: { levelId: picked.level.id } };
         bits.push(`${picked.rubric.title} ${picked.level.label}${picked.level.points != null ? `(${picked.level.points}점)` : ""}`);
         kinds.push(picked.level.points != null ? ["say.grade.level", { no: one.number, rubric: picked.rubric.title, level: picked.level.label, points: picked.level.points }] : ["say.grade.levelPlain", { no: one.number, rubric: picked.rubric.title, level: picked.level.label }]);
@@ -254,18 +274,23 @@ export const buildPatches = ({ fields, rows, grades }) => {
           return { error: `${one.number}번은 0~${one.max}점입니다(받은 값 ${grade.score}).`, patches: [] };
         }
         update.score = score;
+        patch.points.set(one.id, score);
         bits.push(`${score}/${one.max}점`);
         kinds.push(["say.grade.score", { no: one.number, score, max: one.max }]);
       }
     }
     if (grade.comment) {
-      update.comment = grade.comment;
+      // 루브릭이 여럿이면 줄마다 코멘트가 온다. 문항의 코멘트 칸은 하나라 마지막 것만 남았다. 이어 적는다.
+      const before = patch.byField[one.id]?.comment || "";
+      update.comment = before.includes(grade.comment) ? before : [before, grade.comment].filter(Boolean).join(" ");
       kinds.push(bits.length ? ["say.grade.comment", { text: clipWords(grade.comment, 40) }] : ["say.grade.commentOnly", { no: one.number, text: clipWords(grade.comment, 40) }]);
-      bits.push(`코멘트 "${clipWords(grade.comment, 40)}"`);
+      bits.push(`${COMMENT} "${clipWords(grade.comment, 40)}"`);
     }
+    const mark = bits.filter((bit) => !bit.startsWith(COMMENT)).join(", ");
     if (!bits.length) return { error: `${one.number}번에 줄 점수·수준·코멘트가 없습니다.`, patches: [] };
     patch.byField[one.id] = { ...(patch.byField[one.id] || {}), ...update };
     patch.lines.push(sayParts(`${one.number}번 ${bits.join(", ")}`, kinds));
+    patch.shown.push(`- **${one.number}번**${mark ? ` ${mark}` : ""}${grade.comment ? `: ${grade.comment}` : ""}`);
   }
   return { patches: [...byRow.values()] };
 };

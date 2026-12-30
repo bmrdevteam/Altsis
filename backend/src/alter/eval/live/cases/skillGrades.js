@@ -59,7 +59,7 @@ export const GRADE_CASES = [
 ];
 
 /** 같은 활동을 에이전트에게 말로 맡긴다(teacher 묶음이 싣는다). 칩과 같은 수준이 나와야 하고, 카드에는 수준 이름이 보인다. */
-const line = (name, said) => `/${name}[^\\n]*${said}/`;
+const line = (name, said) => `/${name}(?:(?!\\[시험\\])[\\s\\S])*${said}/`; // 카드의 한 학생 칸 안에서만 찾는다
 export const CHAT_GRADE_CASES = [
   {
     id: "tc-grade-board",

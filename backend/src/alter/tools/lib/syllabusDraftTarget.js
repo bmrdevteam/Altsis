@@ -12,6 +12,7 @@ import { Registration, Season, Syllabus } from "../../../models/index.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { quoteWith } from "../../core/particle.js";
 import { matchCourse, pickTargetLabels, wantsRewrite } from "./evaluationDraftTarget.js";
+import { placeStop } from "./draftPlace.js";
 import { syllabusEditBlock, syllabusFields } from "./syllabusWrite.js";
 
 const COURSE_SCAN = 300;
@@ -61,21 +62,21 @@ export const loadSyllabusDraftContext = async ({ academyId, schoolId, seasonId, 
     Syllabus(academyId).find(filter).select(COURSE_FIELDS).sort({ classTitle: 1, _id: 1 }).limit(COURSE_SCAN).lean(),
   ]);
   const fields = syllabusFields(season?.formSyllabus);
-  if (!fields.length) return { summary: "이번 학기 강의계획서 양식에 입력 칸이 없어 초안을 만들 수 없습니다. 양식은 학교 관리자가 정합니다." };
+  if (!fields.length) return { summary: "이번 학기 강의계획서 양식에 입력 칸이 없어 초안을 만들 수 없습니다. 양식은 학교 관리자가 정합니다.", byDoc: "이번 학기 강의계획서 양식에 입력 칸이 없어 문서로 썼습니다. 칸은 학교 관리자가 만들 수 있습니다." };
   if (!courses.length) return { summary: "이번 학기에 내가 개설했거나 멘토인 수업이 없어 강의계획서 초안을 만들 수 없습니다." };
   const picked = matchCourse(courses, text, course);
   const names = (rows) => rows.slice(0, 8).map((row) => row.classTitle).join(", ");
-  if (picked.ambiguous) return { summary: `이름이 맞는 수업이 여럿입니다: ${names(picked.ambiguous)}. 어느 수업인지 물어보세요.` };
-  if (!picked.course) return { summary: `어느 수업의 강의계획서인지 찾지 못했습니다. 내 수업: ${names(courses)}. 어느 수업인지 물어보세요.` };
+  const titles = (rows) => rows.map((row) => row.classTitle);
+  if (picked.ambiguous) return { summary: `이름이 맞는 수업이 여럿입니다: ${names(picked.ambiguous)}. 어느 수업인지 물어보세요.`, names: titles(picked.ambiguous) };
+  if (!picked.course) return { summary: `어느 수업의 강의계획서인지 찾지 못했습니다. 내 수업: ${names(courses)}. 어느 수업인지 물어보세요.`, names: titles(courses) };
   const syllabus = picked.course;
   const blocked = syllabusEditBlock({ syllabus, userId, manager, permitted: Boolean(registration?.permissionSyllabusV2) });
   if (blocked) return { summary: `${quoteWith(syllabus.classTitle, "은/는")} ${blocked}` };
   const info = syllabus.info && typeof syllabus.info === "object" ? syllabus.info : {};
   const target = pickSyllabusDraftFields({ fields, info, text });
   if (!target.fields.length) {
-    return {
-      summary: `「${syllabus.classTitle}」 강의계획서는 ${target.kept.length ? `말한 칸(${target.kept.slice(0, 4).join(", ")})이 이미 채워져 있습니다` : "칸이 모두 채워져 있습니다"}. 고쳐 쓰려면 다시 써 달라고 말해 주세요.`,
-    };
+    const tell = `「${syllabus.classTitle}」 강의계획서는 ${target.kept.length ? `말한 칸(${target.kept.slice(0, 4).join(", ")})이 이미 채워져 있습니다` : "칸이 모두 채워져 있습니다"}. 고쳐 쓰려면 「${syllabus.classTitle} 강의계획서 다시 써 줘」라고 말해 주세요.`;
+    return { summary: tell, tell };
   }
   return {
     pageContext: {
@@ -110,7 +111,7 @@ export const resolveSyllabusDraftContext = async ({ ctx = {}, request = "", hint
     text,
     course: hints.course || (page.pageType === "syllabus" ? page.classTitle || "" : ""),
   });
-  if (!loaded?.pageContext) return { stop: loaded?.summary || "어느 수업의 강의계획서인지 찾지 못했습니다. 어느 수업인지 물어보세요." };
+  if (!loaded?.pageContext) return placeStop(loaded, { ctx, text, question: "read.ask.placeSyllabus", otherwise: "어느 수업의 강의계획서인지 찾지 못했습니다. 어느 수업인지 물어보세요." });
   const { classTitle, keptFields = [] } = loaded.pageContext;
   const kept = keptFields.length ? ` 이미 쓴 칸 ${keptFields.length}개는 그대로 두고 빈 칸만 씁니다.` : "";
   return {

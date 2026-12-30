@@ -13,11 +13,14 @@ import { Archive, Registration, School } from "../../../models/index.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { quoteWith } from "../../core/particle.js";
 import { archiveEditScope, inScope, isArrayItem, matchArchiveItem, writableArchiveFields } from "./archiveWrite.js";
+import { placeStop } from "./draftPlace.js";
 import { pickTargetLabels, wantsRewrite } from "./evaluationDraftTarget.js";
 
 const STUDENT_SCAN = 3000;
 const ROW_MAX = 60;
 const REG_FIELDS = "user userId userName grade group teacher subTeacher";
+
+const ASK_NOTES = "학생 이름과 관찰한 일을 적어 주시면 여기에서 바로 글을 써 드리겠습니다.";
 
 const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
 const idText = (value) => String(value?._id ?? value ?? "");
@@ -37,12 +40,12 @@ export const namedStudents = (regs = [], text = "") => {
 
 /**
  * 순수 계산: 항목과 학생을 고른다. DB에서 읽은 값을 받아 시험한다.
- * @returns {{ item?: object, students?: object[], stop?: string }}
+ * @returns {{ item?: object, students?: object[], stop?: string, names?: string[], tell?: string }} names·tell: 고를 항목 이름들, 그대로 답이 되는 글(draftPlace.js)
  */
 export const pickArchiveDraftTarget = ({ items = [], regs = [], userId, text = "", preferLabel = "" }) => {
   const usable = draftableItems(items.map((one) => one.item)).map((item) => items.find((one) => one.item === item));
   if (!usable.length) {
-    return { stop: "이번 학기에 내가 글로 쓸 수 있는 한 줄 학생 기록 항목이 없어 기록 초안을 만들 수 없습니다. 학교 기록 양식의 권한은 학교 관리자가 정합니다." };
+    return { stop: "이번 학기에 내가 글로 쓸 수 있는 한 줄 학생 기록 항목이 없어 기록 초안을 만들 수 없습니다. 학교 기록 양식의 권한은 학교 관리자가 정합니다.", tell: `학교 기록 양식에 선생님이 글로 쓸 수 있는 칸이 없어 기록에 바로 넣을 수는 없습니다(칸은 학교 관리자가 만듭니다). ${ASK_NOTES}` };
   }
   const labels = usable.map((one) => one.item.label);
   // 학생 기록 화면에서 항목을 열어 두었으면 그 항목이 먼저다.
@@ -53,8 +56,8 @@ export const pickArchiveDraftTarget = ({ items = [], regs = [], userId, text = "
       ? { ambiguous: usable.filter((one) => named.includes(one.item.label)).map((one) => one.item) }
       : matchArchiveItem(usable.map((one) => one.item), "");
   if (!picked.item) {
-    const list = (picked.ambiguous || usable.map((one) => one.item)).slice(0, 8).map((item) => item.label).join(", ");
-    return { stop: `어느 학생 기록 항목의 초안인지 정하지 못했습니다. 쓸 수 있는 항목: ${list}. 어느 항목인지 물어보세요.` };
+    const names = (picked.ambiguous || usable.map((one) => one.item)).map((item) => item.label);
+    return { stop: `어느 학생 기록 항목의 초안인지 정하지 못했습니다. 쓸 수 있는 항목: ${names.slice(0, 8).join(", ")}. 어느 항목인지 물어보세요.`, names };
   }
   const scope = usable.find((one) => one.item.label === picked.item.label).scope;
   const mine = regs.filter((reg) => inScope(scope, reg, userId));
@@ -65,7 +68,7 @@ export const pickArchiveDraftTarget = ({ items = [], regs = [], userId, text = "
   }
   const students = said.length ? said : regs.filter((reg) => inScope("mine", reg, userId));
   if (!students.length) {
-    return { stop: `어느 학생의 ${quoteWith(picked.item.label, "을/를")} 쓸지 정하지 못했습니다. 내가 담임·부담임인 학생이 없으니 학생 이름을 물어보세요.` };
+    return { stop: `어느 학생의 ${quoteWith(picked.item.label, "을/를")} 쓸지 정하지 못했습니다. 내가 담임·부담임인 학생이 없으니 학생 이름을 물어보세요.`, tell: `담임이나 부담임으로 맡은 학생이 없어 누구의 ${quoteWith(picked.item.label, "을/를")} 쓸지 정하지 못했습니다. ${ASK_NOTES}` };
   }
   return { item: picked.item, students: students.slice(0, ROW_MAX) };
 };
@@ -114,7 +117,7 @@ export const loadArchiveDraftContext = async ({ academyId, schoolId, seasonId, u
         .lean()
     : [];
   const picked = pickArchiveDraftTarget({ items, regs, userId: user._id, text, preferLabel });
-  if (picked.stop) return { summary: picked.stop };
+  if (picked.stop) return { summary: picked.stop, names: picked.names, tell: picked.tell };
   const { item, students } = picked;
   // 기록은 암호화 필드라 lean 없이 읽는다.
   const docs = await Archive(academyId).find({ school: schoolId, user: { $in: students.map((reg) => reg.user) } });
@@ -154,7 +157,7 @@ export const resolveArchiveDraftContext = async ({ ctx = {}, request = "" } = {}
     text,
     preferLabel: String(page.archiveLabel || page.label || ""),
   });
-  if (!loaded?.pageContext) return { stop: loaded?.summary || "어느 학생 기록의 초안인지 찾지 못했습니다. 어느 항목인지 물어보세요." };
+  if (!loaded?.pageContext) return placeStop(loaded, { ctx, text, question: "read.ask.placeArchive", otherwise: "어느 학생 기록의 초안인지 찾지 못했습니다. 어느 항목인지 물어보세요." });
   const { archiveLabel, rows } = loaded.pageContext;
   return {
     ctx: { ...ctx, pageContext: { ...page, ...loaded.pageContext } },

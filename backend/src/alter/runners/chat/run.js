@@ -122,7 +122,7 @@ export const runChatAgent = (args = {}) =>
       : withNote;
     // 새 문서 한 편만 쓰면 끝나는 말은 문서 스킬에 맡긴다(docDelegate.js). 스킬도 두 번 써서 나은 쪽을 고르고, 초안이 안 나오면 아래에서 에이전트가 한다.
     // 기안은 규칙이 응답 초안으로 읽지만 응답 화면이 아니면 위에서 끝나지 않고 내려온다. 낼 양식이 없으면 여기서 맡긴다.
-    const free = !matched || matched === "form-response-draft" || matched === "assessment-grade";
+    const free = !matched || matched === "form-response-draft" || matched === "assessment-grade" || Boolean(dispatched?.byDoc);
     const dropLost = (lost) => dropCard(prepared.ctx?.academyId, lost.confirmation?.id);
     const small = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
     // 채점은 무엇을 채점할지 코드가 먼저 정하고 채점 스킬이 점수를 매긴다(gradeDelegate.js).
@@ -154,7 +154,7 @@ export const runChatAgent = (args = {}) =>
     if (open || makesCard || handed.yes) {
       const common = { prepared, skillGate: turned.skillGate, complete: small };
       const { made, usage, miss } = await byDocSkill(() => (grading ? gradeNow({ ...common, grading }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
-      if (made) return withPlanUsage(made, handed.usage, "handoff");
+      if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : made, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }
     // 에이전트 계획 카드(agent/agentPlan.js): 일을 시키는 말은 계획 카드로 끝내고, 「진행」 턴은 카드의 도구만 싣는다.

@@ -23,6 +23,7 @@ import {
   directiveCardNote,
   directiveReadNote,
   gradableFields,
+  gradeCard,
   gradeSaved,
   isFinalized,
   sheetLines,
@@ -204,6 +205,7 @@ const plan = async (ctx, data) => {
     summary: sayParts(`${warn ? `${warn}\n` : ""}${where} 응답 ${people}명을 채점합니다(초안, 확정은 하지 않음):\n${lines.join("\n")}`, [...(warn ? saidPieces(warn) : []), ["say.summary.gradeDraft", { board: sheet.board?.name || "보드", title: form.title, n: people }], ...built.patches.flatMap((patch) => [["say.grade.student", { name: patch.name }], ...patch.lines.flatMap(saidPieces)])]),
     input: { ...data, activity: idText(form), students: undefined },
     patches: built.patches,
+    card: gradeCard(built.patches, fields),
   };
 };
 
@@ -249,7 +251,7 @@ export default defineTool({
     const result = await plan(ctx, data);
     if (result.read) return { read: true, summary: result.summary };
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.offer ? { offer: result.offer } : {}) };
-    return { summary: result.summary, input: result.input };
+    return { summary: result.summary, input: result.input, card: result.card };
   },
   async commit(ctx, data) {
     // 카드를 만든 뒤 누가 확정했거나 응답이 바뀌었으면 지금 응답으로 다시 맞춰 본다.

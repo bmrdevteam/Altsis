@@ -2457,7 +2457,11 @@
       "whoOf": "「{{query}}」에 맞는 사람이 {{total}}명입니다. 누구인가요?",
       "whoMoreOf": "「{{query}}」에 맞는 사람이 {{total}}명이 넘습니다. 누구인가요?",
       "templateWhich": "맞는 템플릿이 여럿이에요. 어느 템플릿으로 할까요?",
-      "templateCount": "맞는 템플릿은 {{n}}개예요."
+      "templateCount": "맞는 템플릿은 {{n}}개예요.",
+      "placeEvaluation": "어느 수업의 평가 글을 쓸까요?",
+      "placeSyllabus": "어느 수업의 강의계획서를 쓸까요?",
+      "placeArchive": "어느 학생 기록 항목을 쓸까요?",
+      "placeCount": "모두 {{n}}개입니다. 보기에 없으면 이름을 적어 주세요."
     },
     "googleEvents": "구글 캘린더 일정 {{n}}건",
     "googleEventsMore": "구글 캘린더 일정 {{n}}건(더 있음, 기간을 줄여 다시 보세요)",
