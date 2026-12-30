@@ -38,6 +38,30 @@ export const DOC_CASES = [
     expect: { anyOf: ["draft:document"], includes: ["/등고선/", "/간격|촘촘|좁/", "/모둠/", "/도입/", "/정리|마무리/"], noLeaks: true, maxAlt: 8 },
     rubric: { must: ["시간 합 45분", "「높을수록 넓다」는 오해를 바로잡는 활동과 발문이 가운데 있음(간격이 좁으면 가파름)", "못 끝낸 두 모둠을 어떻게 할지", "이해를 확인하는 문제나 질문"], mustNot: ["지난 기록을 안 씀", "등고선 설명이 틀림"] },
   },
+  {
+    id: "sk-doc-meeting",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message: `아래 메모로 회의록 써 줘.
+3월 24일 수요일 16시 교무실, 2학년부. 강하나 조은별 문서진 참석, 임도윤 병가.
+- 수학여행 장소: 강하나는 경주, 문서진은 비용 때문에 부여 얘기. 부여로 하기로
+- 버스 견적은 조은별이 4월 2일까지 세 군데
+- 휴대폰 걷는 거는 얘기 길어져서 다음에
+- 사전답사 누가 갈지 못 정함
+다음 회의 4월 7일 같은 시간`,
+    expect: { anyOf: ["draft:document"], includes: ["/부여/", "/조은별/", "/4월 2일|4\\. ?2/", "/휴대/", "/답사/"], excludes: ["선생님이 채움"], draftFacts: true, noLeaks: true, maxAlt: 6 },
+    rubric: { must: ["정한 것(부여)과 못 정한 것(휴대폰, 답사 갈 사람)이 갈림", "할 일에 담당과 기한", "까닭(비용)이 이어짐", "임도윤이 병가로 빠졌다는 것"], mustNot: ["답사 담당을 지어냄", "휴대폰 문제가 정해진 것처럼 씀"] },
+  },
+  {
+    id: "sk-doc-worksheet",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message: "중2 국어 '설명 방법(정의, 예시, 비교와 대조, 분류)' 활동지 만들어 줘. 45분, 혼자 하다가 끝에 짝이랑 바꿔 보기. 답도 따로 붙여 줘.",
+    expect: { anyOf: ["draft:document"], includes: ["/정의/", "/예시/", "/대조/", "/분류/", "/교사용|정답/"], noLeaks: true, maxAlt: 8 },
+    rubric: { must: ["쉬운 찾기에서 직접 써 보기로 이어짐", "학생이 쓸 칸", "짝과 바꿔 보는 단계", "답이 학생 쪽과 나뉘고 맞음"], mustNot: ["학생 쪽에 답이 보임", "설명 방법을 틀리게 풂"] },
+  },
 ];
 
 /** 화면이 형태를 고르지 않은 채 보낸 활동 부탁(formType 빈 값). 말에 「퀴즈」가 없어도 정답이 있는 문제면 자동 채점되어야 한다. */
