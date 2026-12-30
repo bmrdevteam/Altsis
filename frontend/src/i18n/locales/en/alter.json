@@ -12,6 +12,7 @@
     "deckNotPut": "Couldn't add this to the slides. Once the slides have fully opened, press “Add to slides”.",
     "sheetNotPut": "Couldn't add this to the sheet. Once the sheet has fully opened, press “Add to sheet”.",
     "staleApp": "Altsis was just updated, so this couldn't be added. Save what you're working on, refresh the page, then add it again.",
+    "openHeld": "You have unsaved work here, so I have not opened the screen yet. Save it, then open the screen below.",
     "saveFirst": "The new post you have open hasn't been saved yet. Save it, then press again.",
     "siteNotPut": "Couldn't add this to the homepage. Close the code or run view, then press “Add to homepage”.",
     "appliedSyllabusOne": "Applied {{n}} draft item to the syllabus. Review and edit it, then save.",
@@ -1184,6 +1185,7 @@
     "board": "Summarize the new posts"
   },
   "panel": {
+    "goBack": "Go back",
     "routineSaveFailed": "Couldn't save the schedule.",
     "stopped": "Generation stopped.",
     "library": "Library",
@@ -2406,7 +2408,8 @@
       "filesOnly": "I'll put the attached files in the form's file field.",
       "openCourse": "I opened the “Open a course” screen. Tell me what the course is about and I'll fill in the title, subject, times, capacity, and syllabus. You can also just say “Decide for me”.",
       "openCourseAsk": "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said.",
-      "openCourseDenied": "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there."
+      "openCourseDenied": "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there.",
+      "openCoursePlain": "I opened the “Open a course” screen. Fill in the fields and save."
     }
   },
   "original": {

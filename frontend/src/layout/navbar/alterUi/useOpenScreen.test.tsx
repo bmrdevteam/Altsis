@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import type { ChatMessage } from "./chatMessage";
+import useLeaveGuard from "hooks/useLeaveGuard";
 import useOpenScreen, { openNow } from "./useOpenScreen";
 
 const open = { path: "/courses/design", pageType: "syllabus-edit", skill: "syllabus-draft", ask: "" };
@@ -17,7 +18,7 @@ describe("일하는 화면으로 옮겨 그 화면의 스킬을 켠다", () => {
     const go = jest.fn();
     const arrive = jest.fn();
     const last = reply();
-    const { rerender } = renderHook((props: { pageType?: string; isWorking: boolean }) => useOpenScreen({ ...props, last, go, arrive }), { initialProps: { pageType: "calendar", isWorking: true } as { pageType?: string; isWorking: boolean } });
+    const { rerender } = renderHook((props: { pageType?: string; isWorking: boolean }) => useOpenScreen({ ...props, last, go, hold: jest.fn(), arrive }), { initialProps: { pageType: "calendar", isWorking: true } as { pageType?: string; isWorking: boolean } });
     expect(go).not.toHaveBeenCalled();
     rerender({ pageType: "calendar", isWorking: false });
     rerender({ pageType: undefined, isWorking: false });
@@ -29,5 +30,15 @@ describe("일하는 화면으로 옮겨 그 화면의 스킬을 켠다", () => {
     rerender({ pageType: "syllabus-edit", isWorking: false });
     expect(arrive).toHaveBeenCalledTimes(1);
     expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it("쓰던 글이 있으면 옮기지 않고 알린다. 사용자가 옮겨 가면 그때 켠다", () => {
+    const [go, hold, arrive] = [jest.fn(), jest.fn(), jest.fn()];
+    const guard = renderHook(() => useLeaveGuard(() => true));
+    const { rerender } = renderHook(({ pageType }) => useOpenScreen({ last: reply(), isWorking: false, pageType, go, hold, arrive }), { initialProps: { pageType: "calendar" } });
+    expect([go.mock.calls.length, hold.mock.calls]).toEqual([0, [["a-1"]]]);
+    guard.unmount();
+    rerender({ pageType: "syllabus-edit" });
+    expect(arrive).toHaveBeenCalledTimes(1);
   });
 });
