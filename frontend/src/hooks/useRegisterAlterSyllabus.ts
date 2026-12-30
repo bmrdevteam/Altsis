@@ -10,7 +10,7 @@ import {
   clipText,
   finalizeChatSnapshot,
 } from "utils/alterChatSnapshot";
-import { COURSE_BASIC_KEYS } from "utils/courseBasicsDraft";
+import { COURSE_BASIC_KEYS, type TCourseTime } from "utils/courseBasicsDraft";
 
 type Params = {
   label: string;
@@ -21,8 +21,10 @@ type Params = {
   formSyllabus: any;
   /** 강의계획서 밖의 개설 칸(수업명·학점·시간·강의실·정원). 화면 값 그대로 Alter에 보인다(#807). */
   getBasics?: () => Record<string, string>;
+  /** 새 수업을 여는 화면의 지금 개설 칸 값(수업명·교과·시간·강의실·수강정원). 넘기면 「수업」 스킬이 이 칸들도 채운다. 수정 화면은 넘기지 않는다. */
+  getNewCourse?: () => Record<string, string>;
   /** 초안의 수업 개설 칸(수업명·교과·수강정원)을 화면 입력에 넣는다(#907). 없으면 그 칸은 건너뛴다. */
-  onApplyBasics?: (basics: Record<string, string>) => { applied: number; skipped: number };
+  onApplyBasics?: (basics: Record<string, string>, time?: TCourseTime[]) => { applied: number; skipped: number };
 };
 
 /**
@@ -36,6 +38,8 @@ const useRegisterAlterSyllabus = (params: Params) => {
   const getBasicsRef = useRef(params.getBasics);
   const onApplyBasicsRef = useRef(params.onApplyBasics);
   onApplyBasicsRef.current = params.onApplyBasics;
+  const getNewCourseRef = useRef(params.getNewCourse);
+  getNewCourseRef.current = params.getNewCourse;
   getCurrentInfoRef.current = params.getCurrentInfo;
   getBasicsRef.current = params.getBasics;
   onApplyInfoRef.current = params.onApplyInfo;
@@ -47,6 +51,7 @@ const useRegisterAlterSyllabus = (params: Params) => {
       subject: params.subject,
       classTitle: params.classTitle,
       getCurrentInfo: () => getCurrentInfoRef.current() || {},
+      getNewCourse: () => getNewCourseRef.current?.(),
       getChatSnapshot: (opts) => {
         const info = getCurrentInfoRef.current() || {};
         const fields = extractSyllabusInputFields(params.formSyllabus);
@@ -119,7 +124,7 @@ const useRegisterAlterSyllabus = (params: Params) => {
         }
         onApplyInfoRef.current(next);
       },
-      applyInfoDraft: (values) => {
+      applyInfoDraft: (values, courseTime) => {
         const fields = extractSyllabusInputFields(params.formSyllabus);
         const choices = extractSyllabusChoiceFields(params.formSyllabus);
         const current = { ...getCurrentInfoRef.current() };
@@ -133,7 +138,8 @@ const useRegisterAlterSyllabus = (params: Params) => {
             continue;
           }
           // 수업 개설 칸은 강의계획서 info가 아니라 화면 입력이다. info에 넣지 않는다.
-          if ((COURSE_BASIC_KEYS as readonly string[]).includes(fieldLabel)) {
+          // 양식에 같은 이름의 칸(「강의실」)이 있으면 그 칸이다.
+          if ((COURSE_BASIC_KEYS as readonly string[]).includes(fieldLabel) && !fields.some((f) => f.name === fieldLabel)) {
             basics[fieldLabel] = value;
             continue;
           }
@@ -168,7 +174,7 @@ const useRegisterAlterSyllabus = (params: Params) => {
         }
         if (applied > 0) onApplyInfoRef.current(current);
         if (Object.keys(basics).length) {
-          const done = onApplyBasicsRef.current?.(basics);
+          const done = onApplyBasicsRef.current?.(basics, courseTime);
           applied += done?.applied ?? 0;
           skipped += done ? done.skipped : Object.keys(basics).length;
         }

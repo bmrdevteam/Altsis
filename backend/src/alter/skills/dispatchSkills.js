@@ -5,6 +5,12 @@
 
 import { resolveSkillMeta } from "../core/skillMeta.js";
 
+// 새 수업을 여는 말의 조각(정규식 원문). 「개설한 수업 보여 줘」·「개설 승인해 줘」·「개설 안내문 써 줘」는 맞지 않는다.
+const NEW_ONLY = "(?:새|새로운|신규)\\s*(?:수업|강좌)";
+const NEW_COURSE = `(?:${NEW_ONLY}|수업|강좌)`;
+const NOUN_TAIL = "(?:을|를)?(?:\\s*(?:하나|한\\s*개|더|새로|좀))*\\s*";
+const DO_IT = "(?:어|고|하기|(?:하|할)(?:자|게|게요|래|래요|고)|하려고(?:\\s*(?:해|해요|합니다))?|해|좀|부탁(?:해|해요|드려요|드립니다|합니다))?(?:\\s*(?:줘|줘요|주세요|주라|줄래|싶어|싶어요|싶습니다|싶은데|부탁해|부탁해요|부탁드립니다))?";
+
 const STAFF = ["owner", "admin", "manager", "teacher"];
 const FORM_ROLES = ["owner", "admin", "manager"];
 
@@ -15,7 +21,7 @@ const FORM_ROLES = ["owner", "admin", "manager"];
  * saveTool: 초안을 저장하는 쓰기 도구. 있으면 초안 뒤 카드가 "반영"(저장 없음)이 아니라 그 도구의 저장 카드다
  *   (부팅 경로의 registerDispatchSaver가 잇는다. 2026-12-12 세특 초안이 저장되지 않던 빈칸).
  */
-const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", evidence = [], covers = "", reports = false, ...partial }) => ({
+const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", evidence = [], covers = "", reports = false, opens = null, ...partial }) => ({
   ...resolveSkillMeta({
     kind: "draft",
     channel: "dispatch",
@@ -38,6 +44,9 @@ const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", evide
   ...(covers ? { covers } : {}),
   // 글을 쓰지 않고 점검 결과만 내는 칩(문서 점검). 챗봇이 일을 넘길 때 쓰는 칩으로 권하지 않는다(routes/alterTurnSkill.js).
   ...(reports ? { reports } : {}),
+  // 다른 화면에서 이 일을 시키면 열 화면(routing/screenSkill.js). when: 그 일을 시키는 말(정규식 원문), families: 그 말이 여는 업무 갈래
+  // (다른 갈래가 섞이면 넘기지 않는다), permission: 학기 등록에서 볼 권한 칸, words: 답 글의 종류(core/sayings.js say.turn.<words>…).
+  ...(opens ? { opens } : {}),
 });
 
 /**
@@ -59,6 +68,13 @@ export const DISPATCH_SKILLS = [
     title: "수업",
     description: "강의계획서 항목 초안",
     screens: ["syllabus-edit"],
+    opens: {
+      path: "/courses/design",
+      words: "openCourse",
+      permission: "permissionSyllabusV2",
+      families: ["course", "syllabus"],
+      when: `(?:${NEW_COURSE}${NOUN_TAIL}개설|${NEW_ONLY}${NOUN_TAIL}(?:열|만들))${DO_IT}(?=\\s*(?:[.!~,\\n]|$))`,
+    },
     // 수업 개설·수정 화면이 아니어도 dispatch 문맥 단계가 수업과 양식을 찾아 채운다(syllabusDraftTarget).
     // 화면 밖 초안만 저장 카드를 낸다. 화면 안 초안은 화면에 반영해 화면에서 저장한다(syllabusDraftSave).
     needs: ["formSyllabus"],

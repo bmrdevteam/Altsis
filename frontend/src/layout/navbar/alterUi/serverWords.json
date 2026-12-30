@@ -161,7 +161,8 @@
     "준 자료로 셈하는 중...": "calculating",
     "수업 기록을 읽는 중...": "readingRecords",
     "웹 앱을 쓰는 중...": "writingApp",
-    "메모로 기록 글을 쓰고 있습니다...": "writingRecord"
+    "메모로 기록 글을 쓰고 있습니다...": "writingRecord",
+    "답을 쓰고 있습니다...": "writingAnswer"
   },
   "askWord": {
     "이렇게 할까요?": "planQuestion",
