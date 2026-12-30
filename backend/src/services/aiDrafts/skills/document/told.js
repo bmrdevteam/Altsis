@@ -16,7 +16,7 @@ const NOTHING = "없음";
 export const knownFacts = async ({ academyId, school, now = new Date() }) => {
   const today = dayKey(now, await loadSchoolTimeZone(academyId));
   const name = String(school?.schoolName || "").trim();
-  return `\n## 이미 아는 것\n- 오늘: ${today} (${DAYS[weekdayOf(today)]})${name ? `\n- 우리 학교: ${name}` : ""}\n학교 이름이 들어갈 자리는 이 이름으로 채우고 비우지 마세요. 해를 말하지 않은 앞날은 오늘 뒤의 가장 가까운 날로 읽습니다. 메모에 줄여 적은 단위나 이름은 앞뒤로 뜻이 분명하면 온전히 풀어 쓰고, 풀어 쓴 것을 교사에게 할 말에 적습니다. 요청에 없으면 오늘 날짜나 작성자 줄을 따로 붙이지 않습니다.\n`;
+  return `\n## 이미 아는 것\n- 오늘: ${today} (${DAYS[weekdayOf(today)]})${name ? `\n- 우리 학교: ${name}` : ""}\n학교 이름이 들어갈 자리는 이 이름으로 채우고 비우지 마세요. 해를 말하지 않은 앞날은 오늘 뒤의 가장 가까운 날로 읽습니다. 지난 지 두 달이 안 된 날을 말했으면 해를 넘기지 말고 그 날짜 그대로 쓰고, 이미 지난 날짜라고 교사에게 할 말에 적습니다. 메모에 줄여 적은 단위나 이름은 앞뒤로 뜻이 분명하면 온전히 풀어 쓰고, 풀어 쓴 것을 교사에게 할 말에 적습니다. 요청에 없으면 오늘 날짜나 작성자 줄을 따로 붙이지 않습니다.\n`;
 };
 
 /** 출력 형식의 끝에 붙는 칸. */

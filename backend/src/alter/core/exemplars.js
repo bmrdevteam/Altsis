@@ -73,8 +73,11 @@ const BUYING = "구입";
 
 /** 결재 양식의 본문에 쓰는 글의 종류. 품의·행사 결재·밖으로 보내는 공문. */
 const FILED_KINDS = ["proposal", "approval", "official-letter"];
+const LETTER = "공문";
 const filedKind = (request) => {
-  const kind = docKindOf(request);
+  const said = docKindOf(request);
+  // 「공문 기안해 줘」는 기안이라는 말이 먼저 걸리지만 쓰는 글은 밖으로 보내는 공문이다
+  const kind = said === "approval" && String(request).includes(LETTER) ? "official-letter" : said;
   if (FILED_KINDS.includes(kind)) return kind;
   return String(request || "").includes(BUYING) ? "proposal" : "";
 };
