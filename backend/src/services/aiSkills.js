@@ -181,7 +181,7 @@ import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
-import { activityExemplarNote, exemplarNote, say } from "./aiAlterPublic.js";
+import { activityExemplarNote, exemplarNote, say, syllabusExemplarNote } from "./aiAlterPublic.js";
 import { ACTIVITY_FORM_TYPES, activityShape } from "./activityShape.js";
 import { loadBoardMaterial, materialSection } from "./skillMaterials.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
@@ -376,7 +376,7 @@ ${sourceText || "(텍스트 자료 없음 — 수업명·교과와 지침만으�
 
 ## 이미 채워진 항목 (참고, 그대로 복사하지 말고 일관되게 작성)
 ${formatCurrentInfoForPrompt(currentInfo, focusFields) || "(없음)"}
-${context.revisionBlock || ""}
+${context.revisionBlock || syllabusExemplarNote()}
 ## 작성 대상 항목 (모두 items에 포함, field 이름은 정확히 동일, value는 비우지 말 것)
 ${fieldNames.map((name) => `- ${JSON.stringify(name)}`).join("\n")}
 
