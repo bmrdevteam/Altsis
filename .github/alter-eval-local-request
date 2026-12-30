@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-docs-first-edit,tc-lesson-head,tc-doc-append,tw-eval-plan,tc-test-quadratic
+/alter-eval set=teacher only=tx-notice-chain,tw-rejected,tc-lesson-levels,tc-doc-keep-values,tc-grade-read
 code=69faa5fd4a3fd390379e90f2812cf3ca1c641070
-# 문서 고치기 스킬 1 (2026-12-30T10:53:11Z)
+# 문서 고치기 스킬 2 (2026-12-30T10:53:31Z)
