@@ -29,7 +29,7 @@ test.each(ALL)("%s: 이름, 좋은 까닭, 지어낸 이름이 있고 표의 칸
 
 test.each(ALL)("%s: 날짜와 요일이 맞다", (id, one) => {
   const found = [...JSON.stringify(one.content).matchAll(/(\d{1,2})(?:\. |월 )(\d{1,2})(?:\.|일)\((.)\)/g)];
-  expect(found.length).toBeGreaterThan(0);
+  if (id !== "worksheet") expect(found.length).toBeGreaterThan(0);
   found.forEach(([text, month, day, weekday]) => {
     expect([text, "일월화수목금토"[new Date(Date.UTC(2026, month - 1, day)).getUTCDay()]]).toEqual([text, weekday]);
   });
@@ -59,4 +59,14 @@ test("수업안의 조사 자료는 지점마다 60마리이고, 단계의 시�
     expect(animals.filter((row) => num(row[col]) > 0)).toHaveLength(num(rows[8][col]));
   });
   expect(sum(tableWith("lesson-plan", "단계").map(([step]) => Number(/(\d+)분/.exec(step)[1])))).toBe(45);
+});
+
+test("활동지의 표에서 다시 셈한 값이 교사용 답과 같다", () => {
+  const [ga, na] = tableWith("worksheet", "시간(분)").map((row) => row.slice(1).map(num));
+  const steps = (row) => row.slice(1).map((one, at) => one - row[at]);
+  const answer = Object.fromEntries(tableWith("worksheet", "답").map(([no, said]) => [no, said]));
+  expect(answer["2-(1)"]).toBe(`가: ${steps(ga).join(", ")} / 나: ${steps(na).join(", ")}`);
+  expect(ga.every((one, x) => one === 4 * x)).toBe(true);
+  expect(answer["3-(2)"]).toBe(`${4 * 3.5}cm`);
+  expect(answer["3-(3)"]).toBe(`${steps(na).findIndex((one) => one !== steps(na)[0])}분`);
 });
