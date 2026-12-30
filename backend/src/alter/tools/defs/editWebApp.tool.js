@@ -12,7 +12,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { outsideFiles, webPageFrom } from "../../core/webPage.js";
 import { editMissText, editPass } from "../../core/editPass.js";
 import { priorWebAppOf } from "../../core/webApp.js";
-import { INLINE_WEB_FILES, unknownLibNote, webAppResult } from "./makeWebApp.tool.js";
+import { INLINE_WEB_FILES, trialMiss, unknownLibNote, webAppResult } from "./makeWebApp.tool.js";
 import { adoptCdnLibs, unknownWebLibs } from "../../core/webLibs.js";
 
 const NO_APP =
@@ -68,6 +68,8 @@ export default defineTool({
     }
     // 카드를 낸 뒤 같은 턴에 더 고치면 방금 고친 본문에 이어서 넣는다. 원래 앱에 다시 넣으면 앞서 고친 것이 빠지고 찾는 글도 어긋난다(2026-12-27 tc-new-web-quiz).
     Object.assign(facts, { webHtmlNow: html, webEditsDone: passed.done });
+    const stuck = await trialMiss(html, ctx.turnFacts);
+    if (stuck) return stuck;
     return webAppResult({ title: app.title, html, version: app.version + 1, writeMode: "refine", verb: `${app.version + 1}판으로 고쳤습니다`, adopted });
   },
 });
