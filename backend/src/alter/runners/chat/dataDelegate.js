@@ -120,7 +120,7 @@ export const findTalk = ({ prepared, skillGate }) => {
   if (asksToWrite(message)) return { files: [], talk: true };
   const before = lastAssistantText(input.history).trimEnd();
   if (before.endsWith("?")) return null; // 앞 물음에 답한 말은 묻던 쪽이 잇는다
-  return !families.length && (before || !isQuestionOrComplaint(message)) ? { files: [], talk: true } : null;
+  return !routeTurn({ message }).families.length && (before || !isQuestionOrComplaint(message)) ? { files: [], talk: true } : null;
 };
 
 const HEAD = /<<<(CODE|ANSWER|PASS)>>>[ \t]*\n?/;

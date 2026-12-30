@@ -99,6 +99,10 @@ const NAMED_CHARS = 100; // 붙여 준 긴 글에 든 낱말은 활동을 가리
 const namesActivity = (message, pairs) =>
   message.length <= NAMED_CHARS && pairs.some((pair) => String(pair.form?.title || "").split(/[^\p{L}\p{N}]+/u).some((word) => word.length >= 2 && bare(message).includes(bare(word))));
 
+/** 글을 써 달라고 한 바로 다음의, 스스로는 아무 자료도 가리키지 않는 말(「더 부드럽게 짧게」). 앞말의 갈래를 물려받아 캘린더를 찾아 읽었다. */
+const aboutWriting = (history, message) =>
+  asksToWrite((history || []).filter((row) => row?.role === "user").at(-1)?.content || "") && !routeTurn({ message }).families.length;
+
 /** 수업 평가나 활동 응답을 읽어 답할 말인가. 모델을 부르지 않는다. 읽을 도구 목록과 활동 이름, 아니면 null. */
 export const findReads = async ({ prepared, skillGate, doc = false }) => {
   const { ctx = {}, input = {} } = prepared;
@@ -107,6 +111,7 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   if (ctx.docDesign || openCardOf(ctx) || holdsRestylable(ctx) || asksAboutScreen(message)) return null;
   if (requestLanguage(message) !== "ko" || asksToGrade(message)) return null;
   const { families, flags } = routeTurn({ message, history: input.history, pageContext: ctx.pageContext });
+  if (!doc && !flags.showSaved && aboutWriting(input.history, message)) return null;
   // 바꾸라는 말 목록은 저장을 막지 않으려고 넓다. 「파일 열어서 알려 줘」「댓글 달린 글 보여 줘」까지 걸려, 보여 달라는 말이면 스킬이 보고 가른다.
   if (!doc && (message.includes(REMIND) || (!flags.showSaved && asksToAct(message)))) return null;
   if (!doc && !families.every((one) => BESIDE.includes(one))) return null;

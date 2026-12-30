@@ -89,6 +89,7 @@ describe("준 말만으로 답이 되는 일(findTalk)", () => {
     ["답장", turn('학부모한테 이런 문자가 왔어. 답장 써 줘. "우리 애만 발표를 안 시키신다고 하네요."')],
     ["토론 질문", turn("소나기로 중2 수업하는데 토론하기 좋은 질문 5개만 뽑아 줘.")],
     ["앞 답 고치기", turn("너무 딱딱해. 좀 더 부드럽게, 짧게.", after("안녕하세요. 순서대로 하고 있습니다."))],
+    ["날짜가 든 답장을 고치기", turn("좀 더 짧게.", { input: { history: [{ role: "user", content: "다음 주 화요일 차례라고 학부모 문자에 답장 써 줘" }, { role: "assistant", content: "안녕하세요." }] } })],
     ["앞 문서를 두고 묻기", turn("어디서 줄이면 좋을까?", after("합계 2,257,000원입니다."))],
   ])("맡는다: %s", (_name, prepared) => expect(findTalk({ prepared })).toEqual({ files: [], talk: true }));
 
