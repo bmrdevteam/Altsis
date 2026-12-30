@@ -859,7 +859,7 @@ export const formatSyllabusDraftAsChatText = (draft, { fromServer = false } = {}
   }
   // 화면 밖 초안은 반영할 화면이 없다. 저장 안내는 dispatch 저장 단계(syllabusDraftSave)가 붙인다.
   if (!fromServer) {
-    lines.push("", "아래 미리보기를 확인한 뒤 「전체에 반영」을 누르면 학습 계획서에 채워집니다.");
+    lines.push("", "아래 미리보기를 확인한 뒤 「넣기」를 누르면 학습 계획서에 채워집니다.");
   }
   return lines.join("\n");
 };

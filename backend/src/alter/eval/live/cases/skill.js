@@ -178,7 +178,7 @@ const cases = [
     skill: "syllabus-draft",
     context: syllabusScreen(SYLLABUS_BASIC, { newCourse: { 수업명: "", 교과: "", 시간: "", 강의실: "", 수강정원: "" } }),
     message: "알아서 정해 주세요",
-    expect: { anyOf: draft("syllabus"), includes: ["제가 정한 값", "교시"], noLeaks: true, maxAlt: 4 },
+    expect: { anyOf: draft("syllabus"), includes: ["제가 정한 칸", "교시"], noLeaks: true, maxAlt: 4 },
     rubric: { must: ["수업명·교과·시간·정원을 고름", "세 칸 모두 채움", "제가 정한 값을 알림"], mustNot: ["되물음", "이미 연 수업과 같은 수업"] },
   },
   {

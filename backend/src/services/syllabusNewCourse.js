@@ -70,7 +70,7 @@ export const newCourseBlock = (course, fields = []) => {
   const filled = Object.entries(now);
   const lines = [
     "## 수업 개설 칸 (작성 대상과 같은 items에 함께 넣음)",
-    "새 수업을 여는 화면입니다. 선생님이 말한 값은 그대로 쓰고, 말하지 않은 값은 묻지 말고 알맞게 골라 아래 칸도 채우세요. 고른 값은 선생님이 화면에서 보고 바꿉니다.",
+    "새 수업을 여는 화면입니다. 선생님이 말한 값은 그대로 쓰고, 말하지 않은 값은 묻지 말고 알맞게 골라 아래 칸도 채우세요. 고른 값은 화면이 따로 알리니 이 칸 이야기는 summary에 쓰지 마세요.",
     filled.length ? `지금 화면에 적힌 값(바꾸라는 말이 없으면 같은 값을 그대로): ${filled.map(([name, value]) => `${name} ${value}`).join(", ")}` : "",
     mine.length ? `이 선생님이 이번 학기에 이미 연 수업(같은 수업을 또 만들지 말고, 주제를 맡겼으면 이 분야에서 고름): ${mine.slice(0, 12).map((one) => `${one.classTitle}(${rowText(one.subject)})`).join(", ")}` : "",
     `- "수업명": 학생이 무엇을 배우는지 드러나는 이름`,
@@ -98,7 +98,7 @@ export const newCourseValues = (course, items = [], message = "") => {
     // 이미 적은 칸은 이번 말에 나온 값으로만 바꾼다.
     if (!value || squash(course.now[name]) === squash(value) || (course.now[name] && !wasSaid)) return;
     out.values[name] = value;
-    if (!wasSaid) out.assumed.push(`${name} ${value}`);
+    if (!wasSaid) out.assumed.push(name);
   };
   const title = given("수업명").slice(0, 80);
   put("수업명", title, said.includes(squash(title)));
@@ -129,4 +129,4 @@ export const newCourseValues = (course, items = [], message = "") => {
 };
 
 /** 말에 없어 고른 값을 알리는 한 줄(없으면 ""). */
-export const assumedNote = (assumed = []) => (assumed.length ? `말씀이 없어 제가 정한 값: ${assumed.join(", ")}. 화면에서 바꾸실 수 있습니다.` : "");
+export const assumedNote = (assumed = []) => (assumed.length ? `말씀이 없어 제가 정한 칸: ${assumed.join(", ")}. 화면에서 바꾸실 수 있습니다.` : "");

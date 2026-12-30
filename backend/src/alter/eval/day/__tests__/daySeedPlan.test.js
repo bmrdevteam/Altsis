@@ -1,3 +1,5 @@
+import { SEASON_COURSE_LISTS } from "../daySeedPlan.js";
+import { timetableSlots } from "../../../tools/lib/timetableSlots.js";
 import { validate } from "../../../../utils/validate.js";
 import {
   DAY_WORLD,
@@ -203,4 +205,12 @@ describe("날짜 도우미", () => {
   test("세계의 학원 id는 시드 계획과 같다", () => {
     expect(plan.academy.academyId).toBe(DAY_WORLD.academyId);
   });
+});
+
+test("학기 목록으로 수업을 개설할 수 있다: 교과목, 강의실, 고를 수 있는 교시", () => {
+  expect(SEASON_COURSE_LISTS.subjects.data.length).toBeGreaterThan(2);
+  expect(SEASON_COURSE_LISTS.classrooms).toContain("과학실");
+  const slots = timetableSlots(SEASON_COURSE_LISTS.formTimetable.data);
+  expect(slots).toHaveLength(35);
+  expect(slots[0]).toMatchObject({ label: "월1", day: "월", start: "09:00", end: "09:45" });
 });

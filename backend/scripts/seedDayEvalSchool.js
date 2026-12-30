@@ -36,6 +36,7 @@ const {
   summarizePlan,
   thisMondayFrom,
   SEASON_EVALUATION_FORM,
+  SEASON_COURSE_LISTS,
   SEASON_SYLLABUS_FORM,
 } = await import("../src/alter/eval/day/daySeedPlan.js");
 
@@ -225,6 +226,7 @@ const season = await Season(ACADEMY_ID).create({
   isActivated: true,
   formEvaluation: SEASON_EVALUATION_FORM,
   formSyllabus: SEASON_SYLLABUS_FORM,
+  ...SEASON_COURSE_LISTS,
   permissionSyllabusV2: { teacher: true, student: false, exceptions: [] },
   permissionEnrollmentV2: { teacher: true, student: true, exceptions: [] },
   permissionEvaluationV2: { teacher: true, student: false, exceptions: [] },
