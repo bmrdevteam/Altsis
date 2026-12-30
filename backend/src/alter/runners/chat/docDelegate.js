@@ -194,7 +194,7 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
     const { yes, parts, activity, why } = readJudge(out?.text);
     const usage = out?.usage || null;
     const shaped = parts ? await partsShape(prepared.ctx, parts) : "";
-    if (!yes || shaped) return { yes: false, usage, miss: `doc:${shaped || why || "judge"}` };
+    if (!yes || shaped) return { yes: false, usage, miss: `doc:${shaped || why || "judge"}[${out === null ? "late" : String(out?.text)}]`.replace(/\s+/g, " ") };
     return { yes, usage, ...(parts ? { parts } : {}), ...(activity ? { activity } : {}) };
   } catch {
     return { yes: false, usage: null }; // 오류는 공급자 쪽이 기록한다. 이 턴은 에이전트가 한다.
