@@ -186,8 +186,9 @@ export const checkCase = (testCase, run = {}) => {
   if (e.noLeaks && drafted && instructionLeaks(drafted).length) reasons.push(`초안에 지시문이 샘: ${instructionLeaks(drafted)[0].slice(0, 30)}`);
   // 열린 문서의 디자인을 지켰는가(cases/designs.js): 화면이 넣을 글에 원래 꾸밈이 남아 있다.
   for (const style of e.draftStyles || []) if (!String(done.draft?.dressed || "").includes(style)) reasons.push(`초안에 빠진 꾸밈: ${style.slice(0, 40)}`);
-  if (e.minDraftChars && body.length < e.minDraftChars) {
-    reasons.push(`초안이 짧음(${body.length}자 < ${e.minDraftChars}자)`);
+  const size = done.draft?.earlier?.length ? drafted.length : body.length; // 한 답에 문서가 여럿이면 함께 센다
+  if (e.minDraftChars && size < e.minDraftChars) {
+    reasons.push(`초안이 짧음(${size}자 < ${e.minDraftChars}자)`);
   }
   if (e.maxAnswerChars && answer.length > e.maxAnswerChars) {
     reasons.push(`답이 김(${answer.length}자 > ${e.maxAnswerChars}자)`);

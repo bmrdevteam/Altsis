@@ -1,0 +1,81 @@
+/** 준 자료로 셈하는 스킬: 무엇을 맡는지는 코드가, 셈은 run_code가, 답은 짧은 호출이 한다. */
+import { findData, readData, strayNumbers, workOnData } from "../dataDelegate.js";
+import { delegableKind, editableDoc } from "../docDelegate.js";
+
+const TABLE = "이름,반,점수\n가온,1,78\n나루,1,92\n다솜,2,45\n라온,2,88";
+const turn = (message, { input = {}, ctx = {} } = {}) => ({ ctx, input: { message, history: [], ...input } });
+const file = { name: "점수.csv", text: TABLE };
+const attached = { files: [file], attachments: [{ kind: "text", name: "점수.csv", text: TABLE }] };
+const says = (...replies) => {
+  const seen = [];
+  return { seen, complete: async (req) => { seen.push(req); return { text: replies[seen.length - 1], usage: { inputTokens: 1, outputTokens: 1 } }; } };
+};
+
+test("첨부 표나 말에 적은 수가 있으면 맡고, 이어지는 말은 앞에서 준 수가 있을 때만 맡는다", () => {
+  expect(findData({ prepared: turn("반 평균 내 줘", { input: attached }) })).toEqual({ files: [file] });
+  expect(findData({ prepared: turn(`반 평균 내 줘\n${TABLE}`) })).toEqual({ files: [] });
+  const history = [{ role: "user", content: `반 평균 내 줘\n${TABLE}\n마루,2,70\n바론,1,66` }, { role: "assistant", content: "1반 78.7점" }];
+  expect(findData({ prepared: turn("다솜이 80점으로 늦게 냈어. 다시 알려 줘", { input: { history } }) })).toEqual({ files: [] });
+  expect(findData({ prepared: turn("고마워", { input: { history } }) })).toBeNull();
+});
+
+test.each([
+  ["적은 수가 없는 말", turn("우리 반 평균 알려 줘")],
+  ["사진", turn("이거 셈해 줘", { input: { files: [file], attachments: [{ kind: "image" }] } })],
+  ["읽지 못한 파일", turn("이거 셈해 줘", { input: { attachments: [{ kind: "text", name: "빈 파일" }] } })],
+  ["영어", turn("Please average these scores by class", { input: attached })],
+  ["「진행」 턴", turn("반 평균 내 줘", { input: { ...attached, writeTurn: true } })],
+])("맡지 않는다: %s", (_name, prepared) => {
+  expect(findData({ prepared })).toBeNull();
+});
+
+test("코드가 셈한 값으로 답한다", async () => {
+  const { seen, complete } = says("<<<CODE>>>\n```javascript\nconst rows = FILES[0].text.split('\\n').slice(1).map((r) => r.split(','));\nconsole.log('1반 평균', (rows.filter((r) => r[1] === '1').reduce((s, r) => s + Number(r[2]), 0) / 2).toFixed(1));\n```", "<<<ANSWER>>>\n1반 평균은 **85.0점**입니다.");
+  const out = await workOnData({ prepared: turn("1반 평균 내 줘", { input: attached }), complete, data: { files: [file] } });
+  expect(out.text).toBe("1반 평균은 **85.0점**입니다.");
+  expect(out.toolNames).toEqual(["run_code"]);
+  expect(seen[1].messages.at(-1).content).toContain("85.0");
+});
+
+test("답에 없는 수를 적으면 한 번 다시 쓰게 하고, 넘기면 에이전트가 한다", async () => {
+  const { seen, complete } = says("<<<ANSWER>>>\n평균은 83.7점입니다.", "<<<ANSWER>>>\n가장 높은 점수는 92점입니다.");
+  const args = { prepared: turn("가장 높은 점수는?", { input: attached }), data: { files: [file] } };
+  expect((await workOnData({ ...args, complete })).text).toBe("가장 높은 점수는 92점입니다.");
+  expect(seen[1].messages.at(-1).content).toContain("83.7");
+  const passed = await workOnData({ ...args, complete: says("<<<PASS>>>").complete });
+  expect(passed.text).toBeUndefined();
+  expect(passed.why).toBe("pass");
+});
+
+test("문서도 부탁했으면 셈한 결과를 문서 스킬에 넘긴다", async () => {
+  const wrote = [];
+  const write = async ({ part }) => { wrote.push(part); return { text: "문서를 만들었습니다.", draft: { kind: "document", content: "# 성적 분석" }, usage: null }; };
+  const out = await workOnData({ prepared: turn("분석하고 문서로도", { input: attached }), complete: says("<<<ANSWER>>>\n가장 높은 점수는 92점입니다.\n<<<DOC>>> 「점수 정리」").complete, data: { files: [file] }, write });
+  expect(out.draft.content).toBe("# 성적 분석");
+  expect(out.text).toBe("가장 높은 점수는 92점입니다.\n\n문서를 만들었습니다.");
+  expect(wrote[0].name).toBe("점수 정리");
+  expect(wrote[0].note).toContain("92점");
+});
+
+test("수를 견줄 때 쉼표·반올림·작은 수는 봐준다", () => {
+  expect(strayNumbers("합계 1,234원, 3반, 72.0점, 86%", "1234 72.04 85.71")).toEqual([]);
+  expect(strayNumbers("합계 1,235원", "1234")).toEqual([1235]);
+  expect(readData("설명부터 씁니다").act).toBe("unread");
+  expect(readData("먼저 찾아봅니다.\n<<<CODE>>>\nconsole.log(1)")).toEqual({ act: "code", code: "console.log(1)" });
+  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<DOC>>> 구입 요청서\n</br>")).toEqual({ act: "answer", say: "합계 10원", doc: "구입 요청서" });
+  expect(readData("<<<ANSWER>>>\n<<<DOC>>> 구입 요청서")).toEqual({ act: "answer", say: "", doc: "구입 요청서" });
+  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<CODE>>>\nconst FILES = [];\n</br>").say).toBe("합계 10원");
+  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<CODE>>>가 아닌 셈 답입니다.").say).toBe("합계 10원");
+});
+
+test("결석한 사람 수가 든 결과 보고서와 「문항」이라는 말이 없는 형성평가도 문서 스킬이 맡는다", () => {
+  const report = "행사 끝났어. 결과 보고서로 써 줘.\n- 참가 29명(결석 3명)";
+  expect(delegableKind(turn(report))).toBe("report");
+  const openCard = { id: "c1", items: [{ toolName: "submit_form_response", input: { total: 1000 } }] };
+  expect(delegableKind(turn(report, { ctx: { pageContext: { openCard } } }))).toBe("report");
+  expect(delegableKind(turn("안내문 써 줘", { ctx: { pageContext: { openCard } } }))).toBe("");
+  expect(delegableKind(turn("형성평가 문서로 만들어 줘. 1번 객관식 30점, 2번 서술형 70점."))).toBe("exam");
+  const history = [{ role: "user", content: "캠프 계획 써 줘" }, { role: "assistant", content: "만들었습니다.\n[작성한 문서「캠프 계획」]\n# 캠프 계획\n\n- 일시: 1월 8일" }];
+  expect(editableDoc(turn(report, { input: { history } }))?.title).toBe("캠프 계획");
+  expect(delegableKind(turn("결석계 써 줘"))).toBe("");
+});
