@@ -4,6 +4,7 @@
  */
 
 import { redeemConfirmation, spentConfirmation } from "../core/confirmation.js";
+import { logger } from "../../log/logger.js";
 import { toPublicAlterError } from "../core/errors.js";
 import { particle } from "../core/particle.js";
 import { asUsage } from "../core/usage.js";
@@ -347,15 +348,16 @@ export const redeemDispatch = async ({
     pageContext: record.payload?.pageContext || {},
     school: record.schoolId ? { _id: record.schoolId } : undefined, ...(timeZone ? { timeZone } : {}), // 저장 단계가 시각을 학교 시간대로 읽게(없으면 서울)
   };
-  const ran = await runExecutor({
-    academyId,
-    ctx,
-    capability,
-    request: record.request,
-    role: record.payload?.role || "",
-  });
+  let ran;
+  try {
+    ran = await runExecutor({ academyId, ctx, capability, request: record.request, role: record.payload?.role || "" });
+  } catch (err) {
+    // 카드는 이미 썼다. 까닭을 대화에 남겨(spent) 화면이 하는 중으로 기다리지 않게 한다.
+    logger.error(`alter confirmation run ${record.skillId}: ${err?.message}`);
+    return { ok: false, code: "FAILED", spent: true, message: toPublicAlterError(err).message };
+  }
   if (!ran.executed) {
-    return { ok: false, code: "NO_EXECUTOR", message: ran.text };
+    return { ok: false, code: "NO_EXECUTOR", spent: true, message: ran.text };
   }
   return {
     ok: true,
