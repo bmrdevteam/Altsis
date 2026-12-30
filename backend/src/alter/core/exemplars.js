@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { docKindOf, readerNoteOf } from "./docSkeletons.js";
 
-const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "proposal", "assessment-plan"];
+const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "proposal", "assessment-plan", "exam", "task"];
 const read = (kind) =>
   JSON.parse(
     readFileSync(
