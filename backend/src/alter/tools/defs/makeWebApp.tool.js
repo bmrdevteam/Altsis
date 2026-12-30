@@ -8,6 +8,7 @@
 import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
+import { appTrial } from "../lib/appTrial.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { WEB_DOC_TYPE, outsideFiles, webPageFrom } from "../../core/webPage.js";
 import { priorWebAppOf } from "../../core/webApp.js";
@@ -26,6 +27,16 @@ export const INLINE_WEB_FILES = `웹 앱은 인터넷과 바깥 파일을 쓸 �
 export const unknownLibNote = (names) => `Altsis 라이브러리 ${names.map((name) => `「${name}」`).join("·")}는 없습니다. ${webLibGuide()} 목록에 없는 것은 HTML 안에 직접 쓰세요.`;
 const priorAppNote = (app) =>
   `이 대화에 이미 웹 앱${quoteWith(app.title, "이/가")} 있습니다(${app.version}판). 그 앱을 고치라는 말이면 edit_web_app에 바꿀 곳만 넘기세요. 사용자가 새 앱을 따로 만들라고 했으면 같은 인자로 make_web_app을 다시 부르세요.`;
+
+/** 한 번 열어 보고 멈추면 그 까닭을 한 번만 돌려준다. 가짜 화면이 틀렸을 수도 있어 두 번 막지 않는다. 바깥 라이브러리를 부르는 앱은 그 이름을 몰라 판단하지 않는다. */
+export const trialMiss = async (html, facts) => {
+  if (!facts || facts.webTrialAsked || outsideFiles(html).length) return null;
+  const why = await appTrial(html);
+  if (!why) return null;
+  facts.webTrialAsked = true;
+  const note = `앱을 열어 보니 돌지 않습니다. ${why}\n값을 다 만든 뒤에 그리는지, 이름이 쓰기 전에 만들어지는지 보고 고쳐 다시 넘기세요. 아직 카드를 내지 않았습니다.`;
+  return { summary: note, error: note, redo: true, display: "웹 앱을 열어 보고 고치는 중" };
+};
 
 /** 웹 앱 초안과 결과 요약. 고치기 도구도 같은 꼴로 돌려준다. */
 export const webAppResult = ({ title, html, version, writeMode, verb, adopted = [] }) => ({
@@ -80,6 +91,8 @@ export default defineTool({
       ctx.turnFacts.webInlineRetried = true;
       return { summary: INLINE_WEB_FILES, error: INLINE_WEB_FILES, redo: true, display: "웹 앱을 한 파일로 다시 쓰는 중" };
     }
+    const stuck = await trialMiss(html, ctx.turnFacts);
+    if (stuck) return stuck;
     return webAppResult({ title, html, version: 1, writeMode: "create", verb: "만들었습니다", adopted });
   },
 });
