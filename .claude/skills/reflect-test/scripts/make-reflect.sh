@@ -35,8 +35,9 @@ git worktree prune
 
 # 안내 문서는 화면(/guide)과 Alter가 함께 읽어 양쪽에 옮긴다.
 if git diff --quiet "$fork" "$head" -- "$side" documentation; then echo "$what: $side 쪽을 바꾸지 않았습니다. 건너뜁니다."; exit 0; fi
-paths=("$side" documentation CLAUDE.md)
-if [[ "$side" == backend ]]; then paths+=(.github); fi
+# .nvmrc와 배포 파일도 함께 옮긴다. 화면 배포는 test-frontend에 있는 이 두 파일로 Node.js 버전을 정한다.
+paths=("$side" documentation CLAUDE.md .nvmrc)
+if [[ "$side" == backend ]]; then paths+=(.github); else paths+=(.github/workflows/test-frontend-pipeline.yml); fi
 git diff --binary "$fork" "$head" -- "${paths[@]}" > "$patch"
 
 git worktree add -q -B "$branch" "$tree" "origin/test-$side"

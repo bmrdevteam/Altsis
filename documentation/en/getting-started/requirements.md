@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5010abff27b7485c -->
+<!-- guide-source-ko: sha256-6bae9aed11b9e1af -->
 # System requirements
 
 Here is what you need to install and run Altsis: the software, the outside services, and the operating system.
@@ -11,12 +11,12 @@ Here is what you need to install and run Altsis: the software, the outside servi
 
 | Software | Minimum version | Recommended version | Notes |
 |-----------|----------|----------|------|
-| **Node.js** | 20.x LTS | 20.x LTS | [Official download](https://nodejs.org/) |
+| **Node.js** | 24.x LTS | 24.x LTS | [Official download](https://nodejs.org/) |
 | **Yarn** | 1.22.x | 1.22.22 (`packageManager` in `backend/package.json`) | Yarn classic. `corepack enable` or `npm install -g yarn` |
 | **Git** | 2.x | Latest version | For cloning the source code |
 
 > [!IMPORTANT]
-> Use Node.js **20 LTS**. The backend and frontend dependencies are locked by `yarn.lock` (Yarn classic) alone. Do not use `npm install` or `npm ci`. Install with `yarn install --frozen-lockfile` (no npm lock file is kept in the repository).
+> Use Node.js **24 LTS**. The backend and frontend dependencies are locked by `yarn.lock` (Yarn classic) alone. Do not use `npm install` or `npm ci`. Install with `yarn install --frozen-lockfile` (no npm lock file is kept in the repository).
 
 ### Global npm packages
 
