@@ -232,8 +232,8 @@ const runTurn = async (req, res) => {
       history,
       onEvent: sendEvent,
     };
-    const quick = refusal ? {} : await quickFirst(runAlterSkill, { runAs, aiTaskMode, message, history, openCard }, turnArgs); // 챗봇의 일정·설정 말은 묻지 않고 바로 확인 카드
-    const result = refusal
+    const quick = await quickFirst(runAlterSkill, { runAs, aiTaskMode, message, history, openCard, refusal }, turnArgs); // 챗봇의 일정·설정 말과 그림 부탁은 묻지 않고 바로 확인 카드
+    const result = refusal && !quick.result
       ? {
           skill,
           text: refusal.text,

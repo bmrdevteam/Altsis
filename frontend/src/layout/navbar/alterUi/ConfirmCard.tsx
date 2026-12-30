@@ -35,6 +35,18 @@ type Props = {
 const ConfirmCard = ({ card, shownText, summary, busy, error, errorOriginal, disabled, seasonId, onProceed, onCancel, onUndo, apply }: Props) => {
   const state = confirmationCardState(card);
   if (state === "consumed") return <SaveCheckRow card={card} seasonId={seasonId} disabled={disabled} onUndo={onUndo} />;
+  if (state === "running") {
+    return (
+      <ToneCard
+        {...confirmLook(card.skillId, false)}
+        title={card.title ? confirmTitle(card.title, card) : i18n.t("alter:card.runSkill")}
+        sub={confirmationBusyLine(card)}
+        live
+        progress="busy"
+      />
+    );
+  }
+  if (state === "unknown") return <ToneEnd tone="closed" icon="close" text={i18n.t("alter:card.unknown")} />;
   if (state === "cancelled" || state === "expired") {
     const closed = state === "expired" ? "expired" : card.replaced ? "replaced" : summary ? "cancelledUnapplied" : "cancelled";
     return (

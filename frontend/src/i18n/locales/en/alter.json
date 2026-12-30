@@ -260,6 +260,7 @@
     "failed": "Confirmation failed.",
     "busyLong": "Working on {{name}}. Drafting can take 1–2 minutes. It continues even if you close the window.",
     "busyLongUnnamed": "Working on your request. Drafting can take 1–2 minutes. It continues even if you close the window.",
+    "busyImage": "Drawing your picture. This can take 1–2 minutes and continues even if you close this window.",
     "busySave": "Saving {{name}}.",
     "busySaveUnnamed": "Saving your request.",
     "label": {
@@ -1254,6 +1255,7 @@
   "card": {
     "stalled": "It stopped because no response came. The conversation shows it hasn't been processed yet. Press again.",
     "failedRetry": "Confirmation failed. Press again.",
+    "unknown": "We couldn't confirm the result. Ask again if you still need it.",
     "replaced": "Replaced by an updated card.",
     "cancelledUnapplied": "Canceled, so the content below wasn't applied.",
     "cancelled": "Canceled.",

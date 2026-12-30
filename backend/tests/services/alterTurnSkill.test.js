@@ -199,6 +199,16 @@ describe("quickFirst: 챗봇의 일정·설정 말은 묻지 않고 바로 카�
     expect(await quickFirst(denied.run, turn)).toEqual({ result: null, spent: null });
   });
 
+  test("그림 부탁은 챗봇이든 글쓰기 칩이든 바로 그림 카드를 낸다", async () => {
+    const { run, seen } = ran({ skill: "agent", text: "카드", confirmation: { id: "i" } });
+    const draw = { message: "까마귀 그림을 그려보세요." };
+    expect((await quickFirst(run, { ...draw, runAs: "chat" })).result).toMatchObject({ skill: "chat", confirmation: { id: "i" } });
+    expect((await quickFirst(run, { ...draw, runAs: "deck-draft", refusal: { blocked: "generate_image" } }, { skillId: "deck-draft" })).result).toMatchObject({ skill: "agent" });
+    expect(seen[1]).toMatchObject({ skill: "agent", skillId: undefined });
+    expect((await quickFirst(run, { ...draw, runAs: "chat", refusal: { blocked: "web_search" } })).result).toBeNull();
+    expect(seen).toHaveLength(2);
+  });
+
   test("에이전트 턴·다른 말·첨부는 돌려 보지 않는다", async () => {
     const { run, seen } = ran({ passed: true });
     await quickFirst(run, { ...turn, runAs: "agent" });
