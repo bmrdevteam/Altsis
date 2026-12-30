@@ -1,4 +1,4 @@
-import { findRecord, offLength, readRecord, withCounts, writeRecord } from "../recordDelegate.js";
+import { findRecord, offLength, readRecord, sameEndings, withCounts, writeRecord } from "../recordDelegate.js";
 
 const NOTES = `관찰 메모로 과학 세특 초안 써 줘. 학생마다 공백 포함 250자 안팎, 명사형 종결로.
 - 가온: 가설 세 번 고침, 오차 원인을 손의 열로 추정하고 집게로 바꿈, 발표 때 그래프 설명
@@ -45,4 +45,8 @@ test("분량이 멀면 한 번 고치고, 글자 수는 마지막 글로 센다"
 
 test("글 뒤의 안내에는 글자 수를 붙이지 않는다", () => {
   expect(withCounts("**가온**\n\n한 글임.\n\n확인해 주세요.")).toBe("**가온** (공백 포함 5자)\n\n한 글임.\n\n확인해 주세요.");
+});
+
+test("같은 말끝이 되풀이되면 짚는다", () => {
+  expect(sameEndings([{ name: "가온", text: "끈기가 드러남. 태도가 드러남. 노력이 드러남." }, { name: "나린", text: "설명함. 찾아냄." }])).toEqual(["가온: 3번 넘게 되풀이한 말끝 드러남"]);
 });

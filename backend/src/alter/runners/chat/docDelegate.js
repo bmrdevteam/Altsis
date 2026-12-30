@@ -132,14 +132,16 @@ const givenText = (turn, message) => (pastedPart(message).length >= GIVEN_CHARS 
 const PREPARE = "준비해";
 /** 붙여 준 작년 계획서를 「올해 것으로 고쳐 줘」는 계획서를 새로 쓰는 말이 아니라 붙여 준 글을 다루는 말이다. */
 const REVISE = "고쳐";
+/** 「가정통신문, 회신서, 문자용 요약까지」의 「문자용」은 셋 가운데 하나의 꼴이다. 이만큼 길면 몇 편인지 판단하는 호출에 묻고, 한 편이면 짧은 글로 둔다. */
+const BUNDLE_CHARS = 80;
 /** 모델을 부르지 않고 가를 수 있는 것. 맡길 수 있는 종류 이름, 아니면 "". */
 export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
   if (!plainDocTurn({ input, ctx }, message) || priorDocFromHistory(input.history, message)) return "";
   // 붙여 준 글을 다른 언어로도 써 달라는 말은 새로 쓰는 다른 언어 문서와 달리 바탕이 다 있다.
   if (!(asksToWrite(message) || message.includes(PREPARE)) || !inKorean(message)) return givenText({ input, ctx }, message);
-  if (isBriefRequest(message)) return "";
   const kind = docKindOf(message);
+  if (isBriefRequest(message) && !(kind && message.length >= BUNDLE_CHARS)) return "";
   // 조퇴·결석계 같은 신청은 문서로 써도 낼 수 없으니 기안·품의만 맡긴다.
   if (filesPaper(message) && !(FILED.includes(kind) && writesFiling(message))) return "";
   const given = givenText({ input, ctx }, message);
@@ -220,6 +222,7 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
     ]);
     const { yes, parts, activity, why } = readJudge(out?.text);
     const usage = out?.usage || null;
+    if (yes && !parts && kind !== GIVEN && isBriefRequest(prepared.input.message)) return { yes: false, usage, miss: "doc:brief" };
     const shaped = parts ? await partsShape(prepared.ctx, parts) : "";
     if (!yes || shaped) return { yes: false, usage, miss: `doc:${shaped || replyWhy(out === null ? "judge-late" : why || "judge", out)}` };
     return { yes, usage, ...(parts ? { parts } : {}), ...(activity ? { activity } : {}) };

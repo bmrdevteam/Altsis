@@ -85,6 +85,15 @@ export const offLength = ({ asked, people }, students) =>
         return text.length > asked * (1 + SLACK) || text.length < reach * (1 - SLACK) ? [`${name}: ${text.length}자(부탁은 ${asked}자${reach < asked ? `, 메모가 적어 ${reach}자쯤이면 됨` : ""})`] : [];
       });
 
+const REPEATS = 3;
+/** 한 학생의 글에서 세 번 넘게 같은 낱말로 끝난 말끝(「드러남」). */
+export const sameEndings = (students) =>
+  students.flatMap(({ name, text }) => {
+    const ends = text.split(/(?<=[.!?])\s+/).map((one) => one.replace(/[.!?]+$/, "").trim().split(/\s+/).at(-1));
+    const again = [...new Set(ends)].filter((end) => ends.filter((one) => one === end).length >= REPEATS);
+    return again.length ? [`${name}: ${REPEATS}번 넘게 되풀이한 말끝 ${again.join(", ")}`] : [];
+  });
+
 const HEAD = /^\*\*(.+)\*\*$/;
 const shown = (students, say) => [...students.map(({ name, text }) => `**${name}**\n\n${text}`), say].filter(Boolean).join("\n\n");
 /** 이름 옆에 글자 수를 적는다. 대조가 글을 고친 뒤에 센다. */
@@ -111,14 +120,14 @@ export const writeRecord = async ({ prepared, complete, record }) => {
   const first = await ask({ system: SYSTEM, messages: [...messages] });
   let made = readRecord(first?.text);
   if (made.act !== "write") return { usage, why: replyWhy(made.act, first) };
-  const off = offLength(record, made.students);
+  const off = [...offLength(record, made.students), ...sameEndings(made.students)];
   if (off.length) {
     messages.push(
       { role: "assistant", content: String(first.text) },
-      { role: "user", content: `코드가 글자 수를 세니 부탁한 분량에서 멉니다.\n${off.join("\n")}\n모자란 글은 메모의 장면을 더 자세히 풀고, 넘친 글은 되풀이한 말부터 줄입니다. 메모에 없는 일은 더하지 않습니다. 고치지 않는 학생까지 모두 <<<WRITE>>>부터 다시 쓰세요. 고친 과정은 적지 않습니다.` }
+      { role: "user", content: `코드가 세어 보니 고칠 곳이 있습니다.\n${off.join("\n")}\n모자란 글은 메모의 장면을 더 자세히 풀고, 넘친 글은 되풀이한 말부터 줄입니다. 되풀이한 말끝은 그 장면에 맞는 다른 말로 바꾸거나 앞 문장에 잇습니다. 메모에 없는 일은 더하지 않습니다. 고치지 않는 학생까지 모두 <<<WRITE>>>부터 다시 쓰세요. 고친 과정은 적지 않습니다.` }
     );
     const again = readRecord((await ask({ system: SYSTEM, messages: [...messages] }))?.text);
-    if (again.act === "write" && again.students.length === made.students.length && offLength(record, again.students).length <= off.length) made = again;
+    if (again.act === "write" && again.students.length === made.students.length && [...offLength(record, again.students), ...sameEndings(again.students)].length <= off.length) made = again;
   }
   const generate = ({ systemInstruction, messages: rows }) => ask({ system: systemInstruction, messages: rows });
   const text = await matchGivenNotes({ text: shown(made.students, made.say), message, history, generate });

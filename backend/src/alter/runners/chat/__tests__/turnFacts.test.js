@@ -1,4 +1,4 @@
-import { workOnData } from "../dataDelegate.js";
+import { countsPlaces, readData, workOnData } from "../dataDelegate.js";
 import { turnFactsFor } from "../turnFacts.js";
 
 const at = (message, history = []) => ({ ctx: { now: new Date("2026-12-31T01:00:00Z"), academyTimeZone: "Asia/Seoul" }, input: { message, history } });
@@ -25,4 +25,11 @@ test("셈 스킬의 첫 말에 오늘과 사실이 들어간다", async () => {
   await workOnData({ prepared: at("회신서랑 문자 써 줘. 1월 15일 08:40 집합."), data: { files: [] }, complete });
   expect(seen[0].messages[0].content).toContain("오늘: 2026-12-31 (목)");
   expect(seen[0].messages[0].content).toContain("2026학년도");
+});
+
+test("고칠 곳의 개수는 표의 줄 수로 적고, 깨진 표지는 지운다", () => {
+  const table = "| 항목 | 확인 |\n|---|---|\n| 요일 | 목 |\n| 인원 | 31 |\n| 마감 | 늦음 |";
+  expect(countsPlaces(`틀린 곳이 **2군데** 있습니다.\n\n${table}`)).toContain("**3군데**");
+  expect(countsPlaces("틀린 곳이 2군데 있습니다.")).toBe("틀린 곳이 2군데 있습니다.");
+  expect(readData("<<<ANSWER>>>\n없습니다.\n\n</<<ANSWER>>>").say).toBe("없습니다.");
 });
