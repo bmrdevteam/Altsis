@@ -52,6 +52,21 @@ test("설문의 응답 수는 모두 44명이고 긍정 응답의 비율이 맞�
   });
 });
 
+test("평가 계획은 비율이 100, 요소 배점의 합이 그 평가의 점수, 점수 예의 합이 맞다", () => {
+  const { blocks } = byId["assessment-plan"].content;
+  const shares = tableWith("assessment-plan", "비율").map((row) => num(row[1]));
+  expect(sum(shares.slice(0, 4))).toBe(shares[4]);
+  blocks.forEach((block, i) => {
+    if (block.kind !== "table" || !block.head.includes("잘함")) return;
+    const full = num(blocks.slice(0, i).reverse().find((one) => one.kind === "heading").text);
+    const points = block.rows.map((row) => num(row[0].split("\n")[1]));
+    expect(sum(points)).toBe(full);
+    block.rows.forEach((row, at) => expect(parseInt(row[1].slice(2), 10)).toBe(points[at]));
+  });
+  const [record, essay, circuit, exam, , part, total] = blocks.find(({ title }) => title === "점수를 더하는 예").lines[0].match(/\d+/g).map(Number);
+  expect([exam * 0.3, record + essay + circuit + part]).toEqual([part, total]);
+});
+
 test("품의서는 수량과 단가를 곱한 값, 합계와 한글 금액, 수량의 근거가 맞다", () => {
   const text = byId.proposal.content.blocks[0].markdown;
   const rows = [...text.matchAll(/\| (\d+)[개포기]+ \| ([\d,]+) \| ([\d,]+) \|/g)].map((hit) => hit.slice(1).map(num));

@@ -19,6 +19,7 @@ test.each([
   ["대안학교 중등 강의계획서 만들어 줘", ""],
   ["방송실 물품 구입 품의서 써 줘", "proposal"],
   ["품의는 590,000원이었어. 결과 보고서 써 줘", "report"],
+  ["중3 역사 2학기 평가 계획서 써 줘", "assessment-plan"],
   ["이번 주 일정 알려 줘", ""],
 ])("%s → %s", (said, kind) => {
   expect(exemplarKind(said)).toBe(kind);
