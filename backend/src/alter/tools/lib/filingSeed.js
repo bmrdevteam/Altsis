@@ -81,6 +81,9 @@ const plainSeed = async (ctx, activity, { named = false } = {}) => {
   };
 };
 
+/** 누르지 않은 카드의 활동. 그 카드를 고치는 말에는 양식 이름이 없다(「까닭은 상자가 많아서야」). */
+export const cardFilingSeed = async (ctx, activity) => (await formalSeed(ctx, activity, "card")) || plainSeed(ctx, activity);
+
 /**
  * 기안·신청 낱말이 없어도 학교 양식의 이름을 말하며 써서 내 달라는 말. 낱말 목록으로는 「출장 복명서」·「고장 신고」를 몰라
  * 보드 글이나 문서를 썼다(2026-12-30 requests 측정). 학교마다 양식 이름이 다르니 이름은 그 학교의 양식에서 찾는다.

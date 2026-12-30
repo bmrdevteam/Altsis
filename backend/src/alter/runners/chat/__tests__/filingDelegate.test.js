@@ -59,6 +59,7 @@ test("셈이 틀리면 까닭을 주고 다시 받는다. 끝내 안 되면 에�
 
 test("결재자를 모르면 임시 저장 카드와 함께 한 번 묻고, 비워 두라고 했으면 묻지 않는다", async () => {
   expect((await run(turn(NO_LINE), reply(BODY, ""))).out.text).toContain("결재자(부장, 교감/연구소장)는 누구로 할까요?");
+  expect((await run(turn(NO_LINE), reply(BODY, ""))).out.text).toContain("후보는 이바다, 정나무, 한마루입니다"); // 고정된 결재자는 빼고
   const left = (await run(turn(NO_LINE), reply(BODY, "<<<LINE>>>\n둠\n"))).out.text;
   expect(left).toContain("결재선은 말씀대로 두었고");
   expect(left).not.toContain("누구로");
@@ -66,10 +67,11 @@ test("결재자를 모르면 임시 저장 카드와 함께 한 번 묻고, 비�
 
 test("앞 카드를 고치는 말이면 그 값을 함께 준다. 카드가 없거나 다른 카드면 맡지 않는다", async () => {
   const history = [{ role: "user", content: ASK }, { role: "assistant", content: "카드로 냈습니다." }];
-  const card = (toolName) => ({ openCard: { id: "c1", items: [{ toolName, input: { document: [{ slot: "본문", value: BODY }] } }] } });
+  const card = (toolName) => ({ openCard: { id: "c1", items: [{ toolName, input: { activity: "f".repeat(24), document: [{ slot: "본문", value: BODY }] } }] } });
   const fix = (page) => findFiling({ prepared: turn("비커는 8개로 줄여 줘.", { input: { history }, page }) });
   expect((await fix(card("submit_form_response"))).prior.document[0].value).toBe(BODY);
   expect(await fix(card("create_event"))).toBeNull();
+  expect(await findFiling({ prepared: turn("오늘 일정 알려 줘", { input: { history }, page: card("submit_form_response") }) })).toBeNull();
   expect(await fix()).toBeNull();
 });
 
@@ -80,12 +82,38 @@ test("기안 낱말이 없어도 학교 양식 이름을 말하며 신청해 달
   expect(found.sheet).toContain("시청각실");
 });
 
+test("되물은 것에 답하면 처음 부탁과 합쳐 같은 양식에 쓴다", async () => {
+  const { context, deps } = worldOf("requests");
+  const at = (message, history) => ({ ctx: { ...worldCtx(), pageContext: context, deps }, input: { message, history } });
+  const first = "출장 신청서 내 줘. 2027년 3월 25일 하루, 강릉 해람중학교 수업 나눔 참관. 자가용으로 갈 거야.";
+  const { out } = await run(at(first, []), "<<<ASK>>>\n자가용을 쓰는 까닭을 알려 주세요.");
+  expect(out.confirmation).toBeUndefined();
+  const next = await run(at("수업 자료 상자가 많아서.", [{ role: "user", content: first }, { role: "assistant", content: out.text }]), "<<<PASS>>>");
+  expect(next.filing.sheet).toContain("출장 신청서");
+  expect(next.seen[0].messages[0].content).toContain(`교사의 말:\n${first}\n수업 자료 상자가 많아서.`);
+});
+
 test.each([
   ["낼 일이 아닌 말", turn("오늘 급식 뭐야?")],
   ["템플릿을 말함", turn("구입 품의 템플릿으로 기안 써 줘")],
   ["첨부가 있음", turn(ASK, { input: { attachments: [{ name: "a.pdf" }] } })],
 ])("%s이면 맡지 않는다", async (_name, prepared) => {
   expect(await findFiling({ prepared })).toBeNull();
+});
+
+test("꼭 채울 칸을 모르면 그 칸만 비운 임시 저장 카드를 내고 묻는다. 앞 카드의 저장 표시는 옮기지 않는다", async () => {
+  const { context, deps } = worldOf("requests");
+  const ctx = { ...worldCtx(), pageContext: context, deps };
+  const written = "<<<FILE>>>\n<<<ANSWER 출장 목적>>>\n수업 나눔 참관\n<<<ANSWER 출장지>>>\n해람중학교\n<<<ANSWER 시작일>>>\n2027-03-25\n<<<ANSWER 종료일>>>\n2027-03-25\n<<<ANSWER 교통수단>>>\n자가용\n<<<BLANK>>>\n자가용을 쓰는 까닭\n<<<SAY>>>\n출장 신청입니다.";
+  const { out } = await run({ ctx, input: { message: "출장 신청서 내 줘. 2027년 3월 25일 강릉 해람중학교 수업 나눔 참관. 자가용.", history: [] } }, written);
+  expect(out.confirmation.summary).toContain("임시 저장");
+  expect(out.text).toContain("「자가용을 쓰는 까닭」 칸은 말씀이 없어 비웠습니다");
+  expect(out.text).not.toContain("공문 파일"); // 꼭 넣을 파일이 아니다
+  const card = { openCard: { id: "c1", items: [{ toolName: "submit_form_response", input: { activity: "1".repeat(24), draft: true, answers: [{ question: "출장지", answer: "해람중학교" }] } }] } };
+  const prepared = { ctx: { ...ctx, pageContext: { ...context, ...card } }, input: { message: "수업 자료 상자가 많아서.", history: [{ role: "user", content: "출장 신청서 내 줘." }, { role: "assistant", content: out.text }] } };
+  const next = await run(prepared, "<<<PASS>>>");
+  expect(next.seen[0].messages[0].content).toContain("<<<ANSWER 출장지>>>\n해람중학교");
+  expect(next.seen[0].messages[0].content).not.toContain("<<<DRAFT>>>");
 });
 
 test("파일을 붙일 칸이 남았으면 그 칸만 알린다", () => {

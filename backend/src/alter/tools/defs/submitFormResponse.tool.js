@@ -87,7 +87,8 @@ const sameResponse = (hit, prior, first) => `response:${idText(hit.form)}${prior
 /** 만든 카드가 누르면 무엇이 되는지. 채워 내기 스킬(runners/chat/filingDelegate.js)이 답의 끝 문장을 이것으로 적는다. */
 const noteCard = (ctx, built = {}, candidates = []) => {
   if (!ctx.turnFacts) return;
-  ctx.turnFacts.filedCard = { draft: Boolean(built.draft), unpicked: built.unpicked || [], files: built.draft ? built.byHand || built.manual || [] : [], first: built.line?.find((step) => step.approver)?.approver?.userName || "", candidates: candidates.map(nameOf) };
+  const fixed = (built.line || []).filter((step) => step.mode === "fixed").map((step) => nameOf(step.approver)); // 이미 정해진 사람은 고를 후보가 아니다
+  ctx.turnFacts.filedCard = { draft: Boolean(built.draft), blank: built.blank || built.left || [], unpicked: built.unpicked || [], files: built.byHand || [], first: built.line?.find((step) => step.approver)?.approver?.userName || "", candidates: candidates.map(nameOf).filter((name) => !fixed.includes(name)) };
 };
 
 const proposeFormal = async (ctx, given, hit, lead) => {
