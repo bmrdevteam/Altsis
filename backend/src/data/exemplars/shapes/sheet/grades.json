@@ -1,0 +1,79 @@
+{
+  "id": "grades",
+  "name": "성적 정리표",
+  "why": [
+    "점수만 적으면 합계, 등수, 성취도가 따라온다.",
+    "만점을 머리글에 적어 무엇을 얼마로 매겼는지 표만 보고 안다.",
+    "요약 칸에서 반의 모습을 먼저 보고 줄로 내려간다.",
+    "끝줄의 반 평균이 어느 평가가 어려웠는지 말해 준다."
+  ],
+  "fit": "평가의 이름과 수, 만점은 요청과 자료를 따릅니다. 성취도를 가르는 점수를 받지 않았으면 90·80·70·60으로 두고 check에 적습니다. 등수를 내지 않는 학교라고 하면 그 열을 뺍니다.",
+  "pages": [
+    {
+      "name": "성적",
+      "title": "학기 성적 정리",
+      "sub": "점수를 고치면 합계와 성취도가 따라 바뀝니다",
+      "figures": [
+        {
+          "label": "평균",
+          "value": "=ROUND(AVERAGE([합계]),1)",
+          "kind": "number"
+        },
+        {
+          "label": "가장 높은 점수",
+          "value": "=MAX([합계])",
+          "kind": "number"
+        },
+        {
+          "label": "A 받은 학생",
+          "value": "=COUNTIF([성취도],\"A\")",
+          "kind": "number"
+        }
+      ],
+      "columns": [
+        {
+          "label": "번호",
+          "kind": "center",
+          "total": "반 평균"
+        },
+        {
+          "label": "이름",
+          "kind": "center"
+        },
+        {
+          "label": "수행 1 (30점)",
+          "kind": "number",
+          "total": "average"
+        },
+        {
+          "label": "수행 2 (30점)",
+          "kind": "number",
+          "total": "average"
+        },
+        {
+          "label": "지필 (40점)",
+          "kind": "number",
+          "total": "average"
+        },
+        {
+          "label": "합계",
+          "kind": "number",
+          "formula": "=SUM([@수행 1 (30점)]:[@지필 (40점)])",
+          "total": "average"
+        },
+        {
+          "label": "등수",
+          "kind": "center",
+          "formula": "=RANK([@합계],[합계])"
+        },
+        {
+          "label": "성취도",
+          "kind": "center",
+          "formula": "=IF([@합계]>=90,\"A\",IF([@합계]>=80,\"B\",IF([@합계]>=70,\"C\",IF([@합계]>=60,\"D\",\"E\"))))"
+        }
+      ],
+      "rows": [],
+      "blank": 25
+    }
+  ]
+}

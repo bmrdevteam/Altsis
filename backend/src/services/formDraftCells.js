@@ -35,10 +35,21 @@ const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const RGB_COLOR_RE =
   /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d+))?\s*\)$/i;
 
+/** 스타일을 입힐 때 바꿀 수 있는 것. 글자색은 양식이 갖지 못한다. */
+export const DRESS_KEYS = Object.freeze(["backgroundColor", "borderWidth", "borderColor", "borderStyle", "fontFamily", "fontSize", "fontWeight", "align", "textAlign"]);
+
 const looksUnsafeCss = (value) =>
   /url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|<|>/i.test(
     String(value || "")
   );
+
+/** 편집기의 글꼴 목록(frontend editor/layout/sidebar/panels의 FONT_OPTIONS)과 같은 이름만 받는다. */
+export const FORM_FONTS = Object.freeze([
+  "Pretendard", "Noto Sans KR", "Gothic A1", "IBM Plex Sans KR", "Nanum Gothic", "Nanum Gothic Coding", "Gowun Dodum", "Black Han Sans", "Do Hyeon", "Jua", "Gugi", "Sunflower",
+  "Noto Serif KR", "Nanum Myeongjo", "Gowun Batang", "Hahmlet", "Song Myung",
+  "Nanum Pen Script", "Nanum Brush Script", "Gaegu", "Hi Melody", "Gamja Flower", "Poor Story", "Yeon Sung", "Stylish", "Single Day", "Cute Font",
+  "Dokdo", "East Sea Dokdo", "Kirang Haerang", "Black And White Picture",
+]);
 
 const normalizeColor = (raw) => {
   const s = String(raw ?? "").trim();
@@ -76,6 +87,7 @@ export const assignCellStyle = (target, raw, { allowUnsetHeader = false } = {}) 
   if (fs) target.fontSize = fs;
   const fw = Number(raw.fontWeight);
   if (FONT_WEIGHTS.has(fw)) target.fontWeight = fw;
+  if (FORM_FONTS.includes(raw.fontFamily)) target.fontFamily = raw.fontFamily;
   const alignRaw = raw.align || raw.textAlign;
   if (ALIGN_VALUES.has(alignRaw)) {
     target.align = alignRaw;
@@ -94,4 +106,19 @@ export const assignCellStyle = (target, raw, { allowUnsetHeader = false } = {}) 
   const bs = String(raw.borderStyle || "").trim();
   if (BORDER_STYLES.has(bs)) target.borderStyle = bs;
   return target;
+};
+
+/** 문단 블록이 가질 수 있는 글자 모양 */
+export const assignTextStyle = (target, raw) => {
+  const { fontSize, fontWeight, fontFamily, textAlign } = assignCellStyle({}, raw);
+  return Object.assign(target, fontSize && { fontSize }, fontWeight && { fontWeight }, fontFamily && { fontFamily }, textAlign && { textAlign });
+};
+
+/** 표의 글꼴과 바깥 테두리. 테두리는 칸의 줄과 달리 두 줄(double)도 된다(상장). 폭이 없거나 0이면 두지 않는다. */
+export const assignTableStyle = (target, raw) => {
+  const double = raw?.borderStyle === "double";
+  const { fontFamily, borderWidth, borderColor, borderStyle } = assignCellStyle({}, double ? { ...raw, borderStyle: "solid" } : raw);
+  if (fontFamily) target.fontFamily = fontFamily;
+  if (!borderWidth || !borderStyle) return target;
+  return Object.assign(target, { borderWidth, borderStyle: double ? "double" : borderStyle }, borderColor && { borderColor });
 };

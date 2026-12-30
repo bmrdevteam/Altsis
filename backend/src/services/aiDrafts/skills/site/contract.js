@@ -4,21 +4,23 @@
  */
 import { hasHidden, many, pair, readBlock, readBlocks, shape, text } from "../../kernel/index.js";
 
-export const SITE_LIMITS = Object.freeze({ blocks: 14, ops: 30, title: 120, menu: 7 });
+export const SITE_LIMITS = Object.freeze({ blocks: 14, ops: 30, title: 120, menu: 7, /** 한 초안에 찾아 넣는 그림. 문서 안에 담기므로 많으면 무겁다 */ pictures: 8 });
 
 const said = (max, need = false) => text(max, { lines: true, need });
 const name = text(60, { need: true });
 const title = said(80, true);
 const heading = { kicker: text(40), title };
-const items = (max, textMax = 300) => many(shape({ title: name, text: said(textMax) }), max);
+const items = (max, textMax = 300, more = {}) => many(shape({ title: name, text: said(textMax), ...more }), max);
+/** 사진 자리에 찾아 넣을 그림의 낱말(photos.js) */
+const find = text(60);
 
 export const SITE_KINDS = Object.freeze({
   hero: shape({ kicker: text(60), title, text: said(300), go: text(30), more: text(30) }),
   figures: shape({ items: many(shape({ value: text(20, { need: true }), label: text(40, { need: true }) }), 4) }),
   cards: shape({ ...heading, items: items(9) }),
-  story: shape({ ...heading, text: many(text(600), 5), photo: text(40), flip: (raw) => (raw === true ? true : "") }),
+  story: shape({ ...heading, text: many(text(600), 5), photo: text(40), find, flip: (raw) => (raw === true ? true : "") }),
   steps: shape({ ...heading, items: many(shape({ when: text(40, { need: true }), title: name, text: said(300) }), 10) }),
-  gallery: shape({ ...heading, items: items(9, 200) }),
+  gallery: shape({ ...heading, items: items(9, 200, { find }) }),
   faq: shape({ ...heading, items: many(shape({ q: text(120, { need: true }), a: said(500, true) }), 10) }),
   facts: shape({ ...heading, rows: many(pair(24, 300), 10) }),
   quote: shape({ text: said(300, true), by: text(60) }),
@@ -28,7 +30,7 @@ export const SITE_KINDS = Object.freeze({
 export const SITE_NAMES = Object.freeze({
   hero: "첫머리", figures: "수 구역", cards: "카드 구역", story: "이야기 구역", steps: "차례 구역", gallery: "사진 구역", faq: "묻고 답하기",
   facts: "안내 구역", quote: "인용 구역", call: "끝맺는 말",
-  title: "제목", kicker: "윗말", text: "글", items: "항목", rows: "줄", go: "단추", more: "둘째 단추", photo: "사진", menu: "메뉴", foot: "바닥글",
+  title: "제목", kicker: "윗말", text: "글", items: "항목", rows: "줄", go: "단추", more: "둘째 단추", photo: "사진", find: "사진", menu: "메뉴", foot: "바닥글",
   name: "홈페이지 이름", look: "스타일", blocks: "구역",
 });
 /** 화면이 꼭 읽는 글이 비었으면 빈 글로 채운다. */

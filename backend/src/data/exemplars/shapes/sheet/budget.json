@@ -1,0 +1,82 @@
+{
+  "id": "budget",
+  "name": "예산과 지출",
+  "why": [
+    "단가, 수량, 쓴 돈만 적으면 나머지는 셈한다.",
+    "세운 돈과 쓴 돈이 한 줄에 있어 어디서 넘쳤는지 바로 보인다.",
+    "남은 돈이 맨 위에 있어 표 끝까지 내려가지 않는다.",
+    "갈래로 묶어 어디에 돈이 몰렸는지 안다."
+  ],
+  "fit": "들어오고 나가는 돈을 적는 장부라면 날짜, 내용, 수입, 지출, 잔액의 열로 바꿉니다.",
+  "pages": [
+    {
+      "name": "예산",
+      "title": "행사 예산과 지출",
+      "sub": "단가와 수량, 쓴 돈만 적습니다",
+      "figures": [
+        {
+          "label": "예산 (원)",
+          "value": "=SUM([예산])",
+          "kind": "money"
+        },
+        {
+          "label": "쓴 돈 (원)",
+          "value": "=SUM([쓴 돈])",
+          "kind": "money"
+        },
+        {
+          "label": "남은 돈 (원)",
+          "value": "=SUM([예산])-SUM([쓴 돈])",
+          "kind": "money"
+        }
+      ],
+      "columns": [
+        {
+          "label": "갈래",
+          "kind": "center",
+          "total": "합계"
+        },
+        {
+          "label": "내용",
+          "kind": "text"
+        },
+        {
+          "label": "단가",
+          "kind": "money"
+        },
+        {
+          "label": "수량",
+          "kind": "number"
+        },
+        {
+          "label": "예산",
+          "kind": "money",
+          "formula": "=[@단가]*[@수량]",
+          "total": "sum"
+        },
+        {
+          "label": "쓴 돈",
+          "kind": "money",
+          "total": "sum"
+        },
+        {
+          "label": "남은 돈",
+          "kind": "money",
+          "formula": "=[@예산]-[@쓴 돈]",
+          "total": "sum"
+        },
+        {
+          "label": "쓴 날",
+          "kind": "center"
+        },
+        {
+          "label": "영수증",
+          "kind": "center"
+        }
+      ],
+      "rows": [],
+      "blank": 15,
+      "rowHead": true
+    }
+  ]
+}

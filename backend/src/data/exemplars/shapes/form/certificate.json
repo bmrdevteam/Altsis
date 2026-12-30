@@ -1,0 +1,52 @@
+{
+  "id": "certificate",
+  "name": "증명서",
+  "why": [
+    "문서번호, 제목, 인적 사항, 증명 문장, 용도, 날짜, 학교장의 차례라 받는 기관이 확인할 것을 순서대로 찾는다.",
+    "인적 사항은 누구인지 가리는 데 필요한 것만 두었다. 주소, 연락처, 주민등록번호는 없다.",
+    "증명 문장이 무엇을 증명하는지 한 문장으로 끝난다.",
+    "용도와 제출처는 발급할 때마다 달라 손으로 적을 빈칸으로 두었다.",
+    "번호, 날짜, 직인은 발급할 때 채워지는 자료에 연결해 다시 적지 않는다."
+  ],
+  "also": [
+    "졸업증명서면 입학일 옆에 졸업일과 졸업대장번호를 두고 문장을 「위 사람은 본교의 모든 과정을 마치고 졸업하였음을 증명합니다.」로 바꿉니다.",
+    "성적증명서면 인적 사항 아래에 학년도·과목·단위 수·성취도·점수를 되풀이하는 평가 표를 두고 문장을 「위와 같이 성적을 증명합니다.」로 바꿉니다.",
+    "이름을 연결할 자료가 이 학교에 없으면 그 칸을 손으로 적을 빈칸으로 둡니다."
+  ],
+  "example": {
+    "title": "재학증명서",
+    "blocks": [
+      { "id": "b1", "type": "table", "data": {
+        "columns": [1],
+        "table": [
+          [{"type": "data", "dataText": ["문서번호 ", {"tag": "DATA", "location": "학교ID//issue//no"}], "align": "left", "borderStyle": "none"}]
+        ]
+      } },
+      {"id": "b2", "type": "paragraph", "data": {"text": "재 학 증 명 서", "fontSize": "30px", "fontWeight": 700, "textAlign": "center"}},
+      { "id": "b3", "type": "table", "data": {
+        "columns": [1, 2, 1, 2],
+        "table": [
+          ["## 이름", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적사항//이름"}], "align": "center"}, "## 생년월일", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적사항//생년월일"}], "align": "center"}],
+          ["## 학년과 반", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적사항//학년"}, "학년 ", {"tag": "DATA", "location": "학교ID//archive//인적사항//반"}, "반"], "align": "center"}, "## 입학일", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적사항//입학일"}], "align": "center"}],
+          ["## 용도", "", "## 제출처", ""]
+        ]
+      } },
+      { "id": "b4", "type": "table", "data": {
+        "columns": [1],
+        "table": [
+          [{"borderStyle": "none"}],
+          [{"borderStyle": "none"}],
+          [{"text": "위 학생은 본교에 재학하고 있음을 증명합니다.", "fontSize": "20px", "align": "center", "borderStyle": "none"}],
+          [{"borderStyle": "none"}],
+          [{"borderStyle": "none"}],
+          [{"borderStyle": "none"}],
+          [{"borderStyle": "none"}],
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//issue//date"}], "fontSize": "18px", "align": "center", "borderStyle": "none"}],
+          [{"borderStyle": "none"}],
+          [{"borderStyle": "none"}],
+          [{"type": "data", "dataText": ["○○학교장", {"tag": "DATA", "location": "학교ID//issue//sign//직인"}], "fontSize": "26px", "fontWeight": 700, "align": "center", "borderStyle": "none"}]
+        ]
+      } }
+    ]
+  }
+}

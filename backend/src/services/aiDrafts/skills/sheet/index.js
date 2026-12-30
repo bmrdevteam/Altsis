@@ -6,7 +6,7 @@ import { AI_ERRORS, repairAndParseJson, truncateText } from "../../../aiPromptPo
 import { resolveModel, resolveProvider } from "../../../aiProvider.js";
 import { logAIUsage } from "../../../aiUsage.js";
 import {
-  buildMultimodalUserContent, hidePeople, namesTopic, peopleList, restoreAliases, say, topicAsk, topicAskRule,
+  buildMultimodalUserContent, draftShape, hidePeople, namesTopic, peopleList, restoreAliases, say, shapeNote, topicAsk, topicAskRule,
 } from "../../../aiAlterPublic.js";
 import { loadSchoolTimeZone } from "../../../academyTimeZone.js";
 import { dayKey } from "../../../../utils/schoolTime.js";
@@ -16,6 +16,7 @@ import {
 } from "../../kernel/index.js";
 import { plainChecks } from "../../kernel/checkSection.js";
 import { readableAnswer } from "../../kernel/readableAnswer.js";
+import { loadSkillBasis } from "../../../skillBasis.js";
 import { registerDraftSkill } from "../../registry.js";
 import { figureValues } from "./calc.js";
 import { readSheetDraft, SHEET_LIMITS, SHEET_NAMES, SHEET_PLACES, unknownNumbers } from "./contract.js";
@@ -58,6 +59,8 @@ export const executeSheetDraftSkill = async ({ academyId, user, academy, season,
   const picked = findLook(DOC_LOOKS, sheetLook);
   const styled = typeof sheetLook === "string" && sheetLook !== "plain" && (fresh || view.wears || picked) ? { picked, wears: view.wears } : null;
   const inPages = fresh && !!styled;
+  // 고른 형태의 짜임은 새로 만들 때만 보인다
+  const shape = fresh && !context.priorSheet ? draftShape("sheet", context.shape) : null;
   const attachments = Array.isArray(context.attachments) ? context.attachments : [];
   if (!request && !source && !hasImageAttachments(context)) {
     throw fail("시트에 할 일을 적거나 자료를 붙여 주세요.", AI_ERRORS.NEEDS_INPUT, 400);
@@ -82,13 +85,14 @@ export const executeSheetDraftSkill = async ({ academyId, user, academy, season,
     logAIUsage(academyId, { user, provider, model: modelName, feature: PROFILE.feature, success, errorCode, tokenUsage });
 
   try {
-    const known = `${request}\n${source}\n${viewText(view)}`;
+    const basis = await (deps.basis || loadSkillBasis)({ skill: SKILL_IDS.SHEET_DRAFT, academyId, academy, user, season, school, context });
+    const known = `${request}\n${source}\n${basis}\n${viewText(view)}`;
     // 시트에는 명렬표가 많다. 이름은 바꿔 보내고 답에서 되돌린다(다른 AI 앱에 맡길 때는 그 길이 가린다).
     const people = context.aiTaskHandoff ? [] : await (deps.people || schoolPeople)(academyId);
     const aliases = {};
     const hide = (text) => hidePeople(text, people, aliases).text;
-    const askTurn = { what: "시트", hasTopic: namesTopic(request, KIND_WORDS), writeMode: isBlankView(view) ? "create" : "refine", sourceText: source, attachments };
-    const turn = { request: hide(request), source: hide(source), view: hide(viewText(view)), guide, today, styled };
+    const askTurn = { what: "시트", hasTopic: namesTopic(request, KIND_WORDS), shape: shape?.name, writeMode: isBlankView(view) ? "create" : "refine", sourceText: source, attachments };
+    const turn = { request: hide(request), source: hide(`${source}${basis}`.trim()), view: hide(viewText(view)), guide, today, styled, shape: shapeNote("sheet", shape?.id) };
     const prompt = `${inPages ? pagesPrompt(turn) : sheetPrompt({ ...turn, blank: isBlankView(view), place })}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: "AI가 시트를 쓰고 있습니다..." });

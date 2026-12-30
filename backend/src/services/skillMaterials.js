@@ -65,9 +65,12 @@ export const materialText = ({
     ].join("\n\n"),
   ).text;
 
-/** @returns {Promise<string>} 보드가 없거나 읽을 수 없거나 실패하면 "". 자료를 못 읽어도 초안은 쓴다. */
-export const loadBoardMaterial = async ({ academyId, user, boardId }) => {
-  if (!academyId || !user || !mongoose.isValidObjectId(boardId)) return "";
+/**
+ * @param {string[]} [wanted] 읽을 것(설정 카드의 「바탕」): plan 수업 계획, past 최근 활동. 주지 않으면 둘 다
+ * @returns {Promise<string>} 보드가 없거나 읽을 수 없거나 실패하면 "". 자료를 못 읽어도 초안은 쓴다.
+ */
+export const loadBoardMaterial = async ({ academyId, user, boardId, wanted = ["plan", "past"] }) => {
+  if (!academyId || !user || !wanted.length || !mongoose.isValidObjectId(boardId)) return "";
   try {
     const board = await Board(academyId).findById(boardId);
     if (
@@ -77,18 +80,20 @@ export const loadBoardMaterial = async ({ academyId, user, boardId }) => {
     )
       return "";
     const [syllabus, forms] = await Promise.all([
-      board.syllabus
+      board.syllabus && wanted.includes("plan")
         ? Syllabus(academyId)
             .findById(board.syllabus)
             .select("classTitle subject info season")
             .lean()
         : null,
-      AltForm(academyId)
-        .find({ board: board._id, isActive: true, isDraft: { $ne: true } })
-        .select("title fields.label fields.type")
-        .sort({ createdAt: -1 })
-        .limit(PAST_FORMS)
-        .lean(),
+      wanted.includes("past")
+        ? AltForm(academyId)
+            .find({ board: board._id, isActive: true, isDraft: { $ne: true } })
+            .select("title fields.label fields.type")
+            .sort({ createdAt: -1 })
+            .limit(PAST_FORMS)
+            .lean()
+        : [],
     ]);
     const season = syllabus
       ? await Season(academyId)

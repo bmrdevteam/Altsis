@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { docKindOf, readerNoteOf } from "./docSkeletons.js";
 
-const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "proposal", "approval", "assessment-plan", "exam", "task", "official-letter", "incident", "settlement", "agenda", "reading", "project-plan", "notice"];
+const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "proposal", "approval", "assessment-plan", "exam", "task", "official-letter", "incident", "settlement", "agenda", "reading", "project-plan", "notice", "manual"];
 const read = (kind) =>
   JSON.parse(
     readFileSync(
@@ -58,12 +58,35 @@ export const exemplarKind = (request) => {
   return EXEMPLARS[kind] && !readerNoteOf(request) ? kind : "";
 };
 
+/**
+ * 설정 카드에서 고른 형태(core/draftShapes.js)의 견본. 앞의 것이 기본이고, 요청이 그 안의 다른 종류를 가리키면(「행사 계획」·「프로젝트 계획」) 그것을 쓴다.
+ * 예전에는 형태를 골라도 견본은 요청 글에서만 정해, 「협의회 내용 정리해 줘」에 회의록을 골라도 회의록 견본이 붙지 않았다(2026-12-31).
+ */
+const SHAPE_KINDS = Object.freeze({
+  "parent-letter": ["parent-letter"],
+  notice: ["notice"],
+  minutes: ["minutes"],
+  plan: ["event-plan", "project-plan", "assessment-plan"],
+  report: ["report", "incident", "settlement"],
+  "lesson-plan": ["lesson-plan", "project-plan"],
+  worksheet: ["worksheet", "reading", "exam"],
+  manual: ["manual"],
+});
+const shapeExemplar = (shape, request) => {
+  const kinds = SHAPE_KINDS[shape];
+  const said = docKindOf(request);
+  return kinds.includes(said) ? said : kinds[0];
+};
+
 const RULE = `본받을 것은 짜임, 자세한 정도, 말투입니다. 견본의 학교·사람·장소·날짜·수·활동은 이번 일과 상관없으니 한 가지도 옮기지 않습니다.
 사용자가 꼴이나 항목, 분량을 정했으면 그것이 먼저입니다. 견본에 있는 항목이라도 이번에 받은 사실이 없으면(설문, 예산, 원인, 담당, 기한, 회신서 등) 지어내지 말고 그 항목을 두지 않습니다. 「(선생님이 채움)」 같은 빈 줄로도 남기지 않습니다. 받은 사실은 빠짐없이 쓰되, 맨 앞 요약 말고는 같은 내용을 두 번 적지 않습니다.`;
 
-/** 견본 한 편과 본받는 법. 맞는 견본이 없으면 "". */
-export const exemplarNote = (request) => {
-  const kind = exemplarKind(request);
+/**
+ * 견본 한 편과 본받는 법. 맞는 견본이 없으면 "".
+ * @param {string} shape 설정 카드에서 고른 형태. 고르지 않았으면 요청 글에서 정한다
+ */
+export const exemplarNote = (request, shape = "") => {
+  const kind = Object.hasOwn(SHAPE_KINDS, shape) ? shapeExemplar(shape, request) : exemplarKind(request);
   if (!kind) return "";
   const { name, why, plan } = EXEMPLARS[kind]; // plan: 계획서처럼 받지 않은 것도 짜 줘야 하는 종류의 말
   return `이번 문서와 같은 종류의 잘 쓴 견본(${name})입니다. ${RULE}${plan ? `\n다만 ${plan}` : ""}\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${exemplarText(kind)}\n</견본>`;

@@ -4,7 +4,7 @@
  */
 import { evaluationWritingRules, recordSample } from "./evaluationDraftText.js";
 
-export const archivePrompt = ({ archiveLabel, guidelines, schemaLines, contextLabels, request, fillEmptyOnly, style, sep }) => `당신은 학교 생활기록 작성 보조입니다. 교사가 검토·수정할 초안만 작성합니다.
+export const archivePrompt = ({ archiveLabel, guidelines, schemaLines, contextLabels, request, files = "", fillEmptyOnly, style, sep }) => `당신은 학교 생활기록 작성 보조입니다. 교사가 검토·수정할 초안만 작성합니다.
 
 역할: 학생별로 차별화된 기록 문구를 작성합니다.
 - 참고 기록의 사실을 하나도 빠뜨리지 말고, 그 장면에서 드러난 성품·관계·자람을 이어 새 문장으로 쓰세요. 메모를 순서대로 옮겨 적기만 하지 마세요.
@@ -29,7 +29,7 @@ ${schemaLines.join("\n")}
 ${contextLabels.join(", ") || "(없음)"}
 
 ## 교사 요청
-${request || "학생별 특성을 반영한 기록 초안을 작성해 주세요."}
+${request || "학생별 특성을 반영한 기록 초안을 작성해 주세요."}${files}
 
 ## 출력 형식 (필수)
 - 한 줄에 한 칸: 학생ID${sep}항목라벨${sep}초안내용

@@ -44,7 +44,8 @@ export const resolveSkillPrepSettings = async (
     skill === SKILL_IDS.FORM_DRAFT ||
     skill === SKILL_IDS.DECK_DRAFT ||
     skill === SKILL_IDS.SHEET_DRAFT ||
-    skill === SKILL_IDS.SITE_DRAFT;
+    skill === SKILL_IDS.SITE_DRAFT ||
+    skill === SKILL_IDS.ASSESSMENT_GRADE;
 
   const hasInstructionPicker =
     skill === SKILL_IDS.SYLLABUS_DRAFT ||
@@ -57,7 +58,8 @@ export const resolveSkillPrepSettings = async (
     skill === SKILL_IDS.FORM_DRAFT ||
     skill === SKILL_IDS.DECK_DRAFT ||
     skill === SKILL_IDS.SHEET_DRAFT ||
-    skill === SKILL_IDS.SITE_DRAFT;
+    skill === SKILL_IDS.SITE_DRAFT ||
+    skill === SKILL_IDS.ASSESSMENT_GRADE;
 
   /** 다른 스킬에만 태그한 항목은 prep에 내보이지 않는다 */
   const loadLibraryChoicesByKind = async (kind, emptyTitle) => {
