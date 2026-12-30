@@ -1,4 +1,4 @@
-/** 고치는 파일의 제목 칸. 보드 문서를 쓰는 화면의 제목과 같은 모양이다. 형식(확장자)은 바꾸지 않아 보이지 않는다. */
+/** 고치는 파일의 제목 칸. 맨 윗줄에 놓이고, 좁은 화면에서는 단추 아랫줄로 내려간다. 형식(확장자)은 바꾸지 않아 보이지 않는다. */
 import { forwardRef, KeyboardEvent, useEffect, useImperativeHandle, useRef, useState } from "react";
 import i18n from "i18n";
 import { messageFromError } from "hooks/_message";
