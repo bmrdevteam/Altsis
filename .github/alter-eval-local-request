@@ -1,3 +1,3 @@
-/alter-eval set=skill
-code=de7d063d41149e4eb78a2355b37aec1dac7bd15b
-# 스킬 전체 기준값 (2026-12-30T08:06:36Z)
+/alter-eval set=skill only=sk-act-quiz-hard,sk-act-satisfaction,sk-act-rubric,sk-act-inquiry,sk-act-survey,sk-act-quiz,sk-act-problems,sk-act-thin
+code=3cff751dbcda44674845483772161d60dc5bedce
+# 활동 견본 전 (2026-12-30T08:08:25Z)
