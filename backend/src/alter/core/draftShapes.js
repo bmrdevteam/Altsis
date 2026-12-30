@@ -3,7 +3,7 @@
  * 고르면 그 형태의 견본이나 짜임이 지시문에 함께 간다. 고르지 않으면 요청 글에서 정한다. No domain imports.
  *
  * id는 요청에 실리고 name은 설정 기록에 저장된다. 이미 저장된 기록이 있으니 이름을 바꾸면 옛 이름도 받는다(services/alterSetup.js).
- * 이름의 영어는 core/panelWords.js의 setupWord에 있다.
+ * 이름의 영어는 core/setupWords.js에 있다.
  */
 const shapes = (rows) => Object.freeze(rows.map((row) => Object.freeze(row)));
 
