@@ -24,6 +24,7 @@ const edit = (pairs, answer = "바꿨습니다.") => `<<<EDIT>>>\n<<<PLAN>>>\n�
 test("표지마다 갈라 읽는다. 빼는 자리의 빈 글도 읽는다", () => {
   expect(readReply(edit([["모자", "모자, 돗자리"], ["물, ", ""]]))).toMatchObject({ act: "edit", edits: [{ find: "모자", replace: "모자, 돗자리" }, { find: "물,", replace: "" }], answer: "바꿨습니다." });
   expect(readReply("<<<NEW>>>").act).toBe("new");
+  expect(readReply("<<<NEW>>>\n- 활동지\n2. 「형성평가」\n").names).toEqual(["활동지", "형성평가"]);
   expect(readReply("<<<PASS>>>").act).toBe("pass");
   expect(readReply("잘 모르겠습니다").act).toBe("pass");
   expect(readReply("<<<EDIT>>>\n<<<ANSWER>>>\n바꿨어요").act).toBe("pass"); // 바꾼 것 없이 바꿨다고 한 답

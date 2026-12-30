@@ -222,3 +222,45 @@ describe("붙여 준 글로 하는 일", () => {
     templates.mockRestore();
   });
 });
+
+describe("문서를 여러 편 부탁한 말", () => {
+  const TWO = "봄 산책 문서를 따로 두 개 만들어 줘. 학부모 안내문(4월 9일 금요일 10시 출발)과 교사용 역할표(인솔 가온, 구급 나린).";
+  const lists = (documents, only = false) => async () => ({ text: JSON.stringify({ only_new_document: only, needs_lookup: false, documents }), usage: null });
+  const ask = async (documents) => {
+    const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+    const out = await delegatesDoc({ prepared: turn(TWO), complete: lists(documents) });
+    templates.mockRestore();
+    return out;
+  };
+
+  test("두세 편이면 이름과 함께 맡기고, 한 편·네 편·결재 글이 섞이면 에이전트가 한다", async () => {
+    expect(await ask(["학부모 안내문", "교사용 역할표"])).toMatchObject({ yes: true, parts: ["학부모 안내문", "교사용 역할표"] });
+    expect((await ask(["학부모 안내문"])).yes).toBe(false);
+    expect((await ask(["가", "나", "다", "라"])).yes).toBe(false);
+    expect(await ask(["학부모 안내문", "운영 품의서"])).toMatchObject({ yes: false, miss: "doc:form" });
+  });
+
+  const PARTS = ["학부모 안내문", "교사용 역할표"];
+  test("편마다 따로 쓰고 한 답에 묶는다", async () => {
+    const seen = [];
+    const out = await writeDelegated({
+      prepared: turn(TWO),
+      skillGate: {},
+      parts: PARTS,
+      dispatch: async ({ request, ctx }) => {
+        seen.push({ request, source: ctx.pageContext.sourceText });
+        return { text: `${request} 끝`, draft: { kind: "document", title: request, content: `${request} 본문` }, usage: { promptTokens: 1 } };
+      },
+    });
+    expect(seen.map((one) => one.request)).toEqual(["학부모 안내문 써 줘.", "교사용 역할표 써 줘."]);
+    expect(seen.every((one) => one.source.includes("4월 9일") && one.source.includes("한 편만"))).toBe(true);
+    expect(out.draft.title).toContain("역할표");
+    expect(out.draft.earlier.map((one) => one.title)).toEqual(["학부모 안내문 써 줘."]);
+    expect(out.text).toContain("안내문");
+  });
+
+  test("한 편이라도 못 쓰면 에이전트가 모두 한다", async () => {
+    const dispatch = async ({ request }) => (request.includes("역할표") ? { text: "물음", draft: null } : { text: "됨", draft: { kind: "document", title: "안내", content: "본문" } });
+    expect(await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch })).toBeNull();
+  });
+});
