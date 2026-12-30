@@ -1,0 +1,65 @@
+{
+  "id": "grades",
+  "name": "성적표",
+  "why": [
+    "A4 한 장에 누구의 어느 학기 성적인지, 과목마다의 결과, 출결, 담임 의견, 발급한 날과 학교장이 읽는 차례로 놓인다.",
+    "과목 줄은 한 줄만 두고 되풀이하게 해, 학생마다 과목 수가 달라도 빈 줄이 남거나 모자라지 않는다.",
+    "학년도와 이수한 학기로 줄을 걸러 지난해 과목이 섞이지 않는다.",
+    "점수 옆에 교사 의견을 가장 넓게 두어, 숫자만이 아니라 무엇을 잘했고 다음에 무엇을 할지 읽힌다.",
+    "이름처럼 한 번만 있는 자료는 그대로 두고, 여러 줄인 자료(평가, 출결)는 표의 마지막 줄에서만 되풀이한다."
+  ],
+  "also": [
+    "학교에 성취도나 점수 가운데 하나만 있으면 그 열만 두고, 서술 평가만 하는 학교면 의견 열을 더 넓힙니다. 석차나 등급은 요청이 있을 때만 넣습니다.",
+    "학년도·학년 조건의 값은 요청에서 받은 것으로 바꿉니다. 받지 않았으면 그 조건을 빼고 학년도 열을 둡니다."
+  ],
+  "example": {
+    "title": "2학기 성적표",
+    "blocks": [
+      {"id": "b1", "type": "paragraph", "data": {"text": "○○학교 2학기 성적표", "fontSize": "24px", "fontWeight": 700, "textAlign": "center"}},
+      { "id": "b2", "type": "table", "data": {
+        "columns": [0.8, 1.4, 0.8, 1.4, 0.8, 1.4],
+        "table": [
+          ["## 이름", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적사항//이름"}], "align": "center"}, "## 학번", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적사항//학번"}], "align": "center"}, "## 학급", {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//인적사항//학급"}], "align": "center"}]
+        ]
+      } },
+      {"id": "b3", "type": "paragraph", "data": {"text": "교과 성적", "fontSize": "15px", "fontWeight": 700}},
+      { "id": "b4", "type": "table", "data": {
+        "columns": [1.1, 1.7, 0.8, 0.8, 0.8, 4.8],
+        "table": [
+          ["# 교과", "# 과목", "# 단위 수", "# 성취도", "# 점수", "# 교사 의견"],
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//교과"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//과목"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//2학기/단위수"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//2학기/성취도"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//2학기/점수"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//evaluation//2학기/의견"}]}]
+        ],
+        "dataRepeat": {"by": "학교ID//evaluation", "index": 1, "max": 20},
+        "dataFilter": [{"by": "학년도", "operator": "===", "value": "2026학년도"}, {"by": "2학기/단위수", "operator": "notEmpty", "value": ""}],
+        "dataOrder": [{"by": "교과", "order": "asc"}]
+      } },
+      {"id": "b5", "type": "paragraph", "data": {"text": "출결", "fontSize": "15px", "fontWeight": 700}},
+      { "id": "b6", "type": "table", "data": {
+        "columns": [0.9, 0.9, 0.9, 0.9, 0.9, 3.5],
+        "table": [
+          ["# 수업 일수", "# 결석", "# 지각", "# 조퇴", "# 결과", "# 특기 사항"],
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결//수업일수"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결//결석"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결//지각"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결//조퇴"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결//결과"}], "align": "center"}, {"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//출결//특기 사항"}]}]
+        ],
+        "dataRepeat": {"by": "학교ID//archive//출결", "index": 1, "max": 1},
+        "dataFilter": [{"by": "학년", "operator": "===", "value": "2"}]
+      } },
+      {"id": "b7", "type": "paragraph", "data": {"text": "담임 의견", "fontSize": "15px", "fontWeight": 700}},
+      { "id": "b8", "type": "table", "data": {
+        "columns": [1],
+        "table": [
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//archive//종합 의견//담임 의견"}]}]
+        ],
+        "dataRepeat": {"by": "학교ID//archive//종합 의견", "index": 0, "max": 1},
+        "dataFilter": [{"by": "학년", "operator": "===", "value": "2"}]
+      } },
+      {"id": "b9", "type": "paragraph", "data": {"text": "이번 학기에 이수한 과목만 나옵니다. 성적에 궁금한 점이 있으면 과목 담당 교사나 담임 교사에게 물어 주시기 바랍니다."}},
+      { "id": "b10", "type": "table", "data": {
+        "columns": [1],
+        "table": [
+          [{"type": "data", "dataText": [{"tag": "DATA", "location": "학교ID//issue//date"}], "fontSize": "14px", "align": "center", "borderStyle": "none"}],
+          [{"type": "data", "dataText": ["○○학교장", {"tag": "DATA", "location": "학교ID//issue//sign//직인"}], "fontSize": "20px", "fontWeight": 700, "align": "center", "borderStyle": "none"}]
+        ]
+      } }
+    ]
+  }
+}

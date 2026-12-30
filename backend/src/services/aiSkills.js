@@ -102,6 +102,7 @@ import {
   inferFormDraftType,
 } from "./formDraft.js";
 import { SHORT_CELL_HINT } from "./formDraftCells.js";
+import { readFormSetup } from "./formDraftSetup.js";
 import { activityDraftProblems, activityRepairRequest, QUIZ_CHECKS_RULE, quizAnswerNote, quizChecksNote, withQuizPoints } from "./activityDraftCheck.js";
 import { fieldIdOf, getFieldRubricIds, gradePrompt, gradeSummary, readRow, settleDraft } from "./assessmentGradeText.js";
 import { describePeopleForPrompt, isPeopleField, PEOPLE_TYPE_RULES, peopleOnlyFields, pickedSomeFields, settlePeopleDrafts } from "./formResponsePeople.js";
@@ -4499,11 +4500,6 @@ export const executeFormDraftSkill = async ({
   emit("step", { message: "양식 문서 작성 준비 중..." });
 
   const writeMode = context.writeMode === "refine" ? "refine" : "create";
-  // 채팅에서 온 새 양식 요청은 종류가 비어 있다. 요청 말로 짐작한다(그래프는 출력 양식에서만 된다).
-  const formType = resolveFormDraftType(
-    context.formType || (context.writeMode === "refine" ? "" : inferFormDraftType(message))
-  );
-  const formTypeLabel = FORM_DRAFT_TYPE_LABELS[formType];
   const currentTitle = String(
     context.currentTitle || context.title || ""
   ).trim();
@@ -4512,6 +4508,12 @@ export const executeFormDraftSkill = async ({
     : Array.isArray(context.blocks)
       ? context.blocks
       : [];
+  const setup = readFormSetup(context, { refine: writeMode === "refine", blocks: currentBlocks }); // 카드에서 고른 형태와 스타일
+  // 채팅에서 온 새 양식 요청은 종류가 비어 있다. 요청 말로 짐작한다(그래프는 출력 양식에서만 된다).
+  const formType = resolveFormDraftType(
+    setup.formType || context.formType || (context.writeMode === "refine" ? "" : inferFormDraftType(message))
+  );
+  const formTypeLabel = FORM_DRAFT_TYPE_LABELS[formType];
 
   // 다듬기는 큰 양식도 모든 블록 id가 보이고 요청과 맞는 블록은 셀까지 보이게 한다(#725).
   const currentSnapshot =
@@ -4681,7 +4683,7 @@ ${guidelines || defaultSkillGuide(SKILL_IDS.FORM_DRAFT)}
 
 ## 양식 유형
 ${formTypeLabel}
-${formDraftTypeRules(formType)}
+${formDraftTypeRules(formType)}${setup.note(formType)}
 
 ## 스키마
 ${schemaHint}
@@ -4861,7 +4863,7 @@ ${outputFormat}${topicAskRule(context, askTurn)}`;
       err.code = AI_ERRORS.EMPTY_RESPONSE;
       throw err;
     }
-    if (draft.writeMode === "refine" && !draft.ops.length) {
+    if (draft.writeMode === "refine" && !draft.ops.length && !setup.look) {
       const err = new Error(
         "고칠 블록을 찾지 못했습니다. 고칠 표 제목이나 칸에 적힌 글을 요청에 그대로 넣어 주세요(예: 「세부능력 및 특기사항」 표의 「멘토평가」 칸)."
       );
@@ -4877,12 +4879,14 @@ ${outputFormat}${topicAskRule(context, askTurn)}`;
       draft.writeMode === "refine"
         ? (() => {
             // 실제로 바꾼 것을 센다. 새 행이 비었으면 숨기지 않는다(#741: "2곳"이라 했지만 행은 비어 있었다).
+            if (!draft.ops.length) return `「${draft.title}」 양식의 글은 그대로입니다. ${setup.says(formType)}`; // 스타일만 고른 때
             const refine = describeFormRefine(draft.ops, currentBlocks);
-            return `「${draft.title}」 양식을 다듬었습니다(${refine.text || `${draft.ops.length}곳`}).${refine.emptyNote ? ` ${refine.emptyNote}` : ""}`;
+            return `「${draft.title}」 양식을 다듬었습니다(${refine.text || `${draft.ops.length}곳`}).${[refine.emptyNote, setup.says(formType)].filter(Boolean).map((note) => ` ${note}`).join("")}`;
           })()
-        : [`「${draft.title}」 ${formTypeLabel} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message)]
+        : [`「${draft.title}」 ${formTypeLabel} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message), setup.says(formType)]
             .filter(Boolean)
             .join(" ");
+    draft = setup.dress(draft);
 
     logAIUsage(academyId, {
       user,

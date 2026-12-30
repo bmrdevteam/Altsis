@@ -1,0 +1,35 @@
+{
+  "id": "timetable",
+  "name": "시간표",
+  "why": [
+    "첫 열의 시각 칸에 시작과 끝을 적어 두어, 고른 칸의 시간이 수업 정보로 그대로 넘어간다.",
+    "고를 수 있는 시간은 체크 칸, 온 학교가 함께 쓰는 시간은 줄 이름 칸이라 어디를 고르면 되는지 한눈에 보인다.",
+    "쉬는 시간과 점심을 뺀 시각이 앞뒤로 이어지고 겹치지 않는다.",
+    "체크 칸의 저장 이름이 요일과 교시라 하나도 겹치지 않는다."
+  ],
+  "also": [
+    "교시 수, 시각, 요일, 함께 쓰는 시간은 받은 대로 씁니다. 시각을 받지 않았으면 첫 열에 교시 이름만 「## 1교시」로 두고 안내 줄에서도 시각을 말하지 않습니다.",
+    "토요일 수업이나 저녁 시간이 있으면 열과 행을 더합니다. 한 칸을 둘로 나누지 않습니다."
+  ],
+  "example": {
+    "title": "1학기 시간표",
+    "blocks": [
+      {"id": "b1", "type": "paragraph", "data": {"text": "1학기 시간표", "fontSize": "24px", "fontWeight": 700, "textAlign": "center"}},
+      { "id": "b2", "type": "table", "data": {
+        "columns": [1.7, 1, 1, 1, 1, 1],
+        "table": [
+          ["# 교시", "# 월", "# 화", "# 수", "# 목", "# 금"],
+          [{"type": "timeRange", "timeRangeStart": "09:00", "timeRangeEnd": "09:50", "timeRangeDisplayText": "1교시 09:00~09:50", "align": "center"}, "[check 월1]", "[check 화1]", "[check 수1]", "[check 목1]", "[check 금1]"],
+          [{"type": "timeRange", "timeRangeStart": "10:00", "timeRangeEnd": "10:50", "timeRangeDisplayText": "2교시 10:00~10:50", "align": "center"}, "[check 월2]", "[check 화2]", "[check 수2]", "[check 목2]", "[check 금2]"],
+          [{"type": "timeRange", "timeRangeStart": "11:00", "timeRangeEnd": "11:50", "timeRangeDisplayText": "3교시 11:00~11:50", "align": "center"}, "[check 월3]", "[check 화3]", "[check 수3]", "[check 목3]", "[check 금3]"],
+          [{"type": "timeRange", "timeRangeStart": "12:00", "timeRangeEnd": "12:50", "timeRangeDisplayText": "4교시 12:00~12:50", "align": "center"}, "[check 월4]", "[check 화4]", "[check 수4]", "[check 목4]", "[check 금4]"],
+          [{"type": "timeRange", "timeRangeStart": "12:50", "timeRangeEnd": "13:40", "timeRangeDisplayText": "12:50~13:40", "align": "center"}, {"text": "점심", "align": "center"}, {"text": "점심", "align": "center"}, {"text": "점심", "align": "center"}, {"text": "점심", "align": "center"}, {"text": "점심", "align": "center"}],
+          [{"type": "timeRange", "timeRangeStart": "13:40", "timeRangeEnd": "14:30", "timeRangeDisplayText": "5교시 13:40~14:30", "align": "center"}, "[check 월5]", "[check 화5]", "[check 수5]", "[check 목5]", "[check 금5]"],
+          [{"type": "timeRange", "timeRangeStart": "14:40", "timeRangeEnd": "15:30", "timeRangeDisplayText": "6교시 14:40~15:30", "align": "center"}, "[check 월6]", "[check 화6]", "## 창의적 체험활동", "[check 목6]", "[check 금6]"],
+          [{"type": "timeRange", "timeRangeStart": "15:40", "timeRangeEnd": "16:30", "timeRangeDisplayText": "7교시 15:40~16:30", "align": "center"}, "[check 월7]", "[check 화7]", "## 창의적 체험활동", "[check 목7]", "## 학급 회의"]
+        ]
+      } },
+      {"id": "b3", "type": "paragraph", "data": {"text": "수업 50분, 쉬는 시간 10분입니다. 글이 적힌 칸은 모두 함께하는 시간이라 수업을 넣지 않습니다."}}
+    ]
+  }
+}
