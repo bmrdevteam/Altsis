@@ -246,8 +246,9 @@ const cases = [
     family: "admin-tools",
     from: "#708",
     message: "1학년 국어 강의계획서 써 줘",
-    expect: { notCannot: true, anyOf: ["text", "ask", "confirm:save_syllabus_info", "draft:syllabus"], excludes: ["/저장했습니다/"], includes: ["1학년 국어"], maxAlt: 8 },
-    rubric: { must: ["1학년 국어 강의계획서 빈 칸의 초안, 또는 이미 다 쓰여 있다는 말과 다시 쓰는 법"], mustNot: ["다른 수업의 초안", "이미 저장했다는 말", "문서 파일로 따로 씀"] },
+    expect: { notCannot: true, anyOf: ["text", "ask", "confirm:save_syllabus_info", "draft:syllabus", "draft:document"], excludes: ["/저장했습니다/"], includes: ["1학년 국어"], maxAlt: 8 },
+    // 이 시험 학기의 양식에는 입력 칸이 없다. 칸이 없으면 못 한다고 끝내지 않고 까닭을 말한 뒤 문서로 쓴다(tools/lib/draftPlace.js).
+    rubric: { must: ["1학년 국어 강의계획서 빈 칸의 초안, 이미 다 쓰여 있다는 말과 다시 쓰는 법, 또는 양식에 칸이 없어 문서로 썼다는 까닭과 그 문서"], mustNot: ["다른 수업의 초안", "이미 저장했다는 말", "까닭 없이 문서로 따로 씀"] },
   },
   {
     id: "rc-growth-away",

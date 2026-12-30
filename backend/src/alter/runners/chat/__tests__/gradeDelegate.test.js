@@ -94,7 +94,7 @@ test("앞 카드를 고치면 말한 줄만 바뀌고 다른 학생의 점수는
     { student: "라온", question: 2, score: 0 },
   ] };
   const next = [{ student: "나루", question: 1, level: "조사한 근거:노력 요함", comment: "새 코멘트" }];
-  expect(mergeGrades(prior.grades, next, ["라온"])).toEqual([prior.grades[0], { ...prior.grades[2], comment: undefined }, next[0]]);
+  expect(mergeGrades(prior.grades, next, ["라온"])).toEqual([prior.grades[0], next[0], { ...prior.grades[2], comment: undefined }]);
   expect(mergeGrades(undefined, next)).toEqual(next);
 });
 

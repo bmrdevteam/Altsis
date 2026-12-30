@@ -184,13 +184,14 @@ const closing = ({ rest }) => {
 const placeOf = (one) => [one.student, one.question ?? "", String(one.level || "").includes(":") ? String(one.level).split(":")[0].trim() : ""].join("|");
 /** 앞 카드의 채점에 이번에 바뀐 줄만 얹는다. 말한 학생만 다시 쓰면 다른 학생의 점수가 카드에서 사라졌다(2026-12-30 tc-grade-away). */
 export const mergeGrades = (before = [], next = [], drop = []) => {
-  const places = new Set(next.map(placeOf));
+  const places = new Map(next.map((one) => [placeOf(one), one]));
   const commented = new Set(next.filter((one) => one.comment).map((one) => `${one.student}|${one.question ?? ""}`));
+  // 바뀐 줄은 앞 줄이 있던 자리에 둔다. 뒤에 붙이면 카드에서 1번이 3번 뒤로 밀린다.
   const kept = before
-    .filter((one) => !places.has(placeOf(one)) && !drop.includes(one.student))
-    .map((one) => (commented.has(`${one.student}|${one.question ?? ""}`) ? { ...one, comment: undefined } : one))
+    .filter((one) => !drop.includes(one.student))
+    .map((one) => places.get(placeOf(one)) || (commented.has(`${one.student}|${one.question ?? ""}`) ? { ...one, comment: undefined } : one))
     .filter((one) => one.score !== undefined || one.level || one.comment);
-  return [...kept, ...next];
+  return [...kept, ...next.filter((one) => !kept.includes(one))];
 };
 
 const gradeStored = ({ prepared, target, prior, skillGate, complete }) => {
