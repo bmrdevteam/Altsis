@@ -450,11 +450,11 @@ const draftFieldChunk = async ({
   attachments = [],
   askRule = "",
 }) => {
-  const safePrompt = maskSensitiveText(prompt).text;
   const userContent = await buildMultimodalUserContent(
-    `${safePrompt}\n\n${IMAGE_HINT}${askRule}`,
+    `${prompt}\n\n${IMAGE_HINT}${askRule}`,
     attachments
   );
+  const read = (text) => hideStrangeContacts(parseSyllabusDraftJson(text, fieldNames), prompt);
   let fullText = "";
   let tokenUsage = null;
 
@@ -481,7 +481,7 @@ const draftFieldChunk = async ({
     }
     if (askRule && readAskFirst(fullText)) return { draft: null, asked: fullText, tokenUsage };
     return {
-      draft: parseSyllabusDraftJson(fullText, fieldNames),
+      draft: read(fullText),
       tokenUsage,
     };
   } catch (_) {
@@ -506,7 +506,7 @@ const draftFieldChunk = async ({
     fullText = retryResult.text || "";
     tokenUsage = mergeTokenUsage(tokenUsage, retryResult.tokenUsage);
     return {
-      draft: parseSyllabusDraftJson(fullText, fieldNames),
+      draft: read(fullText),
       tokenUsage,
     };
   }
@@ -662,11 +662,12 @@ export const executeSyllabusDraftSkill = async ({
           : "AI가 강의계획서 초안을 작성하고 있습니다...",
     });
 
-    const prompt = buildSyllabusDraftPrompt(
+    const written = buildSyllabusDraftPrompt(
       { ...draftContext, draftChunkIndex: i, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "" },
       draftPromptPack,
       chunkFields
     );
+    const prompt = context?.aiTaskHandoff ? maskSensitiveText(written).text : written; // AI 작업 요청은 aiPrivacy.js를 지나지 않고 나간다
 
     try {
       const { draft: chunkDraft, asked, tokenUsage: chunkUsage } =
@@ -747,13 +748,7 @@ export const executeSyllabusDraftSkill = async ({
     merged = mergeSyllabusDraftChunks(draftChunks, allFieldNames);
   }
 
-  merged = {
-    summary: maskSensitiveText(merged.summary).text,
-    items: merged.items.map((item) => ({
-      field: item.field,
-      value: maskSensitiveText(item.value || "").text,
-    })),
-  };
+  merged = { summary: merged.summary, items: merged.items.map((item) => ({ field: item.field, value: item.value || "" })) };
 
   const filled = merged.items.filter((it) => it.value).length;
   if (filled === 0) {
@@ -1748,13 +1743,14 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
     const src = workById.get(studentId);
     const rawValues =
       row.values && typeof row.values === "object" ? row.values : {};
+    const given = [userHint, guidelines, files.section, ...buildStudentBlocks([src])].join("\n"); // 이 학생에 관해 준 글(다른 학생의 연락처는 준 것으로 보지 않는다)
     const values = {};
 
     for (const label of targetLabels) {
       if (fillEmptyOnly && !isEmptyEval(src.evaluation?.[label])) continue;
       let val = rawValues[label];
       if (val == null) continue;
-      val = maskSensitiveText(String(val)).text;
+      val = hideStrangeContacts(String(val), given);
       val = truncateText(val, PROMPT_LIMITS.EVAL_DRAFT_CELL_CHARS).trim();
       if (!val) continue;
       if (isNearCopyOfReferences(val, src, label)) continue;
@@ -2110,11 +2106,12 @@ export const executeArchiveDraftSkill = async ({
 
   const finalizeValues = (rawValues, srcRow) => {
     const values = {};
+    const given = [userHint, guidelines, files.section, ...buildContextLines(srcRow)].join("\n"); // 이 학생에 관해 준 글(공통 문구에는 학생 기록이 빠진다)
     for (const label of targetLabels) {
       if (fillEmptyOnly && !isEmptyEval(srcRow?.values?.[label])) continue;
       let val = rawValues?.[label];
       if (val == null) continue;
-      val = maskSensitiveText(String(val)).text;
+      val = hideStrangeContacts(String(val), given);
       val = withoutEvidenceTalk(truncateText(val, PROMPT_LIMITS.ARCHIVE_DRAFT_CELL_CHARS).trim(), admitsNoEvidence);
       if (!val || admitsNoEvidence(val)) continue;
       values[label] = val;
@@ -3003,19 +3000,22 @@ ${documentText || "(본문 없음 — 첨부·이미지만 참고)"}${reviewFind
       );
     }
 
-    const safeReview = {
-      summary: maskSensitiveText(review.summary || "").text,
-      overallLevel: review.overallLevel,
-      items: (review.items || []).map((item) => ({
-        field: String(item.field || "").trim(),
-        level: item.level,
-        comment: maskSensitiveText(item.comment || "").text,
-        suggestion: maskSensitiveText(item.suggestion || "").text,
-        quote: maskSensitiveText(item.quote || "").text,
-        exampleBefore: maskSensitiveText(item.exampleBefore || "").text,
-        exampleAfter: maskSensitiveText(item.exampleAfter || "").text,
-      })),
-    };
+    const safeReview = hideStrangeContacts(
+      {
+        summary: review.summary || "",
+        overallLevel: review.overallLevel,
+        items: (review.items || []).map((item) => ({
+          field: String(item.field || "").trim(),
+          level: item.level,
+          comment: item.comment || "",
+          suggestion: item.suggestion || "",
+          quote: item.quote || "",
+          exampleBefore: item.exampleBefore || "",
+          exampleAfter: item.exampleAfter || "",
+        })),
+      },
+      prompt
+    );
 
     const cut = documentText !== target.text;
     const text = `${formatReviewAsChatText(safeReview)}${cut ? `\n\n${readUpTo(PROMPT_LIMITS.DOCUMENT_READ_CHARS)} 그 뒤는 점검하지 못했습니다.` : ""}`;
@@ -3336,10 +3336,7 @@ ${currentJson || "{}"}
     const gaps = {};
     for (const [fid, val] of Object.entries(parsedByField || {})) {
       if (typeof val === "string") {
-        const aiFill = truncateText(
-          maskSensitiveText(val).text,
-          contentLimit
-        );
+        const aiFill = truncateText(hideStrangeContacts(val, prompt), contentLimit);
         if (Object.prototype.hasOwnProperty.call(docResponseBases, fid)) {
           const base = String(docResponseBases[fid] || "");
           if (base.trim()) {
@@ -3824,19 +3821,20 @@ export const normalizeActivityDraftAccess = (raw) => {
  * 필드·설정·루브릭을 에디터/저장 가능한 형태로 정규화.
  * assessment 모드에서는 rubrics를 만들고 필드 rubricIds에 연결한다.
  * @param {object} parsed
- * @param {{ formType?: string }} [opts]
+ * @param {{ formType?: string, zone?: string, known?: string }} [opts] known은 모델에 준 글. 거기 없는 연락처는 가린다.
  */
 export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
   const maxFields = PROMPT_LIMITS.ACTIVITY_DRAFT_MAX_FIELDS || 40;
   const maxContent = PROMPT_LIMITS.ACTIVITY_DRAFT_FIELD_CONTENT_CHARS || 12000;
   const formType = String(opts.formType || "general").trim();
+  const safe = (value) => hideStrangeContacts(String(value || ""), opts.known || "");
 
   const title = truncateText(
-    maskSensitiveText(String(parsed.title || "")).text,
+    safe(parsed.title),
     PROMPT_LIMITS.ACTIVITY_DRAFT_TITLE_CHARS || 120
   ).trim();
   const description = truncateText(
-    maskSensitiveText(String(parsed.description || "")).text,
+    safe(parsed.description),
     PROMPT_LIMITS.ACTIVITY_DRAFT_DESCRIPTION_CHARS || 2000
   ).trim();
 
@@ -3899,7 +3897,7 @@ export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
   for (const f of rawFields.slice(0, maxFields)) {
     const { type } = readActivityFieldType(f); // 모르는 이름도 빠뜨리지 않고 읽는다(activityFieldType.js)
     const label = truncateText(
-      maskSensitiveText(String(f?.label || "")).text,
+      safe(f?.label),
       200
     ).trim();
     if (!label && type !== "content" && type !== "docResponse") continue;
@@ -3917,10 +3915,7 @@ export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
     let content;
     if (type === "content" || type === "docResponse" || type === "aiChat") {
       content = normalizeDocumentDraftContent(
-        truncateText(
-          maskSensitiveText(String(f?.content || "")).text,
-          maxContent
-        )
+        truncateText(safe(f?.content), maxContent)
       );
     }
 
@@ -4385,7 +4380,7 @@ ${currentSnapshot}
       err.code = AI_ERRORS.EMPTY_RESPONSE;
       throw err;
     }
-    let draft = normalizeActivityDraft(parsed, { formType, zone });
+    let draft = normalizeActivityDraft(parsed, { formType, zone, known: prompt });
     // 설문은 겹치는 문항·섞인 척도를 코드로 세고, 있으면 한 번만 고쳐 쓰게 한다(2026-12-11 실측: 같은 '전반 만족'
     // 문항 두 개). 고친 결과는 문제가 줄고 문항이 줄지 않았을 때만 받는다. 실패하면 처음 초안을 쓴다.
     const repair = activityRepairRequest(draft, formType);
@@ -4408,7 +4403,7 @@ ${currentSnapshot}
         });
         tokenUsage = mergeTokenUsage(tokenUsage, fixed.tokenUsage);
         const fixedParsed = parseActivityDraftResponse(fixed.text || "");
-        const fixedDraft = fixedParsed ? normalizeActivityDraft(fixedParsed, { formType, zone }) : null;
+        const fixedDraft = fixedParsed ? normalizeActivityDraft(fixedParsed, { formType, zone, known: prompt }) : null;
         if (
           fixedDraft?.fields.length >= draft.fields.length &&
           activityDraftProblems(fixedDraft, formType).length <
