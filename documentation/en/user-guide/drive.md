@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-6be68a7e4f45275d -->
+<!-- guide-source-ko: sha256-5c447991161c42d9 -->
 # Drive and sharing outside
 
 Drive is where files stay beside the work, not with a person. Camp files go on the camp board, and your own preparation goes in your own drive. When something has to leave the school, you send a link instead of the file.
@@ -118,6 +118,14 @@ Press “Publish as post” in a file's menu and choose a board. The board's pos
 ### Alter and Drive
 
 Open a file in Drive and press “Alter” to ask questions and get drafts while you look at the file. When Alter writes a document, press “Save to Drive” on its card to keep it in My drive. [Alter](alter.md) explains how to use it.
+
+Teachers can also ask Alter to tidy up files. Nothing changes until you press the button on the confirmation card.
+
+- “Save this document to the March folder in Drive”: The folder is created if it doesn't exist. New files are text files (.md, .txt, .csv).
+- “Rename the meeting notes in Drive to September meeting notes”, “Move it to the Term 2 folder”
+- “Throw away the old plan file in Drive”: It goes to the trash. You can restore it within 30 days.
+
+Alter does not edit the content of a file that is already there. It saves the revised text as a new file.
 
 ## Received files
 

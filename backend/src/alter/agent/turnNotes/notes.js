@@ -187,7 +187,7 @@ export const TURN_NOTES = [
   // 도구가 돌려보내는 것만으로는 다른 도구(학교 자료 찾기)로 돌아가 활동 이름을 물었다(2026-12-29 tc-grade-spoken).
   { id: "grade-here", when: "채점할 답과 점수를 이번 말에 줌", text: (t) => (gradesGiven(t.message) ? GRADE_HERE : "") },
   { id: "score-scale", when: "수행·지필처럼 만점이 다른 점수를 함께 다룸", text: (t) => scoreScaleNote(t.message) },
-  { id: "drive-save", when: "드라이브에 새 파일로 저장해 달라고 함(#3443)", applies: (t) => t.mode === "chat" && hasTool(t, "read_materials"), text: (t) => driveSaveNote(t.message) },
+  { id: "drive-save", when: "드라이브에 새 파일로 저장해 달라고 함(#3443)", applies: (t) => t.mode === "chat" && hasTool(t, "manage_drive"), text: (t) => driveSaveNote(t.message) },
   { id: "score-cap", when: "문항의 점수를 몇 점으로 바꾸라고 함", text: (t) => scoreCapNote(t.message) },
   { id: "score-bands", when: "점수를 등급으로 나누는 기준을 셋 넘게 적음", text: (t) => scoreBandsNote(t.message) },
   { id: "longer", when: "몇 자로 늘려 달라고 함", text: (t) => longerNote(t.message) },

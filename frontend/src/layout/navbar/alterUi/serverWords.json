@@ -76,7 +76,11 @@
     "활동": "activity",
     "마감": "due",
     "제출한 사람": "submitter",
-    "결재 단계": "approvalStep"
+    "결재 단계": "approvalStep",
+    "파일": "file",
+    "폴더": "folder",
+    "새 폴더": "newFolder",
+    "옮길 곳": "moveTo"
   },
   "confirmTitle": {
     "수업 승인": "confirmCourse",

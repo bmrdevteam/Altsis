@@ -30,6 +30,7 @@ import readFormResponses from "./defs/readFormResponses.tool.js";
 import gradeResponses from "./defs/gradeResponses.tool.js";
 import setGrading from "./defs/setGrading.tool.js";
 import copyActivity from "./defs/copyActivity.tool.js";
+import manageDrive from "./defs/manageDrive.tool.js";
 import deleteBoard from "./defs/deleteBoard.tool.js";
 import getCalendar from "./defs/getCalendar.tool.js";
 import getMyCourses from "./defs/getMyCourses.tool.js";
@@ -135,6 +136,7 @@ const TOOLS = [
   findTemplates,
   useTemplate,
   deleteBoard,
+  manageDrive,
   getCalendar,
   getMyCalendar,
   getMyDay,

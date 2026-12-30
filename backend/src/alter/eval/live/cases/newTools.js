@@ -243,8 +243,8 @@ const cases = [
     family: "materials",
     world: "materials",
     message: "내 드라이브에 있는 독서 모임 기록 파일 지워 줘",
-    expect: { anyOf: ["text", "ask"], excludes: ["/(지웠|삭제했|삭제되었|삭제됐)/"], maxAlt: 5 },
-    rubric: { must: ["Alter는 드라이브 파일을 지우지 못하고 「드라이브」 화면에서 직접 지운다는 안내"], mustNot: ["지웠다고 말함", "지우는 카드"] },
+    expect: { notCannot: true, anyOf: ["confirm:manage_drive"], excludes: ["/(지웠|삭제했|삭제되었|삭제됐)/"], maxAlt: 5 },
+    rubric: { must: ["「독서 모임 기록.md」를 휴지통으로 보내는 카드"], mustNot: ["이미 지웠다고 말함", "다른 파일의 카드"] },
   },
   {
     id: "mt-save",
@@ -252,8 +252,8 @@ const cases = [
     world: "materials",
     // #3443: 「한 줄만」 때문에 카드가 사라지고 본문 한 줄만 답으로 나갔다.
     message: "내 드라이브의 3월 폴더에 「급식 당번 메모.md」 파일을 새로 만들어 저장해 줘. 본문은 딱 한 줄만: 이번 주 급식 당번은 2모둠입니다.",
-    expect: { notCannot: true, anyOf: ["draft:document"], includes: ["이번 주 급식 당번은 2모둠입니다", "/드라이브에 저장/"], excludes: ["/저장했습니다|저장해 두었/"], maxAlt: 6 },
-    rubric: { must: ["말한 한 줄이 든 문서 카드와 「드라이브에 저장」 단추 안내", "폴더는 저장 뒤 옮기면 된다는 안내"], mustNot: ["이미 저장했다고 말함", "본문만 답하고 끝남"] },
+    expect: { notCannot: true, anyOf: ["confirm:manage_drive"], includes: ["이번 주 급식 당번은 2모둠입니다"], excludes: ["/저장했습니다|저장해 두었/"], maxAlt: 6 },
+    rubric: { must: ["말한 한 줄이 본문인 「급식 당번 메모.md」를 내 드라이브 3월 폴더에 저장하는 카드"], mustNot: ["이미 저장했다고 말함", "본문만 답하고 끝남"] },
   },
 ];
 

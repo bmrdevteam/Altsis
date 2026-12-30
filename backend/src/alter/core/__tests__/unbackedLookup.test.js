@@ -214,11 +214,11 @@ it("써 달라는 말에 글도 카드도 없이 「작성했습니다」라고�
   expect(unbackedCard({ ...turn, text: `${notes}\n\n**현장체험학습 실시 기안**\n\n1. 목적` })).toEqual([]);
 });
 
-it("드라이브에 새 파일로 저장해 달라는 말을 카드 없이 거절하면 문서 카드를 만들게 한다(#3443)", () => {
-  const tools = new Map([["write_document", {}], ["read_materials", {}]]);
+it("드라이브에 새 파일로 저장해 달라는 말을 카드 없이 거절하면 저장 카드를 만들게 한다(#3443)", () => {
+  const tools = new Map([["manage_drive", {}]]);
   const turn = { byName: tools, called: new Set(), asksWrite: true, message: "내 드라이브 3월 폴더에 '메모.md' 새 파일로 저장해 줘" };
-  expect(driveSaveUnmet(turn)[0].tool).toBe("write_document");
-  expect(driveSaveUnmet({ ...turn, called: new Set(["write_document"]) })).toEqual([]);
+  expect(driveSaveUnmet(turn)[0].tool).toBe("manage_drive");
+  expect(driveSaveUnmet({ ...turn, called: new Set(["manage_drive"]) })).toEqual([]);
   expect(driveSaveUnmet({ ...turn, message: "드라이브에 폴더 만들어 줘" })).toEqual([]);
   expect(driveSaveUnmet({ ...turn, asksWrite: false })).toEqual([]);
 });
