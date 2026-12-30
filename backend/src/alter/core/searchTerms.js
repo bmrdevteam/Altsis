@@ -228,6 +228,19 @@ export const compoundParts = (word, df) => {
 };
 
 /**
+ * 한 글자 낱말로 시작하는 기능 이름(「웹 검색」, 「내 활동」). 한 글자는 searchWords가 버려 「검색」만 남고, 「웹 검색 어떻게 켜?」에
+ * 드라이브의 파일 검색 안내가 왔다(#3223 98·99묶음, 5/5). 자료의 제목 줄에 그 두 낱말이 붙어 나올 때만 이름으로 친다.
+ * @returns {string[]}
+ */
+const shortHeadNames = (query, docs) => {
+  const words = String(query || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const heads = docs.flatMap((text) => text.split("\n").filter((line) => line.startsWith("#")));
+  return words
+    .map((word, i) => (word.length === 1 && words[i + 1]?.length > 1 ? `${word} ${stripEndings(words[i + 1])}` : ""))
+    .filter((name) => name && heads.some((line) => line.includes(name)));
+};
+
+/**
  * 낱말마다 자료에 실제로 쓰인 가장 긴 꼴을 고르고 무게를 매긴다.
  * "시간표"가 자료에 있으면 "시간"이 아니라 "시간표"로 센다(2026-12-11: "시간"으로 세어 시간표 안내를 못 찾음).
  * 무게는 1 + ln(전체 묶음 수 / 그 꼴이 나온 묶음 수): 어디에나 나오는 낱말("초안")보다 드문 낱말이 크다.
@@ -250,6 +263,7 @@ export const termWeights = (query, texts) => {
     weights.set(form, plain || GENERIC_TERMS.has(form) ? 1 : 1 + Math.log(total / count));
     if (plain) actions.add(form);
   };
+  for (const name of shortHeadNames(query, docs)) add(name, df(name));
   words.forEach(({ full, short }, index) => {
     // "알림 끄기", "시간표 바꾸기"처럼 이름씨 뒤 마지막 "~기"는 할 일이지 기능 이름이 아니다. 드물어서 무게가 커도
     // 주제로 잡으면 그 말이 든 다른 안내("토큰 끄기")를 고른다(2026-12-11: 알림 끄기 → 외부 AI 연결 안내).

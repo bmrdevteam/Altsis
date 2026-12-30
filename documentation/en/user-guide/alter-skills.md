@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-0a2870a8719e3b5c -->
+<!-- guide-source-ko: sha256-5b1b0270f7013504 -->
 # Alter skills
 
 Sometimes you know what you want to say, but the first sentence will not come. A skill writes a first draft that fits the screen you have open: a notice, a syllabus, an evaluation, an activity, or slides. You do the choosing, the cutting, and the adding. If you keep asking for the same thing, save it as “My skill”.
@@ -29,7 +29,7 @@ To switch to another skill or turn it off, press the skill's name in the message
 
 Start with a new post open on a board. The document skill is already chosen.
 
-1. Press the star button. On the “Document draft” card, check the document type and the guidelines. If one is not right, press that line and change it.
+1. Press the star button. On the “Document draft” card, check the document type and the guidelines. If one is not right, press that line and change it. If you do not choose a type, Alter picks one that fits what you type.
 2. In the message box, write what the post is about and who it is for.
 3. Send it. Your message goes together with the settings on the card, and Alter starts writing at once. While it writes, the card shows what it is reading.
 4. Press the draft card and read the whole text.
@@ -37,7 +37,7 @@ Start with a new post open on a board. The document skill is already chosen.
 
 ![The settings card for a document draft](/guide-images/en/1-17-1.webp)
 
-“Guidelines” are the writing standards your school has set. If they are already linked, Alter follows them even if you do not choose any. If you forget to say what the text is about, Alter does not make something up. It asks you. Write your answer on the card or in the message box, and it goes on writing. What you choose on the card and what you type in the message box go together. On a phone, press the draft card and the text fills the screen.
+On a course board, Alter also reads the subject, the syllabus, and the titles of earlier activities. It does not read student responses. “Guidelines” are the writing standards your school has set. If they are already linked, Alter follows them even if you do not choose any. If you forget to say what the text is about, Alter does not make something up. It asks you. Write your answer on the card or in the message box, and it goes on writing. What you choose on the card and what you type in the message box go together. On a phone, press the draft card and the text fills the screen.
 
 ![Press the draft card (left) to open the whole text (right)](/guide-images/en/1-17-2.webp)
 

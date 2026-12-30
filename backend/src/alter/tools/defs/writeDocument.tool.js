@@ -198,7 +198,7 @@ const EDIT_AGAIN =
 const OWN_SLIP = "문서는 카드로 나갔으니 바로 답하면 됩니다. 방금 쓴 본문에 오타나 틀린 값이 있는 것을 스스로 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 한 번 더 부르세요.";
 
 /** 고칠 본문: 이번 턴에 이미 고쳤으면 그 본문, 아니면 앞 턴의 문서. */
-const sameName = (a, b) => Boolean(b) && String(a).replace(/\s+/g, "") === String(b).replace(/\s+/g, "");
+export const sameName = (a, b) => Boolean(b) && String(a).replace(/\s+/g, "") === String(b).replace(/\s+/g, "");
 export const openDocOf = (ctx) => ctx?.turnFacts?.docNow || ctx?.priorDoc || null;
 
 /** 본문 없이 이름만 되풀이한 문서. 「placeholder」 한 낱말뿐인 카드가 진짜 보고서 앞에 하나 더 나갔다(2026-12-29 ch-07a). */

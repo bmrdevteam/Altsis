@@ -11,7 +11,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { charCountNote } from "../../core/answerCare.js";
 import { addedCountLine } from "../../core/charCount.js";
 import { editMissText, editPass } from "../../core/editPass.js";
-import writeDocument, { openDocOf } from "./writeDocument.tool.js";
+import writeDocument, { openDocOf, sameName } from "./writeDocument.tool.js";
 
 /** 바꿀 글에서 새로 넣은 줄만. 자리를 잡으려고 옮긴 앞 문서의 줄은 뺀다. */
 const newLines = ({ find, replace }) => {
@@ -35,6 +35,20 @@ const meantDoc = ({ priorDoc: prior, turnFacts: facts = {} }, open, edits) => {
     .find((one) => holdsAll(one, edits)) || null;
 };
 
+/** title로 부른 이 대화의 문서. 이 턴에 이미 고친 것이면 고친 판. 없으면 null. */
+const calledDoc = ({ priorDoc: prior, turnFacts: facts = {} }, title) => {
+  const one = [prior, ...(prior?.others || [])].find((doc) => doc && sameName(doc.title, title));
+  return one ? { title: one.title, content: facts.docsNow?.[one.title] ?? one.content } : null;
+};
+const titlesOf = (prior) => [prior, ...(prior?.others || [])].filter(Boolean).map((one) => `「${one.title}」`).join(", ");
+const noSuch = (prior) => `그 제목의 문서가 이 대화에 없습니다. 있는 문서: ${titlesOf(prior)}. title에 그대로 적어 다시 부르세요.`;
+
+/** 같은 고침이 들어갈, 이 턴에 아직 고치지 않은 다른 문서. 모두 고치라는 말이면 이어서 부르게 이름을 준다. */
+const alsoLine = ({ priorDoc: prior, turnFacts: facts = {} }, edits) => {
+  const left = [prior, ...(prior?.others || [])].filter((one) => one && edits.length && !(one.title in (facts.docsNow || {})) && holdsAll(one, edits));
+  return left.length ? `같은 글이 든 다른 문서가 있습니다: ${left.map((one) => `「${one.title}」`).join(", ")}. 사용자가 그 문서도 고치라고 했으면 title을 적어 문서마다 이어서 부르고, 아니면 두세요.` : "";
+};
+
 const NO_DOC = "이 대화에는 고칠 문서가 없습니다. 새 문서면 write_document로 쓰세요.";
 /** write_document의 되돌림은 전체를 다시 쓰라고 한다. 여기서는 고친 본문을 들고 있으니 틀린 줄만 받는다(두 말이 함께 나가면 서로 어긋난다). */
 const WHOLE_AGAIN = "문서 전체로 다시 부르세요";
@@ -49,6 +63,7 @@ export default defineTool({
   makes: "이 대화의 글 문서 고친 판",
   input: z
     .object({
+      title: z.string().max(200).optional().describe("고칠 문서의 제목. 문서가 여럿이면 꼭 적고, 모두 고치라면 문서마다 한 번씩 부름"),
       edits: z
         .array(z.object({ find: z.string().min(1), replace: z.string() }).strict())
         .max(40)
@@ -68,7 +83,11 @@ export default defineTool({
     const open = openDocOf(given);
     if (!open) return { summary: NO_DOC, error: NO_DOC, redo: true, redoWith: "write_document" };
     const edits = Array.isArray(rawArgs.edits) ? rawArgs.edits : [];
-    const meant = meantDoc(given, open, edits);
+    // 세 글을 모두 고치라는 말에 가장 나중 글만 고쳤다: 어느 문서인지 말할 칸이 없었다(#3223 89·90묶음, 6번 가운데 4번).
+    const name = String(rawArgs.title || "").trim();
+    const called = name && !sameName(name, open.title) ? calledDoc(given, name) : null;
+    if (name && !called && !sameName(name, open.title) && given.priorDoc?.others?.length) return { summary: noSuch(given.priorDoc), error: noSuch(given.priorDoc), redo: true };
+    const meant = called || (name ? null : meantDoc(given, open, edits));
     if (meant && given.turnFacts) Object.assign(given.turnFacts, { docNow: null, editsDone: [], editTail: "", editRetried: false });
     const doc = meant || open;
     const ctx = meant ? { ...given, priorDoc: meant } : given;
@@ -89,7 +108,9 @@ export default defineTool({
     if (!out?.redo) {
       Object.assign(facts, { editsDone: [], editTail: "", docsNow: { ...facts.docsNow, [doc.title]: facts.docNow?.content ?? content } });
       const counted = charCountNote(ctx.userMessage ?? ctx.message) ? addedCountLine([...edits.map(newLines), end]) : "";
-      return counted ? { ...out, summary: `${out.summary} ${counted}` } : out;
+      const also = alsoLine(given, edits);
+      const told = also ? { ...out, guide: [also, out.guide].filter(Boolean).join(" ") } : out;
+      return counted ? { ...told, summary: `${out.summary} ${counted}` } : told;
     }
     if (out.redoWith || !ctx.turnFacts) return out;
     // 셈·분량이 틀려 돌려보낼 때도 바꾼 본문을 들고 있어, 모델이 틀린 곳만 이어서 고친다.
