@@ -13,6 +13,9 @@ import { DEFAULT_TIME_ZONE, dateOnlyKey, dayKey, fromWallClock as fromWall, wall
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** 일정 하나를 한 번에 펼치는 회차 상한. 조회 기간에서 가까운 회차부터 세므로 오래전에 시작한 반복도 지금 회차가 나온다. */
+const MAX_OCCURRENCES = 5000;
+
 const dayStartOf = (key, zone) => fromWall(new Date(`${key}T00:00:00.000Z`), zone);
 /** 그 학교 날짜의 마지막 순간(다음 날 0시 1ms 전). 서머타임이 바뀌는 날은 하루가 23·25시간이다. */
 const dayEndOf = (key, zone) => new Date(fromWall(new Date(Date.parse(`${key}T00:00:00.000Z`) + DAY_MS), zone).getTime() - 1);
@@ -41,7 +44,7 @@ const exdateSet = (event, zone) => new Set((event?.recurrence?.exdates || []).ma
  * @param {{ start: Date|string, end: Date|string, recurrence?: { type?: string, endDate?: Date|string|null, days?: number[] } }} event
  * @param {Date} queryStart
  * @param {Date} queryEnd
- * @param {{ max?: number, zone?: string }} [options] max: 회차 상한(없으면 기간 안 전부), zone: 학교 시간대(없으면 서울)
+ * @param {{ max?: number, zone?: string }} [options] max: 회차 상한(없으면 MAX_OCCURRENCES까지), zone: 학교 시간대(없으면 서울)
  * @returns {Array<{ start: Date, end: Date }>} 기간과 겹치는 회차. 반복이 아니면 그 일정 하나(겹칠 때).
  */
 export const recurrenceSpans = (event, queryStart, queryEnd, { max = Infinity, zone = DEFAULT_TIME_ZONE } = {}) => {
@@ -118,7 +121,7 @@ const expandSpans = (event, queryStart, queryEnd, { max = Infinity, zone = DEFAU
   const spans = [];
 
   // 매주 + 요일 목록: 주 단위로 돌며 요일마다 한 회차(화면 API와 같은 비교).
-  const days = Array.isArray(event.recurrence.days) ? event.recurrence.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
+  const days = Array.isArray(event.recurrence.days) ? [...new Set(event.recurrence.days)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
   if (type === "weekly" && days.length > 0) {
     const startWall = toWall(eventStart, zone);
     const startDateOnly = fromWall(wallMidnight(startWall), zone);
@@ -126,7 +129,8 @@ const expandSpans = (event, queryStart, queryEnd, { max = Infinity, zone = DEFAU
     const from = toWall(new Date(Math.max(startDateOnly.getTime(), queryStart.getTime())), zone);
     let weekStart = wallMidnight(from);
     weekStart = new Date(weekStart.getTime() - weekStart.getUTCDay() * DAY_MS);
-    while (fromWall(weekStart, zone) <= effectiveEnd && spans.length < max) {
+    const limit = Math.min(max, MAX_OCCURRENCES);
+    for (let week = 0; week < MAX_OCCURRENCES && spans.length < limit && fromWall(weekStart, zone) <= effectiveEnd; week += 1) {
       for (const day of days) {
         const instanceWall = new Date(weekStart.getTime() + day * DAY_MS);
         const instanceDate = fromWall(instanceWall, zone);
@@ -137,14 +141,14 @@ const expandSpans = (event, queryStart, queryEnd, { max = Infinity, zone = DEFAU
       }
       weekStart = new Date(weekStart.getTime() + 7 * DAY_MS);
     }
-    return spans.sort((a, b) => a.start - b.start).slice(0, max);
+    return spans.sort((a, b) => a.start - b.start).slice(0, limit);
   }
 
   // 매일·매달·요일 없는 매주: k번째 회차를 늘 첫 회차에서 센다(#2535). 앞 회차에 한 달을 더하면
   // 31일 일정이 2월에 3월 3일로 넘어가고 그 뒤로 3일에 머물렀다. 그달에 없는 날이면 그달 마지막 날.
   const startWall = toWall(eventStart, zone);
   const first = firstIndexNear(startWall, type, toWall(new Date(queryStart.getTime() - duration), zone));
-  for (let k = first; k < first + 5000 && spans.length < max; k += 1) {
+  for (let k = first; k < first + MAX_OCCURRENCES && spans.length < max; k += 1) {
     const wall = nthWall(startWall, type, k);
     if (!wall) break;
     const current = fromWall(wall, zone);

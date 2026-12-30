@@ -86,4 +86,36 @@ describe("recurrenceSpans (화면 API와 Alter가 함께 쓰는 반복 펼치기
     // 오래된 반복도 기간 안 회차만 같은 값으로
     expect(stamps(recurrenceSpans(event, kst("2027-03-01T00:00:00"), kst("2027-03-31T23:59:59")))).toEqual([kst("2027-03-31T10:00:00").toISOString()]);
   });
+
+  test("요일을 고른 매주 반복도 회차 상한에서 멈춘다", () => {
+    const event = {
+      start: kst("2026-12-07T16:00:00"),
+      end: kst("2026-12-07T17:00:00"),
+      recurrence: { type: "weekly", days: [1, 3], endDate: null },
+    };
+    const spans = recurrenceSpans(event, kst("2026-12-01T00:00:00"), new Date("9999-12-31T00:00:00Z"));
+    expect(spans).toHaveLength(5000);
+    expect(spans[0].start).toEqual(kst("2026-12-07T16:00:00"));
+  });
+
+  test("오래전에 시작한 반복도 상한과 무관하게 조회 기간의 회차가 나온다", () => {
+    // 1900-01-01은 월요일. 매주 월~금이면 2026년까지 회차가 상한(5000)을 훨씬 넘는다.
+    const event = {
+      start: new Date("1900-01-01T07:00:00Z"),
+      end: new Date("1900-01-01T08:00:00Z"),
+      recurrence: { type: "weekly", days: [1, 2, 3, 4, 5], endDate: null },
+    };
+    const range = [kst("2026-12-07T00:00:00"), kst("2026-12-13T23:59:59")];
+    expect(recurrenceSpans(event, ...range)).toHaveLength(5);
+    expect(recurrenceSpans({ ...event, recurrence: { type: "daily", endDate: null } }, ...range)).toHaveLength(7);
+  });
+
+  test("같은 요일이 여러 번 저장돼 있어도 회차는 하나다", () => {
+    const event = {
+      start: kst("2026-12-07T16:00:00"),
+      end: kst("2026-12-07T17:00:00"),
+      recurrence: { type: "weekly", days: [1, 1, 1], endDate: null },
+    };
+    expect(recurrenceSpans(event, kst("2026-12-07T00:00:00"), kst("2026-12-13T23:59:59"))).toHaveLength(1);
+  });
 });

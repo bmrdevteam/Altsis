@@ -153,7 +153,7 @@ GET /api/calendar-events
 | 파라미터 | 타입 | 필수 | 설명 |
 |----------|------|------|------|
 | `startDate` | `string` (ISO 8601) | O | 조회 시작일 |
-| `endDate` | `string` (ISO 8601) | O | 조회 종료일 |
+| `endDate` | `string` (ISO 8601) | O | 조회 종료일. `startDate`부터 366일까지 |
 | `scope` | `string` | X | `"school"` 또는 `"personal"`. 미지정 시 전체 |
 | `school` | `ObjectId` | X | 학교 ID 필터 |
 | `user` | `ObjectId` | X | 대상 사용자 ID (미지정 시 로그인 사용자) |
@@ -216,6 +216,7 @@ GET /api/calendar-events?startDate=2024-03-01T00:00:00.000Z&endDate=2024-03-31T2
 | 상태 코드 | 메시지 | 설명 |
 |-----------|--------|------|
 | `400` | `FIELD_REQUIRED(startDate)` | `startDate` 또는 `endDate` 누락 |
+| `400` | `FIELD_INVALID(startDate)`, `FIELD_INVALID(endDate)` | 날짜 형식이 틀리거나 조회 기간이 366일을 넘음 |
 | `400` | `FIELD_INVALID(scope)`, `FIELD_INVALID(user)` | `scope`나 `user`의 형식이 틀림 |
 | `403` | `PERMISSION_DENIED` | 학부모 전용 계정이 자녀가 아닌 사용자를 지정 |
 
