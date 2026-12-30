@@ -46,7 +46,7 @@ const DRAW = {
 export const exemplarText = (kind) => {
   const { title, meta, blocks } = EXEMPLARS[kind].content;
   return [
-    `# ${title}`,
+    `제목: ${title}`,
     meta.join(" · "),
     ...blocks.map((block) => DRAW[block.kind](block)),
   ].join("\n\n");
@@ -59,7 +59,7 @@ export const exemplarKind = (request) => {
 };
 
 const RULE = `본받을 것은 짜임, 자세한 정도, 말투입니다. 견본의 학교·사람·장소·날짜·수·활동은 이번 일과 상관없으니 한 가지도 옮기지 않습니다.
-사용자가 꼴이나 항목, 분량을 정했으면 그것이 먼저입니다. 견본에 있는 항목이라도 이번에 받은 사실이 없으면(설문, 예산, 원인, 담당, 기한, 회신서 등) 지어내지 말고 그 항목을 두지 않습니다. 받은 사실은 빠짐없이 씁니다.`;
+사용자가 꼴이나 항목, 분량을 정했으면 그것이 먼저입니다. 견본에 있는 항목이라도 이번에 받은 사실이 없으면(설문, 예산, 원인, 담당, 기한, 회신서 등) 지어내지 말고 그 항목을 두지 않습니다. 「(선생님이 채움)」 같은 빈 줄로도 남기지 않습니다. 받은 사실은 빠짐없이 쓰되, 맨 앞 요약 말고는 같은 내용을 두 번 적지 않습니다.`;
 
 /** 견본 한 편과 본받는 법. 맞는 견본이 없으면 "". */
 export const exemplarNote = (request) => {

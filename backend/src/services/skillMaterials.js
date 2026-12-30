@@ -7,7 +7,10 @@
  */
 import mongoose from "mongoose";
 import { AltForm, Board, Season, Syllabus } from "../models/index.js";
-import { extractSyllabusInputFields, readSyllabusInfoValue } from "./aiPromptPolicy.js";
+import {
+  extractSyllabusInputFields,
+  readSyllabusInfoValue,
+} from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import { boardAccess } from "./boardAccess.js";
 
@@ -16,12 +19,19 @@ const PAST_FORMS = 4;
 const PAST_FIELDS = 6;
 const LABEL_MAX = 60;
 
-const flat = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const flat = (text, max) =>
+  String(text ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 
 const courseLines = (syllabus, fields) => {
   if (!syllabus) return [];
   const plan = fields
-    .map((field) => ({ name: field.name, value: readSyllabusInfoValue(syllabus.info || {}, field) }))
+    .map((field) => ({
+      name: field.name,
+      value: readSyllabusInfoValue(syllabus.info || {}, field),
+    }))
     .filter(({ value }) => typeof value === "string" && value.trim())
     .map(({ name, value }) => `- ${name}: ${value.trim()}`)
     .join("\n");
@@ -32,26 +42,65 @@ const courseLines = (syllabus, fields) => {
 };
 
 const pastLine = (form) => {
-  const asked = (form.fields || []).filter((field) => field.type !== "content" && field.label).slice(0, PAST_FIELDS);
+  const asked = (form.fields || [])
+    .filter((field) => field.type !== "content" && field.label)
+    .slice(0, PAST_FIELDS);
   return `- 「${flat(form.title, LABEL_MAX)}」${asked.length ? `: ${asked.map((field) => flat(field.label, LABEL_MAX)).join(" / ")}` : ""}`;
 };
 
 /** 읽은 자료를 한 글로. 아무것도 없으면 "". */
-export const materialText = ({ syllabus = null, fields = [], forms = [] } = {}) =>
-  maskSensitiveText([...courseLines(syllabus, fields), ...(forms.length ? [`이 보드에서 앞서 한 활동(최근 것부터):\n${forms.map(pastLine).join("\n")}`] : [])].join("\n\n")).text;
+export const materialText = ({
+  syllabus = null,
+  fields = [],
+  forms = [],
+} = {}) =>
+  maskSensitiveText(
+    [
+      ...courseLines(syllabus, fields),
+      ...(forms.length
+        ? [
+            `이 보드에서 앞서 한 활동(최근 것부터):\n${forms.map(pastLine).join("\n")}`,
+          ]
+        : []),
+    ].join("\n\n"),
+  ).text;
 
 /** @returns {Promise<string>} 보드가 없거나 읽을 수 없거나 실패하면 "". 자료를 못 읽어도 초안은 쓴다. */
 export const loadBoardMaterial = async ({ academyId, user, boardId }) => {
   if (!academyId || !user || !mongoose.isValidObjectId(boardId)) return "";
   try {
     const board = await Board(academyId).findById(boardId);
-    if (!board || board.isActive === false || !(await boardAccess(academyId, board, user)).canRead) return "";
+    if (
+      !board ||
+      board.isActive === false ||
+      !(await boardAccess(academyId, board, user)).canRead
+    )
+      return "";
     const [syllabus, forms] = await Promise.all([
-      board.syllabus ? Syllabus(academyId).findById(board.syllabus).select("classTitle subject info season").lean() : null,
-      AltForm(academyId).find({ board: board._id, isActive: true, isDraft: { $ne: true } }).select("title fields.label fields.type").sort({ createdAt: -1 }).limit(PAST_FORMS).lean(),
+      board.syllabus
+        ? Syllabus(academyId)
+            .findById(board.syllabus)
+            .select("classTitle subject info season")
+            .lean()
+        : null,
+      AltForm(academyId)
+        .find({ board: board._id, isActive: true, isDraft: { $ne: true } })
+        .select("title fields.label fields.type")
+        .sort({ createdAt: -1 })
+        .limit(PAST_FORMS)
+        .lean(),
     ]);
-    const season = syllabus ? await Season(academyId).findById(syllabus.season).select("formSyllabus").lean() : null;
-    return materialText({ syllabus, fields: extractSyllabusInputFields(season?.formSyllabus), forms });
+    const season = syllabus
+      ? await Season(academyId)
+          .findById(syllabus.season)
+          .select("formSyllabus")
+          .lean()
+      : null;
+    return materialText({
+      syllabus,
+      fields: extractSyllabusInputFields(season?.formSyllabus),
+      forms,
+    });
   } catch {
     return "";
   }

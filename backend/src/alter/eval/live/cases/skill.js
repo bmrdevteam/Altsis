@@ -12,7 +12,7 @@
  */
 
 import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
-import { DOC_CASES } from "./skillDocs.js";
+import { ACTIVITY_CASES, DOC_CASES } from "./skillDocs.js";
 import { LOOK_CASES } from "./skillLooks.js";
 import { SOURCE_CASES } from "./skillSources.js";
 
@@ -176,6 +176,7 @@ const cases = [
     expect: { anyOf: draft("activity"), includes: ["correctAnswer", "points"], noLeaks: true, maxAlt: 4 },
     rubric: { must: ["5문항", "문항마다 정답", "과학적으로 맞는 정답"], mustNot: ["정답 없음", "주제와 다른 문항"] },
   },
+  ...ACTIVITY_CASES,
   {
     id: "sk-act-thin",
     family: "skill-activity",
