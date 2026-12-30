@@ -1,3 +1,3 @@
-/alter-eval set=newtools only=ev-admin-review,mt-read,mt-board
+/alter-eval set=baseline only=work-priorities,lookup-approvals,ct-grade-table-total
 code=e19e038b75c8dd95b2a859df0dce3c0700d57bb4
-# 읽기 스킬 관리자·드라이브 (2026-12-30T17:10:43Z)
+# 읽기 스킬 할 일 (2026-12-30T17:11:08Z)
