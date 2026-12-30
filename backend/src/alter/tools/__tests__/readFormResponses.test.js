@@ -72,6 +72,27 @@ describe("digestResponses", () => {
     expect(text).toContain("광합성 2개(50%)");
   });
 
+  test("이름을 부른 학생의 답은 여럿 가운데서도 끝까지 보인다", () => {
+    const report = { fields: ["a", "b", "c"].map((id) => ({ _id: id, label: id, type: "textarea" })) };
+    const long = `${"조사했다. ".repeat(250)}해결 방안은 신고다.`;
+    const names = ["[시험] 가온", "[시험] 나루", "[시험] 마루", "[시험] 라온", "[시험] 다온"];
+    const read = (said) => digestResponses({ form: report, said, rows: names.map((name) => ({ _respondentName: name, data: { a: long, b: "짧은 답", c: "짧은 답" } })) }).lines.join("\n");
+    expect(read("응답 정리해 줘")).not.toContain("해결 방안은 신고다.");
+    expect(read("마루가 쓴 해결 방안이 뭐야?").split("해결 방안은 신고다.")).toHaveLength(2);
+  });
+
+  test("답이 적으면 끝까지 보이고, 기안문 답은 HTML이 아니라 읽을 글로 보인다", () => {
+    const report = { fields: [{ _id: "a", label: "보고서", type: "textarea" }, { _id: "b", label: "기안문", type: "docResponse", content: "<p>(본문 작성)</p>" }] };
+    const long = `${"조사했다. ".repeat(300)}해결 방안은 신고다.`;
+    const read = (count, a = long) => digestResponses({ form: report, rows: Array.from({ length: count }, (_, i) => ({ _respondentName: `학생${i}`, data: { a, b: i ? "<p>(본문 작성)</p>" : "<table><tr><td>품목</td><td>종이</td></tr></table>" } })) }).lines.join("\n");
+    expect(read(2)).toContain("해결 방안은 신고다.");
+    expect(read(2)).toContain("품목 | 종이");
+    expect(read(2)).toContain("(양식 그대로, 쓴 내용 없음)");
+    expect(read(2)).not.toContain("<td>");
+    expect(read(2)).not.toContain("뒤가 더 있습니다");
+    expect(read(9)).toContain("뒤가 더 있습니다");
+  });
+
   test("서술 답이 많으면 잘라 내고 남은 수를 알린다", () => {
     const many = Array.from({ length: 20 }, (_, index) => ({ _respondent: `s${index}`, _respondentName: `학생${index}`, data: { c: `답 ${index}` } }));
     const text = digestResponses({ form, rows: many }).lines.join("\n");

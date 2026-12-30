@@ -100,8 +100,8 @@ export const PROMPT_LIMITS = {
   DOCUMENT_DRAFT_CURRENT_CHARS: 10000,
   /** 문서 초안: 첨부/자료 최대 글자 */
   DOCUMENT_DRAFT_SOURCE_CHARS: 12000,
-  /** 문서 초안: 교사 요청 문구 최대 글자 */
-  DOCUMENT_DRAFT_USER_HINT_CHARS: 2000,
+  /** 문서 초안: 교사 요청 문구 최대 글자. 채팅에서는 붙여 넣은 메모·회의 기록이 요청에 함께 온다. 2,000자에서 자르면 뒤쪽이 말없이 빠진다 */
+  DOCUMENT_DRAFT_USER_HINT_CHARS: 8000,
   /** 문서 초안: 제목 최대 글자 */
   DOCUMENT_DRAFT_TITLE_CHARS: 120,
   /** 문서 점검: 본문 상한 (문서함 직렬화·chat 스냅샷과 맞춤) */
@@ -117,7 +117,7 @@ export const PROMPT_LIMITS = {
   /** 양식 응답 초안: 첨부/자료 최대 글자 */
   FORM_RESPONSE_DRAFT_SOURCE_CHARS: 12000,
   /** 양식 응답 초안: 요청 문구 최대 글자 */
-  FORM_RESPONSE_DRAFT_USER_HINT_CHARS: 2000,
+  FORM_RESPONSE_DRAFT_USER_HINT_CHARS: 8000,
   /** 활동 초안: 필드 최대 개수 */
   ACTIVITY_DRAFT_MAX_FIELDS: 40,
   /** 활동 초안: 필드 content 최대 글자 */
@@ -127,7 +127,7 @@ export const PROMPT_LIMITS = {
   /** 활동 초안: 첨부/자료 최대 글자 */
   ACTIVITY_DRAFT_SOURCE_CHARS: 12000,
   /** 활동 초안: 교사 요청 문구 최대 글자 */
-  ACTIVITY_DRAFT_USER_HINT_CHARS: 2000,
+  ACTIVITY_DRAFT_USER_HINT_CHARS: 8000,
   /** 활동 초안: 제목 최대 글자 */
   ACTIVITY_DRAFT_TITLE_CHARS: 120,
   /** 활동 초안: 설명 최대 글자 */
@@ -137,7 +137,7 @@ export const PROMPT_LIMITS = {
   /** 관리자 양식 초안: 첨부/자료 최대 글자 */
   FORM_DRAFT_SOURCE_CHARS: 12000,
   /** 관리자 양식 초안: 교사 요청 문구 최대 글자 */
-  FORM_DRAFT_USER_HINT_CHARS: 2000,
+  FORM_DRAFT_USER_HINT_CHARS: 8000,
   /** 채점 초안: 교사 요청 문구 최대 글자 */
   ASSESSMENT_GRADE_USER_HINT_CHARS: 2000,
   /** 채점 초안: 필드 코멘트 최대 글자 */
@@ -191,7 +191,7 @@ export const FEATURE_PROFILES = {
   documentDraft: {
     feature: "document_draft",
     temperature: 0.45,
-    maxTokens: 8192,
+    maxTokens: 12288,
   },
   formResponseDraft: {
     feature: "form_response_draft",

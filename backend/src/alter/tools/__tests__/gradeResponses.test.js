@@ -67,6 +67,22 @@ describe("평가 활동 채점", () => {
     expect(out.summary).not.toContain("재미있었나요");
   });
 
+  test("긴 답을 자르지 않고, 다 못 담으면 학생 수를 줄여 나머지 이름을 알린다", async () => {
+    const long = `${"조사한 내용입니다. ".repeat(500)}해결 방안은 신고입니다.`;
+    const rows = ["가람", "나래", "다온"].map((name, i) => row(`${i + 1}`.repeat(24), name, { q1: long, q2: "짧은 답" }));
+    const out = await gradeResponses.propose(ctx({ deps: { findSheetRows: async (req, res) => res.status(200).send({ rows }) } }), { activity: "광합성 탐구" });
+    expect(out.summary).toContain("해결 방안은 신고입니다.");
+    expect(out.summary).toContain("앞 2명만 보입니다. 나머지(다온)는");
+    expect(out.summary.length).toBeLessThan(18_000);
+  });
+
+  test("파일로만 낸 답은 읽지 못했다고 알리고, 루브릭으로 매긴 문항도 채점한 것으로 센다", async () => {
+    const rows = [row("1".repeat(24), "가람", { q1: { url: "https://x/a.pdf", originalName: "a.pdf" }, q2: "답", _assessment: { byField: { q2: { byRubric: { r1: { levelId: "l1" } } } } } })];
+    const out = await gradeResponses.propose(ctx({ deps: { findSheetRows: async (req, res) => res.status(200).send({ rows }) } }), { activity: "광합성 탐구" });
+    expect(out.summary).toContain("파일로 낸 답이라 읽지 못함");
+    expect(out.summary).toContain("채점 1/2");
+  });
+
   test("점수·수준·코멘트를 카드에 학생별로 적고 활동 id로 고정한다", async () => {
     const out = await gradeResponses.propose(ctx(), {
       activity: "광합성 탐구",

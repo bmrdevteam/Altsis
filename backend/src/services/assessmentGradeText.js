@@ -6,7 +6,7 @@
  * 그래서 답은 읽기용 글로 바꿔 넉넉히 싣고, 못 읽은 것은 코드가 선생님에게 알리며, 선생님에게 할 말은 칸을 따로 둔다.
  */
 import { directiveIn } from "./aiAlterPublic.js";
-import { docResponseReadingText } from "./docResponseText.js";
+import { readAnswer } from "./docResponseText.js";
 
 const ANSWER_CHARS = 12_000;
 const NOTE_CHARS = 200;
@@ -24,21 +24,9 @@ const rubricsOf = (form, field) => {
   return (form.rubrics || []).filter((one) => ids.includes(String(one.id)));
 };
 
-const isUpload = (value) => Boolean(value && typeof value === "object" && (value.url || value.key || value.originalName));
-
-/** 학생의 답 하나를 읽을 글로. 손대지 않은 문서 양식은 쓰지 않은 것이고, 파일만 낸 답은 모델이 읽지 못한다. */
-export const readAnswer = (field, value) => {
-  const parts = (Array.isArray(value) ? value : [value]).filter((one) => one !== undefined && one !== null && one !== "");
-  if (parts.length && parts.every(isUpload)) return { text: "", unread: true, clipped: false };
-  const said = parts.map((one) => (typeof one === "object" ? JSON.stringify(one) : String(one))).join(", ");
-  const reads = field.type === "docResponse" ? docResponseReadingText(said) : said.trim();
-  const text = field.type === "docResponse" && reads === docResponseReadingText(field.content || "") ? "" : reads;
-  return { text: text.slice(0, ANSWER_CHARS), unread: false, clipped: text.length > ANSWER_CHARS };
-};
-
 /** 이 응답에서 읽은 답과, 채점에서 빼거나 선생님에게 알릴 것. */
 export const readRow = (fields, data = {}) => {
-  const answers = fields.map((field) => ({ field, ...readAnswer(field, data?.[fieldIdOf(field)]) }));
+  const answers = fields.map((field) => ({ field, ...readAnswer(field, data?.[fieldIdOf(field)], ANSWER_CHARS) }));
   return { answers, unread: answers.filter((one) => one.unread), clipped: answers.filter((one) => one.clipped), directed: answers.filter((one) => directiveIn(one.text)) };
 };
 

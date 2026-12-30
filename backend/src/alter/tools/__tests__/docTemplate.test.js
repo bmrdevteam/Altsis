@@ -38,8 +38,10 @@ describe("문서를 쓰기 전에 틀을 찾는다", () => {
   });
 
   it("시험 문항은 정답 번호를 섞으라고 하고, 앞 시험지를 고치는 턴에도 말한다", async () => {
-    expect(await loadDocTemplate(ctx(), "객관식 4문항 시험지 만들어 줘")).toContain("정답 번호");
-    expect(await loadDocTemplate(ctx(), "객관식 4문항 시험지 만들어 줘")).toContain("「정답과 해설 (교사용)」");
+    const { facts } = await loadDocTemplate(ctx(), "객관식 4문항 시험지 만들어 줘");
+    expect(facts).toContain("정답 번호가 한 번호에 몰리지 않게");
+    expect(facts).toContain("「정답과 해설 (교사용)」");
+    expect(facts).toContain("</견본>");
     expect(await loadDocTemplate({ ...ctx(), priorDoc: { title: "형성평가 문항" } }, "객관식 문항 B형도 만들어 줘")).toContain("형마다");
   });
 

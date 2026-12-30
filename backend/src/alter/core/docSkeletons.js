@@ -8,7 +8,12 @@ import { contractFor } from "./docContracts.js";
 const NAMED = Object.freeze([
   { kind: "assessment-plan", word: "수행평가", also: "계획" },
   { kind: "assessment-plan", word: "평가계획", also: "" },
+  // 학생에게 나누어 주는 과제 안내. 「안내문」이라고 해도 가정통신문이 아니다.
+  { kind: "task", word: "수행평가", also: "안내" },
+  { kind: "task", word: "수행평가", also: "과제" },
+  { kind: "task", word: "수행평가", also: "기준표" },
   { kind: "exam", word: "시험지", also: "" },
+  { kind: "exam", word: "평가지", also: "", not: "평가지표" },
   { kind: "exam", word: "형성평가", also: "문항" },
   { kind: "exam", word: "지필", also: "문항" },
   { kind: "exam", word: "객관식", also: "문항" },
@@ -18,6 +23,14 @@ const NAMED = Object.freeze([
   { kind: "event-plan", word: "행사", also: "계획" },
   { kind: "event-plan", word: "대회", also: "계획" },
   { kind: "event-plan", word: "체험학습", also: "계획" },
+  { kind: "event-plan", word: "현장학습", also: "계획" },
+  { kind: "event-plan", word: "캠프", also: "계획" },
+  { kind: "incident", word: "경위서", also: "" },
+  { kind: "settlement", word: "정산서", also: "" },
+  { kind: "agenda", word: "안건", also: "설명", not: "회의록" },
+  { kind: "agenda", word: "안건", also: "자료", not: "회의록" },
+  { kind: "reading", word: "읽기자료", also: "" },
+  { kind: "official-letter", word: "공문", also: "", not: "공문서" },
   // 「품의는 590,000원이었어. 결과 보고서 써 줘」는 보고서다.
   { kind: "proposal", word: "품의", also: "", not: "보고서" },
 ]);
@@ -26,10 +39,16 @@ const KIND_NAME = Object.freeze({
   minutes: "회의록",
   "lesson-plan": "수업 계획안",
   "assessment-plan": "평가 계획",
+  task: "수행평가 안내",
   exam: "시험 문항",
   worksheet: "활동지",
   "event-plan": "행사 운영 계획",
   proposal: "지출 품의서",
+  "official-letter": "협조 공문",
+  incident: "사고 경위서",
+  settlement: "정산서",
+  agenda: "안건 설명 자료",
+  reading: "읽기 자료",
 });
 
 /** 이 글(요청이나 템플릿 이름)이 가리키는 문서 종류. 모르면 "". */

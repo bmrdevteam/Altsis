@@ -6,6 +6,7 @@ import { maskSensitiveText } from "../../../aiSafety.js";
 import { dress, readDesign, takeMarks, wantsPlain } from "../../../docDesign/index.js";
 import { canRestyle, RESTYLE_RULE, writeRestyled } from "./restyle.js";
 import { writeChanged } from "./writeChanged.js";
+import { writeFilled } from "./writeFilled.js";
 
 const RULE = `
 
@@ -31,7 +32,7 @@ export const keepDesign = (context, writeMode) => {
   const design = own ? null : readDesign(current, { mask: (text) => maskSensitiveText(text).text });
   const before = design?.outline ?? (writeMode === "refine" && !own ? current : "");
   const restyles = writeMode === "refine" && !own && canRestyle(design?.outline ?? current);
-  const write = (run, args) => writeChanged(restyles ? (sent) => writeRestyled(run, sent) : run, args, before);
+  const write = (run, args) => writeFilled(() => writeChanged(restyles ? (sent) => writeRestyled(run, sent) : run, args, before));
   const restyleRule = restyles ? RESTYLE_RULE : "";
   if (!design) return { current, styling: context, rule: restyleRule, write, wear: (content) => ({ content }) };
   return {

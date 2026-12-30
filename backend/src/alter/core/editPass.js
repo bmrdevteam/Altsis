@@ -6,7 +6,7 @@
  */
 import { applyEdits, editProblemsText } from "./webApp.js";
 
-const keyOf = (one) => JSON.stringify([one?.find, one?.replace]);
+export const keyOf = (one) => JSON.stringify([one?.find, one?.replace]);
 
 /**
  * @param {string} text 지금 본문
