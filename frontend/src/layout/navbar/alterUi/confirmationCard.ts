@@ -25,6 +25,8 @@ export type AlterConfirmationCard = {
   summary?: string;
   i18n?: { title?: TSaid; summary?: TSaid };
   details?: AlterConfirmationDetail[];
+  /** 누른 카드인데 결과가 아직 대화에 없다. running: 서버가 하는 중, unknown: 끝내 결과가 적히지 않음(services/alterConfirmations.js withSpentCards). */
+  unfinished?: "running" | "unknown";
   /** 저장 뒤 다시 읽은 결과(#879). failed·error면 "확인 안 됨"과 다시 확인·되돌리기를 보인다. */
   saveCheck?: "ok" | "failed" | "error" | "none";
   /** 쓴 카드가 저장한 화면 범위. 응답이 끊겨 대화 기록으로 결과를 볼 때 화면을 다시 읽게 한다. */
@@ -72,6 +74,7 @@ export const confirmationCardState = (
   now = Date.now()
 ) => {
   if (!card?.id) return "absent";
+  if (card.status === "consumed" && card.unfinished) return card.unfinished;
   if (card.status === "consumed" || card.status === "cancelled") return card.status;
   const expires = card.expiresAt ? new Date(card.expiresAt).getTime() : 0;
   if (expires && expires <= now) return "expired";
@@ -82,14 +85,16 @@ export const confirmationCardState = (
 /**
  * 확인을 누른 뒤 응답을 기다릴 한도(ms). 넘기면 요청을 끊고 대화 기록으로 결과를 확인한다(#753).
  * 쓰기 도구 카드(일정 지우기 등, 이름이 밑줄)는 몇 초면 끝나고, 스킬 초안은 수십 초 걸린다.
+ * 그림은 이름에 밑줄이 있어도 1분 넘게 걸린다: 45초에 끊어 그리는 중에 멈췄다(2026-12-31).
  */
+const IMAGE_CARD = "generate_image";
 export const confirmationStallMs = (
   card: AlterConfirmationCard | null | undefined,
   action: "proceed" | "cancel" | "apply"
 ) => {
   if (action !== "proceed") return 20_000;
   const id = String(card?.skillId || "");
-  return /_/.test(id) ? 45_000 : 150_000;
+  return id !== IMAGE_CARD && /_/.test(id) ? 45_000 : 150_000;
 };
 
 /**
@@ -106,6 +111,7 @@ export const confirmationWaitTries = (card: AlterConfirmationCard | null | undef
  */
 export const confirmationBusyLine = (card: AlterConfirmationCard | null | undefined) => {
   const name = confirmTitle(String(card?.title || "").trim(), card);
+  if (card?.skillId === IMAGE_CARD) return i18n.t("alter:confirm.busyImage");
   const long = confirmationStallMs(card, "proceed") > 60_000;
   if (!name) return long ? i18n.t("alter:confirm.busyLongUnnamed") : i18n.t("alter:confirm.busySaveUnnamed");
   return long ? i18n.t("alter:confirm.busyLong", { name }) : i18n.t("alter:confirm.busySave", { name });

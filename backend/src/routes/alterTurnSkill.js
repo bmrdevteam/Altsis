@@ -187,20 +187,25 @@ export const openScreenTurn = ({ skill, runAs, chipSkill = "", customSkillId = "
 export const codeOnlyTurn = ({ skill, history = [], ...rest } = {}) =>
   (rest.aiTaskMode ? null : filesOnlyTurn({ skill, pageContext: rest.pageContext }) || openScreenTurn({ skill, ...rest }) || filingAskTurn({ skill, message: rest.message, pageContext: rest.pageContext, history })) || chatHandoff(rest);
 
+const IMAGE_SKILL = "generate_image";
+
 /**
  * 챗봇이 받은 일정·알림·설정 말은 「에이전트로 이어서 할까요?」를 묻지 않고 일정·설정 스킬이 바로 확인 카드를 낸다(runners/chat/quickDelegate.js).
  * 에이전트 길의 접근 확인과 도구 권한을 그대로 지난다. 스킬이 맡지 않으면 null이고 예전처럼 넘김 카드나 챗봇이 받는다. spent: 맡지 않고 끝난 호출의 비용.
+ * 그림 한 장을 그려 달라는 말도 같다: 챗봇이든 글쓰기 칩(refusal.blocked)이든 모델 없이(Alt 0) 이미지 생성 카드를 낸다.
  * @param {(args: object) => Promise<object>} run runAlterSkill
  */
-export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", history = [], openCard = null }, args = {}) => {
+export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", history = [], openCard = null, refusal = null }, args = {}) => {
   const page = args.context || {};
-  if (runAs !== SKILL_IDS.CHAT || aiTaskMode || page.filesOnly || page.attachments?.length) return { result: null, spent: null };
-  if (!openCard && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
-  const out = await run({ ...args, skill: SKILL_IDS.AGENT, context: { ...page, quickOnly: true } }).catch((err) => {
+  const chat = runAs === SKILL_IDS.CHAT;
+  if (!(refusal ? refusal.blocked === IMAGE_SKILL : chat) || aiTaskMode || page.filesOnly || page.attachments?.length) return { result: null, spent: null };
+  const image = Boolean(refusal) || routeTurn({ message }).skill === IMAGE_SKILL;
+  if (!image && !openCard && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
+  const out = await run({ ...args, skill: SKILL_IDS.AGENT, skillId: undefined, context: { ...page, quickOnly: true } }).catch((err) => {
     logger.warn(`alter quick skill: ${err?.message}`);
     return null;
   });
-  return out && !out.passed ? { result: { ...out, skill: SKILL_IDS.CHAT }, spent: null } : { result: null, spent: out?.tokenUsage || null };
+  return out && !out.passed ? { result: { ...out, skill: chat ? SKILL_IDS.CHAT : SKILL_IDS.AGENT }, spent: null } : { result: null, spent: out?.tokenUsage || null };
 };
 
 /** 챗봇이 답 대신 넘김 표시를 적었으면 그 턴을 「에이전트로」 단추로 바꾼다. 다른 턴은 그대로. */
