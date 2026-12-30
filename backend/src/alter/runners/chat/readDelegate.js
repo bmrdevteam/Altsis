@@ -14,6 +14,7 @@ import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { asksAboutScreen } from "../../core/turnImages.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { addUsage } from "../../core/usage.js";
+import { canReadSchoolUsers } from "../../policy/schoolUserAccess.js";
 import { allowListedTool } from "../../policy/skillGate.js";
 import { asksToGrade } from "../../routing/rules/grading.js";
 import { asksToWrite } from "../../routing/rules/intent.js";
@@ -30,6 +31,7 @@ import getPendingApprovals from "../../tools/defs/getPendingApprovals.tool.js";
 import readBoardPosts from "../../tools/defs/readBoardPosts.tool.js";
 import readFormResponses from "../../tools/defs/readFormResponses.tool.js";
 import readMaterials from "../../tools/defs/readMaterials.tool.js";
+import searchSchoolUsers from "../../tools/defs/searchSchoolUsers.tool.js";
 import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { loadReadablePairs } from "../../tools/lib/readableForm.js";
@@ -39,7 +41,7 @@ import { strayNumbers } from "./dataDelegate.js";
 import { partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
 
-const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard, getPendingApprovals, readBoardPosts, readMaterials];
+const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard, getPendingApprovals, readBoardPosts, readMaterials, searchSchoolUsers];
 const SUBJECT = ["form", "evaluation", "course", "approval", "board", "drive"];
 const WRITTEN = ["form", "evaluation", "board"];
 const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
@@ -59,7 +61,7 @@ const system = (tools, doc) => `당신은 교사의 수업과 평가, 활동 응
 <<<READ>>> 다음 줄에 읽을 것을 JSON 배열로 적습니다. [{"tool":"이름","args":{}}] 답에 필요할 것을 한 번에 모두 적고, 앞에서 읽은 것은 다시 읽지 않습니다.
 <<<ANSWER>>> 다음 줄부터 교사에게 보일 답을 마크다운으로 씁니다.
 ${doc ? `<<<DOC>>> 문서 이름 : 교사가 문서로 만들어 달라고 했으면 답 대신 이 줄만 씁니다. 읽은 결과를 받아 다른 스킬이 문서를 씁니다. 필요한 것을 모두 읽은 뒤에 씁니다. 날짜가 지났거나 빠진 값이 있어도 되묻거나 미루지 않고 넘깁니다. 그런 것은 문서를 쓰는 쪽이 교사에게 알립니다.
-` : ""}<<<PASS>>> 이 줄만 쓰고 끝냅니다. 읽어서 답하는 것 말고 다른 일이 하나라도 있으면 PASS입니다: 저장·전송·알림·설정 바꾸기, 채점, 평가 글(세특)이나 ${doc ? "" : "문서·"}활동 쓰기, 문서 두 편 이상, Altsis 쓰는 법이나 화면 위치 묻기, 아래 것으로 읽을 수 없는 자료(출결, 학생 기록, 학생 명단, 구글 드라이브, 학교 규정). 답에 붙일 학생 안내 문구 한두 문장을 써 달라는 것은 PASS가 아닙니다.
+` : ""}<<<PASS>>> 이 줄만 쓰고 끝냅니다. 읽어서 답하는 것 말고 다른 일이 하나라도 있으면 PASS입니다: 저장·전송·알림·설정 바꾸기, 채점, 평가 글(세특)이나 ${doc ? "" : "문서·"}활동 쓰기, 문서 두 편 이상, Altsis 쓰는 법이나 화면 위치 묻기, 아래 것으로 읽을 수 없는 자료(출결, 학생 기록, ${tools.includes(searchSchoolUsers) ? "" : "학생 명단과 학생 수, "}구글 드라이브, 학교 규정). 답에 붙일 학생 안내 문구 한두 문장을 써 달라는 것은 PASS가 아닙니다.
 
 읽을 수 있는 것
 ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(jsonSchemaFromZod(tool.input).properties || {})}`).join("\n")}
@@ -100,11 +102,12 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   if (!doc && !families.every((one) => BESIDE.includes(one))) return null;
   if (!doc && asksToWrite(message) && !flags.showSaved && families.some((one) => WRITTEN.includes(one))) return null; // 세특이나 안내문을 쓰는 일
   const deps = depsForMode("chat", ctx);
-  const tools = TOOLS.filter((tool) => allowListedTool(tool, skillGate) && (tool !== readMaterials || deps.driveEnabled));
+  const tools = TOOLS.filter((tool) => allowListedTool(tool, skillGate) && (tool !== readMaterials || deps.driveEnabled) && (tool !== searchSchoolUsers || canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school)));
   if (!tools.includes(getCourseEvaluations) || !tools.includes(readFormResponses)) return null;
   if (families.includes("drive") && !tools.includes(readMaterials)) return null;
   const pairs = await activityPairs(ctx);
-  if (!doc && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
+  // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없어도 보여 달라는 말이면 읽기 스킬이 먼저 보고, 읽을 수 없는 것이면 넘긴다.
+  if (!doc && !flags.showSaved && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
   return { tools, doc, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
 };
 
