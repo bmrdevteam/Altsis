@@ -43,6 +43,8 @@ export type ChatMessage = {
   scheduleDismissed?: boolean;
   /** 에이전트가 되묻는 선택지(ask_user). 뒤에 사용자 메시지가 오면 답한 것으로 본다. */
   ask?: TAlterAskCard | null;
+  /** 이 일을 하는 화면으로 옮겨 가라는 답(서버 openScreenTurn). 방금 받은 답에만 있고 저장하지 않는다. */
+  open?: TOpenScreen | null;
   /** 고른 사용자 정의 스킬로 만든 답이면 말풍선에 「에이전트」 대신 그 이름을 보인다. */
   customSkill?: TAlterCustomSkillLabel | null;
   /** 학교 관리자가 정한 학교 맥락을 실은 답(#878). 말풍선에 짧은 표시를 단다. 턴 결과 상태(outcome)로 「아직 저장 전」 줄을 그린다. */
@@ -65,6 +67,9 @@ export type ChatMessage = {
   /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. files: 함께 보낸 첨부(없으면 사진이 빠진 채 다시 갔다). */
   failure?: { skill: TAlterSkillId; text: string; userMsgId: string; files?: TAlterAttachment[]; stopped?: boolean };
 };
+
+/** 옮겨 갈 화면(path·pageType)과 거기서 켤 스킬, 들고 갈 요청(없으면 빈 글) */
+export type TOpenScreen = { path: string; pageType: string; skill: string; ask: string };
 
 /** 서버에 저장된 메시지 한 줄. 대화를 열 때와 끊긴 턴의 답을 찾을 때 같은 모양으로 바꾼다. */
 export type StoredAlterRow = {

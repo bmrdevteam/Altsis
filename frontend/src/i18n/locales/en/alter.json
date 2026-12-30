@@ -1357,7 +1357,8 @@
       "calculating": "Working through the numbers...",
       "readingRecords": "Reading your class records...",
       "writingApp": "Writing the web app...",
-      "writingRecord": "Writing the student records from your notes..."
+      "writingRecord": "Writing the student records from your notes...",
+      "writingAnswer": "Writing the answer..."
     },
     "summary": {
       "cardReady": "confirmation card ready",
@@ -1968,7 +1969,8 @@
       "library": "Alter library",
       "memory": "Open Settings › Alter › Memory",
       "templateForms": "Open admin forms",
-      "templateBoards": "Open boards"
+      "templateBoards": "Open boards",
+      "openCourse": "Open the “Open a course” screen"
     },
     "word": {
       "kind": {
@@ -2401,7 +2403,10 @@
       "driveTrashed": "Moved “{{name}}” to the Drive trash. You can restore it within 30 days."
     },
     "turn": {
-      "filesOnly": "I'll put the attached files in the form's file field."
+      "filesOnly": "I'll put the attached files in the form's file field.",
+      "openCourse": "I opened the “Open a course” screen. Tell me what the course is about and I'll fill in the title, subject, times, capacity, and syllabus. You can also just say “Decide for me”.",
+      "openCourseAsk": "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said.",
+      "openCourseDenied": "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there."
     }
   },
   "original": {

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5b1b0270f7013504 -->
+<!-- guide-source-ko: sha256-a9ae332b58da4b58 -->
 # Alter skills
 
 Sometimes you know what you want to say, but the first sentence will not come. A skill writes a first draft that fits the screen you have open: a notice, a syllabus, an evaluation, an activity, or slides. You do the choosing, the cutting, and the adding. If you keep asking for the same thing, save it as “My skill”.
@@ -22,6 +22,8 @@ A skill teaches Alter one job in advance: what to ask, what to read, and what sh
 | Grading | Viewing responses to an assessment activity | Draft scores and comments |
 | Slides, Sheet, Homepage | With that type open in the editor | Slides, tables and formulas, a web page |
 | Form | An admin making a form | Timetables, syllabuses, printed forms ([Form management](../admin-guide/form-management.md)) |
+
+Some work does not need you to open the screen first. Ask in Korean, “수업 개설해 줘” (open a course for me), anywhere, and the “Open a course” screen opens with the Course skill turned on. Tell it what the course is about, and you get a draft with the title, subject, times, and capacity filled in. If you have not decided, say “Decide for me”. The answer lists the values it chose, and you can change them on the screen.
 
 To switch to another skill or turn it off, press the skill's name in the message box. Press the skill that is on once more to turn it off and go back to ordinary conversation.
 
@@ -50,7 +52,7 @@ If you do not like it, there is no need to start over. Keep talking: “Shorter�
 | Skill | When you press “Apply” | Next |
 |---|---|---|
 | Document, Activity | The screen you were writing on changes to the draft. | Edit it, then publish. |
-| Course | The syllabus items are filled in. | Edit them, then save. |
+| Course | The course title, times, capacity, and syllabus items are filled in. | Edit them, then save. |
 | Evaluation | The cells of the table are filled in. | “Save” on each row |
 | Records | The record cells are filled in. | “Save” at the top |
 | Response | The fields of the activity are filled in. | Press “Submit” yourself |
