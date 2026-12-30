@@ -17,6 +17,8 @@ const alterConfirmationSchema = mongoose.Schema(
     expiresAt: { type: Date },
     consumed: { type: Boolean, default: false },
     status: { type: String, default: "pending" },
+    // 사용자가 취소하지 않았는데 닫힌 카드: dropped(보이기 전에 버림), revised(고친 카드로 바뀜). 없으면 사용자가 누른 것
+    closedBy: { type: String },
     payload: { type: mongoose.Schema.Types.Mixed, default: null },
   },
   { timestamps: true }

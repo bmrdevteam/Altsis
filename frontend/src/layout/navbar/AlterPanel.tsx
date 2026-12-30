@@ -87,6 +87,7 @@ import useSheetPrep from "./alterUi/useSheetPrep";
 import useSitePrep from "./alterUi/useSitePrep";
 import useLookPrep from "./alterUi/useLookPrep";
 import { documentMarkdown, styledBase } from "./alterUi/styledDocument";
+import useHandoff from "./alterUi/useHandoff";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
@@ -2583,6 +2584,8 @@ const AlterPanel = ({ onClose }: Props) => {
     setAskPick(null);
     void runSkill(askingSkill(asked) || "agent", text.trim());
   };
+
+  useHandoff({ last: messages[messages.length - 1], isWorking, run: answerAsk });
 
   const startSuggested = () => {
     if (isWorking || attachUploading || usageLimitExceeded) return;

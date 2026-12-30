@@ -1,4 +1,4 @@
-import { codeOnlyTurn, filesOnlyTurn, filingAskTurn, isKnownTurnSkill, resolveTurnSkill } from "../../src/routes/alterTurnSkill.js";
+import { codeOnlyTurn, filesOnlyTurn, filingAskTurn, isKnownTurnSkill, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
 import { FILING_ASK_TAIL, materialAddsContent } from "../../src/alter/tools/lib/filingAsk.js";
 
 const ID = "64b000000000000000000001";
@@ -136,4 +136,22 @@ describe("붙인 파일을 넣기만 하는 턴", () => {
     expect(filesOnlyTurn({ skill: "agent", pageContext: { ...page, attachments: [{ kind: "image", name: "a" }] } })).toBeNull();
     expect(codeOnlyTurn({ skill: "form-response-draft", runAs: "form-response-draft", message: "사진 넣어 줘", pageContext: page, aiTaskMode: { kind: "document" } })).toBeNull();
   });
+});
+
+test("칩의 거절 카드에서 「에이전트로」를 누르면 그 칩이 아니라 에이전트가 처음 말을 받는다", () => {
+  const asked = "학부모 설명회 안내문 써 줘";
+  const history = [
+    { role: "user", content: asked },
+    { role: "assistant", content: "'문서 점검' 칩은 있는 글을 점검해요. 에이전트로 이어서 할까요?" },
+  ];
+  const turn = resolveTurnSkill({ rawSkill: "document-review", message: "에이전트로", history, autoDetectSkill: false });
+  expect(turn).toMatchObject({ skill: "agent", runAs: "agent" });
+  expect(turnMessage(turn.runAs, "에이전트로", history)).toBe(asked);
+  expect(resolveTurnSkill({ rawSkill: "document-review", message: "이 글 점검해 줘", history, autoDetectSkill: false }).skill).toBe("document-review");
+});
+
+test("못 한다고 한 칩을 넘김 카드가 다시 권하지 않는다", () => {
+  const at = { message: "오늘 서울 날씨 검색해서 기록에 넣어 줘", pageContext: { pageType: "archive" } };
+  expect(screenSkillOffer(at)).toMatchObject({ id: "archive-draft" });
+  expect(screenSkillOffer({ ...at, refusedBy: "archive-draft" })).toBeNull();
 });
