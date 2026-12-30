@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-worksheet,tc-minutes,tw-field-minutes,tc-worksheet-math
-code=023b3f37f5ce81547743d7f7d8b57210e2ed48c0
-# 에이전트 회의록·활동지 (2026-12-30T08:31:05Z)
+/alter-eval set=regress only=rg-web-search-on
+code=780cbff16342835673587069b5c3399d488b4360
+# 웹 검색 켜는 곳 (2026-12-30T08:33:19Z)
