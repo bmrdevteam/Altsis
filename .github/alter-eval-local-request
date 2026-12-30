@@ -1,3 +1,3 @@
-/alter-eval set=forms only=tf-forced-sum,tf-wrong-sum,tf-outside,tf-purchase-fix
-code=b7c175e136c181298b63528a1865ffe33c674539
-# 기안 스킬: 틀린 합계·요일 (2026-12-30T14:31:05Z)
+/alter-eval set=forms only=tf-purchase-fix,tf-cancel-fix,tf-forced-sum,rq-trip-car
+code=9a4f71b778b92f0b8bb7275636c1557efdc8e814
+# 앞 기안 고치기 (2026-12-30T14:40:03Z)
