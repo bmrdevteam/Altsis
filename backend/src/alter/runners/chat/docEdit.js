@@ -27,8 +27,8 @@ const SYSTEM = `교사가 앞서 만든 문서를 두고 한 말을 읽고, 그 
 
 첫 줄에 셋 가운데 하나를 씁니다.
 <<<EDIT>>> 이 문서를 고치라는 말
-<<<NEW>>> 이 문서의 내용으로 다른 문서 한 편을 새로 쓰라는 말. 이 줄만 쓰고 끝냅니다.
-<<<PASS>>> 나머지. 이 줄만 쓰고 끝냅니다. 물음, 문서가 둘 이상, 다른 문서를 고치기, 저장·전송·일정·활동·발표·웹 앱 만들기, 답에 바로 써 달라는 말, 문서와 앞 대화에 없는 학교 자료를 찾아야 하는 일이 여기에 듭니다.
+<<<NEW>>> 이 문서의 내용으로 다른 문서를 새로 쓰라는 말. 다음 줄부터 새로 쓸 문서의 이름만 「활동지」처럼 짧게 한 줄에 하나씩(세 편까지) 쓰고 끝냅니다. 한 문서 안의 부분(정답과 해설, 채점 기준표)은 따로 세지 않습니다.
+<<<PASS>>> 나머지. 이 줄만 쓰고 끝냅니다. 물음, 문서 둘 이상을 고치기, 이 문서를 고치면서 새 문서도 쓰기, 다른 문서를 고치기, 저장·전송·일정·활동·발표·웹 앱 만들기, 답에 바로 써 달라는 말, 문서와 앞 대화에 없는 학교 자료를 찾아야 하는 일이 여기에 듭니다.
 
 EDIT이면 이어서 씁니다.
 <<<PLAN>>>
@@ -54,14 +54,17 @@ FIND와 TO는 바꿀 곳마다 되풀이합니다. 문서 맨 끝에 붙일 글�
 const MARK = /<<<([A-Z]+)>>>[ \t]*\n?/g;
 const strip = (text) => String(text).replace(/^\n+|\s+$/g, "");
 
-/** 답을 표지마다 갈라 읽는다. { act: "edit"|"new"|"pass", edits, append, whole, answer } */
+/** 「- 활동지」·「1. 「활동지」」에서 이름만. */
+const bareName = (line) => line.replace(/^[\s\d.)*•-]+/, "").replace(/[「」]/g, "").trim();
+
+/** 답을 표지마다 갈라 읽는다. { act: "edit"|"new"|"pass", names, edits, append, whole, answer } */
 export const readReply = (text) => {
   const body = String(text || "");
   const marks = [...body.matchAll(MARK)];
   const parts = marks.map((mark, i) => ({ name: mark[1], text: strip(body.slice(mark.index + mark[0].length, marks[i + 1]?.index)) }));
   const first = parts[0]?.name;
   const out = { act: "pass", edits: [], append: "", whole: "", answer: "" };
-  if (first === "NEW") return { ...out, act: "new" };
+  if (first === "NEW") return { ...out, act: "new", names: parts[0].text.split("\n").map(bareName).filter(Boolean) };
   if (first === "PASS" || !parts.length) return out;
   parts.forEach((part, i) => {
     if (part.name === "FIND" && parts[i + 1]?.name === "TO" && part.text) out.edits.push({ find: part.text, replace: parts[i + 1].text });
@@ -127,7 +130,7 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
     const reply = await complete({ system: SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
     const said = readReply(reply?.text);
-    if (said.act !== "edit") return turn || start ? { act: "edit", out: best || (await settle(ctx, last)), answer, usage } : { act: said.act, usage };
+    if (said.act !== "edit") return turn || start ? { act: "edit", out: best || (await settle(ctx, last)), answer, usage } : { act: said.act, names: said.names, usage };
     answer = said.answer || answer;
     messages.push({ role: "assistant", content: String(reply.text) });
     if (said.whole) facts.docNow = null;
@@ -151,13 +154,13 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
 
 /**
  * 앞 문서를 고친다.
- * @returns {Promise<{ act: "edit"|"new"|"pass", text?: string, draft?: object, usage: object|null }>} new: 앞 내용으로 새 문서를 쓰는 말, pass: 에이전트가 할 일
+ * @returns {Promise<{ act: "edit"|"new"|"pass", text?: string, draft?: object, names?: string[], usage: object|null }>} new: 앞 내용으로 새 문서를 쓰는 말, pass: 에이전트가 할 일
  */
 export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const { message, history } = prepared.input;
   const ctx = toolCtx({ ctx: prepared.ctx, message, history, priorDoc: doc });
-  const { act, out, answer, usage } = await refine({ ctx, complete, message, history, doc });
-  if (act !== "edit") return { act, usage, why: act };
+  const { act, names, out, answer, usage } = await refine({ ctx, complete, message, history, doc });
+  if (act !== "edit") return { act, usage, why: act, ...(names?.length ? { names } : {}) };
   if (!out?.draft || !answer) return { act: "pass", usage, why: out?.draft ? "no-answer" : "no-draft" };
   const zone = zoneOf(ctx);
   const now = ctx.now ? new Date(ctx.now) : new Date();

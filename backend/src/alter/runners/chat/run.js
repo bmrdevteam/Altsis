@@ -141,7 +141,7 @@ export const runChatAgent = (args = {}) =>
     const handed = open || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small });
     if (open || handed.yes) {
       const common = { prepared, skillGate: turned.skillGate, complete: small };
-      const { made, usage, miss } = await byDocSkill(() => (open ? workOnPriorDoc({ ...common, doc: open }) : writeDelegated(common)));
+      const { made, usage, miss } = await byDocSkill(() => (open ? workOnPriorDoc({ ...common, doc: open }) : writeDelegated({ ...common, parts: handed.parts })));
       if (made) return withPlanUsage(made, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }
