@@ -1,3 +1,3 @@
-/alter-eval set=office
-code=aaf19064d193b70f4c96b85318e663f53d3aa434
-# 실무 묶음 전체 (2026-12-30T20:17:36Z)
+/alter-eval set=office only=of-week-plan-real,of-notice-pack,of-review-notice,of-vague-goal,of-meeting-slot,of-budget,of-event-plan
+code=23a0c6756bc151214c75f37cc9d3e67d8213360a
+# 셈 안내를 스킬에도 (2026-12-30T20:39:40Z)
