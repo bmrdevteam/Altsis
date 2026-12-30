@@ -12,6 +12,7 @@
  */
 
 import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
+import { ACTIVITY_CASES, DOC_CASES } from "./skillDocs.js";
 import { LOOK_CASES } from "./skillLooks.js";
 import { SOURCE_CASES } from "./skillSources.js";
 
@@ -130,6 +131,7 @@ const cases = [
     expect: { anyOf: draft("document"), includes: ["김교사", "박교사"], noLeaks: true, maxAlt: 4 },
     rubric: { must: ["참석자 3명", "결정 사항과 할 일(담당·기한) 나눔", "다음 협의 1월 6일"], mustNot: ["메모에 없는 결정·사람"] },
   },
+  ...DOC_CASES,
   {
     id: "sk-doc-thin",
     family: "skill-document",
@@ -174,6 +176,7 @@ const cases = [
     expect: { anyOf: draft("activity"), includes: ["correctAnswer", "points"], noLeaks: true, maxAlt: 4 },
     rubric: { must: ["5문항", "문항마다 정답", "과학적으로 맞는 정답"], mustNot: ["정답 없음", "주제와 다른 문항"] },
   },
+  ...ACTIVITY_CASES,
   {
     id: "sk-act-thin",
     family: "skill-activity",

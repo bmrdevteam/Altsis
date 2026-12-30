@@ -43,6 +43,22 @@ describe("edit_document", () => {
     const more = await editDocument.handler(ctx, { edits: [{ find: "5.27", replace: "5.27(목)" }] });
     expect(more.draft.content).toContain("체육대회 5.27(목)");
   });
+  test("여러 글을 모두 고치라면 제목을 적어 글마다 고치고, 남은 글을 알려 준다(#3223 90묶음)", async () => {
+    const letter = (name) => ({ title: `${name} 안내`, content: `# ${name} 안내\n\n${name} 학생의 결과입니다.\n\n발행일 12월 30일` });
+    const ctx = ctxOf("세 글 모두 발행일을 1월 4일로 바꿔 줘", { priorDoc: { ...letter("다온"), others: [letter("가온"), letter("라온")] } });
+    const edits = [{ find: "발행일 12월 30일", replace: "발행일 1월 4일" }];
+    const first = await editDocument.handler(ctx, { edits });
+    expect(first.draft.title).toBe("다온 안내");
+    expect(first.guide).toContain("「가온 안내」, 「라온 안내」");
+    for (const name of ["가온", "라온"]) {
+      const out = await editDocument.handler(ctx, { title: `${name} 안내`, edits });
+      expect(out.draft).toMatchObject({ title: `${name} 안내`, content: letter(name).content.replace("12월 30일", "1월 4일") });
+      if (name === "라온") expect(out.guide || "").not.toContain("같은 글이 든");
+    }
+    const none = await editDocument.handler(ctx, { title: "마온 안내", edits });
+    expect(none.redo).toBe(true);
+    expect(none.summary).toContain("「가온 안내」");
+  });
   test("방금 넣은 고침을 다시 보내도 같은 글이 든 다른 문서를 고치지 않는다", async () => {
     const ctx = ctxOf("이동을 기차로 바꿔 줘", { priorDoc: { ...priorDoc, others: [{ title: "안내문", content: "# 안내문\n\n- 이동: 버스" }] } });
     const same = { edits: [{ find: "이동: 버스", replace: "이동: 기차" }] };

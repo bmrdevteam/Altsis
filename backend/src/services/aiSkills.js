@@ -181,7 +181,9 @@ import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
-import { say } from "./aiAlterPublic.js";
+import { exemplarNote, say } from "./aiAlterPublic.js";
+import { ACTIVITY_FORM_TYPES, activityShape } from "./activityShape.js";
+import { loadBoardMaterial, materialSection } from "./skillMaterials.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
   SKILL_IDS,
@@ -209,8 +211,8 @@ export const inferActivityFormType = (request) => {
   if (/(설문|조사|만족도|의견\s*수렴)/.test(text)) return "survey";
   if (/(신청|접수|참가\s*(자\s*)?모집|예약)/.test(text)) return "application";
   if (/(체크리스트|점검표|확인\s*목록)/.test(text)) return "checklist";
-  if (/(평가|루브릭|수행\s*평가)/.test(text)) return "assessment";
   if (/(퀴즈|쪽지\s*시험|문제\s*풀이|확인\s*문제)/.test(text)) return "quiz";
+  if (/(평가|루브릭|수행\s*평가)/.test(text)) return "assessment";
   return null;
 };
 
@@ -2546,9 +2548,9 @@ export const executeDocumentDraftSkill = async ({
   emit("step", { message: "문서 작성 준비 중..." });
 
   const writeMode = context.writeMode === "refine" ? "refine" : "create";
-  const docTypeRaw = String(context.docType || "general").trim();
-  const docType = DOCUMENT_DOC_TYPES[docTypeRaw] ? docTypeRaw : "general";
-  const docTypeLabel = DOCUMENT_DOC_TYPES[docType];
+  const docType = DOCUMENT_DOC_TYPES[context.docType] ? context.docType : ""; // 고르지 않았으면 요청에서 정한다
+  const docTypeLabel = DOCUMENT_DOC_TYPES[docType] || "문서";
+  const material = writeMode === "create" ? await loadBoardMaterial({ academyId, user, boardId: context.boardId }) : "";
   const boardName = String(context.boardName || context.label || "").trim();
 
   const currentTitle = String(context.currentTitle || "").trim();
@@ -2619,9 +2621,10 @@ export const executeDocumentDraftSkill = async ({
   · script/style 포함 가능. 바깥에 생 HTML을 그대로 두지 마세요.
 이미지·멘션·유튜브(\`![youtube](...)\` / \`![embed](...)\`)는 넣지 마세요. 필요하면 「(여기에 이미지)」처럼 자리만 남기세요.`;
 
+  const exemplar = writeMode === "create" ? exemplarNote(userHint) : ""; // 이 종류의 잘 쓴 견본(alter/core/exemplars.js)
   const sharedRules = `- ${KNOWLEDGE_RULE}
 - 근거 없는 사실·개인정보·민감정보는 넣지 마세요. 요청에 없는 발행일·학교장·문의처 줄을 붙이거나 되묻는 말을 덧붙이지 마세요(#2551).
-- 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다.${leadingTagNote(userHint)}`;
+- 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 ${exemplar ? "그 항목이나 줄을 두지 마세요(빈 칸으로도 남기지 않습니다)" : "그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다"}.${leadingTagNote(userHint)}`;
   const taskRules =
     writeMode === "refine"
       ? `역할: 기존 문서를 요청대로 고친 완성본 마크다운을 만듭니다.
@@ -2629,7 +2632,7 @@ export const executeDocumentDraftSkill = async ({
 - 제목·소제목·목록·표·체크리스트로 구조를 바꾸는 것은 요청이 있을 때만 하세요(#2595). 꾸밈을 바꾸라는 요청에 문서를 HTML이나 html-app으로 바꾸지 마세요. 문서 형태는 ${docTypeLabel}입니다.
 ${sharedRules}`
       : `역할: 요청·자료를 바탕으로 새 문서 마크다운 초안을 만듭니다.
-- 문서 형태(${docTypeLabel})에 맞는 구조로 작성하세요. 표는 견줄 값이 있을 때, 체크리스트는 읽는 사람이 실제로 할 일이 있을 때만 쓰고, 이미 적은 내용을 되묻는 확인란은 만들지 마세요.
+- ${docType ? `문서 형태(${docTypeLabel})` : "요청한 문서의 종류"}에 맞는 구조로 작성하세요. 표는 견줄 값이 있을 때, 체크리스트는 읽는 사람이 실제로 할 일이 있을 때만 쓰고, 이미 적은 내용을 되묻는 확인란은 만들지 마세요.
 - 주어진 내용으로 채울 수 없는 소제목은 만들지 마세요(「기타」만 있고 비어 있는 칸 등). 회의록은 정한 것을 「결정」으로 드러내고 할 일은 담당·기한과 함께 적으세요.
 ${sharedRules}`;
 
@@ -2642,7 +2645,7 @@ ${taskRules}
 ${guidelines || defaultSkillGuide(SKILL_IDS.DOCUMENT_DRAFT)}
 
 ## 문서 형태
-${docTypeLabel}
+${docType ? docTypeLabel : "(요청에서 정함)"}
 
 ## 보드
 ${boardName || "(미지정)"}
@@ -2650,11 +2653,13 @@ ${boardName || "(미지정)"}
 ## 에디터 문법 가이드
 ${editorCatalog}
 
+${exemplar}
+
 ## 교사 요청
 ${userHint || "(없음)"}
 
 ## 첨부·참고 자료
-${sourceText || "(없음)"}
+${sourceText || "(없음)"}${materialSection(material)}
 
 ${IMAGE_HINT}
 
@@ -3522,16 +3527,6 @@ ${currentJson || "{}"}
 };
 
 
-const ACTIVITY_FORM_TYPES = {
-  survey: "설문·조사",
-  quiz: "퀴즈",
-  application: "신청·접수",
-  checklist: "체크리스트",
-  interactive: "인터랙티브(학습 도구)",
-  assessment: "평가 활동",
-  general: "일반 활동",
-};
-
 const OPTION_FIELD_TYPES = new Set(["select", "multiSelect", "radio"]);
 
 const newFieldId = () =>
@@ -4111,9 +4106,9 @@ export const executeActivityDraftSkill = async ({
 
   const writeMode = context.writeMode === "refine" ? "refine" : "create";
   // 채팅에서 온 요청은 형태가 비어 있다. 요청 말로 짐작해 설문·신청에 수업 안내를 넣지 않게 한다.
-  const formTypeRaw = String(context.formType || inferActivityFormType(message) || "general").trim();
-  const formType = ACTIVITY_FORM_TYPES[formTypeRaw] ? formTypeRaw : "general";
-  const formTypeLabel = ACTIVITY_FORM_TYPES[formType];
+  const shape = activityShape(context.formType, inferActivityFormType(message));
+  const { formType, label: formTypeLabel } = shape;
+  const material = writeMode === "create" ? await loadBoardMaterial({ academyId, user, boardId: context.boardId }) : "";
   const boardName = String(context.boardName || context.label || "").trim();
 
   const currentSnapshot = truncateText(
@@ -4225,7 +4220,7 @@ text, textarea, number, date, multiDate, time, file, select, multiSelect, checkb
 - 불필요하게 content/docResponse를 html-app으로 바꾸지 마세요.
 - 결과는 고친 완성본 JSON 하나만 출력하세요.`
       : `역할: 요청·자료를 바탕으로 새 활동 양식 JSON 초안을 만듭니다.
-- 활동 형태(${formTypeLabel})에 맞는 필드·설정을 구성하세요.
+- 아래 「활동 형태」에 맞는 필드·설정을 구성하세요.
 - ${preferFieldsRule}
 - 퀴즈/설문/신청은 객관식·단답 등 일반 필드 중심으로 구성하세요.
 - 근거 없는 사실·개인정보·민감정보는 넣지 마세요.`;
@@ -4265,7 +4260,7 @@ ${writeMode === "refine" ? "" : activityFullnessRules(formType)}
 ${userHint || "(없음)"}
 
 ## 첨부·참고 자료
-${sourceText || "(없음)"}
+${sourceText || "(없음)"}${materialSection(material)}
 
 ${IMAGE_HINT}
 
@@ -4419,12 +4414,12 @@ ${currentSnapshot}
       throw err;
     }
     if (writeMode === "create") draft = withQuizPoints(draft);
-    if (!draft.title) draft.title = String(context.currentTitle || "").trim() || formTypeLabel || "새 활동";
+    if (!draft.title) draft.title = String(context.currentTitle || "").trim() || ACTIVITY_FORM_TYPES[shape.of(draft)];
 
     const summary =
       writeMode === "refine"
         ? `「${draft.title}」 활동 양식을 다듬었습니다.`
-        : [`「${draft.title}」 ${formTypeLabel} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message), quizAnswerNote(draft)]
+        : [`「${draft.title}」 ${ACTIVITY_FORM_TYPES[shape.of(draft)]} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message), quizAnswerNote(draft)]
             .filter(Boolean)
             .join(" ");
 
@@ -4446,7 +4441,7 @@ ${currentSnapshot}
       draft: {
         kind: "activity",
         writeMode,
-        formType,
+        formType: shape.of(draft),
         title: draft.title,
         description: draft.description,
         fields: draft.fields,

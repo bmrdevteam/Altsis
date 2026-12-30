@@ -36,7 +36,7 @@ export const loadToolPrereadParts = async ({ ctx, message, tools }) => {
           return { facts: String(note.facts || ""), data: block(tool, String(note.data).slice(0, note.dataMax ?? NOTE_MAX)) };
         }
         // 자료를 읽지 않고 코드가 정한 안내만 낸 것({ facts }). 결과가 남의 글인 도구도 이것은 남의 글이 아니다.
-        if (note?.facts) return { facts: String(note.facts).slice(0, NOTE_MAX) };
+        if (note?.facts) return { facts: String(note.facts).slice(0, note.factsMax ?? NOTE_MAX) };
         if (!text) return null;
         if (read instanceof Set) read.add(tool.name);
         // 도구 호출과 같은 표시(학생 정보·남이 쓴 글)를 미리 읽기에도 한다.

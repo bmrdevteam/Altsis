@@ -50,7 +50,7 @@ describe("① 정상", () => {
   test("제목이 비면 본문 첫 줄을 제목으로 쓰고, 다듬기면 다듬었다고 알린다", async () => {
     fakeProvider.reply(reply("", "## 첫 줄 제목\n본문"));
     const out = await run({ writeMode: "refine", currentContent: "옛 본문" }, "");
-    expect(out.draft).toMatchObject({ writeMode: "refine", docType: "general", title: "첫 줄 제목" });
+    expect(out.draft).toMatchObject({ writeMode: "refine", docType: "", title: "첫 줄 제목" });
     expect(out.text).toBe("「첫 줄 제목」 문서를 다듬었습니다.");
   });
 });

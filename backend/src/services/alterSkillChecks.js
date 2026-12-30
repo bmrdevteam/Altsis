@@ -17,6 +17,7 @@ import { lengthLine, lengthMiss } from "../alter/core/docLength.js";
 import { docFindings } from "./alterDocFindings.js";
 import { fixDraftFields, hasFields } from "./alterDraftFields.js";
 import { fixStrayScript } from "../alter/agent/strayScript.js";
+import { exemplarLeaks } from "../alter/core/exemplars.js";
 import { turnLanguage } from "../alter/agent/turnLanguage.js";
 import { seoulNowLabel } from "./alterAgentProtocol.js";
 import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
@@ -28,8 +29,8 @@ const REVIEW_MAX_TOKENS = 6000;
 const EVIDENCE_CHARS = 4000;
 
 /** 문서 초안에서 코드가 찾은 틀린 셈·날짜와 벗어난 분량(에이전트의 write_document와 같은 확인). */
-const wrongIn = (draft, { request, ...options }) =>
-  draft?.kind === "document" ? [...docFindings(draft.content, { ...options, request }), lengthLine(lengthMiss(request, draft.content))].filter(Boolean) : [];
+const wrongIn = (draft, { request, given = "", ...options }) =>
+  draft?.kind === "document" ? [...docFindings(draft.content, { ...options, request }), ...exemplarLeaks(draft.content, `${request}\n${given}`), lengthLine(lengthMiss(request, draft.content))].filter(Boolean) : [];
 
 /** 화면이 보낸 자료 가운데 사용자가 준 글(검토가 「자료에 없는 사실」로 지우면 안 되는 것). */
 export const screenEvidence = (context = {}) => {
@@ -74,6 +75,7 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
   const generate = reviewGenerator({ ...env, deps, onUsage: (one) => (usage = mergeTokenUsage(usage, one)) });
   if (!generate) return result;
   const known = screenEvidence(env.context || {}).join("\n");
+  const given = `${known}\n${env.school?.schoolName ?? ""}\n${env.user?.userName ?? ""}`;
   // 칸으로 된 초안은 칸을 고친다. 글 검토가 고쳐 쓴 본문은 칸으로 되돌릴 수 없어 부르지 않고, 물을 것만 찾는다.
   const settled = fields ? await fixDraftFields(result.draft, { message: env.message, known, generate, now, zone }) : result.draft;
   const spent = () => (usage ? { tokenUsage: mergeTokenUsage(result.tokenUsage || null, usage) } : {});
@@ -92,7 +94,7 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
       schoolName: String(env.school?.schoolName || ""),
       issueDate: issueDateLabel(now, zone),
       evidence: screenEvidence(env.context || {}),
-      wrong: wrongIn(first, { now, zone, request: env.message }),
+      wrong: wrongIn(first, { now, zone, request: env.message, given }),
     },
   });
   // 초안에 넣을 사실(문의처·신청 방법)이 요청에 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다(에이전트와 같다).
@@ -101,7 +103,7 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
   const polished = reviewed.draft === first ? first : polish(reviewed.draft);
   // 섞인 다른 문자 낱말은 에이전트 초안과 같은 손질로 고친다(postProcess/steps.js). 없으면 모델을 부르지 않는다.
   const draft = fields ? polished : { ...polished, [target.field]: await fixStrayScript({ text: polished[target.field], message: `${env.message}\n${known}`, generate }) };
-  const left = wrongIn(draft, { now, zone, request: env.message });
+  const left = wrongIn(draft, { now, zone, request: env.message, given });
   const said = askLine && !String(result.text || "").includes(askLine) ? `${String(result.text || "").trim()}\n\n${askLine}`.trim() : result.text;
   // 주말 날짜는 에이전트의 write_document와 같이 짚는다(토요일 방학식을 말없이 옮긴 회의록, 2026-12-26 스킬 4~5차 sk-doc-minutes).
   const weekend = draft.kind === "document" ? dateNotes({ message: env.message, texts: [draft.content], now, zone }) : "";
