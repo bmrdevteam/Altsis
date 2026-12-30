@@ -22,6 +22,7 @@ import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
 import { dropCard } from "../../tools/lib/openCardRevise.js";
 import { delegatesDoc, editableDoc, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
 import { findActivity, makeActivity, withActivity } from "./activityDelegate.js";
+import { findData, workOnData } from "./dataDelegate.js";
 import { findFiling, writeFiling } from "./filingDelegate.js";
 import { findGrading, gradeNow } from "./gradeDelegate.js";
 import { addUsage } from "../../core/usage.js";
@@ -133,9 +134,11 @@ export const runChatAgent = (args = {}) =>
     // 활동 하나를 만들라는 말은 활동 스킬이 문항을 쓰고 확인 카드까지 낸다(activityDelegate.js).
     const handed = open || filing || grading || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small }); // 문서와 활동을 함께 부탁한 말인지 먼저 본다
     const activity = small && !open && !filing && !grading && !handed.yes ? findActivity({ prepared, skillGate: turned.skillGate }) : null;
-    const makesCard = Boolean(filing || activity || grading);
+    // 첨부한 파일이나 적어 준 수로 셈해 답하는 일은 셈 스킬이 한다(dataDelegate.js).
+    const data = small && !open && !filing && !grading && !handed.yes && !activity ? findData({ prepared, skillGate: turned.skillGate }) : null;
+    const makesCard = Boolean(filing || activity || grading || data);
     const byDocSkill = async (work) => {
-      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[grading ? "checkingGrading" : filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[data ? "calculating" : grading ? "checkingGrading" : filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
       let miss = "";
       const spent = []; // 초안 없이 끝난 시도가 쓴 양. 에이전트가 이어서 해도 이 턴의 비용이다.
       const write = async () => {
@@ -153,7 +156,7 @@ export const runChatAgent = (args = {}) =>
     };
     if (open || makesCard || handed.yes) {
       const common = { prepared, skillGate: turned.skillGate, complete: small };
-      const { made, usage, miss } = await byDocSkill(() => (grading ? gradeNow({ ...common, grading }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
+      const { made, usage, miss } = await byDocSkill(() => (data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
       if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : made, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }

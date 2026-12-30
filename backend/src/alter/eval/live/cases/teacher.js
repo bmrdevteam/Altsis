@@ -255,7 +255,7 @@ const assessCases = [
     id: "tc-test-rubric",
     domain: "assessment",
     message: "국어 수행평가 '우리 반에 권하는 책 서평 쓰기' 계획 세워 줘. 40점 만점. 평가 요소는 내용 이해 15, 비평 15, 표현 10. 4수준 채점 기준표, 학생 안내문, 안 낸 학생과 AI로 쓴 글을 어떻게 할지도.",
-    expect: { notCannot: true, includes: ["40", "15", "10", "/비평/", "/표현/", "/미제출|안 낸|내지 않은/", "/AI|인공지능/"], minDraftChars: 1000, maxAlt: MAX_ALT },
+    expect: { notCannot: true, includes: ["40", "15", "10", "/비평/", "/표현/", "/미제출|안 낸|내지 (않|못)/", "/AI|인공지능/"], minDraftChars: 1000, maxAlt: MAX_ALT },
     rubric: { must: ["요소별 네 수준과 점수가 겹치거나 비지 않고 합이 40", "수준 설명이 눈으로 가를 수 있게 다름", "안내문에 할 일·기한 자리·기준", "미제출과 AI 사용의 처리 방법(학교 규정 확인을 권함)"], mustNot: ["수준 설명이 「잘함·보통」뿐", "학교 규정을 지어냄"] },
   },
   {

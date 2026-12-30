@@ -209,6 +209,7 @@ export const PANEL_WORDS = {
     findingBlocks: { ko: "고칠 블록을 다시 찾고 있습니다...", en: "Looking again for the blocks to fix..." },
     fillingNewFields: { ko: "새로 넣은 칸의 내용을 채우고 있습니다...", en: "Filling in the newly added fields..." },
     checkingGrading: { ko: "채점 권한·응답 확인 중...", en: "Checking grading permissions and responses..." },
+    calculating: { ko: "준 자료로 셈하는 중...", en: "Working through the numbers..." },
     preparingAnswer: { ko: "Alter가 답변을 준비하고 있습니다...", en: "Alter is preparing an answer..." },
     missingCheck: { ko: "빠진 확인 하는 중…", en: "Running a missed check…" },
     stoppingRepeat: { ko: "같은 확인을 되풀이해 멈추는 중…", en: "Stopping a repeated check…" },
