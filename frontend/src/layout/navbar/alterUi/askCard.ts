@@ -43,6 +43,9 @@ const planRowsOf = (value: unknown): { plan?: TAlterAskCard["plan"] } => {
   return { plan: { task, ...(place ? { place } : {}), ...(sources ? { sources } : {}) } };
 };
 
+/** 챗봇·스킬 칩이 에이전트로 넘기는 카드(서버 routes/alterTurnSkill.js handoffAsk). */
+export const isHandoffAsk = (ask: unknown): boolean => String((ask as TAlterAskCard | null)?.id || "").startsWith("handoff-");
+
 type TAskOption = TAlterAskCard["options"][number];
 type TAskWord = keyof typeof words.askWord;
 const isAskWord = (text: string): text is TAskWord => Object.prototype.hasOwnProperty.call(words.askWord, text);

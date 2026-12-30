@@ -19,6 +19,21 @@ import { DISPATCH_SKILLS } from "../alter/skills/dispatchSkills.js";
 /** 예전 이름. 화면이 아직 보낼 수 있다. */
 const LEGACY_SKILLS = new Set(["syllabus-review"]);
 
+/** 챗봇·스킬 칩이 에이전트로 넘길 때의 물음과 단추(화면은 되묻기 카드로 보인다). */
+export const HANDOFF_QUESTION = "에이전트로 이어서 할까요?";
+export const HANDOFF_LABEL = "에이전트로";
+
+/** 「에이전트로」를 누른 턴이면 그 앞 사용자 말(단추 뒤에 덧붙인 말 포함). 아니면 빈 글. */
+const handedAsk = (message, history) => {
+  const more = pickedWith(String(message || "").trim(), HANDOFF_LABEL);
+  if (more === null || !lastAssistantText(history).includes(HANDOFF_QUESTION)) return "";
+  const rows = Array.isArray(history) ? history : [];
+  const at = rows.map((row) => row?.role).lastIndexOf("assistant");
+  const before = rows.slice(0, Math.max(0, at)).filter((row) => row?.role === "user" && String(row.content || "").trim());
+  const asked = before.length ? String(before[before.length - 1].content).trim() : "";
+  return asked && pickedWith(asked, HANDOFF_LABEL) === null ? withMore(asked, more) : "";
+};
+
 /** 요청의 skill 값이 Alter가 아는 모드인가. 모르는 값은 chat으로 돌리지 않고 400으로 거절한다. */
 export const isKnownTurnSkill = (raw) => {
   const id = String(raw || "").trim();
@@ -50,7 +65,8 @@ export const resolveTurnSkill = ({
   // 사용자 정의 스킬은 24자리 문자열 id 하나만 받는다. 고른 턴은 에이전트 턴으로 저장하고 초안 칩 거절도 보지 않는다.
   const customSkillId =
     typeof rawCustomSkillId === "string" && OBJECT_ID_RE.test(rawCustomSkillId) ? rawCustomSkillId : "";
-  if (customSkillId) skill = SKILL_IDS.AGENT;
+  // 「에이전트로」를 누른 턴은 에이전트다. 화면이 되물은 스킬로 답을 보내, 거절한 칩이 그 말을 다시 받았다(문서 점검 칩이 안내문을 또 점검함).
+  if (customSkillId || handedAsk(message, history)) skill = SKILL_IDS.AGENT;
   // 화면 칩으로 고른 학교 업무 스킬은 에이전트 경로로 돌리고, 그 스킬의 도구와 절차만 쓴다.
   const chipSkill = customSkillId ? "" : chipSkillId(skill);
   // 응답 초안 칩인데 화면에 넣을 재료(첨부·이미 쓴 칸)가 없으면 실행기를 바로 부르지 않고 에이전트가 사용자 말에서
@@ -60,18 +76,14 @@ export const resolveTurnSkill = ({
   return { skill, chipSkill, customSkillId, runAs };
 };
 
-/** 챗봇이 에이전트로 넘길 때의 물음과 단추(화면은 되묻기 카드로 보인다). */
-export const HANDOFF_QUESTION = "에이전트로 이어서 할까요?";
-export const HANDOFF_LABEL = "에이전트로";
-
 /**
  * 챗봇이 일을 넘길 때 함께 권할 이 화면의 스킬 칩(시안 「챗봇」: 「응답」·「에이전트로」). 화면 스킬은 Alt가 적게 든다.
- * 말이 가리킨 스킬이 이 화면 칩이면 그것, 아니면 쓰라는 말일 때 이 화면의 글 쓰는 칩이 하나뿐이면 그것. 점검만 하는 칩은 권하지 않는다.
+ * 말이 가리킨 스킬이 이 화면 칩이면 그것, 아니면 쓰라는 말일 때 이 화면의 글 쓰는 칩이 하나뿐이면 그것. 점검만 하는 칩과 방금 이 말을 못 한다고 한 칩(refusedBy)은 권하지 않는다.
  * @returns {{ id: string, title: string } | null}
  */
-export const screenSkillOffer = ({ message = "", pageContext = null, routeSkill = null } = {}) => {
+export const screenSkillOffer = ({ message = "", pageContext = null, routeSkill = null, refusedBy = "" } = {}) => {
   const pageType = String(pageContext?.pageType || "");
-  const here = DISPATCH_SKILLS.filter((s) => !s.reports && Array.isArray(s.screens) && s.screens.includes(pageType));
+  const here = DISPATCH_SKILLS.filter((s) => !s.reports && s.id !== refusedBy && Array.isArray(s.screens) && s.screens.includes(pageType));
   const pick = here.find((s) => s.id === routeSkill) || (here.length === 1 && asksToWrite(message) ? here[0] : null);
   return pick ? { id: pick.id, title: pick.title } : null;
 };
@@ -154,14 +166,7 @@ const ASKING_SKILLS = new Set([SKILL_IDS.FORM_RESPONSE_DRAFT, SKILL_IDS.DOCUMENT
  * 대화에는 사용자가 누른 말 그대로 남는다.
  */
 export const turnMessage = (runAs, message = "", history = []) => {
-  const text = String(message || "").trim();
-  const more = pickedWith(text, HANDOFF_LABEL);
-  if (more !== null && lastAssistantText(history).includes(HANDOFF_QUESTION)) {
-    const rows = Array.isArray(history) ? history : [];
-    const at = rows.map((row) => row?.role).lastIndexOf("assistant");
-    const before = rows.slice(0, Math.max(0, at)).filter((row) => row?.role === "user" && String(row.content || "").trim());
-    const asked = before.length ? String(before[before.length - 1].content).trim() : "";
-    if (asked && pickedWith(asked, HANDOFF_LABEL) === null) return withMore(asked, more);
-  }
+  const asked = handedAsk(message, history);
+  if (asked) return asked;
   return ASKING_SKILLS.has(runAs) ? answeredMessage(message, history) : message;
 };
