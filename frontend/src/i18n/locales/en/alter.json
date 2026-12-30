@@ -1329,7 +1329,8 @@
       "editingDeck": "AI is editing the slides...",
       "writingSite": "AI is writing the homepage...",
       "editingSite": "AI is editing the homepage...",
-      "calculating": "Working through the numbers..."
+      "calculating": "Working through the numbers...",
+      "readingRecords": "Reading your class records..."
     },
     "summary": {
       "cardReady": "confirmation card ready",
