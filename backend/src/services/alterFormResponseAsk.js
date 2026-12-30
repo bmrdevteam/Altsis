@@ -53,6 +53,22 @@ ${ASK_CLOSE}
 - 작성 지침이나 학교 규칙에만 있고 칸 이름에는 없는 사실(구입 방법·업체 등)은 묻지 말고, 그 내용을 뺀 채 쓰세요.
 - 사실이 충분하거나 양식이 따로 사실을 요구하지 않으면 이 블록을 쓰지 말고 바로 FIELD 블록을 쓰세요.`;
 
+const PASS_MARK = "<<<AGENT>>>";
+
+/**
+ * 응답 스킬이 먼저 쓰는 턴(routes/alterTurnSkill.js filingFirst)에만 싣는 규칙. 말에 다 적어 준 품의도 에이전트가 material로 옮기게 하느라
+ * 14 Alt가 들었다(바로 쓰면 0.5, 2026-12-30 sk-resp-proposal). 찾아볼 것이 있는지는 말의 뜻이라 쓰는 모델이 가른다.
+ */
+export const PASS_RULE = `## 넘기기 (무엇보다 먼저 판정)
+- 「응답자 요청」이 이 화면에 없는 자료(지난 글, 다른 문서·파일, 일정, 명단, 기록, 인터넷)를 찾아 읽으라고 하거나, 이 양식의 칸을 채우는 일이 아니면 다른 말 없이 ${PASS_MARK} 한 줄만 출력하세요.
+- 요청에 적힌 내용으로 쓸 수 있으면 넘기지 마세요. 빠진 사실은 넘길 까닭이 아닙니다.`;
+
+/** 이번 초안에 실을 앞선 규칙: 넘기기(먼저 쓰는 턴만)와 먼저 묻기. */
+export const firstRules = (context = {}) => [context.mayPass ? PASS_RULE : "", asksFirst(context) ? ASK_FIRST_RULE : ""].filter(Boolean).join("\n\n");
+
+/** 스킬이 에이전트에게 넘겼는가. */
+export const passesToAgent = (text = "") => String(text || "").includes(PASS_MARK);
+
 /** 모델 답에 묻는 블록이 있으면 빠진 사실 목록, 없으면 null. */
 export const readAskFirst = (text = "") => {
   const src = String(text || "");

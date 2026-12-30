@@ -111,6 +111,7 @@ test("만들 수 없는 것과 물음에는 말로 답한다", async () => {
 test("아무것도 적지 않았거나 읽을 수 없는 답이면 만들지 않는다", async () => {
   await expect(run({}, "")).rejects.toMatchObject({ code: "AI_NEEDS_INPUT" });
   fakeProvider.reply("만들었어요!");
+  fakeProvider.reply("만들었어요!"); // 한 번 더 받아도 같으면
   await expect(run()).rejects.toMatchObject({ code: "AI_EMPTY_RESPONSE" });
 });
 

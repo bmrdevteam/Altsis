@@ -8,7 +8,7 @@ import { BOARD_POST } from "../../../constants/templates.js";
 import { findVisibleTemplate } from "../../../services/templates.js";
 import { isBriefRequest } from "../../core/docContracts.js";
 import { keepChoicesNote } from "../../core/givenChoices.js";
-import { docKindName, docKindOf, readerNoteOf, skeletonOf } from "../../core/docSkeletons.js";
+import { docKindOf, readerNoteOf } from "../../core/docSkeletons.js";
 import { exemplarNote } from "../../core/exemplars.js";
 import { asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
 import { designOf, MARK_RULE } from "./openDesign.js";
@@ -76,8 +76,7 @@ const loadKindTemplate = async (ctx, message) => {
   }
   const exemplar = exemplarNote(text);
   if (exemplar) return { facts: withKindNote(kind, exemplar, text), factsMax: EXEMPLAR_MAX };
-  const skeleton = skeletonOf(kind);
-  return withKindNote(kind, skeleton ? `이번 문서(${docKindName(kind)})는 아래 틀로 씁니다. ${RULE}\n${skeleton}` : "", text);
+  return withKindNote(kind, "", text);
 };
 
 /**

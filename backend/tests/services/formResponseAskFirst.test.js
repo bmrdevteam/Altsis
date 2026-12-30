@@ -56,6 +56,11 @@ describe("묻는 블록 읽기", () => {
 });
 
 describe("응답 초안 실행기", () => {
+  test("먼저 쓰는 턴에서 찾아볼 것이 있으면 묻지 않고 넘긴다", async () => {
+    fakeProvider.reply("<<<AGENT>>>");
+    expect(await run({ ...approvalContext(), mayPass: true }, "지난번 병원비 기안 보고 써 줘")).toMatchObject({ passed: true, draft: null });
+  });
+
   test("기안문 칸이 요구하는 금액이 요청에 없으면 모델을 부르지 않고 묻는다(시험 서버: 「병원비 기안문 만들어줘」)", async () => {
     const out = await run(approvalContext());
     expect(fakeProvider.calls).toHaveLength(0);
