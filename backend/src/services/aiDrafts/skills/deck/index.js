@@ -10,7 +10,7 @@ import { buildMultimodalUserContent, namesTopic, say, topicAsk, topicAskRule } f
 import { picturesEnabled } from "../../../pictures/pixabay.js";
 import { pickPictures } from "../../../pictures/pick.js";
 import {
-  assertVisionIfNeeded, DOC_LOOKS, findLook, hasImageAttachments, IMAGE_HINT, mapProviderError, mergeContextSourceText, mergeTokenUsage,
+  assertVisionIfNeeded, DECK_LOOKS, findLook, hasImageAttachments, IMAGE_HINT, mapProviderError, mergeContextSourceText, mergeTokenUsage,
   resolveDeckGuidelines, runEvaluationGeneration, SKILL_IDS,
 } from "../../kernel/index.js";
 import { fixedText, plainChecks } from "../../kernel/checkSection.js";
@@ -69,7 +69,7 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
   const view = readDeckView(context.deckView);
   let seen = view && deckViewText(view, request, { whole: handoff });
   // 견본 스타일로 그리는가. 우리 스타일이 아닌 발표를 고칠 때는 선생님이 고른 때만 입힌다. 「자유」는 AI가 쪽을 그린다.
-  const picked = findLook(DOC_LOOKS, context.deckLook);
+  const picked = findLook(DECK_LOOKS, context.deckLook);
   const styled = !free && typeof context.deckLook === "string" && context.deckLook !== "plain" && (!view || view.wears || picked) ? { picked } : null;
   const attachments = Array.isArray(context.attachments) ? context.attachments : [];
   if (!request && !source && !hasImageAttachments(context)) {
@@ -179,9 +179,9 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     if (asked) return asked;
     const written = await readableAnswer(first, write, handoff);
     const deck = await readAnswer(written, promptFor);
-    const asks = styled && (picked ?? findLook(DOC_LOOKS, deck?.dress));
+    const asks = styled && (picked ?? findLook(DECK_LOOKS, deck?.dress));
     /** 화면이 입힐 스타일. 열린 발표에서는 갈아입힐 때와 새 쪽이 있을 때만 */
-    const dress = styled && (view ? (asks ?? view.wears).id : (asks ?? DOC_LOOKS[0]).id);
+    const dress = styled && (view ? (asks ?? view.wears).id : (asks ?? DECK_LOOKS[0]).id);
     const redress = !!view?.wears && !!dress && dress !== view.wears.id;
     if (view && !deck.ops.length && !redress && deck.say) {
       record(true);

@@ -61,3 +61,14 @@ test("우리 스타일이 아닌 발표는 색을 하던 대로 정한다", asyn
   const { draft } = await run({ deckView: { ...VIEW, wears: undefined } }, "질문 쪽을 넣어 줘");
   expect(draft.dress).toBeUndefined();
 });
+
+test("발표에만 있는 스타일도 고르고, 입은 발표를 알아보고, 다른 것으로 갈아입힌다", async () => {
+  fakeProvider.reply(answer({ look: "night" }));
+  expect((await run()).draft.dress).toBe("night");
+  expect(fakeProvider.userText(0)).toContain("- night (밤하늘): ");
+  fakeProvider.reply(answer());
+  expect((await run({ deckLook: "chalk" })).draft.dress).toBe("chalk");
+  fakeProvider.reply(answer({ pages: undefined, look: "press", ops: [], say: "바꿉니다" }));
+  const { draft } = await run({ deckView: { ...VIEW, wears: "scrap" } }, "신문으로 바꿔 줘");
+  expect(draft).toMatchObject({ dress: "press", restyle: true });
+});

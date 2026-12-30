@@ -24,7 +24,7 @@ before(async () => {
   await require("esbuild").build({
     stdin: {
       contents:
-        'export { putDeckDraft } from "components/samples/deckDraft";\nexport { LOOKS } from "components/samples/looks";\nexport { readDeckPage } from "components/samples/render/deckRead";',
+        'export { putDeckDraft } from "components/samples/deckDraft";\nexport { DECK_LOOKS as LOOKS } from "components/samples/deckLooks";\nexport { readDeckPage } from "components/samples/render/deckRead";',
       resolveDir: src,
       loader: "ts",
     },

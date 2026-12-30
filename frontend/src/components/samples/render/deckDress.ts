@@ -5,11 +5,12 @@
  */
 import type { TDress, TRepaint, TWornDeck, TWornLine, TWornPage, TWornPart, TWornRun } from "components/deck/deckBundle";
 import { contrastRatio } from "utils/themeGenerator";
-import type { TLook } from "../looks";
-import { drawPage, SANS, SERIF } from "./deck";
+import type { TDeckLook } from "../deckLooks";
+import { drawPage } from "./deck";
+import { SANS, SERIF } from "./deckKit";
 import { drawShell, placed, readDeckPage, tokenIn, TPlaced, TReadPage, TSpecLine, TSpecRun, TSpecTable, TSpecWords } from "./deckRead";
 
-type TChange = { from: TLook; to: TLook };
+type TChange = { from: TDeckLook; to: TDeckLook };
 type TColors = Record<string, string>;
 
 /** 이보다 흐리면 글이 읽히지 않는다 */
@@ -17,6 +18,8 @@ const READABLE = 3;
 /** 이 크기(pt)부터는 제목으로 보고 명조를 입힌다 */
 const TITLE_SIZE = 24;
 const WHITE = "#ffffff";
+/** 어두운 스타일의 글자색은 모두 밝아서, 밝은 면에 놓인 글에 쓴다 */
+const BLACK = "#1a1a1a";
 
 /** 앞의 것이 먼저다(한 색이 여러 뜻으로 쓰인 스타일이 있다) */
 const pair = (...pairs: [string, string][]): TColors => Object.fromEntries([...pairs].reverse().filter(([a]) => a !== WHITE));
@@ -47,6 +50,7 @@ const fillOf = (change: TChange): TColors => {
     [from.cover, to.cover],
     ...artOf(change),
     [from.ink, to.ink],
+    [from.paper, to.paper],
   );
 };
 
@@ -65,7 +69,8 @@ const runsOf = ({ lines = [], rows = [] }: TWornPart): TWornRun[] =>
 /** 놓인 바탕에서 읽히는 색으로 */
 const legible = (ink: string, back: string, { to }: TChange) => {
   if (contrastRatio(ink, back) >= READABLE) return ink;
-  return [to.ink, to.on, WHITE].reduce((best, color) => (contrastRatio(color, back) > contrastRatio(best, back) ? color : best));
+  const best = [to.ink, to.on, WHITE].reduce((one, color) => (contrastRatio(color, back) > contrastRatio(one, back) ? color : one));
+  return contrastRatio(best, back) >= READABLE ? best : BLACK;
 };
 
 const repaintOf = (part: TWornPart, back: string, change: TChange): TRepaint => {
@@ -168,8 +173,8 @@ const dressPage = (page: TWornPage, at: number, redrawable: boolean, change: TCh
   const read = redrawable ? readDeckPage(page, change.from, at) : null;
   const drawn = read && redraw(read, change);
   const fills = fillOf(change);
-  // 옅은 면을 바탕에 깐 쪽(백자)은 종이 색으로 되돌린다
-  const backs: TColors = { ...fills, [change.from.soft]: change.to.paper };
+  // 종이와, 옅은 면을 바탕에 깐 쪽(백자)은 다음 스타일의 종이 색으로
+  const backs: TColors = { ...fills, [change.from.soft]: change.to.paper, [change.from.paper]: change.to.paper };
   const bg = drawn?.bg ?? (page.bg && (backs[page.bg] ?? page.bg)) ?? WHITE;
   const own = page.parts.filter((part) => !read?.parts.includes(part));
   const layers: TLayer[] = [
@@ -188,5 +193,5 @@ const dressPage = (page: TWornPage, at: number, redrawable: boolean, change: TCh
   };
 };
 
-export const dressDeck = ({ redrawable, pages }: TWornDeck, from: TLook, to: TLook): TDress[] =>
+export const dressDeck = ({ redrawable, pages }: TWornDeck, from: TDeckLook, to: TDeckLook): TDress[] =>
   pages.map((page, at) => dressPage(page, at, redrawable, { from, to }));

@@ -3,7 +3,7 @@
  * 글의 길이를 보고 알맞은 짜임을 고르고, 칸에 맞춰 글자를 줄이거나 쪽을 나누는 일은 엔진이 한다(deck/src/draft/build.ts).
  */
 import type { TDeckDraft, TDraftItem, TDraftLook, TDraftPage, TDraftPictures, TDraftPlaced, DeckController } from "components/deck/deckBundle";
-import { LOOKS, TLook, TLookId } from "./looks";
+import { DECK_LOOKS, TDeckLook, TDeckLookId } from "./deckLooks";
 import { drawPage, numberSpot } from "./render/deck";
 import { dressDeck } from "./render/deckDress";
 import { PAGE } from "./render/deckShapes";
@@ -67,14 +67,14 @@ export const slideOf = (page: TDraftPage): TSlidePage => {
 const PHOTO = 400;
 const photoRoom = { ...PAGE, w: PAGE.w - PHOTO };
 
-const draw = (look: TLook) => (page: TDraftPage, at: number) => {
+const draw = (look: TDeckLook) => (page: TDraftPage, at: number) => {
   if (!page.picture) return drawPage(slideOf(page), look, at);
   const { background, elements } = drawPage(slideOf(page), look, at, photoRoom);
   return { background, elements: [...elements, { type: "image", url: page.picture, x: photoRoom.w, y: 0, w: PHOTO, h: PAGE.h }] };
 };
 
 /** 스타일을 빼고 그릴 때 쓰는 색 */
-const plainColors = ({ paper, ink, deep, on, soft, spark, frame, main }: TLook): TDraftLook => ({
+const plainColors = ({ paper, ink, deep, on, soft, spark, frame, main }: TDeckLook): TDraftLook => ({
   bg: paper,
   ink,
   deep: frame === "round" ? main : deep,
@@ -84,18 +84,18 @@ const plainColors = ({ paper, ink, deep, on, soft, spark, frame, main }: TLook):
 });
 
 /** 서버의 초안. dress는 입힐 스타일(열린 발표에서는 새 쪽이나 갈아입힐 스타일)이다. */
-export type TDressedDeck = TDeckDraft & { dress?: TLookId };
+export type TDressedDeck = TDeckDraft & { dress?: TDeckLookId };
 
 /** 초안을 넣고, 스타일을 바꾸는 말이면 이어서 모든 쪽을 갈아입힌다. 되돌리기는 둘을 함께 되돌린다. */
 export const putDeckDraft = async (
   deck: DeckController,
   { dress, ...draft }: TDressedDeck,
   pictures: TDraftPictures,
-  worn: TLookId | null,
+  worn: TDeckLookId | null,
 ): Promise<TDraftPlaced | null> => {
   if (!dress) return deck.insertDraft(draft, pictures);
-  const to = LOOKS[dress];
-  const from = draft.edits && worn ? LOOKS[worn] : to;
+  const to = DECK_LOOKS[dress];
+  const from = draft.edits && worn ? DECK_LOOKS[worn] : to;
   const styled = { ...draft, look: plainColors(from), style: { draw: draw(from), numberAt: [numberSpot(from), numberSpot(from, photoRoom)] } };
   const placed = !draft.edits || draft.edits.ops.length ? await deck.insertDraft(styled, pictures) : null;
   if (from === to) return placed;

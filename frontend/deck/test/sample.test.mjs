@@ -23,7 +23,7 @@ before(async () => {
   const outfile = path.join(dir, "samples.mjs");
   await require("esbuild").build({
     stdin: {
-      contents: 'export { DECKS } from "components/samples/contents/decks";\nexport { LOOKS } from "components/samples/looks";\nexport { drawPages } from "components/samples/render/deck";',
+      contents: 'export { DECKS } from "components/samples/contents/decks";\nexport { DECK_LOOKS as LOOKS } from "components/samples/deckLooks";\nexport { drawPages } from "components/samples/render/deck";',
       resolveDir: src,
       loader: "ts",
     },

@@ -16,8 +16,10 @@ import type { TDocStart } from "pages/boards/postMode/docStart";
 import SitePreview from "./SitePreview";
 import { drawSample, sampleStart, stylesOf, TDrawnSample, TStyleId } from "./drawSample";
 import { FACES } from "./faces";
+import { DECK_LOOK_IDS, DECK_LOOKS, deckHintKey, isOwnDeckLook, TDeckLookId } from "./deckLooks";
+import type { TLookHintKey } from "./LookPanel";
 import { LOOK_IDS, LOOKS } from "./looks";
-import { artSvg } from "./render/art";
+import { artSvg, deckArtSvg } from "./render/art";
 import { sampleContext } from "./sampleContext";
 import { SAMPLES } from "./samples";
 import { skinArt, SKIN_IDS, SKINS } from "./skins";
@@ -41,10 +43,14 @@ const ofTab = (tab: TTab) => SAMPLES.filter((sample) => tabOf(sample) === tab);
 /** 견본이 있는 종류만 */
 const TABS = ([...EDITOR_MODES, "app"] as TTab[]).filter((tab) => ofTab(tab).length > 0);
 
-/** 스타일의 작은 그림. 문서·발표·홈페이지는 표지 그림, 웹앱은 화면 모양 */
+/** 스타일의 작은 그림. 문서·홈페이지는 표지 그림, 발표는 표지, 웹앱은 화면 모양 */
 const COVERS: Record<string, string> = Object.fromEntries(LOOK_IDS.map((id) => [id, artSvg(LOOKS[id])]));
 Object.values(FACES).forEach(({ id, thumb }) => (COVERS[id] = thumb));
 const SCREENS: Record<string, string> = Object.fromEntries(SKIN_IDS.map((id) => [id, skinArt(SKINS[id])]));
+
+const DECKS: Record<string, string> = Object.fromEntries(DECK_LOOK_IDS.map((id) => [id, isOwnDeckLook(id) ? deckArtSvg(DECK_LOOKS[id]) : COVERS[id]]));
+const picturesOf = ({ app, mode }: TSample) => (app ? SCREENS : mode === "slides" ? DECKS : COVERS);
+const hintKey = ({ mode }: TSample, id: TStyleId): TLookHintKey => (mode === "slides" ? deckHintKey(id as TDeckLookId) : `sample.lookHint.${id}`);
 
 const groupsOf = (samples: TSample[]) => {
   const groups = new Map<TSampleGroup, TSample[]>();
@@ -130,9 +136,9 @@ const SamplePicker = ({ school, onStart, onClose }: Props) => {
           <div className={style.top}>
             <div className={style.looks} data-many={styles.length > LOOK_IDS.length} role="group" aria-label={t("sample.lookLabel")}>
               {styles.map((id) => (
-                <button key={id} type="button" aria-pressed={id === lookId} title={t(`sample.lookHint.${id}`)} onClick={() => setChosen(id)}>
+                <button key={id} type="button" aria-pressed={id === lookId} title={t(hintKey(sample, id))} onClick={() => setChosen(id)}>
                   {/* 앱이 가진 그림이다(사용자가 쓴 글이 섞이지 않는다) */}
-                  <i aria-hidden dangerouslySetInnerHTML={{ __html: (sample.app ? SCREENS : COVERS)[id] }} />
+                  <i aria-hidden dangerouslySetInnerHTML={{ __html: picturesOf(sample)[id] }} />
                   {t(`sample.look.${id}`)}
                 </button>
               ))}
@@ -141,7 +147,7 @@ const SamplePicker = ({ school, onStart, onClose }: Props) => {
               {t("sample.start")}
             </Button>
           </div>
-          <p className={style.hint}>{t(`sample.lookHint.${lookId}`)}</p>
+          <p className={style.hint}>{t(hintKey(sample, lookId))}</p>
           <div className={style.preview} data-mode={tab} aria-busy={!ready && !failed} role="region" aria-label={t("sample.preview")} tabIndex={0}>
             {failed ? <p role="alert">{t("sample.failed")}</p> : drawn && drawn.made.mode === sample.mode && <Preview key={drawn.key} drawn={drawn.made} />}
           </div>

@@ -1,7 +1,7 @@
 /** 발표 초안의 지시문. 글 쓰기(또는 있는 쪽 고치기) 한 번, 「자유」면 새 쪽마다 디자인 한 번. */
 import { KNOWLEDGE_RULE, REQUEST_HEADING } from "../../../aiAlterPublic.js";
 import { checkSection, FIXED_SECTION } from "../../kernel/checkSection.js";
-import { DOC_LOOKS, looksText } from "../../kernel/sampleLooks.js";
+import { DECK_LOOKS, looksText } from "../../kernel/sampleLooks.js";
 import { DECK_LIMITS } from "./contract.js";
 
 export const DECK_SYSTEM = "You are Alter, a school presentation assistant. Output exactly one JSON object and nothing else.";
@@ -26,7 +26,7 @@ const LOOK_WORDS = "look은 #rrggbb 여섯 가지입니다. bg 바탕, ink 바�
 const styleText = ({ picked }) =>
   picked
     ? `선생님이 ${picked.id} (${picked.name})을 골랐습니다. look은 "${picked.id}"입니다.`
-    : `look에 스타일 id 하나를 적으세요. 요청이나 느낌에 스타일 이름이나 분위기가 있으면 그것을 따르고, 없으면 아래에 적은 쓸 곳을 하나씩 견주어 이 발표의 과목·주제와 볼 사람에 가장 가까운 것을 고릅니다.\n${looksText(DOC_LOOKS, "deck")}`;
+    : `look에 스타일 id 하나를 적으세요. 요청이나 느낌에 스타일 이름이나 분위기가 있으면 그것을 따르고, 없으면 아래에 적은 쓸 곳을 하나씩 견주어 이 발표의 과목·주제와 볼 사람에 가장 가까운 것을 고릅니다.\n${looksText(DECK_LOOKS, "deck")}`;
 /** 그림 자리가 있는 짜임 */
 const picturedText = (styled) => (styled ? "ask·list·big" : "cover·ask·list·big·end");
 
@@ -121,7 +121,7 @@ ${wears ? `이 발표는 ${wears.id} (${wears.name}) 스타일입니다. 새 쪽
 ${picked && wears && picked.id !== wears.id
     ? `선생님이 ${picked.id} (${picked.name})로 바꾸기를 골랐습니다. look은 "${picked.id}"입니다.`
     : wears
-      ? `look은 ""로 두세요. 스타일이나 전체 분위기, 색감을 바꿔 달라는 요청일 때만 look에 아래의 id를 적습니다. 그러면 프로그램이 모든 쪽을 갈아입히니, 그 일은 ops에 적지 마세요(다른 할 일이 없으면 ops는 []).\n${looksText(DOC_LOOKS, "deck")}`
+      ? `look은 ""로 두세요. 스타일이나 전체 분위기, 색감을 바꿔 달라는 요청일 때만 look에 아래의 id를 적습니다. 그러면 프로그램이 모든 쪽을 갈아입히니, 그 일은 ops에 적지 마세요(다른 할 일이 없으면 ops는 []).\n${looksText(DECK_LOOKS, "deck")}`
       : 'look은 ""로 두세요.'}`;
 
 /**

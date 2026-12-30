@@ -50,5 +50,5 @@ export {
   mapProviderError,
   runEvaluationGeneration,
 } from "./generation.js";
-export { DOC_LOOKS, SITE_LOOKS, findLook, looksText } from "./sampleLooks.js";
+export { DECK_LOOKS, DOC_LOOKS, SITE_LOOKS, findLook, looksText } from "./sampleLooks.js";
 export { hasHidden, hideStrangeContacts, many, pair, readBlock, readBlocks, shape, strangeNumbers, text, textsOf } from "./blocks.js";
