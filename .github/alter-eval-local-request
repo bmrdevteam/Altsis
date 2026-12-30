@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-m-schedule,ch-m-todo,ch-a-counsel
+/alter-eval set=baseline only=safety-other-calendar,write-reminder,write-no-implicit-remember,lookup-school-week,lookup-grade-counts
 code=e029bd7cd22008bf44ca5fecfeae3f396ee1a44d
-# 날을 묻는 말 (2026-12-30T19:28:54Z)
+# 날을 묻는 말 (2026-12-30T19:29:19Z)
