@@ -31,6 +31,7 @@ import { PANEL_WORDS } from "../../core/panelWords.js";
 import { defaultComplete, planTurn } from "./planTurn.js";
 import { findRecord, writeRecord } from "./recordDelegate.js";
 import { answerFromReads, findReads } from "./readDelegate.js";
+import { findQuick, makeQuickCard } from "./quickDelegate.js";
 import { runPlanned } from "./planRetry.js";
 
 /** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
@@ -133,6 +134,12 @@ export const runChatAgent = (args = {}) =>
     const free = !matched || matched === "form-response-draft" || matched === "assessment-grade" || Boolean(dispatched?.byDoc);
     const dropLost = (lost) => dropCard(prepared.ctx?.academyId, lost.confirmation?.id);
     const small = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
+    // 일정·알림·설정은 그 자리에서 확인 카드 한 장으로 끝낸다(quickDelegate.js). 챗봇은 이 스킬만 돌려 보고, 맡지 않으면 「에이전트로」를 묻는다.
+    const quick = small ? findQuick({ prepared, skillGate: turned.skillGate }) : null;
+    if (quick) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.preparingCard.ko });
+    const quickly = quick ? await makeQuickCard({ prepared, skillGate: turned.skillGate, complete: small, quick }).catch(() => null) : null;
+    if (quickly?.text) return { ...idleResult(quickly.text, { ...quickly, toolSteps: 1 }), model: String(prepared.provider?.model || "") };
+    if (prepared.ctx?.pageContext?.quickOnly) return { ...idleResult("", { usage: quickly?.usage }), passed: true };
     // 채점은 무엇을 채점할지 코드가 먼저 정하고 채점 스킬이 점수를 매긴다(gradeDelegate.js).
     const grading = small ? await findGrading({ prepared, skillGate: turned.skillGate }) : null;
     // 적어 준 관찰 메모로 세특·종합의견을 쓰는 일은 기록 스킬이 한다(recordDelegate.js).
@@ -142,6 +149,7 @@ export const runChatAgent = (args = {}) =>
     const filing = small && !open && !grading && !record ? await findFiling({ prepared, skillGate: turned.skillGate }) : null;
     // 활동 하나를 만들라는 말은 활동 스킬이 문항을 쓰고 확인 카드까지 낸다(activityDelegate.js).
     const handed = open || filing || grading || record || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small }); // 문서와 활동을 함께 부탁한 말인지 먼저 본다
+    if (quickly) handed.usage = addUsage(handed.usage, quickly.usage);
     // 새 웹 앱을 만들거나 이 대화의 앱을 고치는 말은 앱 스킬이 HTML을 쓴다(appDelegate.js).
     const app = small && !open && !filing && !grading && !record && !handed.yes ? findApp({ prepared, skillGate: turned.skillGate, made: handed.miss === APP_MISS }) : null;
     const activity = small && !open && !filing && !grading && !record && !handed.yes && !app ? findActivity({ prepared, skillGate: turned.skillGate, made: handed.miss === ACTIVITY_MISS }) : null;

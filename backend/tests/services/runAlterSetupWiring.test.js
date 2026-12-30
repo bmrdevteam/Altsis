@@ -29,6 +29,7 @@ jest.mock("../../src/routes/alterTurnSkill.js", () => ({
   // 핸들러가 입력 검사에서 쓰는 스킬 확인(alter-feature-sweep 병합 뒤). 알려진 스킬만 통과한다.
   isKnownTurnSkill: (skill) => ["chat", "agent", "syllabus-draft", "evaluation-draft", "document-draft", "search"].includes(skill),
   codeOnlyTurn: () => null, chatAnswer: (_runAs, result) => result,
+  quickFirst: async () => ({ result: null, spent: null }),
   filingFirst: (run) => run,
   turnMessage: (_runAs, message) => message,
   resolveTurnSkill: ({ rawSkill, message, autoDetectSkill }) => {
