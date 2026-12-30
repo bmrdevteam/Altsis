@@ -1922,7 +1922,18 @@ const AlterPanel = ({ onClose }: Props) => {
       }
     }
 
-    if (skill === "form-response-draft") {
+    const pendingAttachments = files.filter(
+      (a) => !a.uploading && (a.kind === "text" ? !!a.text : !!a.key)
+    );
+
+    // 붙인 파일을 넣기만 해 달라는 말은 AI를 부르지 않는다(formFileAttach.ts). 대화에는 여느 턴처럼 남는다.
+    // 이번 말에 붙인 파일이 없으면 앞에서 올린 파일을 본다.
+    const earlier = !pendingAttachments.length;
+    const formFiles = earlier ? earlierFiles(messages) : pendingAttachments;
+    const filesOnly = !taskMode && !opts.resumeCardId && isFilesOnlyTurn(pageContext, userText, formFiles, earlier);
+
+    // 파일만 넣는 일은 글로 쓸 칸이 없어도 된다(파일 칸만 있는 양식).
+    if (skill === "form-response-draft" && !filesOnly) {
       if (pageContext?.pageType !== "form-response") {
         blockSend(i18n.t("alter:block.responsePage"));
         return;
@@ -2099,15 +2110,6 @@ const AlterPanel = ({ onClose }: Props) => {
       return;
     }
 
-    const pendingAttachments = files.filter(
-      (a) => !a.uploading && (a.kind === "text" ? !!a.text : !!a.key)
-    );
-
-    // 붙인 파일을 넣기만 해 달라는 말은 AI를 부르지 않는다(formFileAttach.ts). 대화에는 여느 턴처럼 남는다.
-    // 이번 말에 붙인 파일이 없으면 앞에서 올린 파일을 본다.
-    const earlier = !pendingAttachments.length;
-    const formFiles = earlier ? earlierFiles(messages) : pendingAttachments;
-    const filesOnly = !taskMode && !opts.resumeCardId && isFilesOnlyTurn(pageContext, userText, formFiles, earlier);
     const formId = pageContext?.getFormResponse?.()?.formId;
     const putFiles = (only = filesOnly) => putFormFiles(pageRef.current, { formId, userText, attachments: only ? formFiles : pendingAttachments, only, earlier }, { api: alterApiBase(), season: alterPlace });
     const filesBubble = (notes: TLocalNotice[]): ChatMessage => ({ id: `a-files-${Date.now()}`, role: "assistant", ...noticeBubble(...notes), skill, createdAt: new Date().toISOString() });
@@ -2659,7 +2661,8 @@ const AlterPanel = ({ onClose }: Props) => {
       selectedSkill === "form-response-draft" ||
       (showPrep && pageContext?.pageType === "form-response")
     ) {
-      const text = combinedSourceText(askDraft);
+      // 「첨부 파일에 넣어 줘」에 붙인 문서의 글을 이으면 넣기만 하는 말로 읽지 못한다.
+      const text = isFilesOnlyTurn(pageContext, typed, sourceAttachments) ? typed : combinedSourceText(askDraft);
       void runSkill(
         "form-response-draft",
         text ||
