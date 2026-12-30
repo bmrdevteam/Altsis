@@ -1,4 +1,4 @@
-import { confirmationBusyLine, confirmationCardState, confirmationDetails, confirmationIsDanger, confirmationWaitTries } from "./confirmationCard";
+import { confirmationBusyLine, confirmationCardState, confirmationDetails, confirmationIsDanger, confirmationStallMs, confirmationWaitTries } from "./confirmationCard";
 
 describe("confirmation cards", () => {
   const card = {
@@ -62,5 +62,18 @@ describe("confirmationWaitTries (#753)", () => {
     expect(confirmationWaitTries({ id: "a", stage: "before_execute", skillId: "write_post" }, true)).toBe(3);
     expect(confirmationWaitTries({ id: "b", stage: "before_execute", skillId: "draft" }, true)).toBe(24);
     expect(confirmationWaitTries({ id: "c", stage: "before_execute", skillId: "draft" }, false)).toBe(3);
+  });
+});
+
+describe("이미지 생성 카드", () => {
+  const card = { id: "i", stage: "before_execute", skillId: "generate_image", title: "이미지 생성" };
+  it("이름에 밑줄이 있어도 45초에 끊지 않고 오래 기다린다", () => {
+    expect(confirmationStallMs(card, "proceed")).toBeGreaterThan(120_000);
+    expect(confirmationWaitTries(card, true)).toBe(24);
+    expect(confirmationBusyLine(card)).toContain("그림");
+  });
+  it("누른 카드의 일이 아직 끝나지 않았으면 끝난 카드로 보지 않는다", () => {
+    expect(confirmationCardState({ ...card, status: "consumed", unfinished: "running" })).toBe("running");
+    expect(confirmationCardState({ ...card, status: "consumed", unfinished: "unknown" })).toBe("unknown");
   });
 });
