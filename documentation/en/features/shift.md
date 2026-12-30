@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-9e2317ab26fdba2a -->
+<!-- guide-source-ko: sha256-1e1017434d6823fc -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -101,6 +101,7 @@ Keep your own files and your boards' files in folders.
 - Look through the last 30 versions and go back to one.
 - Pick files from Drive for posts, chats, and activities.
 - Search by file name and content.
+- Ask Alter to save, move, and rename files.
 
 **Good to know**
 

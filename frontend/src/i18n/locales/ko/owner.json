@@ -517,6 +517,7 @@
       "call_external_tool": "외부 도구",
       "get_google_drive_file": "내 구글 드라이브",
       "read_materials": "드라이브 읽기",
+      "manage_drive": "드라이브 정리",
       "create_activity": "활동 만들기",
       "edit_activity": "활동 고치기",
       "manage_board": "보드 관리",
