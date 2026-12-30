@@ -85,6 +85,8 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
   // 새로 쓴 글은 에이전트 초안과 같은 손질(요일 맞추기·붙이기)을 거친다. 다듬기는 말하지 않은 줄을 건드리지 않는다.
   const polish = (draft) => (!fields && draft.kind === "document" && draft.writeMode !== "refine" ? polishDraft(draft, { now, zone, request: env.message }) : draft);
   const first = polish(settled);
+  // 다듬기의 바탕이 된 문서. 검토는 바뀐 줄만 보고, 원래 있던 날짜와 시각을 근거 없다고 지우지 못한다(근거로 싣는 글은 앞 4,000자뿐이다).
+  const prior = settled.kind === "document" && settled.writeMode === "refine" ? String(env.context?.currentContent || "") : "";
   const reviewed = await reviewDraft({
     draft: first,
     request: env.message,
@@ -95,6 +97,7 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
       schoolName: String(env.school?.schoolName || ""),
       issueDate: issueDateLabel(now, zone),
       evidence: screenEvidence(env.context || {}),
+      ...(prior && { prior, settled: { files: [{ text: prior }] } }),
       wrong: wrongIn(first, { now, zone, request: env.message, given }),
     },
   });

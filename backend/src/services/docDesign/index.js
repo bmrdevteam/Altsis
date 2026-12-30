@@ -135,17 +135,8 @@ const write = (model, block, order) => (writers[model.kind] ?? writeProse)(model
 
 const numbered = ({ kind, shape }) => kind === "heading" && isNumbered(shape);
 
-/**
- * 새 글에 디자인을 입힌다.
- * @param {NonNullable<ReturnType<typeof readDesign>>} design
- * @param {string} content 번호를 뗀 새 글
- * @param {Map<string, number>} [marks] takeMarks가 준 번호
- * @returns {null | { content: string, dressed: number, plain: number }} dressed·plain은 꾸밈을 입힌·입히지 못한 덩어리 수. 글이 하나라도 빠지면 null
- */
-export const dress = (design, content, marks = new Map()) => {
-  const news = splitBlocks(content)
-    .filter(({ kind }) => kind !== "rule")
-    .map((block) => ({ ...block, id: marks.get(formOf(block.raw)) }));
+const dressBlocks = (design, blocks) => {
+  const news = blocks.filter(({ kind }) => kind !== "rule");
   const used = new Set();
   let order = 0;
   const pairs = pairBlocks(news, design.blocks);
@@ -161,6 +152,19 @@ export const dress = (design, content, marks = new Map()) => {
   const plain = pairs.filter(({ model }) => !model).length;
   return { content: whole, dressed: pairs.length - plain, plain };
 };
+
+/**
+ * 새 글에 디자인을 입힌다.
+ * @param {NonNullable<ReturnType<typeof readDesign>>} design
+ * @param {string} content 번호를 뗀 새 글
+ * @param {Map<string, number>} [marks] takeMarks가 준 번호
+ * @returns {null | { content: string, dressed: number, plain: number }} dressed·plain은 꾸밈을 입힌·입히지 못한 덩어리 수. 글이 하나라도 빠지면 null
+ */
+export const dress = (design, content, marks = new Map()) =>
+  dressBlocks(design, splitBlocks(content).map((block) => ({ ...block, id: marks.get(formOf(block.raw)) })));
+
+/** 번호가 든 글에 바로 입힌다. 글이 같은 덩어리가 여럿인 긴 문서도 번호대로 제 꾸밈을 찾는다. */
+export const dressMarked = (design, marked) => dressBlocks(design, splitBlocks(marked).map(asLines));
 
 /** 모델이 본문을 [[0]]으로 시작하면 디자인 없이 쓰겠다는 뜻이다. 말의 뜻은 모델이 가르고 코드는 이 번호만 본다. */
 export const wantsPlain = (marks) => marks.size > 0 && [...marks.values()].every((id) => id === 0);
