@@ -28,6 +28,7 @@ import { findGrading, gradeNow } from "./gradeDelegate.js";
 import { addUsage } from "../../core/usage.js";
 import { PANEL_WORDS } from "../../core/panelWords.js";
 import { defaultComplete, planTurn } from "./planTurn.js";
+import { answerFromReads, findReads } from "./readDelegate.js";
 import { runPlanned } from "./planRetry.js";
 
 /** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
@@ -58,6 +59,7 @@ const idleResult = (text, extra = {}) => ({
   images: extra.images || [],
   confirmation: extra.confirmation || null,
   ask: extra.ask || null,
+  ...(extra.readStudentData ? { readStudentData: true } : {}),
   ...(extra.outcome ? { outcome: extra.outcome } : {}),
 });
 
@@ -136,9 +138,13 @@ export const runChatAgent = (args = {}) =>
     const activity = small && !open && !filing && !grading && !handed.yes ? findActivity({ prepared, skillGate: turned.skillGate }) : null;
     // 첨부한 파일이나 적어 준 수로 셈해 답하는 일은 셈 스킬이 한다(dataDelegate.js).
     const data = small && !open && !filing && !grading && !handed.yes && !activity ? findData({ prepared, skillGate: turned.skillGate }) : null;
-    const makesCard = Boolean(filing || activity || grading || data);
+    // 수업 평가와 활동 응답을 읽어 답하는 말은 읽기 스킬이 한다(readDelegate.js).
+    // 점검해 달라는 말을 규칙이 평가 초안으로 읽었다가 문맥이 없어 내려온 것도 여기서 맡는다.
+    const reader = small || (plain && matched === "evaluation-draft" ? args.planComplete || defaultComplete(prepared.provider) : null);
+    const reads = reader && !open && !filing && !grading && !handed.yes && !activity && !data ? await findReads({ prepared, skillGate: turned.skillGate }) : null;
+    const makesCard = Boolean(filing || activity || grading || data || reads);
     const byDocSkill = async (work) => {
-      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[data ? "calculating" : grading ? "checkingGrading" : filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[reads ? "readingRecords" : data ? "calculating" : grading ? "checkingGrading" : filing ? "preparingResponse" : activity ? "preparingActivity" : open ? "refiningDocument" : "writingDocument"].ko });
       let miss = "";
       const spent = []; // 초안 없이 끝난 시도가 쓴 양. 에이전트가 이어서 해도 이 턴의 비용이다.
       const write = async () => {
@@ -150,13 +156,13 @@ export const runChatAgent = (args = {}) =>
         }
         return idleResult(out.text, { ...out, toolNames: out.toolNames || ["use_skill"], toolSteps: 1 });
       };
-      const made = await (triesTwice(prepared) ? runBest({ run: write, message, history: prepared.input.history, complete: small, drop: dropLost }) : write()).catch(() => null);
+      const made = await (triesTwice(prepared) ? runBest({ run: write, message, history: prepared.input.history, complete: reader, drop: dropLost }) : write()).catch(() => null);
       const usage = spent.reduce(addUsage, null);
       return made ? { made: withPlanUsage({ ...made, model: String(prepared.provider?.model || "") }, usage, "handoff"), usage } : { usage, miss: `doc:${miss}` };
     };
     if (open || makesCard || handed.yes) {
-      const common = { prepared, skillGate: turned.skillGate, complete: small };
-      const { made, usage, miss } = await byDocSkill(() => (data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
+      const common = { prepared, skillGate: turned.skillGate, complete: reader };
+      const { made, usage, miss } = await byDocSkill(() => (reads ? answerFromReads({ ...common, reads }) : data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
       if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : made, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }
