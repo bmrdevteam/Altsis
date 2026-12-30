@@ -119,3 +119,8 @@ test.each([
 test("발표를 만든 뒤라도 캘린더를 짚어 말하면 맡는다", () => {
   expect(names(turn("이 발표 날 캘린더에 일정으로 넣어 줘", { page: DECK }))).toContain("create_calendar_event");
 });
+
+test("「…하라고 알려 줘」는 알림을 만드는 말이고, 「일정 알려 줘」는 묻는 말이다", () => {
+  expect(names(turn("모레 아침 8시에 생기부 점검하라고 알려 줘"))).toContain("create_reminder");
+  expect(names(turn("내일 9시에 회의 있는지 알려 줘"))).toBeNull();
+});

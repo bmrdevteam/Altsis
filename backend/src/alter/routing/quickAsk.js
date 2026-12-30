@@ -22,6 +22,8 @@ const ALERT = "알림";
 const REMINDER = "리마인더";
 const MAKE = "만들";
 const SCHEDULE = "schedule";
+/** 「8시에 출석 확인하라고 알려 줘」는 묻는 말이 아니라 알림을 만드는 말이다. */
+export const REMIND = "라고 알려";
 /** 이 갈래의 일은 그 도구가 따로 있다. */
 const OWN_TOOLS = ["classroom", "approval"];
 
@@ -31,7 +33,7 @@ export const namesCalendar = (message) => [CALENDAR, NOTIFY, ALERT, REMINDER].so
 /** @returns {{ message: string, calendar: boolean, settings: boolean } | null} message: 되묻기에 답한 말이면 처음 부탁과 합친 말 */
 export const quickAsk = ({ message: said = "", history = [], pageContext = null } = {}) => {
   const message = taskRequest(said, history);
-  if (!message || message.length > MAX_CHARS || asksOnly(message) || screenSkillFor({ message, pageContext })) return null;
+  if (!message || message.length > MAX_CHARS || (asksOnly(message) && !message.includes(REMIND)) || screenSkillFor({ message, pageContext })) return null;
   const { families } = routeTurn({ message });
   if (families.some((one) => OWN_TOOLS.includes(one)) || docKindOf(message)) return null;
   const acts = asksToAct(message);

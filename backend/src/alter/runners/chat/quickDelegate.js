@@ -142,12 +142,14 @@ const closing = (calls) => {
   if (names.every((name) => name === deleteMyCalendarEvent.name) || calls.every((one) => one.args?.action === "delete")) return "확인 카드를 누르면 지워집니다.";
   return names.every((name) => name === changeSetting.name) ? "확인 카드를 누르면 바뀝니다." : "확인 카드를 누르면 저장됩니다.";
 };
+const HOUR_LONG = "끝나는 시각은 말씀이 없어 한 시간으로 두었습니다.";
+const REPEAT_END = "반복이 끝나는 날은 말씀이 없어 카드에 적은 대로 두었습니다.";
 /** 교사가 말하지 않아 코드가 정한 값. 모델에게 말하게 하지 않고 적은 값에서 바로 안다. */
 const decided = (calls) => {
   const made = calls.filter((one) => one.tool === createCalendarEvent.name).map((one) => one.args || {});
   return [
-    made.some((one) => one.startTime && !one.endTime && !one.endDate) ? "끝나는 시각은 말씀이 없어 한 시간으로 두었습니다." : "",
-    made.some((one) => one.repeat && !one.repeat.until) ? "반복이 끝나는 날은 말씀이 없어 카드에 적은 대로 두었습니다." : "",
+    made.some((one) => one.startTime && !one.endTime && !one.endDate) ? HOUR_LONG : "",
+    made.some((one) => one.repeat && !one.repeat.until) ? REPEAT_END : "",
   ].filter(Boolean);
 };
 
