@@ -142,3 +142,11 @@ test("챗봇이 다른 화면에서 만들 때도 스타일을 입히고, 담긴
   fakeProvider.reply(answer());
   expect(sourceDraftDone(turn, await run()).note).toContain("날짜, 수입, 지출, 잔액");
 });
+
+test("읽을 수 없는 답이면 같은 부탁으로 한 번 더 받는다(전에는 바로 오류로 끝났다)", async () => {
+  fakeProvider.reply('{"title": "장부", "pages": [');
+  fakeProvider.reply(answer());
+  const out = await run();
+  expect(out.draft.title).toBe("동아리 장부");
+  expect(sent(1)).toBe(sent(0));
+});

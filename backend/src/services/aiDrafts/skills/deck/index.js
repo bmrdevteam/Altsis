@@ -14,6 +14,7 @@ import {
   resolveDeckGuidelines, runEvaluationGeneration, SKILL_IDS,
 } from "../../kernel/index.js";
 import { fixedText, plainChecks } from "../../kernel/checkSection.js";
+import { readableAnswer } from "../../kernel/readableAnswer.js";
 import { registerDraftSkill } from "../../registry.js";
 import { DECK_MODES, DECK_NAMES, newTexts, readDeck, strangeNumbers } from "./contract.js";
 import { editTexts, readEdits } from "./edits.js";
@@ -170,10 +171,13 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
     const promptFor = (shown) => `${view ? editPrompt({ ...turn, view: shown.text, partial: shown.brief.size + shown.unread.size > 0, look: view.look, wears: view.wears }) : writePrompt(turn)}${prior ? reviseText(prior) : ""}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: view || prior ? "AI가 발표를 고치고 있습니다..." : "AI가 발표를 쓰고 있습니다..." });
-    const written = await generate(await buildMultimodalUserContent(promptFor(seen), attachments), say(view || prior ? "think.label.deckEdit" : "think.label.deckWrite").text);
+    const content = await buildMultimodalUserContent(promptFor(seen), attachments);
+    const write = () => generate(content, say(view || prior ? "think.label.deckEdit" : "think.label.deckWrite").text);
+    const first = await write();
     const base = { skill: SKILL_IDS.DECK_DRAFT, provider, modelName };
-    const asked = topicAsk(context, askTurn, { text: written, ...base, tokenUsage });
+    const asked = topicAsk(context, askTurn, { text: first, ...base, tokenUsage });
     if (asked) return asked;
+    const written = await readableAnswer(first, write, handoff);
     const deck = await readAnswer(written, promptFor);
     const asks = styled && (picked ?? findLook(DOC_LOOKS, deck?.dress));
     /** 화면이 입힐 스타일. 열린 발표에서는 갈아입힐 때와 새 쪽이 있을 때만 */
