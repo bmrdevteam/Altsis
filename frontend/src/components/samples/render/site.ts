@@ -1,7 +1,8 @@
 import { FACES, TFaceId } from "../faces";
 import { LOOKS, TLookId } from "../looks";
 import type { TSiteLook } from "components/sitePage/siteLook";
-import type { TItem, TSiteBlock, TSiteContent } from "../types";
+import type { TSitePhotos } from "../sitePhotos";
+import type { TItem, TSiteBlock, TSiteContent, TSitePhoto } from "../types";
 import { artSvg } from "./art";
 import { faceCss, siteCss } from "./siteCss";
 
@@ -21,6 +22,14 @@ const head = (kicker: string, title: string) => `<div class="head"><p class="kic
 const card = ({ title, text }: TItem) => `<div><h3>${escape(title)}</h3><p>${siteLines(text)}</p></div>`;
 const button = (text: string, href: string, kind = "go") => `<a class="${kind}" href="${href}">${escape(text)}</a>`;
 
+const NO_PHOTOS: TSitePhotos = new Map();
+/** 찾은 그림이 있으면 그 그림, 없으면 선생님이 넣을 자리. 모양을 요소에 적어, 전에 만들어 둔 홈페이지에 넣어도 자리에 맞게 잘린다. */
+const photo = ({ picture, find = "" }: TSitePhoto, label: string, photos: TSitePhotos) => {
+  const src = picture && photos.get(picture);
+  if (!src) return `<div class="photo">${escape(label)}</div>`;
+  return `<img class="photo" style="width: 100%; aspect-ratio: 3 / 2; padding: 0; object-fit: cover;" src="${escape(src)}" alt="${escape(find)}">`;
+};
+
 const stems = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1).map((word) => word.slice(0, 2));
 /** 같은 낱말(앞 두 글자)의 수. 맨 끝 낱말은 「보기」처럼 어디에나 붙는 말일 때가 많아 반만 센다. */
 export const likeness = (text: string, label: string): number => {
@@ -36,7 +45,7 @@ export const buttonTarget = (menu: readonly TSiteLink[]) => (text: string) => {
 };
 
 /** 구역 하나 */
-export const drawBlock = (block: TSiteBlock, art: string, id: string, target: (text: string) => string = () => "#"): string => {
+export const drawBlock = (block: TSiteBlock, art: string, id: string, target: (text: string) => string = () => "#", photos = NO_PHOTOS): string => {
   switch (block.kind) {
     case "hero":
       return `<section class="cover" id="${id}">${art}
@@ -56,7 +65,7 @@ ${join(block.items, card)}
     case "story":
       return `<section class="story${block.flip ? " flip" : ""}" id="${id}"><div>${head(block.kicker, block.title)}
 ${join(block.text, (text) => `<p>${siteLines(text)}</p>`)}</div>
-<div class="photo">${escape(block.photo)}</div></section>`;
+${photo(block, block.photo, photos)}</section>`;
     case "steps":
       return `<section class="course" id="${id}">${head(block.kicker, block.title)}
 <ol class="steps">
@@ -65,7 +74,7 @@ ${join(block.items, ({ when, title, text }) => `<li><b>${escape(when)}</b><div><
     case "gallery":
       return `<section class="photos" id="${id}">${head(block.kicker, block.title)}
 <div class="gallery">
-${join(block.items, ({ title, text }) => `<div><div class="photo">사진</div><h3>${escape(title)}</h3><p>${siteLines(text)}</p></div>`)}
+${join(block.items, (item) => `<div>${photo(item, "사진", photos)}<h3>${escape(item.title)}</h3><p>${siteLines(item.text)}</p></div>`)}
 </div></section>`;
     case "faq":
       return `<section class="ask" id="${id}">${head(block.kicker, block.title)}
@@ -85,7 +94,7 @@ ${join(block.rows, ([label, value]) => `<tr><th>${escape(label)}</th><td>${siteL
 };
 
 /** 내용에 스타일을 입힌 홈페이지 문서 한 장 */
-export const drawSite = ({ name, menu, blocks, foot }: TSiteContent, styleId: TSiteStyleId): string => {
+export const drawSite = ({ name, menu, blocks, foot }: TSiteContent, styleId: TSiteStyleId, photos = NO_PHOTOS): string => {
   const { css, fonts, art } = siteLook(styleId);
   const links = menu.map(([label, target]): TSiteLink => [label, `#part-${target}`]);
   /** 단추가 제 구역으로 가면 눌러도 그대로라 뺀다 */
@@ -102,7 +111,7 @@ export const drawSite = ({ name, menu, blocks, foot }: TSiteContent, styleId: TS
 </head>
 <body>
 <header class="bar"><strong>${escape(name)}</strong>${nav}</header>
-${blocks.map((block, i) => drawBlock(block, art, `part-${i}`, targetFrom(`part-${i}`))).join("\n")}
+${blocks.map((block, i) => drawBlock(block, art, `part-${i}`, targetFrom(`part-${i}`), photos)).join("\n")}
 <footer>${siteLines(foot)}</footer>
 </body>
 </html>`;

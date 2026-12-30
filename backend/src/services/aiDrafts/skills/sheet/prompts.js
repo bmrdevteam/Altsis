@@ -6,6 +6,9 @@ import { FUNCTIONS } from "./formula.js";
 
 export const SHEET_SYSTEM = "You are Alter, a school spreadsheet assistant. Output exactly one JSON object and nothing else.";
 
+/** 짜임 견본의 수식은 열 이름으로 적혀 있다(pagePrompt.js의 꼴). 여기서는 칸 주소로 적는다. */
+const NAMED_COLUMNS = "이 짜임의 수식은 열 이름으로 적었습니다. [@열]은 같은 줄의 칸, [열]은 그 열의 모든 줄입니다. 답에는 위의 op와 칸 주소로 바꿔 적으세요.";
+
 /** 견본 스타일을 입은 시트를 고칠 때. 색을 칸마다 바꾸면 스타일이 흐트러져 이름으로 갈아입힌다. */
 const wornText = ({ picked, wears }) => {
   if (!wears) return "";
@@ -21,9 +24,10 @@ ${said}
 };
 
 /**
- * @param {{ request: string, source: string, guide: string, view: string, blank: boolean, place: "here"|"new", today: string, styled: { picked: object|null, wears: object|null }|null }} turn
+ * @param {{ request: string, source: string, guide: string, view: string, blank: boolean, place: "here"|"new", today: string, styled: { picked: object|null, wears: object|null }|null, shape?: string }} turn
+ * shape: 고른 형태의 짜임 견본(alter/core/shapeExemplars.js). 고르지 않았으면 ""
  */
-export const sheetPrompt = ({ request, source, guide, view, blank, place, today, styled }) => `당신은 교사의 시트를 만들고 고칩니다. 요청대로 시트에 할 일을 차례대로 적으면 프로그램이 그대로 합니다. 셈은 시트가 합니다.
+export const sheetPrompt = ({ request, source, guide, view, blank, place, today, styled, shape = "" }) => `당신은 교사의 시트를 만들고 고칩니다. 요청대로 시트에 할 일을 차례대로 적으면 프로그램이 그대로 합니다. 셈은 시트가 합니다.
 
 ## 규칙
 - 합계·평균·차이·비율처럼 셈해서 나오는 값은 수로 적지 말고 반드시 수식으로 넣으세요.
@@ -49,7 +53,7 @@ ${guide}
 
 ## 쓸 수 있는 함수
 ${FUNCTIONS.join(" ")}
-다른 시트는 '시트 이름'!A1로 가리킵니다.
+다른 시트는 '시트 이름'!A1로 가리킵니다.${shape && `${shape}\n${NAMED_COLUMNS}`}
 ${styled ? wornText(styled) : ""}
 ${checkSection("선생님이 확인해야 할 것(빈 칸으로 둔 값, 서로 어긋나는 값)을", "칸 주소나 머리글로")}
 

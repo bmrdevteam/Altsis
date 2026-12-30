@@ -140,7 +140,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
       };
     }
     if (source === "site") {
-      const site = siteAlter(() => latest.current.modes.editor.current);
+      const site = siteAlter(() => latest.current.modes.editor.current, RPicture);
       context.getSiteView = site.getSiteView;
       context.applySiteDraft = async (draft) => {
         await openedEditor(latest.current.modes.editor);

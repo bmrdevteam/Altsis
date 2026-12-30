@@ -1,0 +1,75 @@
+{
+  "id": "counsel",
+  "name": "상담 기록",
+  "why": [
+    "들은 말과 함께 정한 것을 다른 칸에 두어, 다음에 무엇을 살필지 남는다.",
+    "나눈 이야기에는 본 것과 들은 말만 적고 짐작이나 진단은 적지 않는다.",
+    "다시 볼 날이 있어 한 번 하고 끝나지 않는다.",
+    "아직 남은 상담이 맨 위에서 보인다."
+  ],
+  "fit": "상담할 시간을 잡는 표라면 나눈 이야기와 다시 볼 날을 빼고 날짜와 시간을 줄마다 미리 채웁니다.",
+  "pages": [
+    {
+      "name": "상담 기록",
+      "title": "학생 상담 기록",
+      "sub": "만난 날 바로 적고, 끝나면 상태에 「마침」을 적습니다",
+      "figures": [
+        {
+          "label": "상담",
+          "value": "=COUNTA([학생])",
+          "kind": "number"
+        },
+        {
+          "label": "마친 것",
+          "value": "=COUNTIF([상태],\"마침\")",
+          "kind": "number"
+        },
+        {
+          "label": "다시 볼 것",
+          "value": "=COUNTA([다시 볼 날])",
+          "kind": "number"
+        }
+      ],
+      "columns": [
+        {
+          "label": "날짜",
+          "kind": "center"
+        },
+        {
+          "label": "시간",
+          "kind": "center"
+        },
+        {
+          "label": "학생",
+          "kind": "center"
+        },
+        {
+          "label": "만난 사람",
+          "kind": "center"
+        },
+        {
+          "label": "방법",
+          "kind": "center"
+        },
+        {
+          "label": "나눈 이야기",
+          "kind": "text"
+        },
+        {
+          "label": "함께 정한 것",
+          "kind": "text"
+        },
+        {
+          "label": "다시 볼 날",
+          "kind": "center"
+        },
+        {
+          "label": "상태",
+          "kind": "center"
+        }
+      ],
+      "rows": [],
+      "blank": 20
+    }
+  ]
+}

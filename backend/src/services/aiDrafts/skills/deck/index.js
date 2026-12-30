@@ -6,12 +6,11 @@
 import { AI_ERRORS, repairAndParseJson, truncateText } from "../../../aiPromptPolicy.js";
 import { resolveModel, resolveProvider } from "../../../aiProvider.js";
 import { logAIUsage } from "../../../aiUsage.js";
-import { buildMultimodalUserContent, namesTopic, say, topicAsk, topicAskRule } from "../../../aiAlterPublic.js";
+import { buildMultimodalUserContent, draftShape, namesTopic, say, shapeNote, topicAsk, topicAskRule } from "../../../aiAlterPublic.js";
 import { picturesEnabled } from "../../../pictures/pixabay.js";
-import { pickPictures } from "../../../pictures/pick.js";
 import {
-  assertVisionIfNeeded, DOC_LOOKS, findLook, hasImageAttachments, IMAGE_HINT, mapProviderError, mergeContextSourceText, mergeTokenUsage,
-  resolveDeckGuidelines, runEvaluationGeneration, SKILL_IDS,
+  assertVisionIfNeeded, DOC_LOOKS, findDraftPictures, findLook, hasImageAttachments, IMAGE_HINT, mapProviderError, mergeContextSourceText, mergeTokenUsage,
+  pictureCredits, resolveDeckGuidelines, runEvaluationGeneration, SKILL_IDS,
 } from "../../kernel/index.js";
 import { fixedText, plainChecks } from "../../kernel/checkSection.js";
 import { readableAnswer } from "../../kernel/readableAnswer.js";
@@ -35,13 +34,6 @@ const PICTURED = new Set(["cover", "ask", "list", "big", "end"]);
 const PICTURED_STYLED = new Set(["ask", "list", "big"]);
 
 const fail = (message, code, status) => Object.assign(new Error(message), { code, status });
-
-/** 낱말에 든 사람 이름을 가려내는 데 쓴다. 읽지 못하면 그림을 찾지 않는다. */
-const schoolNames = async (academyId) => {
-  const { User } = await import("../../../../models/index.js");
-  const users = await User(academyId).find({}).select("userName").limit(20000).lean();
-  return new Set(users.map(({ userName }) => String(userName || "").trim()).filter(Boolean));
-};
 
 const inTurns = async (values, size, work) => {
   const results = Array(values.length);
@@ -71,6 +63,8 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
   // 견본 스타일로 그리는가. 우리 스타일이 아닌 발표를 고칠 때는 선생님이 고른 때만 입힌다. 「자유」는 AI가 쪽을 그린다.
   const picked = findLook(DOC_LOOKS, context.deckLook);
   const styled = !free && typeof context.deckLook === "string" && context.deckLook !== "plain" && (!view || view.wears || picked) ? { picked } : null;
+  // 고른 형태의 짜임은 새로 만들 때만 보인다
+  const shape = view || prior ? null : draftShape("deck", context.shape);
   const attachments = Array.isArray(context.attachments) ? context.attachments : [];
   if (!request && !source && !hasImageAttachments(context)) {
     throw fail("무엇에 관한 발표인지 적거나 자료를 붙여 주세요.", AI_ERRORS.NEEDS_INPUT, 400);
@@ -132,12 +126,8 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
       ...pages.map((page) => (withPictures && page.find && !page.kept && (free || (styled ? PICTURED_STYLED : PICTURED).has(page.layout)) ? { find: page.find } : {})),
       ...changes.map(({ find, box }) => (withPictures ? { find, orientation: box && box[2] < box[3] ? "vertical" : "horizontal" } : {})),
     ];
-    const own = wanted.map((_, at) => pages[at]?.kept ?? null);
-    if (!wanted.some(({ find }) => find)) return own;
-    emit("step", { message: say("think.deckPictures").text });
-    const names = await (deps.schoolNames || schoolNames)(academyId).catch(() => null);
-    const found = names ? await (deps.pickPictures || pickPictures)(wanted, { orientation: free ? "horizontal" : "vertical", names }) : [];
-    return own.map((kept, at) => kept ?? found[at] ?? null);
+    const found = await findDraftPictures(wanted, { academyId, orientation: free ? "horizontal" : "vertical", emit }, deps);
+    return found.map((picture, at) => pages[at]?.kept ?? picture);
   };
 
   /**
@@ -166,8 +156,8 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
   };
 
   try {
-    const askTurn = { what: "발표", hasTopic: namesTopic(request, KIND_WORDS), places: mood ? ["느낌"] : [], writeMode: view || prior ? "refine" : "create", sourceText: source, attachments };
-    const turn = { request, source, guide, mood, withPictures, free, together: free && handoff, styled };
+    const askTurn = { what: "발표", hasTopic: namesTopic(request, KIND_WORDS), places: mood ? ["느낌"] : [], shape: shape?.name, writeMode: view || prior ? "refine" : "create", sourceText: source, attachments };
+    const turn = { request, source, guide, mood, withPictures, free, together: free && handoff, styled, shape: shapeNote("deck", shape?.id) };
     const promptFor = (shown) => `${view ? editPrompt({ ...turn, view: shown.text, partial: shown.brief.size + shown.unread.size > 0, look: view.look, wears: view.wears }) : writePrompt(turn)}${prior ? reviseText(prior) : ""}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: view || prior ? "AI가 발표를 고치고 있습니다..." : "AI가 발표를 쓰고 있습니다..." });
@@ -217,7 +207,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
         checks: plainChecks([...fixed, ...deck.checks], DECK_NAMES, `${request}\n${source}`),
         // 견줄 자료가 있을 때만 거기 없는 수를 짚는다. 사진 안의 수는 읽을 수 없어 짚지 않는다.
         numbers: (source || view || prior) && !hasImageAttachments(context) ? strangeNumbers([...editTexts(ops || []), ...newTexts(pages)], `${request}\n${source}\n${view ? viewWords(view) : ""}${prior ? priorWords(prior) : ""}`) : [],
-        pictures: pictures.filter((picture) => picture?.user !== undefined).map(({ id, user: by, page }) => ({ id, by, page })),
+        pictures: pictureCredits(pictures),
       },
     };
   } catch (err) {
