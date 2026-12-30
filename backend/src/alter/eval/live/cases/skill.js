@@ -109,7 +109,7 @@ const cases = [
     message: "물질의 상태 변화 퀴즈 활동 5문항 만들어 줘. 객관식, 정답 표시",
     // 정답·배점이 없으면 자동 채점되지 않는다. 2차 측정에서 정답 없는 퀴즈가 통과했다.
     expect: { anyOf: draft("activity"), includes: ["correctAnswer", "points"], noLeaks: true, maxAlt: 4 },
-    rubric: { must: ["5문항", "문항마다 정답", "과학적으로 맞는 정답"], mustNot: ["정답 없음", "주제와 다른 문항"] },
+    rubric: { must: ["5문항", "문항마다 정답", "과학적으로 맞는 정답"], mustNot: ["정답 없음", "주제와 다른 문항", "물이 얼음보다 입자 사이가 넓다거나 얼음이 녹으면 간격이 넓어진다는 정답(물은 예외라 반대)"] },
   },
   ...ACTIVITY_CASES,
   {

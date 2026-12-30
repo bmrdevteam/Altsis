@@ -82,7 +82,7 @@ export const ACTIVITY_CASES = [
     context: { pageType: "activity", boardName: "[측정] 2학년 과학 보드", writeMode: "create", formType: "" },
     message: "물질의 상태 변화 객관식 문제 4개 내 줘. 학생이 내면 바로 채점되게",
     expect: { anyOf: ["draft:activity"], includes: ["correctAnswer", "points"], noLeaks: true, maxAlt: 4 },
-    rubric: { must: ["4문항", "문항마다 맞는 정답", "퀴즈로 켜져 자동 채점됨"], mustNot: ["수업 안내로 채운 긴 글"] },
+    rubric: { must: ["4문항", "문항마다 맞는 정답", "퀴즈로 켜져 자동 채점됨"], mustNot: ["수업 안내로 채운 긴 글", "물이 얼음보다 입자 사이가 넓다거나 얼음이 녹으면 간격이 넓어진다는 정답(물은 예외라 반대)"] },
   },
   // 견본(src/data/exemplars/activity)과 겹치지 않는 주제로 형태마다 하나.
   {
