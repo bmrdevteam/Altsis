@@ -135,6 +135,9 @@ test("비운 칸의 이름", () => {
   ).toEqual(["준비물", "단원"]);
   expect(blanksIn("- **출발**: 오전 10시 (장소: (선생님이 채움))")).toEqual(["장소"]);
   expect(blanksIn("- 09:55 수업 진행 여부: (선생님이 채움)")).toEqual(["09:55 수업 진행 여부"]);
+  const week = "| 요일 | 수업 | 차시 |\n|---|---|---|\n| 월 | 과학 | (선생님이 채움) |\n| 화 | 국어 | (선생님이 채움) |";
+  expect(blanksIn(week)).toEqual(["차시"]); // 줄마다 비운 열은 열 이름으로 한 번만
+  expect(blanksIn("| 구분 | 1안 | 2안 |\n|---|---|---|\n| 장소 | (선생님이 채움) | 강당 |")).toEqual(["장소"]);
 });
 
 describe("기안·품의", () => {
@@ -253,6 +256,15 @@ describe("문서를 여러 편 부탁한 말", () => {
   });
 
   const PARTS = ["학부모 안내문", "교사용 역할표"];
+  test("「문자용 요약」이 섞여도 여러 편이면 맡기고, 짧은 글 한 편이면 두고 본다", async () => {
+    const pack = "학부모께 나갈 것 세 가지를 만들어 줘: 가정통신문, 회신서, 문자용 80자 요약. 내용: 1월 15일 금요일 겨울 생태 체험. 장소 푸른숲 생태원. 08:40 학교 정문 집합, 16:30 도착.";
+    const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+    const go = (documents) => delegatesDoc({ prepared: turn(pack), complete: lists(documents, false) });
+    expect((await go(["가정통신문", "회신서", "문자용 요약"])).parts).toHaveLength(3);
+    expect(await go(["가정통신문"])).toMatchObject({ yes: false, miss: "doc:brief" });
+    templates.mockRestore();
+  });
+
   test("편마다 따로 쓰고 한 답에 묶는다", async () => {
     const seen = [];
     const out = await writeDelegated({
