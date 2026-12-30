@@ -1379,6 +1379,14 @@ p.error {
 }
 
 // ── 알림·업로드 창 ──
+/** 새 파일을 만들어 여는 동안. 두 번 눌리지 않게 덮는다(file/driveFile.module.scss의 .screen과 같은 높이) */
+.making {
+  position: fixed;
+  inset: 0;
+  z-index: 2010;
+  background: var(--background-color);
+}
+
 .noticeHost {
   position: fixed;
   bottom: calc(24px + env(safe-area-inset-bottom));
