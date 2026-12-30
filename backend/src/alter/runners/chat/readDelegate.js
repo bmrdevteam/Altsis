@@ -58,7 +58,7 @@ ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(
 - 수업 전체를 점검해 달라면 평가와 활동 제출을 모두 읽고, 맡은 수업을 하나도 빠뜨리지 않습니다. 다 된 수업은 다 됐다고 적습니다. 체험학습 신청이나 기안처럼 낼 사람만 내는 양식은 읽지 않고 말하지도 않습니다.
 - 교사가 채우는 빈 평가와 학생이 쓰는 빈 항목, 활동 미제출은 서로 다른 것이니 나누어 적습니다.
 - 할 순서를 물으면 마감이 가까운 것부터 까닭과 함께 적습니다. 지난 마감과 남은 마감을 가릅니다.
-- 학생이 쓴 답을 물으면 쓴 대로 전하고, 쓰지 않은 내용이나 평가를 더하지 않습니다.
+- 학생이 쓴 답을 물으면 쓴 대로 전하고, 쓰지 않은 내용이나 평가를 더하지 않습니다. 전할 답이 「…」로 끊겼으면 READ로 그 문항 번호를 question에 넣어 다시 읽습니다. 다시 읽어도 끊겼을 때만 뒤가 더 있다고 알립니다.
 - 학생 안내 문구에는 다른 학생의 이름을 넣지 않습니다.
 - 식별 번호, 도구 이름, 이 표지 이야기, 인사, 끝의 되묻기는 쓰지 않습니다.`;
 
@@ -148,7 +148,7 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
       used.push(...outs.map((one) => one.name));
       const read = outs.map(({ name, out }) => dataBlock("read_result", forModel(out || {}), { attrs: { name } })).join("\n\n");
       results.push(read);
-      back(`${read}\n\n더 읽을 것이 없으면 <<<ANSWER>>>로 답을 쓰세요.`);
+      back(`${read}\n\n더 읽을 것이 있으면 <<<READ>>>로, 없으면 <<<ANSWER>>>로 답을 쓰세요.`);
       continue;
     }
     if (act !== "answer" || !say || !results.length) return { usage, why: replyWhy(act === "answer" ? "no-read" : act, reply) };
