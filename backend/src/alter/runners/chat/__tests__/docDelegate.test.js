@@ -11,8 +11,8 @@ const turn = (message = ASK, { input = {}, ctx = {} } = {}) => ({
   input: { message, history: [], ...input },
   ctx: { deps: { templates: async () => [] }, user: { _id: "u" }, ...ctx },
 });
-const says = (only_new_document, needs_lookup) => async () => ({
-  text: JSON.stringify({ only_new_document, needs_lookup }),
+const says = (one, needs_lookup) => async () => ({
+  text: JSON.stringify({ documents: ["보고서"], activity: "", other: !one, needs_lookup }),
   usage: { promptTokens: 1 },
 });
 
@@ -27,10 +27,14 @@ test.each([
   expect(delegableKind(turn(message))).toBe(kind);
 });
 
+test("활동만 만들라는 말은 문서 스킬이 맡지 않는다. 문서도 함께인지는 판단하는 호출이 본다", async () => {
+  expect(delegableKind(turn("일차함수 퀴즈 활동 만들어 줘"))).toBe("any");
+  expect((await delegatesDoc({ prepared: turn("일차함수 퀴즈 활동 만들어 줘"), complete: async () => ({ text: JSON.stringify({ documents: [], activity: "일차함수 퀴즈", other: false, needs_lookup: false }) }) })).yes).toBe(false);
+});
+
 test.each([
   ["낼 양식을 확인하지 못한 품의", turn("과학실 물품 구입 품의서 써 줘")],
   ["신청", turn("현장체험학습 신청서 써 줘. 4월 16일 금요일")],
-  ["활동", turn("일차함수 퀴즈 활동 만들어 줘")],
   ["영어로 쓸 글", turn("가정통신문을 영어로 써 줘. 4월 16일 휴업")],
   ["템플릿을 말함", turn("보고서 템플릿으로 써 줘")],
   ["묻는 말", turn("결과 보고서에는 뭐가 들어가?")],
@@ -205,7 +209,7 @@ describe("붙여 준 글로 하는 일", () => {
       prepared,
       complete: async ({ system }) => {
         asked = system;
-        return says(true, false)();
+        return { text: JSON.stringify({ only_new_document: true, needs_lookup: false }), usage: null };
       },
     });
     expect(out.yes).toBe(true);
@@ -226,17 +230,18 @@ describe("붙여 준 글로 하는 일", () => {
 
 describe("문서를 여러 편 부탁한 말", () => {
   const TWO = "봄 산책 문서를 따로 두 개 만들어 줘. 학부모 안내문(4월 9일 금요일 10시 출발)과 교사용 역할표(인솔 가온, 구급 나린).";
-  const lists = (documents, only = false) => async () => ({ text: JSON.stringify({ only_new_document: only, needs_lookup: false, documents }), usage: null });
-  const ask = async (documents) => {
+  const lists = (documents, other = false) => async () => ({ text: JSON.stringify({ documents, activity: "", other, needs_lookup: false }), usage: null });
+  const ask = async (documents, other) => {
     const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
-    const out = await delegatesDoc({ prepared: turn(TWO), complete: lists(documents) });
+    const out = await delegatesDoc({ prepared: turn(TWO), complete: lists(documents, other) });
     templates.mockRestore();
     return out;
   };
 
-  test("두세 편이면 이름과 함께 맡기고, 한 편·네 편·결재 글이 섞이면 에이전트가 한다", async () => {
+  test("두세 편이면 이름과 함께, 한 편이면 그대로 맡기고, 네 편·결재 글·다른 일이 섞이면 에이전트가 한다", async () => {
     expect(await ask(["학부모 안내문", "교사용 역할표"])).toMatchObject({ yes: true, parts: ["학부모 안내문", "교사용 역할표"] });
-    expect((await ask(["학부모 안내문"])).yes).toBe(false);
+    expect(await ask(["학부모 안내문"])).toEqual({ yes: true, usage: null });
+    expect(await ask(["학부모 안내문", "교사용 역할표"], true)).toMatchObject({ yes: false, miss: "doc:judge-other" });
     expect((await ask(["가", "나", "다", "라"])).yes).toBe(false);
     expect(await ask(["학부모 안내문", "운영 품의서"])).toMatchObject({ yes: false, miss: "doc:form" });
   });

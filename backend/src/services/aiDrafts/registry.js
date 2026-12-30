@@ -57,5 +57,6 @@ export const toSkillTurnResult = (skill, entry, result) => ({
   draft: entry.result === "review" ? null : result.draft,
   tokenUsage: result.tokenUsage,
   ...(result.ask ? { ask: result.ask } : {}), // 쓰기 전에 묻기(응답 초안: alterFormResponseAsk.js)
+  ...(result.more?.length ? { more: result.more } : {}), // 따로 부탁한 나머지 문서의 이름(routes/alterTurnDocs.js)
   ...(result.passed ? { passed: true } : {}), // 찾아볼 것이 있어 에이전트에게 넘김(routes/alterTurnSkill.js filingFirst)
 });

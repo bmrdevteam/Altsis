@@ -14,5 +14,11 @@ test("교사에게 할 말은 본문에 남지 않는다. 없다고 하면 비�
   expect(said.text).not.toContain("영수증 두 장");
   expect(said.text).toContain("본문");
   expect(takeCheck("<<<CONTENT>>>\n본문\n<<<CHECK>>>\n없음\n<<<END>>>").check).toBe("");
-  expect(takeCheck("<<<CONTENT>>>\n본문\n<<<END>>>")).toEqual({ text: "<<<CONTENT>>>\n본문\n<<<END>>>", check: "" });
+  expect(takeCheck("<<<CONTENT>>>\n본문\n<<<END>>>")).toEqual({ text: "<<<CONTENT>>>\n본문\n<<<END>>>", check: "", more: [] });
+});
+
+test("따로 부탁한 나머지 문서의 이름을 떼어 낸다. 본문과 교사에게 할 말에는 남지 않는다", () => {
+  const said = takeCheck("<<<CONTENT>>>\n본문\n<<<CHECK>>>\n날짜를 확인해 주세요.\n<<<MORE>>>\n- 「형성평가」\n형성평가\n<<<END>>>");
+  expect(said).toEqual({ text: "<<<CONTENT>>>\n본문\n<<<END>>>", check: "날짜를 확인해 주세요.", more: ["형성평가"] });
+  expect(takeCheck("<<<CONTENT>>>\n본문\n<<<CHECK>>>\n없음\n<<<MORE>>>\n없음\n<<<END>>>").more).toEqual([]);
 });

@@ -10,7 +10,9 @@ import { loadSchoolTimeZone } from "../../../academyTimeZone.js";
 const DAYS = "일월화수목금토";
 const CHECK = "<<<CHECK>>>";
 const END = "<<<END>>>";
+const MORE = "<<<MORE>>>";
 const NOTHING = "없음";
+const MORE_MAX = 2;
 
 /** 새로 쓰는 글에 싣는 사실. */
 export const knownFacts = async ({ academyId, school, now = new Date() }) => {
@@ -22,12 +24,19 @@ export const knownFacts = async ({ academyId, school, now = new Date() }) => {
 /** 출력 형식의 끝에 붙는 칸. */
 export const CHECK_FORMAT = `${CHECK}
 교사에게 할 말. 받은 값끼리 어긋나거나 겹치는 것, 정해야 하는데 받지 못한 것, 교사가 말하지 않아 새로 정해 넣은 것을 세 문장까지. 할 말이 없으면 「${NOTHING}」. 문서를 만들었다는 말이나 문서 내용의 요약은 쓰지 않습니다.
+${MORE}
+교사가 새 문서를 둘 이상 따로 써 달라고 했을 때(「안내문과 역할표를 따로 두 편으로」)만, 이번에 쓰지 않은 문서의 이름을 한 줄에 하나씩. CONTENT에는 맨 앞 한 편만 쓰고, 나머지는 이어서 따로 쓰니 CHECK에서 빠졌다고 말하지 않습니다. 한 편 안의 부분(정답과 해설, 채점 기준표, 회신서)은 나누지 않습니다. 한 편이면 「${NOTHING}」.
 `;
 
-/** 답에서 교사에게 할 말을 떼어 낸다. */
+/** 이어서 쓸 문서의 이름. */
+export const moreNames = (names) => [...new Set((Array.isArray(names) ? names : []).map((one) => String(one || "").replace(/^[\s\-*•「]+|[」\s]+$/g, "")).filter((one) => one && !one.startsWith(NOTHING) && !one.startsWith("<<<")))].slice(0, MORE_MAX);
+
+/** 답에서 교사에게 할 말과 이어서 쓸 문서 이름을 떼어 낸다. */
 export const takeCheck = (text) => {
-  const [body, rest] = String(text || "").split(CHECK);
-  if (rest === undefined) return { text: body, check: "" };
+  const [written, listed = ""] = String(text || "").split(MORE);
+  const more = moreNames(listed.split(END)[0].split("\n"));
+  const [body, rest] = written.split(CHECK);
+  if (rest === undefined) return { text: listed ? `${body}${END}` : body, check: "", more };
   const check = rest.split(END)[0].trim();
-  return { text: `${body}${END}`, check: check.startsWith(NOTHING) ? "" : check };
+  return { text: `${body}${END}`, check: check.startsWith(NOTHING) ? "" : check, more };
 };

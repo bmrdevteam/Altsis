@@ -14,6 +14,7 @@ import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { dateNotes } from "../../core/weekendFacts.js";
 import editDocument from "../../tools/defs/editDocument.tool.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
+import { replyWhy } from "./replyWhy.js";
 
 const MAX_TOKENS = 16000;
 /** 처음 한 번과 다시 받기 두 번. */
@@ -130,7 +131,7 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
     const reply = await complete({ system: SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
     const said = readReply(reply?.text);
-    if (said.act !== "edit") return turn || start ? { act: "edit", out: best || (await settle(ctx, last)), answer, usage } : { act: said.act, names: said.names, usage };
+    if (said.act !== "edit") return turn || start ? { act: "edit", out: best || (await settle(ctx, last)), answer, usage } : { act: said.act, why: replyWhy(said.act, reply), names: said.names, usage };
     answer = said.answer || answer;
     messages.push({ role: "assistant", content: String(reply.text) });
     if (said.whole) facts.docNow = null;
@@ -159,8 +160,8 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
 export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const { message, history } = prepared.input;
   const ctx = toolCtx({ ctx: prepared.ctx, message, history, priorDoc: doc });
-  const { act, names, out, answer, usage } = await refine({ ctx, complete, message, history, doc });
-  if (act !== "edit") return { act, usage, why: act, ...(names?.length ? { names } : {}) };
+  const { act, why, names, out, answer, usage } = await refine({ ctx, complete, message, history, doc });
+  if (act !== "edit") return { act, usage, why, ...(names?.length ? { names } : {}) };
   if (!out?.draft || !answer) return { act: "pass", usage, why: out?.draft ? "no-answer" : "no-draft" };
   const zone = zoneOf(ctx);
   const now = ctx.now ? new Date(ctx.now) : new Date();
