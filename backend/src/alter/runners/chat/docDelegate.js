@@ -154,7 +154,7 @@ const DESIGNED = "<";
 /** 바로 앞에 만든 문서를 두고 한 짧은 말(「너무 딱딱해. 좀 더 부드럽게, 짧게.」). 고치라는 동사가 없어 에이전트로 가서 13 Alt가 들었다. */
 const REMARK_CHARS = 60;
 const remarksOnDoc = (history, message) =>
-  message.length <= REMARK_CHARS && !isQuestionOrComplaint(message) && !routeTurn({ message, history }).families.length && Boolean(priorDocFromHistory((history || []).filter((row) => row?.role === "assistant").slice(-1), message));
+  message.length <= REMARK_CHARS && !isQuestionOrComplaint(message) && !routeTurn({ message }).families.length && Boolean(priorDocFromHistory((history || []).filter((row) => row?.role === "assistant").slice(-1), message));
 
 /** 이번 말이 앞 문서를 두고 한 일이면 그 문서. 무엇을 하라는 말인지는 docEdit.js의 호출이 가린다. */
 export const editableDoc = ({ input = {}, ctx = {} } = {}) => {
