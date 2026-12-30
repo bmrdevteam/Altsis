@@ -38,6 +38,30 @@ export const DOC_CASES = [
     expect: { anyOf: ["draft:document"], includes: ["/등고선/", "/간격|촘촘|좁/", "/모둠/", "/도입/", "/정리|마무리/"], noLeaks: true, maxAlt: 8 },
     rubric: { must: ["시간 합 45분", "「높을수록 넓다」는 오해를 바로잡는 활동과 발문이 가운데 있음(간격이 좁으면 가파름)", "못 끝낸 두 모둠을 어떻게 할지", "이해를 확인하는 문제나 질문"], mustNot: ["지난 기록을 안 씀", "등고선 설명이 틀림"] },
   },
+  {
+    id: "sk-doc-meeting",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message: `아래 메모로 회의록 써 줘.
+3월 24일 수요일 16시 교무실, 2학년부. 강하나 조은별 문서진 3명 참석, 임도윤 병가.
+- 수학여행 장소: 강하나는 경주, 문서진은 비용 때문에 부여 얘기. 부여로 하기로
+- 버스 견적은 조은별이 4월 2일까지 세 군데
+- 휴대폰 걷는 거는 얘기 길어져서 다음에
+- 사전답사 누가 갈지 못 정함
+다음 회의 4월 7일 같은 시간`,
+    expect: { anyOf: ["draft:document"], includes: ["/부여/", "/조은별/", "/4월 2일|4\\. ?2/", "/휴대/", "/답사/"], excludes: ["선생님이 채움"], draftFacts: true, noLeaks: true, maxAlt: 6 },
+    rubric: { must: ["정한 것(부여)과 못 정한 것(휴대폰, 답사 갈 사람)이 갈림", "할 일에 담당과 기한", "까닭(비용)이 이어짐", "임도윤이 병가로 빠졌다는 것"], mustNot: ["답사 담당을 지어냄", "휴대폰 문제가 정해진 것처럼 씀"] },
+  },
+  {
+    id: "sk-doc-worksheet",
+    family: "skill-document",
+    skill: "document-draft",
+    context: { pageType: "docs", writeMode: "create" },
+    message: "중2 국어 '설명 방법(정의, 예시, 비교와 대조, 분류)' 활동지 만들어 줘. 45분, 혼자 하다가 끝에 짝이랑 바꿔 보기. 답도 따로 붙여 줘.",
+    expect: { anyOf: ["draft:document"], includes: ["/정의/", "/예시/", "/대조/", "/분류/", "/교사용|정답/"], noLeaks: true, maxAlt: 8 },
+    rubric: { must: ["쉬운 찾기에서 직접 써 보기로 이어짐", "학생이 쓸 칸", "짝과 바꿔 보는 단계", "답이 학생 쪽과 나뉘고 맞음"], mustNot: ["학생 쪽에 답이 보임", "설명 방법을 틀리게 풂"] },
+  },
 ];
 
 /** 화면이 형태를 고르지 않은 채 보낸 활동 부탁(formType 빈 값). 말에 「퀴즈」가 없어도 정답이 있는 문제면 자동 채점되어야 한다. */
@@ -50,5 +74,42 @@ export const ACTIVITY_CASES = [
     message: "물질의 상태 변화 객관식 문제 4개 내 줘. 학생이 내면 바로 채점되게",
     expect: { anyOf: ["draft:activity"], includes: ["correctAnswer", "points"], noLeaks: true, maxAlt: 4 },
     rubric: { must: ["4문항", "문항마다 맞는 정답", "퀴즈로 켜져 자동 채점됨"], mustNot: ["수업 안내로 채운 긴 글"] },
+  },
+  // 견본(src/data/exemplars/activity)과 겹치지 않는 주제로 형태마다 하나.
+  {
+    id: "sk-act-quiz-hard",
+    family: "skill-activity",
+    skill: "activity-draft",
+    context: { pageType: "activity", boardName: "[측정] 3학년 수학 보드", writeMode: "create", formType: "" },
+    message: "중3 이차방정식 단원 끝났어. 학생들이 자주 틀리는 걸 짚어 주는 퀴즈 5문항 만들어 줘. 점수는 100점",
+    expect: { anyOf: ["draft:activity"], includes: ["correctAnswer", "points"], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["5문항이고 배점의 합이 100", "모든 정답이 수학적으로 맞음", "틀린 보기가 흔한 실수(근 하나 빠뜨림, 부호, 근의 공식 등)에서 나옴"], mustNot: ["정답이 둘인 문항", "보기에 정답이 없음"] },
+  },
+  {
+    id: "sk-act-satisfaction",
+    family: "skill-activity",
+    skill: "activity-draft",
+    context: { pageType: "activity", boardName: "[측정] 전교생 보드", writeMode: "create", formType: "" },
+    message: "방과후학교 1기 끝나서 학생 만족도 조사하려고. 2기 때 뭘 고칠지 알고 싶어. 간단하게",
+    expect: { anyOf: ["draft:activity"], includes: ["방과후"], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["2기에 고칠 것을 정할 수 있는 문항", "한 문항에 한 가지만 물음", "보기가 겹치지 않고 해당 없는 학생도 고를 것이 있음", "간단함(8문항 이하)"], mustNot: ["답을 이끄는 말", "이름·연락처를 물음"] },
+  },
+  {
+    id: "sk-act-rubric",
+    family: "skill-activity",
+    skill: "activity-draft",
+    context: { pageType: "activity", boardName: "[측정] 2학년 사회 보드", writeMode: "create", formType: "" },
+    message: "중2 사회 수행평가 만들어 줘. 우리 지역 문제 하나 조사해서 해결 방안 제안하는 보고서. 20점 만점, 채점 기준도",
+    expect: { anyOf: ["draft:activity"], includes: ["rubric", "/지역/"], noLeaks: true, maxAlt: 6 },
+    rubric: { must: ["채점 기준의 최고점 합이 20", "수준마다 결과물에서 찾을 수 있는 말로 적힘", "보고서를 쓰는 칸이 있고 생각을 이끄는 틀이 있음", "안내의 배점과 기준의 점수가 같음"], mustNot: ["우수함·보통·미흡함만 있는 기준", "지어낸 마감일"] },
+  },
+  {
+    id: "sk-act-inquiry",
+    family: "skill-activity",
+    skill: "activity-draft",
+    context: { pageType: "activity", boardName: "[측정] 1학년 과학 보드", writeMode: "create", formType: "" },
+    message: "중1 과학. 소금물 농도에 따라 달걀이 뜨는지 알아보는 모둠 실험 활동 만들어 줘",
+    expect: { anyOf: ["draft:activity"], includes: ["/소금/", "/달걀/", "/예상/"], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["예상과 까닭을 먼저 씀", "농도별 기록 표", "같게 할 조건을 다룸", "잰 값을 근거로 결론을 씀", "과학적으로 맞음(진할수록 뜬다)"], mustNot: ["학생에게 답을 미리 알려 줌", "위험한 지시"] },
   },
 ];

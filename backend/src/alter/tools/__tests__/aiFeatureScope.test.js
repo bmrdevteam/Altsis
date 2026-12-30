@@ -1,7 +1,7 @@
 import changeSetting from "../defs/changeSetting.tool.js";
 import findSettings from "../defs/findSettings.tool.js";
-import { namedAiFeatures, wrongWholeAi } from "../lib/aiFeatureScope.js";
-import { getSetting } from "../lib/settingsCatalog.js";
+import { namedAiFeatures, onlyAiSwitch, wrongWholeAi } from "../lib/aiFeatureScope.js";
+import { getSetting, matchSettings } from "../lib/settingsCatalog.js";
 
 // #1027 2026-12-14 햇살중: 플랜 화면에서 "'이미지 생성' 기능을 꺼 줘"가 학교 AI 기능(학교 전체 Alter 중단) 카드가 됐다.
 const ASKED =
@@ -22,8 +22,24 @@ describe("학원 AI 기능 스위치는 학교 AI 전체 설정이 아니다", (
   test("설정 찾기는 학교 AI 기능을 빼고 바꿀 수 없다고 알린다", async () => {
     const result = await findSettings.handler({ userMessage: ASKED }, { query: "AI 기능 이미지 생성" });
     expect(result.settings.map((s) => s.id)).not.toContain("school.aiEnabled");
-    expect(result.summary).toMatch(/'이미지 생성', 'AI 모델'은 학원 Alter 기능 스위치라 Alter가 바꿀 수 없습니다/);
-    expect(result.summary).toMatch(/플랜 화면의 'AI 기능'/);
+    expect(result.summary).toMatch(/'이미지 생성'은 학원 Alter 기능 스위치라 Alter가 바꿀 수 없습니다.*AI 모델은 아카데미 관리자의 「플랜」/);
+    expect(result.summary).toContain("아카데미의 「AI」에 있는 「Alter 기능」");
+  });
+
+  test("맞는 설정이 없어도 켜는 곳과 지금 상태를 말한다(#3223 98~100묶음)", async () => {
+    // 모델이 「공개」를 붙여 찾으면 활동 공개 설정이 잡혔다. 사용자 말로 본다.
+    for (const [userMessage, query] of [["웹 검색 켜 줄 수 있어?", "공개 웹 검색"], ["웹 검색 어떻게 켜?", "웹 검색 활성화"]]) {
+      const result = await findSettings.handler({ userMessage, academy: { webSearchEnabled: true } }, { query });
+      expect(result.summary).toContain("'웹 검색'(지금 켜짐)은 학원 Alter 기능 스위치");
+      expect(result.summary).toContain("학원 소유자가 아카데미의 「AI」에 있는 「Alter 기능」에서");
+      expect(result.summary).not.toContain("찾지 못했습니다");
+    }
+  });
+
+  test("다른 설정도 함께 말하면 그 설정을 찾는다", () => {
+    expect(onlyAiSwitch({ userMessage: "학생 모드 켜 줘" }, matchSettings)).toBe(true);
+    expect(onlyAiSwitch({ userMessage: "웹 검색은 두고 주간 표시 요일을 월~금으로 해 줘" }, matchSettings)).toBe(false);
+    expect(onlyAiSwitch({ userMessage: "선택된 AI 모델이 뭐야?" }, matchSettings)).toBe(false);
   });
 
   test("설정 바꾸기도 학교 AI 전체를 끄는 카드를 만들지 않는다", async () => {

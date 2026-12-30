@@ -9,7 +9,7 @@ describe("초안 충실도 (2026-12-10: 활동·문서가 제목만 있는 빈 �
       const rules = activityFullnessRules(type);
       expect(rules).toContain("그대로 따르세요");
       expect(rules).toContain("빈 칸 양식은 실패");
-      expect(rules).toContain("(선생님이 채움)");
+      expect(rules).toContain("지어내지 말고"); // 견본이 있는 형태는 빈 칸 대신 그 항목을 두지 않는다(activityExemplars.test.js)
     }
   });
 
@@ -28,6 +28,8 @@ describe("초안 충실도 (2026-12-10: 활동·문서가 제목만 있는 빈 �
     expect(inferActivityFormType("체험학습 참가 신청서 활동 만들어 줘")).toBe("application");
     expect(inferActivityFormType("분수 확인 문제 퀴즈 만들어 줘")).toBe("quiz");
     expect(inferActivityFormType("발표 수행평가 활동 만들어 줘")).toBe("assessment");
+    expect(inferActivityFormType("지역 문제를 조사해서 쓰는 보고서 수행평가 만들어 줘")).toBe("assessment");
+    expect(inferActivityFormType("희망 과목 수요 조사 만들어 줘")).toBe("survey");
     expect(inferActivityFormType("풍선 로켓 실험 활동 만들어 줘")).toBeNull();
   });
 
@@ -35,7 +37,7 @@ describe("초안 충실도 (2026-12-10: 활동·문서가 제목만 있는 빈 �
     const src = readFileSync(join(process.cwd(), "src/services/aiSkills.js"), "utf8");
     expect(src).not.toContain('"description": "짧은 설명"');
     expect(src).toContain("필요 없으면 이 필드를 빼세요");
-    expect(src).toContain('${writeMode === "refine" ? "" : activityFullnessRules(formType)}');
+    expect(src).toContain('${writeMode === "refine" ? "" : activityFullnessRules(formType) + activityExemplarNote(formType)}');
   });
 
   test("자체 검토는 빈약한 본문을 보완해 늘린 결과를 받아들인다", () => {

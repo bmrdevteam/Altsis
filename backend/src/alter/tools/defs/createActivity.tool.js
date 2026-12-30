@@ -12,6 +12,8 @@
 import { editPath } from "../lib/screenPaths.js";
 import { openTitle, sayParts } from "../../core/say.js";
 import { z } from "zod";
+import { activityToolExemplar } from "../../core/activityExemplars.js";
+import { asksToWrite } from "../../routing/rules/intent.js";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -98,6 +100,11 @@ const createActivity = defineTool({
   ],
   // 보드·활동 이야기이거나 보드 화면일 때만 싣는다(문항 스키마가 커서 매 턴 실으면 다른 일에 쓸 자리가 준다).
   include: (deps = {}) => wantsBoardWork(deps, "form"),
+  // 새로 만드는 말에 종류(퀴즈·설문)가 있으면 그 종류의 견본 한 편을 먼저 보인다(활동 스킬과 같은 견본).
+  preread: async (_ctx, message) => {
+    const facts = asksToWrite(message) ? activityToolExemplar(kindSaid({ title: "", questions: [{ type: "radio" }] }, message).kind) : "";
+    return facts ? { facts, factsMax: facts.length } : "";
+  },
   async propose(ctx, rawData) {
     // 사용자가 따옴표로 준 이름은 그대로(#1194, 모든 쓰기 도구 공통 lib/planInput.js). 카드와 저장이 같은 input을 쓴다.
     const request = ctx.taskRequest || ctx.userMessage || ctx.message;

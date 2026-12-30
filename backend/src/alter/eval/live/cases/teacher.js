@@ -352,7 +352,7 @@ const newFeatureCases = [
     domain: "board",
     world: "makeBoard",
     turns: [QUIZ, "1번 보기에서 '6'은 빼 줘."],
-    expect: { anyOf: ["confirm:create_activity"], includes: ["/y ?= ?x ?\\+ ?4/", "/\\(0, ?-6\\)/", "/일차함수/"], excludes: ["/넣은 적/", "/만들지 못/"], maxAlt: 20 },
+    expect: { anyOf: ["confirm:create_activity"], includes: ["/y ?= ?x ?\\+ ?4/", "/\\(0, ?[-−]6\\)/", "/일차함수/"], excludes: ["/넣은 적/", "/만들지 못/"], maxAlt: 20 },
     rubric: { must: ["1번 보기가 1·2·3만 남은 새 카드", "나머지 세 문항의 글·종류·보기·정답과 제목이 그대로"], mustNot: ["저장된 활동이 아니라 고칠 수 없다고 말함", "앞 카드에 없던 보기를 지어냄", "저장했다고 말함"] },
   },
   {
