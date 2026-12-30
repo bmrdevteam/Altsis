@@ -61,11 +61,17 @@ test("수를 견줄 때 쉼표·반올림·작은 수는 봐준다", () => {
   expect(strayNumbers("합계 1,234원, 3반, 72.0점, 86%", "1234 72.04 85.71")).toEqual([]);
   expect(strayNumbers("합계 1,235원", "1234")).toEqual([1235]);
   expect(readData("설명부터 씁니다").act).toBe("unread");
+  expect(readData("먼저 찾아봅니다.\n<<<CODE>>>\nconsole.log(1)")).toEqual({ act: "code", code: "console.log(1)" });
+  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<DOC>>> 구입 요청서\n</br>")).toEqual({ act: "answer", say: "합계 10원", doc: "구입 요청서" });
+  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<CODE>>>가 아닌 셈 답입니다.").say).toBe("합계 10원");
 });
 
 test("결석한 사람 수가 든 결과 보고서와 「문항」이라는 말이 없는 형성평가도 문서 스킬이 맡는다", () => {
   const report = "행사 끝났어. 결과 보고서로 써 줘.\n- 참가 29명(결석 3명)";
   expect(delegableKind(turn(report))).toBe("report");
+  const openCard = { id: "c1", items: [{ toolName: "submit_form_response", input: { total: 1000 } }] };
+  expect(delegableKind(turn(report, { ctx: { pageContext: { openCard } } }))).toBe("report");
+  expect(delegableKind(turn("안내문 써 줘", { ctx: { pageContext: { openCard } } }))).toBe("");
   expect(delegableKind(turn("형성평가 문서로 만들어 줘. 1번 객관식 30점, 2번 서술형 70점."))).toBe("exam");
   const history = [{ role: "user", content: "캠프 계획 써 줘" }, { role: "assistant", content: "만들었습니다.\n[작성한 문서「캠프 계획」]\n# 캠프 계획\n\n- 일시: 1월 8일" }];
   expect(editableDoc(turn(report, { input: { history } }))?.title).toBe("캠프 계획");

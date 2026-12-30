@@ -16,6 +16,7 @@ import { partNote, withEarlier } from "../../core/draftBundle.js";
 import { mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
 import { addUsage } from "../../core/usage.js";
+import { dataBlock } from "../../core/untrusted.js";
 import { openCardOf } from "../../core/openCard.js";
 import { isFilingRequest, writesFiling } from "../../routing/rules/filingAsk.js";
 import { writesOfficial } from "../../routing/rules/officialAsk.js";
@@ -101,6 +102,9 @@ const filesPaper = (message) => isFilingRequest(message) && docKindOf(message) !
 
 const inKorean = (message) => requestLanguage(message) === "ko";
 
+/** 기안 카드를 둔 채 「행사 끝났어. 결과 보고서로 써 줘」는 카드를 고치는 말이 아니라 카드의 계획을 바탕으로 새 글을 쓰는 말이다. */
+const reportsOnCard = (message) => docKindOf(message) === "report";
+
 /** 첨부·열린 문서·누르지 않은 카드가 있거나 다른 일이 섞인 턴은 에이전트가 읽고 한다. 앞 문서가 있는지는 따로 본다. */
 const plainDocTurn = ({ input = {}, ctx = {} }, message) =>
   !postsToBoard(message) &&
@@ -110,7 +114,7 @@ const plainDocTurn = ({ input = {}, ctx = {} }, message) =>
   !input.carriedAttachments?.length &&
   !ctx.docDesign &&
   !holdsRestylable(ctx) &&
-  !openCardOf(ctx) &&
+  !(openCardOf(ctx) && !reportsOnCard(message)) &&
   String(ctx.pageContext?.pageType || "") !== "document";
 
 /** 종류를 모르는 말은 활동·설정 같은 다른 업무로 읽히지 않을 때만 판단에 넘긴다. */
@@ -137,6 +141,7 @@ export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   return givenText({ input, ctx }, message) || (wordsOnly({ input, ctx }, message, GIVEN_WORDS) ? ANY_DOC : "");
 };
 
+const CARD_CHARS = 6000;
 const DESIGNED = "<";
 /** 이번 말이 앞 문서를 두고 한 일이면 그 문서. 무엇을 하라는 말인지는 docEdit.js의 호출이 가린다. */
 export const editableDoc = ({ input = {}, ctx = {} } = {}) => {
@@ -262,7 +267,9 @@ const writeOne = async ({
   const filed = FILED.includes(docKindOf(message));
   const official = filed || writesOfficial(message) ? await officialGuide({ ...prepared.ctx, message, userMessage: message }) : "";
   const given = part ? part.note || partNote(part, prepared.input.message) : delegableKind(prepared) === GIVEN ? GIVEN_NOTE : "";
-  const talk = [official, given, talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
+  const card = openCardOf(prepared.ctx);
+  const planned = card ? `[앞에서 만든 기안(아직 저장하지 않은 카드). 계획과 예산은 여기 값을 씁니다]\n${card.items.map((one) => dataBlock("prior_card", JSON.stringify(one.input).slice(0, CARD_CHARS))).join("\n")}` : "";
+  const talk = [official, given, planned, talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
   const ctx = withConversation(SKILL, prepared.ctx, talk);
   try {
     const out = await dispatch({
