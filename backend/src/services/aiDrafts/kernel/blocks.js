@@ -63,9 +63,10 @@ export const mapTexts = (value, change, keep = new Set()) => {
   return value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, keep.has(key) ? inner : mapTexts(inner, change, keep)])) : value;
 };
 
-/** 받은 글에 없는 전화번호와 메일은 가린다. 학교가 준 연락처는 그대로 둔다. */
+const EDGES = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
+/** 받은 글에 없는 전화번호와 메일은 가린다. 학교가 준 연락처는 뒤에 쉼표나 괄호가 붙어도 그대로 둔다. */
 export const hideStrangeContacts = (value, known) =>
-  mapTexts(value, (said) => said.split(/(\s+)/).map((word) => (known.includes(word) ? word : maskSensitiveText(word).text)).join(""));
+  mapTexts(value, (said) => said.split(/(\s+)/).map((word) => (known.includes(word.replace(EDGES, "")) ? word : maskSensitiveText(word).text)).join(""));
 
 /** 가려서 보낸 값이 답에 들었는가. 이 글이 들어가면 원래 값이 지워진다. */
 export const hasHidden = (value) => textsOf(value).some((said) => MARKS.some((mark) => said.includes(mark)));
