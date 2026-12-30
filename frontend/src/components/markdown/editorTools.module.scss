@@ -37,7 +37,7 @@
   user-select: none;
 
   &:hover {
-    background-color: var(--background-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -79,7 +79,7 @@
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {
@@ -186,7 +186,7 @@
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    background-color: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {
@@ -284,7 +284,7 @@
   &:hover,
   &:focus-visible {
     outline: none;
-    background-color: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 }
 

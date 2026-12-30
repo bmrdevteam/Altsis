@@ -171,7 +171,7 @@ span.open {
   }
 
   &:hover {
-    background: var(--row-hover-bg, var(--component-color));
+    background-image: var(--row-hover-layer);
   }
 
   &:focus-visible {
@@ -223,7 +223,7 @@ span.open {
   }
 
   &:hover:not(:disabled) {
-    background: var(--row-hover-bg, var(--component-color));
+    background-image: var(--hover-layer);
   }
 
   &:disabled {

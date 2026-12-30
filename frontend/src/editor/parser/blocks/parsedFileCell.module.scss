@@ -91,7 +91,7 @@
   &:hover,
   &:focus-visible {
     border-color: var(--accent-2);
-    background: var(--component-color);
+    background-image: var(--hover-layer);
   }
 
   &[aria-disabled="true"] {

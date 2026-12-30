@@ -103,7 +103,7 @@
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
 
     svg {
       fill: var(--accent-1);
@@ -188,7 +188,7 @@
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -272,7 +272,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -452,7 +452,7 @@
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -619,7 +619,7 @@ button.pill {
   }
 
   &:hover:not(:disabled) {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -637,7 +637,7 @@ button.pill {
   cursor: pointer;
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 }
@@ -744,7 +744,7 @@ button.pill {
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 

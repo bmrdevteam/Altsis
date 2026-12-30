@@ -162,7 +162,7 @@ button.home,
 .back,
 .chip {
   &:hover {
-    background-color: var(--row-hover-bg, var(--component-color));
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {

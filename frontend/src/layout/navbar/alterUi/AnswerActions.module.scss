@@ -165,7 +165,7 @@
     min-height: 66px;
     padding: 0 4px;
     border-radius: 16px;
-    background: var(--background-hover-color);
+    background-color: var(--background-hover-color);
     font-size: 13px;
   }
 
@@ -192,7 +192,7 @@
 
   &:hover,
   &:focus-visible {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
     outline: none;
   }
 }
@@ -313,7 +313,7 @@
 
   &:hover,
   &:focus-visible {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -364,7 +364,7 @@
 
   &:hover:not(:disabled),
   &:focus-visible {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {

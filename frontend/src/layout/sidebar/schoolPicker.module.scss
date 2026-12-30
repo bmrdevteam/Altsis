@@ -34,7 +34,7 @@ button.picker,
   cursor: pointer;
 
   &:hover {
-    background-color: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {

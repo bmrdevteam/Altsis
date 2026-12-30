@@ -85,7 +85,7 @@
 
     &:hover,
     &[aria-pressed="true"] {
-      background: var(--component-color);
+      background-image: var(--hover-layer);
     }
 
     &[aria-pressed="true"] {

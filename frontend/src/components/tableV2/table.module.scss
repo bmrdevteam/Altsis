@@ -274,7 +274,7 @@
           }
 
           .menu_item:hover {
-            background-color: var(--background-hover-color);
+            background-image: var(--hover-layer);
           }
         }
       }
@@ -337,7 +337,7 @@
     }
 
     .item:hover {
-      background-color: var(--background-hover-color);
+      background-image: var(--row-hover-layer);
     }
 
     .item.checkbox {
@@ -346,7 +346,7 @@
     }
 
     .item.input:hover {
-      background-color: var(--background-color);
+      background: var(--background-color);
     }
 
     .item.input {
@@ -406,7 +406,7 @@
       &:hover {
         opacity: 0.95;
         color: var(--accent-1);
-        background: var(--background-hover-color, transparent);
+        background-image: var(--hover-layer);
       }
 
       &:active {
@@ -554,7 +554,7 @@
       }
 
       .item:hover {
-        background-color: var(--row-hover-bg);
+        background-image: var(--row-hover-layer);
       }
     }
   }
@@ -583,7 +583,7 @@
   background: transparent;
 
   &:hover {
-    background: var(--row-hover-bg);
+    background-image: var(--row-hover-layer);
   }
 
   textarea,

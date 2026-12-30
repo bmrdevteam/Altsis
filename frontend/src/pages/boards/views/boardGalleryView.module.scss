@@ -59,7 +59,7 @@
   }
 
   &:hover::before {
-    background: var(--background-hover-color, var(--background-color-2));
+    background-image: var(--row-hover-layer);
   }
 
   &.selected {
@@ -117,7 +117,7 @@
   }
 
   &:hover:not(.active) {
-    background: var(--background-hover-color, var(--background-color-2));
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 

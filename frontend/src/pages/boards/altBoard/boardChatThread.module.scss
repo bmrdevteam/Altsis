@@ -115,7 +115,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--background-color-2, rgba(0, 0, 0, 0.05));
+    background-image: var(--hover-layer);
   }
 }
 
@@ -141,7 +141,7 @@
 
   &:hover,
   &.item_active {
-    background: var(--background-color-2, rgba(0, 0, 0, 0.03));
+    background-image: var(--row-hover-layer);
   }
 
   /* 메시지 메뉴(⋯)는 오른쪽 위에 (보이기는 chatUi의 messageExtras·actionsVisible) */
