@@ -27,7 +27,7 @@ const STAFF = [
   "read_form_responses", "get_form_submission_status", "grade_responses", "remind_responses",
   "get_pending_approvals", "decide_approvals", "find_templates", "use_template", "manage_form",
   // 자료와 하루
-  "get_my_day", "read_materials", "search_school_library",
+  "get_my_day", "read_materials", "manage_drive", "search_school_library",
   "get_google_calendar", "create_google_calendar_event", "get_google_drive_file",
   // 학교 운영과 첫 학기 만들기
   "manage_school_ai", "manage_ai_library", "manage_school_links", "search_school_users", "manage_season", "get_season_setup",

@@ -171,6 +171,18 @@ export const dropDraftEcho = (answer, draftText) => {
 // 「끝.」 앞에 빈 줄이 여섯 개 남은 기안이 있었다(2026-12-26 teacher 8차 측정).
 const BLANK_RUN = /\n(?:[ \t]*\n){3,}/g;
 
+const END = "끝.";
+/** 글 맨 끝의 「끝. 끝.」을 하나로. 고쳐 쓸 때 끝 표시를 한 번 더 붙인 기안이 되풀이됐다(#3223). */
+const endOnce = (text) => {
+  let body = text.trimEnd();
+  let cut = body.endsWith(END) ? body.slice(0, -END.length).trimEnd() : "";
+  while (cut.endsWith(END)) {
+    body = cut;
+    cut = body.slice(0, -END.length).trimEnd();
+  }
+  return body === text.trimEnd() ? text : body;
+};
+
 /**
  * 문서·활동 초안: 나중에 읽히므로 사용자가 말한 "내일·모레"에도 날짜를 붙인다.
  * 다만 활동과 수업 계획안·활동지·양식처럼 여러 번 쓰는 자료의 "오늘"은 쓰이는 날이라 그대로 둔다.
@@ -192,7 +204,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
         withActionTable(recordDates(grounded, now, zone).text)
       : yearOnOtherYearDates(grounded, now, zone, request).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
-  const shown = clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(dropFalseMarks(text))))).replace(BLANK_RUN, "\n\n"));
+  const shown = endOnce(clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(dropFalseMarks(text))))).replace(BLANK_RUN, "\n\n")));
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
 };
 

@@ -137,6 +137,10 @@ export const WRITE_TOOL_ACCESS = {
       requireAcademyAlter: "academyAlterOn",
     },
   },
+  manage_drive: {
+    who: "내 드라이브는 본인, 보드 드라이브는 그 보드에 쓸 수 있는 사람(바꾸기·버리기는 만든 사람과 보드 관리자)",
+    direct: "services/drive/write.js·transfer.js·trash.js (드라이브 화면과 같은 함수, 권한은 services/drive/access.js)",
+  },
   manage_school_links: {
     who: "그 학교의 관리자(학교 관리 「링크」 탭과 같음)",
     saves: ["schools.updateLinks"],

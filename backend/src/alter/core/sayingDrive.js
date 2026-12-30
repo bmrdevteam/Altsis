@@ -1,0 +1,20 @@
+/** 드라이브 정리(manage_drive)의 확인 카드·저장 결과 글. 사용법은 core/sayings.js. No domain imports. */
+export const DRIVE_SAYINGS = {
+  "say.word.myDrive": { ko: "내 드라이브", en: "My Drive" },
+  "say.summary.driveSave": { ko: "「{{place}}」에 「{{name}}」을(를) 새 파일로 저장합니다({{n}}자).", en: "Save “{{name}}” as a new file in “{{place}}” (characters: {{n}})." },
+  "say.summary.driveFolder": { ko: "「{{place}}」에 「{{name}}」 폴더를 만듭니다.", en: "Create the folder “{{name}}” in “{{place}}”." },
+  "say.summary.driveRename": { ko: "드라이브의 「{{before}}」 이름을 「{{after}}」(으)로 바꿉니다.", en: "Rename “{{before}}” to “{{after}}” in Drive." },
+  "say.summary.driveMove": { ko: "「{{name}}」을(를) 「{{place}}」(으)로 옮깁니다.", en: "Move “{{name}}” to “{{place}}”." },
+  "say.summary.driveTrash": { ko: "「{{name}}」을(를) 드라이브 휴지통으로 보냅니다.", en: "Move “{{name}}” to the Drive trash." },
+  "say.note.driveNewFolder": { ko: "「{{folder}}」 폴더가 없어 함께 만듭니다.", en: "The folder “{{folder}}” doesn't exist yet, so it is created too." },
+  "say.note.driveBoardShared": { ko: "「{{board}}」 보드를 볼 수 있는 사람은 누구나 이 드라이브를 봅니다.", en: "Anyone who can see the board “{{board}}” can see this drive." },
+  "say.note.driveTwin": { ko: "같은 이름의 파일이 있어 새 파일 이름 뒤에 번호가 붙습니다.", en: "A file with this name exists, so a number is added to the new file's name." },
+  "say.note.driveMoveCross": { ko: "다른 드라이브로 옮기면 그곳에 사본이 생기고 원본은 휴지통으로 갑니다.", en: "Moving to another drive makes a copy there and sends the original to the trash." },
+  "say.note.driveTrashFolder": { ko: "폴더 안에 든 것도 함께 휴지통으로 갑니다.", en: "Everything in the folder goes to the trash too." },
+  "say.note.driveTrashKept": { ko: "30일 안에는 드라이브의 휴지통에서 되돌릴 수 있습니다.", en: "You can restore it from the Drive trash within 30 days." },
+  "say.done.driveSaved": { ko: "「{{name}}」을(를) 드라이브에 저장했습니다.", en: "Saved “{{name}}” to Drive." },
+  "say.done.driveFolderMade": { ko: "드라이브에 「{{name}}」 폴더를 만들었습니다.", en: "Created the folder “{{name}}” in Drive." },
+  "say.done.driveRenamed": { ko: "드라이브 파일의 이름을 「{{name}}」(으)로 바꿨습니다.", en: "Renamed the Drive item to “{{name}}”." },
+  "say.done.driveMoved": { ko: "「{{name}}」을(를) 옮겼습니다.", en: "Moved “{{name}}”." },
+  "say.done.driveTrashed": { ko: "「{{name}}」을(를) 드라이브 휴지통으로 보냈습니다. 30일 안에는 되돌릴 수 있습니다.", en: "Moved “{{name}}” to the Drive trash. You can restore it within 30 days." },
+};
