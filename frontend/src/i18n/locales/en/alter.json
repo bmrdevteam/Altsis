@@ -1394,7 +1394,8 @@
       "noCourseNamedMine": "None of your courses has that name",
       "recordsOneStudent": "Student records are read one student at a time",
       "noSettingFound": "No matching setting found",
-      "noNewForm": "No new form was made"
+      "noNewForm": "No new form was made",
+      "rewriting": "rewriting"
     },
     "working": "Working…",
     "koreanOnly": "This step is available in Korean only."

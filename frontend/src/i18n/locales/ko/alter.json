@@ -1394,7 +1394,8 @@
       "noCourseNamedMine": "그 이름의 내 수업이 없습니다",
       "recordsOneStudent": "학생 기록 내용은 학생 한 명씩만 봅니다",
       "noSettingFound": "맞는 설정을 찾지 못했습니다",
-      "noNewForm": "새 양식을 만들지 않았습니다"
+      "noNewForm": "새 양식을 만들지 않았습니다",
+      "rewriting": "다시 쓰는 중"
     },
     "working": "작업 중…",
     "koreanOnly": "이 단계의 내용은 한국어로만 제공됩니다."
