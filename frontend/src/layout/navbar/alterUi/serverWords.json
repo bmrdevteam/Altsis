@@ -158,7 +158,8 @@
     "AI가 발표를 고치고 있습니다...": "editingDeck",
     "AI가 홈페이지를 쓰고 있습니다...": "writingSite",
     "AI가 홈페이지를 고치고 있습니다...": "editingSite",
-    "준 자료로 셈하는 중...": "calculating"
+    "준 자료로 셈하는 중...": "calculating",
+    "수업 기록을 읽는 중...": "readingRecords"
   },
   "askWord": {
     "이렇게 할까요?": "planQuestion",
