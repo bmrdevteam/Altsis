@@ -68,7 +68,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--background-secondary, #f5f5f5);
+    background-image: var(--hover-layer);
     color: var(--accent-1);
   }
 }
@@ -132,7 +132,7 @@
   text-align: left;
 
   &:hover {
-    background-color: var(--background-secondary, #f5f5f5);
+    background-image: var(--row-hover-layer);
   }
 }
 

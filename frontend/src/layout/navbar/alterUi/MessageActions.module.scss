@@ -50,7 +50,7 @@
     cursor: pointer;
 
     &:hover {
-      background: var(--background-hover-color);
+      background-image: var(--hover-layer);
     }
 
     &:focus-visible {
@@ -111,7 +111,7 @@
     cursor: pointer;
 
     &:hover {
-      background: var(--background-hover-color);
+      background-image: var(--hover-layer);
       color: var(--accent-1);
     }
 

@@ -1,4 +1,5 @@
 @use "chartPalette" as chart;
+@use "hoverLayers" as hover;
 
 :root {
     @include chart.chart-palette-light;
@@ -582,6 +583,8 @@
     --border-color: var(--border-default-color);
     --background-color-1: var(--background-color);
     --background-color-2: var(--background-hover-color);
+    // 채팅의 말풍선·입력 칸 바탕. 비어 있으면 화면마다 적은 밝은 회색이 나와, 어두운 테마에서 흰 글자가 안 보인다.
+    --background-secondary: var(--component-color);
     // 떠 있는 메뉴·카드의 바탕. 비어 있으면 투명해져 뒤의 글이 비쳐 보인다. 테마가 --theme-card-bg로 바꿀 수 있다(warm).
     --card-bg: var(--theme-card-bg, var(--background-color));
 
@@ -603,6 +606,18 @@
     --template-tone-pack: var(--chart-default-7);
     --template-tone-boardPost: var(--chart-default-5);
     --template-tone-board: var(--chart-default-1);
+
+    @include hover.hover-layers;
+
+    @media (hover: none) {
+        @include hover.hover-layers-touch;
+    }
+}
+
+// 누르고 있는 동안에는 같은 자리의 호버 색이 더 진해진다.
+:is(button, summary, a, [role="button"], [role="menuitem"], [role="option"], [role="tab"]):active {
+    --hover-layer: var(--press-layer);
+    --row-hover-layer: var(--press-layer);
 }
 
 // =============================================

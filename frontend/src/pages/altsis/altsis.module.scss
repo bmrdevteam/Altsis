@@ -16,6 +16,7 @@
   --amber-edge: #c98a12;
   --paper: white;
   --band: #eef5f3;
+  --band-hover: color-mix(in srgb, var(--brand) 16%, var(--paper));
   --line: #c9cfce;
   --body: "Noto Serif KR", serif;
   --small: 0.875rem;

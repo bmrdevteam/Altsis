@@ -33,7 +33,7 @@
       background: transparent;
 
       &:hover {
-        background: var(--background-color-2);
+        background-image: var(--hover-layer);
       }
     }
   }

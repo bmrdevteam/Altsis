@@ -68,7 +68,7 @@
     color: var(--accent-1);
 
     &:hover {
-      background: var(--background-hover-color, var(--component-color));
+      background-image: var(--row-hover-layer);
     }
   }
 }
@@ -126,7 +126,7 @@
 
   &:hover,
   &.mention_active {
-    background: var(--background-hover-color, var(--component-color));
+    background-image: var(--hover-layer);
   }
 
   img {
@@ -279,7 +279,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--background-hover-color, var(--component-color));
+    background-image: var(--hover-layer);
   }
 }
 

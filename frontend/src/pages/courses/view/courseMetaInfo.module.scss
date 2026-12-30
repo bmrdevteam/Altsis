@@ -51,7 +51,7 @@
   transition: background-color 0.15s;
 
   &:hover {
-    background-color: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 

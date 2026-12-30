@@ -153,7 +153,7 @@
   transition: background 0.15s ease;
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -294,7 +294,7 @@
   }
 
   &:hover:not(:disabled) {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 

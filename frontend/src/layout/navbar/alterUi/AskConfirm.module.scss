@@ -48,7 +48,7 @@
   color: var(--accent-1);
 
   &:hover {
-    background: var(--component-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 

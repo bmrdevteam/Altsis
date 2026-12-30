@@ -51,7 +51,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   &:hover:not(:disabled) {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:disabled {
@@ -90,7 +90,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 }
 
@@ -230,7 +230,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &[aria-current] {
@@ -332,7 +332,7 @@ $line: 1px solid var(--border-default-color);
     @include ellipsis;
 
     &:hover {
-      background: var(--background-hover-color);
+      background-image: var(--hover-layer);
       color: var(--accent-1);
     }
   }
@@ -609,7 +609,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 }
 
@@ -1009,7 +1009,7 @@ $line: 1px solid var(--border-default-color);
 
   &:hover,
   &:focus-visible {
-    background: var(--background-hover-color);
+    background-image: var(--hover-layer);
   }
 
   &:focus-visible {
@@ -1314,7 +1314,7 @@ p.error {
   border-radius: var(--radius-md);
 
   &:hover {
-    background: var(--background-hover-color);
+    background-image: var(--row-hover-layer);
   }
 }
 
