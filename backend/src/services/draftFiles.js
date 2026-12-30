@@ -4,7 +4,6 @@
  * 세 스킬은 학생의 기록만 읽어, 관찰 기록이나 채점 기준을 붙여도 초안에 닿지 않았다. 여러 학생이 한 파일에 있을 수 있으므로
  * 쓰는 학생의 것만 쓰라는 말을 함께 싣는다.
  */
-import { maskSensitiveText } from "./aiSafety.js";
 import { buildMultimodalUserContent } from "./aiAlterPublic.js";
 import { assertVisionIfNeeded, hasImageAttachments, IMAGE_HINT, mergeContextSourceText } from "./aiDrafts/kernel/index.js";
 
@@ -23,7 +22,7 @@ const RULES = {
  */
 export const attachedFiles = (context, { use, modelName }) => {
   assertVisionIfNeeded(modelName, context);
-  const text = maskSensitiveText(mergeContextSourceText(context, "", SOURCE_CHARS)).text;
+  const text = mergeContextSourceText(context, "", SOURCE_CHARS);
   const pictured = hasImageAttachments(context);
   const given = !!text || pictured;
   const section = given
