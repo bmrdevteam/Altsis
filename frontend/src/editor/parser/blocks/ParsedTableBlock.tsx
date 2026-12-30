@@ -7,6 +7,7 @@ import { matchesDataFilter } from "../../functions/dataConnFilters";
 import { sortDataRows } from "../../functions/sortDataRows";
 import ParsedDataText from "./ParsedDataText";
 import ParsedFileCell from "./ParsedFileCell";
+import { parsedCellStyle, parsedTableStyle } from "./parsedCellStyle";
 import { repeatRowIndex } from "../tableRepeat";
 import { fillSubjectItems } from "../../functions/subjectItemFallback";
 import { docFormArchive } from "../../functions/docFormArchive";
@@ -411,16 +412,7 @@ const ParsedTableBlock = (props: Props) => {
     >
       <table
         className={style.table}
-        style={{
-          fontSize: props.blockData.data?.fontSize,
-          fontFamily: props.blockData.data?.fontFamily,
-          fontWeight: props.blockData.data?.fontWeight,
-          borderWidth: props.blockData.data?.borderWidth,
-          borderColor: props.blockData.data?.borderColor,
-          borderStyle: props.blockData.data?.borderStyle,
-          borderRadius: props.blockData.data?.borderRadius,
-          backgroundColor: props.blockData.data?.backgroundColor,
-        }}
+        style={parsedTableStyle(props.blockData.data)}
       >
       <SetColumn />
       <tbody>
@@ -468,19 +460,7 @@ const ParsedTableBlock = (props: Props) => {
         key={`${i}-${ind}`}
         colSpan={val?.colSpan}
         rowSpan={val?.rowSpan}
-        style={{
-        fontSize: val?.fontSize,
-        fontFamily: val?.fontFamily,
-        fontWeight: val?.fontWeight,
-        borderWidth: val?.borderWidth,
-        borderColor: val?.borderColor,
-        borderStyle: val?.borderStyle,
-        borderRadius: val?.borderRadius,
-        backgroundColor: val?.backgroundColor,
-        backgroundImage: val?.backgroundImage ? `url(${val.backgroundImage})` : undefined,
-        backgroundSize: val?.backgroundImage ? (val?.backgroundSize || "cover") : undefined,
-        backgroundPosition: val?.backgroundImage ? (val?.backgroundPosition || "center") : undefined,
-        }}
+        style={parsedCellStyle(val)}
         >
         <Cell
         data={val}
@@ -496,19 +476,7 @@ const ParsedTableBlock = (props: Props) => {
         key={`${i}-${ind}`}
         colSpan={val?.colSpan}
         rowSpan={val?.rowSpan}
-        style={{
-        fontSize: val?.fontSize,
-        fontFamily: val?.fontFamily,
-        fontWeight: val?.fontWeight,
-        borderWidth: val?.borderWidth,
-        borderColor: val?.borderColor,
-        borderStyle: val?.borderStyle,
-        borderRadius: val?.borderRadius,
-        backgroundColor: val?.backgroundColor,
-        backgroundImage: val?.backgroundImage ? `url(${val.backgroundImage})` : undefined,
-        backgroundSize: val?.backgroundImage ? (val?.backgroundSize || "cover") : undefined,
-        backgroundPosition: val?.backgroundImage ? (val?.backgroundPosition || "center") : undefined,
-        }}
+        style={parsedCellStyle(val)}
         >
         <Cell
         data={val}
@@ -565,19 +533,7 @@ const ParsedTableBlock = (props: Props) => {
       key={ind}
       colSpan={val?.colSpan}
       rowSpan={val?.rowSpan}
-      style={{
-        fontSize: val?.fontSize,
-        fontFamily: val?.fontFamily,
-        fontWeight: val?.fontWeight,
-        borderWidth: val?.borderWidth,
-        borderColor: val?.borderColor,
-        borderStyle: val?.borderStyle,
-        borderRadius: val?.borderRadius,
-        backgroundColor: val?.backgroundColor,
-        backgroundImage: val?.backgroundImage ? `url(${val.backgroundImage})` : undefined,
-        backgroundSize: val?.backgroundImage ? (val?.backgroundSize || "cover") : undefined,
-        backgroundPosition: val?.backgroundImage ? (val?.backgroundPosition || "center") : undefined,
-      }}
+      style={parsedCellStyle(val)}
         >
       <Cell
         data={val}
@@ -591,19 +547,7 @@ const ParsedTableBlock = (props: Props) => {
       key={ind}
       colSpan={val?.colSpan}
       rowSpan={val?.rowSpan}
-      style={{
-        fontSize: val?.fontSize,
-        fontFamily: val?.fontFamily,
-        fontWeight: val?.fontWeight,
-        borderWidth: val?.borderWidth,
-        borderColor: val?.borderColor,
-        borderStyle: val?.borderStyle,
-        borderRadius: val?.borderRadius,
-        backgroundColor: val?.backgroundColor,
-        backgroundImage: val?.backgroundImage ? `url(${val.backgroundImage})` : undefined,
-        backgroundSize: val?.backgroundImage ? (val?.backgroundSize || "cover") : undefined,
-        backgroundPosition: val?.backgroundImage ? (val?.backgroundPosition || "center") : undefined,
-      }}
+      style={parsedCellStyle(val)}
         >
       <Cell
         data={val}

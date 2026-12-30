@@ -220,6 +220,8 @@ export type TAlterSiteDraftResult = TSiteDraft & {
   skipped?: string[];
   /** 자료에 없는 수 */
   numbers?: string[];
+  /** 찾아 넣은 그림과 출처 */
+  pictures?: { id: string; by: string; page: string | null }[];
 };
 
 export type TAlterDraftResult =

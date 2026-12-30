@@ -3,9 +3,10 @@
  * 짜임마다 그려 보고 자리가 모두 같은 것을 찾는다. 하나라도 옮겼거나 빠졌으면 알아보지 못한 쪽이다(null).
  */
 import type { TWornLine, TWornPage, TWornPart } from "components/deck/deckBundle";
-import type { TLook } from "../looks";
+import type { TDeckLook } from "../deckLooks";
 import type { TSlidePage } from "../types";
-import { drawPage, TPageSpec } from "./deck";
+import { drawPage } from "./deck";
+import type { TPageSpec } from "./deckKit";
 import type { TPart } from "./deckShapes";
 
 /** 그려 볼 때 글 대신 넣는 표. 그린 뒤 이 글이 있는 자리가 그 칸이다. */
@@ -50,7 +51,7 @@ export const placed = (spec: TPageSpec) => spec.elements as TPlaced[];
 const isNear = (a: number, b: number) => Math.abs(a - b) <= NEAR;
 export const wordsOf = (part: TPlaced): string => (part.paragraphs ?? []).map(({ runs }) => runs[0].text).join("\n");
 export const tokenIn = (part: TPlaced): string | null => (TOKEN.test(wordsOf(part)) ? wordsOf(part) : null);
-export const drawShell = (shell: TSlidePage, look: TLook) => drawPage(shell, look, PAGE_MARK);
+export const drawShell = (shell: TSlidePage, look: TDeckLook) => drawPage(shell, look, PAGE_MARK);
 
 const textOf = (lines: TWornLine[] = []) => lines.map(({ runs }) => runs.map(({ text }) => text).join("")).join("\n");
 
@@ -118,7 +119,7 @@ const kindOf = (page: TSlidePage): TSlidePage => {
   const kind = page.items.some(({ text }) => text.includes("\n")) ? "steps" : page.items.length > 3 ? "agenda" : "points";
   return { ...page, kind };
 };
-const isStacked = ({ frame }: TLook) => frame === "block" || frame === "grid";
+const isStacked = ({ frame }: TDeckLook) => frame === "block" || frame === "grid";
 
 /* ── 맞춰 보기 ── */
 
@@ -181,7 +182,7 @@ const textsIn = (shell: TPageSpec, parts: TWornPart[]): { texts: Map<string, str
   return { texts, index };
 };
 
-export const readDeckPage = (page: TWornPage, look: TLook, at: number): TReadPage | null => {
+export const readDeckPage = (page: TWornPage, look: TDeckLook, at: number): TReadPage | null => {
   for (const shell of shells(page)) {
     const drawn = drawShell(shell, look);
     if (page.bg !== drawn.background) continue;
