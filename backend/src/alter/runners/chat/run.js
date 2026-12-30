@@ -20,6 +20,8 @@ import { lastAssistantText } from "../../agent/historyText.js";
 import { withPlanUsage } from "../../agent/agentPlan.js";
 import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
 import { dropCard } from "../../tools/lib/openCardRevise.js";
+import { delegatesDoc, writeDelegated } from "./docDelegate.js";
+import { PANEL_WORDS } from "../../core/panelWords.js";
 import { defaultComplete, planTurn } from "./planTurn.js";
 import { runPlanned } from "./planRetry.js";
 
@@ -113,9 +115,22 @@ export const runChatAgent = (args = {}) =>
           },
         }
       : withNote;
+    // 새 문서 한 편만 쓰면 끝나는 말은 문서 스킬에 맡긴다(docDelegate.js). 스킬도 두 번 써서 나은 쪽을 고르고, 초안이 안 나오면 아래에서 에이전트가 한다.
+    const small = plain && !matched ? args.planComplete || defaultComplete(prepared.provider) : null;
+    const handed = small ? await delegatesDoc({ prepared, complete: small }) : { yes: false, usage: null };
+    if (handed.yes) {
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingDocument.ko });
+      const write = async () => {
+        const out = await writeDelegated({ prepared, skillGate: turned.skillGate });
+        if (!out) throw new Error("document skill made no draft");
+        return idleResult(out.text, { ...out, toolNames: ["use_skill"], toolSteps: 1 });
+      };
+      const made = await (triesTwice(prepared) ? runBest({ run: write, message, history: prepared.input.history, complete: small }) : write()).catch(() => null);
+      if (made) return withPlanUsage({ ...made, model: String(prepared.provider?.model || "") }, handed.usage, "handoff");
+    }
     // 에이전트 계획 카드(agent/agentPlan.js): 일을 시키는 말은 계획 카드로 끝내고, 「진행」 턴은 카드의 도구만 싣는다.
     const planned = plain ? await planTurn({ prepared, skillGate: turned.skillGate, complete: args.planComplete }) : null;
-    if (planned?.card) return { ...planned.card, model: String(prepared.provider?.model || "") };
+    if (planned?.card) return { ...withPlanUsage(planned.card, handed.usage, "handoff"), model: String(prepared.provider?.model || "") };
     const ready = planned?.prepared || prepared;
     const run = (tools, first = true) => runAlterAgent({ ...ready, ...(first ? {} : { onEvent: undefined, ctx: secondTryCtx(ready.ctx) }), ...(tools ? { tools, spareTools: planned.spareTools } : {}), skillGate: turned.skillGate });
     // 두 번 해 보고 나은 쪽을 고른다(pickBest.js). 시험 대본·바꿔 끼운 모델, 「진행」 턴, 앞 확인 카드를 고치는 턴이면 한 번만 한다.
@@ -123,7 +138,7 @@ export const runChatAgent = (args = {}) =>
     const once = (first) => runPlanned((tools) => run(tools, first), planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
     const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, drop: (lost) => dropCard(ready.ctx?.academyId, lost.confirmation?.id) }) : once(true));
     // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
-    const result = withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss ? { planMiss: planned.miss } : {}) }, planned?.usage);
+    const result = withPlanUsage(withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss ? { planMiss: planned.miss } : {}) }, planned?.usage), handed.usage, "handoff");
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
     return customSkill
       ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }

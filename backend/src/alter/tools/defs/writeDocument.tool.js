@@ -41,6 +41,7 @@ import { wrongWeekdayColumn } from "../../core/weekdayColumn.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
 import { amountWords, withApprovalEnd, withoutUnknownColumns, wrongWeekdays } from "../../../services/docForm/official.js";
+import { exemplarLeaks } from "../../core/exemplars.js";
 import { wrongPoints, wrongSpokenSums, wrongSums } from "../../../services/docForm/sums.js";
 
 const TITLE_MAX = 120;
@@ -102,7 +103,7 @@ const intoPriorFirst = (ctx, request, title, content) => {
 /** 표의 합계가 칸과 다르거나, 날짜의 요일이 달력과 다르거나, 정답 번호의 보기가 정답 값과 다르면 한 번 돌려보내 고치게 한다. 사용자가 준 틀린 합계를 그대로 옮긴 것일 수도 있어 두 번 막지 않는다. */
 const sumsFirst = (ctx, request, content) => {
   const asked = { request, before: ctx.priorDoc?.content, after: content };
-  const wrong = ctx.turnFacts && !ctx.turnFacts.sumsAsked ? [...wrongDeltas(asked), ...wrongTripCosts(asked), ...(ctx.priorDoc ? wrongPaidHours(asked) : []), ...wrongSums(content), ...wrongSpokenSums(content), ...wrongPoints(content), ...wrongWeekdays(content), ...wrongWeekdayColumn(content, ctx.now ? new Date(ctx.now) : undefined, zoneOf(ctx)), ...wrongKeys(content), ...scoreGaps(content).slice(0, 3), ...wrongUnitSums(content).map((one) => `「${one.label}」 줄 ${one.parts.join("+")}=${one.sum}${one.unit}, 적은 합계 ${one.said}${one.unit}`)] : [];
+  const wrong = ctx.turnFacts && !ctx.turnFacts.sumsAsked ? [...wrongDeltas(asked), ...wrongTripCosts(asked), ...(ctx.priorDoc ? wrongPaidHours(asked) : []), ...wrongSums(content), ...wrongSpokenSums(content), ...wrongPoints(content), ...wrongWeekdays(content), ...wrongWeekdayColumn(content, ctx.now ? new Date(ctx.now) : undefined, zoneOf(ctx)), ...wrongKeys(content), ...exemplarLeaks(content, `${request}\n${ctx.heard ?? ""}\n${ctx.school?.schoolName ?? ""}\n${ctx.user?.userName ?? ""}`), ...scoreGaps(content).slice(0, 3), ...wrongUnitSums(content).map((one) => `「${one.label}」 줄 ${one.parts.join("+")}=${one.sum}${one.unit}, 적은 합계 ${one.said}${one.unit}`)] : [];
   if (!wrong.length) return null;
   ctx.turnFacts.sumsAsked = true;
   const note = `문서의 셈이나 말한 수, 요일, 정답 번호, 채점 단계가 맞지 않습니다: ${wrong.slice(0, 6).join("; ")}. 칸의 값과 합계 가운데 틀린 쪽, 날짜와 요일 가운데 틀린 쪽(제목·머리글의 기간과 연도도 함께), 정답 번호를 고치고, 채점 단계의 빈 점수는 0점부터 만점까지 이어지는 구간으로 채워 문서 전체로 다시 부르세요. 사용자가 준 값이 틀린 것이면 고친 까닭을 답에 알리세요.`;
@@ -197,7 +198,7 @@ const EDIT_AGAIN =
 const OWN_SLIP = "문서는 카드로 나갔으니 바로 답하면 됩니다. 방금 쓴 본문에 오타나 틀린 값이 있는 것을 스스로 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 한 번 더 부르세요.";
 
 /** 고칠 본문: 이번 턴에 이미 고쳤으면 그 본문, 아니면 앞 턴의 문서. */
-const sameName = (a, b) => Boolean(b) && String(a).replace(/\s+/g, "") === String(b).replace(/\s+/g, "");
+export const sameName = (a, b) => Boolean(b) && String(a).replace(/\s+/g, "") === String(b).replace(/\s+/g, "");
 export const openDocOf = (ctx) => ctx?.turnFacts?.docNow || ctx?.priorDoc || null;
 
 /** 본문 없이 이름만 되풀이한 문서. 「placeholder」 한 낱말뿐인 카드가 진짜 보고서 앞에 하나 더 나갔다(2026-12-29 ch-07a). */
