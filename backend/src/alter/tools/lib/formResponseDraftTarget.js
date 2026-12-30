@@ -113,7 +113,7 @@ const filesNote = (names) =>
     : "";
 export const formResponseScreenNote = (pageContext) => {
   const page = pageContext && typeof pageContext === "object" ? pageContext : {};
-  if (page.pageType !== "form-response" || !hasFields(page)) return "";
+  if (page.pageType !== "form-response" || (!hasFields(page) && !formFilesOf(page).length)) return ""; // 파일 칸만 있는 양식도 파일은 넣는다
   const title = String(page.formTitle || page.title || page.label || "").trim().slice(0, 60);
   return (
     `지금 화면은 양식${title ? ` 「${title}」` : ""}의 응답 작성 화면입니다. 이 응답의 칸(제목·본문·결재자·회람·첨부 등)을 채우거나 바꾸라는 요청은 ` +
