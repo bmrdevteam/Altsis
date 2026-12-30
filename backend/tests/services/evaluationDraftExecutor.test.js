@@ -165,9 +165,17 @@ describe("③ 근거 없음·잘못된 응답·오류", () => {
   test("모두 근거가 없으면 모델을 부르지 않고 채울 칸을 알려 400", async () => {
     await expect(run({ csv: csvOf(ids(2), () => "") })).rejects.toMatchObject({
       status: 400,
-      message: expect.stringContaining("같은 평가 표에서 자기평가 칸을 먼저 채워 주세요."),
+      message: expect.stringContaining("자기평가 칸을 채우거나, 본 것을 여기에 바로 적어 주시면"),
+      needsNotes: true,
     });
     expect(fakeProvider.calls).toHaveLength(0);
+  });
+
+  test("칸은 비었어도 요청에 그 학생 이야기를 적었으면 그 말로 쓴다", async () => {
+    fakeProvider.reply(reply(["s01"]));
+    const out = await run({ csv: csvOf(ids(2), () => ""), message: "학생01은 빨대로 분광기를 만들어 햇빛을 비교했어. 써 줘" });
+    expect(out.draft.rows.map((r) => r.studentId)).toEqual(["s01"]);
+    expect(out.draft.skipped).toEqual([{ studentId: "s02", studentName: "학생02" }]);
   });
 
   test("근거가 없다고 실토한 초안과 참고를 베낀 초안은 버리고, 모두 버리면 400", async () => {

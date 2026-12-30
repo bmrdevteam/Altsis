@@ -3,7 +3,8 @@
  * @description 범용 Alter 대화 + 특화 Skill(강의계획서 초안·평가 초안 등)
  */
 
-import { currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, withoutEvidenceTalk } from "./evaluationDraftText.js";
+import { archivePrompt } from "./archiveDraftText.js";
+import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, tellsMore, withoutEvidenceTalk } from "./evaluationDraftText.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
 import {
@@ -1205,7 +1206,7 @@ export const namedStudentsOnly = (message, rows) => {
   if (!narrows.test(text)) return [];
   const spans = [];
   for (const row of rows) {
-    const name = String(row?.studentName || "").trim();
+    const name = calledName(row);
     if (name.length < 2) continue;
     let at = text.indexOf(name);
     while (at >= 0) {
@@ -1248,7 +1249,8 @@ export const executeEvaluationDraftSkill = async ({
     throw err;
   }
 
-  const syllabus = await Syllabus(academyId).findById(syllabusId).lean();
+  // evalDeps는 측정이 서버 안에서만 넣는 가상 자료다. 함수로만 받아 요청 본문(JSON)으로는 넣을 수 없다.
+  const syllabus = (await context.evalDeps?.draftSyllabus?.({ season, user })) || (await Syllabus(academyId).findById(syllabusId).lean());
   if (!syllabus) {
     const err = new Error(__NOT_FOUND("syllabus"));
     err.status = 404;
@@ -1404,26 +1406,19 @@ export const executeEvaluationDraftSkill = async ({
     ...(fillEmptyOnly ? [] : targetLabels),
   ];
   const skippedRows = [];
+  const told = tellsMore(message, targetLabels); // 「모두 텃밭을 가꿨어」처럼 부탁에 내용이 있으면 쓸 것이 있는지 모델이 본다(없으면 「근거 없음」)
   if (contextLabels.length > 0 || activity.activities > 0) {
     const withEvidence = [];
     for (const r of workRows) {
-      if (hasActivity(r) || evidenceLabels.some((label) => !isEmptyEval(r.evaluation?.[label]))) {
+      if (told || hasActivity(r) || saysAbout(message, r) || evidenceLabels.some((label) => !isEmptyEval(r.evaluation?.[label]))) {
         withEvidence.push(r);
       } else {
         skippedRows.push(r);
       }
     }
     if (withEvidence.length === 0 && skippedRows.length > 0) {
-      const err = new Error(
-        // 어디를 채우는지 말해야 한다. 말하지 않으면 Alter가 근거 자리를 지어냈다
-        // ("보드 → 활동 기록에서 확인", 2026-12-12 햇살중 실측. 그 보드에는 활동이 없었다).
-        // 누가 비었는지도 말한다. 이름이 없으면 선생님이 평가 표를 다시 열어 찾아야 했다(2026-12-12 하루 평가).
-        `${describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities })} ${
-          contextLabels.length
-            ? `그 수업 평가 화면의 같은 평가 표에서 ${contextLabels.join(", ")} 칸을 먼저 채워 주세요.`
-            : "활동 결과가 쌓이거나 평가 표에 참고할 내용을 적은 뒤 다시 요청해 주세요."
-        }`
-      );
+      // 어디를 채우는지와 누가 비었는지를 말한다. 말하지 않으면 Alter가 근거 자리를 지어냈고, 선생님이 평가 표를 다시 열어 찾아야 했다(2026-12-12).
+      const err = Object.assign(new Error(askForNotes(skippedRows, contextLabels)), { needsNotes: true });
       err.status = 400;
       err.code = AI_ERRORS.GENERATION_FAILED;
       throw err;
@@ -1561,6 +1556,8 @@ ${classTitle}
 
 ## 작성 지침
 ${guidelines}
+
+${recordSample("course")}
 
 ## 작성할 항목 스키마
 ${schemaLines.join("\n")}
@@ -1765,6 +1762,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
     const err = new Error(
       [describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities }), describeUnwrittenStudents(unwritten)].filter(Boolean).join(" ")
     );
+    Object.assign(err, { needsNotes: true, tokenUsage });
     err.status = 400;
     err.code = AI_ERRORS.GENERATION_FAILED;
     logAIUsage(academyId, {
@@ -1907,7 +1905,7 @@ export const executeArchiveDraftSkill = async ({
     throw err;
   }
 
-  const formItem = (school?.formArchive || []).find(
+  const formItem = (context.evalDeps?.draftArchiveForms?.() || school?.formArchive || []).find(
     (fa) => fa && fa.label === archiveLabel
   );
   if (!formItem) {
@@ -1999,7 +1997,9 @@ export const executeArchiveDraftSkill = async ({
     }))
     .filter((r) => r.studentId);
 
-  if (studentIdFilter && studentIdFilter.size > 0) {
+  const namedOnly = namedStudentsOnly(message, workRows); // 「나루만」이라고 적었으면 패널에서 고른 학생보다 그 말을 따른다(#794와 같게)
+  if (namedOnly.length > 0) workRows = namedOnly;
+  else if (studentIdFilter && studentIdFilter.size > 0) {
     workRows = workRows.filter((r) => studentIdFilter.has(r.studentId));
   }
 
@@ -2040,6 +2040,16 @@ export const executeArchiveDraftSkill = async ({
 
   workRows = workRows.slice(0, maxStudents);
 
+  // 근거 관문(평가 초안과 같음): 참고 기록도 요청에 적은 말도 없는 학생은 쓰지 않고 알린다. 전에는 빈 칭찬을 지어 썼다.
+  const told = tellsMore(message, [...targetLabels, archiveLabel]);
+  const hasNotes = (r) => told || saysAbout(message, r) || contextLabels.some((label) => !isEmptyEval(r.values?.[label]));
+  const skippedRows = writeMode === "perStudent" ? workRows.filter((r) => !hasNotes(r)) : [];
+  if (skippedRows.length && skippedRows.length === workRows.length) {
+    const memoLabels = contextLabels.filter((label) => !targetLabels.includes(label));
+    throw Object.assign(new Error(askForNotes(skippedRows, memoLabels)), { needsNotes: true, status: 400, code: AI_ERRORS.NEEDS_INPUT });
+  }
+  workRows = workRows.filter((r) => !skippedRows.includes(r));
+
   const guidelines = await resolveArchiveGuidelines(
     academyId,
     school,
@@ -2077,8 +2087,8 @@ export const executeArchiveDraftSkill = async ({
       let val = rawValues?.[label];
       if (val == null) continue;
       val = maskSensitiveText(String(val)).text;
-      val = truncateText(val, PROMPT_LIMITS.ARCHIVE_DRAFT_CELL_CHARS).trim();
-      if (!val) continue;
+      val = withoutEvidenceTalk(truncateText(val, PROMPT_LIMITS.ARCHIVE_DRAFT_CELL_CHARS).trim(), admitsNoEvidence);
+      if (!val || admitsNoEvidence(val)) continue;
       values[label] = val;
     }
     return values;
@@ -2190,36 +2200,11 @@ ${sampleNotes || "(없음)"}
       chunks.push(workRows.slice(i, i + chunkSize));
     }
 
-    const sharedPrompt = `당신은 학교 생활기록 작성 보조입니다. 교사가 검토·수정할 초안만 작성합니다.
-
-역할: 학생별로 차별화된 기록 문구를 작성합니다.
-- 참고 항목에 적힌 기존 내용을 사실·성장 포인트로 종합해 작성 항목을 새로 쓰세요.
-- 참고 문장을 그대로 복사·붙여넣기 하지 마세요.
-- 관찰 가능한 행동·성장·관계 특성을 중심으로 쓰세요.
-- 추측·낙인·민감정보(주소, 연락처, 의료 등)를 쓰지 마세요.
-- 지정된 학생·작성 항목만 출력하세요.
-${fillEmptyOnly ? "- 이미 값이 있는 작성 칸은 출력하지 마세요." : ""}
-
-## 기록 양식
-${archiveLabel}
-
-## 작성 지침
-${guidelines || defaultSkillGuide(SKILL_IDS.ARCHIVE_DRAFT)}
-
-## 작성할 항목
-${schemaLines.join("\n")}
-
-## 참고할 항목
-${contextLabels.join(", ") || "(없음)"}
-
-## 교사 요청
-${userHint || "학생별 특성을 반영한 기록 초안을 작성해 주세요."}
-
-## 출력 형식 (필수)
-- 한 줄에 한 칸: 학생ID${EVAL_DRAFT_SEP}항목라벨${EVAL_DRAFT_SEP}초안내용
-- 구분자 ${EVAL_DRAFT_SEP} 는 정확히 세 개의 세로줄(|)입니다. 내용에 ${EVAL_DRAFT_SEP}·탭·줄바꿈을 넣지 마세요.
-- 각 내용은 2~5문장으로 간결하게 한 줄로 작성하세요.
-- 설명·마크다운·JSON 없이 데이터 줄만 출력하고 마지막 줄에 END 를 출력하세요.`;
+    const sharedPrompt = archivePrompt({
+      archiveLabel, schemaLines, contextLabels, fillEmptyOnly, request: userHint, sep: EVAL_DRAFT_SEP,
+      guidelines: guidelines || defaultSkillGuide(SKILL_IDS.ARCHIVE_DRAFT),
+      style: evaluationStyle(rawRows.map((r) => ({ evaluation: r?.values })), targetLabels),
+    });
 
     emit("step", {
       message: say("think.recordDrafting", { n: workRows.length, chunks: chunks.length }).text,
@@ -2348,8 +2333,11 @@ ${studentBlocks}
     }
   }
 
+  const writtenIds = new Set(draftRows.map((r) => r.studentId));
+  const unwritten = workRows.filter((r) => !writtenIds.has(r.studentId));
+  const leftOut = [describeSkippedStudents(skippedRows, contextLabels), describeUnwrittenStudents(unwritten)].filter(Boolean).join(" ");
   if (draftRows.length === 0) {
-    const err = new Error("생성 가능한 초안이 없습니다. 다시 시도해 주세요.");
+    const err = Object.assign(new Error(leftOut || "생성 가능한 초안이 없습니다. 다시 시도해 주세요."), leftOut ? { needsNotes: true, tokenUsage } : {});
     err.status = 502;
     err.code = AI_ERRORS.EMPTY_RESPONSE;
     logAIUsage(academyId, {
@@ -2369,7 +2357,7 @@ ${studentBlocks}
       ? `${draftRows.length}명에게 동일 문구 초안을 만들었습니다. (${targetLabels.join(
           ", "
         )})`
-      : `${draftRows.length}명 · ${targetLabels.join(", ")} 기록 초안을 만들었습니다.`;
+      : [`${draftRows.length}명 · ${targetLabels.join(", ")} 기록 초안을 만들었습니다.`, leftOut].filter(Boolean).join(" ");
 
   logAIUsage(academyId, {
     user,
@@ -5526,8 +5514,8 @@ ${outputFormat}`;
 
 /** 기존 초안 실행기 등록. 새 스킬은 aiDrafts/skills/ 아래에 둔다. */
 registerDraftSkill(SKILL_IDS.SYLLABUS_DRAFT, { execute: executeSyllabusDraftSkill });
-registerDraftSkill(SKILL_IDS.EVALUATION_DRAFT, { execute: executeEvaluationDraftSkill });
-registerDraftSkill(SKILL_IDS.ARCHIVE_DRAFT, { execute: executeArchiveDraftSkill });
+registerDraftSkill(SKILL_IDS.EVALUATION_DRAFT, { execute: answeringGaps(executeEvaluationDraftSkill) });
+registerDraftSkill(SKILL_IDS.ARCHIVE_DRAFT, { execute: answeringGaps(executeArchiveDraftSkill) });
 registerDraftSkill(SKILL_IDS.DOCUMENT_DRAFT, { execute: executeDocumentDraftSkill });
 registerDraftSkill(SKILL_IDS.DOCUMENT_REVIEW, { execute: executeDocumentReviewSkill, result: "review" });
 registerDraftSkill(SKILL_IDS.FORM_RESPONSE_DRAFT, { execute: executeFormResponseDraftSkill });
