@@ -1,3 +1,3 @@
-/alter-eval set=baseline only=lookup-my-courses,ct-my-courses-total,lookup-eval-progress
-code=b9803d2d5d887d64253f940b44da3c5942579286
-# 읽기 스킬 강의실 (2026-12-30T17:06:49Z)
+/alter-eval set=newtools only=ev-admin-review,mt-read,mt-board
+code=e19e038b75c8dd95b2a859df0dce3c0700d57bb4
+# 읽기 스킬 관리자·드라이브 (2026-12-30T17:10:43Z)
