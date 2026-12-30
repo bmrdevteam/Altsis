@@ -11,6 +11,8 @@ export type AlterSseDone = {
   customSkill?: { id: string; name: string } | null;
   /** 학교 맥락을 실은 답(#878) */
   schoolContext?: boolean;
+  /** 대화에 올린 파일을 응답의 파일 칸에 넣으라는 말이었다(formFileAttach.ts). */
+  formFiles?: boolean;
   /** 턴 결과 상태(계획 2단계). 답 아래 「아직 저장하지 않았어요」 줄을 그린다. */
   outcome?: import("./OutcomeLine").TTurnOutcome | null;
   /** 답과 함께 온 추천 글(빈 입력 칸에 보인다) */
