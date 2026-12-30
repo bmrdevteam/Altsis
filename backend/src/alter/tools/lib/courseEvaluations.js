@@ -17,7 +17,7 @@ import {
 import { evaluationText } from "../../../utils/evaluationText.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
-import { findCoursesInReach } from "./courseReach.js";
+import { coursesWithStudents, findCoursesInReach } from "./courseReach.js";
 
 /**
  * 수강생 중 학년이 다른 학생. 모델이 "수강생 명단에 있는가"를 학년 명단으로 다시 맞춰 1학년 수강생을 "아니요"로 적었다(#811).
@@ -213,22 +213,23 @@ export const loadCourseEvaluations = async ({
   student = "",
   includeText = false,
   schoolWide = false,
+  wholeSchool = false, // 맡은 수업이 없는 학교 관리자가 수업 이름 없이 물었을 때(getCourseEvaluations.tool.js)
 }) => {
   const courseQuery = normalizeCourseQuery(course).slice(0, 80);
   const studentQuery = String(student || "").trim().slice(0, 30);
   // 내가 교사인 수업을 먼저 보고, 이름이 거기 없으면 학교 관리자는 학교 전체에서 찾는다(#1179, lib/courseReach.js).
-  const { rows: found, reach } = await findCoursesInReach({
+  const { rows: found, reach, empty = 0, more = 0 } = await (wholeSchool ? coursesWithStudents({ academyId, schoolId, seasonId }) : findCoursesInReach({
     find: (filter) => Syllabus(academyId).find(filter).select("classTitle").sort({ classTitle: 1, _id: 1 }).limit(COURSE_LIMIT + 1).lean(),
     base: { season: seasonId, school: schoolId },
     own: { "teachers._id": userId },
     title: courseQuery ? { $regex: courseTitlePattern(courseQuery), $options: "i" } : null,
     schoolWide,
-  });
+  }));
   // 이름이 정확히 같은 수업이 있으면 그것만 본다("국어"와 "국어 심화").
   const exact = courseQuery ? found.filter((row) => sameTitle(row.classTitle, courseQuery)) : [];
   const courses = exact.length ? exact : found;
-  const partialCourses = !exact.length && courses.length > COURSE_LIMIT;
-  const kept = courses.slice(0, COURSE_LIMIT);
+  const partialCourses = more > 0 || (!wholeSchool && !exact.length && courses.length > COURSE_LIMIT);
+  const kept = wholeSchool ? courses : courses.slice(0, COURSE_LIMIT);
   if (!kept.length) return { courses: [], courseQuery, labels: [] };
 
   const { labels, byStudent } = await loadLabels({ academyId, seasonId, userId });
@@ -317,6 +318,7 @@ export const loadCourseEvaluations = async ({
   if (!detail) {
     const fitted = fitBudget(summaries, BUDGET);
     return {
+      emptyCourses: empty,
       courses: fitted,
       totalCourses: kept.length,
       partial: partialCourses || partialRows || fitted.length < summaries.length,

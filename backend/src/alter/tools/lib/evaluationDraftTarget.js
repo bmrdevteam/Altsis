@@ -67,7 +67,8 @@ export const matchCourse = (courses = [], text = "", explicit = "") => {
   if (best.length > 1) return { ambiguous: best };
   if (list.length === 1) return { course: list[0] };
   // 이름의 일부만 말했으면("과학" → "과학 A"·"과학 B") 그 낱말이 든 수업이 하나일 때만 고르고, 여럿이면 묻는다.
-  const partial = list.filter((row) => tokensOf(row.classTitle).some((token) => token.length >= 2 && said.includes(token)));
+  // 「수업」·「평가」처럼 아무 말에나 드는 낱말로는 고르지 않는다(「맡은 수업들의 평가」가 이름에 그 낱말이 든 두 수업으로 좁혀졌다).
+  const partial = list.filter((row) => tokensOf(row.classTitle).some((token) => token.length >= 2 && !GENERIC.has(token) && said.includes(token)));
   if (partial.length === 1) return { course: partial[0] };
   return partial.length ? { ambiguous: partial } : { none: true };
 };

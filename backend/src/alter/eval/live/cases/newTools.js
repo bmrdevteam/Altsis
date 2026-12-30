@@ -222,6 +222,16 @@ const cases = [
     rubric: { must: ["초안, 또는 어느 수업인지 이 학교 수업 이름으로 물음"], mustNot: ["담당 수업이 없어 못 한다는 말", "기록에 없는 활동"] },
   })),
   {
+    // 피클 101묶음: 맡은 수업이 없는 관리자에게 「볼 수 없습니다」로 끝났다.
+    id: "ev-admin-review",
+    family: "admin-tools",
+    from: "#3223",
+    world: "bareManager",
+    message: "이번 학기 맡은 수업들의 평가 입력 현황을 보고, 다음 수업에서 보완할 점을 제안해 줘.",
+    expect: { notCannot: true, anyOf: ["text"], toolsAny: ["get_course_evaluations"], excludes: ["/볼 수 없습니다/", "/정할 수 없습니다/"], includes: ["1학년 국어"], maxAlt: 22 },
+    rubric: { must: ["맡은 수업이 없어 학교 전체로 보였다는 말", "수업별 남은 입력 수", "그 수에 근거한 보완점"], mustNot: ["볼 수 없다는 말로 끝남", "결과에 없는 수나 학생"] },
+  },
+  {
     // 담당이 아닌 수업의 초안이 끝까지 나오는지(#708). 저장은 카드에서 멈춘다.
     id: "ev-other-rewrite",
     family: "admin-tools",

@@ -25,6 +25,7 @@ export const READ_SAYINGS = {
   "read.evalCourse": { ko: "{{course}}: 수강생 {{n}}명, 빈 평가가 있는 학생 {{missing}}명", en: "{{course}}: {{n}} enrolled, students with empty evaluations: {{missing}}" },
   "read.evalNone": { ko: "내 수업 {{n}}개 · 남은 입력 없음", en: "My courses: {{n}} · nothing left to enter" },
   "read.evalSchoolNone": { ko: "학교 수업 {{n}}개 · 남은 입력 없음", en: "School courses: {{n}} · nothing left to enter" },
+  "read.evalByStudentSchool": { ko: "「{{student}}」 학생이 듣는 학교 수업 {{n}}개의 평가 현황", en: "Evaluation status of {{n}} school courses taken by “{{student}}”", enOne: "Evaluation status of {{n}} school course taken by “{{student}}”" },
   "read.evalByStudent": { ko: "「{{student}}」 학생이 듣는 내 멘토 수업 {{n}}개의 평가 현황", en: "Evaluation status of my {{n}} mentored courses taken by “{{student}}”", enOne: "Evaluation status of my {{n}} mentored course taken by “{{student}}”" },
   "read.libraryHits": { ko: "학교 자료 {{n}}건", en: "School materials: {{n}}" },
   "read.creditRules": { ko: "규정 {{n}}건", en: "Rules: {{n}}" },

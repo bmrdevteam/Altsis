@@ -17,6 +17,10 @@ const NAMED = Object.freeze([
   { kind: "exam", word: "객관식", also: "문항" },
   { kind: "worksheet", word: "활동지", also: "" },
   { kind: "worksheet", word: "학습지", also: "" },
+  // 「강의계획서」·「교육과정 운영 계획」은 하루 행사와 꼴이 다르다. 행사·대회·체험학습이라고 말한 것만.
+  { kind: "event-plan", word: "행사", also: "계획" },
+  { kind: "event-plan", word: "대회", also: "계획" },
+  { kind: "event-plan", word: "체험학습", also: "계획" },
 ]);
 
 const KIND_NAME = Object.freeze({
@@ -25,6 +29,7 @@ const KIND_NAME = Object.freeze({
   "assessment-plan": "평가 계획",
   exam: "시험 문항",
   worksheet: "활동지",
+  "event-plan": "행사 운영 계획",
 });
 
 /** 이 글(요청이나 템플릿 이름)이 가리키는 문서 종류. 모르면 "". */

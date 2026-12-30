@@ -70,3 +70,19 @@ test("활동지의 표에서 다시 셈한 값이 교사용 답과 같다", () =
   expect(answer["3-(2)"]).toBe(`${4 * 3.5}cm`);
   expect(answer["3-(3)"]).toBe(`${steps(na).findIndex((one) => one !== steps(na)[0])}분`);
 });
+
+test("행사 계획의 예산은 셈과 합계가 맞고, 재료와 통의 수가 만드는 양과 같다", () => {
+  const rows = tableWith("event-plan", "금액(원)");
+  const total = num(rows.pop()[2]);
+  const parts = rows.map(([, how, won]) => {
+    const [count, price] = how.split("×");
+    const units = Number(/(\d+)\D*$/.exec(count)[1]);
+    expect(units * num(price)).toBe(num(won));
+    return num(won);
+  });
+  expect(sum(parts)).toBe(total);
+  const kilos = rows.map(([, how]) => /(\d+)kg (\d+)/.exec(how)).filter(Boolean).map(([, each, count]) => each * count);
+  const tubs = Number(/^(\d+)개/.exec(rows.find(([name]) => name === "나눔 통")[1])[1]);
+  expect(sum(kilos)).toBe(tubs * 3);
+  expect(fs.readFileSync(path.join(DIR, "event-plan.json"), "utf8")).toContain(`${total.toLocaleString("en-US")}원을 쓰는 것`);
+});
