@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-grade-read,tc-grade-essays,tc-draft-result
+/alter-eval set=baseline only=work-class-review,lookup-eval-progress,lookup-my-courses,ct-my-courses-total
 code=a1441952cde69f2ed32fd068742bf5467eda56d2
-# 읽기 스킬 교사 (2026-12-30T16:49:02Z)
+# 읽기 스킬 기본 (2026-12-30T16:49:27Z)
