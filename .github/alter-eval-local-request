@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-doc-update-old,tc-card-explain,tc-card-booking,tw-make-quiz,tc-deck-edit-time,tx-notice-chain,tc-doc-keep-values,tw-groups,tx-trip-report,tc-test-items,tc-test-quadratic,tc-new-bundle,tc-docs-first-edit
-code=43205fa3367215506396ad48ea987e3491ff1752
-# 퀴즈·발표·고치기 (2026-12-30T19:33:28Z)
+/alter-eval set=teacher only=tc-doc-update-old,tw-groups,tw-exam-duty,tx-scholar,tc-doc-rule-short,tw-grade-appeal,tx-item-check,tc-grade-essays
+code=8fa591fb441aadab2a37686d436a2a3896c6b5bc
+# 고쳐 새 판·조건 나누기 (2026-12-30T19:55:58Z)
