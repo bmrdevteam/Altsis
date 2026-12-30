@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tw-rejected
-code=984c914dc56b7cdc90bacb52a065151a7d7ebccf
-# 공문에 학교 규칙 (2026-12-30T12:09:07Z)
+/alter-eval set=teacher only=tc-draft-fieldtrip,tc-draft-lecturer
+code=c56c8ddba8b7381c64caa2ba8323afa4ec699429
+# 올림 단위 (2026-12-30T12:12:08Z)
