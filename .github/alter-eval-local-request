@@ -1,3 +1,3 @@
-/alter-eval set=skill only=sk-act-quiz,sk-act-problems,sk-act-quiz-hard,sk-act-quiz-think
-code=c43ecf582d8f2575b5b8c0700c636816e418b893
-# 퀴즈 2 (2026-12-30T10:05:57Z)
+/alter-eval set=skill only=sk-act-problems,sk-act-survey
+code=c5d94216cb97a4dc942300631aebc72a277afb32
+# 객관식 문제 1 (2026-12-30T10:09:23Z)
