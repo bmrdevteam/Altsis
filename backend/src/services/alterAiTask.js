@@ -62,7 +62,7 @@ const schoolPeople = async (academyId, seasonId) => {
 };
 
 /** 가린 곳 안내(요청을 만든 뒤 한 줄). */
-const hiddenNote = (masked) => (masked ? ` 사람 이름·아이디·메일·번호 ${masked}곳을 「학생1」처럼 바꿔 실었어요. 이름과 메일은 답을 받으면 되돌려요.` : "");
+const hiddenNote = (masked) => (masked ? ` 사람 이름·아이디·메일·번호 ${masked}곳을 「학생1」처럼 바꿔 실었어요. 이름과 연락처는 답을 받으면 되돌려요.` : "");
 
 /** 학교 지침(스킬에 연결한 학교 라이브러리 지침, 없으면 기본 지침). 못 읽어도 요청은 만든다. */
 const schoolGuidelines = async (academyId, seasonId, kind) => {
@@ -199,7 +199,7 @@ export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, me
 export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId, partial = null, image = "", replay = null, conversationId = "", timeZone }, deps = {}) => {
   const kind = await readKindAnswer({ academyId, user, task, text, image, replay, conversationId }, deps);
   if (kind) return kind;
-  const raw = restoreAliases(String(text ?? ""), replay?.aliases); // 바꿔 보낸 사람 이름과 메일을 되돌린다
+  const raw = restoreAliases(String(text ?? ""), replay?.aliases); // 바꿔 보낸 사람 이름과 연락처를 되돌린다
   const refine = task?.revise === "screen";
   if (task?.kind === "activity") {
     const parsed = parseActivityDraftResponse(cleanAnswer(raw));

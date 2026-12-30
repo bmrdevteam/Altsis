@@ -91,7 +91,7 @@ describe("phone check 2026-12-20", () => {
   });
 });
 
-describe("메일 주소", () => {
+describe("연락처", () => {
   const MAIL = "camp@school.kr";
 
   test("요청문, 첨부 파일, 제목 어디에도 나가지 않고, 문서 답에서는 되돌아온다", async () => {
@@ -105,11 +105,12 @@ describe("메일 주소", () => {
   });
 
   test("활동 답에서도 되돌아오고, 바깥 AI가 지어낸 주소는 가린다", async () => {
-    const out = await buildAiTaskTurn({ ...base, mode: { kind: "activity" }, message: `신청 활동. 문의는 ${MAIL}` }, deps);
-    const answer = `[Altsis #K7Q2M]\n${JSON.stringify({ title: "신청", description: "문의 [이메일1], made@up.com", fields: [{ label: "이름", type: "text" }] })}`;
+    const out = await buildAiTaskTurn({ ...base, mode: { kind: "activity" }, message: `신청 활동. 문의는 ${MAIL}, 전화:010-1234-5678` }, deps);
+    const answer = `[Altsis #K7Q2M]\n${JSON.stringify({ title: "신청", description: "문의 [이메일1], [연락처1], made@up.com", fields: [{ label: "이름", type: "text" }] })}`;
     const attach = async ({ draft }) => ({ draft, confirmation: { id: "c1" } });
     const back = await readAiTaskAnswer({ ...base, task: { kind: "activity", title: "신청" }, text: answer, replay: out.aiTaskReplay }, { attach });
-    expect(back.result.draft.description).toBe(`문의 ${MAIL}, [이메일]`);
+    expect(back.result.draft.description).toBe(`문의 ${MAIL}, 010-1234-5678, [이메일]`);
+    expect(JSON.stringify(out.aiTask)).not.toContain("1234-5678");
   });
 });
 
