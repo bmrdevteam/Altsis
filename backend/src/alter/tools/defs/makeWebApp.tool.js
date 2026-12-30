@@ -28,9 +28,9 @@ export const unknownLibNote = (names) => `Altsis 라이브러리 ${names.map((na
 const priorAppNote = (app) =>
   `이 대화에 이미 웹 앱${quoteWith(app.title, "이/가")} 있습니다(${app.version}판). 그 앱을 고치라는 말이면 edit_web_app에 바꿀 곳만 넘기세요. 사용자가 새 앱을 따로 만들라고 했으면 같은 인자로 make_web_app을 다시 부르세요.`;
 
-/** 한 번 열어 보고 멈추면 그 까닭을 한 번만 돌려준다. 가짜 화면이 틀렸을 수도 있어 두 번 막지 않는다. */
+/** 한 번 열어 보고 멈추면 그 까닭을 한 번만 돌려준다. 가짜 화면이 틀렸을 수도 있어 두 번 막지 않는다. 바깥 라이브러리를 부르는 앱은 그 이름을 몰라 판단하지 않는다. */
 export const trialMiss = async (html, facts) => {
-  if (!facts || facts.webTrialAsked) return null;
+  if (!facts || facts.webTrialAsked || outsideFiles(html).length) return null;
   const why = await appTrial(html);
   if (!why) return null;
   facts.webTrialAsked = true;

@@ -171,7 +171,8 @@ export const checkCase = (testCase, run = {}) => {
     if (!body.includes(word)) reasons.push(`초안에 빠진 항목: ${word}`);
   }
   // 웹 앱 후속 요청(2026-12-19 성경 읽기 앱): 마지막 턴 초안이 웹 문서의 몇 판인가. 턴 살핌은 측정 요약이 따로 찍는다(probes).
-  const docType = String(done.draft?.docType || "");
+  // 문서 스킬이 쓴 글(document)과 문서 도구가 쓴 글(general)은 둘 다 실행하지 않는 글 문서다.
+  const docType = String(done.draft?.docType || "").replace(/^document$/, "general");
   const version = Number(done.draft?.version) || 1;
   if ((e.draftDocType && docType !== e.draftDocType) || (e.draftVersionMin && version < e.draftVersionMin)) {
     reasons.push(`초안이 ${e.draftDocType || "?"} ${e.draftVersionMin || 1}판이 아님(${docType || done.draft?.kind || "초안 없음"} ${version}판)`);
