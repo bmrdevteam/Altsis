@@ -2,7 +2,6 @@
  * 「문서」 스킬이 열린 문서의 디자인을 지키게 한다(services/docDesign). AI에는 번호 붙은 글만 보내고, 답의 번호로 원래 디자인을 다시 입힌다.
  * Alter가 스타일을 입혀 준 문서를 그대로 다듬는 턴(docBase)과 선생님이 스타일을 고른 새 글은 styled.js가 맡는다.
  */
-import { maskSensitiveText } from "../../../aiSafety.js";
 import { PROMPT_LIMITS, truncateText } from "../../../aiPromptPolicy.js";
 import { dress, dressMarked, readDesign, takeMarks, wantsPlain, withoutMarks } from "../../../docDesign/index.js";
 import { isLong, longEdit } from "./longEdit.js";
@@ -41,7 +40,8 @@ const RULE = `
 export const keepDesign = (context, writeMode) => {
   const source = String(context.currentContent || "");
   const own = writeMode === "refine" ? context.docBase : (context.docLook ?? "auto") !== "auto";
-  const design = own ? null : readDesign(source, { mask: (text) => maskSensitiveText(text).text });
+  // 연락처는 모델을 부르는 곳(aiPrivacy.js)이 가려 보내고 되돌린다. 여기서 또 가리면 고친 덩어리의 번호를 되살릴 수 없다
+  const design = own ? null : readDesign(source);
   const shown = design?.outline ?? source;
   const styling = design ? { ...context, docLook: "none", docBase: null } : context;
   if (writeMode === "refine" && !own && isLong(shown)) return { styling, ...longEdit(source, design), wear: wearLong(design) };
