@@ -50,12 +50,23 @@ export const pickFilingForms = (pairs, query, { byTitle = false } = {}) => {
 };
 
 const TITLE_MIN = 4;
+/**
+ * 말할 때 쓰는 이름들: 제목과, 제목에 이름이 든 고르기 칸의 보기로 바꾼 제목. 양식은 「특별실 사용 신청」인데 말은 「시청각실 사용 신청해 줘」라
+ * 양식이 있는데도 못 찾아 에이전트가 찾았다(2026-12-30 rq-room 14 Alt).
+ */
+const spokenTitles = (form) => {
+  const title = fold(form?.title);
+  const picks = (form?.fields || []).filter((field) => Array.isArray(field?.options) && fold(field.label) && title.includes(fold(field.label)));
+  return [title, ...picks.flatMap((field) => field.options.map((option) => fold(typeof option === "string" ? option : option?.label)).filter(Boolean).map((option) => title.replace(fold(field.label), option)))];
+};
+const saidTitle = (form, said) => Math.max(0, ...spokenTitles(form).filter((title) => title.length >= TITLE_MIN && said.includes(title)).map((title) => title.length));
+
 /** 말에 제목이 그대로 든 양식 하나. 「출장 신청서」와 「출장 신청서(해외)」가 다 맞으면 긴 이름이다. 같은 이름이 둘이면 고르지 않는다. */
 export const namedForm = (pairs, text) => {
   const said = fold(text);
-  const hits = (pairs || []).filter((pair) => fold(pair.form?.title).length >= TITLE_MIN && said.includes(fold(pair.form.title)));
-  const longest = Math.max(0, ...hits.map((pair) => fold(pair.form.title).length));
-  const best = hits.filter((pair) => fold(pair.form.title).length === longest);
+  const hits = (pairs || []).map((pair) => ({ pair, size: saidTitle(pair.form, said) })).filter((hit) => hit.size);
+  const longest = Math.max(0, ...hits.map((hit) => hit.size));
+  const best = hits.filter((hit) => hit.size === longest).map((hit) => hit.pair);
   return best.length === 1 ? best[0] : null;
 };
 

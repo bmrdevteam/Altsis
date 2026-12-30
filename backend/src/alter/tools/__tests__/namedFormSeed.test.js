@@ -35,6 +35,9 @@ describe("기안·신청 낱말이 없어도 학교 양식의 이름을 말하�
     const pair = (title) => ({ form: { title } });
     expect(namedForm([pair("출장 신청서"), pair("국외 출장 신청서")], "국외 출장신청서 내 줘").form.title).toBe("국외 출장 신청서");
     expect(namedForm([pair("출장 신청서"), pair("출장 신청서")], "출장 신청서 내 줘")).toBeNull();
+    const room = { form: { title: "특별실 사용 신청", fields: [{ label: "특별실", type: "select", options: ["과학실", "시청각실"] }] } };
+    expect(namedForm([pair("출장 신청서"), room], "시청각실 사용 신청해 줘")).toBe(room);
+    expect(namedForm([room], "강당 사용 신청해 줘")).toBeNull(); // 보기에 없는 곳
   });
 });
 
