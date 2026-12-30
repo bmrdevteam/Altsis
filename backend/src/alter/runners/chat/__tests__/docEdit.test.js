@@ -1,0 +1,92 @@
+/** 앞 문서를 고치는 말은 짧은 호출로 바꿀 곳만 받고, 확인은 문서 도구의 것을 그대로 쓴다. */
+import { checkedDoc, editPriorDoc, readReply } from "../docEdit.js";
+import { editableDoc, workOnPriorDoc } from "../docDelegate.js";
+
+const DOC = {
+  title: "봄 산책 안내",
+  content: "# 봄 산책 안내\n\n- 도착: 12시 30분\n- 준비물: 물, 모자\n\n| 항목 | 금액 |\n| --- | --- |\n| 버스 | 200,000원 |\n| 간식 | 50,000원 |\n| 합계 | 250,000원 |",
+};
+const history = [
+  { role: "user", content: "봄 산책 안내문 써 줘" },
+  { role: "assistant", content: `만들었습니다.\n[작성한 문서「${DOC.title}」]\n${DOC.content}` },
+];
+const turn = (message, { input = {}, ctx = {} } = {}) => ({ input: { message, history, ...input }, ctx: { user: { _id: "u" }, now: "2026-12-30T01:00:00Z", ...ctx } });
+const plays = (...texts) => {
+  const seen = [];
+  const complete = async (req) => {
+    seen.push(req);
+    return { text: texts[seen.length - 1] ?? "<<<PASS>>>", usage: { promptTokens: 1, totalTokens: 1 } };
+  };
+  return { seen, complete };
+};
+const edit = (pairs, answer = "바꿨습니다.") => `<<<EDIT>>>\n<<<PLAN>>>\n바꿀 곳\n${pairs.map(([a, b]) => `<<<FIND>>>\n${a}\n<<<TO>>>\n${b}`).join("\n")}\n<<<ANSWER>>>\n${answer}\n<<<END>>>`;
+
+test("표지마다 갈라 읽는다. 빼는 자리의 빈 글도 읽는다", () => {
+  expect(readReply(edit([["모자", "모자, 돗자리"], ["물, ", ""]]))).toMatchObject({ act: "edit", edits: [{ find: "모자", replace: "모자, 돗자리" }, { find: "물,", replace: "" }], answer: "바꿨습니다." });
+  expect(readReply("<<<NEW>>>").act).toBe("new");
+  expect(readReply("<<<PASS>>>").act).toBe("pass");
+  expect(readReply("잘 모르겠습니다").act).toBe("pass");
+  expect(readReply("<<<EDIT>>>\n<<<ANSWER>>>\n바꿨어요").act).toBe("pass"); // 바꾼 것 없이 바꿨다고 한 답
+});
+
+test("바꾼 곳만 달라지고 나머지는 글자 그대로다", async () => {
+  const { complete, seen } = plays(edit([["- 도착: 12시 30분", "- 도착: 12시 50분"], ["물, 모자", "물, 모자, 돗자리"]]));
+  const out = await editPriorDoc({ prepared: turn("돗자리도 넣고 도착은 12시 50분으로 바꿔 줘"), doc: DOC, complete });
+  expect(out.act).toBe("edit");
+  expect(out.draft.title).toBe(DOC.title);
+  expect(out.draft.writeMode).toBe("refine");
+  expect(out.draft.content).toContain("12시 50분");
+  expect(out.draft.content).toContain("돗자리");
+  expect(out.draft.content).toContain("| 합계 | 250,000원 |");
+  expect(seen[0].messages[0].content).toContain("오늘: 2026-12-30 (수)");
+});
+
+test("합계가 어긋나면 까닭을 주고 다시 받아 맞춘다", async () => {
+  const { complete, seen } = plays(edit([["| 간식 | 50,000원 |", "| 간식 | 80,000원 |"]]), edit([["| 합계 | 250,000원 |", "| 합계 | 280,000원 |"]], "간식을 80,000원으로, 합계를 280,000원으로 바꿨습니다."));
+  const out = await editPriorDoc({ prepared: turn("간식을 80,000원으로 바꿔 줘"), doc: DOC, complete });
+  expect(seen).toHaveLength(2);
+  expect(seen[1].messages.at(-1).content).toContain("합계");
+  expect(out.draft.content).toContain("| 간식 | 80,000원 |");
+  expect(out.draft.content).toContain("| 합계 | 280,000원 |");
+  expect(out.usage.totalTokens).toBe(2);
+});
+
+test("넘기라는 답이면 쓴 양만 돌려주고 에이전트가 한다", async () => {
+  const { complete } = plays("<<<PASS>>>");
+  expect(await editPriorDoc({ prepared: turn("이걸 공지 보드에 올려 줘"), doc: DOC, complete })).toMatchObject({ act: "pass", usage: { totalTokens: 1 } });
+});
+
+test("앞 내용으로 다른 문서를 쓰라는 말은 문서 스킬이 쓴다", async () => {
+  const { complete } = plays("<<<NEW>>>");
+  const asked = [];
+  const dispatch = async (args) => {
+    asked.push(args.skillId);
+    return { text: "만들었습니다.", draft: { kind: "document", title: "역할표", content: "# 역할표\n\n- 인솔: 김하나" }, usage: { totalTokens: 5 } };
+  };
+  const out = await workOnPriorDoc({ prepared: turn("이걸로 교사용 역할표 만들어 줘"), doc: DOC, complete, skillGate: {}, dispatch });
+  expect(asked).toEqual(["document-draft"]);
+  expect(out.draft.title).toBe("역할표");
+  expect(out.usage.totalTokens).toBe(6);
+});
+
+test("스킬이 새로 쓴 글도 셈을 확인하고 틀린 줄만 고친다", async () => {
+  const { complete, seen } = plays(edit([["| 합계 | 260,000원 |", "| 합계 | 250,000원 |"]]));
+  const draft = { kind: "document", title: "정산서", content: DOC.content.replace("합계 | 250,000", "합계 | 260,000") };
+  const prepared = { ...turn("산책 정산서 써 줘"), input: { message: "산책 정산서 써 줘", history: [] } };
+  const out = await checkedDoc({ prepared, draft, complete });
+  expect(seen).toHaveLength(1);
+  expect(out.draft.content).toContain("| 합계 | 250,000원 |");
+  const right = await checkedDoc({ prepared, draft: { ...draft, content: DOC.content }, complete });
+  expect(right.usage).toBeNull();
+});
+
+test.each([
+  ["고치는 말", turn("도착을 12시 50분으로 바꿔 줘"), true],
+  ["묻는 말", turn("도착이 몇 시야?"), false],
+  ["보드에 올리는 말", turn("이 내용으로 공지 보드에 글 올려 줘"), false],
+  ["첨부가 있음", turn("이 파일대로 고쳐 줘", { input: { attachments: [{ name: "a" }] } }), false],
+  ["앞 문서가 없음", turn("도착을 바꿔 줘", { input: { history: [] } }), false],
+  ["문서 편집 화면", turn("도착을 바꿔 줘", { ctx: { pageContext: { pageType: "document" } } }), false],
+])("%s", (_name, prepared, yes) => {
+  expect(Boolean(editableDoc(prepared))).toBe(yes);
+});

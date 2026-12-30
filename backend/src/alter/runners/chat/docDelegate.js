@@ -3,21 +3,25 @@
  *
  * 같은 부탁 세 가지(결과 보고서·가정통신문·수업안)를 시키니 스킬은 1.4~1.9 Alt, 에이전트는 16~28 Alt였고, 에이전트의 보고서는
  * 예산 합계까지 틀렸다(2026-12-30, 한 번씩). 스킬은 견본 한 편(core/exemplars.js)을 보고 한 번에 쓴다.
- * 맡기는 것은 견본이 있는 종류이고, 받은 말과 앞 대화만으로 쓸 수 있을 때뿐이다. 학교 자료를 찾거나, 앞 문서를 고치거나,
- * 저장·전송·활동 만들기가 함께 있는 일은 예전처럼 에이전트가 한다. 코드로 가를 수 없는 것은 작은 모델 호출 한 번이 가른다.
+ * 받은 말과 앞 대화만으로 쓸 수 있는 글이면 견본이 없는 종류(협조 공문·경위서·읽기 자료)도 맡긴다. 앞 문서를 고치는 말은
+ * docEdit.js가 하고, 앞 문서로 다른 문서를 쓰라는 말이면 여기로 돌아온다. 학교 자료를 찾거나 저장·전송·활동 만들기가 함께 있는
+ * 일은 예전처럼 에이전트가 한다. 코드로 가를 수 없는 것은 작은 모델 호출 한 번이 가른다.
  */
 import { z } from "zod";
 import { polishDraft } from "../../agent/outputCheck.js";
 import { isBriefRequest, requestLanguage } from "../../core/docContracts.js";
-import { docKindName } from "../../core/docSkeletons.js";
+import { docKindName, docKindOf, readerNoteOf } from "../../core/docSkeletons.js";
 import { priorDocFromHistory } from "../../core/draftEdit.js";
-import { exemplarKind } from "../../core/exemplars.js";
+import { addUsage } from "../../core/usage.js";
 import { openCardOf } from "../../core/openCard.js";
-import { asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
+import { isFilingRequest } from "../../routing/rules/filingAsk.js";
+import { asksToChange, asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
+import { routeTurn } from "../../routing/routeTurn.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { talkOf, withConversation } from "../../skills/screenDraft.js";
 import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
+import { checkedDoc, editPriorDoc } from "./docEdit.js";
 
 const SKILL = "document-draft";
 const TEMPLATE = "템플릿";
@@ -42,35 +46,41 @@ needs_lookup: 말에 적힌 내용만으로 쓸 수 없고 비서가 다른 곳(
 /** 품의는 낼 결재 양식을 먼저 찾아야 해서 맡기지 않는다(tools/lib/filingSeed.js). */
 const PROPOSAL = "proposal";
 
+/** 종류 이름을 말하지 않은 글(「다친 일을 경위서로」). 판단하는 호출에는 이 이름으로 적는다. */
+const ANY_DOC = "any";
+const ANY_DOC_NAME = "사람이 읽을 글 문서";
+
+/** 첨부·열린 문서·누르지 않은 카드가 있거나 다른 일이 섞인 턴은 에이전트가 읽고 한다. 앞 문서가 있는지는 따로 본다. */
+const plainDocTurn = ({ input = {}, ctx = {} }, message) =>
+  !postsToBoard(message) &&
+  !isBriefRequest(message) &&
+  !message.includes(TEMPLATE) &&
+  requestLanguage(message) === "ko" &&
+  !input.writeTurn &&
+  !input.attachments?.length &&
+  !input.carriedAttachments?.length &&
+  !ctx.docDesign &&
+  !holdsRestylable(ctx) &&
+  !openCardOf(ctx) &&
+  String(ctx.pageContext?.pageType || "") !== "document";
+
 /** 모델을 부르지 않고 가를 수 있는 것. 맡길 수 있는 종류 이름, 아니면 "". */
 export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
-  const kind = exemplarKind(message);
-  if (
-    !kind ||
-    kind === PROPOSAL ||
-    !asksToWrite(message) ||
-    postsToBoard(message) ||
-    isBriefRequest(message) ||
-    message.includes(TEMPLATE)
-  )
-    return "";
-  if (requestLanguage(message) !== "ko") return "";
-  // 첨부·열린 문서·앞 문서·누르지 않은 카드가 있으면 그것을 두고 하는 말일 수 있다. 에이전트가 읽고 한다.
-  if (
-    input.writeTurn ||
-    input.attachments?.length ||
-    input.carriedAttachments?.length
-  )
-    return "";
-  if (
-    ctx.docDesign ||
-    holdsRestylable(ctx) ||
-    openCardOf(ctx) ||
-    priorDocFromHistory(input.history, message)
-  )
-    return "";
-  return String(ctx.pageContext?.pageType || "") === "document" ? "" : kind;
+  if (!asksToWrite(message) || !plainDocTurn({ input, ctx }, message) || priorDocFromHistory(input.history, message)) return "";
+  const kind = docKindOf(message);
+  if (kind) return kind === PROPOSAL ? "" : kind;
+  // 종류를 모르는 말은 활동·일정·보드 같은 다른 업무로 읽히지 않을 때만 판단에 넘긴다.
+  return isFilingRequest(message) || routeTurn({ message, history: input.history, pageContext: ctx.pageContext }).families.length ? "" : ANY_DOC;
+};
+
+const DESIGNED = "<";
+/** 이번 말이 앞 문서를 두고 한 일이면 그 문서. 무엇을 하라는 말인지는 docEdit.js의 호출이 가린다. */
+export const editableDoc = ({ input = {}, ctx = {} } = {}) => {
+  const message = String(input.message || "").trim();
+  if (!asksToChange(message) || !plainDocTurn({ input, ctx }, message) || isFilingRequest(message)) return null;
+  const doc = priorDocFromHistory(input.history, message);
+  return doc?.content && !doc.content.trimStart().startsWith(DESIGNED) ? doc : null;
 };
 
 const readJudge = (text) => {
@@ -89,7 +99,7 @@ const readJudge = (text) => {
 export const delegatesDoc = async ({ prepared, complete } = {}) => {
   const kind = typeof complete === "function" ? delegableKind(prepared) : "";
   // 학교에 저장된 같은 종류의 템플릿이 있으면 그 꼴이 먼저다. 그것을 읽고 입히는 일은 에이전트의 write_document가 한다.
-  if (!kind || (await hasSchoolTemplate(prepared.ctx, kind)))
+  if (!kind || (kind !== ANY_DOC && (await hasSchoolTemplate(prepared.ctx, kind))))
     return { yes: false, usage: null };
   let timer;
   const late = new Promise((resolve) => {
@@ -99,7 +109,7 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
     const content = `<user_text>\n${prepared.input.message}\n</user_text>`;
     const out = await Promise.race([
       complete({
-        system: system(docKindName(kind)),
+        system: system(kind === ANY_DOC ? ANY_DOC_NAME : docKindName(kind)),
         messages: [{ role: "user", content }],
         maxTokens: MAX_TOKENS,
       }),
@@ -152,8 +162,11 @@ export const writeDelegated = async ({
   prepared,
   skillGate,
   dispatch = dispatchTurn,
+  complete = null,
 }) => {
-  const ctx = withConversation(SKILL, prepared.ctx, talkOf(prepared.input));
+  const reader = readerNoteOf(prepared.input.message); // 보호자·한국어가 서툰 사람에게 보낼 글이면 쓰는 법
+  const talk = [talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
+  const ctx = withConversation(SKILL, prepared.ctx, talk);
   try {
     const out = await dispatch({
       skillId: SKILL,
@@ -162,12 +175,27 @@ export const writeDelegated = async ({
       ctx,
     });
     if (!out?.draft?.content) return null;
+    // 에이전트의 문서가 거치는 셈·요일·배점 확인을 스킬이 쓴 글도 거친다.
+    const { draft, usage } = complete ? await checkedDoc({ prepared, draft: out.draft, complete }) : { draft: out.draft, usage: null };
     return {
-      text: answerOf(out),
-      draft: polishDraft(out.draft),
-      usage: out.usage || null,
+      text: answerOf({ ...out, draft }),
+      draft: polishDraft(draft),
+      usage: addUsage(out.usage, usage),
     };
   } catch {
     return null; // 스킬이 실패해도 사용자의 일은 끝나야 한다. 오류는 스킬이 사용 기록에 남긴다.
   }
+};
+
+/**
+ * 앞 문서를 두고 한 말. 고치는 말이면 고친 문서를, 앞 내용으로 새 문서를 쓰라는 말이면 문서 스킬이 쓴 문서를 낸다.
+ * @returns {Promise<{ text: string, draft: object, usage: object|null } | { usage: object|null }>} draft가 없으면 에이전트가 한다
+ */
+export const workOnPriorDoc = async ({ prepared, doc, complete, skillGate, dispatch }) => {
+  const made = await editPriorDoc({ prepared, doc, complete });
+  if (made.act !== "new") return made;
+  const kind = docKindOf(prepared.input.message);
+  if (kind === PROPOSAL || (kind && (await hasSchoolTemplate(prepared.ctx, kind)))) return { usage: made.usage };
+  const written = await writeDelegated({ prepared, skillGate, complete, ...(dispatch ? { dispatch } : {}) });
+  return written ? { ...written, usage: addUsage(written.usage, made.usage) } : { usage: made.usage };
 };
