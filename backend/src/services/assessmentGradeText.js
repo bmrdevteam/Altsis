@@ -75,7 +75,7 @@ const OUTPUT = `## 출력 형식 (이 형식만)
 <<<END>>>`;
 
 /** 모든 학생에게 같은 앞부분을 앞에 둔다(같은 활동을 여러 명 채점할 때 앞부분이 그대로 되풀이된다). */
-export const gradePrompt = ({ form, fields, guidelines, request, name, read, currentDraft }) => {
+export const gradePrompt = ({ form, fields, guidelines, request, files = "", name, read, currentDraft }) => {
   const graded = read.answers.filter((one) => !one.unread);
   const kept = JSON.stringify(currentDraft || {});
   return `당신은 학교 평가 활동 채점 도우미 Alter입니다. 채점 초안을 만들고, 확정은 선생님이 합니다.
@@ -96,7 +96,7 @@ ${graded.map((one) => `<<<답 "${fieldIdOf(one.field)}">>>\n${one.text || "(쓰�
 ${kept.length > 2 ? kept.slice(0, 3000) : "(없음)"}
 
 ## 교사 요청
-${request || "(따로 없음: 기준대로 채점)"}
+${request || "(따로 없음: 기준대로 채점)"}${files}
 
 ${OUTPUT}`;
 };

@@ -39,6 +39,9 @@ const counted = (text: string) => {
 /** 값이 사용자 글(양식 칸 이름 목록)인 설정 줄. 글자가 같아도 바꾸지 않는다. */
 const USER_VALUE_KEYS = ["targetFields", "contextFields", "deckMood"];
 
+/** 정해진 이름 여럿을 「, 」로 이은 값 */
+const LIST_VALUE_KEYS = ["basis", "mustHave"];
+
 const FIELD_COUNT_PREFIX = "필드 ";
 
 export const plainSetupWord = (word: string) => {
@@ -52,8 +55,10 @@ export const plainSetupWord = (word: string) => {
 };
 
 /** 설정 한 줄의 값. 양식 칸 이름처럼 사용자가 지은 값은 그대로 둔다. */
-export const setupOptionValue = (option: { key?: string; value: string }) =>
-  USER_VALUE_KEYS.includes(String(option.key || "")) ? option.value : plainSetupWord(option.value);
+export const setupOptionValue = ({ key = "", value }: { key?: string; value: string }) => {
+  if (USER_VALUE_KEYS.includes(key)) return value;
+  return LIST_VALUE_KEYS.includes(key) ? value.split(", ").map(plainSetupWord).join(", ") : plainSetupWord(value);
+};
 
 /** 설정 한 줄: "양식 응답 쓰기 · 있는 내용 다듬기 · 4칸" */
 export const setupLineText = (title: string, parts: string[]) =>

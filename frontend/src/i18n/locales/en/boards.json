@@ -835,6 +835,18 @@
       "chalk": "Chalk drawings and handwriting on a wood-framed board.",
       "window": "Windows floating on a desktop. Good for clubs."
     },
+    "deckHint": {
+      "chalk": "Chalk drawings on a wood-framed board. Good for lessons.",
+      "note": "Sticky notes on ruled paper. Good for student talks.",
+      "scrap": "Photos and notes taped onto brown paper. Good for trips and memories.",
+      "riso": "A wall poster with color that runs to the edge and type you can read from afar.",
+      "press": "A headline, an engraving and ruled columns. Good for sharing news.",
+      "forest": "A trail between hills and pines. Steps follow the path.",
+      "patch": "The title and every box are pieces of cloth in different colors.",
+      "night": "A yellow moon and constellations on a dark sky. Good on a big screen with the lights off.",
+      "jelly": "Smiling jellies and thick, soft panels. Good for younger students.",
+      "arcade": "Thick black outlines and pixel art. Good for quizzes and games."
+    },
     "name": {
       "letter-trip": "Field trip notice",
       "letter-counsel": "Parent conference week",

@@ -307,6 +307,9 @@ describe("normalizeAlterSetup", () => {
         "deckPictures",
         "sheetPlace",
         "look",
+        "shape",
+        "basis",
+        "mustHave",
       ].sort(),
     );
   });

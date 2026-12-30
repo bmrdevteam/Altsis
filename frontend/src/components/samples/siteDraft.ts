@@ -1,11 +1,12 @@
 /**
  * Alter의 홈페이지 초안(서버 aiDrafts/skills/site)을 문서로. 새 홈페이지는 견본과 같은 그림틀로 그리고,
- * 고치는 초안은 적힌 구역만 바꾼다. 적히지 않은 구역은 넣은 사진까지 그대로 남는다.
+ * 고치는 초안은 적힌 구역만 바꾼다. 적히지 않은 구역은 넣은 사진까지 그대로 남고, 새로 쓴 구역도 사진은 이어 놓는다.
  */
 import { dressSite } from "components/sitePage/siteLook";
 import { linesOf, parseSite, sectionsOf } from "components/sitePage/readSite";
 import { drawBlock, drawSite, siteLook, siteLines, TSiteStyleId } from "./render/site";
 import { keepLinks, linkButtons } from "./siteButtons";
+import { keepPhotos, TSitePhotos } from "./sitePhotos";
 import type { TSiteBlock, TSiteContent } from "./types";
 
 export type TSiteOp =
@@ -48,10 +49,10 @@ const swap = (line: Text[], from: string, to: string): boolean => {
   return true;
 };
 
-const drawn = (block: TSiteBlock, look: TSiteStyleId | "", id: string) =>
-  parseSite(drawBlock(block, look ? siteLook(look).art : "", id)).body.firstElementChild as HTMLElement;
+const drawn = (block: TSiteBlock, look: TSiteStyleId | "", id: string, photos?: TSitePhotos) =>
+  parseSite(drawBlock(block, look ? siteLook(look).art : "", id, undefined, photos)).body.firstElementChild as HTMLElement;
 
-const edit = (doc: Document, ops: TSiteOp[], look: TSiteStyleId | "") => {
+const edit = (doc: Document, ops: TSiteOp[], look: TSiteStyleId | "", photos?: TSitePhotos) => {
   const sections = sectionsOf(doc);
   const nav = doc.querySelector("header nav");
   /** 이 구역 뒤에 넣은 것들의 마지막. 같은 자리에 여럿을 넣어도 적은 차례로 선다. */
@@ -72,14 +73,15 @@ const edit = (doc: Document, ops: TSiteOp[], look: TSiteStyleId | "") => {
     switch (one.op) {
       case "set": {
         const old = sections[one.n - 1];
-        const next = doc.adoptNode(drawn(one.block, look, old.id || freshId()));
+        const next = doc.adoptNode(drawn(one.block, look, old.id || freshId(), photos));
         keepLinks(old, next);
+        keepPhotos(old, next);
         old.replaceWith(next);
         sections[one.n - 1] = next;
         return true;
       }
       case "insert": {
-        const next = doc.adoptNode(drawn(one.block, look, freshId()));
+        const next = doc.adoptNode(drawn(one.block, look, freshId(), photos));
         place(next, one.after);
         if (one.menu && nav) {
           const link = doc.createElement("a");
@@ -123,12 +125,12 @@ const edit = (doc: Document, ops: TSiteOp[], look: TSiteStyleId | "") => {
   return count;
 };
 
-/** 초안을 넣은 글. 할 수 있는 일이 하나도 없으면 null */
-export const drawDraft = (html: string, { look, site, ops = [] }: TSiteDraft): { html: string; count: number; missed: number } | null => {
-  if (site) return look ? { html: drawSite(site, look), count: site.blocks.length, missed: 0 } : null;
+/** 초안을 넣은 글. 할 수 있는 일이 하나도 없으면 null. photos는 받아 둔 그림(sitePhotos.ts) */
+export const drawDraft = (html: string, { look, site, ops = [] }: TSiteDraft, photos?: TSitePhotos): { html: string; count: number; missed: number } | null => {
+  if (site) return look ? { html: drawSite(site, look, photos), count: site.blocks.length, missed: 0 } : null;
   const doc = parseSite(html);
   const worn = (doc.head.querySelector("style[data-look]")?.getAttribute("data-look") ?? "") as TSiteStyleId | "";
-  const count = edit(doc, ops, look || worn);
+  const count = edit(doc, ops, look || worn, photos);
   if (!count && !look) return null;
   const edited = `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
   return { html: look ? dressSite(edited, siteLook(look)) : edited, count, missed: ops.length - count };

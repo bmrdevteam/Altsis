@@ -1,0 +1,81 @@
+{
+  "id": "attendance",
+  "name": "출석부",
+  "why": [
+    "한 글자로 적어 이름을 부르며 바로 채운다. 적는 법은 제목 아래에 있다.",
+    "출석, 결석, 지각을 저절로 세어 달마다 다시 셈하지 않는다.",
+    "날짜 열이 이어져 있어 며칠째 빠지는 학생이 눈에 띈다."
+  ],
+  "fit": "날짜를 받았으면 「1회」 대신 「3/4(수)」처럼 적고, 기간을 말했으면 수업일만큼 열을 둡니다.",
+  "pages": [
+    {
+      "name": "출석",
+      "title": "출석부",
+      "sub": "○ 출석   △ 지각   / 결석",
+      "figures": [
+        {
+          "label": "학생 수",
+          "value": "=COUNTA([이름])",
+          "kind": "number"
+        },
+        {
+          "label": "출석률",
+          "value": "=COUNTIF([1회]:[5회],\"○\")/COUNTA([1회]:[5회])",
+          "kind": "percent"
+        },
+        {
+          "label": "결석 모두",
+          "value": "=SUM([결석])",
+          "kind": "number"
+        }
+      ],
+      "columns": [
+        {
+          "label": "번호",
+          "kind": "center"
+        },
+        {
+          "label": "이름",
+          "kind": "center"
+        },
+        {
+          "label": "1회",
+          "kind": "center"
+        },
+        {
+          "label": "2회",
+          "kind": "center"
+        },
+        {
+          "label": "3회",
+          "kind": "center"
+        },
+        {
+          "label": "4회",
+          "kind": "center"
+        },
+        {
+          "label": "5회",
+          "kind": "center"
+        },
+        {
+          "label": "출석",
+          "kind": "number",
+          "formula": "=COUNTIF([@1회]:[@5회],\"○\")"
+        },
+        {
+          "label": "결석",
+          "kind": "number",
+          "formula": "=COUNTIF([@1회]:[@5회],\"/\")"
+        },
+        {
+          "label": "지각",
+          "kind": "number",
+          "formula": "=COUNTIF([@1회]:[@5회],\"△\")"
+        }
+      ],
+      "rows": [],
+      "blank": 20
+    }
+  ]
+}

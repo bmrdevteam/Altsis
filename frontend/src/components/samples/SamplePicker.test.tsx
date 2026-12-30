@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import i18n from "i18n";
 import SamplePicker from "./SamplePicker";
+import { DECK_LOOK_IDS, deckHintKey } from "./deckLooks";
 import { SAMPLES } from "./samples";
 import { SKIN_IDS } from "./skins";
 
@@ -67,6 +68,16 @@ test("웹앱은 따로 모아 보이고, 웹앱에만 있는 스타일은 다른
   expect(button("젤리")).toBeUndefined();
 });
 
+test("발표에만 있는 스타일은 발표를 고를 때만 보인다", async () => {
+  await open();
+  expect(button("칠판")).toBeUndefined();
+  await press("발표");
+  await press("칠판");
+  expect(preview()).toBe("deck-parents/chalk/한빛학교");
+  await press("시트");
+  expect(preview()).toBe("sheet-scores/indigo/한빛학교");
+});
+
 test("그리지 못하면 알리고 시작을 막는다", async () => {
   mockFail = true;
   await open();
@@ -85,7 +96,7 @@ test("시작하는 동안 다시 누르지 못하고, 실패하면 창이 남아
 });
 
 test("모든 견본과 스타일의 이름·설명이 두 사전에 있다", () => {
-  const keys = [...SAMPLES.flatMap(({ id, group }) => [`name.${id}`, `hint.${id}`, `group.${group}`]), "mode.app", ...SKIN_IDS.flatMap((id) => [`look.${id}`, `lookHint.${id}`])];
+  const keys = [...SAMPLES.flatMap(({ id, group }) => [`name.${id}`, `hint.${id}`, `group.${group}`]), "mode.app", ...SKIN_IDS.flatMap((id) => [`look.${id}`, `lookHint.${id}`]), ...DECK_LOOK_IDS.flatMap((id) => [`look.${id}`, deckHintKey(id).slice("sample.".length)])];
   for (const lng of ["ko", "en"]) expect(keys.filter((key) => !i18n.exists(`boards:sample.${key}`, { lng, fallbackLng: [] }))).toEqual([]);
   expect(new Set(SAMPLES.map(({ id }) => id)).size).toBe(SAMPLES.length);
 });

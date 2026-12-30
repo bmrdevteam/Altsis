@@ -7,10 +7,24 @@
  */
 
 import crypto from "crypto";
+import { DRESS_KEYS } from "./formDraftCells.js";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const rid = () => crypto.randomBytes(5).toString("hex").slice(0, 8);
 const newCell = (blockId) => ({ id: `${blockId}-${rid()}`, type: "paragraph", data: { text: "" } });
+
+const styleOnly = (style) => Object.fromEntries(Object.entries(style || {}).filter(([key]) => DRESS_KEYS.includes(key)));
+
+/** 스타일 입히기(services/formDress.js의 dressBlock). 모양만 바꾸고 글·자료 칸의 내용은 받지 않는다. */
+const dressBlock = (block, op) => {
+  block.data = { ...(block.data || {}), ...styleOnly(op.data) };
+  for (const { style, at } of Array.isArray(op.cells) ? op.cells : []) {
+    for (const [row, col] of Array.isArray(at) ? at : []) {
+      const cell = block.data.table?.[row]?.[col];
+      if (cell) Object.assign(cell, styleOnly(style));
+    }
+  }
+};
 
 /**
  * @param {{ title: string, blocks: object[] }} current
@@ -21,6 +35,7 @@ export const applyFormOps = (current, draft) => {
   const title = String(draft?.title || "").trim() || String(current?.title || "");
   const blocks = clone(Array.isArray(current?.blocks) ? current.blocks : []);
   let changed = 0;
+  let dressed = false;
   for (const op of Array.isArray(draft?.ops) ? draft.ops : []) {
     if (op?.op === "addBlock" && op.block?.type) {
       const block = clone(op.block);
@@ -34,6 +49,11 @@ export const applyFormOps = (current, draft) => {
     }
     const block = blocks.find((b) => b.id === String(op?.blockId || ""));
     if (!block) continue;
+    if (op.op === "dressBlock") {
+      dressBlock(block, op);
+      dressed = true;
+      continue;
+    }
     if (op.op === "removeBlock") {
       if (block.type === "image") continue;
       blocks.splice(blocks.indexOf(block), 1);
@@ -82,7 +102,7 @@ export const applyFormOps = (current, draft) => {
       changed += 1;
     }
   }
-  const applied = changed > 0 || title !== String(current?.title || "");
+  const applied = changed > 0 || dressed || title !== String(current?.title || "");
   return { applied, changed, title, blocks: applied ? blocks : clone(current?.blocks || []) };
 };
 
@@ -101,6 +121,8 @@ export const wholeDraftFromBase = (base, draft) => {
   }
   return {
     draft: { kind: "form", writeMode: "create", formType: draft?.formType, title: applied.title, blocks: applied.blocks },
-    text: `${name}을 바탕으로 ${applied.changed}곳을 고친 새 초안입니다(나머지는 그대로).`, // 조사 고정
+    text: applied.changed
+      ? `${name}을 바탕으로 ${applied.changed}곳을 고친 새 초안입니다(나머지는 그대로).` // 조사 고정
+      : `${name}을 바탕으로 만든 새 초안입니다(글은 그대로).`, // 조사 고정
   };
 };

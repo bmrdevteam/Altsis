@@ -1,4 +1,5 @@
 import { screenDatetimeLocal, screenTextToInstant } from "i18n/schoolTime";
+import { readFieldLinks, sameLabel } from "./activityDraftLinks";
 import {
   TAltFormField,
   TAltFormFieldType,
@@ -503,7 +504,7 @@ export const normalizeActivityDraftBundle = (draft: {
     }
 
     base.order = fields.length;
-    fields.push(base);
+    fields.push({ ...base, ...readFieldLinks(raw, fields) });
   }
 
   if (settings.assessmentMode && rubrics.length > 0) {
@@ -608,9 +609,6 @@ export const formatActivityAccessGroups = (
   return labels.length ? labels.join("·") : null;
 };
 
-const sameLabel = (label: unknown) =>
-  String(label || "").replace(/\s+/g, "").replace(/[*:：]$/, "").toLowerCase();
-
 /**
  * 초안을 반영하면 사라지는 지금 문항의 이름(#765). 이름이 같은 초안 문항이 있으면 남는 것으로 본다.
  * 이름 없는 안내 블록은 세지 않는다.
@@ -625,26 +623,4 @@ export const droppedActivityFieldLabels = (
     .filter((label) => label && !kept.has(sameLabel(label)));
 };
 
-/**
- * 초안 문항이 지금 문항과 이름·형식이 같으면 지금 문항의 id를 이어 쓴다(#765).
- * 새 id를 붙이면 저장할 때 그 문항이 지워진 것으로 보여 이미 받은 응답이 문항과 끊긴다.
- */
-export const keepActivityFieldIds = <T extends { _id: string; label?: string; type?: string }>(
-  current: { _id?: string; label?: string; type?: string }[],
-  next: T[]
-): T[] => {
-  const used = new Set<string>();
-  return next.map((field) => {
-    const match = (current || []).find(
-      (f) =>
-        f?._id &&
-        !used.has(String(f._id)) &&
-        f.type === field.type &&
-        sameLabel(f.label) &&
-        sameLabel(f.label) === sameLabel(field.label)
-    );
-    if (!match?._id) return field;
-    used.add(String(match._id));
-    return { ...field, _id: String(match._id) };
-  });
-};
+export { keepActivityFieldIds } from "./activityDraftLinks";

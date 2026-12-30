@@ -143,3 +143,25 @@ test("맨 위에 넣으라는 새 블록은 맨 앞에 들어간다", () => {
   );
   expect(out.blocks.map((one) => one.id)).toEqual(["n1", "b-table"]);
 });
+
+describe("스타일 입히기", () => {
+  const look = { fontFamily: "Noto Serif KR", borderWidth: 1, borderColor: "#9dbab0", borderStyle: "solid", backgroundColor: "#eef4f1" };
+
+  test("새 초안에 담긴 글꼴과 줄은 그대로 남는다", () => {
+    const table = tableBlock();
+    Object.assign((table.data as any).table[0][0], look);
+    const blocks = [{ id: "t", type: "paragraph", data: { text: "제목", fontFamily: "Noto Serif KR", fontSize: "24px", textAlign: "center" } } as EditorBlock, table];
+    expect(applyFormDraftToBlocks({ title: "", blocks: [] }, { writeMode: "create", blocks }).blocks).toEqual(blocks);
+  });
+
+  test("다듬기에서는 모양만 바꾸고 글은 바꾸지 않는다", () => {
+    const before = tableBlock();
+    const op = { op: "dressBlock", blockId: "b-table", data: { borderWidth: 2, table: [] }, cells: [{ style: { ...look, data: { text: "바뀐 글" }, type: "input" }, at: [[0, 0], [9, 9]] }] };
+    const out = applyFormDraftToBlocks({ title: "양식", blocks: [before] }, { writeMode: "refine", ops: [op] });
+    const [was, now] = [before, out.blocks[0]].map((block) => block.data as any);
+    expect(out.applied).toBe(true);
+    expect(now.borderWidth).toBe(2);
+    expect(now.table[0][0]).toEqual({ ...was.table[0][0], ...look });
+    expect(now.table[1]).toEqual(was.table[1]);
+  });
+});

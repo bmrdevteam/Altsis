@@ -1,29 +1,20 @@
+/** 발표의 쪽을 그린다. 문서·시트와 함께 쓰는 여섯 스타일의 짜임은 여기에, 발표에만 있는 스타일의 짜임은 deckFaces/에 있다. */
+import type { TDeckLook, TOwnDeckLookId } from "../deckLooks";
 import type { TLook } from "../looks";
 import type { TDeckContent, TSlidePage } from "../types";
 import { coverArt, ridge } from "./deckArt";
-import { box, disc, PAGE, rect, rounded, shape, TPart, words, TWords } from "./deckShapes";
+import { DECK_FACES, drawFace } from "./deckFaces";
+import { ROW_TITLE, split, stack, styleOf, tableOf, TArea, TPageSpec, TRoom, twoDigits } from "./deckKit";
+import { box, disc, PAGE, rect, rounded, shape, TPart, words } from "./deckShapes";
 
-/** 학교 컴퓨터의 파워포인트에 늘 있는 글꼴과, 앱에 있는 명조. 명조가 없는 곳에서는 기본 글꼴로 보인다. */
-export const SANS = "맑은 고딕";
-export const SERIF = "Noto Serif KR";
-
-type TArea = { x: number; y: number; w: number; h: number };
-/** 글이 쓰는 쪽의 크기. 오른쪽에 그림을 두면 좁다 */
-type TRoom = typeof PAGE;
 type TTone = { ink: string; dim: string; accent: string; mark: string; card: string; cardInk: string; edge?: string; bold: boolean };
 /** 본문 쪽의 바탕: 제목을 놓고 남은 자리를 준다 */
 type TStage = { background: string; parts: TPart[]; area: TArea; tone: TTone };
-export type TPageSpec = { background: string; elements: TPart[] };
-
-const styleOf = (look: TLook) => ({
-  title: (size: number, color: string, rest: Partial<TWords> = {}): TWords => ({ size, color, font: look.serif ? SERIF : SANS, bold: look.frame !== "air", ...rest }),
-  text: (size: number, color: string, rest: Partial<TWords> = {}): TWords => ({ size, color, font: SANS, spacing: 130, ...rest }),
-});
 
 const stage = (look: TLook, title: string, page: number, { w }: TRoom): TStage => {
   const middle = w / 2;
   const type = styleOf(look);
-  const number = String(page).padStart(2, "0");
+  const number = twoDigits(page);
   const light: TTone = { ink: look.ink, dim: look.dim, accent: look.main, mark: look.spark, card: look.soft, cardInk: look.ink, bold: true };
   switch (look.frame) {
     case "block":
@@ -112,22 +103,10 @@ const panel = (look: TLook, tone: TTone, { x, y, w, h }: TArea): TPart =>
       ? rounded(x, y, w, h, 24, tone.card)
       : shape("rect", x, y, w, h, tone.card, tone.edge ? { stroke: { color: tone.edge, widthPt: 1 } } : {});
 
-/** 자리를 가로로 나눈 칸들 */
-const split = ({ x, y, w, h }: TArea, count: number, gap = 24): TArea[] => {
-  const width = (w - gap * (count - 1)) / count;
-  return Array.from({ length: count }, (_, i) => ({ x: x + i * (width + gap), y, w: width, h }));
-};
-const stack = ({ x, y, w, h }: TArea, count: number, gap = 0): TArea[] => {
-  const height = (h - gap * (count - 1)) / count;
-  return Array.from({ length: count }, (_, i) => ({ x, y: y + i * (height + gap), w, h: height }));
-};
 /** 제목이 왼쪽에 서는 짜임은 본문을 줄로 쌓는다 */
 const isStacked = (look: TLook) => look.frame === "block" || look.frame === "grid";
 
 type TBody<Kind extends TSlidePage["kind"]> = (page: Extract<TSlidePage, { kind: Kind }>, look: TLook, area: TArea, tone: TTone) => TPart[];
-
-/** 줄의 제목이 쓰는 너비. 옆의 설명과 틈을 둔다 */
-const ROW_TITLE = 252;
 
 const rowsOf = (look: TLook, items: { title: string; text: string }[], area: TArea, tone: TTone): TPart[] => {
   const type = styleOf(look);
@@ -217,28 +196,7 @@ const compare: TBody<"compare"> = ({ sides }, look, area, tone) => {
 const grid: TBody<"table"> = ({ rows }, look, area, tone) => {
   const head = { air: { fill: "#e4e9f1", color: look.main }, round: { fill: look.spark, color: look.ink }, rule: { fill: "#e4e4e4", color: look.ink } };
   const top = head[look.frame as keyof typeof head] ?? { fill: look.deep, color: look.on };
-  const height = Math.min(area.h, rows.length * 82);
-  const first = area.w * (isStacked(look) ? 0.18 : 0.22);
-  const count = rows[0].length;
-  // 세 칸이면 긴 글이 오는 가운데를 넓힌다
-  const last = count === 3 ? area.w * 0.27 : (area.w - first) / (count - 1);
-  const rest = count === 3 ? area.w - first - last : last;
-  return [
-    {
-      type: "table",
-      ...area,
-      h: height,
-      colWidths: rows[0].map((_, i) => (!i ? first : i === count - 1 ? last : rest)),
-      rowHeights: rows.map(() => height / rows.length),
-      sizePt: 19,
-      font: SANS,
-      color: tone.ink,
-      padX: 18,
-      header: { ...top, bold: true, sizePt: 18 },
-      rule: { color: tone.edge ?? look.line, widthPt: 1 },
-      rows: rows.map((row, r) => row.map((text, c) => (c || !r ? text : { text, bold: true, color: tone.accent }))),
-    },
-  ];
+  return [tableOf(rows, area, { head: top, ink: tone.ink, accent: tone.accent, rule: tone.edge ?? look.line, first: isStacked(look) ? 0.18 : 0.22 })];
 };
 
 const agenda: TBody<"agenda"> = ({ items }, look, area, tone) => rowsOf(look, items, area, tone);
@@ -356,20 +314,23 @@ const draw = (page: TSlidePage, look: TLook, index: number, room: TRoom): TPageS
   return { background, elements: [...parts, ...body(page, look, area, tone)] };
 };
 
+/** 문서·시트와도 함께 쓰는 스타일인가 */
+const isShared = (look: TDeckLook): look is TLook => look.frame !== "own";
+
 const isEmptyText = ({ type, paragraphs }: TPart) =>
   type === "text" && (paragraphs as { runs: { text: string }[] }[]).every(({ runs }) => runs.every(({ text }) => !text));
 
 /** 쪽 하나의 사양. 적지 않은 글의 칸은 만들지 않는다. */
-export const drawPage = (page: TSlidePage, look: TLook, index: number, room: TRoom = PAGE): TPageSpec => {
-  const { background, elements } = draw(page, look, index, room);
+export const drawPage = (page: TSlidePage, look: TDeckLook, index: number, room: TRoom = PAGE): TPageSpec => {
+  const { background, elements } = isShared(look) ? draw(page, look, index, room) : drawFace(page, look, DECK_FACES[look.id as TOwnDeckLookId], index, room);
   return { background, elements: elements.filter((part) => !isEmptyText(part)) };
 };
 
 /** 쪽 번호가 놓이는 자리 */
-export const numberSpot = (look: TLook, room: TRoom = PAGE) => {
+export const numberSpot = (look: TDeckLook, room: TRoom = PAGE) => {
   const number = drawPage({ kind: "agenda", title: "", items: [] }, look, 0, room).elements.find(({ type }) => type === "text");
   return number as TPart & { x: number; y: number };
 };
 
 /** 내용에 스타일을 입힌 쪽 사양. 엔진이 파워포인트 파일로 만든다(deckOf). */
-export const drawPages = ({ pages }: TDeckContent, look: TLook): TPageSpec[] => pages.map((page, i) => drawPage(page, look, i));
+export const drawPages = ({ pages }: TDeckContent, look: TDeckLook): TPageSpec[] => pages.map((page, i) => drawPage(page, look, i));

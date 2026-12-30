@@ -8,7 +8,8 @@
  */
 import { logger } from "../log/logger.js";
 import { SKILL_IDS } from "./aiSkills.js";
-import { SITE_LOOKS } from "./aiDrafts/kernel/index.js";
+import { ACTIVITY_MUST, BASIS_NAMES, shapeNames } from "./aiAlterPublic.js";
+import { DECK_LOOKS, SITE_LOOKS } from "./aiDrafts/kernel/index.js";
 
 /** 로그 전용 이유 코드 (클라이언트에 노출하지 않음) */
 export const ALTER_SETUP_INVALID = "ALTER_SETUP_INVALID";
@@ -49,6 +50,9 @@ export const ALTER_SETUP_OPTION_KEYS = Object.freeze([
   "deckPictures",
   "sheetPlace",
   "look",
+  "shape",
+  "basis",
+  "mustHave",
   "scope",
   "fillEmptyOnly",
   "targetFields",
@@ -89,35 +93,22 @@ export const ALTER_SETUP_OPTION_VALUES = Object.freeze({
     "아니요 · 덮어쓰기 가능",
     "아니요 · 덮어쓰기",
   ]),
-  // 문서 종류 (프론트 "매뉴얼·안내", 서버 "매뉴얼·안내문" 모두 허용)
-  docType: Object.freeze([
-    "매뉴얼·안내",
-    "매뉴얼·안내문",
-    "공지",
-    "회의록",
-    "체크리스트",
-    "표 중심 안내",
-    "학습 자료",
-    "일반 문서",
-  ]),
+  // 문서 형태. 앞은 지금 고르는 것, 뒤는 이름을 바꾸기 전 화면이 보내던 것
+  docType: Object.freeze([...shapeNames("document"), "매뉴얼·안내", "매뉴얼·안내문", "체크리스트", "표 중심 안내", "학습 자료", "일반 문서"]),
   deckMode: Object.freeze(["짜임", "자유"]),
   deckPictures: Object.freeze(["그림 찾기", "그림 없이"]),
   sheetPlace: Object.freeze(["지금 시트", "새 시트"]),
-  look: Object.freeze(["알아서", "글만", "스타일 없이", ...SITE_LOOKS.map(({ name }) => name)]),
-  // 활동 양식 종류 + 관리 양식 종류(강의계획서·출력·시간표)
-  formType: Object.freeze([
-    "설문·조사",
-    "퀴즈",
-    "신청·접수",
-    "체크리스트",
-    "인터랙티브(학습 도구)",
-    "평가 활동",
-    "일반 활동",
-    "강의계획서",
-    "출력",
-    "시간표",
-    "기타 양식",
-  ]),
+  look: Object.freeze(["알아서", "글만", "스타일 없이", ...new Set([...SITE_LOOKS, ...DECK_LOOKS].map(({ name }) => name))]),
+  // 활동 형태(뒤의 셋은 옛 이름)와 관리 양식 종류
+  formType: Object.freeze([...shapeNames("activity"), "체크리스트", "인터랙티브(학습 도구)", "일반 활동", "강의계획서", "출력", "시간표", "기타 양식"]),
+  // 발표·시트·홈페이지·양식의 형태
+  shape: Object.freeze(shapeNames("deck", "sheet", "site", "form")),
+});
+
+/** 여럿을 고르는 줄. 값은 이름을 「, 」로 이은 글이고, 아는 이름만 남긴다. */
+const LIST_OPTION_VALUES = Object.freeze({
+  basis: new Set([...BASIS_NAMES, "웹 그림"]),
+  mustHave: new Set(ACTIVITY_MUST.map(({ name }) => name)),
 });
 
 export const ALTER_SETUP_LIMITS = Object.freeze({
@@ -155,8 +146,15 @@ const normalizeParts = (parts) =>
 
 const isAllowedOptionValue = ({ key, value }) => {
   if (COUNT_OPTION_KEYS.has(key)) return COUNT_VALUE_RE.test(value);
+  if (LIST_OPTION_VALUES[key]) return !!value;
   const allowed = ALTER_SETUP_OPTION_VALUES[key];
   return !allowed || allowed.includes(value);
+};
+
+const optionText = ({ key, value }) => {
+  const known = LIST_OPTION_VALUES[key];
+  const text = toText(value, ALTER_SETUP_LIMITS.optionValueLength);
+  return known ? text.split(", ").filter((one) => known.has(one)).join(", ") : text;
 };
 
 const normalizeOptions = (options) =>
@@ -165,7 +163,7 @@ const normalizeOptions = (options) =>
     .map((o) => ({
       key: o.key,
       label: toText(o.label, ALTER_SETUP_LIMITS.optionLabelLength),
-      value: toText(o.value, ALTER_SETUP_LIMITS.optionValueLength),
+      value: optionText(o),
     }))
     .filter(isAllowedOptionValue)
     .slice(0, ALTER_SETUP_LIMITS.optionCount);

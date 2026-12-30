@@ -245,6 +245,7 @@ button.text {
 .link,
 .text,
 .row,
+.addFile,
 .chip {
   &:focus-visible {
     outline: 2px solid var(--tone-strong);
@@ -306,6 +307,17 @@ button.row {
 .need {
   color: color-mix(in srgb, var(--status-error) 72%, var(--accent-1));
   font-weight: 600;
+}
+
+// 결과를 크게 바꾸는 줄은 진하게, 덜 바꾸는 줄은 흐리게
+.strong > .key,
+.strong > .value {
+  color: var(--accent-1);
+  font-weight: 600;
+}
+
+.quiet > .value {
+  color: var(--tone-text);
 }
 
 .chevron {
@@ -411,6 +423,126 @@ button.row {
   gap: 8px;
 }
 
+// 칩 묶음 안에 든 묶음은 한 줄로 이어 흐른다
+.chips > .chips {
+  display: contents;
+}
+
+.fileName {
+  max-width: 200px;
+  padding-left: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addFile {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--tone-text);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--accent-1);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+// 이름을 앞에 둔 칩 묶음(활동 형태)
+.group {
+  display: flex;
+  gap: 10px;
+
+  > span {
+    flex: none;
+    min-width: 46px;
+    font-size: 14px;
+    line-height: 36px;
+    color: var(--tone-text);
+  }
+
+  > .chips {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+// 「더 보기」 안의 한 가지. 이름은 위에 둔다
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  > span {
+    font-size: 13px;
+    color: var(--tone-text);
+  }
+
+  > .covers {
+    margin-top: 4px;
+  }
+}
+
+// ---------- 스타일의 작은 표지 ----------
+.covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px 8px;
+}
+
+.cover {
+  position: relative;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+
+  > input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  > svg {
+    width: 100%;
+    height: auto;
+    margin-bottom: 5px;
+    border-radius: 8px;
+    outline: 1px solid var(--tone-line);
+    outline-offset: -1px;
+  }
+
+  > input:checked ~ svg {
+    outline: 3px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+
+  > input:checked ~ span {
+    font-weight: 600;
+  }
+
+  > input:focus-visible ~ svg {
+    outline: 3px dashed var(--accent-1);
+    outline-offset: 2px;
+  }
+}
+
 // 학생·지침처럼 많을 수 있는 묶음
 .chipsMany {
   max-height: min(240px, 34vh);
@@ -494,6 +626,15 @@ button.row {
     color: var(--tone-text);
     cursor: pointer;
   }
+}
+
+// 늘 읽는 자료와 붙인 파일: 고르는 칩과 같은 꼴이지만 켜고 끄지 않는다
+.fixed {
+  max-width: 100%;
+  box-shadow: inset 0 0 0 1.5px var(--accent-1);
+  background: var(--tone-soft);
+  font-weight: 600;
+  cursor: default;
 }
 
 .chipAction {

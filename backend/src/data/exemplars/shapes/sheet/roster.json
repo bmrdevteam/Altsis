@@ -1,0 +1,109 @@
+{
+  "id": "roster",
+  "name": "명단",
+  "why": [
+    "행사 날 들고 다니며 확인할 순서대로 열이 놓였다.",
+    "모으는 정보는 그 일에 꼭 쓰는 것뿐이다. 집 주소나 주민등록번호는 두지 않는다.",
+    "아직 내지 않은 사람의 수가 맨 위에 있어 누구에게 연락할지 안다.",
+    "모둠별 인원은 다른 시트에서 저절로 세어진다."
+  ],
+  "fit": "무엇에 쓰는 명단인지에 따라 열을 고릅니다. 모둠이 없는 일이면 모둠 열과 둘째 시트를 뺍니다.",
+  "pages": [
+    {
+      "name": "명단",
+      "title": "참가 명단",
+      "sub": "동의서를 받으면 ○, 그날 오면 확인에 ○를 적습니다",
+      "figures": [
+        {
+          "label": "모두 (명)",
+          "value": "=COUNTA([이름])",
+          "kind": "number"
+        },
+        {
+          "label": "동의서 낸 사람",
+          "value": "=COUNTIF([동의서],\"○\")",
+          "kind": "number"
+        },
+        {
+          "label": "아직 안 낸 사람",
+          "value": "=COUNTA([이름])-COUNTIF([동의서],\"○\")",
+          "kind": "number"
+        }
+      ],
+      "columns": [
+        {
+          "label": "번호",
+          "kind": "center"
+        },
+        {
+          "label": "학년 반",
+          "kind": "center"
+        },
+        {
+          "label": "이름",
+          "kind": "center"
+        },
+        {
+          "label": "모둠",
+          "kind": "center"
+        },
+        {
+          "label": "맡은 일",
+          "kind": "text"
+        },
+        {
+          "label": "동의서",
+          "kind": "center"
+        },
+        {
+          "label": "챙길 것",
+          "kind": "text"
+        },
+        {
+          "label": "확인",
+          "kind": "center"
+        }
+      ],
+      "rows": [],
+      "blank": 30
+    },
+    {
+      "name": "모둠별",
+      "title": "모둠별 인원",
+      "sub": "명단에 모둠을 적으면 저절로 세어집니다",
+      "columns": [
+        {
+          "label": "모둠",
+          "kind": "center",
+          "total": "모두"
+        },
+        {
+          "label": "인원",
+          "kind": "number",
+          "formula": "=COUNTIF('명단'![모둠],[@모둠])",
+          "total": "sum"
+        }
+      ],
+      "rows": [
+        [
+          "1모둠",
+          ""
+        ],
+        [
+          "2모둠",
+          ""
+        ],
+        [
+          "3모둠",
+          ""
+        ],
+        [
+          "4모둠",
+          ""
+        ]
+      ],
+      "blank": 0,
+      "rowHead": true
+    }
+  ]
+}

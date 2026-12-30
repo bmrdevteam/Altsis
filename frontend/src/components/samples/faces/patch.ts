@@ -39,7 +39,7 @@ section::after, .bar::after { content: ""; position: absolute; inset: 7px; borde
 .info { background: #d6e3ef; } .ask { background: #ebe2f1; } .call { flex-basis: 30%; display: grid; align-content: center; background: #c23f55; } .call .go { background: #fff; border-color: #fff; color: #a92f44; }
 .numbers::after, .quote::after, .call::after { border-color: #ffffff66; }
 .head { margin-bottom: 26px; } .kicker { color: #a92f44; } .cards { gap: 10px; } .cards > div { padding: 24px 22px; }
-.gallery { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } .gallery .photo { min-height: 170px; } .gallery > div:nth-child(2) .photo { rotate: 180deg; } .photo { color: transparent; }
+.gallery { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } .gallery .photo { min-height: 170px; } .gallery > div:nth-child(2) div.photo { rotate: 180deg; } .photo { color: transparent; }
 .steps li { grid-template-columns: 124px 1fr; gap: 16px; padding: 18px 0; } th { width: 112px; } .steps li, th, td, details { border-color: #23304133; }
 footer { padding-block: 26px; }`,
   narrow: `
