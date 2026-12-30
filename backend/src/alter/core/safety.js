@@ -10,7 +10,7 @@ export const SENSITIVE_PATTERNS = [
   },
   {
     name: "phone",
-    regex: /\b01[016789]-?\d{3,4}-?\d{4}\b/g,
+    regex: /\b01[016789][-. ]?\d{3,4}[-. ]?\d{4}\b/g,
     replacement: "[연락처]",
   },
   {

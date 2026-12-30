@@ -62,7 +62,7 @@ describe("docResponseText", () => {
 describe("outgoing masks", () => {
   test("numbers inside ids, urls and base64 are not masked; phone and student numbers are", () => {
     const out = hideOutgoing("id=7a4ff4d7-edbe-48d9-9e4d-b123456fe689 key=bmr%2Fposts%2F1734567890_M0K.png 연락처 010-1234-5678. 학번 20231234", [], {});
-    expect(out.text).toBe(`id=7a4ff4d7-edbe-48d9-9e4d-b123456fe689 key=bmr%2Fposts%2F1734567890_M0K.png 연락처 ${NUMBER_MASK}. 학번 ${NUMBER_MASK}`);
+    expect(out.text).toBe(`id=7a4ff4d7-edbe-48d9-9e4d-b123456fe689 key=bmr%2Fposts%2F1734567890_M0K.png 연락처 [연락처1]. 학번 ${NUMBER_MASK}`);
   });
 
   test("Alter's chat safety block is left out of the outside AI's instruction", () => {
