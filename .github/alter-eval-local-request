@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-w-move,ch-w-delete
-code=41029a24bf3b4d0e0fadb71a4ab76edbf5c92d36
-# 옮기기 지우기 (2026-12-30T23:00:19Z)
+/alter-eval set=chat only=ch-w-move,ch-w-delete,ch-m-letter
+code=915d5d68cbaa3b07a4169d910da0506b639002fb
+# 옮기기 지우기 (2026-12-30T23:05:54Z)
