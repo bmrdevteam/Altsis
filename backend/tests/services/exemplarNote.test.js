@@ -1,5 +1,9 @@
 /** 견본은 맞는 부탁에 한 편만 보이고, 견본의 이름이 결과에 새면 짚는다. */
-import { exemplarKind, exemplarLeaks, exemplarNote } from "../../src/alter/core/exemplars.js";
+import {
+  exemplarKind,
+  exemplarLeaks,
+  exemplarNote,
+} from "../../src/alter/core/exemplars.js";
 import { loadDocTemplate } from "../../src/alter/tools/lib/docTemplate.js";
 import { loadToolPrereadParts } from "../../src/alter/agent/toolPrereads.js";
 
@@ -17,13 +21,21 @@ test.each([
 
 test("견본은 끝까지 실린다", async () => {
   const said = "독서 캠프 결과 보고서 써 줘";
-  const { facts } = await loadToolPrereadParts({ ctx: { user: null }, message: said, tools: [{ name: "write_document", preread: loadDocTemplate }] });
+  const { facts } = await loadToolPrereadParts({
+    ctx: { user: null },
+    message: said,
+    tools: [{ name: "write_document", preread: loadDocTemplate }],
+  });
   expect(facts).toContain("</견본>");
   expect(facts.length).toBeLessThan(8000);
 });
 
 test("견본의 이름은 받은 적이 없을 때만 샌 것이다", () => {
-  expect(exemplarLeaks("장소: 솔내천 생태공원", "체험학습 보고서 써 줘")).toHaveLength(1);
-  expect(exemplarLeaks("장소: 솔내천 생태공원", "솔내천 체험학습 보고서 써 줘")).toEqual([]);
+  expect(
+    exemplarLeaks("장소: 솔내천 생태공원", "체험학습 보고서 써 줘"),
+  ).toHaveLength(1);
+  expect(
+    exemplarLeaks("장소: 솔내천 생태공원", "솔내천 체험학습 보고서 써 줘"),
+  ).toEqual([]);
   expect(exemplarLeaks("장소: 도서관")).toEqual([]);
 });

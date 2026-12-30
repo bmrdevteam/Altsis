@@ -7,21 +7,37 @@ import { readFileSync } from "node:fs";
 import { docKindOf, readerNoteOf } from "./docSkeletons.js";
 
 const KINDS = ["report", "parent-letter", "lesson-plan"];
-const read = (kind) => JSON.parse(readFileSync(new URL(`../../data/exemplars/${kind}.json`, import.meta.url), "utf8"));
-const EXEMPLARS = Object.freeze(Object.fromEntries(KINDS.map((kind) => [kind, read(kind)])));
+const read = (kind) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../data/exemplars/${kind}.json`, import.meta.url),
+      "utf8",
+    ),
+  );
+const EXEMPLARS = Object.freeze(
+  Object.fromEntries(KINDS.map((kind) => [kind, read(kind)])),
+);
 
 const cell = (text) => String(text).split("\n").join("<br>");
 const row = (cells) => `| ${cells.map(cell).join(" | ")} |`;
-const grid = (head, rows) => [row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
+const grid = (head, rows) =>
+  [row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
+const pairs = (title, rows) =>
+  [title, "| --- | --- |", ...rows.map(row)].join("\n");
 const DRAW = {
   text: ({ text }) => text,
   heading: ({ text }) => `## ${text}`,
-  facts: ({ rows }) => grid(["항목", "내용"], rows),
+  facts: ({ rows }) => pairs("| 항목 | 내용 |", rows),
   table: ({ head, rows }) => grid(head, rows),
   list: ({ items }) => items.map((item) => `- ${item}`).join("\n"),
-  note: ({ title, lines }) => [`**${title}**`, ...lines.map((line) => `- ${line}`)].join("\n"),
-  cards: ({ items }) => items.map(({ title, text }) => `- **${title}**: ${text}`).join("\n"),
-  slip: ({ title, lead, rows, ask }) => [`---\n## ${title}`, grid(["항목", "적는 곳"], rows), lead, ask].join("\n\n"),
+  note: ({ title, lines }) =>
+    [`**${title}**`, ...lines.map((line) => `- ${line}`)].join("\n"),
+  cards: ({ items }) =>
+    items.map(({ title, text }) => `- **${title}**: ${text}`).join("\n"),
+  slip: ({ title, lead, rows, ask }) =>
+    [`---\n## ${title}`, pairs("| 항목 | 적는 곳 |", rows), lead, ask].join(
+      "\n\n",
+    ),
   sign: ({ date, from }) => `${date}\n\n**${from}**`,
   raw: ({ markdown }) => markdown,
 };
@@ -29,7 +45,11 @@ const DRAW = {
 /** 견본을 모델이 쓰는 것과 같은 마크다운으로. */
 export const exemplarText = (kind) => {
   const { title, meta, blocks } = EXEMPLARS[kind].content;
-  return [`# ${title}`, meta.join(" · "), ...blocks.map((block) => DRAW[block.kind](block))].join("\n\n");
+  return [
+    `# ${title}`,
+    meta.join(" · "),
+    ...blocks.map((block) => DRAW[block.kind](block)),
+  ].join("\n\n");
 };
 
 /** 이 부탁에 보여 줄 견본의 종류. 없으면 "". 한 보호자에게 보내는 글은 가정통신문과 꼴이 달라 뺀다. */
@@ -49,8 +69,16 @@ export const exemplarNote = (request) => {
   return `이번 문서와 같은 종류의 잘 쓴 견본(${name})입니다. ${RULE}\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${exemplarText(kind)}\n</견본>`;
 };
 
-const MADE_UP = [...new Set(Object.values(EXEMPLARS).flatMap(({ madeUp }) => madeUp))];
+const MADE_UP = [
+  ...new Set(Object.values(EXEMPLARS).flatMap(({ madeUp }) => madeUp)),
+];
 
 /** 견본의 지어낸 이름이 결과에 새어 나왔는가. 사용자가 말한 이름이면 새어 나온 것이 아니다. */
 export const exemplarLeaks = (text, given = "") =>
-  MADE_UP.filter((name) => String(text || "").includes(name) && !String(given || "").includes(name)).map((name) => `「${name}」 견본에 있던 이름이고 받은 적이 없음. 빼거나 받은 값으로 바꿈`);
+  MADE_UP.filter(
+    (name) =>
+      String(text || "").includes(name) && !String(given || "").includes(name),
+  ).map(
+    (name) =>
+      `「${name}」 견본에 있던 이름이고 받은 적이 없음. 빼거나 받은 값으로 바꿈`,
+  );
