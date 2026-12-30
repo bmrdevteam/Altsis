@@ -1,3 +1,3 @@
-/alter-eval set=forms only=tf-purchase-fix,tf-no-approver,tf-wrong-sum,tf-attach,rq-trip-car,rq-report
+/alter-eval set=teacher only=tc-draft-purchase,tc-draft-mismatch
 code=ef26bcbb2be2d621ff4a6c6a23e771d25d940c99
-# 양식 채워 내기 스킬 (2026-12-30T12:53:29Z)
+# 양식 채워 내기 스킬 (2026-12-30T12:57:56Z)
