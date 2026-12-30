@@ -100,10 +100,10 @@ const settle = async (ctx, last) => {
   return null;
 };
 
-const toolCtx = ({ ctx, message, history, priorDoc }) => ({
+const toolCtx = ({ ctx, message, history, priorDoc, facts = {} }) => ({
   ...ctx,
   ...(priorDoc ? { priorDoc } : {}),
-  turnFacts: {},
+  turnFacts: { ...facts },
   message,
   userMessage: message,
   heard: heardText(history),
@@ -169,9 +169,9 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
  * 문서 스킬이 새로 쓴 글을 write_document와 같은 확인(셈·요일·배점·부탁한 항목·분량)에 건다. 틀렸으면 그 줄만 고친다.
  * 확인이 다른 도구를 가리키거나 고치지 못했으면 쓴 글을 그대로 돌려준다.
  */
-export const checkedDoc = async ({ prepared, draft, complete }) => {
+export const checkedDoc = async ({ prepared, draft, complete, facts }) => {
   const { message, history } = prepared.input;
-  const ctx = toolCtx({ ctx: prepared.ctx, message, history });
+  const ctx = toolCtx({ ctx: prepared.ctx, message, history, facts });
   const doc = { title: draft.title, content: draft.content };
   const out = await writeDocument.handler(ctx, doc);
   if (out?.draft) return { draft: { ...draft, title: out.draft.title, content: out.draft.content }, usage: null };

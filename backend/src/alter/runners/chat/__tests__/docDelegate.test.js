@@ -28,7 +28,8 @@ test.each([
 });
 
 test.each([
-  ["낼 양식이 있는 품의", turn("과학실 물품 구입 품의서 써 줘")],
+  ["낼 양식을 확인하지 못한 품의", turn("과학실 물품 구입 품의서 써 줘")],
+  ["신청", turn("현장체험학습 신청서 써 줘. 4월 16일 금요일")],
   ["활동", turn("일차함수 퀴즈 활동 만들어 줘")],
   ["영어로 쓸 글", turn("가정통신문을 영어로 써 줘. 4월 16일 휴업")],
   ["템플릿을 말함", turn("보고서 템플릿으로 써 줘")],
@@ -128,4 +129,52 @@ test("비운 칸의 이름", () => {
   expect(
     blanksIn("- **준비물**: (선생님이 채움)\n| 단원 | (선생님이 채움) |\n본문"),
   ).toEqual(["준비물", "단원"]);
+});
+
+describe("기안·품의", () => {
+  const MEMO = "진로 특강 외부 강사 초빙 계획 기안 써 줘. 1월 26일 화요일 13:30, 2학년 62명, 시청각실.";
+  const school = () => ({
+    academyId: "a",
+    school: { _id: "s" },
+    deps: { templates: async () => [], writingRules: async () => ({ title: "작성법", text: "날짜는 온점으로 쓴다." }) },
+  });
+  const formal = { form: { _id: "f", title: "진로 특강 기안", fields: [] }, board: { _id: "b", name: "결재" }, check: { allowed: true } };
+
+  test("종류를 안다", () => {
+    expect(delegableKind(turn(MEMO))).toBe("approval");
+    expect(delegableKind(turn("현장체험학습 실시 계획 내부결재 기안문 써 줘. 1월 21일 목요일"))).toBe("approval");
+    expect(delegableKind(turn("학부모 연수 운영 품의서 써 줘. 1월 20일 수요일"))).toBe("proposal");
+    expect(delegableKind(turn("평가 시기 안내문 써 줘"))).not.toBe("approval");
+  });
+
+  test("낼 양식이 없을 때만 맡긴다", async () => {
+    const pairs = jest.spyOn(await import("../../../tools/lib/filingForms.js"), "loadFilingPairs");
+    const ask = async (forms) => {
+      pairs.mockResolvedValue(forms);
+      return delegatesDoc({ prepared: turn(MEMO, { ctx: school() }), complete: says(true, false) });
+    };
+    const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+    const adminForms = jest.spyOn(await import("../../../tools/lib/adminForms.js"), "adminFormNoResponses").mockResolvedValue(null);
+    const elsewhere = jest.spyOn(await import("../../../tools/lib/adminForms.js"), "adminFormElsewhere").mockResolvedValue(null);
+    expect(await ask([])).toMatchObject({ yes: true });
+    expect(await ask([formal])).toMatchObject({ yes: false, miss: "doc:form" });
+    pairs.mockRejectedValue(new Error("down")); // 확인하지 못했으면 에이전트가 찾는다
+    expect((await delegatesDoc({ prepared: turn(MEMO, { ctx: school() }), complete: says(true, false) })).yes).toBe(false);
+    [pairs, templates, adminForms, elsewhere].forEach((one) => one.mockRestore());
+  });
+
+  test("기안의 꼴과 학교 작성 규칙을 함께 보내고, 양식이 없다고 알린다", async () => {
+    const seen = [];
+    const dispatch = async (args) => {
+      seen.push(args.ctx.pageContext.sourceText);
+      return { text: "만들었습니다.", draft: { kind: "document", title: "기안", content: "본문" } };
+    };
+    const out = await writeDelegated({ prepared: turn(MEMO, { ctx: school() }), skillGate: {}, dispatch });
+    expect(seen[0]).toContain("[기안·공문의 꼴]");
+    expect(seen[0]).toContain("날짜는 온점으로 쓴다.");
+    expect(out.text).toContain("결재 양식이 보드에 없어");
+    const letter = await writeDelegated({ prepared: turn("도서관에 보낼 협조 공문 써 줘", { ctx: school() }), skillGate: {}, dispatch });
+    expect(seen[1]).toContain("날짜는 온점으로 쓴다.");
+    expect(letter.text).not.toContain("결재 양식");
+  });
 });

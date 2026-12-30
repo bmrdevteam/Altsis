@@ -228,3 +228,26 @@ describe("runChatAgent: 기안문 빠진 사실 먼저 묻기(#2291)", () => {
     expect(result.text).toBe(result.ask.question);
   });
 });
+
+describe("낼 양식이 없는 기안", () => {
+  test("규칙이 응답 초안으로 읽어도 응답 화면 밖이면 문서 스킬에 맡길지 먼저 묻는다", async () => {
+    const spies = [
+      jest.spyOn(await import("../../../tools/lib/filingForms.js"), "loadFilingPairs").mockResolvedValue([]),
+      jest.spyOn(await import("../../../tools/lib/adminForms.js"), "adminFormNoResponses").mockResolvedValue(null),
+      jest.spyOn(await import("../../../tools/lib/adminForms.js"), "adminFormElsewhere").mockResolvedValue(null),
+      jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false),
+    ];
+    const asked = [];
+    await runChatAgent({
+      ...teacher,
+      message: "진로 특강 외부 강사 초빙 계획 기안 써 줘. 1월 26일 화요일 13:30, 2학년 62명, 시청각실, 강사료 20만 원.",
+      planComplete: async ({ system }) => {
+        asked.push(system);
+        return { text: "{}", usage: usage(1) };
+      },
+      generate: async () => ({ text: "확인했습니다.", toolCalls: [], usage: usage(1) }),
+    });
+    expect(asked[0]).toContain("「내부결재 기안문」 한 편");
+    spies.forEach((one) => one.mockRestore());
+  });
+});
