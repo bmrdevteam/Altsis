@@ -23,7 +23,7 @@ const NAMED = Object.freeze([
   { kind: "exam", word: "평가지", also: "", not: "평가지표" },
   { kind: "exam", word: "형성평가", also: "문항" },
   { kind: "exam", word: "지필", also: "문항" },
-  { kind: "exam", word: "객관식", also: "문항" },
+  { kind: "exam", word: "객관식", also: "" },
   { kind: "worksheet", word: "활동지", also: "" },
   { kind: "worksheet", word: "학습지", also: "" },
   // 「강의계획서」·「교육과정 운영 계획」은 하루 행사와 꼴이 다르다. 행사·대회·체험학습이라고 말한 것만.

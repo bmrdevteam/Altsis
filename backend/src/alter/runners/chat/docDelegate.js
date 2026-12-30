@@ -33,8 +33,9 @@ import { replyWhy } from "./replyWhy.js";
 const SKILL = "document-draft";
 const TEMPLATE = "템플릿";
 const BLANK = "(선생님이 채움";
-const MAX_TOKENS = 200;
-const TIMEOUT_MS = 6000;
+/** 답은 짧지만 갈래를 가르는 생각도 이 안에 든다. 200에서는 부탁이 여럿인 말에서 끊겨 에이전트로 넘어갔다(2026-12-30 tc-test-rubric 38 Alt). */
+const MAX_TOKENS = 700;
+const TIMEOUT_MS = 9000;
 const MAX_BLANKS = 6;
 
 const PARTS_MAX = 3;
@@ -95,6 +96,9 @@ const ANY_DOC_NAME = "보이거나 나눠 주거나 보낼 글(읽기 자료, �
 /** 글에 날짜나 교실이 나오기만 해도 잡히는 갈래. 일정을 넣거나 보드에 올리라는 말은 판단하는 호출이 가린다. */
 const WORDS_ONLY = ["schedule", "classroom", "board"];
 
+/** 결석한 사람 수를 적은 「결과 보고서」는 결석계가 아니다. 보고서라고 말했으면 낼 양식이 아니라 문서다. */
+const filesPaper = (message) => isFilingRequest(message) && docKindOf(message) !== "report";
+
 const inKorean = (message) => requestLanguage(message) === "ko";
 
 /** 첨부·열린 문서·누르지 않은 카드가 있거나 다른 일이 섞인 턴은 에이전트가 읽고 한다. 앞 문서가 있는지는 따로 본다. */
@@ -128,7 +132,7 @@ export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   if (isBriefRequest(message)) return "";
   const kind = docKindOf(message);
   // 조퇴·결석계 같은 신청은 문서로 써도 낼 수 없으니 기안·품의만 맡긴다.
-  if (isFilingRequest(message) && !(FILED.includes(kind) && writesFiling(message))) return "";
+  if (filesPaper(message) && !(FILED.includes(kind) && writesFiling(message))) return "";
   if (kind) return kind;
   return givenText({ input, ctx }, message) || (wordsOnly({ input, ctx }, message, GIVEN_WORDS) ? ANY_DOC : "");
 };
@@ -137,7 +141,7 @@ const DESIGNED = "<";
 /** 이번 말이 앞 문서를 두고 한 일이면 그 문서. 무엇을 하라는 말인지는 docEdit.js의 호출이 가린다. */
 export const editableDoc = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
-  if (!plainDocTurn({ input, ctx }, message) || !inKorean(message) || isFilingRequest(message)) return null;
+  if (!plainDocTurn({ input, ctx }, message) || !inKorean(message) || filesPaper(message)) return null;
   const doc = priorDocFromHistory(input.history, message);
   if (!asksToChange(message) && !mayEditDoc(message, doc)) return null;
   // 한 답에 문서를 여럿 만든 뒤의 말은 둘 다 고치라는 말일 수 있다. 여러 문서를 고치는 것은 에이전트가 한다.
@@ -150,7 +154,7 @@ const partsOf = (names, least = 2) => {
   return parts.length >= least && parts.length <= PARTS_MAX ? parts : [];
 };
 /** 묶음 가운데 하나라도 결재 글이거나 학교 템플릿이 있는 종류면 에이전트가 한다. */
-const partsShape = async (ctx, parts) => {
+export const partsShape = async (ctx, parts) => {
   const kinds = parts.map((name) => docKindOf(name)).filter(Boolean);
   if (kinds.some((kind) => FILED.includes(kind))) return "form";
   return (await Promise.all(kinds.map((kind) => hasSchoolTemplate(ctx, kind)))).some(Boolean) ? "template" : "";
@@ -257,7 +261,7 @@ const writeOne = async ({
   const reader = readerNoteOf(message); // 보호자·한국어가 서툰 사람에게 보낼 글이면 쓰는 법
   const filed = FILED.includes(docKindOf(message));
   const official = filed || writesOfficial(message) ? await officialGuide({ ...prepared.ctx, message, userMessage: message }) : "";
-  const given = part ? partNote(part, prepared.input.message) : delegableKind(prepared) === GIVEN ? GIVEN_NOTE : "";
+  const given = part ? part.note || partNote(part, prepared.input.message) : delegableKind(prepared) === GIVEN ? GIVEN_NOTE : "";
   const talk = [official, given, talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
   const ctx = withConversation(SKILL, prepared.ctx, talk);
   try {
@@ -279,6 +283,9 @@ const writeOne = async ({
     return null; // 스킬이 실패해도 사용자의 일은 끝나야 한다. 오류는 스킬이 사용 기록에 남긴다.
   }
 };
+
+/** 이름과 바탕(note)을 정해 준 문서 한 편(dataDelegate.js). */
+export const writePart = writeOne;
 
 /** 문서 스킬로 쓴다. 따로 쓸 문서가 여럿이면(parts) 저마다 불러 한 답에 묶는다. 한 편이라도 못 쓰면 null. */
 export const writeDelegated = async ({ parts, activity, ...args }) => {
