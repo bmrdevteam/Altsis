@@ -32,6 +32,17 @@ describe("contract", () => {
     expect(out.masked).toBe(3);
     expect(restoreAliases(out.text, out.aliases)).toContain("김철수(김철수)");
   });
+
+  test("mail addresses become aliases across calls, whole even when they hold a login id, and are restored", () => {
+    const people = peopleList([{ name: "김철수", userId: "chulsoo01", role: "student" }]);
+    const aliases = {};
+    const first = hideOutgoing("문의:camp@school.kr, 김철수 chulsoo01@school.kr(camp@school.kr)", people, aliases);
+    expect(first.text).toBe("문의:[이메일1], 학생1 [이메일2]([이메일1])");
+    expect(first.masked).toBe(4);
+    const next = hideOutgoing("[이메일3]은 앞 요청에서 남은 글. nurse@school.kr", people, aliases);
+    expect(next.text).toBe("[이메일3]은 앞 요청에서 남은 글. [이메일4]");
+    expect(restoreAliases(first.text, aliases)).toBe("문의:camp@school.kr, 김철수 chulsoo01@school.kr(camp@school.kr)");
+  });
 });
 
 describe("people", () => {

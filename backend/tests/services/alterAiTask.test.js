@@ -91,6 +91,28 @@ describe("phone check 2026-12-20", () => {
   });
 });
 
+describe("메일 주소", () => {
+  const MAIL = "camp@school.kr";
+
+  test("요청문, 첨부 파일, 제목 어디에도 나가지 않고, 문서 답에서는 되돌아온다", async () => {
+    const context = { attachments: [{ kind: "text", name: "일정.txt", text: `담당 ${MAIL}` }, { kind: "text", name: "긴.txt", text: `${MAIL} ${"가".repeat(PART_MAX)}` }] };
+    const out = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: `문의는 ${MAIL}`, context }, deps);
+    expect(JSON.stringify(out.aiTask)).not.toContain(MAIL);
+    expect(out.aiTask.text).toContain("문의는 [이메일1]");
+    expect(out.aiTask.files[0].text).toContain("[이메일1]");
+    const back = await readAiTaskAnswer({ ...base, task: { kind: "document", title: "안내" }, text: "[Altsis #K7Q2M]\n# 안내\n\n문의: [이메일1]", replay: out.aiTaskReplay });
+    expect(back.result.draft.content).toContain(`문의: ${MAIL}`);
+  });
+
+  test("활동 답에서도 되돌아오고, 바깥 AI가 지어낸 주소는 가린다", async () => {
+    const out = await buildAiTaskTurn({ ...base, mode: { kind: "activity" }, message: `신청 활동. 문의는 ${MAIL}` }, deps);
+    const answer = `[Altsis #K7Q2M]\n${JSON.stringify({ title: "신청", description: "문의 [이메일1], made@up.com", fields: [{ label: "이름", type: "text" }] })}`;
+    const attach = async ({ draft }) => ({ draft, confirmation: { id: "c1" } });
+    const back = await readAiTaskAnswer({ ...base, task: { kind: "activity", title: "신청" }, text: answer, replay: out.aiTaskReplay }, { attach });
+    expect(back.result.draft.description).toBe(`문의 ${MAIL}, [이메일]`);
+  });
+});
+
 describe("readAiTaskAnswer", () => {
   test("document answer becomes a document draft card marked as from outside", async () => {
     const out = await readAiTaskAnswer({ ...base, task: { kind: "document", title: "안내" }, text: "[Altsis #K7Q2M]\n# 체험학습 안내\n\n학부모님께." });

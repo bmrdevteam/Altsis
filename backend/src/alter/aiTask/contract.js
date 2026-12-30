@@ -7,10 +7,11 @@
  *
  * 계약:
  * - 요청 번호(code)는 사람이 읽기 쉬운 5글자다. 답변 첫 줄의 「[Altsis #코드]」로 어느 요청의 답인지 안다.
- * - 밖으로 나가는 글(요청문·작성 규칙·고칠 내용)은 이 학기 학생 이름과 사람을 가리키는 숫자를 가린다.
+ * - 밖으로 나가는 글(요청문·작성 규칙·고칠 내용)은 이 학기 학생 이름, 메일 주소, 사람을 가리키는 숫자를 가린다.
  * - 돌아온 글은 바깥 AI가 쓴 자료다. 초안 카드로만 놓이고 선생님이 확인을 눌러야 저장된다.
  */
 import crypto from "crypto";
+import { SENSITIVE_PATTERNS } from "../core/safety.js";
 import { hidePeople, restoreAliases } from "./people.js";
 
 /**
@@ -68,19 +69,43 @@ export const answerCodeIn = (text) => {
 const ID_LIKE = /(?<![\w./%:=+-])(?:\d{2,4}-\d{3,4}-\d{4}|\d{6}-\d{7}|\d{6,})(?![\w/%+-]|\.\w)/g;
 export const NUMBER_MASK = "(숫자 가림)";
 
+const MAIL = SENSITIVE_PATTERNS.find(({ name }) => name === "email").regex;
+/** 글에 이미 적힌 메일 별칭. 「」 안의 것은 안내 줄(request.js NAME_LINE)이 든 예라 세지 않는다. */
+const MAIL_ALIAS = /(?<!「)\[이메일\d+\]/g;
+
+/** 메일 주소를 별칭(「[이메일1]」)으로. 답을 받으면 이름과 같은 표로 되돌린다. */
+const hideMails = (text, aliases) => {
+  const raw = String(text ?? "");
+  const used = new Set([...Object.values(aliases), ...(raw.match(MAIL_ALIAS) || [])]);
+  let masked = 0;
+  const out = raw.replace(MAIL, (mail) => {
+    masked += 1;
+    if (!aliases[mail]) {
+      let n = 1;
+      while (used.has(`[이메일${n}]`)) n += 1;
+      aliases[mail] = `[이메일${n}]`;
+      used.add(aliases[mail]);
+    }
+    return aliases[mail];
+  });
+  return { text: out, masked };
+};
+
 /**
- * 나가는 글에서 사람(이름·아이디)을 별칭으로, 사람을 가리키는 숫자를 「(숫자 가림)」으로 바꾼다.
+ * 나가는 글에서 사람(이름·아이디)과 메일 주소를 별칭으로, 사람을 가리키는 숫자를 「(숫자 가림)」으로 바꾼다.
+ * 메일을 먼저 가린다. 아이디가 든 메일(chulsoo01@…)의 아이디만 바뀌면 나머지 주소가 그대로 나간다.
  * 별칭 표(aliases)는 서버에만 두고 답을 받을 때 restoreAliases로 되돌린다(alter/aiTask/people.js).
  * @returns {{ text: string, masked: number, aliases: Record<string, string> }}
  */
 export const hideOutgoing = (text, people = [], aliases = {}) => {
-  const named = hidePeople(text, people, aliases);
+  const mails = hideMails(text, aliases);
+  const named = hidePeople(mails.text, people, aliases);
   let numbers = 0;
   const out = named.text.replace(ID_LIKE, () => {
     numbers += 1;
     return NUMBER_MASK;
   });
-  return { text: out, masked: named.masked + numbers, aliases: named.aliases };
+  return { text: out, masked: mails.masked + named.masked + numbers, aliases: named.aliases };
 };
 
 export { restoreAliases };

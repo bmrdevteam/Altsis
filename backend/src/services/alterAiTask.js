@@ -62,7 +62,7 @@ const schoolPeople = async (academyId, seasonId) => {
 };
 
 /** 가린 곳 안내(요청을 만든 뒤 한 줄). */
-const hiddenNote = (masked) => (masked ? ` 사람 이름·아이디·번호 ${masked}곳을 「학생1」처럼 바꿔 실었어요. 답을 받으면 원래 이름으로 되돌려요.` : "");
+const hiddenNote = (masked) => (masked ? ` 사람 이름·아이디·메일·번호 ${masked}곳을 「학생1」처럼 바꿔 실었어요. 이름과 메일은 답을 받으면 되돌려요.` : "");
 
 /** 학교 지침(스킬에 연결한 학교 라이브러리 지침, 없으면 기본 지침). 못 읽어도 요청은 만든다. */
 const schoolGuidelines = async (academyId, seasonId, kind) => {
@@ -199,13 +199,13 @@ export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, me
 export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId, partial = null, image = "", replay = null, conversationId = "", timeZone }, deps = {}) => {
   const kind = await readKindAnswer({ academyId, user, task, text, image, replay, conversationId }, deps);
   if (kind) return kind;
-  const raw = restoreAliases(String(text ?? ""), replay?.aliases); // 바꿔 보낸 사람 이름을 되돌린다
+  const raw = restoreAliases(String(text ?? ""), replay?.aliases); // 바꿔 보낸 사람 이름과 메일을 되돌린다
   const refine = task?.revise === "screen";
   if (task?.kind === "activity") {
     const parsed = parseActivityDraftResponse(cleanAnswer(raw));
     if (!parsed) return { error: "활동 JSON을 찾지 못했어요. 앱의 답변 전체를 복사했는지 봐 주세요." };
     const formType = parsed.settings?.quizMode ? "quiz" : "general";
-    const draft = normalizeActivityDraft(parsed, { formType, zone: timeZone }); // 시간대 없는 열림·마감 시각은 학교 시간대로(없으면 서울)
+    const draft = normalizeActivityDraft(parsed, { formType, zone: timeZone, known: Object.keys(replay?.aliases || {}).join("\n") }); // 시간대 없는 열림·마감 시각은 학교 시간대로(없으면 서울)
     if (!draft.fields?.length) return { error: "활동 문항을 읽지 못했어요. 앱에 작성 규칙의 모양대로 다시 달라고 해 주세요." };
     const full = { kind: "activity", writeMode: refine ? "refine" : "create", formType, title: draft.title || task.title, description: draft.description, fields: draft.fields, settings: draft.settings, rubrics: draft.rubrics, source: "aiTask" };
     const read = activityRead(full);
