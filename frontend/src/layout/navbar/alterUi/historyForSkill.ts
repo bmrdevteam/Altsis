@@ -30,6 +30,7 @@ export { draftBodyForHistory };
 /**
  * 요청 Skill에 맞게 history를 줄여 문맥 오염을 막는다.
  * - chat: 최근 20개(답 깊이를 위해 580c909d에서 올린 한도). 이전 초안·점검 결과는 `[이전 ○○ 결과] 요약 200자`로 줄인다.
+ * - agent: 다른 스킬의 말까지 모두, 오래된 말은 줄여서.
  * - 그 외: 같은 skill과 chat 메시지만 최근 8개.
  * 결과는 `{ role, content }`뿐이라 설정 카드(`setup`)는 LLM 문맥에 들어가지 않는다.
  */
@@ -93,13 +94,14 @@ export const buildHistoryForSkill = (
     return rows.slice(-20).map(({ role, content }) => ({ role, content }));
   }
 
+  // 에이전트는 여러 턴에 걸친 일을 이어 가고 되돌아본다. 오래된 말은 줄이되 빠뜨리지 않는다(#718).
+  // 다른 스킬이 만든 초안도 남긴다: 평가 초안 뒤 「문새벽 것만 줄여 줘」 다음에 「남구름도」라고 하면 그 초안이 빠져 있었다(2026-12-30).
+  if (skill === "agent") return agentHistoryWindow(rows);
   // draft/채점: 동일 skill + chat 위주, 짧게
   // 바로 앞 주고받음은 스킬이 달라도 남긴다: 에이전트가 되물은 말에 「응답」 모드로 답하면, 그 물음이 빠져
   // 서버가 답만 받고 처음 요청(「병원비 기안문」)을 잃었다(#2291 재검증).
   const filtered = rows.filter(
     (m, i) => m.skill === skill || m.skill === "chat" || !m.skill || i >= rows.length - 2
   );
-  // 에이전트는 여러 턴에 걸친 일을 이어 가고 되돌아본다. 오래된 말은 줄이되 빠뜨리지 않는다(#718).
-  if (skill === "agent") return agentHistoryWindow(filtered);
   return filtered.slice(-8).map(({ role, content }) => ({ role, content }));
 };
