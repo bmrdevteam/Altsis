@@ -109,6 +109,10 @@ export const readReads = (text) => {
   }
 };
 
+/** 답에 새어 나온 도구 이름을 지운다. 괄호에 든 것은 통째로, 문장 속의 것은 사람이 읽는 이름으로 바꾼다. */
+export const withoutToolNames = (say, tools) =>
+  tools.reduce((text, { name, label }) => text.replace(new RegExp(`\\s*\\(\`?${name}\`?\\)`, "g"), "").replace(new RegExp(`\`?${name}\`?`, "g"), `「${label}」 조회`), say);
+
 /** 화면에 보이는 단계 글(display)은 모델이 읽을 것이 아니다. */
 const forModel = ({ display, i18n, ask, ...out }) => JSON.stringify(out).slice(0, RESULT_CHARS);
 
@@ -153,7 +157,7 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
     }
     if (act !== "answer" || !say || !results.length) return { usage, why: replyWhy(act === "answer" ? "no-read" : act, reply) };
     const stray = checked ? [] : strayNumbers(say, [opening, ...results].join("\n"));
-    if (!stray.length) return { text: say, usage, toolNames: used, readStudentData: facts.studentData === true };
+    if (!stray.length) return { text: withoutToolNames(say, reads.tools), usage, toolNames: used, readStudentData: facts.studentData === true };
     checked = true;
     back(`답에 적은 수 가운데 읽은 결과에 없는 것: ${stray.slice(0, 8).join(", ")}. 결과의 값을 더하거나 뺀 것이면 셈을 다시 확인하고, 아니면 고쳐 <<<ANSWER>>>부터 다시 쓰세요. 고친 과정은 적지 않습니다.`);
   }

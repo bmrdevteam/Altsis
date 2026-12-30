@@ -1,5 +1,5 @@
 /** 수업 기록을 읽고 답하는 스킬: 무엇을 맡는지는 코드가, 읽기는 도구가, 답은 짧은 호출이 한다. */
-import { answerFromReads, findReads, readReads } from "../readDelegate.js";
+import { answerFromReads, findReads, readReads, withoutToolNames } from "../readDelegate.js";
 
 const pairs = [{ board: { name: "국어" }, form: { title: "문제 해결 보고서" } }];
 const deps = { readableFormPairs: async () => ({ visible: pairs }) };
@@ -54,6 +54,11 @@ test("읽지 않고 답하거나 넘기면 에이전트가 하고, 도구가 되
   expect(await go(['<<<READ>>>\n[{"tool":"read_form_responses"}]'], async () => ({ ask }))).toMatchObject({ text: "어느 활동인가요?", ask });
   const many = '<<<READ>>>\n[{"tool":"read_form_responses"},{"tool":"get_my_todos"}]';
   expect((await go([many, "<<<ANSWER>>>\n남은 일은 없습니다."], async () => ({ ask, summary: "같은 이름이 둘" }))).text).toBe("남은 일은 없습니다.");
+});
+
+test("답에 샌 도구 이름을 지운다", () => {
+  const tools = [{ name: "get_my_courses", label: "내 수업" }];
+  expect(withoutToolNames("담당 수업 목록(get_my_courses)에 없어 `get_my_courses`를 봤습니다", tools)).toBe("담당 수업 목록에 없어 「내 수업」 조회를 봤습니다");
 });
 
 test("표지를 읽는다", () => {
