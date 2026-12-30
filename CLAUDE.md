@@ -32,7 +32,7 @@ yarn test         # Jest test runner
 ### Environment
 - Backend reads `.env` by default, `.env.local` for `yarn local`, `.env.test` for tests
 - Frontend uses `REACT_APP_SERVER_URL` in `.env` (not `REACT_APP_BACKEND_URL`)
-- Requires: Node.js 20 LTS, Yarn 3.2.3
+- Requires: Node.js 24 LTS, Yarn 3.2.3
 
 ## Architecture
 
