@@ -134,6 +134,7 @@ test("비운 칸의 이름", () => {
     blanksIn("- **준비물**: (선생님이 채움)\n| 단원 | (선생님이 채움) |\n본문"),
   ).toEqual(["준비물", "단원"]);
   expect(blanksIn("- **출발**: 오전 10시 (장소: (선생님이 채움))")).toEqual(["장소"]);
+  expect(blanksIn("- 09:55 수업 진행 여부: (선생님이 채움)")).toEqual(["09:55 수업 진행 여부"]);
 });
 
 describe("기안·품의", () => {
@@ -191,6 +192,7 @@ describe("붙여 준 글로 하는 일", () => {
   test.each([
     ["합치기", `두 부서가 낸 안내를 한 장으로 합쳐 줘.${NOTICE}`],
     ["쉬운 말과 영어", `이 안내를 쉬운 한국어로 바꾸고, 영어로도 써 줘.${NOTICE}`],
+    ["작년 계획서를 새 판으로", `작년 계획서야. 올해 것으로 고쳐 줘. 시간은 10시~16시.${PLAN}`],
     ["활동이라는 말이 든 수업안 줄이기", `45분 수업을 30분으로 줄여야 해. 모둠 활동은 살려 줘.${PLAN}`],
   ])("%s", (_name, message) => {
     expect(delegableKind(turn(message))).toBe("given");
@@ -230,10 +232,10 @@ describe("붙여 준 글로 하는 일", () => {
 
 describe("문서를 여러 편 부탁한 말", () => {
   const TWO = "봄 산책 문서를 따로 두 개 만들어 줘. 학부모 안내문(4월 9일 금요일 10시 출발)과 교사용 역할표(인솔 가온, 구급 나린).";
-  const lists = (documents, other = false) => async () => ({ text: JSON.stringify({ documents, activity: "", other, needs_lookup: false }), usage: null });
-  const ask = async (documents, other) => {
+  const lists = (documents, other = false, more = {}) => async () => ({ text: JSON.stringify({ documents, activity: "", other, needs_lookup: false, ...more }), usage: null });
+  const ask = async (documents, other, more) => {
     const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
-    const out = await delegatesDoc({ prepared: turn(TWO), complete: lists(documents, other) });
+    const out = await delegatesDoc({ prepared: turn(TWO), complete: lists(documents, other, more) });
     templates.mockRestore();
     return out;
   };
@@ -243,6 +245,10 @@ describe("문서를 여러 편 부탁한 말", () => {
     expect(await ask(["학부모 안내문"])).toEqual({ yes: true, usage: null });
     expect(await ask(["학부모 안내문", "교사용 역할표"], true)).toMatchObject({ yes: false, miss: "doc:judge-other" });
     expect((await ask(["가", "나", "다", "라"])).yes).toBe(false);
+    expect(await ask([], false, { activity: "인권과 헌법 퀴즈" })).toMatchObject({ yes: false, miss: "doc:judge-activity" });
+    const app = (documents) => ask(documents, false, { web_app: true });
+    expect(await app([])).toMatchObject({ yes: false, miss: "doc:judge-app" });
+    expect(await app(["학부모 안내문"])).toMatchObject({ yes: false, miss: "doc:judge-other" });
     expect(await ask(["학부모 안내문", "운영 품의서"])).toMatchObject({ yes: false, miss: "doc:form" });
   });
 

@@ -1353,7 +1353,10 @@
       "writingSheet": "AI is writing the sheet...",
       "editingDeck": "AI is editing the slides...",
       "writingSite": "AI is writing the homepage...",
-      "editingSite": "AI is editing the homepage..."
+      "editingSite": "AI is editing the homepage...",
+      "calculating": "Working through the numbers...",
+      "readingRecords": "Reading your class records...",
+      "writingApp": "Writing the web app..."
     },
     "summary": {
       "cardReady": "confirmation card ready",

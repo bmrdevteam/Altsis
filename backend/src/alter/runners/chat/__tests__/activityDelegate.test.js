@@ -42,6 +42,9 @@ test("정답이 빠지면 까닭을 주고 다시 받는다. 끝내 안 되거�
 test("앞 카드를 고치는 말이면 앞 카드의 값을 준다", async () => {
   const card = (toolName) => ({ openCard: { id: "c1", items: [{ toolName, input: { ...SURVEY, board: "b".repeat(24) } }] } });
   const prepared = turn("「네」를 「만족」으로 바꿔 줘", { page: card("create_activity") });
+  const exam = turn("형성평가 퀴즈 3문항 만들어 줘");
+  expect(findActivity({ prepared: exam })).toBeNull();
+  expect(findActivity({ prepared: exam, made: true })).toEqual({ prior: null }); // 앞의 판단이 활동이라고 했다
   const found = findActivity({ prepared });
   const { complete, seen } = says(reply({ ...SURVEY, questions: [{ ...SURVEY.questions[0], options: ["만족", "아니요"] }] }));
   expect((await makeActivity({ prepared, complete, prior: found.prior })).confirmation).toBeTruthy();

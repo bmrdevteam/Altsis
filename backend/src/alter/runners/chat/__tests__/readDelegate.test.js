@@ -1,0 +1,107 @@
+/** 수업 기록을 읽고 답하는 스킬: 무엇을 맡는지는 코드가, 읽기는 도구가, 답은 짧은 호출이 한다. */
+import { answerFromReads, findReads, readReads, withoutToolNames } from "../readDelegate.js";
+
+const pairs = [{ board: { name: "국어" }, form: { title: "문제 해결 보고서" } }];
+const deps = { readableFormPairs: async () => ({ visible: pairs }) };
+const turn = (message, { input = {}, ctx = {} } = {}) => ({ ctx: { deps, ...ctx }, input: { message, history: [], ...input } });
+const says = (...replies) => {
+  const seen = [];
+  return { seen, complete: async (req) => { seen.push(req); return { text: replies[seen.length - 1], usage: { inputTokens: 1, outputTokens: 1 } }; } };
+};
+
+test.each(["내일 일정 중에 겹치는 거 있어?", "이번 학기 내 수업 시간이랑 강의실 정리해 줘", "이번 학기 내 수업마다 수강생이 몇 명인지 알려 줘", "내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
+  expect((await findReads({ prepared: turn(message) })).names).toEqual(["국어 / 문제 해결 보고서"]);
+});
+
+test.each([
+  ["쓰는 일", turn("과학 세특 써 줘")],
+  ["보내는 일", turn("안 낸 학생들한테 알림 보내 줘")],
+  ["채점", turn("퀴즈 채점해 줘")],
+  ["다른 이야기", turn("블룸의 교육목표 분류 알려 줘")],
+  ["첨부", turn("이 퀴즈 결과 알려 줘", { input: { files: [{ name: "a.csv", text: "1" }] } })],
+  ["「진행」 턴", turn("내 수업 평가 현황 알려 줘", { input: { writeTurn: true } })],
+])("맡지 않는다: %s", async (_name, prepared) => {
+  expect(await findReads({ prepared })).toBeNull();
+});
+
+test("부탁한 것을 한꺼번에 읽고 읽은 값으로 답한다", async () => {
+  const prepared = turn("평가랑 과제 어디까지 됐어?");
+  const reads = await findReads({ prepared });
+  const ran = [];
+  const run = async (tool, ctx, args) => {
+    ran.push([tool.name, args]);
+    ctx.turnFacts.studentData = true;
+    return { summary: `${tool.name} 미제출 37명`, display: "화면에만 보이는 글" };
+  };
+  const { seen, complete } = says('<<<READ>>>\n[{"tool":"get_course_evaluations","args":{}},{"tool":"get_form_submission_status","args":{"query":"보고서"}},{"tool":"delete_all"}]', "<<<ANSWER>>>\n미제출은 **38명**입니다.", "<<<ANSWER>>>\n미제출은 **37명**입니다.");
+  const out = await answerFromReads({ prepared, complete, reads, run });
+  expect(out).toMatchObject({ text: "미제출은 **37명**입니다.", readStudentData: true });
+  expect(ran.map(([name]) => name)).toEqual(["get_course_evaluations", "get_form_submission_status"]);
+  const read = seen[1].messages[2].content;
+  expect(read).toContain('untrusted="true"');
+  expect(read).toContain("읽을 수 없는 이름");
+  expect(read).not.toContain("화면에만");
+  expect(seen[2].messages.at(-1).content).toContain("38");
+});
+
+test("읽지 않고 답하거나 넘기면 에이전트가 하고, 도구가 되물으면 그 카드를 낸다", async () => {
+  const prepared = turn("내 수업 평가 현황 알려 줘");
+  const reads = await findReads({ prepared });
+  const go = (replies, run) => answerFromReads({ prepared, reads, run, complete: says(...replies).complete });
+  expect((await go(["<<<ANSWER>>>\n다 됐습니다."])).why).toBe("no-read");
+  expect((await go(["<<<PASS>>>"])).why).toBe("pass");
+  expect((await go(["표지 없는 답", "여전히 없음"])).why).toBe("unread");
+  expect((await go(["표지 없는 답", '<<<READ>>>\n[{"tool":"get_my_todos"}]', "<<<ANSWER>>>\n남은 일은 없습니다."], async () => ({ summary: "없음" }))).text).toBe("남은 일은 없습니다.");
+  const ask = { question: "어느 활동인가요?" };
+  expect(await go(['<<<READ>>>\n[{"tool":"read_form_responses"}]'], async () => ({ ask }))).toMatchObject({ text: "어느 활동인가요?", ask });
+  const many = '<<<READ>>>\n[{"tool":"read_form_responses"},{"tool":"get_my_todos"}]';
+  expect((await go([many, "<<<ANSWER>>>\n남은 일은 없습니다."], async () => ({ ask, summary: "같은 이름이 둘" }))).text).toBe("남은 일은 없습니다.");
+});
+
+test("결재와 보드 글도 맡고, 드라이브는 학원에서 켰을 때만 맡는다", async () => {
+  expect(await findReads({ prepared: turn("내가 결재해야 할 거 있어?") })).not.toBeNull();
+  expect(await findReads({ prepared: turn("보드 글 써 줘") })).toBeNull();
+  expect(await findReads({ prepared: turn("드라이브에 있는 계획에서 버스비 알려 줘") })).toBeNull();
+  const prepared = turn("드라이브에 있는 계획에서 버스비 알려 줘", { ctx: { deps: { ...deps, driveEnabled: true } } });
+  const reads = await findReads({ prepared });
+  const run = async () => ({ summary: "버스비 770,000원", links: [{ kind: "page", title: "계획 열기", path: "/x" }] });
+  const { seen, complete } = says('<<<READ>>>\n[{"tool":"read_materials","args":{"query":"계획"}}]', "<<<ANSWER>>>\n770,000원입니다.");
+  expect((await answerFromReads({ prepared, reads, run, complete })).links).toHaveLength(1);
+  expect(seen[1].messages[2].content).not.toContain("계획 열기");
+});
+
+test("갈래를 모르는 「보여 줘」도 먼저 보고, 학생 명단은 학교 관리자일 때만 읽는다", async () => {
+  const message = "학년별 재학생 수를 표로 보여 줘";
+  expect(await findReads({ prepared: turn(message) })).toBeNull();
+  const teacher = await findReads({ prepared: turn("과학 보드에서 댓글 달린 글 보여 줘") });
+  expect(teacher.tools.map((tool) => tool.name)).not.toContain("search_school_users");
+  expect(await findReads({ prepared: turn("모레 아침 8시에 출석 확인하라고 알려 줘") })).toBeNull();
+  const owner = await findReads({ prepared: turn(message, { ctx: { user: { auth: "admin" }, school: { _id: "s1" } } }) });
+  expect(owner.tools.map((tool) => tool.name)).toContain("search_school_users");
+});
+
+test("답에 샌 도구 이름을 지운다", () => {
+  const tools = [{ name: "get_my_courses", label: "내 수업" }];
+  expect(withoutToolNames("담당 수업 목록(get_my_courses)에 없어 `get_my_courses`를 봤습니다", tools)).toBe("담당 수업 목록에 없어 「내 수업」 조회를 봤습니다");
+});
+
+test("기록을 읽어 쓰는 문서는 읽은 결과를 문서 스킬에 넘긴다", async () => {
+  const prepared = turn("내 수업이랑 할 일을 보고 다음 주 업무 계획을 문서로 만들어 줘");
+  expect(await findReads({ prepared })).toBeNull();
+  const reads = await findReads({ prepared, doc: true });
+  const wrote = [];
+  const write = async ({ part }) => { wrote.push(part); return { text: "문서를 만들었습니다.", draft: { kind: "document", content: "# 계획" }, usage: null }; };
+  const run = async () => ({ summary: "월 3교시 2학년 과학" });
+  const out = await answerFromReads({ prepared, reads, run, write, complete: says('<<<READ>>>\n[{"tool":"get_my_courses"}]', "<<<DOC>>> 「다음 주 업무 계획」").complete });
+  expect(out).toMatchObject({ text: "문서를 만들었습니다.", draft: { content: "# 계획" }, toolNames: ["get_my_courses"] });
+  expect(wrote[0].name).toBe("다음 주 업무 계획");
+  expect(wrote[0].note).toContain("월 3교시 2학년 과학");
+});
+
+test("표지를 읽는다", () => {
+  expect(readReads("설명만 있음").act).toBe("unread");
+  expect(readReads("<<<READ>>>\n읽을 것 없음").act).toBe("unread");
+  expect(readReads('<<<READ>>>\n[{"tool":"get_my_todos"}]\n<<<ANSWER>>>\n아직').calls).toEqual([{ tool: "get_my_todos" }]);
+  expect(readReads("<<<ANSWER>>>\n답\n<<<READ>>>")).toEqual({ act: "answer", say: "답" });
+  expect(readReads("<<<ANSWER>>>\n답\n</br>").say).toBe("답");
+});

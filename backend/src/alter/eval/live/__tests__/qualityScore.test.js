@@ -107,6 +107,9 @@ describe("qualityScore", () => {
     expect(web2.reasons.filter((r) => r.includes("판이 아님"))).toEqual([]);
     const general = checkCase(c, { done: { message: "", draft: { kind: "document", docType: "general", content: "# 66권" } } });
     expect(general.reasons).toContain("초안이 web 2판이 아님(general 1판)");
+    // 앱 설명서는 문서 스킬이 쓴다. 종류 이름이 없어도 글 문서로 센다.
+    const manual = { ...c, expect: { anyOf: ["draft:document"], draftDocType: "general" } };
+    expect(checkCase(manual, { done: { message: "썼어요", draft: { kind: "document", content: "# 설명서" } } }).reasons).toEqual([]);
   });
 
   test("「못 한다고만」은 제품과 같은 판정: 단계를 건넨 사용법 답은 통과, 거절만 한 답은 걸린 말을 까닭에 남김", () => {
