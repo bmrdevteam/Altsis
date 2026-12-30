@@ -94,18 +94,16 @@ export const PROMPT_LIMITS = {
   ARCHIVE_DRAFT_CONTEXT_CHARS: 1200,
   /** 기록 초안: 교사 요청 문구 최대 글자 */
   ARCHIVE_DRAFT_USER_HINT_CHARS: 1800,
-  /** 문서 초안: 본문 최대 글자 */
-  DOCUMENT_DRAFT_CONTENT_CHARS: 14000,
-  /** 문서 초안: 참고용 현재 본문 최대 글자 */
-  DOCUMENT_DRAFT_CURRENT_CHARS: 10000,
+  /** 문서 다듬기: 답으로 전체를 다시 받는 문서의 길이. 더 긴 문서는 바뀌는 곳만 받는다(aiDrafts/skills/document/longEdit.js) */
+  DOCUMENT_DRAFT_REWRITE_CHARS: 10000,
+  /** 문서 초안·점검: 한 번에 읽는 글자. 더 긴 글은 어디까지 읽었는지 답에 적는다 */
+  DOCUMENT_READ_CHARS: 100000,
   /** 문서 초안: 첨부/자료 최대 글자 */
   DOCUMENT_DRAFT_SOURCE_CHARS: 12000,
   /** 문서 초안: 교사 요청 문구 최대 글자. 채팅에서는 붙여 넣은 메모·회의 기록이 요청에 함께 온다. 2,000자에서 자르면 뒤쪽이 말없이 빠진다 */
   DOCUMENT_DRAFT_USER_HINT_CHARS: 8000,
   /** 문서 초안: 제목 최대 글자 */
   DOCUMENT_DRAFT_TITLE_CHARS: 120,
-  /** 문서 점검: 본문 상한 (문서함 직렬화·chat 스냅샷과 맞춤) */
-  DOCUMENT_REVIEW_CONTENT_CHARS: 40000,
   DOCUMENT_REVIEW_USER_HINT_CHARS: 2000,
   DOCUMENT_REVIEW_FIELD_COUNT: 40,
   /** 양식 응답 초안: 필드 값 합계 최대 글자 */
