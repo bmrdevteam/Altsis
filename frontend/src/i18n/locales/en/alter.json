@@ -2457,7 +2457,11 @@
       "whoOf": "{{total}} people match “{{query}}”. Who is it?",
       "whoMoreOf": "More than {{total}} people match “{{query}}”. Who is it?",
       "templateWhich": "Several templates match. Which one should I use?",
-      "templateCount": "Matching templates: {{n}}"
+      "templateCount": "Matching templates: {{n}}",
+      "placeEvaluation": "Which course are the evaluations for?",
+      "placeSyllabus": "Which course is the syllabus for?",
+      "placeArchive": "Which student record item should I write?",
+      "placeCount": "There are {{n}} in total. If yours isn't listed, type its name."
     },
     "googleEvents": "Google Calendar events: {{n}}",
     "googleEventsMore": "Google Calendar events: {{n}} (there are more; narrow the period and look again)",
