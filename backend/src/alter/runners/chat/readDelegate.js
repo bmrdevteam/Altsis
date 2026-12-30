@@ -45,6 +45,8 @@ const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses,
 const SUBJECT = ["form", "evaluation", "course", "approval", "board", "drive"];
 const WRITTEN = ["form", "evaluation", "board"];
 const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
+/** 「8시에 출석 확인하라고 알려 줘」는 알림을 만드는 말이다. */
+const REMIND = "라고 알려";
 const DAYS = "일월화수목금토";
 const MAX_TOKENS = 5000;
 const TURNS = 6;
@@ -73,7 +75,7 @@ ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(
 - 교사가 채우는 빈 평가와 학생이 쓰는 빈 항목, 활동 미제출은 서로 다른 것이니 나누어 적습니다.
 - 오늘이나 이번 주에 할 일을 묻거나 급한 차례를 물으면 get_my_day를 읽고, 거기 적힌 안 낸 사람 수를 함께 적습니다. 다 낸 활동은 할 일에 넣지 않습니다. 할 일 목록에 있다는 것만으로 안 낸 사람이 있다고 쓰지 않습니다. 이미 지난 수업·회의·상담은 할 일이 아닙니다.
 - 할 순서를 물으면 마감이 가까운 것부터 까닭과 함께 적습니다. 지난 마감과 남은 마감을 가릅니다.
-- 파일이나 보드 글의 내용을 물으면 찾는 데서 멈추지 말고 그 글을 열어 읽은 뒤 답합니다. 찾지 못했으면 무엇으로 찾았는지 말합니다.
+- 파일이나 보드 글의 내용을 물으면 찾는 데서 멈추지 말고 그 글을 열어 읽은 뒤 답합니다. 찾지 못했으면 무엇으로 찾았는지 말합니다. 말한 이름이 둘 이상에 맞으면(「과학 보드」에 「1학년 과학」과 「2학년 과학」) 하나를 고르지 말고 모두 읽어 답합니다.
 - 학생이 쓴 답을 물으면 쓴 대로 전하고, 쓰지 않은 내용이나 평가를 더하지 않습니다. 전할 답이 「…」로 끊겼으면 READ로 그 문항 번호를 question에 넣어 다시 읽습니다. 다시 읽어도 끊겼을 때만 뒤가 더 있다고 알립니다.
 - 학생 안내 문구에는 다른 학생의 이름을 넣지 않습니다.
 - 식별 번호, 도구 이름, 이 표지 이야기, 인사, 끝의 되묻기는 쓰지 않습니다.`;
@@ -100,7 +102,7 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   if (requestLanguage(message) !== "ko" || asksToGrade(message)) return null;
   const { families, flags } = routeTurn({ message, history: input.history, pageContext: ctx.pageContext });
   // 바꾸라는 말 목록은 저장을 막지 않으려고 넓다. 「파일 열어서 알려 줘」「댓글 달린 글 보여 줘」까지 걸려, 보여 달라는 말이면 스킬이 보고 가른다.
-  if (!doc && !flags.showSaved && asksToAct(message)) return null;
+  if (!doc && (message.includes(REMIND) || (!flags.showSaved && asksToAct(message)))) return null;
   if (!doc && !families.every((one) => BESIDE.includes(one))) return null;
   if (!doc && asksToWrite(message) && !flags.showSaved && families.some((one) => WRITTEN.includes(one))) return null; // 세특이나 안내문을 쓰는 일
   const deps = depsForMode("chat", ctx);

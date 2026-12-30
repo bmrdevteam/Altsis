@@ -75,6 +75,7 @@ test("갈래를 모르는 「보여 줘」도 먼저 보고, 학생 명단은 �
   expect(await findReads({ prepared: turn(message) })).toBeNull();
   const teacher = await findReads({ prepared: turn("과학 보드에서 댓글 달린 글 보여 줘") });
   expect(teacher.tools.map((tool) => tool.name)).not.toContain("search_school_users");
+  expect(await findReads({ prepared: turn("모레 아침 8시에 출석 확인하라고 알려 줘") })).toBeNull();
   const owner = await findReads({ prepared: turn(message, { ctx: { user: { auth: "admin" }, school: { _id: "s1" } } }) });
   expect(owner.tools.map((tool) => tool.name)).toContain("search_school_users");
 });
