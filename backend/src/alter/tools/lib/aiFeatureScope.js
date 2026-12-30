@@ -72,5 +72,14 @@ export const aiFeatureLine = (ctx) => {
   return `${switches}${model}학교 AI 기능은 학교 전체에서 Alter를 끄는 다른 설정이므로 이 요청에 쓰지 않습니다.`;
 };
 
-/** 스위치를 말했는가(AI 모델은 스위치가 아니라 고르는 값이고, 지금 값은 aiModelLine이 말한다). */
-export const namesAiSwitch = (ctx) => namedAiFeatures(ctx).some((name) => name !== MODEL);
+/**
+ * 학원 스위치 하나만 말했는가. 모델이 줄여 쓴 찾는 말(「공개 웹 검색」)이 아니라 사용자 말로 본다. 그 말로 찾으면 활동 공개 설정이 잡혀
+ * 「바꿀 수 있는 것은 활동 공개 여부뿐」이라고 답했다. 스위치 이름을 뺀 나머지 말에 다른 설정이 있으면 원래대로 찾는다.
+ * AI 모델은 스위치가 아니라 고르는 값이고, 지금 값은 aiModelLine이 말한다.
+ */
+export const onlyAiSwitch = (ctx, matchSettings) => {
+  const named = namedAiFeatures(ctx);
+  if (!named.length || named.includes(MODEL)) return false;
+  const rest = named.reduce((text, name) => text.split(compact(name).toLowerCase()).join(" "), compact(ctx.userMessage).toLowerCase());
+  return !matchSettings(rest).length;
+};
