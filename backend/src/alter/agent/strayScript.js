@@ -66,6 +66,7 @@ const SYSTEM = [
 ].join("\n");
 
 /**
+ * 섞인 낱말이 든 줄만 고친다. 문서 전체를 다시 쓰게 하면 다른 글자가 하나라도 달라져 고친 글을 버렸고, 「両손」이 남았다(2026-12-30 tx-lesson-cut).
  * @param {{ text: string, message?: string, generate?: Function|null }} params
  * @returns {Promise<string>} 고친 글, 고칠 수 없으면 원래 글
  */
@@ -74,10 +75,13 @@ export const fixStrayScript = async ({ text: raw, message = "", generate = null 
   const body = strayWords(text, message).length ? useGloss(String(text)) : String(text || "");
   const words = strayWords(body, message);
   if (!words.length || typeof generate !== "function") return body;
+  const lines = body.split("\n");
+  const at = lines.flatMap((line, i) => (words.some((word) => line.includes(word)) ? [i] : []));
+  const bad = at.map((i) => lines[i].trim()).join("\n");
   try {
     const turn = await generate({
       systemInstruction: SYSTEM,
-      messages: [{ role: "user", content: `<words>${words.join(", ")}</words>\n<text>\n${body}\n</text>` }],
+      messages: [{ role: "user", content: `<words>${words.join(", ")}</words>\n<text>\n${bad}\n</text>` }],
       tools: [],
       toolChoice: "none",
       forceFinal: true,
@@ -85,7 +89,9 @@ export const fixStrayScript = async ({ text: raw, message = "", generate = null 
     const fixed = String(turn?.text || "")
       .replace(/^<text>\s*|\s*<\/text>$/g, "")
       .trim();
-    return onlyWordsChanged(body.trim(), fixed, words) ? fixed : body;
+    if (!onlyWordsChanged(bad, fixed, words)) return body;
+    fixed.split("\n").forEach((line, i) => (lines[at[i]] = lines[at[i]].replace(lines[at[i]].trim(), () => line)));
+    return lines.join("\n");
   } catch {
     return body;
   }
