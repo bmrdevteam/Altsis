@@ -195,7 +195,14 @@ export const averageLine = (courses = []) => {
     : ` 점수 평균: ${shown}.`;
 };
 
-const evaluationsResult = async (ctx, rawArgs, seen) => {
+/**
+ * 맡은 수업이 없는 관리자에게 학교 전체 현황을 줄 때 앞에 붙이는 말. 수업 이름만 주고 고르라고 하니 「맡은 수업들의 현황을 보고
+ * 보완할 점을」에 「볼 수 없습니다」로 끝났다(2026-12-30 피클 101묶음).
+ */
+const wholeSchoolLine = (emptyCourses = 0) =>
+  `사용자가 교사로 맡은 수업은 없지만 학교 관리자라, 이 학교 모든 수업의 평가를 보고 초안을 만들어 저장할 수 있습니다. 볼 수 없다고 답하지 말고, 맡은 수업이 없어 학교 전체 수업으로 보였다고 한 줄로 밝힌 뒤 이 현황으로 물음에 답하세요.${emptyCourses ? ` 수강생이 없는 수업 ${emptyCourses}개는 뺐습니다.` : ""} 평가 초안을 써 달라는 말이면 어느 수업인지 아래 이름으로 물으세요. `;
+
+const evaluationsResult = async (ctx, rawArgs, seen, wholeSchool = false) => {
   const gate = await gateTeacher(ctx);
   if (!gate.ok) return { ...gate.error, courses: [], students: [] };
   const schoolId = ctx.school?._id;
@@ -213,30 +220,39 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
       student: rawArgs.student || "",
       includeText: rawArgs.includeText === true,
       schoolWide: readsSchoolCourses(ctx.user, schoolId),
+      wholeSchool,
     });
     if (!found?.courses?.length) {
       const where = readsSchoolCourses(ctx.user, schoolId) ? "내 수업과 이 학교 전체 수업 모두에" : "내가 교사인 수업에";
       if (!found?.courseQuery) {
+        if (wholeSchool) return rawArgs.student ? empty("그 이름의 수강생이 이 학교 이번 학기 수업에 없습니다.") : null;
         const pick = readsSchoolCourses(ctx.user, schoolId) ? await schoolPick(ctx, { schoolId, seasonId }) : { names: [] };
-        if (pick.course) return evaluationsResult(ctx, { ...rawArgs, course: pick.course }, seen);
+        if (pick.course && !rawArgs.student) return evaluationsResult(ctx, { ...rawArgs, course: pick.course }, seen);
+        const whole = pick.names.length ? await evaluationsResult(ctx, rawArgs, seen, true) : null;
+        if (whole) return whole;
         return pick.names.length ? { ...empty(schoolCoursesText(pick.names)), display: "멘토인 수업 없음" } : noneMentored();
       }
       return empty(readLine(`그 이름의 수업이 ${where} 없습니다.`, readsSchoolCourses(ctx.user, schoolId) ? "read.evalNoCourseSchool" : "read.evalNoCourse"));
     }
     seen.reach = found.reach;
+    seen.wholeSchool = wholeSchool;
+    seen.emptyCourses = found.emptyCourses;
     const cut = found.partial === true ? { truncated: true } : {};
     if (found.byStudent) {
+      const line = readLine(`「${found.studentQuery}」 학생이 듣는 ${wholeSchool ? "학교" : "내 멘토"} 수업 ${found.courses.length}개의 평가 현황`, wholeSchool ? "read.evalByStudentSchool" : "read.evalByStudent", { student: found.studentQuery, n: found.courses.length });
       return {
-        summary: readLine(`「${found.studentQuery}」 학생이 듣는 내 멘토 수업 ${found.courses.length}개의 평가 현황`, "read.evalByStudent", { student: found.studentQuery, n: found.courses.length }),
+        summary: line,
+        display: line,
         ...cut,
         courses: withCourseTotals(found.courses),
       };
     }
     if (!found.detail) {
+      const whose = wholeSchool ? "학교 수업" : "멘토 수업";
       const shown =
         found.courses.length < (found.totalCourses || 0)
-          ? `멘토 수업 ${found.totalCourses}개 중 ${found.courses.length}개`
-          : `멘토 수업 ${found.courses.length}개${found.partial ? "(이상)" : ""}`;
+          ? `${whose} ${found.totalCourses}개 중 ${found.courses.length}개`
+          : `${whose} ${found.courses.length}개${found.partial ? "(이상)" : ""}`;
       const ignored = rawArgs.student || rawArgs.includeText ? " 학생 이름과 평가 글은 수업을 하나로 정해야 봅니다." : "";
       const facts = leftFacts(found.courses);
       const table = leftTable(found.courses);
@@ -314,6 +330,8 @@ export default defineTool({
     // 학교 관리자가 맡지 않은 수업을 이름으로 찾았으면(#1179) 결과가 그 사실을 먼저 말한다.
     if (seen.reach !== "school") return out;
     const said = saidOf(out.display); // 「내 수업」 줄의 종류를 「학교 수업」 줄의 종류로
-    return { ...out, summary: `${SCHOOL_REACH_NOTE} ${out.summary}`, ...(out.display ? { display: said?.key === "read.evalNone" ? readLine(String(out.display).replace("내 수업", "학교 수업"), "read.evalSchoolNone", said.params) : said?.parts ? shownParts(String(out.display).replace("내 수업", "학교 수업"), schoolEvalPieces(said.parts)) : String(out.display).replace("내 수업", "학교 수업") } : {}) };
+    const lead = seen.wholeSchool ? wholeSchoolLine(seen.emptyCourses) : `${SCHOOL_REACH_NOTE} `;
+    if (out.display && !String(out.display).includes("내 수업")) return { ...out, summary: `${lead}${out.summary}` };
+    return { ...out, summary: `${lead}${out.summary}`, ...(out.display ? { display: said?.key === "read.evalNone" ? readLine(String(out.display).replace("내 수업", "학교 수업"), "read.evalSchoolNone", said.params) : said?.parts ? shownParts(String(out.display).replace("내 수업", "학교 수업"), schoolEvalPieces(said.parts)) : String(out.display).replace("내 수업", "학교 수업") } : {}) };
   },
 });
