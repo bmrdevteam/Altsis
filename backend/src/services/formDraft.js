@@ -2,7 +2,7 @@
  * 관리자 양식(Form) Alter 스킬 — 파서·정규화
  */
 
-import { assignCellStyle, expandCell } from "./formDraftCells.js";
+import { assignCellStyle, assignTableStyle, assignTextStyle, expandCell } from "./formDraftCells.js";
 
 export const FORM_DRAFT_TYPE_LABELS = {
   timetable: "시간표",
@@ -157,6 +157,7 @@ const compactCell = (cell) => {
   }
   if (cell.placeholder) out.placeholder = String(cell.placeholder);
   assignCellStyle(out, cell);
+  delete out.fontFamily; // 글꼴은 코드가 입힌다. 모델에게는 싣지 않는다.
   return out;
 };
 
@@ -324,8 +325,8 @@ const normalizeDataText = (raw, allowedLocations) => {
   const out = [];
   for (const item of raw.slice(0, 40)) {
     if (typeof item === "string") {
-      const t = clip(item, FORM_DRAFT_TEXT_CHARS);
-      if (t) out.push(t);
+      // 자료와 이어 읽는 글이라 앞뒤 빈칸을 지킨다(「2학년 3반」).
+      if (item) out.push(item.slice(0, FORM_DRAFT_TEXT_CHARS));
       continue;
     }
     if (!item || typeof item !== "object") continue;
@@ -340,7 +341,7 @@ const normalizeDataText = (raw, allowedLocations) => {
       out.push({ tag: "DATA", location });
     }
   }
-  return out.length ? out : undefined;
+  return out.some((piece) => typeof piece !== "string" || piece.trim()) ? out : undefined;
 };
 
 const normalizeFilterList = (raw) => {
@@ -468,7 +469,7 @@ const normalizeTableData = (raw, ctx) => {
         })
     : [];
   while (columns.length < colCount) columns.push(1);
-  const data = { columns, table };
+  const data = assignTableStyle({ columns, table }, raw);
   const dataRepeat = normalizeDataRepeat(raw?.dataRepeat, ctx.allowedRepeatBy);
   if (dataRepeat) data.dataRepeat = dataRepeat;
   const dataFilter = normalizeFilterList(raw?.dataFilter);
@@ -584,7 +585,7 @@ const normalizeBlock = (raw, ctx) => {
     return {
       id,
       type,
-      data: { text: clip(raw?.data?.text ?? raw?.text ?? "", FORM_DRAFT_TEXT_CHARS) },
+      data: assignTextStyle({ text: clip(raw?.data?.text ?? raw?.text ?? "", FORM_DRAFT_TEXT_CHARS) }, raw?.data || raw),
     };
   }
   if (type === "divider") {
@@ -731,8 +732,10 @@ export const normalizeFormDraftOps = (rawOps, ctx) => {
       continue;
     }
     if (op === "updateBlockData") {
-      const patch = normalizeBlockDataPatch(raw.patch || raw.data || raw, ctx);
-      if (!patch) continue;
+      const rawPatch = raw.patch || raw.data || raw;
+      const style = block.type === "paragraph" ? assignTextStyle({}, rawPatch) : {};
+      const patch = { ...normalizeBlockDataPatch(rawPatch, ctx), ...style };
+      if (!Object.keys(patch).length) continue;
       ops.push({ op, blockId, patch });
       continue;
     }

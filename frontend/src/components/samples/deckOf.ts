@@ -1,6 +1,6 @@
 import type { TDraftLook } from "components/deck/deckBundle";
 import { loadDeckEngine, readDeck, TDeckFile } from "components/deck/deckFile";
-import type { TPageSpec } from "./render/deck";
+import type { TPageSpec } from "./render/deckKit";
 
 /** 짜임으로 만드는 쪽에만 쓰는 색. 견본은 모두 그린 대로 놓이므로 자리만 채운다. */
 const SPARE: TDraftLook = { bg: "#ffffff", ink: "#111111", deep: "#111111", on: "#ffffff", soft: "#f2f2f2", accent: "#111111" };

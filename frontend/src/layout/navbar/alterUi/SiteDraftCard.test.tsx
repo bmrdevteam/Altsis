@@ -28,6 +28,15 @@ test("할 일과 확인할 것을 보이고, 열린 홈페이지가 있을 때�
   expect(screen.queryByRole("button", { name: "홈페이지에 넣기" })).toBeNull();
 });
 
+test("찾아 넣은 그림의 수와 출처를 보이고, 찾은 낱말과 번호는 글로 보이지 않는다", () => {
+  const site: TAlterSiteDraftResult["site"] = { name: "숲", menu: [], foot: "", blocks: [{ kind: "gallery", kicker: "", title: "손으로", items: [{ title: "숟가락 깎기", text: "30분", find: "나무 숟가락", picture: "77123" }] }] };
+  const { container } = render(<SiteDraftCard draft={{ kind: "site", title: "숲", look: "forest", site, pictures: [{ id: "77123", by: "kim", page: null }] }} applied={false} canApply onApply={jest.fn()} />);
+  expect(container).toHaveTextContent("그림 1장 Pixabay");
+  expect(container).toHaveTextContent("숟가락 깎기");
+  expect(container).not.toHaveTextContent("나무 숟가락");
+  expect(container).not.toHaveTextContent("77123");
+});
+
 test("넣은 결과를 알리고, 넣지 못했으면 까닭을 알린다", async () => {
   expect(await putSourceDraft(pageWith(jest.fn(async () => ({ count: 1, missed: 1, undo: () => true }))), draft)).toMatchObject({ text: "홈페이지에 넣었어요 · 하지 못한 것 1가지" });
   expect(await putSourceDraft(pageWith(jest.fn(async () => null)), draft)).toMatchObject({ kind: "siteNotPut" });

@@ -64,26 +64,6 @@ export type DraftMetaVariant =
   | "needs"
   | "empty";
 
-export const DOCUMENT_DOC_TYPES: Array<{ id: string; label: string }> = [
-  { id: "manual", label: "매뉴얼·안내" },
-  { id: "notice", label: "공지" },
-  { id: "minutes", label: "회의록" },
-  { id: "checklist", label: "체크리스트" },
-  { id: "table", label: "표 중심 안내" },
-  { id: "lesson", label: "학습 자료" },
-  { id: "general", label: "일반 문서" },
-];
-
-export const ACTIVITY_FORM_TYPES: Array<{ id: string; label: string }> = [
-  { id: "survey", label: "설문·조사" },
-  { id: "quiz", label: "퀴즈" },
-  { id: "application", label: "신청·접수" },
-  { id: "checklist", label: "체크리스트" },
-  { id: "interactive", label: "인터랙티브(학습 도구)" },
-  { id: "assessment", label: "평가 활동" },
-  { id: "general", label: "일반 활동" },
-];
-
 export const reviewLevelToVariant = (level?: string): DraftMetaVariant => {
   if (level === "good") return "good";
   if (level === "fair") return "fair";
@@ -263,12 +243,6 @@ export const prepPrimaryLabel = (
   return hasResult ? i18n.t("alter:prep.rewrite") : i18n.t("alter:prep.writeDraft");
 };
 
-export const docTypeLabel = (docType?: string) =>
-  DOCUMENT_DOC_TYPES.find((t) => t.id === docType)?.label || docType || "";
-
-export const activityFormTypeLabel = (formType?: string) =>
-  ACTIVITY_FORM_TYPES.find((t) => t.id === formType)?.label || formType || "";
-
 export const adminFormTypeLabel = (formType?: string) =>
   formType === "syllabus"
     ? "강의계획서"
@@ -347,12 +321,12 @@ export const buildPrepSummaryParts = (input: {
   archiveFillEmptyOnly?: boolean;
   archiveWriteMode?: "perStudent" | "sameText";
   docWriteMode?: "create" | "refine";
-  docTypeLabel?: string;
+  /** 고른 형태의 이름(shapes.ts). 고르지 않았으면 빈 글 */
+  shapeLabel?: string;
   formResponseFieldCount?: number;
   formResponseFillEmptyOnly?: boolean;
   formResponseWriteMode?: "create" | "refine"; formResponseFields?: FormResponseModeField[];
   formResponsePastCount?: number;
-  activityFormTypeLabel?: string;
   activityWriteMode?: "create" | "refine";
   formWriteMode?: "create" | "refine";
   formTypeLabel?: string;
@@ -379,7 +353,7 @@ export const buildPrepSummaryParts = (input: {
     parts.push(input.archiveFillEmptyOnly ? "빈 칸만" : "덮어쓰기 가능");
   } else if (prepKind === "document") {
     parts.push(input.docWriteMode === "refine" ? "다듬기" : "새 작성");
-    if (input.docTypeLabel) parts.push(input.docTypeLabel);
+    if (input.shapeLabel) parts.push(input.shapeLabel);
     parts.push(...(input.ownParts || []));
   } else if (prepKind === "document-review") {
     if (input.guidelineCount != null) {
@@ -392,11 +366,12 @@ export const buildPrepSummaryParts = (input: {
     if (input.formResponsePastCount) parts.push(`지난 응답 ${input.formResponsePastCount}건`);
   } else if (prepKind === "activity") {
     parts.push(input.activityWriteMode === "refine" ? "다듬기" : "새 작성");
-    if (input.activityFormTypeLabel) parts.push(input.activityFormTypeLabel);
+    if (input.shapeLabel) parts.push(input.shapeLabel);
   } else if (prepKind === "form") {
     parts.push(input.formWriteMode === "refine" ? "다듬기" : "새 작성");
-    if (input.formTypeLabel) parts.push(input.formTypeLabel);
+    if (input.shapeLabel || input.formTypeLabel) parts.push(input.shapeLabel || input.formTypeLabel || "");
   } else if (prepKind === "deck" || prepKind === "sheet" || prepKind === "site") {
+    if (input.shapeLabel) parts.push(input.shapeLabel);
     parts.push(...(input.ownParts || []));
   } else if (prepKind === "assessment-grade") {
     if (input.gradeStudentCount != null) {

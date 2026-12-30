@@ -1,6 +1,6 @@
 /**
  * 홈페이지에만 있는 스타일의 꼴. 색이 아니라 화면의 짜임(메뉴의 자리, 구역이 나뉘는 법, 첫머리의 그림)이 저마다 다르다.
- * 문서·발표에는 옮길 수 없는 짜임이라 looks.ts에 두지 않는다. 뼈대(HTML)는 render/site.ts가 모두 같게 그린다.
+ * 문서·시트에는 옮길 수 없는 짜임이라 looks.ts에 두지 않는다. 같은 이름의 발표 스타일은 deckLooks.ts에 따로 있다. 뼈대(HTML)는 render/site.ts가 모두 같게 그린다.
  */
 export type TFace<Id extends string = string> = {
   id: Id;

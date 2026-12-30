@@ -1,0 +1,68 @@
+{
+  "id": "calendar",
+  "name": "학사 일정",
+  "why": [
+    "하루에 일이 여럿이어도 한 줄에 하나씩이라 고르고 옮기기 쉽다.",
+    "행사마다 맡은 곳과 준비할 것이 있어 달력이 아니라 할 일 목록이 된다.",
+    "달을 따로 적어 달마다 모아 보거나 찾을 수 있다.",
+    "준비가 끝난 것을 표시해 남은 일의 수를 안다."
+  ],
+  "fit": "받은 행사는 날짜 차례로 모두 옮깁니다. 여러 날이면 날짜에 「3/4~3/6」처럼 적습니다.",
+  "pages": [
+    {
+      "name": "학사 일정",
+      "title": "한 해 학사 일정",
+      "sub": "준비가 끝나면 확인에 ○를 적습니다",
+      "figures": [
+        {
+          "label": "행사",
+          "value": "=COUNTA([행사])",
+          "kind": "number"
+        },
+        {
+          "label": "준비를 마친 것",
+          "value": "=COUNTIF([확인],\"○\")",
+          "kind": "number"
+        },
+        {
+          "label": "남은 것",
+          "value": "=COUNTA([행사])-COUNTIF([확인],\"○\")",
+          "kind": "number"
+        }
+      ],
+      "columns": [
+        {
+          "label": "달",
+          "kind": "center"
+        },
+        {
+          "label": "날짜",
+          "kind": "center"
+        },
+        {
+          "label": "행사",
+          "kind": "text"
+        },
+        {
+          "label": "대상",
+          "kind": "center"
+        },
+        {
+          "label": "맡은 곳",
+          "kind": "center"
+        },
+        {
+          "label": "준비할 것",
+          "kind": "text"
+        },
+        {
+          "label": "확인",
+          "kind": "center"
+        }
+      ],
+      "rows": [],
+      "blank": 20,
+      "rowHead": true
+    }
+  ]
+}

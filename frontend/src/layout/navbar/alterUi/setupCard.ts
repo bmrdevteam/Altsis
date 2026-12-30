@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import { TAlterSkillId } from "contexts/alterContext";
 import type { PrepKind } from "./draftUi";
-import type { TSearchSeasonScope } from "./types";
+import { optionsFor, type SetupSnapshot } from "./setupOptions";
 import { asksInsteadOfDrafting } from "./resolveSendSkill";
 
 /**
@@ -19,6 +19,9 @@ export type TAlterSetupOptionKey =
   | "deckPictures"
   | "sheetPlace"
   | "look"
+  | "shape"
+  | "basis"
+  | "mustHave"
   | "scope"
   | "fillEmptyOnly"
   | "targetFields"
@@ -199,145 +202,9 @@ const clip = (value: string, max: number) => {
   return s.length <= max ? s : `${s.slice(0, Math.max(0, max - 1))}…`;
 };
 
+export type { SetupSnapshot };
+
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
-
-const writeModeLabel = (mode?: string) =>
-  mode === "refine"
-    ? "다듬기"
-    : mode === "sameText"
-      ? "선택 학생 동일 문구"
-      : mode === "perStudent"
-        ? "학생별 차별 작성"
-        : "새 작성";
-
-/** 설정 카드에 기록할 화면 상태. 학생은 개수만 받는다(이름·id 없음). */
-export type SetupSnapshot = {
-  searchSeasonScope?: TSearchSeasonScope;
-  writeMode?: string;
-  docTypeLabel?: string;
-  formTypeLabel?: string;
-  deck?: { mode: string; mood: string; pictures: string };
-  sheetPlace?: string;
-  look?: string;
-  targetLabels?: string[];
-  contextLabels?: string[];
-  /** 학생 범위: 미작성 행만 / 전체 */
-  scope?: "empty" | "all";
-  fillEmptyOnly?: boolean;
-  targetFieldCount?: number;
-  studentCount?: number;
-  guidelineIds?: string[];
-  learningIds?: string[];
-};
-
-const optionsFor = (
-  prepKind: ActivePrepKind,
-  s: SetupSnapshot
-): TAlterSetupOption[] => {
-  const out: TAlterSetupOption[] = [];
-  const add = (key: TAlterSetupOptionKey, label: string, value?: string) => {
-    if (value == null || value === "") return;
-    out.push({ key, label, value });
-  };
-  const guidelineCount = (s.guidelineIds || []).length;
-  const addGuidelines = () =>
-    guidelineCount > 0 && add("guidelineCount", "지침", String(guidelineCount));
-  const addLabels = () => {
-    add("targetFields", "작성 항목", (s.targetLabels || []).join(", "));
-    add("contextFields", "참고 항목", (s.contextLabels || []).join(", "));
-  };
-  const addScope = () =>
-    s.scope && add("scope", "범위", s.scope === "empty" ? "미작성 행만" : "전체");
-  const addStudents = () =>
-    s.studentCount != null && add("studentCount", "학생", String(s.studentCount));
-
-  switch (prepKind) {
-    case "search":
-      add(
-        "seasonScope",
-        "학기 범위",
-        s.searchSeasonScope === "activated" ? "활성 학기 전부" : "현재 학기"
-      );
-      break;
-    case "syllabus":
-      addGuidelines();
-      break;
-    case "evaluation":
-      addLabels();
-      addScope();
-      add(
-        "fillEmptyOnly",
-        "빈 칸만",
-        s.fillEmptyOnly ? "예" : "아니요 · 종합 재작성"
-      );
-      addStudents();
-      addGuidelines();
-      break;
-    case "archive":
-      addLabels();
-      add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
-      addScope();
-      add(
-        "fillEmptyOnly",
-        "빈 칸만",
-        s.fillEmptyOnly ? "예" : "아니요 · 덮어쓰기 가능"
-      );
-      addStudents();
-      addGuidelines();
-      break;
-    case "document":
-      add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
-      add("docType", "문서 종류", s.docTypeLabel);
-      add("look", "스타일", s.look);
-      addGuidelines();
-      break;
-    case "document-review": {
-      addGuidelines();
-      const learning = (s.learningIds || []).length;
-      if (learning > 0) add("learningCount", "학습정보", String(learning));
-      break;
-    }
-    case "form-response":
-      add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
-      if (s.targetFieldCount != null) {
-        add("targetFieldCount", "필드", String(s.targetFieldCount));
-      }
-      if (s.fillEmptyOnly) add("fillEmptyOnly", "빈 칸만", "예");
-      addGuidelines();
-      break;
-    case "activity":
-    case "form":
-      add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
-      add("formType", "양식 종류", s.formTypeLabel);
-      addGuidelines();
-      break;
-    case "deck":
-      add("deckMode", "디자인", s.deck?.mode);
-      add("look", "스타일", s.look);
-      add("deckMood", "느낌", s.deck?.mood);
-      add("deckPictures", "그림", s.deck?.pictures);
-      break;
-    case "sheet":
-      add("sheetPlace", "자리", s.sheetPlace);
-      add("look", "스타일", s.look);
-      break;
-    case "site":
-      add("look", "스타일", s.look);
-      break;
-    case "assessment-grade":
-      addScope();
-      add(
-        "fillEmptyOnly",
-        "빈 칸만",
-        s.fillEmptyOnly ? "예" : "아니요 · 덮어쓰기"
-      );
-      addStudents();
-      break;
-    default:
-      break;
-  }
-  return out;
-};
 
 /**
  * 요청 본문 `setup`을 만든다. 서버와 같은 길이로 미리 자르므로 화면 값과 저장값이 같다.

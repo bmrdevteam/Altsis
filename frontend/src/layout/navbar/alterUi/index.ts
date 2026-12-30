@@ -11,17 +11,13 @@ export {
 } from "./SkillPrepDock";
 export type { SkillPrepDockProps } from "./SkillPrepDock";
 export {
-  ACTIVITY_FORM_TYPES,
-  DOCUMENT_DOC_TYPES,
   SKILL_TONE_KEY,
   alterModeLabel,
   alterModeTitle,
   applyLabelForDraft,
   applyPolicyForDraft,
-  activityFormTypeLabel,
   adminFormTypeLabel,
   buildPrepSummaryParts,
-  docTypeLabel,
   fullscreenToggleLabel,
   searchCodeToggleLabel,
   searchHasCode,
