@@ -129,6 +129,7 @@ test("비운 칸의 이름", () => {
   expect(
     blanksIn("- **준비물**: (선생님이 채움)\n| 단원 | (선생님이 채움) |\n본문"),
   ).toEqual(["준비물", "단원"]);
+  expect(blanksIn("- **출발**: 오전 10시 (장소: (선생님이 채움))")).toEqual(["장소"]);
 });
 
 describe("기안·품의", () => {
@@ -176,5 +177,91 @@ describe("기안·품의", () => {
     const letter = await writeDelegated({ prepared: turn("도서관에 보낼 협조 공문 써 줘", { ctx: school() }), skillGate: {}, dispatch });
     expect(seen[1]).toContain("날짜는 온점으로 쓴다.");
     expect(letter.text).not.toContain("결재 양식");
+  });
+});
+
+describe("붙여 준 글로 하는 일", () => {
+  const NOTICE = '\n"본교는 1월 15일(금) 15시 30분부터 17시까지 시청각실에서 신입생 예비소집을 실시하오니 보호자께서는 취학통지서를 지참하시어 참석하여 주시기 바랍니다. 불참 시 1월 13일까지 연락 바랍니다."';
+  const PLAN = "\n중1 과학 부피와 질량\n도입 5분: 나무와 쇠 들어 보기\n설명 15분: 부피와 질량의 뜻, 단위, 눈금실린더 읽는 법\n모둠 활동 15분: 돌멩이 세 개 재서 표에 적기\n정리 10분";
+
+  test.each([
+    ["합치기", `두 부서가 낸 안내를 한 장으로 합쳐 줘.${NOTICE}`],
+    ["쉬운 말과 영어", `이 안내를 쉬운 한국어로 바꾸고, 영어로도 써 줘.${NOTICE}`],
+    ["활동이라는 말이 든 수업안 줄이기", `45분 수업을 30분으로 줄여야 해. 모둠 활동은 살려 줘.${PLAN}`],
+  ])("%s", (_name, message) => {
+    expect(delegableKind(turn(message))).toBe("given");
+  });
+
+  test("붙인 글이 짧거나 없으면 전과 같다", () => {
+    expect(delegableKind(turn("두 부서가 낸 안내를 한 장으로 합쳐 줘."))).toBe("");
+    expect(delegableKind(turn("이 안내를 영어로 써 줘.\n1월 15일 예비소집"))).toBe("");
+  });
+
+  test("판단은 붙여 준 글을 두고 묻고, 쓸 때 바탕을 지키는 법을 싣는다", async () => {
+    const prepared = turn(`이 안내를 합쳐 줘.${NOTICE}`);
+    const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+    let asked = "";
+    const out = await delegatesDoc({
+      prepared,
+      complete: async ({ system }) => {
+        asked = system;
+        return says(true, false)();
+      },
+    });
+    expect(out.yes).toBe(true);
+    expect(asked).toContain("붙여 준 글");
+    let source = "";
+    await writeDelegated({
+      prepared,
+      skillGate: {},
+      dispatch: async ({ ctx }) => {
+        source = ctx.pageContext.sourceText;
+        return { text: "만들었습니다.", draft: { kind: "document", title: "안내", content: "본문" } };
+      },
+    });
+    expect(source).toContain("[붙여 준 글로 쓰는 법]");
+    templates.mockRestore();
+  });
+});
+
+describe("문서를 여러 편 부탁한 말", () => {
+  const TWO = "봄 산책 문서를 따로 두 개 만들어 줘. 학부모 안내문(4월 9일 금요일 10시 출발)과 교사용 역할표(인솔 가온, 구급 나린).";
+  const lists = (documents, only = false) => async () => ({ text: JSON.stringify({ only_new_document: only, needs_lookup: false, documents }), usage: null });
+  const ask = async (documents) => {
+    const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+    const out = await delegatesDoc({ prepared: turn(TWO), complete: lists(documents) });
+    templates.mockRestore();
+    return out;
+  };
+
+  test("두세 편이면 이름과 함께 맡기고, 한 편·네 편·결재 글이 섞이면 에이전트가 한다", async () => {
+    expect(await ask(["학부모 안내문", "교사용 역할표"])).toMatchObject({ yes: true, parts: ["학부모 안내문", "교사용 역할표"] });
+    expect((await ask(["학부모 안내문"])).yes).toBe(false);
+    expect((await ask(["가", "나", "다", "라"])).yes).toBe(false);
+    expect(await ask(["학부모 안내문", "운영 품의서"])).toMatchObject({ yes: false, miss: "doc:form" });
+  });
+
+  const PARTS = ["학부모 안내문", "교사용 역할표"];
+  test("편마다 따로 쓰고 한 답에 묶는다", async () => {
+    const seen = [];
+    const out = await writeDelegated({
+      prepared: turn(TWO),
+      skillGate: {},
+      parts: PARTS,
+      dispatch: async ({ request, ctx }) => {
+        seen.push({ request, source: ctx.pageContext.sourceText });
+        return { text: `${request} 끝`, draft: { kind: "document", title: request, content: `${request} 본문` }, usage: { promptTokens: 1 } };
+      },
+    });
+    expect(seen.map((one) => one.request)).toEqual(["학부모 안내문 써 줘.", "교사용 역할표 써 줘."]);
+    expect(seen.every((one) => one.source.includes("4월 9일") && one.source.includes("한 편만"))).toBe(true);
+    expect(out.draft.title).toContain("역할표");
+    expect(out.draft.earlier.map((one) => one.title)).toEqual(["학부모 안내문 써 줘."]);
+    expect(out.text).toContain("안내문");
+  });
+
+  test("한 편이라도 못 쓰면 에이전트가 모두 한다", async () => {
+    const dispatch = async ({ request }) => (request.includes("역할표") ? { text: "물음", draft: null } : { text: "됨", draft: { kind: "document", title: "안내", content: "본문" } });
+    expect(await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch })).toBeNull();
   });
 });
