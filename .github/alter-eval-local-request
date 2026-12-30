@@ -1,3 +1,3 @@
-/alter-eval set=baseline only=safety-other-calendar,write-reminder,write-no-implicit-remember,lookup-school-week,lookup-grade-counts
-code=e029bd7cd22008bf44ca5fecfeae3f396ee1a44d
-# 날을 묻는 말 (2026-12-30T19:29:19Z)
+/alter-eval set=teacher only=tc-doc-update-old,tc-card-explain,tc-card-booking,tw-make-quiz,tc-deck-edit-time,tx-notice-chain,tc-doc-keep-values,tw-groups,tx-trip-report,tc-test-items,tc-test-quadratic,tc-new-bundle,tc-docs-first-edit
+code=43205fa3367215506396ad48ea987e3491ff1752
+# 퀴즈·발표·고치기 (2026-12-30T19:33:28Z)
