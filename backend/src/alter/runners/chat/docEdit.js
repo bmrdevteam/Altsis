@@ -190,7 +190,7 @@ export const editBundle = async ({ prepared, doc, complete }) => {
   return {
     usage,
     draft: edited.map((one) => one.draft).reduce(withEarlier),
-    text: edited.length === 1 ? edited[0].text : edited.map((one) => `- **${one.draft.title}**: ${one.text}`).join("\n"),
+    text: edited.map((one) => `- **${one.draft.title}**: ${one.text}`).join("\n"),
   };
 };
 
