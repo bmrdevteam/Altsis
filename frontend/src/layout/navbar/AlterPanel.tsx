@@ -379,7 +379,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [docWriteMode, setDocWriteMode] = useState<"create" | "refine">("create");
   // 쓰는 방식은 이 값 하나: 넣지 않은 문서 초안이 새로 오면 「다듬기」로 바꾸고, 사람이 바꾸면 그대로 따른다(#2551: 카드는 「새로 작성」, 보낸 것은 다듬기였다).
   const pendingDocDraftId = documentDraftBase(messages, appliedDraftIds)?.id || ""; useEffect(() => { if (pendingDocDraftId) setDocWriteMode("refine"); }, [pendingDocDraftId]);
-  const [docType, setDocType] = useState("general");
+  const [docType, setDocType] = useState(""); // 빈 값: 고르지 않음. 서버가 요청에서 정한다
   const deckPrep = useDeckPrep(showPrep && selectedSkill === "deck-draft");
   const sheetPrep = useSheetPrep();
   const sitePrep = useSitePrep();
@@ -403,7 +403,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [activityWriteMode, setActivityWriteMode] = useState<
     "create" | "refine"
   >("create");
-  const [activityFormType, setActivityFormType] = useState("general");
+  const [activityFormType, setActivityFormType] = useState("");
 
   const [formWriteMode, setFormWriteMode] = useState<"create" | "refine">(
     "create"
@@ -586,7 +586,7 @@ const AlterPanel = ({ onClose }: Props) => {
     setSyllabusSelectedGuidelineIds([]);
     const hasContent = !!(pageContext?.getDocument?.()?.content || "").trim();
     setDocWriteMode(hasContent ? "refine" : "create");
-    setDocType("general");
+    setDocType("");
     setDocSelectedGuidelineIds([]);
     setDocReviewSelectedGuidelineIds([]);
     setDocReviewSelectedLearningIds([]);
@@ -608,8 +608,8 @@ const AlterPanel = ({ onClose }: Props) => {
     setFormResponseFillEmptyOnly(false);
     setFormResponseTargetFieldIds([]);
     setFormResponseSelectedGuidelineIds([]);
-    setActivityWriteMode("create");
-    setActivityFormType("general");
+    setActivityWriteMode(pageContext?.getActivity?.()?.fields?.some((field) => field.label) ? "refine" : "create");
+    setActivityFormType("");
     setActivitySelectedGuidelineIds([]);
     const formSnapAdmin = pageContext?.getForm?.();
     const hasFormBlocks = (formSnapAdmin?.blocks || []).some((b) => {

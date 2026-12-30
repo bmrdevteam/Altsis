@@ -37,8 +37,10 @@ export const activityFormTypeName = (formType?: string) => {
   return known ? i18n.t(`alter:activityType.${known}`) : formType || "";
 };
 /** 고르는 목록: id는 그대로, 이름만 화면 언어로. */
-export const documentDocTypes = () => DOCUMENT_DOC_TYPES.map((t) => ({ id: t.id, label: docTypeName(t.id) }));
-export const activityFormTypes = () => ACTIVITY_FORM_TYPES.map((t) => ({ id: t.id, label: activityFormTypeName(t.id) }));
+/** 고르지 않은 상태. 요청을 읽고 정한다. */
+const byRequest = () => ({ id: "", label: i18n.t("alter:prep.byRequest") });
+export const documentDocTypes = () => [byRequest(), ...DOCUMENT_DOC_TYPES.map((t) => ({ id: t.id, label: docTypeName(t.id) }))];
+export const activityFormTypes = () => [byRequest(), ...ACTIVITY_FORM_TYPES.map((t) => ({ id: t.id, label: activityFormTypeName(t.id) }))];
 
 export const adminFormTypeName = (formType?: string) =>
   formType === "syllabus"
