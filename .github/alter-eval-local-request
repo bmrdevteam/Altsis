@@ -1,3 +1,3 @@
-/alter-eval set=regress only=rg-tetris-a,rg-tetris-b,rg-snake-page,rg-webapp-manual-a
-code=b27aae64ae09a22e406b3441ed985e9d68cedb70
-# 앱 스킬: 게임 배치 (2026-12-30T18:11:59Z)
+/alter-eval set=teacher
+code=146b80522cd010325eaaa52c44586df84421698d
+# 교사 묶음 전체: 스킬에 맡긴 뒤 (2026-12-30T18:19:29Z)
