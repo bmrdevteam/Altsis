@@ -2505,7 +2505,7 @@ export const parseDocumentDraftResponse = (text) => {
     /<<<TITLE>>>\s*([\s\S]*?)\s*<<<CONTENT>>>/i
   );
   const contentMatch = raw.match(
-    /<<<CONTENT>>>\s*([\s\S]*?)\s*(?:<<<END>>>|$)/i
+    /<<<CONTENT>>>\s*([\s\S]*?)\s*(?:<<<END>>>|<\/(?:CONTENT|END)>\s*$|$)/i
   );
   if (titleMatch || contentMatch) {
     return {
