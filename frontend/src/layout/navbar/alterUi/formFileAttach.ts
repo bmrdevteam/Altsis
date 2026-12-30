@@ -10,6 +10,7 @@
  *
  * 파일은 바로 그 말에 붙어 있지 않아도 된다. 파일을 올리고 되묻기에 답한 뒤 나온 초안과, 「첨부는 안 들어갔어요」처럼 나중에 한 말은
  * 앞에서 올린 파일을 찾아 넣는다(requestFiles·earlierFiles). 전에는 그 말의 첨부만 보아 AI가 직접 올리라고 답했다(2026-12-30).
+ * 「안 들어갔어요」처럼 돌려 한 말은 낱말로 가르지 않는다. AI가 뜻을 읽고 use_skill의 files로 알리면 화면이 넣는다(answer의 formFiles).
  */
 
 import { notice, noticeHistory, type TLocalNotice } from "./localNotice";
@@ -45,16 +46,12 @@ export const asksToAttach = (text = "") => ASKS_ATTACH.test(text);
 
 // 넣기만 하는 말에 나오는 조각. 말의 모든 낱말이 이 조각만으로 이어져야 「넣기만」이다. 모르는 낱말이 하나라도 있으면
 // (「사진 내용」·「금액을 읽어」·「기안문에」·「넣지 마세요」) AI가 읽는다.
-const THINGS = "근데 그런데 그럼 왜 아직 아직도 까 올렸던 올려둔 아까 앞에서 첨부 첨부한 첨부된 붙인 올린 보낸 사진 파일 이미지 그림 영수증 증빙 자료 칸 란 들 이 이거 이걸 이것 위 위에 여기 여기에 방금 모두 전부 다 그냥 바로 좀".split(" ");
-const PARTICLES = "이 가 을 를 은 는 도 만 에 에다 에다가 으로 로".split(" ");
+const THINGS = "첨부 첨부한 첨부된 붙인 올린 보낸 사진 파일 이미지 그림 영수증 증빙 자료 칸 란 들 이 이거 이걸 이것 위 위에 여기 여기에 방금 모두 전부 다 그냥 바로 좀".split(" ");
+const PARTICLES = "을 를 은 는 도 만 에 에다 에다가 으로 로".split(" ");
 const PUTS = "넣어 올려 붙여 추가 추가해 등록 등록해 업로드 업로드해 첨부해".split(" ");
 const ENDINGS = "줘 줘요 주세요 주십시오 주라 줄래 줄래요 주시겠어요 부탁해 부탁해요 부탁드려요 부탁드립니다 해줘 해주세요".split(" ");
 const EN_PUTS = "attach add put upload insert".split(" ");
 const EN_WORDS = new Set([...EN_PUTS, ..."please can could you this these the my it them all attached photo photos image images picture pictures file files receipt receipts attachment attachments to in into on field section here".split(" ")]);
-
-// 「첨부는 안 들어갔어요」는 넣어 달라는 말이다. 이미 그렇게 된 일을 알릴 때만이고, 「첨부는 안 넣어도 돼요」는 아니다.
-const NOT_THERE = /(?:안|못)\s*(?:들어|올라)\s*갔\S*|(?:들어|올라)가지\s*(?:않|못했)\S*|빠졌\S*|(?:is|are|was|were)(?:\s+not|n['’]t)\s+(?:attached|added|there)|(?:is|are)\s+missing/giu;
-const FILE_WORD = /첨부|파일|사진|영수증|증빙|이미지|attach|file|photo|image|picture|receipt/i;
 
 /** 낱말이 조각만으로 이어지는가. 이어지면 쓴 조각들, 아니면 null. */
 const piecesOf = (word: string, pieces: string[]): string[] | null => {
@@ -73,8 +70,7 @@ const piecesOf = (word: string, pieces: string[]): string[] | null => {
 export const asksOnlyToAttach = (text: string, fileLabels: string[] = []): boolean => {
   const labels = fileLabels.map((label) => label.trim()).filter((label) => label.length > 1);
   const said = labels.sort((a, b) => b.length - a.length).reduce((left, label) => left.split(label).join(" 칸"), text);
-  const missing = FILE_WORD.test(text) ? said.replace(NOT_THERE, /[가-힣]/.test(text) ? " 넣어줘 " : " attach ") : said;
-  const words = missing.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const words = said.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   if (!words.length) return false;
   if (words.every((word) => EN_WORDS.has(word) || word === "칸")) return words.some((word) => EN_PUTS.includes(word));
   const known = [...PUTS, ...ENDINGS, ...THINGS, ...PARTICLES];
@@ -171,6 +167,12 @@ export const requestFiles = (messages: TSaid[], draftIndex: number): { attachmen
 
 type TFormPage = Pick<TAlterPageContext, "getFormResponse" | "applyFormResponseDraft"> | null | undefined;
 const fieldsOf = (page: TFormPage): TFormFileField[] => (page?.applyFormResponseDraft && page.getFormResponse?.()?.fields) || [];
+
+/** 대화에 올린 파일 가운데 이 화면의 파일 칸에 넣을 수 있는 것의 이름. AI에게 알려, 파일을 넣어 달라는 말에 직접 올리라고 답하지 않게 한다. */
+export const formFileNames = (page: TFormPage, files: TTurnAttachment[]): string[] => {
+  const plan = planFormFileAttach({ fields: fieldsOf(page), attachments: files, only: true, earlier: true });
+  return "fieldId" in plan ? plan.attach.map((one) => one.name) : [];
+};
 
 /** 지금 연 응답 화면에서 AI 없이 파일만 넣으면 되는 요청인가. 넣을 칸이 없으면 아니다. earlier: 앞에서 올린 파일(칸에 이미 있으면 뺀다). */
 export const isFilesOnlyTurn = (page: TFormPage, userText: string, attachments: TTurnAttachment[], earlier = false): boolean => {

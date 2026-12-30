@@ -74,10 +74,19 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     expect(formResponseScreenNote({ pageType: "activity", fields: page.fields })).toBe("");
   });
 
-  it("파일 칸이 있으면 화면이 파일을 넣는다고 알려, 직접 올리라고 답하지 않게 한다", () => {
-    const withFile = { ...page, fields: [...page.fields, { fieldId: "f9", label: "첨부 파일", type: "file" }] };
-    expect(formResponseScreenNote(withFile)).toContain("화면이 양식의 파일 칸에 넣습니다");
-    expect(formResponseScreenNote({ ...page, fields: [{ fieldId: "t", label: "제목", type: "text" }] })).not.toContain("파일 칸에 넣습니다");
+  it("대화에 올린 파일이 칸에 없으면 넣을 길을 알리고, 모델이 고르면 화면에 넣으라고 알린다", () => {
+    const { putFormFilesTurn } = jest.requireActual("../lib/formResponseDraftTarget.js");
+    const withFile = { ...page, formFiles: ["안내.pdf"] };
+    expect(formResponseScreenNote(withFile)).toContain("안내.pdf");
+    expect(formResponseScreenNote(page)).not.toContain("files true");
+    const call = (pageContext, more) => {
+      const turnFacts = {};
+      return [putFormFilesTurn({ pageContext, turnFacts }, { skillId: "form-response-draft", material: "", files: true, ...more }), turnFacts.formFiles === true];
+    };
+    expect(call(withFile)).toEqual([expect.objectContaining({ endWith: "첨부한 파일을 양식의 파일 칸에 넣을게요." }), true]);
+    expect(call(withFile, { material: "제목: 서버 이용료" })).toEqual([null, true]);
+    expect(call(withFile, { files: undefined })).toEqual([null, false]);
+    expect(call(page)).toEqual([null, false]);
   });
 
   it("대화 턴에 use_skill이 있을 때만 붙는다", () => {

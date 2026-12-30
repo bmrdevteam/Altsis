@@ -181,7 +181,7 @@ import {
 } from "./alterUi";
 import { formSaveErrorNotice } from "./alterUi/formSaveError";
 import { pastResponsesContext, pastResponsesShown, usePastResponses } from "./alterUi/usePastResponses";
-import { asksToAttach, copyFormFiles, earlierFiles, isFilesOnlyTurn, planFormFileAttach, putFormFiles, requestFiles } from "./alterUi/formFileAttach";
+import { asksToAttach, copyFormFiles, earlierFiles, formFileNames, isFilesOnlyTurn, planFormFileAttach, putFormFiles, requestFiles } from "./alterUi/formFileAttach";
 import { DraftCardActionsContext, type TDraftCardActions } from "./alterUi/draftCardActions";
 import { applyPolicyForDraft } from "./alterUi/draftUi";
 import type { TSearchSeasonScope } from "./alterUi/types";
@@ -2104,15 +2104,21 @@ const AlterPanel = ({ onClose }: Props) => {
     );
 
     // 붙인 파일을 넣기만 해 달라는 말은 AI를 부르지 않는다(formFileAttach.ts). 대화에는 여느 턴처럼 남는다.
-    // 이번 말에 붙인 파일이 없으면 앞에서 올린 파일을 본다(「첨부는 안 들어갔어요」).
+    // 이번 말에 붙인 파일이 없으면 앞에서 올린 파일을 본다.
     const earlier = !pendingAttachments.length;
     const formFiles = earlier ? earlierFiles(messages) : pendingAttachments;
     const filesOnly = !taskMode && !opts.resumeCardId && isFilesOnlyTurn(pageContext, userText, formFiles, earlier);
     const formId = pageContext?.getFormResponse?.()?.formId;
-    const putFiles = () => putFormFiles(pageRef.current, { formId, userText, attachments: filesOnly ? formFiles : pendingAttachments, only: filesOnly, earlier }, { api: alterApiBase(), season: alterPlace });
+    const putFiles = (only = filesOnly) => putFormFiles(pageRef.current, { formId, userText, attachments: only ? formFiles : pendingAttachments, only, earlier }, { api: alterApiBase(), season: alterPlace });
     const filesBubble = (notes: TLocalNotice[]): ChatMessage => ({ id: `a-files-${Date.now()}`, role: "assistant", ...noticeBubble(...notes), skill, createdAt: new Date().toISOString() });
-    /** 서버가 턴을 남긴 뒤 파일을 넣고, 그 자리에 결과를 적는다. */
+    /** 서버가 턴을 남긴 뒤 파일을 넣고, 그 자리에 결과를 적는다. asked: AI가 말을 읽고 파일을 넣으라고 했다(답의 formFiles). */
+    let asked = false;
     const settleFiles = async () => {
+      if (asked && !filesOnly) {
+        const { notes } = await putFiles(true);
+        if (notes.length) showMessages((prev) => [...prev, filesBubble(notes)]);
+        return;
+      }
       if (!filesOnly) return;
       const { notes } = await putFiles();
       showMessages((prev) => [...(prev[prev.length - 1]?.draft ? prev : prev.slice(0, -1)), filesBubble(notes)]);
@@ -2295,6 +2301,7 @@ const AlterPanel = ({ onClose }: Props) => {
             ...(guidelinesOff(skill) ? { guidelinesOff: true } : {}),
             ...(opts.notice ? { notice: opts.notice } : {}), // 누른 알림의 글·일정(서버가 미리 읽는다)
             ...(filesOnly ? { filesOnly: true, filesEarlier: earlier } : {}),
+            formFiles: formFileNames(pageContext, formFiles),
             attachments: pendingAttachments.map(
               ({ kind, name, text, key, mimeType }) => ({
                 kind,
@@ -2353,6 +2360,7 @@ const AlterPanel = ({ onClose }: Props) => {
           showConversation(result.conversationId);
         }
         syncUserSetup(result);
+        asked = result.formFiles === true;
         showMessages((prev) => closeReplaced([
           ...prev,
           {
@@ -2393,6 +2401,7 @@ const AlterPanel = ({ onClose }: Props) => {
           showConversation(data.conversationId);
         }
         syncUserSetup(data);
+        asked = data.formFiles === true;
         showMessages((prev) => closeReplaced([
           ...prev,
           {

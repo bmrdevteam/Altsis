@@ -1,4 +1,4 @@
-import { asksOnlyToAttach, earlierFiles, isFilesOnlyTurn, planFormFileAttach, putFormFiles, requestFiles } from "./formFileAttach";
+import { asksOnlyToAttach, earlierFiles, formFileNames, isFilesOnlyTurn, planFormFileAttach, putFormFiles, requestFiles } from "./formFileAttach";
 
 const receipt = { kind: "image" as const, name: "영수증.jpg", key: "a/alter/s/1.jpg", mimeType: "image/jpeg" };
 const guide = { kind: "text" as const, name: "출장 안내.pdf", key: "a/alter/s/2.pdf" };
@@ -104,17 +104,15 @@ describe("앞에서 올린 파일", () => {
   const user = (content: string, attachments?: typeof guide[]) => ({ role: "user", content, attachments });
   const said = (draft?: object) => ({ role: "assistant", content: "네", draft });
 
-  test.each(["첨부는 안들어 갔어요", "첨부가 안 들어갔어요", "근데 파일이 빠졌어요", "첨부 파일이 아직 안 올라갔네요", "The attachment is missing", "the file wasn't attached"])(
-    "%s → 넣어 달라는 말이다", (text) => expect(asksOnlyToAttach(text, ["첨부 파일"])).toBe(true));
-  test.each(["첨부는 안 넣어도 돼요", "제목도 안 들어갔어요", "안 들어갔어요", "첨부는 안 들어갔고 제목도 바꿔 줘", "첨부 파일이 뭐예요?", "첨부 파일은 없어요"])(
-    "%s → AI가 읽는다", (text) => expect(asksOnlyToAttach(text, ["첨부 파일"])).toBe(false));
-
   test("마지막으로 올린 파일을 찾고, 칸에 이미 있으면 넣지 않는다", () => {
     const files = earlierFiles([user("기안 써 줘", [guide]), said({}), user("첨부는 안들어 갔어요")]);
     expect(files).toEqual([guide]);
     const page = (currentValue?: unknown) => ({ getFormResponse: () => ({ formId: "f", formTitle: "", fields: [{ fieldId: "f1", label: "첨부 파일", type: "file", currentValue }], responses: {} }), applyFormResponseDraft: jest.fn() });
-    expect(isFilesOnlyTurn(page(), "첨부는 안들어 갔어요", files, true)).toBe(true);
-    expect(isFilesOnlyTurn(page([{ originalName: guide.name }]), "첨부는 안들어 갔어요", files, true)).toBe(false);
+    expect(isFilesOnlyTurn(page(), "첨부 파일 넣어 줘", files, true)).toBe(true);
+    expect(formFileNames(page(), files)).toEqual([guide.name]);
+    expect(isFilesOnlyTurn(page([{ originalName: guide.name }]), "첨부 파일 넣어 줘", files, true)).toBe(false);
+    expect(formFileNames(page([{ originalName: guide.name }]), files)).toEqual([]);
+    expect(formFileNames(null, files)).toEqual([]);
   });
 
   test("되묻기에 답해 나온 초안도 처음에 올린 파일을 쓴다", () => {

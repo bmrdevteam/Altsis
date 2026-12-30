@@ -15,6 +15,7 @@ import { quoteWith } from "../../core/particle.js";
 import { makersLine } from "../../core/makers.js";
 import { withOpenDocument } from "../lib/openDocument.js";
 import { USE_SKILL_IDS } from "../../skills/dispatchSkills.js";
+import { putFormFilesTurn } from "../lib/formResponseDraftTarget.js";
 import { DRAFT_BASES, ownShare, ownWords, sourceDraftDone, sourceDraftTurn } from "../../skills/sourceDrafts.js";
 
 /**
@@ -118,6 +119,7 @@ const useSkill = defineTool({
         .max(5)
         .optional()
         .describe("form-response-draft: 이 글(기안·신청서)에 꼭 들어가야 하는데 사용자 말·화면에 없는 사실(예: 병원비면 진료일·금액). 지어내지 말고 여기에 적으면 초안 전에 묻습니다. 다 있으면 빈 배열"),
+      files: z.boolean().optional().describe("form-response-draft: 이 대화에 올린 파일을 응답의 파일 칸에 넣어 달라고 했거나 첨부가 빠졌다고 하면 true. 파일만 넣는 일이면 material은 빈 문자열"),
     })
     .strict(),
   makes: "발표(슬라이드)·시트(수식이 든 표)·홈페이지",
@@ -167,6 +169,8 @@ const useSkill = defineTool({
     const filing = asForm && isFilingRequest(ctx.message || rawInput.request);
     const priorFormEdit = asForm && !filing ? priorFormEditContext(ctx.pageContext, heard) : null;
     const input = filing || priorFormEdit ? rawInput : screenDraftSkill(rawInput, ctx.pageContext, heard);
+    const putFiles = putFormFilesTurn(ctx, input);
+    if (putFiles) return putFiles;
     // 모델이 신청서·기안 작성 요청을 새 양식 설계로 잘못 고르는 일을 막는다.
     const openAdminForm = screenAdminForm(ctx.pageContext);
     if (filing) {
