@@ -1,11 +1,12 @@
 import i18n from "i18n";
+import { useState } from "react";
 import { useAuth } from "contexts/authContext";
 import EditorParser from "editor/EditorParser";
 
 import CourseTable from "pages/courses/table/CourseTable";
 import EnrollFilterBar from "pages/courses/EnrollFilterBar";
 import { useCourseListFilter } from "pages/courses/useCourseListFilter";
-import { useAppNavigate } from "hooks/useAppNavigate";
+import ViewPopup from "pages/courses/view/ViewPopup";
 import style from "style/pages/enrollment.module.scss";
 
 export type TCoursesView =
@@ -45,7 +46,7 @@ const TimeTable = (props: {
   enrolledCourseList: Array<any>;
 }) => {
   const { currentSeason } = useAuth();
-  const navigate = useAppNavigate();
+  const [openCourseId, setOpenCourseId] = useState<string>();
 
   function syllabusToTime(s: any) {
     let result = {};
@@ -83,16 +84,22 @@ const TimeTable = (props: {
   }
 
   return (
-    <EditorParser
-      type="timetable"
-      auth="view"
-      defaultTimetable={syllabusToTime(props.enrolledCourseList)}
-      idTimetable={syllabusIdByTime(props.enrolledCourseList)}
-      onClickCourse={(id: string) => {
-        navigate(`/courses/mentoring/${id}`);
-      }}
-      data={currentSeason?.formTimetable}
-    />
+    <>
+      <EditorParser
+        type="timetable"
+        auth="view"
+        defaultTimetable={syllabusToTime(props.enrolledCourseList)}
+        idTimetable={syllabusIdByTime(props.enrolledCourseList)}
+        onClickCourse={setOpenCourseId}
+        data={currentSeason?.formTimetable}
+      />
+      {openCourseId && (
+        <ViewPopup
+          course={openCourseId}
+          setPopupActive={() => setOpenCourseId(undefined)}
+        />
+      )}
+    </>
   );
 };
 

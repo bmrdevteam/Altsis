@@ -4,6 +4,7 @@ import _, { isArray, isNumber } from "lodash";
 import React from "react";
 import style from "../../editor.module.scss";
 import { matchesDataFilter } from "../../functions/dataConnFilters";
+import { sortDataRows } from "../../functions/sortDataRows";
 import ParsedDataText from "./ParsedDataText";
 import ParsedFileCell from "./ParsedFileCell";
 import { repeatRowIndex } from "../tableRepeat";
@@ -63,35 +64,11 @@ const ParsedTableBlock = (props: Props) => {
     }
     return <colgroup></colgroup>;
   };
-  let repeat = _.cloneDeep(_.get(
-    props.dbData,
-    props.blockData.data?.dataRepeat?.by.split("//")
-  ));
+  const repeat = sortDataRows(
+    _.cloneDeep(_.get(props.dbData, props.blockData.data?.dataRepeat?.by.split("//"))),
+    props.blockData.data?.dataOrder
+  );
 
-  const sortInfo = _.get(props.blockData.data,"dataOrder");
-  const sortByArray = _.map(sortInfo, 'by');
-  const sortOrderArray = _.map(sortInfo, 'order');
-  const sortPriorityArray = _.map(sortInfo, 'priority');
-  
-  let matchedItem : any[] = []; // 우선순위와 일치하는 아이템을 저장할 배열
-  let unmatchedItem : any[] = []; // 우선순위와 일치하지 않는 아이템을 저장할 배열
-  
-  _.forEach(sortPriorityArray, (item : any, index : number) => {
-    if(item){
-      const priorityArray = item.split("/");
-      const byArray = sortByArray[index];
-      _.forEach(priorityArray, (item : any, index : number) => {
-        matchedItem = [...matchedItem, ..._.orderBy(_.filter(repeat, (v) => v[byArray] === item ),sortByArray, sortOrderArray)];
-      });
-    }
-  });
-  
-  // 우선순위와 일치하지 않는 아이템 찾기
-  unmatchedItem = _.orderBy(_.difference(repeat, matchedItem), sortByArray, sortOrderArray);
-  
-  // 우선순위와 일치하는 아이템과 일치하지 않는 아이템을 합친 후 repeat 배열을 갱신
-  repeat = [...matchedItem, ...unmatchedItem];
-  
   // 필터
 
 // CELL 필터
@@ -120,7 +97,7 @@ const ParsedTableBlock = (props: Props) => {
   });
   
   const repeatRow = repeatRowIndex(props.blockData.data.dataRepeat, props.blockData.data.table); // 창과 같은 반복 시작 행(#2479)
-  let filteredRepeat: any[] = repeat?.filter((v: any, i: number) => {
+  let filteredRepeat: any[] = repeat.filter((v: any, i: number) => {
      // AND 필터: 모든 조건이 맞아야 통과
     if (props.blockData.data.dataFilter?.length > 0) {
       const failed = props.blockData.data.dataFilter.some(
