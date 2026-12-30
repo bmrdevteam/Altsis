@@ -6,6 +6,13 @@ import { contractFor } from "./docContracts.js";
 
 /** 이름에 이 말이 있으면 이 종류다. 위에서부터 먼저 맞는 것(「수행평가 계획」은 계획서가 아니라 평가 계획). */
 const NAMED = Object.freeze([
+  // 「체험학습 계획 기안문」은 계획서가 아니라 기안문이다. 띄어쓰기를 뺀 글이라 「시기 안내」의 「기안」과 섞이지 않게 뒷말까지 본다.
+  { kind: "approval", word: "기안문", also: "", not: "품의" },
+  { kind: "approval", word: "기안서", also: "", not: "품의" },
+  { kind: "approval", word: "기안써", also: "", not: "품의" },
+  { kind: "approval", word: "기안해", also: "", not: "품의" },
+  { kind: "approval", word: "기안작성", also: "", not: "품의" },
+  { kind: "approval", word: "내부결재", also: "", not: "품의" },
   { kind: "assessment-plan", word: "수행평가", also: "계획" },
   { kind: "assessment-plan", word: "평가계획", also: "" },
   // 학생에게 나누어 주는 과제 안내. 「안내문」이라고 해도 가정통신문이 아니다.
@@ -44,6 +51,7 @@ const KIND_NAME = Object.freeze({
   worksheet: "활동지",
   "event-plan": "행사 운영 계획",
   proposal: "지출 품의서",
+  approval: "내부결재 기안문",
   "official-letter": "협조 공문",
   incident: "사고 경위서",
   settlement: "정산서",
