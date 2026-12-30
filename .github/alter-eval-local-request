@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-grade-board,tc-grade-read
-code=103801e8426ff2c88727b26890ac19408793306c
-# 대화 채점 전 (2026-12-30T10:41:38Z)
+/alter-eval set=skill only=sk-doc-task,sk-doc-test,sk-doc-worksheet
+code=2fc048812d2010bb2b5f184bcd516fd715cb4a7f
+# 평가지·과제 전 (2026-12-30T10:41:58Z)
