@@ -90,12 +90,15 @@ export const resolveFormResponseDraftWithForms = async (args = {}) => {
  * 규칙이 응답 초안으로 넘기지 않았고, use_skill 설명에도 결재자·회람이 없었다. 화면이 응답 화면이고 칸이 왔으면
  * 그 응답의 칸을 채우거나 바꾸는 일은 응답 초안이라는 사실을 말로 주지 않고 화면으로 준다.
  */
+const FILES_BY_SCREEN =
+  " 이 대화에 올린 파일은 화면이 양식의 파일 칸에 넣습니다: 첨부해 달라고 했으면 초안을 넣을 때 함께 들어가고, 「첨부 파일 넣어 줘」라고만 보내면 바로 들어갑니다. 파일을 넣을 수 없다거나 직접 올리라고 답하지 마세요.";
 export const formResponseScreenNote = (pageContext) => {
   const page = pageContext && typeof pageContext === "object" ? pageContext : {};
   if (page.pageType !== "form-response" || !hasFields(page)) return "";
   const title = String(page.formTitle || page.title || page.label || "").trim().slice(0, 60);
   return (
     `지금 화면은 양식${title ? ` 「${title}」` : ""}의 응답 작성 화면입니다. 이 응답의 칸(제목·본문·결재자·회람·첨부 등)을 채우거나 바꾸라는 요청은 ` +
-    "use_skill skillId form-response-draft(request에 사용자 말 그대로, material에 사용자가 준 내용만)로 화면에 넣을 응답 초안을 만드세요. 넣을 내용이 없으면 material을 비우면 채울 칸을 코드가 묻습니다. 꼭 들어가야 하는데 사용자 말에 없는 사실(날짜·금액·대상 등)은 지어내지 말고 missing에 적으세요. 할 도구가 없다고 답하지 마세요. 제출은 선생님이 화면에서 합니다."
+    "use_skill skillId form-response-draft(request에 사용자 말 그대로, material에 사용자가 준 내용만)로 화면에 넣을 응답 초안을 만드세요. 넣을 내용이 없으면 material을 비우면 채울 칸을 코드가 묻습니다. 꼭 들어가야 하는데 사용자 말에 없는 사실(날짜·금액·대상 등)은 지어내지 말고 missing에 적으세요. 할 도구가 없다고 답하지 마세요. 제출은 선생님이 화면에서 합니다." +
+    ((page.fields || []).some((field) => field?.type === "file") ? FILES_BY_SCREEN : "")
   );
 };

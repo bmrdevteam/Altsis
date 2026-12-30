@@ -74,6 +74,12 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     expect(formResponseScreenNote({ pageType: "activity", fields: page.fields })).toBe("");
   });
 
+  it("파일 칸이 있으면 화면이 파일을 넣는다고 알려, 직접 올리라고 답하지 않게 한다", () => {
+    const withFile = { ...page, fields: [...page.fields, { fieldId: "f9", label: "첨부 파일", type: "file" }] };
+    expect(formResponseScreenNote(withFile)).toContain("화면이 양식의 파일 칸에 넣습니다");
+    expect(formResponseScreenNote({ ...page, fields: [{ fieldId: "t", label: "제목", type: "text" }] })).not.toContain("파일 칸에 넣습니다");
+  });
+
   it("대화 턴에 use_skill이 있을 때만 붙는다", () => {
     const turn = (runnable, mode = "chat") => ({
       message: "결재자와 회람은 관리자뮤즈 선생님으로 지정해 줘.",
