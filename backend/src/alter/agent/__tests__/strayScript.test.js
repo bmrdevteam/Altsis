@@ -75,3 +75,14 @@ test("수 뒤에 홀로 선 한자 단위는 묻지 않고 바꾼다", async () 
   expect(await fixStrayScript({ text: "도입 (5分)에는 지난 내용을 묻고 전개 (32分)에는 조사합니다." })).toBe("도입 (5분)에는 지난 내용을 묻고 전개 (32분)에는 조사합니다.");
   expect(await fixStrayScript({ text: "시각은 5分이라고 적습니다.", message: "한자로 시각을 적는 법 알려 줘" })).toBe("시각은 5分이라고 적습니다.");
 });
+
+test("긴 글은 섞인 줄만 보내고 나머지 줄은 그대로 둔다(2026-12-30 tx-lesson-cut)", async () => {
+  const text = "# 부피와 질량\n\n  - 나무와 쇠를 両손에 들어 봅니다.\n- 까닭을 묻습니다.\n";
+  let sent = "";
+  const generate = async ({ messages }) => {
+    sent = messages[0].content;
+    return { text: "- 나무와 쇠를 양손에 들어 봅니다." };
+  };
+  expect(await fixStrayScript({ text, generate })).toBe(text.replace("両", "양"));
+  expect(sent).not.toContain("까닭");
+});

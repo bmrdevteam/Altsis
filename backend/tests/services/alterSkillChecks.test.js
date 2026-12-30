@@ -31,11 +31,11 @@ describe("스킬 공통 검사 층(계획 5단계)", () => {
       return [(await checkSkillDraft(env(message), { skill: "activity-draft", text: "", draft: draft(fields), tokenUsage: null }, d)).draft.fields, d.calls.length];
     };
     const slip = [{ _id: "a", type: "textarea", label: "구성을 대体로 갖추었나요?" }];
-    expect(await run("보고서 활동", slip, "보고서 쓰기\n구성을 대체로 갖추었나요?")).toEqual([[{ ...slip[0], label: "구성을 대체로 갖추었나요?" }], 1]);
+    expect(await run("보고서 활동", slip, "구성을 대체로 갖추었나요?")).toEqual([[{ ...slip[0], label: "구성을 대체로 갖추었나요?" }], 1]);
     const foreign = [{ _id: "a", type: "radio", label: "아침 인사로 알맞은 말은 무엇인가요?", options: ["おはよう", "こんばんは", "さようなら"], correctAnswer: "おはよう" }];
     expect(await run("인사말 퀴즈", foreign, "x")).toEqual([foreign, 0]);
     const quiz = [{ _id: "a", type: "radio", label: "알맞은 것을 고르세요. 바른 답은 하나입니다.", options: ["단元", "학기"], correctAnswer: "단元" }];
-    expect((await run("퀴즈", quiz, "보고서 쓰기\n알맞은 것을 고르세요. 바른 답은 하나입니다.\n단원\n학기\n단위"))[0]).toEqual(quiz);
+    expect((await run("퀴즈", quiz, "단원"))[0]).toEqual(quiz);
   });
 
   test("요청에 없는 날짜를 쓴 문서는 검토로 고치고, 검토 비용을 이 턴에 더한다", async () => {
