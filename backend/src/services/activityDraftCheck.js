@@ -101,6 +101,21 @@ export const quizAnswerNote = (draft) => {
   return left.length ? `정답을 정하지 못한 문항이 있으니 편집 화면에서 골라 주세요: ${left.map((label) => `「${label}」`).join(", ")}` : "";
 };
 
+/**
+ * 문항마다 잡을 실수를 문항보다 먼저 정하게 한다. 견본이 있어도 「자주 틀리는 걸 짚어 주는 퀴즈」에 뜻과 기본 계산만 물었다(2026-12-30 측정).
+ * 저장되는 칸이 아니라 초안을 쓸 때만 쓰고, 선생님에게는 답에서 보인다(quizChecksNote).
+ */
+export const QUIZ_CHECKS_RULE = `
+- 퀴즈 문항마다 label보다 먼저 "checks"를 쓰세요: 이 내용을 배운 학생이 실제로 하는 실수와, 그 실수를 하면 고르거나 쓰게 되는 답. 그다음 그 실수가 드러나는 문항과 보기를 만드세요. checks는 교사만 봅니다.
+- 문항마다 잡는 실수가 서로 달라야 합니다. 낱말의 뜻이나 이름만 묻는 문항은 절반을 넘기지 말고, 나머지는 새 상황에 적용하거나 까닭을 가리게 하세요. 정답과 checks의 계산은 직접 풀어 확인하세요.`;
+
+/** 답에 붙일 「문항마다 살피는 것」. 두 문항보다 적으면 "". */
+export const quizChecksNote = (parsed) => {
+  const asked = (Array.isArray(parsed?.fields) ? parsed.fields : []).filter((f) => QUIZ_GRADABLE_TYPES.includes(f?.type));
+  const lines = asked.map((f, at) => [at + 1, String(f.checks || "").replace(/\s+/g, " ").trim().slice(0, 160)]).filter(([, text]) => text);
+  return lines.length > 1 ? `\n문항마다 살피는 것\n${lines.map(([n, text]) => `- ${n}번: ${text}`).join("\n")}` : "";
+};
+
 /** 설문의 겹침·척도와 퀴즈의 빠진 정답. 다른 활동 형태는 빈 목록. */
 export const activityDraftProblems = (draft, formType) => {
   const unanswered = quizWithoutAnswer(draft).map((label) => ({ kind: "answer", text: `「${label}」 문항에 correctAnswer가 없거나 보기와 다릅니다.` }));

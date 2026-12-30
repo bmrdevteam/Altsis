@@ -101,7 +101,7 @@ import {
   inferFormDraftType,
 } from "./formDraft.js";
 import { SHORT_CELL_HINT } from "./formDraftCells.js";
-import { activityDraftProblems, activityRepairRequest, quizAnswerNote, withQuizPoints } from "./activityDraftCheck.js";
+import { activityDraftProblems, activityRepairRequest, QUIZ_CHECKS_RULE, quizAnswerNote, quizChecksNote, withQuizPoints } from "./activityDraftCheck.js";
 import { describePeopleForPrompt, isPeopleField, PEOPLE_TYPE_RULES, peopleOnlyFields, pickedSomeFields, settlePeopleDrafts } from "./formResponsePeople.js";
 import { formalWritingRules, settleFormalDraft } from "./formalDraft.js";
 import { describeRefineSlots, docResponseGapsNote, docResponseRefinePlan, keepCurrentSlotValues, readDocResponseSlotValues, unfilledDocResponseSlots } from "./docResponseRefine.js";
@@ -4177,7 +4177,7 @@ text, textarea, number, date, multiDate, time, file, select, multiSelect, checkb
 - approval 은 approvalLine을 넣지 마세요(서버가 기본값 부여)
 - circulation 은 circulation 설정을 넣지 마세요(서버가 기본 지정 회람을 부여)
 - quizMode 와 assessmentMode 는 동시에 true 금지
-- 퀴즈(quizMode true): 고르는 문항(select/radio/multiSelect)·number마다 "correctAnswer"(options에 쓴 보기 글 그대로, multiSelect는 배열)와 "points"를 넣으세요. 정답이 하나로 정해지는 문항만 만들고, 정답 보기의 자리를 문항마다 바꾸세요.
+- 퀴즈(quizMode true): 고르는 문항(select/radio/multiSelect)·number마다 "correctAnswer"(options에 쓴 보기 글 그대로, multiSelect는 배열)와 "points"를 넣으세요. 정답이 하나로 정해지는 문항만 만들고, 정답 보기의 자리를 문항마다 바꾸세요.${writeMode === "create" && formType === "quiz" ? QUIZ_CHECKS_RULE : ""}
 - 평가 활동(assessmentMode true 또는 활동 형태가 평가):
   · rubrics 배열에 루브릭을 정의하세요. 각 항목: { "key": "r1", "title": "...", "levels": [{ "label", "description", "points" }] }
   · 채점할 필드에 "gradingMethod": "rubric" 과 "rubricKeys": ["r1"] (또는 rubricIndexes: [0]) 를 넣으세요.
@@ -4411,7 +4411,7 @@ ${currentSnapshot}
     const summary =
       writeMode === "refine"
         ? `「${draft.title}」 활동 양식을 다듬었습니다.`
-        : [`「${draft.title}」 ${ACTIVITY_FORM_TYPES[shape.of(draft)]} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message), quizAnswerNote(draft)]
+        : [`「${draft.title}」 ${ACTIVITY_FORM_TYPES[shape.of(draft)]} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message), quizAnswerNote(draft), quizChecksNote(parsed)]
             .filter(Boolean)
             .join(" ");
 

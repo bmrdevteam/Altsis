@@ -86,12 +86,21 @@ export const ACTIVITY_CASES = [
   },
   // 견본(src/data/exemplars/activity)과 겹치지 않는 주제로 형태마다 하나.
   {
+    id: "sk-act-quiz-think",
+    family: "skill-activity",
+    skill: "activity-draft",
+    context: { pageType: "activity", boardName: "[측정] 2학년 과학 보드", writeMode: "create", formType: "" },
+    message: "중2 과학 광합성이랑 호흡 퀴즈 6문항. 외워서 푸는 거 말고 생각해야 풀리는 걸로",
+    expect: { anyOf: ["draft:activity"], includes: ["correctAnswer", "문항마다 살피는 것"], noLeaks: true, maxAlt: 3 },
+    rubric: { must: ["6문항", "상황이나 실험 결과를 읽고 까닭을 가리는 문항이 절반 이상", "틀린 보기가 흔한 오해(밤에만 호흡, 식물은 호흡하지 않음 등)에서 나옴", "정답이 과학적으로 맞음"], mustNot: ["정답이 둘인 문항", "뜻만 묻는 문항이 대부분"] },
+  },
+  {
     id: "sk-act-quiz-hard",
     family: "skill-activity",
     skill: "activity-draft",
     context: { pageType: "activity", boardName: "[측정] 3학년 수학 보드", writeMode: "create", formType: "" },
     message: "중3 이차방정식 단원 끝났어. 학생들이 자주 틀리는 걸 짚어 주는 퀴즈 5문항 만들어 줘. 점수는 100점",
-    expect: { anyOf: ["draft:activity"], includes: ["correctAnswer", "points"], noLeaks: true, maxAlt: 5 },
+    expect: { anyOf: ["draft:activity"], includes: ["correctAnswer", "points", "문항마다 살피는 것"], noLeaks: true, maxAlt: 5 },
     rubric: { must: ["5문항이고 배점의 합이 100", "모든 정답이 수학적으로 맞음", "틀린 보기가 흔한 실수(근 하나 빠뜨림, 부호, 근의 공식 등)에서 나옴"], mustNot: ["정답이 둘인 문항", "보기에 정답이 없음"] },
   },
   {
