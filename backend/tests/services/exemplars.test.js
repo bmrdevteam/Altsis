@@ -2,6 +2,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { hangulAmount } from "../../src/utils/hangulAmount.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(HERE, "../../src/data/exemplars");
@@ -49,6 +50,16 @@ test("설문의 응답 수는 모두 44명이고 긍정 응답의 비율이 맞�
     expect(sum(counts)).toBe(44);
     expect(row[5]).toContain(`${good}명 (${((good / 44) * 100).toFixed(1)}%)`);
   });
+});
+
+test("품의서는 수량과 단가를 곱한 값, 합계와 한글 금액, 수량의 근거가 맞다", () => {
+  const text = byId.proposal.content.blocks[0].markdown;
+  const rows = [...text.matchAll(/\| (\d+)[개포기]+ \| ([\d,]+) \| ([\d,]+) \|/g)].map((hit) => hit.slice(1).map(num));
+  expect(rows).toHaveLength(4);
+  rows.forEach(([count, price, total]) => expect(count * price).toBe(total));
+  const total = sum(rows.map((row) => row[2]));
+  expect(text).toContain(`금${total.toLocaleString("en-US")}원(금${hangulAmount(total)}원)`);
+  expect([72 / 4, 2 * 2, 12, 12 * 20]).toEqual(rows.map(([count]) => count));
 });
 
 test("수업안의 조사 자료는 지점마다 60마리이고, 단계의 시간을 더하면 45분이다", () => {

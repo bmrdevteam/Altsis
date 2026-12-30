@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { docKindOf, readerNoteOf } from "./docSkeletons.js";
 
-const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan"];
+const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "proposal"];
 const read = (kind) =>
   JSON.parse(
     readFileSync(
@@ -67,6 +67,16 @@ export const exemplarNote = (request) => {
   if (!kind) return "";
   const { name, why, plan } = EXEMPLARS[kind]; // plan: 계획서처럼 받지 않은 것도 짜 줘야 하는 종류의 말
   return `이번 문서와 같은 종류의 잘 쓴 견본(${name})입니다. ${RULE}${plan ? `\n다만 ${plan}` : ""}\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${exemplarText(kind)}\n</견본>`;
+};
+
+/**
+ * 결재 양식의 본문 자리에 쓸 품의의 견본. 문서가 아니라 본문만 보인다: 제목·수신·결재란은 양식에 있다. 품의가 아니면 "".
+ * 응답 스킬(services/aiSkills.js)과 에이전트의 양식 채우기(tools/lib/formalSheet.js)가 같이 쓴다.
+ */
+export const proposalBodyNote = (request) => {
+  if (docKindOf(request) !== "proposal") return "";
+  const { why, content } = EXEMPLARS.proposal;
+  return `## 본문 자리의 잘 쓴 견본(지출 품의)\n${RULE} 학교 작성 규칙과 양식이 정한 꼴이 견본보다 먼저입니다. 받지 않은 규격·단가·수량 근거는 그 열을 두지 않습니다.\n이 견본이 좋은 까닭:\n${why.map((one) => `- ${one}`).join("\n")}\n\n<견본>\n${content.blocks[0].markdown}\n</견본>`;
 };
 
 const MADE_UP = [

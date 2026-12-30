@@ -21,6 +21,8 @@ const NAMED = Object.freeze([
   { kind: "event-plan", word: "행사", also: "계획" },
   { kind: "event-plan", word: "대회", also: "계획" },
   { kind: "event-plan", word: "체험학습", also: "계획" },
+  // 「품의는 590,000원이었어. 결과 보고서 써 줘」는 보고서다.
+  { kind: "proposal", word: "품의", also: "", not: "보고서" },
 ]);
 
 const KIND_NAME = Object.freeze({
@@ -30,12 +32,13 @@ const KIND_NAME = Object.freeze({
   exam: "시험 문항",
   worksheet: "활동지",
   "event-plan": "행사 운영 계획",
+  proposal: "지출 품의서",
 });
 
 /** 이 글(요청이나 템플릿 이름)이 가리키는 문서 종류. 모르면 "". */
 export const docKindOf = (text) => {
   const said = String(text || "").replace(/\s+/g, "");
-  const named = NAMED.find((one) => said.includes(one.word) && said.includes(one.also));
+  const named = NAMED.find((one) => said.includes(one.word) && said.includes(one.also) && !(one.not && said.includes(one.not)));
   return named?.kind || contractFor({ request: String(text || "") })?.id || "";
 };
 

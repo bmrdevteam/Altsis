@@ -181,7 +181,7 @@ import "./aiDrafts/skills/index.js";
 import { keepDesign } from "./aiDrafts/skills/document/design.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
-import { activityExemplarNote, exemplarNote, say, syllabusExemplarNote } from "./aiAlterPublic.js";
+import { activityExemplarNote, exemplarNote, proposalBodyNote, say, syllabusExemplarNote } from "./aiAlterPublic.js";
 import { ACTIVITY_FORM_TYPES, activityShape } from "./activityShape.js";
 import { loadBoardMaterial, materialSection } from "./skillMaterials.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
@@ -3266,7 +3266,7 @@ ${guidelines || defaultSkillGuide(SKILL_IDS.FORM_RESPONSE_DRAFT)}
 ${docFillRules}
 
 ${writingRules}
-
+${anyDocSlots && !pastExamples ? proposalBodyNote(`${userHint} ${formTitle} ${sourceText.slice(0, 1000)}`) : ""}
 ## 양식
 제목: ${formTitle || "(미지정)"}
 보드: ${boardName || "(미지정)"}
