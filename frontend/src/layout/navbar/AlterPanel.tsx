@@ -92,6 +92,7 @@ import useLookPrep from "./alterUi/useLookPrep";
 import { documentMarkdown, styledBase } from "./alterUi/styledDocument";
 import useHandoff from "./alterUi/useHandoff";
 import useOpenScreen from "./alterUi/useOpenScreen";
+import useWayBack from "./alterUi/useWayBack";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
@@ -2600,13 +2601,16 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   useHandoff({ last: messages[messages.length - 1], isWorking, run: answerAsk });
+  const { leave, back } = useWayBack(location);
+  const [heldOpen, setHeldOpen] = useState(""); // 쓰던 글이 있어 화면을 옮기지 않은 답
   useOpenScreen({
     last: messages[messages.length - 1],
     isWorking,
     pageType: pageContext?.pageType,
     // Alter가 옮긴 것이니 화면이 바뀌어도 이 대화를 이어 간다.
-    go: (path) => { keepConversationUntilRef.current = Date.now() + 30_000; navigate(path); },
-    arrive: ({ skill, ask }) => { selectSkill(skill as TAlterSkillId, false); setPlanText(ask || null); setComposerFocusNonce((n) => n + 1); },
+    go: (path) => { keepConversationUntilRef.current = Date.now() + 30_000; leave(path, navNameShown || headingName); navigate(path); },
+    hold: setHeldOpen,
+    arrive: ({ skill, ask }) => { setHeldOpen(""); if (!skill) return; selectSkill(skill as TAlterSkillId, false); setPlanText(ask || null); setComposerFocusNonce((n) => n + 1); },
   });
 
   const startSuggested = () => {
@@ -4570,6 +4574,10 @@ const AlterPanel = ({ onClose }: Props) => {
             <button type="button" className={style.actionBtn} onClick={cancelWorking}>
               {i18n.t("alter:panel.stop")}
             </button>
+          ) : back ? (
+            <button type="button" className={style.actionBtn} title={i18n.t("alter:panel.goBack")} onClick={() => { keepConversationUntilRef.current = Date.now() + 30_000; navigate(back.path); }}>
+              ← {back.name || i18n.t("alter:panel.goBack")}
+            </button>
           ) : null
         }
         onClose={onClose}
@@ -4599,7 +4607,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </Fragment>
             );
           }
-          const asked = splitAskQuestion(withoutAskHistory(shownContent(msg)), msg.ask);
+          const asked = splitAskQuestion(withoutAskHistory(heldOpen === msg.id ? noticeScreen([notice("openHeld")]) : shownContent(msg)), msg.ask);
           return (
             <AnswerMessage
               key={msg.id}

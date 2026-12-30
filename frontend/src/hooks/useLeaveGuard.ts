@@ -35,6 +35,11 @@ const placeNow = (): TPlace => {
 /** 라우터가 기록 칸마다 적어 두는 차례 */
 const stepOf = (state: any): number | null => (typeof state?.idx === "number" ? state.idx : null);
 
+/** 지금 열린 화면·창들이 등록한 「저장하지 않은 것이 있는가」 */
+const guards = new Set<() => boolean>();
+/** 다른 화면으로 옮기면 사라질 글이 있는가. 사용자가 누르지 않은 이동(Alter가 화면을 여는 것)은 먼저 이것을 본다. */
+export const hasUnsavedWork = (): boolean => Array.from(guards).some((dirty) => dirty());
+
 /**
  * 저장하지 않은 변경이 있을 때 나가기 전에 묻는다.
  *
@@ -84,6 +89,7 @@ export default function useLeaveGuard(
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
+    guards.add(dirty);
 
     const removePopGate = addPopGate((e) => {
       const { place, step } = hereRef.current;
@@ -107,6 +113,7 @@ export default function useLeaveGuard(
     if (originalReplace) navigator.replace = guard(originalReplace);
 
     return () => {
+      guards.delete(dirty);
       window.removeEventListener("beforeunload", handleBeforeUnload);
       removePopGate();
       if (originalPush) navigator.push = originalPush;

@@ -16,6 +16,7 @@ import { dataBlock } from "../../core/untrusted.js";
 import { addUsage } from "../../core/usage.js";
 import { canReadSchoolUsers } from "../../policy/schoolUserAccess.js";
 import { allowListedTool } from "../../policy/skillGate.js";
+import { REMIND } from "../../routing/quickAsk.js";
 import { asksToGrade } from "../../routing/rules/grading.js";
 import { asksToWrite } from "../../routing/rules/intent.js";
 import { routeTurn } from "../../routing/routeTurn.js";
@@ -46,8 +47,6 @@ const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses,
 const SUBJECT = ["form", "evaluation", "course", "approval", "board", "drive"];
 const WRITTEN = ["form", "evaluation", "board"];
 const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
-/** 「8시에 출석 확인하라고 알려 줘」는 알림을 만드는 말이다. */
-const REMIND = "라고 알려";
 const DAYS = "일월화수목금토";
 /** 「내일 일정 겹치는 거 있어?」처럼 날을 묻는 짧은 말. 긴 말의 날짜는 글감에 든 것일 때가 많다. */
 const DAY_ASK_CHARS = 60;

@@ -1,4 +1,4 @@
-import { codeOnlyTurn, filingFirst, filesOnlyTurn, filingAskTurn, isKnownTurnSkill, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { codeOnlyTurn, filingFirst, filesOnlyTurn, filingAskTurn, isKnownTurnSkill, quickFirst, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
 import { FILING_ASK_TAIL, materialAddsContent } from "../../src/alter/tools/lib/filingAsk.js";
 
 const ID = "64b000000000000000000001";
@@ -178,4 +178,32 @@ test("못 한다고 한 칩을 넘김 카드가 다시 권하지 않는다", () 
   const at = { message: "오늘 서울 날씨 검색해서 기록에 넣어 줘", pageContext: { pageType: "archive" } };
   expect(screenSkillOffer(at)).toMatchObject({ id: "archive-draft" });
   expect(screenSkillOffer({ ...at, refusedBy: "archive-draft" })).toBeNull();
+});
+
+describe("quickFirst: 챗봇의 일정·설정 말은 묻지 않고 바로 카드", () => {
+  const turn = { runAs: "chat", message: "내일 3시 회의 일정 넣어 줘" };
+  const ran = (out) => {
+    const seen = [];
+    return { seen, run: async (args) => (seen.push(args), typeof out === "function" ? out() : out) };
+  };
+
+  test("에이전트 길로 일정·설정 스킬만 돌리고, 답은 챗봇 턴으로 남긴다", async () => {
+    const { run, seen } = ran({ skill: "agent", text: "카드", confirmation: { id: "c" } });
+    expect((await quickFirst(run, turn, { context: { pageType: "calendar" } })).result).toMatchObject({ skill: "chat", confirmation: { id: "c" } });
+    expect(seen[0]).toMatchObject({ skill: "agent", context: { quickOnly: true } });
+  });
+
+  test("스킬이 맡지 않거나 에이전트를 쓸 수 없으면 예전 길로 가고, 쓴 양은 남긴다", async () => {
+    expect(await quickFirst(ran({ passed: true, tokenUsage: { totalTokens: 9 } }).run, turn)).toEqual({ result: null, spent: { totalTokens: 9 } });
+    const denied = ran(() => { throw new Error("denied"); });
+    expect(await quickFirst(denied.run, turn)).toEqual({ result: null, spent: null });
+  });
+
+  test("에이전트 턴·다른 말·첨부는 돌려 보지 않는다", async () => {
+    const { run, seen } = ran({ passed: true });
+    await quickFirst(run, { ...turn, runAs: "agent" });
+    await quickFirst(run, { ...turn, message: "상담할 때 좋은 질문 추천해 줘" });
+    await quickFirst(run, turn, { context: { attachments: [{ key: "a" }] } });
+    expect(seen).toHaveLength(0);
+  });
 });

@@ -14,7 +14,7 @@ const restOf = (text, pattern) => text.replace(pattern, " ").replace(/[^\p{L}\p{
 /**
  * @param {{ message?: string, pageContext?: object|null, fullAnswers?: boolean }} turn
  *   fullAnswers: 값을 다 적어 준 말은 에이전트가 확인 카드 하나로 끝내므로 넘기지 않는다(에이전트를 고른 대화).
- * @returns {{ skill: string, pageType: string, path: string, permission: string, words: string, ask: string } | null}
+ * @returns {{ skill: string, pageType: string, path: string, permission: string, words: string, ask: string, students: boolean } | null}
  */
 export const screenSkillFor = ({ message = "", pageContext = null, fullAnswers = false } = {}) => {
   const text = (requestPart(String(message || "").trim()) || String(message || "")).trim();
@@ -25,5 +25,5 @@ export const screenSkillFor = ({ message = "", pageContext = null, fullAnswers =
   // 다른 일도 함께 시킨 말(개설하고 안내문 보내기)은 화면 하나로 끝나지 않는다. 지금 화면이 여는 갈래(캘린더의 일정)는 말이 아니라 보지 않는다.
   if (routeTurn({ message: text }).families.some((family) => !skill.opens.families.includes(family))) return null;
   const more = restOf(text, new RegExp(skill.opens.when, "u"));
-  return { skill: skill.id, pageType: skill.screens[0], path: skill.opens.path, permission: skill.opens.permission, words: skill.opens.words, ask: more ? String(message).trim() : "" };
+  return { skill: skill.id, pageType: skill.screens[0], path: skill.opens.path, permission: skill.opens.permission, words: skill.opens.words, ask: more ? String(message).trim() : "", students: skill.studentAllowed === true };
 };
