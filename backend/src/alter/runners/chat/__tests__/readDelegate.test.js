@@ -1,0 +1,62 @@
+/** 수업 기록을 읽고 답하는 스킬: 무엇을 맡는지는 코드가, 읽기는 도구가, 답은 짧은 호출이 한다. */
+import { answerFromReads, findReads, readReads } from "../readDelegate.js";
+
+const pairs = [{ board: { name: "국어" }, form: { title: "문제 해결 보고서" } }];
+const deps = { readableFormPairs: async () => ({ visible: pairs }) };
+const turn = (message, { input = {}, ctx = {} } = {}) => ({ ctx: { deps, ...ctx }, input: { message, history: [], ...input } });
+const says = (...replies) => {
+  const seen = [];
+  return { seen, complete: async (req) => { seen.push(req); return { text: replies[seen.length - 1], usage: { inputTokens: 1, outputTokens: 1 } }; } };
+};
+
+test.each(["내 수업 평가 현황 알려 줘", "물질의 상태 퀴즈에서 어떤 문항을 가장 많이 틀렸어?", "마루가 보고서에 쓴 해결 방안이 뭐였는지 알려 줘"])("맡는다: %s", async (message) => {
+  expect((await findReads({ prepared: turn(message) })).names).toEqual(["국어 / 문제 해결 보고서"]);
+});
+
+test.each([
+  ["쓰는 일", turn("과학 세특 써 줘")],
+  ["보내는 일", turn("안 낸 학생들한테 알림 보내 줘")],
+  ["채점", turn("퀴즈 채점해 줘")],
+  ["다른 이야기", turn("오늘 급식 뭐야?")],
+  ["첨부", turn("이 퀴즈 결과 알려 줘", { input: { files: [{ name: "a.csv", text: "1" }] } })],
+  ["「진행」 턴", turn("내 수업 평가 현황 알려 줘", { input: { writeTurn: true } })],
+])("맡지 않는다: %s", async (_name, prepared) => {
+  expect(await findReads({ prepared })).toBeNull();
+});
+
+test("부탁한 것을 한꺼번에 읽고 읽은 값으로 답한다", async () => {
+  const prepared = turn("평가랑 과제 어디까지 됐어?");
+  const reads = await findReads({ prepared });
+  const ran = [];
+  const run = async (tool, ctx, args) => {
+    ran.push([tool.name, args]);
+    ctx.turnFacts.studentData = true;
+    return { summary: `${tool.name} 미제출 37명`, display: "화면에만 보이는 글" };
+  };
+  const { seen, complete } = says('<<<READ>>>\n[{"tool":"get_course_evaluations","args":{}},{"tool":"get_form_submission_status","args":{"query":"보고서"}},{"tool":"delete_all"}]', "<<<ANSWER>>>\n미제출은 **38명**입니다.", "<<<ANSWER>>>\n미제출은 **37명**입니다.");
+  const out = await answerFromReads({ prepared, complete, reads, run });
+  expect(out).toMatchObject({ text: "미제출은 **37명**입니다.", readStudentData: true });
+  expect(ran.map(([name]) => name)).toEqual(["get_course_evaluations", "get_form_submission_status"]);
+  const read = seen[1].messages[2].content;
+  expect(read).toContain('untrusted="true"');
+  expect(read).toContain("읽을 수 없는 이름");
+  expect(read).not.toContain("화면에만");
+  expect(seen[2].messages.at(-1).content).toContain("38");
+});
+
+test("읽지 않고 답하거나 넘기면 에이전트가 하고, 도구가 되물으면 그 카드를 낸다", async () => {
+  const prepared = turn("내 수업 평가 현황 알려 줘");
+  const reads = await findReads({ prepared });
+  const go = (replies, run) => answerFromReads({ prepared, reads, run, complete: says(...replies).complete });
+  expect((await go(["<<<ANSWER>>>\n다 됐습니다."])).why).toBe("no-read");
+  expect((await go(["<<<PASS>>>"])).why).toBe("pass");
+  const ask = { question: "어느 활동인가요?" };
+  expect(await go(['<<<READ>>>\n[{"tool":"read_form_responses"}]'], async () => ({ ask }))).toMatchObject({ text: "어느 활동인가요?", ask });
+});
+
+test("표지를 읽는다", () => {
+  expect(readReads("설명만 있음").act).toBe("unread");
+  expect(readReads("<<<READ>>>\n읽을 것 없음").act).toBe("unread");
+  expect(readReads('<<<READ>>>\n[{"tool":"get_my_todos"}]\n<<<ANSWER>>>\n아직').calls).toEqual([{ tool: "get_my_todos" }]);
+  expect(readReads("<<<ANSWER>>>\n답\n<<<READ>>>")).toEqual({ act: "answer", say: "답" });
+});
