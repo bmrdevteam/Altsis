@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "save",
+        "folder",
+        "rename",
+        "move",
+        "trash"
+      ],
+      "description": "save 새 파일 저장, folder 폴더 만들기, rename 이름 바꾸기, move 옮기기, trash 휴지통에 버리기"
+    },
+    "name": {
+      "description": "save 파일 이름, folder 폴더 이름, rename 새 이름",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "content": {
+      "description": "save할 글 전체(마크다운). 이 대화에서 만든 문서면 비움",
+      "type": "string",
+      "maxLength": 60000
+    },
+    "item": {
+      "description": "rename·move·trash할 파일이나 폴더의 이름 또는 id",
+      "type": "string",
+      "maxLength": 120
+    },
+    "folder": {
+      "description": "둘 폴더 이름(안쪽이면 「위/아래」). 없으면 새로 만듦. 비우면 맨 위",
+      "type": "string",
+      "maxLength": 200
+    },
+    "board": {
+      "description": "보드 드라이브면 보드 이름, 내 드라이브면 비움(move로 보드에서 내 드라이브로 옮기면 me)",
+      "type": "string",
+      "maxLength": 80
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "action",
+    "next_steps"
+  ],
+  "additionalProperties": false
+}

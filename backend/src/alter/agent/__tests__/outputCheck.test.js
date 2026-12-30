@@ -229,3 +229,12 @@ test("Alter가 만든 점검표의 말을 사용자가 겪은 일로 읽어 요�
   // 사용자가 겪은 일의 기록이라고 말했으면 전처럼 지난해다
   expect(polishAnswer("4월 12일(월)에 알을 보았습니다.", { now, request: "고마워", heard, told: "우리 반이 나비를 기른 기록이야. 4월 12일 알을 봄" })).toContain("4월 12일(일)");
 });
+
+test("기안 맨 끝의 「끝.」은 한 번만 남긴다(#3223)", () => {
+  const draft = (content) => ({ kind: "document", title: "물품 구입", content });
+  const out = (content) => polishDraft(draft(content), { now: NOW }).content;
+  expect(out("붙임 견적서 1부.  끝. 끝.")).toBe("붙임 견적서 1부.  끝.");
+  expect(out("1. 구입합니다.  끝.\n\n끝.\n")).toBe("1. 구입합니다.  끝.");
+  const same = draft("1. 구입합니다.  끝.\n");
+  expect(polishDraft(same, { now: NOW })).toBe(same);
+});
