@@ -66,7 +66,7 @@ test.each([
 test("문서와 활동 하나를 함께 부탁하면 문서를 먼저 쓰고, 그 문서를 보고 활동 카드를 잇는다", async () => {
   const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
   const prepared = turn("공개수업의 날 운영 계획서, 학부모 안내문, 참가 신청 받을 활동까지 준비해 줘.");
-  const judge = says(JSON.stringify({ only_new_document: false, documents: ["운영 계획서", "학부모 안내문"], activity: "참가 신청", needs_lookup: false }));
+  const judge = says(JSON.stringify({ documents: ["운영 계획서", "학부모 안내문"], activity: "참가 신청", other: false, needs_lookup: false }));
   expect(await delegatesDoc({ prepared, complete: judge.complete })).toMatchObject({ yes: true, parts: ["운영 계획서", "학부모 안내문"], activity: "참가 신청" });
   templates.mockRestore();
   const write = async () => ({ text: "문서입니다.", usage: { totalTokens: 1 }, draft: { title: "안내문", content: "신청 마감 1월 29일", earlier: [{ title: "계획서", content: "2월 5일" }] } });
