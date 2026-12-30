@@ -1,3 +1,3 @@
-/alter-eval set=office only=of-notice-pack
+/alter-eval set=teacher only=tc-lesson-facts,tc-lesson-head
 code=b524b47f6451e1c653f3077d0c6af1e2de0c4898
-# 맡기지 말아야 할 부탁 (2026-12-30T07:55:08Z)
+# 맡길 부탁 (2026-12-30T07:55:23Z)
