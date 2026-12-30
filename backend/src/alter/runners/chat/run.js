@@ -21,6 +21,7 @@ import { withPlanUsage } from "../../agent/agentPlan.js";
 import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
 import { dropCard } from "../../tools/lib/openCardRevise.js";
 import { delegatesDoc, editableDoc, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
+import { findFiling, writeFiling } from "./filingDelegate.js";
 import { addUsage } from "../../core/usage.js";
 import { PANEL_WORDS } from "../../core/panelWords.js";
 import { defaultComplete, planTurn } from "./planTurn.js";
@@ -54,6 +55,7 @@ const idleResult = (text, extra = {}) => ({
   images: extra.images || [],
   confirmation: extra.confirmation || null,
   ask: extra.ask || null,
+  ...(extra.outcome ? { outcome: extra.outcome } : {}),
 });
 
 /** 규칙이 짐작한 스킬을 이 사람 역할이 못 쓸 때의 거절. 거절로 끝내지 않고 모델 고리로 간다. */
@@ -119,29 +121,32 @@ export const runChatAgent = (args = {}) =>
     // 새 문서 한 편만 쓰면 끝나는 말은 문서 스킬에 맡긴다(docDelegate.js). 스킬도 두 번 써서 나은 쪽을 고르고, 초안이 안 나오면 아래에서 에이전트가 한다.
     // 기안은 규칙이 응답 초안으로 읽지만 응답 화면이 아니면 위에서 끝나지 않고 내려온다. 낼 양식이 없으면 여기서 맡긴다.
     const free = !matched || matched === "form-response-draft";
+    const dropLost = (lost) => dropCard(prepared.ctx?.academyId, lost.confirmation?.id);
     const small = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
     const open = small ? editableDoc(prepared) : null;
+    // 낼 양식이 정해진 기안·신청서는 채워 내기 스킬이 칸을 쓰고 확인 카드까지 낸다(filingDelegate.js).
+    const filing = small && !open ? await findFiling({ prepared, skillGate: turned.skillGate }) : null;
     const byDocSkill = async (work) => {
-      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[open ? "refiningDocument" : "writingDocument"].ko });
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[filing ? "preparingResponse" : open ? "refiningDocument" : "writingDocument"].ko });
       let miss = "";
       const spent = []; // 초안 없이 끝난 시도가 쓴 양. 에이전트가 이어서 해도 이 턴의 비용이다.
       const write = async () => {
         const out = await work();
-        if (!out?.draft) {
+        if (!out?.draft && !(filing && out?.text)) {
           spent.push(out?.usage);
           miss = out?.why || "no-draft";
           throw new Error("document skill made no draft");
         }
-        return idleResult(out.text, { ...out, toolNames: ["use_skill"], toolSteps: 1 });
+        return idleResult(out.text, { ...out, toolNames: out.toolNames || ["use_skill"], toolSteps: 1 });
       };
-      const made = await (triesTwice(prepared) ? runBest({ run: write, message, history: prepared.input.history, complete: small }) : write()).catch(() => null);
+      const made = await (triesTwice(prepared) ? runBest({ run: write, message, history: prepared.input.history, complete: small, drop: dropLost }) : write()).catch(() => null);
       const usage = spent.reduce(addUsage, null);
       return made ? { made: withPlanUsage({ ...made, model: String(prepared.provider?.model || "") }, usage, "handoff"), usage } : { usage, miss: `doc:${miss}` };
     };
-    const handed = open || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small });
-    if (open || handed.yes) {
+    const handed = open || filing || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small });
+    if (open || filing || handed.yes) {
       const common = { prepared, skillGate: turned.skillGate, complete: small };
-      const { made, usage, miss } = await byDocSkill(() => (open ? workOnPriorDoc({ ...common, doc: open }) : writeDelegated({ ...common, parts: handed.parts })));
+      const { made, usage, miss } = await byDocSkill(() => (filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : writeDelegated({ ...common, parts: handed.parts })));
       if (made) return withPlanUsage(made, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }
@@ -153,7 +158,7 @@ export const runChatAgent = (args = {}) =>
     // 두 번 해 보고 나은 쪽을 고른다(pickBest.js). 시험 대본·바꿔 끼운 모델, 「진행」 턴, 앞 확인 카드를 고치는 턴이면 한 번만 한다.
     const pick = plain && !planned?.go && triesTwice(ready) ? defaultComplete(ready.provider) : null;
     const once = (first) => runPlanned((tools) => run(tools, first), planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
-    const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, drop: (lost) => dropCard(ready.ctx?.academyId, lost.confirmation?.id) }) : once(true));
+    const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, drop: dropLost }) : once(true));
     // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
     const result = withPlanUsage(withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss || handed.miss ? { planMiss: planned?.miss || handed.miss } : {}) }, planned?.usage), handed.usage, "handoff");
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
