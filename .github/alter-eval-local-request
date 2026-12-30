@@ -1,3 +1,3 @@
-/alter-eval set=newtools only=mt-find,mt-read,mt-letter,mt-board,mt-missing
+/alter-eval set=haetsal only=approval-pending,board-comments,post-views
 code=9529069149ddc95748861d18896ef05c34cda09f
-# 읽기 스킬: 드라이브 (2026-12-30T17:16:44Z)
+# 읽기 스킬: 보드·결재 (2026-12-30T17:17:09Z)
