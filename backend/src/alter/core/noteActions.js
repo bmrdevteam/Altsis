@@ -47,9 +47,9 @@ const NOTE_FILL =
 /** 분량을 말한 부탁에는 셀 수 있는 틀을 준다. 「분량에 맞추라」만으로는 같은 부탁에 83~230자로 들쭉날쭉했다(2026-12-26 of-record-notes 7번). */
 const TWO_EACH = "메모 한 가지마다 두 문장을 쓰세요: 한 일을 말하는 문장, 그 일이 보여 주는 태도·노력·달라진 점을 말하는 문장.";
 /** 메모 한 가지로 쓸 수 있는 문장 수. 이보다 늘리면 없는 일을 지어낸다. */
-const PER_NOTE = 3;
+export const PER_NOTE = 3;
 const NOTE_LINE = /^\s*[-*•]?\s*([^\s:：][^:：]{0,11})[:：]\s*(\S.*)$/;
-const peopleNotes = (message) =>
+export const peopleNotes = (message) =>
   String(message || "").split("\n").map((line) => NOTE_LINE.exec(line)).filter(Boolean).map(([, name, notes]) => ({ name: name.trim(), count: notes.split(PIECE).filter((one) => one.trim()).length }));
 /** 「도래: 친구랑 잘 지냄」처럼 사람마다 한 줄씩, 짧은 명사형으로 적어 준 메모인가. 글머리표와 「메모」라는 말이 없어도 된다(2026-12-28 chain1 ch-25c). */
 export const givesPeopleNotes = (message) => peopleNotes(message).length >= 2 && noteActions(message).length >= 2;

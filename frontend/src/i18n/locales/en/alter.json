@@ -1331,7 +1331,8 @@
       "editingSite": "AI is editing the homepage...",
       "calculating": "Working through the numbers...",
       "readingRecords": "Reading your class records...",
-      "writingApp": "Writing the web app..."
+      "writingApp": "Writing the web app...",
+      "writingRecord": "Writing the student records from your notes..."
     },
     "summary": {
       "cardReady": "confirmation card ready",

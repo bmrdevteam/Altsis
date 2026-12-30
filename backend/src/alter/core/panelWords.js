@@ -231,6 +231,7 @@ export const PANEL_WORDS = {
     nextSteps: { ko: "다음 할 일 정리 중…", en: "Sorting out next steps…" },
     writingSyllabus: { ko: "AI가 강의계획서 초안을 작성하고 있습니다...", en: "AI is writing the syllabus draft..." },
     refiningDocument: { ko: "AI가 문서를 다듬고 있습니다...", en: "AI is polishing the document..." },
+    writingRecord: { ko: "메모로 기록 글을 쓰고 있습니다...", en: "Writing the student records from your notes..." },
     writingDocument: { ko: "AI가 문서 초안을 작성하고 있습니다...", en: "AI is writing the document draft..." },
     fillingFormFields: { ko: "AI가 양식 작성 칸을 채우고 있습니다...", en: "AI is filling in the form fields..." },
     refiningResponse: { ko: "AI가 응답을 다듬고 있습니다...", en: "AI is polishing the response..." },
