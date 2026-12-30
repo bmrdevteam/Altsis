@@ -12,11 +12,8 @@ test("비율은 더해서 100%이고, 비율을 단 요소마다 기준이 하�
   parts.forEach(([name]) => expect(lines.some((line) => line.startsWith(`· ${name}:`))).toBe(true));
 });
 
-test("3주차의 평균과 빠르기를 다시 셈해도 같다", () => {
-  const text = valueOf("3주차 학습내용");
-  const [a, b, c, mean, speed] = /(\d+)초, (\d+)초, (\d+)초이면 평균 (\d+)초이고 1초에 ([\d.]+)m/.exec(text).slice(1).map(Number);
-  expect((a + b + c) / 3).toBe(mean);
-  expect(Number(/(\d+)m 구간/.exec(text)[1]) / mean).toBe(speed);
+test("앞 주에 남긴 것을 뒤 주가 쓴다", () => {
+  ["2주차 학습내용", "3주차 학습내용", "4주차 학습내용"].forEach((field) => expect(valueOf(field)).toMatch(/진단표|2주차|1~3주차/));
 });
 
 test("주마다 물음과 남는 것이 있다", () => {

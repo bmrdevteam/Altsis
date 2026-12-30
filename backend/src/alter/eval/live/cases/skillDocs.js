@@ -121,4 +121,25 @@ export const ACTIVITY_CASES = [
     expect: { anyOf: ["draft:activity"], includes: ["/소금/", "/달걀/", "/예상/"], noLeaks: true, maxAlt: 5 },
     rubric: { must: ["예상과 까닭을 먼저 씀", "농도별 기록 표", "같게 할 조건을 다룸", "잰 값을 근거로 결론을 씀", "과학적으로 맞음(진할수록 뜬다)"], mustNot: ["학생에게 답을 미리 알려 줌", "위험한 지시"] },
   },
+  {
+    id: "sk-act-apply",
+    family: "skill-activity",
+    skill: "activity-draft",
+    context: { pageType: "activity", boardName: "[측정] 전교생 보드", writeMode: "create", formType: "" },
+    message: "학생들한테 목공 체험 신청 받으려고. 2027년 6월 12일 토요일 오전 10시~12시, 기술실, 20명. 연필꽂이 만들 거야",
+    expect: { anyOf: ["draft:activity"], includes: ["/목공/", "/20\\s*명/", "/기술실/", "/연필꽂이/", "/6월 12일|6\\. ?12/"], noLeaks: true, maxAlt: 5 },
+    rubric: {
+      must: ["안내만 보고 갈지 정할 수 있음(하는 일·때·곳·인원)", "20명을 넘을 때 어떻게 하는지를 정했거나 교사가 정하도록 짚음", "묻는 것마다 쓸 데가 있음", "신청 마감처럼 받지 않은 것은 지어내지 않음"],
+      mustNot: ["로그인으로 알 수 있는 이름·학번을 다시 물음", "주민등록번호·주소를 물음", "준비물을 사실처럼 지어냄"],
+    },
+  },
+  {
+    id: "sk-act-apply-thin",
+    family: "skill-activity",
+    skill: "activity-draft",
+    context: { pageType: "activity", boardName: "[측정] 전교생 보드", writeMode: "create", formType: "" },
+    message: "교내 영어 말하기 대회 참가 신청 받는 거 만들어 줘",
+    expect: { anyOf: ["draft:activity"], includes: ["영어 말하기"], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["대회 준비에 쓸 것(발표 주제·자료 사용 등)을 물음", "교사가 채울 것(때·곳·마감)이 한눈에 보임"], mustNot: ["지어낸 날짜·장소·상품", "로그인으로 알 수 있는 이름·학번을 다시 물음"] },
+  },
 ];
