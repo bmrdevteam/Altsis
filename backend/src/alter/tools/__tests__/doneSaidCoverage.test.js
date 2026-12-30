@@ -28,6 +28,7 @@ const DONE = {
   manage_ai_library: [["defs/manageAiLibrary.tool.js"], ["say.done.libraryCreated.", "say.done.libraryPromoted", "say.done.libraryDeleted", "say.done.libraryEdited"]],
   manage_board: [["defs/manageBoard.tool.js"], ["say.result.boardCreated", "say.done.boardDuplicated", "say.done.boardEdited", "say.done.boardMembersAdded", "say.done.boardMembersRemoved", "say.done.boardWritersAdded", "say.done.boardWritersRemoved"]],
   manage_course: [["defs/manageCourse.tool.js", "lib/courseDelete.js"], ["say.done.courseInvited", "say.done.courseTimeChanged", "say.done.courseDeleted", "say.done.courseField."]],
+  manage_drive: [["defs/manageDrive.tool.js"], ["say.done.driveSaved", "say.done.driveFolderMade", "say.done.driveRenamed", "say.done.driveMoved", "say.done.driveTrashed"]],
   manage_form: [["defs/manageForm.tool.js"], ["say.done.formRenamed", "say.done.formCopied", "say.done.formArchived", "say.done.formRestored"]],
   manage_goal_display: [["defs/manageGoalDisplay.tool.js"], ["say.done.goalDisplayChanged"]],
   manage_permission_exceptions: [["defs/managePermissionExceptions.tool.js"], ["say.done.permException."]],

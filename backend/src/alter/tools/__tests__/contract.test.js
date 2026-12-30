@@ -84,6 +84,7 @@ describe("alter tool contract", () => {
       "find_templates",
       "use_template",
       "delete_board",
+      "manage_drive",
       "get_calendar",
       "get_my_calendar",
       "get_my_day",
