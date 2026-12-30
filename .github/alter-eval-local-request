@@ -1,3 +1,3 @@
-/alter-eval set=skill only=sk-doc-assess,sk-doc-assess-one
-code=fdd33f362808bd75772cf8e820d0ad00a0b963dd
-# 평가 계획 후 2 (2026-12-30T09:33:21Z)
+/alter-eval set=skill only=sk-doc-assess,sk-doc-assess-one,sk-sheet-ledger,sk-sheet-scores,sk-site-admission
+code=cd2577c21017e549e46a4076dec66d284aa1da51
+# 평가 계획·시트 1 (2026-12-30T09:43:37Z)
