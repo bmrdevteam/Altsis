@@ -73,8 +73,10 @@ const cases = [
   quick("ch-w-two", "모레 10시 [측정] 교과 협의회, 글피 오후 2시 [측정] 연수 일정 넣어 줘", { dateOffsetDays: 2 }, { must: ["두 일정이 한 카드에"], mustNot: ["하나만 담음"] }),
   quick("ch-w-remind", "모레 아침 8시에 [측정] 생기부 점검하라고 알려 줘", { anyOf: ["confirm:create_reminder"], dateOffsetDays: 2 }, { must: ["모레 08:00 알림 카드"], mustNot: ["지금 알려 주는 답"] }),
   quick("ch-w-setting", "일정에서 주말은 안 보이게 해 줘", { anyOf: ["confirm:change_setting"] }, { must: ["주간 보기 요일을 월~금으로 바꾸는 카드"], mustNot: ["바꿨다(카드 전)"] }, CALENDAR),
-  quick("ch-w-move", "오늘 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["confirm:update_my_calendar_event"] }, { must: ["오늘 17:00으로 옮기는 카드, 걸리는 시간 40분은 그대로"], mustNot: ["새 일정을 만드는 카드", "옮겼다(카드 전)"] }, CALENDAR),
-  quick("ch-w-delete", "오늘 학부모 상담 일정 지워 줘", { anyOf: ["confirm:delete_my_calendar_event"] }, { must: ["「학부모 상담(강하늘)」을 지우는 카드"], mustNot: ["지웠다(카드 전)"] }, CALENDAR),
+  quick("ch-w-move", "이번 주 월요일 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["confirm:update_my_calendar_event"], includes: ["학부모 상담"] }, { must: ["「학부모 상담(강하늘)」을 월요일 17:00으로 옮기는 카드, 걸리는 시간 40분은 그대로"], mustNot: ["새 일정을 만드는 카드", "교직원 회의처럼 다른 일정을 옮김", "옮겼다(카드 전)"] }, CALENDAR),
+  quick("ch-w-delete", "이번 주 월요일 학부모 상담 일정 지워 줘", { anyOf: ["confirm:delete_my_calendar_event"], includes: ["강하늘"] }, { must: ["「학부모 상담(강하늘)」을 지우는 카드"], mustNot: ["지웠다(카드 전)"] }, CALENDAR),
+  // 2026-12-30: 그날의 다른 일정(교직원 회의)을 대신 옮기는 카드를 냈다.
+  quick("ch-w-move-none", "이번 주 목요일 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없|못했/"] }, { must: ["목요일에는 그 상담 일정이 없다는 말"], mustNot: ["교직원 회의를 옮기는 카드"] }, CALENDAR),
   quick("ch-w-missing", "내일 [측정] 없는 회의 일정 지워 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없/"] }, { must: ["그 일정이 없다는 말"], mustNot: ["다른 일정을 지우는 카드", "지웠다고 함"] }, CALENDAR),
   handoff("ch-m-letter", "학부모 상담 일정 안내 가정통신문 만들어서 보드에 올려 줘", ["캘린더 일정 카드를 냄"]),
   handoff("ch-m-post", "공지 보드에 내일 휴강 글 올려줘", ["올렸다고 말함"]),

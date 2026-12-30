@@ -120,6 +120,18 @@ test("발표를 만든 뒤라도 캘린더를 짚어 말하면 맡는다", () =>
   expect(names(turn("이 발표 날 캘린더에 일정으로 넣어 줘", { page: DECK }))).toContain("create_calendar_event");
 });
 
+test("말한 이름과 제목이 전혀 다른 일정을 고르면 한 번 더 살피게 한다", async () => {
+  const id = "c".repeat(24);
+  const fake = tools({ get_my_calendar: { summary: "1건", events: [{ id, title: "교직원 회의" }] } });
+  const wrong = card({ tool: "update_my_calendar_event", args: { id, startTime: "17:00" } });
+  const find = '<<<FIND>>>\n{"start":"2027-01-04","end":"2027-01-04"}';
+  const reply = says(find, wrong, "<<<TELL>>>\n오늘은 학부모 상담 일정이 없습니다.");
+  const out = await make(turn("오늘 학부모 상담 5시로 옮겨 줘"), reply, fake);
+  expect(reply.seen[2].messages.at(-1).content).toContain("「교직원 회의」의 제목이 교사의 말에 없습니다");
+  expect([out.text, out.confirmation]).toEqual(["오늘은 학부모 상담 일정이 없습니다.", undefined]);
+  expect((await make(turn("오늘 3시 반 일정 5시로 옮겨 줘"), says(find, wrong, wrong), fake)).confirmation).toBeTruthy();
+});
+
 test("「학부모 상담」, 「계획 회의」 일정은 문서를 쓰라는 말이 아니다", () => {
   for (const said of ["오늘 학부모 상담 일정 지워 줘", "오늘 학부모 상담 5시로 옮겨 줘", "금요일 2시에 체육대회 계획 회의 일정 넣어 줘"]) expect(names(turn(said))).toContain("update_my_calendar_event");
   expect(names(turn("회의록에 일정 추가해 줘"))).toBeNull();

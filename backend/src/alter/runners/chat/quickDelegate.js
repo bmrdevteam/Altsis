@@ -78,6 +78,7 @@ ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(
 - 해를 말하지 않은 날은 오늘 뒤의 가장 가까운 날입니다. 오전·오후를 말하지 않은 1~6시는 오후로 봅니다. 시각을 말하지 않은 일정은 종일입니다.
 - 「내일 8시에 마감 확인하라고 알려 줘」처럼 받는 사람 없이 정한 시각에 알려 달라는 말은 교사 자신의 알림이라 create_reminder, 캘린더에 넣으라는 말은 create_calendar_event입니다. 일정을 넣으면서 「10분 전 알림」을 말했으면 그 일정의 remindBefore입니다.
 - 있는 일정을 옮길 때는 바뀌는 값만 적습니다. 시각만 말했으면 시각만, 끝 시각을 말하지 않았으면 endTime은 뺍니다. 매주 하는 일정의 하루만 말했으면 occurrence에 그 날짜를 적습니다.
+- 교사가 이름이나 하는 일을 말했으면 제목이 그것과 맞는 일정만 고릅니다. 찾은 것이 다른 일정뿐이면 대신 고르지 않고 TELL로 그 일정이 없다고 말합니다.
 - 찾은 일정에 id가 없거나 synced이면 PASS입니다.
 - <설정>의 안내가 다른 도구나 권한 예외를 가리키면 PASS입니다.
 - 설정은 <설정>에 있는 id를 쓰고 value는 교사의 말을 적힌 값의 꼴로 옮깁니다(「주말은 안 보이게」는 「월~금」). 활동 설정은 target에 활동 이름을 적습니다.
@@ -156,6 +157,14 @@ const decided = (calls) => {
 const settingsBlock = (found) =>
   dataBlock("settings", [...(found?.settings || []).map((row) => `${row.id} 적을 값: ${row.value}`), String(found?.summary || "")].join("\n"), { attrs: { name: "설정" } });
 
+const squash = (text) => String(text || "").replace(/\s+/g, "");
+/** 고른 일정 가운데 제목이 교사의 말과 한 군데도(잇달은 두 글자) 겹치지 않는 것의 제목. 그날의 다른 일정을 대신 고르지 않았는지 되묻는 데 쓴다. */
+const strangers = (calls, events, message) => {
+  const said = squash(message);
+  const met = (title) => [...title].some((_, at) => at + 1 < title.length && said.includes(title.slice(at, at + 2)));
+  return calls.map((one) => events.get(String(one.args?.id || ""))).filter((title) => title && !met(squash(title)));
+};
+
 /**
  * 값을 받아 확인 카드를 만든다.
  * @returns {Promise<{ text: string, confirmation?: object, ask?: object, usage: object|null, toolNames: string[] } | { usage: object|null, why: string }>} text가 없으면 맡지 않은 것이다
@@ -183,6 +192,8 @@ export const makeQuickCard = async ({ prepared, skillGate, complete, quick, run 
   ].filter(Boolean).join("\n\n");
   const messages = [{ role: "user", content: opening }];
   const used = [];
+  const events = new Map();
+  let doubted = false;
   let usage = null;
   for (let turn = 0; turn < TURNS; turn += 1) {
     const reply = await complete({ system: system(usable, finds), messages: [...messages], maxTokens: MAX_TOKENS });
@@ -197,10 +208,17 @@ export const makeQuickCard = async ({ prepared, skillGate, complete, quick, run 
     if (act === "find" && finds) {
       const out = await run(getMyCalendar, at, range);
       used.push(getMyCalendar.name);
+      for (const one of out?.events || []) if (one.id) events.set(String(one.id), String(one.title || ""));
       back(`${dataBlock("read_result", JSON.stringify({ summary: out?.summary, events: out?.events }).slice(0, RESULT_CHARS))}\n\n맞는 일정이 하나면 <<<CARD>>>, 둘 이상이라 고를 수 없으면 <<<ASK>>>, 없으면 <<<TELL>>>.`);
       continue;
     }
     if (act !== "card" || calls.length > CARDS || calls.some((one) => !usable.some((tool) => tool.name === one.tool))) return { usage, why: replyWhy(act === "card" ? "other-tool" : act, reply) };
+    const other = doubted ? [] : strangers(calls, events, message);
+    if (other.length) {
+      doubted = true;
+      back(`고른 일정 「${other.join("」, 「")}」의 제목이 교사의 말에 없습니다. 교사가 말한 이름이나 하는 일과 다른 일정이면 <<<TELL>>>로 말한 일정이 없다고 하세요. 날짜와 시각으로만 짚은 말이거나 같은 일을 달리 부른 것이면 <<<CARD>>>를 그대로 다시 쓰세요.`);
+      continue;
+    }
     const roles = calls.length === 1 && ROLE_ID.test(String(calls[0].args?.setting || "")) && settings?.ask; // 교사·학생 가운데 누구 것인지 말하지 않았다
     if (roles) return { text: roles.question, ask: roles, usage, toolNames: [findSettings.name] };
     at.writeTurn = { issued: false };
