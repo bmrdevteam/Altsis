@@ -15,6 +15,7 @@ import { dateNotes } from "../../core/weekendFacts.js";
 import editDocument from "../../tools/defs/editDocument.tool.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
 import { replyWhy } from "./replyWhy.js";
+import { turnFactsFor } from "./turnFacts.js";
 
 const MAX_TOKENS = 16000;
 /** 처음 한 번과 다시 받기 두 번. */
@@ -77,10 +78,10 @@ export const readReply = (text) => {
   return { ...out, act: out.whole || out.edits.length || out.append ? "edit" : "pass" };
 };
 
-const opening = ({ ctx, message, doc, history }) => {
+const opening = ({ ctx, message, doc, history, facts = "" }) => {
   const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
   const talk = saidText(history).slice(-TALK_CHARS);
-  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n${boxed("앞 대화에서 교사가 한 말", talk || "(없음)")}\n\n${boxed("문서 제목", doc.title)}\n${boxed("문서", doc.content)}\n\n교사의 말:\n${message}`;
+  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n${boxed("앞 대화에서 교사가 한 말", talk || "(없음)")}\n\n${boxed("문서 제목", doc.title)}\n${boxed("문서", doc.content)}\n\n${facts ? `${facts}\n\n` : ""}교사의 말:\n${message}`;
 };
 
 const againText = (why, now) =>
@@ -121,7 +122,7 @@ const toolCtx = ({ ctx, message, history, priorDoc, facts = {} }) => ({
  */
 const refine = async ({ ctx, complete, message, history, doc, start = null }) => {
   const facts = ctx.turnFacts;
-  const messages = [{ role: "user", content: opening({ ctx, message, doc, history }) }];
+  const messages = [{ role: "user", content: opening({ ctx, message, doc, history, facts: turnFactsFor({ ctx, input: { message, history } }, { priorDoc: start ? null : doc }) }) }];
   let usage = null;
   let best = null;
   let last = null; // 바꿀 곳이 모두 들어간 가장 나중 글

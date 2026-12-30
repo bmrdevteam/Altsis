@@ -11,12 +11,14 @@ import { heardText, saidText } from "../../agent/historyText.js";
 import { requestLanguage } from "../../core/docContracts.js";
 import { openCardOf } from "../../core/openCard.js";
 import { dataBlock } from "../../core/untrusted.js";
+import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { addUsage } from "../../core/usage.js";
 import { allowListedTool } from "../../policy/skillGate.js";
 import runCode from "../../tools/defs/runCode.tool.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
+import { turnFactsFor } from "./turnFacts.js";
 
 const MAX_TOKENS = 6000;
 const TURNS = 6;
@@ -24,6 +26,7 @@ const TALK_CHARS = 8000;
 const OUTPUT_CHARS = 6000;
 /** 이보다 긴 파일은 앞부분만 보이고 코드로 찾는다. 호출마다 다시 실려, 못 다 읽을 글을 길게 실으면 값만 든다(of-file-doc 14 Alt). */
 const WHOLE_CHARS = 12_000;
+const DAYS = "일월화수목금토";
 const TABLE_SHOWN = 3000;
 const TEXT_SHOWN = 2000;
 /** 셈할 자료를 적어 주었다고 볼 수의 개수. 이번 말과, 이어지는 말이면 앞에서 한 말. */
@@ -47,7 +50,7 @@ const SYSTEM = `당신은 교사가 준 자료(첨부 파일, 말에 적은 표�
 
 답을 쓰는 법
 - 물은 것의 답을 첫 문장에 씁니다. 여러 사람이나 항목이면 표로 보입니다. 부탁한 것을 하나도 빠뜨리지 않습니다.
-- 수는 찍힌 값이나 준 자료의 값만 씁니다. 반올림했으면 자리를 맞추고 한 번 밝힙니다. 나누어떨어지는 값도 자리를 맞춥니다.
+- 수는 찍힌 값이나 준 자료의 값만 씁니다. 반올림했으면 자리를 맞추고 한 번 밝힙니다. 나누어떨어지는 값도 자리를 맞춥니다. 고칠 곳의 개수는 「4군데」처럼 숫자로 적습니다. 부탁하지 않은 비율·통계 칸은 넣지 않습니다.
 - 교사가 준 조건이 자료와 맞지 않거나, 빠진 값을 어떻게 셈했는지(미제출을 0점으로 등), 값이 특히 낮거나 높은 까닭이 자료에 보이면 짚습니다. 자료에 없는 까닭은 짐작하지 말고, 짐작하지 않는다는 말도 적지 않습니다.
 - 규정을 근거로 답하면 조항 번호와 그 말을 함께 적습니다.
 - 앞 답의 값이 바뀌었으면 무엇이 얼마에서 얼마로 바뀌었는지 적습니다.
@@ -87,7 +90,7 @@ export const findData = ({ prepared, skillGate }) => {
 const HEAD = /<<<(CODE|ANSWER|PASS)>>>[ \t]*\n?/;
 const DOC = /<<<DOC>>>[ \t]*([^\n]*)/;
 /** 답 뒤에 다른 표지나 닫는 태그를 덧붙이면 거기서 끝난 것으로 본다. */
-const TAIL = /<<<[\s\S]*$|(?:\s*<\/?[a-z]+\s*\/?>)+\s*$/;
+const TAIL = /<\/?<{1,2}\/?[A-Z]+>[\s\S]*$|(?:\s*<\/?[a-z]+\s*\/?>)+\s*$/;
 const FENCE = /^```[a-z]*\n|\n```\s*$/g;
 export const readData = (text) => {
   const raw = String(text || "");
@@ -109,6 +112,20 @@ export const strayNumbers = (say, sources) => {
   return [...new Set(numbersIn(say))].filter((value) => !(Number.isInteger(value) && value <= SMALL) && !known.has(value) && !(value % 1 && near(value)) && !(Number.isInteger(value) && [...known].some((one) => one % 1 && Math.round(one) === value)));
 };
 
+const PLACES = "군데";
+const RULE = /^\s*\|[\s:|-]+\|\s*$/;
+/** 「4군데 있습니다」 아래 표가 다섯 줄이었다(2026-12-30 of-review-notice 두 번). 바로 뒤 표의 줄 수로 적는다. */
+export const countsPlaces = (say) => {
+  const lines = String(say).split("\n");
+  const said = lines.findIndex((line) => line.includes(PLACES));
+  const rule = lines.findIndex((line, i) => i > said && RULE.test(line));
+  if (said < 0 || rule < 0) return say;
+  let rows = 0;
+  while (lines[rule + 1 + rows]?.trim().startsWith("|")) rows += 1;
+  lines[said] = lines[said].replace(new RegExp(`\\d+(?=\\s*${PLACES})`), String(rows));
+  return lines.join("\n");
+};
+
 /** 문서를 따로 냈으면 그 내용을 대화에 되풀이하지 않는다. 물음에 답한 짧은 말만 남긴다. */
 const SAY_WITH_DOC = 300;
 const docNote = (name, said, say) => `[교사가 한 말]
@@ -127,7 +144,8 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
   const { ctx, input } = prepared;
   const at = { ...ctx, message: input.message, userMessage: input.message, files: data.files };
   const talk = heardText(input.history).slice(-TALK_CHARS);
-  const opening = [talk ? `<앞 대화>\n${talk}\n</앞 대화>` : "", ...data.files.map(fileBlock), `교사의 말:\n${input.message}`].filter(Boolean).join("\n\n");
+  const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
+  const opening = [talk ? `<앞 대화>\n${talk}\n</앞 대화>` : "", ...data.files.map(fileBlock), `오늘: ${today} (${DAYS[weekdayOf(today)]})`, turnFactsFor(prepared), `교사의 말:\n${input.message}`].filter(Boolean).join("\n\n");
   const messages = [{ role: "user", content: opening }];
   const outputs = [];
   let usage = null;
@@ -157,7 +175,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
       back(`답에 적은 수 가운데 준 자료에도 찍힌 값에도 없는 것: ${stray.slice(0, 8).join(", ")}. 필요한 값이면 <<<CODE>>>로 셈하고, 아니면 빼고 <<<ANSWER>>>부터 다시 쓰세요. 고친 과정은 적지 않습니다.`);
       continue;
     }
-    const base = { text: say, usage, toolNames: outputs.length ? [runCode.name] : ["use_skill"] };
+    const base = { text: countsPlaces(say), usage, toolNames: outputs.length ? [runCode.name] : ["use_skill"] };
     if (!doc) return base;
     const own = await partsShape(ctx, [doc]);
     if (own) return { usage, why: own };

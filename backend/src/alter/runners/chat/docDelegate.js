@@ -30,6 +30,7 @@ import { officialGuide } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { checkedDoc, editPriorDoc } from "./docEdit.js";
 import { replyWhy } from "./replyWhy.js";
+import { turnFactsFor } from "./turnFacts.js";
 
 const SKILL = "document-draft";
 const TEMPLATE = "템플릿";
@@ -131,14 +132,16 @@ const givenText = (turn, message) => (pastedPart(message).length >= GIVEN_CHARS 
 const PREPARE = "준비해";
 /** 붙여 준 작년 계획서를 「올해 것으로 고쳐 줘」는 계획서를 새로 쓰는 말이 아니라 붙여 준 글을 다루는 말이다. */
 const REVISE = "고쳐";
+/** 「가정통신문, 회신서, 문자용 요약까지」의 「문자용」은 셋 가운데 하나의 꼴이다. 이만큼 길면 몇 편인지 판단하는 호출에 묻고, 한 편이면 짧은 글로 둔다. */
+const BUNDLE_CHARS = 80;
 /** 모델을 부르지 않고 가를 수 있는 것. 맡길 수 있는 종류 이름, 아니면 "". */
 export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
   if (!plainDocTurn({ input, ctx }, message) || priorDocFromHistory(input.history, message)) return "";
   // 붙여 준 글을 다른 언어로도 써 달라는 말은 새로 쓰는 다른 언어 문서와 달리 바탕이 다 있다.
   if (!(asksToWrite(message) || message.includes(PREPARE)) || !inKorean(message)) return givenText({ input, ctx }, message);
-  if (isBriefRequest(message)) return "";
   const kind = docKindOf(message);
+  if (isBriefRequest(message) && !(kind && message.length >= BUNDLE_CHARS)) return "";
   // 조퇴·결석계 같은 신청은 문서로 써도 낼 수 없으니 기안·품의만 맡긴다.
   if (filesPaper(message) && !(FILED.includes(kind) && writesFiling(message))) return "";
   const given = givenText({ input, ctx }, message);
@@ -219,6 +222,7 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
     ]);
     const { yes, parts, activity, why } = readJudge(out?.text);
     const usage = out?.usage || null;
+    if (yes && !parts && kind !== GIVEN && isBriefRequest(prepared.input.message)) return { yes: false, usage, miss: "doc:brief" };
     const shaped = parts ? await partsShape(prepared.ctx, parts) : "";
     if (!yes || shaped) return { yes: false, usage, miss: `doc:${shaped || replyWhy(out === null ? "judge-late" : why || "judge", out)}` };
     return { yes, usage, ...(parts ? { parts } : {}), ...(activity ? { activity } : {}) };
@@ -231,12 +235,31 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
 
 /** 「출발: 오전 10시 (장소: (선생님이 채움))」에서 비운 것은 괄호 안 이름이다. */
 const INNER_NAME = /[(（]\s*([^()（）:]{1,20}):\s*$/;
+const cellsOf = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+const RULE = /^\s*\|[\s:|-]+\|\s*$/;
+/**
+ * 요일마다 「차시」 칸을 비운 표는 줄 이름(월·화·수…)이 아니라 열 이름이 빈칸의 이름이다(2026-12-30 fn1 of-week-plan-real).
+ * 셋 넘는 칸의 표에서 두 줄 넘게 비웠으면 그 줄들을 「열 이름: (선생님이 채움)」으로 바꾼다.
+ */
+const columnBlanks = (lines) => {
+  const out = [...lines];
+  lines.forEach((line, at) => {
+    if (!RULE.test(line) || at === 0) return;
+    const head = cellsOf(lines[at - 1]);
+    const rows = [];
+    for (let i = at + 1; lines[i]?.trim().startsWith("|"); i += 1) if (lines[i].includes(BLANK)) rows.push(i);
+    if (head.length < 3 || rows.length < 2) return;
+    rows.forEach((row) => {
+      out[row] = cellsOf(lines[row]).flatMap((cell, i) => (cell.includes(BLANK) && head[i] ? [`${head[i]}: ${BLANK}`] : [])).join("\n");
+    });
+  });
+  return out.join("\n").split("\n");
+};
 /** 「(선생님이 채움)」으로 남은 칸의 이름. 표의 첫 칸이나 「이름:」의 앞말. */
 export const blanksIn = (content) =>
   [
     ...new Set(
-      String(content || "")
-        .split("\n")
+      columnBlanks(String(content || "").split("\n"))
         .filter((line) => line.includes(BLANK))
         .map(
           (line) =>
@@ -282,7 +305,7 @@ const writeOne = async ({
   const given = part ? part.note || partNote(part, prepared.input.message) : delegableKind(prepared) === GIVEN ? GIVEN_NOTE : "";
   const card = openCardOf(prepared.ctx);
   const planned = card ? `[이번 글의 자료: 행사 전에 만든 기안]\n이 기안을 다시 쓰는 것이 아닙니다. 이번에 쓸 것은 교사가 지금 부탁한 결과 보고서이고, 계획했던 때·곳·인원·예산은 여기 값을 써서 실제 결과와 견줍니다.\n${card.items.map((one) => dataBlock("prior_card", JSON.stringify(one.input).slice(0, CARD_CHARS))).join("\n")}` : "";
-  const talk = [official, given, planned, talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
+  const talk = [official, given, planned, turnFactsFor(prepared), talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
   const ctx = withConversation(SKILL, prepared.ctx, talk);
   try {
     const out = await dispatch({
