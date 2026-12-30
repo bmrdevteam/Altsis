@@ -123,7 +123,7 @@ const moveTogether = async (ctx, drive, data, space, to) => {
   if (!named.length) return "";
   ctx.turnFacts.driveMoveAsked = true;
   const folder = [...to.path.map((step) => step.name), to.make, data.name].filter(Boolean).join("/");
-  return `사용자가 ${named.map((item) => `「${item.name}」`).join(", ")}도 말했습니다. 새 폴더로 옮기라는 말이면 폴더를 따로 만들지 말고 하나마다 action move, folder 「${folder}」로 부르세요(없는 폴더는 함께 만들어집니다). 옮기라는 말이 아니면 같은 내용으로 다시 부르세요.`;
+  return `사용자의 말에 드라이브에 이미 있는 이름이 있습니다: ${named.map((item) => `「${item.name}」`).join(", ")}. 새 폴더로 옮기라는 말이면 폴더를 따로 만들지 말고 하나마다 action move, folder 「${folder}」${particle(folder, "으로/로")} 부르세요(없는 폴더는 함께 만들어집니다). 옮기라는 말이 아니면 같은 내용으로 다시 부르세요.`;
 };
 
 const planFolder = async (ctx, drive, data) => {
