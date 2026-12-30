@@ -121,25 +121,27 @@ export const runChatAgent = (args = {}) =>
     const open = small ? editableDoc(prepared) : null;
     const byDocSkill = async (work) => {
       prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage[open ? "refiningDocument" : "writingDocument"].ko });
+      let miss = "";
       const spent = []; // 초안 없이 끝난 시도가 쓴 양. 에이전트가 이어서 해도 이 턴의 비용이다.
       const write = async () => {
         const out = await work();
         if (!out?.draft) {
           spent.push(out?.usage);
+          miss = out?.why || "no-draft";
           throw new Error("document skill made no draft");
         }
         return idleResult(out.text, { ...out, toolNames: ["use_skill"], toolSteps: 1 });
       };
       const made = await (triesTwice(prepared) ? runBest({ run: write, message, history: prepared.input.history, complete: small }) : write()).catch(() => null);
       const usage = spent.reduce(addUsage, null);
-      return made ? { made: withPlanUsage({ ...made, model: String(prepared.provider?.model || "") }, usage, "handoff"), usage } : { usage };
+      return made ? { made: withPlanUsage({ ...made, model: String(prepared.provider?.model || "") }, usage, "handoff"), usage } : { usage, miss: `doc:${miss}` };
     };
     const handed = open || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small });
     if (open || handed.yes) {
       const common = { prepared, skillGate: turned.skillGate, complete: small };
-      const { made, usage } = await byDocSkill(() => (open ? workOnPriorDoc({ ...common, doc: open }) : writeDelegated(common)));
+      const { made, usage, miss } = await byDocSkill(() => (open ? workOnPriorDoc({ ...common, doc: open }) : writeDelegated(common)));
       if (made) return withPlanUsage(made, handed.usage, "handoff");
-      handed.usage = addUsage(handed.usage, usage);
+      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
     }
     // 에이전트 계획 카드(agent/agentPlan.js): 일을 시키는 말은 계획 카드로 끝내고, 「진행」 턴은 카드의 도구만 싣는다.
     const planned = plain ? await planTurn({ prepared, skillGate: turned.skillGate, complete: args.planComplete }) : null;
@@ -151,7 +153,7 @@ export const runChatAgent = (args = {}) =>
     const once = (first) => runPlanned((tools) => run(tools, first), planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
     const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, drop: (lost) => dropCard(ready.ctx?.academyId, lost.confirmation?.id) }) : once(true));
     // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
-    const result = withPlanUsage(withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss ? { planMiss: planned.miss } : {}) }, planned?.usage), handed.usage, "handoff");
+    const result = withPlanUsage(withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss || handed.miss ? { planMiss: planned?.miss || handed.miss } : {}) }, planned?.usage), handed.usage, "handoff");
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
     return customSkill
       ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }

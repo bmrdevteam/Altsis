@@ -4,10 +4,11 @@
  * 에이전트는 표 한 칸을 바꾸는 데도 도구 목록과 지시문을 모두 싣고 여러 번 불러, 한 턴에 평균 15.9 Alt를 썼다(2026-12-30 교사 묶음
  * 17턴, 한 묶음에서 가장 비싼 일). 여기서는 앞 문서와 이번 말만 주고 바꿀 곳을 받는다. 셈·요일·배점·분량 확인과 카드는
  * edit_document·write_document의 것을 그대로 쓴다(같은 확인을 두 벌 두지 않는다). 맞지 않으면 까닭을 주고 다시 받고,
- * 그래도 안 되면 null이라 예전처럼 에이전트가 한다.
+ * 그래도 안 되면 초안 없이 끝내 예전처럼 에이전트가 한다.
  */
 import { polishDraft } from "../../agent/outputCheck.js";
 import { heardText, saidText } from "../../agent/historyText.js";
+import { keyOf } from "../../core/editPass.js";
 import { addUsage } from "../../core/usage.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { dateNotes } from "../../core/weekendFacts.js";
@@ -41,7 +42,7 @@ FIND와 TO는 바꿀 곳마다 되풀이합니다. 문서 맨 끝에 붙일 글�
 <<<END>>>
 
 지킬 것
-- 부탁한 것을 모두 하고, 부탁하지 않은 곳은 글자 그대로 둡니다.
+- 부탁한 것을 모두 하고, 부탁하지 않은 곳은 글자 그대로 둡니다. 빼거나 바꾸라는 것이 문서에 없으면 ANSWER에 없다고 말합니다.
 - 바꾼 값이 다른 줄(개요, 표, 합계, 준비물, 정답과 해설, 채점 기준)에도 있으면 그 줄도 바꿉니다. 뺀 것을 가리키는 말도 지웁니다.
 - 더하는 글은 문서의 꼴(제목 단계, 표, 번호)을 따르고 알맞은 자리에 넣습니다.
 - 교사가 말하지 않은 날짜·금액·사람·장소·규정은 지어내지 않습니다. 부탁을 하려고 새로 정한 값은 ANSWER에 밝힙니다.
@@ -72,11 +73,30 @@ export const readReply = (text) => {
 const opening = ({ ctx, message, doc, history }) => {
   const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
   const talk = saidText(history).slice(-TALK_CHARS);
-  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n<앞 대화에서 교사가 한 말>\n${talk || "(없음)"}\n</앞 대화에서 교사가 한 말>\n\n<문서>\n제목: ${doc.title}\n\n${doc.content}\n</문서>\n\n교사의 말:\n${message}`;
+  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n<앞 대화에서 교사가 한 말>\n${talk || "(없음)"}\n</앞 대화에서 교사가 한 말>\n\n<문서 제목>${doc.title}</문서 제목>\n<문서>\n${doc.content}\n</문서>\n\n교사의 말:\n${message}`;
 };
 
 const againText = (why, now) =>
-  `코드가 확인하니 아직 맞지 않습니다.\n${why}\n\n지금 문서는 이렇습니다(앞에서 넘긴 것 가운데 맞은 곳은 들어가 있습니다).\n<문서>\n${now}\n</문서>\n\n틀린 곳만 첫 줄 <<<EDIT>>>부터 같은 꼴로 다시 쓰세요. ANSWER에는 처음 부탁부터 바꾼 것을 모두 적습니다. 고칠 것이 없으면 <<<PASS>>>만 쓰세요.`;
+  `코드가 확인하니 아직 맞지 않습니다.\n${why}\n\n지금 문서는 이렇습니다(앞에서 넘긴 것 가운데 맞은 곳은 들어가 있습니다).\n<문서>\n${now}\n</문서>\n\n틀린 곳만 첫 줄 <<<EDIT>>>부터 같은 꼴로 다시 쓰세요. 교사는 마지막 ANSWER만 봅니다. 처음 부탁에서 바꾼 것을 먼저 모두 적고, 이번에 더 맞춘 것은 결과만 한 문장으로 덧붙입니다. 확인하고 되돌린 과정은 말하지 않습니다. 이대로가 맞으면 <<<PASS>>>만 쓰세요.`;
+
+/** 들여 쓴 줄을 바꾸며 줄을 더하면 더한 줄도 같은 만큼 들여 쓴다(품의의 「  바.」 다음 「사.」가 앞으로 나왔다). */
+const indentLike = (content, { find, replace }) => {
+  const line = String(content).split("\n").find((one) => one.trimStart().startsWith(find.split("\n")[0]) && one !== one.trimStart());
+  const pad = line && find === find.trimStart() ? line.slice(0, line.length - line.trimStart().length) : "";
+  const [head, ...rest] = replace.split("\n");
+  return { find, replace: pad ? [head, ...rest.map((one) => (one && one === one.trimStart() ? pad + one : one))].join("\n") : replace };
+};
+
+/** 확인은 저마다 한 번만 묻는다. 이대로가 맞다는 글은 다시 내어 초안으로 받는다. */
+const SETTLES = 6;
+const settle = async (ctx, last) => {
+  for (let i = 0; last && i < SETTLES; i += 1) {
+    const out = await writeDocument.handler(ctx, last);
+    if (out?.draft) return out;
+    if (!out?.redo || out.redoWith) return null;
+  }
+  return null;
+};
 
 const toolCtx = ({ ctx, message, history, priorDoc }) => ({
   ...ctx,
@@ -97,6 +117,7 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
   const messages = [{ role: "user", content: opening({ ctx, message, doc, history }) }];
   let usage = null;
   let best = null;
+  let last = null; // 바꿀 곳이 모두 들어간 가장 나중 글
   let answer = "";
   const hear = (why) => messages.push({ role: "user", content: againText(why, facts.docNow?.content ?? start?.content ?? doc.content) });
   if (start) hear(start.why);
@@ -104,21 +125,26 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
     const reply = await complete({ system: SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
     const said = readReply(reply?.text);
-    if (said.act !== "edit") return { act: turn || start ? "edit" : said.act, out: best, answer, usage };
+    if (said.act !== "edit") return turn || start ? { act: "edit", out: best || (await settle(ctx, last)), answer, usage } : { act: said.act, usage };
     answer = said.answer || answer;
     messages.push({ role: "assistant", content: String(reply.text) });
+    if (said.whole) facts.docNow = null;
+    const now = facts.docNow?.content ?? start?.content ?? doc.content;
+    const edits = said.edits.map((one) => indentLike(now, one));
     const out = said.whole
       ? await writeDocument.handler(ctx, { title: doc.title, content: said.whole })
-      : await editDocument.handler(ctx, { title: doc.title, edits: said.edits, ...(said.append ? { append: said.append } : {}) });
+      : await editDocument.handler(ctx, { title: doc.title, edits, ...(said.append ? { append: said.append } : {}) });
     if (out?.redoWith) return { act: "pass", out: null, answer: "", usage }; // 다른 도구의 일이다
     if (out?.draft) best = out;
+    else if (said.whole) last = facts.docNow = { title: doc.title, content: said.whole };
+    else last = edits.every((one) => facts.editsDone?.includes(keyOf(one))) ? facts.docNow : null; // 못 넣은 곳이 있으면 덜 고친 글이다
     // 앞 문서와 견주어 부탁하지 않은 곳이 달라졌으면 한 번 되묻는다(tools/defs/writeDocument.tool.js editCheck).
     const drift = out?.draft && !facts.driftAsked ? facts.docEdit?.problems || [] : [];
     if (out?.draft && !drift.length) return { act: "edit", out, answer, usage };
     if (drift.length) facts.driftAsked = true;
     hear(drift.length ? `앞 문서와 달라진 곳: ${drift.join(" ")} 부탁한 변화면 <<<PASS>>>만 쓰고, 아니면 되살리세요.` : out?.error || out?.summary || "");
   }
-  return { act: "edit", out: best, answer, usage };
+  return { act: "edit", out: best || (await settle(ctx, last)), answer, usage };
 };
 
 /**
@@ -129,8 +155,8 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const { message, history } = prepared.input;
   const ctx = toolCtx({ ctx: prepared.ctx, message, history, priorDoc: doc });
   const { act, out, answer, usage } = await refine({ ctx, complete, message, history, doc });
-  if (act !== "edit") return { act, usage };
-  if (!out?.draft || !answer) return { act: "pass", usage };
+  if (act !== "edit") return { act, usage, why: act };
+  if (!out?.draft || !answer) return { act: "pass", usage, why: out?.draft ? "no-answer" : "no-draft" };
   const zone = zoneOf(ctx);
   const now = ctx.now ? new Date(ctx.now) : new Date();
   const note = dateNotes({ message, texts: [out.draft.content], now, zone });

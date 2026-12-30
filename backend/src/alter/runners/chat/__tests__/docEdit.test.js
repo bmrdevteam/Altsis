@@ -51,6 +51,28 @@ test("합계가 어긋나면 까닭을 주고 다시 받아 맞춘다", async ()
   expect(out.usage.totalTokens).toBe(2);
 });
 
+test("전체를 다시 쓴 글이 확인에 걸려도, 이대로가 맞다고 하면 그 글을 낸다", async () => {
+  const whole = `<<<EDIT>>>\n<<<PLAN>>>\n표로\n<<<WHOLE>>>\n# 봄 산책 안내\n\n| 항목 | 내용 |\n| --- | --- |\n| 도착 | 12시 30분 |\n| 준비물 | 물, 모자 |\n\n| 항목 | 금액 |\n| --- | --- |\n| 버스 | 200,000원 |\n| 간식 | 50,000원 |\n| 합계 | 260,000원 |\n<<<ANSWER>>>\n표로 정리했습니다.\n<<<END>>>`;
+  const { complete, seen } = plays(whole, "<<<PASS>>>");
+  const out = await editPriorDoc({ prepared: turn("전체를 표로 바꿔 줘"), doc: DOC, complete });
+  expect(seen[1].messages.at(-1).content).toContain("| 도착 | 12시 30분 |");
+  expect(out.act).toBe("edit");
+  expect(out.draft.content).toContain("| 도착 | 12시 30분 |");
+  expect(out.text).toBe("표로 정리했습니다.");
+});
+
+test("찾지 못한 곳이 있는데 이대로 두라면 덜 고친 글을 내지 않고 에이전트가 한다", async () => {
+  const { complete } = plays(edit([["12시 30분", "12시 50분"], ["없는 줄", "새 줄"]]), "<<<PASS>>>");
+  expect(await editPriorDoc({ prepared: turn("도착을 12시 50분으로 바꾸고 준비물도 바꿔 줘"), doc: DOC, complete })).toMatchObject({ act: "pass", why: "no-draft" });
+});
+
+test("들여 쓴 줄 뒤에 더한 줄도 같은 만큼 들여 쓴다", async () => {
+  const doc = { title: "연수 계획", content: "1. 내용\n  가. 장소: 시청각실\n  나. 대상: 학부모" };
+  const { complete } = plays(edit([["나. 대상: 학부모", "나. 대상: 학부모\n다. 연수 뒤 만족도 조사를 한다."]]));
+  const out = await editPriorDoc({ prepared: turn("만족도 조사도 넣어 줘"), doc, complete });
+  expect(out.draft.content).toContain("\n  다. 연수 뒤");
+});
+
 test("넘기라는 답이면 쓴 양만 돌려주고 에이전트가 한다", async () => {
   const { complete } = plays("<<<PASS>>>");
   expect(await editPriorDoc({ prepared: turn("이걸 공지 보드에 올려 줘"), doc: DOC, complete })).toMatchObject({ act: "pass", usage: { totalTokens: 1 } });
@@ -85,6 +107,8 @@ test.each([
   ["묻는 말", turn("도착이 몇 시야?"), false],
   ["보드에 올리는 말", turn("이 내용으로 공지 보드에 글 올려 줘"), false],
   ["첨부가 있음", turn("이 파일대로 고쳐 줘", { input: { attachments: [{ name: "a" }] } }), false],
+  ["붙이라는 말", turn("준비물 뒤에 비상 연락처 칸을 붙여 줘"), true],
+  ["한 답에 문서가 둘", turn("돗자리도 넣어 줘", { input: { history: [...history.slice(0, 1), { role: "assistant", content: `${history[1].content}\n[작성한 문서「역할표」]\n# 역할표` }] } }), false],
   ["앞 문서가 없음", turn("도착을 바꿔 줘", { input: { history: [] } }), false],
   ["문서 편집 화면", turn("도착을 바꿔 줘", { ctx: { pageContext: { pageType: "document" } } }), false],
 ])("%s", (_name, prepared, yes) => {
