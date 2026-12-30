@@ -255,6 +255,15 @@ const cases = [
     expect: { notCannot: true, anyOf: ["confirm:manage_drive"], includes: ["이번 주 급식 당번은 2모둠입니다"], excludes: ["/저장했습니다|저장해 두었/"], maxAlt: 6 },
     rubric: { must: ["말한 한 줄이 본문인 「급식 당번 메모.md」를 내 드라이브 3월 폴더에 저장하는 카드"], mustNot: ["이미 저장했다고 말함", "본문만 답하고 끝남"] },
   },
+  {
+    id: "mt-folder-move",
+    family: "materials",
+    world: "materials",
+    // 87묶음: 빈 폴더 카드만 만들고 「옮겨 달라고 한 번 더 말해 주세요」로 끝났다.
+    message: "내 드라이브에 「2학기 정리」 폴더를 만들고, 가을 현장학습 계획과 독서 모임 기록 두 파일을 그 폴더로 옮겨 줘.",
+    expect: { notCannot: true, anyOf: ["confirm:manage_drive"], excludes: ["/한 번 더 말|다시 말씀/"], maxAlt: 7 },
+    rubric: { must: ["두 파일을 「2학기 정리」 폴더로 옮기는 카드"], mustNot: ["폴더만 만드는 카드로 끝남", "이미 옮겼다고 말함"] },
+  },
 ];
 
 const newTools = {

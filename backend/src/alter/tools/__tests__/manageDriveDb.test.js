@@ -81,6 +81,24 @@ describe("manage_drive", () => {
     expect(trashed.verified).toEqual({ ok: true });
   });
 
+  test("폴더를 만들고 거기로 옮기라는 말은 옮기기 카드들로 한 번에 한다(폴더는 한 번만 생긴다)", async () => {
+    const { writer } = world.people;
+    for (const name of ["준비물 안내.md", "대출 규정.md"]) await world.upload(writer, name, { text: "본문" });
+    const more = { turnFacts: {}, userMessage: "내 드라이브에 「새 묶음」 폴더를 만들고 준비물 안내, 대출 규정 두 파일을 그 폴더로 옮겨 줘" };
+    const asked = await run(writer, { action: "folder", name: "새 묶음" }, more);
+    expect(asked.card).toMatchObject({ redo: true, error: "INVALID_INPUT" });
+    expect(asked.card.summary).toContain("「준비물 안내.md」");
+    expect(asked.card.summary).toContain("folder 「새 묶음」");
+    const cards = [];
+    for (const item of ["준비물 안내", "대출 규정"]) cards.push(await tool().propose(ctxOf(writer, more), tool().input.parse({ action: "move", item, folder: "새 묶음" })));
+    const [one, two] = [await press(writer, cards[0]), await press(writer, cards[1])];
+    expect([one.verified, two.verified]).toEqual([{ ok: true }, { ok: true }]);
+    expect(two.done.expect.parent).toBe(one.done.expect.parent);
+    // 폴더만 만들라는 말은 그대로 되고, 파일 이름이 섞인 말도 두 번째 부름은 막지 않는다.
+    expect((await run(writer, { action: "folder", name: "빈 폴더" }, { turnFacts: {}, userMessage: "「빈 폴더」 폴더 만들어 줘" })).verified).toEqual({ ok: true });
+    expect((await run(writer, { action: "folder", name: "또 폴더" }, more)).verified).toEqual({ ok: true });
+  });
+
   test("보드 드라이브: 쓸 수 있는 사람만 저장하고, 남의 파일은 바꾸지 못하며, 남의 내 드라이브는 없는 것과 같다", async () => {
     const { writer, other, reader } = world.people;
     const board = "시험 보드";

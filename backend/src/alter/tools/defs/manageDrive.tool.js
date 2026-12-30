@@ -107,6 +107,25 @@ const planSave = async (ctx, drive, data) => {
   };
 };
 
+/**
+ * 빈 폴더를 만들려는데 사용자의 말에 이미 있는 파일·폴더의 이름도 있으면, 폴더를 만들며 옮기는 길을 한 번 알린다.
+ * 폴더만 만들고 「옮겨 달라고 한 번 더 말해 주세요」로 끝났다(87묶음).
+ */
+const moveTogether = async (ctx, drive, data, space, to) => {
+  if (!ctx.turnFacts || ctx.turnFacts.driveMoveAsked) return "";
+  const said = nameKeyOf(ctx.userMessage ?? ctx.message ?? "");
+  const own = new Set([data.name, ...to.path.map((step) => step.name), to.make].filter(Boolean).map(nameKeyOf));
+  const { items } = await drive.reads.readFolder(drive, { space: space.id, parent: null });
+  const named = items.filter((item) => {
+    const key = nameKeyOf(item.kind === "file" && item.ext ? item.name.slice(0, -(item.ext.length + 1)) : item.name);
+    return key.length > 1 && !own.has(key) && said.includes(key);
+  });
+  if (!named.length) return "";
+  ctx.turnFacts.driveMoveAsked = true;
+  const folder = [...to.path.map((step) => step.name), to.make, data.name].filter(Boolean).join("/");
+  return `사용자가 ${named.map((item) => `「${item.name}」`).join(", ")}도 말했습니다. 새 폴더로 옮기라는 말이면 폴더를 따로 만들지 말고 하나마다 action move, folder 「${folder}」로 부르세요(없는 폴더는 함께 만들어집니다). 옮기라는 말이 아니면 같은 내용으로 다시 부르세요.`;
+};
+
 const planFolder = async (ctx, drive, data) => {
   if (!data.name) return { error: "만들 폴더 이름(name)을 넣어 다시 부르세요. 모르면 물으세요." };
   const at = await spaceOf(drive, data.board, ctx);
@@ -114,6 +133,8 @@ const planFolder = async (ctx, drive, data) => {
   const to = await targetOf(drive, at.space, data.folder, ctx);
   if (to.error) return to;
   if ((await namesInside(drive, at.space, to)).has(nameKeyOf(data.name))) return { read: true, summary: `${to.place}에 이미 「${data.name}」 이름이 있습니다. 카드를 만들지 않았습니다.` };
+  const together = await moveTogether(ctx, drive, data, at.space, to);
+  if (together) return { error: together, redo: true };
   return {
     summary: head("driveFolder", `${to.place}에 「${data.name}」 폴더를 만듭니다.`, { ...to.said, name: data.name }),
     input: { action: "folder", name: data.name, folder: to.folder, board: at.space.id },
@@ -235,7 +256,7 @@ export default defineTool({
   description: "Altsis 「드라이브」의 파일과 폴더를 정리합니다. 확인 카드로 합니다.",
   input: z
     .object({
-      action: z.enum(["save", "folder", "rename", "move", "trash"]).describe("save 새 파일 저장, folder 폴더 만들기, rename 이름 바꾸기, move 옮기기, trash 휴지통에 버리기"),
+      action: z.enum(["save", "folder", "rename", "move", "trash"]).describe("save 새 파일 저장, folder 빈 폴더 만들기, rename 이름 바꾸기, move 옮기기(새 폴더로 옮기면 폴더도 함께 만듦), trash 휴지통에 버리기"),
       name: z.string().trim().min(1).max(120).optional().describe("save 파일 이름, folder 폴더 이름, rename 새 이름"),
       content: z.string().trim().max(CONTENT_MAX).optional().describe("save할 글 전체(마크다운). 이 대화에서 만든 문서면 비움"),
       item: z.string().trim().max(120).optional().describe("rename·move·trash할 파일이나 폴더의 이름 또는 id"),
@@ -268,7 +289,7 @@ export default defineTool({
       if (!WHY_NOT[err?.code]) throw err;
       result = { error: WHY_NOT[err.code] };
     }
-    return result.error ? { error: "INVALID_INPUT", summary: result.error } : result;
+    return result.error ? { error: "INVALID_INPUT", summary: result.error, ...(result.redo ? { redo: true } : {}) } : result;
   },
   async commit(ctx, data, { pin } = {}) {
     const drive = ctx.deps?.drive || (await commitDrive(ctx));
