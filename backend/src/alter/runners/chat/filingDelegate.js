@@ -18,6 +18,7 @@ import findMyForm from "../../tools/defs/findMyForm.tool.js";
 import submitFormResponse from "../../tools/defs/submitFormResponse.tool.js";
 import { cardFilingSeed, loadFilingSeed } from "../../tools/lib/filingSeed.js";
 import { saidDatesNote } from "../../tools/lib/saidDates.js";
+import { replyWhy } from "./replyWhy.js";
 
 const FILLER = submitFormResponse.name;
 const TEMPLATE = "템플릿";
@@ -197,7 +198,7 @@ export const writeFiling = async ({ prepared, filing, skillGate, complete }) => 
     const reply = await complete({ system: SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
     const said = readFiling(reply?.text);
-    if (said.act === "pass") return { usage, why: "pass" };
+    if (said.act === "pass") return { usage, why: replyWhy("pass", reply) };
     if (said.act === "ask") return { text: `${said.say} ${ASK_TAIL}`, usage };
     const made = await submitFormResponse.handler(ctx, { ...said.input, activity: filing.activity });
     if (made?.confirmation) {

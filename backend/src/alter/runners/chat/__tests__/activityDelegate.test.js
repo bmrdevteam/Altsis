@@ -9,7 +9,7 @@ const turn = (message, { input = {}, page = {} } = {}) => {
   return { input: { message, history: [], ...input }, ctx: { user, academyId: "acad", school: { _id: "school" }, timeZone: "Asia/Seoul", now: new Date("2026-12-26T03:00:00Z"), pageContext: { ...context, ...page }, deps } };
 };
 const SURVEY = { title: "방과후학교 만족도 설문", kind: "survey", questions: [{ label: "만족하나요?", type: "radio", options: ["네", "아니요"] }] };
-const reply = (spec, say = "만족도를 묻는 설문입니다.") => `<<<MAKE>>>\n<<<PLAN>>>\n한 문항\n<<<JSON>>>\n${JSON.stringify(spec)}\n<<<SAY>>>\n${say}\n<<<END>>>`;
+const reply = (spec, say = "만족도를 묻는 설문입니다.") => `<<<MAKE>>>\n<<<JSON>>>\n${JSON.stringify(spec)}\n<<<SAY>>>\n${say}\n<<<END>>>`;
 const says = (...texts) => {
   const seen = [];
   return { seen, complete: async (req) => (seen.push(req), { text: texts[Math.min(seen.length, texts.length) - 1], usage: { totalTokens: 1 } }) };
@@ -79,4 +79,10 @@ test("문서와 활동 하나를 함께 부탁하면 문서를 먼저 쓰고, �
   expect(failed.text).toContain("활동 카드는 이번에 만들지 못했습니다");
   expect(failed.confirmation).toBeUndefined();
   expect(await withActivity({ prepared, complete, write: async () => null, name: "참가 신청" })).toBeNull();
+});
+
+test("모델이 답을 거절해 빈 글이 오면 넘긴 것과 가려 까닭을 남긴다", async () => {
+  const complete = async () => ({ text: "", usage: null, finish: "refusal-reasoning_extraction" });
+  const out = await makeActivity({ prepared: turn("일차함수 퀴즈 활동 만들어 줘"), complete });
+  expect(out.why).toBe("unread:refusal-reasoning_extraction");
 });

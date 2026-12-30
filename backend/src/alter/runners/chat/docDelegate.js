@@ -28,6 +28,7 @@ import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
 import { officialGuide } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { checkedDoc, editPriorDoc } from "./docEdit.js";
+import { replyWhy } from "./replyWhy.js";
 
 const SKILL = "document-draft";
 const TEMPLATE = "템플릿";
@@ -194,7 +195,7 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
     const { yes, parts, activity, why } = readJudge(out?.text);
     const usage = out?.usage || null;
     const shaped = parts ? await partsShape(prepared.ctx, parts) : "";
-    if (!yes || shaped) return { yes: false, usage, miss: `doc:${shaped || why || "judge"}[${out === null ? "late" : String(out?.text)}]`.replace(/\s+/g, " ") };
+    if (!yes || shaped) return { yes: false, usage, miss: `doc:${shaped || replyWhy(out === null ? "judge-late" : why || "judge", out)}` };
     return { yes, usage, ...(parts ? { parts } : {}), ...(activity ? { activity } : {}) };
   } catch {
     return { yes: false, usage: null }; // 오류는 공급자 쪽이 기록한다. 이 턴은 에이전트가 한다.
