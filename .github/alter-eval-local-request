@@ -1,3 +1,3 @@
-/alter-eval set=teacher only=tc-doc-minutes
-code=8c3eae32e6c8b3e136690e44a35d27a252ce43c7
-# 경위서와 회의록 맡기기 (2026-12-30T11:41:04Z)
+/alter-eval set=teacher only=tc-draft-fieldtrip,tc-draft-lecturer
+code=855bd91afa91fd56915b3c38bde09bb2f09b4e6c
+# 기안 맡기기 (2026-12-30T12:03:40Z)
