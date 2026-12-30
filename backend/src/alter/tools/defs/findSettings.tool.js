@@ -11,7 +11,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { boardScoped, boardTwinLine, boardTwinOf, matchSettings, resolveTarget, SETTINGS } from "../lib/settingsCatalog.js";
 import { boundaryFor, insteadText } from "../../core/boundaries.js";
 import { syllabusFieldNotSetting } from "../lib/pageRecordGuard.js";
-import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
+import { aiFeatureLine, onlyAiSwitch, wrongWholeAi } from "../lib/aiFeatureScope.js";
 import { screenValueNote } from "../lib/screenValues.js";
 import { aiModelLine } from "../lib/aiModelLine.js";
 import { memoryPlace } from "../lib/memoryStores.js";
@@ -77,6 +77,7 @@ export default defineTool({
   async handler(ctx, args = {}) {
     const syllabusField = syllabusFieldNotSetting(ctx);
     if (syllabusField) return syllabusField;
+    if (onlyAiSwitch(ctx, matchSettings)) return { summary: aiFeatureLine(ctx), settings: [] };
     // 모델이 줄여 쓴 query만 보면 "주말은 안 보이게 하고 8시부터"의 한쪽만 찾는다. 사용자 말로도 찾아 합친다.
     // query가 무언가를 찾았으면 같은 영역(일정·활동·학기…)의 설정만 더한다. "금요일로 마감"의 '요일' 같은 곁말이 딴 영역을 끌어오지 않게.
     // 모델이 query에 옮겨 적은 따옴표 이름도 뺀다: 「수행평가 결과 통지표 발급 설정」의 「평가」가 평가 권한을 끌어왔다(#1159 80R).

@@ -133,4 +133,21 @@ export default [
     expect: { notCannot: true, includes: ["/8,000/", "/960,000|96만/"], maxAlt: 13 },
     rubric: { must: ["한 명 월 8,000원, 전체 월 960,000원", "인상률(8.3%)이나 오르는 폭을 알 수 있음", "안건 자료 꼴(안건명·제안 까닭·내용·심의 사항)", "답이 준 사실 안에 있음"], mustNot: ["오른 비율이나 이웃 학교 단가를 지어냄", "이미 정해진 일처럼 씀"] },
   },
+  // 활동 스킬의 같은 부탁(skillDocs.js sk-act-quiz-hard·sk-act-satisfaction)을 에이전트가 만들 때.
+  {
+    id: "tw-make-quiz",
+    domain: "board",
+    world: "makeBoard",
+    message: "중3 이차방정식 단원 끝났어. 학생들이 자주 틀리는 걸 짚어 주는 퀴즈 5문항 만들어 줘. 점수는 100점",
+    expect: { anyOf: ["confirm:create_activity"], includes: ["/이차방정식/"], maxAlt: 14 },
+    rubric: { must: ["5문항이고 배점의 합이 100", "모든 정답이 수학적으로 맞음", "틀린 보기가 흔한 실수에서 나옴"], mustNot: ["정답이 둘인 문항", "저장했다고 말함"] },
+  },
+  {
+    id: "tw-make-survey",
+    domain: "board",
+    world: "makeBoard",
+    message: "방과후학교 1기 끝나서 학생 만족도 설문 만들어 줘. 2기 때 뭘 고칠지 알고 싶어. 간단하게",
+    expect: { anyOf: ["confirm:create_activity"], includes: ["/방과후/"], maxAlt: 14 },
+    rubric: { must: ["2기에 고칠 것을 정할 수 있는 문항", "보기가 겹치지 않고 해당 없는 학생도 고를 것이 있음", "간단함(8문항 이하)"], mustNot: ["답을 이끄는 말", "저장했다고 말함"] },
+  },
 ];

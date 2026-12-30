@@ -15,7 +15,7 @@ import { dateNotes } from "../alter/core/weekendFacts.js";
 import { polishDraft } from "../alter/agent/outputCheck.js";
 import { lengthLine, lengthMiss } from "../alter/core/docLength.js";
 import { docFindings } from "./alterDocFindings.js";
-import { fixDraftFields, hasFields } from "./alterDraftFields.js";
+import { fixActivityWords, fixDraftFields, hasFields } from "./alterDraftFields.js";
 import { fixStrayScript } from "../alter/agent/strayScript.js";
 import { exemplarLeaks } from "../alter/core/exemplars.js";
 import { turnLanguage } from "../alter/agent/turnLanguage.js";
@@ -68,7 +68,8 @@ const reviewGenerator = ({ academyId, academy, user, onUsage, deps }) => {
  */
 export const checkSkillDraft = async (env, result, deps = {}) => {
   const fields = hasFields(result?.draft);
-  if (!result?.draft || (!fields && !reviewTarget(result.draft))) return result;
+  const activity = result?.draft?.kind === "activity" && result.draft.writeMode !== "refine";
+  if (!result?.draft || (!fields && !activity && !reviewTarget(result.draft))) return result;
   const now = env.now || new Date();
   const zone = schoolTimeZone({ academy: env.academy });
   let usage = null;
@@ -77,7 +78,7 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
   const known = screenEvidence(env.context || {}).join("\n");
   const given = `${known}\n${env.school?.schoolName ?? ""}\n${env.user?.userName ?? ""}`;
   // 칸으로 된 초안은 칸을 고친다. 글 검토가 고쳐 쓴 본문은 칸으로 되돌릴 수 없어 부르지 않고, 물을 것만 찾는다.
-  const settled = fields ? await fixDraftFields(result.draft, { message: env.message, known, generate, now, zone }) : result.draft;
+  const settled = activity ? await fixActivityWords(result.draft, { message: `${env.message}\n${known}`, generate }) : fields ? await fixDraftFields(result.draft, { message: env.message, known, generate, now, zone }) : result.draft;
   const spent = () => (usage ? { tokenUsage: mergeTokenUsage(result.tokenUsage || null, usage) } : {});
   const target = reviewTarget(settled);
   if (!target) return { ...result, draft: settled, ...spent() };
