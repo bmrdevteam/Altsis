@@ -35,6 +35,10 @@ export { listSchoolCalendarEvents } from "../alter/tools/lib/schoolCalendar.js";
 export { eventPhrase } from "../alter/tools/lib/dateEvents.js";
 export { shapeNote } from "../alter/core/shapeExemplars.js";
 export { formExemplarNote, formShapeType } from "../alter/core/formExemplars.js";
+// 새 수업의 교과·시간·강의실을 학기 목록에 맞추는 판정(에이전트의 create_course와 같다)
+export { decidesForMe } from "../alter/core/decideForMe.js";
+export { roomOnList, subjectOnList } from "../alter/tools/lib/seasonLists.js";
+export { matchSlots, roomClashes, slotText, timetableSlots } from "../alter/tools/lib/timetableSlots.js";
 // 바꿔 넣은 말에 맞는 조사
 export { particle } from "../alter/core/particle.js";
 // 밖으로 보낼 글에서 학원 사람의 이름을 바꾸고 되돌리기, 가린 수의 표시

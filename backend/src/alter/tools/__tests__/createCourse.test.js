@@ -220,4 +220,19 @@ describe("create_course(#1159 P1-11)", () => {
     const quoted = await tool.propose({ ...c, userMessage: "'2학년 모임' 수업 개설" }, { ...ASK, classTitle: "2학년 모임", subject: "공통국어", periods: ["월 2교시"], classroom: "" });
     expect(quoted.input.entries).toEqual([{ field: "goal", value: "생태계를 이해한다" }]);
   });
+
+  test("알아서 정해 달라고 했으면 되묻지 않고 고를 값을 주고, 정원이 비어도 카드를 만든다(2026-12-30 신고)", async () => {
+    const courses = [{ classTitle: "내 수업", teachers: [{ _id: "t1" }], time: [{ label: "월1" }] }];
+    const note = await tool.preread(ctx({ courses }), "알아서 정해 주세요");
+    expect(note).toContain("이번 턴에 create_course를 부릅니다");
+    expect(note).toContain("과학 / 통합과학");
+    expect(note).toContain("화 1교시");
+    expect(note).not.toContain("월 1교시");
+    expect(note).not.toContain("한 번에 묻습니다");
+    expect(note).toContain("「수업 목표」");
+    const { limit, ...unsaid } = ASK;
+    expect((await tool.propose(ctx(), unsaid)).error).toBe("INVALID_INPUT");
+    const card = await tool.propose({ ...ctx(), decideForMe: true }, unsaid);
+    expect(card.input.limit).toBe(20);
+  });
 });

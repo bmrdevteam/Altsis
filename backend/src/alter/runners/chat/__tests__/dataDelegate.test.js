@@ -1,5 +1,5 @@
 /** 준 자료로 셈하는 스킬: 무엇을 맡는지는 코드가, 셈은 run_code가, 답은 짧은 호출이 한다. */
-import { findData, readData, strayNumbers, workOnData } from "../dataDelegate.js";
+import { findData, findTalk, readData, strayNumbers, workOnData } from "../dataDelegate.js";
 import { delegableKind, editableDoc } from "../docDelegate.js";
 
 const TABLE = "이름,반,점수\n가온,1,78\n나루,1,92\n다솜,2,45\n라온,2,88";
@@ -20,6 +20,10 @@ test("첨부 표나 말에 적은 수가 있으면 맡고, 이어지는 말은 �
   expect(findData({ prepared: turn(`모둠 나눠 줘\n${RULES}`) })).toEqual({ files: [] }); // 수가 없어도 조건을 줄마다 적어 주었다
   expect(findData({ prepared: turn("모둠 나눠 줘\n가온과 나린은 같은 모둠") })).toBeNull();
   expect(findData({ prepared: turn("고마워", { input: { history } }) })).toBeNull();
+  const asked = (message) => findData({ prepared: turn(message, { input: { history } }) });
+  expect(asked("2반 평균은 얼마야?")).toEqual({ files: [] }); // 수 없이 앞 자료를 물어도 맡는다
+  expect(asked("간식비 총 얼마야? 주말 빼고.")).toEqual({ files: [] });
+  expect(asked("내일 회의 몇 시야?")).toBeNull();
 });
 
 test.each([
@@ -81,4 +85,31 @@ test("결석한 사람 수가 든 결과 보고서와 「문항」이라는 말�
   const history = [{ role: "user", content: "캠프 계획 써 줘" }, { role: "assistant", content: "만들었습니다.\n[작성한 문서「캠프 계획」]\n# 캠프 계획\n\n- 일시: 1월 8일" }];
   expect(editableDoc(turn(report, { input: { history } }))?.title).toBe("캠프 계획");
   expect(delegableKind(turn("결석계 써 줘"))).toBe("");
+});
+
+describe("준 말만으로 답이 되는 일(findTalk)", () => {
+  const after = (content) => ({ input: { history: [{ role: "user", content: "예산표 만들어 줘" }, { role: "assistant", content }] } });
+  test.each([
+    ["답장", turn('학부모한테 이런 문자가 왔어. 답장 써 줘. "우리 애만 발표를 안 시키신다고 하네요."')],
+    ["토론 질문", turn("소나기로 중2 수업하는데 토론하기 좋은 질문 5개만 뽑아 줘.")],
+    ["앞 답 고치기", turn("너무 딱딱해. 좀 더 부드럽게, 짧게.", after("안녕하세요. 순서대로 하고 있습니다."))],
+    ["날짜가 든 답장을 고치기", turn("좀 더 짧게.", { input: { history: [{ role: "user", content: "다음 주 화요일 차례라고 학부모 문자에 답장 써 줘" }, { role: "assistant", content: "안녕하세요." }] } })],
+    ["앞 문서를 두고 묻기", turn("어디서 줄이면 좋을까?", after("합계 2,257,000원입니다."))],
+  ])("맡는다: %s", (_name, prepared) => expect(findTalk({ prepared })).toEqual({ files: [], talk: true }));
+
+  test.each([
+    ["앞 물음에 대답한 말", turn("네 그렇게 해 줘", after("이대로 개설할까요?"))],
+    ["대화 없이 묻기만 한 말", turn("결재선은 어디서 정해?")],
+    ["첨부가 있는 말", turn("답장 써 줘", { input: attached })],
+    ["평가 자료를 찾아야 하는 말", turn("우리 반 평가 어디까지 됐는지 알려 줘")],
+    ["영어", turn("Write a reply to this parent")],
+    ["「진행」 턴", turn("답장 써 줘", { input: { writeTurn: true } })],
+  ])("맡지 않는다: %s", (_name, prepared) => expect(findTalk({ prepared })).toBeNull());
+
+  test("셈 스킬의 지시문에 말로 답하는 법을 더해 부른다", async () => {
+    const { seen, complete } = says("<<<ANSWER>>>\n어머님, 많이 속상하셨겠습니다.");
+    const out = await workOnData({ prepared: turn("답장 써 줘"), complete, data: { files: [], talk: true } });
+    expect(out.text).toBe("어머님, 많이 속상하셨겠습니다.");
+    expect(seen[0].system).toContain("[이번 부탁]");
+  });
 });

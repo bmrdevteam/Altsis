@@ -8,6 +8,7 @@ import { labelLike } from "./draftLabels.js";
 import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, tellsMore, withoutEvidenceTalk } from "./evaluationDraftText.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
+import { assumedNote, leavesItToMe, loadNewCourse, newCourseBlock, newCourseFields, newCourseValues } from "./syllabusNewCourse.js";
 import {
   AiLibraryItem,
   Season,
@@ -387,6 +388,7 @@ ${context.revisionBlock || syllabusExemplarNote()}
 ## 작성 대상 항목 (모두 items에 포함, field 이름은 정확히 동일, value는 비우지 말 것)
 ${fieldNames.map((name) => `- ${JSON.stringify(name)}`).join("\n")}
 
+${context.newCourseBlock || ""}
 ## 요청
 위 대상 항목을 빠짐없이 items에 넣고 JSON만 출력하세요.
 평가 비율(%)은 요청·자료에 있으면 그대로 쓰세요. 평가 요소 하나를 다른 것으로 바꿔 달라고 했으면 그 몫을 바꾼 요소가 이어받습니다. 없으면 정하지 말고 요소와 기준만 쓰고, 비율을 비웠다는 말은 value가 아니라 summary에 쓰세요.
@@ -629,6 +631,12 @@ export const executeSyllabusDraftSkill = async ({
         return null;
       });
   const baseRef = baseCourseDraft({ base, formSyllabus: context?.formSyllabus }).reference;
+  // 수업 개설 화면이면 개설에 필요한 칸(수업명·교과·시간·정원·고르는 칸)도 첫 호출에서 함께 받는다.
+  const newCourse = await loadNewCourse({ academyId, user, season, context: context || {}, choices: choice.items }).catch((err) => {
+    logger.warn(`syllabus new course: ${err?.message || err}`);
+    return null;
+  });
+  const openFields = newCourseFields(newCourse, allFieldNames);
   const draftContext = {
     ...(context || {}),
     sourceText: [sourceText, baseRef, await loadSkillBasis({ skill: SKILL_IDS.SYLLABUS_DRAFT, academyId, academy, user, season, school, context })].filter(Boolean).join("\n\n"),
@@ -642,7 +650,7 @@ export const executeSyllabusDraftSkill = async ({
 
   // 수업명·자료·이미 쓴 칸·기준 수업이 하나도 없을 때만 무엇에 관한 수업인지 먼저 묻는다(에이전트가 부른 턴은 에이전트가 묻는다).
   const known = [context?.sourceText, draftContext.classTitle, baseRef, revision?.block, ...Object.values(context?.currentInfo || {})].filter((one) => typeof one === "string").join("").trim();
-  const askTurn = { what: "수업", writeMode: context?.fromServer ? "refine" : "create", sourceText: known, attachments };
+  const askTurn = { hasTopic: Boolean(newCourse) && leavesItToMe(message), what: "수업", writeMode: context?.fromServer ? "refine" : "create", sourceText: known, attachments };
   for (let i = 0; i < fieldChunks.length; i++) {
     const chunkFields = fieldChunks[i];
     const chunkNames = chunkFields.map((f) => f.name);
@@ -654,14 +662,14 @@ export const executeSyllabusDraftSkill = async ({
     });
 
     const prompt = buildSyllabusDraftPrompt(
-      { ...draftContext, draftChunkIndex: i },
+      { ...draftContext, draftChunkIndex: i, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "" },
       draftPromptPack,
       chunkFields
     );
 
     try {
       const { draft: chunkDraft, asked, tokenUsage: chunkUsage } =
-        await draftFieldChunk({ provider, apiKey: academy.aiApiKey, modelName, profile, prompt, fieldNames: chunkNames, attachments, askRule: i === 0 ? topicAskRule(context, askTurn) : "" });
+        await draftFieldChunk({ provider, apiKey: academy.aiApiKey, modelName, profile, prompt, fieldNames: i === 0 ? [...chunkNames, ...openFields] : chunkNames, attachments, askRule: i === 0 ? topicAskRule(context, askTurn) : "" });
       tokenUsage = mergeTokenUsage(tokenUsage, chunkUsage);
       if (asked) return topicAsk(context, askTurn, { text: asked, skill: SKILL_IDS.SYLLABUS_DRAFT, provider, modelName, tokenUsage });
       draftChunks.push(chunkDraft);
@@ -766,13 +774,16 @@ export const executeSyllabusDraftSkill = async ({
   });
 
   if (revision) merged = revision.apply(merged, fieldChunks.length);
-  const items = [...merged.items, ...choice.items];
+  const opened = newCourseValues(newCourse, draftChunks[0]?.items, message);
+  const items = [...merged.items, ...choice.items, ...opened.items];
   const basics = syllabusDraftBasics({ requestedTitle, base, formSyllabus: context?.formSyllabus, items });
   items.push(...basics.choices);
+  basics.values = { ...opened.values, ...basics.values };
   const draft = {
     kind: "syllabus",
-    summary: choice.problems.length ? `${merged.summary} (고르는 칸 못 맞춘 것: ${choice.problems.join(" ")})`.trim() : merged.summary,
+    summary: [merged.summary, choice.problems.length ? `(고르는 칸 못 맞춘 것: ${choice.problems.join(" ")})` : "", assumedNote(opened.assumed)].filter(Boolean).join(" "),
     items,
+    ...(opened.time.length ? { courseTime: opened.time } : {}),
     // 초안이 채우지 않는 칸. 카드가 「14/14항목」이라며 기본 칸이 빈 것을 숨겼다(#907).
     ...(Object.keys(basics.values).length ? { basics: basics.values } : {}),
     ...(base ? { baseCourse: base.classTitle } : {}),
@@ -848,7 +859,7 @@ export const formatSyllabusDraftAsChatText = (draft, { fromServer = false } = {}
   }
   // 화면 밖 초안은 반영할 화면이 없다. 저장 안내는 dispatch 저장 단계(syllabusDraftSave)가 붙인다.
   if (!fromServer) {
-    lines.push("", "아래 미리보기를 확인한 뒤 「전체에 반영」을 누르면 학습 계획서에 채워집니다.");
+    lines.push("", "아래 미리보기를 확인한 뒤 「넣기」를 누르면 학습 계획서에 채워집니다.");
   }
   return lines.join("\n");
 };
