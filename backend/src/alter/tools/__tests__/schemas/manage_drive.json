@@ -10,7 +10,7 @@
         "move",
         "trash"
       ],
-      "description": "save 새 파일 저장, folder 폴더 만들기, rename 이름 바꾸기, move 옮기기, trash 휴지통에 버리기"
+      "description": "save 새 파일 저장, folder 빈 폴더 만들기, rename 이름 바꾸기, move 옮기기(새 폴더로 옮기면 폴더도 함께 만듦), trash 휴지통에 버리기"
     },
     "name": {
       "description": "save 파일 이름, folder 폴더 이름, rename 새 이름",
