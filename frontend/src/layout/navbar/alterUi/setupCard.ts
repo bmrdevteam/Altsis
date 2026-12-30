@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { TAlterSkillId } from "contexts/alterContext";
 import type { PrepKind } from "./draftUi";
 import type { TSearchSeasonScope } from "./types";
+import { asksInsteadOfDrafting } from "./resolveSendSkill";
 
 /**
  * 설정 카드(대화 속 prep 카드)의 순수 로직.
@@ -159,12 +160,16 @@ export const canStartPrep = ({
 export type ComposerAction = "none" | "send" | "startPrep" | "askChat" | "refineResult";
 
 /**
- * 응답 초안 뒤의 말은 에이전트가 받는다. 챗봇에는 도구가 없어 「첨부는 안들어 갔어요」·「금액만 고쳐 줘」에 직접 하라고 답했다(2026-12-30).
- * 묻기만 한 말도 있어 응답 스킬로 바로 보내지 않는다.
+ * 응답·평가·기록·활동 초안 뒤의 말은 에이전트가 받는다. 챗봇에는 도구가 없어 「첨부는 안들어 갔어요」·「박도윤 것만 짧게」에 직접 하라고 답했다(2026-12-30).
+ * 묻기만 한 말도 있어 초안 스킬로 바로 보내지 않는다. 수업 계획은 스킬이 앞 초안에서 말한 칸만 고친다(#2953).
  */
-const REFINES_RESULT: Record<string, "document-draft" | "sheet-draft" | "deck-draft" | "site-draft" | "agent" | undefined> = { "form-response": "agent", document: "document-draft", sheet: "sheet-draft", deck: "deck-draft", site: "site-draft" };
-/** 결과 뒤에 이어 쓴 말을 받을 스킬. 그 결과를 고치는 길이 없으면 챗봇이다. */
-export const followUpSkill = (prepKind: StartGateInput["prepKind"]) => REFINES_RESULT[prepKind || ""] || "chat";
+const REFINES_RESULT: Partial<Record<string, TAlterSkillId>> = {
+  "form-response": "agent", evaluation: "agent", archive: "agent", activity: "agent",
+  syllabus: "syllabus-draft", document: "document-draft", sheet: "sheet-draft", deck: "deck-draft", site: "site-draft",
+};
+/** 결과 뒤에 이어 쓴 말을 받을 스킬. 그 결과를 고치는 길이 없으면 챗봇이다. 수업 계획에 묻기만 한 말은 계획을 다시 쓰지 않고 에이전트가 답한다. */
+export const followUpSkill = (prepKind: StartGateInput["prepKind"], text = ""): TAlterSkillId =>
+  prepKind === "syllabus" && asksInsteadOfDrafting(text) ? "agent" : REFINES_RESULT[prepKind || ""] || "chat";
 
 export const composerAction = (
   input: StartGateInput & { hasResult: boolean }

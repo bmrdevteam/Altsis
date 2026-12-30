@@ -212,3 +212,18 @@ test("멈춘 질문은 기록에 남고, 실패한 질문은 빠진다", () => {
   ];
   expect(buildHistoryForSkill([...turn("멈춤", true), ...turn("실패")], "agent").map((row) => row.content)).toEqual(["멈춤 해 줘"]);
 });
+
+test("에이전트에는 다른 스킬이 만든 초안이 두 번째 이어 쓴 말에도 남는다", () => {
+  const rows = buildHistoryForSkill(
+    [
+      { role: "user", content: "평가 초안 써 줘", skill: "evaluation-draft" },
+      { role: "assistant", content: "2명을 썼습니다.", skill: "evaluation-draft", draft: { kind: "evaluation", targetLabels: ["세특"], fillEmptyOnly: true, csv: "", rows: [{ studentId: "1", studentName: "남구름", values: { 세특: "방형구로 조사함" } }] } },
+      { role: "user", content: "문새벽 것만 줄여 줘", skill: "agent" },
+      { role: "assistant", content: "줄였습니다.", skill: "agent" },
+      { role: "user", content: "남구름도", skill: "agent" },
+    ],
+    "agent"
+  );
+  expect(rows).toHaveLength(5);
+  expect(rows[1].content).toContain("- 세특: 방형구로 조사함");
+});

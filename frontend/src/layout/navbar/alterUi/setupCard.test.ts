@@ -384,7 +384,7 @@ describe("composerAction — 입력창 보내기(버튼·Enter)", () => {
 
   it("결과 뒤 입력한 글은 고칠 길이 없으면 질문(chat)으로 간다", () => {
     expect(
-      composerAction({ ...gate({ hasInput: true }), hasResult: true })
+      composerAction({ ...gate({ prepKind: "document-review", hasInput: true }), hasResult: true })
     ).toBe("askChat");
   });
 
@@ -404,6 +404,11 @@ describe("composerAction — 입력창 보내기(버튼·Enter)", () => {
     expect(followUpSkill("deck")).toBe("deck-draft");
     // 응답 초안 뒤의 「첨부는 안들어 갔어요」는 도구가 있는 에이전트가 받는다
     expect(followUpSkill("form-response")).toBe("agent");
+    // 평가·기록·활동 초안도 같다(「박도윤 것만 짧게」)
+    for (const kind of ["evaluation", "archive", "activity"] as const) expect(followUpSkill(kind)).toBe("agent");
+    // 수업 계획은 스킬이 앞 초안에서 말한 칸만 고치고, 묻기만 한 말은 에이전트가 답한다
+    expect(followUpSkill("syllabus", "7주차에 표를 추가해 줘")).toBe("syllabus-draft");
+    expect(followUpSkill("syllabus", "평가 비율이 어떻게 되는지 알려줘")).toBe("agent");
   });
 
   it("결과 뒤에도 작업 중·사용량 초과면 보내지 않는다", () => {
