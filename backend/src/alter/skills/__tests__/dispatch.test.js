@@ -353,6 +353,12 @@ describe("질문·불만은 규칙으로 스킬을 고르지 않는다 (2026-12-
     expect(matchDispatchIntent("이미지 말고 글로 작성해줘")).toBeNull();
   });
 
+  test("「지어내지 말고」는 불만이 아니라 조건이다", () => {
+    expect(matchDispatchIntent("2학년 과학 세특 빈 학생 초안 써 줘. 없는 일은 지어내지 말고")).toBe("evaluation-draft");
+    expect(matchDispatchIntent("세특 초안 써 줘. 추측하지는 말고 있는 자료만으로")).toBe("evaluation-draft");
+    expect(matchDispatchIntent("그림 만들지 말고 글로 작성해줘")).toBeNull();
+  });
+
   test("글을 써 달라는 요청은 이미지로 가지 않는다", () => {
     expect(matchDispatchIntent("가을 이미지가 떠오르는 시를 써줘")).toBeNull();
     expect(matchDispatchIntent("봄 소풍 일러스트 그려 줘")).toBe("generate_image");
