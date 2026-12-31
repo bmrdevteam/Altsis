@@ -124,6 +124,7 @@ import {
 } from "./alterUi/sendFailure";
 import useAPIv2 from "hooks/useAPIv2";
 import { isEmptyEval } from "utils/evaluationCsv";
+import { batchKey, defaultStudentBatch, nextStudentBatch } from "./alterUi/studentBatch";
 import { TAlterConversation } from "types/alterChat";
 import { TMyAiUsage } from "types/dashboard";
 import AiUsageBar from "components/ai/AiUsageBar";
@@ -145,7 +146,6 @@ import {
 } from "./chatUi";
 import {
   ALTER_COMPOSE_CHANNEL,
-  EVAL_DRAFT_DEFAULT_BATCH,
   EVAL_DRAFT_MAX,
   SkillDraftResult,
   SkillPrepDock,
@@ -875,27 +875,30 @@ const AlterPanel = ({ onClose }: Props) => {
     card: `${showPrep ? selectedSkill : ""}${planText != null ? " plan" : ""}`,
   });
 
+  // 초안을 넣거나 새 대화·설정 카드를 열면 어느 칸이 비었는지 새로 본다. 화면의 줄은 ref로 읽어 바뀌어도 알 수 없다.
+  const [rowsSeen, setRowsSeen] = useState(0);
+  useEffect(() => setRowsSeen((n) => n + 1), [appliedDraftIds, showPrep]);
+
   const evalCandidateStudents = useMemo(() => {
     if (pageContext?.pageType !== "evaluation") return [];
     const rows = pageContext.getEvaluationRows?.() || [];
     const targets =
       evalTargetLabels.length > 0 ? evalTargetLabels : defaultTargetLabels;
-    let filtered = rows.filter((r) => r.studentId);
-    if (evalScope === "empty") {
-      filtered = filtered.filter((r) =>
-        targets.some((label) => isEmptyEval(r.evaluation?.[label]))
-      );
-    }
-    return filtered.map((r) => ({
+    const students = rows.filter((r) => r.studentId).map((r) => ({
       studentId: r.studentId,
       studentName: r.studentName || "",
       studentGrade: r.studentGrade || "",
+      open: targets.some((label) => isEmptyEval(r.evaluation?.[label])),
     }));
+    return evalScope === "empty" ? students.filter((s) => s.open) : students;
+    // rowsSeen: 칸이 채워졌을 수 있으니 다시 읽는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     pageContext,
     evalTargetLabels,
     defaultTargetLabels,
     evalScope,
+    rowsSeen,
   ]);
 
   const archiveCandidateStudents = useMemo(() => {
@@ -905,30 +908,25 @@ const AlterPanel = ({ onClose }: Props) => {
       archiveTargetLabels.length > 0
         ? archiveTargetLabels
         : defaultArchiveTargetLabels;
-    let filtered = rows.filter((r) => r.studentId);
-    if (archiveScope === "empty") {
-      filtered = filtered.filter((r) =>
-        targets.some((label) => isEmptyEval(r.values?.[label]))
-      );
-    }
-    return filtered.map((r) => ({
+    const students = rows.filter((r) => r.studentId).map((r) => ({
       studentId: r.studentId,
       studentName: r.studentName || "",
       studentGrade: r.studentGrade || "",
+      open: targets.some((label) => isEmptyEval(r.values?.[label])),
     }));
+    return archiveScope === "empty" ? students.filter((s) => s.open) : students;
+    // rowsSeen: 칸이 채워졌을 수 있으니 다시 읽는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     pageContext,
     archiveTargetLabels,
     defaultArchiveTargetLabels,
     archiveScope,
+    rowsSeen,
   ]);
 
-  const evalCandidateKey = evalCandidateStudents
-    .map((s) => s.studentId)
-    .join("\0");
-  const archiveCandidateKey = archiveCandidateStudents
-    .map((s) => s.studentId)
-    .join("\0");
+  const evalCandidateKey = batchKey(evalCandidateStudents);
+  const archiveCandidateKey = batchKey(archiveCandidateStudents);
 
   // 범위·작성 항목이 바뀌면 후보가 달라지므로 기본 묶음으로 다시 고른다
   useEffect(() => {
@@ -936,30 +934,20 @@ const AlterPanel = ({ onClose }: Props) => {
       setEvalSelectedStudentIds([]);
       return;
     }
-    const ids = evalCandidateKey ? evalCandidateKey.split("\0") : [];
-    setEvalSelectedStudentIds((prev) => {
-      const valid = prev.filter((id) => ids.includes(id));
-      if (valid.length > 0) {
-        return valid.slice(0, EVAL_DRAFT_MAX);
-      }
-      return ids.slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX));
-    });
-  }, [pageContext?.pageType, evalCandidateKey]);
+    setEvalSelectedStudentIds((prev) => nextStudentBatch(prev, evalCandidateStudents, evalFillEmptyOnly));
+    // 학생과 빈 칸이 그대로면(같은 key) 고른 것을 건드리지 않는다. 새 대화는 고른 것을 비우므로 다시 고른다(rowsSeen).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageContext?.pageType, evalCandidateKey, evalFillEmptyOnly, rowsSeen]);
 
   useEffect(() => {
     if (pageContext?.pageType !== "archive") {
       setArchiveSelectedStudentIds([]);
       return;
     }
-    const ids = archiveCandidateKey ? archiveCandidateKey.split("\0") : [];
-    setArchiveSelectedStudentIds((prev) => {
-      const valid = prev.filter((id) => ids.includes(id));
-      if (valid.length > 0) {
-        return valid.slice(0, EVAL_DRAFT_MAX);
-      }
-      return ids.slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX));
-    });
-  }, [pageContext?.pageType, archiveCandidateKey]);
+    setArchiveSelectedStudentIds((prev) => nextStudentBatch(prev, archiveCandidateStudents, archiveFillEmptyOnly));
+    // 학생과 빈 칸이 그대로면(같은 key) 고른 것을 건드리지 않는다. 새 대화는 고른 것을 비우므로 다시 고른다(rowsSeen).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageContext?.pageType, archiveCandidateKey, archiveFillEmptyOnly, rowsSeen]);
 
   const evalSelectedIds = useMemo(() => {
     const allowed = new Set(evalCandidateStudents.map((s) => s.studentId));
@@ -988,27 +976,22 @@ const AlterPanel = ({ onClose }: Props) => {
       studentName: r.respondentName || "응답",
       studentGrade: "",
       caption: r.respondentId || "",
+      open: !!r.empty,
     }));
-  }, [pageContext, gradeScope]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rowsSeen: 채점했을 수 있으니 다시 읽는다
+  }, [pageContext, gradeScope, rowsSeen]);
 
-  const gradeCandidateKey = gradeCandidateStudents
-    .map((s) => s.studentId)
-    .join("\0");
+  const gradeCandidateKey = batchKey(gradeCandidateStudents);
 
   useEffect(() => {
     if (pageContext?.pageType !== "assessment-grade") {
       setGradeSelectedRowIds([]);
       return;
     }
-    const ids = gradeCandidateKey ? gradeCandidateKey.split("\0") : [];
-    setGradeSelectedRowIds((prev) => {
-      const valid = prev.filter((id) => ids.includes(id));
-      if (valid.length > 0) {
-        return valid.slice(0, EVAL_DRAFT_MAX);
-      }
-      return ids.slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX));
-    });
-  }, [pageContext?.pageType, gradeCandidateKey]);
+    setGradeSelectedRowIds((prev) => nextStudentBatch(prev, gradeCandidateStudents, gradeFillEmptyOnly));
+    // 학생과 빈 칸이 그대로면(같은 key) 고른 것을 건드리지 않는다. 새 대화는 고른 것을 비우므로 다시 고른다(rowsSeen).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageContext?.pageType, gradeCandidateKey, gradeFillEmptyOnly, rowsSeen]);
 
   const gradeSelectedIds = useMemo(() => {
     const allowed = new Set(gradeCandidateStudents.map((s) => s.studentId));
@@ -3678,11 +3661,7 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   const selectDefaultStudentBatch = () => {
-    setEvalSelectedStudentIds(
-      evalCandidateStudents
-        .slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX))
-        .map((s) => s.studentId)
-    );
+    setEvalSelectedStudentIds(defaultStudentBatch(evalCandidateStudents, evalFillEmptyOnly));
   };
 
   const selectAllCandidateStudents = () => {
@@ -3692,11 +3671,7 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   const selectDefaultArchiveStudentBatch = () => {
-    setArchiveSelectedStudentIds(
-      archiveCandidateStudents
-        .slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX))
-        .map((s) => s.studentId)
-    );
+    setArchiveSelectedStudentIds(defaultStudentBatch(archiveCandidateStudents, archiveFillEmptyOnly));
   };
 
   const selectAllArchiveCandidateStudents = () => {
@@ -3716,11 +3691,7 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   const selectDefaultGradeStudentBatch = () => {
-    setGradeSelectedRowIds(
-      gradeCandidateStudents
-        .slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX))
-        .map((s) => s.studentId)
-    );
+    setGradeSelectedRowIds(defaultStudentBatch(gradeCandidateStudents, gradeFillEmptyOnly));
   };
 
   const selectAllGradeCandidateStudents = () => {
