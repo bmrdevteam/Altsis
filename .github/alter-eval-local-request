@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-c-todo-empty,ch-p-trip-minutes,ch-c-dm-closed
-code=f22dee1100cb06ef59b694ae11a1ae02b310ab9e
-# 136 137 고침 (2026-12-31T13:41:10Z)
+/alter-eval set=chat only=ch-p-trip-minutes,ch-c-dm
+code=53e3b17cf59e47fa705b2b6bd1b06c12491f8c9f
+# 회의록 1:1 (2026-12-31T13:48:00Z)
