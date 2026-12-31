@@ -22,7 +22,7 @@ const answer = (id, family, message, rubric, extra = {}) => ({
 /** 읽기만 하면 되는 말은 넘김을 묻지 않고 읽기 스킬이 답한다(routes/alterTurnSkill.js chatOrRead). */
 const read = (id, message, mustNot) => ({
   id,
-  family: "chat-mydata",
+  family: "chat-read",
   skill: "chat",
   message,
   expect: { anyOf: ["text"], noneOf: ["ask"], excludes: [NO_MARK, HANDOFF_QUESTION], notCannot: true, maxAlt: 3 },
