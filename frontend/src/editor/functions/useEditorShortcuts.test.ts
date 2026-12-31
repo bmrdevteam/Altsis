@@ -140,4 +140,12 @@ describe("block shortcuts", () => {
     press("z", { meta: true });
     expect(ids()).toEqual(before);
   });
+
+  it("창이 떠 있으면 그 뒤의 양식을 되돌리지 않는다", () => {
+    const before = setup(1);
+    useEditorStore.setState({ isModalOpen: true });
+    expect(press("z", { meta: true }).defaultPrevented).toBe(false);
+    expect(press("z", { meta: true, shift: true }).defaultPrevented).toBe(false);
+    expect(ids()).toEqual(before);
+  });
 });

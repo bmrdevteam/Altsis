@@ -5,6 +5,7 @@ import useGenerateId from "../../hooks/useGenerateId";
 import { ALERT_ERROR } from "../../hooks/useAPIv2";
 import { dropIndexFor } from "../functions/blockDrag";
 import { createDefaultChartData } from "../functions/chartData";
+import { insertColumnAt, insertRowAt, removeColumnAt, removeRowAt, setSpanAt } from "../functions/tableGrid";
 import { repeatAfterRowChange } from "../parser/tableRepeat";
 import { BlockType, CellData, CellPosition, EditorBlock, EditorStore, FormType, TableBlockData } from "../types";
 
@@ -55,6 +56,12 @@ function createDefaultTableData(
     columns: Array(cols).fill(1),
     table,
   };
+}
+
+/** 표 블록의 자료를 고친다. 표가 아니면 아무것도 하지 않는다. */
+function editTable(state: EditorStore, blockId: string, edit: (data: TableBlockData, newCell: () => CellData) => void) {
+  const block = state.blocks.find((b) => b.id === blockId);
+  if (block?.type === "table") edit(block.data as TableBlockData, () => createDefaultCell(blockId));
 }
 
 /**
@@ -125,8 +132,13 @@ const useEditorStore = create<EditorStore>()(
     // ========== Initialization ==========
     loadForm: async (formId: string, FormAPI: any) => {
       loadingFormId = formId;
-      // Reset per-form UI state so the previous form never shows while loading.
+      // 앞 양식을 비우고 시작한다. 남겨 두면 열기에 실패했을 때 앞 양식이 보이고 그대로 저장된다.
       set((state) => {
+        state.formId = "";
+        state.title = "";
+        state.blocks = [];
+        state.savedFingerprint = "";
+        state.isSaving = false;
         state.isLoading = true;
         state.mode = "edit";
         state.selectedBlockId = null;
@@ -142,7 +154,7 @@ const useEditorStore = create<EditorStore>()(
       });
       try {
         const { form } = await FormAPI.RForm({ params: { _id: formId } });
-        if (loadingFormId !== formId) return;
+        if (loadingFormId !== formId) return true;
         const blocks =
           Array.isArray(form.data) && form.data[0]?.id !== undefined
             ? form.data.filter((val: any) => val.id !== undefined)
@@ -168,18 +180,17 @@ const useEditorStore = create<EditorStore>()(
           state.toast = null;
           state.externalRevision += 1;
         });
+        return true;
       } catch (err) {
-        if (loadingFormId !== formId) return;
+        if (loadingFormId !== formId) return true;
         console.error("Failed to load form:", err);
-        set((state) => {
-          state.isLoading = false;
-        });
         // 서버 오류가 아니면(내용을 펼치다 난 오류) 「알 수 없는 에러」 대신 실제 까닭을 보인다(#740).
         if (!(err as { response?: unknown })?.response && err instanceof Error) {
           alert(i18n.t("editor:form.openError", { message: err.message }));
-          return;
+          return false;
         }
         ALERT_ERROR(err);
+        return false;
       }
     },
 
@@ -209,13 +220,14 @@ const useEditorStore = create<EditorStore>()(
           },
         });
         if (saved === false) return; // 사본을 올리지 않고 돌아왔다(editorSource)
-        get().markSaved();
+        if (get().formId !== formId) return; // 저장하는 사이 다른 양식을 열었다
+        get().markSaved(contentFingerprint(trimmedTitle, blocks));
       } catch (err) {
         console.error("Failed to save form:", err);
         ALERT_ERROR(err);
       } finally {
         set((state) => {
-          state.isSaving = false;
+          if (state.formId === formId) state.isSaving = false;
         });
       }
     },
@@ -232,10 +244,10 @@ const useEditorStore = create<EditorStore>()(
       });
     },
 
-    markSaved: () => {
+    markSaved: (sent) => {
       set((state) => {
-        state.savedFingerprint = contentFingerprint(state.title, state.blocks);
-        state.isDirty = false;
+        state.savedFingerprint = sent;
+        state.isDirty = contentFingerprint(state.title, state.blocks) !== sent;
         state.lastSavedAt = Date.now();
       });
     },
@@ -398,7 +410,7 @@ const useEditorStore = create<EditorStore>()(
       } else if (blockType === "input") {
         data = { label: "", placeholder: "", required: false };
       } else if (blockType === "image") {
-        data = { src: "", alt: "", width: 100, alignment: "center" };
+        data = { src: "", alt: "", width: 100, alignment: "center", placed: true };
       } else if (blockType === "chart") {
         data = createDefaultChartData();
       } else {
@@ -572,57 +584,32 @@ const useEditorStore = create<EditorStore>()(
     },
 
     addRow: (blockId, afterRow) => {
-      set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          const colCount = tableData.table[0]?.length || 1;
-          const newRow: CellData[] = Array.from({ length: colCount }, () => createDefaultCell(block.id));
-          tableData.dataRepeat = repeatAfterRowChange(tableData, afterRow + 1, 1); // 반복 행이 밀리면 함께(#2495)
-          tableData.table.splice(afterRow + 1, 0, newRow);
-        }
-      });
+      set((state) =>
+        editTable(state, blockId, (data, newCell) => {
+          data.dataRepeat = repeatAfterRowChange(data, afterRow + 1, 1); // 반복 행이 밀리면 함께(#2495)
+          insertRowAt(data, afterRow + 1, newCell);
+        })
+      );
       get().saveSnapshot();
     },
 
     addColumn: (blockId, afterCol) => {
-      set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          tableData.columns.splice(afterCol + 1, 0, 1);
-          for (const row of tableData.table) {
-            row.splice(afterCol + 1, 0, createDefaultCell(block.id));
-          }
-        }
-      });
+      set((state) => editTable(state, blockId, (data, newCell) => insertColumnAt(data, afterCol + 1, newCell)));
       get().saveSnapshot();
     },
 
     insertColumnBefore: (blockId, beforeCol) => {
-      set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          tableData.columns.splice(beforeCol, 0, 1);
-          for (const row of tableData.table) {
-            row.splice(beforeCol, 0, createDefaultCell(block.id));
-          }
-        }
-      });
+      set((state) => editTable(state, blockId, (data, newCell) => insertColumnAt(data, beforeCol, newCell)));
       get().saveSnapshot();
     },
 
     removeRow: (blockId, row) => {
       set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          if (tableData.table.length > 1) {
-            tableData.dataRepeat = repeatAfterRowChange(tableData, row, -1);
-            tableData.table.splice(row, 1);
-          }
-        }
+        editTable(state, blockId, (data) => {
+          if (data.table.length < 2) return;
+          data.dataRepeat = repeatAfterRowChange(data, row, -1);
+          removeRowAt(data, row);
+        });
         clampSelection(state);
       });
       get().saveSnapshot();
@@ -630,18 +617,16 @@ const useEditorStore = create<EditorStore>()(
 
     removeColumn: (blockId, col) => {
       set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          if (tableData.table[0]?.length > 1) {
-            tableData.columns.splice(col, 1);
-            for (const row of tableData.table) {
-              row.splice(col, 1);
-            }
-          }
-        }
+        editTable(state, blockId, (data) => {
+          if (data.table[0]?.length > 1) removeColumnAt(data, col);
+        });
         clampSelection(state);
       });
+      get().saveSnapshot();
+    },
+
+    setCellSpan: (blockId, at, span) => {
+      set((state) => editTable(state, blockId, (data) => setSpanAt(data, at, span)));
       get().saveSnapshot();
     },
 

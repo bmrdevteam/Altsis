@@ -36,7 +36,7 @@ const TimeCell = (props: Props) => {
       {mode === "edit" ? (
         <input
           type="time"
-          value={cell?.data?.text || "00:00"}
+          value={cell?.data?.text || ""}
           onChange={handleChange}
           style={{
             border: "none",
@@ -48,7 +48,7 @@ const TimeCell = (props: Props) => {
           }}
         />
       ) : (
-        <span>{cell?.data?.text || "00:00"}</span>
+        <span>{cell?.data?.text}</span>
       )}
     </div>
   );
