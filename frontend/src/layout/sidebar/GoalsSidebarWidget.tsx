@@ -6,7 +6,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import _ from "lodash";
 import { filterAndApplyTargets } from "pages/goals/goalItemCatalog";
 import { goalItemKind, hrefForGoalItem } from "pages/goals/goalHref";
-import { goalItemLabel, goalItemValue } from "pages/goals/goalItemLabel";
+import { goalChipLabels, goalItemValue } from "pages/goals/goalItemLabel";
 import { sortByItemOrder } from "pages/goals/goalItemOrder";
 import {
   getGoalsCached,
@@ -32,6 +32,7 @@ import {
   computeCreatedSummary,
   computeEnrolledSummary,
   computeMentoringBaseSummary,
+  remainingOf,
   aggregateMentoringEvaluationCounts,
   withItemIds,
   TSummaryItem,
@@ -48,11 +49,6 @@ const COLLAPSE_KEY = "goals.sidebarCollapsed";
 const ratioPct = (item: Pick<TSummaryItem, "current" | "total">) => {
   if (item.total == null || item.total <= 0 || item.current == null) return 0;
   return Math.min(100, Math.round((item.current / item.total) * 100));
-};
-
-const remainingOf = (item: Pick<TSummaryItem, "current" | "total">) => {
-  if (item.total == null || item.total <= 0 || item.current == null) return 0;
-  return Math.max(0, item.total - item.current);
 };
 
 const readCollapsed = (schoolId: string, userId: string) => {
@@ -340,6 +336,8 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
     [chips]
   );
 
+  const labels = useMemo(() => goalChipLabels(chips), [chips]);
+
   const mode = goalsSidebarMode({
     schoolId: currentSchool?._id,
     goalsEnabled: currentSchool?.goalsEnabled,
@@ -457,7 +455,7 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
               hasBar && c.current != null && c.total != null
                 ? `${c.current}/${c.total}`
                 : goalItemValue(c.value);
-            const label = goalItemLabel(c.id, c.label);
+            const label = labels.get(c.id) ?? c.label;
             const remaining = c.remaining ?? 0;
             return (
               <button

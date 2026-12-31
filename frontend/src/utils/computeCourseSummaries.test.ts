@@ -4,6 +4,7 @@ import {
   computeCreatedSummary,
   computeEnrolledSummary,
   computeMentoringBaseSummary,
+  remainingOf,
 } from "./computeCourseSummaries";
 import {
   applyGoalTargets,
@@ -140,5 +141,20 @@ describe("ratio fields", () => {
     expect(items[0]).toMatchObject({ current: 0, total: 1, value: "미입력" });
     expect(items[1]).toMatchObject({ value: "3건" });
     expect(items[1].total).toBeUndefined();
+  });
+});
+
+describe("배지에 세는 남은 수(#2633)", () => {
+  test("다음 회차를 기다리는 활동은 세지 않는다", () => {
+    const [total, waiting, open] = computeBoardSummary({
+      submitted: 0,
+      total: 2,
+      forms: [
+        { formId: "a", title: "내일 회차", submitted: 1, required: 3, waiting: true },
+        { formId: "b", title: "오늘 회차", submitted: 1, required: 3 },
+      ],
+    });
+    expect([total, waiting, open].map(remainingOf)).toEqual([1, 0, 2]);
+    expect([waiting.current, waiting.total]).toEqual([1, 3]);
   });
 });
