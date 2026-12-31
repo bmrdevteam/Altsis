@@ -31,6 +31,14 @@ export const coveredCells = (rows: (Span | null | undefined)[][]): boolean[][] =
   return covered;
 };
 
+/** 그 자리에 그려지는 칸. 가려진 자리면 그 위를 덮은 합친 칸의 자리다. */
+export const shownCellAt = (table: CellData[][], { row, col }: CellPosition): CellPosition => {
+  const over = visibleCells(table).find(
+    ({ cell, r, c }) => r <= row && row < r + spanOf(cell?.rowSpan) && c <= col && col < c + spanOf(cell?.colSpan)
+  );
+  return over ? { row: over.r, col: over.c } : { row, col };
+};
+
 type Axis = { span: "rowSpan" | "colSpan"; at: (r: number, c: number) => number };
 const ROW: Axis = { span: "rowSpan", at: (r) => r };
 const COL: Axis = { span: "colSpan", at: (_r, c) => c };

@@ -235,8 +235,8 @@ export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", 
     logger.warn(`alter quick skill: ${err?.message}`);
     return null;
   });
-  if (out?.toAgent && !stop) return { result: handoffResult(out.tokenUsage || null, screenSkillOffer({ message, pageContext: page, routeSkill: routeTurn({ message, pageContext: page }).skill })), spent: null };
-  return out && !out.passed ? { result: { ...out, skill: chat ? SKILL_IDS.CHAT : SKILL_IDS.AGENT }, spent: null } : { result: null, spent: out?.tokenUsage || null };
+  if (out?.toAgent && !stop) return { result: { ...handoffResult(out.tokenUsage || null, screenSkillOffer({ message, pageContext: page, routeSkill: routeTurn({ message, pageContext: page }).skill })), planMiss: out.planMiss }, spent: null }; // 넘긴 까닭은 측정이 본다
+  return out && !out.passed ? { result: { ...out, skill: chat ? SKILL_IDS.CHAT : SKILL_IDS.AGENT }, spent: null } : { result: null, spent: out?.tokenUsage || null, ...(out?.planMiss ? { planMiss: out.planMiss } : {}) };
 };
 
 /** 챗봇이 답 대신 넘김 표시를 적었으면 그 턴을 「에이전트로」 단추로 바꾼다. 다른 턴은 그대로. */

@@ -9,6 +9,7 @@ const usage = { promptTokens: 1, candidatesTokens: 1, totalTokens: 2 };
 describe("챗봇이 문서 스킬에 맡기는 말(#2847 130묶음)", () => {
   test.each([
     "중2 이차방정식 쪽지시험 5문항. 20점 만점이고 15분.",
+    "토론 수업 채점 기준표 좀. 30점 만점에 상중하 세 단계. '잘함' 같은 말 말고 본 대로 고를 수 있게.",
     "동아리 담당자 인수인계서 초안 써 줘.",
     "과학 실험 수업 지도안 써 줘. 준비물 수량도 넣어 줘.",
     "현장체험학습 준비 회의록 초안 써 줘. 안건 3개와 준비물 표를 넣어 줘.",
@@ -40,9 +41,9 @@ describe("챗봇이 문서 스킬에 맡기는 말(#2847 130묶음)", () => {
     const prepared = { input: { message: "중2 이차방정식 쪽지시험 5문항. 20점 만점이고 15분.", history: [] }, ctx: { pageContext: calendar } };
     const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
     const complete = async () => ({ text: '{"documents":["쪽지시험"],"other":true,"needs_lookup":false}', usage });
-    expect(await writePaper({ prepared, skillGate: {}, complete })).toEqual({ made: null, usage, toAgent: false });
+    expect(await writePaper({ prepared, skillGate: {}, complete })).toEqual({ made: null, usage, toAgent: false, miss: "doc:judge-other" });
     const lookup = async () => ({ text: '{"documents":["쪽지시험"],"needs_lookup":true}', usage });
-    expect(await writePaper({ prepared, skillGate: {}, complete: lookup })).toEqual({ made: null, usage, toAgent: true });
+    expect(await writePaper({ prepared, skillGate: {}, complete: lookup })).toEqual({ made: null, usage, toAgent: true, miss: "doc:judge-lookup" });
     templates.mockRestore();
   });
 });

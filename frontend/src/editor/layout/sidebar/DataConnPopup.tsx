@@ -28,9 +28,7 @@ const cloneList = <T,>(list: T[] | undefined | null): T[] =>
 const DataConnPopup = (props: Props) => {
 
   const {
-    changeCurrentCell,
     getCurrentCell,
-    changeCurrentBlockData,
     getCurrentBlock,
     getCurrentCellIndex,
   } = useEditorCompat();
@@ -38,6 +36,7 @@ const DataConnPopup = (props: Props) => {
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
   const selectedCellPosition = useEditorStore((s) => s.selectedCellPosition);
   const setModalOpen = useEditorStore((s) => s.setModalOpen);
+  const saveDataConnection = useEditorStore((s) => s.saveDataConnection);
 
   const { schools, archiveData, evaluationData } = useDataSourceCatalog();
 
@@ -286,10 +285,7 @@ const DataConnPopup = (props: Props) => {
           footer={
             <Button
               onClick={() => {
-                changeCurrentCell({
-                  dataText: textareaRef.current ? readDataPieces(textareaRef.current) : [],
-                });
-                changeCurrentBlockData({
+                saveDataConnection({ dataText: textareaRef.current ? readDataPieces(textareaRef.current) : [] }, {
                   dataRepeat: repeat.current,
                   ...(repeatsSubjectItems ? { subjectItemEmpty: itemEmpty.current } : {}),
                   dataFilter: filtersRef.current,

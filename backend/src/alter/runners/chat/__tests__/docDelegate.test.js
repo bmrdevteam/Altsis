@@ -117,6 +117,20 @@ test("앞 대화를 자료로 넘기고, 비운 칸을 답에 알린다", async 
   expect(out.draft.title).toBe("보고");
 });
 
+test("회의록에서 「나」가 누구인지 알려 준다. 다른 글에는 이름을 싣지 않는다", async () => {
+  const sourceFor = async (message) => {
+    let source = "";
+    const dispatch = async (input) => {
+      source = input.ctx.pageContext?.sourceText || "";
+      return { text: "썼습니다.", draft: { kind: "document", title: "글", content: "본문" } };
+    };
+    await writeDelegated({ prepared: turn(message, { ctx: { user: { _id: "u", userName: "강민서" } } }), skillGate: {}, dispatch });
+    return source;
+  };
+  expect(await sourceFor("협의회 회의록 써 줘. 참석은 나랑 오세영.")).toContain("강민서");
+  expect(await sourceFor("학부모 총회 안내문 써 줘.")).not.toContain("강민서");
+});
+
 test("초안이 없거나 스킬이 실패하면 null", async () => {
   const prepared = turn();
   expect(
@@ -301,8 +315,49 @@ describe("문서를 여러 편 부탁한 말", () => {
     expect(out.text.startsWith("76,500원이 남습니다.")).toBe(true);
   });
 
+  test("함께 물은 것에 답하는 호출은 쓰고 있는 글의 이름을 받는다", async () => {
+    const heard = [];
+    const dispatch = async ({ request }) => ({ text: request, draft: { kind: "document", title: request, content: `${request} 본문` } });
+    const complete = async ({ messages }) => (heard.push(messages[0].content), { text: "<<<NONE>>>", usage: null });
+    const out = await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch, complete });
+    const aside = heard.find((one) => one.includes("<교사의 말>"));
+    PARTS.forEach((name) => expect(aside.split("이미 쓰고 있는 글")[1]).toContain(name));
+    expect(out.text).not.toContain("NONE");
+  });
+
   test("한 편이라도 못 쓰면 에이전트가 모두 한다", async () => {
     const dispatch = async ({ request }) => (request.includes("역할표") ? { text: "물음", draft: null } : { text: "됨", draft: { kind: "document", title: "안내", content: "본문" } });
     expect(await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch })).toBeNull();
   });
+});
+
+test("글의 이름을 활동으로도 적은 판단은 글 한 편으로 읽는다(#3223 149묶음)", async () => {
+  jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const judge = (message, documents, activity) => delegatesDoc({ prepared: turn(message), complete: async () => ({ text: JSON.stringify({ documents, activity, other: false, needs_lookup: false }) }) });
+  const one = await judge("공지 하나 써 줘.", ["공지"], "공지");
+  expect(one).toMatchObject({ yes: true });
+  expect(one.activity).toBeUndefined();
+  expect((await judge("공지 하나 써 줘.", [], "공지")).yes).toBe(true);
+  expect((await judge("공지 쓰고 참가 신청도 만들어 줘.", ["공지"], "참가 신청")).activity).toBe("참가 신청");
+});
+
+test("찾아볼 것이 있다고 해도 쓸 글의 이름만 댔거나 말에 없는 것이면 바로 쓴다(#3223 149묶음)", async () => {
+  jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const judge = async (message, lookup_words) => (await delegatesDoc({ prepared: turn(message), complete: async () => ({ text: JSON.stringify({ documents: ["방송반 인수인계서"], activity: "", other: false, needs_lookup: true, lookup_words }) }) })).yes;
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "방송반 인수인계서")).toBe(true);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "방송반 활동 기록")).toBe(true);
+  expect(await judge("방송반 인수인계서 하나 써 줘.", "방송반 인수인계서 하나")).toBe(true);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "")).toBe(true);
+  expect(await judge("작년 인수인계서 보고 방송반 인수인계서 써 줘.", "작년 인수인계서")).toBe(false);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", undefined)).toBe(false);
+});
+
+test("글의 종류만 말한 짧은 부탁은 되묻지 않고 채워 쓸 꼴을 쓰게 한다(#3223 149묶음)", async () => {
+  const seen = [];
+  const dispatch = async (req) => { seen.push(req.ctx.pageContext); return { text: "썼습니다.", draft: { kind: "document", title: "공지", content: "# 공지\n\n- 일시: (선생님이 채움)" }, usage: null }; };
+  await writeDelegated({ prepared: turn("공지 하나 써 줘."), dispatch });
+  await writeDelegated({ prepared: turn("1월 7일 목요일은 급식실 배관 공사라 급식이 없고 전교생이 도시락을 가져와야 한다는 공지 하나 써 줘."), dispatch });
+  expect(seen[0].askAnswered).toBe(true);
+  expect(seen[0].sourceText).toContain("지어내지 않습니다");
+  expect(seen[1]?.askAnswered).toBeUndefined();
 });

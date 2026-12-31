@@ -3,6 +3,7 @@ import {
   joinRichLines,
   prepareRichHtml,
   richTextLines,
+  pastedTablesToLines,
 } from "./richTextHtml";
 
 describe("isSupportedRichHtml", () => {
@@ -87,5 +88,15 @@ describe("richTextLines", () => {
 
   test("줄 요소로 시작하면 빈 줄을 앞에 만들지 않는다", () => {
     expect(richTextLines("<div>가</div><div>나</div>")).toEqual(["가", "나"]);
+  });
+});
+
+describe("pastedTablesToLines", () => {
+  test("엑셀에서 온 여러 칸은 줄마다 한 줄로, 칸 사이는 빈칸으로 잇는다", () => {
+    const html = "<table><tr><td>이름</td><td><b>점수</b></td></tr><tr><td>가<br>나</td><td>90</td></tr></table>";
+    expect(pastedTablesToLines(html)).toBe("<p>이름 <b>점수</b></p><p>가 나 90</p>");
+  });
+  test("표가 없으면 손대지 않는다", () => {
+    expect(pastedTablesToLines("<p>글</p>")).toBe("<p>글</p>");
   });
 });

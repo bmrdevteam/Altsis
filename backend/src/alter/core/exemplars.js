@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { paperKindOf, readerNoteOf } from "./docSkeletons.js";
 
-const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "proposal", "approval", "assessment-plan", "exam", "task", "official-letter", "incident", "settlement", "agenda", "reading", "project-plan", "notice", "manual", "handover", "rubric"];
+const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "series-plan", "proposal", "approval", "assessment-plan", "exam", "task", "official-letter", "incident", "settlement", "agenda", "reading", "project-plan", "notice", "manual", "rules", "handover", "rubric"];
 const read = (kind) =>
   JSON.parse(
     readFileSync(
@@ -66,11 +66,11 @@ const SHAPE_KINDS = Object.freeze({
   "parent-letter": ["parent-letter"],
   notice: ["notice"],
   minutes: ["minutes"],
-  plan: ["event-plan", "project-plan", "assessment-plan"],
+  plan: ["event-plan", "series-plan", "project-plan", "assessment-plan"],
   report: ["report", "incident", "settlement"],
   "lesson-plan": ["lesson-plan", "project-plan"],
   worksheet: ["worksheet", "reading", "exam"],
-  manual: ["manual", "handover"],
+  manual: ["manual", "rules", "handover"],
 });
 const shapeExemplar = (shape, request) => {
   const kinds = SHAPE_KINDS[shape];
@@ -79,7 +79,7 @@ const shapeExemplar = (shape, request) => {
 };
 
 const RULE = `본받을 것은 짜임, 자세한 정도, 말투입니다. 견본의 학교·사람·장소·날짜·수·활동은 이번 일과 상관없으니 한 가지도 옮기지 않습니다.
-사용자가 꼴이나 항목, 분량을 정했으면 그것이 먼저입니다. 견본에 있는 항목이라도 이번에 받은 사실이 없으면(설문, 예산, 원인, 담당, 기한, 회신서 등) 지어내지 말고 그 항목을 두지 않습니다. 「(선생님이 채움)」 같은 빈 줄로도 남기지 않습니다. 받은 사실은 빠짐없이 쓰되, 맨 앞 요약 말고는 같은 내용을 두 번 적지 않습니다.`;
+사용자가 꼴이나 항목, 분량을 정했으면 그것이 먼저입니다. 견본에 있는 항목이라도 이번에 받은 사실이 없으면(설문, 예산, 원인, 담당, 기한, 회신서 등) 지어내지 말고 그 항목을 두지 않습니다. 「(선생님이 채움)」 같은 빈 줄로도 남기지 않습니다. 다만 사용자가 비워 두라거나 자기가 채우겠다고 한 칸은 견본에 없어도 알맞은 자리에 이름을 적고 값만 「(선생님이 채움)」으로 둡니다. 받은 사실은 말한 사람의 담당·역할까지 빠짐없이 쓰되, 맨 앞 요약 말고는 같은 내용을 두 번 적지 않습니다.`;
 
 /**
  * 견본 한 편과 본받는 법. 맞는 견본이 없으면 "".

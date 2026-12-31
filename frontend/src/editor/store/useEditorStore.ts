@@ -5,7 +5,7 @@ import useGenerateId from "../../hooks/useGenerateId";
 import { ALERT_ERROR } from "../../hooks/useAPIv2";
 import { dropIndexFor } from "../functions/blockDrag";
 import { createDefaultChartData } from "../functions/chartData";
-import { insertColumnAt, insertRowAt, removeColumnAt, removeRowAt, setSpanAt } from "../functions/tableGrid";
+import { insertColumnAt, insertRowAt, removeColumnAt, removeRowAt, setSpanAt, shownCellAt } from "../functions/tableGrid";
 import { repeatAfterRowChange } from "../parser/tableRepeat";
 import { BlockType, CellData, CellPosition, EditorBlock, EditorStore, FormType, TableBlockData } from "../types";
 import { contentFingerprint, createSaveActions } from "./saveActions";
@@ -58,8 +58,9 @@ function editTable(state: EditorStore, blockId: string, edit: (data: TableBlockD
 }
 
 /**
- * Keep the cell selection pointing at a cell that exists. Removing rows or
- * columns (or undo/redo) can leave it past the end of the table.
+ * Keep the cell selection pointing at a cell that is drawn. Removing rows or
+ * columns (or undo/redo) can leave it past the end of the table, or on a cell
+ * hidden under a merged one.
  */
 function clampSelection(state: EditorStore) {
   if (!state.selectedBlockId) return;
@@ -83,9 +84,8 @@ function clampSelection(state: EditorStore) {
     } else {
       const row = Math.min(pos.row, table.length - 1);
       const col = Math.min(pos.col, (table[row]?.length ?? 1) - 1);
-      if (row !== pos.row || col !== pos.col) {
-        state.selectedCellPosition = { row, col };
-      }
+      const shown = shownCellAt(table, { row, col });
+      if (shown.row !== pos.row || shown.col !== pos.col) state.selectedCellPosition = shown;
     }
   }
   // A multi-cell range may now cover removed cells; drop it.
@@ -297,9 +297,10 @@ const useEditorStore = create<EditorStore>()(
         state.selectedCellRange = { start: position, end: position };
       });
     },
-    updateCellDrag: (position) => {
+    updateCellDrag: (position, blockId) => {
       set((state) => {
         if (!state.isDraggingCells || !state.selectedCellRange) return;
+        if (blockId !== state.selectedBlockId) return; // 다른 표의 칸은 이 표의 범위가 아니다
         state.selectedCellRange = { start: state.selectedCellRange.start, end: position };
       });
     },
@@ -384,6 +385,8 @@ const useEditorStore = create<EditorStore>()(
           state.blocks.push(block);
         }
         state.selectedBlockId = id;
+        state.selectedCellPosition = null; // 앞서 고른 표의 칸 자리가 새 블록에 남지 않게
+        state.selectedCellRange = null;
       });
       get().saveSnapshot();
     },
@@ -396,6 +399,7 @@ const useEditorStore = create<EditorStore>()(
           if (state.selectedBlockId === blockId) {
             state.selectedBlockId = null;
             state.selectedCellPosition = null;
+            state.selectedCellRange = null;
           }
         }
       });
@@ -497,6 +501,19 @@ const useEditorStore = create<EditorStore>()(
       get().saveSnapshot();
     },
 
+    saveDataConnection: (cellData, blockData) => {
+      set((state) => {
+        const { selectedBlockId, selectedCellPosition: at } = state;
+        if (!selectedBlockId) return;
+        editTable(state, selectedBlockId, (data) => {
+          const cell = at && data.table[at.row]?.[at.col];
+          if (cell) Object.assign(cell, cellData);
+          Object.assign(data, blockData);
+        });
+      });
+      get().saveSnapshot();
+    },
+
     // ========== Cell Operations ==========
     updateCell: (blockId, row, col, data) => {
       set((state) => {
@@ -580,7 +597,13 @@ const useEditorStore = create<EditorStore>()(
     },
 
     setCellSpan: (blockId, at, span) => {
-      set((state) => editTable(state, blockId, (data) => setSpanAt(data, at, span)));
+      set((state) => {
+        editTable(state, blockId, (data) => setSpanAt(data, at, span));
+        if (state.selectedBlockId !== blockId) return;
+        // 여러 칸을 어느 쪽에서 끌어 골랐든, 합친 뒤에는 합친 칸을 고른 것이다.
+        state.selectedCellPosition = at;
+        clampSelection(state);
+      });
       get().saveSnapshot();
     },
 
@@ -603,7 +626,9 @@ const useEditorStore = create<EditorStore>()(
       });
     },
 
+    // 쓰는 중인 글은 아직 기록에 없다(칸을 떠날 때 남는다). 먼저 기록해야 옮겨 간 뒤에도 잃지 않는다.
     undo: () => {
+      get().saveSnapshot();
       set((state) => {
         if (state.history.length <= 1) return;
         const current = state.history.pop()!;
@@ -619,6 +644,7 @@ const useEditorStore = create<EditorStore>()(
     },
 
     redo: () => {
+      get().saveSnapshot();
       set((state) => {
         if (state.future.length === 0) return;
         const next = state.future.pop()!;
