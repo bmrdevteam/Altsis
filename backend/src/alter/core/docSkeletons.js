@@ -65,6 +65,7 @@ const KIND_NAME = Object.freeze({
   notice: "안내문",
   manual: "매뉴얼",
   rubric: "채점 기준표",
+  script: "사회 대본",
 });
 
 /** 이 글(요청이나 템플릿 이름)이 가리키는 문서 종류. 모르면 "". */
@@ -103,6 +104,13 @@ const ALSO_NAMED = Object.freeze([
   { kind: "rubric", word: "채점기준" },
   { kind: "rubric", word: "평가기준표" },
   { kind: "rubric", word: "루브릭" },
+  { kind: "script", word: "사회대본" },
+  { kind: "script", word: "사회자대본" },
+  { kind: "script", word: "사회볼대본" },
+  { kind: "script", word: "진행대본" },
+  { kind: "script", word: "진행자대본" },
+  { kind: "script", word: "사회자멘트" },
+  { kind: "script", word: "진행멘트" },
 ]);
 /** 「탐구 보고서 채점 기준표」는 보고서가 아니라 기준표다. 「수행평가 안내문에 채점 기준표도 넣어」는 안내문이다. */
 const RUBRICS = Object.freeze([
