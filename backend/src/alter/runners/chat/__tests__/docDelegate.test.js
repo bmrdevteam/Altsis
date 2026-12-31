@@ -336,6 +336,8 @@ test("찾아볼 것이 있다고 해도 쓸 글의 이름만 댔거나 말에 �
   const judge = async (message, lookup_words) => (await delegatesDoc({ prepared: turn(message), complete: async () => ({ text: JSON.stringify({ documents: ["방송반 인수인계서"], activity: "", other: false, needs_lookup: true, lookup_words }) }) })).yes;
   expect(await judge("방송반 인수인계서 초안 써 줘.", "방송반 인수인계서")).toBe(true);
   expect(await judge("방송반 인수인계서 초안 써 줘.", "방송반 활동 기록")).toBe(true);
+  expect(await judge("방송반 인수인계서 하나 써 줘.", "방송반 인수인계서 하나")).toBe(true);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "")).toBe(true);
   expect(await judge("작년 인수인계서 보고 방송반 인수인계서 써 줘.", "작년 인수인계서")).toBe(false);
   expect(await judge("방송반 인수인계서 초안 써 줘.", undefined)).toBe(false);
 });

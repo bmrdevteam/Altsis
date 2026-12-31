@@ -222,7 +222,14 @@ const NOT_GIVEN = "judge-not-given";
 /** 새 글도 활동도 다른 일도 없다는 까닭. 글 이름을 코드가 이미 찾은 말이면 그 글 한 편이다(「채점 기준표 만들어 줘」를 한 글의 부분으로만 읽었다). */
 const NOTHING = "judge-nothing";
 const squash = (text) => String(text).replace(/\s+/g, "");
-const readJudge = (text, message) => {
+const COUNT_CHARS = 3; // 「공지 하나」·「안내문 한 편」
+/** 찾아볼 것이라고 옮긴 말이 비었거나, 교사의 말에 없거나, 쓸 글의 이름뿐이면 찾을 것이 없다. 옮긴 말이 아예 없으면 모른다. */
+const nothingToFind = (quoted, message, names) => {
+  if (quoted === undefined) return false;
+  const [said, all] = [squash(quoted), squash(message)];
+  return !said || !all.includes(said) || names.filter(Boolean).map(squash).some((name) => name.includes(said) || (said.startsWith(name) && said.length - name.length <= COUNT_CHARS));
+};
+const readJudge = (text, message, name = "") => {
   const raw = String(text || "");
   try {
     const out = judged.safeParse(
@@ -231,8 +238,7 @@ const readJudge = (text, message) => {
     if (!out.success) return { yes: false, why: "judge-unread" };
     const { only_new_document: only, documents = [], activity, other, web_app: app, lookup_words: quoted } = out.data;
     // 찾아볼 것이 있다면서 쓸 글의 이름만 대거나 말에 없는 것을 대면 찾을 것이 없는 말이다. 같은 「방송반 인수인계서 써 줘」가 한 번은 문서로, 한 번은 에이전트로 갔다(149묶음).
-    const nothingToFind = quoted && (documents.includes(quoted) || !squash(message).includes(squash(quoted)));
-    if (out.data.needs_lookup && !nothingToFind) return { yes: false, why: "judge-lookup" };
+    if (out.data.needs_lookup && !nothingToFind(quoted, message, [name, ...documents])) return { yes: false, why: "judge-lookup" };
     if (only !== undefined) return only ? { yes: true } : { yes: false, why: NOT_GIVEN };
     if (other) return { yes: false, why: "judge-other" };
     if (app) return { yes: false, why: documents.length || activity ? "judge-other" : APP_SAID };
@@ -246,14 +252,14 @@ const readJudge = (text, message) => {
 };
 
 /** 판단하는 호출 한 번. 늦거나 오류가 나면 맡기지 않는다(오류는 공급자 쪽이 기록한다). */
-const askJudge = async (complete, message, asked) => {
+const askJudge = async (complete, message, asked, name = "") => {
   let timer;
   const late = new Promise((resolve) => {
     timer = setTimeout(() => resolve(null), TIMEOUT_MS);
   });
   try {
     const out = await Promise.race([complete({ system: asked, messages: [{ role: "user", content: `<user_text>\n${message}\n</user_text>` }], maxTokens: MAX_TOKENS }), late]);
-    const said = readJudge(out?.text, message);
+    const said = readJudge(out?.text, message, name);
     return { said: said.yes ? said : { ...said, why: said.why === NOT_GIVEN ? NOT_GIVEN : replyWhy(out === null ? "judge-late" : said.why || "judge", out) }, usage: out?.usage || null };
   } catch {
     return { said: { yes: false }, usage: null };
@@ -269,7 +275,7 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
   const own = kind && (await ownShape(prepared, kind));
   if (!kind || own) return { yes: false, usage: null, ...(own ? { miss: `doc:${own}` } : {}) };
   const { message } = prepared.input;
-  let { said, usage } = await askJudge(complete, message, kind === GIVEN ? GIVEN_JUDGE : system(kind === ANY_DOC ? ANY_DOC_NAME : docKindName(kind)));
+  let { said, usage } = await askJudge(complete, message, kind === GIVEN ? GIVEN_JUDGE : system(kind === ANY_DOC ? ANY_DOC_NAME : docKindName(kind)), docKindName(kind));
   // 번호를 매겨 길게 적은 부탁(「1) 공지 2) 문구 3) 대본」)은 붙여 준 글로 보인다. 붙여 준 글을 다루는 일이 아니라고 하면 새로 쓸 글이 있는지 다시 묻는다.
   const named = kind === GIVEN && said.why === NOT_GIVEN ? paperKindOf(message) : "";
   if (named) {

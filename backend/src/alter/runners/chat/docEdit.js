@@ -98,7 +98,7 @@ const staleNote = (values) => `함께 만든 다른 문서에서는 교사의 �
 const opening = ({ ctx, message, doc, history, facts = "" }) => {
   const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
   const talk = saidText(history).slice(-TALK_CHARS);
-  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n${boxed("앞 대화에서 교사가 한 말", talk || "(없음)")}\n\n${boxed("문서 제목", doc.title)}\n${boxed("문서", doc.content)}\n\n${facts ? `${facts}\n\n` : ""}${doc.among?.length ? amongNote(doc.among) : ""}${doc.stale?.length ? staleNote(doc.stale) : ""}교사의 말:\n${message}`;
+  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n${boxed("앞 대화에서 교사가 한 말", talk || "(없음)")}\n\n${boxed("문서 제목", doc.title)}\n${boxed("문서", doc.content)}\n\n${facts ? `${facts}\n\n` : ""}${doc.among?.length ? amongNote(doc.among) : ""}${doc.stale?.length ? staleNote(doc.stale) : ""}${ctx.user?.userName ? `교사의 이름: ${ctx.user.userName}. 참석자·담당을 「나」라고 말했을 때 문서에 이 이름으로 적습니다. 그 밖에는 쓰지 않습니다.\n` : ""}교사의 말:\n${message}`;
 };
 
 const againText = (why, now) =>
