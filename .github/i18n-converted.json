@@ -175,6 +175,7 @@
     "frontend/src/pages/owner/OwnerMenu.tsx",
     "frontend/src/pages/owner/academies/useAcademyFeatures.ts",
     "frontend/src/pages/owner/templates/Index.tsx",
+    "frontend/src/pages/owner/keys/",
     "frontend/src/components/table/Table.tsx",
     "frontend/src/components/tableV2/Table.tsx",
     "frontend/src/components/timePicker/TimePicker.tsx",
