@@ -26,7 +26,7 @@ export const BOARD_TEMPLATES = Object.freeze({
     chatIcon: "editNote",
     members: ["manager", "teacher"],
     writers: ["manager"],
-    activities: ["기안", "지출 품의", "근무 신청", "시설·기자재 예약", "고장 수리 요청", "안전사고 보고"],
+    activities: ["기안", "지출 품의", "지출 정산", "근무 신청", "시설·기자재 예약", "고장 수리 요청", "안전사고 보고"],
     docs: ["staffGuide", "meetingNotes"],
   },
   "boards-class.json": {
@@ -61,6 +61,28 @@ export const BOARD_TEMPLATES = Object.freeze({
     writers: [],
     activities: ["프로젝트 활동 일지", "수행평가 제출", "교과 활동 자기평가서"],
     docs: ["projectGuide", "projectPlan"],
+  },
+  "boards-family.json": {
+    name: "학부모 소통 보드",
+    description: "상담 예약, 민원·건의, 동의서, 투약 의뢰, 증명서를 보호자가 한곳에서 내는 보드",
+    boardType: "user",
+    coverColor: "#ec4899",
+    chatIcon: "forum",
+    members: [],
+    writers: [],
+    activities: ["학부모 상담 예약", "민원·건의", "행사·체험학습 참가 동의서", "투약 의뢰서", "증명서 발급 신청"],
+    docs: ["parentLetter"],
+  },
+  "boards-safety.json": {
+    name: "보건·안전 보드",
+    description: "시설 점검, 고장 수리, 사고 보고, 보건실 기록을 잇는 담당자 보드",
+    boardType: "user",
+    coverColor: "#ef4444",
+    chatIcon: "pin",
+    members: [],
+    writers: [],
+    activities: ["시설 안전 점검", "고장 수리 요청", "안전사고 보고", "보건실 방문 기록"],
+    docs: ["meetingNotes"],
   },
 });
 

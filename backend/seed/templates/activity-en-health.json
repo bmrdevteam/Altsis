@@ -1,0 +1,108 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Health and Emergency Information",
+  "description": "Contacts, allergies and care instructions, updated once a year.",
+  "category": "survey",
+  "payload": {
+    "title": "Health and Emergency Information",
+    "description": "Contacts, allergies and care instructions, updated once a year.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Student name and grade",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "First contact (name, relationship, phone)",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Second contact (name, relationship, phone)",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "People allowed to pick up the student",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "Any health condition or allergy",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "Condition, signs to watch for and what to do",
+        "type": "textarea",
+        "required": true,
+        "order": 5,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f5",
+              "operator": "equals",
+              "value": "Yes"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f7",
+        "label": "Medication taken at school",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "Doctor and phone",
+        "type": "text",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "Parent or guardian name",
+        "type": "text",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "Parent or guardian signature",
+        "type": "signature",
+        "required": true,
+        "order": 9
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

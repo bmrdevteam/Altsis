@@ -1,0 +1,162 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "지출 정산",
+  "description": "품의한 금액과 쓴 금액을 견주고 영수증을 붙여 정산합니다.",
+  "category": "request",
+  "payload": {
+    "title": "지출 정산",
+    "description": "품의한 금액과 쓴 금액을 견주고 영수증을 붙여 정산합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "품의 제목",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "쓴 날",
+        "type": "multiDate",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "품의한 금액(원)",
+        "type": "number",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "쓴 금액(원)",
+        "type": "number",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "품의와 견주면",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "같아요",
+          "덜 썼어요",
+          "더 썼어요"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "금액이 달라진 까닭",
+        "type": "textarea",
+        "required": true,
+        "order": 5,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f5",
+              "operator": "equals",
+              "value": "덜 썼어요"
+            },
+            {
+              "fieldId": "f5",
+              "operator": "equals",
+              "value": "더 썼어요"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f7",
+        "label": "결제 방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "학교 카드",
+          "계좌 이체",
+          "먼저 내고 돌려받기"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "돌려받을 사람",
+        "type": "text",
+        "required": true,
+        "order": 7,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f7",
+              "operator": "equals",
+              "value": "먼저 내고 돌려받기"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f9",
+        "label": "영수증",
+        "type": "file",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부장",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "행정실장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "정산 상태",
+        "type": "select",
+        "required": false,
+        "options": [
+          "확인 중",
+          "보완 필요",
+          "정산 마침"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 10
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "증명서 발급 신청",
+  "description": "재학, 졸업, 성적 증명서를 신청하고 발급 상태를 봅니다.",
+  "category": "request",
+  "payload": {
+    "title": "증명서 발급 신청",
+    "description": "재학, 졸업, 성적 증명서를 신청하고 발급 상태를 봅니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "증명서",
+        "type": "select",
+        "required": true,
+        "options": [
+          "재학 증명서",
+          "졸업 증명서",
+          "졸업 예정 증명서",
+          "성적 증명서",
+          "학교생활기록부",
+          "교육비 납입 증명서"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "언어",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "한국어",
+          "영어"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "영문 이름(여권과 같게)",
+        "type": "text",
+        "required": true,
+        "order": 2,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "영어"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f4",
+        "label": "부수",
+        "type": "number",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "쓸 곳",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "필요한 날",
+        "type": "date",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "받는 방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "직접 받기",
+          "파일로 받기",
+          "우편"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "받을 주소",
+        "type": "text",
+        "required": true,
+        "order": 7,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f7",
+              "operator": "equals",
+              "value": "우편"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f9",
+        "label": "발급 상태",
+        "type": "select",
+        "required": false,
+        "options": [
+          "접수",
+          "발급 중",
+          "받아 가세요",
+          "마침"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "발급한 파일",
+        "type": "file",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 9
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

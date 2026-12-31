@@ -1,0 +1,98 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Work Order Request",
+  "description": "Report a repair with a photo and follow its status.",
+  "category": "request",
+  "payload": {
+    "title": "Work Order Request",
+    "description": "Report a repair with a photo and follow its status.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Building and room",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Problem",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Electrical or lighting",
+          "Plumbing",
+          "Heating or cooling",
+          "Doors or windows",
+          "Furniture",
+          "Technology",
+          "Other"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "What is happening",
+        "type": "textarea",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "Photo",
+        "type": "file",
+        "required": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "Urgency",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Safety risk",
+          "Affects class",
+          "Can wait"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "Status",
+        "type": "select",
+        "required": false,
+        "options": [
+          "Received",
+          "In progress",
+          "Done",
+          "Cannot repair"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Notes from facilities",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true,
+      "shareResponses": true,
+      "showOwnerFields": true
+    },
+    "kind": "form"
+  }
+}

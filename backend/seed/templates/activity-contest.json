@@ -1,0 +1,148 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "대회·활동 참가 신청",
+  "description": "교외 대회나 활동의 일정과 준비를 적어 참가 허락을 받습니다.",
+  "category": "request",
+  "payload": {
+    "title": "대회·활동 참가 신청",
+    "description": "교외 대회나 활동의 일정과 준비를 적어 참가 허락을 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "대회 또는 활동 이름",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "여는 곳",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "날짜",
+        "type": "multiDate",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "참가 방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "혼자",
+          "팀"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "팀원",
+        "type": "textarea",
+        "required": true,
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f4",
+              "operator": "equals",
+              "value": "팀"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "수업에 빠지나요",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "아니요",
+          "네"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "빠지는 수업",
+        "type": "text",
+        "required": true,
+        "order": 6,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f6",
+              "operator": "equals",
+              "value": "네"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f8",
+        "label": "참가하는 까닭과 준비",
+        "type": "textarea",
+        "required": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "안내문",
+        "type": "file",
+        "required": false,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "지도교사",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "담임",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 10
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

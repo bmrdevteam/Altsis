@@ -1,0 +1,612 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "보건·안전 보드",
+  "description": "시설 점검, 고장 수리, 사고 보고, 보건실 기록을 잇는 담당자 보드",
+  "payload": {
+    "name": "보건·안전 보드",
+    "description": "시설 점검, 고장 수리, 사고 보고, 보건실 기록을 잇는 담당자 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#ef4444",
+    "chatIcon": "pin",
+    "activities": [
+      {
+        "title": "시설 안전 점검",
+        "description": "맡은 곳을 같은 항목으로 점검하고 고칠 곳을 바로 알립니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "점검한 날",
+            "type": "date",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "장소",
+            "type": "select",
+            "required": true,
+            "options": [
+              "교실",
+              "복도·계단",
+              "화장실",
+              "과학실·실습실",
+              "체육관·운동장",
+              "급식실",
+              "기숙사",
+              "기타"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "자세한 위치",
+            "type": "text",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "바닥·벽·천장",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "이상 없음",
+              "고쳐야 함",
+              "해당 없음"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "문·창문·난간",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "이상 없음",
+              "고쳐야 함",
+              "해당 없음"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "전기·조명",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "이상 없음",
+              "고쳐야 함",
+              "해당 없음"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "소화기·비상구",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "이상 없음",
+              "고쳐야 함",
+              "해당 없음"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "가구·기구",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "이상 없음",
+              "고쳐야 함",
+              "해당 없음"
+            ],
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "고칠 곳이 있나요",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "없어요",
+              "있어요",
+              "바로 막아야 해요"
+            ],
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "고칠 곳과 상태",
+            "type": "textarea",
+            "required": true,
+            "order": 9,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f9",
+                  "operator": "equals",
+                  "value": "있어요"
+                },
+                {
+                  "fieldId": "f9",
+                  "operator": "equals",
+                  "value": "바로 막아야 해요"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f11",
+            "label": "사진",
+            "type": "file",
+            "required": true,
+            "order": 10,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f9",
+                  "operator": "equals",
+                  "value": "있어요"
+                },
+                {
+                  "fieldId": "f9",
+                  "operator": "equals",
+                  "value": "바로 막아야 해요"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f12",
+            "label": "먼저 한 조치",
+            "type": "textarea",
+            "required": true,
+            "order": 11,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f9",
+                  "operator": "equals",
+                  "value": "바로 막아야 해요"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f13",
+            "label": "확인",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "안전 담당",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 12
+          },
+          {
+            "_id": "f14",
+            "label": "처리 상태",
+            "type": "select",
+            "required": false,
+            "options": [
+              "접수",
+              "고치는 중",
+              "마침"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 13
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "고장 수리 요청",
+        "description": "고장 난 곳을 사진과 함께 알리고 처리 상태를 봅니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "장소",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "고장 난 것",
+            "type": "select",
+            "required": true,
+            "options": [
+              "전기·조명",
+              "수도·화장실",
+              "냉난방",
+              "문·창문",
+              "책걸상·가구",
+              "컴퓨터·인터넷",
+              "기타"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "어떤 상태인가요",
+            "type": "textarea",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "사진",
+            "type": "file",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "급한 정도",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "다칠 위험이 있어요",
+              "수업에 지장이 있어요",
+              "천천히 해도 돼요"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "처리 상태",
+            "type": "select",
+            "required": false,
+            "options": [
+              "접수",
+              "수리 중",
+              "마침",
+              "수리 어려움"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "처리 내용",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 6
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "shareResponses": true,
+          "showOwnerFields": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "안전사고 보고",
+        "description": "사고의 경위와 조치를 바로 적어 보고합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "날짜",
+            "type": "date",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "시각",
+            "type": "time",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "장소",
+            "type": "text",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "언제 일어났나요",
+            "type": "select",
+            "required": true,
+            "options": [
+              "수업 중",
+              "체육 수업",
+              "실험·실습",
+              "쉬는 시간·점심시간",
+              "체험학습·행사",
+              "등하교",
+              "기타"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "다친 사람",
+            "type": "text",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "다친 곳과 정도",
+            "type": "textarea",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "사고 경위",
+            "type": "textarea",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "바로 한 조치",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "보건실 처치",
+              "119 신고",
+              "병원 이송",
+              "보호자 연락",
+              "현장 통제"
+            ],
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "본 사람",
+            "type": "text",
+            "required": false,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "사진과 자료",
+            "type": "file",
+            "required": false,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "다시 일어나지 않게 할 일",
+            "type": "textarea",
+            "required": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "안전 담당",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "교감",
+                  "mode": "pick"
+                },
+                {
+                  "order": 2,
+                  "label": "교장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 11
+          },
+          {
+            "_id": "f13",
+            "label": "학교안전공제회",
+            "type": "select",
+            "required": false,
+            "options": [
+              "대상 아님",
+              "사고 알림",
+              "청구 마침"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 12
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "보건실 방문 기록",
+        "description": "방문한 학생의 증상과 처치, 보호자 연락을 표에 바로 적습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "날짜",
+            "type": "date",
+            "required": true,
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "시각",
+            "type": "time",
+            "required": true,
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "학생",
+            "type": "text",
+            "required": true,
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "증상",
+            "type": "select",
+            "required": true,
+            "options": [
+              "두통·발열",
+              "복통·소화기",
+              "호흡기",
+              "다침",
+              "피부·알레르기",
+              "마음이 힘듦",
+              "기타"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "상태",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "처치",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "휴식",
+              "약",
+              "상처 치료",
+              "냉온 찜질",
+              "상담",
+              "병원 안내"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "보낸 곳",
+            "type": "select",
+            "required": true,
+            "options": [
+              "수업 복귀",
+              "조퇴",
+              "병원",
+              "응급 이송"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "보호자 연락",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "필요 없음",
+              "연락함",
+              "연락 안 됨"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "directInputMode": true,
+          "showOwnResponse": false
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "회의록",
+        "content": "## 회의 정보\n\n- 일시:\n- 장소:\n- 참석:\n- 기록:\n\n## 안건과 결정\n\n| 안건 | 논의 | 결정 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 다음 할 일\n\n| 할 일 | 맡은 사람 | 기한 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 다음 회의\n\n- 일시:\n- 안건:",
+        "isPinned": true,
+        "category": "회의"
+      }
+    ]
+  }
+}

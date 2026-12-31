@@ -12,50 +12,32 @@
  * 기한은 학교마다 달라 안내 칸에만 적는다(받은 학교가 고친다). 실제 학교·사람 이름은 넣지 않는다.
  */
 
-const REQUIRED = { required: true };
-/** 받는 사람(관리자·교사)이 적는 칸. 응답한 사람에게도 보인다 */
-const REPLY = { permission: "owner", visibleToRespondent: true };
-/** 받는 사람만 보는 칸 */
-const PRIVATE = { permission: "owner", visibleToRespondent: false };
-
-const field = (type, label, extra = {}) => ({ label, type, required: false, ...extra });
-const choice = (type, label, options, extra) => field(type, label, { options, ...extra });
-const guide = (content, label = "안내") => field("content", label, { content });
-const paper = (label, content, extra) => field("docResponse", label, { content, ...extra });
-/** 결재선. 사람은 낼 때 고른다 */
-const approval = (label, ...steps) =>
-  field("approval", label, {
-    ...REQUIRED,
-    approvalLine: { steps: steps.map((name, order) => ({ order, label: name, mode: "pick" })), circulation: { mode: "off", users: [] } },
-  });
-const circulation = () => field("circulation", "회람", { circulation: { mode: "pick", users: [] } });
-
-/** `name` 칸에서 answers 가운데 하나를 골랐을 때만 보인다. 칸 번호는 만들 때 채운다 */
-const when = (name, ...answers) => ({ when: { name, answers } });
-/** 같은 것을 정해진 수까지만 받는다 */
-const limit = (allowedCount) => ({ duplicateCheck: { enabled: true, mode: "free", allowedCount } });
-const WEEKDAYS = { validation: { allowedDays: [1, 2, 3, 4, 5] } };
-const GRADES = ["1학년", "2학년", "3학년"];
-
-const row = (cells) => `| ${cells.join(" | ")} |`;
-const table = (heads, count) => [row(heads), row(heads.map(() => "---")), ...Array.from({ length: count }, () => row(heads.map(() => " ")))].join("\n");
-
-/** 여러 번 내고 고칠 수 있다(신청) */
-const REPEATED = { allowResubmit: true, allowMultipleResponses: true, showOwnResponse: true };
-/** 한 번 내고 고칠 수 있다(조사, 동의) */
-const ONCE = { allowResubmit: true, requiredMode: true, showOwnResponse: true };
-/** 한 학기 동안 이만큼은 낸다(일지) */
-const journal = (requiredResponseCount) => ({ ...REPEATED, requiredResponseCount, requiredMode: true });
-const ASSESSED = { ...ONCE, assessmentMode: true, assessmentSettings: { revealOn: "finalized", finalEvaluation: { mode: "both" } } };
-
-const rubric = (id, title, ...descriptions) => ({
-  id,
-  title,
-  levels: ["잘함", "보통", "노력 필요"].map((label, index) => ({ id: `${id}-l${index + 1}`, label, description: descriptions[index], points: 3 - index })),
-});
-const graded = (...rubricIds) => ({ gradingMethod: "rubric", rubricIds });
-
-const GUARDIAN = [field("text", "보호자 성명", REQUIRED), field("text", "보호자 연락처", REQUIRED), field("signature", "보호자 서명", REQUIRED)];
+import {
+  REQUIRED,
+  REPLY,
+  PRIVATE,
+  field,
+  choice,
+  guide,
+  paper,
+  approval,
+  circulation,
+  when,
+  limit,
+  WEEKDAYS,
+  GRADES,
+  table,
+  REPEATED,
+  ONCE,
+  journal,
+  ASSESSED,
+  rubric,
+  graded,
+  GUARDIAN,
+} from "./fields.js";
+import { OPERATIONS_ACTIVITIES } from "./activitiesOperations.js";
+import { CARE_ACTIVITIES } from "./activitiesCare.js";
+import { ENGLISH_ACTIVITIES } from "./activitiesEnglish.js";
 
 /** 파일 이름 → { title, description, category, settings, fields, rubrics } */
 export const ACTIVITY_TEMPLATES = Object.freeze({
@@ -443,6 +425,10 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
       paper("성찰", "- 가장 어려웠던 점은 무엇이고 어떻게 해결했나요?\n- 새로 알게 된 것은 무엇인가요?\n- AI의 답에서 틀리거나 부족한 곳은 무엇이었나요?", { ...REQUIRED, ...graded("r-reflect") }),
     ],
   },
+
+  ...OPERATIONS_ACTIVITIES,
+  ...CARE_ACTIVITIES,
+  ...ENGLISH_ACTIVITIES,
 });
 
 /** 활동 하나를 옮길 모양으로(templateConverter/boardActivity.js의 「템플릿」 쓰임이 내는 모양). 칸 번호는 순서대로 붙인다 */

@@ -1,0 +1,114 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "출장·연수 보고",
+  "description": "다녀온 내용과 학교에 적용할 것을 짧게 보고합니다.",
+  "category": "record",
+  "payload": {
+    "title": "출장·연수 보고",
+    "description": "다녀온 내용과 학교에 적용할 것을 짧게 보고합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "종류",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "출장",
+          "연수"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "제목",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "날짜",
+        "type": "multiDate",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "장소와 주관",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "이수 시간",
+        "type": "number",
+        "required": true,
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "연수"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "핵심 내용",
+        "type": "textarea",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "우리 학교에 적용할 것",
+        "type": "textarea",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "자료와 이수증",
+        "type": "file",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

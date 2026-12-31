@@ -1,0 +1,129 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Student Support Referral",
+  "description": "Staff share what they see and what they tried so the team can help early.",
+  "category": "request",
+  "payload": {
+    "title": "Student Support Referral",
+    "description": "Staff share what they see and what they tried so the team can help early.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Student name and grade",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Area of concern",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "Academics",
+          "Attendance",
+          "Behavior",
+          "Social or emotional",
+          "Health",
+          "Other"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "What you have seen, with dates",
+        "type": "textarea",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "Student strengths",
+        "type": "textarea",
+        "required": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "What you have tried and what happened",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "Family contacted",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Yes",
+          "Not yet"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Review",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "Support team lead",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "Status",
+        "type": "select",
+        "required": false,
+        "options": [
+          "Received",
+          "Plan in place",
+          "Closed"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "Next steps",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "Team notes",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 9
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

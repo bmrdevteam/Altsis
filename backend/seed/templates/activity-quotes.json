@@ -1,0 +1,111 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "견적 비교",
+  "description": "업체 견적을 한 표로 견주고 고른 까닭을 남겨 결재를 받습니다.",
+  "category": "request",
+  "payload": {
+    "title": "견적 비교",
+    "description": "업체 견적을 한 표로 견주고 고른 까닭을 남겨 결재를 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "살 것 또는 맡길 일",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "견적 비교표",
+        "type": "docResponse",
+        "required": true,
+        "content": "| 업체 | 금액 | 포함된 것 | 납품·완료일 | 사후 관리 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "견적서",
+        "type": "file",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "고른 업체",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "고른 금액(원)",
+        "type": "number",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "고른 기준",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "가격",
+          "품질",
+          "납품 시기",
+          "안전 인증",
+          "지난 거래",
+          "사후 관리"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "고른 까닭",
+        "type": "textarea",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부장",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "행정실장",
+              "mode": "pick"
+            },
+            {
+              "order": 2,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

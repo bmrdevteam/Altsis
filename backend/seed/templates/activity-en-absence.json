@@ -1,0 +1,147 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Absence Note",
+  "description": "Families report an absence, late arrival or early dismissal.",
+  "category": "request",
+  "payload": {
+    "title": "Absence Note",
+    "description": "Families report an absence, late arrival or early dismissal.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Student name and grade",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Type",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Absence",
+          "Late arrival",
+          "Early dismissal"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Date",
+        "type": "multiDate",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "Time",
+        "type": "time",
+        "required": true,
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "Late arrival"
+            },
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "Early dismissal"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "Who will pick up the student",
+        "type": "text",
+        "required": true,
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "Early dismissal"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "Reason",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Illness",
+          "Medical appointment",
+          "Family emergency",
+          "Religious observance",
+          "School activity",
+          "Other"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Details",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "Doctor's note or document",
+        "type": "file",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "Parent or guardian name",
+        "type": "text",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "Parent or guardian signature",
+        "type": "signature",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "Attendance code",
+        "type": "select",
+        "required": false,
+        "options": [
+          "Excused",
+          "Unexcused",
+          "More information needed"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 10
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

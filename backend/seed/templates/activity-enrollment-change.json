@@ -1,0 +1,174 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "학적 변동 신청",
+  "description": "휴학, 복학, 전학, 자퇴를 상담과 보호자 확인을 거쳐 신청합니다.",
+  "category": "request",
+  "payload": {
+    "title": "학적 변동 신청",
+    "description": "휴학, 복학, 전학, 자퇴를 상담과 보호자 확인을 거쳐 신청합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "종류",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "휴학",
+          "복학",
+          "전학",
+          "자퇴"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "바라는 날",
+        "type": "date",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "돌아올 날",
+        "type": "date",
+        "required": true,
+        "order": 2,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "휴학"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f4",
+        "label": "옮길 학교와 지역",
+        "type": "text",
+        "required": true,
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "전학"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "자퇴를 생각한다면",
+        "type": "content",
+        "required": false,
+        "content": "숙려 기간과 상담을 먼저 안내받습니다.",
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "자퇴"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "까닭",
+        "type": "textarea",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "담임과 상담했나요",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "했어요",
+          "아직이에요"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "증빙 서류",
+        "type": "file",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "학생 서명",
+        "type": "signature",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "보호자 성명과 연락처",
+        "type": "text",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "담임",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "교감",
+              "mode": "pick"
+            },
+            {
+              "order": 2,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 11
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

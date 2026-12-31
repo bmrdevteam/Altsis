@@ -1,0 +1,77 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Media and Technology Agreement",
+  "description": "Photo release and device rules, each with its own choice.",
+  "category": "survey",
+  "payload": {
+    "title": "Media and Technology Agreement",
+    "description": "Photo release and device rules, each with its own choice.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Student name and grade",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Photos and videos on school channels",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "I give permission",
+          "I do not give permission"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Device rules",
+        "type": "content",
+        "required": false,
+        "content": "- Use school devices for learning.\n- Keep passwords private.\n- Treat people online with respect.\n- Report damage or anything that feels unsafe.",
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "We have read the device rules together",
+        "type": "checkbox",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "Student signature",
+        "type": "signature",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "Parent or guardian name",
+        "type": "text",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Parent or guardian signature",
+        "type": "signature",
+        "required": true,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

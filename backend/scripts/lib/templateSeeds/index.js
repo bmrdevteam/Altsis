@@ -39,7 +39,7 @@ export const DOC_TEMPLATE_FILES = Object.freeze(Object.keys(DOC_TEMPLATES));
 const activityTemplateFiles = () =>
   Object.fromEntries(
     Object.entries(ACTIVITY_TEMPLATES).map(([name, activity]) => {
-      const { payload, ...file } = templateFile("boardActivity", activity.title, activity.description, buildActivityPayload(activity));
+      const { payload, ...file } = templateFile("boardActivity", activity.title, activity.description, buildActivityPayload(activity), activity.locale);
       return [name, { ...file, category: activity.category, payload }];
     })
   );
