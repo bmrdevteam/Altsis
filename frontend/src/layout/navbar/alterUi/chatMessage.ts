@@ -36,7 +36,7 @@ export type ChatMessage = {
   draft?: TAlterDraftResult | null;
   review?: TAlterDocumentReviewResult | null;
   links?: TAlterGuideLink[];
-  images?: { url: string; alt?: string }[];
+  images?: { url: string; alt?: string; key?: string }[];
   scheduleProposal?: TScheduleProposal | null;
   scheduleSaved?: boolean;
   confirmation?: AlterConfirmationCard | null;

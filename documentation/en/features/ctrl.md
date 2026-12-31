@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-7bcf15250bb05b26 -->
+<!-- guide-source-ko: sha256-a4933ca87bab645f -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->
@@ -10,7 +10,7 @@ Alter reads the screen you are on and writes a draft.
 
 **What it does**
 
-- There are skills for courses, evaluations, records, docs, responses, activities, forms, slides, sheets, and homepages.
+- There are skills for courses, evaluations, records, docs, responses, activities, forms, slides, sheets, homepages, and images.
 - It uses your school's guidelines and references.
 - Drafts come as cards. Nothing goes on your screen until you press “Apply”.
 - You can undo it after you add it.

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-cf76288b6b8a70b5 -->
+<!-- guide-source-ko: sha256-53357f6dc9c7c533 -->
 # Alter skills
 
 Sometimes you know what you want to say, but the first sentence will not come. A skill writes a first draft that fits the screen you have open: a notice, a syllabus, an evaluation, an activity, or slides. You do the choosing, the cutting, and the adding. If you keep asking for the same thing, save it as “My skill”.
@@ -21,6 +21,7 @@ A skill teaches Alter one job in advance: what to ask, what to read, and what sh
 | Response | Answering an activity or drafting a request for approval | Text for each field |
 | Grading | Viewing responses to an assessment activity | Draft scores and comments |
 | Slides, Sheet, Homepage | With that type open in the editor | Slides, tables and formulas, a web page |
+| Image | Anywhere (when the academy has turned it on) | One picture ([Image generation](alter-message-web-image.md#image-generation)) |
 | Form | An admin making a form | Timetables, syllabuses, printed forms ([Form management](../admin-guide/form-management.md)) |
 
 Some work does not need you to open the screen first. Ask in Korean, “수업 개설해 줘” (open a course for me), anywhere, and the “Open a course” screen opens with the Course skill turned on. Tell it what the course is about, and you get a draft with the title, subject, times, and capacity filled in. If you have not decided, say “Decide for me”. The answer lists the values it chose, and you can change them on the screen. To go back to the screen you were on, press the button with its name at the top of the Alter window, such as “← Calendar”. If you have unsaved work, Alter tells you first and does not change the screen.

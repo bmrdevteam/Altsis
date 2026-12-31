@@ -7,6 +7,7 @@ import type { TFormEvaluation } from "types/seasons";
 import type { TSchoolFormArchiveField } from "types/schools";
 import { deckMore } from "./DeckPrep";
 import type { PrepKind } from "./draftUi";
+import ImagePrep from "./ImagePrep";
 import { lookMore } from "./LookPrep";
 import PrepChoices, { type TPrepChoice } from "./PrepChoices";
 import { BasisRow, GuidePicker, guideNames, GuidesRow, ManyOf, MoreRow, mustHaveMore, OneOf, oneOf, ShapeRow, type TBasisFiles, type TGuides, type TMore, type TOption } from "./PrepRows";
@@ -15,6 +16,7 @@ import PrepStudents, { type TPrepStudent } from "./PrepStudents";
 import { sheetMore } from "./SheetPrep";
 import type { TSearchSeasonScope } from "./types";
 import type { TDeckPrep } from "./useDeckPrep";
+import type { TImagePrep } from "./useImagePrep";
 import type { TLookPrep } from "./useLookPrep";
 import { pastResponsesLabel, type TPastResponses } from "./usePastResponses";
 import type { TSetupPicks } from "./useSetupPicks";
@@ -85,6 +87,7 @@ export type SkillPrepDockProps = {
   deck: TDeckPrep;
   sheet: TSheetPrep;
   siteLook: TLookPrep;
+  image: TImagePrep;
   docLook: TLookPrep | null; // 스타일을 입힐 수 없는 턴이면 null
   // form-response
   formResponseWritableFields: TAlterFormResponseField[];
@@ -220,6 +223,9 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           <MoreRow items={[lookMore({ look: p.siteLook, styles: SITE_STYLES })]} />
         </>
       );
+
+    case "image":
+      return <ImagePrep {...p.image} />;
 
     case "form": {
       const openType = p.pageContext?.pageType === "form-editor" ? p.pageContext.getForm?.()?.formType : undefined;
