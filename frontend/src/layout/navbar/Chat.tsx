@@ -8,8 +8,8 @@ import Svg from "assets/svg/Svg";
 import useAPIv2 from "hooks/useAPIv2";
 import { TChatRoom } from "types/chat";
 import ChatWindow from "./ChatWindow";
-import audioURL from "assets/audio/notification-a.mp3";
 import { updateChatAppBadge } from "utils/appBadge";
+import { playNotificationSound } from "utils/notificationSound";
 import { subscribeChatRoomsReload } from "utils/chatRoomsReload";
 import { isChatRoomOpen } from "utils/activeChatRoom";
 import { subscribeOpenChatPanel, TOpenChatPanel } from "utils/chatPanelEvents";
@@ -53,7 +53,6 @@ const Chat = () => {
   const [chatEnabled, setChatEnabled] = useState<boolean | null>(null);
 
   const chatDivRef = useRef<HTMLDivElement>(null);
-  const audioRef = useRef(new Audio(audioURL));
   const soundEnabledRef = useRef(true);
   const chatWindowActiveRef = useRef(false);
   const chatRoomDeepLinkHandledRef = useRef<string | null>(null);
@@ -144,18 +143,13 @@ const Chat = () => {
       // 여기서 먼저 부르면 읽기 전 값으로 뱃지가 다시 올라간다.
       if (isChatRoomOpen(data?.room)) return;
       loadRooms();
-      // 포그라운드에서만 재생 (백그라운드 play는 Chrome 빈 미디어 알림 유발)
       // 알림을 끈 보드 채팅방은 나를 멘션할 때만 소리를 낸다
       if (
         !isQuietNewMessage(data || {}, currentUser?.userName) &&
         soundEnabledRef.current &&
-        !chatWindowActiveRef.current &&
-        typeof document !== "undefined" &&
-        document.visibilityState === "visible"
+        !chatWindowActiveRef.current
       ) {
-        audioRef.current.play().catch(() => {
-          // 자동 재생 정책에 의해 재생이 차단될 수 있음
-        });
+        void playNotificationSound();
       }
     });
 
