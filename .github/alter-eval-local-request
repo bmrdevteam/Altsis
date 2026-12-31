@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-plan-budget,of-reply-scores,of-reply-claim,of-paper-handover,of-notice-changed
-code=ee632446cf60faf460564e9bd97b8ce3e98d90d0
+/alter-eval set=chat only=ch-p-bare-manual,ch-p-retell,ch-p-fill-cells,ch-p-bare-notice
+code=dd0f13a90fa4b147ec6fef45a35eb27a3004acd4
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T21:53:34Z)
+# 섞인 부탁 (2026-12-31T22:00:17Z)
