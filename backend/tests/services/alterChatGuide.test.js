@@ -1,5 +1,5 @@
 /** 챗봇이 안내 제목을 골라 읽고 다시 답하는 길(services/alterChatGuide.js). 묻는 꼴이 아니라 고른 제목으로 찾는다. */
-import { withRecordItems } from "../../src/services/schoolRecordItems.js";
+import { namedRecordItem, withRecordItems } from "../../src/services/schoolRecordItems.js";
 import { answerWithGuides, askedGuides, chatGuideNote } from "../../src/services/alterChatGuide.js";
 import { guideMenu, readGuides } from "../../src/services/alterGuideRetrieve.js";
 import { buildAlterGuideLinks } from "../../src/services/alterGuideLinks.js";
@@ -94,6 +94,14 @@ describe("기록 안내에는 이 학교의 항목 이름이 붙는다", () => {
     expect(read({ registration: { role: "teacher" }, manager: true })).toContain("항목: 「종합의견」, 「인적 사항」.");
     expect(read({ registration: { role: "student" } })).toContain("항목: 「봉사활동」.");
     expect(read({ registration: { role: "parent" } })).toContain("항목: 없음.");
+  });
+
+  test("이름을 부른 항목의 화면으로 바로 간다", () => {
+    const links = (message, registration = { role: "teacher" }) => buildAlterGuideLinks([{ key: "user-guide/archive.md" }], { user: { auth: "member" }, school, registration, message }).map((link) => link.path)[0];
+    expect(links("종합 의견 화면 열어 줘")).toBe("/archive/종합의견");
+    expect(links("인적 사항 화면 열어 줘")).toBe("/archive"); // 이 교사에게 보이지 않는 항목
+    expect(links("봉사활동 화면 열어 줘", { role: "student" })).toBe("/myArchive");
+    expect(namedRecordItem({ school: { formArchive: [{ label: "의견/요청", authTeacher: "viewStudents" }] }, message: "의견/요청 열어 줘" })).toBe("");
   });
 
   test("다른 안내와 항목을 읽지 못한 학교에는 붙이지 않는다", () => {
