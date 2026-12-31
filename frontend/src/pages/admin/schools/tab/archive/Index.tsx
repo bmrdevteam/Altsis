@@ -177,6 +177,7 @@ function Archive(props: Props) {
             },
             {
               text: i18n.t("admin:c.name"),
+              minWidth: "160px",
               key: "label",
               type: "text",
             },
@@ -248,6 +249,7 @@ function Archive(props: Props) {
             header={[
               {
                 text: i18n.t("admin:c.name"),
+                minWidth: "160px",
                 key: "label",
                 type: "text",
                 textAlign: "center",
