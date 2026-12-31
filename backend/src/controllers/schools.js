@@ -14,6 +14,8 @@ import { checkStarter, runStarter } from "../services/academyStarter.js";
 import { isMaxBytes } from "../services/archiveFieldLimit.js";
 import { removeArchiveHistory } from "../services/archiveHistory.js";
 import { findStarterPackFor } from "../services/templates.js";
+import { isStudentAiClosed } from "../services/aiCredentials.js";
+import { getPlatformSettings } from "../services/platformSettings.js";
 import { isSchoolAiOn, newSchoolAi, schoolAiSwitch, schoolsAiOn, withSchoolAi } from "../services/schoolAi.js";
 import { aiRoleWithoutSeason } from "../services/schoolRole.js";
 import { normalizeSchoolLinks } from "../services/schoolLinks.js";
@@ -329,7 +331,7 @@ export const find = async (req, res) => {
       // Include academy-level feature flags for frontend visibility
       let academyFeatures;
       try {
-        const academy = await Academy.findOne({ academyId });
+        const academy = await Academy.findOne({ academyId }, "+aiApiKey");
         if (academy) {
           const plans = normalizePlans(academy);
           academyFeatures = {
@@ -348,6 +350,7 @@ export const find = async (req, res) => {
             alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,
             alterMcpEnabled: academy.alterMcpEnabled === true,
             alterStudentModeEnabled: academy.alterStudentModeEnabled === true,
+            studentAiClosed: isStudentAiClosed(academy, await getPlatformSettings()),
             alterDmEnabled: academy.alterDmEnabled === true,
             alterGoogleCalendarEnabled: academy.alterGoogleCalendarEnabled === true,
             alterExternalMcpEnabled: academy.alterExternalMcpEnabled === true,
