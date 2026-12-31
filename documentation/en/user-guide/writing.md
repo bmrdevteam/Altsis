@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-1af9822c47a7133f -->
+<!-- guide-source-ko: sha256-58d1768677e60193 -->
 # Writing posts and documents
 
 In a board's “Docs” tab, you write notices, budgets, and slides, and everyone reads them in the same place. Nobody has to send files back and forth by email, because you all look at the same page. Choose one of five types: document, sheet, slides, Hangul, or web page.
@@ -60,9 +60,9 @@ A Word file opens as a document with its headings, lists, tables, and pictures i
 
 ### Samples and styles
 
-“Samples” has examples of documents, sheets, slides, web pages, and web apps such as a quiz board. Choose a style at the top to try it on, then press “Use this sample” to open it for writing. Nothing is created until you save. For a letter home that you will print in black and white, “Ink” works well.
+“Samples” has examples of documents, sheets, slides, web pages, and web apps such as a quiz board. Choose a style at the top to try it on, then press “Use this sample” to open it for writing. Nothing is created until you save. For a letter home that you will print in black and white, “Ink” works well. Slides have more styles that documents and sheets do not, such as “Chalkboard” and “Notebook”.
 
-You can still change it after you start, under “Style” in the “Design” tab. Your words and photos stay as they are. In documents, sheets, and slides, this button shows only if you started from a sample.
+You can still change it after you start, under “Style” in the “Design” tab. Your words and photos stay as they are. In documents, sheets, and slides, this button shows only if you started from a sample or Alter wrote it in a style.
 
 ## Save, publish, and choose who reads it
 
@@ -144,9 +144,10 @@ If an Excel file you open has things a sheet cannot handle, such as pivot tables
 
 ## Make slides and present them
 
-To make slides, choose “Slides” when you start a new document. Press “Present”, and they fill the screen. Write what you want to say in “Speaker notes” in the “View” tab. Once you have started, open “Presenter view” to see the current slide, the next slide, and your notes in a separate window. Phones do not have this view. The notes are saved in the file, so anyone you give the file to can read them.
+To make slides, choose “Slides” when you start a new document. Press “Present”, and they fill the screen. Write what you want to say in “Speaker notes” in the “View” tab. Once you have started, open “Presenter view” to see the current slide, the next slide, and your notes in a separate window. The slides leave full screen at that point, so move them to the big screen and press “Full screen”. Phones do not have Presenter view. You can also ask Alter to write what to say on each slide in the notes. The notes are saved in the file, so anyone you give the file to can read them.
 
 - **Chart**: Choose a type under “Chart” in “Insert” and enter the data. To change it, select the chart and press “Edit data”.
+- **Moving between slides**: Press a slide in the slide list on the left and move with the up and down arrow keys. Press Delete to delete that slide.
 - **Slide numbers**: Turn on “Slide numbers” in “Insert”.
 - **Transition**: In the “Design” tab, choose “Fade”, “Push”, or “Wipe”. Press “All slides” to set them all at once.
 - **Cropping a photo**: Select the photo and press “Crop” in the tab that opens.

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-66dc404687208222 -->
+<!-- guide-source-ko: sha256-0999a69ac70e6739 -->
 # Evaluation
 
 Evaluation lives inside each course. The course teacher opens the table for that course and writes right in it, and what they write carries through to the report card. This page covers how to write and save evaluations, how to bring in scores from Excel all at once, and what students see.
@@ -85,15 +85,15 @@ If you collected a quiz or a report on the course board, you can move those resp
 
 When you have comments to write for thirty students, the first sentence is the hard one. Ask Alter for a draft to start from.
 
-1. With the “Evaluation” tab open, open Alter at the top of the screen.
-2. Say whose evaluation and which item you want. Write as you would speak, for example “Draft comments for the four who are left”.
-3. Check the students and items on the card and press “Write”. “Fill empty fields only” is on from the start.
+1. With the “Evaluation” tab open, open Alter at the top of the screen. The “Evaluation draft” card appears.
+2. Check the items and students on the card. If something is off, press that row to change it. “Empty fields only” in the “Students” row is on from the start.
+3. Send something like “Draft comments for the four who are left”. It goes together with the settings on the card, and writing starts right away. If you have nothing to add, just press “Write”.
 4. Read the draft for each student and press “Apply”. Nothing is saved yet.
 5. Edit row by row and press “Save”.
 
 ![Drafts written by Alter. Read them first, then put them in the table](/guide-images/en/1-07-4.webp)
 
-Alter looks at the student's self-evaluation, what teachers have already written, and the guidelines your school set. It writes for up to thirty students at a time, so ask in parts if you have more. If you turn off “Fill empty fields only”, new text also replaces what is already in the cells. For fixed values such as scores, a CSV file is more exact than Alter.
+Alter looks at the student's self-evaluation, what teachers have already written, and the guidelines your school set. Up to eight students are chosen at first, and you can raise that to thirty at a time. If you have more, ask in parts. If you turn off “Empty fields only”, new text also replaces what is already in the cells. For fixed values such as scores, a CSV file is more exact than Alter.
 
 > [!WARNING]
 > **The teacher writes the evaluation**

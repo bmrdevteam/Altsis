@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-6bae9aed11b9e1af -->
+<!-- guide-source-ko: sha256-7018a9b54ad683fb -->
 # System requirements
 
 Here is what you need to install and run Altsis: the software, the outside services, and the operating system.
@@ -20,11 +20,10 @@ Here is what you need to install and run Altsis: the software, the outside servi
 
 ### Global npm packages
 
-The backend development server needs these packages, and they have to be installed globally.
+The backend development server needs this package, and it has to be installed globally.
 
 | Package | What it is for |
 |--------|------|
-| **cross-env** | Sets environment variables the same way on every platform |
 | **nodemon** | Restarts the server by itself when a file changes |
 
 ---
@@ -116,7 +115,7 @@ The Altsis client works in the latest version of these browsers.
 
 Go through this list before you start to install.
 
-- [ ] Node.js LTS is installed (check with `node -v`)
+- [ ] Node.js 24 LTS is installed (check with `node -v`)
 - [ ] Yarn is installed (check with `yarn -v`)
 - [ ] Git is installed (check with `git --version`)
 - [ ] You have created a MongoDB Atlas cluster and have its connection URI

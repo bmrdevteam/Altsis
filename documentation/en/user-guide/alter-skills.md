@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-1fa4ab719eed30ed -->
+<!-- guide-source-ko: sha256-bd909c01718ac07b -->
 # Alter skills
 
 Sometimes you know what you want to say, but the first sentence will not come. A skill writes a first draft that fits the screen you have open: a notice, a syllabus, an evaluation, an activity, or slides. You do the choosing, the cutting, and the adding. If you keep asking for the same thing, save it as “My skill”.
@@ -21,7 +21,12 @@ A skill teaches Alter one job in advance: what to ask, what to read, and what sh
 | Response | Answering an activity or drafting a request for approval | Text for each field |
 | Grading | Viewing responses to an assessment activity | Draft scores and comments |
 | Slides, Sheet, Homepage | With that type open in the editor | Slides, tables and formulas, a web page |
+| Image | Anywhere (when the academy has turned it on) | One picture ([Image generation](alter-message-web-image.md#image-generation)) |
 | Form | An admin making a form | Timetables, syllabuses, printed forms ([Form management](../admin-guide/form-management.md)) |
+
+Some work does not need you to open the screen first. Ask in Korean to open a course for you, anywhere, and the “Open a course” screen opens with the Course skill turned on. Tell it what the course is about, and you get a draft with the title, subject, times, and capacity filled in. If you have not decided, say “Decide for me”. The answer lists the values it chose, and you can change them on the screen. To go back to the screen you were on, press the button with its name at the top of the Alter window, such as “← Calendar”. If you have unsaved work, Alter tells you first and does not change the screen.
+
+Events, reminders, and settings are finished right where you are. Ask in Korean to add a career counseling event at 3 on January 8, delete the meeting on the 12th, or hide weekends in the calendar, and a confirmation card appears right away. This works in Chatbot mode too. Nothing is saved until you press the card.
 
 To switch to another skill or turn it off, press the skill's name in the message box. Press the skill that is on once more to turn it off and go back to ordinary conversation.
 
@@ -29,15 +34,22 @@ To switch to another skill or turn it off, press the skill's name in the message
 
 Start with a new post open on a board. The document skill is already chosen.
 
-1. Press the star button. Write what the post is about and who it is for, then send it.
-2. On the “Document draft” card, check the document type and the guidelines. If one is not right, press that line and change it.
-3. Press “Write”. While Alter writes, the card shows what it is reading.
+1. Press the star button. On the “Document draft” card, check “Type”, “Sources”, and “Guidelines”. If one is not right, press that line and change it. If you do not choose a type, Alter picks one that fits what you type.
+2. In the message box, write what the post is about and who it is for.
+3. Send it. Your message goes together with the settings on the card, and Alter starts writing at once. While it writes, the card shows what it is reading.
 4. Press the draft card and read the whole text.
 5. Press “Apply” to put it in the editor. Edit it, then publish it yourself.
 
-![The settings card that appears under your message](/guide-images/en/1-17-1.webp)
+![The settings card for a document draft](/guide-images/en/1-17-1.webp)
 
-“Guidelines” are the writing standards your school has set. If they are already linked, Alter follows them even if you do not choose any. If you forget to say what the text is about, Alter does not make something up. It asks you. Write your answer on the card, and it goes on writing. On a phone, press the draft card and the text fills the screen.
+| Line on the card | What you choose |
+|---|---|
+| Type | What you are making, such as a letter to parents, a notice, minutes, or a plan. Activities, slides, sheets, homepages, and forms each have their own types. |
+| Sources | What Alter reads before it writes. Only what is there shows up, such as “Course plan” or “Recent activities”. Press one to leave it out or put it back. Press “Add file” to add a file. |
+| Guidelines | The writing standards your school has set. If they are already linked, Alter follows them even if you do not choose any. |
+| More | The style, and whether to write new text or refine what is there. For activities, “Must include” is here. |
+
+For documents and activities on a course board, Alter reads the subject, the syllabus, and the titles of earlier activities. It does not read student responses. If you forget to say what the text is about, Alter does not make something up. It asks you. Write your answer on the card or in the message box, and it goes on writing. What you choose on the card and what you type in the message box go together. On a phone, press the draft card and the text fills the screen.
 
 ![Press the draft card (left) to open the whole text (right)](/guide-images/en/1-17-2.webp)
 
@@ -50,7 +62,7 @@ If you do not like it, there is no need to start over. Keep talking: “Shorter�
 | Skill | When you press “Apply” | Next |
 |---|---|---|
 | Document, Activity | The screen you were writing on changes to the draft. | Edit it, then publish. |
-| Course | The syllabus items are filled in. | Edit them, then save. |
+| Course | The course title, times, capacity, and syllabus items are filled in. | Edit them, then save. |
 | Evaluation | The cells of the table are filled in. | “Save” on each row |
 | Records | The record cells are filled in. | “Save” at the top |
 | Response | The fields of the activity are filled in. | Press “Submit” yourself |
@@ -78,8 +90,8 @@ Three things are enough to remember. First, if you have material, attach it. Las
 
 Evaluations and records follow the same order with a skill as without one. Ask with the course's “Evaluation” tab or the student records open, read, apply, edit, and save. The full steps are in [Evaluation](evaluation.md). Here, one line of the settings card deserves a closer look: “Students”.
 
-- At first, only up to eight students are chosen. You can raise it to thirty at a time.
-- “Fill empty fields only” is on from the start, so cells you already wrote stay as they are. Turn it off, and Alter writes them anew with your text as a reference. Those cells change when you apply the draft.
+- At first, up to eight students are chosen, starting with those who still have empty fields. You can raise it to thirty at a time.
+- “Empty fields only” is on from the start, so cells you already wrote stay as they are. Turn it off, and Alter writes them anew with your text as a reference. Those cells change when you apply the draft.
 
 As you read, picture the student's face. If a sentence would fit anyone, it is not that student's sentence.
 
@@ -150,15 +162,15 @@ The screen for that job is not open. Slide drafts appear after you open slides i
 
 ### Will a draft write over what I have already written?
 
-If you call a skill in a post that already has text, it starts with “Refine existing text”. If you choose to write a new one and press “Apply”, the whole text changes. Do not be alarmed. Press undo in the editor.
+If you call a skill in a post that already has text, it starts with “Refine”. If you choose “Write new” under “More”, in “Writing”, and press “Apply”, the whole text changes. Do not be alarmed. Press undo in the editor.
 
 ### I want to keep the text in Drive.
 
-If you got a document draft somewhere other than the editor, you can save it to My drive from the card ([Drive and sharing outside](drive.md)). If your school does not use Drive, download it as a PDF from “⋯”.
+Press “Save to Drive” on the document draft card, and it goes into My drive. Say “Save this document to the March folder in Drive”, and a confirmation card saves it to that folder ([Drive and sharing outside](drive.md)). If your school does not use Drive, download it as a PDF from “⋯”.
 
 ### Can it make pictures too?
 
-For slides, it can find public photos and place them. Drawing new pictures works only where the academy has turned it on ([Image generation](alter-message-web-image.md#image-generation)).
+For slides and homepages, it can find public photos and place them. If “Web pictures” shows under “Sources” on the card, press it to turn it on or off. Drawing new pictures works only where the academy has turned it on ([Image generation](alter-message-web-image.md#image-generation)).
 
 ## See also
 

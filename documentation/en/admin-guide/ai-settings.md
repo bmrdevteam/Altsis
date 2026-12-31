@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c800e24447901b28 -->
+<!-- guide-source-ko: sha256-4c878c13645df947 -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -35,7 +35,7 @@ The daily limit for each person applies either way.
 
 An API key is a string of letters that works like a pass from the AI company. Do not leave it in a messenger or a document.
 
-1. Choose “Own API key” and pick an “AI provider”. If students use AI at your school, do not choose one marked “Testing”.
+1. Choose “Own API key” and pick an “AI provider”. If you choose one marked “Testing”, Alter and the chatbots in activities are closed to students.
 2. Enter the key you got from the AI company and press “Test” to see whether it works.
 3. Save it. Altsis switches to your own key by itself.
 4. Choose a model. You see the list this key can use. If the list has changed, press “Reload”.
@@ -44,7 +44,7 @@ A saved key shows only in part. You cannot see it again, so if you lose it, get 
 
 ### AI for text and AI for images
 
-You choose “Text” and “Images” separately, because some AI cannot make images. If you do not want images, choose “Off”. Images can be made only in academies where the owner has turned on [“Image generation”](#turn-on-more-alter-features), up to ten a day for each person.
+You choose “Text” and “Images” separately, because some AI cannot make images. If you do not want images, choose “Off”. Images can be made only in academies where an academy admin has turned on [“Image generation”](#turn-on-more-alter-features), up to ten a day for each person.
 
 ## Set role permissions
 
@@ -55,7 +55,7 @@ For the first month, turn on only “Teacher” and try it out. Once you have ga
 | No. | Name | What it does |
 |---|---|---|
 | ① | AI | The switch for the whole school. When you turn it off, the settings below are hidden, not deleted. |
-| ② | Role permissions | Turns on “Teacher” and “Student” separately. School admins follow “Teacher”. |
+| ② | Role permissions | Turns on “Teacher”, “Student”, and “Activity chatbot for students” separately. School admins follow “Teacher”. |
 | ③ | Add exception | Sets one person to “Allowed” or “Not allowed”. |
 
 An exception comes before the role. You can allow one student while “Student” is off, and block one teacher while “Teacher” is on. You have to choose the name from the list, or it does not save.
@@ -114,7 +114,7 @@ Some things only need to be known for a short while, like exam week. Do not put 
 
 ## Open Alter to students
 
-Two doors open Alter to students. The owner turns on “Student mode” for the academy, and a school admin turns on “Student” under “Role permissions” in **Manage › AI**.
+Two doors open Alter to students. An academy admin turns on “Student mode” in “Plan”, and a school admin turns on “Student” under “Role permissions” in **Manage › AI**.
 
 Even then, it is not the same Alter that teachers have. Students use it for their own events and reminders and to ask how to use Altsis. They cannot see other people's information or grades, and it is set up not to write their homework answers for them ([Alter for students](../user-guide/alter-student-mode.md)). Still, what students write goes to the AI company. Have three things ready before you open it.
 
@@ -125,12 +125,18 @@ Even then, it is not the same Alter that teachers have. Students use it for thei
 Open “What the academy must do to protect minors” in **Manage › AI** to see what to take care of. With some AI companies, the school has to apply for something itself. Laws and terms change too, so read it again before you turn it on.
 
 > [!WARNING]
-> **A chatbot inside an activity comes in through another door**
-> Students can use an “AI chatbot” question that a teacher put in an activity even when “Student mode” and the “Student” switch are off. All it needs is for the school's AI to be on. If you have decided not to open AI to students yet, agree with your teachers not to use this question either.
+> **A chatbot inside an activity has its own switch**
+> An “AI chatbot” question that a teacher put in an activity does not follow “Student mode” or “Student”. It follows “Activity chatbot for students”. This switch is off in a new school and on in schools that were already using Altsis. If you have decided not to open AI to students yet, turn this switch off too.
+
+If a guardian has not agreed, set that student to “Not allowed” with “Add exception”. Where the chatbot would be, the student sees “Without AI” and what the teacher wrote for them to do instead. They can submit without a chat even when the chatbot is required, and the response says “Done without AI”.
+
+How far students may use AI in each activity is up to the teacher, under “AI use” in that activity. If it is set to “Not allowed”, Alter and the chatbot are closed while the student writes it ([Activities](../user-guide/forms.md#set-how-far-students-may-use-ai)).
 
 ## Turn on more Alter features
 
-Everything below is off at first. The owner turns each one on under “Alter features”, in the academy's “AI”. It is not too late to wait until someone needs it.
+“Agent” is on from the start. It looks through school data and works in several steps, so it uses a lot of Alt. When it is off, the Alter panel has only Chatbot and the skills on each screen, and custom skills do not work. “Student mode”, “Scheduled runs”, and “External AI connection (MCP)” follow their own switches.
+
+Everything below is off at first. An academy admin turns each one on under “Alter features”, in “Plan”. It is not too late to wait until someone needs it.
 
 | Name | When it is on | Decide first |
 |---|---|---|
@@ -138,11 +144,12 @@ Everything below is off at first. The owner turns each one on under “Alter fea
 | External AI connection (MCP) | Other AI apps that teachers already use can read Altsis ([Connect an outside AI app](../user-guide/alter-external-ai.md)). | Whether they may read boards with students' posts |
 | Google Calendar, Google Drive | Teachers connect their own Google events and the files they pick ([Connect Alter to Google](../user-guide/alter-connections.md)). | Whether to use only school accounts |
 | Direct messages | It sends messages in the teacher's name. It checks with the teacher before sending. | Whether your school uses chat |
+| Read direct messages | When a teacher asks, it reads that teacher's direct messages and answers. | Whether staff and students know that what the other person wrote also goes to the AI company |
 | Web search | It answers from the public web. | A habit of checking sources |
 | Image generation | It makes pictures. It does not draw real people. | Where the pictures may be used |
-| External MCP servers | Alter calls outside tools that the owner has registered. | Only what you truly need |
+| External MCP servers (owner only) | Alter calls outside tools that the owner has registered. | Only what you truly need |
 
-The same list shows in the academy admin's “Plan”, but the only one an admin can change is “Event schedules”. “Event schedules” works only when “Scheduled runs” is on too. The Google connections also need to be set up on the server.
+The owner can turn the same features on and off in the academy's “AI”. Only the owner can turn on “External MCP servers”. The switch is under “Alter features” in the academy's “AI”, and it does not appear in the academy admin's “Plan”. “Event schedules” works only when “Scheduled runs” is on too. The Google connections also need to be set up on the server.
 
 ## What goes to the AI company
 
@@ -150,9 +157,15 @@ The same list shows in the academy admin's “Plan”, but the only one an admin
 
 ![Where your data goes when you ask Alter](/guide-images/en/2-14-5.webp)
 
-When you ask for a draft evaluation, the student's name and the evaluations already written go along. The name is not hidden. Mobile phone numbers, email addresses, and numbers that look like national ID numbers are always hidden before they are sent, in chats and in drafts. Home phone numbers, addresses, and writing inside photos cannot be hidden. Do not count on a machine to hide things for you. Agree from the start to leave out contact lists and health surveys.
+When you ask for a draft evaluation, the evaluations already written go along. Student names are replaced with a label before they are sent, and put back when the answer arrives. This applies to every draft, such as evaluations, records, grading and documents, and to the activity chatbot and AI chat on boards. In a conversation with Alter, names are sent as they are, because Alter has to find students by name. Mobile phone numbers, email addresses, and numbers that look like national ID numbers are always hidden before they are sent, in chats and in drafts. Home phone numbers, addresses, nicknames, and writing inside photos cannot be hidden. Do not count on a machine to hide things for you. Agree from the start to leave out contact lists and health surveys. For record items that must never be sent, such as counseling and health, turn off “Send to AI” in **Manage › Records** ([Student record forms](record-forms.md)).
 
 How long a company keeps what it receives, and whether it uses it for anything else, differs from company to company. Read the parts about schools and minors in the terms of the AI company you chose, and write down what you find. That is what you show to parents.
+
+### Decide how long to keep AI chats
+
+Under “Chat retention” in **Manage › AI**, choose 6 months, 1 year, 3 years, or Forever for “Alter chats” and “Activity chatbot chats”. Both start as Forever, so nothing is deleted on its own. The period is counted from the last day a chat was used. Deleting starts 30 days after you choose a period, so you can change it back within that time. Chats that will be deleted soon show the date in the list.
+
+Deleted chats cannot be restored. If you use activity chatbot chats as evidence for grading, allow enough time for grading and appeals to finish. The responses students submitted stay even after the chat is deleted. This does not delete text that has already gone to the AI company.
 
 ## Write down our school's AI agreement
 

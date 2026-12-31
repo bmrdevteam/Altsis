@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-39acf9716a2ed1af -->
+<!-- guide-source-ko: sha256-43e406a4a142ccb0 -->
 # Installation guide
 
 This guide takes you step by step through installing and running Altsis on your own computer. Check the [System requirements](requirements.md) first.
@@ -55,7 +55,7 @@ The development server needs `cross-env` and `nodemon`. `cross-env` comes with t
 yarn global add nodemon
 ```
 
-With Yarn 3, you can also use `yarn dlx` or `npx` instead of a global install. If `yarn dev` cannot find `nodemon`, check the global install above.
+If `yarn dev` cannot find `nodemon`, check the global install above.
 
 ### 2.3 Create the environment variable file
 
@@ -131,9 +131,9 @@ VAPID_SUBJECT=mailto:admin@example.com
 # ──────────────────────────────────────────────
 # Academy email notifications (optional)
 # ──────────────────────────────────────────────
-# There is no global SMTP. Set it up in this order.
-# 1) The owner allows email notifications in the academy's “Email” tab
-# 2) The academy admin saves the SMTP server and the types of mail at /admin/email
+# You set the mail server on the screen, not in environment variables. Set it up in this order.
+# 1) The owner turns on “Email notifications” in the academy's “On and off” (and can register a default mail server in “Platform settings”)
+# 2) The academy admin chooses the mail server and the types of mail at /admin/email
 # 3) Users receive mail by default. They can turn it off in Settings > Notifications
 # Do not commit the SMTP password to the repository.
 
@@ -224,6 +224,10 @@ This table shows what each environment variable does and what it looks like.
 | `GOOGLE_CALENDAR_REDIRECT_URI` | Backend address that Google sends people back to (shared by Calendar and Drive). Register the same value in the OAuth client | `https://api.example.com/api/ai/alter/connections/google/callback` | Optional |
 | `GOOGLE_PICKER_API_KEY` | Browser API key for the window where people pick Google Drive files for Alter (we recommend that you restrict it by HTTP referrer) | Issued in the Google Cloud Console | Optional |
 | `GOOGLE_CLOUD_PROJECT_NUMBER` | App id for the file picker (the Google Cloud project number) | `123456789012` | Optional |
+
+> [!TIP]
+> - The values for Alter's Google connection (client ID and secret, file picker API key, project number) and the Pixabay key for finding pictures (`PIXABAY_API_KEY`) can also be entered after installation in **Owner › Keys**. Values saved there come before the environment variables. Google sign-in always uses `GOOGLE_CLIENT_ID`.
+> - On an EC2 server with an IAM role attached, leave the S3 Access Keys and Secret Keys empty. The server signs in with the role.
 
 #### How to make the encryption keys
 
