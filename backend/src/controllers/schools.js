@@ -14,7 +14,7 @@ import { checkStarter, runStarter } from "../services/academyStarter.js";
 import { isMaxBytes } from "../services/archiveFieldLimit.js";
 import { removeArchiveHistory } from "../services/archiveHistory.js";
 import { findStarterPackFor } from "../services/templates.js";
-import { isSchoolAiOn, schoolAiSwitch, schoolsAiOn, withSchoolAi } from "../services/schoolAi.js";
+import { isSchoolAiOn, newSchoolAi, schoolAiSwitch, schoolsAiOn, withSchoolAi } from "../services/schoolAi.js";
 import { aiRoleWithoutSeason } from "../services/schoolRole.js";
 import { normalizeSchoolLinks } from "../services/schoolLinks.js";
 import { parentCoursesOpen } from "../services/parentAccess.js";
@@ -255,7 +255,7 @@ export const create = async (req, res) => {
     const school = await School(admin.academyId).create({
       schoolId: req.body.schoolId,
       schoolName: req.body.schoolName,
-      ...schoolAiSwitch(false), // 새 학교는 학교 AI 탭에서 켤 때까지 AI를 쓰지 않는다
+      ...newSchoolAi(),
     });
 
     /* 첫 학기를 만들고 꾸러미를 적용한다. 여기서 실패해도 학교는 그대로 두고 어디서 멈췄는지 알린다 */
@@ -897,17 +897,23 @@ export const updateAiConfig = async (req, res) => {
       if ("member" in req.body.permission) {
         aiConfig.permission.member = !!req.body.permission.member;
       }
+      if ("formChat" in req.body.permission) {
+        aiConfig.permission.formChat = !!req.body.permission.formChat;
+      }
       if ("exceptions" in req.body.permission) {
         const exceptions = sanitizeAiPermissionExceptions(
           req.body.permission.exceptions
         );
         if (exceptions) aiConfig.permission.exceptions = exceptions;
       }
-      // 권한만 저장해도 학교 설정이 권위가 되도록 빈 스킬 슬롯을 시드
+      // 권한만 저장해도 학교 설정이 권위가 되도록 빈 스킬 슬롯을 시드.
+      // 활동 챗봇 스위치만 바꾼 것은 역할 권한을 정한 것이 아니므로, 예전 학기 권한을 따르던 학교는 그대로 둔다.
+      const setsRoles = Object.keys(req.body.permission).some((key) => key !== "formChat");
       if (
-        !aiConfig.skills ||
-        typeof aiConfig.skills !== "object" ||
-        Object.keys(aiConfig.skills).length === 0
+        setsRoles &&
+        (!aiConfig.skills ||
+          typeof aiConfig.skills !== "object" ||
+          Object.keys(aiConfig.skills).length === 0)
       ) {
         aiConfig.skills = Object.fromEntries(
           VALID_SKILL_IDS.map((id) => [

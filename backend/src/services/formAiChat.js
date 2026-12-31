@@ -23,7 +23,10 @@ import { assertAiUserQuota } from "./aiUsageQuota.js";
 import { ALTER_SAFETY_ETHICS } from "./aiAlterPublic.js";
 import { assertCtrlEnabled } from "./entitlement.js";
 import { resolveBoardAiSeason } from "./boardAiSeason.js";
-import { isAiRoleAllowed } from "./aiPermission.js";
+import { isAiRoleAllowed, isFormChatAllowed } from "./aiPermission.js";
+import { boardAccess } from "./boardAccess.js";
+import { boardViewer } from "./boardViewer.js";
+import { findLiveBoard } from "./liveFormBoard.js";
 import { isSchoolAiOn } from "./schoolAi.js";
 import { roleWithoutSeason } from "./schoolRole.js";
 import {
@@ -333,6 +336,35 @@ export const assertFormAiInfrastructure = async ({
     await assertAiUserQuota(academyId, user, academy);
   }
   return academy;
+};
+
+/**
+ * 이 사람이 지금 이 활동의 챗봇을 쓸 수 있는지: 학교의 AI가 켜져 있고, 활동 챗봇이 이 사람에게 열려 있어야 한다.
+ * @param {{ allowed?: boolean, role?: string|null }|string|null} viewer 보드 판정 결과(services/boardAccess.js)
+ * @returns {Promise<Object>} academy
+ */
+export const assertFormAiChatOpen = async ({ viewer, ...params }) => {
+  const academy = await assertFormAiInfrastructure(params);
+  if (!isFormChatAllowed(params.school, boardViewer(viewer).role, params.user)) throwHttp(403, PERMISSION_DENIED);
+  return academy;
+};
+
+/** 챗봇이 닫힌 사람은 필수 문항이어도 대화 없이 낸다. 서버 고장(status 없는 오류)은 닫힌 것으로 보지 않는다. */
+const isFormAiChatClosed = async ({ academyId, form, user }) => {
+  const board = await findLiveBoard(academyId, form.board);
+  if (!board) return false;
+  const [viewer, season, school] = await Promise.all([
+    boardAccess(academyId, board, user),
+    resolveBoardAiSeason(academyId, board, user),
+    School(academyId).findById(board.school),
+  ]);
+  try {
+    await assertFormAiChatOpen({ academyId, user, season, school, viewer, checkQuota: false });
+    return false;
+  } catch (err) {
+    if (!err.status) throw err;
+    return true;
+  }
 };
 
 export const assertNewAiChatFieldsAllowed = async ({
@@ -679,14 +711,9 @@ export const assertAiChatRequiredOnSubmit = async ({
     row,
     user,
   });
-  if (!session) {
-    return sentence("requiredFieldMissing", { label: field.label });
-  }
-  const studentCount = await countStudentMessages(academyId, session._id);
-  if (!isAiChatRequiredMet(studentCount)) {
-    return sentence("aiChatRequired", { label: field.label });
-  }
-  return null;
+  if (session && isAiChatRequiredMet(await countStudentMessages(academyId, session._id))) return null;
+  if (await isFormAiChatClosed({ academyId, form, user })) return null;
+  return sentence(session ? "aiChatRequired" : "requiredFieldMissing", { label: field.label });
 };
 
 const callFormAi = async (academyId, academy, user, systemInstruction, messages) => {
@@ -776,11 +803,12 @@ export const sendFormAiChatMessage = async ({
     throwHttp(403, respondCheck.message || PERMISSION_DENIED);
   }
 
-  const academy = await assertFormAiInfrastructure({
+  const academy = await assertFormAiChatOpen({
     academyId,
     user,
     season,
     school,
+    viewer: schoolRole,
     checkQuota: true,
   });
 

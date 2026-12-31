@@ -1735,6 +1735,18 @@ const AltFormBuilder = ({
               onImageUpload={source ? undefined : handleEditorImageUpload}
             />
             {renderDocResources(fieldIndex)}
+            <label className={style.aiChatWithoutInput}>
+              {t("builder.doc.withoutAi")}
+              <textarea
+                className={style.fieldInput}
+                rows={2}
+                maxLength={500}
+                value={field.validation?.withoutAi ?? ""}
+                onChange={(e) =>
+                  updateField(fieldIndex, { validation: { ...field.validation, withoutAi: e.target.value } })
+                }
+              />
+            </label>
           </div>
         );
       case "rating":

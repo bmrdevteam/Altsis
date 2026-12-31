@@ -117,13 +117,14 @@ import {
 import { useImportResponse } from "./useImportResponse";
 import RendererCardFoot from "./RendererCardFoot";
 import { ResponseActionRail, ResponseBannerActions, TResponseAction } from "./ResponseActionBar";
-import FormAiChatField from "./FormAiChatField";
+import FormAiChatAnswer from "./FormAiChatAnswer";
+import { canUseFormAiChat } from "./formAiPermission";
 import OutlineMyResponses, {
   formatMonthDay,
   submittedOutlineLabels,
   TOutlineResponse,
 } from "./OutlineMyResponses";
-import { isAiChatRequiredMet } from "./formAiChat";
+import { isAiChatRequiredMet, markWithoutAi } from "./formAiChat";
 import { isFieldAnswered } from "./formFieldAnswered";
 import {
   buildInProgressDraftList,
@@ -634,6 +635,8 @@ const AltFormRenderer = ({
 
   const schoolRole = currentRegistration?.role || null;
   const myRole = getMyAltBoardRole(board, currentUser, schoolRole);
+  /** 이 사람에게 활동 챗봇이 닫혀 있다: 챗봇 대신 교사가 적은 할 일을 보이고, 필수여도 대화 없이 낸다 */
+  const aiChatClosed = !canUseFormAiChat(currentSchool, schoolRole, currentUser?._id);
   const canRespondAsMember = !!(
     form &&
     isFormRespondent(
@@ -946,7 +949,7 @@ const AltFormRenderer = ({
           continue;
         }
       } else if (field.type === "aiChat") {
-        if (field.required && !isAiChatRequiredMet(value)) {
+        if (field.required && !aiChatClosed && !isAiChatRequiredMet(value)) {
           newErrors[field._id] = t("renderer.error.aiChat");
         }
         continue;
@@ -1114,7 +1117,10 @@ const AltFormRenderer = ({
     setIsSubmitting(true);
     seats.clearNotice();
     try {
-      const submitData = applyFieldDefaults(form.fields, answers);
+      const filled = applyFieldDefaults(form.fields, answers);
+      const submitData = aiChatClosed
+        ? markWithoutAi(form.fields.filter((field) => isFieldVisible(field, answers)), filled)
+        : filled;
       const editingDraft = !!(targetRow && isDraftSheetRow(targetRow));
       const editingSubmitted = !!(
         targetRow &&
@@ -1343,7 +1349,8 @@ const AltFormRenderer = ({
 
       case "aiChat":
         return (
-          <FormAiChatField
+          <FormAiChatAnswer
+            closed={aiChatClosed}
             form={form ?? undefined}
             formId={form?._id || formId}
             field={field}
@@ -2696,9 +2703,11 @@ const AltFormRenderer = ({
   const questionNumbers = new Map(
     questionFields.map((f, i) => [f._id, i + 1] as const)
   );
+  const isAnswered = (f: TAltFormField) =>
+    (f.type === "aiChat" && aiChatClosed) || editorAnswers.isEdited(f._id) || isFieldAnswered(f, data[f._id]);
   const requiredQuestions = questionFields.filter((f) => f.required);
   const requiredAnswered = requiredQuestions.filter((f) =>
-    editorAnswers.isEdited(f._id) || isFieldAnswered(f, data[f._id])
+    isAnswered(f)
   ).length;
 
   const outlineSubmitted: TOutlineResponse[] = [];
@@ -2787,7 +2796,7 @@ const AltFormRenderer = ({
             </div>
           )}
           {questionFields.map((field) => {
-            const answered = editorAnswers.isEdited(field._id) || isFieldAnswered(field, data[field._id]);
+            const answered = isAnswered(field);
             const active = spyQuestionId === field._id;
             return (
               <button
@@ -2837,7 +2846,7 @@ const AltFormRenderer = ({
           renderField={renderField}
           onPreview={setPreviewFile}
           findMissing={findMissingInExam}
-          isAnswered={(field) => editorAnswers.isEdited(field._id) || isFieldAnswered(field, data[field._id])}
+          isAnswered={isAnswered}
           onSubmit={() => examRun.finish()}
         />
         <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />

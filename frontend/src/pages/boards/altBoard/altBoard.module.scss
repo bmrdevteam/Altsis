@@ -7067,6 +7067,39 @@ tbody tr:hover .actionCell {
   color: var(--status-error, #b42318);
 }
 
+/* 챗봇이 닫힌 학생에게 챗봇 자리에 보이는 할 일 */
+.aiChatWithout {
+  padding: 14px 16px;
+  border: 1px solid var(--border-default-color, var(--border-color));
+  border-radius: 8px;
+  background: var(--background-color-2);
+  color: var(--text-color-1);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-color-2);
+    font-size: 13px;
+  }
+}
+
+.aiChatWithoutInput {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--text-color-1);
+  font-size: 13px;
+  font-weight: 600;
+
+  textarea {
+    resize: vertical;
+  }
+}
+
 .aiChatNotice {
   font-size: 12px;
   color: var(--text-color-2);
