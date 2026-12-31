@@ -31,7 +31,7 @@ test.each(ALL)("%s: 이름, 좋은 까닭, 지어낸 이름이 있고 표의 칸
 
 test.each(ALL)("%s: 날짜와 요일이 맞다", (id, one) => {
   const found = [...JSON.stringify(one.content).matchAll(/(\d{1,2})(?:\. |월 )(\d{1,2})(?:\.|일)\((.)\)/g)];
-  if (!["worksheet", "exam", "reading"].includes(id)) expect(found.length).toBeGreaterThan(0);
+  if (!["worksheet", "exam", "reading", "rubric"].includes(id)) expect(found.length).toBeGreaterThan(0);
   found.forEach(([text, month, day, weekday]) => {
     expect([text, "일월화수목금토"[new Date(Date.UTC(2026, month - 1, day)).getUTCDay()]]).toEqual([text, weekday]);
   });
@@ -51,6 +51,31 @@ test("설문의 응답 수는 모두 44명이고 긍정 응답의 비율이 맞�
     expect(sum(counts)).toBe(44);
     expect(row[5]).toContain(`${good}명 (${((good / 44) * 100).toFixed(1)}%)`);
   });
+});
+
+test("채점 기준표는 배점의 합이 만점이고, 칸마다 점수가 있으며, 채점한 예와 가장 낮은 점수의 셈이 맞다", () => {
+  const { blocks, meta } = byId.rubric.content;
+  const rows = tableWith("rubric", "잘함");
+  const cells = rows.map((row) => row.slice(1).map((cell) => num(cell.match(/^\*\*(\d+)점\*\*/)[1])));
+  expect(cells.map((row) => row[0])).toEqual(rows.map((row) => num(row[0].split("\n")[1])));
+  expect(sum(cells.map((row) => row[0]))).toBe(num(meta[1]));
+  const text = JSON.stringify(blocks);
+  expect(text).toContain(`가장 낮은 점수는 ${sum(cells.map((row) => row.at(-1)))}점`);
+  const [how, total] = blocks.find((block) => block.kind === "note").lines[1].split("=");
+  const marks = how.split("+").map(num);
+  expect(marks.every((mark, i) => cells[i].includes(mark))).toBe(true);
+  expect(sum(marks)).toBe(num(total));
+});
+
+test.each([
+  ["과학 탐구 보고서 채점 기준표 만들어 줘", "rubric"],
+  ["토론 수업에 쓸 루브릭 짜 줘", "rubric"],
+  ["수행평가 채점 기준표 만들어 줘. 10점 만점", "rubric"],
+  ["수행평가 안내문 써 줘. 채점 기준표도 넣어서", "task"],
+  ["수행평가 계획 세워 줘. 채점 기준표까지", "assessment-plan"],
+  ["시험지 다섯 문항이랑 채점 기준표", "exam"],
+])("채점 기준표를 가른다: %s", (said, kind) => {
+  expect(exemplarKind(said)).toBe(kind);
 });
 
 test("평가 계획은 비율이 100, 요소 배점의 합이 그 평가의 점수, 점수 예의 합이 맞다", () => {
