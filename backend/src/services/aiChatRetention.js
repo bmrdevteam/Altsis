@@ -16,7 +16,7 @@ import { Board } from "../models/Board.js";
 import { School } from "../models/School.js";
 import { Season } from "../models/Season.js";
 import { isRetentionServer, retentionCutoff, retentionExpiry, retentionSoonCutoff } from "../utils/aiChatRetention.js";
-import { deleteFiles, isOwnKey, keysInUse } from "./alterConversationPurge.js";
+import { deleteFiles, isOwnKey, keysInUse } from "./aiChatFiles.js";
 
 const LOCK_SECONDS = 6 * 60 * 60;
 const BATCH = 200;
