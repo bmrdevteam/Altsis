@@ -48,6 +48,16 @@ const looseSpot = (text, find) => {
 };
 
 /**
+ * 한 곳을 바꾼다. 줄을 통째로 뺐으면 그 줄의 줄바꿈도 뺀다: 표에서 한 줄을 빼자 빈 줄이 남아 표가 둘로 끊기고 아래쪽이 글자로
+ * 풀려 나왔다(2026-12-31 drA1·drA2, 여섯 번 모두).
+ */
+const putAt = (text, at, size, put) => {
+  const [before, after] = [text.slice(0, at), text.slice(at + size)];
+  const lineGone = !put && size > 0 && (!before || before.endsWith("\n")) && after.startsWith("\n");
+  return `${before}${put}${lineGone ? after.slice(1) : after}`;
+};
+
+/**
  * 찾아 바꾸기 묶음을 차례로 적용한다. 찾는 글이 없거나(빈칸 수만 다르면 찾은 것으로 본다) 두 곳 이상이면 그 묶음은 적용하지 않고 problems에 적는다.
  * @param {string} html
  * @param {Array<{ find: string, replace: string }>} edits
@@ -66,7 +76,7 @@ export const applyEdits = (html, edits) => {
       let put = String(edit?.replace ?? "");
       if (find !== find.trimStart()) put = put.trimStart();
       if (find !== find.trimEnd()) put = put.trimEnd();
-      out = `${out.slice(0, loose.at)}${put}${out.slice(loose.at + loose.size)}`;
+      out = putAt(out, loose.at, loose.size, put);
       applied += 1;
       return;
     }
@@ -74,8 +84,7 @@ export const applyEdits = (html, edits) => {
       problems.push({ index, kind: count === 0 ? "missing" : "ambiguous", count });
       return;
     }
-    const at = out.indexOf(find);
-    out = `${out.slice(0, at)}${String(edit?.replace ?? "")}${out.slice(at + find.length)}`;
+    out = putAt(out, out.indexOf(find), find.length, String(edit?.replace ?? ""));
     applied += 1;
   });
   return { html: out, applied, problems };
