@@ -127,7 +127,7 @@ export const chatHandoff = ({ runAs, message = "", aiTaskMode = null, pageContex
   const route = routeTurn({ message, pageContext });
   const doesWork = route.families.length > 0 && asksForWork(message); // 글만 써 달라는 말·묻는 말은 챗봇이 받는다
   if (!doesWork && givesNotes(message)) return null; // 메모를 적어 주고 문장을 써 달라는 말은 챗봇이 쓴다(#2850·#2847: 넘기기만 해 글이 없었다)
-  return route.skill || route.intent || doesWork ? handoffResult(null, screenSkillOffer({ message, pageContext, routeSkill: route.skill })) : null;
+  return route.skill || (route.intent && !isQuestionOrComplaint(message)) || doesWork ? handoffResult(null, screenSkillOffer({ message, pageContext, routeSkill: route.skill })) : null;
 };
 
 /**

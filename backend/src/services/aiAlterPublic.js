@@ -64,6 +64,7 @@ export {
 } from "./alterCorePrompt.js";
 
 export { retrieveAlterGuide } from "./alterGuideRetrieve.js";
+export { answerWithGuides, chatGuideNote } from "./alterChatGuide.js";
 export { buildAlterGuideLinks } from "./alterGuideLinks.js";
 export { ASK_FIRST_RULE, askFirstReply, asksFirst, firstRules, passesToAgent, readAskFirst } from "./alterFormResponseAsk.js";
 export { missingDocFacts, reworksDoc } from "./alterDocResponseFacts.js";
