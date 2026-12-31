@@ -18,7 +18,8 @@ export const answerAside = async ({ prepared, complete }) => {
   if (typeof complete !== "function") return { text: "", usage: null };
   const { message, history } = prepared.input;
   const said = saidText(history).slice(-TALK_CHARS);
-  const content = `<앞 대화>\n${said || "(없음)"}\n</앞 대화>\n\n<교사의 말>\n${message}\n</교사의 말>`;
+  const before = `<앞 대화>\n${said || "(없음)"}\n</앞 대화>`;
+  const content = `${before}\n\n<교사의 말>\n${message}\n</교사의 말>`;
   const out = await complete({ system: SYSTEM, messages: [{ role: "user", content }], maxTokens: MAX_TOKENS }).catch(() => null);
   const text = String(out?.text || "").trim();
   return { text: text.includes(NOTHING) ? "" : text, usage: out?.usage || null };
