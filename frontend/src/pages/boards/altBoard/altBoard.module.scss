@@ -59,6 +59,12 @@
   margin-left: auto;
 }
 
+@media print {
+  .formListToolbar {
+    display: none;
+  }
+}
+
 /* 활동 만들기 단추 + 메뉴(새로 만들기 / 파일로 만들기) */
 .formCreateMenuWrap {
   position: relative;

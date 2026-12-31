@@ -826,3 +826,13 @@ button.pill {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 문서함을 인쇄할 때 찾기·거르기와 단추는 빼고 목록만 남긴다(#727) */
+@media print {
+  .search,
+  .chips,
+  .primaryBtn,
+  .collapseBtn {
+    display: none;
+  }
+}
