@@ -64,3 +64,8 @@ test("로그인한 사람 본인의 소개와 서명은 정해 넣은 내용이�
   expect(all.filter((one) => !told.includes(one))).toEqual(["2학년 과학을 맡고 있는 김하늘입니다.", "시험용 햇살중학교 과학 담당 김하늘 드림"]);
   expect(told).toEqual(expect.arrayContaining(["담당 부서와 뒷정리 책임: 김하늘", "김하늘 교사가 주말마다 보충 수업을 엽니다"]));
 });
+
+test("표의 줄은 막대와 줄바꿈 없이 한 줄로 알린다", () => {
+  const text = withTold("만들었습니다.", ["전달<br>7점 | 7점 모둠원 모두 발표했다 | 3점 일부만 발표했다"]);
+  expect(text).toContain("「전달 7점 / 7점 모둠원 모두 발표했다 / 3점 일부만 발표했다」");
+});
