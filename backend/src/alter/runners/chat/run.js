@@ -152,7 +152,8 @@ export const runChatAgent = (args = {}) =>
       : withNote;
     // 새 문서 한 편만 쓰면 끝나는 말은 문서 스킬에 맡긴다(docDelegate.js). 스킬도 두 번 써서 나은 쪽을 고르고, 초안이 안 나오면 아래에서 에이전트가 한다.
     // 기안은 규칙이 응답 초안으로 읽지만 응답 화면이 아니면 위에서 끝나지 않고 내려온다. 낼 양식이 없으면 여기서 맡긴다.
-    const free = !matched || matched === "form-response-draft" || matched === "assessment-grade" || Boolean(dispatched?.byDoc);
+    // 규칙이 짚은 초안 스킬을 이 화면에서 쓸 수 없으면 짚지 않은 말과 같다. 「공지 하나 써 줘」·「회의록 써 줘」가 문서 편집 화면의 스킬로 읽혀 문서 스킬도 고치기 스킬도 건너뛰고 에이전트로 갔다(mixV5 vs-v24 14.6 Alt).
+    const free = !matched || (ruled && !intent) || matched === "form-response-draft" || matched === "assessment-grade" || Boolean(dispatched?.byDoc);
     const dropLost = (lost) => dropCard(prepared.ctx?.academyId, lost.confirmation?.id);
     const small = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
     // 일정·알림·설정은 그 자리에서 확인 카드 한 장으로 끝낸다(quickDelegate.js). 챗봇은 이 스킬만 돌려 보고, 맡지 않으면 「에이전트로」를 묻는다.
