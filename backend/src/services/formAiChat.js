@@ -10,6 +10,7 @@ import {
 } from "../models/index.js";
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
+import { withStudentNamesHidden } from "./studentNameScope.js";
 import { SKILL_IDS, executeAssessmentGradeSkill } from "./aiSkills.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import {
@@ -694,15 +695,17 @@ const callFormAi = async (academyId, academy, user, systemInstruction, messages)
   const profile = FEATURE_PROFILES.formAiChat || FEATURE_PROFILES.chat;
 
   try {
-    const { text, tokenUsage } = await generateText({
-      provider,
-      apiKey: academy.aiApiKey,
-      model: modelName,
-      systemInstruction,
-      messages,
-      temperature: profile.temperature,
-      maxTokens: profile.maxTokens,
-    });
+    const { text, tokenUsage } = await withStudentNamesHidden(academyId, () =>
+      generateText({
+        provider,
+        apiKey: academy.aiApiKey,
+        model: modelName,
+        systemInstruction,
+        messages,
+        temperature: profile.temperature,
+        maxTokens: profile.maxTokens,
+      })
+    );
     const safeText = maskSensitiveText(text || "").text;
     logAIUsage(academyId, {
       user,
@@ -838,19 +841,21 @@ export const sendFormAiChatMessage = async ({
   let tokenUsage;
   let payload;
   if (isGradeSkill) {
-    const graded = await executeAssessmentGradeSkill({
-      academyId,
-      user,
-      academy,
-      school,
-      season,
-      context: {
-        formId: String(form._id),
-        rowId: String(row._id),
-        respondentPreview: true,
-      },
-      message: safeUserText,
-    });
+    const graded = await withStudentNamesHidden(academyId, () =>
+      executeAssessmentGradeSkill({
+        academyId,
+        user,
+        academy,
+        school,
+        season,
+        context: {
+          formId: String(form._id),
+          rowId: String(row._id),
+          respondentPreview: true,
+        },
+        message: safeUserText,
+      })
+    );
     text = formatAssessmentGradeChatText(form, graded.draft);
     payload = buildAssessmentGradeChatPayload(form, graded.draft);
     tokenUsage = graded.tokenUsage;
