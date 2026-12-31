@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-90dba78afc1b2bf7 -->
+<!-- guide-source-ko: sha256-6c1b91752ece2934 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -70,7 +70,7 @@ Each question in the “Form” tab has a type. There are more than twenty, so s
 | Documents | Info document, Response document | An info document is for reading. A response document is a form to fill in and send back. |
 | People | User picker, Approval, Circulation | Approval and circulation are covered in [Approvals](approval.md). |
 | Money and numbers of people | Bank account, Counter | A counter sets how many requests you will take in all. |
-| A conversation | AI chatbot | Talks with students within the instructions and materials you give it. Only teachers who can use AI see it. |
+| A conversation | AI chatbot | Talks with students within the instructions and materials you give it. Only teachers who can use AI see it. You can also write what students not using AI do instead. |
 
 ### Limit the dates people can choose
 

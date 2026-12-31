@@ -58,6 +58,19 @@ export const resolveAiRolePermission = (
   return useSchoolPerm ? !!schoolPerm?.student : !!seasonPerm?.student;
 };
 
+/** 활동 안의 AI 챗봇을 쓸 수 있는지(서버 services/aiPermission.js isFormChatAllowed와 같은 규칙) */
+export const canUseFormAiChat = (
+  school?: SchoolLike | null,
+  role?: string | null,
+  userId?: string | null
+) => {
+  if (school?.aiEnabled === false || school?.academyFeatures?.aiEnabled === false) return false;
+  const permission = school?.aiConfig?.permission;
+  const exception = findAiPermissionException(permission?.exceptions, userId);
+  if (exception) return !!exception.isAllowed;
+  return role !== "student" || permission?.formChat !== false;
+};
+
 /** 네비 Alter 아이콘 표시 여부 */
 export const canShowAlter = (
   school?: SchoolLike | null,

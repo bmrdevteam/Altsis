@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-0edcbd040d5324ec -->
+<!-- guide-source-ko: sha256-e4e9ab60fc3a8ae8 -->
 # Alter for students
 
 This opens Alter on students' screens too. It is not the same Alter that teachers have. Students use it to add their own events and reminders, and to ask how to use Altsis.
@@ -64,9 +64,9 @@ The “AI chatbot” question a teacher puts in an activity is a different featu
 | Where it opens | The star button at the top of the screen | A question in that activity |
 | What it does | Events, reminders, how to use Altsis | A conversation the teacher prepared for that activity |
 | Who sees the conversation | Only the student | The student and the course teacher |
-| How to turn it on | Turn on both “Student mode” and “Student”. | It works if AI is on for the school. |
+| How to turn it on | Turn on both “Student mode” and “Student”. | Turn on “Activity chatbot for students”. |
 
-If you have decided not to open AI to students yet, agree with your teachers not to use chatbot questions in activities either ([Activities](forms.md)).
+The two switches do not follow each other. If you have decided not to open AI to students yet, turn both off. A student listed as “Not allowed” under “Exceptions” uses neither Alter nor the chatbot in an activity ([Activities](forms.md)).
 
 ## Common questions
 
