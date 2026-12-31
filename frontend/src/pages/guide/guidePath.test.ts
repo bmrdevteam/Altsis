@@ -145,7 +145,7 @@ describe("rewriteGuideMarkdownLinks", () => {
       allowed,
       "/ac1/sch1/guide"
     );
-    expect(out).toBe("[승인](/ac1/sch1/guide/learn#approve) [기능](/ac1/sch1/guide/features)");
+    expect(out).toBe("[승인](/guide/learn#approve) [기능](/guide/features)");
   });
 });
 

@@ -1,9 +1,9 @@
 /** Altsis 페이지: 안내 자리에서 열리고, 강좌·기능·새 소식을 찾아볼 수 있다. */
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "i18n";
-import { LegacyRedirect } from "routes/redirects";
+import { HideOnPublicApp, LegacyRedirect } from "routes/redirects";
 import { guideHref } from "pages/guide/guidePath";
 import GuidePlace from "./GuidePlace";
 import { NEWS } from "./news.generated";
@@ -36,6 +36,9 @@ const Where = () => {
 const open = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
+      <HideOnPublicApp>
+        <p>앱의 메뉴</p>
+      </HideOnPublicApp>
       <Routes>
         <Route index element={<LegacyRedirect />} />
         <Route path="login" element={<p>아카데미 고르기</p>} />
@@ -77,14 +80,14 @@ describe("첫 페이지", () => {
 
   test("문서 안의 링크는 그 틀에서 온 것만, 정해 둔 자리로만 연다", async () => {
     get.mockResolvedValue({ status: 200, data: page("글", "<script>1</script>") });
-    open("/bmr/hs/guide");
+    open("/guide");
     const frame = (await screen.findByTitle(/^Altsis/)) as HTMLIFrameElement;
     const say = (data: unknown, source: unknown = frame.contentWindow) => act(() => void window.dispatchEvent(new MessageEvent("message", { data, source: source as Window })));
     say({ altsisSiteGo: "/guide/news" }, window);
     say({ altsisSiteGo: "/owner/platform" });
-    expect(where()).toBe("/bmr/hs/guide");
+    expect(where()).toBe("/guide");
     say({ altsisSiteGo: "/guide/learn#signup" });
-    expect(where()).toBe("/bmr/hs/guide/learn#signup");
+    expect(where()).toBe("/guide/learn#signup");
   });
 
   test("맨 앞 주소는 안내를 거치지 않고 로그인으로 간다", () => {
@@ -104,10 +107,35 @@ test("문서를 가리키는 주소는 전처럼 안내 문서를 연다", () =>
   expect(screen.getByText("안내 문서 화면")).toBeInTheDocument();
 });
 
+describe("로그인한 사람", () => {
+  beforeEach(() => void (mockUser = { academyId: "bmr", auth: "member" }));
+
+  test.each(["/guide", "/guide/learn", "/guide/news"])("Altsis 페이지(%s)는 앱의 메뉴 없이 열리고, 앱으로 돌아가는 단추가 있다", async (path) => {
+    get.mockResolvedValue({ status: 200, data: page("글") });
+    await act(async () => void open(path));
+    expect(screen.queryByText("앱의 메뉴")).toBeNull();
+    expect(screen.getByRole("link", { name: "앱 열기" })).toHaveAttribute("href", "/");
+  });
+
+  test.each(["/guide?doc=", "/bmr/hs/guide?doc=user-guide"])("안내 문서(%s)는 앱 안에서 연다", (path) => {
+    open(path);
+    expect(screen.getByText("앱의 메뉴")).toBeInTheDocument();
+    expect(screen.getByText("안내 문서 화면")).toBeInTheDocument();
+  });
+
+  test("학교 안의 안내 주소는 문서를 열고, 전에 쓰던 Altsis 페이지 주소는 따로 열리는 그 쪽으로 간다", () => {
+    open("/bmr/hs/guide");
+    expect(where()).toBe("/bmr/hs/guide?doc=");
+    cleanup();
+    open("/bmr/hs/guide/learn#signup");
+    expect(where()).toBe("/guide/learn#signup");
+  });
+});
+
 test("위쪽 메뉴의 「안내 문서」는 전부터 있던 문서를 연다", () => {
-  open("/bmr/hs/guide/news");
+  open("/guide/news");
   fireEvent.click(screen.getByRole("link", { name: "안내 문서" }));
-  expect(where()).toBe("/bmr/hs/guide?doc=");
+  expect(where()).toBe("/guide?doc=");
   expect(screen.getByText("안내 문서 화면")).toBeInTheDocument();
 });
 
@@ -136,9 +164,9 @@ describe("따라 하기", () => {
   });
 
   test("자세한 글은 기능과 안내 문서로 이어진다", () => {
-    open("/bmr/hs/guide/learn#syllabus");
-    expect(screen.getByRole("link", { name: "수업 개설" })).toHaveAttribute("href", "/bmr/hs/guide/features#course");
-    expect(screen.getByRole("link", { name: "수업 관리" }).getAttribute("href")).toMatch(/^\/bmr\/hs\/guide\?doc=user-guide/);
+    open("/guide/learn#syllabus");
+    expect(screen.getByRole("link", { name: "수업 개설" })).toHaveAttribute("href", "/guide/features#course");
+    expect(screen.getByRole("link", { name: "수업 관리" }).getAttribute("href")).toMatch(/^\/guide\?doc=user-guide/);
   });
 });
 

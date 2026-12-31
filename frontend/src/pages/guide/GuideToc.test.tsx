@@ -11,9 +11,9 @@ const toc = [
 ];
 
 const onPick = jest.fn();
-const at = (docKey: string) => (
+const at = (docKey: string, inApp = false) => (
   <MemoryRouter>
-    <GuideToc base="/guide" toc={toc} docKey={docKey} onPick={onPick} />
+    <GuideToc inApp={inApp} toc={toc} docKey={docKey} onPick={onPick} />
   </MemoryRouter>
 );
 const button = (name: string) => screen.queryByRole("button", { name });
@@ -71,4 +71,13 @@ test("넓은 화면에서는 모두 펼쳐 두고, 가이드 이름은 그 가�
   expect(button("출석부")).toBeInTheDocument();
   press("관리자 가이드");
   expect(onPick).toHaveBeenCalledWith("admin-guide/README.md");
+});
+
+test("앱 안에서는 Altsis 페이지를 새 창으로 연다. 로그인하기 전에는 그 자리에서 연다", () => {
+  const { rerender } = render(at("INDEX.md", true));
+  const link = () => screen.getByRole("link", { name: "Altsis 페이지" });
+  expect(link()).toHaveAttribute("href", "/guide");
+  expect(link()).toHaveAttribute("target", "_blank");
+  rerender(at("INDEX.md"));
+  expect(link()).not.toHaveAttribute("target");
 });

@@ -55,7 +55,7 @@ const AltsisShell = ({ base, page, title, framed = false, children }: Props) => 
   }, [page, hash]);
 
   return (
-    <div className={`${style.shell} ${currentUser ? "" : style.shell_full} ${framed ? style.shell_framed : ""} ${page ? "" : style.shell_home}`}>
+    <div className={`${style.shell} ${framed ? style.shell_framed : ""} ${page ? "" : style.shell_home}`}>
       <div className={style.bar}>
         <Link className={style.brand} to={pageHref(base)}>
           <span className={style.mark} aria-hidden="true">
@@ -67,11 +67,9 @@ const AltsisShell = ({ base, page, title, framed = false, children }: Props) => 
           <PageLinks base={base} current={page} />
           <Link to={guideHref(base, "INDEX.md")}>{i18n.t("pages:altsis.docs")}</Link>
         </nav>
-        {!currentUser && (
-          <Link className={style.login} to="/login">
-            {i18n.t("common:login.signIn")}
-          </Link>
-        )}
+        <Link className={style.login} to={currentUser ? "/" : "/login"}>
+          {i18n.t(currentUser ? "pages:altsis.openApp" : "common:login.signIn")}
+        </Link>
       </div>
       <div ref={body} className={style.body}>
         {children}
