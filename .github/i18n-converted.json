@@ -45,7 +45,6 @@
     "frontend/src/pages/boards/altBoard/FormAiChatField.tsx",
     "frontend/src/pages/boards/altBoard/BoardChatTab.tsx",
     "frontend/src/pages/boards/altBoard/BoardChatMemberSidebar.tsx",
-    "frontend/src/pages/boards/altBoard/BoardDMPanel.tsx",
     "frontend/src/pages/boards/altBoard/BoardChatThreadPanel.tsx",
     "frontend/src/pages/boards/altBoard/BoardTeamRoomMembersModal.tsx",
     "frontend/src/pages/boards/altBoard/BoardTeamRoomCreateModal.tsx",
