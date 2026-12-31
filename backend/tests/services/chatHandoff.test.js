@@ -11,7 +11,7 @@ describe("화면을 열라는 말", () => {
   const answer = { text: "가는 길", links: [{ kind: "page", title: "수업", path: "/courses" }, { kind: "guide", title: "안내: 출석부", path: "/guide" }] };
 
   test("답이 읽은 안내의 화면을 연다", () => {
-    for (const message of ["출석부 화면 열어 줘", "평가 입력 화면 열어줘", "출석부 페이지 열어 줘"]) {
+    for (const message of ["출석부 화면 열어 줘", "평가 입력 화면 열어줘"]) {
       expect(openAsked(answer, message).open).toMatchObject({ path: "/courses", skill: "" });
       expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();
     }

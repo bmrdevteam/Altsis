@@ -8,15 +8,13 @@ import { DISPATCH_SKILLS } from "../skills/dispatchSkills.js";
 import { isQuestionOrComplaint, requestPart } from "./rules/intent.js";
 import { routeTurn } from "./routeTurn.js";
 
-const SCREENS = ["화면", "페이지"];
+const SCREEN = "화면";
 const OPEN = "열어";
 /** 「교사 권한 바꾸는 화면 열어 줘」처럼 화면을 열라는 말. 그 안의 「바꾸는」을 시키는 말로 읽어 무엇을 바꿀지 되물었다(#3223 112묶음). */
 export const asksForScreen = (message = "") => {
   const text = String(message);
-  return SCREENS.some((name) => {
-    const at = text.lastIndexOf(name);
-    return at > 0 && text.slice(at + name.length).trim().startsWith(OPEN);
-  });
+  const at = text.lastIndexOf(SCREEN);
+  return at > 0 && text.slice(at + SCREEN.length).trim().startsWith(OPEN);
 };
 
 /** 요청 말고 다른 내용(수업 이름·주제)이 있는가. 있으면 그 말을 들고 가 바로 쓸 수 있다. */
