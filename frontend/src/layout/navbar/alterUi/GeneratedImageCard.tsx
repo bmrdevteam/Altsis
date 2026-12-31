@@ -5,6 +5,7 @@ import { itemPath } from "components/drive/driveView";
 import useDriveEnabled from "components/drive/useDriveEnabled";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
+import { accountSession } from "utils/accountStorage";
 import AnswerIcon from "./answerIcons";
 import { imageFile, saveImageToDrive, type TGeneratedImage } from "./generatedImageFile";
 import ToneCard, { toneClass } from "./ToneCard";
@@ -18,14 +19,19 @@ type Props = TGeneratedImage & {
   onAgain?: () => void;
 };
 
+/** 이 탭에서 이 그림을 어디에 저장했는지. 창을 닫았다 열어도 「드라이브에 저장」으로 돌아가 같은 파일을 또 만들지 않게 한다. */
+const savedKey = (fileKey = "") => `alter.image.saved:${fileKey}`;
+
 const SaveImage = (image: TGeneratedImage) => {
   const navigate = useAppNavigate();
-  const [savedId, setSavedId] = useState("");
+  const [savedId, setSavedId] = useState(() => accountSession.getItem(savedKey(image.fileKey)) || "");
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     try {
-      setSavedId((await saveImageToDrive(image)).id);
+      const { id } = await saveImageToDrive(image);
+      accountSession.setItem(savedKey(image.fileKey), id);
+      setSavedId(id);
     } catch (err) {
       ALERT_ERROR(err);
     } finally {

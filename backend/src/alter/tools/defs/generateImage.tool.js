@@ -179,7 +179,7 @@ export default defineTool({
             alt,
             key: String(result.key || "").slice(0, 500),
             mimeType: String(result.mimeType || "image/png").slice(0, 100),
-            name: "생성된 이미지",
+            name: alt, // 다시 연 대화의 그림 이름과 저장할 파일 이름
           },
         ],
         sourceUrls: [url],
