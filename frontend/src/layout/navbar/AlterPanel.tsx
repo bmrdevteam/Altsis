@@ -1852,7 +1852,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const runSkill = async (
     skill: TAlterSkillId,
     userText: string,
-    opts: { resentAfterCut?: boolean; resumeCardId?: string; aiTask?: TAiTaskMode | null; notice?: TAlterNotice; files?: TAlterAttachment[] } = {}
+    opts: { resentAfterCut?: boolean; conversationId?: string | null; resumeCardId?: string; aiTask?: TAiTaskMode | null; notice?: TAlterNotice; files?: TAlterAttachment[] } = {}
   ): Promise<void> => {
     if (agentOff && skill === "agent" && !opts.resumeCardId) return runSkill("chat", userText, opts); // 허락한 카드의 남은 단계만 에이전트가 끝낸다
     const files = opts.files || sourceAttachments; // 다시 시도는 처음 보낸 첨부를 그대로 쓴다
@@ -2174,7 +2174,8 @@ const AlterPanel = ({ onClose }: Props) => {
     const showError = (message: string) => {
       if (onScreen()) setError(message);
     };
-    let runConversationId: string | null = conversationId;
+    // 저절로 다시 보내는 턴은 앞 턴의 화면 값을 그대로 물고 있어, 그 사이 생긴 대화를 따로 받는다(안 받으면 대화가 하나 더 생겼다).
+    let runConversationId: string | null = opts.conversationId || conversationId;
     const showConversation = (id: string) => {
       runConversationId = id;
       const onView = view.conversation(id, (cid) => {
@@ -2348,7 +2349,7 @@ const AlterPanel = ({ onClose }: Props) => {
               .join("\n\n"),
           },
           autoDetectSkill: false,
-          conversationId,
+          conversationId: runConversationId,
           persist: true,
           turnId,
           ...customSkillRequestFields(skill, pickedCustomSkill),
@@ -2503,9 +2504,9 @@ const AlterPanel = ({ onClose }: Props) => {
         }
         const next = cutTurnNext({
           recovered,
-          // 에이전트·검색 턴도 저장은 확인 카드를 눌러야만 일어나므로(서버 defineTool 계약) 끊긴 턴을 다시 보내도
+          // 챗봇·에이전트·검색 턴도 저장은 확인 카드를 눌러야만 일어나므로(서버 defineTool 계약) 끊긴 턴을 다시 보내도
           // 같은 쓰기가 두 번 실행되지 않는다. #902: 배포 재시작으로 끊긴 첫 요청이 다시 시도하면 바로 성공했다.
-          sideEffectFree: isDraftPrepSkill(skill) || skill === "agent" || skill === "search",
+          sideEffectFree: isDraftPrepSkill(skill) || ["chat", "agent", "search"].includes(skill),
           alreadyResent: !!opts.resentAfterCut,
         });
         if (next === "resend") {
@@ -2557,7 +2558,7 @@ const AlterPanel = ({ onClose }: Props) => {
       cancelledByUserRef.current = false;
       if (resendAfterCut) {
         // 떠나 있으면 보관함을 그대로 두어 다시 보낸 턴도 그 대화에 쌓이게 한다.
-        window.setTimeout(() => void runSkill(skill, userText, { resentAfterCut: true, files: pendingAttachments }), 0);
+        window.setTimeout(() => void runSkill(skill, userText, { resentAfterCut: true, conversationId: runConversationId, files: pendingAttachments }), 0);
       } else {
         finishRun(runConversationId);
       }
