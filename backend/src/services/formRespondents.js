@@ -2,7 +2,7 @@
  * 활동 응답 대상 셈. altForms.js가 커서(파일 크기 기준선) 따로 둔다.
  */
 
-import { AltSheetRow } from "../models/index.js";
+import { AltSheetRow, User } from "../models/index.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
 import { isAccessListCustom, resolveFormMemberUsers } from "./altForms.js";
 
@@ -69,4 +69,17 @@ export const tallySubmissions = async (academyId, form, board) => {
     .select("_respondent _respondentId _respondentName _submittedAt")
     .lean();
   return tallyRows(ids, rows);
+};
+
+/**
+ * 고른 사람(userIds) 가운데 이 활동을 아직 내지 않은 응답 대상. 응답 요청 알림을 받을 사람이다.
+ * @returns {Promise<{ user: unknown, userId: string, userName: string }[]>}
+ */
+export const missingAmong = async (academyId, form, board, userIds) => {
+  const { missingIds } = await tallySubmissions(academyId, form, board);
+  const users = await User(academyId)
+    .find({ _id: { $in: missingIds }, userId: { $in: userIds } })
+    .select("_id userId userName")
+    .lean();
+  return users.map(({ _id, userId, userName }) => ({ user: _id, userId, userName }));
 };

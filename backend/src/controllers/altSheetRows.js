@@ -35,7 +35,7 @@ import {
   releaseCounterKeys,
   rowCounterKeys,
 } from "../services/dupCounters.js";
-import { tallySubmissions } from "../services/formRespondents.js";
+import { missingAmong, tallySubmissions } from "../services/formRespondents.js";
 import { resolveSheetRowListAccess, scalarFieldFilters } from "../services/sheetRowListAccess.js";
 import { hasSubmittedForReveal } from "../services/quizReveal.js";
 import { forgetAttempt, settleExpiredAttempts } from "../services/quizExam.js";
@@ -1649,7 +1649,7 @@ export const findSubmissionStatus = async (req, res) => {
 /**
  * @memberof APIs.AltSheetRowAPI
  * @function CAltSheetRowSendReminder API
- * @description 미제출자에게 알림 발송
+ * @description 미제출자에게 알림 발송. 보낸 명단에서 이 활동의 응답 대상 중 아직 안 낸 사람에게만 간다
  */
 export const sendReminder = async (req, res) => {
   try {
@@ -1671,16 +1671,7 @@ export const sendReminder = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const users = await User(req.user.academyId)
-      .find({ userId: { $in: req.body.userIds } })
-      .select("_id userId userName")
-      .lean();
-
-    const toUserList = users.map((u) => ({
-      user: u._id,
-      userId: u.userId,
-      userName: u.userName,
-    }));
+    const toUserList = await missingAmong(req.user.academyId, form, board, req.body.userIds);
 
     if (toUserList.length === 0) {
       return res.status(200).send({ sent: 0 });
