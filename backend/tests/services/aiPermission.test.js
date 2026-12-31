@@ -1,4 +1,4 @@
-import { aiPermissionOf, hasSchoolAiPermissionAuthority, hasSchoolSkillConfig, isAiRoleAllowed } from "../../src/services/aiPermission.js";
+import { aiPermissionOf, hasSchoolAiPermissionAuthority, hasSchoolSkillConfig, isAiRoleAllowed, isFormChatAllowed } from "../../src/services/aiPermission.js";
 
 const schoolWith = (permission, skills) => ({ aiConfig: { permission, ...(skills ? { skills } : {}) } });
 const seasonWith = (permission) => ({ aiSettings: { permission } });
@@ -34,5 +34,24 @@ describe("학교 AI 역할 권한", () => {
     expect(isAiRoleAllowed(schoolWith({ teacher: false, exceptions }), null, "teacher", { _id: "u1" })).toBe(true);
     expect(isAiRoleAllowed(schoolWith({ teacher: true, exceptions }), null, "teacher", { userId: "deny" })).toBe(false);
     expect(isAiRoleAllowed(schoolWith({ teacher: true, exceptions }), null, "teacher", {})).toBe(true);
+  });
+});
+
+describe("활동 안의 AI 챗봇", () => {
+  test("값이 없는 학교는 학생에게 열려 있고, 끄면 학생만 막힌다", () => {
+    expect(isFormChatAllowed(schoolWith({ student: false }), "student")).toBe(true);
+    expect(isFormChatAllowed(schoolWith({ formChat: true }), "student")).toBe(true);
+    expect(isFormChatAllowed(schoolWith({ student: true, formChat: false }), "student")).toBe(false);
+    expect(isFormChatAllowed(schoolWith({ formChat: false }), "teacher")).toBe(true);
+    expect(isFormChatAllowed(schoolWith({ formChat: false }), null)).toBe(true);
+  });
+
+  test("예외 목록이 스위치보다 먼저다", () => {
+    const exceptions = [
+      { user: "u1", userId: "yes", isAllowed: true },
+      { user: "u2", userId: "no", isAllowed: false },
+    ];
+    expect(isFormChatAllowed(schoolWith({ formChat: false, exceptions }), "student", { _id: "u1" })).toBe(true);
+    expect(isFormChatAllowed(schoolWith({ formChat: true, exceptions }), "student", { userId: "no" })).toBe(false);
   });
 });

@@ -51,7 +51,7 @@ UI에서의 Alter 사용법은 [사용자 가이드 — Alter](../user-guide/cha
 
 ## 양식 AI 챗봇 (`aiChat` 항목)
 
-활동 양식 안의 학생용 챗봇입니다. 상단바 Alter와 분리되어 있으며, 학생 전역 AI 권한(`permission.student`)은 필요 없습니다. 교사가 양식에 항목을 추가할 때는 교사 AI 권한이 필요합니다. 대화 열람은 양식 응답을 볼 수 있는 교사(admin/writer)만 가능하고, `shareResponses`여도 다른 학생에게는 비공개입니다.
+활동 양식 안의 학생용 챗봇입니다. 상단바 Alter와 분리되어 있으며, 학생 전역 AI 권한(`permission.student`)은 필요 없고 학교의 `aiConfig.permission.formChat`을 따릅니다. 값이 없으면 켜진 것이고, 새 학교는 `false`로 시작합니다. 예외 목록(`permission.exceptions`)이 먼저입니다. 챗봇이 닫힌 사람은 필수 항목이어도 대화 없이 제출할 수 있고, 화면은 그 답을 `{ withoutAi: true }`로 적습니다. 교사가 양식에 항목을 추가할 때는 교사 AI 권한이 필요합니다. 대화 열람은 양식 응답을 볼 수 있는 교사(admin/writer)만 가능하고, `shareResponses`여도 다른 학생에게는 비공개입니다.
 
 > **라우트 파일**: `backend/src/routes/altForms.js`  
 > **컨트롤러**: `backend/src/controllers/formAiChat.js`  
@@ -59,7 +59,7 @@ UI에서의 Alter 사용법은 [사용자 가이드 — Alter](../user-guide/cha
 
 | 메서드 | 경로 | 설명 | 권한 |
 |--------|------|------|------|
-| `POST` | `/api/alt-forms/:_id/ai-chat/messages` | 학생 메시지 전송 + AI 응답. `{ fieldId, content, rowId?, season? }` | 양식 응답자 + 학교 AI on |
+| `POST` | `/api/alt-forms/:_id/ai-chat/messages` | 학생 메시지 전송 + AI 응답. `{ fieldId, content, rowId?, season? }` | 양식 응답자 + 학교 AI on + 활동 챗봇 열림 |
 | `GET` | `/api/alt-forms/:_id/ai-chat/sessions` | 세션 목록 (`fieldId`, `row` 쿼리). 행이 삭제된 세션도 포함하며 `responseDeleted`로 표시 | 본인 또는 `canViewAllRows` |
 | `GET` | `/api/alt-forms/:_id/ai-chat/sessions/:sessionId/messages` | 메시지 목록 | 본인 또는 `canViewAllRows` |
 | `DELETE` | `/api/alt-forms/:_id/ai-chat/sessions/:sessionId` | 세션·메시지 삭제. 연결된 행 요약도 지움 | `canViewAllRows` |

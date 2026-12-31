@@ -171,6 +171,8 @@ export type TSchoolAiConfig = {
     student: boolean;
     /** 학기에 등록되지 않은 구성원. 활성 학기가 없는 학교에서만 쓴다 */
     member?: boolean;
+    /** 학생의 활동 챗봇. 값이 없는 학교는 켜진 것이다 */
+    formChat?: boolean;
     exceptions?: TSchoolAiPermissionException[];
   };
   skills: Partial<Record<TAlterSkillId, TSchoolAiSkillConfig>>;

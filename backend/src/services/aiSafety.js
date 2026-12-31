@@ -6,3 +6,5 @@
 
 export { SENSITIVE_PATTERNS, maskSensitiveText, maskSensitiveObject } from "../alter/core/safety.js";
 export { toPublicAlterError } from "../alter/core/errors.js";
+// 가렸다 되돌린 이름 뒤의 조사(aiPrivacy.js). aiProvider가 읽는 길이라 가벼운 이 파일에 둔다.
+export { particle } from "../alter/core/particle.js";

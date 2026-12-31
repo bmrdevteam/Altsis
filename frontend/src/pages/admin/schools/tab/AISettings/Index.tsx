@@ -45,7 +45,7 @@ const SKILLS = [
 ] as const satisfies readonly TAlterSkillId[];
 
 const defaultAiConfig = (): TSchoolAiConfig => ({
-  permission: { teacher: false, student: false, exceptions: [] },
+  permission: { teacher: false, student: false, formChat: true, exceptions: [] },
   skills: {},
 });
 
@@ -60,7 +60,7 @@ const emptySkill = (): TSchoolAiSkillConfig => ({
   libraryItemIds: [],
 });
 
-type AiRole = "teacher" | "student" | "member";
+type AiRole = "teacher" | "student" | "member" | "formChat";
 
 type Props = {
   schoolData: TSchool;
@@ -94,6 +94,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
         teacher: !!nextConfig?.permission?.teacher,
         student: !!nextConfig?.permission?.student,
         member: !!nextConfig?.permission?.member,
+        formChat: nextConfig?.permission?.formChat !== false,
         exceptions: nextConfig?.permission?.exceptions || [],
       },
       skills: nextConfig?.skills || {},
@@ -129,7 +130,10 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
         params: { _id: schoolData._id },
         data: { permission },
       });
-      setAiConfig((prev) => ({ ...prev, permission: saved.permission }));
+      setAiConfig((prev) => ({
+        ...prev,
+        permission: { ...saved.permission, formChat: saved.permission.formChat !== false },
+      }));
       // 들고 있는 현재 학교도 다시 읽어, 권한을 켠 사람에게 Alter가 바로 보이게 한다(authContext).
       notifyAlterRefresh("school");
       alert(i18n.t("admin:email.saved"));
@@ -203,6 +207,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   const roles: [AiRole, string][] = [
     ["teacher", i18n.t("admin:ai.teacher")],
     ["student", i18n.t("admin:goals.student")],
+    ["formChat", i18n.t("admin:ai.formChat")],
     ...(isRunning ? [] : [["member", i18n.t("admin:ai.member")] as [AiRole, string]]),
   ];
 
