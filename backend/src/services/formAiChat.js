@@ -345,7 +345,9 @@ export const assertFormAiInfrastructure = async ({
  */
 export const assertFormAiChatOpen = async ({ viewer, ...params }) => {
   const academy = await assertFormAiInfrastructure(params);
-  if (!isFormChatAllowed(params.school, boardViewer(viewer).role, params.user)) throwHttp(403, PERMISSION_DENIED);
+  const { role } = boardViewer(viewer);
+  const closed = role === "student" && academy.studentAiClosed; // 테스트용 AI를 쓰는 학원(services/aiCredentials.js)
+  if (closed || !isFormChatAllowed(params.school, role, params.user)) throwHttp(403, PERMISSION_DENIED);
   return academy;
 };
 
