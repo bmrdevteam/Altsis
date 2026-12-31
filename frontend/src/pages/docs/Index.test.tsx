@@ -1,6 +1,6 @@
 /** 문서 화면: 역할과 양식의 허용 범위에 따라 보이는 단추·탭 */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter } from "react-router-dom";
 import { accountLocal, setStorageAccount } from "utils/accountStorage";
 import Docs from "./Index";
 
@@ -60,8 +60,9 @@ jest.mock("./IssueList", () => ({ __esModule: true, default: () => <div>발급�
 jest.mock("./RequestSheet", () => ({ __esModule: true, default: () => null }));
 
 const kid = (id: string, userName: string) => ({ _id: id, user: `u-${id}`, userId: id, userName, role: "student", grade: "1학년" });
-const page = (state?: object) => (
-  <MemoryRouter initialEntries={[{ pathname: "/docs", state }]}>
+const page = (state?: object, hash = "") => (
+  <MemoryRouter initialEntries={[{ pathname: "/docs", state, hash }]}>
+    <Link to="/docs#approvals">결재 바로가기</Link>
     <Docs />
   </MemoryRouter>
 );
@@ -171,6 +172,16 @@ describe("문서 화면", () => {
     mockTodo.mockRejectedValue(new Error("x"));
     await show({ docTab: "appr" });
     expect(screen.getByText("결재 목록")).toBeTruthy();
+  });
+
+  test("주소로 들어오거나 보던 중에 바로가기를 눌러도 결재 탭이 열린다", async () => {
+    const { unmount } = render(page(undefined, "#approvals"));
+    expect(await screen.findByText("결재 목록")).toBeInTheDocument();
+    unmount();
+    await show();
+    expect(screen.queryByText("결재 목록")).toBeNull();
+    fireEvent.click(screen.getByText("결재 바로가기"));
+    expect(await screen.findByText("결재 목록")).toBeInTheDocument();
   });
 
   test("학생: 본인 문서가 바로 열리고 검색·설정이 없다", async () => {

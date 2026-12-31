@@ -17,7 +17,7 @@ import FormIssuePopup from "pages/admin/forms/FormIssuePopup";
 import DocNumberPopup from "./DocNumberPopup";
 import DocFormPick from "./DocFormPick";
 import DocFormSelector from "./DocFormSelector";
-import { docTabsFor, TDocTab } from "./docTabs";
+import { docTabAsked, docTabsFor, TDocTab } from "./docTabs";
 import DocsSettingsMenu from "./DocsSettingsMenu";
 import docStyle from "./docIssue.module.scss";
 import IssueList from "./IssueList";
@@ -52,10 +52,12 @@ function Docs() {
   const [selectedFormIds, setSelectedFormIds] = useState<string[]>([]);
   /** 고른 학생(사람). 등록은 학기마다 다르므로 등록 대신 사람을 들고, 지금 학기의 등록은 아래에서 찾는다. */
   const [pickedUid, setPickedUid] = useState("");
-  const [tab, setTab] = useState<TDocTab>(() => {
-    const wanted = (location.state as { docTab?: TDocTab } | null)?.docTab;
-    return wanted || "live";
-  });
+  const [tab, setTab] = useState<TDocTab>(() => docTabAsked(location) || "live");
+  // 문서 화면을 보고 있을 때 알림이나 바로가기를 눌러도 그 탭으로 바뀐다.
+  useEffect(() => {
+    const asked = docTabAsked(location);
+    if (asked) setTab(asked);
+  }, [location]);
   const [approvalCount, setApprovalCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [requestOpen, setRequestOpen] = useState(false);
