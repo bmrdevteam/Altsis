@@ -179,6 +179,13 @@ describe("resolveAlterContext chat and agent", () => {
       ).rejects.toMatchObject({ status: 403, code: "PERMISSION_DENIED" });
     });
 
+    test("테스트용 AI를 쓰는 학원에서는 허용한 학생도 막히고 교사는 쓴다", async () => {
+      const academy = { studentAiClosed: true };
+      await expect(resolve(studentDeps({ academy }), true)).rejects.toMatchObject({ status: 403, code: "PERMISSION_DENIED" });
+      const open = await resolveAlterContext("demo", teacher, "season1", { runner: "chat", deps: chatDeps({ academy }), skipQuota: true });
+      expect(open.role).toBe("teacher");
+    });
+
     test("the switch alone is not enough: the season must allow students", async () => {
       await expect(resolve(studentDeps({ permission: { student: false } }), true)).rejects.toMatchObject({
         status: 403,

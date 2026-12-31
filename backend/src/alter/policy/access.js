@@ -187,7 +187,8 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
   }
   // 학생은 Alter 대화 입구만, 학원 소유자가 학생 모드를 켜고 학교 AI 권한에서 학생을 허용할 때 쓴다.
   // 다른 AI 기능(라이브러리, 양식 AI, MCP 등)은 allowStudent를 넘기지 않으므로 학생을 계속 막는다.
-  if (role === "student" && !(deps.allowStudent === true && academy.alterStudentModeEnabled === true)) {
+  // 테스트용 AI를 쓰는 학원에서는 학생에게 모두 닫는다(services/aiCredentials.js isStudentAiClosed).
+  if (role === "student" && (academy.studentAiClosed || !(deps.allowStudent === true && academy.alterStudentModeEnabled === true))) {
     throw new AlterError("PERMISSION_DENIED", 403, "권한이 없습니다.");
   }
   if (!isAiRoleAllowed(school, season, role, user)) {

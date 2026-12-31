@@ -127,6 +127,7 @@ import { isEmptyEval } from "utils/evaluationCsv";
 import { TAlterConversation } from "types/alterChat";
 import { TMyAiUsage } from "types/dashboard";
 import AiUsageBar from "components/ai/AiUsageBar";
+import StudentAiCare from "components/ai/StudentAiCare";
 import Button from "components/button/Button";
 import { getUsageMeter } from "utils/aiUsageMeter";
 import { FORM_RESPONSE_WRITABLE_TYPES } from "utils/formResponseDraft";
@@ -4818,6 +4819,7 @@ const AlterPanel = ({ onClose }: Props) => {
             </div>
           ) : null;
         })()}
+        {studentMode && <StudentAiCare />}
         <ChatInputBar
           bare composeChannel={ALTER_COMPOSE_CHANNEL}
           value={draft}
