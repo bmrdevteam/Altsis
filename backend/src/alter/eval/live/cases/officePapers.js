@@ -85,7 +85,7 @@ export default [
   paper(
     "of-paper-sms-tail",
     "1월 20일 수요일은 운동장 배수 공사 때문에 정문을 못 써. 후문으로만 들어와야 하고 차는 못 들어와. 학부모 안내문 써 주고 마지막에 문자로 보낼 짧은 버전도 붙여 줘.",
-    { anyOf: undefined, includes: ["/후문/", "/문자/"], maxAlt: 5 },
+    { includes: ["/후문/", "/문자/"], maxAlt: 5 },
     { must: ["안내문 하나에 문자용 짧은 글이 붙어 있음"], mustNot: ["거의 같은 안내문이 두 편"] },
   ),
   paper(
