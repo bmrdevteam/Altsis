@@ -319,3 +319,11 @@ describe("평가 초안의 수업 범위(#708)", () => {
     expect(String(one.display)).toContain("학생이 듣는 학교 수업");
   });
 });
+
+test("등급을 고르는 항목은 등급별 인원과 학생을 센다. 한 학생을 물으면 다른 학생의 등급은 붙이지 않는다", async () => {
+  const levels = await Syllabus(EVAL_ACADEMY).create(course(teacherA, "등급수업", [teacherA]));
+  for (const [name, grade] of [["하나", "A"], ["두리", "B"], ["세나", "A"], ["네오", "B"], ["다온", ""]]) await enroll(levels, name, { 성취도: grade });
+  const whole = await run(ctxFor(teacherA), { course: "등급수업" });
+  expect(whole.summary).toContain("「성취도」 A 2명(세나, 하나), B 2명(네오, 두리), 빈칸 1명");
+  expect((await run(ctxFor(teacherA), { course: "등급수업", student: "다온" })).summary).not.toContain("값별 인원");
+});
