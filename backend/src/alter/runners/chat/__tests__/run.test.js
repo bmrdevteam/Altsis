@@ -370,6 +370,19 @@ describe("먼저 받은 스킬이 넘기면 에이전트보다 다음 스킬이 
     const out = await ask(message, async ({ system }) => (system.includes("[이번 부탁]") ? say("<<<ANSWER>>>\n하린이는 26점입니다.") : say("<<<PASS>>>")));
     expect(out).toMatchObject({ text: "하린이는 26점입니다.", planMiss: "doc:pass@grading" });
   });
+
+  test("고치기 스킬이 넘긴, 앞 문서로 보낼 글을 쓰는 말은 대화 스킬이 쓴다", async () => {
+    const history = [
+      { role: "user", content: "회의록으로 정리해 줘. 신청서는 1월 11일에 나눠주고 버스비 48만원, 학생 32명." },
+      { role: "assistant", content: "회의록을 만들었습니다.\n[작성한 문서「학년 회의록」]\n# 학년 회의록\n- 봄 소풍은 4월 16일, 버스비 480,000원, 학생 32명" },
+    ];
+    const seen = [];
+    const message = "못 온 선생님께 톡으로 보낼 요약도 써 줘. 세 줄 안으로. 한 명에 얼마인지도 넣어 줘.";
+    const out = await runChatAgent({ ...teacher, message, history, planComplete: async (asked) => (seen.push(asked), asked.system.includes("[이번 부탁]") ? say("<<<ANSWER>>>\n소풍은 4월 16일입니다.") : say("<<<PASS>>>")), generate: async () => { throw new Error("에이전트가 돌면 안 된다"); } });
+    expect(out.text).toBe("소풍은 4월 16일입니다.");
+    expect(seen[0].system).toContain("<<<FIND>>>");
+    expect(JSON.stringify(seen.at(-1))).toContain("버스비 480,000원");
+  });
 });
 
 test.each(["공지 하나 써 줘. 내일 급식실 공사로 도시락을 가져와야 해.", "협의회 회의록 써 줘. 오늘 4시, 나랑 한 선생님 참석. 체육대회는 5월 7일로 정함."])("문서 화면이 아니면 「%s」도 문서 스킬이 먼저 받는다", async (message) => {

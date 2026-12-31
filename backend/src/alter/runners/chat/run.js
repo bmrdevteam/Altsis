@@ -20,7 +20,7 @@ import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { lastAssistantText } from "../../agent/historyText.js";
 import { withPlanUsage } from "../../agent/agentPlan.js";
 import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
-import { isQuestionOrComplaint } from "../../routing/rules/intent.js";
+import { asksToWrite, isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { dropCard } from "../../tools/lib/openCardRevise.js";
 import { findApp, writeApp } from "./appDelegate.js";
@@ -259,7 +259,9 @@ export const runChatAgent = (args = {}) =>
     }
     // 아무 스킬도 맡지 않은 말 가운데 준 말만으로 답이 되는 것(답장·피드백·질문·앞 답을 두고 묻는 말). 스킬이 하다 만 일과 찾아 읽어야 하는 일은 에이전트가 한다.
     // 수를 적어 준 상담 부탁(「30점 중 발표 18점, …. 학부모께 뭐라고 할까」)은 셈 스킬이 제 일이 아니라고 넘긴 뒤에 여기서 한 번 더 본다(vs-v22 10 Alt).
-    const talk = small && (!data || handed.miss === "doc:pass") && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate, given: given || handed.miss === "doc:told" }) : null;
+    // 앞 문서로 보낼 글을 쓰는 말(「못 온 선생님께 보낼 요약도 써 줘」)은 고치기 스킬이 넘긴 뒤 여기서 쓴다. 바탕이 앞 문서에 다 있으니 갈래로 막지 않는다(vs-v08 17.6 Alt).
+    const fromDoc = Boolean(open) && handed.miss === "doc:pass" && asksToWrite(message);
+    const talk = small && (!data || handed.miss === "doc:pass") && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate, given: given || fromDoc || handed.miss === "doc:told" }) : null;
     if (talk) {
       const { made, usage, miss } = await byDocSkill(() => workOnData({ prepared, skillGate: turned.skillGate, complete: small, data: talk }), true);
       if (made) return withPlanUsage({ ...made, ...(handed.miss ? { planMiss: handed.trail || handed.miss } : {}) }, handed.usage, "handoff");
