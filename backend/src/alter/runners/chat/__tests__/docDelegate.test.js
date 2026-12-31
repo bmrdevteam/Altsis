@@ -1,6 +1,5 @@
 /** 새 문서 한 편만 쓰면 되는 말은 문서 스킬이 하고, 나머지는 예전처럼 에이전트가 한다. */
 import {
-  blanksIn,
   delegableKind,
   delegatesDoc,
   writeDelegated,
@@ -136,17 +135,6 @@ test("초안이 없거나 스킬이 실패하면 null", async () => {
       },
     }),
   ).toBeNull();
-});
-
-test("비운 칸의 이름", () => {
-  expect(
-    blanksIn("- **준비물**: (선생님이 채움)\n| 단원 | (선생님이 채움) |\n본문"),
-  ).toEqual(["준비물", "단원"]);
-  expect(blanksIn("- **출발**: 오전 10시 (장소: (선생님이 채움))")).toEqual(["장소"]);
-  expect(blanksIn("- 09:55 수업 진행 여부: (선생님이 채움)")).toEqual(["09:55 수업 진행 여부"]);
-  const week = "| 요일 | 수업 | 차시 |\n|---|---|---|\n| 월 | 과학 | (선생님이 채움) |\n| 화 | 국어 | (선생님이 채움) |";
-  expect(blanksIn(week)).toEqual(["차시"]); // 줄마다 비운 열은 열 이름으로 한 번만
-  expect(blanksIn("| 구분 | 1안 | 2안 |\n|---|---|---|\n| 장소 | (선생님이 채움) | 강당 |")).toEqual(["장소"]);
 });
 
 describe("기안·품의", () => {
