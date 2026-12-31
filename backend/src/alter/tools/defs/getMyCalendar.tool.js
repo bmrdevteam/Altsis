@@ -13,7 +13,7 @@ import { isEditablePersonalEvent } from "../../../services/personalPlannerWrites
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { rangeError, readRangeLabel, wallParts, wallRangeEdge, wallStamp, zoneOpt } from "../lib/wallTime.js";
-import { agendaByDay, byDayLines, daysBetween, hasMultiDay } from "../lib/dayAgenda.js";
+import { agendaByDay, byDayLines, daysBetween, hasMultiDay, lessonsLine } from "../lib/dayAgenda.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { gateSelf, isStudentCtx } from "../lib/readGate.js";
@@ -151,6 +151,7 @@ export default defineTool({
         (school || []).map(projectSchool(ctx.user, schoolId, ctx))
       );
       const byDay = calendarByDay(items, wallParts(start, ctx).date, wallParts(end, ctx).date);
+      const lessons = lessonsLine(items);
       const titleLine = title ? `「${title}」 제목으로 찾은 ` : "";
       const cutLine = cut.length
         ? `. 이 기간 ${cut.join("·")} 일정이 많아 앞쪽 일부만 읽었습니다(뒤쪽 날짜가 빠졌을 수 있음). 찾는 일정이 안 보이면 없다고 하지 말고 기간을 좁히거나 title로 다시 찾으세요`
@@ -163,6 +164,7 @@ export default defineTool({
         count: items.length,
         ...(cut.length ? { truncated: true } : {}),
         ...(byDay ? { byDay } : {}),
+        ...(lessons ? { lessons: `${lessons}. 실제로 하는 수업을 물으면 시험·휴업·행사처럼 수업을 못 하는 일정과 겹친 수업은 더하지 말고 따로 적으세요.` } : {}),
         events: items,
       };
     } catch (err) {

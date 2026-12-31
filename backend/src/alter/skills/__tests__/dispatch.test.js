@@ -79,6 +79,8 @@ describe("dispatch confirmation", () => {
     expect(matchDispatchIntent("과제 기록을 근거로 멘토평가 작성해 줘")).toBe("evaluation-draft");
     // 새 활동을 만들라는 말은 그대로 활동 초안이다.
     expect(matchDispatchIntent("평가 활동 초안 만들어 줘")).toBe("activity-draft");
+    expect(matchDispatchIntent("봉사활동 안내문 초안 써 줘.")).not.toBe("activity-draft"); // 활동이 아니라 글이다(142묶음)
+    expect(matchDispatchIntent("이 활동 안내문 다듬어 줘")).toBe("activity-draft");
     expect(matchDispatchIntent("퀴즈 활동 초안 작성해 줘")).toBe("activity-draft");
     expect(matchDispatchIntent("활동 결과 채점해 줘")).toBe("assessment-grade");
   });
