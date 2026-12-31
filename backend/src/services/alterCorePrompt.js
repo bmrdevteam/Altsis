@@ -3,7 +3,7 @@
  * @description 안전·윤리·정체성·비유도·화면 맥락(사실). 학교 지침/스킬 포맷과 분리.
  */
 
-import { asksGuideTask } from "./alterGuideAsk.js";
+import { ALTER_GUIDE_REF_POLICY, asksGuideTask } from "./alterGuideAsk.js";
 import { normalizeGuidelines, PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { CHAT_DATA_BOUNDARY } from "./alterChatBoundary.js";
@@ -248,12 +248,6 @@ export const ALTER_LIBRARY_REF_POLICY = `「참고 자료」가 있으면 학교
 
 /** howto 모드: 참고는 보조, 제품 경로 안내 우선 */
 export const ALTER_LIBRARY_REF_POLICY_HOWTO = `「참고 자료」는 보조입니다. 참고에 없는 학교 내부 절차·규정은 추측하지 마세요. 다만 제품 사용 경로(화면·스킬·chat 도움)는 「Altsis 공식 안내」·「제품 경로」와 코칭 지침에 따라 안내하세요. 참고에 절차가 없다고 선생님 문의만으로 끝내지 마세요.`;
-
-/** 공식 안내 조각 — 제품 질문만. URL은 시스템이 붙임 */
-export const ALTER_GUIDE_REF_POLICY = `「Altsis 공식 안내」가 있으면 제품 사용법·메뉴·절차 질문에 그 문서를 우선 근거로 답하세요. 「제품 경로」와 안내가 다르면 안내 본문을 따르세요.
-현재 페이지 데이터(학생·평가·목록 등) 질문에는 공식 안내를 쓰지 마세요.
-안내에 없는 학교 내부 규정은 추측하지 마세요.
-본문에 URL·경로를 쓰지 마세요. 바로가기는 시스템이 붙입니다.`;
 
 /** pageType → 화면 유형 표시명 (사실 전달용, 행동 유도 없음) */
 export const PAGE_TYPE_LABELS = {

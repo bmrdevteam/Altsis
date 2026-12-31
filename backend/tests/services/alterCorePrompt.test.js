@@ -1,3 +1,4 @@
+import { ALTER_GUIDE_REF_POLICY } from "../../src/services/alterGuideAsk.js";
 import {
   ALTER_SAFETY_ETHICS,
   ALTER_NO_STEER,
@@ -5,7 +6,6 @@ import {
   ALTER_HOWTO_PRODUCT_NAV,
   ALTER_LIBRARY_REF_POLICY,
   ALTER_LIBRARY_REF_POLICY_HOWTO,
-  ALTER_GUIDE_REF_POLICY,
   ALTER_PAGE_DATA_POLICY,
   buildAlterChatPageContext,
   buildAlterChatPageData,
