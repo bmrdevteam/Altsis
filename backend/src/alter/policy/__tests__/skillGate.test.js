@@ -1,4 +1,5 @@
 import { resolveSkillMeta } from "../../core/skillMeta.js";
+import { ALTER_SAFETY_ETHICS } from "../../core/studentSafety.js";
 import { getCapability, listCapabilities } from "../../skills/catalog.js";
 import { createAgentTools } from "../../tools/registry.js";
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
@@ -327,6 +328,7 @@ describe("skill gate", () => {
         ].sort()
       );
       expect(system).toContain("학생 계정과 대화합니다");
+      expect(system).toContain(ALTER_SAFETY_ETHICS); // 활동 챗봇과 같은 위기 안내
       const off = await offered({});
       expect(off.names).not.toContain("create_calendar_event");
       expect(off.names).not.toContain("get_my_todos");
