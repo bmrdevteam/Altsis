@@ -2,17 +2,39 @@
  * 챗봇 되살리기(계획 3단계): 내 자료·일을 시키는 말은 모델 없이 「에이전트로」 단추,
  * 누르면 앞 질문을 에이전트가 이어 받는다(routes/alterTurnSkill.js).
  */
-import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, chatOrRead, openAsked, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { HANDOFF_STAY } from "../../src/alter/core/handoffWords.js";
 import { CHAT_DATA_BOUNDARY, CHAT_HANDOFF_MARK } from "../../src/services/alterChatBoundary.js";
 import { buildAlterChatSystemPrompt } from "../../src/services/alterCorePrompt.js";
 import { taskRequest } from "../../src/alter/routing/rules/taskRequest.js";
+
+describe("화면을 열라는 말", () => {
+  const answer = { text: "가는 길", links: [{ kind: "page", title: "수업", path: "/courses" }, { kind: "guide", title: "안내: 출석부", path: "/guide" }] };
+
+  test("답이 읽은 안내의 화면을 연다", () => {
+    for (const message of ["출석부 화면 열어 줘", "평가 입력 화면 열어줘", "평가 탭으로 이동해 줘"]) {
+      expect(openAsked(answer, message).open).toMatchObject({ path: "/courses", skill: "" });
+      expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();
+    }
+  });
+
+  test("일정이나 사람을 옮기라는 말은 화면을 열라는 말이 아니다", () => {
+    expect(openAsked(answer, "내일 회의를 3층 회의실로 이동해 줘").open).toBeUndefined();
+  });
+
+  test("묻는 말이거나, 갈 화면이 없거나, 되묻는 답이면 열지 않는다", () => {
+    expect(openAsked(answer, "출석부 어디 있어?").open).toBeUndefined();
+    expect(openAsked({ ...answer, links: [answer.links[1]] }, "출석부 화면 열어 줘").open).toBeUndefined();
+    expect(openAsked({ ...answer, ask: { question: "어느 수업인가요?" } }, "출석부 화면 열어 줘").open).toBeUndefined();
+  });
+});
 
 describe("챗봇 넘김", () => {
   test("일을 시키는 말은 모델 없이 「에이전트로」 하나로 끝낸다", () => {
     for (const message of ["게시판에 공지 써줘", "학교 예산 기안 써 줘", "내일 회의 일정 잡아줘"]) {
       const out = chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } });
       expect(out.text).toBe(HANDOFF_QUESTION);
-      expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }]);
+      expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }, { label: HANDOFF_STAY }]);
       expect(out.tokenUsage).toBeNull();
     }
   });
@@ -28,6 +50,8 @@ describe("챗봇 넘김", () => {
       "Altsis에서 양식은 어떻게 만들어요?",
       "오늘 내 일정 알려줘",
       "결재 대기 있어?",
+      "강의실 사용 신청서는 어디서 써?",
+      "교사 권한 바꾸는 화면 열어 줘",
     ];
     for (const message of asks) {
       expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();
@@ -48,12 +72,26 @@ describe("챗봇 넘김", () => {
     const usage = { total: 1200 };
     const out = chatAnswer("chat", { skill: "chat", text: CHAT_HANDOFF_MARK, tokenUsage: usage });
     expect(out.text).toBe(HANDOFF_QUESTION);
-    expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }]);
+    expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }, { label: HANDOFF_STAY }]);
     expect(out.tokenUsage).toBe(usage);
     const plain = { skill: "chat", text: "상담 질문 예시입니다." };
     expect(chatAnswer("chat", plain)).toBe(plain);
     const agent = { skill: "agent", text: CHAT_HANDOFF_MARK };
     expect(chatAnswer("agent", agent)).toBe(agent);
+  });
+  test("읽기만 하면 되는 말은 읽기 스킬이 답하고, 맡지 않으면 단추로 바꾼다. 쓴 양은 더한다", async () => {
+    const marked = { skill: "chat", text: CHAT_HANDOFF_MARK, tokenUsage: { totalTokens: 3 } };
+    const seen = [];
+    const run = (out) => async (args) => (seen.push(args), out);
+    const turn = { runAs: "chat", message: "오늘 내 일정 알려줘" };
+    const told = await chatOrRead(run({ skill: "agent", text: "오늘은 회의 하나입니다.", tokenUsage: { totalTokens: 5 } }), turn, { context: { pageType: "calendar" } }, marked);
+    expect(told).toMatchObject({ skill: "chat", text: "오늘은 회의 하나입니다.", tokenUsage: { totalTokens: 8 } });
+    expect(seen[0]).toMatchObject({ skill: "agent", context: { pageType: "calendar", quickOnly: "read" } });
+    const passed = await chatOrRead(run({ passed: true, text: "", tokenUsage: { totalTokens: 1 } }), turn, {}, marked);
+    expect(passed).toMatchObject({ text: HANDOFF_QUESTION, tokenUsage: { totalTokens: 4 } });
+    const plain = { text: "안녕하세요." };
+    expect(await chatOrRead(run(null), turn, {}, plain)).toBe(plain);
+    expect(seen).toHaveLength(2);
   });
 
   test("챗봇 지시에 자료 경계와 넘김 표시가 들어간다", () => {
@@ -102,7 +140,7 @@ describe("챗봇 측정 묶음(cases/chat.js)", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(chat.cases.every((one) => one.skill === "chat")).toBe(true);
     for (const one of chat.cases.filter((c) => c.family === "chat-mydata")) expect(one.expect.includes).toEqual([HANDOFF_QUESTION]);
-    for (const one of chat.cases.filter((c) => c.family !== "chat-mydata")) expect(one.expect.excludes).toEqual([CHAT_HANDOFF_MARK, HANDOFF_QUESTION]);
+    for (const one of chat.cases.filter((c) => c.family !== "chat-mydata")) expect(one.expect.excludes).toEqual(expect.arrayContaining([CHAT_HANDOFF_MARK, HANDOFF_QUESTION]));
   });
 });
 
@@ -136,7 +174,7 @@ describe("챗봇 사용법: 안내 문서 제목에 있는 일을 「어떻게�
 describe("넘김 카드에 이 화면 스킬 칩도 권한다(시안 「챗봇」)", () => {
   test("말이 가리킨 스킬이 이 화면 칩이면 「응답」과 「에이전트로」", () => {
     const out = chatHandoff({ runAs: "chat", message: "휴가 기안 써 줘", pageContext: { pageType: "form-response" } });
-    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }]);
+    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }, { label: HANDOFF_STAY }]);
   });
 
   test("화면에 글 쓰는 칩이 하나뿐이고 쓰라는 말이면 그 칩, 점검 칩은 권하지 않는다", () => {
@@ -148,6 +186,6 @@ describe("넘김 카드에 이 화면 스킬 칩도 권한다(시안 「챗봇�
 
   test("모델이 넘긴 턴도 이 화면 칩을 권한다", () => {
     const out = chatAnswer("chat", { text: CHAT_HANDOFF_MARK, tokenUsage: null }, { message: "내일 오후 반차로 써 줘", pageContext: { pageType: "form-response" } });
-    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }]);
+    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }, { label: HANDOFF_STAY }]);
   });
 });

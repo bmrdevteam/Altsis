@@ -79,6 +79,8 @@ describe("dispatch confirmation", () => {
     expect(matchDispatchIntent("과제 기록을 근거로 멘토평가 작성해 줘")).toBe("evaluation-draft");
     // 새 활동을 만들라는 말은 그대로 활동 초안이다.
     expect(matchDispatchIntent("평가 활동 초안 만들어 줘")).toBe("activity-draft");
+    expect(matchDispatchIntent("봉사활동 안내문 초안 써 줘.")).not.toBe("activity-draft"); // 활동이 아니라 글이다(142묶음)
+    expect(matchDispatchIntent("이 활동 안내문 다듬어 줘")).toBe("activity-draft");
     expect(matchDispatchIntent("퀴즈 활동 초안 작성해 줘")).toBe("activity-draft");
     expect(matchDispatchIntent("활동 결과 채점해 줘")).toBe("assessment-grade");
   });
@@ -353,6 +355,12 @@ describe("질문·불만은 규칙으로 스킬을 고르지 않는다 (2026-12-
     expect(matchDispatchIntent("이미지 말고 글로 작성해줘")).toBeNull();
   });
 
+  test("「지어내지 말고」는 불만이 아니라 조건이다", () => {
+    expect(matchDispatchIntent("2학년 과학 세특 빈 학생 초안 써 줘. 없는 일은 지어내지 말고")).toBe("evaluation-draft");
+    expect(matchDispatchIntent("세특 초안 써 줘. 추측하지는 말고 있는 자료만으로")).toBe("evaluation-draft");
+    expect(matchDispatchIntent("그림 만들지 말고 글로 작성해줘")).toBeNull();
+  });
+
   test("글을 써 달라는 요청은 이미지로 가지 않는다", () => {
     expect(matchDispatchIntent("가을 이미지가 떠오르는 시를 써줘")).toBeNull();
     expect(matchDispatchIntent("봄 소풍 일러스트 그려 줘")).toBe("generate_image");
@@ -423,6 +431,9 @@ describe("dispatch 문맥 단계", () => {
     const refused = await dispatchTurn({ skillId: "evaluation-draft", request: ctx.userMessage, skillGate: gate, ctx });
     expect(refused.confirmation.stage).toBe("before_apply");
     expect(refused.text).toBe("초안 평가 표에는 아직 넣지 않았습니다(권한 없음).");
+    registerDispatchExecutor("evaluation-draft", async () => ({ text: "초안\n\n- 가온: 본 것 ___", draft: { kind: "evaluation", csv: "x" } }));
+    const listed = await dispatchTurn({ skillId: "evaluation-draft", request: ctx.userMessage, skillGate: gate, ctx });
+    expect(listed.text).toBe("초안\n\n- 가온: 본 것 ___\n\n평가 표에는 아직 넣지 않았습니다(권한 없음)."); // 목록의 마지막 줄에 붙지 않는다
   });
 
   test("문맥 단계가 멈추면 실행기를 부르지 않고 그 말을 돌려준다", async () => {

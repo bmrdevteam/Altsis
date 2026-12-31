@@ -52,7 +52,7 @@
     "backend/src/services/altApps.js": 643,
     "backend/src/services/altForms.js": 1322,
     "backend/src/services/alterAgentProtocol.js": 845,
-    "backend/src/services/alterConversations.js": 884,
+    "backend/src/services/alterConversations.js": 880,
     "backend/src/services/alterCorePrompt.js": 552,
     "backend/src/services/alterExternalMcp.js": 397,
     "backend/src/services/alterGoogleOAuth.js": 403,
@@ -128,7 +128,6 @@
     "frontend/src/pages/boards/altBoard/ApprovalGroupSettings.tsx": 492,
     "frontend/src/pages/boards/altBoard/BoardChatContainer.tsx": 381,
     "frontend/src/pages/boards/altBoard/BoardChatTab.tsx": 959,
-    "frontend/src/pages/boards/altBoard/BoardDMPanel.tsx": 863,
     "frontend/src/pages/boards/altBoard/CombinationGenerator.tsx": 433,
     "frontend/src/pages/boards/altBoard/FormAiChatField.tsx": 829,
     "frontend/src/pages/boards/altBoard/PendingApprovalsPanel.tsx": 778,
@@ -162,7 +161,7 @@
     "frontend/src/pages/settings/tab/ThemeSettings.tsx": 368,
     "frontend/src/routes/RouterPage.tsx": 833,
     "frontend/src/utils/activityDraft.ts": 650,
-    "frontend/src/utils/alterChatSnapshot.ts": 656,
+    "frontend/src/utils/alterChatSnapshot.ts": 565,
     "frontend/src/utils/approvalLine.ts": 488
   }
 }

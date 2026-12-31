@@ -294,6 +294,12 @@
   "loading": "Loading...",
   "ai": {
     "feature": {
+      "agent": {
+        "label": "Agent",
+        "hint": "Looks through school data and does multi-step work for you. It uses a lot of Alt. When it is off, only Chatbot and the skills on each screen (documents, activities, responses, and so on) work. Student mode, scheduled runs, and external AI connections follow their own switches.",
+        "confirmOn": "Turn on Agent? People can then choose “Agent” in the Alter panel.",
+        "confirmOff": "Turn off Agent? The Alter panel will have only Chatbot and the skills on each screen, and custom skills will not work."
+      },
       "schedules": {
         "label": "Scheduled runs",
         "hint": "Runs Alter schedules made by teachers at the set times and on events. Event schedules need both this and \"Event schedules\" turned on. Off by default.",
@@ -324,6 +330,12 @@
         "confirmOn": "Turn on Alter direct messages? When a teacher asks, Alter makes a confirmation card for a message to someone registered this season, and sends it in the teacher's name when the teacher presses the card.",
         "confirmOff": "Turn off Alter direct messages? Alter no longer makes message cards."
       },
+      "dmRead": {
+        "label": "Read direct messages",
+        "hint": "When a teacher asks, Alter reads that teacher's direct messages and answers. What the other person wrote is also sent to the AI provider. Alter reads only the asking teacher's own one-to-one chats, not group or board chats. Not available to student accounts or scheduled runs. Off by default.",
+        "confirmOn": "Turn on reading direct messages? When a teacher asks, Alter reads that teacher's direct messages, and what the other person wrote is also sent to the AI provider. Please let staff and students know before you turn this on.",
+        "confirmOff": "Turn off reading direct messages? Alter will no longer read message contents."
+      },
       "gcal": {
         "label": "Google Calendar",
         "hint": "When a teacher connects their own Google Calendar under \"External connections\" in settings, Alter also reads those events and adds events after the confirmation card is pressed. It does not invite others or delete events. Not available to student accounts. Off by default.",
@@ -344,15 +356,15 @@
       },
       "webSearch": {
         "label": "Web search",
-        "hint": "A public web search tool. Off by default; chats, schedules and events call external search only when it is on. No limit on the number of searches; they count toward Alt usage.",
+        "hint": "Searches the public web. Off by default; chats, schedules and events call external search only when it is on. No limit on the number of searches; they count toward Alt usage.",
         "confirmOn": "Turn on web search? Teachers' public questions go out to the web search of the configured AI provider. Student contact details are removed, but it is off by default.",
-        "confirmOff": "Turn off web search? It is removed from the tool list right away."
+        "confirmOff": "Turn off web search? It stops being available right away."
       },
       "imageGen": {
         "label": "Image generation",
         "hint": "Makes one picture, in chat only. Off by default, and not made in schedules or events. 10 per user per day, up to 1024 in size. Real students or people are refused.",
         "confirmOn": "Turn on image generation? Pictures are made in chat only, not in schedules or events. Real students or people are refused. Off by default.",
-        "confirmOff": "Turn off image generation? It is removed from the tool list right away."
+        "confirmOff": "Turn off image generation? It stops being available right away."
       }
     },
     "provider": {
@@ -362,7 +374,7 @@
       "recommended": "Recommended for production",
       "testOnly": "Development and testing only",
       "geminiLabel": "Google Gemini (testing)",
-      "geminiNote": "Under Google's terms, the Gemini API cannot be used in services accessed by minors. Use it for testing only."
+      "geminiNote": "AI is closed to students. Google's terms do not allow it in services used by minors."
     },
     "notice": {
       "autoChanged": "'{{prev}}' is not available with this API key, so it was changed to '{{model}}' and saved.",
@@ -436,6 +448,7 @@
     "providerGuideLabel": "About AI providers",
     "providerGuide": "Choose the AI provider. Because students use this service, OpenAI or Anthropic is recommended for production.",
     "testTag": "Testing",
+    "testClosed": "Testing-only AI",
     "keyGuideLabel": "About the API key",
     "keyHintMasked": "Only part of the registered key is shown. For security, the full key cannot be viewed again.",
     "key": "API key",
@@ -516,20 +529,21 @@
       "model-router": "Model router",
       "call_external_tool": "External tool",
       "get_google_drive_file": "My Google Drive",
+      "read_direct_messages": "Read direct messages",
       "read_materials": "Read Drive",
-      "manage_drive": "Organize Drive",
+      "manage_drive": "Organize Drive files",
       "create_activity": "Create activity",
       "edit_activity": "Edit activity",
       "manage_board": "Manage board",
       "decide_approvals": "Process approvals",
       "remind_responses": "Response reminders",
-      "manage_course": "Course operations",
+      "manage_course": "Edit courses",
       "write_post": "Write board post",
       "read_board_posts": "Read board posts",
       "list_my_boards": "Board list",
       "comment_post": "Comment",
       "manage_post": "Manage board post",
-      "manage_form": "Admin forms",
+      "manage_form": "Manage forms",
       "get_season_setup": "Season setup status",
       "get_school_dashboard": "School dashboard",
       "manage_season": "Season setup",
@@ -547,7 +561,7 @@
       "delete_board": "Delete board",
       "read_form_responses": "Summarize responses",
       "submit_form_response": "Submit response",
-      "grade_responses": "Grading",
+      "grade_responses": "Save grading",
       "set_grading": "Grading method",
       "copy_activity": "Duplicate activity",
       "find_templates": "Find templates",
@@ -580,9 +594,9 @@
       "get_my_goals": "My goal progress",
       "get_pending_approvals": "Pending approvals",
       "find_my_form": "Find form",
-      "get_student_records": "Student records",
+      "get_student_records": "Read student records",
       "get_trigger_events": "Triggers",
-      "lookup_credit_rules": "Credit rules",
+      "lookup_credit_rules": "Find credit rules",
       "search_school_library": "School library",
       "write_document": "Write document",
       "make_web_app": "Make web app",
@@ -596,10 +610,10 @@
       "manage_schedule": "Schedules",
       "remember": "Save memory",
       "search_product_guide": "Product guide",
-      "search_school_data": "School data search",
+      "search_school_data": "Find school data",
       "send_direct_message": "Send direct message",
       "update_my_calendar_event": "Edit event",
-      "open_work": "Open work tools",
+      "open_work": "Open task",
       "use_skill": "Create",
       "web_search": "Web search"
     },
@@ -613,7 +627,7 @@
     "firstRequest": "First request",
     "step": "Step {{n}}",
     "count": "{{n}}",
-    "hint": "A record of Alter calling or refusing tools and skills. Questions, answers and student information are not stored. Records are kept until the end of the next school year and then deleted. Opening this screen is also recorded.",
+    "hint": "A record of what Alter did and refused to do. Questions, answers and student information are not stored. Records are kept until the end of the next school year and then deleted. Opening this screen is also recorded.",
     "denied": "Only the academy owner and admins can see the audit log.",
     "custom": "Custom",
     "traces": "Turn records",
@@ -641,7 +655,7 @@
     "callsLabel": "Calls",
     "denies": "Denied",
     "cost": "Estimated cost",
-    "bySkill": "By skill and tool",
+    "bySkill": "By action",
     "recordsTitle": "Records",
     "decisionAria": "Decision",
     "allDecisions": "All decisions",
@@ -659,7 +673,7 @@
       "TURN_OK": "Completed",
       "STAGE_FAILED": "Stage failed",
       "STOP_SAME_CALL": "Stopped: same call repeated",
-      "STOP_ALL_FAILED": "Stopped: all tools failed",
+      "STOP_ALL_FAILED": "Stopped: every attempt failed",
       "STOP_STEP_LIMIT": "Stopped: step limit"
     },
     "stageFailed": "{{name}} failed ({{error}})",
@@ -809,5 +823,39 @@
     "noVisits": "No visits recorded this month.",
     "failed": "Could not load usage.",
     "failedSome": "Could not load: {{names}}"
+  },
+  "keys": {
+    "title": "Keys",
+    "checkAll": "Check all",
+    "here": "Change here",
+    "itself": "Renewed automatically",
+    "onServer": "Kept in GitHub",
+    "openSite": "Open {{name}}",
+    "saved": "Saved",
+    "changeOn": "Change on",
+    "redirect": "Address to register with Google",
+    "copy": "Copy",
+    "name": {
+      "google": "Google connection",
+      "ai": "Default AI",
+      "locked": "Records, evaluations, sign-in"
+    },
+    "field": {
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "pickerKey": "File picker API key",
+      "projectNumber": "Project number",
+      "newKey": "New key"
+    },
+    "badge": {
+      "ok": "Working",
+      "due": "Change now",
+      "soon": "Change soon",
+      "bad": "Rejected",
+      "off": "Not set",
+      "unknown": "Not checked",
+      "checking": "Checking",
+      "locked": "Locked"
+    }
   }
 }

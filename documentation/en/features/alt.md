@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a2bea375a923189f -->
+<!-- guide-source-ko: sha256-26d9438fc950c558 -->
 # School essentials
 
 ## Opening courses <!-- course syl -->
@@ -51,7 +51,7 @@ See courses in the shape of your school's own timetable.
 
 **What it does**
 
-- See the courses you take or teach on a timetable. Press a cell to open the course.
+- See the courses you take on a timetable. Press a cell to open the course. Courses you teach show in your schedule.
 - Check when a classroom is free in classroom usage.
 - Search and filter every course this season.
 
@@ -74,7 +74,7 @@ Evaluate each student with the items your school set.
 - Items can be text, numbers, choices, or files.
 - Courses with the same subject share evaluations, by season or by school year.
 - Fill empty cells at once from a CSV file, board activity responses, or Alter's drafts.
-- Students see only the items you make visible, in their own profile.
+- Students see only the items you make visible, in the “Evaluation” tab of their course.
 
 **Good to know**
 
@@ -97,6 +97,7 @@ Keep attendance, counseling, reading, and personal details in your school's own 
 - Several people can edit together. A cell shows the name of the person editing it.
 - See who changed what and when in the history, and undo it.
 - Text length is counted in bytes, as NEIS does.
+- Choose items that are not sent to AI, such as counseling. Alter does not read them.
 
 **Good to know**
 
@@ -174,7 +175,7 @@ Lessons: [Schedule and notes](../learn/class.md#calendar), [Add events by asking
 
 See how far along you are with credits, evaluations, and to-dos.
 
-- **Who**: Everyone
+- **Who**: Teachers, students
 - **Where**: Goals
 
 **What it does**

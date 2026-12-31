@@ -58,6 +58,50 @@ test("보던 쪽을 알리며 끝낸다", () => {
   expect(onClose).toHaveBeenCalledWith(2);
 });
 
+/** 새 창 대신 쓰는 문서. 단추를 누르면 React가 원래 화면의 나무로 알린다 */
+const openWindow = () => {
+  const page = document.implementation.createHTMLDocument();
+  const opened = { document: page, innerWidth: 1000, closed: false, close: jest.fn(), addEventListener: jest.fn(), removeEventListener: jest.fn() };
+  const open = jest.spyOn(window, "open").mockReturnValue(opened as unknown as Window);
+  const click = (at: Element) => act(() => void at.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  const press = (name: string) => click(Array.from(page.querySelectorAll("button")).find(({ textContent }) => textContent === name)!);
+  return { page, open, click, press, number: () => page.querySelectorAll("header span")[1].textContent };
+};
+
+test("발표자 화면의 이전과 다음은 한 쪽씩만 넘기고, 다른 곳을 눌러도 넘어가지 않는다", async () => {
+  const { page, open, click, press, number } = openWindow();
+  show();
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "발표자 화면" })));
+  expect(number()).toBe("1 / 3");
+  press("다음");
+  expect(number()).toBe("2 / 3");
+  press("이전");
+  expect(number()).toBe("1 / 3");
+  click(page.querySelector("header")!);
+  expect(number()).toBe("1 / 3");
+  open.mockRestore();
+});
+
+test("온 화면을 푼 뒤에 발표자 화면을 열고, 발표는 끝나지 않는다", async () => {
+  const { open } = openWindow();
+  let full: Element | null = document.body;
+  const exit = jest.fn(async () => {
+    expect(open).not.toHaveBeenCalled();
+    full = null;
+    document.dispatchEvent(new Event("fullscreenchange"));
+  });
+  Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => full });
+  Object.defineProperty(document, "exitFullscreen", { configurable: true, value: exit });
+  const onClose = show();
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "발표자 화면" })));
+  expect(exit).toHaveBeenCalledTimes(1);
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(onClose).not.toHaveBeenCalled();
+  delete (document as any).fullscreenElement;
+  delete (document as any).exitFullscreen;
+  open.mockRestore();
+});
+
 test("새 창이 막혀 있으면 발표를 그대로 이어 간다", () => {
   const open = jest.spyOn(window, "open").mockReturnValue(null);
   show();

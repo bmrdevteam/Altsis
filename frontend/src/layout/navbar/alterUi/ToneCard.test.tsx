@@ -44,11 +44,12 @@ describe("카드의 틀", () => {
 
   it("작업 중 카드는 지금 하는 일을 말하고, 몇째 묶음인지 알면 그만큼 채운다", () => {
     render(<WorkingCard look={skillLook("evaluation-draft")} title="평가 초안" steps={["자기평가를 읽는 중", "평가 초안 작성 중 (2/3묶음)"]} views={[]} onStop={jest.fn()} />);
-    // 하는 일은 목록으로 펼쳐 있고, 접으면 이름 줄이 지금 하는 일을 말한다.
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: /평가 초안/ }));
+    // 이름 아래에 지금 하는 일이 보이고, 누르면 한 일이 목록으로 펼쳐진다.
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
-    expect(screen.getByRole("button", { name: /평가 초안 작성 중/ })).toHaveAttribute("aria-expanded", "false");
+    const head = screen.getByRole("button", { name: /평가 초안 작성 중 \(2\/3묶음\)/ });
+    expect(head).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(head);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "멈추기" })).toBeInTheDocument();
     expect(stepProgress("평가 초안 작성 중 (2/3묶음)")).toBeCloseTo(0.5);
     expect(stepProgress("자기평가를 읽는 중")).toBe("busy");

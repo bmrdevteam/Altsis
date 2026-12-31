@@ -2,6 +2,7 @@ import {
   aiOnFromSeasons,
   isSchoolAiOn,
   keepSchoolAiOn,
+  newSchoolAi,
   schoolAiSwitch,
   schoolsAiOn,
   withSchoolAi,
@@ -65,4 +66,8 @@ test("학기를 바꾸기 전에, 학기 값으로 켜져 있던 학교만 켜�
   expect(await keep({ _id: "a", aiEnabled: true }, [season(false)])).toEqual([]);
   expect(await keep({ _id: "a", aiEnabled: false }, [season(true)])).toEqual([]);
   expect(await keep(null, [season(true)])).toEqual([]);
+});
+
+test("새 학교는 학교의 AI도 학생의 활동 챗봇도 꺼진 채 시작한다", () => {
+  expect(newSchoolAi()).toEqual({ ...schoolAiSwitch(false), aiConfig: { permission: { formChat: false } } });
 });

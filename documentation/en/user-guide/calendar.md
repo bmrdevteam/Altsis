@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-358b4dc6db167eb0 -->
+<!-- guide-source-ko: sha256-a5eb9eb211bb2ce2 -->
 # Schedule
 
 This is the first screen you see when you sign in. Your courses are already there without your writing them down, and school events and your own plans sit beside them. Things without a set time go into notes.
@@ -49,7 +49,7 @@ If you start from the month view, “All day” is already on. To set a time, tu
 
 For an event that lasts several days, enter different dates for the start and the end. It shows as a long band on the calendar.
 
-“Default” for a reminder is 15 minutes before, to begin with. Change it in “Default reminder time” under **Settings › Notifications** ([Notifications](notifications.md)).
+“Default” for a reminder is 15 minutes before, to begin with. Change it in “Default reminder time” under **Settings › Notifications** ([Notifications](notifications.md)). The new time also applies to events you have already set to “Default”.
 
 To change or delete an event, press it and choose “Edit” or “Delete”. You cannot drag an event to another place. You cannot bring back a deleted event.
 
@@ -76,7 +76,7 @@ The courses you take and the courses you teach go into the schedule by themselve
 | Event | Where it comes from | To change it |
 |---|---|---|
 | Enrolled courses, Courses I teach | This season's timetable | Change it in the course. You cannot change it in the schedule ([Courses](courses.md)). |
-| Activity deadlines | Activities on boards. They come in only when both the school and the board have this turned on. | Change the due date of the activity ([Activities](forms.md)). |
+| Activity deadlines | Activities on boards. They come in only when both the school and the board have this turned on. | Change the due date of the activity. You cannot edit it from the schedule ([Activities](forms.md)). |
 | School calendar | Events a school admin added | Talk to a school admin. |
 
 Courses appear every week from the first day of the season to the last. They show on public holidays and school holidays too. It is a good idea to write days off separately in the school calendar.
@@ -106,6 +106,8 @@ If you want to see nothing but courses, leave “Enrolled courses” and “Cour
 > When someone at your school presses your name in the search at the top, they can see your schedule. That includes the events in the “Personal calendar” you have from the start. For things you would rather keep to yourself, such as a counseling session or a hospital visit, press “+ Add” to create a new calendar, turn on “Only visible to me”, and put them there. Parents can see only their own children's schedules.
 
 You can also turn on “Only visible to me” later, when you edit a calendar you made. The “Personal calendar” you have from the start and the school calendars do not have this box.
+
+When you delete a calendar you made, its events stay. They go back to your “Personal calendar”, so people at your school can see them. Events from a calendar set to “Only visible to me” stay visible only to you.
 
 ## Use it together with Google Calendar
 

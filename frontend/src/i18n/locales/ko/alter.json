@@ -12,6 +12,7 @@
     "deckNotPut": "발표에 넣지 못했습니다. 발표가 다 열린 뒤 「발표에 넣기」를 눌러 주세요.",
     "sheetNotPut": "시트에 넣지 못했습니다. 시트가 다 열린 뒤 「시트에 넣기」를 눌러 주세요.",
     "staleApp": "Altsis가 새로 바뀌어 넣지 못했습니다. 쓰던 것을 저장하고 새로고침한 뒤 다시 넣어 주세요.",
+    "openHeld": "쓰던 글이 있어 화면을 아직 열지 않았습니다. 저장한 뒤 아래를 눌러 여세요.",
     "saveFirst": "지금 연 새 글을 아직 저장하지 않았습니다. 저장한 뒤 다시 눌러 주세요.",
     "siteNotPut": "홈페이지에 넣지 못했습니다. 코드나 실행 화면을 닫고 「홈페이지에 넣기」를 눌러 주세요.",
     "appliedSyllabusOne": "초안 {{n}}개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요.",
@@ -250,7 +251,8 @@
     "planQuestion": "이렇게 할까요?",
     "planGo": "진행",
     "handoffQuestion": "에이전트로 이어서 할까요?",
-    "handoffGo": "에이전트로"
+    "handoffGo": "에이전트로",
+    "handoffStay": "챗봇으로 답하기"
   },
   "confirm": {
     "irreversible": "되돌릴 수 없음",
@@ -259,6 +261,7 @@
     "failed": "확인에 실패했습니다.",
     "busyLong": "{{name}} 작업 중이에요. 초안을 짓느라 1~2분 걸릴 수 있어요. 창을 닫아도 이어서 합니다.",
     "busyLongUnnamed": "요청한 작업 중이에요. 초안을 짓느라 1~2분 걸릴 수 있어요. 창을 닫아도 이어서 합니다.",
+    "busyImage": "그림을 그리고 있어요. 1~2분 걸릴 수 있어요. 창을 닫아도 이어서 합니다.",
     "busySave": "{{name}} 작업을 저장하는 중이에요.",
     "busySaveUnnamed": "요청한 작업을 저장하는 중이에요.",
     "label": {
@@ -341,7 +344,11 @@
       "file": "파일",
       "folder": "폴더",
       "newFolder": "새 폴더",
-      "moveTo": "옮길 곳"
+      "moveTo": "옮길 곳",
+      "imageBrief": "그림 설명",
+      "imageStyle": "그림체",
+      "imageRatio": "비율",
+      "imageUse": "쓸 곳"
     },
     "title": {
       "confirmCourse": "수업 승인",
@@ -416,6 +423,7 @@
       "remove": "빼기",
       "picture": "그림",
       "background": "바탕",
+      "notes": "발표자 메모",
       "redo": "새로 만들기",
       "insert": "새 쪽",
       "move": "옮기기",
@@ -504,7 +512,15 @@
   "image": {
     "generated": "생성된 이미지",
     "enlargeNamed": "{{alt}} 크게 보기",
-    "enlarge": "크게 보기"
+    "enlarge": "크게 보기",
+    "style": "그림체",
+    "ratio": "비율",
+    "use": "쓸 곳",
+    "insert": "발표에 넣기",
+    "notInserted": "발표에 넣지 못했습니다. 발표가 다 열린 뒤 다시 눌러 주세요.",
+    "again": "다시 그리기",
+    "againAsk": "같은 설명으로 다시 그려 주세요.",
+    "folder": "Alter 그림"
   },
   "guide": {
     "shortcuts": "바로가기",
@@ -570,7 +586,7 @@
     "noEvalItems": "교사 편집이 가능한 평가 항목이 없습니다.",
     "evalRefHint": "자기평가와 기존 멘토평가를 함께 참고하면, 둘을 종합한 새 멘토평가 초안을 만듭니다. 원문은 복사되지 않도록 재작성합니다.",
     "targetExisting": " 지금 내용",
-    "evalScopeHint": "종합 재작성 모드: 참고 항목을 합쳐 작성 항목을 새로 씁니다. 「빈 칸만 채우기」를 끄면 기존 내용을 덮어씁니다.",
+    "evalScopeHint": "종합 재작성 모드: 참고 항목을 합쳐 작성 항목을 새로 씁니다. 「빈 칸만」를 끄면 기존 내용을 덮어씁니다.",
     "emptyRowsOnly": "미작성 행만",
     "allStudents": "전체 학생 목록",
     "pickStudents": "학생",
@@ -579,7 +595,7 @@
     "sameText": "모두 같게",
     "noTextItems": "텍스트(input) 기록 항목이 없습니다.",
     "archiveRefHint": "이미 작성된 기록 내용을 참고해 초안을 만듭니다. 문장을 그대로 복사하지 않고 종합·재작성합니다. 작성 대상 항목의 기존 내용도 여기에 포함하면 이어서 다듬을 수 있습니다.",
-    "archiveScopeHint": "「빈 칸만 채우기」가 켜져 있으면 이미 내용이 있는 칸은 건너뜁니다. 표가 비어 보여도 저장된 값이 있으면 제외될 수 있습니다.",
+    "archiveScopeHint": "「빈 칸만」가 켜져 있으면 이미 내용이 있는 칸은 건너뜁니다. 표가 비어 보여도 저장된 값이 있으면 제외될 수 있습니다.",
     "emptyStudentsOnly": "미작성 학생만",
     "defaultBatch": "기본 {{n}}명",
     "allMax": "전체 (최대 {{max}})",
@@ -772,7 +788,20 @@
       "mustWeekday": "요일마다",
       "mustShare": "결과 공유",
       "mustSeats": "선착순·예약",
-      "mustShowWhen": "조건부 표시"
+      "mustShowWhen": "조건부 표시",
+      "titleImage": "이미지",
+      "imageStyle": "그림체",
+      "imageStylePhoto": "사진풍",
+      "imageStyleIllust": "삽화",
+      "imageStyleWater": "수채화",
+      "imageStyleIcon": "아이콘",
+      "imageRatio": "비율",
+      "imageRatioWide": "가로",
+      "imageRatioTall": "세로",
+      "imageRatioSquare": "정사각형",
+      "imageUse": "쓸 곳",
+      "imageUseNotice": "안내문",
+      "imageUseLesson": "수업 자료"
     },
     "count": {
       "itemCount": "항목 {{n}}",
@@ -788,8 +817,11 @@
       "grade": "채점"
     }
   },
+  "live": {
+    "thinking": "생각하는 중…",
+    "seconds": "{{n}}초"
+  },
   "steps": {
-    "earlier": "앞선 {{n}}단계",
     "thinking": "생각 과정 {{n}}단계",
     "thinkingOne": "생각 과정 {{n}}단계",
     "thinkingMany": "생각 과정 {{n}}단계"
@@ -882,6 +914,7 @@
     "selectedCount": "{{n}}개 선택",
     "noMatch": "「{{q}}」와 맞는 대화가 없습니다",
     "none": "저장된 대화가 없습니다",
+    "expires": "{{date}}에 지워집니다",
     "workingTime": "진행 중 · {{time}}",
     "skillAria": "스킬 {{name}}",
     "deleteSelected": "선택 {{n}}개 삭제",
@@ -906,7 +939,8 @@
     "agent": "에이전트",
     "class-review": "수업 점검",
     "student-support": "학생 지원",
-    "admin-brief": "행정 정리"
+    "admin-brief": "행정 정리",
+    "image-draft": "이미지"
   },
   "send": {
     "openFormFirst": "다듬을 양식을 먼저 열어 주세요. 새 양식을 만들려면 「새로 작성」을 고르세요.",
@@ -971,7 +1005,8 @@
     "agent": "내 할 일과 제품 안내를 직접 조회해 답합니다",
     "class-review": "멘토 수업의 평가 입력 현황과 일정을 보고 다음 수업에서 보완할 점을 제안합니다",
     "student-support": "학생 한 명의 기록과 평가를 보고 지원 방안을 제안합니다",
-    "admin-brief": "결재 대기, 제출 현황, 일정, 할 일을 모아 처리할 일을 정리합니다"
+    "admin-brief": "결재 대기, 제출 현황, 일정, 할 일을 모아 처리할 일을 정리합니다",
+    "image-draft": "그림체와 비율을 골라 그림 한 장을 그립니다"
   },
   "reviewLevel": {
     "good": "충족",
@@ -1066,7 +1101,8 @@
     "form-response": "응답 초안",
     "activity": "활동 초안",
     "form": "양식 초안",
-    "assessment-grade": "채점 초안"
+    "assessment-grade": "채점 초안",
+    "image": "이미지"
   },
   "error": {
     "AI_NOT_ENABLED": "AI 기능이 활성화되지 않았습니다.",
@@ -1096,7 +1132,7 @@
     "FILE_REQUIRED": "파일이 필요합니다.",
     "LIMIT_REACHED": "한도에 도달했습니다.",
     "PROVIDER_ERROR": "AI 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-    "TOOL_ERROR": "도구 실행에 실패했습니다.",
+    "TOOL_ERROR": "작업을 하지 못했습니다.",
     "INVALID_INPUT": "입력값을 확인해 주세요.",
     "PLAN_CTRL_REQUIRED": "CTRL 플랜이 꺼져 있어 AI를 사용할 수 없습니다.",
     "PLAN_SHIFT_REQUIRED": "SHIFT 플랜이 꺼져 있어 이 기능을 사용할 수 없습니다.",
@@ -1184,6 +1220,7 @@
     "board": "새로 올라온 글을 요약해 줘"
   },
   "panel": {
+    "goBack": "돌아가기",
     "routineSaveFailed": "예약을 저장하지 못했습니다.",
     "stopped": "생성을 중단했습니다.",
     "library": "라이브러리",
@@ -1199,8 +1236,10 @@
     "mySkill": "내 스킬",
     "back": "돌아가기",
     "inputLabel": "Alter에게 보낼 말",
+    "studentCare": "AI의 답은 틀릴 수 있어요. 이름과 비밀은 적지 마세요.",
     "leftFailed": "「{{title}}」 작업이 실패했습니다. 그 대화를 열어 다시 요청해 주세요.",
     "mySkillNamed": "내 스킬 · {{name}}",
+    "runMySkill": "「{{name}}」 스킬을 실행해 줘",
     "detached": "「{{title}}」 작업이 진행 중입니다. 끝나면 새 요청을 보낼 수 있습니다."
   },
   "block": {
@@ -1252,6 +1291,7 @@
   "card": {
     "stalled": "응답이 오지 않아 멈췄어요. 대화 기록을 확인해 보니 아직 처리되지 않았습니다. 다시 눌러 주세요.",
     "failedRetry": "확인에 실패했습니다. 다시 눌러 주세요.",
+    "unknown": "누른 뒤 결과를 확인하지 못했어요. 필요하면 다시 부탁해 주세요.",
     "replaced": "고친 새 카드로 바뀌었어요.",
     "cancelledUnapplied": "취소해서 아래 내용은 반영되지 않았어요.",
     "cancelled": "취소했어요.",
@@ -1290,8 +1330,8 @@
     "done": "{{tool}} 완료",
     "failed": "{{tool}} 실패",
     "result": "{{tool}}: {{summary}}",
-    "parseTool": "도구 형식",
-    "tool": "도구",
+    "parseTool": "답 형식",
+    "tool": "작업",
     "message": {
       "reviewRulesPassed": "검토 · 규칙 검사 통과",
       "reviewing": "초안을 검토하는 중...",
@@ -1355,7 +1395,7 @@
       "writingSite": "AI가 홈페이지를 쓰고 있습니다...",
       "editingSite": "AI가 홈페이지를 고치고 있습니다...",
       "calculating": "준 자료로 셈하는 중...",
-      "readingRecords": "수업 기록을 읽는 중...",
+      "readingRecords": "자료를 읽는 중...",
       "writingApp": "웹 앱을 쓰는 중...",
       "writingRecord": "메모로 기록 글을 쓰고 있습니다...",
       "writingAnswer": "답을 쓰고 있습니다..."
@@ -1368,8 +1408,8 @@
       "checked": "확인함",
       "alreadyChecked": "이미 확인함",
       "recheckingFormat": "형식을 다시 확인하는 중",
-      "noSuchTool": "없는 도구입니다.",
-      "toolFailed": "도구를 실행하지 못했습니다.",
+      "noSuchTool": "할 수 없는 작업입니다.",
+      "toolFailed": "작업을 하지 못했습니다.",
       "todosNone": "할 일 없음",
       "eventsNone": "일정 없음",
       "triggerEventsNone": "이벤트 없음",
@@ -1394,11 +1434,11 @@
       "formsNone": "낼 수 있는 양식 없음",
       "triggerEventsUnreadable": "이벤트를 볼 수 없음",
       "choicesShown": "선택지를 보여 드림",
-      "repickingTool": "만들 도구를 다시 고르는 중",
+      "repickingTool": "만들 방법을 다시 고르는 중",
       "docKept": "앞서 만든 문서를 그대로 둠",
       "rewritingInEnglish": "영어로 다시 쓰는 중",
       "retryAsResponse": "응답 초안으로 다시 보는 중",
-      "retryAsWebApp": "웹 앱 도구로 다시 보는 중",
+      "retryAsWebApp": "웹 앱으로 다시 보는 중",
       "reeditingFromPrior": "앞 문서를 바탕으로 다시 고치는 중",
       "polishingMessage": "메시지 글 다듬는 중",
       "refindingEdit": "바꿀 곳을 다시 찾는 중",
@@ -2406,7 +2446,37 @@
       "filesOnly": "첨부한 파일을 양식의 파일 칸에 넣을게요.",
       "openCourse": "수업 개설 화면을 열었습니다. 어떤 수업인지 적어 주시면 수업명·교과목·시간·정원과 강의계획서를 채웁니다. 「알아서 정해 주세요」라고 하셔도 됩니다.",
       "openCourseAsk": "수업 개설 화면을 열었습니다. 아래 카드의 「쓰기」를 누르면 말씀하신 내용으로 수업명·교과목·시간·정원과 강의계획서를 채웁니다.",
-      "openCourseDenied": "이번 학기 수업 개설 권한이 없어 수업을 개설할 수 없습니다. 학교 관리자에게 학기 설정의 강의계획서 권한을 열어 달라고 요청해 주세요. 권한이 열리면 바로 이어서 도와드리겠습니다."
+      "openCourseDenied": "이번 학기 수업 개설 권한이 없어 수업을 개설할 수 없습니다. 학교 관리자에게 학기 설정의 강의계획서 권한을 열어 달라고 요청해 주세요. 권한이 열리면 바로 이어서 도와드리겠습니다.",
+      "openCoursePlain": "수업 개설 화면을 열었습니다. 칸을 채우고 저장해 주세요.",
+      "openBoard": "보드를 엽니다: 「{{board}}」",
+      "nearestScreen": "말씀하신 이름의 화면은 안내에서 찾지 못했습니다. 가장 가까운 화면은 「{{screen}}」입니다.",
+      "openScreen": "화면을 엽니다: 「{{screen}}」",
+      "pickBoard": "그 이름과 꼭 같은 보드는 없습니다. 비슷한 보드에서 골라 주세요.",
+      "noBoard": "그 이름의 보드를 찾지 못했습니다. 내가 볼 수 있는 보드는 보드 화면에 있습니다.",
+      "agentOff": "이 일은 Altsis 자료를 읽거나 저장해야 하는데, 이 아카데미는 에이전트를 꺼 두었습니다. 필요한 내용을 여기에 적어 주시면 그것으로 답하겠습니다.",
+      "chatOnly": "챗봇은 Altsis 자료를 읽거나 저장하지 못합니다. 필요한 내용을 여기에 적어 주시면 그것으로 답하겠습니다.",
+      "directClosed": "이 아카데미는 「1:1 메시지 읽기」가 꺼져 있어 받은 메시지를 읽지 못합니다. 아카데미 관리자가 「플랜」의 「Alter 기능」에서 켤 수 있습니다."
+    },
+    "image": {
+      "draw": "이 그림을 그릴까요? 한 장에 약 {{n}} Alt를 씁니다.",
+      "drawPlain": "이 그림을 그릴까요?",
+      "style": {
+        "photo": "사진풍",
+        "illust": "삽화",
+        "water": "수채화",
+        "icon": "아이콘"
+      },
+      "ratio": {
+        "wide": "가로",
+        "tall": "세로",
+        "square": "정사각형"
+      },
+      "use": {
+        "deck": "발표",
+        "notice": "안내문",
+        "poster": "포스터",
+        "lesson": "수업 자료"
+      }
     }
   },
   "original": {
@@ -2508,7 +2578,7 @@
       "grade": "채점 양식 {{n}}개",
       "gradeSubs": "채점 양식 {{n}}개(제출 {{subs}}건)",
       "approve": "결재 {{n}}건",
-      "unsubmitted": "보드 양식 미제출 {{n}}건",
+      "unsubmitted": "내가 아직 안 낸 활동 {{n}}건",
       "courseApprove": "수업 수업 확인 {{n}}건",
       "courseEval": "수업 평가 {{n}}건",
       "waitOutgoing": "내가 올린 결재 진행 중 {{n}}건",
@@ -2633,7 +2703,7 @@
     "recordsHiddenNamesMany": "{{who}} 학생 기록: 이 계정에 열람 권한이 없어 뺀 항목 {{n}}개: {{names}}",
     "draftHidden": "{{names}}은(는) 비공개 초안이라 학생에게 보이지 않습니다",
     "draftHiddenAll": "{{names}}은(는) 모두 비공개 초안이라 학생에게 보이지 않습니다",
-    "toolsOpened": "도구를 열었습니다.",
+    "toolsOpened": "업무를 열었습니다.",
     "otherTeacher": "요청은 다른 선생님({{name}}) 수업입니다",
     "evalNoCourse": "그 이름의 수업이 내가 교사인 수업에 없습니다",
     "evalNoCourseSchool": "그 이름의 수업이 내 수업과 이 학교 전체 수업 모두에 없습니다",
@@ -2652,7 +2722,12 @@
     "materialsNear": "드라이브에서 「{{q}}」와 비슷한 파일 {{n}}개",
     "evalByStudentSchool": "「{{student}}」 학생이 듣는 학교 수업 {{n}}개의 평가 현황",
     "evalByStudentSchoolOne": "「{{student}}」 학생이 듣는 학교 수업 {{n}}개의 평가 현황",
-    "evalByStudentSchoolMany": "「{{student}}」 학생이 듣는 학교 수업 {{n}}개의 평가 현황"
+    "evalByStudentSchoolMany": "「{{student}}」 학생이 듣는 학교 수업 {{n}}개의 평가 현황",
+    "recordsKept": "학교가 AI에 보내지 않기로 한 기록 항목: {{names}}",
+    "dmWith": "{{who}} 1:1 메시지 {{n}}개",
+    "dmUnread": "안 읽은 1:1 메시지 {{n}}개",
+    "dmAll": "1:1 메시지 {{n}}개",
+    "dmNone": "맞는 1:1 메시지 없음"
   },
   "think": {
     "draftChunks": "AI가 초안을 작성하고 있습니다... ({{done}}/{{total}})",

@@ -12,6 +12,7 @@
     "deckNotPut": "Couldn't add this to the slides. Once the slides have fully opened, press “Add to slides”.",
     "sheetNotPut": "Couldn't add this to the sheet. Once the sheet has fully opened, press “Add to sheet”.",
     "staleApp": "Altsis was just updated, so this couldn't be added. Save what you're working on, refresh the page, then add it again.",
+    "openHeld": "You have unsaved work here, so I have not opened the screen yet. Save it, then open the screen below.",
     "saveFirst": "The new post you have open hasn't been saved yet. Save it, then press again.",
     "siteNotPut": "Couldn't add this to the homepage. Close the code or run view, then press “Add to homepage”.",
     "appliedSyllabusOne": "Applied {{n}} draft item to the syllabus. Review and edit it, then save.",
@@ -250,7 +251,8 @@
     "planQuestion": "Go ahead with this plan?",
     "planGo": "Go ahead",
     "handoffQuestion": "Continue in Agent mode?",
-    "handoffGo": "Use Agent"
+    "handoffGo": "Use Agent",
+    "handoffStay": "Answer in Chatbot"
   },
   "confirm": {
     "irreversible": "Can't be undone",
@@ -259,6 +261,7 @@
     "failed": "Confirmation failed.",
     "busyLong": "Working on {{name}}. Drafting can take 1–2 minutes. It continues even if you close the window.",
     "busyLongUnnamed": "Working on your request. Drafting can take 1–2 minutes. It continues even if you close the window.",
+    "busyImage": "Drawing your picture. This can take 1–2 minutes and continues even if you close this window.",
     "busySave": "Saving {{name}}.",
     "busySaveUnnamed": "Saving your request.",
     "label": {
@@ -341,7 +344,11 @@
       "file": "File",
       "folder": "Folder",
       "newFolder": "New folder",
-      "moveTo": "Move to"
+      "moveTo": "Move to",
+      "imageBrief": "Picture description",
+      "imageStyle": "Art style",
+      "imageRatio": "Shape",
+      "imageUse": "Used for"
     },
     "title": {
       "confirmCourse": "Approve course",
@@ -416,6 +423,7 @@
       "remove": "Remove",
       "picture": "Picture",
       "background": "Background",
+      "notes": "Speaker notes",
       "redo": "Remake",
       "insert": "New page",
       "move": "Move",
@@ -504,7 +512,15 @@
   "image": {
     "generated": "Generated image",
     "enlargeNamed": "Enlarge {{alt}}",
-    "enlarge": "Enlarge"
+    "enlarge": "Enlarge",
+    "style": "Art style",
+    "ratio": "Shape",
+    "use": "Used for",
+    "insert": "Add to slides",
+    "notInserted": "Couldn't add this to the slides. Once the slides have fully opened, try again.",
+    "again": "Draw again",
+    "againAsk": "Draw it again from the same description.",
+    "folder": "Alter pictures"
   },
   "guide": {
     "shortcuts": "Shortcuts",
@@ -570,7 +586,7 @@
     "noEvalItems": "No evaluation items can be edited by teachers.",
     "evalRefHint": "Referencing self-evaluations and existing mentor evaluations together produces a new mentor evaluation draft combining both. The text is rewritten, not copied.",
     "targetExisting": " (current text)",
-    "evalScopeHint": "Rewrite mode: combines the reference items into the target items. Turning off “Fill empty fields only” overwrites existing content.",
+    "evalScopeHint": "Rewrite mode: combines the reference items into the target items. Turning off “Empty fields only” overwrites existing content.",
     "emptyRowsOnly": "Unwritten rows only",
     "allStudents": "All students",
     "pickStudents": "Students",
@@ -579,7 +595,7 @@
     "sameText": "Same for everyone",
     "noTextItems": "No text (input) record items.",
     "archiveRefHint": "Drafts from records already written, combining and rewriting rather than copying. Include the target item's existing content here to keep refining it.",
-    "archiveScopeHint": "With “Fill empty fields only” on, fields that already have content are skipped. A table that looks empty may still be excluded if it has saved values.",
+    "archiveScopeHint": "With “Empty fields only” on, fields that already have content are skipped. A table that looks empty may still be excluded if it has saved values.",
     "emptyStudentsOnly": "Unwritten students only",
     "defaultBatch": "Default {{n}}",
     "allMax": "All (max {{max}})",
@@ -772,7 +788,20 @@
       "mustWeekday": "By weekday",
       "mustShare": "Shared results",
       "mustSeats": "Limited places",
-      "mustShowWhen": "Conditional questions"
+      "mustShowWhen": "Conditional questions",
+      "titleImage": "Image",
+      "imageStyle": "Art style",
+      "imageStylePhoto": "Photo-like",
+      "imageStyleIllust": "Illustration",
+      "imageStyleWater": "Watercolor",
+      "imageStyleIcon": "Icon",
+      "imageRatio": "Shape",
+      "imageRatioWide": "Landscape",
+      "imageRatioTall": "Portrait",
+      "imageRatioSquare": "Square",
+      "imageUse": "Used for",
+      "imageUseNotice": "Notice",
+      "imageUseLesson": "Lesson material"
     },
     "count": {
       "itemCount": "Items: {{n}}",
@@ -788,8 +817,11 @@
       "grade": "Grade"
     }
   },
+  "live": {
+    "thinking": "Thinking…",
+    "seconds": "{{n}}s"
+  },
   "steps": {
-    "earlier": "Earlier steps · {{n}}",
     "thinking": "Thinking · {{n}} steps",
     "thinkingOne": "Thinking · {{n}} step",
     "thinkingMany": "Thinking · {{n}} steps"
@@ -882,6 +914,7 @@
     "selectedCount": "{{n}} selected",
     "noMatch": "No conversations match “{{q}}”",
     "none": "No saved conversations",
+    "expires": "Will be deleted on {{date}}",
     "workingTime": "In progress · {{time}}",
     "skillAria": "Skill {{name}}",
     "deleteSelected": "Delete {{n}} selected",
@@ -906,7 +939,8 @@
     "agent": "Agent",
     "class-review": "Course review",
     "student-support": "Student support",
-    "admin-brief": "Admin brief"
+    "admin-brief": "Admin brief",
+    "image-draft": "Image"
   },
   "send": {
     "openFormFirst": "Open the form to refine first. To make a new form, choose “Write new”.",
@@ -971,7 +1005,8 @@
     "agent": "Looks up your to-dos and product guides to answer",
     "class-review": "Reviews evaluation progress and schedule for mentored courses and suggests improvements",
     "student-support": "Reviews one student's records and evaluations and suggests support",
-    "admin-brief": "Gathers pending approvals, submissions, schedule, and to-dos into a list"
+    "admin-brief": "Gathers pending approvals, submissions, schedule, and to-dos into a list",
+    "image-draft": "Draws one picture in the art style and shape you pick"
   },
   "reviewLevel": {
     "good": "Met",
@@ -1066,7 +1101,8 @@
     "form-response": "Response draft",
     "activity": "Activity draft",
     "form": "Form draft",
-    "assessment-grade": "Grading draft"
+    "assessment-grade": "Grading draft",
+    "image": "Image"
   },
   "error": {
     "AI_NOT_ENABLED": "AI isn't enabled.",
@@ -1096,7 +1132,7 @@
     "FILE_REQUIRED": "A file is required.",
     "LIMIT_REACHED": "The limit was reached.",
     "PROVIDER_ERROR": "AI generation failed. Try again shortly.",
-    "TOOL_ERROR": "The tool failed to run.",
+    "TOOL_ERROR": "Couldn't do that.",
     "INVALID_INPUT": "Check the input.",
     "PLAN_CTRL_REQUIRED": "AI is unavailable because the CTRL plan is off.",
     "PLAN_SHIFT_REQUIRED": "This feature is unavailable because the SHIFT plan is off.",
@@ -1184,6 +1220,7 @@
     "board": "Summarize the new posts"
   },
   "panel": {
+    "goBack": "Go back",
     "routineSaveFailed": "Couldn't save the schedule.",
     "stopped": "Generation stopped.",
     "library": "Library",
@@ -1199,8 +1236,10 @@
     "mySkill": "My skill",
     "back": "Go back",
     "inputLabel": "Message to Alter",
+    "studentCare": "AI can be wrong. Do not write names or secrets.",
     "leftFailed": "The task “{{title}}” failed. Open that conversation and ask again.",
     "mySkillNamed": "My skill · {{name}}",
+    "runMySkill": "Run the “{{name}}” skill",
     "detached": "The task “{{title}}” is in progress. You can send a new request when it finishes."
   },
   "block": {
@@ -1252,6 +1291,7 @@
   "card": {
     "stalled": "It stopped because no response came. The conversation shows it hasn't been processed yet. Press again.",
     "failedRetry": "Confirmation failed. Press again.",
+    "unknown": "We couldn't confirm the result. Ask again if you still need it.",
     "replaced": "Replaced by an updated card.",
     "cancelledUnapplied": "Canceled, so the content below wasn't applied.",
     "cancelled": "Canceled.",
@@ -1290,8 +1330,8 @@
     "done": "{{tool}}: done",
     "failed": "{{tool}}: failed",
     "result": "{{tool}}: {{summary}}",
-    "parseTool": "Tool format",
-    "tool": "Tool",
+    "parseTool": "Answer format",
+    "tool": "Task",
     "message": {
       "reviewRulesPassed": "Review · rule checks passed",
       "reviewing": "Reviewing the draft...",
@@ -1355,7 +1395,7 @@
       "writingSite": "AI is writing the homepage...",
       "editingSite": "AI is editing the homepage...",
       "calculating": "Working through the numbers...",
-      "readingRecords": "Reading your class records...",
+      "readingRecords": "Reading your data...",
       "writingApp": "Writing the web app...",
       "writingRecord": "Writing the student records from your notes...",
       "writingAnswer": "Writing the answer..."
@@ -1368,8 +1408,8 @@
       "checked": "checked",
       "alreadyChecked": "already checked",
       "recheckingFormat": "rechecking the format",
-      "noSuchTool": "No such tool.",
-      "toolFailed": "Couldn't run the tool.",
+      "noSuchTool": "Can't do that.",
+      "toolFailed": "Couldn't do that.",
       "todosNone": "No to-dos",
       "eventsNone": "No events",
       "triggerEventsNone": "No events",
@@ -1394,11 +1434,11 @@
       "formsNone": "No forms you can submit",
       "triggerEventsUnreadable": "Can't view the events",
       "choicesShown": "Showed the choices",
-      "repickingTool": "Picking the tool again",
+      "repickingTool": "Picking how to make it again",
       "docKept": "Kept the earlier document as is",
       "rewritingInEnglish": "Rewriting in English",
       "retryAsResponse": "Retrying as a response draft",
-      "retryAsWebApp": "Retrying with the web app tool",
+      "retryAsWebApp": "Retrying as a web app",
       "reeditingFromPrior": "Editing again from the earlier document",
       "polishingMessage": "Polishing the message",
       "refindingEdit": "Finding the place to change again",
@@ -2406,7 +2446,37 @@
       "filesOnly": "I'll put the attached files in the form's file field.",
       "openCourse": "I opened the “Open a course” screen. Tell me what the course is about and I'll fill in the title, subject, times, capacity, and syllabus. You can also just say “Decide for me”.",
       "openCourseAsk": "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said.",
-      "openCourseDenied": "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there."
+      "openCourseDenied": "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there.",
+      "openCoursePlain": "I opened the “Open a course” screen. Fill in the fields and save.",
+      "openBoard": "Opening the board: “{{board}}”",
+      "nearestScreen": "I couldn't find a screen by that name in the guide. The closest one is “{{screen}}”.",
+      "openScreen": "Opening the screen: “{{screen}}”",
+      "pickBoard": "No board has that exact name. Pick from these similar ones.",
+      "noBoard": "I couldn't find a board by that name. The boards you can see are on the Boards screen.",
+      "agentOff": "This needs to read or save Altsis data, and Agent mode is turned off for this academy. Write the details here and I'll answer from those.",
+      "chatOnly": "Chat can't read or save Altsis data. Write the details here and I'll answer from those.",
+      "directClosed": "“Read direct messages” is off for this academy, so I can't read messages you received. An academy admin can turn it on under “Alter features” in “Plans”."
+    },
+    "image": {
+      "draw": "Draw this picture? One picture uses about {{n}} Alt.",
+      "drawPlain": "Draw this picture?",
+      "style": {
+        "photo": "Photo-like",
+        "illust": "Illustration",
+        "water": "Watercolor",
+        "icon": "Icon"
+      },
+      "ratio": {
+        "wide": "Landscape",
+        "tall": "Portrait",
+        "square": "Square"
+      },
+      "use": {
+        "deck": "Slides",
+        "notice": "Notice",
+        "poster": "Poster",
+        "lesson": "Lesson material"
+      }
     }
   },
   "original": {
@@ -2508,7 +2578,7 @@
       "grade": "Forms to grade: {{n}}.",
       "gradeSubs": "Forms to grade: {{n}} (submissions: {{subs}}).",
       "approve": "Approvals: {{n}}.",
-      "unsubmitted": "Board forms not submitted: {{n}}.",
+      "unsubmitted": "Activities you have not submitted: {{n}}.",
       "courseApprove": "Courses to confirm: {{n}}.",
       "courseEval": "Course evaluations: {{n}}.",
       "waitOutgoing": "Waiting on others, approvals you submitted: {{n}}.",
@@ -2633,7 +2703,7 @@
     "recordsHiddenNamesMany": "{{who}}'s records: {{n}} items left out because this account can't view them: {{names}}",
     "draftHidden": "{{names}}: a private draft, not visible to students",
     "draftHiddenAll": "{{names}}: all private drafts, not visible to students",
-    "toolsOpened": "Opened more tools.",
+    "toolsOpened": "Opened the task.",
     "otherTeacher": "The request is about another teacher's ({{name}}) courses",
     "evalNoCourse": "No course you teach has that name",
     "evalNoCourseSchool": "No course with that name among your courses or the whole school's",
@@ -2652,7 +2722,12 @@
     "materialsNear": "Drive files close to “{{q}}”: {{n}}",
     "evalByStudentSchool": "Evaluation status of {{n}} school courses taken by “{{student}}”",
     "evalByStudentSchoolOne": "Evaluation status of {{n}} school course taken by “{{student}}”",
-    "evalByStudentSchoolMany": "Evaluation status of {{n}} school courses taken by “{{student}}”"
+    "evalByStudentSchoolMany": "Evaluation status of {{n}} school courses taken by “{{student}}”",
+    "recordsKept": "Record items your school keeps from AI: {{names}}",
+    "dmWith": "Direct messages with {{who}}: {{n}}",
+    "dmUnread": "Unread direct messages: {{n}}",
+    "dmAll": "Direct messages: {{n}}",
+    "dmNone": "No matching direct messages"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",

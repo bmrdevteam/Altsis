@@ -629,13 +629,9 @@
     "teamRoom": "팀방",
     "addRoom": "+ 팀방 만들기",
     "messageTo": "{{name}}에게 메시지",
-    "dmLoading": "대화를 불러오는 중...",
-    "toGroup": "그룹 채팅으로",
-    "dmStart": "{{name}}님과의 대화를 시작하세요!",
     "deleted": "삭제된 메시지입니다",
     "cancel": "취소",
     "uploading": "업로드 중...",
-    "dmPlaceholder": "{{name}}님에게 메시지 보내기...",
     "thread": {
       "sendFailed": "답글을 보내지 못했어요. 잠시 뒤 다시 해 주세요.",
       "title": "스레드",

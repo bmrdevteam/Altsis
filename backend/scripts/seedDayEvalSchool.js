@@ -162,10 +162,13 @@ const academy = await Academy.create({
   isActivated: true,
   boardEnabled: true,
   driveEnabled: true, // 시험 서버의 같은 학교처럼 「드라이브」를 켠다
+  alterDmReadEnabled: true, // 1:1 메시지 읽기(대화는 가상, eval/live/worlds/directMessages.js)
   aiEnabled: true,
   aiProvider: ai.provider,
   aiModel: ai.model,
   aiApiKey: ai.apiKey,
+  aiImageProvider: "openai", // 그림은 확인 카드까지만 잰다(「진행」을 누르지 않는다). 진짜 키가 아니다
+  aiImageApiKey: "eval-no-image-key",
   plans: {
     alt: { enabled: true },
     shift: { enabled: true },

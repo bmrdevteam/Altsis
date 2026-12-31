@@ -32,6 +32,7 @@ export const LOCKED_CHIP_SKILLS: TAlterSkillId[] = [
   "deck-draft",
   "sheet-draft",
   "site-draft",
+  "image-draft",
   "assessment-grade",
 ];
 
@@ -77,6 +78,10 @@ export type VisibleSkillChipArgs = {
   registrationRole?: string;
   suggested?: TAlterSkillId[];
   selected?: TAlterSkillId;
+  /** 학원이 이미지 생성을 켰는가. 켰으면 어느 화면에서나 「이미지」가 있다. */
+  images?: boolean;
+  /** 학원이 에이전트를 껐는가. 껐으면 대화 모드는 챗봇뿐이다. 학생 모드는 제 스위치를 따른다. */
+  agentOff?: boolean;
 };
 
 /**
@@ -91,6 +96,8 @@ export const visibleSkillChips = ({
   registrationRole = "",
   suggested = [],
   selected,
+  images = false,
+  agentOff = false,
 }: VisibleSkillChipArgs): TAlterSkillId[] => {
   const formStaff = auth === "owner" || auth === "admin" || auth === "manager";
   const student =
@@ -102,6 +109,7 @@ export const visibleSkillChips = ({
   if (teacher) {
     for (const id of LOCKED_CHIP_SKILLS) {
       if (id === "form-draft" && !formStaff) continue;
+      if (id === "image-draft" && !images) continue;
       allowed.add(id);
     }
   }
@@ -114,5 +122,6 @@ export const visibleSkillChips = ({
   MODES.forEach(push);
   suggested.map(unifySkill).forEach(push);
   if (selected) push(unifySkill(selected));
-  return out;
+  push("image-draft");
+  return agentOff ? out.filter((id) => id !== "agent") : out;
 };

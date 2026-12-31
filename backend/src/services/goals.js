@@ -78,6 +78,7 @@ export const getGoalsForUser = async (
       label: item.label,
       count: archiveLabelCount(data, item.label, item.dataType),
       dataType: item.dataType || "object",
+      ...(item.keepFromAi ? { keepFromAi: true } : {}), // Alter의 목표 도구가 뺀다
     }));
   }
 

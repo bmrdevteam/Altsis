@@ -151,7 +151,7 @@ describe("get_course_evaluations 범위", () => {
   it("남의 수업과 개설만 한 수업은 멘토 수업이 아니라고 답한다", async () => {
     for (const course of ["수학 B", "과학 C"]) {
       const result = await run(ctxFor(teacherA), { course, includeText: true });
-      expect(result.summary).toBe("그 이름의 수업이 내가 교사인 수업에 없습니다.");
+      expect(result.summary).toContain("그 이름의 수업이 내가 교사인 수업에 없습니다.");
       expect(JSON.stringify(result)).not.toMatch(/수학학생|과학학생|수학평가글/);
     }
   });
@@ -165,7 +165,7 @@ describe("get_course_evaluations 범위", () => {
     expect((await run(ctxFor(manager))).courses.map((row) => row.classTitle)).toEqual(["국어 A", "국어 B"]);
     // 다른 학교 관리자 권한은 이 학교 수업을 열지 않는다.
     const elsewhere = { ...teacherA, schools: [{ school: school2._id, schoolId: "e2", schoolAuth: "manager" }] };
-    expect((await run(ctxFor(elsewhere), { course: "수학 B" })).summary).toBe("그 이름의 수업이 내가 교사인 수업에 없습니다.");
+    expect((await run(ctxFor(elsewhere), { course: "수학 B" })).summary).toContain("그 이름의 수업이 내가 교사인 수업에 없습니다.");
   });
 
   it("다른 교사는 자기 멘토 수업만 보고, 다른 학교·학기로 열면 그쪽 수업만 나온다", async () => {
@@ -318,4 +318,12 @@ describe("평가 초안의 수업 범위(#708)", () => {
     expect(one.courses.map((row) => row.classTitle)).toContain("수학 B");
     expect(String(one.display)).toContain("학생이 듣는 학교 수업");
   });
+});
+
+test("등급을 고르는 항목은 등급별 인원과 학생을 센다. 한 학생을 물으면 다른 학생의 등급은 붙이지 않는다", async () => {
+  const levels = await Syllabus(EVAL_ACADEMY).create(course(teacherA, "등급수업", [teacherA]));
+  for (const [name, grade] of [["하나", "A"], ["두리", "B"], ["세나", "A"], ["네오", "B"], ["다온", ""]]) await enroll(levels, name, { 성취도: grade });
+  const whole = await run(ctxFor(teacherA), { course: "등급수업" });
+  expect(whole.summary).toContain("「성취도」 A 2명(세나, 하나), B 2명(네오, 두리), 빈칸 1명");
+  expect((await run(ctxFor(teacherA), { course: "등급수업", student: "다온" })).summary).not.toContain("값별 인원");
 });

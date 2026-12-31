@@ -11,6 +11,9 @@ import { clip } from "./compact.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** 검색어를 띄어쓰기와 상관없이 찾는 정규식 글. 「교외체험학습」으로 찾아도 「교외 체험학습」이 걸린다. */
+const looseSource = (token) => [...String(token)].map(escapeRegex).join("\\s*");
+
 const PARTICLE = /(은|는|이|가|을|를|의|에|에서|으로|로|과|와|도|만|까지)$/u;
 // "졸업하려면"→"졸업", "필요해"→"필요". 말 끝을 떼어야 본문 낱말과 맞는다.
 const ENDING =
@@ -29,7 +32,7 @@ export const libraryQueryTokens = (query) => {
 /** 낱말이 제목·본문에 많이 들어간 자료를 앞에 둔다. */
 export const libraryScore = (item, tokens) =>
   tokens.reduce((sum, token) => {
-    const re = new RegExp(escapeRegex(token), "gi");
+    const re = new RegExp(looseSource(token), "gi");
     const inTitle = (String(item?.title || "").match(re) || []).length;
     const inBody = (String(item?.content || "").match(re) || []).length;
     return sum + inTitle * 3 + Math.min(inBody, 5);
@@ -82,8 +85,8 @@ export const libraryFilter = (baseFilter, tokens) => {
       ...(Array.isArray(baseFilter?.$and) ? baseFilter.$and : []),
       {
         $or: tokens.flatMap((token) => [
-          { title: { $regex: escapeRegex(token), $options: "i" } },
-          { content: { $regex: escapeRegex(token), $options: "i" } },
+          { title: { $regex: looseSource(token), $options: "i" } },
+          { content: { $regex: looseSource(token), $options: "i" } },
         ]),
       },
     ];
@@ -91,7 +94,7 @@ export const libraryFilter = (baseFilter, tokens) => {
   return filter;
 };
 
-const countIn = (text, token) => (String(text || "").match(new RegExp(escapeRegex(token), "gi")) || []).length;
+const countIn = (text, token) => (String(text || "").match(new RegExp(looseSource(token), "gi")) || []).length;
 
 /** 검색어 n개 가운데 자료에 꼭 들어 있어야 할 수: 둘까지는 모두, 셋부터는 60%. */
 export const neededTokens = (n) => (n <= 2 ? n : Math.ceil(n * 0.6));
@@ -100,10 +103,17 @@ export const neededTokens = (n) => (n <= 2 ? n : Math.ceil(n * 0.6));
  * 질문과 맞는 자료인가. DB에서는 낱말 하나만 맞아도 가져오므로(libraryFilter의 $or) 여기서 거른다.
  * 2026-12-19 커넥터 실측: 「졸업 요건」에 「요건」이 없는 공문서 작성 매뉴얼이 「졸업장」 한 번으로 나왔다.
  * - 서로 다른 검색어가 neededTokens만큼 들어 있어야 한다.
+ * - 다만 제목의 낱말 절반 넘게(둘 이상)가 검색어에 있으면 그 자료를 찾는 것이다. 「교외 체험학습 승인 기준 기말고사 규정」처럼 자세히 찾을수록
+ *   없는 낱말이 늘어 「교외 체험학습 운영 규정」이 빠졌다(2026-12-31).
  * - 검색어가 하나면 제목에 있거나 본문에 두 번 이상 있어야 한다(지나가는 한 번은 그 자료의 주제가 아니다).
  */
+const titleAsked = (title, tokens) => {
+  const words = libraryQueryTokens(title);
+  const asked = words.filter((word) => tokens.some((token) => word.includes(token) || token.includes(word))).length;
+  return asked >= 2 && asked * 2 > words.length;
+};
 export const libraryRelevant = (item, tokens) => {
-  if (!tokens.length) return true;
+  if (!tokens.length || titleAsked(item?.title, tokens)) return true;
   const found = tokens.filter((token) => countIn(item?.title, token) + countIn(item?.content, token) > 0);
   if (found.length < neededTokens(tokens.length)) return false;
   if (tokens.length > 1) return true;
@@ -125,6 +135,14 @@ export const rankLibraryHits = (items, tokens, { limit = 6, chars = 1200, keep =
       excerpt: libraryExcerpt(item.content, tokens, { chars }),
       ...(keep ? { item } : {}),
     }));
+
+/**
+ * 맞는 자료가 없을 때 대신 보일, 제목에 검색어가 하나라도 있는 자료. 순위대로 제목과 발췌를 준다.
+ * 전에는 이름만 알리고 그 제목으로 다시 찾으라고 했는데, 다시 찾지 않고 「학교 자료에서 찾지 못했다」고 답했다:
+ * 「교외 체험학습 승인 기준」으로 찾은 「교외 체험학습 운영 규정」(2026-12-31 비교 측정).
+ */
+export const nearHits = (items, tokens, { limit = 3, chars = 1200 } = {}) =>
+  rankLibraryHits(items, tokens, { limit, chars, relevant: (item) => tokens.some((token) => countIn(item?.title, token) > 0) });
 
 // "6학점", "17 학점", "1.5학점": 규정의 숫자가 든 곳.
 const CREDIT_NUMBER = /\d+(?:\.\d+)?\s*학점/;

@@ -21,11 +21,20 @@ describe("alter sse parser", () => {
       "AI 생성에 실패했습니다. 잠시 후 다시 시도해 주세요."
     );
     expect(friendlyAlterError({ code: "TOOL_ERROR", message: "TOOL_ERROR" })).toBe(
-      "도구 실행에 실패했습니다."
+      "작업을 하지 못했습니다."
     );
     expect(friendlyAlterError({ code: "LIMIT_REACHED" })).toBe("한도에 도달했습니다.");
     expect(friendlyAlterError({ code: "INVALID_INPUT" })).toBe("입력값을 확인해 주세요.");
     expect(friendlyAlterError({ code: "FORBIDDEN" })).toBe("권한이 없습니다.");
+  });
+
+  test("쓰는 중인 글(delta)은 빈칸과 줄바꿈까지 그대로 넘긴다", async () => {
+    const chunks = ['event: delta\ndata: {"text":"첫째는"}\n\nevent: delta\nda', 'ta: {"text":"\\n\\n 둘째"}\n\nevent: done\ndata: {"message":"끝"}\n\n'].map((one) => new TextEncoder().encode(one));
+    const body = { getReader: () => ({ read: async () => (chunks.length ? { done: false, value: chunks.shift() } : { done: true }) }) } as unknown as ReadableStream<Uint8Array>;
+    const said: string[] = [];
+    const done = await readAlterSse({ ok: true, body }, { onStep: () => {}, onDelta: (text) => said.push(text) });
+    expect(said).toEqual(["첫째는", "\n\n 둘째"]);
+    expect(done.message).toBe("끝");
   });
 
   test("reads step, tool, done, and error events across chunks", async () => {

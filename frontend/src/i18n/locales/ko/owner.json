@@ -294,6 +294,12 @@
   "loading": "불러오는 중...",
   "ai": {
     "feature": {
+      "agent": {
+        "label": "에이전트",
+        "hint": "학교 자료를 찾고 여러 단계의 일을 대신 하는 방식입니다. Alt를 많이 씁니다. 끄면 챗봇과 화면의 스킬(문서, 활동, 응답 등)만 씁니다. 학생 모드, 예약 실행, 외부 AI 연결은 각자의 스위치를 따릅니다.",
+        "confirmOn": "에이전트를 켜시겠습니까? Alter 창에서 「에이전트」를 고를 수 있습니다.",
+        "confirmOff": "에이전트를 끄시겠습니까? Alter 창에서 챗봇과 화면의 스킬만 쓰고, 직접 만든 스킬도 쓸 수 없습니다."
+      },
       "schedules": {
         "label": "예약 실행",
         "hint": "선생님이 만든 Alter 예약을 정해진 때와 이벤트에 맞춰 실행합니다. 이벤트 예약은 이 설정과 '이벤트 예약'이 모두 켜져야 합니다. 기본은 꺼져 있습니다.",
@@ -324,6 +330,12 @@
         "confirmOn": "Alter 1:1 메시지를 켜시겠습니까? 교사가 부탁하면 Alter가 이번 학기에 등록된 사람에게 보낼 메시지의 확인 카드를 만들고, 교사가 카드를 누르면 교사 이름으로 보냅니다.",
         "confirmOff": "Alter 1:1 메시지를 끄시겠습니까? Alter가 더 이상 메시지 보내기 카드를 만들지 않습니다."
       },
+      "dmRead": {
+        "label": "1:1 메시지 읽기",
+        "hint": "교사가 물으면 Alter가 그 교사의 1:1 메시지를 읽고 답합니다. 상대가 쓴 글도 AI 제공자에게 전달됩니다. 부탁한 교사 본인의 1:1 대화만 읽고, 단체방과 보드 채팅은 읽지 않습니다. 학생 계정과 예약 실행에는 열지 않습니다. 기본은 꺼져 있습니다.",
+        "confirmOn": "1:1 메시지 읽기를 켜시겠습니까? 교사가 물으면 Alter가 그 교사의 1:1 메시지를 읽고, 상대가 쓴 글도 AI 제공자에게 전달됩니다. 켜기 전에 교직원과 학생에게 알려 주세요.",
+        "confirmOff": "1:1 메시지 읽기를 끄시겠습니까? Alter가 더 이상 메시지 내용을 읽지 않습니다."
+      },
       "gcal": {
         "label": "구글 캘린더",
         "hint": "교사가 설정의 「외부 연결」에서 본인 구글 캘린더를 연결하면 Alter가 그 일정을 함께 읽고, 확인 카드를 누른 뒤 일정을 넣습니다. 다른 사람을 초대하거나 일정을 지우지는 않습니다. 학생 계정에는 열지 않습니다. 기본은 꺼져 있습니다.",
@@ -344,15 +356,15 @@
       },
       "webSearch": {
         "label": "웹 검색",
-        "hint": "공개 웹 검색 도구입니다. 기본은 꺼져 있고, 켜야 채팅·예약·이벤트가 외부 검색을 호출합니다. 횟수 제한은 없고 Alt 사용량에 들어갑니다.",
+        "hint": "공개 웹을 검색합니다. 기본은 꺼져 있고, 켜야 채팅·예약·이벤트가 외부 검색을 호출합니다. 횟수 제한은 없고 Alt 사용량에 들어갑니다.",
         "confirmOn": "웹 검색을 켜시겠습니까? 선생님의 공개 질문이 설정된 AI 제공자의 웹 검색으로 나갑니다. 학생 연락처는 빼지만, 기본은 꺼져 있습니다.",
-        "confirmOff": "웹 검색을 끄시겠습니까? 도구 목록에서 바로 빠집니다."
+        "confirmOff": "웹 검색을 끄시겠습니까? 바로 쓸 수 없게 됩니다."
       },
       "imageGen": {
         "label": "이미지 생성",
         "hint": "채팅에서만 그림 한 장을 만듭니다. 기본은 꺼져 있고, 예약·이벤트에서는 만들지 않습니다. 하루 사용자당 10회, 한 장은 1024 크기까지입니다. 실존하는 학생이나 사람은 거절합니다.",
         "confirmOn": "이미지 생성을 켜시겠습니까? 채팅에서만 그림을 만들고, 예약과 이벤트에서는 만들지 않습니다. 실존하는 학생이나 사람은 거절합니다. 기본은 꺼져 있습니다.",
-        "confirmOff": "이미지 생성을 끄시겠습니까? 도구 목록에서 바로 빠집니다."
+        "confirmOff": "이미지 생성을 끄시겠습니까? 바로 쓸 수 없게 됩니다."
       }
     },
     "provider": {
@@ -362,7 +374,7 @@
       "recommended": "운영 권장",
       "testOnly": "개발·테스트 전용",
       "geminiLabel": "Google Gemini (테스트용)",
-      "geminiNote": "Google 약관상 미성년자가 접근하는 서비스에는 Gemini API를 사용할 수 없습니다. 테스트 용도로만 사용해주세요."
+      "geminiNote": "학생에게는 AI가 닫힙니다. Google 약관상 미성년자가 쓰는 서비스에는 쓸 수 없습니다."
     },
     "notice": {
       "autoChanged": "이 API 키에서 '{{prev}}'를 사용할 수 없어 '{{model}}'로 자동 변경·저장했습니다.",
@@ -436,6 +448,7 @@
     "providerGuideLabel": "AI 제공자 안내",
     "providerGuide": "사용할 AI 제공자를 선택하세요. 학생이 쓰는 서비스이므로 운영에서는 OpenAI 또는 Anthropic을 권장합니다.",
     "testTag": "테스트용",
+    "testClosed": "테스트용 AI",
     "keyGuideLabel": "API 키 안내",
     "keyHintMasked": "등록된 키의 일부만 표시됩니다. 전체 키는 보안을 위해 다시 조회할 수 없습니다.",
     "key": "API 키",
@@ -516,20 +529,21 @@
       "model-router": "모델 라우터",
       "call_external_tool": "외부 도구",
       "get_google_drive_file": "내 구글 드라이브",
+      "read_direct_messages": "1:1 메시지 읽기",
       "read_materials": "드라이브 읽기",
-      "manage_drive": "드라이브 정리",
+      "manage_drive": "드라이브 파일 정리",
       "create_activity": "활동 만들기",
       "edit_activity": "활동 고치기",
       "manage_board": "보드 관리",
       "decide_approvals": "결재 처리",
       "remind_responses": "응답 요청 알림",
-      "manage_course": "수업 운영",
+      "manage_course": "수업 고치기",
       "write_post": "보드 글쓰기",
       "read_board_posts": "보드 글 읽기",
       "list_my_boards": "보드 목록",
       "comment_post": "댓글",
       "manage_post": "보드 글 관리",
-      "manage_form": "관리자 양식",
+      "manage_form": "양식 관리",
       "get_season_setup": "학기 준비 상태",
       "get_school_dashboard": "학교 대시보드",
       "manage_season": "학기 준비",
@@ -547,7 +561,7 @@
       "delete_board": "보드 지우기",
       "read_form_responses": "응답 정리",
       "submit_form_response": "응답 내기",
-      "grade_responses": "채점",
+      "grade_responses": "채점 저장",
       "set_grading": "채점 방식",
       "copy_activity": "활동 복제",
       "find_templates": "템플릿 찾기",
@@ -573,16 +587,16 @@
       "get_my_calendar": "내 일정",
       "get_my_day": "하루 정리",
       "get_my_courses": "내 수업",
-      "get_classroom_usage": "강의실 사용",
+      "get_classroom_usage": "강의실 현황",
       "read_alter_audits": "Alter 감사 로그",
       "get_my_students": "내 학생",
       "get_my_todos": "내 할 일",
       "get_my_goals": "내 목표 진행",
       "get_pending_approvals": "결재 대기",
       "find_my_form": "양식 찾기",
-      "get_student_records": "학생 기록",
+      "get_student_records": "학생 기록 읽기",
       "get_trigger_events": "트리거",
-      "lookup_credit_rules": "학점 규정",
+      "lookup_credit_rules": "학점 규정 찾기",
       "search_school_library": "학교 자료",
       "write_document": "문서 작성",
       "make_web_app": "웹 앱 만들기",
@@ -596,10 +610,10 @@
       "manage_schedule": "예약",
       "remember": "기억 저장",
       "search_product_guide": "제품 안내",
-      "search_school_data": "학사 검색",
+      "search_school_data": "학사 자료 찾기",
       "send_direct_message": "1:1 메시지 보내기",
       "update_my_calendar_event": "일정 수정",
-      "open_work": "업무 도구 열기",
+      "open_work": "업무 열기",
       "use_skill": "만들기",
       "web_search": "웹 검색"
     },
@@ -613,7 +627,7 @@
     "firstRequest": "처음 요청",
     "step": "{{n}}단계",
     "count": "{{n}}개",
-    "hint": "Alter가 도구와 스킬을 부르거나 거절한 기록입니다. 질문과 답, 학생 정보는 남기지 않습니다. 기록은 다음 학년도 끝까지 보관된 뒤 지워집니다. 이 화면을 연 것도 기록에 남습니다.",
+    "hint": "Alter가 한 일과 거절한 일의 기록입니다. 질문과 답, 학생 정보는 남기지 않습니다. 기록은 다음 학년도 끝까지 보관된 뒤 지워집니다. 이 화면을 연 것도 기록에 남습니다.",
     "denied": "감사 로그는 학원 소유자와 관리자만 볼 수 있습니다.",
     "custom": "직접",
     "traces": "턴 기록",
@@ -641,7 +655,7 @@
     "callsLabel": "호출",
     "denies": "거절",
     "cost": "추정 비용",
-    "bySkill": "스킬·도구별",
+    "bySkill": "한 일별",
     "recordsTitle": "기록",
     "decisionAria": "판정",
     "allDecisions": "전체 판정",
@@ -659,7 +673,7 @@
       "TURN_OK": "끝까지 마침",
       "STAGE_FAILED": "단계 실패",
       "STOP_SAME_CALL": "같은 호출 반복으로 멈춤",
-      "STOP_ALL_FAILED": "도구가 모두 실패해 멈춤",
+      "STOP_ALL_FAILED": "시도가 모두 실패해 멈춤",
       "STOP_STEP_LIMIT": "단계 한도로 멈춤"
     },
     "stageFailed": "{{name}} 실패({{error}})",
@@ -809,5 +823,39 @@
     "noVisits": "이 달의 접속 기록이 없습니다.",
     "failed": "사용량을 불러오지 못했습니다.",
     "failedSome": "불러오지 못한 아카데미: {{names}}"
+  },
+  "keys": {
+    "title": "키 관리",
+    "checkAll": "모두 확인",
+    "here": "여기서 바꾸기",
+    "itself": "저절로 바뀜",
+    "onServer": "GitHub에 두는 키",
+    "openSite": "{{name}} 열기",
+    "saved": "저장됨",
+    "changeOn": "바꿀 날",
+    "redirect": "구글에 등록할 주소",
+    "copy": "복사",
+    "name": {
+      "google": "구글 연결",
+      "ai": "기본 AI",
+      "locked": "기록, 평가, 로그인"
+    },
+    "field": {
+      "clientId": "클라이언트 ID",
+      "clientSecret": "클라이언트 비밀번호",
+      "pickerKey": "파일 고르기 API 키",
+      "projectNumber": "프로젝트 번호",
+      "newKey": "새 키"
+    },
+    "badge": {
+      "ok": "정상",
+      "due": "바꿀 때",
+      "soon": "곧 바꿀 때",
+      "bad": "안 됨",
+      "off": "없음",
+      "unknown": "확인 못 함",
+      "checking": "확인 중",
+      "locked": "잠금"
+    }
   }
 }

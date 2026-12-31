@@ -157,7 +157,16 @@ export const noticeLines = (notices = []) =>
 const closeAtOf = (form) => form?.settings?.closeAt ?? form?.closeAt ?? null;
 
 /**
- * 내가 기록 전체를 보는 활동 가운데 기간 안에 마감하는 것과 그 제출 현황(최대 4개, 마감 빠른 순).
+ * 학교 관리자 권한을 뗀 나. 관리자는 학교의 모든 활동을 볼 수 있지만, 그 활동의 마감이 모두 관리자의 할 일은 아니다.
+ * 수업을 맡은 관리자의 하루 정리와 할 일에 다른 교사의 「1학년 국어」 과제 미제출이 섞여 나왔다(2026-12-31 비교 측정).
+ */
+export const asPlainMember = (user) => {
+  const own = user?.toObject?.() || user || {};
+  return { ...own, auth: "member", schools: (own.schools || []).map((row) => ({ ...row, schoolAuth: "member" })) };
+};
+
+/**
+ * 내가 맡은(만들었거나 맡은 보드의) 활동 가운데 기간 안에 마감하는 것과 그 제출 현황(최대 4개, 마감 빠른 순).
  * 아직 비공개(isDraft)거나 받을 사람이 0명인 활동도 넣는다. 마감 전에 공개·명단을 챙겨야 하는 일이다
  * (2026-12-17 하루 정리 측정: 비공개 초안 「탐구 보고서」 17:00 마감이 하루 정리에 없음).
  * 학생 이름은 넣지 않는다(이름은 get_form_submission_status가 준다).
@@ -166,7 +175,7 @@ const closeAtOf = (form) => form?.settings?.closeAt ?? form?.closeAt ?? null;
 export const loadClosingActivities = async (ctx, { rangeStart, rangeEnd }) => {
   const { visible } = await readableFormPairs({
     academyId: ctx.academyId,
-    user: ctx.user,
+    user: asPlainMember(ctx.user),
     schoolId: ctx.school._id,
     includeDrafts: true,
   });

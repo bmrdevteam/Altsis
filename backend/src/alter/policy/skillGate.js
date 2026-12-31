@@ -16,6 +16,7 @@ const FLAG_LABEL = {
   imageGenEnabled: "이미지 생성",
   alterEventTriggersEnabled: "이벤트 예약",
   alterDmEnabled: "Alter 1:1 메시지",
+  alterDmReadEnabled: "Alter 1:1 메시지 읽기",
   boardUsable: "보드 기능",
   alterGoogleCalendarEnabled: "구글 캘린더 연결",
   alterExternalMcpEnabled: "외부 MCP 서버 연결",
@@ -105,11 +106,13 @@ export const actorFromAlterCtx = (ctx = {}) => {
  * 채팅 라우트(middleware/chat.js isChatEnabled)와 학교 기능 스위치(School.chatEnabled)와 같은 조건이다.
  * 학교를 모르면 학교 스위치는 막지 않는다.
  */
-export const directMessageUsable = (academy = {}, school = null) =>
-  academy?.alterDmEnabled === true &&
-  academy?.chatEnabled === true &&
-  normalizePlans(academy).shift.enabled === true &&
-  school?.chatEnabled !== false;
+const chatUsable = (academy, school) => academy?.chatEnabled === true && normalizePlans(academy).shift.enabled === true && school?.chatEnabled !== false;
+export const directMessageUsable = (academy = {}, school = null) => academy?.alterDmEnabled === true && chatUsable(academy, school);
+/** 1:1 메시지 스위치 둘. 읽기는 상대가 쓴 글을 AI 제공자에게 보내는 일이라 보내기와 따로 켠다(2026-12-31). */
+export const directMessageFlags = (academy = {}, school = null) => ({
+  alterDmEnabled: directMessageUsable(academy, school),
+  alterDmReadEnabled: academy?.alterDmReadEnabled === true && chatUsable(academy, school),
+});
 
 /**
  * 보드를 만들고 고치는 Alter 도구는 보드 화면 API와 같은 스위치를 따른다(#865).
@@ -127,7 +130,7 @@ export const flagsFromAcademy = (academy = {}, school = null) => ({
   imageGenEnabled: academy?.imageGenEnabled === true,
   alterEventTriggersEnabled: academy?.alterEventTriggersEnabled === true,
   alterStudentModeEnabled: academy?.alterStudentModeEnabled === true,
-  alterDmEnabled: directMessageUsable(academy, school),
+  ...directMessageFlags(academy, school),
   boardUsable: boardUsable(academy, school),
   alterGoogleCalendarEnabled: academy?.alterGoogleCalendarEnabled === true,
   alterExternalMcpEnabled: academy?.alterExternalMcpEnabled === true,
@@ -157,19 +160,18 @@ export const buildSkillGate = (ctx = {}, skill = null) => ({
     : null,
 });
 
-/** 학원 AI 설정이 아닌 곳에서 켜는 스위치. 어디서 켜는지 바로 말한다. */
+/** 「플랜」의 「Alter 기능」이 아닌 곳에서 켜는 스위치. 어디서 켜는지 바로 말한다. */
 const FLAG_MESSAGE = {
   boardUsable:
     "이 학교에서는 보드 기능을 쓸 수 없어(학원·학교의 보드 기능이 꺼져 있거나 요금제에 없음) 보드를 만들거나 고치지 않았습니다. 학원 소유자나 학교 관리자가 설정에서 보드 기능을 켤 수 있습니다.",
+  alterExternalMcpEnabled: "이 학원은 외부 MCP 서버가 꺼져 있습니다. 학원 소유자가 아카데미의 「AI」에서 켤 수 있습니다.",
 };
 
 const flagMessage = (meta, actor) => {
   const own = meta.requiredFlags.map((flag) => FLAG_MESSAGE[flag]).find(Boolean);
   if (own) return own;
   const label = flagLabel(meta.requiredFlags);
-  const off = `이 학원은 ${label}${particle(label, "이/가")} 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.`;
-  if (actor?.role === "owner") return off;
-  return `${off} 플랫폼 관리자에게 활성화를 요청할 수 있습니다.`;
+  return `이 학원은 ${label}${particle(label, "이/가")} 꺼져 있습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다.`;
 };
 
 const chipMessage = (chip) => {

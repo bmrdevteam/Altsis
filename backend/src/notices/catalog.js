@@ -32,6 +32,7 @@ export const NOTICE_SENTENCES = Object.freeze({
   "cat.schedule": fixed("일정"),
   "cat.reminder": fixed("리마인더"),
   "cat.altUsage": fixed("AI 사용량"),
+  "cat.serviceKey": fixed("키 관리"),
 
   "class.invited.title": sentence(["classTitle"], (p) => `${p.classTitle} 수업에 초대되었습니다`),
   "class.invited.description": sentence(["userName", "classTitle"], (p) => `${p.userName}님이 ${p.classTitle} 수업에 초대하였습니다.`),
@@ -92,6 +93,9 @@ export const NOTICE_SENTENCES = Object.freeze({
   "schedule.reminder.title": sentence(["minutes", "title"], (p) => `[${p.minutes}분 전] ${p.title}`),
   "alt.usageWarning.title": fixed("이번 달 Alt를 80% 넘게 썼습니다"),
   "alt.usageWarning.description": sentence(["used", "limit"], (p) => `${p.limit} Alt 중 ${p.used} Alt를 썼습니다. 다 쓰면 다음 달 1일까지 Alter가 멈춥니다.`),
+
+  "serviceKey.due.title": sentence(["name"], (p) => `${p.name} 키를 바꿀 때입니다`),
+  "serviceKey.due.description": sentence(["changeOn"], (p) => `바꿀 날: ${p.changeOn}`),
   "alter.run.title": fixed("예약 실행"),
   "alter.run.readStudents": fixed("학생 정보를 읽은 실행이라 결과는 Alter 대화에서 확인해 주세요."),
 });
@@ -224,6 +228,9 @@ export const notices = Object.freeze({
   /** 학원의 이번 달 Alt가 한도의 80%를 넘음(ctrlUsageNotice.js). */
   altUsageWarning: ({ used, limit }) =>
     fields({ category: say("cat.altUsage"), title: say("alt.usageWarning.title"), description: say("alt.usageWarning.description", { used, limit }) }),
+  /** 소유자가 적어 둔 키 바꿀 날이 다가옴(serviceKeys/due.js). */
+  serviceKeyDue: ({ name, changeOn }) =>
+    fields({ category: say("cat.serviceKey"), title: say("serviceKey.due.title", { name }), description: say("serviceKey.due.description", { changeOn }) }),
   /** Alter 예약·이벤트 실행 결과. 요약은 Alter가 쓴 글이라 키가 없다. */
   alterRun: ({ title, readStudents, summary }) =>
     fields({ category: asIs("Alter"), title: title ? asIs(title) : say("alter.run.title"), description: readStudents ? say("alter.run.readStudents") : asIs(summary) }),

@@ -136,6 +136,7 @@ Altsis는 AWS 클라우드 인프라를 기반으로 운영되며, GitHub Action
 | `VAPID_PUBLIC_KEY` | Web Push VAPID 공개키 | `npx web-push generate-vapid-keys` |
 | `VAPID_PRIVATE_KEY` | Web Push VAPID 비공개키 | `npx web-push generate-vapid-keys` |
 | `VAPID_SUBJECT` | Web Push contact URI | `mailto:admin@example.com` |
+| `AI_CHAT_RETENTION` | `on`이면 학교가 정한 보관 기간이 지난 AI 대화를 이 서버가 지운다. 같은 DB를 쓰는 시험 서버에는 적지 않는다 | `on` |
 | `PIXABAY_API_KEY` | 발표에 넣을 그림 찾기(없으면 그림 찾기가 꺼짐) | [Pixabay API](https://pixabay.com/api/docs/) |
 
 ### 클라이언트 환경 변수

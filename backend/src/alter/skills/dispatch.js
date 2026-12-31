@@ -4,6 +4,7 @@
  */
 
 import { redeemConfirmation, spentConfirmation } from "../core/confirmation.js";
+import { logger } from "../../log/logger.js";
 import { toPublicAlterError } from "../core/errors.js";
 import { particle } from "../core/particle.js";
 import { asUsage } from "../core/usage.js";
@@ -38,7 +39,7 @@ export const registerDispatchExecutor = (skillId, fn) => {
  * 수업 id 없이 실행기에 닿아 "입력값을 확인해 주세요."로 끝났다.
  *
  * resolver({ ctx, request, hints }) →
- *   { ctx, note? }  문맥을 채운 ctx와, 초안이 나왔을 때 답에 붙일 안내
+ *   { ctx, note?, card?, usage? }  문맥을 채운 ctx와, 초안이 나왔을 때 답에 붙일 안내. card는 확인 카드에 보일 { text, details }
  *   { stop, ask?, told?, byDoc? }  실행하지 않고 사용자에게 할 말(어느 수업인지 묻기 등). ask가 있으면 되묻기 카드로, told면 그 글로
  *                   턴을 끝낸다. byDoc은 문서로 대신 쓸 까닭이다(tools/lib/draftPlace.js)
  *   null            손대지 않음
@@ -145,7 +146,8 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
   const applicable = hasApplicableDraft(result?.draft);
   const saved = applicable ? await saveCard({ academyId, ctx, capability, draft: result.draft }) : null;
   const base = result?.text || "초안을 만들었습니다. 확인 후 반영해 주세요.";
-  const summary = applicable ? `${base}${note}${saved?.line || ""}` : base;
+  const tail = applicable ? `${note}${saved?.line || ""}` : "";
+  const summary = tail && base.includes("\n") ? `${base}\n\n${tail.trim()}` : `${base}${tail}`; // 표나 목록으로 끝난 답의 마지막 줄에 저장 안내를 붙이지 않는다
   const card = saved?.confirmation
     ? saved.confirmation
     : applicable && capability.confirmation !== "none" && draftAppliesHere(capability.id, ctx?.pageContext) // 넣을 화면이 아니면 「반영」 카드를 내지 않는다
@@ -227,7 +229,7 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
     };
   }
   let asked = String(request || ctx?.message || "").trim();
-  let note = "";
+  let note = "", card = null, spent = null; // card: 다른 말과 표로 보일 확인 카드(그림), spent: 문맥을 찾으며 쓴 토큰
   const resolve = contextResolvers.get(id);
   if (resolve) {
     const found = await resolve({ ctx, request: asked, hints: hints || {} });
@@ -236,22 +238,22 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
     }
     if (found?.ctx) ctx = found.ctx;
     if (found?.request) asked = found.request; // 되묻기 답이면 처음 요청과 합친 요청(formResponseDraftTarget.js)
-    note = found?.note || "";
+    ({ note = "", card = null, usage: spent = null } = found || {});
   }
   const missing = missingContext(capability, ctx?.pageContext);
   if (missing) {
     return { text: missing, draft: null, confirmation: null, executed: false, reasonCode: "NEED_CONTEXT" };
   }
   if (!plan.executeNow) {
-    const text = proposalText(capability, plan.stage, asked);
-    const card = await issue({
+    const text = card?.text || proposalText(capability, plan.stage, asked);
+    const confirmation = await issue({
       academyId: academy,
       ctx,
       skillId: id,
       stage: plan.stage,
       request: asked,
       summary: text,
-      title: capability.title,
+      title: capability.title, details: card?.details,
       payload: {
         request: asked,
         role: skillGate?.actor?.role || "",
@@ -267,11 +269,11 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
       kind: capability.kind,
       decision: "propose",
       reasonCode: plan.stage,
-      confirmationId: card.id,
+      confirmationId: confirmation.id,
       conversationId: ctx?.conversationId || "",
       costEstimate: capability.costTier === "high" ? 1 : 0,
     });
-    return { text, draft: null, confirmation: card, executed: false };
+    return { text, draft: null, confirmation, executed: false, ...(spent ? { usage: spent } : {}) };
   }
   let ran;
   try {
@@ -347,15 +349,16 @@ export const redeemDispatch = async ({
     pageContext: record.payload?.pageContext || {},
     school: record.schoolId ? { _id: record.schoolId } : undefined, ...(timeZone ? { timeZone } : {}), // 저장 단계가 시각을 학교 시간대로 읽게(없으면 서울)
   };
-  const ran = await runExecutor({
-    academyId,
-    ctx,
-    capability,
-    request: record.request,
-    role: record.payload?.role || "",
-  });
+  let ran;
+  try {
+    ran = await runExecutor({ academyId, ctx, capability, request: record.request, role: record.payload?.role || "" });
+  } catch (err) {
+    // 카드는 이미 썼다. 까닭을 대화에 남겨(spent) 화면이 하는 중으로 기다리지 않게 한다.
+    logger.error(`alter confirmation run ${record.skillId}: ${err?.message}`);
+    return { ok: false, code: "FAILED", spent: true, message: toPublicAlterError(err).message };
+  }
   if (!ran.executed) {
-    return { ok: false, code: "NO_EXECUTOR", message: ran.text };
+    return { ok: false, code: "NO_EXECUTOR", spent: true, message: ran.text };
   }
   return {
     ok: true,

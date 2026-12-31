@@ -194,9 +194,9 @@
         "{{}}/단위수[합산]",
         "{{}}//evaluation//{{}}/단위수[합산]`}"
       ],
-      "frontend/src/editor/parser/blocks/ParsedTableBlock.tsx": [
-        "{{}}[누계합산]",
-        "{{}}[합산]",
+      "frontend/src/editor/functions/rowTotals.ts": [
+        "[누계합산]",
+        "[합산]",
         "단위수"
       ],
       "frontend/src/pages/userSearchResult/tab/DocsTab.tsx": [
@@ -302,6 +302,7 @@
       "frontend/src/pages/docs/serializeDocsForReview.ts": "*",
       "frontend/src/utils/alterActivitySnapshot.ts": "*",
       "frontend/src/utils/alterBoardPlace.ts": "*",
+      "frontend/src/utils/alterCalendarSnapshot.ts": "*",
       "frontend/src/utils/alterChatSnapshot.ts": "*",
       "frontend/src/utils/alterDocsSnapshot.ts": "*",
       "frontend/src/utils/alterFormBlocks.ts": "*",

@@ -1,6 +1,7 @@
 /**
  * 양식 aiChat 항목: 권한·세션·프롬프트·전송
  */
+import mongoose from "mongoose";
 import { loadAcademyForAi } from "./aiCredentials.js";
 import {
   AIChatMessage,
@@ -10,6 +11,7 @@ import {
 } from "../models/index.js";
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
+import { withStudentNamesHidden } from "./studentNameScope.js";
 import { SKILL_IDS, executeAssessmentGradeSkill } from "./aiSkills.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import {
@@ -22,7 +24,10 @@ import { assertAiUserQuota } from "./aiUsageQuota.js";
 import { ALTER_SAFETY_ETHICS } from "./aiAlterPublic.js";
 import { assertCtrlEnabled } from "./entitlement.js";
 import { resolveBoardAiSeason } from "./boardAiSeason.js";
-import { isAiRoleAllowed } from "./aiPermission.js";
+import { isAiRoleAllowed, isFormChatAllowed } from "./aiPermission.js";
+import { boardAccess } from "./boardAccess.js";
+import { boardViewer } from "./boardViewer.js";
+import { findLiveBoard } from "./liveFormBoard.js";
 import { isSchoolAiOn } from "./schoolAi.js";
 import { roleWithoutSeason } from "./schoolRole.js";
 import {
@@ -32,6 +37,8 @@ import {
 } from "./altForms.js";
 import { checkDraftSaveLimit } from "./sheetRowDraft.js";
 import { isDraftSheetRow, splitSheetRows } from "../utils/sheetRowQuery.js";
+import { isAiForbidden } from "../utils/formAiUse.js";
+import { addMonths, RETENTION_MONTHS } from "../utils/aiChatRetention.js";
 import {
   FIELD_REQUIRED,
   PERMISSION_DENIED,
@@ -334,6 +341,38 @@ export const assertFormAiInfrastructure = async ({
   return academy;
 };
 
+/**
+ * 이 사람이 지금 이 활동의 챗봇을 쓸 수 있는지: 학교의 AI가 켜져 있고, 활동 챗봇이 이 사람에게 열려 있어야 한다.
+ * @param {{ allowed?: boolean, role?: string|null }|string|null} viewer 보드 판정 결과(services/boardAccess.js)
+ * @returns {Promise<Object>} academy
+ */
+export const assertFormAiChatOpen = async ({ viewer, form, ...params }) => {
+  const academy = await assertFormAiInfrastructure(params);
+  const { role } = boardViewer(viewer);
+  // 테스트용 AI를 쓰는 학원(services/aiCredentials.js)이거나 교사가 AI를 불허한 활동
+  const closed = role === "student" && (academy.studentAiClosed || isAiForbidden(form));
+  if (closed || !isFormChatAllowed(params.school, role, params.user)) throwHttp(403, PERMISSION_DENIED);
+  return academy;
+};
+
+/** 챗봇이 닫힌 사람은 필수 문항이어도 대화 없이 낸다. 서버 고장(status 없는 오류)은 닫힌 것으로 보지 않는다. */
+const isFormAiChatClosed = async ({ academyId, form, user }) => {
+  const board = await findLiveBoard(academyId, form.board);
+  if (!board) return false;
+  const [viewer, season, school] = await Promise.all([
+    boardAccess(academyId, board, user),
+    resolveBoardAiSeason(academyId, board, user),
+    School(academyId).findById(board.school),
+  ]);
+  try {
+    await assertFormAiChatOpen({ academyId, form, user, season, school, viewer, checkQuota: false });
+    return false;
+  } catch (err) {
+    if (!err.status) throw err;
+    return true;
+  }
+};
+
 export const assertNewAiChatFieldsAllowed = async ({
   academyId,
   user,
@@ -414,6 +453,7 @@ export const buildFormAiChatSystemPrompt = ({ form, field, board }) => {
 학생과 이 활동의 지침·자료 범위 안에서만 대화하세요.
 강의계획서·평가·기록·문서 초안 등 다른 교사 업무 스킬로 화제를 돌리지 마세요.
 답을 대신 제출하거나 다른 학생 정보를 추측하지 마세요.
+학생의 답에 점수나 등급을 매기지 마세요. 물으면 점수는 선생님이 정한다고 말하고 고칠 점을 알려 주세요.
 한국어로 친절하고 이해하기 쉽게 답하세요.
 
 ${ALTER_SAFETY_ETHICS}${guidelineBlock}${materialsBlock}`.trim();
@@ -437,17 +477,12 @@ const firstGradeDraft = (draft) => {
   };
 };
 
-const findRubricLevel = (form, rubricId, levelId) => {
-  const rubric = (form?.rubrics || []).find(
-    (r) => String(r.id) === String(rubricId)
-  );
-  const level = (rubric?.levels || []).find(
-    (lv) => String(lv.id) === String(levelId)
-  );
-  return { rubric, level };
-};
+const textOf = (value) => String(value || "").trim();
 
-/** 채점 스킬 초안을 메시지 payload로 (owner 제외) */
+/**
+ * 채점 스킬 초안에서 학생에게 보일 의견만 남긴다(owner 문항 제외).
+ * 수준과 점수는 교사가 정하는 것이라 저장하지도 보내지도 않는다. 의견이 하나도 없으면 null.
+ */
 export const buildAssessmentGradeChatPayload = (form, draft) => {
   const { first, byField } = firstGradeDraft(draft);
   const slim = {};
@@ -455,29 +490,18 @@ export const buildAssessmentGradeChatPayload = (form, draft) => {
     if (!isRespondentGradeField(field)) continue;
     const grade = byField[String(field._id)];
     if (!grade) continue;
-    const entry = {};
-    const byRubric =
-      grade.byRubric && typeof grade.byRubric === "object"
-        ? grade.byRubric
-        : {};
-    const slimBy = {};
-    for (const [rid, rg] of Object.entries(byRubric)) {
-      const next = {};
-      if (rg?.levelId) next.levelId = String(rg.levelId);
-      const rubricComment = String(rg?.comment || "").trim();
-      if (rubricComment) next.comment = rubricComment;
-      if (next.levelId || next.comment) slimBy[rid] = next;
+    const byRubric = {};
+    for (const [rid, rg] of Object.entries(grade.byRubric && typeof grade.byRubric === "object" ? grade.byRubric : {})) {
+      if (textOf(rg?.comment)) byRubric[rid] = { comment: textOf(rg.comment) };
     }
-    if (Object.keys(slimBy).length) entry.byRubric = slimBy;
-    if (grade.score != null && Number.isFinite(Number(grade.score))) {
-      entry.score = Number(grade.score);
-    }
-    if (grade.levelId) entry.levelId = String(grade.levelId);
-    const comment = String(grade.comment || "").trim();
-    if (comment) entry.comment = comment;
-    slim[String(field._id)] = entry;
+    const entry = {
+      ...(Object.keys(byRubric).length ? { byRubric } : {}),
+      ...(textOf(grade.comment) ? { comment: textOf(grade.comment) } : {}),
+    };
+    if (Object.keys(entry).length) slim[String(field._id)] = entry;
   }
-  const finalComment = String(first?.final?.comment || "").trim();
+  const finalComment = textOf(first?.final?.comment);
+  if (!Object.keys(slim).length && !finalComment) return null;
   return {
     kind: "assessment-grade",
     byField: slim,
@@ -485,50 +509,32 @@ export const buildAssessmentGradeChatPayload = (form, draft) => {
   };
 };
 
-/** 채점 스킬 초안을 양식 챗봇 메시지로 */
+/** 피드백 의견을 양식 챗봇 메시지로. 수준과 점수는 적지 않는다. */
 export const formatAssessmentGradeChatText = (form, draft) => {
-  const { first, byField } = firstGradeDraft(draft);
+  const payload = buildAssessmentGradeChatPayload(form, draft);
+  if (!payload) return "지금 답에 따로 적을 의견이 없습니다.";
   const lines = [];
   for (const field of form?.fields || []) {
-    if (!isRespondentGradeField(field)) continue;
-    const grade = byField[String(field._id)];
-    if (!grade) continue;
-    const heading = String(field.label || "").trim() || "항목";
-    lines.push(`### ${heading}`);
-    const byRubric =
-      grade.byRubric && typeof grade.byRubric === "object"
-        ? grade.byRubric
-        : {};
-    for (const [rid, entry] of Object.entries(byRubric)) {
-      const { rubric, level } = findRubricLevel(form, rid, entry?.levelId);
-      const title = String(rubric?.title || "").trim() || "루브릭";
-      const label = String(level?.label || "").trim();
-      if (label) {
-        const points = Number(level?.points);
-        const pointsText =
-          level?.points != null && Number.isFinite(points)
-            ? ` (${points}점)`
-            : "";
-        lines.push(`- ${title}: ${label}${pointsText}`);
-      }
-      if (String(entry?.comment || "").trim()) {
-        lines.push(String(entry.comment).trim());
-      }
+    const entry = payload.byField[String(field._id)];
+    if (!entry) continue;
+    lines.push(`### ${textOf(field.label) || "항목"}`);
+    for (const [rid, { comment }] of Object.entries(entry.byRubric || {})) {
+      const rubric = (form?.rubrics || []).find((one) => String(one.id) === String(rid));
+      lines.push(`- ${textOf(rubric?.title) || "루브릭"}: ${comment}`);
     }
-    if (grade.score != null && Number.isFinite(Number(grade.score))) {
-      lines.push(`- 점수: ${grade.score}`);
-    }
-    if (String(grade.comment || "").trim()) {
-      lines.push(String(grade.comment).trim());
-    }
+    if (entry.comment) lines.push(entry.comment);
   }
-  const finalComment = String(first?.final?.comment || "").trim();
-  if (finalComment) {
-    lines.push("### 총평");
-    lines.push(finalComment);
-  }
-  return lines.join("\n").trim() || "채점 결과를 만들었습니다.";
+  if (payload.final) lines.push("### 총평", payload.final.comment);
+  return lines.join("\n");
 };
+
+/** 전에 저장한 피드백에 남은 수준과 점수를 읽을 때 뺀다. 다른 메시지는 그대로. */
+export const withoutFeedbackScores = (form, messages) =>
+  (messages || []).map((msg) =>
+    msg?.senderType === "ai" && msg.payload?.kind === "assessment-grade"
+      ? { ...msg, content: formatAssessmentGradeChatText(form, msg.payload), payload: buildAssessmentGradeChatPayload(form, msg.payload) }
+      : msg
+  );
 
 const writeRowSummary = async (academyId, row, fieldId, session) => {
   if (!row?.data?.set) {
@@ -660,6 +666,13 @@ export const findFormAiChatSessionForSubmit = async ({
   return null;
 };
 
+/** 이 응답의 대화를 보관 기간이 지나 지웠는지(services/aiChatRetention.js). 새 응답에 지어 넣은 표시는 믿지 않는다. */
+const isAiChatExpired = async (academyId, row, field) => {
+  const rowId = row?._id || row;
+  if (!rowId || new mongoose.Types.ObjectId(String(rowId)).getTimestamp() > addMonths(new Date(), -Math.min(...RETENTION_MONTHS))) return false;
+  return !!(await AltSheetRow(academyId).exists({ _id: rowId, [`data.${field._id}.expiredAt`]: { $exists: true } }));
+};
+
 export const assertAiChatRequiredOnSubmit = async ({
   academyId,
   form,
@@ -678,14 +691,10 @@ export const assertAiChatRequiredOnSubmit = async ({
     row,
     user,
   });
-  if (!session) {
-    return sentence("requiredFieldMissing", { label: field.label });
-  }
-  const studentCount = await countStudentMessages(academyId, session._id);
-  if (!isAiChatRequiredMet(studentCount)) {
-    return sentence("aiChatRequired", { label: field.label });
-  }
-  return null;
+  if (session && isAiChatRequiredMet(await countStudentMessages(academyId, session._id))) return null;
+  if (!session && (await isAiChatExpired(academyId, row, field))) return null;
+  if (await isFormAiChatClosed({ academyId, form, user })) return null;
+  return sentence(session ? "aiChatRequired" : "requiredFieldMissing", { label: field.label });
 };
 
 const callFormAi = async (academyId, academy, user, systemInstruction, messages) => {
@@ -694,15 +703,17 @@ const callFormAi = async (academyId, academy, user, systemInstruction, messages)
   const profile = FEATURE_PROFILES.formAiChat || FEATURE_PROFILES.chat;
 
   try {
-    const { text, tokenUsage } = await generateText({
-      provider,
-      apiKey: academy.aiApiKey,
-      model: modelName,
-      systemInstruction,
-      messages,
-      temperature: profile.temperature,
-      maxTokens: profile.maxTokens,
-    });
+    const { text, tokenUsage } = await withStudentNamesHidden(academyId, () =>
+      generateText({
+        provider,
+        apiKey: academy.aiApiKey,
+        model: modelName,
+        systemInstruction,
+        messages,
+        temperature: profile.temperature,
+        maxTokens: profile.maxTokens,
+      })
+    );
     const safeText = maskSensitiveText(text || "").text;
     logAIUsage(academyId, {
       user,
@@ -773,11 +784,13 @@ export const sendFormAiChatMessage = async ({
     throwHttp(403, respondCheck.message || PERMISSION_DENIED);
   }
 
-  const academy = await assertFormAiInfrastructure({
+  const academy = await assertFormAiChatOpen({
     academyId,
+    form,
     user,
     season,
     school,
+    viewer: schoolRole,
     checkQuota: true,
   });
 
@@ -838,19 +851,21 @@ export const sendFormAiChatMessage = async ({
   let tokenUsage;
   let payload;
   if (isGradeSkill) {
-    const graded = await executeAssessmentGradeSkill({
-      academyId,
-      user,
-      academy,
-      school,
-      season,
-      context: {
-        formId: String(form._id),
-        rowId: String(row._id),
-        respondentPreview: true,
-      },
-      message: safeUserText,
-    });
+    const graded = await withStudentNamesHidden(academyId, () =>
+      executeAssessmentGradeSkill({
+        academyId,
+        user,
+        academy,
+        school,
+        season,
+        context: {
+          formId: String(form._id),
+          rowId: String(row._id),
+          respondentPreview: true,
+        },
+        message: safeUserText,
+      })
+    );
     text = formatAssessmentGradeChatText(form, graded.draft);
     payload = buildAssessmentGradeChatPayload(form, graded.draft);
     tokenUsage = graded.tokenUsage;
@@ -861,7 +876,7 @@ export const sendFormAiChatMessage = async ({
       .limit(HISTORY_LIMIT)
       .lean();
     recent.reverse();
-    const chatMessages = buildFormAiChatModelMessages(recent, currentContent);
+    const chatMessages = buildFormAiChatModelMessages(withoutFeedbackScores(form, recent), currentContent);
     const systemInstruction = buildFormAiChatSystemPrompt({ form, field, board });
     const generated = await callFormAi(
       academyId,
@@ -996,7 +1011,7 @@ export const listFormAiChatMessages = async ({
     .lean();
   return {
     session,
-    messages: await attachFormAiChatPreviews(messages, academyId),
+    messages: await attachFormAiChatPreviews(withoutFeedbackScores(form, messages), academyId),
   };
 };
 

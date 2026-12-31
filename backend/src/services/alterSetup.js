@@ -8,7 +8,7 @@
  */
 import { logger } from "../log/logger.js";
 import { SKILL_IDS } from "./aiSkills.js";
-import { ACTIVITY_MUST, BASIS_NAMES, shapeNames } from "./aiAlterPublic.js";
+import { ACTIVITY_MUST, BASIS_NAMES, IMAGE_RATIOS, IMAGE_STYLES, IMAGE_USES, imageNames, shapeNames } from "./aiAlterPublic.js";
 import { DECK_LOOKS, SITE_LOOKS } from "./aiDrafts/kernel/index.js";
 
 /** 로그 전용 이유 코드 (클라이언트에 노출하지 않음) */
@@ -30,6 +30,7 @@ export const ALTER_PREP_SKILL_KINDS = Object.freeze({
   [SKILL_IDS.DECK_DRAFT]: "deck",
   [SKILL_IDS.SHEET_DRAFT]: "sheet",
   [SKILL_IDS.SITE_DRAFT]: "site",
+  [SKILL_IDS.IMAGE_DRAFT]: "image",
   [SKILL_IDS.ASSESSMENT_GRADE]: "assessment-grade",
   [SKILL_IDS.SEARCH]: "search",
 });
@@ -49,6 +50,9 @@ export const ALTER_SETUP_OPTION_KEYS = Object.freeze([
   "deckMood",
   "deckPictures",
   "sheetPlace",
+  "imageStyle",
+  "imageRatio",
+  "imageUse",
   "look",
   "shape",
   "basis",
@@ -98,6 +102,10 @@ export const ALTER_SETUP_OPTION_VALUES = Object.freeze({
   deckMode: Object.freeze(["짜임", "자유"]),
   deckPictures: Object.freeze(["그림 찾기", "그림 없이"]),
   sheetPlace: Object.freeze(["지금 시트", "새 시트"]),
+  // 그림 설정: 이름은 alter/core/imageWords.js 한 곳에 있다
+  imageStyle: Object.freeze(imageNames(IMAGE_STYLES)),
+  imageRatio: Object.freeze(imageNames(IMAGE_RATIOS)),
+  imageUse: Object.freeze(imageNames(IMAGE_USES)),
   look: Object.freeze(["알아서", "글만", "스타일 없이", ...new Set([...SITE_LOOKS, ...DECK_LOOKS].map(({ name }) => name))]),
   // 활동 형태(뒤의 셋은 옛 이름)와 관리 양식 종류
   formType: Object.freeze([...shapeNames("activity"), "체크리스트", "인터랙티브(학습 도구)", "일반 활동", "강의계획서", "출력", "시간표", "기타 양식"]),

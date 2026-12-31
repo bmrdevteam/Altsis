@@ -32,6 +32,7 @@ import { installAcademySecretHooks } from "./academySecrets.js";
  * @prop {boolean} boardEnabled=true - 보드 기능 활성화 상태
  * @prop {boolean} aiEnabled=false - AI 기능 활성화 상태
  * @prop {boolean} alterSchedulesEnabled=false - Alter 예약 실행(시간·이벤트). 기본은 꺼짐. owner만 켠다
+ * @prop {boolean} alterAgentEnabled=true - Alter 에이전트 모드. 끄면 챗봇과 화면 스킬만 쓴다. 아카데미 관리자도 바꾼다
  * @prop {boolean} webSearchEnabled=false - Alter 웹 검색. 기본은 꺼짐. owner만 켠다
  * @prop {boolean} imageGenEnabled=false - Alter 이미지 생성. 기본은 꺼짐. owner만 켜고 채팅만 쓴다
  * @prop {boolean} driveEnabled=false - 자료 드라이브(내 자료·보드 자료) 허용 (owner)
@@ -183,6 +184,7 @@ const academySchema = mongoose.Schema(
     chatEnabled: { type: Boolean, default: false },
     boardEnabled: { type: Boolean, default: true },
     aiEnabled: { type: Boolean, default: false },
+    alterAgentEnabled: { type: Boolean, default: true },
     alterSchedulesEnabled: { type: Boolean, default: false },
     alterEventTriggersEnabled: { type: Boolean, default: false },
     /** 외부 AI 클라이언트가 개인 접근 토큰으로 읽기 도구를 부르는 MCP 서버. 기본 꺼짐, 소유자만 켠다. */
@@ -191,6 +193,8 @@ const academySchema = mongoose.Schema(
     alterStudentModeEnabled: { type: Boolean, default: false },
     // Alter가 확인 카드를 거쳐 사용자 이름으로 1:1 메시지를 보낸다. 다른 사람에게 가므로 소유자만 켠다.
     alterDmEnabled: { type: Boolean, default: false },
+    // Alter가 부탁한 사람 본인의 1:1 메시지 내용을 읽는다. 상대가 쓴 글이 AI 제공자에게 전달되므로 보내기와 따로 켠다.
+    alterDmReadEnabled: { type: Boolean, default: false },
     // 사용자가 본인 구글 캘린더를 연결해 Alter가 읽고 확인 카드 뒤 일정을 넣는다. 소유자만 켠다.
     alterGoogleCalendarEnabled: { type: Boolean, default: false },
     // 소유자가 허용한 외부 MCP 서버의 허용 도구를 Alter가 부른다. 소유자만 켠다.

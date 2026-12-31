@@ -54,7 +54,7 @@ yarn install
 yarn global add nodemon
 ```
 
-Yarn 3 환경에서는 전역 설치 대신 `yarn dlx`/`npx`를 쓸 수도 있습니다. `yarn dev`가 `nodemon`을 찾지 못하면 위 전역 설치를 확인하세요.
+`yarn dev`가 `nodemon`을 찾지 못하면 위 전역 설치를 확인하세요.
 
 ### 2.3 환경변수 파일 생성
 
@@ -130,9 +130,9 @@ VAPID_SUBJECT=mailto:admin@example.com
 # ──────────────────────────────────────────────
 # 아카데미 이메일 알림 (선택)
 # ──────────────────────────────────────────────
-# 전역 SMTP는 쓰지 않습니다. 운영 순서는 아래와 같습니다.
-# 1) Owner가 아카데미 「이메일」 탭에서 이메일 알림을 허용
-# 2) 아카데미 admin이 /admin/email 에서 SMTP와 메일 유형을 저장
+# 메일 서버는 환경변수가 아니라 화면에서 정합니다. 운영 순서는 아래와 같습니다.
+# 1) Owner가 아카데미의 「켜고 끄기」에서 「이메일 알림」을 켬(「플랫폼 설정」에 기본 메일 서버도 등록할 수 있음)
+# 2) 아카데미 admin이 /admin/email 에서 메일 서버를 고르고 메일 유형을 정함
 # 3) 사용자 메일 수신은 기본 ON. 설정 > 알림에서 끌 수 있음
 # SMTP 비밀번호는 저장소에 커밋하지 마세요.
 
@@ -223,6 +223,10 @@ ENCKEY_S=your-32byte-base64-academy-secret-key
 | `GOOGLE_CALENDAR_REDIRECT_URI` | 구글이 돌려보낼 백엔드 주소(캘린더·드라이브 공용). OAuth 클라이언트에 같은 값을 등록 | `https://api.example.com/api/ai/alter/connections/google/callback` | 선택 |
 | `GOOGLE_PICKER_API_KEY` | Alter 구글 드라이브 파일 고르기 창용 브라우저 API 키(HTTP 리퍼러로 제한 권장) | Google Cloud Console에서 발급 | 선택 |
 | `GOOGLE_CLOUD_PROJECT_NUMBER` | 파일 고르기 창의 앱 id(구글 클라우드 프로젝트 번호) | `123456789012` | 선택 |
+
+> [!TIP]
+> - Alter의 구글 연결에 쓰는 값(클라이언트 ID와 비밀번호, 파일 고르기 API 키, 프로젝트 번호)과 그림 찾기에 쓰는 Pixabay 키(`PIXABAY_API_KEY`)는 설치한 뒤 **소유자 › 키 관리**에서 넣어도 됩니다. 거기에 저장한 값이 환경변수보다 먼저입니다. 구글 로그인은 언제나 `GOOGLE_CLIENT_ID`를 씁니다.
+> - IAM 역할을 붙인 EC2 서버에서는 S3의 Access Key와 Secret Key를 비워 둡니다. 역할의 자격으로 들어갑니다.
 
 #### 암호화 키 생성 방법
 

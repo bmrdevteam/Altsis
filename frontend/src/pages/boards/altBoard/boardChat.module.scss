@@ -90,6 +90,7 @@
 }
 
 .messages_area {
+  position: relative; // 까닭은 Alter.module.scss의 .body
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -315,38 +316,6 @@
   font-style: italic;
 }
 
-// DM header
-.dm_header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-bottom: var(--border-default);
-  background-color: var(--background-color);
-  flex-shrink: 0;
-}
-
-.dm_back_btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 18px;
-  color: var(--accent-3);
-  padding: 4px 8px;
-  border-radius: 4px;
-
-  &:hover {
-    background-image: var(--hover-layer);
-  }
-}
-
-.dm_partner_name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--accent-1);
-  flex: 1;
-}
-
 .input_area {
   display: flex;
   align-items: flex-end;
@@ -523,10 +492,6 @@
 
   .input_area {
     padding: 8px 10px;
-  }
-
-  .dm_header {
-    padding: 8px 12px;
   }
 }
 

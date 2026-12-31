@@ -13,7 +13,7 @@ import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { clip, compact } from "../lib/compact.js";
-import { libraryFilter, libraryQueryTokens, rankLibraryHits } from "../lib/libraryRetrieval.js";
+import { libraryFilter, libraryQueryTokens, nearHits, rankLibraryHits } from "../lib/libraryRetrieval.js";
 
 const HIT_LIMIT = 6;
 const EXCERPT_CHARS = 1200;
@@ -53,7 +53,11 @@ export default defineTool({
       const filter = libraryFilter(visibleListFilter(schoolId, userId), tokens);
       const items = await AiLibraryItem(ctx.academyId).find(filter).select("title content").limit(40).lean();
       const hits = rankLibraryHits(items, tokens, { limit: HIT_LIMIT, chars: EXCERPT_CHARS }).map(compact);
-      if (!hits.length) return { summary: "맞는 학교 자료가 없습니다.", query, hits: [] };
+      if (!hits.length) {
+        const near = nearHits(items, tokens, { chars: EXCERPT_CHARS }).map(compact);
+        if (!near.length) return { summary: "맞는 학교 자료가 없습니다.", query, hits: [] };
+        return { summary: readLine(`학교 자료 ${near.length}건`, "read.libraryHits", { n: near.length }), query, hits: near, note: "찾은 말이 모두 들어 있지는 않지만 제목이 가까운 자료입니다. 글을 읽고 묻는 것과 맞으면 근거로 쓰고, 다른 이야기면 맞는 자료가 없다고 하세요." };
+      }
       return { summary: readLine(`학교 자료 ${hits.length}건`, "read.libraryHits", { n: hits.length }), query, hits };
     } catch (err) {
       logger.error(`alter search_school_library: ${err.message}`);

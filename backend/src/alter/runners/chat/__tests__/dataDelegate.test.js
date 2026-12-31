@@ -1,4 +1,5 @@
 /** 준 자료로 셈하는 스킬: 무엇을 맡는지는 코드가, 셈은 run_code가, 답은 짧은 호출이 한다. */
+import { jest } from "@jest/globals";
 import { findData, findTalk, readData, strayNumbers, workOnData } from "../dataDelegate.js";
 import { delegableKind, editableDoc } from "../docDelegate.js";
 
@@ -64,13 +65,29 @@ test("문서도 부탁했으면 셈한 결과를 문서 스킬에 넘긴다", as
   expect(wrote[0].note).toContain("92점");
 });
 
+test("셈과 함께 글을 두세 편 부탁했으면 편마다 넘기고 답은 길어도 남긴다", async () => {
+  const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const wrote = [];
+  const write = async ({ part }) => { wrote.push(part.name); return { text: `${part.name} 됨`, draft: { kind: "document", title: part.name, content: `# ${part.name}` }, usage: null }; };
+  const long = `92점이 가장 높습니다.${" 표 설명입니다.".repeat(60)}`;
+  const go = (docs, by = write) => workOnData({ prepared: turn("분석하고 안내, 대본도", { input: attached }), complete: says(`<<<ANSWER>>>\n${long}\n${docs.map((one) => `<<<DOC>>> ${one}`).join("\n")}`).complete, data: { files: [file] }, write: by });
+  const out = await go(["학부모 안내", "여는 말 대본"]);
+  expect(wrote).toEqual(["학부모 안내", "여는 말 대본"]);
+  expect(out.text.startsWith(long)).toBe(true);
+  expect(out.text).not.toContain("DOC");
+  expect(out.draft.earlier).toHaveLength(1);
+  expect(await go(["가", "나", "다", "라"])).toMatchObject({ why: "too-many" });
+  expect(await go(["학부모 안내", "대본"], async ({ part }) => (part.name === "대본" ? null : write({ part })))).toMatchObject({ why: "no-new-draft" });
+  templates.mockRestore();
+});
+
 test("수를 견줄 때 쉼표·반올림·작은 수는 봐준다", () => {
   expect(strayNumbers("합계 1,234원, 3반, 72.0점, 86%", "1234 72.04 85.71")).toEqual([]);
   expect(strayNumbers("합계 1,235원", "1234")).toEqual([1235]);
   expect(readData("설명부터 씁니다").act).toBe("unread");
   expect(readData("먼저 찾아봅니다.\n<<<CODE>>>\nconsole.log(1)")).toEqual({ act: "code", code: "console.log(1)" });
-  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<DOC>>> 구입 요청서\n</br>")).toEqual({ act: "answer", say: "합계 10원", doc: "구입 요청서" });
-  expect(readData("<<<ANSWER>>>\n<<<DOC>>> 구입 요청서")).toEqual({ act: "answer", say: "", doc: "구입 요청서" });
+  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<DOC>>> 구입 요청서\n</br>")).toEqual({ act: "answer", say: "합계 10원", docs: ["구입 요청서"] });
+  expect(readData("<<<ANSWER>>>\n<<<DOC>>> 구입 요청서")).toEqual({ act: "answer", say: "", docs: ["구입 요청서"] });
   expect(readData("<<<ANSWER>>>\n합계 10원\n<<<CODE>>>\nconst FILES = [];\n</br>").say).toBe("합계 10원");
   expect(readData("<<<ANSWER>>>\n합계 10원\n<<<CODE>>>가 아닌 셈 답입니다.").say).toBe("합계 10원");
 });
@@ -106,10 +123,33 @@ describe("준 말만으로 답이 되는 일(findTalk)", () => {
     ["「진행」 턴", turn("답장 써 줘", { input: { writeTurn: true } })],
   ])("맡지 않는다: %s", (_name, prepared) => expect(findTalk({ prepared })).toBeNull());
 
+  test("수를 다 적어 준 상담 부탁은 「발표」·「보고서」라는 말이 있어도 맡는다", () => {
+    const prepared = turn("모둠 발표가 18점, 보고서가 12점이야. 발표는 다섯 명 모두 15점, 보고서는 각자 채점해서 하린이 11점, 다른 애들은 6, 7점. 하면 안 되는 말이 뭔지 정리해 줘.");
+    expect(findTalk({ prepared })).toBeNull();
+    expect(findTalk({ prepared, given: true })).toEqual({ files: [], talk: true });
+  });
+
   test("셈 스킬의 지시문에 말로 답하는 법을 더해 부른다", async () => {
     const { seen, complete } = says("<<<ANSWER>>>\n어머님, 많이 속상하셨겠습니다.");
     const out = await workOnData({ prepared: turn("답장 써 줘"), complete, data: { files: [], talk: true } });
     expect(out.text).toBe("어머님, 많이 속상하셨겠습니다.");
     expect(seen[0].system).toContain("[이번 부탁]");
   });
+});
+
+test("칸이 밀린 표는 한 번 다시 받고, 답 끝에 끊긴 꼬리표는 지운다", async () => {
+  const head = "<<<ANSWER>>>\n| 이름 | 점수 | 등급 |\n|---|---|---|\n";
+  const { seen, complete } = says(`${head}| 가온 | 78 |`, `${head}| 가온 | 78 | C |\n</`);
+  const out = await workOnData({ prepared: turn("등급 매겨 줘", { input: attached }), complete, data: { files: [file] } });
+  expect(seen[1].messages.at(-1).content).toContain("「가온」");
+  expect(out.text.endsWith("| C |")).toBe(true);
+});
+
+test("문서라고 하지 않았는데 문서 이름을 붙이면 답을 그대로 보인다", async () => {
+  const say = `나루는 2교시뿐이라 먼저 넣었습니다. ${"까닭을 차례로 적습니다. ".repeat(30)}`;
+  const write = jest.fn(async () => ({ text: "문서를 썼습니다.", draft: { kind: "document", title: "감독 배정", content: "표" }, usage: null }));
+  const go = (message) => workOnData({ prepared: turn(message, { input: attached }), complete: says(`<<<ANSWER>>>\n${say}\n<<<DOC>>> 감독 배정`).complete, data: { files: [file] }, write });
+  expect((await go("감독 배정해 줘")).text).toContain("나루는 2교시뿐");
+  expect(write).not.toHaveBeenCalled();
+  expect((await go("감독 배정해서 문서로 만들어 줘")).draft.title).toBe("감독 배정");
 });

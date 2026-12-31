@@ -13,6 +13,7 @@ import { SCHOOL_SAYINGS } from "./sayingSchool.js";
 import { READ_SAYINGS } from "./sayingReads.js";
 import { DONE_SAYINGS } from "./sayingDone.js";
 import { DRIVE_SAYINGS } from "./sayingDrive.js";
+import { IMAGE_SAYINGS } from "./sayingImage.js";
 import { TEMPLATE_SAYINGS } from "./sayingTemplates.js";
 
 export const SAYING_TABLE = {
@@ -23,7 +24,7 @@ export const SAYING_TABLE = {
   ...RECORD_SAYINGS,
   ...SCHOOL_SAYINGS,
   ...TEMPLATE_SAYINGS,
-  ...DRIVE_SAYINGS,
+  ...DRIVE_SAYINGS, ...IMAGE_SAYINGS,
   ...DONE_SAYINGS, // 저장 뒤 한 줄(도구가 실제로 한 일)은 sayingDone.js에 있다
   ...READ_SAYINGS, // 확인 카드 밖의 글(읽기 결과 줄·생각 과정·질문 카드)은 sayingReads.js에 있다
   // 확인 카드 제목
@@ -114,8 +115,17 @@ export const SAYING_TABLE = {
   "say.result.commentDeleted": { ko: "「{{title}}」의 댓글 하나를 지웠습니다.", en: "Deleted a comment on “{{title}}”." },
   // 도구가 만든 되묻기 카드(대상을 고르지 못했을 때). 무엇(보드·양식…)은 한국어 낱말이라 다른 언어 화면은 대표 문장을 쓴다.
   "say.turn.filesOnly": { ko: "첨부한 파일을 양식의 파일 칸에 넣을게요.", en: "I'll put the attached files in the form's file field." },
+  "say.turn.nearestScreen": { ko: "말씀하신 이름의 화면은 안내에서 찾지 못했습니다. 가장 가까운 화면은 「{{screen}}」입니다.", en: "I couldn't find a screen by that name in the guide. The closest one is “{{screen}}”." },
+  "say.turn.openScreen": { ko: "화면을 엽니다: 「{{screen}}」", en: "Opening the screen: “{{screen}}”" },
+  "say.turn.openBoard": { ko: "보드를 엽니다: 「{{board}}」", en: "Opening the board: “{{board}}”" },
+  "say.turn.pickBoard": { ko: "그 이름과 꼭 같은 보드는 없습니다. 비슷한 보드에서 골라 주세요.", en: "No board has that exact name. Pick from these similar ones." },
+  "say.turn.noBoard": { ko: "그 이름의 보드를 찾지 못했습니다. 내가 볼 수 있는 보드는 보드 화면에 있습니다.", en: "I couldn't find a board by that name. The boards you can see are on the Boards screen." },
+  "say.turn.directClosed": { ko: "이 아카데미는 「1:1 메시지 읽기」가 꺼져 있어 받은 메시지를 읽지 못합니다. 아카데미 관리자가 「플랜」의 「Alter 기능」에서 켤 수 있습니다.", en: "“Read direct messages” is off for this academy, so I can't read messages you received. An academy admin can turn it on under “Alter features” in “Plans”." },
+  "say.turn.agentOff": { ko: "이 일은 Altsis 자료를 읽거나 저장해야 하는데, 이 아카데미는 에이전트를 꺼 두었습니다. 필요한 내용을 여기에 적어 주시면 그것으로 답하겠습니다.", en: "This needs to read or save Altsis data, and Agent mode is turned off for this academy. Write the details here and I'll answer from those." },
+  "say.turn.chatOnly": { ko: "챗봇은 Altsis 자료를 읽거나 저장하지 못합니다. 필요한 내용을 여기에 적어 주시면 그것으로 답하겠습니다.", en: "Chat can't read or save Altsis data. Write the details here and I'll answer from those." },
   "say.turn.openCourse": { ko: "수업 개설 화면을 열었습니다. 어떤 수업인지 적어 주시면 수업명·교과목·시간·정원과 강의계획서를 채웁니다. 「알아서 정해 주세요」라고 하셔도 됩니다.", en: "I opened the “Open a course” screen. Tell me what the course is about and I'll fill in the title, subject, times, capacity, and syllabus. You can also just say “Decide for me”." },
   "say.turn.openCourseAsk": { ko: "수업 개설 화면을 열었습니다. 아래 카드의 「쓰기」를 누르면 말씀하신 내용으로 수업명·교과목·시간·정원과 강의계획서를 채웁니다.", en: "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said." },
+  "say.turn.openCoursePlain": { ko: "수업 개설 화면을 열었습니다. 칸을 채우고 저장해 주세요.", en: "I opened the “Open a course” screen. Fill in the fields and save." },
   "say.turn.openCourseDenied": { ko: "이번 학기 수업 개설 권한이 없어 수업을 개설할 수 없습니다. 학교 관리자에게 학기 설정의 강의계획서 권한을 열어 달라고 요청해 주세요. 권한이 열리면 바로 이어서 도와드리겠습니다.", en: "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there." },
   "say.ask.whichOne": { ko: "어느 것인지 골라 주세요.", en: "Which one do you mean?" },
   "say.ask.matches": { ko: "맞는 것이 {{n}}개입니다.", en: "Matches found: {{n}}" },

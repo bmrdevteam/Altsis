@@ -27,6 +27,7 @@ export { activityExemplarNote } from "../alter/core/activityExemplars.js";
 export { syllabusExemplarNote } from "../alter/core/syllabusExemplar.js";
 export { exemplarNote, proposalBodyNote } from "../alter/core/exemplars.js";
 // 설정 카드에서 고른 형태와 그 짜임 견본(고르지 않았으면 "")
+export { IMAGE_RATIOS, IMAGE_STYLES, IMAGE_USES, imageNames } from "../alter/core/imageWords.js";
 export { ACTIVITY_MUST, DRAFT_SHAPES, draftShape, shapeNames } from "../alter/core/draftShapes.js";
 // 설정 카드의 「바탕」: 스킬마다 읽을 수 있는 자료와, 학교 일정 읽기
 export { BASIS_NAMES, basisOf, wantedBasis } from "../alter/core/draftBasis.js";
@@ -63,15 +64,23 @@ export {
 } from "./alterCorePrompt.js";
 
 export { retrieveAlterGuide } from "./alterGuideRetrieve.js";
+export { answerWithGuides, chatGuideNote } from "./alterChatGuide.js";
+export { chatNowNote } from "./alterChatNow.js";
+export { linksForAnswer } from "./alterAnswerPage.js";
 export { buildAlterGuideLinks } from "./alterGuideLinks.js";
-export { ASK_FIRST_RULE, askFirstReply, asksFirst, firstRules, passesToAgent, readAskFirst } from "./alterFormResponseAsk.js";
+export { ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst } from "./alterFormResponseAsk.js";
 export { missingDocFacts, reworksDoc } from "./alterDocResponseFacts.js";
 export { namesTopic, REQUEST_HEADING, topicAsk, topicAskRule } from "./alterSkillAskFirst.js";
 export { fixStrayScript } from "../alter/agent/strayScript.js";
 export { createNextAsk } from "../alter/agent/nextAsk.js";
+// 챗봇 답을 쓰는 대로 보내며 받기
+export { writeLive } from "./alterLiveAnswer.js";
 export { reviewFindingsBlock } from "./alterReviewFindings.js";
 export { reviewTarget } from "./alterReviewTarget.js";
 export { syllabusRevision } from "./alterSyllabusRevise.js";
+
+export { leadsText } from "../alter/core/draftLeads.js";
+export { tellBlanks } from "../alter/core/docBlanks.js";
 
 // 화면 스킬 초안의 공통 검사 층(aiSkills.js runAlterSkill 초안 분기가 부른다).
 export { checkSkillDraft } from "./alterSkillChecks.js";

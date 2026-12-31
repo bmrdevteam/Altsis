@@ -1,4 +1,5 @@
 import { resolveSkillMeta } from "../../core/skillMeta.js";
+import { ALTER_SAFETY_ETHICS } from "../../core/studentSafety.js";
 import { getCapability, listCapabilities } from "../../skills/catalog.js";
 import { createAgentTools } from "../../tools/registry.js";
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
@@ -39,7 +40,7 @@ describe("skill gate", () => {
     expect(denied.reasonCode).toBe("FLAG_OFF");
     expect(denied.nextAction).toBe("enable_flag");
     expect(denied.userMessage).toContain("이미지 생성");
-    expect(denied.userMessage).toContain("학원 소유자가 AI 설정에서 켤 수 있습니다.");
+    expect(denied.userMessage).toContain("아카데미 관리자가 「플랜」에서 켤 수 있습니다.");
 
     const allowed = evaluateSkillAccess({
       actor: owner,
@@ -327,6 +328,7 @@ describe("skill gate", () => {
         ].sort()
       );
       expect(system).toContain("학생 계정과 대화합니다");
+      expect(system).toContain(ALTER_SAFETY_ETHICS); // 활동 챗봇과 같은 위기 안내
       const off = await offered({});
       expect(off.names).not.toContain("create_calendar_event");
       expect(off.names).not.toContain("get_my_todos");

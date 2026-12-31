@@ -5,6 +5,7 @@ import style from "../../../editor.module.scss";
 import useEditorStore from "../../../store/useEditorStore";
 import { ImageBlockData, TextAlign } from "../../../types";
 import SubSection from "../SubSection";
+import { pickFormImage } from "../../../functions/formImage";
 
 const WIDTH_OPTIONS = [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100];
 
@@ -22,18 +23,8 @@ const ImagePanel = () => {
   const data = selectedBlock.data as ImageBlockData;
   const blockId = selectedBlock.id;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      updateBlockData(blockId, {
-        src: reader.result as string,
-      } as Partial<ImageBlockData>);
-    };
-    reader.readAsDataURL(file);
-  };
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+    pickFormImage(e.currentTarget, (src) => updateBlockData(blockId, { src } as Partial<ImageBlockData>));
 
   return (
     <div className={style.menu}>
@@ -135,6 +126,7 @@ const ImagePanel = () => {
                     onClick={() => {
                       updateBlockData(blockId, {
                         alignment: a,
+                        placed: true,
                       } as Partial<ImageBlockData>);
                     }}
                   >

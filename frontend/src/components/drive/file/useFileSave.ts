@@ -12,6 +12,7 @@ import { fileOfContent, TContent } from "./fileContent";
 import type { TConflict } from "./fileDialogs";
 import type { TFileHandle } from "./FileEditor";
 import { sendContentThumb } from "./thumbs";
+import { touch } from "./untouched";
 import type { TEditStart } from "./useEditStart";
 
 const DRAFT_EVERY_MS = 30000;
@@ -25,7 +26,7 @@ type Args = {
   userId: string;
   start: TEditStart;
   editor: RefObject<TFileHandle>;
-  onSaved: (item: TDriveItem) => void;
+  onSaved: (item: TDriveItem, content: TContent) => void;
   /** 작은 그림이 바뀌었다 */
   onThumb: () => void;
 };
@@ -73,6 +74,14 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
     return () => window.clearInterval(timer);
   }, [editor, keep]);
 
+  // 저장하지 않고 나가면 고친 것이 이 기기에 남는다(onClose). 이어서 고칠 파일이 있어야 한다.
+  useEffect(
+    () => () => {
+      if (dirty.current) touch(item.id);
+    },
+    [item.id],
+  );
+
   const isDirty = useCallback(() => dirty.current, []);
   /** 저장하지 않은 것을 버린다 */
   const forget = () => {
@@ -107,6 +116,7 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
     // 고친 것이 없는데 저장하면 빈 새 버전이 생기고, 함께 고치던 사람이 충돌을 만난다
     if (!dirty.current) return true;
     saving.current = true;
+    touch(item.id);
     setState("saving");
     try {
       const { at, content, file } = await currentFile();
@@ -120,7 +130,7 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
       lost.current = [];
       if (edits.current === at) await forget();
       setSavedAt(new Date(next.modifiedAt));
-      onSaved(next);
+      onSaved(next, content);
       sendContentThumb(next, mode, content).then(onThumb);
       return !dirty.current;
     } catch (err) {

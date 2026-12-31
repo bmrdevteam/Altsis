@@ -7,12 +7,13 @@
  * - 서비스마다 연결이 따로다(동의 범위, 학원 스위치, 토큰). 콜백 주소는 하나를 같이 쓰고,
  *   어느 서비스인지는 state로 찾은 연결이 안다.
  * - 토큰: 감싸 저장한다(키는 utils/connectionBox.js). 키가 없으면 연결하지 않는다(사용자 토큰을 평문으로 두지 않는다).
- * - 서버 설정: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALENDAR_REDIRECT_URI.
+ * - 서버 설정: googleConfig.js
  */
 import crypto from "crypto";
 import { AlterError } from "../alter/core/errors.js";
 import { conn } from "../_database/mongodb/index.js";
 import { Academy, AlterConnection, Registration } from "../models/index.js";
+import { googleOAuthConfig } from "./googleConfig.js";
 import { connectionKey, openConnectionSecret, sealConnectionSecret } from "../utils/connectionBox.js";
 
 /** 서비스별 설정. scope는 연결에 꼭 있어야 하는 범위다. */
@@ -51,15 +52,6 @@ const providerOf = (provider) => {
   return spec;
 };
 
-/** 서버 설정. 하나라도 없으면 null. */
-export const googleOAuthConfig = (env = process.env) => {
-  const clientId = String(env.GOOGLE_CLIENT_ID || "").trim();
-  const clientSecret = String(env.GOOGLE_CLIENT_SECRET || "").trim();
-  const redirectUri = String(env.GOOGLE_CALENDAR_REDIRECT_URI || "").trim();
-  if (!clientId || !clientSecret || !redirectUri) return null;
-  return { clientId, clientSecret, redirectUri };
-};
-
 const requireConfig = (spec, deps) => {
   const config = deps.config === undefined ? googleOAuthConfig() : deps.config;
   if (!config) {
@@ -89,7 +81,7 @@ export const assertGoogleEnabled = async (academyId, provider, deps = {}) => {
     throw googleFail(
       spec.disabledCode,
       403,
-      `이 학원은 ${spec.label} 연결을 켜지 않았습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.`
+      `이 학원은 ${spec.label} 연결을 켜지 않았습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다.`
     );
   }
 };

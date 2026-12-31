@@ -465,6 +465,8 @@
     "rename": "Rename",
     "photo": "Photo",
     "confirmRemoveRepeatRow": "This row repeats data. Deleting it clears the repeat setting. Delete it?",
+    "tooBig": "The images are too large to save. Remove or shrink an image.",
+    "imageUnreadable": "This image can’t be opened.",
     "openError": "An error occurred while opening the form: {{message}}",
     "titleBeforeSave": "Enter a title before saving."
   },
@@ -1075,5 +1077,12 @@
     "day": "Day",
     "signOf": "Signature: {{name}}",
     "signBroken": "Could not load the signature: {{name}}"
+  },
+  "conflict": {
+    "title": "{{name}} saved first",
+    "titleUnknown": "Someone else saved first",
+    "cancel": "Cancel",
+    "overwrite": "Overwrite",
+    "copy": "Save a copy"
   }
 }

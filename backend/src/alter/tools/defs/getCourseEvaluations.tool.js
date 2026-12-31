@@ -13,7 +13,9 @@ import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { SCHOOL_REACH_NOTE, readsSchoolCourses } from "../lib/courseReach.js";
 import { coursesReader, evaluationMentor, pickCourseInReach, schoolCoursesText } from "../lib/evaluationDraftTarget.js";
+import { levelLine } from "../lib/levelCounts.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { NOT_A_NAME } from "./getStudentRecords.tool.js";
 import { count, factLine, stated, withMustSay } from "../../core/counts.js";
 
 /**
@@ -39,6 +41,38 @@ const schoolPick = async (ctx, { schoolId, seasonId }) => {
   if (!all.length) return { names: [] };
   const picked = await pickCourseInReach({ own: [], loadSchool: async () => all, text: ctx.userMessage ?? ctx.message ?? "" });
   return { course: picked.course?.classTitle, names: (picked.ambiguous || all).map((row) => row.classTitle) };
+};
+
+const squash = (value) => String(value || "").replace(/\s+/g, "").toLowerCase();
+const wordsOf = (title) => String(title || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+/**
+ * 이름이 맞는 수업이 없을 때: 「2학년 과학, 창의융합 프로젝트」처럼 여러 수업을 한 번에 적었으면 수업마다 읽어 함께 준다. 그런 이름도
+ * 없으면 내 수업 이름을 알려 준다. 「그 이름의 수업이 없다」만 받은 모델이 있는 두 수업의 세특을 못 읽는다고 답했다(vsA3).
+ */
+const COURSES_AT_ONCE = 4;
+/** 수업 이름의 낱말이 모두 있거나, 다른 수업에는 없는 긴 낱말(「창의융합」)이 있으면 그 수업을 말한 것이다. 「2학년」처럼 수가 든 낱말만으로는 고르지 않는다. */
+const LONE_WORD = 3;
+const namesCourse = (said, title, all) => {
+  const words = wordsOf(title);
+  const lone = words.filter((word) => word.length >= LONE_WORD && !/\d/.test(word) && all.every((other) => other === title || !squash(other).includes(word)));
+  return words.length > 0 && (words.every((word) => said.includes(word)) || lone.some((word) => said.includes(word)));
+};
+const namedTogether = async (ctx, rawArgs, load, seen) => {
+  const mine = ((await load(""))?.courses || []).map((row) => row.classTitle);
+  const asked = squash(rawArgs.course);
+  const heard = squash(ctx.userMessage ?? ctx.message);
+  const named = [asked, heard].map((said) => mine.filter((title) => squash(title) !== asked && namesCourse(said, title, mine))).find((titles) => titles.length)?.slice(0, COURSES_AT_ONCE) || [];
+  if (!named.length) return { mine };
+  const outs = await Promise.all(named.map((course) => evaluationsResult(ctx, { ...rawArgs, course }, seen)));
+  if (outs.length === 1) return { out: outs[0] };
+  return {
+    out: {
+      summary: outs.map((one) => one.summary).join("\n"),
+      ...(outs.some((one) => one.truncated) ? { truncated: true } : {}),
+      courses: outs.flatMap((one) => one.courses || []),
+      students: outs.flatMap((one, at) => (one.students || []).map((row) => ({ course: named[at], ...row }))),
+    },
+  };
 };
 
 /** 한 수업의 남은 입력. 교사 몫과 학생 몫(by:학생)을 나눠 센다. */
@@ -202,7 +236,8 @@ export const averageLine = (courses = []) => {
 const wholeSchoolLine = (emptyCourses = 0) =>
   `사용자가 교사로 맡은 수업은 없지만 학교 관리자라, 이 학교 모든 수업의 평가를 보고 초안을 만들어 저장할 수 있습니다. 볼 수 없다고 답하지 말고, 맡은 수업이 없어 학교 전체 수업으로 보였다고 한 줄로 밝힌 뒤 이 현황으로 물음에 답하세요.${emptyCourses ? ` 수강생이 없는 수업 ${emptyCourses}개는 뺐습니다.` : ""} 평가 초안을 써 달라는 말이면 어느 수업인지 아래 이름으로 물으세요. `;
 
-const evaluationsResult = async (ctx, rawArgs, seen, wholeSchool = false) => {
+const evaluationsResult = async (ctx, given, seen, wholeSchool = false) => {
+  const rawArgs = NOT_A_NAME.test(String(given.student || "").trim()) ? { ...given, student: "" } : given; // 「전체」는 학생 이름이 아니다
   const gate = await gateTeacher(ctx);
   if (!gate.ok) return { ...gate.error, courses: [], students: [] };
   const schoolId = ctx.school?._id;
@@ -211,17 +246,18 @@ const evaluationsResult = async (ctx, rawArgs, seen, wholeSchool = false) => {
   if (!ctx.academyId || !schoolId || !seasonId || !userId) return noneMentored();
   try {
     const load = ctx.loadCourseEvaluations || loadCourseEvaluations;
-    const found = await load({
+    const read = (course) => load({
       academyId: ctx.academyId,
       schoolId,
       seasonId,
       userId,
-      course: rawArgs.course || "",
+      course,
       student: rawArgs.student || "",
       includeText: rawArgs.includeText === true,
       schoolWide: readsSchoolCourses(ctx.user, schoolId),
       wholeSchool,
     });
+    const found = await read(rawArgs.course || "");
     if (!found?.courses?.length) {
       const where = readsSchoolCourses(ctx.user, schoolId) ? "내 수업과 이 학교 전체 수업 모두에" : "내가 교사인 수업에";
       if (!found?.courseQuery) {
@@ -232,7 +268,10 @@ const evaluationsResult = async (ctx, rawArgs, seen, wholeSchool = false) => {
         if (whole) return whole;
         return pick.names.length ? { ...empty(schoolCoursesText(pick.names)), display: "멘토인 수업 없음" } : noneMentored();
       }
-      return empty(readLine(`그 이름의 수업이 ${where} 없습니다.`, readsSchoolCourses(ctx.user, schoolId) ? "read.evalNoCourseSchool" : "read.evalNoCourse"));
+      const { out, mine = [] } = await namedTogether(ctx, rawArgs, read, seen);
+      if (out) return out;
+      const none = empty(readLine(`그 이름의 수업이 ${where} 없습니다.`, readsSchoolCourses(ctx.user, schoolId) ? "read.evalNoCourseSchool" : "read.evalNoCourse"));
+      return mine.length ? { ...none, display: none.summary, summary: `「${String(rawArgs.course).slice(0, 80)}」: ${none.summary} myCourses의 이름 하나를 그대로 넣어 다시 읽으세요.`, myCourses: mine } : none;
     }
     seen.reach = found.reach;
     seen.wholeSchool = wholeSchool;
@@ -257,7 +296,7 @@ const evaluationsResult = async (ctx, rawArgs, seen, wholeSchool = false) => {
       const facts = leftFacts(found.courses);
       const table = leftTable(found.courses);
       return {
-        summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}${averageLine(found.courses)}`,
+        summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}${averageLine(found.courses)}${levelLine(found.levels)}`,
         ...(table ? { table } : {}),
         // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
         display: facts[0] ? shownParts([`내 수업 ${found.courses.length}개`, factLine(facts[0])].join(" · "), evalLeftPieces(found.courses.length, leftTotals(found.courses))) : readLine([`내 수업 ${found.courses.length}개`, "남은 입력 없음"].join(" · "), "read.evalNone", { n: found.courses.length }),
@@ -274,13 +313,13 @@ const evaluationsResult = async (ctx, rawArgs, seen, wholeSchool = false) => {
     const who = found.studentQuery
       ? `수강생 ${found.enrolled}명 중 이름이 맞는 학생 ${found.matchedStudents}명`
       : `수강생 ${found.enrolled}명`;
-    const read = found.courses[0].counted;
-    const listed = read
-      ? `(앞 ${read}명만 셈)`
+    const readCount = found.courses[0].counted;
+    const listed = readCount
+      ? `(앞 ${readCount}명만 셈)`
       : found.students.length < found.matchedStudents
         ? `(목록은 ${found.students.length}명만)`
         : "";
-    const complete = !read && found.students.length >= found.matchedStudents;
+    const complete = !readCount && found.students.length >= found.matchedStudents;
     const items = gapsByItem(found.students, { enrolled: found.studentQuery ? 0 : found.enrolled, complete });
     const roster = rosterLine(found.otherGrades);
     const gradeFact = otherGradesFact(found.otherGrades, ctx.userMessage ?? ctx.message);
@@ -290,7 +329,7 @@ const evaluationsResult = async (ctx, rawArgs, seen, wholeSchool = false) => {
         items.length
           ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
           : ""
-      }${roster}${averageLine(found.courses)}${nextStepLine(found)}`, courseHead, evalCoursePieces({ course: found.courses[0].classTitle, n: found.enrolled, missing: found.missingCount, matched: found.studentQuery ? found.matchedStudents : null, studentMissing: found.studentMissingCount, counted: read, listed: listed && !read ? found.students.length : 0 })),
+      }${roster}${averageLine(found.courses)}${levelLine(found.levels, { names: true })}${nextStepLine(found)}`, courseHead, evalCoursePieces({ course: found.courses[0].classTitle, n: found.enrolled, missing: found.missingCount, matched: found.studentQuery ? found.matchedStudents : null, studentMissing: found.studentMissingCount, counted: readCount, listed: listed && !readCount ? found.students.length : 0 })),
       ...withMustSay([gradeFact]),
       ...cut,
       courses: found.courses,
@@ -306,7 +345,7 @@ export default defineTool({
   name: "get_course_evaluations", mcp: "off", studentData: true,
   label: "평가 현황",
   description:
-    "내가 멘토인 수업의 평가 입력 현황(항목별 입력 수·점수 평균, 학생별 빈 항목). 수업이 하나로 정해지고 includeText면 평가 글 일부. 이번 학기만.",
+    "내가 멘토인 수업의 평가 입력 현황(입력 수·평균·등급별 수, 학생별 빈 항목). 수업이 하나로 정해지고 includeText면 평가 글 일부. 이번 학기만.",
   input: z
     .object({
       course: z.string().max(80).optional().describe("수업 이름 일부"),

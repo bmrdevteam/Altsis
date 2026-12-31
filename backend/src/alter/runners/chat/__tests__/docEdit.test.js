@@ -30,6 +30,16 @@ test("표지마다 갈라 읽는다. 빼는 자리의 빈 글도 읽는다", () 
   expect(readReply("<<<EDIT>>>\n<<<ANSWER>>>\n바꿨어요").act).toBe("pass"); // 바꾼 것 없이 바꿨다고 한 답
 });
 
+test("빼라는 것이 문서에 없으면 에이전트로 넘기지 않고 없다는 답을 낸다", async () => {
+  const said = "문서에 돗자리 줄은 없습니다. 합계 250,000원은 맞습니다.";
+  const { complete, seen } = plays(`<<<NONE>>>\n${said}\n<<<END>>>`);
+  const out = await editPriorDoc({ prepared: turn("돗자리 줄을 빼고 합계가 맞는지 봐 줘"), doc: DOC, complete });
+  expect(out).toMatchObject({ act: "none", told: true, text: said, usage: { totalTokens: 1 } });
+  expect(out.draft).toBeUndefined();
+  expect(seen).toHaveLength(1);
+  expect(readReply("<<<NONE>>>").act).toBe("pass"); // 할 말이 없으면 답이 아니다
+});
+
 test("바꾼 곳만 달라지고 나머지는 글자 그대로다", async () => {
   const { complete, seen } = plays(edit([["- 도착: 12시 30분", "- 도착: 12시 50분"], ["물, 모자", "물, 모자, 돗자리"]]));
   const out = await editPriorDoc({ prepared: turn("돗자리도 넣고 도착은 12시 50분으로 바꿔 줘"), doc: DOC, complete });
@@ -122,10 +132,11 @@ describe("한 답에 만든 문서 둘을 두고 한 말", () => {
   const TABLE = "# 역할표\n\n- 도착: 12시 30분\n- 인솔: 가온";
   const both = turn("돗자리도 가져오라고 해 줘. 도착은 12시 50분으로 바꾸고.", { input: { history: [history[0], { role: "assistant", content: `${history[1].content}\n\n[작성한 문서「역할표」]\n${TABLE}` }] } });
   const NOTICE = edit([["- 도착: 12시 30분", "- 도착: 12시 50분"], ["물, 모자", "물, 모자, 돗자리"]], "돗자리를 더하고 도착을 12시 50분으로 바꿨습니다.");
-  const go = (notice, table) => {
+  const go = (notice, table, aside = "<<<NONE>>>") => {
     const seen = [];
     const complete = async (req) => {
       const first = req.messages[0].content;
+      if (first.includes("<교사의 말>")) return { text: aside, usage: { totalTokens: 1 } }; // 글과 함께 물은 것(sideAnswer.js)
       seen.push(first);
       return { text: first.includes("다른 문서: 「역할표」") ? notice : table, usage: { totalTokens: 1 } };
     };
@@ -141,6 +152,47 @@ describe("한 답에 만든 문서 둘을 두고 한 말", () => {
     expect(docs.every((one) => one.content.includes("12시 50분"))).toBe(true);
     expect(docs.find((one) => one.title === "역할표").content).not.toContain("돗자리");
     expect(made.text).toContain("**역할표**");
+    expect(made.text).not.toContain("NONE");
+  });
+
+  test("한 문서에서 바뀐 옛 값이 남은 문서가 넘기면 그 값을 알려 한 번 더 묻는다", async () => {
+    const { seen, out } = go(NOTICE, "<<<PASS>>>");
+    expect((await out()).draft.title).toBe("봄 산책 안내");
+    expect(seen).toHaveLength(3);
+    expect(seen[2]).toContain("「12시 30분」");
+    expect(seen[2]).not.toContain("「250,000원」"); // 역할표에 없는 값은 말하지 않는다
+  });
+
+  test("고치면서 새 글도 부탁했으면 고친 글들과 함께 문서 스킬이 쓴 새 글을 낸다", async () => {
+    const asked = [];
+    const dispatch = async (req) => { asked.push(req.request); return { text: "문자를 썼습니다.", draft: { kind: "document", title: "변경 안내 문자", content: "도착이 12시 50분으로 바뀌었습니다." }, usage: null }; };
+    const table = edit([["- 도착: 12시 30분", "- 도착: 12시 50분"]]);
+    const complete = async (req) => {
+      const first = req.messages[0].content;
+      const text = first.includes("<교사의 말>") ? "<<<NEW>>> 변경 안내 문자" : first.includes("다른 문서: 「역할표」") ? NOTICE : table;
+      return { text, usage: { totalTokens: 1 } };
+    };
+    const made = await workOnPriorDoc({ prepared: both, doc: editableDoc(both), complete, dispatch });
+    expect(asked).toEqual(["변경 안내 문자 써 줘."]);
+    expect(made.draft.title).toBe("변경 안내 문자");
+    expect(made.draft.earlier).toHaveLength(2);
+    expect(made.text).toContain("**역할표**");
+    expect(made.text).not.toContain("NEW");
+  });
+
+  test("앞 초안에 Alter가 쓴 「오늘」에는 고치는 날짜를 붙이지 않고, 겹친 맺음말은 하나만 남긴다", async () => {
+    const CLOSE = "많은 참여 부탁드립니다. 감사합니다.";
+    const talk = [history[0], { role: "assistant", content: `만들었습니다.\n\n[작성한 문서「모임 안내」]\n# 모임 안내\n\n- 시작: 19시\n\n오늘이 첫 모임입니다.\n\n${CLOSE}` }];
+    const one = turn("시작을 18시 30분으로 바꿔 줘", { input: { history: talk } });
+    const out = await workOnPriorDoc({ prepared: one, doc: editableDoc(one), complete: async () => ({ text: edit([["- 시작: 19시", "- 시작: 18시 30분"], [CLOSE, `${CLOSE}\n\n${CLOSE}`]], "18시 30분으로 바꿨습니다."), usage: null }) });
+    expect(out.draft.content).toContain("오늘이 첫 모임입니다.");
+    expect(out.draft.content.split(CLOSE)).toHaveLength(2);
+  });
+
+  test("고치면서 함께 물은 셈은 고친 곳보다 먼저 답한다", async () => {
+    const made = await go(NOTICE, "<<<PASS>>>", "한 사람당 5,000원이고 11,000원이 남습니다.").out();
+    expect(made.text.indexOf("5,000원")).toBeLessThan(made.text.indexOf("**봄 산책 안내**"));
+    expect(made.draft.content).not.toContain("5,000원");
   });
 
   test("바꿀 것이 없는 문서는 두고, 하나라도 실패하거나 모두 넘기면 에이전트가 한다", async () => {
@@ -150,4 +202,42 @@ describe("한 답에 만든 문서 둘을 두고 한 말", () => {
     expect((await go(NOTICE, "<<<NEW>>>").out()).draft).toBeUndefined();
     expect((await go("<<<PASS>>>", "<<<PASS>>>").out()).draft).toBeUndefined();
   });
+});
+
+describe("제목에 든 시간을 바꾸는 고치기(#3223 144·145묶음)", () => {
+  const LESSON = {
+    title: "기체의 성질 탐구 (50분)",
+    content: "# 기체의 성질 탐구 (50분)\n\n중1 과학 · 50분\n\n준비물은 주사기와 풍선입니다. 모둠마다 주사기를 눌러 보고 부피가 어떻게 달라지는지 적습니다.\n\n| 준비물 | 금액 |\n| --- | --- |\n| 주사기 | 20,000원 |\n| 풍선 | 5,000원 |\n| 합계 | 25,000원 |",
+  };
+  const NAME = [["# 기체의 성질 탐구 (50분)", "# 기체의 성질 탐구 (40분)"], ["중1 과학 · 50분", "중1 과학 · 40분"]];
+  const lesson = turn("전체 40분으로 시간만 다시 맞춰 줘", { input: { history: [{ role: "user", content: "지도안 써 줘" }, { role: "assistant", content: `만들었습니다.\n[작성한 문서「${LESSON.title}」]\n${LESSON.content}` }] } });
+  const card = { title: "기체의 성질 탐구 (40분)", writeMode: "refine", revises: LESSON.title };
+
+  test("카드 이름을 새 시간으로 바꾸고 앞 판으로 접는다", async () => {
+    const { complete } = plays(edit(NAME));
+    expect((await editPriorDoc({ prepared: lesson, doc: LESSON, complete })).draft).toMatchObject(card);
+  });
+
+  test("문서 도구가 옛 이름을 단 카드를 내도 본문의 큰 제목에 맞춘다", async () => {
+    const tool = (await import("../../../tools/defs/editDocument.tool.js")).default;
+    const spy = jest.spyOn(tool, "handler").mockResolvedValue({ draft: { kind: "document", title: LESSON.title, content: LESSON.content.split("50분").join("40분"), writeMode: "refine" } });
+    const { complete } = plays(edit(NAME));
+    expect((await editPriorDoc({ prepared: lesson, doc: LESSON, complete })).draft).toMatchObject(card);
+    spy.mockRestore();
+  });
+
+  test("확인에 걸려 한 번 더 고쳐도 카드 이름이 옛 시간으로 남지 않는다", async () => {
+    const { complete, seen } = plays(edit([...NAME, ["| 풍선 | 5,000원 |", "| 풍선 | 7,000원 |"]]), edit([["| 합계 | 25,000원 |", "| 합계 | 27,000원 |"]]));
+    const out = await editPriorDoc({ prepared: lesson, doc: LESSON, complete });
+    expect(seen).toHaveLength(2);
+    expect(out.draft).toMatchObject(card);
+  });
+});
+
+test("빈칸을 채워 준 말은 날짜가 있어도 앞 문서의 일이다(#3223 149묶음)", () => {
+  const minutes = [{ role: "user", content: "회의록 써 줘." }, { role: "assistant", content: "썼습니다.\n[작성한 문서「회의록」]\n# 회의록\n\n- 일시: (선생님이 채움)\n- 장소: (선생님이 채움)" }];
+  const says = (message) => Boolean(editableDoc(turn(message, { input: { history: minutes } })));
+  expect(says("일시는 1월 5일 화요일 오후 3시, 장소는 교무실이야. 참석은 나랑 오세영, 문태린.")).toBe(true);
+  expect(says("1월 5일에 비가 온대.")).toBe(false);
+  expect(says("일시가 언제였지?")).toBe(false);
 });

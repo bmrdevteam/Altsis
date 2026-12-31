@@ -364,4 +364,32 @@ describe("assembleSchoolTodos", () => {
     });
     expect(todos.filter((i) => i.kind === "unsubmitted")).toHaveLength(0);
   });
+
+  describe("응답자를 따로 정하지 않은 필수 활동", () => {
+    const form = { _id: "f1", board: "b1", title: "독후감", creator: "t1", fields: [], settings: { requiredMode: true } };
+    const shared = {
+      _id: "b1",
+      name: "국어",
+      creator: "t1",
+      altBoardRole: new Map([["t2", "writer"], ["s1", "respondent"]]),
+    };
+    const unsubmitted = (user, schoolRole, extra = {}) =>
+      assembleSchoolTodos({
+        boards: [shared],
+        forms: [{ ...form, ...extra }],
+        myRows: [],
+        approverRows: [],
+        user: { _id: user, userId: user, auth: "member" },
+        schoolRole,
+      }).filter((i) => i.kind === "unsubmitted").length;
+
+    test("만든 교사와 함께 쓰는 교사의 할 일에는 없고 학생의 할 일에는 있다", () => {
+      expect([unsubmitted("t1", "teacher"), unsubmitted("t2", "teacher"), unsubmitted("s1", "student")]).toEqual([0, 0, 1]);
+    });
+
+    test("교사를 응답자로 직접 정하면 만든 교사에게도 나온다", () => {
+      const members = { groups: { manager: false, teacher: true, student: false }, users: [] };
+      expect(unsubmitted("t1", "teacher", { members })).toBe(1);
+    });
+  });
 });

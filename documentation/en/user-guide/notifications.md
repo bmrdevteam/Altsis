@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-fc089347148c164a -->
+<!-- guide-source-ko: sha256-fb58575df22f0ee9 -->
 # Notifications
 
 News about courses, approvals, events, and boards gathers at the bell in the top bar. You can also get it on your phone's lock screen and by email. Everyone looks after different things, so each person chooses what to receive.
@@ -96,7 +96,7 @@ Choose what you receive in **Settings › Notifications**. Before too many notif
 | Take only chat off the lock screen | Turn off “Chat message”. The number on chat still shows. |
 | Quiet just one chat room on a board | Turn off notifications in that room. You still hear when someone mentions you ([Chat](chat.md)). |
 | Turn off only the sound | Turn off “Notification sound”. This is the sound you hear while Altsis is open. |
-| Change when reminders ring | In “Default reminder time”, choose 15 minutes, 30 minutes, 1 hour, or 1 day before. |
+| Change when reminders ring | In “Default reminder time”, choose 15 minutes, 30 minutes, 1 hour, or 1 day before. Events set to “Default” change too, even ones you already made. |
 
 One switch sometimes looks after two things. Turn off “Reminder” and requests to submit an activity stop too. Turn off “Approval & circulation” and “Approval result” and approval notifications for issuing documents stop as well.
 
@@ -128,6 +128,12 @@ For an event, check one more thing: whether “Notify at start” or “Reminder
 ### I have read every notification, but my phone's icon still shows a number.
 
 Open Altsis once. It counts again when it opens, to match what you have read. The number on the icon is your unread notifications plus your unread direct messages. Board chats are not counted.
+
+### My Android phone shows a notification that says only “Altsis Next”.
+
+Altsis did not send it. Chrome shows it while the installed app is open, and when you expand it you see “Tap to copy the URL for this app”. It makes no sound, so you can leave it. If you would rather not see it, open Chrome's notification settings on your phone and turn off only “Full screen site controls”. Altsis notifications still come.
+
+On a Galaxy phone, first turn on “Manage notification categories for each app” in **Settings › Notifications › Advanced settings** so that this item appears. Menu names differ a little by model.
 
 ### The “Lock-screen notifications” switch does not respond.
 

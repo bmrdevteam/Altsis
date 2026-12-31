@@ -15,7 +15,7 @@ export type HistoryMessageLike = {
   attachments?: Array<{ name: string }>;
   id?: string;
   /** 보내기 실패 말풍선. 실패 말풍선과 그 질문은 history에 넣지 않는다. */
-  failure?: { userMsgId: string; stopped?: boolean } | null;
+  failure?: { userMsgId: string; stopped?: boolean; said?: string } | null;
   /** 이 답에 붙었던 확인 카드. 눌렀는지·취소했는지를 기록에 적는다(#718). */
   confirmation?: { id: string; stage: string; status?: string; expiresAt?: string } | null;
   /** 이 답의 되묻기 카드. 보인 보기와 그 대상(ref)을 기록에 남긴다(#772). */
@@ -29,7 +29,7 @@ export { draftBodyForHistory };
 
 /**
  * 요청 Skill에 맞게 history를 줄여 문맥 오염을 막는다.
- * - chat: 최근 20개(답 깊이를 위해 580c909d에서 올린 한도). 이전 초안·점검 결과는 `[이전 ○○ 결과] 요약 200자`로 줄인다.
+ * - chat: 최근 20개(답 깊이를 위해 580c909d에서 올린 한도). 이전 초안·점검 결과는 `[이전 ○○ 결과] 요약 200자`로 줄인다. 마지막 초안이 문서면 본문도 싣는다.
  * - agent: 다른 스킬의 말까지 모두, 오래된 말은 줄여서.
  * - 그 외: 같은 skill과 chat 메시지만 최근 8개.
  * 결과는 `{ role, content }`뿐이라 설정 카드(`setup`)는 LLM 문맥에 들어가지 않는다.
@@ -46,7 +46,9 @@ export const buildHistoryForSkill = (
   const failedUserIds = new Set(
     msgs.map((m) => (m.failure?.stopped ? null : m.failure?.userMsgId)).filter((id): id is string => !!id)
   );
-  const kept = msgs.filter(
+  // 쓰다가 멈춘 답은 쓴 데까지 남긴다: 「두 번째 것 자세히」처럼 화면에 보인 글을 두고 이어 말한다.
+  const said = msgs.map((m) => (m.failure?.stopped && m.failure.said ? { ...m, content: `${m.failure.said}\n[사용자가 여기서 멈춤]`, failure: null } : m));
+  const kept = said.filter(
     (m) =>
       (m.role === "user" || m.role === "assistant") &&
       !m.failure &&
@@ -78,7 +80,9 @@ export const buildHistoryForSkill = (
       }
       // 에이전트가 만든 문서·활동 초안은 본문까지 기록에 넣는다. "위 내용을 그림으로" 같은 다음 요청이
       // 짧은 요약 한 줄만 보고 엉뚱한 결과를 내지 않게 한다.
-      if (m.role === "assistant" && skill !== "chat") {
+      // 챗봇에는 마지막 초안이 문서일 때 그 본문만 싣는다. 「더 짧게 고쳐 줘」는 문서 스킬이 고친다(backend runners/chat/chatPapers.js).
+      const lastDocument = withDraft[withDraft.length - 1] === m && (m.draft as { kind?: string } | null)?.kind === "document";
+      if (m.role === "assistant" && (skill !== "chat" || lastDocument)) {
         const body = fitted[withDraft.indexOf(m)];
         if (body) content = `${content}\n\n${body}`.trim();
       }

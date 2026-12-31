@@ -16,6 +16,8 @@ export type TAlterConversation = {
   /** 목록 검색에서 본문이 걸렸으면 그 줄(#746) */
   matchPreview?: string;
   messageCount?: number;
+  /** 보관 기간이 지나 30일 안에 지워질 대화면 지워질 때 */
+  expiresAt?: string;
   status?: "idle" | "working" | "error";
   createdAt?: string;
   updatedAt?: string;

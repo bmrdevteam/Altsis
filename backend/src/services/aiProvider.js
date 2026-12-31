@@ -21,7 +21,8 @@ import { openaiResponsesGenerate } from "./openaiResponses.js";
 import { openaiContentText, openaiToolCallsFromMessage, parseToolArguments } from "./openaiReply.js";
 export { openaiContentText, openaiToolCallsFromMessage };
 import { throwIfStopped, turnSignal } from "./turnStop.js"; // 사용자가 멈춘 턴은 모델을 더 부르지 않는다
-import { hideContacts } from "./aiPrivacy.js"; // 바깥으로 나가는 글의 연락처를 가리고 답에서 되돌린다
+import { hidePersonal } from "./aiPrivacy.js"; // 바깥으로 나가는 글의 연락처와 학생 이름을 가리고 답에서 되돌린다
+import { studentNamesToHide } from "./studentNameScope.js";
 import { standInReply } from "./modelStandIn.js"; // AI 작업 요청: 모델 대신 답하는 자리
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
@@ -134,6 +135,8 @@ export const AI_PROVIDERS = {
     label: "Google Gemini (테스트용)",
     // 신규 키에는 gemini-2.5-flash가 제공되지 않음 (Google 2026 정책)
     defaultModel: "gemini-3.6-flash",
+    // 약관상 18세 미만이 쓰는 서비스에 쓸 수 없다. 이 제공자를 고른 학원에서는 학생에게 AI를 닫는다(services/aiCredentials.js isStudentAiClosed).
+    testOnly: true,
   },
 };
 
@@ -145,6 +148,8 @@ export const isValidProvider = (provider) =>
  */
 export const resolveProvider = (provider) =>
   isValidProvider(provider) ? provider : "gemini";
+
+export const isTestOnlyProvider = (provider) => AI_PROVIDERS[resolveProvider(provider)].testOnly === true;
 
 export const resolveModel = (provider, model) =>
   model || AI_PROVIDERS[resolveProvider(provider)].defaultModel;
@@ -1225,7 +1230,7 @@ export const generateText = async ({
       ? tools
       : undefined;
   const usedModel = resolveModel(resolvedProvider, model);
-  const { request, restore } = hideContacts({ systemInstruction, messages });
+  const { request, restore } = hidePersonal({ systemInstruction, messages, studentNames: await studentNamesToHide() });
   const result = await getAdapter(resolvedProvider).generate({
     apiKey,
     model: usedModel,
@@ -1241,7 +1246,8 @@ export const generateText = async ({
 /**
  * 텍스트 생성 (streaming)
  * @param {Object} params - generateText와 동일
- * @param {(text: string) => void} onText - 청크 텍스트 콜백. 받은 만큼을 세는 데만 쓴다(가린 연락처는 끝난 뒤의 text에서만 되돌린다)
+ * @param {(text: string, show: (text: string) => string) => void} onText - 청크 텍스트 콜백. 청크에는 가린 연락처와 이름이 별칭으로 들어 있다.
+ *   show는 모은 글의 별칭을 되돌린다(별칭이 청크 사이에서 잘리므로 청크마다 부르지 않는다).
  * @returns {Promise<{text: string, tokenUsage: Object|null}>}
  */
 export const generateTextStream = async (
@@ -1265,7 +1271,7 @@ export const generateTextStream = async (
   }
   const resolvedProvider = resolveProvider(provider);
   const usedModel = resolveModel(resolvedProvider, model);
-  const { request, restore } = hideContacts({ systemInstruction, messages });
+  const { request, restore } = hidePersonal({ systemInstruction, messages, studentNames: await studentNamesToHide() });
   const result = await getAdapter(resolvedProvider).generateStream(
     {
       apiKey,
@@ -1274,7 +1280,7 @@ export const generateTextStream = async (
       temperature,
       maxTokens,
     },
-    onText
+    (chunk) => onText(chunk, (text) => restore({ text }).text)
   );
   return withResultCost(restore(result), resolvedProvider, usedModel);
 };

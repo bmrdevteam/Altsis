@@ -1,5 +1,5 @@
 /**
- * 업무 스킬 목록. 갈래 정규식은 예전 skills/intent.js(지금 routing/rules/intent.js)에서 옮겨 왔다(같은 값). 새 업무는 여기에 하나 더한다.
+ * 업무 절차 목록. 갈래 정규식은 예전 skills/intent.js(지금 routing/rules/intent.js)에서 옮겨 왔다(같은 값). 새 업무는 여기에 하나 더한다.
  * cannot의 say는 화면에서 확인한 위치만 적는다(모르는 메뉴를 적으면 #831처럼 없는 길을 안내하게 된다).
  */
 
@@ -35,7 +35,7 @@ const boardPosts = defineWorkSkill({
   // "내가 쓴 글 중에 안 읽은 거"가 보드 갈래에 안 들어 글 조회 도구 없이 '알 수 없다'고 답했다(2026-12-12 햇살중 측정).
   when: /보드|게시판|메시지|메세지|쪽지|답장|구성원|글쓴이|게시글|게시물|공지|안내문|댓글|글\s*(올|써|작성|읽|찾|봐|보여|지워|삭제|고정)|올라온|(올린|쓴|작성한|남긴)\s*글|조회\s*수|안\s*읽|읽(은|지\s*않은)\s*(사람|학생|거|글)|고정/,
   pages: ["board"],
-  tools: ["write_post", "manage_post", "comment_post", "read_board_posts", "manage_board", "delete_board", "send_direct_message"],
+  tools: ["write_post", "manage_post", "comment_post", "read_board_posts", "manage_board", "delete_board", "send_direct_message", "read_direct_messages"],
   flow: "보드 글·댓글: 요청한 대상(보드·글·댓글) 하나를 이름·글·연 화면으로 확정하고, 요청한 그 동작의 카드만 만드세요. 댓글 일을 글 삭제로, 글 일을 보드 복제로처럼 더 큰 대상으로 바꾸지 않습니다.",
   cannot: [
     {

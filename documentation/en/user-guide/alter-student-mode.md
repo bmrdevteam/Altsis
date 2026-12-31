@@ -1,9 +1,9 @@
-<!-- guide-source-ko: sha256-0edcbd040d5324ec -->
+<!-- guide-source-ko: sha256-f281b67b35741343 -->
 # Alter for students
 
 This opens Alter on students' screens too. It is not the same Alter that teachers have. Students use it to add their own events and reminders, and to ask how to use Altsis.
 
-- **Who**: The owner and a school admin turn it on, and students use it
+- **Who**: An academy admin and a school admin turn it on, and students use it
 - **Where**: To turn it on, Manage › AI. To use it, the star button at the top of the screen
 - **First**: Tell parents and guardians, and agree with students on how it will be used ([AI and usage](../admin-guide/ai-settings.md))
 
@@ -11,11 +11,11 @@ This opens Alter on students' screens too. It is not the same Alter that teacher
 
 There are two doors to open. Students see the star only when both are open.
 
-1. The owner turns on “Student mode” in the academy's AI settings. It is off at first.
+1. An academy admin turns on “Student mode” in “Plan”. It is off at first.
 2. A school admin turns on “Student” under “Role permissions” in **Manage › AI**.
 3. Ask one student to refresh the screen and tell you whether the star is there.
 
-If AI is off for the school, students do not see the star even with both on. When you turn off “Student mode”, the star disappears from every student's screen. To block or allow just one student, use “Add exception” in **Manage › AI**.
+If AI is off for the school, or the academy uses an AI marked “Testing”, students do not see the star even with both on. When you turn off “Student mode”, the star disappears from every student's screen. To block or allow just one student, use “Add exception” in **Manage › AI**.
 
 > [!WARNING]
 > **What students write also goes to an AI company**
@@ -32,7 +32,7 @@ Students press the star button at the top of the screen and write as if they wer
 | Set a reminder | Remind me at 7 tomorrow morning to pack my things |
 | Ask how to use Altsis | Where do I enroll in courses? |
 
-As with teachers, a card comes first before anything is saved or deleted. Students check the date and time, and nothing is added until they press “Add” ([Add events by asking](alter-memory.md#add-events-by-asking)). Only the student can see the conversation.
+As with teachers, a card comes first before anything is saved or deleted. Students check the date and time, and nothing is added until they press “Add” ([Add events by asking](alter-memory.md#add-events-by-asking)). Only the student can see the conversation. Above the message box, students always see “AI can be wrong. Do not write names or secrets.”
 
 ## What Alter does not do for students
 
@@ -64,19 +64,23 @@ The “AI chatbot” question a teacher puts in an activity is a different featu
 | Where it opens | The star button at the top of the screen | A question in that activity |
 | What it does | Events, reminders, how to use Altsis | A conversation the teacher prepared for that activity |
 | Who sees the conversation | Only the student | The student and the course teacher |
-| How to turn it on | Turn on both “Student mode” and “Student”. | It works if AI is on for the school. |
+| How to turn it on | Turn on both “Student mode” and “Student”. | Turn on “Activity chatbot for students”. |
 
-If you have decided not to open AI to students yet, agree with your teachers not to use chatbot questions in activities either ([Activities](forms.md)).
+The two switches do not follow each other. If you have decided not to open AI to students yet, turn both off. A student listed as “Not allowed” under “Exceptions” uses neither Alter nor the chatbot in an activity ([Activities](forms.md)).
 
 ## Common questions
 
 ### Students do not see the star.
 
-Check that both “Student mode” and “Student” under “Role permissions” are on. A student listed as “Not allowed” under “Exceptions” does not see it either.
+Check that both “Student mode” and “Student” under “Role permissions” are on. A student listed as “Not allowed” under “Exceptions” does not see it either. The star also disappears while a student is writing an activity that the teacher marked “AI not allowed”, and it comes back when they leave that screen ([Activities](forms.md)).
 
 ### Can teachers see what a student talked about with Alter?
 
 No. Only the student can see their Alter conversations. What teachers see is the conversation with the chatbot inside an activity. Tell students about this difference too.
+
+### What happens if a student writes about a hard time?
+
+Alter encourages the student to tell a trusted adult right away and gives phone numbers in Korea: 109 for suicide prevention, 1388 for youth counseling, and 117 for reporting school violence. The chatbot in an activity does the same. The AI does not tell a teacher on the student's behalf, so let students know this in advance.
 
 ### Can parents use Alter?
 

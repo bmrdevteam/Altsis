@@ -6,9 +6,11 @@
 import { archivePrompt } from "./archiveDraftText.js";
 import { labelLike } from "./draftLabels.js";
 import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, tellsMore, withoutEvidenceTalk } from "./evaluationDraftText.js";
+import { draftLeads } from "./evaluationDraftLeads.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
-import { assumedNote, leavesItToMe, loadNewCourse, newCourseBlock, newCourseFields, newCourseValues } from "./syllabusNewCourse.js";
+import { UNDECIDED_RULE, neighborBlock, undecidedFields, undecidedNote, wholeSummary } from "./syllabusChunks.js";
+import { assumedNote, leavesItToMe, loadNewCourse, newCourseBlock, newCourseFields, newCourseValues, askedOpenFields, missedOpenFields, newCourseRefill } from "./syllabusNewCourse.js";
 import {
   AiLibraryItem,
   Season,
@@ -21,8 +23,11 @@ import {
 } from "../models/index.js";
 import { canManageForm } from "./altForms.js";
 import { archiveTeacherPath } from "./archiveAuthority.js";
+import { isKeptFromAi, keptFromAiText, withoutKeptRecords } from "../utils/archiveKeptFromAi.js";
+import { withRecordItems } from "./schoolRecordItems.js";
 import { examplesSection, loadOwnResponseExamples } from "./formResponseExamples.js";
 import { generateText, resolveProvider, resolveModel } from "./aiProvider.js";
+import { withStudentNamesHidden } from "./studentNameScope.js"; // 초안 스킬이 부르는 모델에게 학생 이름을 가린다
 import {
   AI_ERRORS,
   PROMPT_LIMITS,
@@ -79,8 +84,8 @@ import {
   withAlterSafety,
   buildAlterChatPageContext,
   buildAlterChatPageData,
-  retrieveAlterGuide,
-  buildAlterGuideLinks, askFirstReply, asksFirst, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, KNOWLEDGE_RULE,
+  answerWithGuides, chatGuideNote, chatNowNote, retrieveAlterGuide, tellBlanks,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -189,7 +194,7 @@ import { nothingToEdit, readUpTo } from "./aiDrafts/skills/document/longEdit.js"
 import { knownFacts, takeCheck, withCheck } from "./aiDrafts/skills/document/told.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
-import { activityExemplarNote, draftShape, exemplarNote, proposalBodyNote, say, syllabusExemplarNote, wantedBasis } from "./aiAlterPublic.js";
+import { activityExemplarNote, draftShape, exemplarNote, linksForAnswer, proposalBodyNote, say, syllabusExemplarNote, wantedBasis } from "./aiAlterPublic.js";
 import { activityShape, activityShapeGuide, LEARNING_ACTIVITY_TYPES, saidActivityShape } from "./activityShape.js";
 import { ACTIVITY_LINK_RULE, describeActivityLinks, linkActivityFields } from "./activityLinks.js";
 import { loadBoardMaterial, materialSection } from "./skillMaterials.js";
@@ -351,12 +356,12 @@ export const buildSyllabusDraftPrompt = (context, promptPack, focusFields) => {
     String(context.sourceText || context.userBrief || "").trim(),
     PROMPT_LIMITS.SYLLABUS_DRAFT_SOURCE_CHARS
   );
-  const includeSummary =
-    context?.draftChunkIndex === 0 || context?.draftChunkIndex == null;
+  const includeSummary = context?.writesSummary !== false;
 
   let prompt = `당신은 한국 학교 강의계획서 작성 전문가입니다.
 교사가 제공한 정보·자료·작성 지침·교과/수업명을 바탕으로, 지정된 항목의 초안을 작성하세요.
-작성 대상 항목은 모두 비어 있지 않은 value로 채우세요. 자료가 짧아도 교과·수업명·지침에 맞게 합리적인 초안을 구성합니다.
+작성 대상 항목은 비어 있지 않은 value로 채우세요. 자료가 짧아도 교과·수업명·지침에 맞게 합리적인 초안을 구성합니다.
+${UNDECIDED_RULE}
 사실이 아닌 고유명사(실제 학교·도서·인물명)나 다른 수업의 내용을 끌어오지 마세요. 불확실한 세부 정보는 일반적인 표현으로 충분합니다.
 응답은 반드시 하나의 JSON 객체만, 마크다운·코드펜스·설명 문구 없이 출력하세요.
 
@@ -385,14 +390,14 @@ ${sourceText || "(텍스트 자료 없음 — 수업명·교과와 지침만으�
 
 ## 이미 채워진 항목 (참고, 그대로 복사하지 말고 일관되게 작성)
 ${formatCurrentInfoForPrompt(currentInfo, focusFields) || "(없음)"}
-${context.revisionBlock || syllabusExemplarNote()}
-## 작성 대상 항목 (모두 items에 포함, field 이름은 정확히 동일, value는 비우지 말 것)
-${fieldNames.map((name) => `- ${JSON.stringify(name)}`).join("\n")}
+${context.revisionBlock || syllabusExemplarNote()}${context.neighborBlock || ""}
+## 작성 대상 항목 (undecided가 아니면 모두 items에 포함, field 이름은 정확히 동일, value는 비우지 말 것)
+${[...(context.openNames || []), ...fieldNames].map((name) => `- ${JSON.stringify(name)}`).join("\n")}
 
 ${context.newCourseBlock || ""}
 ## 요청
-위 대상 항목을 빠짐없이 items에 넣고 JSON만 출력하세요.
-평가 비율(%)은 요청·자료에 있으면 그대로 쓰세요. 평가 요소 하나를 다른 것으로 바꿔 달라고 했으면 그 몫을 바꾼 요소가 이어받습니다. 없으면 정하지 말고 요소와 기준만 쓰고, 비율을 비웠다는 말은 value가 아니라 summary에 쓰세요.
+위 대상 항목${context.newCourseBlock ? "과 수업 개설 칸" : ""}을 빠짐없이 items에 넣고 JSON만 출력하세요.
+평가 비율(%)은 요청·자료에 있으면 그대로 쓰세요. 평가 요소 하나를 다른 것으로 바꿔 달라고 했으면 그 몫을 바꾼 요소가 이어받습니다. 없으면 글 칸에는 요소와 기준만 쓰고, 비율을 쓰지 않았다는 말은 value가 아니라 summary에 쓰세요.
 각 value는 해당 필드에 바로 붙여넣을 수 있는 공손한 문어체 초안이며, 빈 문자열은 사용하지 마세요.
 주차별·차시 항목이 있으면 순서에 맞는 학습 흐름으로 서로 다르게 작성하세요.
 {
@@ -403,7 +408,8 @@ ${context.newCourseBlock || ""}
   }
   "items": [
     { "field": "위 목록의 항목명", "value": "초안 본문" }
-  ]
+  ],
+  "undecided": []
 }
 `;
 
@@ -450,11 +456,11 @@ const draftFieldChunk = async ({
   attachments = [],
   askRule = "",
 }) => {
-  const safePrompt = maskSensitiveText(prompt).text;
   const userContent = await buildMultimodalUserContent(
-    `${safePrompt}\n\n${IMAGE_HINT}${askRule}`,
+    `${prompt}\n\n${IMAGE_HINT}${askRule}`,
     attachments
   );
+  const read = (text) => hideStrangeContacts(parseSyllabusDraftJson(text, fieldNames), prompt);
   let fullText = "";
   let tokenUsage = null;
 
@@ -481,7 +487,7 @@ const draftFieldChunk = async ({
     }
     if (askRule && readAskFirst(fullText)) return { draft: null, asked: fullText, tokenUsage };
     return {
-      draft: parseSyllabusDraftJson(fullText, fieldNames),
+      draft: read(fullText),
       tokenUsage,
     };
   } catch (_) {
@@ -506,7 +512,7 @@ const draftFieldChunk = async ({
     fullText = retryResult.text || "";
     tokenUsage = mergeTokenUsage(tokenUsage, retryResult.tokenUsage);
     return {
-      draft: parseSyllabusDraftJson(fullText, fieldNames),
+      draft: read(fullText),
       tokenUsage,
     };
   }
@@ -662,8 +668,9 @@ export const executeSyllabusDraftSkill = async ({
           : "AI가 강의계획서 초안을 작성하고 있습니다...",
     });
 
+    const writesSummary = fieldChunks.length === 1; // 나눠 쓰면 묶음마다 제 칸만 말한다. 요약은 코드가 쓴다(wholeSummary)
     const prompt = buildSyllabusDraftPrompt(
-      { ...draftContext, draftChunkIndex: i, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "" },
+      { ...draftContext, writesSummary, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "", openNames: i === 0 ? askedOpenFields(openFields) : [], neighborBlock: neighborBlock({ written: draftChunks.flatMap((one) => one?.items || []), later: revision ? [] : allFieldNames.slice((i + 1) * chunkSize) }) },
       draftPromptPack,
       chunkFields
     );
@@ -673,7 +680,17 @@ export const executeSyllabusDraftSkill = async ({
         await draftFieldChunk({ provider, apiKey: academy.aiApiKey, modelName, profile, prompt, fieldNames: i === 0 ? [...chunkNames, ...openFields] : chunkNames, attachments, askRule: i === 0 ? topicAskRule(context, askTurn) : "" });
       tokenUsage = mergeTokenUsage(tokenUsage, chunkUsage);
       if (asked) return topicAsk(context, askTurn, { text: asked, skill: SKILL_IDS.SYLLABUS_DRAFT, provider, modelName, tokenUsage });
+      if (!writesSummary) chunkDraft.summary = "";
       draftChunks.push(chunkDraft);
+      if (i === 0 && missedOpenFields(newCourse, openFields, chunkDraft.items).length) {
+        const again = await draftFieldChunk({ provider, apiKey: academy.aiApiKey, modelName, profile, prompt: newCourseRefill(newCourse, openFields, chunkDraft.items, sourceText), fieldNames: openFields }).catch((err) => {
+          logger.warn(`syllabus new course refill: ${err?.message || err}`);
+          return null;
+        });
+        tokenUsage = mergeTokenUsage(tokenUsage, again?.tokenUsage);
+        const got = new Map((again?.draft?.items || []).filter((one) => one.value).map((one) => [one.field, one]));
+        chunkDraft.items = chunkDraft.items.map((one) => (one.value ? one : got.get(one.field) || one));
+      }
     } catch (chunkErr) {
       if (i === 0) throw chunkErr;
       emit("step", {
@@ -689,8 +706,9 @@ export const executeSyllabusDraftSkill = async ({
   let merged = mergeSyllabusDraftChunks(draftChunks, allFieldNames);
 
   // 빈 항목이 남으면 한 번 더 채워 전 항목 초안을 맞춘다
+  const leftToTeacher = undecidedFields(draftChunks, merged.items);
   const emptyAfterFirst = merged.items
-    .filter((it) => !String(it.value || "").trim())
+    .filter((it) => !String(it.value || "").trim() && !leftToTeacher.includes(it.field))
     .map((it) => it.field);
   if (emptyAfterFirst.length > 0 && emptyAfterFirst.length < allFieldNames.length) {
     const emptyFields = fields.filter((f) => emptyAfterFirst.includes(f.name));
@@ -712,7 +730,7 @@ export const executeSyllabusDraftSkill = async ({
         const prompt = buildSyllabusDraftPrompt(
           {
             ...draftContext,
-            draftChunkIndex: i,
+            writesSummary: false,
             currentInfo: {
               ...(draftContext.currentInfo || {}),
               ...filledAsCurrent,
@@ -747,13 +765,7 @@ export const executeSyllabusDraftSkill = async ({
     merged = mergeSyllabusDraftChunks(draftChunks, allFieldNames);
   }
 
-  merged = {
-    summary: maskSensitiveText(merged.summary).text,
-    items: merged.items.map((item) => ({
-      field: item.field,
-      value: maskSensitiveText(item.value || "").text,
-    })),
-  };
+  merged = { summary: merged.summary, items: merged.items.map((item) => ({ field: item.field, value: item.value || "" })) };
 
   const filled = merged.items.filter((it) => it.value).length;
   if (filled === 0) {
@@ -776,13 +788,14 @@ export const executeSyllabusDraftSkill = async ({
 
   if (revision) merged = revision.apply(merged, fieldChunks.length);
   const opened = newCourseValues(newCourse, draftChunks[0]?.items, message);
+  if (!revision && fieldChunks.length > 1) merged.summary = wholeSummary(draftContext.classTitle || opened.values.수업명, merged.items);
   const items = [...merged.items, ...choice.items, ...opened.items];
   const basics = syllabusDraftBasics({ requestedTitle, base, formSyllabus: context?.formSyllabus, items });
   items.push(...basics.choices);
   basics.values = { ...opened.values, ...basics.values };
   const draft = {
     kind: "syllabus",
-    summary: [merged.summary, choice.problems.length ? `(고르는 칸 못 맞춘 것: ${choice.problems.join(" ")})` : "", assumedNote(opened.assumed)].filter(Boolean).join(" "),
+    summary: [merged.summary, choice.problems.length ? `(고르는 칸 못 맞춘 것: ${choice.problems.join(" ")})` : "", undecidedNote(undecidedFields(draftChunks, merged.items)), assumedNote(opened.assumed)].filter(Boolean).join(" "),
     items,
     ...(opened.time.length ? { courseTime: opened.time } : {}),
     // 초안이 채우지 않는 칸. 카드가 「14/14항목」이라며 기본 칸이 빈 것을 숨겼다(#907).
@@ -967,7 +980,8 @@ const buildAlterChatSystem = (
   boardTitle,
   message = "",
   guideReferences = [],
-  audience = "student"
+  audience = "student",
+  guideNote = ""
 ) => {
   const howtoMode = detectAlterHowtoIntent(message);
   const coach = howtoMode
@@ -984,6 +998,7 @@ const buildAlterChatSystem = (
     examplePromptsText: coach.examplePromptsText,
     guideReferences,
     audience,
+    guideNote,
   });
 };
 
@@ -1432,6 +1447,7 @@ export const executeEvaluationDraftSkill = async ({
     ...(fillEmptyOnly ? [] : targetLabels),
   ];
   const skippedRows = [];
+  const leadsFor = async (rows, said) => [said, await draftLeads({ rows, title: context.classTitle || syllabus.classTitle, academyId, syllabusId: syllabus._id, seasonId: season._id, schoolId: syllabus.school || season.school, userId: user._id, schoolWide: isManager, labels: targetLabels })].filter(Boolean).join("\n\n");
   const files = attachedFiles(context, { use: "record", modelName: resolveModel(resolveProvider(academy.aiProvider), academy.aiModel) });
   const told = files.given || tellsMore(message, targetLabels); // 「모두 텃밭을 가꿨어」처럼 부탁에 내용이 있으면 쓸 것이 있는지 모델이 본다(없으면 「근거 없음」)
   if (contextLabels.length > 0 || activity.activities > 0) {
@@ -1445,7 +1461,7 @@ export const executeEvaluationDraftSkill = async ({
     }
     if (withEvidence.length === 0 && skippedRows.length > 0) {
       // 어디를 채우는지와 누가 비었는지를 말한다. 말하지 않으면 Alter가 근거 자리를 지어냈고, 선생님이 평가 표를 다시 열어 찾아야 했다(2026-12-12).
-      const err = Object.assign(new Error(askForNotes(skippedRows, contextLabels)), { needsNotes: true });
+      const err = Object.assign(new Error(await leadsFor(skippedRows, askForNotes(skippedRows, contextLabels))), { needsNotes: true });
       err.status = 400;
       err.code = AI_ERRORS.GENERATION_FAILED;
       throw err;
@@ -1748,13 +1764,14 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
     const src = workById.get(studentId);
     const rawValues =
       row.values && typeof row.values === "object" ? row.values : {};
+    const given = [userHint, guidelines, files.section, ...buildStudentBlocks([src])].join("\n"); // 이 학생에 관해 준 글(다른 학생의 연락처는 준 것으로 보지 않는다)
     const values = {};
 
     for (const label of targetLabels) {
       if (fillEmptyOnly && !isEmptyEval(src.evaluation?.[label])) continue;
       let val = rawValues[label];
       if (val == null) continue;
-      val = maskSensitiveText(String(val)).text;
+      val = hideStrangeContacts(String(val), given);
       val = truncateText(val, PROMPT_LIMITS.EVAL_DRAFT_CELL_CHARS).trim();
       if (!val) continue;
       if (isNearCopyOfReferences(val, src, label)) continue;
@@ -1787,7 +1804,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
   if (draftRows.length === 0) {
     // 모두 근거가 모자라 비웠으면 형식 오류가 아니다. 누가 왜 비었는지 말한다(#793).
     const err = new Error(
-      [describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities }), describeUnwrittenStudents(unwritten)].filter(Boolean).join(" ")
+      await leadsFor([...skippedRows, ...unwritten], [describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities }), describeUnwrittenStudents(unwritten)].filter(Boolean).join(" "))
     );
     Object.assign(err, { needsNotes: true, tokenUsage });
     err.status = 400;
@@ -1812,7 +1829,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
   skippedRows.sort(byTableOrder);
 
   const csv = buildEvaluationCsv(draftRows, targetLabels);
-  const summary = [
+  const summary = await leadsFor([...skippedRows, ...unwritten], [
     namedNote,
     `${draftRows.length}명 · ${targetLabels.join(", ")} 초안을 만들었습니다.`,
     activity.activities > 0
@@ -1822,7 +1839,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
     describeUnwrittenStudents(unwritten),
   ]
     .filter(Boolean)
-    .join(" ");
+    .join(" "));
 
   logAIUsage(academyId, {
     user,
@@ -1941,6 +1958,7 @@ export const executeArchiveDraftSkill = async ({
     err.code = __NOT_FOUND("formArchive_Item");
     throw err;
   }
+  if (isKeptFromAi(formItem)) throw Object.assign(new Error(keptFromAiText(archiveLabel)), { status: 403, code: AI_ERRORS.NEEDS_INPUT });
 
   const isManager =
     isSchoolManager(user, school?._id) &&
@@ -2110,11 +2128,12 @@ export const executeArchiveDraftSkill = async ({
 
   const finalizeValues = (rawValues, srcRow) => {
     const values = {};
+    const given = [userHint, guidelines, files.section, ...buildContextLines(srcRow)].join("\n"); // 이 학생에 관해 준 글(공통 문구에는 학생 기록이 빠진다)
     for (const label of targetLabels) {
       if (fillEmptyOnly && !isEmptyEval(srcRow?.values?.[label])) continue;
       let val = rawValues?.[label];
       if (val == null) continue;
-      val = maskSensitiveText(String(val)).text;
+      val = hideStrangeContacts(String(val), given);
       val = withoutEvidenceTalk(truncateText(val, PROMPT_LIMITS.ARCHIVE_DRAFT_CELL_CHARS).trim(), admitsNoEvidence);
       if (!val || admitsNoEvidence(val)) continue;
       values[label] = val;
@@ -2631,7 +2650,9 @@ export const executeDocumentDraftSkill = async ({
   const exemplar = writeMode === "create" ? exemplarNote(userHint, docType) : ""; // 이 종류의 잘 쓴 견본(alter/core/exemplars.js)
   const sharedRules = `- ${KNOWLEDGE_RULE}
 - 근거 없는 사실·개인정보·민감정보는 넣지 마세요. 요청에 없는 발행일·학교장·문의처 줄을 붙이거나 되묻는 말을 덧붙이지 마세요(#2551).
-- 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 ${exemplar ? "그 항목이나 줄을 두지 마세요(빈 칸으로도 남기지 않습니다)" : "그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다. 다만 읽는 사람에게 꼭 있어야 하는 값만 그렇게 두고, 없어도 되는 칸은 만들지 않습니다. 방법·할 일·순서처럼 교사가 보고 고칠 수 있는 것은 비우지 말고 요청에 맞게 제안하고 「(제안)」이라고 적습니다"}.${leadingTagNote(userHint)}`;
+- 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 ${exemplar ? "그 항목이나 줄을 두지 마세요(빈 칸으로도 남기지 않습니다. 교사가 비워 두라고 한 칸만 이름을 적고 값은 「(선생님이 채움)」으로 둡니다). 다만 받은 값이 거의 없어 이대로면 두세 줄짜리 글이 될 때는, 그 글을 읽는 사람이 꼭 알아야 하는 것(언제·어디서·누가·무엇을)을 다섯 칸 안에서 이름과 「(선생님이 채움)」으로 두고, 교사가 보고 고칠 수 있는 진행 순서나 준비는 요청에 맞게 써서 「(제안)」이라고 적습니다(이어지는 제안이면 줄마다 붙이지 말고 그 제목이나 표 이름에 한 번만)" : "그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다. 다만 읽는 사람에게 꼭 있어야 하는 값만 그렇게 두고, 없어도 되는 칸은 만들지 않습니다. 방법·할 일·순서처럼 교사가 보고 고칠 수 있는 것은 비우지 말고 요청에 맞게 제안하고 「(제안)」이라고 적습니다(이어지는 제안이면 줄마다 붙이지 말고 그 제목이나 표 이름에 한 번만)"}.
+- 누가 그렇게 말했을 뿐 교사가 확인하지 못한 일은 있었던 일처럼 적거나 인정하지 말고, 「…라고 말씀해 주신 것」처럼 그 사람의 말로 적으세요.
+- 문자나 메신저로 보낼 글은 표와 빈칸 없이 말하듯 쓰고, 모르는 것은 빈칸 대신 그 말을 뺍니다. 보내는 교사 자신이 할 일은 이름 대신 「제가」로 적습니다. 정한 줄 수가 있으면 인사까지 세어 맞추되, 정한 것·못 정한 것·받는 사람이 할 일·다음 모임은 빼지 않습니다. 자리가 모자라면 그렇게 정한 까닭과 바뀌기 전 이야기부터 뺍니다.${leadingTagNote(userHint)}`;
   const taskRules =
     writeMode === "refine"
       ? `역할: 기존 문서를 요청대로 고친 완성본 마크다운을 만듭니다.
@@ -2754,7 +2775,7 @@ ${known ? withCheck(kept.format) : kept.format}${kept.rule}${styledRule(kept.sty
       provider,
       modelName,
       tokenUsage,
-      text: check ? `${summary}\n\n${hideStrangeContacts(check, given)}` : summary,
+      text: ((said) => (writeMode === "create" ? tellBlanks(said, content) : said))(check ? `${summary}\n\n${hideStrangeContacts(check, given)}` : summary),
       more: writeMode === "create" ? [...more, ...(styled?.more || [])] : [], // 따로 부탁한 나머지 문서(routes/alterTurnDocs.js)
       draft: {
         kind: "document",
@@ -3003,19 +3024,22 @@ ${documentText || "(본문 없음 — 첨부·이미지만 참고)"}${reviewFind
       );
     }
 
-    const safeReview = {
-      summary: maskSensitiveText(review.summary || "").text,
-      overallLevel: review.overallLevel,
-      items: (review.items || []).map((item) => ({
-        field: String(item.field || "").trim(),
-        level: item.level,
-        comment: maskSensitiveText(item.comment || "").text,
-        suggestion: maskSensitiveText(item.suggestion || "").text,
-        quote: maskSensitiveText(item.quote || "").text,
-        exampleBefore: maskSensitiveText(item.exampleBefore || "").text,
-        exampleAfter: maskSensitiveText(item.exampleAfter || "").text,
-      })),
-    };
+    const safeReview = hideStrangeContacts(
+      {
+        summary: review.summary || "",
+        overallLevel: review.overallLevel,
+        items: (review.items || []).map((item) => ({
+          field: String(item.field || "").trim(),
+          level: item.level,
+          comment: item.comment || "",
+          suggestion: item.suggestion || "",
+          quote: item.quote || "",
+          exampleBefore: item.exampleBefore || "",
+          exampleAfter: item.exampleAfter || "",
+        })),
+      },
+      prompt
+    );
 
     const cut = documentText !== target.text;
     const text = `${formatReviewAsChatText(safeReview)}${cut ? `\n\n${readUpTo(PROMPT_LIMITS.DOCUMENT_READ_CHARS)} 그 뒤는 점검하지 못했습니다.` : ""}`;
@@ -3336,10 +3360,7 @@ ${currentJson || "{}"}
     const gaps = {};
     for (const [fid, val] of Object.entries(parsedByField || {})) {
       if (typeof val === "string") {
-        const aiFill = truncateText(
-          maskSensitiveText(val).text,
-          contentLimit
-        );
+        const aiFill = truncateText(hideStrangeContacts(val, prompt), contentLimit);
         if (Object.prototype.hasOwnProperty.call(docResponseBases, fid)) {
           const base = String(docResponseBases[fid] || "");
           if (base.trim()) {
@@ -3391,8 +3412,8 @@ ${currentJson || "{}"}
 
   let tokenUsage = null;
   try {
-    const userContent = await buildMultimodalUserContent(prompt, attachments);
-    const generated = await runEvaluationGeneration({
+    let userContent = await buildMultimodalUserContent(prompt, attachments);
+    const write = () => runEvaluationGeneration({
       provider,
       apiKey: academy.aiApiKey,
       modelName,
@@ -3407,7 +3428,13 @@ ${currentJson || "{}"}
             : "응답 다듬는 중"
           : "응답 초안 작성 중",
     });
+    let generated = await write();
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
+    if (askFirst && asksNothing(generated.text)) {
+      userContent = await buildMultimodalUserContent(prompt.replace(ASK_FIRST_RULE, ""), attachments);
+      generated = await write();
+      tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
+    }
     if (context.mayPass && passesToAgent(generated.text)) {
       logAIUsage(academyId, { user, provider, model: modelName, feature: profile.feature, success: true, tokenUsage });
       return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, tokenUsage, draft: null, text: "", passed: true };
@@ -3824,19 +3851,20 @@ export const normalizeActivityDraftAccess = (raw) => {
  * 필드·설정·루브릭을 에디터/저장 가능한 형태로 정규화.
  * assessment 모드에서는 rubrics를 만들고 필드 rubricIds에 연결한다.
  * @param {object} parsed
- * @param {{ formType?: string }} [opts]
+ * @param {{ formType?: string, zone?: string, known?: string }} [opts] known은 모델에 준 글. 거기 없는 연락처는 가린다.
  */
 export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
   const maxFields = PROMPT_LIMITS.ACTIVITY_DRAFT_MAX_FIELDS || 40;
   const maxContent = PROMPT_LIMITS.ACTIVITY_DRAFT_FIELD_CONTENT_CHARS || 12000;
   const formType = String(opts.formType || "general").trim();
+  const safe = (value) => hideStrangeContacts(String(value || ""), opts.known || "");
 
   const title = truncateText(
-    maskSensitiveText(String(parsed.title || "")).text,
+    safe(parsed.title),
     PROMPT_LIMITS.ACTIVITY_DRAFT_TITLE_CHARS || 120
   ).trim();
   const description = truncateText(
-    maskSensitiveText(String(parsed.description || "")).text,
+    safe(parsed.description),
     PROMPT_LIMITS.ACTIVITY_DRAFT_DESCRIPTION_CHARS || 2000
   ).trim();
 
@@ -3899,7 +3927,7 @@ export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
   for (const f of rawFields.slice(0, maxFields)) {
     const { type } = readActivityFieldType(f); // 모르는 이름도 빠뜨리지 않고 읽는다(activityFieldType.js)
     const label = truncateText(
-      maskSensitiveText(String(f?.label || "")).text,
+      safe(f?.label),
       200
     ).trim();
     if (!label && type !== "content" && type !== "docResponse") continue;
@@ -3917,10 +3945,7 @@ export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
     let content;
     if (type === "content" || type === "docResponse" || type === "aiChat") {
       content = normalizeDocumentDraftContent(
-        truncateText(
-          maskSensitiveText(String(f?.content || "")).text,
-          maxContent
-        )
+        truncateText(safe(f?.content), maxContent)
       );
     }
 
@@ -4385,7 +4410,7 @@ ${currentSnapshot}
       err.code = AI_ERRORS.EMPTY_RESPONSE;
       throw err;
     }
-    let draft = normalizeActivityDraft(parsed, { formType, zone });
+    let draft = normalizeActivityDraft(parsed, { formType, zone, known: prompt });
     // 설문은 겹치는 문항·섞인 척도를 코드로 세고, 있으면 한 번만 고쳐 쓰게 한다(2026-12-11 실측: 같은 '전반 만족'
     // 문항 두 개). 고친 결과는 문제가 줄고 문항이 줄지 않았을 때만 받는다. 실패하면 처음 초안을 쓴다.
     const repair = activityRepairRequest(draft, formType);
@@ -4408,7 +4433,7 @@ ${currentSnapshot}
         });
         tokenUsage = mergeTokenUsage(tokenUsage, fixed.tokenUsage);
         const fixedParsed = parseActivityDraftResponse(fixed.text || "");
-        const fixedDraft = fixedParsed ? normalizeActivityDraft(fixedParsed, { formType, zone }) : null;
+        const fixedDraft = fixedParsed ? normalizeActivityDraft(fixedParsed, { formType, zone, known: prompt }) : null;
         if (
           fixedDraft?.fields.length >= draft.fields.length &&
           activityDraftProblems(fixedDraft, formType).length <
@@ -5269,7 +5294,7 @@ export const executeAssessmentGradeSkill = async ({
     const currentDraft = pickCurrentDraftForRow(context, rowId, assessment);
     // 채점 근거(항목·답)는 DB만 쓴다. 화면이 보낸 글을 채점하지 않는다.
     const read = readRow(gradeFields, row.data);
-    const prompt = gradePrompt({ form, fields: gradeFields, guidelines, request: userHint, files: files.section, name: row._respondentName, read, currentDraft });
+    const prompt = gradePrompt({ form, fields: gradeFields, guidelines, request: userHint, files: files.section, name: row._respondentName, read, currentDraft, toStudent: respondentPreview });
 
     const generated = await runEvaluationGeneration({
       provider,
@@ -5456,16 +5481,18 @@ export const executeDispatchSkill = async ({
     throw err;
   }
   const loaded = await assertSeasonAiAccess(academyId, user, seasonId, { ...entryOf({ skill: skillId }), allowStudent: false });
-  return entry.execute({
-    academyId,
-    user,
-    academy: loaded.academy,
-    season: loaded.season,
-    school: loaded.school,
-    registration: loaded.registration,
-    context: context || {},
-    message,
-  });
+  return withStudentNamesHidden(academyId, () =>
+    entry.execute({
+      academyId,
+      user,
+      academy: loaded.academy,
+      season: loaded.season,
+      school: loaded.school,
+      registration: loaded.registration,
+      context: context || {},
+      message,
+    })
+  );
 };
 
 /**
@@ -5494,21 +5521,24 @@ export const runAlterSkill = async ({
     seasonId,
     entryOf({ skill, customSkillId })
   );
+  context = withoutKeptRecords(context, school);
 
   const draftSkill = getDraftSkill(skill);
   if (draftSkill) {
-    const result = await runDraftSkill(draftSkill.execute, {
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      registration,
-      context,
-      message,
-      onEvent,
+    return withStudentNamesHidden(academyId, async () => {
+      const result = await runDraftSkill(draftSkill.execute, {
+        academyId,
+        user,
+        academy,
+        season,
+        school,
+        registration,
+        context,
+        message,
+        onEvent,
+      });
+      return (await import("./aiAlterPublic.js")).checkSkillDraft({ academyId, academy, user, school, context, message, onEvent }, toSkillTurnResult(skill, draftSkill, result)); // 공통 검사 층
     });
-    return (await import("./aiAlterPublic.js")).checkSkillDraft({ academyId, academy, user, school, context, message, onEvent }, toSkillTurnResult(skill, draftSkill, result)); // 공통 검사 층
   }
 
   if (skill === SKILL_IDS.AGENT) {
@@ -5644,34 +5674,23 @@ export const runAlterSkill = async ({
       logger.error(`chat library retrieve: ${retrieveErr.message}`);
     }
   }
-  const howtoMode = detectAlterHowtoIntent(message);
-  const guideHits = howtoMode
-    ? retrieveAlterGuide({
-        query: message,
-        auth: user?.auth,
-        isSchoolManager: isSchoolManager(user, school?._id),
-      })
-    : [];
-  const guideReferences = guideHits.map((h) => ({
-    title: h.title,
-    content: h.content,
-  }));
-  const links = howtoMode
-    ? buildAlterGuideLinks(guideHits, {
-        user,
-        school,
-        registration,
-        message,
-      })
-    : [];
-  let systemInstruction = buildAlterChatSystem(
-    { ...chatPromptPack, references: chatReferences },
-    context,
-    boardTitle,
-    message,
-    guideReferences,
-    chatIsTeacher ? "staff" : "student"
-  );
+  const guideReader = { auth: user?.auth, isSchoolManager: isSchoolManager(user, school?._id) };
+  const linksOf = (hits) => buildAlterGuideLinks(hits, { user, school, registration, message, closest: true });
+  const nowNote = chatNowNote({ academy, message });
+  const systemWith = (hits, picked = true) => // picked: 챗봇이 고른 안내를 실은 지시. 다시 고르라는 목록은 뺀다
+    `${buildAlterChatSystem(
+      { ...chatPromptPack, references: chatReferences },
+      context,
+      boardTitle,
+      message,
+      withRecordItems(hits, { school, registration, manager: guideReader.isSchoolManager }).map((h) => ({ title: h.title, content: h.content })),
+      chatIsTeacher ? "staff" : "student",
+      picked ? "" : chatGuideNote(guideReader)
+    )}\n\n${nowNote}`;
+  const guideHits = detectAlterHowtoIntent(message) ? retrieveAlterGuide({ query: message, ...guideReader }) : [];
+  let links = linksOf(guideHits);
+  const systemInstruction = systemWith(guideHits, false);
+  let webNote = "";
 
   const attachments = Array.isArray(context?.attachments)
     ? context.attachments
@@ -5731,22 +5750,28 @@ export const runAlterSkill = async ({
       };
     }
     if (web?.preface) {
-      systemInstruction = `${systemInstruction}\n\n${web.preface}`;
+      webNote = `\n\n${web.preface}`;
     }
     if (Array.isArray(web?.links) && web.links.length) links.push(...web.links);
   }
 
-  onEvent?.("step", { message: "Alter가 답변을 준비하고 있습니다..." });
+  onEvent?.("step", { message: "Alter가 답변을 준비하고 있습니다...", transient: true });
 
   try {
     let tokenUsage = null;
-    const write = async (turn) => {
-      const out = await generateText({ provider, apiKey: academy.aiApiKey, model: modelName, temperature: profile.temperature, maxTokens: profile.maxTokens, systemInstruction: turn.systemInstruction, messages: turn.messages });
+    const writeWith = (generate) => async (turn) => {
+      const out = await generate({ provider, apiKey: academy.aiApiKey, model: modelName, temperature: profile.temperature, maxTokens: profile.maxTokens, systemInstruction: turn.systemInstruction, messages: turn.messages });
       tokenUsage = tokenUsage ? mergeTokenUsage(tokenUsage, out?.tokenUsage) : out?.tokenUsage;
       return out;
     };
+    const write = writeWith(generateText);
     const nextAsk = createNextAsk({ ctx: { academyId, academy, user, pageContext: context }, input: { message, history } }); // 입력 칸 추천 글: 답과 함께 받는다
-    const { text } = await nextAsk.wrap(write)({ systemInstruction: `${systemInstruction}\n\n${nextAsk.note}`, messages: chatMessages });
+    const generate = nextAsk.wrap(writeWith((request) => writeLive(request, onEvent)));
+    const { text, hits } = await answerWithGuides({
+      ask: (system) => generate({ systemInstruction: `${system}${webNote}\n\n${nextAsk.note}`, messages: chatMessages }),
+      systemInstruction, query: message, who: guideReader, withGuides: systemWith,
+    });
+    if (hits.length) links = [...linksOf(hits), ...links.filter((link) => link.kind === "web")]; // 챗봇이 고른 안내로 바꾼다
     // 섞인 다른 문자 낱말(「단元」)은 에이전트 답과 같은 손질로 고친다. 섞이지 않은 답은 모델을 다시 부르지 않는다.
     const safeText = maskSensitiveText(await fixStrayScript({ text: text || "", message, generate: write })).text;
     logAIUsage(academyId, {
@@ -5770,7 +5795,7 @@ export const runAlterSkill = async ({
       draft: null,
       tokenUsage,
       citations: chatCitations,
-      links, nextAsk: await nextAsk.take({ text: safeText }),
+      links: linksForAnswer(safeText, links, { user, school, registration }), nextAsk: await nextAsk.take({ text: safeText }),
     };
   } catch (err) {
     if (!err.code) err.code = mapProviderError(err);

@@ -1,6 +1,5 @@
 /** 새 문서 한 편만 쓰면 되는 말은 문서 스킬이 하고, 나머지는 예전처럼 에이전트가 한다. */
 import {
-  blanksIn,
   delegableKind,
   delegatesDoc,
   writeDelegated,
@@ -21,10 +20,19 @@ test.each([
   ["2학년 진로 체험 가정통신문 써 줘. 4월 16일 금요일.", "parent-letter"],
   ["중1 사회 등고선 45분 수업안 짜 줘", "lesson-plan"],
   ["회의록 써 줘", "minutes"],
+  ["중2 수학 연립방정식 쪽지시험 4문항. 16점 만점이고 10분. 정답은 뒤에.", "exam"],
+  ["중3 영어 말하기 루브릭 짜 줘. 15점 만점", "rubric"],
+  ["이 활동 루브릭 만들어 줘. 15점 만점", ""],
+  ["지난번 회의록", ""],
+  ["학부모 총회 회의록은 어디에서 볼 수 있어?", ""],
   ["청소년수련관에 보낼 협조 공문 써 줘. 2027년 2월 4일 목요일 오후 2시.", "official-letter"],
   ["가온이 어머니께 보낼 글로 써 줘. 2교시쯤 엎드림. 발표는 전보다 잘함.", "any"],
 ])("%s → 맡길 수 있는 종류", (message, kind) => {
   expect(delegableKind(turn(message))).toBe(kind);
+});
+
+test("활동 화면에서 루브릭을 짜 달라면 문서가 아니라 그 활동의 일이다", () => {
+  expect(delegableKind(turn("루브릭 짜 줘. 15점 만점", { ctx: { pageContext: { pageType: "activity" } } }))).toBe("");
 });
 
 test("활동만 만들라는 말은 문서 스킬이 맡지 않는다. 문서도 함께인지는 판단하는 호출이 본다", async () => {
@@ -109,6 +117,20 @@ test("앞 대화를 자료로 넘기고, 비운 칸을 답에 알린다", async 
   expect(out.draft.title).toBe("보고");
 });
 
+test("회의록에서 「나」가 누구인지 알려 준다. 다른 글에는 이름을 싣지 않는다", async () => {
+  const sourceFor = async (message) => {
+    let source = "";
+    const dispatch = async (input) => {
+      source = input.ctx.pageContext?.sourceText || "";
+      return { text: "썼습니다.", draft: { kind: "document", title: "글", content: "본문" } };
+    };
+    await writeDelegated({ prepared: turn(message, { ctx: { user: { _id: "u", userName: "강민서" } } }), skillGate: {}, dispatch });
+    return source;
+  };
+  expect(await sourceFor("협의회 회의록 써 줘. 참석은 나랑 오세영.")).toContain("강민서");
+  expect(await sourceFor("학부모 총회 안내문 써 줘.")).not.toContain("강민서");
+});
+
 test("초안이 없거나 스킬이 실패하면 null", async () => {
   const prepared = turn();
   expect(
@@ -127,17 +149,6 @@ test("초안이 없거나 스킬이 실패하면 null", async () => {
       },
     }),
   ).toBeNull();
-});
-
-test("비운 칸의 이름", () => {
-  expect(
-    blanksIn("- **준비물**: (선생님이 채움)\n| 단원 | (선생님이 채움) |\n본문"),
-  ).toEqual(["준비물", "단원"]);
-  expect(blanksIn("- **출발**: 오전 10시 (장소: (선생님이 채움))")).toEqual(["장소"]);
-  expect(blanksIn("- 09:55 수업 진행 여부: (선생님이 채움)")).toEqual(["09:55 수업 진행 여부"]);
-  const week = "| 요일 | 수업 | 차시 |\n|---|---|---|\n| 월 | 과학 | (선생님이 채움) |\n| 화 | 국어 | (선생님이 채움) |";
-  expect(blanksIn(week)).toEqual(["차시"]); // 줄마다 비운 열은 열 이름으로 한 번만
-  expect(blanksIn("| 구분 | 1안 | 2안 |\n|---|---|---|\n| 장소 | (선생님이 채움) | 강당 |")).toEqual(["장소"]);
 });
 
 describe("기안·품의", () => {
@@ -283,8 +294,70 @@ describe("문서를 여러 편 부탁한 말", () => {
     expect(out.text).toContain("안내문");
   });
 
+  test("번호를 매겨 길게 적은 부탁은 붙여 준 글로 보여도, 새로 쓸 글이 있는지 다시 묻는다", async () => {
+    const listed = "학부모 독서 모임을 내가 맡았어. 세 가지 부탁해.\n1) 학부모 단톡방 안내. 3월 18일 목요일 19시 북카페\n2) 책갈피에 넣을 환영 문구 두 줄\n3) 5분쯤 되는 여는 말 대본. 인사, 책 고른 까닭, 모임 약속 순서\n참가비 136,000원에서 59,500원 쓰면 얼마 남아?";
+    const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+    const asked = [];
+    const names = ["단톡방 안내", "환영 문구", "여는 말 대본"];
+    const complete = async ({ system }) => {
+      asked.push(system);
+      return { text: JSON.stringify(system.includes("only_new_document") ? { only_new_document: false, needs_lookup: false } : { documents: names, activity: "", other: false, needs_lookup: false }), usage: { totalTokens: 1 } };
+    };
+    expect(await delegatesDoc({ prepared: turn(listed), complete })).toMatchObject({ yes: true, parts: names });
+    expect(asked.length).toBeLessThanOrEqual(2);
+    templates.mockRestore();
+  });
+
+  test("글과 함께 물은 셈은 글보다 먼저 답한다", async () => {
+    const dispatch = async ({ request }) => ({ text: request, draft: { kind: "document", title: request, content: `${request} 본문` } });
+    const complete = async ({ messages }) => ({ text: messages[0].content.includes("<교사의 말>") ? "76,500원이 남습니다." : "<<<PASS>>>", usage: null });
+    const out = await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch, complete });
+    expect(out.text.startsWith("76,500원이 남습니다.")).toBe(true);
+  });
+
+  test("함께 물은 것에 답하는 호출은 쓰고 있는 글의 이름을 받는다", async () => {
+    const heard = [];
+    const dispatch = async ({ request }) => ({ text: request, draft: { kind: "document", title: request, content: `${request} 본문` } });
+    const complete = async ({ messages }) => (heard.push(messages[0].content), { text: "<<<NONE>>>", usage: null });
+    const out = await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch, complete });
+    const aside = heard.find((one) => one.includes("<교사의 말>"));
+    PARTS.forEach((name) => expect(aside.split("이미 쓰고 있는 글")[1]).toContain(name));
+    expect(out.text).not.toContain("NONE");
+  });
+
   test("한 편이라도 못 쓰면 에이전트가 모두 한다", async () => {
     const dispatch = async ({ request }) => (request.includes("역할표") ? { text: "물음", draft: null } : { text: "됨", draft: { kind: "document", title: "안내", content: "본문" } });
     expect(await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch })).toBeNull();
   });
+});
+
+test("글의 이름을 활동으로도 적은 판단은 글 한 편으로 읽는다(#3223 149묶음)", async () => {
+  jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const judge = (message, documents, activity) => delegatesDoc({ prepared: turn(message), complete: async () => ({ text: JSON.stringify({ documents, activity, other: false, needs_lookup: false }) }) });
+  const one = await judge("공지 하나 써 줘.", ["공지"], "공지");
+  expect(one).toMatchObject({ yes: true });
+  expect(one.activity).toBeUndefined();
+  expect((await judge("공지 하나 써 줘.", [], "공지")).yes).toBe(true);
+  expect((await judge("공지 쓰고 참가 신청도 만들어 줘.", ["공지"], "참가 신청")).activity).toBe("참가 신청");
+});
+
+test("찾아볼 것이 있다고 해도 쓸 글의 이름만 댔거나 말에 없는 것이면 바로 쓴다(#3223 149묶음)", async () => {
+  jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const judge = async (message, lookup_words) => (await delegatesDoc({ prepared: turn(message), complete: async () => ({ text: JSON.stringify({ documents: ["방송반 인수인계서"], activity: "", other: false, needs_lookup: true, lookup_words }) }) })).yes;
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "방송반 인수인계서")).toBe(true);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "방송반 활동 기록")).toBe(true);
+  expect(await judge("방송반 인수인계서 하나 써 줘.", "방송반 인수인계서 하나")).toBe(true);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "")).toBe(true);
+  expect(await judge("작년 인수인계서 보고 방송반 인수인계서 써 줘.", "작년 인수인계서")).toBe(false);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", undefined)).toBe(false);
+});
+
+test("글의 종류만 말한 짧은 부탁은 되묻지 않고 채워 쓸 꼴을 쓰게 한다(#3223 149묶음)", async () => {
+  const seen = [];
+  const dispatch = async (req) => { seen.push(req.ctx.pageContext); return { text: "썼습니다.", draft: { kind: "document", title: "공지", content: "# 공지\n\n- 일시: (선생님이 채움)" }, usage: null }; };
+  await writeDelegated({ prepared: turn("공지 하나 써 줘."), dispatch });
+  await writeDelegated({ prepared: turn("1월 7일 목요일은 급식실 배관 공사라 급식이 없고 전교생이 도시락을 가져와야 한다는 공지 하나 써 줘."), dispatch });
+  expect(seen[0].askAnswered).toBe(true);
+  expect(seen[0].sourceText).toContain("지어내지 않습니다");
+  expect(seen[1]?.askAnswered).toBeUndefined();
 });

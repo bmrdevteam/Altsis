@@ -58,7 +58,8 @@ const readPulls = async (shipped) => {
   }
   try {
     const since = new Date(Date.now() - SMALL_DAYS * DAY).toISOString().slice(0, 10);
-    return [...(await search('"새 소식" in:body')), ...(await search(`merged:>=${since} -base:test-frontend -base:test-backend`))];
+    const real = "-base:test-frontend -base:test-backend";
+    return [...(await search(`"새 소식" in:body ${real}`)), ...(await search(`merged:>=${since} ${real}`))];
   } catch (err) {
     console.warn(`syncNews: GitHub를 읽지 못해 적어 둔 소식만 담습니다(${err.message}).`);
     return [];

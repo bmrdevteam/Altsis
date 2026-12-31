@@ -32,6 +32,11 @@ const NAMED = Object.freeze([
   { kind: "event-plan", word: "체험학습", also: "계획" },
   { kind: "event-plan", word: "현장학습", also: "계획" },
   { kind: "event-plan", word: "캠프", also: "계획" },
+  // 하루 행사가 아니라 여러 번 이어지는 모임. 견본이 없어 회차 활동이 얇고 단가 없는 예산이 나왔다(2026-12-31 비교 v11).
+  { kind: "series-plan", word: "동아리", also: "운영계획", not: "보고서" },
+  { kind: "series-plan", word: "동아리", also: "활동계획", not: "보고서" },
+  { kind: "series-plan", word: "동아리계획", also: "" },
+  { kind: "series-plan", word: "방과후", also: "운영계획", not: "보고서" },
   { kind: "incident", word: "경위서", also: "" },
   { kind: "settlement", word: "정산서", also: "" },
   { kind: "agenda", word: "안건", also: "설명", not: "회의록" },
@@ -54,6 +59,7 @@ const KIND_NAME = Object.freeze({
   exam: "시험 문항",
   worksheet: "활동지",
   "event-plan": "행사 운영 계획",
+  "series-plan": "여러 번 모이는 활동의 운영 계획",
   proposal: "지출 품의서",
   approval: "내부결재 기안문",
   "official-letter": "협조 공문",
@@ -63,6 +69,10 @@ const KIND_NAME = Object.freeze({
   reading: "읽기 자료",
   "project-plan": "프로젝트 수업 계획",
   notice: "안내문",
+  manual: "매뉴얼",
+  rules: "규칙·규정",
+  handover: "업무 인수인계서",
+  rubric: "채점 기준표",
 });
 
 /** 이 글(요청이나 템플릿 이름)이 가리키는 문서 종류. 모르면 "". */
@@ -70,6 +80,62 @@ export const docKindOf = (text) => {
   const said = String(text || "").replace(/\s+/g, "");
   const named = NAMED.find((one) => said.includes(one.word) && said.includes(one.also) && !(one.not && said.includes(one.not)));
   return named?.kind || contractFor({ request: String(text || "") })?.id || "";
+};
+
+/**
+ * 같은 서류를 부르는 다른 이름. 「지도안 짜 줘」에 수업안 견본이 붙지 않아 얇고 빈칸 많은 글이 나왔다(2026-12-31 비교 v18).
+ * 위의 이름과 갈래가 하나도 맞지 않을 때만 본다. 견본과 템플릿을 고르는 데만 쓴다: 「회의 자료 챙기라고 알려 줘」는 문서 부탁이 아니다.
+ */
+const ALSO_NAMED = Object.freeze([
+  { kind: "lesson-plan", word: "지도안", not: "지도안내" },
+  { kind: "lesson-plan", word: "과정안", not: "과정안내" },
+  { kind: "exam", word: "쪽지시험" },
+  { kind: "exam", word: "시험문제" },
+  { kind: "exam", word: "고사문제" },
+  { kind: "exam", word: "평가문제" },
+  { kind: "exam", word: "단원평가" },
+  { kind: "worksheet", word: "워크시트" },
+  { kind: "parent-letter", word: "안내장" },
+  { kind: "event-plan", word: "축제계획" },
+  { kind: "event-plan", word: "운동회계획" },
+  { kind: "event-plan", word: "봉사활동계획" },
+  { kind: "settlement", word: "정산보고" },
+  { kind: "settlement", word: "예산정산" },
+  { kind: "official-letter", word: "협조요청문" },
+  { kind: "proposal", word: "지출결의" },
+  { kind: "manual", word: "매뉴얼" },
+  // 규칙·규정은 이름만 말해도 문서다. 챗봇에서 「운영 규정」은 넘김 카드가, 「학급 규칙」은 채팅 글이 나왔다(2026-12-31 152묶음).
+  { kind: "rules", word: "지침서" },
+  { kind: "rules", word: "운영규정" },
+  { kind: "rules", word: "이용규정" },
+  { kind: "rules", word: "학급규칙" },
+  { kind: "rules", word: "이용규칙" },
+  { kind: "rules", word: "이용수칙" },
+  { kind: "rules", word: "안전수칙" },
+  { kind: "rules", word: "생활규칙" },
+  { kind: "rules", word: "학급약속" },
+  { kind: "handover", word: "인수인계" },
+  { kind: "agenda", word: "안건지" },
+  { kind: "agenda", word: "회의자료" },
+  { kind: "project-plan", word: "프로젝트계획" },
+  { kind: "rubric", word: "채점기준" },
+  { kind: "rubric", word: "평가기준표" },
+  { kind: "rubric", word: "루브릭" },
+]);
+/** 「탐구 보고서 채점 기준표」는 보고서가 아니라 기준표다. 「수행평가 안내문에 채점 기준표도 넣어」는 안내문이다. */
+const RUBRICS = Object.freeze([
+  { word: "채점기준표", not: "안내" },
+  { word: "평가기준표", not: "안내" },
+  { word: "루브릭", not: "안내" },
+]);
+const PLAN = "계획";
+const ITEMS = "문항";
+const isRubric = (said) => RUBRICS.some((one) => said.includes(one.word) && !said.includes(one.not)) && !said.includes(PLAN) && !said.includes(ITEMS);
+/** 견본과 템플릿을 고를 문서 종류. 모르면 "". */
+export const paperKindOf = (text) => {
+  const said = String(text || "").replace(/\s+/g, "");
+  if (isRubric(said)) return "rubric";
+  return docKindOf(text) || ALSO_NAMED.find((one) => said.includes(one.word) && !(one.not && said.includes(one.not)))?.kind || "";
 };
 
 export const docKindName = (kind) => KIND_NAME[kind] || "";

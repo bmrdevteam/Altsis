@@ -5,11 +5,13 @@
 import i18n from "i18n";
 
 export type TAlterFeatureField =
+  | "alterAgentEnabled"
   | "alterSchedulesEnabled"
   | "alterEventTriggersEnabled"
   | "alterMcpEnabled"
   | "alterStudentModeEnabled"
   | "alterDmEnabled"
+  | "alterDmReadEnabled"
   | "alterGoogleCalendarEnabled"
   | "alterGoogleDriveEnabled"
   | "alterExternalMcpEnabled"
@@ -27,14 +29,18 @@ export type TAlterFeature = {
   confirmOff: string;
   /** 소유자 화면에서만 보인다(외부 MCP 서버 관리와 함께). */
   ownerOnly?: boolean;
+  /** 저장하지 않은 학원에서는 켜져 있다. */
+  onAtFirst?: boolean;
 };
 
 type TFeatureKey =
+  | "agent"
   | "schedules"
   | "events"
   | "mcp"
   | "student"
   | "dm"
+  | "dmRead"
   | "gcal"
   | "gdrive"
   | "externalMcp"
@@ -46,11 +52,11 @@ const feature = (
   field: TAlterFeatureField,
   key: TFeatureKey,
   icon: string,
-  ownerOnly?: boolean,
+  extra: Pick<TAlterFeature, "ownerOnly" | "onAtFirst"> = {},
 ): TAlterFeature => ({
   field,
   icon,
-  ownerOnly,
+  ...extra,
   get label() {
     return i18n.t(`owner:ai.feature.${key}.label` as const);
   },
@@ -66,14 +72,16 @@ const feature = (
 });
 
 export const ALTER_FEATURES: TAlterFeature[] = [
+  feature("alterAgentEnabled", "agent", "sparkle", { onAtFirst: true }),
   feature("alterSchedulesEnabled", "schedules", "time"),
   feature("alterEventTriggersEnabled", "events", "notification"),
   feature("alterMcpEnabled", "mcp", "link"),
   feature("alterStudentModeEnabled", "student", "user"),
   feature("alterDmEnabled", "dm", "send"),
+  feature("alterDmReadEnabled", "dmRead", "chat"),
   feature("alterGoogleCalendarEnabled", "gcal", "calender"),
   feature("alterGoogleDriveEnabled", "gdrive", "file"),
-  feature("alterExternalMcpEnabled", "externalMcp", "app", true),
+  feature("alterExternalMcpEnabled", "externalMcp", "app", { ownerOnly: true }),
   feature("webSearchEnabled", "webSearch", "search"),
   feature("imageGenEnabled", "imageGen", "image"),
 ];
@@ -81,3 +89,7 @@ export const ALTER_FEATURES: TAlterFeature[] = [
 /** 화면에 보일 기능. 외부 MCP 서버는 소유자 화면에서만. */
 export const visibleAlterFeatures = (showOwnerOnly: boolean) =>
   ALTER_FEATURES.filter((feature) => showOwnerOnly || !feature.ownerOnly);
+
+/** 지금 켜져 있는가. */
+export const isFeatureOn = (academy: Partial<Record<TAlterFeatureField, unknown>>, feature: TAlterFeature): boolean =>
+  feature.onAtFirst ? academy[feature.field] !== false : academy[feature.field] === true;

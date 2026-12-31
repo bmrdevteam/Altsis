@@ -4,7 +4,7 @@ import type { RenderNode, ShapeRenderNode } from "@genoffice/pptx-render";
 import { coverCropFractions } from "ieum/packages/pipelines/src/slides/cover-crop.ts";
 import { findNode, pickOf } from "../pick";
 import type { Deck } from "../session";
-import { broken, type TBundle } from "./build";
+import { broken, notesOps, type TBundle } from "./build";
 import { cellsOf, lineOf } from "./read";
 import type { TDeckEdit, TDraftPictures, TDraftStyle } from "./types";
 
@@ -75,7 +75,7 @@ export class DeckEdits {
 
   constructor(
     private deck: Deck,
-    private built: TBundle[][],
+    private built: { bundles: TBundle[]; notes?: string }[],
     private pictures: TDraftPictures,
     private numberAt?: TDraftStyle["numberAt"],
   ) {}
@@ -86,7 +86,7 @@ export class DeckEdits {
   run(ops: TDeckEdit[]) {
     const places = this.deck.slides.map(({ partPath }) => partPath!);
     const wasBroken = new Set(this.deck.slides.filter(broken).map(({ partPath }) => partPath));
-    const steps: TDeckEdit["op"][][] = [["text", "rows", "style", "box", "picture", "background"], ["remove"], ["redo"], ["insert"], ["move"], ["delete"]];
+    const steps: TDeckEdit["op"][][] = [["text", "rows", "style", "box", "picture", "background", "notes"], ["remove"], ["redo"], ["insert"], ["move"], ["delete"]];
     steps.forEach((kinds) =>
       ops.filter(({ op }) => kinds.includes(op)).forEach((op) => (this.apply(op) ? (this.changed += 1) : (this.skipped += 1))),
     );
@@ -129,6 +129,8 @@ export class DeckEdits {
         return this.touch(op.page, this.picture(op));
       case "background":
         return this.touch(op.page, this.at(op.page) >= 0 && this.do([{ op: "setBackground", target: { slide: this.at(op.page) }, kind: "solid", color: op.color }]));
+      case "notes":
+        return this.touch(op.page, this.at(op.page) >= 0 && this.do([{ op: "setNotes", target: { slide: this.at(op.page) }, text: op.lines.join("\n") }]));
       case "redo":
         return this.redo(op);
       case "insert":
@@ -266,13 +268,16 @@ export class DeckEdits {
 
   /** after 뒤에 새 쪽들을 넣고 그 쪽들의 번호를 준다. null이면 맨 앞 */
   private paste(pages: number[], after: string | null): string[] {
-    const bundles = pages.flatMap((page) => this.built[page] ?? []);
+    const built = pages.flatMap((page) => this.built[page] ?? []);
+    const bundles = built.flatMap((page) => page.bundles);
     if (!bundles.length || (after && this.at(after) < 0)) return [];
     const known = new Set(this.deck.slides.map(({ partPath }) => partPath));
     // 엔진은 늘 어느 쪽 뒤에 붙이므로, 맨 앞에 넣을 것은 첫 쪽 뒤에 붙인 뒤 옮긴다
     const at = after ? this.at(after) : 0;
     if (!this.do(bundles.map((bundle, index) => ({ op: "pasteSlide", afterIndex: at + index, bundle })))) return [];
     const added = this.deck.slides.flatMap(({ partPath }) => (known.has(partPath) ? [] : [partPath!]));
+    const notes = notesOps(built.map((page) => ({ notes: page.notes, count: page.bundles.length })), at + 1);
+    if (notes.length) this.do(notes);
     if (!after) this.do([{ op: "moveSlide", target: { slide: 0 }, to: added.length }]);
     this.added.push(...added);
     return added;
@@ -282,6 +287,10 @@ export class DeckEdits {
   private redo({ page, pages }: TOf<"redo">) {
     const added = this.became.has(page) ? [] : this.paste(pages, page);
     if (!added.length) return false;
+    // 새로 그린 쪽에 메모를 따로 적지 않았으면 쓰던 메모를 잇는다
+    const kept = this.deck.facts(this.at(page)).notes;
+    const [first] = added;
+    if (kept && !pages.some((made) => this.built[made]?.notes)) this.do([{ op: "setNotes", target: { slide: this.at(first!) }, text: kept }]);
     this.became.set(page, added);
     return this.delete(page, true);
   }

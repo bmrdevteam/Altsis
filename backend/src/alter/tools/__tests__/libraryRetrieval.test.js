@@ -84,6 +84,17 @@ describe("질문과 맞지 않는 자료 빼기(2026-12-19 커넥터 실측: 「
     expect(libraryRelevant({ title: "졸업식 안내", content: "강당" }, ["졸업"])).toBe(true);
   });
 
+  test("제목의 낱말 절반 넘게를 부르면 검색어가 많아도 그 자료다", () => {
+    const { libraryQueryTokens, nearHits } = require("../lib/libraryRetrieval.js");
+    const trip = { title: "교외 체험학습 운영 규정", content: "정기고사 기간에는 교외 체험학습을 허가하지 않는다." };
+    const lunch = { title: "급식 운영 규정", content: "급식실 이용 시간" };
+    const asked = libraryQueryTokens("교외 체험학습 승인 기준 기말고사 규정");
+    expect(rankLibraryHits([lunch, trip], asked).map((hit) => hit.title)).toEqual(["교외 체험학습 운영 규정"]);
+    expect(libraryRelevant(trip, ["현장", "체험학습", "버스", "계약"])).toBe(false);
+    expect(nearHits([manual, trip], ["현장", "체험학습", "버스", "계약"])).toEqual([{ title: "교외 체험학습 운영 규정", excerpt: expect.stringContaining("체험학습") }]);
+    expect(nearHits([manual, trip], ["교외체험학습", "허가"])[0].title).toBe("교외 체험학습 운영 규정"); // 붙여 써도 찾는다
+  });
+
   test("학점 규정 찾기는 규정 줄이 있고 주제어가 맞는 자료만", () => {
     const relevant = creditRuleRelevant(["졸업", "이수", "학점"]);
     expect(relevant(rules)).toBe(true);

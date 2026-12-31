@@ -63,6 +63,27 @@ describe("수업 읽기 범위(#1179)", () => {
     expect(none.summary).toContain("내가 교사인 수업에 없습니다");
   });
 
+  test("두 수업을 한 번에 적거나 학생 칸에 「전체」를 넣어도 수업마다 읽고, 없는 이름이면 내 수업 이름을 알린다", async () => {
+    const titles = ["2학년 과학", "창의융합 프로젝트", "1학년 과학"];
+    const asked = [];
+    const loadCourseEvaluations = async ({ course, student }) => {
+      asked.push([course, student]);
+      if (!course) return { courses: titles.map((classTitle) => ({ classTitle, items: [] })), totalCourses: 3 };
+      if (!titles.includes(course)) return { courses: [], courseQuery: course };
+      return { courses: [{ classTitle: course, enrolled: 1, items: [] }], students: [{ name: "가온", values: { 세특: course } }], enrolled: 1, matchedStudents: 1, missingCount: 0, studentMissingCount: 0, courseQuery: course, detail: true };
+    };
+    const at = ctx(teacher, { loadCourseEvaluations });
+    const out = await getCourseEvaluations.handler(at, { course: "2학년 과학, 창의융합 프로젝트", student: "전체", includeText: true });
+    expect(out.students.map((one) => [one.course, one.values.세특])).toEqual([["2학년 과학", "2학년 과학"], ["창의융합 프로젝트", "창의융합 프로젝트"]]);
+    expect(asked.every(([, student]) => !student)).toBe(true);
+    // 이름을 줄여 적었거나(「창의융합」) 알아볼 수 없게 적었으면 교사의 말에 나온 수업을 읽는다.
+    const short = await getCourseEvaluations.handler({ ...at, userMessage: "2학년 과학이랑 창의융합 세특에서 같은 문장 찾아 줘" }, { course: "1·2반 전체" });
+    expect(short.students.map((one) => one.course)).toEqual(["2학년 과학", "창의융합 프로젝트"]);
+    const none = await getCourseEvaluations.handler(at, { course: "3학년 국어" });
+    expect(none).toMatchObject({ courses: [], myCourses: titles });
+    expect(none.summary).toContain("「3학년 국어」");
+  });
+
   test("수강생 명단도 학교 전체에서 찾은 수업이면 그 사실을 먼저 밝힌다", async () => {
     const out = await getMyStudents.handler(
       ctx(manager, { listMyStudents: async () => ({ students: [{ name: "홍길동17", grade: "1", relations: ["2학년 과학"] }], total: 1, courses: ["2학년 과학"], courseQuery: "2학년 과학", reach: "school", counts: [] }) }),

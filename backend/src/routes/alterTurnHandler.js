@@ -4,11 +4,12 @@
  */
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
+import { addUsage } from "../alter/core/usage.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { eachDocument } from "./alterTurnDocs.js";
-import { chatAnswer, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
+import { chatOrRead, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, openAsked, quickFirst, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { turnReply } from "./alterTurnReply.js";
 import { finishResume } from "../alter/skills/planResume.js";
@@ -17,6 +18,7 @@ import { keepReplay } from "../services/alterAiTaskKinds.js";
 import { askAnsweredIn } from "../services/alterFormResponseAsk.js";
 import { cardSteps } from "../alter/tools/lib/planRedeem.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill } from "../services/aiSkills.js";
+import { agentStop, askedBefore, refusalText, withoutAgent, withoutMark } from "./alterTurnAgentSwitch.js";
 import { entryOf } from "../services/aiEntry.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import { appendAlterTurn, appendAlterTurnOrStartNew, setAlterConversationStatus, closeReplacedCard, touchAlterConversationWorking } from "../services/alterConversations.js";
@@ -27,8 +29,9 @@ import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carr
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
 import { isTurnStopped, onTurnStop, runStoppable, stopTurn, throwIfStopped } from "../services/turnStop.js";
 
-/** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
+/** SSE로 답하는 스킬: 진행 단계를 보내고, 챗봇은 쓰는 중인 글(delta)도 보낸다(에이전트로 도는 턴도 SSE). */
 const SSE_SKILLS = new Set([
+  SKILL_IDS.CHAT,
   SKILL_IDS.SYLLABUS_DRAFT, SKILL_IDS.EVALUATION_DRAFT, SKILL_IDS.ARCHIVE_DRAFT, SKILL_IDS.DOCUMENT_DRAFT, SKILL_IDS.DOCUMENT_REVIEW,
   SKILL_IDS.FORM_RESPONSE_DRAFT, SKILL_IDS.ACTIVITY_DRAFT, SKILL_IDS.FORM_DRAFT, SKILL_IDS.DECK_DRAFT, SKILL_IDS.SHEET_DRAFT, SKILL_IDS.SITE_DRAFT, SKILL_IDS.ASSESSMENT_GRADE, SKILL_IDS.SEARCH,
 ]);
@@ -40,7 +43,7 @@ export const SSE_HEARTBEAT_MS = 15_000;
  * Alter 범용 턴 (Skill 라우팅)
  * @memberof APIs.AIAPI
  * @route POST /ai/alter
- * skill=syllabus-draft|evaluation-draft|archive-draft 이면 SSE, chat 이면 JSON
+ * SSE로 답한다. SSE_SKILLS에 없는 스킬만 JSON
  * conversationId가 있으면(또는 없으면 생성) 유저·AI 메시지를 저장한다.
  */
 const runTurn = async (req, res) => {
@@ -65,7 +68,7 @@ const runTurn = async (req, res) => {
     return res.status(pub.status).send({ code: pub.code, message: pub.message });
   }
 
-  const { skill, chipSkill, customSkillId, runAs } = resolveTurnSkill({
+  let { skill, chipSkill, customSkillId, runAs } = resolveTurnSkill({
     rawSkill,
     message,
     autoDetectSkill,
@@ -113,7 +116,9 @@ const runTurn = async (req, res) => {
   // 생각 과정: 보낸 단계 줄을 모아 답과 함께 저장한다. 다시 열어도 "생각 과정 n단계"가 남게.
   // 도구 줄 문구는 서버가 정해 text로 같이 보낸다(화면과 저장본이 같은 문구).
   const thinking = createThinkingLog();
+  let written = ""; // 쓰는 중에 보낸 글. 멈추면 화면에 남은 만큼을 대화에도 남긴다.
   const sendEvent = (event, raw) => {
+    if (event === "delta") written += raw.text;
     const data = withSaid(event, raw); // say로 만든 글이면 종류와 값을 붙인다(다른 언어 화면용, 글은 그대로)
     const text = thinking.record(event, data);
     if (!wantsSse || !res.headersSent) return;
@@ -131,6 +136,8 @@ const runTurn = async (req, res) => {
   try {
     // 쓸 수 없는 사용자의 메시지는 대화로 남기지 않는다. 실행 단계에서도 다시 확인한다.
     const access = await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, entryOf({ skill: runAs, customSkillId }));
+    const stop = agentStop({ academy: access?.academy, registration: access?.registration, resume: req._alterResume, runAs, message, history }); // 에이전트를 껐거나 쓰지 않겠다고 한 턴
+    ({ skill, chipSkill, customSkillId, runAs } = withoutAgent({ skill, chipSkill, customSkillId, runAs }, stop));
     openSse();
     if (wantsSse) sendEvent("step", { message: "설정 확인 중...", transient: true });
     const storedAttachments = scopeAlterAttachments(context.attachments, req.user.academyId);
@@ -192,7 +199,12 @@ const runTurn = async (req, res) => {
             .catch(() => {});
         }, WORKING_TOUCH_MS);
         lease.unref?.();
-        onTurnStop(() => setAlterConversationStatus({ ...leased, status: "idle" }).catch((err) => logger.error(`alter stop: ${err.message}`)));
+        onTurnStop(() =>
+          (written.trim()
+            ? appendAlterTurn({ ...leased, seasonId, userMessage: null, assistantMessage: written, skill, outcome: { state: "stopped" }, thinking: thinking.list(), thinkingItems: thinking.items(), markWorking: false })
+            : setAlterConversationStatus({ ...leased, status: "idle" })
+          ).catch((err) => logger.error(`alter stop: ${err.message}`))
+        );
       } catch (persistErr) {
         logger.error(`alter persist start: ${persistErr.message}`);
       }
@@ -206,44 +218,48 @@ const runTurn = async (req, res) => {
       userId: req.user._id,
       role: req.user.auth,
     });
-    const result = refusal
+    const turnArgs = {
+      academyId: req.user.academyId,
+      user: req.user,
+      skill: runAs,
+      skillId: chipSkill || undefined,
+      customSkillId: customSkillId || undefined,
+      seasonId,
+      context: {
+        ...context,
+        attachments: storedAttachments,
+        ...(carriedAttachments?.length ? { carriedAttachments } : {}),
+        turnFiles,
+        ...(carriedImages?.length ? { carriedImages } : {}),
+        priorFormDraft: priorFormDraft || undefined,
+        evalDeps: req._alterEvalDeps || undefined, priorWebApp: priorWebApp || undefined, priorDressed: priorDressed || undefined, priorSources: priorSources || undefined, openCard: openCard || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
+        noAgent: stop || undefined, borrowedAsks, // 이 대화의 추천 글(alter/core/nextAsk.js). 화면이 보낸 값은 늘 덮는다
+        // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
+        resumeTurn: req._alterResume?.writeTurn,
+        // 이 턴이 저장되는 대화(#1306). 확인 카드·작업 사본이 이 id를 지녀야 대화를 지울 때 함께 닫힌다.
+        conversationId: conversationId || "",
+      },
+      message: turnMessage(runAs, askedBefore(message, history), history), // 「에이전트로」를 누른 턴은 앞 질문, 되묻기에 답한 응답 초안은 처음 요청과 합친 말
+      history,
+      onEvent: sendEvent,
+    };
+    const quick = await quickFirst(runAlterSkill, { runAs, aiTaskMode, message, history, openCard, refusal, stop }, turnArgs); // 챗봇의 일정·설정 말과 그림 부탁은 묻지 않고 바로 확인 카드
+    const result = refusal && !quick.result
       ? {
           skill,
-          text: refusal.text,
+          text: refusalText(refusal.text, stop),
           review: null,
           draft: null,
           tokenUsage: null,
           links: [],
-          confirmation: null, ...(refusal.handoff ? { ask: handoffAsk(screenSkillOffer({ message, pageContext: context, routeSkill: refusal.offerSkill, refusedBy: skill })) } : {}), // 점검 칩에 쓰기 말: 이 화면 칩(응답 등)과 「에이전트로」(#2385)
+          confirmation: null, ...(refusal.handoff ? { ask: handoffAsk(screenSkillOffer({ message, pageContext: context, routeSkill: refusal.offerSkill, refusedBy: skill }), { agent: stop !== "off" }) } : {}), // 점검 칩에 쓰기 말: 이 화면 칩(응답 등)과 「에이전트로」(#2385)
         }
-      : codeOnlyTurn({ skill, chipSkill, customSkillId, registration: access?.registration, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
+      : quick.result || codeOnlyTurn({ skill, chipSkill, customSkillId, registration: access?.registration, history, runAs, message, aiTaskMode, pageContext: context, stop }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
-        chatAnswer(runAs, await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })({
-          academyId: req.user.academyId,
-          user: req.user,
-          skill: runAs,
-          skillId: chipSkill || undefined,
-          customSkillId: customSkillId || undefined,
-          seasonId,
-          context: {
-            ...context,
-            attachments: storedAttachments,
-            ...(carriedAttachments?.length ? { carriedAttachments } : {}),
-            turnFiles,
-            ...(carriedImages?.length ? { carriedImages } : {}),
-            priorFormDraft: priorFormDraft || undefined,
-            evalDeps: req._alterEvalDeps || undefined, priorWebApp: priorWebApp || undefined, priorDressed: priorDressed || undefined, priorSources: priorSources || undefined, openCard: openCard || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
-            borrowedAsks, // 이 대화의 추천 글(alter/core/nextAsk.js). 화면이 보낸 값은 늘 덮는다
-            // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
-            resumeTurn: req._alterResume?.writeTurn,
-            // 이 턴이 저장되는 대화(#1306). 확인 카드·작업 사본이 이 id를 지녀야 대화를 지울 때 함께 닫힌다.
-            conversationId: conversationId || "",
-          },
-          message: turnMessage(runAs, message, history), // 「에이전트로」를 누른 턴은 앞 질문, 되묻기에 답한 응답 초안은 처음 요청과 합친 말
-          history,
-          onEvent: sendEvent,
-        }), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
+        await chatOrRead(runAlterSkill, { runAs, message, pageContext: context }, turnArgs, withoutMark(await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })(turnArgs), stop)); // 넘김 카드에 이 화면 스킬 칩도 권한다
+    if (quick.spent) Object.assign(result, { tokenUsage: addUsage(result.tokenUsage, quick.spent), ...(quick.planMiss ? { planMiss: quick.planMiss } : {}) });
     throwIfStopped(); // 멈춘 턴의 답과 확인 카드는 남기지 않는다
+    written = ""; // 여기부터는 끝난 답을 저장한다
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
     if (req._alterResume) {
       const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
@@ -336,13 +352,13 @@ const runTurn = async (req, res) => {
     if (wantsSse) {
       clearInterval(heartbeat);
       sendEvent("done", {
-        ...turnReply(result, savedConversationId),
+        ...turnReply(openAsked(result, message), savedConversationId),
         setup,
       });
       return res.end();
     }
 
-    return res.status(200).send({ ...turnReply(result, savedConversationId), setup });
+    return res.status(200).send({ ...turnReply(openAsked(result, message), savedConversationId), setup });
   } catch (err) {
     clearInterval(lease);
     if (isTurnStopped()) {

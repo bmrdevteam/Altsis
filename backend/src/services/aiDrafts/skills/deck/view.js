@@ -4,7 +4,7 @@ import { DECK_LOOKS, findLook } from "../../kernel/sampleLooks.js";
 import { hexColor, usableLook } from "./look.js";
 
 /** text는 모델에 보내는 글자 수, detailed는 이보다 짧으면 모든 쪽을 자세히 보내는 글자 수 */
-const LIMITS = Object.freeze({ pages: 200, items: 80, lines: 60, line: 600, rows: 40, columns: 15, id: 120, text: 16000, detailed: 3000 });
+const LIMITS = Object.freeze({ pages: 200, items: 80, lines: 60, line: 600, rows: 40, columns: 15, id: 120, notes: 3000, text: 16000, detailed: 3000 });
 const KINDS = Object.freeze({ text: "글", shape: "도형", picture: "그림", table: "표", other: "그 밖" });
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -32,11 +32,20 @@ const readItem = (raw) => {
   };
 };
 
+/** 발표자 메모. 길어서 다 읽지 못했으면 notesCut */
+const readNotes = (raw) => {
+  const lines = String(raw ?? "").split("\n").map(line);
+  if (!lines.some(Boolean)) return {};
+  const cut = lines.length > LIMITS.lines || lines.join("\n").length > LIMITS.notes || lines.some((text) => text.length > LIMITS.line);
+  return { notes: cut ? lines.join("\n").slice(0, LIMITS.notes).split("\n").slice(0, LIMITS.lines) : lines, ...(cut && { notesCut: true }) };
+};
+
 /** 열린 발표. 화면이 보내지 않았거나 아직 비어 있으면 null */
 export const readDeckView = (raw) => {
   const pages = list(raw?.pages).slice(0, LIMITS.pages).map((page) => ({
     id: String(page?.id ?? "").slice(0, LIMITS.id),
     ...pick("bg", hexColor(page?.bg)),
+    ...readNotes(page?.notes),
     items: list(page?.items).slice(0, LIMITS.items).map(readItem),
   }));
   if (!raw?.key || !pages.length) return null;
@@ -52,11 +61,13 @@ const itemText = (item, at) => {
     size && `${size}pt`, color && `글자 ${color}`, fill && `바탕 ${fill}`, group && "묶음 안", words(item),
   ].filter(Boolean).join(" ");
 };
-const pageText = ({ bg, items }, at) => [`### ${at + 1}쪽${bg ? ` 바탕 ${bg}` : ""}`, ...items.map(itemText)].join("\n");
+const notesText = ({ notes }) => (notes ? [`발표자 메모 ${JSON.stringify(notes.map(masked))}`] : []);
+const pageText = (page, at) => [`### ${at + 1}쪽${page.bg ? ` 바탕 ${page.bg}` : ""}`, ...page.items.map(itemText), ...notesText(page)].join("\n");
 /** 자리와 색, 글 없는 도형을 뺀 쪽. 글과 표, 그림은 번호로 고칠 수 있다. */
-const briefText = ({ items }, at) => [
+const briefText = (page, at) => [
   `### ${at + 1}쪽 (글만)`,
-  ...items.flatMap((item, index) => (isDecor(item) ? [] : [[`${index + 1} ${KINDS[item.kind]}`, item.size && `${item.size}pt`, words(item)].filter(Boolean).join(" ")])),
+  ...page.items.flatMap((item, index) => (isDecor(item) ? [] : [[`${index + 1} ${KINDS[item.kind]}`, item.size && `${item.size}pt`, words(item)].filter(Boolean).join(" ")])),
+  ...notesText(page),
 ].join("\n");
 const firstWords = ({ items }) => masked(items.flatMap(({ lines, rows }) => lines || rows?.[0] || []).find(Boolean) || "").slice(0, 60);
 const headText = (page, at) => `### ${at + 1}쪽 (첫머리만) ${firstWords(page)}`;
@@ -112,4 +123,4 @@ export const deckViewText = (view, request, { also = [], whole = false } = {}) =
 };
 
 /** 발표에 있는 글 전부(가리지 않은 것). 없는 수를 짚을 때만 쓰고 모델에 보내지 않는다. */
-export const viewWords = ({ pages }) => pages.flatMap(({ items }) => items.flatMap(({ lines, rows }) => lines || rows?.flat() || [])).join("\n");
+export const viewWords = ({ pages }) => pages.flatMap(({ items, notes = [] }) => [...items.flatMap(({ lines, rows }) => lines || rows?.flat() || []), ...notes]).join("\n");

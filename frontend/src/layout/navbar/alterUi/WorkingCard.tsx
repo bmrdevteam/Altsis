@@ -2,8 +2,8 @@ import i18n from "i18n";
 import { useId, useState } from "react";
 import type { TCardLook } from "./cardTone";
 import { compactSteps, type TThinkingStep } from "./ThinkingLine";
+import { nowText, RollingText } from "./LiveLine";
 import StepList, { stepLines } from "./StepList";
-import { stepLineText } from "./stepView";
 import ToneCard from "./ToneCard";
 import tone from "./ToneCard.module.scss";
 import own from "./StepList.module.scss";
@@ -16,18 +16,17 @@ export const stepProgress = (text: string): number | "busy" => {
   return Number(total) > 0 ? (Number(at) - 0.5) / Number(total) : "busy";
 };
 
-/** 스킬이 일하는 동안의 카드: 설정 카드와 같은 그림 그대로, 그 둘레에 진행 고리가 돌고 한 일과 지금 하는 일이 아래로 이어진다. */
+/** 스킬이 일하는 동안의 카드: 설정 카드와 같은 그림 그대로, 그 둘레에 진행 고리가 돌고 이름 아래에 지금 하는 일이 보인다. 누르면 한 일이 펼쳐진다. */
 const WorkingCard = ({ look, title, steps, views, onStop }: Props) => {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const listId = useId();
   const lines = compactSteps(steps);
   const last = lines[lines.length - 1] || "";
-  const viewOf = (text: string) => [...views].reverse().find((one) => one.text === text)?.view;
   return (
     <ToneCard
       {...look}
       title={title}
-      sub={last && !open ? stepLineText(last, viewOf(last)) : i18n.t("alter:panel.working")}
+      sub={open ? i18n.t("alter:panel.working") : <RollingText text={nowText(lines, views)} />}
       ariaLabel={title}
       progress={stepProgress(last)}
       toggle={{ expanded: open, onToggle: () => setOpen((v) => !v), controls: listId }}

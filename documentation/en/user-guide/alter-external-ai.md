@@ -1,11 +1,11 @@
-<!-- guide-source-ko: sha256-23764bc00afc74a9 -->
+<!-- guide-source-ko: sha256-c630e2953631c376 -->
 # Connect an outside AI app (MCP)
 
 If you already have an AI app you are used to, you can connect it to Altsis. As far as you allow, the connected app reads your schedule and boards, drafts posts and activities, and sends the drafts to Altsis. In Settings this is called “AI apps”. If you change your password, all connections are cut and you connect them again. If Alter is enough for you, you do not need this.
 
 - **Who**: Teachers and school admins. Students do not use it
 - **Where**: Settings › Alter › AI apps
-- **First**: This is off at first. The owner turns it on under “Alter features”, in the academy's “AI” ([AI and usage](../admin-guide/ai-settings.md)). The AI app you want to use also has to be able to connect to outside services
+- **First**: This is off at first. An academy admin turns it on under “Alter features”, in “Plan” ([AI and usage](../admin-guide/ai-settings.md)). The AI app you want to use also has to be able to connect to outside services
 
 ## Connect an AI app
 
@@ -22,7 +22,7 @@ You start from the app. You never type your password into it. You sign in only o
 |---|---|---|
 | ① | Where you return | Make sure this is the address of the app you use. If you do not know it, press “Decline”. |
 | ② | School and season | The app reads only the season you choose. When the season changes, connect again. |
-| ③ | Tools it uses | The kinds of data the app can see. |
+| ③ | What it can do | The kinds of data the app can see. |
 
 > [!WARNING]
 > **If you did not start this**
@@ -83,7 +83,7 @@ Each person can keep up to 5 tokens on, and each ends 90 days after it was made.
 
 ## Outside MCP servers
 
-There is also a feature that works the other way around. When the owner registers an outside service, a teacher's Alter calls that service's tools during a conversation. Teachers have nothing to set up. It is off at first, and [AI and usage](../admin-guide/ai-settings.md) explains how to turn it on.
+There is also a feature that works the other way around. When the owner registers an outside service, a teacher's Alter calls that service's tools during a conversation. Teachers have nothing to set up. It is off at first. Only the owner can turn it on, under “Alter features” in the academy's “AI”. The academy admin's “Plan” does not have this switch.
 
 - Only tools that the outside service declares as read-only can be allowed.
 - Text with a student's name in it is not sent.

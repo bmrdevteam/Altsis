@@ -4,7 +4,10 @@ import axios from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "i18n";
 import { LegacyRedirect } from "routes/redirects";
+import { guideHref } from "pages/guide/guidePath";
 import GuidePlace from "./GuidePlace";
+import { NEWS } from "./news.generated";
+import { latestNews, newsIn } from "./newsList";
 
 let mockUser: { academyId: string; auth: string } | null = null;
 jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: mockUser, currentSchool: mockUser && { school: "s1", schoolId: "hs" } }) }));
@@ -48,6 +51,11 @@ const open = (path: string) =>
   );
 const where = () => screen.getByTestId("where").textContent;
 const page = (body: string, script = "") => `<html><head><title>t</title></head><body>${body}${script}</body></html>`;
+
+test.each(["/guide", "/aca/hs/guide"])("전체 목차(%s)는 첫 페이지가 아니라 안내 문서를 연다", (base) => {
+  open(guideHref(base, "INDEX.md"));
+  expect(screen.getByText("안내 문서 화면")).toBeInTheDocument();
+});
 
 describe("첫 페이지", () => {
   test("로그인하기 전에도 안내 자리에서 앱에 든 문서를 보인다. 고른 홈페이지를 읽지 못해도 열린다", async () => {
@@ -170,7 +178,7 @@ describe("영어 화면", () => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     get.mockImplementation((url: string) => (url.includes("/api/") ? Promise.reject(new Error("꺼짐")) : Promise.resolve({ status: 200, data: page('<a data-altsis-news="1"><b data-news-title>x</b></a>') })));
     open("/guide");
-    expect((await screen.findByTitle(/^Altsis/)).getAttribute("srcdoc")).toContain("Note wall");
+    expect((await screen.findByTitle(/^Altsis/)).getAttribute("srcdoc")).toContain(latestNews(newsIn("en", NEWS), 1)[0].title);
     expect(get).toHaveBeenCalledWith("/altsis/en/home.html", expect.anything());
   });
 });

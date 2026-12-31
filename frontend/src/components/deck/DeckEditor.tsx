@@ -47,6 +47,8 @@ export type TDeckEditorHandle = {
   deckView: () => TDeckView | null;
   /** Alter의 초안을 지금 쪽 뒤에 넣거나 있는 쪽을 고친다. 아직 열리지 않았으면 null */
   insertDraft: (draft: TDressedDeck, pictures: TDraftPictures) => Promise<TDraftPlaced | null>;
+  /** 그림을 지금 쪽 가운데에 넣는다. 읽지 못하는 그림이면 false */
+  insertPicture: (image: File) => Promise<boolean>;
 };
 
 type Props = {
@@ -55,6 +57,18 @@ type Props = {
   onEdit?: () => void;
   /** 고친 뒤 칸이 사라질 때 마지막 내용을 넘긴다 */
   onClose?: (file: TDeckFile) => void;
+};
+
+/** 그림을 지금 쪽에 넣는다. 읽지 못하는 그림이면 false */
+const putPicture = async (controller: DeckController, image: File, at?: { x: number; y: number }): Promise<boolean> => {
+  try {
+    const { bytes, ext, width, height } = await readPicture(image);
+    controller.addPicture(bytes, ext, { width, height }, at);
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
 };
 
 /** 발표를 고치는 칸. 엔진과 편집 화면은 이음오피스의 것이다(frontend/deck/ieum/NOTICE). */
@@ -71,6 +85,7 @@ const DeckEditor = forwardRef<TDeckEditorHandle, Props>(({ file, onEdit, onClose
       opened: () => !!open.current || state.status === "failed",
       deckView: () => open.current?.deckView() ?? null,
       insertDraft: async (draft, pictures) => open.current?.insertDraft(draft, pictures) ?? null,
+      insertPicture: async (image) => open.current?.insertPicture(image) ?? false,
     }),
     [file, state.status],
   );
@@ -142,8 +157,12 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
       },
       insertDraft: async (draft, pictures) => {
         const { putDeckDraft } = await import("components/samples/deckDraft");
-        return putDeckDraft(controller, draft, pictures, worn.current);
+        const placed = await putDeckDraft(controller, draft, pictures, worn.current);
+        // 메모를 적었으면 보이게 편다
+        if (placed && (draft.pages.some((page) => page.notes) || draft.edits?.ops.some(({ op }) => op === "notes"))) setNoting(true);
+        return placed;
       },
+      insertPicture: (image) => putPicture(controller, image),
     };
     return () => {
       // 떠나는 때의 메모 칸이 있어야 한다
@@ -162,13 +181,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
   }, [controller, deck, open]);
 
   const addPicture = async (image: File, at?: { x: number; y: number }) => {
-    try {
-      const { bytes, ext, width, height } = await readPicture(image);
-      controller.addPicture(bytes, ext, { width, height }, at);
-    } catch (error) {
-      console.error(error);
-      alert(t("site.imageFailed"));
-    }
+    if (!(await putPicture(controller, image, at))) alert(t("site.imageFailed"));
   };
   const picture = usePickPicture(addPicture);
 

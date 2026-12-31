@@ -43,7 +43,8 @@ AI 기능(OpenAI / Anthropic / Google Gemini)은 별도 SDK 없이 Node.js 내�
 - `src/services/aiPromptPolicy.js` — 프롬프트 한도, 작업별 프로필(`syllabusReview`/`chat`), JSON 파싱
 - `src/services/aiSkills.js` — Alter Skill 라우터 (`chat`, `syllabus-draft`, `form-draft`, `search` 등)
 - `src/services/aiSafety.js` — 개인정보 패턴 마스킹
-- `src/services/aiPrivacy.js` — 모델을 부르는 한 곳(`aiProvider.js`)에서 주민번호·휴대폰·이메일을 가려 보내고 답에서 되돌림
+- `src/services/aiPrivacy.js` — 모델을 부르는 한 곳(`aiProvider.js`)에서 주민번호·휴대폰·이메일과 학생 이름을 가려 보내고 답에서 되돌림
+- `src/services/studentNameScope.js` — 감싼 자리(초안 스킬, 활동 챗봇, 보드 AI 채팅)에서 부른 모델에게만 학생 이름을 가림. 학생 자료로 모델을 부르는 새 길은 `withStudentNamesHidden`으로 감싼다
 - `src/services/aiUsage.js` — `AIUsageLog` 기록 헬퍼 (`provider`, `feature`, `success`, `errorCode`)
 - 강의계획서 생성은 JSON 검증 실패 시 1회 재시도하며, 빈 응답/`raw` 성공 처리는 하지 않습니다.
 

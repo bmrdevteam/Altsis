@@ -9,6 +9,9 @@ import style from "../../../editor.module.scss";
 import useEditorStore from "../../../store/useEditorStore";
 import useGenerateId from "../../../../hooks/useGenerateId";
 import { CellType, TableBlockData, TextAlign } from "../../../types";
+import { cellImageOf } from "../../../functions/blockLook";
+import { pickFormImage } from "../../../functions/formImage";
+import { spanOf } from "../../../functions/tableGrid";
 import FileCellSettings from "./FileCellSettings";
 import Menu from "../Menu";
 import SubSection from "../SubSection";
@@ -130,6 +133,14 @@ const TableCellPanel = () => {
   const blockId = selectedBlock.id;
   const cell =
     cellPos ? data.table?.[cellPos.row]?.[cellPos.col] ?? null : null;
+  // 합칠 칸: 여러 칸을 골랐으면 그 왼쪽 위 칸
+  const spanPos = cellRange
+    ? { row: Math.min(cellRange.start.row, cellRange.end.row), col: Math.min(cellRange.start.col, cellRange.end.col) }
+    : cellPos;
+  const spanCell = spanPos ? data.table?.[spanPos.row]?.[spanPos.col] : undefined;
+  const setSpan = (key: "rowSpan" | "colSpan", value: string) => {
+    if (value && spanPos) useEditorStore.getState().setCellSpan(blockId, spanPos, { [key]: Math.max(1, parseInt(value)) });
+  };
 
   // --- Table-wide setters ---
   const setAlignAll = (align: TextAlign) => {
@@ -232,6 +243,20 @@ const TableCellPanel = () => {
     useEditorStore.getState().saveSnapshot();
   };
 
+  /** 표 전체의 칸 배경 그림. 그림 자료가 칸 수만큼 불어나 저장이 막히지 않게 표에 한 번만 둔다. */
+  const setBackgroundImageAll = (image: string) => {
+    useEditorStore.setState((state) => {
+      const block = state.blocks.find((b) => b.id === blockId);
+      if (block && block.type === "table") {
+        const td = block.data as TableBlockData;
+        td.cellsImage = image;
+        delete td.backgroundImage;
+        td.table.forEach((row) => row.forEach((c) => delete c.backgroundImage));
+      }
+    });
+    useEditorStore.getState().saveSnapshot();
+  };
+
   // --- Cell setter ---
   const updateCellProp = (props: Record<string, any>) => {
     if (cellRange) {
@@ -301,6 +326,10 @@ const TableCellPanel = () => {
     ? (data.backgroundColor ?? "#ffffff")
     : (cell?.backgroundColor ?? data.backgroundColor ?? "#ffffff");
 
+  const currentBgImage = isTable
+    ? (data.cellsImage ?? data.backgroundImage)
+    : cellImageOf(cell ?? undefined, data);
+
   // --- Shared action dispatchers ---
   const setFontFamily = (ff: string) =>
     isTable ? setFontFamilyAll(ff) : updateCellProp({ fontFamily: ff });
@@ -320,6 +349,8 @@ const TableCellPanel = () => {
     isTable
       ? setBackgroundColorAll(color)
       : updateCellProp({ backgroundColor: color });
+  const setBackgroundImage = (image: string) =>
+    isTable ? setBackgroundImageAll(image) : updateCellProp({ backgroundImage: image });
 
   return (
     <Menu name={i18n.t("editor:cell.menu")}>
@@ -416,8 +447,7 @@ const TableCellPanel = () => {
           <div className={style.grid_item}>
             <label>{i18n.t("editor:cell.header")}</label>
             <ToggleSwitch
-              key={cellPos ? `${cellPos.row}-${cellPos.col}` : "none"}
-              defaultChecked={cell.isHeader}
+              checked={!!cell.isHeader}
               onChange={(e: boolean) => {
                 if (e) {
                   updateCellProp({
@@ -531,37 +561,14 @@ const TableCellPanel = () => {
                 }}
                 onClick={() => bgImageFileRef.current?.click()}
               >
-                {(isTable ? data.backgroundImage : cell?.backgroundImage) ? i18n.t("editor:panel.changeImage") : i18n.t("editor:panel.chooseFile")}
+                {currentBgImage ? i18n.t("editor:panel.changeImage") : i18n.t("editor:panel.chooseFile")}
               </div>
               <input
                 ref={bgImageFileRef}
                 type="file"
                 accept="image/*"
                 style={{ display: "none" }}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const imageData = reader.result as string;
-                    if (isTable) {
-                      useEditorStore.setState((state) => {
-                        const block = state.blocks.find((b) => b.id === blockId);
-                        if (block && block.type === "table") {
-                          const td = block.data as TableBlockData;
-                          td.backgroundImage = imageData;
-                          td.table.forEach((row) =>
-                            row.forEach((c) => (c.backgroundImage = imageData))
-                          );
-                        }
-                      });
-                      useEditorStore.getState().saveSnapshot();
-                    } else {
-                      updateCellProp({ backgroundImage: imageData });
-                    }
-                  };
-                  reader.readAsDataURL(file);
-                }}
+                onChange={(e) => pickFormImage(e.currentTarget, setBackgroundImage)}
               />
             </div>
           ) : (
@@ -570,32 +577,12 @@ const TableCellPanel = () => {
               <input
                 type="text"
                 placeholder="https://..."
-                value={
-                  isTable
-                    ? (data.backgroundImage?.startsWith("data:") ? "" : (data.backgroundImage ?? ""))
-                    : (cell?.backgroundImage?.startsWith("data:") ? "" : (cell?.backgroundImage ?? ""))
-                }
-                onChange={(e) => {
-                  if (isTable) {
-                    useEditorStore.setState((state) => {
-                      const block = state.blocks.find((b) => b.id === blockId);
-                      if (block && block.type === "table") {
-                        const td = block.data as TableBlockData;
-                        td.backgroundImage = e.target.value;
-                        td.table.forEach((row) =>
-                          row.forEach((c) => (c.backgroundImage = e.target.value))
-                        );
-                      }
-                    });
-                    useEditorStore.getState().saveSnapshot();
-                  } else {
-                    updateCellProp({ backgroundImage: e.target.value });
-                  }
-                }}
+                value={currentBgImage?.startsWith("data:") ? "" : (currentBgImage ?? "")}
+                onChange={(e) => setBackgroundImage(e.target.value)}
               />
             </div>
           )}
-          {(isTable ? data.backgroundImage : cell?.backgroundImage) && (
+          {currentBgImage && (
             <Button
               type="ghost"
               style={{
@@ -605,23 +592,7 @@ const TableCellPanel = () => {
                 fontSize: "12px",
                 boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
               }}
-              onClick={() => {
-                if (isTable) {
-                  useEditorStore.setState((state) => {
-                    const block = state.blocks.find((b) => b.id === blockId);
-                    if (block && block.type === "table") {
-                      const td = block.data as TableBlockData;
-                      td.backgroundImage = "";
-                      td.table.forEach((row) =>
-                        row.forEach((c) => (c.backgroundImage = ""))
-                      );
-                    }
-                  });
-                  useEditorStore.getState().saveSnapshot();
-                } else {
-                  updateCellProp({ backgroundImage: "" });
-                }
-              }}
+              onClick={() => setBackgroundImage("")}
             >
               {i18n.t("editor:cell.removeImage")}
             </Button>
@@ -680,13 +651,9 @@ const TableCellPanel = () => {
                 />
                 <input
                   min="1"
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      updateCellProp({ colSpan: parseInt(e.target.value) });
-                    }
-                  }}
+                  onChange={(e) => setSpan("colSpan", e.target.value)}
                   type="number"
-                  value={cell.colSpan ?? 1}
+                  value={spanCell?.colSpan ?? 1}
                 />
               </div>
               <div className={style.grid_item} style={{ flex: "1 1 0" }}>
@@ -697,13 +664,9 @@ const TableCellPanel = () => {
                 />
                 <input
                   min="1"
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      updateCellProp({ rowSpan: parseInt(e.target.value) });
-                    }
-                  }}
+                  onChange={(e) => setSpan("rowSpan", e.target.value)}
                   type="number"
-                  value={cell.rowSpan ?? 1}
+                  value={spanCell?.rowSpan ?? 1}
                 />
               </div>
             </div>
@@ -739,7 +702,7 @@ const TableCellPanel = () => {
                 onClick={() => {
                   useEditorStore
                     .getState()
-                    .addColumn(blockId, cellPos.col);
+                    .addColumn(blockId, cellPos.col + Math.max(1, spanOf(cell.colSpan)) - 1);
                 }}
               >
                 <Svg type={"tableInsertRight"} width="14px" height="14px" />
@@ -773,7 +736,7 @@ const TableCellPanel = () => {
                   boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
                 }}
                 onClick={() => {
-                  useEditorStore.getState().addRow(blockId, cellPos.row);
+                  useEditorStore.getState().addRow(blockId, cellPos.row + Math.max(1, spanOf(cell.rowSpan)) - 1);
                 }}
               >
                 <Svg type={"tableInsertDown"} width="14px" height="14px" />
@@ -923,7 +886,7 @@ const TableCellPanel = () => {
                 <label>{i18n.t("editor:cell.time")}</label>
                 <input
                   type="time"
-                  value={cell.data?.text ?? "00:00"}
+                  value={cell.data?.text ?? ""}
                   onChange={(e) =>
                     updateCellProp({ data: { text: e.target.value } })
                   }
@@ -956,7 +919,7 @@ const TableCellPanel = () => {
                 <div className={style.grid_item}>
                   <label>{i18n.t("editor:panel.required")}</label>
                   <ToggleSwitch
-                    defaultChecked={cell.required}
+                    checked={!!cell.required}
                     onChange={(e: boolean) => updateCellProp({ required: e })}
                   />
                 </div>

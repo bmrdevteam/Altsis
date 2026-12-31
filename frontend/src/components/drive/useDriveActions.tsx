@@ -2,7 +2,7 @@
  * 자료에 하는 일(이름·이동·사본·휴지통·다운로드·링크)과 그 메뉴·창·알림. 폴더 화면과 검색 결과가 함께 쓴다.
  * 메뉴에는 그 사람이 할 수 있는 일만 담는다. 권한은 서버가 요청마다 다시 본다.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import i18n from "i18n";
 import { countKey } from "i18n/countKey";
 import { copyClipBoard } from "functions/functions";
@@ -16,11 +16,8 @@ import NameDialog from "./NameDialog";
 import PublishDialog from "./PublishDialog";
 import { canEditHere, opensHere } from "./driveKinds";
 import { failureText, itemPath, MY_SPACE, TOpenAs } from "./driveView";
-import style from "./drive.module.scss";
+import useDriveNotice, { TNotice } from "./useDriveNotice";
 import useFileShare from "./useFileShare";
-
-const NOTICE_MS = 6000;
-type TNotice = { text: string; undo?: () => void };
 
 const countText = (base: "drive.moved" | "drive.copied" | "drive.trashed", n: number) =>
   i18n.t(`boards:${countKey(base, n)}`, { n });
@@ -62,23 +59,17 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
   const [placing, setPlacing] = useState<{ how: TPlacing; items: TDriveItem[] } | null>(null);
   const [publishing, setPublishing] = useState<TDriveItem | null>(null);
   const { canShare, share, shareLayer } = useFileShare();
-  const [notice, setNotice] = useState<TNotice | null>(null);
+  const { notify, noticeLayer } = useDriveNotice();
   const hasMine = spaces.some(({ id }) => id === MY_SPACE);
   const writable = spaces.filter(({ type, canWrite }) => type === "board" && canWrite);
   const canCopy = spaces.some(({ canWrite }) => canWrite);
-
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
 
   /** 여러 개를 다루고 결과를 알린다. 일부만 되어도 목록은 새로 읽는다. */
   const run = async (work: () => Promise<TDriveResult[]>, done: (ok: TDriveResult[]) => TNotice) => {
     try {
       const results = await work();
       const ok = results.filter((result) => result.ok);
-      if (ok.length) setNotice(done(ok));
+      if (ok.length) notify(done(ok));
       onChanged();
       const failure = failureText(results);
       if (failure) alert(failure);
@@ -132,7 +123,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
 
   const copyLink = async (item: TDriveItem) => {
     const result = await copyClipBoard(`${window.location.origin}${prefix}${itemPath(item.id)}`);
-    if (typeof result === "string") setNotice({ text: i18n.t("boards:drive.linkCopied") });
+    if (typeof result === "string") notify({ text: i18n.t("boards:drive.linkCopied") });
     else ALERT_ERROR(result);
   };
 
@@ -175,7 +166,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
           onClose={() => setRenaming(null)}
           onSubmit={async (name) => {
             await DriveAPI.UName(renaming.id, name);
-            setNotice({ text: i18n.t("boards:drive.renamed") });
+            notify({ text: i18n.t("boards:drive.renamed") });
             onChanged();
           }}
         />
@@ -199,24 +190,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
           }}
         />
       )}
-      <div className={style.noticeHost} role="status">
-        {notice && (
-          <div className={style.notice}>
-            {notice.text}
-            {notice.undo && (
-              <button
-                type="button"
-                onClick={() => {
-                  notice.undo?.();
-                  setNotice(null);
-                }}
-              >
-                {i18n.t("boards:drive.undo")}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      {noticeLayer}
     </>
   );
 

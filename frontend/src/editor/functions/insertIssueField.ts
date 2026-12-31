@@ -1,6 +1,7 @@
 import useGenerateId from "hooks/useGenerateId";
 import useEditorStore from "../store/useEditorStore";
 import { CellData, DataTextElement } from "../types";
+import { cellTextPieces } from "./cellText";
 import { parseIssueLocation } from "./issueFields";
 
 const generateId = useGenerateId;
@@ -8,7 +9,7 @@ const generateId = useGenerateId;
 /** 칸에 있던 글을 데이터 칸의 앞 글로 옮긴다. 데이터 칸이면 그대로. */
 const piecesOf = (cell: CellData): DataTextElement[] => {
   if (cell.type === "data") return [...(cell.dataText || [])];
-  return cell.data?.text ? [cell.data.text] : [];
+  return cell.data?.text ? cellTextPieces(cell.data.text) : [];
 };
 
 /**

@@ -387,7 +387,7 @@ PUT /api/chats/rooms/:roomId
 
 채팅방을 나가거나 삭제합니다. 유형에 따라 동작이 다릅니다.
 
-- **1:1 채팅** (`direct`): 소프트 삭제 (`isActive = false`)
+- **1:1 채팅** (`direct`): 방은 닫지 않고 현재 사용자의 보관함으로 옮김 (`isArchived = true`, 고정 해제). 상대의 목록과 대화는 그대로
 - **그룹 채팅** (`group`): 참가자 목록에서 현재 사용자 제거. 참가자가 0명이 되면 소프트 삭제
 
 ```
@@ -419,7 +419,7 @@ DELETE /api/chats/rooms/:roomId
 
 ## 채팅방 삭제 (방장 전용)
 
-방장이 채팅방을 강제 삭제합니다. 소프트 삭제(`isActive = false`) 처리되며, 모든 참가자에게 `room_deleted` 소켓 이벤트가 발송됩니다.
+방장이 채팅방을 강제 삭제합니다. 1:1 채팅은 지울 수 없습니다(`403`). 소프트 삭제(`isActive = false`) 처리되며, 모든 참가자에게 `room_deleted` 소켓 이벤트가 발송됩니다.
 
 ```
 DELETE /api/chats/rooms/:roomId/creator

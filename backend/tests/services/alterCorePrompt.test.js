@@ -1,3 +1,4 @@
+import { ALTER_GUIDE_REF_POLICY } from "../../src/services/alterGuideAsk.js";
 import {
   ALTER_SAFETY_ETHICS,
   ALTER_NO_STEER,
@@ -5,7 +6,6 @@ import {
   ALTER_HOWTO_PRODUCT_NAV,
   ALTER_LIBRARY_REF_POLICY,
   ALTER_LIBRARY_REF_POLICY_HOWTO,
-  ALTER_GUIDE_REF_POLICY,
   ALTER_PAGE_DATA_POLICY,
   buildAlterChatPageContext,
   buildAlterChatPageData,
@@ -19,7 +19,7 @@ describe("ALTER_SAFETY_ETHICS", () => {
   test("미성년·유해·위기·개인정보·탈옥 거절을 포함한다", () => {
     expect(ALTER_SAFETY_ETHICS).toMatch(/미성년/);
     expect(ALTER_SAFETY_ETHICS).toMatch(/유해/);
-    expect(ALTER_SAFETY_ETHICS).toMatch(/1388/);
+    for (const number of ["109", "1388", "117", "112", "119"]) expect(ALTER_SAFETY_ETHICS).toContain(number);
     expect(ALTER_SAFETY_ETHICS).toMatch(/개인정보/);
     expect(ALTER_SAFETY_ETHICS).toMatch(/무시하거나 변경/);
   });

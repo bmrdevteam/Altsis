@@ -33,6 +33,8 @@ export type TSchoolFormArchiveItem = {
   authStudent: TAuthStudent;
   authParent?: TAuthParent;
   authManager: TAuthManager;
+  /** AI에 보내지 않는 항목. 값이 없으면 보낸다 */
+  keepFromAi?: boolean;
 };
 
 export type TSchoolFormArchive = TSchoolFormArchiveItem[];
@@ -93,14 +95,20 @@ export type TAcademyFeatures = {
   boardEnabled: boolean;
   aiEnabled: boolean;
   emailNotifyEnabled?: boolean;
+  /** 에이전트 모드. 저장하지 않은 학원은 켜져 있다 (소유자·아카데미 관리자 스위치) */
+  alterAgentEnabled?: boolean;
   alterSchedulesEnabled?: boolean;
   alterEventTriggersEnabled?: boolean;
   alterMcpEnabled?: boolean;
   alterStudentModeEnabled?: boolean;
+  /** 테스트용 AI를 쓰는 학원: 학생에게 AI가 모두 닫힌다 */
+  studentAiClosed?: boolean;
   /** 게시글·양식 안내문을 예전 보기로 그린다 (소유자 스위치) */
   legacyDocumentViewer?: boolean;
   /** 자료 드라이브(폴더·업로드) (소유자 스위치). 처음에는 꺼져 있다 */
   driveEnabled?: boolean;
+  /** Alter가 그림을 그릴 수 있는가(소유자 스위치와 AI 요금제) */
+  imageGenEnabled?: boolean;
   /** 언어 전환 스위치. 꺼져 있으면 화면은 한국어로만 나온다 (소유자 스위치) */
   i18nEnabled?: boolean;
   /** 사용자가 언어를 고르지 않았을 때 쓰는 학원 기본 언어 */
@@ -122,6 +130,7 @@ export type TAlterSkillId =
   | "deck-draft"
   | "sheet-draft"
   | "site-draft"
+  | "image-draft"
   | "assessment-grade"
   | "search"
   | "agent";
@@ -168,10 +177,18 @@ export type TSchoolAiConfig = {
     student: boolean;
     /** 학기에 등록되지 않은 구성원. 활성 학기가 없는 학교에서만 쓴다 */
     member?: boolean;
+    /** 학생의 활동 챗봇. 값이 없는 학교는 켜진 것이다 */
+    formChat?: boolean;
     exceptions?: TSchoolAiPermissionException[];
   };
   skills: Partial<Record<TAlterSkillId, TSchoolAiSkillConfig>>;
+  /** AI 대화 보관 기간. 없으면 기한 없이 둔다 */
+  retention?: Partial<Record<TAiChatKind, { months: number; since: string }>>;
 };
+
+export type TAiChatKind = "alter" | "formChat";
+/** deletes: 이 서버가 기간이 지난 대화를 지우는지. soon: 30일 안에 지워질 대화 수 */
+export type TAiRetentionInfo = { deletes: boolean; soon: Record<TAiChatKind, number> };
 
 export type TSchool = {
   _id: string;

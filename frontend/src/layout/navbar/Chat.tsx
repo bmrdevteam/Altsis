@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Socket, io } from "socket.io-client";
 import style from "./navbar.module.scss";
 
 import { useAuth } from "contexts/authContext";
 import Svg from "assets/svg/Svg";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TChatRoom } from "types/chat";
 import ChatWindow from "./ChatWindow";
-import audioURL from "assets/audio/notification-a.mp3";
 import { updateChatAppBadge } from "utils/appBadge";
+import { playNotificationSound } from "utils/notificationSound";
 import { subscribeChatRoomsReload } from "utils/chatRoomsReload";
 import { isChatRoomOpen } from "utils/activeChatRoom";
-import { subscribeOpenChatPanel, TOpenChatPanel } from "utils/chatPanelEvents";
+import { subscribeOpenChatPanel, TDirectPartner, TOpenChatPanel } from "utils/chatPanelEvents";
+import { directPartnerOf, directUnreadByUser, publishDirectChats } from "utils/directChats";
+import { directRoomStub, findDirectRoom } from "./chatWindow/directRoom";
 import { closeReadChatTray } from "utils/pushTray";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "./chatUi/useSocketReconnect";
@@ -47,17 +49,21 @@ const Chat = () => {
   const [selectedBoardRoom, setSelectedBoardRoom] = useState<TChatRoom | null>(
     null
   );
-  /** 보드 채팅 탭의 전체 화면 버튼으로 열 때: 창을 새로 띄워 전체 화면으로 시작 */
-  const [panelOpen, setPanelOpen] = useState({ key: 0, fullscreen: false });
+  /**
+   * fullscreen: 보드 채팅 탭의 전체 화면 버튼으로 열 때 창을 새로 띄워 전체 화면으로 시작
+   * beside: 보드에서 이름을 눌러 열 때 창 바깥(보드)을 계속 누를 수 있게 한다
+   */
+  const [panelOpen, setPanelOpen] = useState({ key: 0, fullscreen: false, beside: false });
   const [chatWindowActive, setChatWindowActive] = useState(false);
   const [chatEnabled, setChatEnabled] = useState<boolean | null>(null);
 
   const chatDivRef = useRef<HTMLDivElement>(null);
-  const audioRef = useRef(new Audio(audioURL));
   const soundEnabledRef = useRef(true);
   const chatWindowActiveRef = useRef(false);
   const chatRoomDeepLinkHandledRef = useRef<string | null>(null);
   const boardRoomsRef = useRef<TChatRoom[]>([]);
+  /** 이름을 잇달아 누르면 마지막에 누른 사람만 연다 */
+  const openDirectSeqRef = useRef(0);
   /** 늦게 도착한 loadRooms 응답이 최신 합산을 덮지 못하게 */
   const loadRoomsEpochRef = useRef(0);
 
@@ -144,18 +150,13 @@ const Chat = () => {
       // 여기서 먼저 부르면 읽기 전 값으로 뱃지가 다시 올라간다.
       if (isChatRoomOpen(data?.room)) return;
       loadRooms();
-      // 포그라운드에서만 재생 (백그라운드 play는 Chrome 빈 미디어 알림 유발)
       // 알림을 끈 보드 채팅방은 나를 멘션할 때만 소리를 낸다
       if (
         !isQuietNewMessage(data || {}, currentUser?.userName) &&
         soundEnabledRef.current &&
-        !chatWindowActiveRef.current &&
-        typeof document !== "undefined" &&
-        document.visibilityState === "visible"
+        !chatWindowActiveRef.current
       ) {
-        audioRef.current.play().catch(() => {
-          // 자동 재생 정책에 의해 재생이 차단될 수 있음
-        });
+        void playNotificationSound();
       }
     });
 
@@ -221,15 +222,49 @@ const Chat = () => {
     setPanelOpen((prev) => ({
       key: prev.key + 1,
       fullscreen: !!detail.fullscreen,
+      beside: false,
     }));
     setChatWindowActive(true);
   };
-  const openBoardRoomRef = useRef(openBoardRoomInPanel);
-  openBoardRoomRef.current = openBoardRoomInPanel;
-  useEffect(
-    () => subscribeOpenChatPanel((detail) => openBoardRoomRef.current(detail)),
-    []
-  );
+
+  // 보드의 멤버 이름 → 메시지 창에서 그 사람과의 1:1을 연다.
+  // 목록에 없으면 서버에 한 번 더 묻고(늦게 받은 목록 때문에 있던 대화가 빈 화면으로 보이지 않게), 그래도 없으면 빈 대화로 연다.
+  const openDirectInPanel = async (partner: TDirectPartner) => {
+    if (!currentUser) return;
+    const seq = ++openDirectSeqRef.current;
+    let target = findDirectRoom([...rooms, ...archivedRooms], partner.user, currentUser._id);
+    if (!target) {
+      try {
+        const [open, archived] = await Promise.all([
+          ChatAPI.RChatRooms(),
+          ChatAPI.RChatRooms({ query: { archived: "true" } }),
+        ]);
+        target = findDirectRoom([...open.rooms, ...archived.rooms], partner.user, currentUser._id);
+      } catch (err) {
+        ALERT_ERROR(err);
+        return;
+      }
+      if (seq !== openDirectSeqRef.current) return;
+    }
+    const { _id: user, userId, userName, profile } = currentUser;
+    setSelectedBoardRoom(null);
+    setSelectedRoom(target ?? directRoomStub({ user, userId, userName, profile }, partner));
+    if (!chatWindowActiveRef.current) {
+      setPanelOpen((prev) => ({ ...prev, fullscreen: false, beside: true }));
+      setChatWindowActive(true);
+    }
+  };
+
+  const openPanelRef = useRef<(detail: TOpenChatPanel) => void>(() => {});
+  openPanelRef.current = (detail) =>
+    detail.directUser ? void openDirectInPanel(detail.directUser) : openBoardRoomInPanel(detail);
+  useEffect(() => subscribeOpenChatPanel((detail) => openPanelRef.current(detail)), []);
+
+  // 보드 채팅의 멤버 목록이 볼 1:1 안 읽은 수와 지금 열린 상대
+  const directUnread = useMemo(() => directUnreadByUser(rooms, currentUser?._id), [rooms, currentUser?._id]);
+  const openUser = (chatWindowActive && directPartnerOf(selectedRoom, currentUser?._id)?.user) || null;
+  useEffect(() => publishDirectChats({ unread: directUnread, openUser }), [directUnread, openUser]);
+  useEffect(() => () => publishDirectChats(), []);
 
   // Web Push 클릭 → ?chatRoom= 딥링크
   useEffect(() => {
@@ -264,7 +299,8 @@ const Chat = () => {
   };
 
   const handleChatIconClick = () => {
-    setPanelOpen((prev) => ({ ...prev, fullscreen: false }));
+    openDirectSeqRef.current += 1;
+    setPanelOpen((prev) => ({ ...prev, fullscreen: false, beside: false }));
     setChatWindowActive((prev) => !prev);
   };
 
@@ -300,6 +336,7 @@ const Chat = () => {
         <ChatWindow
           key={panelOpen.key}
           initialFullscreen={panelOpen.fullscreen}
+          beside={panelOpen.beside}
           boardRoom={selectedBoardRoom}
           onBoardRoomSelect={setSelectedBoardRoom}
           room={selectedRoom}
@@ -315,7 +352,8 @@ const Chat = () => {
           }}
           onRoomSelect={handleRoomSelect}
           onRoomUpdated={(updatedRoom) => {
-            setSelectedRoom(updatedRoom);
+            // 목록에서 다른 방을 고정해도 보고 있던 방은 그대로 둔다
+            setSelectedRoom((prev) => (prev?._id === updatedRoom._id ? updatedRoom : prev));
             loadRooms();
           }}
           onNewChatCreated={handleNewChatCreated}

@@ -1,11 +1,11 @@
-<!-- guide-source-ko: sha256-ed98abd19b0db116 -->
+<!-- guide-source-ko: sha256-44a7587cb1038228 -->
 # Alter direct messages, web search, and image generation
 
-Alter can send a message for you, look things up outside the school, and draw a picture. All three are off at first, and each academy turns them on one by one.
+Alter can send a message for you, read the messages you received, look things up outside the school, and draw a picture. All four are off at first, and each academy turns them on one by one.
 
 - **Who**: Teachers and school admins. Students do not use them
-- **Where**: The star button at the top of the screen › Agent
-- **First**: The owner turns on “Direct messages”, “Web search”, and “Image generation” under “Alter features”, in the academy's “AI” ([AI and usage](../admin-guide/ai-settings.md))
+- **Where**: The star button at the top of the screen › Agent. For pictures, “Image” under “Skills”
+- **First**: An academy admin turns on “Direct messages”, “Read direct messages”, “Web search”, and “Image generation” under “Alter features”, in “Plan” ([AI and usage](../admin-guide/ai-settings.md))
 
 ## Send a direct message with Alter
 
@@ -28,6 +28,22 @@ The meeting time has changed, and someone needs to know. Leave that one line to 
 
 You can remind people who have not submitted an activity even when this feature is off. Ask “Remind the students who have not sent in the sign-up form”, and they get a notification, not a message.
 
+## Read the direct messages you received
+
+Messages piled up while you were away for a few days. Ask Alter instead of opening them one by one.
+
+- “Sum up my unread direct messages”
+- “When did Eunho Lee mention the meeting room?”
+- “Read Eunho Lee's message and write a reply”
+
+Alter reads only your own one-to-one chats. It does not read group chats or board chats. For attached files it sees only the name. It reads up to the latest 40 messages at a time and tells you how many are left. The other person does not see the message as read when Alter reads it. Alter writes the reply as text, and if you ask it to send, it checks with you on a card.
+
+> [!WARNING]
+> **What the other person wrote also goes to the AI company**
+> They sent the message only to you. Do not ask Alter about chats on counseling or health. Read those yourself.
+
+Scheduled runs do not use this feature. To have messages summed up as they come in, set up an event schedule separately ([Scheduled runs](alter-schedule.md)).
+
 ## Web search
 
 When you need public information from outside the school, Alter finds it on the web and answers. Ask, for example, “Find safety rules for winter hiking”. The sources are listed under the answer.
@@ -41,11 +57,21 @@ Event schedules do not search the web ([Scheduled runs](alter-schedule.md)).
 
 ## Image generation
 
-When a notice needs a picture, describe it to Alter.
+When a notice or slides need a picture, describe it to Alter.
 
-1. Write to the agent, “Draw a snowy mountain for the winter camp notice”.
-2. On the card, read what it will draw and press “Run”.
-3. The picture appears in the conversation. Press it to see it larger.
+1. In the Alter window, choose “Image” under “Skills”. You can also just write “Draw a picture of…”.
+2. Pick the art style (photo-like, illustration, watercolor, icon), the shape, and where you will use it. If you leave them as they are, Alter decides from your request.
+3. Send a short request such as “a snowy mountain for the winter camp notice”. Alter turns it into a detailed description.
+4. On the card, read the picture description and the cost of one picture, then press “Run”. If the description is off, press “Cancel” and write what to change.
+5. The picture appears in the conversation after a minute or two. Press it to see it larger. You can close the window while you wait.
+
+The buttons above the picture move it where you need it.
+
+- **Add to slides**: appears when you have slides open in the post editor. The picture goes on the current page.
+- **Save to Drive**: puts it in the “Alter pictures” folder in My Drive. Schools that don't use Drive don't see this button.
+- **Draw again**: gives you a new card with the same description. To change something, write “brighter” or “make it portrait”.
+
+One picture uses about 50 to 80 Alt. Drawing again costs the same as a new picture.
 
 Each person can make up to ten pictures a day. Alter does not make the faces of real students or other real people. Scheduled runs do not make pictures either.
 
@@ -57,9 +83,13 @@ Letters and numbers inside a picture easily come out wrong. Leave dates and plac
 
 Either the academy has not turned on “Direct messages”, or chat is off. If it is urgent, send it yourself in chat ([Chat](chat.md)).
 
+### It says it cannot read my messages.
+
+“Read direct messages” is a separate switch from “Direct messages”. An academy admin turns it on under “Alter features”, in “Plan”.
+
 ### It answers that web search is off.
 
-It has to be turned on under “Alter features”, in the academy's “AI”. Ask the owner.
+It has to be turned on under “Alter features”, in “Plan”. Ask an academy admin.
 
 ### It says this school cannot make pictures yet.
 
@@ -74,4 +104,4 @@ See who wrote it and when. Before you copy a number or a date into a notice, che
 - [Talk to Alter](alter.md): confirmation cards and undoing
 - [Chat](chat.md): direct messages you write yourself, person to person
 - [Alter skills](alter-skills.md): drafts of notices and slides
-- [AI and usage](../admin-guide/ai-settings.md): turn the three features on and off
+- [AI and usage](../admin-guide/ai-settings.md): Turn the four features on and off

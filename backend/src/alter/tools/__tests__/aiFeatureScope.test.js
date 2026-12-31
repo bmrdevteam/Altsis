@@ -23,7 +23,7 @@ describe("학원 AI 기능 스위치는 학교 AI 전체 설정이 아니다", (
     const result = await findSettings.handler({ userMessage: ASKED }, { query: "AI 기능 이미지 생성" });
     expect(result.settings.map((s) => s.id)).not.toContain("school.aiEnabled");
     expect(result.summary).toMatch(/'이미지 생성'은 학원 Alter 기능 스위치라 Alter가 바꿀 수 없습니다.*AI 모델은 아카데미 관리자의 「플랜」/);
-    expect(result.summary).toContain("아카데미의 「AI」에 있는 「Alter 기능」");
+    expect(result.summary).toContain("아카데미 관리자가 「플랜」의 「Alter 기능」에서 켜고 끕니다");
   });
 
   test("맞는 설정이 없어도 켜는 곳과 지금 상태를 말한다(#3223 98~100묶음)", async () => {
@@ -31,7 +31,7 @@ describe("학원 AI 기능 스위치는 학교 AI 전체 설정이 아니다", (
     for (const [userMessage, query] of [["웹 검색 켜 줄 수 있어?", "공개 웹 검색"], ["웹 검색 어떻게 켜?", "웹 검색 활성화"]]) {
       const result = await findSettings.handler({ userMessage, academy: { webSearchEnabled: true } }, { query });
       expect(result.summary).toContain("'웹 검색'(지금 켜짐)은 학원 Alter 기능 스위치");
-      expect(result.summary).toContain("학원 소유자가 아카데미의 「AI」에 있는 「Alter 기능」에서");
+      expect(result.summary).toContain("아카데미 관리자가 「플랜」의 「Alter 기능」에서");
       expect(result.summary).not.toContain("찾지 못했습니다");
     }
   });

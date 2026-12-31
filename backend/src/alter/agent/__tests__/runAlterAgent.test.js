@@ -148,7 +148,7 @@ describe("runAlterAgent", () => {
       },
     });
     expect(system).toContain("웹 검색은 꺼져 있습니다.");
-    expect(system).toContain("AI 설정");
+    expect(system).toContain("「플랜」");
     expect(system).toContain("search_school_data");
     expect(system).not.toContain("web_search를 호출");
   });
@@ -875,6 +875,7 @@ describe("runAlterAgent", () => {
         },
       });
       expect(kept.images[0].url).toBe(url);
+      expect(kept.images[0].name).toBe(kept.images[0].alt); // 다시 연 대화에서도 그림 이름이 남는다
       expect(kept.text).toContain(url);
       delete process.env.s3_endpoint2;
       asked = false;
@@ -938,7 +939,7 @@ describe("runAlterAgent", () => {
       provider,
     });
     expect(off.text).toContain("웹 검색은 꺼져 있습니다.");
-    expect(off.text).toContain("AI 설정");
+    expect(off.text).toContain("「플랜」");
     expect(off.toolNames).not.toContain("web_search");
 
     const cited = await runAlterAgent({

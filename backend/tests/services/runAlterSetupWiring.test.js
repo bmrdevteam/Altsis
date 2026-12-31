@@ -1,6 +1,6 @@
 /**
  * runAlter 핸들러(routes/alterTurnHandler.js) — 설정 카드 요약(setup) 배선
- * req.body.setup → normalizeAlterSetup → appendAlterTurn(시작 저장) / (시작 저장 실패 시에만) 완료 저장 → SSE done / JSON 응답
+ * req.body.setup → normalizeAlterSetup → appendAlterTurn(시작 저장) / (시작 저장 실패 시에만) 완료 저장 → SSE done
  * normalizeAlterSetup 은 실제 구현을 사용한다.
  */
 const mockAppendAlterTurn = jest.fn();
@@ -28,7 +28,8 @@ jest.mock("../../src/routes/alterTurnSkill.js", () => ({
   // 칩·사용자 스킬 없이 요청 스킬(없으면 자동 판별, 그래도 없으면 chat)을 그대로 쓴다
   // 핸들러가 입력 검사에서 쓰는 스킬 확인(alter-feature-sweep 병합 뒤). 알려진 스킬만 통과한다.
   isKnownTurnSkill: (skill) => ["chat", "agent", "syllabus-draft", "evaluation-draft", "document-draft", "search"].includes(skill),
-  codeOnlyTurn: () => null, chatAnswer: (_runAs, result) => result,
+  codeOnlyTurn: () => null, chatOrRead: async (_run, _turn, _args, result) => result, openAsked: (result) => result,
+  quickFirst: async () => ({ result: null, spent: null }),
   filingFirst: (run) => run,
   turnMessage: (_runAs, message) => message,
   resolveTurnSkill: ({ rawSkill, message, autoDetectSkill }) => {
@@ -311,8 +312,8 @@ describe("runAlter setup wiring (SSE prep skill)", () => {
   });
 });
 
-describe("runAlter setup wiring (JSON chat skill)", () => {
-  test("setup on chat skill is dropped; JSON response has setup:null", async () => {
+describe("runAlter setup wiring (chat skill)", () => {
+  test("setup on chat skill is dropped; SSE done has setup:null", async () => {
     const res = makeRes();
     await runAlter(
       makeReq({
@@ -324,19 +325,18 @@ describe("runAlter setup wiring (JSON chat skill)", () => {
       res,
     );
 
-    expect(res.headers["Content-Type"]).toBeUndefined();
-    expect(res.statusCode).toBe(200);
-    expect(res.body).toHaveProperty("setup", null);
+    expect(res.headers["Content-Type"]).toBe("text/event-stream");
+    expect(sseEvents(res).find((e) => e.event === "done").data).toHaveProperty("setup", null);
     expect(mockAppendAlterTurn.mock.calls[0][0].setup).toBeNull();
     expect(mockWarn).toHaveBeenCalled();
   });
 
-  test("JSON response for chat without setup includes setup:null key", async () => {
+  test("chat without setup: SSE done includes setup:null key", async () => {
     const res = makeRes();
     await runAlter(makeReq({ season: "507f1f77bcf86cd799439022", message: "안녕" }), res);
-    expect(res.statusCode).toBe(200);
-    expect(res.body.setup).toBeNull();
-    expect(res.body.conversationId).toBe(CONV_ID);
+    const done = sseEvents(res).find((e) => e.event === "done");
+    expect(done.data.setup).toBeNull();
+    expect(done.data.conversationId).toBe(CONV_ID);
   });
 });
 

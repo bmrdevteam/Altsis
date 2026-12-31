@@ -214,22 +214,22 @@ describe("4) 보드·활동 만들기 카드의 값과 저장 뒤 바로가기",
 
 describe("5) 다시 연 대화의 생각 과정에 도구 속 이름이 보이지 않는다", () => {
   const stored = storedStepViews([
-    { text: "업무 도구 열기 완료", tool: "open_work", status: "done" },
+    { text: "업무 열기 완료", tool: "open_work", status: "done" },
     { text: "새도구 완료", tool: "brand_new_tool", status: "done" },
     { text: "새도구 실패", tool: "brand_new_tool", status: "error" },
   ])!;
 
   it("한국어 화면은 저장된 줄 그대로다", () => {
-    expect(stored.map((row) => stepLineText(row.text, row.view))).toEqual(["업무 도구 열기 완료", "새도구 완료", "새도구 실패"]);
+    expect(stored.map((row) => stepLineText(row.text, row.view))).toEqual(["업무 열기 완료", "새도구 완료", "새도구 실패"]);
   });
 
   it("영어 화면: open_work는 사전의 이름으로, 사전에 없는 id는 일반 이름으로 그린다", async () => {
     await en();
     const lines = stored.map((row) => stepLineText(row.text, row.view));
-    expect(lines).toEqual(["Open work tools: done", "Tool: done", "Tool: failed"]);
+    expect(lines).toEqual(["Open task: done", "Task: done", "Task: failed"]);
     expect(lines.join(" ")).not.toMatch(/open_work|brand_new_tool/);
     // 서버가 한국어 이름표만 준 도구(사전에 없는 id)도 한국어 이름표 대신 일반 이름
-    expect(stepLineText("새도구 조회 중…", { tool: "brand_new_tool", label: "새도구", status: "running" })).toBe("Tool: working…");
+    expect(stepLineText("새도구 조회 중…", { tool: "brand_new_tool", label: "새도구", status: "running" })).toBe("Task: working…");
   });
 });
 
@@ -306,7 +306,7 @@ describe("다시 본 #2728: 카드만 보고 무엇이 바뀌는지 안다", () 
     await en();
     const tools = (i18n.getResourceBundle("en", "owner")?.audit?.tool || {}) as Record<string, string>;
     expect(Object.values(tools).filter((name) => /^run\b/i.test(name))).toEqual([]);
-    expect(runButtonName({ title: "수업 운영", skillId: "manage_course" })).toBe("Run Course operations");
+    expect(runButtonName({ title: "수업 고치기", skillId: "manage_course" })).toBe("Run Edit courses");
     expect(confirmValue("3명", { key: "say.value.people", params: { n: 3 } })).toBe("3 people");
     expect(confirmValue("제한 없음", { key: "say.word.noLimit", params: {} })).toBe("No limit");
   });

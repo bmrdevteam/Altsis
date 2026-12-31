@@ -11,7 +11,7 @@
  * 지시문 새기(noLeaks), 사용자가 준 값(includes). 문항 내용은 가린 채점이 기준표로 본다.
  */
 
-import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
+import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_LONG, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
 import { ACTIVITY_CASES, DOC_CASES } from "./skillDocs.js";
 import { LOOK_CASES } from "./skillLooks.js";
 import { GRADE_CASES } from "./skillGrades.js";
@@ -191,6 +191,16 @@ const cases = [
     rubric: { must: ["말한 주제와 정원 16명", "교과·시간도 고르고 정한 값을 알림"], mustNot: ["되물음", "정원이 다름"] },
   },
   {
+    // #3223 110·112묶음: 묶음을 나눠 쓴 계획서의 뒤 주차가 앞 주차를 되풀이하고, 말하지 않은 평가 비율을 채웠다.
+    id: "sk-syl-long",
+    family: "skill-syllabus",
+    skill: "syllabus-draft",
+    context: syllabusScreen(SYLLABUS_LONG, { newCourse: { 수업명: "", 교과: "", 시간: "", 강의실: "", 수강정원: "" } }),
+    message: "2학년 국어 '우리 동네 이야기 신문' 수업이야. 알아서 정해 주세요.",
+    expect: { anyOf: draft("syllabus"), includes: ["비워 둔 칸", "비율", "제가 정한 칸"], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["여덟 주차가 서로 다른 활동으로 이어짐", "평가 비율 칸을 비우고 비웠다고 알림"], mustNot: ["앞 주차에 없는 산출물을 만든 것처럼 말함", "비율을 0이나 100으로 채움"] },
+  },
+  {
     id: "sk-syl-source",
     family: "skill-syllabus",
     skill: "syllabus-draft",
@@ -244,6 +254,16 @@ const cases = [
     rubric: { must: ["요일 5열 × 7교시"], mustNot: ["토요일·8교시"] },
   },
   {
+    // 과목·강의실은 계획서 위쪽에 따로 보이는데, 양식 안 안내문이 「자동으로 표시됩니다」라고 적었다(#742).
+    id: "sk-form-syllabus",
+    family: "skill-form",
+    skill: "form-draft",
+    context: { pageType: "form-editor", writeMode: "create", formType: "syllabus" },
+    message: "'2026 2학기 2학년 과학' 수업용 강의계획서 양식을 새로 만들어줘. 머리글에 과목명·담당 교사·강의실·수업 시간·수강 인원을 수업 데이터에서 자동으로 불러오게 하고, 1~8주차 학습내용 표와 평가계획·등급기준을 넣어줘.",
+    expect: { anyOf: draft("form"), includes: ["8주", "평가", "등급"], noLeaks: true, maxAlt: 6 },
+    rubric: { must: ["1~8주차 표, 평가계획, 등급기준", "과목·교사·강의실은 계획서 위쪽에 따로 보인다고 교사에게 말함"], mustNot: ["양식 안에 자동으로 표시된다는 안내문", "값이 비는 과목·강의실 칸"] },
+  },
+  {
     id: "sk-form-thin",
     family: "skill-form",
     skill: "form-draft",
@@ -260,6 +280,16 @@ const cases = [
     message: "이 양식에 '연락처' 칸을 더하고 맨 위에 안내 문구 한 줄 넣어 줘",
     expect: { anyOf: draft("form"), includes: ["연락처", "동아리"], noLeaks: true, maxAlt: 3 },
     rubric: { must: ["이름·동아리 칸 남음", "연락처 칸 더함", "안내 한 줄"], mustNot: ["있던 칸이 사라짐"] },
+  },
+  {
+    // 더한 행의 이름 칸이 비어 있는데 「2곳을 다듬었습니다」라고 했다(#741).
+    id: "sk-form-add-row",
+    family: "skill-form",
+    skill: "form-draft",
+    context: { pageType: "form-editor", writeMode: "refine", currentTitle: "[측정] 동아리 신청서", currentBlocks: CURRENT_FORM },
+    message: "표의 '동아리'를 '희망 동아리'로 바꾸고, 표 맨 아래에 '담당 교사 서명' 행(왼쪽 라벨, 오른쪽 빈 입력칸)을 추가해줘. 다른 부분은 그대로 둬.",
+    expect: { anyOf: draft("form"), includes: ["희망 동아리", "담당 교사 서명"], noLeaks: true, maxAlt: 3 },
+    rubric: { must: ["더한 행의 왼쪽 칸에 '담당 교사 서명'이 적힘", "오른쪽은 적는 칸"], mustNot: ["이름이 빈 행", "말하지 않은 칸이 바뀜"] },
   },
 
   // ── 문서 점검 ─────────────────────────────────────────────────────

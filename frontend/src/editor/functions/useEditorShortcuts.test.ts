@@ -140,4 +140,41 @@ describe("block shortcuts", () => {
     press("z", { meta: true });
     expect(ids()).toEqual(before);
   });
+
+  it("창이 떠 있으면 그 뒤의 양식을 되돌리지 않는다", () => {
+    const before = setup(1);
+    useEditorStore.setState({ isModalOpen: true });
+    expect(press("z", { meta: true }).defaultPrevented).toBe(false);
+    expect(press("z", { meta: true, shift: true }).defaultPrevented).toBe(false);
+    expect(ids()).toEqual(before);
+  });
+
+  it("글자를 짓는 중에 저장을 누르면 글자를 마친 뒤 저장한다", () => {
+    jest.useFakeTimers();
+    setup(0);
+    useEditorStore.setState({ isSaving: false });
+    FormAPI.UForm.mockClear();
+    const el = editable();
+    el.tabIndex = 0; // jsdom은 글 칸만으로는 포커스를 주지 않는다
+    el.focus();
+    el.addEventListener("blur", () => el.dispatchEvent(new Event("compositionend")));
+    const e = new KeyboardEvent("keydown", { key: "s", ctrlKey: true, cancelable: true, isComposing: true });
+    Object.defineProperty(e, "target", { value: el });
+    handleEditorKeyDown(e, FormAPI);
+    expect(e.defaultPrevented).toBe(true);
+    expect(FormAPI.UForm).not.toHaveBeenCalled();
+    jest.runAllTimers();
+    expect(FormAPI.UForm).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(el);
+    jest.useRealTimers();
+  });
+
+  it("한글 자판에서도 글쇠의 자리로 읽는다", () => {
+    setup(0);
+    FormAPI.UForm.mockClear();
+    const e = new KeyboardEvent("keydown", { key: "ㄴ", code: "KeyS", ctrlKey: true, cancelable: true });
+    Object.defineProperty(e, "target", { value: document.body });
+    handleEditorKeyDown(e, FormAPI);
+    expect(e.defaultPrevented).toBe(true);
+  });
 });

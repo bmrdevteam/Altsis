@@ -2,11 +2,13 @@ import {
   formatAiChatCell,
   isAiChatRequiredMet,
   isAssessmentGradeChatPayload,
+  markWithoutAi,
   parseAiChatSummary,
 } from "./formAiChat";
 import {
   canAuthorFormAiChat,
   canShowAlter,
+  canUseFormAiChat,
   isAlterStudent,
   resolveAiRolePermission,
 } from "./formAiPermission";
@@ -42,6 +44,19 @@ describe("formAiChat", () => {
     ).toBe("대화 3턴 · 좋아요");
   });
 
+  test("챗봇이 닫힌 학생의 답은 「AI 없이 함」으로 남고, 나눈 대화가 있으면 그대로 둔다", () => {
+    const chat = { sessionId: "s1", studentMessageCount: 1, messageCount: 2 };
+    const fields = [
+      { _id: "a", type: "aiChat", permission: "respondent" },
+      { _id: "b", type: "aiChat", permission: "respondent" },
+      { _id: "t", type: "text", permission: "respondent" },
+    ];
+    const marked = markWithoutAi(fields, { b: chat, t: "글" });
+    expect(marked).toEqual({ a: { withoutAi: true }, b: chat, t: "글" });
+    expect(formatAiChatCell(marked.a)).toBe("AI 없이 함");
+    expect(isAiChatRequiredMet(marked.a)).toBe(false);
+  });
+
   test("isAssessmentGradeChatPayload", () => {
     expect(isAssessmentGradeChatPayload(null)).toBe(false);
     expect(isAssessmentGradeChatPayload({ kind: "assessment-grade" })).toBe(
@@ -50,13 +65,48 @@ describe("formAiChat", () => {
     expect(
       isAssessmentGradeChatPayload({
         kind: "assessment-grade",
-        byField: { t1: { byRubric: { r1: { levelId: "l1" } } } },
+        byField: { t1: { byRubric: { r1: { comment: "근거를 더 적어요" } } } },
       })
     ).toBe(true);
   });
 });
 
+describe("보관 기간이 지나 지운 대화", () => {
+  const expired = { expiredAt: "2026-12-31T00:00:00.000Z", studentMessageCount: 3 };
+
+  test("필수여도 다시 낼 수 있고, 챗봇이 닫혀도 「AI 없이 함」으로 바꾸지 않는다", () => {
+    expect(isAiChatRequiredMet(expired)).toBe(true);
+    const data = { q1: expired };
+    expect(markWithoutAi([{ _id: "q1", type: "aiChat", permission: "respondent" }], data)).toEqual(data);
+  });
+
+  test("기록에는 지운 대화라고 보인다", () => {
+    expect(formatAiChatCell(expired)).toBe("보관 기간이 지나 지운 대화");
+  });
+});
+
 describe("formAiPermission", () => {
+  test("canUseFormAiChat: 값이 없으면 열림, 끄면 학생만 닫힘, 예외가 먼저", () => {
+    const school = (permission: any, rest = {}) => ({ aiConfig: { permission }, ...rest }) as any;
+    expect(canUseFormAiChat(school({ student: false }), "student", "u1")).toBe(true);
+    expect(canUseFormAiChat(school({ formChat: false }), "student", "u1")).toBe(false);
+    expect(canUseFormAiChat(school({ formChat: false }), "teacher", "u1")).toBe(true);
+    const deny = [{ user: "u1", userId: "id", isAllowed: false }];
+    expect(canUseFormAiChat(school({ formChat: true, exceptions: deny }), "student", "u1")).toBe(false);
+    expect(canUseFormAiChat(school({}, { aiEnabled: false }), "teacher", "u1")).toBe(false);
+  });
+
+  test("테스트용 AI를 쓰는 학원에서는 학생에게 챗봇과 Alter가 모두 닫힌다", () => {
+    const school = {
+      academyFeatures: { studentAiClosed: true, alterStudentModeEnabled: true },
+      aiConfig: { permission: { teacher: true, student: true, exceptions: [{ user: "u1", userId: "id", isAllowed: true }] } },
+    } as any;
+    expect(canUseFormAiChat(school, "student", "u1")).toBe(false);
+    expect(canUseFormAiChat(school, "teacher", "t1")).toBe(true);
+    expect(canShowAlter(school, null, { role: "student", userId: "u1" })).toBe(false);
+    expect(canShowAlter(school, null, { role: "teacher", userId: "t1" })).toBe(true);
+  });
+
   test("canAuthorFormAiChat requires teacher permission and AI on", () => {
     const school = {
       aiEnabled: true,

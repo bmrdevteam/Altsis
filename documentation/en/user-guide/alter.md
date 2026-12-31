@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-fd967edfb62edc51 -->
+<!-- guide-source-ko: sha256-5b9bd7c48f65b333 -->
 # Talk to Alter
 
 Alter is the AI assistant inside Altsis. Speak to it the way you would speak to a colleague at the next desk. It reads the screen you are on and the information you can see, then answers. When you ask it to do something, it shows you a card before anything is saved.
@@ -24,6 +24,8 @@ The star button sits in the bar at the top of the screen, next to notifications 
 | ⑤ | Mode | Lets you choose between “Chatbot” and “Agent”. |
 | ⑥ | Amount left | Shows how much you can still use today. |
 
+While Alter is thinking, one line beside the star shows what it is doing. Press it to see the steps so far. In Chatbot mode, the answer appears as it is being written.
+
 Sometimes a suggestion shows in pale letters. Press the right arrow key or Tab to accept it as it is. To start a new line, hold Shift and press Enter.
 
 > [!NOTE]
@@ -36,10 +38,10 @@ You do not need to know the names of menus. Tell Alter what you want to know. Th
 
 | Mode | What it does | For example |
 |---|---|---|
-| Chatbot | Answers from the screen you have open and the files you attached. It uses little of your daily amount. | Shorten this post to three lines |
+| Chatbot | Answers from the screen you have open and the files you attached. It looks up simple things such as your events and approvals. It uses little of your daily amount. | Shorten this post to three lines |
 | Agent | Looks through school data, works in several steps, and does what you ask. | Find the students with no reading record |
 
-If you are not sure which to choose, go ahead and ask. When Chatbot cannot answer, a card asks “Continue in Agent mode?”. Press “Use Agent” and it carries on with the same question. You do not have to write it again. If you pick a skill and ask for something that skill does not do, such as a web search in the records skill, Agent takes over right away.
+If you are not sure which to choose, go ahead and ask. Chatbot does more when you ask in Korean. Requests to change an event, a reminder, or a setting then show a confirmation card right away, in Chatbot mode too. Chatbot also answers questions it only has to look up, such as today's events, approvals waiting for you, the number of students in your classes, and student records. Name a document, such as a quiz, a lesson plan, or a notice, and Chatbot writes it as a document card too. Follow up with “add two more questions” and it edits that document. When Chatbot cannot answer, a card asks “Continue in Agent mode?”. Press “Use Agent” and it carries on with the same question. You do not have to write it again. If you would rather not use Agent, press “Answer in Chatbot”. Chatbot answers as far as it can and does not ask again in that conversation. If your academy has turned Agent off, only “Chatbot” shows. Ask it to open a screen, as in “open the attendance screen”, and that screen, or the one that leads to it, opens along with directions. If you pick a skill and ask for something that skill does not do, such as a web search in the records skill, Agent takes over right away.
 
 ![An answer with a table. The table button below it is “Download as Excel”](/guide-images/en/1-16-2.webp)
 
@@ -110,7 +112,7 @@ Press the arrow at the top of the Alter window to see your past conversations. P
 
 “Find conversations” searches both titles and content. To give a conversation a name you will recognize, press “⋯” at the end of its row, then “Rename”. For older ones, press “Show earlier conversations” at the bottom. When you move on to another subject, start with “New conversation”. The earlier talk stays out of the way, and the answers are clearer.
 
-Alter keeps working even if you close the window. To make it stop, press “Stop”. Only you can see your conversations. When you delete one, it leaves the list at once and cannot be brought back. To delete several, press “Select” and choose them. A conversation that is still in progress is not deleted.
+Alter keeps working even if you close the window. To make it stop, press “Stop”. What the chatbot has written so far stays. Only you can see your conversations. When you delete one, it leaves the list at once and cannot be brought back. To delete several, press “Select” and choose them. A conversation that is still in progress is not deleted. If your school has set a retention period, old conversations are deleted on their own, and the list shows the date from 30 days before.
 
 ## What Alter can see, and your privacy
 
@@ -134,7 +136,7 @@ The AI chatbot a teacher puts inside an activity is something else. It works onl
 
 ### The number it found is different from the one on the screen.
 
-First ask which season and which range it counted. It goes by the season you chose at the top. Press “Thinking” above the answer to see, step by step, what it read. If the numbers do not match, the original screen is right.
+First ask which season and which range it counted. It goes by the season you chose at the top. A gray line above the answer names what Alter did, such as “Read student records”. Press it to see, step by step, what it read. If the numbers do not match, the original screen is right.
 
 ### I pressed the card and it says “Unconfirmed”.
 

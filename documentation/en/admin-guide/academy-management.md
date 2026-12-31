@@ -1,9 +1,9 @@
-<!-- guide-source-ko: sha256-c020f5e524363bfd -->
+<!-- guide-source-ko: sha256-0eeba975715e2fdc -->
 # Academy management
 
 The academy is the fence around your schools. The owner creates the academy and decides its features and limits, and academy admins create schools and accounts inside it. You cannot change the names later, so we start with choosing them.
 
-- **Who**: The owner for creating an academy, features, and limits. Academy admins for viewing the plan, AI keys, and the mail server
+- **Who**: The owner for creating an academy, features, and limits. Academy admins for viewing the plan, the AI model and Alter features, and the mail server
 - **Where**: Owner in the left menu for the owner. Academy admin › Plan and Email notifications for academy admins
 - **First**: Write down the academy ID and name on paper
 
@@ -102,7 +102,7 @@ In **Owner › Usage** in the left menu, you see how much each academy used in a
 
 ## AI settings
 
-AI opens for an academy when the owner turns on CTRL in “Plan” and “AI” in “On and off”. An academy admin chooses which AI to use under “AI model to use” in **Academy admin › Plan**. You use the “Owner default model” or enter your “Own API key”. After that, a school admin turns on AI for the school and decides which roles can use it.
+AI opens for an academy when the owner turns on CTRL in “Plan” and “AI” in “On and off”. An academy admin chooses which AI to use under “AI model to use” in **Academy admin › Plan**. You use the “Owner default model” or enter your “Own API key”. “Alter features”, such as scheduled runs, web search, and student mode, are turned on and off on the same screen. Only “External MCP servers” is turned on by the owner. After that, a school admin turns on AI for the school and decides which roles can use it.
 
 The order for turning it on, the limits, and what to take care of before you open it to students are in [AI and usage](ai-settings.md).
 
@@ -134,6 +134,20 @@ The owner's left menu has “Platform settings”. Here you register, once, the 
 | Altsis pages | Replaces the “Front page” and “Get Altsis” pages of the guide (/guide) with a web page from a board. Enter the web page's short address. |
 
 To use “Altsis pages”, press “Download the defaults”, put the file on a board as a web page and edit it, and then enter its short address. If you close that web page, the original page shows again.
+
+## Keys (owner)
+
+**Owner › Keys** is where you see whether the keys for the outside services Altsis uses are working, and change them. When you open it, it checks each service.
+
+| Group | What is in it | How to change it |
+|---|---|---|
+| Change here | Google connection, Pixabay, Default AI | Enter the new key and press “Save”. It changes right away, without deploying the server again. |
+| Renewed automatically | AWS (only where an IAM role is attached to the server) | Nothing to do. |
+| Kept in GitHub | AWS, MongoDB, Redis, and the keys for records, evaluations, and sign-in | The server needs these to start, so they stay in the deployment settings. If you change a key marked “Locked”, saved records and evaluations can no longer be read. |
+
+A key that the company rejects is not saved, so the key in use stays. Saved secrets are never shown again. If you enter a “Change on” date, the owner gets a notification a month before, a week before, and on the day.
+
+The client ID of the Google connection is separate from Google sign-in. Changing it here does not affect sign-in, but if you switch to a different client, people who have already connected must connect again.
 
 ## One academy or two when you have two schools
 

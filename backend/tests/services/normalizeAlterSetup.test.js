@@ -87,7 +87,7 @@ describe("normalizeAlterSetup", () => {
         guidelineIds: [],
       });
     });
-    expect(Object.keys(ALTER_PREP_SKILL_KINDS)).toHaveLength(13);
+    expect(Object.keys(ALTER_PREP_SKILL_KINDS)).toHaveLength(14);
     expect(isAlterPrepSkill("chat")).toBe(false);
     expect(isAlterPrepSkill("toString")).toBe(false);
   });
@@ -306,11 +306,24 @@ describe("normalizeAlterSetup", () => {
         "deckMood",
         "deckPictures",
         "sheetPlace",
+        "imageStyle",
+        "imageRatio",
+        "imageUse",
         "look",
         "shape",
         "basis",
         "mustHave",
       ].sort(),
     );
+  });
+
+  test("이미지 스킬의 그림체·비율·쓸 곳은 아는 이름만 남는다", () => {
+    const options = [
+      { key: "imageStyle", label: "그림체", value: "삽화" },
+      { key: "imageRatio", label: "비율", value: "가로" },
+      { key: "imageUse", label: "쓸 곳", value: "학생 이름" },
+    ];
+    const setup = normalizeAlterSetup({ skill: "image-draft", prepKind: "image", title: "이미지", options }, { skill: "image-draft" });
+    expect(setup.options.map((one) => one.value)).toEqual(["삽화", "가로"]);
   });
 });

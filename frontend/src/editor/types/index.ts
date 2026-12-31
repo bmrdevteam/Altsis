@@ -2,8 +2,10 @@
 // Editor Type Definitions
 // =====================================================
 
+import type { ChartBlockData } from "./chart";
 import type { DataRepeatConfig, FilterConfig, OrderConfig, TSubjectItemEmpty } from "./dataConnection";
 
+export * from "./chart";
 export * from "./dataConnection";
 
 // Block types
@@ -131,6 +133,8 @@ export interface TableBlockData extends StyleProps {
   dataCellFilter?: FilterConfig[];
   dataOrder?: OrderConfig[];
   subjectItemEmpty?: TSubjectItemEmpty;
+  /** 표 전체에 고른 칸 배경 그림. 칸이 backgroundImage를 갖지 않으면 이것을 쓴다. */
+  cellsImage?: string;
 }
 
 export interface DividerBlockData {
@@ -152,6 +156,8 @@ export interface ImageBlockData {
   alt?: string;
   width?: number;
   alignment?: TextAlign;
+  /** 너비를 줄인 블록도 정렬대로 놓는다. 예전 양식에는 없다(functions/blockLook.ts). */
+  placed?: boolean;
   caption?: string;
 }
 
@@ -165,64 +171,6 @@ export interface DataTableBlockData {
 
 export interface TimeTableBlockData {
   width?: number;
-}
-
-// Chart block: draws one student's data (same sources as table repeat)
-export type ChartType =
-  | "bar"
-  | "barHorizontal"
-  | "barStacked"
-  | "line"
-  | "area"
-  | "pie"
-  | "donut"
-  | "radar";
-
-/** How rows that share a category are combined into one value */
-export type ChartAggregate = "avg" | "sum" | "max" | "min" | "count";
-
-export type ChartSort = "original" | "label" | "valueDesc" | "valueAsc";
-
-/** default: 8 distinct hues; blue / gray: one-hue steps (max 4) */
-export type ChartPalette = "default" | "blue" | "gray";
-
-export type ChartHeight = "small" | "medium" | "large";
-
-/** none: no numbers on marks; auto: only end/peak values; all: every mark */
-export type ChartValueLabels = "none" | "auto" | "all";
-
-export interface ChartSeriesConfig {
-  /** Field in each data row holding the number */
-  field: string;
-  /** Name shown in legend/tooltip; defaults to the field */
-  label?: string;
-}
-
-export interface ChartBlockData {
-  width?: number;
-  title?: string;
-  chartType: ChartType;
-  /** Same path format as table repeat: "schoolId//evaluation" or "schoolId//archive//label" */
-  source: string;
-  /** Field whose values become the categories (x axis / slices / spokes) */
-  categoryField: string;
-  series: ChartSeriesConfig[];
-  aggregate: ChartAggregate;
-  /** Rows must match every filter (AND) */
-  filters: FilterConfig[];
-  sort: ChartSort;
-  palette: ChartPalette;
-  height: ChartHeight;
-  valueLabels: ChartValueLabels;
-  showLegend: boolean;
-  showGrid: boolean;
-  smooth: boolean;
-  /** Also print the numbers as a table under the chart */
-  showTable: boolean;
-  unit?: string;
-  /** Fixed value-axis range (e.g. 0–100 for scores); empty = automatic */
-  min?: number;
-  max?: number;
 }
 
 export type BlockData =
@@ -258,6 +206,9 @@ export interface CellRange {
   start: CellPosition;
   end: CellPosition;
 }
+
+/** 서버가 알려 준, 먼저 저장한 사람과 때 */
+export type SaveConflict = { contentTag: string; savedAt?: string; userName?: string };
 
 export interface EditorState {
   // Metadata
@@ -307,14 +258,24 @@ export interface EditorState {
   externalRevision: number;
   /** When this session last saved successfully (ms epoch); null if not yet */
   lastSavedAt: number | null;
+  /** 고치기 시작한 내용의 표. 저장할 때 보내 그사이 다른 사람이 저장했는지 가린다. */
+  contentTag: string | undefined;
+  /** 다른 사람이 먼저 저장해 멈춘 저장. 없으면 null */
+  saveConflict: SaveConflict | null;
   /** Non-blocking editor feedback */
   toast: { message: string; type: "success" | "error" } | null;
 }
 
 export interface EditorActions {
   // Initialization
-  loadForm: (formId: string, FormAPI: any) => Promise<void>;
+  /** 양식을 연다. 열지 못했으면 false. */
+  loadForm: (formId: string, FormAPI: any) => Promise<boolean>;
   saveForm: (FormAPI: any) => Promise<void>;
+  /** 먼저 저장한 사람의 내용을 덮고 저장한다. */
+  overwriteSaved: (FormAPI: any) => Promise<void>;
+  /** 고치던 내용을 사본으로 저장하고 사본의 id를 준다. 못 했으면 null. */
+  saveAsCopy: (FormAPI: any) => Promise<string | null>;
+  clearSaveConflict: () => void;
 
   // Title
   setTitle: (title: string) => void;
@@ -330,7 +291,8 @@ export interface EditorActions {
   // Feedback / dirty
   showToast: (message: string, type?: "success" | "error") => void;
   clearToast: () => void;
-  markSaved: () => void;
+  /** 저장했다고 적는다. sent는 서버에 보낸 내용이라, 그 뒤에 쓴 것이 있으면 「저장 안 함」으로 남는다. */
+  markSaved: (sent: string, contentTag?: string) => void;
   markDirty: () => void;
   getIsDirty: () => boolean;
 
@@ -339,7 +301,7 @@ export interface EditorActions {
   selectCell: (position: CellPosition | null, blockId?: string) => void;
   selectCellRange: (range: CellRange | null) => void;
   startCellDrag: (position: CellPosition, blockId?: string) => void;
-  updateCellDrag: (position: CellPosition) => void;
+  updateCellDrag: (position: CellPosition, blockId: string) => void;
   endCellDrag: () => void;
   getSelectedCells: () => CellPosition[];
   updateSelectedCells: (blockId: string, data: Partial<CellData>) => void;
@@ -360,6 +322,8 @@ export interface EditorActions {
   dropDraggedBlock: () => void;
   endBlockDrag: () => void;
   duplicateBlock: (blockId: string) => void;
+  /** 「데이터 연결」 창의 저장. 칸과 표를 한 번에 바꿔 한 번에 되돌아간다. */
+  saveDataConnection: (cellData: Partial<CellData>, blockData: Partial<TableBlockData>) => void;
   updateBlockData: (blockId: string, data: Partial<BlockData>) => void;
 
   // Cell operations
@@ -381,6 +345,8 @@ export interface EditorActions {
   insertColumnBefore: (blockId: string, beforeCol: number) => void;
   removeRow: (blockId: string, row: number) => void;
   removeColumn: (blockId: string, col: number) => void;
+  /** 칸을 합치거나 나눈다. 합친 수는 왼쪽 위 칸에만 둔다. */
+  setCellSpan: (blockId: string, at: CellPosition, span: { rowSpan?: number; colSpan?: number }) => void;
 
   // Undo/Redo
   undo: () => void;

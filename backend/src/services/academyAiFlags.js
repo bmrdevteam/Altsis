@@ -1,64 +1,33 @@
 import { sentence } from "../messages/sentences.js";
 /**
- * Owner-only academy AI toggles. A flag-only body must not flip aiEnabled.
+ * 학원의 AI 기능 스위치. 소유자와 아카데미 관리자가 모두 켜고 끈다. AI 전체(aiEnabled)와 OWNER_ONLY는 소유자만 바꾼다.
+ * 기능 스위치만 보낸 요청이 aiEnabled를 뒤집지 않게 한다.
  */
 
+/** 소유자가 서버 주소와 토큰을 등록하는 화면에 함께 있는 스위치. 관리자 화면에는 없다. */
+const OWNER_ONLY = new Set(["alterExternalMcpEnabled"]);
 const FLAG_KEYS = [
-  "alterSchedulesEnabled",
-  "alterEventTriggersEnabled", "webSearchEnabled", "imageGenEnabled", "alterMcpEnabled",
-  "alterStudentModeEnabled", "alterDmEnabled", "alterGoogleCalendarEnabled", "alterExternalMcpEnabled",
-  "alterGoogleDriveEnabled"];
+  "alterAgentEnabled", "imageGenEnabled", "alterEventTriggersEnabled",
+  "alterSchedulesEnabled", "webSearchEnabled", "alterMcpEnabled", "alterStudentModeEnabled", "alterDmEnabled", "alterDmReadEnabled",
+  "alterGoogleCalendarEnabled", "alterGoogleDriveEnabled", ...OWNER_ONLY,
+];
 
-const mentionsFlag = (body) => FLAG_KEYS.some((key) => Object.prototype.hasOwnProperty.call(body, key));
+const has = (body, key) => Object.prototype.hasOwnProperty.call(body, key);
 
+const adminMay = (body) => {
+  const keys = FLAG_KEYS.filter((key) => has(body, key));
+  return keys.length > 0 && !("aiEnabled" in body) && keys.every((key) => typeof body[key] === "boolean" && !OWNER_ONLY.has(key));
+};
+
+/** @returns {{ status: number } | { ok: true, flagsOnly: boolean }} flagsOnly: 기능 스위치만 바꿔 플랜은 그대로다 */
 export const applyAcademyAiFlags = (academy, body = {}, { owner = false } = {}) => {
-  const eventFlag = body.alterEventTriggersEnabled;
-  const webFlag = body.webSearchEnabled;
-  const imageFlag = body.imageGenEnabled;
-  const scheduleFlag = body.alterSchedulesEnabled;
-  const mcpFlag = body.alterMcpEnabled;
-  const studentFlag = body.alterStudentModeEnabled;
-  const dmFlag = body.alterDmEnabled;
-  const googleFlag = body.alterGoogleCalendarEnabled;
-  const externalMcpFlag = body.alterExternalMcpEnabled;
-  const driveFlag = body.alterGoogleDriveEnabled;
-  if (!owner) {
-    if (
-      typeof eventFlag !== "boolean" ||
-      "aiEnabled" in body ||
-      "webSearchEnabled" in body ||
-      "imageGenEnabled" in body ||
-      "alterSchedulesEnabled" in body ||
-      "alterMcpEnabled" in body ||
-      "alterStudentModeEnabled" in body ||
-      "alterDmEnabled" in body ||
-      "alterGoogleCalendarEnabled" in body ||
-      "alterExternalMcpEnabled" in body ||
-      "alterGoogleDriveEnabled" in body
-    ) {
-      return { status: 403, ...sentence("noPermission") };
-    }
-    academy.alterEventTriggersEnabled = eventFlag;
-    return { ok: true, eventOnly: true };
-  }
-  if (typeof eventFlag === "boolean") academy.alterEventTriggersEnabled = eventFlag;
-  if (typeof scheduleFlag === "boolean") academy.alterSchedulesEnabled = scheduleFlag;
-  if (typeof webFlag === "boolean") academy.webSearchEnabled = webFlag;
-  if (typeof imageFlag === "boolean") academy.imageGenEnabled = imageFlag;
-  // 외부 AI 클라이언트용 MCP 서버. 학교 데이터가 밖으로 나가므로 소유자만 켠다.
-  if (typeof mcpFlag === "boolean") academy.alterMcpEnabled = mcpFlag;
-  // 학생 계정의 Alter. 미성년자 대화가 AI 제공자에게 가므로 소유자만 켠다.
-  if (typeof studentFlag === "boolean") academy.alterStudentModeEnabled = studentFlag;
-  // Alter의 1:1 메시지 보내기. 사용자 이름으로 다른 사람에게 가므로 소유자만 켠다.
-  if (typeof dmFlag === "boolean") academy.alterDmEnabled = dmFlag;
-  // 사용자 본인의 구글 캘린더 연결. 학교 밖 서비스에 토큰을 맡기므로 소유자만 켠다.
-  if (typeof googleFlag === "boolean") academy.alterGoogleCalendarEnabled = googleFlag;
-  // 소유자가 허용한 외부 MCP 서버. 요청이 학교 밖으로 나가므로 소유자만 켠다.
-  if (typeof externalMcpFlag === "boolean") academy.alterExternalMcpEnabled = externalMcpFlag;
-  // 사용자 본인 구글 드라이브에서 고른 파일 읽기. 학교 밖 서비스에 토큰을 맡기므로 소유자만 켠다.
-  if (typeof driveFlag === "boolean") academy.alterGoogleDriveEnabled = driveFlag;
-  const flagOnly = !("aiEnabled" in body) && mentionsFlag(body);
+  if (!owner && !adminMay(body)) return { status: 403, ...sentence("noPermission") };
+  FLAG_KEYS.forEach((key) => {
+    if (typeof body[key] === "boolean") academy[key] = body[key];
+  });
+  if (!owner) return { ok: true, flagsOnly: true };
+  const flagOnly = !("aiEnabled" in body) && FLAG_KEYS.some((key) => has(body, key));
   if (typeof body.aiEnabled === "boolean") academy.aiEnabled = body.aiEnabled;
   else if (!flagOnly) academy.aiEnabled = !academy.aiEnabled;
-  return { ok: true, eventOnly: false };
+  return { ok: true, flagsOnly: false };
 };

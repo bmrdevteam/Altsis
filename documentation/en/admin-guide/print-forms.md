@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-dbc6ff834d621ca7 -->
+<!-- guide-source-ko: sha256-f21843fb5964fe98 -->
 # Print forms, document numbers, and signatures
 
 Report cards, student record books, and certificates of enrollment are papers that go out in your school's name. You make them with print forms. This document covers drawing a form, setting the number and signature, and choosing who can issue it. For how to issue a document from a finished form, see [Issuing documents](../user-guide/docs.md).
@@ -73,7 +73,7 @@ Open “Connect data” in a cell of the row you want to repeat, and choose “S
 | AND filter | Shows only rows that meet every condition. | Only this school year |
 | OR filter | Shows rows that meet at least one condition. | Only Korean and English |
 | CELL filter | If the condition is not met, keeps the row and empties one cell. | Hiding the score of a subject not completed |
-| Sort | Sets the order. You can list what comes first, divided by “/”. | In the order Korean/Math/English |
+| Sort | Sets the order. If there are several rules, they apply from the top down. You can list what comes first, divided by “/”. | In the order Korean/Math/English |
 
 > [!WARNING]
 > **Report cards show subjects from past years too**

@@ -39,6 +39,7 @@ export type TAlterSkillId =
   | "form-draft"
   | "deck-draft"
   | "sheet-draft" | "site-draft"
+  | "image-draft"
   | "assessment-grade"
   | "search"
   | "agent"
@@ -232,6 +233,8 @@ export type TAlterPageContext = TAlterSourcePage & {
     | "board"
     | "guide"
     | "general";
+  /** 만든 그림을 열린 발표의 지금 쪽에 넣는다. 못 넣었으면 false */
+  insertImage?: (file: File) => Promise<boolean>;
   label?: string;
   subject?: string[];
   classTitle?: string;

@@ -29,6 +29,14 @@ describe("core/webApp", () => {
     expect(bad.problems.map((p) => p.kind)).toEqual(["missing", "ambiguous"]);
   });
 
+  test("줄을 통째로 빼면 빈 줄을 남기지 않는다(표가 둘로 끊기지 않게)", () => {
+    const table = "| 항목 | 금액 |\n| --- | --- |\n| 책 | 10원 |\n| 끈 | 20원 |\n| 합계 | 30원 |";
+    expect(applyEdits(table, [{ find: "| 책 | 10원 |", replace: "" }, { find: "30원", replace: "20원" }]).html).toBe("| 항목 | 금액 |\n| --- | --- |\n| 끈 | 20원 |\n| 합계 | 20원 |");
+    expect(applyEdits(table, [{ find: "| 책  |  10원 |", replace: "" }]).html).not.toContain("\n\n");
+    // 줄의 한 부분만 빼면 줄은 그대로 있다.
+    expect(applyEdits("가 나\n다", [{ find: " 나", replace: "" }]).html).toBe("가\n다");
+  });
+
   test("턴 자료에 앱과 지금 HTML을 싣는다", () => {
     const text = webAppTurnData(priorWebAppOf(withApp(2)));
     expect(text).toContain("「성경 읽기 앱」 2판");

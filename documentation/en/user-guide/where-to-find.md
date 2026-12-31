@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-7c8010fc0f97b03a -->
+<!-- guide-source-ko: sha256-ac74a57c2dc19b7b -->
 # Quick guide to menus (where do I find it?)
 
 When the name of a menu will not come to mind, look here for what you want to do. Follow the way there, and read how to use it in the document on the right. On a computer, you can also press Ctrl and K together to find a menu straight away.
@@ -75,7 +75,7 @@ Press the star in the top bar to open Alter. Skills, scheduled runs, and the con
 | I want to | Where | Read more |
 |---|---|---|
 | Find something by asking | The star in the top bar › Agent | [Talk to Alter](alter.md) |
-| Add an event by asking | The star in the top bar › Agent | [Talk to Alter](alter.md) |
+| Add an event by asking | The star in the top bar | [Talk to Alter](alter.md) |
 | Get a draft of a letter home | The star, with a new document open | [Skills](alter-skills.md) |
 | Save a request I keep making | Settings › Alter › Skills | [Skills](alter-skills.md) |
 | Have it sum things up every morning | Settings › Alter › Scheduled runs | [Scheduled runs](alter-schedule.md) |

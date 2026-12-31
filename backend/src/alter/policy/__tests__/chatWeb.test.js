@@ -9,6 +9,14 @@ describe("chatbot web search", () => {
     expect(asksPublicWeb("이번 주 할 일")).toBe(false);
   });
 
+  it.each(["웹 검색 어떻게 켜?", "웹 검색은 누가 끄고 켜?", "웹 활동에 배점 넣는 법 알려줘", "웹 앱으로 만들어 줘"])("기능을 두고 한 말은 웹에서 찾지 않는다: %s", (said) => {
+    expect(asksPublicWeb(said)).toBe(false);
+  });
+
+  it.each(["웹 검색으로 2022 교육과정 찾아 줘", "웹 활동에 쓸 자료를 웹에서 찾아 줘", "웹 검색해서 알려 줘"])("찾아 달라는 말은 찾는다: %s", (said) => {
+    expect(asksPublicWeb(said)).toBe(true);
+  });
+
   test("a flag that is off blocks the owner before any search", async () => {
     const search = jest.fn();
     const result = await runChatWeb({
@@ -22,7 +30,7 @@ describe("chatbot web search", () => {
     expect(search).not.toHaveBeenCalled();
     expect(result.handled).toBe(true);
     expect(result.text).toContain("웹 검색이 꺼져 있습니다.");
-    expect(result.text).toContain("학원 소유자가 AI 설정에서 켤 수 있습니다.");
+    expect(result.text).toContain("아카데미 관리자가 「플랜」에서 켤 수 있습니다.");
   });
 
   test("a flag that is on searches and leaves the answer to the chat model", async () => {

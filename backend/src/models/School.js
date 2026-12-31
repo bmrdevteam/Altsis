@@ -14,6 +14,7 @@ import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 import _ from "lodash";
 import { validate } from "../utils/validate.js";
+import { RETENTION_MONTHS } from "../utils/aiChatRetention.js";
 import { RECORD_DATA_TYPES, RECORD_FIELD_TYPES } from "../constants/schoolForms.js";
 import {
   ARCHIVE_MANAGER_LEVELS,
@@ -81,6 +82,7 @@ const formArchiveFieldSchema = mongoose.Schema(
  * @prop {"undefined"|"view"|"viewAndEdit"} authStudent="undefined"
  * @prop {"undefined"|"view"} authParent="undefined" - 학부모가 자녀의 이 기록을 볼 수 있는지
  * @prop {"undefined"|"viewAndEdit"} authManager="undefined"
+ * @prop {boolean} keepFromAi=false - AI에 보내지 않는 항목(utils/archiveKeptFromAi.js)
  *
  */
 const formArchiveItemSchema = mongoose.Schema(
@@ -108,6 +110,7 @@ const formArchiveItemSchema = mongoose.Schema(
       enum: [...ARCHIVE_MANAGER_LEVELS],
       default: "undefined",
     },
+    keepFromAi: { type: Boolean, default: false },
   },
   { _id: false }
 );
@@ -123,6 +126,7 @@ const formArchiveItemSchema = mongoose.Schema(
  * @prop {"undefined"|"view"|"viewAndEdit"} authStudent="undefined"
  * @prop {"undefined"|"view"} authParent="undefined" - 학부모가 자녀의 이 기록을 볼 수 있는지
  * @prop {"undefined"|"viewAndEdit"} authManager="undefined"
+ * @prop {boolean} keepFromAi=false - AI에 보내지 않는 항목(utils/archiveKeptFromAi.js)
  * @prop {Date} deletedAt - 삭제된 시점
  * @prop {Date} purgingAt - 완전 삭제를 시작한 시점(학생 값을 지우는 중이거나 지우다 멈춤). 있으면 복원하지 못한다
  *
@@ -152,6 +156,7 @@ const deletedFormArchiveItemSchema = mongoose.Schema(
       enum: [...ARCHIVE_MANAGER_LEVELS],
       default: "undefined",
     },
+    keepFromAi: { type: Boolean, default: false },
     deletedAt: { type: Date, default: Date.now },
     purgingAt: Date,
   },
@@ -197,13 +202,23 @@ const aiPermissionSchema = mongoose.Schema(
     student: { type: Boolean, default: false },
     // 학기에 등록되지 않은 구성원. 활성 학기가 없는 학교에서만 쓴다(services/schoolRole.js).
     member: { type: Boolean, default: false },
+    // 학생이 활동 안의 AI 챗봇을 쓰는지. 값이 없는 학교는 쓴다(이 스위치가 생기기 전부터 쓰던 학교). 새 학교는 false로 시작한다(services/schoolAi.js).
+    formChat: { type: Boolean },
     exceptions: { type: [aiPermissionExceptionSchema], default: [] },
   },
   { _id: false }
 );
 
+/** AI 대화 보관 기간 한 가지(utils/aiChatRetention.js) */
+const aiRetentionRuleSchema = mongoose.Schema({ months: { type: Number, enum: [...RETENTION_MONTHS] }, since: Date }, { _id: false });
+
 const aiConfigSchema = mongoose.Schema(
   {
+    // 값이 없으면 대화를 기한 없이 둔다.
+    retention: {
+      type: mongoose.Schema({ alter: aiRetentionRuleSchema, formChat: aiRetentionRuleSchema }, { _id: false }),
+      default: undefined,
+    },
     permission: {
       type: aiPermissionSchema,
       default: () => ({ teacher: false, student: false }),

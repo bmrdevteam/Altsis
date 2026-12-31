@@ -3,13 +3,17 @@
  */
 import { cleanSay, saidOf } from "../alter/core/say.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { namedRecordItem } from "./schoolRecordItems.js";
+
+/** 안내의 전체 목차. `?doc=`가 없으면 Altsis 페이지가 열린다(frontend/src/pages/altsis/GuidePlace.tsx) */
+const GUIDE_INDEX_PATH = "/guide?doc=";
 
 /** 안내 문서 키 → /guide?doc= 경로 */
 export const guideDocPath = (key) => {
   let p = String(key || "").replace(/\.md$/i, "");
-  if (!p || p === "INDEX" || p === "README") return "/guide";
+  if (!p || p === "INDEX" || p === "README") return GUIDE_INDEX_PATH;
   if (p.endsWith("/README")) p = p.slice(0, -"/README".length);
-  if (!p) return "/guide";
+  if (!p) return GUIDE_INDEX_PATH;
   return `/guide?doc=${encodeURIComponent(p)}`;
 };
 
@@ -23,6 +27,10 @@ export const isSafeAppPath = (path) => {
 /**
  * @typedef {{ pagePath?: string, pageTitle?: string, guideTitle: string }} GuideLinkSpec
  */
+
+export const DRIVE_PATH = "/boards#materials";
+
+const MENU_GUIDE = "user-guide/where-to-find.md";
 
 /** @type {Record<string, GuideLinkSpec>} */
 export const GUIDE_LINK_MAP = {
@@ -74,7 +82,7 @@ export const GUIDE_LINK_MAP = {
   "user-guide/attendance.md": { pagePath: "/courses", pageTitle: "수업", guideTitle: "안내: 출석부" },
   "user-guide/forms.md": { pagePath: "/boards", pageTitle: "보드", guideTitle: "안내: 활동" },
   "user-guide/writing.md": { pagePath: "/boards", pageTitle: "보드", guideTitle: "안내: 글과 문서 쓰기" },
-  "user-guide/drive.md": { guideTitle: "안내: 드라이브와 외부 공유" },
+  "user-guide/drive.md": { pagePath: DRIVE_PATH, pageTitle: "드라이브", guideTitle: "안내: 드라이브와 외부 공유" },
   "user-guide/approval.md": { pagePath: "/boards", pageTitle: "보드", guideTitle: "안내: 결재" },
   "user-guide/alter.md": { guideTitle: "안내: Alter" },
   "user-guide/alter-skills.md": { guideTitle: "안내: 스킬" },
@@ -127,11 +135,12 @@ export const GUIDE_LINK_MAP = {
 };
 
 const MAX_APP_LINKS = 4;
+const CLOSEST_DOCS = 2;
 const MAX_WEB_LINKS = 5;
 
 const httpsSource = (path) => /^https:\/\/\S+$/i.test(path) && path.length <= 500;
 
-const canSeePage = (pagePath, { user, school, registration } = {}) => {
+export const canSeePage = (pagePath, { user, school, registration } = {}) => {
   const auth = user?.auth;
   const role = registration?.role;
   const hasReg = !!registration;
@@ -144,7 +153,8 @@ const canSeePage = (pagePath, { user, school, registration } = {}) => {
   if (pagePath === "/archive" || pagePath === "/myArchive") {
     if (!hasReg) return false;
   }
-  if (pagePath === "/boards") {
+  if (pagePath === DRIVE_PATH && school?.academyFeatures?.driveEnabled === false) return false;
+  if (pagePath === "/boards" || pagePath === DRIVE_PATH) {
     if (
       school?.boardEnabled === false ||
       school?.academyFeatures?.boardEnabled === false
@@ -192,7 +202,8 @@ const archivePagePath = (registration) =>
 
 /**
  * @param {Array<{ key?: string }>} hits
- * @param {{ user?: object, school?: object, registration?: object, message?: string }} [ctx]
+ * @param {{ user?: object, school?: object, registration?: object, message?: string, closest?: boolean }} [ctx]
+ *   closest: 화면은 첫 안내(메뉴 위치 안내는 건너뜀)의 것만, 안내 문서는 앞의 둘만 붙인다.
  * @returns {Array<{ kind: "page"|"guide", title: string, path: string }>}
  */
 export const buildAlterGuideLinks = (hits, ctx = {}) => {
@@ -204,6 +215,8 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
   }
 
   const { user, school, registration, message } = ctx;
+  if (ctx.closest) keys.splice(CLOSEST_DOCS); // 챗봇: 물음에 맞는 앞의 안내만. 스친 안내의 화면(권한 설정·양식)이 붙었다(#3223 110묶음)
+  const nearest = keys.find((key) => key !== MENU_GUIDE); // 메뉴 위치 안내에는 제 화면이 없다. 그것이 첫째면 다음 안내의 화면을 붙인다(#3223 115묶음)
   const out = [];
   const seen = new Set();
 
@@ -227,8 +240,9 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
     let pagePath = pagePathForKey(key, message);
     let pageTitle = spec.pageTitle;
     if (key === "user-guide/archive.md") {
-      pagePath = archivePagePath(registration);
-      pageTitle = "기록";
+      const item = registration?.role === "student" ? "" : namedRecordItem({ school, registration, manager: isSchoolManager(user, school?._id), message });
+      pagePath = item ? `/archive/${item}` : archivePagePath(registration);
+      pageTitle = item || "기록";
     }
     if (pagePath === "/courses/design") pageTitle = "수업 개설";
     if (pagePath === "/goals" && school?.goalsEnabled === false) {
@@ -238,7 +252,7 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
         pageTitle = "목표 설정";
       }
     }
-    if (pagePath && canSeePage(pagePath, ctx)) {
+    if (pagePath && canSeePage(pagePath, ctx) && !(ctx.closest && key !== nearest)) {
       push("page", pageTitle || "화면", pagePath);
     }
     push("guide", spec.guideTitle || "안내", guideDocPath(key));

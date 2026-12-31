@@ -176,3 +176,27 @@ test("선생님이 만든 발표의 빈 제목 자리와 본문 문단도 고친
   placed.undo();
   assert.equal(deck.texts()[1], "- 가\n  - 나");
 });
+
+test("발표자 메모를 쪽마다 적고, 새 쪽의 메모도 함께 넣는다. 다시 그린 쪽은 쓰던 메모를 잇는다", async () => {
+  const { deck, desk, view, was } = await open();
+  const [first, second, , last] = view.pages.map(({ id }) => id);
+  const placed = await edit(desk, view, [
+    { op: "notes", page: first, lines: ["인사", "오늘 배울 것"] },
+    { op: "notes", page: second, lines: ["빛부터"] },
+    { op: "redo", page: second, pages: [0] },
+    { op: "insert", after: last, pages: [1] },
+  ], [NEW_PAGE, { ...NEW_PAGE, title: "끝으로", notes: "고마움" }]);
+  assert.equal(placed.skipped, 0);
+  assert.deepEqual(deck.slides.map((_, at) => deck.facts(at).notes), ["인사\n오늘 배울 것", "빛부터", "", "", "고마움"]);
+  assert.equal(desk.view().pages[0].notes, "인사\n오늘 배울 것");
+  same(deck, was, [1]);
+  assert.ok(placed.undo());
+  assert.ok(deck.slides.every((_, at) => !deck.facts(at).notes));
+});
+
+test("새 발표의 메모는 저장한 파일에도 남는다", async () => {
+  const deck = await Deck.outline([]);
+  await new DeckController(deck).insertDraft({ look, pages: PAGES.map((page, at) => ({ ...page, notes: `메모 ${at + 1}` })) }, pictures);
+  const again = await Deck.open(await deck.bytes());
+  assert.deepEqual(again.slides.map((_, at) => again.facts(at).notes), ["메모 1", "메모 2", "메모 3", "메모 4"]);
+});

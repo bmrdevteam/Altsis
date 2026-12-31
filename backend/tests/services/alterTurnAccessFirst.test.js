@@ -20,7 +20,8 @@ jest.mock("../../src/services/alterConversations.js", () => ({
 jest.mock("../../src/alter/policy/chipScope.js", () => ({ lockedChipRefusal: async () => null }));
 jest.mock("../../src/alter/skills/dispatch.js", () => ({ attachApplyConfirmation: jest.fn() }));
 jest.mock("../../src/routes/alterTurnSkill.js", () => ({
-  codeOnlyTurn: () => null, filingFirst: (run) => run, chatAnswer: (_runAs, result) => result,
+  codeOnlyTurn: () => null, quickFirst: async () => ({ result: null, spent: null }),
+  filingFirst: (run) => run, chatOrRead: async (_run, _turn, _args, result) => result, openAsked: (result) => result,
   turnMessage: (_runAs, message) => message,
   resolveTurnSkill: () => ({ skill: "chat", chipSkill: null, customSkillId: null, runAs: "chat" }),
   isKnownTurnSkill: (skill) => ["chat", "agent"].includes(skill),
@@ -39,6 +40,14 @@ const reply = () => {
     res.body = body;
     return res;
   };
+  // 챗봇도 SSE로 답한다
+  res.setHeader = () => {};
+  res.flushHeaders = () => {
+    res.headersSent = true;
+  };
+  res.events = [];
+  res.write = (chunk) => res.events.push(String(chunk));
+  res.end = () => res;
   return res;
 };
 
@@ -67,7 +76,7 @@ test("an allowed turn is saved with only this academy's Alter image attachments"
   const own = { kind: "image", key: "a1/alter/s1/1_x.png" };
   const res = reply();
   await runAlter(request({ attachments: [own, { kind: "image", key: "b2/alter/s1/1_y.png" }] }), res);
-  expect(res.statusCode).toBe(200);
+  expect(res.events.join("")).toContain('event: done\ndata: {');
   expect(mockAssert.mock.invocationCallOrder[0]).toBeLessThan(mockAppend.mock.invocationCallOrder[0]);
   expect(mockAppend.mock.calls[0][0].attachments).toEqual([own]);
 });

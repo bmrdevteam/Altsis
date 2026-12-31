@@ -1,0 +1,107 @@
+$line: 1px solid var(--border-default-color);
+
+.item + .item {
+  border-top: $line;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-image: var(--row-hover-layer);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+}
+
+.name {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.day {
+  flex: none;
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.badge {
+  --tone: var(--accent-3);
+  flex: none;
+  box-sizing: border-box;
+  min-width: 76px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--accent-1);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.good {
+  --tone: var(--status-success);
+}
+
+.warn {
+  --tone: var(--status-warning);
+}
+
+.bad {
+  --tone: var(--status-error);
+}
+
+.plain {
+  color: var(--accent-3);
+}
+
+.body {
+  padding: 0 0 8px;
+  border-top: $line;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px 4px;
+
+  a {
+    text-decoration: none;
+  }
+}
+
+.address {
+  overflow-wrap: anywhere;
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .head {
+    padding: 8px 12px;
+  }
+
+  .actions {
+    padding: 12px 12px 4px;
+  }
+}

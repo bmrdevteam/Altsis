@@ -38,6 +38,15 @@ describe("말하는 시간으로 정한 분량", () => {
     expect(lengthMiss(said, "가".repeat(770))).toEqual({ asked: 1500, real: 770 });
     expect(lengthMiss(said, "가".repeat(1400))).toBeNull();
   });
+  test("「5분쯤 되는 여는 말 대본」도 말하는 시간이고, 함께 부탁한 안내문의 분량은 아니다", () => {
+    const said = "1) 단톡방 안내. 17명\n2) 5분쯤 되는 여는 말 대본. 인사와 약속\n모임은 18시 30분이야";
+    expect(spokenMinutes(said)).toBe(5);
+    expect(spokenNote(said)).toContain("온전한 문장");
+    expect(lengthMiss(said, "가".repeat(700), "여는 말 대본")).toEqual({ asked: 1500, real: 700 });
+    expect(lengthMiss(said, "가".repeat(700), "단톡방 안내")).toBeNull();
+    expect(spokenMinutes("45분 수업 대본 써 줘")).toBe(0);
+    expect(spokenMinutes("모임이 18시 30분으로 바뀌었어. 대본 고쳐 줘")).toBe(0);
+  });
   test("수업 시간이나 회의 시간은 글의 분량이 아니다", () => {
     expect(askedLength("도입 5분, 읽을 거리 10분으로 수업안 써 줘")).toBe(0);
     expect(askedLength("45분 수업안 써 줘")).toBe(0);

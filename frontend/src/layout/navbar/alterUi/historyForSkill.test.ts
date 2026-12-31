@@ -133,6 +133,14 @@ describe("buildHistoryForSkill (AlterPanel에서 옮김)", () => {
     expect(rows[1].content.length).toBe("[이전 평가 결과] ".length + 200);
   });
 
+  it("챗봇에는 마지막 초안이 문서일 때만 그 본문을 싣는다", () => {
+    const doc = (title: string, content: string) => ({ role: "assistant" as const, content: "썼습니다", skill: "chat", draft: { kind: "document", title, content } as never });
+    const rows = buildHistoryForSkill([doc("첫 안내문", "첫 본문"), { role: "user", content: "시험지도" }, doc("쪽지시험", "둘째 본문")], "chat");
+    expect(rows[0].content).not.toContain("첫 본문");
+    expect(rows[2].content).toContain("[작성한 문서「쪽지시험」");
+    expect(rows[2].content).toContain("둘째 본문");
+  });
+
   it.each(ALL_SKILLS)(
     "%s: setup이 있어도 설정 문구가 들어가지 않고 키는 role·content뿐이다",
     (skill) => {
@@ -226,4 +234,11 @@ test("에이전트에는 다른 스킬이 만든 초안이 두 번째 이어 쓴
   );
   expect(rows).toHaveLength(5);
   expect(rows[1].content).toContain("- 세특: 방형구로 조사함");
+});
+
+it("쓰다가 멈춘 답은 쓴 데까지 기록에 남기고, 실패한 답과 그 질문은 뺀다", () => {
+  const ask = (id: string, content: string) => ({ id, role: "user" as const, content, skill: "chat" });
+  const cut = (userMsgId: string, stopped: boolean) => ({ role: "assistant" as const, content: "안내 글", skill: "chat", failure: { userMsgId, stopped, said: "첫째는 줄 세우기예요." } });
+  const rows = buildHistoryForSkill([ask("u1", "활동 추천"), cut("u1", true), ask("u2", "실패한 말"), cut("u2", false)], "chat");
+  expect(rows.map((row) => row.content)).toEqual(["활동 추천", "첫째는 줄 세우기예요.\n[사용자가 여기서 멈춤]"]);
 });

@@ -43,7 +43,7 @@ describe("① 정상", () => {
       title: "상담 주간 안내",
       content: "# 상담 주간\n- 일시: (선생님이 채움)",
     });
-    expect(out.text).toMatch(/^「상담 주간 안내」 .+ 초안을 만들었습니다\.$/);
+    expect(out.text).toMatch(/^「상담 주간 안내」 .+ 초안을 만들었습니다\.\n\n.+비워 둔 칸이 있습니다: 일시\./); // 빈칸은 문서에서 읽어 알린다
     expect(fakeProvider.calls).toHaveLength(1);
   });
 

@@ -55,6 +55,20 @@ export const hintedKeys = (query) => {
 
 const SECTION_MAX_CHARS = 3000;
 
+/** 고를 안내 목록에서 빼는 것: 목차와 설치 문서, 같은 내용을 줄인 문서 */
+const NOT_IN_MENU = ["INDEX.md", "README.md", "getting-started/", "approval-one-pager"];
+/** 제목만으로 무엇이 있는지 모르는 안내에 붙이는 말. 「졸업 학점」을 물어도 「목표」를 고르지 못했고, 「AI 대화 보관 기간」에는 개인정보 안내를 골랐다. */
+const MENU_NOTES = {
+  "user-guide/goals.md": "(내 수강 학점·평가·할 일 현황)",
+  "admin-guide/ai-settings.md": "(AI 기능 켜고 끄기·AI 대화 보관 기간 정하기)",
+  "user-guide/alter.md": "(대화 찾기·지우기·보관)",
+};
+const GUIDE_PIECES = 4;
+/** 고른 안내를 읽는 한도(글자). 이 안에 들면 통째로, 넘으면 첫머리와 맞는 조각만 */
+const GUIDE_READ_CHARS = 9000;
+const PIECE_CHARS = 1200;
+const withoutPictures = (raw) => String(raw || "").replace(/^!\[[^\]]*\]\([^)]*\)\n+/gm, "").trim();
+
 /**
  * 조각이 걸친 ## 절 전체를 찾는다. 글자 수로 자른 조각은 "1단계~5단계" 같은 단계 안내를
  * 중간에서 끊어, 4단계만 받은 모델이 어디로 들어가는지(1단계)를 모른 채 답했다(2026-12-11 실측).
@@ -236,10 +250,11 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
     perDoc,
     wholeSections = false,
     locale,
+    only,
   } = {}) => {
     const topK = limit ?? PROMPT_LIMITS.CHAT_RETRIEVE_CHUNK_LIMIT ?? 6;
     const maxPerDoc = perDoc ?? PROMPT_LIMITS.CHAT_RETRIEVE_PER_DOC ?? 3;
-    const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
+    const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr }).filter((key) => !only || only.includes(key)); // only: 이 문서들에서만
     if (keys.length === 0) return [];
 
     // 낱말 줄기("초안을"→"초안")로 찾고, 드문 낱말에 무게를 더 준다.
@@ -286,8 +301,36 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
     return picked;
   };
 
-  return { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide };
+  const menuKeys = (auth, schoolMgr) =>
+    guideKeysForAuth(auth, { isSchoolManager: schoolMgr }).filter((key) => !NOT_IN_MENU.some((part) => key.includes(part)));
+
+  /** 고를 수 있는 안내의 제목. 모델이 이 가운데서 읽을 것을 고른다(services/alterChatGuide.js). */
+  const guideMenu = ({ auth, isSchoolManager: schoolMgr } = {}) =>
+    menuKeys(auth, schoolMgr).map((key) => ({ key, title: `${titleFromGuideMarkdown(DOCS[key], key)}${MENU_NOTES[key] || ""}` }));
+
+  /**
+   * 고른 안내에서 읽을 곳: 짧으면 통째로, 길면 첫머리(누가·가는 길)와 물음에 맞는 조각. 제목이 목록에 없으면 전체에서 찾는다.
+   * @param {{ titles?: string[], query?: string, auth?: string, isSchoolManager?: boolean, locale?: string }} [opts]
+   */
+  const readGuides = ({ titles = [], query = "", auth, isSchoolManager: schoolMgr, locale } = {}) => {
+    const menu = guideMenu({ auth, isSchoolManager: schoolMgr });
+    const only = titles.map((said) => (menu.find((one) => one.title === said) || menu.find((one) => one.title.includes(said) || said.includes(one.title)))?.key).filter(Boolean);
+    if (!only.length) return retrieveAlterGuide({ query, auth, isSchoolManager: schoolMgr, locale, limit: GUIDE_PIECES });
+    const room = Math.floor(GUIDE_READ_CHARS / only.length);
+    return only.flatMap((key) => {
+      const { lang, raw } = variantsOf(key, locale)[0];
+      const title = titleFromGuideMarkdown(raw, key);
+      const text = withoutPictures(raw);
+      if (text.length <= room) return [{ key, title, content: text, index: 0 }]; // 말이 달라도(출결·출석) 빠지지 않게 통째로
+      const pieces = Math.max(1, Math.floor(room / PIECE_CHARS) - 1);
+      const found = retrieveAlterGuide({ query, auth, isSchoolManager: schoolMgr, locale, limit: pieces, perDoc: pieces, only: [key] });
+      const intro = corpusForKeys([key], locale).find((chunk) => chunk.index === 0 && chunk.lang === lang);
+      return [{ key, title: `${title} · 조각 1`, content: intro.text, index: 0 }, ...found.filter((hit) => hit.index !== 0)];
+    });
+  };
+
+  return { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide, guideMenu, readGuides };
 };
 
 const shipped = createGuideSearch({ docs: guideBundle.GUIDE_DOCS, localized: guideBundle.GUIDE_DOCS_BY_LOCALE });
-export const { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide } = shipped;
+export const { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide, guideMenu, readGuides } = shipped;

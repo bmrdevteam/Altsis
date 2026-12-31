@@ -141,6 +141,7 @@
       "contentPlaceholder": "Write the guide in Markdown.",
       "aiHint": "A study chatbot students talk to only in this item. Give it instructions and references and it answers within them. Conversations appear in the response records.",
       "aiPlaceholder": "Write the chatbot instructions in Markdown.",
+      "withoutAi": "What students not using AI do instead",
       "responseHint": "A template pre-filled for respondents. Mark the spots Alter should fill with brackets ending in 「작성」, like <c>(작성)</c>, <c>(본문 작성)</c>, <c>(금액 작성)</c>. (Also accepted: <c>(이곳에 입력하세요.)</c>) Keep the skeleton such as tables and logos, and change only the blanks.",
       "responsePlaceholder": "Write the response template in Markdown."
     },
@@ -952,6 +953,32 @@
     },
     "storageNote": "This app's private storage. Put the file id in the screen instead of an address; previews open with a short signed address."
   },
+  "aiUse": {
+    "title": "AI use",
+    "hint": "Shown in students' activity list and response screen. If not allowed, Alter and the AI chatbot stay closed for students while they work on this activity.",
+    "level": {
+      "free": "Allowed",
+      "part": "Partly",
+      "none": "Not allowed"
+    },
+    "tag": {
+      "free": "AI allowed",
+      "part": "AI partly allowed",
+      "none": "AI not allowed"
+    },
+    "can": "Where AI is OK",
+    "place": {
+      "search": "Finding sources",
+      "ideas": "Brainstorming",
+      "spelling": "Spelling",
+      "translate": "Translation"
+    },
+    "own": "Where AI is not OK",
+    "canLine": "AI is OK for: {{places}}",
+    "ownLine": "Do it yourself: {{text}}",
+    "report": "Ask where AI was used",
+    "reportField": "Where and how I used AI"
+  },
   "aiChat": {
     "uploadingName": "{{name}} (uploading…)",
     "removeAria": "Remove {{name}}",
@@ -984,6 +1011,10 @@
     "turnsOne": "{{n}} turn",
     "turnsMany": "{{n}} turns",
     "noTurns": "No chat yet.",
+    "withoutAi": "Done without AI",
+    "expired": "Chat deleted after the retention period",
+    "withoutAiTitle": "Without AI",
+    "withoutAiEmpty": "Do this activity without AI.",
     "skillAria": "Skills",
     "feedback": "Feedback",
     "feedbackAttachBlock": "Files cannot be attached to feedback. Remove the attachment, then send.",
@@ -1323,12 +1354,14 @@
       "parenOne": " ({{n}} pt)",
       "parenMany": " ({{n}} pts)",
       "levelsAria": "{{title}} levels",
-      "score": "Score: {{score}}",
       "overall": "Overall"
     },
     "preview": {
       "failed": "Could not load the preview. Download it to view.",
       "download": "Download",
+      "full": "Full view",
+      "exitFull": "Exit full view",
+      "close": "Close",
       "loading": "Loading…",
       "unsupported": "This file cannot be shown in the browser. Download it."
     },

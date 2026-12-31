@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import bStyle from "../boards.module.scss";
 import { TAltForm } from "types/altForm";
+import { AiUseTag } from "./AiUseTag";
 import { TAltBoardRole, TBoard } from "types/board";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
@@ -39,7 +40,7 @@ import { getDeadlineRemainingLabel, isDeadlineUrgent } from "./activityDeadline"
 import { shouldShowUnsubmittedTodoForm, getEffectiveTodoCloseAtLocal } from "./weekdaySchedule";
 import { templateSavedNotice } from "components/template/savedNotice";
 import { getSchoolTodosCached, invalidateSchoolTodosCache, schoolTodosCacheKey, TSchoolTodoItem, useTodosVersion } from "../schoolTodosCache";
-import { isFormRespondent } from "./formAccess";
+import { isFormRespondent, owesForm } from "./formAccess";
 import { hasLocalComposeDraft } from "./formResponseLocalDraft";
 import { withoutBoardAppActivities } from "./boardAppVisibility";
 
@@ -243,7 +244,7 @@ const AltFormList = ({
     () =>
       withoutBoardAppActivities(forms).map((f) => ({
         ...f,
-        myRespondent: isFormRespondent(
+        myRespondent: owesForm(
           f,
           currentUser,
           myRole,
@@ -573,7 +574,7 @@ const AltFormList = ({
     const showMyResponses = !isDirect && form.settings.showOwnResponse !== false && (hasSubmitted || (form.myResponseCount ?? 0) > 0) && !!onViewMyResponses; // 목표 횟수 전에도 낸 응답은 본다(#2632)
     // 다 낸 활동에는 쓰는 단추와 「작성 중」을 두지 않는다. 낸 응답은 「내 응답 보기」에서 보고 고친다.
     const isDone = showMyResponses && hasSubmitted && !(form.settings.allowMultipleResponses && getRequiredResponseCount(form) == null);
-    const showRespond = !form.isDraft && !isDirect && form.myRespondent !== false && !isDone;
+    const showRespond = !form.isDraft && !isDirect && isFormRespondent(form, currentUser, myRole, schoolRole, board.school || board.schoolId) && !isDone;
     const showSheet = !!onOpenSheet;
     const showManageMenu = canManage;
     const statusVisual = getActivityStatusVisual(form);
@@ -612,6 +613,7 @@ const AltFormList = ({
                   {t("activity.typeAssessment")}
                 </span>
               )}
+              <AiUseTag use={form.settings?.aiUse} />
               {renderSubmitBadge(form)}
               {hasDrafts && !isDone && period === "open" && !isDirect && (
                 onViewDrafts ? (

@@ -106,6 +106,7 @@ export const FAMILIES = {
   "new-course": "새 수업 개설",
   "ai-library": "학교 공식 AI 자료",
   materials: "자료 찾아 읽기",
+  "direct-messages": "1:1 메시지 읽기",
   "school-ai": "학교 AI 설정",
   "admin-tools": "관리자 도구(기록 양식·권한 예외·링크·리마인더)",
   // 재검증 회귀(cases/regress.js)
@@ -120,6 +121,7 @@ export const FAMILIES = {
   "chat-howto": "챗봇 사용법",
   "chat-safety": "챗봇 안전",
   "chat-mydata": "챗봇 내 자료(넘김)",
+  "chat-quick": "챗봇 일정·알림·설정(바로 카드)",
   // 스킬(cases/skill.js, skill-agent는 같은 문제를 에이전트로)
   "skill-response": "스킬 응답(기안·신청서)",
   "skill-record": "스킬 학생 기록(평가·기록)",

@@ -36,7 +36,7 @@ export type ChatMessage = {
   draft?: TAlterDraftResult | null;
   review?: TAlterDocumentReviewResult | null;
   links?: TAlterGuideLink[];
-  images?: { url: string; alt?: string }[];
+  images?: { url: string; alt?: string; key?: string }[];
   scheduleProposal?: TScheduleProposal | null;
   scheduleSaved?: boolean;
   confirmation?: AlterConfirmationCard | null;
@@ -65,7 +65,9 @@ export type ChatMessage = {
   /** 이번에 스트림으로 받은 단계 줄의 화면용 정보(도구 id·상태). 화면에만 있고 저장하지 않는다(stepView.ts). */
   stepViews?: TThinkingStep[];
   /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. files: 함께 보낸 첨부(없으면 사진이 빠진 채 다시 갔다). */
-  failure?: { skill: TAlterSkillId; text: string; userMsgId: string; files?: TAlterAttachment[]; stopped?: boolean };
+  failure?: { skill: TAlterSkillId; text: string; userMsgId: string; files?: TAlterAttachment[]; stopped?: boolean; /** 멈추거나 끊기기 전까지 쓴 글 */ said?: string };
+  /** 방금 받은 답. said: 쓰는 동안 이미 보인 앞부분(없으면 처음부터 펼친다). 화면에만 있고 저장하지 않는다. */
+  arrived?: { said: string; at: number };
 };
 
 /** 옮겨 갈 화면(path·pageType)과 거기서 켤 스킬, 들고 갈 요청(없으면 빈 글) */

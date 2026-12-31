@@ -18,6 +18,9 @@ export type TAlterSetupOptionKey =
   | "deckMood"
   | "deckPictures"
   | "sheetPlace"
+  | "imageStyle"
+  | "imageRatio"
+  | "imageUse"
   | "look"
   | "shape"
   | "basis"
@@ -73,6 +76,7 @@ export const SETUP_CARD_TITLE: Record<ActivePrepKind, string> = {
   deck: "발표",
   sheet: "시트",
   site: "홈페이지",
+  image: "이미지",
   "assessment-grade": "채점 초안",
 };
 
@@ -81,7 +85,7 @@ export const setupCardTitle = (prepKind: ActivePrepKind) => i18n.t(`alter:setupT
 
 /** 시작 단추에 보이는 말. 무엇을 쓰는지는 바로 옆 이름에 있다. */
 export const setupGoName = (prepKind: ActivePrepKind) => {
-  if (prepKind === "search" || prepKind === "deck" || prepKind === "sheet" || prepKind === "site" || prepKind === "form" || prepKind === "activity") return i18n.t(prepKind === "search" ? "alter:setup.go.search" : "alter:setup.go.make");
+  if (prepKind === "search" || prepKind === "deck" || prepKind === "sheet" || prepKind === "site" || prepKind === "image" || prepKind === "form" || prepKind === "activity") return i18n.t(prepKind === "search" ? "alter:setup.go.search" : "alter:setup.go.make");
   if (prepKind === "document-review") return i18n.t("alter:setup.go.review");
   return i18n.t(prepKind === "assessment-grade" ? "alter:setup.go.grade" : "alter:setup.go.write");
 };
@@ -100,6 +104,7 @@ export const PREP_KIND_SKILL: Record<ActivePrepKind, TAlterSkillId> = {
   deck: "deck-draft",
   sheet: "sheet-draft",
   site: "site-draft",
+  image: "image-draft",
   "assessment-grade": "assessment-grade",
 };
 
@@ -108,7 +113,7 @@ export const prepRequiresInput = (
   prepKind: PrepKind,
   writeMode?: string
 ): boolean => {
-  if (prepKind === "syllabus" || prepKind === "search" || prepKind === "deck" || prepKind === "sheet" || prepKind === "site") return true;
+  if (prepKind === "syllabus" || prepKind === "search" || prepKind === "deck" || prepKind === "sheet" || prepKind === "site" || prepKind === "image") return true;
   if (
     prepKind === "document" ||
     prepKind === "form-response" ||
@@ -168,7 +173,7 @@ export type ComposerAction = "none" | "send" | "startPrep" | "askChat" | "refine
  */
 const REFINES_RESULT: Partial<Record<string, TAlterSkillId>> = {
   "form-response": "agent", evaluation: "agent", archive: "agent", activity: "agent",
-  syllabus: "syllabus-draft", document: "document-draft", sheet: "sheet-draft", deck: "deck-draft", site: "site-draft",
+  syllabus: "syllabus-draft", document: "document-draft", sheet: "sheet-draft", deck: "deck-draft", site: "site-draft", image: "image-draft",
 };
 /** 결과 뒤에 이어 쓴 말을 받을 스킬. 그 결과를 고치는 길이 없으면 챗봇이다. 수업 계획에 묻기만 한 말은 계획을 다시 쓰지 않고 에이전트가 답한다. */
 export const followUpSkill = (prepKind: StartGateInput["prepKind"], text = ""): TAlterSkillId =>

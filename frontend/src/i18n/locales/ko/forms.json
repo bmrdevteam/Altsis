@@ -141,6 +141,7 @@
       "contentPlaceholder": "마크다운으로 안내문을 작성하세요.",
       "aiHint": "학생이 이 항목에서만 대화하는 학습 챗봇입니다. 지침과 참고 자료를 넣으면 그 범위 안에서 답합니다. 대화는 응답 기록에서 확인할 수 있습니다.",
       "aiPlaceholder": "챗봇 지침을 마크다운으로 작성하세요.",
+      "withoutAi": "AI를 쓰지 않는 학생이 할 일",
       "responseHint": "응답자에게 미리 채워지는 템플릿입니다. Alter가 채울 자리는 <c>(작성)</c>, <c>(본문 작성)</c>, <c>(금액 작성)</c>처럼 괄호 안이 「작성」으로 끝나게 표시하세요. (호환: <c>(이곳에 입력하세요.)</c>) 표·로고 등 골격은 그대로 두고 칸만 바꾸면 됩니다.",
       "responsePlaceholder": "응답 템플릿을 마크다운으로 작성하세요."
     },
@@ -952,6 +953,32 @@
     },
     "storageNote": "이 앱의 비공개 저장소입니다. 화면에는 주소 대신 파일 id를 넣고, 미리보기는 짧은 서명 주소로 엽니다."
   },
+  "aiUse": {
+    "title": "AI 사용",
+    "hint": "학생의 활동 목록과 작성 화면에 보입니다. 불허면 이 활동을 쓰는 동안 학생의 Alter와 AI 챗봇이 닫힙니다.",
+    "level": {
+      "free": "허용",
+      "part": "일부",
+      "none": "불허"
+    },
+    "tag": {
+      "free": "AI 허용",
+      "part": "AI 일부",
+      "none": "AI 불허"
+    },
+    "can": "쓸 수 있는 곳",
+    "place": {
+      "search": "자료 찾기",
+      "ideas": "생각 넓히기",
+      "spelling": "맞춤법",
+      "translate": "번역"
+    },
+    "own": "쓰면 안 되는 곳",
+    "canLine": "써도 돼요: {{places}}",
+    "ownLine": "스스로 해요: {{text}}",
+    "report": "AI를 쓴 곳 적기",
+    "reportField": "AI를 쓴 곳과 방법"
+  },
   "aiChat": {
     "uploadingName": "{{name}} (업로드 중…)",
     "removeAria": "{{name}} 제거",
@@ -984,6 +1011,10 @@
     "turnsOne": "대화 {{n}}턴",
     "turnsMany": "대화 {{n}}턴",
     "noTurns": "아직 대화가 없습니다.",
+    "withoutAi": "AI 없이 함",
+    "expired": "보관 기간이 지나 지운 대화",
+    "withoutAiTitle": "AI 없이 하기",
+    "withoutAiEmpty": "이 활동은 AI 없이 합니다.",
     "skillAria": "스킬",
     "feedback": "피드백",
     "feedbackAttachBlock": "피드백에는 파일을 첨부할 수 없습니다. 첨부를 제거한 뒤 보내 주세요.",
@@ -1323,12 +1354,14 @@
       "parenOne": " ({{n}}점)",
       "parenMany": " ({{n}}점)",
       "levelsAria": "{{title}} 수준",
-      "score": "점수: {{score}}",
       "overall": "총평"
     },
     "preview": {
       "failed": "미리보기를 불러오지 못했습니다. 다운로드로 확인하세요.",
       "download": "다운로드",
+      "full": "전체 보기",
+      "exitFull": "작게 보기",
+      "close": "닫기",
       "loading": "불러오는 중…",
       "unsupported": "이 파일은 브라우저에서 바로 볼 수 없습니다. 다운로드하세요."
     },

@@ -2,6 +2,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { exemplarKind } from "../../src/alter/core/exemplars.js";
 import { hangulAmount } from "../../src/utils/hangulAmount.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -30,7 +31,7 @@ test.each(ALL)("%s: 이름, 좋은 까닭, 지어낸 이름이 있고 표의 칸
 
 test.each(ALL)("%s: 날짜와 요일이 맞다", (id, one) => {
   const found = [...JSON.stringify(one.content).matchAll(/(\d{1,2})(?:\. |월 )(\d{1,2})(?:\.|일)\((.)\)/g)];
-  if (!["worksheet", "exam", "reading"].includes(id)) expect(found.length).toBeGreaterThan(0);
+  if (!["worksheet", "exam", "reading", "rubric"].includes(id)) expect(found.length).toBeGreaterThan(0);
   found.forEach(([text, month, day, weekday]) => {
     expect([text, "일월화수목금토"[new Date(Date.UTC(2026, month - 1, day)).getUTCDay()]]).toEqual([text, weekday]);
   });
@@ -52,6 +53,44 @@ test("설문의 응답 수는 모두 44명이고 긍정 응답의 비율이 맞�
   });
 });
 
+test("채점 기준표는 배점의 합이 만점이고, 칸마다 점수가 있으며, 채점한 예와 가장 낮은 점수의 셈이 맞다", () => {
+  const { blocks, meta } = byId.rubric.content;
+  const rows = tableWith("rubric", "잘함");
+  const cells = rows.map((row) => row.slice(1).map((cell) => num(cell.match(/^\*\*(\d+)점\*\*/)[1])));
+  expect(cells.map((row) => row[0])).toEqual(rows.map((row) => num(row[0].split("\n")[1])));
+  expect(sum(cells.map((row) => row[0]))).toBe(num(meta[1]));
+  const text = JSON.stringify(blocks);
+  expect(text).toContain(`가장 낮은 점수는 ${sum(cells.map((row) => row.at(-1)))}점`);
+  const [how, total] = blocks.find((block) => block.kind === "note").lines[1].split("=");
+  const marks = how.split("+").map(num);
+  expect(marks.every((mark, i) => cells[i].includes(mark))).toBe(true);
+  expect(sum(marks)).toBe(num(total));
+});
+
+test("인수인계서는 하고 있는 일의 기한이 이른 차례이고, 앞머리의 기한과 수가 표와 같다", () => {
+  const { blocks } = byId.handover.content;
+  const rows = tableWith("handover", "기한");
+  const days = rows.map((row) => row[3].match(/\d+/g).map(Number)).map(([month, day]) => month * 100 + day);
+  expect([...days].sort((a, b) => a - b)).toEqual(days);
+  const lead = [...blocks[0].text.matchAll(/(\d+)월 (\d+)일/g)].map(([, month, day]) => Number(month) * 100 + Number(day));
+  expect(lead).toEqual([days[0], days.at(-1)]);
+  expect(rows[2][1]).toContain("7명 가운데 5명");
+  expect(JSON.stringify(blocks)).toContain("계약서 5장");
+});
+
+test.each([
+  ["동아리 담당자 인수인계서 초안 써 줘", "handover"],
+  ["방송 장비 매뉴얼 만들어 줘", "manual"],
+  ["과학 탐구 보고서 채점 기준표 만들어 줘", "rubric"],
+  ["토론 수업에 쓸 루브릭 짜 줘", "rubric"],
+  ["수행평가 채점 기준표 만들어 줘. 10점 만점", "rubric"],
+  ["수행평가 안내문 써 줘. 채점 기준표도 넣어서", "task"],
+  ["수행평가 계획 세워 줘. 채점 기준표까지", "assessment-plan"],
+  ["시험지 다섯 문항이랑 채점 기준표", "exam"],
+])("채점 기준표를 가른다: %s", (said, kind) => {
+  expect(exemplarKind(said)).toBe(kind);
+});
+
 test("평가 계획은 비율이 100, 요소 배점의 합이 그 평가의 점수, 점수 예의 합이 맞다", () => {
   const { blocks } = byId["assessment-plan"].content;
   const shares = tableWith("assessment-plan", "비율").map((row) => num(row[1]));
@@ -65,6 +104,45 @@ test("평가 계획은 비율이 100, 요소 배점의 합이 그 평가의 점�
   });
   const [record, essay, circuit, exam, , part, total] = blocks.find(({ title }) => title === "점수를 더하는 예").lines[0].match(/\d+/g).map(Number);
   expect([exam * 0.3, record + essay + circuit + part]).toEqual([part, total]);
+});
+
+test("여러 번 모이는 계획은 회차마다 90분이고, 두 주 간격이며, 예산의 곱과 합이 총액과 맞다", () => {
+  const steps = tableWith("series-plan", "회차");
+  steps.forEach((row) => expect(sum([...row[1].matchAll(/(\d+)분(?= →|$)/g)].map((hit) => Number(hit[1])))).toBe(90));
+  const days = steps.map((row) => row[0].match(/(\d+)\. (\d+)\./).slice(1).map(Number)).map(([month, day]) => Date.UTC(2026, month - 1, day) / 86400000);
+  days.slice(1).forEach((day, i) => expect(day - days[i]).toBe(14));
+  const rows = tableWith("series-plan", "셈");
+  const total = num(rows.at(-1)[2]);
+  rows.slice(0, -1).forEach((row) => expect(row[1].split("×").map(num).reduce((all, one) => all * one, 1)).toBe(num(row[2])));
+  expect(sum(rows.slice(0, -1).map((row) => num(row[2])))).toBe(total);
+  expect((num(rows[4][2]) / total) * 100).toBe(16);
+});
+
+test.each([
+  ["텃밭 동아리 운영 계획서 써 줘", "series-plan"],
+  ["방과후학교 운영 계획서 써 줘", "series-plan"],
+  ["동아리 발표회 행사 계획서 써 줘", "event-plan"],
+])("여러 번 모이는 계획을 하루 행사와 가른다: %s", (said, kind) => {
+  expect(exemplarKind(said)).toBe(kind);
+});
+
+test("이용 규칙은 규칙의 수, 태블릿과 학생의 수가 글과 표에서 같다", () => {
+  const text = JSON.stringify(byId.rules.content);
+  expect(tableWith("rules", "까닭")).toHaveLength(5);
+  expect(text).toContain("다섯 가지");
+  expect(num(text.match(/학생 (\d+)명/)[1])).toBe(num(text.match(/태블릿은 (\d+)대/)[1]) * 2);
+  expect(text).toContain("24대가 모두 꽂혔는지");
+  expect(byId.rules.content.blocks.find(({ kind }) => kind === "list").items).toHaveLength(3);
+});
+
+test.each([
+  ["학급 규칙 써 줘", "rules"],
+  ["도서관 운영 규정 써 줘", "rules"],
+  ["과학실 안전 수칙 만들어 줘", "rules"],
+  ["운영 규정 개정 안건 설명 자료 만들어 줘", "agenda"],
+  ["학급 규칙 정하는 수업 지도안 짜 줘", "lesson-plan"],
+])("규칙을 가른다: %s", (said, kind) => {
+  expect(exemplarKind(said)).toBe(kind);
 });
 
 test("품의서는 수량과 단가를 곱한 값, 합계와 한글 금액, 수량의 근거가 맞다", () => {
@@ -197,4 +275,25 @@ test("프로젝트 계획은 차시가 8개이고, 차시마다 하는 일의 �
   const lessons = tableWith("project-plan", "남는 것").filter(([name]) => name.includes("차시"));
   expect(lessons.map(([name]) => num(name.split("\n")[0]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   lessons.forEach(([name, , work]) => expect([name, sum([...work.matchAll(/(\d+)분/g)].map((hit) => Number(hit[1])))]).toEqual([name, 45]));
+});
+
+test.each([
+  ["중1 과학 45분 지도안 짜 줘", "lesson-plan"],
+  ["교수학습과정안 만들어 줘", "lesson-plan"],
+  ["광합성 쪽지시험 5문항 만들어 줘", "exam"],
+  ["업무 인수인계서 써 줘", "handover"],
+  ["출장비 정산 보고 써 줘", "settlement"],
+  ["학부모 안내장 만들어 줘", "parent-letter"],
+  ["생활지도 안내문 만들어 줘", "notice"],
+  ["교육과정 안내문 써 줘", "notice"],
+])("같은 서류를 부르는 다른 이름에도 견본이 붙는다: %s", (request, kind) => {
+  expect(exemplarKind(request)).toBe(kind);
+});
+
+test("단원 평가지는 서술형마다 만점 답안이 있고, 그 답에 채점 단계의 수가 들어 있다", () => {
+  const samples = Object.fromEntries(tableWith("exam", "만점을 받는 답의 예"));
+  const steps = tableWith("exam", "이렇게 썼으면");
+  expect(Object.keys(samples)).toEqual([...new Set(steps.map(([item]) => item))]);
+  steps.forEach(([item, step]) => (step.replace(/\(.*?\)|(고체 |^)[AB]/g, "").match(/\d+(\.\d+)?(?! ?점)/g) || []).forEach((value) => expect(samples[item]).toContain(value)));
+  expect(samples["9-(1)"]).toContain(`${60 - 32} g`);
 });

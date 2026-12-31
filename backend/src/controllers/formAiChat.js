@@ -8,8 +8,8 @@ import { boardAccess } from "../services/boardAccess.js";
 import { resolveBoardAiSeason } from "../services/boardAiSeason.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import {
+  assertFormAiChatOpen,
   assertFormAiChatUploadAllowed,
-  assertFormAiInfrastructure,
   deleteFormAiChatSession,
   listFormAiChatMessages,
   listFormAiChatSessions,
@@ -17,6 +17,7 @@ import {
 } from "../services/formAiChat.js";
 import { receiveAlterAttachment } from "../services/aiAlterPublic.js";
 import { schoolPlace } from "../services/seasonAiAccess.js";
+import { withExpiry } from "../services/aiChatRetention.js";
 import { FIELD_REQUIRED } from "../messages/index.js";
 import { fail } from "../messages/sentences.js";
 
@@ -67,11 +68,13 @@ export const uploadAttachment = async (req, res) => {
       req.query.season || req.body?.season
     );
     const school = await loadSchool(req.user.academyId, board);
-    await assertFormAiInfrastructure({
+    await assertFormAiChatOpen({
       academyId: req.user.academyId,
+      form,
       user: req.user,
       season,
       school,
+      viewer,
       checkQuota: true,
     });
 
@@ -169,7 +172,7 @@ export const listSessions = async (req, res) => {
       fieldId: req.query.fieldId,
       rowId: req.query.row,
     });
-    return res.status(200).send({ sessions });
+    return res.status(200).send({ sessions: await withExpiry(req.user.academyId, board.school, "formChat", sessions) });
   } catch (err) {
     return sendServiceError(res, err);
   }

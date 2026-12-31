@@ -629,13 +629,9 @@
     "teamRoom": "Team room",
     "addRoom": "+ Create team room",
     "messageTo": "Message {{name}}",
-    "dmLoading": "Loading conversation...",
-    "toGroup": "Back to group chat",
-    "dmStart": "Start a conversation with {{name}}!",
     "deleted": "This message was deleted",
     "cancel": "Cancel",
     "uploading": "Uploading...",
-    "dmPlaceholder": "Message {{name}}...",
     "thread": {
       "sendFailed": "Could not send the reply. Try again shortly.",
       "title": "Thread",

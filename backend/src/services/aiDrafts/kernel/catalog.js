@@ -80,6 +80,12 @@ export const SKILL_CATALOG = {
     description: "스타일을 입힌 홈페이지를 만들고 고칩니다",
     profile: "siteDraft",
   },
+  [SKILL_IDS.IMAGE_DRAFT]: {
+    id: SKILL_IDS.IMAGE_DRAFT,
+    name: "이미지",
+    description: "그림체와 비율을 골라 그림 한 장을 그립니다",
+    profile: "imageDraft",
+  },
   [SKILL_IDS.ASSESSMENT_GRADE]: {
     id: SKILL_IDS.ASSESSMENT_GRADE,
     name: "채점",

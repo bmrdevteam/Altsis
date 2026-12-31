@@ -41,6 +41,8 @@ const platformSmtpSchema = mongoose.Schema(
  * @prop {string} aiImageProvider - 그림 AI(gemini | openai | none). 비면 글 AI를 따른다
  * @prop {string} aiImageApiKey - 그림용 키. API로 조회할 수 없다
  * @prop {Object} emailSmtp - 비밀번호는 API로 조회할 수 없다
+ * @prop {Object} serviceKeys - 외부 서비스 키(services/serviceKeys/catalog.js). 환경 변수 이름마다 감싼 값 하나. API로 조회할 수 없다
+ * @prop {Object} serviceKeyDates - 서비스마다 { changeOn: 바꿀 날 "YYYY-MM-DD", noticed: 마지막으로 알린 단계 }
  * @prop {{ home?: Object, start?: Object }} front - Altsis 첫 페이지와 도입에 보일 홈페이지. 없으면 앱에 든 것
  */
 const platformSettingSchema = mongoose.Schema(
@@ -56,6 +58,8 @@ const platformSettingSchema = mongoose.Schema(
     aiImageProvider: { type: String, enum: ["", "gemini", "openai", "none"], default: "" },
     aiImageApiKey: { type: String, select: false },
     emailSmtp: { type: platformSmtpSchema, select: false },
+    serviceKeys: { type: mongoose.Schema.Types.Mixed, select: false },
+    serviceKeyDates: { type: mongoose.Schema.Types.Mixed },
     front: { home: { type: frontSiteSchema }, start: { type: frontSiteSchema } },
   },
   { timestamps: true }

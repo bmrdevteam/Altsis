@@ -12,15 +12,18 @@ import Loading from "../components/loading/Loading";
 import Content from "./layout/Content";
 import Header from "./layout/Header";
 import Sidebar from "./layout/sidebar/Sidebar";
+import { useAppNavigate } from "hooks/useAppNavigate";
 import useNarrow from "hooks/useNarrow";
 import InlineToolbar from "./layout/InlineToolbar";
 import EditorToast from "./layout/EditorToast";
+import SaveConflictPopup from "./layout/SaveConflictPopup";
 
 type Props = { id: string };
 
 function Editor(props: Props) {
   const { FormAPI, source } = useEditorSource();
   const { currentUser } = useAuth();
+  const navigate = useAppNavigate();
   const mode = useEditorStore((s) => s.mode);
   const sidebarOpen = useEditorStore((s) => s.sidebarOpen);
   const setSidebarOpen = useEditorStore((s) => s.setSidebarOpen);
@@ -55,8 +58,17 @@ function Editor(props: Props) {
   const narrow = useNarrow();
   useEffect(() => setSidebarOpen(!narrow), [narrow, setSidebarOpen]);
 
+  /** 양식을 열지 못하면 빈 편집 화면에 두지 않고 온 곳으로 돌아간다. */
+  const leave = () => (source ? source.onBack() : navigate("/admin/forms"));
+
   useEffect(() => {
-    loadForm(props.id, FormAPI);
+    let gone = false;
+    loadForm(props.id, FormAPI).then((opened) => {
+      if (!opened && !gone) leave();
+    });
+    return () => {
+      gone = true;
+    };
   }, [props.id]);
 
   useEditorShortcuts(FormAPI);
@@ -78,6 +90,7 @@ function Editor(props: Props) {
       </div>
       {mode === "edit" && <InlineToolbar />}
       <EditorToast />
+      <SaveConflictPopup />
     </div>
   );
 }

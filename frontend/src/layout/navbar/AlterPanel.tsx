@@ -1,5 +1,5 @@
 import useDriveAttach from "components/drive/attach/useDriveAttach";
-import { ALTER_FILE_ACCEPT, isAcceptedAlterFile, isAlterFileName } from "utils/alterFiles";
+import { ALTER_ANY_ACCEPT, ALTER_IMAGE_ACCEPT, isAcceptedAlterFile, isAlterFileName } from "utils/alterFiles";
 import i18n from "i18n";
 import {
   ClipboardEvent,
@@ -42,6 +42,10 @@ import OwnMessage from "./alterUi/OwnMessage";
 import { ToneEnd, toneClass } from "./alterUi/ToneCard";
 import tone from "./alterUi/ToneCard.module.scss";
 import WorkingCard from "./alterUi/WorkingCard";
+import LiveTurn from "./alterUi/LiveTurn";
+import { cutForDrawing } from "./alterUi/liveCut";
+import { createLiveTurn } from "./alterUi/liveTurn";
+import { useFollowScroll } from "./alterUi/useFollowScroll";
 import OriginalText, { WithOriginal } from "./alterUi/OriginalText";
 import AskCard from "./alterUi/AskCard";
 import { screenLabel } from "./alterUi/screenLabel";
@@ -61,7 +65,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askAnswerShown, askAnswerText, askCardOf, askedBefore, listPreviewShown, splitAskQuestion, withoutAskHistory } from "./alterUi/askCard";
+import { askAnswerShown, askAnswerText, askCardOf, askedBefore, listPreviewShown, splitAskQuestion, staysInChat, withoutAskHistory } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -84,6 +88,7 @@ import useSourceAutoPut from "./alterUi/useSourceAutoPut";
 import useOpenSourceSkill, { agentKeepsOut } from "./alterUi/useOpenSourceSkill";
 import useDeckPrep from "./alterUi/useDeckPrep";
 import useSheetPrep from "./alterUi/useSheetPrep";
+import useImagePrep from "./alterUi/useImagePrep";
 import useSetupPicks from "./alterUi/useSetupPicks";
 import useSitePrep from "./alterUi/useSitePrep";
 import { isBlankPage } from "./alterUi/shapes";
@@ -91,9 +96,11 @@ import { PREP_KIND_SKILL } from "./alterUi/setupCard";
 import useLookPrep from "./alterUi/useLookPrep";
 import { documentMarkdown, styledBase } from "./alterUi/styledDocument";
 import useHandoff from "./alterUi/useHandoff";
-import useOpenScreen from "./alterUi/useOpenScreen";
+import useOpenScreen, { heldText } from "./alterUi/useOpenScreen";
+import useWayBack from "./alterUi/useWayBack";
+import useRunningCard from "./alterUi/useRunningCard";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
-import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
+import OutcomeLine, { outcomeLineText } from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
   TBoardLike,
   TPendingDraftApply,
@@ -117,9 +124,11 @@ import {
 } from "./alterUi/sendFailure";
 import useAPIv2 from "hooks/useAPIv2";
 import { isEmptyEval } from "utils/evaluationCsv";
+import { batchKey, defaultStudentBatch, nextStudentBatch } from "./alterUi/studentBatch";
 import { TAlterConversation } from "types/alterChat";
 import { TMyAiUsage } from "types/dashboard";
 import AiUsageBar from "components/ai/AiUsageBar";
+import StudentAiCare from "components/ai/StudentAiCare";
 import Button from "components/button/Button";
 import { getUsageMeter } from "utils/aiUsageMeter";
 import { FORM_RESPONSE_WRITABLE_TYPES } from "utils/formResponseDraft";
@@ -137,7 +146,6 @@ import {
 } from "./chatUi";
 import {
   ALTER_COMPOSE_CHANNEL,
-  EVAL_DRAFT_DEFAULT_BATCH,
   EVAL_DRAFT_MAX,
   SkillDraftResult,
   SkillPrepDock,
@@ -195,9 +203,11 @@ import {
   customSkillLabel,
   customSkillRequestFields,
   keepPickedSkill,
+  skillToRun,
 } from "./alterUi/customSkillPick";
 import { TScheduleProposal, scheduleConfirmBody } from "./alterUi/scheduleProposal";
 import ScheduleProposalCard from "./alterUi/ScheduleProposalCard";
+import ExpiryTag from "components/ai/ExpiryTag";
 import { createRunView } from "./alterUi/runView";
 import {
   navScreenName,
@@ -255,6 +265,8 @@ const AlterPanel = ({ onClose }: Props) => {
     user: currentUser,
     schoolId: currentSchool?._id,
   });
+  /** 학원이 에이전트를 껐다(플랜 화면). 챗봇과 화면 스킬만 쓴다. */
+  const agentOff = !studentMode && currentSchool?.academyFeatures?.alterAgentEnabled === false;
   const suggested = useMemo(
     () =>
       studentMode
@@ -383,6 +395,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const pendingDocDraftId = documentDraftBase(messages, appliedDraftIds)?.id || ""; useEffect(() => { if (pendingDocDraftId) setDocWriteMode("refine"); }, [pendingDocDraftId]);
   const deckPrep = useDeckPrep(showPrep && selectedSkill === "deck-draft");
   const sheetPrep = useSheetPrep();
+  const imagePrep = useImagePrep();
+  const drawAgain = useRef(false); // 이번 턴이 「다시 그리기」인가
   const sitePrep = useSitePrep();
   const docLook = useLookPrep();
   const sourcePreps = { "deck-draft": deckPrep, "sheet-draft": sheetPrep, "site-draft": sitePrep };
@@ -425,6 +439,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversationTitle, setConversationTitle] = useState("새 대화");
   const picksRef = useRef(conversationPicks());
+  const [liveTurn] = useState(createLiveTurn); // 쓰는 중인 답 글(alterUi/liveTurn). 턴에 하나라 다른 대화를 보고 돌아와도 이어진다.
   // 진행 중 턴과 화면의 대화를 떼어 놓는다. 턴이 도는 동안에도 다른 대화를 열어 볼 수 있다(alterUi/runView).
   const runViewRef = useRef(createRunView<ChatMessage, TThinkingStep, TAlterSkillId>());
   /** 턴이 도는 대화를 떠나 다른 대화를 보고 있으면 그 턴의 대화 id·제목. 붙어 있으면 null */
@@ -747,6 +762,10 @@ const AlterPanel = ({ onClose }: Props) => {
     setShowPrep(false);
   }, [studentMode, selectedSkill]);
 
+  useEffect(() => {
+    if (agentOff && selectedSkill === "agent") setSelectedSkill("chat");
+  }, [agentOff, selectedSkill]);
+
   // pageType이 바뀌면 이전 대화 맥락과 분리 (작업 중이 아닐 때)
   const prevPageTypeRef = useRef<string | undefined>(undefined);
   /** Alter가 초안을 채우려고 화면을 옮긴 뒤 이 시각까지는 대화를 이어 간다. */
@@ -853,33 +872,41 @@ const AlterPanel = ({ onClose }: Props) => {
   const usageMeter = myUsage ? getUsageMeter(myUsage) : null;
   const usageLimitExceeded = !!usageMeter?.exceeded;
 
-  useEffect(() => {
-    const behavior = skipSmoothScrollRef.current ? "auto" : "smooth";
-    skipSmoothScrollRef.current = false;
-    endRef.current?.scrollIntoView({ behavior });
-  }, [messages.length, steps.length, viewWorking, showPrep, planText != null]); // 카드가 새로 생겨도 따라 내려간다(#2527)
+  // 카드가 새로 생겨도 따라 내려간다(#2527)
+  const { scrollerRef, follow } = useFollowScroll({
+    endRef,
+    jumpRef: skipSmoothScrollRef,
+    count: messages.length,
+    steps: steps.length,
+    working: viewWorking,
+    own: messages[messages.length - 1]?.role === "user",
+    card: `${showPrep ? selectedSkill : ""}${planText != null ? " plan" : ""}`,
+  });
+
+  // 초안을 넣거나 새 대화·설정 카드를 열면 어느 칸이 비었는지 새로 본다. 화면의 줄은 ref로 읽어 바뀌어도 알 수 없다.
+  const [rowsSeen, setRowsSeen] = useState(0);
+  useEffect(() => setRowsSeen((n) => n + 1), [appliedDraftIds, showPrep]);
 
   const evalCandidateStudents = useMemo(() => {
     if (pageContext?.pageType !== "evaluation") return [];
     const rows = pageContext.getEvaluationRows?.() || [];
     const targets =
       evalTargetLabels.length > 0 ? evalTargetLabels : defaultTargetLabels;
-    let filtered = rows.filter((r) => r.studentId);
-    if (evalScope === "empty") {
-      filtered = filtered.filter((r) =>
-        targets.some((label) => isEmptyEval(r.evaluation?.[label]))
-      );
-    }
-    return filtered.map((r) => ({
+    const students = rows.filter((r) => r.studentId).map((r) => ({
       studentId: r.studentId,
       studentName: r.studentName || "",
       studentGrade: r.studentGrade || "",
+      open: targets.some((label) => isEmptyEval(r.evaluation?.[label])),
     }));
+    return evalScope === "empty" ? students.filter((s) => s.open) : students;
+    // rowsSeen: 칸이 채워졌을 수 있으니 다시 읽는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     pageContext,
     evalTargetLabels,
     defaultTargetLabels,
     evalScope,
+    rowsSeen,
   ]);
 
   const archiveCandidateStudents = useMemo(() => {
@@ -889,30 +916,25 @@ const AlterPanel = ({ onClose }: Props) => {
       archiveTargetLabels.length > 0
         ? archiveTargetLabels
         : defaultArchiveTargetLabels;
-    let filtered = rows.filter((r) => r.studentId);
-    if (archiveScope === "empty") {
-      filtered = filtered.filter((r) =>
-        targets.some((label) => isEmptyEval(r.values?.[label]))
-      );
-    }
-    return filtered.map((r) => ({
+    const students = rows.filter((r) => r.studentId).map((r) => ({
       studentId: r.studentId,
       studentName: r.studentName || "",
       studentGrade: r.studentGrade || "",
+      open: targets.some((label) => isEmptyEval(r.values?.[label])),
     }));
+    return archiveScope === "empty" ? students.filter((s) => s.open) : students;
+    // rowsSeen: 칸이 채워졌을 수 있으니 다시 읽는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     pageContext,
     archiveTargetLabels,
     defaultArchiveTargetLabels,
     archiveScope,
+    rowsSeen,
   ]);
 
-  const evalCandidateKey = evalCandidateStudents
-    .map((s) => s.studentId)
-    .join("\0");
-  const archiveCandidateKey = archiveCandidateStudents
-    .map((s) => s.studentId)
-    .join("\0");
+  const evalCandidateKey = batchKey(evalCandidateStudents);
+  const archiveCandidateKey = batchKey(archiveCandidateStudents);
 
   // 범위·작성 항목이 바뀌면 후보가 달라지므로 기본 묶음으로 다시 고른다
   useEffect(() => {
@@ -920,30 +942,20 @@ const AlterPanel = ({ onClose }: Props) => {
       setEvalSelectedStudentIds([]);
       return;
     }
-    const ids = evalCandidateKey ? evalCandidateKey.split("\0") : [];
-    setEvalSelectedStudentIds((prev) => {
-      const valid = prev.filter((id) => ids.includes(id));
-      if (valid.length > 0) {
-        return valid.slice(0, EVAL_DRAFT_MAX);
-      }
-      return ids.slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX));
-    });
-  }, [pageContext?.pageType, evalCandidateKey]);
+    setEvalSelectedStudentIds((prev) => nextStudentBatch(prev, evalCandidateStudents, evalFillEmptyOnly));
+    // 학생과 빈 칸이 그대로면(같은 key) 고른 것을 건드리지 않는다. 새 대화는 고른 것을 비우므로 다시 고른다(rowsSeen).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageContext?.pageType, evalCandidateKey, evalFillEmptyOnly, rowsSeen]);
 
   useEffect(() => {
     if (pageContext?.pageType !== "archive") {
       setArchiveSelectedStudentIds([]);
       return;
     }
-    const ids = archiveCandidateKey ? archiveCandidateKey.split("\0") : [];
-    setArchiveSelectedStudentIds((prev) => {
-      const valid = prev.filter((id) => ids.includes(id));
-      if (valid.length > 0) {
-        return valid.slice(0, EVAL_DRAFT_MAX);
-      }
-      return ids.slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX));
-    });
-  }, [pageContext?.pageType, archiveCandidateKey]);
+    setArchiveSelectedStudentIds((prev) => nextStudentBatch(prev, archiveCandidateStudents, archiveFillEmptyOnly));
+    // 학생과 빈 칸이 그대로면(같은 key) 고른 것을 건드리지 않는다. 새 대화는 고른 것을 비우므로 다시 고른다(rowsSeen).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageContext?.pageType, archiveCandidateKey, archiveFillEmptyOnly, rowsSeen]);
 
   const evalSelectedIds = useMemo(() => {
     const allowed = new Set(evalCandidateStudents.map((s) => s.studentId));
@@ -972,27 +984,22 @@ const AlterPanel = ({ onClose }: Props) => {
       studentName: r.respondentName || "응답",
       studentGrade: "",
       caption: r.respondentId || "",
+      open: !!r.empty,
     }));
-  }, [pageContext, gradeScope]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rowsSeen: 채점했을 수 있으니 다시 읽는다
+  }, [pageContext, gradeScope, rowsSeen]);
 
-  const gradeCandidateKey = gradeCandidateStudents
-    .map((s) => s.studentId)
-    .join("\0");
+  const gradeCandidateKey = batchKey(gradeCandidateStudents);
 
   useEffect(() => {
     if (pageContext?.pageType !== "assessment-grade") {
       setGradeSelectedRowIds([]);
       return;
     }
-    const ids = gradeCandidateKey ? gradeCandidateKey.split("\0") : [];
-    setGradeSelectedRowIds((prev) => {
-      const valid = prev.filter((id) => ids.includes(id));
-      if (valid.length > 0) {
-        return valid.slice(0, EVAL_DRAFT_MAX);
-      }
-      return ids.slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX));
-    });
-  }, [pageContext?.pageType, gradeCandidateKey]);
+    setGradeSelectedRowIds((prev) => nextStudentBatch(prev, gradeCandidateStudents, gradeFillEmptyOnly));
+    // 학생과 빈 칸이 그대로면(같은 key) 고른 것을 건드리지 않는다. 새 대화는 고른 것을 비우므로 다시 고른다(rowsSeen).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageContext?.pageType, gradeCandidateKey, gradeFillEmptyOnly, rowsSeen]);
 
   const gradeSelectedIds = useMemo(() => {
     const allowed = new Set(gradeCandidateStudents.map((s) => s.studentId));
@@ -1186,6 +1193,7 @@ const AlterPanel = ({ onClose }: Props) => {
         attachments,
       };
     }
+    if (skill === "image-draft") return { ...imagePrep.context(pageContext, drawAgain.current), attachments };
     if (isSourceSkill(skill)) return { ...sourcePreps[skill].context(pageContext), sourceText: attachmentText, attachments };
     if (skill === "document-review") {
       const reviewDoc =
@@ -1380,7 +1388,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (prep) setPrepOpen(null);
   };
 
-  const canPickCustomSkill = canUseSchoolWorkChips(currentUser?.auth, currentRegistration?.role);
+  const canPickCustomSkill = !agentOff && canUseSchoolWorkChips(currentUser?.auth, currentRegistration?.role);
   const customSkillSeason = currentSeason?._id || "";
 
   /** 내 스킬 목록을 다시 읽는다. 설정에서 새로 만든 스킬도 고를 때 보이게 한다. */
@@ -1805,8 +1813,9 @@ const AlterPanel = ({ onClose }: Props) => {
     response: Response,
     onStep: (m: string, item: TThinkingStep) => void,
     onActivity?: () => void,
-    onConversation?: (conversationId: string) => void
-  ) => readAlterSse(response, { onStep, onActivity, onConversation });
+    onConversation?: (conversationId: string) => void,
+    onDelta?: (text: string) => void
+  ) => readAlterSse(response, { onStep, onActivity, onConversation, onDelta });
 
   const combinedSourceText = (typed = draft) => { // 계획 카드의 「진행」은 보낸 말(planText)을 넘긴다: 입력란은 이미 비었다
     const parts = [
@@ -1843,8 +1852,9 @@ const AlterPanel = ({ onClose }: Props) => {
   const runSkill = async (
     skill: TAlterSkillId,
     userText: string,
-    opts: { resentAfterCut?: boolean; resumeCardId?: string; aiTask?: TAiTaskMode | null; notice?: TAlterNotice; files?: TAlterAttachment[] } = {}
+    opts: { resentAfterCut?: boolean; conversationId?: string | null; resumeCardId?: string; aiTask?: TAiTaskMode | null; notice?: TAlterNotice; files?: TAlterAttachment[] } = {}
   ): Promise<void> => {
+    if (agentOff && skill === "agent" && !opts.resumeCardId) return runSkill("chat", userText, opts); // 허락한 카드의 남은 단계만 에이전트가 끝낸다
     const files = opts.files || sourceAttachments; // 다시 시도는 처음 보낸 첨부를 그대로 쓴다
     const taskMode = opts.aiTask !== undefined ? opts.aiTask : planAiTask.current || aiTaskMode;
     planAiTask.current = null;
@@ -1907,6 +1917,7 @@ const AlterPanel = ({ onClose }: Props) => {
       }
     }
 
+    if (skill === "image-draft" && !userText.trim()) return blockSend(i18n.t("alter:send.needInput"));
     if (isSourceSkill(skill)) {
       if (!sourcePut(pageContext, skill)) return stepAside(i18n.t(`alter:block.${({ "deck-draft": "deckPage", "sheet-draft": "sheetPage", "site-draft": "sitePage" } as const)[skill]}`));
       if (!userText.trim() && files.length === 0) return blockSend(i18n.t("alter:send.needInput"));
@@ -2163,7 +2174,8 @@ const AlterPanel = ({ onClose }: Props) => {
     const showError = (message: string) => {
       if (onScreen()) setError(message);
     };
-    let runConversationId: string | null = conversationId;
+    // 저절로 다시 보내는 턴은 앞 턴의 화면 값을 그대로 물고 있어, 그 사이 생긴 대화를 따로 받는다(안 받으면 대화가 하나 더 생겼다).
+    let runConversationId: string | null = opts.conversationId || conversationId;
     const showConversation = (id: string) => {
       runConversationId = id;
       const onView = view.conversation(id, (cid) => {
@@ -2174,6 +2186,7 @@ const AlterPanel = ({ onClose }: Props) => {
     };
 
     setIsWorking(true);
+    liveTurn.begin();
     showError("");
     showSteps(
       opts.resentAfterCut
@@ -2246,7 +2259,7 @@ const AlterPanel = ({ onClose }: Props) => {
           ? 90_000
           : 60_000;
     // 스트리밍 모드는 서버가 학기·권한 확인 뒤 바로 응답을 연다. 첫 응답이 30초 안에 없으면 끊는다.
-    // 챗봇(chat)은 답을 다 만든 뒤 한 번에 오므로 무응답 기준만 쓴다.
+    // 챗봇(chat)은 예전 서버가 답을 다 만든 뒤 한 번에 보내므로 무응답 기준만 쓴다.
     const firstResponseMs =
       skill === "chat" ? inactivityTimeoutMs : Math.min(FIRST_RESPONSE_TIMEOUT_MS, inactivityTimeoutMs);
     let activeTimeoutMs = firstResponseMs;
@@ -2267,7 +2280,8 @@ const AlterPanel = ({ onClose }: Props) => {
     };
     let resendAfterCut = false;
     /** 멈춘 자리는 대화 안에 남긴다. 위쪽 오류 줄은 긴 대화에서 보이지 않고 목록까지 따라갔다. */
-    const showStopped = () =>
+    const showStopped = () => {
+      const said = cutForDrawing(liveTurn.take().text); // 쓰던 데까지는 남긴다
       showMessages((prev) => [
         ...prev,
         {
@@ -2276,9 +2290,10 @@ const AlterPanel = ({ onClose }: Props) => {
           content: i18n.t("alter:panel.stopped"),
           skill,
           createdAt: new Date().toISOString(),
-          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments, stopped: true },
+          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments, stopped: true, said },
         },
       ]);
+    };
 
     /** 서버가 정리한 setup으로 요약 카드를 맞춘다 (응답에 없으면 화면 값 유지) */
     const syncUserSetup = (response: { setup?: TAlterSetup | null }) => {
@@ -2334,7 +2349,7 @@ const AlterPanel = ({ onClose }: Props) => {
               .join("\n\n"),
           },
           autoDetectSkill: false,
-          conversationId,
+          conversationId: runConversationId,
           persist: true,
           turnId,
           ...customSkillRequestFields(skill, pickedCustomSkill),
@@ -2371,8 +2386,11 @@ const AlterPanel = ({ onClose }: Props) => {
             showSteps((prev) => foldStep(prev, item));
           },
           resetInactivityTimeout,
-          showConversation
+          showConversation,
+          liveTurn.append
         );
+        const { drawn } = liveTurn.take();
+        const arrived = onScreen() && isOpenRef.current ? { said: drawn, at: Date.now() } : undefined;
         if (result.conversationId) {
           showConversation(result.conversationId);
         }
@@ -2384,7 +2402,7 @@ const AlterPanel = ({ onClose }: Props) => {
             id: `a-${Date.now()}`,
             role: "assistant",
             ...(result.message ? { content: result.message } : noticeBubble(notice("generated"))),
-            thinking: keptSteps(thinking), stepViews: thinking,
+            thinking: keptSteps(thinking), stepViews: thinking, arrived,
             skill: result.skill || skill,
             draft: result.draft,
             review: result.review || null,
@@ -2486,9 +2504,9 @@ const AlterPanel = ({ onClose }: Props) => {
         }
         const next = cutTurnNext({
           recovered,
-          // 에이전트·검색 턴도 저장은 확인 카드를 눌러야만 일어나므로(서버 defineTool 계약) 끊긴 턴을 다시 보내도
+          // 챗봇·에이전트·검색 턴도 저장은 확인 카드를 눌러야만 일어나므로(서버 defineTool 계약) 끊긴 턴을 다시 보내도
           // 같은 쓰기가 두 번 실행되지 않는다. #902: 배포 재시작으로 끊긴 첫 요청이 다시 시도하면 바로 성공했다.
-          sideEffectFree: isDraftPrepSkill(skill) || skill === "agent" || skill === "search",
+          sideEffectFree: isDraftPrepSkill(skill) || ["chat", "agent", "search"].includes(skill),
           alreadyResent: !!opts.resentAfterCut,
         });
         if (next === "resend") {
@@ -2497,6 +2515,7 @@ const AlterPanel = ({ onClose }: Props) => {
           return;
         }
         if (recovered.row) {
+          liveTurn.take();
           showMessages((prev) => [...prev, storedRowToMessage(recovered.row as unknown as StoredAlterRow)]);
           await settleFiles();
           if (!isOpenRef.current) setHasBackgroundResult(true);
@@ -2515,6 +2534,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (filesOnly) return;
       }
       // 실패는 대화창 말풍선으로 남긴다. 위쪽 오류 줄은 스크롤에 가려 보이지 않았다.
+      const said = cutForDrawing(liveTurn.take().text);
       showMessages((prev) => [
         ...prev,
         {
@@ -2527,17 +2547,18 @@ const AlterPanel = ({ onClose }: Props) => {
           }),
           skill,
           createdAt: new Date().toISOString(),
-          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments },
+          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments, said },
         },
       ]);
     } finally {
       window.clearTimeout(timeoutId);
+      liveTurn.take();
       setIsWorking(false);
       abortRef.current = null;
       cancelledByUserRef.current = false;
       if (resendAfterCut) {
         // 떠나 있으면 보관함을 그대로 두어 다시 보낸 턴도 그 대화에 쌓이게 한다.
-        window.setTimeout(() => void runSkill(skill, userText, { resentAfterCut: true, files: pendingAttachments }), 0);
+        window.setTimeout(() => void runSkill(skill, userText, { resentAfterCut: true, conversationId: runConversationId, files: pendingAttachments }), 0);
       } else {
         finishRun(runConversationId);
       }
@@ -2596,17 +2617,20 @@ const AlterPanel = ({ onClose }: Props) => {
   const answerAsk = (text: string, asked?: ChatMessage) => {
     if (isWorking || !text.trim()) return;
     setAskPick(null);
-    void runSkill(askingSkill(asked) || "agent", text.trim());
+    void runSkill(staysInChat(asked?.ask, text.trim()) ? "chat" : askingSkill(asked) || "agent", text.trim());
   };
 
   useHandoff({ last: messages[messages.length - 1], isWorking, run: answerAsk });
+  const { leave, back } = useWayBack(location);
+  const [heldOpen, setHeldOpen] = useState(""); // 쓰던 글이 있어 화면을 옮기지 않은 답
   useOpenScreen({
     last: messages[messages.length - 1],
     isWorking,
     pageType: pageContext?.pageType,
-    // Alter가 옮긴 것이니 화면이 바뀌어도 이 대화를 이어 간다.
-    go: (path) => { keepConversationUntilRef.current = Date.now() + 30_000; navigate(path); },
-    arrive: ({ skill, ask }) => { selectSkill(skill as TAlterSkillId, false); setPlanText(ask || null); setComposerFocusNonce((n) => n + 1); },
+    // Alter가 옮긴 것이니 화면이 바뀌어도 이 대화를 이어 간다. 전체 화면이면 연 화면이 가려지므로 창으로 줄인다.
+    go: (path) => { if (isFullscreen) toggleFullscreen(); keepConversationUntilRef.current = Date.now() + 30_000; leave(path, navNameShown || headingName); navigate(path); },
+    hold: setHeldOpen,
+    arrive: ({ skill, ask }) => { setHeldOpen(""); if (!skill) return; selectSkill(skill as TAlterSkillId, false); setPlanText(ask || null); setComposerFocusNonce((n) => n + 1); },
   });
 
   const startSuggested = () => {
@@ -2667,7 +2691,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setDraft("");
       return;
     }
-    if (isSourceSkill(selectedSkill)) {
+    if (isSourceSkill(selectedSkill) || selectedSkill === "image-draft") {
       setDraft("");
       return void runSkill(selectedSkill, askDraft.trim());
     }
@@ -2758,6 +2782,12 @@ const AlterPanel = ({ onClose }: Props) => {
 
   /** 설정 카드 결과 뒤에 이어 쓴 말(카드는 그대로): 문서와 시트, 발표는 스킬이 그 결과를 다시 고치고(#2527), 고칠 길이 없는 결과는 chat 질문. */
   const sendFollowUp = () => { const text = draft.trim(); setDraft(""); sheetPrep.stayHere(); deckPrep.look.leaveIt(); sitePrep.look.leaveIt(); docLook.leaveIt(); void runSkill(followUpSkill(prepKind, text), text); };
+
+  /** 「다시 그리기」: 같은 설명으로 카드를 다시 받는다. 고칠 말이 있으면 입력란에 쓴다. */
+  const redrawImage = () => {
+    drawAgain.current = true;
+    void runSkill("image-draft", i18n.t("alter:image.againAsk")).finally(() => { drawAgain.current = false; });
+  };
 
   const sendDraft = () => {
     const text = draft.trim();
@@ -2972,6 +3002,16 @@ const AlterPanel = ({ onClose }: Props) => {
   const resumeAfterCard = useConfirmationResume((label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }));
   // 진행 중 작업 이어 하기(#877). 다른 대화의 작업이면 그 대화를 연 뒤 잇는다.
   const resumeTask = useTaskResume({ conversationId, isWorking, openConversation: (id) => openConversation(id), run: (label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }) });
+  const shownConversationRef = useRef(conversationId);
+  shownConversationRef.current = conversationId;
+  // 다시 연 대화의 카드를 서버가 아직 하는 중이면 끝날 때 결과를 보인다.
+  useRunningCard({
+    on: isOpen && !isWorking, conversationId, messages, busyIds: busyConfirmIds,
+    onDone: (card) => {
+      if (card.refresh) notifyAlterRefresh(card.refresh);
+      if (conversationId) void openConversation(conversationId, undefined, { quiet: true });
+    },
+  });
   const answerConfirmation = async (
     msgId: string,
     card: NonNullable<ChatMessage["confirmation"]>,
@@ -3032,6 +3072,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (done) {
           // 응답은 끊겼어도 저장은 됐다. 열린 화면(보드 글 목록 등)도 새 값을 다시 읽게 한다.
           if (done.refresh) notifyAlterRefresh(done.refresh);
+          if (shownConversationRef.current !== conversationId) return true; // 기다리는 동안 다른 대화로 옮겼으면 끌고 오지 않는다
           await openConversation(conversationId, undefined, { quiet: true });
           return true;
         }
@@ -3162,7 +3203,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const answerImages = (msg: ChatMessage) =>
     msg.images?.length
       ? msg.images.filter((image) => image?.url)
-      : (msg.attachments || []).flatMap((item) => (item.kind === "image" && item.previewUrl ? [{ url: item.previewUrl, alt: item.name }] : []));
+      : (msg.attachments || []).flatMap((item) => (item.kind === "image" && item.previewUrl ? [{ url: item.previewUrl, alt: item.name, key: item.key }] : []));
 
   /** 「다시」는 마지막 답이 그냥 글일 때만: 카드가 있는 답은 카드에서 고치고, 파일을 붙인 말은 파일까지 다시 보내지 못한다. */
   const canAskAgain = (msg: ChatMessage, at: number) =>
@@ -3630,11 +3671,7 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   const selectDefaultStudentBatch = () => {
-    setEvalSelectedStudentIds(
-      evalCandidateStudents
-        .slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX))
-        .map((s) => s.studentId)
-    );
+    setEvalSelectedStudentIds(defaultStudentBatch(evalCandidateStudents, evalFillEmptyOnly));
   };
 
   const selectAllCandidateStudents = () => {
@@ -3644,11 +3681,7 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   const selectDefaultArchiveStudentBatch = () => {
-    setArchiveSelectedStudentIds(
-      archiveCandidateStudents
-        .slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX))
-        .map((s) => s.studentId)
-    );
+    setArchiveSelectedStudentIds(defaultStudentBatch(archiveCandidateStudents, archiveFillEmptyOnly));
   };
 
   const selectAllArchiveCandidateStudents = () => {
@@ -3668,11 +3701,7 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   const selectDefaultGradeStudentBatch = () => {
-    setGradeSelectedRowIds(
-      gradeCandidateStudents
-        .slice(0, Math.min(EVAL_DRAFT_DEFAULT_BATCH, EVAL_DRAFT_MAX))
-        .map((s) => s.studentId)
-    );
+    setGradeSelectedRowIds(defaultStudentBatch(gradeCandidateStudents, gradeFillEmptyOnly));
   };
 
   const selectAllGradeCandidateStudents = () => {
@@ -3758,7 +3787,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const inSearchPrep = showPrep && selectedSkill === "search";
   const inPrep =
     inSyllabusPrep || inEvalPrep || inArchivePrep || inDocPrep || inSourcePrep || inDocReviewPrep ||
-    inFormResponsePrep || inActivityPrep || inFormPrep || inGradePrep || inSearchPrep;
+    inFormResponsePrep || inActivityPrep || inFormPrep || inGradePrep || inSearchPrep || (showPrep && selectedSkill === "image-draft");
 
   // 계획 카드의 「AI 작업 요청」으로 맡길 일(1b). 학생은 맡기지 않는다.
   const prepAiTask = currentRegistration?.role === "student" ? null : planAiTaskMode(prepKind, { refine: (prepKind === "document" ? docWriteMode : activityWriteMode) === "refine", screen: reviseFromScreen(pageContext), formType: pageContext?.getForm?.()?.formType });
@@ -3778,6 +3807,8 @@ const AlterPanel = ({ onClose }: Props) => {
     registrationRole: currentRegistration?.role,
     suggested,
     selected: conversationId ? selectedSkill : undefined,
+    images: currentSchool?.academyFeatures?.imageGenEnabled === true,
+    agentOff,
   });
   const pageSkills = skillChips.filter((s) => s !== "chat" && s !== "agent");
   /** 지금 도는 턴이 스킬이면 그 스킬(작업 중 카드를 보인다). 대화면 없다. */
@@ -3827,7 +3858,7 @@ const AlterPanel = ({ onClose }: Props) => {
     archiveWriteMode,
     docWriteMode,
     shapeLabel: picks.said.shape,
-    ownParts: isSourceSkill(selectedSkill) ? sourcePreps[selectedSkill].parts : shownDocLook ? [docLook.said] : [],
+    ownParts: isSourceSkill(selectedSkill) ? sourcePreps[selectedSkill].parts : prepKind === "image" ? imagePrep.parts : shownDocLook ? [docLook.said] : [],
     formResponseFieldCount:
       formResponseTargetFieldIds.length > 0
         ? formResponseTargetFieldIds.length
@@ -3899,6 +3930,8 @@ const AlterPanel = ({ onClose }: Props) => {
         return { ...common, sheetPlace: sheetPrep.said, look: sheetPrep.look.said };
       case "site":
         return { ...common, look: sitePrep.look.said };
+      case "image":
+        return { image: imagePrep.said };
       case "document-review":
         return {
           guidelineIds: docReviewSelectedGuidelineIds,
@@ -3955,7 +3988,12 @@ const AlterPanel = ({ onClose }: Props) => {
   const prepHasResult = hasPrepResult(prepKind, messages);
   const prepExpanded = prepOpen ?? (planText !== null || messages.length === 0);
   const composerNext = composerAction({ ...startGate, hasResult: prepHasResult });
-  const canSend = composerNext !== "none" || (!!askPick && askPick.id === messages[messages.length - 1]?.id && !isWorking && !attachUploading && !usageLimitExceeded);
+  /** 쓴 말 없이 고른 내 스킬만으로 보낼 수 있는가 */
+  const loneSkill =
+    selectedSkill === "agent" && composerNext === "none" && !draft.trim() && !isWorking && !attachUploading && !usageLimitExceeded
+      ? skillToRun(pickedCustomSkill, customSkills, messages[messages.length - 1])
+      : undefined;
+  const canSend = composerNext !== "none" || !!loneSkill || (!!askPick && askPick.id === messages[messages.length - 1]?.id && !isWorking && !attachUploading && !usageLimitExceeded);
   /** 빈 입력 칸의 추천 글. 보낼 수 없거나 첨부가 있으면 보이지 않는다. */
   const suggestion =
     isWorking || attachUploading || usageLimitExceeded || sourceAttachments.length > 0
@@ -3979,6 +4017,7 @@ const AlterPanel = ({ onClose }: Props) => {
     } else if (composerNext === "startPrep") startSuggested();
     else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp();
     else if (composerNext === "send") sendDraft();
+    else if (loneSkill) void runSkill("agent", i18n.t("alter:panel.runMySkill", { name: loneSkill.name }));
   };
 
   const attachDisabled =
@@ -4034,6 +4073,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setDocWriteMode={setDocWriteMode}
       deck={deckPrep}
       sheet={sheetPrep}
+      image={imagePrep}
       siteLook={sitePrep.look}
       docLook={shownDocLook}
       formResponseWritableFields={formResponseWritableFields}
@@ -4070,7 +4110,7 @@ const AlterPanel = ({ onClose }: Props) => {
       <input
         ref={imageInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+        accept={ALTER_IMAGE_ACCEPT}
         multiple
         hidden
         onChange={(e) => void handleAttachFiles(e.target.files)}
@@ -4078,7 +4118,7 @@ const AlterPanel = ({ onClose }: Props) => {
       <input
         ref={fileInputRef}
         type="file"
-        accept={ALTER_FILE_ACCEPT}
+        accept={ALTER_ANY_ACCEPT}
         multiple
         hidden
         onChange={(e) => void handleAttachFiles(e.target.files)}
@@ -4413,8 +4453,9 @@ const AlterPanel = ({ onClose }: Props) => {
                   count={c.messageCount}
                   time={c.status === "working" ? i18n.t("alter:history.workingTime", { time: formatAlterListTime(c.lastMessageAt) }) : formatAlterListTime(c.lastMessageAt)}
                   preview={
-                    c.matchPreview || c.lastMessagePreview || c.seasonLabel || listScreenTag(c) ? (
+                    c.matchPreview || c.lastMessagePreview || c.seasonLabel || listScreenTag(c) || c.expiresAt ? (
                       <>
+                        <ExpiryTag at={c.expiresAt} />{c.expiresAt ? " · " : null}
                         {listScreenTag(c) ? (
                           <span className={style.listSeasonTag}>{listScreenTag(c)}</span>
                         ) : null}
@@ -4570,13 +4611,17 @@ const AlterPanel = ({ onClose }: Props) => {
             <button type="button" className={style.actionBtn} onClick={cancelWorking}>
               {i18n.t("alter:panel.stop")}
             </button>
+          ) : back ? (
+            <button type="button" className={style.actionBtn} title={i18n.t("alter:panel.goBack")} onClick={() => { keepConversationUntilRef.current = Date.now() + 30_000; navigate(back.path); }}>
+              ← {back.name || i18n.t("alter:panel.goBack")}
+            </button>
           ) : null
         }
         onClose={onClose}
         closeTitle={i18n.t("alter:panel.closeWindow")}
       />
 
-      <div className={style.body} data-alter-scroll="">
+      <div ref={scrollerRef} className={style.body} data-alter-scroll="">
         {error && <div className={style.error}>{error}</div>}
 
         {messages.length === 0 && !inPrep && (
@@ -4599,11 +4644,13 @@ const AlterPanel = ({ onClose }: Props) => {
               </Fragment>
             );
           }
-          const asked = splitAskQuestion(withoutAskHistory(shownContent(msg)), msg.ask);
+          const asked = splitAskQuestion(withoutAskHistory(heldOpen === msg.id ? heldText(noticeScreen([notice("openHeld")]), msg.open, shownContent(msg)) : shownContent(msg)), msg.ask);
           return (
             <AnswerMessage
               key={msg.id}
-              content={msg.failure || msg.ask?.plan ? "" : asked.text}
+              content={msg.failure ? msg.failure.said || "" : msg.ask?.plan ? "" : asked.text}
+              arrived={msg.failure?.said ? { said: msg.failure.said, at: 0 } : msg.arrived}
+              onGrow={follow}
               time={time}
               onAgain={canAskAgain(msg, at) ? () => void runSkill((msg.skill || "agent") as TAlterSkillId, requestBefore(msg.id)) : undefined}
               mark={
@@ -4615,7 +4662,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 ) : null
               }
               before={msg.thinking?.length ? <ThinkingLine steps={msg.thinking} views={msg.stepViews} /> : null}
-              after={!msg.failure && (resultOriginal(msg) || msg.outcome?.state === "unsaved") ? <><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} /></> : null}
+              after={!msg.failure && (resultOriginal(msg) || outcomeLineText(msg.outcome)) ? <><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} /></> : null}
             >
             {msg.failure ? (
               <div role={msg.failure.stopped ? "status" : "alert"}>
@@ -4632,7 +4679,14 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : null}
             {answerImages(msg).map((image) => (
-              <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || i18n.t("alter:image.generated")} />
+              <GeneratedImageCard
+                key={image.url}
+                url={image.url}
+                alt={image.alt || i18n.t("alter:image.generated")}
+                fileKey={image.key}
+                onInsert={msg.role === "assistant" ? pageContext?.insertImage : undefined}
+                onAgain={msg.role === "assistant" && at === messages.length - 1 && !isWorking && skillChips.includes("image-draft") ? redrawImage : undefined}
+              />
             ))}
             {msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}
             {draftParts(msg).map((part) => <OlderVersion key={part.id} draft={part.draft} later={messages.slice(at + 1)}>
@@ -4723,10 +4777,9 @@ const AlterPanel = ({ onClose }: Props) => {
 
         {!viewWorking ? null : workingSkill ? (
           <WorkingCard look={skillLook(workingSkill)} title={setupCardTitle(prepKindFromSkill(true, workingSkill) || "search")} steps={shownSteps(steps)} views={steps} onStop={cancelWorking} />
-        ) : steps.length > 0 ? (
-          // 대화의 사고 과정은 회색 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
-          <ThinkingLine steps={shownSteps(steps)} views={steps} live />
-        ) : null}
+        ) : (
+          <LiveTurn turn={liveTurn} steps={shownSteps(steps)} views={steps} onDraw={follow} />
+        )}
         <div ref={endRef} />
       </div>
 
@@ -4755,6 +4808,7 @@ const AlterPanel = ({ onClose }: Props) => {
             </div>
           ) : null;
         })()}
+        {studentMode && <StudentAiCare />}
         <ChatInputBar
           bare composeChannel={ALTER_COMPOSE_CHANNEL}
           value={draft}

@@ -80,7 +80,11 @@
     "파일": "file",
     "폴더": "folder",
     "새 폴더": "newFolder",
-    "옮길 곳": "moveTo"
+    "옮길 곳": "moveTo",
+    "그림 설명": "imageBrief",
+    "그림체": "imageStyle",
+    "비율": "imageRatio",
+    "쓸 곳": "imageUse"
   },
   "confirmTitle": {
     "수업 승인": "confirmCourse",
@@ -159,16 +163,17 @@
     "AI가 홈페이지를 쓰고 있습니다...": "writingSite",
     "AI가 홈페이지를 고치고 있습니다...": "editingSite",
     "준 자료로 셈하는 중...": "calculating",
-    "수업 기록을 읽는 중...": "readingRecords",
     "웹 앱을 쓰는 중...": "writingApp",
     "메모로 기록 글을 쓰고 있습니다...": "writingRecord",
-    "답을 쓰고 있습니다...": "writingAnswer"
+    "답을 쓰고 있습니다...": "writingAnswer",
+    "자료를 읽는 중...": "readingRecords"
   },
   "askWord": {
     "이렇게 할까요?": "planQuestion",
     "진행": "planGo",
     "에이전트로 이어서 할까요?": "handoffQuestion",
-    "에이전트로": "handoffGo"
+    "에이전트로": "handoffGo",
+    "챗봇으로 답하기": "handoffStay"
   },
   "stepSummary": {
     "확인 카드 준비": "cardReady",
@@ -178,8 +183,6 @@
     "확인함": "checked",
     "이미 확인함": "alreadyChecked",
     "형식을 다시 확인하는 중": "recheckingFormat",
-    "없는 도구입니다.": "noSuchTool",
-    "도구를 실행하지 못했습니다.": "toolFailed",
     "할 일 없음": "todosNone",
     "일정 없음": "eventsNone",
     "이벤트 없음": "triggerEventsNone",
@@ -204,11 +207,9 @@
     "낼 수 있는 양식 없음": "formsNone",
     "이벤트를 볼 수 없음": "triggerEventsUnreadable",
     "선택지를 보여 드림": "choicesShown",
-    "만들 도구를 다시 고르는 중": "repickingTool",
     "앞서 만든 문서를 그대로 둠": "docKept",
     "영어로 다시 쓰는 중": "rewritingInEnglish",
     "응답 초안으로 다시 보는 중": "retryAsResponse",
-    "웹 앱 도구로 다시 보는 중": "retryAsWebApp",
     "앞 문서를 바탕으로 다시 고치는 중": "reeditingFromPrior",
     "메시지 글 다듬는 중": "polishingMessage",
     "바꿀 곳을 다시 찾는 중": "refindingEdit",
@@ -236,7 +237,11 @@
     "학생 기록 내용은 학생 한 명씩만 봅니다": "recordsOneStudent",
     "맞는 설정을 찾지 못했습니다": "noSettingFound",
     "새 양식을 만들지 않았습니다": "noNewForm",
-    "다시 쓰는 중": "rewriting"
+    "다시 쓰는 중": "rewriting",
+    "할 수 없는 작업입니다.": "noSuchTool",
+    "작업을 하지 못했습니다.": "toolFailed",
+    "만들 방법을 다시 고르는 중": "repickingTool",
+    "웹 앱으로 다시 보는 중": "retryAsWebApp"
   },
   "setupCount": [
     { "prefix": "항목 ", "suffix": "", "key": "itemCount" },
@@ -385,7 +390,20 @@
     "요일마다": "mustWeekday",
     "결과 공유": "mustShare",
     "선착순·예약": "mustSeats",
-    "조건부 표시": "mustShowWhen"
+    "조건부 표시": "mustShowWhen",
+    "이미지": "titleImage",
+    "그림체": "imageStyle",
+    "사진풍": "imageStylePhoto",
+    "삽화": "imageStyleIllust",
+    "수채화": "imageStyleWater",
+    "아이콘": "imageStyleIcon",
+    "비율": "imageRatio",
+    "가로": "imageRatioWide",
+    "세로": "imageRatioTall",
+    "정사각형": "imageRatioSquare",
+    "쓸 곳": "imageUse",
+    "안내문": "imageUseNotice",
+    "수업 자료": "imageUseLesson"
   },
   "shapes": {
     "document": [

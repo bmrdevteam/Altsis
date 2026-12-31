@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-440af0f5a6dc517b -->
+<!-- guide-source-ko: sha256-cecb87e0e72d527a -->
 # Goals
 
 Goals shows, in numbers and bars, how far along you are with credits, evaluations, and to-dos on your boards. It does not compare you with anyone. It shows only what is yours. Your school decides what can appear, and you choose which of those stay in your menu.
@@ -15,7 +15,7 @@ Halfway through the season, are you short of credits? Look at “Goals” near t
 |---|---|
 | Go to the screen it is about | Press the row. Credits open your enrollment status, and an activity opens its board. |
 | Fold and unfold | Press the word “Goals”. Even when it is folded, you can see how many are left. |
-| See everything open | Press the “View all goals” button beside the word. |
+| Open the Goals screen | Press the “View all goals” button beside the word. |
 
 The small number next to a name is how many are left. When the left menu is folded, the icon carries the total.
 
@@ -31,7 +31,7 @@ Press a group's title to go to its screen. Your choices stay only in this browse
 
 ## What appears in Goals
 
-The items in “Goals” depend on your role. Only teachers have “Courses opened” and “Courses taught”.
+The items in “Goals” depend on your role. Only teachers have “Courses opened” and “Courses taught”. A student’s credits are under “Enrollment”.
 
 | Group | Items | Good to know |
 |---|---|---|

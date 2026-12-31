@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5c447991161c42d9 -->
+<!-- guide-source-ko: sha256-9ad0fb952f39e4b5 -->
 # Drive and sharing outside
 
 Drive is where files stay beside the work, not with a person. Camp files go on the camp board, and your own preparation goes in your own drive. When something has to leave the school, you send a link instead of the file.
@@ -81,13 +81,13 @@ You can open a file in Drive and edit it right there, with no download.
 2. Press “Edit” and make your changes. Writing works the same way as in [Writing posts and documents](writing.md).
 3. Press “Save”. The same file is updated. You can also press Ctrl+S (⌘S on a Mac).
 
-Excel, PowerPoint, Hangul, HTML, and text files open this way. A file over 20MB has to be downloaded and edited on your computer. A Word file shows only its text. Press “Convert to document” to make a new document you can edit. Photos and PDFs are for viewing only.
+Excel, PowerPoint, Hangul, HTML, and text files open this way. A file over 20MB has to be downloaded and edited on your computer. A Word file shows only its text. Press “Convert to document” to make a new document you can edit. Photos and PDFs are for viewing only. Press “Full view” at the top of the window to fill the screen.
 
 If the window closed before you saved, press “Edit” again on the same device. When you see “You have unsaved work”, choose “Resume editing”. If a file holds something the editor cannot handle, you are told what will be lost before you edit. Choose “Make a copy and edit it”, and the original stays as it is.
 
 ### Make a new file
 
-Under “New”, choose a document, sheet, slides, Hangul document, or web page and give it a name. The file is made in the folder you are in, and it opens ready to edit. Choose “Samples” to start from an example such as a letter to families, a summary table, or slides ([Samples and styles](writing.md#samples-and-styles)). Choose “Template” to start from the content of a board document template you saved.
+Under “New”, choose a document, sheet, slides, Hangul document, or web page. The file is made in the folder you are in, and it opens ready to edit. To name it, press the title at the top. If you save without naming it, the title in the content becomes the file name. If you leave without doing anything, the empty file goes to the trash. For a folder, you enter the name first. Choose “Samples” to start from an example such as a letter to families, a summary table, or slides ([Samples and styles](writing.md#samples-and-styles)). Choose “Template” to start from the content of a board document template you saved.
 
 ## Shared editing and version history
 

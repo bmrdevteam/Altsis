@@ -133,6 +133,42 @@
   animation-delay: calc(var(--i, 0) * 0.18s);
 }
 
+/* 생각하는 중: 큰 별은 접혔다 펴지며 돌고, 작은 두 별은 번갈아 깜박인다 */
+.iconStarThinking .starPart {
+  animation: alterStarWink 1.4s ease-in-out calc((var(--i, 0) - 1) * -0.7s) infinite;
+
+  &:first-of-type {
+    animation: alterStarTurn 2.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  }
+}
+
+@keyframes alterStarTurn {
+  0% {
+    transform: rotate(0) scale(1);
+  }
+  35% {
+    transform: rotate(45deg) scale(0.78);
+  }
+  70% {
+    transform: rotate(90deg) scale(1.12);
+  }
+  100% {
+    transform: rotate(90deg) scale(1);
+  }
+}
+
+@keyframes alterStarWink {
+  0%,
+  100% {
+    transform: scale(0.35);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+
 @keyframes alterStarPop {
   0%,
   100% {
@@ -165,7 +201,9 @@
   }
 
   .iconStarWorking .starPart,
-  .iconStarAnswer .starPart {
+  .iconStarAnswer .starPart,
+  .iconStarThinking .starPart,
+  .iconStarThinking .starPart:first-of-type {
     animation: none;
   }
 }
@@ -1434,6 +1472,13 @@
 .imageFsActions {
   display: flex;
   gap: 6px;
+}
+
+.imageCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .imageCardPreview {

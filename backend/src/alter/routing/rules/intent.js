@@ -40,9 +40,9 @@ export const isDataChartRequest = (message) => {
   return DATA_CHART_RE.test(text) && SCHOOL_DATA_RE.test(text);
 };
 
+// 「만들어」의 목적어가 그림일 때만이다. 「그림을 넣은 발표 만들어 줘」·「그림일기 활동 만들어 줘」가 그림 한 장 카드가 됐다(2026-12-31).
 const imageIntent = (text) =>
-  /(그림|차트|일러스트|이미지)/.test(text) &&
-  /(만들|그려(?![져졌진])|생성)/.test(text) &&
+  /(그림|차트|일러스트|이미지)/.test(text) && /그려(?![져졌진]|\s*넣은)|(그림|차트|일러스트|이미지)(을|를|도|만|하나|한\s*장|좀|새로|다시|크게|\s)*(만들|생성)/.test(text) &&
   !WRITING_RE.test(text) &&
   !isDataChartRequest(text);
 
@@ -80,7 +80,7 @@ const draftIntent = (text) => {
   // 응답 화면이 아니면 문맥 단계(formResponseDraftTarget)가 그 화면 바로가기로 잇게 한다.
   if (writesFiling(text)) return "form-response-draft";
   if (isEvaluationFromActivity(text)) return "evaluation-draft";
-  if (/활동(?!지)/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
+  if (/이 활동|활동(?!지|\s?(안내문|안내\s*글|계획서|공지|회의록))/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
     return "activity-draft";
   }
   if (/강의계획서/.test(text) && /(초안|작성|채워|계획서\S?\s*[좀다]?\s*써\s*(줘|주))/.test(text)) return "syllabus-draft";
@@ -106,7 +106,7 @@ export { isFilingRequest, writesFiling };
  */
 const QUESTION_RE =
   /[?？]|(^|\s)(왜|어디|언제|무슨|어떤|어떻게|어째서|뭐야|뭔가요)(\s|$|에|서|를|가)|(나요|까요|죠|니|냐|가요|는지|던가)\s*[.!]?\s*$/;
-const COMPLAINT_RE = /(왜|아니라|말고|잘못|이상해|엉뚱|안\s*돼|안\s*되)/;
+const COMPLAINT_RE = /(왜|아니라|(?<!(지어\s*내|꾸며\s*내|추측하|짐작하|과장하)지(는|도)?\s*)말고|잘못|이상해|엉뚱|안\s*돼|안\s*되)/;
 
 export const isQuestionOrComplaint = (message) => {
   const text = String(message || "").trim();
@@ -241,7 +241,7 @@ export const dispatchSkillForMessage = (message, chip) => {
  * 지금 말이나 앞의 사용자 말 몇 개로 고르고, 지금 화면이 가진 갈래를 더한다(보드·활동 화면은 활동·보드·결재, 캘린더 화면은 일정).
  *  - schedule: 일정 만들기·고치기·지우기(보드 일은 아니지만 같은 방식으로 싣는다)
  * 넓게 잡는다(놓치면 할 수 있는 일을 못 한다고 답한다).
- * 갈래 정의(낱말·화면·흐름·못 하는 일)는 업무 스킬 skills/work/skills.js 한 곳에 있다.
+ * 갈래 정의(낱말·화면·흐름·못 하는 일)는 업무 절차 skills/work/skills.js 한 곳에 있다.
  * 화면이 가진 갈래는 그 화면의 일만이다(2026-12-12): 보드 화면이 평가·학생 기록 저장까지 늘 실으면
  * 쓰기 도구가 하나 늘 때마다 모든 보드 턴이 무거워진다. 다른 갈래는 말에 나올 때 연다.
  */

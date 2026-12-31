@@ -1,4 +1,4 @@
-/** 저장된 템플릿을 찾아 쓰는 업무(#2778). 업무 스킬 목록(skills.js)은 규칙 동결 대상이라 새 업무는 파일로 두고 index.js에서 합친다. */
+/** 저장된 템플릿을 찾아 쓰는 업무(#2778). 업무 절차 목록(skills.js)은 규칙 동결 대상이라 새 업무는 파일로 두고 index.js에서 합친다. */
 
 import { KEEPS_TEMPLATE_RE, TEMPLATE_WORD_RE } from "../../routing/rules/templateAsk.js";
 import { defineWorkSkill } from "./defineWorkSkill.js";

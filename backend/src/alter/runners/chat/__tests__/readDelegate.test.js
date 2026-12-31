@@ -25,6 +25,75 @@ test.each([
   expect(await findReads({ prepared })).toBeNull();
 });
 
+const recordItems = async () => [{ label: "[시험] 독서 이력" }, { label: "상담" }, { label: "휴대전화" }];
+test.each([
+  ["「[시험] 독서 이력」 기록이 몇 건이나 있어?", ["[시험] 독서 이력"]],
+  ["사랑02 학생의 독서 이력 기록 보여 줘", []],
+  ["사랑02 학생의 「[시험] 독서이력」 보여 줘", ["[시험] 독서 이력"]],
+  ["상담 기록이 몇 명이나 적혀 있어?", ["상담"]],
+  ["사랑02 학생 기록 보여 줘", []],
+])("학교가 이름 지은 기록 항목을 말하면 학생 기록도 읽는다: %s", async (message, records) => {
+  const reads = await findReads({ prepared: turn(message, { ctx: { academyId: "a", school: { _id: "s" }, loadRecordItems: recordItems } }) });
+  expect(reads?.records || []).toEqual(records);
+  expect(Boolean(reads?.tools.some((tool) => tool.name === "get_student_records"))).toBe(true);
+});
+
+test("1:1 메시지를 정리해 달라는 말은 읽기를 켠 학교에서 맡고, 끈 학교와 보내는 말은 맡지 않는다(#3223 136묶음)", async () => {
+  const gate = (alterDmReadEnabled) => ({ actor: { auth: "member", registrationRole: "teacher", role: "teacher", student: false }, flags: { alterDmReadEnabled, seasonActive: true }, chip: null });
+  const asked = async (message, on) => findReads({ prepared: turn(message), skillGate: gate(on) });
+  expect((await asked("안 읽은 1:1 메시지 정리해 줘", true)).tools.map((tool) => tool.name)).toContain("read_direct_messages");
+  expect(await asked("안 읽은 1:1 메시지 정리해 줘", false)).toBeNull();
+  expect(await asked("하늘 선생님께 1:1 메시지 보내 줘", true)).toBeNull();
+});
+
+const MIXED = "실험실 안전 서약 아직 안 낸 애들 알려 주고, 걔네한테 보낼 문자도 하나 써 줘. 보내지는 말고.";
+test.each([MIXED, "지금 내 결재 기다리는 것 중에 승인해도 되는 거랑 안 되는 거 규정 보고 갈라 줘. 돌려보낼 거에는 붙일 말도 써 줘."])("읽고 판단해 짧은 글까지 쓰는 말은 규정 찾기와 함께 맡는다: %s", async (message) => {
+  const prepared = turn(message);
+  const reads = await findReads({ prepared });
+  expect(reads.letters).toBe(true);
+  expect(reads.tools.map((tool) => tool.name)).toContain("search_school_library");
+  const { seen, complete } = says("<<<PASS>>>");
+  await answerFromReads({ prepared, complete, reads, run: async () => ({}) });
+  expect(seen[0].system).toContain("교사가 말하지 않은 기한");
+});
+
+test("보낼 글을 쓰는 일을 넘기면 한 번 되묻고, 그래도 넘기면 에이전트가 한다", async () => {
+  const prepared = turn(MIXED);
+  const reads = await findReads({ prepared });
+  const run = async () => ({ summary: "미제출 0명" });
+  const { seen, complete } = says("<<<PASS>>>", '<<<READ>>>\n[{"tool":"get_form_submission_status","args":{}}]', "<<<ANSWER>>>\n모두 냈습니다.");
+  expect((await answerFromReads({ prepared, complete, reads, run })).text).toBe("모두 냈습니다.");
+  expect(seen[1].messages.at(-1).content).toContain("보낼 글을 쓰는 것은 보내는 일이 아닙니다");
+  expect((await answerFromReads({ prepared, complete: says("<<<PASS>>>", "<<<PASS>>>").complete, reads, run })).why).toBe("pass");
+  // 교사의 말에 없는 것을 까닭으로 적으면 되묻는다
+  const invented = says("<<<PASS>>> 「문자를 보내 줘」", "<<<PASS>>>");
+  await answerFromReads({ prepared, complete: invented.complete, reads, run });
+  expect(invented.seen).toHaveLength(2);
+  // 실제로 시킨 말을 옮겼으면 바로 넘긴다
+  const both = turn(`${MIXED} 그리고 류나무 신청은 반려해 줘.`);
+  const told = says("<<<PASS>>> 「류나무 신청은 반려해 줘」");
+  expect((await answerFromReads({ prepared: both, complete: told.complete, reads, run })).why).toBe("pass");
+  expect(told.seen).toHaveLength(1);
+});
+
+test("사정을 말에 다 적어 준 부탁이면 읽지 않고 대화 스킬에 넘긴다", async () => {
+  const prepared = turn(MIXED);
+  const reads = await findReads({ prepared });
+  const { seen, complete } = says("<<<TOLD>>>");
+  expect((await answerFromReads({ prepared, complete, reads, run: async () => ({}) })).why).toBe("told");
+  expect(seen).toHaveLength(1);
+});
+
+test("읽기만 묻는 말의 지시에는 글 쓰는 법과 규정 찾기를 넣지 않는다", async () => {
+  const reads = await findReads({ prepared: turn("내 수업 평가 현황 알려 줘") });
+  expect(reads.letters).toBeFalsy();
+  expect(reads.tools.map((tool) => tool.name)).not.toContain("search_school_library");
+});
+
+test("기록 글을 써 달라는 말은 맡지 않는다", async () => {
+  expect(await findReads({ prepared: turn("하늘이 상담 기록 초안 써 줘", { ctx: { academyId: "a", school: { _id: "s" }, loadRecordItems: recordItems } }) })).toBeNull();
+});
+
 test("부탁한 것을 한꺼번에 읽고 읽은 값으로 답한다", async () => {
   const prepared = turn("평가랑 과제 어디까지 됐어?");
   const reads = await findReads({ prepared });

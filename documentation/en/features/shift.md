@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-1e1017434d6823fc -->
+<!-- guide-source-ko: sha256-d14499dd17d84440 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -13,6 +13,7 @@ Make surveys, sign-up forms, and worksheets, and get the results in a table.
 - Choose from fields such as short text, number, date, file, checkbox, rating, and signature.
 - Take sign-ups with no limit, first come, by seat booking, or in set slots.
 - Let people choose a fee and show them the bank account.
+- Set how far students may use AI in each activity.
 - Edit responses like a spreadsheet and export them as CSV.
 - Remind people who have not submitted.
 
@@ -74,7 +75,7 @@ Work on files on the screen without downloading them.
 
 - Docs have a table of contents, footnotes, page breaks, and paper settings.
 - Sheets have formulas, charts, filters, and conditional colors, and download as Excel.
-- Slides have a presenter view with notes and download as PowerPoint.
+- Slides have a presenter view with notes and download as PowerPoint. Alter can write what to say for each slide in the notes.
 - Hangul files open just as they look and save in the same format.
 - Web pages can have several pages and a short address.
 - Start from samples such as letters home, summary tables, and slides.
@@ -98,6 +99,7 @@ Keep your own files and your boards' files in folders.
 - Only you see My drive. Even school admins cannot.
 - The people on a board share its board drive.
 - Make new files from samples such as letters home, summary tables, and slides.
+- The first time you save a new file, it takes its name from the title inside.
 - Look through the last 30 versions and go back to one.
 - Pick files from Drive for posts, chats, and activities.
 - Search by file name and content.

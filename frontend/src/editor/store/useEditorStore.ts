@@ -5,18 +5,12 @@ import useGenerateId from "../../hooks/useGenerateId";
 import { ALERT_ERROR } from "../../hooks/useAPIv2";
 import { dropIndexFor } from "../functions/blockDrag";
 import { createDefaultChartData } from "../functions/chartData";
+import { insertColumnAt, insertRowAt, removeColumnAt, removeRowAt, setSpanAt, shownCellAt } from "../functions/tableGrid";
 import { repeatAfterRowChange } from "../parser/tableRepeat";
 import { BlockType, CellData, CellPosition, EditorBlock, EditorStore, FormType, TableBlockData } from "../types";
+import { contentFingerprint, createSaveActions } from "./saveActions";
 
 const generateId = useGenerateId;
-
-/**
- * Serialized title + blocks. Used both as an undo snapshot and to compare
- * against the last save, so "dirty" is one string comparison.
- */
-function contentFingerprint(title: string, blocks: EditorBlock[]) {
-  return JSON.stringify({ title, blocks });
-}
 
 function parseSnapshot(snapshot: string): {
   title: string;
@@ -57,9 +51,16 @@ function createDefaultTableData(
   };
 }
 
+/** 표 블록의 자료를 고친다. 표가 아니면 아무것도 하지 않는다. */
+function editTable(state: EditorStore, blockId: string, edit: (data: TableBlockData, newCell: () => CellData) => void) {
+  const block = state.blocks.find((b) => b.id === blockId);
+  if (block?.type === "table") edit(block.data as TableBlockData, () => createDefaultCell(blockId));
+}
+
 /**
- * Keep the cell selection pointing at a cell that exists. Removing rows or
- * columns (or undo/redo) can leave it past the end of the table.
+ * Keep the cell selection pointing at a cell that is drawn. Removing rows or
+ * columns (or undo/redo) can leave it past the end of the table, or on a cell
+ * hidden under a merged one.
  */
 function clampSelection(state: EditorStore) {
   if (!state.selectedBlockId) return;
@@ -83,9 +84,8 @@ function clampSelection(state: EditorStore) {
     } else {
       const row = Math.min(pos.row, table.length - 1);
       const col = Math.min(pos.col, (table[row]?.length ?? 1) - 1);
-      if (row !== pos.row || col !== pos.col) {
-        state.selectedCellPosition = { row, col };
-      }
+      const shown = shownCellAt(table, { row, col });
+      if (shown.row !== pos.row || shown.col !== pos.col) state.selectedCellPosition = shown;
     }
   }
   // A multi-cell range may now cover removed cells; drop it.
@@ -120,13 +120,22 @@ const useEditorStore = create<EditorStore>()(
     isDirty: false,
     externalRevision: 0,
     lastSavedAt: null,
+    contentTag: undefined,
+    saveConflict: null,
     toast: null,
 
     // ========== Initialization ==========
     loadForm: async (formId: string, FormAPI: any) => {
       loadingFormId = formId;
-      // Reset per-form UI state so the previous form never shows while loading.
+      // 앞 양식을 비우고 시작한다. 남겨 두면 열기에 실패했을 때 앞 양식이 보이고 그대로 저장된다.
       set((state) => {
+        state.formId = "";
+        state.title = "";
+        state.blocks = [];
+        state.savedFingerprint = "";
+        state.isSaving = false;
+        state.contentTag = undefined;
+        state.saveConflict = null;
         state.isLoading = true;
         state.mode = "edit";
         state.selectedBlockId = null;
@@ -141,8 +150,8 @@ const useEditorStore = create<EditorStore>()(
         state.toast = null;
       });
       try {
-        const { form } = await FormAPI.RForm({ params: { _id: formId } });
-        if (loadingFormId !== formId) return;
+        const { form } = await FormAPI.RForm({ params: { _id: formId }, query: { contentTag: "true" } });
+        if (loadingFormId !== formId) return true;
         const blocks =
           Array.isArray(form.data) && form.data[0]?.id !== undefined
             ? form.data.filter((val: any) => val.id !== undefined)
@@ -160,6 +169,7 @@ const useEditorStore = create<EditorStore>()(
           state.title = title;
           state.formType = form.type || "other";
           state.blocks = blocks;
+          state.contentTag = form.contentTag;
           state.isLoading = false;
           state.history = [contentFingerprint(title, blocks)];
           state.future = [];
@@ -168,57 +178,21 @@ const useEditorStore = create<EditorStore>()(
           state.toast = null;
           state.externalRevision += 1;
         });
+        return true;
       } catch (err) {
-        if (loadingFormId !== formId) return;
+        if (loadingFormId !== formId) return true;
         console.error("Failed to load form:", err);
-        set((state) => {
-          state.isLoading = false;
-        });
         // 서버 오류가 아니면(내용을 펼치다 난 오류) 「알 수 없는 에러」 대신 실제 까닭을 보인다(#740).
         if (!(err as { response?: unknown })?.response && err instanceof Error) {
           alert(i18n.t("editor:form.openError", { message: err.message }));
-          return;
+          return false;
         }
         ALERT_ERROR(err);
+        return false;
       }
     },
 
-    saveForm: async (FormAPI: any) => {
-      const { formId, title, blocks, isSaving } = get();
-      if (isSaving) return;
-
-      const trimmedTitle = title.trim();
-      if (!trimmedTitle) {
-        get().showToast(i18n.t("editor:form.titleBeforeSave"), "error");
-        return;
-      }
-
-      set((state) => {
-        state.isSaving = true;
-        if (state.title !== trimmedTitle) {
-          state.title = trimmedTitle;
-        }
-      });
-
-      try {
-        const saved = await FormAPI.UForm({
-          params: { _id: formId },
-          data: {
-            title: trimmedTitle,
-            data: blocks,
-          },
-        });
-        if (saved === false) return; // 사본을 올리지 않고 돌아왔다(editorSource)
-        get().markSaved();
-      } catch (err) {
-        console.error("Failed to save form:", err);
-        ALERT_ERROR(err);
-      } finally {
-        set((state) => {
-          state.isSaving = false;
-        });
-      }
-    },
+    ...createSaveActions(set, get),
 
     showToast: (message, type = "success") => {
       set((state) => {
@@ -229,14 +203,6 @@ const useEditorStore = create<EditorStore>()(
     clearToast: () => {
       set((state) => {
         state.toast = null;
-      });
-    },
-
-    markSaved: () => {
-      set((state) => {
-        state.savedFingerprint = contentFingerprint(state.title, state.blocks);
-        state.isDirty = false;
-        state.lastSavedAt = Date.now();
       });
     },
 
@@ -331,9 +297,10 @@ const useEditorStore = create<EditorStore>()(
         state.selectedCellRange = { start: position, end: position };
       });
     },
-    updateCellDrag: (position) => {
+    updateCellDrag: (position, blockId) => {
       set((state) => {
         if (!state.isDraggingCells || !state.selectedCellRange) return;
+        if (blockId !== state.selectedBlockId) return; // 다른 표의 칸은 이 표의 범위가 아니다
         state.selectedCellRange = { start: state.selectedCellRange.start, end: position };
       });
     },
@@ -398,7 +365,7 @@ const useEditorStore = create<EditorStore>()(
       } else if (blockType === "input") {
         data = { label: "", placeholder: "", required: false };
       } else if (blockType === "image") {
-        data = { src: "", alt: "", width: 100, alignment: "center" };
+        data = { src: "", alt: "", width: 100, alignment: "center", placed: true };
       } else if (blockType === "chart") {
         data = createDefaultChartData();
       } else {
@@ -418,6 +385,8 @@ const useEditorStore = create<EditorStore>()(
           state.blocks.push(block);
         }
         state.selectedBlockId = id;
+        state.selectedCellPosition = null; // 앞서 고른 표의 칸 자리가 새 블록에 남지 않게
+        state.selectedCellRange = null;
       });
       get().saveSnapshot();
     },
@@ -430,6 +399,7 @@ const useEditorStore = create<EditorStore>()(
           if (state.selectedBlockId === blockId) {
             state.selectedBlockId = null;
             state.selectedCellPosition = null;
+            state.selectedCellRange = null;
           }
         }
       });
@@ -531,6 +501,19 @@ const useEditorStore = create<EditorStore>()(
       get().saveSnapshot();
     },
 
+    saveDataConnection: (cellData, blockData) => {
+      set((state) => {
+        const { selectedBlockId, selectedCellPosition: at } = state;
+        if (!selectedBlockId) return;
+        editTable(state, selectedBlockId, (data) => {
+          const cell = at && data.table[at.row]?.[at.col];
+          if (cell) Object.assign(cell, cellData);
+          Object.assign(data, blockData);
+        });
+      });
+      get().saveSnapshot();
+    },
+
     // ========== Cell Operations ==========
     updateCell: (blockId, row, col, data) => {
       set((state) => {
@@ -572,57 +555,32 @@ const useEditorStore = create<EditorStore>()(
     },
 
     addRow: (blockId, afterRow) => {
-      set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          const colCount = tableData.table[0]?.length || 1;
-          const newRow: CellData[] = Array.from({ length: colCount }, () => createDefaultCell(block.id));
-          tableData.dataRepeat = repeatAfterRowChange(tableData, afterRow + 1, 1); // 반복 행이 밀리면 함께(#2495)
-          tableData.table.splice(afterRow + 1, 0, newRow);
-        }
-      });
+      set((state) =>
+        editTable(state, blockId, (data, newCell) => {
+          data.dataRepeat = repeatAfterRowChange(data, afterRow + 1, 1); // 반복 행이 밀리면 함께(#2495)
+          insertRowAt(data, afterRow + 1, newCell);
+        })
+      );
       get().saveSnapshot();
     },
 
     addColumn: (blockId, afterCol) => {
-      set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          tableData.columns.splice(afterCol + 1, 0, 1);
-          for (const row of tableData.table) {
-            row.splice(afterCol + 1, 0, createDefaultCell(block.id));
-          }
-        }
-      });
+      set((state) => editTable(state, blockId, (data, newCell) => insertColumnAt(data, afterCol + 1, newCell)));
       get().saveSnapshot();
     },
 
     insertColumnBefore: (blockId, beforeCol) => {
-      set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          tableData.columns.splice(beforeCol, 0, 1);
-          for (const row of tableData.table) {
-            row.splice(beforeCol, 0, createDefaultCell(block.id));
-          }
-        }
-      });
+      set((state) => editTable(state, blockId, (data, newCell) => insertColumnAt(data, beforeCol, newCell)));
       get().saveSnapshot();
     },
 
     removeRow: (blockId, row) => {
       set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          if (tableData.table.length > 1) {
-            tableData.dataRepeat = repeatAfterRowChange(tableData, row, -1);
-            tableData.table.splice(row, 1);
-          }
-        }
+        editTable(state, blockId, (data) => {
+          if (data.table.length < 2) return;
+          data.dataRepeat = repeatAfterRowChange(data, row, -1);
+          removeRowAt(data, row);
+        });
         clampSelection(state);
       });
       get().saveSnapshot();
@@ -630,16 +588,20 @@ const useEditorStore = create<EditorStore>()(
 
     removeColumn: (blockId, col) => {
       set((state) => {
-        const block = state.blocks.find((b) => b.id === blockId);
-        if (block && block.type === "table") {
-          const tableData = block.data as TableBlockData;
-          if (tableData.table[0]?.length > 1) {
-            tableData.columns.splice(col, 1);
-            for (const row of tableData.table) {
-              row.splice(col, 1);
-            }
-          }
-        }
+        editTable(state, blockId, (data) => {
+          if (data.table[0]?.length > 1) removeColumnAt(data, col);
+        });
+        clampSelection(state);
+      });
+      get().saveSnapshot();
+    },
+
+    setCellSpan: (blockId, at, span) => {
+      set((state) => {
+        editTable(state, blockId, (data) => setSpanAt(data, at, span));
+        if (state.selectedBlockId !== blockId) return;
+        // 여러 칸을 어느 쪽에서 끌어 골랐든, 합친 뒤에는 합친 칸을 고른 것이다.
+        state.selectedCellPosition = at;
         clampSelection(state);
       });
       get().saveSnapshot();
@@ -664,7 +626,9 @@ const useEditorStore = create<EditorStore>()(
       });
     },
 
+    // 쓰는 중인 글은 아직 기록에 없다(칸을 떠날 때 남는다). 먼저 기록해야 옮겨 간 뒤에도 잃지 않는다.
     undo: () => {
+      get().saveSnapshot();
       set((state) => {
         if (state.history.length <= 1) return;
         const current = state.history.pop()!;
@@ -680,6 +644,7 @@ const useEditorStore = create<EditorStore>()(
     },
 
     redo: () => {
+      get().saveSnapshot();
       set((state) => {
         if (state.future.length === 0) return;
         const next = state.future.pop()!;

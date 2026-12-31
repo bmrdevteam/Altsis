@@ -15,7 +15,9 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { notifyAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { isSchoolOfficialItem } from "pages/alterLibrary/libraryFilters";
 import {
+  TAiChatKind,
   TAiLibraryItem,
+  TAiRetentionInfo,
   TAlterSkillId,
   TSchool,
   TSchoolAiConfig,
@@ -24,6 +26,7 @@ import {
 } from "types/schools";
 import style from "./AISettings.module.scss";
 import DailyAltLimits from "./DailyAltLimits";
+import ChatRetention from "./ChatRetention";
 import { useSchoolMembers } from "./useSchoolMembers";
 import { useAiSettingsLoad } from "./useAiSettingsLoad";
 
@@ -45,7 +48,7 @@ const SKILLS = [
 ] as const satisfies readonly TAlterSkillId[];
 
 const defaultAiConfig = (): TSchoolAiConfig => ({
-  permission: { teacher: false, student: false, exceptions: [] },
+  permission: { teacher: false, student: false, formChat: true, exceptions: [] },
   skills: {},
 });
 
@@ -60,7 +63,7 @@ const emptySkill = (): TSchoolAiSkillConfig => ({
   libraryItemIds: [],
 });
 
-type AiRole = "teacher" | "student" | "member";
+type AiRole = "teacher" | "student" | "member" | "formChat";
 
 type Props = {
   schoolData: TSchool;
@@ -77,6 +80,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
     currentUser?.auth === "owner";
   const [loading, setLoading] = useState(true);
   const [aiConfig, setAiConfig] = useState<TSchoolAiConfig>(defaultAiConfig());
+  const [retentionInfo, setRetentionInfo] = useState<TAiRetentionInfo>();
   const [library, setLibrary] = useState<TAiLibraryItem[]>([]);
   const [activeSkill, setActiveSkill] = useState<TAlterSkillId>("chat");
   const [showCompliance, setShowCompliance] = useState(false);
@@ -94,6 +98,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
         teacher: !!nextConfig?.permission?.teacher,
         student: !!nextConfig?.permission?.student,
         member: !!nextConfig?.permission?.member,
+        formChat: nextConfig?.permission?.formChat !== false,
         exceptions: nextConfig?.permission?.exceptions || [],
       },
       skills: nextConfig?.skills || {},
@@ -101,11 +106,12 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   };
 
   const reload = async () => {
-    const [{ aiConfig: nextConfig }, { items }] = await Promise.all([
+    const [{ aiConfig: nextConfig, retentionInfo: nextInfo }, { items }] = await Promise.all([
       SchoolAPI.RSchoolAiConfig({ params: { _id: schoolData._id } }),
       SchoolAPI.RSchoolAiLibrary({ params: { _id: schoolData._id } }),
     ]);
     applyAiConfig(nextConfig);
+    setRetentionInfo(nextInfo);
     setLibrary(items || []);
   };
 
@@ -129,10 +135,26 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
         params: { _id: schoolData._id },
         data: { permission },
       });
-      setAiConfig((prev) => ({ ...prev, permission: saved.permission }));
+      setAiConfig((prev) => ({
+        ...prev,
+        permission: { ...saved.permission, formChat: saved.permission.formChat !== false },
+      }));
       // 들고 있는 현재 학교도 다시 읽어, 권한을 켠 사람에게 Alter가 바로 보이게 한다(authContext).
       notifyAlterRefresh("school");
       alert(i18n.t("admin:email.saved"));
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const saveRetention = async (kind: TAiChatKind, months: number) => {
+    try {
+      const { aiConfig: saved, retentionInfo: nextInfo } = await SchoolAPI.USchoolAiConfig({
+        params: { _id: schoolData._id },
+        data: { retention: { [kind]: months } },
+      });
+      setAiConfig((prev) => ({ ...prev, retention: saved.retention }));
+      setRetentionInfo(nextInfo);
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -203,8 +225,13 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   const roles: [AiRole, string][] = [
     ["teacher", i18n.t("admin:ai.teacher")],
     ["student", i18n.t("admin:goals.student")],
+    ["formChat", i18n.t("admin:ai.formChat")],
     ...(isRunning ? [] : [["member", i18n.t("admin:ai.member")] as [AiRole, string]]),
   ];
+
+  /** 학원이 테스트용 AI를 쓰는 동안 학생에게는 닫힌다 */
+  const isClosed = (role: AiRole) =>
+    schoolData.academyFeatures?.studentAiClosed === true && (role === "student" || role === "formChat");
 
   return (
     <SchoolFeatureToggle
@@ -220,11 +247,14 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
           <SwitchRow
             key={role}
             label={label}
-            checked={!!aiConfig.permission[role]}
+            hint={isClosed(role) ? i18n.t("owner:ai.testClosed") : undefined}
+            checked={!!aiConfig.permission[role] && !isClosed(role)}
+            disabled={isClosed(role)}
             onChange={() => toggleRole(role)}
           />
         ))}
       </Panel>
+      <ChatRetention retention={aiConfig.retention} info={retentionInfo} onSave={saveRetention} />
       <div className={style.root}>
         <section className={style.section}>
           <h4 className={style.sectionTitle}>

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { TAlterSkillId } from "contexts/alterContext";
 import AlterStrip from "./AlterStrip";
 import { skillName } from "./draftLabels";
@@ -42,6 +42,18 @@ describe("입력 상자 안의 단추들", () => {
     expect(names()).toEqual([skillName("document-draft" as TAlterSkillId), "주간 안내"]);
     fireEvent.click(screen.getByRole("menuitemradio", { name: "주간 안내" }));
     expect(got).toEqual(["mode:agent", "custom:c1"]);
+  });
+
+  it("내 스킬은 기본 스킬과 나눠 「내 스킬」로 묶고, 없으면 묶음도 없다", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "스킬" }));
+    const mine = screen.getByRole("group", { name: "내 스킬" });
+    expect(within(mine).getAllByRole("menuitemradio").map((el) => el.textContent)).toEqual(["주간 안내"]);
+    cleanup();
+    setup({ custom: [] });
+    fireEvent.click(screen.getByRole("button", { name: "스킬" }));
+    expect(names()).toHaveLength(1);
+    expect(screen.queryByRole("group")).toBeNull();
   });
 
   it("켠 스킬의 이름이 스킬 단추에 보이고, 한 번 더 누르거나 에이전트를 고르면 꺼진다", () => {

@@ -64,7 +64,7 @@
 5. 계약 테스트 `skills/__tests__/contract.test.js`가 id·절차·역할·허용 도구를 본다. eval은 선택 1개, 허용 도구 밖 호출이 실행되지 않는 거절 1개를 함께 넣는다.
 6. 스킬은 도구의 범위·권한을 넓히지 않는다. 범위는 각 도구가 정하고, 채팅 전용 도구의 `include`는 `tools/lib/chatOnly.js` 하나를 쓴다. 대화 모드는 에이전트 하나이고, 스킬을 미리 고르는 규칙은 질문·되묻기·불만에는 고르지 않고 모델에 넘긴다.
 7. 사용자 정의 스킬은 `skills/customSkillTools.js`의 읽기 도구 허용 목록 안에서만 만든다. 절차문은 믿을 수 없는 글로 넣고, 도구는 실행할 때 허용 목록과 다시 겹친다. 채팅에서만 돈다.
-기존 스킬·대화 모드·사용자 정의 스킬의 세부 규칙은 [`documentation/alter/tool-scopes.md`](../../../documentation/alter/tool-scopes.md)의 「스킬」 절에 있다.
+기존 스킬·대화 모드·사용자 정의 스킬의 세부 규칙은 [`documentation/alter/tool-scopes.md`](../../../documentation/alter/tool-scopes.md)의 「이름 넷」·「스킬」 절에 있다.
 
 ## 프로바이더를 추가하는 법
 

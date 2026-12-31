@@ -105,7 +105,7 @@ import {
   linkDisplayTitle,
   sanitizeHttpUrl,
 } from "./formDocLink";
-import FormAiChatField from "./FormAiChatField";
+import FormAiChatAnswer from "./FormAiChatAnswer";
 import SheetAiChatView from "./SheetAiChatView";
 import { formatAiChatCell, isAiChatFieldType, parseAiChatSummary } from "./formAiChat";
 import { formatReadableValue } from "./formFieldDisplay";
@@ -1987,7 +1987,7 @@ const AltSheetView = ({
 
     if (field.type === "aiChat") {
       return (
-        <FormAiChatField
+        <FormAiChatAnswer
           form={selectedForm}
           formId={selectedForm?._id || ""}
           field={field}
@@ -3539,7 +3539,7 @@ const AltSheetView = ({
             ) : undefined
           }
         >
-          <FormAiChatField
+          <FormAiChatAnswer
             form={selectedForm}
             formId={selectedForm._id}
             field={aiChatPreview.field}
