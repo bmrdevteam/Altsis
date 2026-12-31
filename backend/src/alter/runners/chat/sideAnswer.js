@@ -15,12 +15,14 @@ const SYSTEM = `교사가 학교 AI 비서에게 글을 여러 편 부탁한 말
 - 꼭 있어야 하는데 말에 없는 값은 정하지 않고 무엇이 있어야 하는지 말합니다. 글을 썼다거나 쓰겠다는 말은 하지 않습니다.`;
 
 /** @returns {Promise<{ text: string, usage: object|null }>} 물은 것이 없거나 답을 못 받으면 text는 "" */
-export const answerAside = async ({ prepared, complete }) => {
+export const answerAside = async ({ prepared, complete, writing = [] }) => {
   if (typeof complete !== "function") return { text: "", usage: null };
   const { message, history } = prepared.input;
   const said = saidText(history).slice(-TALK_CHARS);
   const before = `<앞 대화>\n${said || "(없음)"}\n</앞 대화>`;
-  const content = `${before}\n\n<교사의 말>\n${message}\n</교사의 말>`;
+  // 쓰는 글의 이름을 알려 준다. 「피드백 써 줘, 틀린 부분 정리도 따로」를 물은 것으로 읽어 같은 글이 답과 문서에 두 벌 나왔다(vsA3).
+  const taken = writing.length ? `\n\n다른 호출이 이미 쓰고 있는 글: ${writing.map((name) => `「${name}」`).join(", ")}. 이 글들과 그 내용을 부탁한 말은 물은 것이 아닙니다. 줄여서도 여기 쓰지 않습니다.` : "";
+  const content = `${before}\n\n<교사의 말>\n${message}\n</교사의 말>${taken}`;
   const out = await complete({ system: SYSTEM, messages: [{ role: "user", content }], maxTokens: MAX_TOKENS }).catch(() => null);
   const text = String(out?.text || "").trim();
   return { text: text.includes(NOTHING) ? "" : text, usage: out?.usage || null };

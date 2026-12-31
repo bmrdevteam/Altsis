@@ -189,7 +189,7 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
  */
 export const editBundle = async ({ prepared, doc, complete }) => {
   const docs = [doc, ...doc.beside].map(({ title, content }) => ({ title, content }));
-  const [aside, ...made] = await Promise.all([answerAside({ prepared, complete }), ...docs.map((one) => editPriorDoc({ prepared, doc: { ...one, among: docs.filter((other) => other !== one).map((other) => other.title) }, complete }))]);
+  const [aside, ...made] = await Promise.all([answerAside({ prepared, complete, writing: docs.map((one) => one.title) }), ...docs.map((one) => editPriorDoc({ prepared, doc: { ...one, among: docs.filter((other) => other !== one).map((other) => other.title) }, complete }))]);
   const usage = made.map((one) => one.usage).reduce(addUsage, aside.usage);
   const edited = made.filter((one) => one.act === "edit");
   if (!edited.length || made.some((one) => one.act !== "edit" && one.why !== NOT_MINE)) return { usage, why: `bundle-${made.map((one) => one.act).join("-")}` };
