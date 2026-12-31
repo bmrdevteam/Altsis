@@ -110,7 +110,7 @@ Repository Settings > Secrets and variables > Actions > New repository secret
 | `VAPID_PUBLIC_KEY` | Web Push VAPID 공개키 |
 | `VAPID_PRIVATE_KEY` | Web Push VAPID 비공개키 |
 | `VAPID_SUBJECT` | Web Push VAPID subject (`mailto:...`) |
-| `PIXABAY_API_KEY` | Pixabay 그림 찾기 키(없으면 그림 찾기가 꺼짐) |
+| `PIXABAY_API_KEY` | Pixabay 그림 찾기 키(없으면 그림 찾기가 꺼짐). 소유자의 「키 관리」에 저장한 키가 먼저다. 아래 구글 연결 값도 같다 |
 | `GOOGLE_CLIENT_SECRET` | 구글 캘린더·구글 드라이브 연결용 OAuth 클라이언트 비밀번호(시험 서버. 없으면 연결이 꺼짐) |
 | `GOOGLE_PICKER_API_KEY` | 구글 드라이브 파일 고르기 창의 브라우저 API 키(시험 서버. 없으면 드라이브 연결만 꺼짐) |
 | `GOOGLE_CLOUD_PROJECT_NUMBER` | 파일 고르기 창의 앱 id인 구글 클라우드 프로젝트 번호(시험 서버) |
@@ -303,6 +303,8 @@ backend 브랜치 push
 │  CI 결과를 Slack 채널에 알림                                     │
 └────────────────────────────────────────────────────────────────┘
 ```
+
+시험 서버(`test-backend-pipeline.yml`)는 `.env`를 이미지에 넣지 않습니다. 배포 단계에서 서버의 `~/altsis-test/.env`에 적고 컨테이너의 `/app/.env`로 붙입니다.
 
 ---
 

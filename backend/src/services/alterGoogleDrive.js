@@ -8,6 +8,7 @@
  * - 서버 설정: 연결 설정에 더해 GOOGLE_PICKER_API_KEY(브라우저용 API 키), GOOGLE_CLOUD_PROJECT_NUMBER(앱 id).
  */
 import { AlterConnection } from "../models/index.js";
+import { serviceEnv } from "./serviceKeys/store.js";
 import {
   assertGoogleEnabled,
   assertGoogleStaff,
@@ -42,7 +43,7 @@ export const isReadableDriveType = (mimeType) => {
 };
 
 /** 파일 고르기 창 설정. 없으면 null. */
-export const googlePickerConfig = (env = process.env) => {
+export const googlePickerConfig = (env = serviceEnv()) => {
   const apiKey = String(env.GOOGLE_PICKER_API_KEY || "").trim();
   const appId = String(env.GOOGLE_CLOUD_PROJECT_NUMBER || "").trim();
   if (!apiKey || !/^\d{4,20}$/.test(appId)) return null;
