@@ -96,3 +96,12 @@ test("다 들어가지 않는 글은 글을 버리지 않고 쪽을 나눈다", 
   const all = deck.texts().join("\n");
   ["항목 1", "항목 2", "항목 3", "항목 4"].forEach((name) => assert.ok(all.includes(name)));
 });
+
+test("발표의 제목: 제목 자리의 글, 꾸민 쪽에서는 가장 큰 글", async () => {
+  const outline = await Deck.outline([{ cover: true, title: "흩어진 학교 일", lines: [{ text: "부제목" }] }]);
+  assert.equal(outline.title(), "흩어진 학교 일");
+  const { deck, desk } = await open();
+  assert.equal(deck.title(), "");
+  await desk.insertDraft({ look, pages: PAGES }, pictures);
+  assert.equal(deck.title(), "광합성");
+});

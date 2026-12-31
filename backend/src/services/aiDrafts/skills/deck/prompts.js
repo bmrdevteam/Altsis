@@ -16,6 +16,7 @@ const layoutsText = (styled) => `## 짜임과 채울 칸
 - table: title, rows [["머리",…],["값",…]], 5칸 8줄까지
 - big: title, num(수나 낱말 하나), sub(뜻)
 - end: title, items 2~4개(정리)
+- 어느 짜임이든 notes(그 쪽을 보이며 할 말, 2~4문장)를 더할 수 있습니다. 화면에는 보이지 않는 발표자 메모입니다. 메모나 대본, 발표자 노트를 부탁했을 때만 적습니다.
 - items의 하나는 {"h":"핵심 말(15자 안팎)","t":"덧붙이는 말(40자 안팎, 없어도 됨)"}`;
 const LOOK_WORDS = "look은 #rrggbb 여섯 가지입니다. bg 바탕, ink 바탕 위의 글, deep 짙은 바탕, on 짙은 바탕 위의 글, soft 옅은 칸, accent 강조 바탕. ink는 bg·soft·accent 위에서, deep은 bg·soft 위에서, on은 deep 위에서 잘 읽혀야 합니다.";
 
@@ -153,6 +154,7 @@ ${guide}
 - {"op":"box","page":3,"at":2,"x":72,"y":160,"w":600,"h":400} 옮기거나 크기를 바꿈
 - {"op":"remove","page":3,"at":2}
 - {"op":"background","page":3,"color":"#rrggbb"} 쪽의 바탕. page에 "all"이나 [1,3]도 됨
+- {"op":"notes","page":3,"lines":["…"]} 3쪽의 발표자 메모(화면에는 안 보이고 발표하는 사람만 봄). 쪽마다 다른 말이니 쪽마다 하나씩 적습니다. 그 쪽을 보이며 할 말을 2~4문장으로, 쪽의 글을 그대로 읽지 말고 풀어서 씁니다. lines는 고친 뒤의 메모 전체이고, 지우려면 []
 ${withPictures ? `- {"op":"picture","page":3,"at":2,"find":"새싹 흙"} 그림을 다른 사진으로. at 없이 x, y, w, h를 적으면 새 그림. find는 찾을 낱말 1~3개(사람 이름과 학교 이름은 안 됨)
 ` : ""}- {"op":"redo","page":3,"pages":[{"layout":"points","title":"…","items":[…]}]} 새 쪽(여럿도 됨)으로 바꿈
 - {"op":"insert","after":3,"pages":[{"layout":"list","title":"…","items":[…]}]} 3쪽 뒤에 넣음. 맨 앞은 0

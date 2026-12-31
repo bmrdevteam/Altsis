@@ -16,8 +16,17 @@ type Props = {
 
 const lineOf = ({ h, t }: TDraftItem) => (t ? `${h}: ${t}` : h);
 /** 쪽에 든 글(제목 빼고) */
-const linesOf = ({ kicker, num, sub, foot, items = [], sides = [], rows = [] }: TDraftPage): string[] =>
-  [kicker, num, sub, foot, ...items.map(lineOf), ...sides.flatMap((side) => [side.h, ...side.items.map(lineOf)]), ...rows.map((row) => row.join(" | "))].filter(
+const linesOf = ({ kicker, num, sub, foot, items = [], sides = [], rows = [], notes }: TDraftPage): string[] =>
+  [
+    kicker,
+    num,
+    sub,
+    foot,
+    ...items.map(lineOf),
+    ...sides.flatMap((side) => [side.h, ...side.items.map(lineOf)]),
+    ...rows.map((row) => row.join(" | ")),
+    notes && `${i18n.t("alter:deck.op.notes")}: ${notes}`,
+  ].filter(
     (line): line is string => !!line
   );
 

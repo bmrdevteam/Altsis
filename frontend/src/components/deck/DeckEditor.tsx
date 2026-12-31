@@ -142,7 +142,10 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
       },
       insertDraft: async (draft, pictures) => {
         const { putDeckDraft } = await import("components/samples/deckDraft");
-        return putDeckDraft(controller, draft, pictures, worn.current);
+        const placed = await putDeckDraft(controller, draft, pictures, worn.current);
+        // 메모를 적었으면 보이게 편다
+        if (placed && (draft.pages.some((page) => page.notes) || draft.edits?.ops.some(({ op }) => op === "notes"))) setNoting(true);
+        return placed;
       },
     };
     return () => {
