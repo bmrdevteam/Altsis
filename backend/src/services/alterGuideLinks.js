@@ -26,6 +26,8 @@ export const isSafeAppPath = (path) => {
 
 const DRIVE_PATH = "/boards#materials";
 
+const MENU_GUIDE = "user-guide/where-to-find.md";
+
 /** @type {Record<string, GuideLinkSpec>} */
 export const GUIDE_LINK_MAP = {
   "INDEX.md": { guideTitle: "안내 목차" },
@@ -197,7 +199,7 @@ const archivePagePath = (registration) =>
 /**
  * @param {Array<{ key?: string }>} hits
  * @param {{ user?: object, school?: object, registration?: object, message?: string, closest?: boolean }} [ctx]
- *   closest: 화면은 첫 안내의 것만, 안내 문서는 앞의 둘만 붙인다.
+ *   closest: 화면은 첫 안내(메뉴 위치 안내는 건너뜀)의 것만, 안내 문서는 앞의 둘만 붙인다.
  * @returns {Array<{ kind: "page"|"guide", title: string, path: string }>}
  */
 export const buildAlterGuideLinks = (hits, ctx = {}) => {
@@ -210,6 +212,7 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
 
   const { user, school, registration, message } = ctx;
   if (ctx.closest) keys.splice(CLOSEST_DOCS); // 챗봇: 물음에 맞는 앞의 안내만. 스친 안내의 화면(권한 설정·양식)이 붙었다(#3223 110묶음)
+  const nearest = keys.find((key) => key !== MENU_GUIDE); // 메뉴 위치 안내에는 제 화면이 없다. 그것이 첫째면 다음 안내의 화면을 붙인다(#3223 115묶음)
   const out = [];
   const seen = new Set();
 
@@ -244,7 +247,7 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
         pageTitle = "목표 설정";
       }
     }
-    if (pagePath && canSeePage(pagePath, ctx) && !(ctx.closest && key !== keys[0])) {
+    if (pagePath && canSeePage(pagePath, ctx) && !(ctx.closest && key !== nearest)) {
       push("page", pageTitle || "화면", pagePath);
     }
     push("guide", spec.guideTitle || "안내", guideDocPath(key));
