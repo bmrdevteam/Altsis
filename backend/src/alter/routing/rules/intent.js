@@ -80,7 +80,7 @@ const draftIntent = (text) => {
   // 응답 화면이 아니면 문맥 단계(formResponseDraftTarget)가 그 화면 바로가기로 잇게 한다.
   if (writesFiling(text)) return "form-response-draft";
   if (isEvaluationFromActivity(text)) return "evaluation-draft";
-  if (/활동(?!지)/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
+  if (/이 활동|활동(?!지|\s?(안내문|안내\s*글|계획서|공지|회의록))/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
     return "activity-draft";
   }
   if (/강의계획서/.test(text) && /(초안|작성|채워|계획서\S?\s*[좀다]?\s*써\s*(줘|주))/.test(text)) return "syllabus-draft";

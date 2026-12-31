@@ -224,6 +224,7 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
   let checked = false;
   let reread = false;
   let sent = false;
+  let backed = false;
   for (let turn = 0; turn < TURNS; turn += 1) {
     const reply = await complete({ system: system(reads.tools, reads.doc, reads.letters), messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
@@ -243,6 +244,11 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
       back(`${read}\n\n더 읽을 것이 있으면 <<<READ>>>로, 없으면 <<<ANSWER>>>로 답을 쓰세요.`);
       continue;
     }
+    if (act === "pass" && reads.letters && !backed) {
+      backed = true; // 「보낼 문자도 써 줘」를 보내는 일로 읽고 넘겨, 에이전트가 13~17 Alt에 같은 답을 냈다(2026-12-31 mixA1·mixA2)
+      back(`이번에 실제로 보내거나 승인하거나 저장하라고 한 말이 있으면 <<<PASS>>>만 다시 쓰세요. 그런 말이 없으면 이 일은 여기서 합니다. 보낼 글을 쓰는 것은 보내는 일이 아닙니다. ${results.length ? "읽은 것으로 <<<ANSWER>>>를 쓰세요." : "<<<READ>>>부터 쓰세요."}`);
+      continue;
+    }
     if (act === "unread" && reply?.text && !reread) {
       reread = true;
       back(`첫 줄에 <<<READ>>>, <<<ANSWER>>>, ${reads.doc ? "<<<DOC>>>, " : ""}<<<PASS>>> 가운데 하나가 없거나 READ의 JSON 배열을 읽을 수 없습니다. 표지부터 다시 쓰세요.`);
@@ -259,7 +265,7 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
       back("아직 읽은 것이 없습니다. 학교 자료의 어떤 것이 답에 쓰이는지 정해 <<<READ>>>로 읽고, 읽을 것이 없는 일이면 <<<PASS>>>만 쓰세요. 교사는 위의 답을 보지 못했으니 「앞의 답」처럼 가리키지 않습니다. 읽은 뒤에는 위에 쓴 답에서 물은 것에 맞는 내용(할 일의 차례 등)을 그대로 살리고, 읽은 사실을 거기에 넣어 답을 완성합니다.");
       continue;
     }
-    if (act !== "answer" || !say || !results.length) return { usage, why: replyWhy(act === "answer" ? "no-read" : act, reply) };
+    if (act !== "answer" || !say || !results.length) return { usage, why: replyWhy(act === "answer" ? "no-read" : act === "pass" && results.length ? "pass-read" : act, reply) };
     const stray = checked ? [] : strayNumbers(say, [opening, ...results].join("\n"));
     if (!stray.length) return { text: withoutToolNames(say, reads.tools), links: links.slice(0, LINKS), usage, toolNames: used, readStudentData: facts.studentData === true };
     checked = true;

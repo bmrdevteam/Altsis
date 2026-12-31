@@ -206,6 +206,8 @@ const ACTIVITY_SAID = "judge-activity";
 export const ACTIVITY_MISS = `doc:${ACTIVITY_SAID}`;
 /** 붙여 준 글을 다루는 일이 아니라는 까닭. */
 const NOT_GIVEN = "judge-not-given";
+/** 새 글도 활동도 다른 일도 없다는 까닭. 글 이름을 코드가 이미 찾은 말이면 그 글 한 편이다(「채점 기준표 만들어 줘」를 한 글의 부분으로만 읽었다). */
+const NOTHING = "judge-nothing";
 const readJudge = (text) => {
   const raw = String(text || "");
   try {
@@ -221,7 +223,7 @@ const readJudge = (text) => {
     if (activity && !documents.length) return { yes: false, why: ACTIVITY_SAID };
     if (documents.length === 1 && !activity) return { yes: true };
     const parts = partsOf(documents, activity ? 1 : 2);
-    return parts.length ? { yes: true, parts, ...(activity ? { activity } : {}) } : { yes: false };
+    return parts.length ? { yes: true, parts, ...(activity ? { activity } : {}) } : { yes: false, ...(documents.length || activity ? {} : { why: NOTHING }) };
   } catch {
     return { yes: false, why: "judge-unread" }; // 못 읽으면 맡기지 않는다: 예전처럼 에이전트가 한다.
   }
@@ -258,7 +260,8 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
     const again = await askJudge(complete, message, system(docKindName(named) || ANY_DOC_NAME));
     ({ said, usage } = { said: again.said, usage: addUsage(usage, again.usage) });
   }
-  const { yes, parts, activity } = said;
+  const { parts, activity } = said;
+  const yes = said.yes || (String(said.why || "").startsWith(NOTHING) && kind !== GIVEN && kind !== ANY_DOC);
   const why = said.why === NOT_GIVEN ? "judge" : said.why;
   if (yes && !parts && kind !== GIVEN && isBriefRequest(message)) return { yes: false, usage, miss: "doc:brief" };
   const shaped = parts ? await partsShape(prepared.ctx, parts) : "";

@@ -57,6 +57,16 @@ test.each([MIXED, "지금 내 결재 기다리는 것 중에 승인해도 되는
   expect(seen[0].system).toContain("교사가 말하지 않은 기한");
 });
 
+test("보낼 글을 쓰는 일을 넘기면 한 번 되묻고, 그래도 넘기면 에이전트가 한다", async () => {
+  const prepared = turn(MIXED);
+  const reads = await findReads({ prepared });
+  const run = async () => ({ summary: "미제출 0명" });
+  const { seen, complete } = says("<<<PASS>>>", '<<<READ>>>\n[{"tool":"get_form_submission_status","args":{}}]', "<<<ANSWER>>>\n모두 냈습니다.");
+  expect((await answerFromReads({ prepared, complete, reads, run })).text).toBe("모두 냈습니다.");
+  expect(seen[1].messages.at(-1).content).toContain("보낼 글을 쓰는 것은 보내는 일이 아닙니다");
+  expect((await answerFromReads({ prepared, complete: says("<<<PASS>>>", "<<<PASS>>>").complete, reads, run })).why).toBe("pass");
+});
+
 test("읽기만 묻는 말의 지시에는 글 쓰는 법과 규정 찾기를 넣지 않는다", async () => {
   const reads = await findReads({ prepared: turn("내 수업 평가 현황 알려 줘") });
   expect(reads.letters).toBeFalsy();
