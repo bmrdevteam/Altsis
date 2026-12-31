@@ -9,6 +9,14 @@ describe("chatbot web search", () => {
     expect(asksPublicWeb("이번 주 할 일")).toBe(false);
   });
 
+  it.each(["웹 검색 어떻게 켜?", "웹 검색은 누가 끄고 켜?", "웹 활동에 배점 넣는 법 알려줘", "웹 앱으로 만들어 줘"])("기능을 두고 한 말은 웹에서 찾지 않는다: %s", (said) => {
+    expect(asksPublicWeb(said)).toBe(false);
+  });
+
+  it.each(["웹 검색으로 2022 교육과정 찾아 줘", "웹 활동에 쓸 자료를 웹에서 찾아 줘", "웹 검색해서 알려 줘"])("찾아 달라는 말은 찾는다: %s", (said) => {
+    expect(asksPublicWeb(said)).toBe(true);
+  });
+
   test("a flag that is off blocks the owner before any search", async () => {
     const search = jest.fn();
     const result = await runChatWeb({

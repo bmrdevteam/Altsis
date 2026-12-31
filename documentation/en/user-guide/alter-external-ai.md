@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5569cec37db70853 -->
+<!-- guide-source-ko: sha256-c630e2953631c376 -->
 # Connect an outside AI app (MCP)
 
 If you already have an AI app you are used to, you can connect it to Altsis. As far as you allow, the connected app reads your schedule and boards, drafts posts and activities, and sends the drafts to Altsis. In Settings this is called “AI apps”. If you change your password, all connections are cut and you connect them again. If Alter is enough for you, you do not need this.
@@ -83,7 +83,7 @@ Each person can keep up to 5 tokens on, and each ends 90 days after it was made.
 
 ## Outside MCP servers
 
-There is also a feature that works the other way around. When the owner registers an outside service, a teacher's Alter calls that service's tools during a conversation. Teachers have nothing to set up. It is off at first, and [AI and usage](../admin-guide/ai-settings.md) explains how to turn it on.
+There is also a feature that works the other way around. When the owner registers an outside service, a teacher's Alter calls that service's tools during a conversation. Teachers have nothing to set up. It is off at first. Only the owner can turn it on, under “Alter features” in the academy's “AI”. The academy admin's “Plan” does not have this switch.
 
 - Only tools that the outside service declares as read-only can be allowed.
 - Text with a student's name in it is not sent.
