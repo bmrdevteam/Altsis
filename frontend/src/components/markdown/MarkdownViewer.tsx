@@ -292,6 +292,8 @@ export type Props = {
    * 편집기는 취소선을 ~~로 저장하므로 끄더라도 잃는 서식이 없다.
    */
   singleTilde?: boolean;
+  /** 맨 뒤에 더할 rehype 플러그인(쓰는 중인 답의 낱말 그림). 값이 바뀔 때마다 다시 그리므로 useMemo로 넘긴다. */
+  rehypeExtra?: unknown[];
 };
 
 const MarkdownViewer = ({
@@ -300,6 +302,7 @@ const MarkdownViewer = ({
   allowHtmlApp = false,
   escapeRawHtml = false,
   singleTilde = false,
+  rehypeExtra,
 }: Props) => {
   const sanitizedContent = useMemo(
     () => preprocessMarkdownForViewer(content, { escapeRawHtml }),
@@ -334,7 +337,7 @@ const MarkdownViewer = ({
     <div className={`${style.markdown} ${className || ""}`}>
       <ReactMarkdown
         remarkPlugins={[[remarkGfm, { singleTilde }], remarkMath]}
-        rehypePlugins={[rehypeRaw, rehypeHeadingIds, rehypeKatex] as any}
+        rehypePlugins={[rehypeRaw, rehypeHeadingIds, rehypeKatex, ...(rehypeExtra || [])] as any}
         components={components}
       >
         {sanitizedContent}

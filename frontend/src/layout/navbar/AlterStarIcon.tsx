@@ -15,6 +15,7 @@ const STATE_CLASS: Record<AlterStarState, string | undefined> = {
   idle: undefined,
   working: style.iconStarWorking,
   answer: style.iconStarAnswer,
+  thinking: style.iconStarThinking,
 };
 
 /**
