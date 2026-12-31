@@ -10,6 +10,7 @@
 
 import { isItemEnabled } from "../../../constants/defaultGoalDisplay.js";
 import { readItemPref } from "../../../services/goalDisplayCatalog.js";
+import { isKeptFromAi } from "../../../utils/archiveKeptFromAi.js";
 
 const withTarget = (items, row) => {
   if (row.total != null && row.total > 0 && row.current != null) return row;
@@ -21,7 +22,7 @@ const withTarget = (items, row) => {
 
 /** 기록 섹션 줄: 여러 건이면 「N건」, 한 칸이면 「입력됨·미입력」(0/1). */
 export const archiveRows = (archive = []) =>
-  archive.map((row) => {
+  archive.filter((row) => !isKeptFromAi(row)).map((row) => {
     const id = `archive:${row.label}`;
     if (row.dataType === "array" || row.count > 1) return { id, label: row.label, value: `${row.count}건` };
     return { id, label: row.label, value: row.count > 0 ? "입력됨(1/1)" : "미입력(0/1)", current: row.count > 0 ? 1 : 0, total: 1 };

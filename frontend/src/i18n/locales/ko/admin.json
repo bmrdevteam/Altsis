@@ -349,6 +349,7 @@
       "studentPerm": "학생 권한",
       "parentPerm": "학부모 권한",
       "adminPerm": "관리자 권한",
+      "sendToAi": "AI에 보내기",
       "dataType": "데이터 형식",
       "single": "단일",
       "cumulative": "누적",

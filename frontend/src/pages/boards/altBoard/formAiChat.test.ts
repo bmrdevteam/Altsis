@@ -65,7 +65,7 @@ describe("formAiChat", () => {
     expect(
       isAssessmentGradeChatPayload({
         kind: "assessment-grade",
-        byField: { t1: { byRubric: { r1: { levelId: "l1" } } } },
+        byField: { t1: { byRubric: { r1: { comment: "근거를 더 적어요" } } } },
       })
     ).toBe(true);
   });

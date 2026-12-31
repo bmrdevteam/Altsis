@@ -128,7 +128,7 @@ const useRegisterAlterActivity = (params: Params) => {
         if (title) setTitleRef.current(title);
         setDescriptionRef.current(String(draft?.description ?? ""));
         setFieldsRef.current(keptFields);
-        setSettingsRef.current(settings);
+        setSettingsRef.current({ ...settings, aiUse: getActivityRef.current().settings.aiUse }); // AI 사용 범위는 교사가 정한다
         setRubricsRef.current(rubrics);
         if (access) applyAccessRef.current?.(access);
         return { applied: true };

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f94e89a7c04b2f83 -->
+<!-- guide-source-ko: sha256-dc1eeb01b0f28927 -->
 # A student's season
 
 In a school where you choose your own courses, you are the one who makes your timetable. Handing in work, writing self-evaluations, and checking your report card are also up to you. This guide follows a season, which is one school term, from the first week to the last, and shows which screen to open when.
@@ -136,6 +136,8 @@ If you sent it by mistake, you can take it back with “Cancel request” as lon
 ## Alter for students
 
 If there is a star button at the top of the screen, your school has opened Alter to students too. Alter adds events to your schedule, sets reminders, and shows you how to use Altsis. It does not tell you other people's information or grades. It does not write your homework answers for you either. What it can and cannot do is in [Alter for students](alter-student-mode.md).
+
+An activity marked “AI allowed”, “AI partly allowed”, or “AI not allowed” shows how far your teacher lets you use AI. While you work on an activity marked “AI not allowed”, Alter is hidden.
 
 Sometimes an activity has an AI chatbot in it. Your teacher prepared that conversation for the activity. The course teacher can see what you said. If you see “Without AI” instead of the chatbot, do what it says there and submit.
 

@@ -8,6 +8,7 @@
  * DB를 읽거나 쓰지 않는다.
  */
 import crypto from "crypto";
+import { aiUseOf } from "../../utils/formAiUse.js";
 import { isFormFileKey } from "../../_s3/formMulter.js";
 import { sanitizeApprovalGroups } from "../../utils/approvalLine.js";
 import { FORM_MEMBER_GROUPS } from "../../utils/formAccess.js";
@@ -57,6 +58,7 @@ export const SETTING_KEYS = Object.freeze([
   "shareResponses",
   "showOwnerFields",
   "showOwnResponse",
+  "aiUse",
   "openAt",
   "closeAt",
   "weekdaySchedule",
@@ -324,6 +326,7 @@ export const importBoardActivity = (portable, options = {}) => {
     const value = isRecord(portable.settings) ? portable.settings[key] : undefined;
     if (value !== undefined && value !== null) settings[key] = value;
   }
+  if (settings.aiUse) settings.aiUse = aiUseOf(settings.aiUse);
 
   return {
     title: typeof portable.title === "string" ? portable.title : "",
