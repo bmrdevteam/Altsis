@@ -2,6 +2,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { exemplarKind } from "../../src/alter/core/exemplars.js";
 import { hangulAmount } from "../../src/utils/hangulAmount.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -197,4 +198,17 @@ test("프로젝트 계획은 차시가 8개이고, 차시마다 하는 일의 �
   const lessons = tableWith("project-plan", "남는 것").filter(([name]) => name.includes("차시"));
   expect(lessons.map(([name]) => num(name.split("\n")[0]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   lessons.forEach(([name, , work]) => expect([name, sum([...work.matchAll(/(\d+)분/g)].map((hit) => Number(hit[1])))]).toEqual([name, 45]));
+});
+
+test.each([
+  ["중1 과학 45분 지도안 짜 줘", "lesson-plan"],
+  ["교수학습과정안 만들어 줘", "lesson-plan"],
+  ["광합성 쪽지시험 5문항 만들어 줘", "exam"],
+  ["업무 인수인계서 써 줘", "manual"],
+  ["출장비 정산 보고 써 줘", "settlement"],
+  ["학부모 안내장 만들어 줘", "parent-letter"],
+  ["생활지도 안내문 만들어 줘", "notice"],
+  ["교육과정 안내문 써 줘", "notice"],
+])("같은 서류를 부르는 다른 이름에도 견본이 붙는다: %s", (request, kind) => {
+  expect(exemplarKind(request)).toBe(kind);
 });
