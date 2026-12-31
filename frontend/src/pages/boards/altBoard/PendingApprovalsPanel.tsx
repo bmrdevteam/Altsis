@@ -3,9 +3,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
 import { formatDateTimeWithWeekday } from "i18n/format";
-import { dayKeyBriefLabel, dayKeyLabel, instantLabel, isDayKey } from "./formDates";
+import { instantLabel } from "./formDates";
 import { FormImageAnswerView } from "./FormImageAnswer";
-import { formatSpecialAnswer } from "./formSpecialAnswer";
 import { FormLocationAnswerView } from "./FormLocationAnswer";
 import { useNavigate } from "react-router-dom";
 import style from "./altBoard.module.scss";
@@ -20,7 +19,7 @@ import { shownStepLabel } from "utils/approvalStepLabel";
 import { TApprovalLine } from "types/altForm";
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
 import ApprovalReasonField, { confirmDecisionReason } from "./ApprovalReasonField";
-import { fileAnswerLabel } from "./formDocLink";
+import { formAnswerText } from "./formAnswerText";
 import FilePreviewModal from "./FilePreviewModal";
 import FormFileAnswerList from "./FormFileAnswerList";
 import { TFormFileRef } from "./formFilePreview";
@@ -105,56 +104,10 @@ const formatSubmittedAt = (iso?: string) => (iso ? formatDateTimeWithWeekday(iso
 
 /** 승인 대기 팝업용 — JSON이 아닌 읽기 쉬운 표시 */
 const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
-  if (value === null || value === undefined || value === "") return "-";
-
-  if (field?.type === "userSelect" && typeof value === "object") {
-    return value.userName
-      ? `${value.userName}${value.userId ? `(${value.userId})` : ""}`
-      : "-";
+  if (field?.type === "userSelect" && value && typeof value === "object") {
+    return value.userName ? `${value.userName}${value.userId ? `(${value.userId})` : ""}` : "-";
   }
-
-  if (field?.type === "date" && isDayKey(value)) return dayKeyLabel(value);
-
-  if (field?.type === "multiDate" && Array.isArray(value)) {
-    return (
-      value.map((v: string) => (isDayKey(v) ? dayKeyBriefLabel(v) : v)).join(", ") || "-"
-    );
-  }
-
-  if (field?.type === "link" && typeof value === "object" && value?.url) {
-    return value.title || value.ogTitle || value.url;
-  }
-
-  const special = formatSpecialAnswer(field?.type, value);
-  if (special !== null) return special || "-";
-
-  if (field?.type === "file" && Array.isArray(value)) {
-    return (
-      value.map((item) => fileAnswerLabel(item)).filter(Boolean).join(", ") ||
-      "-"
-    );
-  }
-
-  if (field?.type === "rating") {
-    return value ? `${"★".repeat(Number(value))}` : "-";
-  }
-
-  if (field?.type === "circulation") {
-    return formatReadableValue(value) || "-";
-  }
-
-  if (field?.type === "checkbox" || field?.type === "multiSelect") {
-    if (Array.isArray(value)) {
-      return formatReadableValue(value) || "-";
-    }
-  }
-
-  if (Array.isArray(value)) return formatReadableValue(value) || "-";
-  if (typeof value === "boolean") return i18n.t(value ? "forms:approvalView.yes" : "forms:approvalView.no");
-  if (typeof value === "object") {
-    return formatReadableValue(value) || "-";
-  }
-  return String(value);
+  return formAnswerText(value, field) || "-";
 };
 
 const PendingApprovalsPanel = ({

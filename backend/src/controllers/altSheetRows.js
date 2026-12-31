@@ -3,6 +3,7 @@
  * @namespace APIs.AltSheetRowAPI
  * @see TAltSheetRow in {@link Models.AltSheetRow}
  */
+import { outputsByForm } from "../utils/activityOutput.js";
 import { assessmentScoreError } from "../services/assessmentGrade.js";
 import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
@@ -2135,9 +2136,11 @@ export const findPendingApprovals = async (req, res) => {
       (a, b) => new Date(b.submittedAt) - new Date(a.submittedAt)
     );
 
+    const shown = new Set([...items, ...outgoing].map((item) => String(item.formId)));
     return res.status(200).send({
       items,
       outgoing,
+      outputs: outputsByForm(forms.filter((form) => shown.has(String(form._id)))),
       count: items.length + outgoing.length,
     });
   } catch (err) {

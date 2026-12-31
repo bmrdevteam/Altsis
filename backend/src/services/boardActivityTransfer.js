@@ -57,6 +57,7 @@ export const createBoardActivity = async (academyId, board, user, values) => {
     members: normalizeFormMembers(values.members),
     writers: normalizeFormWriters(values.writers),
     settings: values.settings,
+    ...(values.output ? { output: values.output } : {}),
   });
   const sheet = await AltSheet(academyId).create({ form: form._id, board: form.board, school: form.school, name: form.title });
   form.sheet = sheet._id;
