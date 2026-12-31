@@ -3,10 +3,11 @@
  * - 같은 찾기는 24시간 동안 다시 묻지 않는다(그쪽 조건). 1분에 100번까지 물을 수 있다.
  * - 그림은 서버가 받아 파일에 담는다. 그쪽 주소를 글에 이어 두면 안 된다. 찾은 결과의 작은 그림만 그 주소로 보인다.
  * - 안전 검색은 늘 켜고, 그래도 오는 노출 있는 사진은 꼬리표로 뺀다(suitable.js).
- * 키(PIXABAY_API_KEY)가 없으면 그림 찾기 전체가 꺼진다.
+ * 키(PIXABAY_API_KEY, 소유자의 「키 관리」가 먼저)가 없으면 그림 찾기 전체가 꺼진다.
  */
 import { createHash } from "node:crypto";
 import { sniffImageMime } from "../../utils/imageSniff.js";
+import { serviceEnv } from "../serviceKeys/store.js";
 import { pictureStore } from "./store.js";
 import { hasPeople, isRevealing } from "./suitable.js";
 
@@ -22,7 +23,7 @@ const QUERY_MAX = 100;
 const TYPES = { "image/png": "png", "image/jpeg": "jpeg" };
 export const ORIENTATIONS = Object.freeze(["all", "horizontal", "vertical"]);
 
-const key = () => String(process.env.PIXABAY_API_KEY || "").trim();
+const key = () => String(serviceEnv().PIXABAY_API_KEY || "").trim();
 export const picturesEnabled = () => !!key();
 
 const pictureError = (code, status) => Object.assign(new Error(code), { code, status });

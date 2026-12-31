@@ -22,6 +22,7 @@ import {
   resolveRecipientEmail,
   sendPlatformTestEmail,
 } from "../services/notificationEmail.js";
+import { moveChangeDay } from "../services/serviceKeys/index.js";
 import { localeOfUser } from "../services/creatorLocale.js";
 
 const SERVER_ERROR = "서버 오류가 발생했습니다.";
@@ -118,6 +119,7 @@ export const updateAi = async (req, res) => {
       apiKey: newKey || undefined,
       model: synced.model,
     });
+    if (newKey) await moveChangeDay("ai");
     return res.status(200).send({
       ...platformPublicView(saved),
       models: synced.models,
