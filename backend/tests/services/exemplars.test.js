@@ -250,3 +250,11 @@ test.each([
 ])("같은 서류를 부르는 다른 이름에도 견본이 붙는다: %s", (request, kind) => {
   expect(exemplarKind(request)).toBe(kind);
 });
+
+test("단원 평가지는 서술형마다 만점 답안이 있고, 그 답에 채점 단계의 수가 들어 있다", () => {
+  const samples = Object.fromEntries(tableWith("exam", "만점을 받는 답의 예"));
+  const steps = tableWith("exam", "이렇게 썼으면");
+  expect(Object.keys(samples)).toEqual([...new Set(steps.map(([item]) => item))]);
+  steps.forEach(([item, step]) => (step.replace(/\(.*?\)|(고체 |^)[AB]/g, "").match(/\d+(\.\d+)?(?! ?점)/g) || []).forEach((value) => expect(samples[item]).toContain(value)));
+  expect(samples["9-(1)"]).toContain(`${60 - 32} g`);
+});
