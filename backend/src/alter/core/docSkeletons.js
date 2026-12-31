@@ -64,6 +64,7 @@ const KIND_NAME = Object.freeze({
   "project-plan": "프로젝트 수업 계획",
   notice: "안내문",
   manual: "매뉴얼",
+  rubric: "채점 기준표",
 });
 
 /** 이 글(요청이나 템플릿 이름)이 가리키는 문서 종류. 모르면 "". */
@@ -99,10 +100,23 @@ const ALSO_NAMED = Object.freeze([
   { kind: "agenda", word: "안건지" },
   { kind: "agenda", word: "회의자료" },
   { kind: "project-plan", word: "프로젝트계획" },
+  { kind: "rubric", word: "채점기준" },
+  { kind: "rubric", word: "평가기준표" },
+  { kind: "rubric", word: "루브릭" },
 ]);
+/** 「탐구 보고서 채점 기준표」는 보고서가 아니라 기준표다. 「수행평가 안내문에 채점 기준표도 넣어」는 안내문이다. */
+const RUBRICS = Object.freeze([
+  { word: "채점기준표", not: "안내" },
+  { word: "평가기준표", not: "안내" },
+  { word: "루브릭", not: "안내" },
+]);
+const PLAN = "계획";
+const ITEMS = "문항";
+const isRubric = (said) => RUBRICS.some((one) => said.includes(one.word) && !said.includes(one.not)) && !said.includes(PLAN) && !said.includes(ITEMS);
 /** 견본과 템플릿을 고를 문서 종류. 모르면 "". */
 export const paperKindOf = (text) => {
   const said = String(text || "").replace(/\s+/g, "");
+  if (isRubric(said)) return "rubric";
   return docKindOf(text) || ALSO_NAMED.find((one) => said.includes(one.word) && !(one.not && said.includes(one.not)))?.kind || "";
 };
 
