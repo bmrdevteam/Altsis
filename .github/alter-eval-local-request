@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-mixed-nobody,of-mixed-parents,of-mixed-approvals,of-missing-subject,of-class-status-real
-code=65f3d69ef8e1dcfb6d6497bb4ff81e320ced0a4a
+/alter-eval set=office only=of-mixed-nobody,of-mixed-parents,of-mixed-approvals,of-rubric-debate,of-kit-treasure
+code=80d5c378c158fdc5e70decbe4af92d041c014613
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T17:51:52Z)
+# 섞인 부탁 (2026-12-31T17:56:19Z)
