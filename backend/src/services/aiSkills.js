@@ -8,6 +8,7 @@ import { labelLike } from "./draftLabels.js";
 import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, tellsMore, withoutEvidenceTalk } from "./evaluationDraftText.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
+import { UNDECIDED_RULE, neighborBlock, undecidedFields, undecidedNote } from "./syllabusChunks.js";
 import { assumedNote, leavesItToMe, loadNewCourse, newCourseBlock, newCourseFields, newCourseValues } from "./syllabusNewCourse.js";
 import {
   AiLibraryItem,
@@ -356,7 +357,8 @@ export const buildSyllabusDraftPrompt = (context, promptPack, focusFields) => {
 
   let prompt = `당신은 한국 학교 강의계획서 작성 전문가입니다.
 교사가 제공한 정보·자료·작성 지침·교과/수업명을 바탕으로, 지정된 항목의 초안을 작성하세요.
-작성 대상 항목은 모두 비어 있지 않은 value로 채우세요. 자료가 짧아도 교과·수업명·지침에 맞게 합리적인 초안을 구성합니다.
+작성 대상 항목은 비어 있지 않은 value로 채우세요. 자료가 짧아도 교과·수업명·지침에 맞게 합리적인 초안을 구성합니다.
+${UNDECIDED_RULE}
 사실이 아닌 고유명사(실제 학교·도서·인물명)나 다른 수업의 내용을 끌어오지 마세요. 불확실한 세부 정보는 일반적인 표현으로 충분합니다.
 응답은 반드시 하나의 JSON 객체만, 마크다운·코드펜스·설명 문구 없이 출력하세요.
 
@@ -385,14 +387,14 @@ ${sourceText || "(텍스트 자료 없음 — 수업명·교과와 지침만으�
 
 ## 이미 채워진 항목 (참고, 그대로 복사하지 말고 일관되게 작성)
 ${formatCurrentInfoForPrompt(currentInfo, focusFields) || "(없음)"}
-${context.revisionBlock || syllabusExemplarNote()}
-## 작성 대상 항목 (모두 items에 포함, field 이름은 정확히 동일, value는 비우지 말 것)
+${context.revisionBlock || syllabusExemplarNote()}${context.neighborBlock || ""}
+## 작성 대상 항목 (undecided가 아니면 모두 items에 포함, field 이름은 정확히 동일, value는 비우지 말 것)
 ${fieldNames.map((name) => `- ${JSON.stringify(name)}`).join("\n")}
 
 ${context.newCourseBlock || ""}
 ## 요청
 위 대상 항목을 빠짐없이 items에 넣고 JSON만 출력하세요.
-평가 비율(%)은 요청·자료에 있으면 그대로 쓰세요. 평가 요소 하나를 다른 것으로 바꿔 달라고 했으면 그 몫을 바꾼 요소가 이어받습니다. 없으면 정하지 말고 요소와 기준만 쓰고, 비율을 비웠다는 말은 value가 아니라 summary에 쓰세요.
+평가 비율(%)은 요청·자료에 있으면 그대로 쓰세요. 평가 요소 하나를 다른 것으로 바꿔 달라고 했으면 그 몫을 바꾼 요소가 이어받습니다. 없으면 글 칸에는 요소와 기준만 쓰고, 비율을 쓰지 않았다는 말은 value가 아니라 summary에 쓰세요.
 각 value는 해당 필드에 바로 붙여넣을 수 있는 공손한 문어체 초안이며, 빈 문자열은 사용하지 마세요.
 주차별·차시 항목이 있으면 순서에 맞는 학습 흐름으로 서로 다르게 작성하세요.
 {
@@ -403,7 +405,8 @@ ${context.newCourseBlock || ""}
   }
   "items": [
     { "field": "위 목록의 항목명", "value": "초안 본문" }
-  ]
+  ],
+  "undecided": []
 }
 `;
 
@@ -663,7 +666,7 @@ export const executeSyllabusDraftSkill = async ({
     });
 
     const prompt = buildSyllabusDraftPrompt(
-      { ...draftContext, draftChunkIndex: i, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "" },
+      { ...draftContext, draftChunkIndex: i, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "", neighborBlock: neighborBlock({ written: draftChunks.flatMap((one) => one?.items || []), later: revision ? [] : allFieldNames.slice((i + 1) * chunkSize) }) },
       draftPromptPack,
       chunkFields
     );
@@ -689,8 +692,9 @@ export const executeSyllabusDraftSkill = async ({
   let merged = mergeSyllabusDraftChunks(draftChunks, allFieldNames);
 
   // 빈 항목이 남으면 한 번 더 채워 전 항목 초안을 맞춘다
+  const leftToTeacher = undecidedFields(draftChunks, merged.items);
   const emptyAfterFirst = merged.items
-    .filter((it) => !String(it.value || "").trim())
+    .filter((it) => !String(it.value || "").trim() && !leftToTeacher.includes(it.field))
     .map((it) => it.field);
   if (emptyAfterFirst.length > 0 && emptyAfterFirst.length < allFieldNames.length) {
     const emptyFields = fields.filter((f) => emptyAfterFirst.includes(f.name));
@@ -776,7 +780,7 @@ export const executeSyllabusDraftSkill = async ({
   basics.values = { ...opened.values, ...basics.values };
   const draft = {
     kind: "syllabus",
-    summary: [merged.summary, choice.problems.length ? `(고르는 칸 못 맞춘 것: ${choice.problems.join(" ")})` : "", assumedNote(opened.assumed)].filter(Boolean).join(" "),
+    summary: [merged.summary, choice.problems.length ? `(고르는 칸 못 맞춘 것: ${choice.problems.join(" ")})` : "", undecidedNote(undecidedFields(draftChunks, merged.items)), assumedNote(opened.assumed)].filter(Boolean).join(" "),
     items,
     ...(opened.time.length ? { courseTime: opened.time } : {}),
     // 초안이 채우지 않는 칸. 카드가 「14/14항목」이라며 기본 칸이 빈 것을 숨겼다(#907).
