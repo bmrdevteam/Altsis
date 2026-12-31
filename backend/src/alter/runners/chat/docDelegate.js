@@ -42,7 +42,7 @@ const MAX_TOKENS = 700;
 const TIMEOUT_MS = 9000;
 
 const PARTS_MAX = 3;
-const MINUTES = "minutes";
+const NAMES_SELF = ["minutes", "official-letter"];
 const judged = z.object({
   only_new_document: z.boolean().optional(), // 붙여 준 글을 다루는 말(GIVEN_JUDGE)만 이 칸으로 답한다
   other: z.boolean().optional(),
@@ -319,8 +319,8 @@ const writeOne = async ({
   const given = part ? part.note || partNote(part, prepared.input.message) : delegableKind(prepared) === GIVEN ? GIVEN_NOTE : "";
   const card = openCardOf(prepared.ctx);
   const planned = card ? `[이번 글의 자료: 행사 전에 만든 기안]\n이 기안을 다시 쓰는 것이 아닙니다. 이번에 쓸 것은 교사가 지금 부탁한 결과 보고서이고, 계획했던 때·곳·인원·예산은 여기 값을 써서 실제 결과와 견줍니다.\n${card.items.map((one) => dataBlock("prior_card", JSON.stringify(one.input).slice(0, CARD_CHARS))).join("\n")}` : "";
-  // 회의록의 「참석은 나랑 오세영」에서 「나」를 비워 두었다(mixB5).
-  const self = paperKindOf(message) === MINUTES && prepared.ctx.user?.userName ? `[부탁한 교사]\n${prepared.ctx.user.userName}. 교사가 「나」라고 한 사람은 이 이름으로 적습니다. 말에 「나」가 없으면 이 이름을 넣지 않습니다.` : "";
+  // 회의록의 「참석은 나랑 오세영」에서 「나」를 비워 두었다(mixB5). 공문의 「담당은 나고」도 그랬다(mixB14).
+  const self = NAMES_SELF.includes(paperKindOf(message)) && prepared.ctx.user?.userName ? `[부탁한 교사]\n${prepared.ctx.user.userName}. 교사가 「나」라고 한 사람은 이 이름으로 적습니다. 말에 「나」가 없으면 이 이름을 넣지 않습니다.` : "";
   const bare = !part && message.length <= BARE_CHARS && paperKindOf(message) ? BARE_NOTE : "";
   const talk = [official, self, bare, given, planned, turnFactsFor(prepared), talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
   const told = withConversation(SKILL, prepared.ctx, talk);
