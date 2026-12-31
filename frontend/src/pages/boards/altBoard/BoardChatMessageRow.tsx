@@ -24,14 +24,15 @@ import {
 } from "./boardChatFormat";
 import { boardChatMessageDomId, mentionNameAt, mentionsName } from "./boardChatWorkspace";
 
-/** 메시지 한 줄에서 쓰는 동작. BoardChatTab이 한 번 만들어 모든 줄에 넘긴다. */
+/** 메시지 한 줄에서 쓰는 동작. BoardChatTab과 메시지 창(RoomConversation)이 한 번 만들어 모든 줄에 넘긴다. */
 export type TBoardChatRowActions = {
   onReply: (msg: TChatMessage) => void;
   onToggleReaction: (msg: TChatMessage, emoji: string) => void;
   onOpenPicker: (messageId: string, anchor: DOMRect) => void;
   onDelete: (messageId: string) => void;
   onEdit: (msg: TChatMessage) => void;
-  onOpenThread: (messageId: string) => void;
+  /** 스레드가 없는 방(1:1·그룹)이면 뺀다 */
+  onOpenThread?: (messageId: string) => void;
   /** 관리자만: 방 공지로 올리기 */
   onPinNotice?: (msg: TChatMessage) => void;
   /** 지금 방 공지인 메시지 id */
@@ -64,7 +65,7 @@ const copyText = (text: string) => {
 };
 
 /**
- * 보드 채팅 메시지 한 줄(시안 A).
+ * 채팅 메시지 한 줄(시안 A). 보드 채팅과 메시지 창의 1:1·그룹이 함께 쓴다.
  * 남의 글은 왼쪽 사진 칸 뒤에 이름·시간과 말풍선, 리액션·답글 칩은 말풍선 바로 밑에 붙인다.
  * 메시지 메뉴는 마우스를 올리면 말풍선 위 작은 막대로, 휴대폰에서는 길게 누르면 아래 메뉴로 연다.
  */
@@ -198,11 +199,13 @@ const BoardChatMessageRow = ({
                 onAdd={(anchor) => actions.onOpenPicker(msg._id, anchor)}
               />
             </div>
-            <BoardChatThreadLink
-              message={msg}
-              participants={readParticipants}
-              onOpen={() => actions.onOpenThread(msg._id)}
-            />
+            {actions.onOpenThread ? (
+              <BoardChatThreadLink
+                message={msg}
+                participants={readParticipants}
+                onOpen={() => actions.onOpenThread?.(msg._id)}
+              />
+            ) : null}
             {!compact && timeMeta ? (
               <div className={style.message_time_row}>{timeMeta}</div>
             ) : null}
@@ -240,7 +243,7 @@ const BoardChatMessageRow = ({
                     : undefined
                 }
                 onThread={
-                  canReact ? () => actions.onOpenThread(msg._id) : undefined
+                  canReact && actions.onOpenThread ? () => actions.onOpenThread?.(msg._id) : undefined
                 }
                 onPinNotice={
                   actions.onPinNotice && canReact && actions.pinnedId !== msg._id

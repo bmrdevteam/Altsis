@@ -228,13 +228,18 @@ const ChatRoomListItem = ({
                 ),
                 onClick: () => onArchive?.(room),
               },
-              {
-                key: "leave",
-                label: i18n.t("common:msgr.leave"),
-                danger: true,
-                icon: <Svg type="logout" width="16px" height="16px" />,
-                onClick: () => onLeave?.(room),
-              },
+              // 1:1은 나가지 않고 보관만 한다(나가면 상대의 대화까지 사라졌다)
+              ...(room.type !== "direct"
+                ? [
+                    {
+                      key: "leave",
+                      label: i18n.t("common:msgr.leave"),
+                      danger: true,
+                      icon: <Svg type="logout" width="16px" height="16px" />,
+                      onClick: () => onLeave?.(room),
+                    },
+                  ]
+                : []),
             ]
       }
     />

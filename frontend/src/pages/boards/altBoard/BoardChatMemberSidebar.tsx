@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { KeyboardEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
 import { TBoard } from "types/board";
@@ -6,6 +6,7 @@ import { TChatRoom } from "types/chat";
 import Svg from "assets/svg/Svg";
 import { BellIcon, SidebarIcon } from "layout/navbar/chatUi/PanelIcons";
 import { avatarFallback, profileSrc } from "utils/avatarFallback";
+import { TDirectChats } from "utils/directChats";
 import style from "./boardChatContainer.module.scss";
 import ws from "./boardChatWorkspace.module.scss";
 
@@ -21,12 +22,14 @@ type Props = {
   board: TBoard;
   rooms: TChatRoom[];
   selectedRoomId?: string | null;
-  chatMode: "group" | "dm";
-  selectedDMUserId?: string;
+  myUserId?: string;
+  /** 메시지 창의 1:1: 멤버마다 안 읽은 수와 지금 열린 상대 */
+  directChats: TDirectChats;
   canManageRooms: boolean;
   onSelectRoom: (roomId: string) => void;
   onCreateRoom: () => void;
-  onDMClick: (member: Member) => void;
+  /** 없으면 이름을 누를 수 없다(학부모) */
+  onDMClick?: (member: Member) => void;
   onClose?: () => void;
   /** 넓은 화면(모던)에서 채팅 왼쪽에 붙는 열: 제목 없이, 접기 단추는 onCollapse로 */
   docked?: boolean;
@@ -61,8 +64,8 @@ const BoardChatMemberSidebar = ({
   board,
   rooms,
   selectedRoomId,
-  chatMode,
-  selectedDMUserId,
+  myUserId,
+  directChats,
   canManageRooms,
   onSelectRoom,
   onCreateRoom,
@@ -113,6 +116,8 @@ const BoardChatMemberSidebar = ({
   const generalRoom = rooms.find((r) => r.isGeneral);
   const teamRooms = rooms.filter((r) => !r.isGeneral);
   const showMembers = docked || !membersCollapsed;
+  const unreadFrom = (member: Member) => (onDMClick && directChats.unread[member.user]) || 0;
+  const memberUnread = members.reduce((sum, member) => sum + unreadFrom(member), 0);
 
   return (
     <div
@@ -168,7 +173,7 @@ const BoardChatMemberSidebar = ({
         {generalRoom && (
           <div
             className={`${style.sidebar_item} ${
-              chatMode === "group" && selectedRoomId === generalRoom._id
+              selectedRoomId === generalRoom._id
                 ? style.active
                 : ""
             }`}
@@ -196,7 +201,7 @@ const BoardChatMemberSidebar = ({
           <div
             key={room._id}
             className={`${style.sidebar_item} ${
-              chatMode === "group" && selectedRoomId === room._id
+              selectedRoomId === room._id
                 ? style.active
                 : ""
             }`}
@@ -244,32 +249,40 @@ const BoardChatMemberSidebar = ({
             aria-expanded={!membersCollapsed}
           >
             <span>{t("chat.memberCountParen", { n: members.length })}</span>
-            <span className={style.sidebar_chevron}>
-              {membersCollapsed ? "▸" : "▾"}
+            <span className={style.sidebar_header_end}>
+              {membersCollapsed && memberUnread > 0 && (
+                <span className={style.sidebar_unread}>{memberUnread}</span>
+              )}
+              <span className={style.sidebar_chevron}>
+                {membersCollapsed ? "▸" : "▾"}
+              </span>
             </span>
           </button>
         )}
         {showMembers &&
           members.map((member) => {
             const roleLabel = getRoleLabel(member);
-            const isDMActive =
-              chatMode === "dm" && selectedDMUserId === member.user;
+            const unread = unreadFrom(member);
+            const openDM = member.user === myUserId ? undefined : onDMClick;
+            const press = openDM && {
+              onClick: () => openDM(member),
+              title: t("chat.messageTo", { name: member.userName }),
+              role: "button",
+              tabIndex: 0,
+              onKeyDown: (e: KeyboardEvent) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openDM(member);
+                }
+              },
+            };
             return (
               <div
                 key={member.user}
-                className={`${style.sidebar_item} ${
-                  isDMActive ? style.active : ""
+                className={`${style.sidebar_item} ${press ? "" : style.sidebar_item_static} ${
+                  directChats.openUser === member.user ? style.active : ""
                 }`}
-                onClick={() => onDMClick(member)}
-                title={t("chat.messageTo", { name: member.userName })}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onDMClick(member);
-                  }
-                }}
+                {...press}
               >
                 <div className={style.sidebar_avatar}>
                   <img
@@ -285,6 +298,7 @@ const BoardChatMemberSidebar = ({
                 {roleLabel && (
                   <span className={style.sidebar_role}>{roleLabel}</span>
                 )}
+                {unread > 0 && <span className={style.sidebar_unread}>{unread}</span>}
               </div>
             );
           })}

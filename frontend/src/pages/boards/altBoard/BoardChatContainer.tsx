@@ -12,9 +12,9 @@ import BoardChatTab from "./BoardChatTab";
 import { lastBoardChatRoom, useRememberedBoardChatRoom } from "./useBoardChatDraft";
 import BoardChatMemberSidebar from "./BoardChatMemberSidebar";
 import BoardChatDockedSidebar from "./BoardChatDockedSidebar";
-import BoardDMPanel from "./BoardDMPanel";
 import BoardTeamRoomCreateModal from "./BoardTeamRoomCreateModal";
 import { openChatPanel } from "utils/chatPanelEvents";
+import { useDirectChats } from "utils/directChats";
 import { FullscreenIcon } from "layout/navbar/chatUi/PanelIcons";
 import { getMyAltBoardRole } from "./formAccess";
 import { isSchoolManager } from "utils/schoolManager";
@@ -49,12 +49,8 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
   const [members, setMembers] = useState<TMemberUser[]>([]);
   const [rooms, setRooms] = useState<TChatRoom[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
-  const [chatMode, setChatMode] = useState<"group" | "dm">("group");
   const [showCreateModal, setShowCreateModal] = useState(false);
-
-  // DM state
-  const [dmRoomId, setDmRoomId] = useState<string | null>(null);
-  const [dmPartner, setDmPartner] = useState<TMemberUser | null>(null);
+  const directChats = useDirectChats();
   const [navOpen, setNavOpen] = useState(false);
 
   // 모던 + 넓은 화면: 방·멤버 목록을 왼쪽 열로 항상 표시
@@ -130,9 +126,6 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
 
     if (exists) {
       setSelectedRoomId(targetRoomId);
-      setChatMode("group");
-      setDmRoomId(null);
-      setDmPartner(null);
     }
 
     const next = new URLSearchParams(searchParams);
@@ -192,14 +185,14 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
     if (!socket) return;
     const handleNewMessage = (data: { boardId?: string; room?: string }) => {
       if (data.boardId !== board._id) return;
-      if (chatMode === "group" && data.room === selectedRoomId) return;
+      if (data.room === selectedRoomId) return;
       loadRooms();
     };
     socket.on("new_message", handleNewMessage);
     return () => {
       socket.off("new_message", handleNewMessage);
     };
-  }, [socket, board._id, chatMode, selectedRoomId, loadRooms]);
+  }, [socket, board._id, selectedRoomId, loadRooms]);
 
   const closeNav = useCallback(() => setNavOpen(false), []);
 
@@ -214,27 +207,16 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
 
   const handleSelectRoom = (roomId: string) => {
     setSelectedRoomId(roomId);
-    setChatMode("group");
-    setDmRoomId(null);
-    setDmPartner(null);
     setNavOpen(false);
     setRooms((prev) =>
       prev.map((r) => (r._id === roomId ? { ...r, unreadCount: 0 } : r))
     );
   };
 
-  const handleDMClick = (member: TMemberUser) => {
-    if (member.user === currentUser?._id) return;
-    setDmRoomId(null);
-    setDmPartner(member);
-    setChatMode("dm");
+  // 1:1은 상단바 메시지 창 한 곳에서만 본다. 보드는 그 창을 열기만 한다.
+  const handleDMClick = ({ user, userId, userName, profile }: TMemberUser) => {
     setNavOpen(false);
-  };
-
-  const handleDMBack = () => {
-    setChatMode("group");
-    setDmRoomId(null);
-    setDmPartner(null);
+    openChatPanel({ directUser: { user, userId, userName, profile } });
   };
 
   // 상단바 메시지 창에서 같은 보드의 다른 방을 고르면 그 방으로 옮긴다
@@ -260,7 +242,6 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
       });
     });
     setSelectedRoomId(room._id);
-    setChatMode("group");
     setShowCreateModal(false);
   };
 
@@ -294,12 +275,13 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
     board,
     rooms,
     selectedRoomId,
-    chatMode,
-    selectedDMUserId: dmPartner?.user,
+    myUserId: currentUser?._id,
+    directChats,
     canManageRooms,
     onSelectRoom: handleSelectRoom,
     onCreateRoom: openCreateModal,
-    onDMClick: handleDMClick,
+    // 학부모에게는 1:1 채팅이 없다
+    onDMClick: currentUser?.isParent ? undefined : handleDMClick,
   };
   const openNav = docked ? undefined : () => setNavOpen(true);
 
@@ -310,17 +292,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
     >
       {docked && <BoardChatDockedSidebar {...sidebarProps} />}
       <div className={style.chat_area}>
-        {chatMode === "dm" && dmPartner ? (
-          <BoardDMPanel
-            roomId={dmRoomId}
-            partner={dmPartner}
-            partnerName={dmPartner.userName}
-            socket={socket}
-            onBack={handleDMBack}
-            onOpenNav={openNav}
-            onRoomCreated={(roomId) => setDmRoomId(roomId)}
-          />
-        ) : selectedRoomId && selectedRoom ? (
+        {selectedRoomId && selectedRoom ? (
           <BoardChatTab
             board={board}
             roomId={selectedRoomId}
