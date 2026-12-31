@@ -20,7 +20,7 @@ export const neighborBlock = ({ written = [], later = [] } = {}) => {
     );
   }
   if (later.length) {
-    lines.push("", `이어서 따로 쓸 항목(이번에는 쓰지 말고, 주차가 있으면 여기까지 이어질 만큼 내용을 나눠 두세요): ${later.map((name) => JSON.stringify(name)).join(", ")}`);
+    lines.push("", `이어서 따로 쓸 항목(이번에는 쓰지 말고, 주차가 있으면 여기까지 이어질 만큼 내용을 나눠 두세요. 선생님은 모두 합친 계획서를 보니 summary에 몇 주차까지 썼다거나 나중에 쓴다고 하지 마세요): ${later.map((name) => JSON.stringify(name)).join(", ")}`);
   }
   return lines.length ? `${lines.join("\n")}\n` : "";
 };

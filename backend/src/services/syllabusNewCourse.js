@@ -71,6 +71,7 @@ export const newCourseBlock = (course, fields = []) => {
   const lines = [
     "## 수업 개설 칸 (작성 대상과 같은 items에 함께 넣음)",
     "새 수업을 여는 화면입니다. 선생님이 말한 값은 그대로 쓰고, 말하지 않은 값은 묻지 말고 알맞게 골라 아래 칸도 채우세요. 고른 값은 화면이 따로 알리니 이 칸 이야기는 summary에 쓰지 마세요.",
+    `items에 꼭 함께 넣을 칸: ${fields.filter((name) => name !== "강의실").map((name) => JSON.stringify(name)).join(", ")}`,
     filled.length ? `지금 화면에 적힌 값(바꾸라는 말이 없으면 같은 값을 그대로): ${filled.map(([name, value]) => `${name} ${value}`).join(", ")}` : "",
     mine.length ? `이 선생님이 이번 학기에 이미 연 수업(같은 수업을 또 만들지 말고, 주제를 맡겼으면 이 분야에서 고름): ${mine.slice(0, 12).map((one) => `${one.classTitle}(${rowText(one.subject)})`).join(", ")}` : "",
     `- "수업명": 학생이 무엇을 배우는지 드러나는 이름`,
