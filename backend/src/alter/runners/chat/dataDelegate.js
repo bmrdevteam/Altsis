@@ -19,6 +19,7 @@ import { allowListedTool } from "../../policy/skillGate.js";
 import { asksToWrite, isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import runCode from "../../tools/defs/runCode.tool.js";
+import { paperKindOf } from "../../core/docSkeletons.js";
 import { crookedRows } from "../../core/tableSums.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { partsOf, partsShape, writePart } from "./docDelegate.js";
@@ -177,6 +178,8 @@ export const countsPlaces = (say) => {
 
 /** 문서를 따로 냈으면 그 내용을 대화에 되풀이하지 않는다. 물음에 답한 짧은 말만 남긴다. */
 const SAY_WITH_DOC = 300;
+const DOC_WORD = "문서";
+const namesDoc = (message) => message.includes(DOC_WORD) || Boolean(paperKindOf(message));
 const docNote = (name, said, say) => `[교사가 한 말]
 ${said}
 
@@ -231,7 +234,8 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
       continue;
     }
     const base = { text: countsPlaces(say), usage, toolNames: outputs.length ? [runCode.name] : ["use_skill"] };
-    if (!docs.length) return base;
+    // 문서라고 하지 않은 배정에 문서를 만들며 까닭을 적은 답을 버렸다(2026-12-31 비교 측정 vs-v17). 답이 다 있으면 그 답이 결과다.
+    if (!docs.length || (docs.length === 1 && say.length > SAY_WITH_DOC && !namesDoc(input.message))) return base;
     const parts = docs.length > 1 ? partsOf(docs) : docs;
     const own = parts.length ? await partsShape(ctx, parts) : "too-many";
     if (own) return { usage, why: own };

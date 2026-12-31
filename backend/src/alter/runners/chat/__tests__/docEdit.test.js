@@ -233,3 +233,11 @@ describe("제목에 든 시간을 바꾸는 고치기(#3223 144·145묶음)", ()
     expect(out.draft).toMatchObject(card);
   });
 });
+
+test("빈칸을 채워 준 말은 날짜가 있어도 앞 문서의 일이다(#3223 149묶음)", () => {
+  const minutes = [{ role: "user", content: "회의록 써 줘." }, { role: "assistant", content: "썼습니다.\n[작성한 문서「회의록」]\n# 회의록\n\n- 일시: (선생님이 채움)\n- 장소: (선생님이 채움)" }];
+  const says = (message) => Boolean(editableDoc(turn(message, { input: { history: minutes } })));
+  expect(says("일시는 1월 5일 화요일 오후 3시, 장소는 교무실이야. 참석은 나랑 오세영, 문태린.")).toBe(true);
+  expect(says("1월 5일에 비가 온대.")).toBe(false);
+  expect(says("일시가 언제였지?")).toBe(false);
+});

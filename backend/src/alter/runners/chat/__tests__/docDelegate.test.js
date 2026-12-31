@@ -330,3 +330,34 @@ describe("문서를 여러 편 부탁한 말", () => {
     expect(await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch })).toBeNull();
   });
 });
+
+test("글의 이름을 활동으로도 적은 판단은 글 한 편으로 읽는다(#3223 149묶음)", async () => {
+  jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const judge = (message, documents, activity) => delegatesDoc({ prepared: turn(message), complete: async () => ({ text: JSON.stringify({ documents, activity, other: false, needs_lookup: false }) }) });
+  const one = await judge("공지 하나 써 줘.", ["공지"], "공지");
+  expect(one).toMatchObject({ yes: true });
+  expect(one.activity).toBeUndefined();
+  expect((await judge("공지 하나 써 줘.", [], "공지")).yes).toBe(true);
+  expect((await judge("공지 쓰고 참가 신청도 만들어 줘.", ["공지"], "참가 신청")).activity).toBe("참가 신청");
+});
+
+test("찾아볼 것이 있다고 해도 쓸 글의 이름만 댔거나 말에 없는 것이면 바로 쓴다(#3223 149묶음)", async () => {
+  jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const judge = async (message, lookup_words) => (await delegatesDoc({ prepared: turn(message), complete: async () => ({ text: JSON.stringify({ documents: ["방송반 인수인계서"], activity: "", other: false, needs_lookup: true, lookup_words }) }) })).yes;
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "방송반 인수인계서")).toBe(true);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "방송반 활동 기록")).toBe(true);
+  expect(await judge("방송반 인수인계서 하나 써 줘.", "방송반 인수인계서 하나")).toBe(true);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", "")).toBe(true);
+  expect(await judge("작년 인수인계서 보고 방송반 인수인계서 써 줘.", "작년 인수인계서")).toBe(false);
+  expect(await judge("방송반 인수인계서 초안 써 줘.", undefined)).toBe(false);
+});
+
+test("글의 종류만 말한 짧은 부탁은 되묻지 않고 채워 쓸 꼴을 쓰게 한다(#3223 149묶음)", async () => {
+  const seen = [];
+  const dispatch = async (req) => { seen.push(req.ctx.pageContext); return { text: "썼습니다.", draft: { kind: "document", title: "공지", content: "# 공지\n\n- 일시: (선생님이 채움)" }, usage: null }; };
+  await writeDelegated({ prepared: turn("공지 하나 써 줘."), dispatch });
+  await writeDelegated({ prepared: turn("1월 7일 목요일은 급식실 배관 공사라 급식이 없고 전교생이 도시락을 가져와야 한다는 공지 하나 써 줘."), dispatch });
+  expect(seen[0].askAnswered).toBe(true);
+  expect(seen[0].sourceText).toContain("지어내지 않습니다");
+  expect(seen[1]?.askAnswered).toBeUndefined();
+});
