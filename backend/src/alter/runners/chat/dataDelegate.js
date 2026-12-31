@@ -250,7 +250,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
     const missed = aimed < AIMS ? missedTargets(say, input.message, unsourced) : [];
     if (missed.length) {
       aimed += 1;
-      back(`${missed.map((one) => `교사가 말한 ${one.given}이 답에 없고 ${one.wrote}이 있습니다`).join(". ")}. 교사가 그 값이 나오게 해 달라고 했으면 그 값에서 거꾸로 만들어, 값이 나오는 곳마다 문제와 풀이를 고칩니다. 고친 문제를 처음부터 다시 풀어 그 값이 나오는지 확인하고 <<<ANSWER>>>부터 답 전체를 다시 쓰세요. 고친 과정은 적지 않습니다.`);
+      back(`${missed.map((one) => `답에 빠진 값(교사가 말함): ${one.given}, 대신 적힌 값: ${one.wrote}`).join(". ")}. 교사가 그 값이 나오게 해 달라고 했으면 그 값에서 거꾸로 만들어, 값이 나오는 곳마다 문제와 풀이를 고칩니다. 고친 문제를 처음부터 다시 풀어 그 값이 나오는지 확인하고 <<<ANSWER>>>부터 답 전체를 다시 쓰세요. 고친 과정은 적지 않습니다.`);
       continue;
     }
     const stray = checked ? [] : unsourced;

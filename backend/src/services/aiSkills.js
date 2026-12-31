@@ -4,7 +4,6 @@
  */
 
 import { archivePrompt } from "./archiveDraftText.js";
-import { LETTER_VOICE } from "../alter/core/letterVoice.js";
 import { labelLike } from "./draftLabels.js";
 import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, tellsMore, withoutEvidenceTalk } from "./evaluationDraftText.js";
 import { draftLeads } from "./evaluationDraftLeads.js";
@@ -86,7 +85,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   answerWithGuides, chatGuideNote, chatNowNote, retrieveAlterGuide, tellBlanks,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE, LETTER_VOICE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,

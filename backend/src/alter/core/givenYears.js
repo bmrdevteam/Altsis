@@ -10,6 +10,30 @@ import { plannedYear } from "./plannedYear.js";
 const SPAN_RE = /(\d{1,2})\D{1,3}(\d{1,2})\D{0,9}~\s*(\d{1,2})(?=\D|$)/g;
 
 /**
+ * 적은 요일은 지난해에만 맞는데 다가올 그날이 더 가까운 날짜. 다가올 일의 요일을 잘못 적은 것인지 지난해 일을 적은 것인지 말만으로는 모른다.
+ * 1월에 말한 「4월 10일 금요일」을 답은 2026년으로, 카드는 2027년(토)으로 적었다(#2847 154·155묶음). 해를 코드가 정하지 않고 글의 쓰임으로 정하게 한다.
+ * @returns {Map<string, { past: number, coming: number }>} 「달-날」 → 두 날
+ */
+const SOON = 60 * 24 * 60 * 60 * 1000; // 이보다 가까운 앞날은 다가올 일의 요일을 잘못 적은 것으로 본다
+const unsureDays = (request, today) => {
+  const text = String(request || "");
+  const recorded = recordedDays(text);
+  const found = new Map();
+  for (const { re, parts } of WITH_DAY) {
+    for (const m of text.matchAll(re)) {
+      const p = parts(m);
+      const key = `${p.month}-${p.day}`;
+      if (p.year || yearBefore(text, m.index) || recorded.has(key) || yearSaidFor([text], p.month, p.day)) continue;
+      const coming = resolveDate({ ...p, weekday: m[6] }, today);
+      if (coming == null || coming - today < SOON || koWeekday(coming) === m[6]) continue;
+      const past = resolveDate({ ...p, year: new Date(coming).getUTCFullYear() - 1 }, today);
+      if (past != null && koWeekday(past) === m[6]) found.set(key, { past, coming });
+    }
+  }
+  return found;
+};
+
+/**
  * 요청 글에 해 없이 적힌 날짜(「1/30」, 「1월 30일」)의 해. 가장 가까운 해로 정하되 적은 요일이 다가올 해를 가리키면 그 해다(resolveDate). 「달-날」 → 해(같은 달·날이
  * 다른 해로 두 번 나오면 0). 분수처럼 보이는 M/D는 날짜 말(까지·시각)이 뒤따를 때만 날짜로 본다.
  * 같은 달·날을 해와 함께 적은 곳이 있으면 그 해이고, 다음 해 계획이면 다음 해다(plannedYear): 「2027년 5월 17일부터 7월 16일까지」의
@@ -19,11 +43,13 @@ const givenYears = (request, today) => {
   const years = new Map();
   const text = String(request || "");
   const recorded = recordedDays(text);
+  const unsure = unsureDays(text, today);
   for (const form of [...WITH_DAY, ...NO_DAY, SHORT_NO_DAY]) {
     for (const m of text.matchAll(form.re)) {
       const p = form.parts(m);
       if (p.year || yearBefore(text, m.index) || (form.skip?.(m) && !form.dated?.([...m, m.index, text], text))) continue;
       const key = `${p.month}-${p.day}`;
+      if (unsure.has(key)) continue;
       const weekday = WITH_DAY.includes(form) ? m[6] : "";
       if (!weekday && years.has(key)) continue; // 요일과 함께 적은 곳에서 정한 해를 따른다
       const said = yearSaidFor([text], p.month, p.day) || (!weekday && recorded.has(key) && lastYearOf(p, today)) || plannedYear({ text, said: "", ...p, weekday }, today);
@@ -46,6 +72,7 @@ const provenYears = (request, today) => {
   const years = new Map([...recordedDays(text)].map((key) => [key, lastYearOf({ month: Number(key.split("-")[0]), day: Number(key.split("-")[1]) }, today)]));
   const recorded = new Set(years.keys());
   const base = new Date(today).getUTCFullYear();
+  const unsure = unsureDays(text, today);
   for (const { re, parts } of WITH_DAY) {
     for (const m of text.matchAll(re)) {
       const p = parts(m);
@@ -55,6 +82,7 @@ const provenYears = (request, today) => {
         return t != null && koWeekday(t) === m[6];
       });
       const key = `${p.month}-${p.day}`;
+      if (unsure.has(key)) continue;
       if (year) years.set(key, years.has(key) && !recorded.has(key) && years.get(key) !== year ? 0 : year);
     }
   }
@@ -68,6 +96,11 @@ const provenYears = (request, today) => {
   return years;
 };
 
+const dayLabel = (t) => {
+  const day = new Date(t);
+  return `${day.getUTCFullYear()}년 ${day.getUTCMonth() + 1}월 ${day.getUTCDate()}일(${koWeekday(t)})`;
+};
+
 /**
  * 턴 앞 한 줄: 사용자가 해 없이 요일과 함께 준 날짜가 올해가 아니면 그 해를 알려 준다. 12월 말에 「1월 11일(월)」을 모델이 올해로 적어
  * 학부모께 보낼 안내의 날짜가 틀렸다(2026-12-26 office 측정). 없으면 "".
@@ -77,12 +110,13 @@ export const givenYearsNote = (request, now = new Date(), zone = undefined) => {
   const thisYear = new Date(today).getUTCFullYear();
   const recorded = recordedDays(request);
   const found = [...provenYears(request, today)].filter(([key, year]) => year && (year !== thisYear || recorded.has(key))).slice(0, 6);
-  if (!found.length) return "";
   const label = ([key, year]) => {
     const [month, day] = key.split("-").map(Number);
-    return `${year}년 ${month}월 ${day}일(${koWeekday(Date.UTC(year, month - 1, day))})`;
+    return dayLabel(Date.UTC(year, month - 1, day));
   };
-  return `요청에 해 없이 적힌 날짜의 해는 ${found.map(label).join(", ")}입니다. 해를 적을 때 이대로 쓰세요.`;
+  const lines = [...unsureDays(request, today).values()].slice(0, 3).map(({ past, coming }) => `요청의 날짜와 요일이 맞는 해는 지난해입니다(지난 그날: ${dayLabel(past)}, 다가올 그날: ${dayLabel(coming)}). 안내·계획처럼 앞으로 할 일이면 다가올 그날을 적고, 답에서 날짜와 요일 가운데 어느 쪽이 맞는지 확인해 달라고 합니다. 이미 있었던 일을 적는 글이면 지난 그날을 적습니다. 글과 답에 같은 날을 적습니다.`);
+  if (found.length) lines.unshift(`요청에 해 없이 적힌 날짜의 해는 ${found.map(label).join(", ")}입니다. 해를 적을 때 이대로 쓰세요.`);
+  return lines.join("\n");
 };
 
 /**

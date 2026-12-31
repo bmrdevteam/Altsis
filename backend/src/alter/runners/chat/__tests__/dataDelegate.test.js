@@ -157,7 +157,7 @@ test("문서라고 하지 않았는데 문서 이름을 붙이면 답을 그대�
 test("교사가 정해 준 번호와 다른 번호가 나온 답은 그 번호로 다시 받는다", async () => {
   const { seen, complete } = says("<<<ANSWER>>>\n자물쇠 번호는 5183입니다.", "<<<ANSWER>>>\n자물쇠 번호는 5184입니다.", "<<<ANSWER>>>\n자물쇠 번호는 5186입니다.");
   const out = await workOnData({ prepared: turn("퀴즈 넉 장을 풀면 번호가 5186이 되게 해 줘"), complete, data: { files: [], talk: true } });
-  expect(seen[1].messages.at(-1).content).toContain("5186이 답에 없고 5183이");
+  expect(seen[1].messages.at(-1).content).toContain("5186, 대신 적힌 값: 5183");
   expect(out.text).toBe("자물쇠 번호는 5186입니다.");
   // 셈해서 나온 수, 자릿수가 다른 수, 준 값도 함께 있는 답은 되돌리지 않는다
   expect(missedTargets("남는 돈은 3200원", "예산 5000원, 쓴 돈 1800원", [])).toEqual([]);
