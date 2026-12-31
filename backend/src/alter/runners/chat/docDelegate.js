@@ -32,6 +32,7 @@ import { officialGuide } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { checkedDoc, editBundle, editPriorDoc } from "./docEdit.js";
 import { replyWhy } from "./replyWhy.js";
+import { answerAside } from "./sideAnswer.js";
 import { turnFactsFor } from "./turnFacts.js";
 
 const SKILL = "document-draft";
@@ -159,7 +160,7 @@ export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   if (!inKorean(message) || (!writes && (givenText({ input, ctx }, message) || !ordersPaper(message)))) return givenText({ input, ctx }, message);
   const kind = paperKindOf(message);
   if (forActivity(kind, message, ctx)) return "";
-  if (isBriefRequest(message) && !(kind && message.length >= BUNDLE_CHARS)) return "";
+  if (isBriefRequest(message) && message.length < BUNDLE_CHARS) return "";
   // 조퇴·결석계 같은 신청은 문서로 써도 낼 수 없으니 기안·품의만 맡긴다.
   if (filesPaper(message) && !(FILED.includes(kind) && writesFiling(message))) return "";
   const given = givenText({ input, ctx }, message);
@@ -203,6 +204,8 @@ export const APP_MISS = `doc:${APP_SAID}`;
 /** 글 없이 활동 하나만 만드는 말이라고 했다는 까닭. 활동 스킬(activityDelegate.js)이 맡는다. */
 const ACTIVITY_SAID = "judge-activity";
 export const ACTIVITY_MISS = `doc:${ACTIVITY_SAID}`;
+/** 붙여 준 글을 다루는 일이 아니라는 까닭. */
+const NOT_GIVEN = "judge-not-given";
 const readJudge = (text) => {
   const raw = String(text || "");
   try {
@@ -212,7 +215,7 @@ const readJudge = (text) => {
     if (!out.success) return { yes: false, why: "judge-unread" };
     if (out.data.needs_lookup) return { yes: false, why: "judge-lookup" };
     const { only_new_document: only, documents = [], activity, other, web_app: app } = out.data;
-    if (only !== undefined) return { yes: only };
+    if (only !== undefined) return only ? { yes: true } : { yes: false, why: NOT_GIVEN };
     if (other) return { yes: false, why: "judge-other" };
     if (app) return { yes: false, why: documents.length || activity ? "judge-other" : APP_SAID };
     if (activity && !documents.length) return { yes: false, why: ACTIVITY_SAID };
@@ -224,37 +227,43 @@ const readJudge = (text) => {
   }
 };
 
+/** 판단하는 호출 한 번. 늦거나 오류가 나면 맡기지 않는다(오류는 공급자 쪽이 기록한다). */
+const askJudge = async (complete, message, asked) => {
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), TIMEOUT_MS);
+  });
+  try {
+    const out = await Promise.race([complete({ system: asked, messages: [{ role: "user", content: `<user_text>\n${message}\n</user_text>` }], maxTokens: MAX_TOKENS }), late]);
+    const said = readJudge(out?.text);
+    return { said: said.yes ? said : { ...said, why: said.why === NOT_GIVEN ? NOT_GIVEN : replyWhy(out === null ? "judge-late" : said.why || "judge", out) }, usage: out?.usage || null };
+  } catch {
+    return { said: { yes: false }, usage: null };
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 /** @returns {Promise<{ yes: boolean, parts?: string[], activity?: string, usage: object|null }>} parts: 따로 쓸 문서들의 이름, activity: 함께 만들 활동의 이름 */
 export const delegatesDoc = async ({ prepared, complete } = {}) => {
   const kind = typeof complete === "function" ? delegableKind(prepared) : "";
   // 학교에 저장된 같은 종류의 템플릿이 있으면 그 꼴이 먼저다. 그것을 읽고 입히는 일은 에이전트의 write_document가 한다.
   const own = kind && (await ownShape(prepared, kind));
   if (!kind || own) return { yes: false, usage: null, ...(own ? { miss: `doc:${own}` } : {}) };
-  let timer;
-  const late = new Promise((resolve) => {
-    timer = setTimeout(() => resolve(null), TIMEOUT_MS);
-  });
-  try {
-    const content = `<user_text>\n${prepared.input.message}\n</user_text>`;
-    const out = await Promise.race([
-      complete({
-        system: kind === GIVEN ? GIVEN_JUDGE : system(kind === ANY_DOC ? ANY_DOC_NAME : docKindName(kind)),
-        messages: [{ role: "user", content }],
-        maxTokens: MAX_TOKENS,
-      }),
-      late,
-    ]);
-    const { yes, parts, activity, why } = readJudge(out?.text);
-    const usage = out?.usage || null;
-    if (yes && !parts && kind !== GIVEN && isBriefRequest(prepared.input.message)) return { yes: false, usage, miss: "doc:brief" };
-    const shaped = parts ? await partsShape(prepared.ctx, parts) : "";
-    if (!yes || shaped) return { yes: false, usage, miss: `doc:${shaped || replyWhy(out === null ? "judge-late" : why || "judge", out)}` };
-    return { yes, usage, ...(parts ? { parts } : {}), ...(activity ? { activity } : {}) };
-  } catch {
-    return { yes: false, usage: null }; // 오류는 공급자 쪽이 기록한다. 이 턴은 에이전트가 한다.
-  } finally {
-    clearTimeout(timer);
+  const { message } = prepared.input;
+  let { said, usage } = await askJudge(complete, message, kind === GIVEN ? GIVEN_JUDGE : system(kind === ANY_DOC ? ANY_DOC_NAME : docKindName(kind)));
+  // 번호를 매겨 길게 적은 부탁(「1) 공지 2) 문구 3) 대본」)은 붙여 준 글로 보인다. 붙여 준 글을 다루는 일이 아니라고 하면 새로 쓸 글이 있는지 다시 묻는다.
+  const named = kind === GIVEN && said.why === NOT_GIVEN ? paperKindOf(message) : "";
+  if (named) {
+    const again = await askJudge(complete, message, system(docKindName(named) || ANY_DOC_NAME));
+    ({ said, usage } = { said: again.said, usage: addUsage(usage, again.usage) });
   }
+  const { yes, parts, activity } = said;
+  const why = said.why === NOT_GIVEN ? "judge" : said.why;
+  if (yes && !parts && kind !== GIVEN && isBriefRequest(message)) return { yes: false, usage, miss: "doc:brief" };
+  const shaped = parts ? await partsShape(prepared.ctx, parts) : "";
+  if (!yes || shaped) return { yes: false, usage, ...(shaped || why ? { miss: `doc:${shaped || why}` } : {}) };
+  return { yes, usage, ...(parts ? { parts } : {}), ...(activity ? { activity } : {}) };
 };
 
 /** 문서 스킬로 한 번 쓴다. 초안이 나오지 않았으면 null(부른 쪽이 에이전트로 한다). */
@@ -301,12 +310,15 @@ export const writePart = writeOne;
 /** 문서 스킬로 쓴다. 따로 쓸 문서가 여럿이면(parts) 저마다 불러 한 답에 묶는다. 한 편이라도 못 쓰면 null. */
 export const writeDelegated = async ({ parts, activity, ...args }) => {
   if (!parts?.length) return writeOne(args);
-  const made = await Promise.all(parts.map((name) => writeOne({ ...args, part: { name, others: [...parts, activity].filter((one) => one && one !== name) } })));
+  const [aside, ...made] = await Promise.all([
+    answerAside(args),
+    ...parts.map((name) => writeOne({ ...args, part: { name, others: [...parts, activity].filter((one) => one && one !== name) } })),
+  ]);
   if (made.some((one) => !one)) return null;
   return {
-    text: made.map((one) => one.text).join("\n\n"),
+    text: [aside.text, ...made.map((one) => one.text)].filter(Boolean).join("\n\n"),
     draft: made.map((one) => one.draft).reduce(withEarlier),
-    usage: made.map((one) => one.usage).reduce(addUsage, null),
+    usage: made.map((one) => one.usage).reduce(addUsage, aside.usage),
   };
 };
 

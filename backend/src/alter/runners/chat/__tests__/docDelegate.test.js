@@ -280,6 +280,27 @@ describe("문서를 여러 편 부탁한 말", () => {
     expect(out.text).toContain("안내문");
   });
 
+  test("번호를 매겨 길게 적은 부탁은 붙여 준 글로 보여도, 새로 쓸 글이 있는지 다시 묻는다", async () => {
+    const listed = "학부모 독서 모임을 내가 맡았어. 세 가지 부탁해.\n1) 학부모 단톡방 안내. 3월 18일 목요일 19시 북카페\n2) 책갈피에 넣을 환영 문구 두 줄\n3) 5분쯤 되는 여는 말 대본. 인사, 책 고른 까닭, 모임 약속 순서\n참가비 136,000원에서 59,500원 쓰면 얼마 남아?";
+    const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+    const asked = [];
+    const names = ["단톡방 안내", "환영 문구", "여는 말 대본"];
+    const complete = async ({ system }) => {
+      asked.push(system);
+      return { text: JSON.stringify(system.includes("only_new_document") ? { only_new_document: false, needs_lookup: false } : { documents: names, activity: "", other: false, needs_lookup: false }), usage: { totalTokens: 1 } };
+    };
+    expect(await delegatesDoc({ prepared: turn(listed), complete })).toMatchObject({ yes: true, parts: names });
+    expect(asked.length).toBeLessThanOrEqual(2);
+    templates.mockRestore();
+  });
+
+  test("글과 함께 물은 셈은 글보다 먼저 답한다", async () => {
+    const dispatch = async ({ request }) => ({ text: request, draft: { kind: "document", title: request, content: `${request} 본문` } });
+    const complete = async ({ messages }) => ({ text: messages[0].content.includes("<교사의 말>") ? "76,500원이 남습니다." : "<<<PASS>>>", usage: null });
+    const out = await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch, complete });
+    expect(out.text.startsWith("76,500원이 남습니다.")).toBe(true);
+  });
+
   test("한 편이라도 못 쓰면 에이전트가 모두 한다", async () => {
     const dispatch = async ({ request }) => (request.includes("역할표") ? { text: "물음", draft: null } : { text: "됨", draft: { kind: "document", title: "안내", content: "본문" } });
     expect(await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch })).toBeNull();

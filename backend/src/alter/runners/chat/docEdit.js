@@ -16,6 +16,7 @@ import { dateNotes } from "../../core/weekendFacts.js";
 import editDocument from "../../tools/defs/editDocument.tool.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
 import { replyWhy } from "./replyWhy.js";
+import { answerAside } from "./sideAnswer.js";
 import { turnFactsFor } from "./turnFacts.js";
 
 const MAX_TOKENS = 16000;
@@ -188,14 +189,14 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
  */
 export const editBundle = async ({ prepared, doc, complete }) => {
   const docs = [doc, ...doc.beside].map(({ title, content }) => ({ title, content }));
-  const made = await Promise.all(docs.map((one) => editPriorDoc({ prepared, doc: { ...one, among: docs.filter((other) => other !== one).map((other) => other.title) }, complete })));
-  const usage = made.map((one) => one.usage).reduce(addUsage, null);
+  const [aside, ...made] = await Promise.all([answerAside({ prepared, complete }), ...docs.map((one) => editPriorDoc({ prepared, doc: { ...one, among: docs.filter((other) => other !== one).map((other) => other.title) }, complete }))]);
+  const usage = made.map((one) => one.usage).reduce(addUsage, aside.usage);
   const edited = made.filter((one) => one.act === "edit");
   if (!edited.length || made.some((one) => one.act !== "edit" && one.why !== NOT_MINE)) return { usage, why: `bundle-${made.map((one) => one.act).join("-")}` };
   return {
     usage,
     draft: edited.map((one) => one.draft).reduce(withEarlier),
-    text: edited.map((one) => `- **${one.draft.title}**: ${one.text}`).join("\n"),
+    text: [aside.text, edited.map((one) => `- **${one.draft.title}**: ${one.text}`).join("\n")].filter(Boolean).join("\n\n"),
   };
 };
 
