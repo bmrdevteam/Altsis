@@ -1,6 +1,7 @@
 /** 「○○ 보드 열어 줘」는 모델 없이 그 보드를 연다(runners/chat/boardOpen.js). */
-import { boardAsked } from "../../../routing/screenSkill.js";
+import { asksForScreen, boardAsked, screenAsked } from "../../../routing/screenSkill.js";
 import { openAsked, quickFirst } from "../../../../routes/alterTurnSkill.js";
+import { pageNamed } from "../../../tools/lib/guidePick.js";
 import * as boardPosts from "../../../tools/lib/boardPosts.js";
 import { runChatAgent } from "../run.js";
 
@@ -59,4 +60,44 @@ test("챗봇은 보드를 여는 말을 먼저 돌려 보고, 다른 화면 바�
   expect((await quickFirst(run, { runAs: "chat", message: "진로 보드 열어 줘" })).result.text).toBe("보드를 엽니다");
   const elsewhere = { text: "답", links: [{ kind: "page", title: "목표", path: "/goals" }] };
   expect(openAsked(elsewhere, "진로 보드 열어 줘").open).toBeUndefined();
+});
+
+test.each([
+  ["수강 현황 화면 열어 줘", "수강 현황"],
+  ["할 일 탭을 열어 주세요", "할 일"],
+  ["드라이브 탭으로 이동해 줘", "드라이브"],
+  ["수강 현황 화면 열어서 2학년 명단을 표로 만들어 줘", ""],
+  ["글을 쓰고, 목표 화면 열어 줘", ""],
+  ["수강 현황 화면은 어디야?", ""],
+])("부른 화면: %s → %s", (message, name) => {
+  expect(screenAsked(message)).toBe(name);
+});
+
+test.each([
+  ["수강 현황 화면 열어 줘", "/courses#enrolled"],
+  ["담당 수업 화면 열어 줘", "/courses#mentoring"],
+  ["할 일 탭으로 이동해 줘", "/boards#todos"],
+  ["테마 설정 화면 열어 줘", "/settings?tab=theme"],
+  ["설정 알림 탭 열어 줘", "/settings?tab=notification"],
+  ["목표 화면 열어 줘", "/goals"],
+])("이름이 같은 화면을 모델 없이 연다: %s", async (message, path) => {
+  const { out, generate } = await ask(message);
+  expect(generate).not.toHaveBeenCalled();
+  expect(out).toMatchObject({ links: [{ kind: "page", path }], usage: null });
+  expect(openAsked(out, message).open).toMatchObject({ path });
+});
+
+test("꼭 같은 이름이 없거나 이 사람이 열 수 없는 화면은 안내 스킬이 받는다", () => {
+  const teacher = { user: { auth: "member" }, school: {}, registration: { role: "teacher" } };
+  expect(pageNamed("결재", teacher)).toBeNull();
+  expect(pageNamed("현황", teacher)).toBeNull();
+  expect(pageNamed("", teacher)).toBeNull();
+  expect(pageNamed("담당 수업", { ...teacher, registration: { role: "student" } })).toBeNull();
+  expect(pageNamed("학교 관리", teacher)).toBeNull();
+  expect(pageNamed("드라이브", { ...teacher, school: { academyFeatures: { driveEnabled: false } } })).toBeNull();
+});
+
+test("탭을 열라는 말도 화면을 여는 말이다", () => {
+  expect(asksForScreen("출력 양식 탭 열어 줘")).toBe(true);
+  expect(asksForScreen("평가 탭에 글을 써 줘")).toBe(false);
 });

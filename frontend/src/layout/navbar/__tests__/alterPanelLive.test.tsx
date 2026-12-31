@@ -45,7 +45,8 @@ test("한꺼번에 온 답은 짧게 펼친 뒤 단추를 보인다", async () =
   await push(["done", { message: answer, conversationId: "conv-1" }]);
   await act(async () => stream.end());
   expect(screen.queryByRole("button", { name: "다시" })).not.toBeInTheDocument();
-  expect(await screen.findByText(answer, {}, { timeout: 2000 })).toBeInTheDocument();
+  // 다 펼치면 그 말풍선이 다 쓴 답으로 바뀐다. 찾은 것을 붙들고 있다가 확인하면 그 사이에 빠져 있을 수 있어, 찾는 순간에 확인한다.
+  await waitFor(() => expect(screen.getByText(answer)).toBeInTheDocument(), { timeout: 2000 });
   expect(await screen.findByRole("button", { name: "다시" })).toBeInTheDocument();
 });
 
