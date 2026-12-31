@@ -78,3 +78,15 @@ test("안내의 일이 아니거나, 제목이 목록에 없거나, 안내에 �
   expect(await why("<<<GUIDE>>> 학부모가 보는 화면", "<<<PASS>>>")).toBe("pass");
   expect(readGuideReply("군말\n<<<ANSWER>>>\n답<<<END>>>")).toEqual({ act: "answer", body: "답" });
 });
+
+test("있지만 이 사람에게 닫힌 화면이면 있는 자리를 알려 주고, 없다고 답하지 못하게 한다", async () => {
+  const systems = async (permissionEnrollmentV2) => {
+    const prepared = turn("수강 신청 화면 열어 줘", { ctx: { registration: { role: "teacher", permissionEnrollmentV2 }, school: {} } });
+    const guide = findGuide({ prepared });
+    const { seen, complete } = says(`<<<GUIDE>>> ${guide.titles[0]}`, "<<<ANSWER>>>\n지금 권한으로는 열리지 않습니다.");
+    await answerFromGuide({ prepared, complete, guide });
+    return seen.map((req) => req.system.includes("수업 › 수강 신청. 이 교사의 지금 권한으로는"));
+  };
+  expect(await systems(false)).toEqual([true, true]);
+  expect(await systems(true)).toEqual([false, false]);
+});

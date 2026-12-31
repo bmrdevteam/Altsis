@@ -40,6 +40,9 @@ export const screenAsked = (message = "") => {
   return name.length <= NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= SCREEN.length + OPEN_TAIL_CHARS ? name : "";
 };
 
+/** 화면이 아니라 탭이라고 부른 말 */
+export const asksForTab = (message = "") => String(message || "").includes(TAB);
+
 /** 「가정통신문 보드 열어 줘」가 부른 보드 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
 export const boardAsked = (message = "") => {
   const text = String(message || "").trim();
