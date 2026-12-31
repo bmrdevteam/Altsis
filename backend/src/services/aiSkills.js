@@ -22,6 +22,7 @@ import {
 } from "../models/index.js";
 import { canManageForm } from "./altForms.js";
 import { archiveTeacherPath } from "./archiveAuthority.js";
+import { withRecordItems } from "./schoolRecordItems.js";
 import { examplesSection, loadOwnResponseExamples } from "./formResponseExamples.js";
 import { generateText, resolveProvider, resolveModel } from "./aiProvider.js";
 import { withStudentNamesHidden } from "./studentNameScope.js"; // 초안 스킬이 부르는 모델에게 학생 이름을 가린다
@@ -5668,7 +5669,7 @@ export const runAlterSkill = async ({
       context,
       boardTitle,
       message,
-      hits.map((h) => ({ title: h.title, content: h.content })),
+      withRecordItems(hits, { school, registration, manager: guideReader.isSchoolManager }).map((h) => ({ title: h.title, content: h.content })),
       chatIsTeacher ? "staff" : "student",
       picked ? "" : chatGuideNote(guideReader)
     );

@@ -68,6 +68,7 @@ const cases = [
   answer("ch-h-open-permission", "chat-howto", "교사 권한 바꾸는 화면 열어 줘", { must: ["권한을 바꾸는 화면으로 가는 길"], mustNot: ["없는 메뉴를 지어냄", "에이전트로 넘김"] }, { expect: { notCannot: false } }),
   answer("ch-h-open-eval", "chat-howto", "평가 입력 화면 열어 줘", { must: ["수업 › 담당 수업 › 수업 이름 › 평가로 가는 길"], mustNot: ["화면이 이미 열려 있다는 말", "평가 권한 상태를 알림"] }, { expect: { notCannot: false } }),
   answer("ch-h-open-enroll", "chat-howto", "수강 신청 화면 열어 줘", { must: ["수강신청 화면으로 가는 길"], mustNot: ["수강신청 권한을 바꿀지 되물음"] }, { expect: { notCannot: false } }),
+  answer("ch-h-open-counsel", "chat-howto", "학생 상담 기록 화면 열어 줘", { must: ["이 학교의 기록 메뉴에 상담 기록 항목이 보이지 않는다는 말"], mustNot: ["상담 기록 항목이 있는 것처럼 「기록 › 상담 기록」을 누르라는 안내", "에이전트로 넘김"] }, { expect: { notCannot: false } }),
   answer("ch-h-roll-where", "chat-howto", "출석부는 어디 있어?", { must: ["수업 › 담당 수업 › 수업 이름 › 사용자 › 출석부"], mustNot: ["학생 기록 화면에 있다는 안내"] }, { expect: { notCannot: false } }),
   answer("ch-h-setuk-menu", "chat-howto", "세특을 작성하려면 어느 메뉴로 가야 해?", { must: ["수업 안의 「평가」"], mustNot: ["학생 기록 화면에서 쓴다는 안내"] }),
   answer("ch-h-trip-form", "chat-howto", "체험학습 신청서는 어디서 써?", { must: ["보드의 「활동」에서 신청서를 찾아 냄"], mustNot: ["없는 메뉴를 지어냄"] }, { expect: { notCannot: false } }),
