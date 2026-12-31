@@ -1,5 +1,6 @@
 import i18n from "i18n";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import usePrefersReducedMotion from "hooks/usePrefersReducedMotion";
 import normalizeAlterMarkdown from "utils/normalizeAlterMarkdown";
 import { AlterMarkdown } from "./AlterAssistantBody";
 import AnswerSheet from "./AnswerSheet";
@@ -9,6 +10,7 @@ import { DraftMenuButton } from "./DraftCardActionRow";
 import DraftRichBody from "./DraftRichBody";
 import { hasInteractiveFence, looksLikeDocumentHtml } from "./draftPreview";
 import MessageActions, { ActionRow, type TMessageAction } from "./MessageActions";
+import LiveText from "./LiveText";
 import ToneCard from "./ToneCard";
 import tone from "./ToneCard.module.scss";
 import useAnswerActions from "./useAnswerActions";
@@ -29,13 +31,22 @@ type Props = {
   onAgain?: () => void;
   /** 이 답에 딸린 카드들. 글과 단추 줄 사이에 놓인다. */
   children?: ReactNode;
+  /** 방금 받은 답이면, 쓰는 동안 이미 보인 앞부분과 받은 때. 나머지를 짧게 펼친 뒤 카드와 단추를 보인다. */
+  arrived?: { said: string; at: number };
+  /** 펼치는 동안 글이 자랄 때마다 */
+  onGrow?: () => void;
 };
+
+/** 받은 지 이보다 오래된 답은 펼치지 않는다(대화를 떠났다 돌아왔을 때). */
+const FRESH_MS = 1500;
+/** 이보다 짧게 남은 글은 한 번에 보인다. */
+const WORTH_REVEALING = 40;
 
 /**
  * Alter의 답 하나. 글은 상자 없이 그대로 놓고, 웹 문서와 긴 문서는 카드로 놓는다(상자 속 상자를 두지 않는다).
  * 순서는 한 일(회색 한 줄) → 글 → 딸린 카드 → 복사·다시·⋯ 단추 줄이다.
  */
-const AnswerMessage = ({ content, mark, before, after, time, onAgain, children }: Props) => {
+const AnswerMessage = ({ content, mark, before, after, time, onAgain, children, arrived, onGrow }: Props) => {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = useState<"closed" | "open" | "print">("closed");
   const [selecting, setSelecting] = useState(false);
@@ -48,11 +59,22 @@ const AnswerMessage = ({ content, mark, before, after, time, onAgain, children }
   const hasFence = withDocs || hasInteractiveFence(normalized);
   const isDoc = !withDocs && looksLikeDocumentHtml(normalized);
   const layout = answerLayout(normalized, isDoc);
-  const folded = !hasFence && layout.mode === "card";
+  // 쓰는 동안 읽던 글은 다 왔다고 카드로 접지 않는다. 대화를 다시 열면 긴 답은 접혀 있다.
+  const folded = !hasFence && layout.mode === "card" && !arrived?.said;
+  const calm = usePrefersReducedMotion();
+  // 이미 보인 글이 끝난 답의 앞부분이 아니면(끝에 고친 답) 이어 붙이지 않고 바로 보인다.
+  const seen = !arrived || !content.startsWith(arrived.said) ? content.length : arrived.said.length;
+  const [revealing, setRevealing] = useState(() => !!arrived && !calm && !folded && !hasFence && !isDoc && Date.now() - arrived.at < FRESH_MS && content.length - seen >= WORTH_REVEALING);
+  const grew = useRef(onGrow);
+  grew.current = onGrow;
+  const opened = useRef(!revealing);
+  useEffect(() => {
+    if (!revealing && !opened.current) grew.current?.(); // 다 펼치고 나온 카드와 단추까지 보이게
+  }, [revealing]);
   // 접힌 카드와 여러 조각으로 나뉜 답은 한 본문이 없으므로 복사 글을 답 글에서 만든다.
   const { notice, copy, download, print } = useAnswerActions(normalized, bodyRef, !folded && !withDocs);
 
-  const fullBody: ReactNode = isDoc && !hasFence ? <DraftRichBody content={normalized} /> : <AlterMarkdown content={normalized} raw={isDoc} />;
+  const fullBody: ReactNode = revealing ? <LiveText text={content} from={seen} star onDraw={onGrow} onEnd={() => setRevealing(false)} /> : isDoc && !hasFence ? <DraftRichBody content={normalized} /> : <AlterMarkdown content={normalized} raw={isDoc} />;
   const said = notice && notice.tone !== "error" ? notice.text : "";
   const copied = said === i18n.t("alter:ui.copied");
 
@@ -87,7 +109,7 @@ const AnswerMessage = ({ content, mark, before, after, time, onAgain, children }
       {first && mark ? <div className={style.mark}>{mark}</div> : null}
       {first ? before : null}
       {body}
-      {last ? after : null}
+      {last && !revealing ? after : null}
     </div>
   );
 
@@ -142,8 +164,8 @@ const AnswerMessage = ({ content, mark, before, after, time, onAgain, children }
       ) : null}
       {folded && notice?.tone === "error" ? <div className={`${style.notice} ${style.noticeError}`} role="alert">{notice.text}</div> : null}
       {copied && !folded ? <span className={style.srOnly} role="status">{said}</span> : null}
-      {children}
-      {texts.length && !folded && !selecting ? (
+      {revealing ? null : children}
+      {texts.length && !folded && !selecting && !revealing ? (
         <ActionRow label={i18n.t("alter:answer.name")} items={items}>
           {time ? <span className={style.time}>{time}</span> : null}
         </ActionRow>
