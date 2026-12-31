@@ -1,5 +1,5 @@
 /**
- * 업무 스킬 레지스트리. 갈래(이번 턴에 실을 도구)와 업무 흐름·못 하는 일(턴 앞 사실)이 여기서 나온다.
+ * 업무 절차 레지스트리. 갈래(이번 턴에 실을 도구)와 업무 흐름·못 하는 일(턴 앞 사실)이 여기서 나온다.
  */
 
 import { withoutQuotedSentences } from "../../core/quotedName.js";
@@ -9,13 +9,13 @@ import { filingSkill } from "./filingSkill.js";
 import { driveSkill } from "./driveSkill.js";
 import { templateSkill } from "./templateSkill.js";
 
-/** 업무 스킬 전부. skills.js(규칙 동결)의 목록 뒤에 파일로 따로 둔 업무를 더한다. */
+/** 업무 절차 전부. skills.js(규칙 동결)의 목록 뒤에 파일로 따로 둔 업무를 더한다. */
 export const WORK_SKILLS = Object.freeze([...LISTED_SKILLS, templateSkill, filingSkill, driveSkill]);
 export { BOARD_PAGE_TYPES };
 
 const families = new Set();
 for (const skill of WORK_SKILLS) {
-  if (families.has(skill.family)) throw new Error(`업무 스킬 갈래가 겹칩니다: ${skill.family}`);
+  if (families.has(skill.family)) throw new Error(`업무 절차 갈래가 겹칩니다: ${skill.family}`);
   families.add(skill.family);
 }
 
@@ -44,15 +44,15 @@ export const saysWorkSkill = (skill, message = "", pageContext = null) => {
   return Boolean(text.trim()) && skill.when.test(text) && !quietHere(skill, text, pageContext);
 };
 
-/** 이번 말이 직접 말한 업무 스킬(화면만으로 켜진 것은 빼고). 흐름 줄과 못 하는 일은 이것만 싣는다. */
+/** 이번 말이 직접 말한 업무 절차(화면만으로 켜진 것은 빼고). 흐름 줄과 못 하는 일은 이것만 싣는다. */
 export const spokenWorkSkills = (message = "", pageContext = null) => WORK_SKILLS.filter((skill) => saysWorkSkill(skill, message, pageContext));
 
-/** 이 화면에서 「하지 않는 일」을 볼 업무 스킬. 이 화면에서 말에 열리지 않는 업무(quietWhen)의 안내는 싣지 않는다. */
+/** 이 화면에서 「하지 않는 일」을 볼 업무 절차. 이 화면에서 말에 열리지 않는 업무(quietWhen)의 안내는 싣지 않는다. */
 export const workSkillsHere = (message = "", pageContext = null) =>
   WORK_SKILLS.filter((skill) => !quietHere(skill, String(message || ""), pageContext));
 
 /**
- * 이번 턴에 켜진 갈래 가운데 말한 업무 스킬의 흐름 줄과 동작 표 한 줄. 없으면 "".
+ * 이번 턴에 켜진 갈래 가운데 말한 업무 절차의 흐름 줄과 동작 표 한 줄. 없으면 "".
  * tools를 주면 그 도구 정의(zod action)에서 할 수 있는 동작을 적는다(actions.js).
  */
 const BOARD = "보드";

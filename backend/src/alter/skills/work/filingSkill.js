@@ -1,6 +1,6 @@
 /**
  * 기안·품의 쓰기 업무. 「결재」 갈래(skills.js)는 받은 결재를 승인·반려하는 일이라, 낼 기안을 쓰는 말이 어느 갈래도 열지 않아
- * 양식에 채워 내는 도구가 실리지 않았다(2026-12-26 forms 측정: 1/8). 업무 스킬 목록(skills.js)은 규칙 동결 대상이라 파일로 둔다.
+ * 양식에 채워 내는 도구가 실리지 않았다(2026-12-26 forms 측정: 1/8). 업무 절차 목록(skills.js)은 규칙 동결 대상이라 파일로 둔다.
  */
 import { FILING_WORD_RE } from "../../routing/rules/filingWords.js";
 import { defineWorkSkill } from "./defineWorkSkill.js";

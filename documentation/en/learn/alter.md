@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c94e5a4f9b7fe31a -->
+<!-- guide-source-ko: sha256-3042c038b6b2f24f -->
 # Work with Alter
 
 Turn on AI, teach it your school's standards, and get drafts.
@@ -135,7 +135,7 @@ Write down the steps of something you do often and call it up at once.
 1. Open “Settings › Alter › Skills”
 2. Enter a name, for example Weekly summary
 3. Write the steps in order, for example this week's to-dos, school events, sorted by date
-4. Choose the tools it can use and save
+4. Choose the data to read and save
 5. Pick it from “Skills” in Alter and say “For this week”
 
 **Done when**: The answer starts with your skill's name.

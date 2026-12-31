@@ -57,7 +57,7 @@ export const creditRuleRelevant = (topic) => (item) =>
 
 export default defineTool({
   name: "lookup_credit_rules", mcp: "read", studentData: false,
-  label: "학점 규정",
+  label: "학점 규정 찾기",
   description: "학교 라이브러리에서 학점·이수 규정을 읽습니다.",
   input: z.object({
     query: z.string().optional(),

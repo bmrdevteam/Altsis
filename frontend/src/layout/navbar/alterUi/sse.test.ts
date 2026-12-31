@@ -21,7 +21,7 @@ describe("alter sse parser", () => {
       "AI 생성에 실패했습니다. 잠시 후 다시 시도해 주세요."
     );
     expect(friendlyAlterError({ code: "TOOL_ERROR", message: "TOOL_ERROR" })).toBe(
-      "도구 실행에 실패했습니다."
+      "작업을 하지 못했습니다."
     );
     expect(friendlyAlterError({ code: "LIMIT_REACHED" })).toBe("한도에 도달했습니다.");
     expect(friendlyAlterError({ code: "INVALID_INPUT" })).toBe("입력값을 확인해 주세요.");

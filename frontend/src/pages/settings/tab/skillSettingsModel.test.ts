@@ -128,8 +128,8 @@ describe("판 기록 (이음오피스 9)", () => {
     expect(skillVersionChanges(old, now, (name) => `«${name}»`)).toEqual([
       "이름: 옛 이름 → 지금 주간 정리",
       "쓰는 때: (없음) → 지금 금요일",
-      "이 판에만 있는 도구: «get_notices»",
-      "지금만 있는 도구: «get_calendar»",
+      "이 판에만 있는 자료: «get_notices»",
+      "지금만 있는 자료: «get_calendar»",
       "절차: 이 판에만 1줄, 지금만 0줄",
     ]);
   });

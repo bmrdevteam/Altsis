@@ -35,7 +35,7 @@ export const ONE_STUDENT_ONLY =
 
 export default defineTool({
   name: "get_student_records", mcp: "off", studentData: true,
-  label: "학생 기록",
+  label: "학생 기록 읽기",
   description:
     "학생 한 명의 학교 기록 중 내가 볼 수 있는 항목(이번 학기 이 학교, 주소·연락처 제외). 전체: 학생별 수·없는 학생.",
   input: z
