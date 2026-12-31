@@ -313,6 +313,8 @@ describe("챗봇이 받은 「화면 열어 줘」(quickOnly)", () => {
       let called = 0;
       expect((await about("누가 활동을 안 냈는지 보여 줘", async () => ((called += 1), say("<<<PASS>>>")))).passed).toBe(true);
       expect(called).toBe(0);
+      await runChatAgent({ ...teacher, message: "누가 활동을 안 냈는지 보여 줘", context: { quickOnly: "read" }, planComplete: async () => ((called += 1), say("<<<PASS>>>")) });
+      expect(called).toBe(1); // 챗봇이 받아 보고 넘긴 말이면 본다
     });
   });
 });

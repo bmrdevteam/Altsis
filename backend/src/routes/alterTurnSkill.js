@@ -4,6 +4,7 @@
  */
 import { logger } from "../log/logger.js";
 import { HANDOFF_QUESTION, HANDOFF_STAY } from "../alter/core/handoffWords.js";
+import { addUsage } from "../alter/core/usage.js";
 import { quickAsk } from "../alter/routing/quickAsk.js";
 import { pickedWith, withMore } from "../alter/core/cardAnswer.js";
 import { chipSkillId, getSkill } from "../alter/skills/registry.js";
@@ -206,7 +207,12 @@ export const codeOnlyTurn = ({ skill, history = [], ...rest } = {}) =>
   (rest.aiTaskMode ? null : filesOnlyTurn({ skill, pageContext: rest.pageContext }) || openScreenTurn({ skill, ...rest }) || filingAskTurn({ skill, message: rest.message, pageContext: rest.pageContext, history })) || chatHandoff(rest);
 
 const IMAGE_SKILL = "generate_image";
-const RECORD = "기록"; // 어느 기록 항목인지는 학교 자료를 봐야 안다(tools/lib/recordsNamed.js). 여기서는 넓게 넘기고 읽기 스킬이 가른다.
+const RECORD = "기록";
+/** 학생 기록을 묻는 말일 수 있는가. 항목 이름은 학교가 짓는 것이라 자료를 봐야 안다(tools/lib/recordsNamed.js). 여기서는 넓게 넘기고 읽기 스킬이 모델 없이 가른다. */
+const asksForRecord = (message) => {
+  const { families, flags } = routeTurn({ message });
+  return message.includes(RECORD) || flags.showSaved || families.includes("record");
+};
 
 /**
  * 챗봇이 받은 일정·알림·설정 말은 「에이전트로 이어서 할까요?」를 묻지 않고 일정·설정 스킬이 바로 확인 카드를 낸다(runners/chat/quickDelegate.js).
@@ -221,7 +227,7 @@ export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", 
   const chat = runAs === SKILL_IDS.CHAT;
   if (!(refusal ? refusal.blocked === IMAGE_SKILL : chat) || aiTaskMode || page.filesOnly || page.attachments?.length) return { result: null, spent: null };
   const image = Boolean(refusal) || routeTurn({ message }).skill === IMAGE_SKILL;
-  if (!image && !openCard && !message.includes(RECORD) && !asksForScreen(message) && !boardAsked(message) && !boardsAsked(message) && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
+  if (!image && !openCard && !asksForRecord(message) && !asksForScreen(message) && !boardAsked(message) && !boardsAsked(message) && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
   const out = await run({ ...args, skill: SKILL_IDS.AGENT, skillId: undefined, context: { ...page, quickOnly: true } }).catch((err) => {
     logger.warn(`alter quick skill: ${err?.message}`);
     return null;
@@ -234,6 +240,23 @@ export const chatAnswer = (runAs, result, { message = "", pageContext = null } =
   runAs === SKILL_IDS.CHAT && result && asksForAgent(result.text)
     ? handoffResult(result.tokenUsage || null, screenSkillOffer({ message, pageContext, routeSkill: routeTurn({ message, pageContext }).skill }))
     : result;
+
+/** 읽기 스킬만 돌려 보라는 quickOnly 값(runners/chat/run.js) */
+const READ_ONLY = "read";
+
+/**
+ * 챗봇이 넘김 표시를 적었는데 읽어서 답하면 되는 말이면(오늘 일정, 결재 대기, 수강생 수) 카드를 묻지 않고 읽기 스킬이 답한다.
+ * 학교 자료가 있어야 하는 말인지는 챗봇이, 읽기만 하면 되는지는 스킬이 가른다. 스킬이 맡지 않으면 예전처럼 「에이전트로」를 묻는다.
+ */
+export const chatOrRead = async (run, turn, args, result) => {
+  if (turn.runAs !== SKILL_IDS.CHAT || !asksForAgent(result?.text)) return chatAnswer(turn.runAs, result, turn);
+  const read = await run({ ...args, skill: SKILL_IDS.AGENT, skillId: undefined, context: { ...args.context, quickOnly: READ_ONLY } }).catch((err) => {
+    logger.warn(`alter read skill: ${err?.message}`);
+    return null;
+  });
+  const tokenUsage = addUsage(result.tokenUsage || null, read?.tokenUsage || null);
+  return read && !read.passed ? { ...read, skill: SKILL_IDS.CHAT, tokenUsage } : chatAnswer(turn.runAs, { ...result, tokenUsage }, turn);
+};
 
 /** 쓰기 전에 묻는 초안 스킬(services/alterFormResponseAsk.js·alterSkillAskFirst.js). 답만 온 턴은 처음 요청과 합친다. */
 const ASKING_SKILLS = new Set([SKILL_IDS.FORM_RESPONSE_DRAFT, SKILL_IDS.DOCUMENT_DRAFT, SKILL_IDS.ACTIVITY_DRAFT, SKILL_IDS.FORM_DRAFT, SKILL_IDS.SYLLABUS_DRAFT, SKILL_IDS.DECK_DRAFT, SKILL_IDS.SHEET_DRAFT, SKILL_IDS.SITE_DRAFT]);

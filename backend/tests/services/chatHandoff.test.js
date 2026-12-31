@@ -2,7 +2,7 @@
  * 챗봇 되살리기(계획 3단계): 내 자료·일을 시키는 말은 모델 없이 「에이전트로」 단추,
  * 누르면 앞 질문을 에이전트가 이어 받는다(routes/alterTurnSkill.js).
  */
-import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, openAsked, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, chatOrRead, openAsked, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
 import { HANDOFF_STAY } from "../../src/alter/core/handoffWords.js";
 import { CHAT_DATA_BOUNDARY, CHAT_HANDOFF_MARK } from "../../src/services/alterChatBoundary.js";
 import { buildAlterChatSystemPrompt } from "../../src/services/alterCorePrompt.js";
@@ -78,6 +78,20 @@ describe("챗봇 넘김", () => {
     expect(chatAnswer("chat", plain)).toBe(plain);
     const agent = { skill: "agent", text: CHAT_HANDOFF_MARK };
     expect(chatAnswer("agent", agent)).toBe(agent);
+  });
+  test("읽기만 하면 되는 말은 읽기 스킬이 답하고, 맡지 않으면 단추로 바꾼다. 쓴 양은 더한다", async () => {
+    const marked = { skill: "chat", text: CHAT_HANDOFF_MARK, tokenUsage: { totalTokens: 3 } };
+    const seen = [];
+    const run = (out) => async (args) => (seen.push(args), out);
+    const turn = { runAs: "chat", message: "오늘 내 일정 알려줘" };
+    const told = await chatOrRead(run({ skill: "agent", text: "오늘은 회의 하나입니다.", tokenUsage: { totalTokens: 5 } }), turn, { context: { pageType: "calendar" } }, marked);
+    expect(told).toMatchObject({ skill: "chat", text: "오늘은 회의 하나입니다.", tokenUsage: { totalTokens: 8 } });
+    expect(seen[0]).toMatchObject({ skill: "agent", context: { pageType: "calendar", quickOnly: "read" } });
+    const passed = await chatOrRead(run({ passed: true, text: "", tokenUsage: { totalTokens: 1 } }), turn, {}, marked);
+    expect(passed).toMatchObject({ text: HANDOFF_QUESTION, tokenUsage: { totalTokens: 4 } });
+    const plain = { text: "안녕하세요." };
+    expect(await chatOrRead(run(null), turn, {}, plain)).toBe(plain);
+    expect(seen).toHaveLength(2);
   });
 
   test("챗봇 지시에 자료 경계와 넘김 표시가 들어간다", () => {
