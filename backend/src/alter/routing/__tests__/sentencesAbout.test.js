@@ -22,3 +22,8 @@ test("내보낼 글을 쓰라는 말은 낼 양식의 글이 아니다", () => {
     expect(writesFiling(said)).toBe(true)
   );
 });
+
+test("결재할 것을 보고 돌려보낼 말을 써 달라는 것은 양식에 낼 글이 아니다", () => {
+  expect(writesFiling("결재할 것을 규정에 비춰 보고 돌려보낼 말 써 줘")).toBe(false);
+  expect(writesFiling("대기 중인 결재 보고 돌려보낼 게 있으면 돌려보낼 말도 써 줘")).toBe(false);
+});

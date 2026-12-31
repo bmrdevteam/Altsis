@@ -32,12 +32,13 @@ export const isFilingRequest = (message) => {
 /**
  * 낼 양식의 글을 지금 써 달라는 말(규칙으로 응답 초안에 넘기는 기준). isFilingRequest보다 좁다:
  * 「결재 제출 현황」「결석계 안 낸 학생」처럼 결재·결석 낱말과 제출이 함께 나오는 읽기 요청은 넘기지 않는다.
+ * 「결재할 것 보고 돌려보낼 말 써 줘」는 내는 쪽이 아니라 결재하는 쪽의 일이다(#3223 147묶음).
  */
 export const writesFiling = (message) => {
   const text = String(message || "").replace(/붙임\s*목록/g, ""); // 「붙임 목록까지 써 줘」는 목록을 묻는 말이 아니다
   return (
     isFilingRequest(text) &&
     /(작성|써|쓰|초안|올려|만들|부탁|준비|(기안|품의)(?:\s*해|[^.!?\n]*문서로\s*정리))/.test(text) &&
-    !/(현황|목록|명단|몇\s*(명|건|개)|누가|누구|안\s*(낸|쓴|한)|미제출|승인|반려|알려)/.test(sentencesAbout(text, FILING_TOPIC_RE))
+    !/(현황|목록|명단|몇\s*(명|건|개)|누가|누구|안\s*(낸|쓴|한)|미제출|승인|반려|돌려보|알려)/.test(sentencesAbout(text, FILING_TOPIC_RE))
   );
 };

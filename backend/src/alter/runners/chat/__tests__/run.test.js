@@ -319,6 +319,23 @@ describe("챗봇이 받은 「화면 열어 줘」(quickOnly)", () => {
   });
 });
 
+test("챗봇: 학부모에게 보낼 문자를 문서 스킬이 넘기면 읽기 스킬이 읽고 쓴다", async () => {
+  const say = (text) => ({ text, usage: { promptTokens: 1, candidatesTokens: 1, totalTokens: 2 } });
+  let read = 0;
+  const planComplete = async ({ system }) =>
+    system.includes("<<<READ>>>") ? say((read += 1) === 1 ? '<<<READ>>>\n[{"tool":"get_my_courses","args":{}}]' : "<<<ANSWER>>>\n안 낸 학생은 없습니다.") : say(JSON.stringify({ documents: ["문자"], activity: "", other: false, needs_lookup: true }));
+  const out = await runChatAgent({
+    ...teacher,
+    message: "미제출 학생을 찾고 학부모에게 보낼 문자를 써 줘. 혼내지는 말고.",
+    context: { quickOnly: true, evalDeps: { readableFormPairs: async () => ({ visible: [] }) } },
+    planComplete,
+    generate: async () => { throw new Error("에이전트가 돌면 안 된다"); },
+  });
+  expect(out.passed).toBeUndefined();
+  expect(out.text).toBe("안 낸 학생은 없습니다.");
+  expect(read).toBe(2);
+});
+
 describe("먼저 받은 스킬이 넘기면 에이전트보다 다음 스킬이 먼저 본다", () => {
   const say = (text) => ({ text, usage: { promptTokens: 1, candidatesTokens: 1, totalTokens: 2 } });
   const ask = (message, planComplete) =>

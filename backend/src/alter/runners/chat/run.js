@@ -186,7 +186,11 @@ export const runChatAgent = (args = {}) =>
       // 이름을 말한 문서와 앞 문서를 고치는 말은 챗봇에서도 문서 스킬이 쓴다(chatPapers.js).
       prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingDocument.ko });
       const { made, usage, toAgent, miss: planMiss } = await writePaper({ prepared, skillGate: turned.skillGate, complete: small });
-      const all = addUsage(spent, usage);
+      let all = addUsage(spent, usage);
+      // 「미제출 학생 찾고 학부모에게 보낼 문자 써 줘」는 가정통신문으로 읽혀 문서 스킬이 먼저 받는다. 찾아볼 것이 있다고 넘기면 읽기 스킬이 읽고 쓴다(147묶음).
+      const letter = !made && seen?.letters ? await answerFromReads({ prepared, skillGate: turned.skillGate, complete: small, reads: seen }).catch(() => null) : null;
+      if (letter?.text) return withPlanUsage({ ...idleResult(letter.text, { ...letter, toolSteps: 1 }), model: String(prepared.provider?.model || ""), planMiss }, all, "handoff");
+      all = addUsage(all, letter?.usage);
       return made ? withPlanUsage({ ...idleResult(made.text, { ...made, usage: made.tokenUsage, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, all, "handoff") : { ...idleResult("", { usage: all }), passed: true, toAgent, planMiss };
     }
     // 채점은 무엇을 채점할지 코드가 먼저 정하고 채점 스킬이 점수를 매긴다(gradeDelegate.js).
