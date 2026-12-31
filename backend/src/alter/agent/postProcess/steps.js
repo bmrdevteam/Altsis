@@ -53,6 +53,17 @@ const schoolOf = ({ said, doc, schoolName }) =>
   hostSchool({ said, title: doc.title, content: String(doc.content || ""), schoolName }) ||
   signedSchool({ said, content: String(doc.content || ""), schoolName });
 
+/**
+ * 이 문서에 적을 우리 학교 이름. 앞 문서가 관리용 낱말 없이 「햇살중학교」라고 썼으면 고친 문서도 그렇게 둔다: 화면 이름으로 맞추다가
+ * 부탁하지 않은 제목이 「시험용 햇살중학교 회의록」으로 바뀌었다(#3223 149~151묶음).
+ */
+const ownName = (prior, schoolName) => {
+  const full = String(schoolName || "").trim();
+  const bare = full.split(/\s+/).at(-1);
+  const wrote = `${prior?.title || ""}\n${prior?.content || ""}`;
+  return bare && wrote.includes(bare) && !wrote.includes(full) ? bare : schoolName;
+};
+
 /** @type {{ name: string, needsModel: boolean, applies?: Function, run: Function }[]} */
 export const POST_STEPS = [
   // 이름이 여럿 맞았는데 글로만 되물었으면 후보 카드를 붙인다(#796). 카드가 생기면 아래 글 고쳐 쓰기는 건너뛴다.
@@ -209,14 +220,16 @@ export const POST_STEPS = [
         // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
         const said = [input.message, saidText(input.history)].join("\n");
         const other = schoolOf({ said, doc: { title: doc.title, content: named }, schoolName });
-        const prior = priorDocFromHistory(input.history, input.message, doc.title)?.content;
+        const priorDoc = priorDocFromHistory(input.history, input.message, doc.title);
+        const prior = priorDoc?.content;
+        const own = ownName(priorDoc, schoolName);
         const unnamed = !other && unnamedSchool({ said, message: input.message, schoolName });
         const signed = unnamed
           ? withoutOwnSign(named, { schoolName, prior })
-          : withSender({ text: underGivenSchool(named, schoolName, other), title: doc.title, request: input.message, schoolName: other || schoolName });
-        const sent = withOfficialSender(signed, { schoolName: other || schoolName, said, prior, known: Boolean(other) });
-        const content = other ? sent : pinSchoolName(sent, schoolName);
-        const title = typeof doc.title === "string" && !other ? pinSchoolName(doc.title, schoolName) : doc.title;
+          : withSender({ text: underGivenSchool(named, schoolName, other), title: doc.title, request: input.message, schoolName: other || own });
+        const sent = withOfficialSender(signed, { schoolName: other || own, said, prior, known: Boolean(other) });
+        const content = other ? sent : pinSchoolName(sent, own);
+        const title = typeof doc.title === "string" && !other ? pinSchoolName(doc.title, own) : doc.title;
         return content !== doc.content || title !== doc.title ? { ...doc, content, title } : doc;
       };
       result.draft = mapDocs(result.draft, send);

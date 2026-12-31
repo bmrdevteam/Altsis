@@ -106,6 +106,26 @@ test("평가 계획은 비율이 100, 요소 배점의 합이 그 평가의 점�
   expect([exam * 0.3, record + essay + circuit + part]).toEqual([part, total]);
 });
 
+test("여러 번 모이는 계획은 회차마다 90분이고, 두 주 간격이며, 예산의 곱과 합이 총액과 맞다", () => {
+  const steps = tableWith("series-plan", "회차");
+  steps.forEach((row) => expect(sum([...row[1].matchAll(/(\d+)분(?= →|$)/g)].map((hit) => Number(hit[1])))).toBe(90));
+  const days = steps.map((row) => row[0].match(/(\d+)\. (\d+)\./).slice(1).map(Number)).map(([month, day]) => Date.UTC(2026, month - 1, day) / 86400000);
+  days.slice(1).forEach((day, i) => expect(day - days[i]).toBe(14));
+  const rows = tableWith("series-plan", "셈");
+  const total = num(rows.at(-1)[2]);
+  rows.slice(0, -1).forEach((row) => expect(row[1].split("×").map(num).reduce((all, one) => all * one, 1)).toBe(num(row[2])));
+  expect(sum(rows.slice(0, -1).map((row) => num(row[2])))).toBe(total);
+  expect((num(rows[4][2]) / total) * 100).toBe(16);
+});
+
+test.each([
+  ["텃밭 동아리 운영 계획서 써 줘", "series-plan"],
+  ["방과후학교 운영 계획서 써 줘", "series-plan"],
+  ["동아리 발표회 행사 계획서 써 줘", "event-plan"],
+])("여러 번 모이는 계획을 하루 행사와 가른다: %s", (said, kind) => {
+  expect(exemplarKind(said)).toBe(kind);
+});
+
 test("품의서는 수량과 단가를 곱한 값, 합계와 한글 금액, 수량의 근거가 맞다", () => {
   const text = byId.proposal.content.blocks[0].markdown;
   const rows = [...text.matchAll(/\| (\d+)[개포기]+ \| ([\d,]+) \| ([\d,]+) \|/g)].map((hit) => hit.slice(1).map(num));
