@@ -16,6 +16,10 @@ import { nameFilterFact } from "../../core/nameFilter.js";
 import { quoteWith } from "../../core/particle.js";
 import { gateTeacher } from "../lib/readGate.js";
 
+/** 「사랑02」처럼 반 이름 같은 학생 이름을 반으로 읽고, 찾은 항목을 두고 「못 찾았다」고 했다(#3223 127묶음). */
+const foundNote = ({ name, grade, group }) =>
+  `${quoteWith(name, "은/는")} 학생 이름이고, 그 학생${grade || group ? `(${[grade, group].filter(Boolean).join(" ")})` : ""}을 찾았습니다. items에 있는 항목을 모두 보여 주세요. total이 0이거나 적힌 값이 없는 항목은 아직 적힌 내용이 없다고 적으세요.`;
+
 const empty = (summary, extra = {}) => ({ summary, items: [], ...extra });
 
 /**
@@ -127,6 +131,7 @@ export default defineTool({
         summary: readParts(`${who}: ${found.itemQuery ? `이름에 ${quoteWith(found.itemQuery, "이/가")} 든 ` : ""}${shown}${found.partial ? "(일부만)" : ""}${hidden}`, `${who}: ${found.itemQuery ? `이름에 ${quoteWith(found.itemQuery, "이/가")} 든 ` : ""}${shown}${found.partial ? "(일부만)" : ""}`, recordPieces({ who, n: found.items.length, total: found.items.length < found.readableItems ? found.readableItems : 0, query: found.itemQuery, partial: found.partial })),
         ...(found.partial ? { truncated: true } : {}),
         student: found.student,
+        note: foundNote(found.student),
         items: found.items,
       };
     } catch (err) {

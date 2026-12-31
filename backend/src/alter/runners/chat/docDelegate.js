@@ -11,7 +11,7 @@
 import { z } from "zod";
 import { polishDraft } from "../../agent/outputCheck.js";
 import { isBriefRequest, requestLanguage } from "../../core/docContracts.js";
-import { docKindName, docKindOf, readerNoteOf } from "../../core/docSkeletons.js";
+import { docKindName, paperKindOf, readerNoteOf } from "../../core/docSkeletons.js";
 import { partNote, withEarlier } from "../../core/draftBundle.js";
 import { mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
@@ -25,6 +25,7 @@ import { routeTurn } from "../../routing/routeTurn.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { talkOf, withConversation } from "../../skills/screenDraft.js";
 import findMyForm from "../../tools/defs/findMyForm.tool.js";
+import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
 import { officialGuide } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
@@ -90,7 +91,7 @@ const hasNoForm = async (ctx, message) => {
 /** 학교에 이미 있는 꼴(낼 양식, 저장된 템플릿)이 먼저인 글이면 그 까닭. 아니면 "". */
 const ownShape = async ({ input, ctx }, kind) => {
   if (FILED.includes(kind) && !(await hasNoForm(ctx, input.message))) return "form";
-  const named = kind === GIVEN ? docKindOf(input.message) : kind;
+  const named = kind === GIVEN ? paperKindOf(input.message) : kind;
   return named && named !== ANY_DOC && (await hasSchoolTemplate(ctx, named)) ? "template" : "";
 };
 
@@ -101,12 +102,12 @@ const ANY_DOC_NAME = "보이거나 나눠 주거나 보낼 글(읽기 자료, �
 const WORDS_ONLY = ["schedule", "classroom", "board"];
 
 /** 결석한 사람 수를 적은 「결과 보고서」는 결석계가 아니다. 보고서라고 말했으면 낼 양식이 아니라 문서다. */
-const filesPaper = (message) => isFilingRequest(message) && docKindOf(message) !== "report";
+const filesPaper = (message) => isFilingRequest(message) && paperKindOf(message) !== "report";
 
 const inKorean = (message) => requestLanguage(message) === "ko";
 
 /** 기안 카드를 둔 채 「행사 끝났어. 결과 보고서로 써 줘」는 카드를 고치는 말이 아니라 카드의 계획을 바탕으로 새 글을 쓰는 말이다. */
-const reportsOnCard = (message) => docKindOf(message) === "report";
+const reportsOnCard = (message) => paperKindOf(message) === "report";
 
 /** 첨부·열린 문서·누르지 않은 카드가 있거나 다른 일이 섞인 턴은 에이전트가 읽고 한다. 앞 문서가 있는지는 따로 본다. */
 const plainDocTurn = ({ input = {}, ctx = {} }, message) =>
@@ -134,13 +135,21 @@ const PREPARE = "준비해";
 const REVISE = "고쳐";
 /** 「가정통신문, 회신서, 문자용 요약까지」의 「문자용」은 셋 가운데 하나의 꼴이다. 이만큼 길면 몇 편인지 판단하는 호출에 묻고, 한 편이면 짧은 글로 둔다. */
 const BUNDLE_CHARS = 80;
+/**
+ * 「이차방정식 쪽지시험 5문항. 20점 만점이고 15분.」처럼 써 달라는 동사 없이 서류 이름과 조건만 적은 말. 에이전트가 13 Alt에 했다(2026-12-31 papA1).
+ * 새 글을 시킨 말인지는 판단하는 호출이 가린다.
+ */
+const ORDER_CHARS = 20; // 「지난번 회의록」처럼 짧은 말에는 조건이 없다
+const ordersPaper = (message) =>
+  message.length >= ORDER_CHARS && Boolean(paperKindOf(message)) && !isQuestionOrComplaint(message) && !asksToChange(message) && !asksToAct(message) && !routeTurn({ message }).flags.showSaved;
 /** 모델을 부르지 않고 가를 수 있는 것. 맡길 수 있는 종류 이름, 아니면 "". */
 export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
   if (!plainDocTurn({ input, ctx }, message) || priorDocFromHistory(input.history, message)) return "";
   // 붙여 준 글을 다른 언어로도 써 달라는 말은 새로 쓰는 다른 언어 문서와 달리 바탕이 다 있다.
-  if (!(asksToWrite(message) || message.includes(PREPARE)) || !inKorean(message)) return givenText({ input, ctx }, message);
-  const kind = docKindOf(message);
+  const writes = asksToWrite(message) || message.includes(PREPARE);
+  if (!inKorean(message) || (!writes && (givenText({ input, ctx }, message) || !ordersPaper(message)))) return givenText({ input, ctx }, message);
+  const kind = paperKindOf(message);
   if (isBriefRequest(message) && !(kind && message.length >= BUNDLE_CHARS)) return "";
   // 조퇴·결석계 같은 신청은 문서로 써도 낼 수 없으니 기안·품의만 맡긴다.
   if (filesPaper(message) && !(FILED.includes(kind) && writesFiling(message))) return "";
@@ -174,7 +183,7 @@ const partsOf = (names, least = 2) => {
 };
 /** 묶음 가운데 하나라도 결재 글이거나 학교 템플릿이 있는 종류면 에이전트가 한다. */
 export const partsShape = async (ctx, parts) => {
-  const kinds = parts.map((name) => docKindOf(name)).filter(Boolean);
+  const kinds = parts.map((name) => paperKindOf(name)).filter(Boolean);
   if (kinds.some((kind) => FILED.includes(kind))) return "form";
   return (await Promise.all(kinds.map((kind) => hasSchoolTemplate(ctx, kind)))).some(Boolean) ? "template" : "";
 };
@@ -306,7 +315,7 @@ const writeOne = async ({
   // 여러 편 가운데 하나면 그 문서의 이름으로 견본과 쓰는 법을 고른다. 교사의 말은 자료로 함께 준다.
   const message = part ? `${part.name} 써 줘.` : prepared.input.message;
   const reader = readerNoteOf(message); // 보호자·한국어가 서툰 사람에게 보낼 글이면 쓰는 법
-  const filed = FILED.includes(docKindOf(message));
+  const filed = FILED.includes(paperKindOf(message));
   const official = filed || writesOfficial(message) ? await officialGuide({ ...prepared.ctx, message, userMessage: message }) : "";
   const given = part ? part.note || partNote(part, prepared.input.message) : delegableKind(prepared) === GIVEN ? GIVEN_NOTE : "";
   const card = openCardOf(prepared.ctx);
@@ -356,7 +365,7 @@ export const workOnPriorDoc = async ({ prepared, doc, complete, skillGate, dispa
   if (doc.beside?.length) return editBundle({ prepared, doc, complete });
   const made = await editPriorDoc({ prepared, doc, complete });
   if (made.act !== "new") return made;
-  const kind = docKindOf(prepared.input.message);
+  const kind = paperKindOf(prepared.input.message);
   const parts = partsOf(made.names);
   const own = parts.length ? await partsShape(prepared.ctx, parts) : kind && (await ownShape(prepared, kind));
   if (own) return { usage: made.usage, why: own };

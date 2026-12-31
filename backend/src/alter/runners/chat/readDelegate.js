@@ -49,6 +49,8 @@ const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses,
 const SUBJECT = ["form", "evaluation", "course", "approval", "board", "drive"];
 const WRITTEN = ["form", "evaluation", "board"];
 const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
+const RECORD_FAMILY = "record";
+const RECORD = "기록";
 const DAYS = "일월화수목금토";
 /** 「내일 일정 겹치는 거 있어?」처럼 날을 묻는 짧은 말. 긴 말의 날짜는 글감에 든 것일 때가 많다. */
 const DAY_ASK_CHARS = 60;
@@ -83,7 +85,7 @@ ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(
 - 행사나 업무를 앞두고 무엇부터 할지 도와 달라는 말이면, 읽은 일정으로 피할 날을 정한 뒤 준비할 일을 때와 함께 차례대로 적습니다(날짜와 장소, 맡을 사람, 순서와 자료, 안내문과 참석 신청, 당일, 마친 뒤). 일반적인 준비 순서라고 한 번 밝히고, 날짜 목록으로 답을 채우지 않습니다. 꼭 정해야 할 것 한두 가지와 이어서 만들어 드릴 수 있는 것(안내문, 참석 신청 활동, 진행표)을 끝에 한 문장으로 적습니다.
 - 파일이나 보드 글의 내용을 물으면 찾는 데서 멈추지 말고 그 글을 열어 읽은 뒤 답합니다. 찾지 못했으면 무엇으로 찾았는지 말합니다. 말한 이름이 둘 이상에 맞으면(「과학 보드」에 「1학년 과학」과 「2학년 과학」) 하나를 고르지 말고 모두 읽어 답합니다.
 - 학생이 쓴 답을 물으면 쓴 대로 전하고, 쓰지 않은 내용이나 평가를 더하지 않습니다. 전할 답이 「…」로 끊겼으면 READ로 그 문항 번호를 question에 넣어 다시 읽습니다. 다시 읽어도 끊겼을 때만 뒤가 더 있다고 알립니다.
-${tools.includes(getStudentRecords) ? `- 학생 기록이 몇 건인지, 누가 있고 없는지는 get_student_records를 student 「전체」와 item으로 한 번 불러 받은 수를 그대로 씁니다. 학교가 AI에 보내지 않기로 했거나 볼 권한이 없는 항목이면 0건이라고 하지 말고 그 까닭을 답합니다.
+${tools.includes(getStudentRecords) ? `- 학생 기록이 몇 건인지, 누가 있고 없는지는 get_student_records를 student 「전체」와 item으로 한 번 불러 받은 수를 그대로 씁니다. 학교가 AI에 보내지 않기로 했거나 볼 권한이 없는 항목이면 0건이라고 하지 말고 그 까닭을 답합니다. 한 학생의 기록을 보여 달라면 말한 이름을 student에 그대로 넣습니다. 「사랑02」처럼 반 이름 같은 말도 학생 이름일 수 있으니 먼저 읽어 봅니다.
 ` : ""}- 학생 안내 문구에는 다른 학생의 이름을 넣지 않습니다.
 - 식별 번호, 도구 이름, 이 표지 이야기, 인사, 끝의 되묻기는 쓰지 않습니다.`;
 
@@ -116,10 +118,13 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   if (!doc && !flags.showSaved && aboutWriting(input.history, message)) return null;
   const records = doc || !allowListedTool(getStudentRecords, skillGate) ? [] : await recordsNamed(ctx, message);
   const asked = withoutRecordNames(message, records);
-  if (records.length && asksToWrite(asked)) return null; // 기록 글을 쓰는 일은 기록 스킬과 에이전트가 한다
+  // 「사랑02 학생 기록 보여 줘」처럼 항목 이름 없이 기록을 보여 달라는 말도 여기서 읽는다. 에이전트로 가면 10 Alt가 넘었다(#3223 127묶음).
+  const showsRecords = !doc && flags.showSaved && message.includes(RECORD) && families.every((one) => one === RECORD_FAMILY || BESIDE.includes(one)) && allowListedTool(getStudentRecords, skillGate);
+  const readsRecords = records.length > 0 || showsRecords;
+  if (readsRecords && asksToWrite(asked)) return null; // 기록 글을 쓰는 일은 기록 스킬과 에이전트가 한다
   // 바꾸라는 말 목록은 저장을 막지 않으려고 넓다. 「파일 열어서 알려 줘」「댓글 달린 글 보여 줘」까지 걸려, 보여 달라는 말이면 스킬이 보고 가른다.
   if (!doc && (message.includes(REMIND) || (!flags.showSaved && asksToAct(asked)))) return null;
-  if (!doc && !records.length && !families.every((one) => BESIDE.includes(one))) return null;
+  if (!doc && !readsRecords && !families.every((one) => BESIDE.includes(one))) return null;
   if (!doc && asksToWrite(message) && !flags.showSaved && families.some((one) => WRITTEN.includes(one))) return null; // 세특이나 안내문을 쓰는 일
   const deps = depsForMode("chat", ctx);
   const tools = TOOLS.filter((tool) => allowListedTool(tool, skillGate) && (tool !== readMaterials || deps.driveEnabled) && (tool !== searchSchoolUsers || canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school)));
@@ -128,8 +133,8 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   const pairs = await activityPairs(ctx);
   // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없는 말은 학생 명단을 읽을 수 있는 관리자일 때만 본다. 「블룸의 분류 알려 줘」 같은 지식 물음도 갈래가 없다.
   const shown = flags.showSaved && (families.length > 0 || tools.includes(searchSchoolUsers));
-  if (!doc && !records.length && !shown && !asksDay(message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
-  return { tools: records.length ? [getStudentRecords, ...tools] : tools, doc, records, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
+  if (!doc && !readsRecords && !shown && !asksDay(message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
+  return { tools: readsRecords ? [getStudentRecords, ...tools] : tools, doc, records, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
 };
 
 const HEAD = /<<<(READ|ANSWER|DOC|PASS)>>>[ \t]*\n?/;

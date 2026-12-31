@@ -31,10 +31,11 @@ test.each([
   ["사랑02 학생의 독서 이력 기록 보여 줘", []],
   ["사랑02 학생의 「[시험] 독서이력」 보여 줘", ["[시험] 독서 이력"]],
   ["상담 기록이 몇 명이나 적혀 있어?", ["상담"]],
+  ["사랑02 학생 기록 보여 줘", []],
 ])("학교가 이름 지은 기록 항목을 말하면 학생 기록도 읽는다: %s", async (message, records) => {
   const reads = await findReads({ prepared: turn(message, { ctx: { academyId: "a", school: { _id: "s" }, loadRecordItems: recordItems } }) });
   expect(reads?.records || []).toEqual(records);
-  expect(Boolean(reads?.tools.some((tool) => tool.name === "get_student_records"))).toBe(records.length > 0);
+  expect(Boolean(reads?.tools.some((tool) => tool.name === "get_student_records"))).toBe(true);
 });
 
 test("기록 글을 써 달라는 말은 맡지 않는다", async () => {

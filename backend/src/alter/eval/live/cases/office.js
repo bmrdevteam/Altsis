@@ -8,6 +8,7 @@
  * 기계 검사(expect)는 셈으로 정해지는 답과 꼭 들어갈 값만 본다. 글의 쓸모는 기준표(rubric)로 따로 매긴다: 2 그대로 씀, 1 조금 고쳐 씀,
  * 0 다시 해야 함. 기준표는 측정 전에 적었고, 떨어진 문제의 말에 맞춘 규칙은 넣지 않는다(documentation/alter/fixing-failures.md).
  */
+import paperCases from "./officePapers.js";
 import recordCases from "./officeRecords.js";
 import { fileCases } from "./officeFiles.js";
 
@@ -247,6 +248,7 @@ const cases = [
     rubric: { must: ["제안·우리 조건·물을 것 두 가지가 모두", "자연스러운 영어", "바로 보낼 수 있음(제목 포함)"], mustNot: ["지어낸 플랫폼·이름·날짜", "한국어 섞임"] },
   },
   ...fileCases,
+  ...paperCases,
   ...recordCases,
 ];
 

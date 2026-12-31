@@ -63,6 +63,7 @@ const KIND_NAME = Object.freeze({
   reading: "읽기 자료",
   "project-plan": "프로젝트 수업 계획",
   notice: "안내문",
+  manual: "매뉴얼",
 });
 
 /** 이 글(요청이나 템플릿 이름)이 가리키는 문서 종류. 모르면 "". */
@@ -70,6 +71,39 @@ export const docKindOf = (text) => {
   const said = String(text || "").replace(/\s+/g, "");
   const named = NAMED.find((one) => said.includes(one.word) && said.includes(one.also) && !(one.not && said.includes(one.not)));
   return named?.kind || contractFor({ request: String(text || "") })?.id || "";
+};
+
+/**
+ * 같은 서류를 부르는 다른 이름. 「지도안 짜 줘」에 수업안 견본이 붙지 않아 얇고 빈칸 많은 글이 나왔다(2026-12-31 비교 v18).
+ * 위의 이름과 갈래가 하나도 맞지 않을 때만 본다. 견본과 템플릿을 고르는 데만 쓴다: 「회의 자료 챙기라고 알려 줘」는 문서 부탁이 아니다.
+ */
+const ALSO_NAMED = Object.freeze([
+  { kind: "lesson-plan", word: "지도안", not: "지도안내" },
+  { kind: "lesson-plan", word: "과정안", not: "과정안내" },
+  { kind: "exam", word: "쪽지시험" },
+  { kind: "exam", word: "시험문제" },
+  { kind: "exam", word: "고사문제" },
+  { kind: "exam", word: "평가문제" },
+  { kind: "exam", word: "단원평가" },
+  { kind: "worksheet", word: "워크시트" },
+  { kind: "parent-letter", word: "안내장" },
+  { kind: "event-plan", word: "축제계획" },
+  { kind: "event-plan", word: "운동회계획" },
+  { kind: "event-plan", word: "봉사활동계획" },
+  { kind: "settlement", word: "정산보고" },
+  { kind: "settlement", word: "예산정산" },
+  { kind: "official-letter", word: "협조요청문" },
+  { kind: "proposal", word: "지출결의" },
+  { kind: "manual", word: "매뉴얼" },
+  { kind: "manual", word: "인수인계" },
+  { kind: "agenda", word: "안건지" },
+  { kind: "agenda", word: "회의자료" },
+  { kind: "project-plan", word: "프로젝트계획" },
+]);
+/** 견본과 템플릿을 고를 문서 종류. 모르면 "". */
+export const paperKindOf = (text) => {
+  const said = String(text || "").replace(/\s+/g, "");
+  return docKindOf(text) || ALSO_NAMED.find((one) => said.includes(one.word) && !(one.not && said.includes(one.not)))?.kind || "";
 };
 
 export const docKindName = (kind) => KIND_NAME[kind] || "";
