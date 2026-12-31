@@ -16,6 +16,7 @@ const FLAG_LABEL = {
   imageGenEnabled: "이미지 생성",
   alterEventTriggersEnabled: "이벤트 예약",
   alterDmEnabled: "Alter 1:1 메시지",
+  alterDmReadEnabled: "Alter 1:1 메시지 읽기",
   boardUsable: "보드 기능",
   alterGoogleCalendarEnabled: "구글 캘린더 연결",
   alterExternalMcpEnabled: "외부 MCP 서버 연결",
@@ -105,11 +106,13 @@ export const actorFromAlterCtx = (ctx = {}) => {
  * 채팅 라우트(middleware/chat.js isChatEnabled)와 학교 기능 스위치(School.chatEnabled)와 같은 조건이다.
  * 학교를 모르면 학교 스위치는 막지 않는다.
  */
-export const directMessageUsable = (academy = {}, school = null) =>
-  academy?.alterDmEnabled === true &&
-  academy?.chatEnabled === true &&
-  normalizePlans(academy).shift.enabled === true &&
-  school?.chatEnabled !== false;
+const chatUsable = (academy, school) => academy?.chatEnabled === true && normalizePlans(academy).shift.enabled === true && school?.chatEnabled !== false;
+export const directMessageUsable = (academy = {}, school = null) => academy?.alterDmEnabled === true && chatUsable(academy, school);
+/** 1:1 메시지 스위치 둘. 읽기는 상대가 쓴 글을 AI 제공자에게 보내는 일이라 보내기와 따로 켠다(2026-12-31). */
+export const directMessageFlags = (academy = {}, school = null) => ({
+  alterDmEnabled: directMessageUsable(academy, school),
+  alterDmReadEnabled: academy?.alterDmReadEnabled === true && chatUsable(academy, school),
+});
 
 /**
  * 보드를 만들고 고치는 Alter 도구는 보드 화면 API와 같은 스위치를 따른다(#865).
@@ -127,7 +130,7 @@ export const flagsFromAcademy = (academy = {}, school = null) => ({
   imageGenEnabled: academy?.imageGenEnabled === true,
   alterEventTriggersEnabled: academy?.alterEventTriggersEnabled === true,
   alterStudentModeEnabled: academy?.alterStudentModeEnabled === true,
-  alterDmEnabled: directMessageUsable(academy, school),
+  ...directMessageFlags(academy, school),
   boardUsable: boardUsable(academy, school),
   alterGoogleCalendarEnabled: academy?.alterGoogleCalendarEnabled === true,
   alterExternalMcpEnabled: academy?.alterExternalMcpEnabled === true,

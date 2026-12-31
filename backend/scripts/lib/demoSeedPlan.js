@@ -24,6 +24,7 @@ export const ALL_FEATURE_FLAGS = [
   "alterMcpEnabled",
   "alterStudentModeEnabled",
   "alterDmEnabled",
+  "alterDmReadEnabled",
   "alterGoogleCalendarEnabled",
   "alterExternalMcpEnabled",
   "alterGoogleDriveEnabled",
