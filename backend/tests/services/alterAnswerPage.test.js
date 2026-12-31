@@ -36,7 +36,9 @@ test.each([
   ["보드의 「드라이브」 탭입니다.", "/boards", { ...teacher, school: { academyFeatures: { driveEnabled: false } } }, "/boards"],
   ["보드 안의 「문서」 탭입니다.", "/boards", teacher, "/boards"],
 ])("안내가 정한 화면에서 답이 말한 탭을 연다: %s", (text, path, who, to) => {
-  expect(linksForAnswer(text, [{ kind: "page", title: "화면", path }, guide], who)[0].path).toBe(to);
+  const [link] = linksForAnswer(text, [{ kind: "page", title: "화면", path }, guide], who);
+  expect(link.path).toBe(to);
+  expect(link.title === "화면").toBe(path === to); // 탭으로 바꾸면 이름도 그 탭이다
 });
 
 test("양식의 출력 탭은 양식을 볼 수 있는 사람에게만 연다", () => {
@@ -69,5 +71,23 @@ describe("두 곳에 있거나 닫힌 이름", () => {
     expect(closedPlace("수강 신청", { ...teacher, registration: { role: "teacher", permissionEnrollmentV2: true } })).toBe("");
     expect(closedPlace("없는 화면", teacher)).toBe("");
     expect(closedPlace("", teacher)).toBe("");
+  });
+});
+
+describe("학교 관리의 탭", () => {
+  const manager = { user: { auth: "admin" }, school: { _id: "s1" }, registration: { role: "teacher" } };
+  test("답이 말한 관리 탭을 바로 연다", () => {
+    expect(answerPage("**관리 › AI**의 「대화 보관」에서 정합니다.", manager)).toEqual({ kind: "page", title: "관리 › AI", path: "/admin/schools/s1#AI" });
+    expect(answerPage("관리 › 켜고 끄기에서 켭니다.", manager).path).toBe("/admin/schools/s1#기능");
+    expect(answerPage("관리 › 기록에서 항목을 만듭니다.", manager).path).toBe("/admin/schools/s1#기록");
+  });
+  test("관리자가 아니거나 학교를 모르면 안내가 정한 바로가기를 둔다", () => {
+    expect(answerPage("관리 › AI에서 정합니다.", { ...manager, user: { auth: "member" } })).toBeNull();
+    expect(answerPage("관리 › AI에서 정합니다.", { ...manager, school: {} })).toBeNull();
+  });
+  test("「기록 화면」은 기록 메뉴이고, 관리까지 말하면 관리의 탭이다", () => {
+    expect(pageNamed("기록", manager).path).toBe("/archive");
+    expect(pageNamed("관리 기록", manager).path).toBe("/admin/schools/s1#기록");
+    expect(pageNamed("보드", manager).path).toBe("/boards");
   });
 });

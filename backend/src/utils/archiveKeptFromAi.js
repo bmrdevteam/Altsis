@@ -14,7 +14,7 @@ export const isLabelKeptFromAi = (formArchive, label) =>
 
 /** 막힌 항목을 물었을 때 모델이 읽는 까닭. */
 export const keptFromAiText = (labels) =>
-  `${[labels].flat().map((label) => `「${label}」`).join(", ")}: 학교가 AI에 보내지 않기로 한 기록 항목이라 Alter가 읽거나 쓰지 않습니다. 기록 화면에서 직접 보고 고칠 수 있고, 바꾸는 것은 학교 관리자가 기록 양식에서 합니다.`;
+  `${[labels].flat().map((label) => `「${label}」`).join(", ")}: 학교가 AI에 보내지 않기로 한 기록 항목이라 AI가 읽거나 쓰지 않습니다. 기록 화면에서 직접 보고 고칠 수 있고, 바꾸는 것은 학교 관리자가 기록 양식에서 합니다.`;
 
 /** 기록 양식을 통째로 저장할 때, 이 값을 모르고 보낸 항목은 저장된 값을 이어 받는다(막아 둔 것이 저절로 풀리지 않게). */
 export const withKeptFlags = (next, saved) =>

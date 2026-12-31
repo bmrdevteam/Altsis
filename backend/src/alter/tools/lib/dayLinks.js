@@ -115,7 +115,7 @@ export const dayLinks = ({
   if (meetingLine && gapNote) links.push(meetingLine);
   const dueAt = closingLines.length || dueLines.length ? links.length : -1; // 마감 줄의 자리(빈 시간을 붙일 곳)
   if (closingLines.length) links.push(`마감 전 확인: ${closingLines[0]}`);
-  if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
+  if (dueLines.length) links.push(`내가 아직 안 낸 활동, 곧 마감: ${dueLines[0]}`);
   // 결재는 할 일 목록에만 있으면 빈 시간 줄 하나에 밀려 답에서 빠졌다(2026-12-14 하루 평가 5번).
   if (approvalLines.length) {
     const first = String(approvalLines[0]).replace(/^\d+\.\s*/, "").replace(/^결재:\s*/, "");
