@@ -14,6 +14,14 @@ const short = (text) => String(text || "").replace(/[:：]\s*$/, "").trim().slic
 const isNumber = (text) => /^\d{1,3}[.)]?$/.test(String(text || "").trim());
 export const isSignName = (name) => SIGN_WORDS.some((word) => squash(name).includes(word));
 
+const NAME_TAILS = ["이름", "성명"];
+/** 결재선에 서는 사람(「교감 이름」「부장」)인가. 결재가 돌면서 정해지는 칸이라 쓰는 사람에게 물을 사실이 아니다. */
+export const isStampName = (name) => {
+  const text = squash(name);
+  const tail = NAME_TAILS.find((one) => text.endsWith(one)) || "";
+  return STAMP.has(text.slice(0, text.length - tail.length));
+};
+
 const uniqueCells = (line) => [...new Set((line || []).filter(Boolean))];
 const isFixed = (cell) => Boolean(cell) && !cell.blank && !cell.image && !cell.nested && !cell.marked;
 

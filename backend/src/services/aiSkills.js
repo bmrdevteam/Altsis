@@ -84,7 +84,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   answerWithGuides, chatGuideNote, retrieveAlterGuide,
-  buildAlterGuideLinks, askFirstReply, asksFirst, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -3408,8 +3408,8 @@ ${currentJson || "{}"}
 
   let tokenUsage = null;
   try {
-    const userContent = await buildMultimodalUserContent(prompt, attachments);
-    const generated = await runEvaluationGeneration({
+    let userContent = await buildMultimodalUserContent(prompt, attachments);
+    const write = () => runEvaluationGeneration({
       provider,
       apiKey: academy.aiApiKey,
       modelName,
@@ -3424,7 +3424,13 @@ ${currentJson || "{}"}
             : "응답 다듬는 중"
           : "응답 초안 작성 중",
     });
+    let generated = await write();
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
+    if (askFirst && asksNothing(generated.text)) {
+      userContent = await buildMultimodalUserContent(prompt.replace(ASK_FIRST_RULE, ""), attachments);
+      generated = await write();
+      tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
+    }
     if (context.mayPass && passesToAgent(generated.text)) {
       logAIUsage(academyId, { user, provider, model: modelName, feature: profile.feature, success: true, tokenUsage });
       return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, tokenUsage, draft: null, text: "", passed: true };
