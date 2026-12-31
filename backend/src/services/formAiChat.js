@@ -1,6 +1,7 @@
 /**
  * 양식 aiChat 항목: 권한·세션·프롬프트·전송
  */
+import mongoose from "mongoose";
 import { loadAcademyForAi } from "./aiCredentials.js";
 import {
   AIChatMessage,
@@ -37,6 +38,7 @@ import {
 import { checkDraftSaveLimit } from "./sheetRowDraft.js";
 import { isDraftSheetRow, splitSheetRows } from "../utils/sheetRowQuery.js";
 import { isAiForbidden } from "../utils/formAiUse.js";
+import { addMonths, RETENTION_MONTHS } from "../utils/aiChatRetention.js";
 import {
   FIELD_REQUIRED,
   PERMISSION_DENIED,
@@ -664,6 +666,13 @@ export const findFormAiChatSessionForSubmit = async ({
   return null;
 };
 
+/** 이 응답의 대화를 보관 기간이 지나 지웠는지(services/aiChatRetention.js). 새 응답에 지어 넣은 표시는 믿지 않는다. */
+const isAiChatExpired = async (academyId, row, field) => {
+  const rowId = row?._id || row;
+  if (!rowId || new mongoose.Types.ObjectId(String(rowId)).getTimestamp() > addMonths(new Date(), -Math.min(...RETENTION_MONTHS))) return false;
+  return !!(await AltSheetRow(academyId).exists({ _id: rowId, [`data.${field._id}.expiredAt`]: { $exists: true } }));
+};
+
 export const assertAiChatRequiredOnSubmit = async ({
   academyId,
   form,
@@ -683,6 +692,7 @@ export const assertAiChatRequiredOnSubmit = async ({
     user,
   });
   if (session && isAiChatRequiredMet(await countStudentMessages(academyId, session._id))) return null;
+  if (!session && (await isAiChatExpired(academyId, row, field))) return null;
   if (await isFormAiChatClosed({ academyId, form, user })) return null;
   return sentence(session ? "aiChatRequired" : "requiredFieldMissing", { label: field.label });
 };
