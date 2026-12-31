@@ -3,6 +3,7 @@ import { z } from "zod";
 import { retrieveAlterGuide, guideHeadings, guideMenu, guideTermWeights, hintedKeys, readGuides } from "../../../services/alterGuideRetrieve.js";
 import { topicTerms } from "../../core/searchTerms.js";
 import { buildAlterGuideLinks, normalizeAlterGuideLinks } from "../../../services/alterGuideLinks.js";
+import { withRecordItems } from "../../../services/schoolRecordItems.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
@@ -42,7 +43,7 @@ export default defineTool({
       const menu = guideMenu(who);
       const picked = pickedGuide(query, menu);
       if (picked) {
-        const read = readGuides({ titles: [picked.title], query: picked.ask, ...who, locale: ctx.turnLanguage });
+        const read = withRecordItems(readGuides({ titles: [picked.title], query: picked.ask, ...who, locale: ctx.turnLanguage }), { school: ctx.school, registration: ctx.registration, manager: who.isSchoolManager });
         const shown = clip(picked.title, 30);
         return {
           display: readLine(`‘${shown}’ 찾음: 안내 1건`, "read.guide", { query: shown, n: 1 }),

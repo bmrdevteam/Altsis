@@ -58,6 +58,12 @@ describe("발췌에 답이 없으면 제목으로 골라 통째로 읽는다(#32
     expect(JSON.stringify(result).length).toBeLessThan(20000);
   });
 
+  test("고른 안내가 기록이면 이 학교에서 보이는 항목 이름이 함께 온다(#3223 115묶음: 없는 「상담 기록」 안내)", async () => {
+    const ctx = { user: { auth: "member" }, registration: { role: "teacher" }, school: { formArchive: [{ label: "종합의견", authTeacher: "viewAndEditStudents" }, { label: "인적 사항", authManager: "viewAndEdit" }] } };
+    const result = await tool.handler(ctx, { query: "학생 기록: 상담 기록 화면" });
+    expect(result.hits[0].excerpt).toContain("보이는 항목: 「종합의견」.");
+  });
+
   test("제목에 「:」가 있어도 고르고, 볼 수 없는 안내는 고르지 못한다", async () => {
     const drive = await ask("Alter 외부 연결: 구글 캘린더·구글 드라이브: 연결 끊기");
     expect(drive.hits[0].doc).toBe("user-guide/alter-connections.md");
