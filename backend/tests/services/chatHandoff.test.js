@@ -11,10 +11,14 @@ describe("화면을 열라는 말", () => {
   const answer = { text: "가는 길", links: [{ kind: "page", title: "수업", path: "/courses" }, { kind: "guide", title: "안내: 출석부", path: "/guide" }] };
 
   test("답이 읽은 안내의 화면을 연다", () => {
-    for (const message of ["출석부 화면 열어 줘", "평가 입력 화면 열어줘"]) {
+    for (const message of ["출석부 화면 열어 줘", "평가 입력 화면 열어줘", "평가 탭으로 이동해 줘"]) {
       expect(openAsked(answer, message).open).toMatchObject({ path: "/courses", skill: "" });
       expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();
     }
+  });
+
+  test("일정이나 사람을 옮기라는 말은 화면을 열라는 말이 아니다", () => {
+    expect(openAsked(answer, "내일 회의를 3층 회의실로 이동해 줘").open).toBeUndefined();
   });
 
   test("묻는 말이거나, 갈 화면이 없거나, 되묻는 답이면 열지 않는다", () => {
