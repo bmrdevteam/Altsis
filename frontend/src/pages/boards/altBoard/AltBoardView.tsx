@@ -43,7 +43,7 @@ import { markAllBoardChatRoomsRead } from "utils/markAllBoardChatRoomsRead";
 import {
   canViewAllRowsForm,
   getMyAltBoardRole,
-  isFormRespondent,
+  owesForm,
 } from "./formAccess";
 import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
 import { boardActivitySnapshot, boardAlterLabel } from "./boardAlterContext";
@@ -258,7 +258,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const activityBadgeCount = (() => {
     const now = new Date();
     const unsubmitted = forms.filter((f) => {
-      if (!isFormRespondent(f, currentUser, myRole, schoolRole, board.school || board.schoolId)) return false;
+      if (!owesForm(f, currentUser, myRole, schoolRole, board.school || board.schoolId)) return false;
       return shouldShowUnsubmittedTodoForm(f, now);
     }).length;
     return unsubmitted + pendingApprovalCount + gradeTodoCount;

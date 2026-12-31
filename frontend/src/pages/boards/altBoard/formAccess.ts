@@ -202,7 +202,7 @@ export const getMyAltBoardRole = (
   return null;
 };
 
-/** 제출·할 일·미제출 대상. staff·작성 권한 우회 없음. */
+/** 낼 수 있는 사람. staff·작성 권한 우회 없음. 할 일은 owesForm. */
 export const isFormRespondent = (
   form: TAltForm,
   user: Pick<TUser, "_id" | "userId" | "auth" | "schools"> | null | undefined,
@@ -213,6 +213,19 @@ export const isFormRespondent = (
   if (!user || !myRole) return false;
   if (!isAccessListCustom(form.members)) return true;
   return userMatchesAccessList(form.members, user, schoolRole, schoolRef);
+};
+
+/** 할 일·미제출로 보일 사람. 응답자를 따로 정하지 않은 활동은 만든 사람과 운영자·작성자를 뺀다(서버 altForms.js owesForm과 같다). */
+export const owesForm = (
+  form: TAltForm,
+  user: Pick<TUser, "_id" | "userId" | "auth" | "schools"> | null | undefined,
+  myRole: TAltBoardRole | null,
+  schoolRole?: string | null,
+  schoolRef?: unknown
+): boolean => {
+  if (!isFormRespondent(form, user, myRole, schoolRole, schoolRef)) return false;
+  if (isAccessListCustom(form.members)) return true;
+  return myRole === "respondent" && String(form.creator ?? "") !== String(user?._id);
 };
 
 export const selectedIdsFromAccess = (access?: TBoardMembers | null): string[] =>

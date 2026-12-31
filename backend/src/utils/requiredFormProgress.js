@@ -7,7 +7,7 @@ import {
   getRequiredResponseCount,
   hasSubmittedForList,
   isFormRequiredMode,
-  isFormRespondent,
+  owesForm,
   isWithinFormPeriod,
 } from "../services/altForms.js";
 import { isSubmittedSheetRow } from "./sheetRowQuery.js";
@@ -204,7 +204,7 @@ export const listRequiredFormProgress = ({
 
     const boardForms = formsByBoard.get(boardId) || [];
     for (const form of boardForms) {
-      if (!isFormRespondent(form, board, user, schoolRole)) continue;
+      if (!owesForm(form, board, user, schoolRole)) continue;
       if (form.settings?.directInputMode) continue;
 
       const formId = form._id?.toString?.() ?? String(form._id);
