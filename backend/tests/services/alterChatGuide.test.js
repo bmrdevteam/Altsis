@@ -1,4 +1,5 @@
 /** 챗봇이 안내 제목을 골라 읽고 다시 답하는 길(services/alterChatGuide.js). 묻는 꼴이 아니라 고른 제목으로 찾는다. */
+import { withRecordItems } from "../../src/services/schoolRecordItems.js";
 import { answerWithGuides, askedGuides, chatGuideNote } from "../../src/services/alterChatGuide.js";
 import { guideMenu, readGuides } from "../../src/services/alterGuideRetrieve.js";
 import { buildAlterGuideLinks } from "../../src/services/alterGuideLinks.js";
@@ -72,4 +73,31 @@ test("챗봇 바로가기: 화면은 첫 안내의 것만, 안내는 둘까지",
   const hits = ["user-guide/evaluation.md", "admin-guide/form-management.md", "user-guide/goals.md"].map((key) => ({ key }));
   const links = buildAlterGuideLinks(hits, { user: { auth: "admin" }, registration: { role: "teacher" }, closest: true });
   expect(links.map((link) => link.title)).toEqual(["수업", "안내: 평가", "안내: 양식 관리"]);
+  const menuFirst = buildAlterGuideLinks([{ key: "user-guide/where-to-find.md" }, ...hits], { user: { auth: "member" }, registration: { role: "teacher" }, closest: true });
+  expect(menuFirst.map((link) => link.title)).toEqual(["안내: 메뉴 위치", "수업", "안내: 평가"]);
+});
+
+describe("기록 안내에는 이 학교의 항목 이름이 붙는다", () => {
+  const school = {
+    formArchive: [
+      { label: "종합의견", authTeacher: "viewAndEditStudents", authStudent: "undefined", authManager: "undefined" },
+      { label: "봉사활동", authTeacher: "undefined", authStudent: "view", authManager: "undefined" },
+      { label: "인적 사항", authTeacher: "undefined", authStudent: "undefined", authManager: "viewAndEdit" },
+    ],
+  };
+  const read = (who, key = "user-guide/archive.md") => withRecordItems([{ key, content: "본문" }], { school, ...who })[0].content;
+
+  test("메뉴처럼 그 사람에게 보이는 것만 적는다", () => {
+    const teacherSees = read({ registration: { role: "teacher" } });
+    expect(teacherSees).toContain("항목: 「종합의견」.");
+    expect(teacherSees.endsWith("본문")).toBe(true);
+    expect(read({ registration: { role: "teacher" }, manager: true })).toContain("항목: 「종합의견」, 「인적 사항」.");
+    expect(read({ registration: { role: "student" } })).toContain("항목: 「봉사활동」.");
+    expect(read({ registration: { role: "parent" } })).toContain("항목: 없음.");
+  });
+
+  test("다른 안내와 항목을 읽지 못한 학교에는 붙이지 않는다", () => {
+    expect(read({}, "user-guide/goals.md")).toBe("본문");
+    expect(read({ school: {} })).toBe("본문");
+  });
 });
