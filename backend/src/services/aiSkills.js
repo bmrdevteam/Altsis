@@ -83,7 +83,7 @@ import {
   withAlterSafety,
   buildAlterChatPageContext,
   buildAlterChatPageData,
-  answerWithGuides, chatGuideNote, chatNowNote, retrieveAlterGuide,
+  answerWithGuides, chatGuideNote, chatNowNote, retrieveAlterGuide, tellBlanks,
   buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
@@ -2771,7 +2771,7 @@ ${known ? withCheck(kept.format) : kept.format}${kept.rule}${styledRule(kept.sty
       provider,
       modelName,
       tokenUsage,
-      text: check ? `${summary}\n\n${hideStrangeContacts(check, given)}` : summary,
+      text: ((said) => (writeMode === "create" ? tellBlanks(said, content) : said))(check ? `${summary}\n\n${hideStrangeContacts(check, given)}` : summary),
       more: writeMode === "create" ? [...more, ...(styled?.more || [])] : [], // 따로 부탁한 나머지 문서(routes/alterTurnDocs.js)
       draft: {
         kind: "document",

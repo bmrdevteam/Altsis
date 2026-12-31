@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { polishDraft } from "../../agent/outputCheck.js";
 import { isBriefRequest, requestLanguage } from "../../core/docContracts.js";
+import { tellBlanks } from "../../core/docBlanks.js";
 import { docKindName, paperKindOf, readerNoteOf } from "../../core/docSkeletons.js";
 import { partNote, withEarlier } from "../../core/draftBundle.js";
 import { mayEditDoc, priorDocFromHistory } from "../../core/draftEdit.js";
@@ -35,11 +36,9 @@ import { turnFactsFor } from "./turnFacts.js";
 
 const SKILL = "document-draft";
 const TEMPLATE = "템플릿";
-const BLANK = "(선생님이 채움";
 /** 답은 짧지만 갈래를 가르는 생각도 이 안에 든다. 200에서는 부탁이 여럿인 말에서 끊겨 에이전트로 넘어갔다(2026-12-30 tc-test-rubric 38 Alt). */
 const MAX_TOKENS = 700;
 const TIMEOUT_MS = 9000;
-const MAX_BLANKS = 6;
 
 const PARTS_MAX = 3;
 const judged = z.object({
@@ -252,62 +251,6 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
   }
 };
 
-/** 「출발: 오전 10시 (장소: (선생님이 채움))」에서 비운 것은 괄호 안 이름이다. */
-const INNER_NAME = /[(（]\s*([^()（）:]{1,20}):\s*$/;
-const cellsOf = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
-const RULE = /^\s*\|[\s:|-]+\|\s*$/;
-/**
- * 요일마다 「차시」 칸을 비운 표는 줄 이름(월·화·수…)이 아니라 열 이름이 빈칸의 이름이다(2026-12-30 fn1 of-week-plan-real).
- * 셋 넘는 칸의 표에서 두 줄 넘게 비웠으면 그 줄들을 「열 이름: (선생님이 채움)」으로 바꾼다.
- */
-const columnBlanks = (lines) => {
-  const out = [...lines];
-  lines.forEach((line, at) => {
-    if (!RULE.test(line) || at === 0) return;
-    const head = cellsOf(lines[at - 1]);
-    const rows = [];
-    for (let i = at + 1; lines[i]?.trim().startsWith("|"); i += 1) if (lines[i].includes(BLANK)) rows.push(i);
-    if (head.length < 3 || rows.length < 2) return;
-    rows.forEach((row) => {
-      out[row] = cellsOf(lines[row]).flatMap((cell, i) => (cell.includes(BLANK) && head[i] ? [`${head[i]}: ${BLANK}`] : [])).join("\n");
-    });
-  });
-  return out.join("\n").split("\n");
-};
-/** 「(선생님이 채움)」으로 남은 칸의 이름. 표의 첫 칸이나 「이름:」의 앞말. */
-export const blanksIn = (content) =>
-  [
-    ...new Set(
-      columnBlanks(String(content || "").split("\n"))
-        .filter((line) => line.includes(BLANK))
-        .map(
-          (line) =>
-            line.split(BLANK)[0].match(INNER_NAME)?.[1] ||
-            line
-              .split(BLANK)[0]
-              .split("|")
-              .map((part) => part.trim())
-              .find(Boolean) || "",
-        )
-        .map((name) =>
-          name
-            .split(/:(?!\d\d)/)[0] // 「09:55 수업 진행 여부」의 쌍점은 시각이다
-            .split("*")
-            .join("")
-            .replace(/^(?:[-#\s]|\[ \]|\d+\.\s)+/, "")
-            .trim(),
-        )
-        .filter((name) => name && name.length <= 20),
-    ),
-  ].slice(0, MAX_BLANKS);
-
-const answerOf = ({ text, draft }) => {
-  const blanks = blanksIn(draft?.content);
-  return blanks.length
-    ? `${text}\n\n알려 주신 내용에 없어 비워 둔 칸이 있습니다: ${blanks.join(", ")}. 값을 알려 주시면 채워 드립니다.`
-    : text;
-};
-
 /** 문서 스킬로 한 번 쓴다. 초안이 나오지 않았으면 null(부른 쪽이 에이전트로 한다). */
 const writeOne = async ({
   prepared,
@@ -337,7 +280,7 @@ const writeOne = async ({
     // 에이전트의 문서가 거치는 셈·요일·배점 확인을 스킬이 쓴 글도 거친다.
     const { draft, usage } = complete ? await checkedDoc({ prepared, draft: out.draft, complete, facts: { formLookedUp: filed } }) : { draft: out.draft, usage: null };
     return {
-      text: [answerOf({ ...out, draft }), filed && NO_FORM_SAID].filter(Boolean).join("\n\n"),
+      text: [tellBlanks(out.text, draft.content), filed && NO_FORM_SAID].filter(Boolean).join("\n\n"),
       draft: polishDraft(draft),
       usage: addUsage(out.usage, usage),
     };
