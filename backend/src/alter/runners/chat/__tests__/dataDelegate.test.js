@@ -144,3 +144,12 @@ test("칸이 밀린 표는 한 번 다시 받고, 답 끝에 끊긴 꼬리표는
   expect(seen[1].messages.at(-1).content).toContain("「가온」");
   expect(out.text.endsWith("| C |")).toBe(true);
 });
+
+test("문서라고 하지 않았는데 문서 이름을 붙이면 답을 그대로 보인다", async () => {
+  const say = `나루는 2교시뿐이라 먼저 넣었습니다. ${"까닭을 차례로 적습니다. ".repeat(30)}`;
+  const write = jest.fn(async () => ({ text: "문서를 썼습니다.", draft: { kind: "document", title: "감독 배정", content: "표" }, usage: null }));
+  const go = (message) => workOnData({ prepared: turn(message, { input: attached }), complete: says(`<<<ANSWER>>>\n${say}\n<<<DOC>>> 감독 배정`).complete, data: { files: [file] }, write });
+  expect((await go("감독 배정해 줘")).text).toContain("나루는 2교시뿐");
+  expect(write).not.toHaveBeenCalled();
+  expect((await go("감독 배정해서 문서로 만들어 줘")).draft.title).toBe("감독 배정");
+});

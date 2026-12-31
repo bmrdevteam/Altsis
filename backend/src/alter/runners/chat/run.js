@@ -24,7 +24,7 @@ import { isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { dropCard } from "../../tools/lib/openCardRevise.js";
 import { findApp, writeApp } from "./appDelegate.js";
-import { ACTIVITY_MISS, APP_MISS, delegatesDoc, editableDoc, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
+import { ACTIVITY_MISS, APP_MISS, delegatesDoc, editableDoc, tellsDocCells, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
 import { findActivity, makeActivity, withActivity } from "./activityDelegate.js";
 import { findData, findTalk, workOnData } from "./dataDelegate.js";
 import { findFiling, writeFiling } from "./filingDelegate.js";
@@ -158,7 +158,7 @@ export const runChatAgent = (args = {}) =>
     const small = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
     // 일정·알림·설정은 그 자리에서 확인 카드 한 장으로 끝낸다(quickDelegate.js). 챗봇은 이 스킬만 돌려 보고, 맡지 않으면 「에이전트로」를 묻는다.
     const onlyReads = prepared.ctx?.pageContext?.quickOnly === "read"; // 챗봇이 이미 받아 보고 넘긴 말(routes/alterTurnSkill.js chatOrRead)
-    const quick = small && !onlyReads ? findQuick({ prepared, skillGate: turned.skillGate }) : null;
+    const quick = small && !onlyReads && !tellsDocCells(prepared) ? findQuick({ prepared, skillGate: turned.skillGate }) : null;
     if (quick) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.preparingCard.ko });
     const quickly = quick ? await makeQuickCard({ prepared, skillGate: turned.skillGate, complete: small, quick }).catch(() => null) : null;
     if (quickly?.text) return { ...idleResult(quickly.text, { ...quickly, toolSteps: 1 }), model: String(prepared.provider?.model || "") };

@@ -17,7 +17,8 @@ describe("근거가 없는 학생의 실마리", () => {
     expect(text).toContain("| 남구름 | 생태계 보고서<br>실험 일지 | 없음 |");
     expect(text).toContain("| 문새벽 | 없음 | 프로젝트: 자료를 / 표로 정리함 |");
     expect(text).toContain("이 수업의 글에 넣지 않았습니다");
-    expect(text).toContain("- 남구름: 「생태계 보고서」 대신 확인한 것 ___ / 수업에서 한 일 ___");
+    expect(text).toContain("- 남구름: 「생태계 보고서」의 내용을 [무엇으로 확인했는지] 통해 보여 줌. / 수업에서 [");
+    expect(text).toContain("- 문새벽: 수업에서 ["); // 안 낸 활동이 없으면 그 문장도 없다
   });
   test("찾은 것이 없으면 아무 말도 더하지 않는다", () => {
     expect(said({ missed: new Map(), elsewhere: new Map() })).toBe("");
@@ -32,6 +33,13 @@ describe("메모 틀에 답한 말", () => {
       request: "「2학년 과학」 세부 능력 및 특기 사항 초안 써 줘.\n- 남구름: 수업에서 한 일 현미경 초점을 맞춤",
       memo: true,
     });
+  });
+  test("빈칸 초안에서 채운 문장만 남기고, 일부만 채운 문장의 남은 자리는 모르는 것으로 적는다", () => {
+    const line = said().split("\n").find((one) => one.startsWith("- 남구름"));
+    expect(answersLeads(line.replace("[무엇을 살펴보거나 다루었는지]", "양파 세포를"), prior).request).toBe(
+      "「2학년 과학」 세부 능력 및 특기 사항 초안 써 줘.\n- 남구름: 수업에서 양파 세포를 살피고, (모름) 정리함.",
+    );
+    expect(answersLeads(line, prior)).toBeNull();
   });
   test("줄글로 적으면 틀의 꼴이 아니라고 알리고, 이름이 없거나 앞 답이 다르면 잇지 않는다", () => {
     expect(answersLeads("남구름은 현미경 초점을 스스로 맞췄어", prior).memo).toBe(false);
