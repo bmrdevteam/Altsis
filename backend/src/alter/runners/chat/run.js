@@ -81,7 +81,7 @@ const EVALUATION_DRAFT = "evaluation-draft";
 const RULE_GUESS_DENIALS = new Set(["ROLE_DENIED", "STUDENT_DENIED", "SEASON_REQUIRED"]);
 
 /** 스킬이 제 일이 아니라고 넘긴 까닭들. 이 뒤에만 말로 답하는 스킬에 한 번 묻는다. */
-const TALK_AFTER = new Set(["doc:pass", "doc:judge", "doc:judge-other", "doc:brief"]);
+const TALK_AFTER = new Set(["doc:pass", "doc:told", "doc:pass-read", "doc:judge", "doc:judge-other", "doc:brief"]);
 
 export const runChatAgent = (args = {}) =>
   guardAlterAgent(async () => {
@@ -232,8 +232,19 @@ export const runChatAgent = (args = {}) =>
     if (open || app || makesCard || handed.yes) {
       const common = { prepared, skillGate: turned.skillGate, complete: reader };
       const { made, usage, miss } = await byDocSkill(() => (app ? writeApp({ ...common, app }) : reads ? answerFromReads({ ...common, reads }) : data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : record ? writeRecord({ ...common, record }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
-      if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : made, handed.usage, "handoff");
-      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
+      if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : { ...made, ...(handed.miss ? { planMiss: handed.miss } : {}) }, handed.usage, "handoff");
+      const by = app ? "app" : reads ? "reads" : data ? "data" : activity ? "activity" : filing ? "filing" : grading ? "grading" : record ? "record" : ""; // 측정 기록이 어느 스킬이 넘겼는지 남긴다
+      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss, trail: [handed.trail || handed.miss, by ? `${miss}@${by}` : miss].filter(Boolean).join(">") });
+    }
+    // 먼저 받은 스킬이 제 일이 아니라고 넘기면 에이전트로 가기 전에 읽기 스킬과 대화 스킬이 이어 본다.
+    // 「안전 서약 안 낸 애들 알려 주고 문자도 써 줘」는 양식 내기가, 「보고서는 각자 채점해서 11점」은 채점이 먼저 받았다가 넘겼다(13·29 Alt, mixA5).
+    const early = activity || filing || grading;
+    const given = Boolean(data || (early && findData({ prepared, skillGate: turned.skillGate }))); // 수를 다 적어 준 말은 읽지 않고 대화 스킬이 답한다
+    const after = early && !given && handed.miss === "doc:pass" ? await findReads({ prepared, skillGate: turned.skillGate, doc: String(handed.trail).startsWith("doc:judge-lookup") }) : null;
+    if (after) {
+      const { made, usage, miss } = await byDocSkill(() => answerFromReads({ prepared, skillGate: turned.skillGate, complete: reader, reads: after }), true);
+      if (made) return withPlanUsage({ ...made, planMiss: handed.trail }, handed.usage, "handoff");
+      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss, trail: `${handed.trail}>${miss}@reads` });
     }
     if (guide && !guide.first && (!handed.miss || TALK_AFTER.has(handed.miss))) {
       guideUsage = null;
@@ -242,11 +253,12 @@ export const runChatAgent = (args = {}) =>
       handed.usage = addUsage(handed.usage, guideUsage);
     }
     // 아무 스킬도 맡지 않은 말 가운데 준 말만으로 답이 되는 것(답장·피드백·질문·앞 답을 두고 묻는 말). 스킬이 하다 만 일과 찾아 읽어야 하는 일은 에이전트가 한다.
-    const talk = small && !data && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate }) : null;
+    // 수를 적어 준 상담 부탁(「30점 중 발표 18점, …. 학부모께 뭐라고 할까」)은 셈 스킬이 제 일이 아니라고 넘긴 뒤에 여기서 한 번 더 본다(vs-v22 10 Alt).
+    const talk = small && (!data || handed.miss === "doc:pass") && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate, given: given || handed.miss === "doc:told" }) : null;
     if (talk) {
       const { made, usage, miss } = await byDocSkill(() => workOnData({ prepared, skillGate: turned.skillGate, complete: small, data: talk }), true);
-      if (made) return withPlanUsage(made, handed.usage, "handoff");
-      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
+      if (made) return withPlanUsage({ ...made, ...(handed.miss ? { planMiss: handed.trail || handed.miss } : {}) }, handed.usage, "handoff");
+      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss, trail: [handed.trail || handed.miss, miss].filter(Boolean).join(">") });
     }
     // 에이전트 계획 카드(agent/agentPlan.js): 일을 시키는 말은 계획 카드로 끝내고, 「진행」 턴은 카드의 도구만 싣는다.
     const planned = plain ? await planTurn({ prepared, skillGate: turned.skillGate, complete: args.planComplete }) : null;
@@ -258,7 +270,7 @@ export const runChatAgent = (args = {}) =>
     const once = (first) => runPlanned((tools) => run(tools, first), planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
     const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, drop: dropLost }) : once(true));
     // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
-    const result = withPlanUsage(withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss || handed.miss ? { planMiss: planned?.miss || handed.miss } : {}) }, planned?.usage), handed.usage, "handoff");
+    const result = withPlanUsage(withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss || handed.miss ? { planMiss: planned?.miss || handed.trail || handed.miss } : {}) }, planned?.usage), handed.usage, "handoff");
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
     return customSkill
       ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }

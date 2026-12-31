@@ -109,6 +109,26 @@ export const agendaByDay = (items = [], from, to) => {
 export const byDayLines = (days = []) =>
   days.map((day) => `${day.label}: ${day.entries.length ? day.entries.join(" · ") : "일정 없음"}`).join("\n");
 
+const LESSONS_SHOWN = 30;
+const meets = (lesson, span) => (event) => {
+  const on = eventSpan(event);
+  if (!on || on.from > span.from || on.to < span.from) return false;
+  return Boolean(event.allDay) || on.to > on.from || (timeOf(event.start) < timeOf(lesson.end) && timeOf(lesson.start) < timeOf(event.end));
+};
+/**
+ * 학교 일정과 같은 때에 놓인 수업을 가려 센다. 날짜별 줄에 기말고사를 나란히 적어 주어도 「실제로 하는 수업」에 시험 날 수업을 그대로 더했다
+ * (2026-12-31 vs-v05, 두 판 모두). 어느 일정이 수업을 쉬게 하는지는 이름을 읽는 모델이 정하고, 세는 일은 코드가 한다.
+ */
+export const lessonsLine = (items = []) => {
+  const events = items.filter((item) => item.kind === "school");
+  const lessons = items.filter((item) => item.kind === "class").map((item) => ({ item, span: eventSpan(item) })).filter((row) => row.span);
+  const rows = lessons.map(({ item, span }) => ({ item, span, over: events.filter(meets(item, span)).map((event) => event.title) }));
+  const held = rows.filter((row) => row.over.length);
+  if (!held.length) return "";
+  const shown = held.slice(0, LESSONS_SHOWN).map(({ item, span, over }) => `${dayLabel(span.from)} ${timeOf(item.start)} ${item.title}(${over.join(", ")})`);
+  return `수업 ${rows.length}건 가운데 학교 일정과 겹치지 않는 수업 ${rows.length - held.length}건, 겹치는 수업 ${held.length}건: ${shown.join(" · ")}`;
+};
+
 /** 여러 날에 걸친 일정이 있는가. */
 export const hasMultiDay = (items = []) =>
   (items || []).some((item) => {
