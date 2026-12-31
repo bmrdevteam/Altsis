@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-h-open-parent,ch-h-open-merit
-code=6f53846cc4b477eec4aa6196069ad53edb7509a7
-# 안내 스킬 하나 (2026-12-31T04:04:19Z)
+/alter-eval set=skill
+code=2efde3b3b6663a357977bafc31b1002163420b13
+# 스킬 전체 다시 재기(비교용) (2026-12-31T06:53:15Z)
