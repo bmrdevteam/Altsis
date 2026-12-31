@@ -2,6 +2,7 @@ import { answerLanguage } from "../answerLanguage.js";
 import {
   pinSchoolName,
   englishNameLines,
+  isBriefRequest,
   docSpec,
   contractFor,
   lessonTimingGap,
@@ -196,4 +197,14 @@ describe("학교 이름은 화면 이름 그대로(#777 재검증)", () => {
     );
     expect(pinSchoolName("서울중학교와 교류합니다.", school)).toBe("서울중학교와 교류합니다.");
   });
+});
+
+describe("짧게 써 달라는 말은 글 전체를 두고 한 말일 때만이다(#3223 140묶음)", () => {
+  test.each([
+    "방송반 인수인계서 초안 써 줘. 넘기는 사람과 받는 사람은 한 줄에 차례로 적어 줘.",
+    "인수인계서 써 줘. 맨 위에 「넘기는 사람 / 받는 사람」 한 줄을 꼭 넣어 줘.",
+    "학부모 총회 가정통신문 써 줘. 문의처는 한 줄로 적어 줘.",
+    "운동회 안내문 써 줘. 인사말은 아주 짧게 하고 준비물은 표로.",
+  ])("%s", (message) => expect(isBriefRequest(message)).toBe(false));
+  test.each(["안내 문자 두 줄로 써 줘", "공지는 세 줄로 써 줘", "이 글을 짧게 줄여 줘", "안내문은 좀 짧게 써 줘", "교실에 붙이는 짧은 문구 써 줘", "한 줄 공지 써 줘", "보내는 글을 간단히 써 줘", "학부모 단톡방에 올릴 두 줄 안내"])("%s", (message) => expect(isBriefRequest(message)).toBe(true));
 });
