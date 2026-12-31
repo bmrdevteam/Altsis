@@ -100,6 +100,20 @@ export const blanksIn = (content) =>
     ),
   ].slice(0, MAX_BLANKS);
 
+/** 「- **일시**: 1월 5일」의 이름 */
+const LABEL = /^[-*#\s]*([^:*|()]{2,20}?)\**\s*:/;
+/**
+ * 문서의 칸 이름을 대며 값을 알려 준 말인가. 비워 둔 칸은 하나만, 이미 채운 칸은 둘은 말해야 한다.
+ * 빈칸을 알려 달라고 해 놓고 「일시는 1월 5일 화요일 오후 3시, 장소는 교무실이야.」에는 에이전트로 할지 물었다(2026-12-31 149묶음).
+ */
+export const tellsCells = (message, content) => {
+  const text = String(message);
+  const topical = (name) => text.split(name).slice(1).some((rest) => rest.startsWith(":") || TOPICS.has(rest[0])); // 「일시는」·「일시:」
+  const said = (names) => [...new Set(names)].filter((name) => name.length > 1 && topical(name)).length;
+  const labels = String(content || "").split("\n").map((line) => line.match(LABEL)?.[1].trim()).filter(Boolean);
+  return said(blanksIn(content)) > 0 || said(labels) > 1;
+};
+
 const SAID = "알려 주신 내용에 없어 비워 둔 칸이 있습니다: ";
 const PART = "\n\n";
 
