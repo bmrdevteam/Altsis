@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-why-duty,of-why-dept,of-paper-bundle-sum,of-paper-sms-tail,of-paper-two-readers,of-paper-rubric-report,of-paper-quiz,of-paper-script,of-paper-leave-link,of-notice-changed,of-plain-minutes,of-thin-notice
-code=562712c8c53715b7a0bbe83b0acf442afa43cea8
+/alter-eval set=office only=of-report-next,of-plan-budget,of-reply-claim,of-reply-told
+code=0173b2570e2c3b2bd1d1830bfac10ae1747e78a5
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T21:16:53Z)
+# 섞인 부탁 (2026-12-31T21:31:20Z)
