@@ -429,6 +429,9 @@ describe("dispatch 문맥 단계", () => {
     const refused = await dispatchTurn({ skillId: "evaluation-draft", request: ctx.userMessage, skillGate: gate, ctx });
     expect(refused.confirmation.stage).toBe("before_apply");
     expect(refused.text).toBe("초안 평가 표에는 아직 넣지 않았습니다(권한 없음).");
+    registerDispatchExecutor("evaluation-draft", async () => ({ text: "초안\n\n- 가온: 본 것 ___", draft: { kind: "evaluation", csv: "x" } }));
+    const listed = await dispatchTurn({ skillId: "evaluation-draft", request: ctx.userMessage, skillGate: gate, ctx });
+    expect(listed.text).toBe("초안\n\n- 가온: 본 것 ___\n\n평가 표에는 아직 넣지 않았습니다(권한 없음)."); // 목록의 마지막 줄에 붙지 않는다
   });
 
   test("문맥 단계가 멈추면 실행기를 부르지 않고 그 말을 돌려준다", async () => {
