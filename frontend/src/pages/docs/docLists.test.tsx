@@ -23,6 +23,10 @@ jest.mock("hooks/useDocIssueAPI", () => ({
   __esModule: true,
   default: () => mockApi,
 }));
+let mockFormArchive: object[] = [];
+jest.mock("contexts/authContext", () => ({
+  useAuth: () => ({ currentSchool: { formArchive: mockFormArchive } }),
+}));
 jest.mock("hooks/useAPIv2", () => ({ ALERT_ERROR: jest.fn() }));
 jest.mock("editor/EditorParser", () => ({
   __esModule: true,
@@ -93,6 +97,41 @@ beforeEach(() => {
     form: { title: `미리보기 ${id}` },
     dbData: {},
   }));
+});
+
+describe("학교가 AI에 보내지 않기로 한 기록 항목이 든 문서", () => {
+  const form = { title: "생활기록부", data: [{ data: { dataRepeat: { by: "s//archive//상담 기록" } } }] };
+  // eslint-disable-next-line testing-library/no-node-access
+  const skipped = () => screen.getByTestId("paper").closest("[data-alter-skip]") !== null;
+  const issued = () => (
+    <IssueList formId="f1" registration="r1" staff manager canReissue me="teacher" refreshKey={0} />
+  );
+  const approvals = () => <ApprovalList school="s1" onCount={jest.fn()} />;
+
+  beforeEach(() => {
+    mockApi.RDocIssues.mockResolvedValue([issue("2026-0001", 1, "issued")]);
+    mockApi.RDocIssue.mockResolvedValue({ render: { form, dbData: {}, filled: {} } });
+    mockApi.RDocRequestPreview.mockResolvedValue({ form, dbData: {}, filled: {} });
+  });
+  afterEach(() => {
+    mockFormArchive = [];
+  });
+
+  test.each([
+    ["발급본", issued, []],
+    ["결재할 문서", approvals, [request("q1", "pending")]],
+  ])("%s은 막은 때만 Alter가 읽지 않는다", async (_name, view, requests) => {
+    mockApi.RDocRequests.mockResolvedValue(requests);
+    const { unmount } = render(view());
+    await screen.findByTestId("paper");
+    expect(skipped()).toBe(false);
+    unmount();
+
+    mockFormArchive = [{ label: "상담 기록", keepFromAi: true }];
+    render(view());
+    await screen.findByTestId("paper");
+    expect(skipped()).toBe(true);
+  });
 });
 
 describe("IssueList", () => {

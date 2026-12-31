@@ -5,12 +5,12 @@ import i18n from "i18n";
  * 발급본은 발급 때 저장한 양식·자료로 그린다(services/docIssue.js). 지금 기록·평가가 바뀌어도 모습이 같다.
  */
 import { useCallback, useEffect, useState } from "react";
-import EditorParser from "editor/EditorParser";
 import Loading from "components/loading/Loading";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useDocIssueAPI from "hooks/useDocIssueAPI";
 import { TDocIssue, TDocIssueRender, TDocRequest } from "types/docIssues";
 import { ApprovalChain, IssueTag, RequestTag, shortDate } from "./docUi";
+import DocPaper from "./DocPaper";
 import style from "./docIssue.module.scss";
 
 type Props = {
@@ -194,20 +194,20 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
             </div>
             <div className={style.detailBody}>
               {render ? (
-                <div className={`${paperClassName || ""} ${style.paper}`}>
-                  {picked.status !== "issued" && (
-                    <span className={style.mark}>
-                      <IssueTag issue={picked} />
-                    </span>
-                  )}
-                  <EditorParser
-                    auth="view"
-                    data={render.form}
-                    dbData={render.dbData}
-                    defaultValues={render.filled || {}}
-                    type="archive"
-                  />
-                </div>
+                <DocPaper
+                  className={`${paperClassName || ""} ${style.paper}`}
+                  mark={
+                    picked.status !== "issued" && (
+                      <span className={style.mark}>
+                        <IssueTag issue={picked} />
+                      </span>
+                    )
+                  }
+                  auth="view"
+                  data={render.form}
+                  dbData={render.dbData}
+                  defaultValues={render.filled || {}}
+                />
               ) : (
                 <Loading height="200px" />
               )}
