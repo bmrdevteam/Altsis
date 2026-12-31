@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 import style from "../../editor.module.scss";
 import useEditorStore from "../../store/useEditorStore";
 import { TableBlockData } from "../../types";
+import { cellEditorHtml } from "../../functions/cellText";
 import RichTextField from "../../richText/RichTextField";
 
 type Props = {
@@ -42,7 +43,7 @@ const ParagraphCell = (props: Props) => {
 
   return (
     <RichTextField
-      html={cell?.data?.text || ""}
+      html={cellEditorHtml(cell?.data?.text)}
       editable={mode === "edit"}
       externalRevision={externalRevision}
       onChange={handleChange}

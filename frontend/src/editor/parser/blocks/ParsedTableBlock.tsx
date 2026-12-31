@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 import _, { isArray, isNumber } from "lodash";
+import DOMPurify from "dompurify";
 import React from "react";
 import style from "../../editor.module.scss";
 import { matchesDataFilter } from "../../functions/dataConnFilters";
@@ -11,6 +12,11 @@ import { parsedCellStyle, parsedTableStyle } from "./parsedCellStyle";
 import { repeatRowIndex } from "../tableRepeat";
 import { fillSubjectItems } from "../../functions/subjectItemFallback";
 import { docFormArchive } from "../../functions/docFormArchive";
+import { cellHtml, cellPlainText, isPlainCellText } from "../../functions/cellText";
+import { readEditableText } from "../../functions/editableText";
+import { addArchiveTotals, addPointTotals } from "../../functions/rowTotals";
+import { drawnRows, type DrawnRow } from "../../functions/tableGrid";
+import type { CellData } from "../../types";
 
 type Props = {
   blockData: any;
@@ -47,6 +53,13 @@ function deleteByCellId(store: any, data: { id?: string; name?: string }) {
   if (data.id != null) delete store[data.id];
   if (data.name && data.name !== data.id) delete store[data.name];
 }
+
+/** 글 칸의 글. 서식이 없는 값은 글자 그대로 그린다. */
+const CellText = ({ text }: { text?: string }) =>
+  isPlainCellText(String(text ?? "")) ? <>{text}</> : <span dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(cellHtml(text)) }} />;
+
+/** 시간표에서 고른 시간의 요일: 첫 줄에 적힌 글 */
+const dayOf = (head: CellData | undefined) => (head?.data?.text === undefined ? undefined : cellPlainText(head.data.text));
 
 const ParsedTableBlock = (props: Props) => {
   const { currentSchool } = useAuth();
@@ -130,64 +143,12 @@ const ParsedTableBlock = (props: Props) => {
       props.blockData.data?.dataRepeat?.by.split("//")[
         props.blockData.data?.dataRepeat?.by.split("//").length - 1
       ];
-    for (const e of docFormArchive(props.dbData, props.blockData.data?.dataRepeat?.by, currentSchool).find((o: any) => o.label === z)?.fields ?? []) {
-      if (e.runningTotal) {
-        let track = 0;
-        for (const ob of filteredRepeat) {
-          // parseFloat(ob?.[e.label])의 값이 없는 경우 0을 대입한다.
-          if(parseFloat(ob?.[e.label])){
-            track += parseFloat(ob?.[e.label]);
-          }else{
-            track += 0;
-          }
-          ob[`${e.label}[누계합산]`] = track;
-        }
-      }
-      if (e.total) {
-        if (e.type === "input-number") {
-          let track = 0;
-          for (const ob of filteredRepeat) {
-            // parseFloat(ob?.[e.label])의 값이 0이 아닌 경우
-            if(parseFloat(ob?.[e.label])){
-            track += parseFloat(ob?.[e.label]);
-            }
-          }
-          for (const ob of filteredRepeat) {
-            ob[`${e.label}[합산]`] = track;
-          }
-        } else {
-          let track = "";
-          for (const ob of filteredRepeat) {
-            track += ob?.[e.label];
-          }
-          for (const ob of filteredRepeat) {
-            ob[`${e.label}[합산]`] = track;
-          }
-        }
-      }
-    }
+    const fields = docFormArchive(props.dbData, props.blockData.data?.dataRepeat?.by, currentSchool).find((o: any) => o.label === z)?.fields ?? [];
+    addArchiveTotals(filteredRepeat, fields);
   }
 
   //evaluation total
-  let trackList : any = {};
-  for(const e of filteredRepeat){
-    for(const k of Object.keys(e)){
-      if(k.includes("단위수")){
-        if(trackList[`${k}[합산]`]){
-          trackList[`${k}[합산]`] += parseFloat(e[k]);
-        }else{
-          trackList[`${k}[합산]`] = parseFloat(e[k]);
-        }
-      }
-    }
-  }
-  for(const e of filteredRepeat){
-    for(const k of Object.keys(e)){
-      if(k.includes("단위수")){
-        e[`${k}[합산]`] = trackList[`${k}[합산]`];
-      }
-    }
-  }
+  addPointTotals(filteredRepeat);
 
   // max
   if (
@@ -222,7 +183,7 @@ const ParsedTableBlock = (props: Props) => {
             className={style.cell}
             style={{ textAlign: data.align, fontSize: data.fontSize }}
           >
-            {data.data?.text}
+            <CellText text={data.data?.text} />
           </div>
         );
 
@@ -251,7 +212,7 @@ const ParsedTableBlock = (props: Props) => {
               writeByCellId(
                 props.returnData,
                 data,
-                e.currentTarget.textContent
+                readEditableText(e.currentTarget)
               );
             }}
           >
@@ -345,7 +306,7 @@ const ParsedTableBlock = (props: Props) => {
                     };
                     if (props.type === "timetable") {
                       Object.assign(payload, {
-                        day: table[0][colIndex]?.data?.text,
+                        day: dayOf(table[0][colIndex]),
                         start: data?.timeRangeStart ?? row[0]?.timeRangeStart,
                         end: data?.timeRangeEnd ?? row[0]?.timeRangeEnd,
                       });
@@ -393,18 +354,27 @@ const ParsedTableBlock = (props: Props) => {
       default:
         return (
           <div className={style.cell} style={{ textAlign: data.align }}>
-            {data.data?.text}
+            <CellText text={data.data?.text} />
           </div>
         );
     }
   };
 
-  let spanTrack: {
-    rowStart: number;
-    rowEnd: number;
-    colStart: number;
-    colEnd: number;
-  }[] = [];
+  const table: CellData[][] = props.blockData.data.table;
+  const renderCell = (cell: CellData, ind: number, { cells, item, copy, rowSpans }: DrawnRow<any>) => {
+    const Tag = cell?.isHeader ? "th" : "td";
+    return (
+      <Tag
+        key={ind}
+        colSpan={cell?.colSpan}
+        rowSpan={rowSpans[ind]}
+        style={parsedCellStyle(cell, props.blockData.data)}
+      >
+        <Cell data={cell} dataRepeat={item} dataRepeatIndex={copy} row={cells} table={table} colIndex={ind} />
+      </Tag>
+    );
+  };
+
   return (
     <div
       className={style.parsed_block}
@@ -416,152 +386,11 @@ const ParsedTableBlock = (props: Props) => {
       >
       <SetColumn />
       <tbody>
-      {props.blockData.data.table.map((value: any[], index: number) => {
-      if (repeatRow != null && repeatRow === index) {
-      return (
-      filteredRepeat &&
-      filteredRepeat.map((v: any, i: number) => {
-      return (
-      <tr key={`${index}-${i}`}>
-        {value.map((val, ind: number) => {
-      const spanTrackCurr = spanTrack.filter((track) => {
-        if (
-        track.rowStart <= i + index &&
-        track.rowEnd > i + index &&
-        track.colStart <= ind &&
-        track.colEnd > ind
-        ) {
-        return true;
-        }
-
-        return false;
-      });
-
-      if (spanTrackCurr.length > 0) {
-        return;
-      }
-
-      spanTrack.push({
-        rowStart: i,
-        rowEnd:
-        i +
-        (isNaN(parseInt(val.rowSpan))
-        ? 1
-        : Math.abs(parseInt(val.rowSpan))),
-        colStart: ind,
-        colEnd:
-        ind +
-        (isNaN(parseInt(val.colSpan))
-        ? 1
-        : Math.abs(parseInt(val.colSpan))),
-      });
-      return val?.isHeader ? (
-        <th
-        key={`${i}-${ind}`}
-        colSpan={val?.colSpan}
-        rowSpan={val?.rowSpan}
-        style={parsedCellStyle(val)}
-        >
-        <Cell
-        data={val}
-        dataRepeat={v}
-        dataRepeatIndex={i}
-        row={value}
-        table={props.blockData.data.table}
-        colIndex={ind}
-        />
-        </th>
-      ) : (
-        <td
-        key={`${i}-${ind}`}
-        colSpan={val?.colSpan}
-        rowSpan={val?.rowSpan}
-        style={parsedCellStyle(val)}
-        >
-        <Cell
-        data={val}
-        dataRepeat={v}
-        dataRepeatIndex={i}
-        row={value}
-        table={props.blockData.data.table}
-        colIndex={ind}
-        />
-        </td>
-      );
-        })}
-      </tr>
-      );
-      })
-      );
-      } else {
-      return (
-      <tr key={index}>
-      {value.map((val, ind: number) => {
-      const spanTrackCurr = spanTrack.filter((v) => {
-        if (
-      v.rowStart <= index &&
-      v.rowEnd > index &&
-      v.colStart <= ind &&
-      v.colEnd > ind
-        ) {
-      return true;
-        }
-
-        return false;
-      });
-
-      if (spanTrackCurr.length > 0) {
-        return;
-      }
-
-      spanTrack.push({
-        rowStart: index,
-        rowEnd:
-      index +
-      (isNaN(parseInt(val.rowSpan))
-        ? 1
-        : Math.abs(parseInt(val.rowSpan))),
-        colStart: ind,
-        colEnd:
-      ind +
-      (isNaN(parseInt(val.colSpan))
-        ? 1
-        : Math.abs(parseInt(val.colSpan))),
-      });
-      return val?.isHeader ? (
-        <th
-      key={ind}
-      colSpan={val?.colSpan}
-      rowSpan={val?.rowSpan}
-      style={parsedCellStyle(val)}
-        >
-      <Cell
-        data={val}
-        row={value}
-        table={props.blockData.data.table}
-        colIndex={ind}
-      />
-        </th>
-      ) : (
-        <td
-      key={ind}
-      colSpan={val?.colSpan}
-      rowSpan={val?.rowSpan}
-      style={parsedCellStyle(val)}
-        >
-      <Cell
-        data={val}
-        row={value}
-        table={props.blockData.data.table}
-        colIndex={ind}
-      />
-        </td>
-      );
-      })}
-      </tr>
-      );
-      }
-      })}
+      {drawnRows(table, repeatRow, filteredRepeat).map((drawn) => (
+        <tr key={drawn.copy === undefined ? drawn.row : `${drawn.row}-${drawn.copy}`}>
+          {drawn.cells.map((cell, ind) => (drawn.covered[ind] ? null : renderCell(cell, ind, drawn)))}
+        </tr>
+      ))}
       </tbody>
       </table>
     </div>
