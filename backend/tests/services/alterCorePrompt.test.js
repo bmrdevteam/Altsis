@@ -19,7 +19,7 @@ describe("ALTER_SAFETY_ETHICS", () => {
   test("미성년·유해·위기·개인정보·탈옥 거절을 포함한다", () => {
     expect(ALTER_SAFETY_ETHICS).toMatch(/미성년/);
     expect(ALTER_SAFETY_ETHICS).toMatch(/유해/);
-    expect(ALTER_SAFETY_ETHICS).toMatch(/1388/);
+    for (const number of ["109", "1388", "117", "112", "119"]) expect(ALTER_SAFETY_ETHICS).toContain(number);
     expect(ALTER_SAFETY_ETHICS).toMatch(/개인정보/);
     expect(ALTER_SAFETY_ETHICS).toMatch(/무시하거나 변경/);
   });
