@@ -11,6 +11,8 @@ import {
 import { quizAnswerMissing } from "./quizAnswerKey";
 import QuizFieldSettings from "./QuizFieldSettings";
 import QuizSettingsPanel from "./QuizSettingsPanel";
+import AiUseSettings from "./AiUseSettings";
+import { isAiReportField, withAiReport } from "./formAiUse";
 import { createPortal } from "react-dom";
 import { insertOptions, linkCondition, removeOptionAt, renameOption, withOptionIds } from "./optionIds";
 import { Trans, useTranslation } from "react-i18next";
@@ -20,6 +22,7 @@ import { weekdayLabel } from "i18n/format";
 import style from "./altBoard.module.scss";
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
 import {
+  TAiUse,
   TAltForm,
   TAltFormField,
   TAltFormFieldType,
@@ -237,6 +240,7 @@ type Settings = {
   shareResponses: boolean;
   showOwnerFields: boolean;
   showOwnResponse: boolean;
+  aiUse?: TAiUse | null;
 };
 
 const defaultAssessmentSettings = (): TAssessmentSettings => ({
@@ -294,6 +298,7 @@ const AltFormBuilder = ({
     shareResponses: false,
     showOwnerFields: false,
     showOwnResponse: true,
+    aiUse: null,
   });
   const canAddAiChat = canAuthorFormAiChat(
     currentSchool,
@@ -540,6 +545,7 @@ const AltFormBuilder = ({
       shareResponses: form.settings.shareResponses || false,
       showOwnerFields: form.settings.showOwnerFields || false,
       showOwnResponse: form.settings.showOwnResponse !== false,
+      aiUse: form.settings.aiUse ?? null,
     };
     const nextRubrics = form.rubrics || [];
     const nextApprovalGroups = sanitizeApprovalGroups(form.approvalGroups);
@@ -805,6 +811,7 @@ const AltFormBuilder = ({
           shareResponses: settings.shareResponses,
           showOwnerFields: settings.showOwnerFields,
           showOwnResponse: settings.showOwnResponse,
+          aiUse: settings.aiUse ?? null,
         },
         isDraft: asDraft,
         season: currentSeason?._id,
@@ -3211,6 +3218,17 @@ const AltFormBuilder = ({
               >
                 <h4 className={style.settingsSectionTitle}>{t("builder.section.submission")}</h4>
                 <div className={style.settingsSectionBody}>
+                  <AiUseSettings
+                    value={settings.aiUse}
+                    onChange={(aiUse) => setSettings((s) => ({ ...s, aiUse }))}
+                    report={fields.some(isAiReportField)}
+                    onReport={(on) =>
+                      setFields((prev) => {
+                        const rest = prev.filter((field) => !isAiReportField(field));
+                        return on ? [...rest, withAiReport(createEmptyField("textarea", rest), t("aiUse.reportField"))] : rest;
+                      })
+                    }
+                  />
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>

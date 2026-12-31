@@ -953,6 +953,32 @@
     },
     "storageNote": "이 앱의 비공개 저장소입니다. 화면에는 주소 대신 파일 id를 넣고, 미리보기는 짧은 서명 주소로 엽니다."
   },
+  "aiUse": {
+    "title": "AI 사용",
+    "hint": "학생의 활동 목록과 작성 화면에 보입니다. 불허면 이 활동을 쓰는 동안 학생의 Alter와 AI 챗봇이 닫힙니다.",
+    "level": {
+      "free": "허용",
+      "part": "일부",
+      "none": "불허"
+    },
+    "tag": {
+      "free": "AI 허용",
+      "part": "AI 일부",
+      "none": "AI 불허"
+    },
+    "can": "쓸 수 있는 곳",
+    "place": {
+      "search": "자료 찾기",
+      "ideas": "생각 넓히기",
+      "spelling": "맞춤법",
+      "translate": "번역"
+    },
+    "own": "쓰면 안 되는 곳",
+    "canLine": "써도 돼요: {{places}}",
+    "ownLine": "스스로 해요: {{text}}",
+    "report": "AI를 쓴 곳 적기",
+    "reportField": "AI를 쓴 곳과 방법"
+  },
   "aiChat": {
     "uploadingName": "{{name}} (업로드 중…)",
     "removeAria": "{{name}} 제거",

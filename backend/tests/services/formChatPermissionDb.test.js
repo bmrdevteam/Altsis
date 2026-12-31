@@ -54,13 +54,13 @@ const addSchool = (fields) => School(EVAL_ACADEMY).collection.insertOne({ _id: s
 
 const field = { _id: oid(), type: "aiChat", label: "챗봇", required: true, permission: "respondent" };
 /** 학교 보드의 활동 하나를 학생이 연다. */
-const scene = async (aiConfig, { role = "student", ...schoolFields } = {}) => {
+const scene = async (aiConfig, { role = "student", settings = {}, ...schoolFields } = {}) => {
   const board = { _id: oid(), school, schoolId: String(school), scope: "school", isActive: true, creator: oid(), members: { groups: { student: true, teacher: true }, users: [] } };
   await Board(EVAL_ACADEMY).collection.insertOne(board);
   await addSchool({ aiEnabled: true, aiConfig, ...schoolFields });
   const seasonId = await addSeason(ON, school, true);
   await register(seasonId, { role });
-  const form = { _id: oid(), board: board._id, fields: [field], settings: {} };
+  const form = { _id: oid(), board: board._id, fields: [field], settings };
   const submit = () => assertAiChatRequiredOnSubmit({ academyId: EVAL_ACADEMY, form, row: null, field, visible: true, user });
   const send = async () => {
     const [schoolDoc, season, viewer] = await Promise.all([
@@ -68,7 +68,7 @@ const scene = async (aiConfig, { role = "student", ...schoolFields } = {}) => {
       resolveBoardAiSeason(EVAL_ACADEMY, board, user),
       boardAccess(EVAL_ACADEMY, board, user),
     ]);
-    return assertFormAiChatOpen({ academyId: EVAL_ACADEMY, user, season, school: schoolDoc, viewer, checkQuota: false }).then(
+    return assertFormAiChatOpen({ academyId: EVAL_ACADEMY, form, user, season, school: schoolDoc, viewer, checkQuota: false }).then(
       () => "열림",
       (err) => `${err.status} ${err.code}`
     );
@@ -114,4 +114,17 @@ test("테스트용 AI를 쓰는 학원에서는 예외로 허용한 학생도 �
   expect(await student.submit()).toBeNull();
   await Registration(EVAL_ACADEMY).collection.updateOne({ user: user._id }, { $set: { role: "teacher" } });
   expect(await student.send()).toBe("열림");
+});
+
+test("AI를 불허한 활동에서는 학생만 막히고 대화 없이 내며, 허용·일부는 그대로 연다", async () => {
+  const none = await scene({ permission: { formChat: true } }, { settings: { aiUse: { level: "none" } } });
+  expect(await none.send()).toBe("403 PERMISSION_DENIED");
+  expect(await none.submit()).toBeNull();
+  await Registration(EVAL_ACADEMY).collection.updateOne({ user: user._id }, { $set: { role: "teacher" } });
+  expect(await none.send()).toBe("열림");
+});
+
+test("AI를 일부만 쓰게 한 활동의 챗봇은 학생에게 열려 있다", async () => {
+  const part = await scene({ permission: { formChat: true } }, { settings: { aiUse: { level: "part", can: ["ideas"] } } });
+  expect(await part.send()).toBe("열림");
 });

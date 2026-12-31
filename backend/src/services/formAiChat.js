@@ -36,6 +36,7 @@ import {
 } from "./altForms.js";
 import { checkDraftSaveLimit } from "./sheetRowDraft.js";
 import { isDraftSheetRow, splitSheetRows } from "../utils/sheetRowQuery.js";
+import { isAiForbidden } from "../utils/formAiUse.js";
 import {
   FIELD_REQUIRED,
   PERMISSION_DENIED,
@@ -343,10 +344,11 @@ export const assertFormAiInfrastructure = async ({
  * @param {{ allowed?: boolean, role?: string|null }|string|null} viewer 보드 판정 결과(services/boardAccess.js)
  * @returns {Promise<Object>} academy
  */
-export const assertFormAiChatOpen = async ({ viewer, ...params }) => {
+export const assertFormAiChatOpen = async ({ viewer, form, ...params }) => {
   const academy = await assertFormAiInfrastructure(params);
   const { role } = boardViewer(viewer);
-  const closed = role === "student" && academy.studentAiClosed; // 테스트용 AI를 쓰는 학원(services/aiCredentials.js)
+  // 테스트용 AI를 쓰는 학원(services/aiCredentials.js)이거나 교사가 AI를 불허한 활동
+  const closed = role === "student" && (academy.studentAiClosed || isAiForbidden(form));
   if (closed || !isFormChatAllowed(params.school, role, params.user)) throwHttp(403, PERMISSION_DENIED);
   return academy;
 };
@@ -361,7 +363,7 @@ const isFormAiChatClosed = async ({ academyId, form, user }) => {
     School(academyId).findById(board.school),
   ]);
   try {
-    await assertFormAiChatOpen({ academyId, user, season, school, viewer, checkQuota: false });
+    await assertFormAiChatOpen({ academyId, form, user, season, school, viewer, checkQuota: false });
     return false;
   } catch (err) {
     if (!err.status) throw err;
@@ -774,6 +776,7 @@ export const sendFormAiChatMessage = async ({
 
   const academy = await assertFormAiChatOpen({
     academyId,
+    form,
     user,
     season,
     school,

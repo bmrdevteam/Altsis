@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-6c1b91752ece2934 -->
+<!-- guide-source-ko: sha256-2fbc8e7144415c79 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -102,6 +102,7 @@ The activity's “Settings” tab decides who submits, until when, and how many 
 |---|---|---|
 | Start, Due | None | No one can submit before the start or after the due time. |
 | Multiple responses | Not allowed | One person can submit several times. |
+| AI use | Not set | Tells students how far they may use AI in this activity. |
 | Edit responses | Not allowed | People can edit or delete what they submitted until it is due. |
 | Required | Optional | It goes into the to-dos of those who have not submitted. |
 | My response | Allowed | When off, people cannot look back at what they submitted. |
@@ -112,6 +113,8 @@ The activity's “Settings” tab decides who submits, until when, and how many 
 When you need an answer from everyone, turn on “Required” and set a due date. If you turn on “Multiple responses” as well, a “Target submissions” cell appears. Enter three, and the list shows a count such as 1/3. After three submissions, no more are taken. When less than a day is left, the time on the card changes to a color that stands out.
 
 ### Activities that repeat every week
+
+For “AI use”, choose Allowed, Partly, or Not allowed. Press your choice again to leave it unset. Students see “AI allowed”, “AI partly allowed”, or “AI not allowed” in the activity list and on the response screen. With Partly, you choose where AI is OK and write where it is not. Allowed and Partly also add a question, “Where and how I used AI”. Turn off “Ask where AI was used” if you do not need it. With Not allowed, Alter and the AI chatbot stay closed while a student works on this activity. It cannot stop AI used outside Altsis.
 
 For something that comes around each week, such as a reading log, use “Weekly schedule”. You can turn it on once “Required”, “Multiple responses”, “Start”, and “Due” are all set. A new round opens at the start time on each day you choose, and people submit once before the end time on the day you set. The end can be the same day or up to 14 days later. The target number of submissions fills itself in from the dates and days.
 

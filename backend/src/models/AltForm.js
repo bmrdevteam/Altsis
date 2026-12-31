@@ -12,6 +12,7 @@
  */
 import { quizSettingsFields } from "./quizSettingsFields.js";
 import { DISPLAY_CONDITION_OPERATORS } from "../constants/displayCondition.js";
+import { AI_USE_LEVELS, AI_USE_PLACES } from "../utils/formAiUse.js";
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 import { contentParts } from "./altFormContentParts.js";
@@ -262,6 +263,19 @@ const altFormSettingsSchema = mongoose.Schema(
     shareResponses: { type: Boolean, default: false },
     showOwnerFields: { type: Boolean, default: false },
     showOwnResponse: { type: Boolean, default: true },
+
+    /** 이 활동의 AI 사용 범위(utils/formAiUse.js). 정하지 않았으면 없다 */
+    aiUse: {
+      type: mongoose.Schema(
+        {
+          level: { type: String, enum: [...AI_USE_LEVELS], required: true },
+          can: { type: [{ type: String, enum: [...AI_USE_PLACES] }], default: undefined },
+          own: { type: String },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
   },
   { _id: false }
 );

@@ -138,3 +138,14 @@ test("할 일을 적지 않은 활동은 정해 둔 말을 보인다", async () 
   await open();
   expect(screen.getByText("이 활동은 AI 없이 합니다.")).toBeInTheDocument();
 });
+
+test("교사가 AI를 불허한 활동은 학교가 챗봇을 열어 두어도 할 일을 보이고 대화 없이 낸다", async () => {
+  mockPermission = { formChat: true };
+  mockForm.settings.aiUse = { level: "none" };
+  await open();
+  expect(screen.getByText("AI 불허")).toBeInTheDocument();
+  expect(screen.queryByText("챗봇 화면")).toBeNull();
+  expect(screen.getByText("AI 없이 하기")).toBeInTheDocument();
+  await submit();
+  expect(mockSubmit).toHaveBeenCalledTimes(1);
+});
