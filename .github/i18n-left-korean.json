@@ -301,6 +301,7 @@
       "frontend/src/pages/courses/courseAlterText.ts": "*",
       "frontend/src/pages/docs/serializeDocsForReview.ts": "*",
       "frontend/src/utils/alterActivitySnapshot.ts": "*",
+      "frontend/src/utils/archiveKeptFromAi.ts": "*",
       "frontend/src/utils/alterBoardPlace.ts": "*",
       "frontend/src/utils/alterCalendarSnapshot.ts": "*",
       "frontend/src/utils/alterChatSnapshot.ts": "*",

@@ -301,7 +301,7 @@ export interface EditorActions {
   selectCell: (position: CellPosition | null, blockId?: string) => void;
   selectCellRange: (range: CellRange | null) => void;
   startCellDrag: (position: CellPosition, blockId?: string) => void;
-  updateCellDrag: (position: CellPosition) => void;
+  updateCellDrag: (position: CellPosition, blockId: string) => void;
   endCellDrag: () => void;
   getSelectedCells: () => CellPosition[];
   updateSelectedCells: (blockId: string, data: Partial<CellData>) => void;
@@ -322,6 +322,8 @@ export interface EditorActions {
   dropDraggedBlock: () => void;
   endBlockDrag: () => void;
   duplicateBlock: (blockId: string) => void;
+  /** 「데이터 연결」 창의 저장. 칸과 표를 한 번에 바꿔 한 번에 되돌아간다. */
+  saveDataConnection: (cellData: Partial<CellData>, blockData: Partial<TableBlockData>) => void;
   updateBlockData: (blockId: string, data: Partial<BlockData>) => void;
 
   // Cell operations

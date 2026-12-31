@@ -102,6 +102,13 @@ describe("문서 화면", () => {
     expect(mockDocData).toHaveBeenCalledWith({ form: "f1", registration: "r2" });
   });
 
+  test("결과 알림으로 들어오면 그 양식과 학생의 발급본이 열린다(#2368)", async () => {
+    await show({ docTab: "issued", docForm: "f2", docStudent: "u-r2" });
+    await waitFor(() => expect(screen.getByText("발급본 목록")).toBeTruthy());
+    fireEvent.click(screen.getByText("실시간"));
+    await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f2", registration: "r2" }));
+  });
+
   test("학기 자료가 화면보다 늦게 와도 학생을 찾는다", async () => {
     mockLocalRegs = undefined;
     const season = await show();

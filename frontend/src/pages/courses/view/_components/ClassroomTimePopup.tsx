@@ -205,7 +205,6 @@ const Index = (props: Props) => {
           }}
           selectedValue={classroom} // 목록이 늦게 와도 지금 강의실이 골라져 있게(#2596)
           label={i18n.t("courses:room.pick")}
-          required
         />
       ) : (
         <Select

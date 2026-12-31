@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import RibbonButton from "components/editorRibbon/RibbonButton";
+import { useKeepInView } from "./hooks/useKeepInView";
 import { insertEditorTable } from "./insertEditorTable";
 import style from "./markdown.module.scss";
 
@@ -19,6 +20,8 @@ const TableSizeButton = ({ editor, open, onOpen }: Props) => {
   const [sizeHover, setSizeHover] = useState({ rows: 0, cols: 0 });
   const [sizeGrid, setSizeGrid] = useState({ rows: SIZE_GRID_START, cols: SIZE_GRID_START });
   const sizeMenuRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  useKeepInView(popoverRef, open && sizeGrid.cols);
 
   useEffect(() => {
     if (!open) return;
@@ -62,6 +65,7 @@ const TableSizeButton = ({ editor, open, onOpen }: Props) => {
       <RibbonButton icon="table" label={i18n.t("editor:c.table")} expanded={open} onClick={() => onOpen(!open)} />
       {open && (
         <div
+          ref={popoverRef}
           className={style.tableSizePopover}
           data-editor-popup
           onMouseDown={(event) => event.preventDefault()}

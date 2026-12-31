@@ -2,7 +2,6 @@ import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import Loading from "components/loading/Loading";
 import { useAuth } from "contexts/authContext";
-import EditorParser from "editor/EditorParser";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useDocIssueAPI from "hooks/useDocIssueAPI";
 import useRegisterAlterDocsReview from "hooks/useRegisterAlterDocsReview";
@@ -11,12 +10,14 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import style from "style/pages/docs/docs.module.scss";
 import { readIssueSettings } from "types/docIssues";
+import { keptFromAiLabels } from "utils/archiveKeptFromAi";
 import { isSchoolManager } from "utils/schoolManager";
 import ApprovalList from "./ApprovalList";
 import FormIssuePopup from "pages/admin/forms/FormIssuePopup";
 import DocNumberPopup from "./DocNumberPopup";
 import DocFormPick from "./DocFormPick";
 import DocFormSelector from "./DocFormSelector";
+import DocPaper from "./DocPaper";
 import { docTabAsked, docTabsFor, TDocTab } from "./docTabs";
 import DocsSettingsMenu from "./DocsSettingsMenu";
 import docStyle from "./docIssue.module.scss";
@@ -26,6 +27,7 @@ import RequestSheet from "./RequestSheet";
 import StudentPicker from "./StudentPicker";
 import { StudentOption, toStudentOption } from "./studentSearchOptions";
 import { getSelectedFormIds, saveSelectedFormIds } from "./selectedForms";
+import useAskedDoc from "./useAskedDoc";
 import useKeptForms from "./useKeptForms";
 
 /** 탭 줄에 바로 고르게 두는 최근 학생 수 */
@@ -53,11 +55,6 @@ function Docs() {
   /** 고른 학생(사람). 등록은 학기마다 다르므로 등록 대신 사람을 들고, 지금 학기의 등록은 아래에서 찾는다. */
   const [pickedUid, setPickedUid] = useState("");
   const [tab, setTab] = useState<TDocTab>(() => docTabAsked(location) || "live");
-  // 문서 화면을 보고 있을 때 알림이나 바로가기를 눌러도 그 탭으로 바뀐다.
-  useEffect(() => {
-    const asked = docTabAsked(location);
-    if (asked) setTab(asked);
-  }, [location]);
   const [approvalCount, setApprovalCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -94,6 +91,7 @@ function Docs() {
   };
 
   useRegisterAlterDocsReview({
+    keptLabels: keptFromAiLabels(currentSchool.formArchive),
     // 학생을 고르기 전에도 등록한다(학생이 없으면 훅이 '아직 고르지 않음'을 알린다).
     enabled: staff && !!formData && shownTab === "live",
     studentCount: students.length,
@@ -164,6 +162,8 @@ function Docs() {
       .catch(ALERT_ERROR);
   };
 
+  useAskedDoc({ location, forms: [...printForms, ...keptForms], ready: !loading, shown: formData?._id, onTab: setTab, onStudent: setPickedUid, onForm: loadForm });
+
   // 학생이 바뀌어 보관한 양식의 발급본이 없으면 쓰는 양식으로 돌아오고, 쓰는 양식이 하나도 없으면 남은 발급본을 연다.
   useEffect(() => {
     if (loading) return;
@@ -216,11 +216,7 @@ function Docs() {
     if (noForms) return <div className={docStyle.empty}>{i18n.t("pages:docs.noDocs")}</div>;
     // 학생을 고르기 전에는 고른 양식을 빈 채로 보인다.
     if (!rid) {
-      return (
-        <div className={style.paper}>
-          <EditorParser auth="view" data={formData} type="archive" />
-        </div>
-      );
+      return <DocPaper className={style.paper} auth="view" data={formData} />;
     }
     if (shownTab === "issued") {
       return formData?._id ? (
@@ -238,18 +234,16 @@ function Docs() {
     }
     if (liveLoading) return <Loading height={"calc(100vh - 55px)"} />;
     return (
-      <div className={style.paper}>
-        <EditorParser
-          auth={staff ? "edit" : "view"}
-          data={formData}
-          dbData={liveData}
-          defaultValues={filled.current}
-          onChange={(values) => {
-            filled.current = { ...values };
-          }}
-          type="archive"
-        />
-      </div>
+      <DocPaper
+        className={style.paper}
+        auth={staff ? "edit" : "view"}
+        data={formData}
+        dbData={liveData}
+        defaultValues={filled.current}
+        onChange={(values) => {
+          filled.current = { ...values };
+        }}
+      />
     );
   };
 

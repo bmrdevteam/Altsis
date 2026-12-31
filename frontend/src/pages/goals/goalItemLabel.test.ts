@@ -8,7 +8,7 @@ import {
   withItemIds,
 } from "utils/computeCourseSummaries";
 import { applyGoalTargets, buildStudentSections, buildTeacherSections, parseSummaryCurrent } from "./goalItemCatalog";
-import { goalItemLabel, goalItemValue, goalSectionLabel } from "./goalItemLabel";
+import { goalChipLabels, goalItemLabel, goalItemValue, goalSectionLabel } from "./goalItemLabel";
 
 afterEach(async () => {
   await i18n.changeLanguage("ko");
@@ -109,4 +109,15 @@ describe("목표 항목의 화면 이름", () => {
     expect(withTarget.value).toBe("3/10");
     expect(goalItemValue(withTarget.value)).toBe("3/10");
   });
+});
+
+test("사이드바에서 이름이 겹치는 항목에만 묶음 이름을 붙인다(#2633)", () => {
+  const labels = goalChipLabels([
+    { id: "created:총 학점", label: "총 학점" },
+    { id: "mentoring:총 학점", label: "총 학점" },
+    { id: "created:개설 수업", label: "개설 수업" },
+  ]);
+  expect(labels.get("created:총 학점")).toBe(`${goalSectionLabel("created")} · 총 학점`);
+  expect(labels.get("mentoring:총 학점")).toBe(`${goalSectionLabel("mentoring")} · 총 학점`);
+  expect(labels.get("created:개설 수업")).toBe("개설 수업");
 });

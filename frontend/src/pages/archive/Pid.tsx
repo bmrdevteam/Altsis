@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
+import { skipForAlter } from "utils/archiveKeptFromAi";
 import { isSchoolManager } from "utils/schoolManager";
 import _ from "lodash";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -59,6 +60,7 @@ const ArchiveField = () => {
   }
 
   const archiveForm = formArchive();
+  const keptFromAi = currentSchool.formArchive?.some((item) => item.label === _pid && item.keepFromAi === true) ?? false;
   const {
     keyword,
     setKeyword,
@@ -288,7 +290,7 @@ const ArchiveField = () => {
 
   return !isLoading ? (
     <>
-      <div className={style.section}>
+      <div className={style.section} {...skipForAlter(keptFromAi)}>
         <div className={style.title_row}>
           <div className={style.title}>{pid}</div>
           <div className={style.title_slot} ref={setToolbarSlot} />

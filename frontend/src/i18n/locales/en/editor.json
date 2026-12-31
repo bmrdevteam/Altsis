@@ -232,7 +232,8 @@
     "title": "Download as a Word document (.docx)",
     "busy": "Creating…",
     "unreachable": "Could not reach the server to create the file.",
-    "defaultName": "Document"
+    "defaultName": "Document",
+    "empty": "There is nothing to download yet. Write something first."
   },
   "yt": {
     "invalid": "Not a valid YouTube URL.",
@@ -465,6 +466,8 @@
     "rename": "Rename",
     "photo": "Photo",
     "confirmRemoveRepeatRow": "This row repeats data. Deleting it clears the repeat setting. Delete it?",
+    "tooBig": "The images are too large to save. Remove or shrink an image.",
+    "imageUnreadable": "This image can’t be opened.",
     "openError": "An error occurred while opening the form: {{message}}",
     "titleBeforeSave": "Enter a title before saving."
   },

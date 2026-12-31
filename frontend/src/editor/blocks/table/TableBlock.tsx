@@ -3,7 +3,7 @@ import style from "../../editor.module.scss";
 import useEditorStore from "../../store/useEditorStore";
 import { cellImageOf } from "../../functions/blockLook";
 import { coveredCells } from "../../functions/tableGrid";
-import { CellRange, TableBlockData } from "../../types";
+import { CellData, CellRange, TableBlockData } from "../../types";
 import CheckBoxCell from "./CheckBoxCell";
 import DataCell from "./DataCell";
 import FileCell from "./FileCell";
@@ -15,6 +15,13 @@ import TimeRangeCell from "./TimeRangeCell";
 import { caretEdges, editableRootOf } from "../../richText/caretEdges";
 
 type Props = { blockId: string; index: number };
+
+/** 줄 안에서 칸을 알아보는 이름. 자리 번호로 알아보면 줄이나 칸을 넣고 뺄 때 옆 칸의 입력기가 남의 글을 물려받는다. */
+const cellKeys = (row: (CellData | null | undefined)[]) =>
+  row.map((cell, i) => (cell?.id && row.findIndex((one) => one?.id === cell.id) === i ? cell.id : i));
+
+/** 방향키로 제 값을 바꾸는 칸(시간, 선택) */
+const usesArrows = (target: EventTarget) => target instanceof Element && target.matches('select, input:not([type="checkbox"])');
 
 const TableBlock = (props: Props) => {
   const block = useEditorStore((s) => s.blocks[props.index]);
@@ -139,6 +146,8 @@ const TableBlock = (props: Props) => {
     const pos = selectedCellPos;
     if (!pos || selectedBlockId !== props.blockId) return;
 
+    if (e.key.startsWith("Arrow") && usesArrows(e.target)) return;
+
     const { row, col } = pos;
     const currentIdx = visibleCells.findIndex((v) => v.row === row && v.col === col);
     if (currentIdx === -1) return;
@@ -251,6 +260,7 @@ const TableBlock = (props: Props) => {
         <tbody>
           {data.table !== undefined &&
             data.table.map((value: any, index: number) => {
+              const keys = cellKeys(value);
               return (
                 <tr key={index}>
                   {value.map((val: any, ind: number) => {
@@ -288,7 +298,7 @@ const TableBlock = (props: Props) => {
                     const isEditMode = mode === "edit";
                     return (
                       <Tag
-                        key={ind}
+                        key={keys[ind]}
                         id={val.id}
                         onClick={!isEditMode ? () => selectCell({ row: index, col: ind }, props.blockId) : undefined}
                         onMouseDown={isEditMode ? (e: React.MouseEvent) => {
@@ -297,7 +307,7 @@ const TableBlock = (props: Props) => {
                         onMouseEnter={isEditMode ? (e: React.MouseEvent) => {
                           if (useEditorStore.getState().isDraggingCells) {
                             e.preventDefault();
-                            updateCellDrag({ row: index, col: ind });
+                            updateCellDrag({ row: index, col: ind }, props.blockId);
                           }
                         } : undefined}
                         colSpan={val?.colSpan}

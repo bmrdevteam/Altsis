@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
+import { skipForAlter } from "utils/archiveKeptFromAi";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/archive.module.scss";
@@ -54,7 +55,7 @@ const ArchiveField = (props: Props) => {
     return (
       currentSchool.formArchive?.filter((val: any) => {
         return val.label === label;
-      })[0] ?? { authStudent: "undefined", fields: [] }
+      })[0] ?? { authStudent: "undefined", fields: [], keepFromAi: false }
     );
   }
 
@@ -68,7 +69,7 @@ const ArchiveField = (props: Props) => {
 
   return !isLoading ? (
     <>
-      <div className={style.section}>
+      <div className={style.section} {...skipForAlter(archive.keepFromAi === true)}>
         <div className={style.title_row}>
           <div className={style.title}>{title}</div>
           <div className={style.title_slot} ref={setToolbarSlot} />
