@@ -18,6 +18,7 @@ import {
 } from "../services/schedulerQueue.js";
 import { canManageSchoolCalendar } from "../utils/calendarAuth.js";
 import { assignableCalendar, resolvePlacement } from "../services/eventPlacement.js";
+import { parseQueryRange } from "../utils/calendarQueryRange.js";
 import { recurrenceSpans } from "../utils/calendarRecurrence.js";
 import {
   OCCURRENCE_ERRORS,
@@ -149,8 +150,11 @@ export const find = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("startDate") });
     }
 
-    const queryStart = new Date(startDate);
-    const queryEnd = new Date(endDate);
+    const range = parseQueryRange(startDate, endDate);
+    if (!range.ok) {
+      return res.status(400).send({ message: range.message });
+    }
+    const { start: queryStart, end: queryEnd } = range;
 
     const readable = await readableEventsFilter(req.user, { user: userId, scope });
     if (!readable.ok) {
