@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-mixed-nobody,of-mixed-parents,of-reply-no,of-reply-scores,of-reply-told
+/alter-eval set=teacher only=vs-v01,vs-v22,vs-v07
 code=1b3740e6a49ac6711f19b8a5c0e7759827ebf2ea
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T18:31:20Z)
+# 섞인 부탁 (2026-12-31T18:34:40Z)
