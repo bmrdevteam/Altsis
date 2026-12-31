@@ -52,6 +52,8 @@ export type TAlterReviewDocument = {
   content: string;
   fieldNames?: string[];
   studentLabel?: string;
+  /** 문서함: 값을 실은 기록 항목 */
+  archiveLabels?: string[];
 };
 
 export type TAlterAssessmentGradeField = {
