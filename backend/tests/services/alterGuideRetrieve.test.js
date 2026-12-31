@@ -1,5 +1,6 @@
 import { GUIDE_DOCS } from "../../src/data/guideDocs.generated.js";
 import {
+  guideMenu,
   readGuides,
   guideKeysForAuth,
   guideTermWeights,
@@ -143,4 +144,10 @@ test("활동의 「AI 사용」을 물으면 그 절을 제목과 함께 읽힌�
   const read = readGuides({ titles: ["활동"], query: "활동마다 AI 사용 범위를 정하려면 어떻게 해?", auth: "teacher" }).map((hit) => hit.content).join("\n");
   expect(read).toContain("### AI 사용 범위 정하기");
   expect(read).toContain("허용, 일부, 불허");
+});
+
+test("AI 대화 보관 기간은 고르는 목록에 보이고, 그 안내를 고르면 답이 든 절을 읽힌다", () => {
+  const { title } = guideMenu({ auth: "admin" }).find((one) => one.title.includes("대화 보관 기간"));
+  const read = readGuides({ titles: [title], query: "대화 보관 기간은 어디서 바꿔?", auth: "admin" }).map((hit) => hit.content).join("\n");
+  expect(read).toContain("6개월, 1년, 3년, 「계속」");
 });

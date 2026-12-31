@@ -25,6 +25,7 @@ import { routeTurn } from "../../routing/routeTurn.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { talkOf, withConversation } from "../../skills/screenDraft.js";
 import findMyForm from "../../tools/defs/findMyForm.tool.js";
+import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
 import { officialGuide } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
@@ -134,12 +135,20 @@ const PREPARE = "준비해";
 const REVISE = "고쳐";
 /** 「가정통신문, 회신서, 문자용 요약까지」의 「문자용」은 셋 가운데 하나의 꼴이다. 이만큼 길면 몇 편인지 판단하는 호출에 묻고, 한 편이면 짧은 글로 둔다. */
 const BUNDLE_CHARS = 80;
+/**
+ * 「이차방정식 쪽지시험 5문항. 20점 만점이고 15분.」처럼 써 달라는 동사 없이 서류 이름과 조건만 적은 말. 에이전트가 13 Alt에 했다(2026-12-31 papA1).
+ * 새 글을 시킨 말인지는 판단하는 호출이 가린다.
+ */
+const ORDER_CHARS = 20; // 「지난번 회의록」처럼 짧은 말에는 조건이 없다
+const ordersPaper = (message) =>
+  message.length >= ORDER_CHARS && Boolean(paperKindOf(message)) && !isQuestionOrComplaint(message) && !asksToChange(message) && !asksToAct(message) && !routeTurn({ message }).flags.showSaved;
 /** 모델을 부르지 않고 가를 수 있는 것. 맡길 수 있는 종류 이름, 아니면 "". */
 export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
   if (!plainDocTurn({ input, ctx }, message) || priorDocFromHistory(input.history, message)) return "";
   // 붙여 준 글을 다른 언어로도 써 달라는 말은 새로 쓰는 다른 언어 문서와 달리 바탕이 다 있다.
-  if (!(asksToWrite(message) || message.includes(PREPARE)) || !inKorean(message)) return givenText({ input, ctx }, message);
+  const writes = asksToWrite(message) || message.includes(PREPARE);
+  if (!inKorean(message) || (!writes && (givenText({ input, ctx }, message) || !ordersPaper(message)))) return givenText({ input, ctx }, message);
   const kind = paperKindOf(message);
   if (isBriefRequest(message) && !(kind && message.length >= BUNDLE_CHARS)) return "";
   // 조퇴·결석계 같은 신청은 문서로 써도 낼 수 없으니 기안·품의만 맡긴다.
