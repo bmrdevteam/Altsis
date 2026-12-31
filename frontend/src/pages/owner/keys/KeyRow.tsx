@@ -3,7 +3,7 @@ import { FormEvent, ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PanelButton, PanelIcon, PanelRow, Tone, panelStyle } from "components/panel/Panel";
 import { ALERT_ERROR } from "hooks/useAPIv2";
-import { formatLongDay } from "i18n/format";
+import { formatDayWith } from "i18n/format";
 import { TKeyBadge, TONES } from "./keyModel";
 import style from "./keys.module.scss";
 
@@ -33,7 +33,7 @@ type Props = {
 
 const shortDay = (key: string) => {
   const [year, month, day] = key.split("-").map(Number);
-  return formatLongDay({ year, month, day }, { month: "short", day: "numeric" });
+  return formatDayWith({ year, month, day }, { year: "numeric", month: "numeric", day: "numeric" });
 };
 
 const KeyRow = ({ icon, tone, name, badge, changeOn, site, inputs, open, onOpen, onSave, onChangeDay, children }: Props) => {
