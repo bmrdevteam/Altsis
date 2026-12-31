@@ -100,10 +100,17 @@ export const neededTokens = (n) => (n <= 2 ? n : Math.ceil(n * 0.6));
  * 질문과 맞는 자료인가. DB에서는 낱말 하나만 맞아도 가져오므로(libraryFilter의 $or) 여기서 거른다.
  * 2026-12-19 커넥터 실측: 「졸업 요건」에 「요건」이 없는 공문서 작성 매뉴얼이 「졸업장」 한 번으로 나왔다.
  * - 서로 다른 검색어가 neededTokens만큼 들어 있어야 한다.
+ * - 다만 제목의 낱말 절반 넘게(둘 이상)가 검색어에 있으면 그 자료를 찾는 것이다. 「교외 체험학습 승인 기준 기말고사 규정」처럼 자세히 찾을수록
+ *   없는 낱말이 늘어 「교외 체험학습 운영 규정」이 빠졌다(2026-12-31).
  * - 검색어가 하나면 제목에 있거나 본문에 두 번 이상 있어야 한다(지나가는 한 번은 그 자료의 주제가 아니다).
  */
+const titleAsked = (title, tokens) => {
+  const words = libraryQueryTokens(title);
+  const asked = words.filter((word) => tokens.some((token) => word.includes(token) || token.includes(word))).length;
+  return asked >= 2 && asked * 2 > words.length;
+};
 export const libraryRelevant = (item, tokens) => {
-  if (!tokens.length) return true;
+  if (!tokens.length || titleAsked(item?.title, tokens)) return true;
   const found = tokens.filter((token) => countIn(item?.title, token) + countIn(item?.content, token) > 0);
   if (found.length < neededTokens(tokens.length)) return false;
   if (tokens.length > 1) return true;
@@ -125,6 +132,13 @@ export const rankLibraryHits = (items, tokens, { limit = 6, chars = 1200, keep =
       excerpt: libraryExcerpt(item.content, tokens, { chars }),
       ...(keep ? { item } : {}),
     }));
+
+/** 맞는 자료가 없을 때 알려 줄, 제목에 검색어가 하나라도 있는 자료 이름. 이름을 보고 다시 찾게 한다. */
+export const nearTitles = (items, tokens, limit = 5) =>
+  (items || [])
+    .filter((item) => tokens.some((token) => countIn(item?.title, token) > 0))
+    .slice(0, limit)
+    .map((item) => clip(item.title, 80));
 
 // "6학점", "17 학점", "1.5학점": 규정의 숫자가 든 곳.
 const CREDIT_NUMBER = /\d+(?:\.\d+)?\s*학점/;

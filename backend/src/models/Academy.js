@@ -32,6 +32,7 @@ import { installAcademySecretHooks } from "./academySecrets.js";
  * @prop {boolean} boardEnabled=true - 보드 기능 활성화 상태
  * @prop {boolean} aiEnabled=false - AI 기능 활성화 상태
  * @prop {boolean} alterSchedulesEnabled=false - Alter 예약 실행(시간·이벤트). 기본은 꺼짐. owner만 켠다
+ * @prop {boolean} alterAgentEnabled=true - Alter 에이전트 모드. 끄면 챗봇과 화면 스킬만 쓴다. 아카데미 관리자도 바꾼다
  * @prop {boolean} webSearchEnabled=false - Alter 웹 검색. 기본은 꺼짐. owner만 켠다
  * @prop {boolean} imageGenEnabled=false - Alter 이미지 생성. 기본은 꺼짐. owner만 켜고 채팅만 쓴다
  * @prop {boolean} driveEnabled=false - 자료 드라이브(내 자료·보드 자료) 허용 (owner)
@@ -183,6 +184,7 @@ const academySchema = mongoose.Schema(
     chatEnabled: { type: Boolean, default: false },
     boardEnabled: { type: Boolean, default: true },
     aiEnabled: { type: Boolean, default: false },
+    alterAgentEnabled: { type: Boolean, default: true },
     alterSchedulesEnabled: { type: Boolean, default: false },
     alterEventTriggersEnabled: { type: Boolean, default: false },
     /** 외부 AI 클라이언트가 개인 접근 토큰으로 읽기 도구를 부르는 MCP 서버. 기본 꺼짐, 소유자만 켠다. */

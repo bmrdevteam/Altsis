@@ -14,6 +14,7 @@ import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardRead } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
+import { clip } from "../lib/compact.js";
 import { callController } from "../lib/controllerCall.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { resultLines } from "../lib/gradeSheet.js";
@@ -63,6 +64,13 @@ const statusLine = async (ctx, form, board) => {
 const gradingNote = (form, name = "") =>
   gradingMode(form) === "none" ? "" : `\n${name}채점 기준(응답과 상관없이 활동에 정해진 값):\n${gradingLines(form).join("\n")}`;
 
+/** 활동 안내문(「정기고사 기간에는 신청할 수 없습니다」). 신청을 받아 줄지 묻는 말의 답이 여기 적혀 있는데 응답만 주어, 규정을 찾지 못했다고 답했다(2026-12-31). */
+const GUIDE_CHARS = 400;
+const guideNote = (form) => {
+  const text = clip(String(form.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(), GUIDE_CHARS);
+  return text ? `\n활동 안내문: ${text}` : "";
+};
+
 export default defineTool({
   name: "read_form_responses", mcp: "off", studentData: true,
   label: "응답 정리",
@@ -99,7 +107,7 @@ export default defineTool({
       const where = `「${board?.name || "보드"}」 보드의 「${form.title}」${form.isDraft ? "(비공개)" : ""}`;
       const whereOf = { board: String(board?.name || "보드"), form: String(form.title) };
       // 「내 응답 고칠 수 있어?」를 설정 값으로 단정하게 응답 수정 규칙을 같이 싣는다(#1159 37R ⑤).
-      const status = `${form.isDraft ? "" : await statusLine(ctx, form, board)}\n${responseEditRule(form, undefined, ctx).line}`;
+      const status = `${form.isDraft ? "" : await statusLine(ctx, form, board)}\n${responseEditRule(form, undefined, ctx).line}${guideNote(form)}`;
       if (!rows.length) {
         // 응답이 없는 까닭이 비공개면 그 사실을 함께 준다(측정: "응답 없음"만 답해 다음 할 일이 빠졌다).
         const why = form.isDraft ? " 비공개 활동이라 학생에게 아직 보이지 않습니다. 공개는 사용자가 원할 때 change_setting(activity.visibility)으로 합니다." : "";
