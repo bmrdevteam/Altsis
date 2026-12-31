@@ -50,7 +50,8 @@ const statusLine = async (ctx, form, board) => {
     const missing = status.missingCount
       ? ` · 미제출 ${status.missingCount}명${status.missingNames?.length ? `: ${status.missingNames.join(", ")}${status.truncated ? " 외" : ""}` : ""}`
       : " · 미제출 없음";
-    return `\n제출 현황(대상 ${status.total}명): 제출 ${status.submittedCount}명${missing}.${extra ? ` ${extra}` : ""} 미응답자를 물었으면 이 명단을 그대로 답하세요.`;
+    const classes = Object.entries(status.missingByClass || {}).map(([name, names]) => `${name}: ${names.join(", ")}`).join(" / ");
+    return `\n제출 현황(대상 ${status.total}명): 제출 ${status.submittedCount}명${missing}.${classes ? ` 반별 미제출: ${classes}.` : ""}${extra ? ` ${extra}` : ""} 미응답자를 물었으면 이 명단을 그대로 답하세요.`;
   } catch (err) {
     logger.error(`alter read_form_responses status: ${err.message}`);
     return "";
