@@ -1,9 +1,12 @@
-/** Altsis 페이지의 주소. 안내 자리(/guide, 로그인한 화면에서는 /<학원>/<학교>/guide) 아래에 있다. */
-import { guideBaseFromPathname, guideHref } from "pages/guide/guidePath";
+/** Altsis 페이지의 주소. 로그인했든 아니든 늘 맨 앞 안내 자리(/guide) 아래에 있다. */
+import { GUIDE_DOC_QUERY, guideBaseFromPathname, guideHref } from "pages/guide/guidePath";
 import { TDocLink } from "./guideSections";
 
 export const ALTSIS_PAGES = ["features", "learn", "news", "start"] as const;
 export type TAltsisPage = (typeof ALTSIS_PAGES)[number];
+
+/** Altsis 페이지의 첫 주소 */
+export const ALTSIS_BASE = "/guide";
 
 export const pageHref = (base: string, page?: TAltsisPage, id = "") => `${base}${page ? `/${page}` : ""}${id ? `#${id}` : ""}`;
 
@@ -13,6 +16,10 @@ export const pageOfPath = (pathname: string): TAltsisPage | null | undefined => 
   const name = pathname.startsWith(base) ? pathname.slice(base.length).replace(/^\/+|\/+$/g, "") : "";
   return name ? ALTSIS_PAGES.find((page) => page === name) : null;
 };
+
+/** 앱의 메뉴 없이 따로 여는 Altsis 페이지의 주소인가. 문서를 가리키는 주소(?doc=)는 앱 안에서 연다 */
+export const isAltsisPageUrl = (pathname: string, search: string) =>
+  (pathname === ALTSIS_BASE || pathname.startsWith(`${ALTSIS_BASE}/`)) && !new URLSearchParams(search).has(GUIDE_DOC_QUERY);
 
 /** 문서 사이 링크를 화면 주소로: 강의와 기능은 그 쪽의 자리, 나머지는 안내 문서 */
 export const docLinkHref = (base: string, { path, id }: TDocLink) => {

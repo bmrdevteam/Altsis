@@ -181,10 +181,10 @@ export function rewriteGuideMarkdownLinks(
       if (!key) return full;
       const hashIndex = href.indexOf("#");
       const hash = hashIndex >= 0 ? href.slice(hashIndex) : "";
-      // 강의(learn)와 기능(features)은 문서가 아니라 Altsis 페이지의 그 자리에서 연다
+      // 강의(learn)와 기능(features)은 문서가 아니라 Altsis 페이지의 그 자리에서 연다. 그 페이지는 학교 안 주소에는 없다
       const page = /^(learn|features)\//.exec(key);
       const to = page
-        ? `${guideBase}/${page[1]}${hash}`
+        ? `/guide/${page[1]}${hash}`
         : guideHref(guideBase, key, hash);
       return `${prefix}[${text}](${to})`;
     }
