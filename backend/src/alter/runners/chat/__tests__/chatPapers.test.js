@@ -27,6 +27,12 @@ describe("챗봇이 문서 스킬에 맡기는 말(#2847 130묶음)", () => {
     expect(asked("5권으로 바꿔 줘")).toBe(false);
   });
 
+  test("고칠 것이 없다는 답도 문서 스킬의 답이다(#3223 135묶음)", async () => {
+    const prepared = { input: { message: "연체료 줄을 빼 줘", history }, ctx: { pageContext: calendar, user: { _id: "u" } } };
+    const complete = async () => ({ text: "<<<NONE>>>\n문서에 연체료 줄은 없습니다.", usage });
+    expect(await writePaper({ prepared, skillGate: {}, complete })).toMatchObject({ made: { text: "문서에 연체료 줄은 없습니다." }, toAgent: false });
+  });
+
   test("새 문서를 시킨 말이 아니라고 하면 쓰지 않고 쓴 양만 남긴다", async () => {
     const prepared = { input: { message: "중2 이차방정식 쪽지시험 5문항. 20점 만점이고 15분.", history: [] }, ctx: { pageContext: calendar } };
     const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
