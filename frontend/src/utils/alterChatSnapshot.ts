@@ -1,4 +1,5 @@
 /** Alter chat용 페이지 데이터 스냅샷 유틸: 페이지에 이미 로드된 데이터만 요약·길이 제한해 서버로 보낸다. */
+import { screenClock, screenDateOnlyKey, screenDayKey } from "i18n/schoolTime";
 import { localDateTimeText } from "utils/localDateText";
 import { summarizeFileCellValue } from "editor/functions/fileCell";
 import {
@@ -369,6 +370,14 @@ const eventOverlapsRange = (
   return eStart <= endBound && eEnd >= startBound;
 };
 
+/** 일정의 시작·끝을 화면에 보이는 날짜와 시각으로 적는다. 저장된 UTC 글을 그대로 보내 Alter가 종일 일정을 「09:00」으로 읽었다(2026-12-31 피클 132묶음). */
+const eventTimeText = (e: any, raw: unknown): string => {
+  if (!raw) return "";
+  const at = new Date(raw as string);
+  if (!Number.isFinite(at.getTime())) return String(raw).slice(0, 32);
+  return e?.isAllDay ? `${screenDateOnlyKey(at)} 종일` : `${screenDayKey(at)} ${screenClock(at)}`;
+};
+
 /**
  * 캘린더 이벤트 목록 → chat 스냅샷
  * @description 가시 기간으로 거른 뒤 수업(enrollment/syllabus)을 앞에 두고 상한을 적용한다.
@@ -397,10 +406,10 @@ export const buildCalendarEventsChatSnapshot = (
 
   const items = visible.map((e) => {
     const fields: Record<string, string> = {};
-    if (e?.startDate || e?.start)
-      fields["시작"] = String(e.startDate || e.start).slice(0, 32);
-    if (e?.endDate || e?.end)
-      fields["종료"] = String(e.endDate || e.end).slice(0, 32);
+    const start = eventTimeText(e, e?.startDate || e?.start);
+    const end = eventTimeText(e, e?.endDate || e?.end);
+    if (start) fields["시작"] = start;
+    if (end) fields["종료"] = end;
     if (e?.scope) fields["범위"] = String(e.scope);
     if (e?.sourceType) fields["출처"] = String(e.sourceType);
     if (e?.description)
@@ -413,7 +422,7 @@ export const buildCalendarEventsChatSnapshot = (
   const range = opts.rangeLabel ? ` · ${opts.rangeLabel}` : "";
   return finalizeChatSnapshot(
     {
-      summary: `${opts.label || "캘린더"}${range} — 가시 일정 ${visible.length}건`,
+      summary: `${opts.label || "캘린더"}${range} — 가시 일정 ${visible.length}건. 달력의 일정만 있고 할 일·결재·과제는 들어 있지 않음`,
       items,
       totalCount: visible.length,
     },

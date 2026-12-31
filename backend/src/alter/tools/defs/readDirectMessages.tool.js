@@ -22,6 +22,8 @@ const DAYS_MAX = 366;
 const ONLY_DIRECT = "1:1 채팅만 읽습니다. 단체방과 보드 채팅은 읽지 않습니다.";
 const NOT_MARKED = "읽음 표시는 바꾸지 않았습니다. 상대 화면에는 아직 읽지 않은 것으로 보입니다.";
 
+/** 답장에 「내일 오전까지 확정해 알려 드리겠습니다」처럼 사용자가 하지 않은 약속을 넣었다(2026-12-31 측정 dm-reply). */
+const REPLY_RULE = "답장을 쓰면 사용자가 정한 뜻과 메시지에 있는 사실만 적고, 사용자가 말하지 않은 약속·기한·사정·생각은 넣지 않습니다.";
 const personLabel = (one) => `${one.userName}(${one.userId})`;
 
 const lineOf = (row, ctx) => {
@@ -107,7 +109,7 @@ export default defineTool({
       : readLine(`${args.unread ? "안 읽은 " : ""}1:1 메시지 ${total}개.`, args.unread ? "read.dmUnread" : "read.dmAll", { n: total });
     const cut = shown < total ? ` 아래는 가장 최근 ${shown}개이고 나머지 ${total - shown}개는 보지 않았습니다.` : "";
     return {
-      summary: `${head}${cut} ${NOT_MARKED} ${ONLY_DIRECT}\n${text}`,
+      summary: `${head}${cut} ${NOT_MARKED} ${ONLY_DIRECT} ${REPLY_RULE}\n${text}`,
       count: total,
       auditQuery: `1:1 메시지 ${shown}개`,
     };

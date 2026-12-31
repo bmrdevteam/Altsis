@@ -83,7 +83,7 @@ import {
   withAlterSafety,
   buildAlterChatPageContext,
   buildAlterChatPageData,
-  answerWithGuides, chatGuideNote, retrieveAlterGuide,
+  answerWithGuides, chatGuideNote, chatNowNote, retrieveAlterGuide,
   buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
@@ -5672,8 +5672,9 @@ export const runAlterSkill = async ({
   }
   const guideReader = { auth: user?.auth, isSchoolManager: isSchoolManager(user, school?._id) };
   const linksOf = (hits) => buildAlterGuideLinks(hits, { user, school, registration, message, closest: true });
+  const nowNote = chatNowNote({ academy });
   const systemWith = (hits, picked = true) => // picked: 챗봇이 고른 안내를 실은 지시. 다시 고르라는 목록은 뺀다
-    buildAlterChatSystem(
+    `${buildAlterChatSystem(
       { ...chatPromptPack, references: chatReferences },
       context,
       boardTitle,
@@ -5681,7 +5682,7 @@ export const runAlterSkill = async ({
       withRecordItems(hits, { school, registration, manager: guideReader.isSchoolManager }).map((h) => ({ title: h.title, content: h.content })),
       chatIsTeacher ? "staff" : "student",
       picked ? "" : chatGuideNote(guideReader)
-    );
+    )}\n\n${nowNote}`;
   const guideHits = detectAlterHowtoIntent(message) ? retrieveAlterGuide({ query: message, ...guideReader }) : [];
   let links = linksOf(guideHits);
   const systemInstruction = systemWith(guideHits, false);

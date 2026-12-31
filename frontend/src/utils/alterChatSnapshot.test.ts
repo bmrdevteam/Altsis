@@ -1,3 +1,4 @@
+import { screenClock, screenDateOnlyKey, screenDayKey } from "i18n/schoolTime";
 import {
   ALTER_CHAT_SNAPSHOT_LIMITS,
   ALTER_CHAT_SNAPSHOT_PROFILES,
@@ -239,6 +240,18 @@ describe("alterChatSnapshot", () => {
     const lunchIdx = titles.indexOf("점심 시간");
     expect(classIdx).toBeGreaterThanOrEqual(0);
     if (lunchIdx >= 0) expect(classIdx).toBeLessThan(lunchIdx);
+  });
+
+  test("일정의 날짜와 시각을 화면에 보이는 대로 싣는다 (종일은 종일로)", () => {
+    const snap = buildCalendarEventsChatSnapshot([
+      { title: "안전 점검", start: "2026-12-29T00:00:00.000Z", end: "2026-12-31T00:00:00.000Z", isAllDay: true },
+      { title: "협의회", start: "2026-12-30T06:00:00.000Z", end: "2026-12-30T07:30:00.000Z" },
+    ]);
+    const [allDay, timed] = snap.items || [];
+    expect(allDay.fields).toEqual({ 시작: `${screenDateOnlyKey("2026-12-29T00:00:00.000Z")} 종일`, 종료: `${screenDateOnlyKey("2026-12-31T00:00:00.000Z")} 종일` });
+    expect(timed.fields?.["시작"]).toBe(`${screenDayKey("2026-12-30T06:00:00.000Z")} ${screenClock("2026-12-30T06:00:00.000Z")}`);
+    expect(JSON.stringify(snap.items)).not.toContain("T00:00");
+    expect(snap.summary).toContain("할 일·결재·과제는 들어 있지 않음");
   });
 
   test("buildSyllabusViewChatSnapshot puts chosen select values with their labels (#728)", () => {

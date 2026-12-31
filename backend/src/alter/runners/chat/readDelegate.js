@@ -9,6 +9,7 @@ import { heardText } from "../../agent/historyText.js";
 import { depsForMode } from "../../agent/runAlterAgent.js";
 import { newTurnFacts } from "../../agent/turnTools.js";
 import { requestLanguage } from "../../core/docContracts.js";
+import { calendarLines } from "../../core/koDates.js";
 import { openCardOf } from "../../core/openCard.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { asksAboutScreen } from "../../core/turnImages.js";
@@ -179,11 +180,12 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
   const { ctx, input } = prepared;
   const facts = newTurnFacts(reads.tools);
   const at = { ...ctx, turnFacts: facts, message: input.message, userMessage: input.message, mode: "chat", skillGate };
-  const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
+  const now = ctx.now ? new Date(ctx.now) : new Date();
+  const today = dayKey(now, zoneOf(ctx));
   const talk = heardText(input.history).slice(-TALK_CHARS);
   const names = reads.names || [];
   const opening = [
-    `오늘: ${today} (${DAYS[weekdayOf(today)]})`,
+    `오늘: ${today} (${DAYS[weekdayOf(today)]})\n${calendarLines(now, { zone: zoneOf(ctx) })}`, // 「이번 주」를 캘린더 화면과 같은 일~토로 읽는다(133묶음)
     talk && dataBlock("earlier_talk", talk),
     turnFactsFor(prepared),
     names.length ? dataBlock("activities", names.join("\n")) : "",
