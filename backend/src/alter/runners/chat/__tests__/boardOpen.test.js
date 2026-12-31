@@ -80,6 +80,8 @@ test.each([
   ["테마 설정 화면 열어 줘", "/settings?tab=theme"],
   ["설정 알림 탭 열어 줘", "/settings?tab=notification"],
   ["목표 화면 열어 줘", "/goals"],
+  ["시간표 탭으로 이동해 줘", "/courses#timetable"],
+  ["결재 탭으로 이동해 줘", "/docs#approvals"],
 ])("이름이 같은 화면을 모델 없이 연다: %s", async (message, path) => {
   const { out, generate } = await ask(message);
   expect(generate).not.toHaveBeenCalled();

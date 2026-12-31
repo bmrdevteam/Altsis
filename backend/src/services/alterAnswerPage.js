@@ -19,6 +19,9 @@ const SCREENS = {
   "수업›강의실 현황": { path: "/courses/classrooms" },
   "보드›할 일": { path: "/boards#todos" },
   "보드›드라이브": { path: DRIVE_PATH },
+  "문서›결재": { path: "/docs#approvals", open: ({ registration }) => registration?.role === "teacher", tabOnly: true },
+  "양식›시간표": { path: "/forms#시간표" },
+  "양식›강의계획서": { path: "/forms#강의계획서" },
   "양식›출력 양식": { path: "/forms#출력" },
   "양식›출력": { path: "/forms#출력" },
   "설정›사용자 정보": { path: "/settings" },
@@ -45,28 +48,39 @@ export const answerPage = (text, who = {}) => {
 };
 
 const squash = (text) => String(text || "").replace(/[^\p{L}\p{N}]+/gu, "");
+/** 그 이름으로 부를 수 있는 자리들. 「시간표」처럼 두 메뉴에 있는 이름이면 둘 다. 결재는 보드의 할 일에도 있어, 「결재 화면」은 정하지 않고 「결재 탭」만 문서의 탭이다. */
+const placesOf = (wanted, tab) =>
+  Object.keys(SCREENS).filter((key) => {
+    const [menu, name] = key.split(STEP).map(squash);
+    return (wanted === name && (tab || !SCREENS[key].tabOnly)) || wanted === menu + name || wanted === name + menu;
+  });
+
 /**
  * 사람이 부른 이름과 같은 화면. 「수강 현황」·「수업 수강 현황」·「테마 설정」은 메뉴 안의 탭이고 「양식」은 메뉴 자체다.
  * 안내를 읽혀 고르게 하면 「수강 현황 화면 열어 줘」에 목표 안내의 같은 이름 줄을 읽고 목표 화면을 열었다(#3223 121묶음).
+ * @param {{ tab?: boolean }} [asked] tab: 「○○ 탭」이라고 불렀다
  * @returns {{ kind: "page", title: string, path: string } | null} 이름이 꼭 같은 화면이 없거나 이 사람이 열 수 없으면 null
  */
-export const pageNamed = (name, who = {}) => {
+export const pageNamed = (name, who = {}, { tab = false } = {}) => {
   const wanted = squash(name);
   if (!wanted) return null;
-  const said = Object.keys(SCREENS).find((key) => {
-    const [menu, tab] = key.split(STEP).map(squash);
-    return wanted === tab || wanted === menu + tab || wanted === tab + menu;
-  });
-  if (said) return linkTo(said, who);
+  const places = placesOf(wanted, tab);
+  if (places.length) return places.map((said) => linkTo(said, who)).find(Boolean) || null;
   const menu = Object.values(GUIDE_LINK_MAP).find((page) => page.pagePath && squash(page.pageTitle) === wanted);
   return menu && canSeePage(menu.pagePath, who) ? { kind: "page", title: menu.pageTitle, path: menu.pagePath } : null;
+};
+
+/** 그 이름의 화면이 있는데 이 사람에게는 닫혀 있으면 그 길(「수업 › 수강 신청」). 안내 하나만 읽은 답이 「그런 화면은 없다」고 하지 않게 알려 준다(#3223 123묶음). */
+export const closedPlace = (name, who = {}) => {
+  const places = placesOf(squash(name), true);
+  return places.length && !places.some((said) => linkTo(said, who)) ? places[0].split(STEP).join(` ${STEP} `) : "";
 };
 
 /** 길을 「›」로 잇지 않고 「보드의 드라이브 탭」처럼 말한 답: 안내가 정한 화면에 있는 탭을 처음 말한 것이 가리킨다(#3223 119묶음). */
 const TABS = {
   "/boards": { "드라이브 탭": DRIVE_PATH, "할 일 탭": "/boards#todos" },
-  "/forms": { "출력 양식 탭": "/forms#출력", "출력 탭": "/forms#출력", "강의계획서 탭": "/forms#강의계획서" },
-  "/courses": { "담당 수업 탭": "/courses#mentoring", "수강 현황 탭": "/courses#enrolled", "개설 수업 탭": "/courses#created" },
+  "/forms": { "출력 양식 탭": "/forms#출력", "출력 탭": "/forms#출력", "강의계획서 탭": "/forms#강의계획서", "시간표 탭": "/forms#시간표" },
+  "/courses": { "담당 수업 탭": "/courses#mentoring", "수강 현황 탭": "/courses#enrolled", "개설 수업 탭": "/courses#created", "시간표 탭": "/courses#timetable" },
 };
 const onTab = (text, link, who) => {
   const plain = String(text || "").replace(/[*「」]/g, "");
