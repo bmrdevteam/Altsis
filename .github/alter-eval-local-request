@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-head-tag,of-rules-bare,of-date-weekday
-code=d10e1fdb8c18d40df322b32074013a84dc406a93
+/alter-eval set=office only=of-paper-hint-all,of-paper-two-readers,of-reply-two,of-reply-student,of-reply-no
+code=5f4dd83fa1091e8b70252f61db716f61ad5f8a88
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T23:51:49Z)
+# 섞인 부탁 (2026-12-31T23:56:44Z)
