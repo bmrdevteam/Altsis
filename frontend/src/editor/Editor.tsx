@@ -16,6 +16,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import useNarrow from "hooks/useNarrow";
 import InlineToolbar from "./layout/InlineToolbar";
 import EditorToast from "./layout/EditorToast";
+import SaveConflictPopup from "./layout/SaveConflictPopup";
 
 type Props = { id: string };
 
@@ -89,6 +90,7 @@ function Editor(props: Props) {
       </div>
       {mode === "edit" && <InlineToolbar />}
       <EditorToast />
+      <SaveConflictPopup />
     </div>
   );
 }

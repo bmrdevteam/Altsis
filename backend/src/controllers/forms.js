@@ -12,6 +12,7 @@ import {
 } from "../messages/index.js";
 import { Form } from "../models/index.js";
 import { copyAdminForm } from "../services/adminFormTransfer.js";
+import { SAVED_ELSEWHERE, readFormForEdit, saveFormContent } from "../services/formContent.js";
 import {
   PERMISSION_VIEW_ROLES,
   getUserRole,
@@ -109,6 +110,8 @@ export const create = async (req, res) => {
  * @param {Object} req.user - "admin"|"manager"
  *
  * @param {Object} req.body
+ * @param {string?} req.body.title
+ * @param {Object[]?} req.body.data - 저장된 본문 대신 이 본문으로 사본을 만든다(먼저 저장한 사람이 있을 때 편집기가 쓴다)
  *
  * @param {Object} res
  * @param {Object} res.form - copied form
@@ -125,7 +128,8 @@ export const copy = async (req, res) => {
     }
 
     /* create and save document */
-    const form = await copyAdminForm(req.user.academyId, formToCopy, req.user);
+    const original = Array.isArray(req.body?.data) ? { type: formToCopy.type, title: req.body.title || formToCopy.title, data: req.body.data } : formToCopy;
+    const form = await copyAdminForm(req.user.academyId, original, req.user);
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
@@ -169,6 +173,8 @@ export const copy = async (req, res) => {
  *
  * @param {Object} req.user
  *
+ * @param {"true"?} req.query.contentTag - 편집기가 연다. 저장할 때 겹침을 가리는 내용 표(form.contentTag)를 함께 준다
+ *
  * @param {Object} res
  * @param {Object} res.form
  *
@@ -191,6 +197,9 @@ export const find = async (req, res) => {
         }
       }
 
+      if (req.query.contentTag === "true") {
+        return res.status(200).send({ form: await readFormForEdit(req.user.academyId, form) });
+      }
       return res.status(200).send({ form });
     }
 
@@ -236,9 +245,15 @@ export const find = async (req, res) => {
  * @param {Object} req.body
  * @param {string} req.body.title
  * @param {Object[]} req.body.data
+ * @param {string?} req.body.baseTag - 고치기 시작한 내용의 표(RForm의 contentTag). 그사이 내용이 바뀌었으면 저장하지 않는다
  *
  * @param {Object} res
- * @param {Object} res.form - updated form
+ * @param {Object} res.form - updated form (contentTag 포함)
+ *
+ * @throws {}
+ * | status | message              | description |
+ * | :----- | :------------------- | :---------- |
+ * | 409    | FORM_SAVED_ELSEWHERE | 다른 사람이 먼저 저장했다 { userName?, savedAt, contentTag } |
  *
  *
  */
@@ -250,14 +265,15 @@ export const update = async (req, res) => {
       }
     }
 
-    const form = await Form(req.user.academyId).findById(req.params._id);
-    if (!form) {
-      return res.status(404).send({ message: __NOT_FOUND("field") });
-    }
-
-    form["title"] = req.body.title;
-    form["data"] = req.body.data;
-    await form.save();
+    const { form, conflict } = await saveFormContent({
+      academyId: req.user.academyId,
+      formId: req.params._id,
+      content: req.body,
+      baseTag: req.body.baseTag,
+      user: req.user,
+    });
+    if (conflict) return res.status(409).send({ message: SAVED_ELSEWHERE, ...conflict });
+    if (!form) return res.status(404).send({ message: __NOT_FOUND("form") });
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);

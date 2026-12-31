@@ -8,16 +8,9 @@ import { createDefaultChartData } from "../functions/chartData";
 import { insertColumnAt, insertRowAt, removeColumnAt, removeRowAt, setSpanAt } from "../functions/tableGrid";
 import { repeatAfterRowChange } from "../parser/tableRepeat";
 import { BlockType, CellData, CellPosition, EditorBlock, EditorStore, FormType, TableBlockData } from "../types";
+import { contentFingerprint, createSaveActions } from "./saveActions";
 
 const generateId = useGenerateId;
-
-/**
- * Serialized title + blocks. Used both as an undo snapshot and to compare
- * against the last save, so "dirty" is one string comparison.
- */
-function contentFingerprint(title: string, blocks: EditorBlock[]) {
-  return JSON.stringify({ title, blocks });
-}
 
 function parseSnapshot(snapshot: string): {
   title: string;
@@ -127,6 +120,8 @@ const useEditorStore = create<EditorStore>()(
     isDirty: false,
     externalRevision: 0,
     lastSavedAt: null,
+    contentTag: undefined,
+    saveConflict: null,
     toast: null,
 
     // ========== Initialization ==========
@@ -139,6 +134,8 @@ const useEditorStore = create<EditorStore>()(
         state.blocks = [];
         state.savedFingerprint = "";
         state.isSaving = false;
+        state.contentTag = undefined;
+        state.saveConflict = null;
         state.isLoading = true;
         state.mode = "edit";
         state.selectedBlockId = null;
@@ -153,7 +150,7 @@ const useEditorStore = create<EditorStore>()(
         state.toast = null;
       });
       try {
-        const { form } = await FormAPI.RForm({ params: { _id: formId } });
+        const { form } = await FormAPI.RForm({ params: { _id: formId }, query: { contentTag: "true" } });
         if (loadingFormId !== formId) return true;
         const blocks =
           Array.isArray(form.data) && form.data[0]?.id !== undefined
@@ -172,6 +169,7 @@ const useEditorStore = create<EditorStore>()(
           state.title = title;
           state.formType = form.type || "other";
           state.blocks = blocks;
+          state.contentTag = form.contentTag;
           state.isLoading = false;
           state.history = [contentFingerprint(title, blocks)];
           state.future = [];
@@ -194,43 +192,7 @@ const useEditorStore = create<EditorStore>()(
       }
     },
 
-    saveForm: async (FormAPI: any) => {
-      const { formId, title, blocks, isSaving } = get();
-      if (isSaving) return;
-
-      const trimmedTitle = title.trim();
-      if (!trimmedTitle) {
-        get().showToast(i18n.t("editor:form.titleBeforeSave"), "error");
-        return;
-      }
-
-      set((state) => {
-        state.isSaving = true;
-        if (state.title !== trimmedTitle) {
-          state.title = trimmedTitle;
-        }
-      });
-
-      try {
-        const saved = await FormAPI.UForm({
-          params: { _id: formId },
-          data: {
-            title: trimmedTitle,
-            data: blocks,
-          },
-        });
-        if (saved === false) return; // 사본을 올리지 않고 돌아왔다(editorSource)
-        if (get().formId !== formId) return; // 저장하는 사이 다른 양식을 열었다
-        get().markSaved(contentFingerprint(trimmedTitle, blocks));
-      } catch (err) {
-        console.error("Failed to save form:", err);
-        ALERT_ERROR(err);
-      } finally {
-        set((state) => {
-          if (state.formId === formId) state.isSaving = false;
-        });
-      }
-    },
+    ...createSaveActions(set, get),
 
     showToast: (message, type = "success") => {
       set((state) => {
@@ -241,14 +203,6 @@ const useEditorStore = create<EditorStore>()(
     clearToast: () => {
       set((state) => {
         state.toast = null;
-      });
-    },
-
-    markSaved: (sent) => {
-      set((state) => {
-        state.savedFingerprint = sent;
-        state.isDirty = contentFingerprint(state.title, state.blocks) !== sent;
-        state.lastSavedAt = Date.now();
       });
     },
 

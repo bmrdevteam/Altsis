@@ -207,6 +207,9 @@ export interface CellRange {
   end: CellPosition;
 }
 
+/** 서버가 알려 준, 먼저 저장한 사람과 때 */
+export type SaveConflict = { contentTag: string; savedAt?: string; userName?: string };
+
 export interface EditorState {
   // Metadata
   formId: string;
@@ -255,6 +258,10 @@ export interface EditorState {
   externalRevision: number;
   /** When this session last saved successfully (ms epoch); null if not yet */
   lastSavedAt: number | null;
+  /** 고치기 시작한 내용의 표. 저장할 때 보내 그사이 다른 사람이 저장했는지 가린다. */
+  contentTag: string | undefined;
+  /** 다른 사람이 먼저 저장해 멈춘 저장. 없으면 null */
+  saveConflict: SaveConflict | null;
   /** Non-blocking editor feedback */
   toast: { message: string; type: "success" | "error" } | null;
 }
@@ -264,6 +271,11 @@ export interface EditorActions {
   /** 양식을 연다. 열지 못했으면 false. */
   loadForm: (formId: string, FormAPI: any) => Promise<boolean>;
   saveForm: (FormAPI: any) => Promise<void>;
+  /** 먼저 저장한 사람의 내용을 덮고 저장한다. */
+  overwriteSaved: (FormAPI: any) => Promise<void>;
+  /** 고치던 내용을 사본으로 저장하고 사본의 id를 준다. 못 했으면 null. */
+  saveAsCopy: (FormAPI: any) => Promise<string | null>;
+  clearSaveConflict: () => void;
 
   // Title
   setTitle: (title: string) => void;
@@ -280,7 +292,7 @@ export interface EditorActions {
   showToast: (message: string, type?: "success" | "error") => void;
   clearToast: () => void;
   /** 저장했다고 적는다. sent는 서버에 보낸 내용이라, 그 뒤에 쓴 것이 있으면 「저장 안 함」으로 남는다. */
-  markSaved: (sent: string) => void;
+  markSaved: (sent: string, contentTag?: string) => void;
   markDirty: () => void;
   getIsDirty: () => boolean;
 
