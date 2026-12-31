@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-letter-number,of-minutes-talk,of-reply-claim
+/alter-eval set=teacher only=vs-v08,vs-v10
 code=792a95cf9a9a1a8e38ad51c4a999877199b839a9
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T22:13:18Z)
+# 섞인 부탁 (2026-12-31T22:17:20Z)
