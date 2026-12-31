@@ -53,6 +53,9 @@ const WRITTEN = ["form", "evaluation", "board"];
 const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
 const RECORD_FAMILY = "record";
 const RECORD = "기록";
+const DIRECT = "1:1";
+/** 「안 읽은 1:1 메시지 정리해 줘」는 글을 쓰는 일이 아니라 읽어 달라는 말이다. 읽기를 켠 학교에서만 그렇다. */
+const readsDirect = (message, skillGate) => message.includes(DIRECT) && allowListedTool(readDirectMessages, skillGate);
 const DAYS = "일월화수목금토";
 /** 「내일 일정 겹치는 거 있어?」처럼 날을 묻는 짧은 말. 긴 말의 날짜는 글감에 든 것일 때가 많다. */
 const DAY_ASK_CHARS = 60;
@@ -127,7 +130,7 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   // 바꾸라는 말 목록은 저장을 막지 않으려고 넓다. 「파일 열어서 알려 줘」「댓글 달린 글 보여 줘」까지 걸려, 보여 달라는 말이면 스킬이 보고 가른다.
   if (!doc && (message.includes(REMIND) || (!flags.showSaved && asksToAct(asked)))) return null;
   if (!doc && !readsRecords && !families.every((one) => BESIDE.includes(one))) return null;
-  if (!doc && asksToWrite(message) && !flags.showSaved && families.some((one) => WRITTEN.includes(one))) return null; // 세특이나 안내문을 쓰는 일
+  if (!doc && asksToWrite(message) && !flags.showSaved && !readsDirect(message, skillGate) && families.some((one) => WRITTEN.includes(one))) return null; // 세특이나 안내문을 쓰는 일
   const deps = depsForMode("chat", ctx);
   const tools = TOOLS.filter((tool) => allowListedTool(tool, skillGate) && (tool !== readMaterials || deps.driveEnabled) && (tool !== searchSchoolUsers || canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school)));
   if (!tools.includes(getCourseEvaluations) || !tools.includes(readFormResponses)) return null;
