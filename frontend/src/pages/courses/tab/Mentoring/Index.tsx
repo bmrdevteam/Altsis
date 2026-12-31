@@ -34,6 +34,7 @@ import { useLocation, useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
+import { seasonStatus } from "utils/seasonStatus";
 import { printPage } from "utils/printArea";
 import {
   buildMentorEvaluationColumns,
@@ -83,7 +84,7 @@ import CourseMetaInfo, { ConfirmedStatus } from "pages/courses/view/CourseMetaIn
 import CourseCoverImage, {
   courseColorStyle,
 } from "pages/courses/view/CourseCoverImage";
-import { TFormEvaluation } from "types/seasons";
+import { TFormEvaluation, TSeason } from "types/seasons";
 import {
   applyEvaluationCsvToEnrollments,
   buildEvaluationCsv,
@@ -106,12 +107,15 @@ type Props = {};
 const CoursePid = (props: Props) => {
   const { pid } = useParams<"pid">();
   const { currentSeason, currentUser, currentRegistration, currentSchool } = useAuth();
+  const seasonState = seasonStatus(currentRegistration, currentSeason);
   const { SeasonAPI, SyllabusAPI, EnrollmentAPI } = useAPIv2();
   const navigate = useAppNavigate();
   const location = useLocation();
 
   const [isLoadingSyllabus, setIsLoadingSyllabus] = useState<boolean>(false);
   const [syllabus, setSyllabus] = useState<any>();
+  /** 이 수업의 학기. 학기 등록이 없는 관리자도 양식과 교과 이름을 볼 수 있게 수업에서 읽는다. */
+  const [courseSeason, setCourseSeason] = useState<TSeason>();
 
   const [confirmedStatus, setConfirmedStatus] =
     useState<ConfirmedStatus>("notConfirmed");
@@ -365,12 +369,13 @@ const CoursePid = (props: Props) => {
 
   const formEvaluationForAlter: TFormEvaluation = resolveFormEvaluation(
     currentRegistration?.formEvaluation as TFormEvaluation,
-    currentSeason?.formEvaluation
+    courseSeason?.formEvaluation
   );
-  const canEditEvaluation =
-    !!isMentor &&
-    (!!currentRegistration?.permissionEvaluationV2 ||
-      isSchoolManager(currentUser, syllabus?.school || currentSchool?._id));
+  /** 서버(evaluationAccess)와 같이 그 학기에 등록한 사람만 고친다 */
+  const mayEditEvaluation = (course: any) =>
+    !!currentRegistration &&
+    (!!currentRegistration.permissionEvaluationV2 || isSchoolManager(currentUser, course?.school || currentSchool?._id));
+  const canEditEvaluation = isMentor && mayEditEvaluation(syllabus);
 
   const isSyllabusPlanTab =
     !activeCourseTab || activeCourseTab === COURSE_TAB.syllabus;
@@ -381,7 +386,7 @@ const CoursePid = (props: Props) => {
   useRegisterAlterSyllabusView({
     enabled: syllabusMatchesPid && !isLoadingSyllabus && isSyllabusPlanTab,
     course: syllabus,
-    formSyllabus: currentSeason?.formSyllabus,
+    formSyllabus: courseSeason?.formSyllabus,
   });
 
   // 사용자 탭: 수업 문맥이 없어 Alter가 「일반」으로 보고 「이 수업」을 되물었다(#708).
@@ -454,12 +459,8 @@ const CoursePid = (props: Props) => {
   ]);
 
   const downloadEvaluationCsvTemplate = () => {
-    const formEvaluation: TFormEvaluation = resolveFormEvaluation(
-      currentRegistration?.formEvaluation as TFormEvaluation,
-      currentSeason?.formEvaluation
-    );
     // 화면과 동일: 읽기 전용(자기평가 등) 포함. 가져오기는 edit.teacher만 반영
-    const downloadLabels = formEvaluation
+    const downloadLabels = formEvaluationForAlter
       .filter((item) => isTextColumnField(item))
       .map((item) => item.label);
 
@@ -508,9 +509,9 @@ const CoursePid = (props: Props) => {
 
   const metaItems = () => {
     const items = [];
-    if (currentSeason?.subjects?.label) {
+    if (courseSeason?.subjects?.label) {
       items.push({
-        label: _.join(currentSeason.subjects.label, "/"),
+        label: _.join(courseSeason.subjects.label, "/"),
         value: _.join(syllabus.subject, "/"),
       });
     }
@@ -565,27 +566,19 @@ const CoursePid = (props: Props) => {
   };
 
   useEffect(() => {
-    if (
-      currentUser?._id &&
-      currentSeason?.formEvaluation &&
-      currentRegistration &&
-      pid
-    ) {
-      setIsLoadingSyllabus(true);
-    }
-    return () => {};
+    if (currentUser?._id && pid && seasonState !== "loading") setIsLoadingSyllabus(true);
   }, [currentUser, currentSeason, currentRegistration, pid]);
 
   useEffect(() => {
-    if (isLoadingSyllabus && pid) {
+    if (isLoadingSyllabus && pid && seasonState !== "loading") {
       const requestedPid = pid;
       let cancelled = false;
       SyllabusAPI.RSyllabus({ params: { _id: requestedPid } })
         .then(({ syllabus }) => {
           if (cancelled || pidRef.current !== requestedPid) return;
           if (String(syllabus?._id ?? "") !== String(requestedPid)) return;
-          if (syllabus.season !== currentSeason?._id) {
-            navigate("/courses/list", { replace: true });
+          if (seasonState === "ready" && syllabus.season !== currentSeason._id) {
+            return navigate("/courses/list", { replace: true });
           }
 
           setSyllabus(syllabus);
@@ -618,26 +611,20 @@ const CoursePid = (props: Props) => {
 
           return SeasonAPI.RSeason({ params: { _id: syllabus.season } })
             .then(({ season }) => season)
-            .catch(() => ({
-              formEvaluation: currentSeason?.formEvaluation,
-            }))
+            .catch((err) => {
+              if (seasonState !== "ready") throw err;
+              return currentSeason;
+            })
             .then((season) => {
               if (cancelled || pidRef.current !== requestedPid) return;
+              setCourseSeason(season);
               const formEvaluation = resolveFormEvaluation(
                 currentRegistration?.formEvaluation as TFormEvaluation,
-                season?.formEvaluation || currentSeason?.formEvaluation
-              );
-              const canEdit = !!(
-                isMentorLocal &&
-                (currentRegistration?.permissionEvaluationV2 ||
-                  isSchoolManager(
-                    currentUser,
-                    syllabus.school || currentSchool?._id
-                  ))
+                season.formEvaluation
               );
               const _formEvaluationHeader = buildMentorEvaluationColumns(
                 formEvaluation,
-                canEdit
+                isMentorLocal && mayEditEvaluation(syllabus)
               );
               setFieldEvaluationList(
                 _formEvaluationHeader
@@ -662,7 +649,7 @@ const CoursePid = (props: Props) => {
       };
     }
     return () => {};
-  }, [isLoadingSyllabus, pid]);
+  }, [isLoadingSyllabus, pid, currentRegistration, currentSeason]);
 
   useEffect(() => {
     if (!isEnrollmentsLoading || !pid) return;
@@ -988,7 +975,7 @@ const CoursePid = (props: Props) => {
                         type="syllabus"
                         auth="view"
                         defaultValues={syllabus.info}
-                        data={currentSeason?.formSyllabus}
+                        data={courseSeason?.formSyllabus}
                       />
                     </>
                   ),
