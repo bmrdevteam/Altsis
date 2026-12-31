@@ -64,6 +64,16 @@ $panel-label-col: minmax(52px, max-content);
     white-space: nowrap;
 }
 
+.conflict_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    > * {
+        flex: 1 1 auto;
+    }
+}
+
 .header_container {
     height: 56px;
     flex-shrink: 0;
