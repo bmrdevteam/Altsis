@@ -1,4 +1,4 @@
-import { changeLine, editCheck, asksNewDoc, hedgeSentences, isDocEdit, priorDocFromHistory } from "../draftEdit.js";
+import { changeLine, editCheck, asksNewDoc, hedgeSentences, isDocEdit, priorDocFromHistory, renamedFrom } from "../draftEdit.js";
 import { lessonTimingGap } from "../docContracts.js";
 
 const plan = ({ intro = 5, b1 = 8, b2 = 10, b3 = 15, close = 7, extra = "" } = {}) =>
@@ -169,4 +169,10 @@ test("문서를 나눠 달라는 말은 앞 문서 고치기가 아니다(ch-38a
     expect(isDocEdit(text, prior)).toBe(false);
   }
   for (const text of ["문서에 학년을 따로 적어 줘", "전개를 둘로 나눠 줘", "문서에서 표를 두 개로 나눠 줘"]) expect(asksNewDoc(text)).toBe(false);
+});
+
+test("숫자로 시작하는 새 제목도 카드 이름이 된다. 번호 붙은 항목 제목은 아니다", () => {
+  const prior = { title: "3학년 숲 체험 현수막 문구", content: "# 3학년 숲 체험 현수막 문구\n\n숲에서 만나요" };
+  expect(renamedFrom({ title: prior.title, content: "# 3학년 과학관 체험 현수막 문구\n\n과학관에서 만나요" }, prior)).toBe("3학년 과학관 체험 현수막 문구");
+  expect(renamedFrom({ title: prior.title, content: "## 1. 체험 문구\n\n과학관에서 만나요" }, prior)).toBe("");
 });
