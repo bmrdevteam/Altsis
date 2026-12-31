@@ -15,7 +15,7 @@ const day = (schoolAuth, _id = me) =>
 beforeAll(async () => {
   await startEvalMongo();
   await Syllabus(EVAL_ACADEMY).collection.insertMany([[science, "과학", me], [korean, "국어", other]].map(([_id, classTitle, teacher]) => ({ _id, school, classTitle, user: teacher, teachers: [{ _id: teacher }] })));
-  await Board(EVAL_ACADEMY).collection.insertMany([[scienceBoard, science, me, "2학년 과학"], [koreanBoard, korean, other, "국어"]].map(([_id, syllabus, creator, name]) => ({ _id, name, school, syllabus, creator, isActive: true, altBoardRole: { [String(creator)]: "admin" } })));
+  await Board(EVAL_ACADEMY).collection.insertMany([[scienceBoard, science, me, "2학년 과학"], [koreanBoard, korean, other, "국어"]].map(([_id, syllabus, creator, name]) => ({ _id, slug: String(_id), name, school, syllabus, creator, isActive: true, altBoardRole: { [String(creator)]: "admin" } })));
   await AltForm(EVAL_ACADEMY).collection.insertMany([["관찰 보고서", scienceBoard, me], ["낭송 녹음", koreanBoard, other]].map(([title, board, creator]) => ({ title, board, creator, school, isActive: true, isDraft: false, settings: { closeAt } })));
 });
 afterAll(stopEvalMongo);
@@ -41,7 +41,7 @@ test("안 낸 학생을 가장 나중 학기의 반으로 나눠 준다", async 
   await User(EVAL_ACADEMY).collection.insertMany(people.map(([_id, userName]) => ({ _id, userId: userName, userName })));
   const reg = (user, one, season = oid()) => ({ user, school, season, role: "student", isActivated: true, grade: "2학년", group: one });
   await Registration(EVAL_ACADEMY).collection.insertMany([reg(ga, "3반"), reg(ga, "2반"), reg(na, "1반"), reg(ra, "4반")]);
-  await Board(EVAL_ACADEMY).collection.insertOne({ _id: group, name: "봉사 모임", school, creator: me, isActive: true, altBoardRole: { [String(me)]: "admin", ...Object.fromEntries(people.map(([id]) => [String(id), "respondent"])) } });
+  await Board(EVAL_ACADEMY).collection.insertOne({ _id: group, slug: "group", name: "봉사 모임", school, creator: me, isActive: true, altBoardRole: { [String(me)]: "admin", ...Object.fromEntries(people.map(([id]) => [String(id), "respondent"])) } });
   const report = oid();
   await AltSheetRow(EVAL_ACADEMY).collection.insertOne({ form: report, isActive: true, _respondent: ra, _respondentName: "라온", _submittedAt: new Date() });
   await AltForm(EVAL_ACADEMY).collection.insertOne({ _id: report, title: "봉사 소감", board: group, creator: me, school, isActive: true, isDraft: false, settings: {} });

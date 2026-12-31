@@ -50,8 +50,10 @@ const statusLine = async (ctx, form, board) => {
     const missing = status.missingCount
       ? ` · 미제출 ${status.missingCount}명${status.missingNames?.length ? `: ${status.missingNames.join(", ")}${status.truncated ? " 외" : ""}` : ""}`
       : " · 미제출 없음";
-    const classes = Object.entries(status.missingByClass || {}).map(([name, names]) => `${name}: ${names.join(", ") || "모두 냄"}`).join(" / ");
-    return `\n제출 현황(대상 ${status.total}명): 제출 ${status.submittedCount}명${missing}.${classes ? ` 반별 미제출(대상의 반은 이것이 모두): ${classes}.` : ""}${extra ? ` ${extra}` : ""} 미응답자를 물었으면 이 명단을 그대로 답하세요.`;
+    const byClass = Object.entries(status.missingByClass || {});
+    const listed = byClass.map(([name, names]) => `${name}: ${names.join(", ") || "모두 냄"}`).join(" / ");
+    const classes = byClass.length === 1 ? `낼 사람은 모두 ${byClass[0][0]} 학생이고 다른 반에는 낼 사람이 없습니다.` : listed && `반별 미제출: ${listed}.`;
+    return `\n제출 현황(대상 ${status.total}명): 제출 ${status.submittedCount}명${missing}.${classes ? ` ${classes}` : ""}${extra ? ` ${extra}` : ""} 미응답자를 물었으면 이 명단을 그대로 답하세요.`;
   } catch (err) {
     logger.error(`alter read_form_responses status: ${err.message}`);
     return "";
