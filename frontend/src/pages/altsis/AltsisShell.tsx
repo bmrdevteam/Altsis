@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { useHeadLink } from "pages/share/useHeadTag";
+import { guideHref } from "pages/guide/guidePath";
 import { ALTSIS_PAGES, pageHref, TAltsisPage } from "./altsisPath";
 import style from "./altsis.module.scss";
 
@@ -64,7 +65,7 @@ const AltsisShell = ({ base, page, title, framed = false, children }: Props) => 
         </Link>
         <nav className={style.menu} aria-label={i18n.t("pages:altsis.menu")}>
           <PageLinks base={base} current={page} />
-          <Link to={`${base}?doc=`}>{i18n.t("pages:altsis.docs")}</Link>
+          <Link to={guideHref(base, "INDEX.md")}>{i18n.t("pages:altsis.docs")}</Link>
         </nav>
         {!currentUser && (
           <Link className={style.login} to="/login">

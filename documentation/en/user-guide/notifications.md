@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-fc089347148c164a -->
+<!-- guide-source-ko: sha256-3ea333b11c602b6c -->
 # Notifications
 
 News about courses, approvals, events, and boards gathers at the bell in the top bar. You can also get it on your phone's lock screen and by email. Everyone looks after different things, so each person chooses what to receive.
@@ -96,7 +96,7 @@ Choose what you receive in **Settings › Notifications**. Before too many notif
 | Take only chat off the lock screen | Turn off “Chat message”. The number on chat still shows. |
 | Quiet just one chat room on a board | Turn off notifications in that room. You still hear when someone mentions you ([Chat](chat.md)). |
 | Turn off only the sound | Turn off “Notification sound”. This is the sound you hear while Altsis is open. |
-| Change when reminders ring | In “Default reminder time”, choose 15 minutes, 30 minutes, 1 hour, or 1 day before. |
+| Change when reminders ring | In “Default reminder time”, choose 15 minutes, 30 minutes, 1 hour, or 1 day before. Events set to “Default” change too, even ones you already made. |
 
 One switch sometimes looks after two things. Turn off “Reminder” and requests to submit an activity stop too. Turn off “Approval & circulation” and “Approval result” and approval notifications for issuing documents stop as well.
 

@@ -1,9 +1,9 @@
-<!-- guide-source-ko: sha256-727e01ebcd0eaefb -->
+<!-- guide-source-ko: sha256-0eeba975715e2fdc -->
 # Academy management
 
 The academy is the fence around your schools. The owner creates the academy and decides its features and limits, and academy admins create schools and accounts inside it. You cannot change the names later, so we start with choosing them.
 
-- **Who**: The owner for creating an academy, features, and limits. Academy admins for viewing the plan, AI keys, and the mail server
+- **Who**: The owner for creating an academy, features, and limits. Academy admins for viewing the plan, the AI model and Alter features, and the mail server
 - **Where**: Owner in the left menu for the owner. Academy admin › Plan and Email notifications for academy admins
 - **First**: Write down the academy ID and name on paper
 
@@ -102,7 +102,7 @@ In **Owner › Usage** in the left menu, you see how much each academy used in a
 
 ## AI settings
 
-AI opens for an academy when the owner turns on CTRL in “Plan” and “AI” in “On and off”. An academy admin chooses which AI to use under “AI model to use” in **Academy admin › Plan**. You use the “Owner default model” or enter your “Own API key”. After that, a school admin turns on AI for the school and decides which roles can use it.
+AI opens for an academy when the owner turns on CTRL in “Plan” and “AI” in “On and off”. An academy admin chooses which AI to use under “AI model to use” in **Academy admin › Plan**. You use the “Owner default model” or enter your “Own API key”. “Alter features”, such as scheduled runs, web search, and student mode, are turned on and off on the same screen. Only “External MCP servers” is turned on by the owner. After that, a school admin turns on AI for the school and decides which roles can use it.
 
 The order for turning it on, the limits, and what to take care of before you open it to students are in [AI and usage](ai-settings.md).
 
@@ -137,7 +137,7 @@ To use “Altsis pages”, press “Download the defaults”, put the file on a 
 
 ## Keys (owner)
 
-“Keys” in the owner's left menu is where you see whether the keys for the outside services Altsis uses are working, and change them. When you open it, it checks each service.
+**Owner › Keys** is where you see whether the keys for the outside services Altsis uses are working, and change them. When you open it, it checks each service.
 
 | Group | What is in it | How to change it |
 |---|---|---|

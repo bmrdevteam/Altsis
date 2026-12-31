@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-cd17b3e9b219f1ba -->
+<!-- guide-source-ko: sha256-c97f5cd6abdcf12f -->
 # Admin guide
 
 This guide is for the admins who set up Altsis and look after it. Three kinds of people share the work: the owner, academy admins, and school admins. Find out which one you are first, and then go straight to the document you need.
@@ -14,7 +14,7 @@ Read from the top, and you have the order for opening a school. If you are looki
 | Document | What it covers | Who |
 |---|---|---|
 | [Quick start for admins](quick-start.md) | Six steps to your first season, and the names you cannot change later | Everyone |
-| [Academy management](academy-management.md) | Creating an academy, plans and limits, email notifications, platform settings | Owner, academy admins |
+| [Academy management](academy-management.md) | Creating an academy, plans and limits, email notifications, platform settings, keys | Owner, academy admins |
 | [School management](school-management.md) | Creating a school, choosing school admins, turning features on and off, school notifications, logo and links | Academy admins, school admins |
 | [User management](user-management.md) | Creating accounts, bulk registration with Excel, connecting parents, resetting passwords, deactivating | Academy admins |
 | [Templates](templates.md) | Starting from ready-made forms and packs | Academy admins, school admins |
@@ -51,7 +51,7 @@ Your left menu tells you which kind of admin you are.
 | Name | Who they are | Account |
 |---|---|---|
 | Owner | The side that runs the Altsis server. They create academies and decide the features and limits each one gets. | A separate account, outside any academy. |
-| Academy admin | The person in overall charge on the school side. They create schools and accounts and make backups. They manage every school in the academy. | The account's grade is “Admin”. |
+| Academy admin | The person in overall charge on the school side. They create schools and accounts, turn on Alter features, and make backups. They manage every school in the academy. | The account's grade is “Admin”. |
 | School admin | They look after one school day to day. They prepare seasons, forms, and permissions. | “Admin of this school” is turned on. |
 
 If your school did not install its own server, you will rarely meet the owner. You contact them to open an academy or to turn on a feature. In a school with its own server, the person who looks after the computers is also the owner.

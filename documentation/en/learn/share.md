@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5d6795e6dcb3f36b -->
+<!-- guide-source-ko: sha256-dc315ce3da17390e -->
 # Work together on boards
 
 Sign-ups, exams, approvals, documents, and chat, all on one board.
@@ -34,10 +34,10 @@ See also: [Activities and sign-ups](../features/shift.md#activity), [Boards guid
 Set how people sign up, publish it, and see the results in tables and charts.
 
 - **Who**: Teacher
-- **Where**: Boards › Activities › Add
+- **Where**: Boards › Activities › New activity
 - **Training**: 22, 24
 
-1. Choose “First come” <!-- sign-0 m-firstCome -->
+1. Under “Advanced” in the question, choose “First come” <!-- sign-0 m-firstCome -->
 2. Allow up to 8 people in each group <!-- sign-1 num -->
 3. Press “Publish” <!-- sign-2 pub -->
 4. Watch the submissions, then open the table <!-- act-3 form-t -->
@@ -71,7 +71,7 @@ Choose a group and a fee on your phone, then sign up.
 
 **Good to know**
 
-- “Save” only keeps a draft. Press “Submit” to send it.
+- “Save draft” only keeps a draft. Press “Submit” to send it.
 
 See also: [Activities and sign-ups](../features/shift.md#activity), [Boards guide](../user-guide/boards.md)
 
@@ -92,9 +92,9 @@ Teachers set answers and points. Students solve one question at a time.
 
 **Good to know**
 
-- Teachers turn on the quiz when they create the activity and set an answer and points for each question. Written answers work too.
-- You can turn on a time limit, shuffle the questions, and record when someone leaves the screen.
-- To grade with a rubric, use assessment instead of a quiz. Students see it only after you confirm.
+- Teachers turn on “Quiz mode” in the activity's “Settings” and set an answer and points for each question. Written answers work too.
+- Turn on “Exam” below it to set a time limit, shuffle the questions, and record when someone leaves the screen. Students see the questions only after they press “Start”.
+- To grade with a rubric, turn on “Assessment mode” instead of “Quiz mode”. Students see it only after you confirm.
 
 See also: [Quizzes, exams, and grading](../features/shift.md#exam), [Boards guide](../user-guide/boards.md)
 
@@ -130,7 +130,7 @@ Edit files on the screen without downloading them.
 - **Where**: Boards › Drive
 - **Training**: 25–26
 
-1. Open the budget sheet <!-- drive-1 xlsx -->
+1. Open the budget sheet and press “Edit” <!-- drive-1 xlsx -->
 2. Enter an amount in the first cell <!-- sheet-0 E2 -->
 3. Fill in the next one <!-- sheet-1 E3 -->
 4. Fill in the last one and the total changes <!-- sheet-2 E4 -->
@@ -153,7 +153,7 @@ Send one link to parents and organizations who do not sign in.
 - **Who**: Teacher
 - **Where**: Boards › Drive › Share outside
 
-1. Open the menu of the file <!-- drive-1 pdf-m -->
+1. Press “Share outside” in the menu of the file <!-- drive-1 pdf-m -->
 2. Press “Create link” <!-- drive-2 mk -->
 3. Check the end date and press “Copy” <!-- drive-3 copy -->
 4. This link opens without signing in <!-- drive-4 -->

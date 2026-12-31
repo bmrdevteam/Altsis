@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-3e27962029d33cc6 -->
+<!-- guide-source-ko: sha256-4c878c13645df947 -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -130,6 +130,8 @@ Open “What the academy must do to protect minors” in **Manage › AI** to se
 
 If a guardian has not agreed, set that student to “Not allowed” with “Add exception”. Where the chatbot would be, the student sees “Without AI” and what the teacher wrote for them to do instead. They can submit without a chat even when the chatbot is required, and the response says “Done without AI”.
 
+How far students may use AI in each activity is up to the teacher, under “AI use” in that activity. If it is set to “Not allowed”, Alter and the chatbot are closed while the student writes it ([Activities](../user-guide/forms.md#set-how-far-students-may-use-ai)).
+
 ## Turn on more Alter features
 
 “Agent” is on from the start. It looks through school data and works in several steps, so it uses a lot of Alt. When it is off, the Alter panel has only Chatbot and the skills on each screen, and custom skills do not work. “Student mode”, “Scheduled runs”, and “External AI connection (MCP)” follow their own switches.
@@ -155,7 +157,7 @@ The owner can turn the same features on and off in the academy's “AI”. Only 
 
 ![Where your data goes when you ask Alter](/guide-images/en/2-14-5.webp)
 
-When you ask for a draft evaluation, the evaluations already written go along. Student names are replaced with a label before they are sent, and put back when the answer arrives. This applies to every draft, such as evaluations, records, grading and documents, and to the activity chatbot and AI chat on boards. In a conversation with Alter, names are sent as they are, because Alter has to find students by name. Mobile phone numbers, email addresses, and numbers that look like national ID numbers are always hidden before they are sent, in chats and in drafts. Home phone numbers, addresses, nicknames, and writing inside photos cannot be hidden. Do not count on a machine to hide things for you. Agree from the start to leave out contact lists and health surveys.
+When you ask for a draft evaluation, the evaluations already written go along. Student names are replaced with a label before they are sent, and put back when the answer arrives. This applies to every draft, such as evaluations, records, grading and documents, and to the activity chatbot and AI chat on boards. In a conversation with Alter, names are sent as they are, because Alter has to find students by name. Mobile phone numbers, email addresses, and numbers that look like national ID numbers are always hidden before they are sent, in chats and in drafts. Home phone numbers, addresses, nicknames, and writing inside photos cannot be hidden. Do not count on a machine to hide things for you. Agree from the start to leave out contact lists and health surveys. For record items that must never be sent, such as counseling and health, turn off “Send to AI” in **Manage › Records** ([Student record forms](record-forms.md)).
 
 How long a company keeps what it receives, and whether it uses it for anything else, differs from company to company. Read the parts about schools and minors in the terms of the AI company you chose, and write down what you find. That is what you show to parents.
 

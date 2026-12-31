@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-807803dc2cb2ce1f -->
+<!-- guide-source-ko: sha256-08e368ece0ca281f -->
 # Make your school's forms
 
 Shape timetables, syllabuses, evaluations, records, and printed documents the way your school does them.
@@ -122,6 +122,7 @@ Create the records your school keeps, such as attendance, counseling, reading, a
 
 - Set a byte limit on a text field, and Altsis counts 3 for each Korean letter and 1 for each English letter, as NEIS does.
 - For homeroom teachers only, choose the assigned students permission and set homeroom teachers when you register users in the season.
+- Turn off “Send to AI” for items Alter should not read, such as counseling or health.
 - Record items carry over from season to season.
 
 See also: [Student records](../features/alt.md#record), [School management](../admin-guide/school-management.md)

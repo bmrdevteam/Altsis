@@ -184,7 +184,9 @@ describe("query doc selection", () => {
     expect(guideHref("/guide", "user-guide/courses.md")).toBe(
       "/guide?doc=user-guide%2Fcourses"
     );
-    expect(guideHref("/guide", "INDEX.md")).toBe("/guide");
+    // 전체 목차도 ?doc=가 있어야 안내 문서로 열린다(없으면 Altsis 페이지)
+    expect(guideHref("/guide", "INDEX.md")).toBe("/guide?doc=");
+    expect(docKeyFromSearch("?doc=", ALLOWED)).toEqual({ present: true, key: "INDEX.md" });
     expect(guideHref("/ac1/sch1/guide", "user-guide/notifications.md")).toBe(
       "/ac1/sch1/guide?doc=user-guide%2Fnotifications"
     );
