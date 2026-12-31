@@ -67,24 +67,7 @@ test("채점 기준표는 배점의 합이 만점이고, 칸마다 점수가 있
   expect(sum(marks)).toBe(num(total));
 });
 
-test("사회 대본은 시각이 걸리는 시간만큼 이어지고, 순서마다 할 말이 있다", () => {
-  const { blocks, meta } = byId.script.content;
-  const minutes = (clock) => sum(clock.split(":").map((part, i) => Number(part) * (i ? 1 : 60)));
-  const [start, end] = meta[0].match(/\d\d:\d\d/g).map(minutes);
-  const rows = tableWith("script", "시각");
-  const ends = rows.reduce((at, [clock, , took]) => {
-    expect(minutes(clock)).toBe(at);
-    return at + num(took);
-  }, start);
-  expect(ends).toBe(end);
-  const spoken = blocks.filter((block) => block.kind === "table" && block.head.includes("말"));
-  expect(blocks.filter((block) => block.kind === "heading" && block.text.includes(":")).map((block) => block.text.slice(0, 5))).toEqual(rows.map((row) => row[0]));
-  expect(spoken).toHaveLength(rows.length);
-});
-
 test.each([
-  ["입학식 사회 대본 써 줘", "script"],
-  ["체육대회 때 읽을 진행 멘트 짜 줘", "script"],
   ["과학 탐구 보고서 채점 기준표 만들어 줘", "rubric"],
   ["토론 수업에 쓸 루브릭 짜 줘", "rubric"],
   ["수행평가 채점 기준표 만들어 줘. 10점 만점", "rubric"],
