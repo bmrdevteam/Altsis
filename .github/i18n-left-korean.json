@@ -194,9 +194,9 @@
         "{{}}/단위수[합산]",
         "{{}}//evaluation//{{}}/단위수[합산]`}"
       ],
-      "frontend/src/editor/parser/blocks/ParsedTableBlock.tsx": [
-        "{{}}[누계합산]",
-        "{{}}[합산]",
+      "frontend/src/editor/functions/rowTotals.ts": [
+        "[누계합산]",
+        "[합산]",
         "단위수"
       ],
       "frontend/src/pages/userSearchResult/tab/DocsTab.tsx": [
