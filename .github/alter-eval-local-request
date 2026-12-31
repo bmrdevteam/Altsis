@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-p-drop-author,ch-p-drop-day,ch-p-drop-work
-code=52fd06b6982252b67f9fc0de99c81e750b6bdd06
-# 회차 빼기 고친 뒤 (2026-12-31T11:14:42Z)
+/alter-eval set=chat only=ch-p-drop-author,ch-p-drop-day,ch-p-drop-work,ch-p-edit
+code=9572d8495de408a48ba8f430228fb07da31a72a3
+# 못 쓰는 날의 일 남기기 (2026-12-31T11:18:24Z)
