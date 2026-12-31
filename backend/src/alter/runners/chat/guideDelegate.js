@@ -12,10 +12,10 @@ import { say } from "../../core/say.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { addUsage } from "../../core/usage.js";
 import { allowListedTool } from "../../policy/skillGate.js";
-import { asksForScreen } from "../../routing/screenSkill.js";
+import { asksForScreen, screenAsked } from "../../routing/screenSkill.js";
 import { isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import searchProductGuide from "../../tools/defs/searchProductGuide.tool.js";
-import { guideQuery, guideTitles, linksForAnswer } from "../../tools/lib/guidePick.js";
+import { closedPlace, guideQuery, guideTitles, linksForAnswer } from "../../tools/lib/guidePick.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { runTool } from "../../tools/registry.js";
 import { replyWhy } from "./replyWhy.js";
@@ -80,6 +80,8 @@ const ANSWER = `교사가 쓰는 학교 업무 서비스 Altsis의 안내 담당
 /** 화면을 열라는 말은 넘기지 않는다. 이름이 안내와 조금 다르거나 이 학교에 없는 화면이면 답도 화면도 없이 「에이전트로」 단추만 나왔다(#3223 116묶음). */
 const PICK_SCREEN = "이번 말은 화면을 열어 달라는 말입니다. PASS를 쓰지 않습니다. 이름이 딱 맞는 제목이 없으면 그 화면이 들어 있을 만한 가장 가까운 안내를 고릅니다. 학생마다 쌓아 두는 기록의 이름이면 학생 기록 안내입니다.";
 const ANSWER_SCREEN = "이번 말은 화면을 열어 달라는 말입니다. PASS를 쓰지 않습니다. 문서에 그 이름의 화면이 없으면 안내에서 찾지 못했다고 먼저 말하고, 문서에 있는 가장 가까운 화면으로 가는 길을 적습니다. 다른 사람만 보는 화면이면 누가 보는 화면인지 말합니다.";
+/** 부른 이름의 화면이 있지만 이 사람에게 닫혀 있을 때 */
+const CLOSED = (place) => `부른 화면은 있습니다: ${place}. 이 교사의 지금 권한으로는 열리지 않는 화면입니다. 그런 화면이 없다거나 찾지 못했다고 하지 않습니다. 지금 권한으로는 열리지 않는다고 먼저 말하고, 문서에 있으면 권한을 여는 길이나 같은 일을 하는 다른 화면을 적습니다.`;
 
 /**
  * @returns {Promise<{ text: string, links: object[], usage: object|null, toolNames: string[] } | { usage: object|null, why: string }>} text가 없으면 다음 스킬이나 에이전트가 한다
@@ -88,7 +90,9 @@ export const answerFromGuide = async ({ prepared, skillGate, complete, guide, ru
   const { ctx, input } = prepared;
   const talk = heardText(input.history).slice(-TALK_CHARS);
   const said = [talk && dataBlock("earlier_talk", talk), `교사의 말:\n${input.message}`].filter(Boolean).join("\n\n");
-  const picked = await complete({ system: guide.screen ? `${PICK(guide.titles)}\n\n${PICK_SCREEN}` : PICK(guide.titles), messages: [{ role: "user", content: said }], maxTokens: PICK_TOKENS });
+  const closed = guide.screen ? closedPlace(screenAsked(input.message), ctx) : "";
+  const system = (base, forScreen) => [base, guide.screen && forScreen, closed && CLOSED(closed)].filter(Boolean).join("\n\n");
+  const picked = await complete({ system: system(PICK(guide.titles), PICK_SCREEN), messages: [{ role: "user", content: said }], maxTokens: PICK_TOKENS });
   let usage = addUsage(null, picked?.usage);
   const { act, body } = readGuideReply(picked?.text);
   const titles = act === "guide" ? body.split("\n")[0].split("|").map((one) => one.trim()).filter((one) => guide.titles.includes(one)).slice(0, PICKS) : [];
@@ -98,7 +102,7 @@ export const answerFromGuide = async ({ prepared, skillGate, complete, guide, ru
   const hits = read.flatMap((one) => one?.hits || []);
   if (!hits.length) return { usage, why: "no-guide" };
   const content = [...hits.map((hit) => dataBlock("guide", hit.excerpt, { attrs: { name: hit.title } })), said].join("\n\n");
-  const reply = await complete({ system: guide.screen ? `${ANSWER}\n\n${ANSWER_SCREEN}` : ANSWER, messages: [{ role: "user", content }], maxTokens: ANSWER_TOKENS });
+  const reply = await complete({ system: system(ANSWER, ANSWER_SCREEN), messages: [{ role: "user", content }], maxTokens: ANSWER_TOKENS });
   usage = addUsage(usage, reply?.usage);
   const answer = readGuideReply(reply?.text);
   const links = read.flatMap((one) => one?.links || []);
