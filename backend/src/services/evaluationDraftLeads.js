@@ -68,7 +68,7 @@ const loadElsewhere = async ({ academyId, syllabusId, seasonId, schoolId, userId
   for (const row of rows) {
     for (const label of labels) {
       const value = row.evaluation?.[label];
-      if (!isEmptyEval(value)) push(elsewhere, String(row.studentId), `${clip(titles.get(idOf(row.syllabus)), TITLE_CHARS)}: ${clip(evaluationText(value), TEXT_CHARS)}`);
+      if (!isEmptyEval(value)) push(elsewhere, String(row.studentId), { from: clip(titles.get(idOf(row.syllabus)), TITLE_CHARS), text: clip(evaluationText(value), TEXT_CHARS) });
     }
   }
   return elsewhere;
