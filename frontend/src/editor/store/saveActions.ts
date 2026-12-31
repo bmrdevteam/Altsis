@@ -59,6 +59,11 @@ export const createSaveActions = (set: Set, get: () => EditorStore): SaveActions
         });
         return;
       }
+      // 그림이 많아 서버가 받는 크기를 넘었다
+      if ((err as any)?.response?.status === 413) {
+        get().showToast(i18n.t("editor:form.tooBig"), "error");
+        return;
+      }
       console.error("Failed to save form:", err);
       ALERT_ERROR(err);
     } finally {

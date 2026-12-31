@@ -103,6 +103,7 @@ const Header = () => {
   const toggleMode = useEditorStore((s) => s.toggleMode);
   const setSidebarOpen = useEditorStore((s) => s.setSidebarOpen);
   const saveForm = useEditorStore((s) => s.saveForm);
+  const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
   const historyLen = useEditorStore((s) => s.history.length);
   const futureLen = useEditorStore((s) => s.future.length);
@@ -111,12 +112,6 @@ const Header = () => {
   // isDirty covers typing that has not been snapshotted yet (undo snapshots first).
   const canUndo = historyLen > 1 || isDirty;
   const canRedo = futureLen > 0;
-
-  const handleUndo = () => {
-    const store = useEditorStore.getState();
-    store.saveSnapshot();
-    store.undo();
-  };
 
   return (
     <div className={style.header_container}>
@@ -139,7 +134,7 @@ const Header = () => {
             label={i18n.t("editor:c.undo")}
             shortcut={`${MOD}Z`}
             icon="undo"
-            onClick={handleUndo}
+            onClick={undo}
             disabled={!canUndo}
           />
           <HeaderButton

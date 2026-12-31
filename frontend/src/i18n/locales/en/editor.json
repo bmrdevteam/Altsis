@@ -465,6 +465,8 @@
     "rename": "Rename",
     "photo": "Photo",
     "confirmRemoveRepeatRow": "This row repeats data. Deleting it clears the repeat setting. Delete it?",
+    "tooBig": "The images are too large to save. Remove or shrink an image.",
+    "imageUnreadable": "This image can’t be opened.",
     "openError": "An error occurred while opening the form: {{message}}",
     "titleBeforeSave": "Enter a title before saving."
   },
