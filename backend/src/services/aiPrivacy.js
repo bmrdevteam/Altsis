@@ -49,14 +49,15 @@ export const hidePersonal = ({ systemInstruction, messages, studentNames = [] })
   };
   const found = findStudentNames(written, studentNames);
   const labelOfStudent = (match) => {
-    const { name, given } = found.read(match);
-    let label = name ? labelOf(name, "[학생]") : labelOf(given, "[이름]");
-    if (name && given) {
-      label = label.replace("]", " 이름]");
-      values.set(label, given);
-    }
+    const { name, given, short } = found.read(match);
+    const label = name ? labelOf(name, "[학생]") : labelOf(given, "[이름]");
     people.add(label);
-    return label;
+    if (!name) return label;
+    // 글에 성을 뺀 이름이 없어도 모델은 「[학생1 이름]」을 쓴다(「성 없이 불러 주세요」, #3223 120묶음). 늘 되돌릴 수 있게 함께 적어 둔다.
+    const called = label.replace("]", " 이름]");
+    values.set(called, given || short);
+    people.add(called);
+    return given ? called : label;
   };
   const hide = (text) => {
     const out = SENSITIVE_PATTERNS.reduce((rest, { regex, replacement }) => rest.replace(regex, (value) => labelOf(value, replacement)), text);
