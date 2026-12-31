@@ -12,7 +12,7 @@ describe("업무 절차 목록", () => {
     expect(missing).toEqual([]);
   });
 
-  test("도구 이름은 스킬·업무 절차의 이름과 겹치지 않는다(AGENTS.md 「이름 넷」)", () => {
+  test("도구 이름은 스킬·업무 절차의 이름과 겹치지 않는다(tool-scopes.md 「이름 넷」)", () => {
     const names = new Set([...WORK_SKILLS, ...listSkills()].map((skill) => skill.name));
     expect(listTools().filter((tool) => names.has(tool.label)).map((tool) => `${tool.name}:${tool.label}`)).toEqual([]);
   });
